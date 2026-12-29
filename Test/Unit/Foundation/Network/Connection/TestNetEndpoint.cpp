@@ -88,6 +88,41 @@ SW_TEST_CASE( NetEndpointTest, ClientIndexIsEmptyBeforeConnect )
     SW_EXPECT_FALSE( pair.getClient( 0 ).getClientIndex().has_value() );
 }
 
+// 틀린 인자로 진 connect 는 지금 연결을 건드리지 않고, 다시 건 connect 는 앞 연결의 번호를 지운다.
+SW_TEST_CASE( NetEndpointTest, ClientIndexFollowsTheCurrentConnection )
+{
+    NetEndpointDesc       settings;
+    test::LoopbackCluster pair( 79u );
+    NetTestUtil::addServerAndClient( pair, settings );
+    NetEndpoint& client = pair.getClient( 0 );
+    SW_REQUIRE_TRUE( pair.getServer().listen() );
+    SW_REQUIRE_TRUE( client.connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
+    pair.run( 0.3 );
+    SW_REQUIRE_TRUE( client.getClientIndex().has_value() );
+
+    SW_EXPECT_FALSE( client.connect( NetConnectDesc{ NetAddress{} } ) );
+    SW_EXPECT_TRUE( client.getClientIndex().has_value() );
+    SW_EXPECT_TRUE( client.getConnectionState( 0 ) == NetConnectionState::Connected );
+
+    SW_REQUIRE_TRUE( client.connect( NetConnectDesc{ NetAddress::makeLoopback( 4999 ) } ) );
+    SW_EXPECT_FALSE( client.getClientIndex().has_value() );
+}
+
+// 비동기로 걸던 중에 서버로 바뀌면 기다리던 결과가 끝난다(다음 update 가 채운다).
+SW_TEST_CASE( NetEndpointTest, ListenEndsAPendingAsyncConnect )
+{
+    NetEndpointDesc       settings;
+    test::LoopbackCluster pair( 80u );
+    NetTestUtil::addServerAndClient( pair, settings );
+    NetEndpoint&                       endpoint = pair.getClient( 0 );
+    const TaskFuture<NetConnectResult> future   = endpoint.connectAsync( NetConnectDesc{ NetAddress::makeLoopback( 4999 ) } );
+    SW_EXPECT_FALSE( future.isReady() );
+    SW_REQUIRE_TRUE( endpoint.listen() );
+    pair.run( 0.1 );
+    SW_REQUIRE_TRUE( future.isReady() );
+    SW_EXPECT_TRUE( future.get()._reason == NetDisconnectReason::Requested );
+}
+
 SW_TEST_CASE( NetEndpointTest, HostsHandshakeExchangeAndSurviveBadNetworks )
 {
     NetEndpointDesc settings;

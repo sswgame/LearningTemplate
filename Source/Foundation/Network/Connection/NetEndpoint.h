@@ -28,7 +28,9 @@
  *
  *          책임 나누기: 이 클래스는 패킷 형식(체크섬 헤더, 패킷 종류), 핸드셰이크 순서, 연결 수명, 대역폭, 송신 배치를 맡는다.
  *          챌린지 값과 솔트는 `NetChallenge`, 슬롯과 주소 맵은 `NetSlotTable`, AEAD 봉인과 키 유도는 `NetPacketSealer` 가 맡는다.
- *          셋 다 가상 함수 없는 값 멤버이고 잠금이 없으며, 이 엔드포인트의 잠금(`_mutex`) 안에서만 쓴다. 받는 방향 복호(`NetPacketSealer::open`)만 `update` 스레드가 잠금 밖에서 한다.
+ *          본문 쓰기와 배치(`OutgoingPacketWriter`), 클라이언트의 자격 · 번호 · 비동기 결과(`ClientConnection`), 다음 갱신 시각과 깨움(`UpdateSchedule`), 잠금 밖 복호(`SealedPacketOpener`),
+ *          닫은 연결(`ClosingConnectionTable`), 쓴 챌린지(`ConsumedChallengeTable`), 인증 실패 몫(`AuthFailureLimiter`)은 내부 클래스다. `SealedPacketOpener` 는 `update` 스레드 소유다.
+ *          나머지는 모두 가상 함수 없는 값 멤버이고 잠금이 없으며, 이 엔드포인트의 잠금(`_mutex`) 안에서만 쓴다. 받는 방향 복호(`NetPacketSealer::open`)만 `update` 스레드가 잠금 밖에서 한다.
  *
  *          대역폭 상한: 연결마다 토큰 버킷(`NetEndpointDesc::_maxBytesPerSecond`, 언리얼의 `NetSpeed`)을 둔다.
  *          토큰이 남아 있으면 한 번의 전송에 패킷을 여럿(`kMaxPacketsPerSend` 까지) 보낸다.
@@ -43,7 +45,7 @@
  *          받은 패킷은 일괄 받기 크기(`kReceiveBatchSize`)씩 잠금을 따로 잡아 처리하고, 슬롯 갱신은 기한이 된 연결만 본다(`NetSlotTable` 의 살아 있는 목록, 감사 N-8).
  *          `update` 를 부르는 스레드는 한 번에 하나여야 한다. 보통 `NetEndpointThread` 가 맡아 게임 프레임과 상관없이 받기, 확인, 재전송, 연결 유지를 돌린다.
  *          그래서 로딩이나 프레임 멈춤 중에도 연결이 끊기지 않는다.
- *          멤버의 소유: `_listReceived` · `_flushBatch` · `_listDeliver` · 받는 방향 키(`_listReceiveCrypt`)와 복호 버퍼는 `update` 스레드 전용(잠금 밖, `_updateThread` 역할),
+ *          멤버의 소유: `_listReceived` · `_flushBatch` · `_listDeliver` · 받는 방향 키와 복호 버퍼(`_opener`)는 `update` 스레드 전용(잠금 밖, `_updateThread` 역할),
  *          나머지는 모두 `_mutex` 아래다(선언의 `SW_GUARDED_BY` · `SW_REQUIRES_LOCK` · `SW_EXCLUDES_LOCK` 을 clang `-Wthread-safety` 가 본다).
  *          암호화 방식의 복호(AEAD 열기)는 잠금 밖에서 한다(감사 N-8): 잠금 안에서 슬롯 · 연결 값을 확인해 둔 데이터그램을 잠금을 놓고 받는 키로 연 뒤,
  *          다시 잠금을 잡아 그 슬롯이 아직 같은 연결인지 보고 평문을 연결에 넘긴다. 받는 키는 키 유도 직후 슬롯에서 `update` 스레드 소유로 옮기고,
@@ -458,7 +460,7 @@ namespace sw
         /** @brief 소켓에서 받고(잠금 밖), 패킷 처리와 타임아웃 확인과 보낼 패킷 생성을 하고(잠금 안), 보냅니다(잠금 밖). 한 번에 한 스레드만 부른다. */
         void update( MonotonicNanoseconds now ) SW_EXCLUDES_LOCK( _mutex );
         /**
-         * @brief 받을 데이터그램이 생기거나, 다음 갱신 시각(`_nextUpdateTime` —재전송 · 타임아웃 · 유지)이 되거나, 다른 스레드가 보낼 것을 넣거나(`wake`),
+         * @brief 받을 데이터그램이 생기거나, 다음 갱신 시각(`UpdateSchedule` — 재전송 · 타임아웃 · 유지)이 되거나, 다른 스레드가 보낼 것을 넣거나(`wake`),
          *        @p maxWait 가 지날 때까지 잠듭니다. `update` 를 도는 스레드가 부릅니다(@p now 는 `update` 와 같은 시계).
          * @details 기다리는 동안만 보내기 · 연결이 전송을 깨운다 — 게임 스레드가 직접 `update` 하는 엔드포인트는 깨우기 시스템 호출을 내지 않는다.
          *          자는 시간을 정하는 것과 "기다리는 중" 표시를 한 잠금 안에서 해서, 그 사이에 넣은 메시지의 깨움을 잃지 않는다.
@@ -634,13 +636,118 @@ namespace sw
             NetConnectResult              _result{};
         };
 
+        /**
+         * @class OutgoingPacketWriter
+         * @brief 보낼 패킷의 본문을 쓰고 헤더(헤더 값 · 체크섬)를 붙여 보낼 배치에 쌓습니다. 부르는 쪽이 잠금을 놓은 뒤 `takeBatch` 로 꺼낸 배치를 보냅니다.
+         * @details 본문을 `begin` 이나 `getBody` 로 쓰고 `send`(연결된 상대) · `reply`(받은 데이터그램의 몫 안에서)로 넣는다. 헤더 값은 여기서만 고른다 — 요청 · 거절은 고정 값, 나머지는 프로토콜 ID 다.
+         */
+        class OutgoingPacketWriter
+        {
+        public:
+            OutgoingPacketWriter();
+            /** @brief 쌓인 배치를 비우고 버퍼를 미리 잡습니다. */
+            void       reset();
+            void       setPacketProtocolID( uint32 protocolID ) { _protocolID = protocolID; }
+            uint32     getPacketProtocolID() const { return _protocolID; }
+            BitWriter& getBody() { return _body; }
+            /** @brief 본문을 비우고 종류를 쓴 뒤 이어 쓸 쓰개를 돌려줍니다. */
+            BitWriter& begin( PacketType type );
+            /** @brief 지금 본문에 헤더를 붙인 데이터그램의 바이트 수입니다. */
+            int32 getFramedSize() const;
+            /** @brief 지금 본문을 연결 슬롯의 상대에게 보냅니다. */
+            void send( const NetEndpointSlot& slot );
+            /** @brief 지금 본문으로 답합니다. 받은 바이트보다 크면 보내지 않습니다. */
+            void reply( ReplyAllowance& inoutReply );
+            /** @brief 연결 슬롯의 상대에게 제어 패킷을 보냅니다. */
+            void sendControl( const NetEndpointSlot& slot, PacketType type, uint64 valueA, uint64 valueB );
+            /** @brief 받은 패킷에 제어 패킷으로 답합니다(주소를 확인하기 전의 답은 모두 이 길이다). */
+            void replyControl( ReplyAllowance& inoutReply, PacketType type, uint64 valueA, uint64 valueB );
+            /** @brief 연결 요청을 거절합니다. 이유, 이 엔드포인트의 프로토콜 ID, 요청에 든 클라이언트 솔트(위조 거절을 걸러 내는 값)를 싣습니다. */
+            void replyDenied( ReplyAllowance& inoutReply, NetDisconnectReason reason, uint64 clientSalt );
+            /** @brief 앞서 만든 데이터그램 @p datagram 을 그대로 답합니다. 받은 바이트보다 크면 false 이고 보내지 않습니다. */
+            [[nodiscard]] bool replyDatagram( ReplyAllowance& inoutReply, const vector<uint8>& datagram );
+            /** @brief 방금 넣은 데이터그램이 @p to 로 가는 것이면 그 바이트이고, 아니면 비어 있습니다. 다음 것을 넣기 전까지만 유효하다. */
+            vector_reference<const uint8> findLastDatagram( const NetAddress& to ) const;
+            /** @brief 쌓인 배치를 @p outBatch 로 옮깁니다(버퍼를 맞바꿔 할당이 없다). */
+            void takeBatch( OutgoingBatch& outBatch );
+
+        private:
+            /** @brief 제어 패킷의 본문을 씁니다. 끊김은 연결 값 하나만 싣는다 — 닫힌 연결에 되보내는 알림이 가장 작은 데이터 패킷보다 크지 않게. */
+            void   writeControl( PacketType type, uint64 valueA, uint64 valueB );
+            uint32 getHeaderID( PacketType type ) const { return isHandshakeFramed( type ) ? NetProtocol::kHandshakeID : _protocolID; }
+            void   replyFramed( ReplyAllowance& inoutReply, uint32 headerID );
+            /** @brief 본문에 헤더(헤더 값과 체크섬)를 붙여 @p pPacket(`getFramedSize` 바이트)에 씁니다. */
+            void writeFrame( uint8* pPacket, uint32 headerID ) const;
+
+        private:
+            OutgoingBatch _batch;      ///< 쌓인 보낼 데이터그램
+            BitWriter     _body;       ///< 보낼 패킷의 몸. 평문 방식에서는 메시지 평문이 실려 비밀 쓰개(`BitWriter::makeSecret`)로 둔다.
+            uint32        _protocolID; ///< 요청 · 거절이 아닌 패킷의 헤더 값
+        };
+
+        /**
+         * @class ClientConnection
+         * @brief 클라이언트가 건 연결 하나의 자격 · 서버가 준 번호 · 기다리는 비동기 결과입니다. 셋은 함께 생기고(`begin`) 함께 끝난다(`close`).
+         * @details 자격은 키를 유도할 때까지만 쓴다. 수락되거나 닫히면 지워 프로세스 메모리에 남기지 않는다.
+         */
+        class ClientConnection
+        {
+        public:
+            /** @brief 새 연결을 겁니다. 자격은 복사하므로 부른 쪽의 것은 이 호출 뒤에 없어져도 됩니다. 앞 연결의 번호는 잊습니다. */
+            void begin( const NetConnectCredentials* pCredentials );
+            /** @brief 이 연결의 결과를 받을 future 를 만듭니다. 앞의 것은 부르는 쪽이 `finish` 로 끝낸 뒤다. */
+            TaskFuture<NetConnectResult> createFuture();
+            /** @brief 서버가 번호 @p clientIndex 로 받아들였습니다. */
+            void accept( int32 clientIndex );
+            /** @brief 기다리는 비동기 결과가 있으면 @p reason 으로 끝냅니다. 값은 잠금을 놓은 뒤 채운다(`takeFinished`). */
+            void finish( NetDisconnectReason reason );
+            /** @brief 연결이 끝났습니다. 번호와 자격을 지우고 기다리는 결과를 @p reason 으로 끝냅니다. */
+            void close( NetDisconnectReason reason );
+            /** @brief 끝난 비동기 결과를 @p outListFinished 로 옮깁니다. */
+            void takeFinished( vector<FinishedConnect>& outListFinished );
+            /** @brief 자격을 제시하는 연결인가입니다(토큰 결속). */
+            bool                         hasCredentials() const { return _credentials._tokenSize > 0; }
+            const NetConnectCredentials& getCredentials() const { return _credentials; }
+            const optional<int32>&       getClientIndex() const { return _clientIndex; }
+
+        private:
+            TaskPromise<NetConnectResult> _promise{};      ///< 기다리는 비동기 연결(`_bPending`)
+            vector<FinishedConnect>       _listFinished{}; ///< 끝난 비동기 연결. 잠금을 푼 뒤 채운다
+            NetConnectCredentials         _credentials{};
+            optional<int32>               _clientIndex{}; ///< 서버가 준 자기 번호. 연결됐을 때만 있다
+            uint8                         _bPending{ SW_FALSE };
+        };
+
+        /**
+         * @class UpdateSchedule
+         * @brief 다음 갱신 시각과, 그 시각까지 자는 네트워크 스레드를 깨울지입니다.
+         * @details 자는 동안만 깨움을 남긴다 — 게임 스레드가 직접 `update` 하는 엔드포인트는 깨우기 시스템 호출을 내지 않는다.
+         */
+        class UpdateSchedule
+        {
+        public:
+            void setNextUpdateTime( MonotonicNanoseconds nextUpdateTime ) { _nextUpdateTime = nextUpdateTime; }
+            /** @brief 다음 갱신 시각을 @p dueTime 으로 앞당깁니다(다른 스레드가 보낼 것을 넣었거나 연결을 시작했다). 네트워크 스레드가 자는 중이면 깨움을 남긴다. */
+            void requestWake( MonotonicNanoseconds dueTime );
+            /** @brief 남은 깨움이 있으면 지우고 true 입니다. 깨우기(시스템 호출)는 잠금을 놓은 뒤 한다. */
+            [[nodiscard]] bool consumeWakeRequest();
+            /** @brief 자기 시작합니다. 잘 시간을 돌려줍니다. 이 뒤에 앞당기는 쪽은 깨운다. */
+            Duration beginWait( MonotonicNanoseconds now, Duration maxWait );
+            void     endWait();
+
+        private:
+            MonotonicNanoseconds _nextUpdateTime{ MonotonicNanoseconds::min() }; ///< 살아 있는 연결의 가장 이른 기한. 연결이 없으면 `max()`, `update` 전이면 `min()`
+            uint8                _bWaiting{ SW_FALSE };                          ///< 네트워크 스레드가 `waitForReceive` 에서 자는 중이다
+            uint8                _bWakeRequested{ SW_FALSE };                    ///< 잠금을 놓은 뒤 전송을 깨워야 한다
+        };
+
         struct ControlPacket;
         /** @brief 버전과 상관없는 고정 헤더(`NetProtocol::kHandshakeID`)로 싸는 패킷입니다. 요청과 거절뿐이며, 두 패킷의 배치는 버전이 바뀌어도 그대로 둡니다. */
         static bool isHandshakeFramed( PacketType type ) { return type == PacketType::ConnectRequest || type == PacketType::Denied; }
 
         /**
          * @brief 잠금 안에서 슬롯 · 연결 값을 확인하고 잠금 밖에서 열 암호화 데이터그램 하나입니다(감사 N-8).
-         * @details 본문 포인터는 `_listReceived` 의 버퍼라 그 묶음을 처리하는 동안 그대로다. 평문은 `_openedBytes` 의 [_plainOffset, _plainOffset + _plainSize) 이다.
+         * @details 본문 포인터는 `_listReceived` 의 버퍼라 그 묶음을 처리하는 동안 그대로다. 평문은 `SealedPacketOpener` 의 아레나 [_plainOffset, _plainOffset + _plainSize) 이다.
          */
         struct SealedDatagram
         {
@@ -669,6 +776,32 @@ namespace sw
             int32  _slotIndex{ 0 };
         };
 
+        /**
+         * @class SealedPacketOpener
+         * @brief `update` 스레드가 잠금 밖에서 암호화 데이터그램을 여는 곳입니다. 받는 방향 키, 이번 묶음의 데이터그램, 연 평문을 들고 있습니다.
+         * @details 받는 키를 이 스레드만 만지므로 복호에 잠금이 없다. 다른 스레드가 연결을 닫으면 `ClosedReceiveCryptEntry` 만 남기고, 이 스레드가 `releaseKey` 로 지운다.
+         */
+        class SealedPacketOpener
+        {
+        public:
+            /** @brief 키를 막 만든 슬롯의 받는 방향 상태를 가져옵니다. 슬롯에는 보내는 쪽만 남습니다. */
+            void installKey( int32 slotIndex, NetEndpointSlot& slot );
+            /** @brief 닫힌 연결의 받는 키를 지웁니다. 그 슬롯을 다음 연결이 받았으면 둡니다. */
+            void releaseKey( const ClosedReceiveCryptEntry& closed );
+            void add( SealedDatagram&& sealed ) { _listSealed.push_back( std::move( sealed ) ); }
+            /** @brief 넣은 데이터그램을 모두 엽니다. 결과와 평문 자리는 데이터그램마다 적습니다. */
+            void open( uint32 protocolID );
+            /** @brief 처리한 묶음을 비우고 평문을 지웁니다. */
+            void                    clear();
+            vector<SealedDatagram>& getSealed() { return _listSealed; }
+            const uint8*            getPlain( const SealedDatagram& sealed ) const { return _openedBytes.data() + sealed._plainOffset; }
+
+        private:
+            vector<SealedDatagram>   _listSealed{};       ///< 이번 묶음에서 열 데이터그램
+            SecretBuffer             _openedBytes{};      ///< 이번 묶음에서 연 평문(아레나). 묶음마다 지운다
+            vector<ReceiveCryptSlot> _listReceiveCrypt{}; ///< 슬롯 번호마다 받는 방향 암호 상태
+        };
+
         /** @brief 끊김 알림을 보내고 닫은 연결입니다. 상대가 아직 보내면 알림을 다시 보낸다. */
         struct ClosingRecord
         {
@@ -678,13 +811,27 @@ namespace sw
             MonotonicNanoseconds _nextSendTime{};
             uint32               _connectionToken{ 0 }; ///< 데이터 패킷에 실리는 연결 값(아래 32 비트)
         };
-        static constexpr size_t kMaxClosingCount = 64; ///< 넘으면 가장 오래된 것을 버린다(그 상대는 타임아웃으로 안다)
 
-        /**
-         * @brief 키 교환 · 증명 확인까지 간 챌린지 값입니다. 값이 유효한 동안(`NetChallenge::kTimeStep` 둘) 같은 응답은 다시 계산하지 않는다(일회용).
-         * @details 응답은 인증 없는 평문이라 엿본 응답을 옛 주소로 되풀이할 수 있다. 기억하지 않으면 타임아웃으로 닫힌 슬롯이 그 응답으로 다시 열리고,
-         *          거절된 응답 하나로 X25519 · HKDF 를 몇 번이고 시킬 수 있다(QUIC 도 토큰 재사용을 막거나 제한해야 한다, RFC 9000 8.1.4).
-         */
+        /** @brief 끊김 알림을 보내고 닫은 연결의 표입니다. 닫힌 줄 모르는 상대에게 알림을 언제 다시 보낼지 정합니다(간격을 두고, 정한 시간까지만). */
+        class ClosingConnectionTable
+        {
+        public:
+            static constexpr size_t kMaxClosingCount = 64; ///< 넘으면 가장 오래된 것을 버린다(그 상대는 타임아웃으로 안다)
+
+            /** @brief 표를 비우고 기록을 들고 있을 시간과 다시 보내는 간격을 정합니다. */
+            void initialize( Duration holdTime, Duration resendInterval );
+            void add( const NetAddress& address, uint32 connectionToken, vector_reference<const uint8> datagram, MonotonicNanoseconds now );
+            /** @brief 그 연결의 알림을 지금 다시 보낼 때면 기록이고, 모르는 연결이거나 아직이거나 지났으면 nullptr 입니다. 보냈으면 `markResent` 를 부른다. */
+            [[nodiscard]] ClosingRecord* findDue( const NetAddress& address, uint32 connectionToken, MonotonicNanoseconds now );
+            void                         markResent( ClosingRecord& inoutRecord, MonotonicNanoseconds now ) const { inoutRecord._nextSendTime = now + _resendInterval; }
+
+        private:
+            vector<ClosingRecord> _listRecord{}; ///< 오래된 것이 앞
+            Duration              _holdTime{};
+            Duration              _resendInterval{};
+        };
+
+        /** @brief 키 교환 · 증명 확인까지 간 챌린지 값 하나입니다. */
         struct ConsumedChallenge
         {
             uint64               _token{ 0 };
@@ -692,23 +839,49 @@ namespace sw
             NetDisconnectReason  _deniedReason{ NetDisconnectReason::None }; ///< 거절로 끝났으면 그 이유. 되풀이한 응답에 계산 없이 같은 거절을 다시 보낸다
             bool                 _bOpenedSlot{ false };                      ///< 슬롯을 열었다. 목록이 차면 이것은 마지막에 버린다
         };
-        /// 넘으면 슬롯을 열지 못한 것 가운데 가장 오래된 것을 버린다. 실패한 응답을 쏟아 슬롯을 연 값을 밀어내지 못하게 한다(밀려난 값은 엿본 응답으로 슬롯을 다시 연다)
-        static constexpr size_t kMaxConsumedChallengeCount = 1024;
-        /** @brief @p token 이 @p now 에 아직 유효한, 이미 쓴 값이면 그 기록이고 아니면 nullptr 입니다. */
-        [[nodiscard]] const ConsumedChallenge* findConsumedChallenge( MonotonicNanoseconds now, uint64 token ) const SW_REQUIRES_LOCK( _mutex );
-        /** @brief @p token 을 쓴 값으로 기록하고 그 기록을 돌려줍니다. 다음 기록을 넣기 전까지만 참조가 유효하다. */
-        ConsumedChallenge& consumeChallenge( MonotonicNanoseconds now, uint64 token ) SW_REQUIRES_LOCK( _mutex );
+
+        /**
+         * @class ConsumedChallengeTable
+         * @brief 이미 쓴 챌린지 값의 표입니다(서버). 값이 유효한 동안(`NetChallenge::kTimeStep` 둘) 같은 응답은 다시 계산하지 않는다(일회용).
+         * @details 응답은 인증 없는 평문이라 엿본 응답을 옛 주소로 되풀이할 수 있다. 기억하지 않으면 타임아웃으로 닫힌 슬롯이 그 응답으로 다시 열리고,
+         *          거절된 응답 하나로 X25519 · HKDF 를 몇 번이고 시킬 수 있다(QUIC 도 토큰 재사용을 막거나 제한해야 한다, RFC 9000 8.1.4).
+         */
+        class ConsumedChallengeTable
+        {
+        public:
+            /// 넘으면 슬롯을 열지 못한 것 가운데 가장 오래된 것을 버린다. 실패한 응답을 쏟아 슬롯을 연 값을 밀어내지 못하게 한다(밀려난 값은 엿본 응답으로 슬롯을 다시 연다)
+            static constexpr size_t kMaxConsumedCount = 1024;
+
+            void clear() { _listConsumed.clear(); }
+            /** @brief @p token 이 @p now 에 아직 유효한, 이미 쓴 값이면 그 기록이고 아니면 nullptr 입니다. */
+            [[nodiscard]] const ConsumedChallenge* find( MonotonicNanoseconds now, uint64 token ) const;
+            /** @brief @p token 을 쓴 값으로 기록하고 그 기록을 돌려줍니다. 다음 기록을 넣기 전까지만 참조가 유효하다. */
+            ConsumedChallenge& consume( MonotonicNanoseconds now, uint64 token );
+
+        private:
+            vector<ConsumedChallenge> _listConsumed{}; ///< 오래된 것이 앞
+        };
+
+        /** @brief 주소(`NetAddress::makeLimitKey`)마다 인증 실패를 세어, 몫을 다 쓴 주소는 인증기를 부르지 않고 거절하게 합니다(서버). */
+        class AuthFailureLimiter
+        {
+        public:
+            void clear() { _mapBucket.clear(); }
+            /** @brief 주소 @p remote 가 실패 몫을 다 썼으면 true 입니다. */
+            [[nodiscard]] bool isLimited( const NetAddress& remote, MonotonicNanoseconds now ) const;
+            void               recordFailure( const NetAddress& remote, MonotonicNanoseconds now );
+
+        private:
+            unordered_map<uint64, TokenBucket> _mapBucket{};
+        };
+
         /** @brief 쓴 챌린지의 응답을 @p reason 으로 거절하고 그 이유를 기록에 남깁니다(되풀이한 응답에 같은 거절을 보낸다). */
         void denyConsumedResponse( const ControlPacket& packet, ConsumedChallenge& inoutConsumed, NetDisconnectReason reason ) SW_REQUIRES_LOCK( _mutex );
 
         // 아래 함수는 모두 잠금을 잡은 채로 부른다.
-        /** @brief 방금 보낼 배치에 넣은 끊김 알림을 @p slot 의 닫은 기록으로 남깁니다. */
-        void addClosingRecord( const NetEndpointSlot& slot ) SW_REQUIRES_LOCK( _mutex );
-        /** @brief 닫은 연결로 온 패킷이면 끊김 알림을 다시 보냅니다(재요청 간격마다 한 번). */
-        void resendClosing( MonotonicNanoseconds now, ReplyAllowance& inoutReply, uint32 connectionToken ) SW_REQUIRES_LOCK( _mutex );
         /** @brief `classifyPayloadToken` 의 판정대로 응답을 다시 보내거나 끊김을 알리거나 버리고, 받을 패킷이면 true 입니다(평문 길 · 봉인 길이 함께 쓴다). */
         [[nodiscard]] bool acceptPayloadToken( MonotonicNanoseconds now, ReplyAllowance& inoutReply, PacketType type, NetEndpointSlot* pSlot, uint32 token, bool bSealed ) SW_REQUIRES_LOCK( _mutex );
-        /** @brief 받은 데이터그램 하나의 헤더와 종류를 검사하고 종류별 처리로 넘깁니다. 틀린 패킷은 `_rejectedPacketCount` 로만 셉니다. 암호화 데이터는 `_listSealed` 에 모읍니다. */
+        /** @brief 받은 데이터그램 하나의 헤더와 종류를 검사하고 종류별 처리로 넘깁니다. 틀린 패킷은 `_counters` 로만 셉니다. 암호화 데이터는 `_opener` 에 모읍니다. */
         void handlePacket( MonotonicNanoseconds now, const NetReceivedDatagram& datagram ) SW_REQUIRES_LOCK( _mutex, _updateThread );
         /** @brief 암호화하지 않은 데이터 패킷의 연결 값을 확인하고 본문을 연결에 넘깁니다. */
         void handlePayloadPacket( MonotonicNanoseconds now, ReplyAllowance& inoutReply, const optional<int32>& slotIndex, BitReader& reader ) SW_REQUIRES_LOCK( _mutex );
@@ -722,20 +895,6 @@ namespace sw
         void handleChallengeResponse( const ControlPacket& packet, BitReader& reader ) SW_REQUIRES_LOCK( _mutex, _updateThread );
         /** @brief 기한이 된 살아 있는 슬롯만 돌며 타임아웃 · 재요청 · 보내기를 하고 다음 기한을 정합니다(`NetSlotTable::collectDueSlots`). 끝에 다음 갱신 시각을 정합니다. */
         void updateSlots( MonotonicNanoseconds now ) SW_REQUIRES_LOCK( _mutex );
-        /**
-         * @brief 다음 갱신 시각을 @p dueTime 으로 앞당깁니다(다른 스레드가 보낼 것을 넣었거나 연결을 시작했다). 네트워크 스레드가 자는 중이면 깨움을 남긴다(`consumeWakeRequest`).
-         */
-        void requestWake( MonotonicNanoseconds dueTime ) SW_REQUIRES_LOCK( _mutex );
-        /** @brief 남은 깨움이 있으면 지우고 깨울 전송을, 없으면 nullptr 를 돌려줍니다. 깨우기(시스템 호출)는 잠금을 놓은 뒤 한다. */
-        INetTransport* consumeWakeRequest() SW_REQUIRES_LOCK( _mutex );
-        /** @brief 제어 패킷의 본문을 `_packetWriter` 에 씁니다. 끊김은 연결 값 하나만 싣는다 — 닫힌 연결에 되보내는 알림이 가장 작은 데이터 패킷보다 크지 않게. */
-        void writeControl( PacketType type, uint64 valueA, uint64 valueB ) SW_REQUIRES_LOCK( _mutex );
-        /** @brief 연결 슬롯의 상대에게 제어 패킷을 보냅니다. */
-        void sendControl( const NetEndpointSlot& slot, PacketType type, uint64 valueA, uint64 valueB ) SW_REQUIRES_LOCK( _mutex );
-        /** @brief 받은 패킷에 제어 패킷으로 답합니다(주소를 확인하기 전의 답은 모두 이 길이다). */
-        void replyControl( ReplyAllowance& inoutReply, PacketType type, uint64 valueA, uint64 valueB ) SW_REQUIRES_LOCK( _mutex );
-        /** @brief 연결 요청을 거절합니다. 이유, 이 엔드포인트의 프로토콜 ID, 요청에 든 클라이언트 솔트(위조 거절을 걸러 내는 값)를 싣습니다. */
-        void replyDenied( ReplyAllowance& inoutReply, NetDisconnectReason reason, uint64 clientSalt ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 클라이언트가 챌린지 응답을 보냅니다. 암호화 방식이면 공개 키를, 토큰 결속이면 토큰과 증명 태그를 함께 싣습니다. */
         void sendChallengeResponse( NetEndpointSlot& slot ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 서버가 챌린지 응답에 수락으로 답합니다. 암호화 방식이면 공개 키와 키 확인 태그를 함께 싣습니다. */
@@ -743,10 +902,6 @@ namespace sw
         /** @brief 서버가 응답의 공개 키, 토큰, 증명을 읽고 검증해 키를 만들고 인증기가 지정한 주체를 @p outPrincipalID 에 담습니다. 틀리면 거절을 보내고(이유는 @p inoutConsumed 에 남긴다) false 를 반환합니다. */
         [[nodiscard]] bool acceptSecureResponse( BitReader& reader, const ControlPacket& packet, ConsumedChallenge& inoutConsumed, unique_ptr<NetSlotSecurity>& outSecurity,
                                                  uint64& outPrincipalID ) SW_REQUIRES_LOCK( _mutex );
-        /** @brief 주소 @p remote 가 인증 실패 몫을 다 썼으면 true 입니다(그 동안은 인증기를 부르지 않고 거절한다). */
-        bool isAuthFailureLimited( const NetAddress& remote, MonotonicNanoseconds now ) const SW_REQUIRES_LOCK( _mutex );
-        /** @brief 주소 @p remote 의 인증 실패 하나를 셉니다. */
-        void recordAuthFailure( const NetAddress& remote, MonotonicNanoseconds now ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 클라이언트가 수락의 공개 키와 키 확인 태그를 읽고 키를 만듭니다. 틀리면 연결을 닫고 false 를 반환합니다. */
         [[nodiscard]] bool acceptSecureAccepted( BitReader& reader, NetEndpointSlot& slot, int32 slotIndex, uint32 serverIndex ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 봉인하는 종류인가입니다(데이터 · 끊기 · 경로 확인). */
@@ -755,16 +910,12 @@ namespace sw
         void probePath( MonotonicNanoseconds now, NetEndpointSlot& slot, ReplyAllowance& inoutReply ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 연 경로 확인을 처리합니다 — 클라이언트는 그대로 되돌리고, 서버는 묻고 있던 주소에서 온 같은 값이면 연결을 그 주소로 옮깁니다. */
         void handlePathProbe( int32 slotIndex, const NetAddress& from, const uint8* pPlain, int32 plainSize ) SW_REQUIRES_LOCK( _mutex );
-        /** @brief 봉인하는 종류의 패킷 본문을 `_packetWriter` 에 만듭니다(@p pPlain 을 봉인). 봉인 번호가 다 떨어졌으면 false 입니다. */
+        /** @brief 봉인하는 종류의 패킷 본문을 `_outgoing` 에 만듭니다(@p pPlain 을 봉인). 봉인 번호가 다 떨어졌으면 false 입니다. */
         [[nodiscard]] bool writeSealed( NetEndpointSlot& slot, PacketType type, const uint8* pPlain, int32 plainSize ) SW_REQUIRES_LOCK( _mutex );
-        /** @brief 암호화 방식의 데이터 패킷과 끊기 패킷(헤더 8바이트 뒤의 본문)의 슬롯 · 연결 값을 확인해 `_listSealed` 에 넣습니다. 여는 것은 잠금 밖(`openSealedPackets`)이다. */
+        /** @brief 암호화 방식의 데이터 패킷과 끊기 패킷(헤더 8바이트 뒤의 본문)의 슬롯 · 연결 값을 확인해 `_opener` 에 넣습니다. 여는 것은 잠금 밖(`SealedPacketOpener::open`)이다. */
         void queueSealedPacket( MonotonicNanoseconds now, PacketType type, ReplyAllowance&& reply, optional<int32> slotIndex, const uint8* pBody, int32 bodySize ) SW_REQUIRES_LOCK( _mutex, _updateThread );
         /** @brief 잠금 밖에서 연 데이터그램 하나를 처리합니다. 슬롯이 그사이 닫혔거나 다른 연결이면 버립니다. */
         void handleOpenedPacket( MonotonicNanoseconds now, SealedDatagram& sealed ) SW_REQUIRES_LOCK( _mutex, _updateThread );
-        /** @brief 키를 막 만든 슬롯의 받는 방향 상태를 `update` 스레드 소유(`_listReceiveCrypt`)로 옮깁니다. 슬롯에는 보내는 쪽만 남는다. */
-        void installReceiveCrypt( int32 slotIndex, NetEndpointSlot& slot ) SW_REQUIRES_LOCK( _mutex, _updateThread );
-        /** @brief 닫힌 연결(`_listClosedReceiveCrypt`)의 받는 키를 지웁니다. */
-        void releaseClosedReceiveCrypt() SW_REQUIRES_LOCK( _mutex, _updateThread );
         /** @brief 암호화 연결이면 그 받는 키를 다음 `update` 가 지우도록 남깁니다(어느 스레드든 — 받는 키는 `update` 스레드만 만진다). */
         void addClosedReceiveCrypt( int32 slotIndex, const NetEndpointSlot& slot ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 슬롯 표를 @p slotCount 개 빈 슬롯으로 다시 채웁니다. 살아 있던 암호화 연결은 받는 키를 지우도록 남깁니다. */
@@ -772,14 +923,6 @@ namespace sw
         /** @brief 이 엔드포인트의 기능 마스크(`NetProtocolFeature`)입니다. 역할과 자격이 정해진 뒤(listen, connect) 프로토콜 ID에 섞습니다. */
         NetProtocolFeature computeFeatureMask() const SW_REQUIRES_LOCK( _mutex );
         bool               isEncrypted() const SW_REQUIRES_LOCK( _mutex ) { return _settings._security._mode == NetSecurityMode::Encrypted; }
-        /** @brief `_packetWriter` 의 본문에 헤더를 붙인 데이터그램의 바이트 수입니다. */
-        int32 getFramedSize() const SW_REQUIRES_LOCK( _mutex );
-        /** @brief `_packetWriter` 의 본문에 헤더(헤더 값과 체크섬)를 붙여 @p pPacket(`getFramedSize` 바이트)에 씁니다. */
-        void writeFrame( uint8* pPacket, uint32 headerID ) const SW_REQUIRES_LOCK( _mutex );
-        /** @brief `_packetWriter` 의 패킷을 연결 슬롯의 상대에게 보낼 배치에 넣습니다. */
-        void sendFramed( const NetEndpointSlot& slot, uint32 headerID ) SW_REQUIRES_LOCK( _mutex );
-        /** @brief `_packetWriter` 의 패킷으로 답합니다. 받은 바이트보다 크면 보내지 않습니다. */
-        void replyFramed( ReplyAllowance& inoutReply, uint32 headerID ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 패킷 하나를 씁니다. 대역폭 토큰이 남아 있으면 메시지까지 싣고, 다 썼으면 헤더(확인)만 싣습니다. 보낸 바이트만큼 토큰에서 뺍니다. */
         void sendPayload( MonotonicNanoseconds now, NetEndpointSlot& slot ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 지난 충전 이후 흐른 시간만큼 대역폭 토큰을 채웁니다. 상한은 보내기 간격 두 번어치이고, 최소 패킷 하나 크기입니다. */
@@ -790,7 +933,6 @@ namespace sw
         Duration computeTimeout( const NetEndpointSlot& slot, Duration timeout ) const SW_REQUIRES_LOCK( _mutex );
         void     closeSlot( int32 slotIndex, NetDisconnectReason reason, bool bNotifyRemote ) SW_REQUIRES_LOCK( _mutex );
         bool     startConnect( const NetConnectDesc& desc ) SW_REQUIRES_LOCK( _mutex );
-        void     pushEvent( const NetEndpointEvent& event ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 게임 스레드가 꺼낸 Disconnected 사건의 슬롯을 다시 줄 수 있게 합니다(`NetEndpointSlot::_bReleasePending`). */
         void releaseDisconnectedSlots( const vector<NetEndpointEvent>& listEvent ) SW_REQUIRES_LOCK( _mutex );
         /**
@@ -800,14 +942,11 @@ namespace sw
         bool appendClosedInbound( const NetEndpointEvent& event, NetInbound& outInbound ) SW_REQUIRES_LOCK( _mutex );
         /** @brief @p connection 의 받은 메시지를 채널 값 순으로 모두 꺼내 @p outInbound 의 아레나 뒤에 덧붙입니다. */
         static void appendReceivedMessages( int32 connectionID, NetConnection& connection, NetInbound& outInbound );
-        void        finishConnect( NetDisconnectReason reason ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 연결 하나에 넣습니다. 창이 찼을 때 할 일은 @p mode 가 정한다. */
         bool sendLocked( int32 connectionID, NetChannelType channel, const uint8* pData, int32 size, NetSendMode mode ) SW_REQUIRES_LOCK( _mutex );
         void takePending( OutgoingBatch& outBatch, vector<FinishedConnect>& outListFinished ) SW_REQUIRES_LOCK( _mutex );
 
         // 잠금 밖에서 부른다.
-        /** @brief `_listSealed` 를 받는 키로 엽니다 — 엔드포인트 잠금 없이, `update` 스레드가 쥔 상태만 만진다. */
-        void openSealedPackets( uint32 protocolID ) SW_REQUIRES_LOCK( _updateThread ) SW_EXCLUDES_LOCK( _mutex );
         /** @brief `takePending` 으로 꺼낸 배치를 보내고 비동기 연결 결과를 전달합니다. */
         static void sendTakenBatch( INetTransport* pTransport, const OutgoingBatch& batch, vector<FinishedConnect>& listFinished );
         static void wakeTransport( INetTransport* pTransport );
@@ -815,52 +954,39 @@ namespace sw
 
     private:
         PROPERTY( NoSave )
-        mutable mutex                                            _mutex;                  ///< 아래 상태 전부. 잠금 밖 전용이라고 적은 것은 제외한다. 테스트가 개발 구성 칸으로 읽어 잠그고 `_bDebugHold` 를 본다.
-        NetSlotTable _slotTable                                  SW_GUARDED_BY( _mutex ); ///< 연결 슬롯과 주소 맵.
-        NetChallenge _challenge                                  SW_GUARDED_BY( _mutex ); ///< 챌린지 값의 비밀 키와 솔트 수열.
-        NetPacketSealer _sealer                                  SW_GUARDED_BY( _mutex ); ///< 암호화 방식의 봉인(스크래치 버퍼를 다시 쓴다). 열기는 잠금 밖 static 이다.
-        vector<NetEndpointEvent> _listEvent                      SW_GUARDED_BY( _mutex );
-        OutgoingBatch _pendingBatch                              SW_GUARDED_BY( _mutex );        ///< 잠금 안에서 쌓인 보낼 데이터그램
-        BitWriter _packetWriter                                  SW_GUARDED_BY( _mutex );        ///< 보낼 패킷의 몸. 평문 방식에서는 메시지 평문이 실려 비밀 쓰개(`BitWriter::makeSecret`)로 둔다.
-        TaskPromise<NetConnectResult> _connectPromise            SW_GUARDED_BY( _mutex );        ///< 기다리는 비동기 연결(`_bConnectPending`).
-        vector<FinishedConnect> _listFinished                    SW_GUARDED_BY( _mutex );        ///< 끝난 비동기 연결. 잠금을 푼 뒤 채운다.
-        ThreadRole                                               _updateThread;                  ///< `update` 를 도는 스레드 역할 — 아래 셋은 그 스레드만 잠금 밖에서 만진다(잠금이 아니라 분석용 능력)
-        vector<NetReceivedDatagram> _listReceived                SW_GUARDED_BY( _updateThread ); ///< `update` 스레드 전용. 잠금 밖에서 받은 배치(버퍼를 다시 쓴다).
-        OutgoingBatch _flushBatch                                SW_GUARDED_BY( _updateThread ); ///< `update` 스레드 전용. 잠금 밖에서 보내는 배치.
-        vector<FinishedConnect> _listDeliver                     SW_GUARDED_BY( _updateThread ); ///< `update` 스레드 전용.
-        vector<SealedDatagram> _listSealed                       SW_GUARDED_BY( _updateThread ); ///< `update` 스레드 전용. 이번 묶음에서 잠금 밖에서 열 암호화 데이터그램.
-        SecretBuffer _openedBytes                                SW_GUARDED_BY( _updateThread ); ///< `update` 스레드 전용. 이번 묶음에서 연 평문(아레나). 묶음마다 지운다.
-        vector<ReceiveCryptSlot> _listReceiveCrypt               SW_GUARDED_BY( _updateThread ); ///< `update` 스레드 전용. 슬롯 번호마다 받는 방향 암호 상태 — 그래서 복호에 잠금이 없다.
-        vector<ClosedReceiveCryptEntry> _listClosedReceiveCrypt  SW_GUARDED_BY( _mutex );        ///< 닫힌 암호화 연결. 다음 `update` 가 그 받는 키를 지운다.
-        BitWriter _plainWriter                                   SW_GUARDED_BY( _mutex );        ///< 암호화에서 NetConnection 이 쓴 평문 패킷. 비밀 쓰개(`BitWriter::makeSecret`)라 패킷마다 지운다.
-        NetConnectCredentials _credentials                       SW_GUARDED_BY( _mutex );        ///< 클라이언트 전용. 지금 연결에 제시하는 자격. 키를 유도한 뒤 · 연결을 닫은 뒤 지운다
-        unordered_map<uint64, TokenBucket> _mapAuthFailureBucket SW_GUARDED_BY( _mutex );        ///< 서버 전용. 주소(`makeLimitKey`)마다 인증 실패 몫(`recordAuthFailure`)
-        vector<NetAddress> _listHandshakeComplete                SW_GUARDED_BY( _mutex );        ///< 잠금 안에서 접속을 받은(수락 · 경로 옮김) 주소. `update` 가 잠금을 놓은 뒤 전송에 알린다(`INetTransport::markHandshakeComplete`).
-        vector<ClosingRecord> _listClosing                       SW_GUARDED_BY( _mutex );        ///< 끊김 알림을 보내고 닫은 연결(오래된 것이 앞).
-        vector<ConsumedChallenge> _listConsumedChallenge         SW_GUARDED_BY( _mutex );        ///< 서버 전용. 키 교환까지 간 챌린지 값(오래된 것이 앞).
-        NetEndpointDesc _settings                                SW_GUARDED_BY( _mutex );
-        NetMessageTypeStatsTable _sentTypeStats                  SW_GUARDED_BY( _mutex ); ///< `sendLocked` 가 큐에 넣은 메시지마다 더한다.
-        vector<int32> _listDueSlot                               SW_GUARDED_BY( _mutex ); ///< `updateSlots` 가 이번에 볼 슬롯 번호(버퍼를 다시 쓴다).
-        INetTransport* _pTransport                               SW_GUARDED_BY( _mutex );
-        uint64 _rejectedPacketCount                              SW_GUARDED_BY( _mutex );
-        uint64 _authenticationFailureCount                       SW_GUARDED_BY( _mutex );
-        uint64 _replayRejectedCount                              SW_GUARDED_BY( _mutex );
-        uint64 _mismatchLogCount                                 SW_GUARDED_BY( _mutex );
+        mutable mutex                                           _mutex;                  ///< 아래 상태 전부. 잠금 밖 전용이라고 적은 것은 제외한다. 테스트가 개발 구성 칸으로 읽어 잠그고 `_bDebugHold` 를 본다.
+        NetSlotTable _slotTable                                 SW_GUARDED_BY( _mutex ); ///< 연결 슬롯과 주소 맵.
+        NetChallenge _challenge                                 SW_GUARDED_BY( _mutex ); ///< 챌린지 값의 비밀 키와 솔트 수열.
+        NetPacketSealer _sealer                                 SW_GUARDED_BY( _mutex ); ///< 암호화 방식의 봉인(스크래치 버퍼를 다시 쓴다). 열기는 잠금 밖 static 이다.
+        vector<NetEndpointEvent> _listEvent                     SW_GUARDED_BY( _mutex );
+        OutgoingPacketWriter _outgoing                          SW_GUARDED_BY( _mutex ); ///< 보낼 패킷과 프로토콜 ID.
+        ClientConnection _client                                SW_GUARDED_BY( _mutex ); ///< 클라이언트 전용.
+        UpdateSchedule _schedule                                SW_GUARDED_BY( _mutex );
+        ThreadRole                                              _updateThread;                  ///< `update` 를 도는 스레드 역할 — 아래 넷은 그 스레드만 잠금 밖에서 만진다(잠금이 아니라 분석용 능력)
+        vector<NetReceivedDatagram> _listReceived               SW_GUARDED_BY( _updateThread ); ///< 잠금 밖에서 받은 배치(버퍼를 다시 쓴다).
+        OutgoingBatch _flushBatch                               SW_GUARDED_BY( _updateThread ); ///< 잠금 밖에서 보내는 배치.
+        vector<FinishedConnect> _listDeliver                    SW_GUARDED_BY( _updateThread );
+        SealedPacketOpener _opener                              SW_GUARDED_BY( _updateThread );
+        vector<ClosedReceiveCryptEntry> _listClosedReceiveCrypt SW_GUARDED_BY( _mutex ); ///< 닫힌 암호화 연결. 다음 `update` 가 그 받는 키를 지운다.
+        BitWriter _plainWriter                                  SW_GUARDED_BY( _mutex ); ///< 암호화에서 NetConnection 이 쓴 평문 패킷. 비밀 쓰개(`BitWriter::makeSecret`)라 패킷마다 지운다.
+        AuthFailureLimiter _authFailureLimiter                  SW_GUARDED_BY( _mutex ); ///< 서버 전용.
+        vector<NetAddress> _listHandshakeComplete               SW_GUARDED_BY( _mutex ); ///< 잠금 안에서 접속을 받은(수락 · 경로 옮김) 주소. `update` 가 잠금을 놓은 뒤 전송에 알린다(`INetTransport::markHandshakeComplete`).
+        ClosingConnectionTable _closingTable                    SW_GUARDED_BY( _mutex );
+        ConsumedChallengeTable _consumedTable                   SW_GUARDED_BY( _mutex ); ///< 서버 전용.
+        NetEndpointDesc _settings                               SW_GUARDED_BY( _mutex );
+        NetMessageTypeStatsTable _sentTypeStats                 SW_GUARDED_BY( _mutex ); ///< `sendLocked` 가 큐에 넣은 메시지마다 더한다.
+        vector<int32> _listDueSlot                              SW_GUARDED_BY( _mutex ); ///< `updateSlots` 가 이번에 볼 슬롯 번호(버퍼를 다시 쓴다).
+        INetTransport* _pTransport                              SW_GUARDED_BY( _mutex );
+        NetEndpointCounters _counters                           SW_GUARDED_BY( _mutex ); ///< 누적 셈만 여기 든다. 연결 수는 `getCounters` 가 슬롯 표에서 채운다.
+        uint64 _mismatchLogCount                                SW_GUARDED_BY( _mutex );
         PROPERTY( NoSave )
         DevCounter                                 _slotVisitCount;         ///< `updateSlots` 가 들여다본 슬롯 수의 합(테스트가 개발 구성 칸으로 읽는다 — 기한이 된 연결만 보는지 확인하는 진단, 감사 N-8). 테스트만 읽어 `DevCounter` 로 두고 Shipping 은 세지 않는다.
         MonotonicNanoseconds _lastUpdateTime       SW_GUARDED_BY( _mutex ); ///< 지난 `update` 의 시각. min() 이면 아직 호출한 적이 없다(가상 시계가 멈춘 시간을 측정할 때 쓴다).
         MonotonicNanoseconds _nextDebuggerPollTime SW_GUARDED_BY( _mutex ); ///< 디버거가 붙었는지 다시 확인할 시각.
-        MonotonicNanoseconds _nextUpdateTime       SW_GUARDED_BY( _mutex ); ///< 다음에 `update` 를 불러야 하는 시각 — 살아 있는 연결의 가장 이른 기한. 연결이 없으면 `max()`, `update` 전이면 `min()`. 보내기 · 연결이 앞당긴다.
-        uint32 _protocolID                         SW_GUARDED_BY( _mutex );
         atomic<uint32>                             _updateDepth;            ///< `update` 를 두 스레드가 동시에 부르는 실수를 잡는다.
         atomic<uint32>                             _idleWake;               ///< 전송이 없을 때 `waitForReceive` 가 잠드는 워드 — `wake` 가 1 로 올리고 깨운다.
-        optional<int32> _clientIndex               SW_GUARDED_BY( _mutex ); ///< 서버가 준 자기 번호. 연결됐을 때만 있다
         NetPeerRole _role                          SW_GUARDED_BY( _mutex );
-        uint8 _bConnectPending                     SW_GUARDED_BY( _mutex );
-        uint8 _bHasCredentials                     SW_GUARDED_BY( _mutex ); ///< 클라이언트 전용. 자격을 제시하는 연결이다(토큰 결속).
         PROPERTY( NoSave )
-        uint8 _bDebugHold     SW_GUARDED_BY( _mutex ); ///< 지금 디버거 대기를 알린다(데이터 패킷의 비트).
-        uint8 _bWaiting       SW_GUARDED_BY( _mutex ); ///< 네트워크 스레드가 `waitForReceive` 에서 자는 중이다 — 이때만 깨운다.
-        uint8 _bWakeRequested SW_GUARDED_BY( _mutex ); ///< 잠금을 놓은 뒤 전송을 깨워야 한다(`consumeWakeRequest`).
+        uint8 _bDebugHold SW_GUARDED_BY( _mutex ); ///< 지금 디버거 대기를 알린다(데이터 패킷의 비트).
     };
 } // namespace sw

@@ -169,46 +169,33 @@ namespace sw
         , _challenge{}
         , _sealer{}
         , _listEvent{}
-        , _pendingBatch{}
-        , _packetWriter{ BitWriter::makeSecret() }
-        , _connectPromise{}
-        , _listFinished{}
+        , _outgoing{}
+        , _client{}
+        , _schedule{}
         , _updateThread{}
         , _listReceived{}
         , _flushBatch{}
         , _listDeliver{}
-        , _listSealed{}
-        , _openedBytes{}
-        , _listReceiveCrypt{}
+        , _opener{}
         , _listClosedReceiveCrypt{}
         , _plainWriter{ BitWriter::makeSecret() }
-        , _credentials{}
-        , _mapAuthFailureBucket{}
+        , _authFailureLimiter{}
         , _listHandshakeComplete{}
-        , _listClosing{}
-        , _listConsumedChallenge{}
+        , _closingTable{}
+        , _consumedTable{}
         , _settings{}
         , _sentTypeStats{}
         , _listDueSlot{}
         , _pTransport{ nullptr }
-        , _rejectedPacketCount{ 0 }
-        , _authenticationFailureCount{ 0 }
-        , _replayRejectedCount{ 0 }
+        , _counters{}
         , _mismatchLogCount{ 0 }
         , _slotVisitCount{}
         , _lastUpdateTime{ MonotonicNanoseconds::min() }
         , _nextDebuggerPollTime{}
-        , _nextUpdateTime{ MonotonicNanoseconds::min() }
-        , _protocolID{ 0 }
         , _updateDepth{ 0 }
         , _idleWake{ 0 }
-        , _clientIndex{}
         , _role{ NetPeerRole::Client }
-        , _bConnectPending{ SW_FALSE }
-        , _bHasCredentials{ SW_FALSE }
         , _bDebugHold{ SW_FALSE }
-        , _bWaiting{ SW_FALSE }
-        , _bWakeRequested{ SW_FALSE }
     {
     }
 
@@ -244,32 +231,25 @@ namespace sw
         vector<FinishedConnect> listFinished;
         {
             scoped_lock<mutex> lock{ _mutex };
-            finishConnect( NetDisconnectReason::Requested );
+            _client.close( NetDisconnectReason::Requested );
             _pTransport = pTransport;
             _settings   = settings;
             _challenge  = challenge;
             resetSlots( 0 );
-            _packetWriter.reserve( kNetMaxPacketSize );
-            _pendingBatch.clear();
-            _pendingBatch.reserveBytes( static_cast<size_t>( kNetMaxPacketSize ) * 4 );
+            _outgoing.reset();
             _listEvent.clear();
-            _listClosing.clear();
-            _listConsumedChallenge.clear();
-            _rejectedPacketCount        = 0;
-            _authenticationFailureCount = 0;
-            _replayRejectedCount        = 0;
-            _mismatchLogCount           = 0;
-            _clientIndex                = nullopt;
-            _role                       = NetPeerRole::Client;
-            _bHasCredentials            = SW_FALSE;
-            _bDebugHold                 = SW_FALSE;
-            _lastUpdateTime             = MonotonicNanoseconds::min();
-            _nextDebuggerPollTime       = MonotonicNanoseconds{};
-            _credentials.secureZero();
-            _mapAuthFailureBucket.clear();
+            _closingTable.initialize( settings._timeout, settings._connectRetryInterval );
+            _consumedTable.clear();
+            _counters             = NetEndpointCounters{};
+            _mismatchLogCount     = 0;
+            _role                 = NetPeerRole::Client;
+            _bDebugHold           = SW_FALSE;
+            _lastUpdateTime       = MonotonicNanoseconds::min();
+            _nextDebuggerPollTime = MonotonicNanoseconds{};
+            _authFailureLimiter.clear();
             _plainWriter.reserve( kNetMaxPacketSize );
-            _protocolID = NetProtocol::makeProtocolID( settings._gameID, settings._wireVersion, computeFeatureMask() ); // `listen` 과 `connect` 가 역할에 맞춰 다시 계산한다.
-            listFinished.swap( _listFinished );
+            _outgoing.setPacketProtocolID( NetProtocol::makeProtocolID( settings._gameID, settings._wireVersion, computeFeatureMask() ) ); // `listen` 과 `connect` 가 역할에 맞춰 다시 계산한다.
+            _client.takeFinished( listFinished );
         }
         deliverFinished( listFinished );
         return true;
@@ -288,7 +268,7 @@ namespace sw
         if ( isEncrypted() == false )
             return NetProtocolFeature::None;
         // 토큰 결속은 서버에 인증기가 있을 때, 클라이언트가 자격을 제시할 때 켠다. 한쪽만 켜면 프로토콜 ID가 달라져 SecurityMismatch 가 된다.
-        const bool bTokenBound = _role == NetPeerRole::Server ? _settings._security._pAuthenticator != nullptr : _bHasCredentials == SW_TRUE;
+        const bool bTokenBound = _role == NetPeerRole::Server ? _settings._security._pAuthenticator != nullptr : _client.hasCredentials();
         return EnumUtil::setFlag( NetProtocolFeature::Encrypted, bTokenBound ? NetProtocolFeature::TokenBound : NetProtocolFeature::None );
     }
 
@@ -309,8 +289,9 @@ namespace sw
             SW_LOG_ERROR_ID( "NetEndpoint.NetEndpointShippingServerMust", "NetEndpoint: a shipping server must bind encrypted connections to session tokens (set NetSecurityDesc::_pAuthenticator)" );
             return false;
         }
-        _role       = NetPeerRole::Server;
-        _protocolID = NetProtocol::makeProtocolID( _settings._gameID, _settings._wireVersion, computeFeatureMask() );
+        _client.close( NetDisconnectReason::Requested ); // 클라이언트로 걸던 연결이 있었으면 여기서 끝난다(결과는 다음 `update` 가 채운다)
+        _role = NetPeerRole::Server;
+        _outgoing.setPacketProtocolID( NetProtocol::makeProtocolID( _settings._gameID, _settings._wireVersion, computeFeatureMask() ) );
         resetSlots( MathUtil::max( 1, _settings._maxConnections ) );
         return true;
     }
@@ -323,10 +304,10 @@ namespace sw
         {
             const ScopedDeferredLog deferredLog;
             scoped_lock<mutex>      lock{ _mutex };
-            finishConnect( NetDisconnectReason::Requested ); // 앞의 비동기 연결은 여기서 끝난다.
+            _client.finish( NetDisconnectReason::Requested ); // 앞의 비동기 연결은 여기서 끝난다.
             bStarted = startConnect( desc );
-            listFinished.swap( _listFinished );
-            pWake = consumeWakeRequest();
+            _client.takeFinished( listFinished );
+            pWake = _schedule.consumeWakeRequest() ? _pTransport : nullptr;
         }
         deliverFinished( listFinished );
         wakeTransport( pWake );
@@ -341,14 +322,12 @@ namespace sw
         {
             const ScopedDeferredLog deferredLog;
             scoped_lock<mutex>      lock{ _mutex };
-            finishConnect( NetDisconnectReason::Requested );
-            _connectPromise  = TaskPromise<NetConnectResult>{};
-            future           = _connectPromise.getFuture();
-            _bConnectPending = SW_TRUE;
+            _client.finish( NetDisconnectReason::Requested );
+            future = _client.createFuture();
             if ( startConnect( desc ) == false )
-                finishConnect( NetDisconnectReason::Rejected );
-            listFinished.swap( _listFinished );
-            pWake = consumeWakeRequest();
+                _client.finish( NetDisconnectReason::Rejected );
+            _client.takeFinished( listFinished );
+            pWake = _schedule.consumeWakeRequest() ? _pTransport : nullptr;
         }
         deliverFinished( listFinished );
         wakeTransport( pWake );
@@ -357,19 +336,18 @@ namespace sw
 
     bool NetEndpoint::startConnect( const NetConnectDesc& desc )
     {
-        // 자격은 잠금 안에서 값으로 복사한다. 부른 쪽의 자격 객체는 이 호출 뒤에 없어져도 된다.
-        _credentials                    = desc._pCredentials != nullptr ? *desc._pCredentials : NetConnectCredentials{};
-        _bHasCredentials                = desc._pCredentials != nullptr && desc._pCredentials->_tokenSize > 0 ? SW_TRUE : SW_FALSE;
+        // 틀린 인자는 아무것도 바꾸지 않고 진다 — 지금 연결의 번호 · 자격을 지우지 않는다.
         const NetAddress& serverAddress = desc._serverAddress;
         if ( _pTransport == nullptr || serverAddress.isValid() == false )
             return false;
-        if ( _bHasCredentials == SW_TRUE && _credentials._tokenSize > NetSecurityConstant::kMaxTokenSize )
+        if ( desc._pCredentials != nullptr && desc._pCredentials->_tokenSize > NetSecurityConstant::kMaxTokenSize )
         {
-            SW_LOG_ERROR_ID( "NetEndpoint.NetEndpointSessionTokenBytes", "NetEndpoint: session token of %# bytes exceeds the limit of %# bytes", _credentials._tokenSize, NetSecurityConstant::kMaxTokenSize );
+            SW_LOG_ERROR_ID( "NetEndpoint.NetEndpointSessionTokenBytes", "NetEndpoint: session token of %# bytes exceeds the limit of %# bytes", desc._pCredentials->_tokenSize, NetSecurityConstant::kMaxTokenSize );
             return false;
         }
-        _role       = NetPeerRole::Client;
-        _protocolID = NetProtocol::makeProtocolID( _settings._gameID, _settings._wireVersion, computeFeatureMask() );
+        _client.begin( desc._pCredentials );
+        _role = NetPeerRole::Client;
+        _outgoing.setPacketProtocolID( NetProtocol::makeProtocolID( _settings._gameID, _settings._wireVersion, computeFeatureMask() ) );
         resetSlots( 1 );
         _slotTable.bindAddress( 0, serverAddress );
         NetEndpointSlot& slot = _slotTable.get( 0 );
@@ -387,36 +365,155 @@ namespace sw
                 return false;
             }
         }
-        requestWake( MonotonicNanoseconds::min() ); // 연결 요청은 지금 나간다 — 연결이 없어 상한까지 자던 스레드를 깨운다
+        _schedule.requestWake( MonotonicNanoseconds::min() ); // 연결 요청은 지금 나간다 — 연결이 없어 상한까지 자던 스레드를 깨운다
         return true;
     }
 
-    int32 NetEndpoint::getFramedSize() const
+    NetEndpoint::OutgoingPacketWriter::OutgoingPacketWriter()
+        : _batch{}
+        , _body{ BitWriter::makeSecret() }
+        , _protocolID{ 0 }
     {
-        return NetEndpointInternal::kHeaderSize + _packetWriter.getByteCount();
     }
 
-    void NetEndpoint::writeFrame( uint8* pPacket, uint32 headerID ) const
+    void NetEndpoint::OutgoingPacketWriter::reset()
     {
-        const vector<uint8>& body     = _packetWriter.getBytes();
-        const int32          bodySize = _packetWriter.getByteCount();
+        _body.reserve( kNetMaxPacketSize );
+        _batch.clear();
+        _batch.reserveBytes( static_cast<size_t>( kNetMaxPacketSize ) * 4 );
+    }
+
+    BitWriter& NetEndpoint::OutgoingPacketWriter::begin( PacketType type )
+    {
+        _body.clear();
+        _body.writeBits( static_cast<uint32>( type ), NetEndpointInternal::kTypeBits );
+        return _body;
+    }
+
+    int32 NetEndpoint::OutgoingPacketWriter::getFramedSize() const
+    {
+        return NetEndpointInternal::kHeaderSize + _body.getByteCount();
+    }
+
+    void NetEndpoint::OutgoingPacketWriter::writeFrame( uint8* pPacket, uint32 headerID ) const
+    {
+        const vector<uint8>& body     = _body.getBytes();
+        const int32          bodySize = _body.getByteCount();
         if ( bodySize > 0 )
             Memory::copy( pPacket + NetEndpointInternal::kHeaderSize, body.data(), static_cast<size_t>( bodySize ) );
         ByteOrderCodec::writeUint32( pPacket, headerID );
         ByteOrderCodec::writeUint32( pPacket + 4, computePacketChecksum( headerID, pPacket + NetEndpointInternal::kHeaderSize, bodySize ) );
     }
 
-    void NetEndpoint::sendFramed( const NetEndpointSlot& slot, uint32 headerID )
+    void NetEndpoint::OutgoingPacketWriter::send( const NetEndpointSlot& slot )
     {
         // 보낼 배치의 바이트 뒤에 바로 만든다(헤더와 본문). 잠금을 푼 뒤 `sendTakenBatch` 이 보낸다.
-        writeFrame( _pendingBatch.addDatagram( slot, getFramedSize() ), headerID );
+        writeFrame( _batch.addDatagram( slot, getFramedSize() ), _protocolID );
     }
 
-    void NetEndpoint::replyFramed( ReplyAllowance& inoutReply, uint32 headerID )
+    void NetEndpoint::OutgoingPacketWriter::reply( ReplyAllowance& inoutReply )
     {
-        uint8* pPacket = _pendingBatch.addReply( inoutReply, getFramedSize() );
+        replyFramed( inoutReply, _protocolID );
+    }
+
+    void NetEndpoint::OutgoingPacketWriter::replyFramed( ReplyAllowance& inoutReply, uint32 headerID )
+    {
+        uint8* pPacket = _batch.addReply( inoutReply, getFramedSize() );
         if ( pPacket != nullptr )
             writeFrame( pPacket, headerID );
+    }
+
+    void NetEndpoint::OutgoingPacketWriter::writeControl( PacketType type, uint64 valueA, uint64 valueB )
+    {
+        BitWriter& writer = begin( type );
+        writer.writeBits64( valueA, BitMath::kUint64Bits );
+        if ( type == PacketType::Disconnect )
+            return;
+        writer.writeBits64( valueB, BitMath::kUint64Bits );
+    }
+
+    void NetEndpoint::OutgoingPacketWriter::sendControl( const NetEndpointSlot& slot, PacketType type, uint64 valueA, uint64 valueB )
+    {
+        writeControl( type, valueA, valueB );
+        writeFrame( _batch.addDatagram( slot, getFramedSize() ), getHeaderID( type ) );
+    }
+
+    void NetEndpoint::OutgoingPacketWriter::replyControl( ReplyAllowance& inoutReply, PacketType type, uint64 valueA, uint64 valueB )
+    {
+        writeControl( type, valueA, valueB );
+        replyFramed( inoutReply, getHeaderID( type ) );
+    }
+
+    void NetEndpoint::OutgoingPacketWriter::replyDenied( ReplyAllowance& inoutReply, NetDisconnectReason reason, uint64 clientSalt )
+    {
+        replyControl( inoutReply, PacketType::Denied, static_cast<uint64>( reason ) | ( static_cast<uint64>( _protocolID ) << 32 ), clientSalt );
+    }
+
+    bool NetEndpoint::OutgoingPacketWriter::replyDatagram( ReplyAllowance& inoutReply, const vector<uint8>& datagram )
+    {
+        uint8* pPacket = _batch.addReply( inoutReply, static_cast<int32>( datagram.size() ) );
+        if ( pPacket == nullptr )
+            return false;
+        Memory::copy( pPacket, datagram.data(), datagram.size() );
+        return true;
+    }
+
+    vector_reference<const uint8> NetEndpoint::OutgoingPacketWriter::findLastDatagram( const NetAddress& to ) const
+    {
+        const vector<OutgoingDatagram>& listDatagram = _batch.getDatagramList();
+        if ( listDatagram.empty() || listDatagram.back()._to != to )
+            return {};
+        return { _batch.getData( listDatagram.back() ), static_cast<size_t>( listDatagram.back()._size ) };
+    }
+
+    void NetEndpoint::OutgoingPacketWriter::takeBatch( OutgoingBatch& outBatch )
+    {
+        outBatch.clear();
+        outBatch.swap( _batch );
+    }
+
+    void NetEndpoint::ClientConnection::begin( const NetConnectCredentials* pCredentials )
+    {
+        _credentials = pCredentials != nullptr ? *pCredentials : NetConnectCredentials{};
+        _clientIndex = nullopt;
+    }
+
+    TaskFuture<NetConnectResult> NetEndpoint::ClientConnection::createFuture()
+    {
+        _promise  = TaskPromise<NetConnectResult>{};
+        _bPending = SW_TRUE;
+        return _promise.getFuture();
+    }
+
+    void NetEndpoint::ClientConnection::accept( int32 clientIndex )
+    {
+        _clientIndex = clientIndex;
+        _credentials.secureZero(); // 키를 유도했고 챌린지 응답을 다시 보낼 일도 없다
+        finish( NetDisconnectReason::None );
+    }
+
+    void NetEndpoint::ClientConnection::finish( NetDisconnectReason reason )
+    {
+        if ( _bPending == SW_FALSE )
+            return;
+        _bPending = SW_FALSE;
+        FinishedConnect finished{
+            std::move( _promise ), NetConnectResult{ reason, reason == NetDisconnectReason::None ? _clientIndex : nullopt }
+        };
+        _listFinished.push_back( std::move( finished ) );
+    }
+
+    void NetEndpoint::ClientConnection::close( NetDisconnectReason reason )
+    {
+        _clientIndex = nullopt;
+        _credentials.secureZero(); // 다시 걸 때는 `connect` 가 자격을 새로 받는다
+        finish( reason );
+    }
+
+    void NetEndpoint::ClientConnection::takeFinished( vector<FinishedConnect>& outListFinished )
+    {
+        outListFinished.clear();
+        outListFinished.swap( _listFinished );
     }
 
     void NetEndpoint::sendTakenBatch( INetTransport* pTransport, const OutgoingBatch& batch, vector<FinishedConnect>& listFinished )
@@ -440,10 +537,8 @@ namespace sw
 
     void NetEndpoint::takePending( OutgoingBatch& outBatch, vector<FinishedConnect>& outListFinished )
     {
-        outBatch.clear();
-        outBatch.swap( _pendingBatch );
-        outListFinished.clear();
-        outListFinished.swap( _listFinished );
+        _outgoing.takeBatch( outBatch );
+        _client.takeFinished( outListFinished );
     }
 
     void NetEndpoint::deliverFinished( vector<FinishedConnect>& listFinished )
@@ -455,82 +550,33 @@ namespace sw
         listFinished.clear();
     }
 
-    void NetEndpoint::pushEvent( const NetEndpointEvent& event )
-    {
-        _listEvent.push_back( event );
-        if ( _role == NetPeerRole::Client )
-            finishConnect( event._type == NetEndpointEvent::Type::Connected ? NetDisconnectReason::None : event._reason );
-    }
-
-    void NetEndpoint::finishConnect( NetDisconnectReason reason )
-    {
-        if ( _bConnectPending == SW_FALSE )
-            return;
-        _bConnectPending = SW_FALSE;
-        FinishedConnect finished{
-            std::move( _connectPromise ), NetConnectResult{ reason, reason == NetDisconnectReason::None ? _clientIndex : nullopt }
-        };
-        _listFinished.push_back( std::move( finished ) );
-    }
-
-    void NetEndpoint::writeControl( PacketType type, uint64 valueA, uint64 valueB )
-    {
-        BitWriter& writer = _packetWriter;
-        writer.clear();
-        writer.writeBits( static_cast<uint32>( type ), NetEndpointInternal::kTypeBits );
-        writer.writeBits64( valueA, BitMath::kUint64Bits );
-        if ( type == PacketType::Disconnect )
-            return;
-        writer.writeBits64( valueB, BitMath::kUint64Bits );
-    }
-
-    void NetEndpoint::sendControl( const NetEndpointSlot& slot, PacketType type, uint64 valueA, uint64 valueB )
-    {
-        writeControl( type, valueA, valueB );
-        sendFramed( slot, isHandshakeFramed( type ) ? NetProtocol::kHandshakeID : _protocolID );
-    }
-
-    void NetEndpoint::replyControl( ReplyAllowance& inoutReply, PacketType type, uint64 valueA, uint64 valueB )
-    {
-        writeControl( type, valueA, valueB );
-        replyFramed( inoutReply, isHandshakeFramed( type ) ? NetProtocol::kHandshakeID : _protocolID );
-    }
-
-    void NetEndpoint::replyDenied( ReplyAllowance& inoutReply, NetDisconnectReason reason, uint64 clientSalt )
-    {
-        replyControl( inoutReply, PacketType::Denied, static_cast<uint64>( reason ) | ( static_cast<uint64>( _protocolID ) << 32 ), clientSalt );
-    }
-
     void NetEndpoint::sendChallengeResponse( NetEndpointSlot& slot )
     {
-        BitWriter& writer = _packetWriter;
-        writer.clear();
-        writer.writeBits( static_cast<uint32>( PacketType::ChallengeResponse ), NetEndpointInternal::kTypeBits );
+        BitWriter& writer = _outgoing.begin( PacketType::ChallengeResponse );
         writer.writeBits64( slot._clientSalt, BitMath::kUint64Bits );
         writer.writeBits64( slot._serverSalt, BitMath::kUint64Bits );
         if ( isEncrypted() && slot._security != nullptr )
         {
             writer.writeBytes( slot._security->_keyPair._arrPublicKey, NetSecurityConstant::kX25519KeySize );
             uint8 arrTag[NetSecurityConstant::kAEADTagSize]{}; // 자격이 없어도 0 태그를 싣는다 — 공개 키와 키 확인 태그가 든 수락이 이 응답보다 크지 않게(`ReplyAllowance`)
-            if ( _bHasCredentials == SW_TRUE )
+            if ( _client.hasCredentials() )
             {
-                writer.writeBlob( _credentials._arrToken, _credentials._tokenSize );
+                const NetConnectCredentials& credentials = _client.getCredentials();
+                writer.writeBlob( credentials._arrToken, credentials._tokenSize );
                 // 증명은 세션 비밀로 유도한 키로 빈 데이터를 봉인한 태그다. AAD가 이 응답의 솔트, 챌린지 값, 공개 키, 토큰이라 다른 응답에 옮겨 붙일 수 없다.
-                (void)NetPacketSealer::tryComputeProofTag( *_settings._security._pProvider, _credentials._secret, slot._clientSalt,
-                                                           slot._serverSalt, slot._security->_keyPair._arrPublicKey, _credentials._arrToken, _credentials._tokenSize,
+                (void)NetPacketSealer::tryComputeProofTag( *_settings._security._pProvider, credentials._secret, slot._clientSalt,
+                                                           slot._serverSalt, slot._security->_keyPair._arrPublicKey, credentials._arrToken, credentials._tokenSize,
                                                            arrTag ); // 실패하면 0 태그가 나가고, 서버가 증명 실패로 거절한다.
             }
             writer.writeBytes( arrTag, NetSecurityConstant::kAEADTagSize );
         }
-        sendFramed( slot, _protocolID );
+        _outgoing.send( slot );
     }
 
     void NetEndpoint::replyAccepted( ReplyAllowance& inoutReply, int32 slotIndex )
     {
         const NetEndpointSlot& slot   = _slotTable.get( slotIndex );
-        BitWriter&             writer = _packetWriter;
-        writer.clear();
-        writer.writeBits( static_cast<uint32>( PacketType::Accepted ), NetEndpointInternal::kTypeBits );
+        BitWriter&             writer = _outgoing.begin( PacketType::Accepted );
         writer.writeBits64( static_cast<uint32>( slotIndex ), BitMath::kUint64Bits ); // 위 32 비트는 0 — 제어 패킷의 valueA 자리
         writer.writeBits64( slot._serverSalt, BitMath::kUint64Bits );
         if ( isEncrypted() && slot._security != nullptr )
@@ -538,7 +584,7 @@ namespace sw
             writer.writeBytes( slot._security->_keyPair._arrPublicKey, NetSecurityConstant::kX25519KeySize );
             writer.writeBytes( slot._security->_arrKeyConfirmTag, NetSecurityConstant::kAEADTagSize );
         }
-        replyFramed( inoutReply, _protocolID );
+        _outgoing.reply( inoutReply );
     }
 
     bool NetEndpoint::acceptSecureResponse( BitReader& reader, const ControlPacket& packet, ConsumedChallenge& inoutConsumed, unique_ptr<NetSlotSecurity>& outSecurity,
@@ -556,7 +602,7 @@ namespace sw
             bRead = bRead && reader.readBlob( listToken, NetSecurityConstant::kMaxTokenSize ) && reader.readBytes( arrProof, NetSecurityConstant::kAEADTagSize );
         if ( bRead == false || reader.hasFailed() )
         {
-            ++_rejectedPacketCount;
+            ++_counters._rejectedPacketCount;
             return false;
         }
         NetSessionSecret  secret;
@@ -565,25 +611,25 @@ namespace sw
         if ( bTokenBound )
         {
             // 이 주소가 실패 몫을 다 썼으면 인증기를 부르지 않는다(인증기는 엔드포인트 잠금을 쥔 채 돈다).
-            const bool  bRemoteLimited = isAuthFailureLimited( remote, packet._now );
+            const bool  bRemoteLimited = _authFailureLimiter.isLimited( remote, packet._now );
             const int32 tokenSize      = static_cast<int32>( listToken.size() );
             const bool  bKnown         = bRemoteLimited == false && _settings._security._pAuthenticator->tryGetSessionSecret( listToken.data(), tokenSize, secret, principalID ) &&
                                          NetPacketSealer::isProofTagValid( provider, secret, clientSalt, challenge, arrClientPublic, listToken.data(),
                                                                            tokenSize, arrProof );
             if ( bKnown == false )
             {
-                ++_authenticationFailureCount;
-                recordAuthFailure( remote, packet._now );
+                ++_counters._authenticationFailureCount;
+                _authFailureLimiter.recordFailure( remote, packet._now );
                 denyConsumedResponse( packet, inoutConsumed, NetDisconnectReason::AuthenticationFailed );
                 return false;
             }
         }
         unique_ptr<NetSlotSecurity> security = make_unique<NetSlotSecurity>();
-        if ( NetPacketSealer::deriveServerKeys( provider, _settings._security._algorithm, arrClientPublic, bTokenBound ? &secret : nullptr, clientSalt, challenge, _protocolID,
+        if ( NetPacketSealer::deriveServerKeys( provider, _settings._security._algorithm, arrClientPublic, bTokenBound ? &secret : nullptr, clientSalt, challenge, _outgoing.getPacketProtocolID(),
                                                 *security ) == false )
         {
-            ++_authenticationFailureCount; // 작은 차수 공개 키 같은 경우.
-            recordAuthFailure( remote, packet._now );
+            ++_counters._authenticationFailureCount; // 작은 차수 공개 키 같은 경우.
+            _authFailureLimiter.recordFailure( remote, packet._now );
             denyConsumedResponse( packet, inoutConsumed, NetDisconnectReason::AuthenticationFailed );
             return false;
         }
@@ -593,26 +639,26 @@ namespace sw
         return true;
     }
 
-    bool NetEndpoint::isAuthFailureLimited( const NetAddress& remote, MonotonicNanoseconds now ) const
+    bool NetEndpoint::AuthFailureLimiter::isLimited( const NetAddress& remote, MonotonicNanoseconds now ) const
     {
-        const auto found = _mapAuthFailureBucket.find( remote.makeLimitKey() );
-        return found != _mapAuthFailureBucket.end() && found->second.computeTokenCount( now ) <= 0;
+        const auto found = _mapBucket.find( remote.makeLimitKey() );
+        return found != _mapBucket.end() && found->second.computeTokenCount( now ) <= 0;
     }
 
-    void NetEndpoint::recordAuthFailure( const NetAddress& remote, MonotonicNanoseconds now )
+    void NetEndpoint::AuthFailureLimiter::recordFailure( const NetAddress& remote, MonotonicNanoseconds now )
     {
         const uint64 limitKey = remote.makeLimitKey();
-        auto         found    = _mapAuthFailureBucket.find( limitKey );
-        if ( found == _mapAuthFailureBucket.end() )
+        auto         found    = _mapBucket.find( limitKey );
+        if ( found == _mapBucket.end() )
         {
-            if ( _mapAuthFailureBucket.size() >= NetEndpointInternal::kMaxAuthFailureAddresses )
+            if ( _mapBucket.size() >= NetEndpointInternal::kMaxAuthFailureAddresses )
             {
-                ContainerUtil::removeIf( _mapAuthFailureBucket, [now]( const auto& entry )
+                ContainerUtil::removeIf( _mapBucket, [now]( const auto& entry )
                 { return entry.second.isFull( now ); } ); // 다 찬 버킷은 새로 만든 것과 같다
-                if ( _mapAuthFailureBucket.size() >= NetEndpointInternal::kMaxAuthFailureAddresses )
+                if ( _mapBucket.size() >= NetEndpointInternal::kMaxAuthFailureAddresses )
                     return; // 주소를 바꿔 가며 채운 표다 — 새 주소는 세지 않는다(그 대신 정상 주소를 막지 않는다)
             }
-            found = _mapAuthFailureBucket.emplace( limitKey, TokenBucket{} ).first;
+            found = _mapBucket.emplace( limitKey, TokenBucket{} ).first;
             found->second.initialize( NetEndpointInternal::kAuthFailureBurst, NetEndpointInternal::kAuthFailureRefillInterval, now );
         }
         (void)found->second.tryConsume( now ); // 다 썼으면 그대로 0 이다
@@ -626,26 +672,24 @@ namespace sw
         // 키 확인으로 서버가 같은 키(같은 세션 비밀과 같은 공유 비밀)를 가졌는지 본다. 다르면 중간자이거나 비밀이 틀린 것이다.
         const bool bOk = reader.readBytes( arrServerPublic, NetSecurityConstant::kX25519KeySize ) && reader.readBytes( arrTag, NetSecurityConstant::kAEADTagSize ) &&
                          NetPacketSealer::deriveClientKeys( *_settings._security._pProvider, _settings._security._algorithm, arrServerPublic,
-                                                            _bHasCredentials == SW_TRUE ? &_credentials._secret : nullptr, slot._clientSalt, slot._serverSalt, _protocolID,
+                                                            _client.hasCredentials() ? &_client.getCredentials()._secret : nullptr, slot._clientSalt, slot._serverSalt, _outgoing.getPacketProtocolID(),
                                                             security ) &&
                          NetPacketSealer::isKeyConfirmTagValid( security, serverIndex, slot._serverSalt, arrTag );
         if ( bOk == false )
         {
-            ++_authenticationFailureCount;
+            ++_counters._authenticationFailureCount;
             closeSlot( slotIndex, NetDisconnectReason::AuthenticationFailed, false );
             return false;
         }
         security._keyPair.secureZero();
         security._bKeysReady = SW_TRUE;
-        // 세션 비밀 · 토큰은 키를 유도한 뒤로 쓰지 않는다(다시 보낼 챌린지 응답도 없다) — 프로세스 메모리에 남기지 않는다. `_bHasCredentials` 는 프로토콜 id 의 일부라 둔다.
-        _credentials.secureZero();
         return true;
     }
 
     bool NetEndpoint::writeSealed( NetEndpointSlot& slot, PacketType type, const uint8* pPlain, int32 plainSize )
     {
-        return _sealer.seal( *slot._security, static_cast<uint8>( type ), static_cast<uint32>( slot.getConnectionToken() ), _protocolID, _role, pPlain, plainSize,
-                             _packetWriter );
+        return _sealer.seal( *slot._security, static_cast<uint8>( type ), static_cast<uint32>( slot.getConnectionToken() ), _outgoing.getPacketProtocolID(), _role, pPlain, plainSize,
+                             _outgoing.getBody() );
     }
 
     void NetEndpoint::sendPayload( MonotonicNanoseconds now, NetEndpointSlot& slot )
@@ -660,24 +704,22 @@ namespace sw
             slot._connection->writePacket( now, _plainWriter, maxBytes, _settings._keepAliveInterval, _settings._maxUnreliableAge );
             const bool bSealed = writeSealed( slot, PacketType::Payload, _plainWriter.getBytes().data(), _plainWriter.getByteCount() );
             if ( bSealed )
-                sendFramed( slot, _protocolID );
+                _outgoing.send( slot );
             if ( bSealed && maxBytes > 0 )
-                slot._sendCredit -= static_cast<float64>( getFramedSize() ); // 헤더만 담은 패킷(확인 · 연결 유지)은 제어 몫이라 빼지 않는다
+                slot._sendCredit -= static_cast<float64>( _outgoing.getFramedSize() ); // 헤더만 담은 패킷(확인 · 연결 유지)은 제어 몫이라 빼지 않는다
             slot._lastSendTime = now;
             return;
         }
-        BitWriter& writer = _packetWriter;
-        writer.clear();
-        writer.writeBits( static_cast<uint32>( PacketType::Payload ), NetEndpointInternal::kTypeBits );
+        BitWriter& writer = _outgoing.begin( PacketType::Payload );
         // 연결 값(두 솔트를 섞은 값)으로 같은 주소의 옛 연결이나 위조 패킷을 걸러 낸다.
         writer.writeBits( static_cast<uint32>( slot.getConnectionToken() ), BitMath::kUint32Bits );
         writer.writeBits( _bDebugHold == SW_TRUE ? 1u : 0u, 1 ); // 디버거 대기 비트.
         // 대역폭 토큰을 다 썼으면 헤더(확인과 연결 유지)만 보내고, 메시지는 다음 전송으로 미룬다.
         const int32 maxBytes = slot._sendCredit > 0.0 ? kNetMaxPacketSize - NetEndpointInternal::kHeaderSize : 0;
         slot._connection->writePacket( now, writer, maxBytes, _settings._keepAliveInterval, _settings._maxUnreliableAge );
-        sendFramed( slot, _protocolID );
+        _outgoing.send( slot );
         if ( maxBytes > 0 )
-            slot._sendCredit -= static_cast<float64>( getFramedSize() ); // 헤더만 담은 패킷(확인 · 연결 유지)은 제어 몫이라 빼지 않는다
+            slot._sendCredit -= static_cast<float64>( _outgoing.getFramedSize() ); // 헤더만 담은 패킷(확인 · 연결 유지)은 제어 몫이라 빼지 않는다
         slot._lastSendTime = now;
     }
 
@@ -795,13 +837,15 @@ namespace sw
             }
             case PayloadTokenResult::RespondClosing:
             {
-                ++_rejectedPacketCount;
-                resendClosing( now, inoutReply, token );
+                ++_counters._rejectedPacketCount;
+                ClosingRecord* const pClosing = _closingTable.findDue( inoutReply.getAddress(), token, now );
+                if ( pClosing != nullptr && _outgoing.replyDatagram( inoutReply, pClosing->_datagram ) )
+                    _closingTable.markResent( *pClosing, now );
                 return false;
             }
             case PayloadTokenResult::Drop:
             {
-                ++_rejectedPacketCount;
+                ++_counters._rejectedPacketCount;
                 return false;
             }
         }
@@ -815,8 +859,7 @@ namespace sw
         {
             scoped_lock<mutex> lock{ _mutex };
             pTransport = _pTransport;
-            wait       = computeWait( now, _nextUpdateTime, maxWait );
-            _bWaiting  = SW_TRUE; // 이 뒤에 앞당기는 쪽은 깨운다(`requestWake`) — 앞이면 위의 자는 시간에 이미 들어갔다
+            wait       = _schedule.beginWait( now, maxWait );
         }
         bool bReceived = false;
         if ( pTransport != nullptr )
@@ -831,8 +874,7 @@ namespace sw
             _idleWake.store( 0, std::memory_order_release );
         }
         scoped_lock<mutex> lock{ _mutex };
-        _bWaiting       = SW_FALSE;
-        _bWakeRequested = SW_FALSE;
+        _schedule.endWait();
         return bReceived;
     }
 
@@ -853,7 +895,7 @@ namespace sw
         wakeTransport( pTransport );
     }
 
-    void NetEndpoint::requestWake( MonotonicNanoseconds dueTime )
+    void NetEndpoint::UpdateSchedule::requestWake( MonotonicNanoseconds dueTime )
     {
         if ( dueTime >= _nextUpdateTime )
             return; // 이미 그 전에 깬다 — 메시지마다 깨우지 않는다
@@ -862,12 +904,23 @@ namespace sw
             _bWakeRequested = SW_TRUE;
     }
 
-    INetTransport* NetEndpoint::consumeWakeRequest()
+    bool NetEndpoint::UpdateSchedule::consumeWakeRequest()
     {
-        if ( _bWakeRequested == SW_FALSE )
-            return nullptr;
+        const bool bRequested = _bWakeRequested == SW_TRUE;
+        _bWakeRequested       = SW_FALSE;
+        return bRequested;
+    }
+
+    Duration NetEndpoint::UpdateSchedule::beginWait( MonotonicNanoseconds now, Duration maxWait )
+    {
+        _bWaiting = SW_TRUE; // 이 앞에 앞당긴 것은 아래의 잘 시간에 이미 들어갔다
+        return computeWait( now, _nextUpdateTime, maxWait );
+    }
+
+    void NetEndpoint::UpdateSchedule::endWait()
+    {
+        _bWaiting       = SW_FALSE;
         _bWakeRequested = SW_FALSE;
-        return _pTransport;
     }
 
     void NetEndpoint::wakeTransport( INetTransport* pTransport )
@@ -907,32 +960,35 @@ namespace sw
             {
                 scoped_lock<mutex> lock{ _mutex };
                 updateDebugHold( now );
-                releaseClosedReceiveCrypt();
+                for ( const ClosedReceiveCryptEntry& closed : _listClosedReceiveCrypt )
+                {
+                    _opener.releaseKey( closed );
+                }
+                _listClosedReceiveCrypt.clear();
             }
             for ( int32 first = 0; first < receivedCount; first += kReceiveBatchSize )
             {
-                const int32 last = MathUtil::min( receivedCount, first + kReceiveBatchSize );
-                _listSealed.clear();
-                uint32 protocolID = 0;
+                const int32 last       = MathUtil::min( receivedCount, first + kReceiveBatchSize );
+                uint32      protocolID = 0;
                 {
                     const ScopedDeferredLog deferredLog;
                     scoped_lock<mutex>      lock{ _mutex };
-                    protocolID = _protocolID;
+                    protocolID = _outgoing.getPacketProtocolID();
                     for ( int32 index = first; index < last; ++index )
                     {
                         handlePacket( now, _listReceived[static_cast<size_t>( index )] );
                     }
                 }
-                if ( _listSealed.empty() )
+                if ( _opener.getSealed().empty() )
                     continue;
-                openSealedPackets( protocolID );
+                _opener.open( protocolID );
                 const ScopedDeferredLog deferredLog;
                 scoped_lock<mutex>      lock{ _mutex };
-                for ( SealedDatagram& sealed : _listSealed )
+                for ( SealedDatagram& sealed : _opener.getSealed() )
                 {
                     handleOpenedPacket( now, sealed );
                 }
-                _openedBytes.secureZero(); // 연결이 메시지를 제 버퍼로 옮겼다 — 평문을 다음 update 까지 들고 있지 않는다
+                _opener.clear(); // 연결이 메시지를 제 버퍼로 옮겼다 — 평문을 다음 update 까지 들고 있지 않는다
             }
             vector<NetAddress> listHandshakeComplete;
             {
@@ -981,8 +1037,8 @@ namespace sw
                         }
                         else
                         {
-                            sendControl( slot, PacketType::ConnectRequest, slot._clientSalt,
-                                         ( static_cast<uint64>( _settings._gameID ) << 32 ) | _protocolID );
+                            _outgoing.sendControl( slot, PacketType::ConnectRequest, slot._clientSalt,
+                                                   ( static_cast<uint64>( _settings._gameID ) << 32 ) | _outgoing.getPacketProtocolID() );
                         }
                         slot._lastSendTime = now;
                     }
@@ -1038,7 +1094,7 @@ namespace sw
                 _slotTable.setDueTime( index, computeNextDueTime( now, slot, _settings, computeTimeout( slot, _settings._timeout ) ) );
         }
         // 디버거 확인 시각은 넣지 않는다 — 그 비트는 데이터 패킷에만 실리고, 연결이 있으면 유지 간격마다 돈다.
-        _nextUpdateTime = _slotTable.getNextDueTime();
+        _schedule.setNextUpdateTime( _slotTable.getNextDueTime() );
     }
 
     MonotonicNanoseconds NetEndpoint::computeNextDueTime( MonotonicNanoseconds now, const NetEndpointSlot& slot, const NetEndpointDesc& settings, Duration timeout )
@@ -1065,18 +1121,18 @@ namespace sw
         ByteReader   header( pData, size > 0 ? static_cast<size_t>( size ) : 0 ); // 머리가 모자라면 0 을 읽고, 아래 길이 검사가 먼저 거절한다
         const uint32 headerID        = header.readUint32();
         const uint32 checksum        = header.readUint32();
-        const bool   bRejectedPacket = size <= NetEndpointInternal::kHeaderSize || ( headerID != _protocolID && headerID != NetProtocol::kHandshakeID ) ||
+        const bool   bRejectedPacket = size <= NetEndpointInternal::kHeaderSize || ( headerID != _outgoing.getPacketProtocolID() && headerID != NetProtocol::kHandshakeID ) ||
                                        checksum != computePacketChecksum( headerID, pData + NetEndpointInternal::kHeaderSize, size - NetEndpointInternal::kHeaderSize );
         if ( bRejectedPacket )
         {
-            ++_rejectedPacketCount; // 다른 버전, 다른 게임, 깨진 패킷.
+            ++_counters._rejectedPacketCount; // 다른 버전, 다른 게임, 깨진 패킷.
             return;
         }
         BitReader        reader( pData + NetEndpointInternal::kHeaderSize, size - NetEndpointInternal::kHeaderSize );
         const PacketType type = static_cast<PacketType>( reader.readBits( NetEndpointInternal::kTypeBits ) );
         if ( type >= PacketType::Count || isHandshakeFramed( type ) != ( headerID == NetProtocol::kHandshakeID ) )
         {
-            ++_rejectedPacketCount;
+            ++_counters._rejectedPacketCount;
             return;
         }
         ReplyAllowance        reply( datagram );
@@ -1099,7 +1155,7 @@ namespace sw
             packet._valueB = reader.readBits64( BitMath::kUint64Bits );
         if ( reader.hasFailed() )
         {
-            ++_rejectedPacketCount;
+            ++_counters._rejectedPacketCount;
             return;
         }
         handleControlPacket( type, packet, reader );
@@ -1162,13 +1218,13 @@ namespace sw
                 if ( slot._security != nullptr && acceptSecureAccepted( reader, slot, *slotIndex, static_cast<uint32>( packet._valueA ) ) == false )
                     return; // 키 확인이 틀렸다. 연결은 그 함수 안에서 닫았다.
                 if ( slot._security != nullptr )
-                    installReceiveCrypt( *slotIndex, slot );
+                    _opener.installKey( *slotIndex, slot );
                 slot._state           = NetConnectionState::Connected;
                 slot._lastReceiveTime = packet._now;
                 slot._lastSendTime    = MonotonicNanoseconds::min();
                 slot._connection->setFlowIdentity( slot.getConnectionToken(), NetPeerRole::Client ); // 트레이스 흐름 id(`NetFlowLog`)의 연결 신원
-                _clientIndex = static_cast<int32>( packet._valueA );
-                pushEvent( NetEndpointEvent{ 0, NetDisconnectReason::None, NetEndpointEvent::Type::Connected } );
+                _client.accept( static_cast<int32>( packet._valueA ) );
+                _listEvent.push_back( NetEndpointEvent{ 0, NetDisconnectReason::None, NetEndpointEvent::Type::Connected } );
                 return;
             }
             case PacketType::Denied:
@@ -1183,7 +1239,7 @@ namespace sw
                 {
                     // 엔드포인트 잠금 안이다 — `update` 의 ScopedDeferredLog 가 잠금을 놓은 뒤에 쓴다
                     SW_LOG_WARNING_ID( "Net.ServerRefused", "NetEndpoint: server %# refused the connection (%#) — it speaks protocol 0x%08x, this client 0x%08x (game 0x%08x)",
-                                       packet._reply.getAddress().toString().c_str(), EnumNameCache::getEnumName( reason ), static_cast<uint32>( packet._valueA >> 32 ), _protocolID, _settings._gameID );
+                                       packet._reply.getAddress().toString().c_str(), EnumNameCache::getEnumName( reason ), static_cast<uint32>( packet._valueA >> 32 ), _outgoing.getPacketProtocolID(), _settings._gameID );
                 }
                 closeSlot( *slotIndex, reason, false );
                 return;
@@ -1208,7 +1264,7 @@ namespace sw
         if ( _role == NetPeerRole::Client )
             return;
         const uint32 requestProtocolID = static_cast<uint32>( packet._valueB );
-        if ( requestProtocolID != _protocolID )
+        if ( requestProtocolID != _outgoing.getPacketProtocolID() )
         {
             const uint32        requestGameID = static_cast<uint32>( packet._valueB >> 32 );
             NetDisconnectReason reason        = requestGameID == _settings._gameID ? NetDisconnectReason::VersionMismatch : NetDisconnectReason::Rejected;
@@ -1224,9 +1280,9 @@ namespace sw
                 // 엔드포인트 잠금 안이다 — `update` 의 ScopedDeferredLog 가 잠금을 놓은 뒤에 쓴다
                 SW_LOG_WARNING_ID( "Net.ConnectionRefused",
                                    "NetEndpoint: refused a connection from %# (%#) — it speaks protocol 0x%08x (game 0x%08x), this server 0x%08x (game 0x%08x); %# such requests so far",
-                                   packet._reply.getAddress().toString().c_str(), EnumNameCache::getEnumName( reason ), requestProtocolID, requestGameID, _protocolID, _settings._gameID, _mismatchLogCount );
+                                   packet._reply.getAddress().toString().c_str(), EnumNameCache::getEnumName( reason ), requestProtocolID, requestGameID, _outgoing.getPacketProtocolID(), _settings._gameID, _mismatchLogCount );
             }
-            replyDenied( packet._reply, reason, packet._valueA );
+            _outgoing.replyDenied( packet._reply, reason, packet._valueA );
             return;
         }
         if ( packet._slotIndex.has_value() )
@@ -1240,11 +1296,11 @@ namespace sw
             // 게임 스레드가 끊김을 꺼내면 곧 빈다 — 가득 참으로 거절하지 않고 답하지 않는다(클라이언트가 재요청 간격마다 다시 묻는다).
             // 끊고 바로 다시 붙는 클라이언트가 자기 옛 슬롯이 놓이기 전에 도착해 ServerFull 로 끝나던 경쟁이다.
             if ( _slotTable.countReleasePending() == 0 )
-                replyDenied( packet._reply, NetDisconnectReason::ServerFull, packet._valueA );
+                _outgoing.replyDenied( packet._reply, NetDisconnectReason::ServerFull, packet._valueA );
             return;
         }
         // 슬롯을 할당하지 않고 챌린지 값만 돌려준다. 그 값은 이 주소로 보낸 패킷에만 있으므로, 되돌려 준 응답이 와야 주소가 진짜임이 확인된다.
-        replyControl( packet._reply, PacketType::Challenge, packet._valueA, _challenge.makeToken( packet._reply.getAddress(), packet._valueA, packet._now ) );
+        _outgoing.replyControl( packet._reply, PacketType::Challenge, packet._valueA, _challenge.makeToken( packet._reply.getAddress(), packet._valueA, packet._now ) );
     }
 
     void NetEndpoint::handleChallengeResponse( const ControlPacket& packet, BitReader& reader )
@@ -1263,36 +1319,36 @@ namespace sw
         // 챌린지 값을 다시 만들어 비교한다. 이번 윈도우나 바로 앞 윈도우에서 만든 값만 유효하다(5~10초).
         if ( _challenge.isTokenValid( packet._reply.getAddress(), packet._valueA, packet._valueB, packet._now ) == false )
         {
-            ++_rejectedPacketCount; // 위조되었거나 만료된 응답.
+            ++_counters._rejectedPacketCount; // 위조되었거나 만료된 응답.
             return;
         }
-        const ConsumedChallenge* pConsumed = findConsumedChallenge( packet._now, packet._valueB );
+        const ConsumedChallenge* pConsumed = _consumedTable.find( packet._now, packet._valueB );
         if ( pConsumed != nullptr )
         {
             // 이미 키 교환까지 간 응답을 되풀이했다(닫힌 연결의 응답을 엿본 쪽, 거절을 잃은 클라이언트). 다시 계산하지 않고, 거절로 끝났으면 같은 거절만 다시 보낸다.
-            ++_rejectedPacketCount;
+            ++_counters._rejectedPacketCount;
             if ( pConsumed->_deniedReason != NetDisconnectReason::None )
-                replyDenied( packet._reply, pConsumed->_deniedReason, packet._valueA );
+                _outgoing.replyDenied( packet._reply, pConsumed->_deniedReason, packet._valueA );
             return;
         }
         const optional<int32> freeSlot = _slotTable.findFreeSlot();
         if ( freeSlot.has_value() == false )
         {
             if ( _slotTable.countReleasePending() == 0 ) // 곧 빌 슬롯이 있으면 답하지 않는다 — 클라이언트가 응답을 다시 보낸다(`handleConnectRequest` 와 같다)
-                replyDenied( packet._reply, NetDisconnectReason::ServerFull, packet._valueA );
+                _outgoing.replyDenied( packet._reply, NetDisconnectReason::ServerFull, packet._valueA );
             return;
         }
         const NetAddress& remote         = packet._reply.getAddress();
         const bool        bRemoteLimited = _settings._maxConnectionsPerRemote > 0 && remote.isLoopback() == false;
         if ( bRemoteLimited && _slotTable.countLiveFromRemote( remote ) >= _settings._maxConnectionsPerRemote )
         {
-            replyDenied( packet._reply, NetDisconnectReason::ServerFull, packet._valueA );
+            _outgoing.replyDenied( packet._reply, NetDisconnectReason::ServerFull, packet._valueA );
             return;
         }
         const int32 freeIndex = *freeSlot;
         // 여기서부터 키 교환 · 증명 확인을 하므로 챌린지를 먼저 쓴다. 거절된 응답도 같은 챌린지로 계산을 되풀이시키지 못한다.
         // 위의 거절(빈 슬롯 없음 · 주소당 상한)은 계산이 없어 쓰지 않는다. 곧 빌 슬롯을 기다리는 클라이언트는 같은 응답을 다시 보낸다.
-        ConsumedChallenge& consumed = consumeChallenge( packet._now, packet._valueB );
+        ConsumedChallenge& consumed = _consumedTable.consume( packet._now, packet._valueB );
         // 암호화 방식에서는 주소가 확인된(챌린지를 통과한) 응답에만 X25519 를 계산한다. 토큰 결속이면 증명이 맞아야 슬롯을 할당한다.
         unique_ptr<NetSlotSecurity> security;
         uint64                      principalID = 0;
@@ -1329,9 +1385,9 @@ namespace sw
         if ( slot._security != nullptr )
         {
             (void)NetPacketSealer::sealKeyConfirmTag( *slot._security, static_cast<uint32>( freeIndex ), slot._serverSalt ); // 실패하면 0 태그라 클라이언트가 키 확인에서 끊는다.
-            installReceiveCrypt( freeIndex, slot );
+            _opener.installKey( freeIndex, slot );
         }
-        pushEvent( NetEndpointEvent{ freeIndex, NetDisconnectReason::None, NetEndpointEvent::Type::Connected } );
+        _listEvent.push_back( NetEndpointEvent{ freeIndex, NetDisconnectReason::None, NetEndpointEvent::Type::Connected } );
         _listHandshakeComplete.push_back( packet._reply.getAddress() );
         replyAccepted( packet._reply, freeIndex );
     }
@@ -1358,13 +1414,12 @@ namespace sw
         sealed._slotIndex       = *slotIndex;
         sealed._connectionToken = pSlot->getConnectionToken();
         sealed._type            = type;
-        _listSealed.push_back( std::move( sealed ) );
+        _opener.add( std::move( sealed ) );
     }
 
-    void NetEndpoint::openSealedPackets( uint32 protocolID )
+    void NetEndpoint::SealedPacketOpener::open( uint32 protocolID )
     {
-        // 잠금이 없다 — 받는 키(`_listReceiveCrypt`)와 평문 버퍼는 이 스레드만 만진다. 그사이 다른 스레드가 연결을 닫아도 키는 다음 `update` 가 지우므로
-        // 여기서 쓰는 키가 사라지지 않고, 닫힌 연결의 평문은 `handleOpenedPacket` 이 연결 값을 보고 버린다.
+        // 그사이 다른 스레드가 연결을 닫아도 키는 다음 `update` 가 지우므로 여기서 쓰는 키가 사라지지 않고, 닫힌 연결의 평문은 `handleOpenedPacket` 이 연결 값을 보고 버린다.
         for ( SealedDatagram& sealed : _listSealed )
         {
             const size_t index  = static_cast<size_t>( sealed._slotIndex );
@@ -1379,6 +1434,35 @@ namespace sw
         }
     }
 
+    void NetEndpoint::SealedPacketOpener::clear()
+    {
+        _listSealed.clear();
+        _openedBytes.secureZero();
+    }
+
+    void NetEndpoint::SealedPacketOpener::installKey( int32 slotIndex, NetEndpointSlot& slot )
+    {
+        const size_t index = static_cast<size_t>( slotIndex );
+        if ( _listReceiveCrypt.size() <= index )
+            _listReceiveCrypt.resize( index + 1 );
+        ReceiveCryptSlot&       entry   = _listReceiveCrypt[index];
+        NetReceiveCryptContext& receive = slot._security->_receive;
+        entry._context.secureZero(); // 아직 지우지 못한 옛 연결의 키(닫힘을 남긴 뒤 다음 update 전)
+        entry._context._aead = std::move( receive._aead );
+        Memory::copy( entry._context._arrIv, receive._arrIv, sizeof( entry._context._arrIv ) );
+        entry._connectionToken = slot.getConnectionToken();
+        receive.secureZero(); // 슬롯에는 보내는 쪽만 남는다 — 다른 스레드가 슬롯을 닫아도 받는 키는 건드리지 않는다
+    }
+
+    void NetEndpoint::SealedPacketOpener::releaseKey( const ClosedReceiveCryptEntry& closed )
+    {
+        const size_t index = static_cast<size_t>( closed._slotIndex );
+        if ( index >= _listReceiveCrypt.size() || _listReceiveCrypt[index]._connectionToken != closed._connectionToken )
+            return;
+        _listReceiveCrypt[index]._context.secureZero();
+        _listReceiveCrypt[index]._connectionToken = 0;
+    }
+
     void NetEndpoint::handleOpenedPacket( MonotonicNanoseconds now, SealedDatagram& sealed )
     {
         const int32 slotIndex       = sealed._slotIndex;
@@ -1386,7 +1470,7 @@ namespace sw
                                       _slotTable.get( slotIndex ).getConnectionToken() == sealed._connectionToken;
         if ( bSameConnection == false || sealed._result.has_value() == false )
         {
-            ++_rejectedPacketCount; // 연 사이에 닫혔거나 다른 연결이 그 슬롯을 받았다.
+            ++_counters._rejectedPacketCount; // 연 사이에 닫혔거나 다른 연결이 그 슬롯을 받았다.
             return;
         }
         switch ( *sealed._result )
@@ -1397,17 +1481,17 @@ namespace sw
             }
             case NetPacketSealer::OpenResult::Malformed:
             {
-                ++_rejectedPacketCount;
+                ++_counters._rejectedPacketCount;
                 return;
             }
             case NetPacketSealer::OpenResult::Replayed:
             {
-                ++_replayRejectedCount;
+                ++_counters._replayRejectedCount;
                 return;
             }
             case NetPacketSealer::OpenResult::AuthenticationFailed:
             {
-                ++_authenticationFailureCount; // 변조이므로 세고 버린다. 연결은 유지한다.
+                ++_counters._authenticationFailureCount; // 변조이므로 세고 버린다. 연결은 유지한다.
                 return;
             }
         }
@@ -1420,10 +1504,10 @@ namespace sw
         }
         if ( sealed._type == PacketType::PathProbe )
         {
-            handlePathProbe( slotIndex, sealed._reply.getAddress(), _openedBytes.data() + sealed._plainOffset, sealed._plainSize );
+            handlePathProbe( slotIndex, sealed._reply.getAddress(), _opener.getPlain( sealed ), sealed._plainSize );
             return;
         }
-        BitReader plainReader( _openedBytes.data() + sealed._plainOffset, sealed._plainSize );
+        BitReader plainReader( _opener.getPlain( sealed ), sealed._plainSize );
         readConnectionPacket( now, slot, plainReader );
         if ( _role == NetPeerRole::Server && sealed._reply.getAddress() != slot._address )
             probePath( now, slot, sealed._reply );
@@ -1446,7 +1530,7 @@ namespace sw
         uint8 arrToken[sizeof( uint64 )]{};
         ByteOrderCodec::writeUint64( arrToken, slot._probeToken );
         if ( writeSealed( slot, PacketType::PathProbe, arrToken, static_cast<int32>( sizeof( arrToken ) ) ) )
-            replyFramed( inoutReply, _protocolID );
+            _outgoing.reply( inoutReply );
     }
 
     void NetEndpoint::handlePathProbe( int32 slotIndex, const NetAddress& from, const uint8* pPlain, int32 plainSize )
@@ -1454,7 +1538,7 @@ namespace sw
         NetEndpointSlot& slot = _slotTable.get( slotIndex );
         if ( plainSize != static_cast<int32>( sizeof( uint64 ) ) )
         {
-            ++_rejectedPacketCount;
+            ++_counters._rejectedPacketCount;
             return;
         }
         if ( _role == NetPeerRole::Client )
@@ -1462,7 +1546,7 @@ namespace sw
             uint8 arrToken[sizeof( uint64 )]{};
             Memory::copy( arrToken, pPlain, sizeof( arrToken ) ); // 봉인 스크래치가 평문 버퍼와 겹치지 않게
             if ( writeSealed( slot, PacketType::PathProbe, arrToken, static_cast<int32>( sizeof( arrToken ) ) ) )
-                sendFramed( slot, _protocolID );
+                _outgoing.send( slot );
             return;
         }
         // 그 주소가 이미 다른 연결이면 옮기지 않는다 — 주소 하나는 연결 하나다.
@@ -1476,34 +1560,6 @@ namespace sw
         _listHandshakeComplete.push_back( from ); // 스트림이면 새 주소는 새 연결이다 — 그 연결의 핸드셰이크 기한도 푼다
         slot._probeToken   = 0;
         slot._sendThrottle = NetSendThrottle{}; // 새 경로다 — 옛 경로의 RTT · 속도를 쓰지 않는다(RFC 9000 9.4)
-    }
-
-    void NetEndpoint::installReceiveCrypt( int32 slotIndex, NetEndpointSlot& slot )
-    {
-        const size_t index = static_cast<size_t>( slotIndex );
-        if ( _listReceiveCrypt.size() <= index )
-            _listReceiveCrypt.resize( index + 1 );
-        ReceiveCryptSlot&       entry   = _listReceiveCrypt[index];
-        NetReceiveCryptContext& receive = slot._security->_receive;
-        entry._context.secureZero(); // 아직 지우지 못한 옛 연결의 키(닫힘을 남긴 뒤 다음 update 전)
-        entry._context._aead = std::move( receive._aead );
-        Memory::copy( entry._context._arrIv, receive._arrIv, sizeof( entry._context._arrIv ) );
-        entry._connectionToken = slot.getConnectionToken();
-        receive.secureZero(); // 슬롯에는 보내는 쪽만 남는다 — 다른 스레드가 슬롯을 닫아도 받는 키는 건드리지 않는다
-    }
-
-    void NetEndpoint::releaseClosedReceiveCrypt()
-    {
-        for ( const ClosedReceiveCryptEntry& closed : _listClosedReceiveCrypt )
-        {
-            const size_t index = static_cast<size_t>( closed._slotIndex );
-            if ( index < _listReceiveCrypt.size() && _listReceiveCrypt[index]._connectionToken == closed._connectionToken )
-            {
-                _listReceiveCrypt[index]._context.secureZero();
-                _listReceiveCrypt[index]._connectionToken = 0;
-            }
-        }
-        _listClosedReceiveCrypt.clear();
     }
 
     void NetEndpoint::addClosedReceiveCrypt( int32 slotIndex, const NetEndpointSlot& slot )
@@ -1532,11 +1588,13 @@ namespace sw
             for ( int32 repeat = 0; repeat < 3; ++repeat )
             {
                 if ( slot._security == nullptr )
-                    sendControl( slot, PacketType::Disconnect, slot.getConnectionToken(), 0 );
+                    _outgoing.sendControl( slot, PacketType::Disconnect, slot.getConnectionToken(), 0 );
                 else if ( slot._security->_bKeysReady == SW_TRUE && writeSealed( slot, PacketType::Disconnect, nullptr, 0 ) )
-                    sendFramed( slot, _protocolID );
+                    _outgoing.send( slot );
             }
-            addClosingRecord( slot );
+            const vector_reference<const uint8> notification = _outgoing.findLastDatagram( slot._address );
+            if ( notification.empty() == false ) // 비었으면 봉인 번호가 다 떨어져 알림을 만들지 못했다
+                _closingTable.add( slot._address, static_cast<uint32>( slot.getConnectionToken() ), notification, _lastUpdateTime );
         }
         const bool bWasVisible = slot.isEstablished() || _role == NetPeerRole::Client;
         // 상대나 회선이 끝낸 연결은 받아 둔 메시지를 게임 스레드가 끊김 사건을 꺼낼 때까지 남긴다. 신뢰 메시지와 끊김 알림이 두 꺼내기 사이에 함께 닿으면,
@@ -1558,73 +1616,63 @@ namespace sw
             slot._security.reset();
         }
         if ( bWasVisible )
-            pushEvent( NetEndpointEvent{ slotIndex, reason, NetEndpointEvent::Type::Disconnected } );
+            _listEvent.push_back( NetEndpointEvent{ slotIndex, reason, NetEndpointEvent::Type::Disconnected } );
         if ( _role == NetPeerRole::Client )
-        {
-            _clientIndex = nullopt;
-            _credentials.secureZero(); // 다시 걸 때는 `connect` 가 자격을 새로 받는다
-        }
+            _client.close( reason );
     }
 
-    void NetEndpoint::addClosingRecord( const NetEndpointSlot& slot )
+    void NetEndpoint::ClosingConnectionTable::initialize( Duration holdTime, Duration resendInterval )
     {
-        const vector<OutgoingDatagram>& listDatagram = _pendingBatch.getDatagramList();
-        if ( listDatagram.empty() || listDatagram.back()._to != slot._address )
-            return; // 봉인 번호가 다 떨어져 알림을 만들지 못했다
-        if ( _listClosing.size() >= kMaxClosingCount )
-            _listClosing.erase( _listClosing.begin() );
-        const OutgoingDatagram& datagram = listDatagram.back();
-        const uint8*            pData    = _pendingBatch.getData( datagram );
-        ClosingRecord           record;
-        record._datagram.assign( pData, pData + datagram._size );
-        record._address         = slot._address;
-        record._expireTime      = _lastUpdateTime + _settings._timeout;
-        record._nextSendTime    = _lastUpdateTime + _settings._connectRetryInterval;
-        record._connectionToken = static_cast<uint32>( slot.getConnectionToken() );
-        _listClosing.push_back( std::move( record ) );
+        _listRecord.clear();
+        _holdTime       = holdTime;
+        _resendInterval = resendInterval;
     }
 
-    const NetEndpoint::ConsumedChallenge* NetEndpoint::findConsumedChallenge( MonotonicNanoseconds now, uint64 token ) const
+    void NetEndpoint::ClosingConnectionTable::add( const NetAddress& address, uint32 connectionToken, vector_reference<const uint8> datagram, MonotonicNanoseconds now )
     {
-        return VectorUtil::findIf( _listConsumedChallenge, [now, token]( const ConsumedChallenge& consumed )
+        if ( _listRecord.size() >= kMaxClosingCount )
+            _listRecord.erase( _listRecord.begin() );
+        ClosingRecord record;
+        record._datagram.assign( datagram.begin(), datagram.end() );
+        record._address         = address;
+        record._expireTime      = now + _holdTime;
+        record._nextSendTime    = now + _resendInterval;
+        record._connectionToken = connectionToken;
+        _listRecord.push_back( std::move( record ) );
+    }
+
+    NetEndpoint::ClosingRecord* NetEndpoint::ClosingConnectionTable::findDue( const NetAddress& address, uint32 connectionToken, MonotonicNanoseconds now )
+    {
+        ClosingRecord* const pRecord = VectorUtil::findIf( _listRecord, [&address, connectionToken]( const ClosingRecord& record )
+        { return record._connectionToken == connectionToken && record._address == address; } );
+        const bool           bDue    = pRecord != nullptr && now < pRecord->_expireTime && now >= pRecord->_nextSendTime;
+        return bDue ? pRecord : nullptr;
+    }
+
+    const NetEndpoint::ConsumedChallenge* NetEndpoint::ConsumedChallengeTable::find( MonotonicNanoseconds now, uint64 token ) const
+    {
+        return VectorUtil::findIf( _listConsumed, [now, token]( const ConsumedChallenge& consumed )
         { return consumed._token == token && now < consumed._expireTime; } );
     }
 
-    NetEndpoint::ConsumedChallenge& NetEndpoint::consumeChallenge( MonotonicNanoseconds now, uint64 token )
+    NetEndpoint::ConsumedChallenge& NetEndpoint::ConsumedChallengeTable::consume( MonotonicNanoseconds now, uint64 token )
     {
-        (void)VectorUtil::removeIf( _listConsumedChallenge, [now]( const ConsumedChallenge& consumed )
+        (void)VectorUtil::removeIf( _listConsumed, [now]( const ConsumedChallenge& consumed )
         { return now >= consumed._expireTime; } );
-        if ( _listConsumedChallenge.size() >= kMaxConsumedChallengeCount )
+        if ( _listConsumed.size() >= kMaxConsumedCount )
         {
             // 실패한 응답이 슬롯을 연 값을 밀어내지 못하게 그것부터 버린다. 밀려난 실패 값은 한 번 더 계산될 수 있지만 새 챌린지를 받는 것과 비용이 같다.
-            const optional<size_t> failedIndex = VectorUtil::findIndexBy<&ConsumedChallenge::_bOpenedSlot>( _listConsumedChallenge, false );
-            VectorUtil::removeAt( _listConsumedChallenge, failedIndex.value_or( 0 ) );
+            const optional<size_t> failedIndex = VectorUtil::findIndexBy<&ConsumedChallenge::_bOpenedSlot>( _listConsumed, false );
+            VectorUtil::removeAt( _listConsumed, failedIndex.value_or( 0 ) );
         }
-        _listConsumedChallenge.push_back( ConsumedChallenge{ token, now + NetChallenge::kTimeStep * 2, NetDisconnectReason::None, false } );
-        return _listConsumedChallenge.back();
+        _listConsumed.push_back( ConsumedChallenge{ token, now + NetChallenge::kTimeStep * 2, NetDisconnectReason::None, false } );
+        return _listConsumed.back();
     }
 
     void NetEndpoint::denyConsumedResponse( const ControlPacket& packet, ConsumedChallenge& inoutConsumed, NetDisconnectReason reason )
     {
         inoutConsumed._deniedReason = reason;
-        replyDenied( packet._reply, reason, packet._valueA );
-    }
-
-    void NetEndpoint::resendClosing( MonotonicNanoseconds now, ReplyAllowance& inoutReply, uint32 connectionToken )
-    {
-        for ( ClosingRecord& record : _listClosing )
-        {
-            if ( record._connectionToken != connectionToken || record._address != inoutReply.getAddress() )
-                continue;
-            if ( now >= record._expireTime || now < record._nextSendTime )
-                return;
-            uint8* pPacket = _pendingBatch.addReply( inoutReply, static_cast<int32>( record._datagram.size() ) );
-            if ( pPacket == nullptr )
-                return;
-            record._nextSendTime = now + _settings._connectRetryInterval;
-            Memory::copy( pPacket, record._datagram.data(), record._datagram.size() );
-            return;
-        }
+        _outgoing.replyDenied( packet._reply, reason, packet._valueA );
     }
 
     int32 NetEndpoint::sendTo( NetSendTarget target, NetChannelType channel, const uint8* pData, int32 size, NetSendMode mode )
@@ -1652,7 +1700,7 @@ namespace sw
                         ++sentCount;
                 }
             }
-            pWake = consumeWakeRequest();
+            pWake = _schedule.consumeWakeRequest() ? _pTransport : nullptr;
         }
         wakeTransport( pWake ); // 연결 수만큼이 아니라 한 번
         return sentCount;
@@ -1670,8 +1718,8 @@ namespace sw
         if ( bQueued )
         {
             _sentTypeStats.add( pData, size );
-            _slotTable.markDue( connectionID );                            // 보낼 것이 생겼다 — 다음 유지 시각을 기다리지 않는다
-            requestWake( pSlot->_lastSendTime + _settings._sendInterval ); // 보내기 간격이 차는 때 — 자는 네트워크 스레드가 그때 깬다
+            _slotTable.markDue( connectionID );                                      // 보낼 것이 생겼다 — 다음 유지 시각을 기다리지 않는다
+            _schedule.requestWake( pSlot->_lastSendTime + _settings._sendInterval ); // 보내기 간격이 차는 때 — 자는 네트워크 스레드가 그때 깬다
             return true;
         }
         const bool bCloseOnFull = pSlot != nullptr && bReliable && mode._mode == NetSendMode::Mode::CloseOnFull && pSlot->_connection->isReliableWindowFull( size );
@@ -1713,7 +1761,7 @@ namespace sw
                     slot._linger         = linger.getTimeout();
                     slot._lingerDeadline = MonotonicNanoseconds::min();
                     _slotTable.markDue( connectionID );
-                    requestWake( slot._lastSendTime + _settings._sendInterval );
+                    _schedule.requestWake( slot._lastSendTime + _settings._sendInterval );
                 }
             }
             takePending( batch, listFinished );
@@ -1827,7 +1875,7 @@ namespace sw
     optional<int32> NetEndpoint::getClientIndex() const
     {
         scoped_lock<mutex> lock{ _mutex };
-        return _clientIndex;
+        return _client.getClientIndex();
     }
 
     uint64 NetEndpoint::getConnectionPrincipal( int32 connectionID ) const
@@ -1842,12 +1890,9 @@ namespace sw
     NetEndpointCounters NetEndpoint::getCounters() const
     {
         scoped_lock<mutex>  lock{ _mutex };
-        NetEndpointCounters counters;
-        counters._rejectedPacketCount        = _rejectedPacketCount;
-        counters._authenticationFailureCount = _authenticationFailureCount;
-        counters._replayRejectedCount        = _replayRejectedCount;
-        counters._connectedCount             = _slotTable.countConnected();
-        counters._occupiedCount              = _slotTable.countOccupied();
+        NetEndpointCounters counters = _counters;
+        counters._connectedCount     = _slotTable.countConnected();
+        counters._occupiedCount      = _slotTable.countOccupied();
         return counters;
     }
 
