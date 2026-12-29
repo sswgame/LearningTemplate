@@ -113,6 +113,46 @@ SW_TEST_CASE( InputMapChordTest, ShiftAloneDoesNotBlockOtherKeys )
     SW_EXPECT_TRUE( scene._map.wasActionPressed( move ) );
 }
 
+/** @brief [InputMapChordTest] 조합의 Shift · Ctrl · Alt 는 오른쪽 키로도 채워지고, 요구하지 않은 수정 키가 더 눌려 있으면 발화하지 않는다 */
+SW_TEST_CASE( InputMapChordTest, RightSideModifiersSatisfyShortcuts )
+{
+    struct Side
+    {
+        ModifierKey _modifier;
+        Key         _right;
+        Key         _extra; ///< 다른 갈래의 수정 키
+        Key         _trigger;
+    };
+    constexpr Side kArrSide[] = {
+        {ModifierKey::Shift,   Key::RightShift,     Key::RightAlt, Key::X},
+        { ModifierKey::Ctrl, Key::RightControl,   Key::RightShift, Key::C},
+        {  ModifierKey::Alt,     Key::RightAlt, Key::RightControl, Key::V},
+    };
+
+    ChordScene          scene;
+    const hashed_string action{ "SideChord" };
+    for ( const Side& side : kArrSide )
+    {
+        scene._map.bindShortcut( action, side._trigger, side._modifier, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+    }
+    KeyboardDevice* const pKeyboard = scene._input.getKeyboard();
+    for ( const Side& side : kArrSide )
+    {
+        for ( const bool bExtra : { false, true } )
+        {
+            pKeyboard->setKeyDown( side._right, true );
+            pKeyboard->setKeyDown( side._extra, bExtra );
+            pKeyboard->setKeyDown( side._trigger, true );
+            scene.runFrame();
+            SW_EXPECT_TRUE( scene._map.wasActionPressed( action ) != bExtra );
+            pKeyboard->setKeyDown( side._right, false );
+            pKeyboard->setKeyDown( side._extra, false );
+            pKeyboard->setKeyDown( side._trigger, false );
+            scene.runFrame();
+        }
+    }
+}
+
 /**
  * @brief [InputMapChordTest] 액션 상태 덤프는 맵의 액션을 모두 내고, 칸마다 값은 그 액션을 따로 물은 답(`isActionDown` · `getActionPhase`)과 같다
  * @details 디버그 HUD · 에디터의 입력 뷰어가 프레임마다 한 번에 읽는 입구다. 레이어를 적지 않은 바인딩은 기본 레이어로 나온다.

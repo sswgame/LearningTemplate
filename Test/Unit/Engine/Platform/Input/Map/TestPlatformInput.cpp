@@ -89,6 +89,22 @@ SW_TEST_CASE( PlatformInputTest, Win32VirtualKeysAreNotASCIILowercase )
     SW_EXPECT_TRUE( InputKeyTable::mapWin32VirtualKey( 0x70 ) == Key::F1 );
     SW_EXPECT_TRUE( InputKeyTable::mapWin32VirtualKey( 0x7A ) == Key::F11 );
 }
+
+/**
+ * @brief [PlatformInputTest] Win32 는 Shift · Ctrl · Alt 의 좌우를 같은 가상 키로 보내고 lParam(스캔 코드 16~23 비트, 확장 키 24 비트)으로 가른다
+ */
+SW_TEST_CASE( PlatformInputTest, Win32ModifierSideComesFromLParam )
+{
+    constexpr uintptr_t kShift = 0x10;
+    constexpr uintptr_t kCtrl  = 0x11;
+    constexpr uintptr_t kAlt   = 0x12;
+    SW_EXPECT_TRUE( InputKeyTable::mapWin32VirtualKey( kShift, 0x002A0000 ) == Key::LeftShift );
+    SW_EXPECT_TRUE( InputKeyTable::mapWin32VirtualKey( kShift, 0x00360000 ) == Key::RightShift );
+    SW_EXPECT_TRUE( InputKeyTable::mapWin32VirtualKey( kCtrl, 0x001D0000 ) == Key::LeftControl );
+    SW_EXPECT_TRUE( InputKeyTable::mapWin32VirtualKey( kCtrl, 0x011D0000 ) == Key::RightControl );
+    SW_EXPECT_TRUE( InputKeyTable::mapWin32VirtualKey( kAlt, 0x00380000 ) == Key::LeftAlt );
+    SW_EXPECT_TRUE( InputKeyTable::mapWin32VirtualKey( kAlt, 0x01380000 ) == Key::RightAlt );
+}
 #endif
 
 SW_TEST_FILE_END()
