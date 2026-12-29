@@ -26,7 +26,7 @@ namespace sw
     class TimePoint
     {
     public:
-        /** @brief 틱 수의 형식입니다. 리플렉션 · 레이아웃 스키마가 이 형식의 칸 하나로 싣는다(`getLayoutScalarType`). */
+        /** @brief 틱 수의 형식입니다. 리플렉션 · 레이아웃 스키마가 이 형식의 칸 하나로 싣는다(`LayoutFieldDesc::getLayoutScalarType`). */
         using TickCount = int64;
 
         /** @brief 시계의 기준점(틱 0)입니다. 칸 · 맵 값의 기본값이다(`std::chrono::time_point` 의 기본 생성과 같다). */

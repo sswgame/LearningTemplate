@@ -291,7 +291,7 @@ SW_TEST_CASE( ArchiveTest, ArchiveMathTypesStreaming )
  */
 SW_TEST_CASE( ArchiveTest, ArchiveFileIORoundTrip )
 {
-    const sw::AbsolutePath tempFilePath = sw::test::makeScratchPath( "test_archive_io.bin" );
+    const sw::AbsolutePath tempFilePath = sw::test::TestRunner::makeScratchPath( "test_archive_io.bin" );
 
     sw::Archive writeArch;
     writeArch << 0x12345678u;

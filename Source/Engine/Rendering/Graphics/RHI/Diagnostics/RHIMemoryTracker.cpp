@@ -58,10 +58,10 @@ namespace sw
             {
                 if ( bKnown == false )
                 {
-                    formatTruncated( pOut, capacity, "unknown" );
+                    formatstring( pOut, capacity, "unknown" );
                     return;
                 }
-                formatTruncated( pOut, capacity, "%.1f MB", toMegabytes( bytes ) );
+                formatstring( pOut, capacity, "%.1f MB", toMegabytes( bytes ) );
             }
 #endif
         };
@@ -313,14 +313,14 @@ namespace sw
         const RHIMemorySummary summary = makeSummary();
 
         SW_LOG_INFO_ID( "RHIMemoryTracker.GPUMemoryTypeLive", "[Profile] GPU memory by type (live, %# · %# size)  %.1f MB in %# resources  + %# of unknown size", pBackendName,
-                        getEnumName( summary._sizeBasis ), RHIMemoryTrackerInternal::toMegabytes( summary._trackedBytes ), summary._liveCount, summary._unknownSizeCount );
+                        EnumNameCache::getEnumName( summary._sizeBasis ), RHIMemoryTrackerInternal::toMegabytes( summary._trackedBytes ), summary._liveCount, summary._unknownSizeCount );
         for ( const RHIMemoryType type : makeTypeOrderByLiveBytes() )
         {
             const RHIMemoryTypeStats stats = getStats( type );
             if ( stats._liveBytes == 0 && stats._unknownSizeCount == 0 )
                 continue;
             const float64 sharePercent = summary._trackedBytes == 0 ? 0.0 : static_cast<float64>( stats._liveBytes ) * constant::ratio::kPercent<float64> / static_cast<float64>( summary._trackedBytes );
-            SW_LOG_INFO_ID( "RHIMemoryTracker.MBResourcesUnknownSize", "[Profile]   %#  %.1f MB  %.1f%%  %# resources  + %# of unknown size", getEnumName( type ), RHIMemoryTrackerInternal::toMegabytes( stats._liveBytes ),
+            SW_LOG_INFO_ID( "RHIMemoryTracker.MBResourcesUnknownSize", "[Profile]   %#  %.1f MB  %.1f%%  %# resources  + %# of unknown size", EnumNameCache::getEnumName( type ), RHIMemoryTrackerInternal::toMegabytes( stats._liveBytes ),
                             sharePercent, stats._liveCount, stats._unknownSizeCount );
         }
 

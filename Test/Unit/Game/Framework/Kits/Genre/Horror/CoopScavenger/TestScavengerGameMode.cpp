@@ -62,7 +62,7 @@ namespace
 
         [[nodiscard]] bool setUp()
         {
-            sw::test::declareTestFlags( { "scavengerTest.unlocked.room1", "scavengerTest.unlocked.room2", "scavengerTest.unlocked.room3" }, FlagLifetime::Run ); // 잠긴 문의 플래그(`unlockFlags`, 판 수명)
+            sw::test::TestRunner::declareTestFlags( { "scavengerTest.unlocked.room1", "scavengerTest.unlocked.room2", "scavengerTest.unlocked.room3" }, FlagLifetime::Run ); // 잠긴 문의 플래그(`unlockFlags`, 판 수명)
             (void)_domain.makeDiskFolder( "scavenger/data" );                                                                                                    // 폴더만 만든다
             return FileUtil::writeFile( _domain.makeDiskPath( "scavenger/data/threats.spawns.xml" ), kScavengerGameModeThreats ).has_value() &&
                    FileUtil::writeFile( _domain.makeDiskPath( "scavenger/data/terminal.shops.xml" ), kScavengerGameModeShops ).has_value() &&

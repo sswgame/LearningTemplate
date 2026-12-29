@@ -65,8 +65,8 @@ namespace sw
         StringBuilder<constant::buffer::kMax8192> sb;
         for ( uint32 frameIndex = 0; frameIndex < frameCount; ++frameIndex )
         {
-            sb.appendFormat( "  [%#] 0x%# (symbols busy)\n", frameIndex,
-                             Fmt( reinterpret_cast<uint64>( ppFrame[frameIndex] ), Format().hex() ) );
+            sb.appendFormat( "  [%#] 0x%x (symbols busy)\n", frameIndex,
+                             reinterpret_cast<uint64>( ppFrame[frameIndex] ) );
         }
         return sb.toString();
     }

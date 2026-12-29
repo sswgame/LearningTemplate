@@ -214,14 +214,14 @@ namespace sw::editor
     string EditorNetEmulationParams::makeLinkCommand( NetEmulationDirection direction, const EditorNetEmulationParams& emulationParams )
     {
         StringBuilder<constant::buffer::kMax256> commandBuilder;
-        commandBuilder.appendFormat( "net.emulation %# %#", getEnumText( direction ), makeConditions( emulationParams ).makeOverrideText() );
+        commandBuilder.appendFormat( "net.emulation %# %#", EnumNameCache::getEnumText( direction ), makeConditions( emulationParams ).makeOverrideText() );
         return commandBuilder.toString();
     }
 
     string EditorNetEmulationParams::makePresetCommand( string_view presetName )
     {
         StringBuilder<constant::buffer::kMax256> commandBuilder;
-        commandBuilder.appendFormat( "net.emulation %# %#", getEnumText( NetEmulationDirection::Both ), presetName );
+        commandBuilder.appendFormat( "net.emulation %# %#", EnumNameCache::getEnumText( NetEmulationDirection::Both ), presetName );
         return commandBuilder.toString();
     }
 

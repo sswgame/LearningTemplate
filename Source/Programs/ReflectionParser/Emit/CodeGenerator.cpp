@@ -187,7 +187,7 @@ namespace sw
             }
 
             /** @brief 생성 코드에 넣을 `sw::ContainerCategory::X` 식입니다. */
-            static string makeContainerCategoryExpr( const ContainerCategory category ) { return CodeEmit::enumeratorExpr( "sw::ContainerCategory", toString( category ) ); }
+            static string makeContainerCategoryExpr( const ContainerCategory category ) { return CodeEmit::enumeratorExpr( "sw::ContainerCategory", ReflectionNameUtil::toString( category ) ); }
 
             /** @brief 바깥 컨테이너에서 한 겹 벗길 멤버 이름(mapped_type / value_type)입니다. */
             static const utf8* getElementTypeMember( const ContainerCategory outerCategory ) noexcept
@@ -541,7 +541,7 @@ namespace sw
                 maxCalls.appendFormat( "%#u", method._maxCallsPerSecond );
             else
                 maxCalls.appendFormat( "static_cast<::uint32>( %# )", method._maxCallsPerSecondName );
-            emit.linef( "%#, %#, %#", CodeEmit::flagExpr( output._flags, "FunctionMetadataFlag" ), CodeEmit::enumeratorExpr( "sw::FunctionNetRole", toString( output._netRole ) ),
+            emit.linef( "%#, %#, %#", CodeEmit::flagExpr( output._flags, "FunctionMetadataFlag" ), CodeEmit::enumeratorExpr( "sw::FunctionNetRole", ReflectionNameUtil::toString( output._netRole ) ),
                         maxCalls.view() );
             emit.pop();
             emit.line( "}," );

@@ -282,7 +282,7 @@ SW_TEST_CASE( RESPEndToEndTest, MissingSecretStopsStartup )
     SW_EXPECT_LOG( "Server.SecretNotSet" );
     test::OnlineRuntimeFixture fixture;
     string                     error;
-    error = test::describeError( fixture.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( RESPEndToEndTestUtil::makeServerJSON( 6379 ) ), test::OnlineRuntimeFixture::withBaseSettings( RESPEndToEndTestUtil::kOnlineJSON ), kNow ) );
+    error = test::TestRunner::describeError( fixture.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( RESPEndToEndTestUtil::makeServerJSON( 6379 ) ), test::OnlineRuntimeFixture::withBaseSettings( RESPEndToEndTestUtil::kOnlineJSON ), kNow ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.find( "valkey" ) != string::npos );
 }
@@ -293,7 +293,7 @@ SW_TEST_CASE( RESPEndToEndTest, UnknownDriverStopsStartup )
     constexpr const utf8*      kServerJSON = R"({ "_storeMap": { "local": { "_driver": "memory" } }, "_cacheMap": { "valkey": { "_driver": "memcached", "_endpoint": "127.0.0.1:1" } } })";
     test::OnlineRuntimeFixture fixture;
     string                     error;
-    error = test::describeError( fixture.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ), test::OnlineRuntimeFixture::withBaseSettings( RESPEndToEndTestUtil::kOnlineJSON ), kNow ) );
+    error = test::TestRunner::describeError( fixture.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ), test::OnlineRuntimeFixture::withBaseSettings( RESPEndToEndTestUtil::kOnlineJSON ), kNow ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.find( "memcached" ) != string::npos );
 }

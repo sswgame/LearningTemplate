@@ -174,7 +174,7 @@ namespace sw
                 writeFloatAttribute( writer, "x", inoutTrack._values[0] );
                 writeFloatAttribute( writer, "y", inoutTrack._values[1] );
                 writer.attributeInt( "frames", endFrame > inoutTrack._runStart ? endFrame - inoutTrack._runStart : 1u );
-                writer.attribute( "device", getEnumName( InputDeviceType::Gamepad ) );
+                writer.attribute( "device", EnumNameCache::getEnumName( InputDeviceType::Gamepad ) );
             }
 
             /**
@@ -214,7 +214,7 @@ namespace sw
                 {
                     const StepElement step{ writer, outResult, bPressed ? "ActionPress" : "ActionRelease" };
                     writer.attribute( "name", pAction->view() );
-                    writer.attribute( "device", getEnumName( slot._deviceType ) );
+                    writer.attribute( "device", EnumNameCache::getEnumName( slot._deviceType ) );
                     return;
                 }
                 if ( tryMakeSlotText( slot, slotText ) == false )

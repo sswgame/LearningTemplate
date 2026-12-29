@@ -56,23 +56,23 @@ namespace sw
         } );
     } // namespace
 
-    const utf8* getEngineTextureRoleName( EngineTextureRole role )
+    const utf8* RenderPassInputSignature::getEngineTextureRoleName( EngineTextureRole role )
     {
-        return role < EngineTextureRole::Count ? getEnumName( role ) : "Invalid";
+        return role < EngineTextureRole::Count ? EnumNameCache::getEnumName( role ) : "Invalid";
     }
 
-    bool tryParseAttachmentRole( string_view roleName, EngineTextureRole& outRole )
+    bool RenderPassInputSignature::tryParseAttachmentRole( string_view roleName, EngineTextureRole& outRole )
     {
         return EnumTableUtil::tryGetEnumIf( [roleName]( EngineTextureRole role )
-        { return s_attachmentRoles[role] && roleName == getEnumName( role ); }, outRole );
+        { return s_attachmentRoles[role] && roleName == EnumNameCache::getEnumName( role ); }, outRole );
     }
 
-    bool isAttachmentRole( EngineTextureRole role )
+    bool RenderPassInputSignature::isAttachmentRole( EngineTextureRole role )
     {
         return role < EngineTextureRole::Count && s_attachmentRoles[role];
     }
 
-    bool tryParseRoleIndexVariable( string_view variableName, EngineTextureRole& outRole )
+    bool RenderPassInputSignature::tryParseRoleIndexVariable( string_view variableName, EngineTextureRole& outRole )
     {
         // 그래픽스 셰이더는 원본 번호를 루트 상수 g_SwDrawSource 로 읽는다(binding.hlsli 2 절). 계약 검사가 그 읽기도 SourceColor 로 세게 한다.
         static constexpr string_view kRootSourceName = "g_SwDrawSource";

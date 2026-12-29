@@ -37,7 +37,7 @@ SW_TEST_CASE( AudioRenderThreadTest, FirstReadsAreServedAndTheRingRefills )
     {
         const uint64 neededFrames = static_cast<uint64>( index + 1 ) * kBurstFrameCount;
         // 게시한 수는 링에 넣기 직전 블록까지다 — 블록 하나를 더 기다려야 그 앞이 모두 링에 든 것이 확실하다. 판정은 아래 언더런 수다.
-        (void)test::waitUntil( [&offline, neededFrames]() { return offline.getEngine().getStats()._renderedFrameCount >= neededFrames + AudioRenderThread::kRenderFrameCount; } );
+        (void)test::TestRunner::waitUntil( [&offline, neededFrames]() { return offline.getEngine().getStats()._renderedFrameCount >= neededFrames + AudioRenderThread::kRenderFrameCount; } );
         renderThread.read( outputs.data(), kBurstFrameCount );
     }
     SW_EXPECT_EQUAL( uint64{ 0 }, renderThread.getUnderrunCount() );

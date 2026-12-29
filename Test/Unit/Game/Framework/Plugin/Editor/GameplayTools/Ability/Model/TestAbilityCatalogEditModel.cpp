@@ -57,7 +57,7 @@ namespace
 SW_TEST_CASE( AbilityCatalogEditModelTest, ReferencesFollowTheLoader )
 {
     // 큐는 태그 표의 부모 사슬을 오른다(런타임 `AbilityCatalog::findCue` 와 같다) - 단위 실행은 팩 tags.xml 을 읽지 않아 쓰는 태그를 선언한다.
-    (void)test::declareTestTag( "AbilityCue.Hit.Fire" );
+    (void)test::TestRunner::declareTestTag( "AbilityCue.Hit.Fire" );
     CommandStack            modelStack{ kTestLimit };
     AbilityCatalogEditModel model{ modelStack };
     SW_REQUIRE_TRUE( model.load( kCatalogXML ) );

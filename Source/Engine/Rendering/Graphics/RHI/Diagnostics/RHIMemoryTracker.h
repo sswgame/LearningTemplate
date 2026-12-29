@@ -25,7 +25,7 @@ namespace sw
 {
     /**
      * @brief GPU 메모리 추적기의 항목입니다. 자원이 무엇에 쓰이는지로 나눕니다.
-     * @details 보고 · 에디터 패널의 이름은 열거자 이름이다(`getEnumName`).
+     * @details 보고 · 에디터 패널의 이름은 열거자 이름이다(`EnumNameCache::getEnumName`).
      */
     ENUM()
     enum class RHIMemoryType : uint8

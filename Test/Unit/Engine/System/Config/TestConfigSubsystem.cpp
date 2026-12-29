@@ -130,7 +130,7 @@ SW_TEST_CASE( ConfigManagerTest, ConfigTableIsKeyedByType )
  */
 SW_TEST_CASE( ConfigManagerTest, MissingRequiredFileFails )
 {
-    const AbsolutePath missingPath = test::makeScratchPath( "config_that_does_not_exist.json" ); // 케이스 폴더는 비어 있다 — 만들지 않는다
+    const AbsolutePath missingPath = test::TestRunner::makeScratchPath( "config_that_does_not_exist.json" ); // 케이스 폴더는 비어 있다 — 만들지 않는다
 
     // 1) 필수 설정은 파일이 없으면 nullptr 이다. 값이 파일에만 있는 EngineConfig 도, 헤더에 기본값이 있는 GameConfig 도 같다.
     SW_EXPECT_LOG( "Config.RequiredMissing" );
@@ -198,7 +198,7 @@ SW_TEST_CASE( ConfigManagerTest, FailedTypedReadKeepsTheTarget )
  */
 SW_TEST_CASE( ConfigManagerTest, ReloadConfigFileUpdatesInPlaceAndNotifies )
 {
-    const AbsolutePath path = test::makeScratchPath( "ReloadEngineConfig.json" );
+    const AbsolutePath path = test::TestRunner::makeScratchPath( "ReloadEngineConfig.json" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, makeEngineConfigJSON( 800, 600 ) ).has_value() );
 
     ConfigSubsystem manager;
@@ -232,7 +232,7 @@ SW_TEST_CASE( ConfigManagerTest, ReloadConfigFileUpdatesInPlaceAndNotifies )
     SW_EXPECT_EQUAL( 2u, notifyCount );
 
     // 모르는 경로는 아무것도 하지 않는다.
-    SW_EXPECT_TRUE( manager.reloadConfigFile( test::makeScratchPath( "Other.json" ).str() ) == ReloadResult::NotTracked );
+    SW_EXPECT_TRUE( manager.reloadConfigFile( test::TestRunner::makeScratchPath( "Other.json" ).str() ) == ReloadResult::NotTracked );
     // 깨진 JSON 은 이전 값을 지킨다.
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, "{ \"_window\": { \"_width\": " ).has_value() );
     SW_EXPECT_LOG( "JSON.ParseError" );
@@ -264,7 +264,7 @@ SW_TEST_CASE_EACH( ConfigManagerTest, InvalidFileStopsAndNamesTheKey, kInvalidEn
     JSONDocument document;
     SW_REQUIRE_TRUE( openEngineConfigDocument( document ) );
     document.getRoot().set( param._pKey ).setFloat( param._value );
-    const AbsolutePath     path = test::makeScratchPath( "InvalidEngineConfig.json" );
+    const AbsolutePath     path = test::TestRunner::makeScratchPath( "InvalidEngineConfig.json" );
     const expected<string> text = document.dump();
     SW_REQUIRE_TRUE( text.has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, *text ).has_value() );
@@ -441,9 +441,9 @@ SW_TEST_CASE( ConfigManagerTest, PlatformOverrideMergesObjectsAndReplacesValues 
  */
 SW_TEST_CASE( ConfigManagerTest, BaseChainIsRelativeToTheFileAndRejectsCycles )
 {
-    const AbsolutePath childPath = test::makeScratchPath( "BaseChild.json" );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( test::makeScratchPath( "BaseRoot.json" ), R"({ "_a": 1, "_b": 1, "_object": { "_x": 1, "_y": 1 } })" ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( test::makeScratchPath( "BaseMiddle.json" ), R"({ "_base": "BaseRoot.json", "_b": 2, "_object": { "_y": 2 } })" ).has_value() );
+    const AbsolutePath childPath = test::TestRunner::makeScratchPath( "BaseChild.json" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( test::TestRunner::makeScratchPath( "BaseRoot.json" ), R"({ "_a": 1, "_b": 1, "_object": { "_x": 1, "_y": 1 } })" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( test::TestRunner::makeScratchPath( "BaseMiddle.json" ), R"({ "_base": "BaseRoot.json", "_b": 2, "_object": { "_y": 2 } })" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( childPath, R"({ "_base": "BaseMiddle.json", "_object": { "_x": 3 } })" ).has_value() );
 
     string merged;
@@ -457,13 +457,13 @@ SW_TEST_CASE( ConfigManagerTest, BaseChainIsRelativeToTheFileAndRejectsCycles )
     SW_EXPECT_EQUAL( 3, root.get( "_object" ).get( "_x" ).read<int32>().value_or( 0 ) );
     SW_EXPECT_EQUAL( 2, root.get( "_object" ).get( "_y" ).read<int32>().value_or( 0 ) );
 
-    const AbsolutePath cyclePath = test::makeScratchPath( "BaseCycleA.json" );
+    const AbsolutePath cyclePath = test::TestRunner::makeScratchPath( "BaseCycleA.json" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( cyclePath, R"({ "_base": "BaseCycleB.json" })" ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( test::makeScratchPath( "BaseCycleB.json" ), R"({ "_base": "BaseCycleA.json" })" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( test::TestRunner::makeScratchPath( "BaseCycleB.json" ), R"({ "_base": "BaseCycleA.json" })" ).has_value() );
     SW_EXPECT_LOG( "Config.BaseCycle" );
     SW_EXPECT_TRUE( ConfigSubsystem::readConfigText( cyclePath, merged ) == ReadResult::Invalid );
 
-    const AbsolutePath orphanPath = test::makeScratchPath( "BaseOrphan.json" );
+    const AbsolutePath orphanPath = test::TestRunner::makeScratchPath( "BaseOrphan.json" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( orphanPath, R"({ "_base": "BaseNoSuchFile.json" })" ).has_value() );
     SW_EXPECT_LOG( "Config.BaseMissing" );
     SW_EXPECT_TRUE( ConfigSubsystem::readConfigText( orphanPath, merged ) == ReadResult::Invalid );
@@ -475,8 +475,8 @@ SW_TEST_CASE( ConfigManagerTest, BaseChainIsRelativeToTheFileAndRejectsCycles )
  */
 SW_TEST_CASE( ConfigManagerTest, PlatformOverrideFileLayersOnTheBase )
 {
-    const AbsolutePath basePath     = test::makeScratchPath( "LayeredEngineConfig.json" );
-    const AbsolutePath overridePath = test::makeScratchPath( "LayeredEngineConfig.Platform.json" );
+    const AbsolutePath basePath     = test::TestRunner::makeScratchPath( "LayeredEngineConfig.json" );
+    const AbsolutePath overridePath = test::TestRunner::makeScratchPath( "LayeredEngineConfig.Platform.json" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( basePath, makeEngineConfigJSON( 800, 600 ) ).has_value() );
 
     // 1) 덮어쓰기 파일이 없으면 바탕만 읽는다(선택 층).
@@ -536,9 +536,9 @@ SW_TEST_CASE( ConfigManagerTest, PlatformOverrideFileLayersOnTheBase )
  */
 SW_TEST_CASE( ConfigManagerTest, RenderQualityTierLayersAfterPlatform )
 {
-    const AbsolutePath basePath     = test::makeScratchPath( "QualityEngineConfig.json" );
-    const AbsolutePath overridePath = test::makeScratchPath( "QualityEngineConfig.Platform.json" );
-    const AbsolutePath qualityPath  = test::makeScratchPath( "QualityRenderQuality.json" );
+    const AbsolutePath basePath     = test::TestRunner::makeScratchPath( "QualityEngineConfig.json" );
+    const AbsolutePath overridePath = test::TestRunner::makeScratchPath( "QualityEngineConfig.Platform.json" );
+    const AbsolutePath qualityPath  = test::TestRunner::makeScratchPath( "QualityRenderQuality.json" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( basePath, makeEngineConfigJSON( 800, 600 ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( overridePath, R"({ "_window": { "_width": 1280 }, "_render": { "_shadowLocalCullSlotLimit": 10, "_maxExtraViewCount": 5 } })" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( qualityPath, R"({ "low": { "_shadowLocalCullSlotLimit": 4, "_textureStreaming": { "_poolMegabytes": 256 } }, "high": {} })" ).has_value() );
@@ -608,8 +608,8 @@ SW_TEST_CASE( ConfigManagerTest, RenderQualityTierLayersAfterPlatform )
  */
 SW_TEST_CASE( ConfigManagerTest, RenderQualityRejectsUnknownTierAndKey )
 {
-    const AbsolutePath basePath    = test::makeScratchPath( "QualityRejectEngineConfig.json" );
-    const AbsolutePath qualityPath = test::makeScratchPath( "QualityRejectRenderQuality.json" );
+    const AbsolutePath basePath    = test::TestRunner::makeScratchPath( "QualityRejectEngineConfig.json" );
+    const AbsolutePath qualityPath = test::TestRunner::makeScratchPath( "QualityRejectRenderQuality.json" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( basePath, makeEngineConfigJSON( 800, 600 ) ).has_value() );
 
     // 1) 표가 없다.
@@ -716,8 +716,8 @@ SW_TEST_CASE( ConfigManagerTest, CommittedMaterialQualityPerPlatformAndTier )
  */
 SW_TEST_CASE( ConfigManagerTest, RenderQualityAppliesInPlace )
 {
-    const AbsolutePath basePath    = test::makeScratchPath( "QualityApplyEngineConfig.json" );
-    const AbsolutePath qualityPath = test::makeScratchPath( "QualityApplyRenderQuality.json" );
+    const AbsolutePath basePath    = test::TestRunner::makeScratchPath( "QualityApplyEngineConfig.json" );
+    const AbsolutePath qualityPath = test::TestRunner::makeScratchPath( "QualityApplyRenderQuality.json" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( basePath, makeEngineConfigJSON( 800, 600 ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( qualityPath, R"({ "low": { "_shadowLocalCullSlotLimit": 4 }, "high": {} })" ).has_value() );
 
@@ -765,8 +765,8 @@ SW_TEST_CASE( ConfigManagerTest, RenderQualityAppliesInPlace )
  */
 SW_TEST_CASE( ConfigManagerTest, InPlaceWriteWaitsForWriteFence )
 {
-    const AbsolutePath basePath    = test::makeScratchPath( "FenceEngineConfig.json" );
-    const AbsolutePath qualityPath = test::makeScratchPath( "FenceRenderQuality.json" );
+    const AbsolutePath basePath    = test::TestRunner::makeScratchPath( "FenceEngineConfig.json" );
+    const AbsolutePath qualityPath = test::TestRunner::makeScratchPath( "FenceRenderQuality.json" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( basePath, makeEngineConfigJSON( 800, 600 ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( qualityPath, R"({ "low": { "_shadowLocalCullSlotLimit": 4 }, "high": {} })" ).has_value() );
 
@@ -814,8 +814,8 @@ SW_TEST_CASE( ConfigManagerTest, InPlaceWriteWaitsForWriteFence )
  */
 SW_TEST_CASE( ConfigManagerTest, RenderQualityRewritesOnlyRenderSettings )
 {
-    const AbsolutePath basePath    = test::makeScratchPath( "QualityOnlyRenderEngineConfig.json" );
-    const AbsolutePath qualityPath = test::makeScratchPath( "QualityOnlyRenderQuality.json" );
+    const AbsolutePath basePath    = test::TestRunner::makeScratchPath( "QualityOnlyRenderEngineConfig.json" );
+    const AbsolutePath qualityPath = test::TestRunner::makeScratchPath( "QualityOnlyRenderQuality.json" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( basePath, makeEngineConfigJSON( 800, 600 ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( qualityPath, R"({ "low": { "_shadowLocalCullSlotLimit": 4 }, "high": {} })" ).has_value() );
 
@@ -835,8 +835,8 @@ SW_TEST_CASE( ConfigManagerTest, RenderQualityRewritesOnlyRenderSettings )
  */
 SW_TEST_CASE( ConfigManagerTest, EngineConfigOverwriteRejectsOtherThread )
 {
-    const AbsolutePath basePath    = test::makeScratchPath( "WrongThreadEngineConfig.json" );
-    const AbsolutePath qualityPath = test::makeScratchPath( "WrongThreadRenderQuality.json" );
+    const AbsolutePath basePath    = test::TestRunner::makeScratchPath( "WrongThreadEngineConfig.json" );
+    const AbsolutePath qualityPath = test::TestRunner::makeScratchPath( "WrongThreadRenderQuality.json" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( basePath, makeEngineConfigJSON( 800, 600 ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( qualityPath, R"({ "low": { "_shadowLocalCullSlotLimit": 4 }, "high": {} })" ).has_value() );
 
@@ -863,8 +863,8 @@ SW_TEST_CASE( ConfigManagerTest, EngineConfigOverwriteRejectsOtherThread )
 /** @brief [ConfigManagerTest] `readConfig` 길도 `_base` 사슬을 합친다 — 같은 파일이 `readConfigFile` 과 같은 값이 된다 */
 SW_TEST_CASE( ConfigManagerTest, ReadConfigMergesBaseChain )
 {
-    const AbsolutePath childPath = test::makeScratchPath( "ReadConfigBaseChild.json" );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( test::makeScratchPath( "ReadConfigBaseRoot.json" ), makeEngineConfigJSON( 800, 600 ) ).has_value() );
+    const AbsolutePath childPath = test::TestRunner::makeScratchPath( "ReadConfigBaseChild.json" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( test::TestRunner::makeScratchPath( "ReadConfigBaseRoot.json" ), makeEngineConfigJSON( 800, 600 ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( childPath, R"({ "_base": "ReadConfigBaseRoot.json", "_window": { "_width": 1024 } })" ).has_value() );
 
     const expected<EngineConfig> config = ConfigSubsystem::readConfigAt<EngineConfig>( childPath, childPath.c_str(), nullptr );
@@ -886,7 +886,7 @@ SW_TEST_CASE( ConfigManagerTest, BakedSourceTypeDoesNotDependOnThePointer, ._pTa
     SW_EXPECT_TRUE( ConfigSource::makeFromBaked( "" ).isBaked() );
     SW_EXPECT_FALSE( ConfigSource::makeFromDisk( "" ).isBaked() );
 
-    const test::ChildRunResult child = test::runChildRole( "ConfigManagerTest.BakedSourceWithoutJSONChild", {}, Duration::fromSeconds( 120 ) );
+    const test::ChildRunResult child = test::ChildRunResult::runChildRole( "ConfigManagerTest.BakedSourceWithoutJSONChild", {}, Duration::fromSeconds( 120 ) );
     SW_EXPECT_TRUE_MSG( child._exitCode.has_value() && *child._exitCode != 0, child.getOutputTail() );
     SW_EXPECT_TRUE_MSG( StringUtil::contains( child._output, "ConfigSource::makeFromBaked got no baked JSON" ), child.getOutputTail() );
 }
@@ -902,7 +902,7 @@ SW_TEST_CHILD_ROLE( ConfigManagerTest, EmptyEngineSettingsSlotChild )
 /** @brief [ConfigManagerTest] 기동 설정 창구 둘(`EngineDefaultSettings` · `EngineStartupSettings`)이 지나는 `requireLoaded` 는 빈 칸에서 멈춘다 */
 SW_TEST_CASE( ConfigManagerTest, EngineSettingsReadBeforeLoadStops, ._pTags = "slow", ._timeout = Duration::fromSeconds( 180 ) )
 {
-    const test::ChildRunResult child = test::runChildRole( "ConfigManagerTest.EmptyEngineSettingsSlotChild", {}, Duration::fromSeconds( 120 ) );
+    const test::ChildRunResult child = test::ChildRunResult::runChildRole( "ConfigManagerTest.EmptyEngineSettingsSlotChild", {}, Duration::fromSeconds( 120 ) );
     SW_EXPECT_TRUE_MSG( child._exitCode.has_value() && *child._exitCode != 0, child.getOutputTail() );
     SW_EXPECT_TRUE_MSG( StringUtil::contains( child._output, "empty slot probe" ), child.getOutputTail() );
 }

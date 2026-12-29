@@ -106,7 +106,7 @@ namespace
         /** @brief @p bot 이 붙거나 실패할 때까지 양쪽을 돌립니다. */
         LoadBotGameSession::State runUntilResolved( LoadBotGameSession& bot )
         {
-            (void)test::waitUntil( [this, &bot]()
+            (void)test::TestRunner::waitUntil( [this, &bot]()
             {
                 _session.update();
                 bot.update( SystemMonotonicClock{}.now() );

@@ -180,7 +180,7 @@ SW_TEST_CASE( TextureFormatSelectionTest, CompanionsCoverEveryFamilySuffix )
         const string&                           suffix  = family._suffix;
         const string                            variant = TextureFormatFamily::makeVariantPath( "engine/textures/a.dds", suffix );
         fixed_string<constant::buffer::kMax256> message;
-        formatTruncated( message, "no SW_ASSET_COMPANION for the format suffix %#", suffix );
+        formatstring( message, "no SW_ASSET_COMPANION for the format suffix %#", suffix );
         SW_EXPECT_TRUE_MSG( VectorUtil::contains( companions, variant ), message );
         // 변형 자신은 곁 파일이 없다(`a.astc.astc.dds` 를 찾지 않는다).
         vector<string> nestedList;
@@ -226,7 +226,7 @@ SW_TEST_CASE( TextureFormatSelectionTest, CookedVariantDDSRoundTrips )
     constexpr uint32    kWidth  = 8;
     constexpr uint32    kHeight = 8;
     const vector<uint8> payload( size_t{ 4 + 1 + 1 + 1 } * 16, 0x5A ); // 8x8 · 4x4 · 2x2 · 1x1 = 블록 4 + 1 + 1 + 1
-    const AbsolutePath  root = test::makeScratchPath( "TextureVariantDDS" );
+    const AbsolutePath  root = test::TestRunner::makeScratchPath( "TextureVariantDDS" );
     const AbsolutePath  path = root.join( "a.astc.dds" );
     SW_REQUIRE_TRUE( ImageFileWriter::writeDDS( path, payload, kWidth, kHeight, 4, DDSFormat::kDXGIASTC4x4Unorm ) );
     vector<uint8> bytes;

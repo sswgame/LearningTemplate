@@ -107,9 +107,9 @@ namespace sw
             return;
 
         // 여기까지 왔으면 이 쌍은 이 리스트 전용이고 GPU 펜스도 통과한 상태다. 바로 Reset 해도 된다.
-        if ( isHrSuccess( _entry._allocator->Reset(), "Reset" ) == false )
+        if ( D3DInfoQueueUtil::isHrSuccess( _entry._allocator->Reset(), "Reset" ) == false )
             return;
-        if ( isHrSuccess( _entry._list->Reset( _entry._allocator.Get(), nullptr ), "Reset" ) == false )
+        if ( D3DInfoQueueUtil::isHrSuccess( _entry._list->Reset( _entry._allocator.Get(), nullptr ), "Reset" ) == false )
             return;
 
         _bEntryDirty          = SW_TRUE;
@@ -127,7 +127,7 @@ namespace sw
             return;
         // Close 실패는 기록 중 잘못된 명령이 있었다는 뜻이다. 그 리스트를 제출하면 장치가 제거되므로 이유와 함께 멈춘다.
         if ( _entry._list != nullptr )
-            requireHr( _entry._list->Close(), "ID3D12GraphicsCommandList::Close (command list)" );
+            D3DInfoQueueUtil::requireHr( _entry._list->Close(), "ID3D12GraphicsCommandList::Close (command list)" );
         // 이 리스트가 확정한 슬롯 테이블(온라인 블록)은 제출 뒤 GPU 가 읽는다. 얼로케이터처럼 펜스 뒤에 돌려준다.
         if ( _pDevice != nullptr )
             _pDevice->freeOnlineBlocksDeferred( _ownState );
@@ -183,8 +183,8 @@ namespace sw
         if ( pAllocator == nullptr || _pCommandList == nullptr )
             return;
         // 얼로케이터 · 리스트 리셋이 실패하면(GPU 가 아직 쓰는 얼로케이터, 장치 분실) 닫힌 리스트에 기록하게 된다 — 이어 갈 수 없어 멈춘다.
-        requireHr( pAllocator->Reset(), "ID3D12CommandAllocator::Reset" );
-        requireHr( commandListForRecord()->Reset( pAllocator, nullptr ), "ID3D12GraphicsCommandList::Reset" );
+        D3DInfoQueueUtil::requireHr( pAllocator->Reset(), "ID3D12CommandAllocator::Reset" );
+        D3DInfoQueueUtil::requireHr( commandListForRecord()->Reset( pAllocator, nullptr ), "ID3D12GraphicsCommandList::Reset" );
         _pState->_bRecording     = SW_TRUE;
         _pState->_boundNativePSO = nullptr; // 새 리스트에는 아직 아무 PSO 도 안 걸렸다. 캐시를 무효로 한다.
         _pState->_geometry.invalidate();    // 정점 · 인덱스 버퍼도 Reset 으로 풀렸다

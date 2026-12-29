@@ -141,7 +141,7 @@ SW_TEST_CASE( DDSLoaderTest, ReadsWhatImageFileWriterWrites )
     {
         rgbaBytes[index] = static_cast<uint8>( index * 9u );
     }
-    const AbsolutePath path = test::makeScratchPath( "image.dds" );
+    const AbsolutePath path = test::TestRunner::makeScratchPath( "image.dds" );
     SW_REQUIRE_TRUE( ImageFileWriter::writeDDSRGBA8( path, rgbaBytes, kWidth, kHeight ) );
     vector<uint8> fileBytes;
     SW_REQUIRE_TRUE( FileUtil::readFile( path, fileBytes ).has_value() );
@@ -178,7 +178,7 @@ SW_TEST_CASE( DDSLoaderTest, WriterMarksMipChainsInTheHeader )
     constexpr uint32 kRGBA8 = 28;
     constexpr uint32 kBC1   = 71;
 
-    const AbsolutePath  mipPath = test::makeScratchPath( "mips.dds" );
+    const AbsolutePath  mipPath = test::TestRunner::makeScratchPath( "mips.dds" );
     const vector<uint8> mipPayload( size_t{ 4 * 2 + 2 * 1 + 1 * 1 } * 4u, 0x5A ); // 4x2 · 2x1 · 1x1
     SW_REQUIRE_TRUE( ImageFileWriter::writeDDS( mipPath, mipPayload, kWidth, kHeight, 3, kRGBA8 ) );
     const DDSFileHeader mipHeader = readHeader( mipPath );
@@ -190,7 +190,7 @@ SW_TEST_CASE( DDSLoaderTest, WriterMarksMipChainsInTheHeader )
     SW_EXPECT_TRUE( ( mipHeader._flags & DDSFormat::kHeaderFlagPitch ) != 0 );
     SW_EXPECT_EQUAL( kWidth * 4u, mipHeader._pitchOrLinearSize );
 
-    const AbsolutePath  singlePath = test::makeScratchPath( "single.dds" );
+    const AbsolutePath  singlePath = test::TestRunner::makeScratchPath( "single.dds" );
     const vector<uint8> singlePayload( size_t{ kWidth * kHeight } * 4u, 0x5A );
     SW_REQUIRE_TRUE( ImageFileWriter::writeDDS( singlePath, singlePayload, kWidth, kHeight, 1, kRGBA8 ) );
     const DDSFileHeader singleHeader = readHeader( singlePath );
@@ -198,7 +198,7 @@ SW_TEST_CASE( DDSLoaderTest, WriterMarksMipChainsInTheHeader )
     SW_EXPECT_TRUE( ( singleHeader._flags & DDSFormat::kHeaderFlagMipMapCount ) == 0 );
     SW_EXPECT_TRUE( ( singleHeader._caps & ( DDSFormat::kCapsComplex | DDSFormat::kCapsMipMap ) ) == 0 );
 
-    const AbsolutePath  bcPath = test::makeScratchPath( "bc1.dds" );
+    const AbsolutePath  bcPath = test::TestRunner::makeScratchPath( "bc1.dds" );
     const vector<uint8> bcPayload( 8, 0x5A ); // 4x2 는 BC1 블록 하나(8 바이트)
     SW_REQUIRE_TRUE( ImageFileWriter::writeDDS( bcPath, bcPayload, kWidth, kHeight, 1, kBC1 ) );
     const DDSFileHeader bcHeader = readHeader( bcPath );
@@ -207,7 +207,7 @@ SW_TEST_CASE( DDSLoaderTest, WriterMarksMipChainsInTheHeader )
     SW_EXPECT_EQUAL( 8u, bcHeader._pitchOrLinearSize );
 
     SW_EXPECT_LOG( "ImageFileWriter.DDSPayloadSize" );
-    SW_EXPECT_FALSE( ImageFileWriter::writeDDS( test::makeScratchPath( "short.dds" ), singlePayload, kWidth, kHeight, 3, kRGBA8 ) );
+    SW_EXPECT_FALSE( ImageFileWriter::writeDDS( test::TestRunner::makeScratchPath( "short.dds" ), singlePayload, kWidth, kHeight, 3, kRGBA8 ) );
 }
 
 /**

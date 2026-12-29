@@ -115,7 +115,7 @@ namespace sw
         if ( thermal != thermalBefore )
         {
             _dynamicResolutionController->setThermalStatus( thermal );
-            SW_LOG_INFO_ID( "RenderPacketBuilder.ThermalStatus", "Thermal status %# -> %# (auto render scale cap %#)", getEnumName( thermalBefore ), getEnumName( thermal ),
+            SW_LOG_INFO_ID( "RenderPacketBuilder.ThermalStatus", "Thermal status %# -> %# (auto render scale cap %#)", EnumNameCache::getEnumName( thermalBefore ), EnumNameCache::getEnumName( thermal ),
                             _dynamicResolutionController->getMaxScale() );
         }
         // 입력은 GPU 프레임 시간이다(벽시계는 vsync 에 묶여 여유가 서지 않는다). 시계가 없는 렌더러(테스트)는 표본이 없어 배율이 그대로다.

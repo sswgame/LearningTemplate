@@ -463,7 +463,7 @@ namespace sw
         void waitAll( string_view owner );
         /**
          * @brief `waitAll( owner )` 과 같이 기다리되 @p deadline 이 지나면 그만 기다리고 false 를 돌려줍니다. 남은 태스크가 0 이 되면 true 입니다.
-         * @details 기한을 넘긴 채 이어 가면 도는 태스크가 곧 해제될 코드 · 객체를 만진다. false 를 받은 쪽은 남은 태스크를 적고 멈춘다(`reportFatalError`).
+         * @details 기한을 넘긴 채 이어 가면 도는 태스크가 곧 해제될 코드 · 객체를 만진다. false 를 받은 쪽은 남은 태스크를 적고 멈춘다(`FatalFormat::reportFatalError`).
          *          모듈 언로드처럼 끝없이 기다리면 프로세스가 말없이 매달리는 자리가 쓴다.
          */
         [[nodiscard]] bool waitAll( string_view owner, const Deadline& deadline );

@@ -350,7 +350,7 @@ namespace sw
             if ( bMatches )
                 continue;
             SW_LOG_WARNING_ID( "Telemetry.TelemetryEventFieldUnknown", "Telemetry event '%#' field '%#' is unknown or not a %# - dropped", event.getID().c_str(), value._name.c_str(),
-                               pField != nullptr ? getEnumName( pField->_type ) : "declared field" );
+                               pField != nullptr ? EnumNameCache::getEnumName( pField->_type ) : "declared field" );
             return TelemetryRecordResult::InvalidField;
         }
         for ( const TelemetryFieldDef& field : pDef->_params )

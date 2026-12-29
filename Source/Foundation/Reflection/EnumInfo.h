@@ -50,7 +50,7 @@ namespace sw
         /**
          * @brief 값이 곧 인덱스인 이름 목록입니다. 열거자 값이 `0..N-1` 로 빈틈없는 열거형에만 생성기가 채우고, 그 밖에는 비어 있습니다.
          * @details `getCStringByValue` 이 해시 맵 대신 이 목록을 봅니다. 원소는 `_valueToName` 과 같은 intern 된 이름이라 돌려주는 포인터도 같습니다.
-         *          `EnumInfo` 가 값으로 가진다. 모듈의 정적 배열을 가리키면 핫 리로드 해제와 겹친 렌더 · 오디오 · 로거 스레드의 `getEnumName` 이
+         *          `EnumInfo` 가 값으로 가진다. 모듈의 정적 배열을 가리키면 핫 리로드 해제와 겹친 렌더 · 오디오 · 로거 스레드의 `EnumNameCache::getEnumName` 이
          *          해제된 저장소를 읽는다. intern 된 이름은 모듈보다 오래 살므로 묘비에도 그대로 둔다(`_valueToName` 과 같은 규칙).
          */
         vector<hashed_string> _denseNames;

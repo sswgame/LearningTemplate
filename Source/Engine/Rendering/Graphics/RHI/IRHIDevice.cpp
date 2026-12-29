@@ -388,10 +388,10 @@ namespace sw
         if ( _bParallelRecording.load( std::memory_order_relaxed ) == false )
             return;
         // 로그만 남기면 프레임마다 쏟아지는 다른 줄에 묻힌다. 이건 "언젠가 GPU 가 쓰레기 디스크립터를 읽는다" 는 뜻이라 그 자리에서 멈춘다.
-        reportFatalError( "%# tries to change the resource table during parallel pass recording. Creation/registration/release must finish in the graph setup phase "
-                          "(a resize during recording leaves the descriptor references held by draws dangling and the GPU dies with a PageFault) - "
-                          "release it through IRHIDevice::releaseHandle (see setParallelRecording)",
-                          pWhat );
+        FatalFormat::reportFatalError( "%# tries to change the resource table during parallel pass recording. Creation/registration/release must finish in the graph setup phase "
+                                       "(a resize during recording leaves the descriptor references held by draws dangling and the GPU dies with a PageFault) - "
+                                       "release it through IRHIDevice::releaseHandle (see setParallelRecording)",
+                                       pWhat );
     }
 
     void IRHIDevice::beginFrame()
@@ -482,7 +482,7 @@ namespace sw
     void IRHIDevice::requireFrameSegment( bool bOpened, const utf8* pBackend )
     {
         if ( bOpened == false )
-            reportFatalError( "%#: could not open the next frame segment (out of memory or device lost) - a frame is never dropped halfway", pBackend );
+            FatalFormat::reportFatalError( "%#: could not open the next frame segment (out of memory or device lost) - a frame is never dropped halfway", pBackend );
     }
 
     void IRHIDevice::retireResource( RHIReleasedResource released, const RHIMemoryKey& key )
@@ -550,7 +550,7 @@ namespace sw
 
     void IRHIDevice::waitIdle( RHIWaitIdleReason reason )
     {
-        SW_LOG_TRACE_ID( "RHI.WaitIdle", "waitIdle (%#)", getEnumName( reason ) );
+        SW_LOG_TRACE_ID( "RHI.WaitIdle", "waitIdle (%#)", EnumNameCache::getEnumName( reason ) );
         // 렌더 스레드가 떠 있으면 그 스레드만 이 장치로 기록 · 제출한다. 다른 스레드가 장치 대기(펜스 Signal · 해제 큐 비우기)를 끼워 넣으려면
         // 렌더 스레드가 받은 일을 먼저 모두 끝내야 한다. 렌더 스레드 자신이 부르면 기다릴 것이 없다.
         flushRenderThread();
@@ -1077,10 +1077,10 @@ namespace sw
             SW_LOG_ERROR_ID( "RHI.DisplayMetadataFailed", "%# could not report the HDR10 mastering values - the previous values stay", getBackendName() );
             return false;
         }
-        if ( ( getCapabilities()._displayOutputSupport & makeColorSpaceBit( colorSpace ) ) == 0 )
+        if ( ( getCapabilities()._displayOutputSupport & RHICapabilities::makeColorSpaceBit( colorSpace ) ) == 0 )
         {
             SW_LOG_ERROR_ID( "RHI.ColorSpaceUnsupported", "%# cannot present color space %# on this monitor - resolve the display output against the capabilities first",
-                             getBackendName(), getEnumName( colorSpace ) );
+                             getBackendName(), EnumNameCache::getEnumName( colorSpace ) );
             return false;
         }
         waitIdle( RHIWaitIdleReason::DisplayOutput );
@@ -1090,11 +1090,11 @@ namespace sw
             _sdrBackBufferFormat = getBackBufferFormat();
         if ( setBackBufferColorSpaceInternal( colorSpace, metadata ) == false )
         {
-            SW_LOG_ERROR_ID( "RHI.ColorSpaceChangeFailed", "%# could not switch the back buffer to %# - it stays %#", getBackendName(), getEnumName( colorSpace ),
-                             getEnumName( getBackBufferColorSpace() ) );
+            SW_LOG_ERROR_ID( "RHI.ColorSpaceChangeFailed", "%# could not switch the back buffer to %# - it stays %#", getBackendName(), EnumNameCache::getEnumName( colorSpace ),
+                             EnumNameCache::getEnumName( getBackBufferColorSpace() ) );
             return false;
         }
-        SW_LOG_INFO_ID( "RHI.BackBufferColorSpace", "Back buffer color space: %# (format %#)", getEnumName( getBackBufferColorSpace() ), getEnumName( getBackBufferFormat() ) );
+        SW_LOG_INFO_ID( "RHI.BackBufferColorSpace", "Back buffer color space: %# (format %#)", EnumNameCache::getEnumName( getBackBufferColorSpace() ), EnumNameCache::getEnumName( getBackBufferFormat() ) );
         return true;
     }
 
@@ -1123,7 +1123,7 @@ namespace sw
         if ( bAccepted == false && transform != RHISurfaceTransform::Identity )
         {
             SW_LOG_INFO_ID( "RHI.ForcedSurfaceTransformUnsupported", "%# does not take the forced screen rotation %# (DX11 / DX12 / OpenGL only) - it stays unrotated",
-                            getBackendName(), getEnumName( transform ) );
+                            getBackendName(), EnumNameCache::getEnumName( transform ) );
             transform = RHISurfaceTransform::Identity;
         }
         if ( transform == _forcedSurfaceTransform )
@@ -1133,7 +1133,7 @@ namespace sw
         // 이미지 크기는 백엔드가 `getSurfaceRotation().getPhysicalExtent()` 로 다시 구한다. 못 돌렸으면 회전을 되돌려 버퍼와 짝을 맞춘다.
         if ( resizeInternal( _backBufferExtent ) == false )
             _forcedSurfaceTransform = previous;
-        SW_LOG_INFO_ID( "RHI.ForcedSurfaceTransform", "Forced screen rotation: %# (swap chain image %#x%#)", getEnumName( _forcedSurfaceTransform ), getSurfaceRotation().getPhysicalExtent()._width,
+        SW_LOG_INFO_ID( "RHI.ForcedSurfaceTransform", "Forced screen rotation: %# (swap chain image %#x%#)", EnumNameCache::getEnumName( _forcedSurfaceTransform ), getSurfaceRotation().getPhysicalExtent()._width,
                         getSurfaceRotation().getPhysicalExtent()._height );
     }
 

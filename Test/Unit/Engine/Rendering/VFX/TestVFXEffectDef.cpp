@@ -119,7 +119,7 @@ SW_TEST_CASE( VFXEffectDefTest, VariantMergesEmittersByName )
     const string    child = "<VFXEffectDef _base=\"parent.vfx.xml\"><_emitters><VFXEmitterDef _name=\"Sparks\" _maxParticles=\"8\" _spawnRate=\"4\" /><VFXEmitterDef _name=\"Smoke\" _op=\"Remove\" /></_emitters></VFXEffectDef>";
     string          flat;
     SW_REQUIRE_TRUE( DataInheritance::flatten( child, "child.vfx.xml", DataInheritanceSchema::makeFromType( *VFXEffectDef::StaticType() ), source, flat ) );
-    const AbsolutePath path = test::makeScratchPath( "variant.vfx.xml" );
+    const AbsolutePath path = test::TestRunner::makeScratchPath( "variant.vfx.xml" );
     SW_REQUIRE_TRUE( Util::writeScratchFile( path, flat ) );
 
     VFXEffectDef effect;
@@ -517,7 +517,7 @@ SW_TEST_CASE( VFXEffectDefTest, EffectValidationRules )
 /** @brief [VFXEffectDefTest] 파일을 읽으면 값이 칸에 들어오고 뒤집어 적은 커브 키는 시각 순으로 정렬된다 */
 SW_TEST_CASE( VFXEffectDefTest, LoadReadsTheDocumentAndSortsCurves )
 {
-    const AbsolutePath path = test::makeScratchPath( "valid.vfx.xml" );
+    const AbsolutePath path = test::TestRunner::makeScratchPath( "valid.vfx.xml" );
     SW_REQUIRE_TRUE( Util::writeScratchFile( path, Util::makeEffectXML( Util::kValidAttributes ) ) );
 
     VFXEffectDef effect;
@@ -539,9 +539,9 @@ SW_TEST_CASE( VFXEffectDefTest, LoadReadsTheDocumentAndSortsCurves )
 SW_TEST_CASE( VFXEffectDefTest, UnknownAttributeKeepsThePreviousEffect )
 {
     SW_EXPECT_LOG( "Serialization.OrphanValue" );
-    const AbsolutePath goodPath = test::makeScratchPath( "good.vfx.xml" );
+    const AbsolutePath goodPath = test::TestRunner::makeScratchPath( "good.vfx.xml" );
     SW_REQUIRE_TRUE( Util::writeScratchFile( goodPath, Util::makeEffectXML( Util::kValidAttributes ) ) );
-    const AbsolutePath                       badPath = test::makeScratchPath( "bad.vfx.xml" );
+    const AbsolutePath                       badPath = test::TestRunner::makeScratchPath( "bad.vfx.xml" );
     StringBuilder<constant::buffer::kMax512> badAttributes;
     badAttributes.appendFormat( "%# _notAField=\"1\"", Util::kValidAttributes );
     SW_REQUIRE_TRUE( Util::writeScratchFile( badPath, Util::makeEffectXML( badAttributes.view() ) ) );
@@ -558,7 +558,7 @@ SW_TEST_CASE( VFXEffectDefTest, UnknownAttributeKeepsThePreviousEffect )
 SW_TEST_CASE( VFXEffectDefTest, MissingRequiredFieldLeavesAnEmptyEffect )
 {
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
-    const AbsolutePath path = test::makeScratchPath( "partial.vfx.xml" );
+    const AbsolutePath path = test::TestRunner::makeScratchPath( "partial.vfx.xml" );
     SW_REQUIRE_TRUE( Util::writeScratchFile( path, Util::makeEffectXML( "_name=\"Sparks\" _duration=\"1\" _spawnRate=\"40\"" ) ) );
     VFXEffectDef effect;
     SW_EXPECT_FALSE( effect.loadFromFile( path ) );
@@ -576,17 +576,17 @@ SW_TEST_CASE( VFXEffectDefTest, MissingOrEmptyFilesFail )
     SW_EXPECT_LOG( "VFXEffectDef.VFXNoEmittersListEmitter" );
 
     VFXEffectDef effect;
-    SW_EXPECT_FALSE( effect.loadFromFile( test::makeScratchPath( "missing.vfx.xml" ) ) );
+    SW_EXPECT_FALSE( effect.loadFromFile( test::TestRunner::makeScratchPath( "missing.vfx.xml" ) ) );
 
-    const AbsolutePath brokenPath = test::makeScratchPath( "broken.vfx.xml" );
+    const AbsolutePath brokenPath = test::TestRunner::makeScratchPath( "broken.vfx.xml" );
     SW_REQUIRE_TRUE( Util::writeScratchFile( brokenPath, "<VFXEffectDef" ) );
     SW_EXPECT_FALSE( effect.loadFromFile( brokenPath ) );
 
-    const AbsolutePath otherTypePath = test::makeScratchPath( "othertype.vfx.xml" );
+    const AbsolutePath otherTypePath = test::TestRunner::makeScratchPath( "othertype.vfx.xml" );
     SW_REQUIRE_TRUE( Util::writeScratchFile( otherTypePath, "<RenderPipelineDesc></RenderPipelineDesc>" ) );
     SW_EXPECT_FALSE( effect.loadFromFile( otherTypePath ) );
 
-    const AbsolutePath noEmitterPath = test::makeScratchPath( "noemitter.vfx.xml" );
+    const AbsolutePath noEmitterPath = test::TestRunner::makeScratchPath( "noemitter.vfx.xml" );
     SW_REQUIRE_TRUE( Util::writeScratchFile( noEmitterPath, "<VFXEffectDef></VFXEffectDef>" ) );
     SW_EXPECT_FALSE( effect.loadFromFile( noEmitterPath ) );
 }
@@ -595,7 +595,7 @@ SW_TEST_CASE( VFXEffectDefTest, MissingOrEmptyFilesFail )
 SW_TEST_CASE( VFXEffectDefTest, PoolTooSmallWarnsButLoads )
 {
     SW_EXPECT_LOG( "VFXEffectDef.VFXEmitterMayNeed" );
-    const AbsolutePath path = test::makeScratchPath( "pool.vfx.xml" );
+    const AbsolutePath path = test::TestRunner::makeScratchPath( "pool.vfx.xml" );
     SW_REQUIRE_TRUE( Util::writeScratchFile(
         path, Util::makeEffectXML( "_name=\"Sparks\" _texturePath=\"game/vfx/spark.dds\" _maxParticles=\"2\" _duration=\"1\" _spawnRate=\"40\" _lifetimeMin=\"0.4\" _lifetimeMax=\"0.8\"" ) ) );
     VFXEffectDef effect;

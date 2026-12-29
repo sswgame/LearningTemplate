@@ -176,7 +176,7 @@ namespace sw
                 if ( profileA._bPhysicsEnabled == false || profileB._bPhysicsEnabled == false )
                     continue;
                 const CollisionResponse response =
-                    minResponse( getProfileResponse( profileA, profileB._objectChannel ), getProfileResponse( profileB, profileA._objectChannel ) );
+                    CollisionLayers::minResponse( getProfileResponse( profileA, profileB._objectChannel ), getProfileResponse( profileB, profileA._objectChannel ) );
                 layers.setResponse( static_cast<uint8>( layerA ), static_cast<uint8>( layerB ), response );
             }
         }

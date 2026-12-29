@@ -49,12 +49,6 @@ namespace sw
         Count,         ///< 끝 표식(그룹의 수)이라 그룹이 아니다
     };
 
-    /** @brief `TickGroup` 이 유효한 값(`Count` 앞)이면 true 입니다. 정수에서 캐스트한 값은 범위를 넘을 수 있습니다. 끝 표식에 묶어 그룹을 더해도 판정이 따라간다(언리얼 TG_MAX). */
-    constexpr bool isValidTickGroup( TickGroup group )
-    {
-        return static_cast<uint32>( group ) < static_cast<uint32>( TickGroup::Count );
-    }
-
     /**
      * @enum TickPhase
      * @brief 같은 TickGroup 안의 세부 실행 단계입니다. 단계는 64 간격이고, 서브틱 우선순위(0..`kMaxTickPriority`)는 한 단계 안에서의 순서입니다.
@@ -497,7 +491,7 @@ namespace sw
         hashed_string getTypeName() const;
         /**
          * @brief 만들 때 받은 TypeInfo 가 살아 있으면 그것을, 아니면 가상 `getTypeInfo()` 의 결과를 반환합니다.
-         * @details `castTo` 의 핫패스다. 캐시에 적중하면 가상 호출 없이 포인터 하나와 원자 로드 하나로 끝난다. 테스트 목처럼
+         * @details `TypeCastUtil::castTo` 의 핫패스다. 캐시에 적중하면 가상 호출 없이 포인터 하나와 원자 로드 하나로 끝난다. 테스트 목처럼
          *          `getTypeInfo()` 를 오버라이드하는 타입도 `addComponent<T>` 가 같은 `T::StaticType()` 을 넘기므로 결과가 같다.
          *          인라인이다 — 살아 있음은 `TypeInfo` 의 머리(`TypeCastHeader`)라 `TypeInfo.h` 없이 읽는다.
          */
@@ -543,7 +537,7 @@ namespace sw
         bool canEverTick() const { return _bCanEverTick == SW_TRUE; }
         /**
          * @brief 씬 컴포넌트(트랜스폼을 가진 것)인지 리플렉션 없이 답합니다.
-         * @details `castTo<SceneComponent>` 는 가상 호출 하나, 캐시 조회 둘, 조상 테이블 비교로 이루어져 약 8 ns 가 든다. 워커 14개가
+         * @details `TypeCastUtil::castTo<SceneComponent>` 는 가상 호출 하나, 캐시 조회 둘, 조상 테이블 비교로 이루어져 약 8 ns 가 든다. 워커 14개가
          *          건마다 이것을 부르자 배치 트랜스폼 쓰기가 세터보다 느려졌다(체인을 따라가던 때 8000건에 2.1 ms).
          *          생성자에서 세우는 비트 하나로 판정한다.
          */
@@ -593,10 +587,16 @@ namespace sw
          */
         virtual void onLinkTraversed( const GameObject& /*traveler*/, const SceneLinkTransform& /*link*/ ) {}
 
+        /** @brief `TickGroup` 이 유효한 값(`Count` 앞)이면 true 입니다. 정수에서 캐스트한 값은 범위를 넘을 수 있습니다. 끝 표식에 묶어 그룹을 더해도 판정이 따라간다(언리얼 TG_MAX). */
+        static constexpr bool isValidTickGroup( TickGroup group )
+        {
+            return static_cast<uint32>( group ) < static_cast<uint32>( TickGroup::Count );
+        }
+
     protected:
         /**
          * @brief 소유 GameObject 에 붙은 직후 불립니다. 형식이 표시한 씬 레지스트리 목록(`SW_REGISTERED_COMPONENT`)과 내보낸 인터페이스 칸에는 이미 올라 있다.
-         * @details 컴포넌트가 어느 레지스트리에 들어가야 하는지는 컴포넌트 자신이 안다. GameObject 가 `castTo` 로
+         * @details 컴포넌트가 어느 레지스트리에 들어가야 하는지는 컴포넌트 자신이 안다. GameObject 가 `TypeCastUtil::castTo` 로
          *          타입을 골라 대신 등록해 주면, 레지스트리가 하나 늘 때마다 GameObject 를 고쳐야 하고
          *          GameObject 가 MeshComponent 같은 하위 타입을 알게 된다.
          * @param manager 자기가 속한 매니저. 필요한 것(레지스트리, 물리 월드 등)을 여기서 꺼내 보관한다.

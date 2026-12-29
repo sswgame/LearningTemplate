@@ -84,7 +84,7 @@ SW_TEST_CASE( EditorModuleCommandletsTest, EmptyTableSucceeds )
  */
 SW_TEST_CASE( EditorModuleCommandletsTest, EditorToolsRequireSourceContent )
 {
-    const AbsolutePath baseFolder      = test::makeScratchPath( "base" );
+    const AbsolutePath baseFolder      = test::TestRunner::makeScratchPath( "base" );
     const auto         computeContent = [&baseFolder]( const utf8* pArgument )
     {
         CommandLine commandLine;
@@ -109,7 +109,7 @@ SW_TEST_CASE( EditorModuleCommandletsTest, WriteAndCheckTogetherAreRejected )
 {
     SW_EXPECT_LOG( "App.GatherAndCheckTextTogether" );
     SW_EXPECT_LOG( "App.ImportAndCheckTogether" );
-    const AbsolutePath baseFolder = test::makeScratchPath( "base" );
+    const AbsolutePath baseFolder = test::TestRunner::makeScratchPath( "base" );
     const auto         runBoth    = [&baseFolder]( const utf8* pWrite, const utf8* pCheck )
     {
         CommandLine commandLine;

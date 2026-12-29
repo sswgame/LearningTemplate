@@ -162,7 +162,7 @@ SW_TEST_CASE( SceneSubLevelTest, AnchorBelongsToTheSubLevelWhileBuilding )
     SceneSubLevelSubsystem& subLevels = objects.getSubsystem<SceneSubLevelSubsystem>();
     SW_REQUIRE_TRUE( subLevels.addSubLevel( scene, "Shop", shopPath, SceneSubLevelSubsystem::Placement{} ) );
     SubLevelState state{ SubLevelState::Loading };
-    SW_REQUIRE_TRUE( test::waitUntil( [&]()
+    SW_REQUIRE_TRUE( test::TestRunner::waitUntil( [&]()
     {
         subLevels.update( GameSeconds{ 0.0f } ); // 문서 읽기가 끝난 갱신이 첫 씬 오브젝트까지 짓는다
         return subLevels.tryGetSubLevelState( "Shop", state ) && state != SubLevelState::Loading;

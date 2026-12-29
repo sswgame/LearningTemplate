@@ -130,11 +130,11 @@ namespace sw
                 continue;
             // symstore 의 열쇠: GUID 를 Data1 · Data2 · Data3 은 수로, Data4 는 바이트로 대문자 16진 32 자리 + age 16진.
             StringBuilder<constant::buffer::kMax256> text;
-            text.appendFormat( "%#%#%#", Fmt( static_cast<uint32>( pRecord->_guid.Data1 ), Format().hexUpper().width( 8 ).zeroPad() ),
-                               Fmt( static_cast<uint32>( pRecord->_guid.Data2 ), Format().hexUpper().width( 4 ).zeroPad() ),
-                               Fmt( static_cast<uint32>( pRecord->_guid.Data3 ), Format().hexUpper().width( 4 ).zeroPad() ) );
+            text.appendFormat( "%08X%04X%04X", static_cast<uint32>( pRecord->_guid.Data1 ),
+                               static_cast<uint32>( pRecord->_guid.Data2 ),
+                               static_cast<uint32>( pRecord->_guid.Data3 ) );
             text.append( HexUtil::encodeBytes( pRecord->_guid.Data4, sizeof( pRecord->_guid.Data4 ), HexCase::Upper ) );
-            text.appendFormat( "%#", Fmt( static_cast<uint32>( pRecord->_age ), Format().hexUpper() ) );
+            text.appendFormat( "%X", static_cast<uint32>( pRecord->_age ) );
             result._id        = text.c_str();
             result._debugFile = pRecord->_pdbPaths;
             break;

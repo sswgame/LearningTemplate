@@ -62,7 +62,7 @@ namespace sw::editor
                     {
                         if ( row._shapes.empty() == false )
                             row._shapes += ", ";
-                        row._shapes += getEnumName( shape._type );
+                        row._shapes += EnumNameCache::getEnumName( shape._type );
                     }
                 }
             }
@@ -311,7 +311,7 @@ namespace sw::editor
         outState._bHasRagdoll                  = pRagdoll != nullptr ? SW_TRUE : SW_FALSE;
         if ( pRagdoll == nullptr )
             return;
-        outState._pStateName    = getEnumName( pRagdoll->getState() );
+        outState._pStateName    = EnumNameCache::getEnumName( pRagdoll->getState() );
         outState._state         = pRagdoll->getState();
         outState._bAsleep       = pRagdoll->isSleeping() ? SW_TRUE : SW_FALSE;
         const size_t builtCount = pRagdoll->getRagdoll()._bodies.size();

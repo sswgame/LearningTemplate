@@ -131,12 +131,12 @@ namespace sw
         if ( entry.isEmpty() )
             return string( "(empty)" );
         StringBuilder<constant::buffer::kMax128> builder;
-        builder.appendFormat( "%#:%#", getEnumName( entry._type ), entry._entryID.c_str() );
+        builder.appendFormat( "%#:%#", EnumNameCache::getEnumName( entry._type ), entry._entryID.c_str() );
         return builder.toString();
     }
 
     string QuickSlotComponent::describeLastResult() const
     {
-        return string( getEnumName( _lastResult ) );
+        return string( EnumNameCache::getEnumName( _lastResult ) );
     }
 } // namespace sw

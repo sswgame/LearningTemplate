@@ -28,7 +28,7 @@ namespace sw
      *   객체는 배열 하나뿐이라 `sizeof` 는 `(N + 1) * sizeof( T )` 입니다. `size()` 는 앞 N 개 문자에서 첫 널을 찾는 경계 있는
      *   검색이고(O(길이)), const 호출은 아무것도 쓰지 않아 여러 스레드가 동시에 읽어도 됩니다.
      * - `data()` 로 바로 써도 됩니다:
-     *   바깥(ImGui 입력 필드 · `formatInto` · Win32 API)은 `data()` 에 `max_size()` 자까지 널 종료 여부와 상관없이 쓸 수 있고, 그 뒤
+     *   바깥(ImGui 입력 필드 · `formatstring` · Win32 API)은 `data()` 에 `max_size()` 자까지 널 종료 여부와 상관없이 쓸 수 있고, 그 뒤
      *   `size()` 가 맞습니다. 이를 위해 모든 생성자가 배열 전체를 0 으로 채우고, 길이를 정하는 연산(대입 · `clear` · `erase` ·
      *   `pop_back`)은 새 끝 뒤의 꼬리를 0 으로 채웁니다. 끝 칸(`_dataArray[N]`)은 늘 널이라 `c_str()` 은 언제나 종료됩니다.
      * - 기본 대입 · 생성 · 이어 붙이기 · 삽입이 용량을 넘으면 멈춥니다(`SW_LOW_LEVEL_FATAL`):
@@ -36,9 +36,8 @@ namespace sw
      *   표시 · 로그 · 보고 글은 `assignTruncated` · `appendTruncated`(잘라 표지를 붙인다), 넘치면 실패로 다룰 글은
      *   `try_assign` · `try_append`(바꾸지 않고 false), 키 · 이름 · 경로처럼 길이를 잃으면 안 되는 글은 `sw::string` · `StringBuilder` 다.
      *   잘라서 경고만 하면 잘린 앞부분이 다른 키 · 경로가 되어 조용히 틀린 값을 찾는다(언리얼 `TStringBuilder` 는 힙으로 늘어 넘침이 없다).
-     * - 서식 글은 멤버가 아니라 자유 함수(`formatstring` · `formatTruncated` · `formatInto`)로 씁니다. 용량은 형식에서 얻습니다:
-     *   수 · 글자 상수만 받는 `formatstring` 은 길이를 아는 글이고, 글 인자는 컴파일되지 않습니다. 길이를 모르는 글은 표시 · 로그 · 보고 글이면
-     *   `formatTruncated`(잘라 표지를 붙인다), 잘리면 안 되는 글이면 `formatInto`(`[[nodiscard]] FormatResult`)나 `StringBuilder` 입니다.
+     * - 서식 글은 멤버가 아니라 자유 함수 `formatstring` 하나로 씁니다. 용량은 형식에서 얻습니다:
+     *   넘치면 잘라 표지를 붙이고 결과(`FormatResult`)로 알립니다. 잘리면 안 되는 글은 `isTruncated()` 를 보거나 `StringBuilder` 로 씁니다.
      * - 생성자는 `explicit` 입니다: `fixed_string<8> x = 긴글;` 처럼 눈에 안 띄는 잘림 복사를 막습니다.
      * - 할당 없음과 캐시 지역성:
      *   문자열 데이터를 객체 안에 바로 들고 있어 힙 단편화가 생기지 않고 캐시 적중률이 높습니다.
@@ -243,7 +242,7 @@ namespace sw
         [[nodiscard]] bool try_append( const T* pStr ) noexcept;
         [[nodiscard]] bool try_append( const std::basic_string_view<T>& str ) noexcept;
 
-        /** @brief 서식 없는 표시 · 로그 · 보고 글을 대입하고, 넘치면 `formatTruncated` 와 같이 잘라 표지를 붙입니다. 경고를 남기지 않습니다. */
+        /** @brief 서식 없는 표시 · 로그 · 보고 글을 대입하고, 넘치면 `formatstring` 과 같이 잘라 표지를 붙입니다. 경고를 남기지 않습니다. */
         basic_fixed_string& assignTruncated( const std::basic_string_view<T>& str ) noexcept
         {
             static_assert( std::is_same_v<T, utf8>, "assignTruncated: 잘림 표지는 UTF-8 만 쓴다" );
@@ -251,7 +250,7 @@ namespace sw
             // NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage): 길이(`length`)를 함께 넘긴다
             assignKnownLength( str.data(), length );
             if ( length < str.length() )
-                fillZeroFrom( FormatString::writeEllipsis( _dataArray, N + 1, length ) );
+                fillZeroFrom( FormatString::writeTruncatedMarker( _dataArray, N + 1, length ) );
             return *this;
         }
 
@@ -265,7 +264,7 @@ namespace sw
             std::char_traits<T>::copy( _dataArray + currentSize, str.data(), length );
             _dataArray[currentSize + length] = T{ 0 };
             if ( length < str.length() )
-                fillZeroFrom( FormatString::writeEllipsis( _dataArray, N + 1, currentSize + length ) );
+                fillZeroFrom( FormatString::writeTruncatedMarker( _dataArray, N + 1, currentSize + length ) );
             return *this;
         }
 
@@ -416,95 +415,18 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 7) 고정 문자열에 쓰는 서식 함수 — 용량은 형식에서 얻는다
     // ------------------------------------------------------------------------------
-    // 서식 함수는 fixed_string 의 멤버가 아니라 자유 함수다(사용자 결정 2026-12-05 · 12-22: 서식 멤버로 감싸지 않는다). 이름이 넘침 정책을,
-    // 첫 인자가 대상을 정한다. 맨 버퍼 판 `formatstring` 은 두지 않는다. 맨 버퍼는 `formatTruncated`(자른다) · `formatInto`(결과를 본다)가 맡는다.
-    namespace internal
-    {
-        /** @brief `fixed_string` 서식 인자가 대상 버퍼 안을 가리키는지 봅니다. */
-        struct FixedStringFormatUtil
-        {
-            /** @brief 서식 인자 @p argument 가 글이고 @p pBuffer 의 @p cellCount 칸 안을 가리키면 true 입니다. 글이 아닌 인자는 false 입니다. */
-            template <typename TArg>
-            static bool isFormatArgumentInside( const utf8* pBuffer, const uint32 cellCount, const TArg& argument ) noexcept
-            {
-                using TDecay = std::decay_t<TArg>;
-                const utf8* pText{ nullptr };
-                if constexpr ( std::is_pointer_v<TDecay> )
-                {
-                    if constexpr ( std::is_same_v<std::remove_cv_t<std::remove_pointer_t<TDecay>>, utf8> )
-                        pText = argument;
-                }
-                else if constexpr ( std::is_convertible_v<const TDecay&, string_view> )
-                {
-                    pText = string_view( argument ).data();
-                }
-                return pText != nullptr && pBuffer <= pText && pText < pBuffer + cellCount;
-            }
-
-            /** @brief 서식 인자가 쓰는 버퍼를 가리키면 멈춥니다. 쓰는 동안 그 인자를 읽으면 앞에 쓴 글이 섞인다. */
-            template <uint32 N, typename... Args>
-            static void assertFormatArgumentsOutside( const fixed_string<N>& outValue, const Args&... args ) noexcept
-            {
-                if ( ( isFormatArgumentInside( outValue.data(), N + 1, args ) || ... ) )
-                    SW_LOW_LEVEL_FATAL( "fixed_string format argument points into the destination buffer" );
-            }
-        };
-
-    } // namespace internal
-
     /**
-     * @brief `formatstring` 이 받는 인자 묶음인가입니다. 인자마다 길이 상한을 형식만으로 알고(`FormatString::isKnownLengthArgument`), 글자 배열 인자를 다 담아도 N 안이어야 합니다.
-     * @details 서식 글 자체의 길이는 C++17 에서 형식으로 볼 수 없어 넣지 않는다. 그 몫과 수의 자릿수가 N 을 넘는 것은 용량을 잘못 잡은 코드다.
+     * @brief 서식 글을 @p outValue 에 대입하고 결과를 돌려줍니다. `FormatString.h` 의 `formatstring` 과 같은 함수이고 대상만 고정 문자열입니다.
+     * @details 넘치면 글자 경계에서 잘라 끝에 잘림 표지를 붙인다. 표시 · 로그 · 보고 글은 결과를 버려도 되고, 잘린 글이 틀린 값이 되는 자리(키 · 경로 · 와이어 글)는
+     *          `isTruncated()` 를 보거나 `StringBuilder` 로 쓴다(언리얼 `TStringBuilder` 처럼 힙으로 늘어난다).
+     *          길이 상한을 형식으로 아는 인자(정수 · 열거 · 글자 배열)만 넘겼는데 넘치면 용량을 작게 잡은 코드라 멈춘다(`FormatString::writeFixed`).
+     *          서식 멤버로 감싸지 않고 자유 함수로 둔다(사용자 결정 2026-12-05 · 12-22 · 12-29).
      */
     template <uint32 N, typename... Args>
-    inline constexpr bool kIsKnownLengthFormat = ( FormatString::isKnownLengthArgument<Args>() && ... ) && ( FormatString::getArrayTextLength<Args>() + ... + 0u ) <= N;
-
-    /**
-     * @brief 길이를 아는 서식 글(`formatInto` 문법)을 @p outValue 에 대입합니다. 인자가 `kIsKnownLengthFormat` 이 아니면 컴파일되지 않습니다.
-     * @details 글 인자(이름 · 경로 · 까닭)는 길이를 실행 때에야 안다. 표시 · 로그 · 보고 글은 `formatTruncated`, 잘리면 안 되는 글(키 · 경로 · 와이어 글)은
-     *          `formatInto` 결과를 보거나 `StringBuilder` 로 쓴다(언리얼 `TStringBuilder` 처럼 힙으로 늘어난다).
-     *          그래도 넘치면 서식 글과 수의 자릿수에 견줘 용량을 작게 잡은 코드라 멈춘다(`SW_LOW_LEVEL_FATAL`). 멈추기 전에 로그로도 한 줄을 남기므로
-     *          로그 백엔드 안에서 부르면 재귀한다. 서식 글을 함께 적는다(배포 빌드의 크래시 스택은 인라인된 호출처를 잃는다).
-     *          글 인자가 @p outValue 안을 가리키면 멈춘다(쓰는 중인 버퍼를 인자로 읽어 글이 섞인다). 아래 두 함수도 같다.
-     */
-    template <uint32 N, typename... Args, std::enable_if_t<kIsKnownLengthFormat<N, Args...>, int> = 0>
-    void formatstring( fixed_string<N>& outValue, string_view format, Args&&... args ) noexcept
+    FormatResult formatstring( basic_fixed_string<utf8, N>& outValue, string_view format, const Args&... args ) noexcept
     {
-        internal::FixedStringFormatUtil::assertFormatArgumentsOutside( outValue, args... );
-        const FormatResult result = formatInto( outValue.data(), N + 1, format, std::forward<Args>( args )... );
-        if ( result.isTruncated() )
-        {
-            SW_LOW_LEVEL_FATAL( "fixed_string capacity %u exceeded - format \"%.*s\" needs %u characters", N, static_cast<int32>( format.size() ), format.data(),
-                                result.getRequiredLength() );
-        }
-        std::fill_n( outValue.data() + result.getLength(), N + 1 - result.getLength(), '\0' ); // 꼬리 0 은 `size()` 의 계약이다
-    }
-
-    /**
-     * @brief 표시 · 로그 · 보고 글을 @p outValue 에 대입하고, 넘치면 글자 경계에서 잘라 끝에 `FormatString::kEllipsis` 를 붙입니다. 쓴 길이를 돌려줍니다.
-     * @details 경고를 남기지 않는 것은 로그 백엔드처럼 넘침을 알리는 길이 다시 이 자리를 부르는 곳 때문이다. 잘린 글이 틀린 값이 되는 곳은 `formatInto` 나 `StringBuilder`.
-     */
-    template <uint32 N, typename... Args>
-    uint32 formatTruncated( fixed_string<N>& outValue, string_view format, Args&&... args ) noexcept
-    {
-        internal::FixedStringFormatUtil::assertFormatArgumentsOutside( outValue, args... );
-        const uint32 length = formatTruncated( outValue.data(), N + 1, format, std::forward<Args>( args )... );
-        std::fill_n( outValue.data() + length, N + 1 - length, '\0' );
-        return length;
-    }
-
-    /**
-     * @brief 잘리면 안 되는 서식 글(키 · 경로 · 와이어 글)을 @p outValue 에 대입하고 결과를 돌려줍니다. 넘치면 부르는 쪽이 실패로 다룹니다.
-     * @details 맨 버퍼 판과 달리 넘치면 @p outValue 을 빈 글로 둔다. 잘린 앞부분을 남기면 결과를 본 뒤에도 틀린 키로 찾거나 틀린 경로를 열 수 있다.
-     */
-    template <uint32 N, typename... Args>
-    FormatResult formatInto( fixed_string<N>& outValue, string_view format, Args&&... args ) noexcept
-    {
-        internal::FixedStringFormatUtil::assertFormatArgumentsOutside( outValue, args... );
-        const FormatResult result = formatInto( outValue.data(), N + 1, format, std::forward<Args>( args )... );
-        const uint32       length = result.isTruncated() ? 0 : result.getLength();
-        std::fill_n( outValue.data() + length, N + 1 - length, '\0' );
-        return result;
+        const FormatString::Argument arguments[] = { FormatString::makeArgument( args )..., FormatString::Argument{} };
+        return FormatString::writeFixed( outValue.data(), N + 1, format, arguments, sizeof...( args ) );
     }
 
 #pragma region IMPLEMENTATION

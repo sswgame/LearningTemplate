@@ -130,7 +130,7 @@ namespace
 SW_TEST_CASE( EditorAssetIndexTest, AddedFileRefreshesIncrementally )
 {
     using Internal          = EditorAssetIndexTestInternal;
-    const AbsolutePath root = sw::test::makeScratchPath( "added" );
+    const AbsolutePath root = sw::test::TestRunner::makeScratchPath( "added" );
     Internal::write( root, "game/a/scene.scene.xml", "<Scene>\n  <Sprite _texture=\"game/a/later.png\"/>\n  <Sprite _texture=\"game/a/now.png\"/>\n</Scene>\n" );
     Internal::write( root, "game/a/now.png", "png" );
     EditorAssetIndex index = Internal::scan( root );
@@ -180,7 +180,7 @@ SW_TEST_CASE( EditorAssetIndexTest, DependencyDigestFollowsTheReferenceChain )
 SW_TEST_CASE( EditorAssetIndexTest, RemovedFileDropsItsReferences )
 {
     using Internal          = EditorAssetIndexTestInternal;
-    const AbsolutePath root = sw::test::makeScratchPath( "removed" );
+    const AbsolutePath root = sw::test::TestRunner::makeScratchPath( "removed" );
     const AssetGUID    guid = AssetGUID::create();
     Internal::write( root, "game/a/target.png", "png" );
     Internal::writeAsset( root, "game/a/referrer.prefab.xml", "<Prefab>\n  <Sprite _texture=\"game/a/target.png\"/>\n</Prefab>\n", guid );
@@ -219,7 +219,7 @@ SW_TEST_CASE( EditorAssetIndexTest, RemovedFileDropsItsReferences )
 SW_TEST_CASE( EditorAssetIndexTest, MoveKeepsReferrers )
 {
     using Internal                = EditorAssetIndexTestInternal;
-    const AbsolutePath root       = sw::test::makeScratchPath( "moved" );
+    const AbsolutePath root       = sw::test::TestRunner::makeScratchPath( "moved" );
     const AssetGUID    prefabGUID = AssetGUID::create();
     const AssetGUID    soundGUID  = AssetGUID::create();
     Internal::writeAsset( root, "game/a/hero.prefab.xml", "<Prefab/>\n", prefabGUID );
@@ -326,7 +326,7 @@ SW_TEST_CASE( EditorAssetIndexTest, LinksCarryTheSlotTheyAreWrittenIn )
 SW_TEST_CASE( EditorAssetIndexTest, DisplayPathKeepsDiskSpelling )
 {
     using Internal          = EditorAssetIndexTestInternal;
-    const AbsolutePath root = sw::test::makeScratchPath( "spelling" );
+    const AbsolutePath root = sw::test::TestRunner::makeScratchPath( "spelling" );
     Internal::write( root, "game/a/HeroIcon.png", "png" );
     Internal::write( root, "game/a/HeroIcon.png.meta", AssetMeta::makeText( "game/a/HeroIcon.png", AssetGUID::create() ) );
     EditorAssetIndex index = Internal::scan( root );
@@ -349,7 +349,7 @@ SW_TEST_CASE( EditorAssetIndexTest, DisplayPathKeepsDiskSpelling )
 SW_TEST_CASE( EditorAssetIndexTest, CopiedIdentityDoesNotLoseTheOriginal )
 {
     using Internal             = EditorAssetIndexTestInternal;
-    const AbsolutePath root    = sw::test::makeScratchPath( "copied" );
+    const AbsolutePath root    = sw::test::TestRunner::makeScratchPath( "copied" );
     const AssetGUID    guid    = AssetGUID::create();
     Internal::writeAsset( root, "game/a/hero.prefab.xml", "<Prefab/>\n", guid );
     StringBuilder<constant::buffer::kMax256> sceneText;
@@ -377,8 +377,8 @@ SW_TEST_CASE( EditorAssetIndexTest, CopiedIdentityDoesNotLoseTheOriginal )
 SW_TEST_CASE( EditorAssetIndexTest, ScanCacheReopensOnlyChangedFiles )
 {
     using Internal               = EditorAssetIndexTestInternal;
-    const AbsolutePath root      = sw::test::makeScratchPath( "cached" );
-    const AbsolutePath cachePath = sw::test::makeScratchPath( "cached.bin" );
+    const AbsolutePath root      = sw::test::TestRunner::makeScratchPath( "cached" );
+    const AbsolutePath cachePath = sw::test::TestRunner::makeScratchPath( "cached.bin" );
     const string       sceneID   = "game/a/scene.scene.xml";
     const string       spriteID  = "game/a/now.png";
     const AssetGUID    first     = AssetGUID::create();
@@ -430,7 +430,7 @@ SW_TEST_CASE( EditorAssetIndexTest, ScanCacheReopensOnlyChangedFiles )
 SW_TEST_CASE( EditorAssetIndexTest, FolderMoveByFileEventsMatchesDisk )
 {
     using Internal          = EditorAssetIndexTestInternal;
-    const AbsolutePath root = sw::test::makeScratchPath( "foldermove" );
+    const AbsolutePath root = sw::test::TestRunner::makeScratchPath( "foldermove" );
     vector<string>     changedIDs;
     for ( uint32 number = 0; number < 20; ++number )
     {
@@ -468,7 +468,7 @@ SW_TEST_CASE( EditorAssetIndexTest, BatchIsReadOffTheEditorThread )
 {
     using Internal            = EditorAssetIndexTestInternal;
     constexpr uint32   kCount = 500;
-    const AbsolutePath root   = sw::test::makeScratchPath( "burst" );
+    const AbsolutePath root   = sw::test::TestRunner::makeScratchPath( "burst" );
     const auto         makeID = []( uint32 number )
     {
         StringBuilder<constant::buffer::kMax64> assetID;
@@ -528,7 +528,7 @@ SW_TEST_CASE( EditorAssetIndexTest, ScanCostBySize, ._pTags = "bench", ._pDisabl
     {
         StringBuilder<constant::buffer::kMax64> folderName;
         folderName.appendFormat( "tree%#", fileCount );
-        const AbsolutePath root = sw::test::makeScratchPath( folderName.view() );
+        const AbsolutePath root = sw::test::TestRunner::makeScratchPath( folderName.view() );
         SW_REQUIRE_TRUE( Internal::writeTree( root, fileCount ) );
 
         EditorAssetIndexData       data{};

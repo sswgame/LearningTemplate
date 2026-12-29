@@ -116,7 +116,7 @@ namespace sw::editor
             void drawRowLabel( int32 row, float32 /*width*/ ) override
             {
                 // 이름표는 원소 이름(데이터 철자)이라 번역하지 않는다
-                ImGui::TextUnformatted( row < kSurfaceRow ? getEnumName( static_cast<KartMarkerType>( row ) ) : "Surface" );
+                ImGui::TextUnformatted( row < kSurfaceRow ? EnumNameCache::getEnumName( static_cast<KartMarkerType>( row ) ) : "Surface" );
             }
 
             void collectRow( int32 row, vector<EditorTimelineKey>& outKeys, vector<EditorTimelineSection>& outSections ) override
@@ -629,7 +629,7 @@ namespace sw::editor
         const KartMarkerRow* pMarker = findSelectedMarker();
         // 원소 · 칸 이름은 데이터 철자다
         if ( pMarker != nullptr )
-            ImGui::Text( "%s   at %.3f", getEnumName( pMarker->_type ), static_cast<float64>( pMarker->_at ) );
+            ImGui::Text( "%s   at %.3f", EnumNameCache::getEnumName( pMarker->_type ), static_cast<float64>( pMarker->_at ) );
         else if ( bSurfaceAlive )
             ImGui::Text( "Surface   %.3f - %.3f", static_cast<float64>( pTrack->_surfaces[*_selectedSurface]._from ), static_cast<float64>( pTrack->_surfaces[*_selectedSurface]._to ) );
         else

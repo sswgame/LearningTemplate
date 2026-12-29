@@ -63,7 +63,7 @@ namespace
  */
 SW_TEST_CASE( ModelImportSectionsTest, TexturedMultiMaterialGltfSplitsIntoSections )
 {
-    const AbsolutePath root = test::makeScratchPath( "ModelImportSections" );
+    const AbsolutePath root = test::TestRunner::makeScratchPath( "ModelImportSections" );
     AbsolutePath       sourcePath;
     SW_REQUIRE_TRUE( writeTwoMaterialGltf( root.join( "Content/engine/raw" ), true, sourcePath ) );
 
@@ -96,7 +96,7 @@ SW_TEST_CASE( ModelImportSectionsTest, TexturedMultiMaterialGltfSplitsIntoSectio
  */
 SW_TEST_CASE( ModelImportSectionsTest, NonJointNodeBetweenJointsKeepsTheBonePlace )
 {
-    const AbsolutePath modelFolder = test::makeScratchPath( "ModelImportJointOffset" ).join( "Content/engine/raw/models" );
+    const AbsolutePath modelFolder = test::TestRunner::makeScratchPath( "ModelImportJointOffset" ).join( "Content/engine/raw/models" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( modelFolder ).has_value() );
     // 위치 3 개(36 바이트) · 관절 번호 3 개(u8x4, 12 바이트) · 가중치 3 개(f32x4, 48 바이트).
     vector<uint8> byteList( 96, 0 );
@@ -134,7 +134,7 @@ SW_TEST_CASE( ModelImportSectionsTest, FailedImportKeepsThePreviousResult )
 {
     SW_EXPECT_LOG( "ModelImporter.FractureRuleMatchedSkinned" );
     const test::EditorScratchDomain domain;
-    const AbsolutePath              modelFolder = test::makeScratchPath( "ModelImportFailed" ).join( "Content/engine/raw/models" );
+    const AbsolutePath              modelFolder = test::TestRunner::makeScratchPath( "ModelImportFailed" ).join( "Content/engine/raw/models" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( modelFolder ).has_value() );
     vector<uint8> byteList( 96, 0 );
     const float32 positions[9]{ 0, 0, 0, 1, 0, 0, 0, 0, 1 };
@@ -203,7 +203,7 @@ SW_TEST_CASE( ModelImportSectionsTest, SourceHashFollowsTheBodyMesh )
  */
 SW_TEST_CASE( ModelImportSectionsTest, UntexturedMultiMaterialGltfStaysOneMesh )
 {
-    const AbsolutePath root = test::makeScratchPath( "ModelImportSectionsFlat" );
+    const AbsolutePath root = test::TestRunner::makeScratchPath( "ModelImportSectionsFlat" );
     AbsolutePath       sourcePath;
     SW_REQUIRE_TRUE( writeTwoMaterialGltf( root.join( "Content/engine/raw" ), false, sourcePath ) );
 
@@ -222,7 +222,7 @@ SW_TEST_CASE( ModelImportSectionsTest, UntexturedMultiMaterialGltfStaysOneMesh )
  */
 SW_TEST_CASE( ModelImportSectionsTest, SideFolderKeepsNestedSourceResults )
 {
-    const AbsolutePath checkout   = test::makeScratchPath( "ModelImportNested" );
+    const AbsolutePath checkout   = test::TestRunner::makeScratchPath( "ModelImportNested" );
     const AbsolutePath root       = checkout.join( "Content/engine/resource" );
     const AbsolutePath sourceRoot = checkout.join( "Content/engine/raw" );
     const auto         write      = []( const AbsolutePath& treeRoot, string_view path )

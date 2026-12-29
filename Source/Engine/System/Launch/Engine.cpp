@@ -379,7 +379,7 @@ namespace sw
             for ( const uint32 index : subsystems.getInitializeOrder() )
             {
                 const Subsystem& subsystem = subsystems.getSubsystem( index );
-                if ( overlapsHostMask( subsystem.getSubsystemHost(), EngineSubsystemHost::kServer ) )
+                if ( Subsystem::overlapsHostMask( subsystem.getSubsystemHost(), EngineSubsystemHost::kServer ) )
                     continue;
                 if ( skipped.empty() == false )
                     skipped += " ";

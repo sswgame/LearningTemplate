@@ -23,7 +23,7 @@ namespace sw
             if ( bInList )
                 return PropertyHandle{ &declaring, static_cast<uint32>( &property - list.data() ), declaring._contentGeneration };
         }
-        reportFatalError( "PropertyHandle: property '%#' is not declared by %# or its bases", property._name.c_str(), type._fullyQualifiedName.c_str() );
+        FatalFormat::reportFatalError( "PropertyHandle: property '%#' is not declared by %# or its bases", property._name.c_str(), type._fullyQualifiedName.c_str() );
         return PropertyHandle{};
     }
 
@@ -38,8 +38,8 @@ namespace sw
         const PropertyInfo* pProperty = find();
         if ( pProperty == nullptr )
         {
-            reportFatalError( "PropertyHandle: the declaring type %# was unloaded or registered again - the property reference is stale",
-                              _pType != nullptr ? _pType->_fullyQualifiedName.c_str() : "(none)" );
+            FatalFormat::reportFatalError( "PropertyHandle: the declaring type %# was unloaded or registered again - the property reference is stale",
+                                           _pType != nullptr ? _pType->_fullyQualifiedName.c_str() : "(none)" );
         }
         return *pProperty;
     }

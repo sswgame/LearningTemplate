@@ -74,9 +74,9 @@ namespace sw
     bool ObjectiveMarkerComponent::onDocumentCreated( Widget& content )
     {
         using Internal             = ObjectiveMarkerComponentInternal;
-        BorderPanel* pArrow        = castTo<BorderPanel>( content.findDescendant( hashed_string( Internal::kArrowName ) ) );
-        TextWidget*  pLabel        = castTo<TextWidget>( content.findDescendant( hashed_string( Internal::kLabelName ) ) );
-        TextWidget*  pDistance     = castTo<TextWidget>( content.findDescendant( hashed_string( Internal::kDistanceName ) ) );
+        BorderPanel* pArrow        = TypeCastUtil::castTo<BorderPanel>( content.findDescendant( hashed_string( Internal::kArrowName ) ) );
+        TextWidget*  pLabel        = TypeCastUtil::castTo<TextWidget>( content.findDescendant( hashed_string( Internal::kLabelName ) ) );
+        TextWidget*  pDistance     = TypeCastUtil::castTo<TextWidget>( content.findDescendant( hashed_string( Internal::kDistanceName ) ) );
         const bool   bWidgetsFound = pArrow != nullptr && pLabel != nullptr && pDistance != nullptr;
         if ( bWidgetsFound == false )
         {
@@ -112,8 +112,8 @@ namespace sw
             return; // 코드가 다른 내용을 넘겼다
         if ( _bStyleDirty )
         {
-            BorderPanel* const pBar   = castTo<BorderPanel>( pArrow );
-            TextWidget* const  pTitle = castTo<TextWidget>( pTree->findWidgetByID( _labelWidget ) );
+            BorderPanel* const pBar   = TypeCastUtil::castTo<BorderPanel>( pArrow );
+            TextWidget* const  pTitle = TypeCastUtil::castTo<TextWidget>( pTree->findWidgetByID( _labelWidget ) );
             if ( pBar != nullptr && pTitle != nullptr )
                 applyStyle( *pBar, *pTitle );
             _bStyleDirty = SW_FALSE;
@@ -129,7 +129,7 @@ namespace sw
         if ( meters == _shownMeters )
             return;
         _shownMeters          = meters;
-        TextWidget* pDistance = castTo<TextWidget>( pTree->findWidgetByID( _distanceWidget ) );
+        TextWidget* pDistance = TypeCastUtil::castTo<TextWidget>( pTree->findWidgetByID( _distanceWidget ) );
         if ( pDistance != nullptr )
         {
             StringBuilder<constant::buffer::kMax256> textBuilder;

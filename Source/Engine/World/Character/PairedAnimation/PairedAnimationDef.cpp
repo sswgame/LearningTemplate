@@ -32,7 +32,7 @@ namespace sw
                 if ( bInRange == false )
                 {
                     utf8 messages[constant::buffer::kMax256];
-                    formatTruncated( messages, constant::buffer::kMax256, "attribute '%#' must be within -180 and 180 degrees", pName );
+                    formatstring( messages, constant::buffer::kMax256, "attribute '%#' must be within -180 and 180 degrees", pName );
                     reader.addError( "Character.PairedHalfTurnRange", node, messages );
                 }
             }
@@ -96,7 +96,7 @@ namespace sw
             if ( role._skeletonPath.empty() == false || bWriteAll )
                 XMLFields::writeFieldText( node, role, role._skeletonPath, string_view{ role._skeletonPath.toText() } );
             if ( role._bAnchor == false )
-                XMLFields::writeFieldText( node, role, role._align, getEnumName( role._align ) );
+                XMLFields::writeFieldText( node, role, role._align, EnumNameCache::getEnumName( role._align ) );
             const bool bAligned = role._bAnchor == false && role._align != PairedAnimationAlign::None;
             if ( bAligned )
             {
@@ -330,9 +330,9 @@ namespace sw
             utf8                   messages[constant::buffer::kMax256];
             messages[0] = '\0';
             if ( selectRoleIndex.has_value() == false )
-                formatTruncated( messages, constant::buffer::kMax256, "<Select> names unknown role '%#'", _content._select._role.c_str() );
+                formatstring( messages, constant::buffer::kMax256, "<Select> names unknown role '%#'", _content._select._role.c_str() );
             else if ( _content._roles[*selectRoleIndex]._bAnchor )
-                formatTruncated( messages, constant::buffer::kMax256, "<Select> role '%#' is the anchor (select measures another role from the anchor)", _content._select._role.c_str() );
+                formatstring( messages, constant::buffer::kMax256, "<Select> role '%#' is the anchor (select measures another role from the anchor)", _content._select._role.c_str() );
             if ( messages[0] != '\0' )
                 reader.addError( "Character.PairedSelectRoleInvalid", messages );
         }

@@ -157,7 +157,7 @@ namespace sw::editor
         lists._pComments         = type.requireCodeProperty( hashed_string( "_comments" ) ).getValuePointer<vector<GraphCommentBox>>( pInstance );
         const bool bTypeMismatch = lists._pNodes == nullptr || lists._pTargets == nullptr || lists._pWires == nullptr || lists._pComments == nullptr;
         if ( bTypeMismatch )
-            reportFatalError( "GimmickComponent 의 저장 목록 형식이 편집기가 아는 형식과 다르다" );
+            FatalFormat::reportFatalError( "GimmickComponent 의 저장 목록 형식이 편집기가 아는 형식과 다르다" );
         return lists;
     }
 

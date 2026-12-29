@@ -103,7 +103,7 @@ namespace sw::editor
     {
         const EditorCommandDesc* pDesc = getInEditorScope<EditorCommandSubsystem>().find( commandID );
         if ( pDesc == nullptr )
-            reportFatalError( "Menu item names command '%#' which is not registered", string( commandID ).c_str() );
+            FatalFormat::reportFatalError( "Menu item names command '%#' which is not registered", string( commandID ).c_str() );
         const bool bPressed = drawCommandMenuItem( *pDesc, EditorCommandSubsystem::isEnabled( *pDesc, target ) );
         EditorAutomationTags::recordFormat( "menu.%#", pDesc->_id.c_str() );
         if ( bPressed )
@@ -126,7 +126,7 @@ namespace sw::editor
         const EditorCommandSubsystem& registry = getInEditorScope<EditorCommandSubsystem>();
         const EditorCommandDesc*      pDesc    = registry.find( commandID );
         if ( pDesc == nullptr )
-            reportFatalError( "Toolbar button names command '%#' which is not registered", string( commandID ).c_str() );
+            FatalFormat::reportFatalError( "Toolbar button names command '%#' which is not registered", string( commandID ).c_str() );
         EditorInputActionSubsystem& inputActions = getInEditorScope<EditorInputActionSubsystem>();
 
         const bool bEnabled = registry.isEnabledInSnapshot( static_cast<uint32>( pDesc - registry.getCommands().data() ) );

@@ -272,8 +272,8 @@ namespace sw::editor
                     const TileBrush&                        brush  = brushes[static_cast<size_t>( brushIndex )];
                     const bool                              bIssue = _model.hasBrushIssue( brushIndex );
                     fixed_string<constant::buffer::kMax128> label;
-                    formatTruncated( label, "%#  (%#)", brush._name.c_str(),
-                                     brush.isRuleTile() ? SW_LOCKEY( "EditorTileSet", "TypeRule" ) : SW_LOCKEY( "EditorTileSet", "TypeTile" ) );
+                    formatstring( label, "%#  (%#)", brush._name.c_str(),
+                                  brush.isRuleTile() ? SW_LOCKEY( "EditorTileSet", "TypeRule" ) : SW_LOCKEY( "EditorTileSet", "TypeTile" ) );
                     const ScopedEditorID idScope( brushIndex );
                     // 위반이 있는 브러시는 빨간 표시 하나다(색만이 아니라 아래 문장이 까닭을 말한다).
                     {
@@ -339,8 +339,8 @@ namespace sw::editor
                 {
                     const ScopedEditorID                   idScope( kTileRuleRowIDBase + ruleIndex );
                     fixed_string<constant::buffer::kMax64> label;
-                    formatTruncated( label, "%#  %#", SW_LOCKEYFORMAT( "EditorTileSet", "RuleLabel", TextArgumentList().addInteger( "index", static_cast<int64>( ruleIndex + 1 ) ) ).c_str(),
-                                     rule._visual._frameCells.empty() ? int32{ constant::invalid_index::kInt32 } : rule._visual._frameCells.front() );
+                    formatstring( label, "%#  %#", SW_LOCKEYFORMAT( "EditorTileSet", "RuleLabel", TextArgumentList().addInteger( "index", static_cast<int64>( ruleIndex + 1 ) ) ).c_str(),
+                                  rule._visual._frameCells.empty() ? int32{ constant::invalid_index::kInt32 } : rule._visual._frameCells.front() );
                     if ( EditorWidgets::drawSelectable( { label.c_str(), _model.getSelectedRule() == ruleIndex } ) )
                         _model.selectRule( ruleIndex );
                     EditorAutomationTags::recordFormat( "tileSet.rule.%#", ruleIndex );

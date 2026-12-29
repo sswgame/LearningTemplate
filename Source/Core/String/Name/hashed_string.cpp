@@ -20,7 +20,7 @@ namespace sw
         // (클래스 · 이름공간 범위 hashed_string 상수)이 그 모양이다: 모듈을 나중에 올리는 개발 빌드에서는 숨고, 한 실행 파일로 정적 링크한 배포본(Client)
         // 에서만 main 전에 널을 짚어 메시지 없이 죽었다. 모든 구성에서 까닭을 말하고 멈춘다 — 상수는 주인 객체의 멤버나 `constexpr` 글로 둔다.
         if ( s_pInstance == nullptr )
-            reportFatalError( "hashed_string was built before the name pool started (a class- or namespace-scope hashed_string constant runs at static init) - keep the text as constexpr and build the name in the owner" );
+            FatalFormat::reportFatalError( "hashed_string was built before the name pool started (a class- or namespace-scope hashed_string constant runs at static init) - keep the text as constexpr and build the name in the owner" );
         return *s_pInstance;
     }
 
@@ -251,7 +251,7 @@ namespace sw
         if ( newIndex >= kMaxChunks * kChunkSize )
         {
             // 멈춘다 — None 을 돌려주면 그 뒤 모든 새 이름이 서로 같아져 조용히 틀린다(감사 C-17, 언리얼 FName 도 넘치면 치명 오류)
-            reportFatalError( "hashed_string pool capacity (%# entries) exceeded - every new name would collapse to None", kMaxChunks * kChunkSize );
+            FatalFormat::reportFatalError( "hashed_string pool capacity (%# entries) exceeded - every new name would collapse to None", kMaxChunks * kChunkSize );
         }
 
         HashedStringPoolStorage::Entry* const pEntry = storage._entryTable.getOrCreate( newIndex ); // 청크가 없으면 풀 메모리 태그로 만든다
@@ -359,7 +359,7 @@ namespace sw
                 if ( bClaimed || heldKey == domainKey )
                     return slot;
             }
-            reportFatalError( "HashedStringPool: more declared-name table types than kMaxDeclaredNameTableCount (%#)", HashedStringPool::kMaxDeclaredNameTableCount );
+            FatalFormat::reportFatalError( "HashedStringPool: more declared-name table types than kMaxDeclaredNameTableCount (%#)", HashedStringPool::kMaxDeclaredNameTableCount );
         }
     } // namespace
 
@@ -404,7 +404,7 @@ namespace sw
     bool HashedStringPool::tryClaimNumberedName() noexcept
     {
         if ( s_pInstance == nullptr )
-            reportFatalError( "HashedStringPool: 이름 풀이 서기 전에 번호 이름 몫을 셌다" );
+            FatalFormat::reportFatalError( "HashedStringPool: 이름 풀이 서기 전에 번호 이름 몫을 셌다" );
         atomic<uint32>& count   = s_pInstance->_numberedNameCount;
         uint32          current = count.load( std::memory_order_relaxed );
         while ( current < kNumberedNameBudget )

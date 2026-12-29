@@ -16,7 +16,8 @@
 namespace sw
 {
     /** @brief 스냅샷을 되돌리기 단계 인자로 씁니다(상태 XML + 런타임 id 들). */
-    static void writeUndoArgument( Archive& archive, const ObjectSnapshot& snapshot )
+    template <>
+    void editor::UndoStep::writeUndoArgument( Archive& archive, const ObjectSnapshot& snapshot )
     {
         archive.writeString( snapshot._xml );
         archive << snapshot._identity._objectID << snapshot._prefabSourceHash;
@@ -30,7 +31,8 @@ namespace sw
         }
     }
 
-    [[nodiscard]] static bool readUndoArgument( Archive& archive, ObjectSnapshot& outSnapshot )
+    template <>
+    bool editor::UndoStep::readUndoArgument( Archive& archive, ObjectSnapshot& outSnapshot )
     {
         uint32 componentCount{ 0 };
         string loadedXML = archive.readString();
@@ -61,13 +63,15 @@ namespace sw
     }
 
     /** @brief 중첩 프리팹 부품 표시를 되돌리기 단계 인자로 씁니다. 프리팹 경로는 적지 않는다(정체성으로 따로 든다, `editor::UndoAssetRef`). */
-    static void writeUndoArgument( Archive& archive, const PrefabNestedPart& part )
+    template <>
+    void editor::UndoStep::writeUndoArgument( Archive& archive, const PrefabNestedPart& part )
     {
         archive << part._ownerObjectID << part._registrationOrder << part._sourceHash;
         archive.writeString( part._partKey );
     }
 
-    [[nodiscard]] static bool readUndoArgument( Archive& archive, PrefabNestedPart& outPart )
+    template <>
+    bool editor::UndoStep::readUndoArgument( Archive& archive, PrefabNestedPart& outPart )
     {
         archive >> outPart._ownerObjectID >> outPart._registrationOrder >> outPart._sourceHash;
         string loadedPartKey = archive.readString();

@@ -27,5 +27,17 @@ namespace sw
         [[nodiscard]] virtual Subscription addLayerHideRequest( UILayerMask layers ) = 0;
 
         SW_SUBSYSTEM_SLOT( IUILayerVisibility, Optional, GameVisible );
+
+        /** @brief 레이어 하나만 든 집합입니다(`UILayerMask` 열거자 값과 같은 식). */
+        static constexpr UILayerMask toUILayerMask( UILayer layer )
+        {
+            return static_cast<UILayerMask>( EnumUtil::bit<uint8>( layer ) );
+        }
+
+        /** @brief @p mask 에 @p layer 가 들어 있으면 true 입니다. */
+        static constexpr bool hasUILayer( UILayerMask mask, UILayer layer )
+        {
+            return EnumUtil::hasFlag( mask, toUILayerMask( layer ) );
+        }
     };
 } // namespace sw

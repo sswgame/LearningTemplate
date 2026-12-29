@@ -579,7 +579,7 @@ namespace sw::editor
         pObject->setRenderHidden( bHidden );
         for ( Component* pComponent : pObject->getComponents() )
         {
-            if ( pComponent != nullptr && isA<MeshComponent>( pComponent ) )
+            if ( pComponent != nullptr && TypeCastUtil::isA<MeshComponent>( pComponent ) )
                 static_cast<MeshComponent*>( pComponent )->markRenderStateDirty();
         }
         if ( scope == EditorHiddenScope::ObjectOnly )

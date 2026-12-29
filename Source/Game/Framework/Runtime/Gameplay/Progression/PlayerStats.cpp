@@ -156,7 +156,7 @@ namespace sw
         }
         if ( pDef->_type != expectedType && pDef->_type != alternateType )
         {
-            SW_LOG_WARNING_ID( "PlayerStats.StatStatNotHow", "Stat '%#' is a %# stat - %# is not how it takes values", id.c_str(), getEnumName( pDef->_type ), getEnumName( expectedType ) );
+            SW_LOG_WARNING_ID( "PlayerStats.StatStatNotHow", "Stat '%#' is a %# stat - %# is not how it takes values", id.c_str(), EnumNameCache::getEnumName( pDef->_type ), EnumNameCache::getEnumName( expectedType ) );
             return nullptr;
         }
         return pDef;

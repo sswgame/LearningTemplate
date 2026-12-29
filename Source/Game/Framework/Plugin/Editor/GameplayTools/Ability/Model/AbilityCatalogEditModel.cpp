@@ -97,7 +97,7 @@ namespace sw::editor
 
     const utf8* AbilityCatalogEditModel::getElementName( AbilityEntryType type )
     {
-        return type == AbilityEntryType::Count ? "" : getEnumText( type );
+        return type == AbilityEntryType::Count ? "" : EnumNameCache::getEnumText( type );
     }
 
     string AbilityCatalogEditModel::getCostAttributeName()

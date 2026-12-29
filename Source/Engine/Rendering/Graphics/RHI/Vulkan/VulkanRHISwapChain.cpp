@@ -222,7 +222,7 @@ namespace sw
                 createInfo.hwnd      = static_cast<HWND>( pWindowHandle );
                 createInfo.hinstance = GetModuleHandleW( nullptr );
 
-                if ( isVkSuccess( vkCreateWin32SurfaceKHR( instance, &createInfo, nullptr, &outSurface ), "vkCreateWin32SurfaceKHR" ) == false )
+                if ( VulkanRHIUtil::isVkSuccess( vkCreateWin32SurfaceKHR( instance, &createInfo, nullptr, &outSurface ), "vkCreateWin32SurfaceKHR" ) == false )
                 {
                     SW_LOG_ERROR_ID( "Vulkan.FailedCreateWindowSurface", "Failed to create window surface!" );
                     return false;
@@ -279,7 +279,7 @@ namespace sw
         VkAndroidSurfaceCreateInfoKHR createInfo{};
         createInfo.sType  = VK_STRUCTURE_TYPE_ANDROID_SURFACE_CREATE_INFO_KHR;
         createInfo.window = static_cast<ANativeWindow*>( pWindowHandle );
-        if ( isVkSuccess( vkCreateAndroidSurfaceKHR( instance, &createInfo, nullptr, &outSurface ), "vkCreateAndroidSurfaceKHR" ) == false )
+        if ( VulkanRHIUtil::isVkSuccess( vkCreateAndroidSurfaceKHR( instance, &createInfo, nullptr, &outSurface ), "vkCreateAndroidSurfaceKHR" ) == false )
         {
             SW_LOG_ERROR_ID( "Vulkan.FailedCreateAndroidSurface", "Failed to create the Android Vulkan surface" );
             return false;
@@ -304,14 +304,14 @@ namespace sw
 
     bool VulkanRHISwapChain::readSurfaceFormats( VkPhysicalDevice physicalDevice, vector<VkSurfaceFormatKHR>& outFormats )
     {
-        const bool bFormatsRead = enumerateVk( outFormats, "vkGetPhysicalDeviceSurfaceFormatsKHR", [physicalDevice, this]( uint32* pCount, VkSurfaceFormatKHR* pData )
+        const bool bFormatsRead = VulkanRHIUtil::enumerateVk( outFormats, "vkGetPhysicalDeviceSurfaceFormatsKHR", [physicalDevice, this]( uint32* pCount, VkSurfaceFormatKHR* pData )
         { return vkGetPhysicalDeviceSurfaceFormatsKHR( physicalDevice, _surface.get(), pCount, pData ); } );
         if ( bFormatsRead == false || outFormats.empty() )
             return false;
 
         // 출력 능력 — HDR 색 공간은 엔진 포맷과 짝인 표면 포맷(`RHISwapChainDesc::getFormatFor`)이 있을 때만 받는다. 언리얼 `FVulkanSwapChain` 의 HDR 표면 포맷 고르기와 같은 짝이다.
         // `VK_EXT_swapchain_colorspace` 를 켜지 않은 인스턴스는 그 색 공간을 쓸 수 없어 SDR 만이다.
-        _displayOutputSupport = makeColorSpaceBit( RHIColorSpace::SRGBNonLinear );
+        _displayOutputSupport = RHICapabilities::makeColorSpaceBit( RHIColorSpace::SRGBNonLinear );
         for ( const RHIColorSpace colorSpace : EnumRange<RHIColorSpace>{} )
         {
             if ( _bColorSpaceExtension == SW_FALSE || colorSpace == RHIColorSpace::SRGBNonLinear )
@@ -321,7 +321,7 @@ namespace sw
             for ( const VkSurfaceFormatKHR& availableFormat : outFormats )
             {
                 if ( availableFormat.colorSpace == vkColorSpace && availableFormat.format == vkFormat )
-                    _displayOutputSupport = static_cast<uint8>( _displayOutputSupport | makeColorSpaceBit( colorSpace ) );
+                    _displayOutputSupport = static_cast<uint8>( _displayOutputSupport | RHICapabilities::makeColorSpaceBit( colorSpace ) );
             }
         }
         return true;
@@ -341,18 +341,18 @@ namespace sw
         _bSurfaceEmpty = SW_FALSE;
         // 서피스 질의가 실패하면(서피스 분실 · 메모리 부족) 쓰레기 능력 · 빈 포맷 목록으로 스왑체인을 고르지 않고 실패로 돌려준다(재생성 경로가 다시 부른다).
         VkSurfaceCapabilitiesKHR capabilities{};
-        if ( isVkSuccess( vkGetPhysicalDeviceSurfaceCapabilitiesKHR( physicalDevice, _surface.get(), &capabilities ), "vkGetPhysicalDeviceSurfaceCapabilitiesKHR" ) == false )
+        if ( VulkanRHIUtil::isVkSuccess( vkGetPhysicalDeviceSurfaceCapabilitiesKHR( physicalDevice, _surface.get(), &capabilities ), "vkGetPhysicalDeviceSurfaceCapabilitiesKHR" ) == false )
             return false;
 
         vector<VkSurfaceFormatKHR> formats;
         if ( readSurfaceFormats( physicalDevice, formats ) == false )
             return false;
-        if ( _requestedColorSpace != RHIColorSpace::SRGBNonLinear && ( _displayOutputSupport & makeColorSpaceBit( _requestedColorSpace ) ) == 0 )
+        if ( _requestedColorSpace != RHIColorSpace::SRGBNonLinear && ( _displayOutputSupport & RHICapabilities::makeColorSpaceBit( _requestedColorSpace ) ) == 0 )
         {
             // 능력은 장치가 색 공간을 고를 때 이미 맞췄다 — 그 뒤 창이 HDR 이 아닌 모니터로 옮겨 표면이 바뀐 것이다(능력 표가 정한 길: SDR 로 만들고 렌더러는 채택값을 본다).
-            SW_LOG_INFO_ID( "Vulkan.SwapChainColorSpaceGone", "The surface no longer offers color space %# - the swap chain is created as SDR", getEnumName( _requestedColorSpace ) );
+            SW_LOG_INFO_ID( "Vulkan.SwapChainColorSpaceGone", "The surface no longer offers color space %# - the swap chain is created as SDR", EnumNameCache::getEnumName( _requestedColorSpace ) );
         }
-        const RHIColorSpace colorSpace = ( _displayOutputSupport & makeColorSpaceBit( _requestedColorSpace ) ) != 0 ? _requestedColorSpace : RHIColorSpace::SRGBNonLinear;
+        const RHIColorSpace colorSpace = ( _displayOutputSupport & RHICapabilities::makeColorSpaceBit( _requestedColorSpace ) ) != 0 ? _requestedColorSpace : RHIColorSpace::SRGBNonLinear;
 
         // 백버퍼 포맷은 요청값(constant::render::kBackBufferFormat)이지 보장이 아니다. 서피스가 B8G8R8A8 만 줄 수 있다.
         // 언리얼 FVulkanSwapChain 과 같은 규칙이다: 요청 → 대체 → 첫 번째 순으로 고르고, 채택한 값을 반환한다
@@ -413,7 +413,7 @@ namespace sw
         if ( bVSync == false )
         {
             vector<VkPresentModeKHR> presentModes;
-            if ( enumerateVk( presentModes, "vkGetPhysicalDeviceSurfacePresentModesKHR", [physicalDevice, this]( uint32* pCount, VkPresentModeKHR* pData )
+            if ( VulkanRHIUtil::enumerateVk( presentModes, "vkGetPhysicalDeviceSurfacePresentModesKHR", [physicalDevice, this]( uint32* pCount, VkPresentModeKHR* pData )
             { return vkGetPhysicalDeviceSurfacePresentModesKHR( physicalDevice, _surface.get(), pCount, pData ); } ) == false )
                 return false;
 
@@ -533,7 +533,7 @@ namespace sw
         }
         _swapChain.attach( device, swapChain );
 
-        if ( enumerateVk( _images, "vkGetSwapchainImagesKHR", [device, this]( uint32* pCount, VkImage* pData )
+        if ( VulkanRHIUtil::enumerateVk( _images, "vkGetSwapchainImagesKHR", [device, this]( uint32* pCount, VkImage* pData )
         { return vkGetSwapchainImagesKHR( device, _swapChain.get(), pCount, pData ); } ) == false )
             return false;
 
@@ -570,7 +570,7 @@ namespace sw
             createInfo.subresourceRange.layerCount     = 1;
 
             VkImageView imageView{ VK_NULL_HANDLE };
-            if ( isVkSuccess( vkCreateImageView( device, &createInfo, nullptr, &imageView ), "vkCreateImageView" ) == false )
+            if ( VulkanRHIUtil::isVkSuccess( vkCreateImageView( device, &createInfo, nullptr, &imageView ), "vkCreateImageView" ) == false )
             {
                 _imageViews.clear(); // 앞서 만든 뷰를 놓는다
                 return false;
@@ -634,7 +634,7 @@ namespace sw
             framebufferInfo.height          = getImageExtent()._height;
             framebufferInfo.layers          = 1;
             VkFramebuffer framebuffer{ VK_NULL_HANDLE };
-            if ( isVkSuccess( vkCreateFramebuffer( device, &framebufferInfo, nullptr, &framebuffer ), "vkCreateFramebuffer" ) == false )
+            if ( VulkanRHIUtil::isVkSuccess( vkCreateFramebuffer( device, &framebufferInfo, nullptr, &framebuffer ), "vkCreateFramebuffer" ) == false )
             {
                 _framebuffers.clear(); // 앞서 만든 프레임버퍼를 놓는다
                 return false;
@@ -660,7 +660,7 @@ namespace sw
             for ( VulkanOwned<VkSemaphore>& ownedSemaphore : semaphores )
             {
                 VkSemaphore semaphore{ VK_NULL_HANDLE };
-                if ( isVkSuccess( vkCreateSemaphore( device, &semaphoreInfo, nullptr, &semaphore ), "vkCreateSemaphore" ) == false )
+                if ( VulkanRHIUtil::isVkSuccess( vkCreateSemaphore( device, &semaphoreInfo, nullptr, &semaphore ), "vkCreateSemaphore" ) == false )
                     return false;
                 ownedSemaphore.attach( device, semaphore );
             }

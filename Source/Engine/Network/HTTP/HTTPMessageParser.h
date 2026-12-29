@@ -35,8 +35,6 @@ namespace sw
         Post,
     };
 
-    SW_API const utf8* toString( HTTPMethod method );
-
     /**
      * @brief 머리 하나입니다. 쿼리나 폼의 이름과 값 한 쌍으로도 씁니다.
      * @details 값에 자격(`Authorization` 토큰 · 쿠키 · 폼의 `client_secret` · 받은 리다이렉트 코드)이 실리므로 사라지거나 덮일 때 두 글을 지운다.
@@ -222,6 +220,8 @@ namespace sw
          * @return 쓸 수 없는 꼴(`isWritable`)이면 아무것도 쓰지 않고 false 입니다.
          */
         [[nodiscard]] static bool write( const HTTPClientRequest& request, const HTTPAddress& url, SecretBuffer& outBytes );
+
+        static const utf8* toString( HTTPMethod method );
     };
 
     /**

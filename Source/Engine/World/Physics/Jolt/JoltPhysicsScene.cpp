@@ -1423,7 +1423,7 @@ namespace sw
             const BodyRecord* pRecord = findBody( bodyList[index] );
             const JPH::Body*  pBody   = pRecord != nullptr ? bodies.TryGetBody( pRecord->_bodyID ) : nullptr;
             if ( pBody == nullptr )
-                reportFatalError( "JoltPhysicsScene::readBodyStates: the body handle is not live (pass only moved bodies whose owner matched)" );
+                FatalFormat::reportFatalError( "JoltPhysicsScene::readBodyStates: the body handle is not live (pass only moved bodies whose owner matched)" );
             PhysicsBodyState3D& state = outStates[index];
             state._position           = JoltUtil::toEngine( pBody->GetPosition() );
             state._rotation           = JoltUtil::toEngine( pBody->GetRotation() );

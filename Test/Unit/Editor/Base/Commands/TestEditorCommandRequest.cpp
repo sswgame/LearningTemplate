@@ -158,7 +158,7 @@ SW_TEST_CASE( EditorCommandRequestTest, AssetTargetHoldsOnlyAssetIDs )
     SW_REQUIRE_EQUAL( size_t{ 1 }, asset._selectedIDs.size() );
     SW_EXPECT_EQUAL( asset._hoveredID, asset._selectedIDs[0] );
 
-    const EditorCommandTarget disk = EditorCommandSubsystem::makeAssetTarget( test::makeScratchPath( "crate.png" ).str() );
+    const EditorCommandTarget disk = EditorCommandSubsystem::makeAssetTarget( test::TestRunner::makeScratchPath( "crate.png" ).str() );
     SW_EXPECT_TRUE( disk._type == EditorCommandTargetType::Asset );
     SW_EXPECT_EQUAL( uint64{ 0 }, disk._hoveredID );
     SW_EXPECT_TRUE( disk._selectedIDs.empty() );

@@ -977,7 +977,7 @@ namespace sw
             for ( int32 index = 0;; ++index )
             {
                 fixed_string<constant::buffer::kMax256> name;
-                if ( formatInto( name, CommerceDemoComponentInternal::kShelfFormat, stock._itemID.key().c_str(), index ).isTruncated() )
+                if ( formatstring( name, CommerceDemoComponentInternal::kShelfFormat, stock._itemID.key().c_str(), index ).isTruncated() )
                     break; // 잘린 이름은 다른 오브젝트를 가리킨다
                 GameObject* const    pObject = pManager->findGameObjectByName( hashed_string( name.c_str() ) );
                 MeshComponent* const pMesh   = pObject != nullptr ? pObject->getComponent<MeshComponent>() : nullptr;

@@ -294,6 +294,6 @@ namespace sw
     void AdminService::completeSeed( AdminServiceResult result, ServiceStoreCompletion completion )
     {
         if ( result != AdminResult::Ok && completion.isCancelled() == false ) // 종료 때문에 취소된 일은 오류가 아니다
-            SW_LOG_ERROR_ID( "AdminService.AdminServiceCouldNotSeed", "AdminService could not seed the first administrator (result %#, error %#)", getEnumName( result._result ), static_cast<int32>( result._errorCode ) );
+            SW_LOG_ERROR_ID( "AdminService.AdminServiceCouldNotSeed", "AdminService could not seed the first administrator (result %#, error %#)", EnumNameCache::getEnumName( result._result ), static_cast<int32>( result._errorCode ) );
     }
 } // namespace sw

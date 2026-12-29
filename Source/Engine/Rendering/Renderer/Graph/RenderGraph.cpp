@@ -67,7 +67,7 @@ namespace sw
             {
                 for ( const RenderGraphResourceAccess& earlier : earlierList )
                 {
-                    const bool bSameRead = earlier._access == later._access && isRenderGraphWriteAccess( later._access ) == false;
+                    const bool bSameRead = earlier._access == later._access && RenderGraphResourceAccess::isRenderGraphWriteAccess( later._access ) == false;
                     if ( earlier._resource == later._resource && bSameRead == false )
                         return true;
                 }
@@ -477,13 +477,13 @@ namespace sw
         _pQueueState->_pDevice = nullptr;
     }
 
-    optional<RHIBufferState> findRenderGraphBufferState( RenderGraphAccess access )
+    optional<RHIBufferState> RenderGraphResourceAccess::findRenderGraphBufferState( RenderGraphAccess access )
     {
         const RenderGraphAccessStateRow& row = kAccessStateRows[access];
         return row._bBuffer != 0 ? optional<RHIBufferState>{ row._bufferState } : nullopt;
     }
 
-    optional<RHITextureState> findRenderGraphTextureState( RenderGraphAccess access )
+    optional<RHITextureState> RenderGraphResourceAccess::findRenderGraphTextureState( RenderGraphAccess access )
     {
         const RenderGraphAccessStateRow& row = kAccessStateRows[access];
         return row._bTexture != 0 ? optional<RHITextureState>{ row._textureState } : nullopt;
@@ -551,8 +551,8 @@ namespace sw
         if ( handle == 0 || _pCommandList == nullptr )
             return;
         const bool                      bBuffer      = declared._viewable == RenderGraphViewableType::Buffer;
-        const optional<RHIBufferState>  bufferState  = bBuffer ? findRenderGraphBufferState( target ) : optional<RHIBufferState>{};
-        const optional<RHITextureState> textureState = bBuffer ? optional<RHITextureState>{} : findRenderGraphTextureState( target );
+        const optional<RHIBufferState>  bufferState  = bBuffer ? RenderGraphResourceAccess::findRenderGraphBufferState( target ) : optional<RHIBufferState>{};
+        const optional<RHITextureState> textureState = bBuffer ? optional<RHITextureState>{} : RenderGraphResourceAccess::findRenderGraphTextureState( target );
         if ( bufferState.has_value() )
         {
             _pCommandList->transitionBuffer( RHIBufferHandle{ handle }, *bufferState );
@@ -620,7 +620,7 @@ namespace sw
         for ( size_t index = 0; index < accesses.size(); ++index )
         {
             const RenderGraphResourceAccess& access = accesses[index];
-            if ( queue == RHIQueueType::AsyncCompute && isRenderGraphGraphicsOnlyAccess( access._access ) )
+            if ( queue == RHIQueueType::AsyncCompute && RenderGraphResourceAccess::isRenderGraphGraphicsOnlyAccess( access._access ) )
             {
                 SW_LOG_ERROR_ID( "Renderer.GraphAsyncAttachment", "Render graph pass '%#' runs on the async compute queue but declares '%#' as an attachment - the pass is ignored",
                                  passName.c_str(), access._resource.c_str() );
@@ -640,7 +640,7 @@ namespace sw
         vector<hashed_string> outputs;
         for ( const RenderGraphResourceAccess& access : accesses )
         {
-            ( isRenderGraphWriteAccess( access._access ) ? outputs : inputs ).push_back( access._resource );
+            ( RenderGraphResourceAccess::isRenderGraphWriteAccess( access._access ) ? outputs : inputs ).push_back( access._resource );
         }
         if ( addPass( passName, std::move( inputs ), std::move( outputs ), std::move( execute ), queue ) == false )
             return false;
@@ -786,14 +786,14 @@ namespace sw
                 pass._accesses.reserve( source._accesses.size() );
                 for ( const RenderGraphResourceAccess& access : source._accesses )
                 {
-                    const bool bTextureRead = access._viewable == RenderGraphViewableType::Texture && isRenderGraphWriteAccess( access._access ) == false;
+                    const bool bTextureRead = access._viewable == RenderGraphViewableType::Texture && RenderGraphResourceAccess::isRenderGraphWriteAccess( access._access ) == false;
                     if ( bTextureRead == false || ContainerUtil::contains( forwardMap, access._resource ) == false )
                         pass._accesses.push_back( access );
                 }
                 // 가리키는 이름으로 바뀐 읽기는 그 뒤에 — 같은 이름의 선언(쓰기 · 같은 읽기)이 이미 있으면 그것 하나다.
                 for ( const RenderGraphResourceAccess& access : source._accesses )
                 {
-                    const bool bTextureRead = access._viewable == RenderGraphViewableType::Texture && isRenderGraphWriteAccess( access._access ) == false;
+                    const bool bTextureRead = access._viewable == RenderGraphViewableType::Texture && RenderGraphResourceAccess::isRenderGraphWriteAccess( access._access ) == false;
                     const auto forwardIt    = forwardMap.find( access._resource );
                     const bool bNoForward   = forwardIt == forwardMap.end() || forwardIt->second.empty();
                     if ( bTextureRead == false || bNoForward )
@@ -807,7 +807,7 @@ namespace sw
                     const bool                                             bConflict = ContainerUtil::containsIf( pass._accesses, [&accessMap]( const RenderGraphResourceAccess& access )
                     {
                         const auto it = accessMap.find( access._resource );
-                        return it != accessMap.end() && ( it->second != access._access || isRenderGraphWriteAccess( access._access ) );
+                        return it != accessMap.end() && ( it->second != access._access || RenderGraphResourceAccess::isRenderGraphWriteAccess( access._access ) );
                     } );
                     if ( bConflict == false )
                         break;
@@ -842,7 +842,7 @@ namespace sw
                 bool bActive = false;
                 for ( const RenderGraphResourceAccess& access : pass._accesses )
                 {
-                    if ( isRenderGraphWriteAccess( access._access ) == false )
+                    if ( RenderGraphResourceAccess::isRenderGraphWriteAccess( access._access ) == false )
                         continue;
                     bWrites = true;
                     // 그래프가 소유하는(Transient) 자원은 등록 대상이 아니다 — 쓰는 패스는 늘 돈다.
@@ -985,7 +985,7 @@ namespace sw
                     continue;
                 for ( const RenderGraphResourceAccess& access : _nodes[indexIt->second]._accesses )
                 {
-                    if ( isRenderGraphWriteAccess( access._access ) )
+                    if ( RenderGraphResourceAccess::isRenderGraphWriteAccess( access._access ) )
                         continue;
                     const auto [readIt, bInserted] = levelReadMap.emplace( access._resource, access._access );
                     if ( bInserted == false && readIt->second != access._access )
@@ -1551,7 +1551,7 @@ namespace sw
         {
             // 같은 레벨에서 읽기와 쓰기를 함께 요구하는 일은 compile() 이 갈라 놓아 생기지 않는다.
             // 그래도 들어오면 더 강한 쪽(쓰기)을 남긴다.
-            if ( isRenderGraphWriteAccess( access._access ) )
+            if ( RenderGraphResourceAccess::isRenderGraphWriteAccess( access._access ) )
                 _levelBarriers[it->second]._access = access._access;
             return;
         }

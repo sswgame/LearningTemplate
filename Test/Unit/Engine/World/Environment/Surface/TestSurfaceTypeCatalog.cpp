@@ -122,7 +122,7 @@ SW_TEST_CASE( SurfaceTypeTest, ReactionTablePicksTheFirstMatchingRow )
         row._event = event;
         row._bWet  = bWet;
         if ( pRequiredTag != nullptr )
-            row._requiredTags.push_back( test::declareTestTag( pRequiredTag ) );
+            row._requiredTags.push_back( test::TestRunner::declareTestTag( pRequiredTag ) );
         return row;
     };
     SurfaceTypeDef type;
@@ -238,7 +238,7 @@ namespace
  */
 SW_TEST_CASE_EACH( SurfaceTypeTest, BrokenTableIsRejectedAtLoad, kBrokenSurfaceTypeTables )
 {
-    const AbsolutePath path = test::makeScratchPath( "broken.surfacetypes.xml" );
+    const AbsolutePath path = test::TestRunner::makeScratchPath( "broken.surfacetypes.xml" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, param._pXML ).has_value() );
     SW_EXPECT_LOG( param._pExpectedID );
     SurfaceTypeCatalog table;

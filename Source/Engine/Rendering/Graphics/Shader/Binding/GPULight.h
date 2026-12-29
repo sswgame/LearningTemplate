@@ -24,7 +24,7 @@ namespace sw
     /**
      * @brief 빛 종류가 받는 처리 하나입니다. 종류마다 어느 처리를 받는지는 `LightTypeTable` 한 곳이 정하고, 빛을 종류로 거르는 곳(C++ · 셰이더)은 모두 그 표를 읽는다.
      * @details 셰이더는 처리마다 종류 비트 마스크 `SW_LIGHT_TYPE_<처리>_MASK` 를 받는다(`ShaderCompiler::appendEngineDefines`, 셰이더 쪽은 light_data.hlsli LightTypeMask).
-     *          그 매크로 이름이 열거자 옆 글(`Text`, `getEnumText`)이다 — 처리를 더할 때 고치는 곳은 열거자 한 줄과 그 처리를 받는 종류의 줄(`LightTypeTable`)이다.
+     *          그 매크로 이름이 열거자 옆 글(`Text`, `EnumNameCache::getEnumText`)이다 — 처리를 더할 때 고치는 곳은 열거자 한 줄과 그 처리를 받는 종류의 줄(`LightTypeTable`)이다.
      *          예전에는 거르는 곳마다 "점광 · 스폿" 을 손으로 적어(`<= SPOT` 등) 새 종류(면광원)가 조용히 빠졌다.
      */
     ENUM()

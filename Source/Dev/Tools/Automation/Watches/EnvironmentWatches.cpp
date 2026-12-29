@@ -306,7 +306,7 @@ namespace sw
                 if ( table == nullptr || GroundSurfaceComponent::trySampleUnder( **found, length, *table, sample ) == false )
                     return DevCommandFailure::makeFormat( "surface.probe: nothing with a surface type under '%#' (see Surface.TypeMissing in the log)", arguments[0] );
                 return DevCommandReply::okFormat( "surface %# type=%# source=%# material=%# layer=%# point=%#,%#,%# normal=%#,%#,%# velocity=%#,%#,%# water=%# wetness=%# moveScale=%#", arguments[0],
-                                                  sample._pType->_name.c_str(), getEnumName( sample._source ), sample._material.c_str(),
+                                                  sample._pType->_name.c_str(), EnumNameCache::getEnumName( sample._source ), sample._material.c_str(),
                                                   sample._terrainLayer == SurfaceSample::kNoTerrainLayer ? int32{ constant::invalid_index::kInt32 } : static_cast<int32>( sample._terrainLayer ), sample._point._x, sample._point._y,
                                                   sample._point._z, sample._normal._x, sample._normal._y, sample._normal._z, sample._surfaceVelocity._x, sample._surfaceVelocity._y,
                                                   sample._surfaceVelocity._z, sample._waterDepth, sample._wetness, sample._pType->_moveScale );

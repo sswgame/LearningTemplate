@@ -145,7 +145,7 @@ namespace sw::editor
             EditorAutomationTags::record( "sourceControl.refresh" );
             ImGui::SameLine();
             fixed_string<constant::buffer::kMax256> text;
-            formatTruncated( text, "%# - %#", sourceControl.getProvider().getName(), sourceControl.isBusy() ? "working..." : "idle" );
+            formatstring( text, "%# - %#", sourceControl.getProvider().getName(), sourceControl.isBusy() ? "working..." : "idle" );
             ImGui::TextDisabled( "%s", text.c_str() );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSourceControlSubsystem", "ScopeTooltip" ) );
         }

@@ -18,6 +18,13 @@ namespace sw::reflect::attr
         {
             return *this;
         }
+
+        /** @brief 인자 식을 받기만 합니다. 부르지 않습니다(`ReflectionIntellisense.h` 의 검사용 구조체만 씁니다). */
+        template <typename... T>
+        static constexpr bool use( const T&... ) noexcept
+        {
+            return true;
+        }
     };
 
     // 표 한 줄 → 스코프 하나의 키. `SW_ATTR_IN_<Scope>` 다섯을 블록마다 고른 스코프만 펼치게 다시 정의한다.

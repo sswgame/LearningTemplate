@@ -134,7 +134,7 @@ namespace sw
                 if ( pController == nullptr )
                     return;
                 writer.addLine( "target state", pController->describeStateName() );
-                writer.addLine( "target move", string_view{ getEnumName( pController->getMoveStatus() ) } );
+                writer.addLine( "target move", string_view{ EnumNameCache::getEnumName( pController->getMoveStatus() ) } );
                 const AISenseView sense = pController->findSense();
                 if ( sense._pPerception != nullptr )
                     writer.addLineFormat( "target perceives", "%#", static_cast<uint32>( sense._pPerception->getTargets().size() ) );
@@ -178,7 +178,7 @@ namespace sw
                     if ( pRoot == nullptr )
                         return;
                     fixed_string<constant::buffer::kMax256> label;
-                    formatTruncated( label, "%# fired %#", pTrigger->getOwnerName().c_str(), pTrigger->getFireCount() );
+                    formatstring( label, "%# fired %#", pTrigger->getOwnerName().c_str(), pTrigger->getFireCount() );
                     draw._queue.drawText( pRoot->getWorldPosition() + float3( 0.0f, kTriggerHeight, 0.0f ), label.view(), kTriggerColor, Duration::zero(), {} );
                 } );
             }

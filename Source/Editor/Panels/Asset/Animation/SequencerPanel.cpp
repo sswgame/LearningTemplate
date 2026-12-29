@@ -172,7 +172,7 @@ namespace sw::editor
             }
             ImGui::SameLine();
             fixed_string<constant::buffer::kMax256> label;
-            formatTruncated( label, "%# (%#)", track._name.empty() ? "Track" : track._name.c_str(), _panel.findBindingName( track._binding ) );
+            formatstring( label, "%# (%#)", track._name.empty() ? "Track" : track._name.c_str(), _panel.findBindingName( track._binding ) );
             const float32 labelWidth = MathUtil::max( width - ( ImGui::GetCursorScreenPos().x - startX ), 1.0f );
             if ( EditorWidgets::drawSelectable( { label.c_str(), row == document.getSelectedTrack(), EditorSelectableFlags::None, EditorWidth::measured( labelWidth ) } ) )
                 document.selectTrack( row );
@@ -227,7 +227,7 @@ namespace sw::editor
             SequenceEditModel&                      document = _panel._document;
             const SequenceTrackItem&                item     = document._asset._items[static_cast<size_t>( row )];
             fixed_string<constant::buffer::kMax256> label;
-            formatTruncated( label, "%# (%#)", item._name.empty() ? "Item" : item._name.c_str(), getEnumName( item._type ) );
+            formatstring( label, "%# (%#)", item._name.empty() ? "Item" : item._name.c_str(), EnumNameCache::getEnumName( item._type ) );
             if ( EditorWidgets::drawSelectable( { label.c_str(), row == document.getSelectedItem(), EditorSelectableFlags::None, EditorWidth::measured( width ) } ) )
                 document.selectItem( row );
         }
@@ -784,9 +784,9 @@ namespace sw::editor
         {
             for ( const SequenceItemType type : EnumRange<SequenceItemType>{} )
             {
-                if ( EditorWidgets::drawSelectable( { getEnumName( type ), false } ) )
+                if ( EditorWidgets::drawSelectable( { EnumNameCache::getEnumName( type ), false } ) )
                 {
-                    const optional<int32> added = _document.addItem( type, getEnumName( type ) );
+                    const optional<int32> added = _document.addItem( type, EnumNameCache::getEnumName( type ) );
                     if ( added.has_value() )
                         _document.selectItem( *added );
                 }
@@ -835,12 +835,12 @@ namespace sw::editor
                 if ( pInfo == nullptr )
                     continue;
                 fixed_string<constant::buffer::kMax64> label;
-                formatTruncated( label, "+ %# Track", pInfo->_pNamePrefix );
+                formatstring( label, "+ %# Track", pInfo->_pNamePrefix );
                 const EditorButtonDesc addDesc{ EditorButtonType::Text, label.c_str() };
                 const bool             bAdd = typeIndex > 0 ? EditorWidgets::drawInlineButton( addDesc ) : EditorWidgets::drawButton( addDesc ); // 첫 단추는 새 줄에서 시작한다
                 if ( bAdd )
                     addKeyTrack( type );
-                EditorAutomationTags::recordFormat( "sequencer.addTrack.%#", getEnumName( type ) );
+                EditorAutomationTags::recordFormat( "sequencer.addTrack.%#", EnumNameCache::getEnumName( type ) );
                 if ( EditorWidgets::isTooltipHovered() )
                     EditorWidgets::showTooltip( SW_LOCKEYFORMAT( "EditorSequencer", "AddTrackTipFormat", TextArgumentList().addText( "type", pInfo->_pNamePrefix ) ).c_str() );
             }

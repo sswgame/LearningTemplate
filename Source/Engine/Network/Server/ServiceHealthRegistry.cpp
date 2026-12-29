@@ -6,7 +6,7 @@
 
 namespace sw
 {
-    const utf8* toString( HealthState state )
+    const utf8* ServiceHealthRegistry::toString( HealthState state )
     {
         switch ( state )
         {
@@ -96,7 +96,7 @@ namespace sw
             outText += "check ";
             outText += check._name;
             outText.push_back( ' ' );
-            outText += toString( check._state );
+            outText += ServiceHealthRegistry::toString( check._state );
             if ( check._detail.empty() == false )
             {
                 outText.push_back( ' ' );

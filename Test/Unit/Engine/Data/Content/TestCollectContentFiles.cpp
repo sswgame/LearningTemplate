@@ -14,7 +14,7 @@ using namespace sw;
 /** @brief [CollectContentFilesTest] 콘텐츠 훑기는 배포 · 개발 전용 폴더만 본다 — 임포트 원본(`raw`) · 작업 도메인 · 종류 폴더 밖의 파일은 들지 않는다 */
 SW_TEST_CASE( CollectContentFilesTest, ListsOnlyAuthoredAndDevelopmentFolders )
 {
-    const AbsolutePath root          = test::makeScratchPath( "Content" );
+    const AbsolutePath root          = test::TestRunner::makeScratchPath( "Content" );
     const string_view  scratchDomain = AssetPaths::getDomainName( AssetDomainRole::Scratch );
     for ( const string_view path : { "game/hub/resource/maps/hub/a.scene.xml", "game/hub/dlc/winter/resource/maps/b.scene.xml", "engine/dev/maps/c.scene.xml",
                                      "engine/raw/maps/source.scene.xml", "engine/maps/typeless.scene.xml" } )
@@ -47,7 +47,7 @@ SW_TEST_CASE( CollectContentFilesTest, DomainlessFolderListsEveryDomain )
 SW_TEST_CASE( CollectContentFilesTest, ProjectDomainsAreTheOnesWithAFolder )
 {
     // 공용 팩(engine · common · editor) 밖의 도메인만이고, 폴더가 없는 도메인은 나열에 없다(실패가 아니다).
-    const AbsolutePath root = test::makeScratchPath( "Content" );
+    const AbsolutePath root = test::TestRunner::makeScratchPath( "Content" );
     for ( const string_view folder : { "game/hub/resource/maps/alpha", "game/hub/dlc/winter/dev/maps", "engine/resource/maps", "engine/dev/maps", "game/other/resource/maps" } )
     {
         SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( folder ) ).has_value() );
@@ -90,7 +90,7 @@ SW_TEST_CASE( CollectContentFilesTest, AssetIDAndDiskPlaceRoundTrip )
         const utf8* _pAssetID;
         const utf8* _pRelative; ///< 콘텐츠 뿌리 기준
     };
-    const AbsolutePath root = test::makeScratchPath( "Content" );
+    const AbsolutePath root = test::TestRunner::makeScratchPath( "Content" );
     const Place        places[]{
         {        "engine/maps/a.xml",              "engine/resource/maps/a.xml"},
         {    "dev/engine/maps/a.xml",                   "engine/dev/maps/a.xml"},
@@ -122,7 +122,7 @@ SW_TEST_CASE( CollectContentFilesTest, AssetIDAndDiskPlaceRoundTrip )
 SW_TEST_CASE( CollectContentFilesTest, AssetIDsAreRootRelativeWithSlashes )
 {
     // 에셋 id 목록은 루트 상대 · `/` 구분이고, 루트가 없으면 빈 목록이다(실패가 아니다).
-    const AbsolutePath root = test::makeScratchPath( "Content" );
+    const AbsolutePath root = test::TestRunner::makeScratchPath( "Content" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( AssetPaths::joinContentPath( root, "game/materials/hub/a.matgraph" ), "{}" ).has_value() );
     vector<string> ids;
     SW_REQUIRE_TRUE( AssetPaths::collectContentAssetIDs( root, ".matgraph", ids ) );

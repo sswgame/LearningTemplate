@@ -47,7 +47,7 @@ namespace sw
             if ( type._floatStateCount > 0 )
                 value.appendFormat( "  value %#", circuit.getActuatorValue( node ) );
             fixed_string<constant::buffer::kMax128> label;
-            formatTruncated( label, "%# (%#)", circuit.getNodeID( node ).c_str(), type._name.c_str() );
+            formatstring( label, "%# (%#)", circuit.getNodeID( node ).c_str(), type._name.c_str() );
             writer.addLine( label.view(), value.view() );
         }
         vector<GimmickOutputTransition> transitions;

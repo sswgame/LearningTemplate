@@ -138,7 +138,7 @@ namespace
                 {
                     hashed_string&                          label = *static_cast<hashed_string*>( pValue );
                     fixed_string<constant::buffer::kMax256> text;
-                    formatTruncated( text, "%#x", label.c_str() );
+                    formatstring( text, "%#x", label.c_str() );
                     label = hashed_string( text.c_str() );
                     return true;
                 }
@@ -156,8 +156,8 @@ namespace
                 case ReflectBuiltinIndex::kTagID:
                 {
                     TagID&     tag   = *static_cast<TagID*>( pValue );
-                    const bool bTest = tag == test::declareTestTag( "Test.StateHash.First" );
-                    tag              = test::declareTestTag( bTest ? "Test.StateHash.Second" : "Test.StateHash.First" );
+                    const bool bTest = tag == test::TestRunner::declareTestTag( "Test.StateHash.First" );
+                    tag              = test::TestRunner::declareTestTag( bTest ? "Test.StateHash.Second" : "Test.StateHash.First" );
                     return true;
                 }
                 default:
@@ -202,7 +202,7 @@ namespace
             (void)StateIO::readStateValue( prop._pStateValue, pValue, bytes.data(), bytes.size() ); // 거절한 코덱이 반쯤 쓴 값을 되돌린다
         }
         // 빈 목록 · 초기화 전 객체는 바이트 하나로는 다른 값이 되지 않는다. 그 형식의 테스트가 등록한 견본 값으로 채운다(`SW_TEST_STATE_SAMPLE`).
-        const test::StateSample* pSample = test::findStateSample( typeName.view() );
+        const test::StateSample* pSample = test::StateSample::findStateSample( typeName.view() );
         if ( pSample == nullptr )
             return false;
         pSample->_pFill( pValue );

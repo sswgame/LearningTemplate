@@ -64,7 +64,7 @@ namespace sw
         void setEnum( E value )
         {
             static_assert( std::is_enum_v<E>, "setEnum takes an ENUM() enum" );
-            setEnumValue( typeFullyQualifiedName<E>(), static_cast<int64>( value ) );
+            setEnumValue( ReflectTypeName::typeFullyQualifiedName<E>(), static_cast<int64>( value ) );
         }
         /** @brief 게터 값 하나를 씁니다. 열거는 이름(`setEnum`), 수 · bool 은 수입니다(컴포넌트 · 패널 게터 감시 값이 함께 씁니다). */
         template <typename TValue>

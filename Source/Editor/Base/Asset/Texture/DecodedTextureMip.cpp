@@ -104,7 +104,7 @@ namespace sw::editor
             const HRESULT         hr = DirectX::Decompress( compressed, static_cast<DXGI_FORMAT>( *decodedNumber ), scratch );
             if ( FAILED( hr ) )
             {
-                SW_LOG_ERROR_ID( "DecodedTextureMip.DecompressFailed", "밉 %# (%#) 을 풀지 못했다: 0x%#", mip, pRow->_pName, Fmt( static_cast<uint32>( hr ), Format( 8, Format::Padding::Zero ).hex() ) );
+                SW_LOG_ERROR_ID( "DecodedTextureMip.DecompressFailed", "밉 %# (%#) 을 풀지 못했다: 0x%08x", mip, pRow->_pName, static_cast<uint32>( hr ) );
                 return false;
             }
             const DirectX::Image& plain = *scratch.GetImage( 0, 0, 0 );

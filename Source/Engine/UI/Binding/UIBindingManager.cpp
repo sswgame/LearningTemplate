@@ -103,7 +103,7 @@ namespace sw
                     return unexpected( Error{ ErrorType::InvalidArgument, "a binding option has no value", key } );
                 if ( key == "mode" )
                 {
-                    const optional<UIBindingMode> mode = tryParseEnum<UIBindingMode>( value );
+                    const optional<UIBindingMode> mode = EnumNameCache::tryParseEnum<UIBindingMode>( value );
                     if ( mode.has_value() == false )
                         return unexpected( Error{ ErrorType::InvalidArgument, "unknown binding mode (OneWay, TwoWay - case-sensitive)", value } );
                     outExpression._mode = *mode;
@@ -301,7 +301,7 @@ namespace sw
             sourceType           = binding._source._type;
             sourceTypeName       = binding._source.getLeafTypeName();
             // 뷰모델의 글 칸은 표의 글(키 · 현지화 메시지 · 표에 없는 글)이라 묶은 글 위젯이 푼다 — 문서의 `_bLocalized` 가 덮지 않는다(언리얼 FText 바인딩).
-            TextWidget* pText      = castTo<TextWidget>( pWidget );
+            TextWidget* pText      = TypeCastUtil::castTo<TextWidget>( pWidget );
             const bool  bTableText = sourceType == ReflectBuiltinType::Text && binding._target.getLeafProperty()._name == TextWidget::getTextPropertyName().get();
             if ( pText != nullptr && bTableText )
                 pText->setLocalized( true );
@@ -316,9 +316,9 @@ namespace sw
             {
                 return unexpected( Error{ ErrorType::InvalidArgument, "the converter does not take the source type", pConverter->_name.c_str() }
                                        .appendDetail( " takes " )
-                                       .appendDetail( getEnumName( pConverter->_inputType ) )
+                                       .appendDetail( EnumNameCache::getEnumName( pConverter->_inputType ) )
                                        .appendDetail( ", the source is " )
-                                       .appendDetail( getEnumName( sourceType ) ) );
+                                       .appendDetail( EnumNameCache::getEnumName( sourceType ) ) );
             }
             binding._converter = *pConverter;
             sourceType         = pConverter->_outputType;
@@ -327,11 +327,11 @@ namespace sw
             sourceType = ReflectBuiltinType::Text;
         if ( UIBindingManagerInternal::canBind( sourceType, sourceTypeName, binding._target ) == false )
         {
-            return unexpected( Error{ ErrorType::InvalidArgument, "cannot bind the source to the field without a converter", getEnumName( sourceType ) }
+            return unexpected( Error{ ErrorType::InvalidArgument, "cannot bind the source to the field without a converter", EnumNameCache::getEnumName( sourceType ) }
                                    .appendDetail( " '" )
                                    .appendDetail( sourceTypeName.c_str() )
                                    .appendDetail( "' to " )
-                                   .appendDetail( getEnumName( binding._target._type ) )
+                                   .appendDetail( EnumNameCache::getEnumName( binding._target._type ) )
                                    .appendDetail( " '" )
                                    .appendDetail( binding._target.getLeafTypeName().c_str() )
                                    .appendDetail( "'" ) );

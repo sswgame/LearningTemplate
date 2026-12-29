@@ -23,7 +23,7 @@ using namespace sw::editor;
  */
 SW_TEST_CASE( BehaviorTreeEditModelTest, VariantSavesOnlyItsDifference )
 {
-    sw::test::declareTestFlags( { "rested", "x" } ); // `flag.set` 잎이 쓰는 플래그
+    sw::test::TestRunner::declareTestFlags( { "rested", "x" } ); // `flag.set` 잎이 쓰는 플래그
     const test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "base.bt.xml" ), R"XML(<BehaviorTree>
   <Selector id="root" name="Root">

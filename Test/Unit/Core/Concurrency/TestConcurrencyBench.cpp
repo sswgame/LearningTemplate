@@ -176,7 +176,7 @@ SW_TEST_CASE( ConcurrencyBenchTest, LogWriteCost, ._pTags = "bench", ._pDisabled
         for ( const int32 lineCount : kLineCounts )
         {
             ConsoleLogOutput::setMuted( true ); // 줄을 테스트 출력에 쏟지 않는다. 파일에는 쓴다
-            AsyncLogBackend logger( test::makeScratchPath( "concurrency_bench.log" ) );
+            AsyncLogBackend logger( test::TestRunner::makeScratchPath( "concurrency_bench.log" ) );
             logger.initialize();
             const int64 writeNanos = Internal::measure( threadCount, lineCount, [&logger]( int32 count )
             {

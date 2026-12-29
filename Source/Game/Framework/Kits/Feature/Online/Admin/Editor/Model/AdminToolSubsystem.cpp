@@ -64,7 +64,7 @@ namespace sw::editor
         if ( opened.has_value() == false )
         {
             useFake();
-            const string reason = toString( opened.error() );
+            const string reason = StringUtil::toString( opened.error() );
             _statusLine         = SW_LOCKEYFORMAT( "EdPlugin", "AdminConnectFailed", TextArgumentList().addText( "reason", reason ) );
             return opened;
         }
@@ -339,7 +339,7 @@ namespace sw::editor
         if ( reply._errorCode != OnlineError::kOk )
             line.appendFormat( "%#: %# (%#)", AdminToolSubsystem::getMethodName( reply._method ), OnlineError::getName( reply._errorCode ), reply._errorCode ); // 공통 범주(권한 · 형식 · 장애)는 업무 결과가 없다
         else
-            line.appendFormat( "%#: %#", AdminToolSubsystem::getMethodName( reply._method ), getEnumName( reply._reply._result ) );
+            line.appendFormat( "%#: %#", AdminToolSubsystem::getMethodName( reply._method ), EnumNameCache::getEnumName( reply._reply._result ) );
         return line.toString();
     }
 
@@ -459,11 +459,10 @@ namespace sw::editor
     {
         // 서버가 준 값이다 - 1970 앞의 시각에도 음수 칸이 나오지 않게 하루 안으로 접는다.
         const int64                             secondOfDay = ( time.count() / constant::time::kMillisecondsPerSecond % constant::time::kSecondsPerDay + constant::time::kSecondsPerDay ) % constant::time::kSecondsPerDay;
-        const Format                            twoDigits( 2, Format::Padding::Zero ); // 예전에는 채움 없이 "9:5:7" 이었다
         StringBuilder<constant::buffer::kMax32> text;
-        text.appendFormat( "%#:%#:%#", Fmt( static_cast<int32>( secondOfDay / constant::time::kSecondsPerHour ), twoDigits ),
-                           Fmt( static_cast<int32>( secondOfDay % constant::time::kSecondsPerHour / constant::time::kSecondsPerMinute ), twoDigits ),
-                           Fmt( static_cast<int32>( secondOfDay % constant::time::kSecondsPerMinute ), twoDigits ) );
+        text.appendFormat( "%02d:%02d:%02d", static_cast<int32>( secondOfDay / constant::time::kSecondsPerHour ),
+                           static_cast<int32>( secondOfDay % constant::time::kSecondsPerHour / constant::time::kSecondsPerMinute ),
+                           static_cast<int32>( secondOfDay % constant::time::kSecondsPerMinute ) );
         return text.toString();
     }
 
@@ -500,7 +499,7 @@ namespace sw::editor
     const utf8* AdminToolSubsystem::getMethodName( uint16 method )
     {
         const int32 index = AdminMethod::toIndex( method );
-        return index < 0 ? "Unknown" : getEnumName( static_cast<AdminMethodID>( index ) ); // 표 밖 번호는 제공자가 kInvalidRequest 로 돌려준 것이다
+        return index < 0 ? "Unknown" : EnumNameCache::getEnumName( static_cast<AdminMethodID>( index ) ); // 표 밖 번호는 제공자가 kInvalidRequest 로 돌려준 것이다
     }
 
     namespace

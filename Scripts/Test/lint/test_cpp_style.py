@@ -488,12 +488,11 @@ class FreeFunctionTest(unittest.TestCase):
         self.assertEqual(self.names("    void Reset( Foo& foo );"), ["Reset"], "대문자로 시작하는 이름")
         self.assertEqual(self.names("    template <typename T>\n    inline T* find( const Foo& foo )\n    {\n        return nullptr;\n    }"), ["find"])
         self.assertEqual(self.names("    inline void reset( Foo& foo ) {}", "Source/X/A.inl"), ["reset"])
-        self.assertEqual(self.names("    struct ModeInfo\n    {\n        int32 _x;\n    };\n    bool isLit( Mode mode );"), ["isLit"], "딸린 형식이 있는 열거는 그 형식의 멤버다")
+        self.assertEqual(self.names("    bool isLit( Mode mode );\n    const utf8* toString( Mode mode );"), ["isLit", "toString"], "열거만 다루는 함수도 형식의 멤버다")
 
     def test_exempt_shapes_pass(self) -> None:
         self.assertEqual(self.names("    struct Foo\n    {\n        static void run();\n        friend bool operator==( const Foo& a, const Foo& b );\n    };"), [])
-        self.assertEqual(self.names("    bool operator==( const Foo& a, const Foo& b );\n    string toString( const Foo& foo );\n    void swap( Foo& a, Foo& b );"), [])
-        self.assertEqual(self.names("    bool isLit( Mode mode );"), [], "딸린 형식이 없는 열거만의 함수")
+        self.assertEqual(self.names("    bool operator==( const Foo& a, const Foo& b );\n    string to_string( const Foo& foo );\n    void swap( Foo& a, Foo& b );"), [])
         self.assertEqual(self.names("    inline void Foo::run()\n    {\n    }", "Source/X/A.inl"), [], "멤버의 바깥 정의")
         self.assertEqual(self.names("    void reset( Foo& foo );", "Source/X/A.cpp"), [], ".cpp 는 규칙 3 이 본다")
 

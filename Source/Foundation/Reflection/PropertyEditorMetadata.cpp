@@ -28,8 +28,8 @@ namespace sw
             /** @brief 그 대상에 없는 칸입니다 — 생성기가 낸 줄과 엔진 메타데이터 구조가 어긋났다. */
             [[noreturn]] static void failUnknownField( const EditorMetadataRow& row )
             {
-                reportFatalError( "Editor metadata row of '%#' has field %# that its target %# does not carry - the generator and PropertyEditorMetadata.h disagree",
-                                  row._pName != nullptr ? row._pName : "(type)", static_cast<uint32>( row._field ), static_cast<uint32>( row._target ) );
+                FatalFormat::reportFatalError( "Editor metadata row of '%#' has field %# that its target %# does not carry - the generator and PropertyEditorMetadata.h disagree",
+                                               row._pName != nullptr ? row._pName : "(type)", static_cast<uint32>( row._field ), static_cast<uint32>( row._target ) );
             }
 
             /** @brief 타입 · 프로퍼티 · 함수 · 열거자가 함께 든 표시 이름 · 툴팁 · 커스텀 메타 칸을 넣습니다. 그 칸이 아니면 false 입니다. */

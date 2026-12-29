@@ -135,7 +135,7 @@ SW_TEST_CASE( RaisingTest, ContentRuleGatesForm )
     ContentRuleDef               rule;
     rule._id           = hashed_string( "evolution" );
     rule._defaultValue = 0;
-    rule._flag         = test::declareTestFlag( "rules.evolution" );
+    rule._flag         = test::TestRunner::declareTestFlag( "rules.evolution" );
     test::ReflectedFieldRead::edit<vector<ContentRuleDef>>( *pRules, "_rules" ).push_back( rule );
     test::ReflectedMethod<void()>::call( *pRules, "mirrorFlags" );
 

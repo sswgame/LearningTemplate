@@ -26,7 +26,7 @@ namespace sw
 
     class GameObjectManager;
 
-    /** @brief 표면 종류를 정한 형식입니다(진단 표시용 — 이름은 `getEnumName`). */
+    /** @brief 표면 종류를 정한 형식입니다(진단 표시용 — 이름은 `EnumNameCache::getEnumName`). */
     ENUM()
     enum class SurfaceSource : uint8
     {

@@ -632,7 +632,7 @@ namespace sw
                 {
                     const bool                             bReceived = flow._direction == NetFlowDirection::Receive;
                     fixed_string<constant::buffer::kMax64> flowName;
-                    formatTruncated( flowName, "%#%#", bReceived ? "recv " : "send ", makeHexText( flow._type, 2 ) );
+                    formatstring( flowName, "%#%#", bReceived ? "recv " : "send ", makeHexText( flow._type, 2 ) );
                     beginTraceEvent( writer, flowName.view(), "net", "X" );
                     writeTraceEventThread( writer, pid, tid );
                     writeTraceTimestamp( writer, flow._nanos );

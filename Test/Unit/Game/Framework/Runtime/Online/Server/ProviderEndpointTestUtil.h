@@ -28,7 +28,7 @@ namespace sw::test
         template <typename TPoll, typename TDone>
         [[nodiscard]] static bool pollUntil( TPoll&& poll, TDone&& isDone )
         {
-            return waitUntil( [&poll, &isDone]()
+            return TestRunner::waitUntil( [&poll, &isDone]()
             {
                 if ( isDone() )
                     return true;
@@ -40,7 +40,7 @@ namespace sw::test
         /** @brief 케이스 폴더에 글 파일 하나를 쓰고 절대 경로를 돌려줍니다(제공자 파일 · 신뢰 PEM). */
         [[nodiscard]] static string writeScratchText( string_view name, string_view text )
         {
-            AbsolutePath path = makeScratchPath( name );
+            AbsolutePath path = TestRunner::makeScratchPath( name );
             SW_EXPECT_TRUE( FileUtil::writeFile( path, text ).has_value() );
             return path.str();
         }

@@ -160,7 +160,7 @@ namespace sw
                 ReflectedValue          returned;
                 const ReflectCallResult result = ReflectionInvoke::callWithText( *target._pFunction, target._pInstance, arguments, &returned, first );
                 if ( result != ReflectCallResult::Ok )
-                    return DevCommandFailure::makeFormat( "%#: %#", entry._name, getEnumName( result ) );
+                    return DevCommandFailure::makeFormat( "%#: %#", entry._name, EnumNameCache::getEnumName( result ) );
                 return DevCommandReply::fromReflectedReturn( entry._name, returned );
             }
 
@@ -182,7 +182,7 @@ namespace sw
                 const ReflectCallResult result = ReflectionInvoke::callWithText( *target._pFunction, target._pInstance, arguments, &outReturned );
                 if ( result != ReflectCallResult::Ok )
                 {
-                    outValue.setText( makeProblem( "%# could not be called: %#", entry._name, getEnumName( result ) ) );
+                    outValue.setText( makeProblem( "%# could not be called: %#", entry._name, EnumNameCache::getEnumName( result ) ) );
                     return false;
                 }
                 if ( outReturned.isEmpty() )

@@ -238,7 +238,7 @@ SW_TEST_CASE( TamingTest, EvolutionSelectionAndRejectedData )
     {
         static constexpr const utf8* kPrefabs = "creaturePrefab=\"dev/editor/prefabs/gameplay/taming_wolf.prefab.xml\" controllerPrefab=\"dev/editor/prefabs/gameplay/tamed_controller.prefab.xml\" food=\"taming_meat\"";
         fixed_string<1024> text;
-        (void)formatTruncated( text, "<Taming><Species id=\"cub\" %#>%#</Species><Species id=\"grown\" %#/></Taming>", kPrefabs, pEvolve, kPrefabs );
+        (void)formatstring( text, "<Taming><Species id=\"cub\" %#>%#</Species><Species id=\"grown\" %#/></Taming>", kPrefabs, pEvolve, kPrefabs );
         return text;
     };
 

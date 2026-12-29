@@ -339,7 +339,7 @@ namespace sw
     const IShaderBytecodeProvider& ShaderCacheSubsystem::getProvider() const
     {
         if ( _pProvider == nullptr )
-            reportFatalError( "ShaderCacheSubsystem is used before initialize chose the bytecode provider (cooked or live)" );
+            FatalFormat::reportFatalError( "ShaderCacheSubsystem is used before initialize chose the bytecode provider (cooked or live)" );
         return *_pProvider;
     }
 

@@ -13,7 +13,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 - 쓰는 곳이 하나면 새 형식 · 래퍼 · 기반 가상을 만들지 않는다(형식 방어 장치는 예외). 호출자가 하나인 래퍼는 기존 함수의 꼴을 바꾼다.
 - 정책 값은 Config JSON 에 둔다(없으면 오류, "Constants" 의 폴백 금지). 개발 전용은 `Config/Dev/`, 웹 제한은 웹 전용 깃발, 외부 라이브러리 수정은 vcpkg overlay.
 - 사용자가 세운 구조를 뒤집기 전에 `git log -S` 로 이유를 찾는다. 뒤집을지는 CLAUDE.md 원칙 3 대로 상용 엔진과 견줘 정하고 이유를 남긴다.
-- 값을 다루는 함수는 그 타입의 멤버다([Helpers](#helpers)). `Util` 은 주인 없는 것만 받고, 정적 전용 클래스는 주인 타입 멤버로 옮겨 없앤다(예외: STL 교체 대상 컨테이너 · 문자열 `StringUtil` 류, 기본형, 서드파티, 층을 거스르는 의존). 서식 함수는 자유 함수 `formatstring` · `formatTruncated` · `formatInto` 이고 `fixed_string` 멤버로 감싸지 않는다(사용자 결정).
+- 값을 다루는 함수는 그 타입의 멤버다([Helpers](#helpers)). `Util` 은 주인 없는 것만 받고, 정적 전용 클래스는 주인 타입 멤버로 옮겨 없앤다(예외: STL 교체 대상 컨테이너 · 문자열 `StringUtil` 류, 기본형, 서드파티, 층을 거스르는 의존). 서식 함수는 자유 함수 `formatstring` 하나이고 `fixed_string` 멤버로 감싸지 않는다. 잘림 · 쓴 길이는 반환값 `FormatResult` 로 받는다(사용자 결정).
 - 밖에서 안 쓰는 private 정적 함수 · 도우미 형식은 `.cpp` 에 둔다([Internal 규칙](#internal-규칙)). 오래 살고 인스턴스가 적은 클래스는 pimpl(헤더를 `.cpp` 하나만 include 하면 숨길 것이 없어 두지 않는다). `Impl` 은 데이터와 공개 함수 여럿이 쓰는 도움 함수만 갖고, 공개 함수 몸통은 바깥 클래스에 한 번 적는다(`Impl` 의 같은 이름 함수로 넘기기만 하지 않는다). 컴포넌트 · 값 형식 · 매 프레임 많은 것 · 템플릿은 헤더에 둔다.
 - `.cpp` 의 `REFLECT` 도 된다. 안 되는 것: `.cpp` 안 `ENUM(Flags)` 연산자, 아래 층 `.cpp` 의 `REFLECT` 형식(생성 inl 이 `Engine/World/Object/GeneratedCodeIncludes.h` 를 include 해 층 가드에 걸린다, `layers` 강제). 열거만 있는 `.cpp` 는 된다.
 - 여러 층에 같은 일이 있으면 의존이 허락하는 한 Engine · Core 로 올려 하나로 만든다(개발 전용 · 위 층 개념은 제외).
@@ -62,8 +62,8 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 - 정적 등록 표는 `RegistrationList` · `RegistrationSlot<T>` 와 `SW_DEFINE_*` / `SW_STATIC_REGISTRATION` 으로 두고 모듈 언로드 때 지운다. 캐시한 읽기는 `getGeneration()` 을 견준다.
 - 이름 키 레지스트리는 빈 이름 · 중복 이름을 제 `if` 로 검사하지 않고 `RegistrationList`(순서를 받는 생성자는 이름 필수, 값을 보관하면 `addOwnedLogged` · 덮기는 `addOverride`) · `NamedEntryRegistry<T>` 에 맡기며 호출자가 `add` 결과를 보고한다. XML 의 같은 종류 id 중복은 오류.
 - 구독은 `RegistrationList::subscribe` · `SubscriptionList<T*>` · `MulticastDelegate`. id 를 다시 주소로 바꾸지 않는다. 델리게이트는 `SW_DELEGATE_FUNCTION` · `SW_DELEGATE_METHOD` · `SW_DELEGATE_LAMBDA` 로 붙이고(`cpp-style` 강제) 꺾쇠 안에 쉼표가 있으면 `SW_DECLARE_DELEGATE` 별칭을 쓴다.
-- 이어 갈 수 없으면 `reportFatalError( "...%#", value )`(로그 층 아래는 `SW_LOW_LEVEL_FATAL`). `std::abort()` 금지.
-- 그래픽스 장치 결과는 버리지 않는다: `isVkSuccess` / `isHrSuccess`, `requireVk` / `requireHr`, 주석을 붙인 `FAILED()`(SDK 형식은 `[[nodiscard]]` 를 못 붙이므로 검토가 지킨다).
+- 이어 갈 수 없으면 `FatalFormat::reportFatalError( "...%#", value )`(로그 층 아래는 `SW_LOW_LEVEL_FATAL`). `std::abort()` 금지.
+- 그래픽스 장치 결과는 버리지 않는다: `VulkanRHIUtil::isVkSuccess` · `requireVk`, `D3DInfoQueueUtil::isHrSuccess` · `requireHr`, 주석을 붙인 `FAILED()`(SDK 형식은 `[[nodiscard]]` 를 못 붙이므로 검토가 지킨다).
 
 ## Constants
 
@@ -114,8 +114,8 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 먼저 주인 타입을 찾는다. 첫 "예" 에서 멈춘다.
 
 1. **주인 우선**: 한 형식의 데이터나 불변식을 다루는 함수는 그 형식의 멤버(필요하면 `static` / `private`)다. 데이터 형식 옆의 정적 전용 형식이나 `vector<T>` 함수도 그 형식에 속한다(`cpp-style` 규칙 4). 정적 함수가 바꾸는 `.cpp` 상태 구조체는 클래스로(규칙 10). 열거라도 딸린 형식(`XxxInfo` · `XxxDesc` · `XxxTable` · 설정 구조체)이 있으면 조회 · 판정은 그 형식의 정적 함수(`RenderViewModeInfo::find`).
-   - 자유 함수는 넷뿐: (1) 딸린 형식이 없는 열거만의 함수(`findKeyByName`, 빈 형식이나 `XxxUtil` 을 새로 만들지 않는다), (2) 고칠 수 없는 형식(std · 기본형 · 서드파티), (3) ADL · 연산자 자리(`operator` · `swap` · `hash` · `begin`/`end` · `toString`), (4) 우리 형식 둘이 대등한 연산(주인을 정한 선례가 있으면 그쪽).
-   - 헤더의 그 밖 자유 함수는 `cpp-style` 규칙 33 이 막는다. (2) · (4) 와 서비스 창구 · 언어 시설(`castTo` 류)은 예외 `_freeFunction` 에 까닭을 적는다. 주인 헤더가 의존을 볼 수 없으면(층 · 포함 방향) 옮기지 않고 까닭을 주석에 적는다.
+   - 헤더에 남는 자유 함수는 넷뿐이다(사용자 결정 2026-12-29): 연산자, std 와 바꿔 끼우는 이름(`swap` · `begin`/`end` · `to_string` · `make_shared` 류), 셰이더와 같이 읽는 이름(`ShaderInterop.h`), `formatstring`. 열거만 다루는 조회 · `toString`, 고칠 수 없는 형식(std · 기본형 · SDK)을 받는 함수, 언어 시설(`castTo` 류)도 이미 있는 가장 가까운 형식의 static 멤버로 둔다. 그러려고 새 `XxxUtil` 을 만들지 않는다.
+   - 그 밖은 `cpp-style` 규칙 33 이 막는다. 서비스 창구와 모듈 진입점은 예외 `_freeFunction` 에 까닭을 적는다(`extern "C"` 함수는 멤버가 될 수 없어 보지 않는다). 주인 헤더가 의존을 볼 수 없으면(층 · 포함 방향) 옮기지 않고 까닭을 주석에 적는다.
 2. **주인 없음, TU 여럿**: 헤더의 `XxxUtil` 정적 구조체(`Internal` 이 아니다). 이름의 정본은 이 줄이다. 도메인 명사 하나로 된 기존 묶음(`Memory` · `AssetPaths`)은 두되 새로 만들지 않는다.
 3. **주인 없음, `.cpp` 하나**: 그 파일의 익명 네임스페이스(안의 꼴은 [Internal 규칙](#internal-규칙)).
 

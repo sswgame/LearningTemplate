@@ -289,7 +289,7 @@ SW_TEST_CASE( StreamNetTransportTest, PlatformHalfOpenConnectionClosesAtHandshak
     };
     auto runUntil = [&]( auto&& predicate )
     {
-        return test::waitUntil( [&]()
+        return test::TestRunner::waitUntil( [&]()
         {
             if ( predicate() )
                 return true;

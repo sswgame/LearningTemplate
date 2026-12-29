@@ -140,7 +140,7 @@ namespace sw
                 {
                     const RenderViewCullStats&             view = views[index];
                     fixed_string<constant::buffer::kMax64> label;
-                    formatTruncated( label, "%# %#", getEnumName( view._type ), view._index );
+                    formatstring( label, "%# %#", EnumNameCache::getEnumName( view._type ), view._index );
                     writer.addLineFormat( label.view(), "%# drawn, %# frustum, %# occluded", view._visibleInstances, view._frustumCulled, view._occluded );
                 }
             }
@@ -159,7 +159,7 @@ namespace sw
                 {
                     const bool                             bOver = summary._budget._usageBytes > summary._budget._budgetBytes;
                     fixed_string<constant::buffer::kMax64> text;
-                    formatTruncated( text, "%.1f / %.1f MB", DebugHUDSectionWriter::toMegabytes( summary._budget._usageBytes ), DebugHUDSectionWriter::toMegabytes( summary._budget._budgetBytes ) );
+                    formatstring( text, "%.1f / %.1f MB", DebugHUDSectionWriter::toMegabytes( summary._budget._usageBytes ), DebugHUDSectionWriter::toMegabytes( summary._budget._budgetBytes ) );
                     writer.addLine( "driver usage / budget", text.view(), bOver ? DebugHUDLineStyle::Warning : DebugHUDLineStyle::Neutral );
                 }
                 if ( summary._bOutsideKnown != SW_FALSE )
@@ -168,7 +168,7 @@ namespace sw
                 {
                     const RHIMemoryTypeStats stats = tracker.getStats( type );
                     if ( stats._liveCount + stats._unknownSizeCount > 0 )
-                        writer.addLineFormat( getEnumName( type ), "%.1f MB (%#)", DebugHUDSectionWriter::toMegabytes( stats._liveBytes ), stats._liveCount + stats._unknownSizeCount );
+                        writer.addLineFormat( EnumNameCache::getEnumName( type ), "%.1f MB (%#)", DebugHUDSectionWriter::toMegabytes( stats._liveBytes ), stats._liveCount + stats._unknownSizeCount );
                 }
                 vector<RHIMemoryResourceEntry> allocations;
                 tracker.collectResources( allocations );
@@ -176,7 +176,7 @@ namespace sw
                 for ( size_t index = 0; index < writer.getShownCount( allocations.size(), kMaxGPUAllocations ); ++index )
                 {
                     const RHIMemoryResourceEntry& allocation = allocations[index];
-                    writer.addLineFormat( allocation._label.empty() ? string_view{ "(unnamed)" } : string_view{ allocation._label }, "%.1f MB %#", DebugHUDSectionWriter::toMegabytes( allocation._bytes ), getEnumName( allocation._type ) );
+                    writer.addLineFormat( allocation._label.empty() ? string_view{ "(unnamed)" } : string_view{ allocation._label }, "%.1f MB %#", DebugHUDSectionWriter::toMegabytes( allocation._bytes ), EnumNameCache::getEnumName( allocation._type ) );
                 }
             }
 
@@ -192,7 +192,7 @@ namespace sw
                 for ( size_t index = 0; index < writer.getShownCount( targets.size(), kMaxRenderTargets ); ++index )
                 {
                     const RenderTargetInfo& target = targets[index];
-                    writer.addLineFormat( target._name, "%# x %# %# by %#", target._width, target._height, getEnumName( target._format ), target._producers.empty() ? "-" : target._producers.back().c_str() );
+                    writer.addLineFormat( target._name, "%# x %# %# by %#", target._width, target._height, EnumNameCache::getEnumName( target._format ), target._producers.empty() ? "-" : target._producers.back().c_str() );
                 }
             }
 
@@ -209,7 +209,7 @@ namespace sw
                 {
                     const MaterialChangeRecord&             record = records[index];
                     fixed_string<constant::buffer::kMax128> label;
-                    formatTruncated( label, "%# %# %#", getEnumName( record._type ), record._ownerName.c_str(), record._name.c_str() );
+                    formatstring( label, "%# %# %#", EnumNameCache::getEnumName( record._type ), record._ownerName.c_str(), record._name.c_str() );
                     writer.addLineFormat( label.view(), "%# -> %# x%#", record._previous.c_str(), record._current.c_str(), record._count );
                     writer.addLine( "  by", pHistory->findCaller( record._stack ) );
                 }

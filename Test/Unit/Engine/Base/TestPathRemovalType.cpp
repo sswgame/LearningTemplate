@@ -58,8 +58,8 @@ struct PathRemovalTypeTestInternal
         const bool           bFolder = type == engine::PathRemovalType::Folder;
         vector<AbsolutePath> bulks;
         vector<AbsolutePath> oneList;
-        makeSet( test::makeScratchPath( pBulkName ), count, bFolder, bulks );
-        makeSet( test::makeScratchPath( pOneName ), count, bFolder, oneList );
+        makeSet( test::TestRunner::makeScratchPath( pBulkName ), count, bFolder, bulks );
+        makeSet( test::TestRunner::makeScratchPath( pOneName ), count, bFolder, oneList );
         SW_REQUIRE_EQUAL( size_t( count ), bulks.size() );
         SW_REQUIRE_EQUAL( size_t( count ), oneList.size() );
         if ( bReadOnlyFirst )
@@ -112,7 +112,7 @@ SW_TEST_CASE( PathRemovalTest, CountsEveryRemovedPathAndResizesTheOutput )
 {
     const uint32         count = 64;
     vector<AbsolutePath> paths;
-    PathRemovalTypeTestInternal::makeSet( test::makeScratchPath( "SwPathRemovalCount" ), count, false, paths );
+    PathRemovalTypeTestInternal::makeSet( test::TestRunner::makeScratchPath( "SwPathRemovalCount" ), count, false, paths );
     vector<uint8> removedList( 5, SW_FALSE ); // 길이가 다른 앞선 값
     SW_EXPECT_EQUAL( count, engine::PathRemovalUtil::removePaths( span<const AbsolutePath>( paths ), engine::PathRemovalType::File, removedList ) );
     SW_REQUIRE_EQUAL( size_t( count ), removedList.size() );

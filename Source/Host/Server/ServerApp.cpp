@@ -160,7 +160,7 @@ namespace sw
          */
         [[nodiscard]] static bool readCrashReportConsent( const ServerConfig& config, CrashReportConsent& outConsent )
         {
-            if ( parseCrashReportConsent( config._crashReportConsent, outConsent ) && outConsent != CrashReportConsent::Ask )
+            if ( CrashReportSubsystem::parseCrashReportConsent( config._crashReportConsent, outConsent ) && outConsent != CrashReportConsent::Ask )
                 return true;
             SW_LOG_ERROR_ID( "Server.CheckCrashReportConsent", "Server config _crashReportConsent '%#' must be 'local' or 'send'", config._crashReportConsent.c_str() );
             return false;
@@ -583,7 +583,7 @@ namespace sw
         if ( wait > Duration::zero() )
         {
             SW_LOG_INFO_ID( "Server.DrainingWaitingUpConnections", "Draining: waiting up to %# s for %# connections / open jobs to finish (%#)", notification._graceSeconds, countDrainBlockers(),
-                            getEnumName( cause ) );
+                            EnumNameCache::getEnumName( cause ) );
         }
     }
 
@@ -650,7 +650,7 @@ namespace sw
         // 접속이 남았고 기한 전이면 틱을 계속 돌려 진행 중인 매치 · 거래가 끝나게 한다(아래의 일반 틱 경로).
         if ( _server._drain.isFinished( now, _server.countDrainBlockers() ) == false )
             return GameStepFlow::Continue;
-        SW_LOG_INFO_ID( "Server.DedicatedServerShutdownRequested", "Dedicated server shutdown requested (%#) after %# ticks", getEnumName( cause ), _server._tickCount );
+        SW_LOG_INFO_ID( "Server.DedicatedServerShutdownRequested", "Dedicated server shutdown requested (%#) after %# ticks", EnumNameCache::getEnumName( cause ), _server._tickCount );
         _bQuit = true;
         return GameStepFlow::EndFrame;
     }

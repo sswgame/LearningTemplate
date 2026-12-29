@@ -33,7 +33,7 @@ namespace
             , _screen{ UIScreenDef{}, make_unique<CanvasPanel>() }
             , _pButton{ nullptr }
         {
-            _pButton                   = &UITestUtil::addLeaf( *castTo<PanelWidget>( _screen.getTree().getRoot() ), float2{ 10.0f, 10.0f } );
+            _pButton                   = &UITestUtil::addLeaf( *TypeCastUtil::castTo<PanelWidget>( _screen.getTree().getRoot() ), float2{ 10.0f, 10.0f } );
             ConfirmDialogTestState*  pTestState  = &_testState;
             ConfirmDialogScreen* pScreen = &_screen;
             ConfirmDialogDesc    desc{};

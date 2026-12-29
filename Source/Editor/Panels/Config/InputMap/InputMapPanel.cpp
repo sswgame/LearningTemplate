@@ -360,7 +360,7 @@ namespace sw::editor
         EditorWidth::measured( ImGui::CalcTextSize( "HoldAndRelease" ).x + ImGui::GetFrameHeight() + ImGui::GetStyle().FramePadding.x * 2.0f ).applyToNextItem();
         const InputMap&        inputMap = _document.getInputMap();
         const ActionTrigger    trigger  = inputMap.getBindingTrigger( action, bindIndex );
-        const utf8*            pCurrent = getEnumName( trigger );
+        const utf8*            pCurrent = EnumNameCache::getEnumName( trigger );
         const ScopedEditorMenu combo    = EditorWidgets::beginCombo( "##trigger", pCurrent != nullptr ? pCurrent : "?" );
         EditorAutomationTags::recordFormat( "inputMap.binding.%#.trigger", static_cast<uint64>( bindIndex ) );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "TriggerTip" ) );
@@ -369,7 +369,7 @@ namespace sw::editor
         for ( uint32 option = 0; option < kEnumCount<ActionTrigger>; ++option )
         {
             const ActionTrigger value = static_cast<ActionTrigger>( option );
-            if ( EditorWidgets::drawSelectable( { getEnumName( value ), value == trigger } ) )
+            if ( EditorWidgets::drawSelectable( { EnumNameCache::getEnumName( value ), value == trigger } ) )
                 (void)_document.setBindingTrigger( action, bindIndex, value );
             EditorAutomationTags::recordFormat( "inputMap.trigger.%#", static_cast<uint64>( option ) );
         }
@@ -431,8 +431,8 @@ namespace sw::editor
             const InputMapConflictView&             view = _actionConflictViews[index];
             const ScopedEditorID                    idScope( static_cast<int32>( index ) );
             fixed_string<constant::buffer::kMax256> conflictText;
-            formatTruncated( conflictText, "%# on %# (layer %#)", InputGlyphResolver::makeSlotGlyph( view._slot, InputGlyphStyle::KeyboardMouse ).c_str(),
-                             view._otherAction.c_str(), view._layer.c_str() );
+            formatstring( conflictText, "%# on %# (layer %#)", InputGlyphResolver::makeSlotGlyph( view._slot, InputGlyphStyle::KeyboardMouse ).c_str(),
+                          view._otherAction.c_str(), view._layer.c_str() );
             EditorThemeUtil::textError( conflictText.c_str() );
             if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::SmallText, SW_LOCKEY( "EdText", "RebindThis" ), SW_LOCKEY( "EditorInputMap", "RebindThisTip" ) ) ) )
                 _document.beginKeyCapture( view._bindIndex );
@@ -592,7 +592,7 @@ namespace sw::editor
                 for ( int32 keyIndex = 1; keyIndex < static_cast<int32>( Key::Count ); ++keyIndex )
                 {
                     const Key   key      = static_cast<Key>( keyIndex );
-                    const utf8* pKeyName = getEnumName( key );
+                    const utf8* pKeyName = EnumNameCache::getEnumName( key );
                     if ( StringUtil::isNullOrEmpty( pKeyName ) == false )
                     {
                         const ImVec2 keySize = EditorChrome::measureTextExtent( EditorTextExtent::ofText( InputMapPanelInternal::kKeyButtonColumns, InputMapPanelInternal::kKeyButtonLines ) );
@@ -647,7 +647,7 @@ namespace sw::editor
             bool bAnyKey = false;
             for ( const Key key : state._heldKeys )
             {
-                const utf8* pName = getEnumName( key );
+                const utf8* pName = EnumNameCache::getEnumName( key );
                 if ( pName != nullptr )
                 {
                     ImGui::SameLine();
@@ -809,12 +809,12 @@ namespace sw::editor
         ImGui::Separator();
 
         ImGui::Text( "1) Key Event Injector:" );
-        // 고를 키는 열거자 목록 하나이고 이름은 `getEnumName` 이 준다.
+        // 고를 키는 열거자 목록 하나이고 이름은 `EnumNameCache::getEnumName` 이 준다.
         static constexpr Key kKeys[] = { Key::Space, Key::Enter, Key::Escape, Key::W, Key::A, Key::S, Key::D, Key::E, Key::F, Key::LeftShift, Key::LeftControl };
         const utf8*          keyNames[SW_COUNT_OF( kKeys )]{};
         for ( size_t index = 0; index < SW_COUNT_OF( kKeys ); ++index )
         {
-            keyNames[index] = getEnumName( kKeys[index] );
+            keyNames[index] = EnumNameCache::getEnumName( kKeys[index] );
         }
 
         EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdField", "Key" ) );
@@ -880,8 +880,8 @@ namespace sw::editor
         if ( replay._bHasCurrentFrame )
         {
             fixed_string<constant::buffer::kMax128> frameBuffer;
-            formatstring( frameBuffer, "Frame #%# | DeltaTime: %#s | Events: %#", currentFrame,
-                          Fmt( static_cast<float64>( replay._currentDeltaTime ), Format().precision( 4 ) ), replay._currentEventCount );
+            formatstring( frameBuffer, "Frame #%# | DeltaTime: %.4fs | Events: %#", currentFrame,
+                          static_cast<float64>( replay._currentDeltaTime ), replay._currentEventCount );
             EditorThemeUtil::textInfo( frameBuffer.c_str() );
         }
     }

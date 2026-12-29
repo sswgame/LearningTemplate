@@ -1179,7 +1179,7 @@ namespace sw
             return;
         }
         if ( _constantRings.size() >= Policy::kMaxRingCount )
-            reportFatalError( "WebGPU: constant ring limit reached (%# rings) - per-frame constants do not fit in flight", Policy::kMaxRingCount );
+            FatalFormat::reportFatalError( "WebGPU: constant ring limit reached (%# rings) - per-frame constants do not fit in flight", Policy::kMaxRingCount );
         appendConstantRing( MathUtil::max( Policy::kRingBytes, stride ) );
     }
 
@@ -1249,7 +1249,7 @@ namespace sw
         // 칸은 beginFrame 이 비웠다. 비지 않았으면 앞 프레임의 콜백이 이 칸을 아직 가리킨다 — 덮으면 그 콜백이 새 프레임의 셈을 깎는다.
         const uint64 busySerial = _frameFenceRing.getRecordingSlotBusySerial();
         if ( busySerial != 0 )
-            reportFatalError( "WebGPU: frame %# is submitted into a ring slot still held by frame %#", _frameFenceRing.getRecordingSerial(), busySerial );
+            FatalFormat::reportFatalError( "WebGPU: frame %# is submitted into a ring slot still held by frame %#", _frameFenceRing.getRecordingSerial(), busySerial );
         WebGPUFrameFence* const pFence = &_frameFences[_frameFenceRing.getRecordingSlot()];
         pFence->arm( _frameFenceRing.getRecordingSerial(), this );
         WGPUQueueWorkDoneCallbackInfo doneInfo{};

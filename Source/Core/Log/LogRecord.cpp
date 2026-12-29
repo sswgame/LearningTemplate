@@ -138,7 +138,7 @@ namespace sw
         for ( const LogLevel level : EnumRange<LogLevel>{} )
         {
             fixed_string<constant::buffer::kMax32> label;
-            formatTruncated( label, "[%#] ", LogRecordInternal::kLevelLabels[level] );
+            formatstring( label, "[%#] ", LogRecordInternal::kLevelLabels[level] );
             const size_t found     = line.find( label.view() );
             const bool   bEarliest = levelEnd == string_view::npos || found + label.size() < levelEnd;
             if ( found != string_view::npos && bEarliest )

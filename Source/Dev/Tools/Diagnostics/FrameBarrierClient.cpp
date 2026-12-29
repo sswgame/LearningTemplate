@@ -49,14 +49,14 @@ namespace sw
     void FrameBarrierClient::reportFrame( Duration elapsed )
     {
         utf8         lines[FrameBarrierClientInternal::kLineCapacity];
-        const uint32 length = formatTruncated( lines, FrameBarrierClientInternal::kLineCapacity, "done %# %#\n", _name.c_str(), elapsed.toNanoseconds() );
+        const uint32 length = formatstring( lines, FrameBarrierClientInternal::kLineCapacity, "done %# %#\n", _name.c_str(), elapsed.toNanoseconds() ).getLength();
         uint32       sent   = 0;
         while ( sent < length )
         {
             const int32 count = PlatformSocketUtil::sendStream( _socket, reinterpret_cast<const uint8*>( lines ) + sent, static_cast<int32>( length - sent ) );
             const bool  bGone = count < 0 || ( count == 0 && PlatformSocketUtil::waitWritable( _socket, FrameBarrierClientInternal::kSendTimeoutMilli ) == false );
             if ( bGone )
-                reportFatalError( "frame barrier: cannot report a frame of '%#' to the coordinator", _name.c_str() );
+                FatalFormat::reportFatalError( "frame barrier: cannot report a frame of '%#' to the coordinator", _name.c_str() );
             sent += static_cast<uint32>( count );
         }
     }
@@ -71,7 +71,7 @@ namespace sw
         if ( result == SocketReceiveResult::WouldBlock )
             return false;
         if ( result != SocketReceiveResult::Received || size == 0 )
-            reportFatalError( "frame barrier: the coordinator closed the connection of '%#' (it names the reason in the session output)", _name.c_str() );
+            FatalFormat::reportFatalError( "frame barrier: the coordinator closed the connection of '%#' (it names the reason in the session output)", _name.c_str() );
         // 보고 하나에 `go` 하나라 바이트 수만 센다
         _receivedCount += size;
         if ( _receivedCount < FrameBarrierClientInternal::kReleaseLength )

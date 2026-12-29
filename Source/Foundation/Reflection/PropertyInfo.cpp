@@ -439,6 +439,6 @@ namespace sw
         // 파서가 측정한 바이트를 박지 않는다. 파서는 Debug 정의를 모르고 측정한다(`resolveBitField` 설명).
         // 못 찾은 칸을 "읽기 false · 쓰기 무시" 로 두면 세이브 · 씬 저장이 그 칸을 빼고 성공하므로 멈춘다(`TypeRegistry` 의 Min/Max 검사와 같은 규칙).
         if ( binding._pSetBit != nullptr && resolveBitField( binding._ownerSize, binding._pSetBit ) == false )
-            reportFatalError( "Bit field '%#' (type '%#') could not be located in this build layout", _name.c_str(), _typeName.c_str() );
+            FatalFormat::reportFatalError( "Bit field '%#' (type '%#') could not be located in this build layout", _name.c_str(), _typeName.c_str() );
     }
 } // namespace sw

@@ -309,9 +309,9 @@ namespace sw::editor
             // 그리기 전에는 드러나지 않아 그 창을 여는 시나리오만 졌다. 표는 데이터라 컴파일로 막지 못한다(언리얼도 탭 스포너를 등록할 때 이름을 단언한다).
             const utf8* const pTitle = pPanel->getPanelTitle();
             if ( StringUtil::isNullOrEmpty( pTitle ) )
-                reportFatalError( "에디터 패널 '%#' 의 제목이 비었습니다 - 문서 패널이면 그 애셋 종류 등록(SW_EDITOR_ASSET_TYPE)에 패널 제목을 적습니다", registration._pID );
+                FatalFormat::reportFatalError( "에디터 패널 '%#' 의 제목이 비었습니다 - 문서 패널이면 그 애셋 종류 등록(SW_EDITOR_ASSET_TYPE)에 패널 제목을 적습니다", registration._pID );
             if ( _pTitleCache->loadRow( pTitle ) == nullptr )
-                reportFatalError( "에디터 패널 '%#' 의 제목 '%#' 이 패널 이름 표에 없습니다 - 표(editor.panels.xml)에 줄을 더합니다", registration._pID, pTitle );
+                FatalFormat::reportFatalError( "에디터 패널 '%#' 의 제목 '%#' 이 패널 이름 표에 없습니다 - 표(editor.panels.xml)에 줄을 더합니다", registration._pID, pTitle );
             EditorPanelEntry entry{};
             entry._id             = registration._pID;
             entry._title          = pTitle;

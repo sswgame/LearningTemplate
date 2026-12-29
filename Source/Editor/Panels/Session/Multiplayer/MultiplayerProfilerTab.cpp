@@ -77,8 +77,8 @@ namespace sw::editor
         {
             const MultiplayerProfilerGraph&        graph = _viewState._graphs[channel];
             fixed_string<constant::buffer::kMax64> overlay;
-            formatTruncated( overlay, "%# %# (peak %#)", Fmt( graph._latest, Format().precision( 1 ) ), EnumNameCache::getEnumeratorEditorMetadata( channel )._unit.c_str(),
-                             Fmt( graph._peak, Format().precision( 1 ) ) );
+            formatstring( overlay, "%.1f %# (peak %.1f)", graph._latest, EnumNameCache::getEnumeratorEditorMetadata( channel )._unit.c_str(),
+                          graph._peak );
             ImGui::TextUnformatted( LocalizedText::findEnum( channel ) );
             const ScopedEditorID idScope( static_cast<int32>( channel ) );
             EditorWidgets::plotLines( "##Graph", graph._values.data(), static_cast<int32>( graph._values.size() ), 0, overlay.c_str(), 0.0f, graph._peak > 0.0f ? graph._peak : 1.0f,

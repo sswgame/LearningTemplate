@@ -21,15 +21,15 @@ namespace sw
     {
         /**
          * @brief 버퍼 뒤에 포맷한 한 줄을 이어 붙입니다. 할당하지 않습니다. 문맥 파일과 빵부스러기 글이 함께 쓴다(주인 타입이 없다).
-         * @details formatTruncated 는 버퍼의 처음부터 쓰므로, 이어 붙이려면 남은 공간을 직접 넘겨야 합니다.
+         * @details `formatstring` 은 버퍼의 처음부터 쓰므로, 이어 붙이려면 남은 공간을 직접 넘겨야 합니다.
          * @param inoutLength 현재 길이. 쓴 만큼 늘려서 돌려줍니다.
          */
         template <typename... Args>
-        void appendCrashLine( utf8* pBuffer, uint32 capacity, uint32& inoutLength, string_view format, Args&&... args )
+        void appendCrashLine( utf8* pBuffer, uint32 capacity, uint32& inoutLength, string_view format, const Args&... args )
         {
             if ( inoutLength + 1 >= capacity )
                 return;
-            inoutLength += formatTruncated( pBuffer + inoutLength, capacity - inoutLength, format, std::forward<Args>( args )... );
+            inoutLength += formatstring( pBuffer + inoutLength, capacity - inoutLength, format, args... ).getLength();
         }
     } // namespace
 
@@ -224,7 +224,7 @@ namespace sw
         const bool       bRead   = _reportFolder.tryRead( folder );
         const utf8*      pPrefix = ( bRead && folder.empty() == false ) ? folder.c_str() : ".";
         // 잘린 경로는 다른 파일을 가리킨다. 빈 글로 두어 여는 쪽이 실패로 받게 한다.
-        if ( formatInto( pOutPath, outSize, "%#/crash_%#.%#", pPrefix, Process::getSessionID(), ( pExtension != nullptr ) ? pExtension : "txt" ).isTruncated() )
+        if ( formatstring( pOutPath, outSize, "%#/crash_%#.%#", pPrefix, Process::getSessionID(), ( pExtension != nullptr ) ? pExtension : "txt" ).isTruncated() )
             pOutPath[0] = '\0';
     }
 
@@ -240,14 +240,14 @@ namespace sw
         appendCrashLine( reports, constant::buffer::kMax8192, length, "session   : %#\n", Process::getSessionID() );
         appendCrashLine( reports, constant::buffer::kMax8192, length, "reason    : %#\n", ( pReason != nullptr ) ? pReason : "unknown" );
         // 주소는 16진수여야 맵 파일 · 디스어셈블리와 맞춰 볼 수 있다(CallStackCapture 도 같은 형식이다).
-        appendCrashLine( reports, constant::buffer::kMax8192, length, "address   : 0x%#\n", Fmt( reinterpret_cast<uint64>( pFaultAddress ), Format().hex() ) );
+        appendCrashLine( reports, constant::buffer::kMax8192, length, "address   : 0x%x\n", reinterpret_cast<uint64>( pFaultAddress ) );
         appendCrashLine( reports, constant::buffer::kMax8192, length, "processId : %#\n", processID );
         appendCrashLine( reports, constant::buffer::kMax8192, length, "threadId  : %#\n", threadID );
 
         _contextStore.forEach( [&]( const CrashContextTable::Entry& entry )
         {
             // 키 폭을 맞춘다. 위의 고정 항목과 세로줄이 맞아야 읽기 쉽다.
-            appendCrashLine( reports, constant::buffer::kMax8192, length, "%#: %#\n", Fmt( entry._pKey, Format().width( 9 ).leftAlign() ), entry._value.c_str() );
+            appendCrashLine( reports, constant::buffer::kMax8192, length, "%-9s: %#\n", entry._pKey, entry._value.c_str() );
         } );
 
         // 소유자가 건 글(서버의 최근 틱 이력 등)을 같은 파일 끝에 싣는다 — 새 파일을 쓰지 않는다.
@@ -298,7 +298,7 @@ namespace sw
         builder.append( "\n==================== CRASH ====================\n" );
         builder.append( ( pReason != nullptr ) ? pReason : "unknown fault" );
         if ( pFaultAddress != nullptr )
-            builder.appendFormat( "\n  at address: 0x%#", Fmt( reinterpret_cast<uint64>( pFaultAddress ), Format().hex() ) );
+            builder.appendFormat( "\n  at address: 0x%x", reinterpret_cast<uint64>( pFaultAddress ) );
         builder.append( "\n----------------- call stack ------------------\n" );
         // 기호 파일을 처음 읽는 프레임은 길다 — 프레임마다 진척으로 세어 시한(진척 없는 시간)에 끊기지 않게 한다.
         builder.append( CallStackCapture::symbolize( stack, &_reportProgress ).c_str() );

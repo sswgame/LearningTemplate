@@ -125,7 +125,7 @@ namespace sw
 
     string ShaderVariableInfo::describeType() const
     {
-        const utf8* const pScalar = getEnumName( _scalar );
+        const utf8* const pScalar = EnumNameCache::getEnumName( _scalar );
 
         StringBuilder<constant::buffer::kMax64> nameBuilder;
         if ( isMatrix() )

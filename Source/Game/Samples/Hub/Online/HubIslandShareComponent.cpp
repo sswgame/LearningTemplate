@@ -72,7 +72,7 @@ namespace sw
                 return false;
             }
             if constexpr ( OnlineReplyHasResult<TReply>::value )
-                refuse( getEnumName( result._reply._result ) );
+                refuse( EnumNameCache::getEnumName( result._reply._result ) );
             return false;
         }
 
@@ -364,7 +364,7 @@ namespace sw
                 if ( request._bytes.size() > static_cast<size_t>( UserContentProtocol::kMaxContentBytes ) )
                 {
                     // shortcut: 요청 하나 · 레코드 하나(48 KiB)에 드는 섬만 올린다, 바꾼 청크가 많은 섬을 올려야 하면 조각 올리기(요청 · 레코드 여럿)로 올린다
-                    _replyState->refuse( getEnumName( UserContentResult::TooLarge ) );
+                    _replyState->refuse( EnumNameCache::getEnumName( UserContentResult::TooLarge ) );
                     break;
                 }
                 Internal::send<UserContentMethod::Upload>( *pClient, request, _replyState->takeUploadKey( request._bytes ), _replyState, []( HubIslandShareReplyState& state, const UserContentUploadReply& reply )

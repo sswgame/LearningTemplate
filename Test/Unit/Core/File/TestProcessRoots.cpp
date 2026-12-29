@@ -18,7 +18,7 @@ using namespace sw;
  */
 SW_TEST_CASE( ProcessRootsTest, SourceTreeIsReadOnlyFromTheBuildBinaryFolder )
 {
-    const AbsolutePath source = test::makeScratchPath( "fakeRoot" );
+    const AbsolutePath source = test::TestRunner::makeScratchPath( "fakeRoot" );
     const AbsolutePath binary = source.join( "build/Ninja/Bin" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( source.join( constant::path::kContentFolder ) ).has_value() );
 
@@ -34,8 +34,8 @@ SW_TEST_CASE( ProcessRootsTest, SourceTreeIsReadOnlyFromTheBuildBinaryFolder )
  */
 SW_TEST_CASE( ProcessRootsTest, InstalledDataFolderIsUnderTheUserDataFolder )
 {
-    const AbsolutePath binary = test::makeScratchPath( "install/Bin" );
-    const AbsolutePath userRoot = test::makeScratchPath( "userdata" );
+    const AbsolutePath binary = test::TestRunner::makeScratchPath( "install/Bin" );
+    const AbsolutePath userRoot = test::TestRunner::makeScratchPath( "userdata" );
     const test::ScopedEnvironmentVariable rootOverride{ kUserDataRootVariable, userRoot.str() };
 #if defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX )
     SW_EXPECT_TRUE( ProcessRoots::findInstalledDataFolder( binary, "Hub" ) == userRoot.join( "hub" ) );

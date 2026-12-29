@@ -12,6 +12,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Engine/Rendering/Graphics/RHI/Command/RHITextureParameter.h"
 #include "Engine/Rendering/Graphics/RHI/Pipeline/RHIVertexAttributeFormat.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/GPUCullShader.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
@@ -319,12 +320,12 @@ namespace sw
             // DX11 은 정적 세트로 읽고, GL 은 결합 샘플러라 리플렉션에 샘플러 이름이 따로 나오지 않는다(binding.hlsli).
             for ( const EngineTextureRole role : EnumRange<EngineTextureRole>{} )
             {
-                const uint32 reg = shaderslot::emulated::getSlot( role );
+                const uint32 reg = RHITextureParameter( role ).getEmulatedRegister();
                 addReserved( list, string( shaderslot::emulated::kEngineTextureSlotNames[role] ), ShaderBindingType::Texture, slotAt( 0, reg ), none(), none(), slotAt( 0, reg ) );
             }
             for ( const MaterialTextureSlot slot : EnumRange<MaterialTextureSlot>{} )
             {
-                const uint32 reg = shaderslot::emulated::getSlot( slot );
+                const uint32 reg = RHITextureParameter::makeMaterialSlot( static_cast<uint32>( slot ) ).getEmulatedRegister();
                 // 짝 샘플러 이름은 계약에 없다 — 셰이더가 머티리얼 칸을 짝 샘플러 없이 선언하고(binding.hlsli `SW_DECLARE_TEXTURE2D`),
                 // DX11 은 정적 세트의 머티리얼 샘플러로, GL 은 유닛에 건 머티리얼 샘플러 객체로 읽는다(`OpenGLRHIDevice::initializeInternal`).
                 addReserved( list, string( shaderslot::emulated::kMaterialTextureNames[slot] ), ShaderBindingType::Texture, slotAt( 0, reg ), none(), none(), slotAt( 0, reg ) );
@@ -333,7 +334,7 @@ namespace sw
             for ( const ComputeRWTextureSlot rwSlot : EnumRange<ComputeRWTextureSlot>{} )
             {
                 const uint32 slotIndex = static_cast<uint32>( rwSlot );
-                addReserved( list, string( shaderslot::emulated::getRWTextureName( rwSlot ) ), ShaderBindingType::RwTexture, slotAt( 0, shaderslot::kComputeTextureUAV0 + slotIndex ), none(),
+                addReserved( list, string( shaderslot::emulated::kRWTextureNames[rwSlot] ), ShaderBindingType::RwTexture, slotAt( 0, shaderslot::kComputeTextureUAV0 + slotIndex ), none(),
                              none(), slotAt( 0, shaderslot::gl::kImageUnit0 + slotIndex ) );
             }
             // 네이티브 bindless 텍스처 배열: DX12 t0 space1 / Vulkan set 1 binding 0. RW 배열은 DX12 u0 space1 / Vulkan set 1 binding 3. 에뮬에는 없다.
@@ -415,7 +416,7 @@ namespace sw
                     }
 
                     if ( Internal::matchesType( pReserved->_type, reflected._type, _targetFormat ) == false )
-                        reportFormat( reflected._name, "종류가 계약과 다릅니다 — 기대 %#, 리플렉션 %#", getEnumName( pReserved->_type ), getEnumName( reflected._type ) );
+                        reportFormat( reflected._name, "종류가 계약과 다릅니다 — 기대 %#, 리플렉션 %#", EnumNameCache::getEnumName( pReserved->_type ), EnumNameCache::getEnumName( reflected._type ) );
 
                     const ShaderReservedLocation& expected = getExpectedLocation( *pReserved );
                     if ( expected._bDeclared == false )
@@ -471,7 +472,7 @@ namespace sw
                 for ( const ShaderBufferInfo& buffer : reflection._constantBuffers )
                 {
                     EngineConstantBuffer engineBuffer{};
-                    if ( buffer._variables.empty() || shaderslot::tryGetEngineConstantBuffer( string_view( buffer._name ), engineBuffer ) == false )
+                    if ( buffer._variables.empty() || shaderslot::ShaderFieldNameUtil::tryGetEngineConstantBuffer( string_view( buffer._name ), engineBuffer ) == false )
                         continue;
                     for ( const EngineConstant constant : EnumRange<EngineConstant>{} )
                     {
@@ -550,7 +551,7 @@ namespace sw
                     if ( &rangeClass == &kRegisterClasses._other )
                         reportFormat( reflected._name, "세트 0 의 슬롯 범위 밖 binding %# 입니다 (b 0.., t %#.., u %#..)", reflected._bindPoint, vk::kTShift, vk::kUShift );
                     else if ( Internal::isTypeInVulkanRange( rangeClass, reflected._type ) == false )
-                        reportFormat( reflected._name, "binding %# 은 %# 범위인데 리소스 종류가 %# 입니다", reflected._bindPoint, rangeClass._pLetter, getEnumName( reflected._type ) );
+                        reportFormat( reflected._name, "binding %# 은 %# 범위인데 리소스 종류가 %# 입니다", reflected._bindPoint, rangeClass._pLetter, EnumNameCache::getEnumName( reflected._type ) );
                 }
                 else if ( reflected._registerSpace == bindless::kVkTextureSet )
                 {
@@ -697,7 +698,7 @@ namespace sw
                     EngineConstantBuffer engineBuffer{};
                     if ( buffer._name == shaderslot::cbname::kRootConstants )
                         validateRootConstantSize( reflection );
-                    else if ( shaderslot::tryGetEngineConstantBuffer( buffer._name, engineBuffer ) == false ) // 엔진 상수 버퍼는 필드 이름으로 대조한다(validateEngineConstants)
+                    else if ( shaderslot::ShaderFieldNameUtil::tryGetEngineConstantBuffer( buffer._name, engineBuffer ) == false ) // 엔진 상수 버퍼는 필드 이름으로 대조한다(validateEngineConstants)
                         validateGPUStructSize( buffer, "상수 버퍼", true );
                 }
             }

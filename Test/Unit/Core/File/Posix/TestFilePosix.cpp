@@ -33,7 +33,7 @@ namespace
  */
 SW_TEST_CASE( FilePosixTest, RemovingASymlinkKeepsTheTarget )
 {
-    const sw::AbsolutePath root   = sw::test::makeScratchPath( "symlink" );
+    const sw::AbsolutePath root   = sw::test::TestRunner::makeScratchPath( "symlink" );
     const sw::AbsolutePath target = root.join( "target" );
     const sw::AbsolutePath keep   = target.join( "keep.txt" );
     const sw::AbsolutePath link   = root.join( "link" );
@@ -81,7 +81,7 @@ SW_TEST_CASE( FilePosixTest, RemovingASymlinkKeepsTheTarget )
  */
 SW_TEST_CASE( FilePosixTest, MissingPathUnderASymlinkToOutsideIsNotInside )
 {
-    const sw::AbsolutePath root    = sw::test::makeScratchPath( "symlinkoutside" );
+    const sw::AbsolutePath root    = sw::test::TestRunner::makeScratchPath( "symlinkoutside" );
     const sw::AbsolutePath folder  = root.join( "allowed" );
     const sw::AbsolutePath outside = root.join( "outside" );
     SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( folder ).has_value() );
@@ -109,7 +109,7 @@ SW_TEST_CASE( FilePosixTest, MissingPathUnderASymlinkToOutsideIsNotInside )
  */
 SW_TEST_CASE( FilePosixTest, SwappingASymlinkAfterTheCheckKeepsChangesInside )
 {
-    const sw::AbsolutePath root    = sw::test::makeScratchPath( "symlinkswap" );
+    const sw::AbsolutePath root    = sw::test::TestRunner::makeScratchPath( "symlinkswap" );
     const sw::AbsolutePath inside  = root.join( "inside" );
     const sw::AbsolutePath outside = root.join( "outside" );
     const sw::AbsolutePath link    = root.join( "link" );
@@ -149,7 +149,7 @@ SW_TEST_CASE( FilePosixTest, SwappingASymlinkAfterTheCheckKeepsChangesInside )
  */
 SW_TEST_CASE( FilePosixTest, MovingTheHeldFolderAfterTheCheckKeepsChildOpsInside )
 {
-    const sw::AbsolutePath root    = sw::test::makeScratchPath( "heldmove" );
+    const sw::AbsolutePath root    = sw::test::TestRunner::makeScratchPath( "heldmove" );
     const sw::AbsolutePath inside  = root.join( "inside" );
     const sw::AbsolutePath moved   = root.join( "moved" );
     const sw::AbsolutePath outside = root.join( "outside" );

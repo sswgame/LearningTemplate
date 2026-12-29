@@ -113,7 +113,7 @@ namespace sw::editor
     void ScheduleTimelineRows::formatClockTick( float64 minute, utf8* pOut, size_t capacity )
     {
         const ClockText text = formatClock( MathUtil::roundToInt<int32>( minute ) );
-        formatTruncated( pOut, capacity, "%#", text.c_str() );
+        formatstring( pOut, capacity, "%#", text.c_str() );
     }
 
     optional<int32> ScheduleTimelineRows::findSegmentAt( const vector<ScheduleSegment>& segments, int32 minuteOfDay )
@@ -158,9 +158,9 @@ namespace sw::editor
             row._activity = string( segment._activity.c_str() );
             StringBuilder<constant::buffer::kMax256> source;
             if ( segment._sourceID.empty() )
-                source.append( getEnumName( segment._source ) );
+                source.append( EnumNameCache::getEnumName( segment._source ) );
             else
-                source.appendFormat( "%# '%#'", getEnumName( segment._source ), segment._sourceID.c_str() );
+                source.appendFormat( "%# '%#'", EnumNameCache::getEnumName( segment._source ), segment._sourceID.c_str() );
             row._source       = source.toString();
             row._segmentIndex = segmentIndex;
             row._startMinute  = segment._startMinute;

@@ -110,7 +110,7 @@ namespace sw::editor
             if ( result.has_value() )
                 jobResult._fileCount = static_cast<uint32>( result->_files.size() );
             else
-                jobResult._error = toString( result.error() );
+                jobResult._error = StringUtil::toString( result.error() );
         }
         else
         {
@@ -118,7 +118,7 @@ namespace sw::editor
             if ( file.has_value() )
                 jobResult._fileCount = 1;
             else
-                jobResult._error = toString( file.error() );
+                jobResult._error = StringUtil::toString( file.error() );
         }
         return jobResult;
     }
@@ -242,7 +242,7 @@ namespace sw::editor
                 StringUtil::appendNumber( deltaText, source._delta );
             }
             row._cells.push_back( Internal::SortCell{ std::move( deltaText ), source._delta } );
-            row._cells.push_back( Internal::SortCell{ getEnumName( source._status ), static_cast<int64>( source._status ) } );
+            row._cells.push_back( Internal::SortCell{ EnumNameCache::getEnumName( source._status ), static_cast<int64>( source._status ) } );
             row._status = source._status;
             if ( filterKeyIndex < source._keyTexts.size() )
                 row._filterText = source._keyTexts[filterKeyIndex];

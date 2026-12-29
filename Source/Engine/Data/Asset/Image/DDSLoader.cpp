@@ -214,9 +214,9 @@ namespace sw
         if ( magic != DDSFormat::kMagic )
         {
             SW_LOG_ERROR_ID(
-                "DDS.InvalidMagic", "Invalid DDS magic: 0x%# (expected 0x%#).",
-                Fmt( magic, Format( 8, Format::Padding::Zero ).hex() ),
-                Fmt( static_cast<uint32>( DDSFormat::kMagic ), Format( 8, Format::Padding::Zero ).hex() ) );
+                "DDS.InvalidMagic", "Invalid DDS magic: 0x%08x (expected 0x%08x).",
+                magic,
+                static_cast<uint32>( DDSFormat::kMagic ) );
             return unexpected( Error{ ErrorType::InvalidArgument, "not a readable DDS header" } );
         }
 
@@ -298,9 +298,9 @@ namespace sw
         if ( image._dxgiFormat == DDSFormat::kDXGIFormatUnknown )
         {
             SW_LOG_ERROR_ID(
-                "DDS.UnsupportedFormat", "Unsupported DDS pixel format (pfFlags=0x%#, fourCC=0x%#, rgbBits=%#) — cannot determine a DXGI format.",
-                Fmt( pHeader->_pixelFormat._flags, Format( 8, Format::Padding::Zero ).hex() ),
-                Fmt( pHeader->_pixelFormat._fourCC, Format( 8, Format::Padding::Zero ).hex() ),
+                "DDS.UnsupportedFormat", "Unsupported DDS pixel format (pfFlags=0x%08x, fourCC=0x%08x, rgbBits=%#) — cannot determine a DXGI format.",
+                pHeader->_pixelFormat._flags,
+                pHeader->_pixelFormat._fourCC,
                 pHeader->_pixelFormat._rgbBitCount );
             return unexpected( Error{ ErrorType::InvalidArgument, "not a readable DDS header" } );
         }

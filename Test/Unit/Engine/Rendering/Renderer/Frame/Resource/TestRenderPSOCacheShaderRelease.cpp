@@ -692,7 +692,7 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, FailedVariantBuildComparesTheNewM
 /**
  * @brief [FramePSOManagerShaderReloadTest] 셰이더 리로드 뒤에 PSO 생성이 져도 출력 패스가 멈추지 않고 리로드 앞의 PSO 로 계속 낸다. 다음 리로드가 만들면 옛 PSO 를 놓는다
  * @details 가짜 장치의 생성 실패(`_bFailPipelineState`)는 셰이더는 컴파일됐는데 PSO 를 만들지 못한 경우다(정점 입력 · 스테이지 연결 · GL 링크).
- *          변이: 뺀 PSO 를 바로 놓거나(예전) 만들지 못한 칸을 되돌리지 않으면 출력 PSO 가 없어 `reportFatalError` 로 멈춘다. 되돌린 패스를 로그로만 남기면(예전) 구독 단언이 진다.
+ *          변이: 뺀 PSO 를 바로 놓거나(예전) 만들지 못한 칸을 되돌리지 않으면 출력 PSO 가 없어 `FatalFormat::reportFatalError` 로 멈춘다. 되돌린 패스를 로그로만 남기면(예전) 구독 단언이 진다.
  */
 SW_TEST_CASE( FramePSOManagerShaderReloadTest, FailedRebuildKeepsThePreviousOutputPSO )
 {

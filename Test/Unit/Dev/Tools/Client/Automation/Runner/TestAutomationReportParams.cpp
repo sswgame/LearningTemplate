@@ -34,7 +34,7 @@ SW_TEST_CASE( AutomationReportTest, WrittenReportReadsBack )
     params._backendName  = "dx12";
     params._outputFolder = "probe-output-folder-41";
 
-    const AbsolutePath reportPath = test::makeScratchPath( "stage.report.json" );
+    const AbsolutePath reportPath = test::TestRunner::makeScratchPath( "stage.report.json" );
     params.write( reportPath );
     // 산출물 폴더는 스크립트(결정성 판정 · golden-review)가 읽는 칸이다 — 빠지면 그쪽이 폴더를 시각 · 개수로 짐작하던 때로 돌아간다.
     string reportText;
@@ -65,7 +65,7 @@ SW_TEST_CASE( AutomationReportTest, WrittenReportReadsBack )
 /** @brief [AutomationReportTest] 없는 파일 · JSON 이 아닌 글 · 다른 종류나 칸이 빠진 옛 보고는 까닭과 함께 진다 — 통과로 읽지 않는다 */
 SW_TEST_CASE( AutomationReportTest, UnreadableReportsAreErrors )
 {
-    const AbsolutePath reportPath = test::makeScratchPath( "broken.report.json" );
+    const AbsolutePath reportPath = test::TestRunner::makeScratchPath( "broken.report.json" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( reportPath, string_view{ R"({ "type": "Scenario", "run": {}, "items": [] })" } ).has_value() );
     SW_EXPECT_LOG( "JSONFields.RequiredFieldMissing" );
     SW_EXPECT_FALSE( AutomationStageReport::load( reportPath ).has_value() );

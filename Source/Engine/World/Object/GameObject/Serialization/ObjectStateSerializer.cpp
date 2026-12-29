@@ -133,7 +133,7 @@ namespace sw
                 outLinks.clear();
                 for ( Component* pComp : pGameObject->getComponents() )
                 {
-                    SceneComponent* pScene = ( pComp != nullptr && pComp->isPendingDestroy() == false ) ? castTo<SceneComponent>( pComp ) : nullptr;
+                    SceneComponent* pScene = ( pComp != nullptr && pComp->isPendingDestroy() == false ) ? TypeCastUtil::castTo<SceneComponent>( pComp ) : nullptr;
                     if ( pScene == nullptr )
                         continue;
                     for ( SceneComponent* pChild : pScene->getChildren() )
@@ -161,7 +161,7 @@ namespace sw
                     SceneComponent* pChild = pManager->resolveComponent( link._child );
                     if ( pChild == nullptr )
                         continue;
-                    SceneComponent* pParent = castTo<SceneComponent>( ComponentStableKey::findComponent( pGameObject, link._parentKey ) );
+                    SceneComponent* pParent = TypeCastUtil::castTo<SceneComponent>( ComponentStableKey::findComponent( pGameObject, link._parentKey ) );
                     if ( pParent == nullptr )
                         pParent = pGameObject->getPrimarySceneComponent();
                     if ( pParent == nullptr )

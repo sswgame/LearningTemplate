@@ -56,7 +56,7 @@ namespace sw
         // 경계 하나는 숫자이거나 필드다(둘이 함께 있지 않다). 필드 경계는 그 객체의 지금 값이라 객체 없이 부르면 읽기 함수가 nullptr 를 밟는다.
         const bool bFieldBound = _pReadMinRange != nullptr || _pReadMaxRange != nullptr;
         if ( bFieldBound && pOwner == nullptr )
-            reportFatalError( "computeAllowedRange: a field-bound Min/Max needs the owner object" );
+            FatalFormat::reportFatalError( "computeAllowedRange: a field-bound Min/Max needs the owner object" );
         PropertyAllowedRange range;
         range._bHasMin = hasFlag( PropertyMetadataFlag::HasMinRange ) || _pReadMinRange != nullptr;
         range._bHasMax = hasFlag( PropertyMetadataFlag::HasMaxRange ) || _pReadMaxRange != nullptr;

@@ -97,7 +97,7 @@ SW_TEST_CASE( NetEndpointThreadTest, ThreadedHostsConnectAsyncAndExchangeWithout
     SW_EXPECT_EQUAL( 0, next.get() );
     SW_EXPECT_EQUAL( 1, continuationCount.load() );
     SW_EXPECT_EQUAL( 0, client.getClientIndex().value() );
-    SW_REQUIRE_TRUE( test::waitUntil( [&cluster]()
+    SW_REQUIRE_TRUE( test::TestRunner::waitUntil( [&cluster]()
     { return cluster.getServer().getConnectedCount() == 1; } ) );
 
     // 서버 → 클라이언트, 클라이언트 → 서버 신뢰 메시지 — 받는 쪽은 게임 스레드에서 꺼내기만 한다.
@@ -111,7 +111,7 @@ SW_TEST_CASE( NetEndpointThreadTest, ThreadedHostsConnectAsyncAndExchangeWithout
     int32          connectionID   = -1;
     NetChannelType channel        = NetChannelType::Unreliable;
     SecretBuffer   buffer;
-    const bool     bAllReceived = test::waitUntil( [&]()
+    const bool     bAllReceived = test::TestRunner::waitUntil( [&]()
     {
         while ( client.receiveMessage( connectionID, channel, buffer ) )
         {
@@ -150,7 +150,7 @@ SW_TEST_CASE( NetEndpointThreadTest, GameThreadsSendAndReceiveConcurrently )
     {
         SW_REQUIRE_TRUE( cluster.getClient( index ).connectAsync( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ).waitFor( NetEndpointThreadTestInternal::kFutureWait ) );
     }
-    SW_REQUIRE_TRUE( test::waitUntil( [&cluster]()
+    SW_REQUIRE_TRUE( test::TestRunner::waitUntil( [&cluster]()
     { return cluster.getServer().getConnectedCount() == 2; } ) );
 
     vector<sw::thread> senders;
@@ -217,11 +217,11 @@ SW_TEST_CASE( NetEndpointThreadTest, GameThreadsSendAndReceiveConcurrently )
     {
         thread.join();
     }
-    const bool bAllReceived = test::waitUntil( [&receivedTotal]()
+    const bool bAllReceived = test::TestRunner::waitUntil( [&receivedTotal]()
     { return receivedTotal.load() >= kSenderCount * kMessagePerSender; }, Duration::fromSeconds( 10 ) );
     // 겹쳐 나올 것이 있으면 세어지게 — 서버 네트워크 스레드가 몇 번 더 돌 때까지(고정 시간이 아니라 돈 횟수로) 받는 스레드를 둔다.
     const uint64 serverUpdateCount = NetEndpointThreadTestAccess::getUpdateCount( cluster.getThread( 0 ) );
-    SW_EXPECT_TRUE( test::waitUntil( [&cluster, serverUpdateCount]()
+    SW_EXPECT_TRUE( test::TestRunner::waitUntil( [&cluster, serverUpdateCount]()
     { return NetEndpointThreadTestAccess::getUpdateCount( cluster.getThread( 0 ) ) >= serverUpdateCount + 10; } ) );
     bStop.store( true );
     for ( sw::thread& thread : receivers )
@@ -254,7 +254,7 @@ SW_TEST_CASE( NetEndpointThreadTest, ConnectionsChurnWhileGameThreadsSendAndPoll
         SW_REQUIRE_TRUE( cluster.getClient( index ).connectAsync( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ).waitFor( NetEndpointThreadTestInternal::kFutureWait ) );
     }
     NetEndpoint& server = cluster.getServer();
-    SW_REQUIRE_TRUE( test::waitUntil( [&server]()
+    SW_REQUIRE_TRUE( test::TestRunner::waitUntil( [&server]()
     { return server.getConnectedCount() == kClientCount; } ) );
 
     atomic<bool> bStop{ false };
@@ -302,7 +302,7 @@ SW_TEST_CASE( NetEndpointThreadTest, ConnectionsChurnWhileGameThreadsSendAndPoll
         const TaskFuture<NetConnectResult> future = client.connectAsync( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } );
         bAllReconnected                           = bAllReconnected && future.waitFor( NetEndpointThreadTestInternal::kFutureWait ) && future.get().isConnected();
     }
-    const bool bFull = test::waitUntil( [&server]()
+    const bool bFull = test::TestRunner::waitUntil( [&server]()
     { return server.getConnectedCount() == kClientCount; } );
     bStop.store( true );
     sender.join();
@@ -378,7 +378,7 @@ SW_TEST_CASE( NetEndpointThreadTest, ConnectionsSurviveStalledGameThread )
     NetConnectionStats stallStats;
     SW_REQUIRE_TRUE( cluster.getClient( 0 ).tryGetConnectionStats( 0, stallStats ) );
     const uint64 receivedBeforeStall = stallStats._receivedPacketCount;
-    SW_REQUIRE_TRUE( test::waitUntil( [&]()
+    SW_REQUIRE_TRUE( test::TestRunner::waitUntil( [&]()
     { return cluster.getClient( 0 ).tryGetConnectionStats( 0, stallStats ) && stallStats._receivedPacketCount >= receivedBeforeStall + stallPacketCount; } ) );
     SW_EXPECT_EQUAL( 1, cluster.getServer().getConnectedCount() );
     SW_EXPECT_TRUE( cluster.getClient( 0 ).getConnectionState( 0 ) == NetConnectionState::Connected );
@@ -395,7 +395,7 @@ SW_TEST_CASE( NetEndpointThreadTest, ConnectionsSurviveStalledGameThread )
     int32          connectionID = -1;
     NetChannelType channel      = NetChannelType::Unreliable;
     SecretBuffer   buffer;
-    SW_EXPECT_TRUE( test::waitUntil( [&]()
+    SW_EXPECT_TRUE( test::TestRunner::waitUntil( [&]()
     {
         while ( cluster.getServer().receiveMessage( connectionID, channel, buffer ) )
         {
@@ -439,7 +439,7 @@ SW_TEST_CASE( NetEndpointThreadTest, UDPHostsRunOnThreadsOverLocalhost )
     int32          connectionID = -1;
     NetChannelType channel      = NetChannelType::Unreliable;
     SecretBuffer   buffer;
-    SW_EXPECT_TRUE( test::waitUntil( [&]()
+    SW_EXPECT_TRUE( test::TestRunner::waitUntil( [&]()
     {
         while ( server.receiveMessage( connectionID, channel, buffer ) )
         {
@@ -451,7 +451,7 @@ SW_TEST_CASE( NetEndpointThreadTest, UDPHostsRunOnThreadsOverLocalhost )
 
     // 끊김 알림은 바로 나간다 — 서버가 타임아웃 전에 안다.
     client.disconnect( 0, NetLinger::none() );
-    SW_EXPECT_TRUE( test::waitUntil( [&server]()
+    SW_EXPECT_TRUE( test::TestRunner::waitUntil( [&server]()
     { return server.getConnectedCount() == 0; }, Duration::fromSeconds( 1 ) ) );
     clientThread.stop();
     serverThread.stop();
@@ -469,7 +469,7 @@ SW_TEST_CASE( NetEndpointThreadTest, LargeReliableMessagesCrossHostThreads )
     SW_REQUIRE_TRUE( NetEndpointThreadTestInternal::startThreadedCluster( cluster, 1, settings ) );
     NetEndpoint& client = cluster.getClient( 0 );
     SW_REQUIRE_TRUE( client.connectAsync( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ).waitFor( NetEndpointThreadTestInternal::kFutureWait ) );
-    SW_REQUIRE_TRUE( test::waitUntil( [&cluster]()
+    SW_REQUIRE_TRUE( test::TestRunner::waitUntil( [&cluster]()
     { return cluster.getServer().getConnectedCount() == 1; } ) );
 
     vector<vector<uint8>> sentList;
@@ -487,7 +487,7 @@ SW_TEST_CASE( NetEndpointThreadTest, LargeReliableMessagesCrossHostThreads )
     int32                 connectionID = -1;
     NetChannelType        channel      = NetChannelType::Unreliable;
     SecretBuffer          buffer;
-    const bool            bAllReceived = test::waitUntil( [&]()
+    const bool            bAllReceived = test::TestRunner::waitUntil( [&]()
     {
         while ( cluster.getServer().receiveMessage( connectionID, channel, buffer ) )
         {
@@ -514,7 +514,7 @@ SW_TEST_CASE( NetEndpointThreadTest, SendRateCapHoldsOnHostThreads )
     SW_REQUIRE_TRUE( NetEndpointThreadTestInternal::startThreadedCluster( cluster, 1, settings ) );
     NetEndpoint& client = cluster.getClient( 0 );
     SW_REQUIRE_TRUE( client.connectAsync( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ).waitFor( NetEndpointThreadTestInternal::kFutureWait ) );
-    SW_REQUIRE_TRUE( test::waitUntil( [&cluster]()
+    SW_REQUIRE_TRUE( test::TestRunner::waitUntil( [&cluster]()
     { return cluster.getServer().getConnectedCount() == 1; } ) );
 
     const vector<uint8> message( static_cast<size_t>( NetConnection::kMaxReliableMessageSize ), static_cast<uint8>( 0x5A ) );
@@ -523,7 +523,7 @@ SW_TEST_CASE( NetEndpointThreadTest, SendRateCapHoldsOnHostThreads )
     int32          connectionID = -1;
     NetChannelType channel      = NetChannelType::Unreliable;
     SecretBuffer   buffer;
-    SW_REQUIRE_TRUE( test::waitUntil( [&]()
+    SW_REQUIRE_TRUE( test::TestRunner::waitUntil( [&]()
     { return cluster.getServer().receiveMessage( connectionID, channel, buffer ); }, Duration::fromSeconds( 5 ) ) );
     const int64 milliseconds = stopwatch.getElapsed().toMilliseconds();
     SW_EXPECT_TRUE( NetTestUtil::copyBytes( buffer ) == message );

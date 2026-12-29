@@ -789,7 +789,7 @@ namespace sw
             const Component* const pComponent  = sources.getComponent( index );
             const bool             bInMinigame = isInMinigame( returnPoint, pComponent->getOwner() );
             // 열린 판의 디렉터만 낸다 — 시작하지 못한 디렉터의 값은 한 판 상태가 아니다.
-            const GameModeComponent* const pGameMode = castTo<GameModeComponent>( pComponent );
+            const GameModeComponent* const pGameMode = TypeCastUtil::castTo<GameModeComponent>( pComponent );
             const bool                     bStarted  = pGameMode != nullptr && pGameMode->isStarted();
             if ( bInMinigame && bStarted )
                 sources[index]->collectMinigameResult( outValues );
@@ -829,7 +829,7 @@ namespace sw
         if ( pSceneManager == nullptr || loadDefinition( name, definition ) == false )
             return false;
         const ScenePreloadResult preloadResult = pSceneManager->preloadScene( definition._map.get() );
-        SW_LOG_INFO_ID( "MinigameSubsystem.Preload", "Minigame '%#': %#", definition._name.c_str(), getEnumText( preloadResult ) );
+        SW_LOG_INFO_ID( "MinigameSubsystem.Preload", "Minigame '%#': %#", definition._name.c_str(), EnumNameCache::getEnumText( preloadResult ) );
         return true;
     }
 

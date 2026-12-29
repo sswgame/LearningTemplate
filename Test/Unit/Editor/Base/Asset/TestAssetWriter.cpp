@@ -88,7 +88,7 @@ SW_TEST_CASE( AssetWriterTest, ReadOnlyFileIsRefusedAndKept )
 /** @brief [AssetWriterTest] 폴더는 그 아래 모든 파일을 본다 — 깊은 곳의 읽기 전용 파일 하나가 폴더 전체를 막는다. 없는 자리(새로 만들 파일)는 막지 않는다 */
 SW_TEST_CASE( AssetWriterTest, FolderIsRefusedByAReadOnlyFileUnderIt )
 {
-    const AbsolutePath folder     = test::makeScratchPath( "pack" );
+    const AbsolutePath folder     = test::TestRunner::makeScratchPath( "pack" );
     const AbsolutePath writable   = folder.join( "a.material" );
     const AbsolutePath readOnly   = folder.join( "deep/b.material" );
     const AbsolutePath missingNew = folder.join( "new.material" );

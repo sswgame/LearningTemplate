@@ -23,7 +23,7 @@ namespace sw
                 if ( structFullyQualifiedName.view() == desc._pFullyQualifiedName )
                     return desc;
             }
-            reportFatalError( "%# has no pending type registrar - it cannot be read before the type registry is bound", structFullyQualifiedName.c_str() );
+            FatalFormat::reportFatalError( "%# has no pending type registrar - it cannot be read before the type registry is bound", structFullyQualifiedName.c_str() );
         }
     } // namespace
 

@@ -1,4 +1,4 @@
-// formatInto 의 실수 표기 — `%#` 는 `to_string` 과 같은 가장 짧은 왕복 표기, printf 실수 서식(`%f` · `%g` · `%e`)은 printf 와 같다.
+// formatstring 의 실수 표기 — `%#` 는 `to_string` 과 같은 가장 짧은 왕복 표기, printf 실수 서식(`%f` · `%g` · `%e`)은 printf 와 같다.
 #include "pch.h"
 
 #include "Core/String/StringUtil.h"

@@ -22,7 +22,7 @@ namespace sw
                 utf8 buffers[constant::buffer::kMax64];
                 StringUtil::formatNumber( buffers, sizeof( buffers ), MathUtil::roundToInt<int64>( in.toNumber() * constant::ratio::kPercent<float64> ) );
                 fixed_string<constant::buffer::kMax64> text;
-                formatTruncated( text, "%#%%", static_cast<const utf8*>( buffers ) );
+                formatstring( text, "%#%%", static_cast<const utf8*>( buffers ) );
                 outValue = UIBindingValue::makeText( text );
                 return true;
             }
@@ -56,7 +56,7 @@ namespace sw
                 StringUtil::formatNumber( minuteTexts, sizeof( minuteTexts ), minutes );
                 StringUtil::formatNumber( secondTexts, sizeof( secondTexts ), seconds );
                 fixed_string<constant::buffer::kMax64> text;
-                formatTruncated( text, "%#%#%#", static_cast<const utf8*>( minuteTexts ), seconds < StringUtil::kDecimalBase ? ":0" : ":", static_cast<const utf8*>( secondTexts ) );
+                formatstring( text, "%#%#%#", static_cast<const utf8*>( minuteTexts ), seconds < StringUtil::kDecimalBase ? ":0" : ":", static_cast<const utf8*>( secondTexts ) );
                 outValue = UIBindingValue::makeText( text );
                 return true;
             }

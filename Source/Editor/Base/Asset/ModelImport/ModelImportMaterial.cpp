@@ -240,7 +240,7 @@ namespace sw::editor
 
                 // 예외 값은 JSON 값 글이라 쓰임 이름을 따옴표로 두른다(`AssetImportOverride::_value`).
                 StringBuilder<constant::buffer::kMax64> typeValue;
-                typeValue.appendFormat( "\"%#\"", getEnumName( type ) );
+                typeValue.appendFormat( "\"%#\"", EnumNameCache::getEnumName( type ) );
                 AssetImportOverride typeOverride;
                 typeOverride._key   = string( TextureImportConfig::kTypeKey );
                 typeOverride._value = typeValue.toString();
@@ -865,7 +865,7 @@ namespace sw::editor
         if ( pbr.isEmissive() )
         {
             const MaterialRootParams rootShape{};
-            XMLFields::writeFieldText( editor._root, rootShape, rootShape._surfaceModel, getEnumName( MaterialSurfaceModel::Emissive ) ); // 이 모델의 변형만 발광 칸을 읽는다(pbr_lit.hlsl)
+            XMLFields::writeFieldText( editor._root, rootShape, rootShape._surfaceModel, EnumNameCache::getEnumName( MaterialSurfaceModel::Emissive ) ); // 이 모델의 변형만 발광 칸을 읽는다(pbr_lit.hlsl)
             setValue( kMaterialStandardProperties._emissiveColor, ModelImportUtil::formatMaterialColor( float4{ pbr._emissiveColor, 1.0f } ) );
             setValue( kMaterialStandardProperties._emissiveStrength, ModelImportUtil::formatMaterialNumber( pbr._emissiveStrength ) );
         }
@@ -903,7 +903,7 @@ namespace sw::editor
         }
         // 같은 이미지를 색과 노멀로 함께 쓰면 쓰임을 선언하는 원본이 둘이어야 한다 — 뒤의 쓰임이 이름에 쓰임을 붙인다.
         string typeStem = texture._fileStem;
-        typeStem.append( "_" ).append( StringUtil::toLower( getEnumName( type ) ) );
+        typeStem.append( "_" ).append( StringUtil::toLower( EnumNameCache::getEnumName( type ) ) );
         for ( const string_view stem : { string_view{ texture._fileStem }, string_view{ typeStem } } )
         {
             const AbsolutePath         rawPath = ModelImportUtil::makeSidePath( rawTextureFolder, stem, texture._extension );
@@ -915,7 +915,7 @@ namespace sw::editor
             outAssetPath = TextureImporter::makeImportedTexturePath( AssetPaths::toContentAssetID( *contentRoot, rawPath.str() ) );
             return true;
         }
-        SW_LOG_ERROR_ID( "ModelImporter.EmbeddedImageTypeTaken", "The embedded image '%#' has no free name for its type '%#' in %#", texture._fileStem.c_str(), getEnumName( type ), rawTextureFolder.c_str() );
+        SW_LOG_ERROR_ID( "ModelImporter.EmbeddedImageTypeTaken", "The embedded image '%#' has no free name for its type '%#' in %#", texture._fileStem.c_str(), EnumNameCache::getEnumName( type ), rawTextureFolder.c_str() );
         return false;
     }
 

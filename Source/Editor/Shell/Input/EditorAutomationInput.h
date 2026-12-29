@@ -74,7 +74,7 @@ namespace sw::editor
         /** @brief 바로 앞에 그린 위젯(ImGui "last item")을 @p pKey 로 기록합니다. 테스트가 꺼져 있으면 아무것도 하지 않습니다. */
         static void record( const utf8* pKey );
         /**
-         * @brief `record` 와 같되 이름을 서식(`formatInto` — `%#`)으로 짓습니다: `recordFormat( "hierarchy.row.%#", name )`. 테스트가 꺼져 있으면 글을 짓지 않습니다.
+         * @brief `record` 와 같되 이름을 서식(`formatstring` — `%#`)으로 짓습니다: `recordFormat( "hierarchy.row.%#", name )`. 테스트가 꺼져 있으면 글을 짓지 않습니다.
          * @details 행 · 항목마다 고유한 표식을 쓴다. 테스트가 꺼져 있으면 문자열을 만들지 않으며, 길이가 128 바이트를 넘으면 버퍼를 늘려 잘리지 않게 한다.
          */
         template <typename... Args>

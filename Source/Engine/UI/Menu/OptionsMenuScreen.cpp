@@ -335,7 +335,7 @@ namespace sw
         const InputGlyphStyle style = pUI->getInputSubsystem() != nullptr ? pUI->getInputSubsystem()->getActiveGlyphStyle() : InputGlyphStyle::KeyboardMouse;
         for ( const RowEntry& row : _rows )
         {
-            TextWidget* pGlyph = castTo<TextWidget>( getTree().findWidgetByID( row._glyph ) );
+            TextWidget* pGlyph = TypeCastUtil::castTo<TextWidget>( getTree().findWidgetByID( row._glyph ) );
             if ( pGlyph == nullptr )
                 continue;
             const string glyph = _pSettings->getBindingGlyph( row._settingID, style );

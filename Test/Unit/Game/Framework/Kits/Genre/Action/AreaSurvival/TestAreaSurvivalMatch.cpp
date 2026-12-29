@@ -96,7 +96,7 @@ SW_TEST_CASE( AreaSurvivalTest, RefusesTagInputsAndUnknownLoot )
 {
     SW_EXPECT_LOG( "AreaSurvival.TagInputUnsupported" );
     SW_EXPECT_LOG( "AreaSurvival.UnknownLoot" );
-    (void)sw::test::declareTestTag( "Test.Salvage" );
+    (void)sw::test::TestRunner::declareTestTag( "Test.Salvage" );
     SmallSurvivalData data;
     SW_REQUIRE_TRUE( data.load() );
     sw::RecipeCatalog tagRecipes;

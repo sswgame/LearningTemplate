@@ -370,7 +370,7 @@ SW_TEST_CASE( ItemWorkshopTest, SetBonusNeedsPiecesAndExclusivePairsAreRefused )
  */
 SW_TEST_CASE( ItemWorkshopTest, TagTierEffectsFollowTheWornTagCount )
 {
-    (void)test::declareTestTag( "ItemWorkshopTest.Ember.Deep" ); // 부모 `ItemWorkshopTest.Ember` 도 선언된다
+    (void)test::TestRunner::declareTestTag( "ItemWorkshopTest.Ember.Deep" ); // 부모 `ItemWorkshopTest.Ember` 도 선언된다
     ItemCatalog items;
     SW_REQUIRE_TRUE( items.loadFromDetachedText( R"(<ItemCatalog>
   <Item id="ember_helm" slot="Head" tags="ItemWorkshopTest.Ember"/>

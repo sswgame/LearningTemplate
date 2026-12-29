@@ -39,7 +39,7 @@ namespace sw
             else if ( result == ChannelResult::Ok || result == ChannelResult::Queued )
                 recordResult( string_view{} );
             else
-                recordResult( getEnumName( result ) );
+                recordResult( EnumNameCache::getEnumName( result ) );
         }
         /** @brief 읽기 요청이 거절됐습니다. 받아들여진 답은 키트 클라이언트가 캐시에 넣으므로 여기 오지 않습니다. */
         void recordRefreshRefusal( string_view errorName )

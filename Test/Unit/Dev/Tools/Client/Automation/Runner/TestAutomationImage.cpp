@@ -178,7 +178,7 @@ SW_TEST_CASE( AutomationImageMetricTest, LoadPpmFromFile )
     SW_EXPECT_LOG( "File.NotFound" );
     vector<uint8> byteList;
     AutomationImage::encodePpm( test::AutomationTestImage::makeFilled( 1, 1, 9 ), byteList );
-    const AbsolutePath path = test::makeScratchPath( "image.ppm" );
+    const AbsolutePath path = test::TestRunner::makeScratchPath( "image.ppm" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, byteList.data(), byteList.size() ).has_value() );
 
     const expected<AutomationImage> image = AutomationImage::loadPpm( path );
@@ -187,7 +187,7 @@ SW_TEST_CASE( AutomationImageMetricTest, LoadPpmFromFile )
 
     // 파일에서 읽을 때는 읽은 버퍼를 화소 칸으로 넘긴다 — 머리말을 떼고 뒤에 남는 바이트는 자른다(parsePpm 과 같은 결과).
     const vector<uint8> longList = Util::makePpmBytes( "P6\n1 1\n255\n", 7 );
-    const AbsolutePath  longPath = test::makeScratchPath( "long.ppm" );
+    const AbsolutePath  longPath = test::TestRunner::makeScratchPath( "long.ppm" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( longPath, longList.data(), longList.size() ).has_value() );
     const expected<AutomationImage> longImage = AutomationImage::loadPpm( longPath );
     SW_REQUIRE_TRUE( longImage.has_value() );
@@ -195,7 +195,7 @@ SW_TEST_CASE( AutomationImageMetricTest, LoadPpmFromFile )
     SW_EXPECT_EQUAL( 0u, static_cast<uint32>( longImage->_rgbs[0] ) );
     SW_EXPECT_EQUAL( 2u, static_cast<uint32>( longImage->_rgbs[2] ) );
 
-    const AbsolutePath              missing  = test::makeScratchPath( "missing.ppm" );
+    const AbsolutePath              missing  = test::TestRunner::makeScratchPath( "missing.ppm" );
     const expected<AutomationImage> notThere = AutomationImage::loadPpm( missing );
     SW_REQUIRE_FALSE( notThere.has_value() );
     SW_EXPECT_TRUE( notThere.error().detail().find( "missing.ppm" ) != string_view::npos );

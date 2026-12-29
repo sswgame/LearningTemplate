@@ -133,7 +133,7 @@ SW_TEST_CASE( SpriteClipViewModelTest, MissingFileStartsANewClip )
     model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     Util::fillFrames( model, 3 );
     SW_REQUIRE_TRUE( model.addAnimation() );
-    const AbsolutePath missingPath = test::makeScratchPath( "SwSpriteClipViewModelMissing.sprite.xml" );
+    const AbsolutePath missingPath = test::TestRunner::makeScratchPath( "SwSpriteClipViewModelMissing.sprite.xml" );
     SW_EXPECT_TRUE( model.loadDocument( missingPath.str() ) == ToolAssetLoadResult::Missing );
     SW_EXPECT_EQUAL( size_t{ 1 }, model.getFrames().size() );
     SW_EXPECT_TRUE( model.getAnimations().empty() );
@@ -142,7 +142,7 @@ SW_TEST_CASE( SpriteClipViewModelTest, MissingFileStartsANewClip )
 
 SW_TEST_CASE( SpriteClipViewModelTest, SaveAndLoadRoundTrip )
 {
-    const AbsolutePath path = test::makeScratchPath( "SwSpriteClipViewModelRoundTrip.sprite.xml" );
+    const AbsolutePath path = test::TestRunner::makeScratchPath( "SwSpriteClipViewModelRoundTrip.sprite.xml" );
     {
         SpriteClipViewModel model;
         model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );

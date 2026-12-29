@@ -39,7 +39,7 @@ namespace
 
     AbsolutePath makeCachePath()
     {
-        return test::makeScratchPath( "ContentHashCacheSubsystem.bin" );
+        return test::TestRunner::makeScratchPath( "ContentHashCacheSubsystem.bin" );
     }
 } // namespace
 
@@ -78,7 +78,7 @@ SW_TEST_CASE( ContentHashTest, BinaryWithMovedCRHashesDifferently )
 /** @brief [ContentHashCacheTest] 앞 프로세스가 저장한 캐시를 실은 뒤 프로세스는 도장이 같은 파일을 한 바이트도 읽지 않는다. */
 SW_TEST_CASE( ContentHashCacheTest, SecondProcessReadsNoBytes )
 {
-    const AbsolutePath path      = test::makeScratchPath( "aged.txt" );
+    const AbsolutePath path      = test::TestRunner::makeScratchPath( "aged.txt" );
     const AbsolutePath cachePath = makeCachePath();
     writeHourOldFile( path, "aged content" );
     const uint64 expected = ContentHash::computeBytesHash( makeBytes( "aged content" ) );
@@ -101,7 +101,7 @@ SW_TEST_CASE( ContentHashCacheTest, SecondProcessReadsNoBytes )
  */
 SW_TEST_CASE( ContentHashCacheTest, StampInsideTheWriteWindowIsHashedAgain )
 {
-    const AbsolutePath path      = test::makeScratchPath( "fresh.txt" );
+    const AbsolutePath path      = test::TestRunner::makeScratchPath( "fresh.txt" );
     const AbsolutePath cachePath = makeCachePath();
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, "aaaa" ).has_value() );
     FileStat writtenStat{};
@@ -126,7 +126,7 @@ SW_TEST_CASE( ContentHashCacheTest, StampInsideTheWriteWindowIsHashedAgain )
 /** @brief [ContentHashCacheTest] 자기 쓰기 뒤 같은 틱에 바깥 도구가 같은 크기로 다시 쓴 파일도 새 해시다 — 자기 쓰기도 시간 창이 지나야 캐시에 남는다. */
 SW_TEST_CASE( ContentHashCacheTest, ExternalRewriteInTheOwnWriteTickIsSeen )
 {
-    const AbsolutePath path = test::makeScratchPath( "ownrace.txt" );
+    const AbsolutePath path = test::TestRunner::makeScratchPath( "ownrace.txt" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, "aaaa" ).has_value() );
     FileStat writtenStat{};
     SW_REQUIRE_TRUE( FileUtil::tryGetFileStat( path, writtenStat ) );
@@ -143,7 +143,7 @@ SW_TEST_CASE( ContentHashCacheTest, ExternalRewriteInTheOwnWriteTickIsSeen )
 /** @brief [ContentHashCacheTest] 다른 판의 캐시 파일은 빈 캐시로 읽는다 — 항목을 믿지 않고 다시 해시한다(오류가 아니다). */
 SW_TEST_CASE( ContentHashCacheTest, CacheFromAnotherVersionIsDropped )
 {
-    const AbsolutePath path      = test::makeScratchPath( "versioned.txt" );
+    const AbsolutePath path      = test::TestRunner::makeScratchPath( "versioned.txt" );
     const AbsolutePath cachePath = makeCachePath();
     writeHourOldFile( path, "versioned" );
     {
@@ -174,7 +174,7 @@ SW_TEST_CASE( ContentHashCacheTest, CacheFromAnotherVersionIsDropped )
  */
 SW_TEST_CASE( ContentHashTest, OwnRewriteOfTheSameSizeIsSeenAtOnce )
 {
-    const AbsolutePath path = test::makeScratchPath( "rewrite.txt" );
+    const AbsolutePath path = test::TestRunner::makeScratchPath( "rewrite.txt" );
     for ( const utf8* pText : { "aaaa", "bbbb", "cccc", "aaaa" } )
     {
         SW_REQUIRE_TRUE( FileUtil::writeFile( path, pText ).has_value() );

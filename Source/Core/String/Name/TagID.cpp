@@ -54,7 +54,7 @@ namespace sw
     {
         const optional<TagID> tag = TagNameTable::findNative( name );
         if ( tag.has_value() == false )
-            reportFatalError( "TagRegistry: the code names tag '%#' but the tag tables (*.tags.xml) do not declare it", name._pName );
+            FatalFormat::reportFatalError( "TagRegistry: the code names tag '%#' but the tag tables (*.tags.xml) do not declare it", name._pName );
         return *tag;
     }
 

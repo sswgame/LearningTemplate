@@ -64,7 +64,7 @@ namespace sw
             {
                 if ( LayoutSerializer::write( message, outWriter ) )
                     return true;
-                SW_LOG_ERROR_ID( "OnlineProtocol.MessageOutOfRange", "Online message '%#' has a value outside its declared range and was not written", typeFullyQualifiedName<T>().c_str() );
+                SW_LOG_ERROR_ID( "OnlineProtocol.MessageOutOfRange", "Online message '%#' has a value outside its declared range and was not written", ReflectTypeName::typeFullyQualifiedName<T>().c_str() );
                 return false;
             }
         }
@@ -212,8 +212,8 @@ namespace sw
         template <typename TMethodName, typename TPushName>
         [[nodiscard]] static uint64 computeMethodHash()
         {
-            return computeNameOrderHash( collectEnumNames( typeFullyQualifiedName<TMethodName>(), static_cast<int32>( TMethodName::Count ) ),
-                                         collectEnumNames( typeFullyQualifiedName<TPushName>(), static_cast<int32>( TPushName::Count ) ) );
+            return computeNameOrderHash( collectEnumNames( ReflectTypeName::typeFullyQualifiedName<TMethodName>(), static_cast<int32>( TMethodName::Count ) ),
+                                         collectEnumNames( ReflectTypeName::typeFullyQualifiedName<TPushName>(), static_cast<int32>( TPushName::Count ) ) );
         }
 
         /** @brief 메서드 이름 목록과 알림 이름 목록을 순서대로 섞습니다. 순서가 와이어 번호이므로 두 이름의 위치를 맞바꾸면 값이 바뀝니다. */

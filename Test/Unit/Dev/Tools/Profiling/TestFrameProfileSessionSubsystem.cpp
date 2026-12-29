@@ -192,7 +192,7 @@ SW_TEST_CASE( FrameProfileSessionSubsystemTest, SecondWindowStartsEmpty )
 
     session.setLoadScale( 50 );
     FrameProfileReport first;
-    FrameProfileSessionTestUtil::runWindow( session, 8, test::makeScratchPath( "first.profile.json" ), first );
+    FrameProfileSessionTestUtil::runWindow( session, 8, test::TestRunner::makeScratchPath( "first.profile.json" ), first );
     SW_EXPECT_EQUAL( 50u, first._scale );
     SW_EXPECT_EQUAL( int64( 8 ), first._frames );
     SW_REQUIRE_EQUAL( size_t( FrameProfileReport::kWorstFrameCount ), first._worstFrameMicros.size() );
@@ -206,7 +206,7 @@ SW_TEST_CASE( FrameProfileSessionSubsystemTest, SecondWindowStartsEmpty )
 
     session.setLoadScale( 200 );
     FrameProfileReport second;
-    FrameProfileSessionTestUtil::runWindow( session, 1, test::makeScratchPath( "second.profile.json" ), second );
+    FrameProfileSessionTestUtil::runWindow( session, 1, test::TestRunner::makeScratchPath( "second.profile.json" ), second );
     SW_EXPECT_EQUAL( 200u, second._scale );
     SW_EXPECT_EQUAL( int64( 1 ), second._frames );
     SW_REQUIRE_EQUAL( size_t( FrameProfileReport::kWorstFrameCount ), second._worstFrameMicros.size() );

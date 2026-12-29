@@ -30,7 +30,7 @@ namespace sw
     class ValidationContext;
     class XMLNode;
 
-    /** @brief 조건의 절입니다. 비트로 결과를 담습니다. 글(`getEnumText`)은 그 절을 적는 XML 속성 이름이다. */
+    /** @brief 조건의 절입니다. 비트로 결과를 담습니다. 글(`EnumNameCache::getEnumText`)은 그 절을 적는 XML 속성 이름이다. */
     ENUM()
     enum class ScheduleConditionClause : uint8
     {

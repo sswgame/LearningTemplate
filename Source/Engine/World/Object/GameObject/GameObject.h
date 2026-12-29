@@ -314,7 +314,7 @@ namespace sw
 
         /**
          * @brief 위와 같되 TComponent 의 TypeInfo 를 밖에서 받습니다. 씬 전체를 도는 매니저가 한 번만 구해 넘깁니다.
-         * @details `castTo<T>( pComp )` 는 컴포넌트마다 `T::StaticType()`(캐시 조회)을 다시 묻는다. 목록을
+         * @details `TypeCastUtil::castTo<T>( pComp )` 는 컴포넌트마다 `T::StaticType()`(캐시 조회)을 다시 묻는다. 목록을
          *          도는 곳은 그것을 루프 밖에서 한 번만 구한다.
          */
         template <typename TComponent, typename Func>
@@ -324,7 +324,7 @@ namespace sw
             {
                 if ( pComp != nullptr && pComp->isPendingDestroy() == false )
                 {
-                    TComponent* pTyped = castTo<TComponent>( pComp, pToType );
+                    TComponent* pTyped = TypeCastUtil::castTo<TComponent>( pComp, pToType );
                     if ( pTyped != nullptr )
                         func( pTyped );
                 }
@@ -459,7 +459,7 @@ namespace sw
             {
                 if ( pComp == nullptr || pComp->isPendingDestroy() )
                     continue;
-                T* pCast = castTo<T>( pComp, pToType );
+                T* pCast = TypeCastUtil::castTo<T>( pComp, pToType );
                 if ( pCast != nullptr )
                     return pCast;
             }
@@ -710,7 +710,7 @@ namespace sw
         // 그러면 모듈을 언로드할 때 `destroyComponentsOfModule` 이 TypeInfo 의 모듈 이름으로 대상을 고르므로 그 인스턴스를 놓친다.
         // 그 인스턴스의 vtable 은 언로드된 이미지를 가리킨 채 씬에 남는다(언리얼도 모든 UObject 클래스는 리플렉션을 갖는다).
         static_assert( HasOwnReflectBody_v<T>, "T must declare its own REFLECT_BODY()." );
-        static_assert( isValidTickGroup( T::kTickGroup ), "T::kTickGroup is not a tick group" );
+        static_assert( Component::isValidTickGroup( T::kTickGroup ), "T::kTickGroup is not a tick group" );
         static_assert( T::kTickInterval >= Duration::zero(), "T::kTickInterval is 0 (every frame) or longer" );
 
         if ( _pOwnerManager == nullptr )

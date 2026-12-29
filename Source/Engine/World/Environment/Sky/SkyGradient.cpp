@@ -280,12 +280,12 @@ namespace sw
             return;
         }
         if ( config._viewStepCount == 0 )
-            reportFatalError( "EngineConfig _render._skyClouds._viewStepCount is missing - volumetric clouds need a step count" );
+            FatalFormat::reportFatalError( "EngineConfig _render._skyClouds._viewStepCount is missing - volumetric clouds need a step count" );
         if ( config._scatterOctaveCount == 0 )
-            reportFatalError( "EngineConfig _render._skyClouds._scatterOctaveCount is missing - volumetric clouds need a scattering octave count" );
+            FatalFormat::reportFatalError( "EngineConfig _render._skyClouds._scatterOctaveCount is missing - volumetric clouds need a scattering octave count" );
         const bool bSupportedDivisor = config._resolutionDivisor == 1 || config._resolutionDivisor == 2 || config._resolutionDivisor == 4;
         if ( bSupportedDivisor == false )
-            reportFatalError( "EngineConfig _render._skyClouds._resolutionDivisor is missing or not 1, 2 or 4 - volumetric clouds need a march resolution" );
+            FatalFormat::reportFatalError( "EngineConfig _render._skyClouds._resolutionDivisor is missing or not 1, 2 or 4 - volumetric clouds need a march resolution" );
         _viewStepCount      = config._viewStepCount;
         _scatterOctaveCount = config._scatterOctaveCount;
         _historyWeight      = config._historyWeight;
@@ -326,7 +326,7 @@ namespace sw
         if ( _mode == SkyMode::Atmosphere )
         {
             if ( _pAtmosphereTables == nullptr || _pAtmosphereTables->matches( _atmosphere, _groundColor ) == false )
-                reportFatalError( "SkyGradient atmosphere tables are missing or stale - call prepareAtmosphereTables after changing the atmosphere or ground color (SkyComponent::makeGradient does)" );
+                FatalFormat::reportFatalError( "SkyGradient atmosphere tables are missing or stale - call prepareAtmosphereTables after changing the atmosphere or ground color (SkyComponent::makeGradient does)" );
             // 길이가 0 인 방향은 지평선(+x)이다. 해 색이 0 이면 산란에 곱해 0 이 된다(해 없는 하늘).
             const float3  unit       = length > 0.0f ? direction * ( 1.0f / length ) : float3{ 1.0f, 0.0f, 0.0f };
             const float3  scattering = _atmosphere.evaluateScattering( unit, _toSunDirection, _groundColor, *_pAtmosphereTables );

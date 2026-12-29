@@ -29,7 +29,7 @@ namespace sw
             if ( property._bIsBitField == SW_FALSE && property.getOffset() == offset )
                 return property._name;
         }
-        reportFatalError( "%# 의 set 이 받은 칸(오프셋 %#)은 PROPERTY 멤버가 아니다 - 알릴 이름이 없다", getTypeInfo()->_name.c_str(), offset );
+        FatalFormat::reportFatalError( "%# 의 set 이 받은 칸(오프셋 %#)은 PROPERTY 멤버가 아니다 - 알릴 이름이 없다", getTypeInfo()->_name.c_str(), offset );
     }
 
     UIViewModel::UIViewModel()

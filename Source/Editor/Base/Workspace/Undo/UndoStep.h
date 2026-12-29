@@ -9,8 +9,8 @@
  *          패널 인스턴스에 묶인 대상(미리보기 창의 위젯 · 열린 문서 버퍼)은 리로드 뒤에 없으므로 코드 단계(`_transient`)를 허용한다. 코드 단계는 그것을 만든
  *          패널의 소유자(`UndoStepOwner`)에 묶여, 소유자가 사라지면(패널을 닫거나 그 확장 DLL 이 내려가면) 모든 스택에서 빠진다. 기록을 맡길 때도 버린다(`CommandStack::save`).
  *
- *          인자 형: 산술 · 열거형 · 단순 복사 구조체(바이트 그대로), `string`, 그 둘의 `vector`. 그 밖의 형은 같은 이름의 `writeUndoArgument` · `readUndoArgument`
- *          겹지정을 그 형 옆에 둔다(`ObjectSnapshot`).
+ *          인자 형: 산술 · 열거형 · 단순 복사 구조체(바이트 그대로), `string`, 그 둘의 `vector`. 그 밖의 형은 멤버
+ *          `writeUndoArgument` · `readUndoArgument` 를 둔다(`UndoStep::writeUndoArgument`).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -34,78 +34,6 @@ namespace sw
 
 namespace sw::editor
 {
-    /** @brief 단순 복사 형(산술 · 열거형 · 단순 구조체)을 바이트 그대로 씁니다. */
-    template <typename T, std::enable_if_t<std::is_trivially_copyable_v<T>, int> = 0>
-    void writeUndoArgument( Archive& archive, const T& value )
-    {
-        archive.writeBytes( &value, sizeof( T ) );
-    }
-    /** @brief 단순 복사 형을 읽습니다. */
-    template <typename T, std::enable_if_t<std::is_trivially_copyable_v<T>, int> = 0>
-    [[nodiscard]] bool readUndoArgument( Archive& archive, T& outValue )
-    {
-        return archive.readBytes( &outValue, sizeof( T ) );
-    }
-    /** @brief 글을 씁니다. */
-    inline void writeUndoArgument( Archive& archive, const string& value )
-    {
-        archive.writeString( value );
-    }
-    /** @brief 글을 읽습니다. */
-    [[nodiscard]] inline bool readUndoArgument( Archive& archive, string& outValue )
-    {
-        string loadedValue = archive.readString();
-        if ( archive.isError() )
-            return false;
-        outValue = std::move( loadedValue );
-        return true;
-    }
-    /** @brief 목록을 씁니다(개수 + 원소). 개수는 `Archive::readCount` 가 읽는 uint32 다. */
-    template <typename T>
-    void writeUndoArgument( Archive& archive, const vector<T>& valueList )
-    {
-        SW_ASSERT( valueList.size() <= std::numeric_limits<uint32>::max() );
-        archive << static_cast<uint32>( valueList.size() );
-        if constexpr ( std::is_trivially_copyable_v<T> )
-        {
-            if ( valueList.empty() == false )
-                archive.writeBytes( valueList.data(), valueList.size() * sizeof( T ) );
-        }
-        else
-        {
-            for ( const T& value : valueList )
-            {
-                writeUndoArgument( archive, value );
-            }
-        }
-    }
-    /**
-     * @brief 목록을 읽습니다. 개수가 남은 바이트로 담을 수 없으면 늘리지 않고 false 입니다(@p outValues 그대로).
-     * @details 기록 바이트는 모듈 리로드 · 상태 표를 거쳐 오므로 깨진 개수로 먼저 크기를 잡으면 거대한 할당이 난다(`readCount` 가 원소 최소 바이트로 견준다).
-     */
-    template <typename T>
-    [[nodiscard]] bool readUndoArgument( Archive& archive, vector<T>& outValues )
-    {
-        constexpr uint32 kMinBytesPerElement = std::is_trivially_copyable_v<T> ? static_cast<uint32>( sizeof( T ) ) : 1u;
-        const uint32     count               = archive.readCount( kMinBytesPerElement );
-        if ( archive.isError() )
-            return false;
-        outValues.resize( static_cast<size_t>( count ) );
-        if constexpr ( std::is_trivially_copyable_v<T> )
-        {
-            return count == 0 || archive.readBytes( outValues.data(), count * sizeof( T ) );
-        }
-        else
-        {
-            for ( T& value : outValues )
-            {
-                if ( readUndoArgument( archive, value ) == false )
-                    return false;
-            }
-            return true;
-        }
-    }
-
     /**
      * @class UndoAssetRef
      * @brief 되돌리기 단계 인자의 에셋 참조입니다. 만들 때 경로의 정체성(GUID)을 적고, 실행할 때 지금 경로로 풉니다.
@@ -125,24 +53,14 @@ namespace sw::editor
         [[nodiscard]] optional<string> resolve() const;
         /** @brief 적힌 참조 글(`guid:<32자>` 또는 경로 글)입니다. 로그 · 테스트용입니다. */
         const string& getText() const { return _text; }
-
-    private:
-        friend void writeUndoArgument( Archive& archive, const UndoAssetRef& value );
-        friend bool readUndoArgument( Archive& archive, UndoAssetRef& outValue );
+        /** @brief 되돌리기 단계 인자로 참조 글을 씁니다(`UndoStep::writeUndoArgument`). */
+        void writeUndoArgument( Archive& archive ) const;
+        /** @brief 되돌리기 단계 인자에서 참조 글을 읽습니다. */
+        [[nodiscard]] bool readUndoArgument( Archive& archive );
 
     private:
         string _text; ///< 참조 글
     };
-    /** @brief 에셋 참조를 씁니다(참조 글). */
-    inline void writeUndoArgument( Archive& archive, const UndoAssetRef& value )
-    {
-        archive.writeString( value._text );
-    }
-    /** @brief 에셋 참조를 읽습니다. */
-    [[nodiscard]] inline bool readUndoArgument( Archive& archive, UndoAssetRef& outValue )
-    {
-        return readUndoArgument( archive, outValue._text );
-    }
 
     /**
      * @struct UndoStepContext
@@ -244,6 +162,87 @@ namespace sw::editor
          */
         [[nodiscard]] SW_EDITOR_API bool execute( UndoStepContext& context ) const;
 
+        /**
+         * @brief 단순 복사 형(산술 · 열거형 · 단순 구조체)을 바이트 그대로 쓰고, 그 밖의 형은 그 형의 멤버 `writeUndoArgument( Archive& ) const` 를 부릅니다.
+         * @details 고칠 수 없는 형(엔진 형)은 쓰는 .cpp 에서 이 함수와 `readUndoArgument` 를 특수화한다(`ObjectSnapshot.cpp`).
+         */
+        template <typename T>
+        static void writeUndoArgument( Archive& archive, const T& value )
+        {
+            if constexpr ( std::is_trivially_copyable_v<T> )
+                archive.writeBytes( &value, sizeof( T ) );
+            else
+                value.writeUndoArgument( archive );
+        }
+        /** @brief 단순 복사 형을 읽고, 그 밖의 형은 그 형의 멤버 `readUndoArgument( Archive& )` 를 부릅니다. */
+        template <typename T>
+        [[nodiscard]] static bool readUndoArgument( Archive& archive, T& outValue )
+        {
+            if constexpr ( std::is_trivially_copyable_v<T> )
+                return archive.readBytes( &outValue, sizeof( T ) );
+            else
+                return outValue.readUndoArgument( archive );
+        }
+        /** @brief 글을 씁니다. */
+        static void writeUndoArgument( Archive& archive, const string& value )
+        {
+            archive.writeString( value );
+        }
+        /** @brief 글을 읽습니다. */
+        [[nodiscard]] static bool readUndoArgument( Archive& archive, string& outValue )
+        {
+            string loadedValue = archive.readString();
+            if ( archive.isError() )
+                return false;
+            outValue = std::move( loadedValue );
+            return true;
+        }
+        /** @brief 목록을 씁니다(개수 + 원소). 개수는 `Archive::readCount` 가 읽는 uint32 다. */
+        template <typename T>
+        static void writeUndoArgument( Archive& archive, const vector<T>& valueList )
+        {
+            SW_ASSERT( valueList.size() <= std::numeric_limits<uint32>::max() );
+            archive << static_cast<uint32>( valueList.size() );
+            if constexpr ( std::is_trivially_copyable_v<T> )
+            {
+                if ( valueList.empty() == false )
+                    archive.writeBytes( valueList.data(), valueList.size() * sizeof( T ) );
+            }
+            else
+            {
+                for ( const T& value : valueList )
+                {
+                    writeUndoArgument( archive, value );
+                }
+            }
+        }
+        /**
+         * @brief 목록을 읽습니다. 개수가 남은 바이트로 담을 수 없으면 늘리지 않고 false 입니다(@p outValues 그대로).
+         * @details 기록 바이트는 모듈 리로드 · 상태 표를 거쳐 오므로 깨진 개수로 먼저 크기를 잡으면 거대한 할당이 난다(`readCount` 가 원소 최소 바이트로 견준다).
+         */
+        template <typename T>
+        [[nodiscard]] static bool readUndoArgument( Archive& archive, vector<T>& outValues )
+        {
+            constexpr uint32 kMinBytesPerElement = std::is_trivially_copyable_v<T> ? static_cast<uint32>( sizeof( T ) ) : 1u;
+            const uint32     count               = archive.readCount( kMinBytesPerElement );
+            if ( archive.isError() )
+                return false;
+            outValues.resize( static_cast<size_t>( count ) );
+            if constexpr ( std::is_trivially_copyable_v<T> )
+            {
+                return count == 0 || archive.readBytes( outValues.data(), count * sizeof( T ) );
+            }
+            else
+            {
+                for ( T& value : outValues )
+                {
+                    if ( readUndoArgument( archive, value ) == false )
+                        return false;
+                }
+                return true;
+            }
+        }
+
     private:
         friend class ::sw::CommandStack; // 주인 구독 · 주인별 빼기
         friend class UndoRecorder;       // 코드 단계를 만드는 유일한 곳
@@ -286,7 +285,7 @@ namespace sw::editor
         {
             std::tuple<std::remove_cv_t<std::remove_reference_t<TArgs>>...> tupleArgument{};
             const bool                                                      bRead = std::apply( [&arguments]( auto&... value )
-            { return ( readUndoArgument( arguments, value ) && ... ); }, tupleArgument );
+            { return ( UndoStep::readUndoArgument( arguments, value ) && ... ); }, tupleArgument );
             if ( bRead == false )
                 return false;
             if constexpr ( TTakesContext )
@@ -308,7 +307,7 @@ namespace sw::editor
             static_assert( sizeof...( TValues ) == sizeof...( TArgs ), "UndoStepFunction::make: argument count differs from the function" );
             (void)s_autoRegister; // 처음 쓰일 때 표에 오른다(정적 멤버 정의가 이 줄로 인스턴스화된다)
             Archive archive;
-            ( writeUndoArgument( archive, static_cast<const std::remove_cv_t<std::remove_reference_t<TArgs>>&>( values ) ), ... );
+            ( UndoStep::writeUndoArgument( archive, static_cast<const std::remove_cv_t<std::remove_reference_t<TArgs>>&>( values ) ), ... );
             UndoStep result;
             result._functionHash = getHash();
             archive.writeData( result._arguments );

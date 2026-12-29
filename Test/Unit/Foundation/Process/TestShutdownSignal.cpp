@@ -24,7 +24,7 @@ SW_TEST_CASE( ShutdownSignalTest, FirstRequestWins, ._timeout = Duration::fromSe
     ShutdownSignal::request( ShutdownCause::Terminate );
     ShutdownSignal::request( ShutdownCause::ConsoleCommand );
     SW_EXPECT_TRUE( ShutdownSignal::getRequestedCause() == ShutdownCause::Terminate );
-    SW_EXPECT_EQUAL( string( "Terminate" ), string( getEnumName( ShutdownSignal::getRequestedCause() ) ) );
+    SW_EXPECT_EQUAL( string( "Terminate" ), string( EnumNameCache::getEnumName( ShutdownSignal::getRequestedCause() ) ) );
 }
 
 /**

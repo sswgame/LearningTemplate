@@ -889,7 +889,7 @@ SW_TEST_CASE( GimmickTest, PendingEventCountOutOfRangeIsAMismatch )
 /** @brief [GimmickTest] Flag 노드 바인딩은 플래그를 On 출력에 맞추고, 바꾼 때만 true 다 */
 SW_TEST_CASE( GimmickTest, FlagBindingFollowsTheOutput )
 {
-    const FlagName                             opened = sw::test::declareTestFlag( "opened" ); // 회로를 읽을 때 대조하므로 먼저 선언한다
+    const FlagName                             opened = sw::test::TestRunner::declareTestFlag( "opened" ); // 회로를 읽을 때 대조하므로 먼저 선언한다
     GimmickSequenceFixture                         fixture( R"(<Gimmick><Node id="go" type="Interaction"/><Node id="order" type="Sequence" count="1"/><Node id="done" type="Flag" flag="opened"/>
   <Wire from="go.OnUsed" to="order.In0"/><Wire from="order.Done" to="done.In"/></Gimmick>)" );
     ValidationContext                          context( "collect" );
@@ -923,7 +923,7 @@ SW_TEST_CASE( GimmickTest, FlagNodeNeedsDeclaredFlagWhenRead )
     SW_EXPECT_TRUE( issues.getIssues()[0]._message.find( "not a flag declared" ) != string::npos );
     SW_EXPECT_EQUAL( static_cast<uint64>( hashed_string( "done" ).getHash() ), issues.getIssues()[0]._sourceID );
 
-    (void)sw::test::declareTestFlag( "gimmickTest.undeclaredOpened" );
+    (void)sw::test::TestRunner::declareTestFlag( "gimmickTest.undeclaredOpened" );
     ValidationContext declaredIssues;
     SW_EXPECT_TRUE( Gimmick::validate( def, registry, declaredIssues ) );
 }

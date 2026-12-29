@@ -470,7 +470,7 @@ namespace sw
         const AdventureExchangeResult result = _worldMap->exchangeOrbs( _orbReward, _campaign.getVitals() );
         if ( result == AdventureExchangeResult::NotEnoughOrbs )
             return;
-        SW_LOG_INFO_ID( "Adventure.OrbsExchanged", "[Adventure] exchanged shrine orbs at the camp for '%#' (result %#) - hearts %#, stamina %#, orbs left %#", getEnumName( _orbReward ),
+        SW_LOG_INFO_ID( "Adventure.OrbsExchanged", "[Adventure] exchanged shrine orbs at the camp for '%#' (result %#) - hearts %#, stamina %#, orbs left %#", EnumNameCache::getEnumName( _orbReward ),
                         static_cast<int32>( result ), _campaign.getVitals().getHeartCount(), _campaign.getVitals().getStaminaMax(), _worldMap->getOrbCount() );
     }
 
@@ -687,11 +687,11 @@ namespace sw
         // 부적 없이 어둠에 들어온 모습은 능력을 쓰지 못한다(신들의 트라이포스의 토끼). 돌아갈 거울만 쓴다
         if ( _shadowWorld.isTransformed() && _relicState.getPower() != AdventurePower::Mirror )
         {
-            SW_LOG_INFO_ID( "Adventure.PowerTransformed", "[Adventure] power %# does nothing in the transformed shape", getEnumName( _relicState.getPower() ) );
+            SW_LOG_INFO_ID( "Adventure.PowerTransformed", "[Adventure] power %# does nothing in the transformed shape", EnumNameCache::getEnumName( _relicState.getPower() ) );
             return;
         }
         const AdventureRelicUseResult useResult = _relicState.usePower( _relicRules, _playerPosition, computeForward() );
-        SW_LOG_INFO_ID( "Adventure.Power", "[Adventure] power %# - result %# ('%#')", getEnumName( _relicState.getPower() ), getEnumName( useResult._result ), useResult._propID.c_str() );
+        SW_LOG_INFO_ID( "Adventure.Power", "[Adventure] power %# - result %# ('%#')", EnumNameCache::getEnumName( _relicState.getPower() ), EnumNameCache::getEnumName( useResult._result ), useResult._propID.c_str() );
         if ( useResult._result == AdventureRelicResult::MirrorRequested )
         {
             shiftWorld( state );
@@ -716,7 +716,7 @@ namespace sw
                 (void)applyPlayerDamage( _relicRules._bombDamageQuarters );
             return;
         }
-        const bool bHomeward = useResult._result == AdventureRelicResult::SongPlayed && useResult._propID == hashed_string( getEnumName( AdventureSong::Homeward ) );
+        const bool bHomeward = useResult._result == AdventureRelicResult::SongPlayed && useResult._propID == hashed_string( EnumNameCache::getEnumName( AdventureSong::Homeward ) );
         if ( bHomeward == false )
             return;
         if ( const AdventureRegionDef* const pRespawn = regions.find( _campaign.getRespawnRegion() ) )
@@ -730,7 +730,7 @@ namespace sw
     {
         const bool                bHasCharm = _shadowRules._charmFlag.isValid() == false || state.getFlags().hasFlag( _shadowRules._charmFlag );
         const AdventureWorldShift shift     = _shadowWorld.shift( _shadowRules, _playerPosition, bHasCharm );
-        SW_LOG_INFO_ID( "Adventure.WorldShift", "[Adventure] world shift - %# (now %#)", getEnumName( shift ), getEnumName( _shadowWorld.getLayer() ) );
+        SW_LOG_INFO_ID( "Adventure.WorldShift", "[Adventure] world shift - %# (now %#)", EnumNameCache::getEnumName( shift ), EnumNameCache::getEnumName( _shadowWorld.getLayer() ) );
     }
 
     void AdventureGameModeComponent::updateShadowWorld( float32 deltaTime, GameStateComponent& state )
@@ -760,7 +760,7 @@ namespace sw
 
     optional<string> AdventureGameModeComponent::getWorldLayerName() const
     {
-        return string( getEnumName( _shadowWorld.getLayer() ) );
+        return string( EnumNameCache::getEnumName( _shadowWorld.getLayer() ) );
     }
 
     void AdventureGameModeComponent::updateRelicState( float32 deltaTime, const AdventureRegionCatalog& regions, GameStateComponent& state )
@@ -824,17 +824,17 @@ namespace sw
 
     optional<string> AdventureGameModeComponent::getPowerName() const
     {
-        return string( getEnumName( _relicState.getPower() ) );
+        return string( EnumNameCache::getEnumName( _relicState.getPower() ) );
     }
 
     optional<string> AdventureGameModeComponent::getMaskName() const
     {
-        return string( getEnumName( _relicState.getMask() ) );
+        return string( EnumNameCache::getEnumName( _relicState.getMask() ) );
     }
 
     optional<string> AdventureGameModeComponent::getOrbRewardName() const
     {
-        return string( getEnumName( _orbReward ) );
+        return string( EnumNameCache::getEnumName( _orbReward ) );
     }
 
     optional<float32> AdventureGameModeComponent::findPropX( const hashed_string& propID ) const

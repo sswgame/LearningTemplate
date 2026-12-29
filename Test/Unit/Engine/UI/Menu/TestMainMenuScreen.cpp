@@ -15,7 +15,7 @@ using namespace sw;
 SW_TEST_CASE( MainMenuTest, CommandsOutsideTheStackAreRefused )
 {
     MainMenuScreen screen{ UIScreenDef{}, make_unique<CanvasPanel>() };
-    Widget&        button = UITestUtil::addLeaf( *castTo<PanelWidget>( screen.getTree().getRoot() ), float2{ 10.0f, 10.0f } );
+    Widget&        button = UITestUtil::addLeaf( *TypeCastUtil::castTo<PanelWidget>( screen.getTree().getRoot() ), float2{ 10.0f, 10.0f } );
     SW_EXPECT_FALSE( screen.onCommand( hashed_string( "OpenOptions" ), button ) );
     SW_EXPECT_FALSE( screen.onCommand( hashed_string( "QuitGame" ), button ) );
     // 거절은 그 호출에만 남는다 — 다음 명령은 제 답을 한다.

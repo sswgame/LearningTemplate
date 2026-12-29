@@ -94,7 +94,7 @@ namespace sw
         if ( ( _blockSize & ( _blockSize - 1 ) ) != 0 )
             context.addError( "PackConfig.BlockSizeNotPowerOfTwo", "_compression._blockSize %# is not a power of two", _blockSize );
         if ( CompressionCodecTypeInfo::isLevelSupported( _codec, _level ) == false )
-            context.addError( "PackConfig.LevelOutOfCodecRange", "_compression._level %# is outside what codec %# accepts", _level, getEnumName( _codec ) );
+            context.addError( "PackConfig.LevelOutOfCodecRange", "_compression._level %# is outside what codec %# accepts", _level, EnumNameCache::getEnumName( _codec ) );
     }
 
     bool PackChunkRule::isValidName( string_view name )

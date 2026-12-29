@@ -269,7 +269,7 @@ namespace sw
         const MechDef* const           pMech = getMech();
         const MechWeaponSlotDef* const pSlot = pMech != nullptr ? pMech->findSlot( slotIndex ) : nullptr;
         if ( pSlot == nullptr )
-            reportFatalError( "MechPilot::getSlot: 슬롯 번호 %# 가 이 기체의 슬롯 목록에 없다(번호는 findSlot 이나 검증된 _meleeSlot 에서 온다)", slotIndex );
+            FatalFormat::reportFatalError( "MechPilot::getSlot: 슬롯 번호 %# 가 이 기체의 슬롯 목록에 없다(번호는 findSlot 이나 검증된 _meleeSlot 에서 온다)", slotIndex );
         return *pSlot;
     }
 

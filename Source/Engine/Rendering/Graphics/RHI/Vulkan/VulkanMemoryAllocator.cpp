@@ -9,7 +9,7 @@
 
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHIRequiredVersion.h"
-#include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanResultCheck.h"
+#include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHIUtil.h"
 
 #include <vulkan/vulkan.h>
 
@@ -73,7 +73,7 @@ namespace sw
         createInfo.instance             = instance;
         createInfo.vulkanApiVersion     = VulkanRHIRequiredVersion::getRequiredAPIVersion();
         createInfo.pAllocationCallbacks = VulkanAllocatorMemory::getCallbacks();
-        if ( isVkSuccess( vmaCreateAllocator( &createInfo, &_allocator ), "vmaCreateAllocator" ) == false )
+        if ( VulkanRHIUtil::isVkSuccess( vmaCreateAllocator( &createInfo, &_allocator ), "vmaCreateAllocator" ) == false )
         {
             _allocator = nullptr;
             return false;
@@ -139,7 +139,7 @@ namespace sw
             }
         }
         VmaAllocationInfo allocated{};
-        if ( isVkSuccess( vmaCreateBuffer( _allocator, &info, &allocationInfo, &outBuffer, &outAllocation._allocation, &allocated ), "vmaCreateBuffer" ) == false )
+        if ( VulkanRHIUtil::isVkSuccess( vmaCreateBuffer( _allocator, &info, &allocationInfo, &outBuffer, &outAllocation._allocation, &allocated ), "vmaCreateBuffer" ) == false )
         {
             outBuffer     = nullptr;
             outAllocation = VulkanAllocation{};
@@ -170,7 +170,7 @@ namespace sw
         const bool bLazilyAllocated = ( info.usage & VK_IMAGE_USAGE_TRANSIENT_ATTACHMENT_BIT ) != 0;
         allocationInfo.usage        = bLazilyAllocated ? VMA_MEMORY_USAGE_GPU_LAZILY_ALLOCATED : VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
         VmaAllocationInfo allocated{};
-        if ( isVkSuccess( vmaCreateImage( _allocator, &info, &allocationInfo, &outImage, &outAllocation._allocation, &allocated ), "vmaCreateImage" ) == false )
+        if ( VulkanRHIUtil::isVkSuccess( vmaCreateImage( _allocator, &info, &allocationInfo, &outImage, &outAllocation._allocation, &allocated ), "vmaCreateImage" ) == false )
         {
             outImage      = nullptr;
             outAllocation = VulkanAllocation{};
@@ -207,7 +207,7 @@ namespace sw
         allocationInfo.flags         = VMA_ALLOCATION_CREATE_DEDICATED_MEMORY_BIT | VMA_ALLOCATION_CREATE_CAN_ALIAS_BIT;
         allocationInfo.requiredFlags = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
         VmaAllocationInfo allocated{};
-        if ( isVkSuccess( vmaAllocateMemory( _allocator, &requirements, &allocationInfo, &outAllocation._allocation, &allocated ), "vmaAllocateMemory (heap)" ) == false )
+        if ( VulkanRHIUtil::isVkSuccess( vmaAllocateMemory( _allocator, &requirements, &allocationInfo, &outAllocation._allocation, &allocated ), "vmaAllocateMemory (heap)" ) == false )
         {
             outAllocation = VulkanAllocation{};
             return false;
@@ -230,7 +230,7 @@ namespace sw
         // `vmaCreateAliasingImage2` 는 만들고 곧바로 묶는다 — 힙이 받지 않는 이미지를 검증 레이어 없이도 거절하려면 묶기 전에 요구를 봐야 해서 같은 일을 두 호출로 한다.
         // 종류 · 정렬 · 크기는 vkBindImageMemory 의 유효 사용(VUID-VkBindImageMemoryInfo-memory-01612 · memoryOffset-01613 · memory-01614)이다.
         VkImage image{ VK_NULL_HANDLE };
-        if ( isVkSuccess( vkCreateImage( _device, &info, VulkanAllocatorMemory::getCallbacks(), &image ), "vkCreateImage (aliasing)" ) == false )
+        if ( VulkanRHIUtil::isVkSuccess( vkCreateImage( _device, &info, VulkanAllocatorMemory::getCallbacks(), &image ), "vkCreateImage (aliasing)" ) == false )
             return false;
         VkMemoryRequirements requirements{};
         vkGetImageMemoryRequirements( _device, image, &requirements );
@@ -247,7 +247,7 @@ namespace sw
                              offsetBytes, bAligned, static_cast<uint64>( requirements.size ), static_cast<uint64>( heapInfo.size ) );
             return false;
         }
-        if ( isVkSuccess( vmaBindImageMemory2( _allocator, heap._allocation, offsetBytes, image, nullptr ), "vmaBindImageMemory2" ) == false )
+        if ( VulkanRHIUtil::isVkSuccess( vmaBindImageMemory2( _allocator, heap._allocation, offsetBytes, image, nullptr ), "vmaBindImageMemory2" ) == false )
         {
             destroyImage( image, VulkanAllocation{} );
             return false;
@@ -263,7 +263,7 @@ namespace sw
             return nullopt;
         // 1.2 에는 서술만으로 요구를 묻는 함수(vkGetDeviceImageMemoryRequirements, 1.3 · maintenance4)가 없다 — 임시 이미지를 만들어 묻고 놓는다.
         VkImage probe{ VK_NULL_HANDLE };
-        if ( isVkSuccess( vkCreateImage( _device, &info, VulkanAllocatorMemory::getCallbacks(), &probe ), pWhere ) == false )
+        if ( VulkanRHIUtil::isVkSuccess( vkCreateImage( _device, &info, VulkanAllocatorMemory::getCallbacks(), &probe ), pWhere ) == false )
             return nullopt;
         VkMemoryRequirements requirements{};
         vkGetImageMemoryRequirements( _device, probe, &requirements );
@@ -280,13 +280,13 @@ namespace sw
     void VulkanMemoryAllocator::flush( const VulkanAllocation& allocation, uint64 offsetBytes, uint64 sizeBytes )
     {
         if ( allocation.isValid() )
-            (void)isVkSuccess( vmaFlushAllocation( _allocator, allocation._allocation, offsetBytes, sizeBytes ), "vmaFlushAllocation" ); // 실패는 안에서 로그로 남는다
+            (void)VulkanRHIUtil::isVkSuccess( vmaFlushAllocation( _allocator, allocation._allocation, offsetBytes, sizeBytes ), "vmaFlushAllocation" ); // 실패는 안에서 로그로 남는다
     }
 
     void VulkanMemoryAllocator::invalidate( const VulkanAllocation& allocation, uint64 offsetBytes, uint64 sizeBytes )
     {
         if ( allocation.isValid() )
-            (void)isVkSuccess( vmaInvalidateAllocation( _allocator, allocation._allocation, offsetBytes, sizeBytes ), "vmaInvalidateAllocation" ); // 실패는 안에서 로그로 남는다
+            (void)VulkanRHIUtil::isVkSuccess( vmaInvalidateAllocation( _allocator, allocation._allocation, offsetBytes, sizeBytes ), "vmaInvalidateAllocation" ); // 실패는 안에서 로그로 남는다
     }
 
     bool VulkanMemoryAllocator::queryBudget( RHIMemoryBudget& outBudget ) const

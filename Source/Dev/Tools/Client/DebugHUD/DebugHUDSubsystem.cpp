@@ -457,7 +457,7 @@ namespace sw
 
             void rebuildSectionViews()
             {
-                PanelWidget* pColumn = castTo<PanelWidget>( getTree().findWidgetByID( _column ) );
+                PanelWidget* pColumn = TypeCastUtil::castTo<PanelWidget>( getTree().findWidgetByID( _column ) );
                 if ( pColumn == nullptr )
                     return;
                 pColumn->clearChildren();
@@ -477,7 +477,7 @@ namespace sw
             /** @brief 상자의 자식을 이번 줄 수와 그래프 유무에 맞추고 텍스트를 씁니다(제목, 그래프, 줄 순서). */
             void writeSectionView( SectionView& view, const DebugHUDSectionRegistration& registration )
             {
-                PanelWidget* pBox = castTo<PanelWidget>( getTree().findWidgetByID( view._box ) );
+                PanelWidget* pBox = TypeCastUtil::castTo<PanelWidget>( getTree().findWidgetByID( view._box ) );
                 if ( pBox == nullptr )
                     return;
                 const bool bHasGraph = _writer.hasGraph();
@@ -516,12 +516,12 @@ namespace sw
                 const uint32 firstRow = bHasGraph ? 2u : 1u;
                 for ( uint32 index = 0; index < view._lineCount && firstRow + index < pBox->getChildCount(); ++index )
                 {
-                    PanelWidget* pRow = castTo<PanelWidget>( pBox->getChild( firstRow + index ) );
+                    PanelWidget* pRow = TypeCastUtil::castTo<PanelWidget>( pBox->getChild( firstRow + index ) );
                     if ( pRow == nullptr || pRow->getChildCount() < 2 )
                         continue;
                     const DebugHUDLine& line   = _writer.getLineAt( index );
-                    TextWidget*         pLabel = castTo<TextWidget>( pRow->getChild( 0 ) );
-                    TextWidget*         pValue = castTo<TextWidget>( pRow->getChild( 1 ) );
+                    TextWidget*         pLabel = TypeCastUtil::castTo<TextWidget>( pRow->getChild( 0 ) );
+                    TextWidget*         pValue = TypeCastUtil::castTo<TextWidget>( pRow->getChild( 1 ) );
                     if ( pLabel != nullptr )
                         pLabel->setText( line._label );
                     if ( pValue != nullptr )
@@ -572,7 +572,7 @@ namespace sw
                 for ( size_t index = 0; index < _sectionNames.size(); ++index )
                 {
                     const DebugHUDSectionRegistration* pRegistration = registry.findSection( _sectionNames[index] );
-                    CheckBoxWidget*                    pCheckBox     = castTo<CheckBoxWidget>( getTree().findWidgetByID( _checkBoxes[index] ) );
+                    CheckBoxWidget*                    pCheckBox     = TypeCastUtil::castTo<CheckBoxWidget>( getTree().findWidgetByID( _checkBoxes[index] ) );
                     if ( pRegistration == nullptr || pCheckBox == nullptr )
                         continue;
                     const bool bChecked = pCheckBox->isChecked();
@@ -612,7 +612,7 @@ namespace sw
                     const bool bShown = DebugHUDSubsystem::isSectionShown( *pRegistration );
                     checkBox->setChecked( bShown );
                     fixed_string<constant::buffer::kMax256> label;
-                    formatTruncated( label, "%#  -  %#", pRegistration->_pName, pRegistration->_pTitle );
+                    formatstring( label, "%#  -  %#", pRegistration->_pName, pRegistration->_pTitle );
                     (void)checkBox->addChild( DebugHUDSubsystemInternal::makeText( label.view(), DebugHUDSubsystemInternal::kLineFontSize + 2.0f, DebugHUDSubsystemInternal::kValueColor ) );
                     _sectionNames.push_back( string( pRegistration->_pName ) );
                     _checkBoxes.push_back( checkBox->getID() );

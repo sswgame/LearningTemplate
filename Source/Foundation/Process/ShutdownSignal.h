@@ -18,7 +18,7 @@
 
 namespace sw
 {
-    /** @brief 종료를 요청한 까닭입니다. 처음 요청만 남습니다. 로그 이름은 `getEnumName` 이다. */
+    /** @brief 종료를 요청한 까닭입니다. 처음 요청만 남습니다. 로그 이름은 `EnumNameCache::getEnumName` 이다. */
     ENUM()
     enum class ShutdownCause : uint8
     {

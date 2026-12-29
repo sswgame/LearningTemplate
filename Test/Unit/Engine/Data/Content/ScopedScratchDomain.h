@@ -1,6 +1,6 @@
 /**
  * @file ScopedScratchDomain.h
- * @brief 케이스 폴더(`test::makeScratchPath`) 아래 임시 프로젝트를 콘텐츠 도메인으로 붙이는 테스트 픽스처입니다.
+ * @brief 케이스 폴더(`test::TestRunner::makeScratchPath`) 아래 임시 프로젝트를 콘텐츠 도메인으로 붙이는 테스트 픽스처입니다.
  * @details 에셋 입구(로더 · 캐시 · `LocalizationSubsystem::mountProject`)는 에셋 id 만 받는다. 케이스가 디스크에 쓴 파일을 그 입구로 읽으려면
  *          폴더를 도메인으로 붙여야 한다(`AssetPaths::mountDiskDomain`). 옛 하네스(`makeTempAssetID`)는 프로세스 임시 폴더를 한 번 붙이고 떼지 않았다 —
  *          이 픽스처는 케이스 폴더만 붙이고 소멸자에서 뗀다(케이스 순서가 섞여도 앞 케이스의 도메인이 남지 않는다).
@@ -33,15 +33,15 @@ namespace sw::test
         static constexpr const utf8* kDomain = kScratchDomain;
 
         ScopedScratchDomain()
-            : _folder{ makeScratchPath( kDomain ) }
+            : _folder{ TestRunner::makeScratchPath( kDomain ) }
             , _bMounted{ SW_FALSE }
         {
             _bMounted = FileUtil::ensureFolderExists( _folder ).has_value() && engine::getSubsystem<AssetPaths>().mountDiskDomain( kDomain, _folder );
             if ( _bMounted == false )
             {
                 fixed_string<constant::buffer::kMax512> text;
-                formatTruncated( text, "could not mount the scratch domain at %#", _folder.str() );
-                reportFailure( text );
+                formatstring( text, "could not mount the scratch domain at %#", _folder.str() );
+                TestRunner::reportFailure( text );
             }
         }
         ~ScopedScratchDomain()
@@ -63,8 +63,8 @@ namespace sw::test
             if ( FileUtil::ensureFolderExists( folder ).has_value() == false )
             {
                 fixed_string<constant::buffer::kMax512> text;
-                formatTruncated( text, "could not create %#", folder.str() );
-                reportFailure( text );
+                formatstring( text, "could not create %#", folder.str() );
+                TestRunner::reportFailure( text );
             }
             return folder;
         }
@@ -84,8 +84,8 @@ namespace sw::test
             if ( id.empty() )
             {
                 fixed_string<constant::buffer::kMax512> text;
-                formatTruncated( text, "not under a mounted domain: %#", diskPath.str() );
-                reportFailure( text );
+                formatstring( text, "not under a mounted domain: %#", diskPath.str() );
+                TestRunner::reportFailure( text );
             }
             return id;
         }

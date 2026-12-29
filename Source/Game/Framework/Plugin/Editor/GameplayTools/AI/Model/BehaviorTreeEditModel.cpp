@@ -229,7 +229,7 @@ namespace sw::editor
         const BehaviorActionParams* pAction = node._params.find<BehaviorActionParams>();
         if ( pAction != nullptr && pAction->_task.empty() == false )
             return pAction->_task;
-        return getEnumName( node._type );
+        return EnumNameCache::getEnumName( node._type );
     }
 
     void BehaviorTreeEditModel::validate( ValidationContext& context ) const
@@ -243,7 +243,7 @@ namespace sw::editor
         for ( const BehaviorTreeEditNode& node : _nodes )
         {
             if ( BehaviorTree::isChildCountValid( node._type, node._children.size() ) == false )
-                Internal::addIssue( context, node._id, getEnumText( BehaviorTree::getCategory( node._type ) ) );
+                Internal::addIssue( context, node._id, EnumNameCache::getEnumText( BehaviorTree::getCategory( node._type ) ) );
             const auto addConditionIssue = [&]( const string& text )
             {
                 ConditionExpr expr;
@@ -331,7 +331,7 @@ namespace sw::editor
             return unexpected( Internal::makeNodeError( node, "The node is nested too deep" ) );
         const bool bLeaf = BehaviorTree::getCategory( type ) == BehaviorNodeCategory::Leaf;
         if ( bLeaf && node.findChild().isValid() )
-            return unexpected( Internal::makeNodeError( node, getEnumText( BehaviorNodeCategory::Leaf ) ) );
+            return unexpected( Internal::makeNodeError( node, EnumNameCache::getEnumText( BehaviorNodeCategory::Leaf ) ) );
 
         BehaviorTreeEditNode value{};
         ValidationContext    context( "BehaviorTreeEditModel" );
@@ -417,7 +417,7 @@ namespace sw::editor
         if ( parsed.has_value() == false )
         {
             // 읽지 못한 파일은 덮어쓰지 않도록 저장을 막는다(Malformed).
-            outStatus = toString( parsed.error() );
+            outStatus = StringUtil::toString( parsed.error() );
             SW_LOG_ERROR_ID( "BehaviorTreePanel.BehaviorTreeFileCould2", "Behavior tree file '%#' could not be opened: %#", path, parsed.error() );
             return ToolAssetLoadResult::Malformed;
         }
@@ -450,7 +450,7 @@ namespace sw::editor
         const BehaviorTreeEditNode* pNode = find( id );
         if ( pNode == nullptr )
             return;
-        const XMLNode xml = parentXML.appendChild( getEnumName( pNode->_type ) );
+        const XMLNode xml = parentXML.appendChild( EnumNameCache::getEnumName( pNode->_type ) );
         BehaviorTreeXML::writeNodeProperties( xml, *pNode );
         for ( const uint32 childID : pNode->_children )
         {

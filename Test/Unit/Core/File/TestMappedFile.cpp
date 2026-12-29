@@ -16,7 +16,7 @@ using namespace sw;
  */
 SW_TEST_CASE( MappedFileTest, BytesMatchAndMoveKeepsTheAddress )
 {
-    const AbsolutePath path = test::makeScratchPath( "mapped.bin" );
+    const AbsolutePath path = test::TestRunner::makeScratchPath( "mapped.bin" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, "mapped bytes" ).has_value() );
     expected<MappedFile> opened = MappedFile::open( path );
     SW_REQUIRE_TRUE( opened.has_value() );
@@ -36,8 +36,8 @@ SW_TEST_CASE( MappedFileTest, BytesMatchAndMoveKeepsTheAddress )
 SW_TEST_CASE( MappedFileTest, MissingOrEmptyFileIsAnError )
 {
     SW_EXPECT_LOG( "MappedFile.CouldNotMap" );
-    SW_EXPECT_FALSE( MappedFile::open( test::makeScratchPath( "missing.bin" ) ).has_value() );
-    const AbsolutePath emptyPath = test::makeScratchPath( "empty.bin" );
+    SW_EXPECT_FALSE( MappedFile::open( test::TestRunner::makeScratchPath( "missing.bin" ) ).has_value() );
+    const AbsolutePath emptyPath = test::TestRunner::makeScratchPath( "empty.bin" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( emptyPath, "" ).has_value() );
     SW_EXPECT_FALSE( MappedFile::open( emptyPath ).has_value() );
 }

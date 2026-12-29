@@ -53,7 +53,7 @@ namespace sw
                 const SequencePlayerComponent* pPlayer = query.findTargetComponent<SequencePlayerComponent>( outValue );
                 if ( pPlayer == nullptr )
                     return false;
-                const optional<SequenceHistoryType> type = tryParseEnum<SequenceHistoryType>( query._key );
+                const optional<SequenceHistoryType> type = EnumNameCache::tryParseEnum<SequenceHistoryType>( query._key );
                 if ( type.has_value() )
                 {
                     outValue.setNumber( pPlayer->getHistory().countOfType( *type ) );

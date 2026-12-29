@@ -576,7 +576,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, StreamInSurvivesRequestsThatGrowTheCache )
         for ( uint32 index = 0; index < kOtherCount; ++index )
         {
             fixed_string<constant::buffer::kMax64> otherID;
-            formatTruncated( otherID, "rendertarget/test_grow_%#", index );
+            formatstring( otherID, "rendertarget/test_grow_%#", index );
             others.push_back( cache.request( otherID.toString(), TaskExecutionThread::CallingThread, TextureStreamingGroup::NeverStream ) );
         }
     };

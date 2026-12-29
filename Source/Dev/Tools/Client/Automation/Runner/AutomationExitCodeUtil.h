@@ -45,7 +45,7 @@ namespace sw
         {
             const EngineFrameExit exitCode = getExitCode( result );
             if ( exitCode.has_value() == false )
-                reportFatalError( "AutomationExitCodeUtil::getExitStatus: a running scenario has no exit status" );
+                FatalFormat::reportFatalError( "AutomationExitCodeUtil::getExitStatus: a running scenario has no exit status" );
             return static_cast<int32>( *exitCode );
         }
 

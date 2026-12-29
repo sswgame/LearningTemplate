@@ -177,7 +177,7 @@ namespace sw
                     if ( subLevels.tryGetSubLevelState( level._name, state ) == false )
                         continue;
                     const DebugHUDLineStyle style = state == SubLevelState::Failed ? DebugHUDLineStyle::Warning : DebugHUDLineStyle::Neutral;
-                    writer.addLine( level._name, getEnumName( state ), style );
+                    writer.addLine( level._name, EnumNameCache::getEnumName( state ), style );
                     string label = level._name;
                     label += " objects";
                     writer.addLineFormat( label, "%#", level._objectCount );
@@ -266,7 +266,7 @@ namespace sw
                 {
                     const ObjectPoolUsage&                  pool = usages[index];
                     fixed_string<constant::buffer::kMax256> label;
-                    formatTruncated( label, "pool %#", pool._name.c_str() );
+                    formatstring( label, "pool %#", pool._name.c_str() );
                     writer.addLineFormat( label.view(), "%# / %# used, %# KiB", pool._usedCount, pool._capacityCount, pool._bytes / constant::memory::kBytesPerKilobyte );
                 }
 #endif
@@ -288,7 +288,7 @@ namespace sw
                 {
                     const RenderBatchStats&                 batch = batches[index];
                     fixed_string<constant::buffer::kMax256> label;
-                    formatTruncated( label, "%# %#", pType, batch._name.c_str() );
+                    formatstring( label, "%# %#", pType, batch._name.c_str() );
                     writer.addLineFormat( label.view(), "%# tris in %# batches", batch._triangleCount, batch._batchCount );
                 }
             }
@@ -315,7 +315,7 @@ namespace sw
                     if ( stats._groupBreaks[reason] == 0 )
                         continue;
                     fixed_string<constant::buffer::kMax256> label;
-                    formatTruncated( label, "break %#", getEnumName( static_cast<DrawGroupBreak>( reason ) ) );
+                    formatstring( label, "break %#", EnumNameCache::getEnumName( static_cast<DrawGroupBreak>( reason ) ) );
                     writer.addLineFormat( label.view(), "%# draws", stats._groupBreaks[reason] );
                 }
             }

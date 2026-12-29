@@ -106,12 +106,12 @@ namespace sw
                 for ( const ShaderVariableInfo& member : slot._cbMembers )
                 {
                     EngineTextureRole role       = EngineTextureRole::Invalid;
-                    const bool        bReadsRole = member._usage == ShaderVariableUsage::Used && tryParseRoleIndexVariable( member._name, role );
+                    const bool        bReadsRole = member._usage == ShaderVariableUsage::Used && RenderPassInputSignature::tryParseRoleIndexVariable( member._name, role );
                     if ( bReadsRole == false || ( ( readableRoleMask >> static_cast<uint32>( role ) ) & 1u ) != 0 )
                         continue;
                     SW_LOG_ERROR_ID( "FramePSOManager.PassReadsRoleOutsideContract",
                                      "Pass %# reads engine role '%#' (%#) but its input contract does not have it - the graph binds no texture there and the shader reads an invalid index; add the role to the contract (RenderPassTypeInfo) and the pipeline inputs",
-                                     passType, getEngineTextureRoleName( role ), member._name.c_str() );
+                                     passType, RenderPassInputSignature::getEngineTextureRoleName( role ), member._name.c_str() );
                     bInside = false;
                 }
             }
@@ -266,7 +266,7 @@ namespace sw
                     job._readableRoleMask = info.getReadableRoleMask();
                     // 주 출력에 그리는 PSO 다 — 없으면 화면에 아무것도 낼 수 없고, 다른 PSO · 복사로 대신하지 않으므로 여기서 멈춘다.
                     if ( tryMakePassPSODesc( passType, _pipeline.findUniquePass( passType ), format, job._desc ) == false )
-                        reportFatalError( "Output pass %# could not create its PSO for target format %# - nothing can be presented", passType, static_cast<uint32>( format ) );
+                        FatalFormat::reportFatalError( "Output pass %# could not create its PSO for target format %# - nothing can be presented", passType, static_cast<uint32>( format ) );
                     inoutJobs.push_back( std::move( job ) );
                 }
             }
@@ -629,7 +629,7 @@ namespace sw
                 {
                     if ( _impl->reportPassPSOKept( _impl->_pCache->restoreOutputPSO( job._passType, job._outputFormat, job._prepared._pLayout ), job._passType, job._desc ) )
                         continue;
-                    reportFatalError( "Output pass %# could not create its PSO for target format %# - nothing can be presented", job._passType, static_cast<uint32>( job._outputFormat ) );
+                    FatalFormat::reportFatalError( "Output pass %# could not create its PSO for target format %# - nothing can be presented", job._passType, static_cast<uint32>( job._outputFormat ) );
                 }
                 _impl->_pCache->setOutputPSO( _impl->_pDevice, job._passType, job._outputFormat, std::move( pso ) );
                 continue;
@@ -723,7 +723,7 @@ namespace sw
         RHIPipelineStateHandle pso{ 0 };
         const bool             bFound = _impl->_pCache->tryGetOutputPSO( passType, targetFormat, pso ) && pso != nullptr;
         if ( bFound == false )
-            reportFatalError( "Output pass %# has no PSO for target format %# from setup - add the format to collectOutputPSOJobs", passType, static_cast<uint32>( targetFormat ) );
+            FatalFormat::reportFatalError( "Output pass %# has no PSO for target format %# from setup - add the format to collectOutputPSOJobs", passType, static_cast<uint32>( targetFormat ) );
         return pso;
     }
 

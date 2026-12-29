@@ -70,9 +70,9 @@ namespace
 SW_TEST_CASE( EditorFileTransactionTest, CommitKeepsChangesAndRemovesJournal )
 {
     using Internal          = EditorFileTransactionTestInternal;
-    const AbsolutePath root = test::makeScratchPath( "files" );
+    const AbsolutePath root = test::TestRunner::makeScratchPath( "files" );
     Internal::writeFixture( root );
-    EditorFileTransaction transaction{ test::makeScratchPath( "journal" ), "test" };
+    EditorFileTransaction transaction{ test::TestRunner::makeScratchPath( "journal" ), "test" };
     Internal::runSteps( transaction, root );
     const AbsolutePath journalPath = transaction.getJournalPath();
     SW_EXPECT_TRUE( FileUtil::isRegularFile( journalPath ) );
@@ -89,9 +89,9 @@ SW_TEST_CASE( EditorFileTransactionTest, CommitKeepsChangesAndRemovesJournal )
 SW_TEST_CASE( EditorFileTransactionTest, RollbackRestoresEveryStep )
 {
     using Internal          = EditorFileTransactionTestInternal;
-    const AbsolutePath root = test::makeScratchPath( "files" );
+    const AbsolutePath root = test::TestRunner::makeScratchPath( "files" );
     Internal::writeFixture( root );
-    EditorFileTransaction transaction{ test::makeScratchPath( "journal" ), "test" };
+    EditorFileTransaction transaction{ test::TestRunner::makeScratchPath( "journal" ), "test" };
     Internal::runSteps( transaction, root );
     SW_EXPECT_TRUE( transaction.rollback().empty() );
     SW_EXPECT_FALSE( FileUtil::exists( transaction.getJournalPath() ) );
@@ -104,12 +104,12 @@ SW_TEST_CASE( EditorFileTransactionTest, RollbackRestoresEveryStep )
 SW_TEST_CASE( EditorFileTransactionTest, InterruptedJournalIsRecoveredOnRestart )
 {
     using Internal          = EditorFileTransactionTestInternal;
-    const AbsolutePath root = test::makeScratchPath( "files" );
+    const AbsolutePath root = test::TestRunner::makeScratchPath( "files" );
     Internal::writeFixture( root );
     AbsolutePath journalPath;
     {
         SW_EXPECT_LOG( "EditorFileTransaction.LeftOpen" );
-        EditorFileTransaction transaction{ test::makeScratchPath( "journal" ), "test" };
+        EditorFileTransaction transaction{ test::TestRunner::makeScratchPath( "journal" ), "test" };
         Internal::runSteps( transaction, root );
         journalPath = transaction.getJournalPath();
     } // 프로세스가 죽은 자리 — 커밋도 되돌리기도 없다
@@ -131,7 +131,7 @@ SW_TEST_CASE( EditorFileTransactionTest, JournalOfAnEndedSessionIsRolledBack )
     using Internal = EditorFileTransactionTestInternal;
     SW_EXPECT_LOG( "EditorFileTransaction.LeftOpen" );
     SW_EXPECT_LOG( "EditorFileTransaction.Recovered" );
-    const AbsolutePath root = test::makeScratchPath( "files" );
+    const AbsolutePath root = test::TestRunner::makeScratchPath( "files" );
     Internal::writeFixture( root );
     FileSession owner;
     SW_REQUIRE_TRUE( owner.open( FileSession::getDefaultRoot() ).has_value() );
@@ -156,7 +156,7 @@ SW_TEST_CASE( EditorFileTransactionTest, JournalOfAnEndedSessionIsRolledBack )
 SW_TEST_CASE( EditorFileTransactionTest, InterruptedFillRemovesTheCreatedFiles )
 {
     using Internal          = EditorFileTransactionTestInternal;
-    const AbsolutePath side = test::makeScratchPath( "models/hero" );
+    const AbsolutePath side = test::TestRunner::makeScratchPath( "models/hero" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( side.join( "hero.anim" ), "previous" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( side.join( "sword.mesh" ), "other source" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( side.join( "sword/steel.material" ), "other source" ).has_value() );
@@ -164,7 +164,7 @@ SW_TEST_CASE( EditorFileTransactionTest, InterruptedFillRemovesTheCreatedFiles )
     AbsolutePath journalPath;
     {
         SW_EXPECT_LOG( "EditorFileTransaction.LeftOpen" );
-        EditorFileTransaction transaction{ test::makeScratchPath( "journal" ), "test" };
+        EditorFileTransaction transaction{ test::TestRunner::makeScratchPath( "journal" ), "test" };
         SW_REQUIRE_TRUE( transaction.begin() );
         SW_REQUIRE_TRUE( transaction.setAside( side.join( "hero.anim" ) ) );
         SW_REQUIRE_TRUE( transaction.recordFill( side, { swordStemKey } ) );
@@ -189,8 +189,8 @@ SW_TEST_CASE( EditorFileTransactionTest, ConcurrentTransactionsNeverShareAJourna
 {
     constexpr int32        kThreadCount = 8;
     constexpr int32        kRoundCount  = 20;
-    const AbsolutePath     journalRoot  = test::makeScratchPath( "journal" );
-    const AbsolutePath     root         = test::makeScratchPath( "files" );
+    const AbsolutePath     journalRoot  = test::TestRunner::makeScratchPath( "journal" );
+    const AbsolutePath     root         = test::TestRunner::makeScratchPath( "files" );
     vector<vector<string>> perThreadList( kThreadCount ); // 스레드마다 제 칸에만 쓴다(라운드마다 저널 경로 하나)
     atomic<int32>          arrivedCount{ 0 };
     atomic<int32>          failedCount{ 0 };
@@ -214,7 +214,7 @@ SW_TEST_CASE( EditorFileTransactionTest, ConcurrentTransactionsNeverShareAJourna
                     pMines->push_back( transaction.getJournalPath().str() );
                     // 라운드의 모든 트랜잭션이 열린 뒤에 커밋한다 — 같이 열린 저널끼리 이름을 견줄 수 있고, 커밋(저널 지우기)과 다음 라운드의 시작이 겹친다.
                     arrivedCount.fetch_add( 1 );
-                    const bool bAllArrived = test::waitUntil( [&arrivedCount, round]
+                    const bool bAllArrived = test::TestRunner::waitUntil( [&arrivedCount, round]
                     { return arrivedCount.load() >= ( round + 1 ) * kThreadCount; } );
                     // 둘째 라운드부터 파일이 있어 백업이 이 트랜잭션의 폴더에 생긴다.
                     const bool bCommitted = bBegun && bAllArrived && transaction.prepareOverwrite( file ) && FileUtil::writeFile( file, "x" ).has_value() && transaction.commit();
@@ -267,9 +267,9 @@ SW_TEST_CASE( EditorFileTransactionTest, SameFileUnderTwoSpellingsIsBackedUpOnce
     if constexpr ( PathRules::kPathsAreCaseInsensitive )
     {
         using Internal          = EditorFileTransactionTestInternal;
-        const AbsolutePath root = test::makeScratchPath( "files" );
+        const AbsolutePath root = test::TestRunner::makeScratchPath( "files" );
         SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "r.txt" ), "R" ).has_value() );
-        EditorFileTransaction transaction{ test::makeScratchPath( "journal" ), "test" };
+        EditorFileTransaction transaction{ test::TestRunner::makeScratchPath( "journal" ), "test" };
         SW_REQUIRE_TRUE( transaction.begin() );
         SW_REQUIRE_TRUE( transaction.prepareOverwrite( root.join( "r.txt" ) ) );
         SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "r.txt" ), "R2" ).has_value() );
@@ -284,9 +284,9 @@ SW_TEST_CASE( EditorFileTransactionTest, SameFileUnderTwoSpellingsIsBackedUpOnce
 SW_TEST_CASE( EditorFileTransactionTest, MoveStoppedAfterCopyKeepsTheSource )
 {
     using Internal                 = EditorFileTransactionTestInternal;
-    const AbsolutePath source      = test::makeScratchPath( "a.txt" );
-    const AbsolutePath copy        = test::makeScratchPath( "b.txt" );
-    const AbsolutePath journalPath = test::makeScratchPath( "1.journal" );
+    const AbsolutePath source      = test::TestRunner::makeScratchPath( "a.txt" );
+    const AbsolutePath copy        = test::TestRunner::makeScratchPath( "b.txt" );
+    const AbsolutePath journalPath = test::TestRunner::makeScratchPath( "1.journal" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( source, "A" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::copyFile( source, copy ).has_value() );
     string journal{ "SWFJ1\ttest\nM\t" };

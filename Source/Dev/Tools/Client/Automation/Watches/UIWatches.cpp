@@ -133,7 +133,7 @@ namespace sw
                 const UISubsystem* pUISystem = findReadyUI( outValue );
                 if ( pUISystem == nullptr )
                     return nullptr;
-                const TextInputWidget* pInput = castTo<TextInputWidget>( findFocusedWidget( *pUISystem ) );
+                const TextInputWidget* pInput = TypeCastUtil::castTo<TextInputWidget>( findFocusedWidget( *pUISystem ) );
                 if ( pInput == nullptr )
                     outValue.setText( "the focused widget is not a text input" );
                 return pInput;
@@ -172,7 +172,7 @@ namespace sw
             /** @brief @p widget 아래(자기 포함)에 원문(키 · 현지화 메시지)에 @p key 가 든 글 위젯이 있으면 true 입니다. */
             static bool hasTextContaining( const Widget& widget, string_view key )
             {
-                const TextWidget* pText = castTo<TextWidget>( &widget );
+                const TextWidget* pText = TypeCastUtil::castTo<TextWidget>( &widget );
                 if ( pText != nullptr && StringUtil::contains( pText->getText(), key ) )
                     return true;
                 for ( const unique_ptr<Widget>& child : widget.getChildren() )
@@ -220,7 +220,7 @@ namespace sw
                 if ( widget.isVisible() == false )
                     return 0;
                 uint32            count = 0;
-                const TextWidget* pText = castTo<TextWidget>( &widget );
+                const TextWidget* pText = TypeCastUtil::castTo<TextWidget>( &widget );
                 if ( pText != nullptr )
                 {
                     const float2& desired = pText->getDesiredSize();
@@ -237,7 +237,7 @@ namespace sw
             /** @brief @p widget 아래(자기 포함)의 글 위젯을 셉니다. 스크롤 밖 · 숨긴 것도 셉니다. */
             static uint32 countTextWidgets( const Widget& widget )
             {
-                uint32 count = castTo<TextWidget>( &widget ) != nullptr ? 1u : 0u;
+                uint32 count = TypeCastUtil::castTo<TextWidget>( &widget ) != nullptr ? 1u : 0u;
                 for ( const unique_ptr<Widget>& child : widget.getChildren() )
                 {
                     count += countTextWidgets( *child );
@@ -443,7 +443,7 @@ namespace sw
                 const UISubsystem* pUI = findReadyUI();
                 if ( pUI == nullptr )
                     return false;
-                outValue = hasUILayer( pUI->getPaintState().getHiddenLayers(), UILayer::HUD ) ? 1.0 : 0.0;
+                outValue = IUILayerVisibility::hasUILayer( pUI->getPaintState().getHiddenLayers(), UILayer::HUD ) ? 1.0 : 0.0;
                 return true;
             }
 

@@ -1253,7 +1253,7 @@ namespace sw
                     const expected<MaterialGraphLayerLimits> limits = ConfigSubsystem::readConfig( MaterialGraphLayerLimits::kConfigFile );
                     if ( limits.has_value() == false )
                     {
-                        report( scope, "(graph)", "LayerLimitsUnreadable", toString( limits.error() ) );
+                        report( scope, "(graph)", "LayerLimitsUnreadable", StringUtil::toString( limits.error() ) );
                         return false;
                     }
                     _layerLimits = *limits;

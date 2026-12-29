@@ -33,8 +33,8 @@ namespace sw
             {
                 if ( ( channels & ~shaderslot::kLightingChannelAllMask ) == 0u )
                     return false;
-                SW_LOG_ERROR_ID( "LightComponent.LightingChannelOutOfRange", "light '%#': lighting channels 0x%# use bits beyond the %# channels (0..%#) the deferred G-buffer carries",
-                                 ownerName.c_str(), Fmt( channels, Format().hex() ), GPULightExtension::kLightingChannelCount, GPULightExtension::kLightingChannelCount - 1u );
+                SW_LOG_ERROR_ID( "LightComponent.LightingChannelOutOfRange", "light '%#': lighting channels 0x%x use bits beyond the %# channels (0..%#) the deferred G-buffer carries",
+                                 ownerName.c_str(), channels, GPULightExtension::kLightingChannelCount, GPULightExtension::kLightingChannelCount - 1u );
                 return true;
             }
         };

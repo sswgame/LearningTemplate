@@ -127,7 +127,7 @@ namespace
             LowLevelReportTestInternal::s_received = {};
             LowLevelReportTestInternal::s_bHandled = bHandled;
 
-            const string capturePath                = test::makeScratchPath( "stderr.txt" ).str();
+            const string capturePath                = test::TestRunner::makeScratchPath( "stderr.txt" ).str();
             LowLevelReportTestInternal::s_pCapture = std::fopen( capturePath.c_str(), "w+b" );
             if ( LowLevelReportTestInternal::s_pCapture == nullptr )
                 return;
@@ -229,7 +229,7 @@ SW_TEST_CASE( LowLevelReportTest, ErrorIsWrittenToStderrBeforeReporter )
 }
 
 /**
- * @brief 치명 보고(`reportFatalError` · `SW_LOW_LEVEL_FATAL` 이 멈추기 직전에 하는 일)는 오류처럼 stderr 에 먼저 쓰이고 보고자는 Fatal 로 받는다.
+ * @brief 치명 보고(`FatalFormat::reportFatalError` · `SW_LOW_LEVEL_FATAL` 이 멈추기 직전에 하는 일)는 오류처럼 stderr 에 먼저 쓰이고 보고자는 Fatal 로 받는다.
  * @details 멈춤(`reportFatal` 의 abort)은 프로세스 안에서 볼 수 없어 그 앞 단계(`reportLowLevel`)만 부른다.
  */
 SW_TEST_CASE( LowLevelReportTest, FatalIsWrittenToStderrBeforeReporter )
@@ -308,7 +308,7 @@ SW_TEST_CASE( LowLevelReportTest, UnhandledReportFallsBackToStderrOnce )
 }
 
 /**
- * @brief 버퍼를 넘친 글은 끝이 잘리고 고정 버퍼 서식과 같은 표지(`FormatString::kEllipsis`)로 잘렸음을 드러내며, 딱 들어맞는 글은 그대로 둔다.
+ * @brief 버퍼를 넘친 글은 끝이 잘리고 고정 버퍼 서식과 같은 표지(`constant::log::kTruncatedMarker`)로 잘렸음을 드러내며, 딱 들어맞는 글은 그대로 둔다.
  */
 SW_TEST_CASE( LowLevelReportTest, OverflowIsMarkedTruncated )
 {

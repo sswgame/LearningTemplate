@@ -102,7 +102,7 @@ namespace sw
     {
         // 사슬이 죽은 기록을 가리키면 뒤의 읽기가 해제된 메모리에 적는다 — 모든 구성에서 멈춘다(`CookJob` 과 같다).
         if ( AssetReadTraceInternal::t_pCurrent != this )
-            reportFatalError( "AssetReadTrace destroyed out of order or on another thread - the thread's trace chain would point at a dead trace" );
+            FatalFormat::reportFatalError( "AssetReadTrace destroyed out of order or on another thread - the thread's trace chain would point at a dead trace" );
         AssetReadTraceInternal::t_pCurrent = _pOuter;
     }
 

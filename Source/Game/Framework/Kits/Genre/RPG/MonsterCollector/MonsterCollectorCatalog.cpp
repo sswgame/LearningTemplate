@@ -116,8 +116,8 @@ namespace sw
 
     bool MonsterCollectorCatalog::parseStat( string_view text, MonsterStat& outStat )
     {
-        // 열거자 이름이 능력치 이름이다(이름 표를 따로 두지 않는다). `Count` 는 `tryParseEnum` 이 거절한다.
-        const optional<MonsterStat> stat = tryParseEnum<MonsterStat>( text );
+        // 열거자 이름이 능력치 이름이다(이름 표를 따로 두지 않는다). `Count` 는 `EnumNameCache::tryParseEnum` 이 거절한다.
+        const optional<MonsterStat> stat = EnumNameCache::tryParseEnum<MonsterStat>( text );
         if ( stat.has_value() == false )
             return false;
         outStat = *stat;
@@ -211,7 +211,7 @@ namespace sw
         const bool bStatusWithoutChance = def._status != MonsterStatus::None && def._statusChance == 0;
         if ( bStatusWithoutChance )
         {
-            context.addError( "MonsterCollectorCatalog.MoveSetsStatusBut", "move '%#' sets status %# but needs statusChance=\"1..100\"", def._id.c_str(), getEnumName( def._status ) );
+            context.addError( "MonsterCollectorCatalog.MoveSetsStatusBut", "move '%#' sets status %# but needs statusChance=\"1..100\"", def._id.c_str(), EnumNameCache::getEnumName( def._status ) );
             return false;
         }
         if ( def._statStages != 0 && def._changedStat == MonsterStat::HP )
@@ -263,7 +263,7 @@ namespace sw
         }
         if ( bComplete == false )
         {
-            context.addError( "MonsterCollectorCatalog.TraitIncomplete", "trait '%#' lacks what its effect %# needs", def._id.c_str(), getEnumName( def._effect ) );
+            context.addError( "MonsterCollectorCatalog.TraitIncomplete", "trait '%#' lacks what its effect %# needs", def._id.c_str(), EnumNameCache::getEnumName( def._effect ) );
             return false;
         }
         return GameDataXML::addUnique( def, context, _traitCatalog );

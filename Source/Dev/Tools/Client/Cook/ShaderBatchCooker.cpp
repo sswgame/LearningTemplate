@@ -44,6 +44,7 @@
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/ContentHash.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
+#include "Engine/Rendering/Graphics/RHI/Command/RHITextureParameter.h"
 #include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Rendering/Graphics/RHI/RHICapabilities.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
@@ -108,13 +109,13 @@ namespace sw
                     for ( const ShaderVariableInfo& variable : buffer._variables )
                     {
                         EngineTextureRole role       = EngineTextureRole::Invalid;
-                        const bool        bReadsRole = variable._usage == ShaderVariableUsage::Used && tryParseRoleIndexVariable( variable._name, role );
+                        const bool        bReadsRole = variable._usage == ShaderVariableUsage::Used && RenderPassInputSignature::tryParseRoleIndexVariable( variable._name, role );
                         if ( bReadsRole == false || ( ( readableRoleMask >> static_cast<uint32>( role ) ) & 1u ) != 0 )
                             continue;
                         SW_LOG_ERROR_ID( "ShaderCooker.PassReadsRoleOutsideContract",
                                          "%#: the pass shader reads engine role '%#' (%#) outside the input contract of the pass types that use it - the graph binds no texture there; add the role to the contract "
                                          "(RenderPassTypeInfo) and the pipeline inputs",
-                                         binaryPath, getEngineTextureRoleName( role ), variable._name.c_str() );
+                                         binaryPath, RenderPassInputSignature::getEngineTextureRoleName( role ), variable._name.c_str() );
                         ++count;
                     }
                 }
@@ -565,7 +566,7 @@ namespace sw
                         continue;
                     for ( const EngineTextureRole role : EnumRange<EngineTextureRole>{} )
                     {
-                        if ( binding._bindPoint == shaderslot::emulated::getSlot( role ) )
+                        if ( binding._bindPoint == RHITextureParameter( role ).getEmulatedRegister() )
                             mask |= EnumUtil::bit<uint64>( role );
                     }
                 }
@@ -629,7 +630,7 @@ namespace sw
                     {
                         // 가상 그림자는 웹 전체가 끄고 실행 중에 따로 알린다(`FrameRenderer.VirtualShadowUnsupported`)
                         if ( role != EngineTextureRole::VirtualShadowPool && ( lostMask & EnumUtil::bit<uint64>( role ) ) != 0 )
-                            lostList.emplace_back( getEngineTextureRoleName( role ) );
+                            lostList.emplace_back( RenderPassInputSignature::getEngineTextureRoleName( role ) );
                     }
                     if ( lostList.empty() == false )
                     {

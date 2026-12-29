@@ -133,7 +133,7 @@ SW_TEST_CASE( ContentFileSourceTest, RangeMatchesWholeRead )
     const MemoryContentFileSource memory = Util::makeSource();
     Util::expectRangeMatchesWholeRead( io, memory, makeRootedPath( "packs/a.pack" ), 3, 5 );
 
-    const AbsolutePath  diskPath = test::makeScratchPath( "ContentFileSourceTest.range.bin" );
+    const AbsolutePath  diskPath = test::TestRunner::makeScratchPath( "ContentFileSourceTest.range.bin" );
     const vector<uint8> bytes    = Util::toBytes( "header|mip0mip0mip0|mip1|m2" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( diskPath, bytes.data(), bytes.size() ).has_value() );
     const DiskContentFileSource disk;

@@ -103,9 +103,9 @@ namespace
 /** @brief [CollisionProfileTest] 응답 표는 대칭이고 세 값을 든다 — 무시가 아닌 쌍만 서로 보고, 겹침 마스크는 그 부분집합이다. 약한 쪽은 무시 < 겹침 < 막음 */
 SW_TEST_CASE( CollisionProfileTest, ResponseTableIsSymmetricAndWeakerWins )
 {
-    SW_EXPECT_TRUE( minResponse( CollisionResponse::Block, CollisionResponse::Overlap ) == CollisionResponse::Overlap );
-    SW_EXPECT_TRUE( minResponse( CollisionResponse::Overlap, CollisionResponse::Ignore ) == CollisionResponse::Ignore );
-    SW_EXPECT_TRUE( minResponse( CollisionResponse::Block, CollisionResponse::Block ) == CollisionResponse::Block );
+    SW_EXPECT_TRUE( CollisionLayers::minResponse( CollisionResponse::Block, CollisionResponse::Overlap ) == CollisionResponse::Overlap );
+    SW_EXPECT_TRUE( CollisionLayers::minResponse( CollisionResponse::Overlap, CollisionResponse::Ignore ) == CollisionResponse::Ignore );
+    SW_EXPECT_TRUE( CollisionLayers::minResponse( CollisionResponse::Block, CollisionResponse::Block ) == CollisionResponse::Block );
 
     CollisionLayers layers;
     SW_EXPECT_TRUE( layers.getResponse( 2, 3 ) == CollisionResponse::Block ); // 기본은 막음

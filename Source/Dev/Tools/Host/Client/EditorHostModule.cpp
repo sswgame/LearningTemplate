@@ -233,8 +233,8 @@ namespace sw
     void EditorHostModule::onEditorReloadFault( uint32 faultCode )
     {
         // 반쯤 만든 인스턴스를 부수는 코드도 결함을 낸 그 모듈이다. 부르지 않고 잊는다(새는 것은 재시작이 치운다).
-        SW_LOG_ERROR_ID( "EditorHostModule.EditorModuleFaultedAfter", "Editor module faulted after the reload (code 0x%#) — the editor is off until restart",
-                         Fmt( faultCode, Format( 8, Format::Padding::Zero ).hex() ) );
+        SW_LOG_ERROR_ID( "EditorHostModule.EditorModuleFaultedAfter", "Editor module faulted after the reload (code 0x%08x) — the editor is off until restart",
+                         faultCode );
         _editor    = nullptr;
         _editorAPI = {};
     }

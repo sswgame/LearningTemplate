@@ -111,7 +111,7 @@ SW_TEST_CASE( AssetIdentityProjectRulesTest, MissingFileLeavesTheRulesUntouched 
     AssetIdentityRules rules;
     rules._skipPatterns = { "*.md" };
     SW_EXPECT_LOG( "AssetIdentityRules.ConfigMissing" );
-    SW_EXPECT_FALSE( AssetIdentityProjectRules::load( test::makeScratchPath( "NoIdentityRules" ), rules ) );
+    SW_EXPECT_FALSE( AssetIdentityProjectRules::load( test::TestRunner::makeScratchPath( "NoIdentityRules" ), rules ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), rules._skipPatterns.size() );
     SW_EXPECT_EQUAL( string( "*.md" ), rules._skipPatterns[0] );
 }

@@ -919,8 +919,8 @@ namespace sw
         const UserSettingType actualType = _schema.getSettings()[*settingIndex]._type;
         if ( actualType != expectedType )
         {
-            SW_LOG_ERROR_ID( "UserSettings.KeyUnresolved", "User setting '%#' is '%#', not '%#'", settingID.c_str(), getEnumName( actualType ),
-                             getEnumName( expectedType ) );
+            SW_LOG_ERROR_ID( "UserSettings.KeyUnresolved", "User setting '%#' is '%#', not '%#'", settingID.c_str(), EnumNameCache::getEnumName( actualType ),
+                             EnumNameCache::getEnumName( expectedType ) );
             return nullopt;
         }
         return settingIndex;

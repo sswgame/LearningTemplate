@@ -328,7 +328,7 @@ namespace sw
         {
             queueEventSound( event );
             if ( event._type != FightingEvent::Type::MoveStarted )
-                SW_LOG_INFO_ID( "Fighting.Event", "[Fighting] %# - fighter %#, move '%#', value %#", getEnumName( event._type ), event._player.value_or( constant::invalid_index::kInt32 ), event._moveID.c_str(), event._value );
+                SW_LOG_INFO_ID( "Fighting.Event", "[Fighting] %# - fighter %#, move '%#', value %#", EnumNameCache::getEnumName( event._type ), event._player.value_or( constant::invalid_index::kInt32 ), event._moveID.c_str(), event._value );
             if ( event._type == FightingEvent::Type::RoundEnd )
                 SW_LOG_INFO_ID( "Fighting.RoundEnd", "[Fighting] round %# ends - winner %# (2 = draw)", requireMatch().getRound(), event._value );
             if ( event._type != FightingEvent::Type::MatchEnd )

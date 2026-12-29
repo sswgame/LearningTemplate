@@ -78,7 +78,7 @@ namespace sw
         // 찾기는 앞의 규칙을 돌려주므로, 겹친 뒤 규칙은 말없이 쓰이지 않는다.
         if ( findScoreRule( rule._action ) != nullptr )
         {
-            context.addError( "AsymmetricHorrorRulesCatalog.DuplicateScoreRule", "score of action '%#' is defined twice", getEnumName( rule._action ) );
+            context.addError( "AsymmetricHorrorRulesCatalog.DuplicateScoreRule", "score of action '%#' is defined twice", EnumNameCache::getEnumName( rule._action ) );
             return false;
         }
         _scoreRules.push_back( rule );

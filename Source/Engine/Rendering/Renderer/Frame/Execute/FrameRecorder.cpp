@@ -129,7 +129,7 @@ namespace sw
             {
                 if ( existing._resource != name )
                     continue;
-                if ( isRenderGraphWriteAccess( access ) )
+                if ( RenderGraphResourceAccess::isRenderGraphWriteAccess( access ) )
                     existing._access = access;
                 return;
             }
@@ -280,7 +280,7 @@ namespace sw
     void FrameRecorder::ensureNanCheck()
     {
         if ( _pDebugChecks != nullptr && _pDebugChecks->initializeNanCheck( _pDevice ) == false )
-            reportFatalError( "The NaN check is on but its counters could not be created - see the log above" );
+            FatalFormat::reportFatalError( "The NaN check is on but its counters could not be created - see the log above" );
     }
 
     void FrameRecorder::releaseResources()
@@ -1371,7 +1371,7 @@ namespace sw
                         cmd.uavBarrier( entry.getBuffer() );
                         ++uavBarrierCount;
                     }
-                    else if ( const optional<RHIBufferState> state = findRenderGraphBufferState( barrier._access ) )
+                    else if ( const optional<RHIBufferState> state = RenderGraphResourceAccess::findRenderGraphBufferState( barrier._access ) )
                     {
                         // 그래프가 만든 버퍼의 첫 쓰기 — 앞 이름(앞 뷰의 그래프)이 같은 버퍼를 UAV 로 남겼으면 상태 전이가 없다. 그 쓰기를 기다린다.
                         const bool bFirstUAVWrite = barrier._before.has_value() == false && barrier._access == RenderGraphAccess::UnorderedAccess;
@@ -1388,7 +1388,7 @@ namespace sw
                     cmd.uavBarrierTexture( entry.getTexture() );
                     ++uavBarrierCount;
                 }
-                else if ( const optional<RHITextureState> state = findRenderGraphTextureState( barrier._access ) )
+                else if ( const optional<RHITextureState> state = RenderGraphResourceAccess::findRenderGraphTextureState( barrier._access ) )
                 {
                     transitions.push_back( RHITextureTransition{ entry.getTexture(), *state } );
                 }
@@ -2614,7 +2614,7 @@ namespace sw
             if ( _psoManager.tryGetBatchPSORow( pso, bTransparentPass, drawModes[drawRound], state._pBatchPSO, state._variants ) == false )
             {
                 SW_LOG_ERROR_ONCE_ID( "FrameRecorder.NoBatchPSORow", "Pass '%#' draws scene batches with a PSO that the frame PSO table does not have (view mode %#) - the batches are not drawn", context._passName,
-                                      getEnumName( drawModes[drawRound] ) );
+                                      EnumNameCache::getEnumName( drawModes[drawRound] ) );
                 _failedBatchCount.fetch_add( 1, std::memory_order_relaxed );
                 continue;
             }
@@ -3055,7 +3055,7 @@ namespace sw
         const PassExecutor           executor = findPassExecutor( passType );
         // 뷰 패스 목록에는 뷰 패스 종류만 온다(로드 검증). 그 종류의 줄이 적은 원형 이름이 등록부에 없으면 그릴 함수가 없다 — 건너뛰지 않고 멈춘다.
         if ( executor == nullptr )
-            reportFatalError( "패스 '%#' 의 종류 '%#' 이 적은 실행 원형 '%#' 이 뷰 패스 원형 등록부에 없다(ViewPassExecutorRegistration) - 패스 종류 표의 _executor 철자를 본다", passName, passType, info.getExecutorName() );
+            FatalFormat::reportFatalError( "패스 '%#' 의 종류 '%#' 이 적은 실행 원형 '%#' 이 뷰 패스 원형 등록부에 없다(ViewPassExecutorRegistration) - 패스 종류 표의 _executor 철자를 본다", passName, passType, info.getExecutorName() );
         executor( input );
         copyOutputHistories( context, passDesc );
     }

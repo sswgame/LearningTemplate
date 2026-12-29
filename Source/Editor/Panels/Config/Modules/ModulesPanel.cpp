@@ -234,7 +234,7 @@ namespace sw::editor
     void ModulesPanel::drawModuleLinks( const utf8* pTitle, const utf8* pTreeID, const vector<string>& names, string& outJumpTo )
     {
         fixed_string<constant::buffer::kMax128> treeLabel;
-        formatTruncated( treeLabel, "%# (%#)", pTitle, static_cast<int32>( names.size() ) );
+        formatstring( treeLabel, "%# (%#)", pTitle, static_cast<int32>( names.size() ) );
         const ScopedEditorTreeNode node = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Node, treeLabel.c_str(), EditorTreeNodeFlags::DefaultOpen, pTreeID } );
         if ( node.isOpen() == false )
             return;

@@ -183,7 +183,7 @@ SW_TEST_CASE( RenderGraphTest, RenderGraphInfersOnlyChangedBarriers )
     SW_REQUIRE_TRUE( issuedBarriers.size() >= 2 );
     SW_EXPECT_TRUE( issuedBarriers[0]._resource == colorBuffer );
     SW_EXPECT_FALSE( issuedBarriers[0]._before.has_value() );
-    SW_EXPECT_TRUE( isRenderGraphWriteAccess( issuedBarriers[0]._access ) );
+    SW_EXPECT_TRUE( RenderGraphResourceAccess::isRenderGraphWriteAccess( issuedBarriers[0]._access ) );
 
     // 두 번째 프레임: 똑같이 나와야 한다. 그래프는 프레임 시작에 일부러 잊는다 — 전이는 그래프 밖에서도 일어나므로
     // 지난 프레임의 믿음을 이어 가면 필요한 배리어를 건너뛴다. 버는 것은 한 프레임 안의 중복이다.

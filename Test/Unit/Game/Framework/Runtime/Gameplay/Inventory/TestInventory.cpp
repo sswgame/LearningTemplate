@@ -687,7 +687,7 @@ SW_TEST_CASE( CraftingTest, CancelReturnsWornInputWithSameDurability )
  */
 SW_TEST_CASE( CraftingTest, TagInputTakesTheLowestQualityThatFits )
 {
-    (void)sw::test::declareTestTag( "Test.Produce.Egg" );
+    (void)sw::test::TestRunner::declareTestTag( "Test.Produce.Egg" );
     sw::ItemCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ItemCatalog>
         <Item id="egg" maxStack="9" tags="Test.Produce.Egg"/><Item id="fine_egg" maxStack="9" tags="Test.Produce.Egg" quality="1"/>
@@ -737,7 +737,7 @@ SW_TEST_CASE( CraftingTest, TagInputTakesTheLowestQualityThatFits )
  */
 SW_TEST_CASE( CraftingTest, HarvestQualityOnTheStackMeetsTheTagInput )
 {
-    (void)sw::test::declareTestTag( "Test.Produce.Egg" );
+    (void)sw::test::TestRunner::declareTestTag( "Test.Produce.Egg" );
     sw::ItemCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ItemCatalog>
         <Item id="egg" maxStack="9" tags="Test.Produce.Egg"/><Item id="cake" maxStack="9"/>
@@ -776,8 +776,8 @@ SW_TEST_CASE( CraftingTest, HarvestQualityOnTheStackMeetsTheTagInput )
  */
 SW_TEST_CASE( CraftingTest, OverlappingInputsLeaveEnoughForTheNextUnit )
 {
-    (void)sw::test::declareTestTag( "Test.Produce.Egg" );
-    (void)sw::test::declareTestTag( "Test.Produce.Milk" );
+    (void)sw::test::TestRunner::declareTestTag( "Test.Produce.Egg" );
+    (void)sw::test::TestRunner::declareTestTag( "Test.Produce.Milk" );
     sw::ItemCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ItemCatalog>
         <Item id="egg" maxStack="9" tags="Test.Produce.Egg"/><Item id="fine_egg" maxStack="9" tags="Test.Produce.Egg" quality="1"/>

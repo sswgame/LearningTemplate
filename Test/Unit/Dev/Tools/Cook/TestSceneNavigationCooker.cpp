@@ -72,8 +72,8 @@ SW_TEST_CASE( SceneNavigationCookerTest, SurfaceInsidePrefabIsCooked )
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( content.getDomainFolder() ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( content.getDomainFolder().join( "navprefab.scene.xml" ), sceneXML ).has_value() );
 
-    const AbsolutePath cookedDir = test::makeScratchPath( "Cooked" );
-    const AbsolutePath root      = test::makeScratchPath( "Store" );
+    const AbsolutePath cookedDir = test::TestRunner::makeScratchPath( "Cooked" );
+    const AbsolutePath root      = test::TestRunner::makeScratchPath( "Store" );
     const CookCache    cookCache{
         root.join( "Record" ), DerivedDataCacheTestAccess::make( vector<DerivedDataLayer>{ DerivedDataLayer{ root.join( "DDC" ), DerivedDataAccess::ReadWrite } }
             )
@@ -109,7 +109,7 @@ SW_TEST_CASE( SceneNavigationCookerTest, SurfaceOnlyInAnInactiveLayerFailsTheCoo
         body.appendFormat( "<gameObjects>%#<node id=\"2\" name=\"Surface\" %#>%#</node></gameObjects>", ground, layerAttribute, surface );
         return test::SceneXMLTestUtil::makeMinimal( name, body.view(), settings );
     };
-    const AbsolutePath root = test::makeScratchPath( "LayerStore" );
+    const AbsolutePath root = test::TestRunner::makeScratchPath( "LayerStore" );
     const CookCache    cookCache{
         root.join( "Record" ), DerivedDataCacheTestAccess::make( vector<DerivedDataLayer>{ DerivedDataLayer{ root.join( "DDC" ), DerivedDataAccess::ReadWrite } }
             )
@@ -120,14 +120,14 @@ SW_TEST_CASE( SceneNavigationCookerTest, SurfaceOnlyInAnInactiveLayerFailsTheCoo
         SW_REQUIRE_TRUE( FileUtil::writeFile( content.getDomainFolder().join( "navlayeroff.scene.xml" ), makeSceneXML( "NavLayerOff", "layers=\"Night\"" ) ).has_value() );
         uint32 failedCount = 0;
         SW_EXPECT_LOG( "SceneNavigationCooker.SurfaceOnlyInInactiveLayer" );
-        (void)SceneNavigationCooker::cookAll( SceneEngineSubsystems::makeFromBoundEngine(), content._folder, test::makeScratchPath( "LayerCookedOff" ), cookCache, 0, failedCount );
+        (void)SceneNavigationCooker::cookAll( SceneEngineSubsystems::makeFromBoundEngine(), content._folder, test::TestRunner::makeScratchPath( "LayerCookedOff" ), cookCache, 0, failedCount );
         SW_EXPECT_EQUAL( 1u, failedCount );
     }
     const ScratchContentRoot content;
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( content.getDomainFolder() ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( content.getDomainFolder().join( "navlayeron.scene.xml" ), makeSceneXML( "NavLayerOn", "" ) ).has_value() );
     uint32       failedCount  = 0;
-    const uint32 writtenCount = SceneNavigationCooker::cookAll( SceneEngineSubsystems::makeFromBoundEngine(), content._folder, test::makeScratchPath( "LayerCookedOn" ), cookCache, 0, failedCount );
+    const uint32 writtenCount = SceneNavigationCooker::cookAll( SceneEngineSubsystems::makeFromBoundEngine(), content._folder, test::TestRunner::makeScratchPath( "LayerCookedOn" ), cookCache, 0, failedCount );
     SW_EXPECT_EQUAL( 0u, failedCount ); // 대조: 표면이 늘 켜져 있으면 끈 레이어가 선언돼 있어도 굽는다
     SW_EXPECT_EQUAL( 1u, writtenCount );
 }

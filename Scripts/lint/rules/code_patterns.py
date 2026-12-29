@@ -27,7 +27,7 @@ from lint.lint_rule import ExceptionTable, LintRule, RulePart, SourceFile
 # `AssetReloadWatch` 만 friend), 타입 부모 사슬 손 걷기(`TypeInfo::getParentType` 비공개), 에디터 자동화 포인터 손 옮기기(`EditorAutomationInput::moveMouse` 비공개, 끌기는 `moveByOffset`).
 # 남은 열은 항목마다 적은 까닭으로 형식이 말하지 못한다 — 합법인 C++ 의 글자 · 칸 이름 · 인자의 뜻이거나, 정당한 사용처가 여러 층에 걸쳐 friend 로 묶을 수 없다.
 #
-# 1. 철자 같은 열거 이름 표: 모든 case 가 열거자 철자 글을 돌려주는 switch. `ENUM()` + `getEnumName` 이 맡는다(`Core` 는 리플렉션 아래 층이라 보지 않는다).
+# 1. 철자 같은 열거 이름 표: 모든 case 가 열거자 철자 글을 돌려주는 switch. `ENUM()` + `EnumNameCache::getEnumName` 이 맡는다(`Core` 는 리플렉션 아래 층이라 보지 않는다).
 #    형식으로 못 막는 까닭: switch 의 case 가 돌려주는 글의 내용이다.
 # 2. 첫 컴포넌트 손 찾기: `if ( pFound == nullptr ) pFound = …` 람다. `AutomationComponentWatch::findFirst` 가 맡는다.
 #    형식으로 못 막는 까닭: `forEachComponentOfType` 은 모든 순회가 쓰는 공개 함수이고, 걸리는 것은 람다 본문의 모양이다.
@@ -83,7 +83,7 @@ from lint.lint_rule import ExceptionTable, LintRule, RulePart, SourceFile
 #    글꼴 크기 · 월드 단위처럼 크기 요청이 아닌 칸은 예외 표에 `경로|이름` 과 까닭으로 둔다.
 #    형식으로 못 막는 까닭: `float32` 는 칸 · 인자에 쓸 수 있는 형식이고, 걸리는 것은 그 이름이 화면 크기를 뜻하는지다.
 # 15. 손으로 펼친 오류 글: 같은 부르기의 이웃 인자로 `message()`(· `messageText()`) 와 `detail()` 을 넘기는 꼴. 서식 글은 `%#` 에 `Error` 를 그대로 넘기고
-#    (`formatString` 이 `문장: 대상` 으로 쓴다), 글로 들고 가면 `toString( const Error& )`, 감싸기는 `Error( type, "문장", 안쪽 )`, 맥락은 `prependDetail` 이다.
+#    (`formatString` 이 `문장: 대상` 으로 쓴다), 글로 들고 가면 `StringUtil::toString( const Error& )`, 감싸기는 `Error( type, "문장", 안쪽 )`, 맥락은 `prependDetail` 이다.
 #    손으로 펼치면 자리마다 사이 글(` (…)` · ` - ` · `: `)과 순서가 갈렸다(2026-12 `error-text` 가 338 곳을 모았다). `Error` 생성자 · `toString` 정본만 두 칸을 따로 읽는다.
 #    형식으로 못 막는 까닭: `message()` · `detail()` 은 분기 · 테스트가 쓰는 공개 함수이고, 걸리는 것은 두 값을 이웃 인자로 함께 넘기는지다.
 # 16. 상태를 선언하고 코덱에 올리지 않은 컴포넌트: `SW_DECLARE_STATE_IO*` 를 둔 컴포넌트는 `StatefulComponentAutoRegister` · `registerStatefulComponent` 로 올라야 세이브 · 핫 리로드 · 스트리밍에 실린다.
@@ -255,7 +255,7 @@ def _collect_violations(file: SourceFile) -> list[tuple[str, str, str]]:
     violations: list[tuple[str, str, str]] = []
     if not path.startswith("Source/Core/"):
         for enum_name in _find_same_spelling_switches(code):
-            violations.append(("enumNameSwitch", f"{path}|{enum_name}", f"철자 같은 열거 이름 표({enum_name}) — ENUM() + getEnumName"))
+            violations.append(("enumNameSwitch", f"{path}|{enum_name}", f"철자 같은 열거 이름 표({enum_name}) — ENUM() + EnumNameCache::getEnumName"))
     if FIRST_COMPONENT_PATTERN.search(code):
         violations.append(("firstComponent", path, "첫 컴포넌트 손 찾기 — AutomationComponentWatch::findFirst"))
     if ONE_LINE_VALIDATOR_PATTERN.search(code):
@@ -294,7 +294,7 @@ def _collect_violations(file: SourceFile) -> list[tuple[str, str, str]]:
     for function in sorted(set(_find_clearing_reads(file.code))):   # 문자 상수 '{' 가 함수 끝을 밀지 않게 문자열까지 지운 글
         violations.append(("clearBeforeRead", f"{path}|{function}", f"읽기 함수({function})가 `*this` 를 기본값으로 비운다 — 진 다시 읽기가 쓰던 값을 지운다. StagedRead::into 나 지역 값에 읽고 끝에서 옮긴다"))
     for match in ERROR_TEXT_PATTERN.finditer(file.code):
-        violations.append(("errorText", path, f"{get_line_of(file.code, match.start())}줄: Error 를 message() · detail() 로 펼친다 — `%#` 에 Error 를, 글이면 toString( error ), 감싸기는 Error( type, \"문장\", 안쪽 ), 맥락은 prependDetail"))
+        violations.append(("errorText", path, f"{get_line_of(file.code, match.start())}줄: Error 를 message() · detail() 로 펼친다 — `%#` 에 Error 를, 글이면 StringUtil::toString( error ), 감싸기는 Error( type, \"문장\", 안쪽 ), 맥락은 prependDetail"))
     return violations
 
 

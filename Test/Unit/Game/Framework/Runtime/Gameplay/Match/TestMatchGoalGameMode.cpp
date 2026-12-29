@@ -60,8 +60,8 @@ namespace
 /** @brief [MatchGoalGameModeTest] 깃발이 모두 서고 달력 조건도 맞아야 이긴다. 기한 전에는 지지 않는다 */
 SW_TEST_CASE( MatchGoalGameModeTest, WinsWhenEveryFlagIsSet )
 {
-    const FlagName bridge = test::declareTestFlag( "goalBridge" );
-    const FlagName gate   = test::declareTestFlag( "goalGate" );
+    const FlagName bridge = test::TestRunner::declareTestFlag( "goalBridge" );
+    const FlagName gate   = test::TestRunner::declareTestFlag( "goalGate" );
     GoalWorld      world( "goalBridge && goalGate && season(Spring)", "date(fromSeason=Summer, fromDay=1)" );
     SW_REQUIRE_TRUE( world.openGameState() == GameStateInitResult::Fresh );
     world._manager.beginPlay();
@@ -94,7 +94,7 @@ SW_TEST_CASE( MatchGoalGameModeTest, DeadlineLosesUnlessTheGoalIsMet )
 /** @brief [MatchGoalGameModeTest] 새 판은 지난 판의 깃발 없이 열려 바로 이기지 않고, 이은 판은 저장한 깃발을 지킨다 */
 SW_TEST_CASE( MatchGoalGameModeTest, OnlyARestoredGameKeepsItsFlags )
 {
-    const FlagName bridge = test::declareTestFlag( "goalBridge" );
+    const FlagName bridge = test::TestRunner::declareTestFlag( "goalBridge" );
     vector<uint8>  savedBytes;
     {
         GoalWorld first( "goalBridge", "" );

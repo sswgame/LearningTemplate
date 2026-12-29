@@ -322,7 +322,7 @@ namespace sw
                     return false;
                 // 구분자는 C++ 규칙으로 16 자까지다. 더 길면 원시 문자열이 아니므로(잘못 읽은 `R"`) 리터럴로 읽지 않는다.
                 fixed_string<constant::buffer::kMax32> closing;
-                if ( formatInto( closing, ")%#\"", rest.substr( 0, delimiterEnd ) ).isTruncated() )
+                if ( formatstring( closing, ")%#\"", rest.substr( 0, delimiterEnd ) ).isTruncated() )
                     return false;
                 const size_t bodyStart = delimiterEnd + 1;
                 const size_t bodyEnd   = rest.find( closing.view(), bodyStart );
@@ -372,7 +372,7 @@ namespace sw
                     if ( readConcatenatedLiteral( arguments[argumentIndex] ) == false )
                     {
                         fixed_string<constant::buffer::kMax256> issueText;
-                        formatTruncated( issueText, "%# arguments must be string literals - the text is not gathered", macroName );
+                        formatstring( issueText, "%# arguments must be string literals - the text is not gathered", macroName );
                         _pGatherer->addIssue( makeLocation( callLine ), issueText, LogLevel::Error );
                         return;
                     }
@@ -381,8 +381,8 @@ namespace sw
                     if ( bBrokenList )
                     {
                         fixed_string<constant::buffer::kMax256> issueText;
-                        formatTruncated( issueText, "%#%#", macroName,
-                                         bKeyOnly ? " needs ( \"Namespace\", \"Key\" )" : " needs ( \"Namespace\", \"Key\", \"Source\" )" );
+                        formatstring( issueText, "%#%#", macroName,
+                                      bKeyOnly ? " needs ( \"Namespace\", \"Key\" )" : " needs ( \"Namespace\", \"Key\", \"Source\" )" );
                         _pGatherer->addIssue( makeLocation( callLine ), issueText, LogLevel::Error );
                         return;
                     }
@@ -392,7 +392,7 @@ namespace sw
                 if ( arguments[1].empty() )
                 {
                     fixed_string<constant::buffer::kMax256> issueText;
-                    formatTruncated( issueText, "%# has an empty key", macroName );
+                    formatstring( issueText, "%# has an empty key", macroName );
                     _pGatherer->addIssue( makeLocation( callLine ), issueText, LogLevel::Error );
                     return;
                 }
@@ -405,7 +405,7 @@ namespace sw
                 if ( valid.has_value() == false )
                 {
                     fixed_string<constant::buffer::kMax512> issueText;
-                    formatTruncated( issueText, "source text is not a valid message pattern: %#", valid.error().detail() );
+                    formatstring( issueText, "source text is not a valid message pattern: %#", valid.error().detail() );
                     _pGatherer->addIssue( makeLocation( callLine ), issueText, LogLevel::Error );
                 }
                 _pGatherer->addKeyedText( SourceTextEntry::makeFullKey( arguments[0], arguments[1] ), arguments[2], {}, _originName );
@@ -579,7 +579,7 @@ namespace sw
                 if ( bReflected == false || enumName.empty() )
                 {
                     fixed_string<constant::buffer::kMax256> issueText;
-                    formatTruncated( issueText, "enum '%#' has ENUMERATOR( DisplayName ) but no ENUM() - the runtime has no name to build the key from", enumName );
+                    formatstring( issueText, "enum '%#' has ENUMERATOR( DisplayName ) but no ENUM() - the runtime has no name to build the key from", enumName );
                     _pGatherer->addIssue( makeLocation( line ), issueText, LogLevel::Error );
                     return;
                 }
@@ -591,8 +591,8 @@ namespace sw
                         if ( enumerator._bHidden != SW_FALSE || enumerator._name == "Count" )
                             continue;
                         fixed_string<constant::buffer::kMax512> issueText;
-                        formatTruncated( issueText, "enumerator '%#::%#' has no DisplayName while others in the enum do - add one (key %#) or mark it Hidden", enumName,
-                                         enumerator._name, key );
+                        formatstring( issueText, "enumerator '%#::%#' has no DisplayName while others in the enum do - add one (key %#) or mark it Hidden", enumName,
+                                      enumerator._name, key );
                         _pGatherer->addIssue( makeLocation( enumerator._line ), issueText, LogLevel::Error );
                         continue;
                     }
@@ -600,7 +600,7 @@ namespace sw
                     if ( valid.has_value() == false )
                     {
                         fixed_string<constant::buffer::kMax512> issueText;
-                        formatTruncated( issueText, "DisplayName of '%#' is not a valid message pattern: %#", key, valid.error().detail() );
+                        formatstring( issueText, "DisplayName of '%#' is not a valid message pattern: %#", key, valid.error().detail() );
                         _pGatherer->addIssue( makeLocation( enumerator._line ), issueText, LogLevel::Error );
                     }
                     _pGatherer->addKeyedText( key, enumerator._displayName, {}, _originName );
@@ -676,7 +676,7 @@ namespace sw
                 if ( bExempt == false && TextGatherer::isLikelyUserFacingText( value ) )
                 {
                     fixed_string<constant::buffer::kMax512> issueText;
-                    formatTruncated( issueText, "possible hardcoded user-facing text in %#: '%#' - mark the property Meta = \"Localizable\" (or \"NotLocalizable\")", context, value );
+                    formatstring( issueText, "possible hardcoded user-facing text in %#: '%#' - mark the property Meta = \"Localizable\" (or \"NotLocalizable\")", context, value );
                     gatherer.addIssue( originName, issueText, LogLevel::Warning );
                 }
             }
@@ -696,7 +696,7 @@ namespace sw
                     if ( read.has_value() == false )
                     {
                         fixed_string<constant::buffer::kMax512> issueText;
-                        formatTruncated( issueText, "action '%#' cannot be read for text gathering: %#", callText, read.error() );
+                        formatstring( issueText, "action '%#' cannot be read for text gathering: %#", callText, read.error() );
                         gatherer.addIssue( originName, issueText, LogLevel::Warning );
                         continue;
                     }
@@ -786,7 +786,7 @@ namespace sw
         if ( document.parse( xmlText, originName ) == false )
         {
             fixed_string<constant::buffer::kMax512> issueText;
-            formatTruncated( issueText, "XML cannot be parsed: %#", document.getLastError() );
+            formatstring( issueText, "XML cannot be parsed: %#", document.getLastError() );
             addIssue( originName, issueText, LogLevel::Error );
             return;
         }
@@ -851,7 +851,7 @@ namespace sw
         if ( bConflictingSource )
         {
             fixed_string<constant::buffer::kMax1024> issueText;
-            formatTruncated( issueText, "key '%#' has two different source texts ('%#' and '%#') - the first one is kept", key, text._source, source );
+            formatstring( issueText, "key '%#' has two different source texts ('%#' and '%#') - the first one is kept", key, text._source, source );
             addIssue( origin, issueText, LogLevel::Error );
             return;
         }
@@ -880,7 +880,7 @@ namespace sw
         if ( valid.has_value() == false )
         {
             fixed_string<constant::buffer::kMax512> issueText;
-            formatTruncated( issueText, "text '%#' is not a valid message pattern: %#", textOrKey, valid.error().detail() );
+            formatstring( issueText, "text '%#' is not a valid message pattern: %#", textOrKey, valid.error().detail() );
             addIssue( origin, issueText, LogLevel::Error );
         }
     }

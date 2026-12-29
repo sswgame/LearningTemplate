@@ -228,7 +228,7 @@ namespace sw::editor
                 const bool         bReady   = bStable && bInputFlushed && hit != EditorTagHit::Pending && hit != EditorTagHit::Missing;
                 const auto         describe = [&]( fixed_string<constant::buffer::kMax256>& waitingFor )
                 {
-                    formatTruncated( waitingFor, "the pointer to reach editor widget '%#%#", params._mark, bDrawn ? "' and it to settle" : "' (not drawn yet)" );
+                    formatstring( waitingFor, "the pointer to reach editor widget '%#%#", params._mark, bDrawn ? "' and it to settle" : "' (not drawn yet)" );
                     return waitingFor.view();
                 };
                 return waitForInputTargetDescribed( runner, step, input, bReady, describe, params._mark );
@@ -448,7 +448,7 @@ namespace sw::editor
                 const expected<string> text = AssetIndex::expandReferenceTexts( step.readValidatedProperties<EditorTextParams>()._value );
                 if ( text.has_value() == false )
                 {
-                    runner.recordFailure( step, toString( text.error() ) );
+                    runner.recordFailure( step, StringUtil::toString( text.error() ) );
                     return true;
                 }
                 EditorAutomationInput::typeText( *text );
@@ -510,7 +510,7 @@ namespace sw::editor
                 const expected<KeyArgs> args = parseKey( step );
                 if ( args.has_value() == false )
                 {
-                    runner.recordFailure( step, toString( args.error() ) ); // 검사 뒤 단계가 바뀌었다(핫 리로드)
+                    runner.recordFailure( step, StringUtil::toString( args.error() ) ); // 검사 뒤 단계가 바뀌었다(핫 리로드)
                     return true;
                 }
                 const vector<int32>& keys  = args->_keys;

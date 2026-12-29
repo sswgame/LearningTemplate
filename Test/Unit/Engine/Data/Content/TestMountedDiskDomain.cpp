@@ -155,8 +155,8 @@ SW_TEST_CASE( MountedDiskDomainTest, ImportSourceFollowsTheLooseFilePolicy )
 SW_TEST_CASE( MountedDiskDomainTest, UnmountedDomainNoLongerResolves )
 {
     AssetPaths&        paths  = engine::getSubsystem<AssetPaths>();
-    const AbsolutePath first  = sw::test::makeScratchPath( "first" );
-    const AbsolutePath second = sw::test::makeScratchPath( "second" );
+    const AbsolutePath first  = sw::test::TestRunner::makeScratchPath( "first" );
+    const AbsolutePath second = sw::test::TestRunner::makeScratchPath( "second" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( first ).has_value() && FileUtil::ensureFolderExists( second ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( first.join( "a.txt" ), "A" ).has_value() );
 
@@ -183,7 +183,7 @@ SW_TEST_CASE( MountedDiskDomainTest, UnmountedDomainNoLongerResolves )
 SW_TEST_CASE( MountedDiskDomainTest, CookSessionOverlaysTheCookedFolder )
 {
     AssetPaths&        paths      = engine::getSubsystem<AssetPaths>();
-    const AbsolutePath cooked     = sw::test::makeScratchPath( "cookedoverlay" );
+    const AbsolutePath cooked     = sw::test::TestRunner::makeScratchPath( "cookedoverlay" );
     const string       sourceID   = "dev/engine/maps/world/editor_test.scene.xml";
     const string       cookedID   = "dev/engine/maps/editortest.scene.overlaytest.bin";
     const AbsolutePath sourceDisk = AssetPaths::joinContentPath( paths.getRootFolderPath(), sourceID );
@@ -210,7 +210,7 @@ SW_TEST_CASE( MountedDiskDomainTest, CookSessionOverlaysTheCookedFolder )
         SW_EXPECT_TRUE( PathUtil::isSameDiskPath( AssetPaths::joinContentPath( paths.getRootFolderPath(), "dev/engine/maps" ).str(), folder->str() ) );
         // 열린 세션이 다른 폴더를 덮을 수는 없다.
         SW_EXPECT_LOG( "AssetPaths.CookedFolderConflict" );
-        const CookSession other{ paths, sw::test::makeScratchPath( "othercooked" ) };
+        const CookSession other{ paths, sw::test::TestRunner::makeScratchPath( "othercooked" ) };
         SW_EXPECT_FALSE( other.isOpen() );
     }
 

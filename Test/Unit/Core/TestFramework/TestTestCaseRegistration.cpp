@@ -1,5 +1,5 @@
 // 테스트 틀 — 케이스 쓰기 경로는 한 케이스 안에서 같은 이름이면 같고 이름마다 다르며, 단언 가로채기(`test::ScopedAssertCapture`)는 멈추지 않고 세고 겹쳐 걸 수 있다.
-// 자식 역할(`SW_TEST_CHILD_ROLE` · `runChildRole`)은 목록에 들지 않고, 인자 · 출력이 오가며, 멈추면 시한에 죽는다.
+// 자식 역할(`SW_TEST_CHILD_ROLE` · `ChildRunResult::runChildRole`)은 목록에 들지 않고, 인자 · 출력이 오가며, 멈추면 시한에 죽는다.
 // 거르개 · 몫 · 스냅숏 · 로그 선언 · 픽스처 · 매개변수 케이스는 `TestTestRunner.cpp` 가 본다.
 #include "pch.h"
 
@@ -23,10 +23,10 @@ using namespace sw;
  */
 SW_TEST_CASE( TestFrameworkTest, ScratchPathIsStableWithinACaseAndDistinctPerName )
 {
-    const AbsolutePath path = test::makeScratchPath( "sample.wav" );
+    const AbsolutePath path = test::TestRunner::makeScratchPath( "sample.wav" );
     SW_EXPECT_TRUE( StringUtil::endsWith( path.str(), "sample.wav" ) );
-    SW_EXPECT_EQUAL( path.str(), test::makeScratchPath( "sample.wav" ).str() );
-    SW_EXPECT_TRUE( path.str() != test::makeScratchPath( "other.wav" ).str() );
+    SW_EXPECT_EQUAL( path.str(), test::TestRunner::makeScratchPath( "sample.wav" ).str() );
+    SW_EXPECT_TRUE( path.str() != test::TestRunner::makeScratchPath( "other.wav" ).str() );
     SW_EXPECT_TRUE( FileUtil::isFolder( path.getParent() ) ); // 폴더는 처음 부를 때 선다
 }
 
@@ -58,7 +58,7 @@ SW_TEST_CASE( TestFrameworkTest, AssertCaptureCountsInsteadOfBreaking )
  */
 SW_TEST_CHILD_ROLE( TestFrameworkTest, ChildEchoesOrHangs, ._timeout = Duration::fromSeconds( 600 ) )
 {
-    const string argument = test::getChildRoleArgument();
+    const string argument = test::TestRunner::getChildRoleArgument();
     SW_REQUIRE_FALSE( argument.empty() );
     if ( argument == "hang" )
         SystemMonotonicClock::sleep( Duration::fromSeconds( 600 ) );
@@ -82,7 +82,7 @@ SW_TEST_CASE( TestFrameworkTest, ChildRolesStayOutOfTheCaseList )
  */
 SW_TEST_CASE( TestFrameworkTest, ChildRoleGetsItsArgumentAndOutputIsCaptured, ._pTags = "slow", ._timeout = Duration::fromSeconds( 180 ) )
 {
-    const test::ChildRunResult child = test::runChildRole( "TestFrameworkTest.ChildEchoesOrHangs", "marker42", Duration::fromSeconds( 120 ) );
+    const test::ChildRunResult child = test::ChildRunResult::runChildRole( "TestFrameworkTest.ChildEchoesOrHangs", "marker42", Duration::fromSeconds( 120 ) );
     SW_EXPECT_FALSE( child._bTimedOut );
     SW_REQUIRE_TRUE_MSG( child._exitCode.has_value(), child.getOutputTail() );
     SW_EXPECT_EQUAL( 0, *child._exitCode );
@@ -95,7 +95,7 @@ SW_TEST_CASE( TestFrameworkTest, ChildRoleGetsItsArgumentAndOutputIsCaptured, ._
 SW_TEST_CASE( TestFrameworkTest, HangingChildIsKilledAtTheDeadline, ._pTags = "slow", ._timeout = Duration::fromSeconds( 60 ) )
 {
     const Stopwatch            stopwatch;
-    const test::ChildRunResult child = test::runChildRole( "TestFrameworkTest.ChildEchoesOrHangs", "hang", Duration::fromSeconds( 3 ) );
+    const test::ChildRunResult child = test::ChildRunResult::runChildRole( "TestFrameworkTest.ChildEchoesOrHangs", "hang", Duration::fromSeconds( 3 ) );
     SW_EXPECT_TRUE( child._bLaunched );
     SW_EXPECT_TRUE( child._bTimedOut );
     SW_REQUIRE_TRUE( child._exitCode.has_value() ); // 죽인 자식도 거둔다 — 종료 코드가 있다
@@ -135,13 +135,13 @@ SW_TEST_CASE( TestFrameworkTest, NamedParamsRegisterByName )
 /** @brief 격리 케이스는 자식 프로세스에서 돈다(부모 실행기가 `--test-isolated-case` 로 띄운다). 자식의 판정이 부모 실행의 이 케이스 결과다 */
 SW_TEST_CASE( TestFrameworkTest, IsolatedCaseRunsInAChild, ._timeout = Duration::fromSeconds( 60 ), ._bIsolated = true )
 {
-    SW_EXPECT_TRUE( test::isRunningIsolated() );
+    SW_EXPECT_TRUE( test::TestRunner::isRunningIsolated() );
 }
 
 /** @brief 보통 케이스는 부모 프로세스에서 돈다 */
 SW_TEST_CASE( TestFrameworkTest, PlainCaseRunsInProcess )
 {
-    SW_EXPECT_FALSE( test::isRunningIsolated() );
+    SW_EXPECT_FALSE( test::TestRunner::isRunningIsolated() );
 }
 
 SW_TEST_FILE_END()

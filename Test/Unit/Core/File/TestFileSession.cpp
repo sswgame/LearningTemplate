@@ -44,8 +44,8 @@ namespace
 SW_TEST_CASE( FileSessionTest, EndedSessionRemovesOnlyRecordedTemps )
 {
     using Internal                 = FileSessionTestInternal;
-    const AbsolutePath root        = test::makeScratchPath( "sessions" );
-    const AbsolutePath folder      = test::makeScratchPath( "files" );
+    const AbsolutePath root        = test::TestRunner::makeScratchPath( "sessions" );
+    const AbsolutePath folder      = test::TestRunner::makeScratchPath( "files" );
     const AbsolutePath existing    = folder.join( "existing.bin" );
     const AbsolutePath neverWritten = folder.join( "first.bin" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( existing, "old" ).has_value() );
@@ -80,8 +80,8 @@ SW_TEST_CASE( FileSessionTest, EndedSessionRemovesOnlyRecordedTemps )
 SW_TEST_CASE( FileSessionTest, SessionsOfTheSamePidAreJudgedByTheirLocks )
 {
     using Internal          = FileSessionTestInternal;
-    const AbsolutePath root = test::makeScratchPath( "sessions" );
-    const AbsolutePath folder = test::makeScratchPath( "files" );
+    const AbsolutePath root = test::TestRunner::makeScratchPath( "sessions" );
+    const AbsolutePath folder = test::TestRunner::makeScratchPath( "files" );
     FileSession        live;
     FileSession        ended;
     SW_REQUIRE_TRUE( live.open( root ).has_value() );
@@ -102,7 +102,7 @@ SW_TEST_CASE( FileSessionTest, SessionsOfTheSamePidAreJudgedByTheirLocks )
 SW_TEST_CASE( FileSessionTest, RecordsOfAnEndedSessionWaitForTheirOwner )
 {
     using Internal          = FileSessionTestInternal;
-    const AbsolutePath root = test::makeScratchPath( "sessions" );
+    const AbsolutePath root = test::TestRunner::makeScratchPath( "sessions" );
     FileSession        ended;
     SW_REQUIRE_TRUE( ended.open( root ).has_value() );
     const AbsolutePath sessionFolder = ended.getFolder();
@@ -120,8 +120,8 @@ SW_TEST_CASE( FileSessionTest, RecordsOfAnEndedSessionWaitForTheirOwner )
 /** @brief [FileSessionTest] 진행 중인 임시가 없어지면 기록을 비운다 — 오래 도는 프로세스(쿠킹 · 에디터)의 기록이 쓰기마다 자라지 않는다 */
 SW_TEST_CASE( FileSessionTest, JournalEmptiesWhenNoTempIsOpen )
 {
-    const AbsolutePath root   = test::makeScratchPath( "sessions" );
-    const AbsolutePath target = test::makeScratchPath( "files/target.bin" );
+    const AbsolutePath root   = test::TestRunner::makeScratchPath( "sessions" );
+    const AbsolutePath target = test::TestRunner::makeScratchPath( "files/target.bin" );
     FileSession        session;
     SW_REQUIRE_TRUE( session.open( root ).has_value() );
     const expected<AbsolutePath> first  = session.beginTemp( target );
@@ -144,7 +144,7 @@ SW_TEST_CASE( FileSessionTest, JournalEmptiesWhenNoTempIsOpen )
  */
 SW_TEST_CASE( FileSessionTest, UnopenedSessionNamesTempsWithoutRecording )
 {
-    const AbsolutePath target = test::makeScratchPath( "files/target.bin" );
+    const AbsolutePath target = test::TestRunner::makeScratchPath( "files/target.bin" );
     FileSession        unrecorded;
     const expected<void> opened = unrecorded.open( AbsolutePath{} );
     SW_REQUIRE_FALSE( opened.has_value() );
@@ -171,7 +171,7 @@ SW_TEST_CASE( FileSessionTest, UnopenedSessionNamesTempsWithoutRecording )
 SW_TEST_CASE( FileSessionTest, RootFollowsTheStateRoot )
 {
     ProcessRoots roots{};
-    roots._state  = test::makeScratchPath( "project/State" );
+    roots._state  = test::TestRunner::makeScratchPath( "project/State" );
     roots._bSourceTree = 1;
     SW_EXPECT_TRUE( FileSession::makeRoot( roots ) == roots._state.join( "Sessions" ) );
     roots._bSourceTree = 0;
@@ -184,7 +184,7 @@ SW_TEST_CASE( FileSessionTest, RootFollowsTheStateRoot )
  */
 SW_TEST_CASE( FileSessionTest, RecoveryRunsOnlyWhereLocksTellEndedOwners )
 {
-    const AbsolutePath root = test::makeScratchPath( "sessions" );
+    const AbsolutePath root = test::TestRunner::makeScratchPath( "sessions" );
     FileSession        ended;
     SW_REQUIRE_TRUE( ended.open( root ).has_value() );
     const AbsolutePath endedFolder = ended.getFolder();

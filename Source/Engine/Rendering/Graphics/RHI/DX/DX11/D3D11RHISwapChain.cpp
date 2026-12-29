@@ -2,9 +2,9 @@
 
 #include "Engine/Rendering/Graphics/RHI/DX/DX11/D3D11RHISwapChain.h"
 
+#include "Engine/Rendering/Graphics/RHI/DX/D3DInfoQueueUtil.h"
 #include "Engine/Rendering/Graphics/RHI/DX/DXGIFormatRow.h"
 #include "Engine/Rendering/Graphics/RHI/DX/DXGITearingUtil.h"
-#include "Engine/Rendering/Graphics/RHI/DX/RHIDxResultCheck.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
 
@@ -24,7 +24,7 @@ namespace sw
     {
         DXGI_SWAP_CHAIN_DESC desc{};
         const bool           bNoSource = pDevice == nullptr || source.isValid() == false;
-        if ( bNoSource || isHrSuccess( source.getNative()->GetDesc( &desc ), "IDXGISwapChain::GetDesc" ) == false )
+        if ( bNoSource || D3DInfoQueueUtil::isHrSuccess( source.getNative()->GetDesc( &desc ), "IDXGISwapChain::GetDesc" ) == false )
             return false;
         desc.OutputWindow      = hWnd;
         desc.BufferDesc.Width  = extent._width; // 다른 창은 돌리지 않아 이미지 크기가 논리 크기다
@@ -36,10 +36,10 @@ namespace sw
         Microsoft::WRL::ComPtr<IDXGIAdapter>   adapter;
         Microsoft::WRL::ComPtr<IDXGIFactory>   factory;
         Microsoft::WRL::ComPtr<IDXGISwapChain> created;
-        const bool                             bCreated = isHrSuccess( pDevice->QueryInterface( IID_PPV_ARGS( dxgiDevice.GetAddressOf() ) ), "QueryInterface(IDXGIDevice)" ) &&
-                                                          isHrSuccess( dxgiDevice->GetAdapter( adapter.GetAddressOf() ), "IDXGIDevice::GetAdapter" ) &&
-                                                          isHrSuccess( adapter->GetParent( IID_PPV_ARGS( factory.GetAddressOf() ) ), "IDXGIAdapter::GetParent" ) &&
-                                                          isHrSuccess( factory->CreateSwapChain( pDevice, &desc, created.GetAddressOf() ), "IDXGIFactory::CreateSwapChain" );
+        const bool                             bCreated = D3DInfoQueueUtil::isHrSuccess( pDevice->QueryInterface( IID_PPV_ARGS( dxgiDevice.GetAddressOf() ) ), "QueryInterface(IDXGIDevice)" ) &&
+                                                          D3DInfoQueueUtil::isHrSuccess( dxgiDevice->GetAdapter( adapter.GetAddressOf() ), "IDXGIDevice::GetAdapter" ) &&
+                                                          D3DInfoQueueUtil::isHrSuccess( adapter->GetParent( IID_PPV_ARGS( factory.GetAddressOf() ) ), "IDXGIAdapter::GetParent" ) &&
+                                                          D3DInfoQueueUtil::isHrSuccess( factory->CreateSwapChain( pDevice, &desc, created.GetAddressOf() ), "IDXGIFactory::CreateSwapChain" );
         if ( bCreated == false )
             return false;
         return attach( created.Get(), hWnd, extent, desc.Flags, source.getSDRFormat() );
@@ -63,7 +63,7 @@ namespace sw
             return;
 
         // 뷰를 못 만들면 _backBufferRTV 가 비어 있고 백버퍼 패스가 대상 없이 열린다 — 오류로 남긴다(장치 분실이면 다음 Present 가 분실로 처리한다).
-        if ( isHrSuccess( pDevice->CreateRenderTargetView( backBuffer.Get(), nullptr, _backBufferRTV.GetAddressOf() ), "CreateRenderTargetView (back buffer)" ) == false )
+        if ( D3DInfoQueueUtil::isHrSuccess( pDevice->CreateRenderTargetView( backBuffer.Get(), nullptr, _backBufferRTV.GetAddressOf() ), "CreateRenderTargetView (back buffer)" ) == false )
             _backBufferRTV.Reset();
     }
 

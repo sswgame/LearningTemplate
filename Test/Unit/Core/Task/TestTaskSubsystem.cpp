@@ -171,7 +171,7 @@ namespace
     /** @brief @p type 구간이 열릴 때까지 이 스레드를 붙듭니다. 시한은 멈춘 실행을 잡는 그물일 뿐이고, 판정은 부르는 쪽이 `isZoneStarted` 로 한다. */
     void waitUntilZoneStarted( sw::TaskProfileZoneType type )
     {
-        (void)sw::test::waitUntil( [type]() { return isZoneStarted( type ); }, kWaitTimeout );
+        (void)sw::test::TestRunner::waitUntil( [type]() { return isZoneStarted( type ); }, kWaitTimeout );
     }
 
     /** @brief 큐 용량을 넘겨 넣는 탐침의 상태입니다. 자식은 넣은 차례 번호를 들고 돌며, 우선순위 큐(High · Low)는 FIFO 라 그 차례대로 돌아야 한다. */
@@ -373,12 +373,12 @@ SW_TEST_CASE( TaskManagerTest, PrecedeAfterSubmitDoesNotRunTheTaskTwice )
     {
         lateRunCount.fetch_add( 1, std::memory_order_relaxed );
         bLateStarted.store( true, std::memory_order_release );
-        (void)sw::test::waitUntil( [&bLateReleased]()
+        (void)sw::test::TestRunner::waitUntil( [&bLateReleased]()
         { return bLateReleased.load( std::memory_order_acquire ); } );
     } ) );
     late.submit();
 
-    SW_REQUIRE_TRUE( sw::test::waitUntil( [&bLateStarted]()
+    SW_REQUIRE_TRUE( sw::test::TestRunner::waitUntil( [&bLateStarted]()
     { return bLateStarted.load( std::memory_order_acquire ); } ) );
 
     sw::TaskHandle early   = manager.emplaceTask( "Early", SW_DELEGATE_LAMBDA( sw::TaskDelegate, []() {} ) );
@@ -424,7 +424,7 @@ SW_TEST_CASE( TaskManagerTest, IsCompletedWaitsForTheBodyAndItsChildren )
     SW_EXPECT_FALSE( parent.isCompleted() );
     parent.submit();
 
-    SW_EXPECT_TRUE( sw::test::waitUntil( [&bParentBodyDone]() { return bParentBodyDone.load( std::memory_order_acquire ); }, kWaitTimeout ) );
+    SW_EXPECT_TRUE( sw::test::TestRunner::waitUntil( [&bParentBodyDone]() { return bParentBodyDone.load( std::memory_order_acquire ); }, kWaitTimeout ) );
     SW_EXPECT_FALSE( parent.isCompleted() );
 
     bReleaseChild.store( true, std::memory_order_release );
@@ -699,10 +699,10 @@ SW_TEST_CASE( TaskManagerTest, WorkerWaitingOnATaskGroupWakesForJobSubmittedLate
     } ) );
     outer.submit();
     // 워커가 스핀 예산을 넘겨 브로드캐스트에 잠들 때(또는 잠들려 할 때) 넣는다 — 그 뒤에 넣은 일은 깨우기가 있어야만 돈다.
-    SW_REQUIRE_TRUE( sw::test::waitUntil( [&bWaiting, &manager]()
+    SW_REQUIRE_TRUE( sw::test::TestRunner::waitUntil( [&bWaiting, &manager]()
     { return bWaiting.load() && sw::TaskSubsystemTestAccess::getBroadcastParkedWorkerCount( manager ) == 1; } ) );
     inner.submit();
-    SW_EXPECT_TRUE( sw::test::waitUntil( [&bOuterDone]()
+    SW_EXPECT_TRUE( sw::test::TestRunner::waitUntil( [&bOuterDone]()
     { return bOuterDone.load(); }, kFinish ) );
 
     manager.waitAll( "TaskManagerTest" );
@@ -912,7 +912,7 @@ SW_TEST_CASE( TaskManagerTest, ConcurrentSubmitLosesNothing )
  */
 SW_TEST_CASE( TaskManagerTest, DestroyedManagerReturnsItsTaskGroupNodes )
 {
-    sw::MemoryProfiler* pMemory = sw::test::findRunMemoryProfiler();
+    sw::MemoryProfiler* pMemory = sw::test::TestRunner::findRunMemoryProfiler();
     SW_REQUIRE_NOT_NULL( pMemory );
 
     runTaskGroupLifetimeCycle( kLeakProbeGroupCount ); // 워밍업
@@ -941,7 +941,7 @@ SW_TEST_CASE( TaskManagerTest, DestroyedManagerReturnsItsTaskGroupNodes )
  */
 SW_TEST_CASE( TaskManagerTest, HandlesOutlivingTheManagerKeepTheirNodes )
 {
-    sw::MemoryProfiler* pMemory = sw::test::findRunMemoryProfiler();
+    sw::MemoryProfiler* pMemory = sw::test::TestRunner::findRunMemoryProfiler();
     SW_REQUIRE_NOT_NULL( pMemory );
     const bool bWasTracking = pMemory->isTrackingEnabled();
     pMemory->setTrackingEnabled( true );
@@ -1152,13 +1152,13 @@ SW_TEST_CASE( TaskManagerTest, JoinTaskGroupLeavesLowTasksWhenWorkersAreBusy )
          {
         bBlockerStarted.store( true );
         // 시한이 지나면 그만둔다 — 아래 단언이 진다.
-        if ( sw::test::waitUntil( [&bJoining]()
+        if ( sw::test::TestRunner::waitUntil( [&bJoining]()
              { return bJoining.load(); } ) )
             sw::ThreadUtil::sleep( sw::Duration::fromMilliseconds( 20 ) );
     } ) );
     taskGroup.addTask( blocker );
     blocker.submit();
-    SW_REQUIRE_TRUE( sw::test::waitUntil( [&bBlockerStarted]()
+    SW_REQUIRE_TRUE( sw::test::TestRunner::waitUntil( [&bBlockerStarted]()
     { return bBlockerStarted.load(); } ) );
 
     sw::TaskHandle low = manager.emplaceTask( "BackgroundIOProbe", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&manager, &lowOnMainCount, &lowRunCount]()
@@ -1205,7 +1205,7 @@ SW_TEST_CASE( TaskManagerTest, ParallelParentWithMainAffinityCompletesOnMainOnly
     handle.submit();
 
     // 청크는 워커가 끝내지만 부모는 메인 큐에서 기다린다 — 여기서 태스크 그룹이 끝나 있으면 워커가 부모를 집어간 것이다.
-    SW_EXPECT_TRUE( sw::test::waitUntil( [pHit]()
+    SW_EXPECT_TRUE( sw::test::TestRunner::waitUntil( [pHit]()
     {
         for ( uint32 index = 0; index < kCount; ++index )
         {
@@ -1357,7 +1357,7 @@ SW_TEST_CASE( TaskManagerTest, ParallelBodyWaitsForPrerequisiteAndHonoursCancel 
     SW_REQUIRE_TRUE( group.runAfter( prerequisite ) );
     group.submit();
     // 선행은 모든 워커가 큐를 보고 쉰 뒤에 넣는다. 본문이 선행보다 먼저 풀렸다면 그 사이에 워커가 집어 돈다.
-    SW_REQUIRE_TRUE( sw::test::waitUntil( [&manager]()
+    SW_REQUIRE_TRUE( sw::test::TestRunner::waitUntil( [&manager]()
     { return sw::TaskSubsystemTestAccess::getIdleWorkerCount( manager ) == manager.getWorkerCount(); } ) );
     prerequisite.submit();
     manager.waitAll( "TaskManagerTest" );
@@ -1932,7 +1932,7 @@ SW_TEST_CASE( TaskManagerTest, TaskInheritsCreatorMemoryTag )
             if ( sw::ThreadUtil::getCurrentThreadID() == callerID )
             {
                 // 워커가 청크 하나를 실행할 때까지 호출 스레드를 붙든다 — 청크가 모두 호출 스레드에서 돌면 상속을 보지 못한다.
-                (void)sw::test::waitUntil( [&workerChunkCount]() { return workerChunkCount.load( std::memory_order_acquire ) != 0; }, kWaitTimeout );
+                (void)sw::test::TestRunner::waitUntil( [&workerChunkCount]() { return workerChunkCount.load( std::memory_order_acquire ) != 0; }, kWaitTimeout );
             }
             else
             {
@@ -2108,11 +2108,11 @@ SW_TEST_CASE( TaskManagerTest, DescribeUnfinishedTaskNamesTheRunningTask )
     sw::TaskHandle   handle = manager.emplaceTask( "StuckProbe", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&bStarted, &bRelease]()
       {
         bStarted.store( true, std::memory_order_release );
-        (void)sw::test::waitUntil( [&bRelease]() { return bRelease.load( std::memory_order_acquire ); }, kWaitTimeout );
+        (void)sw::test::TestRunner::waitUntil( [&bRelease]() { return bRelease.load( std::memory_order_acquire ); }, kWaitTimeout );
     } ) );
     handle.submit();
 
-    SW_REQUIRE_TRUE( sw::test::waitUntil( [&bStarted]() { return bStarted.load( std::memory_order_acquire ); }, kWaitTimeout ) );
+    SW_REQUIRE_TRUE( sw::test::TestRunner::waitUntil( [&bStarted]() { return bStarted.load( std::memory_order_acquire ); }, kWaitTimeout ) );
     SW_EXPECT_TRUE( manager.describeUnfinishedTask() == "StuckProbe" );
 
     bRelease.store( true, std::memory_order_release );
@@ -2444,7 +2444,7 @@ SW_TEST_CASE( TaskManagerTest, JoinWaitIsCountedAndTakeResetsTheStats )
             return;
         }
         // 호출 스레드 청크는 워커가 청크 하나를 잡을 때까지 붙든다 — 호출 스레드가 모든 청크를 혼자 돌면 기다릴 남의 청크가 없다.
-        (void)sw::test::waitUntil( [&workerChunkCount]() { return workerChunkCount.load( std::memory_order_acquire ) != 0; }, kWaitTimeout );
+        (void)sw::test::TestRunner::waitUntil( [&workerChunkCount]() { return workerChunkCount.load( std::memory_order_acquire ) != 0; }, kWaitTimeout );
     } ) );
 
     const sw::TaskSubsystem::WaitStats stats = manager.takeWaitStats();
@@ -2685,7 +2685,7 @@ SW_TEST_CASE( TaskManagerTest, OtherWorkersStealEveryItemFromABusyWorkerDeque )
             } ) );
             item.submit();
         }
-        (void)sw::test::waitUntil( [&ranCount]() { return ranCount.load( std::memory_order_acquire ) >= kItemCount; }, kWaitTimeout );
+        (void)sw::test::TestRunner::waitUntil( [&ranCount]() { return ranCount.load( std::memory_order_acquire ) >= kItemCount; }, kWaitTimeout );
     } ) );
     producer.submit();
 

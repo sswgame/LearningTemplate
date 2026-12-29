@@ -91,7 +91,7 @@ namespace sw
                 Error error{ ErrorType::NotFound, "the action has no binding of that type", name };
                 error.appendDetail( ": " ).appendDetail( pWhat );
                 if ( device.has_value() )
-                    error.appendDetail( " on " ).appendDetail( getEnumName( *device ) );
+                    error.appendDetail( " on " ).appendDetail( EnumNameCache::getEnumName( *device ) );
                 return unexpected( error );
             }
 

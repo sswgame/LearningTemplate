@@ -49,7 +49,7 @@ namespace sw
         vector<const PropertyInfo*> replicatedList;
         PropertyRoleUtil::collectReplicatedProperties( type, replicatedList );
         if ( replicatedList.size() != changed.size() )
-            reportFatalError( "ReplicatedLayout::notifyChanged: the replicated schema fields of '%#' do not match its Replicated properties", type._fullyQualifiedName.c_str() );
+            FatalFormat::reportFatalError( "ReplicatedLayout::notifyChanged: the replicated schema fields of '%#' do not match its Replicated properties", type._fullyQualifiedName.c_str() );
         for ( uint32 fieldIndex = 0; fieldIndex < changed.size(); ++fieldIndex )
         {
             const PropertyInfo& prop = *replicatedList[fieldIndex];

@@ -12,7 +12,7 @@
 
 namespace sw
 {
-    /** @brief 테스트 케이스 하나의 상태입니다. 글(`getEnumText`)은 결과 칸에 적는 글이다. */
+    /** @brief 테스트 케이스 하나의 상태입니다. 글(`EnumNameCache::getEnumText`)은 결과 칸에 적는 글이다. */
     ENUM()
     enum class TestRunCaseState : uint8
     {

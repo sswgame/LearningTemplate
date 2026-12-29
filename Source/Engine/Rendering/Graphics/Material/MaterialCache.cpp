@@ -141,7 +141,7 @@ namespace sw
                     ++_impl._initDepth;
                     return;
                 }
-                reportFatalError( "Materials are initialized on two threads at once - initialize them on the game thread (MaterialCache::acquire with a device, reload, initializePending)" );
+                FatalFormat::reportFatalError( "Materials are initialized on two threads at once - initialize them on the game thread (MaterialCache::acquire with a device, reload, initializePending)" );
             }
 
             ~ScopedDeviceInit()

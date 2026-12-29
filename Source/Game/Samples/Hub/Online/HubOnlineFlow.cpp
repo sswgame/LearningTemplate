@@ -416,7 +416,7 @@ namespace sw
         {
             // 서버가 곧 연결을 닫는다. 까닭을 남겨 화면이 "다른 곳에서 로그인했다" 와 회선 끊김을 가른다
             _revokeReason = revoked._reason;
-            SW_LOG_INFO_ID( "Hub.OnlineRevoked", "[Hub] 온라인 세션에서 밀려났다(까닭 %#, 사유 코드 '%#')", getEnumName( revoked._reason ), revoked._reasonCode.c_str() );
+            SW_LOG_INFO_ID( "Hub.OnlineRevoked", "[Hub] 온라인 세션에서 밀려났다(까닭 %#, 사유 코드 '%#')", EnumNameCache::getEnumName( revoked._reason ), revoked._reasonCode.c_str() );
         }
         pollLobby( session );
         pollMatches( session );
@@ -573,7 +573,7 @@ namespace sw
             _lobbyMinigame = hashed_string{}; // 내보내진 로비의 경기로 옮기지 않는다
             HubOnlineFlowInternal::showRemovalNotification( lobby._removedReason );
         }
-        SW_LOG_INFO_ID( "Hub.LobbyRemoved", "[Hub] removed from lobby %# (reason %#)", lobby._lobbyID, getEnumName( lobby._removedReason ) );
+        SW_LOG_INFO_ID( "Hub.LobbyRemoved", "[Hub] removed from lobby %# (reason %#)", lobby._lobbyID, EnumNameCache::getEnumName( lobby._removedReason ) );
     }
 
     bool HubOnlineFlow::requestSessionKick( int32 memberIndex, KickReason reason )
@@ -828,7 +828,7 @@ namespace sw
         _hubAddress    = netSession.getServerAddress();
         _bHubTicket    = netSession.isTicketBound() ? SW_TRUE : SW_FALSE;
         _bReconnectHub = bReconnectExpired == false && shouldReconnectHub( reason, notification ) && canReturnToHub( session ) ? SW_TRUE : SW_FALSE;
-        SW_LOG_WARNING_ID( "Hub.ServerLost", "[Hub] lost the hub server (%#) - %#", getEnumName( reason ),
+        SW_LOG_WARNING_ID( "Hub.ServerLost", "[Hub] lost the hub server (%#) - %#", EnumNameCache::getEnumName( reason ),
                            _bReconnectHub == SW_TRUE ? "joining it again" : "the player leaves the server's hub" );
         if ( _bReconnectHub == SW_FALSE )
         {
@@ -1039,7 +1039,7 @@ namespace sw
         }
         for ( const TradeClientUpdate& update : _tradeUpdateScratchList )
         {
-            SW_LOG_INFO_ID( "Hub.TradeChanged", "[Hub] trade %# is %#", update._snapshot._tradeID, getEnumName( update._snapshot._state ) );
+            SW_LOG_INFO_ID( "Hub.TradeChanged", "[Hub] trade %# is %#", update._snapshot._tradeID, EnumNameCache::getEnumName( update._snapshot._state ) );
             if ( update._snapshot._state == TradeState::Settled )
                 ++_tradeSettledCount;
         }

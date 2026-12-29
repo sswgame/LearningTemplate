@@ -63,7 +63,7 @@ namespace sw
                 UISubsystem* const pUI    = getUISubsystem();
                 UIScreen* const    pOwner = pUI != nullptr ? pUI->findScreen( _ownerScreen ) : nullptr;
                 Widget* const      pFound = pOwner != nullptr ? pOwner->getTree().findWidgetByID( _combo ) : nullptr;
-                ComboBoxWidget*    pCombo = pFound != nullptr ? castTo<ComboBoxWidget>( pFound ) : nullptr;
+                ComboBoxWidget*    pCombo = pFound != nullptr ? TypeCastUtil::castTo<ComboBoxWidget>( pFound ) : nullptr;
                 if ( pCombo != nullptr )
                     pCombo->choosePopupOption( index );
                 close();

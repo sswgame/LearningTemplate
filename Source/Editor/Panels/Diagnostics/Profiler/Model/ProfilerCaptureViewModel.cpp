@@ -139,8 +139,8 @@ namespace sw::editor
         _rowQuery._frameOffset = 0;
         if ( EditorPlaySessionSubsystem::getUIState().isPlaying() )
             EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::make( EditorUICommandType::Pause ) ); // 이 UI 프레임 뒤 게임 틱 시작에 적용된다(UI 출력 계약)
-        SW_LOG_INFO_ID( "Profiler.SpikePaused", "Profiler paused on a spike: GT.Frame %# ms (threshold %# ms)", Fmt( static_cast<float64>( frameMicro ) / constant::time::kMicrosecondsPerMillisecond, Format().precision( 2 ) ),
-                        Fmt( static_cast<float64>( _spikeThresholdMs ), Format().precision( 1 ) ) );
+        SW_LOG_INFO_ID( "Profiler.SpikePaused", "Profiler paused on a spike: GT.Frame %.2f ms (threshold %.1f ms)", static_cast<float64>( frameMicro ) / constant::time::kMicrosecondsPerMillisecond,
+                        static_cast<float64>( _spikeThresholdMs ) );
     }
 
     FrameProfilerSubsystem& ProfilerCaptureViewModel::getFrameProfiler()

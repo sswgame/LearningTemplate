@@ -929,7 +929,7 @@ namespace sw
     {
         for ( Component* pComp : _components )
         {
-            SceneComponent* pSceneComp = castTo<SceneComponent>( pComp );
+            SceneComponent* pSceneComp = TypeCastUtil::castTo<SceneComponent>( pComp );
             if ( pSceneComp != nullptr )
                 pSceneComp->syncAttachSerializeProperties( params );
         }

@@ -178,7 +178,7 @@ namespace sw::editor
                 const CameraPresetDef&                  preset    = catalog.getAt( index );
                 const bool                              bSelected = static_cast<int32>( index ) == _model.getSelectedIndex();
                 fixed_string<constant::buffer::kMax128> label;
-                formatTruncated( label, "%#  [%#]", preset._id.c_str(), getEnumName( preset._view._mode ) );
+                formatstring( label, "%#  [%#]", preset._id.c_str(), EnumNameCache::getEnumName( preset._view._mode ) );
                 if ( EditorWidgets::drawSelectable( { label.c_str(), bSelected } ) )
                     _model.selectPreset( index );
                 EditorAutomationTags::recordFormat( "camerapreset.row.%#", preset._id.c_str() ); // 시나리오가 행을 고른다(editor/camera_presets)

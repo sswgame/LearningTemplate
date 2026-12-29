@@ -28,15 +28,15 @@ namespace sw
     void GPUMessageRecord::formatLocation( utf8* pOut, uint32 capacity ) const
     {
         if ( isPixel() )
-            formatTruncated( pOut, capacity, "pixel %#,%#", _x, _y );
+            formatstring( pOut, capacity, "pixel %#,%#", _x, _y );
         else if ( _y == SW_GPU_MESSAGE_Y_VERTEX )
-            formatTruncated( pOut, capacity, "vertex %#", _x );
+            formatstring( pOut, capacity, "vertex %#", _x );
         else if ( _y == SW_GPU_MESSAGE_Y_PRIMITIVE )
-            formatTruncated( pOut, capacity, "primitive %#", _x );
+            formatstring( pOut, capacity, "primitive %#", _x );
         else if ( _x != SW_GPU_MESSAGE_NO_COORD )
-            formatTruncated( pOut, capacity, "thread %#", _x );
+            formatstring( pOut, capacity, "thread %#", _x );
         else
-            formatTruncated( pOut, capacity, "no thread" );
+            formatstring( pOut, capacity, "no thread" );
     }
 
     GPUMessageRingRead GPUMessageRingRead::read( const uint32* pWords, uint32 wordCount, uint32 processedCounter )

@@ -135,7 +135,7 @@ namespace sw::editor
     void LensFlarePanel::makeElementLabel( uint32 index, string& outLabel ) const
     {
         StringBuilder<constant::buffer::kMax64> label;
-        label.appendFormat( "%#   %#", _model.getShapeText( index ), Fmt( _model.getFlare()._elements[index]._axisPosition, Format().precision( 2 ) ) );
+        label.appendFormat( "%#   %.2f", _model.getShapeText( index ), _model.getFlare()._elements[index]._axisPosition );
         outLabel = label.toString();
     }
 

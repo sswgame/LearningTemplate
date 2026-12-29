@@ -64,7 +64,7 @@ namespace sw
                     tableSkinning.add( pMesh->findSkinSourceMesh() != nullptr ? "skinned" : "unskinned" );
                 } );
                 pManager->forEachComponentOfType<RagdollComponent>( writer.getSceneIterationKey(), [&tableRagdoll]( const RagdollComponent* pRagdoll )
-                { tableRagdoll.add( getEnumName( pRagdoll->getState() ) ); } );
+                { tableRagdoll.add( EnumNameCache::getEnumName( pRagdoll->getState() ) ); } );
                 writer.addLineFormat( "skeletal meshes", "%#", meshCount );
                 tableTier.write( writer, "tier" );
                 tableLOD.write( writer, "lod" );

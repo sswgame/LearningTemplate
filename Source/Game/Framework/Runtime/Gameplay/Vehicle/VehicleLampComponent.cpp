@@ -37,7 +37,7 @@ namespace sw
         const VehicleLampControlComponent* pControl = pVehicle != nullptr ? pVehicle->getComponent<VehicleLampControlComponent>() : nullptr;
         if ( pControl == nullptr )
             return;
-        const bool bFlag = ( pControl->getLampFlags() & toVehicleLampFlag( _lamp ) ) != 0;
+        const bool bFlag = ( pControl->getLampFlags() & VehicleLampInput::toVehicleLampFlag( _lamp ) ) != 0;
         const bool bLit  = bFlag && _bBroken == SW_FALSE;
         _bLit            = bLit ? SW_TRUE : SW_FALSE;
 

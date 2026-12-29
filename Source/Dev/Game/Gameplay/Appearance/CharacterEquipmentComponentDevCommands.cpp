@@ -82,7 +82,7 @@ namespace sw
                 if ( result.has_value() == false )
                     return unexpected( result.error() );
                 if ( *result != InventoryCommandResult::Ok )
-                    return DevCommandFailure::makeFormat( "could not equip bag slot %# (%#)", arguments[1], getEnumName( *result ) );
+                    return DevCommandFailure::makeFormat( "could not equip bag slot %# (%#)", arguments[1], EnumNameCache::getEnumName( *result ) );
                 return DevCommandReply::okFormat( "equipped bag slot %#", arguments[1] );
             }
 
@@ -181,7 +181,7 @@ namespace sw
                 if ( applied.has_value() == false )
                     return unexpected( applied.error() );
                 if ( *applied != InventoryCommandResult::Ok )
-                    return DevCommandFailure::makeFormat( "%# refused (%#)", pCommand, getEnumName( *applied ) );
+                    return DevCommandFailure::makeFormat( "%# refused (%#)", pCommand, EnumNameCache::getEnumName( *applied ) );
                 return DevCommandReply::okFormat( "%# done", pCommand );
             }
 

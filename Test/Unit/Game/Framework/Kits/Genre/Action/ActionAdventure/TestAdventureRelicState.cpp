@@ -34,7 +34,7 @@ namespace
                                                     "<Prop id=\"left\" at=\"-4,-2\" type=\"Wood\"/><Prop id=\"right\" at=\"-4,-3\" type=\"Wood\"/>"
                                                     "<Plate id=\"plate\" at=\"-3,0\" radius=\"1\" flag=\"adventureRelicTest.plate\"/>"
                                                     "</Region></AdventureRegionCatalog>";
-            test::declareTestFlags( { "adventureRelicTest.visited", "adventureRelicTest.plate" } );
+            test::TestRunner::declareTestFlags( { "adventureRelicTest.visited", "adventureRelicTest.plate" } );
             if ( _regions.loadFromDetachedText( kRegions, "AdventureRelicStateTest" ) == false )
                 return false;
             _relicState.reset( _regions, _rules );
@@ -372,7 +372,7 @@ SW_TEST_CASE( AdventureRelicStateTest, ShieldSurfSpeedsUpThenWears )
 /** @brief [AdventureRelicStateTest] 천장 뚫기는 시간을 두고 오르내리고, 천장에서 멀어지면 떨어진다 */
 SW_TEST_CASE( AdventureRelicStateTest, AscendMovesUpOverTimeAndDropsOutsideTheCeiling )
 {
-    test::declareTestFlags( { "adventureRelicTest.visited" } );
+    test::TestRunner::declareTestFlags( { "adventureRelicTest.visited" } );
     RelicFixture fixture;
     SW_REQUIRE_TRUE( fixture._regions.loadFromDetachedText( "<AdventureRegionCatalog><Region id=\"a\" min=\"-10,-8\" max=\"10,8\" respawn=\"0,0\" visitedFlag=\"adventureRelicTest.visited\">"
                                                           "<Prop id=\"arch\" at=\"0,0\" type=\"Ceiling\"/></Region></AdventureRegionCatalog>",
@@ -395,7 +395,7 @@ SW_TEST_CASE( AdventureRelicStateTest, AscendMovesUpOverTimeAndDropsOutsideTheCe
 /** @brief [AdventureRelicStateTest] 막힌 길은 열리기 전에 들어서는 걸음만 막고, 도구 없는 막힌 길 줄은 거절한다 */
 SW_TEST_CASE( AdventureRelicStateTest, BarrierBlocksEnteringUntilItsFlagIsSet )
 {
-    test::declareTestFlags( { "adventureRelicTest.visited", "adventureRelicTest.opened", "adventureRelicTest.tool" } );
+    test::TestRunner::declareTestFlags( { "adventureRelicTest.visited", "adventureRelicTest.opened", "adventureRelicTest.tool" } );
     AdventureRegionCatalog regions;
     SW_REQUIRE_TRUE( regions.loadFromDetachedText( "<AdventureRegionCatalog><Region id=\"a\" min=\"-10,-8\" max=\"10,8\" respawn=\"0,0\" visitedFlag=\"adventureRelicTest.visited\">"
                                                    "<Barrier id=\"b\" min=\"-10,-6\" max=\"10,-5\" flag=\"adventureRelicTest.opened\" needs=\"adventureRelicTest.tool\"/>"
@@ -421,7 +421,7 @@ SW_TEST_CASE( AdventureRelicStateTest, BarrierBlocksEnteringUntilItsFlagIsSet )
 /** @brief [AdventureRelicStateTest] 지역의 `<Cell>` 을 읽고, 시간이 없는 달리기 발판은 표 전체를 거절한다 */
 SW_TEST_CASE( AdventureRelicStateTest, RegionReadsCellsAndRefusesRaceWithoutTime )
 {
-    test::declareTestFlags( { "adventureRelicTest.visited", "adventureRelicTest.plate" } );
+    test::TestRunner::declareTestFlags( { "adventureRelicTest.visited", "adventureRelicTest.plate" } );
     AdventureRegionCatalog regions;
     SW_REQUIRE_TRUE( regions.loadFromDetachedText( "<AdventureRegionCatalog><Region id=\"a\" min=\"-10,-8\" max=\"10,8\" respawn=\"0,0\" visitedFlag=\"adventureRelicTest.visited\">"
                                                    "<Cell at=\"1.5,2.5\" material=\"Water\"/></Region></AdventureRegionCatalog>",

@@ -181,7 +181,7 @@ namespace sw
             const vector<ReflectedValue> passes( arguments.begin(), arguments.begin() + static_cast<ptrdiff_t>( passCount ) );
             const ReflectCallResult      result = call( *pCurrent, pTarget, passes, nullptr );
             if ( result != ReflectCallResult::Ok )
-                SW_LOG_WARNING_ID( "ReflectionInvoke.EventBoundCallFailed", "Event-bound call '%#::%#' failed: %#", pTargetType->_fullyQualifiedName.c_str(), functionName.c_str(), getEnumName( result ) );
+                SW_LOG_WARNING_ID( "ReflectionInvoke.EventBoundCallFailed", "Event-bound call '%#::%#' failed: %#", pTargetType->_fullyQualifiedName.c_str(), functionName.c_str(), EnumNameCache::getEnumName( result ) );
         };
         return registerEventHandler( event, pSource, SW_DELEGATE_LAMBDA( ReflectEventHandler, forward ) );
     }

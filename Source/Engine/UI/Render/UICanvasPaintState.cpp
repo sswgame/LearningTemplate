@@ -5,6 +5,7 @@
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Canvas/CanvasPainter.h"
 #include "Engine/UI/Input/UIInputRouter.h"
+#include "Engine/UI/Interface/IUILayerVisibility.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
@@ -98,7 +99,7 @@ namespace sw
         waitPaint(); // 그리기가 `_hiddenLayers` 를 읽고, 부르는 쪽이 이어서 화면의 숨김 깃발을 고친다
         for ( uint32 layerIndex = 0; layerIndex < kUILayerCount; ++layerIndex )
         {
-            if ( hasUILayer( layers, static_cast<UILayer>( layerIndex ) ) )
+            if ( IUILayerVisibility::hasUILayer( layers, static_cast<UILayer>( layerIndex ) ) )
                 ++_layerHideCounts[layerIndex];
         }
         rebuildHiddenLayers();
@@ -109,7 +110,7 @@ namespace sw
         waitPaint();
         for ( uint32 layerIndex = 0; layerIndex < kUILayerCount; ++layerIndex )
         {
-            if ( hasUILayer( layers, static_cast<UILayer>( layerIndex ) ) == false )
+            if ( IUILayerVisibility::hasUILayer( layers, static_cast<UILayer>( layerIndex ) ) == false )
                 continue;
             SW_ASSERT( _layerHideCounts[layerIndex] > 0 );
             if ( _layerHideCounts[layerIndex] > 0 )
@@ -124,7 +125,7 @@ namespace sw
         for ( uint32 layerIndex = 0; layerIndex < kUILayerCount; ++layerIndex )
         {
             if ( _layerHideCounts[layerIndex] > 0 )
-                hidden = EnumUtil::setFlag( hidden, toUILayerMask( static_cast<UILayer>( layerIndex ) ) );
+                hidden = EnumUtil::setFlag( hidden, IUILayerVisibility::toUILayerMask( static_cast<UILayer>( layerIndex ) ) );
         }
         _hiddenLayers = hidden;
     }

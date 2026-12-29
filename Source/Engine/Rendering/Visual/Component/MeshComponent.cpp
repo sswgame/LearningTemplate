@@ -39,9 +39,9 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax256> text;
                 if ( pMaterial != nullptr )
-                    text.appendFormat( "%# @%#", pMaterial->getName(), Fmt( reinterpret_cast<uint64>( pMaterial ), Format().hex() ) );
+                    text.appendFormat( "%# @%x", pMaterial->getName(), reinterpret_cast<uint64>( pMaterial ) );
                 if ( pInstance != nullptr )
-                    text.appendFormat( "%#instance @%#", pMaterial != nullptr ? ", " : "", Fmt( reinterpret_cast<uint64>( pInstance ), Format().hex() ) );
+                    text.appendFormat( "%#instance @%x", pMaterial != nullptr ? ", " : "", reinterpret_cast<uint64>( pInstance ) );
                 return text.toString();
             }
         };
@@ -308,7 +308,7 @@ namespace sw
         // 구간 컴포넌트는 주 메시와 같은 단계를 그린다 — 스킨 결과는 칸마다 고른 단계 하나만 변형하므로 단계가 갈리면 구간이 변형되지 않은 정점을 읽는다.
         // 단계는 구간이 따르는 주 메시(`findSourceMeshComponent`)만 건넨다. 오너의 다른 메시 컴포넌트까지 건네면 LOD 목록에 든 차례(비동기 로드 도착 순)로 이긴 쪽이 갈린다.
         const GameObject& owner = getOwner();
-        if ( castTo<MeshSectionComponent>( this ) != nullptr )
+        if ( TypeCastUtil::castTo<MeshSectionComponent>( this ) != nullptr )
             return;
         owner.forEachComponentOfType<MeshSectionComponent>( [this, clamped]( MeshSectionComponent* pSection )
         {

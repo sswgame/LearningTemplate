@@ -141,7 +141,7 @@ namespace sw
                 if ( encoded.has_value() == false )
                 {
                     StringUtil::wipeSecret( parameters._texts );
-                    _state.setError( toString( encoded.error() ) );
+                    _state.setError( StringUtil::toString( encoded.error() ) );
                     return SQLResult::Error;
                 }
                 ScopedResult result{ PQexecPrepared( _pConnection, pStatement->_name.c_str(), pStatement->_paramCount, parameters._values.data(), parameters._lengths.data(),
@@ -155,7 +155,7 @@ namespace sw
                     const expected<void> read = readRows( result.get(), *pOutRowSet );
                     if ( read.has_value() == false )
                     {
-                        _state.setError( toString( read.error() ) );
+                        _state.setError( StringUtil::toString( read.error() ) );
                         pOutRowSet->clear();
                         return SQLResult::Error;
                     }

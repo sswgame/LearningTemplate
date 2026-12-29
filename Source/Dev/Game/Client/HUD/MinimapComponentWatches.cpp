@@ -55,7 +55,7 @@ namespace sw
                 const expected<const MinimapMarkerComponent*> marker = AutomationTarget::findComponent<const MinimapMarkerComponent>( query._pManager, query._key );
                 if ( marker.has_value() == false )
                 {
-                    outValue.setText( toString( marker.error() ) );
+                    outValue.setText( StringUtil::toString( marker.error() ) );
                     return false;
                 }
                 const MinimapPlacement placement = pMinimap->computeMarkerPlacement( **marker );

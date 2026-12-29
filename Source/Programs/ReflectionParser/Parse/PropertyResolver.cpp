@@ -341,7 +341,7 @@ namespace sw
                 if ( bArgsValid == false )
                 {
                     SW_LOG_ERROR_ID( "PropertyResolver.ERRORContainerArguments", "ERROR: container type '%#' (%#) needs %# type argument(s) the parser can read - %# has %#.",
-                                     CursorReader::takeString( clang_getTypeSpelling( type ) ), toString( node._containerCategory ), requiredCount, node._containerType, clangArgumentCount );
+                                     CursorReader::takeString( clang_getTypeSpelling( type ) ), ReflectionNameUtil::toString( node._containerCategory ), requiredCount, node._containerType, clangArgumentCount );
                     node._bInvalid = SW_TRUE;
                     return;
                 }

@@ -21,7 +21,7 @@ namespace sw
     {
         static constexpr const utf8* kEntryType = "Serialize post-read handler";
 
-        const utf8*               _pName;     ///< 구조체 형식의 정규 이름(`TypeInfo::_fullyQualifiedName` · `typeFullyQualifiedName<T>()` · Layout 의존 이름과 같은 글)
+        const utf8*               _pName;     ///< 구조체 형식의 정규 이름(`TypeInfo::_fullyQualifiedName` · `ReflectTypeName::typeFullyQualifiedName<T>()` · Layout 의존 이름과 같은 글)
         SerializePostReadFunction _pPostRead; ///< 읽은 뒤 처리기
 
         const utf8* getEntryName() const { return _pName; }

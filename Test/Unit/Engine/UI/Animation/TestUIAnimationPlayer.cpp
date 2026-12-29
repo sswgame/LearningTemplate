@@ -42,7 +42,7 @@ namespace
             , _log{}
             , _subscriptions{}
         {
-            UITestLeaf& leaf = UITestUtil::addLeaf( *castTo<PanelWidget>( _screen.getTree().getRoot() ), float2{ 10.0f, 10.0f } );
+            UITestLeaf& leaf = UITestUtil::addLeaf( *TypeCastUtil::castTo<PanelWidget>( _screen.getTree().getRoot() ), float2{ 10.0f, 10.0f } );
             leaf.setName( "leaf" );
             _pLeaf = &leaf;
             for ( const utf8* pCommand : { "tick", "up", "down" } )

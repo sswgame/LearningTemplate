@@ -409,7 +409,7 @@ SW_TEST_CASE( SceneStreamingTest, UnloadWhileReadingCancelsWithoutLeak )
     SW_EXPECT_TRUE( Util::findByFileID( scene, 1 ) == nullptr ); // 늦게 온 결과로 짓지 않았다
 
     Util::setSource( streaming, float3{ 5.0f, 0.0f, 5.0f } );
-    SW_REQUIRE_TRUE( test::waitUntil( [&streaming]()
+    SW_REQUIRE_TRUE( test::TestRunner::waitUntil( [&streaming]()
     {
         streaming.update( GameSeconds{ 0.0f } );
         return streaming.getLoadedCellCount() == 2u;
@@ -750,7 +750,7 @@ SW_TEST_CASE( SceneStreamingTest, DetachedSubLevelMemberStaysOutOfCells )
     SceneSubLevelSubsystem::Placement placement;
     placement._position = float3{ 15.0f, 0.0f, 5.0f }; // 셀 (1,0) 자리
     SW_REQUIRE_TRUE( subLevels.addSubLevel( scene, "Shop", test::ScopedScratchDomain::makeID( "streamshop.scene.xml" ).str(), placement ) );
-    SW_REQUIRE_TRUE( test::waitUntil( [&subLevels]()
+    SW_REQUIRE_TRUE( test::TestRunner::waitUntil( [&subLevels]()
     {
         subLevels.update( GameSeconds{ 0.0f } );
         return subLevels.getLoadedSubLevelCount() == 1u;

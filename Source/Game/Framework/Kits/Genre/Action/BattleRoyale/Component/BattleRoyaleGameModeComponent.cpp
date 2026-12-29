@@ -1229,8 +1229,8 @@ namespace sw
         if ( _heardHold.isActive() == false || _match.has_value() == false )
             return;
         const float2 listener = requireMatch().findPlayer( kPlayer )->_position;
-        formatTruncated( outText, "%# %# %#m", _bHeardShot == SW_TRUE ? "SHOT" : "STEPS", BattleRoyaleField::computeCompass( listener, _heardPosition ),
-                         static_cast<int32>( float2::getDistance( listener, _heardPosition ) ) );
+        formatstring( outText, "%# %# %#m", _bHeardShot == SW_TRUE ? "SHOT" : "STEPS", BattleRoyaleField::computeCompass( listener, _heardPosition ),
+                      static_cast<int32>( float2::getDistance( listener, _heardPosition ) ) );
     }
 
     void BattleRoyaleGameModeComponent::formatStatus( fixed_string<constant::buffer::kMax128>& outText ) const

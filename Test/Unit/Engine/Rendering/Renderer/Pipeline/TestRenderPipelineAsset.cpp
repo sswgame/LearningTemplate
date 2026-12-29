@@ -1624,7 +1624,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, CookedFlatTextReadsLikeTheSource )
 
         RenderPipelineAsset cooked;
         RenderPipelineAsset merged;
-        const AbsolutePath  flatPath = test::makeScratchPath( "flat.xml" );
+        const AbsolutePath  flatPath = test::TestRunner::makeScratchPath( "flat.xml" );
         SW_REQUIRE_TRUE( FileUtil::writeFile( flatPath, flatText ).has_value() );
         SW_REQUIRE_TRUE( cooked.loadFromFile( flatPath ) );
         SW_REQUIRE_TRUE( merged.load( AssetID{ pID }, SerializeFormat::XML ) );
@@ -1641,7 +1641,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, SavedChildRoundTrips )
     SW_REQUIRE_TRUE( ReflectedXMLFile::loadDesc( AssetID{ "engine/pipelines/forward/forward_toon_pipeline.xml" }, source ) );
     source._passes[0]._cullMode = CullMode::Front;
 
-    const AbsolutePath           childPath = test::makeScratchPath( "child.xml" );
+    const AbsolutePath           childPath = test::TestRunner::makeScratchPath( "child.xml" );
     const optional<AbsolutePath> childFile = AbsolutePath::tryMake( childPath.str() );
     SW_REQUIRE_TRUE( childFile.has_value() );
     SW_REQUIRE_TRUE( ReflectedXMLFile::saveDescAsChild( *childFile, source, AssetID{ "engine/pipelines/forward/forward_pipeline.xml" } ) );
@@ -1654,7 +1654,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, SavedChildRoundTrips )
     SW_REQUIRE_TRUE( ReflectedXMLFile::loadDescFromDiskFile( childPath, rereadChild ) );
     SW_EXPECT_EQUAL( XMLSerializer::serialize( &source, typeInfo ), XMLSerializer::serialize( &rereadChild, typeInfo ) );
 
-    const AbsolutePath           fullPath = test::makeScratchPath( "full.xml" );
+    const AbsolutePath           fullPath = test::TestRunner::makeScratchPath( "full.xml" );
     const optional<AbsolutePath> fullFile = AbsolutePath::tryMake( fullPath.str() );
     SW_REQUIRE_TRUE( fullFile.has_value() );
     SW_REQUIRE_TRUE( ReflectedXMLFile::saveDesc( *fullFile, source ) );

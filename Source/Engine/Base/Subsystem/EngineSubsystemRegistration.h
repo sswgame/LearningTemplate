@@ -217,7 +217,7 @@ namespace sw
         private:
             /** @brief @p typeHash(등록 키, const 를 뗀 타입)와 @p lookupHash(찾는 타입) 판정입니다. */
             [[nodiscard]] expected<void> resolveDependencyOf( uint64 typeHash, uint64 lookupHash ) const;
-            /** @brief `resolveDependencyOf` 가 오류면 `reportFatalError` 이다(@p pLookup 은 받은 자리의 함수 이름 — 타입이 들어 있다). */
+            /** @brief `resolveDependencyOf` 가 오류면 `FatalFormat::reportFatalError` 이다(@p pLookup 은 받은 자리의 함수 이름 — 타입이 들어 있다). */
             void requireDependency( uint64 typeHash, uint64 lookupHash, const utf8* pLookup ) const;
 
         private:

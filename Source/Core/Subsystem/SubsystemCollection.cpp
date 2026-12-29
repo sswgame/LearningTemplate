@@ -147,7 +147,7 @@ namespace sw
         expected<SubsystemGraph> result = computeGraph( nodes );
         if ( result.has_value() == false )
         {
-            _error = toString( result.error() );
+            _error = StringUtil::toString( result.error() );
             return false;
         }
         SubsystemGraph graph = std::move( result ).value();
@@ -255,7 +255,7 @@ namespace sw
         for ( const uint32 index : _orders )
         {
             // 이 호스트의 것이 아니면 돌리지 않는다. 그에 의존하는 것도 같은 호스트뿐이다(정렬의 호스트 검사).
-            if ( overlapsHostMask( _ownedList[index]._pSubsystem->getSubsystemHost(), host ) == false )
+            if ( Subsystem::overlapsHostMask( _ownedList[index]._pSubsystem->getSubsystemHost(), host ) == false )
             {
                 blockedList[index] = SW_TRUE;
                 continue;

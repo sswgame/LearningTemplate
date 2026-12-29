@@ -87,7 +87,7 @@ SW_TEST_CASE( RHIDeviceFeatureTableTest, RequiredMaskAndNames )
 {
     SW_EXPECT_EQUAL( RHIDeviceFeatureTable::makeBit( RHIDeviceFeature::IndirectFirstInstance ) | RHIDeviceFeatureTable::makeBit( RHIDeviceFeature::Float32Filterable ),
                      RHIDeviceFeatureTable::kRequiredMask );
-    SW_EXPECT_EQUAL( string( "BufferDeviceAddress" ), string( getEnumName( RHIDeviceFeature::BufferDeviceAddress ) ) );
+    SW_EXPECT_EQUAL( string( "BufferDeviceAddress" ), string( EnumNameCache::getEnumName( RHIDeviceFeature::BufferDeviceAddress ) ) );
 }
 
 SW_TEST_FILE_END()

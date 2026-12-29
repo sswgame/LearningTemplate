@@ -192,7 +192,7 @@ SW_TEST_CASE( MemoryProfilerTest, CallStackTableSeparatesTagsOfTheSameStack )
  */
 SW_TEST_CASE( MemoryProfilerTest, TopCallStackQueryDoesNotDriftLiveCounters )
 {
-    MemoryProfiler* pProfiler = test::findRunMemoryProfiler(); // 테스트를 짓는 구성(배포본 밖)은 늘 엔진 프로파일러를 세운다(DiagnosticsSubsystem)
+    MemoryProfiler* pProfiler = test::TestRunner::findRunMemoryProfiler(); // 테스트를 짓는 구성(배포본 밖)은 늘 엔진 프로파일러를 세운다(DiagnosticsSubsystem)
     SW_REQUIRE_NOT_NULL( pProfiler );
 
     const bool bWasTracking = pProfiler->isTrackingEnabled();
@@ -232,7 +232,7 @@ SW_TEST_CASE( MemoryProfilerTest, TopCallStackQueryDoesNotDriftLiveCounters )
  */
 SW_TEST_CASE( MemoryProfilerTest, ScopedTagAttributesAllocationsAndRestores )
 {
-    MemoryProfiler* pProfiler = test::findRunMemoryProfiler(); // 테스트를 짓는 구성(배포본 밖)은 늘 엔진 프로파일러를 세운다(DiagnosticsSubsystem)
+    MemoryProfiler* pProfiler = test::TestRunner::findRunMemoryProfiler(); // 테스트를 짓는 구성(배포본 밖)은 늘 엔진 프로파일러를 세운다(DiagnosticsSubsystem)
     SW_REQUIRE_NOT_NULL( pProfiler );
     const bool bWasTracking = pProfiler->isTrackingEnabled();
     pProfiler->setTrackingEnabled( true );
@@ -274,11 +274,11 @@ SW_TEST_CASE( MemoryProfilerTest, ScopedTagAttributesAllocationsAndRestores )
  */
 SW_TEST_CASE( MemoryProfilerTest, EveryTagHasAName )
 {
-    SW_EXPECT_EQUAL( string( "Unknown" ), string( getMemoryTagName( MemoryTag::Unknown ) ) );
-    SW_EXPECT_EQUAL( string( "Texture" ), string( getMemoryTagName( MemoryTag::Texture ) ) );
-    SW_EXPECT_EQUAL( string( "RenderCPU" ), string( getMemoryTagName( MemoryTag::RenderCPU ) ) );
-    SW_EXPECT_EQUAL( string( "Game" ), string( getMemoryTagName( MemoryTag::Game ) ) );
-    SW_EXPECT_EQUAL( string( "Invalid" ), string( getMemoryTagName( MemoryTag::MaxTags ) ) );
+    SW_EXPECT_EQUAL( string( "Unknown" ), string( Memory::getMemoryTagName( MemoryTag::Unknown ) ) );
+    SW_EXPECT_EQUAL( string( "Texture" ), string( Memory::getMemoryTagName( MemoryTag::Texture ) ) );
+    SW_EXPECT_EQUAL( string( "RenderCPU" ), string( Memory::getMemoryTagName( MemoryTag::RenderCPU ) ) );
+    SW_EXPECT_EQUAL( string( "Game" ), string( Memory::getMemoryTagName( MemoryTag::Game ) ) );
+    SW_EXPECT_EQUAL( string( "Invalid" ), string( Memory::getMemoryTagName( MemoryTag::MaxTags ) ) );
 }
 
 /**
@@ -421,7 +421,7 @@ SW_TEST_CASE( MemoryProfilerTest, DisabledTrackingRecordsNothing )
 SW_TEST_CASE( MemoryProfilerTest, FreeCountsOnlyBlocksTheTrackerCounted )
 {
     // 할당기가 기록기에 넘기는 것은 블록 헤더가 있는 구성뿐이다(배포본은 헤더도 태그 스코프도 없다 — `Memory::getAllocationHeaderSize` 가 0).
-    MemoryProfiler* pProfiler = test::findRunMemoryProfiler(); // 테스트를 짓는 구성(배포본 밖)은 늘 엔진 프로파일러를 세운다(DiagnosticsSubsystem)
+    MemoryProfiler* pProfiler = test::TestRunner::findRunMemoryProfiler(); // 테스트를 짓는 구성(배포본 밖)은 늘 엔진 프로파일러를 세운다(DiagnosticsSubsystem)
     SW_REQUIRE_NOT_NULL( pProfiler );
     const bool          bWasTracking = pProfiler->isTrackingEnabled();
     constexpr size_t    kBlockBytes  = 4096;
@@ -711,15 +711,15 @@ SW_TEST_CASE( MemoryProfilerTest, EvaluateLeakCurveSeparatesFlatFromGrowing )
 SW_TEST_CASE( MemoryProfilerTest, FindsTagsByName )
 {
     MemoryTag tag{ MemoryTag::Unknown };
-    SW_EXPECT_FALSE( tryGetMemoryTagByName( "texture", tag ) );
-    SW_EXPECT_TRUE( tryGetMemoryTagByName( "Texture", tag ) );
+    SW_EXPECT_FALSE( Memory::tryGetMemoryTagByName( "texture", tag ) );
+    SW_EXPECT_TRUE( Memory::tryGetMemoryTagByName( "Texture", tag ) );
     SW_EXPECT_TRUE( tag == MemoryTag::Texture );
-    SW_EXPECT_TRUE( tryGetMemoryTagByName( "UI", tag ) );
+    SW_EXPECT_TRUE( Memory::tryGetMemoryTagByName( "UI", tag ) );
     SW_EXPECT_TRUE( tag == MemoryTag::UI );
-    SW_EXPECT_TRUE( tryGetMemoryTagByName( "Script", tag ) );
+    SW_EXPECT_TRUE( Memory::tryGetMemoryTagByName( "Script", tag ) );
     SW_EXPECT_TRUE( tag == MemoryTag::Script );
-    SW_EXPECT_FALSE( tryGetMemoryTagByName( "Textures", tag ) );
-    SW_EXPECT_FALSE( tryGetMemoryTagByName( "", tag ) );
+    SW_EXPECT_FALSE( Memory::tryGetMemoryTagByName( "Textures", tag ) );
+    SW_EXPECT_FALSE( Memory::tryGetMemoryTagByName( "", tag ) );
 }
 
 /**
@@ -728,7 +728,7 @@ SW_TEST_CASE( MemoryProfilerTest, FindsTagsByName )
  */
 SW_TEST_CASE( MemoryProfilerTest, TagsFollowTheBlockAcrossThreads )
 {
-    MemoryProfiler* pProfiler = test::findRunMemoryProfiler(); // 테스트를 짓는 구성(배포본 밖)은 늘 엔진 프로파일러를 세운다(DiagnosticsSubsystem)
+    MemoryProfiler* pProfiler = test::TestRunner::findRunMemoryProfiler(); // 테스트를 짓는 구성(배포본 밖)은 늘 엔진 프로파일러를 세운다(DiagnosticsSubsystem)
     SW_REQUIRE_NOT_NULL( pProfiler );
     const bool bWasTracking = pProfiler->isTrackingEnabled();
     pProfiler->setTrackingEnabled( true );

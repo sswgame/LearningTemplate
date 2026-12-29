@@ -85,7 +85,7 @@ namespace sw::editor
         if ( moves.has_value() == false )
         {
             outPlan          = EditorAssetMovePlan{};
-            outPlan._failure = toString( moves.error() );
+            outPlan._failure = StringUtil::toString( moves.error() );
             return false;
         }
         return EditorAssetFileCommands::planAssetMoves( *moves, index, outPlan );

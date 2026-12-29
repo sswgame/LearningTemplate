@@ -182,7 +182,7 @@ namespace sw
             }
             else
             {
-                sb.appendFormat( "  [%#] 0x%#\n", frameIndex, Fmt( address, Format().hex() ) );
+                sb.appendFormat( "  [%#] 0x%x\n", frameIndex, address );
             }
         }
 

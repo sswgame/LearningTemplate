@@ -128,7 +128,7 @@ SW_TEST_CASE( ShaderCookWebLossTest, WebCookNamesTheDroppedReads, ._timeout = Du
         requests[0]._entryPoint      = "PSMain";
         requests[0]._stage           = ShaderStage::Pixel;
         requests[0]._permutations = { "MATERIAL_SURFACE_MODEL_LIT=1", pTextureCount };
-        SW_EXPECT_TRUE( ShaderBatchCooker::cookRequests( test::makeScratchPath( "cooked" ), requests, { RHIBackend::WebGPU } ).isClean() );
+        SW_EXPECT_TRUE( ShaderBatchCooker::cookRequests( test::TestRunner::makeScratchPath( "cooked" ), requests, { RHIBackend::WebGPU } ).isClean() );
     };
     const string         kLossID = "ShaderCooker.WebTextureLoss";
     AutomationLogCapture capture;

@@ -252,7 +252,7 @@ SW_TEST_CASE( AssetSaveConditionTest, TagOverrideVariantIsReloadedWhenItsTagChan
  */
 SW_TEST_CASE( AssetSaveConditionTest, TextIsNotWrittenWithoutIdentityRules )
 {
-    const AbsolutePath path = test::makeScratchPath( "doc.xml" );
+    const AbsolutePath path = test::TestRunner::makeScratchPath( "doc.xml" );
     AssetComposition   composition;
     SW_EXPECT_LOG( "AssetComposition.NoIdentityRules" );
     SW_EXPECT_FALSE( composition.writeAssetText( path, "<Doc />" ) );

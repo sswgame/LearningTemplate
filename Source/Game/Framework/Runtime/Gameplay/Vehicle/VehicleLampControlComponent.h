@@ -33,7 +33,7 @@ namespace sw
 
         void onTick( TickContext& context ) override;
 
-        /** @brief 지금 켜야 할 램프 깃발(`toVehicleLampFlag` 의 합)입니다. */
+        /** @brief 지금 켜야 할 램프 깃발(`VehicleLampInput::toVehicleLampFlag` 의 합)입니다. */
         FUNCTION( Watch = "Vehicle.Lamps", Tooltip = "Lamp flags of the vehicle on target: headlight 1, tail 2, brake 4, reverse 8, left 16, right 32" )
         uint32 getLampFlags() const { return _lampFlags; }
         /** @brief 빛(점광 · 스폿)까지 켤 만큼 카메라에 가까우면 true 입니다. */

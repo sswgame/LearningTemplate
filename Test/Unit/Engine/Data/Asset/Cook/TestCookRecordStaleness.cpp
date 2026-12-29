@@ -29,8 +29,8 @@ namespace
             if ( record.write( recordPath ) == false || CookRecord::read( recordPath, loaded ) == false )
             {
                 fixed_string<constant::buffer::kMax512> text;
-                formatTruncated( text, "could not write and read back the cook record %#", recordPath.str() );
-                test::reportFailure( text );
+                formatstring( text, "could not write and read back the cook record %#", recordPath.str() );
+                test::TestRunner::reportFailure( text );
             }
             return loaded;
         }
@@ -64,7 +64,7 @@ SW_TEST_CASE( CookRecordStalenessTest, EachInputTypeGoesStaleWhenItsSourceChange
 {
     using Internal = CookRecordStalenessTestInternal;
     const ScopedScratchDomain domain;
-    const AbsolutePath        recordPath = test::makeScratchPath( "staleness.cookrec" );
+    const AbsolutePath        recordPath = test::TestRunner::makeScratchPath( "staleness.cookrec" );
 
     // 에셋: 에셋 id 로 읽은 파일의 내용이 바뀌면 낡는다.
     {
@@ -84,7 +84,7 @@ SW_TEST_CASE( CookRecordStalenessTest, EachInputTypeGoesStaleWhenItsSourceChange
 
     // 디스크 파일: 콘텐츠 루트 밖 파일의 내용이 바뀌면 낡는다.
     {
-        const AbsolutePath folder   = test::makeScratchPath( "Disk" );
+        const AbsolutePath folder   = test::TestRunner::makeScratchPath( "Disk" );
         const AbsolutePath diskPath = folder.join( "disk.bin" );
         SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() && FileUtil::writeFile( diskPath, "one" ).has_value() );
         CookRecord record;
@@ -101,7 +101,7 @@ SW_TEST_CASE( CookRecordStalenessTest, EachInputTypeGoesStaleWhenItsSourceChange
 
     // 목록: 읽은 파일은 그대로여도 같은 확장자의 파일이 하나 더 생기면 낡는다(폴더를 훑어 정한 출력).
     {
-        const AbsolutePath folder = test::makeScratchPath( "Listing" );
+        const AbsolutePath folder = test::TestRunner::makeScratchPath( "Listing" );
         SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() && FileUtil::writeFile( folder.join( "a.entry" ), "a" ).has_value() );
         CookRecord record;
         {
@@ -139,7 +139,7 @@ SW_TEST_CASE( CookRecordStalenessTest, ZeroHashRecordIsNeverFresh )
 {
     using Internal = CookRecordStalenessTestInternal;
     const ScopedScratchDomain domain;
-    const AbsolutePath        recordPath = test::makeScratchPath( "zero.cookrec" );
+    const AbsolutePath        recordPath = test::TestRunner::makeScratchPath( "zero.cookrec" );
     const string              inputID{ ScopedScratchDomain::makeID( "zero.txt" ).view() };
     string                    text       = CookRecord::makeHeader();
     text.append( "\nkey 0000000000000001\noutput 0000000000001234\nAsset 0000000000000000 " ).append( inputID ).append( "\n" );

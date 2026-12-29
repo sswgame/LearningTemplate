@@ -149,7 +149,7 @@ namespace sw::editor
                 card._typeName        = pType != nullptr ? pType->_name : hashed_string();
                 card._typeDisplayName = pType != nullptr ? pType->getDisplayName() : "";
                 card._bSelfActive     = component.isActiveSelf() ? SW_TRUE : SW_FALSE;
-                card._bAccent         = isA<SceneComponent>( &component ) ? SW_TRUE : SW_FALSE;
+                card._bAccent         = TypeCastUtil::isA<SceneComponent>( &component ) ? SW_TRUE : SW_FALSE;
                 card._bScrollTo       = scrollToComponentID != 0 && scrollToComponentID == card._componentID ? SW_TRUE : SW_FALSE;
                 return card;
             }

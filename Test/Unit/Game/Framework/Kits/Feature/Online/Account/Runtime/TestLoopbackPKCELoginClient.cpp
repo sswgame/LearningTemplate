@@ -200,7 +200,7 @@ SW_TEST_CASE( LoopbackPKCELoginClientTest, ExchangesTheCodeWithTheVerifier )
     SW_REQUIRE_EQUAL( size_t( 1 ), fixture._browser._urls.size() );
     const vector<HTTPHeader>                queries = PKCETestUtil::readQuery( fixture._browser._urls[0] );
     fixed_string<constant::buffer::kMax256> query;
-    formatTruncated( query, "code=AUTH-CODE&state=%#", PKCETestUtil::find( queries, "state" ) );
+    formatstring( query, "code=AUTH-CODE&state=%#", PKCETestUtil::find( queries, "state" ) );
     fixture.redirect( query.c_str() );
 
     SW_REQUIRE_EQUAL( size_t( 1 ), fixture._redirectResponses.size() );
@@ -253,7 +253,7 @@ SW_TEST_CASE( LoopbackPKCELoginClientTest, AccessTokenModeUsesTheAccessToken )
     PKCEFixture fixture( false );
     (void)fixture._login.beginLogin( "google", PKCETestUtil::makeServerNonce(), kNow );
     fixed_string<constant::buffer::kMax256> query;
-    formatTruncated( query, "code=C&state=%#", fixture.getAuthorizationState() );
+    formatstring( query, "code=C&state=%#", fixture.getAuthorizationState() );
     fixture.redirect( query.c_str() );
     const vector<PlatformLoginClientResult> results = fixture.takeResults();
     SW_REQUIRE_EQUAL( size_t( 1 ), results.size() );
@@ -283,7 +283,7 @@ SW_TEST_CASE( LoopbackPKCELoginClientTest, CraftedStateIsIgnoredAndDenialCancels
 
     SW_EXPECT_LOG( "LoopbackPKCELoginClient.ExternalSignDidNot" );
     fixed_string<constant::buffer::kMax256> query;
-    formatTruncated( query, "error=access_denied&state=%#", fixture.getAuthorizationState() );
+    formatstring( query, "error=access_denied&state=%#", fixture.getAuthorizationState() );
     fixture.redirect( query.c_str() );
     const vector<PlatformLoginClientResult> results = fixture.takeResults();
     SW_REQUIRE_EQUAL( size_t( 1 ), results.size() );
@@ -302,7 +302,7 @@ SW_TEST_CASE( LoopbackPKCELoginClientTest, FailuresEndTheLoginOnce )
         fixture._tokenBody   = R"({"error":"invalid_grant"})";
         (void)fixture._login.beginLogin( "google", PKCETestUtil::makeServerNonce(), kNow );
         fixed_string<constant::buffer::kMax256> query;
-        formatTruncated( query, "code=C&state=%#", fixture.getAuthorizationState() );
+        formatstring( query, "code=C&state=%#", fixture.getAuthorizationState() );
         fixture.redirect( query.c_str() );
         const vector<PlatformLoginClientResult> results = fixture.takeResults();
         SW_REQUIRE_EQUAL( size_t( 1 ), results.size() );

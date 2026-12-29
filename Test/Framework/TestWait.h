@@ -11,17 +11,16 @@
 #include "Core/Concurrency/thread.h"
 #include "Core/Time/IClock.h"
 
+#include "Framework/TestRunner.h"
+
 namespace sw::test
 {
-    /** @brief 조건 대기의 기본 시한입니다. 멈춘 실행을 잡는 그물이라 넉넉하다 — 옳은 실행은 조건이 서는 대로 돌아온다. */
-    inline constexpr Duration kDefaultWaitTimeout = Duration::fromSeconds( 10 );
-
     /**
      * @brief @p predicate 가 참이 될 때까지 기다립니다(최대 @p timeout). 시한이 지나면 false 입니다 — 부르는 쪽이 단언한다.
      * @details 조건은 1 ms 마다 다시 본다. 조건을 내는 쪽이 사건(문 · future)을 주면 그것을 기다린다 — 이 함수는 사건이 없는 상태(카운터 · 연결 수)에 쓴다.
      */
     template <typename FPredicate>
-    [[nodiscard]] bool waitUntil( FPredicate&& predicate, Duration timeout = kDefaultWaitTimeout )
+    [[nodiscard]] bool TestRunner::waitUntil( FPredicate&& predicate, Duration timeout )
     {
         const Deadline deadline = Deadline::after( ClockReference::realTime(), timeout );
         while ( predicate() == false )

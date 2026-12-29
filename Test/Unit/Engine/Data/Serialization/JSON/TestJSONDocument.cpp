@@ -246,7 +246,7 @@ SW_TEST_CASE( JSONDocumentTest, DumpSurvivesInvalidUTF8 )
     badKeyRoot.set( "\xFF" ).setInt( 1 ); // 키도 같은 규칙
     SW_EXPECT_FALSE( badKey.dump().has_value() );
 
-    const sw::AbsolutePath path = sw::test::makeScratchPath( "InvalidUTF8.json" );
+    const sw::AbsolutePath path = sw::test::TestRunner::makeScratchPath( "InvalidUTF8.json" );
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, "{\"keep\":1}" ).has_value() );
     SW_EXPECT_LOG( "JSONDocument.DumpFailed" );
     SW_EXPECT_FALSE( document.saveToFile( path, 2 ) );

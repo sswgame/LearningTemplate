@@ -477,7 +477,7 @@ SW_TEST_CASE( ProfilerTraceExportTest, NetFlowsAreWrittenAsBoundFlowEvents )
 SW_TEST_CASE( ProfilerTraceExportTest, ExitCaptureSavesWithoutAnyFrame )
 {
     const sw::unique_ptr<sw::FrameProfilerSubsystem> pProfiler = sw::make_unique<sw::FrameProfilerSubsystem>(); // 칸이 많아 힙에 둔다
-    const sw::AbsolutePath                           path      = sw::test::makeScratchPath( "exit.trace.json" );
+    const sw::AbsolutePath                           path      = sw::test::TestRunner::makeScratchPath( "exit.trace.json" );
     sw::ProfilerTraceFile::startExitCapture( *pProfiler, path );
     const uint64 beginNanos = static_cast<uint64>( sw::MonotonicClock::now().count() );
     pProfiler->getTimeline().recordEvent( 0, beginNanos, beginNanos + 1, 0 ); // 기동 중 사건 하나 — beginFrame 은 부르지 않는다
@@ -517,7 +517,7 @@ SW_TEST_CASE( ProfilerTraceExportTest, DisablingSlowCaptureDropsThePendingSave )
 SW_TEST_CASE( ProfilerTraceExportTest, LaunchShutdownWritesAnOpenRecording )
 {
     sw::FrameProfilerSubsystem& profiler = sw::engine::getSubsystem<sw::FrameProfilerSubsystem>(); // 기동 단계 종료가 묻는 프로파일러다
-    const sw::AbsolutePath      path     = sw::test::makeScratchPath( "open.trace.json" );
+    const sw::AbsolutePath      path     = sw::test::TestRunner::makeScratchPath( "open.trace.json" );
     SW_REQUIRE_TRUE( sw::ProfilerTraceFile::startRecording( profiler, sw::Duration::fromSeconds( sw::constant::time::kSecondsPerHour ), path, "Game", 0 ).has_value() );
     const uint64 beginNanos = static_cast<uint64>( sw::MonotonicClock::now().count() );
     profiler.getTimeline().recordEvent( 0, beginNanos, beginNanos + 1, 0 );
@@ -542,7 +542,7 @@ SW_TEST_CASE( ProfilerTraceExportTest, CommandRecordingUsesTheProcessName )
     const sw::DevCommandRegistration* pTrace = sw::engine::getSubsystem<sw::DevCommandRegistrySubsystem>().findCommand( "profile.trace" );
     SW_REQUIRE_TRUE( pTrace != nullptr );
     sw::FrameProfilerSubsystem& profiler = sw::engine::getSubsystem<sw::FrameProfilerSubsystem>();
-    const sw::AbsolutePath      path     = sw::test::makeScratchPath( "named.trace.json" );
+    const sw::AbsolutePath      path     = sw::test::TestRunner::makeScratchPath( "named.trace.json" );
     SW_REQUIRE_TRUE( sw::DevCommandRegistrySubsystem::run( *pTrace, { "record", "3600", path.str() } ).has_value() );
     const uint64 beginNanos = static_cast<uint64>( sw::MonotonicClock::now().count() );
     profiler.getTimeline().recordEvent( 0, beginNanos, beginNanos + 1, 0 );

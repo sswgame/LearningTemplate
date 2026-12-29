@@ -162,7 +162,7 @@ SW_TEST_CASE( CharacterWetnessTest, FlushTriggerExpiresAndTagRaisesFlush )
     }
     SW_EXPECT_TRUE( surface.computeMaxValue( hashed_string( "Flush" ) ) <= 0.0f ); // 방아쇠가 끝나 다시 내려왔다
 
-    const TagID tag = test::declareTestTag( "Surface.Flushing" );
+    const TagID tag = test::TestRunner::declareTestTag( "Surface.Flushing" );
     test::ReflectedFieldRead::write( *pDynamics, "_flushTag", tag );
     pObject->addTag( tag );
     test::ReflectedFieldRead::write( *pDynamics, kPendingSecondsField, 1.0f );

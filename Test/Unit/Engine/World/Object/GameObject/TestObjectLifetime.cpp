@@ -50,7 +50,7 @@ SW_TEST_CASE( ObjectLifetimeTest, ClearAlsoReapsObjectsCreatedByTeardownCallback
 
 /**
  * @brief [ObjectLifetimeTest] 해체가 해체를 낳는 사슬이 거두기 상한(`GameObjectRegistry::kMaxClearRounds`)을 다 쓰고 끝나면 남김없이 거두고 멈추지 않는다
- * @details 상한을 넘는 사슬은 멈춤(`reportFatalError`)이라 프로세스 안에서 부를 수 없다. 여기서는 경계를 본다.
+ * @details 상한을 넘는 사슬은 멈춤(`FatalFormat::reportFatalError`)이라 프로세스 안에서 부를 수 없다. 여기서는 경계를 본다.
  *          변이: 남은 것이 있는지 보기 전에 라운드 수로 멈추게 바꾸면 이 사슬에서 멈춘다.
  */
 SW_TEST_CASE( ObjectLifetimeTest, ClearReapsAChainThatUsesEveryRound )

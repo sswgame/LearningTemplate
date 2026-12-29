@@ -139,7 +139,7 @@ using namespace sw;
 SW_TEST_CASE( PackScaleTest, Index300k, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 900 ) )
 {
     using Internal              = PackScaleTestInternal;
-    const AbsolutePath packPath = test::makeScratchPath( "index300k.pack" );
+    const AbsolutePath packPath = test::TestRunner::makeScratchPath( "index300k.pack" );
     vector<uint64>     hashes;
     SW_REQUIRE_TRUE( Internal::writeIndexPack( packPath, hashes ) );
 
@@ -194,7 +194,7 @@ SW_TEST_CASE( PackScaleTest, Index300k, ._pTags = "bench", ._pDisabledReason = "
 SW_TEST_CASE( PackScaleTest, Patch1g, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 900 ) )
 {
     using Internal                        = PackScaleTestInternal;
-    const AbsolutePath          packPath  = test::makeScratchPath( "patch1g.pack" );
+    const AbsolutePath          packPath  = test::TestRunner::makeScratchPath( "patch1g.pack" );
     INetSecurityProvider* const pProvider = engine::findSubsystem<INetSecurityProvider>();
     PackWriterDesc              desc      = PackTestUtil::makeDesc( "" );
     desc._pDigestProvider                 = pProvider;

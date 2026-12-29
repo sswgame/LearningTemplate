@@ -469,7 +469,7 @@ namespace sw
                 _tool = tool;
                 if ( isAutoPlayOn() == false )
                 {
-                    SW_LOG_INFO_ID( "FarmGameMode.Tool", "[Farm] tool: %#", getEnumName( _tool ) );
+                    SW_LOG_INFO_ID( "FarmGameMode.Tool", "[Farm] tool: %#", EnumNameCache::getEnumName( _tool ) );
                     getSoundQueue().queueEvent( _toolSelectSound );
                 }
             }
@@ -586,7 +586,7 @@ namespace sw
         }
         else if ( isAutoPlayOn() == false )
         {
-            SW_LOG_INFO_ID( "FarmGameMode.ToolUsed", "[Farm] %# at (%#, %#): %#", getEnumName( _tool ), x, y, getEnumName( result ) );
+            SW_LOG_INFO_ID( "FarmGameMode.ToolUsed", "[Farm] %# at (%#, %#): %#", EnumNameCache::getEnumName( _tool ), x, y, EnumNameCache::getEnumName( result ) );
         }
     }
 
@@ -732,7 +732,7 @@ namespace sw
         const CropDef* pCrop = _pCropCatalog->findCropBySeed( getSelectedSeed() );
         SW_LOG_INFO_ID( "FarmGameMode.YGoldGStamina", "[Farm] %# %# Y%# %#:%# · gold %#G · stamina %#/%# · tool %# · seed %# x%# · crops %# (ready %#)", clock.getSeasonName().c_str(),
                         clock.getDayOfSeason(), clock.getYear(), hour, clock.getMinute(), pWallet->getWallet().getBalance( _pCropCatalog->getCurrency() ), getStamina(), _maxStamina,
-                        getEnumName( _tool ), pCrop != nullptr ? pCrop->_name.c_str() : "-", pBag->requireInventory().getItemCount( getSelectedSeed() ),
+                        EnumNameCache::getEnumName( _tool ), pCrop != nullptr ? pCrop->_name.c_str() : "-", pBag->requireInventory().getItemCount( getSelectedSeed() ),
                         requireField().getCropCount(), requireField().getReadyCount() );
     }
 

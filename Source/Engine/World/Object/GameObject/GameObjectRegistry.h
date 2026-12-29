@@ -289,7 +289,7 @@ namespace sw
         static constexpr uint32 kMaxClearRounds = 16;
         /**
          * @brief 오브젝트, 대기 목록, 시작 대기열을 모두 비우고 풀을 해제합니다. 다른 단위(계층, 레지스트리, 물리)는 매니저가 비웁니다.
-         * @details `kMaxClearRounds` 번 거둔 뒤에도 해체 콜백이 만든 오브젝트가 남으면 멈춥니다(`reportFatalError`). 풀은 소멸자 없이 메모리만 놓으므로 남긴 채 비우면 포인터가 매달린다.
+         * @details `kMaxClearRounds` 번 거둔 뒤에도 해체 콜백이 만든 오브젝트가 남으면 멈춥니다(`FatalFormat::reportFatalError`). 풀은 소멸자 없이 메모리만 놓으므로 남긴 채 비우면 포인터가 매달린다.
          */
         void clear();
 

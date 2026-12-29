@@ -89,7 +89,7 @@ namespace sw::editor
             }
             for ( const ScheduleOwnerType type : { ScheduleOwnerType::NPC, ScheduleOwnerType::Archetype, ScheduleOwnerType::Event } )
             {
-                if ( StringUtil::equals( row._name, getEnumName( type ), TextCase::IgnoreCase ) == false )
+                if ( StringUtil::equals( row._name, EnumNameCache::getEnumName( type ), TextCase::IgnoreCase ) == false )
                     continue;
                 ScheduleOwnerRow owner;
                 owner._id   = string( id );

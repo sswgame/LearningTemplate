@@ -249,7 +249,7 @@ SW_TEST_CASE( AdventureCookingTest, CookFallsToGenericWithoutAUsableRecipe )
  */
 SW_TEST_CASE( AdventureCookingTest, RecipeWithATagInputIsNotAPotRecipe )
 {
-    (void)sw::test::declareTestTag( "Test.Produce" );
+    (void)sw::test::TestRunner::declareTestTag( "Test.Produce" );
     CookingFixture fixture;
     SW_REQUIRE_TRUE( fixture.setUp( 4 ) );
     SW_REQUIRE_TRUE( fixture._items.loadFromDetachedText( R"(<ItemCatalog>

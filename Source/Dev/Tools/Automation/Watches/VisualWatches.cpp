@@ -75,7 +75,7 @@ namespace sw
                 expected<AssetReferenceTarget> target = AssetIndex::readReferenceText( text );
                 if ( target.has_value() )
                     return std::move( target->_path );
-                outValue.setText( toString( target.error() ) );
+                outValue.setText( StringUtil::toString( target.error() ) );
                 return nullopt;
             }
 
@@ -115,7 +115,7 @@ namespace sw
                 bool                    bFound = false;
                 for ( const Component* pComponent : object.getComponents() )
                 {
-                    const MeshComponent* pMesh = castTo<MeshComponent>( pComponent );
+                    const MeshComponent* pMesh = TypeCastUtil::castTo<MeshComponent>( pComponent );
                     if ( pMesh == nullptr )
                         continue;
                     if ( bFound )

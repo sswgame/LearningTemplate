@@ -14,7 +14,7 @@
 
 namespace sw::editor
 {
-    /** @brief 재생의 네트워크 모드입니다(언리얼 PIE 의 Net Mode). 로그 · 위젯 id 는 `getEnumName`, 콤보 글은 `DisplayName` 이다. */
+    /** @brief 재생의 네트워크 모드입니다(언리얼 PIE 의 Net Mode). 로그 · 위젯 id 는 `EnumNameCache::getEnumName`, 콤보 글은 `DisplayName` 이다. */
     ENUM()
     enum class EditorNetMode : uint8
     {

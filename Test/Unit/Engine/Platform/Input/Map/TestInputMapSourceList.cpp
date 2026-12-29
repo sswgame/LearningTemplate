@@ -34,7 +34,7 @@ namespace
             for ( const utf8* pName : names )
             {
                 fixed_string<constant::buffer::kMax64> fileName;
-                formatTruncated( fileName, "%#.input.xml", pName );
+                formatstring( fileName, "%#.input.xml", pName );
                 assets.push_back( AssetID{ AssetPaths::makeAssetID( "dev/engine/input/bundle_test", fileName ) } );
             }
             return assets;

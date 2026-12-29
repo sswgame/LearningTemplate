@@ -60,9 +60,9 @@ SW_TEST_CASE( MarkerDocumentTest, ObjectiveMarkerFillsTheEngineDocument )
     SW_EXPECT_TRUE( bindings.empty() );
     SW_REQUIRE_TRUE( Access::onDocumentCreated( *pMarker, *content ) );
 
-    const BorderPanel* pArrow    = castTo<BorderPanel>( content->findDescendant( hashed_string( "Arrow" ) ) );
-    const TextWidget*  pLabel    = castTo<TextWidget>( content->findDescendant( hashed_string( "Label" ) ) );
-    const TextWidget*  pDistance = castTo<TextWidget>( content->findDescendant( hashed_string( "Distance" ) ) );
+    const BorderPanel* pArrow    = TypeCastUtil::castTo<BorderPanel>( content->findDescendant( hashed_string( "Arrow" ) ) );
+    const TextWidget*  pLabel    = TypeCastUtil::castTo<TextWidget>( content->findDescendant( hashed_string( "Label" ) ) );
+    const TextWidget*  pDistance = TypeCastUtil::castTo<TextWidget>( content->findDescendant( hashed_string( "Distance" ) ) );
     SW_REQUIRE_TRUE( pArrow != nullptr && pLabel != nullptr && pDistance != nullptr );
     SW_EXPECT_TRUE( pArrow->getVisibility() == WidgetVisibility::Hidden );
     SW_EXPECT_TRUE( pArrow->getBackground()._color == Access::getArrowColor( *pMarker ).toEncoded() );

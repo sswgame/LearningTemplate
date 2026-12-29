@@ -270,8 +270,8 @@ SW_TEST_CASE( AssetDatabaseTest, ReadingAnUnlistedOutputLeavesTheMetaUntouched )
 {
     const AssetIdentityRules rules      = AssetDatabaseTestUtil::makeRules();
     const AssetGUID          source     = AssetGUID::create();
-    const AbsolutePath       sourceMeta = sw::test::makeScratchPath( "Content/common/raw/models/stone.glb.meta" );
-    const AbsolutePath       skeleton   = sw::test::makeScratchPath( "Content/common/resource/models/stone.skeleton.xml" );
+    const AbsolutePath       sourceMeta = sw::test::TestRunner::makeScratchPath( "Content/common/raw/models/stone.glb.meta" );
+    const AbsolutePath       skeleton   = sw::test::TestRunner::makeScratchPath( "Content/common/resource/models/stone.skeleton.xml" );
     const string             metaText   = AssetMeta::makeText( "raw/common/models/stone.glb", source, {
     },
                                                                { { ".mesh", AssetGUID::create().toString() } } );
@@ -291,8 +291,8 @@ SW_TEST_CASE( AssetDatabaseTest, OutputOnDiskReadsTheIdentityOfItsSource )
     const AssetIdentityRules rules      = AssetDatabaseTestUtil::makeRules();
     const AssetGUID          source     = AssetGUID::create();
     const AssetGUID          meshGUID   = AssetGUID::create();
-    const AbsolutePath       sourceMeta = sw::test::makeScratchPath( "Content/common/raw/models/rock.glb.meta" );
-    const AbsolutePath       mesh       = sw::test::makeScratchPath( "Content/common/resource/models/rock.mesh" );
+    const AbsolutePath       sourceMeta = sw::test::TestRunner::makeScratchPath( "Content/common/raw/models/rock.glb.meta" );
+    const AbsolutePath       mesh       = sw::test::TestRunner::makeScratchPath( "Content/common/resource/models/rock.mesh" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( sourceMeta, AssetMeta::makeText( "raw/common/models/rock.glb", source, {
     },
                                                                            { { ".mesh", meshGUID.toString() } } ) )
@@ -302,7 +302,7 @@ SW_TEST_CASE( AssetDatabaseTest, OutputOnDiskReadsTheIdentityOfItsSource )
     SW_REQUIRE_TRUE( guid.has_value() );
     SW_EXPECT_TRUE( *guid == meshGUID );
     SW_EXPECT_FALSE( rules.readIdentity( mesh, "common/models/gone.mesh" ).has_value() ); // 원본이 없는 자리는 정체성이 없다
-    SW_EXPECT_TRUE( AssetPaths::findContentRoot( mesh, "common/models/rock.mesh" ) == sw::test::makeScratchPath( "Content" ) );
+    SW_EXPECT_TRUE( AssetPaths::findContentRoot( mesh, "common/models/rock.mesh" ) == sw::test::TestRunner::makeScratchPath( "Content" ) );
 }
 
 SW_TEST_CASE( AssetDatabaseTest, ReportsBrokenPairsAndCopiesWithoutGuessing )
@@ -334,10 +334,10 @@ SW_TEST_CASE( AssetDatabaseTest, ReportsBrokenPairsAndCopiesWithoutGuessing )
 SW_TEST_CASE( AssetDatabaseTest, WriterGivesCopiesNewIdentityAndReplaceKeepsIt )
 {
     const AssetIdentityRules rules      = AssetDatabaseTestUtil::makeRules();
-    const AbsolutePath       prefabAbs  = sw::test::makeScratchPath( "copy.prefab.xml" );
-    const AbsolutePath       soundAbs   = sw::test::makeScratchPath( "copy.ogg" );
-    const AbsolutePath       newTextAbs = sw::test::makeScratchPath( "incoming.xml" );
-    const AbsolutePath       newBytes   = sw::test::makeScratchPath( "incoming.ogg" );
+    const AbsolutePath       prefabAbs  = sw::test::TestRunner::makeScratchPath( "copy.prefab.xml" );
+    const AbsolutePath       soundAbs   = sw::test::TestRunner::makeScratchPath( "copy.ogg" );
+    const AbsolutePath       newTextAbs = sw::test::TestRunner::makeScratchPath( "incoming.xml" );
+    const AbsolutePath       newBytes   = sw::test::TestRunner::makeScratchPath( "incoming.ogg" );
     const AssetGUID          original   = AssetGUID::create();
     SW_REQUIRE_TRUE( FileUtil::writeFile( prefabAbs, "<Prefab formatVersion=\"0\"/>\n" ).has_value() );
     SW_REQUIRE_TRUE( AssetMeta::saveSidecar( prefabAbs, original ) ); // 베낀 서술 — 원본의 GUID 를 든다
@@ -379,8 +379,8 @@ SW_TEST_CASE( AssetDatabaseTest, WriterGivesCopiesNewIdentityAndReplaceKeepsIt )
 SW_TEST_CASE( AssetDatabaseTest, WriteAssetTextGivesNewFileIdentityAndKeepsIt )
 {
     const AssetIdentityRules rules       = AssetDatabaseTestUtil::makeRules();
-    const AbsolutePath       materialAbs = sw::test::makeScratchPath( "written.material" );
-    const AbsolutePath       shaderAbs   = sw::test::makeScratchPath( "written.hlsl" );
+    const AbsolutePath       materialAbs = sw::test::TestRunner::makeScratchPath( "written.material" );
+    const AbsolutePath       shaderAbs   = sw::test::TestRunner::makeScratchPath( "written.hlsl" );
     (void)FileUtil::tryRemoveFile( materialAbs ); // 앞선 실행이 남긴 파일이 있어도 새 파일부터 본다
     (void)FileUtil::tryRemoveFile( AssetMeta::makePath( materialAbs ) );
     (void)FileUtil::tryRemoveFile( shaderAbs );
@@ -423,8 +423,8 @@ SW_TEST_CASE( AssetDatabaseTest, WriteAssetTextLeavesImportOutputsWithoutIdentit
 {
     const AssetIdentityRules rules     = AssetDatabaseTestUtil::makeRules();
     const string_view        outputID  = "common/models/tree.skeleton.xml";
-    const AbsolutePath       outputAbs = sw::test::makeScratchPath( "Content/common/resource/models/tree.skeleton.xml" );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( sw::test::makeScratchPath( "Content/common/raw/models/tree.glb" ), "glb" ).has_value() );
+    const AbsolutePath       outputAbs = sw::test::TestRunner::makeScratchPath( "Content/common/resource/models/tree.skeleton.xml" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( sw::test::TestRunner::makeScratchPath( "Content/common/raw/models/tree.glb" ), "glb" ).has_value() );
     (void)FileUtil::tryRemoveFile( outputAbs );
     (void)FileUtil::tryRemoveFile( AssetMeta::makePath( outputAbs ) );
     bool bWritten = false;
@@ -478,7 +478,7 @@ SW_TEST_CASE( AssetDatabaseTest, MetaTextRoundTripsAndRejectsOtherShapes )
     SW_EXPECT_TRUE( *read == guid );
     SW_EXPECT_EQUAL( string( "hit.ogg" ), meta._source );
     SW_EXPECT_EQUAL( string( "a/b/hit.ogg.meta" ), AssetMeta::makePath( "a/b/hit.ogg" ) );
-    const AbsolutePath diskSource = sw::test::makeScratchPath( "a/b/hit.ogg" );
+    const AbsolutePath diskSource = sw::test::TestRunner::makeScratchPath( "a/b/hit.ogg" );
     SW_EXPECT_TRUE( AssetMeta::makePath( diskSource ) == diskSource.getParent().join( "hit.ogg.meta" ) ); // 디스크 판은 형식으로 곁 파일을 잇는다
 
     SW_EXPECT_LOG( "AssetMeta.InvalidGUID" );
@@ -574,7 +574,7 @@ SW_TEST_CASE( AssetMetaTest, MaterialRemapRoundTripsAndRejectsPaths )
     SW_EXPECT_TRUE( meta._materialRemaps == remaps );
     SW_EXPECT_TRUE( AssetMeta::makeText( "a/horse.glb", guid ).find( "_materialRemaps" ) == string::npos ); // 리맵 없는 서술은 칸을 쓰지 않는다
 
-    const AbsolutePath modelAbs = sw::test::makeScratchPath( "remap/horse.glb" );
+    const AbsolutePath modelAbs = sw::test::TestRunner::makeScratchPath( "remap/horse.glb" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( modelAbs, "glb" ).has_value() );
     SW_REQUIRE_TRUE( AssetMeta::saveSidecar( modelAbs, guid, {}, remaps ) );
     SW_REQUIRE_TRUE( AssetDatabaseTestUtil::makeRules().assignNewIdentity( modelAbs, "raw/remap/horse.glb" ) );
@@ -627,8 +627,8 @@ SW_TEST_CASE( AssetMetaTest, UnknownAttributeIsStillAnError )
 SW_TEST_CASE( AssetDatabaseTest, ScanCacheReopensOnlyChangedFiles )
 {
     const AssetIdentityRules rules      = AssetDatabaseTestUtil::makeRules();
-    const AbsolutePath       root       = sw::test::makeScratchPath( "content" );
-    const AbsolutePath       cachePath  = sw::test::makeScratchPath( "scan.bin" );
+    const AbsolutePath       root       = sw::test::TestRunner::makeScratchPath( "content" );
+    const AbsolutePath       cachePath  = sw::test::TestRunner::makeScratchPath( "scan.bin" );
     const AbsolutePath       prefabPath = root.join( "common/resource/prefabs/bow.prefab.xml" );
     const AbsolutePath       gonePath   = root.join( "common/resource/prefabs/gone.prefab.xml" );
     const AssetGUID          first      = AssetGUID::create();
@@ -740,11 +740,11 @@ SW_TEST_CASE( AssetDatabaseTest, ImportSourceSitsAtTheSameRelativePathInTheSourc
     SW_EXPECT_EQUAL( string( "voice/line.visemes.xml" ), AssetImportedFolder::makePackedOutputID( "Voice/Line.WAV", "voice", ".wav", ".visemes.xml" ) );
     SW_EXPECT_TRUE( AssetImportedFolder::makePackedOutputID( "RAW/x/voice/line.wav", "voice", ".wav", ".visemes.xml" ).empty() );
 
-    const AbsolutePath contentRoot = sw::test::makeScratchPath( "Content" );
-    SW_EXPECT_TRUE( AssetIdentityRules::makeSourceDiskPath( contentRoot, "raw/engine/textures/a.png" ) == sw::test::makeScratchPath( "Content/engine/raw/textures/a.png" ) );
+    const AbsolutePath contentRoot = sw::test::TestRunner::makeScratchPath( "Content" );
+    SW_EXPECT_TRUE( AssetIdentityRules::makeSourceDiskPath( contentRoot, "raw/engine/textures/a.png" ) == sw::test::TestRunner::makeScratchPath( "Content/engine/raw/textures/a.png" ) );
     SW_EXPECT_TRUE( AssetIdentityRules::makeSourceDiskPath( contentRoot, "game/x/voice/line.wav" ) == contentRoot.join( "game/hub/resource/x/voice/line.wav" ) );
     SW_EXPECT_TRUE( AssetPaths::joinContentPath( contentRoot, "engine/textures/a.dds" ) == contentRoot.join( "engine/resource/textures/a.dds" ) );
-    SW_EXPECT_TRUE( AssetPaths::findContentRoot( sw::test::makeScratchPath( "Content/engine/raw/textures/a.png" ), "raw/engine/textures/a.png" ) == contentRoot );
+    SW_EXPECT_TRUE( AssetPaths::findContentRoot( sw::test::TestRunner::makeScratchPath( "Content/engine/raw/textures/a.png" ), "raw/engine/textures/a.png" ) == contentRoot );
     SW_EXPECT_TRUE( AssetPaths::findContentRoot( contentRoot.join( "engine/resource/a.xml" ), "engine/a.xml" ) == contentRoot );
 }
 
@@ -752,11 +752,11 @@ SW_TEST_CASE( AssetDatabaseTest, ImportSourceSitsAtTheSameRelativePathInTheSourc
 SW_TEST_CASE( AssetDatabaseTest, ScanReadsTheSourceFolderOfEachDomain )
 {
     const AssetIdentityRules rules  = AssetDatabaseTestUtil::makeRules();
-    const AbsolutePath       root   = sw::test::makeScratchPath( "Content" );
+    const AbsolutePath       root   = sw::test::TestRunner::makeScratchPath( "Content" );
     const AssetGUID          source = AssetGUID::create();
     const AssetGUID          mesh   = AssetGUID::create();
-    SW_REQUIRE_TRUE( FileUtil::writeFile( sw::test::makeScratchPath( "Content/common/raw/models/rock.glb" ), "glb" ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( sw::test::makeScratchPath( "Content/common/raw/models/rock.glb.meta" ),
+    SW_REQUIRE_TRUE( FileUtil::writeFile( sw::test::TestRunner::makeScratchPath( "Content/common/raw/models/rock.glb" ), "glb" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( sw::test::TestRunner::makeScratchPath( "Content/common/raw/models/rock.glb.meta" ),
                                           AssetMeta::makeText( "raw/common/models/rock.glb", source, {
     },
                                                                { { ".mesh", mesh.toString() } } ) )
@@ -774,7 +774,7 @@ SW_TEST_CASE( AssetDatabaseTest, ScanReadsTheSourceFolderOfEachDomain )
 /** @brief [AssetScanCacheTest] 막 쓴 파일은 캐시에 두지 않고, 다른 판은 빈 캐시, 깨진 파일은 오류다 */
 SW_TEST_CASE( AssetScanCacheTest, KeepsStableRowsOfItsOwnVersion )
 {
-    const AbsolutePath path = sw::test::makeScratchPath( "cache.bin" );
+    const AbsolutePath path = sw::test::TestRunner::makeScratchPath( "cache.bin" );
     const FileStat     stable{ 4u, static_cast<uint64>( FileUtil::getCurrentFileWriteTime() - 3600 * FileUtil::kFileTimeTicksPerSecond ) };
     const FileStat     fresh{ 4u, static_cast<uint64>( FileUtil::getCurrentFileWriteTime() ) };
     {

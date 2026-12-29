@@ -37,7 +37,7 @@ namespace sw
 
         VehiclePartType getType() const { return _type; }
         /** @brief 지금 단계입니다. */
-        VehiclePartCondition getStage() const { return computeVehiclePartStage( _damage, _dentDamage, _breakDamage ); }
+        VehiclePartCondition getStage() const { return VehicleDamageSummary::computeVehiclePartStage( _damage, _dentDamage, _breakDamage ); }
         FUNCTION( Watch = "Vehicle.PartStage", Tooltip = "Damage stage of the vehicle part on target: 0 intact, 1 dented, 2 broken" )
         int32 getStageNumber() const { return static_cast<int32>( getStage() ); }
 

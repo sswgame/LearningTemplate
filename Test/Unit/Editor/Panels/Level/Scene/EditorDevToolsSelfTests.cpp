@@ -287,7 +287,7 @@ namespace sw::editor
                         const bool                              bOnTarget = hit == EditorTagHit::Reachable;
                         fixed_string<constant::buffer::kMax256> what;
                         if ( hit == EditorTagHit::Covered )
-                            formatTruncated( what, "the gizmo center is covered by window '%#'", coverName );
+                            formatstring( what, "the gizmo center is covered by window '%#'", coverName );
                         else
                             what = "the gizmo center was not drawn or never settled under the pointer";
                         if ( context.expect( bOnTarget, what.c_str() ) == false )

@@ -57,7 +57,7 @@ namespace sw
     {
         // 이름이 고정이라 거절은 같은 이름을 다른 종류로 올린 조립 실수뿐이다 — 세지 않고 서지 않는다.
         if ( _pRejected == nullptr )
-            reportFatalError( "ServerBusReadLog could not register server_bus_rejected_total (the name is taken by another metric type)" );
+            FatalFormat::reportFatalError( "ServerBusReadLog could not register server_bus_rejected_total (the name is taken by another metric type)" );
     }
 
     void ServerBusReadLog::recordRejected( const hashed_string& typeFullyQualifiedName, string_view topic, ServerBusReadResult result, uint32 readVersion ) const
@@ -67,7 +67,7 @@ namespace sw
         if ( LogOnce::tryClaim( LogOnceType::BusMessageRejected, key ) == false )
             return;
         SW_LOG_ERROR_ID( "ServerBus.MessageRejected", "Dropped a bus message on '%#' (%#, read version %#): %# - logged once per type, result and version", topic, typeFullyQualifiedName.c_str(), readVersion,
-                         getEnumText( result ) );
+                         EnumNameCache::getEnumText( result ) );
     }
 
     void ServerBusReadLog::recordTooLarge( const hashed_string& typeFullyQualifiedName, string_view topic, int32 byteCount )

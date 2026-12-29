@@ -88,7 +88,7 @@ namespace sw
                     {
                         SubLevelState state{ SubLevelState::Queued };
                         (void)subLevels.tryGetSubLevelState( name, state ); // 방금 모은 이름이다
-                        reply.appendFormat( " %#(%#)", name, getEnumName( state ) );
+                        reply.appendFormat( " %#(%#)", name, EnumNameCache::getEnumName( state ) );
                     }
                     return reply;
                 }
@@ -238,7 +238,7 @@ namespace sw
                         layers.append( layers.empty() ? " [" : "," ).append( layer );
                     }
                     layers.append( layers.empty() ? "" : "]" );
-                    reply.appendFormat( "\n  (%#, %#)%# %# %# m %#", entry._cell._x, entry._cell._z, layers, PriorityInfo::getName( entry._priority ), entry._distance, getEnumName( entry._state ) );
+                    reply.appendFormat( "\n  (%#, %#)%# %# %# m %#", entry._cell._x, entry._cell._z, layers, PriorityInfo::getName( entry._priority ), entry._distance, EnumNameCache::getEnumName( entry._state ) );
                 }
                 AssetManager* pAssets = pScene->getObjectManager()->getSceneEngineSubsystems()._pAssetManager;
                 if ( pAssets == nullptr )

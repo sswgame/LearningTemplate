@@ -63,7 +63,7 @@ namespace sw
         const GameObject& owner = getOwner();
         for ( Component* pComp : owner.getComponents() )
         {
-            const MeshComponent* pMesh = pComp != nullptr ? castTo<MeshComponent>( pComp ) : nullptr;
+            const MeshComponent* pMesh = pComp != nullptr ? TypeCastUtil::castTo<MeshComponent>( pComp ) : nullptr;
             if ( pMesh != nullptr && pMesh->getMeshID().empty() == false )
                 return FractureAsset::makePathForMesh( pMesh->getMeshID() );
         }

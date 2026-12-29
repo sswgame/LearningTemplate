@@ -24,7 +24,7 @@ namespace sw
 {
     class SequencePlayerComponent;
 
-    /** @brief 기록 한 줄의 종류입니다. 이름은 리플렉션이 준다(`getEnumName` — 감시 값 `Sequence.History` 의 key). */
+    /** @brief 기록 한 줄의 종류입니다. 이름은 리플렉션이 준다(`EnumNameCache::getEnumName` — 감시 값 `Sequence.History` 의 key). */
     ENUM()
     enum class SequenceHistoryType : uint8
     {

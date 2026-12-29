@@ -36,7 +36,7 @@ namespace sw
             static vector<HTTPHeader> makeRequestHeaders( const HTTPClientRequest& request, const HTTPAddress& url )
             {
                 vector<HTTPHeader> headers;
-                headers.push_back( HTTPHeader{ ":method", toString( request._method ) } );
+                headers.push_back( HTTPHeader{ ":method", HTTPClientRequest::toString( request._method ) } );
                 headers.push_back( HTTPHeader{ ":scheme", "https" } );
                 headers.push_back( HTTPHeader{ ":authority", url.makeAuthority() } );
                 headers.push_back( HTTPHeader{ ":path", url._target } );

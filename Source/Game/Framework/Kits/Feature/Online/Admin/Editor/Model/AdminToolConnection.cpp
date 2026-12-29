@@ -117,6 +117,6 @@ namespace sw::editor
 
     const utf8* AdminToolConnection::getStateText() const
     {
-        return getEnumName( _state );
+        return EnumNameCache::getEnumName( _state );
     }
 } // namespace sw::editor

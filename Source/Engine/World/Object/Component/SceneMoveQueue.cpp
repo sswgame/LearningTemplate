@@ -59,7 +59,7 @@ namespace sw
             queue._scratchList.resize( engine::getParallelScratchSlotCount() ); // 워커마다 자기 칸만 쓴다 — 여기서 한 번 잡고 도는 동안 바뀌지 않는다
             return index;
         }
-        reportFatalError( "SceneMoveQueue is out of consumer slots (%# per manager)", kMaxConsumerCount );
+        FatalFormat::reportFatalError( "SceneMoveQueue is out of consumer slots (%# per manager)", kMaxConsumerCount );
         return 0;
     }
 

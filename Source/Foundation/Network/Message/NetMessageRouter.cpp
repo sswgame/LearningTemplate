@@ -564,7 +564,7 @@ namespace sw
     NetHandleResult NetMessageRouter::deliverOrHold( INetPeers& peers, NetPeerRole role, const NetInboundMessage& message, const uint8* pData, MissingHandlerAction missingHandler )
     {
         const NetMessageContext   context{ pData, message._size, message._connectionID, message._channel, message._size > 0 ? pData[0] : uint8{ 0 } };
-        const bool                bReliable = isReliable( message._channel );
+        const bool                bReliable = NetProtocol::isReliable( message._channel );
         INetMessageHandler* const pHandler  = message._size > 0 ? _types[pData[0]]._pHandler : nullptr;
         if ( pHandler == nullptr )
         {
@@ -771,7 +771,7 @@ namespace sw
 
     bool NetMessageRouter::recordOverLimit( int32 connectionID, uint8 type, NetChannelType channel )
     {
-        const bool bReliable = isReliable( channel );
+        const bool bReliable = NetProtocol::isReliable( channel );
         // 처리기 없는 종류도 서버는 거절하지 않고 미룬다(유니티 NGO 의 DeferredMessageManager 처럼). 서버도 씬을 다시 여는 동안 처리기가 빈다.
         // 언리얼처럼 모르는 것을 받자마자 끊으면 그 틈에 정상 클라이언트가 끊긴다. 대신 보류 줄로 시킬 수 있는 일에 요청 상한을 건다.
         const bool bMissingHandler = bReliable && _types[type]._pHandler == nullptr && type >= NetMessageRange::kFramework;
@@ -798,7 +798,7 @@ namespace sw
     void NetMessageRouter::rejectOverLimit( INetPeers& peers, int32 connectionID, uint8 type, NetChannelType channel )
     {
         _overLimitCount.add();
-        const bool bReliable = isReliable( channel );
+        const bool bReliable = NetProtocol::isReliable( channel );
         if ( bReliable == false )
             return; // 잃어도 되는 것이다 — 로그도 남기지 않는다(요청으로 로그를 채울 수 있다)
         const uint32 maxPerPoll = _types[type]._pHandler == nullptr ? kMissingHandlerMaxPerPoll : static_cast<uint32>( _types[type]._maxPerPoll );

@@ -12,9 +12,9 @@ SW_TEST_FILE_BEGIN( TestVehicleDamageSummary )
 
 SW_TEST_CASE( VehiclePartTest, DamageThresholdsGiveStages )
 {
-    SW_EXPECT_TRUE( computeVehiclePartStage( 0.0f, 30.0f, 80.0f ) == VehiclePartCondition::Intact );
-    SW_EXPECT_TRUE( computeVehiclePartStage( 30.0f, 30.0f, 80.0f ) == VehiclePartCondition::Dented );
-    SW_EXPECT_TRUE( computeVehiclePartStage( 80.0f, 30.0f, 80.0f ) == VehiclePartCondition::Broken );
+    SW_EXPECT_TRUE( VehicleDamageSummary::computeVehiclePartStage( 0.0f, 30.0f, 80.0f ) == VehiclePartCondition::Intact );
+    SW_EXPECT_TRUE( VehicleDamageSummary::computeVehiclePartStage( 30.0f, 30.0f, 80.0f ) == VehiclePartCondition::Dented );
+    SW_EXPECT_TRUE( VehicleDamageSummary::computeVehiclePartStage( 80.0f, 30.0f, 80.0f ) == VehiclePartCondition::Broken );
 }
 
 SW_TEST_CASE( VehiclePartTest, DamageLowersDrivingButNotBraking )

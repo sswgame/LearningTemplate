@@ -16,7 +16,7 @@ using namespace sw;
 SW_TEST_CASE( TagIDTest, OnlyDeclaredNamesBecomeTags )
 {
     // 틀리면: 선언 없이 태그를 지어내면 오타 단언이, 대소문자를 구별하면 철자 단언이, 빈 태그가 유효하면 isValid 단언이 진다.
-    const TagID rifle = test::declareTestTag( "TagIDTest.Weapon.Rifle" );
+    const TagID rifle = test::TestRunner::declareTestTag( "TagIDTest.Weapon.Rifle" );
     SW_REQUIRE_TRUE( rifle.isValid() );
     SW_EXPECT_TRUE( TagRegistry::find( "TagIDTest.Weapon.Rifle" ) == rifle );
     SW_EXPECT_TRUE( TagRegistry::find( "tagidtest.weapon.RIFLE" ) == rifle );
@@ -32,10 +32,10 @@ SW_TEST_CASE( TagIDTest, OnlyDeclaredNamesBecomeTags )
 SW_TEST_CASE( TagIDTest, SubtagFollowsParentLinks )
 {
     // 틀리면: 이름 글자의 접두로 가르면 `Weapons` 단언이, 부모 링크를 거꾸로 따라가면 부모 → 자식 단언이 진다.
-    const TagID scoped   = test::declareTestTag( "TagIDTest.Weapon.Rifle.Scoped" );
-    const TagID rifle    = test::declareTestTag( "TagIDTest.Weapon.Rifle" );
-    const TagID weapon   = test::declareTestTag( "TagIDTest.Weapon" );
-    const TagID weapons  = test::declareTestTag( "TagIDTest.Weapons" );
+    const TagID scoped   = test::TestRunner::declareTestTag( "TagIDTest.Weapon.Rifle.Scoped" );
+    const TagID rifle    = test::TestRunner::declareTestTag( "TagIDTest.Weapon.Rifle" );
+    const TagID weapon   = test::TestRunner::declareTestTag( "TagIDTest.Weapon" );
+    const TagID weapons  = test::TestRunner::declareTestTag( "TagIDTest.Weapons" );
     SW_EXPECT_TRUE( scoped.isSubtagOf( scoped ) );
     SW_EXPECT_TRUE( scoped.isSubtagOf( rifle ) );
     SW_EXPECT_TRUE( scoped.isSubtagOf( weapon ) );

@@ -278,7 +278,7 @@ SW_TEST_CASE( DevConsoleRegistryTest, RangeArguments )
 /** @brief [DevConsoleRegistryTest] 경로 인자는 절대 경로만 받고 거절하면 이유를 답한다. 불리언 인자는 없으면 기본값을 둔다 */
 SW_TEST_CASE( DevConsoleRegistryTest, PathAndBoolArguments )
 {
-    const expected<AbsolutePath, DevCommandFailure> absolutePath = DevCommandRegistrySubsystem::readDiskPathArgument( test::makeScratchPath( "a.txt" ).str() );
+    const expected<AbsolutePath, DevCommandFailure> absolutePath = DevCommandRegistrySubsystem::readDiskPathArgument( test::TestRunner::makeScratchPath( "a.txt" ).str() );
     SW_REQUIRE_TRUE( absolutePath.has_value() );
     SW_EXPECT_FALSE( absolutePath->empty() );
     const expected<AbsolutePath, DevCommandFailure> relativePath = DevCommandRegistrySubsystem::readDiskPathArgument( "relative/a.txt" );

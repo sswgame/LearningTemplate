@@ -156,7 +156,7 @@ namespace sw
             if ( pPlot->getLastResult() == HousingPlaceResult::Ok )
                 return; // 서버가 받았다 — 주인 상태는 답과 따로 방송되어 늦게 올 수 있다
             _bGaveUp = SW_TRUE;
-            SW_LOG_INFO_ID( "MeadowHome.PlotTaken", "[Meadow] the plot belongs to another player (%#) - this player does not build", getEnumName( pPlot->getLastResult() ) );
+            SW_LOG_INFO_ID( "MeadowHome.PlotTaken", "[Meadow] the plot belongs to another player (%#) - this player does not build", EnumNameCache::getEnumName( pPlot->getLastResult() ) );
             return;
         }
         if ( _stepTimer.updateRepeat( frameTime, _stepInterval, true ) == false )
@@ -171,7 +171,7 @@ namespace sw
         uint32                   placementID = 0;
         const HousingPlaceResult result      = pPlot->place( candidate, placementID );
         if ( result != HousingPlaceResult::Ok && result != HousingPlaceResult::Pending )
-            SW_LOG_WARNING_ID( "MeadowHome.StepRefused", "[Meadow] build step %# ('%#') was refused: %#", _nextStep, step._partID.c_str(), getEnumName( result ) );
+            SW_LOG_WARNING_ID( "MeadowHome.StepRefused", "[Meadow] build step %# ('%#') was refused: %#", _nextStep, step._partID.c_str(), EnumNameCache::getEnumName( result ) );
     }
 } // namespace sw
 

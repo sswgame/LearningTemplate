@@ -33,10 +33,10 @@ namespace sw::test
         AbsolutePath        _root;
         GameSettings        _settings; ///< 통계 카탈로그를 적지 않았다 — 통계 · 업적은 서지 않고 진행 파일만 오간다
 
-        /** @param scratchName 케이스 폴더 아래 저장소 폴더 이름입니다(`makeScratchPath`). */
+        /** @param scratchName 케이스 폴더 아래 저장소 폴더 이름입니다(`TestRunner::makeScratchPath`). */
         explicit ProgressFileFixture( string_view scratchName )
             : _seal{}
-            , _root{ makeScratchPath( scratchName ) }
+            , _root{ TestRunner::makeScratchPath( scratchName ) }
             , _settings{}
         {
         }

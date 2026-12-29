@@ -1185,7 +1185,7 @@ namespace sw
                 {
                     // 엔드포인트 잠금 안이다 — `update` 의 ScopedDeferredLog 가 잠금을 놓은 뒤에 쓴다
                     SW_LOG_WARNING_ID( "Net.ServerRefused", "NetEndpoint: server %# refused the connection (%#) — it speaks protocol 0x%08x, this client 0x%08x (game 0x%08x)",
-                                       packet._reply.getAddress().toString().c_str(), getEnumName( reason ), static_cast<uint32>( packet._valueA >> 32 ), _protocolID, _settings._gameID );
+                                       packet._reply.getAddress().toString().c_str(), EnumNameCache::getEnumName( reason ), static_cast<uint32>( packet._valueA >> 32 ), _protocolID, _settings._gameID );
                 }
                 closeSlot( *slotIndex, reason, false );
                 return;
@@ -1226,7 +1226,7 @@ namespace sw
                 // 엔드포인트 잠금 안이다 — `update` 의 ScopedDeferredLog 가 잠금을 놓은 뒤에 쓴다
                 SW_LOG_WARNING_ID( "Net.ConnectionRefused",
                                    "NetEndpoint: refused a connection from %# (%#) — it speaks protocol 0x%08x (game 0x%08x), this server 0x%08x (game 0x%08x); %# such requests so far",
-                                   packet._reply.getAddress().toString().c_str(), getEnumName( reason ), requestProtocolID, requestGameID, _protocolID, _settings._gameID, _mismatchLogCount );
+                                   packet._reply.getAddress().toString().c_str(), EnumNameCache::getEnumName( reason ), requestProtocolID, requestGameID, _protocolID, _settings._gameID, _mismatchLogCount );
             }
             replyDenied( packet._reply, reason, packet._valueA );
             return;
@@ -1663,7 +1663,7 @@ namespace sw
     bool NetEndpoint::sendLocked( int32 connectionID, NetChannelType channel, const uint8* pData, int32 size, NetSendMode mode )
     {
         NetEndpointSlot* pSlot         = _slotTable.findConnected( connectionID );
-        const bool       bReliable     = isReliable( channel );
+        const bool       bReliable     = NetProtocol::isReliable( channel );
         const bool       bChecksWindow = pSlot != nullptr && bReliable && mode._mode == NetSendMode::Mode::FailOnFull;
         if ( bChecksWindow && pSlot->_connection->isReliableBulkWindowFull( size ) )
             return false;

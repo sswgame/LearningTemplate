@@ -66,7 +66,7 @@ namespace sw::editor
                 for ( const RetargetChain& chain : profile.getChains() )
                 {
                     fixed_string<constant::buffer::kMax128> label;
-                    formatTruncated( label, "Chain '%#'", chain._name.c_str() );
+                    formatstring( label, "Chain '%#'", chain._name.c_str() );
                     if ( chain._sourceBones.empty() )
                         addChainLine( chain, "no source bones", outProblems );
                     if ( chain._targetBones.empty() )

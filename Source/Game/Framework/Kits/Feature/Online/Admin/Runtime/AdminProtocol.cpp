@@ -6,9 +6,9 @@
 
 namespace sw
 {
-    const utf8* toString( AdminRole role )
+    const utf8* AdminProtocol::toString( AdminRole role )
     {
-        return role < AdminRole::Count ? getEnumText( role ) : "unknown";
+        return role < AdminRole::Count ? EnumNameCache::getEnumText( role ) : "unknown";
     }
 
     AdminRole AdminProtocol::getRequiredRole( uint16 method, ServiceSanctionType sanctionType, const AdminSanctionRoleTable& table )

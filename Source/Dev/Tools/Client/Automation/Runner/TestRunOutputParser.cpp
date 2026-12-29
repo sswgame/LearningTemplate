@@ -73,7 +73,7 @@ namespace sw
 
     const utf8* TestRunCaseResult::getStateText() const
     {
-        return getEnumText( _state );
+        return EnumNameCache::getEnumText( _state );
     }
 
     void TestRunOutputParser::collectResults( const vector<string>& lines, vector<TestRunCaseResult>& outResults )

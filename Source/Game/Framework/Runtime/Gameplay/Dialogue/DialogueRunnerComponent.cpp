@@ -562,7 +562,7 @@ namespace sw
 
     bool DialogueRunnerComponent::setPlaybackMode( string_view modeName )
     {
-        const optional<DialoguePlaybackMode> mode = tryParseEnum<DialoguePlaybackMode>( modeName );
+        const optional<DialoguePlaybackMode> mode = EnumNameCache::tryParseEnum<DialoguePlaybackMode>( modeName );
         if ( mode.has_value() == false )
             return false;
         _mode = *mode;

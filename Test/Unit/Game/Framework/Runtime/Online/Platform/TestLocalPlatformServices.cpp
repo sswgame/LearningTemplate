@@ -37,7 +37,7 @@ namespace
     struct LocalPlatformFixture
     {
         test::LocalStoreSealParts _seal;
-        AbsolutePath              _root{ test::makeScratchPath( "local_platform" ) };
+        AbsolutePath              _root{ test::TestRunner::makeScratchPath( "local_platform" ) };
 
         unique_ptr<ILocalStore>           makeStore() { return make_unique<ThreadedLocalStore>( make_unique<FileLocalStoreBackend>( _root ), _seal.makeSealContext() ); }
         unique_ptr<LocalPlatformServices> makePlatform() { return make_unique<LocalPlatformServices>( makeStore() ); }

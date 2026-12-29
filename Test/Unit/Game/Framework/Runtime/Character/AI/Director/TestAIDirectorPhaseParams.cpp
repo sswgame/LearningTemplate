@@ -19,7 +19,7 @@ SW_TEST_CASE( XMLFieldsNameListTest, ReadsEveryDataSeparatorIntoTheList )
 {
     for ( const utf8* pTag : { "AIDirectorTest.Boss", "AIDirectorTest.Elite", "AIDirectorTest.Scout", "AIDirectorTest.Runner" } )
     {
-        (void)test::declareTestTag( pTag );
+        (void)test::TestRunner::declareTestTag( pTag );
     }
     XMLDocument document;
     SW_REQUIRE_TRUE( document.parse( "<Phase id=\"BuildUp\" spawnTags=\"Skeleton, AIDirectorTest.Boss;AIDirectorTest.Elite|AIDirectorTest.Scout AIDirectorTest.Runner\"/>" ) );

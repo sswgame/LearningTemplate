@@ -222,7 +222,7 @@ namespace sw
     string InteractorComponent::describeStepMode() const
     {
         const InteractionStepDef* pStep = _session.getStep();
-        return pStep != nullptr ? string( getEnumName( pStep->_mode ) ) : string( "none" );
+        return pStep != nullptr ? string( EnumNameCache::getEnumName( pStep->_mode ) ) : string( "none" );
     }
 
     void InteractorComponent::makeView( InteractionView& outViewer ) const

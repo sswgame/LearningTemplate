@@ -124,7 +124,7 @@ namespace sw::editor
         for ( const Internal::MarkerTypeRow& typeRow : Internal::getMarkerTypeRows() )
         {
             const KartMarkerType type = typeRow._type;
-            collectChildren( trackElement, getEnumName( type ), elements );
+            collectChildren( trackElement, EnumNameCache::getEnumName( type ), elements );
             const string atName     = typeRow._pFindAtAttribute();
             const string offsetName = typeRow._pFindOffsetAttribute != nullptr ? typeRow._pFindOffsetAttribute() : string();
             for ( uint32 index = 0; index < static_cast<uint32>( elements.size() ); ++index )
@@ -209,7 +209,7 @@ namespace sw::editor
             return nullopt;
         const float32 margin = Internal::getMargin( type );
         const string  atName = Internal::getMarkerTypeRow( type )._pFindAtAttribute();
-        if ( addElement( pTrack->_element, getEnumName( type ), { makeNumber( atName, MathUtil::clamp( Internal::roundAt( at ), margin, 1.0f - margin ) ) } ) == false )
+        if ( addElement( pTrack->_element, EnumNameCache::getEnumName( type ), { makeNumber( atName, MathUtil::clamp( Internal::roundAt( at ), margin, 1.0f - margin ) ) } ) == false )
             return nullopt;
         // 행을 다시 지었다 — 새 표지는 그 종류의 마지막 원소다
         const KartTrackRow* pRebuilt = findTrack( track );

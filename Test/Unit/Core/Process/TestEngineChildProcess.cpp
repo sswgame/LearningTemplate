@@ -17,7 +17,7 @@ namespace
     {
         outCommandLine.initialize();
         utf8* argv[] = { const_cast<utf8*>( "TestApp.exe" ), const_cast<utf8*>( pArgument ) };
-        outCommandLine.parse( pArgument != nullptr ? 2 : 1, argv, sw::test::makeScratchPath( "base" ) );
+        outCommandLine.parse( pArgument != nullptr ? 2 : 1, argv, sw::test::TestRunner::makeScratchPath( "base" ) );
     }
 } // namespace
 

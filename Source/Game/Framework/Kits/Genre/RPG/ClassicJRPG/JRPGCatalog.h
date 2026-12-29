@@ -29,7 +29,7 @@ namespace sw
     class XMLNode;
     struct ItemDef;
 
-    /** @brief 능력치입니다. 글(`getEnumText`)이 직업 · 적 · `<Growth>` 원소의 속성 이름입니다. 능력치를 더할 때 고치는 곳은 열거자 한 줄이다. */
+    /** @brief 능력치입니다. 글(`EnumNameCache::getEnumText`)이 직업 · 적 · `<Growth>` 원소의 속성 이름입니다. 능력치를 더할 때 고치는 곳은 열거자 한 줄이다. */
     ENUM()
     enum class JRPGStat : uint8
     {

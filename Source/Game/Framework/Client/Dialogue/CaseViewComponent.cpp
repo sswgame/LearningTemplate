@@ -140,7 +140,7 @@ namespace sw
 
     bool CaseViewComponent::openPage( const hashed_string& id, int32 /*argument*/ )
     {
-        const optional<CaseViewPage> page = tryParseEnum<CaseViewPage>( id.view() );
+        const optional<CaseViewPage> page = EnumNameCache::tryParseEnum<CaseViewPage>( id.view() );
         if ( page.has_value() == false )
             return false;
         _page                            = *page;

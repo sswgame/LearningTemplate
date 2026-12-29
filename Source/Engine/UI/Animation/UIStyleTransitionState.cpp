@@ -75,7 +75,7 @@ namespace sw
                 }
                 else if ( nextToken < tokenCount )
                 {
-                    const optional<BlendCurve> curve = tryParseEnum<BlendCurve>( tokens[nextToken] );
+                    const optional<BlendCurve> curve = EnumNameCache::tryParseEnum<BlendCurve>( tokens[nextToken] );
                     if ( curve.has_value() == false )
                         return unexpected( Error{ ErrorType::NotFound, "a transition item has an unknown curve", item } );
                     entry._curve = *curve;

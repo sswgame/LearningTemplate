@@ -1238,7 +1238,7 @@ namespace sw
         return _pState->_diskFileSource;
 #elif defined( SW_PLATFORM_ANDROID )
         // 팩이 APK 안이라 경로로 열리지 않는다 — 호스트가 소스(AAsset)를 넘겨야 한다(`AppEntry::run`).
-        reportFatalError( "No content file source is bound on this platform" );
+        FatalFormat::reportFatalError( "No content file source is bound on this platform" );
 #else
     #error "Unsupported platform"
 #endif

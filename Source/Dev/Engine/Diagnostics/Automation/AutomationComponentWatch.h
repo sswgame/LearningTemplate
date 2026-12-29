@@ -107,7 +107,7 @@ namespace sw
         const expected<TComponent*> found = findComponent<TComponent>( context.findActiveObjectManager(), target );
         if ( found.has_value() == false )
         {
-            context.recordFailure( step, toString( found.error() ) );
+            context.recordFailure( step, StringUtil::toString( found.error() ) );
             return nullptr;
         }
         return *found;

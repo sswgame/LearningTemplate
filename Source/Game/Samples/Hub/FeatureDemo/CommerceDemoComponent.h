@@ -30,6 +30,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/StorageVault.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/Reputation/NPCGuild.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -255,7 +256,7 @@ namespace sw
         template <typename TResult>
         void setResult( TResult result )
         {
-            _lastResult = hashed_string( getEnumName( result ) );
+            _lastResult = hashed_string( EnumNameCache::getEnumName( result ) );
         }
 
         [[nodiscard]] StorageVault  makeVault() const;

@@ -305,11 +305,11 @@ namespace sw
         // 대기 정책(`Config/Dev/DevConfig.json:_scenarioRun`)의 반복 실패 한도. 읽지 못하면 단계마다 읽기 오류로 끝낸다(`startStage`) — 그때 한도는 쓰이지 않는다
         // (읽기 오류에는 반복 열쇠가 없다). 1 은 그 자리를 채우는 값일 뿐이다.
         const expected<AutomationRunPolicy> runPolicy = AutomationRunPolicy::load();
-        _runPolicyError                               = runPolicy.has_value() ? string() : toString( runPolicy.error() );
+        _runPolicyError                               = runPolicy.has_value() ? string() : StringUtil::toString( runPolicy.error() );
         if ( runPolicy.has_value() )
             _maxShutdownLeakBytes = runPolicy->_maxShutdownLeakBytes;
         if ( scenarioList.has_value() == false && _runPolicyError.empty() )
-            _runPolicyError = toString( scenarioList.error() );
+            _runPolicyError = StringUtil::toString( scenarioList.error() );
         _pChain = make_unique<AutomationScenarioChain>();
         _pChain->begin( AutomationScenarioChain::splitList( scenarioArgument ), failurePolicy, runPolicy.has_value() ? runPolicy->_repeatedFailureLimit : 1u );
         if ( _pChain->isActive() == false )
@@ -487,7 +487,7 @@ namespace sw
                 if ( scene.has_value() )
                     _pRunner->requireStartScene( scene->_path );
                 else
-                    _pRunner->finish( AutomationRunResult::failedFormat( AutomationFailureType::LoadError, "<Launch> %#=%# does not name a scene: %#", kStartSceneVariable, startScene, toString( scene.error() ) ) );
+                    _pRunner->finish( AutomationRunResult::failedFormat( AutomationFailureType::LoadError, "<Launch> %#=%# does not name a scene: %#", kStartSceneVariable, startScene, StringUtil::toString( scene.error() ) ) );
             }
         }
     }
@@ -685,7 +685,7 @@ namespace sw
         {
             const string line = _pChain->describeStageEnd( stageIndex, runResult, stageName );
             // 건너뜀은 실패가 아니다 - 까닭과 등급(빌드 구성이면 Info, 환경 탓이면 Warning)은 실행기의 SKIP 줄이 이미 남겼다.
-            if ( isPassedOrSkipped( result ) )
+            if ( AutomationRunResult::isPassedOrSkipped( result ) )
                 SW_LOG_INFO_ID( "AutomationSessionSubsystem.ChainStageEnded", "[Scenario] %#", line.c_str() );
             else
                 SW_LOG_ERROR_ID( "AutomationSessionSubsystem.ChainStageFailed", "[Scenario] %#", line.c_str() );
@@ -700,7 +700,7 @@ namespace sw
         }
         if ( _pChain->isChain() )
         {
-            SW_LOG_INFO_ID( "AutomationSessionSubsystem.ChainStageFailedSkipped", "[Scenario] chain %# (%# stage(s), %# failed, %# skipped, %# not run)", getEnumName( _pChain->getFinalResult() ),
+            SW_LOG_INFO_ID( "AutomationSessionSubsystem.ChainStageFailedSkipped", "[Scenario] chain %# (%# stage(s), %# failed, %# skipped, %# not run)", EnumNameCache::getEnumName( _pChain->getFinalResult() ),
                             static_cast<uint32>( _pChain->getStageCount() ), static_cast<uint32>( _pChain->getFailedStageCount() ),
                             static_cast<uint32>( _pChain->getSkippedResultCount() ), static_cast<uint32>( _pChain->getSkippedStageCount() ) );
             // 체인 끝 표 — 진 단계마다 판정 값 한 줄(실행기의 끝 줄 · 보고와 같은 값이다).

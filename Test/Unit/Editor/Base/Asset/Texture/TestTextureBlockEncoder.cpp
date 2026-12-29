@@ -246,7 +246,7 @@ SW_TEST_CASE( TextureBlockEncoderTest, CookedVariantLoadsWithTheFamilyFormat )
     bytes[16] = 32;
     bytes[17] = 8;
 
-    const AbsolutePath root       = test::makeScratchPath( "TextureVariantCook" );
+    const AbsolutePath root       = test::TestRunner::makeScratchPath( "TextureVariantCook" );
     const AbsolutePath sourcePath = root.join( "Content/engine/raw/textures/odd.tga" );
     const AbsolutePath outputPath = root.join( "Content/engine/resource/textures/odd.astc.dds" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( sourcePath, bytes.data(), bytes.size() ).has_value() );
@@ -310,7 +310,7 @@ SW_TEST_CASE( TextureBlockEncoderTest, ImageVariantLeavesTheImageForTheBCImport 
     image._bytes[0]                = 0x10; // 첫 화소 R — BGRA 스위즐이 받은 이미지에 얹히면 B 자리로 간다
     const vector<uint8> beforeList = image._bytes;
 
-    const AbsolutePath root       = test::makeScratchPath( "TextureImageVariantCook" );
+    const AbsolutePath root       = test::TestRunner::makeScratchPath( "TextureImageVariantCook" );
     const AbsolutePath outputPath = root.join( "outfit_atlases/a/basecolor.astc.dds" );
     SW_REQUIRE_TRUE( FileUtil::ensureParentFolderExists( outputPath ).has_value() );
 
@@ -359,7 +359,7 @@ SW_TEST_CASE( TextureBlockEncoderTest, ImpostorAtlasVariantKeepsTheFrameMipChain
         mips.push_back( level.data() );
     }
 
-    const AbsolutePath root       = test::makeScratchPath( "TextureImpostorVariantCook" );
+    const AbsolutePath root       = test::TestRunner::makeScratchPath( "TextureImpostorVariantCook" );
     const AbsolutePath outputPath = root.join( "Content/engine/resource/models/tree/tree.impostor_albedo.etc2.dds" );
     SW_REQUIRE_TRUE( FileUtil::ensureParentFolderExists( outputPath ).has_value() );
     TextureFormatFamily family;
@@ -411,7 +411,7 @@ SW_TEST_CASE( TextureBlockEncoderTest, SRGBRuleVariantsCarryTheSRGBFormat )
     etc2._mask   = RHIFormat::EAC_R11_UNORM;
     etc2._hdr    = RHIFormat::R16G16B16A16_FLOAT;
 
-    const AbsolutePath root = test::makeScratchPath( "TextureSRGBVariantCook" );
+    const AbsolutePath root = test::TestRunner::makeScratchPath( "TextureSRGBVariantCook" );
     const auto         cook = [&]( const TextureFormatFamily& family, TextureImportFormat format, bool bSRGB ) -> uint32
     {
         TextureImportRule rule;

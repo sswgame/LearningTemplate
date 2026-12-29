@@ -208,7 +208,7 @@ namespace sw
 
     /**
      * @brief 로그 매크로의 서식(글자 상수)을 컴파일에서 대조합니다 — 자리표 수와 인자 수가 같고 맨 printf 변환(`%d` · `%s`)이 없어야 합니다.
-     * @details 매크로는 글자 상수를 그대로 받으므로 C++17 에서도 상수식으로 볼 수 있다. 실행 시점 검사(`FormatString::reportArgumentMismatch`)는 그 줄이 돌아야만 잡는다.
+     * @details 매크로는 글자 상수를 그대로 받으므로 C++17 에서도 상수식으로 볼 수 있다. 실행 시점 검사(`formatstring` 의 인자 수 대조)는 그 줄이 돌아야만 잡는다.
      *          언리얼이 `UE_LOG` 서식을 컴파일에서 보는 것과 같은 자리다.
      */
     struct LogFormatCheck
@@ -258,7 +258,7 @@ namespace sw::internal
         static SW_NOINLINE void writeFormattedLog( LogLevel level, const utf8* pTag, const source_location location, const utf8* pID, string_view format, Args&&... args ) noexcept
         {
             utf8 buffers[constant::buffer::kMax8192];
-            formatTruncated( buffers, constant::buffer::kMax8192, format, std::forward<Args>( args )... );
+            formatstring( buffers, constant::buffer::kMax8192, format, args... );
             Logger::writeLogGlobal( level, pTag, buffers, location, pID );
         }
 
@@ -272,7 +272,7 @@ namespace sw::internal
                                                        Args&&... args ) noexcept
         {
             utf8 messages[constant::buffer::kMax8192];
-            formatTruncated( messages, constant::buffer::kMax8192, format, std::forward<Args>( args )... );
+            formatstring( messages, constant::buffer::kMax8192, format, args... );
             return Logger::reportAssertFailure( pTag, pExpression, messages, location, pFunction );
         }
     };

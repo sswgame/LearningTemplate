@@ -244,7 +244,7 @@ namespace sw
 
     string CharacterEquipmentComponent::describeLastEnhance() const
     {
-        return string( getEnumName( _lastEnhance ) );
+        return string( EnumNameCache::getEnumName( _lastEnhance ) );
     }
 
     void CharacterEquipmentComponent::onRegister( GameObjectManager& manager )

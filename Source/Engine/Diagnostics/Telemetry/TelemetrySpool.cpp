@@ -221,7 +221,7 @@ namespace sw
     AbsolutePath TelemetrySpool::makeFilePathLocked( uint32 fileIndex ) const
     {
         StringBuilder<constant::buffer::kMax256> name;
-        name.appendFormat( "%#%#_%#%#", kFilePrefix, _context._sessionID.c_str(), Fmt( fileIndex, Format().width( 4 ).zeroPad() ), kExtension );
+        name.appendFormat( "%#%#_%04d%#", kFilePrefix, _context._sessionID.c_str(), fileIndex, kExtension );
         return _folder.join( name.view() );
     }
 

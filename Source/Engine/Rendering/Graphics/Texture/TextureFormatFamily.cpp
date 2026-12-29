@@ -52,7 +52,7 @@ namespace sw
                 }
                 const auto resolveFormat = [&]( const string& formatName, RHIFormat& outFormat )
                 {
-                    if ( const optional<RHIFormat> format = tryParseEnum<RHIFormat>( formatName ) )
+                    if ( const optional<RHIFormat> format = EnumNameCache::tryParseEnum<RHIFormat>( formatName ) )
                     {
                         // 묶음은 선형 형식만 적는다. sRGB 는 텍스처마다 임포트 규칙이 정해 쿠킹이 짝으로 바꾼다.
                         if ( RHIFormatInfo::isSRGB( *format ) )

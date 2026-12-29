@@ -96,7 +96,7 @@ SW_TEST_CHILD_ROLE( StaticRegistrationTest, DuplicateAutoRegisterChild )
  */
 SW_TEST_CASE( StaticRegistrationTest, DuplicateStaticRegistrationIsALoadErrorWithBothSites, ._pTags = "slow", ._timeout = Duration::fromSeconds( 180 ) )
 {
-    const test::ChildRunResult child = test::runChildRole( "StaticRegistrationTest.DuplicateAutoRegisterChild", {}, Duration::fromSeconds( 120 ) );
+    const test::ChildRunResult child = test::ChildRunResult::runChildRole( "StaticRegistrationTest.DuplicateAutoRegisterChild", {}, Duration::fromSeconds( 120 ) );
     SW_REQUIRE_TRUE_MSG( child._exitCode.has_value(), child.getOutputTail() );
     SW_EXPECT_TRUE_MSG( *child._exitCode == 0, child.getOutputTail() ); // 두 자리가 줄에 있는지는 자리를 아는 자식이 본다
     SW_EXPECT_TRUE_MSG( StringUtil::contains( child._output, "SW_REJECTED:" ), child.getOutputTail() );

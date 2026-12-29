@@ -37,7 +37,7 @@ namespace
         string                     _garbageFile{};
 
         explicit NetSecurityTestFiles( string_view caseName )
-            : _folder{ test::makeScratchPath( caseName ) }
+            : _folder{ test::TestRunner::makeScratchPath( caseName ) }
         {
             string       certificatePEM;
             SecretBuffer privateKeyPEM;

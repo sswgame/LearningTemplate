@@ -117,7 +117,7 @@ namespace sw
                 const expected<SequencePlayerComponent*> sequence = findSequence( context, params );
                 if ( sequence.has_value() == false )
                 {
-                    context.recordFailure( step, toString( sequence.error() ) );
+                    context.recordFailure( step, StringUtil::toString( sequence.error() ) );
                     return true;
                 }
                 SequencePlayerComponent* const pSequence = *sequence;
@@ -145,7 +145,7 @@ namespace sw
             {
                 const expected<SequencePlayerComponent*> sequence = findSequence( context, step.readValidatedProperties<AutomationSequenceStepParams>() );
                 if ( sequence.has_value() == false )
-                    context.recordFailure( step, toString( sequence.error() ) );
+                    context.recordFailure( step, StringUtil::toString( sequence.error() ) );
                 else if ( ( *sequence )->skipToEnd() == false )
                     context.recordFailure( step, "the sequence was not playing" );
                 return true;
@@ -162,7 +162,7 @@ namespace sw
                     waitingFor.appendFormat( "the sequence on '%#' to finish playing", params._object );
                 const AutomationStepReadiness hold = context.waitUntilReady( step, input, bDone, params._timeoutFrames.value_or( kDefaultSequenceTimeoutFrames ), waitingFor.view() );
                 if ( hold == AutomationStepReadiness::Run && sequence.has_value() == false )
-                    context.recordFailure( step, toString( sequence.error() ) );
+                    context.recordFailure( step, StringUtil::toString( sequence.error() ) );
                 else if ( hold == AutomationStepReadiness::Run && bDone == false )
                     context.recordFailure( step, "the sequence was still playing when the wait timed out" );
                 return hold;

@@ -161,7 +161,7 @@ namespace
         Subscription               _userSubscription;
 
         CascadeFixture()
-            : _folder{ test::makeScratchPath( "ReloadCascade" ) }
+            : _folder{ test::TestRunner::makeScratchPath( "ReloadCascade" ) }
             , _baseText{ "base" }
             , _events{}
             , _copiedDependencyNames{}

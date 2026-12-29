@@ -62,7 +62,7 @@ namespace sw
         static constexpr int32  kMaxPushNameSize = 64;
 
         PROPERTY( MaxCount = kMaxTypeNameSize )
-        string _pushEnum{}; ///< 알림 열거형의 정규 이름(`typeFullyQualifiedName<XxxPushName>`)
+        string _pushEnum{}; ///< 알림 열거형의 정규 이름(`ReflectTypeName::typeFullyQualifiedName<XxxPushName>`)
         PROPERTY( MaxCount = kMaxPushNameSize )
         string _pushName{}; ///< 알림 열거자 이름
         PROPERTY( MaxCount = kMaxTypeNameSize )
@@ -79,7 +79,7 @@ namespace sw
         [[nodiscard]] static bool tryMake( const AccountID accountID, const TPushName pushName, const TBody& body, OnlinePushRelay& outRelay )
         {
             static_assert( HasServerBusVersion<TBody>::value, "a relayed push body declares its semantic version as 'static constexpr uint32 kBusVersion'" );
-            const hashed_string pushEnum = typeFullyQualifiedName<TPushName>();
+            const hashed_string pushEnum = ReflectTypeName::typeFullyQualifiedName<TPushName>();
             const utf8*         pName    = EnumNameCache::findEnumName( pushEnum, static_cast<int64>( pushName ) );
             if ( pName == nullptr )
             {
@@ -124,7 +124,7 @@ namespace sw
          */
         template <typename TPush, typename TMessageTypes>
         OnlinePushRelayEntry( const utf8* pName, TPush, TMessageTypes, source_location site = source_location::current() )
-            : OnlinePushRelayEntry( pName, TPush::kType, static_cast<int64>( TPush::kName ), &typeFullyQualifiedName<typename TPush::PushType>, &getBodyFullyQualifiedName<typename TPush::Body>,
+            : OnlinePushRelayEntry( pName, TPush::kType, static_cast<int64>( TPush::kName ), &ReflectTypeName::typeFullyQualifiedName<typename TPush::PushType>, &getBodyFullyQualifiedName<typename TPush::Body>,
                                     &convertBody<TMessageTypes, typename TPush::Body>, site )
         {
             static_assert( HasServerBusVersion<typename TPush::Body>::value, "a relayed push body declares its semantic version as 'static constexpr uint32 kBusVersion'" );

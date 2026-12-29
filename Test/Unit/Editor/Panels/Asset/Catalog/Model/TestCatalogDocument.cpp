@@ -86,7 +86,7 @@ namespace
             SW_REQUIRE_FALSE( result.has_value() );
             SW_EXPECT_FALSE( parsed.isParsed() );
             SW_EXPECT_TRUE( parsed.getElements().empty() );
-            const string reason = toString( result.error() );
+            const string reason = StringUtil::toString( result.error() );
             SW_EXPECT_TRUE_MSG( reason.find( pExpectedError ) != string::npos, reason.c_str() );
         }
 

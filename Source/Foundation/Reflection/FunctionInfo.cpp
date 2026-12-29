@@ -119,7 +119,7 @@ namespace sw
         // 기본 인자가 있는지는 보이는 글(`hasDefaultValue`)이 정하고 값은 평가한 글이 준다 — 하나만 있으면 빠진 값이 조용히 "기본 생성" 이 된다.
         const bool bDisplayed = _defaultValue.empty() == false;
         if ( bDisplayed != ( desc._pDefaultArgument != nullptr ) )
-            reportFatalError( "함수 인자 '%#' 의 기본 인자 글과 평가한 값 가운데 하나만 있다 - 생성 코드(FunctionParameterDesc)는 둘을 함께 쓴다", _name );
+            FatalFormat::reportFatalError( "함수 인자 '%#' 의 기본 인자 글과 평가한 값 가운데 하나만 있다 - 생성 코드(FunctionParameterDesc)는 둘을 함께 쓴다", _name );
     }
 
     EventInfo::EventInfo( const EventDesc& desc )

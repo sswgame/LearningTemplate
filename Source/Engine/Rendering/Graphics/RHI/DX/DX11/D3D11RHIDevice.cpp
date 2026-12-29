@@ -236,7 +236,7 @@ namespace sw
         desc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
         // `ID3D11Device::CreateBuffer` 는 free-threaded 라 병렬 기록 중에 만들어도 된다.
         // 스레드마다 자기 상태의 버퍼를 만들 뿐, 공유 테이블을 건드리지 않는다.
-        if ( isHrSuccess( _device->CreateBuffer( &desc, nullptr, buffer.GetAddressOf() ), "CreateBuffer" ) == false )
+        if ( D3DInfoQueueUtil::isHrSuccess( _device->CreateBuffer( &desc, nullptr, buffer.GetAddressOf() ), "CreateBuffer" ) == false )
         {
             SW_LOG_ERROR_ID( "D3D11.FailedCreateRootConstant", "Failed to create root-constant cbuffer." );
             return false;
@@ -274,7 +274,7 @@ namespace sw
     {
         // 뷰를 만들지 못한 버퍼는 등록하지 않는다 — 뷰 없이 등록하면 셰이더가 그 버퍼를 조용히 0 으로 읽는다.
         Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> srv;
-        if ( buffer == nullptr || isHrSuccess( _device->CreateShaderResourceView( buffer.Get(), &srvDesc, srv.GetAddressOf() ), "CreateShaderResourceView (buffer)" ) == false )
+        if ( buffer == nullptr || D3DInfoQueueUtil::isHrSuccess( _device->CreateShaderResourceView( buffer.Get(), &srvDesc, srv.GetAddressOf() ), "CreateShaderResourceView (buffer)" ) == false )
             return nullptr;
         return storeBuffer( std::move( buffer ), std::move( srv ) );
     }
@@ -582,10 +582,10 @@ namespace sw
         {
             D3D11_QUERY_DESC eventDesc{};
             eventDesc.Query              = D3D11_QUERY_EVENT;
-            bool bCompletionQueriesReady = isHrSuccess( _device->CreateQuery( &eventDesc, _idleQuery.GetAddressOf() ), "CreateQuery" );
+            bool bCompletionQueriesReady = D3DInfoQueueUtil::isHrSuccess( _device->CreateQuery( &eventDesc, _idleQuery.GetAddressOf() ), "CreateQuery" );
             for ( Microsoft::WRL::ComPtr<ID3D11Query>& frameDoneQuery : _frameDoneQueries )
             {
-                bCompletionQueriesReady = bCompletionQueriesReady && isHrSuccess( _device->CreateQuery( &eventDesc, frameDoneQuery.GetAddressOf() ), "CreateQuery" );
+                bCompletionQueriesReady = bCompletionQueriesReady && D3DInfoQueueUtil::isHrSuccess( _device->CreateQuery( &eventDesc, frameDoneQuery.GetAddressOf() ), "CreateQuery" );
             }
             if ( bCompletionQueriesReady == false )
             {
@@ -623,7 +623,7 @@ namespace sw
                 return false;
             }
             const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
-            if ( isHrSuccess( context->QueryInterface( IID_PPV_ARGS( _immediateContext1.GetAddressOf() ) ), "QueryInterface (immediate ID3D11DeviceContext1)" ) == false )
+            if ( D3DInfoQueueUtil::isHrSuccess( context->QueryInterface( IID_PPV_ARGS( _immediateContext1.GetAddressOf() ) ), "QueryInterface (immediate ID3D11DeviceContext1)" ) == false )
                 return false;
         }
 
@@ -656,7 +656,7 @@ namespace sw
                 staticDesc.MinLOD         = 0.0f;
                 staticDesc.MaxLOD         = D3D11_FLOAT32_MAX;
                 // 정적 샘플러는 셰이더가 번호로 고르는 필수 세트다. 빠지면 그 샘플러로 읽는 텍스처가 조용히 검정이 되므로 초기화를 실패시킨다.
-                if ( isHrSuccess( _device->CreateSamplerState( &staticDesc, _staticSamplers[samplerIndex].GetAddressOf() ), "CreateSamplerState" ) == false )
+                if ( D3DInfoQueueUtil::isHrSuccess( _device->CreateSamplerState( &staticDesc, _staticSamplers[samplerIndex].GetAddressOf() ), "CreateSamplerState" ) == false )
                 {
                     SW_LOG_ERROR_ID( "D3D11.CreateSamplerStateFailedStaticSampler", "CreateSamplerState failed for static sampler %#.", samplerIndex );
                     return false;
@@ -871,7 +871,7 @@ namespace sw
         {
             D3D11_QUERY_DESC timestampQueryDesc{};
             timestampQueryDesc.Query = D3D11_QUERY_TIMESTAMP;
-            if ( isHrSuccess( _device->CreateQuery( &timestampQueryDesc, &_clockQuery ), "CreateQuery" ) == false )
+            if ( D3DInfoQueueUtil::isHrSuccess( _device->CreateQuery( &timestampQueryDesc, &_clockQuery ), "CreateQuery" ) == false )
                 return false;
         }
 
@@ -917,11 +917,11 @@ namespace sw
 
         for ( D3D11TimestampFrame& frame : _timestampFrames )
         {
-            if ( isHrSuccess( _device->CreateQuery( &disjointDesc, &frame._disjoint ), "CreateQuery" ) == false )
+            if ( D3DInfoQueueUtil::isHrSuccess( _device->CreateQuery( &disjointDesc, &frame._disjoint ), "CreateQuery" ) == false )
                 return;
             for ( Microsoft::WRL::ComPtr<ID3D11Query>& query : frame._queries )
             {
-                if ( isHrSuccess( _device->CreateQuery( &timestampQueryDesc, &query ), "CreateQuery" ) == false )
+                if ( D3DInfoQueueUtil::isHrSuccess( _device->CreateQuery( &timestampQueryDesc, &query ), "CreateQuery" ) == false )
                     return;
             }
         }
@@ -1141,7 +1141,7 @@ namespace sw
         D3D11_QUERY_DESC eventDesc{};
         eventDesc.Query = D3D11_QUERY_EVENT;
         Microsoft::WRL::ComPtr<ID3D11Query> query;
-        if ( isHrSuccess( _device->CreateQuery( &eventDesc, query.GetAddressOf() ), "CreateQuery" ) == false )
+        if ( D3DInfoQueueUtil::isHrSuccess( _device->CreateQuery( &eventDesc, query.GetAddressOf() ), "CreateQuery" ) == false )
         {
             SW_LOG_ERROR_ID( "D3D11.AcquireTransferQueryFailedCreateEvent", "allocateTransferQuery: failed to create the event query that marks a transfer's end" );
             return nullptr;

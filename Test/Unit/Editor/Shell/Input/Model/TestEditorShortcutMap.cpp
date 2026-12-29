@@ -67,7 +67,7 @@ SW_TEST_CASE( EditorShortcutMapTest, FocusedPanelCommandWinsOverGlobal )
     InputMap&                               map = shortcuts.getInputMap();
     const hashed_string                     globalLayer{ EditorShortcutMap::kGlobalLayer };
     fixed_string<constant::buffer::kMax256> layerName;
-    formatTruncated( layerName, "%#hierarchy", EditorShortcutMap::kPanelLayerPrefix );
+    formatstring( layerName, "%#hierarchy", EditorShortcutMap::kPanelLayerPrefix );
     const hashed_string panelLayer{ layerName.c_str() };
     map.setInputSubsystem( &input );
     map.setKeyboardFocusIgnored( true );
@@ -100,11 +100,11 @@ SW_TEST_CASE( EditorShortcutMapTest, FocusedPanelCommandWinsOverGlobal )
 SW_TEST_CASE( EditorShortcutMapTest, ActionMismatchesNameTyposAndMissingCodeActions )
 {
     // 명령의 액션도 코드 액션도 아닌 줄(오타)과, 입력 맵에 없는 코드 액션을 모은다 — 에디터가 명령 표를 맞출 때 오류로 낸다.
-    const utf8* const     pFlyForward = editorinput::getActionName( EditorInputAction::ViewportFlyForward );
+    const utf8* const     pFlyForward = EditorShortcutMap::getActionName( EditorInputAction::ViewportFlyForward );
     vector<hashed_string> mapActions{ hashed_string( "cmd.undo" ), hashed_string( "cmd.undoo" ), hashed_string( pFlyForward ) };
     for ( uint32 slot = 0; slot < editorinput::kViewportBookmarkCount; ++slot )
     {
-        mapActions.push_back( hashed_string( editorinput::getActionName( editorinput::getViewportBookmarkAction( slot ) ) ) );
+        mapActions.push_back( hashed_string( EditorShortcutMap::getActionName( EditorShortcutMap::getViewportBookmarkAction( slot ) ) ) );
     }
     const vector<EditorCommandDesc> commands{ EditorShortcutMapTestInternal::makeCommand( "edit.undo", "cmd.undo" ) };
 
@@ -132,10 +132,10 @@ SW_TEST_CASE( EditorShortcutMapTest, CodeActionReadsInternedName )
     map.setInputSubsystem( &input );
     map.setKeyboardFocusIgnored( true );
     map.registerLayer( globalLayer, 0, true );
-    const hashed_string setBookmark3{ editorinput::getActionName( editorinput::getViewportSetBookmarkAction( 2 ) ) };
+    const hashed_string setBookmark3{ EditorShortcutMap::getActionName( EditorShortcutMap::getViewportSetBookmarkAction( 2 ) ) };
     map.createAction( setBookmark3 );
     map.bind( setBookmark3, Key::Delete, ActionTrigger::Pressed, globalLayer );
-    const hashed_string flyUp{ editorinput::getActionName( EditorInputAction::ViewportFlyUp ) };
+    const hashed_string flyUp{ EditorShortcutMap::getActionName( EditorInputAction::ViewportFlyUp ) };
     map.createAction( flyUp );
     map.bind( flyUp, Key::Insert, ActionTrigger::Pressed, globalLayer );
 

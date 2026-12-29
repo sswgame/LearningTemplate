@@ -85,7 +85,7 @@ namespace sw
         if ( bFirst )
         {
             SW_LOG_ERROR_ID( "RHI.BindlessIndexDead", "[BindlessIndex] pass '%#' field '%#'[%#] = %# is not a live %# slot — the shader would read a freed or never-written descriptor",
-                             Internal::getPassLabel( passName ), Internal::getFieldLabel( fieldName ), element, index.getValue(), getEnumName( space ) );
+                             Internal::getPassLabel( passName ), Internal::getFieldLabel( fieldName ), element, index.getValue(), EnumNameCache::getEnumName( space ) );
         }
         return false;
     }

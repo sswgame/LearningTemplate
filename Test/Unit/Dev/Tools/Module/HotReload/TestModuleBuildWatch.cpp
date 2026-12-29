@@ -32,7 +32,7 @@ namespace
         { return unique_ptr<FileWatcher>{ make_unique<FakeFileWatcher>( _openList ) }; } ),
                           makePolicy() }
             , _buildWatch{ _fileWatch }
-            , _moduleFolder{ test::makeScratchPath( folderName ) }
+            , _moduleFolder{ test::TestRunner::makeScratchPath( folderName ) }
         {
         }
 

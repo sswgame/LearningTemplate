@@ -1614,7 +1614,7 @@ namespace sw
 
             ServiceReport report;
             report._category   = "appeal";
-            report._reason     = getEnumText( type );
+            report._reason     = EnumNameCache::getEnumText( type );
             report._reporterID = accountID;
             report._targetID   = accountID;
             report._created    = now;

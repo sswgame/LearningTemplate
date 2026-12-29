@@ -112,7 +112,7 @@ namespace sw::editor
                                 if ( testState.hasPhaseTimedOut( stepIndex ) )
                                 {
                                     fixed_string<constant::buffer::kMax512> text;
-                                    formatTruncated( text, "the self test folder listing never arrived (entries %#, refresh pending %#, import busy %#, folder %#)", pPanel->getEntryCount(),
+                                    formatstring( text, "the self test folder listing never arrived (entries %#, refresh pending %#, import busy %#, folder %#)", pPanel->getEntryCount(),
                                                   pPanel->isFolderRefreshPending(), bImportBusy, testState._folderAbs.str() );
                                     (void)context.expect( false, text.c_str() );
                                     testState.enterPhase( kPhaseCleanup, stepIndex );

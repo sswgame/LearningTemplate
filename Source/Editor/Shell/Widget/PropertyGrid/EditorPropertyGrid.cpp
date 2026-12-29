@@ -620,7 +620,7 @@ namespace sw::editor
         string                            label;
         const EditorInputActionSubsystem* pInputActions = findInEditorScope<EditorInputActionSubsystem>();
         if ( pInputActions != nullptr )
-            pInputActions->getShortcuts().formatShortcutLabel( editorinput::getActionName( action ), label );
+            pInputActions->getShortcuts().formatShortcutLabel( EditorShortcutMap::getActionName( action ), label );
         return label;
     }
 
@@ -1098,9 +1098,9 @@ namespace sw::editor
             const FunctionParameterInfo&           parameter = method._parameters[paramIndex];
             fixed_string<constant::buffer::kMax64> label;
             if ( parameter._name.empty() )
-                formatTruncated( label, "arg%# (%#)", paramIndex, parameter._typeName.c_str() );
+                formatstring( label, "arg%# (%#)", paramIndex, parameter._typeName.c_str() );
             else
-                formatTruncated( label, "%# (%#)", parameter._name.c_str(), parameter._typeName.c_str() );
+                formatstring( label, "%# (%#)", parameter._name.c_str(), parameter._typeName.c_str() );
             PropertyDrawerSubsystem::drawMethodArgumentSlot( label.c_str(), inoutSlots[paramIndex], parameter, _model, _methodArgumentChoices, _methodArgumentTagCombo );
             if ( EditorAutomationTags::isEnabled() )
             {

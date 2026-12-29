@@ -209,8 +209,8 @@ SW_TEST_CASE( ReplayRawInputTrackTest, UnplayableEventsAreRefused )
 /** @brief [ReplayRawInputTrackTest] 저장 → 읽기 → 저장이 같은 바이트다 - Input Map Editor 의 녹화 Save · Load 왕복(편집기 저장 왕복 시나리오의 녹화 몫) */
 SW_TEST_CASE( ReplayRawInputTrackTest, SaveLoadSaveKeepsBytes )
 {
-    const AbsolutePath        firstPath  = test::makeScratchPath( "first.swreplay" );
-    const AbsolutePath        secondPath = test::makeScratchPath( "second.swreplay" );
+    const AbsolutePath        firstPath  = test::TestRunner::makeScratchPath( "first.swreplay" );
+    const AbsolutePath        secondPath = test::TestRunner::makeScratchPath( "second.swreplay" );
     const ReplayRawInputTrack track      = makeThreeFrameTrack();
     SW_REQUIRE_TRUE( track.saveToFile( firstPath ) );
 
@@ -232,7 +232,7 @@ SW_TEST_CASE( ReplayRawInputTrackTest, FileFromOtherBuildPlaysAndBrokenFileIsRef
     SW_EXPECT_LOG( "Replay.RawInputOtherBuild" );
     SW_EXPECT_LOG( "Replay.FileMissing" ); // 읽기가 `ReplayFile::readFile` 의 크기 검사 경계를 지난다(통째로 읽지 않는다)
     SW_EXPECT_LOG( "Format.HeadRefused" );
-    const AbsolutePath        path      = test::makeScratchPath( "otherbuild.swreplay" );
+    const AbsolutePath        path      = test::TestRunner::makeScratchPath( "otherbuild.swreplay" );
     const ReplayRawInputTrack source    = makeThreeFrameTrack();
     const optional<uint64>    thisBuild = ModuleRegistrationHostSubsystem::findThisBuildID();
     SW_REQUIRE_TRUE( thisBuild.has_value() );
@@ -246,7 +246,7 @@ SW_TEST_CASE( ReplayRawInputTrackTest, FileFromOtherBuildPlaysAndBrokenFileIsRef
     SW_REQUIRE_TRUE( loaded.loadFromFile( path ) );
     SW_EXPECT_TRUE( isSameFrames( source, loaded ) );
 
-    SW_EXPECT_FALSE( loaded.loadFromFile( test::makeScratchPath( "nothing.swreplay" ) ) );
+    SW_EXPECT_FALSE( loaded.loadFromFile( test::TestRunner::makeScratchPath( "nothing.swreplay" ) ) );
     bytes[0] = 'X';
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, bytes.data(), bytes.size() ).has_value() );
     SW_EXPECT_FALSE( loaded.loadFromFile( path ) );
@@ -257,7 +257,7 @@ SW_TEST_CASE( ReplayRawInputTrackTest, FileFromOtherBuildPlaysAndBrokenFileIsRef
 SW_TEST_CASE( ReplayRawInputTrackTest, WebRefusesToSave )
 {
     SW_EXPECT_LOG( "Replay.NoBuildID" );
-    SW_EXPECT_FALSE( makeThreeFrameTrack().saveToFile( test::makeScratchPath( "web.swreplay" ) ) );
+    SW_EXPECT_FALSE( makeThreeFrameTrack().saveToFile( test::TestRunner::makeScratchPath( "web.swreplay" ) ) );
 }
 #else
     #error "Unsupported platform"

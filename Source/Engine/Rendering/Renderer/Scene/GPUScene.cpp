@@ -206,7 +206,7 @@ namespace sw
         SW_PROFILE_SCOPE( "RT.GPUScene.batchTables" );
         // meshlet 일은 압축 구간보다 먼저 정한다 — 맡은 배치는 구간에서 뺀다(`collectCompactSegments`).
         RHISubmitResult tablesResult = rebuildMeshletJobs( phase );
-        tablesResult                 = mergeSubmitResults( tablesResult, uploadBatchTable( phase, argsCount ) );
+        tablesResult                 = RHIBusyRetry::mergeSubmitResults( tablesResult, uploadBatchTable( phase, argsCount ) );
         // 컴퓨트가 개수를 만들려면 가시 목록과 배치 구간이 둘 다 있어야 한다. 하나라도 없으면 개수를
         // 0 으로 올리면 안 된다. 컬링이 못 도는데 개수가 0 이면 그 프레임은 아무것도 안 그려진다.
         // 그래서 "요청했다"(_bGPUIndirectCountsRequested)와 "실제로 된다"(_bGPUFillsIndirectCounts)를 나눠 둔다.
@@ -219,7 +219,7 @@ namespace sw
         }
         populateIndirectCommands( argsCount );
         refreshCPUFilteredSlotLists( phase );
-        tablesResult = mergeSubmitResults( tablesResult, uploadIndirectArgs( phase, argsCount ) );
+        tablesResult = RHIBusyRetry::mergeSubmitResults( tablesResult, uploadIndirectArgs( phase, argsCount ) );
         // meshlet 구간까지 담는 인자 버퍼를 못 만들었으면 그 배치들은 배치 단위 인자로 그린다.
         if ( _cullArgs._capacityElements < getMeshletArgsBase( GPUMeshletCulling::kViewCount ) )
         {
@@ -235,7 +235,7 @@ namespace sw
             _meshletCulling.clear();
             applyMeshletJobs();
             refreshCPUFilteredSlotLists( phase );
-            tablesResult = mergeSubmitResults( tablesResult, uploadCPUIndirectCounts( pDevice ) );
+            tablesResult = RHIBusyRetry::mergeSubmitResults( tablesResult, uploadCPUIndirectCounts( pDevice ) );
         }
         // 컬링이 도는 프레임은 슬롯마다의 가시 구간을 시작 인스턴스로 건너뛰므로 스트림이 마지막 슬롯의 그리는 칸 끝까지다(`fillSlotArgs` — 성긴 칸 · 블록 칸은 그리지 않는다).
         // 컬링이 없으면 거는 목록의 길이다.
@@ -1313,7 +1313,7 @@ namespace sw
             {
                 if ( group._entries.empty() )
                     continue;
-                result = mergeSubmitResults( result, uploadMaterialGroup( phase, group ) );
+                result = RHIBusyRetry::mergeSubmitResults( result, uploadMaterialGroup( phase, group ) );
             }
             if ( result == RHISubmitResult::Accepted )
                 _pUploadedMaterialGroups = std::move( pGroups );

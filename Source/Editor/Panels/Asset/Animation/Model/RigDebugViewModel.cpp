@@ -405,7 +405,7 @@ namespace sw::editor
         const expected<string> itemXML = RigSaveParams::makeNodeXML( editor::getSubsystem<RigNodeRegistrySubsystem>(), templateParams );
         if ( itemXML.has_value() == false )
         {
-            _status = toString( itemXML.error() );
+            _status = StringUtil::toString( itemXML.error() );
             return;
         }
         RigSaveParams params;

@@ -86,7 +86,7 @@ namespace sw::editor
                     if ( hit == EditorTagHit::Missing )
                         what = "the probe button left no mark";
                     else
-                        formatTruncated( what, "the probe button is covered by window '%#'", coverName );
+                        formatstring( what, "the probe button is covered by window '%#'", coverName );
                     (void)context.expect( false, what.c_str() );
                     EditorAutomationInput::moveMouseAway();
                     return test::TestStep::Done;

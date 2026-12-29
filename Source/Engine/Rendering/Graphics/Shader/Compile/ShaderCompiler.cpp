@@ -379,7 +379,7 @@ namespace sw
             /** @brief 오류 글로 실패 결과를 채웁니다. */
             static void setError( const Error& error, ShaderCompileResult& outResult )
             {
-                outResult._errorMessage = toString( error );
+                outResult._errorMessage = StringUtil::toString( error );
             }
 
             /** @brief 컴파일러가 바이트코드를 내지 못한 호출 @p runResult 의 오류를 남깁니다. */
@@ -1060,7 +1060,7 @@ namespace sw
             ShaderMacroDefine                       maskDefine;
             StringBuilder<constant::buffer::kMax32> maskValueBuilder;
             maskValueBuilder.appendFormat( "%#u", LightTypeTable::computeTypeMask( ability ) );
-            maskDefine._name  = getEnumText( ability ); // 매크로 이름은 열거자 옆 글이다(`LightFeatureFlags`)
+            maskDefine._name  = EnumNameCache::getEnumText( ability ); // 매크로 이름은 열거자 옆 글이다(`LightFeatureFlags`)
             maskDefine._value = maskValueBuilder.toString();
             inoutList.push_back( std::move( maskDefine ) );
         }

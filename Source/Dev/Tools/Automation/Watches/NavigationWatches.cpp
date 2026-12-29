@@ -54,7 +54,7 @@ namespace sw
                 const expected<const GameObject*> end = AutomationTarget::find( query._pManager, query._key );
                 if ( end.has_value() == false )
                 {
-                    outValue.setText( toString( end.error() ) );
+                    outValue.setText( StringUtil::toString( end.error() ) );
                     return false;
                 }
                 const SceneComponent* pFrom   = pStart->getPrimarySceneComponent();

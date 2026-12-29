@@ -50,7 +50,7 @@ namespace sw
                 const AbilityActivationResult result = pAbility->tryActivateAbility( handle );
                 if ( result == AbilityActivationResult::Activated )
                     return DevCommandReply::okFormat( "ability.activate -> activated %#", arguments[0] );
-                return DevCommandReply::okFormat( "ability.activate -> rejected %# (result %#)", arguments[0], getEnumName( result ) );
+                return DevCommandReply::okFormat( "ability.activate -> rejected %# (result %#)", arguments[0], EnumNameCache::getEnumName( result ) );
             }
         };
     } // namespace

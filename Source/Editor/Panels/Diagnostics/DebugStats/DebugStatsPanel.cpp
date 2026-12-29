@@ -99,7 +99,7 @@ namespace sw::editor
         if ( _viewState._graphs.empty() )
             return;
         fixed_string<constant::buffer::kMax256> overlay;
-        formatTruncated( overlay, "%# min %.2f avg %.2f max %.2f", _viewState._graphTitle.c_str(), _viewState._graphMin, _viewState._graphAverage, _viewState._graphMax );
+        formatstring( overlay, "%# min %.2f avg %.2f max %.2f", _viewState._graphTitle.c_str(), _viewState._graphMin, _viewState._graphAverage, _viewState._graphMax );
         const float32    height = EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, DebugStatsPanelInternal::kGraphLines ) ).y;
         const float32    top    = _viewState._graphMax > 0.0f ? _viewState._graphMax : 1.0f;
         const EditorSize size{ EditorWidth::fill(), EditorHeight::measured( height ) };

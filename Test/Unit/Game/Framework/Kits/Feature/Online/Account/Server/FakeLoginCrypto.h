@@ -71,7 +71,7 @@ namespace sw::test
         bool tryComputePasswordHash( string_view password, const uint8* pSalt, int32 saltSize, const NetPasswordHashParams& params, uint8* pOut, int32 outSize ) override
         {
             (void)params;
-            (void)waitUntil( [this]() { return _bHeld.load( std::memory_order_acquire ) == false; }, kHashWait );
+            (void)TestRunner::waitUntil( [this]() { return _bHeld.load( std::memory_order_acquire ) == false; }, kHashWait );
             if ( TaskSubsystem::isOnPoolWorkerThread() == false )
                 _offWorkerCount.fetch_add( 1, std::memory_order_relaxed );
             _callCount.fetch_add( 1, std::memory_order_relaxed );
@@ -118,7 +118,7 @@ namespace sw::test
          */
         [[nodiscard]] static bool waitForPasswordHashes( TaskSubsystem& taskManager, Duration timeout )
         {
-            return waitUntil( [&taskManager]()
+            return TestRunner::waitUntil( [&taskManager]()
             { return taskManager.getActiveTaskCount() == 0; }, timeout );
         }
     };

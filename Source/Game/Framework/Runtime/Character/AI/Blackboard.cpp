@@ -32,15 +32,15 @@ namespace sw
             static float32 computeVector( const BlackboardValue& value ) { return value._vector.getLength(); }
             static float32 computeObject( const BlackboardValue& value ) { return value._object != 0 ? 1.0f : 0.0f; }
 
-            static void formatNone( const BlackboardValue&, fixed_string<constant::buffer::kMax128>& outText ) { formatTruncated( outText, "-" ); }
-            static void formatFloat( const BlackboardValue& value, fixed_string<constant::buffer::kMax128>& outText ) { formatTruncated( outText, "%#", value._float ); }
-            static void formatInt( const BlackboardValue& value, fixed_string<constant::buffer::kMax128>& outText ) { formatTruncated( outText, "%#", value._int ); }
-            static void formatBool( const BlackboardValue& value, fixed_string<constant::buffer::kMax128>& outText ) { formatTruncated( outText, "%#", value._int != 0 ? "true" : "false" ); }
+            static void formatNone( const BlackboardValue&, fixed_string<constant::buffer::kMax128>& outText ) { formatstring( outText, "-" ); }
+            static void formatFloat( const BlackboardValue& value, fixed_string<constant::buffer::kMax128>& outText ) { formatstring( outText, "%#", value._float ); }
+            static void formatInt( const BlackboardValue& value, fixed_string<constant::buffer::kMax128>& outText ) { formatstring( outText, "%#", value._int ); }
+            static void formatBool( const BlackboardValue& value, fixed_string<constant::buffer::kMax128>& outText ) { formatstring( outText, "%#", value._int != 0 ? "true" : "false" ); }
             static void formatVector( const BlackboardValue& value, fixed_string<constant::buffer::kMax128>& outText )
             {
-                formatTruncated( outText, "(%#, %#, %#)", value._vector._x, value._vector._y, value._vector._z );
+                formatstring( outText, "(%#, %#, %#)", value._vector._x, value._vector._y, value._vector._z );
             }
-            static void formatObject( const BlackboardValue& value, fixed_string<constant::buffer::kMax128>& outText ) { formatTruncated( outText, "#%#", value._object ); }
+            static void formatObject( const BlackboardValue& value, fixed_string<constant::buffer::kMax128>& outText ) { formatstring( outText, "#%#", value._object ); }
 
             static void serializeNone( StateIO&, BlackboardValue&, const WorldOrigin& ) {}
             static void serializeFloat( StateIO& io, BlackboardValue& inoutValue, const WorldOrigin& ) { io.value( inoutValue._float ); }

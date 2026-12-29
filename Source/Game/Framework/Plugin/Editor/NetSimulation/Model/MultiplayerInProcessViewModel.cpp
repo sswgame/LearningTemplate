@@ -64,7 +64,7 @@ namespace sw::editor
         _lastError.clear();
         const expected<void> started = session.start( settings ); // 성공하면 첫 클라이언트가 입력 초점을 받는다
         if ( started.has_value() == false )
-            _lastError = toString( started.error() );
+            _lastError = StringUtil::toString( started.error() );
     }
 
     void MultiplayerInProcessViewModel::stop()

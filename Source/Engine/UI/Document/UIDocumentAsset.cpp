@@ -277,7 +277,7 @@ namespace sw
                 unique_ptr<Widget> failInstantiateFormat( const UIDocumentAsset& document, const UIDocumentNode& node, string_view format, Args&&... args ) const
                 {
                     fixed_string<constant::buffer::kMax256> message;
-                    formatTruncated( message, format, std::forward<Args>( args )... );
+                    formatstring( message, format, std::forward<Args>( args )... );
                     return failInstantiate( document, node, message );
                 }
 
@@ -317,7 +317,7 @@ namespace sw
                     vector<SchemaOrphanValue>               orphans;
                     const SerializeReadResult               result = XMLSerializer::deserialize( widget.get(), *pType, node._propertyXML, SerializeReadParams::soft( orphans ) )._result;
                     fixed_string<constant::buffer::kMax256> what;
-                    formatTruncated( what, "'%#'", node._typeName.c_str() );
+                    formatstring( what, "'%#'", node._typeName.c_str() );
                     const string problem = describeSoftReadProblem( what, result, orphans );
                     if ( problem.empty() == false )
                     {
@@ -336,7 +336,7 @@ namespace sw
                         _pOutBindings->push_back( std::move( instanceBinding ) );
                     }
 
-                    PanelWidget* pPanel = castTo<PanelWidget>( widget.get() );
+                    PanelWidget* pPanel = TypeCastUtil::castTo<PanelWidget>( widget.get() );
                     if ( node._fragment.empty() == false )
                     {
                         if ( pPanel == nullptr )

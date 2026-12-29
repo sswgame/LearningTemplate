@@ -59,7 +59,7 @@ namespace
             : _screen{ desc, make_unique<CanvasPanel>() }
             , _pLeaf{ nullptr }
         {
-            _pLeaf = &UITestUtil::addLeaf( *castTo<PanelWidget>( _screen.getTree().getRoot() ), float2{ 10.0f, 10.0f } );
+            _pLeaf = &UITestUtil::addLeaf( *TypeCastUtil::castTo<PanelWidget>( _screen.getTree().getRoot() ), float2{ 10.0f, 10.0f } );
         }
     };
 } // namespace

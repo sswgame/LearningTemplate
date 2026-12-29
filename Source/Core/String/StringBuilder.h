@@ -174,7 +174,7 @@ namespace sw
 
             // 모자라면 같은 인자 팩을 한 번 더 넘기므로 forward 하지 않는다(옮긴 인자는 두 번째에 빈 값이 된다).
             // 첫 쓰기가 다 쓰는 데 드는 길이를 알려 주므로 그만큼 늘려 한 번만 다시 쓴다(언리얼 `TStringBuilder::Appendf` 는 두 배씩 늘려 되풀이한다).
-            const FormatResult result = formatInto( _pBuffer + _length, _capacity - _length, format, args... );
+            const FormatResult result = formatstring( _pBuffer + _length, _capacity - _length, format, args... );
             if ( result.isTruncated() == false )
             {
                 _length += result.getLength();
@@ -183,7 +183,7 @@ namespace sw
 
             // 글 인자가 자기 `view()` 일 수 있다. 옛 힙 버퍼는 다시 쓴 뒤에 놓는다(`append( string_view )` 의 다시 가리키기와 같은 까닭).
             const MemoryBlock  previousBuffer = growCapacity( static_cast<size_t>( _length ) + result.getRequiredLength() + 1 );
-            const FormatResult retried        = formatInto( _pBuffer + _length, _capacity - _length, format, args... );
+            const FormatResult retried        = formatstring( _pBuffer + _length, _capacity - _length, format, args... );
             _length += retried.getLength();
             return *this;
         }

@@ -157,9 +157,9 @@ namespace sw
         const ControllerComponent* pController = manager.resolveComponent( pawn.getController() );
         if ( pController == nullptr )
             return PawnControllerType::None;
-        if ( isA<PlayerControllerComponent>( pController ) )
+        if ( TypeCastUtil::isA<PlayerControllerComponent>( pController ) )
             return PawnControllerType::Player;
-        if ( isA<AIControllerComponent>( pController ) )
+        if ( TypeCastUtil::isA<AIControllerComponent>( pController ) )
             return PawnControllerType::AI;
         return PawnControllerType::Other;
     }
@@ -175,7 +175,7 @@ namespace sw
     bool ControlSystem::isLocallyControlled( const GameObjectManager& manager, const PawnComponent& pawn )
     {
         const ControllerComponent* pController = manager.resolveComponent( pawn.getController() );
-        return pController != nullptr && pawn.getInputPeer() == 0 && isA<PlayerControllerComponent>( pController );
+        return pController != nullptr && pawn.getInputPeer() == 0 && TypeCastUtil::isA<PlayerControllerComponent>( pController );
     }
 
     bool ControlSystem::returnPawnToPlayer( GameObjectManager& manager, PawnComponent& pawn, GameObjectHandle autoPlayObject )

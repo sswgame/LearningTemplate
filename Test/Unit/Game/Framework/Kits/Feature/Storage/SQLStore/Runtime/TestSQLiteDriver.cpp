@@ -42,7 +42,7 @@ namespace
 SW_TEST_CASE( SQLDriverRegistryTest, UnknownNameExplainsWhatIsAvailable )
 {
     string error;
-    error = test::describeError( SQLDriverRegistry::findDriver( "no_such_driver" ) );
+    error = test::TestRunner::describeError( SQLDriverRegistry::findDriver( "no_such_driver" ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.find( "no_such_driver" ) != string::npos );
     SW_EXPECT_TRUE( error.find( "sqlite" ) != string::npos ); // 있는 드라이버를 알려 준다 — 다른 드라이버로 대신하지 않는다
@@ -257,19 +257,19 @@ SW_TEST_CASE( SQLiteDriverTest, OpenFailuresExplainAndLeaveNoConnection )
     ISQLDriver* pDriver = SQLiteDriverTestUtil::findDriver();
     SW_REQUIRE_NOT_NULL( pDriver );
     string error;
-    error = test::describeError( pDriver->openConnection( "", "" ) );
+    error = test::TestRunner::describeError( pDriver->openConnection( "", "" ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.empty() == false );
 
     error.clear();
-    const AbsolutePath garbagePath = test::makeScratchPath( "not_a_database.db" );
+    const AbsolutePath garbagePath = test::TestRunner::makeScratchPath( "not_a_database.db" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( garbagePath, "this file is long enough that SQLite reads a header from it and refuses it as not a database at all." ).has_value() );
-    error = test::describeError( pDriver->openConnection( garbagePath.str(), "" ) ); // 설정 문장이 파일 머리를 읽다 진다 — 핸들을 닫고 까닭을 돌려준다
+    error = test::TestRunner::describeError( pDriver->openConnection( garbagePath.str(), "" ) ); // 설정 문장이 파일 머리를 읽다 진다 — 핸들을 닫고 까닭을 돌려준다
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.find( garbagePath.str() ) != string::npos );
 
     error.clear();
-    error = test::describeError( pDriver->openConnection( test::makeScratchPath( "no_such_folder" ).join( "x.db" ).str(), "" ) );
+    error = test::TestRunner::describeError( pDriver->openConnection( test::TestRunner::makeScratchPath( "no_such_folder" ).join( "x.db" ).str(), "" ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.empty() == false );
 }

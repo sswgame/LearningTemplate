@@ -75,7 +75,7 @@ SW_TEST_CASE( ModelImportGeometryTest, SharesVerticesWithNormalsInFirstUseOrder 
  */
 SW_TEST_CASE( ModelImportGeometryTest, URIOutsideTheSourceTreeIsRefused )
 {
-    const AbsolutePath sourcePath = test::makeScratchPath( "ModelImportURI" ).join( "models/hero.gltf" );
+    const AbsolutePath sourcePath = test::TestRunner::makeScratchPath( "ModelImportURI" ).join( "models/hero.gltf" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( sourcePath, string_view{ "{}" } ).has_value() );
     SW_EXPECT_FALSE( ModelImportUtil::resolveURI( sourcePath, "textures/hero%20diffuse.png" ).empty() );
     SW_EXPECT_FALSE( ModelImportUtil::resolveURI( sourcePath, "../textures/hero.png" ).empty() ); // 이웃 텍스처 원본 폴더(Polyhaven · Quaternius glTF 의 꼴)

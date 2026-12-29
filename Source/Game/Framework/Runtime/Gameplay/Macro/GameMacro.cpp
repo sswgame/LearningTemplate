@@ -38,7 +38,7 @@ namespace sw
                             bValid = false;
                             return;
                         }
-                        const optional<QuickSlotType> type = tryParseEnum<QuickSlotType>( key );
+                        const optional<QuickSlotType> type = EnumNameCache::tryParseEnum<QuickSlotType>( key );
                         bValid                             = type.has_value() && value.empty() == false;
                         if ( bValid )
                             step._action = QuickSlotEntry{ *type, hashed_string( value ) };
@@ -177,12 +177,12 @@ namespace sw
     {
         string                                   text;
         StringBuilder<constant::buffer::kMax256> builder;
-        builder.appendFormat( "name=%#|mode=%#|repeat=%#|stop=%#", _name.c_str(), getEnumName( _mode ), _repeat, _stopHealthRatio );
+        builder.appendFormat( "name=%#|mode=%#|repeat=%#|stop=%#", _name.c_str(), EnumNameCache::getEnumName( _mode ), _repeat, _stopHealthRatio );
         text.append( builder.view() );
         for ( const GameMacroStep& step : _steps )
         {
             builder.clear();
-            builder.appendFormat( "|step=%#:%#,delay=%#,minhp=%#,maxhp=%#", getEnumName( step._action._type ), step._action._entryID.c_str(), step._delay.toSecondsFloat32(),
+            builder.appendFormat( "|step=%#:%#,delay=%#,minhp=%#,maxhp=%#", EnumNameCache::getEnumName( step._action._type ), step._action._entryID.c_str(), step._delay.toSecondsFloat32(),
                                   step._minHealthRatio, step._maxHealthRatio );
             if ( step._attribute.empty() == false )
                 builder.appendFormat( ",res=%#:%#", step._attribute.c_str(), step._minAttribute );
@@ -216,7 +216,7 @@ namespace sw
             }
             else if ( key == "mode" )
             {
-                const optional<GameMacroRunMode> mode = tryParseEnum<GameMacroRunMode>( value );
+                const optional<GameMacroRunMode> mode = EnumNameCache::tryParseEnum<GameMacroRunMode>( value );
                 bValid                                = bValid && mode.has_value();
                 if ( mode.has_value() )
                     macro._mode = *mode;

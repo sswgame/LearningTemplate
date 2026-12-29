@@ -169,7 +169,7 @@ SW_TEST_CASE( SQLMigrationRunnerTest, EditedAppliedMigrationIsRefused )
     test::FakeSQLDriver driver;
     driver.addRows( "SELECT version, checksum", { SQLMigrationRunnerTestUtil::makeHistoryRow( 1, "the file used to say this" ) } );
     string error;
-    error = test::describeError( SQLMigrationRunnerTestUtil::applyTwo( driver ) );
+    error = test::TestRunner::describeError( SQLMigrationRunnerTestUtil::applyTwo( driver ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.find( "changed after it was applied" ) != string::npos );
     SW_EXPECT_EQUAL( 1, driver.countSQL( "ROLLBACK" ) );
@@ -187,7 +187,7 @@ SW_TEST_CASE( SQLMigrationRunnerTest, NewerBreakingDatabaseIsRefused )
                                                   SQLMigrationRunnerTestUtil::makeHistoryRow( 3, "from a newer build" ), SQLMigrationRunnerTestUtil::makeHistoryRow( 4, "also newer" ) } );
     driver.addRows( "SELECT version FROM sw_schema_breaking", { { SQLValue::makeInt64( 4 ) } } );
     string error;
-    error = test::describeError( SQLMigrationRunnerTestUtil::applyTwo( driver ) );
+    error = test::TestRunner::describeError( SQLMigrationRunnerTestUtil::applyTwo( driver ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.find( "newer" ) != string::npos );
     SW_EXPECT_EQUAL( 1, driver.countSQL( "ROLLBACK" ) );
@@ -216,7 +216,7 @@ SW_TEST_CASE( SQLMigrationRunnerTest, NewerDatabaseMissingAKnownMigrationIsRefus
 {
     test::FakeSQLDriver driver;
     driver.addRows( "SELECT version, checksum", { SQLMigrationRunnerTestUtil::makeHistoryRow( 1, "CREATE FIRST {{blob}}" ), SQLMigrationRunnerTestUtil::makeHistoryRow( 3, "from a newer build" ) } );
-    const string error = test::describeError( SQLMigrationRunnerTestUtil::applyTwo( driver ) );
+    const string error = test::TestRunner::describeError( SQLMigrationRunnerTestUtil::applyTwo( driver ) );
     SW_EXPECT_TRUE( error.find( "diverged" ) != string::npos );
     SW_EXPECT_EQUAL( 0, driver.countSQL( "CREATE SECOND" ) );
     SW_EXPECT_EQUAL( 0, driver.countSQL( "COMMIT" ) );
@@ -296,7 +296,7 @@ SW_TEST_CASE( SQLMigrationRunnerTest, FailuresRollBackOnlyWhatWasOpened )
         test::FakeSQLDriver driver;
         driver.addResult( failure._pFragment, SQLResult::Error );
         string error;
-        error = test::describeError( SQLMigrationRunnerTestUtil::applyTwo( driver ) );
+        error = test::TestRunner::describeError( SQLMigrationRunnerTestUtil::applyTwo( driver ) );
         SW_EXPECT_FALSE( error.empty() );
         SW_EXPECT_TRUE_MSG( error.empty() == false, failure._pFragment );
         SW_EXPECT_EQUAL( failure._expectedRollbackCount, driver.countSQL( "ROLLBACK" ) );
@@ -323,7 +323,7 @@ SW_TEST_CASE( SQLMigrationRunnerTest, FailedRunLeavesTheSQLiteDatabaseUntouched 
     bad._sql                  = "THIS IS NOT SQL;";
 
     string error;
-    error = test::describeError( SQLMigrationRunner::apply( *connection, migrations, UnixMilliseconds{ 1 } ) );
+    error = test::TestRunner::describeError( SQLMigrationRunner::apply( *connection, migrations, UnixMilliseconds{ 1 } ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.empty() == false );
     SQLRowSet rowSet;
@@ -418,32 +418,32 @@ SW_TEST_CASE( SQLMigrationRunnerTest, ListRejectsBadShapes )
     vector<SQLMigration> migrations;
 
     fixture.write( SQLMigrationRunner::kFileNames, "<Other />" );
-    error = test::describeError( fixture.load( "alpha", migrations ) );
+    error = test::TestRunner::describeError( fixture.load( "alpha", migrations ) );
     SW_EXPECT_FALSE( error.empty() );
     fixture.write( SQLMigrationRunner::kFileNames, "<SQLMigrationList extra=\"1\"><Migration name=\"0000_a\" /></SQLMigrationList>" );
-    error = test::describeError( fixture.load( "alpha", migrations ) );
+    error = test::TestRunner::describeError( fixture.load( "alpha", migrations ) );
     SW_EXPECT_FALSE( error.empty() );
     fixture.write( SQLMigrationRunner::kFileNames, "<SQLMigrationList></SQLMigrationList>" );
-    error = test::describeError( fixture.load( "alpha", migrations ) );
+    error = test::TestRunner::describeError( fixture.load( "alpha", migrations ) );
     SW_EXPECT_FALSE( error.empty() );
     fixture.write( SQLMigrationRunner::kFileNames, "<SQLMigrationList><Other name=\"0000_a\" /></SQLMigrationList>" );
-    error = test::describeError( fixture.load( "alpha", migrations ) );
+    error = test::TestRunner::describeError( fixture.load( "alpha", migrations ) );
     SW_EXPECT_FALSE( error.empty() );
     fixture.write( SQLMigrationRunner::kFileNames, "<SQLMigrationList><Migration name=\"0000_a\" more=\"x\" /></SQLMigrationList>" );
-    error = test::describeError( fixture.load( "alpha", migrations ) );
+    error = test::TestRunner::describeError( fixture.load( "alpha", migrations ) );
     SW_EXPECT_FALSE( error.empty() );
     // 호환성은 기본값이 없다 — 빠지거나 모르는 값이면 오류다.
     fixture.write( SQLMigrationRunner::kFileNames, "<SQLMigrationList><Migration name=\"0000_a\" /></SQLMigrationList>" );
-    error = test::describeError( fixture.load( "alpha", migrations ) );
+    error = test::TestRunner::describeError( fixture.load( "alpha", migrations ) );
     SW_EXPECT_TRUE( error.find( "compatibility" ) != string::npos );
     fixture.write( SQLMigrationRunner::kFileNames, "<SQLMigrationList><Migration name=\"0000_a\" compatibility=\"Maybe\" /></SQLMigrationList>" );
-    error = test::describeError( fixture.load( "alpha", migrations ) );
+    error = test::TestRunner::describeError( fixture.load( "alpha", migrations ) );
     SW_EXPECT_FALSE( error.empty() );
     fixture.write( SQLMigrationRunner::kFileNames, "<SQLMigrationList><Migration name=\"0000_a\" compatibility=\"Backward\" more=\"x\" /></SQLMigrationList>" );
-    error = test::describeError( fixture.load( "alpha", migrations ) );
+    error = test::TestRunner::describeError( fixture.load( "alpha", migrations ) );
     SW_EXPECT_FALSE( error.empty() );
     fixture.writeList( { "first" } ); // 번호가 없는 이름
-    error = test::describeError( fixture.load( "alpha", migrations ) );
+    error = test::TestRunner::describeError( fixture.load( "alpha", migrations ) );
     SW_EXPECT_FALSE( error.empty() );
     fixture.writeList( { "0000_a.alpha" } ); // 목록에는 방언을 적지 않는다
     SW_EXPECT_FALSE( fixture.load( "alpha", migrations ) );
@@ -457,7 +457,7 @@ SW_TEST_CASE( SQLMigrationRunnerTest, NumbersMustRunWithoutGaps )
     fixture.write( "0002_c.sql", "C" );
     string               error;
     vector<SQLMigration> migrations;
-    error = test::describeError( fixture.load( "alpha", migrations ) );
+    error = test::TestRunner::describeError( fixture.load( "alpha", migrations ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.find( "without gaps" ) != string::npos );
 }
@@ -471,7 +471,7 @@ SW_TEST_CASE( SQLMigrationRunnerTest, FileMissingFromTheListIsRefused )
     fixture.write( "0001_forgotten.sql", "B" );
     string               error;
     vector<SQLMigration> migrations;
-    error = test::describeError( fixture.load( "alpha", migrations ) );
+    error = test::TestRunner::describeError( fixture.load( "alpha", migrations ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.find( "0001_forgotten" ) != string::npos );
 }
@@ -485,7 +485,7 @@ SW_TEST_CASE( SQLMigrationRunnerTest, BadlyNamedFileIsRefused )
     fixture.write( "notes.sql", "B" );
     string               error;
     vector<SQLMigration> migrations;
-    error = test::describeError( fixture.load( "alpha", migrations ) );
+    error = test::TestRunner::describeError( fixture.load( "alpha", migrations ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.find( "notes.sql" ) != string::npos );
 }
@@ -498,7 +498,7 @@ SW_TEST_CASE( SQLMigrationRunnerTest, DriverWithoutItsFileIsRefusedAndNamesAreCo
     fixture.write( "0000_a.beta.sql", "BETA" );
     string               error;
     vector<SQLMigration> migrations;
-    error = test::describeError( fixture.load( "gamma", migrations ) ); // 공통 파일도 없다 — 다른 방언으로 대신하지 않는다
+    error = test::TestRunner::describeError( fixture.load( "gamma", migrations ) ); // 공통 파일도 없다 — 다른 방언으로 대신하지 않는다
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.find( "gamma" ) != string::npos );
 

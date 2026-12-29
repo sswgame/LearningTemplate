@@ -23,7 +23,7 @@ namespace
     struct XTestUtil
     {
         /** @brief 시험 식이 읽는 플래그를 선언합니다. `unknown` 은 선언했지만 켜지 않은 플래그다. */
-        static void declareFlags() { test::declareTestFlags( { "hasKey", "count", "goal", "ns:name.part_1", "unknown", "a" } ); }
+        static void declareFlags() { test::TestRunner::declareTestFlags( { "hasKey", "count", "goal", "ns:name.part_1", "unknown", "a" } ); }
 
         /** @brief 글을 컴파일해 @p flags 로 평가합니다. 틀린 글이면 false 입니다. */
         static bool check( const GameFlags& flags, string_view text )
@@ -37,7 +37,7 @@ namespace
     /** @brief 상태 칸 전수 테스트의 견본입니다. 빈 플래그의 바이트는 수 칸뿐이라 뒤집으면 없는 항목을 읽어, 플래그 하나를 켠다. */
     void fillGameFlagsSample( void* pValue )
     {
-        static_cast<GameFlags*>( pValue )->setFlag( test::declareTestFlag( "Test.StateSample.Flag" ), 1 );
+        static_cast<GameFlags*>( pValue )->setFlag( test::TestRunner::declareTestFlag( "Test.StateSample.Flag" ), 1 );
     }
 
     SW_TEST_STATE_SAMPLE( GameFlags, "GameFlags", &fillGameFlagsSample );
@@ -46,9 +46,9 @@ namespace
 /** @brief [GameFlagsTest] 값 0 은 없는 것이다. 리비전은 값이 실제로 바뀔 때만 오른다. 더하기는 int32 범위에서 멈춘다 */
 SW_TEST_CASE( GameFlagsTest, ValuesAndRevision )
 {
-    const FlagName door  = test::declareTestFlag( "door" );
-    const FlagName big   = test::declareTestFlag( "big" );
-    const FlagName small = test::declareTestFlag( "small" );
+    const FlagName door  = test::TestRunner::declareTestFlag( "door" );
+    const FlagName big   = test::TestRunner::declareTestFlag( "big" );
+    const FlagName small = test::TestRunner::declareTestFlag( "small" );
 
     GameFlags flags;
     flags.setFlag( door );
@@ -79,10 +79,10 @@ SW_TEST_CASE( GameFlagsTest, ValuesAndRevision )
 SW_TEST_CASE( GameFlagsTest, ConditionGrammar )
 {
     GameFlags flags;
-    flags.setFlag( test::declareTestFlag( "hasKey" ) );
-    flags.setFlag( test::declareTestFlag( "count" ), 3 );
-    flags.setFlag( test::declareTestFlag( "goal" ), 3 );
-    flags.setFlag( test::declareTestFlag( "ns:name.part_1" ), -2 );
+    flags.setFlag( test::TestRunner::declareTestFlag( "hasKey" ) );
+    flags.setFlag( test::TestRunner::declareTestFlag( "count" ), 3 );
+    flags.setFlag( test::TestRunner::declareTestFlag( "goal" ), 3 );
+    flags.setFlag( test::TestRunner::declareTestFlag( "ns:name.part_1" ), -2 );
 
     SW_EXPECT_TRUE( XTestUtil::check( flags, "" ) );
     SW_EXPECT_TRUE( XTestUtil::check( flags, " \t\r\n" ) );
@@ -124,7 +124,7 @@ SW_TEST_CASE( GameFlagsTest, InvalidConditionsFailToCompile )
 SW_TEST_CASE( GameFlagsTest, BareNamesMustBeDeclared )
 {
     GameFlags flags;
-    flags.setFlag( test::declareTestFlag( "hasKey" ) );
+    flags.setFlag( test::TestRunner::declareTestFlag( "hasKey" ) );
 
     SW_EXPECT_LOG( "ConditionExpr.Invalid" );
     SW_EXPECT_LOG( "FlagRegistry.Undeclared" );
@@ -176,10 +176,10 @@ SW_TEST_CASE( GameFlagsTest, WriteActionsNeedDeclaredFlag )
 /** @brief [GameFlagsTest] 저장: 넣은 순서와 상관없이 같은 바이트이고 되돌아온다. 깨진 바이트는 거절하고 상태를 두며, 복원은 0 과 빈 이름을 버린다 */
 SW_TEST_CASE( GameFlagsTest, StateIsCanonical )
 {
-    const FlagName alpha = test::declareTestFlag( "alpha" );
-    const FlagName beta  = test::declareTestFlag( "beta" );
-    const FlagName stale = test::declareTestFlag( "stale" );
-    const FlagName kept  = test::declareTestFlag( "kept" );
+    const FlagName alpha = test::TestRunner::declareTestFlag( "alpha" );
+    const FlagName beta  = test::TestRunner::declareTestFlag( "beta" );
+    const FlagName stale = test::TestRunner::declareTestFlag( "stale" );
+    const FlagName kept  = test::TestRunner::declareTestFlag( "kept" );
 
     GameFlags first;
     first.setFlag( beta, 2 );
@@ -216,7 +216,7 @@ SW_TEST_CASE( GameFlagsTest, StateIsCanonical )
 
     restored.restoreEntries( {
         GameFlagEntry{                         kept, 7},
-        GameFlagEntry{test::declareTestFlag( "zero" ), 0},
+        GameFlagEntry{test::TestRunner::declareTestFlag( "zero" ), 0},
         GameFlagEntry{                   FlagName{}, 5}
     } );
     SW_EXPECT_EQUAL( size_t( 1 ), restored.getCount() );
@@ -226,8 +226,8 @@ SW_TEST_CASE( GameFlagsTest, StateIsCanonical )
 /** @brief [GameFlagsTest] 상태는 표 철자로 싣는다 — 쓴 뒤 표에서 빠진 플래그(꺼진 모드가 선언한 것)는 그 칸만 경고하고 버리고, 나머지 플래그는 읽는다 */
 SW_TEST_CASE( GameFlagsTest, StateDropsOnlyTheUndeclaredFlag )
 {
-    const FlagName gone = test::declareTestFlag( "gameFlagsTest.gone" );
-    const FlagName kept = test::declareTestFlag( "gameFlagsTest.kept" );
+    const FlagName gone = test::TestRunner::declareTestFlag( "gameFlagsTest.gone" );
+    const FlagName kept = test::TestRunner::declareTestFlag( "gameFlagsTest.kept" );
     GameFlags      written;
     written.setFlag( gone, 3 );
     written.setFlag( kept, 5 );
@@ -246,8 +246,8 @@ SW_TEST_CASE( GameFlagsTest, StateDropsOnlyTheUndeclaredFlag )
 /** @brief [GameFlagsTest] 수명을 지우면 그 수명과 더 짧은 수명의 플래그만 지워진다(판이 끝나면 방 플래그도). 영구 플래그와 선언이 빠진 플래그는 남고, 지운 것이 없으면 리비전이 그대로다 */
 SW_TEST_CASE( GameFlagsTest, ClearLifetimeDropsThatLifetimeAndShorter )
 {
-    const FlagName                               kept = test::declareTestFlag( "gameFlagsTest.life.kept" );
-    const FlagName                               gone = test::declareTestFlag( "gameFlagsTest.life.gone" );
+    const FlagName                               kept = test::TestRunner::declareTestFlag( "gameFlagsTest.life.kept" );
+    const FlagName                               gone = test::TestRunner::declareTestFlag( "gameFlagsTest.life.gone" );
     const expected<DeclaredNameResult<FlagName>> run  = FlagRegistry::declare( hashed_string( "gameFlagsTest.life.run" ), FlagLifetime::Run );
     const expected<DeclaredNameResult<FlagName>> room = FlagRegistry::declare( hashed_string( "gameFlagsTest.life.room" ), FlagLifetime::Room );
     SW_REQUIRE_TRUE( run.has_value() && room.has_value() );

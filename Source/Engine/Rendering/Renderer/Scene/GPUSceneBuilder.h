@@ -349,10 +349,10 @@ namespace sw
             /// @brief 카메라 가림(`MeshComponent::getCameraFade` 를 담은 값)입니다. MeshComponent 가 주고 GPUInstance::_cameraFade 로 전달됩니다(내용). 0 이 아니면 디더 변형이다. 끝의 정렬 빈 자리에 둔다.
             uint32 _cameraFade{ 0 };
 
-            /** @brief 디더 변형으로 그리는지 반환합니다 — 등장 중(1 미만) · LOD 크로스페이드 · 카메라 가림이고 디더 변형이 있는 분류(`supportsFadeDither`)일 때입니다. */
+            /** @brief 디더 변형으로 그리는지 반환합니다 — 등장 중(1 미만) · LOD 크로스페이드 · 카메라 가림이고 디더 변형이 있는 분류(`RenderState::supportsFadeDither`)일 때입니다. */
             bool usesFadeDither() const
             {
-                return ( _appearance < 1.0f || _bLODDither != SW_FALSE || _cameraFade != 0u ) && supportsFadeDither( static_cast<BlendMode>( _blendMode ) );
+                return ( _appearance < 1.0f || _bLODDither != SW_FALSE || _cameraFade != 0u ) && RenderState::supportsFadeDither( static_cast<BlendMode>( _blendMode ) );
             }
 
             /**

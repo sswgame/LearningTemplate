@@ -334,7 +334,7 @@ namespace sw
         IncomingQueue& queue = _incomingArray[channel];
         const int32    bytes = static_cast<int32>( buffer.size() ) + kIncomingMessageOverheadBytes;
         // 비신뢰 메시지는 잃어도 되는 것이라 가장 오래된 것부터 버린다 — 앱이 멈춘 동안(백그라운드) 쌓인 옛 스냅숏 때문에 연결을 끊지 않는다(OS 의 UDP 수신 버퍼도 차면 버린다).
-        if ( isReliable( channel ) == false )
+        if ( NetProtocol::isReliable( channel ) == false )
         {
             while ( queue._messages.empty() == false && queue._byteCount + bytes > kMaxPendingReceiveBytes )
             {

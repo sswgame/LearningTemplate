@@ -44,14 +44,14 @@ namespace sw
             {
                 IProfilerBackend* pBackend = s_activeSlot.get();
                 if ( pBackend != nullptr )
-                    pBackend->onAllocate( pPointer, size, getMemoryTagName( tag ) );
+                    pBackend->onAllocate( pPointer, size, Memory::getMemoryTagName( tag ) );
             }
 
             static void onFreeObserved( const void* pPointer, MemoryTag tag )
             {
                 IProfilerBackend* pBackend = s_activeSlot.get();
                 if ( pBackend != nullptr )
-                    pBackend->onFree( pPointer, getMemoryTagName( tag ) );
+                    pBackend->onFree( pPointer, Memory::getMemoryTagName( tag ) );
             }
 
             static constexpr MemoryAllocationHook kObserver{ &onAllocateObserved, &onFreeObserved };

@@ -46,8 +46,8 @@ namespace
 SW_TEST_CASE( EditorDocumentAutosaveTest, WrittenCopyIsRecoverableUntilSaved )
 {
     using Internal                                   = EditorDocumentAutosaveTestInternal;
-    const sw::AbsolutePath             sessionFolder = sw::test::makeScratchPath( "DocumentAutosave" );
-    const sw::AbsolutePath             projectRoot   = sw::test::makeScratchPath( "Project" );
+    const sw::AbsolutePath             sessionFolder = sw::test::TestRunner::makeScratchPath( "DocumentAutosave" );
+    const sw::AbsolutePath             projectRoot   = sw::test::TestRunner::makeScratchPath( "Project" );
     const sw::editor::EditorDocumentAutosaveEntry entry         = Internal::makeEntry( projectRoot.str() );
     const sw::vector<sw::AbsolutePath> sessions{ sessionFolder };
     SW_REQUIRE_TRUE( entry.write( sessionFolder ) );
@@ -70,8 +70,8 @@ SW_TEST_CASE( EditorDocumentAutosaveTest, WrittenCopyIsRecoverableUntilSaved )
 SW_TEST_CASE( EditorDocumentAutosaveTest, ForeignProjectAndChangedSourceAreRefused )
 {
     using Internal                                   = EditorDocumentAutosaveTestInternal;
-    const sw::AbsolutePath             sessionFolder = sw::test::makeScratchPath( "DocumentAutosave" );
-    const sw::AbsolutePath             projectRoot   = sw::test::makeScratchPath( "Project" );
+    const sw::AbsolutePath             sessionFolder = sw::test::TestRunner::makeScratchPath( "DocumentAutosave" );
+    const sw::AbsolutePath             projectRoot   = sw::test::TestRunner::makeScratchPath( "Project" );
     const sw::vector<sw::AbsolutePath> sessions{ sessionFolder };
     SW_REQUIRE_TRUE( Internal::makeEntry( projectRoot.str() ).write( sessionFolder ) );
 
@@ -80,7 +80,7 @@ SW_TEST_CASE( EditorDocumentAutosaveTest, ForeignProjectAndChangedSourceAreRefus
     SW_REQUIRE_EQUAL( size_t{ 1 }, entries.size() );
     SW_EXPECT_FALSE( entries[0]._refusal.empty() );
 
-    sw::editor::EditorDocumentAutosaveEntry::scan( sessions, sw::test::makeScratchPath( "OtherProject" ).str(), &Internal::computeKeptSourceHash, entries );
+    sw::editor::EditorDocumentAutosaveEntry::scan( sessions, sw::test::TestRunner::makeScratchPath( "OtherProject" ).str(), &Internal::computeKeptSourceHash, entries );
     SW_REQUIRE_EQUAL( size_t{ 1 }, entries.size() );
     SW_EXPECT_FALSE( entries[0]._refusal.empty() );
 }
@@ -89,8 +89,8 @@ SW_TEST_CASE( EditorDocumentAutosaveTest, ForeignProjectAndChangedSourceAreRefus
 SW_TEST_CASE( EditorDocumentAutosaveTest, UnreadableSourceIsRefused )
 {
     using Internal                                   = EditorDocumentAutosaveTestInternal;
-    const sw::AbsolutePath             sessionFolder = sw::test::makeScratchPath( "DocumentAutosave" );
-    const sw::AbsolutePath             projectRoot   = sw::test::makeScratchPath( "Project" );
+    const sw::AbsolutePath             sessionFolder = sw::test::TestRunner::makeScratchPath( "DocumentAutosave" );
+    const sw::AbsolutePath             projectRoot   = sw::test::TestRunner::makeScratchPath( "Project" );
     const sw::vector<sw::AbsolutePath> sessions{ sessionFolder };
     sw::editor::EditorDocumentAutosaveEntry entry = Internal::makeEntry( projectRoot.str() );
     entry._sourceContentHash                 = 0;
@@ -110,8 +110,8 @@ SW_TEST_CASE( EditorDocumentAutosaveTest, UnreadableSourceIsRefused )
 SW_TEST_CASE( EditorDocumentAutosaveTest, StateDocumentCopyKeepsItsPanel )
 {
     using Internal                                   = EditorDocumentAutosaveTestInternal;
-    const sw::AbsolutePath             sessionFolder = sw::test::makeScratchPath( "DocumentAutosave" );
-    const sw::AbsolutePath             projectRoot   = sw::test::makeScratchPath( "Project" );
+    const sw::AbsolutePath             sessionFolder = sw::test::TestRunner::makeScratchPath( "DocumentAutosave" );
+    const sw::AbsolutePath             projectRoot   = sw::test::TestRunner::makeScratchPath( "Project" );
     const sw::vector<sw::AbsolutePath> sessions{ sessionFolder };
     const sw::AbsolutePath             configPath = sw::ProcessRoots::get()._project.join( "Config/Engine/Probe.json" );
     sw::editor::EditorDocumentAutosaveEntry entry      = Internal::makeEntry( projectRoot.str() );
@@ -134,8 +134,8 @@ SW_TEST_CASE( EditorDocumentAutosaveTest, StateDocumentCopyKeepsItsPanel )
 SW_TEST_CASE( EditorDocumentAutosaveTest, CopyFollowsTheMovedDocument )
 {
     using Internal                                   = EditorDocumentAutosaveTestInternal;
-    const sw::AbsolutePath             sessionFolder = sw::test::makeScratchPath( "DocumentAutosave" );
-    const sw::AbsolutePath             projectRoot   = sw::test::makeScratchPath( "Project" );
+    const sw::AbsolutePath             sessionFolder = sw::test::TestRunner::makeScratchPath( "DocumentAutosave" );
+    const sw::AbsolutePath             projectRoot   = sw::test::TestRunner::makeScratchPath( "Project" );
     const sw::vector<sw::AbsolutePath> sessions{ sessionFolder };
     const sw::editor::EditorDocumentAutosaveEntry entry   = Internal::makeEntry( projectRoot.str() );
     const sw::string                   newPath = "game/materials/hub/moved/probe.material";

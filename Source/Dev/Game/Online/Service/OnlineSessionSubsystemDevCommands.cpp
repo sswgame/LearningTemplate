@@ -26,7 +26,7 @@ namespace sw
                 const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
                 if ( pSession == nullptr )
                     return DevCommandFailure::make( "online: no game instance" );
-                return DevCommandReply::okFormat( "online: %#, %# kit clients, local server %#", getEnumName( pSession->getState() ), pSession->getClientCount(), pSession->hasLocalServer() ? "on" : "off" );
+                return DevCommandReply::okFormat( "online: %#, %# kit clients, local server %#", EnumNameCache::getEnumName( pSession->getState() ), pSession->getClientCount(), pSession->hasLocalServer() ? "on" : "off" );
             }
         };
     } // namespace

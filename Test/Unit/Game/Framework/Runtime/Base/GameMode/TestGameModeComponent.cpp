@@ -36,8 +36,8 @@ using namespace sw;
 SW_TEST_CASE( GameModeTest, EveryRuntimeStateFieldIsCarried )
 {
     const TypeRegistry& registry  = engine::getSubsystem<TypeRegistry>();
-    const TypeInfo*     pGameMode = registry.findType( typeFullyQualifiedName<GameModeComponent>() );
-    const TypeInfo*     pDerived  = registry.findType( typeFullyQualifiedName<GameModeTestComponent>() );
+    const TypeInfo*     pGameMode = registry.findType( ReflectTypeName::typeFullyQualifiedName<GameModeComponent>() );
+    const TypeInfo*     pDerived  = registry.findType( ReflectTypeName::typeFullyQualifiedName<GameModeTestComponent>() );
     SW_REQUIRE_NOT_NULL( pGameMode );
     SW_REQUIRE_NOT_NULL( pDerived );
     // 표시가 형식 정보까지 실리고 파생이 물려받아야 아래 걷기가 디렉터를 고른다

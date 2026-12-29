@@ -76,7 +76,7 @@ namespace sw
                 for ( const MemoryCacheRow& row : rows )
                 {
                     utf8 itemCounts[kItemCountTextSize]{};
-                    formatTruncated( itemCounts, static_cast<uint32>( sizeof( itemCounts ) ), "%#", row._itemCount );
+                    formatstring( itemCounts, static_cast<uint32>( sizeof( itemCounts ) ), "%#", row._itemCount );
                     const utf8* pItemCount = row._bItemCountKnown ? itemCounts : "?";
                     if ( row._bCounted == false )
                     {
@@ -346,7 +346,7 @@ namespace sw
                 const MemoryTag          tag   = static_cast<MemoryTag>( tagIndex );
                 const MemoryProfileStats stats = pMemory->getStats( tag );
                 FrameProfileMemoryTag    row{};
-                row._name        = getMemoryTagName( tag );
+                row._name        = Memory::getMemoryTagName( tag );
                 row._peakBytes   = static_cast<int64>( stats._peakAllocatedBytes );
                 row._budgetBytes = static_cast<int64>( stats._budgetBytes );
                 _window._tagCurves[tagIndex].writeTo( row );
@@ -514,7 +514,7 @@ namespace sw
                 const CallStackAllocationStats& site       = sites[index];
                 const uint64                    countX10   = ( site._totalCount * FrameProfileSessionSubsystemInternal::kTenthScale ) / frames;
                 const uint64                    bytesFrame = site._totalBytes / frames;
-                SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.FrameBFrameTotal", "[Profile]  #%#  [%#]  %#.%# /frame  %# B/frame  (total %#)", index + 1, getMemoryTagName( site._tag ),
+                SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.FrameBFrameTotal", "[Profile]  #%#  [%#]  %#.%# /frame  %# B/frame  (total %#)", index + 1, Memory::getMemoryTagName( site._tag ),
                                 countX10 / FrameProfileSessionSubsystemInternal::kTenthScale, countX10 % FrameProfileSessionSubsystemInternal::kTenthScale, bytesFrame, site._totalCount );
                 SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.CallSite", "%#", CallStackCapture::symbolize( site._stack ).c_str() );
             }

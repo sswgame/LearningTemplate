@@ -76,7 +76,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, ReflectedAnyRoundTripThroughStaticType
 static_assert( sw::SampleTestSubject::swStaticTypeName().isSame( "sw::SampleTestSubject" ), "REFLECT_BODY name must equal the fully qualified name" );
 static_assert( sw::ReflectTypeName{ "static sw::ReflectTypeName sw::(anonymous namespace)::Outer::Inner::swStaticTypeName()" }.isSame( "sw::Outer::Inner" ),
                "anonymous namespace scopes are skipped like the parser's fully qualified name" );
-// `typeFullyQualifiedName<E>` 은 같은 자르기를 템플릿 인자(`[E = …]`)에 쓴다 — 시그니처 꼴이 다르면 빈 이름이 아니라 컴파일 오류다. clang-cl · clang 이 같은 꼴을 준다.
+// `ReflectTypeName::typeFullyQualifiedName<E>` 은 같은 자르기를 템플릿 인자(`[E = …]`)에 쓴다 — 시그니처 꼴이 다르면 빈 이름이 아니라 컴파일 오류다. clang-cl · clang 이 같은 꼴을 준다.
 static_assert( sw::ReflectTypeName::fromTemplateArgument( "sw::hashed_string sw::typeFullyQualifiedName() [E = sw::SampleStatus]" ).isSame( "sw::SampleStatus" ), "template argument name" );
 static_assert( sw::ReflectTypeName::fromTemplateArgument( "sw::hashed_string sw::typeFullyQualifiedName() [E = sw::Box<sw::(anonymous namespace)::Hidden>]" ).isSame( "sw::Box<sw::Hidden>" ),
                "anonymous namespace scopes inside template arguments are skipped too" );
@@ -84,13 +84,13 @@ static_assert( sw::ReflectTypeName::fromTemplateArgument( "sw::hashed_string sw:
                "function types inside template arguments stay whole - two delegates must not share a name" );
 
 /**
- * @brief [ReflectionTypeRegistryTest] `typeFullyQualifiedName<E>` 은 파서 정규 이름과 같은 이름이고, 레지스트리가 그 이름으로 형식을 찾는다
+ * @brief [ReflectionTypeRegistryTest] `ReflectTypeName::typeFullyQualifiedName<E>` 은 파서 정규 이름과 같은 이름이고, 레지스트리가 그 이름으로 형식을 찾는다
  */
 SW_TEST_CASE( ReflectionTypeRegistryTest, TypeFullyQualifiedNameMatchesTheParserName )
 {
-    SW_EXPECT_TRUE( sw::typeFullyQualifiedName<sw::SampleStatus>() == sw::hashed_string( "sw::SampleStatus" ) );
-    SW_EXPECT_TRUE( sw::typeFullyQualifiedName<sw::SampleTestSubject>() == sw::hashed_string( "sw::SampleTestSubject" ) );
-    SW_EXPECT_NOT_NULL( sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::typeFullyQualifiedName<sw::SampleTestSubject>() ) );
+    SW_EXPECT_TRUE( sw::ReflectTypeName::typeFullyQualifiedName<sw::SampleStatus>() == sw::hashed_string( "sw::SampleStatus" ) );
+    SW_EXPECT_TRUE( sw::ReflectTypeName::typeFullyQualifiedName<sw::SampleTestSubject>() == sw::hashed_string( "sw::SampleTestSubject" ) );
+    SW_EXPECT_NOT_NULL( sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::ReflectTypeName::typeFullyQualifiedName<sw::SampleTestSubject>() ) );
 }
 
 /**
@@ -685,9 +685,9 @@ namespace
         {
             sw::TypeInfo                                    info;
             sw::fixed_string<sw::constant::buffer::kMax128> name;
-            formatTruncated( name, "TwinType%#", _suffix );
+            formatstring( name, "TwinType%#", _suffix );
             info._name = sw::hashed_string( name.c_str() );
-            formatTruncated( name, "%#::TwinType%#", pNamespace, _suffix );
+            formatstring( name, "%#::TwinType%#", pNamespace, _suffix );
             info._fullyQualifiedName = sw::hashed_string( name.c_str() );
             info._moduleName         = sw::hashed_string( "TestShortNameCollision" );
             return info;
@@ -697,9 +697,9 @@ namespace
         {
             sw::EnumInfo                                    info;
             sw::fixed_string<sw::constant::buffer::kMax128> name;
-            formatTruncated( name, "TwinEnum%#", _suffix );
+            formatstring( name, "TwinEnum%#", _suffix );
             info._name = sw::hashed_string( name.c_str() );
-            formatTruncated( name, "%#::TwinEnum%#", pNamespace, _suffix );
+            formatstring( name, "%#::TwinEnum%#", pNamespace, _suffix );
             info._fullyQualifiedName = sw::hashed_string( name.c_str() );
             info._moduleName         = sw::hashed_string( "TestShortNameCollision" );
             info._size               = 1;
@@ -1882,7 +1882,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, DescribeTypeShowsTheRegisteredLayout )
 
 /**
  * @brief [ReflectionTypeInfoTest] 등록된 모든 타입의 부모는 등록돼 있다 — 사슬이 중간에 끊기지 않는다
- * @details 부모(예: `SceneComponent` 의 `Component`)가 리플렉션에 없으면 상속 병합 · `castTo` · "이 타입은 컴포넌트인가" 같은 질문이 사슬
+ * @details 부모(예: `SceneComponent` 의 `Component`)가 리플렉션에 없으면 상속 병합 · `TypeCastUtil::castTo` · "이 타입은 컴포넌트인가" 같은 질문이 사슬
  *          중간에서 멈춘다. 만들 수 없는 기반은 `REFLECT( Abstract )` 로 등록한다.
  */
 SW_TEST_CASE( ReflectionTypeInfoTest, EveryReflectedParentIsRegistered )
@@ -2172,7 +2172,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, ReregisteringTheSameTypeIsSilent )
     registry.registerEnum( factory.makeEnum( "swtest::left" ) );
     registry.registerEnum( factory.makeEnum( "swtest::left" ) );
     sw::fixed_string<sw::constant::buffer::kMax128> twinName;
-    formatTruncated( twinName, "TwinType%#", factory._suffix );
+    formatstring( twinName, "TwinType%#", factory._suffix );
     SW_EXPECT_NOT_NULL( registry.findType( sw::hashed_string( twinName.c_str() ) ) );
 }
 
@@ -2195,12 +2195,12 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, ShortNameCollisionIsReported )
     registry.registerEnum( factory.makeEnum( "swtest::right" ) );
 
     sw::fixed_string<sw::constant::buffer::kMax128> twinName;
-    formatTruncated( twinName, "TwinType%#", factory._suffix );
+    formatstring( twinName, "TwinType%#", factory._suffix );
     const sw::TypeInfo* pByShortName = registry.findType( sw::hashed_string( twinName.c_str() ) );
     SW_REQUIRE_NOT_NULL( pByShortName );
-    formatTruncated( twinName, "swtest::left::TwinType%#", factory._suffix );
+    formatstring( twinName, "swtest::left::TwinType%#", factory._suffix );
     SW_EXPECT_TRUE( pByShortName->_fullyQualifiedName == sw::hashed_string( twinName.c_str() ) );
-    formatTruncated( twinName, "swtest::right::TwinType%#", factory._suffix );
+    formatstring( twinName, "swtest::right::TwinType%#", factory._suffix );
     SW_EXPECT_NOT_NULL( registry.findType( sw::hashed_string( twinName.c_str() ) ) ); // 거절된 쪽도 정규 이름으로는 찾힌다
 }
 
@@ -2220,16 +2220,16 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, NamespaceMoveAfterTheOldModuleUnloadsT
     registry.registerEnum( factory.makeEnum( "swtest::right" ) );
 
     sw::fixed_string<sw::constant::buffer::kMax128> twinName;
-    formatTruncated( twinName, "TwinType%#", factory._suffix );
+    formatstring( twinName, "TwinType%#", factory._suffix );
     const sw::TypeInfo* pByShortName = registry.findType( sw::hashed_string( twinName.c_str() ) );
     SW_REQUIRE_NOT_NULL( pByShortName );
-    formatTruncated( twinName, "swtest::right::TwinType%#", factory._suffix );
+    formatstring( twinName, "swtest::right::TwinType%#", factory._suffix );
     SW_EXPECT_TRUE( pByShortName->_fullyQualifiedName == sw::hashed_string( twinName.c_str() ) );
 
-    formatTruncated( twinName, "TwinEnum%#", factory._suffix );
+    formatstring( twinName, "TwinEnum%#", factory._suffix );
     const sw::EnumInfo* pEnumByShortName = registry.findEnum( sw::hashed_string( twinName.c_str() ) );
     SW_REQUIRE_NOT_NULL( pEnumByShortName );
-    formatTruncated( twinName, "swtest::right::TwinEnum%#", factory._suffix );
+    formatstring( twinName, "swtest::right::TwinEnum%#", factory._suffix );
     SW_EXPECT_TRUE( pEnumByShortName->_fullyQualifiedName == sw::hashed_string( twinName.c_str() ) );
 }
 

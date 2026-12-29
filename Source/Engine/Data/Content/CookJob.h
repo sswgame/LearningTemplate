@@ -52,7 +52,7 @@ namespace sw
      */
     inline constexpr FormatDesc kCookFormat{ "SWCK" };
 
-    /** @brief 입력의 종류입니다. 작업 키 · 쿠킹 기록에는 열거자 이름(`getEnumName`)을 적는다. */
+    /** @brief 입력의 종류입니다. 작업 키 · 쿠킹 기록에는 열거자 이름(`EnumNameCache::getEnumName`)을 적는다. */
     ENUM()
     enum class CookInputType : uint8
     {

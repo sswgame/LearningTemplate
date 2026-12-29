@@ -72,7 +72,7 @@ namespace
             int32 completeCount  = 0;
             int32 cancelledCount = 0;
             store.submit( sw::make_unique<ServiceStoreTestJob<FunctionType>>( std::move( function ), completeCount, cancelledCount ) );
-            (void)test::waitUntil( [&]()
+            (void)test::TestRunner::waitUntil( [&]()
             {
                 (void)store.pollCompletions();
                 return completeCount > 0;
@@ -124,7 +124,7 @@ namespace
             StringBuilder<constant::buffer::kMax128> migrationFolder;
             migrationFolder.appendFormat( "%#/sql", test::ScopedScratchDomain::kDomain );
             const expected<void> started = _store.initialize( test::FakeSQLDriver::kName, settings, migrationFolder.view(), UnixMilliseconds{ 1 } );
-            SW_EXPECT_TRUE_MSG( started.has_value(), test::describeError( started ) );
+            SW_EXPECT_TRUE_MSG( started.has_value(), test::TestRunner::describeError( started ) );
             _driver.clearLog();
         }
 
@@ -139,10 +139,10 @@ namespace
         SQLiteStoreFixture()
         {
             SQLConnectionPoolDesc settings;
-            settings._connection         = test::makeScratchPath( "store.db" ).str();
+            settings._connection         = test::TestRunner::makeScratchPath( "store.db" ).str();
             settings._workerCount        = 2;
             const expected<void> started = _store.initialize( "sqlite", settings, SQLServiceStore::kMigrationFolder, UnixMilliseconds{ 1 } );
-            SW_EXPECT_TRUE_MSG( started.has_value(), test::describeError( started ) );
+            SW_EXPECT_TRUE_MSG( started.has_value(), test::TestRunner::describeError( started ) );
         }
     };
 
@@ -428,7 +428,7 @@ SW_TEST_CASE( ServiceStoreParityTest, ConcurrentCreatesHaveOneWinner, ._timeout 
         };
         fixture._store.submit( sw::make_unique<ServiceStoreTestJob<decltype( function )>>( std::move( function ), completeCount, cancelledCount ) );
     }
-    (void)test::waitUntil( [&]()
+    (void)test::TestRunner::waitUntil( [&]()
     {
         (void)fixture._store.pollCompletions();
         return completeCount >= kJobCount;
@@ -720,12 +720,12 @@ SW_TEST_CASE( SQLServiceStoreTest, JobAfterShutdownIsCancelled )
 SW_TEST_CASE( SQLServiceStoreTest, InitializeFailuresAreStartupErrors )
 {
     SQLConnectionPoolDesc settings;
-    settings._connection  = test::makeScratchPath( "init.db" ).str();
+    settings._connection  = test::TestRunner::makeScratchPath( "init.db" ).str();
     settings._workerCount = 1;
     string error;
     {
         SQLServiceStore store;
-        error = test::describeError( store.initialize( "no_such_driver", settings, SQLServiceStore::kMigrationFolder, UnixMilliseconds{ 1 } ) );
+        error = test::TestRunner::describeError( store.initialize( "no_such_driver", settings, SQLServiceStore::kMigrationFolder, UnixMilliseconds{ 1 } ) );
         SW_EXPECT_FALSE( error.empty() );
         SW_EXPECT_TRUE( error.find( "no_such_driver" ) != string::npos ); // 다른 드라이버로 대신하지 않는다
     }
@@ -733,7 +733,7 @@ SW_TEST_CASE( SQLServiceStoreTest, InitializeFailuresAreStartupErrors )
         SQLServiceStore store;
         error.clear();
         settings._workerCount = 0;
-        error                 = test::describeError( store.initialize( "sqlite", settings, SQLServiceStore::kMigrationFolder, UnixMilliseconds{ 1 } ) );
+        error                 = test::TestRunner::describeError( store.initialize( "sqlite", settings, SQLServiceStore::kMigrationFolder, UnixMilliseconds{ 1 } ) );
         SW_EXPECT_FALSE( error.empty() );
         SW_EXPECT_TRUE( error.empty() == false );
         settings._workerCount = 1;
@@ -743,7 +743,7 @@ SW_TEST_CASE( SQLServiceStoreTest, InitializeFailuresAreStartupErrors )
         const SQLDriverRegistration registration{ driver };
         SQLServiceStore             store;
         error.clear();
-        error = test::describeError( store.initialize( test::FakeSQLDriver::kName, settings, SQLServiceStore::kMigrationFolder, UnixMilliseconds{ 1 } ) ); // 0000 에 "fake" 방언이 없고 공통 파일도 없다
+        error = test::TestRunner::describeError( store.initialize( test::FakeSQLDriver::kName, settings, SQLServiceStore::kMigrationFolder, UnixMilliseconds{ 1 } ) ); // 0000 에 "fake" 방언이 없고 공통 파일도 없다
         SW_EXPECT_FALSE( error.empty() );
         SW_EXPECT_TRUE( error.find( test::FakeSQLDriver::kName ) != string::npos );
         SW_EXPECT_EQUAL( 0, driver.getOpenCount() );
@@ -767,7 +767,7 @@ SW_TEST_CASE( SQLServiceStoreTest, FailedMigrationStopsTheStartup )
     string                                   error;
     StringBuilder<constant::buffer::kMax128> migrationFolder;
     migrationFolder.appendFormat( "%#/sql", test::ScopedScratchDomain::kDomain );
-    error = test::describeError( store.initialize( test::FakeSQLDriver::kName, settings, migrationFolder.view(), UnixMilliseconds{ 1 } ) );
+    error = test::TestRunner::describeError( store.initialize( test::FakeSQLDriver::kName, settings, migrationFolder.view(), UnixMilliseconds{ 1 } ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.empty() == false );
     SW_EXPECT_EQUAL( 1, driver.getOpenCount() ); // 마이그레이션 연결 하나뿐이다 — 워커가 없다
@@ -789,12 +789,12 @@ SW_TEST_CASE( SQLServiceStoreTest, StoreDriverSubsystemMakesStores )
     ServiceRecord record;
     SW_EXPECT_TRUE( SQLServiceStoreTestUtil::read( *second, "factorytestshared", record ) == ServiceStoreResult::Ok );
 
-    error = test::describeError( pDriver->createServiceStore( "no_such_driver", "", "", 1, UnixMilliseconds{ 1 } ) );
+    error = test::TestRunner::describeError( pDriver->createServiceStore( "no_such_driver", "", "", 1, UnixMilliseconds{ 1 } ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.find( "no_such_driver" ) != string::npos );
 
-    expected<unique_ptr<ServiceStore>> sqlite = pDriver->createServiceStore( "sqlite", test::makeScratchPath( "factory.db" ).str(), "", 1, UnixMilliseconds{ 1 } );
-    SW_EXPECT_TRUE_MSG( sqlite.has_value() && *sqlite != nullptr, test::describeError( sqlite ) );
+    expected<unique_ptr<ServiceStore>> sqlite = pDriver->createServiceStore( "sqlite", test::TestRunner::makeScratchPath( "factory.db" ).str(), "", 1, UnixMilliseconds{ 1 } );
+    SW_EXPECT_TRUE_MSG( sqlite.has_value() && *sqlite != nullptr, test::TestRunner::describeError( sqlite ) );
 }
 
 SW_TEST_FILE_END()

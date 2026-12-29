@@ -48,7 +48,7 @@ namespace sw
      * @brief 런타임 UI 의 노드 하나입니다(언리얼의 SWidget/UWidget, 유니티의 VisualElement, Godot 의 Control 에 해당).
      * @details 수명: 부모 패널이 `unique_ptr` 로 소유한다. 트리 밖에서 위젯을 오래 가리킬 때는 `WidgetID` 를 보관하고 `WidgetTree::findWidgetByID` 로 대상을 찾는다
      *          (포인터는 그 호출 안에서만 쓴다). 값이 바뀌면 `invalidate( 이유 )` 를 부르며, 세터는 값이 같으면 아무것도 하지 않는다(무효화가 쏟아지지 않게 하기 위해서다).
-     *          리플렉션 파생 위젯은 `getTypeInfo()` 를 자기 `StaticType()` 으로 재정의한다(`castTo`, 문서, 인스펙터가 이것으로 동적 타입을 안다. RTTI 는 쓰지 않는다).
+     *          리플렉션 파생 위젯은 `getTypeInfo()` 를 자기 `StaticType()` 으로 재정의한다(`TypeCastUtil::castTo`, 문서, 인스펙터가 이것으로 동적 타입을 안다. RTTI 는 쓰지 않는다).
      *          스레드: 게임 스레드에서만 쓴다. 렌더 스레드는 그리기 목록(패킷)만 본다.
      */
     REFLECT( Abstract )
@@ -150,7 +150,7 @@ namespace sw
         void setArrangedGeometry( const WidgetGeometry& geometry );
 
         // --- 그리기 ---------------------------------------------------------------
-        /** @brief 자식을 가지는 패널이면 그 패널, 아니면 nullptr 를 반환합니다. 그리기 순회가 위젯마다 묻는데, `castTo` 의 타입 조회보다 쌉니다. */
+        /** @brief 자식을 가지는 패널이면 그 패널, 아니면 nullptr 를 반환합니다. 그리기 순회가 위젯마다 묻는데, `TypeCastUtil::castTo` 의 타입 조회보다 쌉니다. */
         virtual PanelWidget* asPanel() { return nullptr; }
         /**
          * @brief 자식 목록입니다(패널이 아니면 빈 목록). 트리를 걷기만 하는 코드(붙이기 · 떼기, 수집, 스타일 · 레이아웃 플래그, 덤프)는 패널로 캐스트하지 않고 이것을 돈다.

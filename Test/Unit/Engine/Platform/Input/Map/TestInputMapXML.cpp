@@ -211,19 +211,19 @@ SW_TEST_CASE( InputMapXMLTest, UserBindingsKeepOnlyRemappedActions )
     SW_EXPECT_TRUE( map.isActionRemapped( jump ) && map.isActionRemapped( reload ) );
     SW_EXPECT_FALSE( map.isActionRemapped( sw::hashed_string( "Move" ) ) );
 
-    const sw::string first = saveText( map, sw::test::makeScratchPath( "remapped.xml" ) );
+    const sw::string first = saveText( map, sw::test::TestRunner::makeScratchPath( "remapped.xml" ) );
     SW_EXPECT_TRUE( first.find( "\"Jump\"" ) != sw::string::npos && first.find( "\"Reload\"" ) != sw::string::npos );
     SW_EXPECT_TRUE( first.find( "\"Move\"" ) == sw::string::npos );
 
     sw::InputMap reread;
     fillEveryBindingType( reread );
-    SW_REQUIRE_TRUE( sw::InputRemapSerializer::load( reread, sw::test::makeScratchPath( "remapped.xml" ) ) );
+    SW_REQUIRE_TRUE( sw::InputRemapSerializer::load( reread, sw::test::TestRunner::makeScratchPath( "remapped.xml" ) ) );
     const sw::ActionBinding* pJump    = reread.getBinding( jump, 0 );
     const sw::ActionBinding* pDefault = reread.getDefaultBinding( jump, 0 );
     SW_REQUIRE_TRUE( pJump != nullptr && pDefault != nullptr );
     SW_EXPECT_TRUE( pJump->_slots[0] == sw::InputKey::fromKey( sw::Key::J ) );
     SW_EXPECT_TRUE( pDefault->_slots[0] == sw::InputKey::fromKey( sw::Key::Space ) );
-    SW_EXPECT_EQUAL( first, saveText( reread, sw::test::makeScratchPath( "remapped_again.xml" ) ) );
+    SW_EXPECT_EQUAL( first, saveText( reread, sw::test::TestRunner::makeScratchPath( "remapped_again.xml" ) ) );
 
     SW_EXPECT_TRUE( reread.resetActionToDefault( jump ) );
     SW_EXPECT_TRUE( reread.getBinding( jump, 0 )->_slots[0] == sw::InputKey::fromKey( sw::Key::Space ) );
@@ -235,7 +235,7 @@ SW_TEST_CASE( InputMapXMLTest, UserBindingsKeepOnlyRemappedActions )
  */
 SW_TEST_CASE( InputMapXMLTest, SaveWithoutRemapRemovesTheFile )
 {
-    const sw::AbsolutePath path = sw::test::makeScratchPath( "noremap.xml" );
+    const sw::AbsolutePath path = sw::test::TestRunner::makeScratchPath( "noremap.xml" );
     sw::InputMap           map;
     fillEveryBindingType( map );
     SW_REQUIRE_TRUE( map.rebindKey( sw::hashed_string( "Jump" ), sw::Key::J ) );
@@ -256,7 +256,7 @@ SW_TEST_CASE( InputMapXMLTest, StaleActionsKeepDefaults )
 {
     SW_EXPECT_LOG( "InputMap.UserBindingsStale" );
     SW_EXPECT_LOG( "InputMap.UserBindingsUnknownLayer" );
-    const sw::AbsolutePath path = sw::test::makeScratchPath( "stale.xml" );
+    const sw::AbsolutePath path = sw::test::TestRunner::makeScratchPath( "stale.xml" );
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, "<UserBindings>"
                                                     "<action name=\"Ghost\"><bind source=\"Keyboard\" code=\"G\" layer=\"Gameplay\"/></action>"
                                                     "<action name=\"Jump\"><bind source=\"Keyboard\" code=\"J\" layer=\"Gameplay\"/><bind source=\"Keyboard\" code=\"K\" layer=\"Gameplay\"/></action>"
@@ -287,7 +287,7 @@ SW_TEST_CASE( InputMapXMLTest, StaleActionsKeepDefaults )
  */
 SW_TEST_CASE( InputMapXMLTest, StickWithoutDeadzoneFollowsEngineSetting )
 {
-    const sw::AbsolutePath path = sw::test::makeScratchPath( "stickdeadzone.xml" );
+    const sw::AbsolutePath path = sw::test::TestRunner::makeScratchPath( "stickdeadzone.xml" );
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, "<UserBindings>"
                                                     "<action name=\"Move\"><stick stick=\"Left\" layer=\"Gameplay\"/></action>"
                                                     "<action name=\"Nav\"><stick stick=\"Right\" deadzone=\"0.35\" layer=\"Gameplay\"/></action>"
@@ -304,7 +304,7 @@ SW_TEST_CASE( InputMapXMLTest, StickWithoutDeadzoneFollowsEngineSetting )
     SW_REQUIRE_TRUE( pNav->_stickDeadzone.has_value() );
     SW_EXPECT_NEAR( 0.35f, *pNav->_stickDeadzone, 0.0001f );
 
-    const sw::string      saved = saveText( map, sw::test::makeScratchPath( "stickdeadzone_saved.xml" ) );
+    const sw::string      saved = saveText( map, sw::test::TestRunner::makeScratchPath( "stickdeadzone_saved.xml" ) );
     const sw::string_view key   = "deadzone=";
     const size_t          first = saved.find( key );
     SW_EXPECT_TRUE( first != sw::string::npos && first == saved.rfind( key ) ); // 적은 Nav 한 곳만
@@ -319,8 +319,8 @@ SW_TEST_CASE( InputMapXMLTest, RejectsUnknownNamesAndProperties )
     SW_EXPECT_LOG( "XMLFields.UnknownField" );
     SW_EXPECT_LOG( "Xml.UnknownElement" );
     SW_EXPECT_LOG( "InputRemapSerializer.UserBindingsInvalidAttribute" );
-    const sw::AbsolutePath brokenBinds   = sw::test::makeScratchPath( "brokenbinds.xml" );
-    const sw::AbsolutePath brokenElement = sw::test::makeScratchPath( "brokenelement.xml" );
+    const sw::AbsolutePath brokenBinds   = sw::test::TestRunner::makeScratchPath( "brokenbinds.xml" );
+    const sw::AbsolutePath brokenElement = sw::test::TestRunner::makeScratchPath( "brokenelement.xml" );
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( brokenBinds, "<UserBindings><action name=\"Jump\">"
                                                            "<bind source=\"Keyboard\" code=\"NoSuchKey\" layer=\"Gameplay\"/>"
                                                            "<bind source=\"Keyboard\" code=\"Space\" layer=\"Gameplay\" colour=\"red\"/>"
@@ -342,7 +342,7 @@ SW_TEST_CASE( InputMapXMLTest, FailedLoadLeavesTheMapUnchanged )
 {
     SW_EXPECT_LOG( "InputMapXML.BindingRejected" );
     SW_EXPECT_LOG( "InputRemapSerializer.UserBindingsInvalidAttribute" );
-    const sw::AbsolutePath path = sw::test::makeScratchPath( "partialload.xml" );
+    const sw::AbsolutePath path = sw::test::TestRunner::makeScratchPath( "partialload.xml" );
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, "<UserBindings>"
                                                     "<action name=\"Jump\"><bind source=\"Keyboard\" code=\"A\" layer=\"Gameplay\"/></action>"
                                                     "<action name=\"Broken\"><bind source=\"Keyboard\" code=\"NoSuchKey\" layer=\"Gameplay\"/></action>"

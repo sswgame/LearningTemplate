@@ -54,7 +54,7 @@ namespace sw::test
 
         [[nodiscard]] static bool load( RenderPipelineAsset& asset, const string& xml )
         {
-            const AbsolutePath path = test::makeScratchPath( "pipeline.xml" );
+            const AbsolutePath path = test::TestRunner::makeScratchPath( "pipeline.xml" );
             SW_EXPECT_TRUE( FileUtil::writeFile( path, xml ).has_value() );
             return asset.loadFromFile( path );
         }

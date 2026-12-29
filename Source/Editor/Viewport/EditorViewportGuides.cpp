@@ -334,13 +334,13 @@ namespace sw::editor
                 fixed_string<constant::buffer::kMax64> distTexts;
                 if ( b2D )
                 {
-                    formatstring( distTexts, "%# m (dX: %#, dY: %#)", Fmt( static_cast<float64>( dist ), Format().precision( 2 ) ), Fmt( static_cast<float64>( delta._x ), Format().precision( 2 ) ),
-                                  Fmt( deltaPlane, Format().precision( 2 ) ) );
+                    formatstring( distTexts, "%.2f m (dX: %.2f, dY: %.2f)", static_cast<float64>( dist ), static_cast<float64>( delta._x ),
+                                  deltaPlane );
                 }
                 else
                 {
-                    formatstring( distTexts, "%# m (dX: %#, dZ: %#)", Fmt( static_cast<float64>( dist ), Format().precision( 2 ) ), Fmt( static_cast<float64>( delta._x ), Format().precision( 2 ) ),
-                                  Fmt( deltaPlane, Format().precision( 2 ) ) );
+                    formatstring( distTexts, "%.2f m (dX: %.2f, dZ: %.2f)", static_cast<float64>( dist ), static_cast<float64>( delta._x ),
+                                  deltaPlane );
                 }
 
                 const ImVec2 mid( ( sStart.x + sEnd.x ) * 0.5f, ( sStart.y + sEnd.y ) * 0.5f - EditorViewportGuidesInternal::kMeasureLabelLift );

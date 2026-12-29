@@ -24,7 +24,7 @@ SW_TEST_CASE( VisualLoggerFileTest, OutOfOrderFramesAreRefused )
         StringBuilder<constant::buffer::kMax1024> text;
         text.appendFormat( R"({ "version": %#, "frame": %#, "entries": [ { "frame": %#, %# }, { "frame": %#, %# } ] })", VisualLoggerSubsystem::kFileFormat._version, headerFrame, firstFrame, pEntry,
                            secondFrame, pEntry );
-        const AbsolutePath path = test::makeScratchPath( pName );
+        const AbsolutePath path = test::TestRunner::makeScratchPath( pName );
         SW_EXPECT_TRUE( FileUtil::writeFile( path, text.view() ).has_value() );
         return path;
     };
@@ -59,7 +59,7 @@ SW_TEST_CASE( VisualLoggerFileTest, SavedEntriesReadBackTheSame )
     logger.logBox( 9, hashed_string( "Move" ), AbsolutePosition{ float3{} }, float3{ 0.5f, 1.0f, 2.0f }, color, "box" );
     logger.setEnabled( false );
 
-    const AbsolutePath path = test::makeScratchPath( "roundtrip.vlog.json" );
+    const AbsolutePath path = test::TestRunner::makeScratchPath( "roundtrip.vlog.json" );
     SW_REQUIRE_TRUE( logger.saveToFile( path ) );
     VisualLoggerSubsystem reread;
     SW_REQUIRE_TRUE( reread.loadFromFile( path ) );

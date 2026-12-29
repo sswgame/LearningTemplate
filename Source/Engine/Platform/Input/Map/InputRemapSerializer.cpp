@@ -8,6 +8,7 @@
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
+#include "Engine/Platform/Input/Core/InputKeyTable.h"
 #include "Engine/Platform/Input/Core/Key.h"
 #include "Engine/Platform/Input/IInputDevice.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
@@ -181,7 +182,7 @@ namespace sw
         {
             // `modifier` 가 있으면 단축키다(수정 키 마스크 + 키, 정확 일치 — `InputMap::bindShortcut`). 두 키 조합은 `<chord>` 다.
             ModifierKey modifierMask = ModifierKey::None;
-            const Key   key          = findKeyByName( params._code );
+            const Key   key          = InputKeyTable::findKeyByName( params._code );
             const bool  bKnownKey    = params._source == InputDeviceType::Keyboard && key != Key::Unknown;
             if ( bKnownKey == false || InputRemapSerializer::tryParseModifierNames( params._modifier, modifierMask ) == false )
             {
@@ -283,7 +284,7 @@ namespace sw
         if ( bIgnoredTrigger )
         {
             SW_LOG_WARNING_ID( "Input.AnyKeyTriggerIgnored", "Action '%#' sets trigger '%#', but its anyKey binding always fires on press - the trigger is ignored for it", context._action.c_str(),
-                               getEnumName( *context._trigger ) );
+                               EnumNameCache::getEnumName( *context._trigger ) );
         }
         if ( bParamsRead )
             context._map.bindAnyKey( context._action, context.resolveLayer( params._layer ) );
@@ -549,7 +550,7 @@ namespace sw
         {
             SW_LOG_WARNING_ID( "Input.ContinuousTriggerIgnored",
                                "Action '%#' sets trigger '%#', but its vector2d/stick/mouseDelta/mouseWheel/virtualJoystick/gyro bindings are continuous values read every frame - the trigger is ignored for them",
-                               params._name.c_str(), getEnumName( *params._trigger ) );
+                               params._name.c_str(), EnumNameCache::getEnumName( *params._trigger ) );
         }
 
         const InputMapBindingReadContext action{ map, params._name, actionLayer, params._trigger, context, bInOutValid };

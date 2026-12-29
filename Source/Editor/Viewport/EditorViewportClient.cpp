@@ -121,9 +121,9 @@ namespace sw::editor
             // 수정 키는 정확히 맞아야 발화하므로 Shift · Alt 를 누른 숫자는 어느 쪽도 아니다.
             for ( uint32 slot = 0; slot < editorinput::kViewportBookmarkCount; ++slot )
             {
-                if ( EditorInputGUI::wasActionTriggered( editorinput::getViewportSetBookmarkAction( slot ) ) )
+                if ( EditorInputGUI::wasActionTriggered( EditorShortcutMap::getViewportSetBookmarkAction( slot ) ) )
                     _camera.saveBookmark( slot );
-                else if ( EditorInputGUI::wasActionTriggered( editorinput::getViewportBookmarkAction( slot ) ) )
+                else if ( EditorInputGUI::wasActionTriggered( EditorShortcutMap::getViewportBookmarkAction( slot ) ) )
                     _camera.goToBookmark( slot );
             }
             if ( EditorInputGUI::wasActionTriggered( EditorInputAction::ViewportFrameSelected ) )

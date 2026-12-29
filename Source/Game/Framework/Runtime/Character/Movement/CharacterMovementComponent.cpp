@@ -278,7 +278,7 @@ namespace sw
 
     string CharacterMovementComponent::describeTraversalMode() const
     {
-        return string{ getEnumName( _traversal._mode ) };
+        return string{ EnumNameCache::getEnumName( _traversal._mode ) };
     }
 
     void CharacterMovementComponent::applyTraversalContacts( float32 deltaTime )

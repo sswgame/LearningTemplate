@@ -879,7 +879,7 @@ namespace sw
 
     string AssetIdentityIssue::toString() const
     {
-        const utf8*                              pFormat = getEnumText( _type );
+        const utf8*                              pFormat = EnumNameCache::getEnumText( _type );
         StringBuilder<constant::buffer::kMax512> builder;
         if ( _type == AssetIdentityIssueType::DuplicateGUID )
             builder.appendFormat( pFormat, _assetID, _otherAssetID );

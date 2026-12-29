@@ -227,7 +227,7 @@ namespace sw
 
     void AssetLoadOperation::finishFailed( const Error& error )
     {
-        finish( false, toString( error ) );
+        finish( false, StringUtil::toString( error ) );
     }
 
     bool AssetReadySet::isComplete() const
@@ -263,7 +263,7 @@ namespace sw
             if ( pOperation->getState() != AsyncLoadState::Failed )
                 continue;
             utf8 buffers[constant::buffer::kMax1024];
-            formatTruncated( buffers, constant::buffer::kMax1024, "%# %#: %#", pOperation->getTypeName(), pOperation->getPath().c_str(), pOperation->getError().c_str() );
+            formatstring( buffers, constant::buffer::kMax1024, "%# %#: %#", pOperation->getTypeName(), pOperation->getPath().c_str(), pOperation->getError().c_str() );
             outErrors.emplace_back( buffers );
         }
     }

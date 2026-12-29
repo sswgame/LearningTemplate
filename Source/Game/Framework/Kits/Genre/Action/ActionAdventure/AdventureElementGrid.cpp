@@ -41,7 +41,7 @@ namespace sw
         RuleIndices indices;
         for ( const AdventureMaterial material : EnumRange<AdventureMaterial>{} )
         {
-            const utf8* const pName      = getEnumName( material );
+            const utf8* const pName      = EnumNameCache::getEnumName( material );
             indices._materials[material] = require( table.findMaterial( hashed_string( pName ) ), "Material", pName );
         }
         indices._burningStatus    = require( table.findStatus( ElementRuleCatalog::kBurningStatus ), "Status", ElementRuleCatalog::kBurningStatus );
@@ -162,7 +162,7 @@ namespace sw
         _grid.pollEvents( _gridEvents );
         for ( const ElementEvent& gridEvent : _gridEvents )
         {
-            const optional<AdventureElementEventType> type = tryParseEnum<AdventureElementEventType>( string_view( gridEvent._name.c_str() ) );
+            const optional<AdventureElementEventType> type = EnumNameCache::tryParseEnum<AdventureElementEventType>( string_view( gridEvent._name.c_str() ) );
             if ( type.has_value() == false )
                 continue; // 이 격자가 낸 알림이 아니다
             AdventureElementEvent event;

@@ -885,7 +885,7 @@ namespace sw
         swMountWebPersistentRoot( kWebPersistentRoot );
         // 로거가 서기 전이라 실패는 치명 보고로 멈춘다. 이 값이 없으면 세이브 자리를 정할 수 없다.
         if ( Process::trySetEnvironment( kUserDataRootVariable, kWebPersistentRoot ) == false )
-            reportFatalError( "AppEntry: 사용자 데이터 루트 변수를 정하지 못했다 - 세이브 자리를 정할 수 없다" );
+            FatalFormat::reportFatalError( "AppEntry: 사용자 데이터 루트 변수를 정하지 못했다 - 세이브 자리를 정할 수 없다" );
 #elif defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
         // 데스크톱 · Android 는 플랫폼 층이 사용자 폴더를 안다
 #else

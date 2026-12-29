@@ -449,7 +449,7 @@ SW_TEST_CASE( WesternOutlawTest, HonorTierSetsDialogueFlags )
     OutlawFixture fixture;
     SW_REQUIRE_TRUE( fixture.doDeed( WesternInteractionType::HonorAction, "saint" ) );
     fixture._outlaw->update( GameSeconds{ 0.0f } );
-    SW_EXPECT_EQUAL( 1, fixture._flags.getFlag( sw::test::declareTestFlag( "honor_high" ) ) );
+    SW_EXPECT_EQUAL( 1, fixture._flags.getFlag( sw::test::TestRunner::declareTestFlag( "honor_high" ) ) );
 }
 
 /** @brief [WesternOutlawTest] 상태 왕복: 수배 · 현상금 · 사체 · 가죽 · 코어가 그대로 돌아오고, 깨진 바이트는 상태를 바꾸지 않는다 */

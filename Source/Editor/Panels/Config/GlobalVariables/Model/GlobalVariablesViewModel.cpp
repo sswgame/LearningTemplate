@@ -209,7 +209,7 @@ namespace sw::editor
     void GlobalVariablesViewModel::recordEdited()
     {
         fixed_string<constant::buffer::kMax256> label;
-        formatTruncated( label, "Edit %#", _editName );
+        formatstring( label, "Edit %#", _editName );
         _history.getEditRecorder().notifyEdited( label.c_str() );
         if ( _history.isHolding() == false )
             _editName.clear();

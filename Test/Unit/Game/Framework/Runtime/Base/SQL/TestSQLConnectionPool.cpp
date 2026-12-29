@@ -62,7 +62,7 @@ namespace
         {
             (void)connection;
             _bEntered.store( true );
-            (void)test::waitUntil( [this]()
+            (void)test::TestRunner::waitUntil( [this]()
             { return _bRelease.load(); }, Duration::fromSeconds( 20 ) ); // 못 풀려도 돌아온다 — 케이스가 단언한다
         }
         void complete() override {}
@@ -103,7 +103,7 @@ namespace
         /** @brief 맡은 일이 모두 끝날 때까지 완료를 거둡니다(10 초 상한). 다 끝나면 true 입니다. */
         [[nodiscard]] static bool pollAll( SQLConnectionPool& pool )
         {
-            return test::waitUntil( [&pool]()
+            return test::TestRunner::waitUntil( [&pool]()
             {
                 (void)pool.pollCompletions(); // 거둔 수는 아래 맡은 수로 본다
                 return pool.getPendingCount() == 0;
@@ -156,19 +156,19 @@ SW_TEST_CASE( SQLConnectionPoolTest, InitializeRefusesWhatCannotRun )
     SQLConnectionPool   pool;
     test::FakeSQLDriver driver;
     string              error;
-    error = test::describeError( pool.initialize( nullptr, SQLConnectionPoolTestUtil::makeSettings( 1 ) ) );
+    error = test::TestRunner::describeError( pool.initialize( nullptr, SQLConnectionPoolTestUtil::makeSettings( 1 ) ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.empty() == false );
 
     error.clear();
-    error = test::describeError( pool.initialize( &driver, SQLConnectionPoolTestUtil::makeSettings( 0 ) ) ); // 0 을 1 로 맞추지 않는다
+    error = test::TestRunner::describeError( pool.initialize( &driver, SQLConnectionPoolTestUtil::makeSettings( 0 ) ) ); // 0 을 1 로 맞추지 않는다
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.empty() == false );
     SW_EXPECT_EQUAL( 0, driver.getOpenCount() );
 
     error.clear();
     driver.setAllowedOpenCount( 0 );
-    error = test::describeError( pool.initialize( &driver, SQLConnectionPoolTestUtil::makeSettings( 1 ) ) ); // 기동 오류를 바로 알린다
+    error = test::TestRunner::describeError( pool.initialize( &driver, SQLConnectionPoolTestUtil::makeSettings( 1 ) ) ); // 기동 오류를 바로 알린다
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.empty() == false );
 }
@@ -273,7 +273,7 @@ SW_TEST_CASE( SQLConnectionPoolTest, FailedReconnectBacksOffAndRecovers )
 
     driver.setAllowedOpenCount( -1 );
     // 다시 붙는 것은 풀의 백오프(실제 시계, 재시도 간격이라 판정이 아니다)가 정한다. 붙을 때까지 일을 맡겨 본다. 상한(5 초)을 넘겨 기다린다.
-    const bool bRecovered = test::waitUntil( [&pool]()
+    const bool bRecovered = test::TestRunner::waitUntil( [&pool]()
     { return SQLConnectionPoolTestUtil::runOne( pool )._result == SQLResult::Ok; }, Duration::fromSeconds( 15 ) );
     SW_EXPECT_TRUE( bRecovered );
 }
@@ -304,7 +304,7 @@ SW_TEST_CASE( SQLConnectionPoolTest, ShutdownCancelsQueuedJobsAndCanRestart )
     atomic<bool> bEntered{ false };
     atomic<bool> bRelease{ false };
     pool.submit( sw::make_unique<PoolLatchJob>( bEntered, bRelease ) );
-    SW_REQUIRE_TRUE( test::waitUntil( [&bEntered]()
+    SW_REQUIRE_TRUE( test::TestRunner::waitUntil( [&bEntered]()
     { return bEntered.load(); } ) );
 
     PoolJobResult queued;
@@ -314,7 +314,7 @@ SW_TEST_CASE( SQLConnectionPoolTest, ShutdownCancelsQueuedJobsAndCanRestart )
 
     // 종료가 깃발을 세웠는지는 새 일이 그 자리에서 취소되는 것으로 본다. 그 전의 일은 줄에 서고 워커는 문에 잡혀 있어 칸을 만지지 않는다.
     PagedArray<PoolJobResult, PagedArraySequence> probes;
-    const bool                                    bStopping = test::waitUntil( [&]()
+    const bool                                    bStopping = test::TestRunner::waitUntil( [&]()
     {
         PoolJobResult& probe = probes.emplace_back();
         pool.submit( sw::make_unique<PoolTestJob>( probe ) );
@@ -352,12 +352,12 @@ SW_TEST_CASE( SQLConnectionPoolTest, RefusedJobWakesAWaitingThread )
     atomic<bool> bEntered{ false };
     atomic<bool> bRelease{ false };
     pool.submit( sw::make_unique<PoolLatchJob>( bEntered, bRelease ) ); // 워커를 잡아 두어 워커가 알리는 길을 막는다
-    SW_REQUIRE_TRUE( test::waitUntil( [&bEntered]()
+    SW_REQUIRE_TRUE( test::TestRunner::waitUntil( [&bEntered]()
     { return bEntered.load(); } ) );
     sw::thread stopper{ ThreadTestAccess::getKey(), "TestWorker", [&pool]()
     { pool.shutdown(); } };
     PagedArray<PoolJobResult, PagedArraySequence> probes;
-    const bool                                    bStopping = test::waitUntil( [&]()
+    const bool                                    bStopping = test::TestRunner::waitUntil( [&]()
     {
         PoolJobResult& probe = probes.emplace_back();
         pool.submit( sw::make_unique<PoolTestJob>( probe ) );
@@ -372,11 +372,11 @@ SW_TEST_CASE( SQLConnectionPoolTest, RefusedJobWakesAWaitingThread )
         (void)pool.waitCompletions( Deadline::after( ClockReference::realTime(), Duration::fromSeconds( 20 ) ) );
         bWoke.store( true );
     } };
-    SW_REQUIRE_TRUE( test::waitUntil( [&pool]()
+    SW_REQUIRE_TRUE( test::TestRunner::waitUntil( [&pool]()
     { return pool.getWaiterCount() == 1; } ) ); // 잠든 뒤에 맡겨야 알림이 없을 때 진다
     PoolJobResult refused;
     pool.submit( sw::make_unique<PoolTestJob>( refused ) );
-    const bool bWokeBeforeRelease = test::waitUntil( [&bWoke]()
+    const bool bWokeBeforeRelease = test::TestRunner::waitUntil( [&bWoke]()
     { return bWoke.load(); }, Duration::fromSeconds( 5 ) );
     bRelease.store( true );
     waiter.join();

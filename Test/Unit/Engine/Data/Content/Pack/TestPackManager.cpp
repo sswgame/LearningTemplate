@@ -45,7 +45,7 @@ namespace
 SW_TEST_CASE( PackManagerTest, PatchReplacesAndRemovesForDomainAndDomainlessKeys )
 {
     using Internal           = PackManagerTestInternal;
-    const AbsolutePath root  = test::makeScratchPath( "Packs" );
+    const AbsolutePath root  = test::TestRunner::makeScratchPath( "Packs" );
     const AbsolutePath base  = root.join( "engine.pack" );
     const AbsolutePath patch = root.join( "patch_1.pack" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root ).has_value() );
@@ -73,7 +73,7 @@ SW_TEST_CASE( PackManagerTest, PatchReplacesAndRemovesForDomainAndDomainlessKeys
 SW_TEST_CASE( PackManagerTest, FindsDLCDomainPacks )
 {
     using Internal          = PackManagerTestInternal;
-    const AbsolutePath root = test::makeScratchPath( "Packs" );
+    const AbsolutePath root = test::TestRunner::makeScratchPath( "Packs" );
     const AbsolutePath dlc  = root.join( "seasonal.pack" ); // 이름은 도메인을 말하지 않는다
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root ).has_value() );
     PackWriterDesc desc = PackTestUtil::makeDesc( "dlc/winter" );
@@ -94,7 +94,7 @@ SW_TEST_CASE( PackManagerTest, FindsDLCDomainPacks )
 SW_TEST_CASE( PackManagerTest, ImportOutputsAreFoundInTheirDomainPack )
 {
     using Internal          = PackManagerTestInternal;
-    const AbsolutePath root = test::makeScratchPath( "Packs" );
+    const AbsolutePath root = test::TestRunner::makeScratchPath( "Packs" );
     const AbsolutePath game = root.join( "game_x.pack" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root ).has_value() );
     SW_REQUIRE_TRUE( Internal::writePack( game, "game/x", {
@@ -117,7 +117,7 @@ SW_TEST_CASE( PackManagerTest, RejectsPackMountedAgainstItsDomain )
 {
     // 도메인 팩을 패치로, 패치 팩을 도메인 팩으로 붙이면 항목 경로의 뜻이 어긋난다 — 붙이지 않는다.
     using Internal            = PackManagerTestInternal;
-    const AbsolutePath root   = test::makeScratchPath( "Packs" );
+    const AbsolutePath root   = test::TestRunner::makeScratchPath( "Packs" );
     const AbsolutePath domain = root.join( "engine.pack" );
     const AbsolutePath patch  = root.join( "patch_1.pack" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root ).has_value() );
@@ -139,7 +139,7 @@ SW_TEST_CASE( PackManagerTest, RejectsPackMountedAgainstItsDomain )
 SW_TEST_CASE( PackManagerTest, ScansAndReadsPacksThroughTheContentFileSource )
 {
     using Internal              = PackManagerTestInternal;
-    const AbsolutePath diskRoot = test::makeScratchPath( "Packs" );
+    const AbsolutePath diskRoot = test::TestRunner::makeScratchPath( "Packs" );
     const AbsolutePath diskPack = diskRoot.join( "engine.pack" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( diskRoot ).has_value() );
     SW_REQUIRE_TRUE( Internal::writePack( diskPack, "engine", {
@@ -150,7 +150,7 @@ SW_TEST_CASE( PackManagerTest, ScansAndReadsPacksThroughTheContentFileSource )
     SW_REQUIRE_TRUE( FileUtil::removeFile( diskPack ).has_value() );
 
     MemoryContentFileSource memorySource;
-    const AbsolutePath      fetchedFolder = test::makeScratchPath( "downloaded" ); // 메모리 원천의 자리 — 디스크에는 없다
+    const AbsolutePath      fetchedFolder = test::TestRunner::makeScratchPath( "downloaded" ); // 메모리 원천의 자리 — 디스크에는 없다
     memorySource.addFile( fetchedFolder.join( "engine" ).join( "engine.pack" ), std::move( packBytes ) );
     PackManager    packs{ memorySource };
     PackFolderScan folder;
@@ -170,7 +170,7 @@ SW_TEST_CASE( PackManagerTest, ScansAndReadsPacksThroughTheContentFileSource )
 SW_TEST_CASE( PackManagerTest, MissingRequiredDomainFailsTheFolderMount )
 {
     using Internal          = PackManagerTestInternal;
-    const AbsolutePath root = test::makeScratchPath( "Packs" );
+    const AbsolutePath root = test::TestRunner::makeScratchPath( "Packs" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root ).has_value() );
     SW_REQUIRE_TRUE( Internal::writePack( root.join( "engine" ).join( "engine.pack" ), "engine", {
                                                                                                      { "data/a.txt", "a" }
@@ -195,7 +195,7 @@ SW_TEST_CASE( PackManagerTest, MissingRequiredDomainFailsTheFolderMount )
  */
 SW_TEST_CASE( PackManagerTest, DefaultPriorityComesFromThePackHeader )
 {
-    const AbsolutePath root     = test::makeScratchPath( "Packs" );
+    const AbsolutePath root     = test::TestRunner::makeScratchPath( "Packs" );
     const AbsolutePath extra    = root.join( "patch_engine.pack" ); // 이름은 패치처럼 보여도 도메인 팩이다
     const AbsolutePath patch    = root.join( "patch_game.pack" );
     PackWriterDesc     extraDesc = PackTestUtil::makeDesc( "engine_extra" );
@@ -217,7 +217,7 @@ SW_TEST_CASE( PackManagerTest, DefaultPriorityComesFromThePackHeader )
 /** @brief [PackManagerTest] 도메인 팩 쓰기는 마운트 우선순위가 없으면 지고, 패치 팩 쓰기는 우선순위가 있으면 진다 — 차례 없는 도메인 팩 · 차례를 스스로 정하는 패치 팩이 생기지 않는다 */
 SW_TEST_CASE( PackManagerTest, PackWriterRequiresThePriorityOfItsType )
 {
-    const AbsolutePath root        = test::makeScratchPath( "Packs" );
+    const AbsolutePath root        = test::TestRunner::makeScratchPath( "Packs" );
     PackWriterDesc     domainDesc  = PackTestUtil::makeDesc( "dlc/winter" );
     domainDesc._mountPriority      = 0;
     PackWriterDesc     patchDesc   = PackTestUtil::makeDesc( "" );
@@ -251,7 +251,7 @@ SW_TEST_CASE( PackManagerTest, SearchOrderGivesPackPriorities )
 SW_TEST_CASE( PackManagerTest, PatchPackAloneAnswersItsFullPaths )
 {
     using Internal          = PackManagerTestInternal;
-    const AbsolutePath root = test::makeScratchPath( "Packs" );
+    const AbsolutePath root = test::TestRunner::makeScratchPath( "Packs" );
     const AbsolutePath mod  = root.join( "mod.pack" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root ).has_value() );
     SW_REQUIRE_TRUE( Internal::writePack( mod, {
@@ -284,7 +284,7 @@ SW_TEST_CASE( PackManagerTest, PatchPackAloneAnswersItsFullPaths )
  */
 SW_TEST_CASE( PackManagerTest, DLCPackNeedsAnEntitlementValidator )
 {
-    const AbsolutePath root = test::makeScratchPath( "Packs" );
+    const AbsolutePath root = test::TestRunner::makeScratchPath( "Packs" );
     const AbsolutePath dlc  = root.join( "paid.pack" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root ).has_value() );
     PackWriterDesc desc = PackTestUtil::makeDesc( "dlc/paid" );
@@ -314,7 +314,7 @@ SW_TEST_CASE( PackManagerTest, DLCPackNeedsAnEntitlementValidator )
  */
 SW_TEST_CASE( PackManagerTest, DedicatedServerMountsEveryInstalledDLC )
 {
-    const AbsolutePath root   = test::makeScratchPath( "Packs" );
+    const AbsolutePath root   = test::TestRunner::makeScratchPath( "Packs" );
     const AbsolutePath engine = root.join( "engine.pack" );
     const AbsolutePath dlc    = root.join( "paid.pack" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root ).has_value() );
@@ -355,7 +355,7 @@ SW_TEST_CASE( PackManagerTest, DedicatedServerMountsEveryInstalledDLC )
 SW_TEST_CASE( PackManagerTest, DLCPackWithoutAnAppIDIsNotMounted )
 {
     using Internal                 = PackManagerTestInternal;
-    const AbsolutePath root        = test::makeScratchPath( "Packs" );
+    const AbsolutePath root        = test::TestRunner::makeScratchPath( "Packs" );
     const AbsolutePath dlc         = root.join( "paid.pack" );
     const AbsolutePath development = root.join( "paid_dev.pack" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root ).has_value() );
@@ -387,7 +387,7 @@ SW_TEST_CASE( PackManagerTest, DLCPackWithoutAnAppIDIsNotMounted )
 SW_TEST_CASE( PackManagerTest, SiblingPacksOverlapIsAnError )
 {
     using Internal            = PackManagerTestInternal;
-    const AbsolutePath root   = test::makeScratchPath( "SplitPacks" );
+    const AbsolutePath root   = test::TestRunner::makeScratchPath( "SplitPacks" );
     const AbsolutePath first  = root.join( "game_split.pack" );
     const AbsolutePath second = root.join( "game_split.1.pack" );
     const AbsolutePath clash  = root.join( "game_split.2.pack" );

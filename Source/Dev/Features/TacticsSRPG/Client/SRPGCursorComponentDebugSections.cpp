@@ -42,7 +42,7 @@ namespace sw
                     return;
                 }
                 // 커서가 찾는 디렉터는 기반 형식이다 — 다른 게임 모드가 서 있으면 형식으로 거른다.
-                const SRPGGameModeComponent* const pDirector = castTo<SRPGGameModeComponent>( pCursor->findGameMode( *pManager ) );
+                const SRPGGameModeComponent* const pDirector = TypeCastUtil::castTo<SRPGGameModeComponent>( pCursor->findGameMode( *pManager ) );
                 if ( pDirector == nullptr )
                 {
                     writer.addLine( "target", "none (the cursor has no SRPG game mode)" );

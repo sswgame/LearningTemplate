@@ -65,7 +65,7 @@ namespace
             _pTrigger->setSequence( pDirector->getHandle() );
             SW_REQUIRE_TRUE( PropertyTestUtil::write( *_pTrigger, "_activator", _pRider->getHandle() ) );
             SW_REQUIRE_TRUE( PropertyTestUtil::writeAndNotify( *_pTrigger, "_radius", 2.0f ) );
-            _pTrigger->setProgressFlag( test::declareTestFlag( "town.arrivalSeen" ) );
+            _pTrigger->setProgressFlag( test::TestRunner::declareTestFlag( "town.arrivalSeen" ) );
         }
 
         void tickFrames( uint32 frameCount )
@@ -82,7 +82,7 @@ namespace
             tickFrames( 1 );
         }
 
-        int32 getSeenFlag() const { return _pSession->getFlags().getFlag( sw::test::declareTestFlag( "town.arrivalSeen" ) ); }
+        int32 getSeenFlag() const { return _pSession->getFlags().getFlag( sw::test::TestRunner::declareTestFlag( "town.arrivalSeen" ) ); }
     };
 } // namespace
 
@@ -102,7 +102,7 @@ SW_TEST_CASE( SequenceTriggerProgressTest, ProgressFlagIsTheOnceRecord )
     SequenceTriggerComponent* pSecond = pSecondObject->addComponent<SequenceTriggerComponent>();
     SW_REQUIRE_NOT_NULL( pSecond );
     pSecond->setSequence( fixture._pPlayer->getOwner().getHandle() );
-    pSecond->setProgressFlag( test::declareTestFlag( "town.arrivalSeen" ) );
+    pSecond->setProgressFlag( test::TestRunner::declareTestFlag( "town.arrivalSeen" ) );
     SW_EXPECT_TRUE( pSecond->hasFired() );
     SW_EXPECT_FALSE( pSecond->activate( fixture._pRider ) );
     SW_EXPECT_FALSE( fixture._pPlayer->isPlaying() );
@@ -134,7 +134,7 @@ SW_TEST_CASE( SequenceTriggerProgressTest, ProgressFlagWithoutSessionDoesNothing
     SequenceTriggerComponent* pTrigger = pVolumeObject->addComponent<SequenceTriggerComponent>();
     SW_REQUIRE_NOT_NULL( pTrigger );
     pTrigger->setSequence( pDirector->getHandle() );
-    pTrigger->setProgressFlag( test::declareTestFlag( "gate.seen" ) );
+    pTrigger->setProgressFlag( test::TestRunner::declareTestFlag( "gate.seen" ) );
 
     GameObject* pRider = manager.createGameObject( hashed_string( "Rider" ) );
     SW_REQUIRE_NOT_NULL( pRider );

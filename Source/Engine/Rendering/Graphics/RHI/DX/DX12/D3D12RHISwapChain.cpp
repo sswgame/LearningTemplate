@@ -2,7 +2,7 @@
 
 #include "Engine/Rendering/Graphics/RHI/DX/DX12/D3D12RHISwapChain.h"
 
-#include "Engine/Rendering/Graphics/RHI/DX/RHIDxResultCheck.h"
+#include "Engine/Rendering/Graphics/RHI/DX/D3DInfoQueueUtil.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
     #include "Engine/Rendering/Graphics/RHI/DX/DX12/D3D12RHIResourcePreset.h"
@@ -61,7 +61,7 @@ namespace sw
         scDesc.Flags            = swapChainFlags;
 
         Microsoft::WRL::ComPtr<IDXGISwapChain1> swapChain1;
-        if ( isHrSuccess( pFactory->CreateSwapChainForHwnd( pQueue, hWnd, &scDesc, nullptr, nullptr, swapChain1.GetAddressOf() ), "CreateSwapChainForHwnd" ) == false )
+        if ( D3DInfoQueueUtil::isHrSuccess( pFactory->CreateSwapChainForHwnd( pQueue, hWnd, &scDesc, nullptr, nullptr, swapChain1.GetAddressOf() ), "CreateSwapChainForHwnd" ) == false )
             return false;
 
         if ( DXGITearingUtil::disableDXGIWindowChanges( swapChain1.Get(), hWnd ) == false )
@@ -70,7 +70,7 @@ namespace sw
         swapChain1.As( &swapChain3 );
         attachNative( swapChain3.Get(), swapChainFlags );
         // SDR 은 DXGI 의 기본 색 공간이라 알릴 것이 없다. HDR 로 만드는 창은 만들 때 알린다(마스터링 값은 기본 — 주 창은 `setColorSpace` 가 실제 값으로 다시 알린다).
-        if ( getColorSpace() != RHIColorSpace::SRGBNonLinear && applyDXGIColorSpace( getNative(), getColorSpace(), RHIDisplayMetadata{}, isForcedHDROutput() ) == false )
+        if ( getColorSpace() != RHIColorSpace::SRGBNonLinear && DXGIDisplayOutputSupport::applyDXGIColorSpace( getNative(), getColorSpace(), RHIDisplayMetadata{}, isForcedHDROutput() ) == false )
             return false;
         selectNextImage();
         return true;
@@ -81,7 +81,7 @@ namespace sw
         D3D12_DESCRIPTOR_HEAP_DESC heapDesc{};
         heapDesc.Type           = D3D12_DESCRIPTOR_HEAP_TYPE_RTV;
         heapDesc.NumDescriptors = _bufferCount;
-        return pDevice != nullptr && isHrSuccess( pDevice->CreateDescriptorHeap( &heapDesc, IID_PPV_ARGS( _ownedRTVHeap.GetAddressOf() ) ), "CreateDescriptorHeap (window RTV)" );
+        return pDevice != nullptr && D3DInfoQueueUtil::isHrSuccess( pDevice->CreateDescriptorHeap( &heapDesc, IID_PPV_ARGS( _ownedRTVHeap.GetAddressOf() ) ), "CreateDescriptorHeap (window RTV)" );
     }
 
     void D3D12RHISwapChain::shutdown()

@@ -335,7 +335,7 @@ namespace sw
         {
             for ( const bool bAppearanceDither : { false, true } )
             {
-                if ( bAppearanceDither && supportsFadeDither( entry._blendMode ) == false )
+                if ( bAppearanceDither && RenderState::supportsFadeDither( entry._blendMode ) == false )
                     continue; // 그 배치는 디더하지 않고 쿠커도 굽지 않는다
                 const GPUShaderPermutation permutation = GPUMaterialRegistry::makeShaderPermutation( entry, bAppearanceDither );
                 forEachSceneMeshPassPSO( [&]( RHIPipelineStateHandle passPSO, const hashed_string& passType, const MaterialPassFilter& filter )

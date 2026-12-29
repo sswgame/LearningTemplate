@@ -121,7 +121,7 @@ namespace sw
                 const expected<GameObject*> found = AutomationTarget::find( runner.findActiveObjectManager(), objectName );
                 if ( found.has_value() == false )
                 {
-                    runner.recordFailure( step, toString( found.error() ) );
+                    runner.recordFailure( step, StringUtil::toString( found.error() ) );
                     return nullptr;
                 }
                 return *found;
@@ -152,7 +152,7 @@ namespace sw
                 }
                 const MountResult result = VehicleSeatComponent::mount( *pRider, *pSeat );
                 if ( result != MountResult::Mounted )
-                    runner.recordFailureFormat( step, "'%#' could not mount '%#': %#", riderName, vehicleName, getEnumName( result ) );
+                    runner.recordFailureFormat( step, "'%#' could not mount '%#': %#", riderName, vehicleName, EnumNameCache::getEnumName( result ) );
                 return true;
             }
 

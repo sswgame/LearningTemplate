@@ -78,12 +78,6 @@ namespace sw
         Count,
     };
 
-    /** @brief 칸 하나의 비트입니다. */
-    constexpr uint16 makeSequenceFieldBit( SequenceItemField field )
-    {
-        return EnumUtil::bit<uint16>( field );
-    }
-
     /** @brief 항목 종류 하나가 타임라인에 무엇을 하는지입니다. 표의 한 줄입니다(`SequenceAsset::findItemTypeInfo`). */
     struct SequenceItemTypeInfo
     {
@@ -103,6 +97,12 @@ namespace sw
         bool needsField( SequenceItemField field ) const { return ( _requiredProperties & makeSequenceFieldBit( field ) ) != 0; }
         /** @brief @p field 를 적을 수 있는지입니다. */
         bool allowsField( SequenceItemField field ) const { return ( _allowedProperties & makeSequenceFieldBit( field ) ) != 0; }
+
+        /** @brief 칸 하나의 비트입니다. */
+        static constexpr uint16 makeSequenceFieldBit( SequenceItemField field )
+        {
+            return EnumUtil::bit<uint16>( field );
+        }
     };
 
     /**

@@ -45,13 +45,13 @@ namespace sw
             }
 
             /**
-             * @brief 감시 값 `Memory.LiveBytes` — 태그 `key`(`getMemoryTagName` 의 이름)의 살아 있는 바이트입니다. 할당 추적이 꺼져 있으면 값이 없다(0 으로 읽으면 샌 것을 못 본다).
+             * @brief 감시 값 `Memory.LiveBytes` — 태그 `key`(`Memory::getMemoryTagName` 의 이름)의 살아 있는 바이트입니다. 할당 추적이 꺼져 있으면 값이 없다(0 으로 읽으면 샌 것을 못 본다).
              * @details 단계 앞뒤의 증가를 본다(`<Store watch="Memory.LiveBytes" key="Scene" as="before"/>`). 추적은 `-memory-tracking` 으로 기동부터 켠다.
              */
             [[nodiscard]] static bool tryGetLiveBytes( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 MemoryTag tag = MemoryTag::Unknown;
-                if ( tryGetMemoryTagByName( query._key, tag ) == false )
+                if ( Memory::tryGetMemoryTagByName( query._key, tag ) == false )
                 {
                     outValue.setText( "no such memory tag" );
                     return false;

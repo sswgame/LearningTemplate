@@ -32,6 +32,7 @@ namespace sw
     struct int2;
     struct Radians;
     struct RateAccumulator;
+    struct ReflectTypeName;
     struct StateFormatDesc;
     struct TagID;
     struct TypeInfo;
@@ -39,10 +40,6 @@ namespace sw
 
     class Component;
     class StateIO;
-
-    // 리플렉션 칸(`reflected` · `reflectedAs` · `writeReflectedHeader<T>`)을 부르는 TU 만 몸체(ReflectTypeName.h)를 읽는다 — 상태 칸만 쓰는 TU(470 여)는 이름 파서를 끌지 않는다.
-    template <typename E>
-    hashed_string typeFullyQualifiedName(); // NOLINT(readability-redundant-declaration): ReflectTypeName.h 를 먼저 읽은 TU 에서만 겹친다. 그 헤더를 읽지 않는 TU 는 이 선언으로 이름을 본다
 
     namespace internal
     {
@@ -69,6 +66,18 @@ namespace sw
         /** @brief `StateIO` 의 칸이 받는 형식인지 봅니다. */
         struct StateTypeUtil
         {
+            /**
+             * @brief 리플렉션 형식 @p T 의 정규 이름입니다(`ReflectTypeName::typeFullyQualifiedName`).
+             * @details 이름 형식을 @p T 에 매어 인스턴스화까지 미룬다. 리플렉션 칸(`reflected` · `reflectedAs` · `writeReflectedHeader<T>`)을 부르는 TU 만 몸체(ReflectTypeName.h)를 읽고,
+             *          상태 칸만 쓰는 TU(470 여)는 이름 파서를 끌지 않는다.
+             */
+            template <typename T>
+            static hashed_string getTypeFullyQualifiedName()
+            {
+                using TReflectTypeName = std::conditional_t<( sizeof( T ) > 0 ), ReflectTypeName, T>;
+                return TReflectTypeName::template typeFullyQualifiedName<T>();
+            }
+
             /** @brief @p T 가 자기 상태 코덱을 가진 값 형식인지입니다. `serializeState` 가 있는 위층 형식이거나 `StateIO::value` 오버로드가 있는 Core 형식입니다. */
             template <typename T>
             static constexpr bool isStateValue()
@@ -296,7 +305,7 @@ namespace sw
         {
             static_assert( internal::StateTypeUtil::isStateBytesCarried<T>(),
                            "a Component carries its RuntimeState fields through the object state (ObjectStateSerializer); set kStateBytesRoot = true on the base that carries them in state bytes" );
-            const TypeInfo& type = requireReflectedType( typeFullyQualifiedName<T>() );
+            const TypeInfo& type = requireReflectedType( internal::StateTypeUtil::getTypeFullyQualifiedName<T>() );
             reflectedObject( type, &inoutObject, findReflectedLayoutHash( type ) );
         }
         /**
@@ -309,7 +318,7 @@ namespace sw
         {
             static_assert( internal::StateTypeUtil::isStateBytesCarried<T>(),
                            "a Component carries its RuntimeState fields through the object state (ObjectStateSerializer); set kStateBytesRoot = true on the base that carries them in state bytes" );
-            reflectedDerived( dynamicType, typeFullyQualifiedName<T>(), &inoutObject );
+            reflectedDerived( dynamicType, internal::StateTypeUtil::getTypeFullyQualifiedName<T>(), &inoutObject );
         }
         /**
          * @brief 상태 칸 형식 @p TField(시퀀스 · C 배열이면 원소)가 낸 상태 코덱(`StateValueFunction`, `ReflectionFwd.h`)입니다. 생성 코드가 `PROPERTY( RuntimeState )` 칸마다 묶습니다(`PropertyInfo::_pStateValue`). 없으면 nullptr 입니다.
@@ -738,7 +747,7 @@ namespace sw
         template <typename T>
         static void writeReflectedHeader( Archive& outArchive )
         {
-            const TypeInfo& type = requireReflectedType( typeFullyQualifiedName<T>() );
+            const TypeInfo& type = requireReflectedType( internal::StateTypeUtil::getTypeFullyQualifiedName<T>() );
             writeReflectedHeader( type, findReflectedLayoutHash( type ), outArchive );
         }
         /** @brief 타입 정보로 머리를 씁니다. `reflected` 의 쓰기도 이것을 부른다 — 머리 모양이 한 곳에서 나온다. */

@@ -937,7 +937,7 @@ SW_TEST_CASE( DelegateTest, LockedMulticastReleasedListenersAreSkippedByAnEarlie
 
     sw::thread broadcastWorker{ sw::ThreadTestAccess::getKey(), "TestWorker", [&multiDel]()
     { multiDel.broadcast( 1 ); } };
-    SW_REQUIRE_TRUE( sw::test::waitUntil( [&bBlocked]()
+    SW_REQUIRE_TRUE( sw::test::TestRunner::waitUntil( [&bBlocked]()
     { return bBlocked.load(); } ) );
 
     sw::thread releaseWorker{ sw::ThreadTestAccess::getKey(), "TestWorker", [&]()
@@ -948,7 +948,7 @@ SW_TEST_CASE( DelegateTest, LockedMulticastReleasedListenersAreSkippedByAnEarlie
         bSecondAlive.store( false );
     } };
     // L1 · L2 는 실행 중이 아니다 — 두 해제는 X 가 멈춰 있는 동안 돌아온다
-    const bool  bReleasedWhileBlocked = sw::test::waitUntil( [&bSecondAlive]()
+    const bool  bReleasedWhileBlocked = sw::test::TestRunner::waitUntil( [&bSecondAlive]()
     { return bSecondAlive.load() == false; } );
     SW_EXPECT_TRUE( bReleasedWhileBlocked );
     SW_EXPECT_EQUAL( 0u, firstCallCount.load() );
@@ -986,7 +986,7 @@ SW_TEST_CASE( DelegateTest, LockedMulticastReleaseDuringRemoveAllWaitsForTheRunn
     } ) );
     sw::thread broadcastWorker{ sw::ThreadTestAccess::getKey(), "TestWorker", [&multiDel]()
     { multiDel.broadcast( 1 ); } };
-    SW_REQUIRE_TRUE( sw::test::waitUntil( [&bBlocked]()
+    SW_REQUIRE_TRUE( sw::test::TestRunner::waitUntil( [&bBlocked]()
     { return bBlocked.load(); } ) );
 
     sw::thread removeWorker{ sw::ThreadTestAccess::getKey(), "TestWorker", [&]()
@@ -994,14 +994,14 @@ SW_TEST_CASE( DelegateTest, LockedMulticastReleaseDuringRemoveAllWaitsForTheRunn
         multiDel.removeAll();
         returnedCount.fetch_add( 1 );
     } };
-    SW_EXPECT_TRUE( sw::test::waitUntil( [&multiDel]()
+    SW_EXPECT_TRUE( sw::test::TestRunner::waitUntil( [&multiDel]()
     { return multiDel.isBound() == false; } ) ); // 모두 해제가 시작됐다
     sw::thread releaseWorker{ sw::ThreadTestAccess::getKey(), "TestWorker", [&]()
     {
         subscription.reset();
         returnedCount.fetch_add( 1 );
     } };
-    const bool bReturnedWhileRunning = sw::test::waitUntil( [&returnedCount]()
+    const bool bReturnedWhileRunning = sw::test::TestRunner::waitUntil( [&returnedCount]()
     { return returnedCount.load() > 0; }, kReturnedEarly );
     SW_EXPECT_FALSE( bReturnedWhileRunning );
 
@@ -1054,12 +1054,12 @@ SW_TEST_CASE( DelegateTest, LockedMulticastReleaseInsideAnotherBroadcastWaitsWhi
     } ) );
     sw::thread                                broadcastWorker{ sw::ThreadTestAccess::getKey(), "TestWorker", [&other]()
     { other.broadcast( 1 ); } };
-    SW_REQUIRE_TRUE( sw::test::waitUntil( [&bBlocked]()
+    SW_REQUIRE_TRUE( sw::test::TestRunner::waitUntil( [&bBlocked]()
     { return bBlocked.load(); } ) );
 
     sw::thread            unblockWorker{ sw::ThreadTestAccess::getKey(), "TestWorker", [&]()
     {
-        (void)sw::test::waitUntil( [&bReleaseReturned]()
+        (void)sw::test::TestRunner::waitUntil( [&bReleaseReturned]()
         { return bReleaseReturned.load(); }, kReleaseReturnedEarly );
         latch.store( 1 );
         sw::Futex::wakeAll( latch );
@@ -1107,7 +1107,7 @@ SW_TEST_CASE( DelegateTest, LockedMulticastMutualReleaseInsideEachOthersBroadcas
         own._releasingSubscription = own._delegate.add( SW_DELEGATE_LAMBDA( sw::Delegate<void( int32 )>, [&own, &peer]( int32 )
         {
             own._bInsideListener.store( true );
-            (void)sw::test::waitUntil( [&peer]()
+            (void)sw::test::TestRunner::waitUntil( [&peer]()
             { return peer._bInsideListener.load(); } ); // 장벽: 상대도 제 리스너 안에 든 뒤에 푼다
             peer._victimSubscription.reset();
         } ) );
@@ -1127,7 +1127,7 @@ SW_TEST_CASE( DelegateTest, LockedMulticastMutualReleaseInsideEachOthersBroadcas
         pState->_sideB._delegate.broadcast( 1 );
         pState->_sideB._bDone.store( true );
     } };
-    const bool  bFinished = sw::test::waitUntil( [&pState]()
+    const bool  bFinished = sw::test::TestRunner::waitUntil( [&pState]()
     { return pState->_sideA._bDone.load() && pState->_sideB._bDone.load(); }, sw::Duration::fromSeconds( 5 ) );
     SW_EXPECT_TRUE_MSG( bFinished, "두 방송이 서로의 구독 해제를 기다리며 멈췄다" );
     if ( bFinished == false )
@@ -1249,7 +1249,7 @@ SW_TEST_CASE( DelegateTest, SourceCloseWaitsForReleaseInProgress )
 
     sw::thread resetWorker{ sw::ThreadTestAccess::getKey(), "TestWorker", [&subscription]()
     { subscription.reset(); } };
-    SW_REQUIRE_TRUE( sw::test::waitUntil( [&testState]()
+    SW_REQUIRE_TRUE( sw::test::TestRunner::waitUntil( [&testState]()
     { return testState._bEntered.load(); } ) );
 
     sw::atomic<bool> bCloseStarted{ false };
@@ -1260,9 +1260,9 @@ SW_TEST_CASE( DelegateTest, SourceCloseWaitsForReleaseInProgress )
         pSource.reset();
         bCloseFinished.store( true );
     } };
-    SW_EXPECT_TRUE( sw::test::waitUntil( [&bCloseStarted]()
+    SW_EXPECT_TRUE( sw::test::TestRunner::waitUntil( [&bCloseStarted]()
     { return bCloseStarted.load(); } ) );
-    const bool bClosedWhileReleasing = sw::test::waitUntil( [&bCloseFinished]()
+    const bool bClosedWhileReleasing = sw::test::TestRunner::waitUntil( [&bCloseFinished]()
     { return bCloseFinished.load(); }, kCloseFinishedEarly );
     SW_EXPECT_FALSE( bClosedWhileReleasing );
 
@@ -1306,7 +1306,7 @@ SW_TEST_CHILD_ROLE( DelegateTest, OpenSourceChild )
  */
 SW_TEST_CASE( DelegateTest, SourceLeftOpenAtDestructionIsFatal, ._pTags = "slow", ._timeout = sw::Duration::fromSeconds( 180 ) )
 {
-    const sw::test::ChildRunResult child = sw::test::runChildRole( "DelegateTest.OpenSourceChild", {}, kOpenSourceChildTimeout );
+    const sw::test::ChildRunResult child = sw::test::ChildRunResult::runChildRole( "DelegateTest.OpenSourceChild", {}, kOpenSourceChildTimeout );
     SW_EXPECT_TRUE_MSG( child._exitCode.has_value() && *child._exitCode != 0, child.getOutputTail() );
     SW_EXPECT_TRUE_MSG( sw::StringUtil::contains( child._output, "SubscriptionSource destroyed without closeSubscriptions" ), child.getOutputTail() );
 }

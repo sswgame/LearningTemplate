@@ -304,7 +304,7 @@ namespace sw::editor
 
     void CatalogDocument::setError( const Error& error )
     {
-        _error = toString( error );
+        _error = StringUtil::toString( error );
     }
 
     bool CatalogDocument::validateElement( int32 elementIndex )

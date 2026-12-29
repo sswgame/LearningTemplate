@@ -36,8 +36,8 @@ SW_TEST_CASE( EditorAutosaveSessionTest, OtherSessionEndKeepsLiveSessionCopies )
 {
     using Session                       = sw::editor::EditorAutosaveSession;
     using Internal                      = EditorAutosaveSessionTestInternal;
-    const sw::AbsolutePath root         = sw::test::makeScratchPath( "Autosave" );
-    const sw::AbsolutePath sessionsRoot = sw::test::makeScratchPath( "Sessions" );
+    const sw::AbsolutePath root         = sw::test::TestRunner::makeScratchPath( "Autosave" );
+    const sw::AbsolutePath sessionsRoot = sw::test::TestRunner::makeScratchPath( "Sessions" );
     sw::FileSession        fileSessionA;
     sw::FileSession        fileSessionB;
     SW_REQUIRE_TRUE( fileSessionA.open( sessionsRoot ).has_value() );
@@ -66,8 +66,8 @@ SW_TEST_CASE( EditorAutosaveSessionTest, UnopenedSessionKeepsAdoptedFolders )
 {
     SW_EXPECT_LOG( "EditorAutosaveSession.KeptUnopened" );
     using Session                       = sw::editor::EditorAutosaveSession;
-    const sw::AbsolutePath root         = sw::test::makeScratchPath( "Autosave" );
-    const sw::AbsolutePath sessionsRoot = sw::test::makeScratchPath( "Sessions" );
+    const sw::AbsolutePath root         = sw::test::TestRunner::makeScratchPath( "Autosave" );
+    const sw::AbsolutePath sessionsRoot = sw::test::TestRunner::makeScratchPath( "Sessions" );
     sw::FileSession        fileSession;
     SW_REQUIRE_TRUE( fileSession.open( sessionsRoot ).has_value() );
     const Session session{ fileSession.getID() };
@@ -92,8 +92,8 @@ SW_TEST_CASE( EditorAutosaveSessionTest, EndedSessionIsRecoveredAndRemovedWithRe
 {
     using Session                       = sw::editor::EditorAutosaveSession;
     using Internal                      = EditorAutosaveSessionTestInternal;
-    const sw::AbsolutePath root         = sw::test::makeScratchPath( "Autosave" );
-    const sw::AbsolutePath sessionsRoot = sw::test::makeScratchPath( "Sessions" );
+    const sw::AbsolutePath root         = sw::test::TestRunner::makeScratchPath( "Autosave" );
+    const sw::AbsolutePath sessionsRoot = sw::test::TestRunner::makeScratchPath( "Sessions" );
     sw::FileSession        endedFileSession;
     SW_REQUIRE_TRUE( endedFileSession.open( sessionsRoot ).has_value() );
 
@@ -128,8 +128,8 @@ SW_TEST_CASE( EditorAutosaveSessionTest, OnlyTheEditorHoldingTheEndedSessionTake
 {
     using Session                       = sw::editor::EditorAutosaveSession;
     using Internal                      = EditorAutosaveSessionTestInternal;
-    const sw::AbsolutePath root         = sw::test::makeScratchPath( "Autosave" );
-    const sw::AbsolutePath sessionsRoot = sw::test::makeScratchPath( "Sessions" );
+    const sw::AbsolutePath root         = sw::test::TestRunner::makeScratchPath( "Autosave" );
+    const sw::AbsolutePath sessionsRoot = sw::test::TestRunner::makeScratchPath( "Sessions" );
     sw::FileSession        endedFileSession;
     SW_REQUIRE_TRUE( endedFileSession.open( sessionsRoot ).has_value() );
     const Session                endedSession{ endedFileSession.getID() };
@@ -171,8 +171,8 @@ SW_TEST_CASE( EditorAutosaveSessionTest, EndedFolderWithoutOwnerRecordIsRecovere
 {
     using Session                       = sw::editor::EditorAutosaveSession;
     using Internal                      = EditorAutosaveSessionTestInternal;
-    const sw::AbsolutePath root         = sw::test::makeScratchPath( "Autosave" );
-    const sw::AbsolutePath sessionsRoot = sw::test::makeScratchPath( "Sessions" );
+    const sw::AbsolutePath root         = sw::test::TestRunner::makeScratchPath( "Autosave" );
+    const sw::AbsolutePath sessionsRoot = sw::test::TestRunner::makeScratchPath( "Sessions" );
     sw::FileSession        endedFileSession;
     SW_REQUIRE_TRUE( endedFileSession.open( sessionsRoot ).has_value() );
     const Session                endedSession{ endedFileSession.getID() };
@@ -203,8 +203,8 @@ SW_TEST_CASE( EditorAutosaveSessionTest, StaleEndedRecordDoesNotTakeOverLiveSess
 {
     using Session                       = sw::editor::EditorAutosaveSession;
     using Internal                      = EditorAutosaveSessionTestInternal;
-    const sw::AbsolutePath root         = sw::test::makeScratchPath( "Autosave" );
-    const sw::AbsolutePath sessionsRoot = sw::test::makeScratchPath( "Sessions" );
+    const sw::AbsolutePath root         = sw::test::TestRunner::makeScratchPath( "Autosave" );
+    const sw::AbsolutePath sessionsRoot = sw::test::TestRunner::makeScratchPath( "Sessions" );
     sw::FileSession        liveFileSession;
     sw::FileSession        endedFileSession;
     SW_REQUIRE_TRUE( liveFileSession.open( sessionsRoot ).has_value() );
@@ -240,7 +240,7 @@ SW_TEST_CASE( EditorAutosaveSessionTest, StaleEndedRecordDoesNotTakeOverLiveSess
 SW_TEST_CASE( EditorAutosaveSessionTest, DiscardTargetMustBeInsideSessionFolder )
 {
     using Commands              = sw::editor::EditorAutosaveCommands;
-    const sw::AbsolutePath root = sw::test::makeScratchPath( "autosave" );
+    const sw::AbsolutePath root = sw::test::TestRunner::makeScratchPath( "autosave" );
     const sw::AbsolutePath slot = root.join( "123-456" ).join( "maps_test.scene.xml" );
     const auto             isInside = [&root]( const sw::AbsolutePath& path )
     {

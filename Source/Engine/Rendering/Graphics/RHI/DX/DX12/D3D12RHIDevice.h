@@ -25,9 +25,9 @@
 #include "Engine/Rendering/Graphics/RHI/Backend/RHITransientHeapTable.h" // IDAllocator · unordered_map 도 이 헤더가 준다
 #include "Engine/Rendering/Graphics/RHI/Command/RHIGeometryBindings.h"
 #include "Engine/Rendering/Graphics/RHI/Command/RHIViewport.h"
+#include "Engine/Rendering/Graphics/RHI/DX/D3DInfoQueueUtil.h"
 #include "Engine/Rendering/Graphics/RHI/DX/DX12/D3D12RHISwapChain.h"
 #include "Engine/Rendering/Graphics/RHI/DX/DXGIFormatRow.h"
-#include "Engine/Rendering/Graphics/RHI/DX/RHIDxResultCheck.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"

@@ -23,10 +23,10 @@ SW_TEST_CASE( SequencerTest, ItemTypeTableCoversEveryType )
         SW_EXPECT_EQUAL( typeIndex, static_cast<int32>( pInfo->_type ) );
     }
     // 에디터 트랙 이름은 리플렉션 enum 이름이다.
-    SW_EXPECT_EQUAL( string( "Clip" ), string( getEnumName( SequenceItemType::Clip ) ) );
-    SW_EXPECT_EQUAL( string( "Event" ), string( getEnumName( SequenceItemType::Event ) ) );
-    SW_EXPECT_EQUAL( string( "CameraCut" ), string( getEnumName( SequenceItemType::CameraCut ) ) );
-    SW_EXPECT_EQUAL( string( "Subtitle" ), string( getEnumName( SequenceItemType::Subtitle ) ) );
+    SW_EXPECT_EQUAL( string( "Clip" ), string( EnumNameCache::getEnumName( SequenceItemType::Clip ) ) );
+    SW_EXPECT_EQUAL( string( "Event" ), string( EnumNameCache::getEnumName( SequenceItemType::Event ) ) );
+    SW_EXPECT_EQUAL( string( "CameraCut" ), string( EnumNameCache::getEnumName( SequenceItemType::CameraCut ) ) );
+    SW_EXPECT_EQUAL( string( "Subtitle" ), string( EnumNameCache::getEnumName( SequenceItemType::Subtitle ) ) );
     SW_EXPECT_NULL( SequenceAsset::findItemTypeInfo( SequenceItemType::Count ) );
     SW_EXPECT_NULL( SequenceAsset::findItemTypeInfo( static_cast<SequenceItemType>( -1 ) ) );
 }

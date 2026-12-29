@@ -1,6 +1,6 @@
 /**
  * @file InputKeyTable.h
- * @brief 플랫폼 VK/KeySym 을 Key 로 변환하고, Win32 폴링 테이블을 제공합니다.
+ * @brief 플랫폼 VK/KeySym 과 이름을 Key 로 변환하고, Win32 폴링 테이블을 제공합니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -13,7 +13,7 @@
 
 namespace sw
 {
-    /** @brief 플랫폼 키와 마우스 코드를 엔진 Key/MouseButton 으로 바꿉니다. */
+    /** @brief 플랫폼 키 · 마우스 코드와 데이터의 이름을 엔진 Key/MouseButton/GamepadButton 으로 바꿉니다. */
     struct SW_API InputKeyTable
     {
         /** @brief 가상 키와 엔진 Key 의 한 쌍입니다. */
@@ -54,6 +54,13 @@ namespace sw
         static Key mapWebKeyCode( string_view domCode );
         /** @brief Win32 마우스 메시지를 MouseButton 으로 바꿉니다. 마우스 버튼 메시지가 아니면 비어 있습니다. */
         [[nodiscard]] static optional<MouseButton> mapWin32MouseButton( uint32 message, uintptr_t wParam );
+
+        /** @brief 이름(열거자 철자 그대로)의 Key 입니다. 모르는 이름이거나 엔진 서비스가 없으면 `Key::Unknown` 입니다. 이름 쓰기는 `EnumNameCache::getEnumName` 이다. */
+        static Key findKeyByName( string_view name );
+        /** @brief 이름의 MouseButton 입니다. 모르는 이름이거나 엔진 서비스가 없으면 비어 있습니다. */
+        static optional<MouseButton> findMouseButtonByName( string_view name );
+        /** @brief 이름의 GamepadButton 입니다. 모르는 이름이거나 엔진 서비스가 없으면 비어 있습니다. */
+        static optional<GamepadButton> findGamepadButtonByName( string_view name );
 
         /** @brief GetAsyncKeyState 로 폴링할 가상 키와 Key 의 테이블을 반환합니다. 항목 수는 @p outCount 에 담깁니다(정의는 Windows 구현에만 있습니다). */
         static const VkKeyPair* getWin32PollKeyTable( uint32& outCount );

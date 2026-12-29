@@ -19,7 +19,7 @@ namespace sw
         , _bFullUploadRequested{ false }
     {
         if ( layout.isValid() == false )
-            reportFatalError( "Glyph atlas layout out of range (page size %#, max page count %#)", layout._pageSize, layout._maxPageCount );
+            FatalFormat::reportFatalError( "Glyph atlas layout out of range (page size %#, max page count %#)", layout._pageSize, layout._maxPageCount );
     }
 
     void GlyphAtlas::addPage()

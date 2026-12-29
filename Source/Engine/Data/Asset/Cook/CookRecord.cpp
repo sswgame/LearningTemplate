@@ -247,7 +247,7 @@ namespace sw
         for ( const CookInput& input : _inputs )
         {
             const string hashColumn = input._contentHash.has_value() ? HexUtil::encodeUint64( *input._contentHash ) : string( CookRecordInternal::kMissingHashText );
-            text.append( "\n" ).append( getEnumName( input._type ) ).append( " " ).append( hashColumn ).append( " " );
+            text.append( "\n" ).append( EnumNameCache::getEnumName( input._type ) ).append( " " ).append( hashColumn ).append( " " );
             if ( input._type == CookInputType::Listing )
                 text.append( input._extension ).append( " " );
             text.append( input._source );
@@ -297,7 +297,7 @@ namespace sw
             const string_view             afterHash    = bHashed ? rest.substr( kHashWidth + 1 ) : string_view{};
             const size_t                  extensionEnd = afterHash.find( ' ' ); // 목록: 확장자, 빈칸, 폴더 id
             const bool                    bHasFolder   = extensionEnd != string_view::npos && extensionEnd + 1 < afterHash.size();
-            const optional<CookInputType> type         = tryParseEnum<CookInputType>( field ); // 입력 줄의 머리는 종류의 열거자 이름이다(옛 소문자 철자는 모르는 줄 — 다시 굽는다)
+            const optional<CookInputType> type         = EnumNameCache::tryParseEnum<CookInputType>( field ); // 입력 줄의 머리는 종류의 열거자 이름이다(옛 소문자 철자는 모르는 줄 — 다시 굽는다)
             const bool                    bHashedInput = type.has_value() && *type != CookInputType::Listing && bHashed;
             if ( field == "key" )
             {
@@ -382,7 +382,7 @@ namespace sw
 
     expected<DerivedDataCache> DerivedDataCache::open( DerivedDataBucket bucket )
     {
-        const string_view bucketName = getEnumName( bucket ); // 폴더 이름은 열거자 이름이다
+        const string_view bucketName = EnumNameCache::getEnumName( bucket ); // 폴더 이름은 열거자 이름이다
         AbsolutePath      overrideRoot;
         if ( engine::isEveryEngineSubsystemBound() && engine::getSubsystem<CommandLine>().tryGetArgument( EngineDevArguments::kDdcDir, overrideRoot ) )
             return DerivedDataCache{ vector<DerivedDataLayer>{ DerivedDataLayer{ overrideRoot.join( bucketName ), DerivedDataAccess::ReadWrite } }, DerivedDataCacheConstructKey{} };

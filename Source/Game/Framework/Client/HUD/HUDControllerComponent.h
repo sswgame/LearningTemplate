@@ -75,7 +75,7 @@ namespace sw
         template <typename WidgetType>
         WidgetType* findWidget( const hashed_string& name ) const
         {
-            return castTo<WidgetType>( findWidget( name ) );
+            return TypeCastUtil::castTo<WidgetType>( findWidget( name ) );
         }
         /** @brief 이름이 @p name 인 HUD 글자 위젯에 지금 적힌 글입니다(바인딩이 넣은 값). 화면이 없거나 그런 글자 위젯이 없으면 값이 없습니다. */
         FUNCTION( Watch = "HUD.WidgetText", Tooltip = "Text of the HUD text widget named key" )

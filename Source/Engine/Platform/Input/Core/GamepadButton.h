@@ -1,6 +1,6 @@
 /**
  * @file GamepadButton.h
- * @brief 디지털 게임패드 버튼 열거형과 이름 읽기입니다(플랫폼 래퍼와 분리). 이름 쓰기는 getEnumName 이다.
+ * @brief 디지털 게임패드 버튼 열거형입니다(플랫폼 래퍼와 분리). 이름 읽기는 `InputKeyTable::findGamepadButtonByName` 이다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -39,9 +39,6 @@ namespace sw
         RightThumb,
         Count,
     };
-
-    /** @brief 이름(열거자 철자 그대로)의 GamepadButton 입니다. 모르는 이름이거나 엔진 서비스가 없으면 비어 있습니다(`Key.h` 와 같은 꼴). */
-    SW_API optional<GamepadButton> findGamepadButtonByName( string_view name );
 
     /** @brief 아날로그 방아쇠 한쪽입니다(`GamepadDevice::setTriggerEffect`). 값은 배열 번호로도 씁니다. */
     ENUM()

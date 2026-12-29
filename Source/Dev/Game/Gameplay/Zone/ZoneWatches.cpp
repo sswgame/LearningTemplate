@@ -261,7 +261,7 @@ namespace sw
                 if ( pController != nullptr )
                 {
                     const PhysicsFieldSample& field = pController->getPhysicsField();
-                    writer.addLineFormat( "movement", "%# gravity %# drag %# fluid %# friction %#", getEnumName( pController->getMovementMode() ), field._gravityScale, field._drag,
+                    writer.addLineFormat( "movement", "%# gravity %# drag %# fluid %# friction %#", EnumNameCache::getEnumName( pController->getMovementMode() ), field._gravityScale, field._drag,
                                           field._fluidDensity, field._friction );
                 }
             }

@@ -442,7 +442,7 @@ namespace sw
                 if ( bNoAccess == false )
                 {
                     SW_LOG_ERROR_ID( "GameObjectManager.NextFrameJobAccess", "Scene service '%#' completes its frame job at step %# of the next frame but declares scene data access - a job that spans frames may only read its own copy",
-                                     pName, getEnumName( completeStep ) );
+                                     pName, EnumNameCache::getEnumName( completeStep ) );
                 }
                 continue;
             }
@@ -466,7 +466,7 @@ namespace sw
                 if ( bDuringJob == false || other._updateAccess.hasConflictWith( registration._jobAccess ) == false )
                     continue;
                 SW_LOG_ERROR_ID( "GameObjectManager.ServiceUpdateDuringFrameJob", "Scene service '%#' updates at step %# while the frame job of '%#' runs with conflicting scene data access - move the update or the job's completion step",
-                                 _pState->_sceneSubsystems[otherIndex]._pService->getSubsystemName(), getEnumName( other._frameStep ), pName );
+                                 _pState->_sceneSubsystems[otherIndex]._pService->getSubsystemName(), EnumNameCache::getEnumName( other._frameStep ), pName );
             }
         }
     }
@@ -1115,7 +1115,7 @@ namespace sw
     ISceneFrameSystem& GameObjectManager::attachFrameSystem( const hashed_string& key, unique_ptr<ISceneFrameSystem> pSystem )
     {
         if ( _pState->_frameSystems.add( key, std::move( pSystem ) ) == false )
-            reportFatalError( "Frame system '%#' could not be attached (duplicate key, null, or access order conflict - see the error above)", key.c_str() );
+            FatalFormat::reportFatalError( "Frame system '%#' could not be attached (duplicate key, null, or access order conflict - see the error above)", key.c_str() );
         return *_pState->_frameSystems.findLast(); // 붙인 것은 끝에 선다
     }
 

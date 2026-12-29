@@ -65,7 +65,7 @@ namespace sw::editor
         bool cycleResponse( uint32 profileIndex, uint32 channelIndex );
         /** @brief 칸을 채널 기본 응답으로 되돌립니다(줄을 뺀다 — R10 휠클릭). 바꿨으면 true, 이미 기본이거나 범위 밖이면 false 입니다. */
         bool resetResponse( uint32 profileIndex, uint32 channelIndex );
-        /** @brief @p text 가 응답의 열거자 이름(물리 설정 파일의 철자, `getEnumName` 이 쓰는 글)이면 @p outResponse 에 담고 true 입니다(앞뒤 공백 무시). */
+        /** @brief @p text 가 응답의 열거자 이름(물리 설정 파일의 철자, `EnumNameCache::getEnumName` 이 쓰는 글)이면 @p outResponse 에 담고 true 입니다(앞뒤 공백 무시). */
         [[nodiscard]] static bool parseResponse( string_view text, CollisionResponse& outResponse );
         /** @brief 연 문서가 없을 때 여는 프로젝트 물리 설정의 에셋 경로입니다(엔진이 기동 때 읽는 표 — `EngineDefaultAssets::_physicsSettings`). View 가 엔진 설정 헤더를 보지 않게 Model 이 돌려준다. */
         [[nodiscard]] static const string& getProjectDocumentPath();

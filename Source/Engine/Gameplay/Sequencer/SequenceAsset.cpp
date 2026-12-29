@@ -34,12 +34,12 @@ namespace sw
 {
     namespace
     {
-        constexpr uint16 kFieldBinding = makeSequenceFieldBit( SequenceItemField::Binding );
-        constexpr uint16 kFieldPrefab  = makeSequenceFieldBit( SequenceItemField::Prefab );
-        constexpr uint16 kFieldPreset  = makeSequenceFieldBit( SequenceItemField::Preset );
-        constexpr uint16 kFieldClip    = makeSequenceFieldBit( SequenceItemField::Clip );
-        constexpr uint16 kFieldSound   = makeSequenceFieldBit( SequenceItemField::Sound );
-        constexpr uint16 kFieldText    = makeSequenceFieldBit( SequenceItemField::Text );
+        constexpr uint16 kFieldBinding = SequenceItemTypeInfo::makeSequenceFieldBit( SequenceItemField::Binding );
+        constexpr uint16 kFieldPrefab  = SequenceItemTypeInfo::makeSequenceFieldBit( SequenceItemField::Prefab );
+        constexpr uint16 kFieldPreset  = SequenceItemTypeInfo::makeSequenceFieldBit( SequenceItemField::Preset );
+        constexpr uint16 kFieldClip    = SequenceItemTypeInfo::makeSequenceFieldBit( SequenceItemField::Clip );
+        constexpr uint16 kFieldSound   = SequenceItemTypeInfo::makeSequenceFieldBit( SequenceItemField::Sound );
+        constexpr uint16 kFieldText    = SequenceItemTypeInfo::makeSequenceFieldBit( SequenceItemField::Text );
 
         /** @brief 칸 하나의 PROPERTY 이름과, 글(`string`)로 든 칸이면 그 멤버입니다(바인딩은 번호, 프리팹은 에셋 참조라 nullptr). */
         struct SequenceItemFieldRow

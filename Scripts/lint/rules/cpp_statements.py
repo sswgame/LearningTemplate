@@ -503,8 +503,8 @@ def _find_long_condition_problems(code: str) -> list[tuple[int, str]]:
 #    안에 두고, include · 전역 매크로 · std 특수화는 블록 앞이나 뒤로 옮긴다. `namespace sw { namespace internal { … } }` 안쪽 블록도 센다(판정은 `common/cpp_text.py`).
 #    블록 뒤에 둔 생성 코드(`.gen.inl`)의 특수화를 써야 해 합칠 수 없는 곳만 예외 `_splitNamespace` 에 까닭과 함께 둔다. 다시 여는 것은 합법 C++ 이라 형식으로 못 막는다.
 # 33. 헤더의 자유 함수(`docs/agents/CppStyle.md` Helpers): `.h` · `.inl` 의 이름공간 범위 함수를 짚는다. 규칙 4 는 정적 전용 형식만 보아 자유 함수 421 개가 남아 있었다(2026-12-26).
-#    연산자 · ADL 이름(`toString` · `swap` · `begin`/`end`) · 딸린 형식이 없는 열거만의 함수는 판정이 빼고, 나머지 예외(서비스 창구 · 고칠 수 없는 형식 · 언어 시설)는
-#    `_freeFunction` 에 `경로|함수` → 까닭으로 적는다. 자유 함수는 합법 C++ 이라 형식으로 못 막는다.
+#    남는 것은 연산자 · std 와 바꿔 끼우는 이름 · 셰이더와 같이 읽는 이름 · `formatstring` 뿐이다(사용자 결정 2026-12-29). 연산자와 한정 없이 부르는 std 이름(`swap` · `begin`/`end` · `to_string`)은
+#    판정이 빼고, 나머지는 `_freeFunction` 에 `경로|함수` → 까닭으로 적는다. 자유 함수는 합법 C++ 이라 형식으로 못 막는다.
 # 34. `Internal` 꼬리(`docs/agents/NamingCpp.md` C++ 표): `.cpp` 의 TU 도우미 구조체 하나만 `<TU 이름>Internal`(테스트는 `<대상>TestInternal` · `<대상>BenchInternal`)을 쓴다.
 #    헤더 형식과 다른 이름의 `…Internal` 은 짚는다. 파일 줄기가 `…Internal` 인 TU 는 그 이름을 쓴다. 이름 짓기는 C++ 로 막을 수 없다. 예외는 없다.
 #
@@ -1014,7 +1014,7 @@ class CppStyleRule(LintRule):
         assert split_lines(split.replace("sw\n{\n    class B", "sw::editor\n{\n    class B")) == [], "another name passes"
         free = ("namespace sw\n{\n    enum class Mode : uint8\n    {\n        A,\n    };\n    struct Foo\n    {\n        static void run();\n    };\n"
                 "    void reset( Foo& foo );\n    const utf8* toString( Mode mode );\n    bool isLit( Mode mode );\n} // namespace sw\n")
-        assert [key for *_, key in find_free_function_problems(free, "Source/X/A.h")] == ["Source/X/A.h|reset"], "only the free function on our type is flagged"
+        assert [key for *_, key in find_free_function_problems(free, "Source/X/A.h")] == ["Source/X/A.h|reset", "Source/X/A.h|toString", "Source/X/A.h|isLit"], "every free function is flagged, an enum's own ones too"
         assert find_free_function_problems(free, "Source/X/A.cpp") == [], ".cpp free functions are not this rule's job"
         long_conditions = ("void f()\n{\n    if ( a && b && c ) {}\n    while ( a || g( b && c ) ) {}\n    if constexpr ( a || b || c ) {}\n    if ( a ) {}\n    else if ( a && ( b || c ) ) {}\n}\n")
         assert [line for line, _ in _find_long_condition_problems(long_conditions)] == [3, 4, 5, 7], "three or more parts in if · while are flagged"

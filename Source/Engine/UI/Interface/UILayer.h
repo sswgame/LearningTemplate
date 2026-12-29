@@ -27,7 +27,7 @@ namespace sw
     };
 
     /**
-     * @brief 레이어의 집합입니다. 열거자는 `UILayer` 와 같은 이름이며 비트 번호가 `UILayer` 의 값입니다(`toUILayerMask`).
+     * @brief 레이어의 집합입니다. 열거자는 `UILayer` 와 같은 이름이며 비트 번호가 `UILayer` 의 값입니다(`IUILayerVisibility::toUILayerMask`).
      * @details 레이어 가시성 요청(`UISubsystem::addLayerHideRequest`)이 어느 레이어를 숨길지 데이터(포토 모드 속성 등)로 받을 때 씁니다.
      *          엔진은 "층을 숨기는 기능" 만 주고, 어느 층을 숨길지는 게임 데이터가 정합니다(Godot `CanvasLayer.visible`, 언리얼 `AHUD::bShowHUD`, 유니티 `Canvas.enabled`).
      */
@@ -45,17 +45,6 @@ namespace sw
 
     /** @brief 레이어 개수입니다(끝 표식 `UILayer::Count`). */
     inline constexpr uint32 kUILayerCount = static_cast<uint32>( UILayer::Count );
-
-    /** @brief 레이어 하나만 든 집합입니다(`UILayerMask` 열거자 값과 같은 식). */
-    constexpr UILayerMask toUILayerMask( UILayer layer )
-    {
-        return static_cast<UILayerMask>( EnumUtil::bit<uint8>( layer ) );
-    }
-    /** @brief @p mask 에 @p layer 가 들어 있으면 true 입니다. */
-    constexpr bool hasUILayer( UILayerMask mask, UILayer layer )
-    {
-        return EnumUtil::hasFlag( mask, toUILayerMask( layer ) );
-    }
 
     static_assert( kUILayerCount == 6, "UILayer 를 더하면 UILayerMask 열거자와 이 개수 확인을 함께 고칩니다" );
 } // namespace sw

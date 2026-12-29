@@ -255,14 +255,14 @@ namespace sw
     LocalizedMessage& LocalizedMessage::addDecimal( string_view name, float64 value, uint32 fractionDigits )
     {
         StringBuilder<constant::buffer::kMax64> number;
-        number.appendFormat( "%#:%#", fractionDigits, Fmt( value, Format().precision( 9 ) ) );
+        number.appendFormat( "%#:%.9f", fractionDigits, value );
         return addValue( name, LocalizedTextInternal::kArgumentDecimal, number.view() );
     }
 
     LocalizedMessage& LocalizedMessage::addDecimal( string_view name, float64 value )
     {
         StringBuilder<constant::buffer::kMax64> number;
-        number.appendFormat( ":%#", Fmt( value, Format().precision( 9 ) ) );
+        number.appendFormat( ":%.9f", value );
         return addValue( name, LocalizedTextInternal::kArgumentDecimal, number.view() );
     }
 

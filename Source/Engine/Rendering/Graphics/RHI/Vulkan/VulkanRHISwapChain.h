@@ -8,6 +8,7 @@
 
 #include "Engine/Rendering/Graphics/Core/RHIFormat.h"
 #include "Engine/Rendering/Graphics/RHI/IRHISwapChain.h"
+#include "Engine/Rendering/Graphics/RHI/RHICapabilities.h"
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
 #include "Engine/Rendering/Graphics/RHI/RHISurfaceTransform.h"
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanOwned.h"
@@ -182,7 +183,7 @@ namespace sw
         RHIFormat getActualBackBufferFormat() const { return _actualBackBufferFormat; }
         /** @brief 실제로 채택된 색 공간입니다. 표면이 요청한 HDR 색 공간을 주지 않으면 SDR 이다(`create` 가 알린다). */
         RHIColorSpace getColorSpace() const { return _colorSpace; }
-        /** @brief 표면이 받는 출력의 비트입니다(`makeColorSpaceBit` 들의 합 — 마지막 `create` 가 표면 포맷 목록에서 정한다). */
+        /** @brief 표면이 받는 출력의 비트입니다(`RHICapabilities::makeColorSpaceBit` 들의 합 — 마지막 `create` 가 표면 포맷 목록에서 정한다). */
         uint8 getDisplayOutputSupport() const { return _displayOutputSupport; }
 
         /** @brief 표면 포맷을 다시 읽어 출력 능력을 고칩니다(창이 다른 모니터로 옮겨졌을 때). 읽지 못하면 앞 값을 둔다 — 잃은 표면은 다음 `create` 가 다룬다. */
@@ -258,7 +259,7 @@ namespace sw
         /// @brief 채택한 색 공간입니다.
         RHIColorSpace _colorSpace{ RHIColorSpace::SRGBNonLinear };
         /// @brief 표면이 받는 출력의 비트입니다(SDR 비트는 늘 있다).
-        uint8 _displayOutputSupport{ makeColorSpaceBit( RHIColorSpace::SRGBNonLinear ) };
+        uint8 _displayOutputSupport{ RHICapabilities::makeColorSpaceBit( RHIColorSpace::SRGBNonLinear ) };
         /// @brief 요청한 백버퍼 개수입니다. 0 이면 서피스 최소값 + 1 을 씁니다.
         uint32 _requestedBufferCount;
         /// @brief 마지막 `create` 가 서피스 크기 0 이라 물러났는지입니다. `create` 가 매번 다시 정합니다.

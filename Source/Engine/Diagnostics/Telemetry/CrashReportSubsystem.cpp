@@ -140,7 +140,7 @@ namespace sw
                 const string       text = readText( path );
                 if ( text.empty() )
                     return nullopt;
-                const ScopedStartupTypeRegistry startupTypeRegistry{ typeFullyQualifiedName<CrashReportManifest>() }; // 보고 프로세스는 엔진 없이 돈다
+                const ScopedStartupTypeRegistry startupTypeRegistry{ ReflectTypeName::typeFullyQualifiedName<CrashReportManifest>() }; // 보고 프로세스는 엔진 없이 돈다
                 vector<string>                  ignoredKeys;
                 auto [manifest, bRead] = JSONFields::readExternalText<CrashReportManifest>( text, path.str(), ignoredKeys );
                 return bRead ? optional<CrashReportManifest>{ std::move( manifest ) } : nullopt;
@@ -148,14 +148,14 @@ namespace sw
 
             [[nodiscard]] static bool saveManifest( const AbsolutePath& reportFolder, const CrashReportManifest& manifest )
             {
-                const ScopedStartupTypeRegistry startupTypeRegistry{ typeFullyQualifiedName<CrashReportManifest>() };
+                const ScopedStartupTypeRegistry startupTypeRegistry{ ReflectTypeName::typeFullyQualifiedName<CrashReportManifest>() };
                 return JSONSerializer::saveToFile( reportFolder.join( CrashReportSubsystem::kManifestFileName ), &manifest, *CrashReportManifest::StaticType(), SerializeWriteParams().withIndent( 2 ) );
             }
 
             /** @brief 올릴 매니페스트의 한 줄 글입니다. */
             [[nodiscard]] static expected<string> makeManifestText( const CrashReportManifest& manifest )
             {
-                const ScopedStartupTypeRegistry startupTypeRegistry{ typeFullyQualifiedName<CrashReportManifest>() };
+                const ScopedStartupTypeRegistry startupTypeRegistry{ ReflectTypeName::typeFullyQualifiedName<CrashReportManifest>() };
                 return JSONSerializer::serialize( &manifest, *CrashReportManifest::StaticType() );
             }
 
@@ -164,7 +164,7 @@ namespace sw
             {
                 vector<CrashReportFileEntry>    fileList;
                 vector<string>                  ignoredKeys;
-                const ScopedStartupTypeRegistry startupTypeRegistry{ typeFullyQualifiedName<CrashReportFileEntry>() };
+                const ScopedStartupTypeRegistry startupTypeRegistry{ ReflectTypeName::typeFullyQualifiedName<CrashReportFileEntry>() };
                 if ( manifest._files.empty() == false && JSONFields::readExternalListText( manifest._files, sourceName, fileList, ignoredKeys ) == false )
                     return nullopt;
                 return fileList;
@@ -279,17 +279,17 @@ namespace sw
         };
     } // namespace
 
-    const utf8* toString( CrashReportConsent consent )
+    const utf8* CrashReportSubsystem::toString( CrashReportConsent consent )
     {
         return CrashReportSubsystemInternal::kConsentNames[consent];
     }
 
-    const utf8* toString( CrashReportState state )
+    const utf8* CrashReportSubsystem::toString( CrashReportState state )
     {
         return CrashReportSubsystemInternal::kStateNames[state];
     }
 
-    bool parseCrashReportConsent( string_view text, CrashReportConsent& outConsent )
+    bool CrashReportSubsystem::parseCrashReportConsent( string_view text, CrashReportConsent& outConsent )
     {
         return CrashReportSubsystemInternal::parseName( CrashReportSubsystemInternal::kConsentNames, text, outConsent );
     }
@@ -299,7 +299,7 @@ namespace sw
         , _reportsFolder{}
         , _currentSessionID{}
         , _reporterExecutable{}
-        , _consentSettingListener{ kConsentSettingID, &parseCrashReportConsent, CrashReportConsent::Local, SW_DELEGATE_METHOD( ConsentSettingListener<CrashReportConsent>::Listener, &CrashReportSubsystem::setConsent, this ) }
+        , _consentSettingListener{ kConsentSettingID, &CrashReportSubsystem::parseCrashReportConsent, CrashReportConsent::Local, SW_DELEGATE_METHOD( ConsentSettingListener<CrashReportConsent>::Listener, &CrashReportSubsystem::setConsent, this ) }
         , _consent{ CrashReportConsent::Local }
         , _bInitialized{ SW_FALSE }
     {
@@ -454,7 +454,7 @@ namespace sw
             state = CrashReportState::AwaitingDecision;
         else if ( _consent == CrashReportConsent::Send )
             state = CrashReportState::Queued;
-        manifest._state = toString( state );
+        manifest._state = CrashReportSubsystem::toString( state );
         if ( Internal::saveManifest( reportFolder, manifest ) == false )
         {
             SW_LOG_WARNING_ID( "CrashReport.CrashReportManifestCould", "Crash report: manifest of '%#' could not be written", reportFolder.c_str() );
@@ -465,7 +465,7 @@ namespace sw
             (void)FileUtil::removeFile( source ); // 실패는 removeFile 이 경고로 남긴다. 사본과 매니페스트는 이미 묶음에 있다
         }
         SW_LOG_INFO_ID( "CrashReport.CrashReportBundledSession", "Crash report: bundled session %# (%#) into '%#' - %#", sessionID, manifest._reason, reportFolder.c_str(),
-                        toString( state ) );
+                        CrashReportSubsystem::toString( state ) );
         return true;
     }
 
@@ -488,7 +488,7 @@ namespace sw
                 nextState = CrashReportState::Queued;
             if ( nextState == state )
                 continue;
-            manifest->_state = toString( nextState );
+            manifest->_state = CrashReportSubsystem::toString( nextState );
             (void)Internal::saveManifest( folder, *manifest ); // 못 쓰면 옛 상태로 남아 다음 동기화가 같은 전환을 다시 한다
         }
     }
@@ -556,7 +556,7 @@ namespace sw
         optional<CrashReportManifest> manifest     = Internal::loadManifest( reportFolder );
         if ( manifest.has_value() == false || Internal::getState( *manifest ) != CrashReportState::AwaitingDecision )
             return false;
-        manifest->_state = toString( bSend ? CrashReportState::Queued : CrashReportState::Declined );
+        manifest->_state = CrashReportSubsystem::toString( bSend ? CrashReportState::Queued : CrashReportState::Declined );
         return Internal::saveManifest( reportFolder, *manifest );
     }
 
@@ -640,7 +640,7 @@ namespace sw
             }
             if ( result == TelemetryUploadResult::Sent )
             {
-                latest->_state = toString( CrashReportState::Sent );
+                latest->_state = CrashReportSubsystem::toString( CrashReportState::Sent );
                 // 받는 쪽이 덤프를 가졌다. 큰 파일만 지우고 매니페스트 · 글 파일은 "무엇을 보냈나" 로 남긴다.
                 // 매니페스트를 Sent 로 쓴 뒤에만 지운다 — 못 쓰면 다음 보내기가 덤프째 다시 보낸다(최소 한 번 전송).
                 if ( Internal::saveManifest( folder, *latest ) )

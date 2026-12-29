@@ -33,7 +33,7 @@ namespace sw
     {
         // 링의 첨자 검사는 배포에서 빠지므로 범위 밖을 물으면 모든 빌드에서 멈춘다.
         if ( index >= _entries.size() )
-            reportFatalError( "Growth log entry %# is outside %# entries", index, _entries.size() );
+            FatalFormat::reportFatalError( "Growth log entry %# is outside %# entries", index, _entries.size() );
         return _entries[index];
     }
 

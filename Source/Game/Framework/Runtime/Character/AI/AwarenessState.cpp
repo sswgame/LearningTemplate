@@ -95,6 +95,6 @@ namespace sw
 
     hashed_string AwarenessState::getStageName() const
     {
-        return hashed_string( getEnumName( _stage ) );
+        return hashed_string( EnumNameCache::getEnumName( _stage ) );
     }
 } // namespace sw

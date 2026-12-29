@@ -15,6 +15,7 @@
 
 namespace sw
 {
+    class Error;
 
     // ------------------------------------------------------------------------------
     // 1) to_string — 숫자 → sw::string (StringUtil 분류의 자유 함수)
@@ -86,6 +87,10 @@ namespace sw
         static constexpr const utf8*  kWhiteSpace  = " \n\r\t\f\v";
         static constexpr const utf16* kWhiteSpaceW = L" \n\r\t\f\v";
 
+        /** @brief 오류를 `문장: 대상` 한 꼴의 글로 바꿉니다(대상이 비면 문장만). `formatstring` 에 `Error` 를 그대로 넘긴 글과 같다. */
+        [[nodiscard]] static string toString( const Error& error );
+        /** @brief @p text 가 @p maxBytes 를 넘으면 글자 경계에서 잘라 끝에 잘림 표지(`constant::log::kTruncatedMarker`)를 붙이고, @p maxBytes 가 표지보다 작으면 자르기만 합니다. */
+        [[nodiscard]] static string truncateWithEllipsis( string_view text, size_t maxBytes );
         /** @brief 비밀(비밀번호 · 토큰)의 바이트를 0 으로 덮고 비웁니다. 드라이버에 넘긴 뒤의 임시 사본에 부릅니다. */
         static void wipeSecret( string& inoutSecret );
         /** @brief 낱말마다 `wipeSecret` 을 부르고 목록을 비웁니다(비밀 인자가 들 수 있는 명령 줄을 나눈 사본). */

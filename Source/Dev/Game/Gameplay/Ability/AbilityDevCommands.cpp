@@ -93,7 +93,7 @@ namespace sw
                 if ( pPawn == nullptr || pPawn->isPossessed() == false )
                     return false;
                 const ControllerComponent* pController = manager.resolveComponent( pPawn->getController() );
-                // 종류 거르기는 타입 정보로 한다(`castTo` 는 늘 성공한다).
+                // 종류 거르기는 타입 정보로 한다(`TypeCastUtil::castTo` 는 늘 성공한다).
                 return pController != nullptr && pController->getTypeInfo()->isDerivedFrom( PlayerControllerComponent::StaticType() );
             }
 

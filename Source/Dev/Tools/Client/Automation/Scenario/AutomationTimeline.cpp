@@ -165,6 +165,6 @@ namespace sw
 
     const utf8* AutomationTimeline::getTypeKey( AutomationFrameType type )
     {
-        return getEnumText( type );
+        return EnumNameCache::getEnumText( type );
     }
 } // namespace sw

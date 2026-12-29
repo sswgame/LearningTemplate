@@ -32,7 +32,7 @@ namespace sw
             MemoryTag                                tag{ MemoryTag::Unknown };
             StringBuilder<constant::buffer::kMax128> detailBuilder;
             detailBuilder.appendFormat( "'%#'", budget.first );
-            if ( tryGetMemoryTagByName( budget.first, tag ) == false )
+            if ( Memory::tryGetMemoryTagByName( budget.first, tag ) == false )
             {
                 context.addError( "MemoryBudgetSettings.Invalid", "_memoryBudget: a budget entry names an unknown memory tag (%#)", detailBuilder.view() );
                 return;

@@ -151,8 +151,8 @@ SW_TEST_CASE( FileServeContentSourceTest, MirrorsInChunksAndReusesFreshStamp )
     FakeFileServeClient client;
     const vector<uint8> pattern                         = makePattern( FileServeContentSource::kChunkBytes * 2 + FileServeContentSource::kChunkBytes / 2 );
     client._fileMap["game.pack"]                        = FakeFileServeClient::File{ pattern, 7 };
-    const AbsolutePath                       mountRoot  = test::makeScratchPath( "FileServe/Packs" );
-    const AbsolutePath                       mirrorRoot = test::makeScratchPath( "FileServe/Mirror" );
+    const AbsolutePath                       mountRoot  = test::TestRunner::makeScratchPath( "FileServe/Packs" );
+    const AbsolutePath                       mirrorRoot = test::TestRunner::makeScratchPath( "FileServe/Mirror" );
     StringBuilder<constant::buffer::kMax512> packPathBuilder;
     packPathBuilder.appendFormat( "%#/game.pack", mountRoot.str() );
     const string packPath( packPathBuilder.view() );
@@ -191,8 +191,8 @@ SW_TEST_CASE( FileServeContentSourceTest, ReceivesRebakedFileDuringOneRun )
 {
     FakeFileServeClient client;
     client._fileMap["live.pack"]                       = FakeFileServeClient::File{ makePattern( 64 ), 1 };
-    const AbsolutePath                       mountRoot = test::makeScratchPath( "FileServe/Packs" );
-    const FileServeContentSource             source{ client, FakeFileServeClient::makeBase(), mountRoot, test::makeScratchPath( "FileServe/Rebake" ) };
+    const AbsolutePath                       mountRoot = test::TestRunner::makeScratchPath( "FileServe/Packs" );
+    const FileServeContentSource             source{ client, FakeFileServeClient::makeBase(), mountRoot, test::TestRunner::makeScratchPath( "FileServe/Rebake" ) };
     StringBuilder<constant::buffer::kMax512> packPath;
     packPath.appendFormat( "%#/live.pack", mountRoot.str() );
 
@@ -222,8 +222,8 @@ SW_TEST_CASE( FileServeContentSourceTest, AsyncReadsDownloadOnceOnBackendThread 
 {
     FakeFileServeClient client;
     client._fileMap["async.pack"]                      = FakeFileServeClient::File{ makePattern( FileServeContentSource::kChunkBytes + 100 ), 1 };
-    const AbsolutePath                       mountRoot = test::makeScratchPath( "FileServe/Packs" );
-    const FileServeContentSource             source{ client, FakeFileServeClient::makeBase(), mountRoot, test::makeScratchPath( "FileServe/Async" ) };
+    const AbsolutePath                       mountRoot = test::TestRunner::makeScratchPath( "FileServe/Packs" );
+    const FileServeContentSource             source{ client, FakeFileServeClient::makeBase(), mountRoot, test::TestRunner::makeScratchPath( "FileServe/Async" ) };
     StringBuilder<constant::buffer::kMax512> packPath;
     packPath.appendFormat( "%#/async.pack", mountRoot.str() );
     StringBuilder<constant::buffer::kMax512> missingPath;
@@ -260,10 +260,10 @@ SW_TEST_CASE( FileServeContentSourceTest, RefusesPathsOutsideTheMountAndEscaping
 {
     FakeFileServeClient client;
     client._fileMap["a.pack"]          = FakeFileServeClient::File{ makePattern( 16 ), 1 };
-    const AbsolutePath           mount = test::makeScratchPath( "FileServe/Packs" );
-    const FileServeContentSource source{ client, FakeFileServeClient::makeBase(), mount, test::makeScratchPath( "FileServe/Mirror" ) };
+    const AbsolutePath           mount = test::TestRunner::makeScratchPath( "FileServe/Packs" );
+    const FileServeContentSource source{ client, FakeFileServeClient::makeBase(), mount, test::TestRunner::makeScratchPath( "FileServe/Mirror" ) };
 
-    SW_EXPECT_FALSE( source.isFile( test::makeScratchPath( "Elsewhere/a.pack" ) ) );
+    SW_EXPECT_FALSE( source.isFile( test::TestRunner::makeScratchPath( "Elsewhere/a.pack" ) ) );
     StringBuilder<constant::buffer::kMax512> outsidePath;
     outsidePath.appendFormat( "%#x/a.pack", mount.str() );
     SW_EXPECT_FALSE( source.open( FileUtil::toDiskPath( outsidePath.view() ) ).isValid() ); // `<root>x` 는 다른 폴더다

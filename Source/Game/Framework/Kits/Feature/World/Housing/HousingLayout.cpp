@@ -792,7 +792,7 @@ namespace sw
     void HousingLayout::logBrokenPlacement( const HousingPlacement& placement, HousingPlaceResult result ) const
     {
         SW_LOG_ERROR_ID( "HousingLayout.SavedPlacementBreaksRules", "Housing plot '%#': saved placement %# ('%#') is %# under the current rules - the save is refused", _settings._plotID.c_str(),
-                         placement._placementID, placement._partID.c_str(), getEnumName( result ) );
+                         placement._placementID, placement._partID.c_str(), EnumNameCache::getEnumName( result ) );
     }
 
     bool HousingLayout::rebuildOccupancy()

@@ -54,7 +54,7 @@ namespace sw
             vector<string> names;
             for ( const TEnum value : EnumRange<TEnum>{} )
             {
-                names.push_back( StringUtil::toSnakeCase( getEnumName( value ), false ) );
+                names.push_back( StringUtil::toSnakeCase( EnumNameCache::getEnumName( value ), false ) );
             }
             return names;
         }

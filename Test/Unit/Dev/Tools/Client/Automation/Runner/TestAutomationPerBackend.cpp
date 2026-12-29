@@ -24,7 +24,7 @@ SW_TEST_FILE_BEGIN( TestAutomationPerBackend )
  */
 SW_TEST_CASE( AutomationPerBackendTest, ParentOpensModulesFromShadowCopies )
 {
-    const sw::AbsolutePath baseFolder      = sw::test::makeScratchPath( "base" );
+    const sw::AbsolutePath baseFolder      = sw::test::TestRunner::makeScratchPath( "base" );
     const auto             computeOpenMode = [&baseFolder]( const utf8* pArgument )
     {
         sw::CommandLine commandLine;

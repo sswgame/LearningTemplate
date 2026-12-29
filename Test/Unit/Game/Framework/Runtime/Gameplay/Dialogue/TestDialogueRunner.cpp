@@ -258,7 +258,7 @@ SW_TEST_CASE( DialogueRunnerTest, BadChoiceKeepsWaiting )
 /** @brief [DialogueRunnerTest] 조건 분기는 선언된 월드 플래그로 갈린다. 플래그 값 표가 없으면 선언한 이름도 0 이다 */
 SW_TEST_CASE( DialogueRunnerTest, BranchReadsFlags )
 {
-    test::declareTestFlags( { "hasKey" } );
+    test::TestRunner::declareTestFlags( { "hasKey" } );
     DialogueGraphBuilder builder;
     (void)builder.add( kStart, DialogueAssetNodeType::Start );
     builder.add( kBranch, DialogueAssetNodeType::Branch )._condition = "hasKey";
@@ -275,7 +275,7 @@ SW_TEST_CASE( DialogueRunnerTest, BranchReadsFlags )
     SW_EXPECT_EQUAL( string( "no" ), runner.getCurrentText() );
 
     GameFlags flags;
-    flags.setFlag( sw::test::declareTestFlag( "hasKey" ) );
+    flags.setFlag( sw::test::TestRunner::declareTestFlag( "hasKey" ) );
     runner.setFlags( &flags );
     SW_REQUIRE_TRUE( runner.startDialogue() );
     SW_EXPECT_EQUAL( string( "yes" ), runner.getCurrentText() );
@@ -286,7 +286,7 @@ SW_TEST_CASE( DialogueRunnerTest, UndeclaredBranchNameFailsToLoad )
 {
     SW_EXPECT_LOG( "ConditionExpr.Invalid" );
     SW_EXPECT_LOG( "DialogueRunnerComponent.DialogueRunnerNoValidNodes" );
-    test::declareTestFlags( { "hasKey" } );
+    test::TestRunner::declareTestFlags( { "hasKey" } );
     DialogueGraphBuilder builder;
     (void)builder.add( kStart, DialogueAssetNodeType::Start );
     builder.add( kBranch, DialogueAssetNodeType::Branch )._condition = "hasKye";
@@ -308,7 +308,7 @@ SW_TEST_CASE( DialogueRunnerTest, ActionsSetFlags )
     SW_EXPECT_LOG( "GameAction.Invalid" );
     SW_EXPECT_LOG( "DialogueRunnerComponent.DialogueRunnerNoValidNodes" );
     SW_EXPECT_LOG( "FlagRegistry.Undeclared" ); // flag.set(dialogueNeverDeclared) — 플래그 칸(`FlagName`)의 읽기가 표와 대조한다
-    test::declareTestFlags( { "plain", "count", "gone", "odd" } );
+    test::TestRunner::declareTestFlags( { "plain", "count", "gone", "odd" } );
     DialogueGraphBuilder builder;
     (void)builder.add( kStart, DialogueAssetNodeType::Start );
     builder.add( 10, DialogueAssetNodeType::Action )._actionCommand = "flag.set(plain)";
@@ -329,16 +329,16 @@ SW_TEST_CASE( DialogueRunnerTest, ActionsSetFlags )
     DialogueTestState           testState;
     testState.attach( runner );
     GameFlags flags;
-    flags.setFlag( sw::test::declareTestFlag( "gone" ) );
+    flags.setFlag( sw::test::TestRunner::declareTestFlag( "gone" ) );
     runner.setFlags( &flags );
     runner.setGraph( builder._asset );
     SW_REQUIRE_TRUE( runner.startDialogue() );
 
     SW_EXPECT_EQUAL( size_t( 5 ), testState._events.size() );
-    SW_EXPECT_EQUAL( 1, flags.getFlag( sw::test::declareTestFlag( "plain" ) ) );
-    SW_EXPECT_EQUAL( 5, flags.getFlag( sw::test::declareTestFlag( "count" ) ) );
-    SW_EXPECT_FALSE( flags.hasFlag( sw::test::declareTestFlag( "gone" ) ) );
-    SW_EXPECT_EQUAL( 1, flags.getFlag( sw::test::declareTestFlag( "odd" ) ) );
+    SW_EXPECT_EQUAL( 1, flags.getFlag( sw::test::TestRunner::declareTestFlag( "plain" ) ) );
+    SW_EXPECT_EQUAL( 5, flags.getFlag( sw::test::TestRunner::declareTestFlag( "count" ) ) );
+    SW_EXPECT_FALSE( flags.hasFlag( sw::test::TestRunner::declareTestFlag( "gone" ) ) );
+    SW_EXPECT_EQUAL( 1, flags.getFlag( sw::test::TestRunner::declareTestFlag( "odd" ) ) );
     SW_EXPECT_TRUE( runner.getState() == DialogueRunnerState::Finished );
 
     for ( const utf8* pBad : { "flag.set(odd, abc)", "no.such.action", "flag.set(dialogueNeverDeclared)" } )

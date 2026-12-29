@@ -19,21 +19,8 @@ namespace sw
 
     // 첨부가 패스 안에서 맡는 역할은 엔진 텍스처 칸 역할(`EngineTextureRole`, ShaderBindingSlots.h)이다. 첨부 이름은 파이프라인이 정하고(LitColor, BloomColor …)
     // 역할은 패스가 정한다 — 같은 첨부가 Bloom 에서는 SourceColor 이고 Transparent 에서는 렌더 타깃이다. 칸 역할 가운데 프레임이 스스로 거는 것
-    // (LightCookieAtlas · AutoExposure · ColorGradingLUT · ColorGradingLUTBlend · BloomDirtMask · SurfaceDeform · RainOcclusion)은 첨부 역할이 아니다(`tryParseAttachmentRole` 이 받지 않는다).
+    // (LightCookieAtlas · AutoExposure · ColorGradingLUT · ColorGradingLUTBlend · BloomDirtMask · SurfaceDeform · RainOcclusion)은 첨부 역할이 아니다(`RenderPassInputSignature::tryParseAttachmentRole` 이 받지 않는다).
     // 언리얼 FSceneTextures 처럼 칸 하나에 이름 하나라 렌더러와 RHI 가 같은 열거형을 본다.
-
-    /** @brief 역할의 셰이더 이름을 반환합니다. `g_<Name>Index` 의 `<Name>` 이자 FrameResourceRegistry 의 키입니다. Invalid · 칸 밖 값은 "Invalid" 입니다. */
-    SW_API const utf8* getEngineTextureRoleName( EngineTextureRole role );
-
-    /** @brief 첨부 역할 이름(`getEngineTextureRoleName` 의 문자열, Invalid · 프레임이 거는 칸 제외)을 역할로 읽습니다. 모르는 이름이면 false 입니다. */
-    [[nodiscard]] SW_API bool tryParseAttachmentRole( string_view roleName, EngineTextureRole& outRole );
-    /** @brief 첨부가 맡을 수 있는 역할(`tryParseAttachmentRole` 이 받는 역할)이면 true 입니다. 칸 밖 값은 false 입니다. */
-    [[nodiscard]] SW_API bool isAttachmentRole( EngineTextureRole role );
-    /**
-     * @brief 셰이더 상수가 엔진 텍스처의 bindless 번호 칸(`shaderslot::BindlessIndexField::tryParse`)이고 첨부가 그 역할을 맡을 수 있으면 역할을 읽습니다. 아니면 false 입니다.
-     * @details 런타임 PSO 검사(`FramePSOManager`)와 쿠커(`ShaderBatchCooker`)가 같은 선언으로 셰이더 리플렉션을 읽는다.
-     */
-    [[nodiscard]] SW_API bool tryParseRoleIndexVariable( string_view variableName, EngineTextureRole& outRole );
 
     /**
      * @struct RenderPassInputSignature
@@ -74,5 +61,17 @@ namespace sw
          * @details 메시 패스의 입력은 지오메트리 드로우가 정하고(그림자, 인스턴스, 머티리얼), 선언은 그래프 순서용입니다.
          */
         [[nodiscard]] static const RenderPassInputSignature* find( const hashed_string& type );
+
+        /** @brief 역할의 셰이더 이름을 반환합니다. `g_<Name>Index` 의 `<Name>` 이자 FrameResourceRegistry 의 키입니다. Invalid · 칸 밖 값은 "Invalid" 입니다. */
+        static const utf8* getEngineTextureRoleName( EngineTextureRole role );
+        /** @brief 첨부 역할 이름(`getEngineTextureRoleName` 의 문자열, Invalid · 프레임이 거는 칸 제외)을 역할로 읽습니다. 모르는 이름이면 false 입니다. */
+        [[nodiscard]] static bool tryParseAttachmentRole( string_view roleName, EngineTextureRole& outRole );
+        /** @brief 첨부가 맡을 수 있는 역할(`tryParseAttachmentRole` 이 받는 역할)이면 true 입니다. 칸 밖 값은 false 입니다. */
+        [[nodiscard]] static bool isAttachmentRole( EngineTextureRole role );
+        /**
+         * @brief 셰이더 상수가 엔진 텍스처의 bindless 번호 칸(`shaderslot::BindlessIndexField::tryParse`)이고 첨부가 그 역할을 맡을 수 있으면 역할을 읽습니다. 아니면 false 입니다.
+         * @details 런타임 PSO 검사(`FramePSOManager`)와 쿠커(`ShaderBatchCooker`)가 같은 선언으로 셰이더 리플렉션을 읽는다.
+         */
+        [[nodiscard]] static bool tryParseRoleIndexVariable( string_view variableName, EngineTextureRole& outRole );
     };
 } // namespace sw

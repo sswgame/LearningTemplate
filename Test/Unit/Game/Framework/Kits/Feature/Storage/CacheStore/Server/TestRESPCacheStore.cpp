@@ -721,11 +721,11 @@ SW_TEST_CASE_F( RESPStoreTest, InitializeNeedsTransportAndAddress )
     config._endpoint._address = NetAddress::makeLoopback( FakeRESPServer::kPort );
     StreamTransportDesc settings;
     settings._ioThreadCount = 0;
-    error                   = test::describeError( _store.initialize( nullptr, settings, config, nullptr ) );
+    error                   = test::TestRunner::describeError( _store.initialize( nullptr, settings, config, nullptr ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_FALSE( error.empty() );
     error.clear();
-    error = test::describeError( _store.initialize( _network.createTransport(), settings, RESPCacheStoreDesc{}, nullptr ) );
+    error = test::TestRunner::describeError( _store.initialize( _network.createTransport(), settings, RESPCacheStoreDesc{}, nullptr ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_FALSE( error.empty() );
 }

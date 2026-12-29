@@ -24,10 +24,10 @@ SW_TEST_CASE( AutomationLogCaptureTest, LogCountWatchFollowsRenderedFrames )
     const AutomationWatchRegistration* pRegistration = AutomationWatchRegistry::find( "Log.Count" );
     SW_REQUIRE_NOT_NULL( pRegistration );
     SW_EXPECT_TRUE( pRegistration->_source == AutomationReadSource::DrawnFrame );
-    SW_EXPECT_TRUE( needsDrawnFrame( pRegistration->_source ) );
-    SW_EXPECT_TRUE( needsDrawnFrame( AutomationReadSource::Render ) );
-    SW_EXPECT_FALSE( needsDrawnFrame( AutomationReadSource::Simulation ) );
-    SW_EXPECT_FALSE( needsDrawnFrame( AutomationReadSource::HostFrame ) );
+    SW_EXPECT_TRUE( AutomationWatchRegistration::needsDrawnFrame( pRegistration->_source ) );
+    SW_EXPECT_TRUE( AutomationWatchRegistration::needsDrawnFrame( AutomationReadSource::Render ) );
+    SW_EXPECT_FALSE( AutomationWatchRegistration::needsDrawnFrame( AutomationReadSource::Simulation ) );
+    SW_EXPECT_FALSE( AutomationWatchRegistration::needsDrawnFrame( AutomationReadSource::HostFrame ) );
 }
 
 // `Log.SimulationCount` 는 `Log.Count` 와 같은 줄을 세되 Simulation 으로 등록돼, 게임 스레드가 남기는 줄의 대기가 그리지 않고 배속을 받는다.

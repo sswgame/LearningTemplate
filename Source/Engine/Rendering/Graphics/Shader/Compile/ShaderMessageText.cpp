@@ -115,13 +115,13 @@ namespace sw
             static void formatArgument( utf8 type, uint32 bits, utf8* pOut, uint32 capacity )
             {
                 if ( type == 'f' )
-                    formatTruncated( pOut, capacity, "%#", BitUtil::bitsToFloat( bits ) );
+                    formatstring( pOut, capacity, "%#", BitUtil::bitsToFloat( bits ) );
                 else if ( type == 'x' )
-                    formatTruncated( pOut, capacity, "0x%x", bits );
+                    formatstring( pOut, capacity, "0x%x", bits );
                 else if ( type == 'u' )
-                    formatTruncated( pOut, capacity, "%#", bits );
+                    formatstring( pOut, capacity, "%#", bits );
                 else
-                    formatTruncated( pOut, capacity, "%#", static_cast<int32>( bits ) );
+                    formatstring( pOut, capacity, "%#", static_cast<int32>( bits ) );
             }
         };
     } // namespace

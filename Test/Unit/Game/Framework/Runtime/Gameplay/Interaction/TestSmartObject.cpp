@@ -50,7 +50,7 @@ namespace
         static TagContainer makeTags( const utf8* pTag )
         {
             TagContainer tags;
-            tags.addTag( test::declareTestTag( pTag ) );
+            tags.addTag( test::TestRunner::declareTestTag( pTag ) );
             return tags;
         }
 

@@ -26,7 +26,7 @@ namespace sw
 {
     unexpected<DevCommandFailure> DevCommandFailure::make( const Error& error )
     {
-        return make( toString( error ) );
+        return make( StringUtil::toString( error ) );
     }
 
     DevCommandResult DevCommandReply::fromReflectedReturn( string_view label, const ReflectedValue& returned )

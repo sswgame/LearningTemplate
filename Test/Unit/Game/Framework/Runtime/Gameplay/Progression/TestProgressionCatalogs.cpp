@@ -251,7 +251,7 @@ SW_TEST_CASE( ProgressionCatalogsTest, AchievementTrackerNeedsAllConditionsAndPr
                                                    "stats" ) );
     SW_REQUIRE_TRUE( AchievementTracker::validate( catalog ) );
     test::LocalStoreSealParts seal;
-    LocalPlatformServices     platform{ make_unique<ThreadedLocalStore>( make_unique<FileLocalStoreBackend>( test::makeScratchPath( "achievement_tracker" ) ), seal.makeSealContext() ) };
+    LocalPlatformServices     platform{ make_unique<ThreadedLocalStore>( make_unique<FileLocalStoreBackend>( test::TestRunner::makeScratchPath( "achievement_tracker" ) ), seal.makeSealContext() ) };
     PlayerStats               stats{ catalog };
     AchievementTracker        tracker{ catalog, stats, platform };
 

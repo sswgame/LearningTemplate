@@ -113,7 +113,7 @@ SW_TEST_CASE( EditorFolderListingTest, OutputsOfOtherTypesDoNotAttach )
  */
 SW_TEST_CASE( EditorFolderListingTest, WorkersDoNotLookUpTheEditorScope )
 {
-    const AbsolutePath root = sw::test::makeScratchPath( "worker" );
+    const AbsolutePath root = sw::test::TestRunner::makeScratchPath( "worker" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( AssetPaths::joinContentPath( root, "game/a/scene.scene.xml" ), "<Scene>\n  <Sprite _texture=\"game/a/now.png\"/>\n</Scene>\n" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( AssetPaths::joinContentPath( root, "game/a/now.png" ), "png" ).has_value() );
     const AssetPaths&  assetPaths   = engine::getSubsystem<AssetPaths>();

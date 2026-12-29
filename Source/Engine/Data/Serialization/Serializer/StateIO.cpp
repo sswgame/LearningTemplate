@@ -173,10 +173,10 @@ namespace sw
 
             [[noreturn]] static void stopForUnsupportedField( const TypeInfo& owner, const PropertyInfo& prop )
             {
-                reportFatalError( "state field '%#::%#' (%#) cannot be carried by StateIO::reflected - use a builtin with the State role (ReflectBuiltins.xxx), an enum, a reflected struct, "
-                                  "a value type with its own state codec (StateIO::findStateValue) or a sequence of those, or take the field out of RuntimeState and carry it with io.value in serializeState; an object reference is a GameObjectReference, "
-                                  "not a runtime handle",
-                                  owner._fullyQualifiedName.c_str(), prop._name.c_str(), prop._typeName.c_str() );
+                FatalFormat::reportFatalError( "state field '%#::%#' (%#) cannot be carried by StateIO::reflected - use a builtin with the State role (ReflectBuiltins.xxx), an enum, a reflected struct, "
+                                               "a value type with its own state codec (StateIO::findStateValue) or a sequence of those, or take the field out of RuntimeState and carry it with io.value in serializeState; an object reference is a GameObjectReference, "
+                                               "not a runtime handle",
+                                               owner._fullyQualifiedName.c_str(), prop._name.c_str(), prop._typeName.c_str() );
             }
 
             /** @brief 이 깊이에서 싣는 칸인지 봅니다. 최상위는 상태 역할 칸만, 안쪽 구조체는 Transient 가 아닌 칸 전부입니다. */
@@ -205,7 +205,7 @@ namespace sw
                 if ( constant::reflection::kValueLimits.allowsDepth( depth ) == false )
                 {
                     if ( pContext == nullptr )
-                        reportFatalError( "state type '%#' nests reflected structs deeper than %# - a struct contains itself", type._fullyQualifiedName.c_str(), constant::reflection::kValueLimits._maxDepth );
+                        FatalFormat::reportFatalError( "state type '%#' nests reflected structs deeper than %# - a struct contains itself", type._fullyQualifiedName.c_str(), constant::reflection::kValueLimits._maxDepth );
                     pContext->addError( "StateIO.StateTypeTooDeep", "%# (%#)", type._fullyQualifiedName.c_str(), constant::reflection::kValueLimits._maxDepth );
                     return;
                 }
@@ -670,7 +670,7 @@ namespace sw
         // 레지스트리를 이름으로 바로 찾는다 — `StaticType()` 은 DLL 밖으로 내보내지 않은 키트 타입에서 링크가 깨진다(`LayoutSerializer::findSchema` 과 같은 까닭).
         const TypeInfo* pType = TypeLookupCache{}.find( fullyQualifiedName );
         if ( pType == nullptr )
-            reportFatalError( "StateIO::reflected: '%#' is not a registered reflected type - add REFLECT() and REFLECT_BODY() or check the reflection generation", fullyQualifiedName.c_str() );
+            FatalFormat::reportFatalError( "StateIO::reflected: '%#' is not a registered reflected type - add REFLECT() and REFLECT_BODY() or check the reflection generation", fullyQualifiedName.c_str() );
         return *pType;
     }
 
@@ -763,8 +763,8 @@ namespace sw
     {
         if ( dynamicType.isDerivedFrom( staticFullyQualifiedName ) == false )
         {
-            reportFatalError( "StateIO::reflectedAs: '%#' is not '%#' or derived from it - the fields would be read at another type's offsets", dynamicType._fullyQualifiedName.c_str(),
-                              staticFullyQualifiedName.c_str() );
+            FatalFormat::reportFatalError( "StateIO::reflectedAs: '%#' is not '%#' or derived from it - the fields would be read at another type's offsets", dynamicType._fullyQualifiedName.c_str(),
+                                           staticFullyQualifiedName.c_str() );
         }
         reflectedObject( dynamicType, pObject, findReflectedLayoutHash( dynamicType ) );
     }

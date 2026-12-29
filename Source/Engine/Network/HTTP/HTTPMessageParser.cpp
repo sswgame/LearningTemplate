@@ -81,7 +81,7 @@ namespace sw
         };
     } // namespace
 
-    const utf8* toString( HTTPMethod method )
+    const utf8* HTTPClientRequest::toString( HTTPMethod method )
     {
         switch ( method )
         {
@@ -603,7 +603,7 @@ namespace sw
         outBytes.secureZero();
         if ( isWritable( request, url ) == false )
             return false;
-        Internal::appendText( outBytes, toString( request._method ) );
+        Internal::appendText( outBytes, HTTPClientRequest::toString( request._method ) );
         Internal::appendText( outBytes, " " );
         Internal::appendText( outBytes, url._target );
         Internal::appendText( outBytes, " HTTP/1.1\r\n" );

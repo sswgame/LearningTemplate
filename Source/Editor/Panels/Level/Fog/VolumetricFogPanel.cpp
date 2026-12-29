@@ -102,7 +102,7 @@ namespace sw::editor
         ImGui::SeparatorText( SW_LOCKEY( "EditorVolumetricFog", "DebugView" ) );
         for ( const ViewChip& chip : chips )
         {
-            const utf8* pName   = getEnumName( chip._view );
+            const utf8* pName   = EnumNameCache::getEnumName( chip._view );
             const bool  bActive = current == pName;
             // 볼륨이 없으면 비교 · 단면은 그릴 것이 없다 — 단추를 끄고 까닭은 위 문장이 말한다.
             // 첫 칩은 앞 항목(구분 제목)이 줄을 다 써 늘 새 줄에서 시작한다.

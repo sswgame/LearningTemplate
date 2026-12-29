@@ -111,7 +111,7 @@ namespace
 
     sw::optional<sw::AbsolutePath> writeProviders( sw::string_view fileName, sw::string_view text )
     {
-        const sw::AbsolutePath path = sw::test::makeScratchPath( fileName );
+        const sw::AbsolutePath path = sw::test::TestRunner::makeScratchPath( fileName );
         SW_EXPECT_TRUE( sw::FileUtil::writeFile( path, text ).has_value() );
         return path;
     }

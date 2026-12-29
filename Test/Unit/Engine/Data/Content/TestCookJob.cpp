@@ -20,7 +20,7 @@ using namespace sw;
  */
 SW_TEST_CASE( CookJobTest, RecordsDiskReadsAsAbsoluteDiskInputs )
 {
-    const AbsolutePath folder   = test::makeScratchPath( "Source" );
+    const AbsolutePath folder   = test::TestRunner::makeScratchPath( "Source" );
     const AbsolutePath filePath = folder.join( "a.txt" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() && FileUtil::writeFile( filePath, "one" ).has_value() );
 
@@ -67,7 +67,7 @@ SW_TEST_CASE( CookJobTest, SameSourceIgnoresTheContentHash )
 SW_TEST_CASE( CookJobTest, TextWithByteOrderMarkStaysFresh )
 {
     const test::ScopedScratchDomain domain;
-    const AbsolutePath              diskFile = test::makeScratchPath( "bom.txt" );
+    const AbsolutePath              diskFile = test::TestRunner::makeScratchPath( "bom.txt" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "bom.xml" ), "\xEF\xBB\xBF<A/>" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( diskFile, "\xEF\xBB\xBFone" ).has_value() );
 
@@ -109,7 +109,7 @@ SW_TEST_CASE( CookJobTest, ExistenceQueriesRecordTheMissingAsset )
 /** @brief [CookJobTest] 없는 폴더의 목록 입력은 해시 없음이고, 빈 폴더는 값이 있다 — 폴더가 생기면 기록과 달라 다시 굽는다 */
 SW_TEST_CASE( CookJobTest, MissingFolderListingHasNoHash )
 {
-    const AbsolutePath folder = test::makeScratchPath( "ListingFolder" );
+    const AbsolutePath folder = test::TestRunner::makeScratchPath( "ListingFolder" );
     const CookInput    listing{ CookInputType::Listing, folder.str(), ".txt", nullopt };
     SW_EXPECT_FALSE( listing.computeCurrentHash().value().has_value() );
 

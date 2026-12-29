@@ -97,12 +97,12 @@ namespace sw
             {
                 const expected<FileServeSettings> read = BakedEngineConfig::readSection<FileServeSettings>( "_fileServe" );
                 if ( read.has_value() == false )
-                    reportFatalError( "FileServe: -fileserve needs the baked EngineConfig _fileServe limits: %#", read.error() );
+                    FatalFormat::reportFatalError( "FileServe: -fileserve needs the baked EngineConfig _fileServe limits: %#", read.error() );
                 const FileServeSettings settings = *read;
                 if ( settings._maxResponseBodyBytes < FileServeContentSource::kChunkBytes )
                 {
-                    reportFatalError( "FileServe: EngineConfig _fileServe._maxResponseBodyBytes %# is below the Fileserve chunk (%# bytes)", settings._maxResponseBodyBytes,
-                                      FileServeContentSource::kChunkBytes );
+                    FatalFormat::reportFatalError( "FileServe: EngineConfig _fileServe._maxResponseBodyBytes %# is below the Fileserve chunk (%# bytes)", settings._maxResponseBodyBytes,
+                                                   FileServeContentSource::kChunkBytes );
                 }
                 return settings;
             }
@@ -115,11 +115,11 @@ namespace sw
                     return nullptr;
                 const string& baseURL = *given;
                 if ( PlainHTTPClient::isServerRootURL( baseURL ) == false )
-                    reportFatalError( "FileServe: -fileserve='%#' is not http://<host>:<port> (no path, query or trailing slash, printable ASCII)", baseURL );
+                    FatalFormat::reportFatalError( "FileServe: -fileserve='%#' is not http://<host>:<port> (no path, query or trailing slash, printable ASCII)", baseURL );
                 // 평문은 루프백만 받는다(같은 망의 누군가가 팩을 바꿔 넣지 못하게) — 장치는 `adb reverse tcp:1112 tcp:1112` 로 PC 에 닿는다.
                 const expected<SecureURL> serverURL = SecureURL::parseFromConfig( baseURL );
                 if ( serverURL.has_value() == false )
-                    reportFatalError( "FileServe: -fileserve='%#' must be a loopback address (use adb reverse): %#", baseURL, serverURL.error() );
+                    FatalFormat::reportFatalError( "FileServe: -fileserve='%#' must be a loopback address (use adb reverse): %#", baseURL, serverURL.error() );
                 const AbsolutePath             mirrorRoot = appDataRoot.join( kMirrorFolder );
                 unique_ptr<IContentFileSource> pSource    = make_unique<FileServeDeviceSource>( readSettings(), *serverURL, mirrorRoot );
                 SW_LOG_INFO_ID( "AndroidMain.FileServeMounted", "Packs come from Fileserve %# (mirror <app data>/%#)", baseURL, kMirrorFolder );

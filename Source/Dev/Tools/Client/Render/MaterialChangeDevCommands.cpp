@@ -27,7 +27,7 @@ namespace sw
                 for ( size_t index = 0; index < records.size() && index < kMaxReplyRecords; ++index )
                 {
                     const MaterialChangeRecord& record = records[index];
-                    reply.appendFormat( "\n%# %# %#: '%#' -> '%#' x%# by %#", getEnumName( record._type ), record._ownerName.c_str(), record._name.c_str(), record._previous.c_str(), record._current.c_str(),
+                    reply.appendFormat( "\n%# %# %#: '%#' -> '%#' x%# by %#", EnumNameCache::getEnumName( record._type ), record._ownerName.c_str(), record._name.c_str(), record._previous.c_str(), record._current.c_str(),
                                         record._count, history.findCaller( record._stack ).c_str() );
                 }
                 return reply;

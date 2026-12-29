@@ -47,7 +47,7 @@ namespace
             }
             StringBuilder<constant::buffer::kMax64> fileName;
             fileName.appendFormat( "bench_%#x%#.ppm", width, height );
-            const AbsolutePath path = test::makeScratchPath( fileName.view() );
+            const AbsolutePath path = test::TestRunner::makeScratchPath( fileName.view() );
             vector<uint8>      byteList;
             AutomationImage::encodePpm( actual, byteList );
             if ( FileUtil::writeFile( path, byteList ).has_value() == false )

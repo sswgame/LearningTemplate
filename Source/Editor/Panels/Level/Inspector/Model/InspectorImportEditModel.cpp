@@ -165,7 +165,7 @@ namespace sw::editor
         const TextureImportRuleMatch match = config.resolveRule( _assetID, overrides );
         if ( bFillRows )
         {
-            _ruleName = match._bMatched ? string( getEnumName( match._rule._type ) ) : string{}; // 텍스처는 서술이 선언한 쓰임이 규칙이다
+            _ruleName = match._bMatched ? string( EnumNameCache::getEnumName( match._rule._type ) ) : string{}; // 텍스처는 서술이 선언한 쓰임이 규칙이다
             appendRows( *TextureImportRule::StaticType(), &match._rule, overrides );
         }
         return match._error;
@@ -287,7 +287,7 @@ namespace sw::editor
         const expected<vector<ModelMaterialSlot>> slots = ModelMaterialExtract::collectSlots( InspectorImportEditModelInternal::findSourcePath( _assetID ) );
         if ( slots.has_value() == false )
         {
-            _error = toString( slots.error() );
+            _error = StringUtil::toString( slots.error() );
             return;
         }
         _materialSlots = *slots;
@@ -300,7 +300,7 @@ namespace sw::editor
         const expected<uint32> extracted = ModelMaterialExtract::extract( InspectorImportEditModelInternal::findSourcePath( _assetID ) );
         if ( extracted.has_value() == false )
         {
-            _error = toString( extracted.error() );
+            _error = StringUtil::toString( extracted.error() );
             return false;
         }
         if ( *extracted == 0 )

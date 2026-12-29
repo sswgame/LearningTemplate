@@ -17,13 +17,13 @@ using namespace sw;
 SW_TEST_CASE( BugReportTest, ReportThatVanishedIsNotAnError )
 {
     BugReport report;
-    SW_EXPECT_FALSE( BugReport::readInfo( test::makeScratchPath( "SwNoSuchBugReport" ), report ) );
+    SW_EXPECT_FALSE( BugReport::readInfo( test::TestRunner::makeScratchPath( "SwNoSuchBugReport" ), report ) );
 }
 
 /** @brief [BugReportTest] 재현 환경(플랫폼 · 타깃 · 씬 · 설정 해시)과 입력 기록 길이가 info.txt 를 돌아 그대로 온다 */
 SW_TEST_CASE( BugReportTest, EnvironmentAndInputPropertiesRoundTrip )
 {
-    const AbsolutePath folder = test::makeScratchPath( "SwBugReportEnvironment" );
+    const AbsolutePath folder = test::TestRunner::makeScratchPath( "SwBugReportEnvironment" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );
     BugReport written;
     written._note            = "env";
@@ -51,7 +51,7 @@ SW_TEST_CASE( BugReportTest, EnvironmentAndInputPropertiesRoundTrip )
  */
 SW_TEST_CASE( BugReportTest, MultiLineNoteStaysOneProperty )
 {
-    const AbsolutePath folder = test::makeScratchPath( "SwBugReportMultiLineNote" );
+    const AbsolutePath folder = test::TestRunner::makeScratchPath( "SwBugReportMultiLineNote" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );
     BugReport written;
     written._note      = "first\r\nscene = fake";
@@ -89,7 +89,7 @@ SW_TEST_CASE( BugReportTest, EnvironmentMismatchListsOnlyDifferingProperties )
 SW_TEST_CASE( BugReportTest, ReproCommandPassesTheFolderAsOneWord )
 {
     BugReportInputs inputs;
-    inputs._root           = test::makeScratchPath( "Sw Bug Report; Space" );
+    inputs._root           = test::TestRunner::makeScratchPath( "Sw Bug Report; Space" );
     inputs._executableName = "Test App.exe";
     AbsolutePath folder;
     SW_REQUIRE_TRUE( BugReport::capture( inputs, folder ) );
@@ -116,7 +116,7 @@ SW_TEST_CASE( BugReportTest, ReproCommandPassesTheFolderAsOneWord )
 /** @brief [BugReportTest] 폴더 해시는 바이트와 상대 경로를 모두 접고, 같은 내용이면 같다(열거 순서와 무관) */
 SW_TEST_CASE( BugReportTest, FolderHashFollowsBytesAndNames )
 {
-    const AbsolutePath folder = test::makeScratchPath( "SwBugReportFolderHash" );
+    const AbsolutePath folder = test::TestRunner::makeScratchPath( "SwBugReportFolderHash" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "a.json" ), "{}" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "b.json" ), "[1]" ).has_value() );

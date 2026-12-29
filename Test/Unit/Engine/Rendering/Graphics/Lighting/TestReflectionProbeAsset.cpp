@@ -441,7 +441,7 @@ SW_TEST_CASE( ReflectionProbeAssetTest, SampleLevelStaysInItsLevel )
 /** @brief [ReflectionProbeAssetTest] 저장은 없는 폴더를 만들고 같은 바이트를 쓴다 */
 SW_TEST_CASE( ReflectionProbeAssetTest, SaveToFileCreatesTheFolder )
 {
-    const AbsolutePath absPath = test::makeScratchPath( "nested/folder/probe.reflprobe" );
+    const AbsolutePath absPath = test::TestRunner::makeScratchPath( "nested/folder/probe.reflprobe" );
     SW_REQUIRE_TRUE( Util::makeAsset().saveToFile( absPath ) );
     vector<uint8> reads;
     SW_REQUIRE_TRUE( FileUtil::readFile( absPath, reads ).has_value() );

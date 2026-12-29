@@ -213,7 +213,7 @@ namespace sw::editor
         const expected<void> saved = _model.saveDocument( writer, *writePath );
         if ( saved.has_value() == false )
         {
-            _status = toString( saved.error() );
+            _status = StringUtil::toString( saved.error() );
             return false;
         }
         SW_LOG_INFO_ID( "PairedAnimationPanel.PairedAnimationSaved", "Paired animation saved to %#", writePath->c_str() );
@@ -431,7 +431,7 @@ namespace sw::editor
     {
         if ( result.has_value() == false )
         {
-            _editError = toString( result.error() );
+            _editError = StringUtil::toString( result.error() );
             return;
         }
         _editError.clear(); // 미저장은 문서 스택의 판 번호다. 편집이 그 스택에 올라 되돌리면 저장 지점으로 돌아온다

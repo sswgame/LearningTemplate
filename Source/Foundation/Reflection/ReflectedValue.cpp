@@ -65,7 +65,7 @@
 #define SW_BUILTIN_LAYOUT_CHECK_none( ... )
 #define SW_BUILTIN_LAYOUT_CHECK_num( ... )                                                                                                        \
     static_assert( std::is_arithmetic_v<T> && std::is_same_v<T, bool> == false, "ReflectBuiltins.xxx Layout: num must be an arithmetic scalar" ); \
-    static_assert( getReflectBuiltinType<T>() == ReflectBuiltinType::Number, "ReflectBuiltins.xxx Layout: num must be the Number class (UI binding · readNumber)" );
+    static_assert( ReflectBuiltinInfo::getReflectBuiltinType<T>() == ReflectBuiltinType::Number, "ReflectBuiltins.xxx Layout: num must be the Number class (UI binding · readNumber)" );
 #define SW_BUILTIN_LAYOUT_CHECK_f32( ... )   SW_BUILTIN_MEMBERS_CHECK( float32, __VA_ARGS__ )
 #define SW_BUILTIN_LAYOUT_CHECK_i32( ... )   SW_BUILTIN_MEMBERS_CHECK( int32, __VA_ARGS__ )
 #define SW_BUILTIN_LAYOUT_CHECK_angle( ... ) static_assert( std::is_same_v<T, Radians> && sizeof( T ) == sizeof( float32 ), "ReflectBuiltins.xxx Layout: angle is Radians (one float32)" );
@@ -532,11 +532,11 @@ namespace sw
                 return textBuffer.toString();
             }
 
-            /** @brief Number 갈래 값 하나를 float64 로 읽습니다. 갈래는 `getReflectBuiltinType` 하나가 정하므로 숫자 목록을 따로 두지 않습니다. */
+            /** @brief Number 갈래 값 하나를 float64 로 읽습니다. 갈래는 `ReflectBuiltinInfo::getReflectBuiltinType` 하나가 정하므로 숫자 목록을 따로 두지 않습니다. */
             template <typename T>
             [[nodiscard]] static bool readNumberAs( [[maybe_unused]] const void* pValue, [[maybe_unused]] float64& outValue )
             {
-                if constexpr ( getReflectBuiltinType<T>() != ReflectBuiltinType::Number )
+                if constexpr ( ReflectBuiltinInfo::getReflectBuiltinType<T>() != ReflectBuiltinType::Number )
                 {
                     return false;
                 }
@@ -560,7 +560,7 @@ namespace sw
             template <typename T>
             [[nodiscard]] static bool writeNumberAs( [[maybe_unused]] void* pValue, [[maybe_unused]] const float64 value )
             {
-                if constexpr ( getReflectBuiltinType<T>() != ReflectBuiltinType::Number )
+                if constexpr ( ReflectBuiltinInfo::getReflectBuiltinType<T>() != ReflectBuiltinType::Number )
                 {
                     return false;
                 }
@@ -599,7 +599,7 @@ namespace sw
             template <typename T>
             [[nodiscard]] static bool writeNumberClampedAs( [[maybe_unused]] void* pValue, [[maybe_unused]] const float64 value )
             {
-                if constexpr ( getReflectBuiltinType<T>() != ReflectBuiltinType::Number )
+                if constexpr ( ReflectBuiltinInfo::getReflectBuiltinType<T>() != ReflectBuiltinType::Number )
                 {
                     return false;
                 }
@@ -677,7 +677,7 @@ namespace sw
     { &ReflectSourceValue::readBuiltin<CppType>, &ReflectSourceValue::convertToBuiltin<CppType>, \
       &formatBuiltin<CppType>, &readNumberAs<CppType>,                                           \
       &readIntegerAs<CppType>, &writeNumberAs<CppType>, &writeNumberClampedAs<CppType>,          \
-      getReflectBuiltinType<CppType>(), ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##Canon ).getComponentCount( sizeof( CppType ) ), static_cast<uint8>( std::is_integral_v<CppType> ? SW_TRUE : SW_FALSE ) },
+      ReflectBuiltinInfo::getReflectBuiltinType<CppType>(), ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##Canon ).getComponentCount( sizeof( CppType ) ), static_cast<uint8>( std::is_integral_v<CppType> ? SW_TRUE : SW_FALSE ) },
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
             };

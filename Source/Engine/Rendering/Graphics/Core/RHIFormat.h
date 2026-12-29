@@ -78,7 +78,7 @@ namespace sw
     /**
      * @enum RHIColorSpace
      * @brief 스왑체인이 화면에 내는 색 공간입니다. 백버퍼 포맷은 이 값에서 정한다(`RHISwapChainDesc::getFormatFor` — 둘을 따로 받지 않아 맞지 않는 짝을 만들 수 없다).
-     * @details 화면 출력 설정(`DisplayOutputDesc::_colorSpace` · `-gv_displayOutput`)도 이 값을 그대로 든다. 능력 비트는 `makeColorSpaceBit` 다.
+     * @details 화면 출력 설정(`DisplayOutputDesc::_colorSpace` · `-gv_displayOutput`)도 이 값을 그대로 든다. 능력 비트는 `RHICapabilities::makeColorSpaceBit` 다.
      *          DXGI `DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709` · `G2084_NONE_P2020` · `G10_NONE_P709`, Vulkan `VK_COLOR_SPACE_SRGB_NONLINEAR_KHR` · `HDR10_ST2084_EXT` · `EXTENDED_SRGB_LINEAR_EXT` 자리다.
      */
     ENUM()
@@ -89,12 +89,6 @@ namespace sw
         ExtendedSRGBLinear, ///< scRGB(선형 Rec.709, 1.0 = 80 nits) — 백버퍼 R16G16B16A16_FLOAT
         Count,              ///< 색 공간 수(백엔드 변환 표의 크기)
     };
-
-    /** @brief 색 공간 @p colorSpace 의 능력 비트입니다(`RHICapabilities::_displayOutputSupport`). */
-    constexpr uint8 makeColorSpaceBit( RHIColorSpace colorSpace )
-    {
-        return EnumUtil::bit<uint8>( colorSpace );
-    }
 
     /**
      * @enum RHIQueueType
@@ -227,19 +221,6 @@ namespace sw
         Busy     = 2,
     };
 
-    /**
-     * @brief 결과 여럿을 한 결과로 모읍니다. 하나라도 거절이면 `Rejected`, 아니면 하나라도 `Busy` 면 `Busy` 입니다.
-     * @details 열거 값(Rejected 0 · Accepted 1 · Busy 2)의 차례는 나쁜 정도가 아니라서 크기로 견주지 않는다.
-     */
-    [[nodiscard]] constexpr RHISubmitResult mergeSubmitResults( RHISubmitResult lhs, RHISubmitResult rhs )
-    {
-        if ( lhs == RHISubmitResult::Rejected || rhs == RHISubmitResult::Rejected )
-            return RHISubmitResult::Rejected;
-        if ( lhs == RHISubmitResult::Busy || rhs == RHISubmitResult::Busy )
-            return RHISubmitResult::Busy;
-        return RHISubmitResult::Accepted;
-    }
-
     /** @brief 열쇠가 없는 `RHIRejectedRequestCache` 의 열쇠입니다. 거절은 `reset`(장치를 놓을 때)까지 남습니다. */
     struct RHIRejectedRequestNoKey
     {
@@ -298,6 +279,19 @@ namespace sw
         }
         /** @brief 표시를 지웁니다(장치를 놓을 때). */
         void reset() { _bRetryPending = SW_FALSE; }
+
+        /**
+         * @brief 결과 여럿을 한 결과로 모읍니다. 하나라도 거절이면 `Rejected`, 아니면 하나라도 `Busy` 면 `Busy` 입니다.
+         * @details 열거 값(Rejected 0 · Accepted 1 · Busy 2)의 차례는 나쁜 정도가 아니라서 크기로 견주지 않는다.
+         */
+        [[nodiscard]] static constexpr RHISubmitResult mergeSubmitResults( RHISubmitResult lhs, RHISubmitResult rhs )
+        {
+            if ( lhs == RHISubmitResult::Rejected || rhs == RHISubmitResult::Rejected )
+                return RHISubmitResult::Rejected;
+            if ( lhs == RHISubmitResult::Busy || rhs == RHISubmitResult::Busy )
+                return RHISubmitResult::Busy;
+            return RHISubmitResult::Accepted;
+        }
 
     private:
         uint8 _bRetryPending{ SW_FALSE };

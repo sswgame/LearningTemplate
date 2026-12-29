@@ -687,7 +687,7 @@ namespace sw
                 break;
             // 해체가 해체를 끝없이 낳는 콘텐츠 결함이다. 남은 것을 두고 풀을 비우면 소멸자 없이 메모리만 놓여 포인터가 매달리므로 멈춘다.
             if ( round >= kMaxClearRounds )
-                reportFatalError( "GameObjectRegistry::clear: teardown callbacks kept creating objects for %# rounds (%# left)", round, toDestroyList.size() );
+                FatalFormat::reportFatalError( "GameObjectRegistry::clear: teardown callbacks kept creating objects for %# rounds (%# left)", round, toDestroyList.size() );
             notifyStructureChanged(); // 아래에서 해체한다 — 포인터를 캐시한 쪽이 세대로 알아챈다
 
             for ( GameObject* pTarget : toDestroyList )

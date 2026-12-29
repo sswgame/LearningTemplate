@@ -148,7 +148,7 @@ namespace sw::editor
         if ( path.has_value() == false )
         {
             _packDataState   = PackDataState::Invalid;
-            _packDataMessage = SW_LOCKEYFORMAT( "EdPlugin", "CharEdPackDataNoPath", TextArgumentList().addText( "reason", toString( path.error() ) ) );
+            _packDataMessage = SW_LOCKEYFORMAT( "EdPlugin", "CharEdPackDataNoPath", TextArgumentList().addText( "reason", StringUtil::toString( path.error() ) ) );
             return;
         }
         if ( AssetIO::hasAsset( AssetID{ _packDataPath } ) == false )
@@ -587,7 +587,7 @@ namespace sw::editor
         const expected<void> loaded = _appearance.loadFromPreset( _presetStore, name, _database );
         if ( loaded.has_value() == false )
         {
-            _status = SW_LOCKEYFORMAT( "EdPlugin", "CharEdPresetOpenFailed", TextArgumentList().addText( "name", name ).addText( "reason", toString( loaded.error() ) ) );
+            _status = SW_LOCKEYFORMAT( "EdPlugin", "CharEdPresetOpenFailed", TextArgumentList().addText( "name", name ).addText( "reason", StringUtil::toString( loaded.error() ) ) );
             return;
         }
         _paths._presetName = name;
@@ -646,7 +646,7 @@ namespace sw::editor
         } );
         if ( made.has_value() == false )
         {
-            _status = SW_LOCKEYFORMAT( "EdPlugin", "CharEdDataPresetMakeFailed", TextArgumentList().addText( "reason", toString( made.error() ) ) );
+            _status = SW_LOCKEYFORMAT( "EdPlugin", "CharEdDataPresetMakeFailed", TextArgumentList().addText( "reason", StringUtil::toString( made.error() ) ) );
             return false;
         }
         StringBuilder<constant::buffer::kMax256> presetFile;
@@ -764,7 +764,7 @@ namespace sw::editor
 
     void CharacterEditorViewModel::reportEdit( const expected<void>& result )
     {
-        _status = result.has_value() ? string{} : toString( result.error() );
+        _status = result.has_value() ? string{} : StringUtil::toString( result.error() );
     }
 
     FitCheckSummary FitCheckSummary::fromResult( const FitResult& result )

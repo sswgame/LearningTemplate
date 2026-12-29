@@ -40,7 +40,7 @@ namespace sw
         ScopedLock<mutex> lock{ _mutex };
         if ( id == 0 || id > _count )
             return false;
-        formatTruncated( pOutName, capacity, "%#", _names[id - 1].c_str() );
+        formatstring( pOutName, capacity, "%#", _names[id - 1].c_str() );
         return true;
     }
 
@@ -100,7 +100,7 @@ namespace sw
             if ( pCrashHandler == nullptr )
                 return;
             utf8 lines[constant::buffer::kMax256];
-            formatTruncated( lines, sizeof( lines ), lineFormat, pBackendName, pName );
+            formatstring( lines, sizeof( lines ), lineFormat, pBackendName, pName );
             pCrashHandler->addBreadcrumb( lines );
             if ( bSetContext )
                 pCrashHandler->setContextValue( key, pName );

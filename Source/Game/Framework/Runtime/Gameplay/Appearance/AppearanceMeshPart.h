@@ -82,7 +82,7 @@ namespace sw
         static void appendReport( string& inoutReport, string_view format, Args&&... args )
         {
             utf8 messages[constant::buffer::kMax512]{};
-            formatTruncated( messages, constant::buffer::kMax512, format, std::forward<Args>( args )... );
+            formatstring( messages, constant::buffer::kMax512, format, std::forward<Args>( args )... );
             appendReportLine( inoutReport, messages );
         }
     };

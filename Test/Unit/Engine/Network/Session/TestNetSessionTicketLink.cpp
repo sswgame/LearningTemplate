@@ -28,7 +28,7 @@ namespace
     template <typename FPredicate>
     bool pollUntil( NetSessionSubsystem& server, NetSessionSubsystem& client, const FPredicate& isDone )
     {
-        return test::waitUntil( [&server, &client, &isDone]()
+        return test::TestRunner::waitUntil( [&server, &client, &isDone]()
         {
             server.update();
             client.update();

@@ -242,7 +242,7 @@ namespace sw
                 if ( pSame->_type != declared._type )
                 {
                     SW_LOG_ERROR_ID( "AnimationParameter.TypeConflict", "animation parameter '%#' is declared twice with different types (%# and %#)", declared._name.c_str(),
-                                     getEnumName( pSame->_type ), getEnumName( declared._type ) );
+                                     EnumNameCache::getEnumName( pSame->_type ), EnumNameCache::getEnumName( declared._type ) );
                     bValid = false;
                 }
                 continue;
@@ -291,7 +291,7 @@ namespace sw
             return; // 그래프를 읽는 중이다 — 선언 뒤의 틱이 다시 쓴다
         const optional<uint32> index = findIndex( hash, type );
         if ( index.has_value() == false )
-            SW_LOG_ERROR_ID( "AnimationParameter.Undeclared", "animation parameter '%#' (%#) is written but the animation graph does not declare it with that type", pName, getEnumName( type ) );
+            SW_LOG_ERROR_ID( "AnimationParameter.Undeclared", "animation parameter '%#' (%#) is written but the animation graph does not declare it with that type", pName, EnumNameCache::getEnumName( type ) );
         SW_ASSERT( index.has_value() );
         if ( index.has_value() )
             _entries[*index]._value = value;
@@ -303,7 +303,7 @@ namespace sw
             return 0.0f; // 그래프를 읽는 중이다 — 선언의 기본값도 아직 없다
         const optional<uint32> index = findIndex( hash, type );
         if ( index.has_value() == false )
-            SW_LOG_ERROR_ID( "AnimationParameter.Undeclared", "animation parameter '%#' (%#) is read but the animation graph does not declare it with that type", pName, getEnumName( type ) );
+            SW_LOG_ERROR_ID( "AnimationParameter.Undeclared", "animation parameter '%#' (%#) is read but the animation graph does not declare it with that type", pName, EnumNameCache::getEnumName( type ) );
         SW_ASSERT( index.has_value() );
         return index.has_value() ? _entries[*index]._value : 0.0f;
     }

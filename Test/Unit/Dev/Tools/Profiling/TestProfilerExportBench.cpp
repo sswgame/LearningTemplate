@@ -94,7 +94,7 @@ namespace
 
             StringBuilder<constant::buffer::kMax64> folderName;
             folderName.appendFormat( "Snapshot%#", bufferCount );
-            const AbsolutePath folder = test::makeScratchPath( folderName.view() );
+            const AbsolutePath folder = test::TestRunner::makeScratchPath( folderName.view() );
             if ( FileUtil::ensureFolderExists( folder ).has_value() == false )
                 return false;
             const Stopwatch                    writeWatch;

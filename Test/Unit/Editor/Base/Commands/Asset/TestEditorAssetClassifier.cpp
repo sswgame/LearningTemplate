@@ -22,7 +22,7 @@ using namespace sw::editor;
  */
 SW_TEST_CASE( EditorAssetClassifierTest, OutputsAreListedAndSourcesAreNot )
 {
-    const AbsolutePath contentRoot = sw::test::makeScratchPath( "rootset" ).join( constant::path::kContentFolder );
+    const AbsolutePath contentRoot = sw::test::TestRunner::makeScratchPath( "rootset" ).join( constant::path::kContentFolder );
     const auto         writeAsset  = [&contentRoot]( string_view assetID ) // 디스크 자리는 뿌리 표의 규칙 하나로 잇는다(폴더 이름을 적지 않는다)
     { SW_EXPECT_TRUE( FileUtil::writeFile( AssetPaths::joinContentPath( contentRoot, assetID ), "bytes" ).has_value() ); };
     writeAsset( "game/x/models/crate.mesh" );

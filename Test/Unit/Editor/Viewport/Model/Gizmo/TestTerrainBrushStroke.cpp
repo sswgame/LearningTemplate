@@ -105,7 +105,7 @@ SW_TEST_CASE( TerrainBrushStrokeTest, StrokeAppliesWhileDownAndEndsOnRelease )
 
 /**
  * @brief [TerrainBrushStrokeTest] `terrain.brush` 가 모드를 열거자 이름 그대로 받고, 사용법 글의 첫 인자 칸에 적은 갈래도 모두 받는지
- * @details 사용법 글에 소문자 이름 여덟 개(`raise|lower|…`)를 적었는데 명령은 `tryParseEnum` 이라 여덟 개가 모두 거절됐다.
+ * @details 사용법 글에 소문자 이름 여덟 개(`raise|lower|…`)를 적었는데 명령은 `EnumNameCache::tryParseEnum` 이라 여덟 개가 모두 거절됐다.
  */
 SW_TEST_CASE( TerrainBrushStrokeTest, BrushCommandAcceptsEveryNamedMode )
 {
@@ -117,7 +117,7 @@ SW_TEST_CASE( TerrainBrushStrokeTest, BrushCommandAcceptsEveryNamedMode )
     sw::vector<sw::string>               modeNames;
     for ( const TerrainBrushMode mode : sw::EnumRange<TerrainBrushMode>{} )
     {
-        modeNames.emplace_back( sw::getEnumName( mode ) );
+        modeNames.emplace_back( sw::EnumNameCache::getEnumName( mode ) );
     }
     const sw::string_view usage = pCommand->_pUsage;
     const size_t          open  = usage.find( '<' );

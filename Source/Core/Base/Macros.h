@@ -117,7 +117,7 @@
  *   - `SW_LOG_ASSERT` : 검사 구성(배포가 아닌 구성)에서만 멈추고, 그 밖의 빌드에서는 Error 로그를 남깁니다. 배포본에서도 계약이 깨진 순간을
  *                       놓치지 않습니다(Logger.h 의 비-Debug 분기 참고).
  *
- * 배포본에서도 반드시 막아야 하는 조건에는 둘 다 맞지 않습니다. 직접 if 로 검사하고 빠져나가거나, 이어 갈 수 없으면 `reportFatalError`(Logger.h)로 멈추십시오.
+ * 배포본에서도 반드시 막아야 하는 조건에는 둘 다 맞지 않습니다. 직접 if 로 검사하고 빠져나가거나, 이어 갈 수 없으면 `FatalFormat::reportFatalError`(Logger.h)로 멈추십시오.
  * 로그보다 아래 층(메모리 · 수학 · 컨테이너 등)는 `SW_LOG_ASSERT` · `SW_LOG_*` 를 쓸 수 없으므로 아래 9) 의 `SW_LOW_LEVEL_ASSERT` · `SW_LOW_LEVEL_ERROR` · `SW_LOW_LEVEL_WARNING` 을 씁니다.
  */
 #if defined( SW_DO_CHECKS )
@@ -213,7 +213,7 @@
 #endif
 
 // ------------------------------------------------------------------------------
-// 8) 서식 검사. 아래 층 보고의 서식은 `printf` 문법이다(`snprintf`). 엔진 `formatInto` 의 `%#` 가 아니다. 어긋남은 컴파일러(`-Wformat`)가 잡는다.
+// 8) 서식 검사. 아래 층 보고의 서식은 `printf` 문법이다(`snprintf`). 엔진 `formatstring` 의 `%#` 가 아니다. 어긋남은 컴파일러(`-Wformat`)가 잡는다.
 // ------------------------------------------------------------------------------
 #if defined( SW_COMPILER_CLANG ) || defined( SW_COMPILER_GCC )
     /** @brief `printf` 식 서식 인자를 컴파일러가 검사하게 합니다(`-Wformat`). @p formatIndex 는 서식 문자열, @p firstArgIndex 는 첫 가변 인자의 위치(1부터)입니다. */
@@ -234,7 +234,7 @@
 
 /**
  * @brief 낮은 층 보고 매크로의 앞부분입니다. 지역 버퍼 `lowLevelMessages` 를 만들고 `printf` 문법의 서식과 값으로 채운다(512 자까지).
- * @note 서식은 `snprintf` 문법입니다. 엔진 `formatInto` 의 `%#` 를 쓰면 `-Wformat` 이 막습니다(`SW_PRINTF_FORMAT`).
+ * @note 서식은 `snprintf` 문법입니다. 엔진 `formatstring` 의 `%#` 를 쓰면 `-Wformat` 이 막습니다(`SW_PRINTF_FORMAT`).
  */
 #define SW_LOW_LEVEL_FORMAT_INTERNAL( ... )                          \
     utf8 lowLevelMessages[::sw::internal::kLowLevelMessageCapacity]; \
@@ -260,7 +260,7 @@
 /** @brief 로그 id 를 붙인 `SW_LOW_LEVEL_ERROR` 입니다(`SW_LOG_ERROR_ID` 에 해당). id 는 문자열 리터럴입니다. */
 #define SW_LOW_LEVEL_ERROR_ID( id, ... ) SW_LOW_LEVEL_INTERNAL_ID( ::sw::internal::LowLevelReportLevel::Error, "" id, __VA_ARGS__ )
 
-/** @brief 로그보다 아래 층의 `reportFatalError` 입니다. 한 줄을 남기고(stderr 동기 + 로그 · 백엔드 비우기) 멈춥니다. 서식은 `printf` 문법입니다. */
+/** @brief 로그보다 아래 층의 `FatalFormat::reportFatalError` 입니다. 한 줄을 남기고(stderr 동기 + 로그 · 백엔드 비우기) 멈춥니다. 서식은 `printf` 문법입니다. */
 #define SW_LOW_LEVEL_FATAL( ... )                                            \
     do                                                                       \
     {                                                                        \
@@ -518,7 +518,7 @@ namespace sw
              * @details 로그를 거칠 수 없는 자리(단언 · 로거 이전 · 로거 안 · 크래시 보고)만 부른다. 고정 버퍼를 거치지 않아 긴 글(함수 서명 · 콜 스택)도 잘리지 않고, 힙을 쓰지 않는다.
              */
             SW_API static void writeStandardError( const utf8* pFormat, ... ) noexcept SW_PRINTF_FORMAT( 1, 2 );
-            /** @brief @p pFormat(`printf` 문법)을 @p pBuffer 에 씁니다. @p capacity 를 넘기면 고정 버퍼 서식(`FormatString::writeEllipsis`)과 같이 끝을 `constant::log::kTruncatedMarker` 로 바꿔 잘렸음을 드러냅니다. */
+            /** @brief @p pFormat(`printf` 문법)을 @p pBuffer 에 씁니다. @p capacity 를 넘기면 고정 버퍼 서식(`FormatString::writeTruncatedMarker`)과 같이 끝을 `constant::log::kTruncatedMarker` 로 바꿔 잘렸음을 드러냅니다. */
             SW_API static void formatLowLevelMessage( utf8* pBuffer, size_t capacity, const utf8* pFormat, ... ) noexcept SW_PRINTF_FORMAT( 3, 4 );
             /** @brief 한 줄을 보고합니다. `Error` 는 stderr 에 먼저 쓰고 보고자에게 넘기며, `Warning` 은 보고자가 받지 못할 때만 stderr 로 갑니다. @p pID 는 로그 id 입니다. */
             SW_API static void reportLowLevel( LowLevelReportLevel level, source_location location, const utf8* pMessage, const utf8* pID = nullptr ) noexcept;
@@ -545,7 +545,7 @@ namespace sw
                 return *pValue;
             }
             /**
-             * @brief 치명 오류 한 줄을 남기고 프로세스를 멈춥니다. 엔진에서 `std::abort` 를 부르는 유일한 자리입니다(`reportFatalError` · `SW_LOW_LEVEL_FATAL` 이 부른다).
+             * @brief 치명 오류 한 줄을 남기고 프로세스를 멈춥니다. 엔진에서 `std::abort` 를 부르는 유일한 자리입니다(`FatalFormat::reportFatalError` · `SW_LOW_LEVEL_FATAL` 이 부른다).
              * @details stderr 에 먼저 동기로 쓰고(로거 이전 · 정적 초기화 중에도 남는다) 로그 보고자에게 넘긴다. 보고자는 줄을 쓰고 비동기 백엔드를 비운다
              *          (`Logger::flushGlobalForCrash`) — 직접 `std::abort` 를 부르면 이 둘을 빠뜨려 크래시 직전 줄을 잃는다.
              */

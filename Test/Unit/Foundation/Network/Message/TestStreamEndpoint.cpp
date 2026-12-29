@@ -58,7 +58,7 @@ namespace
             {
                 vector<uint8> body( static_cast<size_t>( bodySize ), static_cast<uint8>( connectionIndex ) );
                 body[1] = static_cast<uint8>( messageIndex );
-                SW_EXPECT_TRUE( isQueued( client.sendMessage( clients[connectionIndex], body.data(), bodySize ) ) );
+                SW_EXPECT_TRUE( IStreamTransport::isQueued( client.sendMessage( clients[connectionIndex], body.data(), bodySize ) ) );
             }
         }
     }
@@ -189,7 +189,7 @@ SW_TEST_CASE( StreamEndpointTest, PingMeasuresRoundTripAndFailedConnectStillClos
     test::StreamEndpointPair pair( serverRecord, clientRecord, settings, LoopbackStreamConditions{} );
     SW_REQUIRE_TRUE( pair._bReady );
     // 시한은 멈춘 실행을 잡는 그물이고, 판정은 왕복 시간을 잰 값이다.
-    SW_EXPECT_TRUE( test::waitUntil( [&pair]()
+    SW_EXPECT_TRUE( test::TestRunner::waitUntil( [&pair]()
     {
         pair.step( 1 );
         return pair._client.getRoundTripSeconds( pair._clientHandle ) >= 0.0;
@@ -266,7 +266,7 @@ SW_TEST_CASE( StreamEndpointTest, OutstandingPingsCloseWithIdleTimeout )
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( serverRecord._openedList.size() ) );
     SW_EXPECT_LOG( "Stream.ClosedForError" );
     // 시한은 멈춘 실행을 잡는 그물이고, 판정은 닫힘 사건이다.
-    (void)test::waitUntil( [&pair, &serverRecord]()
+    (void)test::TestRunner::waitUntil( [&pair, &serverRecord]()
     {
         (void)pair._serverTransport->pollIO( 0 );
         (void)pair._server.poll( serverRecord );
@@ -487,8 +487,8 @@ SW_TEST_CASE( StreamEndpointTest, MessagesAroundALargeOneArriveIntactInBothDirec
     const vector<uint8>          large( static_cast<size_t>( 200 * 1024 ), uint8{ 0x61 } );
     for ( const vector<uint8>* pBody : { &small, &large, &small, &large, &small } )
     {
-        SW_REQUIRE_TRUE( isQueued( pair._client.sendMessage( pair._clientHandle, pBody->data(), static_cast<int32>( pBody->size() ) ) ) );
-        SW_REQUIRE_TRUE( isQueued( pair._server.sendMessage( serverHandle, pBody->data(), static_cast<int32>( pBody->size() ) ) ) );
+        SW_REQUIRE_TRUE( IStreamTransport::isQueued( pair._client.sendMessage( pair._clientHandle, pBody->data(), static_cast<int32>( pBody->size() ) ) ) );
+        SW_REQUIRE_TRUE( IStreamTransport::isQueued( pair._server.sendMessage( serverHandle, pBody->data(), static_cast<int32>( pBody->size() ) ) ) );
     }
     pair.step( 400 );
     for ( const StreamEndpointTestRecord* pRecord : { &serverRecord, &clientRecord } )
@@ -515,7 +515,7 @@ SW_TEST_CASE( StreamEndpointTest, RestartedEndpointDropsEventsOfThePreviousRun )
     pair.step( 2 );
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( serverRecord._openedList.size() ) );
     const uint8 bodies[4]{ 1, 2, 3, 4 };
-    SW_REQUIRE_TRUE( isQueued( pair._client.sendMessage( pair._clientHandle, bodies, 4 ) ) );
+    SW_REQUIRE_TRUE( IStreamTransport::isQueued( pair._client.sendMessage( pair._clientHandle, bodies, 4 ) ) );
     (void)pair._serverTransport->pollIO( 0 ); // 프레임이 엔드포인트의 받은 줄까지 왔다 — poll 은 하지 않는다
 
     pair._serverTransport->shutdown(); // 닫힘도 받은 줄에 쌓인다

@@ -25,7 +25,7 @@ namespace sw
             {
                 if ( columns.size() != kModuleFieldCount || columns[1].empty() )
                     return false;
-                const optional<ModuleType> type     = tryParseEnum<ModuleType>( columns[2] );
+                const optional<ModuleType> type     = EnumNameCache::tryParseEnum<ModuleType>( columns[2] );
                 const bool                 bDefault = columns[4] == "1";
                 const bool                 bNoEntry = columns[5] == "-";
                 const bool                 bEntryOn = columns[5] == "1";

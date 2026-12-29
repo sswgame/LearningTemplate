@@ -86,7 +86,7 @@ SW_TEST_CASE( DebugReplyLineTest, AnOverlongFixedLineIsCutAndMarked )
     const string line = DebugReplyLine::makeFixed( tooLong );
     SW_EXPECT_TRUE( DebugReplyLine::canFit( line.size() ) );
     fixed_string<constant::buffer::kMax64> marker;
-    formatTruncated( marker, "%#%#", DebugReplyLine::kTruncatedMarker, static_cast<uint64>( tooLong.size() ) );
+    formatstring( marker, "%#%#", DebugReplyLine::kTruncatedMarker, static_cast<uint64>( tooLong.size() ) );
     SW_EXPECT_TRUE( line.find( marker.c_str() ) != string::npos );
 }
 

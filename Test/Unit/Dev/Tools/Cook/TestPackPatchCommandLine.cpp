@@ -66,7 +66,7 @@ namespace
 /** @brief [PackPatchCommandLineTest] `-make-patch` 의 입력 — 이전 빌드 팩 · 그 빌드 기록(1) · 새 빌드 팩과 테스트 서명 키를 인자 폴더에 쓴다 */
 SW_TEST_CHILD_ROLE( PackPatchCommandLineTest, WriteInputs )
 {
-    const AbsolutePath root = FileUtil::toDiskPath( test::getChildRoleArgument() );
+    const AbsolutePath root = FileUtil::toDiskPath( test::TestRunner::getChildRoleArgument() );
     SW_REQUIRE_TRUE( root.empty() == false );
     INetSecurityProvider* const pProvider = engine::findSubsystem<INetSecurityProvider>();
     SW_REQUIRE_TRUE_MSG( pProvider != nullptr, "no INetSecurityProvider is published - GameFramework is not loaded" );
@@ -95,7 +95,7 @@ SW_TEST_CHILD_ROLE( PackPatchCommandLineTest, WriteInputs )
 /** @brief [PackPatchCommandLineTest] `-make-patch` 의 산출 — 서명된 패치를 이전 빌드 폴더에 얹어 마운트하면 새 빌드의 내용이 보이고, 새 빌드 기록(2)이 다음 패치의 기준이 된다 */
 SW_TEST_CHILD_ROLE( PackPatchCommandLineTest, CheckPatch )
 {
-    const AbsolutePath root = FileUtil::toDiskPath( test::getChildRoleArgument() );
+    const AbsolutePath root = FileUtil::toDiskPath( test::TestRunner::getChildRoleArgument() );
     SW_REQUIRE_TRUE( root.empty() == false );
     INetSecurityProvider* const pProvider = engine::findSubsystem<INetSecurityProvider>();
     SW_REQUIRE_TRUE_MSG( pProvider != nullptr, "no INetSecurityProvider is published - GameFramework is not loaded" );
@@ -135,7 +135,7 @@ SW_TEST_CHILD_ROLE( PackPatchCommandLineTest, CheckPatch )
 
     vector<uint8>                           recordBytes;
     fixed_string<constant::buffer::kMax128> recordFileName;
-    formatTruncated( recordFileName, "%#%#", Util::kNewBuild, PackBuildRecord::kExtension );
+    formatstring( recordFileName, "%#%#", Util::kNewBuild, PackBuildRecord::kExtension );
     SW_REQUIRE_TRUE( FileUtil::readFile( outFolder.join( recordFileName ), recordBytes ).has_value() );
     PackBuildRecord record;
     SW_REQUIRE_TRUE( record.readFromBytes( recordBytes.data(), recordBytes.size(), "record" ) );

@@ -82,7 +82,7 @@ namespace sw
             {
                 if ( widget.isVisible() == false )
                     return;
-                if ( castTo<TextWidget>( &widget ) != nullptr )
+                if ( TypeCastUtil::castTo<TextWidget>( &widget ) != nullptr )
                 {
                     AccessibleInfo info{};
                     widget.describeAccessible( info );

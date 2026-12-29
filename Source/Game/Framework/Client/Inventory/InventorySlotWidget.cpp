@@ -63,7 +63,7 @@ namespace sw
         vector<SlotMatch> matches;
         for ( uint32 index = 0; index < panel.getChildCount(); ++index )
         {
-            InventoryEquipSlotWidget* const pButton = castTo<InventoryEquipSlotWidget>( panel.getChild( index ) );
+            InventoryEquipSlotWidget* const pButton = TypeCastUtil::castTo<InventoryEquipSlotWidget>( panel.getChild( index ) );
             const EquipmentSlot* const      pSlot   = pButton != nullptr ? pButton->findSlot( slots ) : nullptr;
             if ( pSlot != nullptr )
                 matches.push_back( SlotMatch{ pButton, pSlot } );
@@ -74,7 +74,7 @@ namespace sw
     void InventoryEquipSlotWidget::handleClick()
     {
         ButtonWidget::handleClick();
-        InventoryScreen* const pScreen = getTree() != nullptr ? castTo<InventoryScreen>( getTree()->getScreen() ) : nullptr;
+        InventoryScreen* const pScreen = getTree() != nullptr ? TypeCastUtil::castTo<InventoryScreen>( getTree()->getScreen() ) : nullptr;
         if ( pScreen != nullptr )
             pScreen->onEquipSlotClicked( *this );
     }

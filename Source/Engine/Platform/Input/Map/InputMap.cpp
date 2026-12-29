@@ -1607,7 +1607,7 @@ namespace sw
         if ( bCursorStick == false && bCursorButton == false )
             return false;
         SW_LOG_ERROR_ID( "InputMap.InputMapActionBindsVirtual", "InputMap %#: action '%#' binds the %# the virtual cursor (%#) turns into the mouse - one press would fire twice; bind the mouse only",
-                         sourceName, action.c_str(), bCursorStick ? "stick" : "gamepad button", getEnumName( virtualCursor ) );
+                         sourceName, action.c_str(), bCursorStick ? "stick" : "gamepad button", EnumNameCache::getEnumName( virtualCursor ) );
         return true;
     }
 

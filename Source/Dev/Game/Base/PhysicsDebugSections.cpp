@@ -74,7 +74,7 @@ namespace sw
                         continue;
                     bAnyContact = true;
                     LineText value;
-                    value.appendFormat( "%# ", getEnumName( it->_phase ) );
+                    value.appendFormat( "%# ", EnumNameCache::getEnumName( it->_phase ) );
                     appendObject( value, *pManager, it->_objectA );
                     value.append( " <-> " );
                     appendObject( value, *pManager, it->_objectB );
@@ -88,7 +88,7 @@ namespace sw
                         appendVector( value, it->_normal );
                     }
                     fixed_string<constant::buffer::kMax64> label;
-                    formatTruncated( label, "step %#%#", it->_stepIndex, it->_bIs2D == SW_TRUE ? " 2D" : "" );
+                    formatstring( label, "step %#%#", it->_stepIndex, it->_bIs2D == SW_TRUE ? " 2D" : "" );
                     writer.addLine( label.view(), value.view() );
                 }
                 if ( bAnyContact == false )
@@ -101,7 +101,7 @@ namespace sw
                 const NavMeshAgentComponent* pAgent = object.getComponent<NavMeshAgentComponent>();
                 if ( pAgent == nullptr )
                     return;
-                writer.addLineFormat( "nav status", "%#%#%#", getEnumName( pAgent->getMoveStatus() ), pAgent->isOnNavMesh() ? "" : " (off navmesh)", pAgent->isOnOffMeshLink() ? " (on link)" : "" );
+                writer.addLineFormat( "nav status", "%#%#%#", EnumNameCache::getEnumName( pAgent->getMoveStatus() ), pAgent->isOnNavMesh() ? "" : " (off navmesh)", pAgent->isOnOffMeshLink() ? " (on link)" : "" );
                 addVectorLine( writer, "nav desired", pAgent->getDesiredVelocity() );
                 addVectorLine( writer, "nav avoided", pAgent->getVelocity() );
                 addVectorLine( writer, "nav corner", pAgent->getNextCorner() );

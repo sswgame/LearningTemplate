@@ -205,7 +205,7 @@ namespace sw
                 if ( increaseMatch.has_value() == false )
                 {
                     if ( check._bBuild )
-                        result._message = formatText( "%# (increaseFrom '%#'): %#", check._subject, *pIncreaseFrom, toString( increaseMatch.error() ) );
+                        result._message = formatText( "%# (increaseFrom '%#'): %#", check._subject, *pIncreaseFrom, StringUtil::toString( increaseMatch.error() ) );
                     return result;
                 }
                 result._bMatched = *increaseMatch;
@@ -257,7 +257,7 @@ namespace sw
                 if ( number.has_value() == false )
                 {
                     if ( check._bBuild )
-                        result._message = toString( number.error() ); // 검사 뒤 단계가 바뀌었다(핫 리로드)
+                        result._message = StringUtil::toString( number.error() ); // 검사 뒤 단계가 바뀌었다(핫 리로드)
                     return result;
                 }
                 result._bMatched = AutomationStepArgsUtil::matchesNumber( *number, check._value._number );
@@ -369,7 +369,7 @@ namespace sw
         if ( comparison.has_value() == false )
         {
             if ( bBuild )
-                outMessage = toString( comparison.error() ); // 검사 뒤 단계가 바뀌었다(핫 리로드)
+                outMessage = StringUtil::toString( comparison.error() ); // 검사 뒤 단계가 바뀌었다(핫 리로드)
             return false;
         }
         // 수 비교는 값 글이 글 짓기에만 든다. 글 비교는 값 글로 견준다.
@@ -530,7 +530,7 @@ namespace sw
         const expected<string> contains = AssetIndex::expandReferenceTexts( params._contains );
         if ( contains.has_value() == false )
         {
-            context.recordFailureFormat( step, "ExpectLog id '%#' contains: %#", params._id, toString( contains.error() ) );
+            context.recordFailureFormat( step, "ExpectLog id '%#' contains: %#", params._id, StringUtil::toString( contains.error() ) );
             return;
         }
         StringBuilder<constant::buffer::kMax256> targetBuilder;
@@ -554,7 +554,7 @@ namespace sw
         const expected<AutomationStepArgsUtil::ExpectImageParams> args = AutomationStepArgsUtil::parseExpectImage( step );
         if ( args.has_value() == false )
         {
-            context.recordFailure( step, toString( args.error() ) ); // 검사 뒤 단계가 바뀌었다(핫 리로드)
+            context.recordFailure( step, StringUtil::toString( args.error() ) ); // 검사 뒤 단계가 바뀌었다(핫 리로드)
             return;
         }
         // 골든은 백엔드마다 따로다(래스터 · 정밀도 차가 백엔드마다 다르다). 시나리오 안에서 백엔드를 바꿀 수 있어 단언하는 때의 백엔드를 쓴다.
@@ -568,7 +568,7 @@ namespace sw
             return;
         }
         // 골든 꼬리는 쿠킹 표의 명령줄 이름이다(`AutomationGoldenUtil::findBackendTag`) — 손으로 적은 표가 WebGPU 를 빠뜨려 그 골든을 뜰 수 없었다.
-        const optional<RHIBackend>  backend    = tryParseEnum<RHIBackend>( backendValue.getText() ); // 감시 값은 열거자 이름이다
+        const optional<RHIBackend>  backend    = EnumNameCache::tryParseEnum<RHIBackend>( backendValue.getText() ); // 감시 값은 열거자 이름이다
         const optional<string_view> backendTag = backend.has_value() ? AutomationGoldenUtil::findBackendTag( static_cast<uint32>( *backend ) ) : nullopt;
         if ( backendTag.has_value() == false )
         {
@@ -588,7 +588,7 @@ namespace sw
         const AutomationExpectImagesDifferParams params = step.readValidatedProperties<AutomationExpectImagesDifferParams>();
         if ( _goldenPolicy.has_value() == false )
         {
-            context.recordFailureFormat( step, "could not compare the images: %#", toString( _goldenPolicy.error() ) );
+            context.recordFailureFormat( step, "could not compare the images: %#", StringUtil::toString( _goldenPolicy.error() ) );
             return;
         }
         AutomationImageRegion region{};
@@ -611,7 +611,7 @@ namespace sw
         { return AutomationImage::compare( *reducedFirst, second, _goldenPolicy->_measure ); } );
         if ( compared.has_value() == false )
         {
-            context.recordFailureFormat( step, "could not compare the images: %#", toString( compared.error() ) );
+            context.recordFailureFormat( step, "could not compare the images: %#", StringUtil::toString( compared.error() ) );
             return;
         }
         const AutomationImageDifference&         difference = *compared;
@@ -671,17 +671,17 @@ namespace sw
         const expected<AutomationStepArgsUtil::ExpectImageParams> parsedArgs = AutomationStepArgsUtil::parseExpectImage( step );
         if ( parsedArgs.has_value() == false )
         {
-            context.recordFailure( step, toString( parsedArgs.error() ) ); // 미룰 때 읽혔다 — 그 뒤 단계가 바뀌었다(핫 리로드)
+            context.recordFailure( step, StringUtil::toString( parsedArgs.error() ) ); // 미룰 때 읽혔다 — 그 뒤 단계가 바뀌었다(핫 리로드)
             return;
         }
         if ( _goldenPolicy.has_value() == false )
         {
-            context.recordFailureFormat( step, "could not judge the image: %#", toString( _goldenPolicy.error() ) );
+            context.recordFailureFormat( step, "could not judge the image: %#", StringUtil::toString( _goldenPolicy.error() ) );
             return;
         }
         if ( _goldenWriteMode.has_value() == false )
         {
-            context.recordFailureFormat( step, "could not judge the image: %#", toString( _goldenWriteMode.error() ) );
+            context.recordFailureFormat( step, "could not judge the image: %#", StringUtil::toString( _goldenWriteMode.error() ) );
             return;
         }
         const AutomationGoldenPolicy&                    policy = *_goldenPolicy;
@@ -693,7 +693,7 @@ namespace sw
         { return AutomationImage::reduce( image, args._region, AutomationImage::kGoldenMaxWidth ); } );
         if ( loaded.has_value() == false )
         {
-            context.recordFailureFormat( step, "could not read the image: %#", toString( loaded.error() ) );
+            context.recordFailureFormat( step, "could not read the image: %#", StringUtil::toString( loaded.error() ) );
             return;
         }
         const AutomationImage& reduced  = *loaded;
@@ -808,7 +808,7 @@ namespace sw
             }
             case GoldenAction::FailUnreadable:
             {
-                context.recordFailure( step, toString( compared.error() ) );
+                context.recordFailure( step, StringUtil::toString( compared.error() ) );
                 return;
             }
             case GoldenAction::Fail:
@@ -831,7 +831,7 @@ namespace sw
             const expected<string> commit = AutomationGoldenUtil::findRecordingCommit();
             if ( commit.has_value() == false )
             {
-                context.recordFailureFormat( step, "could not write the golden %#: %#", goldenID, toString( commit.error() ) );
+                context.recordFailureFormat( step, "could not write the golden %#: %#", goldenID, StringUtil::toString( commit.error() ) );
                 return;
             }
             _recordingCommit = *commit;

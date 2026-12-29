@@ -160,7 +160,7 @@ SW_TEST_CASE( ShaderRequestLogTest, RejectsWrongHeaderOrBadLineWithoutPartialAdd
  */
 SW_TEST_CASE( ShaderRequestLogTest, ReadFolderMergesChildFiles )
 {
-    const AbsolutePath               folder  = sw::test::makeScratchPath( "ShaderRequests" );
+    const AbsolutePath               folder  = sw::test::TestRunner::makeScratchPath( "ShaderRequests" );
     const expected<ShaderRequestLog> missing = ShaderRequestLog::readFolder( folder.join( "none" ) );
     SW_REQUIRE_TRUE( missing.has_value() );
     SW_EXPECT_EQUAL( size_t( 0 ), missing->size() );

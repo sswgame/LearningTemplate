@@ -304,7 +304,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax256> line;
             line.appendFormat( "%#%# space%# %# %#", RenderDebugRegistrySubsystemInternal::getRegisterLetter( slot._type ), slot._registerIndex, slot._space, slot._name.c_str(),
-                               getEnumName( slot._type ) );
+                               EnumNameCache::getEnumName( slot._type ) );
             if ( slot._type == ShaderBindingType::ConstantBuffer )
                 line.appendFormat( " %# B", slot._cbTotalSize );
             else if ( slot._elementStride > 0 )

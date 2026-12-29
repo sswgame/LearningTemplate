@@ -176,7 +176,7 @@ namespace sw
         using Internal       = TestCaseStateSnapshotInternal;
         TaskSubsystem& tasks = engine::getSubsystem<TaskSubsystem>();
         // 결과를 돌려준 태스크도 잠깐은 남은 수에 있다 — 빠지기를 기다린다. 케이스가 흘린 비동기 일도 여기서 끝나 그 로그가 이 케이스의 것이 된다.
-        const bool bTasksDone = tasks.getActiveTaskCount() <= _before._taskCount || test::waitUntil( [&tasks, this]
+        const bool bTasksDone = tasks.getActiveTaskCount() <= _before._taskCount || test::TestRunner::waitUntil( [&tasks, this]
         { return tasks.getActiveTaskCount() <= _before._taskCount; } );
         if ( bTasksDone == false )
             StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( outLeaks, "tasks still running: %# -> %# (%#)", _before._taskCount, tasks.getActiveTaskCount(), tasks.describeUnfinishedTask() );

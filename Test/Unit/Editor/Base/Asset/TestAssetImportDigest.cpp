@@ -38,7 +38,7 @@ namespace
     }
 
     /** @brief 임시 체크아웃 `<scratch>/<name>` 의 콘텐츠 뿌리(`Content`)입니다. 원본은 도메인 폴더의 `raw` 에 둔다(`makeSourcePath`). 지울 때는 부모 폴더를 지운다. */
-    AbsolutePath makeContentRoot( string_view name ) { return test::makeScratchPath( name ).join( constant::path::kContentFolder ); }
+    AbsolutePath makeContentRoot( string_view name ) { return test::TestRunner::makeScratchPath( name ).join( constant::path::kContentFolder ); }
 
     /** @brief 결과 id @p assetID 를 내는 원본 `raw/<assetID>` 의 자리입니다. */
     AbsolutePath makeSourcePath( const AbsolutePath& contentRoot, string_view assetID )
@@ -220,7 +220,7 @@ SW_TEST_CASE( AssetImportDigestTest, RemovingASourceRemovesItsResult )
     SW_REQUIRE_TRUE( writeText( makeSourcePath( root, "game/pack/things/kept.src" ), "b" ) );
     const FakeThingImporter importer;
     const DerivedDataCache  cache = DerivedDataCacheTestAccess::make( vector<DerivedDataLayer>{
-        DerivedDataLayer{ test::makeScratchPath( "ImportDDC" ), DerivedDataAccess::ReadWrite }
+        DerivedDataLayer{ test::TestRunner::makeScratchPath( "ImportDDC" ), DerivedDataAccess::ReadWrite }
     } ); // 프로젝트 DDC 에 쓰지 않는다
     SW_REQUIRE_TRUE( AssetImportPipeline::importAll( root, importer, WriteMode::Apply, nullptr, cache ).isClean() );
     SW_REQUIRE_TRUE( FileUtil::exists( makeOutputPath( root, "game/pack/things/gone.out" ) ) );
@@ -247,7 +247,7 @@ SW_TEST_CASE( AssetImportDigestTest, MissingSourceTreeKeepsCommittedResults )
     SW_REQUIRE_TRUE( writeText( makeSourcePath( root, "engine/things/b.src" ), "b" ) );
     const FakeThingImporter importer;
     const DerivedDataCache  cache = DerivedDataCacheTestAccess::make( vector<DerivedDataLayer>{
-        DerivedDataLayer{ test::makeScratchPath( "ImportDDC" ), DerivedDataAccess::ReadWrite }
+        DerivedDataLayer{ test::TestRunner::makeScratchPath( "ImportDDC" ), DerivedDataAccess::ReadWrite }
     } );
     SW_REQUIRE_TRUE( AssetImportPipeline::importAll( root, importer, WriteMode::Apply, nullptr, cache ).isClean() );
     SW_REQUIRE_EQUAL( 2u, importer.getImportCount() );
@@ -273,7 +273,7 @@ SW_TEST_CASE( AssetImportDigestTest, RemovingASourceKeepsFilesTheImporterDoesNot
     SW_REQUIRE_TRUE( writeText( makeSourcePath( root, "game/pack/things/gone.src" ), "a" ) );
     const FakeThingImporter importer;
     const DerivedDataCache  cache = DerivedDataCacheTestAccess::make( vector<DerivedDataLayer>{
-        DerivedDataLayer{ test::makeScratchPath( "ImportDDC" ), DerivedDataAccess::ReadWrite }
+        DerivedDataLayer{ test::TestRunner::makeScratchPath( "ImportDDC" ), DerivedDataAccess::ReadWrite }
     } );
     SW_REQUIRE_TRUE( AssetImportPipeline::importAll( root, importer, WriteMode::Apply, nullptr, cache ).isClean() );
     SW_REQUIRE_TRUE( writeText( makeOutputPath( root, "game/pack/things/gone/hand.txt" ), "hand" ) ); // 커밋한 손 데이터 — 결과가 아니다
@@ -294,7 +294,7 @@ SW_TEST_CASE( AssetImportDigestTest, RemovingASourceKeepsFilesTheImporterDoesNot
 SW_TEST_CASE( AssetImportDigestTest, ImportAsksBeforeOverwritingFilesWithOwnIdentity )
 {
     const DerivedDataCache  cache    = DerivedDataCacheTestAccess::make( vector<DerivedDataLayer>{
-        DerivedDataLayer{ test::makeScratchPath( "ImportDDCOverwrite" ), DerivedDataAccess::ReadWrite }
+        DerivedDataLayer{ test::TestRunner::makeScratchPath( "ImportDDCOverwrite" ), DerivedDataAccess::ReadWrite }
     } );
     const AbsolutePath      root     = makeCheckout( "ImportOverwriteRefused" );
     const AbsolutePath      handPath = makeOutputPath( root, "game/pack/things/a.out" );
@@ -335,7 +335,7 @@ SW_TEST_CASE( AssetImportDigestTest, ImportAsksBeforeOverwritingFilesWithOwnIden
 SW_TEST_CASE( AssetImportDigestTest, StaleSourceIsServedFromCache )
 {
     const DerivedDataCache  cache     = DerivedDataCacheTestAccess::make( vector<DerivedDataLayer>{
-        DerivedDataLayer{ test::makeScratchPath( "ImportDDC" ), DerivedDataAccess::ReadWrite }
+        DerivedDataLayer{ test::TestRunner::makeScratchPath( "ImportDDC" ), DerivedDataAccess::ReadWrite }
     } );
     const AbsolutePath      firstRoot = makeCheckout( "ImportCacheFirst" );
     const FakeThingImporter first;
@@ -362,7 +362,7 @@ SW_TEST_CASE( AssetImportDigestTest, StaleSourceIsServedFromCache )
 SW_TEST_CASE( AssetImportDigestTest, CacheRestoreNeverOverwritesHandTextures )
 {
     const DerivedDataCache cache     = DerivedDataCacheTestAccess::make( vector<DerivedDataLayer>{
-        DerivedDataLayer{ test::makeScratchPath( "ImportDDCHandTexture" ), DerivedDataAccess::ReadWrite }
+        DerivedDataLayer{ test::TestRunner::makeScratchPath( "ImportDDCHandTexture" ), DerivedDataAccess::ReadWrite }
     } );
     const AbsolutePath     firstRoot = makeCheckout( "ImportHandTextureFirst" );
     SW_REQUIRE_TRUE( AssetImportPipeline::importAll( firstRoot, ExtractedImageImporter{ firstRoot }, WriteMode::Apply, nullptr, cache ).isClean() );
@@ -412,7 +412,7 @@ SW_TEST_CASE( AssetImportDigestTest, CacheRestoreNeverOverwritesHandTextures )
 SW_TEST_CASE( AssetImportDigestTest, MissingListedOutputIsStale )
 {
     const DerivedDataCache  cache = DerivedDataCacheTestAccess::make( vector<DerivedDataLayer>{
-        DerivedDataLayer{ test::makeScratchPath( "ImportDDCMissingSide" ), DerivedDataAccess::ReadWrite }
+        DerivedDataLayer{ test::TestRunner::makeScratchPath( "ImportDDCMissingSide" ), DerivedDataAccess::ReadWrite }
     } );
     const AbsolutePath      root  = makeCheckout( "ImportMissingSide" );
     const FakeThingImporter importer;
@@ -443,7 +443,7 @@ SW_TEST_CASE( AssetImportDigestTest, MissingUnlistedOutputImportsAgain )
         }
     };
     const DerivedDataCache       cache = DerivedDataCacheTestAccess::make( vector<DerivedDataLayer>{
-        DerivedDataLayer{ test::makeScratchPath( "ImportDDCUnlisted" ), DerivedDataAccess::ReadWrite }
+        DerivedDataLayer{ test::TestRunner::makeScratchPath( "ImportDDCUnlisted" ), DerivedDataAccess::ReadWrite }
     } );
     const AbsolutePath           root  = makeCheckout( "ImportMissingUnlisted" );
     const UnlistedOutputImporter importer;
@@ -465,7 +465,7 @@ SW_TEST_CASE( AssetImportDigestTest, MissingUnlistedOutputImportsAgain )
 SW_TEST_CASE( AssetImportDigestTest, SameBytesUnderTwoNamesKeepTheirOwnNames )
 {
     const DerivedDataCache  cache     = DerivedDataCacheTestAccess::make( vector<DerivedDataLayer>{
-        DerivedDataLayer{ test::makeScratchPath( "ImportDDC" ), DerivedDataAccess::ReadWrite }
+        DerivedDataLayer{ test::TestRunner::makeScratchPath( "ImportDDC" ), DerivedDataAccess::ReadWrite }
     } );
     const AbsolutePath      firstRoot = makeCheckout( "ImportCacheSameBytesFirst" );
     const FakeThingImporter first;
@@ -492,7 +492,7 @@ SW_TEST_CASE( AssetImportDigestTest, SameBytesUnderTwoNamesKeepTheirOwnNames )
 SW_TEST_CASE( AssetImportDigestTest, SourceChangedWhileImportingIsNotRecorded )
 {
     const DerivedDataCache     cache = DerivedDataCacheTestAccess::make( vector<DerivedDataLayer>{
-        DerivedDataLayer{ test::makeScratchPath( "ImportDDC" ), DerivedDataAccess::ReadWrite }
+        DerivedDataLayer{ test::TestRunner::makeScratchPath( "ImportDDC" ), DerivedDataAccess::ReadWrite }
     } );
     const AbsolutePath         root  = makeCheckout( "ImportSourceChanged" );
     const EditedSourceImporter edited;
@@ -513,7 +513,7 @@ SW_TEST_CASE( AssetImportDigestTest, SourceChangedWhileImportingIsNotRecorded )
 SW_TEST_CASE( AssetImportDigestTest, SourcesWritingOneResultAreReported )
 {
     const DerivedDataCache cache = DerivedDataCacheTestAccess::make( vector<DerivedDataLayer>{
-        DerivedDataLayer{ test::makeScratchPath( "ImportDDC" ), DerivedDataAccess::ReadWrite }
+        DerivedDataLayer{ test::TestRunner::makeScratchPath( "ImportDDC" ), DerivedDataAccess::ReadWrite }
     } );
     const AbsolutePath     root  = makeCheckout( "ImportCollision" );
     SW_REQUIRE_TRUE( writeText( makeSourcePath( root, "game/pack/things/a.alt" ), "alt" ) );
@@ -541,7 +541,7 @@ SW_TEST_CASE( AssetImportDigestTest, SourcesWritingOneResultAreReported )
 SW_TEST_CASE( AssetImportDigestTest, DifferentSettingsMiss )
 {
     const DerivedDataCache  cache = DerivedDataCacheTestAccess::make( vector<DerivedDataLayer>{
-        DerivedDataLayer{ test::makeScratchPath( "ImportDDC" ), DerivedDataAccess::ReadWrite }
+        DerivedDataLayer{ test::TestRunner::makeScratchPath( "ImportDDC" ), DerivedDataAccess::ReadWrite }
     } );
     const FakeThingImporter first( "fast" );
     SW_REQUIRE_TRUE( AssetImportPipeline::importAll( makeCheckout( "ImportSettingsFirst" ), first, WriteMode::Apply, nullptr, cache ).isClean() );
@@ -559,7 +559,7 @@ SW_TEST_CASE( AssetImportDigestTest, DifferentSettingsMiss )
  */
 SW_TEST_CASE( AssetImportDigestTest, FileHashFollowsTheContent )
 {
-    const AbsolutePath path = test::makeScratchPath( "ImportFileHash.src" );
+    const AbsolutePath path = test::TestRunner::makeScratchPath( "ImportFileHash.src" );
     SW_EXPECT_EQUAL( uint64{ 0 }, AssetImportPipeline::computeFileHash( path ).value() );
     for ( const string_view text : { string_view{ "one" }, string_view{ "two" } } )
     {
@@ -576,7 +576,7 @@ SW_TEST_CASE( AssetImportDigestTest, FileHashFollowsTheContent )
  */
 SW_TEST_CASE( AssetImportDigestTest, MetaRewriteKeepsAConcurrentEdit )
 {
-    const AbsolutePath path = test::makeScratchPath( "crate.fbx.meta" );
+    const AbsolutePath path = test::TestRunner::makeScratchPath( "crate.fbx.meta" );
     SW_REQUIRE_TRUE( writeText( path, "read" ) );
     SW_EXPECT_TRUE( AssetImportPipeline::replaceMetaText( path, "read", "outputs" ) == AssetWriteResult::Written );
 
@@ -585,7 +585,7 @@ SW_TEST_CASE( AssetImportDigestTest, MetaRewriteKeepsAConcurrentEdit )
     string text;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( path, text ).has_value() );
     SW_EXPECT_TRUE( text == "edited in the editor" );
-    SW_EXPECT_TRUE( AssetImportPipeline::replaceMetaText( test::makeScratchPath( "gone.meta" ), "read", "x" ) == AssetWriteResult::Refused );
+    SW_EXPECT_TRUE( AssetImportPipeline::replaceMetaText( test::TestRunner::makeScratchPath( "gone.meta" ), "read", "x" ) == AssetWriteResult::Refused );
 }
 
 /**
@@ -594,7 +594,7 @@ SW_TEST_CASE( AssetImportDigestTest, MetaRewriteKeepsAConcurrentEdit )
 SW_TEST_CASE( AssetImportDigestTest, DependentSourcesRunAfterEveryFolder )
 {
     const DerivedDataCache cache = DerivedDataCacheTestAccess::make( vector<DerivedDataLayer>{
-        DerivedDataLayer{ test::makeScratchPath( "ImportDDC" ), DerivedDataAccess::ReadWrite }
+        DerivedDataLayer{ test::TestRunner::makeScratchPath( "ImportDDC" ), DerivedDataAccess::ReadWrite }
     } );
     const AbsolutePath     root  = makeContentRoot( "ImportDependents" );
     SW_REQUIRE_TRUE( writeText( makeSourcePath( root, "game/a/things/needs_body.src" ), "the biggest source of all the sources" ) );
@@ -612,7 +612,7 @@ SW_TEST_CASE( AssetImportDigestTest, DependentSourcesRunAfterEveryFolder )
 SW_TEST_CASE( AssetImportDigestTest, OverlappingRunsKeepEachOthersStampLines )
 {
     const DerivedDataCache cache = DerivedDataCacheTestAccess::make( vector<DerivedDataLayer>{
-        DerivedDataLayer{ test::makeScratchPath( "ImportDDC" ), DerivedDataAccess::ReadWrite }
+        DerivedDataLayer{ test::TestRunner::makeScratchPath( "ImportDDC" ), DerivedDataAccess::ReadWrite }
     } );
     const AbsolutePath     root  = makeCheckout( "ImportOverlap" );
     SW_REQUIRE_TRUE( writeText( makeSourcePath( root, "game/pack/things/b.src" ), "b" ) );
@@ -627,7 +627,7 @@ SW_TEST_CASE( AssetImportDigestTest, OverlappingRunsKeepEachOthersStampLines )
 SW_TEST_CASE( AssetImportDigestTest, CanceledImportSkipsAndKeepsStampLines )
 {
     const DerivedDataCache  cache = DerivedDataCacheTestAccess::make( vector<DerivedDataLayer>{
-        DerivedDataLayer{ test::makeScratchPath( "ImportDDC" ), DerivedDataAccess::ReadWrite }
+        DerivedDataLayer{ test::TestRunner::makeScratchPath( "ImportDDC" ), DerivedDataAccess::ReadWrite }
     } );
     const AbsolutePath      root  = makeCheckout( "ImportCancel" );
     const FakeThingImporter importer;
@@ -651,7 +651,7 @@ SW_TEST_CASE( AssetImportDigestTest, CanceledImportSkipsAndKeepsStampLines )
 SW_TEST_CASE( AssetImportDigestTest, RecordedInputsPointBackToTheirSource )
 {
     const DerivedDataCache cache = DerivedDataCacheTestAccess::make( vector<DerivedDataLayer>{
-        DerivedDataLayer{ test::makeScratchPath( "ImportDDC" ), DerivedDataAccess::ReadWrite }
+        DerivedDataLayer{ test::TestRunner::makeScratchPath( "ImportDDC" ), DerivedDataAccess::ReadWrite }
     } );
     const AbsolutePath     root  = makeCheckout( "ImportInputIndex" );
     SW_REQUIRE_TRUE( writeText( makeSourcePath( root, "game/pack/things/b.src" ), "b" ) );
@@ -702,7 +702,7 @@ SW_TEST_CASE( AssetImportDigestTest, AssetInputsAreRecordedByIdentity )
     SW_EXPECT_TRUE( ( list._assetIDs == vector<string>{ bodyReference } ) );
 
     const DerivedDataCache   cache = DerivedDataCacheTestAccess::make( vector<DerivedDataLayer>{
-        DerivedDataLayer{ test::makeScratchPath( "ImportDDC" ), DerivedDataAccess::ReadWrite }
+        DerivedDataLayer{ test::TestRunner::makeScratchPath( "ImportDDC" ), DerivedDataAccess::ReadWrite }
     } );
     const AbsolutePath       root  = makeCheckout( "ImportAssetInput" );
     const AssetInputImporter importer( "game/pack/bodies/body.mesh" );
@@ -738,7 +738,7 @@ SW_TEST_CASE( AssetImportDigestTest, SourceWithoutHashIsAProblem )
         uint64 computeSourceHash( const AbsolutePath& /*sourcePath*/, string_view /*assetPath*/, AssetImportInputList& /*outInput*/ ) const override { return 0; }
     };
     const DerivedDataCache    cache = DerivedDataCacheTestAccess::make( vector<DerivedDataLayer>{
-        DerivedDataLayer{ test::makeScratchPath( "ImportDDC" ), DerivedDataAccess::ReadWrite }
+        DerivedDataLayer{ test::TestRunner::makeScratchPath( "ImportDDC" ), DerivedDataAccess::ReadWrite }
     } );
     const AbsolutePath        root  = makeCheckout( "ImportHashFailing" );
     const HashFailingImporter importer;
@@ -758,7 +758,7 @@ SW_TEST_CASE( AssetImportDigestTest, SourceWithoutHashIsAProblem )
 SW_TEST_CASE( AssetImportDigestTest, ApplyLeavesOutputTablePending )
 {
     const DerivedDataCache cache      = DerivedDataCacheTestAccess::make( vector<DerivedDataLayer>{
-        DerivedDataLayer{ test::makeScratchPath( "ImportDDC" ), DerivedDataAccess::ReadWrite }
+        DerivedDataLayer{ test::TestRunner::makeScratchPath( "ImportDDC" ), DerivedDataAccess::ReadWrite }
     } );
     const AbsolutePath     root       = makeContentRoot( "ImportOutputTable" );
     const AbsolutePath     sourcePath = makeSourcePath( root, "game/pack/textures/a.png" );

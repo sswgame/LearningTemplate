@@ -32,7 +32,7 @@ namespace sw
         bool copyToDynamicBuffer( ID3D11DeviceContext& context, ID3D11Buffer* pBuffer, const void* pData, uint32 size, const utf8* pWhat )
         {
             D3D11_MAPPED_SUBRESOURCE mapped{};
-            if ( isHrSuccess( context.Map( pBuffer, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped ), pWhat ) == false )
+            if ( D3DInfoQueueUtil::isHrSuccess( context.Map( pBuffer, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped ), pWhat ) == false )
                 return false;
             Memory::copy( mapped.pData, pData, size );
             context.Unmap( pBuffer, 0 );
@@ -149,7 +149,7 @@ namespace sw
         if ( _pContext == nullptr )
             return;
         // 장치 초기화가 D3D11.1 구간 능력을 요구하므로 Windows 8+ 런타임이다 — 실패는 오류로 남기고 구간 바인딩만 건너뛴다.
-        (void)isHrSuccess( _pContext->QueryInterface( IID_PPV_ARGS( _context1.GetAddressOf() ) ), "QueryInterface (ID3D11DeviceContext1)" );
+        (void)D3DInfoQueueUtil::isHrSuccess( _pContext->QueryInterface( IID_PPV_ARGS( _context1.GetAddressOf() ) ), "QueryInterface (ID3D11DeviceContext1)" );
         const bool bEmulatedDeferred = _pContext->GetType() == D3D11_DEVICE_CONTEXT_DEFERRED && _pDevice != nullptr && _pDevice->_bDriverCommandLists == SW_FALSE;
         _bNullBeforeOffsetRebind     = bEmulatedDeferred ? SW_TRUE : SW_FALSE;
     }

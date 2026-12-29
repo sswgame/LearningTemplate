@@ -558,7 +558,7 @@ namespace sw
             for ( const AppearanceRuleAction& action : rule._actions )
             {
                 if ( action._target.empty() == false && isOwnerName( action._target ) == false )
-                    _content._loadIssues.addError( "Appearance.RuleTargetUnknown", "rule '%#' %# names unknown target '%#'", rule._id.c_str(), getEnumName( action._type ), action._target.c_str() );
+                    _content._loadIssues.addError( "Appearance.RuleTargetUnknown", "rule '%#' %# names unknown target '%#'", rule._id.c_str(), EnumNameCache::getEnumName( action._type ), action._target.c_str() );
                 if ( action._type == AppearanceRuleActionType::ChooseVariant && isVariantDeclared( action._name ) == false )
                     _content._loadIssues.addError( "Appearance.VisualUndeclared", "rule '%#' chooses variant '%#' no visual declares", rule._id.c_str(), action._name.c_str() );
                 if ( action._part.empty() == false && isPartDeclared( action._part ) == false )
@@ -656,7 +656,7 @@ namespace sw
                 continue;
             }
             fixed_string<constant::buffer::kMax256> where;
-            formatTruncated( where, "preset '%#'", preset._id.c_str() );
+            formatstring( where, "preset '%#'", preset._id.c_str() );
             if ( preset._schema.empty() == false && _content._schemas.findSchema( preset._schema ) == nullptr )
                 _content._loadIssues.addError( "Appearance.SchemaUnknown", "%# names unknown schema '%#'", where, preset._schema.c_str() );
             if ( preset._bodyProfile.empty() == false && _content._bodyProfiles.findProfile( preset._bodyProfile ) == nullptr )
@@ -684,7 +684,7 @@ namespace sw
                 }
                 const bool bOptionType = CustomizationParamDef::isOptionType( pParam->_type );
                 if ( CustomizationValueTypeInfo::find( pParam->_type )._isPresetValueFit( value ) == false )
-                    _content._loadIssues.addError( "Appearance.ValueDoesNotFit", "%# value '%#' does not fit its %# parameter", where, value._parameter.c_str(), getEnumName( pParam->_type ) );
+                    _content._loadIssues.addError( "Appearance.ValueDoesNotFit", "%# value '%#' does not fit its %# parameter", where, value._parameter.c_str(), EnumNameCache::getEnumName( pParam->_type ) );
                 for ( const hashed_string& option : value._choices )
                 {
                     if ( bOptionType && pParam->findOption( option ) == nullptr )

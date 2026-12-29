@@ -153,8 +153,8 @@ namespace sw::test
                 bool                        _bIsolatedRun{ false };       ///< 격리 케이스의 자식 프로세스로 띄워졌다(`--test-isolated-case`)
                 uint32                      _assertionCount{ 0 };
                 BaselineWriteMode           _snapshotWriteMode{ BaselineWriteMode::Off };
-                MemoryProfiler*             _pMemoryProfiler{ nullptr }; ///< 실행을 건 쪽이 넘긴 프로파일러(`findRunMemoryProfiler`)
-                TestStepContext*           _pStepContext{ nullptr }; ///< 도는 단계형 케이스의 컨텍스트(`findRunningStepContext`). 단계형 케이스가 아니면 nullptr
+                MemoryProfiler*             _pMemoryProfiler{ nullptr }; ///< 실행을 건 쪽이 넘긴 프로파일러(`TestRunner::findRunMemoryProfiler`)
+                TestStepContext*           _pStepContext{ nullptr }; ///< 도는 단계형 케이스의 컨텍스트(`TestStepContext::findRunningStepContext`). 단계형 케이스가 아니면 nullptr
                 bool                        _bActive{ SW_FALSE };
             };
 
@@ -189,7 +189,7 @@ namespace sw::test
              * @brief 실행 하나가 소유하는 케이스 상태입니다 — 실행이 끝나면 함께 사라진다.
              * @details 예전에는 함수 안 static 이라 실행 밖(시나리오의 로그 경로)에서도 만들어지고, 실행 뒤에도 남아 종료 누수 보고에 찍혔다(MSVC Debug 컨테이너 프록시까지).
              */
-            /** @brief 지금 도는 케이스가 `SW_EXPECT_LOG` 로 적은 id 이면 true 입니다. 시나리오 안에서 단위 테스트를 돌릴 때(에디터 자체 테스트 `<EditorSelfTest>`) 로그 게이트가 묻는다(`test::isExpectedLog`). */
+            /** @brief 지금 도는 케이스가 `SW_EXPECT_LOG` 로 적은 id 이면 true 입니다. 시나리오 안에서 단위 테스트를 돌릴 때(에디터 자체 테스트 `<EditorSelfTest>`) 로그 게이트가 묻는다(`test::TestRunner::isExpectedLog`). */
             static bool isExpectedByActiveCase( const utf8* pLogID )
             {
                 CaseState* const pState = s_pActiveState.load( std::memory_order_acquire );
@@ -216,7 +216,7 @@ namespace sw::test
                 ActiveRunState& operator=( const ActiveRunState& ) = delete;
             };
 
-            /** @brief 지금 실행의 케이스 상태입니다. 테스트 API(`SW_EXPECT_*` · `expectLog` …)는 실행 안에서만 부른다. */
+            /** @brief 지금 실행의 케이스 상태입니다. 테스트 API(`SW_EXPECT_*` · `TestRunner::expectLog` …)는 실행 안에서만 부른다. */
             static CaseState& getState()
             {
                 CaseState* const pState = s_pActiveState.load( std::memory_order_acquire );
@@ -271,7 +271,7 @@ namespace sw::test
                 {
                     const TestHostCall call{ &invokePlainBody, const_cast<TestCaseRegistration*>( &testCase ) };
                     if ( callOnHost( hostFrameDispatcher, TestStep::Continue, call ) == false )
-                        (void)checkCondition( false, "the host stopped before the case ran", testCase._location );
+                        (void)TestRunner::checkCondition( false, "the host stopped before the case ran", testCase._location );
                     return 0;
                 }
 
@@ -301,9 +301,9 @@ namespace sw::test
                     state._pStepContext = nullptr;
                 }
                 if ( bHostAlive == false )
-                    (void)checkCondition( false, "the host stopped before the stepped case finished", testCase._location );
+                    (void)TestRunner::checkCondition( false, "the host stopped before the stepped case finished", testCase._location );
                 else
-                    (void)checkCondition( stepCall._result == TestStep::Done, "the stepped case finished within kMaxTestStepCount steps", testCase._location );
+                    (void)TestRunner::checkCondition( stepCall._result == TestStep::Done, "the stepped case finished within kMaxTestStepCount steps", testCase._location );
                 return context.getStepIndex();
             }
 
@@ -550,23 +550,23 @@ namespace sw::test
         _autoRegisters.clear(); // 등록표에서 먼저 뺀 뒤 이름 · 등록 줄을 놓는다
     }
 
-    void reportFailure( string_view message, source_location location )
+    void TestRunner::reportFailure( string_view message, source_location location )
     {
         TestRunnerInternal::reportFailureOfType( location, message, &TestFailureTypes::_pAssertion );
     }
 
-    void countAssertion()
+    void TestRunner::countAssertion()
     {
         TestRunnerInternal::CaseState& state = TestRunnerInternal::getState();
         ScopedLock<mutex>              lock{ state._mutex };
         ++state._assertionCount;
     }
 
-    void skipCase( string_view reason, source_location location )
+    void TestRunner::skipCase( string_view reason, source_location location )
     {
         if ( reason.empty() )
         {
-            reportFailure( "SW_TEST_SKIP needs a reason - a skip without one cannot be told apart in the report", location );
+            TestRunner::reportFailure( "SW_TEST_SKIP needs a reason - a skip without one cannot be told apart in the report", location );
             return;
         }
         StringBuilder<constant::buffer::kMax256> textBuilder;
@@ -576,7 +576,7 @@ namespace sw::test
         state._skipReason = textBuilder.toString();
     }
 
-    void expectLog( const utf8* pLogID, source_location location )
+    void TestRunner::expectLog( const utf8* pLogID, source_location location )
     {
         TestRunnerInternal::CaseState& state = TestRunnerInternal::getState();
         bool                           bLate = false;
@@ -596,12 +596,12 @@ namespace sw::test
         }
     }
 
-    bool isExpectedLog( const utf8* pLogID )
+    bool TestRunner::isExpectedLog( const utf8* pLogID )
     {
         return TestRunnerInternal::isExpectedByActiveCase( pLogID );
     }
 
-    AbsolutePath makeScratchPath( string_view name )
+    AbsolutePath TestRunner::makeScratchPath( string_view name )
     {
         TestRunnerInternal::CaseState& state = TestRunnerInternal::getState();
         AbsolutePath                   folder;
@@ -614,14 +614,14 @@ namespace sw::test
         {
             StringBuilder<constant::buffer::kMax1024> message;
             message.appendFormat( "could not create the scratch folder %#", folder.str() );
-            reportFailure( message.view() );
+            TestRunner::reportFailure( message.view() );
         }
         return folder.join( name );
     }
 
-    bool checkSnapshot( string_view name, string_view actual, source_location location )
+    bool TestRunner::checkSnapshot( string_view name, string_view actual, source_location location )
     {
-        countAssertion();
+        TestRunner::countAssertion();
         TestRunnerInternal::CaseState& state = TestRunnerInternal::getState();
         string                         caseName;
         BaselineWriteMode              recording = BaselineWriteMode::Off;
@@ -650,7 +650,7 @@ namespace sw::test
             {
                 StringBuilder<constant::buffer::kMax1024> message;
                 message.appendFormat( "could not write the snapshot %#", path.str() );
-                reportFailure( message.view(), location );
+                TestRunner::reportFailure( message.view(), location );
                 return false;
             }
             {
@@ -673,15 +673,15 @@ namespace sw::test
         return false;
     }
 
-    bool checkNear( float64 expected, float64 actual, float64 tolerance, const utf8* pExpression, source_location location )
+    bool TestRunner::checkNear( float64 expected, float64 actual, float64 tolerance, const utf8* pExpression, source_location location )
     {
-        countAssertion();
+        TestRunner::countAssertion();
         // NaN 은 어떤 비교도 거짓이라 `<=` 가 거짓 — 통과로 새지 않는다.
         if ( MathUtil::abs( expected - actual ) <= tolerance )
             return true;
         utf8 buffers[constant::buffer::kMax1024];
-        formatTruncated( buffers, constant::buffer::kMax1024, "%# — expected %#, actual %#, tolerance %#", pExpression, expected, actual, tolerance );
-        reportFailure( buffers, location );
+        formatstring( buffers, constant::buffer::kMax1024, "%# — expected %#, actual %#, tolerance %#", pExpression, expected, actual, tolerance );
+        TestRunner::reportFailure( buffers, location );
         return false;
     }
 
@@ -709,7 +709,7 @@ namespace sw::test
         return tail;
     }
 
-    ChildRunResult runChildRole( string_view roleName, string_view argument, Duration timeout )
+    ChildRunResult ChildRunResult::runChildRole( string_view roleName, string_view argument, Duration timeout )
     {
         ChildRunResult              result;
         const TestCaseRegistration* pRole = nullptr;
@@ -726,7 +726,7 @@ namespace sw::test
         {
             StringBuilder<constant::buffer::kMax256> message;
             message.appendFormat( "no child role named %# is registered (declare it with SW_TEST_CHILD_ROLE)", roleName );
-            reportFailure( message.view() );
+            TestRunner::reportFailure( message.view() );
             return result;
         }
         // 자식의 로그 파일은 이 케이스의 쓰기 폴더에 둔다 — 자식마다 `Logs` 에 파일이 쌓이지 않게.
@@ -735,7 +735,7 @@ namespace sw::test
         StringBuilder<constant::buffer::kMax256> logFileName;
         logFileName.appendFormat( "%#.child.log", TestRunnerInternal::toFileName( roleName ) );
         StringBuilder<constant::buffer::kMax1024> logFileArgument;
-        logFileArgument.appendFormat( "-log-file=%#", makeScratchPath( logFileName.view() ).str() );
+        logFileArgument.appendFormat( "-log-file=%#", TestRunner::makeScratchPath( logFileName.view() ).str() );
         vector<string> arguments{ "-test", roleArgument.toString(), "-unattended", logFileArgument.toString(), TestRunnerInternal::makeChildModuleArgument( *pRole ) };
         if ( argument.empty() == false )
         {
@@ -766,7 +766,7 @@ namespace sw::test
         {
             StringBuilder<constant::buffer::kMax1024> message;
             message.appendFormat( "could not launch the child %#", command.toCommandLine() );
-            reportFailure( message.view() );
+            TestRunner::reportFailure( message.view() );
             return;
         }
         // 출력을 읽는 이 스레드는 자식이 말없이 멈추면 깨지 않는다 — 감시 스레드가 시한에 죽인다(`terminate` 는 다른 스레드가 읽는 중에도 안전한 계약).
@@ -814,7 +814,7 @@ namespace sw::test
         StringBuilder<constant::buffer::kMax256> logFileName;
         logFileName.appendFormat( "%#.isolated.log", toFileName( testCase._pName ) );
         StringBuilder<constant::buffer::kMax1024> logFileArgument;
-        logFileArgument.appendFormat( "-log-file=%#", makeScratchPath( logFileName.view() ).str() );
+        logFileArgument.appendFormat( "-log-file=%#", TestRunner::makeScratchPath( logFileName.view() ).str() );
         vector<string> arguments{ "-test", caseArgument.toString(), "-unattended", logFileArgument.toString(), makeChildModuleArgument( testCase ) };
         // 스냅숏 기록 범위를 자식에 넘긴다 — 넘기지 않으면 격리 케이스의 스냅숏은 기록 실행에서도 쓰이지 않고 진다.
         BaselineWriteMode recording = BaselineWriteMode::Off;
@@ -829,7 +829,7 @@ namespace sw::test
             arguments.push_back( "-update-snapshots" );
         ChildRunResult child;
         launchSelf( std::move( arguments ), timeout, child );
-        countAssertion();
+        TestRunner::countAssertion();
         if ( child._bLaunched == false )
             return; // 띄우지 못한 까닭은 위에서 적었다
         if ( child._exitCode.has_value() && *child._exitCode == 0 )
@@ -849,21 +849,21 @@ namespace sw::test
         reportFailureOfType( testCase._location, textBuilder.toString(), type );
     }
 
-    bool isRunningIsolated()
+    bool TestRunner::isRunningIsolated()
     {
         TestRunnerInternal::CaseState& state = TestRunnerInternal::getState();
         ScopedLock<mutex>              lock{ state._mutex };
         return state._bIsolatedRun;
     }
 
-    MemoryProfiler* findRunMemoryProfiler()
+    MemoryProfiler* TestRunner::findRunMemoryProfiler()
     {
         TestRunnerInternal::CaseState& state = TestRunnerInternal::getState();
         ScopedLock<mutex>              lock{ state._mutex };
         return state._pMemoryProfiler;
     }
 
-    string getChildRoleArgument()
+    string TestRunner::getChildRoleArgument()
     {
         TestRunnerInternal::CaseState& state      = TestRunnerInternal::getState();
         bool                           bChildRole = false;
@@ -874,27 +874,27 @@ namespace sw::test
             argument   = state._childArgument;
         }
         if ( bChildRole == false )
-            reportFailure( "getChildRoleArgument is only valid inside a child role (SW_TEST_CHILD_ROLE)" );
+            TestRunner::reportFailure( "getChildRoleArgument is only valid inside a child role (SW_TEST_CHILD_ROLE)" );
         return argument;
     }
 
-    bool checkConditionWithMessage( bool bPassed, const utf8* pExpression, string_view message, source_location location )
+    bool TestRunner::checkConditionWithMessage( bool bPassed, const utf8* pExpression, string_view message, source_location location )
     {
-        countAssertion();
+        TestRunner::countAssertion();
         if ( bPassed == false )
         {
             StringBuilder<constant::buffer::kMax1024> failure;
             failure.appendFormat( "%# — %#", pExpression, message );
-            reportFailure( failure.view(), location );
+            TestRunner::reportFailure( failure.view(), location );
         }
         return bPassed;
     }
 
-    bool checkCondition( bool bPassed, const utf8* pExpression, source_location location )
+    bool TestRunner::checkCondition( bool bPassed, const utf8* pExpression, source_location location )
     {
-        countAssertion();
+        TestRunner::countAssertion();
         if ( bPassed == false )
-            reportFailure( pExpression, location );
+            TestRunner::reportFailure( pExpression, location );
         return bPassed;
     }
 
@@ -1159,7 +1159,7 @@ namespace sw::test
 
         const uint32 baseSeed = Internal::pickSeed( params._seed );
         // 쓰기 폴더는 이 실행만의 이름이다(`<프로세스 id>-<시작 시각 ns>`) — Windows 가 프로세스 id 를 다시 써도 옛 실행의 폴더를 이어 쓰지 않는다.
-        // 미리 만들지 않는다: 케이스가 처음 쓸 때 만든다(`makeScratchPath`). 그래서 쓰기 폴더를 안 쓰고 끝나는 실행(일부러 멈추는 자식 프로세스)이 빈 폴더를 남기지 않는다.
+        // 미리 만들지 않는다: 케이스가 처음 쓸 때 만든다(`TestRunner::makeScratchPath`). 그래서 쓰기 폴더를 안 쓰고 끝나는 실행(일부러 멈추는 자식 프로세스)이 빈 폴더를 남기지 않는다.
         const optional<AbsolutePath> baseRoot = params._scratchRoot.empty() ? optional<AbsolutePath>{ ProcessRoots::get()._output.join( constant::path::kTestFolder ) } : AbsolutePath::tryMake( params._scratchRoot );
         if ( baseRoot.has_value() == false )
         {
@@ -1202,7 +1202,7 @@ namespace sw::test
         const MonotonicNanoseconds runStart = MonotonicClock::now();
         utf8                       buffers[constant::buffer::kMax1024];
 
-        formatTruncated( buffers, constant::buffer::kMax1024, "[==========] %# of %# registered case(s), seed %# (repeat with --test-seed=%#), %# round(s), shard %#/%#",
+        formatstring( buffers, constant::buffer::kMax1024, "[==========] %# of %# registered case(s), seed %# (repeat with --test-seed=%#), %# round(s), shard %#/%#",
                       static_cast<uint32>( cases.size() ), static_cast<uint32>( collectCaseNames().size() ), baseSeed, baseSeed, repeatCount, params._shardIndex,
                       params._shardCount );
         Internal::writeLine( buffers );
@@ -1235,7 +1235,7 @@ namespace sw::test
                     state._bActive           = SW_TRUE;
                 }
                 LogOnce::clearClaims(); // 한 번만 알리는 로그(`LogOnce`)도 케이스마다 처음이다 — 앞 케이스 · 앞 회차가 알렸다고 기대 로그가 사라지지 않게
-                formatTruncated( buffers, constant::buffer::kMax1024, "%#%#", test::kCaseRunLinePrefix, pCase->_pName );
+                formatstring( buffers, constant::buffer::kMax1024, "%#%#", test::kCaseRunLinePrefix, pCase->_pName );
                 Internal::writeLine( buffers );
                 if ( params._pCrashHandler != nullptr )
                     params._pCrashHandler->setContextValue( sw::CrashContextKey::TestCase, pCase->_pName ); // 크래시 보고에 어느 케이스였는지 남는다
@@ -1344,9 +1344,9 @@ namespace sw::test
                 runWatchdog._failedCount.store( failedCount, std::memory_order_relaxed );
                 runWatchdog._skippedCount.store( skippedCount, std::memory_order_relaxed );
                 if ( bSkipped )
-                    formatTruncated( buffers, constant::buffer::kMax1024, "%#%# (%# ms) - %#", test::kCaseSkippedLinePrefix, pCase->_pName, caseMilliseconds, skipReason.c_str() );
+                    formatstring( buffers, constant::buffer::kMax1024, "%#%# (%# ms) - %#", test::kCaseSkippedLinePrefix, pCase->_pName, caseMilliseconds, skipReason.c_str() );
                 else
-                    formatTruncated( buffers, constant::buffer::kMax1024, "%#%# (%# ms)", bPassed ? test::kCasePassedLinePrefix : test::kCaseFailedLinePrefix, pCase->_pName, caseMilliseconds );
+                    formatstring( buffers, constant::buffer::kMax1024, "%#%# (%# ms)", bPassed ? test::kCasePassedLinePrefix : test::kCaseFailedLinePrefix, pCase->_pName, caseMilliseconds );
                 Internal::writeLine( buffers );
 
                 caseRecords.push_back( CaseRecord{ pCase, std::move( failures ), bSkipped ? std::move( skipReason ) : string{}, caseMilliseconds, roundIndex, failureType,
@@ -1359,18 +1359,18 @@ namespace sw::test
             params._pCrashHandler->setContextValue( sw::CrashContextKey::TestCase, "" );
 
         const int64 runMilliseconds = ( MonotonicClock::now() - runStart ).toMilliseconds();
-        formatTruncated( buffers, constant::buffer::kMax1024, "[==========] %# case run(s) (%# ms), %# passed, %# failed, %# skipped, seed %#", ranCount, runMilliseconds,
+        formatstring( buffers, constant::buffer::kMax1024, "[==========] %# case run(s) (%# ms), %# passed, %# failed, %# skipped, seed %#", ranCount, runMilliseconds,
                       ranCount - failedCount - skippedCount, failedCount, skippedCount, baseSeed );
         Internal::writeLine( buffers );
         {
             TestRunnerInternal::CaseState& state = TestRunnerInternal::getState();
             ScopedLock<mutex>              lock{ state._mutex };
-            formatTruncated( buffers, constant::buffer::kMax1024, "%#%# error log line(s) declared with SW_EXPECT_LOG", test::kDeclaredErrorLinesPrefix, state._declaredErrorLineCount );
+            formatstring( buffers, constant::buffer::kMax1024, "%#%# error log line(s) declared with SW_EXPECT_LOG", test::kDeclaredErrorLinesPrefix, state._declaredErrorLineCount );
         }
         Internal::writeLine( buffers );
         for ( const string& path : updatedSnapshots )
         {
-            formatTruncated( buffers, constant::buffer::kMax1024, "[ SNAPSHOT ] updated %#", path );
+            formatstring( buffers, constant::buffer::kMax1024, "[ SNAPSHOT ] updated %#", path );
             Internal::writeLine( buffers );
         }
 
@@ -1379,7 +1379,7 @@ namespace sw::test
         const bool bKeepScratch = failedCount > 0 || unmatchedList.empty() == false;
         if ( bKeepScratch == false && FileUtil::removeFolder( scratchRoot ).has_value() == false )
         {
-            formatTruncated( buffers, constant::buffer::kMax1024, "[ WARNING  ] the scratch folder could not be removed: %#", scratchRoot.str() );
+            formatstring( buffers, constant::buffer::kMax1024, "[ WARNING  ] the scratch folder could not be removed: %#", scratchRoot.str() );
             Internal::writeLine( buffers );
         }
         const AbsolutePath reportPath = params._reportPath.empty() == false ? params._reportPath : bKeepScratch ? scratchRoot.join( "report.json" )
@@ -1465,18 +1465,18 @@ namespace sw::test
             report += '\n';
             if ( FileUtil::writeFile( reportPath, report ).has_value() == false )
             {
-                formatTruncated( buffers, constant::buffer::kMax1024, "[  FAILED  ] could not write the test report %#", reportPath.str() );
+                formatstring( buffers, constant::buffer::kMax1024, "[  FAILED  ] could not write the test report %#", reportPath.str() );
                 Internal::writeLine( buffers );
                 Internal::writeResultLine( "FAILED", ranCount, failedCount, skippedCount );
                 return false;
             }
-            formatTruncated( buffers, constant::buffer::kMax1024, "[  REPORT  ] %#", reportPath.str() );
+            formatstring( buffers, constant::buffer::kMax1024, "[  REPORT  ] %#", reportPath.str() );
             Internal::writeLine( buffers );
         }
         // 안 맞는 패턴은 돈 케이스가 모두 통과해도 실패다 — 끝 줄에 그 사실을 다시 적는다.
         for ( const string& pattern : unmatchedList )
         {
-            formatTruncated( buffers, constant::buffer::kMax1024, "[  FAILED  ] the pattern '%#' matched no registered case", pattern );
+            formatstring( buffers, constant::buffer::kMax1024, "[  FAILED  ] the pattern '%#' matched no registered case", pattern );
             Internal::writeLine( buffers );
         }
         const bool bPassedRun = failedCount == 0 && unmatchedList.empty();
@@ -1495,10 +1495,10 @@ namespace sw::test
     {
         StringBuilder<constant::buffer::kMax32> stepText;
         stepText.appendFormat( "step %#", _stepIndex );
-        return checkConditionWithMessage( bCondition, pWhat != nullptr ? pWhat : "expectation failed", stepText.view(), _location );
+        return TestRunner::checkConditionWithMessage( bCondition, pWhat != nullptr ? pWhat : "expectation failed", stepText.view(), _location );
     }
 
-    TestStepContext* findRunningStepContext()
+    TestStepContext* TestStepContext::findRunningStepContext()
     {
         TestRunnerInternal::CaseState* const pState = TestRunnerInternal::s_pActiveState.load( std::memory_order_acquire );
         if ( pState == nullptr )

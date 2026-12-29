@@ -80,7 +80,7 @@ namespace sw
             bool        bPublished = true;
             ( ( bPublished = publishOne<TPublished>( moduleScope, subsystem ) && bPublished ), ... ); // 첫 실패에서 끊지 않는다
             if ( bPublished == false )                                                                // 한 모듈 범위에서 같은 타입을 둘이 공개하면 등록의 잘못이다. 반쯤 공개한 채 돌지 않는다
-                reportFatalError( "Module subsystem '%#' could not publish every type it registered", subsystem.getSubsystemName() );
+                FatalFormat::reportFatalError( "Module subsystem '%#' could not publish every type it registered", subsystem.getSubsystemName() );
         }
 
     private:

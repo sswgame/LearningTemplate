@@ -74,7 +74,7 @@ namespace sw
             [[maybe_unused]] static void printLeakMessage( const utf8* pFormat, Args&&... args )
             {
                 utf8 buffers[constant::buffer::kMax1024]{};
-                formatTruncated( buffers, static_cast<uint32>( sizeof( buffers ) ), pFormat, std::forward<Args>( args )... );
+                formatstring( buffers, static_cast<uint32>( sizeof( buffers ) ), pFormat, std::forward<Args>( args )... );
                 internal::LowLevelReportUtil::writeStandardError( "%s\n", buffers );
             }
 
@@ -989,13 +989,13 @@ namespace sw
             ++printedCount;
             if ( _detail == LeakSpanDetail::FullStacks )
             {
-                MemoryProfilerInternal::printLeakMessage( "[MemoryLeak] %# - tag %# round %# kept %# bytes in %# blocks at %#", pPhase, getMemoryTagName( entry._tag ),
+                MemoryProfilerInternal::printLeakMessage( "[MemoryLeak] %# - tag %# round %# kept %# bytes in %# blocks at %#", pPhase, Memory::getMemoryTagName( entry._tag ),
                                                           entry._bornRound, entry._bytes, entry._blockCount, entry._firstFrame.c_str() );
             }
             else
             {
                 MemoryProfilerInternal::printLeakMessage( "[MemoryLeak] %# - tag %# grew by %# bytes in %# blocks since the post-init baseline.", pPhase,
-                                                          getMemoryTagName( entry._tag ), entry._bytes, entry._blockCount );
+                                                          Memory::getMemoryTagName( entry._tag ), entry._bytes, entry._blockCount );
             }
         }
         if ( _foreignThreadBlockCount != 0 )

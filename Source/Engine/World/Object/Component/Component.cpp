@@ -189,10 +189,10 @@ namespace sw
 
             [[noreturn]] static void stopForUnsupportedField( const TypeInfo& owner, const PropertyInfo& prop )
             {
-                reportFatalError( "state field '%#::%#' (%#) cannot be folded into the state hash - use a builtin with the State role (ReflectBuiltins.xxx), an enum, a reflected struct, a value type "
-                                  "with its own state codec (StateIO::findStateValue) or a sequence of those, "
-                                  "or keep the value out of RuntimeState and fold it in a hashCombineState override",
-                                  owner._fullyQualifiedName.c_str(), prop._name.c_str(), prop._typeName.c_str() );
+                FatalFormat::reportFatalError( "state field '%#::%#' (%#) cannot be folded into the state hash - use a builtin with the State role (ReflectBuiltins.xxx), an enum, a reflected struct, a value type "
+                                               "with its own state codec (StateIO::findStateValue) or a sequence of those, "
+                                               "or keep the value out of RuntimeState and fold it in a hashCombineState override",
+                                               owner._fullyQualifiedName.c_str(), prop._name.c_str(), prop._typeName.c_str() );
             }
 
             /** @brief 상태 칸 하나를 접습니다. 구조체 값 · 구조체 원소는 걷기가 안쪽 칸으로 내려가 접으므로 여기서는 원소 수만 접는다. */
@@ -308,7 +308,7 @@ namespace sw
         const TypeInterfaceEntry* pEntry = pType->getInterfaces().find( pInterface->_fullyQualifiedName );
         if ( pEntry == nullptr )
             return nullptr;
-        // 리플렉트 형식은 기반 하나라 `this` 가 가장 파생된 형식의 시작이다(`castTo` 와 같은 전제) — 오프셋은 그 시작에서 잰 값이다.
+        // 리플렉트 형식은 기반 하나라 `this` 가 가장 파생된 형식의 시작이다(`TypeCastUtil::castTo` 와 같은 전제) — 오프셋은 그 시작에서 잰 값이다.
         return const_cast<uint8*>( reinterpret_cast<const uint8*>( this ) ) + pEntry->_portOffset;
     }
 
@@ -341,7 +341,7 @@ namespace sw
     {
         if ( subTickID == 0 )
             return {};
-        if ( isValidTickGroup( group ) == false )
+        if ( Component::isValidTickGroup( group ) == false )
         {
             SW_LOG_WARNING_ID( "Component.SubTickAsksTick", "Sub-tick %# asks for tick group %#, which does not exist - not registered", subTickID, static_cast<uint32>( group ) );
             return {};

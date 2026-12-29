@@ -19,12 +19,12 @@ using namespace sw;
  */
 SW_TEST_CASE( CursorShapeTest, EveryShapeHasACSSName )
 {
-    SW_EXPECT_TRUE( string_view( getEnumText( CursorShape::Arrow ) ) == "default" );
-    SW_EXPECT_TRUE( string_view( getEnumText( CursorShape::Hand ) ) == "pointer" );
-    SW_EXPECT_TRUE( string_view( getEnumText( CursorShape::TextBeam ) ) == "text" );
-    SW_EXPECT_TRUE( string_view( getEnumText( CursorShape::ResizeHorizontal ) ) == "ew-resize" );
-    SW_EXPECT_TRUE( string_view( getEnumText( CursorShape::ResizeVertical ) ) == "ns-resize" );
-    SW_EXPECT_TRUE( string_view( getEnumText( CursorShape::NotAllowed ) ) == "not-allowed" );
+    SW_EXPECT_TRUE( string_view( EnumNameCache::getEnumText( CursorShape::Arrow ) ) == "default" );
+    SW_EXPECT_TRUE( string_view( EnumNameCache::getEnumText( CursorShape::Hand ) ) == "pointer" );
+    SW_EXPECT_TRUE( string_view( EnumNameCache::getEnumText( CursorShape::TextBeam ) ) == "text" );
+    SW_EXPECT_TRUE( string_view( EnumNameCache::getEnumText( CursorShape::ResizeHorizontal ) ) == "ew-resize" );
+    SW_EXPECT_TRUE( string_view( EnumNameCache::getEnumText( CursorShape::ResizeVertical ) ) == "ns-resize" );
+    SW_EXPECT_TRUE( string_view( EnumNameCache::getEnumText( CursorShape::NotAllowed ) ) == "not-allowed" );
     SW_EXPECT_TRUE( string_view( kHiddenCursorCSSName ) == "none" );
 }
 

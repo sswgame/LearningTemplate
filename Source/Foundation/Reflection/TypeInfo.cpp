@@ -511,8 +511,8 @@ namespace sw
         const TypeInheritedPropertySlot::Snapshot* const pSnapshot = _derived._inheritedProperties.load();
         if ( pSnapshot == nullptr )
         {
-            reportFatalError( "TypeInfo %# has a parent but its inherited property list was not built - only TypeRegistry-owned types (rebuildDerivedCaches) can list inherited properties",
-                              _fullyQualifiedName.c_str() );
+            FatalFormat::reportFatalError( "TypeInfo %# has a parent but its inherited property list was not built - only TypeRegistry-owned types (rebuildDerivedCaches) can list inherited properties",
+                                           _fullyQualifiedName.c_str() );
         }
         return *pSnapshot;
     }
@@ -563,7 +563,7 @@ namespace sw
         return false;
     }
 
-    // `castTo` 는 `TypeInfo` 를 전방 선언만 보고 그 주소를 조상 표로 읽는다(`TypeCastHeader::of`) — 표가 맨 앞 멤버여야 한다.
+    // `TypeCastUtil::castTo` 는 `TypeInfo` 를 전방 선언만 보고 그 주소를 조상 표로 읽는다(`TypeCastHeader::of`) — 표가 맨 앞 멤버여야 한다.
     static_assert( offsetof( TypeInfo, _castHeader ) == 0, "TypeInfo::_castHeader must be the first member (castTo reads it through a forward-declared TypeInfo)" );
     // 부모 링크는 칸 접근이 아니라 형식 접근으로 막는다 — 칸 접근을 섞지 않아야 표준 배치가 남는다(위 offsetof).
     static_assert( std::is_standard_layout_v<TypeParentLink> && sizeof( TypeParentLink ) == sizeof( atomic<const TypeInfo*> ), "TypeParentLink must stay a bare atomic pointer" );
@@ -758,7 +758,7 @@ namespace sw
             { return prop.matchesName( propertyNameOrAlias ); } );
         }
         if ( pProperty == nullptr )
-            reportFatalError( "TypeInfo %# has no property %# - code names it, so the name or the PROPERTY() is wrong", _name.c_str(), propertyNameOrAlias.c_str() );
+            FatalFormat::reportFatalError( "TypeInfo %# has no property %# - code names it, so the name or the PROPERTY() is wrong", _name.c_str(), propertyNameOrAlias.c_str() );
         return *pProperty;
     }
 
@@ -773,9 +773,9 @@ namespace sw
                 break;
         }
         if ( pMethod == nullptr )
-            reportFatalError( "TypeInfo %# has no dev method %# - code names it, so the name or the FUNCTION( DevOnly ) is wrong", _name.c_str(), methodName.c_str() );
+            FatalFormat::reportFatalError( "TypeInfo %# has no dev method %# - code names it, so the name or the FUNCTION( DevOnly ) is wrong", _name.c_str(), methodName.c_str() );
         if ( pMethod->_signatureKey != signatureKey )
-            reportFatalError( "TypeInfo %# dev method %# is called with another signature than its declaration - the arguments would be read as the wrong types", _name.c_str(), methodName.c_str() );
+            FatalFormat::reportFatalError( "TypeInfo %# dev method %# is called with another signature than its declaration - the arguments would be read as the wrong types", _name.c_str(), methodName.c_str() );
         return *pMethod;
     }
 } // namespace sw

@@ -148,14 +148,14 @@ namespace sw::editor
             const auto        found = file._typeMap.find( type );
             if ( found == file._typeMap.end() )
             {
-                SW_LOG_ERROR_ID( "TextureImportConfig.TypeMissing", "TextureImportConfig: 쓰임 '%#' 의 설정이 없습니다(types 는 모든 쓰임을 적는다).", getEnumName( type ) );
+                SW_LOG_ERROR_ID( "TextureImportConfig.TypeMissing", "TextureImportConfig: 쓰임 '%#' 의 설정이 없습니다(types 는 모든 쓰임을 적는다).", EnumNameCache::getEnumName( type ) );
                 return false;
             }
             TextureImportRule rule;
             static_cast<TextureTypeRule&>( rule ) = found->second;
             rule._type                            = type;
             StringBuilder<constant::buffer::kMax128> label;
-            label.appendFormat( "TextureImportConfig type '%#'", getEnumName( type ) );
+            label.appendFormat( "TextureImportConfig type '%#'", EnumNameCache::getEnumName( type ) );
             const string srgbError = makeSRGBWithoutPairErrorInternal( label.view(), rule );
             if ( srgbError.empty() == false )
             {
@@ -212,7 +212,7 @@ namespace sw::editor
         }
         // 쓰임은 서술이 선언한다. 없거나 모르는 이름이면 파일 이름으로 짐작하지 않고 고를 쓰임을 적어 멈춘다.
         const JSONValue             typeValue = doc.getRoot().get( kTypeKey );
-        const optional<TextureType> type      = typeValue.isString() ? tryParseEnum<TextureType>( typeValue.asString() ) : nullopt;
+        const optional<TextureType> type      = typeValue.isString() ? EnumNameCache::tryParseEnum<TextureType>( typeValue.asString() ) : nullopt;
         if ( type.has_value() == false || static_cast<size_t>( *type ) >= _typeRules.size() )
         {
             StringBuilder<>::appendFormatTo( match._error, "%#: .meta 가 텍스처 쓰임을 선언하지 않았거나 모르는 쓰임입니다. 임포트 예외 \"%#\" 에 다음 가운데 하나를 적습니다: %#", label, kTypeKey, makeTypeListInternal() );

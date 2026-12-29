@@ -41,7 +41,7 @@ namespace sw
     expected<void> OnlineServerKitEntry::readSettingsInto( void* pSettings, const TypeInfo& typeInfo ) const
     {
         fixed_string<constant::buffer::kMax256> label;
-        formatTruncated( label, "kit '%#' settings", _name );
+        formatstring( label, "kit '%#' settings", _name );
         if ( ConfigSubsystem::readConfigJSON( pSettings, typeInfo, _settings.empty() ? string_view( "{}" ) : string_view( _settings ), label.c_str() ) )
             return {};
         return unexpected( Error{ ErrorType::InvalidArgument, "the kit settings are invalid (see the errors above)", _name } );

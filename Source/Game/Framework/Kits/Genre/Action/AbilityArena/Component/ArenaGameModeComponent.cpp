@@ -535,7 +535,7 @@ namespace sw
     bool ArenaGameModeComponent::spawnUnit( GameObjectManager& manager, const SpawnRequest& request )
     {
         const bool    bPlayer    = request._type == ArenaUnitType::Player;
-        const bool    bEnemy     = isArenaEnemyType( request._type );
+        const bool    bEnemy     = ArenaUnitSnapshot::isArenaEnemyType( request._type );
         const string& prefabPath = findUnitPrefabPath( request._type, request._memberID );
         const utf8*   pName      = kArenaUnitObjectNames[static_cast<size_t>( request._type )];
         // 늘기만 해서 리플레이 키의 짝 열쇠로 쓴다. 세우지 못하면 번호 하나를 버린다. 복원한 유닛은 읽은 번호 그대로다
@@ -605,7 +605,7 @@ namespace sw
     {
         const string&          prefabPath = findAIPrefabPath( type, memberID );
         const SpawnedChildKey  orderKey   = SpawnedChildKey::make( ArenaGameModeComponentInternal::kControllerSpawnType, unitID );
-        const bool             bEnemy     = isArenaEnemyType( type );
+        const bool             bEnemy     = ArenaUnitSnapshot::isArenaEnemyType( type );
         const utf8*            pName      = bEnemy ? ( type == ArenaUnitType::Caster ? "ArenaCasterAI" : "ArenaGruntAI" ) : ( type == ArenaUnitType::Pet ? "ArenaPetAI" : "ArenaCompanionAI" );
         GameObject*            pObject    = spawnPrefab( manager, prefabPath, orderKey, pName, bEnemy ? _enemyAIPool : PrefabPoolPolicy{} );
         AIControllerComponent* pAI        = pObject != nullptr ? pObject->getComponent<AIControllerComponent>() : nullptr;
@@ -647,7 +647,7 @@ namespace sw
         static const string s_empty;
         if ( type == ArenaUnitType::Player )
             return _playerPrefab.path();
-        if ( isArenaEnemyType( type ) )
+        if ( ArenaUnitSnapshot::isArenaEnemyType( type ) )
             return ( type == ArenaUnitType::Caster ? _casterPrefab : _gruntPrefab ).path();
         const PartyMemberDef* pDef = findMemberDef( memberID );
         return pDef != nullptr ? pDef->_bodyPrefab.path() : s_empty;
@@ -656,7 +656,7 @@ namespace sw
     const string& ArenaGameModeComponent::findAIPrefabPath( ArenaUnitType type, const hashed_string& memberID ) const
     {
         static const string s_empty;
-        if ( isArenaEnemyType( type ) )
+        if ( ArenaUnitSnapshot::isArenaEnemyType( type ) )
             return ( type == ArenaUnitType::Caster ? _casterAIPrefab : _gruntAIPrefab ).path();
         const PartyMemberDef* pDef = findMemberDef( memberID );
         return pDef != nullptr ? pDef->_aiPrefab.path() : s_empty;
@@ -811,7 +811,7 @@ namespace sw
                     SW_LOG_INFO_ID( "ArenaGameMode.PlayerFellWaveAfter", "[Arena] the player fell on wave %# after %# kills", _wave, _killCount );
                     getSoundQueue().queueEvent( _playerFellSound );
                 }
-                else if ( isArenaEnemyType( unit._type ) )
+                else if ( ArenaUnitSnapshot::isArenaEnemyType( unit._type ) )
                 {
                     ++_killCount;
                     getSoundQueue().queueEvent( _enemyFellSound );
@@ -832,11 +832,11 @@ namespace sw
                     markRetired( unitIndex - 1 );
                     continue;
                 }
-                if ( isArenaEnemyType( unit._type ) )
+                if ( ArenaUnitSnapshot::isArenaEnemyType( unit._type ) )
                     bAnyEnemyLingering = true;
                 continue;
             }
-            if ( isArenaEnemyType( unit._type ) )
+            if ( ArenaUnitSnapshot::isArenaEnemyType( unit._type ) )
                 ++aliveEnemyCount;
         }
         if ( retiredList.empty() == false )
@@ -869,7 +869,7 @@ namespace sw
         const ArenaUnit* const pAttacker  = VectorUtil::findBy<&ArenaUnit::_object>( _units, event._instigator );
         const ArenaUnit* const pTarget    = VectorUtil::findBy<&ArenaUnit::_object>( _units, event._target );
         const bool             bBothUnits = pAttacker != nullptr && pTarget != nullptr;
-        if ( bBothUnits == false || isArenaEnemyType( pTarget->_type ) == false )
+        if ( bBothUnits == false || ArenaUnitSnapshot::isArenaEnemyType( pTarget->_type ) == false )
             return;
         const bool bPartySide = pAttacker->_type == ArenaUnitType::Player || pAttacker->_type == ArenaUnitType::Companion;
         if ( bPartySide && _linkTracker.record( pTarget->_unitID, pAttacker->_unitID ) )

@@ -76,7 +76,7 @@ namespace sw
         template <typename E>
         static ZoneParamInfo makeEnum( const utf8* pName, E defaultValue )
         {
-            return ZoneParamInfo{ pName, ZoneParamType::Enum, getEnumName( defaultValue ), &EnumNameCache::findEnumInfo<E> };
+            return ZoneParamInfo{ pName, ZoneParamType::Enum, EnumNameCache::getEnumName( defaultValue ), &EnumNameCache::findEnumInfo<E> };
         }
     };
 

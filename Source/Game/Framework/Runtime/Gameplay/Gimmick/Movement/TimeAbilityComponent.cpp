@@ -125,7 +125,7 @@ namespace sw
 
     string TimeAbilityComponent::describeMode() const
     {
-        return string{ getEnumName( _mode ) };
+        return string{ EnumNameCache::getEnumName( _mode ) };
     }
 
     bool TimeAbilityComponent::begin( TimeAbilityMode mode, float32 seconds )

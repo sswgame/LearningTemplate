@@ -29,7 +29,7 @@ namespace sw
             const QuestProgress& progress = *pProgress;
             if ( progress._status != QuestStatus::Active )
             {
-                writer.addLineFormat( progress._questID.c_str(), "%# x%#", getEnumName( progress._status ), progress._completedCount );
+                writer.addLineFormat( progress._questID.c_str(), "%# x%#", EnumNameCache::getEnumName( progress._status ), progress._completedCount );
                 continue;
             }
             const QuestStep* const                   pStage = quest.findStage( progress._stageID );
@@ -47,7 +47,7 @@ namespace sw
                 const QuestObjective&                   objective = pStage->_objectives[index];
                 const int32                             count     = progress._counts[index];
                 fixed_string<constant::buffer::kMax256> label;
-                formatTruncated( label, "  %# %#", objective._type.c_str(), objective._tag.isValid() ? objective._tag.getString() : objective.getTargetName().c_str() );
+                formatstring( label, "  %# %#", objective._type.c_str(), objective._tag.isValid() ? objective._tag.getString() : objective.getTargetName().c_str() );
                 writer.addLineFormat( label.view(), "%#/%#%#", count, objective._count, count >= objective._count ? " done" : ( objective._bOptional ? " optional" : "" ) );
             }
         }
@@ -66,7 +66,7 @@ namespace sw
             }
             else
             {
-                text.appendFormat( "locked: %#", getEnumName( result ) );
+                text.appendFormat( "locked: %#", EnumNameCache::getEnumName( result ) );
                 if ( result == QuestStartResult::RequirementMissing )
                 {
                     for ( const hashed_string& requiredID : quest._requiredQuests )

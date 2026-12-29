@@ -331,17 +331,17 @@ SW_TEST_CASE( PackCookerTest, RealPackRulesExcludeLocalizationAuthoringTables )
     SW_REQUIRE_TRUE( loadedConfig.has_value() );
     const PackConfig&                       config = *loadedConfig;
     fixed_string<constant::buffer::kMax128> stringTable;
-    formatTruncated( stringTable, "localization/engine%#", SourceStringTable::kExtension );
+    formatstring( stringTable, "localization/engine%#", SourceStringTable::kExtension );
     fixed_string<constant::buffer::kMax128> translationTable;
-    formatTruncated( translationTable, "localization/ko%#", TranslationTable::kExtension );
+    formatstring( translationTable, "localization/ko%#", TranslationTable::kExtension );
     fixed_string<constant::buffer::kMax128> project;
-    formatTruncated( project, "localization/engine%#", LocalizationProject::kExtension );
+    formatstring( project, "localization/engine%#", LocalizationProject::kExtension );
     fixed_string<constant::buffer::kMax128> cookedTable;
-    formatTruncated( cookedTable, "localization/engine.ko%#", LocalizationBinaryTable::kExtension );
+    formatstring( cookedTable, "localization/engine.ko%#", LocalizationBinaryTable::kExtension );
     for ( const BuildTarget buildTarget : { BuildTarget::Game, BuildTarget::Client, BuildTarget::Server } )
     {
         fixed_string<constant::buffer::kMax64> label;
-        formatTruncated( label, "build target %#", BuildTargetInfo::getName( buildTarget ) );
+        formatstring( label, "build target %#", BuildTargetInfo::getName( buildTarget ) );
         SW_EXPECT_FALSE_MSG( includes( config, stringTable, buildTarget ), label );
         SW_EXPECT_FALSE_MSG( includes( config, translationTable, buildTarget ), label );
         SW_EXPECT_TRUE_MSG( includes( config, project, buildTarget ), label );
@@ -356,7 +356,7 @@ SW_TEST_CASE( PackCookerTest, RealPackRulesExcludeLocalizationAuthoringTables )
  */
 SW_TEST_CASE( PackCookerTest, StalePacksAndEmptyFoldersAreRemoved )
 {
-    const AbsolutePath root       = test::makeScratchPath( "PackStale" );
+    const AbsolutePath root       = test::TestRunner::makeScratchPath( "PackStale" );
     const AbsolutePath packFolder = root.join( "Packs" );
     const utf8* const  kFiles[] = { "engine/engine.pack", "game/game.pack", "chunks/game.scene_a.0.pack", "Game/Game.1.Pack", "engine.pack", "game.scene_a.0.pack",
                                       "game/game.2.pack", "game/handmade.pack", "chunks/old.scene_old_a.0.pack", "dev/dev_engine.pack", "old/deep/old.pack", "cook.record",
@@ -393,7 +393,7 @@ SW_TEST_CASE( PackCookerTest, StalePacksAndEmptyFoldersAreRemoved )
  */
 SW_TEST_CASE( PackCookerTest, PackFolderWithoutBuildRecordIsNotSwept )
 {
-    const AbsolutePath root       = test::makeScratchPath( "PackNotOwned" );
+    const AbsolutePath root       = test::TestRunner::makeScratchPath( "PackNotOwned" );
     const AbsolutePath packFolder = root.join( "Packs" );
     for ( const utf8* pName : { "engine/engine.pack", "other.pack", "other/a.pack" } )
     {
@@ -415,7 +415,7 @@ SW_TEST_CASE( PackCookerTest, PackFolderWithoutBuildRecordIsNotSwept )
  */
 SW_TEST_CASE( PackCookerTest, PartialCookSweepsOnlyItsDomains )
 {
-    const AbsolutePath root       = test::makeScratchPath( "PackPartialSweep" );
+    const AbsolutePath root       = test::TestRunner::makeScratchPath( "PackPartialSweep" );
     const AbsolutePath packFolder = root.join( "Packs" );
     for ( const utf8* pName : { "dlc/dlc_winter.pack", "dlc/dlc_winter.1.pack", "chunks/dlc_winter.scene_a.0.pack", "dlc/dlc_summer.pack", "game/game.pack", "game/game.1.pack" } )
     {

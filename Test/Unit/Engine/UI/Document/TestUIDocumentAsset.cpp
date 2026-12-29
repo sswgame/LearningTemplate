@@ -158,8 +158,8 @@ SW_TEST_CASE( UIDocumentTest, SelectedOptionShowsItsText )
     const RotatorWidget*  pRotator    = document.find<RotatorWidget>( "Rotator" );
     const ComboBoxWidget* pOutOfRange = document.find<ComboBoxWidget>( "OutOfRange" );
     SW_REQUIRE_TRUE( pCombo != nullptr && pRotator != nullptr && pOutOfRange != nullptr );
-    const TextWidget* pComboLabel   = castTo<TextWidget>( pCombo->getChild( 0 ) );
-    const TextWidget* pRotatorLabel = castTo<TextWidget>( pRotator->getChild( 0 ) );
+    const TextWidget* pComboLabel   = TypeCastUtil::castTo<TextWidget>( pCombo->getChild( 0 ) );
+    const TextWidget* pRotatorLabel = TypeCastUtil::castTo<TextWidget>( pRotator->getChild( 0 ) );
     SW_REQUIRE_TRUE( pComboLabel != nullptr && pRotatorLabel != nullptr );
     SW_EXPECT_EQUAL( string( "High" ), pComboLabel->getText() );
     SW_EXPECT_EQUAL( string( "Near" ), pRotatorLabel->getText() );
@@ -197,8 +197,8 @@ SW_TEST_CASE( UIDocumentTest, TextInputShowsItsTextOrHint )
     const TextInputWidget* pEmpty  = document.find<TextInputWidget>( "Empty" );
     TextInputWidget*       pFilled = document.find<TextInputWidget>( "Filled" );
     SW_REQUIRE_TRUE( pEmpty != nullptr && pFilled != nullptr );
-    const TextWidget* pEmptyText  = castTo<TextWidget>( pEmpty->getChild( 0 ) );
-    const TextWidget* pFilledText = castTo<TextWidget>( pFilled->getChild( 0 ) );
+    const TextWidget* pEmptyText  = TypeCastUtil::castTo<TextWidget>( pEmpty->getChild( 0 ) );
+    const TextWidget* pFilledText = TypeCastUtil::castTo<TextWidget>( pFilled->getChild( 0 ) );
     SW_REQUIRE_TRUE( pEmptyText != nullptr && pFilledText != nullptr );
     SW_EXPECT_EQUAL( string( "Player name" ), pEmptyText->getText() );
     SW_EXPECT_EQUAL( string( "Ann" ), pFilledText->getText() );
@@ -265,8 +265,8 @@ SW_TEST_CASE( UIDocumentTest, HintFollowsItsLocalizedSwitch )
     const TextInputWidget* pKey   = document.find<TextInputWidget>( "Key" );
     const TextInputWidget* pPlain = document.find<TextInputWidget>( "Plain" );
     SW_REQUIRE_TRUE( pKey != nullptr && pPlain != nullptr );
-    SW_EXPECT_TRUE( castTo<TextWidget>( pKey->getChild( 0 ) )->isLocalized() );
-    SW_EXPECT_FALSE( castTo<TextWidget>( pPlain->getChild( 0 ) )->isLocalized() );
+    SW_EXPECT_TRUE( TypeCastUtil::castTo<TextWidget>( pKey->getChild( 0 ) )->isLocalized() );
+    SW_EXPECT_FALSE( TypeCastUtil::castTo<TextWidget>( pPlain->getChild( 0 ) )->isLocalized() );
 }
 
 /** @brief [UIDocumentTest] 뷰모델 글 칸에 묶은 글 위젯은 문서가 현지화를 꺼도 풀고(메시지의 구분 문자를 그리지 않는다), 묶지 않은 위젯은 문서대로다 */
@@ -352,7 +352,7 @@ SW_TEST_CASE( UIDocumentTest, InstantiatesWidgets )
     SW_REQUIRE_TRUE( root != nullptr );
     SW_EXPECT_TRUE( root->getName() == hashed_string( "Root" ) );
     SW_REQUIRE_EQUAL( size_t( 2 ), root->getChildren().size() );
-    const TextWidget* pTitle = castTo<const TextWidget>( root->getChildren()[0].get() );
+    const TextWidget* pTitle = TypeCastUtil::castTo<const TextWidget>( root->getChildren()[0].get() );
     SW_REQUIRE_TRUE( pTitle != nullptr );
     SW_EXPECT_EQUAL( string( "Hello" ), pTitle->getText() );
     SW_REQUIRE_EQUAL( size_t( 1 ), bindings.size() );
@@ -373,7 +373,7 @@ SW_TEST_CASE( UIDocumentTest, ImageTakesARenderTexture )
     vector<UIBindingDef>     bindings;
     const unique_ptr<Widget> root = asset.instantiate( cache, AssetTagSet{}, bindings, 0 ).value_or( nullptr );
     SW_REQUIRE_TRUE( root != nullptr );
-    const ImageWidget* pImage = castTo<const ImageWidget>( root.get() );
+    const ImageWidget* pImage = TypeCastUtil::castTo<const ImageWidget>( root.get() );
     SW_REQUIRE_TRUE( pImage != nullptr );
     SW_EXPECT_EQUAL( string( "rendertarget/minimap" ), test::ReflectedFieldRead::readReference<AssetRef<Texture2D>>( *pImage, "_imagePath" ).path() ); // `PROPERTY` 칸
 }
@@ -421,8 +421,8 @@ SW_TEST_CASE( UIDocumentTest, TagOverrideVariantsAreCachedApart )
     const unique_ptr<Widget> wide   = ( **engineDoc ).instantiate( cache, AssetTagSet{}, bindings, 0 ).value_or( nullptr );
     const unique_ptr<Widget> narrow = ( **variantDoc ).instantiate( cache, tagOverride, bindings, 0 ).value_or( nullptr );
     SW_REQUIRE_TRUE( wide != nullptr && narrow != nullptr );
-    SW_EXPECT_EQUAL( string( "Wide" ), castTo<const TextWidget>( wide.get() )->getText() );
-    SW_EXPECT_EQUAL( string( "Narrow" ), castTo<const TextWidget>( narrow.get() )->getText() );
+    SW_EXPECT_EQUAL( string( "Wide" ), TypeCastUtil::castTo<const TextWidget>( wide.get() )->getText() );
+    SW_EXPECT_EQUAL( string( "Narrow" ), TypeCastUtil::castTo<const TextWidget>( narrow.get() )->getText() );
 }
 
 /** @brief [UIDocumentTest] 조각: 안의 이름은 `조각.이름` 으로 감싸고, 이름 없는 조각은 바깥 접두를 넘긴다. 자기를 부르면 그 사슬을 알린다 */

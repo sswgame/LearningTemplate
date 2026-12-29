@@ -47,7 +47,7 @@ namespace sw
                 slot._offsetMin       = float2{ -half, -half };
                 slot._offsetMax       = float2{ half, half };
                 widget.setLayoutSlot( slot );
-                if ( BorderPanel* pDot = castTo<BorderPanel>( &widget ) )
+                if ( BorderPanel* pDot = TypeCastUtil::castTo<BorderPanel>( &widget ) )
                     pDot->setBackground( UIBrush::makeSolid( marker.getColor(), half ) );
             }
 

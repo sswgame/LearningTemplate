@@ -138,8 +138,8 @@ namespace sw
         if ( _thread.joinable() )
             return;
         _settings = settings;
-        AutomationHangPayload::assign( _resultNames, AutomationHangPayload::kResultBytes, getEnumName( AutomationResult::TimedOut ) );
-        AutomationHangPayload::assign( _failureTypeNames, AutomationHangPayload::kResultBytes, getEnumName( AutomationFailureType::Hang ) );
+        AutomationHangPayload::assign( _resultNames, AutomationHangPayload::kResultBytes, EnumNameCache::getEnumName( AutomationResult::TimedOut ) );
+        AutomationHangPayload::assign( _failureTypeNames, AutomationHangPayload::kResultBytes, EnumNameCache::getEnumName( AutomationFailureType::Hang ) );
         _state.store( static_cast<uint32>( State::Running ) );
         _thread = thread( DevToolsThreadAccess::getKey(), "AutomationHangWatch", [this]
         { run(); } );

@@ -29,8 +29,8 @@ namespace
         [[nodiscard]] static AbsolutePath writeTheme( string_view name, string_view text )
         {
             fixed_string<constant::buffer::kMax256> fileName;
-            formatTruncated( fileName, "%#%#", name, EditorThemeTokens::kExtension );
-            const AbsolutePath path = test::makeScratchPath( fileName );
+            formatstring( fileName, "%#%#", name, EditorThemeTokens::kExtension );
+            const AbsolutePath path = test::TestRunner::makeScratchPath( fileName );
             return FileUtil::writeFile( path, text ).has_value() ? path : AbsolutePath{};
         }
     };
@@ -60,7 +60,7 @@ SW_TEST_CASE( EditorThemeTokenBaseTest, ChildOverridesOnlyWrittenKeys )
     SW_EXPECT_NEAR( 14.0f, *pFontSize, 0.0f );
 
     // 키 묶음은 부모와 같다 — 벌끼리의 키 대조가 그대로 돈다.
-    const expected<EditorThemeConfig> parentConfig = EditorThemeTokens::loadThemeFile( test::makeScratchPath( "parentset.tokens.json" ) );
+    const expected<EditorThemeConfig> parentConfig = EditorThemeTokens::loadThemeFile( test::TestRunner::makeScratchPath( "parentset.tokens.json" ) );
     SW_REQUIRE_TRUE( parentConfig.has_value() );
     string mismatchKey;
     SW_EXPECT_FALSE( EditorThemeTokens::tryGetKeyMismatch( *parentConfig, config, mismatchKey ) );

@@ -26,7 +26,7 @@ SW_TEST_CASE( TestRunnerTest, FilterIncludesAndExcludes )
 
 SW_TEST_CASE( TestRunnerTest, ScratchPathIsUniquePerCase )
 {
-    const AbsolutePath path = test::makeScratchPath( "probe.txt" );
+    const AbsolutePath path = test::TestRunner::makeScratchPath( "probe.txt" );
     SW_EXPECT_TRUE( StringUtil::endsWith( path.str(), "probe.txt" ) );
     SW_EXPECT_TRUE( path.str().find( "TestRunnerTest.ScratchPathIsUniquePerCase" ) != string::npos );
     SW_EXPECT_TRUE( FileUtil::writeFile( path, "scratch" ).has_value() );
@@ -41,9 +41,9 @@ SW_TEST_CASE( TestRunnerTest, SnapshotComparesWithTheCommittedFile )
 SW_TEST_CASE( TestRunnerTest, ExpectedLogQueryAnswersForTheActiveCase )
 {
     SW_EXPECT_LOG( "Test.QueriedWarning" );
-    SW_EXPECT_TRUE( sw::test::isExpectedLog( "Test.QueriedWarning" ) );
-    SW_EXPECT_FALSE( sw::test::isExpectedLog( "Test.SomethingElse" ) );
-    SW_EXPECT_FALSE( sw::test::isExpectedLog( nullptr ) );
+    SW_EXPECT_TRUE( sw::test::TestRunner::isExpectedLog( "Test.QueriedWarning" ) );
+    SW_EXPECT_FALSE( sw::test::TestRunner::isExpectedLog( "Test.SomethingElse" ) );
+    SW_EXPECT_FALSE( sw::test::TestRunner::isExpectedLog( nullptr ) );
     SW_LOG_WARNING_ID( "Test.QueriedWarning", "a warning this case declares on purpose" );
 }
 
@@ -101,7 +101,7 @@ namespace
 
         AbsolutePath _path;
         ScratchFileFixture()
-            : _path{ test::makeScratchPath( "fixture.txt" ) }
+            : _path{ test::TestRunner::makeScratchPath( "fixture.txt" ) }
         {
             (void)FileUtil::writeFile( _path, "ready" );
         }
@@ -164,14 +164,14 @@ SW_TEST_CASE_STEPPED( TestRunnerTest, SteppedCaseRunsUntilDone )
     StepCallCounter& counter = context.getTestState<StepCallCounter>();
     ++counter._callCount;
     SW_EXPECT_EQUAL( context.getStepIndex() + 1u, counter._callCount );
-    SW_EXPECT_TRUE( test::findRunningStepContext() == &context );
+    SW_EXPECT_TRUE( test::TestStepContext::findRunningStepContext() == &context );
     return context.getStepIndex() < 2 ? test::TestStep::Continue : test::TestStep::Done;
 }
 
 /** @brief [TestRunnerTest] 단계형 케이스 밖(보통 케이스)에서는 단계 컨텍스트가 없다 */
 SW_TEST_CASE( TestRunnerTest, PlainCaseHasNoStepContext )
 {
-    SW_EXPECT_NULL( test::findRunningStepContext() );
+    SW_EXPECT_NULL( test::TestStepContext::findRunningStepContext() );
 }
 
 /**
@@ -212,14 +212,14 @@ SW_TEST_CHILD_ROLE( TestRunnerTest, SkipChildWithoutAReason )
 SW_TEST_CASE( TestRunnerTest, SkippedCaseIsReportedApartFromPassAndFail, ._pTags = "slow", ._timeout = Duration::fromSeconds( 240 ) )
 {
     constexpr sw::Duration         kChildTimeout = sw::Duration::fromSeconds( 120 );
-    const sw::test::ChildRunResult skipped       = sw::test::runChildRole( "TestRunnerTest.SkipChildSkipsWithAReason", {}, kChildTimeout );
+    const sw::test::ChildRunResult skipped       = sw::test::ChildRunResult::runChildRole( "TestRunnerTest.SkipChildSkipsWithAReason", {}, kChildTimeout );
     SW_EXPECT_TRUE( skipped._exitCode.has_value() && *skipped._exitCode == 0 );
     SW_EXPECT_TRUE( skipped._output.find( "[  SKIPPED ] TestRunnerTest.SkipChildSkipsWithAReason" ) != string::npos );
     SW_EXPECT_TRUE( skipped._output.find( "the child has no such environment" ) != string::npos );
     SW_EXPECT_TRUE( skipped._output.find( "0 passed, 0 failed, 1 skipped" ) != string::npos );
     SW_EXPECT_TRUE( skipped._output.find( "made no assertion" ) == string::npos );
 
-    const sw::test::ChildRunResult noReason = sw::test::runChildRole( "TestRunnerTest.SkipChildWithoutAReason", {}, kChildTimeout );
+    const sw::test::ChildRunResult noReason = sw::test::ChildRunResult::runChildRole( "TestRunnerTest.SkipChildWithoutAReason", {}, kChildTimeout );
     SW_EXPECT_TRUE( noReason._exitCode.has_value() && *noReason._exitCode != 0 );
     SW_EXPECT_TRUE( noReason._output.find( "SW_TEST_SKIP needs a reason" ) != string::npos );
 }
@@ -272,7 +272,7 @@ SW_TEST_CHILD_ROLE( TestRunnerTest, LateExpectLogChild )
  */
 SW_TEST_CASE( TestRunnerTest, LateExpectLogIsReportedAsOutOfOrder, ._pTags = "slow", ._timeout = Duration::fromSeconds( 180 ) )
 {
-    const sw::test::ChildRunResult child = sw::test::runChildRole( "TestRunnerTest.LateExpectLogChild", {}, sw::Duration::fromSeconds( 120 ) );
+    const sw::test::ChildRunResult child = sw::test::ChildRunResult::runChildRole( "TestRunnerTest.LateExpectLogChild", {}, sw::Duration::fromSeconds( 120 ) );
     SW_REQUIRE_TRUE_MSG( child._exitCode.has_value(), child.getOutputTail() );
     SW_EXPECT_TRUE( *child._exitCode != 0 );
     SW_EXPECT_TRUE_MSG( StringUtil::contains( child._output, "note: SW_EXPECT_LOG( \"Test.LateDeclared\" ) comes after the log it expects" ), child.getOutputTail() );
@@ -285,7 +285,7 @@ SW_TEST_CASE( TestRunnerTest, LateExpectLogIsReportedAsOutOfOrder, ._pTags = "sl
  */
 SW_TEST_CASE( TestRunnerTest, FailedRunEndsWithTheResultLineAndTheFailureType, ._pTags = "slow", ._timeout = Duration::fromSeconds( 180 ) )
 {
-    const sw::test::ChildRunResult child = sw::test::runChildRole( "TestRunnerTest.UndeclaredWarningChild", {}, sw::Duration::fromSeconds( 120 ) );
+    const sw::test::ChildRunResult child = sw::test::ChildRunResult::runChildRole( "TestRunnerTest.UndeclaredWarningChild", {}, sw::Duration::fromSeconds( 120 ) );
     SW_REQUIRE_TRUE_MSG( child._exitCode.has_value(), child.getOutputTail() );
     SW_EXPECT_TRUE( *child._exitCode != 0 );
     SW_EXPECT_TRUE_MSG( StringUtil::contains( child._output, "add SW_EXPECT_LOG( \"Test.UndeclaredOnPurpose\" )" ), child.getOutputTail() );

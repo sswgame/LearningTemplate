@@ -69,25 +69,25 @@ namespace sw::editor
             TerrainBrushTarget          _target{ TerrainBrushTarget::Height };
 
             /** @brief 붓질 기록을 되돌리기 단계 인자로 씁니다(`UndoStep` — 리로드를 넘는 데이터). */
-            friend void writeUndoArgument( Archive& archive, const EditRecord& record )
+            void writeUndoArgument( Archive& archive ) const
             {
-                editor::writeUndoArgument( archive, record._object );
-                editor::writeUndoArgument( archive, record._rect );
-                editor::writeUndoArgument( archive, record._heightBeforeList );
-                editor::writeUndoArgument( archive, record._heightAfterList );
-                editor::writeUndoArgument( archive, record._weightBeforeList );
-                editor::writeUndoArgument( archive, record._weightAfterList );
-                editor::writeUndoArgument( archive, record._holeBeforeList );
-                editor::writeUndoArgument( archive, record._holeAfterList );
-                editor::writeUndoArgument( archive, record._target );
+                editor::UndoStep::writeUndoArgument( archive, _object );
+                editor::UndoStep::writeUndoArgument( archive, _rect );
+                editor::UndoStep::writeUndoArgument( archive, _heightBeforeList );
+                editor::UndoStep::writeUndoArgument( archive, _heightAfterList );
+                editor::UndoStep::writeUndoArgument( archive, _weightBeforeList );
+                editor::UndoStep::writeUndoArgument( archive, _weightAfterList );
+                editor::UndoStep::writeUndoArgument( archive, _holeBeforeList );
+                editor::UndoStep::writeUndoArgument( archive, _holeAfterList );
+                editor::UndoStep::writeUndoArgument( archive, _target );
             }
 
-            [[nodiscard]] friend bool readUndoArgument( Archive& archive, EditRecord& outRecord )
+            [[nodiscard]] bool readUndoArgument( Archive& archive )
             {
-                return editor::readUndoArgument( archive, outRecord._object ) && editor::readUndoArgument( archive, outRecord._rect ) && editor::readUndoArgument( archive, outRecord._heightBeforeList ) &&
-                       editor::readUndoArgument( archive, outRecord._heightAfterList ) && editor::readUndoArgument( archive, outRecord._weightBeforeList ) &&
-                       editor::readUndoArgument( archive, outRecord._weightAfterList ) && editor::readUndoArgument( archive, outRecord._holeBeforeList ) &&
-                       editor::readUndoArgument( archive, outRecord._holeAfterList ) && editor::readUndoArgument( archive, outRecord._target );
+                return editor::UndoStep::readUndoArgument( archive, _object ) && editor::UndoStep::readUndoArgument( archive, _rect ) && editor::UndoStep::readUndoArgument( archive, _heightBeforeList ) &&
+                       editor::UndoStep::readUndoArgument( archive, _heightAfterList ) && editor::UndoStep::readUndoArgument( archive, _weightBeforeList ) &&
+                       editor::UndoStep::readUndoArgument( archive, _weightAfterList ) && editor::UndoStep::readUndoArgument( archive, _holeBeforeList ) &&
+                       editor::UndoStep::readUndoArgument( archive, _holeAfterList ) && editor::UndoStep::readUndoArgument( archive, _target );
             }
         };
 
@@ -106,23 +106,23 @@ namespace sw::editor
             vector<uint8>    _holeAfterList;
 
             /** @brief 크기 바꾸기 기록을 되돌리기 단계 인자로 씁니다. */
-            friend void writeUndoArgument( Archive& archive, const ResizeRecord& record )
+            void writeUndoArgument( Archive& archive ) const
             {
-                editor::writeUndoArgument( archive, record._object );
-                editor::writeUndoArgument( archive, record._resolutionBefore );
-                editor::writeUndoArgument( archive, record._resolutionAfter );
-                editor::writeUndoArgument( archive, record._heightBeforeList );
-                editor::writeUndoArgument( archive, record._heightAfterList );
-                editor::writeUndoArgument( archive, record._holeBeforeList );
-                editor::writeUndoArgument( archive, record._holeAfterList );
+                editor::UndoStep::writeUndoArgument( archive, _object );
+                editor::UndoStep::writeUndoArgument( archive, _resolutionBefore );
+                editor::UndoStep::writeUndoArgument( archive, _resolutionAfter );
+                editor::UndoStep::writeUndoArgument( archive, _heightBeforeList );
+                editor::UndoStep::writeUndoArgument( archive, _heightAfterList );
+                editor::UndoStep::writeUndoArgument( archive, _holeBeforeList );
+                editor::UndoStep::writeUndoArgument( archive, _holeAfterList );
             }
 
-            [[nodiscard]] friend bool readUndoArgument( Archive& archive, ResizeRecord& outRecord )
+            [[nodiscard]] bool readUndoArgument( Archive& archive )
             {
-                return editor::readUndoArgument( archive, outRecord._object ) && editor::readUndoArgument( archive, outRecord._resolutionBefore ) &&
-                       editor::readUndoArgument( archive, outRecord._resolutionAfter ) && editor::readUndoArgument( archive, outRecord._heightBeforeList ) &&
-                       editor::readUndoArgument( archive, outRecord._heightAfterList ) && editor::readUndoArgument( archive, outRecord._holeBeforeList ) &&
-                       editor::readUndoArgument( archive, outRecord._holeAfterList );
+                return editor::UndoStep::readUndoArgument( archive, _object ) && editor::UndoStep::readUndoArgument( archive, _resolutionBefore ) &&
+                       editor::UndoStep::readUndoArgument( archive, _resolutionAfter ) && editor::UndoStep::readUndoArgument( archive, _heightBeforeList ) &&
+                       editor::UndoStep::readUndoArgument( archive, _heightAfterList ) && editor::UndoStep::readUndoArgument( archive, _holeBeforeList ) &&
+                       editor::UndoStep::readUndoArgument( archive, _holeAfterList );
             }
         };
 
@@ -717,7 +717,7 @@ namespace sw::editor
     DevCommandResult TerrainBrushViewModel::State::runBrush( const vector<string>& arguments )
     {
         TerrainBrushParams               params = getState()._params;
-        const optional<TerrainBrushMode> mode   = tryParseEnum<TerrainBrushMode>( arguments[0] );
+        const optional<TerrainBrushMode> mode   = EnumNameCache::tryParseEnum<TerrainBrushMode>( arguments[0] );
         if ( mode.has_value() )
             params._mode = *mode;
         else

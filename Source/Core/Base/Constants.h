@@ -125,7 +125,7 @@ namespace sw::constant::ratio
 namespace sw::constant::log
 {
     /**
-     * @brief 표시 · 로그 · 보고 글이 잘렸을 때 끝에 붙는 표지입니다(`FormatString::kEllipsis` 와 낮은 층 보고가 함께 쓴다).
+     * @brief 표시 · 로그 · 보고 글이 잘렸을 때 끝에 붙는 표지입니다(`formatstring` · `StringUtil::truncateWithEllipsis` 와 낮은 층 보고가 함께 쓴다).
      * @details ASCII 세 점이다. U+2026(…)은 콘솔 코드 페이지 · ImGui 글꼴에 없으면 다른 글자로 보인다(ImGui `RenderTextEllipsis` 도 글꼴에 없으면 점 셋을 쓴다).
      */
     inline constexpr const utf8* kTruncatedMarker = "...";

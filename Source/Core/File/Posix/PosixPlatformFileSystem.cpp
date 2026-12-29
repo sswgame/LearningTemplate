@@ -555,7 +555,7 @@ namespace sw
     {
         const int code = errno;
         utf8      codes[constant::buffer::kMax64];
-        formatTruncated( codes, constant::buffer::kMax64, " (%#)", code );
+        formatstring( codes, constant::buffer::kMax64, " (%#)", code );
         string message{ std::strerror( code ) };
         message.append( codes );
         return message;

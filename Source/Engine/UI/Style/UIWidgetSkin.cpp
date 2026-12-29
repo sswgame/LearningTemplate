@@ -278,7 +278,7 @@ namespace sw
     {
         // 기동 단계보다 먼저 위젯을 만드는 길(헤드리스 작업 — 단위 테스트 · UI 문서 도구는 `Headless` 단계 안에서 돈다)은 같은 시트를 여기서 읽는다.
         if ( _skin == nullptr && applySheet() == false )
-            reportFatalError( "UIWidgetSkin: the engine widget skin sheet could not be loaded (see the log)" ); // 대신 쓸 값은 없다
+            FatalFormat::reportFatalError( "UIWidgetSkin: the engine widget skin sheet could not be loaded (see the log)" ); // 대신 쓸 값은 없다
         return *_skin;
     }
 

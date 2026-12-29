@@ -35,7 +35,7 @@ namespace sw
 // 구조 버퍼 바이트를 표 행으로 푸는 규칙입니다 — 원소 보폭(등록 크기 `RenderBufferEntry::_elementSize`)마다 한 행, 4 바이트 칸마다 한 열(언리얼 RDG Insights 의 버퍼 보기 · RenderDoc Buffer Viewer 의 형식 지정 자리). 칸의 해석은 버퍼를 거는 컴퓨트 셰이더의 멤버(`RenderBufferEntry::_members`)이고, 모르거나 다르게 보려면 사람이 고른다(실수 · 부호 없는 정수 · 정수 · 16 진수).
 namespace sw::editor
 {
-    /** @brief 4 바이트 칸 하나를 어떻게 읽을지입니다. 글(`getEnumText`)이 패널의 표시 이름입니다. */
+    /** @brief 4 바이트 칸 하나를 어떻게 읽을지입니다. 글(`EnumNameCache::getEnumText`)이 패널의 표시 이름입니다. */
     ENUM()
     enum class BufferViewScalar : uint8
     {
