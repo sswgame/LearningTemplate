@@ -33,6 +33,11 @@ namespace sw
         void prepare( const IRHIDevice& device, const RHIPipelineStateDesc& desc, ShaderBindingLayoutCache& layoutCache );
         /** @brief 앞단으로 PSO 를 만듭니다(구간 `RT.PSO.create`). 앞단이 실패했으면 빈 값이다. 한 스레드가 차례로 부른다. */
         [[nodiscard]] RHIPipelineState create( IRHIDevice& device ) const;
+        /**
+         * @brief 첫 컬러 대상의 포맷만 @p format 으로 바꾼 앞단입니다. 바이트코드 · 레이아웃은 대상 포맷과 무관하므로 셰이더를 컴파일하지 않는다.
+         * @details 주 출력에 그리는 패스가 쓴다 — 백버퍼 포맷은 실행 중에 바뀌고(표면 다시 만들기 · HDR 전환), 그때 렌더 스레드가 셰이더를 기다리지 않게.
+         */
+        [[nodiscard]] PreparedGraphicsPSO makeForColorFormat( RHIFormat format ) const;
         /** @brief @p pso(이 앞단으로 만든 것)의 레이아웃입니다. 만들지 못했으면 nullptr 이다. */
         [[nodiscard]] const ShaderBindingLayout* findLayout( const RHIPipelineState& pso ) const { return pso.isValid() ? _pLayout : nullptr; }
     };

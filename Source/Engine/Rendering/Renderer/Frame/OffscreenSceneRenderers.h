@@ -57,7 +57,7 @@ namespace sw
         [[nodiscard]] SceneKey allocateCaptureSceneKey();
         /** @brief 씬 @p sceneKey 의 렌더러를 모두 내립니다(그 씬이 사라졌다). 디바이스의 해제는 GPU 완료 뒤로 미뤄진다 — 이미 낸 프레임이 쓰는 자원을 지금 파괴하지 않는다. */
         void retire( SceneKey sceneKey );
-        /** @brief 셰이더 핫 리로드를 렌더러마다 알립니다. 주 렌더러가 PSO 캐시를 다시 채운 뒤에 부른다(함께 쓰는 캐시의 새 PSO 를 집는다). */
+        /** @brief 셰이더 핫 리로드를 렌더러마다 알립니다. 주 렌더러가 PSO 캐시를 다시 채운 뒤에 부른다(함께 쓰는 캐시의 새 PSO 를 집는다). 제 파이프라인 · 저장소를 든 캡처 렌더러는 내리고 다음 캡처 프레임이 다시 짓는다. */
         void onShaderRecompiled( const vector<string>& listShaderPath );
         /** @brief 렌더러마다 뷰 대상을 버립니다(`FrameRenderer::resetViewTargets`, 시나리오 시작 프레임). 렌더러 · 파이프라인은 그대로 둔다. */
         void resetViewTargets();

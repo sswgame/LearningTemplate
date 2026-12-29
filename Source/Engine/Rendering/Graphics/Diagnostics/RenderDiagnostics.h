@@ -70,7 +70,7 @@ namespace sw
 
         uint8               _bGPUMessages{ SW_FALSE };                    ///< 셰이더 메시지(`SW_GPU_PRINT_TEXT` · `SW_GPU_LOG` · `SW_GPU_ASSERT`) 변형으로 컴파일하고 링 버퍼를 건다(`GPUMessageChannel`) — 실행 중에 바꾸면 패스 자원을 다시 짓는다(`FrameRenderer::executePacket`)
         uint8               _gpuMessageLogBudget{ 4 };                    ///< `SW_GPU_LOG` 가 메시지 id 하나당 한 프레임에 적는 기록 수(`GPUMessageChannel::updateControl`)
-        uint8               _bNanCheck{ SW_FALSE };                       ///< 패스 출력의 NaN · Inf 를 컴퓨트로 센다(`GPUNanCheck`, 진단 패스 `NanCheck`) — 실행 중에 바꾸면 다음 프레임부터 든다(`FrameRenderer::ensurePassResources`)
+        uint8               _bNanCheck{ SW_FALSE };                       ///< 패스 출력의 NaN · Inf 를 컴퓨트로 센다(`GPUNanCheck`, 진단 패스 `NanCheck`) — 실행 중에 바꾸면 그 PSO 가 선 프레임부터 든다(`FrameRenderer::updatePassEnvironment`)
         uint8               _bShaderDebugCodegen{ SW_FALSE };             ///< 실행 중 셰이더 컴파일을 디버그 코드젠으로(RenderDoc 에서 한 줄씩, `ShaderCacheSubsystem::makeLiveCompileDesc`)
         LightGridProducer   _lightGridProducer{ LightGridProducer::GPU }; ///< 라이트 그리드 생산자(`FrameRenderer::selectLightGridProducer`)
         FogDebugView        _fogDebugView{ FogDebugView::None };          ///< 안개 패스의 진단 보기(`FrameFog::makeDebugParams`)

@@ -10,24 +10,29 @@
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/AsyncLoadState.h"
+#include "Core/Base/atomic.h"
 #include "Core/Time/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Task/TaskHandle.h"
 
 #include "Engine/Base/Frame/FrameTimeBudget.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Rendering/Graphics/RHI/Pipeline/RHIPipelineStateDesc.h"
 #include "Engine/Rendering/Graphics/RHI/RHICapabilities.h"
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingLayout.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingLayoutCache.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
+#include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
+#include "Engine/Rendering/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Rendering/Renderer/Frame/Packet/RenderFrameSettings.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/FramePSOManager.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/MaterialPSOBuilder.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/RenderPSOCache.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPipelineAsset.h"
 #include "Engine/Rendering/Renderer/Scene/GPUScene.h"
+#include "Engine/System/Config/OcclusionCullingSettings.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
@@ -179,6 +184,46 @@ namespace
     private:
         uint32 _elementBytes;
     };
+
+    /** @brief 로드(바이트코드 · 리플렉션)를 세고, 래치가 닫혀 있으면 바이트코드 로드를 붙드는 공급자입니다. */
+    class LatchShaderProvider final : public test::ScopedFakeShaderBytecode::Provider
+    {
+    public:
+        /** @brief 래치와 센 수입니다. 공급자보다 오래 산다(테스트의 지역 변수). */
+        struct Latch
+        {
+            atomic<bool>   _bOpen{ true };
+            atomic<uint32> _loadCount{ 0 };
+        };
+        explicit LatchShaderProvider( Latch& latch )
+            : _latch{ latch }
+        {
+        }
+        [[nodiscard]] ShaderCompileResult load( const ShaderCompileDesc& desc ) const override
+        {
+            _latch._loadCount.fetch_add( 1 );
+            (void)test::TestRunner::waitUntil( [this]()
+            { return _latch._bOpen.load(); } ); // 시한은 멈춘 실행의 안전 그물이다 — 판정은 래치가 닫힌 동안의 단언이 한다
+            return Provider::load( desc );
+        }
+        [[nodiscard]] shared_ptr<const ShaderReflectionData> loadReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc ) const override
+        {
+            _latch._loadCount.fetch_add( 1 );
+            return Provider::loadReflection( cache, desc );
+        }
+
+    private:
+        Latch& _latch;
+    };
+
+    /** @brief 가짜 장치를 PSO 앞단까지 묶습니다 — 표의 선택 스테이지 패스가 앞단에서 거절되지 않게 한다(그리지 않는 장치다). */
+    void bindPassPSODevice( test::FakeRHIDevice& device )
+    {
+        RHICapabilities startup      = device.getCapabilities();
+        startup._bGeometryStage      = SW_TRUE;
+        startup._bTessellationStages = SW_TRUE;
+        device.bindResourceFront( RHIBackend::Vulkan, startup );
+    }
 } // namespace
 
 /**
@@ -926,6 +971,157 @@ SW_TEST_CASE( FramePSOManagerTest, DepthPrimedSlotInheritsTheReplacedPass )
     SW_EXPECT_TRUE( pipeline.findReplacedPass( RenderPassTypeInfo::find( "ForwardOpaqueNoDepthWrite" ) ) == pipeline.findUniquePass( "ForwardOpaque" ) );
     SW_EXPECT_TRUE( pipeline.findReplacedPass( RenderPassTypeInfo::find( "GPUCull" ) ) == nullptr );
     psoManager.release();
+}
+
+/**
+ * @brief [FramePSOManagerTest] 미리 짓는 패스 PSO 묶음은 앞단이 설 때까지 옛 PSO 를 그대로 두고, 갈아 끼울 때와 백버퍼 포맷 · HDR 모니터가 바뀔 때 셰이더를 하나도 로드하지 않는다
+ * @details 변이: `beginPassPSOs` 가 앞단을 이 스레드에서 끝내면(예전의 렌더 패킷) 래치가 닫힌 동안의 `Preparing` 단언이 진다. 묶음의 PSO 를 앞단 없이 서술로 만들면 갈아 끼운 뒤의 로드 수가,
+ *          출력 PSO 의 앞단을 들고 있지 않거나 HDR 패스의 앞단을 모니터가 HDR 을 받을 때만 지으면 마지막 두 묶음이 진다.
+ */
+SW_TEST_CASE( FramePSOManagerTest, PreparedBatchReplacesPassPSOsWithoutLoadingShaders )
+{
+    SW_REQUIRE_TRUE( engine::EngineScopeUtil::isEveryEngineSubsystemBound() ); // 아니면 작업 풀이 없어 앞단을 그 자리에서 짓는다
+    const test::ScopedDeterministicRunPolicy policy{ false };
+    ShaderCacheSubsystem&                    shaderCache = engine::EngineScopeUtil::getSubsystem<ShaderCacheSubsystem>();
+    test::FakeRHIDevice                      device;
+    bindPassPSODevice( device );
+    IRHIDevice*                           pDevice   = &device;
+    const shared_ptr<RenderPipelineAsset> pPipeline = make_shared<RenderPipelineAsset>();
+    SW_REQUIRE_TRUE( test::RenderPipelineTestUtil::loadMeshState( *pPipeline, test::RenderPipelineTestUtil::kOpaqueState ) );
+    GPUScene                             gpuScene;
+    RenderFrameSettings                  settings{};
+    FramePSOManager                      psoManager{ pDevice, *pPipeline, gpuScene, settings };
+    LatchShaderProvider::Latch            latch;
+    const test::ScopedFakeShaderBytecode shaders{ make_unique<LatchShaderProvider>( latch ) };
+    psoManager.createPassPSOs();
+    const RHIFormat              targetFormat = device.getUITargetFormat();
+    const RHIPipelineStateHandle presentPSO   = psoManager.findOutputPSO( "Present", targetFormat );
+
+    // 래치를 닫고 모두 다시 짓게 한다 — 앞단이 서지 않은 동안 저장소는 그대로다.
+    device._listDestroyedPipelineState.clear();
+    shaderCache.clearCache();
+    latch._bOpen.store( false );
+    FramePSOManager::PassPSORequest request{};
+    request._pPipeline                                           = pPipeline;
+    request._bRebuildAll                                         = true;
+    const shared_ptr<FramePSOManager::PassPSOBatch> pBatch       = psoManager.beginPassPSOs( std::move( request ) );
+    const FramePSOManager::PassPSOBatchState        stateInFront = psoManager.getPassPSOBatchState( *pBatch );
+    const RHIPipelineStateHandle                    psoInFront   = psoManager.findOutputPSO( "Present", targetFormat );
+    latch._bOpen.store( true );
+    psoManager.waitPassPSOs( *pBatch ); // 단언이 끊기 전에 워커가 장치를 놓게 한다
+    SW_EXPECT_TRUE( stateInFront == FramePSOManager::PassPSOBatchState::Preparing );
+    SW_EXPECT_EQUAL( presentPSO, psoInFront );
+    SW_EXPECT_TRUE( device._listDestroyedPipelineState.empty() );
+    SW_REQUIRE_TRUE( psoManager.getPassPSOBatchState( *pBatch ) == FramePSOManager::PassPSOBatchState::Ready );
+
+    // 갈아 끼우기 — 메모리 캐시를 비워 두어 셰이더를 한 번이라도 물으면 로드로 센다.
+    shaderCache.clearCache();
+    const uint32 loadCount = latch._loadCount.load();
+    psoManager.releasePSOs();
+    psoManager.createPassPSOs( *pBatch );
+    const RHIPipelineStateHandle rebuiltPSO = psoManager.findOutputPSO( "Present", targetFormat );
+    SW_EXPECT_TRUE( rebuiltPSO != presentPSO );
+    SW_EXPECT_TRUE( VectorUtil::contains( device._listDestroyedPipelineState, presentPSO ) );
+    SW_EXPECT_TRUE( psoManager.getEnginePSO( "ForwardOpaque" ) != nullptr );
+    SW_EXPECT_EQUAL( loadCount, latch._loadCount.load() );
+
+    // 표면이 BGRA8 로 바뀐 프레임 — 있던 포맷의 PSO 는 그대로 두고 빠진 것만 만든다.
+    device._sdrBackBufferFormatForTest = RHIFormat::B8G8R8A8_UNORM;
+    psoManager.createOutputPSOs();
+    SW_EXPECT_TRUE( psoManager.findOutputPSO( "Present", RHIFormat::B8G8R8A8_UNORM ) != nullptr );
+    SW_EXPECT_EQUAL( rebuiltPSO, psoManager.findOutputPSO( "Present", targetFormat ) );
+    SW_EXPECT_EQUAL( loadCount, latch._loadCount.load() );
+
+    // HDR 모니터로 옮긴 프레임.
+    SW_EXPECT_TRUE( psoManager.getEnginePSO( "DisplayEncodeHDR10" ) == nullptr );
+    device._displayOutputSupport = static_cast<uint8>( device._displayOutputSupport | RHICapabilities::makeColorSpaceBit( RHIColorSpace::HDR10ST2084 ) );
+    psoManager.createOutputPSOs();
+    SW_EXPECT_TRUE( psoManager.getEnginePSO( "DisplayEncodeHDR10" ) != nullptr );
+    SW_EXPECT_EQUAL( loadCount, latch._loadCount.load() );
+    psoManager.release();
+}
+
+/**
+ * @brief [FramePSOManagerTest] 저장소를 빌려 쓰는 관리자(미리보기)는 PSO 를 만들지 않고 소유자가 만든 패스 PSO 를 찾는다
+ * @details 미리보기 렌더러는 렌더 패킷 안에서 선다 — 여기서 지으면 셰이더 컴파일을 기다린다. 변이: `createPassPSOs` 가 빌린 저장소에도 지으면 셰이더 로드 수가, 패스 주인을 정하지 않으면 패스 PSO 단언이 진다.
+ */
+SW_TEST_CASE( FramePSOManagerTest, BorrowingManagerFindsTheOwnersPassPSOs )
+{
+    test::FakeRHIDevice device;
+    bindPassPSODevice( device );
+    IRHIDevice*         pDevice = &device;
+    RenderPipelineAsset pipeline;
+    SW_REQUIRE_TRUE( test::RenderPipelineTestUtil::loadMeshState( pipeline, test::RenderPipelineTestUtil::kOpaqueState ) );
+    GPUScene                             gpuScene;
+    RenderFrameSettings                  settings{};
+    FramePSOManager                      owner{ pDevice, pipeline, gpuScene, settings };
+    FramePSOManager                      preview{ pDevice, pipeline, gpuScene, settings };
+    LatchShaderProvider::Latch            latch;
+    const test::ScopedFakeShaderBytecode shaders{ make_unique<LatchShaderProvider>( latch ) };
+    owner.createPassPSOs();
+    preview.shareCache( owner );
+
+    engine::EngineScopeUtil::getSubsystem<ShaderCacheSubsystem>().clearCache();
+    const uint32 loadCount       = latch._loadCount.load();
+    const uint64 nextPSO         = device._nextPipelineState;
+    device._displayOutputSupport = static_cast<uint8>( device._displayOutputSupport | RHICapabilities::makeColorSpaceBit( RHIColorSpace::HDR10ST2084 ) ); // 저장소에 빠진 것이 있어도 만들지 않는다
+    preview.createPassPSOs();
+    preview.createOutputPSOs();
+    SW_EXPECT_EQUAL( loadCount, latch._loadCount.load() );
+    SW_EXPECT_EQUAL( nextPSO, device._nextPipelineState );
+
+    const RenderGraphPassDesc* const pPass = pipeline.findUniquePass( "ForwardOpaque" );
+    SW_REQUIRE_TRUE( pPass != nullptr );
+    SW_EXPECT_TRUE( preview.getPassPSO( *pPass ) != nullptr );
+    SW_EXPECT_EQUAL( owner.getPassPSO( *pPass ), preview.getPassPSO( *pPass ) );
+    owner.release();
+}
+
+/**
+ * @brief [FrameRendererPassPSOChangeTest] 파이프라인 바꾸기는 새 패스 PSO 의 앞단이 설 때까지 지금 파이프라인을 두고, 뒤에 청한 셰이더 리로드는 그 바꾸기를 끝낸 뒤에 간다
+ * @details 변이: `requestPipeline` 이 준비를 기다리지 않고 부르거나 앞단을 이 스레드에서 지으면 래치가 닫힌 동안의 단언이, 줄을 하나로 세우지 않으면 차례 단언이 진다.
+ */
+SW_TEST_CASE( FrameRendererPassPSOChangeTest, KeepsTheCurrentPipelineUntilTheNewPSOsAreReady )
+{
+    SW_REQUIRE_TRUE( engine::EngineScopeUtil::isEveryEngineSubsystemBound() );
+    const test::ScopedDeterministicRunPolicy policy{ false };
+    test::FakeRHIDevice                      device;
+    bindPassPSODevice( device );
+    RenderPipelineRequest first{};
+    RenderPipelineRequest second{};
+    first._path  = "test/firstpipeline.xml";
+    second._path = "test/secondpipeline.xml";
+    for ( RenderPipelineRequest* const pRequest : { &first, &second } )
+    {
+        const shared_ptr<RenderPipelineAsset> pPipeline = make_shared<RenderPipelineAsset>();
+        SW_REQUIRE_TRUE( test::RenderPipelineTestUtil::loadMeshState( *pPipeline, test::RenderPipelineTestUtil::kOpaqueState ) );
+        pRequest->_asset = pPipeline;
+    }
+    LatchShaderProvider::Latch            latch;
+    const test::ScopedFakeShaderBytecode shaders{ make_unique<LatchShaderProvider>( latch ) }; // 렌더러보다 먼저 선다 — 렌더러가 먼저 내려가며 PSO 를 놓는다
+    vector<string>                       listApplied;
+    FrameRenderer                        renderer;
+    SW_REQUIRE_TRUE( renderer.initialize( &device, nullptr, RenderFrameSettings{}, first, OcclusionCullingSettings{} ) );
+
+    engine::EngineScopeUtil::getSubsystem<ShaderCacheSubsystem>().clearCache();
+    latch._bOpen.store( false );
+    renderer.requestPipeline( second, SW_DELEGATE_LAMBDA( FrameRenderer::PassPSOReadyDelegate, [&renderer, &second, &listApplied]()
+    {
+        SW_EXPECT_TRUE( renderer.selectPipeline( second ) );
+        listApplied.push_back( "pipeline" );
+    } ) );
+    renderer.requestShaderReload( vector<string>{ "engine/shaders/surface/toon.hlsl" }, SW_DELEGATE_LAMBDA( FrameRenderer::PassPSOReadyDelegate, [&listApplied]()
+    { listApplied.push_back( "reload" ); } ) );
+    renderer.updatePassPSOChanges();
+    const size_t appliedInFront = listApplied.size();
+    const string pathInFront    = renderer.getPipeline()._path;
+    latch._bOpen.store( true );
+    renderer.finishPassPSOChanges();
+
+    SW_EXPECT_EQUAL( size_t{ 0 }, appliedInFront );
+    SW_EXPECT_EQUAL( first._path, pathInFront );
+    SW_EXPECT_EQUAL( second._path, renderer.getPipeline()._path );
+    SW_EXPECT_TRUE( listApplied == ( vector<string>{ "pipeline", "reload" } ) );
 }
 
 SW_TEST_FILE_END()

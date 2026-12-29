@@ -99,7 +99,13 @@ namespace sw
             shared_ptr<RendererReloadSignal> _pRendererReload;
             bool                             _bKeepsPrevious{ true };
 
-            /** @brief 렌더러를 만지는 스레드에서 부른다. */
+            /** @brief 패스 PSO 의 앞단을 워커에 맡기고, 서면 `apply` 를 부르게 한다. 렌더러를 만지는 스레드에서 부른다. */
+            static void request( const shared_ptr<const ReloadNotification>& pNotification )
+            {
+                pNotification->_pFrameRenderer->requestShaderReload( pNotification->_listShaderPath, SW_DELEGATE_LAMBDA( FrameRenderer::PassPSOReadyDelegate, [pNotification]()
+                { pNotification->apply(); } ) );
+            }
+            /** @brief 렌더러마다 옛 PSO 를 빼고 새것을 끼운다. */
             void apply() const
             {
                 _pFrameRenderer->onShaderRecompiled( _listShaderPath );
@@ -110,18 +116,20 @@ namespace sw
                 _pRendererReload->broadcast( _listShaderPath );
             }
         };
-        ReloadNotification notification{ &_frameRendererSubsystem.getFrameRenderer(), &_frameRendererSubsystem.getOffscreenRenderers(), listShaderPath, _pRendererReload, bKeepsPrevious };
+        const shared_ptr<const ReloadNotification> pNotification = sw::make_shared<const ReloadNotification>(
+            ReloadNotification{ &_frameRendererSubsystem.getFrameRenderer(), &_frameRendererSubsystem.getOffscreenRenderers(), listShaderPath, _pRendererReload, bKeepsPrevious } );
         // 렌더 스레드에 맡기고 기다리지 않는다 — 렌더 쪽 객체(PSO 캐시 · 패스 자원)는 렌더 스레드가 다음 프레임 기록 전에 고친다. 화면 밖 렌더러는 주 렌더러가 함께 쓰는 PSO 캐시를 다시 채운 뒤다.
         RenderThread* const pRenderThread = _renderThreadSubsystem.findRenderThread();
         if ( pRenderThread == nullptr )
         {
             // 렌더 스레드가 없으면 패킷을 실행하는 쪽이 없다 — 렌더러를 만지는 스레드가 이 스레드 하나다.
             const ScopedMemoryTag memoryScope{ FrameRendererSubsystem::kSubsystemMemoryTag }; // 다시 짓는 PSO 표는 렌더러의 것이다
-            notification.apply();
+            ReloadNotification::request( pNotification );
+            pNotification->_pFrameRenderer->finishPassPSOChanges();
             return;
         }
-        pRenderThread->enqueueCommand( SW_DELEGATE_LAMBDA( RenderCommandDelegate, [pNotification = sw::make_shared<const ReloadNotification>( std::move( notification ) )]( IRHIDevice& )
-        { pNotification->apply(); } ) );
+        pRenderThread->enqueueCommand( SW_DELEGATE_LAMBDA( RenderCommandDelegate, [pNotification]( IRHIDevice& )
+        { ReloadNotification::request( pNotification ); } ) );
     }
 
     span<const utf8* const> ShaderHotReloadSubsystem::getSubsystemDependencies() const

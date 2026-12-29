@@ -6,11 +6,13 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
+#include "Core/Base/expected.h"
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/Delegate/Delegate.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 #include "Core/Subsystem/ToolState.h"
@@ -250,6 +252,21 @@ namespace sw
          * @details 초기화가 부르고, 실행 중에는 파이프라인 변수가 바뀔 때 렌더 스레드가 프레임 기록 전에 부른다(`FrameRendererSubsystem`) — 언리얼 `r.*` 렌더 설정을 실행 중에 바꾸는 것과 같다.
          */
         [[nodiscard]] bool selectPipeline( const RenderPipelineRequest& pipeline );
+        /** @brief 패스 PSO 를 새로 지어 갈아 끼울 때가 되면 렌더 스레드가 부릅니다(`requestPipeline` · `requestShaderReload`). 이 안의 `selectPipeline` · `onShaderRecompiled` 는 미리 지은 것을 쓴다. */
+        using PassPSOReadyDelegate = Delegate<void()>;
+        /**
+         * @brief @p pipeline 의 패스 PSO 앞단(셰이더 컴파일)을 워커에 맡기고, 서면 @p onReady 를 부릅니다 — 그 안에서 `selectPipeline` 을 부른다. 그동안은 지금 파이프라인으로 그린다.
+         * @details 패스 PSO 는 빼고 그릴 수 없어(화면이 빈다) 코드 PSO 처럼 준비될 때까지 건너뛰지 못한다 — 언리얼이 PSO 프리캐시를, 유니티가 셰이더 예열을 바꾸기 앞에 두는 것과 같다.
+         *          청한 것은 청한 차례대로 하나씩 간다(셰이더 리로드 · 진단 정책 바뀜과 한 줄이다). 앞단이 필요 없거나(읽지 못한 판 · 장치 없음) 결정적 실행이면 이 자리에서 부를 수 있다.
+         *          렌더 스레드가 프레임 기록 전에 부른다.
+         */
+        void requestPipeline( const RenderPipelineRequest& pipeline, PassPSOReadyDelegate onReady );
+        /** @brief 다시 컴파일한 셰이더(@p listShaderPath)를 쓰는 패스 PSO 의 앞단을 워커에 맡기고, 서면 @p onReady 를 부릅니다 — 그 안에서 `onShaderRecompiled` 를 부른다. 나머지는 `requestPipeline` 과 같다. */
+        void requestShaderReload( const vector<string>& listShaderPath, PassPSOReadyDelegate onReady );
+        /** @brief 맡긴 앞단이 섰으면 갈아 끼우고 다음 것을 시작합니다(기다리지 않는다). 렌더 스레드가 프레임마다 기록 전에 부른다. */
+        void updatePassPSOChanges() { advancePassPSOChanges( false ); }
+        /** @brief 청한 바꾸기를 모두 기다려 끝냅니다 — 패킷을 실행하는 쪽이 없어 다음 프레임이 오지 않는 곳(렌더 스레드 없음)만 부른다. */
+        void finishPassPSOChanges() { advancePassPSOChanges( true ); }
         /**
          * @brief 렌더 스레드 경로입니다. 미리 만들어 둔 packet 의 GPUScene 을 쓰며 Scene 에는 접근하지 않습니다.
          * @details 주 시점이 없는 패킷(`RenderFramePacket::_bHasViewProj` 가 0 — 활성 씬이 없거나 씬에 카메라가 없다)은 그리지 않고 false 입니다.
@@ -272,7 +289,7 @@ namespace sw
         /** @brief Ready 상태면 true 입니다. 어느 스레드에서 불러도 됩니다. */
         bool isReady() const { return _status == FrameRendererStatus::Ready; }
 
-        /** @brief 마지막 프레임에서 PSO 가 아직 만드는 중이라 그리지 못한 배치 묶음 · 코드 PSO 요청(`FramePSOManager::takePendingGlobalPSOCount`) 수입니다. 캡처는 0 인 프레임만 읽는다(`SceneCapture`). */
+        /** @brief 마지막 프레임에서 PSO 가 아직 만드는 중이라 그리지 못한 배치 묶음 · 코드 PSO 요청(`FramePSOManager::takePendingGlobalPSOCount`)과 갈아 끼우기를 기다리는 패스 PSO 묶음의 수입니다. 캡처는 0 인 프레임만 읽는다(`SceneCapture`). */
         uint32 getLastPendingPSOBatchCount() const { return _lastPendingPSOBatchCount; }
         /** @brief 마지막 프레임에서 머티리얼 PSO 를 아직 만드는 중이던 배치 묶음 수입니다(`FrameRecorder::getBuildingPSOBatchCount` — 직전 변형으로 대신 그린 것도 센다). */
         uint32 getLastBuildingPSOBatchCount() const { return _lastBuildingPSOBatchCount; }
@@ -293,7 +310,9 @@ namespace sw
         const RenderPipelineRequest& getPipeline() const { return _pipeline; }
         /** @brief 렌더 그래프를 반환합니다. */
         const RenderGraph& getGraph() const { return _state._graph; }
-        /** @brief 셰이더 핫 리로드를 알립니다(렌더 스레드, 프레임 기록 전 — `ShaderHotReloadSubsystem::onShaderRecompiled`). 그 셰이더를 쓰는 PSO 만 빼고 빠진 패스 PSO 를 한 번 다시 만듭니다(패스 자원은 그대로). 다시 만들지 못한 칸은 리로드 앞의 PSO 로 계속 그립니다. */
+        /** @brief 이 렌더러가 제 PSO 저장소를 가졌는지입니다. 주 렌더러의 것을 빌려 쓰는 미리보기면 false 다. */
+        [[nodiscard]] bool hasOwnPSOCache() const { return _psoManager.hasOwnCache(); }
+        /** @brief 셰이더 핫 리로드를 알립니다(렌더 스레드, 프레임 기록 전 — `requestShaderReload` 의 준비된 뒤). 그 셰이더를 쓰는 PSO 만 빼고 빠진 패스 PSO 를 한 번 다시 만듭니다(패스 자원은 그대로). 다시 만들지 못한 칸은 리로드 앞의 PSO 로 계속 그립니다. */
         void onShaderRecompiled( const vector<string>& listShaderPath );
         /**
          * @brief 셰이더 리로드 뒤 다시 만들지 못한 PSO 를 앞의 것으로 되돌렸다는 알림을 겁니다(`RenderPSOCache::subscribeKeptPrevious` — 어느 스레드에서나 걸고, 알림은 렌더 스레드에서 온다).
@@ -317,7 +336,7 @@ namespace sw
         void recordScreenOutput( IRHICommandList& cmd ) { _displayEncode.recordToSwapchain( cmd ); }
         /**
          * @brief 화면 쓰기 앞(렌더 스레드 UI 패스를 열기 전, 프레임마다)에 패스 PSO(인코딩 · UI 출력)와 HDR 출력의 두 RT 를 지금 백버퍼에 맞추고, 새로 만든 RT 를 비웁니다.
-         * @details 그린 프레임은 셋업(`ensurePassResources` · `ensureTransientResources`)이 이미 맞춰 할 일이 없다. 그리지 않은 프레임(기동 첫 프레임 포함)은 셋업을 건너뛰므로,
+         * @details 그린 프레임은 셋업(`updateOutputPSOs` · `ensureTransientResources`)이 이미 맞춰 할 일이 없다. 그리지 않은 프레임(기동 첫 프레임 포함)은 셋업을 건너뛰므로,
          *          여기서 맞추지 않으면 HDR 백버퍼에 인코딩 PSO 가 없거나 UI 포맷(SDR) PSO 가 HDR 백버퍼에 그린다.
          */
         void prepareScreenOutput( IRHICommandList& cmd );
@@ -422,10 +441,33 @@ namespace sw
         // ------------------------------------------------------------------------------
         /** @brief @p pipeline 으로 그래프 · 패스 자원 · 트랜지언트를 다시 짓습니다(`selectPipeline`). 읽지 못한 파이프라인이거나 패스가 없으면 false 입니다. */
         [[nodiscard]] bool rebuildPipeline( const RenderPipelineRequest& pipeline );
-        /** @brief 패스용 상주 GPU 자원을 확보합니다. 패스 CB 링, 정점 변형 컴퓨트 CB(`FrameMeshDeformState::createConstantBuffers`), 엔진 PSO, Present 변형이 해당합니다. */
-        void ensurePassResources();
+        /** @brief 패스용 상주 GPU 자원을 만듭니다. 패스 CB 링, 정점 변형 컴퓨트 CB(`FrameMeshDeformState::createConstantBuffers`), 엔진 PSO, Present 변형이 해당합니다. */
+        void createPassResources();
+        /** @brief 패스 PSO 와 그 위의 기능 PSO 를 채웁니다 — 갈아 끼우는 중이면 미리 지은 묶음(`_pReadyPassPSOs`)으로, 아니면(기동 · 캡처 · 빌려 쓰는 렌더러) 이 자리에서 짓는다. */
+        void createPassPSOs();
+        /** @brief 출력 패스 PSO 를 지금 백버퍼 형식에 맞춥니다(`FramePSOManager::createOutputPSOs` — 컴파일이 없다). 형식이 그대로면 아무것도 하지 않는다. */
+        void updateOutputPSOs();
+        /** @brief 패스 자원을 지금 진단 정책(셰이더 메시지 · NaN 감시)에 맞춥니다 — 저장소의 소유자는 바뀐 정책의 PSO 를 `_listPassPSOChange` 에 청하고, 빌려 쓰는 렌더러는 소유자가 지은 정책을 따른다. */
+        void updatePassEnvironment();
+        /** @brief 정책이 바뀐 패스 자원을 갈아 끼웁니다 — 셰이더 메시지면 모두 다시 짓고(링과 메시지 변형 PSO 는 함께 선다), NaN 감시면 카운터와 빠진 PSO 만 더한다. */
+        void applyPassEnvironment();
         /** @brief 기능 표의 셋업 단계(기능 PSO 짓기 · 미리 맡기기)를 돕니다. 패스 PSO 를 만든 뒤에 부른다. */
         void createFeaturePSOs();
+        /** @struct PassPSOChange @brief 패스 PSO 를 갈아 끼우는 요청 하나입니다(파이프라인 바꾸기 · 셰이더 리로드 · 진단 정책 바뀜). */
+        struct PassPSOChange
+        {
+            optional<RenderPipelineRequest>           _pipeline{};       ///< 바꿀 파이프라인. 비면 갈아 끼울 때의 지금 파이프라인이다
+            vector<string>                            _listShaderPath{}; ///< 다시 컴파일한 셰이더(리로드가 아니면 비어 있다)
+            PassPSOReadyDelegate                      _onReady{};
+            shared_ptr<FramePSOManager::PassPSOBatch> _pBatch{}; ///< 앞단 묶음(아직 시작하지 않았거나 지을 것이 없으면 nullptr)
+            bool                                      _bBegun{ false };
+        };
+        /** @brief @p change 를 줄 끝에 세우고 시작할 수 있으면 시작합니다. 화면 밖 렌더러는 패킷 밖(캡처)에서 그리므로 이 자리에서 끝낸다. */
+        void pushPassPSOChange( PassPSOChange change );
+        /** @brief 줄의 맨 앞 @p inoutChange 의 앞단을 맡깁니다. 지을 것이 없으면(읽지 못한 판 · 이미 그 판 · 장치에 없는 능력) 묶음 없이 두어 바로 갈아 끼운다. */
+        void beginPassPSOChange( PassPSOChange& inoutChange );
+        /** @brief 줄을 앞에서부터 나아갑니다. @p bWait 면 끝까지 기다리고, 아니면 짓는 중인 묶음에서 멈춘다. */
+        void advancePassPSOChanges( bool bWait );
         /** @brief 렌더러 기능 표(라이트 버퍼 · 안개 · 프로브 · 캔버스 · 입자 …)입니다. 기능은 단계마다 훅을 걸고, 기능끼리의 차례는 한 훅 안의 호출 순서로 적는다(FrameRenderer.cpp). */
         struct FeatureHooks;
         /** @brief 셋업 · 해제 단계 @p phase 의 훅을 기능 표의 줄 차례대로 부릅니다. 해제 단계 말고는 @p pDevice 가 없으면 아무것도 하지 않는다. */
@@ -604,6 +646,9 @@ namespace sw
          */
         FrameViewResources    _viewResources;
         RenderPipelineRequest _pipeline; ///< 마지막으로 받은 파이프라인 — 화면 밖 렌더러가 이어받는다
+        /// @brief 패스 PSO 를 갈아 끼우는 요청의 줄입니다(렌더 스레드). 맨 앞 하나만 앞단을 짓는다 — 뒤엣것의 서술은 앞엣것을 갈아 끼운 뒤의 파이프라인 · 저장소를 봐야 맞다.
+        vector<PassPSOChange>          _listPassPSOChange;
+        FramePSOManager::PassPSOBatch* _pReadyPassPSOs; ///< 갈아 끼우는 동안(`PassPSOReadyDelegate`)만 있는, 앞단이 선 묶음
 
         uint32           _lastPendingPSOBatchCount;  ///< 마지막 프레임의 값입니다(getLastPendingPSOBatchCount).
         uint32           _lastBuildingPSOBatchCount; ///< 마지막 프레임의 값입니다(getLastBuildingPSOBatchCount).
@@ -632,11 +677,11 @@ namespace sw
 
         // 아래는 8바이트보다 작은 필드다. 사이에 끼면 패딩이 생기므로 큰 것부터 두고 작은 것을 끝에 모은다.
         PROPERTY( NoSave )
-        atomic<FrameRendererStatus> _status;                                              ///< 렌더 스레드가 파이프라인을 고칠 때 쓰고, 게임 스레드의 화면 출력 적용(`EngineRenderer::applyDisplayOutput`)이 읽는다
-        RHIFormat                   _passResourcesBackBufferFormat{ RHIFormat::Unknown }; ///< 출력 패스 PSO 를 만든 백버퍼 형식 — 바뀌면 `ensurePassResources` 가 빠진 변형을 더한다
-        uint8                       _bCallbacksBound        : 1;
-        uint8                       _bPassResourcesReady    : 1;
-        uint8                       _bPassResourcesNanCheck : 1; ///< 패스 자원을 맞춘 NaN 감시 정책 — 바뀌면 `ensurePassResources` 가 카운터와 진단 PSO 를 다시 맞춘다
+        atomic<FrameRendererStatus>         _status;                                              ///< 렌더 스레드가 파이프라인을 고칠 때 쓰고, 게임 스레드의 화면 출력 적용(`EngineRenderer::applyDisplayOutput`)이 읽는다
+        RHIFormat                           _passResourcesBackBufferFormat{ RHIFormat::Unknown }; ///< 출력 패스 PSO 를 만든 백버퍼 형식 — 바뀌면 `updateOutputPSOs` 가 빠진 변형을 더한다
+        FramePSOManager::PassPSOEnvironment _passResourcesEnvironment{};                          ///< 패스 자원(메시지 링 · NaN 카운터)을 맞춘 진단 정책 — 바뀌면 `updatePassEnvironment` 가 다시 맞춘다
+        uint8                               _bCallbacksBound     : 1;
+        uint8                               _bPassResourcesReady : 1;
         /**
          * @brief 주 출력의 보기 모드입니다.
          * @details 게임 스레드(패킷)와 직접 경로가 프레임 시작에 읽어 뷰 설정에 싣고, 드로우는 뷰 설정만 본다. 쓰는 쪽이 다른 스레드이므로 atomic 이다.

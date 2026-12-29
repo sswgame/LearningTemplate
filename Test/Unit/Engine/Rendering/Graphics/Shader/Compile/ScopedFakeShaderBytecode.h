@@ -54,9 +54,8 @@ namespace sw::test
         ScopedFakeShaderBytecode( const ScopedFakeShaderBytecode& )            = delete;
         ScopedFakeShaderBytecode& operator=( const ScopedFakeShaderBytecode& ) = delete;
 
-    private:
-        /** @brief 모든 요청에 같은 SPIR-V 머리를 내는 공급자입니다(로드 워커가 함께 불러도 된다 — 상태가 없다). */
-        class Provider final : public IShaderBytecodeProvider
+        /** @brief 모든 요청에 같은 SPIR-V 머리를 내는 공급자입니다(로드 워커가 함께 불러도 된다 — 상태가 없다). 로드를 세거나 붙드는 테스트는 물려받는다. */
+        class Provider : public IShaderBytecodeProvider
         {
         public:
             [[nodiscard]] ShaderCompileResult load( const ShaderCompileDesc& ) const override
@@ -85,6 +84,7 @@ namespace sw::test
             }
         };
 
+    private:
         unique_ptr<IShaderBytecodeProvider> _pPrevious; ///< 범위 앞의 공급자 — 소멸자가 되돌린다
     };
 } // namespace sw::test

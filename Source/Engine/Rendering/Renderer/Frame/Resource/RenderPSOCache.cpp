@@ -681,14 +681,20 @@ namespace sw
 
     void RenderPSOCache::releaseAll( IRHIDevice* pDevice )
     {
-        Impl& impl = *_impl;
         // 빌더 스레드가 디바이스를 쓰므로 가장 먼저 합류한다(줄은 버리고, 끝났으나 가져가지 않은 PSO 는 파괴한다).
-        impl._materialPSOBuilder.shutdown( pDevice );
+        _impl->_materialPSOBuilder.shutdown( pDevice );
+        releasePSOs( pDevice );
+    }
+
+    void RenderPSOCache::releasePSOs( IRHIDevice* pDevice )
+    {
+        Impl& impl = *_impl;
         if ( pDevice == nullptr )
         {
             clearAll();
             return;
         }
+        impl._materialPSOBuilder.discardPending(); // 만드는 중인 것은 기다리지 않는다 — 끝나면 다음 `pollMaterialPSOBuilds` 가 버린다
 
         // 퍼뮤테이션 변형을 패스 PSO 보다 먼저 놓는다. 패스 PSO 를 그대로 가리키는 항목은 소유한 것이 없어 놓을 것이 없다. 핫 리로드가 맡아 둔 것도 함께 놓는다.
         {
@@ -721,10 +727,7 @@ namespace sw
             scoped_lock<spin_lock> lock{ impl._layoutMutex };
             for ( const auto& [pso, desc] : impl._mapPSODesc )
             {
-                const bool bUses = ShaderBindingLayoutCache::matchesShaderPath( desc._vertexShaderPath, shaderPath ) ||
-                                   ShaderBindingLayoutCache::matchesShaderPath( desc._pixelShaderPath, shaderPath ) ||
-                                   ShaderBindingLayoutCache::matchesShaderPath( desc._computeShaderPath, shaderPath );
-                if ( bUses )
+                if ( ShaderBindingLayoutCache::usesShader( desc, shaderPath ) )
                     listAffected.push_back( pso );
             }
         }

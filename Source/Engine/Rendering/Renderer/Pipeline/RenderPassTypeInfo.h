@@ -2,7 +2,7 @@
  * @file RenderPassTypeInfo.h
  * @brief 패스 종류 하나에 대한 사실을 한 줄에 모은 표입니다. 줄은 데이터(`engine/render/pass_types/default.passtypes.xml`)이고 종류의 정체는 줄의 이름이다(파이프라인 XML 의 `_type`).
  * @details 기본 셰이더, PSO 상태, 패스 define, 그리는 대상(씬 메시, 풀스크린, 컴퓨트), 입력 계약이 줄에 있습니다.
- *          엔진 PSO 등록(`FrameRenderer::ensurePassResources`), 셰이더 쿠킹 요청(`ShaderBatchCooker`), 패스 실행
+ *          엔진 PSO 등록(`FramePSOManager::createPassPSOs`), 셰이더 쿠킹 요청(`ShaderBatchCooker`), 패스 실행
  *          (`FrameRecorder::executePass`), 파이프라인 검증(`RenderPipelineAsset::validate`)이 모두 이 표를 이름으로 읽습니다(`RenderPassTypeInfo::find( "GPUCull" )`).
  *          패스 종류를 하나 추가하려면 그 XML 에 줄 하나를 더합니다 — 있는 실행 원형으로 도는 종류는 코드를 고치지 않는다. 뷰에서 켜지는 조건(`_viewCondition`)과 실행 원형(`_executor`)도 그 줄이 고른다.
  *          줄이 이름으로 가리키는 C++(실행 원형 · 기본 셰이더 칸 · 컴퓨트 셰이더 형식 · 진단 스위치)은 그 이름을 등록한 곳에서 푼다. 없는 이름 · 줄 사이 규칙을 어긴 줄은 로드 오류다(`RenderPassTypeTable::validate`).
@@ -149,7 +149,7 @@ namespace sw
         OmittedWhenOff = 1u << 18,
         /**
          * @brief 주 출력(Swapchain · 오프스크린 출력 · 캡처 텍스처)에 그리는 출력 패스다(Present · Canvas · FSR RCAS).
-         * @details 렌더 타깃 포맷이 대상마다 달라 PSO 는 셋업이 대상 포맷마다 만들고(`FramePSOManager::collectOutputPSOJobs`) 엔진 PSO 는 없다.
+         * @details 렌더 타깃 포맷이 대상마다 달라 PSO 는 셋업이 대상 포맷마다 만들고(`FramePSOManager::createOutputPSOs`) 엔진 PSO 는 없다.
          *          파이프라인에서 Swapchain 을 출력으로 적을 수 있는 패스는 이 비트가 있는 패스뿐이다(`RenderPipelineAsset::validate`).
          */
         OutputPass = 1u << 19,
@@ -158,7 +158,7 @@ namespace sw
          * @details 머리카락 PSO 를 준비하는 쪽(`StrandHairRenderer::ensurePSO` · PSO 예열)과 그리는 쪽(`FrameRecorder`)이 같은 줄을 본다 — 한쪽만 종류 이름을 알면 PSO 없는 패스에 그린다.
          */
         DrawsStrandHair = 1u << 20,
-        /** @brief HDR 화면 출력 패스다(인코딩 둘 · UI 합성). 모니터가 HDR 을 받을 때만 PSO 를 만든다(`FramePSOManager::createPassPSOs`). */
+        /** @brief HDR 화면 출력 패스다(인코딩 둘 · UI 합성). 모니터가 HDR 을 받을 때만 PSO 를 만든다(`FramePSOManager::createOutputPSOs`). */
         DisplayOutput = 1u << 21,
         /** @brief 내부 패스가 깊이 비교를 Always 로 쓴다(가상 그림자 페이지의 칸 지우기 — 이미 든 깊이를 1 로 덮는다). `DepthTest` · `DepthWrite` 와 함께 쓴다. */
         DepthCompareAlways = 1u << 22,
@@ -602,7 +602,7 @@ namespace sw
         bool isPipelinePass() const { return isViewPass() || isFramePass(); }
         /**
          * @brief HDR 화면 출력의 패스 종류(인코딩 둘 · UI 합성)면 true 입니다. 모니터가 HDR 을 받을 때(`RHICapabilities::_displayOutputSupport` 에 SDR 밖 비트가 있을 때)만 PSO 를 만든다
-         *        (`FramePSOManager::createPassPSOs`). HDR 이 없는 기계 · SDR 만 내는 백엔드는 PSO 도 패스도 없다.
+         *        (`FramePSOManager::createOutputPSOs`). HDR 이 없는 기계 · SDR 만 내는 백엔드는 PSO 도 패스도 없다.
          */
         bool isDisplayOutputPass() const { return hasFlag( RenderPassTraitFlag::DisplayOutput ); }
 

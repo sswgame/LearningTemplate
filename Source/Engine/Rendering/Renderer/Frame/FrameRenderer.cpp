@@ -77,6 +77,8 @@ namespace sw
         , _extensionHost{ _pDevice, _pipelineResource, _psoManager }
         , _viewResources{ _pDevice, _pipelineResource, _state._settings, _autoExposure, _upscale }
         , _pipeline{}
+        , _listPassPSOChange{}
+        , _pReadyPassPSOs{ nullptr }
         , _lastPendingPSOBatchCount{ 0 }
         , _lastBuildingPSOBatchCount{ 0 }
         , _lastFailedBatchCount{ 0 }
@@ -90,7 +92,6 @@ namespace sw
         , _status{ FrameRendererStatus::Uninitialized }
         , _bCallbacksBound{ SW_FALSE }
         , _bPassResourcesReady{ SW_FALSE }
-        , _bPassResourcesNanCheck{ SW_FALSE }
         , _viewMode{ RenderViewMode::Lit }
         , _sceneViewMode{ RenderViewMode::Lit }
         , _supportedViewModeMask{ ~0u }
@@ -231,6 +232,11 @@ namespace sw
         if ( bAlreadyShutDown )
             return;
 
+        // 갈아 끼우려던 것은 버린다. 맨 앞의 앞단은 워커가 디바이스 · 레이아웃 캐시를 읽으며 짓는 중일 수 있어 기다린다.
+        if ( _listPassPSOChange.empty() == false && _listPassPSOChange.front()._pBatch != nullptr )
+            _psoManager.waitPassPSOs( *_listPassPSOChange.front()._pBatch );
+        _listPassPSOChange.clear();
+
         // 스냅샷이 가진 머티리얼과 인스턴스의 소유권을 디바이스가 살아 있을 때 해제한다. 스냅샷은 소유권을 함께
         // 싣고 있으므로(GPUScene.h) 여기서 비우지 않으면 렌더러가 소멸할 때까지 그것들이 살아 있어, 디바이스가 먼저
         // 사라진 뒤 소멸자가 사라진 디바이스에 GPU 자원을 반환하려 한다(해제 후 사용).
@@ -245,6 +251,7 @@ namespace sw
         _state.getMainView()._commandList.reset();
         releaseTransientResources();
         releasePassResources();
+        _psoManager.release(); // 빌더 스레드가 디바이스를 쓴다 — 놓기 전에 합류한다
         _state._graph.clear();
         _state._frameGraph.clear();
         // 패스 실행의 그래프 실행 상태(이름별 리소스 상태)와 프레임 리스트도 이 디바이스의 것이다.
@@ -333,7 +340,7 @@ namespace sw
 
         // 파이프라인 패스 설정(셰이더, 진입점, 블렌드, 퍼뮤테이션)으로 PSO 를 다시 만든다.
         releasePassResources();
-        ensurePassResources();
+        createPassResources();
         // 그래프를 묶어 앨리어싱 계획을 먼저 짓는다 — 풀은 그 세대로 맞춘다.
         _bCallbacksBound = _passExecutor.registerPassCallbacks() ? SW_TRUE : SW_FALSE;
         updateOutputSize( 0, 0 );
@@ -371,10 +378,8 @@ namespace sw
             return false;
         }
 
-        // 셰이더 메시지 요구(진단 정책. 실행 중에 바뀐다: 시나리오 <Launch> · 콘솔)와 링이 어긋나면 패스 자원을 다시 짓는다. 링과 메시지 변형 PSO 는 패스 자원과 함께 선다.
-        // 기동 때 한 번만 만들면 뒤에 켠 요구는 링 없이 조용히 무시됐다(gpu_messages 시나리오가 RingReady 를 못 봤다). 파이프라인을 바꿀 때와 같은 길이다.
-        if ( GPUMessageChannel::isRequested() != _state._gpuMessages.isActive() )
-            releasePassResources();
+        // 셰이더 메시지 · NaN 감시 요구(진단 정책)는 실행 중에 바뀐다(시나리오 <Launch> · 콘솔). 링 · 카운터와 그 PSO 는 함께 서야 하므로 PSO 의 앞단이 선 뒤 한 번에 갈아 끼운다.
+        updatePassEnvironment();
 
         // 그리는 프레임마다 렌더러 시계를 한 번 민다. 결정적 실행은 고정 프레임 시간으로 나아간다(LOD 전환 · 인스턴스 회전 · 모프가 같은 값을 본다).
         _state._frameClock.advance( DeterministicRunUtil::getRunPolicy().getFixedFrameDelta().toSecondsFloat32() );
@@ -441,7 +446,7 @@ namespace sw
 
         {
             SW_PROFILE_SCOPE( "RT.Packet.passResources" );
-            ensurePassResources();
+            updateOutputPSOs();
             updateOutputSize( packet._viewportWidth, packet._viewportHeight );
         }
         // 모듈 구간 — 확장 훅부터 기록 · 제출까지 모듈 코드가 도는 동안 레지스트리의 렌더 잠금을 쥔다(등록 해제의 flush 가 이 잠금을 기다린다).
@@ -847,7 +852,7 @@ namespace sw
         _watchValues._strandHairStrands.store( _state._strandHairRenderer.computeSimulatedStrandCount() );
         _watchValues._strandHairShadowDraws.store( _state._strandHairRenderer.getShadowDrawCount() );
         _watchValues._waterRippleSources.store( _state._waterRipple.getSourceCount() );
-        _lastPendingPSOBatchCount  = _passExecutor.getPendingPSOBatchCount() + _psoManager.takePendingGlobalPSOCount();
+        _lastPendingPSOBatchCount  = _passExecutor.getPendingPSOBatchCount() + _psoManager.takePendingGlobalPSOCount() + static_cast<uint32>( _listPassPSOChange.size() );
         _lastBuildingPSOBatchCount = _passExecutor.getBuildingPSOBatchCount();
         _lastFailedBatchCount      = _passExecutor.getFailedBatchCount();
         // 물체가 빠진 면이 반사에 들어가지 않게 한다(다른 캡처의 `CaptureReadiness::isFrameComplete` 와 같은 까닭). 만드는 중인 배치만 세므로 끝나면 0 이다.
@@ -1108,29 +1113,154 @@ namespace sw
         _passExecutor.applyViewEngineConstants( context, _state.getMainView() );
     }
 
-    void FrameRenderer::ensurePassResources()
+    void FrameRenderer::requestPipeline( const RenderPipelineRequest& pipeline, PassPSOReadyDelegate onReady )
+    {
+        PassPSOChange change;
+        change._pipeline = pipeline;
+        change._onReady  = std::move( onReady );
+        pushPassPSOChange( std::move( change ) );
+    }
+
+    void FrameRenderer::requestShaderReload( const vector<string>& listShaderPath, PassPSOReadyDelegate onReady )
+    {
+        PassPSOChange change;
+        change._listShaderPath = listShaderPath;
+        change._onReady        = std::move( onReady );
+        pushPassPSOChange( std::move( change ) );
+    }
+
+    void FrameRenderer::pushPassPSOChange( PassPSOChange change )
+    {
+        _listPassPSOChange.push_back( std::move( change ) );
+        advancePassPSOChanges( _bOffscreenRenderer != SW_FALSE );
+    }
+
+    void FrameRenderer::beginPassPSOChange( PassPSOChange& inoutChange )
+    {
+        inoutChange._bBegun = true;
+        FramePSOManager::PassPSORequest request{};
+        request._listShaderPath = inoutChange._listShaderPath;
+        if ( inoutChange._pipeline.has_value() )
+        {
+            // 짓지 않는 것은 `selectPipeline` 이 거절하거나 그대로 둘 판이다 — 까닭은 그쪽이 남긴다.
+            const RenderPipelineRequest& pipeline = *inoutChange._pipeline;
+            const bool                   bCurrent = isReady() && pipeline.isSameAs( _pipeline );
+            const bool                   bMissing = pipeline._asset == nullptr || _pDevice == nullptr;
+            if ( bCurrent || bMissing )
+                return;
+            if ( pipeline._asset->findUnsupportedCapabilities( _pDevice->getCapabilities() ) != RenderPassCapability::None )
+                return;
+            request._pPipeline   = pipeline._asset;
+            request._bRebuildAll = true;
+        }
+        else
+        {
+            const bool bReload         = inoutChange._listShaderPath.empty() == false;
+            const bool bResourcesReady = _bPassResourcesReady != SW_FALSE;
+            if ( bReload && bResourcesReady == false )
+                return; // 채울 패스 자원이 없다 — 다음에 자원을 만들 때 새 셰이더를 집는다
+            request._pPipeline   = _pipeline._asset;
+            request._bRebuildAll = bReload == false && ( bResourcesReady == false || FramePSOManager::PassPSOEnvironment::capture()._bGPUMessages != _passResourcesEnvironment._bGPUMessages );
+        }
+        inoutChange._pBatch = _psoManager.beginPassPSOs( std::move( request ) );
+    }
+
+    void FrameRenderer::advancePassPSOChanges( bool bWait )
+    {
+        while ( _listPassPSOChange.empty() == false )
+        {
+            PassPSOChange& front = _listPassPSOChange.front();
+            if ( front._bBegun == false )
+                beginPassPSOChange( front );
+            if ( front._pBatch != nullptr )
+            {
+                if ( bWait )
+                    _psoManager.waitPassPSOs( *front._pBatch );
+                switch ( _psoManager.getPassPSOBatchState( *front._pBatch ) )
+                {
+                    case FramePSOManager::PassPSOBatchState::Preparing:
+                    {
+                        return;
+                    }
+                    case FramePSOManager::PassPSOBatchState::Outdated:
+                    {
+                        front._bBegun = false;
+                        front._pBatch.reset();
+                        continue;
+                    }
+                    case FramePSOManager::PassPSOBatchState::Ready:
+                    {
+                        break;
+                    }
+                }
+            }
+            const PassPSOChange ready = std::move( front );
+            _listPassPSOChange.erase( _listPassPSOChange.begin() );
+            _pReadyPassPSOs = ready._pBatch.get();
+            ready._onReady();
+            _pReadyPassPSOs = nullptr;
+        }
+    }
+
+    void FrameRenderer::updatePassEnvironment()
+    {
+        const bool bOwner   = _psoManager.hasOwnCache();
+        const bool bCurrent = _bPassResourcesReady != SW_FALSE &&
+                              _passResourcesEnvironment.isSameAs( bOwner ? FramePSOManager::PassPSOEnvironment::capture() : _psoManager.getPassEnvironment() );
+        if ( bCurrent )
+            return;
+        if ( bOwner == false )
+        {
+            applyPassEnvironment(); // 소유자가 PSO 를 이미 갈아 끼웠다 — 이쪽은 제 링 · 카운터만 맞춘다
+            return;
+        }
+        if ( _listPassPSOChange.empty() == false )
+            return; // 앞선 바꾸기를 끝낸 뒤에 다시 본다 — 그것이 지금 정책으로 지었으면 할 일이 없다
+        PassPSOChange change;
+        change._onReady = SW_DELEGATE_METHOD( PassPSOReadyDelegate, &FrameRenderer::applyPassEnvironment, this );
+        pushPassPSOChange( std::move( change ) );
+    }
+
+    void FrameRenderer::applyPassEnvironment()
+    {
+        const FramePSOManager::PassPSOEnvironment environment = _psoManager.hasOwnCache() ? FramePSOManager::PassPSOEnvironment::capture() : _psoManager.getPassEnvironment();
+        if ( environment._bGPUMessages != _passResourcesEnvironment._bGPUMessages )
+            releasePassResources();
+        if ( _bPassResourcesReady == SW_FALSE )
+        {
+            createPassResources();
+            return;
+        }
+        _passExecutor.ensureNanCheck();
+        createPassPSOs();
+        _passResourcesEnvironment = _psoManager.getPassEnvironment();
+    }
+
+    void FrameRenderer::updateOutputPSOs()
+    {
+        // 스왑체인을 다시 만들며 백버퍼 형식이 바뀔 수 있다(Vulkan 표면이 다른 형식만 줄 때 · HDR 출력 전환). 그린 프레임의 셋업과 화면 쓰기 앞(`prepareScreenOutput`)이 모두 여기를 지나므로
+        // 그리지 않은 프레임에 바뀐 형식도 화면 쓰기 전에 잡힌다. 출력 패스 PSO 는 셋업에서만 만드므로 여기서 빠진 형식 변형을 더한다 — 없으면 `findOutputPSO` 가 멈춘다.
+        const bool bNothingToMatch = _pDevice == nullptr || _bPassResourcesReady == SW_FALSE;
+        if ( bNothingToMatch || _pDevice->getBackBufferFormat() == _passResourcesBackBufferFormat )
+            return;
+        _psoManager.createOutputPSOs();
+        createFeaturePSOs();
+        _passResourcesBackBufferFormat = _pDevice->getBackBufferFormat();
+    }
+
+    void FrameRenderer::createPassPSOs()
+    {
+        if ( _pReadyPassPSOs != nullptr )
+            _psoManager.createPassPSOs( *_pReadyPassPSOs );
+        else
+            _psoManager.createPassPSOs();
+        createFeaturePSOs();
+    }
+
+    void FrameRenderer::createPassResources()
     {
         if ( _pDevice == nullptr )
             return;
-        const uint8 bNanCheck        = RenderPassTypeInfo::isDiagnosticRequested( "NanCheck" ) ? SW_TRUE : SW_FALSE;
-        const bool  bNanCheckChanged = bNanCheck != _bPassResourcesNanCheck;
-        _bPassResourcesNanCheck      = bNanCheck;
-        if ( _bPassResourcesReady != SW_FALSE )
-        {
-            // 실행 중에 NaN 감시를 켜고 끌 수 있다(콘솔 · 시나리오 체인의 다음 단계). 켜면 카운터를 만들고 아래에서 빠진 진단 PSO 를 더한다.
-            if ( bNanCheckChanged )
-                _passExecutor.ensureNanCheck();
-            // 스왑체인을 다시 만들며 백버퍼 형식이 바뀔 수 있다(Vulkan 표면이 다른 형식만 줄 때 · HDR 출력 전환). 그린 프레임의 셋업과 화면 쓰기 앞(`prepareScreenOutput`)이 모두 여기를 지나므로
-            // 그리지 않은 프레임에 바뀐 형식도 화면 쓰기 전에 잡힌다. 출력 패스 PSO 는 셋업에서만 만드므로 여기서 빠진 형식 변형을 더한다 —
-            // 없으면 `findOutputPSO` 가 멈춘다. `createPassPSOs` 는 이미 있는 PSO 를 다시 만들지 않는다(빠진 것만).
-            if ( bNanCheckChanged || _pDevice->getBackBufferFormat() != _passResourcesBackBufferFormat )
-            {
-                _psoManager.createPassPSOs();
-                createFeaturePSOs();
-                _passResourcesBackBufferFormat = _pDevice->getBackBufferFormat();
-            }
-            return;
-        }
 
         // 패스마다 자기 상수 버퍼를 갖도록 슬롯을 미리 만들어 둔다.
         if ( _state._engineCbRing.initialize( _pDevice ) == false )
@@ -1147,9 +1277,9 @@ namespace sw
         _passExecutor.ensureResources();
 
         // 엔진 패스 PSO · 출력 포맷 변형(셋업에서만 만든다 — 패스는 병렬로 기록된다).
-        _psoManager.createPassPSOs();
-        createFeaturePSOs();
+        createPassPSOs();
 
+        _passResourcesEnvironment      = _psoManager.getPassEnvironment();
         _passResourcesBackBufferFormat = _pDevice->getBackBufferFormat();
         _bPassResourcesReady           = SW_TRUE;
         SW_LOG_INFO_ID( "FrameRenderer.PassPSOsCBReady", "Pass PSOs/CB ready (forward=%# transparent=%# deferred=%# bloom=%# outline=%#)",
@@ -1179,8 +1309,8 @@ namespace sw
             _state._graph.releaseDeviceResources();
         _state._frameGraph.releaseDeviceResources();
 
-        // PSO · 레이아웃. 빌려 쓰는 저장소(미리보기 씬 렌더러)는 소유자인 주 렌더러가 놓는다(`FramePSOManager::release`).
-        _psoManager.release();
+        // PSO · 레이아웃. 빌려 쓰는 저장소(미리보기 씬 렌더러)는 소유자인 주 렌더러가 놓는다. 프레임 안이라 빌더 스레드를 기다리지 않는다.
+        _psoManager.releasePSOs();
 
         _state._gpuScene.releaseGPU( _pDevice );
 
@@ -1250,10 +1380,7 @@ namespace sw
         _state._frameContext.resetBindingCache();
         // 빠진 엔진 · 출력 · 파이프라인 컴퓨트 PSO 와 디퍼드 타일 변형을 채운다(있는 것은 건너뛴다). 머티리얼 변형 · 입자 · 모듈 프로그램은 다음 셋업이 지연 생성한다.
         if ( _bPassResourcesReady != SW_FALSE )
-        {
-            _psoManager.createPassPSOs();
-            createFeaturePSOs();
-        }
+            createPassPSOs();
     }
 
     void FrameRenderer::updateOutputSize( uint32 overrideWidth, uint32 overrideHeight )
@@ -1324,7 +1451,7 @@ namespace sw
         if ( _pDevice == nullptr )
             return;
         // 인코딩 · UI 출력 PSO 는 지금 백버퍼 형식으로 있어야 한다. 형식이 바뀐 것을 그린 프레임만 알면 기동부터 HDR 인 첫 프레임이 PSO 없이 인코딩한다.
-        ensurePassResources();
+        updateOutputPSOs();
         prepareDisplayEncode();
         _displayEncode.recordPendingClear( cmd );
     }

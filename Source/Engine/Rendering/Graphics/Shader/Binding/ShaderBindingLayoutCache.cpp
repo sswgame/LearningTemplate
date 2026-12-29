@@ -130,6 +130,11 @@ namespace sw
         return sourcePath.find( shaderPath ) != string_view::npos || shaderPath.find( sourcePath ) != string_view::npos;
     }
 
+    bool ShaderBindingLayoutCache::usesShader( const RHIPipelineStateDesc& desc, string_view shaderPath )
+    {
+        return matchesShaderPath( desc._vertexShaderPath, shaderPath ) || matchesShaderPath( desc._pixelShaderPath, shaderPath ) || matchesShaderPath( desc._computeShaderPath, shaderPath );
+    }
+
     void ShaderBindingLayoutCache::invalidateByShaderPath( string_view shaderRelativePath )
     {
         const ScopedMemoryTag memoryScope{ kMemoryTag }; // 물린 항목 목록이 자란다

@@ -204,20 +204,30 @@ namespace sw
         _chosenPipelinePath                   = pipeline._path;
         RenderThreadSubsystem* pRenderThreads = engine::EngineScopeUtil::findSubsystem<RenderThreadSubsystem>();
         RenderThread* const    pRenderThread  = pRenderThreads != nullptr ? pRenderThreads->findRenderThread() : nullptr;
-        if ( pRenderThread == nullptr )
-        {
-            applyPipelineChange( change, pipeline ); // 패킷을 실행하는 쪽이 없다 — 렌더러를 만지는 스레드가 이 스레드 하나다
-            return;
-        }
         // 글 · 요청은 델리게이트 인라인 버퍼를 넘어 명령과 같이 사는 공유 칸에 둔다(파이프라인 바꾸기마다 한 번).
         struct PipelineChange
         {
-            string                _change;
-            RenderPipelineRequest _pipeline;
+            FrameRendererSubsystem* _pOwner{ nullptr };
+            string                  _change;
+            RenderPipelineRequest   _pipeline;
+
+            /** @brief 새 파이프라인의 패스 PSO 를 워커에 맡기고, 서면 바꾼다. 그동안 렌더러는 지금 파이프라인으로 그린다(`FrameRenderer::requestPipeline`). */
+            static void request( const shared_ptr<const PipelineChange>& pChange )
+            {
+                pChange->_pOwner->_frameRenderer->requestPipeline( pChange->_pipeline, SW_DELEGATE_LAMBDA( FrameRenderer::PassPSOReadyDelegate, [pChange]()
+                { pChange->_pOwner->applyPipelineChange( pChange->_change, pChange->_pipeline ); } ) );
+            }
         };
-        const shared_ptr<const PipelineChange> pChange = make_shared<const PipelineChange>( PipelineChange{ change, pipeline } );
-        pRenderThread->enqueueCommand( SW_DELEGATE_LAMBDA( RenderCommandDelegate, [this, pChange]( IRHIDevice& )
-        { applyPipelineChange( pChange->_change, pChange->_pipeline ); } ) );
+        const shared_ptr<const PipelineChange> pChange = make_shared<const PipelineChange>( PipelineChange{ this, change, pipeline } );
+        if ( pRenderThread == nullptr )
+        {
+            // 패킷을 실행하는 쪽이 없다 — 렌더러를 만지는 스레드가 이 스레드 하나이고, 기다려 줄 다음 프레임도 없다.
+            PipelineChange::request( pChange );
+            _frameRenderer->finishPassPSOChanges();
+            return;
+        }
+        pRenderThread->enqueueCommand( SW_DELEGATE_LAMBDA( RenderCommandDelegate, [pChange]( IRHIDevice& )
+        { PipelineChange::request( pChange ); } ) );
     }
 
     void FrameRendererSubsystem::applyPipelineChange( const string& change, const RenderPipelineRequest& pipeline )

@@ -67,6 +67,8 @@ namespace sw
          *          같은 규칙을 써야 놓지 않은 PSO 가 지운 레이아웃을 가리키지 않는다.
          */
         [[nodiscard]] static bool matchesShaderPath( string_view sourcePath, string_view shaderPath );
+        /** @brief 서술 @p desc 의 정점 · 픽셀 · 컴퓨트 경로 가운데 하나라도 @p shaderPath 와 같은 셰이더면 true 입니다(`matchesShaderPath`). PSO 를 빼는 쪽과 미리 다시 짓는 쪽이 같은 답을 본다. */
+        [[nodiscard]] static bool usesShader( const RHIPipelineStateDesc& desc, string_view shaderPath );
 
         /** @brief 표를 비웁니다. 내준 참조는 `invalidateByShaderPath` 처럼 캐시 수명 동안 남습니다. */
         void clear();
