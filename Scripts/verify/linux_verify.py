@@ -84,7 +84,10 @@ VERIFY_LOGS = f'{CLONE}/build/VerifyLogs'  # 단위 · 서버 · 새니타이저
 XVFB_ROOT = f'{HOME}/lt-deps/xvfb/root'
 FONT_DIR = f'{HOME}/.local/share/fonts'
 FONT_FILE = 'LiberationSans-Regular.ttf'  # 카탈로그가 찾는 Linux 글꼴(Content/engine/resource/fonts/font_catalog.xml)
-DZN = f'{HOME}/lt-deps/dzn'  # GPU Vulkan(dzn) 을 지은 자리(`linux-verify setup-dzn`)
+DZN = f'{HOME}/lt-deps/dzn'  # GPU Vulkan(dzn) 을 짓는 자리(`linux-verify setup-dzn`)
+DZN_MESA_VERSION = '26.3.3'
+DZN_INSTALL = f'{DZN}/install-{DZN_MESA_VERSION}'  # 판을 올리면 옛 판의 설치본을 찾지 못해 멈춘다 — 옛 드라이버로 조용히 돌지 않는다
+DZN_MANIFEST = f'{DZN_INSTALL}/share/vulkan/icd.d/dzn_icd.x86_64.json'
 # Windows PATH 가 끼면 Windows 도구를 잡는다. 끝의 폴더는 setup 이 sudo 없이 푼 도구(git-lfs — 클론의 git diff 가 부르는 필터)다.
 PATH_LINUX = f'/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:{XVFB_ROOT}/usr/bin'
 GIT_SOURCE_ENV = 'LT_LINUX_GIT_SOURCE'  # 클론이 받아 올 git 폴더(WSL 경로) — Windows 에서 띄울 때 _run_in_wsl 이 적는다
@@ -445,13 +448,15 @@ SCREEN = '2560x1440x24'  # 체인의 큰 창이 화면 안에 들어오고, 실�
 WALL_SCALE = '4'  # 소프트웨어 렌더링이라 벽시계 시한을 늘린다(gv_scenarioWallScale)
 
 
-def _make_scenario_env(run: LinuxRun, display: int) -> dict[str, str]:
+def make_scenario_env(run: LinuxRun, display: int) -> dict[str, str]:
     # 검증 층(VK_LAYER_KHRONOS_validation)은 드라이버와 상관없이 같은 sudo 없는 사본을 쓴다 — 한쪽에만 주면 다른 쪽 체인이 "검증 층 없음" 경고로 진다.
     layer_libs = f'{HOME}/lt-deps/vl/usr/lib/x86_64-linux-gnu'
     env = dict(os.environ, PATH=PATH_LINUX, DISPLAY=f':{display}', VK_ADD_LAYER_PATH=f'{HOME}/lt-deps/vl/usr/share/vulkan/explicit_layer.d')
     if run.gpu == 'dzn':
+        if not pathlib.Path(DZN_MANIFEST).is_file():
+            sys.exit(f'dzn {DZN_MESA_VERSION} 이 없다({DZN_MANIFEST}) - setup-dzn 을 먼저 돌린다')
         # dzn 은 libxcb-keysyms 등 시스템에 없는 xcb 라이브러리를 ~/lt-deps/dzn/root 에서 찾는다 — 빠지면 ICD 가 조용히 안 올라와 로더 확장 5 개만 보인다.
-        env.update(GALLIUM_DRIVER='d3d12', VK_ICD_FILENAMES=f'{DZN}/install/share/vulkan/icd.d/dzn_icd.x86_64.json',
+        env.update(GALLIUM_DRIVER='d3d12', VK_ICD_FILENAMES=DZN_MANIFEST,
                    LD_LIBRARY_PATH=f'/usr/lib/wsl/lib:{DZN}/root/usr/lib/x86_64-linux-gnu:{layer_libs}')
     else:
         env.update(LIBGL_ALWAYS_SOFTWARE='1', GALLIUM_DRIVER='llvmpipe', VK_ICD_FILENAMES='/usr/share/vulkan/icd.d/lvp_icd.json',
@@ -570,7 +575,6 @@ def _stop_runs() -> int:
 # ------------------------------------------------------------------------------
 XVFB_DEBS = ('git-lfs xvfb xserver-common x11-xkb-utils xkb-data libxfont2 libfontenc1 libunwind8 libxkbfile1 libxtst6 libgl1 libgl1-mesa-dri '
              'libtirpc3t64 libxshmfence1 libpixman-1-0 libxcvt0 libglvnd0 libgbm1 libepoxy0 libxau6 libxdmcp6').split()
-DZN_MESA_VERSION = '26.3.3'
 DZN_DEBS = ('directx-headers-dev libdrm-dev libdrm2 libpciaccess-dev libpciaccess0 libx11-dev libx11-xcb-dev libx11-xcb1 libxau-dev libxcb-dri2-0-dev '
             'libxcb-dri2-0 libxcb-dri3-0 libxcb-dri3-dev libxcb-glx0-dev libxcb-glx0 libxcb-keysyms1-dev libxcb-keysyms1 libxcb-present-dev '
             'libxcb-present0 libxcb-randr0-dev libxcb-randr0 libxcb-render0-dev libxcb-render0 libxcb-shape0-dev libxcb-shape0 libxcb-shm0-dev '
@@ -605,7 +609,7 @@ def _install_dependencies() -> int:
 
 
 def _setup_dzn() -> int:
-    """dzn(Mesa microsoft-experimental Vulkan)을 sudo 없이 짓는다: 빌드 의존 deb 를 풀고 Mesa 소스를 받아 meson 으로 ~/lt-deps/dzn/install 에 설치한다."""
+    """dzn(Mesa microsoft-experimental Vulkan)을 sudo 없이 짓는다: 빌드 의존 deb 를 풀고 Mesa 소스를 받아 meson 으로 DZN_INSTALL 에 설치한다."""
     os.makedirs(f'{DZN}/deb', exist_ok=True)
     for package in DZN_DEBS:
         if run_in_shell(f'cd {DZN}/deb && {APT_DOWNLOAD} {package}', stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
@@ -617,11 +621,12 @@ def _setup_dzn() -> int:
     root = f'{DZN}/root/usr'
     env = dict(os.environ, PATH=f'{root}/bin:{PATH_LINUX}', PYTHONPATH=f'{root}/lib/python3/dist-packages',
                PKG_CONFIG_PATH=f'{root}/lib/x86_64-linux-gnu/pkgconfig:{root}/share/pkgconfig', CPATH=f'{root}/include',
+               PKG_CONFIG_SYSROOT_DIR=f'{DZN}/root',  # .pc 의 prefix 는 /usr 다 — 하위 헤더 폴더(libdrm · wsl/stubs)의 -I 를 푼 자리로 돌린다. https://man.archlinux.org/man/pkgconf.1.en
                LIBRARY_PATH=f'{root}/lib/x86_64-linux-gnu', LD_LIBRARY_PATH=f'{root}/lib/x86_64-linux-gnu')
-    run_in_shell(f'meson setup --wipe {DZN}/build {source} {DZN_MESON_OPTIONS} -Dprefix={DZN}/install || meson setup {DZN}/build {source} {DZN_MESON_OPTIONS} -Dprefix={DZN}/install',
+    run_in_shell(f'meson setup --wipe {DZN}/build {source} {DZN_MESON_OPTIONS} -Dprefix={DZN_INSTALL} || meson setup {DZN}/build {source} {DZN_MESON_OPTIONS} -Dprefix={DZN_INSTALL}',
                  env=env, check=True)
     run_in_shell(f'ninja -C {DZN}/build install', env=env, check=True)
-    print('dzn:', f'{DZN}/install/share/vulkan/icd.d/dzn_icd.x86_64.json')
+    print('dzn:', DZN_MANIFEST)
     return 0
 
 
@@ -748,7 +753,7 @@ def _print_failure_report(name: str, chain_command: Sequence[str]) -> int:
 def _run_chain(run: LinuxRun, name: str, record: bool, display: int) -> tuple[str, int, str]:
     """체인 하나를 자기 Xvfb 에서 돌리고 (이름, 코드, 보고 글)을 돌려줍니다."""
     with Xvfb(display):
-        env = _make_scenario_env(run, display)
+        env = make_scenario_env(run, display)
         try:
             chain_command = app_run.find_chain_command(pathlib.Path(RELEASE), name, env)
         except app_run.AppArgumentError:
@@ -861,7 +866,7 @@ def _run_stage_action(run: LinuxRun, arguments: list[str]) -> int:
     require_current_build()
     code = 0
     with Xvfb():
-        env = _make_scenario_env(run, 99)
+        env = make_scenario_env(run, 99)
         for index, stage_set in enumerate(arguments, 1):
             # 묶음마다 비운 보고 폴더의 부모 보고(JSON)로 판정한다(체인 · bisect 와 같은 근거).
             report = scenario_bisect.make_run_report_folder(pathlib.Path(RELEASE), index) / 'report.json'
@@ -872,12 +877,12 @@ def _run_stage_action(run: LinuxRun, arguments: list[str]) -> int:
 
 
 def _bisect(run: LinuxRun, arguments: list[str]) -> int:
-    """이분 탐색 · 단독 쌍 · 최소 묶음은 scenario_bisect.bisect_stages(Windows 와 같은 함수). 여기는 Xvfb · 드라이버(_make_scenario_env) 실행기와 ctest 목록만 댄다."""
+    """이분 탐색 · 단독 쌍 · 최소 묶음은 scenario_bisect.bisect_stages(Windows 와 같은 함수). 여기는 Xvfb · 드라이버(make_scenario_env) 실행기와 ctest 목록만 댄다."""
     target = arguments[0]
     pack = arguments[1] if len(arguments) > 1 else 'editor'
     require_current_build()
     with Xvfb():
-        env = _make_scenario_env(run, 99)
+        env = make_scenario_env(run, 99)
         command = app_run.find_chain_command(pathlib.Path(RELEASE), pack, env)
         paths = app_run.read_chain_stages(command)
         # 단계 이름은 시나리오 파일의 name 속성, 판정은 실행마다 비운 보고 폴더의 JSON(scenario_bisect 과 같은 함수) — 로그 문구를 읽지 않는다.
@@ -911,7 +916,7 @@ def _retry_failed(run: LinuxRun, arguments: list[str]) -> int:
     code_change = scenario_bisect.describe_code_change(list_report, pathlib.Path(CLONE))
     print(f'{pack}: {folder} 에서 진 단계 {len(failed)} 개{f" — 코드가 바뀌었다: {code_change}" if code_change else ""}', flush=True)
     with Xvfb():
-        env = _make_scenario_env(run, 99)
+        env = make_scenario_env(run, 99)
         run_counter = [0]
 
         def run_stage(stage_paths: list[str], target_name: str, backend: str) -> bool:
