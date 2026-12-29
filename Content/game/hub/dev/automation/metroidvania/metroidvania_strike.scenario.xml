@@ -13,6 +13,9 @@
 	<Release slot="Key.D"/>
 	<!-- 카운터: 새 준비 동작의 마지막 0.18 초에 친다 -->
 	<WaitUntil watch="Metroidvania.EnemyStartup" atLeast="0.3" timeoutFrames="300"/>
+	<!-- 준비 동작을 시작한 적 위에서 예고 효과가 번쩍인다 -->
+	<Expect watch="Metroidvania.EnemyCueEffects" atLeast="1"/>
+	<Expect watch="Metroidvania.ExecutionEffects" equals="0"/>
 	<WaitUntil watch="Metroidvania.EnemyStartup" atMost="0.18" timeoutFrames="120"/>
 	<Press slot="Key.J"/>
 	<WaitUntil watch="Metroidvania.Counters" equals="1" timeoutFrames="30"/>
@@ -27,6 +30,7 @@
 	<WaitUntil watch="Metroidvania.Executions" equals="1" timeoutFrames="30"/>
 	<Release slot="Key.J"/>
 	<Expect watch="Metroidvania.Currency" equals="5"/>
+	<WaitUntil watch="Metroidvania.ExecutionEffects" equals="1" timeoutFrames="10"/>
 	<Expect watch="Metroidvania.Carves" equals="0"/>
 	<!-- 시체 곁에서 갈무리 -->
 	<Press slot="Key.D"/>

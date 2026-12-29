@@ -139,6 +139,23 @@ namespace sw
         void clearPresses() { _presses = MetroidvaniaPress::None; }
     };
 
+    /** @brief 한 번 터지는 효과가 난 횟수와 마지막 자리입니다(먹물 · 적의 예고 · 처치). 뷰는 횟수가 늘면 그 자리에서 효과를 다시 튼다. */
+    REFLECT()
+    struct SW_KIT_API MetroidvaniaBurst
+    {
+        REFLECT_BODY();
+        PROPERTY( Min = 0 )
+        int32 _count{ 0 };
+        PROPERTY( Units = m )
+        float2 _position{ 0.0f, 0.0f };
+
+        void record( const float2& position )
+        {
+            ++_count;
+            _position = position;
+        }
+    };
+
     /** @brief 휘두르기 한 번의 세기입니다. 기본값이 약공입니다. */
     struct MetroidvaniaSwing
     {
@@ -227,9 +244,13 @@ namespace sw
         FUNCTION( Watch = "Metroidvania.ToolsFlying", Tooltip = "Thrown tools in flight" )
         int32 getFlyingToolCount() const { return static_cast<int32>( _tools.getProjectiles().size() ); }
         FUNCTION( Watch = "Metroidvania.InkSplashes", Tooltip = "Ink bursts left by hits on enemies" )
-        int32 getInkCount() const { return _inkCount; }
-        /** @brief 마지막 먹물이 튄 자리입니다. */
-        const float2& getInkPosition() const { return _inkPosition; }
+        int32 getInkCount() const { return _ink._count; }
+        /** @brief 맞은 적이 먹물을 튀긴 자리입니다. */
+        const MetroidvaniaBurst& getInk() const { return _ink; }
+        /** @brief 적이 공격 준비 동작을 시작한 자리입니다. */
+        const MetroidvaniaBurst& getEnemyCue() const { return _enemyCue; }
+        /** @brief 자세가 무너진 적을 일격에 처치한 자리입니다. */
+        const MetroidvaniaBurst& getExecution() const { return _execution; }
         /** @brief 줍는 것 @p index 를 아직 줍지 않았으면 true 입니다. */
         bool                 isPickupLeft( size_t index ) const { return index < _listPickupPlacement.size() && requireRun()._mapState.isCollected( _listPickupPlacement[index]._pickupID.key() ) == false; }
         const hashed_string& getArea() const { return _area; }
@@ -348,7 +369,7 @@ namespace sw
         FUNCTION( Watch = "Metroidvania.ChargedSwings", Tooltip = "Heavy attacks released at full charge" )
         int32 getChargedSwingCount() const { return _chargedSwingCount; }
         FUNCTION( Watch = "Metroidvania.Executions", Tooltip = "Finishing blows on posture-broken enemies" )
-        int32 getExecutionCount() const { return _executionCount; }
+        int32 getExecutionCount() const { return _execution._count; }
         FUNCTION( Watch = "Metroidvania.Carves", Tooltip = "Materials carved from enemy parts" )
         int32 getCarveCount() const { return _carveCount; }
         FUNCTION( Watch = "Metroidvania.AttackReady", Tooltip = "1 when the player's attack cooldown is over" )
@@ -428,7 +449,6 @@ namespace sw
         }
         /** @brief 날아가는 도구를 한 걸음 진행하고 맞은 적에 피해를 줍니다. */
         void stepTools( StepSeconds step );
-        void splashInk( const float2& position );
         /** @brief 문장 · 도구 · 게시판 · 도전 · 귀 기울이기 입력을 처리합니다. */
         void stepSideInputs( StepSeconds step );
         void switchCrest();
@@ -589,7 +609,9 @@ namespace sw
         PROPERTY( RuntimeState )
         int32 _counterCount{ 0 };
         PROPERTY( RuntimeState )
-        int32 _executionCount{ 0 };
+        MetroidvaniaBurst _execution{};
+        PROPERTY( RuntimeState )
+        MetroidvaniaBurst _enemyCue{};
         PROPERTY( RuntimeState )
         int32 _carveCount{ 0 };
         PROPERTY( RuntimeState )
@@ -623,9 +645,7 @@ namespace sw
         PROPERTY( RuntimeState )
         ProjectileSimulation _tools{}; ///< 날아가는 던지는 도구
         PROPERTY( RuntimeState )
-        int32 _inkCount{ 0 };
-        PROPERTY( RuntimeState )
-        float2 _inkPosition{ 0.0f, 0.0f };
+        MetroidvaniaBurst _ink{};
         PROPERTY( RuntimeState )
         int32 _rushClearCount{ 0 };
         PROPERTY( RuntimeState )

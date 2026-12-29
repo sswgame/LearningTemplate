@@ -620,6 +620,8 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, PatternEnemyWalksInAttacksAndChangesPhas
     SW_REQUIRE_TRUE( test._pGameMode->findEnemyStartup().has_value() );
     const float32 cutX = test._pGameMode->getEnemies()[0]._position._x;
     SW_EXPECT_TRUE( cutX - test._pGameMode->getPlayerX() <= 1.5f );
+    SW_EXPECT_EQUAL( 1, test._pGameMode->getEnemyCue()._count ); // 예고 효과는 준비 동작마다 한 번, 그 적의 자리다
+    SW_EXPECT_NEAR( cutX, test._pGameMode->getEnemyCue()._position._x, 0.001f );
     test.run( 20 );
     SW_EXPECT_NEAR( 9.0f, test._pGameMode->getPlayer().getHealthStateMachine().getHealth(), 0.01f );
     SW_EXPECT_EQUAL( 0, test._pGameMode->findNearestEnemyPhase().value_or( -1 ) );
@@ -804,6 +806,15 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, ChargedHeavyAttackSwingsOnReleaseAndBrea
     test.run( 3 );
     SW_EXPECT_EQUAL( 1, test._pGameMode->getChargedSwingCount() );
     SW_EXPECT_TRUE( test._pGameMode->getEnemies()[0]._duelist.getHealthStateMachine().isPoiseBroken() );
+
+    // 무너진 적을 다시 치면 일격 처치이고, 처치 효과의 자리는 그 적이다
+    SW_EXPECT_EQUAL( 0, test._pGameMode->getExecution()._count );
+    const float32 enemyX = test._pGameMode->getEnemies()[0]._position._x;
+    test.run( 30 );
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( light ) );
+    test.run( 10 );
+    SW_EXPECT_EQUAL( 1, test._pGameMode->getExecution()._count );
+    SW_EXPECT_NEAR( enemyX, test._pGameMode->getExecution()._position._x, 0.001f );
     test._manager.endPlay();
 }
 

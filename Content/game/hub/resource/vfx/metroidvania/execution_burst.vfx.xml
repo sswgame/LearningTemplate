@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 메트로배니아의 일격 처치 — 무너진 적의 자리에서 섬광이 퍼지고 붉은 불티가 솟는다(MetroidvaniaViewComponent 의 _executionBody). 텍스처는 Kenney 파티클 팩(CC0). -->
+<VFXEffectDef>
+	<_listEmitter>
+		<VFXEmitterDef _name="Flash" _texturePath="guid:6ccbb6cd99d1e6a55391cd4c91f29516" _blendMode="Additive" _loopMode="Once"
+		               _maxParticles="1" _duration="0.1" _spawnRate="0" _lifetimeMin="0.18" _lifetimeMax="0.18"
+		               _velocityMin="0, 0, 0" _velocityMax="0, 0, 0" _gravity="0, 0, 0">
+			<_listBurst><VFXBurstDef _time="0" _count="1"/></_listBurst>
+			<_sizeOverLife><_listKey><FloatCurveKey _time="0" _value="0.6" _interpolation="Linear"/><FloatCurveKey _time="1" _value="2.6" _interpolation="Linear"/></_listKey></_sizeOverLife>
+			<_colorOverLife>
+				<_red><_listKey><FloatCurveKey _time="0" _value="1" _interpolation="Linear"/></_listKey></_red>
+				<_green><_listKey><FloatCurveKey _time="0" _value="0.8" _interpolation="Linear"/></_listKey></_green>
+				<_blue><_listKey><FloatCurveKey _time="0" _value="0.6" _interpolation="Linear"/></_listKey></_blue>
+				<_alpha><_listKey><FloatCurveKey _time="0" _value="1" _interpolation="Linear"/><FloatCurveKey _time="1" _value="0" _interpolation="Linear"/></_listKey></_alpha>
+			</_colorOverLife>
+		</VFXEmitterDef>
+		<VFXEmitterDef _name="Sparks" _texturePath="guid:6ccbb6cd99d1e6a55391cd4c91f29516" _blendMode="Additive" _loopMode="Once"
+		               _maxParticles="28" _duration="0.1" _spawnRate="0" _lifetimeMin="0.35" _lifetimeMax="0.8"
+		               _velocityMin="-4, 0.5, -0.4" _velocityMax="4, 6, 0.4" _gravity="0, -9.8, 0">
+			<_listBurst><VFXBurstDef _time="0" _count="28"/></_listBurst>
+			<_sizeOverLife><_listKey><FloatCurveKey _time="0" _value="0.18" _interpolation="Linear"/><FloatCurveKey _time="1" _value="0.03" _interpolation="Linear"/></_listKey></_sizeOverLife>
+			<_colorOverLife>
+				<_red><_listKey><FloatCurveKey _time="0" _value="1" _interpolation="Linear"/></_listKey></_red>
+				<_green><_listKey><FloatCurveKey _time="0" _value="0.22" _interpolation="Linear"/></_listKey></_green>
+				<_blue><_listKey><FloatCurveKey _time="0" _value="0.1" _interpolation="Linear"/></_listKey></_blue>
+				<_alpha><_listKey><FloatCurveKey _time="0" _value="1" _interpolation="Linear"/><FloatCurveKey _time="1" _value="0" _interpolation="Linear"/></_listKey></_alpha>
+			</_colorOverLife>
+		</VFXEmitterDef>
+	</_listEmitter>
+</VFXEffectDef>

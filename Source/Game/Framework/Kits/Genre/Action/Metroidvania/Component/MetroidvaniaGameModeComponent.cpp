@@ -339,7 +339,8 @@ namespace sw
         _blockCount      = 0;
         _guardBreakCount = 0;
         _counterCount    = 0;
-        _executionCount  = 0;
+        _execution       = MetroidvaniaBurst{};
+        _enemyCue        = MetroidvaniaBurst{};
         _carveCount      = 0;
         _heavyCharge.clear();
         _bChargingHeavy    = SW_FALSE;
@@ -360,8 +361,7 @@ namespace sw
         _rushRound      = 0;
         _rushClearCount = 0;
         _tools.clear();
-        _inkCount    = 0;
-        _inkPosition = float2{ 0.0f, 0.0f };
+        _ink = MetroidvaniaBurst{};
         _thought.clear();
         _thoughtShow.clear();
         _thoughtCount = 0;
@@ -487,10 +487,10 @@ namespace sw
         HealthStateMachine&         health      = enemy._duelist.getHealthStateMachine();
         if ( enemy._strike.tryExecute( rules, health, nullopt ) )
         {
-            ++_executionCount;
+            _execution.record( enemy._position );
             (void)_hitStop.request( HitStopClock::computeFrames( rules._hitstop, _timer.getStep().count() ) );
             getSoundQueue().queueEvent( _enemyHitSound );
-            splashInk( enemy._position );
+            _ink.record( enemy._position );
             if ( health.isAlive() == false )
                 settleKill( enemy );
             return;
@@ -528,7 +528,7 @@ namespace sw
         if ( hit._healthDamage > 0.0f )
         {
             _soul = MetroidvaniaSoulRule::gain( _soul, _pCatalog->getRules()._soulPerHit, _pCatalog->getRules()._soulMax );
-            splashInk( enemy._position );
+            _ink.record( enemy._position );
             notifyPatternHit( enemy );
         }
         if ( health.isAlive() == false )
@@ -790,6 +790,7 @@ namespace sw
             {
                 enemy._facing = _motor.getPosition()._x >= enemy._position._x ? 1.0f : -1.0f;
                 enemy._startup.start( _enemyStartup );
+                _enemyCue.record( enemy._position );
             }
         }
     }
@@ -1013,7 +1014,7 @@ namespace sw
                 continue;
             ++_toolHitCount;
             getSoundQueue().queueEvent( _enemyHitSound );
-            splashInk( enemy._position );
+            _ink.record( enemy._position );
             notifyPatternHit( enemy );
             if ( enemy._duelist.getHealthStateMachine().isAlive() == false )
                 settleKill( enemy );
@@ -1028,12 +1029,6 @@ namespace sw
             tool._payload     = 0u;
             tool.clearHits(); // 돌아오는 길에 같은 적을 다시 벤다
         }
-    }
-
-    void MetroidvaniaGameModeComponent::splashInk( const float2& position )
-    {
-        ++_inkCount;
-        _inkPosition = position;
     }
 
     void MetroidvaniaGameModeComponent::listen()

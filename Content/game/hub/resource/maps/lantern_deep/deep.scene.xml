@@ -266,6 +266,20 @@
 				</_listComponent>
 			</GameObject>
 		</node>
+		<node id="63" name="AttackCue">
+			<GameObject _schemaVersion="0" _name="AttackCue" _bActive="true">
+				<_listComponent>
+					<VFXComponent _localID="7647927963071728401" _localPosition="17,2.5,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _effectPath="guid:f934fb17df4a4ea58bc5cdfb65853a88" _seed="14" _bPlayOnBegin="false" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="64" name="ExecutionBurst">
+			<GameObject _schemaVersion="0" _name="ExecutionBurst" _bActive="true">
+				<_listComponent>
+					<VFXComponent _localID="7647927963071728401" _localPosition="17,2.5,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _effectPath="guid:b1d8f5ba8d1a47c5a317acf1bbd2ae36" _seed="15" _bPlayOnBegin="false" />
+				</_listComponent>
+			</GameObject>
+		</node>
 		<node id="61" name="RefugeMotes">
 			<GameObject _schemaVersion="0" _name="RefugeMotes" _bActive="true">
 				<_listComponent>
@@ -362,7 +376,7 @@
 							<item>1.5</item>
 						</_listDifficultyScale>
 					</MetroidvaniaGameModeComponent>
-					<MetroidvaniaViewComponent _localID="5775214352093127445" _moveAction="Move" _jumpAction="Metroidvania.Jump" _dashAction="Metroidvania.Dash" _attackAction="Metroidvania.Attack" _heavyAction="Metroidvania.HeavyAttack" _guardAction="Metroidvania.Guard" _useAction="Metroidvania.Use" _flaskAction="Metroidvania.Flask" _charmAction="Metroidvania.Charm" _focusAction="Metroidvania.Focus" _toolAction="Metroidvania.Tool" _crestAction="Metroidvania.Crest" _listenAction="Metroidvania.Listen" _charmNextAction="Metroidvania.CharmNext" _mapAction="Metroidvania.Map" _mapDocument="guid:471876b0c09aecd0f8bb4564f875d82d" _playerBody="5" _corpseBody="6" _enemySize="0.9,1,0.9" _startupScale="1.4" _markerSize="0.5,0.5,0.5" _inkBody="60">
+					<MetroidvaniaViewComponent _localID="5775214352093127445" _moveAction="Move" _jumpAction="Metroidvania.Jump" _dashAction="Metroidvania.Dash" _attackAction="Metroidvania.Attack" _heavyAction="Metroidvania.HeavyAttack" _guardAction="Metroidvania.Guard" _useAction="Metroidvania.Use" _flaskAction="Metroidvania.Flask" _charmAction="Metroidvania.Charm" _focusAction="Metroidvania.Focus" _toolAction="Metroidvania.Tool" _crestAction="Metroidvania.Crest" _listenAction="Metroidvania.Listen" _charmNextAction="Metroidvania.CharmNext" _mapAction="Metroidvania.Map" _mapDocument="guid:471876b0c09aecd0f8bb4564f875d82d" _playerBody="5" _corpseBody="6" _enemySize="0.9,1,0.9" _startupScale="1.4" _markerSize="0.5,0.5,0.5" _inkBody="60" _enemyCueBody="63" _executionBody="64">
 						<_listAreaEffect>
 							<MetroidvaniaAreaEffect _area="refuge" _body="61" />
 							<MetroidvaniaAreaEffect _area="lamp_hall" _body="62" />
