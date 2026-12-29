@@ -252,6 +252,7 @@
 ## 사용자에게 받을 것
 
 - Core 밖의 테스트용 friend(w-public 이 더한 994 줄 포함)를 Testing.md 의 길(공개 API · 반사 칸 · `FUNCTION( DevOnly )`)로 옮긴다(w-devonly, 사용자 결정 2026-12-29: friend 보다 DevOnly. 이름이 바뀌어 실행 때 걸리는 것은 받아들인다).
+- `DevOnly` 지정자 이름을 바꾼다(사용자 결정 2026-12-29, w-devonly 를 합친 뒤): `REFLECT` · `REFLECT_BODY` 는 `DevReflect`, `FUNCTION` 은 `TestCallable`. `PROPERTY( NoSave )` 는 그대로다. 생성기 · 매크로 · `PredefinedAnnotationField.xxx` · 규칙 문서를 함께 바꾸고 옛 이름은 금지 표에 올린다.
 - 가면 릴레이 한국어 번역 21 줄을 훑어본다(`hub/ko.translation.xml`).
 - 손으로 받을 에셋: KayKit itch 전용, 3dmodelscc0 City · Guns · Melee, Avramania, GGBotNet PSX Cars, cgbookcase, 3DTextures.me, TextureCan, 0x72 Dungeon I · II, Ninja Adventure, SunnyLand, LuizMelo, Urizen 1Bit, PlayPug UI, BigSoundBank, Abstraction Music Loop Bundle(`asset_sources.md`).
 - 계정 · 비용: 영수증 · 푸시 · 외부 로그인 키, 인코더 라이선스, 공유 DDC, Git LFS · 이력 다시 쓰기, 원본 저장소, 외부 CI, 서버 호스팅.
