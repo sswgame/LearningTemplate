@@ -981,9 +981,11 @@ namespace sw
         // 주기는 PROPERTY(하한)와 LOD 판정 중 큰 쪽이고, 위상을 더해 같은 주기의 유닛이 한 프레임에 몰리지 않게 한다.
         const uint32 previousDivisor = _effectiveDivisor;
         _effectiveDivisor            = MathUtil::max( _updateRateDivisor, MathUtil::max( _lodState._updateRateDivisor, 1u ) );
-        const bool bOnRate           = TickSchedule::isOnFrame( updateFrame, _updatePhase, _effectiveDivisor );
-        const bool bOnScreen         = _bVisibleHint == SW_TRUE || shouldUpdateBonesWhenNotRendered();
-        const bool bPoseDirty        = _bPoseDirty == SW_TRUE;
+        // 시간이 멈춘 프레임은 주기를 세지 않는다. `updateFrame` 이 서 있어 차례가 되풀이되면 보간이 멈춘 프레임 수만큼 목표로 다가가, 로딩 길이에 따라 포즈(와 그것을 따르는 히트박스)가 갈린다.
+        const bool bPeriodPaused = deltaSeconds <= 0.0f && _effectiveDivisor > 1;
+        const bool bOnRate       = bPeriodPaused == false && TickSchedule::isOnFrame( updateFrame, _updatePhase, _effectiveDivisor );
+        const bool bOnScreen     = _bVisibleHint == SW_TRUE || shouldUpdateBonesWhenNotRendered();
+        const bool bPoseDirty    = _bPoseDirty == SW_TRUE;
         // 화면에 다시 들어왔거나 주기가 짧아진(컷 · 빠른 접근) 프레임은 차례를 기다리지 않는다 — 기다리면 옛 포즈로 보이다가 튄다.
         const bool bEnteredView     = bOnScreen && _frameContext._bOnScreen == SW_FALSE;
         const bool bRateRaised      = bOnScreen && _effectiveDivisor < previousDivisor;
@@ -995,7 +997,8 @@ namespace sw
         const bool bInterpolationOn = _lodState._bInterpolate == SW_TRUE && _effectiveDivisor > 1 && bOnScreen;
         if ( bInterpolationOn == false )
             _bInterpolationReady = SW_FALSE;
-        _bInterpolateFrame = ( _frameContext._bPoseNeeded == SW_FALSE && bInterpolationOn && _bInterpolationReady == SW_TRUE ) ? SW_TRUE : SW_FALSE;
+        const bool bInterpolateFrame = _frameContext._bPoseNeeded == SW_FALSE && bInterpolationOn && _bInterpolationReady == SW_TRUE && bPeriodPaused == false;
+        _bInterpolateFrame           = bInterpolateFrame ? SW_TRUE : SW_FALSE;
         return true;
     }
 
