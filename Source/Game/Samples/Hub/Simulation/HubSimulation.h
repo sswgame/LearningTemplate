@@ -78,6 +78,8 @@ namespace sw
     {
         REFLECT_BODY();
 
+        static constexpr int32 kMaxGroundItem = static_cast<int32>( kHubNetIDRanges._pickups.getCount() ); ///< 바닥에 함께 놓일 수 있는 수. 복제 칸 수와 같다
+
         PROPERTY( Min = 0.1, Units = m, Tooltip = "Greatest distance at which a strike lands" )
         float32 _attackRange{ 3.0f };
         PROPERTY( Min = 0.0, Tooltip = "Time between two strikes of one avatar", Units = s )
@@ -119,6 +121,10 @@ namespace sw
         float32 _partyShareRange{ 30.0f };
         PROPERTY( Min = 1.0, Tooltip = "How often the server writes the profiles of everyone online", Units = s )
         Duration _autosave{ Duration::fromSeconds( 30 ) };
+        PROPERTY( Min = 1.0, Tooltip = "How long an item stays on the ground before the server removes it", Units = s )
+        Duration _groundItemLifetime{ Duration::fromSeconds( 1800 ) };
+        PROPERTY( Min = 1, Max = kMaxGroundItem, Tooltip = "Most items lying on the ground at once - the oldest is removed first" )
+        int32 _groundItemCapacity{ 128 };
         /** @brief 새 계정이 서는 시작 자리입니다(차례가 앞선 빈 자리부터 — `HubSimulation::chooseAvatarStart`). */
         PROPERTY( Required )
         vector<RespawnSpawnPoint> _listAvatarStart{};

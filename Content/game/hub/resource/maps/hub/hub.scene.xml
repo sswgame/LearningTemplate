@@ -240,6 +240,8 @@
 						        _partyMaxSize="4"
 						        _partyShareRange="30"
 						        _autosave="30"
+						        _groundItemLifetime="1800"
+						        _groundItemCapacity="128"
 						        _startClearance="1">
 							<!-- 가방 명령의 함수별 상한(연결 상한 위에 더 건다) — 손으로 잦은 조작은 초당 10, 월드 · 재료 · 돈을 바꾸는 것은 5, 가방 전체를 훑거나 드문 것은 2. -->
 							<_listRemoteCallRate>

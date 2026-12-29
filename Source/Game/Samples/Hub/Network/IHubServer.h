@@ -6,6 +6,7 @@
  *          - 검증 짝(`validate*`)은 지어낸 번호 · 자기 초대 같은 조작만 거른다(실패하면 연결을 끊는다). 사거리 · 재사용 대기 같은 게임 규칙은 결과로 알린다.
  *          - 계정: 접속 인증기의 주체(`INetPeers::getConnectionPrincipal`, 게임 접속 티켓의 계정)만 쓴다. 주체가 없는 연결(자격 없이 붙은)은 경고하고 끊는다.
  *            클라이언트가 보낸 이름으로 계정을 고르면 남의 진행을 가져갈 수 있다. 같은 계정이 다시 붙으면 앞 연결을 저장한 뒤 끊는다(재접속이 옛 연결을 기다리지 않는다).
+ *          - 바닥: 버린 아이템도 서버가 저장한다(`Server/HubGroundItems`). 버리기 · 줍기는 그 사람의 진행과 한 트랜잭션이다.
  *          - 저장: 접속 끝 · 주기(`HubRules::_autosave`) · 서버 내림에 쓴다. 읽기는 접속 때 한 번이다(서버 전용 `Server/HubProfileStore`).
  *          - 서버 링크(`Server/HubServerLink`)는 서버 전용 코드라 여기에는 공유 창구(`IHubServer` · `IHubServerFactory`)만 둔다.
  */
@@ -33,6 +34,7 @@
 namespace sw
 {
     class CharacterEquipmentComponent;
+    class GameObjectManager;
     class NetMessageRouter;
     struct StreamingCellGridDef;
 
@@ -155,6 +157,8 @@ namespace sw
          * @return 등록을 소유하는 구독입니다. 올리지 못하면 오류를 남기고 비어 있습니다
          */
         [[nodiscard]] virtual Subscription registerEquipment( uint32 avatarID, int32 connectionID, CharacterEquipmentComponent& equipment ) = 0;
+        /** @brief 읽힌 바닥의 아이템을 씬에 세우고 수명이 지난 것을 거둡니다. 오브젝트를 세우므로 틱 밖에서 프레임마다 부릅니다. */
+        virtual void updateGroundItems() = 0;
     };
 
     /** @class IHubServerFactory @brief 서버 링크를 만드는 쪽입니다(서버 코드의 모듈 부분 — 클라이언트 구성에는 없다). */
@@ -162,8 +166,8 @@ namespace sw
     {
     public:
         virtual ~IHubServerFactory() = default;
-        /** @brief 허브를 세우고 라우터에 답니다. 진행 저장소는 전용 서버의 온라인 조립 저장소다. 세우지 못하면 오류를 남기고 비어 있습니다. */
-        [[nodiscard]] virtual unique_ptr<IHubServer> createServer( INetPeers& peers, NetMessageRouter& router, const HubRules& rules, const StreamingCellGridDef& gridDef ) = 0;
+        /** @brief 허브를 세우고 라우터에 답니다. 진행 저장소는 전용 서버의 온라인 조립 저장소이고 바닥의 아이템은 @p manager 의 씬에 선다. 세우지 못하면 오류를 남기고 비어 있습니다. */
+        [[nodiscard]] virtual unique_ptr<IHubServer> createServer( INetPeers& peers, NetMessageRouter& router, const HubRules& rules, const StreamingCellGridDef& gridDef, GameObjectManager& manager ) = 0;
     };
 
     /**

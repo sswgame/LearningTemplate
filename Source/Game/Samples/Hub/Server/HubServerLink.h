@@ -22,6 +22,7 @@
 #include "Game/Samples/Hub/Network/HubBagMessage.h"
 #include "Game/Samples/Hub/Network/HubNetMessageRange.h"
 #include "Game/Samples/Hub/Network/IHubServer.h"
+#include "Game/Samples/Hub/Server/HubGroundItems.h"
 #include "Game/Samples/Hub/Server/HubProfileStore.h"
 #include "Game/Samples/Hub/Simulation/HubSimulation.h"
 
@@ -70,9 +71,10 @@ namespace sw
 
         /**
          * @brief 허브를 세우고 라우터에 답니다. @p storeSource 는 진행 저장소를 찾는 곳이다(맡길 때마다 묻는다 — 온라인 조립은 리로드 · 종료마다 다시 선다).
+         * @details 바닥의 아이템은 @p manager 의 씬에 선다 — 씬에 남은 떨군 것은 거두고 저장소의 것을 다시 세운다.
          * @return 규칙 · 관심 격자 · 복제 설정이 틀렸거나 라우터 등록이 겹치면 오류를 남기고 false 입니다(링크는 서지 않는다)
          */
-        [[nodiscard]] bool initialize( INetPeers& peers, NetMessageRouter& router, const HubRules& rules, const StreamingCellGridDef& gridDef, HubServiceStoreSource storeSource );
+        [[nodiscard]] bool initialize( INetPeers& peers, NetMessageRouter& router, const HubRules& rules, const StreamingCellGridDef& gridDef, HubServiceStoreSource storeSource, GameObjectManager& manager );
         /** @brief 접속한 모두의 진행을 저장소에 닿을 때까지 맡기고(`flushProfiles`) 라우터에서 뗍니다. 두 번 불러도 됩니다. */
         void shutdown() override;
         /**
@@ -94,6 +96,7 @@ namespace sw
         void                       collectAvatars( vector<HubAvatarSession>& outListSession ) const override;
         HubActionResult            moveAvatar( uint32 avatarID, const AbsolutePosition& position, StepSeconds stepSeconds, bool bRiding ) override { return _world.moveAvatar( avatarID, position, stepSeconds, bRiding ); }
         [[nodiscard]] Subscription registerEquipment( uint32 avatarID, int32 connectionID, CharacterEquipmentComponent& equipment ) override;
+        void                       updateGroundItems() override;
 
     private:
         friend struct HubServerLinkTestAccess; ///< 테스트만 비공개 멤버를 본다
@@ -144,6 +147,7 @@ namespace sw
             uint32                               _sentReportCount{ 0 };
             uint8                                _bOpened{ SW_FALSE };       ///< 저장된 가방을 읽었는지 확인했다
             uint8                                _bStatePending{ SW_FALSE }; ///< 주인이 아직 지금 가방을 받지 못했다
+            uint8                                _bUnreadable{ SW_FALSE };   ///< 저장된 가방을 읽지 못했다 — 다음 갱신이 접속을 끊는다
         };
 
         /** @brief 들인 접속 하나 — 세션 객체와 그 세션 대상 등록입니다. 등록이 뒤 멤버라 대상보다 먼저 내린다. */
@@ -152,6 +156,7 @@ namespace sw
             unique_ptr<HubPlayerController> _pAgent;
             Subscription                    _sessionTarget;
             PlayerBag                       _bag{};
+            uint8                           _bBagChanged{ SW_FALSE }; ///< 지난 바닥 맞춤 뒤에 가방이 바뀌었다 — 바닥이 바뀌었으면 함께 저장한다
         };
 
         /** @brief 읽힌 진행으로 아바타를 세우고 세션 대상으로 등록합니다. 그 사이 연결이 닫혔으면 버립니다. */
@@ -165,16 +170,25 @@ namespace sw
         void sendProgress( const HubPlayerController& agent );
         /**
          * @brief 폰의 가방이 바뀌었으면 아바타의 진행에 적고, 바뀐 상태와 명령 결과를 주인에게 보냅니다. 폰이 없거나 시작 전이면 마지막으로 적은 가방이 남습니다.
-         * @return 저장된 가방을 읽지 못했으면 오류를 남기고 false 입니다. 진행의 가방은 그대로 두므로 부르는 쪽이 접속을 끊는다
+         * @details 저장된 가방을 읽지 못했으면 오류를 남기고 진행의 가방을 그대로 둔다. 그 접속은 `update` 가 끊는다.
          */
-        [[nodiscard]] bool syncBag( int32 connectionID, AdmittedPlayer& player );
-        /** @brief 들인 모두의 가방을 맞추고, 저장된 가방을 읽지 못한 접속을 끊습니다. */
+        void syncBag( int32 connectionID, AdmittedPlayer& player );
+        /**
+         * @brief 들인 모두의 가방과 바닥을 맞춥니다. 바닥이 바뀌었으면 그 사이 가방이 바뀐 사람들의 진행과 함께 저장을 맡깁니다.
+         * @details 진행을 저장하는 길은 모두 이것을 먼저 부른다. 한 사람만 맞추면 그가 버린 것이 바닥 레코드에 들기 전에 진행만 저장된다.
+         */
         void syncBags();
+        /** @brief 들인 접속 가운데 계정 @p accountID 의 연결입니다. 없으면 음수입니다. */
+        int32 findConnection( uint64 accountID ) const;
+        /** @brief 들인 접속을 저장하고 끊습니다. */
+        void disconnectPlayer( int32 connectionID, NetLinger linger );
         /** @brief 그 연결이 월드에 새로 들어왔습니다 — 다음 맞춤이 가방을 처음부터 보냅니다. */
         void markBagPending( int32 connectionID );
         void saveAll();
-        /** @brief 끝난 저장소 일을 거두고 읽힌 진행의 연결을 들입니다. */
+        /** @brief 끝난 저장소 일을 거두고 읽힌 진행의 연결을 들입니다. 진 교환의 접속은 끊고 바닥을 다시 읽습니다. */
         void pollProfiles();
+        /** @brief 씬의 바닥을 거두고 저장소의 것을 다시 읽게 합니다. 읽은 것은 `updateGroundItems` 가 세운다. */
+        void reloadGround();
         /** @brief 복제 객체(아바타 · 놓인 것) 가운데 지난번 올린 값과 다른 것만 이번 틱 상태로 올립니다. */
         void publishNetObjects();
         /** @brief 복제 객체 하나를 올립니다. 지난번 올린 값과 같으면 아무것도 하지 않습니다. */
@@ -209,6 +223,8 @@ namespace sw
         vector<HubProfileLoad>                       _listLoadScratch;
         vector<uint8>                                _listStateScratch;
         NetMessageWriter                             _bagWriter;
+        HubGroundItems                               _groundItems;
+        optional<HubGroundRecord>                    _loadedGround;     ///< 읽혔고 아직 세우지 않은 바닥
         unordered_map<uint32, HubPublishedNetObject> _mapPublished;     ///< 복제 객체 id → 복제기에 마지막으로 올린 값
         vector<Subscription>                         _listSubscription; ///< 라우터 등록. 처리기들보다 뒤에 선언한다 — 먼저 풀린다
         HubServerStats                               _stats;
@@ -219,5 +235,7 @@ namespace sw
         INetPeers*                                   _pPeers;
         const NetMessageRouter*                      _pRouter; ///< 월드의 서버 시계(`getWorldClock`)를 읽는다. 서 있는 동안만 있다
         Countdown                                    _autosaveTimer;
+        uint8                                        _bGroundReady;   ///< 저장소의 바닥이 씬에 섰다 — 그 뒤부터 바닥의 변화를 저장한다
+        uint8                                        _bGroundLoadDue; ///< 저장소가 서면 바닥 읽기를 맡긴다
     };
 } // namespace sw

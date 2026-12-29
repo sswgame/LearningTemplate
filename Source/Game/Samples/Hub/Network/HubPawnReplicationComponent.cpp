@@ -235,6 +235,7 @@ namespace sw
         if ( hub.findServer() == nullptr )
             return;
         syncServerPawnList( manager, hub );
+        hub.findServer()->updateGroundItems();
         syncServerMountList( manager );
         _session.getServer().accumulateInputBudget( seconds );
         // 월드의 서버 시계가 지난 이 컴포넌트의 틱을 차례로 돈다 — 번호를 따로 세지 않는다. 바닥의 자세도 같은 시계다.

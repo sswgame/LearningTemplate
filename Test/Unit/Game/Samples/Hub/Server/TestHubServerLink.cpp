@@ -1,11 +1,16 @@
+#define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
 #include "pch.h"
 
 #include "Core/Container/unordered_map.h"
+#include "Core/File/FileUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
@@ -13,13 +18,17 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterEquipmentComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/PickupComponent.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
+#include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
+#include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Samples/Hub/Server/HubServerLink.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/NetConnectionState.h"
 #include "Foundation/Reflection/ReflectedValue.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabaseTestAccess.h"
@@ -67,6 +76,7 @@ namespace
         return test::ReflectedFieldRead::readReference<RemoteCallStats>( test::ReflectedFieldRead::readReference<RemoteCallServer>( server, "_remoteCalls" ), "_stats" );
     }
 
+    constexpr uint64 kTestServerID   = 3;
     constexpr uint32 kNearCreatureID = HubSimulation::kPlacementIDBase + 0;
     constexpr uint32 kSideCreatureID = HubSimulation::kPlacementIDBase + 1;
 
@@ -134,8 +144,8 @@ namespace
     /** @brief 진행 저장소를 찾는 곳입니다 — 테스트는 늘 같은 메모리 저장소를 돌려준다(전용 서버는 온라인 조립 저장소를 맡길 때마다 찾는다). */
     HubServiceStoreSource makeStoreSource( ServiceStore& store )
     {
-        return SW_DELEGATE_LAMBDA( HubServiceStoreSource, [&store]() -> ServiceStore*
-        { return &store; } );
+        return SW_DELEGATE_LAMBDA( HubServiceStoreSource, [&store]() -> HubServiceStorage
+        { return HubServiceStorage{ &store, kTestServerID }; } );
     }
 
     StreamingCellGridDef makeHubLinkTestGrid()
@@ -156,6 +166,7 @@ namespace
         unique_ptr<HubAccountPeers> _pServerPeersOwner;
         NetMessageRouter            _serverRouter;
         NetMessageRouter            _arrClientRouter[2];
+        GameObjectManager           _emptyScene; ///< 바닥에 아무것도 없는 씬. 가방을 다루는 테스트는 `HubBagTestWorld` 의 씬을 넘긴다
         HubServerLink               _server;
         HubClientLink               _arrClient[2];
         int32                       _clientCount{ 0 };
@@ -181,9 +192,10 @@ namespace
             _serverRouter.openWorld( *_pServerPeers, 0 ); // 클라이언트는 알림을 받고 같은 씬(0)으로 들어온다
         }
 
-        [[nodiscard]] bool startServer( HubServerLink& server )
+        [[nodiscard]] bool startServer( HubServerLink& server ) { return startServer( server, _emptyScene ); }
+        [[nodiscard]] bool startServer( HubServerLink& server, GameObjectManager& scene )
         {
-            return server.initialize( *_pServerPeers, _serverRouter, makeHubLinkTestRules(), makeHubLinkTestGrid(), makeStoreSource( _store ) );
+            return server.initialize( *_pServerPeers, _serverRouter, makeHubLinkTestRules(), makeHubLinkTestGrid(), makeStoreSource( _store ), scene );
         }
 
         int32 getConnectionID( int32 clientIndex ) { return _cluster.getClient( clientIndex ).getClientIndex().value(); }
@@ -198,6 +210,7 @@ namespace
                 (void)_serverRouter.poll( *_pServerPeers );
                 (void)_store.pollCompletions(); // 전용 서버에서는 온라인 조립이 거둔다
                 server.update( 1.0f / 60.0f );
+                server.updateGroundItems(); // 게임에서는 폰 복제가 틱 뒤에 부른다
                 for ( int32 index = 0; index < _clientCount; ++index )
                 {
                     (void)_arrClientRouter[index].poll( _cluster.getClient( index ) );
@@ -252,6 +265,62 @@ namespace
     };
 
     const hashed_string kPotion{ "potion" };
+
+    constexpr const utf8* kPickupPrefab = "<Prefab formatVersion=\"0\" name=\"Pickup\"><GameObject _schemaVersion=\"0\" _name=\"Pickup\" _bActive=\"true\"><_listComponent>"
+                                          "<SceneComponent _localID=\"21\" _componentName=\"SceneComponent\" _bActive=\"true\" />"
+                                          "<PickupComponent _localID=\"22\" _componentName=\"PickupComponent\" _bActive=\"true\" />"
+                                          "</_listComponent></GameObject></Prefab>";
+
+    /** @brief 계정 1000 의 폰이 물약 세 개를 들고 선 서버입니다. 물약은 저장소에도 있습니다. */
+    struct HubGroundTestServer
+    {
+        test::ScopedScratchDomain    _domain;
+        HubLinkTestFixture           _fixture{ 1 };
+        HubBagTestWorld              _world;
+        CharacterEquipmentComponent* _pPawn{ nullptr };
+
+        HubGroundTestServer()
+        {
+            SW_REQUIRE_TRUE( FileUtil::writeFile( _domain.makeDiskPath( "pickup.prefab.xml" ), string( kPickupPrefab ) ).has_value() );
+            SW_REQUIRE_TRUE( _fixture.startServer( _fixture._server, *_world._pManager ) );
+            _fixture.run( _fixture._server, 0.5f );
+            _pPawn = &makePawn( "Pawn", _fixture._server );
+            SW_REQUIRE_TRUE( _pPawn->receiveItem( kPotion, 3 ) == ItemGrantResult::Granted );
+            _fixture._server.flushProfiles();
+        }
+        ~HubGroundTestServer() { _fixture._server.shutdown(); } // 서버가 씬보다 먼저 내려간다
+
+        CharacterEquipmentComponent& makePawn( const utf8* pName, HubServerLink& server )
+        {
+            CharacterEquipmentComponent& pawn = _world.makeEquipment( pName );
+            pawn.getOwner().addComponent<SceneComponent>();
+            test::ReflectedFieldRead::edit<AssetRef<PrefabAsset>>( pawn, "_pickupPrefab" ) = AssetRef<PrefabAsset>( test::ScopedScratchDomain::makeID( "pickup.prefab.xml" ).str() );
+            pawn.holdRemoteTarget( server.registerEquipment( _fixture._arrClient[0].getPlayerController()._avatarID, _fixture.getConnectionID( 0 ), pawn ) );
+            return pawn;
+        }
+
+        /** @brief 씬 바닥에 놓인 물약 수입니다. */
+        int32 countGroundPotions()
+        {
+            int32 potionCount = 0;
+            for ( const PickupComponent* const pPickup : _world._pManager->getComponentRegistry().getAll<PickupComponent>() )
+            {
+                if ( pPickup->getOwner().isDestroyed() == false )
+                    potionCount += pPickup->getItem()._count;
+            }
+            return potionCount;
+        }
+
+        /** @brief 저장소에 있는 이 서버의 바닥입니다. */
+        HubGroundRecord readStoredGround( uint64* pOutVersion = nullptr )
+        {
+            HubGroundRecord record;
+            (void)HubProfileStore::getGroundTable().read( _fixture._database, kGroundKey, record, pOutVersion );
+            return record;
+        }
+
+        static constexpr const utf8* kGroundKey = "0000000000000003"; ///< `kTestServerID`
+    };
 } // namespace
 
 /** @brief [HubNetSessionTest] 계정으로 든 아바타가 반사 함수 호출로 짐승을 쓰러뜨리고, 서버가 판정한 결과 · 진행 · MMO 복제가 클라이언트에 온다. */
@@ -354,8 +423,9 @@ SW_TEST_CASE( HubNetSessionTest, ProfilesReachTheStoreBeforeItStops )
     HubLinkTestFixture fixture( 1 );
     ServiceStore*  pStore = &fixture._store;
     SW_REQUIRE_TRUE( fixture._server.initialize( *fixture._pServerPeers, fixture._serverRouter, makeHubLinkTestRules(), makeHubLinkTestGrid(),
-                                             SW_DELEGATE_LAMBDA( HubServiceStoreSource, [&pStore]() -> ServiceStore*
-    { return pStore; } ) ) );
+                                             SW_DELEGATE_LAMBDA( HubServiceStoreSource, [&pStore]() -> HubServiceStorage
+    { return HubServiceStorage{ pStore, kTestServerID }; } ),
+                                             fixture._emptyScene ) );
     fixture.run( fixture._server, 0.5f );
     const uint32 avatarID = fixture._arrClient[0].getPlayerController()._avatarID;
     SW_REQUIRE_TRUE( avatarID != 0u );
@@ -466,7 +536,9 @@ SW_TEST_CASE( HubNetSessionTest, AccountClosedWhileLoadingIsForgotten )
     SW_REQUIRE_EQUAL( 1, HubServerLinkTestAccess::getProfiles( fixture._server ).getPendingCount() );
     HubServerLinkTestAccess::onConnectionClosed( fixture._server, fixture.getConnectionID( 0 ), NetDisconnectReason::Remote );
     (void)fixture._store.pollCompletions();
-    fixture._server.update( 1.0f / 60.0f ); // 늦게 온 읽기는 들일 연결이 없다
+    fixture._server.update( 1.0f / 60.0f ); // 늦게 온 읽기는 들일 연결이 없다. 바닥 읽기를 맡긴다
+    (void)fixture._store.pollCompletions();
+    fixture._server.update( 1.0f / 60.0f );
     SW_EXPECT_EQUAL( 0, HubServerLinkTestAccess::getProfiles( fixture._server ).getPendingCount() );
     SW_EXPECT_EQUAL( 0, HubServerLinkTestAccess::getOnlineCount( fixture._server ) );
     SW_EXPECT_EQUAL( size_t{ 0 }, HubProfileStoreTestAccess::getKnownAccountCount( HubServerLinkTestAccess::getProfiles( fixture._server ) ) );
@@ -722,6 +794,99 @@ SW_TEST_CASE( HubNetSessionTest, UnreadableBagIsKeptAndTheSessionEnds )
     reader.poll( listLoad );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listLoad.size() );
     SW_EXPECT_TRUE( listLoad[0]._profile._bag == broken );
+}
+
+/** @brief [HubNetSessionTest] 버린 아이템은 버린 사람의 진행과 한 트랜잭션으로 저장되고, 서버를 다시 세우면 바닥에 다시 선다. 주우면 레코드에서도 사라진다 */
+SW_TEST_CASE( HubNetSessionTest, DroppedItemIsSavedWithTheBagAndSurvivesRestart )
+{
+    HubGroundTestServer test;
+    const uint64        commitCount = MemoryServiceDatabaseTestAccess::getCommitCount( test._fixture._database );
+    SW_REQUIRE_TRUE( test._pPawn->dropItem( 0, 3 ) == InventoryCommandResult::Ok );
+    SW_REQUIRE_EQUAL( 3, test.countGroundPotions() );
+    test._fixture.run( test._fixture._server, 0.1f );
+    SW_EXPECT_EQUAL( commitCount + 1, MemoryServiceDatabaseTestAccess::getCommitCount( test._fixture._database ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, test.readStoredGround()._listItem.size() );
+
+    // 같은 씬에서 서버만 다시 선다 — 씬에 남은 것과 레코드가 겹치지 않는다
+    test._fixture._server.shutdown();
+    test._pPawn->holdRemoteTarget( Subscription{} );
+    HubServerLink restarted;
+    SW_REQUIRE_TRUE( test._fixture.startServer( restarted, *test._world._pManager ) );
+    SW_EXPECT_EQUAL( 0, test.countGroundPotions() );
+    test._fixture.run( restarted, 0.5f );
+    SW_EXPECT_EQUAL( 3, test.countGroundPotions() );
+    CharacterEquipmentComponent& pawn = test.makePawn( "Again", restarted );
+    SW_EXPECT_EQUAL( 0, pawn.countBagItem( kPotion ) );
+
+    PickupComponent* pPickup = nullptr;
+    for ( PickupComponent* const pFound : test._world._pManager->getComponentRegistry().getAll<PickupComponent>() )
+    {
+        if ( pFound->getOwner().isDestroyed() == false )
+            pPickup = pFound;
+    }
+    SW_REQUIRE_NOT_NULL( pPickup );
+    test._fixture.run( restarted, 0.1f );
+    SW_REQUIRE_TRUE( pawn.pickUpItem( pPickup->getOwner().getName().view() ) == InventoryCommandResult::Ok );
+    test._fixture.run( restarted, 0.1f );
+    SW_EXPECT_EQUAL( 3, pawn.countBagItem( kPotion ) );
+    SW_EXPECT_TRUE( test.readStoredGround()._listItem.empty() );
+    restarted.shutdown();
+}
+
+/** @brief [HubNetSessionTest] 버리기의 저장이 지면 바닥의 것을 거두고 그 사람을 끊는다 — 저장된 가방의 물약이 바닥과 함께 둘이 되지 않는다 */
+SW_TEST_CASE( HubNetSessionTest, FailedDropReturnsToTheStoredBag )
+{
+    HubGroundTestServer test;
+    const int32         connectionID = test._fixture.getConnectionID( 0 );
+    MemoryServiceDatabaseTestAccess::armFault( test._fixture._database, ServiceStoreFault::RejectCommit );
+    SW_EXPECT_LOG( "Hub.GroundSaveFailed" );
+    SW_EXPECT_LOG( "Hub.ProfileSaveUnread" );
+    SW_REQUIRE_TRUE( test._pPawn->dropItem( 0, 3 ) == InventoryCommandResult::Ok );
+    for ( int32 step = 0; step < 8; ++step )
+    {
+        test._fixture._cluster.step();
+        (void)test._fixture._serverRouter.poll( *test._fixture._pServerPeers ); // 서버만 — 끊긴 클라이언트 쪽 사건은 이 테스트가 보지 않는다
+        (void)test._fixture._store.pollCompletions();
+        test._fixture._server.update( 1.0f / 60.0f );
+        test._fixture._server.updateGroundItems();
+    }
+    SW_EXPECT_EQUAL( 0, test.countGroundPotions() );
+    SW_EXPECT_TRUE( test.readStoredGround()._listItem.empty() );
+    SW_EXPECT_EQUAL( 0, HubServerLinkTestAccess::getOnlineCount( test._fixture._server ) );
+    SW_EXPECT_TRUE( test._fixture._cluster.getServer().getConnectionState( connectionID ) != NetConnectionState::Connected );
+
+    vector<HubProfileLoad> listLoad;
+    HubProfileStore        reader;
+    reader.linkStoreSource( makeStoreSource( test._fixture._store ) );
+    reader.requestLoad( 1000 );
+    (void)test._fixture._store.pollCompletions();
+    reader.poll( listLoad );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listLoad.size() );
+    CharacterEquipmentComponent& stored = test._world.makeEquipment( "Stored" );
+    stored.getDeferredStateRestore().receive( stored, std::move( listLoad[0]._profile._bag ) );
+    SW_EXPECT_EQUAL( 3, stored.countBagItem( kPotion ) );
+}
+
+/** @brief [HubNetSessionTest] 수명이 지난 바닥의 아이템은 서버가 다시 서도 남지 않고 레코드에서도 빠진다 */
+SW_TEST_CASE( HubNetSessionTest, ExpiredGroundItemIsRemoved )
+{
+    HubGroundTestServer test;
+    SW_REQUIRE_TRUE( test._pPawn->dropItem( 0, 3 ) == InventoryCommandResult::Ok );
+    test._fixture._server.shutdown();
+    uint64          version = 0;
+    HubGroundRecord ground  = test.readStoredGround( &version );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, ground._listItem.size() ); // 내리며 저장했다
+    ground._listItem[0]._dropped = UnixMilliseconds{ 1 };
+    ServiceTransaction transaction;
+    transaction.put( HubProfileStore::getGroundTable(), HubGroundTestServer::kGroundKey, ground, version );
+    SW_REQUIRE_TRUE( ServiceCommitRunner::commitOnce( test._fixture._database, transaction ) == ServiceStoreResult::Ok );
+
+    HubServerLink restarted;
+    SW_REQUIRE_TRUE( test._fixture.startServer( restarted, *test._world._pManager ) );
+    test._fixture.run( restarted, 0.5f );
+    SW_EXPECT_EQUAL( 0, test.countGroundPotions() );
+    SW_EXPECT_TRUE( test.readStoredGround()._listItem.empty() );
+    restarted.shutdown();
 }
 
 /** @brief [HubNetSessionTest] 주인에게 보내는 상태에는 강화 난수가 없다. 시드가 다른 두 가방의 저장 바이트는 다르고 보내는 바이트는 같다 */

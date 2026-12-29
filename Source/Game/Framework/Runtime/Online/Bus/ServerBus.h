@@ -15,6 +15,8 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
+#include "Game/Framework/Runtime/Online/Service/OnlineServerKitName.h"
+
 namespace sw
 {
     template <typename T>
@@ -110,6 +112,8 @@ namespace sw
     class ServerBus final
     {
     public:
+        static constexpr const utf8* kProviderKit = OnlineServerKitName::kBase; ///< 전용 서버의 게임 모듈이 서버 id 를 받는 길(`ServerKitDependencies`)
+
         ServerBus( IServerBusTransport& transport, ServerBusReadLog& readLog )
             : _pTransport{ &transport }
             , _readLog{ readLog }
