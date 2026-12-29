@@ -191,18 +191,16 @@ namespace sw::editor
          * @brief UI 쪽 — 명령 표에 없는 씬 편집(계층 끌어 놓기 · 이름 칸 확정 · 만들기 · 컴포넌트 더하기)을 게임 스레드에 넘깁니다. `request` 의 씬 명령과 같은 줄에 요청 순서대로 선다.
          * @details @p edit 는 거래 구간(`EditorTransaction`) 하나를 받아 씬을 바꾼다. 값만 붙잡는다 — 오브젝트는 id 로, 이름 · 경로는 문자열 사본으로(포인터 · 참조를 붙잡으면 실행 프레임에 낡는다).
          *          실행할 때 대상이 사라졌으면 아무것도 하지 않아야 한다. 언리얼 Slate 가 게임 스레드에 넘기는 편집과 같은 자리다.
-         */
-        void requestSceneEdit( const Delegate<void( EditorTransaction& )>& edit );
-        /**
-         * @brief 값만 붙잡는 람다 @p edit 를 위 `Delegate` 로 감싸 넘깁니다(뷰모델마다 같은 감싸개를 따로 두지 않는다).
-         * @details 캡처(목록 · 글 · 경로)가 델리게이트 인라인 버퍼를 넘을 수 있어 사본 하나를 힙에 두고 나눠 쥔다. 사용자 조작마다 한 번이라 할당 비용은 무시한다.
+         *          캡처(목록 · 글 · 경로)가 델리게이트 인라인 버퍼를 넘을 수 있어 람다를 힙에 하나 두고 나눠 쥔다 — 부르는 쪽은 `shared_ptr` 로 묶지 않고 값을 그대로 붙잡는다.
          */
         template <typename TEdit>
-        void requestSceneEdit( const TEdit& edit )
+        void requestSceneEdit( TEdit&& edit )
         {
-            const shared_ptr<const TEdit> pEdit = make_shared<const TEdit>( edit );
-            requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [pEdit]( EditorTransaction& transaction )
-            { ( *pEdit )( transaction ); } ) );
+            using TSharedEdit                         = const std::decay_t<TEdit>;
+            const shared_ptr<TSharedEdit> pSharedEdit = make_shared<TSharedEdit>( std::forward<TEdit>( edit ) );
+            _requestedQueue.push( RequestedCommand{ string{}, EditorCommandTarget{}, SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [pSharedEdit]( EditorTransaction& transaction )
+            { ( *pSharedEdit )( transaction ); } ),
+                                                    {} } );
         }
         /**
          * @brief UI 쪽 — 되돌리기 스택 움직임(History 창의 그 시점으로 가기 · 기록 지우기)을 게임 스레드에 넘깁니다. 씬 편집과 같은 줄에 요청 순서대로 서고, 거래를 열지 않는다

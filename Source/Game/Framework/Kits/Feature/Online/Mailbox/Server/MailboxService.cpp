@@ -190,7 +190,8 @@ namespace sw
     void MailboxService::shutdown()
     {
         _store.flushUntilIdle( [this]
-        { return isIdle(); } );
+        { return isIdle(); }, []
+        { return 0; } );
         _calls.abandonAll();
         setReady( false );       // 저장소를 놓은 뒤 온 요청이 빈 저장소로 가지 않게 한다
         _presenceFinds.unlink(); // 기다리던 찾기의 알림을 잃는다. 우편은 목록에 있다

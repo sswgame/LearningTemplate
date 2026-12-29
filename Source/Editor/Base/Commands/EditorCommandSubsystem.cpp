@@ -311,13 +311,6 @@ namespace sw::editor
         return true;
     }
 
-    void EditorCommandSubsystem::requestSceneEdit( const Delegate<void( EditorTransaction& )>& edit )
-    {
-        if ( edit.isBound() == false )
-            return;
-        _requestedQueue.push( RequestedCommand{ string{}, EditorCommandTarget{}, edit, {} } );
-    }
-
     void EditorCommandSubsystem::requestHistoryMove( const Delegate<void()>& move )
     {
         if ( move.isBound() == false )

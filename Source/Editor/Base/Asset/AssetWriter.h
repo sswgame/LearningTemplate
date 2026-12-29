@@ -132,8 +132,6 @@ namespace sw::editor
         /** @brief @p path 가 기준과 다른 내용이면 true 입니다(밖에서 바뀜). 기준이 없거나 파일이 없으면 false 입니다 — 알리지 않는다. */
         [[nodiscard]] bool isChangedOnDisk( const DiskPath& path ) const;
 
-        /** @brief @p path 하나를 써도 되는지 봅니다(`validateSave( span )`). */
-        [[nodiscard]] bool validateSave( const DiskPath& path );
         /**
          * @brief @p listPath 를 모두 써도 되는지 봅니다(여러 파일을 쓰는 저장은 첫 파일을 쓰기 전에 부른다). 안 되면 알림 · 경고 로그를 남기고 false 입니다.
          * @return 써도 되면 true 입니다. 밖에서 바뀌어 거절한 내용 그대로 다시 물으면 true 입니다.

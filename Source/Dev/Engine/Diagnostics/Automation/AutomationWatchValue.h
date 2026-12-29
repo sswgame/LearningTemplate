@@ -38,19 +38,13 @@ namespace sw
         bool    _bText{ false };
 
         const string& getText() const { return _text; }
-        void          setNumber( float64 number )
-        {
-            _number = number;
-            _bText  = false;
-        }
-        /** @brief 정수 · bool 은 부르는 쪽이 `float64` 로 바꾸지 않고 그대로 넘긴다(`setNumber( count )`, `setNumber( bPlaying )`). */
-        template <typename T, std::enable_if_t<std::is_integral_v<T>, int> = 0>
+        /** @brief 수 · bool 을 `float64` 로 담습니다(`setNumber( count )`, `setNumber( bPlaying )`). 열거는 `setEnum` 이 받는다 — 번호는 열거자가 끼면 밀린다. */
+        template <typename T, std::enable_if_t<std::is_arithmetic_v<T>, int> = 0>
         void setNumber( T number )
         {
-            setNumber( static_cast<float64>( number ) );
+            _number = static_cast<float64>( number );
+            _bText  = false;
         }
-        template <typename E, std::enable_if_t<std::is_enum_v<E>, int> = 0>
-        void setNumber( E ) = delete; // 열거는 setEnum — 번호는 열거자가 끼면 밀린다
         void setText( string_view text )
         {
             if ( LocalizedMessage::isMessage( text ) )

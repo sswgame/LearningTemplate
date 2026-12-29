@@ -292,9 +292,10 @@ SW_TEST_CASE( ModuleHotReloadLogicTest, ShadowCopyRefusesFileWithoutDigest )
     SW_EXPECT_EQUAL( content.size(), bytes.size() );
     SW_EXPECT_FALSE( ModuleShadowCopyTestAccess::shouldRejectDelayImports( "NotAModule", original.str(), bytes ) ); // PE 가 아니면 지연 import 표도 없다
 
-    ModuleShadowCopy::removeArtifacts( AbsolutePath{} );
+    const AbsolutePath emptyPath{};
+    ModuleShadowCopy::removeArtifacts( span<const AbsolutePath>( &emptyPath, 1 ) );
     SW_EXPECT_TRUE( FileUtil::exists( original ) );
-    ModuleShadowCopy::removeArtifacts( original );
+    ModuleShadowCopy::removeArtifacts( span<const AbsolutePath>( &original, 1 ) );
     SW_EXPECT_FALSE( FileUtil::exists( original ) );
 }
 
@@ -316,7 +317,7 @@ SW_TEST_CASE( ModuleHotReloadLogicTest, ShadowCopyCopiesDebugSymbolsOnlyWhenAske
         SW_REQUIRE_TRUE( ModuleShadowCopy::writeShadowCopy( params, serials, name, shadowPath ) );
         SW_EXPECT_TRUE( FileUtil::exists( shadowPath ) );
         SW_EXPECT_EQUAL( bCopyDebugSymbols && bHasSymbols, FileUtil::exists( ModuleShadowCopy::getDebugSymbolPath( shadowPath ) ) );
-        ModuleShadowCopy::removeArtifacts( shadowPath );
+        ModuleShadowCopy::removeArtifacts( span<const AbsolutePath>( &shadowPath, 1 ) );
     }
 }
 

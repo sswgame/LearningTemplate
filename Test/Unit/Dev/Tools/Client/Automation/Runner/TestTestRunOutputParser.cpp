@@ -28,8 +28,8 @@ SW_TEST_CASE( TestRunOutputParserTest, UnitTestArgumentsMatchTheRunner )
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( listArgument.size() ) );
     SW_EXPECT_TRUE( listArgument[0] == "-test" );
     SW_EXPECT_TRUE( listArgument[1] == "-test-filter=A.b,C.d" );
-    SW_EXPECT_TRUE( test::TestRunner::matchesFilter( "A.b,C.d", "C.d" ) ); // 패널이 만드는 모양을 실행기가 받는다
-    SW_EXPECT_FALSE( test::TestRunner::matchesFilter( "A.b,C.d", "C.e" ) );
+    SW_EXPECT_TRUE( test::TestRunner::matchesFilter( "A.b,C.d", "C.d", {} ) ); // 패널이 만드는 모양을 실행기가 받는다
+    SW_EXPECT_FALSE( test::TestRunner::matchesFilter( "A.b,C.d", "C.e", {} ) );
 }
 
 // 패널은 종료 코드 옆에 실행기의 끝 줄을 낸다 — 마지막 끝 줄을 고르고, 없으면 빈 글이다.

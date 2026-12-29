@@ -316,7 +316,7 @@ namespace sw::editor
         const string    sourceID     = pScene != nullptr ? pScene->getSourcePath() : string{};
         // 읽기 전용 검사는 쓰기와 같은 해석으로 푼 자리를 본다(R7). 소스가 없거나 못 풀면 SceneSubsystem 가 이유를 남기고 실패한다.
         const optional<DiskPath> targetPath = sourceID.empty() ? nullopt : editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( sourceID );
-        if ( targetPath.has_value() && editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().getSceneDocument().getWriter().validateSave( *targetPath ) == false )
+        if ( targetPath.has_value() && editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().getSceneDocument().getWriter().validateSave( span<const DiskPath>( &*targetPath, 1 ) ) == false )
             return false;
         return finishSave( sceneManager.saveActiveScene(), sourceID );
     }

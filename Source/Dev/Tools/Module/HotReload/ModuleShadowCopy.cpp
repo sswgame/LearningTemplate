@@ -211,7 +211,7 @@ namespace sw
         {
             inoutLibraryName._current = inoutLibraryName._loaded;
             SW_LOG_ERROR_ID( "ModuleHotReloadManager.FailedWriteShadowCopy", "Failed to write the shadow copy: %#", shadowPath.c_str() );
-            removeArtifacts( shadowPath );
+            removeArtifacts( span<const AbsolutePath>( &shadowPath, 1 ) );
             return false;
         }
         timings.mark( "write" );

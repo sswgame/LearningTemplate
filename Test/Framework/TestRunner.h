@@ -117,9 +117,7 @@ namespace sw::test
     class TestRunner
     {
     public:
-        /** @brief @p name(`스위트.케이스`)이 거르개에 맞는지입니다. */
-        [[nodiscard]] SW_API static bool matchesFilter( string_view filter, string_view name );
-        /** @brief 태그까지 봅니다 — 패턴 `[태그]` 는 @p tags(공백으로 가른 낱말) 가운데 하나와 같으면 맞는다(`-[태그]` 는 빼기). */
+        /** @brief @p name(`스위트.케이스`)이 거르개에 맞는지입니다. 패턴 `[태그]` 는 @p tags(공백으로 가른 낱말) 가운데 하나와 같으면 맞는다(`-[태그]` 는 빼기). */
         [[nodiscard]] SW_API static bool matchesFilter( string_view filter, string_view name, string_view tags );
         /**
          * @brief 거르개의 문법 오류입니다(맞으면 빈 글). 패턴은 이름 글자 · `.` · `*` · `?` · `/` 이거나 `[태그]` 이고 앞의 `-` 는 빼기다 — 그 밖의 글자(`:` · `;` · 공백)는 인자 오류다.
