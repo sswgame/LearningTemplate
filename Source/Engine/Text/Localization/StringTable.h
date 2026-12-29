@@ -9,7 +9,7 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/MemoryBlock.h"
-#include "Core/String/Name/NameHashIndex.h"
+#include "Core/String/Name/NameHashCollisionMap.h"
 #include "Core/String/Name/hashed_string.h"
 
 namespace sw
@@ -68,8 +68,8 @@ namespace sw
         void                           clear();
 
     private:
-        KeyHashFunction       _pKeyHash;
-        NameHashIndex<uint64> _index; ///< 공용 충돌 검사 색인(해시 → 처음 든 키 철자)
+        KeyHashFunction              _pKeyHash;
+        NameHashCollisionMap<uint64> _mapKeyHash; ///< 공용 충돌 검사 map(해시 → 처음 든 키 철자)
     };
 
     /**

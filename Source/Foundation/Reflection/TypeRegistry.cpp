@@ -384,7 +384,7 @@ namespace sw
         if ( key.empty() )
             return;
         // 같은 해시의 항목이 종류가 다르면(클래스 ↔ enum, 지운 이름) 이름이 같아도 충돌이다 — 예전에는 나중 등록이 조용히 이겼다.
-        const WireTypeEntry* const pExisting = _wireTypeNameIndex.find( key.getHash() );
+        const WireTypeEntry* const pExisting = _mapWireTypeName.find( key.getHash() );
         if ( pExisting != nullptr && pExisting->_category != category )
         {
             if ( inoutClash.empty() )
@@ -395,16 +395,16 @@ namespace sw
             }
             return;
         }
-        const expected<void> assigned = _wireTypeNameIndex.assign( key.view(), key.getHash(), WireTypeEntry{ wireName, category } );
+        const expected<void> assigned = _mapWireTypeName.assign( key.view(), key.getHash(), WireTypeEntry{ wireName, category } );
         if ( assigned.has_value() == false && inoutClash.empty() )
             inoutClash = string( assigned.error().detail() );
     }
 
     bool TypeRegistry::removeWireTypeNameLocked( const hashed_string& name, const WireTypeCategory category )
     {
-        const WireTypeEntry* const pExisting = _wireTypeNameIndex.find( name.getHash() );
+        const WireTypeEntry* const pExisting = _mapWireTypeName.find( name.getHash() );
         const bool                 bSameType = pExisting != nullptr && pExisting->_category == category;
-        return bSameType && _wireTypeNameIndex.erase( name.view(), name.getHash() );
+        return bSameType && _mapWireTypeName.erase( name.view(), name.getHash() );
     }
 
     void TypeRegistry::registerRetiredTypeName( const utf8* pRetiredName )
@@ -695,16 +695,16 @@ namespace sw
     void TypeRegistry::reportFieldNameHashClashes( const vector<TypeInfo*>& listType )
     {
         // 바이너리는 필드를 이름의 32 비트 해시로 싣고 상속 포함 목록에서 그 해시로 찾는다(`findPropertyIndexByNameHash`). 같은 해시의 두 이름은 저장된 값이
-        // 어느 필드로 읽힐지 정하지 못한다 — 공용 충돌 검사 색인으로 등록 때 오류로 바꾼다. 옛 이름(별칭)도 같은 해시 공간이다.
+        // 어느 필드로 읽힐지 정하지 못한다 — 공용 충돌 검사 map 으로 등록 때 오류로 바꾼다. 옛 이름(별칭)도 같은 해시 공간이다.
         for ( const TypeInfo* pType : listType )
         {
-            NameHashIndex<uint32> index;
-            string                clash;
-            const auto            assignName = [&index, &clash]( const hashed_string& name )
+            NameHashCollisionMap<uint32> mapPropertyName;
+            string                       clash;
+            const auto                   assignName = [&mapPropertyName, &clash]( const hashed_string& name )
             {
                 if ( name.empty() || clash.empty() == false )
                     return;
-                const expected<void> assigned = index.assign( name.view(), name.getHash() );
+                const expected<void> assigned = mapPropertyName.assign( name.view(), name.getHash() );
                 if ( assigned.has_value() == false )
                     clash = string( assigned.error().detail() );
             };
@@ -727,7 +727,7 @@ namespace sw
                 for ( const hashed_string& removed : pDeclaring->_listRemovedProperty )
                 {
                     const bool bCheckRemoved = removed.empty() == false && clash.empty();
-                    if ( bCheckRemoved && index.find( removed.getHash() ) != nullptr )
+                    if ( bCheckRemoved && mapPropertyName.find( removed.getHash() ) != nullptr )
                     {
                         StringBuilder<constant::buffer::kMax256> removedClash;
                         removedClash.appendFormat( "%# (a removed field) and a current field or alias", removed.c_str() );
@@ -1141,7 +1141,7 @@ namespace sw
     hashed_string TypeRegistry::findWireTypeNameByHash( const uint32 nameHash ) const
     {
         shared_lock<shared_mutex>  lock{ _mutex };
-        const WireTypeEntry* const pEntry = _wireTypeNameIndex.find( nameHash );
+        const WireTypeEntry* const pEntry = _mapWireTypeName.find( nameHash );
         return pEntry != nullptr ? pEntry->_name : hashed_string{};
     }
 

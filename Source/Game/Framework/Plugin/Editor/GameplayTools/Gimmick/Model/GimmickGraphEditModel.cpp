@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Hash/Hash.h"
-#include "Core/String/Name/NameHashIndex.h"
+#include "Core/String/Name/NameHashCollisionMap.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -545,17 +545,17 @@ namespace sw::editor
         exportDef( def, context );
         ValidationContext circuitIssues;
         (void)Gimmick::validate( def, *_pRegistry, circuitIssues );
-        NameHashIndex<uint32, uint32> graphIDIndex; // 노드 id 해시 → 그래프 번호
+        NameHashCollisionMap<uint32, uint32> mapNodeHashToGraphID; // 노드 id 해시 → 그래프 번호
         // 뒤에서부터 넣어 겹친 id 는 첫 노드가 남는다. 해시 충돌은 `Gimmick::validate` 가 이미 문제로 적었다.
         for ( size_t index = _listNode.size(); index > 0; --index )
         {
             const GimmickGraphNode& node = _listNode[index - 1];
-            (void)graphIDIndex.assign( node._id.view(), node._id.getHash(), node._graphID );
+            (void)mapNodeHashToGraphID.assign( node._id.view(), node._id.getHash(), node._graphID );
         }
         for ( const ValidationIssue& issue : circuitIssues.getIssues() )
         {
             // 회로 검증은 노드 id 의 해시를 출처로 적는다(0 은 회로 전체) — 그래프 번호로 바꾼다.
-            const uint32* pGraphID = issue._sourceID != 0 ? graphIDIndex.find( static_cast<uint32>( issue._sourceID ) ) : nullptr;
+            const uint32* pGraphID = issue._sourceID != 0 ? mapNodeHashToGraphID.find( static_cast<uint32>( issue._sourceID ) ) : nullptr;
             GimmickGraphEditModelInternal::addIssue( context, pGraphID != nullptr ? *pGraphID : kNoGraphID, issue._message );
         }
         for ( const GimmickWireDesc& orphan : _listOrphanWire )

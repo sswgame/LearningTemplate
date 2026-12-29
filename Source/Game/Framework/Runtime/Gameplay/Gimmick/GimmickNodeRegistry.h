@@ -13,7 +13,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/Registry/RegistrationList.h"
-#include "Core/String/Name/NameHashIndex.h"
+#include "Core/String/Name/NameHashCollisionMap.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/Subsystem.h"
 
@@ -225,8 +225,8 @@ namespace sw
 
     private:
         RegistrationList<GimmickNodeType> _registry; ///< 종류 이름 → 정의(목록이 소유, 대소문자 무시)
-        /// @brief 종류 이름의 32 비트 해시 색인입니다. 회로 상태가 종류를 그 해시로 적어(`GimmickNodeState::_type`) 같은 해시의 두 종류를 가리지 못한다 — 공용 충돌 검사 색인으로 등록에서 막는다.
-        NameHashIndex<uint32> _typeHashIndex;
+        /// @brief 종류 이름의 32 비트 해시 색인입니다. 회로 상태가 종류를 그 해시로 적어(`GimmickNodeState::_type`) 같은 해시의 두 종류를 가리지 못한다 — 공용 충돌 검사 map 으로 등록에서 막는다.
+        NameHashCollisionMap<uint32> _mapTypeName;
     };
 
     /**

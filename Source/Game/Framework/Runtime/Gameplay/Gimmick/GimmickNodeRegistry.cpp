@@ -817,14 +817,14 @@ namespace sw
 
     GimmickNodeRegistry::GimmickNodeRegistry()
         : _registry{ "GimmickNodeRegistry", RegistrationOrder::Insertion, TextCase::IgnoreCase }
-        , _typeHashIndex{}
+        , _mapTypeName{}
     {
     }
 
     void GimmickNodeRegistry::clear()
     {
         _registry.clear();
-        _typeHashIndex = NameHashIndex<uint32>{};
+        _mapTypeName = NameHashCollisionMap<uint32>{};
     }
 
     bool GimmickNodeRegistry::registerType( const GimmickNodeType& type )
@@ -840,7 +840,7 @@ namespace sw
         const bool bInvalidType   = bTooManyPorts || bTooManySlots || bBadAssetParam || type._pStep == nullptr;
         if ( bInvalidType )
             return false;
-        const expected<void> assigned = _typeHashIndex.assign( type._name.view(), type._name.getHash() );
+        const expected<void> assigned = _mapTypeName.assign( type._name.view(), type._name.getHash() );
         if ( assigned.has_value() == false )
         {
             SW_LOG_ERROR_ID( "Gimmick.NodeTypeHashClash", "Logic circuit node type names '%#' share a 32-bit name hash - circuit states record the type by that hash; rename one", assigned.error().detail() );

@@ -1,8 +1,8 @@
 /**
- * @file NameHashIndex.h
- * @brief 이름 해시를 저장 · 조회 키로 쓰는 표의 공용 충돌 검사 색인입니다(해시 → 처음 든 이름 철자 + 값).
+ * @file NameHashCollisionMap.h
+ * @brief 이름 해시를 저장 · 조회 키로 쓰는 표의 공용 충돌 검사 map 입니다(해시 → 처음 든 이름 철자 + 값).
  * @details 해시만 실리는 곳(바이너리 태그의 타입 · 필드 이름, 현지화 실행 표, 기믹 상태의 노드 id)은 같은 해시의 두 이름을 가리지 못해
- *          나중 것이 조용히 이기거나 먼저 찾은 것으로 읽는다. 그런 표는 이 색인으로만 넣는다 — 같은 해시에 다른 이름이 오면 오류이고 아무것도 바꾸지 않는다.
+ *          나중 것이 조용히 이기거나 먼저 찾은 것으로 읽는다. 그런 표는 이 map 으로만 넣는다 — 같은 해시에 다른 이름이 오면 오류이고 아무것도 바꾸지 않는다.
  *          언리얼 FName 과 Godot StringName 은 해시로 버킷만 고르고 이름 글(또는 풀 번호)로 같음을 가린다. 여기는 해시가 밖으로 나가므로
  *          표를 지을 때 이름 글을 한 번 비교해 충돌을 등록 오류로 바꾼다. 같음은 `hashed_string` 처럼 대소문자를 무시한다(해시가 대소문자를 무시하므로).
  */
@@ -16,19 +16,19 @@
 
 namespace sw
 {
-    /** @brief 값 없이 충돌 검사만 하는 색인의 값 자리입니다(`<variant>` 의 monostate 를 끌어오지 않는다). */
-    struct NameHashIndexNoValue
+    /** @brief 값 없이 충돌 검사만 하는 map 의 값 자리입니다(`<variant>` 의 monostate 를 끌어오지 않는다). */
+    struct NameHashCollisionMapNoValue
     {
     };
 
     /**
-     * @class NameHashIndex
+     * @class NameHashCollisionMap
      * @brief 해시 → (이름, 값) 표입니다. 같은 이름(대소문자 무시)은 값을 바꾸고, 같은 해시의 다른 이름은 `AlreadyExists` 오류입니다.
      * @tparam HashT 해시 형식(`uint32` · `uint64`)
-     * @tparam ValueT 해시로 찾을 값. 검사만 하면 `NameHashIndexNoValue` 다.
+     * @tparam ValueT 해시로 찾을 값. 검사만 하면 `NameHashCollisionMapNoValue` 다.
      */
-    template <typename HashT, typename ValueT = NameHashIndexNoValue>
-    class NameHashIndex
+    template <typename HashT, typename ValueT = NameHashCollisionMapNoValue>
+    class NameHashCollisionMap
     {
     public:
         /**

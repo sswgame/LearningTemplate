@@ -12895,6 +12895,8 @@
     "SpinLock": "spin_lock — std 모양 잠금(mutex · shared_mutex)과 같은 snake_case 이름",
     "DeclaredNameAccess": "Access — DeclaredName<TName, TRegistry> 의 내부 형식(이름 형식을 거쳐 TagID::Access). reapply 하지 않는다(꼴이 바뀐다)",
     "DeclaredNameResult": "DeclareResult — DeclaredName<TName, TRegistry> 의 내부 형식(DeclaredNameResult<TagID> → TagID::DeclareResult). reapply 하지 않는다(꼴이 바뀐다)",
+    "NameHashIndex": "NameHashCollisionMap — 해시 충돌을 검사하는 map 임을 이름이 말한다(사용자 결정 2026-12-30)",
+    "NameHashIndexNoValue": "NameHashCollisionMapNoValue — NameHashCollisionMap 의 값 없는 자리(2026-12-30)",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }
