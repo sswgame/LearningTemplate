@@ -47,13 +47,6 @@ namespace sw
         Failed,   ///< 래스터화 실패나 글리프가 아틀라스 페이지보다 크다(다시 불러도 같은 결과다)
     };
 
-    /** @brief `GlyphCache::getOrCreateGlyph` 의 결과입니다. */
-    struct GlyphLookup
-    {
-        const CachedGlyph* _pGlyph{ nullptr };                   ///< `Ready` 일 때만 있습니다.
-        GlyphLookupStatus  _status{ GlyphLookupStatus::Failed }; ///< 결과 상태입니다.
-    };
-
     /**
      * @class GlyphCache
      * @brief 글리프 캐시입니다. `FontSubsystem` 이 하나 듭니다(`getGlyphCache()`).
@@ -61,6 +54,13 @@ namespace sw
     class SW_API GlyphCache
     {
     public:
+        /** @brief `GlyphCache::getOrCreateGlyph` 의 결과입니다. */
+        struct Lookup
+        {
+            const CachedGlyph* _pGlyph{ nullptr };                   ///< `Ready` 일 때만 있습니다.
+            GlyphLookupStatus  _status{ GlyphLookupStatus::Failed }; ///< 결과 상태입니다.
+        };
+
         /** @brief 글리프 표 · 아틀라스 페이지를 세는 용도입니다(`FontSubsystem` 과 같은 줄). 래스터화가 이 태그 구간에서 돈다 — 글자를 처음 그린 쪽(게임 · 에디터 · 디버그 글)의 용도로 잡히지 않는다. */
         static constexpr MemoryTag kMemoryTag = MemoryTag::UI;
 
@@ -89,12 +89,12 @@ namespace sw
          *          프레임의 첫 새 글리프는 예산이 0 보다 크면 늘 만든다(글리프 하나가 예산을 넘겨도 프레임마다 하나씩은 나아간다).
          *          돌려준 포인터는 다음 `getOrCreateGlyph` 까지만 유효하다(테이블이 늘어나면 위치가 옮겨진다).
          */
-        [[nodiscard]] GlyphLookup getOrCreateGlyph( FontFaceID face, uint32 glyphIndex, uint64 frameIndex );
+        [[nodiscard]] Lookup getOrCreateGlyph( FontFaceID face, uint32 glyphIndex, uint64 frameIndex );
         /**
          * @brief 만들거나 사용 표시를 하지 않고 찾기만 합니다. 표에 없으면 `Deferred` 입니다.
          * @details 캐시를 고치는 호출이 없는 동안 여러 스레드가 함께 부를 수 있다. 부르는 쪽은 앞서 `getOrCreateGlyph` 로 만들고 표시해 둔다.
          */
-        [[nodiscard]] GlyphLookup findGlyph( FontFaceID face, uint32 glyphIndex ) const;
+        [[nodiscard]] Lookup findGlyph( FontFaceID face, uint32 glyphIndex ) const;
         /**
          * @brief 한 프레임에 새 글리프를 만드는 데 쓸 수 있는 시간(나노초)입니다. 0 이면 제한이 없습니다(테스트 · 벤치).
          * @details 프레임은 `getOrCreateGlyph` 의 `frameIndex` 로 가른다. 값의 정본은 데이터이며 부르는 쪽(`UISubsystem`)이 `gv_uiGlyphRasterBudgetMicros` 에서 넣는다.
@@ -115,7 +115,7 @@ namespace sw
         /** @brief 테이블 키는 (면 << 32) | 글리프입니다. */
         static uint64 makeKey( FontFaceID face, uint32 glyphIndex ) { return ( static_cast<uint64>( face.getValue() ) << 32 ) | glyphIndex; }
         /** @brief 표에 없는 글리프를 래스터화해 아틀라스에 올리고 표에 넣습니다. 자리가 없으면 압축을 요청하고 `Deferred` 입니다. */
-        [[nodiscard]] GlyphLookup rasterizeAndAdd( FontFaceID face, uint32 glyphIndex, uint64 frameIndex );
+        [[nodiscard]] Lookup rasterizeAndAdd( FontFaceID face, uint32 glyphIndex, uint64 frameIndex );
         /** @brief 영역을 잡고, 자리가 없으면 글리프가 모두 최근이 아닌 가장 오래된 페이지를 통째로 비워 자리를 냅니다. 그런 페이지가 없으면 false 입니다. */
         [[nodiscard]] bool allocateOrEvictStalePage( uint32 width, uint32 height, uint64 frameIndex, GlyphAtlasRect& outRect );
         /** @brief 글리프가 @p frameIndex 기준 최근 `_retainFrameCount` 프레임 안에 쓰이지 않았는지 봅니다. */

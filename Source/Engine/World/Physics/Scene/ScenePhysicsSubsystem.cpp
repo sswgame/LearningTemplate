@@ -246,9 +246,9 @@ namespace sw
         }
     } // namespace
 
-    SW_SCENE_SUBSYSTEM( ScenePhysicsSubsystem, Physics, SceneFrameAccess::make( SceneDataTypeSet{ SceneDataType::Transform }, SceneDataTypeSet{}, SceneDataTypeSet{ SceneDataType::Structure } ) )
+    SW_SCENE_SUBSYSTEM( ScenePhysicsSubsystem, Physics, SceneFrameAccess::make( SceneFrameAccess::DataTypeSet{ SceneDataType::Transform }, SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{ SceneDataType::Structure } ) )
     // 나눠 줄 이벤트는 `ScenePhysicsSubsystem` 가 든다 — 이 서브시스템은 들고 있는 것이 없다.
-    SW_SCENE_SUBSYSTEM( ScenePhysicsEventsSubsystem, FlushPostPhysics, SceneFrameAccess::make( SceneDataTypeSet{ SceneDataType::Structure, SceneDataType::Transform, SceneDataType::AnimatorState, SceneDataType::Navigation }, SceneDataTypeSet{}, SceneDataTypeSet{} ) )
+    SW_SCENE_SUBSYSTEM( ScenePhysicsEventsSubsystem, FlushPostPhysics, SceneFrameAccess::make( SceneFrameAccess::DataTypeSet{ SceneDataType::Structure, SceneDataType::Transform, SceneDataType::AnimatorState, SceneDataType::Navigation }, SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{} ) )
 
     struct ScenePhysicsSubsystem::FloorTracking
     {
@@ -266,7 +266,7 @@ namespace sw
 
     struct ScenePhysicsSubsystem::ContactLog
     {
-        RingBuffer<PhysicsContactLogEntry, kContactLogCapacity> _listEntry{};
+        RingBuffer<ContactLogEntry, kContactLogCapacity> _listEntry{};
     };
 
     ScenePhysicsSubsystem::ScenePhysicsSubsystem( GameObjectManager& manager )
@@ -1375,7 +1375,7 @@ namespace sw
             if ( phase == PhysicsContactPhase::Stay )
                 return;
             _pContactLog->_listEntry.push(
-                PhysicsContactLogEntry{ _stepSerial, objectA, objectB, point, normal, impulse, phase, static_cast<uint8>( bOverlap ? SW_TRUE : SW_FALSE ), static_cast<uint8>( bIs2D ? SW_TRUE : SW_FALSE ) } );
+                ContactLogEntry{ _stepSerial, objectA, objectB, point, normal, impulse, phase, static_cast<uint8>( bOverlap ? SW_TRUE : SW_FALSE ), static_cast<uint8>( bIs2D ? SW_TRUE : SW_FALSE ) } );
         };
         // 겹침은 바디 쌍으로 나누지 않는다 — 추적기가 오브젝트 쌍으로 세어 아래에서 한 번에 낸다(트리거 계약: 몸이 여럿이어도 한 번, 이탈 먼저).
         const auto recordOverlap = [this]( uint64 objectA, uint64 objectB, PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB, bool bTriggerA, bool bTriggerB, bool bIs2D,
@@ -1470,10 +1470,10 @@ namespace sw
         return false;
     }
 
-    void ScenePhysicsSubsystem::collectContactLog( vector<PhysicsContactLogEntry>& outListEntry ) const
+    void ScenePhysicsSubsystem::collectContactLog( vector<ContactLogEntry>& outListEntry ) const
     {
         outListEntry.clear();
-        for ( const PhysicsContactLogEntry& entry : _pContactLog->_listEntry )
+        for ( const ContactLogEntry& entry : _pContactLog->_listEntry )
         {
             outListEntry.push_back( entry );
         }

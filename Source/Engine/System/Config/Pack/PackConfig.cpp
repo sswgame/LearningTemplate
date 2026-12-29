@@ -153,7 +153,7 @@ namespace sw
         {
             SW_LOG_ERROR_ID( "PackEntryStorageRule.CompressedTextureEntry", "Pack: '%#' would be block-compressed - mip streaming reads texture ranges; add '.dds' to the stored extensions",
                              relativePath );
-            return unexpected( Error{ ErrorType::InvalidArgument, "a range-read texture must be stored uncompressed", relativePath } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "a range-read texture must be stored uncompressed", relativePath } );
         }
         return PackEntryStorage::Blocks;
     }

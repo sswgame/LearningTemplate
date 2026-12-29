@@ -29,7 +29,7 @@ namespace sw
         /// @brief 뷰 패스 쌍이 쓰는 슬롯의 끝(미포함) = 프레임 패스 쌍의 첫 슬롯입니다.
         static constexpr uint32 kPassSlotEnd        = kTimedPassCapacity * 2u;
         static constexpr uint32 kFramePassSlotBegin = kPassSlotEnd;
-        // 비동기 묶음은 프레임 그래프에 최대 하나이고(`RenderGraphQueueStep`) 조각 사이는 그 포크와 조인 둘이다. 넘는 것은 빼지 않고 비용으로 센다.
+        // 비동기 묶음은 프레임 그래프에 최대 하나이고(`RenderGraph::QueueStep`) 조각 사이는 그 포크와 조인 둘이다. 넘는 것은 빼지 않고 비용으로 센다.
         static constexpr uint32 kQueueGapCapacity   = 2;
         static constexpr uint32 kAsyncSpanCapacity  = 1;
         static constexpr uint32 kAsyncSpanSlotBegin = kFrameEnd - kAsyncSpanCapacity * 2u;

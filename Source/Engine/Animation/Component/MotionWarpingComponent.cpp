@@ -20,12 +20,12 @@ namespace sw
         constexpr float32 kMinRemainingWarpTime = 1.0e-5f;
     } // namespace
 
-    MotionWarpingRootMotionModifier::MotionWarpingRootMotionModifier( MotionWarpingComponent& owner )
+    MotionWarpingComponent::RootMotionModifier::RootMotionModifier( MotionWarpingComponent& owner )
         : _owner{ owner }
     {
     }
 
-    void MotionWarpingRootMotionModifier::modifyRootMotion( const SkeletalAnimatorComponent& animator, RootMotionFrame& inoutFrame )
+    void MotionWarpingComponent::RootMotionModifier::modifyRootMotion( const SkeletalAnimatorComponent& animator, RootMotionFrame& inoutFrame )
     {
         _owner.warpRootMotion( animator, inoutFrame );
     }
@@ -73,18 +73,18 @@ namespace sw
 
     void MotionWarpingComponent::setWarpTarget( const hashed_string& name, const float3& position, float32 yaw )
     {
-        if ( MotionWarpTarget* pTarget = VectorUtil::findBy<&MotionWarpTarget::_name>( _listTarget, name ) )
+        if ( WarpTarget* pTarget = VectorUtil::findBy<&WarpTarget::_name>( _listTarget, name ) )
         {
             pTarget->_position = position;
             pTarget->_yaw      = yaw;
             return;
         }
-        _listTarget.push_back( MotionWarpTarget{ name, position, yaw } );
+        _listTarget.push_back( WarpTarget{ name, position, yaw } );
     }
 
     void MotionWarpingComponent::onWorldOriginShifted( const float3& delta )
     {
-        for ( MotionWarpTarget& target : _listTarget )
+        for ( WarpTarget& target : _listTarget )
         {
             target._position += delta;
         }
@@ -92,16 +92,16 @@ namespace sw
 
     void MotionWarpingComponent::clearWarpTarget( const hashed_string& name )
     {
-        if ( const optional<size_t> targetIndex = VectorUtil::findIndexBy<&MotionWarpTarget::_name>( _listTarget, name ) )
+        if ( const optional<size_t> targetIndex = VectorUtil::findIndexBy<&WarpTarget::_name>( _listTarget, name ) )
             VectorUtil::removeAt( _listTarget, static_cast<size_t>( *targetIndex ) );
     }
 
-    const MotionWarpTarget* MotionWarpingComponent::findWarpTarget( const hashed_string& name ) const
+    const MotionWarpingComponent::WarpTarget* MotionWarpingComponent::findWarpTarget( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&MotionWarpTarget::_name>( _listTarget, name );
+        return VectorUtil::findBy<&WarpTarget::_name>( _listTarget, name );
     }
 
-    bool MotionWarpingComponent::beginWindow( const MotionWarpWindow& window )
+    bool MotionWarpingComponent::beginWindow( const WarpWindow& window )
     {
         // 창은 루트 모션 프레임의 클립(현재 슬롯이 바로 재생하는 클립)과 맞을 때만 휜다. 블렌드 스페이스 표본 · 포즈 노드 입력 · 레이어의 알림이 연 창은
         // 영영 맞지 않아 조용히 아무것도 안 하므로 여기서 오류로 막는다. 페이드로 들어오는 클립은 곧 현재 슬롯이 되므로 받는다.
@@ -114,7 +114,7 @@ namespace sw
                              window._target.c_str(), getOwnerName().c_str() );
             return false;
         }
-        for ( MotionWarpWindow& open : _listWindow )
+        for ( WarpWindow& open : _listWindow )
         {
             if ( open._target == window._target && open._pClip == window._pClip )
             {
@@ -128,7 +128,7 @@ namespace sw
 
     void MotionWarpingComponent::endWindow( const hashed_string& target, const IAnimationPlayable* pClip )
     {
-        for ( MotionWarpWindow& window : _listWindow )
+        for ( WarpWindow& window : _listWindow )
         {
             if ( window._target == target && window._pClip == pClip )
             {
@@ -145,8 +145,8 @@ namespace sw
         const bool            bWarp = pRoot != nullptr && inoutFrame._pClip != nullptr && inoutFrame._bClipWrapped == SW_FALSE;
         for ( size_t windowIndex = 0; bWarp && windowIndex < _listWindow.size(); ++windowIndex )
         {
-            const MotionWarpWindow& window  = _listWindow[windowIndex];
-            const MotionWarpTarget* pTarget = findWarpTarget( window._target );
+            const WarpWindow& window  = _listWindow[windowIndex];
+            const WarpTarget* pTarget = findWarpTarget( window._target );
             if ( pTarget == nullptr || window._pClip != inoutFrame._pClip )
                 continue;
             // 이번 프레임 앞에서 창 끝까지 남은 시간 — 이번 프레임이 그 몫만큼 고침을 맡는다(끝 프레임에 1).
@@ -185,7 +185,7 @@ namespace sw
             }
         }
         // 끝이 울린 창은 이번 프레임까지 휘고 닫는다.
-        VectorUtil::removeIf( _listWindow, []( const MotionWarpWindow& window )
+        VectorUtil::removeIf( _listWindow, []( const WarpWindow& window )
         { return window._bEnding; } );
     }
 } // namespace sw

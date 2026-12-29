@@ -173,7 +173,7 @@ SW_TEST_CASE( CanvasDrawListTest, RectClipBecomesBatchScissor )
     painter.popClip();
 
     SW_REQUIRE_EQUAL( size_t{ 1 }, list._listBatch.size() );
-    const sw::CanvasBatch& batch = list._listBatch[0];
+    const sw::CanvasDrawList::Batch& batch = list._listBatch[0];
     SW_EXPECT_EQUAL( static_cast<uint8>( SW_TRUE ), batch._bScissor );
     SW_EXPECT_EQUAL( 50u, batch._scissor._x ); // 내림
     SW_EXPECT_EQUAL( 50u, batch._scissor._y );
@@ -288,7 +288,7 @@ SW_TEST_CASE( CanvasDrawListTest, GlyphQuadUsesAtlasRect )
 
     sw::CanvasDrawList   list{};
     sw::CanvasPainter    painter( list, 1.0f );
-    sw::CanvasGlyphStyle style{};
+    sw::CanvasPainter::GlyphStyle style{};
     style._fontSize = rasterPixelSize * 2.0f; // 래스터 1 픽셀 = 화면 2 픽셀
     SW_EXPECT_TRUE( painter.drawGlyph( sw::float2{ 100.0f, 200.0f }, face, 'A', style, cache, 1 ) );
     SW_EXPECT_FALSE( painter.drawGlyph( sw::float2{ 100.0f, 200.0f }, face, ' ', style, cache, 1 ) ); // 공백은 사각형이 없다
@@ -323,7 +323,7 @@ SW_TEST_CASE( CanvasDrawListTest, DeferredGlyphIsCountedNotDrawn )
 
     sw::CanvasDrawList   list{};
     sw::CanvasPainter    painter( list, 1.0f );
-    sw::CanvasGlyphStyle style{};
+    sw::CanvasPainter::GlyphStyle style{};
     style._fontSize = static_cast<float32>( cache.getRasterParams()._pixelSize );
     SW_EXPECT_TRUE( painter.drawGlyph( sw::float2{ 10.0f, 20.0f }, face, 'A', style, cache, 1 ) );
     SW_EXPECT_FALSE( painter.drawGlyph( sw::float2{ 30.0f, 20.0f }, face, 'B', style, cache, 1 ) );

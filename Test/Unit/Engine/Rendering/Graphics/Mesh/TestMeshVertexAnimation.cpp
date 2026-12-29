@@ -15,11 +15,11 @@ namespace sw
     /** @struct MeshVertexAnimationTestAccess @brief `MeshVertexAnimation` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct MeshVertexAnimationTestAccess
     {
-        static float3 unpackNormal( const MeshVertexAnimationElement& element )
+        static float3 unpackNormal( const MeshVertexAnimation::Element& element )
         {
             return OctahedralNormal::decodeOctant( snorm8::fromRaw( element._normalU ).toFloat(), snorm8::fromRaw( element._normalV ).toFloat() );
         }
-        static float3 unpackPosition( const MeshVertexAnimation& self, const MeshVertexAnimationElement& element ) { return self.unpackPosition( element ); }
+        static float3 unpackPosition( const MeshVertexAnimation& self, const MeshVertexAnimation::Element& element ) { return self.unpackPosition( element ); }
         static void   makeBytes( const MeshVertexAnimation& self, vector<uint8>& outBytes ) { self.makeBytes( outBytes ); }
         static bool   readFromBytes( MeshVertexAnimation& self, const uint8* pData, size_t byteCount, string_view sourceLabel ) { return self.readFromBytes( pData, byteCount, sourceLabel ); }
     };
@@ -98,7 +98,7 @@ SW_TEST_CASE( MeshVertexAnimationTest, QuantizeUsesAllFrameBoundsAndKeepsFlatAxe
     Util::expectNear( float3{ 1.5f, 0.0f, 0.0f }, animation._boundsHalfExtent, 1.0e-6f );
     for ( uint32 frame = 0; frame < 4u; ++frame )
     {
-        const MeshVertexAnimationElement& element = animation._listFrameVertex[frame];
+        const MeshVertexAnimation::Element& element = animation._listFrameVertex[frame];
         SW_EXPECT_EQUAL( 0, static_cast<int32>( element._y ) );
         SW_EXPECT_EQUAL( 0, static_cast<int32>( element._z ) );
         Util::expectNear( float3{ static_cast<float32>( frame ), 3.0f, -1.0f }, MeshVertexAnimationTestAccess::unpackPosition( animation, element ), Util::kPositionTolerance );
@@ -238,7 +238,7 @@ SW_TEST_CASE( MeshVertexAnimationTest, BytesRoundTripEveryField )
     animation._bAnchorRootMotion  = SW_TRUE;
     vector<uint8> bytes;
     MeshVertexAnimationTestAccess::makeBytes( animation, bytes );
-    SW_REQUIRE_EQUAL( Util::kHeaderSize + 4u * sizeof( MeshVertexAnimationElement ), bytes.size() );
+    SW_REQUIRE_EQUAL( Util::kHeaderSize + 4u * sizeof( MeshVertexAnimation::Element ), bytes.size() );
     SW_EXPECT_EQUAL( static_cast<uint32>( 'S' ), static_cast<uint32>( bytes[0] ) );
     SW_EXPECT_EQUAL( static_cast<uint32>( 'A' ), static_cast<uint32>( bytes[3] ) );
 
@@ -314,10 +314,10 @@ SW_TEST_CASE( MeshVertexAnimationTest, ReadRejectsMismatchedTable )
 
     vector<uint8> bytes;
     MeshVertexAnimationTestAccess::makeBytes( Util::makeRamp( LoopMode::Loop ), bytes );
-    SW_EXPECT_FALSE( MeshVertexAnimationTestAccess::readFromBytes( read, bytes.data(), bytes.size() - sizeof( MeshVertexAnimationElement ), "truncated" ) );
+    SW_EXPECT_FALSE( MeshVertexAnimationTestAccess::readFromBytes( read, bytes.data(), bytes.size() - sizeof( MeshVertexAnimation::Element ), "truncated" ) );
     SW_EXPECT_FALSE( MeshVertexAnimationTestAccess::readFromBytes( read, bytes.data(), bytes.size() - 1, "partial element" ) );
     vector<uint8> longer = bytes;
-    longer.resize( bytes.size() + sizeof( MeshVertexAnimationElement ), 0 );
+    longer.resize( bytes.size() + sizeof( MeshVertexAnimation::Element ), 0 );
     SW_EXPECT_FALSE( MeshVertexAnimationTestAccess::readFromBytes( read, longer.data(), longer.size(), "longer" ) );
     SW_EXPECT_TRUE( read.isEmpty() );
 }

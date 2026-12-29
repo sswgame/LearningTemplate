@@ -430,7 +430,7 @@ namespace
     {
     }
 
-    constexpr MemoryAllocationHook kNaNFillHook{ &fillNewBlock, &ignoreFree };
+    constexpr Memory::AllocationHook kNaNFillHook{ &fillNewBlock, &ignoreFree };
 } // namespace
 
 /**
@@ -1479,7 +1479,7 @@ SW_TEST_CASE( PhysicsScene3DTest, WheeledVehicleRefusesExtraWheelsAndSecondVehic
     PhysicsWheeledVehicleDesc vehicle;
     for ( const float3& position : { float3{ -1.0f, 0.0f, 1.5f }, float3{ 1.0f, 0.0f, 1.5f }, float3{ -1.0f, 0.0f, -1.5f }, float3{ 1.0f, 0.0f, -1.5f } } )
     {
-        PhysicsWheelDesc wheel;
+        PhysicsWheeledVehicleDesc::WheelDesc wheel;
         wheel._position = position;
         vehicle._listWheel.push_back( wheel );
     }
@@ -1509,7 +1509,7 @@ SW_TEST_CASE( PhysicsScene3DTest, WheeledVehicleRefusesExtraWheelsAndSecondVehic
     pScene->destroyVehicle( trailerVehicle );
 
     PhysicsWheeledVehicleDesc motorcycle;
-    PhysicsWheelDesc          wheel;
+    PhysicsWheeledVehicleDesc::WheelDesc wheel;
     wheel._position = float3{ 0.0f, 0.0f, 0.8f };
     motorcycle._listWheel.push_back( wheel );
     wheel._position = float3{ 0.0f, 0.0f, -0.8f };

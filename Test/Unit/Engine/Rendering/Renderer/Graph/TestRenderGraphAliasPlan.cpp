@@ -18,7 +18,7 @@ using namespace sw;
  */
 SW_TEST_CASE( RenderGraphAliasPlanTest, NonOverlappingLevelsShareOneTexture )
 {
-    const vector<RenderGraphAliasCandidate> listCandidate = {
+    const vector<RenderGraphAliasPlan::Candidate> listCandidate = {
         {    hashed_string( "Lit" ), 7, 0, 2}, // 레벨 0 ~ 2
         {  hashed_string( "Bloom" ), 7, 3, 4}, // 3 ~ 4 — Lit 이 끝난 뒤라 Lit 의 텍스처를 쓴다
         {hashed_string( "Outline" ), 7, 4, 5}, // 4 ~ 5 — Bloom 과 레벨 4 를 함께 써 따로다
@@ -38,7 +38,7 @@ SW_TEST_CASE( RenderGraphAliasPlanTest, NonOverlappingLevelsShareOneTexture )
  */
 SW_TEST_CASE( RenderGraphAliasPlanTest, PlaceableSlotsCarryTheMergedLifetime )
 {
-    const vector<RenderGraphAliasCandidate> listCandidate = {
+    const vector<RenderGraphAliasPlan::Candidate> listCandidate = {
         {    hashed_string( "Lit" ), 7, 0, 2, 1},
         {  hashed_string( "Bloom" ), 7, 3, 4, 1}, // Lit 의 칸 — 칸 구간이 0 ~ 4 가 된다
         {hashed_string( "Compute" ), 9, 1, 2, 0}, // RW — 놓을 수 없다
@@ -46,7 +46,7 @@ SW_TEST_CASE( RenderGraphAliasPlanTest, PlaceableSlotsCarryTheMergedLifetime )
     };
     const RenderGraphAliasPlan plan = RenderGraphAliasPlan::make( listCandidate );
     SW_REQUIRE_EQUAL( size_t( 2 ), plan._listPlaceable.size() );
-    for ( const RenderGraphAliasCandidate& placeable : plan._listPlaceable )
+    for ( const RenderGraphAliasPlan::Candidate& placeable : plan._listPlaceable )
     {
         SW_EXPECT_FALSE( placeable._name == hashed_string( "Compute" ) );
         if ( placeable._name == hashed_string( "Lit" ) )
@@ -62,7 +62,7 @@ SW_TEST_CASE( RenderGraphAliasPlanTest, PlaceableSlotsCarryTheMergedLifetime )
  */
 SW_TEST_CASE( RenderGraphAliasPlanTest, DifferentDescriptionsNeverShare )
 {
-    const vector<RenderGraphAliasCandidate> listCandidate = {
+    const vector<RenderGraphAliasPlan::Candidate> listCandidate = {
         {hashed_string( "HalfBright" ), 1, 0, 1},
         { hashed_string( "FullColor" ), 2, 3, 4},
     };
@@ -76,7 +76,7 @@ SW_TEST_CASE( RenderGraphAliasPlanTest, DifferentDescriptionsNeverShare )
  */
 SW_TEST_CASE( RenderGraphAliasPlanTest, PlanIsDeterministic )
 {
-    const vector<RenderGraphAliasCandidate> listCandidate = {
+    const vector<RenderGraphAliasPlan::Candidate> listCandidate = {
         {hashed_string( "A" ), 3, 0, 0},
         {hashed_string( "B" ), 3, 1, 1},
         {hashed_string( "C" ), 3, 1, 2},
@@ -101,14 +101,14 @@ SW_TEST_CASE( RenderGraphAliasPlanTest, PlanIsDeterministic )
  */
 SW_TEST_CASE( RenderGraphAliasPlanTest, JoinLifetimesSpansWholeBypassChain )
 {
-    vector<RenderGraphAliasCandidate> listCandidate = {
+    vector<RenderGraphAliasPlan::Candidate> listCandidate = {
         {    hashed_string( "A" ), 7, 1, 2},
         {    hashed_string( "B" ), 7, 3, 3},
         {    hashed_string( "C" ), 7, 4, 4},
         {    hashed_string( "D" ), 7, 5, 6},
         {hashed_string( "Other" ), 7, 4, 4}, // 사슬 밖 — 그대로다
     };
-    const vector<RenderGraphAliasJoin> listJoin = {
+    const vector<RenderGraphAliasPlan::Join> listJoin = {
         {2u, 3u}, // C ← D
         {0u, 1u}, // A ← B
         {1u, 2u}, // B ← C

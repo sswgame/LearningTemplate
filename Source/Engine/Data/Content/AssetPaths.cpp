@@ -790,15 +790,15 @@ namespace sw
         { return isUnderDomain( path, domain ); } );
     }
 
-    AssetDomainParts AssetPaths::parseDomain( string_view assetID )
+    AssetPaths::DomainParts AssetPaths::parseDomain( string_view assetID )
     {
         const optional<AssetPathsInternal::IDParts> parts = AssetPathsInternal::splitAssetID( assetID );
         if ( parts.has_value() )
-            return parts->_relative.empty() ? AssetDomainParts{ {}, assetID } : AssetDomainParts{ parts->_domain, parts->_relative };
+            return parts->_relative.empty() ? DomainParts{ {}, assetID } : DomainParts{ parts->_domain, parts->_relative };
         const size_t firstSlash = assetID.find( '/' );
         if ( firstSlash == string_view::npos )
-            return AssetDomainParts{ {}, assetID };
-        return AssetDomainParts{ assetID.substr( 0, firstSlash ), assetID.substr( firstSlash + 1 ) };
+            return DomainParts{ {}, assetID };
+        return DomainParts{ assetID.substr( 0, firstSlash ), assetID.substr( firstSlash + 1 ) };
     }
 
     string_view AssetPaths::getDomainName( AssetDomainRole role )
@@ -933,7 +933,7 @@ namespace sw
         const bool bUppercase = ContainerUtil::containsIf( relative, []( utf8 ch )
         { return CharUtil::isUpper( ch ); } );
         if ( bUppercase )
-            return unexpected( Error{ ErrorType::InvalidArgument, "a new file under Content/ must be lowercase - asset ids are lowercase (name it through toDiskPath / normalizeAssetID)", relative } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "a new file under Content/ must be lowercase - asset ids are lowercase (name it through toDiskPath / normalizeAssetID)", relative } );
         return {};
     }
 

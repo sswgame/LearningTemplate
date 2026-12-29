@@ -40,79 +40,69 @@ namespace sw
     using AudioOutputDeviceCreateFunction = unique_ptr<IAudioOutputDevice> ( * )( AudioSubsystem& service );
 
     /**
-     * @class AudioSoundPlayer
-     * @brief 엔진 · 게임 코드의 소리 요청을 오디오 서비스와 엔진에 넘깁니다. 상태는 한 번 쓰는 에미터 번호와 마지막으로 읽은 이벤트 라이브러리입니다.
-     * @details 서비스가 서지 않았으면(초기화 전 · 내린 뒤) 내지 않고 0 · false 를 돌려준다. 이벤트 라이브러리를 올리는 일은 할 것이 없으므로 true 다.
-     *          `loadEvents` 는 게임 인스턴스가 설 때마다 같은 파일로 불린다. 읽은 파일이 그대로면(`AssetReadDigest::isCurrent`) 다시 읽지 않고 읽어 둔 정의를 엔진에 올린다 —
-     *          엔진에 올리고 내리는 길은 그대로라 이벤트의 재생 상태는 새로 읽은 것과 같이 선다(언리얼 사운드 뱅크 에셋이 PIE 를 다시 시작해도 메모리에 남는 자리).
-     */
-    class SW_API AudioSoundPlayer final : public ISoundPlayer
-    {
-    public:
-        /** @brief `loadEvents` 가 읽어 둔 라이브러리를 다시 썼는지(적중) 새로 읽었는지(실패) 세는 계측 칸의 이름입니다(`CacheStats`). */
-        static constexpr const utf8* kEventLibraryCacheName = "AudioEventLibraryFile";
-
-        explicit AudioSoundPlayer( AudioSubsystem& audio );
-        ~AudioSoundPlayer() override;
-
-        AudioSoundPlayer( const AudioSoundPlayer& )            = delete;
-        AudioSoundPlayer& operator=( const AudioSoundPlayer& ) = delete;
-
-        SoundPlayingID     play( const AssetID& assetID, const hashed_string& bus, const GameObject* pClockSource ) override;
-        bool               playMusic( const AssetID& assetID ) override;
-        [[nodiscard]] bool playAdaptiveMusic( const AssetID& assetID ) override;
-        void               stopMusic() override;
-        void               setMusicPaused( bool bPaused ) override;
-        optional<float32>  findMusicSeconds() const override;
-        [[nodiscard]] bool loadEvents( const AssetID& assetID ) override;
-        void               unloadEvents( string_view path ) override;
-        SoundPlayingID     postEvent( const PostEventDesc& desc ) override;
-        void               setObjectParameter( const GameObject& object, const hashed_string& name, float32 value ) override;
-        void               setParameter( const hashed_string& name, float32 value ) override;
-        void               setSnapshotIntensity( const hashed_string& name, float32 intensity ) override;
-        void               stop( SoundPlayingID playingID, Duration fadeSeconds ) override;
-        HeldEmitterID      postEventHeld( const hashed_string& eventName, const float3& position, SoundPlayingID& outPlayingID ) override;
-        void               updateHeldEmitter( HeldEmitterID emitterID, const float3& position, const hashed_string& parameter, float32 value ) override;
-        void               releaseHeldEmitter( HeldEmitterID emitterID, SoundPlayingID playingID, Duration fadeSeconds ) override;
-
-    private:
-        /** @brief 오디오 엔진입니다. 서비스가 서지 않았으면 nullptr 입니다. */
-        AudioEngine* findEngine() const;
-        /** @brief 한 번 쓰는 에미터를 @p position 에 세웁니다. @p pClockSource 가 있으면 그 배속으로 시작합니다. */
-        AudioEmitterID createOneShotEmitter( AudioEngine& engine, const float3& position, const GameObject* pClockSource );
-        /** @brief 낸 뒤의 마무리입니다. 따를 시계가 있으면 씬 오디오에 맡기고, 없으면 바로 지웁니다(엔진은 소리가 끝날 때까지 자리를 남긴다). */
-        static void finishOneShot( AudioEngine& engine, SoundPlayingID playingID, AudioEmitterID emitterID, const float3& position, const GameObject* pClockSource );
-
-    private:
-        /** @brief 한 번 쓰는 에미터 id 의 시작입니다 — 컴포넌트 id(작은 수부터 센다)와 겹치지 않는 높은 자리. */
-        static constexpr uint64 kOneShotEmitterBase = uint64{ 1 } << 62;
-        /** @brief `loadEvents` 가 읽어 엔진에 올린 라이브러리 한 벌(경로 · 읽으며 기댄 파일 · 정의)입니다. 정의는 .cpp 에 있다(이벤트 라이브러리 헤더가 이 헤더로 새지 않게). */
-        struct LoadedEvents;
-
-        AudioSubsystem&                                _audio;             ///< 이 창구를 든 오디오 서비스입니다(수명이 같다).
-        IDAllocator<uint64, IDPolicy::AtomicMonotonic> _oneShotEmitterIDs; ///< 한 번 쓰는 에미터 번호 공간입니다(`kOneShotEmitterBase` 에 더한다). 여러 스레드가 소리를 낸다.
-        unique_ptr<LoadedEvents>                       _pLoadedEvents;     ///< 마지막으로 성공한 `loadEvents` 의 결과입니다(게임 스레드만 — 올리고 내리는 쪽은 게임 인스턴스다). 내려도(`unloadEvents`) 남는다.
-    };
-
-    /**
-     * @brief 이름을 붙인 볼륨 버스입니다. 세 버스(`master`, `music`, `sfx`)는 기존 볼륨 필드로 가고, 나머지 이름은 `AudioSubsystem` 의 테이블에 남습니다.
-     * @details 어느 이름이든 같은 이름의 믹서 버스 사용자 볼륨에도 반영된다(`AudioEngine::setBusUserVolume`). 그래프에 없는 이름은 값만 남는다.
-     */
-    struct AudioBusVolume
-    {
-        hashed_string _bus{};          ///< 버스 이름이다.
-        float32       _volume{ 1.0f }; ///< 버스 볼륨이다([0, 1]).
-    };
-
-    /**
      * @class AudioSubsystem
      * @brief 오디오 재생과 관리를 위한 서비스입니다. 플랫폼 장치(XAudio2 · ALSA · AAudio · AudioWorklet)는 멤버 `IAudioOutputDevice` 이고, 장치가 없으면(전용 서버 · 테스트) 그 칸이 빈다.
-     * @details 오디오 밖(엔진 루프 · 애니메이션 · 시퀀서 · 게임 코드)은 이 클래스를 모르고 창구로 부른다 — 프레임은 `IEngineAudio`, 소리는 `ISoundPlayer`(멤버 `AudioSoundPlayer`),
+     * @details 오디오 밖(엔진 루프 · 애니메이션 · 시퀀서 · 게임 코드)은 이 클래스를 모르고 창구로 부른다 — 프레임은 `IEngineAudio`, 소리는 `ISoundPlayer`(멤버 `AudioSubsystem::SoundPlayer`),
      *          볼륨 · 음소거 · 스피커 모드는 사용자 설정 핸들러 묶음(`SW_USER_SETTINGS_HANDLER_SET( Audio, … )`). 전용 서버는 오디오 폴더를 짓지 않아 칸이 모두 빈다.
      */
     class SW_API AudioSubsystem final : public Subsystem
     {
     public:
+        /**
+         * @class SoundPlayer
+         * @brief 엔진 · 게임 코드의 소리 요청을 오디오 서비스와 엔진에 넘깁니다. 상태는 한 번 쓰는 에미터 번호와 마지막으로 읽은 이벤트 라이브러리입니다.
+         * @details 서비스가 서지 않았으면(초기화 전 · 내린 뒤) 내지 않고 0 · false 를 돌려준다. 이벤트 라이브러리를 올리는 일은 할 것이 없으므로 true 다.
+         *          `loadEvents` 는 게임 인스턴스가 설 때마다 같은 파일로 불린다. 읽은 파일이 그대로면(`AssetReadDigest::isCurrent`) 다시 읽지 않고 읽어 둔 정의를 엔진에 올린다 —
+         *          엔진에 올리고 내리는 길은 그대로라 이벤트의 재생 상태는 새로 읽은 것과 같이 선다(언리얼 사운드 뱅크 에셋이 PIE 를 다시 시작해도 메모리에 남는 자리).
+         */
+        class SW_API SoundPlayer final : public ISoundPlayer
+        {
+        public:
+            /** @brief `loadEvents` 가 읽어 둔 라이브러리를 다시 썼는지(적중) 새로 읽었는지(실패) 세는 계측 칸의 이름입니다(`CacheStats`). */
+            static constexpr const utf8* kEventLibraryCacheName = "AudioEventLibraryFile";
+
+            explicit SoundPlayer( AudioSubsystem& audio );
+            ~SoundPlayer() override;
+
+            SoundPlayer( const SoundPlayer& )            = delete;
+            SoundPlayer& operator=( const SoundPlayer& ) = delete;
+
+            SoundPlayingID     play( const AssetID& assetID, const hashed_string& bus, const GameObject* pClockSource ) override;
+            bool               playMusic( const AssetID& assetID ) override;
+            [[nodiscard]] bool playAdaptiveMusic( const AssetID& assetID ) override;
+            void               stopMusic() override;
+            void               setMusicPaused( bool bPaused ) override;
+            optional<float32>  findMusicSeconds() const override;
+            [[nodiscard]] bool loadEvents( const AssetID& assetID ) override;
+            void               unloadEvents( string_view path ) override;
+            SoundPlayingID     postEvent( const PostEventDesc& desc ) override;
+            void               setObjectParameter( const GameObject& object, const hashed_string& name, float32 value ) override;
+            void               setParameter( const hashed_string& name, float32 value ) override;
+            void               setSnapshotIntensity( const hashed_string& name, float32 intensity ) override;
+            void               stop( SoundPlayingID playingID, Duration fadeSeconds ) override;
+            HeldEmitterID      postEventHeld( const hashed_string& eventName, const float3& position, SoundPlayingID& outPlayingID ) override;
+            void               updateHeldEmitter( HeldEmitterID emitterID, const float3& position, const hashed_string& parameter, float32 value ) override;
+            void               releaseHeldEmitter( HeldEmitterID emitterID, SoundPlayingID playingID, Duration fadeSeconds ) override;
+
+        private:
+            /** @brief 오디오 엔진입니다. 서비스가 서지 않았으면 nullptr 입니다. */
+            AudioEngine* findEngine() const;
+            /** @brief 한 번 쓰는 에미터를 @p position 에 세웁니다. @p pClockSource 가 있으면 그 배속으로 시작합니다. */
+            AudioEmitterID createOneShotEmitter( AudioEngine& engine, const float3& position, const GameObject* pClockSource );
+            /** @brief 낸 뒤의 마무리입니다. 따를 시계가 있으면 씬 오디오에 맡기고, 없으면 바로 지웁니다(엔진은 소리가 끝날 때까지 자리를 남긴다). */
+            static void finishOneShot( AudioEngine& engine, SoundPlayingID playingID, AudioEmitterID emitterID, const float3& position, const GameObject* pClockSource );
+
+        private:
+            /** @brief 한 번 쓰는 에미터 id 의 시작입니다 — 컴포넌트 id(작은 수부터 센다)와 겹치지 않는 높은 자리. */
+            static constexpr uint64 kOneShotEmitterBase = uint64{ 1 } << 62;
+            /** @brief `loadEvents` 가 읽어 엔진에 올린 라이브러리 한 벌(경로 · 읽으며 기댄 파일 · 정의)입니다. 정의는 .cpp 에 있다(이벤트 라이브러리 헤더가 이 헤더로 새지 않게). */
+            struct LoadedEvents;
+
+            AudioSubsystem&                                _audio;             ///< 이 창구를 든 오디오 서비스입니다(수명이 같다).
+            IDAllocator<uint64, IDPolicy::AtomicMonotonic> _oneShotEmitterIDs; ///< 한 번 쓰는 에미터 번호 공간입니다(`kOneShotEmitterBase` 에 더한다). 여러 스레드가 소리를 낸다.
+            unique_ptr<LoadedEvents>                       _pLoadedEvents;     ///< 마지막으로 성공한 `loadEvents` 의 결과입니다(게임 스레드만 — 올리고 내리는 쪽은 게임 인스턴스다). 내려도(`unloadEvents`) 남는다.
+        };
+
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 소리
 
         /** @brief @p pCreateDevice 로 출력 장치를 만들어 듭니다. nullptr 이면 장치 없이 선다(`update` 가 오프라인으로 렌더한다). */
@@ -206,7 +196,7 @@ namespace sw
         /** @brief 엔진입니다. */
         const AudioEngine& getEngine() const { return *_pEngine; }
         /** @brief 소리 창구입니다(기동 단계가 `ISoundPlayer` 칸으로 건다). */
-        AudioSoundPlayer& getSoundPlayer() { return _soundPlayer; }
+        SoundPlayer& getSoundPlayer() { return _soundPlayer; }
         /** @brief 엔진 루프의 프레임 창구입니다(기동 단계가 `IEngineAudio` 칸으로 건다 — 서비스가 그 인터페이스를 함께 상속하지 않는다). */
         IEngineAudio& getEngineAudio() { return _engineAudio; }
 
@@ -233,6 +223,16 @@ namespace sw
         void setToolBusSolo( const hashed_string& bus, bool bSolo );
 
     private:
+        /**
+         * @brief 이름을 붙인 볼륨 버스입니다. 세 버스(`master`, `music`, `sfx`)는 기존 볼륨 필드로 가고, 나머지 이름은 `AudioSubsystem` 의 테이블에 남습니다.
+         * @details 어느 이름이든 같은 이름의 믹서 버스 사용자 볼륨에도 반영된다(`AudioEngine::setBusUserVolume`). 그래프에 없는 이름은 값만 남는다.
+         */
+        struct BusVolume
+        {
+            hashed_string _bus{};          ///< 버스 이름이다.
+            float32       _volume{ 1.0f }; ///< 버스 볼륨이다([0, 1]).
+        };
+
         friend struct AudioSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
 
         // 장치 창구 — 장치가 없으면(전용 서버 · 테스트) 열리지 않고 아무것도 하지 않는다.
@@ -309,9 +309,9 @@ namespace sw
         unique_ptr<AudioEngine> _pEngine; /**< 오디오 엔진입니다. */
         /** @brief 출력 장치입니다(없으면 nullptr). 엔진 뒤에 선언해 먼저 사라진다 — 장치 스레드가 사라진 엔진을 당기지 않는다. */
         unique_ptr<IAudioOutputDevice> _pOutputDevice;
-        AudioSoundPlayer               _soundPlayer;          /**< 소리 창구입니다(`ISoundPlayer`). */
+        SoundPlayer                    _soundPlayer;          /**< 소리 창구입니다(`ISoundPlayer`). */
         EngineAudio                    _engineAudio;          /**< 프레임 창구입니다(`IEngineAudio`). */
-        vector<AudioBusVolume>         _listBusVolume;        /**< 사용자 버스 볼륨 [0,1] 입니다. master · music · sfx 는 처음부터 1 로 들어 있어 설정 믹스가 늘 다시 건다. */
+        vector<BusVolume>              _listBusVolume;        /**< 사용자 버스 볼륨 [0,1] 입니다. master · music · sfx 는 처음부터 1 로 들어 있어 설정 믹스가 늘 다시 건다. */
         vector<float32>                _listOfflineBlock;     /**< 장치가 없을 때 렌더하는 버퍼입니다. */
         string                         _musicPath;            /**< 마지막으로 요청된 배경음악 경로입니다. */
         string                         _mixerPath;            /**< 마지막으로 읽은 믹서 그래프 경로입니다. */

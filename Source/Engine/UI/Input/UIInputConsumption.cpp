@@ -1,13 +1,12 @@
 #include "pch.h"
 
-#include "Engine/UI/Input/UIInputConsumption.h"
-
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/Platform/Input/Map/InputTriggerEvaluator.h"
+#include "Engine/UI/Input/UIInputRouter.h"
 #include "Engine/UI/WidgetTree/UIReply.h"
 
 namespace sw
@@ -45,13 +44,13 @@ namespace sw
         };
     } // namespace
 
-    UIInputConsumption::UIInputConsumption()
+    UIInputRouter::Consumption::Consumption()
         : _listConsumedSlot{}
         , _consumedStickMask{ 0 }
     {
     }
 
-    void UIInputConsumption::update( const InputSubsystem& input )
+    void UIInputRouter::Consumption::update( const InputSubsystem& input )
     {
         // 뗀 프레임은 남기고(뗌으로 발화하는 액션도 막는다) 그 다음 프레임에 뺀다. 그 사이 다시 눌렀으면 새 누름이므로 뺀다.
         VectorUtil::removeIf( _listConsumedSlot, [&input]( ConsumedSlot& entry )
@@ -73,7 +72,7 @@ namespace sw
         }
     }
 
-    void UIInputConsumption::consumeAction( const InputMap& inputMap, const InputSubsystem& input, const hashed_string& action )
+    void UIInputRouter::Consumption::consumeAction( const InputMap& inputMap, const InputSubsystem& input, const hashed_string& action )
     {
         const uint32 bindingCount = inputMap.getBindingCount( action );
         for ( uint32 bindIndex = 0; bindIndex < bindingCount; ++bindIndex )
@@ -87,7 +86,7 @@ namespace sw
                     _consumedStickMask = static_cast<uint8>( _consumedStickMask | UIInputConsumptionInternal::makeStickBit( *pBinding ) );
                 continue;
             }
-            const BindingTypeInfo& info = *BindingTypes::find( pBinding->_type ); // 맵의 바인딩은 표의 종류만 든다
+            const BindingTypes::TypeInfo& info = *BindingTypes::find( pBinding->_type ); // 맵의 바인딩은 표의 종류만 든다
             for ( uint32 slotIndex = info._consumeSlotFirst; slotIndex < info._consumeSlotFirst + info._consumeSlotCount; ++slotIndex )
             {
                 const InputKey& slot = pBinding->_arrSlot[slotIndex];
@@ -97,7 +96,7 @@ namespace sw
         }
     }
 
-    void UIInputConsumption::consumeMouseButton( const UIPointerEvent& event )
+    void UIInputRouter::Consumption::consumeMouseButton( const UIPointerEvent& event )
     {
         const InputKey slot = InputKey::fromMouseButton( event._button );
         consumeSlot( slot );
@@ -110,7 +109,7 @@ namespace sw
         }
     }
 
-    bool UIInputConsumption::isActionConsumed( const InputMap& inputMap, const InputSubsystem& input, const hashed_string& action ) const
+    bool UIInputRouter::Consumption::isActionConsumed( const InputMap& inputMap, const InputSubsystem& input, const hashed_string& action ) const
     {
         if ( hasConsumedInput() == false )
             return false;
@@ -130,7 +129,7 @@ namespace sw
                 bSawFree             = bSawFree || ( bTilted && bConsumed == false );
                 continue;
             }
-            const BindingTypeInfo& info = *BindingTypes::find( pBinding->_type ); // 맵의 바인딩은 표의 종류만 든다
+            const BindingTypes::TypeInfo& info = *BindingTypes::find( pBinding->_type ); // 맵의 바인딩은 표의 종류만 든다
             for ( uint32 slotIndex = info._consumeSlotFirst; slotIndex < info._consumeSlotFirst + info._consumeSlotCount; ++slotIndex )
             {
                 const InputKey& slot = pBinding->_arrSlot[slotIndex];
@@ -144,12 +143,12 @@ namespace sw
         return bSawConsumed && bSawFree == false;
     }
 
-    bool UIInputConsumption::isSlotConsumed( const InputKey& slot ) const
+    bool UIInputRouter::Consumption::isSlotConsumed( const InputKey& slot ) const
     {
         return VectorUtil::containsBy<&ConsumedSlot::_slot>( _listConsumedSlot, slot );
     }
 
-    bool UIInputConsumption::isSlotConsumed( const InputKey& slot, const InputSubsystem& input ) const
+    bool UIInputRouter::Consumption::isSlotConsumed( const InputKey& slot, const InputSubsystem& input ) const
     {
         if ( isSlotConsumed( slot ) )
             return true;
@@ -163,13 +162,13 @@ namespace sw
         return false;
     }
 
-    void UIInputConsumption::clear()
+    void UIInputRouter::Consumption::clear()
     {
         _listConsumedSlot.clear();
         _consumedStickMask = 0;
     }
 
-    void UIInputConsumption::consumeSlot( const InputKey& slot )
+    void UIInputRouter::Consumption::consumeSlot( const InputKey& slot )
     {
         for ( ConsumedSlot& entry : _listConsumedSlot )
         {

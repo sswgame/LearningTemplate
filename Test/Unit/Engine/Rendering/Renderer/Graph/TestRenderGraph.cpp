@@ -69,7 +69,7 @@ namespace
     vector<RHIQueueType> collectPlannedQueues( const RenderGraph& graph )
     {
         vector<RHIQueueType> listQueue;
-        graph.forEachActivePlanPass( [&listQueue]( const RenderGraphNode&, const vector<RenderGraphResourceAccess>&, RHIQueueType queue )
+        graph.forEachActivePlanPass( [&listQueue]( const RenderGraph::Node&, const vector<RenderGraphResourceAccess>&, RHIQueueType queue )
         { listQueue.push_back( queue ); } );
         return listQueue;
     }
@@ -206,7 +206,7 @@ SW_TEST_CASE( RenderGraphTest, RenderGraphInfersOnlyChangedBarriers )
     SW_EXPECT_TRUE_MSG( listIssuedBarrier.size() == firstFrameCount, "barriers differ between frames - the graph carries state across frames" );
 
     // 수명도 컴파일 산출물이다 — ColorBuffer 는 0 번 패스에서 나서 2 번 패스까지 산다.
-    const RenderGraphResourceLifetime* pLife = graph.findResourceLifetime( colorBuffer );
+    const RenderGraph::ResourceLifetime* pLife = graph.findResourceLifetime( colorBuffer );
     SW_REQUIRE_NOT_NULL( pLife );
     SW_EXPECT_EQUAL( size_t( 0 ), pLife->_firstPassIndex );
     SW_EXPECT_EQUAL( size_t( 2 ), pLife->_lastPassIndex );
@@ -256,7 +256,7 @@ SW_TEST_CASE( RenderGraphTest, RenderGraphReadModifyWriteAndLifetimes )
     SW_EXPECT_EQUAL( string( "PassC_UIOverlay" ), string( listOrder[2].c_str() ) );
 
     // 수명은 compile() 이 계산해 둔다 — 실행 순서가 정해지기 전에 세면 뜻이 없는 값이 나온다.
-    const RenderGraphResourceLifetime* pLife = graph.findResourceLifetime( hashed_string( "ColorBuffer" ) );
+    const RenderGraph::ResourceLifetime* pLife = graph.findResourceLifetime( hashed_string( "ColorBuffer" ) );
     SW_REQUIRE_NOT_NULL( pLife );
     SW_EXPECT_EQUAL( size_t( 0 ), pLife->_firstPassIndex );
     SW_EXPECT_EQUAL( size_t( 2 ), pLife->_lastPassIndex );
@@ -529,19 +529,19 @@ SW_TEST_CASE( RenderGraphTest, PersistentAndExternalResourcesLiveForTheWholeGrap
     graph.addPass( hashed_string( "D" ), { hashed_string( "OutC" ), lightBuffer }, { history } );
     SW_REQUIRE_TRUE( graph.compile() );
 
-    const RenderGraphResourceLifetime* pHistory = graph.findResourceLifetime( history );
+    const RenderGraph::ResourceLifetime* pHistory = graph.findResourceLifetime( history );
     SW_REQUIRE_TRUE( pHistory != nullptr );
     SW_EXPECT_TRUE( pHistory->_type == RenderGraphResourceType::Persistent );
     SW_EXPECT_EQUAL( size_t( 0 ), pHistory->_firstPassIndex );
     SW_EXPECT_EQUAL( size_t( 3 ), pHistory->_lastPassIndex );
 
-    const RenderGraphResourceLifetime* pLight = graph.findResourceLifetime( lightBuffer );
+    const RenderGraph::ResourceLifetime* pLight = graph.findResourceLifetime( lightBuffer );
     SW_REQUIRE_TRUE( pLight != nullptr );
     SW_EXPECT_TRUE( pLight->_type == RenderGraphResourceType::External );
     SW_EXPECT_EQUAL( size_t( 0 ), pLight->_firstPassIndex );
     SW_EXPECT_EQUAL( size_t( 3 ), pLight->_lastPassIndex );
 
-    const RenderGraphResourceLifetime* pScratch = graph.findResourceLifetime( scratch );
+    const RenderGraph::ResourceLifetime* pScratch = graph.findResourceLifetime( scratch );
     SW_REQUIRE_TRUE( pScratch != nullptr );
     SW_EXPECT_TRUE( pScratch->_type == RenderGraphResourceType::Transient );
     SW_EXPECT_EQUAL( size_t( 1 ), pScratch->_firstPassIndex );
@@ -1505,7 +1505,7 @@ SW_TEST_CASE( RenderGraphTest, FirstParallelRunKeepsTheAllocatedBuffers )
     device._bufferSRV = RHIBufferSRVIndex{ 1 };
     RenderGraphImportedResourceTable table;
     graph.importResources( table );
-    graph.createBuffer( buffer, RenderGraphBufferDesc{ sizeof( uint32 ), 64, RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource } );
+    graph.createBuffer( buffer, RenderGraph::BufferDesc{ sizeof( uint32 ), 64, RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource } );
     graph.allocateBuffers( device, table );
     SW_REQUIRE_EQUAL( 1u, device._structuredCreateCount );
     RenderGraphExecutionContext context;
@@ -1536,7 +1536,7 @@ SW_TEST_CASE( RenderGraphTest, CreatedBuffersShareOneBufferWhenLevelsDoNotOverla
 
     test::FakeRHIDevice device;
     device._bufferSRV = RHIBufferSRVIndex{ 1 };
-    constexpr RenderGraphBufferDesc kDesc{ sizeof( uint32 ), 64, RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource };
+    constexpr RenderGraph::BufferDesc kDesc{ sizeof( uint32 ), 64, RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource };
     RHIBufferHandle                 firstRunA{};
     for ( uint32 run = 0; run < 2; ++run )
     {

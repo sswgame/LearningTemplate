@@ -46,19 +46,19 @@ namespace sw
             return {};
         vector<uint8> bytes;
         if ( FileUtil::readFile( cachePath, bytes ).has_value() == false )
-            return unexpected( Error{ ErrorType::ExternalFailure, "asset scan cache cannot be read", cachePath.str() } );
+            return unexpected( Error{ Error::Type::ExternalFailure, "asset scan cache cannot be read", cachePath.str() } );
         ByteReader           reader{ bytes.data(), bytes.size() };
         const expected<void> head           = Internal::kFormat.check( reader, Internal::kHeaderBytes );
         const uint32         payloadVersion = reader.readUint32();
         const uint64         bodyHash       = reader.readUint64();
         // 판만 다르면(Unsupported) 빈 캐시로 시작하고 다음 save 가 이 판으로 덮는다. 다른 표 · 잘린 머리는 캐시 파일이 아니다.
-        if ( head.has_value() == false && head.error().type() != ErrorType::Unsupported )
-            return unexpected( Error{ ErrorType::InvalidArgument, "asset scan cache is not a cache file", cachePath.str() } );
+        if ( head.has_value() == false && head.error().type() != Error::Type::Unsupported )
+            return unexpected( Error{ Error::Type::InvalidArgument, "asset scan cache is not a cache file", cachePath.str() } );
         if ( head.has_value() == false || payloadVersion != _payloadVersion )
             return {};
         // 정체성이 틀린 줄로 풀리면 참조가 조용히 다른 에셋을 가리킨다 — 깨진 바이트는 통째로 버린다.
         if ( ContentHash::computeBytesHash( bytes.data() + Internal::kHeaderBytes, bytes.size() - Internal::kHeaderBytes ) != bodyHash )
-            return unexpected( Error{ ErrorType::InvalidArgument, "asset scan cache is corrupt", cachePath.str() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "asset scan cache is corrupt", cachePath.str() } );
         struct LoadedEntry
         {
             string _key;
@@ -73,7 +73,7 @@ namespace sw
             outLoaded._entry._payload             = reader.readByteVector();
         } );
         if ( bRead == false || reader.isFullyRead() == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "asset scan cache is truncated or malformed", cachePath.str() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "asset scan cache is truncated or malformed", cachePath.str() } );
         _mapEntry.reserve( listLoaded.size() );
         for ( LoadedEntry& loaded : listLoaded )
         {
@@ -105,7 +105,7 @@ namespace sw
         }
         writer.writePodAt( hashOffset, ContentHash::computeBytesHash( bytes.data() + Internal::kHeaderBytes, bytes.size() - Internal::kHeaderBytes ) );
         // 함께 뜬 프로세스(백엔드별 자식)가 같은 자리를 다투는 것이 정상이라 로그 없는 쓰기다 — 진 것은 부르는 쪽이 안다.
-        return FileUtil::writeFile( cachePath, bytes, FileWriteParams{ FailureLog::Quiet } );
+        return FileUtil::writeFile( cachePath, bytes, FileUtil::WriteParams{ FailureLog::Quiet } );
     }
 
     const vector<uint8>* AssetScanCache::find( const string& key, const FileStat& fileStat ) const

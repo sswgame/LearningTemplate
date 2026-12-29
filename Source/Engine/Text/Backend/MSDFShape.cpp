@@ -77,7 +77,7 @@ namespace sw
 
                 Vec getLastPoint() const
                 {
-                    return _arrPoint[MSDFEdge::getPointCount( _type ) - 1];
+                    return _arrPoint[MSDFShape::Contour::Edge::getPointCount( _type ) - 1];
                 }
 
                 Vec evaluate( float64 t ) const
@@ -138,7 +138,7 @@ namespace sw
                 /** @brief 간선의 시작(@p bAtEnd 가 false)이나 끝의 진행 방향입니다. 제어점이 겹쳐 0 이면 다음 제어점으로 넘어간다. */
                 Vec computeEndDirection( bool bAtEnd ) const
                 {
-                    const uint32 last = MSDFEdge::getPointCount( _type ) - 1;
+                    const uint32 last = MSDFShape::Contour::Edge::getPointCount( _type ) - 1;
                     for ( uint32 step = 1; step <= last; ++step )
                     {
                         const Vec direction = bAtEnd ? sub( _arrPoint[last], _arrPoint[last - step] ) : sub( _arrPoint[step], _arrPoint[0] );
@@ -257,12 +257,12 @@ namespace sw
                 }
             };
 
-            static Curve makeCurve( const MSDFEdge& edge )
+            static Curve makeCurve( const MSDFShape::Contour::Edge& edge )
             {
                 Curve curve{};
                 curve._type             = edge._type;
                 curve._channels         = edge._channels;
-                const uint32 pointCount = MSDFEdge::getPointCount( edge._type );
+                const uint32 pointCount = MSDFShape::Contour::Edge::getPointCount( edge._type );
                 curve._boundsMin        = makeVector( edge._arrPoint[0] );
                 curve._boundsMax        = curve._boundsMin;
                 for ( uint32 index = 0; index < pointCount; ++index )
@@ -308,13 +308,13 @@ namespace sw
             }
 
             /** @brief 간선의 매개변수 구간 [t0, t1] 만 떼어 낸 간선입니다(블로섬 식). */
-            static MSDFEdge subdivide( const MSDFEdge& edge, float64 t0, float64 t1 )
+            static MSDFShape::Contour::Edge subdivide( const MSDFShape::Contour::Edge& edge, float64 t0, float64 t1 )
             {
-                MSDFEdge part{};
+                MSDFShape::Contour::Edge part{};
                 part._type     = edge._type;
                 part._channels = edge._channels;
                 Vec arrPoint[4]{};
-                for ( uint32 index = 0; index < MSDFEdge::getPointCount( edge._type ); ++index )
+                for ( uint32 index = 0; index < MSDFShape::Contour::Edge::getPointCount( edge._type ); ++index )
                 {
                     arrPoint[index] = makeVector( edge._arrPoint[index] );
                 }
@@ -345,7 +345,7 @@ namespace sw
                 return part;
             }
 
-            static void splitInThirds( const MSDFEdge& edge, MSDFEdge& outFirst, MSDFEdge& outSecond, MSDFEdge& outThird )
+            static void splitInThirds( const MSDFShape::Contour::Edge& edge, MSDFShape::Contour::Edge& outFirst, MSDFShape::Contour::Edge& outSecond, MSDFShape::Contour::Edge& outThird )
             {
                 outFirst  = subdivide( edge, 0.0, kFirstThird );
                 outSecond = subdivide( edge, kFirstThird, kSecondThird );
@@ -380,9 +380,9 @@ namespace sw
                 inoutSeed >>= 1u;
             }
 
-            static void colorContour( MSDFContour& inoutContour, float64 crossThreshold, uint64& inoutSeed )
+            static void colorContour( MSDFShape::Contour& inoutContour, float64 crossThreshold, uint64& inoutSeed )
             {
-                vector<MSDFEdge>& listEdge = inoutContour._listEdge;
+                vector<MSDFShape::Contour::Edge>& listEdge = inoutContour._listEdge;
                 if ( listEdge.empty() )
                     return;
                 // 1) 모서리: 앞 간선의 끝 방향과 뒤 간선의 시작 방향이 꺾이는 간선 번호
@@ -398,7 +398,7 @@ namespace sw
                 // 2) 모서리가 없으면 모두 흰색(일반 SDF 와 같다)
                 if ( listCorner.empty() )
                 {
-                    for ( MSDFEdge& edge : listEdge )
+                    for ( MSDFShape::Contour::Edge& edge : listEdge )
                     {
                         edge._channels = MSDFChannel::White;
                     }
@@ -422,7 +422,7 @@ namespace sw
                         }
                         return;
                     }
-                    MSDFEdge arrPart[6]{};
+                    MSDFShape::Contour::Edge arrPart[6]{};
                     if ( count == 1 )
                     {
                         splitInThirds( listEdge[0], arrPart[0], arrPart[1], arrPart[2] );
@@ -541,13 +541,13 @@ namespace sw
     void MSDFShape::colorEdges( MSDFShape& inoutShape, float32 cornerAngle, uint64 seed )
     {
         const float64 crossThreshold = MathUtil::sin( static_cast<float64>( cornerAngle ) );
-        for ( MSDFContour& contour : inoutShape._listContour )
+        for ( Contour& contour : inoutShape._listContour )
         {
             MSDFShapeInternal::colorContour( contour, crossThreshold, seed );
         }
     }
 
-    void MSDFShape::computeBitmap( const MSDFShape& shape, const MSDFParams& params, vector<uint8>& outBytes )
+    void MSDFShape::computeBitmap( const MSDFShape& shape, const Params& params, vector<uint8>& outBytes )
     {
         using Internal          = MSDFShapeInternal;
         const size_t texelCount = static_cast<size_t>( params._width ) * params._height;
@@ -556,9 +556,9 @@ namespace sw
             return;
 
         vector<Internal::Curve> listCurve;
-        for ( const MSDFContour& contour : shape._listContour )
+        for ( const Contour& contour : shape._listContour )
         {
-            for ( const MSDFEdge& edge : contour._listEdge )
+            for ( const Contour::Edge& edge : contour._listEdge )
             {
                 listCurve.push_back( Internal::makeCurve( edge ) );
             }

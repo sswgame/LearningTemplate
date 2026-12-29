@@ -100,7 +100,6 @@ namespace sw
         friend struct WidgetTreeTestAccess; ///< 테스트만 비공개 멤버를 본다
         friend class Widget;
         friend class PanelWidget;
-        friend class DetachedWidget;
         friend class UIFocusManager;
         friend class UIPointerState;
         friend class UILayoutPass;

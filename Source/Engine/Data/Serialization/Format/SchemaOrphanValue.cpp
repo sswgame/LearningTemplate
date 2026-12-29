@@ -30,13 +30,13 @@ namespace sw
             /** @brief 멤버별 스크래치에서 기본값으로 세우고 부술 내장 값 하나입니다. 세우기와 부수기가 이 표 하나를 본다(두 목록이 어긋나면 세운 것을 안 부순다). */
             struct ScratchValueOps
             {
-                PredefinedNameType _typeName;
+                hashed_string::PredefinedNameType _typeName;
                 void ( *_pConstruct )( void* );
                 void ( *_pDestroy )( void* );
             };
 
             template <typename T>
-            static constexpr ScratchValueOps makeScratchOps( const PredefinedNameType typeName )
+            static constexpr ScratchValueOps makeScratchOps( const hashed_string::PredefinedNameType typeName )
             {
                 return ScratchValueOps{ typeName, []( void* pValue )
                 { sw_placement_new( pValue ) T(); }, []( void* pValue )
@@ -46,8 +46,8 @@ namespace sw
             static const ScratchValueOps* findScratchOps( const hashed_string& typeName )
             {
                 static constexpr ScratchValueOps kArrOps[] = {
-                    makeScratchOps<string>( PredefinedNameType::NameType_string ), makeScratchOps<hashed_string>( PredefinedNameType::NameType_hashed_string ),
-                    makeScratchOps<reflected_atomic<bool>>( PredefinedNameType::NameType_atomic_bool ), makeScratchOps<TagID>( PredefinedNameType::NameType_TagID ) };
+                    makeScratchOps<string>( hashed_string::PredefinedNameType::NameType_string ), makeScratchOps<hashed_string>( hashed_string::PredefinedNameType::NameType_hashed_string ),
+                    makeScratchOps<reflected_atomic<bool>>( hashed_string::PredefinedNameType::NameType_atomic_bool ), makeScratchOps<TagID>( hashed_string::PredefinedNameType::NameType_TagID ) };
                 for ( const ScratchValueOps& ops : kArrOps )
                 {
                     if ( typeName.isPredefinedType( ops._typeName ) )
@@ -105,7 +105,7 @@ namespace sw
              */
             static const FunctionInfo* findPairedCtor( const TypeInfo& typeInfo )
             {
-                const FunctionInfo* pCtor   = typeInfo.findMethod( hashed_string( "$ctor" ), TypeScope::Own );
+                const FunctionInfo* pCtor   = typeInfo.findMethod( hashed_string( "$ctor" ), TypeInfo::Scope::Own );
                 const bool          bNoCtor = pCtor == nullptr || pCtor->_invoker.isBound() == false;
                 if ( bNoCtor || typeInfo._destroyInstance == nullptr )
                     return nullptr;
@@ -131,8 +131,8 @@ namespace sw
 
             static bool isStringType( const hashed_string& typeName )
             {
-                return typeName.isPredefinedType( PredefinedNameType::NameType_string ) ||
-                       typeName.isPredefinedType( PredefinedNameType::NameType_hashed_string );
+                return typeName.isPredefinedType( hashed_string::PredefinedNameType::NameType_string ) ||
+                       typeName.isPredefinedType( hashed_string::PredefinedNameType::NameType_hashed_string );
             }
 
             /** @brief 기록 타입이 대상과 다른 enum 이면 그 EnumInfo 를 반환합니다. 같은 enum 을 다른 이름(정규 이름, 짧은 이름, 별칭)으로 부른 것이면 nullptr 입니다. */
@@ -208,7 +208,7 @@ namespace sw
             /** @brief 기록 스칼라(정수, 실수, bool) 하나와 그 payload 를 글로 만드는 함수입니다. */
             struct WireScalar
             {
-                PredefinedNameType _typeName;
+                hashed_string::PredefinedNameType _typeName;
                 bool ( *_pFormat )( const uint8*, size_t, string& );
             };
 
@@ -220,17 +220,17 @@ namespace sw
             static const WireScalar* findWireScalar( const hashed_string& typeName )
             {
                 static constexpr WireScalar kArrScalar[] = {
-                    { PredefinedNameType::NameType_float32, &formatPODAs<float32, float32> },
-                    { PredefinedNameType::NameType_float64, &formatPODAs<float64, float64> },
-                    { PredefinedNameType::NameType_bool, &formatBoolPOD },
-                    { PredefinedNameType::NameType_int8, &formatPODAs<int8, int32> },
-                    { PredefinedNameType::NameType_int16, &formatPODAs<int16, int32> },
-                    { PredefinedNameType::NameType_int32, &formatPODAs<int32, int32> },
-                    { PredefinedNameType::NameType_int64, &formatPODAs<int64, int64> },
-                    { PredefinedNameType::NameType_uint8, &formatPODAs<uint8, uint32> },
-                    { PredefinedNameType::NameType_uint16, &formatPODAs<uint16, uint32> },
-                    { PredefinedNameType::NameType_uint32, &formatPODAs<uint32, uint32> },
-                    { PredefinedNameType::NameType_uint64, &formatPODAs<uint64, uint64> }
+                    { hashed_string::PredefinedNameType::NameType_float32, &formatPODAs<float32, float32> },
+                    { hashed_string::PredefinedNameType::NameType_float64, &formatPODAs<float64, float64> },
+                    { hashed_string::PredefinedNameType::NameType_bool, &formatBoolPOD },
+                    { hashed_string::PredefinedNameType::NameType_int8, &formatPODAs<int8, int32> },
+                    { hashed_string::PredefinedNameType::NameType_int16, &formatPODAs<int16, int32> },
+                    { hashed_string::PredefinedNameType::NameType_int32, &formatPODAs<int32, int32> },
+                    { hashed_string::PredefinedNameType::NameType_int64, &formatPODAs<int64, int64> },
+                    { hashed_string::PredefinedNameType::NameType_uint8, &formatPODAs<uint8, uint32> },
+                    { hashed_string::PredefinedNameType::NameType_uint16, &formatPODAs<uint16, uint32> },
+                    { hashed_string::PredefinedNameType::NameType_uint32, &formatPODAs<uint32, uint32> },
+                    { hashed_string::PredefinedNameType::NameType_uint64, &formatPODAs<uint64, uint64> }
                 };
                 if ( typeName.empty() )
                     return nullptr;
@@ -434,7 +434,7 @@ namespace sw
         if ( SchemaOrphanValueInternal::isStringType( typeName ) )
         {
             // `isStringType` 이 미리 정의된 두 이름만 받으므로 같은 이름으로 가른다.
-            if ( typeName.isPredefinedType( PredefinedNameType::NameType_hashed_string ) )
+            if ( typeName.isPredefinedType( hashed_string::PredefinedNameType::NameType_hashed_string ) )
             {
                 *static_cast<hashed_string*>( pValuePointer ) =
                     hashed_string( stripped.data(), static_cast<uint32>( stripped.size() ) );

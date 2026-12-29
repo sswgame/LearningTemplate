@@ -1,7 +1,5 @@
 #include "pch.h"
 
-#include "Engine/World/Scene/SceneLoadLeakCheck.h"
-
 #include "Core/Diagnostics/MemoryProfiler.h"
 #include "Core/Log/Logger.h"
 
@@ -25,7 +23,7 @@ namespace sw
         };
     } // namespace
 
-    SceneLoadLeakCheck::SceneLoadLeakCheck()
+    SceneSubsystem::LoadLeakCheck::LoadLeakCheck()
         : _phase{ Phase::Idle }
         , _scenePath{}
         , _totalRounds{ 0 }
@@ -41,7 +39,7 @@ namespace sw
     {
     }
 
-    bool SceneLoadLeakCheck::start( string_view scenePath, uint32 measuredRounds )
+    bool SceneSubsystem::LoadLeakCheck::start( string_view scenePath, uint32 measuredRounds )
     {
         MemoryProfiler* pProfiler = engine::EngineScopeUtil::findSubsystem<MemoryProfiler>();
         if ( pProfiler == nullptr )
@@ -81,7 +79,7 @@ namespace sw
         return true;
     }
 
-    void SceneLoadLeakCheck::update( SceneSubsystem& manager )
+    void SceneSubsystem::LoadLeakCheck::update( SceneSubsystem& manager )
     {
         switch ( _phase )
         {
@@ -125,7 +123,7 @@ namespace sw
         }
     }
 
-    void SceneLoadLeakCheck::beginRound( SceneSubsystem& manager )
+    void SceneSubsystem::LoadLeakCheck::beginRound( SceneSubsystem& manager )
     {
         MemoryProfiler* pProfiler = engine::EngineScopeUtil::findSubsystem<MemoryProfiler>();
         pProfiler->getLeakSpan().open( LeakSpanDetail::TagTotals );
@@ -147,7 +145,7 @@ namespace sw
         _phase = Phase::Loading;
     }
 
-    void SceneLoadLeakCheck::endRound()
+    void SceneSubsystem::LoadLeakCheck::endRound()
     {
         // 다음 회차를 여는 일은 `update` 가 다음 프레임에 한다(창이 닫힌 뒤 한 프레임을 두어 닫는 일의 할당이 다음 창에 섞이지 않게 한다).
         MemoryProfiler*      pProfiler = engine::EngineScopeUtil::findSubsystem<MemoryProfiler>();
@@ -181,7 +179,7 @@ namespace sw
         _phase           = Phase::Stabilizing;
     }
 
-    void SceneLoadLeakCheck::finish()
+    void SceneSubsystem::LoadLeakCheck::finish()
     {
         MemoryProfiler* pProfiler = engine::EngineScopeUtil::findSubsystem<MemoryProfiler>();
         if ( pProfiler != nullptr )

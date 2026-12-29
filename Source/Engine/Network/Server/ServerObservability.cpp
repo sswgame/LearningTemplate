@@ -155,7 +155,7 @@ namespace sw
         _loadWindowBusyNanoseconds += tickTime.toNanoseconds();
         if ( _frameHistory == nullptr )
             return;
-        ServerFrameSample sample;
+        ServerFrameHistory::Sample sample;
         sample._tick             = tickCount;
         sample._bodyMicroseconds = tickTime.toMicroseconds();
         sample._connectionCount  = static_cast<uint32>( connectionCount );

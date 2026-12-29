@@ -109,20 +109,6 @@ namespace sw
         bool                          _bAutomationOnly{ SW_FALSE };
     };
 
-    /** @brief 팩 목록의 팩 하나입니다. */
-    struct ContentPackListEntry
-    {
-        string              _packRoot; ///< 팩 루트(끝의 `/` 를 뗀 글)
-        ContentPackManifest _manifest;
-    };
-
-    /** @brief 팩 목록에서 고른 줄 하나와 그 줄을 적은 팩입니다. 목록보다 오래 쓰지 않는다. */
-    struct ContentPackTypeMatch
-    {
-        const string*           _pPackRoot;
-        const ContentPackEntry* _pEntry;
-    };
-
     /**
      * @class ContentPackList
      * @brief 게임 하나가 싣는 팩 목록입니다. 게임 팩을 맨 앞에 두고, 매니페스트의 `<Depends>` 를 적은 차례로 너비 우선으로 따라가 닿는 팩을 한 번씩 담는다. 붙은 DLC 팩은 그 뒤다.
@@ -136,6 +122,20 @@ namespace sw
     class SW_API ContentPackList
     {
     public:
+        /** @brief 팩 목록의 팩 하나입니다. */
+        struct Entry
+        {
+            string              _packRoot; ///< 팩 루트(끝의 `/` 를 뗀 글)
+            ContentPackManifest _manifest;
+        };
+
+        /** @brief 팩 목록에서 고른 줄 하나와 그 줄을 적은 팩입니다. 목록보다 오래 쓰지 않는다. */
+        struct TypeMatch
+        {
+            const string*           _pPackRoot;
+            const ContentPackEntry* _pEntry;
+        };
+
         /** @brief GUID → 에셋 id 풀기입니다. 런타임은 `AssetIndex::resolve`, 쿠커는 쿠킹 입력이다. 못 풀면 없음이다. */
         using ResolveAssetDelegate = Delegate<optional<string>( const AssetGUID& )>;
 
@@ -166,7 +166,7 @@ namespace sw
          *          같은 (종류, 소유) 줄이 둘이면(한 팩 안이든 두 팩이든) 오류다(어느 것인지 정할 수 없다). GUID 줄의 종류는 @p resolveAsset 가 푼 에셋의 접미사라 묻는 때마다 푼다 —
          *          목록을 든 채 색인을 다시 지어도 종류가 낡지 않는다. GUID 를 다른 색인으로 푸는 쪽(쿠커)은 이 줄을 받아 `ContentPackManifest::makeEntryID` 를 부른다.
          */
-        [[nodiscard]] expected<ContentPackTypeMatch> findType( string_view type, string_view owner, const ResolveAssetDelegate& resolveAsset ) const;
+        [[nodiscard]] expected<TypeMatch> findType( string_view type, string_view owner, const ResolveAssetDelegate& resolveAsset ) const;
         /** @brief `findType` 로 고른 줄의 에셋 id 입니다. GUID 는 에셋 색인(`AssetIndex::resolve`)으로 푼다. */
         [[nodiscard]] expected<string> resolveType( string_view type, string_view owner ) const;
         /**
@@ -187,7 +187,7 @@ namespace sw
         /** @brief @p packRoot 가 모든 게임이 늘 싣는 공용 팩(`constant::path::kArrSharedPack`)이면 true 입니다. */
         [[nodiscard]] static bool isSharedPack( string_view packRoot );
 
-        const vector<ContentPackListEntry>& getPacks() const { return _listPack; }
+        const vector<Entry>& getPacks() const { return _listPack; }
 
     private:
         friend struct ContentPackListTestAccess; ///< 테스트만 비공개 멤버를 본다
@@ -210,7 +210,7 @@ namespace sw
         const string& getGamePackRoot() const { return _listPack.front()._packRoot; }
 
     private:
-        vector<ContentPackListEntry> _listPack;
+        vector<Entry> _listPack;
     };
 
     template <typename TLoadManifest>
@@ -219,7 +219,7 @@ namespace sw
         ContentPackList       list;
         vector<PackLoadState> listState;
         if ( list.appendUnlisted( gamePackRoot, false, listState ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the game has no pack root - its pack list is unknown", gamePackRoot } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the game has no pack root - its pack list is unknown", gamePackRoot } );
         size_t dlcIndex = 0;
         for ( size_t packIndex = 0; packIndex < list._listPack.size() || dlcIndex < listDLCPackRoot.size(); )
         {
@@ -233,7 +233,7 @@ namespace sw
             if ( manifest.has_value() == false )
             {
                 // 자동화 전용 의존은 그 팩을 굽지 않은 구성(배포)에 매니페스트가 없다. 다른 까닭(틀린 글)이거나 자동화 전용이 아니면 오류다.
-                if ( listState[currentIndex]._bAutomationOnly == false || manifest.error().type() != ErrorType::NotFound )
+                if ( listState[currentIndex]._bAutomationOnly == false || manifest.error().type() != Error::Type::NotFound )
                     return unexpected( manifest.error() );
                 listState[currentIndex]._bMissing = true;
                 continue;

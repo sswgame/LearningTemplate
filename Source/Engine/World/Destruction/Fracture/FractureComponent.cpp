@@ -82,17 +82,17 @@ namespace sw
         return _fractureReload.isStale();
     }
 
-    const GameObject* FractureNavGeometrySource::getNavGeometryOwner() const
+    const GameObject* FractureComponent::NavGeometrySource::getNavGeometryOwner() const
     {
         return &_fracture.getOwner();
     }
 
-    bool FractureNavGeometrySource::shouldOverrideOwnerGeometry() const
+    bool FractureComponent::NavGeometrySource::shouldOverrideOwnerGeometry() const
     {
         return _fracture.isFractured();
     }
 
-    void FractureNavGeometrySource::collectNavGeometry( NavMeshGeometry& outGeometry, uint8 area ) const
+    void FractureComponent::NavGeometrySource::collectNavGeometry( NavMeshGeometry& outGeometry, uint8 area ) const
     {
         const FractureAsset* pAsset = _fracture.findAsset();
         if ( pAsset == nullptr || _fracture.isFractured() == false )

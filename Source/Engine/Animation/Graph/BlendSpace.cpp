@@ -198,12 +198,12 @@ namespace sw
             }
 
             /** @brief 1D 가중치입니다. 표본은 x 오름차순입니다. */
-            static void computeLinearWeights( const vector<BlendSpaceSample>& listSample, float32 parameter, vector<float32>& outListWeight )
+            static void computeLinearWeights( const vector<BlendSpace::Sample>& listSample, float32 parameter, vector<float32>& outListWeight )
             {
                 // 표본 목록은 모든 워커가 함께 읽는다 — 원소마다 `vector` 를 읽지 않는다(검사 빌드의 접근마다 원자 연산).
-                const size_t                  count   = listSample.size();
-                const BlendSpaceSample* const pSample = listSample.data();
-                float32* const                pWeight = outListWeight.data();
+                const size_t                    count   = listSample.size();
+                const BlendSpace::Sample* const pSample = listSample.data();
+                float32* const                  pWeight = outListWeight.data();
                 if ( parameter <= pSample[0]._position._x )
                 {
                     pWeight[0] = 1.0f;
@@ -242,7 +242,7 @@ namespace sw
     {
     }
 
-    bool BlendSpace::assign( uint32 axisCount, const float2& minimum, const float2& maximum, vector<BlendSpaceSample> listSample )
+    bool BlendSpace::assign( uint32 axisCount, const float2& minimum, const float2& maximum, vector<Sample> listSample )
     {
         clear();
         _axisCount   = ( axisCount == 2 ) ? 2u : 1u;
@@ -253,7 +253,7 @@ namespace sw
         _listSample = std::move( listSample );
         if ( _axisCount == 1 )
         {
-            VectorUtil::sort<SortStability::Stable>( _listSample, []( const BlendSpaceSample& lhs, const BlendSpaceSample& rhs )
+            VectorUtil::sort<SortStability::Stable>( _listSample, []( const Sample& lhs, const Sample& rhs )
             {
                 return lhs._position._x < rhs._position._x;
             } );
@@ -297,7 +297,7 @@ namespace sw
 
     bool BlendSpace::hasSampleOutsideAxisRange() const
     {
-        for ( const BlendSpaceSample& sample : _listSample )
+        for ( const Sample& sample : _listSample )
         {
             const bool bOutsideX = sample._position._x < _axisMinimum._x || sample._position._x > _axisMaximum._x;
             const bool bOutsideY = _axisCount == 2 && ( sample._position._y < _axisMinimum._y || sample._position._y > _axisMaximum._y );
@@ -316,7 +316,7 @@ namespace sw
         if ( bHasTriangle == false || hasValidAxisRange() == false )
             return; // 정규화는 삼각형 가중치(`hasArea`)만 읽는다 — 축 범위가 없으면 0 으로 나누지 않는다
         _listNormalized.reserve( _listSample.size() );
-        for ( const BlendSpaceSample& sample : _listSample )
+        for ( const Sample& sample : _listSample )
         {
             _listNormalized.push_back( toNormalized( sample._position ) );
         }

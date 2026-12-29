@@ -292,7 +292,10 @@ SW_TEST_CASE( RigAssetTest, RejectedNodeTypeDoesNotDropLaterTypes )
     RigNodeRegistrySubsystem registry;
     SW_EXPECT_TRUE( registry.initializeSubsystem() == SubsystemInitResult::Succeeded );
     const RigNodeFactory createNothing = []() -> unique_ptr<RigNode> { return nullptr; };
-    const RigNodeType    arrType[]     = { { "TwoBoneIK", createNothing }, { "TestLaterType", createNothing } };
+    const RigNodeRegistrySubsystem::Type arrType[]     = {
+        {    "TwoBoneIK", createNothing},
+        {"TestLaterType", createNothing}
+    };
     SW_EXPECT_LOG( "Registration.DuplicateName" );
     SW_EXPECT_FALSE( registry.registerNodes( arrType ) );
     SW_EXPECT_TRUE( VectorUtil::contains( registry.getTypeNames(), hashed_string( "TestLaterType" ) ) );

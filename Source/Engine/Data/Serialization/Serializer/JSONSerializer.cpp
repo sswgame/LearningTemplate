@@ -65,7 +65,7 @@ namespace sw
                                                                    const SerializeContext& context )
             {
                 if ( params.getUnknown() != nullptr )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "kept unknown fields are written only by BinarySerializer", typeInfo._name.c_str() } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "kept unknown fields are written only by BinarySerializer", typeInfo._name.c_str() } );
                 JSONValue root = doc.makeObject();
                 if ( params.hasVersionHeader() )
                     root.set( kSchemaVersionKey ).setUint( params.getVersion() );
@@ -182,7 +182,7 @@ namespace sw
             }
 
             /** @brief 컨테이너를 자연스러운 JSON 으로 적습니다 — 시퀀스는 배열, 맵은 오브젝트, 소유 포인터 원소만 `{ "TypeName": {...} }` 로 감쌉니다. */
-            class ContainerWriter final : public IContainerWriter
+            class ContainerWriter final : public ContainerVisitor::IWriter
             {
             public:
                 ContainerWriter( const JSONValue& root, const SerializeContext& context, const NestedContainerInfo& shape )
@@ -277,7 +277,7 @@ namespace sw
             };
 
             /** @brief 컨테이너를 자연스러운 JSON 에서 읽습니다. 모양이 다른 값(배열 자리에 글)은 그 칸만 실패입니다 — 다음 자리는 압니다. */
-            class ContainerReader final : public IContainerReader
+            class ContainerReader final : public ContainerVisitor::IReader
             {
             public:
                 ContainerReader( const JSONValue& root, const SerializeContext& context, vector<SchemaOrphanValue>* pOutListOrphan,

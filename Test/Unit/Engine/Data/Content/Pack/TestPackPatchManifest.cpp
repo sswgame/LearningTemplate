@@ -52,7 +52,7 @@ namespace
     struct PackPatchTestUtil
     {
         /** @brief 서명 채널의 패치 팩(블록 해시 표 + 색인 요약)을 씁니다. */
-        static optional<PackWriteResult> writeSignedPack( const AbsolutePath& packPath, INetSecurityProvider& provider )
+        static optional<PackStreamWriter::WriteResult> writeSignedPack( const AbsolutePath& packPath, INetSecurityProvider& provider )
         {
             vector<pair<string, vector<uint8>>> listEntry;
             listEntry.emplace_back( "game/data/test/a.xml", vector<uint8>( 3000, uint8{ 'a' } ) );
@@ -69,8 +69,8 @@ namespace
             }
             if ( step.has_value() == false )
                 return nullopt;
-            expected<PackWriteResult> closed = writer.close();
-            return closed.has_value() ? optional<PackWriteResult>{ std::move( *closed ) } : nullopt;
+            expected<PackStreamWriter::WriteResult> closed = writer.close();
+            return closed.has_value() ? optional<PackStreamWriter::WriteResult>{ std::move( *closed ) } : nullopt;
         }
 
         /** @brief 파일의 @p offset 바이트를 뒤집습니다. */
@@ -106,7 +106,7 @@ SW_TEST_CASE( PackPatchTest, TamperedIndexFailsAtMount )
     test::FakeNetSecurityProvider provider;
     provider._bHashOk           = SW_TRUE;
     const AbsolutePath packPath = test::TestRunner::makeScratchPath( "patch_2.pack" );
-    const optional<PackWriteResult> written  = Util::writeSignedPack( packPath, provider );
+    const optional<PackStreamWriter::WriteResult> written  = Util::writeSignedPack( packPath, provider );
     SW_REQUIRE_TRUE( written.has_value() && written->_indexDigest.has_value() );
     const PackIndexTrust trust{ provider, *written->_indexDigest };
 
@@ -141,7 +141,7 @@ SW_TEST_CASE( PackPatchTest, TamperedPayloadBlockFailsAtRead )
     test::FakeNetSecurityProvider provider;
     provider._bHashOk           = SW_TRUE;
     const AbsolutePath packPath = test::TestRunner::makeScratchPath( "patch_3.pack" );
-    const optional<PackWriteResult> written  = Util::writeSignedPack( packPath, provider );
+    const optional<PackStreamWriter::WriteResult> written  = Util::writeSignedPack( packPath, provider );
     SW_REQUIRE_TRUE( written.has_value() && written->_indexDigest.has_value() );
     const PackIndexTrust trust{ provider, *written->_indexDigest };
 
@@ -151,7 +151,7 @@ SW_TEST_CASE( PackPatchTest, TamperedPayloadBlockFailsAtRead )
     SW_REQUIRE_TRUE( reader.open( DiskContentFileSource{}, packPath, &trust ) );
     string        tamperedPath;
     string        intactPath;
-    PackFileEntry entry;
+    PackReader::FileEntry entry;
     for ( const string& path : { string( "game/data/test/a.xml" ), string( "game/data/test/b.xml" ) } )
     {
         SW_REQUIRE_TRUE( reader.tryGetFileEntry( path, entry ) );
@@ -181,7 +181,7 @@ SW_TEST_CASE( PackPatchTest, SignedChannelMountsChunkPacksByIndexDigest )
     PackStreamWriter writer;
     SW_REQUIRE_TRUE( writer.open( chunkPath, desc ).has_value() );
     SW_REQUIRE_TRUE( writer.append( "data/test/b.xml", PackEntryStorage::Blocks, vector<uint8>( 3000, uint8{ 'b' } ) ).has_value() );
-    const expected<PackWriteResult> written = writer.close();
+    const expected<PackStreamWriter::WriteResult> written = writer.close();
     SW_REQUIRE_TRUE( written.has_value() && written->_indexDigest.has_value() );
 
     vector<uint8> fileBytes;
@@ -191,11 +191,11 @@ SW_TEST_CASE( PackPatchTest, SignedChannelMountsChunkPacksByIndexDigest )
     SW_EXPECT_TRUE( pack._indexSHA256 == *written->_indexDigest );
 
     PackChunkManifest chunkManifest;
-    SW_REQUIRE_TRUE( chunkManifest.addChunk( PackChunkFiles{ "game_test.scene_one", { pack } }, "test" ) );
+    SW_REQUIRE_TRUE( chunkManifest.addChunk( PackChunkManifest::Files{ "game_test.scene_one", { pack } }, "test" ) );
     vector<uint8> manifestBytes;
     chunkManifest.makeBytes( manifestBytes );
     SW_REQUIRE_TRUE( PackTestUtil::writeManifestPack( enginePack, "engine", manifestBytes ) );
-    PackFolderScan scan;
+    PackManager::FolderScan scan;
     scan._packsFolder = folder;
     scan._listDomainFile.push_back( enginePack );
     // 서명 채널은 서명 없는 청크 목록을 담은 폴더를 마운트하지 않는다.
@@ -253,7 +253,7 @@ SW_TEST_CASE( PackPatchTest, RetiredProviderRefusesSignedReads )
     {
         test::FakeNetSecurityProvider provider;
         provider._bHashOk  = SW_TRUE;
-        const optional<PackWriteResult> written = Util::writeSignedPack( packPath, provider );
+        const optional<PackStreamWriter::WriteResult> written = Util::writeSignedPack( packPath, provider );
         SW_REQUIRE_TRUE( written.has_value() && written->_indexDigest.has_value() );
         const PackIndexTrust trust{ provider, *written->_indexDigest };
         SW_REQUIRE_TRUE( packs.mountPatchPack( packPath, 100, {}, &trust ) );
@@ -276,7 +276,7 @@ SW_TEST_CASE( PackPatchTest, AsyncReadPlannedBeforeReleaseSeesTheRelease )
     test::FakeNetSecurityProvider provider;
     provider._bHashOk           = SW_TRUE;
     const AbsolutePath packPath = test::TestRunner::makeScratchPath( "patch_6.pack" );
-    const optional<PackWriteResult> written  = Util::writeSignedPack( packPath, provider );
+    const optional<PackStreamWriter::WriteResult> written  = Util::writeSignedPack( packPath, provider );
     SW_REQUIRE_TRUE( written.has_value() && written->_indexDigest.has_value() );
     const PackIndexTrust trust{ provider, *written->_indexDigest };
     PackReader           reader;
@@ -343,7 +343,7 @@ SW_TEST_CASE( PackPatchTest, SecondTrustProviderIsRefusedUntilTheFirstRetires )
     test::FakeNetSecurityProvider second;
     first._bHashOk     = SW_TRUE;
     second._bHashOk    = SW_TRUE;
-    const optional<PackWriteResult> written = Util::writeSignedPack( packPath, first );
+    const optional<PackStreamWriter::WriteResult> written = Util::writeSignedPack( packPath, first );
     SW_REQUIRE_TRUE( written.has_value() && written->_indexDigest.has_value() );
     const PackIndexTrust firstTrust{ first, *written->_indexDigest };
     const PackIndexTrust secondTrust{ second, *written->_indexDigest };

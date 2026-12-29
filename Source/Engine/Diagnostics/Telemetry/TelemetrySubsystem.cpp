@@ -51,19 +51,19 @@ namespace sw
             /** @brief 값 형식 하나를 JSON 값과 로그 글로 쓰는 법입니다. */
             struct ValueWriter
             {
-                void ( *_pSetJSON )( const JSONValue& target, const TelemetryValue& value );
-                void ( *_pAppendText )( ValueText& text, const TelemetryValue& value );
+                void ( *_pSetJSON )( const JSONValue& target, const TelemetryEvent::Value& value );
+                void ( *_pAppendText )( ValueText& text, const TelemetryEvent::Value& value );
             };
 
-            static void setBoolJSON( const JSONValue& target, const TelemetryValue& value ) { target.setBool( value._bValue == SW_TRUE ); }
-            static void setIntJSON( const JSONValue& target, const TelemetryValue& value ) { target.setInt( value._integer ); }
-            static void setFloatJSON( const JSONValue& target, const TelemetryValue& value ) { target.setFloat( value._number ); }
-            static void setStringJSON( const JSONValue& target, const TelemetryValue& value ) { target.setString( value._text ); }
+            static void setBoolJSON( const JSONValue& target, const TelemetryEvent::Value& value ) { target.setBool( value._bValue == SW_TRUE ); }
+            static void setIntJSON( const JSONValue& target, const TelemetryEvent::Value& value ) { target.setInt( value._integer ); }
+            static void setFloatJSON( const JSONValue& target, const TelemetryEvent::Value& value ) { target.setFloat( value._number ); }
+            static void setStringJSON( const JSONValue& target, const TelemetryEvent::Value& value ) { target.setString( value._text ); }
 
-            static void appendBoolText( ValueText& text, const TelemetryValue& value ) { text.append( value._bValue == SW_TRUE ? "true" : "false" ); }
-            static void appendIntText( ValueText& text, const TelemetryValue& value ) { text.appendFormat( "%#", value._integer ); }
-            static void appendFloatText( ValueText& text, const TelemetryValue& value ) { text.appendFormat( "%.3f", value._number ); }
-            static void appendStringText( ValueText& text, const TelemetryValue& value ) { text.append( value._text.c_str() ); }
+            static void appendBoolText( ValueText& text, const TelemetryEvent::Value& value ) { text.append( value._bValue == SW_TRUE ? "true" : "false" ); }
+            static void appendIntText( ValueText& text, const TelemetryEvent::Value& value ) { text.appendFormat( "%#", value._integer ); }
+            static void appendFloatText( ValueText& text, const TelemetryEvent::Value& value ) { text.appendFormat( "%.3f", value._number ); }
+            static void appendStringText( ValueText& text, const TelemetryEvent::Value& value ) { text.append( value._text.c_str() ); }
 
             /** @brief 값 형식 표입니다. 형식마다 한 줄이라 형식을 더할 때 고치는 곳은 열거자와 이 줄이다(줄이 빠지면 컴파일이 멈춘다). */
             static const ValueWriter& getValueWriter( TelemetryFieldType type )
@@ -77,13 +77,13 @@ namespace sw
                 return kArrWriter[type];
             }
 
-            static void setValueJSON( const JSONValue& target, const TelemetryValue& value ) { getValueWriter( value._type )._pSetJSON( target, value ); }
+            static void setValueJSON( const JSONValue& target, const TelemetryEvent::Value& value ) { getValueWriter( value._type )._pSetJSON( target, value ); }
 
-            static void appendValueText( ValueText& text, const TelemetryValue& value ) { getValueWriter( value._type )._pAppendText( text, value ); }
+            static void appendValueText( ValueText& text, const TelemetryEvent::Value& value ) { getValueWriter( value._type )._pAppendText( text, value ); }
         };
     } // namespace
 
-    TelemetryFrameHistogram::TelemetryFrameHistogram()
+    TelemetrySubsystem::FrameHistogram::FrameHistogram()
         : _listBucket{}
         , _totalMs{ 0.0 }
         , _maxMs{ 0.0f }
@@ -92,7 +92,7 @@ namespace sw
         _listBucket.assign( kBucketCount, 0u );
     }
 
-    void TelemetryFrameHistogram::add( float32 milliseconds )
+    void TelemetrySubsystem::FrameHistogram::add( float32 milliseconds )
     {
         const float32 clamped     = MathUtil::max( 0.0f, milliseconds );
         const uint32  bucketIndex = static_cast<uint32>( clamped / kBucketMs );
@@ -103,7 +103,7 @@ namespace sw
         ++_count;
     }
 
-    void TelemetryFrameHistogram::reset()
+    void TelemetrySubsystem::FrameHistogram::reset()
     {
         std::fill( _listBucket.begin(), _listBucket.end(), 0u );
         _totalMs = 0.0;
@@ -111,7 +111,7 @@ namespace sw
         _count   = 0;
     }
 
-    float32 TelemetryFrameHistogram::computePercentileMs( uint32 percent ) const
+    float32 TelemetrySubsystem::FrameHistogram::computePercentileMs( uint32 percent ) const
     {
         if ( _count == 0 )
             return 0.0f;
@@ -165,7 +165,7 @@ namespace sw
         ScopedLock<mutex> lock{ _mutex };
         _spoolFolder.set( folderPath );
         _context.set( context );
-        _stats = TelemetryStats{};
+        _stats = Stats{};
         _listPendingLine.clear();
         _frames.reset();
         _currentScene.clear();
@@ -333,7 +333,7 @@ namespace sw
             return TelemetryRecordResult::UnknownEvent;
         }
         // 스키마 대조 — 받는 쪽 테이블과 어긋나는 줄은 쓰지 않는다.
-        for ( const TelemetryValue& value : event.getValues() )
+        for ( const TelemetryEvent::Value& value : event.getValues() )
         {
             const TelemetryFieldDef* pField   = pDef->findField( value._name );
             const bool               bIntOk   = pField != nullptr && pField->_type == TelemetryFieldType::Float && value._type == TelemetryFieldType::Int;
@@ -387,7 +387,7 @@ namespace sw
         root.set( "sample" ).setFloat( static_cast<float64>( def._sampleRate ) );
         const JSONValue params = root.set( "fields" );
         params.setObject();
-        for ( const TelemetryValue& value : event.getValues() )
+        for ( const TelemetryEvent::Value& value : event.getValues() )
         {
             TelemetrySubsystemInternal::setValueJSON( params.set( value._name.c_str() ), value );
         }
@@ -401,7 +401,7 @@ namespace sw
             return;
         StringBuilder<constant::buffer::kMax512> text;
         text.appendFormat( "%.3f %#", _sessionSeconds, event.getID().c_str() );
-        for ( const TelemetryValue& value : event.getValues() )
+        for ( const TelemetryEvent::Value& value : event.getValues() )
         {
             text.appendFormat( " %#=", value._name.c_str() );
             TelemetrySubsystemInternal::appendValueText( text, value );
@@ -421,9 +421,9 @@ namespace sw
         return _bInitialized == SW_TRUE;
     }
 
-    TelemetryStats TelemetrySubsystem::getStats() const
+    TelemetrySubsystem::Stats TelemetrySubsystem::getStats() const
     {
-        TelemetryStats stats;
+        Stats stats;
         {
             ScopedLock<mutex> lock{ _mutex };
             stats = _stats;
@@ -501,7 +501,7 @@ namespace sw
 
     uint64 TelemetrySubsystem::submitSpoolJobLocked( TelemetrySpoolJobType type )
     {
-        TelemetrySpoolJob job;
+        TelemetrySpool::Job job;
         job._type          = type;
         job._jobID         = _lastSubmittedJob + 1;
         job._settings      = _schema.getSettings();

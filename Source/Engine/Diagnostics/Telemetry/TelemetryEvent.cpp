@@ -12,19 +12,19 @@ namespace sw
     {
     }
 
-    TelemetryValue& TelemetryEvent::emplaceValue( const hashed_string& name, TelemetryFieldType type )
+    TelemetryEvent::Value& TelemetryEvent::emplaceValue( const hashed_string& name, TelemetryFieldType type )
     {
-        for ( TelemetryValue& value : _listValue )
+        for ( Value& value : _listValue )
         {
             if ( value._name == name )
             {
-                value       = TelemetryValue{};
+                value       = Value{};
                 value._name = name;
                 value._type = type;
                 return value;
             }
         }
-        TelemetryValue value;
+        Value value;
         value._name = name;
         value._type = type;
         _listValue.push_back( value );
@@ -49,8 +49,8 @@ namespace sw
         return *this;
     }
 
-    const TelemetryValue* TelemetryEvent::findValue( const hashed_string& name ) const
+    const TelemetryEvent::Value* TelemetryEvent::findValue( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&TelemetryValue::_name>( _listValue, name );
+        return VectorUtil::findBy<&Value::_name>( _listValue, name );
     }
 } // namespace sw

@@ -58,107 +58,107 @@ namespace sw
     class D3D12RHICommandContext;
 
     /**
-     * @struct D3D12SlotTableState
-     * @brief 바인드 포인트(그래픽스, 컴퓨트) 하나의 t/u 슬롯 테이블 상태입니다. 언리얼 FD3D12DescriptorCache 의 SRV/UAV 캐시에 해당합니다.
-     * @details 공용 슬롯 표(`RHIShaderSlots`)의 번호를 오프라인 힙의 뷰 핸들로 푼 것이다. 드로우나 디스패치 직전에 flushBindings 가 바뀐
-     *          테이블만 온라인(셰이더 가시) 힙 블록에 복사해 루트 테이블로 바인딩한다. 바인딩되지 않은 슬롯은 null 뷰로 채운다.
-     */
-    struct D3D12SlotTableState
-    {
-        D3D12_CPU_DESCRIPTOR_HANDLE _arrSRV[shaderslot::kSRVSlotCount]{};        ///< t# 의 오프라인 뷰. ptr 이 0이면 바인딩되지 않은 슬롯이다.
-        D3D12_CPU_DESCRIPTOR_HANDLE _arrUAV[shaderslot::kComputeUAVSlotCount]{}; ///< u# 의 오프라인 뷰. ptr 이 0이면 바인딩되지 않은 슬롯이다.
-        uint8                       _bSRVDirty{ SW_TRUE };                       ///< 새 리스트는 테이블이 없으므로 첫 드로우에서 반드시 확정한다.
-        uint8                       _bUAVDirty{ SW_TRUE };
-    };
-
-    /**
-     * @struct D3D12RecordingState
-     * @brief "지금 이 커맨드 리스트가 기록 중" 인 상태입니다. 디바이스 전역이 아니라 리스트(컨텍스트)마다 있어야 합니다.
-     * @details 리스트(`D3D12RHICommandContext::_ownState`)가 자기 것을 소유하므로 리스트끼리 독립이고 병렬로 기록할 수 있다. 디바이스 전역에
-     *          두면 모든 기록이 한 상태를 나눠 써서 병렬 기록이 서로의 바인딩을 덮어쓴다. 스왑체인 리소스 상태처럼 "실제 GPU
-     *          리소스의 상태" 를 나타내는 것은 여기 넣지 않는다. 그것은 디바이스와 리소스 전역에 속한다.
-     */
-    struct D3D12RecordingState
-    {
-        /// @brief 바인드 포인트별 슬롯 테이블 상태입니다([0] 그래픽스, [1] 컴퓨트). 서로 독립이라 디스패치가 드로우의 바인딩을 지우지 않습니다.
-        D3D12SlotTableState _arrSlotState[2];
-        /// @brief 이 리스트가 빌린 온라인 힙 블록들입니다. 리스트가 닫힐 때 GPU 펜스 뒤에 반납합니다(freeOnlineBlocksDeferred).
-        vector<uint32> _listOnlineBlock;
-        /// @brief 지금 쓰는 온라인 블록의 커서와 끝입니다(셰이더 가시 힙 인덱스). 같으면 블록이 없다는 뜻입니다.
-        uint32 _onlineCursor;
-        uint32 _onlineEnd;
-        /** @brief _pCommandList 에 실제로 SetPipelineState 가 나간 PSO 핸들입니다(그래픽스든 컴퓨트든 리스트에 하나다). 드로우 · 디스패치가 같은 PSO 면 다시 설정하지 않습니다.
-         *  Reset() 직후에는 0 으로 되돌려야 합니다(그 리스트에는 아직 아무 PSO 도 설정되지 않아 캐시가 무효입니다). */
-        RHIPipelineStateHandle _boundNativePSO;
-        /** @brief 이 리스트에 실제로 건 정점 · 인덱스 버퍼입니다. IA 바인딩은 리스트 Reset 까지 남으므로(PSO 를 바꿔도 그대로) 같은 버퍼를 다시 걸지 않습니다. Reset 때 `_boundNativePSO` 와 함께 비웁니다.
-         *  출처: "Resource bindings that are set within a command list or bundle do persist" 와 직접 커맨드 리스트가 상태를 물려받지 않는다는 절 —
-         *  https://learn.microsoft.com/en-us/windows/win32/direct3d12/managing-graphics-pipeline-state-in-direct3d-12 ("Graphics pipeline state inheritance"). 간접 드로우 시그니처는 DRAW · DRAW_INDEXED · DISPATCH 인자뿐이라 IA 를 바꾸지 않는다. */
-        RHINativeGeometryShadow _geometry;
-        RHITextureHandle        _arrActiveColorTarget[kMaxColorAttachments];
-        RHITextureHandle        _activeDepthTarget;
-        uint8                   _bActiveSwapchainRT : 1;
-        uint8                   _bRecording         : 1;
-        /**
-         * @brief 이 리스트에 명령이 하나라도 기록되었는지 나타냅니다(컨텍스트의 `commandListForRecord` 가 설정합니다).
-         * @details 프레임 스트림 조각이 비어 있으면 `executeCommandList` 가 자르지 않는다. 레벨 배리어는 패스 리스트에
-         *          들어가므로 레벨 사이의 조각은 항상 비어 있는데, 잘라서 내보내면 큐에 빈 리스트가 나가고 그 제출이 리스트당 약 7µs 다.
-         */
-        uint8                  _bRecordedAny : 1;
-        [[maybe_unused]] uint8 _reserved     : 5;
-
-        /** @brief 아무것도 기록하지 않은 상태로 만듭니다. */
-        D3D12RecordingState()
-            : _arrSlotState{}
-            , _listOnlineBlock{}
-            , _onlineCursor{ 0 }
-            , _onlineEnd{ 0 }
-            , _boundNativePSO{ 0 }
-            , _geometry{}
-            , _arrActiveColorTarget{}
-            , _activeDepthTarget{ 0 }
-            , _bActiveSwapchainRT{ SW_FALSE }
-            , _bRecording{ SW_FALSE }
-            , _bRecordedAny{ SW_FALSE }
-            , _reserved{ 0 }
-        {
-        }
-
-        /**
-         * @brief 새 기록을 위해 처음 상태로 되돌리되 온라인 블록 목록의 저장소는 남깁니다.
-         * @details 앞 기록의 블록은 닫을 때 풀에서 온 빈 벡터와 바꿔 돌려줬다(`D3D12RHIDevice::freeOnlineBlocksDeferred`). 상태를 통째로 새로 만들면 그 벡터를
-         *          버려 리스트마다 프레임마다 다시 할당했다. 돌려주지 않은 블록이 남아 있으면 버리지 않고 다음 닫기가 펜스 뒤에 돌려준다.
-         */
-        void resetForRecording()
-        {
-            vector<uint32> listOnlineBlock = std::move( _listOnlineBlock );
-            *this                          = D3D12RecordingState{};
-            _listOnlineBlock               = std::move( listOnlineBlock );
-        }
-    };
-
-    /**
-     * @struct D3D12CommandListEntry
-     * @brief 커맨드 리스트와 그 리스트 전용 얼로케이터 한 쌍입니다.
-     * @details D3D12 는 하나의 얼로케이터에 동시에 두 리스트를 기록할 수 없고, 기록 중인 리스트가
-     *          있으면 Reset 도 할 수 없다. `RenderGraph::executeParallel` 이 패스마다 리스트를 만들어
-     *          여러 스레드에서 동시에 기록하므로, 리스트는 반드시 자기 얼로케이터를 가져야 한다.
-     */
-    struct D3D12CommandListEntry
-    {
-        Microsoft::WRL::ComPtr<ID3D12CommandAllocator> _allocator;
-        /// 네이티브 렌더 패스(`BeginRenderPass`)를 부르는 인터페이스로 만든다(Windows 10 1809 런타임부터 늘 있다). 패스마다 QueryInterface 하지 않는다.
-        Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList4> _list;
-        /// @brief 쌍의 종류입니다. DIRECT 는 그래픽스 큐, COMPUTE 는 비동기 컴퓨트 큐에 낸다 — 반납할 풀이 다르다(한 큐의 리스트는 다른 큐에 낼 수 없다).
-        D3D12_COMMAND_LIST_TYPE _type{ D3D12_COMMAND_LIST_TYPE_DIRECT };
-    };
-
-    /**
      * @class D3D12RHIDevice
      * @brief Direct3D 12 그래픽스 디바이스 구현입니다(bindless 지원).
      */
     class D3D12RHIDevice : public IRHIDevice
     {
     public:
+        /**
+         * @struct RecordingState
+         * @brief "지금 이 커맨드 리스트가 기록 중" 인 상태입니다. 디바이스 전역이 아니라 리스트(컨텍스트)마다 있어야 합니다.
+         * @details 리스트(`D3D12RHICommandContext::_ownState`)가 자기 것을 소유하므로 리스트끼리 독립이고 병렬로 기록할 수 있다. 디바이스 전역에
+         *          두면 모든 기록이 한 상태를 나눠 써서 병렬 기록이 서로의 바인딩을 덮어쓴다. 스왑체인 리소스 상태처럼 "실제 GPU
+         *          리소스의 상태" 를 나타내는 것은 여기 넣지 않는다. 그것은 디바이스와 리소스 전역에 속한다.
+         */
+        struct RecordingState
+        {
+            /**
+             * @struct SlotTableState
+             * @brief 바인드 포인트(그래픽스, 컴퓨트) 하나의 t/u 슬롯 테이블 상태입니다. 언리얼 FD3D12DescriptorCache 의 SRV/UAV 캐시에 해당합니다.
+             * @details 공용 슬롯 표(`RHIShaderSlots`)의 번호를 오프라인 힙의 뷰 핸들로 푼 것이다. 드로우나 디스패치 직전에 flushBindings 가 바뀐
+             *          테이블만 온라인(셰이더 가시) 힙 블록에 복사해 루트 테이블로 바인딩한다. 바인딩되지 않은 슬롯은 null 뷰로 채운다.
+             */
+            struct SlotTableState
+            {
+                D3D12_CPU_DESCRIPTOR_HANDLE _arrSRV[shaderslot::kSRVSlotCount]{};        ///< t# 의 오프라인 뷰. ptr 이 0이면 바인딩되지 않은 슬롯이다.
+                D3D12_CPU_DESCRIPTOR_HANDLE _arrUAV[shaderslot::kComputeUAVSlotCount]{}; ///< u# 의 오프라인 뷰. ptr 이 0이면 바인딩되지 않은 슬롯이다.
+                uint8                       _bSRVDirty{ SW_TRUE };                       ///< 새 리스트는 테이블이 없으므로 첫 드로우에서 반드시 확정한다.
+                uint8                       _bUAVDirty{ SW_TRUE };
+            };
+
+            /// @brief 바인드 포인트별 슬롯 테이블 상태입니다([0] 그래픽스, [1] 컴퓨트). 서로 독립이라 디스패치가 드로우의 바인딩을 지우지 않습니다.
+            SlotTableState _arrSlotState[2];
+            /// @brief 이 리스트가 빌린 온라인 힙 블록들입니다. 리스트가 닫힐 때 GPU 펜스 뒤에 반납합니다(freeOnlineBlocksDeferred).
+            vector<uint32> _listOnlineBlock;
+            /// @brief 지금 쓰는 온라인 블록의 커서와 끝입니다(셰이더 가시 힙 인덱스). 같으면 블록이 없다는 뜻입니다.
+            uint32 _onlineCursor;
+            uint32 _onlineEnd;
+            /** @brief _pCommandList 에 실제로 SetPipelineState 가 나간 PSO 핸들입니다(그래픽스든 컴퓨트든 리스트에 하나다). 드로우 · 디스패치가 같은 PSO 면 다시 설정하지 않습니다.
+             *  Reset() 직후에는 0 으로 되돌려야 합니다(그 리스트에는 아직 아무 PSO 도 설정되지 않아 캐시가 무효입니다). */
+            RHIPipelineStateHandle _boundNativePSO;
+            /** @brief 이 리스트에 실제로 건 정점 · 인덱스 버퍼입니다. IA 바인딩은 리스트 Reset 까지 남으므로(PSO 를 바꿔도 그대로) 같은 버퍼를 다시 걸지 않습니다. Reset 때 `_boundNativePSO` 와 함께 비웁니다.
+             *  출처: "Resource bindings that are set within a command list or bundle do persist" 와 직접 커맨드 리스트가 상태를 물려받지 않는다는 절 —
+             *  https://learn.microsoft.com/en-us/windows/win32/direct3d12/managing-graphics-pipeline-state-in-direct3d-12 ("Graphics pipeline state inheritance"). 간접 드로우 시그니처는 DRAW · DRAW_INDEXED · DISPATCH 인자뿐이라 IA 를 바꾸지 않는다. */
+            RHINativeGeometryShadow _geometry;
+            RHITextureHandle        _arrActiveColorTarget[kMaxColorAttachments];
+            RHITextureHandle        _activeDepthTarget;
+            uint8                   _bActiveSwapchainRT : 1;
+            uint8                   _bRecording         : 1;
+            /**
+             * @brief 이 리스트에 명령이 하나라도 기록되었는지 나타냅니다(컨텍스트의 `commandListForRecord` 가 설정합니다).
+             * @details 프레임 스트림 조각이 비어 있으면 `executeCommandList` 가 자르지 않는다. 레벨 배리어는 패스 리스트에
+             *          들어가므로 레벨 사이의 조각은 항상 비어 있는데, 잘라서 내보내면 큐에 빈 리스트가 나가고 그 제출이 리스트당 약 7µs 다.
+             */
+            uint8                  _bRecordedAny : 1;
+            [[maybe_unused]] uint8 _reserved     : 5;
+
+            /** @brief 아무것도 기록하지 않은 상태로 만듭니다. */
+            RecordingState()
+                : _arrSlotState{}
+                , _listOnlineBlock{}
+                , _onlineCursor{ 0 }
+                , _onlineEnd{ 0 }
+                , _boundNativePSO{ 0 }
+                , _geometry{}
+                , _arrActiveColorTarget{}
+                , _activeDepthTarget{ 0 }
+                , _bActiveSwapchainRT{ SW_FALSE }
+                , _bRecording{ SW_FALSE }
+                , _bRecordedAny{ SW_FALSE }
+                , _reserved{ 0 }
+            {
+            }
+
+            /**
+             * @brief 새 기록을 위해 처음 상태로 되돌리되 온라인 블록 목록의 저장소는 남깁니다.
+             * @details 앞 기록의 블록은 닫을 때 풀에서 온 빈 벡터와 바꿔 돌려줬다(`D3D12RHIDevice::freeOnlineBlocksDeferred`). 상태를 통째로 새로 만들면 그 벡터를
+             *          버려 리스트마다 프레임마다 다시 할당했다. 돌려주지 않은 블록이 남아 있으면 버리지 않고 다음 닫기가 펜스 뒤에 돌려준다.
+             */
+            void resetForRecording()
+            {
+                vector<uint32> listOnlineBlock = std::move( _listOnlineBlock );
+                *this                          = RecordingState{};
+                _listOnlineBlock               = std::move( listOnlineBlock );
+            }
+        };
+
+        /**
+         * @struct CommandListEntry
+         * @brief 커맨드 리스트와 그 리스트 전용 얼로케이터 한 쌍입니다.
+         * @details D3D12 는 하나의 얼로케이터에 동시에 두 리스트를 기록할 수 없고, 기록 중인 리스트가
+         *          있으면 Reset 도 할 수 없다. `RenderGraph::executeParallel` 이 패스마다 리스트를 만들어
+         *          여러 스레드에서 동시에 기록하므로, 리스트는 반드시 자기 얼로케이터를 가져야 한다.
+         */
+        struct CommandListEntry
+        {
+            Microsoft::WRL::ComPtr<ID3D12CommandAllocator> _allocator;
+            /// 네이티브 렌더 패스(`BeginRenderPass`)를 부르는 인터페이스로 만든다(Windows 10 1809 런타임부터 늘 있다). 패스마다 QueryInterface 하지 않는다.
+            Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList4> _list;
+            /// @brief 쌍의 종류입니다. DIRECT 는 그래픽스 큐, COMPUTE 는 비동기 컴퓨트 큐에 낸다 — 반납할 풀이 다르다(한 큐의 리스트는 다른 큐에 낼 수 없다).
+            D3D12_COMMAND_LIST_TYPE _type{ D3D12_COMMAND_LIST_TYPE_DIRECT };
+        };
+
         friend class D3D12RHICommandContext;
         // ------------------------------------------------------------------------------
         // 1) 수명: 디바이스, 큐, 스왑체인, 프레임
@@ -212,7 +212,7 @@ namespace sw
          * @details 블록 벡터를 통째로 옮겨 묶음에 넣는다. 주의: 벡터를 복사해 람다에 캡처하면 그 람다가 SBO 를 넘어
          *          힙으로 간다(리스트마다 프레임마다 두 번). 상태는 빈 벡터(용량은 남아 있다)를 돌려받는다.
          */
-        void freeOnlineBlocksDeferred( D3D12RecordingState& state );
+        void freeOnlineBlocksDeferred( RecordingState& state );
         /** @brief 오프라인(CPU 전용) 뷰 힙의 index 번째 핸들을 반환합니다. */
         D3D12_CPU_DESCRIPTOR_HANDLE offlineDescriptorAt( uint32 index ) const;
         /** @brief 셰이더 가시 힙의 index 번째 CPU 핸들을 반환합니다(복사 목적지). */
@@ -302,13 +302,13 @@ namespace sw
          * @details 풀에 남은 것이 없으면 새로 만든다. 풀로 돌아온 항목은 이미 GPU 펜스를 통과한 것이라
          *          곧바로 Reset 해도 안전하다. 여러 태스크 스레드가 동시에 부르므로 안에서 잠근다.
          */
-        D3D12CommandListEntry acquireCommandListEntry( D3D12_COMMAND_LIST_TYPE type = D3D12_COMMAND_LIST_TYPE_DIRECT );
+        CommandListEntry acquireCommandListEntry( D3D12_COMMAND_LIST_TYPE type = D3D12_COMMAND_LIST_TYPE_DIRECT );
         /**
          * @brief 다 쓴 리스트와 얼로케이터 쌍을 GPU 가 끝낸 뒤 풀로 돌려보냅니다.
          * @details 제출 직후 파괴되더라도 GPU 는 아직 그 얼로케이터의 커맨드 메모리를 읽고 있다.
          *          그래서 해제 큐에 실어 현재 펜스가 통과한 다음에 재사용 풀로 되돌린다.
          */
-        void releaseCommandListEntryDeferred( D3D12CommandListEntry&& entry );
+        void releaseCommandListEntryDeferred( CommandListEntry&& entry );
 
     private:
         struct OffscreenTargetView;
@@ -978,14 +978,14 @@ namespace sw
         /// @brief 이번 프레임에 큐로 넘길 커맨드 리스트들입니다. 기록 순서가 곧 실행 순서입니다.
         vector<ID3D12CommandList*> _listPendingSubmit;
         /// @brief 프레임 스트림을 자를 때마다 풀에서 빌린 추가 세그먼트들입니다(프레임 끝에 반납합니다).
-        vector<D3D12CommandListEntry> _listFrameSegment;
+        vector<CommandListEntry> _listFrameSegment;
         /// @brief 지금 기록 중인 프레임 세그먼트입니다. beginFrame 이 _commandList 로 시작합니다.
         ID3D12GraphicsCommandList4* _pActiveFrameList;
         /// @brief 병렬 기록용 리스트와 얼로케이터의 재사용 풀입니다. 태스크 스레드가 동시에 빌려 가므로 잠급니다.
-        mutex                                               _commandListPoolMutex;
-        vector<D3D12CommandListEntry> _listFreeCmdListEntry SW_GUARDED_BY( _commandListPoolMutex );
+        mutex                                          _commandListPoolMutex;
+        vector<CommandListEntry> _listFreeCmdListEntry SW_GUARDED_BY( _commandListPoolMutex );
         /// @brief 컴퓨트 큐 리스트(COMPUTE 종류)의 재사용 풀입니다. DIRECT 쌍과 섞으면 다른 큐에 낼 수 없는 리스트를 빌려 준다.
-        vector<D3D12CommandListEntry> _listFreeComputeCmdListEntry SW_GUARDED_BY( _commandListPoolMutex );
+        vector<CommandListEntry> _listFreeComputeCmdListEntry SW_GUARDED_BY( _commandListPoolMutex );
 
         /** @brief 살아 있는 커맨드 리스트입니다(소유하지 않습니다). 종료할 때 연결을 끊어 줍니다. */
         RHILiveCommandListTracker<D3D12RHICommandContext> _liveCommandLists;
@@ -1083,7 +1083,7 @@ namespace sw
         /// @brief 디바이스 프레임 스트림(스왑체인 begin/endFrame 과 백버퍼 패스)의 기록 상태입니다.
         /// @details RenderThread 가 백버퍼 렌더 패스(beginRenderPass `kRHIBackBufferTexture`)를 여는 정식 경로입니다. 패스별
         ///          커맨드 리스트(`D3D12RHICommandContext`)와는 다른 스트림이라는 뜻일 뿐입니다.
-        D3D12RecordingState _frameStreamState;
+        RecordingState _frameStreamState;
 
         /// @brief 셰이더 가시 힙의 번호 발급기입니다. SRV/CBV 와 UAV 가 같은 힙 인덱스 공간을 나눈다 — 셰이더가 RWStructuredBuffer<T> name[] 을
         /// 그 번호로 고르므로 힙 슬롯 번호와 같아야 한다. 0 번은 null 텍스처 자리라 초기화가 그 다음부터 내게 한다.

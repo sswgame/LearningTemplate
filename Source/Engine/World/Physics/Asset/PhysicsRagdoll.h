@@ -36,17 +36,17 @@ namespace sw
         span<const float4x4>      _listModelSpaceBone; ///< 뼈의 모델 공간 행렬(행 벡터)
     };
 
-    /** @brief 래그돌을 만들 때의 옵션입니다. */
-    struct PhysicsRagdollParams
-    {
-        const PhysicsSettings* _pSettings{ nullptr }; ///< 레이어 이름을 물리 설정 테이블에서 찾는다(없으면 래그돌을 만들지 않는다).
-        uint64                 _userData{ 0 };        ///< 바디마다 실을 사용자 값이다(엔진은 소유 오브젝트 id 를 쓰며, 이벤트가 그 오브젝트로 전달된다).
-        PhysicsBodyType        _bodyType{ PhysicsBodyType::Dynamic };
-    };
-
     /** @brief 만든 래그돌입니다. 에셋 바디 순서의 핸들과 뼈 대응을 담습니다. 값이라 복사해서 보관할 수 있고, 핸들은 씬이 지울 때까지 유효합니다. */
     struct SW_API PhysicsRagdoll
     {
+        /** @brief 래그돌을 만들 때의 옵션입니다. */
+        struct Params
+        {
+            const PhysicsSettings* _pSettings{ nullptr }; ///< 레이어 이름을 물리 설정 테이블에서 찾는다(없으면 래그돌을 만들지 않는다).
+            uint64                 _userData{ 0 };        ///< 바디마다 실을 사용자 값이다(엔진은 소유 오브젝트 id 를 쓰며, 이벤트가 그 오브젝트로 전달된다).
+            PhysicsBodyType        _bodyType{ PhysicsBodyType::Dynamic };
+        };
+
         vector<PhysicsBodyHandle>  _listBody;       ///< 에셋 바디 순서다.
         vector<PhysicsJointHandle> _listJoint;      ///< 에셋 바디 순서(루트 바디는 무효)
         vector<int32>              _listBoneIndex;  ///< 에셋 바디에서 스켈레톤 뼈 번호로 가는 매핑이다.
@@ -66,7 +66,7 @@ namespace sw
          * @param worldFromModel 모델 공간에서 월드로 가는 행렬입니다(캐릭터의 월드 행렬).
          */
         [[nodiscard]] static bool create( IPhysicsScene3D& scene, const PhysicsAsset& asset, const PhysicsSkeletonView& skeleton, const float4x4& worldFromModel,
-                                          const PhysicsRagdollParams& params, PhysicsRagdoll& outRagdoll );
+                                          const Params& params, PhysicsRagdoll& outRagdoll );
         /** @brief 바디와 관절을 지우고 래그돌을 비웁니다. */
         static void destroy( IPhysicsScene3D& scene, PhysicsRagdoll& inoutRagdoll );
         /** @brief 모든 바디의 종류를 바꿉니다(히트박스 Kinematic ↔ 래그돌 Dynamic). */

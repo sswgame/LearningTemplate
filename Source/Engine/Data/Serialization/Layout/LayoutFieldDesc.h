@@ -35,58 +35,6 @@ namespace sw
         Float64,
     };
 
-    /** @brief 범위 한쪽 끝입니다. 없음, 숫자(생성기가 C++ 식으로 낸 값), 앞선 필드 이름 셋 중 하나입니다. */
-    struct LayoutBound
-    {
-        ENUM()
-        enum class Type : uint8
-        {
-            None,
-            Literal,
-            Field,
-        };
-
-        int64            _integer{ 0 };     ///< 정수 자리의 숫자입니다
-        float64          _float{ 0.0 };     ///< 실수 자리의 숫자입니다. `Step` 자리면 float32 로 바꾼 값을 넓힌 것이라 되돌려도 같습니다
-        size_t           _fieldOffset{ 0 }; ///< 필드 이름이면 그 범위 객체 안 오프셋입니다
-        uint32           _scopeDepth{ 0 };  ///< 필드 이름이면 그 필드가 사는 범위 깊이입니다(0 이 최상위)
-        Type             _type{ Type::None };
-        LayoutScalarType _fieldType{ LayoutScalarType::Int32 };
-        /// @brief `Min = -_halfSize` 처럼 부호를 바꿉니다(그 필드 타입의 C++ 단항 `-` 규칙 그대로).
-        bool _bNegate{ false }; //
-
-        static constexpr LayoutBound none() noexcept { return LayoutBound{}; }
-
-        static constexpr LayoutBound integer( const int64 value ) noexcept
-        {
-            LayoutBound bound{};
-            bound._type    = Type::Literal;
-            bound._integer = value;
-            return bound;
-        }
-
-        static constexpr LayoutBound real( const float64 value ) noexcept
-        {
-            LayoutBound bound{};
-            bound._type  = Type::Literal;
-            bound._float = value;
-            return bound;
-        }
-
-        static constexpr LayoutBound field( const uint32 scopeDepth, const size_t offset, const LayoutScalarType type, const bool bNegate ) noexcept
-        {
-            LayoutBound bound{};
-            bound._type        = Type::Field;
-            bound._scopeDepth  = scopeDepth;
-            bound._fieldOffset = offset;
-            bound._fieldType   = type;
-            bound._bNegate     = bNegate;
-            return bound;
-        }
-
-        constexpr bool isPresent() const noexcept { return _type != Type::None; }
-    };
-
     /**
      * @brief 컨테이너(`vector` · `array` · `T[N]` · `RingBuffer`)를 타입 없이 다루는 함수 묶음입니다. 컨테이너 타입마다 정적 객체 하나입니다(`LayoutVectorOpsOf` · `LayoutArrayOpsOf`).
      * @details 원소는 이어진 저장이면 `_pData` 한 번에 첫 주소를 얻어 `원소 크기 * 번호` 로 건너고, 링처럼 이어지지 않으면(`_pData` 가 nullptr) 원소마다 `_pElement` 로 주소를 얻는다.
@@ -222,7 +170,7 @@ namespace sw
         }
     };
 
-    /** @brief 서술자 한 칸이 무엇을 어떻게 인코딩하는지입니다. 생성기의 `LayoutValueType` 에서 옵니다(같은 인코딩 표). */
+    /** @brief 서술자 한 칸이 무엇을 어떻게 인코딩하는지입니다. 생성기의 `ParsedPropertyInfo::LayoutType::ValueType` 에서 옵니다(같은 인코딩 표). */
     ENUM()
     enum class LayoutFieldType : uint8
     {
@@ -249,6 +197,58 @@ namespace sw
      */
     struct LayoutFieldDesc
     {
+        /** @brief 범위 한쪽 끝입니다. 없음, 숫자(생성기가 C++ 식으로 낸 값), 앞선 필드 이름 셋 중 하나입니다. */
+        struct Bound
+        {
+            ENUM()
+            enum class Type : uint8
+            {
+                None,
+                Literal,
+                Field,
+            };
+
+            int64            _integer{ 0 };     ///< 정수 자리의 숫자입니다
+            float64          _float{ 0.0 };     ///< 실수 자리의 숫자입니다. `Step` 자리면 float32 로 바꾼 값을 넓힌 것이라 되돌려도 같습니다
+            size_t           _fieldOffset{ 0 }; ///< 필드 이름이면 그 범위 객체 안 오프셋입니다
+            uint32           _scopeDepth{ 0 };  ///< 필드 이름이면 그 필드가 사는 범위 깊이입니다(0 이 최상위)
+            Type             _type{ Type::None };
+            LayoutScalarType _fieldType{ LayoutScalarType::Int32 };
+            /// @brief `Min = -_halfSize` 처럼 부호를 바꿉니다(그 필드 타입의 C++ 단항 `-` 규칙 그대로).
+            bool _bNegate{ false }; //
+
+            static constexpr Bound none() noexcept { return Bound{}; }
+
+            static constexpr Bound integer( const int64 value ) noexcept
+            {
+                Bound bound{};
+                bound._type    = Type::Literal;
+                bound._integer = value;
+                return bound;
+            }
+
+            static constexpr Bound real( const float64 value ) noexcept
+            {
+                Bound bound{};
+                bound._type  = Type::Literal;
+                bound._float = value;
+                return bound;
+            }
+
+            static constexpr Bound field( const uint32 scopeDepth, const size_t offset, const LayoutScalarType type, const bool bNegate ) noexcept
+            {
+                Bound bound{};
+                bound._type        = Type::Field;
+                bound._scopeDepth  = scopeDepth;
+                bound._fieldOffset = offset;
+                bound._fieldType   = type;
+                bound._bNegate     = bNegate;
+                return bound;
+            }
+
+            constexpr bool isPresent() const noexcept { return _type != Type::None; }
+        };
+
         using GetBitFunction = bool ( * )( const void* pOwner );
         using SetBitFunction = void ( * )( void* pOwner, bool bValue );
 
@@ -256,8 +256,8 @@ namespace sw
         static constexpr uint32 kSelfDependency = 0xFFFFFFFFu;
 
         size_t                   _offset{ 0 };
-        LayoutBound              _min{};
-        LayoutBound              _max{};
+        Bound                    _min{};
+        Bound                    _max{};
         const LayoutSequenceOps* _pSequenceOps{ nullptr };
         const int64*             _pEnumValue{ nullptr }; ///< Enum 의 등록 열거자 값(`Count` 제외)
         GetBitFunction           _pGetBit{ nullptr };
@@ -289,7 +289,7 @@ namespace sw
             return desc;
         }
 
-        static constexpr LayoutFieldDesc makeInteger( const size_t offset, const LayoutScalarType type, const LayoutBound& minBound, const LayoutBound& maxBound ) noexcept
+        static constexpr LayoutFieldDesc makeInteger( const size_t offset, const LayoutScalarType type, const Bound& minBound, const Bound& maxBound ) noexcept
         {
             LayoutFieldDesc desc{};
             desc._type       = LayoutFieldType::Integer;
@@ -301,7 +301,7 @@ namespace sw
         }
 
         /** @brief @p step 이 0 이면 양자화하지 않습니다. 양자화면 범위 숫자는 float32 로 바꾼 값입니다(생성기가 그 식으로 낸다). */
-        static constexpr LayoutFieldDesc makeFloat32( const size_t offset, const LayoutBound& minBound, const LayoutBound& maxBound, const float32 step ) noexcept
+        static constexpr LayoutFieldDesc makeFloat32( const size_t offset, const Bound& minBound, const Bound& maxBound, const float32 step ) noexcept
         {
             LayoutFieldDesc desc{};
             desc._type   = LayoutFieldType::Float32;
@@ -312,7 +312,7 @@ namespace sw
             return desc;
         }
 
-        static constexpr LayoutFieldDesc makeFloat64( const size_t offset, const LayoutBound& minBound, const LayoutBound& maxBound ) noexcept
+        static constexpr LayoutFieldDesc makeFloat64( const size_t offset, const Bound& minBound, const Bound& maxBound ) noexcept
         {
             LayoutFieldDesc desc{};
             desc._type   = LayoutFieldType::Float64;
@@ -329,8 +329,8 @@ namespace sw
             desc._type           = LayoutFieldType::Enum;
             desc._offset         = offset;
             desc._numberType     = underlying;
-            desc._min            = LayoutBound::integer( minValue );
-            desc._max            = LayoutBound::integer( maxValue );
+            desc._min            = Bound::integer( minValue );
+            desc._max            = Bound::integer( maxValue );
             desc._pEnumValue     = pValue;
             desc._enumValueCount = valueCount;
             return desc;

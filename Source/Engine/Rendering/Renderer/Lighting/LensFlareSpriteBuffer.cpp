@@ -54,7 +54,7 @@ namespace sw
     }
 
     void LensFlareSpriteBuffer::computeSprites( const vector<LensFlareRequest>& listRequest, const float4x4& viewProj, float32 aspect, vector<LensFlareSprite>& outListSprite,
-                                                vector<LensFlareDrawRange>& outListRange, vector<LensFlareImageSprite>& inoutListImage )
+                                                vector<DrawRange>& outListRange, vector<ImageSprite>& inoutListImage )
     {
         outListSprite.clear();
         outListRange.clear();
@@ -84,20 +84,20 @@ namespace sw
                 sprite._lightUVKernel  = lightUVKernel;
                 sprite._depthFade      = float4{ ndcDepth._z, fade, 0.0f, 0.0f };
                 if ( element._shape == LensFlareShape::Image )
-                    inoutListImage.push_back( LensFlareImageSprite{ &element._texture, sprite } );
+                    inoutListImage.push_back( ImageSprite{ &element._texture, sprite } );
                 else
                     outListSprite.push_back( sprite );
             }
         }
         if ( outListSprite.empty() == false )
-            outListRange.push_back( LensFlareDrawRange{ 0u, static_cast<uint32>( outListSprite.size() ), nullptr } );
-        VectorUtil::sort<SortStability::Stable>( inoutListImage, []( const LensFlareImageSprite& lhs, const LensFlareImageSprite& rhs )
+            outListRange.push_back( DrawRange{ 0u, static_cast<uint32>( outListSprite.size() ), nullptr } );
+        VectorUtil::sort<SortStability::Stable>( inoutListImage, []( const ImageSprite& lhs, const ImageSprite& rhs )
         { return lhs._pTexturePath->get() < rhs._pTexturePath->get(); } );
-        for ( const LensFlareImageSprite& image : inoutListImage )
+        for ( const ImageSprite& image : inoutListImage )
         {
             const bool bSameTexture = outListRange.empty() == false && outListRange.back()._pTexturePath != nullptr && outListRange.back()._pTexturePath->get() == image._pTexturePath->get();
             if ( bSameTexture == false )
-                outListRange.push_back( LensFlareDrawRange{ static_cast<uint32>( outListSprite.size() ), 0u, image._pTexturePath } );
+                outListRange.push_back( DrawRange{ static_cast<uint32>( outListSprite.size() ), 0u, image._pTexturePath } );
             outListSprite.push_back( image._sprite );
             ++outListRange.back()._spriteCount;
         }

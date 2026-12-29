@@ -65,7 +65,7 @@ namespace sw
         /**
          * @brief (개발 구성) 드로우 · 디스패치 @p pOperation 이 쓴 루트 상수 칸이 PSO 셰이더의 블록(@p requiredDwords 칸)과 어긋났음을 알립니다. 드로우는 그대로 낸다.
          * @param writtenMask  PSO 를 건 뒤로 쓴 칸의 비트
-         * @param mismatchMask 셰이더가 읽는데 쓰지 않은 칸과 블록 밖에 쓴 칸의 비트(`RHIRootConstants::consumeForDraw`)
+         * @param mismatchMask 셰이더가 읽는데 쓰지 않은 칸과 블록 밖에 쓴 칸의 비트(`RHIRecordingBindings::RootConstants::consumeForDraw`)
          */
         void reportRootConstantsMismatch( const utf8* pOperation, uint32 requiredDwords, uint32 writtenMask, uint32 mismatchMask ) const;
         /** @brief 슬롯(@p pType — "b" · "t" · "u")에 건 번호가 등록되지 않아(해제했거나 다른 종류의 번호다) 그 칸을 비운 채 그립니다. 백엔드가 낼 때 판정한다. */

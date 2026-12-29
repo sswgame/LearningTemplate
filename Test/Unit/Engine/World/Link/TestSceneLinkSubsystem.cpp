@@ -252,7 +252,7 @@ SW_TEST_CASE( SceneLinkSubsystemTest, SignificanceReachesThroughOpenLink )
     SW_REQUIRE_TRUE( scene.instantiate( host ) );
     GameObjectManager&     objects      = *scene.getObjectManager();
     SignificanceSubsystem& significance = objects.getSubsystem<SignificanceSubsystem>();
-    SignificancePolicy     policy;
+    SignificanceSubsystem::Policy policy;
     policy._tag = hashed_string( "Crate" );
     policy._table._listTier.push_back( SignificanceTier{} );
     policy._table._listTier.push_back( SignificanceTier{} );

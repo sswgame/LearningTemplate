@@ -266,10 +266,10 @@ namespace sw
     {
         for ( const unique_ptr<NavMeshState>& pRuntime : listRuntime )
         {
-            vector<unique_ptr<NavTileBakeJob>>& listJob = pRuntime->_listJob;
+            vector<unique_ptr<NavMeshState::TileBakeJob>>& listJob = pRuntime->_listJob;
             for ( size_t jobIndex = 0; jobIndex < listJob.size(); )
             {
-                NavTileBakeJob& job = *listJob[jobIndex];
+                NavMeshState::TileBakeJob& job = *listJob[jobIndex];
                 if ( job._task.isCompleted() == false )
                 {
                     ++jobIndex;
@@ -306,19 +306,19 @@ namespace sw
                     continue;
                 }
                 (void)pRuntime->_uniqueDirtyTile.erase( NavMeshState::makeTileKey( tile ) );
-                unique_ptr<NavTileBakeJob> pJob = make_unique<NavTileBakeJob>();
-                pJob->_pNavMesh                 = pRuntime->_pNavMesh.get();
-                pJob->_pGeometry                = pRuntime->_pGeometry;
-                pJob->_pVolume                  = pRuntime->_pVolume;
-                pJob->_tileX                    = tile._x;
-                pJob->_tileZ                    = tile._y;
-                NavTileBakeJob* pRaw            = pJob.get();
+                unique_ptr<NavMeshState::TileBakeJob> pJob = make_unique<NavMeshState::TileBakeJob>();
+                pJob->_pNavMesh                            = pRuntime->_pNavMesh.get();
+                pJob->_pGeometry                           = pRuntime->_pGeometry;
+                pJob->_pVolume                             = pRuntime->_pVolume;
+                pJob->_tileX                               = tile._x;
+                pJob->_tileZ                               = tile._y;
+                NavMeshState::TileBakeJob* pRaw            = pJob.get();
                 pRuntime->_listJob.push_back( std::move( pJob ) );
                 // 워커가 없으면(테스트 · 도구) 지금 베이크한다 — 끼우기는 그래도 다음 갱신이다.
                 if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
                 {
                     TaskSubsystem& taskManager = engine::EngineScopeUtil::getSubsystem<TaskSubsystem>();
-                    pRaw->_task                = taskManager.emplaceTask( "NavTileBake", SW_DELEGATE_METHOD( TaskDelegate, &NavTileBakeJob::run, pRaw ) );
+                    pRaw->_task                = taskManager.emplaceTask( "NavTileBake", SW_DELEGATE_METHOD( TaskDelegate, &NavMeshState::TileBakeJob::run, pRaw ) );
                     taskManager.addToTaskGroup( pRuntime->_bakeTaskGroup, pRaw->_task, "NavTileBake" );
                     pRaw->_task.submit();
                 }

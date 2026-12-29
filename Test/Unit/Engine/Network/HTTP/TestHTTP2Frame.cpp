@@ -41,13 +41,13 @@ SW_TEST_CASE( HTTP2FrameTest, HeaderRoundTripsAndKeepsBitLimits )
  */
 SW_TEST_CASE( HTTP2FrameTest, BodiesRoundTripAndRefuseBadSizes )
 {
-    const sw::vector<sw::HTTP2Setting> listSetting{
+    const sw::vector<sw::HTTP2FrameHeader::Setting> listSetting{
         {sw::HTTP2FrameHeader::kSettingsMaxFrameSize, 32768u},
         {  sw::HTTP2FrameHeader::kSettingsEnablePush,     0u}
     };
     sw::SecretBuffer bytes;
     SW_REQUIRE_TRUE( sw::HTTP2FrameHeader::writeSettings( listSetting, false, bytes ) );
-    sw::vector<sw::HTTP2Setting> listRead;
+    sw::vector<sw::HTTP2FrameHeader::Setting> listRead;
     SW_REQUIRE_TRUE( sw::HTTP2FrameHeader::readSettings( bytes.data() + sw::HTTP2FrameHeader::kHeaderSize, bytes.size() - sw::HTTP2FrameHeader::kHeaderSize, listRead ) );
     SW_REQUIRE_EQUAL( size_t( 2 ), listRead.size() );
     SW_EXPECT_EQUAL( uint32( 32768 ), listRead[0]._value );

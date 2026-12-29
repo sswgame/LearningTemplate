@@ -40,11 +40,11 @@ namespace sw
         return false;
     }
 
-    bool ServerAdminChannel::start( const ServerConfig& config, ServiceHealthRegistry& healthRegistry, const ServerAdminStatusDelegate& status )
+    bool ServerAdminChannel::start( const ServerConfig& config, ServiceHealthRegistry& healthRegistry, const StatusDelegate& status )
     {
         if ( config._adminChannelPort <= 0 )
             return true;
-        DebugChannelDesc settings;
+        DebugChannel::Desc settings;
         if ( readToken( config, settings._token ) == false )
             return false;
         _pHealthRegistry      = &healthRegistry;
@@ -75,7 +75,7 @@ namespace sw
         _channel.reset();
         _transport.reset();
         _pHealthRegistry = nullptr;
-        _status          = ServerAdminStatusDelegate{};
+        _status          = StatusDelegate{};
     }
 
     void ServerAdminChannel::poll()
@@ -94,7 +94,7 @@ namespace sw
             return string( "admin commands: status | maintenance on|off|state | shutdown" );
         if ( name == "status" )
         {
-            const ServerAdminStatus                  status = _status();
+            const Status                             status = _status();
             StringBuilder<constant::buffer::kMax256> reply;
             reply.appendFormat( "tick %# connections %# maintenance %# draining %#", status._tickCount, status._connectionCount, _bMaintenance ? "on" : "off", status._bDraining ? "yes" : "no" );
             return reply.toString();

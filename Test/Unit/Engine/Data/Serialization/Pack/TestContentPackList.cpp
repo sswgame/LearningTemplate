@@ -34,7 +34,7 @@ namespace
                 if ( pack == packRoot )
                     return ContentPackManifest::parseText( text, pack );
             }
-            return sw::unexpected( Error{ ErrorType::NotFound, "the pack has no readable manifest", packRoot } );
+            return sw::unexpected( Error{ Error::Type::NotFound, "the pack has no readable manifest", packRoot } );
         } );
     }
 
@@ -58,7 +58,7 @@ namespace
     }
 
     /** @brief @p list 에서 종류 @p type 을 위 표로 찾습니다. */
-    expected<ContentPackTypeMatch> findTestType( const ContentPackList& list, string_view type, string_view owner )
+    expected<ContentPackList::TypeMatch> findTestType( const ContentPackList& list, string_view type, string_view owner )
     {
         return list.findType( type, owner, SW_DELEGATE_FUNCTION( ContentPackList::ResolveAssetDelegate, &resolveTestAsset ) );
     }
@@ -93,7 +93,7 @@ SW_TEST_CASE( ContentPackListTest, SharedCasesMatchThePythonTool )
         SW_REQUIRE_TRUE_MSG( list.has_value(), name.c_str() );
         const vector<string> listActual = list->collectPackRoots();
         vector<string>       listActualAutomation;
-        for ( const ContentPackListEntry& pack : list->getPacks() )
+        for ( const ContentPackList::Entry& pack : list->getPacks() )
         {
             if ( pack._manifest.isAutomationOnly() )
                 listActualAutomation.push_back( pack._packRoot );
@@ -127,20 +127,20 @@ SW_TEST_CASE( ContentPackListTest, FindTypeLooksAtEveryPackOfTheGame )
     const expected<ContentPackList> list = loadFromTexts( "game/hub", listManifest );
     SW_REQUIRE_TRUE( list.has_value() );
 
-    const expected<ContentPackTypeMatch> shared = findTestType( *list, "items", {} );
+    const expected<ContentPackList::TypeMatch> shared = findTestType( *list, "items", {} );
     SW_REQUIRE_TRUE( shared.has_value() );
     SW_EXPECT_EQUAL( string{ "game/hub" }, *shared->_pPackRoot );
 
-    const expected<ContentPackTypeMatch> replaced = findTestType( *list, "items", "a" ); // 공용과 소유 둘 다 — 소유 줄이다
+    const expected<ContentPackList::TypeMatch> replaced = findTestType( *list, "items", "a" ); // 공용과 소유 둘 다 — 소유 줄이다
     SW_REQUIRE_TRUE( replaced.has_value() );
     SW_EXPECT_EQUAL( string{ "game/a" }, *replaced->_pPackRoot );
-    const expected<ContentPackTypeMatch> kept = findTestType( *list, "items", "b" ); // 소유 줄이 없는 묶음은 공용 줄 그대로다
+    const expected<ContentPackList::TypeMatch> kept = findTestType( *list, "items", "b" ); // 소유 줄이 없는 묶음은 공용 줄 그대로다
     SW_REQUIRE_TRUE( kept.has_value() );
     SW_EXPECT_EQUAL( string{ "game/hub" }, *kept->_pPackRoot );
-    SW_EXPECT_TRUE( findTestType( *list, "crops", "a" ).error().type() == ErrorType::AlreadyExists ); // 두 팩이 같은 (종류, 소유)
-    SW_EXPECT_TRUE( findTestType( *list, "dialogues", {} ).error().type() == ErrorType::NotFound );
+    SW_EXPECT_TRUE( findTestType( *list, "crops", "a" ).error().type() == Error::Type::AlreadyExists ); // 두 팩이 같은 (종류, 소유)
+    SW_EXPECT_TRUE( findTestType( *list, "dialogues", {} ).error().type() == Error::Type::NotFound );
 
-    const expected<ContentPackTypeMatch> owned = findTestType( *list, "quests", "b" );
+    const expected<ContentPackList::TypeMatch> owned = findTestType( *list, "quests", "b" );
     SW_REQUIRE_TRUE( owned.has_value() );
     SW_EXPECT_EQUAL( string{ "game/b" }, *owned->_pPackRoot );
 
@@ -155,10 +155,10 @@ SW_TEST_CASE( ContentPackListTest, FindTypeRejectsATypeListedTwiceInOnePack )
     listManifest.emplace_back( "game/b", R"(<ContentPack><Data asset="0000000000000000000000000000a005"/><Data type="crops" folder="data/crops"/><Data asset="0000000000000000000000000000afff"/></ContentPack>)" );
     const expected<ContentPackList> list = loadFromTexts( "game/b", listManifest );
     SW_REQUIRE_TRUE( list.has_value() );
-    SW_EXPECT_TRUE( findTestType( *list, "crops", {} ).error().type() == ErrorType::AlreadyExists );
-    const expected<ContentPackTypeMatch> unknown = findTestType( *list, "items", {} );
+    SW_EXPECT_TRUE( findTestType( *list, "crops", {} ).error().type() == Error::Type::AlreadyExists );
+    const expected<ContentPackList::TypeMatch> unknown = findTestType( *list, "items", {} );
     SW_REQUIRE_FALSE( unknown.has_value() );
-    SW_EXPECT_TRUE( unknown.error().type() == ErrorType::NotFound );
+    SW_EXPECT_TRUE( unknown.error().type() == Error::Type::NotFound );
     SW_EXPECT_TRUE( StringUtil::contains( unknown.error().message(), "asset index" ) );
 }
 
@@ -206,7 +206,7 @@ SW_TEST_CASE( ContentPackListTest, TwoDLCPacksCannotShareAnAppID )
     listManifest.emplace_back( "dlc/winter", R"(<ContentPack dlcAppID="10"/>)" );
     const expected<ContentPackList> list = loadFromTexts( "game", listManifest, { "dlc/summer", "dlc/winter" } );
     SW_REQUIRE_FALSE( list.has_value() );
-    SW_EXPECT_TRUE( list.error().type() == ErrorType::AlreadyExists );
+    SW_EXPECT_TRUE( list.error().type() == Error::Type::AlreadyExists );
 }
 
 /** @brief [ContentPackListTest] DLC 팩은 AppID 를 꼭 적고 다른 팩(그 DLC 의 개발 전용 팩 포함)은 적지 못한다. DLC 를 의존으로 적은 팩은 오류다 — 사지 않은 플레이어가 그 팩 없이 기동한다 */
@@ -243,7 +243,7 @@ SW_TEST_CASE( ContentPackListTest, TypeInEveryPackFollowsThePackOrder )
     const expected<vector<string>> listCrop = list->resolveTypeInEveryPack( "crops" );
     SW_REQUIRE_TRUE( listCrop.has_value() );
     SW_EXPECT_TRUE( listCrop->empty() );
-    SW_EXPECT_TRUE( list->resolveTypeInEveryPack( "quests" ).error().type() == ErrorType::InvalidArgument );
+    SW_EXPECT_TRUE( list->resolveTypeInEveryPack( "quests" ).error().type() == Error::Type::InvalidArgument );
 }
 
 /** @brief [ContentPackListTest] 데이터 줄은 제 팩의 에셋만 가리킨다 — 다른 팩의 에셋 · 팩 루트 자체 · 이름만 같은 이웃 팩은 오류, 팩 안이면 그 id */
@@ -257,9 +257,9 @@ SW_TEST_CASE( ContentPackListTest, EntryAssetMustLieInsideItsPack )
     SW_REQUIRE_TRUE( inside.has_value() );
     SW_EXPECT_EQUAL( string{ "game/definitions/velmora/velmora.quests.xml" }, *inside );
 
-    SW_EXPECT_TRUE( ContentPackManifest::makeEntryID( "game", entry, string{ "common/data/quests.xml" } ).error().type() == ErrorType::InvalidArgument );
-    SW_EXPECT_TRUE( ContentPackManifest::makeEntryID( "game", entry, string{ "gameextra/data/quests.xml" } ).error().type() == ErrorType::InvalidArgument );
-    SW_EXPECT_TRUE( ContentPackManifest::makeEntryID( "game", entry, string{ "game" } ).error().type() == ErrorType::InvalidArgument );
+    SW_EXPECT_TRUE( ContentPackManifest::makeEntryID( "game", entry, string{ "common/data/quests.xml" } ).error().type() == Error::Type::InvalidArgument );
+    SW_EXPECT_TRUE( ContentPackManifest::makeEntryID( "game", entry, string{ "gameextra/data/quests.xml" } ).error().type() == Error::Type::InvalidArgument );
+    SW_EXPECT_TRUE( ContentPackManifest::makeEntryID( "game", entry, string{ "game" } ).error().type() == Error::Type::InvalidArgument );
 }
 
 SW_TEST_FILE_END()

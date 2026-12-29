@@ -37,7 +37,7 @@ namespace sw
 
     SW_DEFINE_REGISTRATION_LIST( CommandletRegistration::getEntries, const CommandletRegistration, "CommandletRegistry", RegistrationOrder::ByOrderThenName )
 
-    CommandletSelection CommandletRegistration::selectAndRun( span<const CommandletRegistration* const> listRegistration, CommandletContext& context, CommandletLeakBaseline leakBaseline )
+    CommandletSelection CommandletRegistration::selectAndRun( span<const CommandletRegistration* const> listRegistration, Context& context, CommandletLeakBaseline leakBaseline )
     {
         const auto enterHeadless = [&context, leakBaseline]
         {
@@ -83,7 +83,7 @@ namespace sw
         return pTask != nullptr ? pTask->_moduleOpenMode : ModuleOpenMode::ShadowCopy;
     }
 
-    CommandletSelection CommandletRegistration::runRequested( CommandletContext& context )
+    CommandletSelection CommandletRegistration::runRequested( Context& context )
     {
         // 고르는 동안만 목록을 본다 — 고른 작업이 돌며 모듈을 올려도 `selectAndRun` 은 그 뒤로 목록을 읽지 않는다.
         return selectAndRun( getEntries().getItems(), context, CommandletLeakBaseline::Capture );

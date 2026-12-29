@@ -35,28 +35,6 @@ namespace sw
     struct SkeletonBoneLODMaskSet;
 
     /**
-     * @class SkeletalMeshLODClient
-     * @brief 유닛이 LOD 판정(`AnimationSubsystem::updateLOD`)에 노출하는 인터페이스 구현입니다. 컴포넌트가 하나 보관하고 시스템에 등록합니다.
-     */
-    class SW_API SkeletalMeshLODClient final : public IAnimationLODClient
-    {
-    public:
-        explicit SkeletalMeshLODClient( SkeletalMeshComponent& owner );
-
-        [[nodiscard]] bool     tryGetAnimationLODBounds( float3& outCenter, float32& outRadius ) const override;
-        bool                   isRendered() const override;
-        const SkeletonBoneLOD* findBoneLOD() const override;
-        optional<uint32>       findMeshLODIndex() const override;
-        uint32                 getBoneLODMaskCount() const override;
-        uint32                 getSignificanceFramePeriod() const override;
-        bool                   isShadowCaster() const override;
-        void                   applyAnimationLOD( const AnimationLODState& state ) override;
-
-    private:
-        SkeletalMeshComponent& _owner;
-    };
-
-    /**
      * @class SkeletalMeshComponent
      * @brief 장비 부품 하나가 유닛 하나입니다(캐릭터 몸, 투구, 무기). 스켈레톤이 없는 부품은 본 하나짜리 암묵 스켈레톤을 받습니다.
      * @details - 포즈: 로컬 포즈(SoA) → 모델 공간 → 스킨 팔레트 순서입니다. 기본 포즈 단계에서 레퍼런스 포즈로 시작하고, 등록된 작업(애니메이터)이 덮어씁니다.
@@ -297,6 +275,28 @@ namespace sw
         void onUnregister( GameObjectManager& manager ) override;
 
     private:
+        /**
+         * @class LODClient
+         * @brief 유닛이 LOD 판정(`AnimationSubsystem::updateLOD`)에 노출하는 인터페이스 구현입니다. 컴포넌트가 하나 보관하고 시스템에 등록합니다.
+         */
+        class SW_API LODClient final : public IAnimationLODClient
+        {
+        public:
+            explicit LODClient( SkeletalMeshComponent& owner );
+
+            [[nodiscard]] bool     tryGetAnimationLODBounds( float3& outCenter, float32& outRadius ) const override;
+            bool                   isRendered() const override;
+            const SkeletonBoneLOD* findBoneLOD() const override;
+            optional<uint32>       findMeshLODIndex() const override;
+            uint32                 getBoneLODMaskCount() const override;
+            uint32                 getSignificanceFramePeriod() const override;
+            bool                   isShadowCaster() const override;
+            void                   applyAnimationLOD( const AnimationLODState& state ) override;
+
+        private:
+            SkeletalMeshComponent& _owner;
+        };
+
         /** @brief 스켈레톤을 경로에서 다시 읽습니다. 경로가 비어 있고 코드가 정한 스켈레톤이 있으면 그대로 둡니다. */
         void resolveSkeleton();
         /** @brief 스켈레톤을 바꾸고 포즈 버퍼를 맞춥니다(nullptr 이면 암묵 스켈레톤). */
@@ -431,8 +431,8 @@ namespace sw
         PROPERTY( NoSave )
         AnimationFrameContext _frameContext;
         PROPERTY( NoSave )
-        SkeletalMeshLODClient _lodClient;
-        Subscription          _lodRegistration; ///< LOD 클라이언트 등록 구독(`onRegister` 가 받고 `onUnregister` 가 놓는다)
+        LODClient    _lodClient;
+        Subscription _lodRegistration; ///< LOD 클라이언트 등록 구독(`onRegister` 가 받고 `onUnregister` 가 놓는다)
         PROPERTY( NoSave )
         AnimationLODState               _lodState;
         SharedAssetRef<SkeletonBoneLOD> _boneLOD;

@@ -17,21 +17,21 @@
 
 namespace sw
 {
-    uint32 SurfaceFootstepRecord::getCount( const hashed_string& type ) const
+    uint32 SurfaceFootprintSubsystem::FootstepRecord::getCount( const hashed_string& type ) const
     {
-        const SurfaceFootstepTypeStats* pNote = findType( type );
+        const TypeStats* pNote = findType( type );
         return pNote != nullptr ? pNote->_count : 0;
     }
 
-    const SurfaceFootstepTypeStats* SurfaceFootstepRecord::findType( const hashed_string& type ) const
+    const SurfaceFootprintSubsystem::FootstepRecord::TypeStats* SurfaceFootprintSubsystem::FootstepRecord::findType( const hashed_string& type ) const
     {
         const auto found = _mapType.find( type );
         return found != _mapType.end() ? &found->second : nullptr;
     }
 
-    void SurfaceFootstepRecord::record( const hashed_string& type, const SurfaceReactionDef& step, bool bWet )
+    void SurfaceFootprintSubsystem::FootstepRecord::record( const hashed_string& type, const SurfaceReactionDef& step, bool bWet )
     {
-        SurfaceFootstepTypeStats& note = _mapType[type];
+        TypeStats& note = _mapType[type];
         ++note._count;
         note._lastSound  = step._sound;
         note._lastEffect = step._effect.isSet() ? step._effect.get() : string{};
@@ -39,7 +39,7 @@ namespace sw
         _lastType        = type;
     }
 
-    SW_SCENE_SUBSYSTEM( SurfaceFootprintSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataTypeSet{}, SceneDataTypeSet{}, SceneDataTypeSet{ SceneDataType::Structure, SceneDataType::Transform } ) )
+    SW_SCENE_SUBSYSTEM( SurfaceFootprintSubsystem, FlushEnd, SceneFrameAccess::make( SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{ SceneDataType::Structure, SceneDataType::Transform } ) )
 
     SurfaceFootprintSubsystem::SurfaceFootprintSubsystem( GameObjectManager& manager )
         : _pManager{ &manager }
@@ -53,7 +53,7 @@ namespace sw
 
     void SurfaceFootprintSubsystem::onSceneCleared()
     {
-        _sceneRecord = SurfaceFootstepRecord{};
+        _sceneRecord = FootstepRecord{};
         _mapObjectRecord.clear();
         _mapWetFeet.clear();
         _placedCount   = 0;
@@ -98,7 +98,7 @@ namespace sw
         return step;                                                                                                                // 반응은 표 안에 있다 — 부르는 쪽이 표를 쥔 동안만 쓴다
     }
 
-    const SurfaceFootstepRecord* SurfaceFootprintSubsystem::findObjectRecord( uint64 objectID ) const
+    const SurfaceFootprintSubsystem::FootstepRecord* SurfaceFootprintSubsystem::findObjectRecord( uint64 objectID ) const
     {
         const auto found = _mapObjectRecord.find( objectID );
         return found != _mapObjectRecord.end() ? &found->second : nullptr;

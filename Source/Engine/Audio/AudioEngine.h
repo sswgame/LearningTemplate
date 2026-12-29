@@ -55,20 +55,6 @@ namespace sw
 
     class AudioMixer;
 
-    /** @brief 클립 하나를 이벤트 없이 바로 재생할 때의 설정입니다. `AudioSubsystem::play` 와 `playMusic` 이 씁니다. */
-    struct AudioClipPlayParams
-    {
-        hashed_string    _attenuation{};          ///< 감쇠 프리셋 이름이다. 비었거나 에미터가 0 이면 공간화하지 않는다(2D).
-        AudioEmitterID   _emitterID{ 0 };         ///< 소리를 내는 에미터다.
-        float32          _volumeDb{ 0.0f };       ///< 볼륨(dB)
-        float32          _pitchSemitones{ 0.0f }; ///< 피치(반음)
-        float32          _pan{ 0.0f };            ///< 팬이다([-1, 1]).
-        Duration         _fadeIn{};               ///< 0 에서 오르는 시간
-        int32            _priority{ 50 };         ///< 보이스가 모자랄 때 우선순위가 높은 쪽이 남는다.
-        AudioVirtualMode _virtual{ AudioVirtualMode::Virtualize };
-        LoopMode         _loopMode{ LoopMode::Once }; ///< `Loop` 는 끝에서 처음으로 돌아간다(`PingPong` 은 재생하지 못한다).
-    };
-
     /**
      * @class AudioEngine
      * @brief 오디오 엔진 하나입니다. `AudioSubsystem` 이 하나를 가지고 있고, 테스트는 장치 없이 직접 만들어 `render` 로 버퍼에 렌더합니다.
@@ -79,6 +65,20 @@ namespace sw
     class SW_API AudioEngine
     {
     public:
+        /** @brief 클립 하나를 이벤트 없이 바로 재생할 때의 설정입니다. `AudioSubsystem::play` 와 `playMusic` 이 씁니다. */
+        struct ClipPlayParams
+        {
+            hashed_string    _attenuation{};          ///< 감쇠 프리셋 이름이다. 비었거나 에미터가 0 이면 공간화하지 않는다(2D).
+            AudioEmitterID   _emitterID{ 0 };         ///< 소리를 내는 에미터다.
+            float32          _volumeDb{ 0.0f };       ///< 볼륨(dB)
+            float32          _pitchSemitones{ 0.0f }; ///< 피치(반음)
+            float32          _pan{ 0.0f };            ///< 팬이다([-1, 1]).
+            Duration         _fadeIn{};               ///< 0 에서 오르는 시간
+            int32            _priority{ 50 };         ///< 보이스가 모자랄 때 우선순위가 높은 쪽이 남는다.
+            AudioVirtualMode _virtual{ AudioVirtualMode::Virtualize };
+            LoopMode         _loopMode{ LoopMode::Once }; ///< `Loop` 는 끝에서 처음으로 돌아간다(`PingPong` 은 재생하지 못한다).
+        };
+
         REFLECT_BODY( DevOnly );
         /** @brief 리스너 슬롯 수입니다. 분할 화면 4개를 지원합니다. */
         static constexpr uint32 kMaxListenerCount = 4;
@@ -164,7 +164,7 @@ namespace sw
          * @param bus 비었으면 `sfx` 입니다. 지금 그래프에 없는 이름이면 오류를 남기고 내지 않는다(`resolveBusIndex`).
          * @return 재생 id 입니다. 경로가 비었으면 0 입니다.
          */
-        SoundPlayingID playClip( const hashed_string& path, const hashed_string& bus, const AudioClipPlayParams& params );
+        SoundPlayingID playClip( const hashed_string& path, const hashed_string& bus, const ClipPlayParams& params );
         /** @brief 재생을 멈춥니다. @p fadeSeconds 동안 줄인 뒤 멈춥니다. 0 이면 바로 멈추고, 음수면 이벤트의 `_fadeOut` 를 씁니다. */
         void stop( SoundPlayingID playingID, Duration fadeSeconds );
         /** @brief 에미터의 재생을 모두 멈춥니다. 페이드가 음수면 이벤트의 값을 씁니다. */
@@ -335,7 +335,7 @@ namespace sw
             shared_ptr<const AudioMusicDef>     _pMusic{};      ///< StartMusic
             hashed_string                       _name{};        ///< 버스, 이벤트, 파라미터, 스냅샷, 라이브러리의 이름이다.
             hashed_string                       _path{};        ///< 클립 경로다.
-            AudioClipPlayParams                 _clipParams{};  ///< PlayClip
+            ClipPlayParams                      _clipParams{};  ///< PlayClip
             AudioListenerState                  _listener{};    ///< SetListener
             float3                              _position{};    ///< SetEmitter · ShiftWorldOrigin(옮길 양)
             float3                              _velocity{};    ///< SetEmitter

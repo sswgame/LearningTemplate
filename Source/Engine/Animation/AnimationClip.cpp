@@ -69,11 +69,11 @@ namespace sw
         {
             const AnimationClipInternal::KeySpan span = listSpan.back();
             listSpan.pop_back();
-            const AnimationClipCurveKey& first    = _listKey[span._first];
-            const AnimationClipCurveKey& last     = _listKey[span._last];
-            const float32                duration = last._time - first._time;
-            size_t                       farthest = span._first;
-            float32                      maxError = tolerance;
+            const Key&    first    = _listKey[span._first];
+            const Key&    last     = _listKey[span._last];
+            const float32 duration = last._time - first._time;
+            size_t        farthest = span._first;
+            float32       maxError = tolerance;
             for ( size_t keyIndex = span._first + 1; keyIndex < span._last; ++keyIndex )
             {
                 // 길이가 0 인 구간(시각이 같은 키들)은 보간할 수 없다 — 안쪽 키를 모두 남긴다.
@@ -82,8 +82,8 @@ namespace sw
                     listKept[keyIndex] = SW_TRUE;
                     continue;
                 }
-                const AnimationClipCurveKey& key   = _listKey[keyIndex];
-                const float32                error = MathUtil::abs( key._value - MathUtil::lerp( first._value, last._value, ( key._time - first._time ) / duration ) );
+                const Key&    key   = _listKey[keyIndex];
+                const float32 error = MathUtil::abs( key._value - MathUtil::lerp( first._value, last._value, ( key._time - first._time ) / duration ) );
                 if ( error > maxError )
                 {
                     maxError = error;
@@ -313,7 +313,7 @@ namespace sw
         {
             writer.writeString( curve._name.c_str() );
             writer.writeUint32( static_cast<uint32>( curve._listKey.size() ) );
-            for ( const AnimationClipCurveKey& key : curve._listKey )
+            for ( const AnimationClipCurve::Key& key : curve._listKey )
             {
                 writer.writeFloat32( key._time );
                 writer.writeFloat32( key._value );
@@ -363,7 +363,7 @@ namespace sw
             (void)reader.readCountedList( staged._listCurve, sizeof( uint32 ) * 2, [&]( AnimationClipCurve& curve ) -> bool
             {
                 curve._name = AnimationClipInternal::readName( reader );
-                return reader.readCountedList( curve._listKey, sizeof( float32 ) * 2, [&]( AnimationClipCurveKey& key )
+                return reader.readCountedList( curve._listKey, sizeof( float32 ) * 2, [&]( AnimationClipCurve::Key& key )
                 {
                     key._time  = reader.readFloat32();
                     key._value = reader.readFloat32();

@@ -163,7 +163,7 @@ namespace sw
     {
         ScenePhysicsSubsystem& physics        = context.getPhysics();
         const float32          fixedDeltaTime = context.getFixedDeltaTime().count();
-        _state                                = BoatState{};
+        _state                                = State{};
         if ( isSimulated() == false )
             return;
         IPhysicsScene3D*          pScene   = physics.findScene3D();
@@ -250,6 +250,6 @@ namespace sw
 
     void BoatComponent::releasePhysics( ScenePhysicsSubsystem& /*physics*/ )
     {
-        _state = BoatState{};
+        _state = State{};
     }
 } // namespace sw

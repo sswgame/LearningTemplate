@@ -23,7 +23,7 @@ namespace sw
     /** @struct AssetComposerTestAccess @brief `AssetComposer` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct AssetComposerTestAccess
     {
-        static bool restoreConditions( const AssetSaveText& savedText, string_view sourceText, string_view id, const AssetTagSet& tags, string& outText ) { return AssetComposer::restoreConditions( savedText, sourceText, id, tags, outText ); }
+        static bool restoreConditions( const AssetComposer::SaveText& savedText, string_view sourceText, string_view id, const AssetTagSet& tags, string& outText ) { return AssetComposer::restoreConditions( savedText, sourceText, id, tags, outText ); }
     };
 
 } // namespace sw
@@ -47,7 +47,7 @@ namespace
         static string restore( string_view savedText, string_view sourceText )
         {
             string outText;
-            SW_EXPECT_TRUE( AssetComposerTestAccess::restoreConditions( AssetSaveText::makeComplete( savedText ), sourceText, "test", makeLow(), outText ) );
+            SW_EXPECT_TRUE( AssetComposerTestAccess::restoreConditions( AssetComposer::SaveText::makeComplete( savedText ), sourceText, "test", makeLow(), outText ) );
             return outText;
         }
 
@@ -156,7 +156,7 @@ SW_TEST_CASE( AssetSaveConditionTest, AmbiguousElementIsNotSaved )
     constexpr const utf8* kSource = R"(<Doc><item a="1"><_when _if="quality.low" a="2" /></item></Doc>)";
     constexpr const utf8* kSaved  = R"(<Doc><item a="1" b="x" /><item a="1" b="y" /></Doc>)";
     string                outText;
-    SW_EXPECT_FALSE( AssetComposerTestAccess::restoreConditions( AssetSaveText::makeComplete( kSaved ), kSource, "test", XSaveConditionTestUtil::makeLow(), outText ) );
+    SW_EXPECT_FALSE( AssetComposerTestAccess::restoreConditions( AssetComposer::SaveText::makeComplete( kSaved ), kSource, "test", XSaveConditionTestUtil::makeLow(), outText ) );
 }
 
 /** @brief [AssetSaveConditionTest] 원본의 조건이 틀리거나 사본의 루트가 다르면 쓰지 않는다 — 조건을 잃는 저장보다 실패가 낫다 */
@@ -164,9 +164,9 @@ SW_TEST_CASE( AssetSaveConditionTest, BrokenConditionsAndOtherRootsAreNotSaved )
 {
     string outText;
     SW_EXPECT_LOG( "AssetCondition.SaveShapeChanged" );
-    SW_EXPECT_FALSE( AssetComposerTestAccess::restoreConditions( AssetSaveText::makeComplete( "<Other />" ), R"(<Doc><_when _if="quality.low" a="1" /></Doc>)", "test", Util::makeLow(), outText ) );
+    SW_EXPECT_FALSE( AssetComposerTestAccess::restoreConditions( AssetComposer::SaveText::makeComplete( "<Other />" ), R"(<Doc><_when _if="quality.low" a="1" /></Doc>)", "test", Util::makeLow(), outText ) );
     SW_EXPECT_LOG( "AssetCondition.NoTest" );
-    SW_EXPECT_FALSE( AssetComposerTestAccess::restoreConditions( AssetSaveText::makeComplete( "<Doc />" ), R"(<Doc><_when a="1" /></Doc>)", "test", Util::makeLow(), outText ) );
+    SW_EXPECT_FALSE( AssetComposerTestAccess::restoreConditions( AssetComposer::SaveText::makeComplete( "<Doc />" ), R"(<Doc><_when a="1" /></Doc>)", "test", Util::makeLow(), outText ) );
 }
 
 /** @brief [AssetSaveConditionTest] 덮어쓰기 층을 얹어 읽은 에셋은 원본 자리에 쓰지 않는다 — 층 값이 원본에 박힌다 */
@@ -186,7 +186,7 @@ SW_TEST_CASE( AssetSaveConditionTest, LayeredAssetIsNotSavedOverTheOriginal )
     { return DataInheritanceSchema{ "Doc" }; } ).withAsset( id ),
                                              flatText, bComposed ) );
     SW_EXPECT_LOG( "AssetLayer.SaveWouldBake" );
-    SW_EXPECT_FALSE( AssetComposer::saveText( domain.makeDiskPath( "doc.xml" ), AssetSaveText::makeComplete( flatText ) ) );
+    SW_EXPECT_FALSE( AssetComposer::saveText( domain.makeDiskPath( "doc.xml" ), AssetComposer::SaveText::makeComplete( flatText ) ) );
     string onDisk;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( domain.makeDiskPath( "doc.xml" ), onDisk ).has_value() );
     SW_EXPECT_TRUE( onDisk.find( "base" ) != string::npos );
@@ -225,7 +225,7 @@ SW_TEST_CASE( AssetSaveDeltaTest, WritesTheDeltaOnlyWhenItReadsBack )
 SW_TEST_CASE( AssetSaveConditionTest, ResetToDefaultGoesToTheCondition )
 {
     string outText;
-    SW_REQUIRE_TRUE( AssetComposerTestAccess::restoreConditions( AssetSaveText::makeWithComplete( R"(<Doc />)", R"(<Doc a="0" />)" ), R"(<Doc a="1"><_when _if="quality.low" a="2" /></Doc>)", "test",
+    SW_REQUIRE_TRUE( AssetComposerTestAccess::restoreConditions( AssetComposer::SaveText::makeWithComplete( R"(<Doc />)", R"(<Doc a="0" />)" ), R"(<Doc a="1"><_when _if="quality.low" a="2" /></Doc>)", "test",
                                                                  XSaveConditionTestUtil::makeLow(), outText ) );
     XMLDocument doc;
     SW_REQUIRE_TRUE( doc.parse( outText ) );
@@ -233,7 +233,7 @@ SW_TEST_CASE( AssetSaveConditionTest, ResetToDefaultGoesToTheCondition )
     SW_EXPECT_EQUAL( string( "0" ), XSaveConditionTestUtil::readAttribute( doc.getRoot().findChild( DataInheritance::kWhenElement ), "a" ) );
 
     // 칸을 뺀 글이 정말 "그대로" 였으면(빼지 않은 짝도 조건 값) 조건 값이 남는다.
-    SW_REQUIRE_TRUE( AssetComposerTestAccess::restoreConditions( AssetSaveText::makeWithComplete( R"(<Doc />)", R"(<Doc a="2" />)" ), R"(<Doc a="1"><_when _if="quality.low" a="2" /></Doc>)", "test",
+    SW_REQUIRE_TRUE( AssetComposerTestAccess::restoreConditions( AssetComposer::SaveText::makeWithComplete( R"(<Doc />)", R"(<Doc a="2" />)" ), R"(<Doc a="1"><_when _if="quality.low" a="2" /></Doc>)", "test",
                                                                  XSaveConditionTestUtil::makeLow(), outText ) );
     SW_REQUIRE_TRUE( doc.parse( outText ) );
     SW_EXPECT_EQUAL( string( "2" ), XSaveConditionTestUtil::readAttribute( doc.getRoot().findChild( DataInheritance::kWhenElement ), "a" ) );

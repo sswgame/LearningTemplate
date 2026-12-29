@@ -513,11 +513,11 @@ namespace sw
             static void registerFloatVectorTextHandlers( SerializeContext& context )
             {
                 static_assert( sizeof( quaternion ) == 4 * sizeof( float32 ) && sizeof( float4x4 ) == 16 * sizeof( float32 ), "칸이 빈틈 없이 이어져야 배열로 읽는다" );
-                registerVectorTextHandler<float2, float32, 2>( context, hashed_string( PredefinedNameType::NameType_float2 ) );
-                registerVectorTextHandler<float3, float32, 3>( context, hashed_string( PredefinedNameType::NameType_float3 ) );
-                registerVectorTextHandler<float4, float32, 4>( context, hashed_string( PredefinedNameType::NameType_float4 ) );
-                registerVectorTextHandler<quaternion, float32, 4>( context, hashed_string( PredefinedNameType::NameType_quaternion ) );
-                registerVectorTextHandler<float4x4, float32, sizeof( float4x4 ) / sizeof( float32 )>( context, hashed_string( PredefinedNameType::NameType_float4x4 ) );
+                registerVectorTextHandler<float2, float32, 2>( context, hashed_string( hashed_string::PredefinedNameType::NameType_float2 ) );
+                registerVectorTextHandler<float3, float32, 3>( context, hashed_string( hashed_string::PredefinedNameType::NameType_float3 ) );
+                registerVectorTextHandler<float4, float32, 4>( context, hashed_string( hashed_string::PredefinedNameType::NameType_float4 ) );
+                registerVectorTextHandler<quaternion, float32, 4>( context, hashed_string( hashed_string::PredefinedNameType::NameType_quaternion ) );
+                registerVectorTextHandler<float4x4, float32, sizeof( float4x4 ) / sizeof( float32 )>( context, hashed_string( hashed_string::PredefinedNameType::NameType_float4x4 ) );
             }
 
             /** @brief 핸들(컴포넌트 · 게임 오브젝트)과 비트 목록의 텍스트 핸들러를 등록합니다. */
@@ -761,15 +761,15 @@ namespace sw
 #undef SW_REFLECT_BUILTIN_TYPE
 
             using Internal = SerializeContextInternal;
-            context.registerBinaryHandler( hashed_string( PredefinedNameType::NameType_string ), SW_DELEGATE_FUNCTION( BinaryWriteFunction, &Internal::writeStringBinary ),
+            context.registerBinaryHandler( hashed_string( hashed_string::PredefinedNameType::NameType_string ), SW_DELEGATE_FUNCTION( BinaryWriteFunction, &Internal::writeStringBinary ),
                                            SW_DELEGATE_FUNCTION( BinaryReadFunction, &Internal::readStringBinary ) );
-            context.registerBinaryHandler( hashed_string( PredefinedNameType::NameType_hashed_string ), SW_DELEGATE_FUNCTION( BinaryWriteFunction, &Internal::writeHashedStringBinary ),
+            context.registerBinaryHandler( hashed_string( hashed_string::PredefinedNameType::NameType_hashed_string ), SW_DELEGATE_FUNCTION( BinaryWriteFunction, &Internal::writeHashedStringBinary ),
                                            SW_DELEGATE_FUNCTION( BinaryReadFunction, &Internal::readHashedStringBinary ) );
-            context.registerBinaryHandler( hashed_string( PredefinedNameType::NameType_atomic_bool ), SW_DELEGATE_FUNCTION( BinaryWriteFunction, &Internal::writeAtomicBoolBinary ),
+            context.registerBinaryHandler( hashed_string( hashed_string::PredefinedNameType::NameType_atomic_bool ), SW_DELEGATE_FUNCTION( BinaryWriteFunction, &Internal::writeAtomicBoolBinary ),
                                            SW_DELEGATE_FUNCTION( BinaryReadFunction, &Internal::readAtomicBoolBinary ) );
 
 #define SW_BUILTIN_TEXT_none( Canon, CppType )
-#define SW_BUILTIN_TEXT_num( Canon, CppType )    SerializeContextInternal::registerNumericTextHandler<CppType>( context, hashed_string( PredefinedNameType::NameType_##Canon ) );
+#define SW_BUILTIN_TEXT_num( Canon, CppType )    SerializeContextInternal::registerNumericTextHandler<CppType>( context, hashed_string( hashed_string::PredefinedNameType::NameType_##Canon ) );
 #define SW_BUILTIN_TEXT_packed( Canon, CppType ) SerializeContextInternal::registerPackedTextHandler<CppType>( context, #Canon );
 
 #define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, TextConv, Ns, ... ) SW_BUILTIN_TEXT_##TextConv( Canon, CppType )
@@ -780,16 +780,16 @@ namespace sw
 #undef SW_BUILTIN_TEXT_num
 #undef SW_BUILTIN_TEXT_packed
 
-            context.registerTextHandler( hashed_string( PredefinedNameType::NameType_bool ), SW_DELEGATE_FUNCTION( TextWriteFunction, &Internal::writeBoolText ),
+            context.registerTextHandler( hashed_string( hashed_string::PredefinedNameType::NameType_bool ), SW_DELEGATE_FUNCTION( TextWriteFunction, &Internal::writeBoolText ),
                                          SW_DELEGATE_FUNCTION( TextReadFunction, &Internal::readBoolText ) );
-            context.registerTextHandler( hashed_string( PredefinedNameType::NameType_atomic_bool ), SW_DELEGATE_FUNCTION( TextWriteFunction, &Internal::writeAtomicBoolText ),
+            context.registerTextHandler( hashed_string( hashed_string::PredefinedNameType::NameType_atomic_bool ), SW_DELEGATE_FUNCTION( TextWriteFunction, &Internal::writeAtomicBoolText ),
                                          SW_DELEGATE_FUNCTION( TextReadFunction, &Internal::readAtomicBoolText ) );
-            Internal::registerDeclaredNameHandlers<TagID>( context, hashed_string( PredefinedNameType::NameType_TagID ) );
+            Internal::registerDeclaredNameHandlers<TagID>( context, hashed_string( hashed_string::PredefinedNameType::NameType_TagID ) );
             Internal::registerDeclaredNameHandlers<FlagName>( context, hashed_string( FlagName::kTypeName ) );
             Internal::registerDeclaredNameHandlers<AttributeName>( context, hashed_string( AttributeName::kTypeName ) );
-            context.registerTextHandler( hashed_string( PredefinedNameType::NameType_string ), SW_DELEGATE_FUNCTION( TextWriteFunction, &Internal::writeStringText ),
+            context.registerTextHandler( hashed_string( hashed_string::PredefinedNameType::NameType_string ), SW_DELEGATE_FUNCTION( TextWriteFunction, &Internal::writeStringText ),
                                          SW_DELEGATE_FUNCTION( TextReadFunction, &Internal::readStringText ) );
-            context.registerTextHandler( hashed_string( PredefinedNameType::NameType_hashed_string ), SW_DELEGATE_FUNCTION( TextWriteFunction, &Internal::writeHashedStringText ),
+            context.registerTextHandler( hashed_string( hashed_string::PredefinedNameType::NameType_hashed_string ), SW_DELEGATE_FUNCTION( TextWriteFunction, &Internal::writeHashedStringText ),
                                          SW_DELEGATE_FUNCTION( TextReadFunction, &Internal::readHashedStringText ) );
             context.registerTextHandler( hashed_string( "SlotHandle" ), SW_DELEGATE_FUNCTION( TextWriteFunction, &Internal::writeSlotHandleText ),
                                          SW_DELEGATE_FUNCTION( TextReadFunction, &Internal::readSlotHandleText ) );

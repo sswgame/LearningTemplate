@@ -336,16 +336,16 @@ namespace sw
             /** @brief 글 문서의 노드입니다. 쿠킹본의 핸들이면 빈 노드라 쓰기 함수가 아무것도 하지 않는다. */
             static pugi::xml_node asNode( void* pPointer )
             {
-                return findCooked<XMLBinaryNode>( pPointer ) != nullptr ? pugi::xml_node{} : pugi::xml_node{ static_cast<pugi::xml_node_struct*>( pPointer ) };
+                return findCooked<XMLBinary::Node>( pPointer ) != nullptr ? pugi::xml_node{} : pugi::xml_node{ static_cast<pugi::xml_node_struct*>( pPointer ) };
             }
 
             static pugi::xml_attribute asAttribute( void* pPointer )
             {
-                return findCooked<XMLBinaryAttribute>( pPointer ) != nullptr ? pugi::xml_attribute{} : pugi::xml_attribute{ static_cast<pugi::xml_attribute_struct*>( pPointer ) };
+                return findCooked<XMLBinary::Attribute>( pPointer ) != nullptr ? pugi::xml_attribute{} : pugi::xml_attribute{ static_cast<pugi::xml_attribute_struct*>( pPointer ) };
             }
 
             /** @brief 쿠킹본의 원소 @p pNode 부터 이름 @p pName 인 첫 형제입니다(nullptr 이름이면 그대로). 없으면 nullptr 입니다. */
-            static const XMLBinaryNode* findCookedSibling( const XMLBinaryNode* pNode, const utf8* pName )
+            static const XMLBinary::Node* findCookedSibling( const XMLBinary::Node* pNode, const utf8* pName )
             {
                 if ( pName == nullptr )
                     return pNode;
@@ -357,16 +357,16 @@ namespace sw
             }
 
             /** @brief 쿠킹본의 원소를 글 노드 @p target 으로 옮깁니다(다른 문서에 붙이기 · 글로 쓰기). */
-            static void copyCooked( const XMLBinaryNode& source, pugi::xml_node target )
+            static void copyCooked( const XMLBinary::Node& source, pugi::xml_node target )
             {
-                for ( const XMLBinaryAttribute* pAttribute = XMLBinary::findAttribute( source ); pAttribute != nullptr; pAttribute = XMLBinary::findNextAttribute( *pAttribute ) )
+                for ( const XMLBinary::Attribute* pAttribute = XMLBinary::findAttribute( source ); pAttribute != nullptr; pAttribute = XMLBinary::findNextAttribute( *pAttribute ) )
                 {
                     target.append_attribute( XMLBinary::getText( *pAttribute, pAttribute->_name ) ).set_value( XMLBinary::getText( *pAttribute, pAttribute->_value ) );
                 }
                 const utf8* pText = XMLBinary::getText( source, source._text );
                 if ( pText[0] != 0 )
                     setElementText( target, pText );
-                for ( const XMLBinaryNode* pChild = XMLBinary::findNode( source, source._firstChild ); pChild != nullptr; pChild = XMLBinary::findNode( *pChild, pChild->_nextSibling ) )
+                for ( const XMLBinary::Node* pChild = XMLBinary::findNode( source, source._firstChild ); pChild != nullptr; pChild = XMLBinary::findNode( *pChild, pChild->_nextSibling ) )
                 {
                     copyCooked( *pChild, target.append_child( XMLBinary::getText( *pChild, pChild->_name ) ) );
                 }
@@ -545,41 +545,41 @@ namespace sw
         string             _sourceText{};     ///< 파일의 원문(`getSourceText`). 펼친 글 · 쿠킹본이면 비었다
     };
 
-    const utf8* XMLAttribute::getName() const
+    const utf8* XMLNode::Attribute::getName() const
     {
-        if ( const XMLBinaryAttribute* pCooked = XMLDocumentInternal::findCooked<XMLBinaryAttribute>( _pAttr ) )
+        if ( const XMLBinary::Attribute* pCooked = XMLDocumentInternal::findCooked<XMLBinary::Attribute>( _pAttr ) )
             return XMLBinary::getText( *pCooked, pCooked->_name );
         const pugi::xml_attribute attr = XMLDocumentInternal::asAttribute( _pAttr );
         return attr.name();
     }
 
-    const utf8* XMLAttribute::getValue() const
+    const utf8* XMLNode::Attribute::getValue() const
     {
-        if ( const XMLBinaryAttribute* pCooked = XMLDocumentInternal::findCooked<XMLBinaryAttribute>( _pAttr ) )
+        if ( const XMLBinary::Attribute* pCooked = XMLDocumentInternal::findCooked<XMLBinary::Attribute>( _pAttr ) )
             return XMLBinary::getText( *pCooked, pCooked->_value );
         const pugi::xml_attribute attr = XMLDocumentInternal::asAttribute( _pAttr );
         return attr.value();
     }
 
-    XMLAttribute XMLAttribute::getNext() const
+    XMLNode::Attribute XMLNode::Attribute::getNext() const
     {
-        if ( const XMLBinaryAttribute* pCooked = XMLDocumentInternal::findCooked<XMLBinaryAttribute>( _pAttr ) )
-            return XMLAttribute{ XMLDocumentInternal::makeCooked( XMLBinary::findNextAttribute( *pCooked ) ) };
+        if ( const XMLBinary::Attribute* pCooked = XMLDocumentInternal::findCooked<XMLBinary::Attribute>( _pAttr ) )
+            return Attribute{ XMLDocumentInternal::makeCooked( XMLBinary::findNextAttribute( *pCooked ) ) };
         const pugi::xml_attribute attr = XMLDocumentInternal::asAttribute( _pAttr );
         if ( attr.empty() )
             return {};
-        return XMLAttribute{ attr.next_attribute().internal_object() };
+        return Attribute{ attr.next_attribute().internal_object() };
     }
 
     const utf8* XMLNode::getName() const
     {
-        if ( const XMLBinaryNode* pCooked = XMLDocumentInternal::findCooked<XMLBinaryNode>( _pNode ) )
+        if ( const XMLBinary::Node* pCooked = XMLDocumentInternal::findCooked<XMLBinary::Node>( _pNode ) )
             return XMLBinary::getText( *pCooked, pCooked->_name );
         const pugi::xml_node pNode = XMLDocumentInternal::asNode( _pNode );
         return pNode.name();
     }
 
-    bool XMLAttribute::isNamed( const utf8* pName ) const
+    bool XMLNode::Attribute::isNamed( const utf8* pName ) const
     {
         return isValid() && XMLNode::isSameName( getName(), pName );
     }
@@ -601,7 +601,7 @@ namespace sw
 
     const utf8* XMLNode::getText() const
     {
-        if ( const XMLBinaryNode* pCooked = XMLDocumentInternal::findCooked<XMLBinaryNode>( _pNode ) )
+        if ( const XMLBinary::Node* pCooked = XMLDocumentInternal::findCooked<XMLBinary::Node>( _pNode ) )
             return XMLBinary::getText( *pCooked, pCooked->_text );
         const pugi::xml_node pNode = XMLDocumentInternal::asNode( _pNode );
         return pNode.child_value();
@@ -620,9 +620,9 @@ namespace sw
 
     const utf8* XMLNode::findAttribute( const utf8* pName ) const
     {
-        if ( const XMLBinaryNode* pCooked = XMLDocumentInternal::findCooked<XMLBinaryNode>( _pNode ) )
+        if ( const XMLBinary::Node* pCooked = XMLDocumentInternal::findCooked<XMLBinary::Node>( _pNode ) )
         {
-            const XMLBinaryAttribute* pAttribute = pName != nullptr ? XMLBinary::findAttribute( *pCooked ) : nullptr;
+            const XMLBinary::Attribute* pAttribute = pName != nullptr ? XMLBinary::findAttribute( *pCooked ) : nullptr;
             while ( pAttribute != nullptr && isSameName( XMLBinary::getText( *pAttribute, pAttribute->_name ), pName ) == false )
             {
                 pAttribute = XMLBinary::findNextAttribute( *pAttribute );
@@ -675,7 +675,7 @@ namespace sw
     uint32 XMLNode::collectUnknownAttributes( const utf8* const* ppKnown, uint32 knownCount, vector<const utf8*>& outListName, AcceptNameFunction pfnAlsoKnown ) const
     {
         uint32 unknownCount{ 0 };
-        for ( XMLAttribute attribute = getFirstAttribute(); attribute; attribute = attribute.getNext() )
+        for ( Attribute attribute = getFirstAttribute(); attribute; attribute = attribute.getNext() )
         {
             const utf8* pName  = attribute.getName();
             const bool  bKnown = isKnownName( pName, ppKnown, knownCount ) || ( pfnAlsoKnown != nullptr && pfnAlsoKnown( pName ) );
@@ -741,7 +741,7 @@ namespace sw
 
     XMLNode XMLNode::findChild( const utf8* pName ) const
     {
-        if ( const XMLBinaryNode* pCooked = XMLDocumentInternal::findCooked<XMLBinaryNode>( _pNode ) )
+        if ( const XMLBinary::Node* pCooked = XMLDocumentInternal::findCooked<XMLBinary::Node>( _pNode ) )
             return XMLNode{ XMLDocumentInternal::makeCooked( XMLDocumentInternal::findCookedSibling( XMLBinary::findNode( *pCooked, pCooked->_firstChild ), pName ) ) };
         const pugi::xml_node pNode = XMLDocumentInternal::asNode( _pNode );
         if ( pNode.empty() )
@@ -753,7 +753,7 @@ namespace sw
 
     XMLNode XMLNode::findNextSibling( const utf8* pName ) const
     {
-        if ( const XMLBinaryNode* pCooked = XMLDocumentInternal::findCooked<XMLBinaryNode>( _pNode ) )
+        if ( const XMLBinary::Node* pCooked = XMLDocumentInternal::findCooked<XMLBinary::Node>( _pNode ) )
             return XMLNode{ XMLDocumentInternal::makeCooked( XMLDocumentInternal::findCookedSibling( XMLBinary::findNode( *pCooked, pCooked->_nextSibling ), pName ) ) };
         const pugi::xml_node pNode = XMLDocumentInternal::asNode( _pNode );
         if ( pNode.empty() )
@@ -772,14 +772,14 @@ namespace sw
         return childNode.getText();
     }
 
-    XMLAttribute XMLNode::getFirstAttribute() const
+    XMLNode::Attribute XMLNode::getFirstAttribute() const
     {
-        if ( const XMLBinaryNode* pCooked = XMLDocumentInternal::findCooked<XMLBinaryNode>( _pNode ) )
-            return XMLAttribute{ XMLDocumentInternal::makeCooked( XMLBinary::findAttribute( *pCooked ) ) };
+        if ( const XMLBinary::Node* pCooked = XMLDocumentInternal::findCooked<XMLBinary::Node>( _pNode ) )
+            return Attribute{ XMLDocumentInternal::makeCooked( XMLBinary::findAttribute( *pCooked ) ) };
         const pugi::xml_node pNode = XMLDocumentInternal::asNode( _pNode );
         if ( pNode.empty() )
             return {};
-        return XMLAttribute{ pNode.first_attribute().internal_object() };
+        return Attribute{ pNode.first_attribute().internal_object() };
     }
 
     XMLNode XMLNode::appendChild( const utf8* pName ) const
@@ -839,7 +839,7 @@ namespace sw
 
     string XMLNode::toString() const
     {
-        if ( const XMLBinaryNode* pCooked = XMLDocumentInternal::findCooked<XMLBinaryNode>( _pNode ) )
+        if ( const XMLBinary::Node* pCooked = XMLDocumentInternal::findCooked<XMLBinary::Node>( _pNode ) )
         {
             XMLDocument document;
             XMLDocumentInternal::copyCooked( *pCooked, XMLDocumentInternal::asNode( document.appendRoot( getName() )._pNode ) );
@@ -857,7 +857,7 @@ namespace sw
     {
         pugi::xml_node pNode   = XMLDocumentInternal::asNode( _pNode );
         pugi::xml_node pSource = XMLDocumentInternal::asNode( sourceNode._pNode );
-        if ( const XMLBinaryNode* pCooked = XMLDocumentInternal::findCooked<XMLBinaryNode>( sourceNode._pNode ) )
+        if ( const XMLBinary::Node* pCooked = XMLDocumentInternal::findCooked<XMLBinary::Node>( sourceNode._pNode ) )
         {
             if ( pNode.empty() )
                 return {};
@@ -1191,7 +1191,7 @@ namespace sw
     {
         bool bVersioned{ false };
         bool bValid{ true };
-        for ( XMLAttribute attribute = root.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
+        for ( XMLNode::Attribute attribute = root.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
         {
             if ( attribute.isNamed( kSchemaVersionKey ) == false )
             {
@@ -1222,8 +1222,8 @@ namespace sw
             return {};
         if ( isCooked() )
         {
-            const XMLBinaryNode* const pRoot  = XMLBinary::getRoot( _impl->_listCookedByte.data() );
-            const bool                 bNamed = pName == nullptr || XMLNode::isSameName( XMLBinary::getText( *pRoot, pRoot->_name ), pName );
+            const XMLBinary::Node* const pRoot  = XMLBinary::getRoot( _impl->_listCookedByte.data() );
+            const bool                   bNamed = pName == nullptr || XMLNode::isSameName( XMLBinary::getText( *pRoot, pRoot->_name ), pName );
             return bNamed ? XMLNode{ XMLDocumentInternal::makeCooked( pRoot ) } : XMLNode{};
         }
         if ( pName == nullptr )
@@ -1270,7 +1270,7 @@ namespace sw
             SW_LOG_ERROR_ID( "Xml.EmptyDocument", "XML document is empty - %# was not written", absPath.c_str() );
             return false;
         }
-        return AssetComposer::saveText( absPath, AssetSaveText::makeComplete( text ) );
+        return AssetComposer::saveText( absPath, AssetComposer::SaveText::makeComplete( text ) );
     }
 } // namespace sw
 

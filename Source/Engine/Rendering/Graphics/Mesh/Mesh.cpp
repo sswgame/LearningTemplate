@@ -355,7 +355,7 @@ namespace sw
             };
 
             /** @brief sRGB 텍셀을 반복(wrap) 최근접으로 읽어 선형 색으로 냅니다. 텍스처가 없으면 흰색이다. */
-            static float4 sampleSurface( const MeshImpostorSurface& surface, float32 u, float32 v )
+            static float4 sampleSurface( const MeshImpostor::Surface& surface, float32 u, float32 v )
             {
                 const bool bNoTexture = surface._listTexel.empty() || surface._width == 0 || surface._height == 0;
                 if ( bNoTexture )
@@ -392,7 +392,7 @@ namespace sw
             /**
              * @brief 프레임 하나를 굽습니다. 삼각형마다 프레임 그림 면에 직교로 투영하고 텍셀 중심의 무게 중심 좌표로 깊이 · 알베도 · 노멀을 고른다(양면 — 뒷면의 노멀은 뒤집는다).
              */
-            static void rasterizeFrame( const MeshAssetData& data, const vector<MeshImpostorSurface>& listSurface, const vector<uint32>& listTriangleSurface, const MeshImpostor& impostor, const float3& direction,
+            static void rasterizeFrame( const MeshAssetData& data, const vector<MeshImpostor::Surface>& listSurface, const vector<uint32>& listTriangleSurface, const MeshImpostor& impostor, const float3& direction,
                                         vector<Texel>& inoutListTexel )
             {
                 float3 right{};
@@ -403,11 +403,11 @@ namespace sw
                 const float32 inverseR   = 1.0f / impostor._radius;
                 for ( size_t triangle = 0; triangle + 2 < data._listIndex.size(); triangle += 3 )
                 {
-                    const MeshImpostorSurface& surface = listSurface[listTriangleSurface[triangle / 3]];
-                    const MeshVertex*          arrVertex[3];
-                    float32                    arrX[3];
-                    float32                    arrY[3];
-                    float32                    arrZ[3];
+                    const MeshImpostor::Surface& surface = listSurface[listTriangleSurface[triangle / 3]];
+                    const MeshVertex*            arrVertex[3];
+                    float32                      arrX[3];
+                    float32                      arrY[3];
+                    float32                      arrZ[3];
                     for ( uint32 corner = 0; corner < 3; ++corner )
                     {
                         arrVertex[corner]   = &data._listVertex[data._listIndex[triangle + corner]];
@@ -471,7 +471,7 @@ namespace sw
             }
 
             /** @brief 프레임 하나의 텍셀을 아틀라스 칸에 씁니다. 빈 텍셀은 덮임 0 이고 rgb 는 이웃 표면 값(`padEmptyTexels`)이다. */
-            static void storeFrame( const vector<Texel>& listTexel, uint32 resolution, uint32 frameX, uint32 frameY, MeshImpostorAtlas& inoutAtlas )
+            static void storeFrame( const vector<Texel>& listTexel, uint32 resolution, uint32 frameX, uint32 frameY, MeshImpostor::Atlas& inoutAtlas )
             {
                 for ( uint32 y = 0; y < resolution; ++y )
                 {
@@ -908,12 +908,12 @@ namespace sw
         }
     }
 
-    MeshCPUView Mesh::getCPUView() const
+    Mesh::CPUView Mesh::getCPUView() const
     {
         if ( getCPUAccess() == MeshCPUAccess::Keep )
-            return MeshCPUView{ this };
+            return CPUView{ this };
         SW_LOG_ERROR_ID( "Mesh.CPUVerticesReleased", "Mesh '%#': CPU vertices were read from a mesh that releases them after upload - request it with MeshCPUAccess::Keep", _sourceAsset.str() );
-        return MeshCPUView{ nullptr };
+        return CPUView{ nullptr };
     }
 
     bool Mesh::tryRetainCPUVertices()
@@ -991,19 +991,19 @@ namespace sw
         return true;
     }
 
-    const vector<MeshVertex>& MeshCPUView::getVertices() const
+    const vector<MeshVertex>& Mesh::CPUView::getVertices() const
     {
         static const vector<MeshVertex> s_listEmpty;
         return _pMesh != nullptr ? _pMesh->_listVertex : s_listEmpty;
     }
 
-    const vector<MeshVertex>& MeshCPUView::getCurrentVertices() const
+    const vector<MeshVertex>& Mesh::CPUView::getCurrentVertices() const
     {
         const bool bDynamic = _pMesh != nullptr && _pMesh->_pDynamicVertices != nullptr;
         return bDynamic ? _pMesh->_pDynamicVertices->_listVertex : getVertices();
     }
 
-    const vector<MeshVertex>& MeshCPUView::getLODVertices() const
+    const vector<MeshVertex>& Mesh::CPUView::getLODVertices() const
     {
         static const vector<MeshVertex> s_listEmpty;
         return _pMesh != nullptr ? _pMesh->_listLODVertex : s_listEmpty;
@@ -1399,7 +1399,7 @@ namespace sw
     expected<vector<float4x4>> MeshSkinBinding::makeRebindMatrices( const MeshSkinBinding& target ) const
     {
         if ( target.getBoneCount() != getBoneCount() )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the bind poses have different bone counts - rebinding needs one matrix per bone of both" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the bind poses have different bone counts - rebinding needs one matrix per bone of both" } );
         vector<float4x4> listRebind( _listInverseBind.size() );
         for ( size_t boneIndex = 0; boneIndex < _listInverseBind.size(); ++boneIndex )
         {
@@ -1542,7 +1542,7 @@ namespace sw
             return true;
         for ( const MeshMorphTarget& target : listTarget )
         {
-            for ( const MeshMorphDelta& delta : target._listDelta )
+            for ( const MeshMorphTarget::Delta& delta : target._listDelta )
             {
                 if ( delta._vertexIndex < _vertexCount )
                     continue;
@@ -1677,12 +1677,12 @@ namespace sw
         };
     }
 
-    bool MeshImpostor::bake( const BakeStepKey<MeshImpostor>& /*key*/, const MeshAssetData& data, const vector<MeshImpostorSurface>& listSurface, uint32 framesPerAxis, uint32 frameResolution, MeshImpostor& outImpostor,
-                             MeshImpostorAtlas& outAtlas )
+    bool MeshImpostor::bake( const BakeStepKey<MeshImpostor>& /*key*/, const MeshAssetData& data, const vector<Surface>& listSurface, uint32 framesPerAxis, uint32 frameResolution, MeshImpostor& outImpostor,
+                             Atlas& outAtlas )
     {
         using Internal                    = MeshInternal;
         outImpostor                       = MeshImpostor{};
-        outAtlas                          = MeshImpostorAtlas{};
+        outAtlas                          = Atlas{};
         const size_t expectedSurfaceCount = data._listSection.empty() ? 1u : data._listSection.size();
         const bool   bNoGeometry          = data._listVertex.empty() || data._listIndex.empty();
         if ( bNoGeometry || listSurface.size() != expectedSurfaceCount )
@@ -1722,7 +1722,7 @@ namespace sw
         return true;
     }
 
-    bool MeshImpostor::writeAtlasTextures( const MeshImpostorAtlas& atlas, const AbsolutePath& albedoPath, const AbsolutePath& normalDepthPath ) const
+    bool MeshImpostor::writeAtlasTextures( const Atlas& atlas, const AbsolutePath& albedoPath, const AbsolutePath& normalDepthPath ) const
     {
         using Internal                         = MeshInternal;
         const vector<vector<uint8>> listAlbedo = makeAtlasMipChain( atlas, true );
@@ -1732,7 +1732,7 @@ namespace sw
         return Internal::writeMipChain( albedoPath, listAlbedo, atlas._size, true ) && Internal::writeMipChain( normalDepthPath, listNormal, atlas._size, false );
     }
 
-    vector<vector<uint8>> MeshImpostor::makeAtlasMipChain( const MeshImpostorAtlas& atlas, const bool bAlbedo ) const
+    vector<vector<uint8>> MeshImpostor::makeAtlasMipChain( const Atlas& atlas, const bool bAlbedo ) const
     {
         vector<vector<uint8>> listMip;
         if ( isValid() == false || atlas._size != getAtlasSize() )

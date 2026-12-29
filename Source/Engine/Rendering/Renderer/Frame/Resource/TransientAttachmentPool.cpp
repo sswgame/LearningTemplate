@@ -75,7 +75,7 @@ namespace sw
             return false;
         RHITextureDesc desc           = makeTextureDesc( format, false, ops, computeScaledExtent( getExtent( space, true ), resolutionDivisor ),
                                                          computeScaledExtent( getExtent( space, false ), resolutionDivisor ), false );
-        desc._placement               = RHITexturePlacement{ _heap, offsetBytes };
+        desc._placement               = RHITextureDesc::Placement{ _heap, offsetBytes };
         const RHITextureHandle handle = device.createTexture( RHIResourceCreateKey{}, desc );
         if ( handle == nullptr )
             return false;

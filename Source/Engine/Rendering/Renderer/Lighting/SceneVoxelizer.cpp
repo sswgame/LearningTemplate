@@ -81,9 +81,9 @@ namespace sw
             }
 
             /** @brief 레지스트리 칸 하나를 지금 값으로 모읍니다. 격자에 칠할 가리개가 아니면(빈 칸 · 가리개 아님 · 격자 밖 · 그릴 구간 없음) 빈 원천입니다. */
-            static SceneVoxelSource makeSource( const MeshComponent* pMesh, Material* pSceneDefault, const AABB& gridBounds )
+            static SceneVoxelizeInput::VoxelSource makeSource( const MeshComponent* pMesh, Material* pSceneDefault, const AABB& gridBounds )
             {
-                SceneVoxelSource source{};
+                SceneVoxelizeInput::VoxelSource source{};
                 if ( pMesh == nullptr || isOccluder( *pMesh, pSceneDefault ) == false )
                     return source;
                 AABB worldBox{};
@@ -148,7 +148,7 @@ namespace sw
             }
 
             /** @brief 메시의 정점 · 인덱스 자리를 얻습니다(처음 본 메시면 끝에 붙인다). */
-            static SceneVoxelizePlan::MeshSpan getOrCreateMeshSpan( const SceneVoxelSource& source, unordered_map<const Mesh*, uint32>& inoutMapSpan, SceneVoxelizePlan& inoutPlan )
+            static SceneVoxelizePlan::MeshSpan getOrCreateMeshSpan( const SceneVoxelizeInput::VoxelSource& source, unordered_map<const Mesh*, uint32>& inoutMapSpan, SceneVoxelizePlan& inoutPlan )
             {
                 const shared_ptr<Mesh>& mesh = source._mesh;
                 const auto              it   = inoutMapSpan.find( mesh.get() );
@@ -162,7 +162,7 @@ namespace sw
             }
 
             /** @brief 구간 @p range 에 닿는 원천 하나를 칠할 일을 덧붙입니다. 칠하지 않는 원천 · 닿지 않는 원천이면 덧붙이지 않습니다. */
-            static void appendVoxelizeJob( const SceneVoxelizeTarget& target, const SceneVoxelGrid::CellRange& range, const AABB& rangeBox, const SceneVoxelSource& source,
+            static void appendVoxelizeJob( const SceneVoxelizeTarget& target, const SceneVoxelGrid::CellRange& range, const AABB& rangeBox, const SceneVoxelizeInput::VoxelSource& source,
                                            unordered_map<const Mesh*, uint32>& inoutMapSpan, SceneVoxelizePlan& inoutPlan, vector<float4>& inoutListRow, uint32& inoutThreadCount, uint32& inoutJobCount )
             {
                 if ( source.hasMesh() == false || source._box.intersects( rangeBox ) == false )
@@ -178,24 +178,24 @@ namespace sw
             }
 
             /** @brief 원천의 발광입니다(칠하지 않으면 0). */
-            static uint32 getEmission( const SceneVoxelSource& source ) { return source.hasMesh() ? source._packedEmission : 0u; }
+            static uint32 getEmission( const SceneVoxelizeInput::VoxelSource& source ) { return source.hasMesh() ? source._packedEmission : 0u; }
 
             /** @brief 움직이는 층의 바뀐 원천이 덮던 · 덮는 구간들을 @p inoutListRange 뒤에 덧붙입니다. 구간의 칸 합이 격자보다 많으면 격자 전체 하나로 바꿉니다. */
             static void appendMovingRanges( const SceneVoxelizeInput& painted, const SceneVoxelizeInput& scene, vector<SceneVoxelGrid::CellRange>& inoutListRange )
             {
                 if ( scene._grid.isEmpty() )
                     return;
-                const auto appendRange = [&scene, &inoutListRange]( const SceneVoxelSource& source )
+                const auto appendRange = [&scene, &inoutListRange]( const SceneVoxelizeInput::VoxelSource& source )
                 {
                     SceneVoxelGrid::CellRange range{};
                     if ( source.hasMesh() && scene._grid.tryGetCellRange( source._box, range ) )
                         inoutListRange.push_back( range );
                 };
                 // 두 목록은 칸 번호 오름차순이다 — 나란히 훑어 같은 칸끼리 견준다.
-                const vector<SceneVoxelMovingSource>& listBefore  = painted._listMovingSource;
-                const vector<SceneVoxelMovingSource>& listAfter   = scene._listMovingSource;
-                size_t                                beforeIndex = 0;
-                size_t                                afterIndex  = 0;
+                const vector<SceneVoxelizeInput::VoxelMovingSource>& listBefore  = painted._listMovingSource;
+                const vector<SceneVoxelizeInput::VoxelMovingSource>& listAfter   = scene._listMovingSource;
+                size_t                                               beforeIndex = 0;
+                size_t                                               afterIndex  = 0;
                 while ( beforeIndex < listBefore.size() || afterIndex < listAfter.size() )
                 {
                     const uint32 beforeSlot = beforeIndex < listBefore.size() ? listBefore[beforeIndex]._slot : constant::invalid_index::kUint32;
@@ -240,8 +240,8 @@ namespace sw
         scene._grid = SceneVoxelGrid::make( bounds, cellSize );
         if ( scene._grid.isEmpty() )
             return scene;
-        const AABB               gridBounds = scene._grid.getBounds();
-        vector<SceneVoxelSource> listSource;
+        const AABB                              gridBounds = scene._grid.getBounds();
+        vector<SceneVoxelizeInput::VoxelSource> listSource;
         listSource.reserve( primitives.getAll().size() );
         for ( const MeshComponent* pMesh : primitives.getAll() )
         {
@@ -256,19 +256,19 @@ namespace sw
     {
         if ( inoutScene._grid.isEmpty() )
             return false;
-        using Internal                              = SceneVoxelizerInternal;
-        const AABB                    gridBounds    = inoutScene._grid.getBounds();
-        const vector<MeshComponent*>& listPrimitive = primitives.getAll();
-        const SceneVoxelSource        emptySource{};
-        vector<SceneVoxelSource>      listStatic; // 정적 층이 바뀔 때만 베낀다
-        bool                          bStaticChanged   = false;
-        bool                          bMovingChanged   = false;
-        bool                          bEmissionChanged = false;
+        using Internal                                        = SceneVoxelizerInternal;
+        const AABB                              gridBounds    = inoutScene._grid.getBounds();
+        const vector<MeshComponent*>&           listPrimitive = primitives.getAll();
+        const SceneVoxelizeInput::VoxelSource   emptySource{};
+        vector<SceneVoxelizeInput::VoxelSource> listStatic; // 정적 층이 바뀔 때만 베낀다
+        bool                                    bStaticChanged   = false;
+        bool                                    bMovingChanged   = false;
+        bool                                    bEmissionChanged = false;
         for ( const uint32 slot : listChangedSlot )
         {
-            const MeshComponent* const pMesh   = slot < listPrimitive.size() ? listPrimitive[slot] : nullptr;
-            SceneVoxelSource           current = Internal::makeSource( pMesh, pSceneDefault, gridBounds );
-            auto                       moving  = VectorUtil::lowerBoundBy<&SceneVoxelMovingSource::_slot>( inoutScene._listMovingSource, slot );
+            const MeshComponent* const      pMesh   = slot < listPrimitive.size() ? listPrimitive[slot] : nullptr;
+            SceneVoxelizeInput::VoxelSource current = Internal::makeSource( pMesh, pSceneDefault, gridBounds );
+            auto                            moving  = VectorUtil::lowerBoundBy<&SceneVoxelizeInput::VoxelMovingSource::_slot>( inoutScene._listMovingSource, slot );
             if ( moving != inoutScene._listMovingSource.end() && moving->_slot == slot )
             {
                 if ( current.hasSameVoxelization( moving->_source ) == false )
@@ -282,8 +282,8 @@ namespace sw
                     (void)inoutScene._listMovingSource.erase( moving );
                 continue;
             }
-            const vector<SceneVoxelSource>& listKept = bStaticChanged ? listStatic : inoutScene.getStaticSources();
-            const SceneVoxelSource&         kept     = slot < listKept.size() ? listKept[slot] : emptySource;
+            const vector<SceneVoxelizeInput::VoxelSource>& listKept = bStaticChanged ? listStatic : inoutScene.getStaticSources();
+            const SceneVoxelizeInput::VoxelSource&         kept     = slot < listKept.size() ? listKept[slot] : emptySource;
             if ( current.hasSameVoxelization( kept ) )
                 continue;
             bEmissionChanged = bEmissionChanged || Internal::getEmission( current ) != Internal::getEmission( kept );
@@ -296,10 +296,10 @@ namespace sw
                 listStatic.resize( listPrimitive.size() ); // 메시 칸 영역이 늘었다(늘린 칸은 아직 칠하지 않았다)
             if ( slot >= listStatic.size() )
                 continue;
-            listStatic[slot] = bMovesNow ? SceneVoxelSource{} : current;
+            listStatic[slot] = bMovesNow ? SceneVoxelizeInput::VoxelSource{} : current;
             if ( bMovesNow == false )
                 continue;
-            (void)inoutScene._listMovingSource.insert( moving, SceneVoxelMovingSource{ slot, std::move( current ) } );
+            (void)inoutScene._listMovingSource.insert( moving, SceneVoxelizeInput::VoxelMovingSource{ slot, std::move( current ) } );
             inoutScene._bMovingLayer = SW_TRUE;
         }
         if ( bStaticChanged )
@@ -341,20 +341,20 @@ namespace sw
         if ( scene._grid.isEmpty() )
             return;
         // 격자 모양이 다르면 칸 번호가, 발광 목록이 다르면 이미 칠한 순위의 뜻이 다르다.
-        bool                            bWhole    = painted._grid.hasSameShape( scene._grid ) == false || painted._listEmissionPalette != scene._listEmissionPalette;
-        uint64                          cellCount = 0;
-        const SceneVoxelSource          emptySource{};
-        const vector<SceneVoxelSource>& listBefore = painted.getStaticSources();
-        const vector<SceneVoxelSource>& listAfter  = scene.getStaticSources();
+        bool                                           bWhole    = painted._grid.hasSameShape( scene._grid ) == false || painted._listEmissionPalette != scene._listEmissionPalette;
+        uint64                                         cellCount = 0;
+        const SceneVoxelizeInput::VoxelSource          emptySource{};
+        const vector<SceneVoxelizeInput::VoxelSource>& listBefore = painted.getStaticSources();
+        const vector<SceneVoxelizeInput::VoxelSource>& listAfter  = scene.getStaticSources();
         // 정적 층을 나눠 든 장면은 볼 것이 없다(움직이는 것만 바뀐 프레임).
         const size_t slotCount = painted._pListStaticSource == scene._pListStaticSource ? size_t{ 0 } : MathUtil::max( listBefore.size(), listAfter.size() );
         for ( size_t slot = 0; bWhole == false && slot < slotCount; ++slot )
         {
-            const SceneVoxelSource& before = slot < listBefore.size() ? listBefore[slot] : emptySource;
-            const SceneVoxelSource& after  = slot < listAfter.size() ? listAfter[slot] : emptySource;
+            const SceneVoxelizeInput::VoxelSource& before = slot < listBefore.size() ? listBefore[slot] : emptySource;
+            const SceneVoxelizeInput::VoxelSource& after  = slot < listAfter.size() ? listAfter[slot] : emptySource;
             if ( before.hasSameVoxelization( after ) )
                 continue;
-            for ( const SceneVoxelSource* pSource : { &before, &after } )
+            for ( const SceneVoxelizeInput::VoxelSource* pSource : { &before, &after } )
             {
                 SceneVoxelGrid::CellRange range{};
                 if ( pSource->hasMesh() == false || scene._grid.tryGetCellRange( pSource->_box, range ) == false )
@@ -427,7 +427,7 @@ namespace sw
                 ++clearJobCount;
                 // 끈 것은 칸 단위라 바뀐 상자보다 넓다 — 그 칸들의 상자에 닿는 원천을 다시 칠해야 가장자리 칸이 비지 않는다.
                 const AABB rangeBox = scene._grid.computeRangeBounds( range );
-                for ( const SceneVoxelSource& source : scene.getStaticSources() )
+                for ( const SceneVoxelizeInput::VoxelSource& source : scene.getStaticSources() )
                 {
                     Internal::appendVoxelizeJob( staticTarget, range, rangeBox, source, mapSpan, plan, plan._listPaintRow, plan._paintThreadCount, paintJobCount );
                 }
@@ -444,7 +444,7 @@ namespace sw
                 plan._restoreThreadCount += range.getCellCount();
                 ++restoreJobCount;
                 const AABB rangeBox = scene._grid.computeRangeBounds( range );
-                for ( const SceneVoxelMovingSource& moving : scene._listMovingSource )
+                for ( const SceneVoxelizeInput::VoxelMovingSource& moving : scene._listMovingSource )
                 {
                     Internal::appendVoxelizeJob( target, range, rangeBox, moving._source, mapSpan, plan, plan._listMovingRow, plan._movingThreadCount, movingJobCount );
                 }

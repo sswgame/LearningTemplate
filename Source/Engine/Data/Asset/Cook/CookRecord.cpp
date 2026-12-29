@@ -149,7 +149,7 @@ namespace sw
                 constexpr int64 kTouchIntervalTicks = constant::time::kSecondsPerDay * FileUtil::kFileTimeTicksPerSecond;
                 const int64     now                 = FileUtil::getCurrentFileWriteTime();
                 FileStat        entryStat{};
-                const bool      bStatRead = layer._access == DerivedDataAccess::ReadWrite && FileUtil::tryGetFileStat( path, entryStat, FileStatTarget::FileOrFolder );
+                const bool      bStatRead = layer._access == DerivedDataAccess::ReadWrite && FileUtil::tryGetFileStat( path, entryStat, FileUtil::StatTarget::FileOrFolder );
                 if ( bStatRead && now - static_cast<int64>( entryStat._writeTime ) > kTouchIntervalTicks )
                     (void)FileUtil::setFileWriteTime( path, now ); // 실패는 setFileWriteTime 이 알린다. 히트를 무르지 않는다(다음 정리에 일찍 지워질 뿐)
             }
@@ -173,7 +173,7 @@ namespace sw
             /**
              * @brief 항목 파일 @p path 를 씁니다 — 머리 + 서술 뒤에 @p appendPayload( writer ) 가 본문을 붙인다. 같은 서술 · 같은 본문이 이미 있으면 쓰지 않고 true 입니다.
              * @details 쓰기는 임시 파일 + 원자 교체(`AtomicFileWriter`)다(반쯤 쓴 항목을 읽는 쪽이 보지 않는다). 교체에 졌으면(다른 프로세스 · 스레드가 같은 자리를 막 바꿨다) 그 자리가 같은 항목인지 본다.
-             *          로그 없는 커밋(`FailureLog::Quiet`)을 쓴다 — 교체에 진 것(`ErrorType::Conflict`)은 경쟁의 정상 결과라 오류 로그를 남기면 그 실행의 테스트가 "예상하지 않은 Error" 로 진다.
+             *          로그 없는 커밋(`FailureLog::Quiet`)을 쓴다 — 교체에 진 것(`Error::Type::Conflict`)은 경쟁의 정상 결과라 오류 로그를 남기면 그 실행의 테스트가 "예상하지 않은 Error" 로 진다.
              *          같은 항목인지는 본문까지 본다 — 결정적이지 않은 생산자의 새 바이트는 덮어써야 기록과 맞는다.
              */
             template <typename AppendPayloadFn>
@@ -193,8 +193,8 @@ namespace sw
                 const bool           bStaged         = writer.open( path ).has_value() &&
                                                        writer.append( reinterpret_cast<const uint8*>( head.data() ), head.size() ).has_value() && appendPayload( writer );
                 const expected<void> committed       = bStaged ? writer.commit( FailureLog::Quiet )
-                                                               : expected<void>{ unexpected( Error{ ErrorType::ExternalFailure, "DDC entry was not staged", path.str() } ) };
-                const bool           bLostRace       = committed.has_value() == false && committed.error().type() == ErrorType::Conflict;
+                                                               : expected<void>{ unexpected( Error{ Error::Type::ExternalFailure, "DDC entry was not staged", path.str() } ) };
+                const bool           bLostRace       = committed.has_value() == false && committed.error().type() == Error::Type::Conflict;
                 const bool           bOtherWroteSame = bLostRace && isSameEntry();
                 if ( committed.has_value() || bOtherWroteSame )
                     return true;

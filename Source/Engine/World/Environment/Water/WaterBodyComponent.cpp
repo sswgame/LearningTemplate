@@ -133,7 +133,7 @@ namespace sw
                 listPontoon.clear();
                 for ( const PhysicsShapeDesc3D& shape : rigid.getShapes() )
                 {
-                    BuoyancyPontoon arrPontoon[PhysicsShapeVolumeSamples::kMaxCount]{};
+                    BuoyancyPontoon arrPontoon[PhysicsShapeDesc3D::VolumeSamples::kMaxCount]{};
                     const uint32    count = BuoyancyPontoon::makeShapePontoons( PhysicsComponent::makeScaledShape( shape, worldScale ), arrPontoon );
                     listPontoon.insert( listPontoon.end(), arrPontoon, arrPontoon + count );
                 }
@@ -160,7 +160,7 @@ namespace sw
             static constexpr float32 kRoughSpeed       = 2.0f; ///< 가파른 물이 이 속력(m/s)이면 다 거칠다
 
             /** @brief 떨어지는 구간의 발치 가까이면 @p sample 에 누르며 밀어내는 흐름과 거품을 더합니다. */
-            static void addPlunge( const vector<float3>& listPoint, float32 width, float32 localX, float32 localZ, WaterFlowSample& sample )
+            static void addPlunge( const vector<float3>& listPoint, float32 width, float32 localX, float32 localZ, WaterBodyComponent::FlowSample& sample )
             {
                 const float2  flow{ sample._velocity._x, sample._velocity._z };
                 const float32 flowLength = flow.getLength();
@@ -612,7 +612,7 @@ namespace sw
         return radius;
     }
 
-    bool WaterBodyComponent::tryGetRiverFlow( float32 localX, float32 localZ, WaterFlowSample& outSample ) const
+    bool WaterBodyComponent::tryGetRiverFlow( float32 localX, float32 localZ, FlowSample& outSample ) const
     {
         if ( _shape != WaterBodyShape::River )
             return false;
@@ -684,7 +684,7 @@ namespace sw
     {
         if ( _shape == WaterBodyShape::River )
         {
-            WaterFlowSample sample{};
+            FlowSample sample{};
             if ( tryGetRiverFlow( worldX - _surfaceOrigin._x, worldZ - _surfaceOrigin._z, sample ) == false )
                 return false;
             outBaseHeight = _surfaceOrigin._y + sample._baseHeight;
@@ -724,7 +724,7 @@ namespace sw
 
     bool WaterBodyComponent::tryComputeFlowVelocity( float32 worldX, float32 worldZ, float3& outVelocity ) const
     {
-        WaterFlowSample sample{};
+        FlowSample sample{};
         if ( tryGetFlow( worldX, worldZ, sample ) == false )
             return false;
         outVelocity = sample._velocity;
@@ -733,13 +733,13 @@ namespace sw
 
     optional<float32> WaterBodyComponent::computeTurbulence( float32 worldX, float32 worldZ ) const
     {
-        WaterFlowSample sample{};
+        FlowSample sample{};
         if ( tryGetFlow( worldX, worldZ, sample ) == false )
             return nullopt;
         return sample._turbulence;
     }
 
-    bool WaterBodyComponent::tryGetFlow( float32 worldX, float32 worldZ, WaterFlowSample& outSample ) const
+    bool WaterBodyComponent::tryGetFlow( float32 worldX, float32 worldZ, FlowSample& outSample ) const
     {
         if ( _shape == WaterBodyShape::River )
         {
@@ -882,7 +882,7 @@ namespace sw
         // shortcut: 물에는 바닥이 없어 위 강 밑의 허공은 위 강으로 본다. 그런 지형이 생기면 물에 깊이 칸을 둔다.
         const auto consider = [&point, &pWater, &outHeight, &outFlowVelocity]( const WaterBodyComponent& water )
         {
-            WaterFlowSample sample{};
+            FlowSample sample{};
             if ( water.tryGetFlow( point._x, point._z, sample ) == false )
                 return;
             const float32 height = sample._baseHeight + water.computeWaveHeight( point._x, point._z, -1.0f );

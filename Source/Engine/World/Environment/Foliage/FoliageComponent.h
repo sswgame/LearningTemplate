@@ -34,22 +34,6 @@ namespace sw
     class PrimitiveRegistry;
     class TerrainComponent;
 
-    /** @brief 식생 레이어 안에서 셀 하나를 가리키는 (메시 번호, 셀 x, 셀 z)입니다. 칸마다 제 폭이라 셀이 멀어도 키가 겹치지 않는다. */
-    struct FoliageCellKey
-    {
-        uint32 _meshIndex{ 0 };
-        int32  _cellX{ 0 };
-        int32  _cellZ{ 0 };
-
-        bool operator==( const FoliageCellKey& other ) const { return _meshIndex == other._meshIndex && _cellX == other._cellX && _cellZ == other._cellZ; }
-        bool operator<( const FoliageCellKey& other ) const
-        {
-            if ( _meshIndex != other._meshIndex )
-                return _meshIndex < other._meshIndex;
-            return _cellX != other._cellX ? _cellX < other._cellX : _cellZ < other._cellZ;
-        }
-    };
-
     /**
      * @brief 식생 레이어(`FoliageLayer`)와 소품 흩뿌리기(`PropScatterComponent`)가 비중으로 고르는 메시 하나입니다. `_meshID` 는 `.mesh` 경로이거나 내장 도형 이름(`GrassClump` 포함)입니다.
      * @details 구간이 없는 메시는 메시 전체를 레이어 · 컴포넌트의 머티리얼 하나로 그린다. 구간이 있는 메시(나무의 줄기 · 잎)는 `_listSection` 에 구간마다 머티리얼을 적고, 구간마다
@@ -133,6 +117,22 @@ namespace sw
     class SW_API FoliageComponent : public SceneComponent
     {
     public:
+        /** @brief 식생 레이어 안에서 셀 하나를 가리키는 (메시 번호, 셀 x, 셀 z)입니다. 칸마다 제 폭이라 셀이 멀어도 키가 겹치지 않는다. */
+        struct CellKey
+        {
+            uint32 _meshIndex{ 0 };
+            int32  _cellX{ 0 };
+            int32  _cellZ{ 0 };
+
+            bool operator==( const CellKey& other ) const { return _meshIndex == other._meshIndex && _cellX == other._cellX && _cellZ == other._cellZ; }
+            bool operator<( const CellKey& other ) const
+            {
+                if ( _meshIndex != other._meshIndex )
+                    return _meshIndex < other._meshIndex;
+                return _cellX != other._cellX ? _cellX < other._cellX : _cellZ < other._cellZ;
+            }
+        };
+
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( FoliageComponent );
 
@@ -240,7 +240,7 @@ namespace sw
             vector<unique_ptr<MeshInstanceBatch>> _listBatch;
             float3                                _center{};
             float32                               _radius{ 0.0f };
-            FoliageCellKey                        _key{};            ///< 레이어 안에서 하나
+            CellKey                               _key{};            ///< 레이어 안에서 하나
             uint64                                _contentHash{ 0 }; ///< 셀 인스턴스들의 내용 해시 — 같으면 다시 만들지 않는다
             uint32                                _layerIndex{ 0 };
             uint32                                _instanceCount{ 0 };
@@ -313,7 +313,7 @@ namespace sw
          * @brief 셀 하나(@p listIndex 의 인스턴스들, 모두 레이어 메시 `key._meshIndex`)의 배치를 만들어 레지스트리에 더합니다 — 구간이 있으면 구간마다 하나다.
          *        바운드는 인스턴스 위치 상자에 메시 반지름 × 최대 크기를 더한 구입니다.
          */
-        Cell makeCell( uint32 layerIndex, const FoliageCellKey& key, uint64 contentHash, const vector<PlacementInstance>& listInstance, const vector<uint32>& listIndex,
+        Cell makeCell( uint32 layerIndex, const CellKey& key, uint64 contentHash, const vector<PlacementInstance>& listInstance, const vector<uint32>& listIndex,
                        const shared_ptr<Mesh>& mesh, float32 meshRadius );
         /** @brief 레이어 @p layerIndex 의 셀 중 @p listKeep 이 참이 아닌 것을 놓습니다(배치의 소멸자가 레지스트리에서 뺀다). 다른 레이어의 셀은 그대로입니다. */
         void releaseLayerCells( uint32 layerIndex, const vector<uint8>& listKeep );

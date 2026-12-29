@@ -9,11 +9,11 @@ namespace sw
     /** @struct ServerFrameHistoryTestAccess @brief `ServerFrameHistory` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct ServerFrameHistoryTestAccess
     {
-        static bool tryGetLatest( const ServerFrameHistory& self, ServerFrameSample& outSample )
+        static bool tryGetLatest( const ServerFrameHistory& self, ServerFrameHistory::Sample& outSample )
         {
             return self._ring.empty() == false && self.tryGetSample( self._ring.size() - 1, outSample );
         }
-        static bool tryGetSample( const ServerFrameHistory& self, uint32 index, ServerFrameSample& outSample ) { return self.tryGetSample( index, outSample ); }
+        static bool tryGetSample( const ServerFrameHistory& self, uint32 index, ServerFrameHistory::Sample& outSample ) { return self.tryGetSample( index, outSample ); }
     };
 } // namespace sw
 
@@ -25,9 +25,9 @@ using namespace sw;
 
 namespace
 {
-    ServerFrameSample makeSample( uint64 tick, int64 bodyMicroseconds )
+    ServerFrameHistory::Sample makeSample( uint64 tick, int64 bodyMicroseconds )
     {
-        ServerFrameSample sample;
+        ServerFrameHistory::Sample sample;
         sample._tick             = tick;
         sample._bodyMicroseconds = bodyMicroseconds;
         sample._connectionCount  = 3;
@@ -46,7 +46,7 @@ SW_TEST_CASE( ServerFrameHistoryTest, KeepsTheNewestSamplesInOrder )
     history.record( makeSample( 3, 30 ) );
     history.record( makeSample( 4, 40 ) ); // 1 번 틱을 덮는다
     SW_REQUIRE_EQUAL( history.getCount(), 3u );
-    ServerFrameSample sample;
+    ServerFrameHistory::Sample sample;
     SW_REQUIRE_TRUE( ServerFrameHistoryTestAccess::tryGetSample( history, 0, sample ) );
     SW_EXPECT_EQUAL( sample._tick, uint64( 2 ) );
     SW_REQUIRE_TRUE( ServerFrameHistoryTestAccess::tryGetSample( history, 2, sample ) );
@@ -62,7 +62,7 @@ SW_TEST_CASE( ServerFrameHistoryTest, ZeroCapacityKeepsNothing )
     history.initialize( 0 );
     history.record( makeSample( 1, 10 ) );
     SW_EXPECT_EQUAL( history.getCount(), 0u );
-    ServerFrameSample sample;
+    ServerFrameHistory::Sample sample;
     SW_EXPECT_FALSE( ServerFrameHistoryTestAccess::tryGetLatest( history, sample ) );
 }
 

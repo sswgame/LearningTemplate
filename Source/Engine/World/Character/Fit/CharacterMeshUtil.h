@@ -47,56 +47,23 @@ namespace sw
         virtual float2 remapUV( const MeshMergeSource& source, const float2& uv ) const = 0;
     };
 
-    /** @brief 구간이 있는 부품에서 병합에 넣을 구간 하나입니다 — 합친 메시에서 이 구간의 삼각형이 드는 조각입니다. */
-    struct MeshMergeSectionSelection
-    {
-        hashed_string _source{};   ///< 부품 메시의 구간 이름
-        hashed_string _name{};     ///< 조각 이름(훅이 없을 때의 합친 구간 이름이자 훅에 넘기는 이름)
-        hashed_string _material{}; ///< 조각의 머티리얼 경로(훅이 그룹을 고르는 재료)
-    };
-
     /** @brief 메시 병합(`CharacterMeshUtil::mergeMeshes`)에 들어가는 부품 하나입니다. */
     struct MeshMergePart
     {
-        hashed_string                     _name{};     ///< 부품 이름(구간 없는 부품의 조각 이름 — 훅이 없을 때의 구간 이름이자 훅에 넘기는 이름)
-        hashed_string                     _material{}; ///< 구간 없는 부품의 머티리얼 경로(훅이 그룹을 고르는 재료)
-        const Mesh*                       _pMesh{ nullptr };
-        vector<MeshMergeSectionSelection> _listSection{};   ///< 넣을 구간(조각마다 하나, 고르지 않은 구간의 삼각형은 빠진다). 비우면 메시 전체(LOD 0 — 구간을 가리지 않는다)가 조각 하나다
-        optional<uint32>                  _socketBone{};    ///< 있으면 스킨 없는 강체 부품(칼집에 꽂힌 검)이다. 정점을 `_restTransform` 으로 옮기고 모두 이 본(첫 부품의 뼈대 번호)에 가중치 1 로 묶는다
-        float4x4                          _restTransform{}; ///< 강체 부품의 쉬는 자리(부품 공간 → 합친 메시의 바인드 공간, 회전 · 이동 · 균등 배율). `_socketBone` 이 없으면 읽지 않는다
-    };
+        /** @brief 구간이 있는 부품에서 병합에 넣을 구간 하나입니다 — 합친 메시에서 이 구간의 삼각형이 드는 조각입니다. */
+        struct SectionSelection
+        {
+            hashed_string _source{};   ///< 부품 메시의 구간 이름
+            hashed_string _name{};     ///< 조각 이름(훅이 없을 때의 합친 구간 이름이자 훅에 넘기는 이름)
+            hashed_string _material{}; ///< 조각의 머티리얼 경로(훅이 그룹을 고르는 재료)
+        };
 
-    /** @brief 합친 메시에서 조각 하나가 차지한 범위입니다. 조각은 정점도 인덱스도 이어진 범위 하나로 실리고, 인덱스는 그 정점 범위 안만 가리킵니다. */
-    struct MeshMergeRange
-    {
-        uint32 _firstVertex{ 0 };
-        uint32 _vertexCount{ 0 };
-        uint32 _firstIndex{ 0 };
-        uint32 _indexCount{ 0 };
-    };
-
-    /** @brief 합친 메시에서 부품 하나가 든 자리와, 다시 떼어 낼 때(`MeshMergeResult::extractPart`) 쓰는 값입니다. */
-    struct MeshMergePartRange
-    {
-        hashed_string          _name{};
-        optional<uint32>       _socketBone{};    ///< 강체 부품의 소켓 본(스킨 부품은 비어 있다)
-        float4x4               _restTransform{}; ///< 강체 부품을 옮긴 변환(떼어 낼 때 역으로 되돌린다)
-        vector<MeshMergeRange> _listRange{};     ///< 조각마다 하나(합친 순서)
-    };
-
-    /** @brief 메시 병합의 결과입니다. */
-    struct SW_API MeshMergeResult
-    {
-        shared_ptr<Mesh>           _mesh{};
-        vector<MeshMergePartRange> _listPart{}; ///< 입력 부품 순서
-
-        /**
-         * @brief 합친 메시에서 부품 하나를 새 메시로 떼어 냅니다(칼집의 검을 뽑을 때). 강체 부품은 쉬는 변환의 역으로 부품 공간에 되돌리고 스킨을 뗍니다.
-         * @details 스킨 부품은 합친 메시의 스킨 · 역 바인드를 그대로 가집니다. 모프 타깃은 합친 메시의 이름을 모두 가지며 이 부품에 없던 타깃은 비어 있습니다.
-         *          구간은 되살리지 않습니다(조각이 합친 그룹에 섞였다). 합친 메시는 바꾸지 않으므로 그 부품을 그만 그리려면 부르는 쪽이 구간을 숨기거나 다시 합칩니다.
-         * @return 그 이름의 부품이 없거나 부품에 남은 삼각형이 없으면 그 까닭입니다.
-         */
-        [[nodiscard]] expected<shared_ptr<Mesh>> extractPart( const hashed_string& partName ) const;
+        hashed_string            _name{};     ///< 부품 이름(구간 없는 부품의 조각 이름 — 훅이 없을 때의 구간 이름이자 훅에 넘기는 이름)
+        hashed_string            _material{}; ///< 구간 없는 부품의 머티리얼 경로(훅이 그룹을 고르는 재료)
+        const Mesh*              _pMesh{ nullptr };
+        vector<SectionSelection> _listSection{};   ///< 넣을 구간(조각마다 하나, 고르지 않은 구간의 삼각형은 빠진다). 비우면 메시 전체(LOD 0 — 구간을 가리지 않는다)가 조각 하나다
+        optional<uint32>         _socketBone{};    ///< 있으면 스킨 없는 강체 부품(칼집에 꽂힌 검)이다. 정점을 `_restTransform` 으로 옮기고 모두 이 본(첫 부품의 뼈대 번호)에 가중치 1 로 묶는다
+        float4x4                 _restTransform{}; ///< 강체 부품의 쉬는 자리(부품 공간 → 합친 메시의 바인드 공간, 회전 · 이동 · 균등 배율). `_socketBone` 이 없으면 읽지 않는다
     };
 
     /**
@@ -105,6 +72,39 @@ namespace sw
      */
     struct SW_API CharacterMeshUtil
     {
+        /** @brief 메시 병합의 결과입니다. */
+        struct SW_API MergeResult
+        {
+            /** @brief 합친 메시에서 부품 하나가 든 자리와, 다시 떼어 낼 때(`MergeResult::extractPart`) 쓰는 값입니다. */
+            struct PartRange
+            {
+                /** @brief 합친 메시에서 조각 하나가 차지한 범위입니다. 조각은 정점도 인덱스도 이어진 범위 하나로 실리고, 인덱스는 그 정점 범위 안만 가리킵니다. */
+                struct Range
+                {
+                    uint32 _firstVertex{ 0 };
+                    uint32 _vertexCount{ 0 };
+                    uint32 _firstIndex{ 0 };
+                    uint32 _indexCount{ 0 };
+                };
+
+                hashed_string    _name{};
+                optional<uint32> _socketBone{};    ///< 강체 부품의 소켓 본(스킨 부품은 비어 있다)
+                float4x4         _restTransform{}; ///< 강체 부품을 옮긴 변환(떼어 낼 때 역으로 되돌린다)
+                vector<Range>    _listRange{};     ///< 조각마다 하나(합친 순서)
+            };
+
+            shared_ptr<Mesh>  _mesh{};
+            vector<PartRange> _listPart{}; ///< 입력 부품 순서
+
+            /**
+             * @brief 합친 메시에서 부품 하나를 새 메시로 떼어 냅니다(칼집의 검을 뽑을 때). 강체 부품은 쉬는 변환의 역으로 부품 공간에 되돌리고 스킨을 뗍니다.
+             * @details 스킨 부품은 합친 메시의 스킨 · 역 바인드를 그대로 가집니다. 모프 타깃은 합친 메시의 이름을 모두 가지며 이 부품에 없던 타깃은 비어 있습니다.
+             *          구간은 되살리지 않습니다(조각이 합친 그룹에 섞였다). 합친 메시는 바꾸지 않으므로 그 부품을 그만 그리려면 부르는 쪽이 구간을 숨기거나 다시 합칩니다.
+             * @return 그 이름의 부품이 없거나 부품에 남은 삼각형이 없으면 그 까닭입니다.
+             */
+            [[nodiscard]] expected<shared_ptr<Mesh>> extractPart( const hashed_string& partName ) const;
+        };
+
         /**
          * @brief 메시의 삼각형을 위치로 이은 형상으로 만듭니다. 위치가 10 마이크로미터 안으로 같은 정점은 한 형상 정점이 됩니다(UV · 노멀 이음매를 넘어 잇는다).
          * @details 삼각형 i 는 메시의 삼각형 i 이고 `_listIndex[c]` 가 메시 모서리 c(인덱스 c 의 정점)의 형상 정점이다. 형상 정점은 메시 정점 순서로 처음 나온 위치마다 하나이고 노멀 · UV · 스킨은 그 정점 것이며, 모프 타깃은
@@ -134,12 +134,12 @@ namespace sw
          *          조각이 쓰는 정점만 처음 쓰인 순서로 싣고 스킨 · 모프 타깃(이름으로 합치고 없는 부품은 0)이 따라온다. 낮은 상세 단계(LOD)는 합치지 않는다(병합 결과는 LOD 0 만 가진다).
          *          정점이 0 인 조각(덮인 삼각형을 모두 뺀 옷)은 빈 구간으로 남는다.
          *          덮인 삼각형 빼기와 피팅 델타는 병합 앞 단계인 `createBakedMesh` 가 한다. 병합에는 그 결과 메시를 넣는다.
-         *          쉬고 있는 강체 부품(`MeshMergePart::_socketBone`)은 쉬는 자리로 옮겨 소켓 본 하나에 묶어 함께 스키닝하고, 뽑을 때 `MeshMergeResult::extractPart` 로 떼어 낸다.
+         *          쉬고 있는 강체 부품(`MeshMergePart::_socketBone`)은 쉬는 자리로 옮겨 소켓 본 하나에 묶어 함께 스키닝하고, 뽑을 때 `MergeResult::extractPart` 로 떼어 낸다.
          *          유닛의 그리기 호출에 얹혀 부품 오브젝트와 프레임마다의 소켓 갱신이 들지 않는다(언리얼 Mutable 도 소품을 본 하나에 묶어 합친다).
          * @return 부품이 없거나, 메시가 nullptr 이거나, 정점 애니메이션을 가졌거나, 고른 구간이 메시에 없거나, 훅 없이 조각 이름이 겹쳤거나, 한 그룹에 시점 가시성이 섞였거나, 스킨 유무 · 본 수가 섞였거나,
          *         강체 부품이 첫 부품이거나 제 스킨을 가졌거나 소켓 본이 첫 부품의 본 수 밖이거나, 합친 정점이 하나도 없으면 그 까닭입니다.
          */
-        [[nodiscard]] static expected<MeshMergeResult> mergeMeshes( vector_reference<const MeshMergePart> listPart, const IMeshMergeHook* pHooks );
+        [[nodiscard]] static expected<MergeResult> mergeMeshes( vector_reference<const MeshMergePart> listPart, const IMeshMergeHook* pHooks );
     };
 
     template <typename TStage>

@@ -144,7 +144,7 @@ namespace sw
                 return pList;
             }
 
-            bool tryGetDeclaration( string_view assetID, AssetTypeDeclaration& outDeclaration ) const override
+            bool tryGetDeclaration( string_view assetID, IAssetTypeSource::Declaration& outDeclaration ) const override
             {
                 // 붙인 디스크 도메인(테스트 픽스처 · 도구)도 팩이다. 판정마다 목록을 복사하지 않고 세대만 견준다 — 바뀌었을 때만 목록을 읽어 다시 짓는다.
                 const AssetPaths&         assetPaths = engine::EngineScopeUtil::getSubsystem<AssetPaths>();
@@ -167,7 +167,7 @@ namespace sw
                         return true;
                     }
                 }
-                for ( const pair<string, AssetTypeDeclaration>& folder : _listFolder )
+                for ( const pair<string, IAssetTypeSource::Declaration>& folder : _listFolder )
                 {
                     if ( PathUtil::isPathUnderRoot( folder.first, assetID, RootInclusion::ExcludeRoot ) )
                     {
@@ -252,13 +252,13 @@ namespace sw
                     const expected<ContentPackManifest> manifest = ContentPackManifest::load( packRoot );
                     if ( manifest.has_value() == false )
                     {
-                        if ( manifest.error().type() != ErrorType::NotFound ) // 매니페스트가 없는 팩은 선언한 데이터가 없다(붙인 디스크 도메인)
+                        if ( manifest.error().type() != Error::Type::NotFound ) // 매니페스트가 없는 팩은 선언한 데이터가 없다(붙인 디스크 도메인)
                             SW_LOG_ERROR_ID( "ContentPackTypeSource.ManifestInvalid", "%#", manifest.error() );
                         continue;
                     }
                     for ( const ContentPackEntry& entry : manifest->getEntries() )
                     {
-                        AssetTypeDeclaration declaration{ packRoot, entry._owner, entry._folderType }; // 파일 줄의 종류는 묻는 에셋의 접미사다(`tryGetDeclaration`)
+                        IAssetTypeSource::Declaration declaration{ packRoot, entry._owner, entry._folderType }; // 파일 줄의 종류는 묻는 에셋의 접미사다(`tryGetDeclaration`)
                         if ( entry._guid.has_value() == false )
                         {
                             _listFolder.emplace_back( PathUtil::joinPath( PathRules::trimTrailingSlashes( packRoot ), entry._folder ), std::move( declaration ) );
@@ -281,8 +281,8 @@ namespace sw
 
         private:
             mutable mutex                                                                 _mutex;
-            mutable unordered_map<AssetGUID, AssetTypeDeclaration> _mapGUID               SW_GUARDED_BY( _mutex );
-            mutable vector<pair<string, AssetTypeDeclaration>> _listFolder                SW_GUARDED_BY( _mutex ); ///< 폴더 줄(폴더 id → 선언). 그 아래 파일이 그 종류다
+            mutable unordered_map<AssetGUID, IAssetTypeSource::Declaration> _mapGUID      SW_GUARDED_BY( _mutex );
+            mutable vector<pair<string, IAssetTypeSource::Declaration>> _listFolder       SW_GUARDED_BY( _mutex ); ///< 폴더 줄(폴더 id → 선언). 그 아래 파일이 그 종류다
             mutable uint64 _builtDiskDomainGeneration                                     SW_GUARDED_BY( _mutex ); ///< 표를 지을 때의 `AssetPaths::getDiskDomainGeneration`
             vector<string> _listAddedPackRoot                                             SW_GUARDED_BY( _mutex ); ///< 콘텐츠 팩 목록 밖에서 붙인 팩(모드)
             mutable unordered_map<string, shared_ptr<const ContentPackList>> _mapPackList SW_GUARDED_BY( _mutex ); ///< 게임 팩(소문자) → 읽어 둔 팩 목록(`findPackList`)
@@ -309,14 +309,14 @@ namespace sw
         using Internal = ContentPackManifestInternal;
         XMLDocument document;
         if ( document.parse( xmlText, sourceName ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the pack manifest is not valid XML", sourceName } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the pack manifest is not valid XML", sourceName } );
         const XMLNode root = document.getRoot( Internal::kRootName );
         if ( root.isValid() == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the pack manifest has no <ContentPack> root", sourceName } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the pack manifest has no <ContentPack> root", sourceName } );
 
         auto [head, bHeadRead] = XMLFields::readPropertiesAndReport<ContentPackParams>( root, sourceName );
         if ( bHeadRead == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the <ContentPack> root of the pack manifest takes only automationOnly=\"true|false\" and dlcAppID=\"<number>\"", sourceName } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the <ContentPack> root of the pack manifest takes only automationOnly=\"true|false\" and dlcAppID=\"<number>\"", sourceName } );
         ContentPackManifest manifest;
         manifest._bAutomationOnly = head._bAutomationOnly;
         manifest._dlcAppID        = head._dlcAppID;
@@ -328,20 +328,20 @@ namespace sw
             {
                 auto [line, bRead] = XMLFields::readPropertiesAndReport<ContentPackDependency>( child, sourceName );
                 if ( bRead == false || line._pack.empty() )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "a <Depends> line of the pack manifest needs pack=\"...\" and nothing else", sourceName } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "a <Depends> line of the pack manifest needs pack=\"...\" and nothing else", sourceName } );
                 if ( manifest.hasDependency( line._pack ) )
-                    return unexpected( Error{ ErrorType::AlreadyExists, "the pack manifest lists one dependency twice", line._pack } );
+                    return unexpected( Error{ Error::Type::AlreadyExists, "the pack manifest lists one dependency twice", line._pack } );
                 manifest._listDependency.push_back( std::move( line ) );
                 continue;
             }
             if ( child.isNamed( Internal::kDataName ) == false )
-                return unexpected( Error{ ErrorType::InvalidArgument, "the pack manifest has an element other than <Depends> and <Data>", child.getName() } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "the pack manifest has an element other than <Depends> and <Data>", child.getName() } );
 
             auto [line, bRead]     = XMLFields::readPropertiesAndReport<ContentPackDataParams>( child, sourceName );
             const bool bAssetLine  = line._asset.empty() == false && line._type.empty() && line._folder.empty();
             const bool bFolderLine = line._asset.empty() && line._type.empty() == false && line._folder.empty() == false;
             if ( bRead == false || bAssetLine == bFolderLine )
-                return unexpected( Error{ ErrorType::InvalidArgument, "a <Data> line of the pack manifest is either asset=\"<guid>\" alone (its type is the suffix of that file) or type=\"...\" with folder=\"...\"", line._type } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "a <Data> line of the pack manifest is either asset=\"<guid>\" alone (its type is the suffix of that file) or type=\"...\" with folder=\"...\"", line._type } );
             ContentPackEntry entry;
             entry._folderType = std::move( line._type );
             entry._owner      = std::move( line._owner );
@@ -349,11 +349,11 @@ namespace sw
             {
                 entry._guid = AssetGUID::tryParse( line._asset );
                 if ( entry._guid.has_value() == false )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "an asset of the pack manifest is not a GUID (32 lowercase hex digits)", line._asset } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "an asset of the pack manifest is not a GUID (32 lowercase hex digits)", line._asset } );
             }
             else if ( Internal::isInPackFolder( line._folder ) == false )
             {
-                return unexpected( Error{ ErrorType::InvalidArgument, "a folder of the pack manifest must stay inside the pack", line._folder } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "a folder of the pack manifest must stay inside the pack", line._folder } );
             }
             entry._folder = string{ PathRules::trimTrailingSlashes( PathUtil::normalizePath( line._folder ).str() ) };
             manifest._listEntry.push_back( std::move( entry ) );
@@ -366,19 +366,19 @@ namespace sw
         const string assetID = makeAssetID( packRoot );
         string       text;
         if ( AssetIO::readTextAsset( AssetID{ assetID }, text ) == false )
-            return unexpected( Error{ ErrorType::NotFound, "the pack has no readable manifest", assetID } );
+            return unexpected( Error{ Error::Type::NotFound, "the pack has no readable manifest", assetID } );
         return parseText( text, assetID );
     }
 
     expected<void> ContentPackManifest::validateForPack( string_view packRoot ) const
     {
         if ( AssetPaths::isDLCPack( packRoot ) != ( _dlcAppID != 0 ) )
-            return unexpected( Error{ ErrorType::InvalidArgument, "dlcAppID=\"<스토어 AppID>\" 는 DLC 팩(dlc/<이름>)의 매니페스트에 꼭 적고 다른 팩에는 적지 않는다 - 없으면 사지 않은 플레이어에게도 붙는다(팩)", packRoot } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "dlcAppID=\"<스토어 AppID>\" 는 DLC 팩(dlc/<이름>)의 매니페스트에 꼭 적고 다른 팩에는 적지 않는다 - 없으면 사지 않은 플레이어에게도 붙는다(팩)", packRoot } );
         for ( const ContentPackDependency& dependency : _listDependency )
         {
             if ( AssetPaths::isDLCPack( dependency._pack ) == false )
                 continue;
-            Error error{ ErrorType::InvalidArgument, "<Depends> 가 DLC 팩을 적었다 - 그 DLC 를 사지 않은 플레이어는 게임을 띄우지 못한다(팩, 의존)", packRoot };
+            Error error{ Error::Type::InvalidArgument, "<Depends> 가 DLC 팩을 적었다 - 그 DLC 를 사지 않은 플레이어는 게임을 띄우지 못한다(팩, 의존)", packRoot };
             error.appendDetail( ", " ).appendDetail( dependency._pack );
             return unexpected( error );
         }
@@ -399,13 +399,13 @@ namespace sw
             return PathUtil::joinPath( PathRules::trimTrailingSlashes( packRoot ), entry._folder );
         if ( guidAssetID.has_value() == false )
         {
-            Error error{ ErrorType::NotFound, "the asset of the pack manifest is not in the asset index (pack, owner, guid)", packRoot };
+            Error error{ Error::Type::NotFound, "the asset of the pack manifest is not in the asset index (pack, owner, guid)", packRoot };
             error.appendDetail( ", " ).appendDetail( entry._owner ).appendDetail( ", " ).appendDetail( entry._guid->toString() );
             return unexpected( error );
         }
         if ( ContentPackManifestInternal::isInPack( packRoot, *guidAssetID ) == false )
         {
-            Error error{ ErrorType::InvalidArgument, "a <Data> line of the pack manifest names an asset outside its pack - move the asset into the pack or the line to its pack (pack, owner, asset)", packRoot };
+            Error error{ Error::Type::InvalidArgument, "a <Data> line of the pack manifest names an asset outside its pack - move the asset into the pack or the line to its pack (pack, owner, asset)", packRoot };
             error.appendDetail( ", " ).appendDetail( entry._owner ).appendDetail( ", " ).appendDetail( *guidAssetID );
             return unexpected( error );
         }
@@ -439,7 +439,7 @@ namespace sw
         {
             vector<string> listContentRoot;
             if ( ContentPackManifest::collectContentPackRoots( listContentRoot ) == false )
-                return unexpected( Error{ ErrorType::NotFound, "쿠킹본을 읽는데 팩 매니저가 없어 게임에 붙은 DLC 팩을 모른다", gamePackRoot } );
+                return unexpected( Error{ Error::Type::NotFound, "쿠킹본을 읽는데 팩 매니저가 없어 게임에 붙은 DLC 팩을 모른다", gamePackRoot } );
             listDLCPackRoot = selectDLCPackRoots( listContentRoot );
         }
         return loadWith( gamePackRoot, listDLCPackRoot, []( string_view packRoot )
@@ -463,8 +463,8 @@ namespace sw
         const string root{ PathRules::trimTrailingSlashes( packRoot ) };
         if ( root.empty() || contains( root ) )
             return false;
-        ContentPackListEntry& entry = _listPack.emplace_back();
-        entry._packRoot             = root;
+        Entry& entry    = _listPack.emplace_back();
+        entry._packRoot = root;
         inoutListState.push_back( PackLoadState{ bAutomationOnly, false } );
         return true;
     }
@@ -483,7 +483,7 @@ namespace sw
             {
                 if ( _listPack[earlierIndex]._manifest.getDLCAppID() != dlcAppID )
                     continue;
-                Error error{ ErrorType::AlreadyExists, "두 DLC 팩이 같은 dlcAppID 를 적었다 - 하나를 사면 둘 다 붙는다(팩, 팩)", _listPack[earlierIndex]._packRoot };
+                Error error{ Error::Type::AlreadyExists, "두 DLC 팩이 같은 dlcAppID 를 적었다 - 하나를 사면 둘 다 붙는다(팩, 팩)", _listPack[earlierIndex]._packRoot };
                 error.appendDetail( ", " ).appendDetail( _listPack[packIndex]._packRoot );
                 return unexpected( error );
             }
@@ -495,18 +495,18 @@ namespace sw
                     if ( ContentPackManifestInternal::isSamePackRoot( _listPack[targetIndex]._packRoot, root ) == false )
                         continue;
                     if ( listState[targetIndex]._bMissing && dependency._bAutomationOnly == false )
-                        return unexpected( Error{ ErrorType::NotFound, "the pack has no readable manifest", root } ); // 다른 줄이 자동화 전용으로 적었어도 이 줄은 그 팩이 꼭 있어야 한다
+                        return unexpected( Error{ Error::Type::NotFound, "the pack has no readable manifest", root } ); // 다른 줄이 자동화 전용으로 적었어도 이 줄은 그 팩이 꼭 있어야 한다
                     const bool bTargetAutomationOnly = listState[targetIndex]._bMissing || _listPack[targetIndex]._manifest.isAutomationOnly();
                     if ( bTargetAutomationOnly != dependency._bAutomationOnly )
                     {
-                        Error error{ ErrorType::InvalidArgument, "a <Depends automationOnly> line must match the automationOnly of that pack's manifest (pack, dependency)", _listPack[packIndex]._packRoot };
+                        Error error{ Error::Type::InvalidArgument, "a <Depends automationOnly> line must match the automationOnly of that pack's manifest (pack, dependency)", _listPack[packIndex]._packRoot };
                         error.appendDetail( ", " ).appendDetail( root );
                         return unexpected( error );
                     }
                 }
             }
         }
-        vector<ContentPackListEntry> listKept;
+        vector<Entry> listKept;
         for ( size_t packIndex = 0; packIndex < _listPack.size(); ++packIndex )
         {
             if ( listState[packIndex]._bMissing == false )
@@ -520,7 +520,7 @@ namespace sw
     {
         vector<string> listPackRoot;
         listPackRoot.reserve( _listPack.size() );
-        for ( const ContentPackListEntry& pack : _listPack )
+        for ( const Entry& pack : _listPack )
         {
             listPackRoot.push_back( pack._packRoot );
         }
@@ -530,7 +530,7 @@ namespace sw
     vector<string> ContentPackList::collectGameOwnedPackRoots() const
     {
         vector<string> listPackRoot;
-        for ( const ContentPackListEntry& pack : _listPack )
+        for ( const Entry& pack : _listPack )
         {
             if ( isSharedPack( pack._packRoot ) == false )
                 listPackRoot.push_back( pack._packRoot );
@@ -546,22 +546,22 @@ namespace sw
 
     bool ContentPackList::contains( string_view packRoot ) const
     {
-        return ContainerUtil::containsIf( _listPack, [packRoot]( const ContentPackListEntry& pack )
+        return ContainerUtil::containsIf( _listPack, [packRoot]( const Entry& pack )
         { return ContentPackManifestInternal::isSamePackRoot( pack._packRoot, packRoot ); } );
     }
 
-    expected<ContentPackTypeMatch> ContentPackList::findType( string_view type, string_view owner, const ResolveAssetDelegate& resolveAsset ) const
+    expected<ContentPackList::TypeMatch> ContentPackList::findType( string_view type, string_view owner, const ResolveAssetDelegate& resolveAsset ) const
     {
-        const auto makeError = [&]( ErrorType errorType, const utf8* pMessage )
+        const auto makeError = [&]( Error::Type errorType, const utf8* pMessage )
         {
             Error error{ errorType, pMessage, getGamePackRoot() };
             error.appendDetail( ", " ).appendDetail( type ).appendDetail( ", " ).appendDetail( owner );
             return unexpected( error );
         };
-        optional<ContentPackTypeMatch> shared;
-        optional<ContentPackTypeMatch> owned;
-        bool                           bTypeUnknown = false;
-        for ( const ContentPackListEntry& pack : _listPack )
+        optional<TypeMatch> shared;
+        optional<TypeMatch> owned;
+        bool                bTypeUnknown = false;
+        for ( const Entry& pack : _listPack )
         {
             for ( const ContentPackEntry& entry : pack._manifest.getEntries() )
             {
@@ -571,10 +571,10 @@ namespace sw
                 bTypeUnknown           = bTypeUnknown || entryType.empty();
                 if ( entryType != type )
                     continue;
-                optional<ContentPackTypeMatch>& match = entry._owner.empty() ? shared : owned;
+                optional<TypeMatch>& match = entry._owner.empty() ? shared : owned;
                 if ( match.has_value() )
-                    return makeError( ErrorType::AlreadyExists, "the packs of the game list the same type twice for the same owner - keep one (game pack, type, owner)" );
-                (void)match.emplace( ContentPackTypeMatch{ &pack._packRoot, &entry } );
+                    return makeError( Error::Type::AlreadyExists, "the packs of the game list the same type twice for the same owner - keep one (game pack, type, owner)" );
+                (void)match.emplace( TypeMatch{ &pack._packRoot, &entry } );
             }
         }
         if ( owned.has_value() ) // 묶음 전용 줄이 공용 줄을 대신한다 — 미니게임 하나를 더할 때 공용 줄을 쓰던 다른 미니게임의 줄을 고치지 않는다
@@ -582,13 +582,13 @@ namespace sw
         if ( shared.has_value() )
             return *shared;
         if ( bTypeUnknown )
-            return makeError( ErrorType::NotFound, "no pack manifest of the game lists the type, and a line names an asset that is not in the asset index - its type is unknown (game pack, type, owner)" );
-        return makeError( ErrorType::NotFound, "no pack manifest of the game lists the type (game pack, type, owner)" );
+            return makeError( Error::Type::NotFound, "no pack manifest of the game lists the type, and a line names an asset that is not in the asset index - its type is unknown (game pack, type, owner)" );
+        return makeError( Error::Type::NotFound, "no pack manifest of the game lists the type (game pack, type, owner)" );
     }
 
     expected<string> ContentPackList::resolveType( string_view type, string_view owner ) const
     {
-        const expected<ContentPackTypeMatch> match = findType( type, owner, SW_DELEGATE_FUNCTION( ResolveAssetDelegate, &AssetIndex::resolve ) );
+        const expected<TypeMatch> match = findType( type, owner, SW_DELEGATE_FUNCTION( ResolveAssetDelegate, &AssetIndex::resolve ) );
         if ( match.has_value() == false )
             return unexpected( match.error() );
         return ContentPackManifestInternal::resolveEntry( *match->_pPackRoot, *match->_pEntry );
@@ -597,7 +597,7 @@ namespace sw
     expected<vector<string>> ContentPackList::resolveTypeInEveryPack( string_view type ) const
     {
         vector<string> listAssetID;
-        for ( const ContentPackListEntry& pack : _listPack )
+        for ( const Entry& pack : _listPack )
         {
             for ( const ContentPackEntry& entry : pack._manifest.getEntries() )
             {
@@ -609,7 +609,7 @@ namespace sw
                     continue;
                 if ( bBroken == false && entry._owner.empty() == false )
                 {
-                    Error error{ ErrorType::InvalidArgument, "the type is one file per pack - its <Data> line takes no owner (pack, type, owner)", pack._packRoot };
+                    Error error{ Error::Type::InvalidArgument, "the type is one file per pack - its <Data> line takes no owner (pack, type, owner)", pack._packRoot };
                     error.appendDetail( ", " ).appendDetail( type ).appendDetail( ", " ).appendDetail( entry._owner );
                     return unexpected( error );
                 }

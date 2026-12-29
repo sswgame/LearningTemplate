@@ -55,51 +55,10 @@ namespace sw
         uint32 _lightingChannels{ shaderslot::kLightingChannelDefaultMask }; ///< 빛의 조명 채널 비트(`ShadowTileDraw::_lightingChannels` 로 옮긴다)
     };
 
-    /** @brief 점광 · 스폿 아틀라스에 칸을 달라는 요청 하나(빛 하나)입니다. */
-    struct LocalShadowRequest
-    {
-        uint64 _lightID{ 0 };     ///< 빛의 정체(`LocalShadowLight::_lightID`)
-        uint32 _faceCount{ 1 };   ///< 칸 수(점광 6, 스폿 1). 면은 모두 같은 크기다
-        uint32 _desiredSize{ 0 }; ///< 화면 크기로 고른 칸 한 변(텍셀, `FrameShadowData::computeLocalShadowDesiredSize`). 0 이면 가장 작은 칸이다
-    };
-
-    /**
-     * @class ShadowAtlasLayout
-     * @brief 방향광 아틀라스(`ShadowMap`)를 캐스케이드 슬롯으로 나눈 배치입니다. 한 프레임의 모든 뷰가 같은 배치를 씁니다.
-     * @details 캐스케이드가 하나면 아틀라스 전체가 그 캐스케이드이고, 둘 이상이면 네 사분면을 앞에서부터 하나씩 씁니다(셰이더가 사분면 c 를 원점으로 구한다).
-     *          점광 · 스폿은 다른 텍스처(`LocalShadowMap`, `LocalShadowAtlas`)라 캐스케이드 수 · 해상도가 점광 · 스폿 수와 상관없다(감사 RN-4 —
-     *          예전에는 한 장에 섞어 점광 · 스폿이 있으면 캐스케이드가 셋으로 줄고 하나여도 사분면으로 줄었다). 유니티 URP 의 주광 아틀라스와 같은 자리다.
-     */
-    class SW_API ShadowAtlasLayout
-    {
-    public:
-        /**
-         * @brief 배치를 만듭니다.
-         * @param atlasResolution 아틀라스 한 변의 텍셀 수(패킷의 설정 사본 `RenderFrameSettings::_shadowMapResolution` — 점광 · 스폿 아틀라스도 같은 값이다)
-         * @param cascadeCount    방향광이 원하는 캐스케이드 수(1~4)
-         */
-        static ShadowAtlasLayout make( uint32 atlasResolution, uint32 cascadeCount );
-
-        /** @brief 아틀라스 한 변의 텍셀 수입니다. 점광 · 스폿 아틀라스도 같다. */
-        uint32 getAtlasResolution() const { return _atlasResolution; }
-        /** @brief 캐스케이드 슬롯 수입니다. 뷰는 이보다 적게 쓸 수 있습니다(직교 카메라는 하나). */
-        uint32 getCascadeCount() const { return _cascadeCount; }
-        /** @brief 캐스케이드 슬롯 한 변이 아틀라스에서 차지하는 비율입니다(1 = 아틀라스 전체, 0.5 = 사분면). 셰이더의 `g_ShadowCascadeLayout.y` 입니다. */
-        float32 getCascadeTileScale() const { return _cascadeCount > 1 ? 0.5f : 1.0f; }
-        /** @brief 캐스케이드 슬롯 한 변의 텍셀 수입니다. 방향광 볼륨의 텍셀 스냅과 바이어스가 이 크기로 측정합니다. */
-        uint32 getCascadeTileResolution() const { return static_cast<uint32>( static_cast<float32>( _atlasResolution ) * getCascadeTileScale() ); }
-        /** @brief 캐스케이드 c 의 슬롯입니다(사분면 0 왼쪽 위, 1 오른쪽 위, 2 왼쪽 아래, 3 오른쪽 아래. 셰이더가 같은 순서로 원점을 구합니다). */
-        ShadowAtlasCell getCascadeCell( uint32 cascadeIndex ) const;
-
-    private:
-        uint32 _atlasResolution{ 1 };
-        uint32 _cascadeCount{ 1 };
-    };
-
     /**
      * @class LocalShadowAtlas
      * @brief 점광 · 스폿 아틀라스(`LocalShadowMap`)의 칸 할당기입니다. 게임 스레드의 패킷 수집기가 하나를 갖고 프레임마다 `rebuild` 합니다.
-     * @details 칸 한 변은 빛마다 화면 크기로 고른다 — `LocalShadowRequest::_desiredSize` 이상인 가장 작은 (아틀라스 반 ÷ 2ⁿ)이고 하한은 `_shadowLocalMinTileResolution` 이다.
+     * @details 칸 한 변은 빛마다 화면 크기로 고른다 — `LocalShadowAtlas::Request::_desiredSize` 이상인 가장 작은 (아틀라스 반 ÷ 2ⁿ)이고 하한은 `_shadowLocalMinTileResolution` 이다.
      *          칸 넓이 합이 아틀라스를 넘으면 하한보다 큰 칸을 모두 반으로 줄이기를 들어갈 때까지 되풀이한다(유니티 URP 추가 광 아틀라스가 넘칠 때 칸을 줄이는 것과 같다).
      *          지난 프레임에 같은 빛 · 같은 크기로 서 있던 칸은 그 자리를 지킨다 — 우선순위가 뒤집혀도 칸이 옮겨지지 않아 그림자 캐시가 Reuse 다
      *          (언리얼 VSM 이 빛마다 페이지를 캐시하는 것과 같은 까닭). 그 자리를 지키느라 빈 곳이 조각나 어느 빛이 못 들어가면 처음부터 다시 쌓는다.
@@ -108,6 +67,14 @@ namespace sw
     class SW_API LocalShadowAtlas
     {
     public:
+        /** @brief 점광 · 스폿 아틀라스에 칸을 달라는 요청 하나(빛 하나)입니다. */
+        struct Request
+        {
+            uint64 _lightID{ 0 };     ///< 빛의 정체(`LocalShadowLight::_lightID`)
+            uint32 _faceCount{ 1 };   ///< 칸 수(점광 6, 스폿 1). 면은 모두 같은 크기다
+            uint32 _desiredSize{ 0 }; ///< 화면 크기로 고른 칸 한 변(텍셀, `FrameShadowData::computeLocalShadowDesiredSize`). 0 이면 가장 작은 칸이다
+        };
+
         /// @brief 칸을 받지 못한 요청의 `getFirstCell` 값입니다.
         static constexpr uint32 kNotPlaced = ~0u;
 
@@ -123,8 +90,8 @@ namespace sw
         /** @brief `FrameShadowData::populateLocalShadows` 의 임시 목록입니다. 아틀라스가 프레임을 넘어 들고 있어 프레임마다 다시 잡지 않는다(내용은 호출마다 비운다). */
         struct PlanScratch
         {
-            vector<PriorityEntry>      _listOrder;
-            vector<LocalShadowRequest> _listRequest;
+            vector<PriorityEntry> _listOrder;
+            vector<Request>       _listRequest;
         };
 
         /** @brief `populateLocalShadows` 가 쓰는 임시 목록입니다. */
@@ -136,7 +103,7 @@ namespace sw
          * @param minTileResolution 칸 한 변의 하한(`RenderSettings::_shadowLocalMinTileResolution`)
          * @param listRequest       빛마다의 요청 — 우선순위 순서(앞이 먼저 칸을 받는다)
          */
-        void rebuild( uint32 atlasResolution, uint32 minTileResolution, const vector<LocalShadowRequest>& listRequest );
+        void rebuild( uint32 atlasResolution, uint32 minTileResolution, const vector<Request>& listRequest );
 
         /** @brief 요청 @p requestIndex 의 첫 칸 번호(`getCell`)입니다. 면은 그 뒤에 이어진다. 칸을 받지 못했으면 `kNotPlaced` 입니다. */
         uint32 getFirstCell( uint32 requestIndex ) const { return requestIndex < _listFirstCell.size() ? _listFirstCell[requestIndex] : kNotPlaced; }
@@ -147,7 +114,7 @@ namespace sw
 
     private:
         /** @brief 이번 크기(`_listSize`)로 칸을 놓습니다. @p bKeep 이면 지난 프레임 자리를 먼저 지킨다. 모든 요청이 칸을 받았으면 true 입니다. */
-        bool place( const vector<LocalShadowRequest>& listRequest, bool bKeep );
+        bool place( const vector<Request>& listRequest, bool bKeep );
         /** @brief 격자(@p unitX, @p unitY 부터 한 변 @p units 칸)가 비어 있는지입니다. */
         bool isFree( uint32 unitX, uint32 unitY, uint32 units ) const;
         /** @brief 격자를 채우거나(@p bOccupied) 비웁니다. */
@@ -192,10 +159,43 @@ namespace sw
      */
     struct SW_API FrameShadowData
     {
+        /**
+         * @class AtlasLayout
+         * @brief 방향광 아틀라스(`ShadowMap`)를 캐스케이드 슬롯으로 나눈 배치입니다. 한 프레임의 모든 뷰가 같은 배치를 씁니다.
+         * @details 캐스케이드가 하나면 아틀라스 전체가 그 캐스케이드이고, 둘 이상이면 네 사분면을 앞에서부터 하나씩 씁니다(셰이더가 사분면 c 를 원점으로 구한다).
+         *          점광 · 스폿은 다른 텍스처(`LocalShadowMap`, `LocalShadowAtlas`)라 캐스케이드 수 · 해상도가 점광 · 스폿 수와 상관없다(감사 RN-4 —
+         *          예전에는 한 장에 섞어 점광 · 스폿이 있으면 캐스케이드가 셋으로 줄고 하나여도 사분면으로 줄었다). 유니티 URP 의 주광 아틀라스와 같은 자리다.
+         */
+        class SW_API AtlasLayout
+        {
+        public:
+            /**
+             * @brief 배치를 만듭니다.
+             * @param atlasResolution 아틀라스 한 변의 텍셀 수(패킷의 설정 사본 `RenderFrameSettings::_shadowMapResolution` — 점광 · 스폿 아틀라스도 같은 값이다)
+             * @param cascadeCount    방향광이 원하는 캐스케이드 수(1~4)
+             */
+            static AtlasLayout make( uint32 atlasResolution, uint32 cascadeCount );
+
+            /** @brief 아틀라스 한 변의 텍셀 수입니다. 점광 · 스폿 아틀라스도 같다. */
+            uint32 getAtlasResolution() const { return _atlasResolution; }
+            /** @brief 캐스케이드 슬롯 수입니다. 뷰는 이보다 적게 쓸 수 있습니다(직교 카메라는 하나). */
+            uint32 getCascadeCount() const { return _cascadeCount; }
+            /** @brief 캐스케이드 슬롯 한 변이 아틀라스에서 차지하는 비율입니다(1 = 아틀라스 전체, 0.5 = 사분면). 셰이더의 `g_ShadowCascadeLayout.y` 입니다. */
+            float32 getCascadeTileScale() const { return _cascadeCount > 1 ? 0.5f : 1.0f; }
+            /** @brief 캐스케이드 슬롯 한 변의 텍셀 수입니다. 방향광 볼륨의 텍셀 스냅과 바이어스가 이 크기로 측정합니다. */
+            uint32 getCascadeTileResolution() const { return static_cast<uint32>( static_cast<float32>( _atlasResolution ) * getCascadeTileScale() ); }
+            /** @brief 캐스케이드 c 의 슬롯입니다(사분면 0 왼쪽 위, 1 오른쪽 위, 2 왼쪽 아래, 3 오른쪽 아래. 셰이더가 같은 순서로 원점을 구합니다). */
+            ShadowAtlasCell getCascadeCell( uint32 cascadeIndex ) const;
+
+        private:
+            uint32 _atlasResolution{ 1 };
+            uint32 _cascadeCount{ 1 };
+        };
+
         /// @brief 접촉 그림자 채널 수입니다(마스크 첨부 RGBA 한 장 — 한 프레임에 접촉 그림자를 받는 빛의 상한).
         static constexpr uint32 kContactShadowChannelCount = 4;
 
-        ShadowAtlasLayout      _layout{};
+        AtlasLayout            _layout{};
         ViewShadowData         _mainView{};
         vector<GPULight>       _listTileElement{};                             ///< 라이트 버퍼의 빛 뒤에 붙는 타일 원소(타일마다 `shaderslot::kShadowTileElementCount` 개)
         vector<ShadowTileDraw> _listLocalTile{};                               ///< 점광과 스폿 타일(점광 · 스폿 아틀라스 `LocalShadowMap` 의 칸). 모든 뷰의 그림자 패스가 자기 아틀라스에 같은 슬롯으로 그린다. 타일의 뷰-투영이 곧 그 타일의 컬링 절두체다
@@ -207,7 +207,7 @@ namespace sw
         /** @brief 값을 비웁니다. 저장소는 남깁니다. */
         void clear()
         {
-            _layout   = ShadowAtlasLayout{};
+            _layout   = AtlasLayout{};
             _mainView = ViewShadowData{};
             _listTileElement.clear();
             _listLocalTile.clear();
@@ -262,7 +262,7 @@ namespace sw
          * @brief 그림자 없는 뷰입니다 — 행렬은 기본값이고, 그림자를 받는 방향광이 없으므로 셰이더는 이 볼륨을 읽지 않습니다.
          * @details 그림자를 드리우는 방향광이 없는 프레임과, 렌더 스레드가 그림자 배치 없이 받은 프레임(게임 스레드가 씬을 그리지 않았다)이 씁니다.
          */
-        static ViewShadowData makeUnshadowedView( const ShadowAtlasLayout& layout );
+        static ViewShadowData makeUnshadowedView( const AtlasLayout& layout );
 
         /**
          * @brief 점광과 스폿 그림자 하나의 아틀라스 우선순위입니다. 경계 구 반경 / 카메라 깊이(클립 w)이며, 클수록 먼저 슬롯을 받습니다.

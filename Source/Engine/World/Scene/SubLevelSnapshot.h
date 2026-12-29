@@ -46,19 +46,19 @@ namespace sw
         [[nodiscard]] bool isFinite() const { return _position.isFinite() && _rotation.isFinite(); }
     };
 
-    /** @brief 플레이 종료 복원이 들고 있는 하위 레벨 하나입니다(다 지은 것만 — 오브젝트는 같은 id 로 돌아온다). */
-    struct SubLevelSnapshotEntry
-    {
-        string            _name;
-        string            _scenePath;
-        SubLevelPlacement _placement{};
-        uint64            _anchorObjectID{ 0 };
-        vector<uint64>    _listObjectID;
-    };
-
     /** @brief 플레이 종료 복원이 들고 있는 하위 레벨 목록입니다(`SceneSubLevelSubsystem::captureState`). */
     struct SubLevelSnapshot
     {
-        vector<SubLevelSnapshotEntry> _listSubLevel;
+        /** @brief 플레이 종료 복원이 들고 있는 하위 레벨 하나입니다(다 지은 것만 — 오브젝트는 같은 id 로 돌아온다). */
+        struct Entry
+        {
+            string            _name;
+            string            _scenePath;
+            SubLevelPlacement _placement{};
+            uint64            _anchorObjectID{ 0 };
+            vector<uint64>    _listObjectID;
+        };
+
+        vector<Entry> _listSubLevel;
     };
 } // namespace sw

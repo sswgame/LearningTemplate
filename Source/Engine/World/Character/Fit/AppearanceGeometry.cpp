@@ -99,7 +99,7 @@ namespace sw
             if ( index >= vertexCount )
                 return false;
         }
-        for ( const GeometryMorphTarget& morph : _listMorph )
+        for ( const MorphTarget& morph : _listMorph )
         {
             if ( morph._listPositionDelta.size() != vertexCount )
                 return false;
@@ -112,9 +112,9 @@ namespace sw
         return VectorUtil::findIndex<uint16>( _listGroupName, name );
     }
 
-    const GeometryMorphTarget* AppearanceGeometry::findMorph( const hashed_string& name ) const
+    const AppearanceGeometry::MorphTarget* AppearanceGeometry::findMorph( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&GeometryMorphTarget::_name>( _listMorph, name );
+        return VectorUtil::findBy<&MorphTarget::_name>( _listMorph, name );
     }
 
     void AppearanceGeometry::clear()
@@ -134,10 +134,10 @@ namespace sw
     {
         const int32 boneCount = static_cast<int32>( _listName.size() );
         if ( parentIndex < constant::invalid_index::kInt32 || parentIndex >= boneCount )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the parent is not an already-added bone", name.c_str() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the parent is not an already-added bone", name.c_str() } );
         // `findBone` 은 첫 일치다 — 같은 이름의 뒤 본은 소켓 · 맞춤이 찾지 못한다(`Skeleton::addBone` 과 같은 규칙).
         if ( findBone( name ).has_value() )
-            return unexpected( Error{ ErrorType::InvalidArgument, "a bone with this name already exists", name.c_str() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "a bone with this name already exists", name.c_str() } );
         _listName.push_back( name );
         _listParent.push_back( parentIndex );
         _listLocal.push_back( localTransform );
@@ -291,8 +291,8 @@ namespace sw
         bool         bNormalsChanged = false;
         for ( const RigNamedWeight& morphWeight : listMorphWeight )
         {
-            const GeometryMorphTarget* pMorph     = findMorph( morphWeight._name );
-            const bool                 bSkipMorph = pMorph == nullptr || pMorph->_listPositionDelta.size() != vertexCount || morphWeight._weight == 0.0f;
+            const MorphTarget* pMorph     = findMorph( morphWeight._name );
+            const bool         bSkipMorph = pMorph == nullptr || pMorph->_listPositionDelta.size() != vertexCount || morphWeight._weight == 0.0f;
             if ( bSkipMorph )
                 continue;
             for ( uint32 vertex = 0; vertex < vertexCount; ++vertex )
@@ -372,9 +372,9 @@ namespace sw
             if ( bHasGroup )
                 outGeometry._listVertexGroup.push_back( source._listVertexGroup[vertex] );
         }
-        for ( const GeometryMorphTarget& morph : source._listMorph )
+        for ( const MorphTarget& morph : source._listMorph )
         {
-            GeometryMorphTarget extracted;
+            MorphTarget extracted;
             extracted._name            = morph._name;
             const bool bHasNormalDelta = morph._listNormalDelta.size() == vertexCount;
             for ( const uint32 vertex : listKeptVertex )
@@ -463,10 +463,10 @@ namespace sw
             }
         }
         // 모프는 이름으로 맞춘다. 한쪽에만 있는 모프는 다른 쪽 구간이 0 이다.
-        for ( GeometryMorphTarget& targetMorph : inoutTarget._listMorph )
+        for ( MorphTarget& targetMorph : inoutTarget._listMorph )
         {
             targetMorph._listPositionDelta.resize( baseVertex, float3::Zero );
-            const GeometryMorphTarget* pSourceMorph = source.findMorph( targetMorph._name );
+            const MorphTarget* pSourceMorph = source.findMorph( targetMorph._name );
             for ( uint32 vertex = 0; vertex < sourceVertexCount; ++vertex )
             {
                 targetMorph._listPositionDelta.push_back( pSourceMorph != nullptr ? pSourceMorph->_listPositionDelta[vertex] : float3::Zero );
@@ -482,11 +482,11 @@ namespace sw
                 }
             }
         }
-        for ( const GeometryMorphTarget& sourceMorph : source._listMorph )
+        for ( const MorphTarget& sourceMorph : source._listMorph )
         {
             if ( inoutTarget.findMorph( sourceMorph._name ) != nullptr )
                 continue;
-            GeometryMorphTarget added;
+            MorphTarget added;
             added._name = sourceMorph._name;
             added._listPositionDelta.assign( baseVertex, float3::Zero );
             added._listPositionDelta.insert( added._listPositionDelta.end(), sourceMorph._listPositionDelta.begin(), sourceMorph._listPositionDelta.end() );

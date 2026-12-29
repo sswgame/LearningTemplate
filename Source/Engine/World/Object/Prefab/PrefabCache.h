@@ -57,41 +57,41 @@ namespace sw
     };
 
     /**
-     * @brief 중첩 부품 스폰(`PrefabCache::spawnNestedInstances`)의 결과입니다.
-     * @details 건너뛴 노드(원본을 못 읽음 · 상태나 덮어쓴 것을 못 얹음 · 순환 · 부모를 건너뜀)를 센다. 노드마다 경고만 하면 부르는 쪽 · 서버는 부품이 빠진 것을 알 수 없다.
-     */
-    struct [[nodiscard]] NestedSpawnResult
-    {
-        uint32 _createdCount = 0; ///< 만든 부품 수
-        uint32 _skippedCount = 0; ///< 건너뛴 노드 수
-
-        /**
-         * @brief 건너뛴 노드가 없으면 true 이고, 있으면 인스턴스 @p instanceName 과 수를 오류로 알리고 false 입니다.
-         * @details 프리팹 스폰 · 씬 로드 · 쿠킹이 같은 규칙으로 판정한다. 부품이 빠진 채 성공을 돌려주면 받은 쪽 · 서버가 빠진 것을 알 길이 없다.
-         */
-        [[nodiscard]] SW_API bool validateComplete( string_view instanceName ) const;
-
-        NestedSpawnResult& operator+=( const NestedSpawnResult& other )
-        {
-            _createdCount += other._createdCount;
-            _skippedCount += other._skippedCount;
-            return *this;
-        }
-
-    private:
-        friend struct NestedSpawnResultTestAccess; ///< 테스트만 비공개 멤버를 본다
-
-        /** @brief 건너뛴 노드가 없으면 true 입니다. */
-        bool isComplete() const { return _skippedCount == 0; }
-    };
-
-    /**
      * @brief 프리팹을 로드하고 스폰하는 캐시입니다.
      * @details 캐시는 프리팹을 `shared_ptr` 로 나눠 준다. 원시 포인터를 내주면 다시 읽기(`reload`)가 항목을 버리는 순간 쥔 쪽이 해제된 메모리를 본다.
      */
     class SW_API PrefabCache final : public AssetCacheBase
     {
     public:
+        /**
+         * @brief 중첩 부품 스폰(`PrefabCache::spawnNestedInstances`)의 결과입니다.
+         * @details 건너뛴 노드(원본을 못 읽음 · 상태나 덮어쓴 것을 못 얹음 · 순환 · 부모를 건너뜀)를 센다. 노드마다 경고만 하면 부르는 쪽 · 서버는 부품이 빠진 것을 알 수 없다.
+         */
+        struct [[nodiscard]] NestedSpawnResult
+        {
+            uint32 _createdCount = 0; ///< 만든 부품 수
+            uint32 _skippedCount = 0; ///< 건너뛴 노드 수
+
+            /**
+             * @brief 건너뛴 노드가 없으면 true 이고, 있으면 인스턴스 @p instanceName 과 수를 오류로 알리고 false 입니다.
+             * @details 프리팹 스폰 · 씬 로드 · 쿠킹이 같은 규칙으로 판정한다. 부품이 빠진 채 성공을 돌려주면 받은 쪽 · 서버가 빠진 것을 알 길이 없다.
+             */
+            [[nodiscard]] SW_API bool validateComplete( string_view instanceName ) const;
+
+            NestedSpawnResult& operator+=( const NestedSpawnResult& other )
+            {
+                _createdCount += other._createdCount;
+                _skippedCount += other._skippedCount;
+                return *this;
+            }
+
+        private:
+            friend struct NestedSpawnResultTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+            /** @brief 건너뛴 노드가 없으면 true 입니다. */
+            bool isComplete() const { return _skippedCount == 0; }
+        };
+
         /** @brief 캐시 진입점(읽기 · 스폰 · 중첩 인스턴스)이 거는 할당 태그입니다. */
         static constexpr MemoryTag kMemoryTag = MemoryTag::Scene;
         /** @brief 레지스트리의 종류 이름입니다(프리팹 종류 정의의 이름). `AssetManager::getAssetCache<T>()` 가 이것으로 찾습니다. */

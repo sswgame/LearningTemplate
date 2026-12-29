@@ -14,24 +14,24 @@ namespace sw
     class ISplashBackend;
     class GenericWindow;
 
-    /** @brief 플랫폼 하나의 창 공장입니다. */
-    struct WindowPlatformFactory
-    {
-        unique_ptr<GenericWindow> ( *_pfnCreateWindow )();  ///< 주 창을 만듭니다. 고를 수 없으면 오류를 남기고 nullptr 입니다
-        unique_ptr<ISplashBackend> ( *_pfnCreateSplash )(); ///< 스플래시 창 백엔드를 만듭니다. 이 플랫폼이 띄우지 않거나 이 세션에서 띄울 수 없으면(리눅스: 선택한 창 계층의 서버가 없다) nullptr 입니다
-    };
-
     /** @brief 이 프로세스의 창 공장 자리입니다. */
     struct WindowPlatform
     {
+        /** @brief 플랫폼 하나의 창 공장입니다. */
+        struct Factory
+        {
+            unique_ptr<GenericWindow> ( *_pfnCreateWindow )();  ///< 주 창을 만듭니다. 고를 수 없으면 오류를 남기고 nullptr 입니다
+            unique_ptr<ISplashBackend> ( *_pfnCreateSplash )(); ///< 스플래시 창 백엔드를 만듭니다. 이 플랫폼이 띄우지 않거나 이 세션에서 띄울 수 없으면(리눅스: 선택한 창 계층의 서버가 없다) nullptr 입니다
+        };
+
         /** @brief 등록된 공장입니다. 창이 없는 구성이면 nullptr 입니다. */
-        static const WindowPlatformFactory* find();
+        static const Factory* find();
 
         /** @struct AutoRegister @brief 플랫폼 폴더의 `.cpp` 가 정적 변수로 둡니다. 둘째 등록은 두 자리와 함께 정적 등록 거절로 남아 시작 단계가 멈춘다. */
-        SW_DEFINE_STATIC_AUTO_REGISTER( AutoRegister, const WindowPlatformFactory*, &WindowPlatform::subscribe );
+        SW_DEFINE_STATIC_AUTO_REGISTER( AutoRegister, const Factory*, &WindowPlatform::subscribe );
 
     private:
         /** @brief 공장을 걸고 그 걸기를 소유하는 구독을 돌려줍니다(정적 등록자가 든다). 이미 다른 공장이 걸려 있으면 공용 거절 로그를 남기고 빈 구독입니다(한 프로세스에 하나). */
-        [[nodiscard]] SW_API static Subscription subscribe( const WindowPlatformFactory* pFactory );
+        [[nodiscard]] SW_API static Subscription subscribe( const Factory* pFactory );
     };
 } // namespace sw

@@ -85,7 +85,7 @@ SW_TEST_CASE( BoxCollider2DShapeTest, RotatedBoxFollowsTheOwnerRotation )
     SW_REQUIRE_NOT_NULL( pBar );
     pBar->setLocalRotation( float3{ 0.0f, 0.0f, MathUtil::kPi * 0.25f } ); // 롤 = Z 둘레(2D 각)
 
-    const BoxCollider2DShape shape = pBar->getWorldShape();
+    const BoxCollider2DComponent::Shape shape = pBar->getWorldShape();
     SW_EXPECT_NEAR( MathUtil::kPi * 0.25f, MathUtil::abs( shape.getAngle() ), Internal::kTolerance );
     // 막대 축 위 한 점(±(1.2, 1.2) 중 하나)은 안이고, 그와 수직인 대각선의 점은 덮는 상자 안이어도 밖이다.
     const bool bAlongPlus  = pBar->containsPoint( float2{ 1.2f, 1.2f } );
@@ -111,9 +111,9 @@ SW_TEST_CASE( BoxCollider2DShapeTest, RotatedBoxFollowsTheOwnerRotation )
 SW_TEST_CASE( BoxCollider2DShapeTest, SweepFindsTheFirstContactFraction )
 {
     using Internal = BoxCollider2DShapeTestInternal;
-    BoxCollider2DShape mover;
+    BoxCollider2DComponent::Shape mover;
     mover._halfExtents = float2{ 0.5f, 0.5f };
-    BoxCollider2DShape target;
+    BoxCollider2DComponent::Shape target;
     target._center      = float2{ 5.0f, 0.0f };
     target._halfExtents = float2{ 0.5f, 0.5f };
 

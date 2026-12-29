@@ -34,17 +34,6 @@ namespace sw
         Count,
     };
 
-    /** @brief 셰이프의 부피를 나눠 받는 표본 점입니다(부력의 폰툰 자리). */
-    struct PhysicsShapeVolumeSamples
-    {
-        static constexpr uint32  kMaxCount           = 4;
-        static constexpr float32 kSphereVolumeFactor = 4.0f / 3.0f * MathUtil::kPi; ///< 반지름³ 에 곱하는 구 부피 계수
-
-        float3  _arrOffset[kMaxCount]{}; ///< 셰이프 로컬
-        float32 _volume{ 0.0f };         ///< 0 이면 부피가 없는 모양이다(삼각 메시)
-        uint32  _count{ 0 };
-    };
-
     /** @brief 2D 셰이프 종류입니다(Box2D 의 polygon, circle, capsule, chain). */
     ENUM()
     enum class PhysicsShapeType2D : uint8
@@ -66,6 +55,16 @@ namespace sw
     struct SW_API PhysicsShapeDesc3D
     {
         REFLECT_BODY();
+        /** @brief 셰이프의 부피를 나눠 받는 표본 점입니다(부력의 폰툰 자리). */
+        struct VolumeSamples
+        {
+            static constexpr uint32  kMaxCount           = 4;
+            static constexpr float32 kSphereVolumeFactor = 4.0f / 3.0f * MathUtil::kPi; ///< 반지름³ 에 곱하는 구 부피 계수
+
+            float3  _arrOffset[kMaxCount]{}; ///< 셰이프 로컬
+            float32 _volume{ 0.0f };         ///< 0 이면 부피가 없는 모양이다(삼각 메시)
+            uint32  _count{ 0 };
+        };
 
         PROPERTY( Tooltip = "Shape type" )
         PhysicsShapeType3D _type{ PhysicsShapeType3D::Box };
@@ -107,7 +106,7 @@ namespace sw
          */
         [[nodiscard]] optional<float32> findCoreHalfLength() const;
         /** @brief 부피와 그 부피를 나눠 받는 점입니다(구는 하나, 캡슐은 위아래 둘, 상자 · 볼록 껍질은 긴 두 축으로 넷, 삼각 메시는 없음). */
-        [[nodiscard]] PhysicsShapeVolumeSamples makeVolumeSamples() const;
+        [[nodiscard]] VolumeSamples makeVolumeSamples() const;
         /** @brief 셰이프 자세 @p frame 에 와이어프레임 선을 그립니다. */
         void drawWireframe( IPhysicsDebugRenderer& renderer, const RigidTransform& frame, const float4& color ) const;
         /** @brief 부피 없는 삼각형 면인가입니다. 움직이는(Dynamic) 바디와 질의 모양으로 쓰지 못하고, 기하는 `_listIndex` 의 삼각형입니다. */

@@ -57,6 +57,15 @@ namespace sw
     class SW_API RigInstance
     {
     public:
+        /** @brief 호스트가 프레임마다 넣는 바깥 대상 값입니다(유닛 모델 공간). */
+        struct TargetValue
+        {
+            RigidTransform   _pose{};
+            optional<uint32> _relativeBone{}; ///< 있으면 `_pose` 가 이 본 기준의 상대 변환이며, 평가할 때 현재 그 본에 적용한다.
+            float32          _weight{ 1.0f }; ///< IK 노드가 애니메이션 끝 본에서 대상으로 섞는 비율이다(`Point` 대상이 켜고 끌 때)
+            uint8            _bValid{ SW_FALSE };
+        };
+
         REFLECT_BODY( DevOnly );
         RigInstance();
         ~RigInstance();
@@ -81,7 +90,7 @@ namespace sw
         /** @brief 호스트가 값을 넣어야 하는 대상인지 반환합니다(다른 유닛, 오브젝트, 다른 유닛의 해석된 소켓). */
         bool isTargetExternal( uint32 targetIndex ) const { return _listTargetAnchor[targetIndex]._type == TargetAnchorType::External; }
         /** @brief 바깥 대상의 이번 프레임 값을 넣습니다(평가 전). */
-        void setExternalTarget( uint32 targetIndex, const RigTargetValue& value );
+        void setExternalTarget( uint32 targetIndex, const TargetValue& value );
         /**
          * @brief 자기 유닛 대상(본 · 소켓)이 붙은 본과 그 본 기준의 합친 오프셋(데이터 오프셋 × 소켓 로컬)입니다. 에디터의 대상 오프셋 기즈모가 부모 공간을 되짚는 데 씁니다.
          * @param outBone 대상의 본 번호입니다. 부모가 빈 소켓(유닛 루트 기준)이면 비어 있습니다.
@@ -193,7 +202,7 @@ namespace sw
     private:
         SharedAssetRef<RigAsset>    _asset;
         vector<RigTargetDef>        _listTargetDef;
-        vector<RigTargetValue>      _listTargetValue;
+        vector<TargetValue>         _listTargetValue;
         vector<TargetAnchor>        _listTargetAnchor; ///< 대상마다 붙는 곳(바깥 · 모델 원점 · 자기 유닛 본)이다.
         vector<BoneTransform>       _listTargetOffset; ///< 자기 유닛 대상의 본 기준 오프셋이다(소켓 로컬이나 데이터 오프셋).
         vector<ContactState>        _listContact;      ///< 대상마다 접촉 상태다(`RigTargetType::Trace` 인 칸만 쓴다).

@@ -111,7 +111,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax256> written;
                 written.appendFormat( "<%#", row.getName() );
-                for ( XMLAttribute attribute = row.getFirstAttribute(); attribute; attribute = attribute.getNext() )
+                for ( XMLNode::Attribute attribute = row.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                 {
                     written.appendFormat( " %#=\"%#\"", attribute.getName(), attribute.getValue() );
                 }

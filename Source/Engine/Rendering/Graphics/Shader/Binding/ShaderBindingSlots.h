@@ -729,7 +729,7 @@ namespace sw
          *          루트 상수 블록(`cbname::kRootConstants`)은 셰이더마다 내용이 달라 셰이더 경로를 함께 적는다. 구조체는 root_constant_blocks.hlsli 에 두 언어로 한 번 선언하고 줄은 그 sizeof 다.
          *          셰이더 쪽은 굽기 검사가 블록 마지막 멤버의 끝과 견준다. 숫자로 남은 줄은 그 C++ 형식이 단어 하나 · 단어 배열 패커(`TextureLayerBakeConstants`) ·
          *          엔진 헤더가 include 할 수 없는 에디터 셰이더(imgui.hlsl)라 C++ 쪽 `static_assert( … == findBytes( 셰이더, kRootConstants ) )` 가 본다.
-         *          블록을 데이터로 정하는 셰이더(compute_pass · post_compute 의 패스 셰이더, binding.hlsli 의 머티리얼 셰이더)는 줄이 없고 개발 구성의 드로우별 검사(`RHIRootConstants::consumeForDraw`)가 본다.
+         *          블록을 데이터로 정하는 셰이더(compute_pass · post_compute 의 패스 셰이더, binding.hlsli 의 머티리얼 셰이더)는 줄이 없고 개발 구성의 드로우별 검사(`RHIRecordingBindings::RootConstants::consumeForDraw`)가 본다.
          */
         struct SW_API GPUStructSize
         {
@@ -827,7 +827,7 @@ namespace sw
             // 숫자 줄 — C++ 쪽 static_assert 가 본다(단어 하나 · 단어 배열 패커 · 에디터 셰이더)
             { cbname::kRootConstants, 4, "engine/shaders/post/depth_history.hlsl" }, // FramePassRecorder::drawDepthCopy
             { cbname::kRootConstants, 44, "engine/shaders/post/layer_bake.hlsl" }, // TextureLayerBakeConstants
-            { cbname::kRootConstants, 4, "engine/shaders/sprite/canvas_marker.hlsl" }, // CanvasMarkerProjection
+            { cbname::kRootConstants, 4, "engine/shaders/sprite/canvas_marker.hlsl" }, // CanvasRenderer::MarkerProjection
             { cbname::kRootConstants, 4, "engine/shaders/effects/vfx_particle_sort.hlsl" }, // VFXGPUSimulation::recordSort
             { cbname::kRootConstants, 4, "engine/shaders/effects/vfx_mesh_instance.hlsl" }, // VFXGPUSimulation::recordMeshInstances
             { cbname::kRootConstants, 36, "editor/shaders/imgui.hlsl" }, // ImGuiRenderer

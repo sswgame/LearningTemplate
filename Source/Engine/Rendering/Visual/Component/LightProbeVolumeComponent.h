@@ -22,20 +22,6 @@ namespace sw
 {
     struct SceneVoxelizeInput;
 
-    /** @brief 실시간 볼륨의 복셀 장면을 모은 때의 세대 묶음입니다. 하나라도 지금과 다르면 그 사이 바뀐 메시 칸을 다시 모은다. */
-    struct RealtimeVoxelSceneVersion
-    {
-        uint64 _primitiveSetGeneration{ 0 };  ///< `PrimitiveRegistry::getSetGeneration`
-        uint64 _meshChangeGeneration{ 0 };    ///< `PrimitiveRegistry::getMeshChangeGeneration`
-        uint64 _materialValueGeneration{ 0 }; ///< `MaterialCache::getRenderValueLog` 의 세대(머티리얼 캐시가 없으면 0)
-
-        bool operator==( const RealtimeVoxelSceneVersion& other ) const
-        {
-            return _primitiveSetGeneration == other._primitiveSetGeneration && _meshChangeGeneration == other._meshChangeGeneration &&
-                   _materialValueGeneration == other._materialValueGeneration;
-        }
-    };
-
     /**
      * @class LightProbeVolumeComponent
      * @brief 축 정렬 상자(모양 `_volume`, 중심은 이 컴포넌트의 월드 위치) 안의 균일 프로브 격자입니다. 유니티 Adaptive Probe Volume, 언리얼 Volumetric Lightmap 의 자리입니다.
@@ -48,6 +34,20 @@ namespace sw
     class SW_API LightProbeVolumeComponent : public SceneComponent
     {
     public:
+        /** @brief 실시간 볼륨의 복셀 장면을 모은 때의 세대 묶음입니다. 하나라도 지금과 다르면 그 사이 바뀐 메시 칸을 다시 모은다. */
+        struct RealtimeVoxelSceneVersion
+        {
+            uint64 _primitiveSetGeneration{ 0 };  ///< `PrimitiveRegistry::getSetGeneration`
+            uint64 _meshChangeGeneration{ 0 };    ///< `PrimitiveRegistry::getMeshChangeGeneration`
+            uint64 _materialValueGeneration{ 0 }; ///< `MaterialCache::getRenderValueLog` 의 세대(머티리얼 캐시가 없으면 0)
+
+            bool operator==( const RealtimeVoxelSceneVersion& other ) const
+            {
+                return _primitiveSetGeneration == other._primitiveSetGeneration && _meshChangeGeneration == other._meshChangeGeneration &&
+                       _materialValueGeneration == other._materialValueGeneration;
+            }
+        };
+
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( LightProbeVolumeComponent );
 

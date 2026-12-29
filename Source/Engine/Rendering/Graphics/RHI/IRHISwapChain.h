@@ -19,7 +19,7 @@ namespace sw
 {
     /**
      * @class IRHISwapChain
-     * @brief 창 하나의 스왑체인입니다. 백엔드마다 구현이 하나씩입니다(`D3D11RHISwapChain` · `D3D12RHISwapChain` · `VulkanRHISwapChain` · `OpenGLRHISwapChain`).
+     * @brief 창 하나의 스왑체인입니다. 백엔드마다 구현이 하나씩입니다(`D3D11RHISwapChain` · `D3D12RHISwapChain` · `VulkanRHISwapChain` · `OpenGLRHIDevice::SwapChain`).
      */
     class IRHISwapChain
     {

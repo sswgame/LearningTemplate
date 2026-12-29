@@ -348,7 +348,7 @@ namespace sw
         return gradientColor * _intensity;
     }
 
-    SkyCloudLighting SkyGradient::computeCloudLighting() const
+    SkyGradient::CloudLighting SkyGradient::computeCloudLighting() const
     {
         // 반구의 입체각은 높이(y)에 고르다 — 높이 구간마다 가운데 높이의 방위를 고르게 본다. 대기 모드의 방향 하나는 산란 적분 하나라 적은 수로 둔다.
         constexpr uint32  kRingCount    = 2;
@@ -366,8 +366,8 @@ namespace sw
                 sum                 = sum + evaluateRadiance( float3{ radius * MathUtil::cos( angle ), height, radius * MathUtil::sin( angle ) } );
             }
         }
-        const float32    openSky = 1.0f - MathUtil::saturate( _clouds._coverage ) * MathUtil::saturate( _clouds._opacity );
-        SkyCloudLighting lighting{};
+        const float32 openSky = 1.0f - MathUtil::saturate( _clouds._coverage ) * MathUtil::saturate( _clouds._opacity );
+        CloudLighting lighting{};
         lighting._sky    = sum * ( kHemisphere / static_cast<float32>( kRingCount * kAzimuthCount ) );
         lighting._ground = evaluateRadiance( float3{ 0.0f, -1.0f, 0.0f } ) * ( kHemisphere * openSky * _clouds._groundLight );
         return lighting;

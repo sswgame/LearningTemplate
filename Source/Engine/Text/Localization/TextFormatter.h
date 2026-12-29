@@ -36,19 +36,6 @@ namespace sw
         DateTime,
     };
 
-    /** @brief 이름 붙은 인자 하나입니다. */
-    struct TextArgument
-    {
-        string           _name;
-        string           _text;
-        TextDateTime     _dateTime{};
-        float64          _decimal{ 0.0 };
-        int64            _integer{ 0 };
-        uint8            _minFraction{ 0 }; ///< 소수 인자가 보일 소수 자리 수의 아래 · 위(언리얼 `FNumberFormattingOptions` 의 Minimum/MaximumFractionalDigits). 기본은 0 ~ 3
-        uint8            _maxFraction{ 3 };
-        TextArgumentType _type{ TextArgumentType::Text };
-    };
-
     /**
      * @class TextArgumentList
      * @brief 포맷 인자 목록입니다. `TextArgumentList().addText( "name", "Bob" ).addInteger( "count", 3 )` 처럼 잇습니다.
@@ -57,6 +44,19 @@ namespace sw
     class SW_API TextArgumentList
     {
     public:
+        /** @brief 이름 붙은 인자 하나입니다. */
+        struct Argument
+        {
+            string           _name;
+            string           _text;
+            TextDateTime     _dateTime{};
+            float64          _decimal{ 0.0 };
+            int64            _integer{ 0 };
+            uint8            _minFraction{ 0 }; ///< 소수 인자가 보일 소수 자리 수의 아래 · 위(언리얼 `FNumberFormattingOptions` 의 Minimum/MaximumFractionalDigits). 기본은 0 ~ 3
+            uint8            _maxFraction{ 3 };
+            TextArgumentType _type{ TextArgumentType::Text };
+        };
+
         TextArgumentList& addText( string_view name, string_view value );
         TextArgumentList& addInteger( string_view name, int64 value );
         TextArgumentList& addDecimal( string_view name, float64 value );
@@ -69,14 +69,14 @@ namespace sw
         TextArgumentList& addUnixTime( string_view name, int64 unixMilliseconds, const TimeZoneInfo& zone );
 
         /** @brief 그 이름의 인자입니다(없으면 nullptr). */
-        const TextArgument* findArgument( string_view name ) const;
+        const Argument* findArgument( string_view name ) const;
 
     private:
-        TextArgument&     getOrCreateArgument( string_view name );
+        Argument&         getOrCreateArgument( string_view name );
         TextArgumentList& addDateTime( string_view name, const TextDateTime& value );
 
     private:
-        vector<TextArgument> _listArgument;
+        vector<Argument> _listArgument;
     };
 
     /** @brief 패턴의 텍스트 조각(구문이 아닌 부분)을 바꾸는 함수입니다. 조각은 따옴표가 포함된 원문 그대로이고, 반환값이 그 위치에 들어갑니다. */

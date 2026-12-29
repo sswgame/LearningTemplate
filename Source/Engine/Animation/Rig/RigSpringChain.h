@@ -52,20 +52,6 @@ namespace sw
     };
 
     /**
-     * @brief 입자 하나(루트 다음 본)의 물성입니다. 사슬 값(`RigSpringSettings`)을 이 입자에서만 바꿉니다 — VRM 스프링 본은 관절마다 값이 다르다.
-     * @details 입자 i 는 본 i 의 위치이고 본 i − 1 을 돌린다. VRM 관절 j(본 j, 끝은 본 j + 1)의 값이 입자 j + 1 의 값이다.
-     *          파일 칸(`<joints><item …/>`)은 `RigSpringJointParams` 이고, 적지 않은 칸은 사슬 값으로 채운다.
-     */
-    struct RigSpringParticleSettings
-    {
-        float3  _gravity{};         ///< 월드 가속도(m/s²)다. 사슬이 중력을 덮어쓰지 않으면 월드 중력 × 배율이 더해진다(`RigSpringChain::simulate`).
-        float32 _stiffness{ 0.1f }; ///< 애니메이션 자세 쪽으로 당기는 비율(0..1)이다.
-        float32 _axisPull{ 0.0f };  ///< 부모에서 애니메이션 방향으로 미는 속도(m/s)다 — VRM stiffness 와 같은 항(three-vrm `boneAxis × stiffness × delta`).
-        float32 _damping{ 0.1f };   ///< 스텝마다 잃는 속도 비율(0..1)이다.
-        float32 _radius{ 0.02f };   ///< 입자 반지름(충돌)이다.
-    };
-
-    /**
      * @brief 스프링 사슬의 물성입니다.
      * @details PROPERTY 칸은 리그 데이터 `SpringChain` 노드의 키 · 기본값 · 범위의 정본이다. 지글 노드는 묶음 값으로 직접 채운다(`RigJiggleNode::makeSettings`).
      */
@@ -73,6 +59,19 @@ namespace sw
     struct SW_API RigSpringSettings
     {
         REFLECT_BODY();
+        /**
+         * @brief 입자 하나(루트 다음 본)의 물성입니다. 사슬 값(`RigSpringSettings`)을 이 입자에서만 바꿉니다 — VRM 스프링 본은 관절마다 값이 다르다.
+         * @details 입자 i 는 본 i 의 위치이고 본 i − 1 을 돌린다. VRM 관절 j(본 j, 끝은 본 j + 1)의 값이 입자 j + 1 의 값이다.
+         *          파일 칸(`<joints><item …/>`)은 `RigSpringJointParams` 이고, 적지 않은 칸은 사슬 값으로 채운다.
+         */
+        struct ParticleSettings
+        {
+            float3  _gravity{};         ///< 월드 가속도(m/s²)다. 사슬이 중력을 덮어쓰지 않으면 월드 중력 × 배율이 더해진다(`RigSpringChain::simulate`).
+            float32 _stiffness{ 0.1f }; ///< 애니메이션 자세 쪽으로 당기는 비율(0..1)이다.
+            float32 _axisPull{ 0.0f };  ///< 부모에서 애니메이션 방향으로 미는 속도(m/s)다 — VRM stiffness 와 같은 항(three-vrm `boneAxis × stiffness × delta`).
+            float32 _damping{ 0.1f };   ///< 스텝마다 잃는 속도 비율(0..1)이다.
+            float32 _radius{ 0.02f };   ///< 입자 반지름(충돌)이다.
+        };
 
         float3 _gravityOverride{}; ///< `_bUseGravityOverride` 일 때 쓰는 월드 가속도(m/s²)다. 리그 데이터의 값은 `RigSpringChainParams::_gravity` 다.
         PROPERTY( Name = "gravity_scale" )
@@ -97,7 +96,7 @@ namespace sw
          * @brief 입자마다의 물성입니다(리그 데이터의 "joints"). 비면 모든 입자가 위 사슬 값이고, 있으면 길이가 본 수 − 1 이며 [k] 가 입자 k + 1 이다.
          * @details 입자 값의 중력은 `_bUseGravityOverride` 일 때 덮어쓰기, 아니면 월드 중력 × 배율 위에 더한다.
          */
-        vector<RigSpringParticleSettings> _listParticle;
+        vector<ParticleSettings> _listParticle;
     };
 
     /**

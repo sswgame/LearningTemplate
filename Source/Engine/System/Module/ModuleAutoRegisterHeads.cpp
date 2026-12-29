@@ -46,8 +46,8 @@ namespace sw
             return engine::EngineScopeUtil::getSubsystem<ModuleRegistrationHostSubsystem>();
         }
 
-        /** @brief 모듈 단계 알림을 보내는 유일한 자리입니다(`ModulePhasePublishKey` 를 여기서만 낸다). */
-        struct ModulePhasePublisher : private PassKeyAccess<ModulePhasePublishKey>
+        /** @brief 모듈 단계 알림을 보내는 유일한 자리입니다(`ModuleRegistrationHostSubsystem::PhasePublishKey` 를 여기서만 낸다). */
+        struct ModulePhasePublisher : private PassKeyAccess<ModuleRegistrationHostSubsystem::PhasePublishKey>
         {
             static void publish( ModulePhase phase, string_view moduleName ) { getRegistrationHost().publishModulePhase( makeKey(), phase, moduleName ); }
         };

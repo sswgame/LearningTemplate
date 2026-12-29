@@ -79,7 +79,7 @@ SW_TEST_CASE( ServerKitDependenciesTest, MissingRequiredInterfaceFailsStartup )
     locator._pScope               = &kits;
     const expected<void> verified = TestServerKits::validateRequiredKits( &locator );
     SW_REQUIRE_FALSE( verified.has_value() );
-    SW_EXPECT_TRUE( verified.error().type() == ErrorType::NotFound );
+    SW_EXPECT_TRUE( verified.error().type() == Error::Type::NotFound );
     SW_EXPECT_EQUAL( verified.error().detail(), string_view( "test.base" ) );
     SW_EXPECT_FALSE( TestServerKits::resolve( &locator ).has_value() );
 }

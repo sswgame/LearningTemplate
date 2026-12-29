@@ -25,7 +25,7 @@ namespace sw
     {
     public:
         /** @brief 디바이스의 프레임 스트림 (리스트, 기록 상태) 쌍에 기록하는 컨텍스트입니다. */
-        D3D12RHICommandContext( D3D12RHIDevice* pDevice, ID3D12GraphicsCommandList4* pCmdList, D3D12RecordingState* pState )
+        D3D12RHICommandContext( D3D12RHIDevice* pDevice, ID3D12GraphicsCommandList4* pCmdList, D3D12RHIDevice::RecordingState* pState )
             : _pDevice{ pDevice }
             , _pCommandList{ pCmdList }
             , _pState{ pState }
@@ -59,7 +59,7 @@ namespace sw
          */
         void detachFromDevice();
 
-        /** @brief 새 네이티브 리스트에 기록을 시작합니다 — 걸린 것이 없다(`D3D12RecordingState` 를 되돌리는 자리와 짝이다). */
+        /** @brief 새 네이티브 리스트에 기록을 시작합니다 — 걸린 것이 없다(`D3D12RHIDevice::RecordingState` 를 되돌리는 자리와 짝이다). */
         void beginRecording() { resetBindings(); }
         /** @brief 이 컨텍스트가 기록 중인 네이티브 커맨드 리스트를 반환합니다. */
         ID3D12GraphicsCommandList4* getNativeCommandList() const { return _pCommandList; }
@@ -147,20 +147,20 @@ namespace sw
         /**
          * @brief 명령을 기록할 네이티브 리스트를 반환합니다. 부르는 것 자체가 "이 리스트에 뭔가 적었다" 는 표시입니다.
          * @details 모든 기록 호출이 이 함수를 지납니다(`_pCommandList` 직접 접근은 `hasNativeStream` · 루트 상태 바인딩 · PIX 표지뿐입니다). 프레임 스트림
-         *          조각이 비어 있는지를 디바이스가 이 표시로 압니다. 빈 조각은 잘라 내보내지 않습니다(D3D12RecordingState).
+         *          조각이 비어 있는지를 디바이스가 이 표시로 압니다. 빈 조각은 잘라 내보내지 않습니다(D3D12RHIDevice::RecordingState).
          */
         ID3D12GraphicsCommandList4* commandListForRecord();
 
     private:
-        D3D12RHIDevice*                _pDevice;
-        ID3D12GraphicsCommandList4*    _pCommandList;
-        D3D12RecordingState*           _pState;
-        vector<D3D12_RESOURCE_BARRIER> _listBarrierScratch; ///< 텍스처 전이 배리어를 모으는 임시 목록(이 리스트의 기록 스레드만 쓴다)
-        D3D12_COMMAND_LIST_TYPE        _type;               ///< 리스트가 쌍을 바꿀 때 같은 종류의 풀에서 빌린다
-        D3D12CommandListEntry          _entry;              ///< 리스트 전용 커맨드 리스트와 얼로케이터(프레임 스트림은 비어 있다)
-        D3D12RecordingState            _ownState;           ///< 리스트의 기록 상태(`_pState` 가 가리킨다. 프레임 스트림은 디바이스의 것을 쓴다)
-        uint8                          _bCommandList : 1;   ///< `createCommandList` 가 만든 리스트다(거짓이면 프레임 스트림)
-        uint8                          _bEntryDirty  : 1;   ///< 지금 쌍에 이미 기록했다(다음 begin 때 바꾼다)
+        D3D12RHIDevice*                  _pDevice;
+        ID3D12GraphicsCommandList4*      _pCommandList;
+        D3D12RHIDevice::RecordingState*  _pState;
+        vector<D3D12_RESOURCE_BARRIER>   _listBarrierScratch; ///< 텍스처 전이 배리어를 모으는 임시 목록(이 리스트의 기록 스레드만 쓴다)
+        D3D12_COMMAND_LIST_TYPE          _type;               ///< 리스트가 쌍을 바꿀 때 같은 종류의 풀에서 빌린다
+        D3D12RHIDevice::CommandListEntry _entry;              ///< 리스트 전용 커맨드 리스트와 얼로케이터(프레임 스트림은 비어 있다)
+        D3D12RHIDevice::RecordingState   _ownState;           ///< 리스트의 기록 상태(`_pState` 가 가리킨다. 프레임 스트림은 디바이스의 것을 쓴다)
+        uint8                            _bCommandList : 1;   ///< `createCommandList` 가 만든 리스트다(거짓이면 프레임 스트림)
+        uint8                            _bEntryDirty  : 1;   ///< 지금 쌍에 이미 기록했다(다음 begin 때 바꾼다)
     };
 } // namespace sw
 #endif

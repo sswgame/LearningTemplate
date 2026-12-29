@@ -192,7 +192,10 @@ SW_TEST_CASE( AnimationClipBytesTest, UnsortedCurveKeyTimesAreRefused )
     SW_REQUIRE_TRUE( source.readFromBytes( good.data(), good.size(), "good" ) );
     AnimationClipCurve curve;
     curve._name    = hashed_string( "Unsorted" );
-    curve._listKey = { AnimationClipCurveKey{ 0.5f, 0.0f }, AnimationClipCurveKey{ 1.0f, 1.0f } };
+    curve._listKey = {
+        AnimationClipCurve::Key{0.5f, 0.0f},
+        AnimationClipCurve::Key{1.0f, 1.0f}
+    };
     AnimationClip sorted;
     SW_REQUIRE_TRUE( sorted.readFromBytes( good.data(), good.size(), "good" ) );
     sorted.addCurve( curve );
@@ -200,7 +203,10 @@ SW_TEST_CASE( AnimationClipBytesTest, UnsortedCurveKeyTimesAreRefused )
     sorted.makeBytes( bytes );
     AnimationClip accepted;
     SW_REQUIRE_TRUE( accepted.readFromBytes( bytes.data(), bytes.size(), "sorted" ) ); // 대조: 오름차순은 받는다
-    curve._listKey = { AnimationClipCurveKey{ 1.0f, 0.0f }, AnimationClipCurveKey{ 0.5f, 1.0f } };
+    curve._listKey = {
+        AnimationClipCurve::Key{1.0f, 0.0f},
+        AnimationClipCurve::Key{0.5f, 1.0f}
+    };
     source.addCurve( curve );
     vector<uint8> unsortedBytes;
     source.makeBytes( unsortedBytes );

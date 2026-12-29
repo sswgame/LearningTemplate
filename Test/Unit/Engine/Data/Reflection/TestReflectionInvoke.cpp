@@ -34,7 +34,7 @@ namespace
     const sw::FunctionInfo* findInvokeDemoMethod( const sw::hashed_string& name )
     {
         const sw::TypeInfo* pType = sw::InvokeDemoSubject::StaticType();
-        return pType != nullptr ? pType->findMethod( name, sw::TypeScope::Own ) : nullptr;
+        return pType != nullptr ? pType->findMethod( name, sw::TypeInfo::Scope::Own ) : nullptr;
     }
 } // namespace
 
@@ -296,7 +296,7 @@ SW_TEST_CASE( ReflectionInvokeTest, MulticastDelegatePropertyIsReflectedAsEvent 
     SW_EXPECT_NOT_NULL( pEvent->_listParameter[1]._pType );
     SW_EXPECT_EQUAL( sw::string( "Events" ), pEvent->_metadata->getEditor()._category );
 
-    const sw::EventInfo* pDied = pType->findEvent( "_onDied", sw::TypeScope::Own );
+    const sw::EventInfo* pDied = pType->findEvent( "_onDied", sw::TypeInfo::Scope::Own );
     SW_REQUIRE_NOT_NULL( pDied );
     SW_EXPECT_EQUAL( 0u, pDied->getParameterCount() );
 

@@ -51,11 +51,11 @@ namespace sw
         };
     }
 
-    void WindowMonitor::appendModeResolutions( const vector<WindowMonitorMode>& listMode, const vector<uint64>& listModeID, bool bSwapAxes )
+    void WindowMonitor::appendModeResolutions( const vector<Mode>& listMode, const vector<uint64>& listModeID, bool bSwapAxes )
     {
         for ( const uint64 modeID : listModeID )
         {
-            for ( const WindowMonitorMode& mode : listMode )
+            for ( const Mode& mode : listMode )
             {
                 if ( mode._id == modeID )
                     _listResolution.push_back( bSwapAxes ? int2{ mode._size._y, mode._size._x } : mode._size );

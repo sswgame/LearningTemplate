@@ -61,7 +61,7 @@ namespace sw
             }
 
             /** @brief 단계 @p lodIndex 를 스키닝할 때 변형 풀이 쓰는 정점 수입니다(`GPUDeformPool::rebuildSkinInstanceRows` 와 같은 셈 — 단계 수를 넘으면 가장 거친 단계). */
-            static uint64 getLevelVertexCount( const MeshLODTable& levels, uint32 lodIndex )
+            static uint64 getLevelVertexCount( const MeshLODSubsystem::Table& levels, uint32 lodIndex )
             {
                 return levels._listVertexCount[MathUtil::min( static_cast<size_t>( lodIndex ), levels._listVertexCount.size() - 1 )];
             }
@@ -75,9 +75,9 @@ namespace sw
     } // namespace
 
     // 고르기는 `FlushEnd` 에 워커에 넘겨 다음 프레임의 `FlushEnd` 본문 앞에서 적용한다. 일은 사본만 읽어 씬 접근 선언이 비어 있다.
-    SW_SCENE_SUBSYSTEM_WITH_FRAME_JOB( MeshLODSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataTypeSet{}, SceneDataTypeSet{}, SceneDataTypeSet{ SceneDataType::Structure, SceneDataType::Transform } ), FlushEnd, SceneFrameAccess{} )
+    SW_SCENE_SUBSYSTEM_WITH_FRAME_JOB( MeshLODSubsystem, FlushEnd, SceneFrameAccess::make( SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{ SceneDataType::Structure, SceneDataType::Transform } ), FlushEnd, SceneFrameAccess{} )
 
-    void MeshLODTable::assign( const Mesh& mesh )
+    void MeshLODSubsystem::Table::assign( const Mesh& mesh )
     {
         _listError.clear();
         _listVertexCount.clear();
@@ -89,7 +89,7 @@ namespace sw
         }
     }
 
-    uint32 MeshLODTable::selectLOD( float32 allowedError ) const
+    uint32 MeshLODSubsystem::Table::selectLOD( float32 allowedError ) const
     {
         return static_cast<uint32>( std::upper_bound( _listError.begin(), _listError.end(), allowedError ) - _listError.begin() );
     }
@@ -179,7 +179,7 @@ namespace sw
         update( GameSeconds{} ); // 모든 칸이 새 칸처럼 게임 스레드에서 바로 고르고 적용된다
     }
 
-    uint32 MeshLODSubsystem::selectNextLOD( const MeshLODTable& levels, float32 allowedError, uint32 currentLOD, float32 refineHysteresis )
+    uint32 MeshLODSubsystem::selectNextLOD( const Table& levels, float32 allowedError, uint32 currentLOD, float32 refineHysteresis )
     {
         const uint32 strictLOD = levels.selectLOD( allowedError );
         if ( strictLOD >= currentLOD )
@@ -241,7 +241,7 @@ namespace sw
         // 뷰가 없으면 판정하지 않는다(아래 "no-views") — 수는 예전처럼 무한으로 적는다.
         const optional<float32>                  allowed      = computeAllowedError( component );
         const float32                            allowedError = allowed.has_value() ? *allowed : MathUtil::kMaxFloat;
-        const MeshLODTable                       levels{ *pMesh };
+        const Table                              levels{ *pMesh };
         StringBuilder<constant::buffer::kMax512> text;
         text.appendFormat( "LOD %#/%# screen %# allowed error %# errors [", component.getLODIndex(), pMesh->getLODCount(), computeScreenSize( component ), allowedError );
         for ( size_t lodIndex = 0; lodIndex < levels._listError.size(); ++lodIndex )

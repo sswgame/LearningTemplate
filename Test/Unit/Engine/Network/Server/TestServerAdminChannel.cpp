@@ -32,7 +32,7 @@ namespace
     public:
         ServiceHealthRegistry _health;
         ServerConfig          _config;
-        ServerAdminStatus     _status;
+        ServerAdminChannel::Status _status;
         ServerAdminChannel    _channel;
 
         static constexpr const utf8* kTokenEnvironment = "SW_TEST_ADMIN_CHANNEL_TOKEN_7F3D";
@@ -58,7 +58,7 @@ namespace
 
         [[nodiscard]] bool start()
         {
-            return _channel.start( _config, _health, SW_DELEGATE_LAMBDA( ServerAdminStatusDelegate, [this]()
+            return _channel.start( _config, _health, SW_DELEGATE_LAMBDA( ServerAdminChannel::StatusDelegate, [this]()
             { return _status; } ) );
         }
 
@@ -154,7 +154,7 @@ SW_TEST_CASE( ServerAdminChannelTest, StatusAndMaintenanceFollowTheServer )
     SW_EXPECT_TRUE( fixture.request( client, "maintenance on" ).has_value() );
     SW_EXPECT_FALSE( fixture.isReady() );
 
-    fixture._status = ServerAdminStatus{ 43, 1, true };
+    fixture._status = ServerAdminChannel::Status{ 43, 1, true };
     SW_EXPECT_FALSE( fixture.request( client, "maintenance off" ).has_value() );
     const DebugChannelReply draining = fixture.request( client, "status" );
     SW_REQUIRE_TRUE( draining.has_value() );

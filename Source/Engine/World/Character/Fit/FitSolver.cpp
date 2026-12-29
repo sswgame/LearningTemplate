@@ -77,7 +77,7 @@ namespace sw
                 }
             }
 
-            static float32 findMorphWeight( const FitInput& input, const hashed_string& morph )
+            static float32 findMorphWeight( const FitSolver::Input& input, const hashed_string& morph )
             {
                 if ( morph.empty() )
                     return 1.0f;
@@ -88,7 +88,7 @@ namespace sw
             static void rebuildMovedSurfaces( FitSolveState& state )
             {
                 vector<uint8> listLayerDirty( state._listLayerSurface.size(), SW_FALSE );
-                for ( FitPartState& part : state._listPart )
+                for ( FitSolveState::PartState& part : state._listPart )
                 {
                     if ( part._bMoved == SW_FALSE )
                         continue;
@@ -106,7 +106,7 @@ namespace sw
             /** @brief 부품마다 변위 누적을 비웁니다(반복의 시작). */
             static void clearDisplacements( FitSolveState& state )
             {
-                for ( FitPartState& part : state._listPart )
+                for ( FitSolveState::PartState& part : state._listPart )
                 {
                     std::fill( part._listDisplacement.begin(), part._listDisplacement.end(), float3::Zero );
                     std::fill( part._listDisplacementCount.begin(), part._listDisplacementCount.end(), 0u );
@@ -117,7 +117,7 @@ namespace sw
             [[nodiscard]] static bool applyDisplacements( FitSolveState& state )
             {
                 bool bAnyMoved = false;
-                for ( FitPartState& part : state._listPart )
+                for ( FitSolveState::PartState& part : state._listPart )
                 {
                     for ( size_t vertex = 0; vertex < part._listPosition.size(); ++vertex )
                     {
@@ -136,9 +136,9 @@ namespace sw
             }
 
             /** @brief 손 보정 조각을 체형 모프 가중치만큼 적용합니다. */
-            static void applyCorrectives( const FitInput& input, FitSolveState& state )
+            static void applyCorrectives( const FitSolver::Input& input, FitSolveState& state )
             {
-                for ( FitPartState& part : state._listPart )
+                for ( FitSolveState::PartState& part : state._listPart )
                 {
                     for ( const FitCorrectiveDef& corrective : part._pInput->_pFitData->getCorrectives() )
                     {
@@ -177,7 +177,7 @@ namespace sw
                     {
                         if ( isInnerOuterPair( state, inner, outer ) == false )
                             continue;
-                        FitPartState&             innerPart = state._listPart[inner];
+                        FitSolveState::PartState& innerPart = state._listPart[inner];
                         const AppearanceGeometry& geometry  = *innerPart._pInput->_pGeometry;
                         for ( uint32 triangle = 0; triangle < geometry.getTriangleCount(); ++triangle )
                         {
@@ -198,7 +198,7 @@ namespace sw
              * @brief 부품 하나의 결과를 만듭니다(정점 영역 표는 결과로 옮긴다). 숨김 영역(작가의 마스크 — 덮임 거리 밖의 헐렁한 옷 밑도 지운다)이거나 덮인 삼각형을 지우되, 남는 삼각형과 정점을 나누면 남깁니다(경계 한 겹).
              * @details 언리얼 Mutable 의 마스크 · 메시 클립과 같은 자리다. 경계 한 겹은 옷 끝과 영역 경계가 정확히 맞지 않는 손목 · 목둘레의 틈을 막고, 피팅이 바깥 겹을 그 바깥으로 밀어 뚫고 나오지 않는다.
              */
-            static void extractPartResult( FitPartState& part, FitPartResult& outResult )
+            static void extractPartResult( FitSolveState::PartState& part, FitPartResult& outResult )
             {
                 const AppearanceGeometry& geometry = *part._pInput->_pGeometry;
                 outResult._name                    = part._pInput->_name;
@@ -282,7 +282,7 @@ namespace sw
 
     void FitSolveState::addDisplacement( uint32 part, uint32 vertex, const float3& displacement )
     {
-        FitPartState& partState = _listPart[part];
+        PartState& partState = _listPart[part];
         partState._listDisplacement[vertex] += displacement;
         ++partState._listDisplacementCount[vertex];
     }
@@ -293,17 +293,17 @@ namespace sw
         _operatorRegistry.registerDefaultOperators();
     }
 
-    bool FitSolver::prepareState( const FitTables& tables, const FitInput& input, FitSolveState& outState, FitReport& outReport ) const
+    bool FitSolver::prepareState( const FitTables& tables, const Input& input, FitSolveState& outState, FitReport& outReport ) const
     {
         bool bValid = true;
         outState._listPart.resize( input._listPart.size() );
         vector<hashed_string> listLayerName;
         for ( uint32 partIndex = 0; partIndex < input._listPart.size(); ++partIndex )
         {
-            const FitPartInput& partInput = input._listPart[partIndex];
-            FitPartState&       part      = outState._listPart[partIndex];
-            part._pInput                  = &partInput;
-            const bool bInvalidPartInput  = partInput._pGeometry == nullptr || partInput._pFitData == nullptr || partInput._pGeometry->isValid() == false;
+            const FitPartInput&       partInput = input._listPart[partIndex];
+            FitSolveState::PartState& part      = outState._listPart[partIndex];
+            part._pInput                        = &partInput;
+            const bool bInvalidPartInput        = partInput._pGeometry == nullptr || partInput._pFitData == nullptr || partInput._pGeometry->isValid() == false;
             if ( bInvalidPartInput )
             {
                 StringBuilder<constant::buffer::kMax256> builder;
@@ -350,7 +350,7 @@ namespace sw
         {
             // 부품마다 입력 · 결과 칸이 따로라 나눠 돌린다(표 · 바인드 본은 읽기만 한다).
             SW_PROFILE_SCOPE( "Fit.prepare.regions" );
-            EngineThreadAccess::parallelFor( span<FitPartState>( outState._listPart ), ParallelSchedule::serialBelow( 2 ), [&tables, &input]( uint32 /*partIndex*/, FitPartState& part )
+            EngineThreadAccess::parallelFor( span<FitSolveState::PartState>( outState._listPart ), ParallelSchedule::serialBelow( 2 ), [&tables, &input]( uint32 /*partIndex*/, FitSolveState::PartState& part )
             { tables.assignRegions( *part._pInput->_pGeometry, *input._pBindBones, part._listVertexRegion ); } );
         }
 
@@ -358,9 +358,9 @@ namespace sw
         outState._listLayerSurface.resize( listLayerName.size() );
         for ( uint32 partIndex = 0; partIndex < outState._listPart.size(); ++partIndex )
         {
-            FitPartState& part = outState._listPart[partIndex];
-            part._surfaceIndex = outState._listLayerSurface[part._layerIndex].addSurface( static_cast<uint16>( partIndex ), part._listPosition,
-                                                                                          part._pInput->_pGeometry->_listIndex );
+            FitSolveState::PartState& part = outState._listPart[partIndex];
+            part._surfaceIndex             = outState._listLayerSurface[part._layerIndex].addSurface( static_cast<uint16>( partIndex ), part._listPosition,
+                                                                                                      part._pInput->_pGeometry->_listIndex );
         }
         SW_PROFILE_SCOPE( "Fit.prepare.bvh" );
         EngineThreadAccess::parallelFor( span<SurfaceBVH>( outState._listLayerSurface ), ParallelSchedule::serialBelow( 2 ), []( uint32 /*layerIndex*/, SurfaceBVH& surface )
@@ -384,7 +384,7 @@ namespace sw
                     const IFitOperator* pOperator = _operatorRegistry.findOperator( pInteraction->_operator );
                     if ( pOperator == nullptr || pOperator->getPhase() != phase )
                         continue;
-                    FitPairContext pair;
+                    IFitOperator::PairContext pair;
                     pair._pInteraction = pInteraction;
                     pair._innerPart    = inner;
                     pair._outerPart    = outer;
@@ -395,7 +395,7 @@ namespace sw
     }
 
     // 변형 → 보정 → 덮임 → 검증 → 결과의 순서가 곧 의미인 단계 본문이다. 단계마다 하는 일은 FitSolverInternal 의 함수로 뺐다.
-    bool FitSolver::solve( const FitTables& tables, const FitInput& input, FitResult& outResult ) const
+    bool FitSolver::solve( const FitTables& tables, const Input& input, FitResult& outResult ) const
     {
         outResult._listPart.clear();
         outResult._report = FitReport{};

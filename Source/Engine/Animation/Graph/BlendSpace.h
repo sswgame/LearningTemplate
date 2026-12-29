@@ -12,16 +12,6 @@
 namespace sw
 {
     /**
-     * @struct BlendSpaceSample
-     * @brief 표본 하나입니다. 파라미터 공간의 위치와 그 위치에서 재생할 클립 이름을 가집니다.
-     */
-    struct BlendSpaceSample
-    {
-        float2        _position{ 0.0f, 0.0f }; /**< 파라미터 공간의 위치입니다. 1D 면 x 만 씁니다. */
-        hashed_string _clipName;               /**< 이 표본이 재생할 클립(상태) 이름입니다. */
-    };
-
-    /**
      * @struct BlendSpaceTriangle
      * @brief 2D 표본 삼각분할의 삼각형 하나입니다. 꼭짓점은 표본 번호입니다.
      */
@@ -48,6 +38,16 @@ namespace sw
     class SW_API BlendSpace
     {
     public:
+        /**
+         * @struct Sample
+         * @brief 표본 하나입니다. 파라미터 공간의 위치와 그 위치에서 재생할 클립 이름을 가집니다.
+         */
+        struct Sample
+        {
+            float2        _position{ 0.0f, 0.0f }; /**< 파라미터 공간의 위치입니다. 1D 면 x 만 씁니다. */
+            hashed_string _clipName;               /**< 이 표본이 재생할 클립(상태) 이름입니다. */
+        };
+
         /** @brief 표본 수 상한입니다. 넘으면 `assign` 이 거절하고 그래프 로드가 오류로 멈춥니다. */
         static constexpr uint32 kMaxSampleCount = 128;
 
@@ -57,7 +57,7 @@ namespace sw
          * @brief 축 수(1 또는 2, 그 밖은 1) · 축 범위(1D 면 y 는 보지 않음) · 표본을 한 번에 정하고 2D 삼각분할을 한 번 굽습니다. 1D 면 표본을 x 오름차순으로 둡니다.
          * @details 표본이 `kMaxSampleCount` 를 넘으면 false 이고 비운 채로 둡니다. 표본을 하나씩 받지 않는다(받을 때마다 다시 구우면 읽기가 O(n⁴) 다).
          */
-        [[nodiscard]] bool assign( uint32 axisCount, const float2& minimum, const float2& maximum, vector<BlendSpaceSample> listSample );
+        [[nodiscard]] bool assign( uint32 axisCount, const float2& minimum, const float2& maximum, vector<Sample> listSample );
         /** @brief 축 수입니다. */
         uint32 getAxisCount() const { return _axisCount; }
         /** @brief 축 최솟값입니다. */
@@ -69,7 +69,7 @@ namespace sw
         /** @brief 표본 개수입니다. */
         uint32 getSampleCount() const { return static_cast<uint32>( _listSample.size() ); }
         /** @brief 표본 목록입니다. 1D 면 x 오름차순입니다. */
-        const vector<BlendSpaceSample>& getSamples() const { return _listSample; }
+        const vector<Sample>& getSamples() const { return _listSample; }
         /** @brief 2D 표본이 넓이를 이뤄 삼각형이 하나라도 있는지입니다. 표본이 둘 이상인 2D 는 이것이 참이어야 한다(그래프 로드가 막는다). */
         bool hasArea() const { return _listTriangle.empty() == false; }
         /** @brief 두 표본이 정규화 격자에서 같은 자리인지입니다(1D 는 x 만). 겹친 표본은 늘 가중치 0 이라 그래프 로드가 막는다. */
@@ -103,7 +103,7 @@ namespace sw
         void clear();
 
     private:
-        vector<BlendSpaceSample>   _listSample;
+        vector<Sample>             _listSample;
         vector<float2>             _listNormalized; /**< `_listSample` 위치를 축 범위로 정규화한 값입니다(`assign` 이 한 번 구해 프레임마다 나눗셈을 되풀이하지 않는다). */
         vector<BlendSpaceTriangle> _listTriangle;   /**< 2D 들로네 삼각분할입니다. */
         float2                     _axisMinimum;    /**< 축 최솟값(에셋 "min_x" · "min_y")입니다. */

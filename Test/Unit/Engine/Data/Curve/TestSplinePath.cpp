@@ -80,7 +80,7 @@ SW_TEST_CASE( SplinePathTest, RefusesHugeTablesAndNonFiniteInput )
 
     SW_REQUIRE_TRUE( path.initialize( Util::makeSquare(), SplineType::Linear, false, 4 ) );
     Util::expectPoint( float3{}, SplinePathTestAccess::evaluate( path, std::numeric_limits<float32>::quiet_NaN() ) ); // 처음으로 본다
-    vector<SplineSample> listSample;
+    vector<SplinePath::Sample> listSample;
     path.sampleUniform( 1.0e-6f, listSample ); // 30 m ÷ 1 µm 는 상한을 넘는다
     SW_EXPECT_TRUE( listSample.empty() );
     path.sampleUniform( std::numeric_limits<float32>::quiet_NaN(), listSample );
@@ -96,7 +96,7 @@ SW_TEST_CASE( SplinePathTest, LinearOpenClampsAndMeasuresTheLength )
     SW_EXPECT_EQUAL( 3, SplinePathTestAccess::getSegmentCount( path ) );
     SW_EXPECT_NEAR( 30.0f, path.getLength(), 1.0e-3f );
 
-    const SplineSample corner = path.sampleAtDistance( 15.0f );
+    const SplinePath::Sample corner = path.sampleAtDistance( 15.0f );
     Util::expectPoint( float3{ 10.0f, 0.0f, 5.0f }, corner._position );
     Util::expectPoint( float3{ 0.0f, 0.0f, 1.0f }, corner._tangent );
     SW_EXPECT_NEAR( 15.0f, corner._distance, 1.0e-3f );
@@ -175,18 +175,18 @@ SW_TEST_CASE( SplinePathTest, FindClosestProjectsOntoTheCurve )
 {
     SplinePath path;
     SW_REQUIRE_TRUE( path.initialize( Util::makeSquare(), SplineType::Linear, false, 4 ) );
-    const SplineSample side = path.findClosest( float3{ 4.0f, 3.0f, -2.0f } );
+    const SplinePath::Sample side = path.findClosest( float3{ 4.0f, 3.0f, -2.0f } );
     Util::expectPoint( float3{ 4.0f, 0.0f, 0.0f }, side._position );
     SW_EXPECT_NEAR( 4.0f, side._distance, 1.0e-3f );
     Util::expectPoint( float3{ 1.0f, 0.0f, 0.0f }, side._tangent );
 
-    const SplineSample end = path.findClosest( float3{ -5.0f, 0.0f, 20.0f } ); // 끝을 넘은 점은 끝점이다
+    const SplinePath::Sample end = path.findClosest( float3{ -5.0f, 0.0f, 20.0f } ); // 끝을 넘은 점은 끝점이다
     Util::expectPoint( float3{ 0.0f, 0.0f, 10.0f }, end._position );
     SW_EXPECT_NEAR( 30.0f, end._distance, 1.0e-3f );
 
     SplinePath closed;
     SW_REQUIRE_TRUE( closed.initialize( Util::makeSquare(), SplineType::Linear, true, 2 ) );
-    const SplineSample closing = closed.findClosest( float3{ -1.0f, 0.0f, 5.0f } ); // 닫는 변에 있다
+    const SplinePath::Sample closing = closed.findClosest( float3{ -1.0f, 0.0f, 5.0f } ); // 닫는 변에 있다
     Util::expectPoint( float3{ 0.0f, 0.0f, 5.0f }, closing._position );
     SW_EXPECT_NEAR( 35.0f, closing._distance, 1.0e-3f );
 }
@@ -195,7 +195,7 @@ SW_TEST_CASE( SplinePathTest, SampleUniformKeepsTheEndOfAnOpenCurveOnly )
 {
     SplinePath path;
     SW_REQUIRE_TRUE( path.initialize( Util::makeSquare(), SplineType::Linear, false, 4 ) );
-    vector<SplineSample> listSample;
+    vector<SplinePath::Sample> listSample;
     path.sampleUniform( 7.0f, listSample );
     SW_REQUIRE_EQUAL( size_t( 6 ), listSample.size() ); // 0 7 14 21 28 + 끝 30
     SW_EXPECT_NEAR( 28.0f, listSample[4]._distance, 1.0e-3f );
@@ -220,11 +220,11 @@ SW_TEST_CASE( SplinePathTest, DegenerateCurveStaysFinite )
     SplinePath   path;
     SW_REQUIRE_TRUE( path.initialize( { point, point }, SplineType::Linear, false, 4 ) );
     SW_EXPECT_NEAR( 0.0f, path.getLength(), 0.0f );
-    const SplineSample sample = path.sampleAtDistance( 3.0f );
+    const SplinePath::Sample sample = path.sampleAtDistance( 3.0f );
     Util::expectPoint( point, sample._position );
     Util::expectPoint( float3{ 0.0f, 0.0f, 1.0f }, sample._tangent );
     Util::expectPoint( point, path.findClosest( float3{} )._position );
-    vector<SplineSample> listSample;
+    vector<SplinePath::Sample> listSample;
     path.sampleUniform( 1.0f, listSample );
     SW_EXPECT_TRUE( listSample.empty() );
 }

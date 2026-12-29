@@ -22,31 +22,17 @@ namespace sw
     class ISceneParallelFrameSystem;
     class StructuralChangeBuffer;
 
-    /** @brief 한 파도에서 워커로 보낼 프레임 시스템 하나입니다 — 구간 값을 함께 복사해 든다(같은 파도의 시스템이 시스템을 붙이면 시스템 목록이 옮겨진다). */
-    struct FrameSystemParallelEntry
-    {
-        ISceneParallelFrameSystem* _pSystem{};
-        ProfileScopeID             _scopeID; ///< 그 시스템의 `runOnAnyThread` 구간
-    };
-
-    /** @brief 파도의 순서 목록입니다. 호출처가 재사용해도 됩니다(`rebuild` 가 비우고 채운다). */
-    struct FrameSystemParallelPlan
-    {
-        vector<vector<uint32>> _listWave; ///< 파도마다 그 파도에 든 시스템 번호(입력 순서대로)
-        /** @brief 만드는 중 쓰는 칸 — 시스템마다 정해진 파도 번호입니다(프레임 사이에 용량을 둔다). */
-        vector<uint32> _listWaveOf;
-
-        /**
-         * @brief 접근 선언의 목록(붙인 순서)으로 파도 계획을 다시 채웁니다. 계획의 시스템 번호는 @p listAccess 의 번호입니다.
-         * @details 시스템 j 의 파도는 "앞 시스템 중 j 와 겹치는 것의 가장 늦은 파도 + 1" 이다. 겹침이 없으면 0.
-         */
-        SW_API void rebuild( span<const SceneFrameAccess> listAccess );
-    };
-
     /** @brief 붙인 순서를 지키는 프레임 시스템 목록입니다. 소유하고, 오브젝트보다 먼저 비운다(시스템이 컴포넌트를 가리킬 수 있다). */
     class SW_API SceneFrameSystemList
     {
     public:
+        /** @brief 한 파도에서 워커로 보낼 프레임 시스템 하나입니다 — 구간 값을 함께 복사해 든다(같은 파도의 시스템이 시스템을 붙이면 시스템 목록이 옮겨진다). */
+        struct ParallelEntry
+        {
+            ISceneParallelFrameSystem* _pSystem{};
+            ProfileScopeID             _scopeID; ///< 그 시스템의 `runOnAnyThread` 구간
+        };
+
         SceneFrameSystemList();
         ~SceneFrameSystemList();
         SceneFrameSystemList( const SceneFrameSystemList& )            = delete;
@@ -75,6 +61,20 @@ namespace sw
         void run( GameObjectManager& manager, StructuralChangeBuffer& commandBuffer, GameSeconds deltaTime );
 
     private:
+        /** @brief 파도의 순서 목록입니다. 호출처가 재사용해도 됩니다(`rebuild` 가 비우고 채운다). */
+        struct ParallelPlan
+        {
+            vector<vector<uint32>> _listWave; ///< 파도마다 그 파도에 든 시스템 번호(입력 순서대로)
+            /** @brief 만드는 중 쓰는 칸 — 시스템마다 정해진 파도 번호입니다(프레임 사이에 용량을 둔다). */
+            vector<uint32> _listWaveOf;
+
+            /**
+             * @brief 접근 선언의 목록(붙인 순서)으로 파도 계획을 다시 채웁니다. 계획의 시스템 번호는 @p listAccess 의 번호입니다.
+             * @details 시스템 j 의 파도는 "앞 시스템 중 j 와 겹치는 것의 가장 늦은 파도 + 1" 이다. 겹침이 없으면 0.
+             */
+            SW_API void rebuild( span<const SceneFrameAccess> listAccess );
+        };
+
         struct Entry
         {
             hashed_string                 _key;
@@ -87,9 +87,9 @@ namespace sw
 
     private:
         vector<Entry>                         _listEntry;
-        FrameSystemParallelPlan               _parallelPlan;    ///< 목록이 바뀐 뒤 첫 `run` 에서만 다시 만든다(선언은 늘 같은 답이다)
+        ParallelPlan                          _parallelPlan;    ///< 목록이 바뀐 뒤 첫 `run` 에서만 다시 만든다(선언은 늘 같은 답이다)
         vector<SceneFrameAccess>              _listAccess;      ///< 계획을 만든 접근 선언(칸 번호가 `_listEntry` 와 같다)
-        vector<FrameSystemParallelEntry>      _listParallelJob; ///< 한 파도의 워커 일 칸
+        vector<ParallelEntry>                 _listParallelJob; ///< 한 파도의 워커 일 칸
         vector<unique_ptr<ISceneFrameSystem>> _listRetired;     ///< 도는 중에 뗀 시스템(단계 끝에 놓는다)
         uint8                                 _bRunning   : 1;
         uint8                                 _bPlanDirty : 1; ///< 붙이기 · 떼기 · 비우기 · 빈 칸 걷기 뒤에 선다 — 다음 `run` 이 계획을 다시 만든다

@@ -135,7 +135,7 @@ SW_TEST_CASE( AssetComposerTest, ChainIsCollectedFromTheTop )
     source.add( "mid.xml", R"(<Mid _base="top.xml" />)" );
     source.add( "loop.xml", R"(<Mid _base="loop.xml" />)" );
 
-    vector<DataInheritanceLayer> listLayer;
+    vector<DataInheritance::Layer> listLayer;
     SW_REQUIRE_TRUE( DataInheritance::collectChain( R"(<Leaf _base="mid.xml" />)", "leaf", source, listLayer ) );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 3 ), listLayer.size() );
     SW_EXPECT_EQUAL( string( "top.xml" ), listLayer[0]._id );

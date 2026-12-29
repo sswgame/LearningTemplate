@@ -61,7 +61,7 @@ namespace sw
             {
             }
 
-            bool raycastSegment( const float3& from, const float3& to, uint32 layerMask, VFXCollisionHit& outHit ) const override
+            bool raycastSegment( const float3& from, const float3& to, uint32 layerMask, IVFXCollisionScene::Hit& outHit ) const override
             {
                 const float3  worldFrom = float3::transform( from, _world );
                 const float3  worldTo   = float3::transform( to, _world );

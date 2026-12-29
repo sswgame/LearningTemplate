@@ -113,10 +113,10 @@ namespace sw
         return MathUtil::clamp( scaled, 1.0f / kMaxDopplerRatio, kMaxDopplerRatio );
     }
 
-    AudioSpatialResult AudioSpatializer::combineListeners( const AudioSpatialResult* pResult, uint32 count, AudioListenerMixMode mode )
+    AudioSpatializer::SpatialResult AudioSpatializer::combineListeners( const SpatialResult* pResult, uint32 count, AudioListenerMixMode mode )
     {
         if ( pResult == nullptr || count == 0 )
-            return AudioSpatialResult{};
+            return SpatialResult{};
         uint32 loudest = 0;
         for ( uint32 index = 1; index < count; ++index )
         {
@@ -134,8 +134,8 @@ namespace sw
         bool    bAnyAudible   = false;
         for ( uint32 index = 0; index < count; ++index )
         {
-            const AudioSpatialResult& result = pResult[index];
-            const float32             power  = result._gain * result._gain;
+            const SpatialResult& result = pResult[index];
+            const float32        power  = result._gain * result._gain;
             powerSum += power;
             rightPowerSum += power * result._direction._right;
             frontPowerSum += power * result._direction._front;
@@ -146,8 +146,8 @@ namespace sw
                 bAnyAudible  = true;
             }
         }
-        AudioSpatialResult combined = pResult[loudest];
-        combined._gain              = MathUtil::min( MathUtil::sqrt( powerSum ), MathUtil::max( 1.0f, pResult[loudest]._gain ) );
+        SpatialResult combined = pResult[loudest];
+        combined._gain         = MathUtil::min( MathUtil::sqrt( powerSum ), MathUtil::max( 1.0f, pResult[loudest]._gain ) );
         if ( 0.0f < powerSum )
         {
             combined._direction._right = rightPowerSum / powerSum;
@@ -159,13 +159,13 @@ namespace sw
         return combined;
     }
 
-    AudioSpatialResult AudioSpatializer::compute( const AudioListenerState& listener, const AudioEmitterState& emitter, const AudioAttenuationDef& attenuation,
-                                                  const AudioOcclusionDef& occlusion )
+    AudioSpatializer::SpatialResult AudioSpatializer::compute( const AudioListenerState& listener, const AudioEmitterState& emitter, const AudioAttenuationDef& attenuation,
+                                                               const AudioOcclusionDef& occlusion )
     {
         // 소리가 문을 돌아 오면(회절) 방향과 거리는 겉보기 위치(리스너 쪽 문 방향, 길 전체 길이)로 정한다. 도플러는 에미터 자신의 움직임이다.
-        const bool         bRedirected = attenuation._bOcclusion && emitter._bRedirected;
-        const float3&      heardFrom   = bRedirected ? emitter._apparentPosition : emitter._position;
-        AudioSpatialResult result;
+        const bool    bRedirected = attenuation._bOcclusion && emitter._bRedirected;
+        const float3& heardFrom   = bRedirected ? emitter._apparentPosition : emitter._position;
+        SpatialResult result;
         result._distance = computeDistance( listener, heardFrom );
         result._gain     = attenuation.computeGain( result._distance );
         // 리스너 0.5 m 안(최소 거리가 더 작으면 그 절반 안)에서는 팬을 가운데로 모은다. 머리 옆을 지나가는 소리가 좌우로 튀지 않게 하려는 것이다.

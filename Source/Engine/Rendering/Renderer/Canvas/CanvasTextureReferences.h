@@ -22,18 +22,6 @@ namespace sw
     class RenderPSOCache;
     class Texture2D;
 
-    /** @brief 렌더 텍스처 대상 하나입니다. 빌린 텍스처와 마지막으로 그린 내용 번호, 텍스처를 가집니다(`CanvasRenderer::drawTargets` 가 그린 뒤 고친다). */
-    struct CanvasTargetReference
-    {
-        hashed_string    _path{};
-        TextureHandle    _load{};                  ///< 렌더 타깃 요청(참조를 쥔다 — 놓으면 캐시에 돌려준다). 실패해도 쥔다(캐시가 이유를 남겼으므로 다시 묻지 않는다)
-        Texture2D*       _pTexture{ nullptr };     ///< 준비된 렌더 타깃(`_load` 가 쥐는 동안 유효). 만드는 중이면 nullptr — 그 대상은 그리지 않는다
-        uint64           _drawnRevision{ 0 };      ///< 마지막으로 그린 내용 번호(0이면 그린 적 없음)
-        RHITextureHandle _drawnTexture{ 0 };       ///< 그때의 텍스처(다시 만들어졌으면 내용이 없으므로 다시 그린다)
-        uint8            _bSeen{ SW_FALSE };       ///< 이번 프레임 목록에 있다.
-        uint8            _bDrawnWhole{ SW_FALSE }; ///< 지난번에 그릴 때 텍스처가 모두 와 있었다. 온 것을 처음 본 프레임은 한 번 더 그린다(`CanvasRenderer::drawTargets`)
-    };
-
     /**
      * @class CanvasTextureReferences
      * @brief 캔버스가 빌린 경로 이미지와 렌더 텍스처 대상입니다. 텍스처 생성과 bindless 등록은 기록 중에 할 수 없으므로 빌리기는 기록 전(`CanvasRenderer::prepareFrame`)에만 합니다.
@@ -41,6 +29,18 @@ namespace sw
     class SW_API CanvasTextureReferences
     {
     public:
+        /** @brief 렌더 텍스처 대상 하나입니다. 빌린 텍스처와 마지막으로 그린 내용 번호, 텍스처를 가집니다(`CanvasRenderer::drawTargets` 가 그린 뒤 고친다). */
+        struct TargetReference
+        {
+            hashed_string    _path{};
+            TextureHandle    _load{};                  ///< 렌더 타깃 요청(참조를 쥔다 — 놓으면 캐시에 돌려준다). 실패해도 쥔다(캐시가 이유를 남겼으므로 다시 묻지 않는다)
+            Texture2D*       _pTexture{ nullptr };     ///< 준비된 렌더 타깃(`_load` 가 쥐는 동안 유효). 만드는 중이면 nullptr — 그 대상은 그리지 않는다
+            uint64           _drawnRevision{ 0 };      ///< 마지막으로 그린 내용 번호(0이면 그린 적 없음)
+            RHITextureHandle _drawnTexture{ 0 };       ///< 그때의 텍스처(다시 만들어졌으면 내용이 없으므로 다시 그린다)
+            uint8            _bSeen{ SW_FALSE };       ///< 이번 프레임 목록에 있다.
+            uint8            _bDrawnWhole{ SW_FALSE }; ///< 지난번에 그릴 때 텍스처가 모두 와 있었다. 온 것을 처음 본 프레임은 한 번 더 그린다(`CanvasRenderer::drawTargets`)
+        };
+
         CanvasTextureReferences();
         ~CanvasTextureReferences();
 
@@ -55,7 +55,7 @@ namespace sw
         /** @brief 목록의 경로 이미지 로드를 `TextureCache` 에 맡깁니다(처음 보는 경로만 — 워커가 읽고, 다 읽기 전에는 그 이미지를 그리지 않는다). 엔진 서비스가 없으면(테스트 하네스 밖) 아무것도 하지 않습니다. */
         void requestPathTextures( const CanvasDrawList& list );
         /** @brief 경로로 대상 상태를 찾습니다. 이번 목록과 순서가 같지 않으므로 경로로 찾습니다. 없으면 nullptr 입니다. */
-        CanvasTargetReference* findTarget( const hashed_string& path );
+        TargetReference* findTarget( const hashed_string& path );
         /** @brief 경로로 빌린 이미지입니다(`PathTextureSet::findReady`). 아직 읽는 중이거나 없으면 nullptr 입니다. */
         const Texture2D* findPathTexture( const hashed_string& path ) const { return _pathTextures.findReady( path ); }
         /** @brief 경로로 빌린 이미지를 아직 읽는 중이면 true 입니다(`PathTextureSet::isPending`). */
@@ -73,7 +73,7 @@ namespace sw
         [[nodiscard]] static bool toTargetExtent( float32 width, float32 height, uint32& outWidth, uint32& outHeight );
 
     private:
-        PathTextureSet                _pathTextures; ///< 경로 이미지(HUD 아이콘, 조준선) — 놓지 않고 `release` 까지 쥔다
-        vector<CanvasTargetReference> _listTarget;   ///< 렌더 텍스처 대상(월드 공간 UI)
+        PathTextureSet          _pathTextures; ///< 경로 이미지(HUD 아이콘, 조준선) — 놓지 않고 `release` 까지 쥔다
+        vector<TargetReference> _listTarget;   ///< 렌더 텍스처 대상(월드 공간 UI)
     };
 } // namespace sw

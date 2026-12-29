@@ -1921,7 +1921,7 @@ namespace sw
         SW_ASSERT( _bResourceFrontBound != SW_FALSE );
         ScopedBusyTime               busy{ engine::EngineScopeUtil::getSubsystem<ShaderCacheSubsystem>().getCompileBusyTimeAccumulator() }; // 드라이버 링크 · 특수화도 컴파일 시간이다
         const RHIPipelineStateHandle pso = createPipelineStateNative( stages._desc, stages );
-        RHIPipelineShaderInfo        info{};
+        PipelineShaderInfo           info{};
         for ( const RHICompiledShaderStage* pStage : { &stages._vertex, &stages._pixel, &stages._geometry, &stages._hull, &stages._domain } )
         {
             info._rootConstantBytes = MathUtil::max( info._rootConstantBytes, pStage->_rootConstantBytes );
@@ -1952,18 +1952,18 @@ namespace sw
         SW_ASSERT( _bResourceFrontBound != SW_FALSE && stage.isPresent() ); // 앞단(`compileComputeStage`)이 성공한 스테이지만 온다
         ScopedBusyTime               busy{ engine::EngineScopeUtil::getSubsystem<ShaderCacheSubsystem>().getCompileBusyTimeAccumulator() };
         const RHIPipelineStateHandle pso = createComputePipelineStateNative( stage, label );
-        recordPipelineShaderInfo( pso, RHIPipelineShaderInfo{ stage._groupSize, stage._rootConstantBytes } );
+        recordPipelineShaderInfo( pso, PipelineShaderInfo{ stage._groupSize, stage._rootConstantBytes } );
         return pso;
     }
 
-    RHIPipelineShaderInfo IRHIDevice::getPipelineShaderInfo( RHIPipelineStateHandle pso ) const
+    IRHIDevice::PipelineShaderInfo IRHIDevice::getPipelineShaderInfo( RHIPipelineStateHandle pso ) const
     {
         ScopedSharedLock<shared_mutex> lock{ _pipelineShaderInfoMutex };
         const auto                     it = _mapPipelineShaderInfo.find( pso.getPacked() );
-        return it != _mapPipelineShaderInfo.end() ? it->second : RHIPipelineShaderInfo{};
+        return it != _mapPipelineShaderInfo.end() ? it->second : PipelineShaderInfo{};
     }
 
-    void IRHIDevice::recordPipelineShaderInfo( RHIPipelineStateHandle pso, const RHIPipelineShaderInfo& info )
+    void IRHIDevice::recordPipelineShaderInfo( RHIPipelineStateHandle pso, const PipelineShaderInfo& info )
     {
         if ( pso == nullptr )
             return;

@@ -44,7 +44,7 @@ SW_TEST_CASE( WebGPUShaderContainerTest, CollectBindingsReadsGroupZeroOnly )
                              "@group(0) @binding(137) var g_SwSampler0 : sampler;\n"
                              "@group(0) @binding(68) var<storage, read> again : S;\n"
                              "@group(0) @binding() var broken : sampler;\n";
-    vector<WebGPUShaderBinding> listBinding;
+    vector<WebGPUShaderContainer::Binding> listBinding;
     SW_REQUIRE_TRUE( WebGPUShaderContainer::collectBindings( wgsl, listBinding ).has_value() );
     SW_REQUIRE_EQUAL( size_t{ 3 }, listBinding.size() );
     SW_EXPECT_EQUAL( 2u, listBinding[0]._binding );
@@ -57,7 +57,7 @@ SW_TEST_CASE( WebGPUShaderContainerTest, CollectBindingsReadsGroupZeroOnly )
  */
 SW_TEST_CASE( WebGPUShaderContainerTest, CollectBindingsReadsDeclarationTypes )
 {
-    using Binding          = WebGPUShaderBinding;
+    using Binding          = WebGPUShaderContainer::Binding;
     const string_view wgsl = "@group(0) @binding(0) var<uniform> x_12 : PassCB;\n"
                              "@group(0) @binding(4) var<storage> x_20 : S;\n"
                              "@group(0) @binding(5) var<storage, read_write> x_21 : S;\n"

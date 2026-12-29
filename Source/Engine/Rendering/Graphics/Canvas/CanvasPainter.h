@@ -43,17 +43,6 @@ namespace sw
         bool hasImage() const { return _image != nullptr || _imagePath.empty() == false; }
     };
 
-    /** @brief 글리프 하나를 칠할 값입니다. 길이는 UI 단위입니다. */
-    struct CanvasGlyphStyle
-    {
-        float4  _color{ 1.0f, 1.0f, 1.0f, 1.0f }; ///< 곧은 RGBA
-        float4  _outlineColor{};                  ///< 외곽선 색(`_outlineWidth` > 0 일 때)
-        float32 _fontSize{ 16.0f };               ///< em 하나의 크기
-        float32 _outlineWidth{ 0.0f };            ///< 외곽선 두께
-        uint8   _bFauxBold{ SW_FALSE };           ///< 굵은 면이 없어 SDF 임계값을 밀어 굵게 만든다.
-        uint8   _bFauxItalic{ SW_FALSE };         ///< 기운 면이 없어 기울여 그린다.
-    };
-
     /** @brief 2×3 아핀 변환입니다(UI 단위). 점 p 는 `_axisX * p.x + _axisY * p.y + _translation` 으로 변환됩니다. */
     struct SW_API CanvasTransform
     {
@@ -89,6 +78,17 @@ namespace sw
         };
 
     public:
+        /** @brief 글리프 하나를 칠할 값입니다. 길이는 UI 단위입니다. */
+        struct GlyphStyle
+        {
+            float4  _color{ 1.0f, 1.0f, 1.0f, 1.0f }; ///< 곧은 RGBA
+            float4  _outlineColor{};                  ///< 외곽선 색(`_outlineWidth` > 0 일 때)
+            float32 _fontSize{ 16.0f };               ///< em 하나의 크기
+            float32 _outlineWidth{ 0.0f };            ///< 외곽선 두께
+            uint8   _bFauxBold{ SW_FALSE };           ///< 굵은 면이 없어 SDF 임계값을 밀어 굵게 만든다.
+            uint8   _bFauxItalic{ SW_FALSE };         ///< 기운 면이 없어 기울여 그린다.
+        };
+
         /** @brief 사각형에 닿는 지금 상태(스택 맨 위의 변환 · 자르기, 배율, 앵커)입니다. 다른 칠하기 도구가 `restoreState` 로 이어받으면 같은 사각형을 냅니다. */
         struct State
         {
@@ -100,7 +100,7 @@ namespace sw
 
         // 위젯 배치 없이 글 한 줄을 칠합니다(기본 글꼴 가족과 문화권 대체 체인, 셰이핑 · 커닝 없음). 개발 그림(테스트 이미지, 디버그 드로우 겹치기)이 쓴다.
         /** @brief @p origin(기준선 위의 첫 글리프 원점, UI 단위)부터 왼쪽에서 오른쪽으로 칠합니다. 글꼴에 없는 글자는 건너뜁니다. */
-        static void drawTextLine( CanvasPainter& painter, FontSubsystem& fontService, string_view text, const float2& origin, const CanvasGlyphStyle& style, uint64 frameIndex );
+        static void drawTextLine( CanvasPainter& painter, FontSubsystem& fontService, string_view text, const float2& origin, const GlyphStyle& style, uint64 frameIndex );
 
         /** @brief 가짜 굵게의 임계값 이동량입니다(글꼴 픽셀 크기의 비율이며 윤곽이 양쪽으로 이만큼 밀립니다). */
         static constexpr float32 kFauxBoldEmFraction = 0.025f;
@@ -123,7 +123,7 @@ namespace sw
          * @param origin 기준선 위의 글리프 원점입니다(UI 단위).
          * @return 사각형을 냈으면 true 입니다(빈 글리프, 캐시 실패, 전부 잘린 경우는 false). 래스터화 예산이 차서 미룬 글리프도 false 이며 `getDeferredGlyphCount` 가 오릅니다.
          */
-        bool drawGlyph( const float2& origin, FontFaceID face, uint32 glyphIndex, const CanvasGlyphStyle& style, GlyphCache& glyphCache, uint64 frameIndex );
+        bool drawGlyph( const float2& origin, FontFaceID face, uint32 glyphIndex, const GlyphStyle& style, GlyphCache& glyphCache, uint64 frameIndex );
         /** @brief 둥근 상자의 흐린 그림자를 칠합니다(상자는 @p offset 만큼 밀린 위치입니다). */
         void drawShadow( const float2& position, const float2& size, const float4& cornerRadius, const float4& color, float32 blur, const float2& offset );
 

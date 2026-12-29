@@ -348,8 +348,8 @@ namespace sw
                 }
                 if ( target.has_value() == false )
                     return S_OK;
-                const AccessibleNode& node = pSnapshot->_listNode[*target];
-                *ppOutFragment             = createElement( *_pCore, node._screen, node._widget, false );
+                const UIAccessibilitySnapshot::AccessibleNode& node = pSnapshot->_listNode[*target];
+                *ppOutFragment                                      = createElement( *_pCore, node._screen, node._widget, false );
                 return S_OK;
             }
 
@@ -440,8 +440,8 @@ namespace sw
                 const UIAccessibilitySnapshot* pSnapshot = _pCore->findSnapshot();
                 if ( pSnapshot == nullptr || pSnapshot->_focusedNode.has_value() == false )
                     return S_OK;
-                const AccessibleNode& node = pSnapshot->_listNode[*pSnapshot->_focusedNode];
-                *ppOutFragment             = createElement( *_pCore, node._screen, node._widget, false );
+                const UIAccessibilitySnapshot::AccessibleNode& node = pSnapshot->_listNode[*pSnapshot->_focusedNode];
+                *ppOutFragment                                      = createElement( *_pCore, node._screen, node._widget, false );
                 return S_OK;
             }
 
@@ -571,12 +571,12 @@ namespace sw
 
             void notifyFocusChanged( const UIAccessibleFocus& previous, const UIAccessibleFocus& current ) override
             {
-                UIAccessibleFocusChange arrChange[2]{};
-                const uint32            changeCount = UIAccessibleFocus::computeChanges( previous, current, arrChange );
+                UIAccessibleFocus::Change arrChange[2]{};
+                const uint32              changeCount = UIAccessibleFocus::computeChanges( previous, current, arrChange );
                 for ( uint32 index = 0; index < changeCount; ++index )
                 {
-                    const UIAccessibleFocusChange& change   = arrChange[index];
-                    Element*                       pElement = createElement( *_pCore, change._screen, change._widget, false );
+                    const UIAccessibleFocus::Change& change   = arrChange[index];
+                    Element*                         pElement = createElement( *_pCore, change._screen, change._widget, false );
                     if ( change._bGained )
                     {
                         (void)UiaRaiseAutomationEvent( static_cast<IRawElementProviderSimple*>( pElement ), UIA_AutomationFocusChangedEventId );

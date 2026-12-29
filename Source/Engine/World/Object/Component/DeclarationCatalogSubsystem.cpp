@@ -43,7 +43,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "DeclarationTable.PackListUnreadable", "the packs of game '%#' could not be listed: %#", pGameConfig->_packRoot.c_str(), packs.error() );
                     return false;
                 }
-                for ( const ContentPackListEntry& pack : packs->getPacks() )
+                for ( const ContentPackList::Entry& pack : packs->getPacks() )
                 {
                     VectorUtil::addUnique( outListPack, pack._packRoot );
                 }
@@ -52,7 +52,7 @@ namespace sw
 
             /** @brief 팩 매니페스트(@p pManifest — 없는 팩은 nullptr)가 적은 @p file 종류의 표(소유자를 단 줄 포함)를 모두 읽어 올립니다. 엔진 팩의 필수 표가 없으면 오류다. */
             template <typename TTable, typename TName>
-            static bool declareTable( string_view pack, const ContentPackManifest* pManifest, const DeclarationCatalogFile& file, vector<TName>* pOutListAdded )
+            static bool declareTable( string_view pack, const ContentPackManifest* pManifest, const DeclarationCatalogSubsystem::File& file, vector<TName>* pOutListAdded )
             {
                 bool bDeclared = false;
                 if ( pManifest != nullptr )
@@ -88,7 +88,7 @@ namespace sw
             static bool declarePack( string_view pack, DeclaredNameSet* pOutAdded )
             {
                 const expected<ContentPackManifest> manifest = ContentPackManifest::load( pack );
-                if ( manifest.has_value() == false && manifest.error().type() != ErrorType::NotFound )
+                if ( manifest.has_value() == false && manifest.error().type() != Error::Type::NotFound )
                 {
                     SW_LOG_ERROR_ID( "DeclarationTable.ManifestInvalid", "pack '%#': %#", pack, manifest.error() );
                     return false;

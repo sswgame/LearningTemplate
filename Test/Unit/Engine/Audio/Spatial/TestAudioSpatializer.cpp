@@ -148,7 +148,7 @@ SW_TEST_CASE( AudioSpatialTest, Screen2DPansOnTheScreenPlane )
  */
 SW_TEST_CASE( AudioSpatialTest, CombineListenersByPower )
 {
-    sw::AudioSpatialResult arrResult[2];
+    sw::AudioSpatializer::SpatialResult arrResult[2];
     arrResult[0]._gain             = 0.5f;
     arrResult[0]._direction._right = -1.0f;
     arrResult[0]._lowPassHz        = 900.0f;
@@ -158,11 +158,11 @@ SW_TEST_CASE( AudioSpatialTest, CombineListenersByPower )
     arrResult[1]._lowPassHz        = 5000.0f;
     arrResult[1]._distance         = 2.0f;
 
-    const sw::AudioSpatialResult loudest = sw::AudioSpatializer::combineListeners( arrResult, 2, sw::AudioListenerMixMode::Loudest );
+    const sw::AudioSpatializer::SpatialResult loudest = sw::AudioSpatializer::combineListeners( arrResult, 2, sw::AudioListenerMixMode::Loudest );
     SW_EXPECT_NEAR( 0.5f, loudest._gain, 1e-6f );
     SW_EXPECT_NEAR( -1.0f, loudest._direction._right, 1e-6f ); // 같은 크기면 앞의 리스너
 
-    const sw::AudioSpatialResult summed = sw::AudioSpatializer::combineListeners( arrResult, 2, sw::AudioListenerMixMode::PowerSum );
+    const sw::AudioSpatializer::SpatialResult summed = sw::AudioSpatializer::combineListeners( arrResult, 2, sw::AudioListenerMixMode::PowerSum );
     SW_EXPECT_NEAR( 0.70710678f, summed._gain, 1e-5f );
     SW_EXPECT_NEAR( 0.0f, summed._direction._right, 1e-6f );
     SW_EXPECT_NEAR( 5000.0f, summed._lowPassHz, 1e-3f );
@@ -171,7 +171,7 @@ SW_TEST_CASE( AudioSpatialTest, CombineListenersByPower )
     // 한쪽이 더 크면 팬이 그쪽으로 기울고, 들리지 않는 리스너(게인 0)는 컷오프에 끼지 않는다.
     arrResult[0]._gain                  = 0.8f;
     arrResult[1]._gain                  = 0.0f;
-    const sw::AudioSpatialResult skewed = sw::AudioSpatializer::combineListeners( arrResult, 2, sw::AudioListenerMixMode::PowerSum );
+    const sw::AudioSpatializer::SpatialResult skewed = sw::AudioSpatializer::combineListeners( arrResult, 2, sw::AudioListenerMixMode::PowerSum );
     SW_EXPECT_NEAR( 0.8f, skewed._gain, 1e-6f );
     SW_EXPECT_NEAR( -1.0f, skewed._direction._right, 1e-6f );
     SW_EXPECT_NEAR( 900.0f, skewed._lowPassHz, 1e-3f );

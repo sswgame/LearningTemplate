@@ -28,7 +28,7 @@ namespace sw
             /** @brief 리치 텍스트 색(0xRRGGBBAA)을 곧은 RGBA 로 바꿉니다. 알파는 위젯 색의 알파를 곱한다. */
             static float4 unpackColor( uint32 rgba, float32 alpha ) { return Color::fromRGBA( rgba ).scaleAlpha( alpha ).toFloat4(); }
 
-            /** @brief 리치 텍스트 색이 없음(위젯 색 그대로)을 뜻하는 값입니다(`LaidOutGlyph::_colorRGBA`). */
+            /** @brief 리치 텍스트 색이 없음(위젯 색 그대로)을 뜻하는 값입니다(`TextLayoutResult::LaidOutGlyph::_colorRGBA`). */
             static constexpr uint32 kWidgetColor = 0xFFFFFFFFu;
 
             /** @brief 글이 아이콘 글자(사용자 정의 영역)로만 이루어졌으면 true 입니다. 빈 글은 false 입니다. */
@@ -241,7 +241,7 @@ namespace sw
         return context._pTextLayout->measure( getPlainText(), style, maxWidth, getSpans() );
     }
 
-    bool TextWidget::prepareTextLayout( const UIPaintContext& context, UITextLayoutRequest& outRequest ) const
+    bool TextWidget::prepareTextLayout( const UIPaintContext& context, LayoutRequest& outRequest ) const
     {
         const bool bNothingToPaintText = context._pTextLayout == nullptr || context._pGlyphCache == nullptr || _text.empty();
         if ( bNothingToPaintText )
@@ -276,7 +276,7 @@ namespace sw
         const bool bNothingToPaintText = context._pTextLayout == nullptr || context._pGlyphCache == nullptr || _text.empty();
         if ( bNothingToPaintText )
             return;
-        for ( const LaidOutGlyph& glyph : _layoutCache._listGlyph )
+        for ( const TextLayoutResult::LaidOutGlyph& glyph : _layoutCache._listGlyph )
         {
             (void)context._pGlyphCache->getOrCreateGlyph( glyph._face, glyph._glyphIndex, context._frameIndex );
         }
@@ -287,16 +287,16 @@ namespace sw
         const bool bNothingToPaintText = context._pTextLayout == nullptr || context._pGlyphCache == nullptr || _text.empty();
         if ( bNothingToPaintText )
             return;
-        UITextLayoutRequest request{};
+        LayoutRequest request{};
         if ( prepareTextLayout( context, request ) ) // 병렬 배치(`UIPaintContext`)가 이미 했으면 건너뛴다
             request.run( *context._pTextLayout );
 
-        const UIComputedStyle* pStyle = getComputedStyle();
-        const float4&          color  = UIComputedStyle::pick<UIStyleField::TextColor>( pStyle, _color );
-        CanvasGlyphStyle       glyphStyle{};
+        const UIComputedStyle*    pStyle = getComputedStyle();
+        const float4&             color  = UIComputedStyle::pick<UIStyleField::TextColor>( pStyle, _color );
+        CanvasPainter::GlyphStyle glyphStyle{};
         glyphStyle._outlineColor = UIComputedStyle::pick<UIStyleField::TextOutlineColor>( pStyle, _outlineColor );
         glyphStyle._outlineWidth = UIComputedStyle::pick<UIStyleField::TextOutlineWidth>( pStyle, _outlineWidth );
-        for ( const LaidOutGlyph& glyph : _layoutCache._listGlyph )
+        for ( const TextLayoutResult::LaidOutGlyph& glyph : _layoutCache._listGlyph )
         {
             glyphStyle._fontSize    = glyph._fontSize;
             glyphStyle._color       = glyph._colorRGBA == TextWidgetInternal::kWidgetColor ? color : TextWidgetInternal::unpackColor( glyph._colorRGBA, color._w );

@@ -15,12 +15,12 @@
 
 namespace sw
 {
-    AnimationNotifyListenerAdapter::AnimationNotifyListenerAdapter( AnimationNotifyComponent& owner )
+    AnimationNotifyComponent::ListenerAdapter::ListenerAdapter( AnimationNotifyComponent& owner )
         : _owner{ owner }
     {
     }
 
-    void AnimationNotifyListenerAdapter::onAnimationNotifiesFired( const AnimationNotifyFrame& frame )
+    void AnimationNotifyComponent::ListenerAdapter::onAnimationNotifiesFired( const AnimationNotifyFrame& frame )
     {
         if ( frame._bFromTick == SW_TRUE )
             _owner.deferFrame( frame );
@@ -28,12 +28,12 @@ namespace sw
             _owner.processFrame( frame );
     }
 
-    bool AnimationNotifyListenerAdapter::hasNotify( const hashed_string& notify ) const
+    bool AnimationNotifyComponent::ListenerAdapter::hasNotify( const hashed_string& notify ) const
     {
         return _owner.findEntry( notify ) != nullptr;
     }
 
-    bool AnimationNotifyListenerAdapter::processExternalNotify( const AnimationFiredNotify& fired )
+    bool AnimationNotifyComponent::ListenerAdapter::processExternalNotify( const AnimationFiredNotify& fired )
     {
         return _owner.processExternalNotify( fired );
     }
@@ -227,7 +227,7 @@ namespace sw
         GameObject& owner = getOwner();
         if ( entry._pHandler == nullptr )
             return;
-        AnimationNotifyContext context{ *this, owner, entry, fired, pState, deltaSeconds };
+        IAnimationNotifyHandler::Context context{ *this, owner, entry, fired, pState, deltaSeconds };
         if ( bTick )
         {
             entry._pHandler->onNotifyTick( context );

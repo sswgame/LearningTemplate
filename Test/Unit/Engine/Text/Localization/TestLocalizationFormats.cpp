@@ -252,12 +252,12 @@ SW_TEST_CASE( CurrencyFormatTest, SkeletonOverridesCultureCurrency )
 SW_TEST_CASE( CultureDataTest, PluralRuleTextSelectsTheCldrCategory )
 {
     const sw::CultureTable cultures = LocalizationFormatsTestInternal::loadCultures();
-    const auto             plural   = [&cultures]( sw::string_view code, const sw::PluralOperands& operands )
+    const auto             plural   = [&cultures]( sw::string_view code, const sw::CultureInfo::PluralOperands& operands )
     {
         const sw::CultureInfo* pCulture = cultures.findCulture( code );
         return pCulture != nullptr ? sw::CultureInfo::getPluralKeyword( pCulture->selectPlural( operands ) ) : "missing";
     };
-    using Operands = sw::PluralOperands;
+    using Operands = sw::CultureInfo::PluralOperands;
     SW_EXPECT_EQUAL( sw::string( "one" ), sw::string( plural( "ru", Operands::makeInteger( 21 ) ) ) );
     SW_EXPECT_EQUAL( sw::string( "few" ), sw::string( plural( "ru", Operands::makeInteger( 22 ) ) ) );
     SW_EXPECT_EQUAL( sw::string( "many" ), sw::string( plural( "ru", Operands::makeInteger( 12 ) ) ) );
@@ -287,28 +287,28 @@ SW_TEST_CASE( CultureDataTest, PluralRuleTextSelectsTheCldrCategory )
  */
 SW_TEST_CASE( CultureDataTest, PluralSampleTextKeepsVisibleDigits )
 {
-    sw::PluralOperands operands;
-    SW_REQUIRE_TRUE( sw::PluralOperands::parseSample( "1.50", operands ) );
+    sw::CultureInfo::PluralOperands operands;
+    SW_REQUIRE_TRUE( sw::CultureInfo::PluralOperands::parseSample( "1.50", operands ) );
     SW_EXPECT_EQUAL( uint64( 1 ), operands._integerDigits );
     SW_EXPECT_EQUAL( int64( 50 ), operands._fractionDigits );
     SW_EXPECT_EQUAL( uint32( 2 ), operands._visibleFractionCount );
-    SW_REQUIRE_TRUE( sw::PluralOperands::parseSample( "1.0000001c6", operands ) );
+    SW_REQUIRE_TRUE( sw::CultureInfo::PluralOperands::parseSample( "1.0000001c6", operands ) );
     SW_EXPECT_EQUAL( uint64( 1000000 ), operands._integerDigits );
     SW_EXPECT_EQUAL( uint32( 1 ), operands._visibleFractionCount );
     SW_EXPECT_EQUAL( uint32( 6 ), operands._exponent );
-    SW_REQUIRE_TRUE( sw::PluralOperands::parseSample( "2c3", operands ) );
+    SW_REQUIRE_TRUE( sw::CultureInfo::PluralOperands::parseSample( "2c3", operands ) );
     SW_EXPECT_EQUAL( uint64( 2000 ), operands._integerDigits );
     SW_EXPECT_EQUAL( uint32( 0 ), operands._visibleFractionCount );
-    SW_EXPECT_FALSE( sw::PluralOperands::parseSample( "1.2.3", operands ) );
-    SW_EXPECT_FALSE( sw::PluralOperands::parseSample( "", operands ) );
+    SW_EXPECT_FALSE( sw::CultureInfo::PluralOperands::parseSample( "1.2.3", operands ) );
+    SW_EXPECT_FALSE( sw::CultureInfo::PluralOperands::parseSample( "", operands ) );
 
     // 가장 작은 int64 는 부호를 뒤집으면 넘친다(UB) — 크기 2^63 이 부호 없이 그대로 든다.
-    const sw::PluralOperands minimum = sw::PluralOperands::makeInteger( sw::MathUtil::kMinInt64 );
+    const sw::CultureInfo::PluralOperands minimum = sw::CultureInfo::PluralOperands::makeInteger( sw::MathUtil::kMinInt64 );
     SW_EXPECT_EQUAL( uint64( 9223372036854775808ull ), minimum._integerDigits );
-    SW_EXPECT_EQUAL( uint64( 5 ), sw::PluralOperands::makeInteger( -5 )._integerDigits );
+    SW_EXPECT_EQUAL( uint64( 5 ), sw::CultureInfo::PluralOperands::makeInteger( -5 )._integerDigits );
     static_assert( sw::MathUtil::absAsUnsigned( sw::MathUtil::kMinInt64 ) == 9223372036854775808ull, "absAsUnsigned keeps the magnitude of INT64_MIN" );
 
-    sw::PluralRuleSet rules;
+    sw::CultureInfo::PluralRuleSet rules;
     SW_REQUIRE_TRUE( rules.compileRule( "one", "i = 0..1 @integer 0, 1 @decimal 0.0~1.5" ).has_value() );
     SW_EXPECT_EQUAL( size_t( 18 ), rules.countSamples( sw::PluralCategory::One ) ); // 0, 1 과 0.0 ~ 1.5 의 16 개
     SW_EXPECT_TRUE( rules.verifySamples().has_value() );
@@ -319,7 +319,7 @@ SW_TEST_CASE( CultureDataTest, PluralSampleTextKeepsVisibleDigits )
  */
 SW_TEST_CASE( CultureDataTest, PluralOperandsSaturateOutOfRangeDecimals )
 {
-    using Operands = sw::PluralOperands;
+    using Operands = sw::CultureInfo::PluralOperands;
     SW_EXPECT_EQUAL( std::numeric_limits<uint64>::max(), Operands::makeDecimal( 1e300, 0 )._integerDigits );
     SW_EXPECT_EQUAL( std::numeric_limits<uint64>::max(), Operands::makeDecimal( std::numeric_limits<float64>::infinity(), 0 )._integerDigits );
     SW_EXPECT_EQUAL( std::numeric_limits<uint64>::max(), Operands::makeDecimal( std::numeric_limits<float64>::quiet_NaN(), 2 )._integerDigits );
@@ -352,7 +352,7 @@ SW_TEST_CASE( CultureDataTest, PluralIntegerArgumentKeepsEveryDigit )
 
     // 소수 자리 수는 uint8 칸이라 256 은 0 으로 돌지 않고 255 에 붙는다.
     const sw::TextArgumentList wide     = sw::TextArgumentList().addDecimal( "p", 1.5, 256 );
-    const sw::TextArgument*    pDecimal = wide.findArgument( "p" );
+    const sw::TextArgumentList::Argument* pDecimal = wide.findArgument( "p" );
     SW_REQUIRE_NOT_NULL( pDecimal );
     SW_EXPECT_EQUAL( uint8( 255 ), pDecimal->_maxFraction );
 }
@@ -381,7 +381,7 @@ SW_TEST_CASE( CultureDataTest, NewLanguageIsOneDataSheet )
     SW_REQUIRE_NOT_NULL( pHindi );
     SW_EXPECT_EQUAL( sw::string( "१,२३४" ), pHindi->formatInteger( 1234 ) );
     SW_EXPECT_EQUAL( sw::string( "₹१२.५०" ), pHindi->formatCurrency( 12.5, {} ) );
-    SW_EXPECT_EQUAL( sw::string( "one" ), sw::string( sw::CultureInfo::getPluralKeyword( pHindi->selectPlural( sw::PluralOperands::makeDecimal( 0.5, 1 ) ) ) ) );
+    SW_EXPECT_EQUAL( sw::string( "one" ), sw::string( sw::CultureInfo::getPluralKeyword( pHindi->selectPlural( sw::CultureInfo::PluralOperands::makeDecimal( 0.5, 1 ) ) ) ) );
 }
 
 /**
@@ -778,7 +778,7 @@ SW_TEST_CASE( LocalizationKeyIndexTest, SameHashDifferentKeyIsAnError )
 
     const sw::expected<uint64> collided = crafted.add( "Menu.Quit" );
     SW_REQUIRE_FALSE( collided );
-    SW_EXPECT_TRUE( collided.error().type() == sw::ErrorType::AlreadyExists );
+    SW_EXPECT_TRUE( collided.error().type() == sw::Error::Type::AlreadyExists );
     SW_EXPECT_TRUE( collided.error().detail().find( "Menu.Start" ) != sw::string_view::npos );
     SW_EXPECT_TRUE( collided.error().detail().find( "Menu.Quit" ) != sw::string_view::npos );
     // 진 뒤에도 먼저 든 키가 그대로라 같은 해시의 다른 키는 계속 진다.
@@ -847,7 +847,7 @@ SW_TEST_CASE( CultureInfoTest, ChildOverridesOnlyWhatItWrites )
     SW_EXPECT_EQUAL( sw::string( "Mar" ), pRoot->_listMonthName[2] ); // 자식이 부모를 바꾸지 않는다
     SW_EXPECT_EQUAL( sw::string( "1.234,5" ), pRoot->formatDecimal( 1234.5, 1, 1 ) );
     SW_EXPECT_EQUAL( sw::string( "1.234.5" ), pChild->formatDecimal( 1234.5, 1, 1 ) );
-    SW_EXPECT_EQUAL( sw::string( "one" ), sw::string( sw::CultureInfo::getPluralKeyword( pChild->selectPlural( sw::PluralOperands::makeInteger( 1 ) ) ) ) );
+    SW_EXPECT_EQUAL( sw::string( "one" ), sw::string( sw::CultureInfo::getPluralKeyword( pChild->selectPlural( sw::CultureInfo::PluralOperands::makeInteger( 1 ) ) ) ) );
 }
 
 /**
@@ -924,7 +924,7 @@ SW_TEST_CASE( CultureInfoTest, BaseChainReadsTheReflectedElements )
     SW_EXPECT_EQUAL( sw::string( "," ), pChild->_decimalSeparator );
     SW_EXPECT_EQUAL( sw::string( "dd.MM.yy" ), sw::string( pChild->findDatePattern( "short" ) ) ); // 구조체 칸 — 적지 않은 스타일은 부모 것
     SW_EXPECT_EQUAL( sw::string( "y MMMM d" ), sw::string( pChild->findDatePattern( "long" ) ) );
-    SW_EXPECT_EQUAL( sw::string( "one" ), sw::string( sw::CultureInfo::getPluralKeyword( pChild->selectPlural( sw::PluralOperands::makeInteger( 1 ) ) ) ) );
+    SW_EXPECT_EQUAL( sw::string( "one" ), sw::string( sw::CultureInfo::getPluralKeyword( pChild->selectPlural( sw::CultureInfo::PluralOperands::makeInteger( 1 ) ) ) ) );
 }
 
 /** @brief [CultureInfoTest] 문화권 표는 카탈로그 편집기가 묻는 종류이고, 그 검사(진짜 로더)가 출하 표를 읽는다 */
@@ -977,13 +977,13 @@ SW_TEST_CASE( CultureInfoTest, FormatsMatchTheHandParserForEveryShippedCulture )
         text.append( "  plural  " );
         for ( const int64 count : { 0, 1, 2, 3, 5, 11, 21, 101 } )
         {
-            text.appendFormat( "%# ", sw::CultureInfo::getPluralKeyword( pCulture->selectPlural( sw::PluralOperands::makeInteger( count ) ) ) );
+            text.appendFormat( "%# ", sw::CultureInfo::getPluralKeyword( pCulture->selectPlural( sw::CultureInfo::PluralOperands::makeInteger( count ) ) ) );
         }
-        text.appendFormat( "%#\n", sw::CultureInfo::getPluralKeyword( pCulture->selectPlural( sw::PluralOperands::makeDecimal( 1.5, 1 ) ) ) );
+        text.appendFormat( "%#\n", sw::CultureInfo::getPluralKeyword( pCulture->selectPlural( sw::CultureInfo::PluralOperands::makeDecimal( 1.5, 1 ) ) ) );
         text.append( "  ordinal " );
         for ( const int64 count : { 1, 2, 3, 4, 11, 21, 22, 23 } )
         {
-            text.appendFormat( "%# ", sw::CultureInfo::getPluralKeyword( pCulture->selectOrdinal( sw::PluralOperands::makeInteger( count ) ) ) );
+            text.appendFormat( "%# ", sw::CultureInfo::getPluralKeyword( pCulture->selectOrdinal( sw::CultureInfo::PluralOperands::makeInteger( count ) ) ) );
         }
         const sw::string_view font = pCulture->_listFont.empty() ? sw::string_view( "-" ) : sw::string_view( pCulture->_listFont.front() );
         text.appendFormat( "\n  fonts   %# rtl=%#\n", font, pCulture->_textDirection == sw::TextDirection::RightToLeft ? "1" : "0" );

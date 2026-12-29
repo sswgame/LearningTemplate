@@ -33,7 +33,7 @@ namespace
             graph._leafCount = leafCount;
             for ( uint32 leaf = 0; leaf < leafCount; ++leaf )
             {
-                FractureNode node;
+                FractureGraph::Node node;
                 node._centroid  = float3{ static_cast<float32>( leaf ), 0.0f, 0.0f };
                 node._volume    = 1.0f;
                 node._firstLeaf = leaf;
@@ -43,9 +43,9 @@ namespace
             return graph;
         }
 
-        static vector<DestructionLeafStrain> computeStrain( const FractureGraph& graph, const DestructionDamageEvent& event, vector_reference<const uint32> listLeafGroup = {} )
+        static vector<DestructionDamageEvent::LeafStrain> computeStrain( const FractureGraph& graph, const DestructionDamageEvent& event, vector_reference<const uint32> listLeafGroup = {} )
         {
-            vector<DestructionLeafStrain> listStrain;
+            vector<DestructionDamageEvent::LeafStrain> listStrain;
             DestructionDamageEvent::computeLeafStrain( graph, event, listLeafGroup, listStrain );
             return listStrain;
         }
@@ -61,7 +61,7 @@ SW_TEST_CASE( DestructionDamageTest, ZeroRadiusHitsOneLeaf )
     event._strain   = 5.0f;
     event._position = float3{ 2.2f, 0.0f, 0.0f };
 
-    vector<DestructionLeafStrain> listStrain = Util::computeStrain( graph, event );
+    vector<DestructionDamageEvent::LeafStrain> listStrain = Util::computeStrain( graph, event );
     SW_REQUIRE_EQUAL( listStrain.size(), size_t{ 1 } );
     SW_EXPECT_EQUAL( listStrain[0]._leaf, 2u );
     SW_EXPECT_NEAR( listStrain[0]._strain, 5.0f, 1.0e-6f );
@@ -90,7 +90,7 @@ SW_TEST_CASE( DestructionDamageTest, RadiusFallsOffLinearly )
     event._radius   = 2.0f;
     event._position = float3{ 0.0f, 0.0f, 0.0f };
 
-    vector<DestructionLeafStrain> listStrain = Util::computeStrain( graph, event );
+    vector<DestructionDamageEvent::LeafStrain> listStrain = Util::computeStrain( graph, event );
     SW_REQUIRE_EQUAL( listStrain.size(), size_t{ 2 } ); // 거리 2 인 잎은 0 이라 빠진다
     SW_EXPECT_EQUAL( listStrain[0]._leaf, 0u );
     SW_EXPECT_NEAR( listStrain[0]._strain, 8.0f, 1.0e-5f );
@@ -115,7 +115,7 @@ SW_TEST_CASE( DestructionDamageTest, GroupFilterLimitsTheLeaves )
     event._position = float3{ 0.0f, 0.0f, 0.0f };
     event._groupID  = 2;
 
-    vector<DestructionLeafStrain> listStrain = Util::computeStrain( graph, event, listGroup );
+    vector<DestructionDamageEvent::LeafStrain> listStrain = Util::computeStrain( graph, event, listGroup );
     SW_REQUIRE_EQUAL( listStrain.size(), size_t{ 1 } );
     SW_EXPECT_EQUAL( listStrain[0]._leaf, 2u );
 
@@ -287,7 +287,7 @@ SW_TEST_CASE( DestructionProfileTest, MissingThresholdsIsAnError )
 // 뒤집힌 연결은 A < B 로 돌리고, 같은 쌍은 넓이를 더하고, 자기 연결은 버린다.
 SW_TEST_CASE( FractureGraphTest, NormalizeLinksSortsAndMerges )
 {
-    vector<FractureLink> listLink{
+    vector<FractureGraph::Link> listLink{
         {3, 1, 1.0f},
         {0, 2, 2.0f},
         {1, 3, 4.0f},
@@ -312,7 +312,7 @@ SW_TEST_CASE( FractureGraphTest, PopulateHierarchyKeepsLeavesAndLinks )
     }
     for ( uint32 leaf = 0; leaf + 1 < 8; ++leaf )
     {
-        graph._listLink.push_back( FractureLink{ leaf, leaf + 1, 1.0f + static_cast<float32>( leaf ) } );
+        graph._listLink.push_back( FractureGraph::Link{ leaf, leaf + 1, 1.0f + static_cast<float32>( leaf ) } );
     }
     const FractureGraph source = graph;
 
@@ -338,7 +338,7 @@ SW_TEST_CASE( FractureGraphTest, PopulateHierarchyKeepsLeavesAndLinks )
         SW_EXPECT_EQUAL( seen, static_cast<uint8>( 1 ) );
     }
     SW_REQUIRE_EQUAL( graph._listLink.size(), source._listLink.size() );
-    for ( const FractureLink& link : graph._listLink )
+    for ( const FractureGraph::Link& link : graph._listLink )
     {
         const uint32 oldA = listOrder[link._leafA];
         const uint32 oldB = listOrder[link._leafB];
@@ -352,8 +352,8 @@ SW_TEST_CASE( FractureGraphTest, PopulateHierarchyKeepsLeavesAndLinks )
 SW_TEST_CASE( FractureGraphTest, DisconnectedLeavesAreNotClusteredTogether )
 {
     FractureGraph graph = DestructionDataTestUtil::makeLeaves( 4 );
-    graph._listLink.push_back( FractureLink{ 0, 1, 1.0f } );
-    graph._listLink.push_back( FractureLink{ 2, 3, 1.0f } );
+    graph._listLink.push_back( FractureGraph::Link{ 0, 1, 1.0f } );
+    graph._listLink.push_back( FractureGraph::Link{ 2, 3, 1.0f } );
     graph._listNode[2]._centroid = float3{ 0.5f, 0.0f, 0.0f }; // 가까워도 이어지지 않으면 갈린다
 
     vector<uint32>       listOrder;
@@ -363,7 +363,7 @@ SW_TEST_CASE( FractureGraphTest, DisconnectedLeavesAreNotClusteredTogether )
     SW_REQUIRE_TRUE( ValidationContext::validateToExpected( graph, {} ).has_value() );
     for ( uint32 node = graph._leafCount; node < graph.getRootNode(); ++node )
     {
-        const FractureNode& cluster = graph._listNode[node];
+        const FractureGraph::Node& cluster = graph._listNode[node];
         for ( uint32 leaf = cluster._firstLeaf; leaf + 1 < cluster.getLeafEnd(); ++leaf )
         {
             const uint32 oldA = listOrder[leaf];
@@ -399,11 +399,11 @@ SW_TEST_CASE( FractureGraphTest, IsValidExplainsWhatIsWrong )
     FractureGraph  base = DestructionDataTestUtil::makeLeaves( 2 );
     vector<uint32> listOrder;
     FractureGraph::populateHierarchy( base, {}, listOrder );
-    base._listLink.push_back( FractureLink{ 0, 1, 1.0f } );
+    base._listLink.push_back( FractureGraph::Link{ 0, 1, 1.0f } );
     SW_EXPECT_TRUE( ValidationContext::validateToExpected( base, {} ).has_value() );
 
     FractureGraph badLink = base;
-    badLink._listLink[0]  = FractureLink{ 1, 0, 1.0f };
+    badLink._listLink[0]  = FractureGraph::Link{ 1, 0, 1.0f };
     SW_EXPECT_EQUAL( getReasonOf( badLink ), string( "bad link" ) );
 
     FractureGraph badRoot               = base;
@@ -442,7 +442,7 @@ SW_TEST_CASE( FractureAssetValidationTest, PieceVertexRangesDoNotWrap )
     };
     for ( uint32 leaf = 0; leaf < kLeafCount; ++leaf )
     {
-        FracturePiece piece;
+        FractureAsset::Piece piece;
         piece._firstVertex    = leaf * 3;
         piece._vertexCount    = 3;
         piece._hullPointCount = 3;

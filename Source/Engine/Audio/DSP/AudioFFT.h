@@ -11,13 +11,6 @@
 
 namespace sw
 {
-    /** @brief 복소수 하나입니다. */
-    struct AudioComplex
-    {
-        float32 _real{ 0.0f };
-        float32 _imaginary{ 0.0f };
-    };
-
     /**
      * @class AudioFFT
      * @brief 크기 하나의 FFT 표입니다.
@@ -25,23 +18,30 @@ namespace sw
     class SW_API AudioFFT
     {
     public:
+        /** @brief 복소수 하나입니다. */
+        struct Complex
+        {
+            float32 _real{ 0.0f };
+            float32 _imaginary{ 0.0f };
+        };
+
         AudioFFT();
 
         /** @brief 크기(2 의 거듭제곱, 2 이상)로 표를 만듭니다. 오디오 스레드 밖에서 부릅니다. 2 의 거듭제곱이 아니면 false 입니다. */
         [[nodiscard]] bool initialize( uint32 size );
 
         /** @brief @p pData(크기만큼)를 제자리에서 주파수 영역으로 바꿉니다. */
-        void forward( AudioComplex* pData ) const;
+        void forward( Complex* pData ) const;
         /** @brief @p pData 를 제자리에서 시간 영역으로 되돌립니다(1/N 로 나눕니다). */
-        void inverse( AudioComplex* pData ) const;
+        void inverse( Complex* pData ) const;
 
     private:
         /** @brief 비트 뒤집기 뒤 나비 연산을 합니다. @p bInverse 면 회전 인자의 켤레를 씁니다. */
-        void transform( AudioComplex* pData, bool bInverse ) const;
+        void transform( Complex* pData, bool bInverse ) const;
 
     private:
-        vector<AudioComplex> _listTwiddle;    /**< e^(−2πik/N), k < N/2 입니다. */
-        vector<uint32>       _listBitReverse; /**< 자리마다 비트를 뒤집은 자리입니다. */
-        uint32               _size;           /**< 변환 크기입니다. */
+        vector<Complex> _listTwiddle;    /**< e^(−2πik/N), k < N/2 입니다. */
+        vector<uint32>  _listBitReverse; /**< 자리마다 비트를 뒤집은 자리입니다. */
+        uint32          _size;           /**< 변환 크기입니다. */
     };
 } // namespace sw

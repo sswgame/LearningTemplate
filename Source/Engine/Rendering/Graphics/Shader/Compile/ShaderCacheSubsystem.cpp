@@ -45,7 +45,7 @@ namespace sw
         return liveDesc;
     }
 
-    ShaderLoadOperation::ShaderLoadOperation( ShaderCacheSubsystem* pCache, const ShaderCompileDesc& desc, string cacheKey, uint64 replaceCountAtStart )
+    ShaderCacheSubsystem::LoadOperation::LoadOperation( ShaderCacheSubsystem* pCache, const ShaderCompileDesc& desc, string cacheKey, uint64 replaceCountAtStart )
         : AssetLoadOperation{ "Shader", desc._source.str(), ShaderCacheSubsystem::kSubsystemMemoryTag }
         , _pCache{ pCache }
         , _desc{ desc }
@@ -55,7 +55,7 @@ namespace sw
     {
     }
 
-    expected<void> ShaderLoadOperation::runLoad()
+    expected<void> ShaderCacheSubsystem::LoadOperation::runLoad()
     {
         shared_ptr<const ShaderCompileResult> pResult = _pCache->loadOrCompile( _desc, _cacheKey, _replaceCountAtStart );
         {
@@ -72,7 +72,7 @@ namespace sw
         }
         expected<void> loaded = {};
         if ( pResult->_bSuccess == false )
-            loaded = unexpected( Error{ ErrorType::ExternalFailure, "the shader could not be compiled or found", pResult->_errorMessage } ); // 컴파일러 글은 대상(앞 `Error::kDetailCapacity` 바이트)
+            loaded = unexpected( Error{ Error::Type::ExternalFailure, "the shader could not be compiled or found", pResult->_errorMessage } ); // 컴파일러 글은 대상(앞 `Error::kDetailCapacity` 바이트)
         _pResult = std::move( pResult );
         return loaded;
     }
@@ -218,29 +218,29 @@ namespace sw
         return string( sb.c_str(), sb.size() );
     }
 
-    ShaderHandle ShaderCacheSubsystem::request( const ShaderCompileDesc& desc )
+    ShaderCacheSubsystem::Handle ShaderCacheSubsystem::request( const ShaderCompileDesc& desc )
     {
         return requestWith( desc, TaskExecutionThread::Worker );
     }
 
-    ShaderHandle ShaderCacheSubsystem::requestWith( const ShaderCompileDesc& desc, TaskExecutionThread placement )
+    ShaderCacheSubsystem::Handle ShaderCacheSubsystem::requestWith( const ShaderCompileDesc& desc, TaskExecutionThread placement )
     {
-        const ScopedMemoryTag           memoryScope{ kSubsystemMemoryTag }; // 로드 작업과 진행 중 표는 요청한 쪽이 아니라 캐시의 것이다
-        string                          cacheKey = makeCacheKey( desc );
-        shared_ptr<ShaderLoadOperation> pOperation;
+        const ScopedMemoryTag     memoryScope{ kSubsystemMemoryTag }; // 로드 작업과 진행 중 표는 요청한 쪽이 아니라 캐시의 것이다
+        string                    cacheKey = makeCacheKey( desc );
+        shared_ptr<LoadOperation> pOperation;
         {
             ScopedLock<mutex> lock{ _mutexCache };
             const auto        it = _mapLoading.find( cacheKey );
             if ( it != _mapLoading.end() )
                 pOperation = it->second.lock();
             if ( pOperation != nullptr )
-                return ShaderHandle{ std::move( pOperation ) };
+                return Handle{ std::move( pOperation ) };
             // 인메모리 적중도 로드 단계가 본다 — 적중인지는 소스 해시를 구해야 알고, 그 계산(파일 읽기)은 잠금 밖에서 한다.
-            pOperation            = sw::make_shared<ShaderLoadOperation>( this, makeLoadDescLocked( desc ), cacheKey, _replaceCount );
+            pOperation            = sw::make_shared<LoadOperation>( this, makeLoadDescLocked( desc ), cacheKey, _replaceCount );
             _mapLoading[cacheKey] = pOperation;
         }
         AssetLoadOperation::startLoad( pOperation, placement );
-        return ShaderHandle{ std::move( pOperation ) };
+        return Handle{ std::move( pOperation ) };
     }
 
     ShaderCompileDesc ShaderCacheSubsystem::makeLoadDescLocked( const ShaderCompileDesc& desc ) const
@@ -296,7 +296,7 @@ namespace sw
             if ( pCached != nullptr && takeMemoryHit( *pCached, currentDesc ) ) // 이 길은 `GT.Load.sync` 밖이다
                 return pCached;
         }
-        const ShaderHandle handle = requestWith( desc, TaskExecutionThread::CallingThread );
+        const Handle handle = requestWith( desc, TaskExecutionThread::CallingThread );
         handle.getOperation()->wait();
         // 실패도 결과를 돌려준다 — 부르는 쪽이 컴파일 오류 문구를 드러낸다.
         const shared_ptr<const ShaderCompileResult>& pResult = handle.getOperation()->getResult();
@@ -320,17 +320,17 @@ namespace sw
 
     void ShaderCacheSubsystem::waitForLoadsInFlight()
     {
-        vector<shared_ptr<ShaderLoadOperation>> listLoading;
+        vector<shared_ptr<LoadOperation>> listLoading;
         {
             ScopedLock<mutex> lock{ _mutexCache };
             for ( const auto& [key, weakOperation] : _mapLoading )
             {
-                shared_ptr<ShaderLoadOperation> pOperation = weakOperation.lock();
+                shared_ptr<LoadOperation> pOperation = weakOperation.lock();
                 if ( pOperation != nullptr )
                     listLoading.push_back( std::move( pOperation ) );
             }
         }
-        for ( const shared_ptr<ShaderLoadOperation>& pOperation : listLoading )
+        for ( const shared_ptr<LoadOperation>& pOperation : listLoading )
         {
             pOperation->wait();
         }
@@ -418,15 +418,15 @@ namespace sw
                 SW_LOG_ERROR_ID( "ShaderCacheSubsystem.ShaderNotBaked", "Shader '%#' (%#, %#, define: %#): %#", desc._source.str(), desc._entryPoint, ShaderCooker::getSubfolderForFormat( desc._targetFormat ),
                                  StringUtil::join( ShaderCooker::makeCanonicalDefines( desc._listDefine ), " " ), pResult->_errorMessage );
             }
-            _mapFailedLoad.insert_or_assign( std::move( cacheKey ), ShaderFailedLoad{ desc, pResult->_errorMessage } );
+            _mapFailedLoad.insert_or_assign( std::move( cacheKey ), FailedLoad{ desc, pResult->_errorMessage } );
             return pResult;
         }
         _mapFailedLoad.erase( cacheKey );
-        // 읽는 동안 재컴파일이 바꾼 항목은 덮지 않는다(답은 `ShaderLoadOperation::runLoad` 가 그 항목으로 바꾼다).
+        // 읽는 동안 재컴파일이 바꾼 항목은 덮지 않는다(답은 `LoadOperation::runLoad` 가 그 항목으로 바꾼다).
         const auto iter = _mapCache.find( cacheKey );
         if ( iter != _mapCache.end() && iter->second._replaceSerial > replaceCountAtStart )
             return pResult;
-        _mapCache.insert_or_assign( std::move( cacheKey ), ShaderCacheEntry{ desc, 0, pResult } );
+        _mapCache.insert_or_assign( std::move( cacheKey ), Entry{ desc, 0, pResult } );
         return pResult;
     }
 
@@ -495,14 +495,14 @@ namespace sw
         // 실행마다 새 파일이다. 여러 백엔드가 함께 돌고, 굽기가 읽은 파일만 지운다.
         if ( _requestLogPath.empty() )
             _requestLogPath = FileUtil::reserveUniquePath( ShaderRequestLog::getFolderPath().join( to_string( Process::getCurrentProcessID() ) ), ShaderRequestLog::kFileExtension, FileEntryType::File );
-        if ( FileUtil::writeFile( _requestLogPath, ShaderRequestLog::makeAppendText( desc, dependencyKey ), FileWriteParams{ FileWriteMode::Append } ).has_value() == false )
+        if ( FileUtil::writeFile( _requestLogPath, ShaderRequestLog::makeAppendText( desc, dependencyKey ), FileUtil::WriteParams{ FileUtil::WriteParams::Mode::Append } ).has_value() == false )
             SW_LOG_WARNING_ID( "ShaderCacheSubsystem.RequestLogNotWritten", "Could not write the shader request log '%#' - the next bake does not cover this run", _requestLogPath.str() );
     }
 
     void ShaderCacheSubsystem::clearCache()
     {
-        unordered_map<string, ShaderCacheEntry> mapRetired; // 바이트코드는 잠금을 놓은 뒤 푼다
-        ScopedLock<mutex>                       lock{ _mutexCache };
+        unordered_map<string, Entry> mapRetired; // 바이트코드는 잠금을 놓은 뒤 푼다
+        ScopedLock<mutex>            lock{ _mutexCache };
         std::swap( mapRetired, _mapCache );
         _mapFailedLoad.clear();
     }
@@ -520,8 +520,8 @@ namespace sw
         }
         for ( const auto& [cacheKey, weakOperation] : _mapLoading )
         {
-            const shared_ptr<ShaderLoadOperation> pOperation = weakOperation.lock();
-            const bool                            bListed    = pOperation == nullptr || pOperation->_desc._source.isEmpty() || ContainerUtil::contains( _mapCache, cacheKey );
+            const shared_ptr<LoadOperation> pOperation = weakOperation.lock();
+            const bool                      bListed    = pOperation == nullptr || pOperation->_desc._source.isEmpty() || ContainerUtil::contains( _mapCache, cacheKey );
             if ( bListed == false )
                 outListDesc.push_back( pOperation->_desc );
         }
@@ -569,7 +569,7 @@ namespace sw
         }
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag }; // 바꿔 넣는 바이트코드 사본도 처음 읽을 때와 같은 줄에서 센다
         recordRequest( desc, result._record._key );
-        ShaderCacheEntry  entry{ desc, 0, sw::make_shared<const ShaderCompileResult>( result ) };
+        Entry             entry{ desc, 0, sw::make_shared<const ShaderCompileResult>( result ) };
         string            cacheKey = makeCacheKey( desc );
         ScopedLock<mutex> lock{ _mutexCache };
         entry._replaceSerial = ++_replaceCount;

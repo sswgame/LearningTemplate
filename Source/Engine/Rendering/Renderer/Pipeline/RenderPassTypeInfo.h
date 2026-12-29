@@ -41,7 +41,7 @@ namespace sw
     struct EngineDefaultAssets;
     struct ComputeShaderParameter;
     struct ComputeShaderParameterTable;
-    enum class ShaderStage : uint8; // ShaderCompiler.h — 스테이지 목록(`RenderPassShaderStage`)만 쓰므로 컴파일러 헤더를 끌어오지 않는다
+    enum class ShaderStage : uint8; // ShaderCompiler.h — 스테이지 목록(`RenderPassTypeInfo::ShaderStages::Stage`)만 쓰므로 컴파일러 헤더를 끌어오지 않는다
 
     // 종류마다의 패스 define(`SW_PASS_GBUFFER=1` 류)은 표의 줄(`_passDefine`)이 적는다. 여기에는 종류와 상관없이 코드가 붙이는 define 만 둔다.
 
@@ -340,7 +340,6 @@ namespace sw
 
     struct RenderPassTypeTable;
     struct RenderPassShaderSelection;
-    struct RenderPassShaderStages;
 
     /**
      * @struct RenderPassTypeKey
@@ -376,6 +375,7 @@ namespace sw
     struct RenderPassTypeInfo
     {
         REFLECT_BODY();
+        struct ShaderStages;
 
         /** @brief 패스 종류의 사실을 반환합니다. 표에 없는 이름이면 오류로 멈춘다(`RenderPassTypeInfo::reportUnknownType`). 표는 기동이 읽어 둔 것이다(`RenderPassTypeTable::getLoaded`). */
         [[nodiscard]] SW_API static const RenderPassTypeInfo& find( RenderPassTypeKey type );
@@ -399,8 +399,8 @@ namespace sw
          * @param pPassDesc   파이프라인의 패스 서술입니다(대신 그리는 슬롯은 대신 그리는 패스의 서술). nullptr 이면 표만으로 정한다(엔진 슬롯).
          * @param listAttachment 파이프라인의 첨부 선언입니다(컬러 출력 수를 센다).
          */
-        SW_API static RenderPassShaderStages enumerateShaderStages( const hashed_string& type, const RenderGraphPassDesc* pPassDesc, const vector<RenderPassAttachment>& listAttachment,
-                                                                    const EngineDefaultAssets& engineDefaultAssets );
+        SW_API static ShaderStages enumerateShaderStages( const hashed_string& type, const RenderGraphPassDesc* pPassDesc, const vector<RenderPassAttachment>& listAttachment,
+                                                          const EngineDefaultAssets& engineDefaultAssets );
 
         /** @brief 진단 패스(`isDiagnostic`)를 켜는 정책 스위치가 이 실행에서 켜졌는지 반환합니다(NanCheck 는 `-gv_nanCheck`). 진단 패스가 아니면 false 입니다. */
         SW_API static bool isDiagnosticRequested( const hashed_string& type );
@@ -821,6 +821,30 @@ namespace sw
         uint8                         _highlightStyleMask{ 0 };
     };
 
+    /** @struct ShaderStages @brief 패스 하나가 컴파일하는 셰이더 스테이지 전부입니다(`RenderPassTypeInfo::enumerateShaderStages`). */
+    struct RenderPassTypeInfo::ShaderStages
+    {
+        /** @struct Stage @brief 패스 PSO 하나가 컴파일하는 셰이더 스테이지 하나입니다. */
+        struct Stage
+        {
+            ShaderStage    _stage{};
+            string         _shaderPath;
+            string         _entryPoint; ///< 해석한 진입점입니다(XML 이 비우면 스테이지 기본값). 지오메트리 · 헐 · 도메인은 XML 이 적은 패스만 나온다
+            vector<string> _listDefine;
+        };
+
+        /** @brief 패스 PSO 의 스테이지입니다 — 컴퓨트 종류는 CS 하나, 그래픽스는 VS 에 컬러 출력(또는 픽셀 깊이)이 있으면 PS, XML 이 적으면 GS · HS · DS 입니다. */
+        vector<Stage> _listStage;
+        /** @brief 컴퓨트 구현(`_implementation="Compute"`)의 CS 입니다. 네이티브 bindless 에서만 돌지만(`RenderGraphPassDesc::usesComputeImplementation`) 쿠커는 늘 굽는다(에뮬 백엔드는 픽셀 구현이 돈다). */
+        optional<Stage> _computeImplementation;
+
+        /** @brief 스테이지 @p stage 가 있으면 true 입니다. */
+        [[nodiscard]] bool hasStage( ShaderStage stage ) const
+        {
+            return VectorUtil::containsBy<&Stage::_stage>( _listStage, stage );
+        }
+    };
+
     /**
      * @struct RenderPassTypeTable
      * @brief 패스 종류 표 파일 하나입니다(`*.passtypes.xml`). 기동이 엔진 기본 에셋 칸 `EngineDefaultAssets::_passTypes` 를 한 번 읽어 두고(`EngineDefaultSettings`) 엔진이 내릴 때까지 둡니다.
@@ -862,29 +886,5 @@ namespace sw
     {
         string         _shaderPath;
         vector<string> _listDefine;
-    };
-
-    /** @struct RenderPassShaderStage @brief 패스 PSO 하나가 컴파일하는 셰이더 스테이지 하나입니다. */
-    struct RenderPassShaderStage
-    {
-        ShaderStage    _stage{};
-        string         _shaderPath;
-        string         _entryPoint; ///< 해석한 진입점입니다(XML 이 비우면 스테이지 기본값). 지오메트리 · 헐 · 도메인은 XML 이 적은 패스만 나온다
-        vector<string> _listDefine;
-    };
-
-    /** @struct RenderPassShaderStages @brief 패스 하나가 컴파일하는 셰이더 스테이지 전부입니다(`RenderPassTypeInfo::enumerateShaderStages`). */
-    struct RenderPassShaderStages
-    {
-        /** @brief 패스 PSO 의 스테이지입니다 — 컴퓨트 종류는 CS 하나, 그래픽스는 VS 에 컬러 출력(또는 픽셀 깊이)이 있으면 PS, XML 이 적으면 GS · HS · DS 입니다. */
-        vector<RenderPassShaderStage> _listStage;
-        /** @brief 컴퓨트 구현(`_implementation="Compute"`)의 CS 입니다. 네이티브 bindless 에서만 돌지만(`RenderGraphPassDesc::usesComputeImplementation`) 쿠커는 늘 굽는다(에뮬 백엔드는 픽셀 구현이 돈다). */
-        optional<RenderPassShaderStage> _computeImplementation;
-
-        /** @brief 스테이지 @p stage 가 있으면 true 입니다. */
-        [[nodiscard]] bool hasStage( ShaderStage stage ) const
-        {
-            return VectorUtil::containsBy<&RenderPassShaderStage::_stage>( _listStage, stage );
-        }
     };
 } // namespace sw

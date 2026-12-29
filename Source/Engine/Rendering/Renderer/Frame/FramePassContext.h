@@ -36,41 +36,6 @@ namespace sw
     };
 
     /**
-     * @brief 그리기 하나의 루트 상수 블록입니다(binding.hlsli 2 절 `SwRootConstants` — 멤버 차례 · 자리가 같아야 한다). `FrameRecorder::bindForDraw` 가 그리기마다 싣는다.
-     * @details 그리기마다 바뀌는 값을 PassCB 에 두면 그리기마다 칸을 새로 잡아 통째로 올려야 한다. 언리얼은 이 자리를 FMeshDrawCommand 의 느슨한 매개변수로,
-     *          Godot 는 128 B 푸시 상수로 싣는다. 블록이 SW_ROOT_DWORD_COUNT(32) 를 넘으면 Vulkan 최솟값 밖이라 아래 단언이 막는다.
-     */
-    struct DrawRootConstants
-    {
-        uint32   _materialCount{ 0 };                                  ///< g_SwMaterialCount — 이 그리기 묶음의 머티리얼 원소 수
-        uint32   _shadowTileEntry{ constant::invalid_index::kUint32 }; ///< g_SwShadowTileEntry — 타일을 묶어 그리는 묶음만 덮는다(`drawBatchGroup`)
-        uint32   _shadowTileFirstSlot{ 0 };                            ///< g_SwShadowTileFirstSlot
-        uint32   _surfaceQuarterTurns{ 0 };                            ///< g_SwSurfaceQuarterTurns — 미리 돌린 백버퍼에 쓰는 풀스크린 그리기만 0 이 아니다
-        float4x4 _matrix{};                                            ///< g_SwDrawMatrix — 그림자 패스의 빛 뷰-투영(타일이면 타일 것), 확장 요소의 월드
-        uint32   _first{ 0 };                                          ///< g_SwDrawFirst — 데칼 묶음 첫 원소 · 렌즈 플레어 구간 첫 스프라이트
-        uint32   _texture{ constant::invalid_index::kUint32 };         ///< g_SwDrawTexture — 렌즈 플레어 Image 구간의 텍스처 번호
-        float32  _weight{ 0.0f };                                      ///< g_SwDrawWeight — 후처리 머티리얼의 블렌더블 무게
-        /// g_SwDrawSource: 원본(SourceColor) 역할의 텍스처 번호. 쿠키 칸 · 이어 그린 후처리는 원본이 그리기마다 바뀌어 `bindForDraw` 가 레지스트리에서 채운다
-        uint32 _source{ constant::invalid_index::kUint32 };
-        /// g_SwDrawConstants: 확장 요소 상수(`ExtensionDrawElement::_arrConstant`, 칸 수 대조는 `FrameRecorder::drawExtensionElements`). 확장 요소 그리기만 채운다
-        float4 _arrConstant[2]{};
-
-        /** @brief 원본 칸(`_source`)의 끝 dword 입니다. 셰이더 블록이 이만큼 길면 원본을 루트에서 읽는다(`FrameRecorder::bindForDraw`). */
-        static constexpr uint32 kSourceDwordEnd = 24;
-        /** @brief 셰이더 블록이 읽는 dword 수입니다(마지막 멤버의 끝). */
-        static constexpr uint32 kDwordCount = 32;
-    };
-    // 빈틈 없이 이어 놓여야 셰이더 블록과 같은 자리다. 끝이 kDwordCount 와 맞으면 float4x4 도 dword 16 칸이다.
-    static_assert( offsetof( DrawRootConstants, _matrix ) == offsetof( DrawRootConstants, _surfaceQuarterTurns ) + sizeof( uint32 ) &&
-                       offsetof( DrawRootConstants, _first ) == offsetof( DrawRootConstants, _matrix ) + sizeof( float4x4 ) &&
-                       offsetof( DrawRootConstants, _source ) == offsetof( DrawRootConstants, _weight ) + sizeof( float32 ) &&
-                       offsetof( DrawRootConstants, _source ) + sizeof( uint32 ) == DrawRootConstants::kSourceDwordEnd * sizeof( uint32 ) &&
-                       offsetof( DrawRootConstants, _arrConstant ) == DrawRootConstants::kSourceDwordEnd * sizeof( uint32 ) &&
-                       sizeof( DrawRootConstants ) == DrawRootConstants::kDwordCount * sizeof( uint32 ),
-                   "DrawRootConstants 의 자리가 binding.hlsli SwRootConstants 와 다르다" );
-    static_assert( DrawRootConstants::kDwordCount <= shaderslot::kRootConstantDwords, "그리기 루트 상수가 블록(SW_ROOT_DWORD_COUNT)을 넘는다" );
-
-    /**
      * @brief 패스 하나를 기록하는 동안 쓰는 로컬 상태입니다.
      * @details 병렬 기록에서는 패스마다 하나씩 존재한다. 주의: 이 값들을 FrameRenderer 멤버로 두고
      *          저장하고 복원하면 "한 번에 한 패스만 돈다" 는 전제가 생기고, 병렬 기록에서 패스끼리 값을 덮어쓴다.
@@ -79,6 +44,41 @@ namespace sw
      */
     struct FramePassContext
     {
+        /**
+         * @brief 그리기 하나의 루트 상수 블록입니다(binding.hlsli 2 절 `SwRootConstants` — 멤버 차례 · 자리가 같아야 한다). `FrameRecorder::bindForDraw` 가 그리기마다 싣는다.
+         * @details 그리기마다 바뀌는 값을 PassCB 에 두면 그리기마다 칸을 새로 잡아 통째로 올려야 한다. 언리얼은 이 자리를 FMeshDrawCommand 의 느슨한 매개변수로,
+         *          Godot 는 128 B 푸시 상수로 싣는다. 블록이 SW_ROOT_DWORD_COUNT(32) 를 넘으면 Vulkan 최솟값 밖이라 아래 단언이 막는다.
+         */
+        struct DrawRootConstants
+        {
+            uint32   _materialCount{ 0 };                                  ///< g_SwMaterialCount — 이 그리기 묶음의 머티리얼 원소 수
+            uint32   _shadowTileEntry{ constant::invalid_index::kUint32 }; ///< g_SwShadowTileEntry — 타일을 묶어 그리는 묶음만 덮는다(`drawBatchGroup`)
+            uint32   _shadowTileFirstSlot{ 0 };                            ///< g_SwShadowTileFirstSlot
+            uint32   _surfaceQuarterTurns{ 0 };                            ///< g_SwSurfaceQuarterTurns — 미리 돌린 백버퍼에 쓰는 풀스크린 그리기만 0 이 아니다
+            float4x4 _matrix{};                                            ///< g_SwDrawMatrix — 그림자 패스의 빛 뷰-투영(타일이면 타일 것), 확장 요소의 월드
+            uint32   _first{ 0 };                                          ///< g_SwDrawFirst — 데칼 묶음 첫 원소 · 렌즈 플레어 구간 첫 스프라이트
+            uint32   _texture{ constant::invalid_index::kUint32 };         ///< g_SwDrawTexture — 렌즈 플레어 Image 구간의 텍스처 번호
+            float32  _weight{ 0.0f };                                      ///< g_SwDrawWeight — 후처리 머티리얼의 블렌더블 무게
+            /// g_SwDrawSource: 원본(SourceColor) 역할의 텍스처 번호. 쿠키 칸 · 이어 그린 후처리는 원본이 그리기마다 바뀌어 `bindForDraw` 가 레지스트리에서 채운다
+            uint32 _source{ constant::invalid_index::kUint32 };
+            /// g_SwDrawConstants: 확장 요소 상수(`ExtensionDrawElement::_arrConstant`, 칸 수 대조는 `FrameRecorder::drawExtensionElements`). 확장 요소 그리기만 채운다
+            float4 _arrConstant[2]{};
+
+            /** @brief 원본 칸(`_source`)의 끝 dword 입니다. 셰이더 블록이 이만큼 길면 원본을 루트에서 읽는다(`FrameRecorder::bindForDraw`). */
+            static constexpr uint32 kSourceDwordEnd = 24;
+            /** @brief 셰이더 블록이 읽는 dword 수입니다(마지막 멤버의 끝). */
+            static constexpr uint32 kDwordCount = 32;
+        };
+        // 빈틈 없이 이어 놓여야 셰이더 블록과 같은 자리다. 끝이 kDwordCount 와 맞으면 float4x4 도 dword 16 칸이다.
+        static_assert( offsetof( DrawRootConstants, _matrix ) == offsetof( DrawRootConstants, _surfaceQuarterTurns ) + sizeof( uint32 ) &&
+                           offsetof( DrawRootConstants, _first ) == offsetof( DrawRootConstants, _matrix ) + sizeof( float4x4 ) &&
+                           offsetof( DrawRootConstants, _source ) == offsetof( DrawRootConstants, _weight ) + sizeof( float32 ) &&
+                           offsetof( DrawRootConstants, _source ) + sizeof( uint32 ) == DrawRootConstants::kSourceDwordEnd * sizeof( uint32 ) &&
+                           offsetof( DrawRootConstants, _arrConstant ) == DrawRootConstants::kSourceDwordEnd * sizeof( uint32 ) &&
+                           sizeof( DrawRootConstants ) == DrawRootConstants::kDwordCount * sizeof( uint32 ),
+                       "DrawRootConstants 의 자리가 binding.hlsli SwRootConstants 와 다르다" );
+        static_assert( DrawRootConstants::kDwordCount <= shaderslot::kRootConstantDwords, "그리기 루트 상수가 블록(SW_ROOT_DWORD_COUNT)을 넘는다" );
+
         /**
          * @brief 이 패스의 기록 면입니다 — 텍스처 상태 전이 · 기록 범위가 없는 형식이다(`IRHIPassCommandList`).
          * @details 전이는 그래프가 선언에서 낸다. 패스 안 왕복은 쓰기로 선언한 자원만 `_pGraphPass->transition` 으로 한다.

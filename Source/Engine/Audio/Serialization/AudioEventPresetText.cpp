@@ -29,7 +29,7 @@ namespace sw
             {
                 XMLDocument   doc;
                 const XMLNode out = doc.appendRoot( event.getName() );
-                for ( XMLAttribute attribute = event.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
+                for ( XMLNode::Attribute attribute = event.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
                 {
                     const bool bParent     = attribute.isNamed( kParentEventAttribute );
                     const bool bDropParent = bParent && ( bKeepParent == false || StringUtil::isNullOrEmpty( attribute.getValue() ) );
@@ -64,7 +64,7 @@ namespace sw
             {
                 XMLDocument   outDoc;
                 const XMLNode outRoot = outDoc.appendRoot( root.getName() );
-                for ( XMLAttribute attribute = root.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
+                for ( XMLNode::Attribute attribute = root.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
                 {
                     outRoot.setAttribute( attribute.getName(), string_view( attribute.getValue() ) );
                 }
@@ -172,7 +172,7 @@ namespace sw
                 return false;
             const XMLNode deltaRoot = deltaDoc.getRoot();
             const XMLNode outEvent  = outList.appendChild( event.getName() );
-            for ( XMLAttribute attribute = deltaRoot.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
+            for ( XMLNode::Attribute attribute = deltaRoot.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
             {
                 const bool bBase = attribute.isNamed( DataInheritance::kBaseAttribute );
                 outEvent.setAttribute( bBase ? Internal::kParentEventAttribute : attribute.getName(), string_view( attribute.getValue() ) );

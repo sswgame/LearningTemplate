@@ -48,33 +48,6 @@ namespace sw
     };
 
     /**
-     * @class TelemetryFrameHistogram
-     * @brief 프레임 시간 히스토그램입니다(0.1 ms 칸 2500 개 — 250 ms 넘는 것은 넘침 칸). 백분위는 칸 가운데 값이라 오차가 0.05 ms 안입니다.
-     */
-    class SW_API TelemetryFrameHistogram
-    {
-    public:
-        static constexpr float32 kBucketMs    = 0.1f;
-        static constexpr uint32  kBucketCount = 2500;
-
-        TelemetryFrameHistogram();
-
-        void    add( float32 milliseconds );
-        void    reset();
-        uint32  getCount() const { return _count; }
-        float32 getMaxMs() const { return _maxMs; }
-        float64 getTotalMs() const { return _totalMs; }
-        /** @brief @p percent 백분위(최근접 순위 — `SampleStats`)의 프레임 시간(ms)입니다. 표본이 없으면 0 입니다. */
-        float32 computePercentileMs( uint32 percent ) const;
-
-    private:
-        vector<uint32> _listBucket;
-        float64        _totalMs;
-        float32        _maxMs;
-        uint32         _count;
-    };
-
-    /**
      * @class TelemetrySubsystem
      * @brief 엔진 서비스입니다(`engine::getTelemetrySubsystem`, 게임은 `GameInstanceSubsystem::findSubsystem<TelemetrySubsystem>()`). `record` 는 아무 스레드에서나 부릅니다(잠금 하나).
      * @details 흐름: `record` → 스키마 대조(모르는 사건 · 필드 · 타입 → 거절) → 빵부스러기 → 동의 → 세션 표본 → 사건 표본 → 묶음. 묶음이 `batchEvents` 에
@@ -93,6 +66,13 @@ namespace sw
     class SW_API TelemetrySubsystem : public Subsystem
     {
     public:
+        /** @brief 파이프라인 계수입니다. `_recorded` 는 게임 쪽(`TelemetrySubsystem`)이 세고, 스풀 쪽은 `_spool` 이다. */
+        struct Stats
+        {
+            uint32              _recorded{ 0 };
+            TelemetrySpoolStats _spool{};
+        };
+
         static constexpr const utf8* kConsentSettingID  = "telemetry.enabled";
         static constexpr const utf8* kSceneSummaryEvent = "perf.sceneSummary";
         static constexpr const utf8* kSessionStartEvent = "session.start";
@@ -139,10 +119,37 @@ namespace sw
         /** @brief 스풀 폴더의 파일(닫힌 것 · 지금 것)입니다. 스풀 워커가 아직 처리하지 않은 일은 반영되지 않습니다(`flush`). */
         void collectSpoolFiles( vector<AbsolutePath>& outListFilePath ) const;
 
-        bool           isInitialized() const;
-        TelemetryStats getStats() const;
+        bool  isInitialized() const;
+        Stats getStats() const;
 
     private:
+        /**
+         * @class FrameHistogram
+         * @brief 프레임 시간 히스토그램입니다(0.1 ms 칸 2500 개 — 250 ms 넘는 것은 넘침 칸). 백분위는 칸 가운데 값이라 오차가 0.05 ms 안입니다.
+         */
+        class SW_API FrameHistogram
+        {
+        public:
+            static constexpr float32 kBucketMs    = 0.1f;
+            static constexpr uint32  kBucketCount = 2500;
+
+            FrameHistogram();
+
+            void    add( float32 milliseconds );
+            void    reset();
+            uint32  getCount() const { return _count; }
+            float32 getMaxMs() const { return _maxMs; }
+            float64 getTotalMs() const { return _totalMs; }
+            /** @brief @p percent 백분위(최근접 순위 — `SampleStats`)의 프레임 시간(ms)입니다. 표본이 없으면 0 입니다. */
+            float32 computePercentileMs( uint32 percent ) const;
+
+        private:
+            vector<uint32> _listBucket;
+            float64        _totalMs;
+            float32        _maxMs;
+            uint32         _count;
+        };
+
         friend struct TelemetrySubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
 
         TelemetryRecordResult recordLocked( const TelemetryEvent& event ) SW_REQUIRES_LOCK( _mutex );
@@ -183,8 +190,8 @@ namespace sw
         mutable mutex                       _mutex; ///< 게임 쪽 — 메모리 상태만 지킨다(쥔 채 I/O 를 하지 않는다)
         TelemetrySchema                     _schema;
         OnceInit<TelemetryContext>          _context;                ///< initialize 가 한 번 정한다(shutdown 이 비운다). 스풀은 `begin` 이 받은 사본을 쓴다
-        TelemetryStats _stats               SW_GUARDED_BY( _mutex ); ///< 기록 쪽 계수(recorded)
-        TelemetryFrameHistogram _frames     SW_GUARDED_BY( _mutex );
+        Stats _stats                        SW_GUARDED_BY( _mutex ); ///< 기록 쪽 계수(recorded)
+        FrameHistogram _frames              SW_GUARDED_BY( _mutex );
         ConsentSettingListener<bool>        _consentSettingListener;   ///< 동의 설정 `kConsentSettingID` → `setConsent`(`linkConsentSetting` ~ `shutdown`)
         Subscription                        _moduleImagesSubscription; ///< 모듈 이미지 변경 구독(`ModulePhase::ImagesChanged` → `onModuleBuildChanged`)
         vector<string> _listPendingLine     SW_GUARDED_BY( _mutex );

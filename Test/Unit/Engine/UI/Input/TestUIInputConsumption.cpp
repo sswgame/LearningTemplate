@@ -10,7 +10,6 @@
 #include "Engine/Platform/Input/RawInputEvent.h"
 #include "Engine/System/Config/InputSettings.h"
 #include "Engine/UI/Input/UIActionGlyphSource.h"
-#include "Engine/UI/Input/UIInputConsumption.h"
 #include "Engine/UI/Input/UIInputRouter.h"
 #include "Engine/UI/WidgetTree/UIReply.h"
 
@@ -26,11 +25,11 @@ namespace sw
         static bool tryGetInputMode( const RawInputEvent& rawEvent, const InputSettings& settings, UIInputMode& outMode ) { return UIInputRouter::tryGetInputMode( rawEvent, settings, outMode ); }
     };
 
-    /** @struct UIInputConsumptionTestAccess @brief `UIInputConsumption` 의 비공개 함수와 값을 테스트에 엽니다. */
+    /** @struct UIInputConsumptionTestAccess @brief `UIInputRouter::Consumption` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct UIInputConsumptionTestAccess
     {
-        static bool isSlotConsumed( const UIInputConsumption& self, const InputKey& slot ) { return self.isSlotConsumed( slot ); }
-        static bool hasConsumedInput( const UIInputConsumption& self ) { return self.hasConsumedInput(); }
+        static bool isSlotConsumed( const UIInputRouter::Consumption& self, const InputKey& slot ) { return self.isSlotConsumed( slot ); }
+        static bool hasConsumedInput( const UIInputRouter::Consumption& self ) { return self.hasConsumedInput(); }
     };
 } // namespace sw
 
@@ -45,7 +44,7 @@ namespace
     {
         InputSubsystem      _input;
         InputMap            _map;
-        UIInputConsumption  _consumption;
+        UIInputRouter::Consumption _consumption;
         const hashed_string _action{ "Accept" };
 
         UIConsumptionScene() { SW_EXPECT_TRUE( InputSubsystemTestAccess::initialize( _input, sw::test::InputTestUtil::makeSettings() ) ); }

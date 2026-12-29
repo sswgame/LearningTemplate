@@ -140,7 +140,7 @@ namespace
     uint32 countWaveElements( const TickRegistry& registry, uint32 group )
     {
         uint32 count = 0;
-        for ( const TickWave& wave : registry.getWaves( group ) )
+        for ( const TickRegistry::Wave& wave : registry.getWaves( group ) )
         {
             for ( const TickBatchList& batchList : wave._listBatch )
             {
@@ -154,7 +154,7 @@ namespace
     vector<uint64> collectSortedKeys( const TickRegistry& registry, uint32 group )
     {
         vector<uint64> listAllKey;
-        for ( const TickWave& wave : registry.getWaves( group ) )
+        for ( const TickRegistry::Wave& wave : registry.getWaves( group ) )
         {
             for ( const TickBatchList& batchList : wave._listBatch )
             {
@@ -581,7 +581,7 @@ SW_TEST_CASE( TickModesTest, DeclaredModesRunWhereDeclared )
 
         // 무버의 주 틱 · 서브틱 목록은 등록한 함수를 든다(가상 호출 함수가 아니다).
         bool bTypedList = false;
-        for ( const TickWave& wave : registry.getWaves( group ) )
+        for ( const TickRegistry::Wave& wave : registry.getWaves( group ) )
         {
             for ( const TickBatchList& batchList : wave._listBatch )
             {

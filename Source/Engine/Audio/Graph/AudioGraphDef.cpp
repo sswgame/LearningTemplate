@@ -41,7 +41,7 @@ namespace sw
                 context.addError( "AudioGraphDef.NodeUnknownType", "node '%#' has no node type (_type)", pName );
                 return;
             }
-            const AudioGraphNodeTypeInfo& typeInfo = AudioGraphRegistry::getNodeType( node._type );
+            const AudioGraphRegistry::NodeTypeInfo& typeInfo = AudioGraphRegistry::getNodeType( node._type );
             if ( VectorUtil::hasLaterDuplicateBy<&AudioGraphNodeDef::_name>( def._listNode, nodeIndex ) )
                 context.addError( "AudioGraphDef.NodeDeclaredTwice", "node '%#' is declared twice", pName );
             // 소스(오실레이터 · 노이즈 · 그래뉼러)는 입력을 받지 않고, 처리 노드는 입력이 하나 이상이어야 한다.
@@ -107,7 +107,7 @@ namespace sw
             context.addError( "AudioGraphDef.GraphLengthDurationSecondsMust", "graph length (_duration) must be above 0 and at most %# s", kMaxDurationSeconds.toSeconds() );
         if ( context.hasError() == false )
         {
-            const DependencyOrder order = makeDependencyGraph().sortInDataOrder();
+            const DependencyGraph::Order order = makeDependencyGraph().sortInDataOrder();
             if ( order.isSorted() == false )
             {
                 string cycle;
@@ -153,7 +153,7 @@ namespace sw
                     return false;
             }
         }
-        DependencyOrder order = makeDependencyGraph().sortInDataOrder();
+        DependencyGraph::Order order = makeDependencyGraph().sortInDataOrder();
         if ( order.isSorted() == false )
             return false;
         outListNodeIndex = std::move( order._listOrder );

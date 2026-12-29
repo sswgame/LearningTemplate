@@ -238,7 +238,7 @@ namespace sw
         if ( pType == nullptr )
             return;
         ReflectVisitParams params;
-        params._roleMask    = PropertyRoleMask::makeRuntimeState();
+        params._roleMask    = ReflectVisitParams::PropertyRoleMask::makeRuntimeState();
         params._bIntoValues = SW_TRUE; // 구조체 칸 · 구조체 원소는 안쪽 칸으로 접는다
         const ReflectPropertyVisitor   propertyVisitor{ engine::EngineScopeUtil::getSubsystem<TypeRegistry>(), params };
         const GameObjectManager* const pManager = findManager();
@@ -305,7 +305,7 @@ namespace sw
         const TypeInfo* pType = getCachedTypeInfo();
         if ( pType == nullptr || pInterface == nullptr )
             return nullptr;
-        const TypeInterfaceEntry* pEntry = pType->getInterfaces().find( pInterface->_fullyQualifiedName );
+        const TypeInfo::InterfaceTable::Entry* pEntry = pType->getInterfaces().find( pInterface->_fullyQualifiedName );
         if ( pEntry == nullptr )
             return nullptr;
         // 리플렉트 형식은 기반 하나라 `this` 가 가장 파생된 형식의 시작이다(`TypeCastUtil::castTo` 와 같은 전제) — 오프셋은 그 시작에서 잰 값이다.

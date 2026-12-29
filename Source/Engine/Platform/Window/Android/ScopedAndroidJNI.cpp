@@ -16,9 +16,9 @@ namespace sw
         {
             static constexpr jint kLocalReferenceCapacity = 16;
 
-            static pthread_key_t        s_detachKey;
-            static pthread_once_t       s_detachKeyOnce;
-            static AndroidJNIClassTable s_classTable; ///< `cacheClassTable` 이 android_main 스레드에서 한 번 채우고, 그 뒤로는 읽기만 한다
+            static pthread_key_t                s_detachKey;
+            static pthread_once_t               s_detachKeyOnce;
+            static ScopedAndroidJNI::ClassTable s_classTable; ///< `cacheClassTable` 이 android_main 스레드에서 한 번 채우고, 그 뒤로는 읽기만 한다
 
             /** @brief 우리가 붙인 스레드가 끝날 때 뗀다(값은 그 JavaVM). 붙지 않은 채 끝나는 네이티브 스레드는 ART 가 멈춘다. */
             static void detachOnThreadExit( void* pVM ) { static_cast<JavaVM*>( pVM )->DetachCurrentThread(); }
@@ -39,9 +39,9 @@ namespace sw
             }
         };
 
-        pthread_key_t        ScopedAndroidJNIInternal::s_detachKey     = 0;
-        pthread_once_t       ScopedAndroidJNIInternal::s_detachKeyOnce = PTHREAD_ONCE_INIT;
-        AndroidJNIClassTable ScopedAndroidJNIInternal::s_classTable    = {};
+        pthread_key_t                ScopedAndroidJNIInternal::s_detachKey     = 0;
+        pthread_once_t               ScopedAndroidJNIInternal::s_detachKeyOnce = PTHREAD_ONCE_INIT;
+        ScopedAndroidJNI::ClassTable ScopedAndroidJNIInternal::s_classTable    = {};
     } // namespace
 
     ScopedAndroidJNI::ScopedAndroidJNI()
@@ -95,7 +95,7 @@ namespace sw
 
     void ScopedAndroidJNI::cacheClassTable()
     {
-        AndroidJNIClassTable&  table = ScopedAndroidJNIInternal::s_classTable;
+        ClassTable&            table = ScopedAndroidJNIInternal::s_classTable;
         const ScopedAndroidJNI jni;
         if ( table._context != nullptr || jni.isValid() == false )
             return;
@@ -124,7 +124,7 @@ namespace sw
             SW_LOG_ERROR_ID( "ScopedAndroidJNI.ClassTableIncomplete", "Android: looking up the JNI class table threw (logcat has the Java exception) - the calls whose IDs are missing do nothing" );
     }
 
-    const AndroidJNIClassTable& ScopedAndroidJNI::getClassTable()
+    const ScopedAndroidJNI::ClassTable& ScopedAndroidJNI::getClassTable()
     {
         return ScopedAndroidJNIInternal::s_classTable;
     }

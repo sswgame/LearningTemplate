@@ -968,9 +968,9 @@ namespace sw
             return listTileBase[tileIndex] + polyIndex;
         };
         // ② 같은 타일 자리 안의 이음(내부 이음 · 같은 자리의 링크)으로 덩어리를 묶는다(합집합 찾기).
-        UnionFind              polySets( polyCount );
-        vector<NavClusterLink> listCrossLink; // 다른 타일 자리로 가는 이음 — 아직 폴리곤 자리다. 덩어리를 매긴 뒤 클러스터 자리로 바꾼다
-        uint32                 base = 0;
+        UnionFind                     polySets( polyCount );
+        vector<NavClusterGraph::Link> listCrossLink; // 다른 타일 자리로 가는 이음 — 아직 폴리곤 자리다. 덩어리를 매긴 뒤 클러스터 자리로 바꾼다
+        uint32                        base = 0;
         for ( const dtMeshTile* pTile : listOrderedTile )
         {
             for ( int32 polyIndex = 0; polyIndex < pTile->header->polyCount; ++polyIndex )
@@ -986,21 +986,21 @@ namespace sw
                     if ( pTarget->header->x == pTile->header->x && pTarget->header->y == pTile->header->y )
                         polySets.unite( source, target );
                     else
-                        listCrossLink.push_back( NavClusterLink{ source, target } );
+                        listCrossLink.push_back( NavClusterGraph::Link{ source, target } );
                 }
             }
             base += static_cast<uint32>( pTile->header->polyCount );
         }
         // ③ 타일 자리마다 덩어리를 클러스터로 — 중심은 덩어리의 걷는 폴리곤 중심 평균에 가장 가까운 걷는 폴리곤 중심이다(오목한 덩어리에서도 내비메시 위 점).
-        vector<uint32>     listRootCluster( polyCount, kNoIndex );
-        vector<uint32>     listPolyCluster( polyCount, kNoIndex );
-        vector<float3>     listPolyCenter( polyCount );
-        vector<uint8>      listPolyWalkable( polyCount, 0 );
-        vector<NavCluster> listCluster;
-        vector<float3>     listSum;
-        vector<uint32>     listWalkableCount;
-        size_t             groupBegin = 0;
-        base                          = 0;
+        vector<uint32>                   listRootCluster( polyCount, kNoIndex );
+        vector<uint32>                   listPolyCluster( polyCount, kNoIndex );
+        vector<float3>                   listPolyCenter( polyCount );
+        vector<uint8>                    listPolyWalkable( polyCount, 0 );
+        vector<NavClusterGraph::Cluster> listCluster;
+        vector<float3>                   listSum;
+        vector<uint32>                   listWalkableCount;
+        size_t                           groupBegin = 0;
+        base                                        = 0;
         while ( groupBegin < listOrderedTile.size() )
         {
             const int32  tileX        = listOrderedTile[groupBegin]->header->x;
@@ -1019,7 +1019,7 @@ namespace sw
                     if ( listRootCluster[root] == kNoIndex )
                     {
                         listRootCluster[root] = static_cast<uint32>( listCluster.size() );
-                        NavCluster cluster{};
+                        NavClusterGraph::Cluster cluster{};
                         cluster._tileX = tileX;
                         cluster._tileZ = tileZ;
                         listCluster.push_back( cluster );
@@ -1064,7 +1064,7 @@ namespace sw
             groupBegin = groupEnd;
         }
         // ④ 다른 타일 자리로 가는 이음을 클러스터 사이 간선으로.
-        for ( NavClusterLink& link : listCrossLink )
+        for ( NavClusterGraph::Link& link : listCrossLink )
         {
             link._from = listPolyCluster[link._from];
             link._to   = listPolyCluster[link._to];
@@ -1194,7 +1194,7 @@ namespace sw
             if ( ( arrStraightFlag[pointIndex] & DT_STRAIGHTPATH_OFFMESH_CONNECTION ) == 0 )
                 continue;
             const dtOffMeshConnection* pLink = _pNavMesh->getOffMeshConnectionByRef( arrStraightPoly[pointIndex] );
-            outPath._listLinkCrossing.push_back( NavPathLinkCrossing{ static_cast<uint32>( pointIndex ), pLink != nullptr ? pLink->userId : 0u } );
+            outPath._listLinkCrossing.push_back( NavPath::LinkCrossing{ static_cast<uint32>( pointIndex ), pLink != nullptr ? pLink->userId : 0u } );
         }
         outPath._polyCount    = static_cast<uint32>( polyCount );
         const bool bTruncated = dtStatusDetail( straightStatus, DT_BUFFER_TOO_SMALL );

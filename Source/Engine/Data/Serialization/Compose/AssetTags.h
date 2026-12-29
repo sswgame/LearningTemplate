@@ -142,17 +142,6 @@ namespace sw
         const AssetTagAxis* _pAxis{ nullptr };
     };
 
-    /** @brief 컴파일한 에셋 조건 하나입니다(`AssetTags::compileTest`). */
-    struct SW_API AssetTagTest
-    {
-        ConditionExpr  _expr{};                         ///< 컴파일한 식
-        vector<string> _listLoadTag{};                  ///< 식이 묻는 로드 축 태그(다시 읽기 · 접속 대조가 쓴다)
-        AssetTagTiming _timing{ AssetTagTiming::Cook }; ///< 묻는 태그가 모두 쿠킹 축이면 `Cook`
-
-        /** @brief @p tags 로 평가합니다. */
-        [[nodiscard]] bool evaluate( const AssetTagSet& tags ) const;
-    };
-
     class AssetComposition;
 
     /**
@@ -163,6 +152,17 @@ namespace sw
     class SW_API AssetTags final
     {
     public:
+        /** @brief 컴파일한 에셋 조건 하나입니다(`AssetTags::compileTest`). */
+        struct SW_API TagTest
+        {
+            ConditionExpr  _expr{};                         ///< 컴파일한 식
+            vector<string> _listLoadTag{};                  ///< 식이 묻는 로드 축 태그(다시 읽기 · 접속 대조가 쓴다)
+            AssetTagTiming _timing{ AssetTagTiming::Cook }; ///< 묻는 태그가 모두 쿠킹 축이면 `Cook`
+
+            /** @brief @p tags 로 평가합니다. */
+            [[nodiscard]] bool evaluate( const AssetTagSet& tags ) const;
+        };
+
         static constexpr const utf8* kConditionName = "assetTag"; ///< 그냥 이름을 받는 조건. 축 · 값은 인자 칸(`AssetTagName`)이 읽을 때 대조한다
         static constexpr utf8        kSeparator     = '.';        ///< 축과 값을 가른다
 
@@ -222,7 +222,7 @@ namespace sw
          *          다른 조건은 이름 표(`ConditionNameResolver::only`)가, 축 · 값은 인자 칸(`AssetTagName`)이 컴파일하며 막는다.
          * @return 틀리면 까닭을 오류 로그(`AssetCondition.Invalid` · `AssetCondition.Invalid2`)로 남기고 false 입니다.
          */
-        [[nodiscard]] static bool compileTest( string_view text, string_view sourceName, AssetTagTest& outTest );
+        [[nodiscard]] static bool compileTest( string_view text, string_view sourceName, TagTest& outTest );
 
     private:
         friend struct AssetTagsTestAccess; ///< 테스트만 비공개 멤버를 본다

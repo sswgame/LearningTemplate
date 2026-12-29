@@ -167,7 +167,7 @@ namespace sw
         _meshlets._listMeshlet.clear();
     }
 
-    void RHIDeviceBuffer::release()
+    void MeshRenderData::DeviceBuffer::release()
     {
         if ( IRHIDevice* pLiveDevice = getLiveDevice() )
             pLiveDevice->releaseHandle( _buffer );

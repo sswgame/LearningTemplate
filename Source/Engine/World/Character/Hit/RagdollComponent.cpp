@@ -773,7 +773,7 @@ namespace sw
         if ( _ragdoll.isEmpty() && _asset != nullptr )
         {
             refreshBoneNames( _phaseTaskLink.findSkeletalMesh()->getSkeleton() );
-            PhysicsRagdollParams params;
+            PhysicsRagdoll::Params params;
             params._pSettings = physics.findSettings();
             params._userData  = getOwner().getObjectID();
             params._bodyType  = PhysicsBodyType::Kinematic;

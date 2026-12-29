@@ -31,7 +31,7 @@ namespace
     {
         for ( uint32 faceIndex = 0; faceIndex < ReflectionProbeAsset::kFaceCount; ++faceIndex )
         {
-            ReflectionProbeFaceCapture& face       = inoutFaceSet._arrFace[faceIndex];
+            ReflectionProbeFaceSet::Capture& face       = inoutFaceSet._arrFace[faceIndex];
             const float3                color      = makeFaceColor( faceIndex );
             const half                  arrHalf[4] = { half::fromFloat( color._x ), half::fromFloat( color._y ), half::fromFloat( color._z ), half::fromFloat( 1.0f ) };
             face._rowBytes                         = face._size * static_cast<uint32>( sizeof( arrHalf ) ) + paddingBytes;
@@ -53,7 +53,7 @@ SW_TEST_CASE( ReflectionProbeFaceSetTest, FaceCamerasLookAlongTheirAxis )
     const float3                 position{ 3.0f, -2.0f, 7.0f };
     const ReflectionProbeFaceSet faceSet = ReflectionProbeFaceSet::make( position, 16u, 8u, 4u, 3u );
     float3                       forwardSum{};
-    for ( const ReflectionProbeFaceCapture& face : faceSet._arrFace )
+    for ( const ReflectionProbeFaceSet::Capture& face : faceSet._arrFace )
     {
         SW_EXPECT_EQUAL( face._size, 16u );
         SW_EXPECT_NEAR( face._forward.getLength(), 1.0f, kTolerance );

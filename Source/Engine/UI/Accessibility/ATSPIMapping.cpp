@@ -26,7 +26,7 @@ namespace sw
             inline constexpr uint32 kReadOnly  = 43;
         } // namespace ATSPIState
 
-        void setBit( ATSPIStateSet& inoutSet, uint32 state )
+        void setBit( ATSPIMapping::StateSet& inoutSet, uint32 state )
         {
             inoutSet._word[state / kStateBitsPerWord] |= 1u << ( state % kStateBitsPerWord );
         }
@@ -65,9 +65,9 @@ namespace sw
         return kArrRoleRow[role]._pName;
     }
 
-    ATSPIStateSet ATSPIMapping::makeStateSet( AccessibleRole role, AccessibleState states )
+    ATSPIMapping::StateSet ATSPIMapping::makeStateSet( AccessibleRole role, AccessibleState states )
     {
-        ATSPIStateSet result;
+        StateSet result;
         setBit( result, ATSPIState::kVisible );
         setBit( result, ATSPIState::kShowing );
         if ( EnumUtil::hasAnyFlag( states, AccessibleState::Disabled ) == false )

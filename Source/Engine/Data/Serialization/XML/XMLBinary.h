@@ -19,26 +19,6 @@ namespace sw
 {
     class XMLNode;
 
-    /** @brief 쿠킹본의 원소 하나입니다. 번호 `XMLBinary::kNone` 은 없음입니다. */
-    struct XMLBinaryNode
-    {
-        uint32 _headerDistance; ///< 이 레코드에서 머리까지의 거리(바이트) — 레코드 주소 하나로 표 전체에 닿는다
-        uint32 _name;           ///< 글 묶음 안의 자리
-        uint32 _text;           ///< 글 묶음 안의 자리
-        uint32 _firstAttribute; ///< 속성 번호
-        uint32 _firstChild;     ///< 원소 번호(자기보다 뒤)
-        uint32 _nextSibling;    ///< 원소 번호(자기보다 뒤)
-    };
-
-    /** @brief 쿠킹본의 속성 하나입니다. */
-    struct XMLBinaryAttribute
-    {
-        uint32 _headerDistance;
-        uint32 _name;
-        uint32 _value;
-        uint32 _next; ///< 속성 번호(자기보다 뒤)
-    };
-
     /** @brief 쿠킹본의 머리입니다. 뒤로 원소 · 속성 · 글 묶음이 이어집니다. */
     struct XMLBinaryHeader
     {
@@ -52,6 +32,26 @@ namespace sw
     /** @struct XMLBinary @brief 파일 머리말 참고. */
     struct SW_API XMLBinary
     {
+        /** @brief 쿠킹본의 원소 하나입니다. 번호 `XMLBinary::kNone` 은 없음입니다. */
+        struct Node
+        {
+            uint32 _headerDistance; ///< 이 레코드에서 머리까지의 거리(바이트) — 레코드 주소 하나로 표 전체에 닿는다
+            uint32 _name;           ///< 글 묶음 안의 자리
+            uint32 _text;           ///< 글 묶음 안의 자리
+            uint32 _firstAttribute; ///< 속성 번호
+            uint32 _firstChild;     ///< 원소 번호(자기보다 뒤)
+            uint32 _nextSibling;    ///< 원소 번호(자기보다 뒤)
+        };
+
+        /** @brief 쿠킹본의 속성 하나입니다. */
+        struct Attribute
+        {
+            uint32 _headerDistance;
+            uint32 _name;
+            uint32 _value;
+            uint32 _next; ///< 속성 번호(자기보다 뒤)
+        };
+
         static constexpr FormatDesc kFormat{ "LMXB" }; ///< 글 XML 의 첫 글자(`<` · 공백 · BOM)와 겹치지 않는다
         static constexpr uint32     kNone = 0xFFFFFFFFu;
 
@@ -68,11 +68,11 @@ namespace sw
         [[nodiscard]] static bool decodeText( string_view bytes, string& outText );
 
         // 검사를 지난 레코드를 따라갑니다.
-        [[nodiscard]] static const XMLBinaryNode*      getRoot( const uint8* pBytes );
-        [[nodiscard]] static const XMLBinaryNode*      findNode( const XMLBinaryNode& from, uint32 index );
-        [[nodiscard]] static const XMLBinaryAttribute* findAttribute( const XMLBinaryNode& node );
-        [[nodiscard]] static const XMLBinaryAttribute* findNextAttribute( const XMLBinaryAttribute& attribute );
-        [[nodiscard]] static const utf8*               getText( const XMLBinaryNode& node, uint32 offset );
-        [[nodiscard]] static const utf8*               getText( const XMLBinaryAttribute& attribute, uint32 offset );
+        [[nodiscard]] static const Node*      getRoot( const uint8* pBytes );
+        [[nodiscard]] static const Node*      findNode( const Node& from, uint32 index );
+        [[nodiscard]] static const Attribute* findAttribute( const Node& node );
+        [[nodiscard]] static const Attribute* findNextAttribute( const Attribute& attribute );
+        [[nodiscard]] static const utf8*      getText( const Node& node, uint32 offset );
+        [[nodiscard]] static const utf8*      getText( const Attribute& attribute, uint32 offset );
     };
 } // namespace sw

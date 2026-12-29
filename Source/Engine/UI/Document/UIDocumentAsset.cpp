@@ -36,7 +36,7 @@ namespace sw
 {
     /**
      * @brief 문서 요소 하나(위젯 · 구조체 칸 · 목록 줄)의 속성과 본문입니다.
-     * @details 문서 읽기는 요소를 값으로 풀지 않고 바인딩 식을 떼어 낸 사본(`UIDocumentNode::_propertyXML`)으로 옮긴다 — 값은 만들 때 `XMLSerializer` 가 위젯 형식으로 읽는다.
+     * @details 문서 읽기는 요소를 값으로 풀지 않고 바인딩 식을 떼어 낸 사본(`UIDocumentAsset::Node::_propertyXML`)으로 옮긴다 — 값은 만들 때 `XMLSerializer` 가 위젯 형식으로 읽는다.
      *          그래서 속성은 열린 이름 목록이, 글은 본문 칸이 받는다.
      */
     REFLECT()
@@ -83,7 +83,7 @@ namespace sw
 
                 /** @brief 구조체나 컨테이너 필드 요소 @p source 를 @p destinationParent 아래로 옮겨 적고, 그 안의 바인딩 속성은 분리해 @p inoutNode 에 모읍니다. */
                 [[nodiscard]] bool copyPropertyElement( const XMLNode& source, const XMLNode& destinationParent, const string& path,
-                                                        UIDocumentNode& inoutNode, const uint32 depth, ValidationContext& context ) const
+                                                        UIDocumentAsset::Node& inoutNode, const uint32 depth, ValidationContext& context ) const
                 {
                     if ( reportIfTooDeep( source, depth, context ) )
                         return false;
@@ -127,7 +127,7 @@ namespace sw
                     if ( pType == nullptr )
                         return failFormat( context, element, "'%#' is not a widget type", pTag );
 
-                    UIDocumentNode node{};
+                    UIDocumentAsset::Node node{};
                     node._typeName   = pType->_name;
                     node._sourceLine = findLine( element );
 
@@ -284,7 +284,7 @@ namespace sw
                 vector<UIBindingDef>*     _pOutListBinding;
                 string*                   _pError;
 
-                unique_ptr<Widget> failInstantiate( const UIDocumentAsset& document, const UIDocumentNode& node, string_view message ) const
+                unique_ptr<Widget> failInstantiate( const UIDocumentAsset& document, const UIDocumentAsset::Node& node, string_view message ) const
                 {
                     *_pError = XMLDocument::makeSourceError( document._path, node._sourceLine, message );
                     return {};
@@ -292,7 +292,7 @@ namespace sw
 
                 /** @brief `failInstantiate` 의 형식 판입니다(256 바이트에서 자른다). */
                 template <typename... Args>
-                unique_ptr<Widget> failInstantiateFormat( const UIDocumentAsset& document, const UIDocumentNode& node, string_view format, Args&&... args ) const
+                unique_ptr<Widget> failInstantiateFormat( const UIDocumentAsset& document, const UIDocumentAsset::Node& node, string_view format, Args&&... args ) const
                 {
                     fixed_string<constant::buffer::kMax256> message;
                     formatstring( message, format, std::forward<Args>( args )... );
@@ -305,8 +305,8 @@ namespace sw
                  */
                 unique_ptr<Widget> instantiateNode( const UIDocumentAsset& document, uint32 nodeIndex, const string& namePrefix, uint32 depth )
                 {
-                    unique_ptr<Widget>    widget;
-                    const UIDocumentNode& node = document._listNode[nodeIndex];
+                    unique_ptr<Widget>           widget;
+                    const UIDocumentAsset::Node& node = document._listNode[nodeIndex];
                     if ( Widget::kTreeLimits.allowsDepth( depth ) == false )
                     {
                         widget = failInstantiateFormat( document, node, "widgets nest deeper than %# levels (fragments and the panel it goes under included)", Widget::kTreeLimits._maxDepth );
@@ -503,21 +503,21 @@ namespace sw
         string flatText;
         bool   bComposed = false;
         if ( AssetComposer::compose( sourceText, path, composeContext, flatText, bComposed ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the UI document could not be composed (the log says why)", path } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the UI document could not be composed (the log says why)", path } );
         const string_view text = bComposed ? string_view( flatText ) : sourceText;
         if ( Internal::kDocumentLimits.allowsByteCount( text.size() ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the UI document is larger than the document byte limit", path } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the UI document is larger than the document byte limit", path } );
 
         XMLDocument document;
         if ( document.parse( text, path ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the UI document is not well-formed XML", document.getLastError() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the UI document is not well-formed XML", document.getLastError() } );
         Internal::ParseContext context{
             { XMLSourceText{ path, bComposed ? string_view{} : sourceText }, Internal::kLogID },
             &asset
         };
         const XMLNode root = document.getRoot();
         if ( root.isValid() == false || root.isNamed( UIDocumentAsset::kRootElementName ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the UI document is invalid", XMLDocument::makeSourceError( path, 1, "the root element must be <UIDocument>" ) } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the UI document is invalid", XMLDocument::makeSourceError( path, 1, "the root element must be <UIDocument>" ) } );
 
         // 루트 속성은 버전 번호 하나뿐이다. 이전 형식 리더는 없다.
         ValidationContext issues;
@@ -536,7 +536,7 @@ namespace sw
         if ( kRootWidget.findFrom( root.findChild() ).isValid() == false )
             context.fail( issues, root, "UIDocument has no root widget" );
         if ( issues.hasError() )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the UI document is invalid", issues.joinMessages() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the UI document is invalid", issues.joinMessages() } );
 
         outAsset = std::move( asset );
         return {};
@@ -558,7 +558,7 @@ namespace sw
                                                                uint32 parentDepth ) const
     {
         if ( _listNode.empty() )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the UI document cannot be built", XMLDocument::makeSourceError( _path, 0, "document has no root widget" ) } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the UI document cannot be built", XMLDocument::makeSourceError( _path, 0, "document has no root widget" ) } );
         const size_t                                bindingStart = outListBinding.size();
         string                                      reason; // 위젯을 만드는 깊은 곳(조각 · 필드 읽기)이 `경로:줄: 까닭` 을 적는다
         UIDocumentAssetInternal::InstantiateContext context{ &cache, &tagOverride, vector<string>{ _path }, &outListBinding, &reason };
@@ -566,7 +566,7 @@ namespace sw
         if ( root == nullptr )
         {
             outListBinding.resize( bindingStart );
-            return unexpected( Error{ ErrorType::InvalidArgument, "the UI document cannot be built", reason } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the UI document cannot be built", reason } );
         }
         return root;
     }

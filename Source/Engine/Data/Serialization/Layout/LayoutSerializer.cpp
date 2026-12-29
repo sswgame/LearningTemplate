@@ -45,7 +45,7 @@ namespace sw
                 if ( VectorUtil::contains( listVisited, &schema ) )
                     return {};
                 if ( listVisited.size() >= kDependencyLimits._maxDepth )
-                    return unexpected( Error{ ErrorType::Unsupported, "layout schema dependencies nest too deeply" } );
+                    return unexpected( Error{ Error::Type::Unsupported, "layout schema dependencies nest too deeply" } );
                 listVisited.push_back( &schema );
 
                 TypeRegistry& registry = engine::EngineScopeUtil::getSubsystem<TypeRegistry>();
@@ -76,7 +76,7 @@ namespace sw
                     }
 
                     listVisited.pop_back();
-                    Error error{ ErrorType::Unsupported, "a field's type is not layout schema eligible", dependency._pFieldName };
+                    Error error{ Error::Type::Unsupported, "a field's type is not layout schema eligible", dependency._pFieldName };
                     error.appendDetail( " (" ).appendDetail( dependency._fullyQualifiedName.c_str() ).appendDetail( "): " );
                     if ( nested.has_value() )
                         error.appendDetail( nestedReason );
@@ -178,11 +178,11 @@ namespace sw
              *        예전 생성 식 `static_cast<Target>( ( -object._x ) )` 와 같은 값이다(float32 자리를 float64 를 거쳐 바꾸면 두 번 반올림된다).
              */
             template <typename Target>
-            static Target loadBound( const LayoutBound& bound, const ScopedLayout& scope, const Target missing )
+            static Target loadBound( const LayoutFieldDesc::Bound& bound, const ScopedLayout& scope, const Target missing )
             {
-                if ( bound._type == LayoutBound::Type::None )
+                if ( bound._type == LayoutFieldDesc::Bound::Type::None )
                     return missing;
-                if ( bound._type == LayoutBound::Type::Literal )
+                if ( bound._type == LayoutFieldDesc::Bound::Type::Literal )
                 {
                     if constexpr ( std::is_same_v<Target, int64> )
                         return bound._integer;
@@ -242,7 +242,7 @@ namespace sw
                         if ( element._min.isPresent() == false || element._max.isPresent() == false )
                             return kVarIntChunkBits;
                         // 범위가 둘 다 숫자면 원소마다 쓰는 비트가 정해져 있다 — 길이만 크게 적은 바이트 덩어리에 받을 버퍼를 잡지 않는다.
-                        const bool bLiteral = element._min._type == LayoutBound::Type::Literal && element._max._type == LayoutBound::Type::Literal;
+                        const bool bLiteral = element._min._type == LayoutFieldDesc::Bound::Type::Literal && element._max._type == LayoutFieldDesc::Bound::Type::Literal;
                         return bLiteral ? static_cast<uint32>( BitMath::computeBitsRequired( element._min._integer, element._max._integer ) ) : 0u;
                     }
                     default:
@@ -294,7 +294,7 @@ namespace sw
             static bool isByteBlock( const LayoutSequenceOps& ops, const LayoutFieldDesc& element ) noexcept
             {
                 const bool bByte      = element._type == LayoutFieldType::Integer && element._numberType == LayoutScalarType::UInt8;
-                const bool bLiteral   = element._min._type == LayoutBound::Type::Literal && element._max._type == LayoutBound::Type::Literal;
+                const bool bLiteral   = element._min._type == LayoutFieldDesc::Bound::Type::Literal && element._max._type == LayoutFieldDesc::Bound::Type::Literal;
                 const bool bFullRange = bLiteral && element._min._integer == 0 && element._max._integer == std::numeric_limits<uint8>::max();
                 return bByte && bFullRange && ops._pData != nullptr;
             }
@@ -1001,7 +1001,7 @@ namespace sw
     {
         const LayoutSchema* pCodec = static_cast<const LayoutSchema*>( type._pLayoutSchema );
         if ( pCodec == nullptr )
-            return unexpected( Error{ ErrorType::NotFound, "type has no generated layout schema", type._name.c_str() } );
+            return unexpected( Error{ Error::Type::NotFound, "type has no generated layout schema", type._name.c_str() } );
         expected<void> valid = validateSchema( *pCodec );
         if ( valid.has_value() == false )
             return unexpected( valid.error() );
@@ -1011,7 +1011,7 @@ namespace sw
     expected<void> LayoutSerializer::validateSchema( const LayoutSchema& schema )
     {
         if ( schema.isEligible() == false )
-            return unexpected( Error{ ErrorType::Unsupported, "type is not layout schema eligible", schema._pIneligibleReason } );
+            return unexpected( Error{ Error::Type::Unsupported, "type is not layout schema eligible", schema._pIneligibleReason } );
         if ( schema._dependencyState.load( std::memory_order_acquire ) == LayoutSchemaDependencyState::Valid )
             return {};
 

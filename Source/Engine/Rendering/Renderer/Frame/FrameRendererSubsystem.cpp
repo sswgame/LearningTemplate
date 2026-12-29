@@ -114,8 +114,8 @@ namespace sw
         }
         IRHIDevice& device = pRHI->getDevice();
         _packetBuilder->initialize( device, &engine::EngineScopeUtil::getSubsystem<TaskSubsystem>() );
-        // 주 렌더러만 하는 일의 상대 — 화면 밖 씬 렌더러는 걸지 않는다(`FrameRendererDependencies`). initialize 앞이다(파이프라인 로드가 렌더 타깃을 공개한다).
-        FrameRendererDependencies host{};
+        // 주 렌더러만 하는 일의 상대 — 화면 밖 씬 렌더러는 걸지 않는다(`FrameRenderer::Dependencies`). initialize 앞이다(파이프라인 로드가 렌더 타깃을 공개한다).
+        FrameRenderer::Dependencies host{};
         host._pProfiler        = &engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>();
         host._pExtensions      = engine::EngineScopeUtil::findSubsystem<RenderExtensionRegistrySubsystem>();
         host._pRenderTargets   = engine::EngineScopeUtil::findSubsystem<RenderTargetRegistrySubsystem>();

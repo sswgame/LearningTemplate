@@ -12,7 +12,6 @@
 
 #include "Engine/Data/Content/AssetID.h"
 
-
 namespace sw
 {
     class InputMap;

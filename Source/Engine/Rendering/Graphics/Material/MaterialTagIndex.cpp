@@ -43,9 +43,9 @@ namespace sw
                     const string& reference       = listSorted[index]._reference;
                     const bool    bUnreadableGUID = AssetIndex::isReferenceText( reference ) && AssetIndex::parseReferenceText( reference ).has_value() == false;
                     if ( reference.empty() || bUnreadableGUID )
-                        return unexpected( Error{ ErrorType::InvalidArgument, "a material index line has no asset reference (guid:<32 hex> or an import output path)", sourceName } );
+                        return unexpected( Error{ Error::Type::InvalidArgument, "a material index line has no asset reference (guid:<32 hex> or an import output path)", sourceName } );
                     if ( index > 0 && reference == listSorted[index - 1]._reference )
-                        return unexpected( Error{ ErrorType::AlreadyExists, "two material index lines carry the same asset reference", sourceName } );
+                        return unexpected( Error{ Error::Type::AlreadyExists, "two material index lines carry the same asset reference", sourceName } );
                 }
                 return {};
             }
@@ -84,21 +84,21 @@ namespace sw
                 const DiskPath   domainFolder = listDomainFolder.front();
                 vector<DiskPath> listMaterialFile;
                 if ( FileUtil::collectFiles( domainFolder, Material::kExtension, listMaterialFile, ScanDepth::Recursive ) == false )
-                    return unexpected( Error{ ErrorType::ExternalFailure, "the materials of a domain could not be listed", domain } );
+                    return unexpected( Error{ Error::Type::ExternalFailure, "the materials of a domain could not be listed", domain } );
                 VectorUtil::sort( listMaterialFile, []( const DiskPath& left, const DiskPath& right )
                 { return left.str() < right.str(); } );
                 for ( const DiskPath& materialFile : listMaterialFile )
                 {
                     string relative;
                     if ( FileUtil::tryMakeRelativePath( domainFolder, materialFile, relative ) == false )
-                        return unexpected( Error{ ErrorType::ExternalFailure, "a listed material is not under its domain folder", materialFile.str() } );
+                        return unexpected( Error{ Error::Type::ExternalFailure, "a listed material is not under its domain folder", materialFile.str() } );
                     const AssetID    materialID{ AssetPaths::makeAssetID( domain, relative ) };
                     expected<string> reference = rules.makeIdentityReference( materialID.view(), rules.readIdentity( materialFile, materialID.view() ) );
                     if ( reference.has_value() == false )
                         return unexpected( reference.error() );
                     const shared_ptr<Material> material = Material::create();
                     if ( material->loadFromAsset( materialID ) == false )
-                        return unexpected( Error{ ErrorType::InvalidArgument, "a material could not be read for the tag index", materialID.view() } );
+                        return unexpected( Error{ Error::Type::InvalidArgument, "a material could not be read for the tag index", materialID.view() } );
                     listEntry.push_back( MaterialTagIndex::makeEntry( std::move( *reference ), *material ) );
                 }
                 return listEntry;
@@ -134,10 +134,10 @@ namespace sw
         using Internal = MaterialTagIndexInternal;
         XMLDocument document;
         if ( document.parse( text, sourceName ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the material index is not XML", sourceName } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the material index is not XML", sourceName } );
         const XMLNode root = document.getRoot( Internal::kRootName );
         if ( root.isValid() == false || AssetXMLFormat::readXMLVersion( root ) != kFormatVersion )
-            return unexpected( Error{ ErrorType::Unsupported, "the material index root or formatVersion is not this build's", sourceName } );
+            return unexpected( Error{ Error::Type::Unsupported, "the material index root or formatVersion is not this build's", sourceName } );
         MaterialTagIndex index;
         for ( const XMLNode line : root.children() )
         {
@@ -145,7 +145,7 @@ namespace sw
             if ( line.isNamed( Internal::kEntryName ) )
                 entryRead = XMLFields::readPropertiesAndReport<MaterialTagEntry>( line, sourceName );
             if ( entryRead._bValid == false )
-                return unexpected( Error{ ErrorType::InvalidArgument, "a material index line is not <Material asset shader defines>", sourceName } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "a material index line is not <Material asset shader defines>", sourceName } );
             index._listEntry.push_back( std::move( entryRead._value ) );
         }
         vector<MaterialTagEntry> listSorted = index._listEntry;
@@ -175,7 +175,7 @@ namespace sw
             const string indexID = AssetPaths::makeAssetID( domain, kFileName );
             string       text;
             if ( AssetIO::readTextAsset( AssetID{ indexID }, text ) == false )
-                return unexpected( Error{ ErrorType::NotFound, "a cooked domain has no material index - recook it", indexID } );
+                return unexpected( Error{ Error::Type::NotFound, "a cooked domain has no material index - recook it", indexID } );
             expected<MaterialTagIndex> domainIndex = parseText( text, indexID );
             if ( domainIndex.has_value() == false )
                 return unexpected( domainIndex.error() );
@@ -189,7 +189,7 @@ namespace sw
         vector<string> listPatchText;
         vector<string> listPatchSource;
         if ( pPacks->collectPatchPackTexts( kFileName, listPatchText, listPatchSource ) == false )
-            return unexpected( Error{ ErrorType::ExternalFailure, "a patch or mod pack has an unreadable material index", kFileName } );
+            return unexpected( Error{ Error::Type::ExternalFailure, "a patch or mod pack has an unreadable material index", kFileName } );
         for ( size_t patchIndex = 0; patchIndex < listPatchText.size(); ++patchIndex )
         {
             expected<MaterialTagIndex> patchTagIndex = parseText( listPatchText[patchIndex], listPatchSource[patchIndex] );

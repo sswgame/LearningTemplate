@@ -57,7 +57,7 @@ namespace sw
         /** @brief 잎 셰이프 묶음을 놓습니다. */
         void releaseLeafShapes() { _leafShapes.reset(); }
         /** @brief 쥔 잎 셰이프 묶음입니다. 받기 전이면 nullptr 입니다. */
-        FractureLeafShapeManager* findLeafShapes() const { return _leafShapes.get(); }
+        FractureLeafShapeCacheSubsystem::Manager* findLeafShapes() const { return _leafShapes.get(); }
 
         virtual void               createStaticLeafBodies( vector_reference<const uint32> listLeaf, const float3& position, const quaternion& rotation, uint8 layer,
                                                            uint64 userData, vector<PhysicsBodyHandle>& outListBody )       = 0;
@@ -80,7 +80,7 @@ namespace sw
                                           uint64 ignoreUserData ) const = 0;
 
     protected:
-        shared_ptr<FractureLeafShapeManager> _leafShapes; ///< 같은 에셋의 파괴물과 나눠 쓰는 잎 셰이프
+        shared_ptr<FractureLeafShapeCacheSubsystem::Manager> _leafShapes; ///< 같은 에셋의 파괴물과 나눠 쓰는 잎 셰이프
     };
 
     namespace
@@ -148,7 +148,7 @@ namespace sw
              * @details 상태를 시작할 때 한꺼번에 지으면 첫 프레임이 파괴물 수에 비례해 길어지고(쇼케이스 잎 312 개 ~20 ms),
              *          깨질 때까지 미루기만 하면 그 비용이 깨지는 프레임으로 옮겨 간다. 그 사이의 온전한 프레임에 나눠 짓는다.
              */
-            static void warmLeafShapes( FractureLeafShapeManager& leafShapes )
+            static void warmLeafShapes( FractureLeafShapeCacheSubsystem::Manager& leafShapes )
             {
                 const int32 budgetMicroseconds = gv_fractureShapeWarmMicroseconds;
                 if ( budgetMicroseconds <= 0 || leafShapes.getPendingCount() == 0 )
@@ -191,7 +191,7 @@ namespace sw
             {
                 PhysicsShapeDesc3D shape;
                 shape._type = PhysicsShapeType3D::ConvexHull;
-                FractureLeafShapeManager::makeLeafHull( asset, leaf, scale, -FractureBaseComponentInternal::kLeafHullInset, shape._listPoint );
+                FractureLeafShapeCacheSubsystem::Manager::makeLeafHull( asset, leaf, scale, -FractureBaseComponentInternal::kLeafHullInset, shape._listPoint );
                 return shape;
             }
         };
@@ -209,10 +209,10 @@ namespace sw
             static PhysicsShapeDesc2D makeQueryShape( const FractureAsset& asset, uint32 leaf, float32 scale )
             {
                 vector<float3> listPoint;
-                FractureLeafShapeManager::makeLeafHull( asset, leaf, scale, -FractureBaseComponentInternal::kLeafHullInset, listPoint );
+                FractureLeafShapeCacheSubsystem::Manager::makeLeafHull( asset, leaf, scale, -FractureBaseComponentInternal::kLeafHullInset, listPoint );
                 PhysicsShapeDesc2D shape;
                 shape._type = PhysicsShapeType2D::Polygon;
-                FractureLeafShapeManager::makeConvexPolygon( listPoint, PhysicsShapeDesc2D::kMaxPolygonPointCount, shape._listPoint );
+                FractureLeafShapeCacheSubsystem::Manager::makeConvexPolygon( listPoint, PhysicsShapeDesc2D::kMaxPolygonPointCount, shape._listPoint );
                 return shape;
             }
         };
@@ -417,16 +417,16 @@ namespace sw
 
     void FractureBaseComponent::applyDamage( const DestructionDamageEvent& event )
     {
-        FracturePendingDamage pending;
-        pending._type  = FracturePendingDamage::Type::Mesh;
+        PendingDamage pending;
+        pending._type  = PendingDamage::Type::Mesh;
         pending._event = event;
         queuePending( std::move( pending ) );
     }
 
     void FractureBaseComponent::applyDamage( const DestructionDamageEvent& event, const FractureGroupPose& groupPose )
     {
-        FracturePendingDamage pending;
-        pending._type          = FracturePendingDamage::Type::Mesh;
+        PendingDamage pending;
+        pending._type          = PendingDamage::Type::Mesh;
         pending._event         = event;
         pending._groupPose     = groupPose;
         pending._bHasGroupPose = SW_TRUE;
@@ -435,8 +435,8 @@ namespace sw
 
     void FractureBaseComponent::applyRadialDamageAtWorld( const float3& worldCenter, float32 radius, float32 strain, float32 impulse )
     {
-        FracturePendingDamage pending;
-        pending._type           = FracturePendingDamage::Type::WorldRadial;
+        PendingDamage pending;
+        pending._type           = PendingDamage::Type::WorldRadial;
         pending._worldPoint     = worldCenter;
         pending._event._radius  = radius;
         pending._event._strain  = strain;
@@ -463,8 +463,8 @@ namespace sw
             if ( bYoungSelf || bYoungOther )
                 return;
         }
-        FracturePendingDamage pending;
-        pending._type           = FracturePendingDamage::Type::WorldPoint;
+        PendingDamage pending;
+        pending._type           = PendingDamage::Type::WorldPoint;
         pending._worldPoint     = collision._point;
         pending._worldDirection = -collision._normal;
         pending._hitBody        = collision._selfBody;
@@ -513,7 +513,7 @@ namespace sw
             return;
         processPendingEvents( physics );
         applyDriveTargets();
-        FractureLeafShapeManager* pLeafShapes = _physics->findLeafShapes();
+        FractureLeafShapeCacheSubsystem::Manager* pLeafShapes = _physics->findLeafShapes();
         if ( _bFractured == SW_FALSE && pLeafShapes != nullptr )
             FractureBaseComponentInternal::warmLeafShapes( *pLeafShapes );
     }
@@ -664,20 +664,20 @@ namespace sw
 
     void FractureBaseComponent::processPendingEvents( ScenePhysicsSubsystem& physics )
     {
-        vector<FracturePendingDamage> listPending;
+        vector<PendingDamage> listPending;
         if ( _pendingDamage.takeAll( listPending ) == false )
             return;
         SW_PROFILE_SCOPE( "GT.Scene.tick.physics.fractureApply" );
         vector<DestructionDamageEvent> listEvent;
-        for ( const FracturePendingDamage& pending : listPending )
+        for ( const PendingDamage& pending : listPending )
         {
             listEvent.clear();
-            if ( pending._type == FracturePendingDamage::Type::Snapshot )
+            if ( pending._type == PendingDamage::Type::Snapshot )
             {
                 applySnapshotNow( physics, pending._snapshotBytes );
                 continue;
             }
-            if ( pending._type == FracturePendingDamage::Type::Mesh )
+            if ( pending._type == PendingDamage::Type::Mesh )
             {
                 applyMeshEvent( physics, pending._event, pending._bHasGroupPose == SW_TRUE ? &pending._groupPose : nullptr );
                 continue;
@@ -695,7 +695,7 @@ namespace sw
         return float3::transform( worldPoint - runtime._position, FractureBaseComponentInternal::inverse( runtime._rotation ) ) / _objectScale;
     }
 
-    void FractureBaseComponent::convertWorldDamage( const FracturePendingDamage& pending, vector<DestructionDamageEvent>& outListEvent ) const
+    void FractureBaseComponent::convertWorldDamage( const PendingDamage& pending, vector<DestructionDamageEvent>& outListEvent ) const
     {
         if ( _bFractured == SW_FALSE )
         {
@@ -709,12 +709,12 @@ namespace sw
             event._position              = float3::transform( pending._worldPoint - position, FractureBaseComponentInternal::inverse( rotation ) ) / scale;
             event._direction             = float3::transform( pending._worldDirection, FractureBaseComponentInternal::inverse( rotation ) );
             event._radius                = pending._event._radius / scale;
-            if ( pending._type == FracturePendingDamage::Type::WorldPoint && pending._event._type == DestructionDamageType::Impact )
+            if ( pending._type == PendingDamage::Type::WorldPoint && pending._event._type == DestructionDamageType::Impact )
                 event._radius = getProfile()._impact._radius / scale;
             outListEvent.push_back( event );
             return;
         }
-        if ( pending._type == FracturePendingDamage::Type::WorldPoint )
+        if ( pending._type == PendingDamage::Type::WorldPoint )
         {
             const optional<uint32>    groupID  = findGroupOfBody( pending._hitBody );
             const FractureGroupState* pRuntime = groupID.has_value() ? findRuntime( *groupID ) : nullptr;
@@ -747,7 +747,7 @@ namespace sw
             bool          bReach = false;
             for ( const uint32 node : pGroup->_listNode )
             {
-                const FractureNode& data = _asset->_graph._listNode[node];
+                const FractureGraph::Node& data = _asset->_graph._listNode[node];
                 for ( uint32 leaf = data._firstLeaf; leaf < data.getLeafEnd() && bReach == false; ++leaf )
                 {
                     bReach = float3::getDistance( _asset->_graph._listNode[leaf]._centroid, center ) < radius;
@@ -1062,7 +1062,7 @@ namespace sw
         float32        volume = 0.0f;
         for ( const uint32 node : group._listNode )
         {
-            const FractureNode& data = _asset->_graph._listNode[node];
+            const FractureGraph::Node& data = _asset->_graph._listNode[node];
             volume += data._volume;
             for ( uint32 leaf = data._firstLeaf; leaf < data.getLeafEnd(); ++leaf )
             {
@@ -1125,7 +1125,7 @@ namespace sw
                 continue;
             for ( const uint32 node : pGroup->_listNode )
             {
-                const FractureNode& data = _asset->_graph._listNode[node];
+                const FractureGraph::Node& data = _asset->_graph._listNode[node];
                 for ( uint32 leaf = data._firstLeaf; leaf < data.getLeafEnd(); ++leaf )
                 {
                     _listRuntimeOfLeaf[leaf] = index;
@@ -1462,13 +1462,13 @@ namespace sw
                                     size, FractureNetworkSync::kMaxSnapshotBytes );
             return;
         }
-        FracturePendingDamage pending;
-        pending._type = FracturePendingDamage::Type::Snapshot;
+        PendingDamage pending;
+        pending._type = PendingDamage::Type::Snapshot;
         pending._snapshotBytes.assign( pData, pData + size );
         queuePending( std::move( pending ) );
     }
 
-    void FractureBaseComponent::queuePending( FracturePendingDamage&& pending )
+    void FractureBaseComponent::queuePending( PendingDamage&& pending )
     {
         if ( _pendingDamage.push( std::move( pending ) ) )
             return;

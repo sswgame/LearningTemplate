@@ -184,7 +184,7 @@ SW_TEST_CASE( AudioSubsystemTest, SuspendClosesOutputUntilResume )
 
 /**
  * @brief [AudioSubsystemTest] 같은 이벤트 라이브러리를 내렸다 다시 올리면(게임 인스턴스가 다시 섰다) 파일이 그대로일 때 다시 읽지 않고 읽어 둔 정의를 엔진에 올리며, 파일이 바뀌면 새로 읽는다
- * @details "다시 읽지 않았다" 는 계측 칸(`AudioSoundPlayer::kEventLibraryCacheName`)의 적중 · 실패 수로 본다. 엔진에 올리는 길은 두 갈래가 같아 올릴 때마다 이벤트가 엔진에 있다.
+ * @details "다시 읽지 않았다" 는 계측 칸(`AudioSubsystem::SoundPlayer::kEventLibraryCacheName`)의 적중 · 실패 수로 본다. 엔진에 올리는 길은 두 갈래가 같아 올릴 때마다 이벤트가 엔진에 있다.
  *          변이: 늘 읽으면 둘째 올리기에서 실패 수가 오르고, 지문을 보지 않고 경로만 견주면 고친 파일의 새 이벤트가 엔진에 없다.
  */
 SW_TEST_CASE( AudioSubsystemTest, UnchangedEventLibraryIsLoadedFromTheKeptDefinition )
@@ -210,8 +210,8 @@ SW_TEST_CASE( AudioSubsystemTest, UnchangedEventLibraryIsLoadedFromTheKeptDefini
     pClip->_channelCount = 1;
     service.getEngine().getClipStore().addClip( sw::hashed_string( "dev/engine/voice/test_line.wav" ), std::move( pClip ) );
 
-    sw::AudioSoundPlayer&               player = service.getSoundPlayer();
-    const sw::CacheStatsCounters* const pStats = sw::CacheStatsHandleTestAccess::getCounters( sw::CacheStats::getOrCreate( sw::AudioSoundPlayer::kEventLibraryCacheName ) );
+    sw::AudioSubsystem::SoundPlayer&    player = service.getSoundPlayer();
+    const sw::CacheStatsCounters* const pStats = sw::CacheStatsHandleTestAccess::getCounters( sw::CacheStats::getOrCreate( sw::AudioSubsystem::SoundPlayer::kEventLibraryCacheName ) );
     SW_REQUIRE_TRUE( pStats != nullptr );
     const uint64 hitCount  = pStats->getHitCount();
     const uint64 missCount = pStats->getMissCount();

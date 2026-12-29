@@ -49,73 +49,6 @@ namespace sw
     class D3D11RHICommandContext;
 
     /**
-     * @struct D3D11ConstantBufferBindings
-     * @brief 스테이지 · 슬롯마다 지금 건 상수 버퍼와 첫 상수입니다(감사 R-4 — 페이지 구간 바인딩의 그림자).
-     * @details 같은 (버퍼, 첫 상수)면 다시 걸지 않고, 같은 버퍼를 오프셋만 바꿔 걸 때만 빈 칸을 먼저 건다(`D3D11RHICommandContext::setConstantBuffer`).
-     *          버퍼가 건 동안은 컨텍스트가 참조를 쥐어 주소가 다른 버퍼에 다시 쓰이지 않으므로 주소 비교로 충분하다.
-     *          컨텍스트 상태가 지워지는 자리(`ClearState` · `ExecuteCommandList( FALSE )` · `FinishCommandList( FALSE )`)에서 `invalidate` 한다 — 빈 칸(nullptr)은 "모름" 이라 늘 건다.
-     */
-    struct D3D11ConstantBufferBindings
-    {
-        static constexpr uint32 kStageCount  = 5;   ///< VS · PS · CS · HS · DS
-        static constexpr UINT   kWholeBuffer = ~0u; ///< 첫 상수 칸의 "버퍼 전체(`*SetConstantBuffers`)" 값
-
-        ID3D11Buffer* _arrBuffer[kStageCount][D3D11_COMMONSHADER_CONSTANT_BUFFER_API_SLOT_COUNT]{};
-        UINT          _arrFirstConstant[kStageCount][D3D11_COMMONSHADER_CONSTANT_BUFFER_API_SLOT_COUNT]{};
-
-        /** @brief 모든 칸을 "모름" 으로 둡니다. */
-        void invalidate() { *this = D3D11ConstantBufferBindings{}; }
-    };
-
-    /**
-     * @struct D3D11RecordingState
-     * @brief "지금 이 Deferred Context 에 무엇이 바인딩되어 있나" 를 나타냅니다. 기록 스트림마다 있어야 하는 상태입니다.
-     * @details D3D12 의 `D3D12RecordingState` 와 같은 역할이다. 리스트마다 자기 Deferred Context 를
-     *          소유하는데 이 캐시가 디바이스 전역이면 서로의 바인딩 캐시를 덮어써서, 병렬 기록에서 한 패스의
-     *          드로우가 다른 패스의 PSO 와 정점 버퍼로 나간다. 주의: 인자 둘짜리 컨텍스트 생성자는 디바이스의
-     *          것을 가리키므로 즉시 컨텍스트 전용이다. 리스트 생성자는 자기 상태(`D3D11RHICommandContext::_ownState`)를 쓴다.
-     * @note `OpenGLRecordingState` 는 반대로 디바이스가 소유하는 것이 맞다. GL 은 커맨드 버퍼가
-     *       없는 상태 머신이라 실제 상태가 하나뿐이다. 기준은 "리스트마다 하나" 가 아니라
-     *       "기록 스트림마다 하나" 다.
-     */
-    struct D3D11RecordingState
-    {
-        /**
-         * @brief 루트 상수 에뮬레이션(계약 슬롯 b2)의 버퍼입니다(바인드 포인트마다). 기록 스트림마다 따로 있습니다.
-         * @details D3D11 에는 루트 상수가 없어 작은 상수 버퍼로 흉내 낸다. 이것이 디바이스 전역이면
-         *          병렬로 기록하는 두 패스가 같은 버퍼를 번갈아 덮어써서, 한쪽 패스의 드로우가 다른 패스의 월드 행렬로 그려진다.
-         */
-        Microsoft::WRL::ComPtr<ID3D11Buffer> _arrRootConstantCb[RHIRecordingBindings::kBindPointCount];
-
-        RHIPipelineStateHandle  _boundNativeGraphicsPSO{ 0 };  ///< 네이티브에 셰이더 · 렌더 상태를 건 그래픽스 PSO(0 이면 모름)
-        RHIPipelineStateHandle  _boundNativeComputePSO{ 0 };   ///< 네이티브에 셰이더를 건 컴퓨트 PSO(0 이면 모름)
-        RHINativeGeometryShadow _geometry;                     ///< 네이티브에 건 정점 · 인덱스 버퍼(상태가 지워지는 자리에서 `invalidate`)
-        uint32                  _nativeContextSerialSeen{ 0 }; ///< 즉시 컨텍스트 상태가 마지막으로 본 `D3D11RHIDevice::_nativeContextSerial`(바깥 코드가 컨텍스트를 만지면 다시 건다)
-        /**
-         * @brief CS UAV 슬롯마다 지금 바인딩되어 있는 버퍼입니다(0이면 없음).
-         * @details D3D11 은 같은 리소스를 출력(UAV)과 입력(SRV)에 동시에 바인딩할 수 없다. UAV 를 해제하지 않으면
-         *          런타임이 SRV 쪽을 조용히 NULL 로 강제한다(경고만 나온다). 그래서 어느 슬롯에
-         *          어떤 버퍼가 바인딩되어 있는지 기록해 두고, transitionBuffer 가 읽기 상태로 돌릴 때 해제한다.
-         */
-        RHIBufferHandle _arrComputeUAVBuffer[D3D11_PS_CS_UAV_REGISTER_COUNT]{};
-        /// @brief CS UAV 슬롯마다 지금 바인딩되어 있는 텍스처입니다(0이면 없음이거나 버퍼). 그 텍스처를 첨부로 걸기 전에 뗀다.
-        RHITextureHandle _arrComputeUAVTexture[D3D11_PS_CS_UAV_REGISTER_COUNT]{};
-        /// @brief 지금 건 렌더 타깃 수입니다(`beginRenderPass`). 픽셀 셰이더 UAV 는 렌더 타깃 칸 뒤에만 걸린다(셰이더 메시지 링 — UAVStartSlot >= 렌더 타깃 수).
-        uint32 _boundRenderTargetCount{ 0 };
-        /**
-         * @brief 바인드 포인트(그래픽스 · 컴퓨트) · SRV 슬롯마다 지금 바인딩되어 있는 텍스처입니다(0이면 없음이거나 버퍼).
-         * @details 같은 리소스를 입력(SRV)과 출력(RTV, DSV)에 동시에 바인딩하면 `OMSetRenderTargets` 가 SRV 를 NULL 로 강제하고 경고만 낸다.
-         *          `D3D11RHICommandContext::unbindForRenderTarget` 이 이 테이블을 보고 그 텍스처가 바인딩된 슬롯만 해제한다(언리얼 D3D11 RHI 의
-         *          `ConditionalClearShaderResource` 에 해당한다).
-         */
-        RHITextureHandle _arrSRVTexture[RHIRecordingBindings::kBindPointCount][RHIShaderSlots::kShaderResourceCount]{};
-        /// @brief 바인드 포인트마다 무언가(텍스처 · 버퍼) 걸린 SRV 슬롯 비트입니다.
-        RHIShaderSlots::Mask _arrSRVMask[RHIRecordingBindings::kBindPointCount]{};
-        /// @brief 스테이지 · 슬롯마다 건 상수 버퍼의 그림자입니다(`D3D11ConstantBufferBindings`).
-        D3D11ConstantBufferBindings _constantBuffers;
-    };
-
-    /**
      * @class D3D11RHIDevice
      * @brief Direct3D 11 그래픽스 디바이스 구현입니다.
      */
@@ -124,6 +57,73 @@ namespace sw
         friend class D3D11RHICommandContext;
 
     public:
+        /**
+         * @struct RecordingState
+         * @brief "지금 이 Deferred Context 에 무엇이 바인딩되어 있나" 를 나타냅니다. 기록 스트림마다 있어야 하는 상태입니다.
+         * @details D3D12 의 `D3D12RHIDevice::RecordingState` 와 같은 역할이다. 리스트마다 자기 Deferred Context 를
+         *          소유하는데 이 캐시가 디바이스 전역이면 서로의 바인딩 캐시를 덮어써서, 병렬 기록에서 한 패스의
+         *          드로우가 다른 패스의 PSO 와 정점 버퍼로 나간다. 주의: 인자 둘짜리 컨텍스트 생성자는 디바이스의
+         *          것을 가리키므로 즉시 컨텍스트 전용이다. 리스트 생성자는 자기 상태(`D3D11RHICommandContext::_ownState`)를 쓴다.
+         * @note `OpenGLRecordingState` 는 반대로 디바이스가 소유하는 것이 맞다. GL 은 커맨드 버퍼가
+         *       없는 상태 머신이라 실제 상태가 하나뿐이다. 기준은 "리스트마다 하나" 가 아니라
+         *       "기록 스트림마다 하나" 다.
+         */
+        struct RecordingState
+        {
+            /**
+             * @struct ConstantBufferBindings
+             * @brief 스테이지 · 슬롯마다 지금 건 상수 버퍼와 첫 상수입니다(감사 R-4 — 페이지 구간 바인딩의 그림자).
+             * @details 같은 (버퍼, 첫 상수)면 다시 걸지 않고, 같은 버퍼를 오프셋만 바꿔 걸 때만 빈 칸을 먼저 건다(`D3D11RHICommandContext::setConstantBuffer`).
+             *          버퍼가 건 동안은 컨텍스트가 참조를 쥐어 주소가 다른 버퍼에 다시 쓰이지 않으므로 주소 비교로 충분하다.
+             *          컨텍스트 상태가 지워지는 자리(`ClearState` · `ExecuteCommandList( FALSE )` · `FinishCommandList( FALSE )`)에서 `invalidate` 한다 — 빈 칸(nullptr)은 "모름" 이라 늘 건다.
+             */
+            struct ConstantBufferBindings
+            {
+                static constexpr uint32 kStageCount  = 5;   ///< VS · PS · CS · HS · DS
+                static constexpr UINT   kWholeBuffer = ~0u; ///< 첫 상수 칸의 "버퍼 전체(`*SetConstantBuffers`)" 값
+
+                ID3D11Buffer* _arrBuffer[kStageCount][D3D11_COMMONSHADER_CONSTANT_BUFFER_API_SLOT_COUNT]{};
+                UINT          _arrFirstConstant[kStageCount][D3D11_COMMONSHADER_CONSTANT_BUFFER_API_SLOT_COUNT]{};
+
+                /** @brief 모든 칸을 "모름" 으로 둡니다. */
+                void invalidate() { *this = ConstantBufferBindings{}; }
+            };
+
+            /**
+             * @brief 루트 상수 에뮬레이션(계약 슬롯 b2)의 버퍼입니다(바인드 포인트마다). 기록 스트림마다 따로 있습니다.
+             * @details D3D11 에는 루트 상수가 없어 작은 상수 버퍼로 흉내 낸다. 이것이 디바이스 전역이면
+             *          병렬로 기록하는 두 패스가 같은 버퍼를 번갈아 덮어써서, 한쪽 패스의 드로우가 다른 패스의 월드 행렬로 그려진다.
+             */
+            Microsoft::WRL::ComPtr<ID3D11Buffer> _arrRootConstantCb[RHIRecordingBindings::kBindPointCount];
+
+            RHIPipelineStateHandle  _boundNativeGraphicsPSO{ 0 };  ///< 네이티브에 셰이더 · 렌더 상태를 건 그래픽스 PSO(0 이면 모름)
+            RHIPipelineStateHandle  _boundNativeComputePSO{ 0 };   ///< 네이티브에 셰이더를 건 컴퓨트 PSO(0 이면 모름)
+            RHINativeGeometryShadow _geometry;                     ///< 네이티브에 건 정점 · 인덱스 버퍼(상태가 지워지는 자리에서 `invalidate`)
+            uint32                  _nativeContextSerialSeen{ 0 }; ///< 즉시 컨텍스트 상태가 마지막으로 본 `D3D11RHIDevice::_nativeContextSerial`(바깥 코드가 컨텍스트를 만지면 다시 건다)
+            /**
+             * @brief CS UAV 슬롯마다 지금 바인딩되어 있는 버퍼입니다(0이면 없음).
+             * @details D3D11 은 같은 리소스를 출력(UAV)과 입력(SRV)에 동시에 바인딩할 수 없다. UAV 를 해제하지 않으면
+             *          런타임이 SRV 쪽을 조용히 NULL 로 강제한다(경고만 나온다). 그래서 어느 슬롯에
+             *          어떤 버퍼가 바인딩되어 있는지 기록해 두고, transitionBuffer 가 읽기 상태로 돌릴 때 해제한다.
+             */
+            RHIBufferHandle _arrComputeUAVBuffer[D3D11_PS_CS_UAV_REGISTER_COUNT]{};
+            /// @brief CS UAV 슬롯마다 지금 바인딩되어 있는 텍스처입니다(0이면 없음이거나 버퍼). 그 텍스처를 첨부로 걸기 전에 뗀다.
+            RHITextureHandle _arrComputeUAVTexture[D3D11_PS_CS_UAV_REGISTER_COUNT]{};
+            /// @brief 지금 건 렌더 타깃 수입니다(`beginRenderPass`). 픽셀 셰이더 UAV 는 렌더 타깃 칸 뒤에만 걸린다(셰이더 메시지 링 — UAVStartSlot >= 렌더 타깃 수).
+            uint32 _boundRenderTargetCount{ 0 };
+            /**
+             * @brief 바인드 포인트(그래픽스 · 컴퓨트) · SRV 슬롯마다 지금 바인딩되어 있는 텍스처입니다(0이면 없음이거나 버퍼).
+             * @details 같은 리소스를 입력(SRV)과 출력(RTV, DSV)에 동시에 바인딩하면 `OMSetRenderTargets` 가 SRV 를 NULL 로 강제하고 경고만 낸다.
+             *          `D3D11RHICommandContext::unbindForRenderTarget` 이 이 테이블을 보고 그 텍스처가 바인딩된 슬롯만 해제한다(언리얼 D3D11 RHI 의
+             *          `ConditionalClearShaderResource` 에 해당한다).
+             */
+            RHITextureHandle _arrSRVTexture[RHIRecordingBindings::kBindPointCount][RHIShaderSlots::kShaderResourceCount]{};
+            /// @brief 바인드 포인트마다 무언가(텍스처 · 버퍼) 걸린 SRV 슬롯 비트입니다.
+            RHIShaderSlots::Mask _arrSRVMask[RHIRecordingBindings::kBindPointCount]{};
+            /// @brief 스테이지 · 슬롯마다 건 상수 버퍼의 그림자입니다(`ConstantBufferBindings`).
+            ConstantBufferBindings _constantBuffers;
+        };
+
         // ------------------------------------------------------------------------------
         // 1) 수명: 디바이스, 스왑체인, 프레임
         // ------------------------------------------------------------------------------
@@ -413,7 +413,7 @@ namespace sw
         /** @brief 즉시 컨텍스트를 기본 상태로 되돌립니다. 프레임 스트림이 있으면 그림자도 함께 비웁니다. */
         void clearImmediateState( const D3D11ImmediateContext::ScopedLock& context );
         /** @brief 이 기록 스트림 · 바인드 포인트의 루트 상수 CB 를 확보합니다(없으면 만듭니다). */
-        [[nodiscard]] bool ensureRootConstantCb( D3D11RecordingState& state, RHIBindPoint point );
+        [[nodiscard]] bool ensureRootConstantCb( RecordingState& state, RHIBindPoint point );
         /** @brief 불투명 버퍼 핸들로 ID3D11Buffer 를 찾습니다. */
         ID3D11Buffer* resolveBuffer( RHIBufferHandle handle ) const;
         /**
@@ -560,7 +560,7 @@ namespace sw
         SlotHandleTable<TextureRecord, SlotTableSync::Internal, RHIFrameFenceRing, RHITextureHandle> _gpuTextures;
 
         /// @brief 즉시 컨텍스트가 쓰는 기록 상태입니다. 리스트는 각자 자기 것을 가집니다.
-        D3D11RecordingState _recordingState;
+        RecordingState _recordingState;
 
         /**
          * @brief GPU 타임스탬프입니다. 프레임 링만큼 묶음을 돌려 씁니다.

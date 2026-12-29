@@ -227,7 +227,7 @@ namespace sw
             RHISurfaceRotation getRotation() const;
         };
         /// @brief 드로우 루트 상수에서 그림자 타일 원소가 시작하는 칸입니다(binding.hlsli 의 g_SwMaterialCount 다음 g_SwShadowTileEntry · g_SwShadowTileFirstSlot).
-        static constexpr uint32 kShadowTileRootConstantOffset = static_cast<uint32>( offsetof( DrawRootConstants, _shadowTileEntry ) / sizeof( uint32 ) );
+        static constexpr uint32 kShadowTileRootConstantOffset = static_cast<uint32>( offsetof( FramePassContext::DrawRootConstants, _shadowTileEntry ) / sizeof( uint32 ) );
         /** @brief 그림자 패스가 그리는 타일 하나 — 그 타일(칸 · 행렬), 그 타일이 그리는 컬링 슬롯, 그림자 타일 표(`FrameRenderState::_shadowTileViewBuffer`)의 원소입니다. */
         struct ShadowTileRef
         {
@@ -422,7 +422,7 @@ namespace sw
         static EngineTextureRole resolveInputRole( EngineTextureRole role );
         /**
          * @brief 방향광 그림자 패스(깊이 첨부가 ShadowMap 역할)를 그립니다 — 지금 뷰의 캐스케이드 타일을 방향광 아틀라스의 자기 칸(뷰포트)에 그립니다.
-         * @details 타일마다 그리기 루트 행렬(`DrawRootConstants::_matrix`)을 그 타일의 행렬로 바꿔 씬을 한 번씩 그린다. 주 시점 캐스케이드는 자기 컬링 슬롯, 추가 뷰는 합친 칸이다.
+         * @details 타일마다 그리기 루트 행렬(`FramePassContext::DrawRootConstants::_matrix`)을 그 타일의 행렬로 바꿔 씬을 한 번씩 그린다. 주 시점 캐스케이드는 자기 컬링 슬롯, 추가 뷰는 합친 칸이다.
          */
         void drawCascadeShadowTiles( FramePassContext& context, bool bTransparentBatch );
         /**

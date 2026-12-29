@@ -130,7 +130,7 @@ namespace sw
     uint32 UISubtitleSubsystem::post( string_view speaker, string_view text, Duration durationSeconds )
     {
         SW_ASSERT( _config._maxVisibleLineCount > 0 ); // `configure` 전에 올리면 규칙 없이 시간을 정한다 — 기동 순서 결함
-        UISubtitleLine line{};
+        Line line{};
         line._speaker  = string{ speaker };
         line._text     = string{ text };
         line._duration = durationSeconds > Duration::zero() ? durationSeconds : computeReadingSeconds( LocalizedText::resolveNow( text ) ); // 읽는 시간은 보이는 글의 길이다
@@ -148,7 +148,7 @@ namespace sw
 
     void UISubtitleSubsystem::remove( uint32 lineID )
     {
-        const auto matches = [lineID]( const UISubtitleLine& line )
+        const auto matches = [lineID]( const Line& line )
         { return line._id == lineID; };
         VectorUtil::removeIf( _listActive, matches );
         VectorUtil::removeIf( _listQueued, matches );
@@ -169,9 +169,9 @@ namespace sw
 
     void UISubtitleSubsystem::refreshVoiceState( const AudioEngine* pAudio )
     {
-        for ( vector<UISubtitleLine>* pList : { &_listActive, &_listQueued } )
+        for ( vector<Line>* pList : { &_listActive, &_listQueued } )
         {
-            for ( UISubtitleLine& line : *pList )
+            for ( Line& line : *pList )
             {
                 // 오디오가 내려갔으면(장치 · 서비스 없음) 아무 음성도 나지 않는다 — 줄이 영원히 남지 않게 시간만 따른다.
                 line._bVoicePlaying = line._voicePlayingID.isValid() && pAudio != nullptr && pAudio->isPlaying( line._voicePlayingID );
@@ -200,12 +200,12 @@ namespace sw
     void UISubtitleSubsystem::update( RealSeconds unscaledDeltaTime )
     {
         // 1) 시간: 게임이 멈추면 게임 소리 · 시퀀스와 같이 선다(실제 시간으로 흐르면 다시 시작한 뒤 줄이 소리보다 먼저 사라진다). 설정이 꺼져 있어도 흐른다(켜면 지금 줄부터 보인다). 음성이 나는 줄은 시간이 다 돼도 남는다.
-        for ( UISubtitleLine& line : _listActive )
+        for ( Line& line : _listActive )
         {
             if ( _bGamePaused == SW_FALSE || line._bRunsInGamePause )
                 (void)line._remaining.update( unscaledDeltaTime ); // 내릴지는 음성과 함께 아래에서 본다
         }
-        VectorUtil::removeIf( _listActive, []( const UISubtitleLine& line )
+        VectorUtil::removeIf( _listActive, []( const Line& line )
         { return line._remaining.isActive() == false && line._bVoicePlaying == false; } );
         // 2) 대기열: 자리가 나면 먼저 온 줄부터 올린다. 시간은 보이기 시작한 이 프레임부터 센다.
         while ( _listActive.size() < _config._maxVisibleLineCount && _listQueued.empty() == false )
@@ -243,11 +243,11 @@ namespace sw
         return _config._arrSizeScale[static_cast<size_t>( MathUtil::clamp( sizeSetting, 0, kLast ) )];
     }
 
-    UISubtitleLayoutReport UISubtitleSubsystem::makeLayoutReport() const
+    UISubtitleSubsystem::LayoutReport UISubtitleSubsystem::makeLayoutReport() const
     {
         using Internal = UISubtitleSubsystemInternal;
-        UISubtitleLayoutReport report;
-        const UIScreen*        pScreen = _screen.find();
+        LayoutReport    report;
+        const UIScreen* pScreen = _screen.find();
         if ( pScreen == nullptr )
             return report;
         const WidgetTree& tree          = pScreen->getTree();
@@ -303,7 +303,7 @@ namespace sw
         return pScreen;
     }
 
-    void UISubtitleSubsystem::applySlot( UIScreen& screen, uint32 slot, const UISubtitleLine* pLine, float32 sizeScale, float32 backgroundOpacity )
+    void UISubtitleSubsystem::applySlot( UIScreen& screen, uint32 slot, const Line* pLine, float32 sizeScale, float32 backgroundOpacity )
     {
         const UISubtitleSubsystemInternal::SlotWidgets slotWidgets = UISubtitleSubsystemInternal::findSlot( screen.getTree(), &_listSlotName[size_t{ slot } * UISubtitleSubsystemInternal::kSlotNameCount] );
         if ( slotWidgets.isComplete() == false )

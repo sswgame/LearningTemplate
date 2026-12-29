@@ -73,7 +73,7 @@ namespace sw::test
                 shared_ptr<ShaderReflectionData> pReflection = sw::make_shared<ShaderReflectionData>();
                 if ( desc._stage == ShaderStage::Vertex )
                 {
-                    ShaderVertexInputInfo input{};
+                    ShaderReflectionData::VertexInputInfo input{};
                     input._semantic = "POSITION";
                     pReflection->_listVertexInput.push_back( input );
                     return pReflection;

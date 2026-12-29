@@ -239,7 +239,7 @@ SW_TEST_CASE( MotionWarpingTest, WindowOpensOnlyOnDirectlyPlayedClip )
     const IAnimationPlayable* pPlaying = player.getNextPlayable() != nullptr ? player.getNextPlayable() : player.getCurrentPlayable();
     SW_REQUIRE_NOT_NULL( pPlaying );
 
-    MotionWarpWindow window{};
+    MotionWarpingComponent::WarpWindow window{};
     window._target  = hashed_string( "Target" );
     window._pClip   = pPlaying;
     window._endTime = 0.5f;

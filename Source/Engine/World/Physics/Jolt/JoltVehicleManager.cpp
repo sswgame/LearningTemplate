@@ -1,10 +1,9 @@
 #include "pch.h"
 
-#include "Engine/World/Physics/Jolt/JoltVehicleManager.h"
-
 #include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/World/Physics/Jolt/JoltPhysicsScene.h"
 #include "Engine/World/Physics/Jolt/JoltUtil.h"
 
 #include <Jolt/Physics/Body/Body.h>
@@ -142,14 +141,14 @@ namespace sw
         };
     } // namespace
 
-    PhysicsVehicleHandle JoltVehicleManager::create( PhysicsBodyHandle chassis, const JPH::BodyID& chassisBodyID, JPH::ObjectLayer testerLayer, const PhysicsWheeledVehicleDesc& desc )
+    PhysicsVehicleHandle JoltPhysicsScene::VehicleManager::create( PhysicsBodyHandle chassis, const JPH::BodyID& chassisBodyID, JPH::ObjectLayer testerLayer, const PhysicsWheeledVehicleDesc& desc )
     {
         JPH::VehicleConstraintSettings settings;
         settings.mUp                = JPH::Vec3::sAxisY();
         settings.mForward           = JPH::Vec3::sAxisZ();
         settings.mMaxPitchRollAngle = desc._maxPitchRollAngle;
         settings.mWheels.reserve( desc._listWheel.size() );
-        for ( const PhysicsWheelDesc& wheel : desc._listWheel )
+        for ( const PhysicsWheeledVehicleDesc::WheelDesc& wheel : desc._listWheel )
         {
             JPH::WheelSettingsWV* pWheel         = JoltUtil::createObject<JPH::WheelSettingsWV>(); // Jolt 참조 카운트 객체다. Ref 가 해제한다.
             pWheel->mPosition                    = JoltUtil::toJolt( wheel._position );
@@ -242,7 +241,7 @@ namespace sw
         return PhysicsVehicleHandle::fromSlot( _vehicles.insert( std::move( record ) ) );
     }
 
-    void JoltVehicleManager::remove( Record& record )
+    void JoltPhysicsScene::VehicleManager::remove( Record& record )
     {
         if ( record._pConstraint == nullptr )
             return;
@@ -251,7 +250,7 @@ namespace sw
         record._pConstraint = nullptr;
     }
 
-    PhysicsBodyHandle JoltVehicleManager::destroy( PhysicsVehicleHandle vehicle )
+    PhysicsBodyHandle JoltPhysicsScene::VehicleManager::destroy( PhysicsVehicleHandle vehicle )
     {
         Record record;
         if ( _vehicles.take( vehicle.getSlot(), record ) == false )
@@ -260,12 +259,12 @@ namespace sw
         return record._chassis;
     }
 
-    bool JoltVehicleManager::isValid( PhysicsVehicleHandle vehicle ) const
+    bool JoltPhysicsScene::VehicleManager::isValid( PhysicsVehicleHandle vehicle ) const
     {
         return _vehicles.find( vehicle.getSlot() ) != nullptr;
     }
 
-    PhysicsBodyHandle JoltVehicleManager::setInput( PhysicsVehicleHandle vehicle, float32 forward, float32 right, float32 brake, float32 handBrake )
+    PhysicsBodyHandle JoltPhysicsScene::VehicleManager::setInput( PhysicsVehicleHandle vehicle, float32 forward, float32 right, float32 brake, float32 handBrake )
     {
         Record* pRecord = _vehicles.find( vehicle.getSlot() );
         if ( pRecord == nullptr || pRecord->_pConstraint == nullptr )
@@ -278,7 +277,7 @@ namespace sw
         return bHasInput ? pRecord->_chassis : PhysicsBodyHandle{};
     }
 
-    bool JoltVehicleManager::tryGetState( PhysicsVehicleHandle vehicle, PhysicsVehicleState& outState ) const
+    bool JoltPhysicsScene::VehicleManager::tryGetState( PhysicsVehicleHandle vehicle, PhysicsVehicleState& outState ) const
     {
         outState              = PhysicsVehicleState{};
         const Record* pRecord = _vehicles.find( vehicle.getSlot() );
@@ -313,7 +312,7 @@ namespace sw
         return true;
     }
 
-    void JoltVehicleManager::destroyAttachedTo( const unordered_set<uint64>& uniqueBody )
+    void JoltPhysicsScene::VehicleManager::destroyAttachedTo( const unordered_set<uint64>& uniqueBody )
     {
         vector<PhysicsVehicleHandle> listPendingDestroy;
         _vehicles.forEachHandle( [&]( SlotHandle slot, const Record& record )
@@ -327,7 +326,7 @@ namespace sw
         }
     }
 
-    void JoltVehicleManager::clear()
+    void JoltPhysicsScene::VehicleManager::clear()
     {
         _vehicles.forEach( [this]( Record& record )
         { remove( record ); } );

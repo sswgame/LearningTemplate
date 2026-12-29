@@ -562,7 +562,7 @@ namespace sw
     void UISubsystem::updateBindings()
     {
         SW_PROFILE_SCOPE( "GT.UI.Bind" );
-        UIBindingContext context{};
+        UIBindingManager::Context context{};
         context._pLocalization                                = findLocalization();
         const UIBindingConverterRegistrySubsystem& converters = engine::EngineScopeUtil::getSubsystem<UIBindingConverterRegistrySubsystem>();
         context._pConverters                                  = &converters;

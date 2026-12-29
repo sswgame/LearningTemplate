@@ -40,7 +40,7 @@ SW_TEST_CASE( ATSPIMappingTest, RolesMapToAtspiRoleNumbers )
  */
 SW_TEST_CASE( ATSPIMappingTest, StatesMapToAtspiStateBits )
 {
-    const ATSPIStateSet plain = ATSPIMapping::makeStateSet( AccessibleRole::Button, AccessibleState::Focusable );
+    const ATSPIMapping::StateSet plain = ATSPIMapping::makeStateSet( AccessibleRole::Button, AccessibleState::Focusable );
     SW_EXPECT_TRUE( ( plain._word[0] & ( 1u << 30 ) ) != 0 ); // VISIBLE
     SW_EXPECT_TRUE( ( plain._word[0] & ( 1u << 25 ) ) != 0 ); // SHOWING
     SW_EXPECT_TRUE( ( plain._word[0] & ( 1u << 8 ) ) != 0 );  // ENABLED
@@ -48,18 +48,18 @@ SW_TEST_CASE( ATSPIMappingTest, StatesMapToAtspiStateBits )
     SW_EXPECT_TRUE( ( plain._word[0] & ( 1u << 11 ) ) != 0 ); // FOCUSABLE
     SW_EXPECT_TRUE( ( plain._word[0] & ( 1u << 12 ) ) == 0 ); // FOCUSED 아님
 
-    const ATSPIStateSet disabled = ATSPIMapping::makeStateSet( AccessibleRole::Button, AccessibleState::Disabled | AccessibleState::Focused | AccessibleState::Pressed );
+    const ATSPIMapping::StateSet disabled = ATSPIMapping::makeStateSet( AccessibleRole::Button, AccessibleState::Disabled | AccessibleState::Focused | AccessibleState::Pressed );
     SW_EXPECT_TRUE( ( disabled._word[0] & ( 1u << 8 ) ) == 0 );
     SW_EXPECT_TRUE( ( disabled._word[0] & ( 1u << 24 ) ) == 0 );
     SW_EXPECT_TRUE( ( disabled._word[0] & ( 1u << 12 ) ) != 0 ); // FOCUSED
     SW_EXPECT_TRUE( ( disabled._word[0] & ( 1u << 20 ) ) != 0 ); // PRESSED
 
-    const ATSPIStateSet check = ATSPIMapping::makeStateSet( AccessibleRole::CheckBox, AccessibleState::Checked );
+    const ATSPIMapping::StateSet check = ATSPIMapping::makeStateSet( AccessibleRole::CheckBox, AccessibleState::Checked );
     SW_EXPECT_TRUE( ( check._word[0] & ( 1u << 4 ) ) != 0 ); // CHECKED
     SW_EXPECT_TRUE( ( check._word[1] & ( 1u << 9 ) ) != 0 ); // CHECKABLE(41)
-    const ATSPIStateSet readOnly = ATSPIMapping::makeStateSet( AccessibleRole::ProgressBar, AccessibleState::ReadOnly );
+    const ATSPIMapping::StateSet readOnly = ATSPIMapping::makeStateSet( AccessibleRole::ProgressBar, AccessibleState::ReadOnly );
     SW_EXPECT_TRUE( ( readOnly._word[1] & ( 1u << 11 ) ) != 0 ); // READ_ONLY(43)
-    const ATSPIStateSet input = ATSPIMapping::makeStateSet( AccessibleRole::TextInput, AccessibleState::None );
+    const ATSPIMapping::StateSet input = ATSPIMapping::makeStateSet( AccessibleRole::TextInput, AccessibleState::None );
     SW_EXPECT_TRUE( ( input._word[0] & ( 1u << 7 ) ) != 0 ); // EDITABLE
 }
 

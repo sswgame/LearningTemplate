@@ -15,35 +15,34 @@
 
 namespace sw
 {
-    /**
-     * @struct AndroidJNIClassTable
-     * @brief 자주 부르는 시스템 클래스(전역 참조)와 그 메서드 ID 입니다. 언리얼 `FJavaWrapper::FindClassesAndMethods` 처럼 시작 때 한 번 찾는다(`ScopedAndroidJNI::cacheClassTable`).
-     * @details jclass 는 지역 참조라 범위가 닫히면 무효여서 전역 참조로 쥔다. 메서드 ID 는 클래스가 내려가지 않는 동안 유효하고 부트 로더의 시스템 클래스는 내려가지 않는다
-     *          (https://developer.android.com/training/articles/perf-jni#jclass,-jmethodid,-and-jfieldid). JavaVM 은 프로세스에 하나라 액티비티를 다시 만들어도 그대로 쓴다.
-     *          못 찾은 칸은 nullptr 이고, 범위의 호출 함수는 nullptr 를 받으면 부르지 않는다. 앱 dex 클래스는 여기 두지 않는다(`loadAppClass`).
-     */
-    struct AndroidJNIClassTable
-    {
-        jclass    _context{ nullptr };
-        jmethodID _contextGetSystemService{ nullptr };
-        jmethodID _contextGetPackageName{ nullptr }; ///< 센서 관리자가 패키지 이름을 받는다
-        jclass    _inputDevice{ nullptr };           ///< 패드 대조가 1 초마다 읽는다
-        jmethodID _inputDeviceGetDeviceIds{ nullptr };
-        jmethodID _inputDeviceGetDevice{ nullptr };
-        jmethodID _inputDeviceGetSources{ nullptr };
-        jclass    _keyEvent{ nullptr }; ///< 글자 입력이 키 이벤트마다 읽는다
-        jmethodID _keyEventConstruct{ nullptr };
-        jmethodID _keyEventGetUnicodeChar{ nullptr };
-        jclass    _powerManager{ nullptr }; ///< 열 상태가 1 초마다 읽는다
-        jmethodID _powerManagerGetCurrentThermalStatus{ nullptr };
-        jmethodID _windowManagerGetDefaultDisplay{ nullptr }; ///< 화면 회전은 1 초마다 읽는다(자이로 축 맞춤)
-        jmethodID _displayGetRotation{ nullptr };
-    };
-
     /** @class ScopedAndroidJNI @brief JNI 호출 한 범위입니다. 스택에만 둔다(스레드를 넘기지 않는다). */
     class ScopedAndroidJNI
     {
     public:
+        /**
+         * @brief 자주 부르는 시스템 클래스(전역 참조)와 그 메서드 ID 입니다. 언리얼 `FJavaWrapper::FindClassesAndMethods` 처럼 시작 때 한 번 찾는다(`cacheClassTable`).
+         * @details jclass 는 지역 참조라 범위가 닫히면 무효여서 전역 참조로 쥔다. 메서드 ID 는 클래스가 내려가지 않는 동안 유효하고 부트 로더의 시스템 클래스는 내려가지 않는다
+         *          (https://developer.android.com/training/articles/perf-jni#jclass,-jmethodid,-and-jfieldid). JavaVM 은 프로세스에 하나라 액티비티를 다시 만들어도 그대로 쓴다.
+         *          못 찾은 칸은 nullptr 이고, 범위의 호출 함수는 nullptr 를 받으면 부르지 않는다. 앱 dex 클래스는 여기 두지 않는다(`loadAppClass`).
+         */
+        struct ClassTable
+        {
+            jclass    _context{ nullptr };
+            jmethodID _contextGetSystemService{ nullptr };
+            jmethodID _contextGetPackageName{ nullptr }; ///< 센서 관리자가 패키지 이름을 받는다
+            jclass    _inputDevice{ nullptr };           ///< 패드 대조가 1 초마다 읽는다
+            jmethodID _inputDeviceGetDeviceIds{ nullptr };
+            jmethodID _inputDeviceGetDevice{ nullptr };
+            jmethodID _inputDeviceGetSources{ nullptr };
+            jclass    _keyEvent{ nullptr }; ///< 글자 입력이 키 이벤트마다 읽는다
+            jmethodID _keyEventConstruct{ nullptr };
+            jmethodID _keyEventGetUnicodeChar{ nullptr };
+            jclass    _powerManager{ nullptr }; ///< 열 상태가 1 초마다 읽는다
+            jmethodID _powerManagerGetCurrentThermalStatus{ nullptr };
+            jmethodID _windowManagerGetDefaultDisplay{ nullptr }; ///< 화면 회전은 1 초마다 읽는다(자이로 축 맞춤)
+            jmethodID _displayGetRotation{ nullptr };
+        };
+
         /** @brief 지금 스레드의 JNIEnv 를 얻습니다(처음이면 붙인다). 앱(`AndroidWindow::getApplication`)이 없으면 `isValid` 가 false 다. */
         ScopedAndroidJNI();
         /** @brief 남은 예외를 지우고 지역 참조 틀을 닫습니다. 스레드는 떼지 않는다(스레드가 끝날 때 뗀다). */
@@ -69,7 +68,7 @@ namespace sw
          */
         static void cacheClassTable();
         /** @brief 시작 때 찾은 클래스 표입니다. 채우기 전이면 모두 nullptr 다. */
-        static const AndroidJNIClassTable& getClassTable();
+        static const ClassTable& getClassTable();
         /**
          * @brief 액티비티의 시스템 서비스입니다(`Context.getSystemService( pServiceName )`). 못 얻으면 nullptr 입니다.
          * @param pServiceName `Context.*_SERVICE` 상수의 값("power" · "clipboard")이다. Java 컴파일 시점 상수라 앱 바이트코드에 박혀 바뀔 수 없어 필드를 읽지 않는다.

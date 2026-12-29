@@ -29,10 +29,10 @@ namespace sw
         struct SequenceTimelineUtilInternal
         {
             /** @brief 항목 @p item 의 구간 처리기에 넘길 문맥을 채웁니다(구간 갱신 · 정리가 함께 쓴다). */
-            static SequenceSpanContext makeSpanContext( GameObjectManager* pManager, const SequenceAsset& asset, const SequenceTrackItem& item, GameObject* pTarget,
-                                                        SequenceSpanState& state, float32 framesPerSecond, float32 playRate, int32 frame )
+            static SequenceSpanHandler::Context makeSpanContext( GameObjectManager* pManager, const SequenceAsset& asset, const SequenceTrackItem& item, GameObject* pTarget,
+                                                                 SequenceSpanState& state, float32 framesPerSecond, float32 playRate, int32 frame )
             {
-                SequenceSpanContext context( framesPerSecond, playRate );
+                SequenceSpanHandler::Context context( framesPerSecond, playRate );
                 context._pManager = pManager;
                 context._pAsset   = &asset;
                 context._pItem    = &item;
@@ -335,7 +335,7 @@ namespace sw
             {
                 if ( pTarget == nullptr || pArrValue == nullptr )
                     return;
-                const SequenceTrackTypeInfo* const pInfo = SequenceAsset::findTrackTypeInfo( track._type );
+                const SequenceAsset::TrackTypeInfo* const pInfo = SequenceAsset::findTrackTypeInfo( track._type );
                 if ( pInfo != nullptr )
                     pInfo->_pHandler->_pWrite( pTarget, track, pArrValue );
             }
@@ -383,7 +383,7 @@ namespace sw
     {
     }
 
-    SequenceSpanContext::SequenceSpanContext( float32 framesPerSecond, float32 playRate )
+    SequenceSpanHandler::Context::Context( float32 framesPerSecond, float32 playRate )
         : _framesPerSecond{ framesPerSecond }
         , _playRate{ playRate }
     {
@@ -556,7 +556,7 @@ namespace sw
             GameObject* pTarget = findTarget( pManager, bindings, track._binding );
             if ( pTarget == nullptr )
                 continue;
-            const SequenceTrackTypeInfo* const pInfo = SequenceAsset::findTrackTypeInfo( track._type );
+            const SequenceAsset::TrackTypeInfo* const pInfo = SequenceAsset::findTrackTypeInfo( track._type );
             if ( pInfo != nullptr )
                 pInfo->_pHandler->_pApply( pTarget, track, keyFrame );
         }
@@ -634,7 +634,7 @@ namespace sw
         const bool   bInvalidSampleRequest = pTarget == nullptr || pOutArrValue == nullptr || valueCapacity < requiredCount;
         if ( bInvalidSampleRequest )
             return false;
-        const SequenceTrackTypeInfo* const pInfo = SequenceAsset::findTrackTypeInfo( track._type );
+        const SequenceAsset::TrackTypeInfo* const pInfo = SequenceAsset::findTrackTypeInfo( track._type );
         return pInfo != nullptr && pInfo->_pHandler->_pRead( pTarget, track, pOutArrValue );
     }
 
@@ -664,7 +664,7 @@ namespace sw
                 inoutListSpan.emplace_back( itemIndex );
                 pState = &inoutListSpan.back();
             }
-            const SequenceSpanContext context =
+            const SequenceSpanHandler::Context context =
                 SequenceTimelineUtilInternal::makeSpanContext( pManager, asset, item, pTarget, *pState, framesPerSecond, playRate, frame );
             if ( bInside && bWas == false )
             {

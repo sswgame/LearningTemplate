@@ -64,7 +64,7 @@ namespace sw
             {
                 if ( pComponent == nullptr || pComponent->isPendingDestroy() )
                     continue;
-                ComponentAssetPathUtil::forEachAssetPath( *pComponent, SW_DELEGATE_LAMBDA( AssetPathVisitor, [&outListPath]( const AssetPathValue& value )
+                ComponentAssetPathUtil::forEachAssetPath( *pComponent, SW_DELEGATE_LAMBDA( ComponentAssetPathUtil::Visitor, [&outListPath]( const ComponentAssetPathUtil::Value& value )
                 {
                     const string_view path = value.getPath();
                     if ( ScenePreloadListInternal::isPreloadable( path ) )

@@ -16,7 +16,7 @@ namespace sw
             static bool isRangeBefore( const GPUInstanceDirtyRange& rangeA, const GPUInstanceDirtyRange& rangeB ) { return rangeA._start < rangeB._start; }
 
             /** @brief 배치 번호, 그다음 칸 순입니다. */
-            static bool isBefore( const GPUBatchMemberEntry& entryA, const GPUBatchMemberEntry& entryB )
+            static bool isBefore( const GPUBatchMembershipPatch::MemberEntry& entryA, const GPUBatchMembershipPatch::MemberEntry& entryB )
             {
                 return entryA._batchIndex != entryB._batchIndex ? entryA._batchIndex < entryB._batchIndex : entryA._slot < entryB._slot;
             }
@@ -68,11 +68,11 @@ namespace sw
     void GPUBatchMembershipPatch::reset( uint32 slotCount )
     {
         // 지난 빌드에 표시한 칸만 되돌린다(칸 수만큼 지우지 않는다).
-        for ( const GPUBatchMemberEntry& entry : _listEnter )
+        for ( const MemberEntry& entry : _listEnter )
         {
             _listFlag[entry._slot] = GPUBatchMemberFlag::None;
         }
-        for ( const GPUBatchMemberEntry& entry : _listLeave )
+        for ( const MemberEntry& entry : _listLeave )
         {
             _listFlag[entry._slot] = GPUBatchMemberFlag::None;
         }
@@ -85,14 +85,14 @@ namespace sw
     {
         SW_ASSERT( slot < _listFlag.size() );
         _listFlag[slot] |= GPUBatchMemberFlag::Leave;
-        _listLeave.push_back( GPUBatchMemberEntry{ batchIndex, slot } );
+        _listLeave.push_back( MemberEntry{ batchIndex, slot } );
     }
 
     void GPUBatchMembershipPatch::addEnter( uint32 batchIndex, uint32 slot )
     {
         SW_ASSERT( slot < _listFlag.size() );
         _listFlag[slot] |= GPUBatchMemberFlag::Enter;
-        _listEnter.push_back( GPUBatchMemberEntry{ batchIndex, slot } );
+        _listEnter.push_back( MemberEntry{ batchIndex, slot } );
     }
 
     void GPUBatchMembershipPatch::rewriteOrder( GPUMeshBatch* pBatch, uint32 batchCount, uint32 freshBatchBegin, GPUInstanceOrder& inoutOrder )

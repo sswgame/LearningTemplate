@@ -13,17 +13,6 @@
 
 namespace sw
 {
-    /** @brief 필드 값 하나입니다. 타입에 맞는 칸만 씁니다. */
-    struct TelemetryValue
-    {
-        string             _text{};
-        hashed_string      _name{};
-        float64            _number{ 0.0 };
-        int64              _integer{ 0 };
-        TelemetryFieldType _type{ TelemetryFieldType::String };
-        uint8              _bValue{ SW_FALSE };
-    };
-
     /**
      * @class TelemetryEvent
      * @brief 사건을 만드는 값입니다. 같은 이름을 다시 넣으면 덮어씁니다.
@@ -36,21 +25,32 @@ namespace sw
     class SW_API TelemetryEvent
     {
     public:
+        /** @brief 필드 값 하나입니다. 타입에 맞는 칸만 씁니다. */
+        struct Value
+        {
+            string             _text{};
+            hashed_string      _name{};
+            float64            _number{ 0.0 };
+            int64              _integer{ 0 };
+            TelemetryFieldType _type{ TelemetryFieldType::String };
+            uint8              _bValue{ SW_FALSE };
+        };
+
         explicit TelemetryEvent( const hashed_string& eventID );
 
         TelemetryEvent& setInt( const hashed_string& name, int64 value );
         TelemetryEvent& setFloat( const hashed_string& name, float64 value );
         TelemetryEvent& setString( const hashed_string& name, string_view value );
 
-        const hashed_string&          getID() const { return _id; }
-        const vector<TelemetryValue>& getValues() const { return _listValue; }
-        const TelemetryValue*         findValue( const hashed_string& name ) const;
+        const hashed_string& getID() const { return _id; }
+        const vector<Value>& getValues() const { return _listValue; }
+        const Value*         findValue( const hashed_string& name ) const;
 
     private:
-        TelemetryValue& emplaceValue( const hashed_string& name, TelemetryFieldType type );
+        Value& emplaceValue( const hashed_string& name, TelemetryFieldType type );
 
     private:
-        vector<TelemetryValue> _listValue;
-        hashed_string          _id;
+        vector<Value> _listValue;
+        hashed_string _id;
     };
 } // namespace sw

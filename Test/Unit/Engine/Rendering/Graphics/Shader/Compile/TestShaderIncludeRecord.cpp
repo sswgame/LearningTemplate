@@ -41,7 +41,7 @@ namespace
         ShaderIncludeResolver makeResolver() const
         {
             return ShaderIncludeResolver{
-                vector<ShaderIncludeRootDomain>{ ShaderIncludeRootDomain{ "engine", _engineShaders }, ShaderIncludeRootDomain{ "common", _commonShaders } }
+                vector<ShaderIncludeResolver::RootDomain>{ ShaderIncludeResolver::RootDomain{ "engine", _engineShaders }, ShaderIncludeResolver::RootDomain{ "common", _commonShaders } }
             };
         }
         ShaderCompileInput makeInput() const { return ShaderCompileInput{
@@ -89,7 +89,7 @@ SW_TEST_CASE( ShaderIncludeRecordTest, CachedReadsRecordTheSameInputs )
     SW_REQUIRE_TRUE( fixture.create() );
     const CookJobDesc           desc = CookJobDesc::makeShader( 1, "vulkan", 0 );
     const ShaderIncludeResolver resolver{
-        vector<ShaderIncludeRootDomain>{ ShaderIncludeRootDomain{ "engine", fixture._engineShaders }, ShaderIncludeRootDomain{ "common", fixture._commonShaders } },
+        vector<ShaderIncludeResolver::RootDomain>{ ShaderIncludeResolver::RootDomain{ "engine", fixture._engineShaders }, ShaderIncludeResolver::RootDomain{ "common", fixture._commonShaders } },
         sw::make_shared<ShaderIncludeCache>()
     };
     vector<uint8>     firstBytes;

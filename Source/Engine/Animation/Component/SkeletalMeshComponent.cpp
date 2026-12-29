@@ -114,37 +114,37 @@ namespace sw
      */
     SW_GLOBAL_VARIABLE( int32, gv_animationBoneLOD, 1, "Bone LOD masks: skip bones the drawn mesh LOD does not use (0 = evaluate every bone)" );
 
-    SkeletalMeshLODClient::SkeletalMeshLODClient( SkeletalMeshComponent& owner )
+    SkeletalMeshComponent::LODClient::LODClient( SkeletalMeshComponent& owner )
         : _owner{ owner }
     {
     }
 
-    bool SkeletalMeshLODClient::tryGetAnimationLODBounds( float3& outCenter, float32& outRadius ) const
+    bool SkeletalMeshComponent::LODClient::tryGetAnimationLODBounds( float3& outCenter, float32& outRadius ) const
     {
         return _owner.tryGetWorldBounds( outCenter, outRadius );
     }
 
-    bool SkeletalMeshLODClient::isRendered() const
+    bool SkeletalMeshComponent::LODClient::isRendered() const
     {
         return _owner.isVisible();
     }
 
-    uint32 SkeletalMeshLODClient::getSignificanceFramePeriod() const
+    uint32 SkeletalMeshComponent::LODClient::getSignificanceFramePeriod() const
     {
         return SignificanceComponent::findFramePeriod( _owner.getOwner() );
     }
 
-    bool SkeletalMeshLODClient::isShadowCaster() const
+    bool SkeletalMeshComponent::LODClient::isShadowCaster() const
     {
         return _owner.getRenderFlags()._bCastShadow;
     }
 
-    const SkeletonBoneLOD* SkeletalMeshLODClient::findBoneLOD() const
+    const SkeletonBoneLOD* SkeletalMeshComponent::LODClient::findBoneLOD() const
     {
         return _owner.findBoneLOD();
     }
 
-    optional<uint32> SkeletalMeshLODClient::findMeshLODIndex() const
+    optional<uint32> SkeletalMeshComponent::LODClient::findMeshLODIndex() const
     {
         const shared_ptr<Mesh>& mesh = _owner.getMesh();
         if ( mesh == nullptr || mesh->getLODCount() <= 1 )
@@ -152,12 +152,12 @@ namespace sw
         return _owner.getLODIndex();
     }
 
-    uint32 SkeletalMeshLODClient::getBoneLODMaskCount() const
+    uint32 SkeletalMeshComponent::LODClient::getBoneLODMaskCount() const
     {
         return _owner.getBoneLODMaskCount();
     }
 
-    void SkeletalMeshLODClient::applyAnimationLOD( const AnimationLODState& state )
+    void SkeletalMeshComponent::LODClient::applyAnimationLOD( const AnimationLODState& state )
     {
         _owner.applyAnimationLOD( state );
     }
@@ -1152,7 +1152,7 @@ namespace sw
                 // 보간의 출발점 — 지금 보이던 포즈(직전 프레임의 결과)다.
                 if ( _lodState._bInterpolate == SW_TRUE && _effectiveDivisor > 1 )
                     _interpolationFrom = _localPose;
-                // 리더는 의존이라 이 유닛보다 먼저 모든 단계를 마쳤다(`AnimationDependencyEdge`) — 부착 · 후처리(체형 비율 · IK)까지 적용된 최종 로컬 포즈를 읽는다.
+                // 리더는 의존이라 이 유닛보다 먼저 모든 단계를 마쳤다(`AnimationSubsystem::DependencyEdge`) — 부착 · 후처리(체형 비율 · IK)까지 적용된 최종 로컬 포즈를 읽는다.
                 const SkeletalMeshComponent* pLeader = findLeaderPose();
                 // 리더와 스켈레톤이 같으면 모든 본을 리더에서 받으므로 레퍼런스로 먼저 채우지 않는다.
                 const bool bWholeLeaderPose = pLeader != nullptr && copyWholeLeaderPose( *pLeader );

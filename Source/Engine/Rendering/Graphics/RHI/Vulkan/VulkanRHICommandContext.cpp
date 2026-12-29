@@ -49,7 +49,7 @@ namespace sw
         , _pDescriptorPoolSet{ nullptr }
         , _lastEventMarker{}
         , _breadcrumbSlotBase{ 0 }
-        , _entry{ bCommandList && pDevice != nullptr ? pDevice->acquireCommandListEntry() : VulkanCommandListEntry{} }
+        , _entry{ bCommandList && pDevice != nullptr ? pDevice->acquireCommandListEntry() : VulkanRHIDevice::CommandListEntry{} }
         , _ownState{}
         , _bCommandList{ bCommandList ? SW_TRUE : SW_FALSE }
         , _bEntryDirty{ SW_FALSE }
@@ -78,8 +78,8 @@ namespace sw
     void VulkanRHICommandContext::detachFromDevice()
     {
         // 디바이스가 종료되는 중이다(GPU 는 쉬었고 논리 장치는 아직 있다). 반납하지 않고 쌍을 비워 풀을 지금 놓는다. 디스크립터 풀 세트는 디바이스가 통째로 비운다.
-        _ownState           = VulkanRecordingState{};
-        _entry              = VulkanCommandListEntry{};
+        _ownState           = VulkanRHIDevice::RecordingState{};
+        _entry              = VulkanRHIDevice::CommandListEntry{};
         _targetBuffer       = VK_NULL_HANDLE;
         _pDescriptorPoolSet = nullptr;
         _pDevice            = nullptr;
@@ -104,7 +104,7 @@ namespace sw
     {
         if ( _bCommandList == SW_FALSE )
             return;
-        _ownState = VulkanRecordingState{};
+        _ownState = VulkanRHIDevice::RecordingState{};
         beginRecording();
         if ( _pDevice == nullptr )
             return;
@@ -543,7 +543,7 @@ namespace sw
         vkCmdCopyBuffer( cmd, pSource->_buffer, pTarget->_buffer, 1, &region );
     }
 
-    void VulkanRHICommandContext::resolveSlot( VulkanSlotState& state, RHIShaderSlotType type, uint32 slot, RHIDescriptorIndex index ) const
+    void VulkanRHICommandContext::resolveSlot( VulkanRHIDevice::SlotState& state, RHIShaderSlotType type, uint32 slot, RHIDescriptorIndex index ) const
     {
         namespace vk              = shaderslot::vk;
         const bool  bUAV          = type == RHIShaderSlotType::UnorderedAccess;
@@ -566,7 +566,7 @@ namespace sw
         if ( bUAVOutside || bSRVOutside )
             return;
 
-        VulkanSlotBinding candidate{};
+        VulkanRHIDevice::SlotState::Binding candidate{};
         if ( index != kInvalidDescriptorIndex )
         {
             const RHIBufferSlice                       source  = bUAV ? RHIBufferSlice{ _pDevice->uavSourceBufferAt( index ), 0, 0 } : _pDevice->bindlessSourceSliceAt( index );
@@ -597,11 +597,11 @@ namespace sw
 
         // 값이 그대로면 세트를 새로 할당하지 않는다. 바인더는 드로우마다 같은 버퍼를 다시 걸고, PSO 가 바뀌어도 대개 같은 버퍼다.
         // 상수 칸은 동적 UBO 라 오프셋(링 칸 · 페이지 구간)이 디스크립터 밖에 있다. 오프셋만 바뀌면 같은 세트를 새 동적 오프셋으로 다시 건다.
-        VulkanSlotBinding& current         = state._arrSlot[bindingIndex];
-        const uint64       slotBit         = uint64{ 1 } << bindingIndex;
-        const bool         bBound          = candidate._buffer != VK_NULL_HANDLE;
-        const bool         bWasBound       = ( state._slotSetMask & slotBit ) != 0;
-        const bool         bSameDescriptor = bBound == bWasBound && ( bBound == false || ( current._buffer == candidate._buffer && current._range == candidate._range && ( bConstant || current._offset == candidate._offset ) ) );
+        VulkanRHIDevice::SlotState::Binding& current         = state._arrSlot[bindingIndex];
+        const uint64                         slotBit         = uint64{ 1 } << bindingIndex;
+        const bool                           bBound          = candidate._buffer != VK_NULL_HANDLE;
+        const bool                           bWasBound       = ( state._slotSetMask & slotBit ) != 0;
+        const bool                           bSameDescriptor = bBound == bWasBound && ( bBound == false || ( current._buffer == candidate._buffer && current._range == candidate._range && ( bConstant || current._offset == candidate._offset ) ) );
         if ( bSameDescriptor )
         {
             if ( current._offset != candidate._offset )
@@ -640,7 +640,7 @@ namespace sw
         }
 
         // 푸시 상수는 두 바인드 포인트가 같은 자리를 나눠 쓴다 — 다른 쪽이 마지막에 썼으면 블록 전체를 다시 낸다.
-        RHIRootConstants& constants = _bindings.getRootConstants( point );
+        RHIRecordingBindings::RootConstants& constants = _bindings.getRootConstants( point );
         if ( _pState->_lastPushPoint != point )
             constants.markAllDirty();
         if ( constants.isDirty() )
@@ -652,8 +652,8 @@ namespace sw
             _pState->_lastPushPoint = point;
         }
 
-        VulkanSlotState& state = _pState->_arrSlotState[static_cast<uint32>( point )];
-        RHIShaderSlots&  slots = _bindings.getSlots( point );
+        VulkanRHIDevice::SlotState& state = _pState->_arrSlotState[static_cast<uint32>( point )];
+        RHIShaderSlots&             slots = _bindings.getSlots( point );
         for ( const RHIShaderSlotType type : { RHIShaderSlotType::ConstantBuffer, RHIShaderSlotType::ShaderResource, RHIShaderSlotType::UnorderedAccess } )
         {
             if ( slots.isDirty( type ) )
@@ -690,15 +690,15 @@ namespace sw
         return true;
     }
 
-    bool VulkanRHICommandContext::writeSlotSet( VulkanSlotState& state, bool bCompute )
+    bool VulkanRHICommandContext::writeSlotSet( VulkanRHIDevice::SlotState& state, bool bCompute )
     {
         namespace vk = shaderslot::vk;
 
         // 디스크립터가 바뀌었다. 이 버퍼의 풀 묶음에서 세트를 하나 받아 걸린 슬롯만 쓴다(언리얼 Vulkan RHI 의 세트 캐시와 같은 자리).
         // 리스트는 자기 쌍의 묶음, 디바이스 프레임 스트림은 링 슬롯의 묶음을 쓴다. 어느 쪽도 다른 스레드와 나누지 않으므로 락이 없다.
         // b 범위는 셰이더가 정적으로 참조하므로 안 걸린 자리도 더미 UBO 로 채운다(픽스처의 MaterialCB 등).
-        VulkanDescriptorPoolSet& poolSet = ( _pDescriptorPoolSet != nullptr ) ? *_pDescriptorPoolSet : _pDevice->getCurrentFrameDescriptorPoolSet();
-        const VkDescriptorSet    set     = _pDevice->allocateSlotSet( poolSet );
+        VulkanRHIDevice::DescriptorPoolSet& poolSet = ( _pDescriptorPoolSet != nullptr ) ? *_pDescriptorPoolSet : _pDevice->getCurrentFrameDescriptorPoolSet();
+        const VkDescriptorSet               set     = _pDevice->allocateSlotSet( poolSet );
         if ( set == VK_NULL_HANDLE )
             return false;
 
@@ -723,10 +723,10 @@ namespace sw
             else
             {
                 // 동적 UBO 의 디스크립터 offset 은 기준점이고 동적 오프셋이 더해진다. 상수 칸은 0 을 쓰고 구간 시작은 동적 오프셋으로 준다.
-                const VulkanSlotBinding& slot = state._arrSlot[bindingIndex];
-                arrInfo[writeCount].buffer    = slot._buffer;
-                arrInfo[writeCount].offset    = bUniform ? 0 : slot._offset;
-                arrInfo[writeCount].range     = slot._range;
+                const VulkanRHIDevice::SlotState::Binding& slot = state._arrSlot[bindingIndex];
+                arrInfo[writeCount].buffer                      = slot._buffer;
+                arrInfo[writeCount].offset                      = bUniform ? 0 : slot._offset;
+                arrInfo[writeCount].range                       = slot._range;
             }
             VkWriteDescriptorSet& write = arrWrite[writeCount];
             write.sType                 = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;

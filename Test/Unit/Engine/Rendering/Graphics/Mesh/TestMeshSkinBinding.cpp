@@ -128,7 +128,10 @@ SW_TEST_CASE( MeshSkinBindingTest, SetSkinRequiresInverseBinds )
     SW_EXPECT_EQUAL( 2u, mesh->getSkinBoneCount() );
 
     MeshMorphTarget outside{};
-    outside._listDelta.push_back( MeshMorphDelta{ 3u, float3{ 1.0f, 0.0f, 0.0f }, float3{} } );
+    outside._listDelta.push_back( MeshMorphTarget::Delta{
+        3u, float3{ 1.0f, 0.0f, 0.0f },
+        float3{}
+    } );
     SW_EXPECT_LOG( "Mesh.MeshMorphDeltaOutOfRange" );
     SW_EXPECT_FALSE( mesh->setMorphTargets( vector<MeshMorphTarget>{ outside } ) );
     SW_EXPECT_EQUAL( 0u, mesh->getMorphTargetCount() );
@@ -197,7 +200,7 @@ SW_TEST_CASE( MeshSkinBindingTest, FailedGeometryDropsSkinSectionsAndMorphs )
     section._indexCount = 3;
     SW_REQUIRE_TRUE( mesh->setSections( vector<MeshSection>{ section } ) );
     MeshMorphTarget target{};
-    target._listDelta.push_back( MeshMorphDelta{} );
+    target._listDelta.push_back( MeshMorphTarget::Delta{} );
     SW_REQUIRE_TRUE( mesh->setMorphTargets( vector<MeshMorphTarget>{ target } ) );
     SW_REQUIRE_EQUAL( 1u, mesh->getMorphTargetCount() );
 
@@ -230,7 +233,10 @@ SW_TEST_CASE( MeshSkinBindingTest, ResizedGeometryDropsStaleSkinSectionsAndMorph
     section._indexCount = 3;
     SW_REQUIRE_TRUE( mesh->setSections( vector<MeshSection>{ section } ) );
     MeshMorphTarget target{};
-    target._listDelta.push_back( MeshMorphDelta{ 2u, float3{ 1.0f, 0.0f, 0.0f }, float3{} } );
+    target._listDelta.push_back( MeshMorphTarget::Delta{
+        2u, float3{ 1.0f, 0.0f, 0.0f },
+        float3{}
+    } );
     SW_REQUIRE_TRUE( mesh->setMorphTargets( vector<MeshMorphTarget>{ target } ) );
 
     // 같은 수의 정점 · 인덱스는 값만 고친 갱신이다 — 스킨 · 구간 · 모프가 그대로다.

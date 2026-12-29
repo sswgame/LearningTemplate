@@ -121,7 +121,7 @@ SW_TEST_CASE( UserSettingsFileEntryTest, UnknownKeysAndOwnersAreKeptAsWritten )
             carried._listEntry.push_back( entry );
     }
     const sw::expected<sw::string> text = sw::UserSettingsFileEntry::makeJSON( schema, {
-                                                                                           sw::UserSettingsWriteEntry{ *pMaster, "0.25" }
+                                                                                           sw::UserSettingsFileEntry::WriteEntry{ *pMaster, "0.25" }
     },
                                                                                carried );
     SW_REQUIRE_TRUE( text.has_value() );

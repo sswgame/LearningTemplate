@@ -22,7 +22,7 @@ SW_TEST_CASE( SerializationTextTest, StringKeepsTrailingWhitespaceButNamesAreTri
 {
     const sw::SerializeContext context = sw::SerializeContext::deriveFromDefault( sw::SerializePurpose::Authoring );
 
-    const sw::SerializeContext::TextReadFunction* pReadString = context.findTextReader( sw::hashed_string( sw::PredefinedNameType::NameType_string ) );
+    const sw::SerializeContext::TextReadFunction* pReadString = context.findTextReader( sw::hashed_string( sw::hashed_string::PredefinedNameType::NameType_string ) );
     SW_REQUIRE_NOT_NULL( pReadString );
     sw::string text;
     SW_EXPECT_TRUE( ( *pReadString )( &text, "  <A/>\n" ) );
@@ -30,7 +30,7 @@ SW_TEST_CASE( SerializationTextTest, StringKeepsTrailingWhitespaceButNamesAreTri
     SW_EXPECT_TRUE( ( *pReadString )( &text, "\"quoted\"" ) );
     SW_EXPECT_EQUAL( sw::string( "quoted" ), text );
 
-    const sw::SerializeContext::TextReadFunction* pReadName = context.findTextReader( sw::hashed_string( sw::PredefinedNameType::NameType_hashed_string ) );
+    const sw::SerializeContext::TextReadFunction* pReadName = context.findTextReader( sw::hashed_string( sw::hashed_string::PredefinedNameType::NameType_hashed_string ) );
     SW_REQUIRE_NOT_NULL( pReadName );
     sw::hashed_string name;
     SW_EXPECT_TRUE( ( *pReadName )( &name, "  Muzzle\n" ) );
@@ -107,7 +107,7 @@ SW_TEST_CASE( SerializationTextTest, TextSaveReturnsExpected )
     const sw::ObjectSaveParams     params{ sw::SerializePurpose::Authoring };
     const sw::expected<sw::string> missing = sw::ObjectStateSerializer::save( nullptr, sw::SerializeFormat::XML, params );
     SW_REQUIRE_FALSE( missing.has_value() );
-    SW_EXPECT_TRUE( missing.error().type() == sw::ErrorType::InvalidArgument );
+    SW_EXPECT_TRUE( missing.error().type() == sw::Error::Type::InvalidArgument );
     SW_EXPECT_FALSE( sw::ObjectStateSerializer::save( nullptr, sw::SerializeFormat::JSON, params ).has_value() );
 
     sw::GameObjectManager manager;

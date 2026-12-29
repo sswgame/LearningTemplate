@@ -18,14 +18,14 @@ namespace sw
         struct AssetCookPathInternal
         {
             /** @brief 맞은 접미사가 @p role 이면 true 입니다. */
-            static bool hasRole( const AssetSuffixMatch& match, AssetSuffixRole role ) { return match.isMatched() && match._pSuffix->_role == role; }
+            static bool hasRole( const AssetTypeRegistry::SuffixMatch& match, AssetSuffixRole role ) { return match.isMatched() && match._pSuffix->_role == role; }
         };
     } // namespace
 
     string AssetCookPath::toCookedPath( string_view path )
     {
-        const AssetSuffixMatch match     = AssetTypeRegistry::findSuffix( path );
-        const bool             bCookName = match.isMatched() && match._pSuffix->_role != AssetSuffixRole::Plain && match._pType->_cookedSuffix.empty() == false;
+        const AssetTypeRegistry::SuffixMatch match     = AssetTypeRegistry::findSuffix( path );
+        const bool                           bCookName = match.isMatched() && match._pSuffix->_role != AssetSuffixRole::Plain && match._pType->_cookedSuffix.empty() == false;
         if ( bCookName == false )
             return {};
         string cooked( path.substr( 0, path.size() - match._pSuffix->_text.size() ) );
@@ -45,7 +45,7 @@ namespace sw
 
     bool AssetCookPath::isCookableSource( string_view path, const AssetTypeDesc& type )
     {
-        const AssetSuffixMatch match = AssetTypeRegistry::findSuffix( path );
+        const AssetTypeRegistry::SuffixMatch match = AssetTypeRegistry::findSuffix( path );
         return AssetCookPathInternal::hasRole( match, AssetSuffixRole::CookSource ) && match._pType->_name == type._name;
     }
 
@@ -108,9 +108,9 @@ namespace sw
             return string( path );
 
         // 같은 종류의 쿠킹하지 않는 이름(쿠킹본 · 확장자 없는 이름)은 그 접미사를 원본으로 바꾼다.
-        const AssetSuffixMatch match       = AssetTypeRegistry::findSuffix( path );
-        const bool             bSameType   = match.isMatched() && match._pType->_name == type._name;
-        const bool             bCookedName = bSameType && ( match._pSuffix->_role == AssetSuffixRole::Cooked || match._pSuffix->_role == AssetSuffixRole::CookedAlias );
+        const AssetTypeRegistry::SuffixMatch match       = AssetTypeRegistry::findSuffix( path );
+        const bool                           bSameType   = match.isMatched() && match._pType->_name == type._name;
+        const bool                           bCookedName = bSameType && ( match._pSuffix->_role == AssetSuffixRole::Cooked || match._pSuffix->_role == AssetSuffixRole::CookedAlias );
         // 등록이 점 없는 접미사를 받지 않는다(`AssetTypeAutoRegister::subscribeType`). 끝의 확장자가 원본의 마지막 확장자(`.xml`)와 같으면 그 자리에 넣는다(`level.xml` → `level.scene.xml`).
         const size_t lastDot = canonical.rfind( '.' );
         SW_ASSERT( lastDot != string_view::npos );

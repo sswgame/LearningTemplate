@@ -251,8 +251,8 @@ SW_TEST_CASE( ReflectionTypeInfoTest, MetadataBoxCopiesByValue )
 SW_TEST_CASE( ReflectionTypeInfoTest, PropertyDescTableSharesDefaultMetadata )
 {
     static constexpr const utf8*              kAlias[] = { "oldValue" };
-    static constexpr sw::PropertyBindingDesc  kBinding{ nullptr, kAlias, 1u };
-    static constexpr sw::PropertyMetadataDesc kMeta{ sw::PropertyMetadataFlag::NoSave };
+    static constexpr sw::PropertyDesc::BindingDesc  kBinding{ nullptr, kAlias, 1u };
+    static constexpr sw::PropertyDesc::MetadataDesc kMeta{ sw::PropertyMetadataFlag::NoSave };
     static constexpr sw::PropertyDesc         kArrProperty[] = {
         { "value", "int32", 4u, nullptr, nullptr, &kBinding },
         { "flagged", "bool", 8u, &kMeta },
@@ -282,7 +282,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, PropertyDescTableSharesDefaultMetadata )
  */
 SW_TEST_CASE( ReflectionTypeInfoTest, DevPropertiesAreFoundOnlyByRequireProperty )
 {
-    static constexpr sw::PropertyMetadataDesc kMeta{ sw::PropertyMetadataFlag::NoSave };
+    static constexpr sw::PropertyDesc::MetadataDesc kMeta{ sw::PropertyMetadataFlag::NoSave };
     static constexpr sw::PropertyDesc         kArrProperty[]    = { { "value", "int32", 0u } };
     static constexpr sw::PropertyDesc         kArrDevProperty[] = {
         { "cache", "int32", 4u, &kMeta },
@@ -296,17 +296,17 @@ SW_TEST_CASE( ReflectionTypeInfoTest, DevPropertiesAreFoundOnlyByRequireProperty
 }
 
 /**
- * @brief [ReflectionTypeInfoTest] 상수 메타데이터 표(`PropertyMetadataDesc`)가 플래그 · 범위 · 글 칸 · 단위를 그 칸에만 넣는다
+ * @brief [ReflectionTypeInfoTest] 상수 메타데이터 표(`PropertyDesc::MetadataDesc`)가 플래그 · 범위 · 글 칸 · 단위를 그 칸에만 넣는다
  */
 SW_TEST_CASE( ReflectionTypeInfoTest, PropertyMetadataDescFillsItsColumns )
 {
-    static constexpr sw::PropertyMetadataText kText[] = {
+    static constexpr sw::PropertyDesc::MetadataDesc::Text kText[] = {
         {&sw::PropertyMetadata::_itemElement,  "node"},
         {  &sw::PropertyMetadata::_assetType, "Atlas"},
         {  &sw::PropertyMetadata::_repNotify, "onRep"},
     };
-    static constexpr sw::PropertyMetadataDesc kDesc{ sw::PropertyMetadataFlag::HasMinRange | sw::PropertyMetadataFlag::Replicated, 2.0f, 1.0f,
-                                                     sw::ReflectUnitType::None, 12u, kText, 3u };
+    static constexpr sw::PropertyDesc::MetadataDesc kDesc{ sw::PropertyMetadataFlag::HasMinRange | sw::PropertyMetadataFlag::Replicated, 2.0f, 1.0f,
+                                                           sw::ReflectUnitType::None, 12u, kText, 3u };
     sw::PropertyMetadata                      metadata;
     kDesc.applyTo( metadata );
     SW_EXPECT_TRUE( metadata.hasFlag( sw::PropertyMetadataFlag::HasMinRange ) );
@@ -605,7 +605,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, ForEachMethodVisitsDeclaredOrder )
     empty.forEachMethod( [&]( const sw::FunctionInfo& )
     {
         ++emptyCount;
-    }, sw::TypeScope::Own );
+    }, sw::TypeInfo::Scope::Own );
     SW_EXPECT_EQUAL( 0u, emptyCount );
 
     sw::TypeInfo info;
@@ -620,7 +620,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, ForEachMethodVisitsDeclaredOrder )
     info.forEachMethod( [&]( const sw::FunctionInfo& method )
     {
         listVisited.push_back( method._hashName );
-    }, sw::TypeScope::Own );
+    }, sw::TypeInfo::Scope::Own );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listVisited.size() );
     SW_EXPECT_TRUE( listVisited[0] == sw::hashed_string( "addScore" ) );
     SW_EXPECT_TRUE( listVisited[1] == sw::hashed_string( "resetScore" ) );
@@ -862,8 +862,8 @@ SW_TEST_CASE( ReflectionTypeInfoTest, ReflectCtorPlacementNew )
     SW_REQUIRE_TRUE( pTypeInfo != nullptr );
     SW_EXPECT_TRUE( pTypeInfo->canConstruct() );
 
-    const sw::FunctionInfo* pDefaultCtor = pTypeInfo->findMethod( sw::hashed_string( "$ctor" ), sw::TypeScope::Own );
-    const sw::FunctionInfo* pValueCtor   = pTypeInfo->findMethod( sw::hashed_string( "$ctor(int32)" ), sw::TypeScope::Own );
+    const sw::FunctionInfo* pDefaultCtor = pTypeInfo->findMethod( sw::hashed_string( "$ctor" ), sw::TypeInfo::Scope::Own );
+    const sw::FunctionInfo* pValueCtor   = pTypeInfo->findMethod( sw::hashed_string( "$ctor(int32)" ), sw::TypeInfo::Scope::Own );
     SW_REQUIRE_TRUE( pDefaultCtor != nullptr );
     SW_REQUIRE_TRUE( pValueCtor != nullptr );
     SW_EXPECT_TRUE( pDefaultCtor->_metadata->hasFlag( sw::FunctionMetadataFlag::Constructor ) );
@@ -934,7 +934,7 @@ SW_TEST_CASE( ReflectionMetadataTest, PropertyMetadataQuery )
     SW_REQUIRE_NOT_NULL( pHealth );
 
     SW_EXPECT_TRUE( pHealth->_metadata->hasFlag( sw::PropertyMetadataFlag::NoSave ) );
-    SW_EXPECT_TRUE( pHealth->_metadata->getEditor()._inspector == sw::InspectorMode::Hidden );
+    SW_EXPECT_TRUE( pHealth->_metadata->getEditor()._inspector == sw::PropertyEditorMetadata::InspectorMode::Hidden );
     SW_EXPECT_TRUE( pHealth->_metadata->getEditor()._displayName == "Health Points" );
     SW_EXPECT_TRUE( pHealth->_metadata->getEditor()._category == "Stats" );
     SW_EXPECT_TRUE( pHealth->_metadata->getEditor()._tooltip == "Current health" );
@@ -950,7 +950,7 @@ SW_TEST_CASE( ReflectionMetadataTest, PropertyMetadataQuery )
     const sw::PropertyInfo* pArmor = pType->findProperty( sw::hashed_string( "_armor" ) );
     SW_REQUIRE_NOT_NULL( pArmor );
     SW_EXPECT_TRUE( pArmor->_metadata->hasFlag( sw::PropertyMetadataFlag::NoSave ) == false );
-    SW_EXPECT_TRUE( pArmor->_metadata->getEditor()._inspector == sw::InspectorMode::Default );
+    SW_EXPECT_TRUE( pArmor->_metadata->getEditor()._inspector == sw::PropertyEditorMetadata::InspectorMode::Default );
 }
 
 /**
@@ -961,7 +961,7 @@ SW_TEST_CASE( ReflectionMetadataTest, FunctionMetadataQuery )
     const sw::TypeInfo* pType = sw::TypeRegistryTestAccess::findType<sw::MetaTestSubject>( sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>() );
     SW_REQUIRE_NOT_NULL( pType );
 
-    const sw::FunctionInfo* pMethod = pType->findMethod( sw::hashed_string( "resetHealth" ), sw::TypeScope::Own );
+    const sw::FunctionInfo* pMethod = pType->findMethod( sw::hashed_string( "resetHealth" ), sw::TypeInfo::Scope::Own );
     SW_REQUIRE_NOT_NULL( pMethod );
 
     SW_EXPECT_TRUE( pMethod->_metadata->getEditor()._bCallInEditor == SW_TRUE );
@@ -1183,7 +1183,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, ParentTypePointerIsResolvedAfterBatch 
     SW_REQUIRE_NOT_NULL( pLeaf );
 
     // 배치 끝에서 풀린 포인터는 레지스트리의 그 항목 자체다.
-    const sw::TypeChain leafChain = pLeaf->getTypeChain();
+    const sw::TypeInfo::Chain leafChain = pLeaf->getTypeChain();
     SW_REQUIRE_EQUAL( 3u, leafChain.size() );
     SW_EXPECT_TRUE( leafChain[1] == pMid );
     SW_EXPECT_TRUE( leafChain[2] == pRoot );
@@ -1406,7 +1406,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, FindPropertyInHierarchyMatchesMergedList )
     // 부모가 없는 기반은 자기 목록으로 답한다 — 병합 목록이 곧 자기 목록이다.
     for ( const sw::PropertyInfo& prop : pBase->getProperties() )
     {
-        SW_EXPECT_TRUE( pBase->findProperty( prop._name ) == pBase->findProperty( prop._name, sw::TypeScope::Own ) );
+        SW_EXPECT_TRUE( pBase->findProperty( prop._name ) == pBase->findProperty( prop._name, sw::TypeInfo::Scope::Own ) );
     }
 }
 
@@ -2006,7 +2006,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, DerivedPropertyListFollowsItsBase )
     registry.unregisterTypesByModule( "TestMergeDerived" );
 }
 
-/** @brief [ReflectionTypeRegistryTest] `TypeScope::Own` 은 선언한 것만, 기본(`WithBase`)은 기반의 프로퍼티 · 메서드 · 이벤트까지 본다 */
+/** @brief [ReflectionTypeRegistryTest] `TypeInfo::Scope::Own` 은 선언한 것만, 기본(`WithBase`)은 기반의 프로퍼티 · 메서드 · 이벤트까지 본다 */
 SW_TEST_CASE( ReflectionTypeRegistryTest, TypeScopeSeparatesOwnFromInherited )
 {
     const sw::test::ScopedTestModule scopedModule( "TestTypeScope" );
@@ -2040,26 +2040,26 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, TypeScopeSeparatesOwnFromInherited )
     SW_REQUIRE_NOT_NULL( pType );
 
     SW_EXPECT_NOT_NULL( pType->findProperty( sw::hashed_string( "_a" ) ) );
-    SW_EXPECT_NULL( pType->findProperty( sw::hashed_string( "_a" ), sw::TypeScope::Own ) );
-    SW_EXPECT_NOT_NULL( pType->findProperty( sw::hashed_string( "_b" ), sw::TypeScope::Own ) );
+    SW_EXPECT_NULL( pType->findProperty( sw::hashed_string( "_a" ), sw::TypeInfo::Scope::Own ) );
+    SW_EXPECT_NOT_NULL( pType->findProperty( sw::hashed_string( "_b" ), sw::TypeInfo::Scope::Own ) );
     SW_EXPECT_NOT_NULL( pType->findMethod( sw::hashed_string( "baseMethod" ) ) );
-    SW_EXPECT_NULL( pType->findMethod( sw::hashed_string( "baseMethod" ), sw::TypeScope::Own ) );
-    SW_EXPECT_NOT_NULL( pType->findMethod( sw::hashed_string( "derivedMethod" ), sw::TypeScope::Own ) );
+    SW_EXPECT_NULL( pType->findMethod( sw::hashed_string( "baseMethod" ), sw::TypeInfo::Scope::Own ) );
+    SW_EXPECT_NOT_NULL( pType->findMethod( sw::hashed_string( "derivedMethod" ), sw::TypeInfo::Scope::Own ) );
     SW_EXPECT_NOT_NULL( pType->findEvent( sw::hashed_string( "_onBase" ) ) );
-    SW_EXPECT_NULL( pType->findEvent( sw::hashed_string( "_onBase" ), sw::TypeScope::Own ) );
-    SW_EXPECT_NOT_NULL( pType->findEvent( sw::hashed_string( "_onDerived" ), sw::TypeScope::Own ) );
+    SW_EXPECT_NULL( pType->findEvent( sw::hashed_string( "_onBase" ), sw::TypeInfo::Scope::Own ) );
+    SW_EXPECT_NOT_NULL( pType->findEvent( sw::hashed_string( "_onDerived" ), sw::TypeInfo::Scope::Own ) );
 
     SW_EXPECT_EQUAL( size_t{ 2 }, pType->getProperties().size() );
-    SW_EXPECT_EQUAL( size_t{ 1 }, pType->getProperties( sw::TypeScope::Own ).size() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, pType->getProperties( sw::TypeInfo::Scope::Own ).size() );
     uint32     ownCount = 0;
     uint32     allCount = 0;
     const auto countOwn = [&ownCount]( const auto& )
     { ++ownCount; };
     const auto countAll = [&allCount]( const auto& )
     { ++allCount; };
-    pType->forEachProperty( countOwn, sw::TypeScope::Own );
-    pType->forEachMethod( countOwn, sw::TypeScope::Own );
-    pType->forEachEvent( countOwn, sw::TypeScope::Own );
+    pType->forEachProperty( countOwn, sw::TypeInfo::Scope::Own );
+    pType->forEachMethod( countOwn, sw::TypeInfo::Scope::Own );
+    pType->forEachEvent( countOwn, sw::TypeInfo::Scope::Own );
     pType->forEachProperty( countAll );
     pType->forEachMethod( countAll );
     pType->forEachEvent( countAll );
@@ -2518,7 +2518,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, DerivedTypesQueryDoesNotNestTheRegistr
 /**
  * @brief [ReflectionTypeRegistryTest] 상속 목록 조회는 자손을 다시 잇는 쓰기와 함께 돌아도 멈추지 않고 늘 같은 목록을 본다
  * @details 예전에는 다시 잇기가 독점 잠금 안에서 상속 목록을 비우고(`clearInheritedProperties`) 잠금 밖에서 같은 벡터를 다시 채워, 그 틈의 조회가
- *          "짓지 않았다" 로 멈추거나 반쯤 찬 목록을 읽었다. 지금은 잠금 안에서 새 판을 지어 원자 교체하고 옛 판은 레지스트리 수명 동안 산다(`TypeInheritedPropertySlot`).
+ *          "짓지 않았다" 로 멈추거나 반쯤 찬 목록을 읽었다. 지금은 잠금 안에서 새 판을 지어 원자 교체하고 옛 판은 레지스트리 수명 동안 산다(`TypeInfo::InheritedPropertySlot`).
  *          쓰기는 `DummyBase` 에 별칭을 걸어 `DummySubject`(자손, 프로퍼티 셋)를 매번 다시 잇게 하고, 읽기는 그 사이 목록 크기와 이름 조회가 늘 맞는지 본다.
  */
 SW_TEST_CASE( ReflectionTypeRegistryTest, InheritedPropertiesStayReadableWhileDescendantsRelink, ._pTags = "slow", ._timeout = sw::Duration::fromSeconds( 60 ) )

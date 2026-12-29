@@ -46,14 +46,14 @@ namespace sw
         return static_cast<int64>( static_cast<float64>( tick ) * nanosPerTick );
     }
 
-    int64 RHITimestampFrame::computeComputeQueueTickOffset( const vector<RHIQueueClockSample>& listSample, uint64 gpuFrequency, uint64 cpuFrequency, Duration sameClockTolerance )
+    int64 RHITimestampFrame::computeComputeQueueTickOffset( const vector<QueueClockSample>& listSample, uint64 gpuFrequency, uint64 cpuFrequency, Duration sameClockTolerance )
     {
         const bool bNoFrequency = gpuFrequency == 0 || cpuFrequency == 0;
         if ( listSample.empty() || bNoFrequency )
             return 0;
         vector<int64> listOffset;
         listOffset.reserve( listSample.size() );
-        for ( const RHIQueueClockSample& sample : listSample )
+        for ( const QueueClockSample& sample : listSample )
         {
             // 틱 자체는 float64 정밀도(53 비트)를 넘을 수 있다 — 차이만 부동소수로 바꾼다(부호 없는 뺄셈 뒤 부호로 읽는다).
             const int64   cpuDelta         = static_cast<int64>( sample._computeCPUTick - sample._graphicsCPUTick );

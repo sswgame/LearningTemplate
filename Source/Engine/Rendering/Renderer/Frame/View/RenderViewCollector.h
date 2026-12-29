@@ -20,14 +20,6 @@ namespace sw
     class CameraComponent;
     class GameObjectManager;
 
-    /** @brief `RenderViewCollector::collectExtraViews` 의 진단 값입니다(감시 값 `RenderView.HiddenCount` · `RenderView.OverflowCount` · `RenderView.DrawnCount`). */
-    struct RenderViewCollectResult
-    {
-        uint32 _hiddenCount{ 0 };   ///< 보임 판정으로 쉰(화면 밖 · 가려짐 · 너무 작음) 추가 뷰 수
-        uint32 _overflowCount{ 0 }; ///< 자리(`RenderSettings::_maxExtraViewCount`)를 얻지 못해 이번 프레임 목록에서 빠진 추가 뷰 수
-        uint32 _drawnCount{ 0 };    ///< 갱신 주기 · 예산까지 지나 이번 프레임에 그리는 추가 뷰 수
-    };
-
     /**
      * @struct RenderViewCollector
      * @brief 패킷 경로(Engine)와 씬 직접 경로(`FrameRenderer::execute( scene )`)가 같은 규칙으로 뷰를 고르게 하는 한 자리입니다.
@@ -41,6 +33,14 @@ namespace sw
      */
     struct SW_API RenderViewCollector
     {
+        /** @brief `RenderViewCollector::collectExtraViews` 의 진단 값입니다(감시 값 `RenderView.HiddenCount` · `RenderView.OverflowCount` · `RenderView.DrawnCount`). */
+        struct CollectResult
+        {
+            uint32 _hiddenCount{ 0 };   ///< 보임 판정으로 쉰(화면 밖 · 가려짐 · 너무 작음) 추가 뷰 수
+            uint32 _overflowCount{ 0 }; ///< 자리(`RenderSettings::_maxExtraViewCount`)를 얻지 못해 이번 프레임 목록에서 빠진 추가 뷰 수
+            uint32 _drawnCount{ 0 };    ///< 갱신 주기 · 예산까지 지나 이번 프레임에 그리는 추가 뷰 수
+        };
+
         /// 자동 렌더 배율을 쓰지 않는 경로(캡처: 초상화 · 반사 프로브 굽기)가 넘기는 값입니다. 프레임 시계가 없고 출력이 결정적이어야 해 배율을 곱하지 않는다.
         static constexpr float32 kCaptureAutoScale = 1.0f;
 
@@ -63,9 +63,9 @@ namespace sw
          * @param pMainOcclusion 주 시점의 가림 타일 사본(`FrameRenderer::getOcclusionSnapshot`). nullptr 이면 가려짐을 보지 않는다. 호출하는 동안 살려 둔다.
          * @return 쉰 뷰 수와 자리를 얻지 못한 뷰 수입니다 — 부른 쪽(`RenderPacketViewSetup`)이 진단 값으로 든다(감시 값 `RenderView.HiddenCount` · `RenderView.OverflowCount`).
          */
-        static RenderViewCollectResult collectExtraViews( const GameObjectManager& manager, const CameraComponent* pMainCamera, const float4x4& mainViewProj, const float3& mainPosition,
-                                                          uint32 outputWidth, uint32 outputHeight, float32 autoScale, float64 now, uint32 maxExtraViewCount, const RenderViewBudget& budget, RenderViewScheduler& scheduler,
-                                                          const OcclusionTileSnapshot* pMainOcclusion, vector<RenderViewRequest>& outListView );
+        static CollectResult collectExtraViews( const GameObjectManager& manager, const CameraComponent* pMainCamera, const float4x4& mainViewProj, const float3& mainPosition,
+                                                uint32 outputWidth, uint32 outputHeight, float32 autoScale, float64 now, uint32 maxExtraViewCount, const RenderViewBudget& budget, RenderViewScheduler& scheduler,
+                                                const OcclusionTileSnapshot* pMainOcclusion, vector<RenderViewRequest>& outListView );
         /**
          * @brief 호스트 타깃 뷰(에디터 씬 뷰) 요청을 @p inoutListView 끝에 더합니다. 예산과 갱신 주기와 무관하게 매 프레임 그립니다.
          * @details 목록이 가득 찼으면(@p maxExtraViewCount) 마지막 추가 뷰 위치를 씁니다. 호스트 뷰는 빠지면 패널이 멈춰 보입니다.

@@ -312,7 +312,7 @@ namespace sw
         inoutWrite.setValue( SceneTransformPage::LocalValueBit::Position, position );
     }
 
-    void NavAgentSimulationState::serializeState( StateIO& io )
+    void NavAgentCrowdSync::SimulationState::serializeState( StateIO& io )
     {
         io.flag( _bHasDestination );
         io.enumValue( _moveStatus );
@@ -339,10 +339,10 @@ namespace sw
         { io.value( point ); } );
     }
 
-    void NavAgentCrowdSync::captureAgentState( const NavMeshAgentComponent& agent, const INavCrowd* pCrowd, NavAgentSimulationState& outState )
+    void NavAgentCrowdSync::captureAgentState( const NavMeshAgentComponent& agent, const INavCrowd* pCrowd, SimulationState& outState )
     {
         const WorldOrigin& origin    = agent.getWorldOrigin();
-        outState                     = NavAgentSimulationState{};
+        outState                     = SimulationState{};
         outState._bHasDestination    = agent._bHasDestination == SW_TRUE;
         outState._moveStatus         = agent._moveStatus;
         outState._bOnNavMesh         = agent._bOnNavMesh == SW_TRUE;
@@ -381,7 +381,7 @@ namespace sw
             outState._crowdSlot = static_cast<uint32>( agent._crowdAgentID.getValue() );
     }
 
-    bool NavAgentCrowdSync::applyAgentState( NavMeshAgentComponent& agent, NavAgentSimulationState&& state )
+    bool NavAgentCrowdSync::applyAgentState( NavMeshAgentComponent& agent, SimulationState&& state )
     {
         const WorldOrigin& origin         = agent.getWorldOrigin();
         agent._bHasDestination            = state._bHasDestination ? SW_TRUE : SW_FALSE;

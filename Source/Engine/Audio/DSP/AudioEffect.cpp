@@ -570,8 +570,8 @@ namespace sw
                 _partitionCount = MathUtil::max( 1u, ( frameCount + kPartitionFrames - 1 ) / kPartitionFrames );
                 for ( uint32 impulseChannel = 0; impulseChannel < channelCount; ++impulseChannel )
                 {
-                    vector<AudioComplex>& listSpectrum = _arrImpulseSpectrum[impulseChannel];
-                    listSpectrum.assign( static_cast<size_t>( _partitionCount ) * kFFTSize, AudioComplex{} );
+                    vector<AudioFFT::Complex>& listSpectrum = _arrImpulseSpectrum[impulseChannel];
+                    listSpectrum.assign( static_cast<size_t>( _partitionCount ) * kFFTSize, AudioFFT::Complex{} );
                     for ( uint32 frameIndex = 0; frameIndex < frameCount; ++frameIndex )
                     {
                         const float64 source   = static_cast<float64>( frameIndex ) * ratio;
@@ -603,7 +603,7 @@ namespace sw
                     wet._listOutput.assign( kPartitionFrames, 0.0f );
                     _listWet.push_back( std::move( wet ) );
                 }
-                _listAccumulate.assign( kFFTSize, AudioComplex{} );
+                _listAccumulate.assign( kFFTSize, AudioFFT::Complex{} );
                 return true;
             }
 
@@ -646,7 +646,7 @@ namespace sw
 
         private:
             /** @brief 입력 블록 하나의 스펙트럼(FFT 크기)입니다. */
-            using SpectrumBlock = array<AudioComplex, kFFTSize>;
+            using SpectrumBlock = array<AudioFFT::Complex, kFFTSize>;
 
             /** @brief 젖은 채널 하나의 상태입니다. */
             struct WetChannel
@@ -674,21 +674,21 @@ namespace sw
                 {
                     for ( uint32 index = 0; index < kPartitionFrames; ++index )
                     {
-                        _listJob[index]                    = AudioComplex{ wet._listPrevious[index], 0.0f };
-                        _listJob[index + kPartitionFrames] = AudioComplex{ wet._listInput[index], 0.0f };
+                        _listJob[index]                    = AudioFFT::Complex{ wet._listPrevious[index], 0.0f };
+                        _listJob[index + kPartitionFrames] = AudioFFT::Complex{ wet._listInput[index], 0.0f };
                     }
                     _fft.forward( _listJob.data() );
                     wet._ringHistory.push( _listJob );
 
-                    for ( AudioComplex& value : _listAccumulate )
+                    for ( AudioFFT::Complex& value : _listAccumulate )
                     {
-                        value = AudioComplex{};
+                        value = AudioFFT::Complex{};
                     }
-                    const vector<AudioComplex>& listImpulse = _arrImpulseSpectrum[wet._impulseChannel];
+                    const vector<AudioFFT::Complex>& listImpulse = _arrImpulseSpectrum[wet._impulseChannel];
                     for ( uint32 part = 0; part < _partitionCount; ++part )
                     {
-                        const AudioComplex* pInput   = wet._ringHistory[_partitionCount - 1 - part].data();
-                        const AudioComplex* pImpulse = listImpulse.data() + static_cast<size_t>( part ) * kFFTSize;
+                        const AudioFFT::Complex* pInput   = wet._ringHistory[_partitionCount - 1 - part].data();
+                        const AudioFFT::Complex* pImpulse = listImpulse.data() + static_cast<size_t>( part ) * kFFTSize;
                         // 입력과 응답이 실수라 스펙트럼은 켤레 대칭이다 — 절반(0..N/2)만 곱하고 나머지는 아래에서 베낀다
                         for ( uint32 bin = 0; bin <= kPartitionFrames; ++bin )
                         {
@@ -698,7 +698,7 @@ namespace sw
                     }
                     for ( uint32 bin = 1; bin < kPartitionFrames; ++bin )
                     {
-                        _listAccumulate[kFFTSize - bin] = AudioComplex{ _listAccumulate[bin]._real, -_listAccumulate[bin]._imaginary };
+                        _listAccumulate[kFFTSize - bin] = AudioFFT::Complex{ _listAccumulate[bin]._real, -_listAccumulate[bin]._imaginary };
                     }
                     _fft.inverse( _listAccumulate.data() );
                     for ( uint32 index = 0; index < kPartitionFrames; ++index )
@@ -710,15 +710,15 @@ namespace sw
             }
 
         private:
-            AudioFFT             _fft;                                                             /**< 크기 `kFFTSize` 의 FFT 표입니다. */
-            vector<AudioComplex> _arrImpulseSpectrum[AudioChannelLayoutInfo::kStereoChannelCount]; /**< 응답 채널마다 조각 스펙트럼(조각 수 × FFT 크기)입니다. */
-            SpectrumBlock        _listJob;                                                         /**< 입력 FFT 작업 버퍼입니다. */
-            vector<AudioComplex> _listAccumulate;                                                  /**< 조각 곱의 합입니다. */
-            vector<WetChannel>   _listWet;                                                         /**< 젖은 채널입니다(LFE 를 뺀 채널). */
-            uint32               _partitionCount;                                                  /**< 조각 수입니다. */
-            uint32               _fillIndex;                                                       /**< 모으는 중인 블록에서 다음 프레임 자리입니다. */
-            float32              _wet;                                                             /**< wet 게인입니다. */
-            float32              _dry;                                                             /**< dry 게인입니다. */
+            AudioFFT                  _fft;                                                             /**< 크기 `kFFTSize` 의 FFT 표입니다. */
+            vector<AudioFFT::Complex> _arrImpulseSpectrum[AudioChannelLayoutInfo::kStereoChannelCount]; /**< 응답 채널마다 조각 스펙트럼(조각 수 × FFT 크기)입니다. */
+            SpectrumBlock             _listJob;                                                         /**< 입력 FFT 작업 버퍼입니다. */
+            vector<AudioFFT::Complex> _listAccumulate;                                                  /**< 조각 곱의 합입니다. */
+            vector<WetChannel>        _listWet;                                                         /**< 젖은 채널입니다(LFE 를 뺀 채널). */
+            uint32                    _partitionCount;                                                  /**< 조각 수입니다. */
+            uint32                    _fillIndex;                                                       /**< 모으는 중인 블록에서 다음 프레임 자리입니다. */
+            float32                   _wet;                                                             /**< wet 게인입니다. */
+            float32                   _dry;                                                             /**< dry 게인입니다. */
         };
 
         struct AudioEffectInternal

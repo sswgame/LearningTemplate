@@ -20,6 +20,7 @@
 #include "Engine/Data/Serialization/Compose/AssetTags.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
+
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -47,9 +48,9 @@ namespace sw
             /** @brief 표의 줄 하나입니다. */
             struct Entry
             {
-                string       _assetID; ///< 바꿀 에셋 id
-                string       _target;  ///< 조건이 참이면 읽을 에셋 id
-                AssetTagTest _test;    ///< 컴파일한 `when`
+                string             _assetID; ///< 바꿀 에셋 id
+                string             _target;  ///< 조건이 참이면 읽을 에셋 id
+                AssetTags::TagTest _test;    ///< 컴파일한 `when`
             };
 
             /** @brief 표 전체입니다(`AssetRemapTableSubsystem` 이 든다). */
@@ -190,11 +191,11 @@ namespace sw
         AssetRemapTableSubsystem* const pTable = engine::EngineScopeUtil::findSubsystem<AssetRemapTableSubsystem>();
         if ( pTable == nullptr || pTable->getState()._entryCount.load() == 0 )
             return false;
-        AssetRemapInternal::State& state          = pTable->getState();
-        const AssetReadGeneration  readGeneration = engine::EngineScopeUtil::getSubsystem<AssetComposition>().beginRead(); // 태그 · 표를 보기 전에 잡는다
-        const AssetTagSet          tags           = engine::EngineScopeUtil::getSubsystem<AssetTags>().capture();
-        vector<string>             listLoadTag;
-        bool                       bRemapped = false;
+        AssetRemapInternal::State&             state          = pTable->getState();
+        const AssetComposition::ReadGeneration readGeneration = engine::EngineScopeUtil::getSubsystem<AssetComposition>().beginRead(); // 태그 · 표를 보기 전에 잡는다
+        const AssetTagSet                      tags           = engine::EngineScopeUtil::getSubsystem<AssetTags>().capture();
+        vector<string>                         listLoadTag;
+        bool                                   bRemapped = false;
         {
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       lock{ state._mutex };

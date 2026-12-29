@@ -105,9 +105,9 @@ namespace sw
                     {
                         if ( rule._selector._listPart.size() != 1 )
                             continue;
-                        const UIStyleSelectorPart& part        = rule._selector._listPart[0];
-                        const bool                 bPart       = inoutSlot._pPart == nullptr ? part._listClass.empty() : part._listClass.size() == 1 && part._listClass[0] == hashed_string( inoutSlot._pPart );
-                        const bool                 bSameTarget = part._typeName == typeName && part._name.empty() && bPart;
+                        const UIStyleRule::Selector::Part& part        = rule._selector._listPart[0];
+                        const bool                         bPart       = inoutSlot._pPart == nullptr ? part._listClass.empty() : part._listClass.size() == 1 && part._listClass[0] == hashed_string( inoutSlot._pPart );
+                        const bool                         bSameTarget = part._typeName == typeName && part._name.empty() && bPart;
                         if ( bSameTarget == false || part._stateMask != states )
                             continue;
                         for ( const UIStyleAssignment& assignment : rule._listAssignment )
@@ -237,7 +237,7 @@ namespace sw
         skin._focusRing._outset = focusRingPadding._x;
 
         if ( reader._missing.empty() == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the engine widget skin sheet is missing a value", reader._missing } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the engine widget skin sheet is missing a value", reader._missing } );
         return skin;
     }
 

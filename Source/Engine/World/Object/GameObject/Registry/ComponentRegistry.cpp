@@ -51,7 +51,7 @@ namespace sw
         {
             addEntry( typeName.getHash(), channel, &component );
         }
-        for ( const TypeInterfaceEntry& entry : pType->getInterfaces() )
+        for ( const TypeInfo::InterfaceTable::Entry& entry : pType->getInterfaces() )
         {
             addEntry( entry._interfaceName.getHash(), 0, &component );
         }
@@ -67,7 +67,7 @@ namespace sw
         {
             removeEntry( typeName.getHash(), channel, &component );
         }
-        for ( const TypeInterfaceEntry& entry : pType->getInterfaces() )
+        for ( const TypeInfo::InterfaceTable::Entry& entry : pType->getInterfaces() )
         {
             removeEntry( entry._interfaceName.getHash(), 0, &component );
         }

@@ -25,7 +25,7 @@ namespace sw
 
     /**
      * @struct InputMapBindingXML
-     * @brief 바인딩 종류마다의 원소 읽기 · 쓰기입니다. 종류 표(`ActionBinding.cpp` 의 `BindingTypeInfo` 줄)가 종류에 잇고, `InputMapXML` 이 줄로 부릅니다.
+     * @brief 바인딩 종류마다의 원소 읽기 · 쓰기입니다. 종류 표(`ActionBinding.cpp` 의 `BindingTypes::TypeInfo` 줄)가 종류에 잇고, `InputMapXML` 이 줄로 부릅니다.
      */
     struct InputMapBindingXML
     {

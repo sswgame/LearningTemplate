@@ -218,7 +218,7 @@ SW_TEST_CASE( RHIPipelineFrontTest, ConsumedMaskComesFromTheReflection )
     ShaderReflectionData reflection;
     const auto           addInput = [&reflection]( const utf8* pSemantic )
     {
-        ShaderVertexInputInfo input{};
+        ShaderReflectionData::VertexInputInfo input{};
         input._semantic = pSemantic;
         reflection._listVertexInput.push_back( input );
     };

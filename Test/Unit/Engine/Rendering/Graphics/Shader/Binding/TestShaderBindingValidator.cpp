@@ -57,7 +57,7 @@ namespace
 
         static void addVertexInput( ShaderReflectionData& reflection, const utf8* pSemantic, uint32 semanticIndex, uint32 location )
         {
-            ShaderVertexInputInfo input{};
+            ShaderReflectionData::VertexInputInfo input{};
             input._semantic      = pSemantic;
             input._semanticIndex = semanticIndex;
             input._location      = location;
@@ -123,7 +123,7 @@ namespace
             return reflection._listConstantBuffer.back();
         }
 
-        static const ShaderReservedLocation& getLocationOf( const ShaderReservedBinding& reserved, RHIBackend format )
+        static const ShaderBindingValidator::ReservedBinding::Location& getLocationOf( const ShaderBindingValidator::ReservedBinding& reserved, RHIBackend format )
         {
             switch ( format )
             {
@@ -148,7 +148,7 @@ namespace
  */
 SW_TEST_CASE( ShaderBindingValidatorTest, ReservedNamesAreUnique )
 {
-    const vector<ShaderReservedBinding>& listReserved = ShaderBindingValidator::getReservedBindings();
+    const vector<ShaderBindingValidator::ReservedBinding>& listReserved = ShaderBindingValidator::getReservedBindings();
     SW_REQUIRE_TRUE( listReserved.empty() == false );
     for ( size_t indexA = 0; indexA < listReserved.size(); ++indexA )
     {
@@ -168,9 +168,9 @@ SW_TEST_CASE( ShaderBindingValidatorTest, EveryReservedEntryPassesAtItsLocation 
     using Util = ShaderBindingValidatorTestUtil;
     for ( const RHIBackend format : Util::kArrFormat )
     {
-        for ( const ShaderReservedBinding& reserved : ShaderBindingValidator::getReservedBindings() )
+        for ( const ShaderBindingValidator::ReservedBinding& reserved : ShaderBindingValidator::getReservedBindings() )
         {
-            const ShaderReservedLocation& location = Util::getLocationOf( reserved, format );
+            const ShaderBindingValidator::ReservedBinding::Location& location = Util::getLocationOf( reserved, format );
             if ( location._bDeclared == false )
                 continue;
             const uint32 issueCount = Util::validateOne( format, reserved._name.c_str(), reserved._type, location._space, location._bind );
@@ -184,11 +184,11 @@ SW_TEST_CASE( ShaderBindingValidatorTest, EveryReservedEntryPassesAtItsLocation 
  */
 SW_TEST_CASE( ShaderBindingValidatorTest, ReservedTableHoldsSlotContract )
 {
-    const ShaderReservedBinding* pPass{ nullptr };
-    const ShaderReservedBinding* pMaterials{ nullptr };
-    const ShaderReservedBinding* pEngineTexture0{ nullptr };
-    const ShaderReservedBinding* pRootConstants{ nullptr };
-    for ( const ShaderReservedBinding& reserved : ShaderBindingValidator::getReservedBindings() )
+    const ShaderBindingValidator::ReservedBinding* pPass{ nullptr };
+    const ShaderBindingValidator::ReservedBinding* pMaterials{ nullptr };
+    const ShaderBindingValidator::ReservedBinding* pEngineTexture0{ nullptr };
+    const ShaderBindingValidator::ReservedBinding* pRootConstants{ nullptr };
+    for ( const ShaderBindingValidator::ReservedBinding& reserved : ShaderBindingValidator::getReservedBindings() )
     {
         const string_view name( reserved._name.c_str(), reserved._name.size() );
         if ( name == shaderslot::cbname::kPass )
@@ -863,11 +863,11 @@ SW_TEST_CASE( ShaderBindingValidatorTest, GPUStructSizeTable )
     // 상수 버퍼 하나만 든 리플렉션의 위반 수입니다. 예약 이름이면 그 백엔드의 계약 자리에 둔다(자리 규칙은 이 테스트가 보지 않는다).
     const auto validateBufferAlone = []( ShaderBufferInfo buffer, RHIBackend format )
     {
-        for ( const ShaderReservedBinding& reserved : ShaderBindingValidator::getReservedBindings() )
+        for ( const ShaderBindingValidator::ReservedBinding& reserved : ShaderBindingValidator::getReservedBindings() )
         {
             if ( reserved._name != buffer._name )
                 continue;
-            const ShaderReservedLocation& location = Util::getLocationOf( reserved, format );
+            const ShaderBindingValidator::ReservedBinding::Location& location = Util::getLocationOf( reserved, format );
             buffer._registerSpace                  = location._space;
             buffer._bindPoint                      = location._bind;
         }
@@ -933,7 +933,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, RootConstantSizeMatchesShaderRow )
         ShaderBufferInfo buffer{};
         buffer._name      = shaderslot::cbname::kRootConstants;
         buffer._totalSize = ( byteCount + 15u ) & ~15u;
-        for ( const ShaderReservedBinding& reserved : ShaderBindingValidator::getReservedBindings() )
+        for ( const ShaderBindingValidator::ReservedBinding& reserved : ShaderBindingValidator::getReservedBindings() )
         {
             if ( reserved._name != buffer._name )
                 continue;

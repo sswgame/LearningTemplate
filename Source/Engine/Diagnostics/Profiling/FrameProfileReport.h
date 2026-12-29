@@ -87,7 +87,7 @@ namespace sw
          * @details 예산 표(`LoadBudgets.json` 의 `_measuredOn`)가 잰 판을 적어 두고, 판이 다른 보고는 `load-budget check` 가 줄마다 견주지 않고 한 줄로 알린다.
          */
         static constexpr uint32 kInstrumentationVersion = 0;
-        /** @brief 기록 하나가 싣는 가장 긴 프레임 수입니다. 측정 창(`_listWorstFrameMicro`)과 시나리오 구간 기록(`FrameStatsSummary::_listWorstMilliseconds`)이 같은 수를 싣고, 읽는 쪽은 이보다 적은 끊김만 셀 수 있다. */
+        /** @brief 기록 하나가 싣는 가장 긴 프레임 수입니다. 측정 창(`_listWorstFrameMicro`)과 시나리오 구간 기록(`AutomationFrameStats::Summary::_listWorstMilliseconds`)이 같은 수를 싣고, 읽는 쪽은 이보다 적은 끊김만 셀 수 있다. */
         static constexpr uint32 kWorstFrameCount = 5;
 
         PROPERTY()

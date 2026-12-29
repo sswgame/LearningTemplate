@@ -70,23 +70,6 @@ namespace sw
     };
 
     /**
-     * @class GamepadFeedbackOutput
-     * @brief 게임패드의 진동 출력 창구(`IInputFeedbackDevice`)입니다. 장치의 `setVibration` · `stopVibration`(장치가 세기를 적고 백엔드로 보낸다)으로 넘깁니다.
-     * @details 장치의 기반은 하나(`IInputDevice`)라 출력 인터페이스는 이 창구를 멤버로 들어 건다(`SubsystemCollection::exposeMember` 와 같은 모양).
-     */
-    class SW_API GamepadFeedbackOutput final : public IInputFeedbackDevice
-    {
-    public:
-        explicit GamepadFeedbackOutput( GamepadDevice& owner );
-
-        bool setVibration( float32 lowFrequency, float32 highFrequency ) override;
-        void stopVibration() override;
-
-    private:
-        GamepadDevice& _owner;
-    };
-
-    /**
      * @class GamepadDevice
      * @brief 게임패드 칸 하나의 버튼, 아날로그 스틱, 트리거 압력, 럼블 진동 상태입니다.
      * @details 하드웨어는 멤버로 든 플랫폼 백엔드(`IGamepadBackend`)가 읽어 이 패드에 넣는다. 진동 출력은 `getFeedbackOutput`(`IInputFeedbackDevice`) 이다.
@@ -231,6 +214,23 @@ namespace sw
         void setVirtualConnected( bool bConnected ) { _bVirtualConnected = bConnected ? SW_TRUE : SW_FALSE; }
 
     private:
+        /**
+         * @class FeedbackOutput
+         * @brief 게임패드의 진동 출력 창구(`IInputFeedbackDevice`)입니다. 장치의 `setVibration` · `stopVibration`(장치가 세기를 적고 백엔드로 보낸다)으로 넘깁니다.
+         * @details 장치의 기반은 하나(`IInputDevice`)라 출력 인터페이스는 이 창구를 멤버로 들어 건다(`SubsystemCollection::exposeMember` 와 같은 모양).
+         */
+        class SW_API FeedbackOutput final : public IInputFeedbackDevice
+        {
+        public:
+            explicit FeedbackOutput( GamepadDevice& owner );
+
+            bool setVibration( float32 lowFrequency, float32 highFrequency ) override;
+            void stopVibration() override;
+
+        private:
+            GamepadDevice& _owner;
+        };
+
         /** @brief 트리거 눌림 문턱입니다. 설정을 받지 않은 패드(`setTriggerSettings` 전)로 판정하면 단언으로 멈춘다. */
         float32 getCheckedPressThreshold() const;
         /** @brief 진동 · 방아쇠 효과를 지금 장치로 보낼 수 있으면 true 입니다(연결됐고 출력을 멈추지 않았다). */
@@ -264,7 +264,7 @@ namespace sw
         GamepadTriggerEffect        _arrTriggerEffect[2];    /**< 방아쇠마다 걸어 둔 적응형 효과입니다(`GamepadTrigger` 순서). 하드웨어가 붙을 때 다시 보냅니다. */
         float32                     _triggerDeadzone;        /**< 트리거 축 노이즈를 거르는 데드존입니다. 이 값 미만이면 0 으로 취급한다. `setAxis` 가 적용합니다. */
         float32                     _triggerPressThreshold;  /**< 트리거를 버튼으로 읽을 때 눌림으로 보는 값입니다(`isControlDown` · `wasControlPressed`). 받기 전에는 0 이고 판정이 단언으로 멈춘다. */
-        GamepadFeedbackOutput       _feedbackOutput;         /**< 진동 출력 창구(`getFeedbackOutput`) — 이 장치의 `setVibration` 으로 넘긴다. */
+        FeedbackOutput              _feedbackOutput;         /**< 진동 출력 창구(`getFeedbackOutput`) — 이 장치의 `setVibration` 으로 넘긴다. */
         HapticPlayback              _hapticPlayback;         /**< 재생 중인 진동 효과(`playVibration` · `playHaptic`). `onFrameBegin` 이 진행하고 끝나면 멈춘다. */
         uint8                       _bSuppressEdgeOnce  : 1; /**< resetState() 뒤 첫 폴링 값을 "직전 값" 으로 삼아, 누르고 있던 버튼이 새로 눌린 것처럼 보이지 않게 합니다. */
         uint8                       _bVirtualSession    : 1; /**< 배타 가상 입력 중인지 나타냅니다. 이 동안 연결 여부는 `_bVirtualConnected` 가 정합니다. */

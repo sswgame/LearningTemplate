@@ -64,18 +64,6 @@ namespace sw
     };
 
     /**
-     * @struct SceneLinkPath
-     * @brief 열린 링크 너머의 점까지 소리 · 시야가 도는 길입니다(입구 쪽 자리와 출구 쪽 자리가 모두 월드 좌표).
-     */
-    struct SceneLinkPath
-    {
-        float3  _apparentPosition{}; ///< 링크 너머 점이 보는 쪽에서 있어 보이는 자리(문 너머로 곧게 이은 점)
-        float3  _entryPoint{};       ///< 길이 입구 경계를 지나는 점
-        float3  _exitPoint{};        ///< 출구 쪽에서 그 점
-        float32 _length{ 0.0f };     ///< 보는 점 → 링크 → 대상의 길이(m)
-    };
-
-    /**
      * @class SceneLinkComponent
      * @brief 경계와 출구를 드는 씬 컴포넌트입니다.
      * @details 출구는 같은 씬의 오브젝트(`_destination`)이거나 이름(`_exitName` — `_worldName` 세계 안, 비면 바탕 씬)이다. 다른 씬(`_worldScene`)이면 그 씬을
@@ -85,6 +73,18 @@ namespace sw
     class SW_API SceneLinkComponent : public SceneComponent
     {
     public:
+        /**
+         * @struct Path
+         * @brief 열린 링크 너머의 점까지 소리 · 시야가 도는 길입니다(입구 쪽 자리와 출구 쪽 자리가 모두 월드 좌표).
+         */
+        struct Path
+        {
+            float3  _apparentPosition{}; ///< 링크 너머 점이 보는 쪽에서 있어 보이는 자리(문 너머로 곧게 이은 점)
+            float3  _entryPoint{};       ///< 길이 입구 경계를 지나는 점
+            float3  _exitPoint{};        ///< 출구 쪽에서 그 점
+            float32 _length{ 0.0f };     ///< 보는 점 → 링크 → 대상의 길이(m)
+        };
+
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( SceneLinkComponent );
 
@@ -123,7 +123,7 @@ namespace sw
         [[nodiscard]] bool traverse( GameObject& traveler );
 
         /** @brief 매니저의 열린 링크 가운데 @p from 에서 @p target 까지 가장 짧은 길입니다. 곧장 가는 것이 더 짧으면 nullopt 입니다. */
-        [[nodiscard]] static optional<SceneLinkPath> findShortestPath( const GameObjectManager& manager, const float3& from, const float3& target );
+        [[nodiscard]] static optional<Path> findShortestPath( const GameObjectManager& manager, const float3& from, const float3& target );
 
     private:
         friend struct SceneLinkComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
@@ -135,7 +135,7 @@ namespace sw
          * @brief @p from 에서 이 링크 너머의 @p target 까지의 길입니다. 곧게 본 자리가 경계를 넘지 않거나 곧장 가는 것보다 길면 nullopt 입니다.
          * @details 소리 · AI 시야가 문 너머를 같은 값으로 읽는다. 문의 열림(`getState`)은 보지 않는다 — `findShortestPath` 가 본다.
          */
-        [[nodiscard]] optional<SceneLinkPath> findPath( const float3& from, const float3& target ) const;
+        [[nodiscard]] optional<Path> findPath( const float3& from, const float3& target ) const;
         /** @brief `isCrossing` 의 링크 로컬 판정입니다. */
         [[nodiscard]] static bool isCrossingLocal( SceneLinkBoundary boundary, const float3& halfExtents, const float3& previous, const float3& current );
         /** @brief 경계를 넘는 선분이면 넘는 자리의 비율(0 = @p previous, 1 = @p current)입니다. */

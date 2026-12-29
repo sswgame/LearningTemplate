@@ -94,7 +94,7 @@ namespace sw
         return _arrPhaseSubscriber[static_cast<uint32>( phase )].add( delegate );
     }
 
-    void ModuleRegistrationHostSubsystem::publishModulePhase( const ModulePhasePublishKey& /*key*/, ModulePhase phase, string_view moduleName )
+    void ModuleRegistrationHostSubsystem::publishModulePhase( const PhasePublishKey& /*key*/, ModulePhase phase, string_view moduleName )
     {
         if ( phase == ModulePhase::ImagesChanged )
             (void)collectImageKeys(); // 빌드 id 를 적는 쪽이 없는 호스트도 내린 이미지의 주소를 캐시에 남기지 않는다

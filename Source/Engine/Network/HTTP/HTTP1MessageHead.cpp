@@ -167,7 +167,7 @@ namespace sw
                     return Internal::reject( outValue, "malformed Host" );
                 bHost = true;
             }
-            outValue._listHeader.push_back( HTTP1Field{ name, value } );
+            outValue._listHeader.push_back( Field{ name, value } );
         }
         if ( bChunked && contentLength.has_value() )
             return Internal::reject( outValue, "both Content-Length and Transfer-Encoding" ); // 앞단이 다른 쪽을 고르면 뒤 요청이 몸에 숨는다

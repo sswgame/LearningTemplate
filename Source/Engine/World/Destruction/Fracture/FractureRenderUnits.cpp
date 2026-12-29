@@ -128,7 +128,7 @@ namespace sw
             template <typename TVisit>
             static void forEachSlotTriangle( const FractureAsset& asset, uint32 piece, FractureSurfaceSlot slot, TVisit&& visit )
             {
-                const FracturePiece& range = asset._listPiece[piece];
+                const FractureAsset::Piece& range = asset._listPiece[piece];
                 for ( uint32 vertex = range._firstVertex; vertex < range._firstVertex + range._vertexCount; vertex += 3 )
                 {
                     if ( asset._listTriangleSlot[vertex / 3] == static_cast<uint8>( slot ) )

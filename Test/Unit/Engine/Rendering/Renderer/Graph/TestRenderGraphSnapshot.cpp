@@ -53,7 +53,7 @@ SW_TEST_CASE( RenderGraphSnapshotTest, PassesLevelsAndTransitionsMatchExecution 
 
     const optional<uint32> colorIndex = RenderGraphSnapshotTestAccess::findResource( snapshot, "ColorBuffer" );
     SW_REQUIRE_TRUE( colorIndex.has_value() );
-    const RenderGraphSnapshotResource& color = snapshot._listResource[*colorIndex];
+    const RenderGraphSnapshot::Resource& color = snapshot._listResource[*colorIndex];
     SW_EXPECT_EQUAL( 0u, color._firstPass );
     SW_EXPECT_EQUAL( 2u, color._lastPass );
     SW_EXPECT_EQUAL( size_t( 1 ), snapshot._listPass[0]._listAccess.size() );
@@ -111,7 +111,7 @@ SW_TEST_CASE( RenderGraphSnapshotTest, TransitionsFollowTheSelectedPlan )
     const optional<uint32> colorIndex = RenderGraphSnapshotTestAccess::findResource( snapshot, "SceneColor" );
     SW_REQUIRE_TRUE( colorIndex.has_value() );
     bool bReadsSource = false; // 원본 이름으로 바뀐 읽기
-    for ( const RenderGraphSnapshotAccess& access : snapshot._listPass[2]._listAccess )
+    for ( const RenderGraphSnapshot::Pass::Access& access : snapshot._listPass[2]._listAccess )
     {
         bReadsSource = bReadsSource || access._resource == *colorIndex;
     }

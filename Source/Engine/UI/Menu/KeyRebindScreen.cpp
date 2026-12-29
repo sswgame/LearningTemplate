@@ -125,7 +125,7 @@ namespace sw
             pUI->getInputRouter().getConsumption().consumeSlot( slot );
         _capturedSlotText = InputKey::toText( slot );
         _bListening       = SW_FALSE;
-        UserSettingBindingConflict conflict{};
+        UserSettingsSubsystem::SettingBindingConflict conflict{};
         if ( _pSettings->tryGetBindingConflict( _settingID, _capturedSlotText, conflict ) )
         {
             showConflict( conflict._settingID, conflict._action );

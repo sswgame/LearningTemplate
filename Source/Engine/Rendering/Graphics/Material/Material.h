@@ -311,6 +311,13 @@ namespace sw
         const RenderStateOverride& getRenderStateOverride() const { return _desc._renderStateOverride; }
 
     private:
+        /// @brief 런타임 머티리얼 데이터입니다(패킹 버퍼와 프로퍼티 — 프로퍼티의 정본은 여기 하나다, 저장도 이것을 쓴다).
+        struct Data
+        {
+            vector<MaterialProperty> _listProperty;
+            vector<uint8>            _bytes;
+        };
+
         friend struct MaterialTestAccess; ///< 테스트만 비공개 멤버를 본다
 
         /** @brief 합성 문맥을 받는 읽기의 본문입니다. `loadFromAsset` 은 에셋 id 를 실은 문맥(`withAsset`)을, 글 입구는 id 없는 문맥을 넘깁니다. */
@@ -431,7 +438,7 @@ namespace sw
         string                                   _assetPath;
         uint64                                   _assetIDHash; /**< `getAssetIDHash` — `_assetPath` 와 함께 쓴다. */
         MaterialDef                              _desc;
-        MaterialData                             _data;
+        Data                                     _data;
         atomic<AsyncLoadState>                   _initState{ AsyncLoadState::Idle }; /**< 캐시의 줄이 잠금 아래에서 읽는다. */
         shared_ptr<MaterialRenderProxy>          _renderProxy;                       /**< 렌더 스레드 쪽 객체(상수 버퍼). 렌더 스레드만 고친다. */
         shared_ptr<const MaterialRenderSnapshot> _renderData;                        /**< 마지막으로 만든 불변 사본(`updateRenderBinding`). */

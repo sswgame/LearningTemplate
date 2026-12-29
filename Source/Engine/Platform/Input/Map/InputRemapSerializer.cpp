@@ -269,7 +269,7 @@ namespace sw
                                      BindingTypes::toName( binding._type ), slotIndex, InputKey::toText( binding._arrSlot[slotIndex] ).c_str() );
                     return false;
                 }
-                const BindingTypeInfo* pInfo = BindingTypes::find( binding._type );
+                const BindingTypes::TypeInfo* pInfo = BindingTypes::find( binding._type );
                 if ( pInfo != nullptr && pInfo->_pWriteXML( actionNode, binding ) )
                     return true;
                 SW_LOG_ERROR_ID( "InputMapXML.BindingNotWritable", "Action '%#' has a %# binding the input map format cannot name (two devices or an unnamed device) - not saved", action.c_str(),

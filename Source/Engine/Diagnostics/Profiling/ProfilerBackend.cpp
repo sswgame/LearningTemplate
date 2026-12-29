@@ -54,7 +54,7 @@ namespace sw
                     pBackend->onFree( pPointer, Memory::getMemoryTagName( tag ) );
             }
 
-            static constexpr MemoryAllocationHook kObserver{ &onAllocateObserved, &onFreeObserved };
+            static constexpr Memory::AllocationHook kObserver{ &onAllocateObserved, &onFreeObserved };
 
             /** @brief 태스크 구간 지점 캐시의 칸 수입니다(스레드마다). 태스크 이름은 수십 가지다 — 겹치면 그 칸을 덮어쓴다. */
             static constexpr uint32 kTaskSiteCacheSize = 64;
@@ -64,7 +64,7 @@ namespace sw
              * @details 지점 등록(`registerZoneSite`)은 잠금 + 선형 검색이라 태스크마다 부르면 워커끼리 다툰다 — 스레드마다 작은 표를 앞에 둔다.
              *          대기 구간은 "Wait <이름>" 으로 등록한다(뷰어에서 실행과 갈린다).
              */
-            static const ProfileZoneSite* findTaskZoneSite( const utf8* pName, TaskProfileZoneType type )
+            static const ProfileZoneSite* findTaskZoneSite( const utf8* pName, TaskProfileHook::ZoneType type )
             {
                 struct SiteCacheEntry
                 {
@@ -79,21 +79,21 @@ namespace sw
                     return entry._pSite;
 
                 fixed_string<constant::buffer::kMax64> zoneName;
-                if ( type != TaskProfileZoneType::Execute )
+                if ( type != TaskProfileHook::ZoneType::Execute )
                     zoneName.append( "Wait " );
                 zoneName.appendTruncated( pName ); // 지점은 위 키(전체 이름의 해시)로 찾고 이름은 표시에만 쓴다
-                static constexpr EnumArray<TaskProfileZoneType, const utf8*> kArrFunction = EnumArray<TaskProfileZoneType, const utf8*>::makeKeyed( {
-                    {      TaskProfileZoneType::Execute,      "TaskSubsystem::executeTask"},
-                    {TaskProfileZoneType::WaitTaskGroup,    "TaskSubsystem::waitTaskGroup"},
-                    {     TaskProfileZoneType::WaitJoin, "TaskSubsystem::runParallelRange"},
+                static constexpr EnumArray<TaskProfileHook::ZoneType, const utf8*> kArrFunction = EnumArray<TaskProfileHook::ZoneType, const utf8*>::makeKeyed( {
+                    {      TaskProfileHook::ZoneType::Execute,      "TaskSubsystem::executeTask"},
+                    {TaskProfileHook::ZoneType::WaitTaskGroup,    "TaskSubsystem::waitTaskGroup"},
+                    {     TaskProfileHook::ZoneType::WaitJoin, "TaskSubsystem::runParallelRange"},
                 } );
-                entry._key                                                                = key;
-                entry._pSite                                                              = ProfilerBackend::registerZoneSite( zoneName.c_str(), kArrFunction[type], "Source/Core/Task/TaskSubsystem.cpp", static_cast<uint32>( type ) );
+                entry._key                                                                      = key;
+                entry._pSite                                                                    = ProfilerBackend::registerZoneSite( zoneName.c_str(), kArrFunction[type], "Source/Core/Task/TaskSubsystem.cpp", static_cast<uint32>( type ) );
                 return entry._pSite;
             }
 
             /** @brief 활성 출력에 태스크 · 스테이지 구간을 엽니다. 출력이 없거나 지점 저장소가 찼으면 열지 않습니다. */
-            static TaskProfileZone beginTaskZone( const utf8* pName, TaskProfileZoneType type )
+            static TaskProfileHook::Zone beginTaskZone( const utf8* pName, TaskProfileHook::ZoneType type )
             {
                 IProfilerBackend* pBackend = s_activeSlot.get();
                 if ( pBackend == nullptr )
@@ -101,14 +101,14 @@ namespace sw
                 const ProfileZoneSite* pSite = findTaskZoneSite( pName, type );
                 if ( pSite == nullptr )
                     return {};
-                TaskProfileZone zone{};
+                TaskProfileHook::Zone zone{};
                 zone._pContext = pBackend;
                 zone._token    = pBackend->beginZone( *pSite );
                 return zone;
             }
 
             /** @brief 구간은 연 출력으로 닫는다 — 열린 동안 활성 출력이 바뀌어도 짝이 어긋나지 않는다(`ScopedFrameProfile` 과 같은 규칙). */
-            static void endTaskZone( const TaskProfileZone& zone ) { static_cast<IProfilerBackend*>( zone._pContext )->endZone( zone._token ); }
+            static void endTaskZone( const TaskProfileHook::Zone& zone ) { static_cast<IProfilerBackend*>( zone._pContext )->endZone( zone._token ); }
 
             static constexpr TaskProfileHook kTaskProfileHook{ &beginTaskZone, &endTaskZone };
             /** @brief 외부 출력이 켜진 동안 태스크 훅을 쥡니다(`shutdown` 이 풉니다). */

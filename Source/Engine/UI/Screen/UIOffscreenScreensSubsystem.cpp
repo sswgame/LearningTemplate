@@ -33,7 +33,7 @@ namespace sw
             template <typename TList>
             static auto findEntry( TList& list, UIScreenHandle handle )
             {
-                return VectorUtil::findIf( list, [handle]( const UIOffscreenScreen& offscreen )
+                return VectorUtil::findIf( list, [handle]( const UIOffscreenScreensSubsystem::Screen& offscreen )
                 { return offscreen._screen->getHandle() == handle; } );
             }
         };
@@ -58,7 +58,7 @@ namespace sw
     void UIOffscreenScreensSubsystem::shutdownSubsystem()
     {
         _updateSubscription.reset();
-        for ( const UIOffscreenScreen& offscreen : _listOffscreen )
+        for ( const Screen& offscreen : _listOffscreen )
         {
             _pUI->getScreenDocuments().unregisterExternalScreen( *offscreen._screen );
         }
@@ -79,35 +79,35 @@ namespace sw
             return kInvalidUIScreenHandle; // 오류는 문서 생성 단계가 남겼다
         // 애니메이션은 등록만 됐다 — 스택 밖 화면은 `Open` 을 틀지 않아 문서 값 그대로다(미리보기가 고른 것만 튼다).
         _pUI->getScreenDocuments().registerExternalScreen( *screen ); // 문서 · 시트 다시 읽기, 위젯 겉모습 · 테마 바뀜을 스택 화면과 같은 길로 받는다
-        UIOffscreenScreen& offscreen = _listOffscreen.emplace_back();
-        offscreen._screen            = std::move( screen );
-        offscreen._targetPath        = hashed_string( targetPath );
+        Screen& offscreen     = _listOffscreen.emplace_back();
+        offscreen._screen     = std::move( screen );
+        offscreen._targetPath = hashed_string( targetPath );
         return offscreen._screen->getHandle();
     }
 
     void UIOffscreenScreensSubsystem::remove( UIScreenHandle handle )
     {
-        const UIOffscreenScreen* pOffscreen = UIOffscreenScreensSubsystemInternal::findEntry( _listOffscreen, handle );
+        const Screen* pOffscreen = UIOffscreenScreensSubsystemInternal::findEntry( _listOffscreen, handle );
         if ( pOffscreen != nullptr )
             _pUI->getScreenDocuments().unregisterExternalScreen( *pOffscreen->_screen );
-        VectorUtil::removeIf( _listOffscreen, [handle]( const UIOffscreenScreen& offscreen )
+        VectorUtil::removeIf( _listOffscreen, [handle]( const Screen& offscreen )
         { return offscreen._screen->getHandle() == handle; } );
     }
 
     UIScreen* UIOffscreenScreensSubsystem::findScreen( UIScreenHandle handle ) const
     {
-        const UIOffscreenScreen* pOffscreen = UIOffscreenScreensSubsystemInternal::findEntry( _listOffscreen, handle );
+        const Screen* pOffscreen = UIOffscreenScreensSubsystemInternal::findEntry( _listOffscreen, handle );
         return pOffscreen != nullptr ? pOffscreen->_screen.get() : nullptr;
     }
 
     void UIOffscreenScreensSubsystem::setView( UIScreenHandle handle, const UIViewport& viewport, float32 textScale, const hashed_string& theme )
     {
-        UIOffscreenScreen* const pOffscreen = UIOffscreenScreensSubsystemInternal::findEntry( _listOffscreen, handle );
+        Screen* const pOffscreen = UIOffscreenScreensSubsystemInternal::findEntry( _listOffscreen, handle );
         if ( pOffscreen == nullptr )
             return;
-        UIOffscreenScreen& offscreen = *pOffscreen;
-        offscreen._viewport          = viewport;
-        offscreen._textScale         = textScale > 0.0f ? textScale : 1.0f;
+        Screen& offscreen    = *pOffscreen;
+        offscreen._viewport  = viewport;
+        offscreen._textScale = textScale > 0.0f ? textScale : 1.0f;
         // 테마는 이 화면에만 건다(게임 UI 의 테마는 그대로다). 화면 태그(`screen` · `orientation`)도 이 화면의 뷰포트로 정해 이 화면의 문서 변형에만 건다
         // — 게임 UI 와 같은 규칙(`UIScaleSettings::makeScreenTags`)이고 엔진 태그는 그대로다.
         UIScreenDocuments& documents = _pUI->getScreenDocuments();
@@ -119,7 +119,7 @@ namespace sw
 
     void UIOffscreenScreensSubsystem::setLocalization( UIScreenHandle handle, const LocalizationSubsystem* pLocalization )
     {
-        UIOffscreenScreen* const pOffscreen = UIOffscreenScreensSubsystemInternal::findEntry( _listOffscreen, handle );
+        Screen* const pOffscreen = UIOffscreenScreensSubsystemInternal::findEntry( _listOffscreen, handle );
         if ( pOffscreen == nullptr )
             return;
         pOffscreen->_pLocalization = pLocalization;
@@ -136,7 +136,7 @@ namespace sw
 
     void UIOffscreenScreensSubsystem::setTargetPath( UIScreenHandle handle, const hashed_string& targetPath )
     {
-        UIOffscreenScreen* const pOffscreen = UIOffscreenScreensSubsystemInternal::findEntry( _listOffscreen, handle );
+        Screen* const pOffscreen = UIOffscreenScreensSubsystemInternal::findEntry( _listOffscreen, handle );
         if ( pOffscreen == nullptr )
             return;
         pOffscreen->_targetPath = targetPath;
@@ -145,7 +145,7 @@ namespace sw
 
     void UIOffscreenScreensSubsystem::setNavigationMode( UIScreenHandle handle, bool bNavigationMode )
     {
-        UIOffscreenScreen* const pOffscreen = UIOffscreenScreensSubsystemInternal::findEntry( _listOffscreen, handle );
+        Screen* const pOffscreen = UIOffscreenScreensSubsystemInternal::findEntry( _listOffscreen, handle );
         if ( pOffscreen == nullptr || pOffscreen->_bNavigationMode == bNavigationMode )
             return;
         pOffscreen->_bNavigationMode = bNavigationMode;
@@ -158,7 +158,7 @@ namespace sw
 
     void UIOffscreenScreensSubsystem::updateAnimations( float32 deltaSeconds )
     {
-        for ( UIOffscreenScreen& offscreen : _listOffscreen )
+        for ( Screen& offscreen : _listOffscreen )
         {
             UIAnimationPlayer& player = offscreen._screen->getAnimationPlayer();
             if ( player.isAnyPlaying() )
@@ -176,7 +176,7 @@ namespace sw
 
     void UIOffscreenScreensSubsystem::paintScreens( const UILayoutContext& baseLayout, const UIPaintContext& basePaint )
     {
-        for ( UIOffscreenScreen& offscreen : _listOffscreen )
+        for ( Screen& offscreen : _listOffscreen )
         {
             const UIViewport& viewport = offscreen._viewport;
             if ( viewport._physicalSize._x <= 0.0f || viewport._physicalSize._y <= 0.0f )
@@ -214,7 +214,7 @@ namespace sw
     void UIOffscreenScreensSubsystem::appendCanvases( vector<CanvasTargetDrawList>& inoutListTarget ) const
     {
         // 오프스크린 화면(에디터 미리보기)은 불투명 바탕으로 지운다(ImGui 이미지가 알파를 섞지 않게 하기 위해서다).
-        for ( const UIOffscreenScreen& offscreen : _listOffscreen )
+        for ( const Screen& offscreen : _listOffscreen )
         {
             if ( offscreen._viewport._physicalSize._x <= 0.0f || offscreen._viewport._physicalSize._y <= 0.0f )
                 continue;

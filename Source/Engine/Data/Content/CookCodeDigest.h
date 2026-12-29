@@ -12,13 +12,6 @@
 
 namespace sw
 {
-    /** @brief 생성 표의 한 줄입니다. */
-    struct CookCodeDigestRow
-    {
-        const utf8* _pName;
-        uint64      _digest;
-    };
-
     /**
      * @brief 쿠킹 작업 · 임포터 하나입니다. 작업 키의 쿠커 이름과 코드 지문을 찾는 입력 목록의 키가 여기서 나온다(`CookCodeDigest::getName` · `find`).
      * @details 글 이름을 받으면 오타가 실행 중 계약 위반으로만 드러났다. 열거라 컴파일이 막는다. 열거자와 이름(`getName`)은 아래 표 하나에서 나온다 — `EnumNameCache::getEnumName` 은 타입 표가 서기 전(정적 등록) · 엔진 없이 "Unknown" 이다.
@@ -59,6 +52,13 @@ namespace sw
     /** @struct CookCodeDigest @brief 생성 표를 읽습니다. 지문이 바뀌면 이 파일의 .cpp 만 다시 컴파일됩니다. */
     struct SW_API CookCodeDigest
     {
+        /** @brief 생성 표의 한 줄입니다. */
+        struct Row
+        {
+            const utf8* _pName;
+            uint64      _digest;
+        };
+
         /** @brief @p cooker 의 이름입니다(작업 키의 쿠커 이름 · 쿠킹 변환 표의 이름). */
         [[nodiscard]] static const utf8* getName( CookerID cooker );
         /** @brief @p cooker 의 코드 지문입니다(입력 목록 `Config/Build/CookCodeInputs.json` 의 그 키). 목록에 없으면 0 입니다(`CookJobDesc` 가 0 을 받지 않는다). */

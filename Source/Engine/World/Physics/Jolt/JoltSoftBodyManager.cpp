@@ -1,11 +1,10 @@
 #include "pch.h"
 
-#include "Engine/World/Physics/Jolt/JoltSoftBodyManager.h"
-
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/World/Physics/IPhysicsDebugRenderer.h"
+#include "Engine/World/Physics/Jolt/JoltPhysicsScene.h"
 #include "Engine/World/Physics/Jolt/JoltUtil.h"
 
 #include <Jolt/Physics/Body/BodyLock.h>
@@ -101,11 +100,11 @@ namespace sw
         };
     } // namespace
 
-    PhysicsSoftBodyHandle JoltSoftBodyManager::create( const PhysicsSoftBodyDesc& desc )
+    PhysicsSoftBodyHandle JoltPhysicsScene::SoftBodyManager::create( const PhysicsSoftBodyDesc& desc )
     {
         JPH::Ref<JPH::SoftBodySharedSettings> pShared = JoltSoftBodyManagerInternal::makeSharedSettings( desc );
 
-        JPH::SoftBodyCreationSettings settings{ pShared, JoltUtil::toJolt( desc._position ), JoltUtil::toJolt( desc._rotation ), JoltLayerUtil::makeObjectLayer( desc._layer, true ) };
+        JPH::SoftBodyCreationSettings settings{ pShared, JoltUtil::toJolt( desc._position ), JoltUtil::toJolt( desc._rotation ), LayerUtil::makeObjectLayer( desc._layer, true ) };
         settings.mNumIterations  = desc._iterationCount;
         settings.mLinearDamping  = desc._linearDamping;
         settings.mFriction       = desc._friction;
@@ -134,14 +133,14 @@ namespace sw
         return PhysicsSoftBodyHandle::fromSlot( _softBodies.insert( std::move( record ) ) );
     }
 
-    void JoltSoftBodyManager::remove( const Record& record )
+    void JoltPhysicsScene::SoftBodyManager::remove( const Record& record )
     {
         JPH::BodyInterface& bodyInterface = _system.GetBodyInterface();
         bodyInterface.RemoveBody( record._bodyID );
         bodyInterface.DestroyBody( record._bodyID );
     }
 
-    void JoltSoftBodyManager::destroy( PhysicsSoftBodyHandle softBody )
+    void JoltPhysicsScene::SoftBodyManager::destroy( PhysicsSoftBodyHandle softBody )
     {
         Record record;
         if ( _softBodies.take( softBody.getSlot(), record ) == false )
@@ -152,12 +151,12 @@ namespace sw
         remove( record );
     }
 
-    bool JoltSoftBodyManager::isValid( PhysicsSoftBodyHandle softBody ) const
+    bool JoltPhysicsScene::SoftBodyManager::isValid( PhysicsSoftBodyHandle softBody ) const
     {
         return _softBodies.find( softBody.getSlot() ) != nullptr;
     }
 
-    bool JoltSoftBodyManager::tryGetVertices( PhysicsSoftBodyHandle softBody, vector<float3>& outListPosition ) const
+    bool JoltPhysicsScene::SoftBodyManager::tryGetVertices( PhysicsSoftBodyHandle softBody, vector<float3>& outListPosition ) const
     {
         outListPosition.clear();
         const Record* pRecord = _softBodies.find( softBody.getSlot() );
@@ -177,7 +176,7 @@ namespace sw
         return true;
     }
 
-    void JoltSoftBodyManager::setPinnedTransform( PhysicsSoftBodyHandle softBody, const float3& position, const quaternion& rotation )
+    void JoltPhysicsScene::SoftBodyManager::setPinnedTransform( PhysicsSoftBodyHandle softBody, const float3& position, const quaternion& rotation )
     {
         const Record* pRecord = _softBodies.find( softBody.getSlot() );
         if ( pRecord == nullptr || pRecord->_listPinnedVertex.empty() )
@@ -202,7 +201,7 @@ namespace sw
         _system.GetBodyInterface().ActivateBody( pRecord->_bodyID );
     }
 
-    void JoltSoftBodyManager::setSkinningPose( PhysicsSoftBodyHandle softBody, const vector<float4x4>& listJointWorld, bool bHardSkinAll )
+    void JoltPhysicsScene::SoftBodyManager::setSkinningPose( PhysicsSoftBodyHandle softBody, const vector<float4x4>& listJointWorld, bool bHardSkinAll )
     {
         const Record* pRecord = _softBodies.find( softBody.getSlot() );
         if ( pRecord == nullptr )
@@ -231,7 +230,7 @@ namespace sw
         _system.GetBodyInterface().ActivateBody( pRecord->_bodyID );
     }
 
-    void JoltSoftBodyManager::setIterationCount( PhysicsSoftBodyHandle softBody, uint32 iterationCount )
+    void JoltPhysicsScene::SoftBodyManager::setIterationCount( PhysicsSoftBodyHandle softBody, uint32 iterationCount )
     {
         const Record* pRecord = _softBodies.find( softBody.getSlot() );
         if ( pRecord == nullptr || iterationCount == 0 )
@@ -245,7 +244,7 @@ namespace sw
         JoltSoftBodyManagerInternal::getMotion( lock.GetBody() )->SetNumIterations( iterationCount ); // 다음 스텝부터다
     }
 
-    void JoltSoftBodyManager::setGravityFactor( PhysicsSoftBodyHandle softBody, float32 factor )
+    void JoltPhysicsScene::SoftBodyManager::setGravityFactor( PhysicsSoftBodyHandle softBody, float32 factor )
     {
         const Record* pRecord = _softBodies.find( softBody.getSlot() );
         if ( pRecord == nullptr )
@@ -262,7 +261,7 @@ namespace sw
         _system.GetBodyInterface().ActivateBody( pRecord->_bodyID );
     }
 
-    void JoltSoftBodyManager::applyWind( PhysicsSoftBodyHandle softBody, const float3& windVelocity, float32 dragDensity, float32 seconds )
+    void JoltPhysicsScene::SoftBodyManager::applyWind( PhysicsSoftBodyHandle softBody, const float3& windVelocity, float32 dragDensity, float32 seconds )
     {
         const Record* pRecord = _softBodies.find( softBody.getSlot() );
         if ( pRecord == nullptr )
@@ -308,7 +307,7 @@ namespace sw
         _system.GetBodyInterface().ActivateBody( pRecord->_bodyID );
     }
 
-    void JoltSoftBodyManager::drawDebug( IPhysicsDebugRenderer& renderer ) const
+    void JoltPhysicsScene::SoftBodyManager::drawDebug( IPhysicsDebugRenderer& renderer ) const
     {
         const float4 kSoftBodyColor{ 0.3f, 0.9f, 0.9f, 1.0f };
         _softBodies.forEachHandle( [&]( SlotHandle, const Record& record )
@@ -328,14 +327,14 @@ namespace sw
         } );
     }
 
-    void JoltSoftBodyManager::applyWorldOffset( const JPH::Vec3& delta )
+    void JoltPhysicsScene::SoftBodyManager::applyWorldOffset( const JPH::Vec3& delta )
     {
         JPH::BodyInterface& bodies = _system.GetBodyInterface();
         _softBodies.forEach( [&bodies, &delta]( Record& record )
         { bodies.SetPosition( record._bodyID, bodies.GetPosition( record._bodyID ) + delta, JPH::EActivation::DontActivate ); } );
     }
 
-    void JoltSoftBodyManager::clear()
+    void JoltPhysicsScene::SoftBodyManager::clear()
     {
         _softBodies.forEach( [this]( Record& record )
         { remove( record ); } );

@@ -102,7 +102,7 @@ namespace
             return skeleton;
         }
 
-        /** @brief 이름 하나에 길이만 있는 입력 클립 하나를 내는 클립 풀이입니다(애니메이터의 `SkeletalAnimatorClipSource` 자리). */
+        /** @brief 이름 하나에 길이만 있는 입력 클립 하나를 내는 클립 풀이입니다(애니메이터의 `SkeletalAnimatorComponent::ClipSource` 자리). */
         class SingleClipSource final : public IAnimationPlayableSource
         {
         public:

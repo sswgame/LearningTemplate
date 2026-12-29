@@ -87,7 +87,7 @@ namespace sw
                 FractureGraph& graph = inoutAsset._graph;
                 if ( io.isReading() )
                     graph._leafCount = counts._leaf;
-                elements( io, graph._listNode, counts._node, []( StateIO& entryIO, FractureNode& node )
+                elements( io, graph._listNode, counts._node, []( StateIO& entryIO, FractureGraph::Node& node )
                 {
                     entryIO.value( node._centroid );
                     entryIO.value( node._volume );
@@ -100,13 +100,13 @@ namespace sw
                 } );
                 elements( io, graph._listChildNode, counts._child, []( StateIO& entryIO, uint32& child )
                 { entryIO.value( child ); } );
-                elements( io, graph._listLink, counts._link, []( StateIO& entryIO, FractureLink& link )
+                elements( io, graph._listLink, counts._link, []( StateIO& entryIO, FractureGraph::Link& link )
                 {
                     entryIO.value( link._leafA );
                     entryIO.value( link._leafB );
                     entryIO.value( link._area );
                 } );
-                elements( io, inoutAsset._listPiece, counts._leaf, []( StateIO& entryIO, FracturePiece& piece )
+                elements( io, inoutAsset._listPiece, counts._leaf, []( StateIO& entryIO, FractureAsset::Piece& piece )
                 {
                     entryIO.value( piece._boundsMin );
                     entryIO.value( piece._boundsMax );
@@ -185,7 +185,7 @@ namespace sw
         }
         // 누적은 64 비트이고 조각마다 목록 안인지 본다 — 32 비트 합은 돌아서 42 억 정점짜리 조각이 정점 3 개 목록과 "맞았다".
         uint64 expectedVertex = 0;
-        for ( const FracturePiece& piece : _listPiece )
+        for ( const Piece& piece : _listPiece )
         {
             const bool bInvalidPieceVertexRange = piece._firstVertex != expectedVertex || piece._vertexCount % 3 != 0 || piece._vertexCount == 0 ||
                                                   ByteReader::isRangeInside( piece._firstVertex, piece._vertexCount, _listVertex.size() ) == false;

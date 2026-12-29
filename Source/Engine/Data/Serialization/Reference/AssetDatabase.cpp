@@ -428,10 +428,10 @@ namespace sw
             return AssetIndex::makeReferenceText( *guid );
         if ( classify( assetID ) == AssetIdentityType::Skipped )
             return string{ assetID };
-        return unexpected( Error{ ErrorType::NotFound, "an asset has no identity (.meta or a source .meta row)", assetID } );
+        return unexpected( Error{ Error::Type::NotFound, "an asset has no identity (.meta or a source .meta row)", assetID } );
     }
 
-    void AssetIdentityRules::collectImportedSources( string_view outputID, vector<AssetImportedSource>& outListSource ) const
+    void AssetIdentityRules::collectImportedSources( string_view outputID, vector<ImportedSource>& outListSource ) const
     {
         // 산출물은 사람이 적는 뿌리의 맨 id 다. 그 콘텐츠 경로가 원본의 콘텐츠 경로와 같고, 형식 폴더에 둔 것은 줄마다 줄기 꼴로 되돌린다.
         const string      contentID = PathUtil::normalizePath( outputID ).str();
@@ -468,7 +468,7 @@ namespace sw
                         // 원본 도메인 줄의 원본은 `raw/` + 같은 자리, 팩 포함 줄(음성)은 콘텐츠 트리의 같은 자리다.
                         string stemSource = sideID.substr( 0, stemEnd );
                         stemSource.append( extension );
-                        outListSource.push_back( AssetImportedSource{ imported._bPackedSource ? std::move( stemSource ) : makeImportSourceID( stemSource ), sideID.substr( stemEnd ) } );
+                        outListSource.push_back( ImportedSource{ imported._bPackedSource ? std::move( stemSource ) : makeImportSourceID( stemSource ), sideID.substr( stemEnd ) } );
                     }
                 }
                 if ( slash == string::npos )
@@ -480,11 +480,11 @@ namespace sw
 
     optional<string> AssetIdentityRules::makeOutputID( string_view sourceID, string_view outputName ) const
     {
-        const string                lowered     = PathUtil::normalizePath( sourceID ).str();
-        const string                loweredName = StringUtil::toLower( string( outputName ).c_str() );
-        const ContentRootType       sourceRoot  = AssetPaths::findRootType( lowered );
-        const string                contentID   = findImportSourceContentID( lowered );
-        vector<AssetImportedSource> listSource;
+        const string           lowered     = PathUtil::normalizePath( sourceID ).str();
+        const string           loweredName = StringUtil::toLower( string( outputName ).c_str() );
+        const ContentRootType  sourceRoot  = AssetPaths::findRootType( lowered );
+        const string           contentID   = findImportSourceContentID( lowered );
+        vector<ImportedSource> listSource;
         for ( const AssetImportedFolder& imported : _listImportedFolder )
         {
             // 원본 도메인 줄은 `raw/` 를 뗀 자리가, 팩 포함 줄은 사람이 적는 뿌리의 원본 id 그대로가 산출물의 콘텐츠 경로를 준다.
@@ -509,7 +509,7 @@ namespace sw
             // 거꾸로 풀어 같은 원본 · 같은 이름이 나와야 한다 — 그 원본에서 나오지 않는 종류(`_listOutputSuffix` 밖)를 걸러 낸다
             listSource.clear();
             collectImportedSources( outputID, listSource );
-            for ( const AssetImportedSource& candidate : listSource )
+            for ( const ImportedSource& candidate : listSource )
             {
                 if ( candidate._sourceID == lowered && candidate._outputName == loweredName )
                     return outputID;
@@ -526,12 +526,12 @@ namespace sw
             mapSourceIndex.emplace( PathUtil::normalizePath( listSourceID[index] ).str(), index );
         }
         outListSourceIndex.assign( listOutputID.size(), kNoImportedSource );
-        vector<AssetImportedSource> listCandidate;
+        vector<ImportedSource> listCandidate;
         for ( size_t outputIndex = 0; outputIndex < listOutputID.size(); ++outputIndex )
         {
             listCandidate.clear();
             collectImportedSources( listOutputID[outputIndex], listCandidate );
-            for ( const AssetImportedSource& candidate : listCandidate )
+            for ( const ImportedSource& candidate : listCandidate )
             {
                 const auto itSource = mapSourceIndex.find( PathUtil::normalizePath( candidate._sourceID ).str() );
                 if ( itSource == mapSourceIndex.end() )
@@ -618,9 +618,9 @@ namespace sw
 
     string AssetIdentityRules::findImportedSource( const AbsolutePath& contentRoot, string_view outputID ) const
     {
-        vector<AssetImportedSource> listCandidate;
+        vector<ImportedSource> listCandidate;
         collectImportedSources( outputID, listCandidate );
-        for ( AssetImportedSource& candidate : listCandidate )
+        for ( ImportedSource& candidate : listCandidate )
         {
             if ( FileUtil::isRegularFile( makeSourceDiskPath( contentRoot, candidate._sourceID ) ) )
                 return std::move( candidate._sourceID );
@@ -632,10 +632,10 @@ namespace sw
     {
         if ( hasOwnIdentity( absPath, assetID ) )
             return false;
-        vector<AssetImportedSource> listCandidate;
+        vector<ImportedSource> listCandidate;
         collectImportedSources( assetID, listCandidate );
         // 원본 파일이나 그 `.meta` 하나면 된다 — 처음 임포트하는 원본은 `.meta` 가 아직 없고, 저장소 밖(`store:`) 원본은 `.meta` 만 있다.
-        return ContainerUtil::containsIf( listCandidate, [&contentRoot]( const AssetImportedSource& candidate )
+        return ContainerUtil::containsIf( listCandidate, [&contentRoot]( const ImportedSource& candidate )
         {
             const AbsolutePath sourcePath = makeSourceDiskPath( contentRoot, candidate._sourceID );
             return FileUtil::isRegularFile( sourcePath ) || FileUtil::isRegularFile( AssetMeta::makePath( sourcePath ) );
@@ -925,12 +925,12 @@ namespace sw
         {
             Internal::registerGUID( database._mapGUIDToPath, database._mapPathToGUID, row._guid, row._assetID, AssetIdentityIssue{ AssetIdentityIssueType::InvalidMeta, row._metaID, {} }, outListIssue );
         }
-        vector<AssetImportedSource> listSource;
+        vector<AssetIdentityRules::ImportedSource> listSource;
         for ( AssetIdentityIssue& candidate : listOutputCandidate )
         {
             listSource.clear();
             rules.collectImportedSources( candidate._assetID, listSource );
-            const AssetImportedSource* const pSource = VectorUtil::findIf( listSource, [&mapSourceMeta]( const AssetImportedSource& source )
+            const AssetIdentityRules::ImportedSource* const pSource = VectorUtil::findIf( listSource, [&mapSourceMeta]( const AssetIdentityRules::ImportedSource& source )
             { return ContainerUtil::contains( mapSourceMeta, AssetIDKey( source._sourceID ) ); } );
             if ( pSource == nullptr )
             {
@@ -963,7 +963,7 @@ namespace sw
         for ( const string& domain : AssetPaths::collectContentDomains( contentRoot, { ContentRootType::Authored, ContentRootType::Source, ContentRootType::Development } ) )
         {
             const AbsolutePath domainFolder = AssetPaths::joinContentPath( contentRoot, domain );
-            const bool         bListed      = FileUtil::forEachFolderEntry( domainFolder, ScanDepth::Recursive, [&contentRoot, &listScanned]( const FolderEntry& entry )
+            const bool         bListed      = FileUtil::forEachFolderEntry( domainFolder, ScanDepth::Recursive, [&contentRoot, &listScanned]( const FileUtil::FolderEntry& entry )
             {
                 if ( entry._bFolder == false )
                     listScanned.push_back( Internal::ScannedFile{ AssetPaths::toContentAssetID( contentRoot, entry._path ), FileUtil::toDiskPath( entry._path ), entry._fileStat } );
@@ -1031,9 +1031,9 @@ namespace sw
         const optional<AbsolutePath> contentRoot = AssetPaths::findContentRoot( absPath, assetID );
         if ( contentRoot.has_value() == false )
             return nullopt;
-        vector<AssetImportedSource> listSource;
+        vector<ImportedSource> listSource;
         collectImportedSources( assetID, listSource );
-        for ( const AssetImportedSource& source : listSource )
+        for ( const ImportedSource& source : listSource )
         {
             const AbsolutePath sourceMetaPath = AssetMeta::makePath( makeSourceDiskPath( *contentRoot, source._sourceID ) );
             if ( FileUtil::isRegularFile( sourceMetaPath ) == false || readText( sourceMetaPath, text ) == false )

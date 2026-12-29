@@ -14,25 +14,25 @@
 
 namespace sw
 {
-    /** @brief 틱 하나의 기록입니다. */
-    struct ServerFrameSample
-    {
-        uint64 _tick{ 0 };             ///< 끝낸 틱 수(이 틱을 끝낸 뒤의 번호)
-        int64  _bodyMicroseconds{ 0 }; ///< 틱 본문 시간(마이크로초)
-        uint32 _connectionCount{ 0 };  ///< 서버 서비스가 받고 있던 연결 수
-        uint32 _droppedTickTotal{ 0 }; ///< 이 틱까지 밀려 버린 틱의 누적 수
-    };
-
     /** @class ServerFrameHistory @brief 최근 틱 기록의 링 버퍼입니다. 용량 0 이면 아무것도 남기지 않습니다. */
     class SW_API ServerFrameHistory
     {
     public:
+        /** @brief 틱 하나의 기록입니다. */
+        struct Sample
+        {
+            uint64 _tick{ 0 };             ///< 끝낸 틱 수(이 틱을 끝낸 뒤의 번호)
+            int64  _bodyMicroseconds{ 0 }; ///< 틱 본문 시간(마이크로초)
+            uint32 _connectionCount{ 0 };  ///< 서버 서비스가 받고 있던 연결 수
+            uint32 _droppedTickTotal{ 0 }; ///< 이 틱까지 밀려 버린 틱의 누적 수
+        };
+
         ServerFrameHistory();
 
         /** @brief 용량을 정하고 비웁니다. 0 이면 끕니다. */
         void initialize( uint32 capacity );
         /** @brief 한 틱을 남깁니다. 가장 오래된 것을 덮어씁니다. 꺼져 있으면 아무 일도 하지 않습니다. */
-        void record( const ServerFrameSample& sample );
+        void record( const Sample& sample );
 
         uint32 getCapacity() const { return _ring.getCapacity(); }
         /** @brief 지금 들어 있는 칸 수입니다(용량 이하). */
@@ -54,11 +54,11 @@ namespace sw
 
     private:
         /** @brief 가장 오래된 것부터 센 @p index 번째 칸을 돌려줍니다. 범위 밖이면 false 입니다. */
-        [[nodiscard]] bool tryGetSample( uint32 index, ServerFrameSample& outSample ) const;
+        [[nodiscard]] bool tryGetSample( uint32 index, Sample& outSample ) const;
 
     private:
         friend struct ServerFrameHistoryTestAccess; ///< 테스트만 비공개 멤버를 본다
 
-        RingBuffer<ServerFrameSample, kRingDynamicCapacity> _ring;
+        RingBuffer<Sample, kRingDynamicCapacity> _ring;
     };
 } // namespace sw

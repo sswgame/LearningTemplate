@@ -32,7 +32,7 @@ namespace sw
     /// `ObjectStateSerializer.h` 의 같은 별칭을 다시 선언한다 — 씬 헤더가 직렬화 헤더 사슬을 끌어오지 않게(형식이 다르면 컴파일이 멈춘다).
     using ObjectSavedIDMap = unordered_map<uint64, uint64>;
 
-    /** @brief `SceneFileIDTable::_mapFileIDMark` 의 표시 비트입니다. 비트가 하나도 없는 항목은 두지 않는다. */
+    /** @brief `Scene::FileIDTable::_mapFileIDMark` 의 표시 비트입니다. 비트가 하나도 없는 항목은 두지 않는다. */
     ENUM( Flags )
     enum class SceneFileIDMark : uint8
     {
@@ -94,51 +94,51 @@ namespace sw
     };
 
     /**
-     * @class SceneFileIDTable
-     * @brief 런타임 오브젝트 id 와 파일 id 를 양쪽으로 잇는 표입니다. 두 방향은 여기서만 함께 바뀝니다 — 파일 id 로 찾기가 오브젝트 수만큼 훑지 않게.
-     * @details 같은 파일 id 를 다시 걸면 나중 것이 그 파일 id 의 오브젝트입니다(사라진 오브젝트의 기록이 남아 있어도 다시 지은 오브젝트를 찾는다).
-     *          지금껏 쓴 가장 큰 파일 id 도 듭니다 — 올라가기만 하므로 지운 오브젝트의 id 를 다시 주지 않고, 새 id 를 줄 때 씬 전체를 훑지 않는다(언리얼 `GUObjectArray` 일련번호 ·
-     *          유니티 로컬 파일 id 처럼 세는 값). 오브젝트 없이 든 씬 오브젝트(해석하지 못한 것 · 짓지 않은 레이어 · 스트리밍 셀)의 id 는 든 쪽이 `recordUsed` 로 알린다.
-     *          앵커 범위에서 온 넓은 id(씬 인스턴스 멤버 · 하위 레벨 앵커)는 `recordWide` 로 알려 세지 않는다. 한 번 넓은 것으로 알린 id 는 다시 걸어도(세이브 복원) 세지 않는다.
-     */
-    class SW_API SceneFileIDTable
-    {
-    public:
-        /** @brief @p objectID 에 @p fileID 를 겁니다. 이미 다른 파일 id 가 있으면 바꿉니다. 둘 다 0 이 아니어야 합니다. */
-        void set( uint64 objectID, uint64 fileID );
-        /** @brief 오브젝트 없이 쓰는 파일 id 를 알립니다 — 새 id 가 이보다 크다. 0 과 넓은 id 는 세지 않습니다. */
-        void recordUsed( uint64 fileID );
-        /** @brief @p fileID 가 넓은 id 라고 알립니다. 걸기(`set`) 앞에 부릅니다. */
-        void recordWide( uint64 fileID );
-        /** @brief 오브젝트 없이 든 씬 오브젝트의 파일 id 를 알립니다. 그 id 에 오브젝트를 걸면(`set`) 빠집니다. */
-        void recordHeld( uint64 fileID );
-        /** @brief 파일 id 가 오브젝트 없이 들려 있으면 true 입니다(`recordHeld`). */
-        bool isHeld( uint64 fileID ) const;
-        /** @brief 지금껏 쓴 가장 큰 파일 id 입니다(넓은 id 제외). 없으면 0 입니다. */
-        uint64 getMaxUsedFileID() const { return _maxUsedFileID; }
-        void   erase( uint64 objectID );
-        void   clear();
-        /** @brief 오브젝트의 파일 id 입니다. 없으면 0 입니다. */
-        uint64 findFileID( uint64 objectID ) const;
-        /** @brief 파일 id 의 오브젝트 id 입니다. 없으면 0 입니다. 그 오브젝트가 살아 있는지는 보지 않습니다. */
-        uint64 findObjectID( uint64 fileID ) const;
-        /** @brief 오브젝트 id → 파일 id 표입니다(저장이 훑는다). */
-        const ObjectSavedIDMap& getFileIDs() const { return _mapObjectIDToFileID; }
-
-    private:
-        ObjectSavedIDMap                       _mapObjectIDToFileID;
-        ObjectSavedIDMap                       _mapFileIDToObjectID;
-        unordered_map<uint64, SceneFileIDMark> _mapFileIDMark; ///< 파일 id → 넓은 id · 든 id 표시 비트. 집합 둘을 표 하나로 합쳐 헤더가 unordered_set 을 끌지 않는다
-        uint64                                 _maxUsedFileID{ 0 };
-    };
-
-    /**
      * @class Scene
      * @brief 씬 하나의 데이터(이름 · 원본 경로 · 프리팹 출처 · 저장 ID 테이블 · 카메라 선택 · 오브젝트 매니저)를 소유합니다. 언리얼 Level/World · 유니티 Scene 에 해당하고, 오브젝트 수명은 자기 `GameObjectManager` 가 관리합니다.
      */
     class SW_API Scene
     {
     public:
+        /**
+         * @class FileIDTable
+         * @brief 런타임 오브젝트 id 와 파일 id 를 양쪽으로 잇는 표입니다. 두 방향은 여기서만 함께 바뀝니다 — 파일 id 로 찾기가 오브젝트 수만큼 훑지 않게.
+         * @details 같은 파일 id 를 다시 걸면 나중 것이 그 파일 id 의 오브젝트입니다(사라진 오브젝트의 기록이 남아 있어도 다시 지은 오브젝트를 찾는다).
+         *          지금껏 쓴 가장 큰 파일 id 도 듭니다 — 올라가기만 하므로 지운 오브젝트의 id 를 다시 주지 않고, 새 id 를 줄 때 씬 전체를 훑지 않는다(언리얼 `GUObjectArray` 일련번호 ·
+         *          유니티 로컬 파일 id 처럼 세는 값). 오브젝트 없이 든 씬 오브젝트(해석하지 못한 것 · 짓지 않은 레이어 · 스트리밍 셀)의 id 는 든 쪽이 `recordUsed` 로 알린다.
+         *          앵커 범위에서 온 넓은 id(씬 인스턴스 멤버 · 하위 레벨 앵커)는 `recordWide` 로 알려 세지 않는다. 한 번 넓은 것으로 알린 id 는 다시 걸어도(세이브 복원) 세지 않는다.
+         */
+        class SW_API FileIDTable
+        {
+        public:
+            /** @brief @p objectID 에 @p fileID 를 겁니다. 이미 다른 파일 id 가 있으면 바꿉니다. 둘 다 0 이 아니어야 합니다. */
+            void set( uint64 objectID, uint64 fileID );
+            /** @brief 오브젝트 없이 쓰는 파일 id 를 알립니다 — 새 id 가 이보다 크다. 0 과 넓은 id 는 세지 않습니다. */
+            void recordUsed( uint64 fileID );
+            /** @brief @p fileID 가 넓은 id 라고 알립니다. 걸기(`set`) 앞에 부릅니다. */
+            void recordWide( uint64 fileID );
+            /** @brief 오브젝트 없이 든 씬 오브젝트의 파일 id 를 알립니다. 그 id 에 오브젝트를 걸면(`set`) 빠집니다. */
+            void recordHeld( uint64 fileID );
+            /** @brief 파일 id 가 오브젝트 없이 들려 있으면 true 입니다(`recordHeld`). */
+            bool isHeld( uint64 fileID ) const;
+            /** @brief 지금껏 쓴 가장 큰 파일 id 입니다(넓은 id 제외). 없으면 0 입니다. */
+            uint64 getMaxUsedFileID() const { return _maxUsedFileID; }
+            void   erase( uint64 objectID );
+            void   clear();
+            /** @brief 오브젝트의 파일 id 입니다. 없으면 0 입니다. */
+            uint64 findFileID( uint64 objectID ) const;
+            /** @brief 파일 id 의 오브젝트 id 입니다. 없으면 0 입니다. 그 오브젝트가 살아 있는지는 보지 않습니다. */
+            uint64 findObjectID( uint64 fileID ) const;
+            /** @brief 오브젝트 id → 파일 id 표입니다(저장이 훑는다). */
+            const ObjectSavedIDMap& getFileIDs() const { return _mapObjectIDToFileID; }
+
+        private:
+            ObjectSavedIDMap                       _mapObjectIDToFileID;
+            ObjectSavedIDMap                       _mapFileIDToObjectID;
+            unordered_map<uint64, SceneFileIDMark> _mapFileIDMark; ///< 파일 id → 넓은 id · 든 id 표시 비트. 집합 둘을 표 하나로 합쳐 헤더가 unordered_set 을 끌지 않는다
+            uint64                                 _maxUsedFileID{ 0 };
+        };
+
         /** @brief 쓸 수 있는 게임 카메라가 없을 때 씬이 만드는 카메라 오브젝트의 이름입니다. 시나리오 데이터가 이 이름으로 카메라를 찾는다. */
         static constexpr utf8 kDefaultGameCameraName[] = "GameCamera";
 
@@ -429,7 +429,7 @@ namespace sw
             unordered_map<uint64, SceneInstanceAnchor>           _mapSceneInstance;
             unordered_map<uint64, InstanceMember>                _mapInstanceMember;
             unordered_map<uint64, vector<string>>                _mapObjectDataLayer;
-            SceneFileIDTable                                     _fileIDTable;
+            FileIDTable                                          _fileIDTable;
             vector<SceneDocument::GameObjectNode>                _listUnresolvedGameObject;
             unordered_map<uint64, SceneDocument::GameObjectNode> _mapStateHeldNode;
             unordered_map<uint64, string>                        _mapLoadedStateDelta;
@@ -456,7 +456,7 @@ namespace sw
         void shutdown();
         /** @brief 기본 머티리얼 참조를 해제합니다. */
         void releaseDefaultMaterial();
-        /** @brief 새 오브젝트에 줄 파일 id 입니다 — 이 씬이 쓴 어느 파일 id(해석하지 못한 씬 오브젝트 · 짓지 않은 레이어 씬 오브젝트 · 스트리밍 셀이 든 씬 오브젝트 포함)보다 큽니다. 인스턴스 멤버의 평평한 id 는 넓은 값이라 세지 않습니다(`SceneFileIDTable`). */
+        /** @brief 새 오브젝트에 줄 파일 id 입니다 — 이 씬이 쓴 어느 파일 id(해석하지 못한 씬 오브젝트 · 짓지 않은 레이어 씬 오브젝트 · 스트리밍 셀이 든 씬 오브젝트 포함)보다 큽니다. 인스턴스 멤버의 평평한 id 는 넓은 값이라 세지 않습니다(`FileIDTable`). */
         uint64 computeNextFileID() const { return _fileIDTable.getMaxUsedFileID() + 1; }
         /**
          * @brief 맨 위 앵커의 파일 id 마다 멤버에 덮어쓴 것(`<Part>` 항목)을 모읍니다(비우고 채웁니다).
@@ -528,7 +528,7 @@ namespace sw
          * @brief 런타임 오브젝트 id → 파일 id 입니다. 읽을 때 씬 오브젝트의 id 로 채우고 저장 때 없는 것을 새로 줍니다(`collectSavedIDMap`).
          * @details 새 id 를 주는 함수(저장 · 셀 뜨기 · 참조 만들기)는 const 가 아니다 — 준 id 가 다음 저장 · 참조에 남는 씬 상태라서다.
          */
-        SceneFileIDTable                      _fileIDTable;
+        FileIDTable                           _fileIDTable;
         vector<SceneDocument::GameObjectNode> _listUnresolvedGameObject; ///< 프리팹을 찾지 못한 씬 오브젝트(문서 그대로, 저장 때 다시 써 넣는다)
         /**
          * @brief 상태 · 덮어쓰기를 얹지 못한 씬 오브젝트의 파일 id → 읽은 씬 오브젝트입니다. 오브젝트는 남기되 저장은 오브젝트 대신 이 원문을 쓴다(일부 칸이 빠진 오브젝트를 쓰면 그 칸이 파일에서 사라진다).

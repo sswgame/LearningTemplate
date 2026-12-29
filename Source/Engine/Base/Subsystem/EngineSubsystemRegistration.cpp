@@ -87,21 +87,21 @@ namespace sw::engine
                 // const 로 받으면 const 를 떼고 건 칸도 본다 — 받기(`getSubsystemFrom` → `findInLocator`)가 그렇게 찾는다.
                 const bool bInStage = _scope.findInScope( lookupHash ) != nullptr || _scope.findInScope( typeHash ) != nullptr;
                 if ( bInStage )
-                    return unexpected( Error{ ErrorType::NotFound, "엔진 서브시스템 공장이 같은 단계의 다른 공장이 등록 없이 건 타입을 받는다 - 등록한 타입을 받는다", record._pTypeName } );
+                    return unexpected( Error{ Error::Type::NotFound, "엔진 서브시스템 공장이 같은 단계의 다른 공장이 등록 없이 건 타입을 받는다 - 등록한 타입을 받는다", record._pTypeName } );
                 const bool bInParent = EngineSubsystemRegistrationInternal::findInScopeChain( _scope.getParentScope(), lookupHash ) != nullptr ||
                                        EngineSubsystemRegistrationInternal::findInScopeChain( _scope.getParentScope(), typeHash ) != nullptr;
                 if ( bInParent == false )
-                    return unexpected( Error{ ErrorType::NotFound, "엔진 서브시스템 공장이 등록도 없고 앞 단계에도 없는 타입을 받는다", record._pTypeName } );
+                    return unexpected( Error{ Error::Type::NotFound, "엔진 서브시스템 공장이 등록도 없고 앞 단계에도 없는 타입을 받는다", record._pTypeName } );
                 return {};
             }
             // 이 호스트에서 만들지 않는 타입(목록에서 걸러졌다)을 받으면 "제가 넣은 것" 으로 넘어가지 않고 받는 자리에서 멈춘다.
             if ( Subsystem::overlapsHostMask( pTarget->_host, _build._host ) == false )
-                return unexpected( Error{ ErrorType::NotFound, "엔진 서브시스템 공장이 이 호스트에서 만들지 않는 타입을 받는다", record._pTypeName }.appendDetail( " <- " ).appendDetail( pTarget->_pTypeName ) );
+                return unexpected( Error{ Error::Type::NotFound, "엔진 서브시스템 공장이 이 호스트에서 만들지 않는 타입을 받는다", record._pTypeName }.appendDetail( " <- " ).appendDetail( pTarget->_pTypeName ) );
             if ( pTarget->_stage != _stage )
             {
                 if ( pTarget->_stage < _stage )
                     return {}; // 앞 단계 범위는 이 범위보다 먼저 서고 늦게 내린다
-                return unexpected( Error{ ErrorType::InvalidArgument, "엔진 서브시스템 공장이 더 늦은 단계에서 만드는 타입을 받는다", record._pTypeName }
+                return unexpected( Error{ Error::Type::InvalidArgument, "엔진 서브시스템 공장이 더 늦은 단계에서 만드는 타입을 받는다", record._pTypeName }
                                        .appendDetail( " <- " )
                                        .appendDetail( pTarget->_pTypeName ) );
             }
@@ -109,7 +109,7 @@ namespace sw::engine
             if ( targetIndex.has_value() == false || *targetIndex == recordIndex )
                 return {}; // 제가 넣은 것을 다시 받는다
             if ( _listRun[*targetIndex]._state == RunState::Running )
-                return unexpected( Error{ ErrorType::Cycle, "엔진 서브시스템 공장이 서로를 받는다", record._pTypeName }.appendDetail( " <- " ).appendDetail( pTarget->_pTypeName ) );
+                return unexpected( Error{ Error::Type::Cycle, "엔진 서브시스템 공장이 서로를 받는다", record._pTypeName }.appendDetail( " <- " ).appendDetail( pTarget->_pTypeName ) );
             if ( _listRun[*targetIndex]._state == RunState::Idle )
                 runFactory( *targetIndex );
             const Subsystem* pOwner = _scope.findOwnerInScope( lookupHash );
@@ -297,7 +297,7 @@ namespace sw::engine
         for ( const EngineSubsystemRegistration* pRecord = _subsystemChain.getHead(); pRecord != nullptr; pRecord = pRecord->_pNext )
         {
             if ( findSubsystemRegistration( pRecord->_typeHash ) != pRecord )
-                return unexpected( Error{ ErrorType::AlreadyExists, "엔진 서브시스템을 두 줄이 등록했다", pRecord->_pTypeName } );
+                return unexpected( Error{ Error::Type::AlreadyExists, "엔진 서브시스템을 두 줄이 등록했다", pRecord->_pTypeName } );
             if ( pRecord->_stage == stage )
                 outListRecord.push_back( pRecord );
         }

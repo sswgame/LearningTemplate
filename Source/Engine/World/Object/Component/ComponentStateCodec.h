@@ -35,7 +35,11 @@ namespace sw
     class GameObject;
     struct ObjectIDRemap;
 
-    namespace ComponentStateCodecTraits
+    /**
+     * @struct ComponentStateCodec
+     * @brief 형식 하나의 코덱입니다. 등록한 쪽의 저장소에 있고 등록이 빠질 때까지 산다(정적 초기화 · 게임 인스턴스 생성자가 올리고 씬이 읽는다, 게임 스레드).
+     */
+    struct SW_API ComponentStateCodec
     {
         /** @brief @p T 가 `SW_DEFERRED_STATE_RESTORE` 로 늦은 적용을 선언했는지 봅니다(C++17 이라 `requires` 를 쓰지 않는다). */
         template <typename T, typename = void>
@@ -46,6 +50,7 @@ namespace sw
         struct IsDeferred<T, std::void_t<decltype( std::declval<T&>().getDeferredStateRestore() )>> : std::true_type
         {
         };
+
         /** @brief @p T 가 bool 을 돌려주는 `readState( Archive& )` 를 가졌는지 봅니다. */
         template <typename T, typename = void>
         struct HasReadState : std::false_type
@@ -56,6 +61,7 @@ namespace sw
             : std::is_same<bool, decltype( std::declval<T&>().readState( std::declval<Archive&>() ) )>
         {
         };
+
         /** @brief 손으로 바이트를 보관하는 `restoreState` 가 있는지 봅니다. 있으면 코덱이 거절한다(보관은 `DeferredStateRestore` 하나로 한다). */
         template <typename T, typename = void>
         struct HasHandRestore : std::false_type
@@ -65,6 +71,7 @@ namespace sw
         struct HasHandRestore<T, std::void_t<decltype( std::declval<T&>().restoreState( std::declval<vector<uint8>&&>() ) )>> : std::true_type
         {
         };
+
         /** @brief 손으로 보관한 바이트를 보이는 `getPendingStateBytes` 가 있는지 봅니다. 있으면 코덱이 거절한다. */
         template <typename T, typename = void>
         struct HasHandPendingBytes : std::false_type
@@ -74,14 +81,7 @@ namespace sw
         struct HasHandPendingBytes<T, std::void_t<decltype( std::declval<const T&>().getPendingStateBytes() )>> : std::true_type
         {
         };
-    } // namespace ComponentStateCodecTraits
 
-    /**
-     * @struct ComponentStateCodec
-     * @brief 형식 하나의 코덱입니다. 등록한 쪽의 저장소에 있고 등록이 빠질 때까지 산다(정적 초기화 · 게임 인스턴스 생성자가 올리고 씬이 읽는다, 게임 스레드).
-     */
-    struct SW_API ComponentStateCodec
-    {
         const utf8* _pTypeName;
         const TypeInfo* ( *_pGetType )(); ///< 정적 초기화 순서를 피하려고 쓸 때 묻는다
         /** 쓰지 못하면(길이 한도) 빈 바이트와 false 다. 실을 상태가 없는 빈 바이트와 true 와 다르다. @p pObjectIDRecord 가 있으면 실은 오브젝트 id 를 더한다 */
@@ -102,7 +102,6 @@ namespace sw
         template <typename TComponent>
         static ComponentStateCodec make( const utf8* pTypeName ) noexcept
         {
-            using namespace ComponentStateCodecTraits;
             static_assert( HasReadState<TComponent>::value, "ComponentStateCodec needs [[nodiscard]] bool readState( Archive& ) - declare SW_DECLARE_STATE_IO or its variants" );
             static_assert( HasHandRestore<TComponent>::value == false && HasHandPendingBytes<TComponent>::value == false,
                            "do not hold restore bytes by hand (restoreState / getPendingStateBytes) - declare SW_DEFERRED_STATE_RESTORE( member ) and open it when ready" );
@@ -117,7 +116,7 @@ namespace sw
         // NOLINTNEXTLINE(cppcoreguidelines-rvalue-reference-param-not-moved): 늦은 적용 갈래가 옮긴다 — 바로 읽는 형식의 인스턴스에서는 `if constexpr` 가 그 갈래를 뺀다
         static void restoreComponent( TComponent& component, vector<uint8>&& bytes, const shared_ptr<const ObjectIDRemap>& pRemap = {} )
         {
-            if constexpr ( ComponentStateCodecTraits::IsDeferred<TComponent>::value )
+            if constexpr ( IsDeferred<TComponent>::value )
             {
                 component.getDeferredStateRestore().receive( component, std::move( bytes ), pRemap );
             }
@@ -172,7 +171,7 @@ namespace sw
         static bool writeState( Component& component, vector<uint8>& outBytes, vector<uint64>* pObjectIDRecord )
         {
             TComponent& typed = static_cast<TComponent&>( component );
-            if constexpr ( ComponentStateCodecTraits::IsDeferred<TComponent>::value )
+            if constexpr ( IsDeferred<TComponent>::value )
             {
                 // 들고 있는 동안은 그 바이트가 곧 상태다. 지금 값을 쓰면 세이브를 기본값으로 덮는다.
                 const vector<uint8>& heldBytes = typed.getDeferredStateRestore().getHeldBytes();

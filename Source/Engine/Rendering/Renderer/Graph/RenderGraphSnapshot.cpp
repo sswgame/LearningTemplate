@@ -24,9 +24,9 @@ namespace sw
 
         // 자원 번호는 처음 쓰이는 차례다 — 수명 표(`getResourceLifetimes`)가 실행 순서로 채워 같은 차례다.
         unordered_map<hashed_string, uint32> mapResourceIndex;
-        for ( const RenderGraphResourceLifetime& life : graph.getResourceLifetimes() )
+        for ( const RenderGraph::ResourceLifetime& life : graph.getResourceLifetimes() )
         {
-            RenderGraphSnapshotResource resource{};
+            Resource resource{};
             resource._name               = life._name.c_str();
             resource._firstPass          = static_cast<uint32>( life._firstPassIndex );
             resource._lastPass           = static_cast<uint32>( life._lastPassIndex );
@@ -53,7 +53,7 @@ namespace sw
         unordered_map<hashed_string, PlannedPass> mapPlanned;
         RenderGraphExecutionContext               context{};
         graph.beginExecution( context );
-        graph.forEachActivePlanPass( [&context, &mapPlanned]( const RenderGraphNode& node, const vector<RenderGraphResourceAccess>& listAccess, RHIQueueType queue )
+        graph.forEachActivePlanPass( [&context, &mapPlanned]( const RenderGraph::Node& node, const vector<RenderGraphResourceAccess>& listAccess, RHIQueueType queue )
         {
             const uint32 transitionsBefore = context._lastTransitionCount;
             for ( const RenderGraphResourceAccess& access : listAccess )
@@ -67,11 +67,11 @@ namespace sw
         snapshot._listPass.reserve( listOrder.size() );
         for ( const hashed_string& passName : listOrder )
         {
-            const RenderGraphNode* const pNode = graph.findNode( passName );
+            const RenderGraph::Node* const pNode = graph.findNode( passName );
             if ( pNode == nullptr )
                 continue;
-            const RenderGraphNode&  node = *pNode;
-            RenderGraphSnapshotPass pass{};
+            const RenderGraph::Node& node = *pNode;
+            Pass                     pass{};
             pass._name             = node._name.c_str();
             const auto itPassLevel = mapPassLevel.find( node._name );
             if ( itPassLevel != mapPassLevel.end() )
@@ -89,7 +89,7 @@ namespace sw
                 if ( it == mapResourceIndex.end() )
                     continue;
                 snapshot._listResource[it->second]._viewable = access._viewable;
-                pass._listAccess.push_back( RenderGraphSnapshotAccess{ it->second, access._access } );
+                pass._listAccess.push_back( Pass::Access{ it->second, access._access } );
             }
             snapshot._transitionCount += pass._transitionCount;
             snapshot._listPass.push_back( std::move( pass ) );

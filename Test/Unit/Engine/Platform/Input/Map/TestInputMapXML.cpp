@@ -80,7 +80,7 @@ namespace
 
 /**
  * @brief [InputMapXMLTest] 종류 표의 줄이 종류와 맞는다 — 원소 이름은 그 종류로 돌아오고(단축키는 `bind` 라 단일 슬롯), 리바인드 슬롯은 충돌 슬롯 안이다
- * @details 변이: 종류 표(`ActionBinding.cpp` 의 `BindingTypeInfo` 줄)의 칸이 밀리면(이름 · 슬롯 수 · 장치) 아래 값이 달라진다.
+ * @details 변이: 종류 표(`ActionBinding.cpp` 의 `BindingTypes::TypeInfo` 줄)의 칸이 밀리면(이름 · 슬롯 수 · 장치) 아래 값이 달라진다.
  */
 SW_TEST_CASE( InputMapXMLTest, BindingTypeTableRowsMatchTypes )
 {

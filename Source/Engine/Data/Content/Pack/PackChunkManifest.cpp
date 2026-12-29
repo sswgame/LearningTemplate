@@ -35,7 +35,7 @@ namespace sw
             }
 
             /** @brief 읽은 청크 @p files 가 쓸 수 있는 꼴인지 봅니다. 팩 이름이 폴더를 벗어나거나 이름 · 팩이 없으면 이유를 남기고 false 입니다. */
-            [[nodiscard]] static bool validateChunk( const PackChunkFiles& files, string_view sourceLabel )
+            [[nodiscard]] static bool validateChunk( const PackChunkManifest::Files& files, string_view sourceLabel )
             {
                 for ( const PackChunkPackFile& pack : files._listPack )
                 {
@@ -73,7 +73,7 @@ namespace sw
         kFormat.write( outBytes );
         ByteWriter writer{ outBytes };
         writer.writeUint32( static_cast<uint32>( _uniqueChunk.size() ) );
-        for ( const PackChunkFiles& files : _uniqueChunk )
+        for ( const Files& files : _uniqueChunk )
         {
             writer.writeString( files._name );
             writer.writeUint32( static_cast<uint32>( files._listPack.size() ) );
@@ -108,7 +108,7 @@ namespace sw
         const uint32      chunkCount = reader.readCount( Internal::kChunkMinBytes );
         for ( uint32 chunkIndex = 0; chunkIndex < chunkCount && reader.hasFailed() == false; ++chunkIndex )
         {
-            PackChunkFiles files;
+            Files files;
             files._name           = reader.readString();
             const bool bPacksRead = reader.readCountedList( files._listPack, Internal::kPackMinBytes, [&reader]( PackChunkPackFile& pack )
             { Internal::readPack( reader, pack ); } );
@@ -138,7 +138,7 @@ namespace sw
         return true;
     }
 
-    bool PackChunkManifest::addChunk( PackChunkFiles files, string_view sourceName )
+    bool PackChunkManifest::addChunk( Files files, string_view sourceName )
     {
         // 겹치면 넣지 않고 있던 원소를 가리킨다. 로그는 그 원소의 이름을 적는다(넘긴 값은 옮겨졌을 수 있다).
         const auto inserted = _uniqueChunk.insert( std::move( files ) );
@@ -166,7 +166,7 @@ namespace sw
     {
         // 겹침을 모두 본 뒤에 넣는다. 하나라도 겹치면 이 목록은 그대로다.
         using Internal = PackChunkManifestInternal;
-        if ( const string* pDuplicate = Internal::findSharedKey( _uniqueChunk, other._uniqueChunk, &PackChunkFiles::_name ) )
+        if ( const string* pDuplicate = Internal::findSharedKey( _uniqueChunk, other._uniqueChunk, &Files::_name ) )
         {
             SW_LOG_ERROR_ID( "PackChunkManifest.DuplicateChunk", "Pack chunk manifest %# lists chunk '%#' that the manifest of another mounted pack also lists", sourceName, *pDuplicate );
             return false;
@@ -201,7 +201,7 @@ namespace sw
     const PackChunkPackFile* PackChunkManifest::findPackFile( string_view packFileName ) const
     {
         // 팩 파일 이름으로 찾는다. 청크마다 팩 몇 개뿐이고 기동 때 팩 하나에, 청크를 마운트할 때 팩 하나에 한 번 묻는다.
-        for ( const PackChunkFiles& files : _uniqueChunk )
+        for ( const Files& files : _uniqueChunk )
         {
             for ( const PackChunkPackFile& pack : files._listPack )
             {

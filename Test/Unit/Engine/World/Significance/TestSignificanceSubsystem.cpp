@@ -32,9 +32,9 @@ namespace
     {
         static constexpr float32 kFrameSeconds = 0.1f;
 
-        static SignificancePolicy makePolicy( uint32 nearMaxCount )
+        static SignificanceSubsystem::Policy makePolicy( uint32 nearMaxCount )
         {
-            SignificancePolicy policy;
+            SignificanceSubsystem::Policy policy;
             policy._tag = hashed_string( "crowd" );
             policy._table._listTier.push_back( SignificanceTier{} );
             policy._table._listTier.push_back( SignificanceTier{} );
@@ -154,7 +154,7 @@ SW_TEST_CASE( SignificanceTest, FasterClockGetsTheSameTurns )
     {
         GameObjectManager  manager;
         vector<float32>&   listTurn = arrTurnSeconds[run];
-        SignificancePolicy policy   = SignificanceSubsystemTestInternal::makePolicy( 0 );
+        SignificanceSubsystem::Policy policy   = SignificanceSubsystemTestInternal::makePolicy( 0 );
         policy._onAssigned          = SW_DELEGATE_LAMBDA( Delegate<void( SignificanceComponent& )>, [&listTurn]( SignificanceComponent& component )
         { listTurn.push_back( component.getScheduledDuration().toSecondsFloat32() ); } );
         const Subscription subscription = manager.getSubsystem<SignificanceSubsystem>().registerPolicy( policy );
@@ -222,7 +222,7 @@ SW_TEST_CASE( SignificanceTest, PolicyScoresAndUnscoredObjectsRunEveryFrame )
     GameObjectManager            manager;
     SignificanceComponent* const pTarget       = SignificanceSubsystemTestInternal::createTarget( manager, "Near", 3.0f );
     uint32                       assignedCount = 0;
-    SignificancePolicy           policy        = SignificanceSubsystemTestInternal::makePolicy( 0 );
+    SignificanceSubsystem::Policy policy        = SignificanceSubsystemTestInternal::makePolicy( 0 );
     policy._score                              = SW_DELEGATE_LAMBDA( Delegate<float32( const SignificanceScoreInput& )>, []( const SignificanceScoreInput& input )
     { return input._distance + 500.0f; } );
     policy._onAssigned = SW_DELEGATE_LAMBDA( Delegate<void( SignificanceComponent& )>, [&assignedCount]( SignificanceComponent& )

@@ -54,7 +54,7 @@ namespace sw
 {
     namespace
     {
-        /** @brief 리플레이 키의 내비게이션 상태 바이트입니다(에이전트 칸은 `NavAgentSimulationState`). */
+        /** @brief 리플레이 키의 내비게이션 상태 바이트입니다(에이전트 칸은 `NavAgentCrowdSync::SimulationState`). */
         constexpr StateFormatDesc kSimulationStateFormat{ "SWNS" };
 
         /** @brief 리플레이 키의 내비게이션 몫입니다. 에이전트는 주인 id 차례입니다. */
@@ -62,8 +62,8 @@ namespace sw
         {
             struct Agent
             {
-                uint64                  _objectID{ 0 };
-                NavAgentSimulationState _state;
+                uint64                             _objectID{ 0 };
+                NavAgentCrowdSync::SimulationState _state;
             };
             vector<Agent> _listAgent;
 
@@ -87,9 +87,9 @@ namespace sw
             static constexpr float32 kSearchReachRadiusScale = 4.0f;
 
             /** @brief 경로 일입니다. 풀이는 절대 자리에서 한다 — 원점이 그 사이 옮겨져도 같은 길이다. */
-            static NavPathJob makePathJob( const WorldOrigin& origin, const hashed_string& agentType, const float3& start, const float3& end )
+            static NavPathSolver::Job makePathJob( const WorldOrigin& origin, const hashed_string& agentType, const float3& start, const float3& end )
             {
-                NavPathJob job;
+                NavPathSolver::Job job;
                 job._agentType = agentType;
                 job._start     = origin.toAbsolute( start );
                 job._end       = origin.toAbsolute( end );
@@ -292,7 +292,7 @@ namespace sw
 
     // 군중 진행(⑤)은 `Navigation` 단계 끝에 워커로 가고 `FlushPostAnimation` 본문 앞에서 마친다(⑥) — 그 사이 `Animation` 단계와 겹친다.
     // 그 일이 만지는 씬 데이터는 내비게이션(군중 · 에이전트 이동 상태)뿐이다. 오브젝트 자리 · 컨트롤러 속도는 ⑥ 이 게임 스레드에서 쓴다.
-    SW_SCENE_SUBSYSTEM_WITH_FRAME_JOB( SceneNavigationSubsystem, Navigation, SceneFrameAccess::make( SceneDataTypeSet{ SceneDataType::Navigation, SceneDataType::Transform }, SceneDataTypeSet{}, SceneDataTypeSet{ SceneDataType::Structure } ), FlushPostAnimation, SceneFrameAccess::make( SceneDataTypeSet{ SceneDataType::Navigation }, SceneDataTypeSet{}, SceneDataTypeSet{} ) )
+    SW_SCENE_SUBSYSTEM_WITH_FRAME_JOB( SceneNavigationSubsystem, Navigation, SceneFrameAccess::make( SceneFrameAccess::DataTypeSet{ SceneDataType::Navigation, SceneDataType::Transform }, SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{ SceneDataType::Structure } ), FlushPostAnimation, SceneFrameAccess::make( SceneFrameAccess::DataTypeSet{ SceneDataType::Navigation }, SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{} ) )
 
     SceneNavigationSubsystem::SceneNavigationSubsystem( GameObjectManager& manager )
         : _settings{}
@@ -418,8 +418,8 @@ namespace sw
         }
         struct MatchedAgent
         {
-            NavMeshAgentComponent*   _pAgent;
-            NavAgentSimulationState* _pState;
+            NavMeshAgentComponent*              _pAgent;
+            NavAgentCrowdSync::SimulationState* _pState;
         };
         vector<MatchedAgent> listMatched;
         listMatched.reserve( state._listAgent.size() );
@@ -666,7 +666,7 @@ namespace sw
         pExisting->_bAllowed = bAllowed ? SW_TRUE : SW_FALSE;
         if ( NavMeshState* pRuntime = findRuntime( pType->_name ) )
         {
-            // 이미 넘긴 경로 요청은 넘길 때의 거름 사본으로 끝난다(`NavPathJob::_filter`). 군중은 진행 중이면 끝난 뒤에 바꾼다.
+            // 이미 넘긴 경로 요청은 넘길 때의 거름 사본으로 끝난다(`NavPathSolver::Job::_filter`). 군중은 진행 중이면 끝난 뒤에 바꾼다.
             applyAreaCostOverrides( pType->_name, pRuntime->_filter );
             waitCrowdUpdates();
             if ( pRuntime->_pCrowd != nullptr )
@@ -784,7 +784,7 @@ namespace sw
                 const bool         bWalkable = pAsset->hasTileBytes() ? tile._bytes.empty() == false : range._size != 0;
                 if ( bWalkable == false )
                     continue;
-                NavStreamTile streamTile{};
+                NavMeshState::StreamTile streamTile{};
                 streamTile._tileX           = tile._tileX;
                 streamTile._tileZ           = tile._tileZ;
                 streamTile._range           = range;
@@ -793,7 +793,7 @@ namespace sw
                 runtime._listStreamTile.push_back( std::move( streamTile ) );
             }
             // (Z, X) 순 — 타일 자리 찾기(`NavMeshState::findStreamTile`)가 이분 찾기다. 장애물 캐시의 묶음 순서는 쿠킹본이 약속하지 않는다.
-            VectorUtil::sort( runtime._listStreamTile, []( const NavStreamTile& lhs, const NavStreamTile& rhs )
+            VectorUtil::sort( runtime._listStreamTile, []( const NavMeshState::StreamTile& lhs, const NavMeshState::StreamTile& rhs )
             {
                 return lhs._tileZ != rhs._tileZ ? lhs._tileZ < rhs._tileZ : lhs._tileX < rhs._tileX;
             } );
@@ -1114,7 +1114,7 @@ namespace sw
             stats._clusterEdgeCount = static_cast<uint32>( runtime._clusterGraph.getEdges().size() );
             stats._streamTileCount  = static_cast<uint32>( runtime._listStreamTile.size() );
             stats._replanCount      = runtime._routeReplanCount;
-            for ( const NavStreamTile& tile : runtime._listStreamTile )
+            for ( const NavMeshState::StreamTile& tile : runtime._listStreamTile )
             {
                 stats._loadedTileCount += tile._state == AsyncLoadState::Ready ? 1u : 0u;
                 stats._loadingTileCount += tile._state == AsyncLoadState::Pending ? 1u : 0u;
@@ -1138,7 +1138,7 @@ namespace sw
 
     AsyncLoadState SceneNavigationSubsystem::takePathResult( NavPathHandle& inoutTicket, NavPath& outPath )
     {
-        NavPathJob           job;
+        NavPathSolver::Job   job;
         const AsyncLoadState state = _pathQueue.takeResult( inoutTicket, job );
         if ( state == AsyncLoadState::Ready )
         {
@@ -1343,18 +1343,18 @@ namespace sw
             }
 
             // 쿠킹본 타일을 구간으로 읽기 시작한다 — 메모리 쿠킹본이면 그 자리에서 결과를 채운다. IO 우선순위는 그 자리 셀의 우선순위다(셀 읽기와 같은 값).
-            const auto startCookedRead = [&runtime]( NavStreamTile& tile, Priority priority ) -> bool
+            const auto startCookedRead = [&runtime]( NavMeshState::StreamTile& tile, Priority priority ) -> bool
             {
                 if ( tile._pMemoryBytes != nullptr )
                 {
-                    tile._pRead                   = make_shared<NavStreamTile::Read>();
+                    tile._pRead                   = make_shared<NavMeshState::StreamTile::Read>();
                     tile._pRead->getValueToFill() = *tile._pMemoryBytes;
                     tile._pRead->publish( AsyncLoadState::Ready );
                     return true;
                 }
-                const shared_ptr<NavStreamTile::Read> pRead = make_shared<NavStreamTile::Read>();
-                tile._readHandle                            = AssetIO::readBinaryAssetAsync( AssetID{ runtime._streamPath }, tile._range, priority,
-                                                                                             SW_DELEGATE_LAMBDA( AssetReadCompleteDelegate, [pRead]( bool bSuccess, vector<uint8>& bytes )
+                const shared_ptr<NavMeshState::StreamTile::Read> pRead = make_shared<NavMeshState::StreamTile::Read>();
+                tile._readHandle                                       = AssetIO::readBinaryAssetAsync( AssetID{ runtime._streamPath }, tile._range, priority,
+                                                                                                        SW_DELEGATE_LAMBDA( AssetReadCompleteDelegate, [pRead]( bool bSuccess, vector<uint8>& bytes )
                 {
                     if ( bSuccess )
                         pRead->getValueToFill().swap( bytes );
@@ -1371,7 +1371,7 @@ namespace sw
             };
             // 타일의 입력이 쿠킹 때와 같으면 쿠킹본 타일을 읽고, 다르면 그 타일만 지금 기하로 다시 굽는다(이웃 타일은 쿠킹본 그대로).
             const WorldOrigin& worldOrigin      = _pManager->getWorldOrigin();
-            const auto         resolveTileInput = [&runtime, &startCookedRead, &streaming, &worldOrigin]( NavStreamTile& tile, const AABB& region )
+            const auto         resolveTileInput = [&runtime, &startCookedRead, &streaming, &worldOrigin]( NavMeshState::StreamTile& tile, const AABB& region )
             {
                 const Priority priority = streaming.computePriorityAt( worldOrigin.toLocal( region.getCenter() ) ); // 타일은 절대, 묻는 자리는 로컬이다
                 tile._geometryHash      = runtime._pGeometry != nullptr ? runtime._pGeometry->computeRegionHash( region ) : 0;
@@ -1384,7 +1384,7 @@ namespace sw
                 runtime.addDirtyTile( int2{ tile._tileX, tile._tileZ } );
             };
 
-            for ( NavStreamTile& tile : runtime._listStreamTile )
+            for ( NavMeshState::StreamTile& tile : runtime._listStreamTile )
             {
                 // 타일의 XZ 사각형과 원점 사이 거리를 원점마다 그 반경과 잰다 — 셀과 같은 재기(`StreamingCellGrid::computeCellDistanceSquared` · 원점 반경)다.
                 const AABB tileBounds = grid.computeTileBounds( tile._tileX, tile._tileZ, 0.0f, 0.0f );
@@ -1689,12 +1689,12 @@ namespace sw
         const float3 markZ{ 0.0f, 0.0f, Internal::kClusterMarkSize };
         for ( const unique_ptr<NavMeshState>& pRuntime : listRuntime )
         {
-            const vector<NavCluster>&     listCluster = pRuntime->_clusterGraph.getClusterList();
-            const vector<NavClusterEdge>& listEdge    = pRuntime->_clusterGraph.getEdges();
-            for ( const NavCluster& cluster : listCluster )
+            const vector<NavClusterGraph::Cluster>& listCluster = pRuntime->_clusterGraph.getClusterList();
+            const vector<NavClusterGraph::Edge>&    listEdge    = pRuntime->_clusterGraph.getEdges();
+            for ( const NavClusterGraph::Cluster& cluster : listCluster )
             {
-                const NavStreamTile* pTile = pRuntime->findStreamTile( cluster._tileX, cluster._tileZ );
-                float4               color = Internal::kClusterUnloadedColor;
+                const NavMeshState::StreamTile* pTile = pRuntime->findStreamTile( cluster._tileX, cluster._tileZ );
+                float4                          color = Internal::kClusterUnloadedColor;
                 if ( pTile != nullptr && pTile->_state == AsyncLoadState::Ready )
                     color = Internal::kClusterLoadedColor;
                 else if ( pTile != nullptr && pTile->_state == AsyncLoadState::Pending )

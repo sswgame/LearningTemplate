@@ -34,7 +34,7 @@ namespace sw
         return _mapFloat.empty() && _mapString.empty() ? nullptr : "overlay values";
     }
 
-    void DebugOverlaySubsystem::collectRows( vector<DebugOverlayRow>& outListRow ) const
+    void DebugOverlaySubsystem::collectRows( vector<Row>& outListRow ) const
     {
         outListRow.clear();
         outListRow.reserve( _mapFloat.size() + _mapString.size() );
@@ -42,14 +42,14 @@ namespace sw
         {
             fixed_string<constant::buffer::kMax32> text;
             formatstring( text, "%.2f", value );
-            outListRow.push_back( DebugOverlayRow{ string( key.c_str() ), text.toString() } );
+            outListRow.push_back( Row{ string( key.c_str() ), text.toString() } );
         }
         for ( const auto& [key, value] : _mapString )
         {
             if ( value.empty() == false )
-                outListRow.push_back( DebugOverlayRow{ string( key.c_str() ), value } );
+                outListRow.push_back( Row{ string( key.c_str() ), value } );
         }
-        VectorUtil::sort( outListRow, Ascending<&DebugOverlayRow::_key>{} );
+        VectorUtil::sort( outListRow, Ascending<&Row::_key>{} );
     }
 
     SW_ENGINE_SUBSYSTEM_SLOT( DebugOverlaySubsystem );

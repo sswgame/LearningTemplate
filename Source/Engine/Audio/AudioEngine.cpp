@@ -434,7 +434,7 @@ namespace sw
         return pushCommand( std::move( command ) );
     }
 
-    SoundPlayingID AudioEngine::playClip( const hashed_string& path, const hashed_string& bus, const AudioClipPlayParams& params )
+    SoundPlayingID AudioEngine::playClip( const hashed_string& path, const hashed_string& bus, const ClipPlayParams& params )
     {
         if ( path.empty() )
             return SoundPlayingID{};
@@ -1190,8 +1190,8 @@ namespace sw
             {
                 const AudioAttenuationDef& attenuation = _listAttenuation[*slot._attenuationIndex];
                 // 리스너가 여럿이면 그래프의 `_listenerMix` 대로 합친다(기본은 가장 크게 들리는 리스너, 언리얼과 Wwise 의 "가장 가까운 리스너").
-                AudioSpatialResult arrResult[kMaxListenerCount];
-                uint32             listenerCount = 0;
+                AudioSpatializer::SpatialResult arrResult[kMaxListenerCount];
+                uint32                          listenerCount = 0;
                 for ( const AudioListenerState& listener : _arrListener )
                 {
                     if ( listener._bActive == false )
@@ -1199,8 +1199,8 @@ namespace sw
                     arrResult[listenerCount] = AudioSpatializer::compute( listener, it->second._state, attenuation, _pMixer->getDesc()._occlusion );
                     ++listenerCount;
                 }
-                const bool               bHaveListener = 0 < listenerCount;
-                const AudioSpatialResult best          = AudioSpatializer::combineListeners( arrResult, listenerCount, _pMixer->getDesc()._listenerMix );
+                const bool                            bHaveListener = 0 < listenerCount;
+                const AudioSpatializer::SpatialResult best          = AudioSpatializer::combineListeners( arrResult, listenerCount, _pMixer->getDesc()._listenerMix );
                 if ( bHaveListener )
                 {
                     volume *= best._gain;

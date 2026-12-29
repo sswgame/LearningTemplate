@@ -54,7 +54,7 @@ namespace sw
             shared_ptr<Mesh>                      _mesh{};
             uint32                                _firstVertex{ 0 };   ///< 위치 버퍼 안의 첫 정점
             uint32                                _firstIndex{ 0 };    ///< 인덱스 버퍼 안의 첫 인덱스
-            shared_ptr<const MeshDynamicVertices> _pDynamicVertices{}; ///< 동적 메시의 정점 벌(`SceneVoxelSource`). 정적 메시는 nullptr
+            shared_ptr<const MeshDynamicVertices> _pDynamicVertices{}; ///< 동적 메시의 정점 벌(`SceneVoxelizeInput::VoxelSource`). 정적 메시는 nullptr
         };
 
         vector<float4>   _listClearRow{};   ///< 지우기 디스패치의 입력 행(칸마다 스레드 하나)

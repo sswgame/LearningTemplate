@@ -57,8 +57,8 @@ namespace sw
             }
             static int32 lineTo( const FT_Vector* pTo, void* pUser )
             {
-                FreeTypeOutlineBuilder& builder = *static_cast<FreeTypeOutlineBuilder*>( pUser );
-                MSDFEdge                edge{};
+                FreeTypeOutlineBuilder&  builder = *static_cast<FreeTypeOutlineBuilder*>( pUser );
+                MSDFShape::Contour::Edge edge{};
                 edge._type        = MSDFEdgeType::Linear;
                 edge._arrPoint[0] = builder._current;
                 edge._arrPoint[1] = toPoint( pTo );
@@ -67,8 +67,8 @@ namespace sw
             }
             static int32 conicTo( const FT_Vector* pControl, const FT_Vector* pTo, void* pUser )
             {
-                FreeTypeOutlineBuilder& builder = *static_cast<FreeTypeOutlineBuilder*>( pUser );
-                MSDFEdge                edge{};
+                FreeTypeOutlineBuilder&  builder = *static_cast<FreeTypeOutlineBuilder*>( pUser );
+                MSDFShape::Contour::Edge edge{};
                 edge._type        = MSDFEdgeType::Quadratic;
                 edge._arrPoint[0] = builder._current;
                 edge._arrPoint[1] = toPoint( pControl );
@@ -78,8 +78,8 @@ namespace sw
             }
             static int32 cubicTo( const FT_Vector* pControl1, const FT_Vector* pControl2, const FT_Vector* pTo, void* pUser )
             {
-                FreeTypeOutlineBuilder& builder = *static_cast<FreeTypeOutlineBuilder*>( pUser );
-                MSDFEdge                edge{};
+                FreeTypeOutlineBuilder&  builder = *static_cast<FreeTypeOutlineBuilder*>( pUser );
+                MSDFShape::Contour::Edge edge{};
                 edge._type        = MSDFEdgeType::Cubic;
                 edge._arrPoint[0] = builder._current;
                 edge._arrPoint[1] = toPoint( pControl1 );
@@ -88,7 +88,7 @@ namespace sw
                 builder.appendEdge( edge, edge._arrPoint[3] );
                 return 0;
             }
-            void appendEdge( const MSDFEdge& edge, const float2& end )
+            void appendEdge( const MSDFShape::Contour::Edge& edge, const float2& end )
             {
                 _pShape->_listContour.back()._listEdge.push_back( edge );
                 _current = end;
@@ -96,12 +96,12 @@ namespace sw
         };
 
         /** @brief 윤곽의 진행 방향을 뒤집습니다(간선 순서와 간선 안의 점 순서). */
-        void reverseContour( MSDFContour& inoutContour )
+        void reverseContour( MSDFShape::Contour& inoutContour )
         {
             VectorUtil::reverse( inoutContour._listEdge );
-            for ( MSDFEdge& edge : inoutContour._listEdge )
+            for ( MSDFShape::Contour::Edge& edge : inoutContour._listEdge )
             {
-                std::reverse( edge._arrPoint, edge._arrPoint + MSDFEdge::getPointCount( edge._type ) );
+                std::reverse( edge._arrPoint, edge._arrPoint + MSDFShape::Contour::Edge::getPointCount( edge._type ) );
             }
         }
     } // namespace
@@ -227,7 +227,7 @@ namespace sw
             // MSDF 는 안쪽이 간선 왼쪽이어야 한다. TrueType 윤곽은 안쪽이 오른쪽(시계 방향)이라 뒤집는다. PostScript 윤곽은 이미 왼쪽이다.
             if ( FT_Outline_Get_Orientation( &pSlot->outline ) == FT_ORIENTATION_TRUETYPE )
             {
-                for ( MSDFContour& contour : shape._listContour )
+                for ( MSDFShape::Contour& contour : shape._listContour )
                 {
                     reverseContour( contour );
                 }
@@ -236,12 +236,12 @@ namespace sw
 
             FT_BBox box{};
             FT_Outline_Get_CBox( &pSlot->outline, &box );
-            const int32 spread = static_cast<int32>( params._spreadPx );
-            const int32 left   = GridTopology::floorToCoordinate( fromFixed26Dot6( box.xMin ) ) - spread;
-            const int32 right  = MathUtil::roundToIntClamped<int32>( MathUtil::ceil( fromFixed26Dot6( box.xMax ) ), -GridTopology::kMaxCoordinate, GridTopology::kMaxCoordinate ) + spread;
-            const int32 bottom = GridTopology::floorToCoordinate( fromFixed26Dot6( box.yMin ) ) - spread;
-            const int32 top    = MathUtil::roundToIntClamped<int32>( MathUtil::ceil( fromFixed26Dot6( box.yMax ) ), -GridTopology::kMaxCoordinate, GridTopology::kMaxCoordinate ) + spread;
-            MSDFParams  msdfParams{};
+            const int32       spread = static_cast<int32>( params._spreadPx );
+            const int32       left   = GridTopology::floorToCoordinate( fromFixed26Dot6( box.xMin ) ) - spread;
+            const int32       right  = MathUtil::roundToIntClamped<int32>( MathUtil::ceil( fromFixed26Dot6( box.xMax ) ), -GridTopology::kMaxCoordinate, GridTopology::kMaxCoordinate ) + spread;
+            const int32       bottom = GridTopology::floorToCoordinate( fromFixed26Dot6( box.yMin ) ) - spread;
+            const int32       top    = MathUtil::roundToIntClamped<int32>( MathUtil::ceil( fromFixed26Dot6( box.yMax ) ), -GridTopology::kMaxCoordinate, GridTopology::kMaxCoordinate ) + spread;
+            MSDFShape::Params msdfParams{};
             msdfParams._width   = static_cast<uint32>( right - left );
             msdfParams._height  = static_cast<uint32>( top - bottom );
             msdfParams._origin  = float2{ static_cast<float32>( left ), static_cast<float32>( top ) };

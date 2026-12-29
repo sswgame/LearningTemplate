@@ -71,7 +71,7 @@ namespace sw
                     return;
                 for ( const MeshMorphTarget& target : mesh.getMorphTargets() )
                 {
-                    for ( const MeshMorphDelta& delta : target._listDelta )
+                    for ( const MeshMorphTarget::Delta& delta : target._listDelta )
                     {
                         if ( begin <= delta._vertexIndex && delta._vertexIndex < end )
                             ++pStart[delta._vertexIndex + 1u];
@@ -97,7 +97,7 @@ namespace sw
             {
                 constexpr uint32 kWeightPerVertex = shaderslot::kSkinFloat4PerVertex;
                 static_assert( kWeightPerVertex == 3, "아래 가중치 쓰기는 정점마다 float4 셋(가중치 · 본 번호 · 차이 구간)을 쓴다 — 상수를 바꾸면 쓰기도 함께 바꾼다" );
-                const MeshCPUView             cpuView     = mesh.getCPUView();
+                const Mesh::CPUView           cpuView     = mesh.getCPUView();
                 const vector<MeshVertex>&     listVertex  = cpuView.getVertices();
                 const vector<MeshVertex>&     listLOD     = cpuView.getLODVertices();
                 const vector<MeshSkinVertex>& listSkin    = mesh.getSkinVertices();
@@ -138,7 +138,7 @@ namespace sw
                 const vector<MeshMorphTarget>& listTarget = mesh.getMorphTargets();
                 for ( uint32 targetIndex = 0; targetIndex < static_cast<uint32>( listTarget.size() ); ++targetIndex )
                 {
-                    for ( const MeshMorphDelta& delta : listTarget[targetIndex]._listDelta )
+                    for ( const MeshMorphTarget::Delta& delta : listTarget[targetIndex]._listDelta )
                     {
                         if ( delta._vertexIndex < begin || end <= delta._vertexIndex )
                             continue;

@@ -37,7 +37,7 @@ namespace sw
             }
 
             /** @brief 바디 @p bone 의 충돌 프로필 이름 @p layerName 의 레이어 번호입니다. 설정이 없거나 이름이 비었거나 표에 없으면 오류를 남기고 없음이다(첫 프로필로 대신하지 않는다). */
-            static optional<uint8> resolveLayer( const PhysicsRagdollParams& params, const hashed_string& bone, const hashed_string& layerName )
+            static optional<uint8> resolveLayer( const PhysicsRagdoll::Params& params, const hashed_string& bone, const hashed_string& layerName )
             {
                 if ( params._pSettings == nullptr )
                 {
@@ -63,7 +63,7 @@ namespace sw
     }
 
     bool PhysicsRagdoll::create( IPhysicsScene3D& scene, const PhysicsAsset& asset, const PhysicsSkeletonView& skeleton, const float4x4& worldFromModel,
-                                 const PhysicsRagdollParams& params, PhysicsRagdoll& outRagdoll )
+                                 const Params& params, PhysicsRagdoll& outRagdoll )
     {
         outRagdoll = PhysicsRagdoll{};
         if ( PhysicsRagdollInternal::isSkeletonValid( skeleton ) == false || asset.validateAgainstSkeleton( skeleton._listBoneName, "ragdoll" ) == false )

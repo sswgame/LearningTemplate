@@ -232,9 +232,9 @@ namespace sw
                 continue;
             const size_t equal = part.find( '=' );
             HTTPHeader&  pair  = outListPair.emplace_back();
-            if ( PercentUtil::decode( part.substr( 0, equal ), pair._name, PercentPlus::Space ) == false )
+            if ( PercentUtil::decode( part.substr( 0, equal ), pair._name, PercentUtil::Plus::Space ) == false )
                 return false;
-            if ( equal != string_view::npos && PercentUtil::decode( part.substr( equal + 1 ), pair._value, PercentPlus::Space ) == false )
+            if ( equal != string_view::npos && PercentUtil::decode( part.substr( equal + 1 ), pair._value, PercentUtil::Plus::Space ) == false )
                 return false;
         }
         return true;
@@ -410,7 +410,7 @@ namespace sw
             }
             _target = string( head._target );
         }
-        for ( const HTTP1Field& field : head._listHeader )
+        for ( const HTTP1MessageHead::Field& field : head._listHeader )
         {
             HTTPHeader& header = _listHeader.emplace_back();
             header._name       = string( field._name );

@@ -52,18 +52,18 @@ namespace sw
             const int32  firstWheel = static_cast<int32>( desc._listWheel.size() );
             for ( uint32 sideIndex = 0; sideIndex < wheelCount; ++sideIndex )
             {
-                PhysicsWheelDesc wheel;
-                const float32    side      = bSingle ? 0.0f : ( sideIndex == 0 ? -axle._halfTrack : axle._halfTrack );
-                wheel._position            = float3{ side, _wheelMountHeight, axle._position };
-                wheel._radius              = _wheelRadius;
-                wheel._width               = _wheelWidth;
-                wheel._suspensionMinLength = _suspensionMinLength;
-                wheel._suspensionMaxLength = _suspensionMaxLength;
-                wheel._suspensionFrequency = _suspensionFrequency;
-                wheel._suspensionDamping   = _suspensionDamping;
-                wheel._maxSteerAngle       = axle._bSteered ? _maxSteerAngle.radians() : 0.0f;
-                wheel._maxBrakeTorque      = _maxBrakeTorque;
-                wheel._maxHandBrakeTorque  = axle._bHandBrake ? _maxHandBrakeTorque : 0.0f;
+                PhysicsWheeledVehicleDesc::WheelDesc wheel;
+                const float32                        side = bSingle ? 0.0f : ( sideIndex == 0 ? -axle._halfTrack : axle._halfTrack );
+                wheel._position                           = float3{ side, _wheelMountHeight, axle._position };
+                wheel._radius                             = _wheelRadius;
+                wheel._width                              = _wheelWidth;
+                wheel._suspensionMinLength                = _suspensionMinLength;
+                wheel._suspensionMaxLength                = _suspensionMaxLength;
+                wheel._suspensionFrequency                = _suspensionFrequency;
+                wheel._suspensionDamping                  = _suspensionDamping;
+                wheel._maxSteerAngle                      = axle._bSteered ? _maxSteerAngle.radians() : 0.0f;
+                wheel._maxBrakeTorque                     = _maxBrakeTorque;
+                wheel._maxHandBrakeTorque                 = axle._bHandBrake ? _maxHandBrakeTorque : 0.0f;
                 desc._listWheel.push_back( wheel );
             }
             if ( axle._bDriven )

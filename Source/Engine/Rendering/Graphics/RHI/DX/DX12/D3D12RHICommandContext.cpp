@@ -37,7 +37,7 @@ namespace sw
         , _pState{ nullptr }
         , _listBarrierScratch{}
         , _type{ type }
-        , _entry{ pDevice != nullptr ? pDevice->acquireCommandListEntry( type ) : D3D12CommandListEntry{} }
+        , _entry{ pDevice != nullptr ? pDevice->acquireCommandListEntry( type ) : D3D12RHIDevice::CommandListEntry{} }
         , _ownState{}
         , _bCommandList{ SW_TRUE }
         , _bEntryDirty{ SW_FALSE }
@@ -74,8 +74,8 @@ namespace sw
     {
         // 디바이스가 종료되는 중이다. 반납하지 않고 놓는다. 온라인 블록 풀과 리스트 풀은
         // 디바이스가 곧 통째로 비운다.
-        _ownState     = D3D12RecordingState{};
-        _entry        = D3D12CommandListEntry{};
+        _ownState     = D3D12RHIDevice::RecordingState{};
+        _entry        = D3D12RHIDevice::CommandListEntry{};
         _pCommandList = nullptr;
         _pDevice      = nullptr;
     }
@@ -188,9 +188,9 @@ namespace sw
         _pState->_bRecording     = SW_TRUE;
         _pState->_boundNativePSO = nullptr; // 새 리스트에는 아직 아무 PSO 도 안 걸렸다. 캐시를 무효로 한다.
         _pState->_geometry.invalidate();    // 정점 · 인덱스 버퍼도 Reset 으로 풀렸다
-        for ( D3D12SlotTableState& slotState : _pState->_arrSlotState )
+        for ( D3D12RHIDevice::RecordingState::SlotTableState& slotState : _pState->_arrSlotState )
         {
-            slotState = D3D12SlotTableState{}; // 새 리스트에는 슬롯 테이블도 없다. 첫 드로우가 다시 굳힌다.
+            slotState = D3D12RHIDevice::RecordingState::SlotTableState{}; // 새 리스트에는 슬롯 테이블도 없다. 첫 드로우가 다시 굳힌다.
         }
         beginRecording();
         // 힙 · 루트 시그니처 · 텍스처 배열 테이블은 리스트가 열릴 때 한 번 건다. 이후 bind*() 는 루트 CBV(상수버퍼)와 슬롯 테이블(t · u)만 바꾼다.
@@ -266,10 +266,10 @@ namespace sw
     {
         if ( _pDevice->_rootSignature == nullptr )
             return false;
-        const bool                bCompute    = point == RHIBindPoint::Compute;
-        RHIShaderSlots&           slots       = _bindings.getSlots( point );
-        D3D12SlotTableState&      state       = _pState->_arrSlotState[static_cast<uint32>( point )];
-        const RHIDrawDiagnostics& diagnostics = _pDevice->getDrawDiagnostics();
+        const bool                                      bCompute    = point == RHIBindPoint::Compute;
+        RHIShaderSlots&                                 slots       = _bindings.getSlots( point );
+        D3D12RHIDevice::RecordingState::SlotTableState& state       = _pState->_arrSlotState[static_cast<uint32>( point )];
+        const RHIDrawDiagnostics&                       diagnostics = _pDevice->getDrawDiagnostics();
 
         // 상수버퍼는 디스크립터 테이블이 아니라 루트 CBV(GPU 주소)다. 힙에 쓸 일이 없고 슬롯 b# 이 곧 루트 파라미터다. 뗀 칸은 0 으로 채운 버퍼다(루트 CBV 는 null 을 읽을 수 없다).
         if ( slots.isDirty( RHIShaderSlotType::ConstantBuffer ) )
@@ -354,7 +354,7 @@ namespace sw
             state._bUAVDirty = SW_FALSE;
         }
 
-        RHIRootConstants& constants = _bindings.getRootConstants( point );
+        RHIRecordingBindings::RootConstants& constants = _bindings.getRootConstants( point );
         if ( constants.isDirty() )
         {
             const uint32 first = constants._dirtyBegin;

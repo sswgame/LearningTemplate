@@ -324,7 +324,7 @@ SW_TEST_CASE( DataInheritanceTest, CarriedDepthLimitIsUsed )
     string flat;
     SW_EXPECT_TRUE( Util::flatten( source, R"(<Doc _base="d1.xml" />)", flat ) );
     SW_EXPECT_FALSE( Util::flatten( source, R"(<Doc _base="d0.xml" />)", flat ) );
-    vector<DataInheritanceLayer> listLayer;
+    vector<DataInheritance::Layer> listLayer;
     SW_EXPECT_TRUE( DataInheritance::collectChain( R"(<Doc _base="d1.xml" />)", "child", source, listLayer ) );
     SW_EXPECT_FALSE( DataInheritance::collectChain( R"(<Doc _base="d0.xml" />)", "child", source, listLayer ) );
 }
@@ -337,7 +337,7 @@ SW_TEST_CASE( DataInheritanceTest, ReadWithoutDepthLimitIsAnError )
     SW_EXPECT_LOG( "DataInheritance.NoDepthLimit" );
     string flat;
     SW_EXPECT_FALSE( Util::flatten( source, R"(<Doc _base="base.xml" />)", flat ) );
-    vector<DataInheritanceLayer> listLayer;
+    vector<DataInheritance::Layer> listLayer;
     SW_EXPECT_FALSE( DataInheritance::collectChain( R"(<Doc _base="base.xml" />)", "child", source, listLayer ) );
 }
 

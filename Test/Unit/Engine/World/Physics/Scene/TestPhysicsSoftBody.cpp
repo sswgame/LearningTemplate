@@ -169,7 +169,7 @@ SW_TEST_CASE( PhysicsSoftBodyTest, NonFiniteAndOutOfRangeValuesAreRefused )
     PhysicsSoftBodyDesc nanWeight = Internal::makeSheet( float3{}, false );
     nanWeight._listInverseBind.push_back( float4x4::makeScale( 1.0f ) );
     PhysicsSoftBodySkinnedVertex skinned;
-    skinned._arrWeight[0] = PhysicsSoftBodySkinWeight{ 0, nan };
+    skinned._arrWeight[0] = PhysicsSoftBodySkinnedVertex::SkinWeight{ 0, nan };
     skinned._weightCount  = 1;
     nanWeight._listSkinnedVertex.push_back( skinned );
     SW_EXPECT_FALSE( pScene->createSoftBody( nanWeight ).isValid() );
@@ -327,7 +327,7 @@ SW_TEST_CASE( PhysicsSoftBodyTest, SkinnedVerticesFollowTheJoint )
     {
         PhysicsSoftBodySkinnedVertex skinned;
         skinned._vertex       = column;
-        skinned._arrWeight[0] = PhysicsSoftBodySkinWeight{ 0, 1.0f };
+        skinned._arrWeight[0] = PhysicsSoftBodySkinnedVertex::SkinWeight{ 0, 1.0f };
         skinned._weightCount  = 1;
         skinned._maxDistance  = 0.0f;
         desc._listSkinnedVertex.push_back( skinned );

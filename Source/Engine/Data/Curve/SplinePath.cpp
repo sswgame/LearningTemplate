@@ -198,9 +198,9 @@ namespace sw
         return fromParam + ( toParam - fromParam ) * span._alpha;
     }
 
-    SplineSample SplinePath::sampleAtDistance( float32 distance ) const
+    SplinePath::Sample SplinePath::sampleAtDistance( float32 distance ) const
     {
-        SplineSample sample;
+        Sample sample;
         if ( isValid() == false )
             return sample;
         const float32 wrapped   = wrapDistance( distance );
@@ -212,9 +212,9 @@ namespace sw
         return sample;
     }
 
-    SplineSample SplinePath::findClosest( const float3& point ) const
+    SplinePath::Sample SplinePath::findClosest( const float3& point ) const
     {
-        SplineSample best;
+        Sample best;
         if ( isValid() == false )
             return best;
         const uint32 spanCount  = getTableSpanCount();
@@ -222,8 +222,8 @@ namespace sw
         float32      bestParam  = 0.0f;
         for ( uint32 span = 0; span < spanCount; ++span )
         {
-            float32                parameter = 0.0f;
-            const SplineProjection candidate = projectOnSpan( point, span, false, &parameter );
+            float32          parameter = 0.0f;
+            const Projection candidate = projectOnSpan( point, span, false, &parameter );
             if ( bestDistSq >= 0.0f && candidate._distanceSq >= bestDistSq )
                 continue;
             bestDistSq     = candidate._distanceSq;
@@ -244,9 +244,9 @@ namespace sw
         return _bClosed == SW_TRUE ? tableCount : tableCount - 1;
     }
 
-    SplineProjection SplinePath::projectOnSpan( const float3& point, uint32 span, bool bFlat, float32* pOutParameter ) const
+    SplinePath::Projection SplinePath::projectOnSpan( const float3& point, uint32 span, bool bFlat, float32* pOutParameter ) const
     {
-        SplineProjection result;
+        Projection result;
         if ( span >= getTableSpanCount() )
             return result;
         const size_t      index    = static_cast<size_t>( span );
@@ -273,30 +273,30 @@ namespace sw
         return result;
     }
 
-    SplineProjection SplinePath::projectFlatOnTable( const float3& point ) const
+    SplinePath::Projection SplinePath::projectFlatOnTable( const float3& point ) const
     {
-        SplineProjection best;
-        const uint32     spanCount = getTableSpanCount();
+        Projection   best;
+        const uint32 spanCount = getTableSpanCount();
         for ( uint32 span = 0; span < spanCount; ++span )
         {
-            const SplineProjection candidate = projectOnSpan( point, span, true );
+            const Projection candidate = projectOnSpan( point, span, true );
             if ( span == 0 || candidate._distanceSq < best._distanceSq )
                 best = candidate;
         }
         return best;
     }
 
-    SplineProjection SplinePath::projectFlatOnTable( const float3& point, float32 hintDistance, float32 searchRange ) const
+    SplinePath::Projection SplinePath::projectFlatOnTable( const float3& point, float32 hintDistance, float32 searchRange ) const
     {
         const bool bWholeTable = isValid() == false || searchRange <= 0.0f || searchRange * 2.0f >= _length;
         if ( bWholeTable )
             return projectFlatOnTable( point );
         // 힌트 거리의 구간에서 앞뒤로 범위만큼 본다. 표본 간격이 고르지 않아도 거리로 센다.
-        const int32      spanCount = static_cast<int32>( getTableSpanCount() );
-        const float32    hint      = wrapDistance( hintDistance );
-        const int32      center    = static_cast<int32>( ArcLengthSpan::findSpan( _listTablePoint, &TablePoint::_distance, hint, _length, isClosed() )._index );
-        SplineProjection best      = projectOnSpan( point, static_cast<uint32>( MathUtil::min( center, spanCount - 1 ) ), true );
-        bool             bFound    = false;
+        const int32   spanCount = static_cast<int32>( getTableSpanCount() );
+        const float32 hint      = wrapDistance( hintDistance );
+        const int32   center    = static_cast<int32>( ArcLengthSpan::findSpan( _listTablePoint, &TablePoint::_distance, hint, _length, isClosed() )._index );
+        Projection    best      = projectOnSpan( point, static_cast<uint32>( MathUtil::min( center, spanCount - 1 ) ), true );
+        bool          bFound    = false;
         // 구간 시작 거리는 단조라 힌트와의 간격도 단조다 — 범위 안의 걸음은 이어진 한 토막이다. 전체 표를 훑지 않고 그 토막의 끝만 찾는다.
         const auto findSpanAtStep = [&]( int32 step ) -> optional<int32>
         {
@@ -329,8 +329,8 @@ namespace sw
             const optional<int32> foundSpan = findSpanAtStep( step );
             if ( foundSpan.has_value() == false || MathUtil::abs( computeGap( *foundSpan ) ) > searchRange )
                 continue;
-            const int32            span      = *foundSpan;
-            const SplineProjection candidate = projectOnSpan( point, static_cast<uint32>( span ), true );
+            const int32      span      = *foundSpan;
+            const Projection candidate = projectOnSpan( point, static_cast<uint32>( span ), true );
             if ( bFound == false || candidate._distanceSq < best._distanceSq )
             {
                 best   = candidate;
@@ -340,9 +340,9 @@ namespace sw
         return best;
     }
 
-    SplineProjection SplinePath::sampleOnTable( float32 distance ) const
+    SplinePath::Projection SplinePath::sampleOnTable( float32 distance ) const
     {
-        SplineProjection result;
+        Projection result;
         if ( isValid() == false )
             return result;
         const float32       wrapped = wrapDistance( distance );
@@ -357,7 +357,7 @@ namespace sw
         return result;
     }
 
-    void SplinePath::sampleUniform( float32 spacing, vector<SplineSample>& outListSample ) const
+    void SplinePath::sampleUniform( float32 spacing, vector<Sample>& outListSample ) const
     {
         outListSample.clear();
         const bool bCannotSample = isValid() == false || MathUtil::isFinite( spacing ) == false || spacing <= 0.0f || _length <= 0.0f;

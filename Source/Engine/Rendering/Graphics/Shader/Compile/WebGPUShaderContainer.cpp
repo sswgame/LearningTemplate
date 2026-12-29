@@ -59,23 +59,23 @@ namespace sw
             /** @brief `texture_` 뒤 꼬리 하나의 차원 · 다중 표본입니다. */
             struct TextureShapeRow
             {
-                string_view                    _suffix;
-                WebGPUShaderBinding::Dimension _dimension;
-                uint8                          _bMultisample;
+                string_view                               _suffix;
+                WebGPUShaderContainer::Binding::Dimension _dimension;
+                uint8                                     _bMultisample;
             };
             // https://www.w3.org/TR/WGSL/#sampled-texture-type · #multisampled-texture-type · #texture-depth · #texture-storage
             static constexpr TextureShapeRow kArrTextureShape[] = {
-                {             "1d",        WebGPUShaderBinding::Dimension::D1, SW_FALSE},
-                {             "2d",        WebGPUShaderBinding::Dimension::D2, SW_FALSE},
-                {       "2d_array",   WebGPUShaderBinding::Dimension::D2Array, SW_FALSE},
-                {             "3d",        WebGPUShaderBinding::Dimension::D3, SW_FALSE},
-                {           "cube",      WebGPUShaderBinding::Dimension::Cube, SW_FALSE},
-                {     "cube_array", WebGPUShaderBinding::Dimension::CubeArray, SW_FALSE},
-                {"multisampled_2d",        WebGPUShaderBinding::Dimension::D2,  SW_TRUE},
+                {             "1d",        WebGPUShaderContainer::Binding::Dimension::D1, SW_FALSE},
+                {             "2d",        WebGPUShaderContainer::Binding::Dimension::D2, SW_FALSE},
+                {       "2d_array",   WebGPUShaderContainer::Binding::Dimension::D2Array, SW_FALSE},
+                {             "3d",        WebGPUShaderContainer::Binding::Dimension::D3, SW_FALSE},
+                {           "cube",      WebGPUShaderContainer::Binding::Dimension::Cube, SW_FALSE},
+                {     "cube_array", WebGPUShaderContainer::Binding::Dimension::CubeArray, SW_FALSE},
+                {"multisampled_2d",        WebGPUShaderContainer::Binding::Dimension::D2,  SW_TRUE},
             };
 
             /** @brief `texture_` 뒤 꼬리 @p suffix 의 차원을 채웁니다. 모르는 꼬리면 false 입니다. */
-            [[nodiscard]] static bool readTextureShape( string_view suffix, WebGPUShaderBinding& inoutBinding )
+            [[nodiscard]] static bool readTextureShape( string_view suffix, WebGPUShaderContainer::Binding& inoutBinding )
             {
                 for ( const TextureShapeRow& row : kArrTextureShape )
                 {
@@ -107,37 +107,37 @@ namespace sw
             }
 
             /** @brief 표본 형식 이름(f32 · i32 · u32)을 읽습니다. 모르는 이름이면 false 입니다. */
-            [[nodiscard]] static bool readSampleType( string_view name, WebGPUShaderBinding::SampleType& outType )
+            [[nodiscard]] static bool readSampleType( string_view name, WebGPUShaderContainer::Binding::SampleType& outType )
             {
                 if ( name == "f32" )
-                    outType = WebGPUShaderBinding::SampleType::Float;
+                    outType = WebGPUShaderContainer::Binding::SampleType::Float;
                 else if ( name == "i32" )
-                    outType = WebGPUShaderBinding::SampleType::SignedInt;
+                    outType = WebGPUShaderContainer::Binding::SampleType::SignedInt;
                 else if ( name == "u32" )
-                    outType = WebGPUShaderBinding::SampleType::UnsignedInt;
+                    outType = WebGPUShaderContainer::Binding::SampleType::UnsignedInt;
                 else
                     return false;
                 return true;
             }
 
             /** @brief 저장 텍스처 접근 이름(read · write · read_write)을 읽습니다. 모르는 이름이면 false 입니다. */
-            [[nodiscard]] static bool readAccess( string_view name, WebGPUShaderBinding::Access& outAccess )
+            [[nodiscard]] static bool readAccess( string_view name, WebGPUShaderContainer::Binding::Access& outAccess )
             {
                 if ( name == "read" )
-                    outAccess = WebGPUShaderBinding::Access::Read;
+                    outAccess = WebGPUShaderContainer::Binding::Access::Read;
                 else if ( name == "write" )
-                    outAccess = WebGPUShaderBinding::Access::Write;
+                    outAccess = WebGPUShaderContainer::Binding::Access::Write;
                 else if ( name == "read_write" )
-                    outAccess = WebGPUShaderBinding::Access::ReadWrite;
+                    outAccess = WebGPUShaderContainer::Binding::Access::ReadWrite;
                 else
                     return false;
                 return true;
             }
 
             /** @brief 자원 형식(주소 공간 없는 `var`) 하나를 읽습니다. 샘플러 · 텍스처 · 깊이 텍스처 · 저장 텍스처가 아니면 false 입니다. */
-            [[nodiscard]] static bool readHandleType( TextCursor& inoutCursor, WebGPUShaderBinding& inoutBinding )
+            [[nodiscard]] static bool readHandleType( TextCursor& inoutCursor, WebGPUShaderContainer::Binding& inoutBinding )
             {
-                using Type                 = WebGPUShaderBinding::Type;
+                using Type                 = WebGPUShaderContainer::Binding::Type;
                 const string_view typeName = inoutCursor.readIdentifier();
                 if ( typeName == "sampler" || typeName == "sampler_comparison" )
                 {
@@ -173,7 +173,7 @@ namespace sw
              * @brief `@binding(N)` 뒤의 선언 `var<공간, 접근> 이름 : 형식` 을 읽어 @p inoutBinding 의 종류를 채웁니다. 읽지 못하면 false 입니다.
              * @details https://www.w3.org/TR/WGSL/#var-decls — 주소 공간이 없으면 자원(handle)이다. storage 의 접근을 적지 않으면 read 다.
              */
-            [[nodiscard]] static bool readDeclaration( TextCursor& inoutCursor, WebGPUShaderBinding& inoutBinding )
+            [[nodiscard]] static bool readDeclaration( TextCursor& inoutCursor, WebGPUShaderContainer::Binding& inoutBinding )
             {
                 inoutCursor.skipSpace();
                 if ( inoutCursor.consumeWord( "var" ) == false )
@@ -195,15 +195,15 @@ namespace sw
                     return readHandleType( inoutCursor, inoutBinding );
                 if ( addressSpace == "uniform" )
                 {
-                    inoutBinding._type = WebGPUShaderBinding::Type::UniformBuffer;
+                    inoutBinding._type = WebGPUShaderContainer::Binding::Type::UniformBuffer;
                     return true;
                 }
                 if ( addressSpace != "storage" )
                     return false;
                 if ( access.empty() || access == "read" )
-                    inoutBinding._type = WebGPUShaderBinding::Type::ReadOnlyStorageBuffer;
+                    inoutBinding._type = WebGPUShaderContainer::Binding::Type::ReadOnlyStorageBuffer;
                 else if ( access == "read_write" )
-                    inoutBinding._type = WebGPUShaderBinding::Type::StorageBuffer;
+                    inoutBinding._type = WebGPUShaderContainer::Binding::Type::StorageBuffer;
                 else
                     return false;
                 return true;
@@ -239,7 +239,7 @@ namespace sw
         return true;
     }
 
-    expected<void> WebGPUShaderContainer::collectBindings( string_view wgsl, vector<WebGPUShaderBinding>& outListBinding )
+    expected<void> WebGPUShaderContainer::collectBindings( string_view wgsl, vector<Binding>& outListBinding )
     {
         using Internal = WebGPUShaderContainerInternal;
         outListBinding.clear();
@@ -247,9 +247,9 @@ namespace sw
         size_t                position = wgsl.find( kGroup );
         while ( position != string_view::npos )
         {
-            TextCursor          cursor{ wgsl, position };
-            uint32              group = 0;
-            WebGPUShaderBinding binding{};
+            TextCursor cursor{ wgsl, position };
+            uint32     group = 0;
+            Binding    binding{};
             // Tint 는 `@group(0) @binding(N)` 순서로 쓴다(기억) — 다른 순서는 바인딩으로 보지 않는다.
             const bool bGroupZero = Internal::readAttribute( cursor, kGroup, group ) && group == 0;
             if ( bGroupZero && Internal::readAttribute( cursor, "@binding", binding._binding ) )
@@ -260,7 +260,7 @@ namespace sw
             }
             position = wgsl.find( kGroup, position + kGroup.size() );
         }
-        VectorUtil::sortUnique( outListBinding, []( const WebGPUShaderBinding& lhs, const WebGPUShaderBinding& rhs )
+        VectorUtil::sortUnique( outListBinding, []( const Binding& lhs, const Binding& rhs )
         { return lhs._binding < rhs._binding; } );
         return {};
     }

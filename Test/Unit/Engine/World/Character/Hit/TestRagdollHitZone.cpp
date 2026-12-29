@@ -35,9 +35,9 @@ namespace
         static constexpr float32 kFarX         = 50.0f;
 
         /** @brief 10 m 안은 온전한 단계, 그 밖은 간이 단계인 표입니다. */
-        static SignificancePolicy makePolicy()
+        static SignificanceSubsystem::Policy makePolicy()
         {
-            SignificancePolicy policy;
+            SignificanceSubsystem::Policy policy;
             policy._tag = hashed_string( "crowd" );
             policy._table._listTier.push_back( SignificanceTier{} );
             policy._table._listTier.push_back( SignificanceTier{} );

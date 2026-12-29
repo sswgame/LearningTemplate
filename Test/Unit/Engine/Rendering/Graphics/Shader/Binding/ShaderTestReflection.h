@@ -31,7 +31,7 @@ namespace sw::test
         /** @brief 리소스 하나를 @p reflection 의 리소스 목록 끝에 더합니다. */
         static void addResource( ShaderReflectionData& reflection, const utf8* pName, ShaderBindingType type, uint32 space, uint32 bindPoint, uint32 bindCount )
         {
-            ShaderReflectedBinding resource{};
+            ShaderReflectionData::ReflectedBinding resource{};
             resource._name          = pName;
             resource._type          = type;
             resource._registerSpace = space;

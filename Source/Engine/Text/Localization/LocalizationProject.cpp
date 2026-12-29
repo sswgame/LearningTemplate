@@ -230,7 +230,7 @@ namespace sw
             {
                 if ( FileUtil::readTextFile( absolutePath, outText ).has_value() )
                     return {};
-                return unexpected( Error{ ErrorType::NotFound, "cannot read the file", absolutePath.str() } );
+                return unexpected( Error{ Error::Type::NotFound, "cannot read the file", absolutePath.str() } );
             }
         };
     } // namespace

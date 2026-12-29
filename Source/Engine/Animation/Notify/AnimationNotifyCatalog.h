@@ -105,24 +105,24 @@ namespace sw
         Bool,     ///< 참과 거짓이다.
     };
 
-    /** @brief 테이블 항목 하나에 적힌 인자 값 하나입니다(종류에 맞는 필드만 씁니다). */
-    struct AnimationNotifyParam
-    {
-        hashed_string            _name{};
-        hashed_string            _nameValue{};
-        string                   _text{};
-        float3                   _vector{};
-        float32                  _number{ 0.0f };
-        AnimationNotifyParamType _type{ AnimationNotifyParamType::Name };
-        bool                     _bValue{ false };
-    };
-
     /** @brief 테이블 항목 하나입니다. 알림 이름에서 처리기와 인자로 가는 매핑입니다. 처리기 포인터는 레지스트리(엔진 수명)가 소유합니다. */
     struct SW_API AnimationNotifyDef
     {
+        /** @brief 테이블 항목 하나에 적힌 인자 값 하나입니다(종류에 맞는 필드만 씁니다). */
+        struct Param
+        {
+            hashed_string            _name{};
+            hashed_string            _nameValue{};
+            string                   _text{};
+            float3                   _vector{};
+            float32                  _number{ 0.0f };
+            AnimationNotifyParamType _type{ AnimationNotifyParamType::Name };
+            bool                     _bValue{ false };
+        };
+
         hashed_string                  _notify{};
         hashed_string                  _handlerName{};
-        vector<AnimationNotifyParam>   _listParam{};
+        vector<Param>                  _listParam{};
         const IAnimationNotifyHandler* _pHandler{ nullptr };
 
         /**
@@ -137,9 +137,9 @@ namespace sw
 
     private:
         /** @brief 선언한 인자를 찾습니다. 없으면 단언합니다. */
-        const AnimationNotifyParam* findDeclaredParam( const hashed_string& name ) const;
+        const Param* findDeclaredParam( const hashed_string& name ) const;
         /** @brief 이름의 인자입니다. 처리기가 선언하지 않은 이름이면 nullptr 입니다. */
-        const AnimationNotifyParam* findParam( const hashed_string& name ) const;
+        const Param* findParam( const hashed_string& name ) const;
     };
 
     /** @brief 알림 테이블 하나입니다. 파일 머리말을 참고하세요. */
@@ -192,17 +192,6 @@ namespace sw
         float32                  _endTime{ 0.0f };
     };
 
-    /** @brief 처리기 한 번의 호출 문맥입니다. */
-    struct AnimationNotifyContext
-    {
-        AnimationNotifyComponent&   _component;
-        GameObject&                 _owner;
-        const AnimationNotifyDef&   _entry;
-        const AnimationFiredNotify& _fired;
-        AnimationNotifyStateData*   _pState{ nullptr }; ///< 구간 알림이면 그 상태 슬롯이고, 아니면 nullptr 이다.
-        float32                     _deltaSeconds{ 0.0f };
-    };
-
     /**
      * @class IAnimationNotifyHandler
      * @brief 알림 처리기 종류 하나입니다. 상태를 갖지 않습니다(구간의 상태는 `AnimationNotifyStateData`). 게임 스레드에서 불립니다(틱 밖).
@@ -213,6 +202,17 @@ namespace sw
     class SW_API IAnimationNotifyHandler
     {
     public:
+        /** @brief 처리기 한 번의 호출 문맥입니다. */
+        struct Context
+        {
+            AnimationNotifyComponent&   _component;
+            GameObject&                 _owner;
+            const AnimationNotifyDef&   _entry;
+            const AnimationFiredNotify& _fired;
+            AnimationNotifyStateData*   _pState{ nullptr }; ///< 구간 알림이면 그 상태 슬롯이고, 아니면 nullptr 이다.
+            float32                     _deltaSeconds{ 0.0f };
+        };
+
         IAnimationNotifyHandler()                                            = default;
         virtual ~IAnimationNotifyHandler()                                   = default;
         IAnimationNotifyHandler( const IAnimationNotifyHandler& )            = delete;
@@ -228,13 +228,13 @@ namespace sw
          */
         virtual bool needsBonesWhenNotRendered() const { return false; }
         /** @brief 길이 없는 알림이 울렸습니다. */
-        virtual void onNotify( AnimationNotifyContext& /*context*/ ) const {}
+        virtual void onNotify( Context& /*context*/ ) const {}
         /** @brief 구간이 열렸습니다. */
-        virtual void onNotifyBegin( AnimationNotifyContext& /*context*/ ) const {}
+        virtual void onNotifyBegin( Context& /*context*/ ) const {}
         /** @brief 구간이 열린 채 한 프레임이 지났습니다. */
-        virtual void onNotifyTick( AnimationNotifyContext& /*context*/ ) const {}
+        virtual void onNotifyTick( Context& /*context*/ ) const {}
         /** @brief 구간이 닫혔을 때 호출합니다(끝 시각을 지났거나, 클립이 빠졌거나, 컴포넌트가 끝났을 때). */
-        virtual void onNotifyEnd( AnimationNotifyContext& /*context*/ ) const {}
+        virtual void onNotifyEnd( Context& /*context*/ ) const {}
     };
 
     /**

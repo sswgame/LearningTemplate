@@ -63,7 +63,7 @@ namespace sw
         unordered_map<string, vector<string>>         _mapVariantTag{}; ///< 바꿔 끼운 태그로 합친 변형이 물은 로드 축 태그(`recordVariant`)
         vector<string>                                _listPendingReload{};
         uint64                                        _revision{ 0 };         ///< 기록의 결과가 바뀔 때마다 는다
-        uint64                                        _generation{ 0 };       ///< 태그 · 층 · 교체 표 변경 알림마다 는다(`AssetReadGeneration`)
+        uint64                                        _generation{ 0 };       ///< 태그 · 층 · 교체 표 변경 알림마다 는다(`ReadGeneration`)
         optional<uint32>                              _inheritanceMaxDepth{}; ///< 데이터 상속 깊이 상한 사본(`setInheritanceMaxDepth`)
         shared_ptr<const AssetIdentityRules>          _pIdentityRules{};      ///< 저장이 쓰는 정체성 규칙(`setIdentityRules`). 비면 쓰지 않는다
     };
@@ -231,14 +231,14 @@ namespace sw
         return PathUtil::joinPath( root, assetID );
     }
 
-    AssetReadGeneration AssetComposition::beginRead() const
+    AssetComposition::ReadGeneration AssetComposition::beginRead() const
     {
         State&            state = *_pState;
         ScopedLock<mutex> lock{ state._mutex };
-        return AssetReadGeneration{ state._generation };
+        return ReadGeneration{ state._generation };
     }
 
-    void AssetComposition::record( AssetReadGeneration readGeneration, string_view assetID, const vector<string>& listLoadTag, bool bLayered, string_view composedText )
+    void AssetComposition::record( ReadGeneration readGeneration, string_view assetID, const vector<string>& listLoadTag, bool bLayered, string_view composedText )
     {
         State&            state = *_pState;
         const string      key{ assetID };
@@ -254,12 +254,12 @@ namespace sw
         AssetCompositionInternal::addPendingIfStale( state, readGeneration._generation, key );
     }
 
-    void AssetComposition::recordRemap( AssetReadGeneration readGeneration, string_view assetID, const vector<string>& listLoadTag )
+    void AssetComposition::recordRemap( ReadGeneration readGeneration, string_view assetID, const vector<string>& listLoadTag )
     {
         AssetCompositionInternal::addLoadTags( *_pState, &State::_mapRemapTag, readGeneration._generation, assetID, listLoadTag );
     }
 
-    void AssetComposition::recordVariant( AssetReadGeneration readGeneration, string_view assetID, const vector<string>& listLoadTag )
+    void AssetComposition::recordVariant( ReadGeneration readGeneration, string_view assetID, const vector<string>& listLoadTag )
     {
         AssetCompositionInternal::addLoadTags( *_pState, &State::_mapVariantTag, readGeneration._generation, assetID, listLoadTag );
     }
@@ -468,7 +468,7 @@ namespace sw
         (void)_pTable->_mapPeer.erase( peer );
     }
 
-    void AssetDigestComparer::update( MonotonicNanoseconds now, Duration grace, vector<AssetDigestMismatch>& outListMismatch )
+    void AssetDigestComparer::update( MonotonicNanoseconds now, Duration grace, vector<Mismatch>& outListMismatch )
     {
         vector<AssetDigestEntry> listChanged;
         _composition.collectAllChanges( _revision, listChanged ); // id 순이다 - 줄마다 이분 탐색한다
@@ -496,17 +496,17 @@ namespace sw
                     line._suspectStartTime = now;
                 if ( now - *line._suspectStartTime >= grace )
                 {
-                    AssetDigestMismatch& mismatch = outListMismatch.emplace_back();
-                    mismatch._peer                = peer;
-                    mismatch._assetID             = assetID;
-                    line._suspectStartTime        = nullopt;
+                    Mismatch& mismatch     = outListMismatch.emplace_back();
+                    mismatch._peer         = peer;
+                    mismatch._assetID      = assetID;
+                    line._suspectStartTime = nullopt;
                 }
                 bAnySuspect = bAnySuspect || line._suspectStartTime.has_value();
             }
         }
         _pTable->_bMaySuspect = bAnySuspect;
         // 해시 표 순서는 실행마다 다르다 - 끊는 순서 · 로그가 갈리지 않게 상대 · id 순으로 낸다.
-        VectorUtil::sortRange( outListMismatch.begin() + static_cast<ptrdiff_t>( firstNew ), outListMismatch.end(), []( const AssetDigestMismatch& lhs, const AssetDigestMismatch& rhs )
+        VectorUtil::sortRange( outListMismatch.begin() + static_cast<ptrdiff_t>( firstNew ), outListMismatch.end(), []( const Mismatch& lhs, const Mismatch& rhs )
         { return lhs._peer != rhs._peer ? lhs._peer < rhs._peer : lhs._assetID < rhs._assetID; } );
     }
 

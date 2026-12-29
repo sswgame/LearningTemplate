@@ -161,7 +161,7 @@ namespace sw
     };
 
     /**
-     * @brief 두 마디 사슬(팔 · 다리)을 푸는 노드(`TwoBoneIK` · `FootPlacement`)가 노드 칸과 같은 요소에서 함께 읽는 풀이 칸입니다(`RigTwoBoneSettings` 로 옮긴다).
+     * @brief 두 마디 사슬(팔 · 다리)을 푸는 노드(`TwoBoneIK` · `FootPlacement`)가 노드 칸과 같은 요소에서 함께 읽는 풀이 칸입니다(`RigIKSolver::TwoBoneSettings` 로 옮긴다).
      * @details 둘 다 적지 않으면 지금까지와 같다 — 굽는 쪽은 애니메이션이 굽은 쪽만 보고, 목표까지 곧게 편다.
      */
     REFLECT()
@@ -208,9 +208,9 @@ namespace sw
         PROPERTY( Name = "target", Required )
         hashed_string _target{};
         PROPERTY( Name = "iterations", Min = 1 )
-        uint32 _iterations{ RigChainSettings{}._iterationCount };
+        uint32 _iterations{ RigIKSolver::ChainSettings{}._iterationCount };
         PROPERTY( Name = "tolerance", Min = 0.0, Units = m )
-        float32 _tolerance{ RigChainSettings{}._tolerance };
+        float32 _tolerance{ RigIKSolver::ChainSettings{}._tolerance };
         PROPERTY( Name = "match_rotation" )
         bool _bMatchRotation{ false };
         PROPERTY( ChildElement, NonEmpty, Name = "bones" )
@@ -340,9 +340,9 @@ namespace sw
         PROPERTY( NonEmpty, Name = "chains" )
         vector<RigFullBodyChainParams> _listChain{};
         PROPERTY( Name = "iterations", Min = 1 )
-        uint32 _iterations{ RigChainSettings{}._iterationCount };
+        uint32 _iterations{ RigIKSolver::ChainSettings{}._iterationCount };
         PROPERTY( Name = "tolerance", Min = 0.0, Units = m )
-        float32 _tolerance{ RigChainSettings{}._tolerance };
+        float32 _tolerance{ RigIKSolver::ChainSettings{}._tolerance };
     };
 
     /** @brief 포즈의 모프 가중치(`<morphs><item morph weight/>`) 하나입니다. */
@@ -440,9 +440,9 @@ namespace sw
                 for ( const RigSpringJointParams& joint : _params._listJoint )
                 {
                     // 덮어쓰기 사슬은 관절 중력이 사슬 중력을 갈아 끼우므로 적지 않은 관절은 사슬 값에서 시작한다. 덮어쓰지 않는 사슬은 더하는 값이라 0 이 사슬 값이다.
-                    _settings._listParticle.push_back( RigSpringParticleSettings{ joint._gravity.value_or( _settings._gravityOverride ), joint._stiffness.value_or( _settings._stiffness ),
-                                                                                  joint._axisPull.value_or( _settings._axisPull ), joint._damping.value_or( _settings._damping ),
-                                                                                  joint._radius.value_or( _settings._particleRadius ) } );
+                    _settings._listParticle.push_back( RigSpringSettings::ParticleSettings{ joint._gravity.value_or( _settings._gravityOverride ), joint._stiffness.value_or( _settings._stiffness ),
+                                                                                            joint._axisPull.value_or( _settings._axisPull ), joint._damping.value_or( _settings._damping ),
+                                                                                            joint._radius.value_or( _settings._particleRadius ) } );
                 }
                 if ( _params._listBone.size() < 2 )
                     return failParse( issues, "'bones' needs at least two bones" );
@@ -789,8 +789,8 @@ namespace sw
              */
             struct NamedJointLimit
             {
-                hashed_string _bone{};
-                RigJointLimit _limit{};
+                hashed_string           _bone{};
+                RigIKSolver::JointLimit _limit{};
             };
 
             /** @brief 읽은 관절 제한 칸을 실행 값으로 옮깁니다. */
@@ -820,13 +820,13 @@ namespace sw
             /** @brief 두 마디 사슬의 본 셋(어깨 → 팔꿈치 → 손목, 엉덩 → 무릎 → 발목)입니다. 이름은 노드의 `parse` 가, 본 번호는 `bind` 가 채운다. */
             struct LimbBones
             {
-                hashed_string      _rootName{};
-                hashed_string      _midName{};
-                hashed_string      _endName{};
-                RigTwoBoneSettings _solve{}; ///< 2 본 IK 의 선택 값(굽는 쪽은 가운데 본 로컬). `bindSolve` 가 채우고, 부르지 않은 노드는 기본값이다
-                uint32             _root{ 0 };
-                uint32             _mid{ 0 };
-                uint32             _end{ 0 };
+                hashed_string                _rootName{};
+                hashed_string                _midName{};
+                hashed_string                _endName{};
+                RigIKSolver::TwoBoneSettings _solve{}; ///< 2 본 IK 의 선택 값(굽는 쪽은 가운데 본 로컬). `bindSolve` 가 채우고, 부르지 않은 노드는 기본값이다
+                uint32                       _root{ 0 };
+                uint32                       _mid{ 0 };
+                uint32                       _end{ 0 };
 
                 [[nodiscard]] bool bind( const RigBindContext& context )
                 {
@@ -846,7 +846,7 @@ namespace sw
                  */
                 void bindSolve( const RigBindContext& context, const RigLimbSolveParams& params )
                 {
-                    _solve            = RigTwoBoneSettings{};
+                    _solve            = RigIKSolver::TwoBoneSettings{};
                     _solve._softRatio = params._softRatio;
                     if ( params._bendDirection.getLengthSquared() <= MathUtil::kEpsilon )
                         return;
@@ -878,9 +878,9 @@ namespace sw
 
             /** @brief 제한 이름을 사슬 인덱스로 옮기고, 레퍼런스 회전과 본 축(본에서 다음 사슬 본으로 가는 방향, 본 자기 공간)을 채웁니다. */
             [[nodiscard]] static bool bindLimits( const RigBindContext& context, const vector<NamedJointLimit>& listNamedLimit, const vector<uint32>& listChainBone,
-                                                  vector<RigJointLimit>& outListLimit )
+                                                  vector<RigIKSolver::JointLimit>& outListLimit )
             {
-                outListLimit.assign( listChainBone.size(), RigJointLimit{} );
+                outListLimit.assign( listChainBone.size(), RigIKSolver::JointLimit{} );
                 if ( listNamedLimit.empty() )
                 {
                     outListLimit.clear();
@@ -898,10 +898,10 @@ namespace sw
                         SW_LOG_ERROR_ID( "RigIKNodes.RigLimitBoneNot", "Rig '%#': limit bone '%#' is not in the chain", context._label, namedLimit._bone.c_str() );
                         return false;
                     }
-                    const size_t   chainIndex = *chainFound;
-                    RigJointLimit& limit      = outListLimit[chainIndex];
-                    limit                     = namedLimit._limit;
-                    limit._referenceRotation  = context._pSkeleton->getBone( bone )._referencePose._rotation;
+                    const size_t             chainIndex = *chainFound;
+                    RigIKSolver::JointLimit& limit      = outListLimit[chainIndex];
+                    limit                               = namedLimit._limit;
+                    limit._referenceRotation            = context._pSkeleton->getBone( bone )._referencePose._rotation;
                     if ( chainIndex + 1 < listChainBone.size() )
                     {
                         const float3 toNext   = listReference[listChainBone[chainIndex + 1]].getTranslation() - listReference[bone].getTranslation();
@@ -971,7 +971,7 @@ namespace sw
                 Rotation,
             };
 
-            /** @brief 종류는 만들 때 정한다(종류 표 `RigNodeType::create<RigCopyTransformNode, Mode::…>`). 위치 제약은 이동만, 회전 제약은 회전만 씁니다. */
+            /** @brief 종류는 만들 때 정한다(종류 표 `RigNodeRegistrySubsystem::Type::create<RigCopyTransformNode, Mode::…>`). 위치 제약은 이동만, 회전 제약은 회전만 씁니다. */
             explicit RigCopyTransformNode( Mode mode )
                 : RigNode{}
                 , _mode{ mode }
@@ -1424,7 +1424,7 @@ namespace sw
         class RigChainIKNode final : public RigReachIKNode
         {
         public:
-            /** @brief FABRIK 인지 CCD 인지는 만들 때 정한다(종류 표 `RigNodeType::create<RigChainIKNode, true>` 가 FABRIK). */
+            /** @brief FABRIK 인지 CCD 인지는 만들 때 정한다(종류 표 `RigNodeRegistrySubsystem::Type::create<RigChainIKNode, true>` 가 FABRIK). */
             explicit RigChainIKNode( bool bFABRIK )
                 : RigReachIKNode{}
                 , _bFABRIK{ bFABRIK ? SW_TRUE : SW_FALSE }
@@ -1475,8 +1475,8 @@ namespace sw
             RigCCDChainParams                           _params{}; ///< 파일 키 · 기본값 · 범위(RigNodeParams.h)
             vector<RigIKNodesInternal::NamedJointLimit> _listNamedLimit{};
             vector<uint32>                              _listBone{};
-            vector<RigJointLimit>                       _listLimit{};
-            RigChainSettings                            _settings{};
+            vector<RigIKSolver::JointLimit>             _listLimit{};
+            RigIKSolver::ChainSettings                  _settings{};
             uint32                                      _target{ 0 };
             uint8                                       _bFABRIK{ SW_TRUE };
         };
@@ -1694,9 +1694,9 @@ namespace sw
                     if ( context._pGroundQuery == nullptr )
                         continue;
                     // 발 위치(바닥 높이로 내린 값) 위 trace_up 에서 아래로 trace_up + trace_down 만큼 쏜다.
-                    const float3 footOnFloor{ foot._animatedModel._x, 0.0f, foot._animatedModel._z };
-                    const float3 origin = float3::transform( footOnFloor, context._worldFromModel ) + up * _params._traceUp;
-                    RigGroundHit hit{};
+                    const float3         footOnFloor{ foot._animatedModel._x, 0.0f, foot._animatedModel._z };
+                    const float3         origin = float3::transform( footOnFloor, context._worldFromModel ) + up * _params._traceUp;
+                    IRigGroundQuery::Hit hit{};
                     if ( context._pGroundQuery->raycastGround( origin, -up, _params._traceUp + _params._traceDown, hit ) == false )
                         continue;
                     if ( hit._normal.getLengthSquared() <= MathUtil::kEpsilon )
@@ -2107,7 +2107,7 @@ namespace sw
                 {
                     if ( context._pInstance->tryResolveTarget( chain._target, pose, chain._targetPose ) == false )
                         continue;
-                    (void)RigIKSolver::solveFABRIK( pose, chain._listBone, chain._targetPose._position, span<const RigJointLimit>{}, _settings, *context._pSpace );
+                    (void)RigIKSolver::solveFABRIK( pose, chain._listBone, chain._targetPose._position, span<const RigIKSolver::JointLimit>{}, _settings, *context._pSpace );
                     _reachError = MathUtil::max( _reachError, ( pose.getModelPosition( chain._listBone.back() ) - chain._targetPose._position ).getLength() );
                     if ( chain._bMatchRotation == SW_TRUE )
                         pose.setModelRotation( chain._listBone.back(), chain._targetPose._rotation );
@@ -2138,46 +2138,46 @@ namespace sw
                 uint8                 _bHasTarget{ SW_FALSE };
             };
 
-            vector<Chain>    _listChain{};
-            RigChainSettings _settings{};
-            uint32           _pelvis{ 0 };
+            vector<Chain>              _listChain{};
+            RigIKSolver::ChainSettings _settings{};
+            uint32                     _pelvis{ 0 };
         };
     } // namespace
 
     bool RigIKNodes::registerNodes( RigNodeRegistrySubsystem& registry )
     {
-        static constexpr RigNodeType kArrType[] = {
-            { "TwoBoneIK", &RigNodeType::create<RigTwoBoneIKNode>, R"(<item root="{bone2}" mid="{bone1}" end="{bone}" target="{target}" />)" },
-            { "FABRIKChain", &RigNodeType::create<RigChainIKNode, true>, R"(<item target="{target}"><bones><item>{bone2}</item><item>{bone1}</item><item>{bone}</item></bones></item>)" },
-            { "CCDChain", &RigNodeType::create<RigChainIKNode, false>, R"(<item target="{target}"><bones><item>{bone2}</item><item>{bone1}</item><item>{bone}</item></bones></item>)" },
-            { "Aim", &RigNodeType::create<RigAimNode>, R"(<item bone="{bone}" target="{target}" />)" },
-            { "FootPlacement", &RigNodeType::create<RigFootPlacementNode>, R"(<item pelvis="{bone3}"><feet><item root="{bone2}" mid="{bone1}" end="{bone}" /></feet></item>)" },
-            { "StrideWarping", &RigNodeType::create<RigStrideWarpingNode>, R"(<item pelvis="{bone3}" min_scale="0.5" max_scale="1.5" max_pelvis_drop="0.2"><feet><item root="{bone2}" mid="{bone1}" end="{bone}" /></feet></item>)" },
-            { "FullBodyIK", &RigNodeType::create<RigFullBodyIKNode>, R"(<item pelvis="{bone3}" max_pelvis_offset="0.2"><chains><item target="{target}"><bones><item>{bone2}</item><item>{bone1}</item><item>{bone}</item></bones></item></chains></item>)" },
+        static constexpr RigNodeRegistrySubsystem::Type kArrType[] = {
+            { "TwoBoneIK", &RigNodeRegistrySubsystem::Type::create<RigTwoBoneIKNode>, R"(<item root="{bone2}" mid="{bone1}" end="{bone}" target="{target}" />)" },
+            { "FABRIKChain", &RigNodeRegistrySubsystem::Type::create<RigChainIKNode, true>, R"(<item target="{target}"><bones><item>{bone2}</item><item>{bone1}</item><item>{bone}</item></bones></item>)" },
+            { "CCDChain", &RigNodeRegistrySubsystem::Type::create<RigChainIKNode, false>, R"(<item target="{target}"><bones><item>{bone2}</item><item>{bone1}</item><item>{bone}</item></bones></item>)" },
+            { "Aim", &RigNodeRegistrySubsystem::Type::create<RigAimNode>, R"(<item bone="{bone}" target="{target}" />)" },
+            { "FootPlacement", &RigNodeRegistrySubsystem::Type::create<RigFootPlacementNode>, R"(<item pelvis="{bone3}"><feet><item root="{bone2}" mid="{bone1}" end="{bone}" /></feet></item>)" },
+            { "StrideWarping", &RigNodeRegistrySubsystem::Type::create<RigStrideWarpingNode>, R"(<item pelvis="{bone3}" min_scale="0.5" max_scale="1.5" max_pelvis_drop="0.2"><feet><item root="{bone2}" mid="{bone1}" end="{bone}" /></feet></item>)" },
+            { "FullBodyIK", &RigNodeRegistrySubsystem::Type::create<RigFullBodyIKNode>, R"(<item pelvis="{bone3}" max_pelvis_offset="0.2"><chains><item target="{target}"><bones><item>{bone2}</item><item>{bone1}</item><item>{bone}</item></bones></item></chains></item>)" },
         };
         return registry.registerNodes( kArrType );
     }
 
     bool RigConstraintNodes::registerNodes( RigNodeRegistrySubsystem& registry )
     {
-        static constexpr RigNodeType kArrType[] = {
-            { "CopyTransform", &RigNodeType::create<RigCopyTransformNode, RigCopyTransformNode::Mode::CopyTransform>, R"(<item bone="{bone}" target="{target}" />)" },
-            { "Position", &RigNodeType::create<RigCopyTransformNode, RigCopyTransformNode::Mode::Position>, R"(<item bone="{bone}" target="{target}" />)" },
-            { "Rotation", &RigNodeType::create<RigCopyTransformNode, RigCopyTransformNode::Mode::Rotation>, R"(<item bone="{bone}" target="{target}" />)" },
-            { "ParentSwitch", &RigNodeType::create<RigParentSwitchNode>, R"(<item bone="{bone}"><parents><item>{target}</item></parents></item>)" },
-            { "Distance", &RigNodeType::create<RigDistanceNode>, R"(<item bone="{bone}" target="{target}" max="1" />)" },
-            { "LimitRotation", &RigNodeType::create<RigLimitRotationNode>, R"(<item bone="{bone}" min_degrees="-45,-45,-45" max_degrees="45,45,45" />)" },
-            { "TwistDistribution", &RigNodeType::create<RigTwistDistributionNode>, R"(<item source="{bone}"><bones><item bone="{bone1}" weight="0.5" /></bones></item>)" },
-            { "ScaleBone", &RigNodeType::create<RigScaleBoneNode>, R"(<item bone="{bone}" scale="1,1,1" />)" },
+        static constexpr RigNodeRegistrySubsystem::Type kArrType[] = {
+            { "CopyTransform", &RigNodeRegistrySubsystem::Type::create<RigCopyTransformNode, RigCopyTransformNode::Mode::CopyTransform>, R"(<item bone="{bone}" target="{target}" />)" },
+            { "Position", &RigNodeRegistrySubsystem::Type::create<RigCopyTransformNode, RigCopyTransformNode::Mode::Position>, R"(<item bone="{bone}" target="{target}" />)" },
+            { "Rotation", &RigNodeRegistrySubsystem::Type::create<RigCopyTransformNode, RigCopyTransformNode::Mode::Rotation>, R"(<item bone="{bone}" target="{target}" />)" },
+            { "ParentSwitch", &RigNodeRegistrySubsystem::Type::create<RigParentSwitchNode>, R"(<item bone="{bone}"><parents><item>{target}</item></parents></item>)" },
+            { "Distance", &RigNodeRegistrySubsystem::Type::create<RigDistanceNode>, R"(<item bone="{bone}" target="{target}" max="1" />)" },
+            { "LimitRotation", &RigNodeRegistrySubsystem::Type::create<RigLimitRotationNode>, R"(<item bone="{bone}" min_degrees="-45,-45,-45" max_degrees="45,45,45" />)" },
+            { "TwistDistribution", &RigNodeRegistrySubsystem::Type::create<RigTwistDistributionNode>, R"(<item source="{bone}"><bones><item bone="{bone1}" weight="0.5" /></bones></item>)" },
+            { "ScaleBone", &RigNodeRegistrySubsystem::Type::create<RigScaleBoneNode>, R"(<item bone="{bone}" scale="1,1,1" />)" },
         };
         return registry.registerNodes( kArrType );
     }
 
     bool RigSecondaryNodes::registerNodes( RigNodeRegistrySubsystem& registry )
     {
-        static constexpr RigNodeType kArrType[] = {
-            {"SpringChain", &RigNodeType::create<RigSpringChainNode>,               R"(<item><bones><item>{bone1}</item><item>{bone}</item></bones></item>)"},
-            { "PoseDriver",  &RigNodeType::create<RigPoseDriverNode>, R"(<item driver="{bone}"><poses><item name="Pose" rotation="0,0,0" /></poses></item>)"},
+        static constexpr RigNodeRegistrySubsystem::Type kArrType[] = {
+            {"SpringChain", &RigNodeRegistrySubsystem::Type::create<RigSpringChainNode>,               R"(<item><bones><item>{bone1}</item><item>{bone}</item></bones></item>)"},
+            { "PoseDriver",  &RigNodeRegistrySubsystem::Type::create<RigPoseDriverNode>, R"(<item driver="{bone}"><poses><item name="Pose" rotation="0,0,0" /></poses></item>)"},
         };
         return registry.registerNodes( kArrType );
     }

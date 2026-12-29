@@ -369,7 +369,7 @@ namespace sw
                     if ( bIsStorageBuffer && blockTypeID != 0 )
                         appendStructuredElement( slot, blockTypeID, outData );
 
-                    ShaderReflectedBinding res{};
+                    ShaderReflectionData::ReflectedBinding res{};
                     res._name          = slot._name;
                     res._registerSpace = slot._space;
                     res._bindPoint     = slot._bindPoint;
@@ -399,7 +399,7 @@ namespace sw
                         if ( StringUtil::startsWith( name, kPrefix ) )
                             name = name.substr( kPrefix.size() );
 
-                        ShaderVertexInputInfo input{};
+                        ShaderReflectionData::VertexInputInfo input{};
                         input._location   = locationIt->second;
                         size_t digitBegin = name.size();
                         while ( digitBegin > 0 && CharUtil::isDigit( name[digitBegin - 1] ) )
@@ -412,7 +412,7 @@ namespace sw
                             input._semanticIndex = static_cast<uint32>( semanticIndex );
                         outData._listVertexInput.push_back( std::move( input ) );
                     }
-                    VectorUtil::sort( outData._listVertexInput, []( const ShaderVertexInputInfo& lhs, const ShaderVertexInputInfo& rhs )
+                    VectorUtil::sort( outData._listVertexInput, []( const ShaderReflectionData::VertexInputInfo& lhs, const ShaderReflectionData::VertexInputInfo& rhs )
                     { return lhs._location < rhs._location; } );
                 }
             };
@@ -731,7 +731,7 @@ namespace sw
         using Internal         = ShaderReflectionUtilSPIRVInternal;
         const size_t wordCount = getValidSPIRVWordCount( bytecode );
         if ( wordCount == 0 )
-            return unexpected( Error{ ErrorType::InvalidArgument, "not a SPIR-V module (size or magic)" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "not a SPIR-V module (size or magic)" } );
 
         Internal::SPIRVModule module;
         Internal::parseModule( reinterpret_cast<const uint32*>( bytecode.data() ), wordCount, module );

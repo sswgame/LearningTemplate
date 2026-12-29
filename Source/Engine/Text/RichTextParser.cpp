@@ -219,13 +219,13 @@ namespace sw
         for ( size_t index = 0; index < listToken.size(); ++index )
         {
             const MarkupToken& current = listToken[index];
-            if ( current._type == MarkupTokenType::OpenTag )
+            if ( current._type == MarkupToken::Type::OpenTag )
             {
                 if ( Internal::readOpenTag( current, outResult._listColorName, mapColorToken, listOpenTag[index] ) )
                     listOpenIndex.push_back( index );
                 continue;
             }
-            if ( current._type != MarkupTokenType::CloseTag || listOpenIndex.empty() )
+            if ( current._type != MarkupToken::Type::CloseTag || listOpenIndex.empty() )
                 continue;
             const size_t openIndex = listOpenIndex.back();
             if ( listToken[openIndex]._name == current._name )
@@ -243,19 +243,19 @@ namespace sw
             const MarkupToken& current = listToken[index];
             switch ( current._type )
             {
-                case MarkupTokenType::Text:
+                case MarkupToken::Type::Text:
                 {
                     Internal::appendText( current._text, listActive, outResult );
                     break;
                 }
-                case MarkupTokenType::EscapedBracket:
+                case MarkupToken::Type::EscapedBracket:
                 {
                     outResult._bHasMarkup = SW_TRUE;
                     Internal::appendText( "[", listActive, outResult );
                     break;
                 }
-                case MarkupTokenType::OpenTag:
-                case MarkupTokenType::CloseTag:
+                case MarkupToken::Type::OpenTag:
+                case MarkupToken::Type::CloseTag:
                 {
                     if ( listValid[index] == 0 )
                     {
@@ -266,7 +266,7 @@ namespace sw
                         break;
                     }
                     outResult._bHasMarkup = SW_TRUE;
-                    if ( current._type == MarkupTokenType::OpenTag )
+                    if ( current._type == MarkupToken::Type::OpenTag )
                         listActive.push_back( listOpenTag[index] );
                     else
                         listActive.pop_back();

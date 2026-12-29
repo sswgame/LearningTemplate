@@ -30,18 +30,18 @@ namespace sw
                 for ( const AssetIndexEntry& entry : layer._listEntry )
                 {
                     if ( uniqueGUID.insert( entry._guid ).second == false )
-                        return unexpected( Error{ ErrorType::AlreadyExists, "two assets of one index layer carry the same GUID", entry._assetID } );
+                        return unexpected( Error{ Error::Type::AlreadyExists, "two assets of one index layer carry the same GUID", entry._assetID } );
                     if ( entry._assetID.empty() || uniquePath.insert( AssetIDKey( entry._assetID ) ).second == false )
-                        return unexpected( Error{ ErrorType::InvalidArgument, "an index layer has an empty or repeated asset id", entry._assetID } );
+                        return unexpected( Error{ Error::Type::InvalidArgument, "an index layer has an empty or repeated asset id", entry._assetID } );
                 }
                 // 같은 옛 GUID 의 두 줄을 합치기(`insert_or_assign`)에 맡기면 뒤 줄이 조용히 이긴다.
                 unordered_set<AssetGUID> uniqueFrom;
                 for ( const AssetIdentityRedirect& redirect : layer._listRedirect )
                 {
                     if ( redirect._from == redirect._to )
-                        return unexpected( Error{ ErrorType::InvalidArgument, "an identity redirect of one index layer points at itself", redirect._from.toString() } );
+                        return unexpected( Error{ Error::Type::InvalidArgument, "an identity redirect of one index layer points at itself", redirect._from.toString() } );
                     if ( uniqueFrom.insert( redirect._from ).second == false )
-                        return unexpected( Error{ ErrorType::AlreadyExists, "two identity redirects of one index layer start at the same GUID", redirect._from.toString() } );
+                        return unexpected( Error{ Error::Type::AlreadyExists, "two identity redirects of one index layer start at the same GUID", redirect._from.toString() } );
                 }
                 return {};
             }
@@ -100,11 +100,11 @@ namespace sw
             ScopedLock<shared_mutex>  lock{ _mutex };
             const optional<AssetGUID> guid = _index.findGUID( oldAssetID );
             if ( guid.has_value() == false )
-                return unexpected( Error{ ErrorType::NotFound, "the old asset id is not in the index", oldAssetID } );
+                return unexpected( Error{ Error::Type::NotFound, "the old asset id is not in the index", oldAssetID } );
             // `assign` 은 자리를 쓰던 다른 GUID 를 지운다. 옮기기가 그 규칙을 타면 그 에셋을 가리키던 GUID 참조가 모두 풀리지 않는다.
             const optional<AssetGUID> occupant = _index.findGUID( newAssetID );
             if ( occupant.has_value() && *occupant != *guid )
-                return unexpected( Error{ ErrorType::AlreadyExists, "another asset already has the new asset id", newAssetID } );
+                return unexpected( Error{ Error::Type::AlreadyExists, "another asset already has the new asset id", newAssetID } );
             _index.assignAndRecord( *guid, newAssetID );
             return {};
         }
@@ -147,7 +147,7 @@ namespace sw
             {
                 target = it->second;
                 if ( ++steps > merged._mapRedirect.size() )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "asset identity redirects loop", from.toString() } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "asset identity redirects loop", from.toString() } );
             }
             mapCollapsed.emplace( from, target );
         }
@@ -237,7 +237,7 @@ namespace sw
         const expected<void> moved = pTable->move( oldAssetID, newAssetID );
         if ( moved.has_value() )
             return true;
-        if ( moved.error().type() == ErrorType::AlreadyExists )
+        if ( moved.error().type() == Error::Type::AlreadyExists )
             SW_LOG_ERROR_ID( "AssetIndex.MoveOntoOtherAsset", "Cannot move '%#' to '%#' in the asset index - another asset already has that id", oldAssetID, newAssetID );
         return false;
     }
@@ -291,10 +291,10 @@ namespace sw
         }
         target._guid = parseReferenceText( trimmed );
         if ( target._guid.has_value() == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "not a GUID reference (guid: and 32 lowercase hex digits)", trimmed } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "not a GUID reference (guid: and 32 lowercase hex digits)", trimmed } );
         optional<string> resolved = resolve( *target._guid );
         if ( resolved.has_value() == false )
-            return unexpected( Error{ ErrorType::NotFound, "not in the asset index - the asset was deleted or the index is not installed", trimmed } );
+            return unexpected( Error{ Error::Type::NotFound, "not in the asset index - the asset was deleted or the index is not installed", trimmed } );
         target._path                      = std::move( *resolved );
         const optional<AssetGUID> current = resolveGUID( target._path );
         if ( current.has_value() )

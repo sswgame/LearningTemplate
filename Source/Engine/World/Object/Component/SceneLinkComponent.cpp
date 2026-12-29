@@ -111,7 +111,7 @@ namespace sw
         return fraction;
     }
 
-    optional<SceneLinkPath> SceneLinkComponent::findPath( const float3& from, const float3& target ) const
+    optional<SceneLinkComponent::Path> SceneLinkComponent::findPath( const float3& from, const float3& target ) const
     {
         const optional<SceneLinkTransform> link = computeTransform();
         if ( link.has_value() == false )
@@ -127,7 +127,7 @@ namespace sw
         const optional<float32> fraction = findCrossingLocal( _boundary, _halfExtents, toLocal.rotateVector( from - position ), toLocal.rotateVector( apparent - position ) );
         if ( fraction.has_value() == false )
             return nullopt;
-        SceneLinkPath path{};
+        Path path{};
         path._apparentPosition = apparent;
         path._entryPoint       = float3::lerp( from, apparent, *fraction );
         path._exitPoint        = link->transformPoint( path._entryPoint );
@@ -135,14 +135,14 @@ namespace sw
         return path;
     }
 
-    optional<SceneLinkPath> SceneLinkComponent::findShortestPath( const GameObjectManager& manager, const float3& from, const float3& target )
+    optional<SceneLinkComponent::Path> SceneLinkComponent::findShortestPath( const GameObjectManager& manager, const float3& from, const float3& target )
     {
-        optional<SceneLinkPath> shortest;
+        optional<Path> shortest;
         for ( const SceneLinkComponent* pLink : manager.getComponentRegistry().getAll<SceneLinkComponent>() )
         {
             if ( pLink->_state != SceneLinkState::Open || pLink->isActiveInHierarchy() == false )
                 continue;
-            const optional<SceneLinkPath> path = pLink->findPath( from, target );
+            const optional<Path> path = pLink->findPath( from, target );
             if ( path.has_value() == false )
                 continue;
             if ( shortest.has_value() == false || path->_length < shortest->_length )

@@ -55,12 +55,12 @@ SW_TEST_CASE( GlobalAssetPathTest, ReadPathFailsOnAnUnresolvedReference )
 
     const expected<string> unknown = variable.readPath();
     SW_REQUIRE_TRUE( unknown.has_value() == false );
-    SW_EXPECT_TRUE( unknown.error().type() == ErrorType::NotFound );
+    SW_EXPECT_TRUE( unknown.error().type() == Error::Type::NotFound );
 
     variable.set( "guid:NOPE" );
     const expected<string> broken = variable.readPath();
     SW_REQUIRE_TRUE( broken.has_value() == false );
-    SW_EXPECT_TRUE( broken.error().type() == ErrorType::InvalidArgument );
+    SW_EXPECT_TRUE( broken.error().type() == Error::Type::InvalidArgument );
 
     variable.set( "game/maps/b.scene.xml" );
     const expected<string> plain = variable.readPath();

@@ -1,7 +1,5 @@
 #include "pch.h"
 
-#include "Engine/Rendering/Renderer/Frame/Packet/PostProcessMaterialManager.h"
-
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
@@ -12,22 +10,23 @@
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
 #include "Engine/Rendering/Graphics/Material/MaterialRenderProxy.h"
 #include "Engine/Rendering/Graphics/View/RenderViewSettings.h"
+#include "Engine/Rendering/Renderer/Frame/Packet/RenderPacketViewSetup.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfo.h"
 
 namespace sw
 {
-    PostProcessMaterialManager::PostProcessMaterialManager()
+    RenderPacketViewSetup::PostProcessMaterialManager::PostProcessMaterialManager()
         : _listEntry{}
         , _frame{ 1 }
     {
     }
 
-    PostProcessMaterialManager::~PostProcessMaterialManager()
+    RenderPacketViewSetup::PostProcessMaterialManager::~PostProcessMaterialManager()
     {
         releaseAll();
     }
 
-    PostProcessMaterialManager::Entry* PostProcessMaterialManager::getOrCreateEntry( const hashed_string& path )
+    RenderPacketViewSetup::PostProcessMaterialManager::Entry* RenderPacketViewSetup::PostProcessMaterialManager::getOrCreateEntry( const hashed_string& path )
     {
         Entry* pFound = VectorUtil::findBy<&Entry::_path>( _listEntry, path );
         if ( pFound != nullptr )
@@ -46,7 +45,7 @@ namespace sw
         return &_listEntry.back();
     }
 
-    void PostProcessMaterialManager::resolve( RenderViewSettings& inoutSettings )
+    void RenderPacketViewSetup::PostProcessMaterialManager::resolve( RenderViewSettings& inoutSettings )
     {
         inoutSettings._listPostProcessMaterial.clear();
         // 뷰마다 프레임마다 불린다 — 블렌더블이 없으면 입력 캡처를 하지 않는다
@@ -75,7 +74,7 @@ namespace sw
                 pEntry->_bDomainReported = SW_TRUE;
                 continue;
             }
-            PostProcessMaterialDraw draw;
+            RenderViewSettings::PostProcessMaterialDraw draw;
             draw._binding      = material.updateRenderBinding( inputs );
             draw._shaderPath   = material.getShaderPath();
             draw._materialPath = pEntry->_path;
@@ -87,7 +86,7 @@ namespace sw
         }
     }
 
-    void PostProcessMaterialManager::endFrame()
+    void RenderPacketViewSetup::PostProcessMaterialManager::endFrame()
     {
         // 이번 프레임에 어느 뷰도 쓰지 않은 머티리얼은 놓는다 — 볼륨을 나간 뒤에도 참조를 쥐면 머티리얼이 캐시에 남는다.
         const uint64 frame = _frame;
@@ -103,7 +102,7 @@ namespace sw
         ++_frame;
     }
 
-    void PostProcessMaterialManager::releaseAll()
+    void RenderPacketViewSetup::PostProcessMaterialManager::releaseAll()
     {
         if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
         {

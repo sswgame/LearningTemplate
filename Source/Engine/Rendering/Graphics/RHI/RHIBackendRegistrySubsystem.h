@@ -26,14 +26,8 @@ namespace sw
     using RHIDeviceFactoryDelegate = Delegate<unique_ptr<IRHIDevice>( uint32 deviceGeneration )>;
 
     // ------------------------------------------------------------------------------
-    // 1) RHIBackendEntry: 백엔드 + 팩토리 + 팩토리 코드를 담은 모듈
+    // 1) RHIBackendRegistrySubsystem::Entry: 백엔드 + 팩토리 + 팩토리 코드를 담은 모듈
     // ------------------------------------------------------------------------------
-    struct RHIBackendEntry
-    {
-        RHIBackend               _backend{};
-        RHIDeviceFactoryDelegate _factory;
-        DynamicLibrary           _library{}; ///< 팩토리를 내준 MODULE 입니다. 정적으로 링크한 백엔드는 빈 값이다
-    };
 
     /**
      * @struct RHIStaticBackendAutoRegister
@@ -58,6 +52,13 @@ namespace sw
     class SW_API RHIBackendRegistrySubsystem : public Subsystem
     {
     public:
+        struct Entry
+        {
+            RHIBackend               _backend{};
+            RHIDeviceFactoryDelegate _factory;
+            DynamicLibrary           _library{}; ///< 팩토리를 내준 MODULE 입니다. 정적으로 링크한 백엔드는 빈 값이다
+        };
+
         /** @brief 서브시스템 이름입니다. 초기화하거나 종료할 것이 없고, 수명만 컬렉션이 정합니다. 서비스 범위는 엔진 범위보다 먼저 생성되고 나중에 사라집니다. */
         SW_SUBSYSTEM_NAME( "RHIBackendRegistrySubsystem", MemoryTag::RenderCPU );
 
@@ -75,7 +76,7 @@ namespace sw
         // 2) 등록, 조회, 생성
         // ------------------------------------------------------------------------------
         /** @brief 등록된 백엔드 항목을 찾습니다. */
-        const RHIBackendEntry* findBackend( RHIBackend backend ) const;
+        const Entry* findBackend( RHIBackend backend ) const;
 
         /**
          * @brief 등록된 팩토리로 IRHIDevice 를 만듭니다. 장치마다 이 등록표가 새 세대 번호(0 이 아니고 늘기만 한다)를 붙인다.
@@ -109,8 +110,8 @@ namespace sw
         string describeRegisteredBackends() const;
 
     private:
-        vector<RHIBackendEntry> _listEntry;
-        uint32                  _lastDeviceGeneration; ///< `createDevice` 가 마지막으로 붙인 장치 세대(0 은 "세대 없음")
+        vector<Entry> _listEntry;
+        uint32        _lastDeviceGeneration; ///< `createDevice` 가 마지막으로 붙인 장치 세대(0 은 "세대 없음")
 
         SW_SUBSYSTEM_SLOT( RHIBackendRegistrySubsystem, Required, HostOnly );
     };

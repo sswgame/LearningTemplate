@@ -53,7 +53,7 @@ namespace
         const hashed_string& getName() const override { return _name; }
         FitPhase             getPhase() const override { return FitPhase::Validate; }
         bool                 canAcceptArgument( const hashed_string& ) const override { return false; }
-        void                 execute( FitSolveState&, const FitPairContext& ) const override {}
+        void                 execute( FitSolveState&, const IFitOperator::PairContext& ) const override {}
 
     private:
         hashed_string _name;
@@ -73,7 +73,7 @@ namespace
         FitInteractionDef   _interaction{};
         FitReport           _report{};
         FitSolveState       _state{};
-        FitPairContext      _pair{};
+        IFitOperator::PairContext _pair{};
         FitOperatorRegistry _registry{};
 
         void populate()
@@ -109,7 +109,7 @@ namespace
         /** @brief 쌓인 변위를 위치에 적용하고 비웁니다(풀이의 야코비 반복 한 번과 같습니다). */
         void applyDisplacementToInner()
         {
-            FitPartState& inner = _state._listPart[0];
+            FitSolveState::PartState& inner = _state._listPart[0];
             for ( size_t vertex = 0; vertex < inner._listPosition.size(); ++vertex )
             {
                 inner._listPosition[vertex] += inner._listDisplacement[vertex];
@@ -121,7 +121,7 @@ namespace
     private:
         void addPart( uint32 partIndex, const AppearanceGeometry& geometry, const FitPartInput& input, const FitProfileDef& profile )
         {
-            FitPartState& part     = _state._listPart[partIndex];
+            FitSolveState::PartState& part = _state._listPart[partIndex];
             part._listBindPosition = geometry._listPosition;
             part._listPosition     = geometry._listPosition;
             part._listNormal       = geometry._listNormal;
@@ -169,9 +169,9 @@ namespace
         }
 
         /** @brief 안쪽 부품 정점 @p vertex 에 변위가 쌓이지 않았는지 봅니다. */
-        static void expectUntouched( const FitPartState& part, uint32 vertex ) { SW_EXPECT_EQUAL( 0u, part._listDisplacementCount[vertex] ); }
+        static void expectUntouched( const FitSolveState::PartState& part, uint32 vertex ) { SW_EXPECT_EQUAL( 0u, part._listDisplacementCount[vertex] ); }
 
-        static void expectDisplacement( const FitPartState& part, uint32 vertex, const float3& expected )
+        static void expectDisplacement( const FitSolveState::PartState& part, uint32 vertex, const float3& expected )
         {
             SW_EXPECT_EQUAL( 1u, part._listDisplacementCount[vertex] );
             SW_EXPECT_NEAR( expected._x, part._listDisplacement[vertex]._x, kTolerance );
@@ -274,7 +274,7 @@ SW_TEST_CASE( FitOperatorTest, ShrinkRingPullsToTargetRadiusWithFalloff )
     scene.populate();
     scene.run( "Shrink" );
 
-    const FitPartState& inner = scene._state._listPart[0];
+    const FitSolveState::PartState& inner = scene._state._listPart[0];
     Util::expectDisplacement( inner, 0, float3{ -0.022f, 0.0f, 0.0f } );
     Util::expectUntouched( inner, 1 );
     Util::expectUntouched( inner, 2 );
@@ -447,7 +447,7 @@ SW_TEST_CASE( FitOperatorTest, ShrinkSurfaceSpreadMatchesExhaustiveNearest )
         Util::addQuad( scene._outerGeometry, -0.01f, 0.01f, kQuadZ );
         scene.populate();
         scene.run( "Shrink" );
-        const FitPartState& inner = scene._state._listPart[0];
+        const FitSolveState::PartState& inner = scene._state._listPart[0];
         for ( uint32 vertex = constrainedCount; vertex < points.getVertexCount(); ++vertex )
         {
             uint32  nearest         = 0;
@@ -512,7 +512,7 @@ SW_TEST_CASE( FitOperatorTest, PushMovesBuriedAndNearVertices )
         scene.addArgument( "falloffWidth", 0.0f );
         scene.populate();
         scene.run( "Push" );
-        const FitPartState& outer = scene._state._listPart[1];
+        const FitSolveState::PartState& outer = scene._state._listPart[1];
         Util::expectDisplacement( outer, 0, float3{ 0.0f, 0.0f, 0.014f } ); // 0.01 + 기본 거리 0.004
         Util::expectDisplacement( outer, 1, float3{ 0.0f, 0.0f, 0.003f } );
         Util::expectUntouched( outer, 2 );
@@ -570,7 +570,7 @@ SW_TEST_CASE( FitOperatorTest, CutMarksOnlyFullyCoveredTriangles )
         Util::addQuad( scene._outerGeometry, -0.05f, 0.15f, 0.01f );
         scene.populate();
         scene.run( "Cut" );
-        const FitPartState& inner = scene._state._listPart[0];
+        const FitSolveState::PartState& inner = scene._state._listPart[0];
         SW_EXPECT_EQUAL( static_cast<uint32>( SW_TRUE ), static_cast<uint32>( inner._listCovered[0] ) );
         SW_EXPECT_EQUAL( static_cast<uint32>( SW_TRUE ), static_cast<uint32>( inner._listCovered[1] ) );
         SW_EXPECT_EQUAL( static_cast<uint32>( SW_FALSE ), static_cast<uint32>( inner._listCovered[2] ) ); // 열 0.2 의 정점은 덮이지 않았다
@@ -614,7 +614,7 @@ SW_TEST_CASE( FitOperatorTest, ReportCountsPenetrationWithoutMoving )
     scene.run( "Report" );
 
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( scene._report._listPenetration.size() ) );
-    const FitPenetration& penetration = scene._report._listPenetration[0];
+    const FitReport::Penetration& penetration = scene._report._listPenetration[0];
     SW_EXPECT_EQUAL( 0u, penetration._partA );
     SW_EXPECT_EQUAL( 1u, penetration._partB );
     SW_EXPECT_EQUAL( 3u, penetration._vertexCount );

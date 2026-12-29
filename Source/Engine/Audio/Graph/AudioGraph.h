@@ -32,26 +32,26 @@ namespace sw
 {
     struct AudioClipData;
 
-    /** @brief 노드 종류 하나입니다(종류 표의 한 줄). */
-    struct AudioGraphNodeTypeInfo
-    {
-        const utf8* _pName{ nullptr };
-        /** @brief 이 종류의 값 서술(이름 · 기본값 · 범위)을 선언 순서로 돌려주는 함수입니다. 값은 종류마다의 값 구조체 멤버다(AudioGraph.cpp). */
-        span<const AudioEffectParameterInfo> ( *_pGetParameters )(){ nullptr };
-        bool _bSource{ false };    ///< 입력을 받지 않고 소리를 만든다(오실레이터 · 노이즈 · 그래뉼러).
-        bool _bNeedsClip{ false }; ///< 클립(`AudioGraphNodeDef::_clip`)이 필수다(그래뉼러).
-    };
-
     /** @brief 노드 종류 표입니다. 종류(`AudioGraphNodeType`)마다 한 줄이고, 값 이름 · 범위 · 기본값을 담습니다. */
     struct SW_API AudioGraphRegistry
     {
+        /** @brief 노드 종류 하나입니다(종류 표의 한 줄). */
+        struct NodeTypeInfo
+        {
+            const utf8* _pName{ nullptr };
+            /** @brief 이 종류의 값 서술(이름 · 기본값 · 범위)을 선언 순서로 돌려주는 함수입니다. 값은 종류마다의 값 구조체 멤버다(AudioGraph.cpp). */
+            span<const AudioEffectParameterInfo> ( *_pGetParameters )(){ nullptr };
+            bool _bSource{ false };    ///< 입력을 받지 않고 소리를 만든다(오실레이터 · 노이즈 · 그래뉼러).
+            bool _bNeedsClip{ false }; ///< 클립(`AudioGraphNodeDef::_clip`)이 필수다(그래뉼러).
+        };
+
         /** @brief 노드 하나가 가질 수 있는 값의 최대 수입니다. */
         static constexpr uint32 kMaxParameterCount = 8;
 
         /** @brief 종류의 서술입니다. */
-        static const AudioGraphNodeTypeInfo& getNodeType( AudioGraphNodeType type );
+        static const NodeTypeInfo& getNodeType( AudioGraphNodeType type );
         /** @brief 종류의 값 이름의 번호입니다. 없으면 비어 있습니다. */
-        [[nodiscard]] static optional<uint32> findParameterIndex( const AudioGraphNodeTypeInfo& typeInfo, const hashed_string& name );
+        [[nodiscard]] static optional<uint32> findParameterIndex( const NodeTypeInfo& typeInfo, const hashed_string& name );
     };
 
     /**

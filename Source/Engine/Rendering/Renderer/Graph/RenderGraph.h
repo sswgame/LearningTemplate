@@ -63,18 +63,6 @@ namespace sw
         Count,               ///< 접근 수(상태 표 크기)
     };
 
-    /**
-     * @struct RenderGraphBufferDesc
-     * @brief 그래프가 만드는 버퍼(`RenderGraph::createBuffer`)의 모양입니다 — 언리얼 RDG `FRDGBufferDesc` · 유니티 RenderGraph `BufferDesc` 자리다.
-     * @details 구조 버퍼(`RHIBufferUsage::Structured`)면 SRV 를, UAV 용도면 UAV 를 함께 만든다. 처음 내용은 정해지지 않는다 — 첫 패스가 쓰고 나서 읽는다.
-     */
-    struct RenderGraphBufferDesc
-    {
-        uint32         _elementSize{ 0 };
-        uint32         _elementCount{ 0 };
-        RHIBufferUsage _usage{ RHIBufferUsage::None };
-    };
-
     /** @struct RenderGraphResourceAccess @brief 패스 하나가 자원 하나를 쓰는 방식입니다(이름 · 접근 · 종류). 접근 핸들(`RenderGraphHandle`)이 이것으로 바뀐다. */
     struct RenderGraphResourceAccess
     {
@@ -196,7 +184,7 @@ namespace sw
         IRHIPassCommandList* getCommandList() const;
         /** @brief 이 패스를 기록할 리스트를 싣습니다 — 그래프 실행(`recordPassBody`) · 실행기 · 테스트가 부른다. 다시 꺼내는 길은 패스 기록 면(`getCommandList`)뿐이다. */
         void setCommandList( IRHICommandList* pCmdList ) { _pCommandList = pCmdList; }
-        /** @brief 패스 안 전이의 끝 접근을 적을 자리(선언 순서, `RenderGraphNode::_listExitAccess`)를 싣습니다 — 그래프 실행(`recordPassBody`)이 부른다. */
+        /** @brief 패스 안 전이의 끝 접근을 적을 자리(선언 순서, `RenderGraph::Node::_listExitAccess`)를 싣습니다 — 그래프 실행(`recordPassBody`)이 부른다. */
         void setExitAccesses( vector<RenderGraphAccess>* pListExitAccess ) { _pListExitAccess = pListExitAccess; }
         /**
          * @brief 이 패스가 쓰기로 선언한 자원 @p handle(뷰 칸 @p slot)을 패스 안에서 접근 @p access 로 옮깁니다 — 패스 안 왕복(UAV 로 쓰고 같은 패스가 셰이더 읽기로 읽는다).
@@ -348,62 +336,58 @@ namespace sw
     };
 
     /**
-     * @struct RenderGraphNode
-     * @brief Render Graph 안의 렌더 패스 노드 하나입니다.
-     */
-    struct RenderGraphNode
-    {
-        hashed_string                     _name;                            ///< 렌더 패스의 고유 이름(해시)
-        vector<hashed_string>             _listInput;                       ///< 입력으로 읽는 자원 해시 목록(쓰기가 아닌 접근)
-        vector<hashed_string>             _listOutput;                      ///< 출력으로 만드는 자원 해시 목록(쓰기 접근)
-        vector<RenderGraphResourceAccess> _listAccess;                      ///< 선언한 접근 전부 — 전이는 이것에서 추론한다
-        vector<RenderGraphAccess>         _listExitAccess;                  ///< 이번 기록이 남긴 끝 접근(`_listAccess` 와 같은 번호). 패스 안 전이(`RenderGraphPassContext::transition`)가 고친다
-        RenderGraphPassExecuteFunction    _execute;                         ///< 컴파일된 순서대로 부르는 패스 콜백(선택)
-        RHIQueueType                      _queue{ RHIQueueType::Graphics }; ///< 선언한 큐입니다. 비동기 컴퓨트를 지원하지 않는 그래프에서는 그래픽스로 계획한다(`setAsyncComputeSupported`)
-        uint32                            _payload{ 0 };                    ///< 받는 쪽의 패스 번호 — 패스 문맥(`RenderGraphPassContext::_payload`)으로 그대로 넘긴다
-        uint8                             _bOverlapsAsync{ 0 };             ///< 앞 그래프의 남은 비동기 결과를 선언 밖으로 읽지 않는다(`allowAsyncOverlap`)
-    };
-
-    /**
-     * @struct RenderGraphQueueStep
-     * @brief 실행 계획의 패스 하나가 도는 큐입니다(`RenderGraph::computeQueuePlan` 이 정하고 실행 · `forEachActivePlanPass` 가 읽는다, 계획의 실행 차례와 같은 번호).
-     * @details AsyncCompute 로 선언한 패스 가운데 그래프 안의 뒤 그래픽스 패스와 같은 자원을 선언하지 않는 것만 컴퓨트 큐로 계획하고, 그것들이 한 묶음(컴퓨트 리스트 하나)이다.
-     *          묶음은 그래프의 마지막 패스 뒤에 한 번 포크해 다음 그래프(뷰 그래프)의 드로우와 겹치고, 조인은 `RenderGraphFinalJoin` 이 정한다.
-     *          자원을 나누는 패스는 그래픽스 큐로 계획한다 — 그래프 안에서 조인하면 겹칠 상대가 같은 그래프의 컴퓨트 디스패치(UAV 배리어가 이어진다)뿐이고 큐 왕복만 남는다.
-     *          묶음이 그래프 직후에 읽히는 자원(`RenderGraph::setReadsAfterGraph`)에 닿으면 포크하자마자 조인해야 하므로 그 계획은 모두 그래픽스 큐로 돈다.
-     *          NVIDIA 는 그래픽스 큐의 컴퓨트와 비동기 큐의 컴퓨트를 겹치지 말고 큐 제출 수를 줄이라고 한다(https://developer.nvidia.com/blog/vulkan-dos-donts/ ·
-     *          https://developer.nvidia.com/blog/advanced-api-performance-async-compute-and-overlap/ — 두 큐가 함께 WFI 를 내면 일이 서로 동기화된다).
-     *          언리얼 RDG 가 컬링한 뒤 남은 패스로 AsyncCompute 의 포크 · 조인 지점을 정하는 자리다(`FRDGPass::CrossPipelineProducer`).
-     */
-    struct RenderGraphQueueStep
-    {
-        RHIQueueType _queue{ RHIQueueType::Graphics };
-    };
-
-    /**
-     * @struct RenderGraphResourceLifetime
-     * @brief 리소스 하나의 사용 구간입니다. 처음과 마지막으로 사용한 패스, 읽힘과 쓰임 여부를 가지며 트랜지언트 앨리어싱 계산의 바탕이 됩니다.
-     */
-    struct RenderGraphResourceLifetime
-    {
-        hashed_string _name;
-        size_t        _firstPassIndex{ 0 };
-        size_t        _lastPassIndex{ 0 };
-        uint32        _firstLevel{ 0 }; ///< 처음 쓰는 패스의 레벨 — 같은 레벨은 GPU 에서 겹칠 수 있어 메모리를 나누는 구간은 레벨로 잰다
-        uint32        _lastLevel{ 0 };  ///< 마지막으로 쓰는 패스의 레벨
-        bool          _bWritten{ false };
-        bool          _bRead{ false };
-        /// @brief 수명 종류입니다. Transient 가 아니면 구간이 그래프 전체(첫 패스 ~ 마지막 패스)라 다른 자원과 메모리를 나눌 수 없습니다.
-        RenderGraphResourceType _type{ RenderGraphResourceType::Transient };
-    };
-
-    /**
      * @class RenderGraph
      * @brief 렌더 패스 사이의 자원 의존 관계를 만들고 위상 정렬로 실행 순서를 정하는 클래스입니다.
      */
     class SW_API RenderGraph
     {
     public:
+        /**
+         * @struct BufferDesc
+         * @brief 그래프가 만드는 버퍼(`RenderGraph::createBuffer`)의 모양입니다 — 언리얼 RDG `FRDGBufferDesc` · 유니티 RenderGraph `BufferDesc` 자리다.
+         * @details 구조 버퍼(`RHIBufferUsage::Structured`)면 SRV 를, UAV 용도면 UAV 를 함께 만든다. 처음 내용은 정해지지 않는다 — 첫 패스가 쓰고 나서 읽는다.
+         */
+        struct BufferDesc
+        {
+            uint32         _elementSize{ 0 };
+            uint32         _elementCount{ 0 };
+            RHIBufferUsage _usage{ RHIBufferUsage::None };
+        };
+
+        /**
+         * @struct Node
+         * @brief Render Graph 안의 렌더 패스 노드 하나입니다.
+         */
+        struct Node
+        {
+            hashed_string                     _name;                            ///< 렌더 패스의 고유 이름(해시)
+            vector<hashed_string>             _listInput;                       ///< 입력으로 읽는 자원 해시 목록(쓰기가 아닌 접근)
+            vector<hashed_string>             _listOutput;                      ///< 출력으로 만드는 자원 해시 목록(쓰기 접근)
+            vector<RenderGraphResourceAccess> _listAccess;                      ///< 선언한 접근 전부 — 전이는 이것에서 추론한다
+            vector<RenderGraphAccess>         _listExitAccess;                  ///< 이번 기록이 남긴 끝 접근(`_listAccess` 와 같은 번호). 패스 안 전이(`RenderGraphPassContext::transition`)가 고친다
+            RenderGraphPassExecuteFunction    _execute;                         ///< 컴파일된 순서대로 부르는 패스 콜백(선택)
+            RHIQueueType                      _queue{ RHIQueueType::Graphics }; ///< 선언한 큐입니다. 비동기 컴퓨트를 지원하지 않는 그래프에서는 그래픽스로 계획한다(`setAsyncComputeSupported`)
+            uint32                            _payload{ 0 };                    ///< 받는 쪽의 패스 번호 — 패스 문맥(`RenderGraphPassContext::_payload`)으로 그대로 넘긴다
+            uint8                             _bOverlapsAsync{ 0 };             ///< 앞 그래프의 남은 비동기 결과를 선언 밖으로 읽지 않는다(`allowAsyncOverlap`)
+        };
+
+        /**
+         * @struct ResourceLifetime
+         * @brief 리소스 하나의 사용 구간입니다. 처음과 마지막으로 사용한 패스, 읽힘과 쓰임 여부를 가지며 트랜지언트 앨리어싱 계산의 바탕이 됩니다.
+         */
+        struct ResourceLifetime
+        {
+            hashed_string _name;
+            size_t        _firstPassIndex{ 0 };
+            size_t        _lastPassIndex{ 0 };
+            uint32        _firstLevel{ 0 }; ///< 처음 쓰는 패스의 레벨 — 같은 레벨은 GPU 에서 겹칠 수 있어 메모리를 나누는 구간은 레벨로 잰다
+            uint32        _lastLevel{ 0 };  ///< 마지막으로 쓰는 패스의 레벨
+            bool          _bWritten{ false };
+            bool          _bRead{ false };
+            /// @brief 수명 종류입니다. Transient 가 아니면 구간이 그래프 전체(첫 패스 ~ 마지막 패스)라 다른 자원과 메모리를 나눌 수 없습니다.
+            RenderGraphResourceType _type{ RenderGraphResourceType::Transient };
+        };
+
         /** @brief 빈 그래프를 만듭니다. */
         RenderGraph();
         /** @brief 병렬 기록용 커맨드 리스트와 만든 버퍼를 해제합니다. 디바이스가 살아 있을 때 `releaseDeviceResources` 로 먼저 해제해야 합니다. */
@@ -450,7 +434,7 @@ namespace sw
          * @details 주인마다(뷰마다) 버퍼를 들지 않는다 — 그래프 하나가 실행마다(뷰마다) 같은 버퍼를 다시 쓰고, 레벨 구간이 겹치지 않는 이름끼리도 나눈다. 프레임 · 그래프를 넘어 읽는 버퍼
          *          (HZB · 컬링 결과)는 여기 두지 않는다 — 주인이 들고 들인다(`importResources`). 선언은 `importResources` 가 비운다(실행마다 다시 선언).
          */
-        void createBuffer( const hashed_string& name, const RenderGraphBufferDesc& desc );
+        void createBuffer( const hashed_string& name, const BufferDesc& desc );
         /**
          * @brief 이번 실행이 선언한 일시 버퍼를 마련해 @p table 에 등록합니다(패스 몸통은 `getBuffer` · `getBufferSRV` · `getBufferUAV` 로 받는다). 셋업에서 실행 앞에 부릅니다.
          * @details 못 만든 버퍼는 등록하지 않는다(오류는 남긴다) — 패스 몸통이 `isRegistered` 로 본다. 어느 패스도 선언하지 않은 이름은 만들지 않는다.
@@ -563,7 +547,7 @@ namespace sw
         void selectPlanForRegistered( const RenderGraphImportedResourceTable& table );
         /**
          * @brief 고른 실행 계획(`selectPlan`)의 패스를 실행 차례로 @p visit( 노드, 이 계획의 접근, 이 계획의 큐 ) 에 넘깁니다. 컴파일 전이면 아무것도 넘기지 않습니다.
-         * @details 계획의 접근은 꺼진 효과의 읽기가 원본 이름으로 바뀐 것이고, 큐는 노드가 선언한 큐와 다를 수 있다(`RenderGraphQueueStep`). 실행과 같은 입력으로 세려면(그래프 그림의 전이 수) 노드의 선언 대신 이것을 본다.
+         * @details 계획의 접근은 꺼진 효과의 읽기가 원본 이름으로 바뀐 것이고, 큐는 노드가 선언한 큐와 다를 수 있다(`QueueStep`). 실행과 같은 입력으로 세려면(그래프 그림의 전이 수) 노드의 선언 대신 이것을 본다.
          */
         template <typename TVisit>
         void forEachActivePlanPass( TVisit&& visit ) const
@@ -600,7 +584,7 @@ namespace sw
         /** @brief 그래프의 전체 패스 노드 수를 반환합니다. */
         uint32 getNodeCount() const { return static_cast<uint32>( _listNode.size() ); }
         /** @brief 이름 @p passName 의 패스 노드입니다. 없으면 nullptr 입니다(그래프 그림 `RenderGraphSnapshot` 이 선언한 접근을 읽는다). */
-        const RenderGraphNode* findNode( const hashed_string& passName ) const;
+        const Node* findNode( const hashed_string& passName ) const;
         /** @brief `importResource` 로 들인 자원과 처음 접근입니다(등록 순서). */
         const vector<RenderGraphResourceAccess>& getImportedResources() const { return _listImportedResource; }
 
@@ -609,9 +593,9 @@ namespace sw
          * @details compile() 이 채우면서 `computeResourceLifetimes` 가 쓰이지 않는 자원과 쓰인 적 없는 자원을 그 자리에서 검사한다.
          *          수명은 그래프의 산출물이다.
          */
-        const vector<RenderGraphResourceLifetime>& getResourceLifetimes() const { return _listResourceLifetime; }
+        const vector<ResourceLifetime>& getResourceLifetimes() const { return _listResourceLifetime; }
         /** @brief 리소스 하나의 수명입니다. 그래프가 모르는 이름이면 nullptr 입니다. */
-        const RenderGraphResourceLifetime* findResourceLifetime( const hashed_string& name ) const;
+        const ResourceLifetime* findResourceLifetime( const hashed_string& name ) const;
 
         /**
          * @brief 컴파일된 순서를 레벨마다 사람이 읽을 수 있는 글로 돌려줍니다. 레벨, 패스, 읽는 자원, 쓰는 자원이 들어 있습니다.
@@ -624,6 +608,22 @@ namespace sw
         void clear();
 
     private:
+        /**
+         * @struct QueueStep
+         * @brief 실행 계획의 패스 하나가 도는 큐입니다(`RenderGraph::computeQueuePlan` 이 정하고 실행 · `forEachActivePlanPass` 가 읽는다, 계획의 실행 차례와 같은 번호).
+         * @details AsyncCompute 로 선언한 패스 가운데 그래프 안의 뒤 그래픽스 패스와 같은 자원을 선언하지 않는 것만 컴퓨트 큐로 계획하고, 그것들이 한 묶음(컴퓨트 리스트 하나)이다.
+         *          묶음은 그래프의 마지막 패스 뒤에 한 번 포크해 다음 그래프(뷰 그래프)의 드로우와 겹치고, 조인은 `RenderGraphFinalJoin` 이 정한다.
+         *          자원을 나누는 패스는 그래픽스 큐로 계획한다 — 그래프 안에서 조인하면 겹칠 상대가 같은 그래프의 컴퓨트 디스패치(UAV 배리어가 이어진다)뿐이고 큐 왕복만 남는다.
+         *          묶음이 그래프 직후에 읽히는 자원(`RenderGraph::setReadsAfterGraph`)에 닿으면 포크하자마자 조인해야 하므로 그 계획은 모두 그래픽스 큐로 돈다.
+         *          NVIDIA 는 그래픽스 큐의 컴퓨트와 비동기 큐의 컴퓨트를 겹치지 말고 큐 제출 수를 줄이라고 한다(https://developer.nvidia.com/blog/vulkan-dos-donts/ ·
+         *          https://developer.nvidia.com/blog/advanced-api-performance-async-compute-and-overlap/ — 두 큐가 함께 WFI 를 내면 일이 서로 동기화된다).
+         *          언리얼 RDG 가 컬링한 뒤 남은 패스로 AsyncCompute 의 포크 · 조인 지점을 정하는 자리다(`FRDGPass::CrossPipelineProducer`).
+         */
+        struct QueueStep
+        {
+            RHIQueueType _queue{ RHIQueueType::Graphics };
+        };
+
         friend struct RenderGraphTestAccess; ///< 테스트만 비공개 멤버를 본다
 
         /** @brief 접근 @p listAccess 가 남은 비동기 묶음과 부딪치는지입니다(같은 자원이고 둘 다 같은 읽기가 아니면). */
@@ -664,9 +664,9 @@ namespace sw
             vector<uint8>            _listPassState; ///< 이 계획의 패스 상태(`selectPlan`)
             vector<vector<PlanPass>> _listLevel;     ///< 돌 패스가 있는 레벨만
             /// @brief 큐 계획(레벨을 편 차례 번호)과 컴퓨트 큐로 도는 패스가 있는지입니다(`computeQueuePlan`).
-            vector<RenderGraphQueueStep> _listQueueStep;
-            vector<hashed_string>        _listReadAfterGraph; ///< 큐 계획을 짤 때의 `setReadsAfterGraph` 목록 — 지금 목록과 다르면 다시 짠다
-            uint8                        _bAsyncBatch{ 0 };
+            vector<QueueStep>     _listQueueStep;
+            vector<hashed_string> _listReadAfterGraph; ///< 큐 계획을 짤 때의 `setReadsAfterGraph` 목록 — 지금 목록과 다르면 다시 짠다
+            uint8                 _bAsyncBatch{ 0 };
         };
 
         /**
@@ -679,7 +679,7 @@ namespace sw
         /** @brief 자원 하나를 접근 @p access 로 요구합니다. 같은 자원을 여러 패스가 요구해도 레벨의 배리어는 한 번만 냅니다(읽기와 쓰기가 겹치면 쓰기를 남깁니다). */
         void requestBarrier( RenderGraphExecutionContext& context, const RenderGraphResourceAccess& access );
         /** @brief 기록한 패스 @p node 가 패스 안에서 옮긴 자원의 끝 접근을 추적 상태로 잇습니다. 기록(병렬이면 합류) 뒤 한 스레드에서 부릅니다. */
-        static void applyExitAccesses( RenderGraphExecutionContext& context, const RenderGraphNode& node, const vector<RenderGraphResourceAccess>& listAccess );
+        static void applyExitAccesses( RenderGraphExecutionContext& context, const Node& node, const vector<RenderGraphResourceAccess>& listAccess );
         /** @brief 처음 접근과 다른 접근으로 남은 들인 자원을 되돌리는 전이를 `_listLevelBarrier` 에 모읍니다(마지막 패스 뒤). */
         void collectReturnBarriers( RenderGraphExecutionContext& context );
         /** @brief 레벨 @p level 의 패스 @p passIndex 가 자원을 읽거나 썼음을 수명 표에 적습니다. 처음 보는 자원이면 항목을 만듭니다. */
@@ -700,7 +700,7 @@ namespace sw
          * @brief 패스 하나를 @p pList 에 이어 기록합니다 — 배리어 비우기, 모으기, 내기, 몸통 기록, 끝 접근 잇기.
          * @details 배리어는 패스가 기록하는 것과 같은 리스트에 들어가야 해 레벨처럼 앞으로 몰지 않는다(`execute` · `executeOnQueues`).
          */
-        void recordPassSerial( RenderGraphExecutionContext& context, RenderGraphNode& node, const vector<RenderGraphResourceAccess>& listAccess, IRHICommandList* pList );
+        void recordPassSerial( RenderGraphExecutionContext& context, Node& node, const vector<RenderGraphResourceAccess>& listAccess, IRHICommandList* pList );
         /** @brief compile() 끝에서 리소스 수명을 채우고, 쓰이지 않는 자원과 쓰인 적 없는 자원을 로그로 알립니다. */
         void computeResourceLifetimes();
         /** @brief 같은 레벨에서 한 자원을 다른 읽기 접근으로 읽는 패스가 있으면 오류를 남기고 false 입니다(레벨 배리어는 자원마다 하나다). */
@@ -715,7 +715,7 @@ namespace sw
         void recordAndSubmitParallelLevel( TaskSubsystem& taskManager, IRHIDevice& device );
 
     private:
-        vector<RenderGraphNode> _listNode;
+        vector<Node> _listNode;
         /** @brief 컴파일한 실행 순서입니다 — 의존성 레벨 단위로 묶었고 레벨을 차례로 이은 것이 실행 순서입니다(순서를 따로 들지 않는다). */
         vector<vector<hashed_string>> _listCompiledLevel;
 
@@ -738,7 +738,7 @@ namespace sw
         unique_ptr<ParallelScratch>          _pParallelScratch;
         unique_ptr<BufferPool>               _pBufferPool;
         /// @brief compile() 이 계산한 리소스 수명입니다(처음과 마지막 사용 패스, 읽힘과 쓰임 여부).
-        vector<RenderGraphResourceLifetime>  _listResourceLifetime;
+        vector<ResourceLifetime>             _listResourceLifetime;
         unordered_map<hashed_string, size_t> _mapResourceLifetimeIndex;
         /// @brief `declareResource` 가 적은 수명 종류입니다. 없는 이름은 Transient 입니다.
         unordered_map<hashed_string, RenderGraphResourceType> _mapResourceType;

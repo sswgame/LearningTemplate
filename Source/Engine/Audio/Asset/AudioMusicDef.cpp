@@ -104,5 +104,5 @@ namespace sw
     }
 
     /** @brief 오디오 음악 데이터 파일 종류입니다(스키마 테스트가 이 줄로 파일을 읽어 본다). */
-    SW_ASSET_TYPE( AudioMusic, AssetTypeDesc::makeDataFile( "audiomusic", AssetPathRule{ {}, {}, AudioMusicAsset::kExtension }, AssetTypeLoader::of<AudioMusicDef>() ) );
+    SW_ASSET_TYPE( AudioMusic, AssetTypeDesc::makeDataFile( "audiomusic", AssetTypeDesc::PathRule{ {}, {}, AudioMusicAsset::kExtension }, AssetTypeLoader::of<AudioMusicDef>() ) );
 } // namespace sw

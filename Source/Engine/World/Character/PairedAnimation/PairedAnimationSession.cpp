@@ -411,7 +411,7 @@ namespace sw
         // Warp — 창은 클립 시각 0 부터 `warpEnd` 까지다. 창 끝 프레임에 비율 1 이 되어 목표에 닿는다(`MotionWarpingComponent`).
         MotionWarpingComponent* pWarping = &::sw::internal::LowLevelReportUtil::requireNonNull( pAnimator->getOwner().getComponent<MotionWarpingComponent>(), SW_FUNCTION_SIGNATURE );
         pWarping->setWarpTarget( getWarpTargetName(), target, targetYaw );
-        MotionWarpWindow window{};
+        MotionWarpingComponent::WarpWindow window{};
         window._target       = getWarpTargetName();
         window._pClip        = role._pClip;
         window._endTime      = roleDef._warpEndSeconds;
@@ -441,8 +441,8 @@ namespace sw
         MotionWarpingComponent*          pWarping  = pAnimator != nullptr ? pAnimator->getOwner().getComponent<MotionWarpingComponent>() : nullptr;
         if ( pWarping == nullptr )
             return;
-        const MotionWarpTarget* pTarget = pWarping->findWarpTarget( getWarpTargetName() );
-        const SceneComponent*   pRoot   = pAnimator->findOwnerScene();
+        const MotionWarpingComponent::WarpTarget* pTarget = pWarping->findWarpTarget( getWarpTargetName() );
+        const SceneComponent*                     pRoot   = pAnimator->findOwnerScene();
         // 창이 끝까지 열려 있었는데 목표에 없다 — 루트 모션을 뽑지 않거나 워핑이 애니메이터에 붙지 않았다. 조용히 넘기지 않는다.
         const bool bMissed = bCheckReached && pTarget != nullptr && pRoot != nullptr && ( pTarget->_position - pRoot->getWorldPosition() ).getLength() > kWarpReachToleranceMeters;
         if ( bMissed )

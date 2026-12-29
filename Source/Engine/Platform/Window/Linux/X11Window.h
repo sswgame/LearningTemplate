@@ -14,31 +14,6 @@
 
 namespace sw
 {
-    /**
-     * @struct X11ClipboardIncrTransfer
-     * @brief 큰 글을 INCR(ICCCM 2.7.2)로 붙여넣는 프로그램에 조각으로 보내는 중인 한 건입니다.
-     * @details 글은 건마다 복사해 든다 — 보내는 도중에 새로 복사해도 이 건은 처음 글을 끝까지 보낸다. 상대가 사라지면 `_deadline` 이 건을 치운다.
-     */
-    struct X11ClipboardIncrTransfer
-    {
-
-        uint64   _requestor;     ///< 붙여넣는 프로그램의 창
-        uint64   _property;      ///< 조각을 적는 그 창의 속성
-        string   _text;          ///< 보낼 글(UTF-8)
-        size_t   _offset;        ///< 다음에 보낼 바이트 자리
-        Deadline _deadline;      ///< 상대가 이 시각까지 다음 조각을 청하지 않으면 건을 버린다
-        uint8    _bFinished : 1; ///< 길이 0 조각(끝 신호)을 적었다. 상대가 그것을 지우면 건이 끝난다
-        X11ClipboardIncrTransfer( uint64 requestor, uint64 property, string text, Deadline deadline )
-            : _requestor{ requestor }
-            , _property{ property }
-            , _text{ std::move( text ) }
-            , _offset{ 0 }
-            , _deadline{ deadline }
-            , _bFinished{ SW_FALSE }
-        {
-        }
-    };
-
     /** @struct X11SelectionKey @brief 선택 변환 한 건의 원자 셋(선택 · 형식 · 속성)입니다. 클립보드 읽기가 받은 `SelectionNotify` 가 자기 요청의 답인지 가린다. */
     struct X11SelectionKey
     {
@@ -180,6 +155,30 @@ namespace sw
         void applyWindowVisibility( bool bShow ) override;
 
     private:
+        /**
+         * @brief 큰 글을 INCR(ICCCM 2.7.2)로 붙여넣는 프로그램에 조각으로 보내는 중인 한 건입니다.
+         * @details 글은 건마다 복사해 든다 — 보내는 도중에 새로 복사해도 이 건은 처음 글을 끝까지 보낸다. 상대가 사라지면 `_deadline` 이 건을 치운다.
+         */
+        struct ClipboardIncrTransfer
+        {
+            uint64   _requestor;     ///< 붙여넣는 프로그램의 창
+            uint64   _property;      ///< 조각을 적는 그 창의 속성
+            string   _text;          ///< 보낼 글(UTF-8)
+            size_t   _offset;        ///< 다음에 보낼 바이트 자리
+            Deadline _deadline;      ///< 상대가 이 시각까지 다음 조각을 청하지 않으면 건을 버린다
+            uint8    _bFinished : 1; ///< 길이 0 조각(끝 신호)을 적었다. 상대가 그것을 지우면 건이 끝난다
+
+            ClipboardIncrTransfer( uint64 requestor, uint64 property, string text, Deadline deadline )
+                : _requestor{ requestor }
+                , _property{ property }
+                , _text{ std::move( text ) }
+                , _offset{ 0 }
+                , _deadline{ deadline }
+                , _bFinished{ SW_FALSE }
+            {
+            }
+        };
+
 #if defined( SW_PLATFORM_LINUX )
         /** @brief 선택 이벤트(`SelectionRequest` · `SelectionClear`)면 처리하고 true 입니다. @p pEvent 는 `XEvent*` 입니다. */
         bool handleSelectionEvent( const void* pEvent );
@@ -209,20 +208,20 @@ namespace sw
     private:
         static constexpr size_t kCursorShapeCount = kEnumCount<CursorShape>;
 
-        string                           _clipboardText;     ///< CLIPBOARD 주인일 때 내주는 글(UTF-8). 주인인지는 서버에 묻는다(`XGetSelectionOwner`) — 따로 표시하지 않는다
-        vector<X11ClipboardIncrTransfer> _listClipboardIncr; ///< 큰 글을 조각으로 보내는 중인 건
-        X11Monitors                      _monitors;          ///< 이 연결의 모니터 질의
-        X11InputMethod                   _inputMethod;       ///< 이 연결의 입력기와 문맥
-        [[maybe_unused]] void*           _pX11Display;
-        [[maybe_unused]] uint64          _x11Window;
-        [[maybe_unused]] uint64          _x11WmDelete;
-        [[maybe_unused]] uint64          _invisibleCursor;                   ///< 숨길 때 거는 투명 커서(0 이면 아직 없음)
-        [[maybe_unused]] uint64          _arrShapeCursor[kCursorShapeCount]; ///< 모양마다 만든 글꼴 커서(0 이면 아직 없음)
-        [[maybe_unused]] uint64          _xdndSource;                        ///< 지금 끌고 있는 XDND 원천 창(0 이면 끌기 없음)
-        [[maybe_unused]] int32           _xdndX;                             ///< 마지막 위치(창 좌표) — 놓기 사건의 자리
-        [[maybe_unused]] int32           _xdndY;                             ///< 위와 같다
-        [[maybe_unused]] uint8           _bXdndURIList : 1;                  ///< 원천이 `text/uri-list` 를 내놓는다(받는 끌기)
-        [[maybe_unused]] uint8           _reservedX11  : 7;
-        [[maybe_unused]] uint16          _padding;
+        string                        _clipboardText;     ///< CLIPBOARD 주인일 때 내주는 글(UTF-8). 주인인지는 서버에 묻는다(`XGetSelectionOwner`) — 따로 표시하지 않는다
+        vector<ClipboardIncrTransfer> _listClipboardIncr; ///< 큰 글을 조각으로 보내는 중인 건
+        X11Monitors                   _monitors;          ///< 이 연결의 모니터 질의
+        X11InputMethod                _inputMethod;       ///< 이 연결의 입력기와 문맥
+        [[maybe_unused]] void*        _pX11Display;
+        [[maybe_unused]] uint64       _x11Window;
+        [[maybe_unused]] uint64       _x11WmDelete;
+        [[maybe_unused]] uint64       _invisibleCursor;                   ///< 숨길 때 거는 투명 커서(0 이면 아직 없음)
+        [[maybe_unused]] uint64       _arrShapeCursor[kCursorShapeCount]; ///< 모양마다 만든 글꼴 커서(0 이면 아직 없음)
+        [[maybe_unused]] uint64       _xdndSource;                        ///< 지금 끌고 있는 XDND 원천 창(0 이면 끌기 없음)
+        [[maybe_unused]] int32        _xdndX;                             ///< 마지막 위치(창 좌표) — 놓기 사건의 자리
+        [[maybe_unused]] int32        _xdndY;                             ///< 위와 같다
+        [[maybe_unused]] uint8        _bXdndURIList : 1;                  ///< 원천이 `text/uri-list` 를 내놓는다(받는 끌기)
+        [[maybe_unused]] uint8        _reservedX11  : 7;
+        [[maybe_unused]] uint16       _padding;
     };
 } // namespace sw

@@ -9,7 +9,7 @@
 
 namespace sw
 {
-    uint32 GPUMeshletDrawJob::getArgsElementCount() const
+    uint32 GPUMeshletCulling::DrawJob::getArgsElementCount() const
     {
         // 스크래치는 마스크 낱말과 시작 자리 낱말 둘이다. 인자 버퍼가 원소(20 바이트) 단위라 올림한다.
         constexpr uint32 kElementBytes = static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) );
@@ -59,7 +59,7 @@ namespace sw
         const uint64 drawCount = static_cast<uint64>( capacity ) * meshletCount;
         if ( drawCount > kMaxDrawsPerBatch )
             return false;
-        GPUMeshletDrawJob job{};
+        DrawJob job{};
         job._batchIndex        = batchIndex;
         job._meshletCount      = meshletCount;
         job._capacity          = capacity;

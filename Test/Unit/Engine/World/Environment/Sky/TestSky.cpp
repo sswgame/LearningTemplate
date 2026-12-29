@@ -245,7 +245,7 @@ SW_TEST_CASE( SkyTest, CloudLightingComesFromSkyAndGround )
     sky._intensity         = 1.0f;
     sky._clouds._coverage  = 0.5f;
     sky._clouds._opacity   = 1.0f;
-    SkyCloudLighting light = sky.computeCloudLighting();
+    SkyGradient::CloudLighting light = sky.computeCloudLighting();
     SW_EXPECT_NEAR( 0.2f, light._sky._y, 1.0e-5f );
     SW_EXPECT_NEAR( 0.05f, light._ground._y, 1.0e-5f );
     sky._clouds._groundLight = 2.0f;

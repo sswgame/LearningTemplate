@@ -75,12 +75,12 @@ namespace sw
         uint64 ancestorKey{ 0 };
         for ( uint32 ruleIndex = 0; ruleIndex < static_cast<uint32>( _listRule.size() ); ++ruleIndex )
         {
-            const UIStyleSelector& selector = _listRule[ruleIndex]._pRule->_selector;
+            const UIStyleRule::Selector& selector = _listRule[ruleIndex]._pRule->_selector;
             if ( selector.matches( widget, bNavigationMode ) )
                 _listMatchScratch.push_back( ruleIndex );
             for ( uint32 partIndex = 0; partIndex + 1 < static_cast<uint32>( selector._listPart.size() ); ++partIndex )
             {
-                if ( UIStyleSelector::matchesPart( selector._listPart[partIndex], widget, bNavigationMode ) )
+                if ( UIStyleRule::Selector::matchesPart( selector._listPart[partIndex], widget, bNavigationMode ) )
                     ancestorKey = Hash::compute<HashAlgorithm::Local>( ancestorKey, ( static_cast<uint64>( ruleIndex ) << 32 ) | partIndex );
             }
         }

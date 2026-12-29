@@ -22,23 +22,6 @@ namespace sw
     class LocalizationSubsystem;
 
     /**
-     * @struct UITextLayoutRequest
-     * @brief 텍스트 위젯 하나의 배치 인자와 결과 칸입니다(`TextWidget::prepareTextLayout`). 서로 다른 요청은 서로 다른 배치기에서 함께 돌 수 있습니다.
-     */
-    struct UITextLayoutRequest
-    {
-        string_view                 _text{};               ///< 위젯이 든 평문(위젯을 고치기 전까지 유효)
-        TextLayoutStyle             _style{};              ///< 배치 스타일
-        FontFallbackChain           _chain{};              ///< 스타일 글꼴의 면 연쇄. 모으는 스레드가 열었다(`TextLayoutEngine::openFaces`) — `run` 은 글꼴 서비스에서 다시 찾지 않는다
-        float32                     _maxWidth{ 0.0f };     ///< 픽셀 맞춤 여유를 더한 너비
-        const vector<RichTextSpan>* _pListSpan{ nullptr }; ///< 리치 텍스트 구간(없으면 nullptr)
-        TextLayoutResult*           _pOutput{ nullptr };   ///< 위젯의 배치 캐시
-
-        /** @brief @p engine 으로 배치해 결과 칸을 채웁니다. */
-        void run( TextLayoutEngine& engine ) const { engine.layout( _text, _style, _chain, _maxWidth, *_pOutput, _pListSpan ); }
-    };
-
-    /**
      * @class TextWidget
      * @brief 텍스트를 배치(`TextLayoutEngine`)해 글리프 사각형으로 칠합니다.
      * @details 원하는 크기는 측정으로 구한다(글자 배율 `gv_uiTextScale` 을 곱한 크기이며 하한은 `UIScaleSettings::kMinScaledFontSize`, 줄 바꿈이면 가용 너비 안에서).
@@ -52,6 +35,23 @@ namespace sw
     class SW_API TextWidget : public Widget
     {
     public:
+        /**
+         * @struct LayoutRequest
+         * @brief 텍스트 위젯 하나의 배치 인자와 결과 칸입니다(`TextWidget::prepareTextLayout`). 서로 다른 요청은 서로 다른 배치기에서 함께 돌 수 있습니다.
+         */
+        struct LayoutRequest
+        {
+            string_view                 _text{};               ///< 위젯이 든 평문(위젯을 고치기 전까지 유효)
+            TextLayoutStyle             _style{};              ///< 배치 스타일
+            FontFallbackChain           _chain{};              ///< 스타일 글꼴의 면 연쇄. 모으는 스레드가 열었다(`TextLayoutEngine::openFaces`) — `run` 은 글꼴 서비스에서 다시 찾지 않는다
+            float32                     _maxWidth{ 0.0f };     ///< 픽셀 맞춤 여유를 더한 너비
+            const vector<RichTextSpan>* _pListSpan{ nullptr }; ///< 리치 텍스트 구간(없으면 nullptr)
+            TextLayoutResult*           _pOutput{ nullptr };   ///< 위젯의 배치 캐시
+
+            /** @brief @p engine 으로 배치해 결과 칸을 채웁니다. */
+            void run( TextLayoutEngine& engine ) const { engine.layout( _text, _style, _chain, _maxWidth, *_pOutput, _pListSpan ); }
+        };
+
         REFLECT_BODY( Override );
 
         TextWidget();
@@ -89,7 +89,7 @@ namespace sw
          * @brief 이번 칠하기에 배치를 다시 해야 하면 인자를 @p outRequest 에 담고 true 입니다. 배치 캐시를 채운 것으로 표시하므로 true 를 받은 쪽은 칠하기 전에 `run` 해야 합니다.
          * @details 칠하기(`paint`)와 그 앞의 병렬 배치(`UIPaintContext`)가 같은 판정을 씁니다. 해석 · 리치 텍스트 파싱 · 면 연쇄 열기까지 여기서 끝내 `run` 은 배치만 합니다.
          */
-        [[nodiscard]] bool prepareTextLayout( const UIPaintContext& context, UITextLayoutRequest& outRequest ) const;
+        [[nodiscard]] bool prepareTextLayout( const UIPaintContext& context, LayoutRequest& outRequest ) const;
 
         /**
          * @brief `paint` 가 그릴 글리프를 캐시에 만들고 사용 표시를 합니다. 배치(`prepareTextLayout` · `run`)가 끝난 뒤에 부릅니다.

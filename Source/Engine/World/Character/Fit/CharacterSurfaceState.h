@@ -73,7 +73,7 @@ namespace sw
 
     public:
         /** @brief 이 데이터 종류입니다(등록은 `CharacterSurfaceState.cpp` 의 캐시 등록 줄이 로더를 더한다). 타입 있는 참조 `AssetRef<SurfaceChannelTable>` 는 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "surfacechannels", AssetPathRule{ {}, {}, ".surfacechannels.xml" }, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "surfacechannels", AssetTypeDesc::PathRule{ {}, {}, ".surfacechannels.xml" }, {} );
 
         /** @brief 채널들입니다. */
         const vector<SurfaceChannelDef>& getChannels() const { return _listChannel; }

@@ -23,10 +23,10 @@ namespace sw
         /** @brief 같은 파도의 워커 스레드 묶음입니다 — 구간마다 시스템의 `runOnAnyThread` 를 잡 컨텍스트(매니저 읽기 전용 + 틱 뒤 큐)로 부른다. */
         struct FrameSystemParallelJob
         {
-            const GameObjectManager*        _pManager{ nullptr };
-            StructuralChangeBuffer*         _pCommandBuffer{ nullptr };
-            const FrameSystemParallelEntry* _pArrEntry{ nullptr };
-            GameSeconds                     _deltaTime;
+            const GameObjectManager*                   _pManager{ nullptr };
+            StructuralChangeBuffer*                    _pCommandBuffer{ nullptr };
+            const SceneFrameSystemList::ParallelEntry* _pArrEntry{ nullptr };
+            GameSeconds                                _deltaTime;
 
             void runRange( uint32 start, uint32 end ) const
             {
@@ -42,7 +42,7 @@ namespace sw
         };
     } // namespace
 
-    void FrameSystemParallelPlan::rebuild( span<const SceneFrameAccess> listAccess )
+    void SceneFrameSystemList::ParallelPlan::rebuild( span<const SceneFrameAccess> listAccess )
     {
         // 파도 벡터는 비우되 안의 용량은 프레임 사이에 둔다(파도마다 든 목록만 비운다).
         for ( vector<uint32>& listSystem : _listWave )
@@ -109,7 +109,7 @@ namespace sw
             SW_LOG_ERROR_ID( "FrameSystem.ParallelStructure", "Frame system '%#' is rejected: it declares itself lane-safe (worker thread) but writes Structure", key.c_str() );
             return false;
         }
-        const SceneDataTypeSet newWrites = newAccess._writes;
+        const SceneFrameAccess::DataTypeSet newWrites = newAccess._writes;
         for ( const Entry& entry : _listEntry )
         {
             if ( entry._pSystem == nullptr )
@@ -157,7 +157,7 @@ namespace sw
     void SceneFrameSystemList::run( GameObjectManager& manager, StructuralChangeBuffer& commandBuffer, GameSeconds deltaTime )
     {
         _bRunning = SW_TRUE;
-        // 파도 계획 — 붙인 순서를 지키되 접근이 겹치지 않는 시스템끼리 한 파도에 묶는다(`FrameSystemParallelPlan`). 뗀 칸은 빈 접근이라 아무와도 겹치지 않는다.
+        // 파도 계획 — 붙인 순서를 지키되 접근이 겹치지 않는 시스템끼리 한 파도에 묶는다(`ParallelPlan`). 뗀 칸은 빈 접근이라 아무와도 겹치지 않는다.
         // 파도는 차례로 돌고, 같은 파도의 병렬 시스템(`ISceneParallelFrameSystem`)은 `TaskSubsystem` 가 병렬로 돌린다.
         // 입력은 목록과 선언(`getFrameAccess` 는 늘 같은 답)뿐이라 목록이 바뀐 뒤에만 다시 만든다 — 매 프레임 가상 호출 n 번과 겹침 비교 n² 를 하지 않는다.
         // 도는 중에 뗀 칸은 null 이 되어 아래에서 건너뛰고, 걷을 때(`compactRetired`) 다시 만든다.
@@ -187,7 +187,7 @@ namespace sw
                 ISceneParallelFrameSystem* pParallelSystem = pSystem->findParallelSystem();
                 if ( pParallelSystem != nullptr )
                 {
-                    _listParallelJob.push_back( FrameSystemParallelEntry{ pParallelSystem, scopeID } );
+                    _listParallelJob.push_back( ParallelEntry{ pParallelSystem, scopeID } );
                     const SceneFrameAccess& parallelAccess  = _listAccess[systemIndex];
                     const bool              bReadsTransform = parallelAccess._reads.contains( SceneDataType::Transform ) || parallelAccess._readsPrevious.contains( SceneDataType::Transform );
                     bParallelReadsTransform                 = bParallelReadsTransform || bReadsTransform;

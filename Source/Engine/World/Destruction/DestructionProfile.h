@@ -115,7 +115,7 @@ namespace sw
     {
         friend struct AssetTypeLoader;
         /** @brief 이 데이터 종류입니다(등록은 `DestructionProfile.cpp` 의 줄이 로더를 더한다). 접미사가 없어 타입 있는 참조 `AssetRef<DestructionProfile>` 는 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "destruction", AssetPathRule{ {}, {}, ".destruction.xml" }, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "destruction", AssetTypeDesc::PathRule{ {}, {}, ".destruction.xml" }, {} );
         /// @brief 파일의 원소 이름입니다. 읽기(`readRoot`)와 프로필을 되쓰는 쪽(에디터의 파괴 미리보기 창)이 같은 이름을 쓴다.
         static constexpr const utf8* kRootElement    = "DestructionProfile";
         static constexpr const utf8* kStrainElement  = "Strain";

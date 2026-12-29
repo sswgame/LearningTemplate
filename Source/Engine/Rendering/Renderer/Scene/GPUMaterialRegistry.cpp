@@ -221,7 +221,7 @@ namespace sw
             // 회수된 슬롯을 먼저 재사용한다. 새 슬롯만 늘리면 버퍼가 단조 증가한다. 사본은 이번 빌드의 `refreshMaterialBindings` 가 채운다.
             // 그룹 목록은 새 원소가 생길 때만 고친다(공유 중이면 이때 베낀다 — `GPUSceneSnapshot::getMutableMaterialGroups`).
             GPUMaterialGroup& group = inoutSnapshot.getMutableMaterialGroups()[groupIndex];
-            elementIndex            = state._freeEntry.allocate( group._listEntry, GPUMaterialElement{ key, MaterialRenderBinding{} } );
+            elementIndex            = state._freeEntry.allocate( group._listEntry, GPUMaterialGroup::Element{ key, MaterialRenderBinding{} } );
             if ( elementIndex >= state._listEntryRecord.size() )
                 state._listEntryRecord.resize( elementIndex + 1 );
             state._listEntryRecord[elementIndex] = ElementRecord{ material, instance, 0 }; // 소유가 키(생포인터)를 살려 둔다 — 회수 전에는 키가 가리키는 것이 사라지지 않는다
@@ -290,7 +290,7 @@ namespace sw
                     unlinkOwner( key._pInstance, ref );
                 // 슬롯은 비워 두고 프리리스트로 돌린다. 뒤 원소를 당겨오면 그들의 인덱스가 바뀌어
                 // 이미 인스턴스에 기록된 materialIndex 가 엉뚱한 머티리얼을 가리킨다.
-                inoutSnapshot.getMutableMaterialGroups()[groupIndex]._listEntry[index] = GPUMaterialElement{};
+                inoutSnapshot.getMutableMaterialGroups()[groupIndex]._listEntry[index] = GPUMaterialGroup::Element{};
                 if ( index < state._listEntryRecord.size() )
                     state._listEntryRecord[index] = ElementRecord{};
                 state._freeEntry.push( index );

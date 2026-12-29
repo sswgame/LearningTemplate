@@ -18,13 +18,6 @@
 
 namespace sw
 {
-    /** @brief 라벨 하나입니다. */
-    struct MetricLabel
-    {
-        string _name{};
-        string _value{};
-    };
-
     /** @class MetricCounter @brief 늘기만 하는 수입니다. */
     class SW_API MetricCounter
     {
@@ -83,6 +76,13 @@ namespace sw
     class SW_API MetricRegistry
     {
     public:
+        /** @brief 라벨 하나입니다. */
+        struct Label
+        {
+            string _name{};
+            string _value{};
+        };
+
         MetricRegistry();
         ~MetricRegistry();
 
@@ -90,10 +90,10 @@ namespace sw
         MetricRegistry& operator=( const MetricRegistry& ) = delete;
 
         /** @brief 이름 · 라벨이 규칙 밖이거나 같은 이름이 다른 종류 · 다른 라벨 이름이면 nullptr 입니다(오류 로그). 같은 시리즈 두 번째는 같은 포인터입니다. */
-        MetricCounter* registerCounter( string_view name, string_view help, const vector<MetricLabel>& listLabel = {} );
-        MetricGauge*   registerGauge( string_view name, string_view help, const vector<MetricLabel>& listLabel = {} );
+        MetricCounter* registerCounter( string_view name, string_view help, const vector<Label>& listLabel = {} );
+        MetricGauge*   registerGauge( string_view name, string_view help, const vector<Label>& listLabel = {} );
         /** @brief @p listUpperBound 는 엄격한 오름차순이어야 한다(아니면 nullptr). 같은 이름의 시리즈는 같은 경계여야 한다. */
-        MetricHistogram* registerHistogram( string_view name, string_view help, const vector<float64>& listUpperBound, const vector<MetricLabel>& listLabel = {} );
+        MetricHistogram* registerHistogram( string_view name, string_view help, const vector<float64>& listUpperBound, const vector<Label>& listLabel = {} );
 
         /** @brief 모든 지표를 Prometheus 텍스트(0.0.4)로 @p outText 뒤에 붙입니다. 이름 순, 한 이름 안은 등록 순입니다. */
         void writePrometheusText( string& outText ) const;
@@ -128,7 +128,7 @@ namespace sw
             const SeriesType*          _pType{ nullptr }; ///< 만들 때 정해진다
         };
 
-        Series* getOrCreateSeries( const SeriesType& type, string_view name, string_view help, const vector<MetricLabel>& listLabel, const vector<float64>* pListUpperBound );
+        Series* getOrCreateSeries( const SeriesType& type, string_view name, string_view help, const vector<Label>& listLabel, const vector<float64>* pListUpperBound );
 
     private:
         vector<unique_ptr<Family>> _listFamily SW_GUARDED_BY( _mutex );

@@ -81,7 +81,7 @@ namespace sw
             static constexpr uint32 kMinGrainFrames = 2;
 
             /** @brief 종류 표입니다. */
-            static constexpr auto kArrNodeType = EnumArray<AudioGraphNodeType, AudioGraphNodeTypeInfo>::makeKeyed( {
+            static constexpr auto kArrNodeType = EnumArray<AudioGraphNodeType, AudioGraphRegistry::NodeTypeInfo>::makeKeyed( {
                 {    AudioGraphNodeType::Sine,     { "Sine", &getParameters<OscillatorParameters>, true, false }},
                 {     AudioGraphNodeType::Saw,      { "Saw", &getParameters<OscillatorParameters>, true, false }},
                 {  AudioGraphNodeType::Square,   { "Square", &getParameters<OscillatorParameters>, true, false }},
@@ -166,12 +166,12 @@ namespace sw
         };
     } // namespace
 
-    const AudioGraphNodeTypeInfo& AudioGraphRegistry::getNodeType( AudioGraphNodeType type )
+    const AudioGraphRegistry::NodeTypeInfo& AudioGraphRegistry::getNodeType( AudioGraphNodeType type )
     {
         return AudioGraphInternal::kArrNodeType[type];
     }
 
-    optional<uint32> AudioGraphRegistry::findParameterIndex( const AudioGraphNodeTypeInfo& typeInfo, const hashed_string& name )
+    optional<uint32> AudioGraphRegistry::findParameterIndex( const NodeTypeInfo& typeInfo, const hashed_string& name )
     {
         const span<const AudioEffectParameterInfo> listParameter = typeInfo._pGetParameters();
         return AudioEffectParameterInfo::findIndex( listParameter.data(), static_cast<uint32>( listParameter.size() ), name );
@@ -200,10 +200,10 @@ namespace sw
         pGraph->_listNode.resize( listOrder.size() );
         for ( uint32 orderIndex = 0; orderIndex < listOrder.size(); ++orderIndex )
         {
-            const uint32                  dataIndex                      = listOrder[orderIndex];
-            const AudioGraphNodeDef&      desc                           = def._listNode[dataIndex];
-            const AudioGraphNodeTypeInfo& typeInfo                       = AudioGraphRegistry::getNodeType( desc._type );
-            Node&                         node                           = pGraph->_listNode[orderIndex];
+            const uint32                            dataIndex            = listOrder[orderIndex];
+            const AudioGraphNodeDef&                desc                 = def._listNode[dataIndex];
+            const AudioGraphRegistry::NodeTypeInfo& typeInfo             = AudioGraphRegistry::getNodeType( desc._type );
+            Node&                                   node                 = pGraph->_listNode[orderIndex];
             node._type                                                   = desc._type;
             const span<const AudioEffectParameterInfo> listParameterInfo = typeInfo._pGetParameters();
             for ( size_t parameterIndex = 0; parameterIndex < listParameterInfo.size(); ++parameterIndex )

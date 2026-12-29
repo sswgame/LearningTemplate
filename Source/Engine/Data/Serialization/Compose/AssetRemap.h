@@ -15,7 +15,6 @@
 
 #include "Engine/Base/EngineFwd.h"
 
-
 namespace sw
 {
     /**

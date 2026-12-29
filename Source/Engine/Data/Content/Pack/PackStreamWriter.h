@@ -79,16 +79,6 @@ namespace sw
         }
     };
 
-    /** @struct PackWriteResult @brief `PackStreamWriter::close` 의 결과입니다. */
-    struct PackWriteResult
-    {
-        uint64               _contentHash{ 0 }; ///< 쓴 파일의 `ContentHash::computeBytesHash` 와 같은 값(다시 읽지 않고 쓰는 동안 셌다)
-        uint64               _fileSize{ 0 };    ///< 쓴 파일 크기
-        uint64               _indexOffset{ 0 }; ///< 색인 구역(FAT · 블록 표 · 블록 해시 표 · 스트링 풀 · 헤더)의 시작 — 파일 끝까지다
-        optional<PackDigest> _indexDigest;      ///< 색인 구역의 SHA-256 — `_pDigestProvider` 를 준 쓰기만. 패치 목록이 이것에 서명한다(`PackPatchManifest::sign`)
-        PackWriteStats       _stats;
-    };
-
     /**
      * @class PackStreamWriter
      * @brief 항목을 경로 해시 순으로 이어 쓰는 팩 쓰기입니다(`open` → `append`… → `close`). 파일 머리말 참고.
@@ -98,6 +88,16 @@ namespace sw
     class SW_API PackStreamWriter
     {
     public:
+        /** @struct WriteResult @brief `PackStreamWriter::close` 의 결과입니다. */
+        struct WriteResult
+        {
+            uint64               _contentHash{ 0 }; ///< 쓴 파일의 `ContentHash::computeBytesHash` 와 같은 값(다시 읽지 않고 쓰는 동안 셌다)
+            uint64               _fileSize{ 0 };    ///< 쓴 파일 크기
+            uint64               _indexOffset{ 0 }; ///< 색인 구역(FAT · 블록 표 · 블록 해시 표 · 스트링 풀 · 헤더)의 시작 — 파일 끝까지다
+            optional<PackDigest> _indexDigest;      ///< 색인 구역의 SHA-256 — `_pDigestProvider` 를 준 쓰기만. 패치 목록이 이것에 서명한다(`PackPatchManifest::sign`)
+            PackWriteStats       _stats;
+        };
+
         PackStreamWriter();
         ~PackStreamWriter();
         PackStreamWriter( const PackStreamWriter& )            = delete;
@@ -120,7 +120,7 @@ namespace sw
         [[nodiscard]] expected<void> append( string_view relativePath, PackEntryStorage storage, vector<uint8> bytes );
 
         /** @brief 남은 항목과 색인 구역 · 헤더를 쓰고 대상 파일과 바꿔 끼웁니다. 성공이든 실패든 이 쓰기는 닫힌다. */
-        [[nodiscard]] expected<PackWriteResult> close();
+        [[nodiscard]] expected<WriteResult> close();
 
     private:
         /** @brief 쓰기의 단계입니다. */
@@ -171,9 +171,9 @@ namespace sw
         /** @brief 파일 끝을 섹터 경계까지 0 으로 채웁니다. */
         [[nodiscard]] expected<void> padToSector();
         /** @brief 남은 바이트를 덧붙인 뒤 색인 구역 · 헤더를 쓰고 바꿔 끼웁니다(`close` 와 `compactCommitted` 가 같이 쓴다). */
-        [[nodiscard]] expected<PackWriteResult> writeIndexAndCommit();
+        [[nodiscard]] expected<WriteResult> writeIndexAndCommit();
         /** @brief 슬롯 배치로 바꿔 끼운 팩의 빈 자리가 한도를 넘었을 때, 그 팩의 페이로드를 FAT 순서로 촘촘히 옮겨 같은 자리에 다시 씁니다. */
-        [[nodiscard]] expected<PackWriteResult> compactCommitted();
+        [[nodiscard]] expected<WriteResult> compactCommitted();
 
     private:
         PackWriterDesc                       _desc;

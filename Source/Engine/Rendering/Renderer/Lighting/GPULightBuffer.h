@@ -70,13 +70,6 @@ namespace sw
         shared_ptr<const SceneVoxelizeInput> _pVoxelScene;               ///< 광선이 걷는 점유 복셀
     };
 
-    /** @brief 프로브 버퍼(t13) 안 실시간 볼륨 하나의 자리입니다(`LightProbeElementBuilder::appendRealtimeVolume`). */
-    struct RealtimeProbeSlot
-    {
-        uint32 _probeBase{ 0 };      ///< 첫 프로브 번호(프로브 단위 — 볼륨 원소의 `_params.w`)
-        uint32 _visibilityBase{ 0 }; ///< 가시성 모먼트 묶음의 첫 원소(float4 단위 — 볼륨 원소의 `_extra.x`, binding_slots.hlsli 8 절)
-    };
-
     /**
      * @brief 스카이 라이트의 FrameCB 몫입니다 — 거른 하늘 텍셀이 프로브 버퍼에서 차지한 자리(`g_SkyLight`)와 확산 SH9(`g_SkyLightAmbient0..6`). 모두 0 이면 스카이 라이트가 없다.
      * @details SH9 는 씬에 하나라 상수다(언리얼 `SkyIrradianceEnvironmentMap` · 유니티 `unity_SHAr` 와 같은 자리). 픽셀마다 구조 버퍼를 일곱 번 읽지 않는다.
@@ -98,6 +91,13 @@ namespace sw
     class SW_API LightProbeElementBuilder
     {
     public:
+        /** @brief 프로브 버퍼(t13) 안 실시간 볼륨 하나의 자리입니다(`LightProbeElementBuilder::appendRealtimeVolume`). */
+        struct RealtimeSlot
+        {
+            uint32 _probeBase{ 0 };      ///< 첫 프로브 번호(프로브 단위 — 볼륨 원소의 `_params.w`)
+            uint32 _visibilityBase{ 0 }; ///< 가시성 모먼트 묶음의 첫 원소(float4 단위 — 볼륨 원소의 `_extra.x`, binding_slots.hlsli 8 절)
+        };
+
         /** @brief 이번 수집을 시작합니다(열쇠와 원본 목록을 비운다. 지난 묶음은 남는다). */
         void begin();
         /**
@@ -110,7 +110,7 @@ namespace sw
          * @brief 실시간 볼륨 하나의 자리(0 으로 채운 프로브 @p probeCount 개의 SH9 원소, 그 뒤에 가시성 모먼트 묶음)를 잡습니다. 값은 GPU 의 갱신 컴퓨트가 쓴다.
          * @details 모먼트 묶음은 프로브 단위 번호가 어긋나지 않게 `kLightProbeFloat4Count` 의 배수로 올린다(`computeRealtimeElementCount`).
          */
-        [[nodiscard]] RealtimeProbeSlot appendRealtimeVolume( uint32 probeCount );
+        [[nodiscard]] RealtimeSlot appendRealtimeVolume( uint32 probeCount );
         /** @brief 반사 프로브 하나의 텍셀 자리를 잡고 첫 텍셀 번호(float4 단위)를 돌려줍니다. */
         [[nodiscard]] uint32 appendReflectionProbe( uint64 componentID, uint32 revision, const ReflectionProbeAsset& data );
         /**

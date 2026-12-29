@@ -35,7 +35,7 @@ namespace sw
         const uint32 tag     = reader.readUint32();
         const uint32 version = reader.readUint32();
         if ( bShort || reader.hasFailed() )
-            return unexpected( Error{ ErrorType::InvalidArgument, kHeadCutReason } );
+            return unexpected( Error{ Error::Type::InvalidArgument, kHeadCutReason } );
         return check( tag, version );
     }
 
@@ -44,19 +44,19 @@ namespace sw
         const uint32 tag     = reader.readUint32();
         const uint32 version = reader.readVarUint<uint32>();
         if ( reader.hasFailed() )
-            return unexpected( Error{ ErrorType::InvalidArgument, kHeadCutReason } );
+            return unexpected( Error{ Error::Type::InvalidArgument, kHeadCutReason } );
         return check( tag, version );
     }
 
     expected<void> FormatDesc::check( uint32 tag, uint32 version ) const
     {
         if ( tag != _tag )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the bytes are another format - expected", makeTagText().view() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the bytes are another format - expected", makeTagText().view() } );
         if ( version == _version )
             return {};
         StringBuilder<constant::buffer::kMax64> detail;
         detail.appendFormat( "%# version %#, this build reads %#", makeTagText(), version, _version );
-        return unexpected( Error{ ErrorType::Unsupported, version > _version ? "the bytes were written by a newer build" : "the bytes are an older version - write them again", detail.view() } );
+        return unexpected( Error{ Error::Type::Unsupported, version > _version ? "the bytes were written by a newer build" : "the bytes are an older version - write them again", detail.view() } );
     }
 
     bool FormatDesc::report( const expected<void>& checked, string_view sourceName )

@@ -26,17 +26,6 @@ namespace sw
         float32 _rudder{ 0.0f };   ///< -1..1. +면 오른쪽(위에서 보아 시계 방향)으로 돈다
     };
 
-    /** @brief 마지막 물리 스텝의 배 상태입니다(감시 값 · 탑승 가속감 · 디버그). */
-    struct BoatState
-    {
-        float32 _forwardSpeed{ 0.0f };   ///< 선수 방향 속도(m/s, 땅 기준)
-        float32 _yawRate{ 0.0f };        ///< 위 축 회전 속도(rad/s, +면 오른쪽으로 돈다)
-        float32 _roll{ 0.0f };           ///< 옆 기울기(rad, +면 오른쪽 뱃전이 올라간다)
-        float32 _pitch{ 0.0f };          ///< 앞뒤 기울기(rad, +면 선수가 올라간다)
-        float32 _submergedRatio{ 0.0f }; ///< 물에 잠긴 폰툰의 비율(0..1). 0 이면 물 밖이라 키 · 추진 · 저항이 없다
-        float32 _sailForce{ 0.0f };      ///< 돛이 낸 앞 힘(N)
-    };
-
     class IPhysicsScene3D;
 
     /**
@@ -56,6 +45,17 @@ namespace sw
     class SW_API BoatComponent : public PhysicsComponent
     {
     public:
+        /** @brief 마지막 물리 스텝의 배 상태입니다(감시 값 · 탑승 가속감 · 디버그). */
+        struct State
+        {
+            float32 _forwardSpeed{ 0.0f };   ///< 선수 방향 속도(m/s, 땅 기준)
+            float32 _yawRate{ 0.0f };        ///< 위 축 회전 속도(rad/s, +면 오른쪽으로 돈다)
+            float32 _roll{ 0.0f };           ///< 옆 기울기(rad, +면 오른쪽 뱃전이 올라간다)
+            float32 _pitch{ 0.0f };          ///< 앞뒤 기울기(rad, +면 선수가 올라간다)
+            float32 _submergedRatio{ 0.0f }; ///< 물에 잠긴 폰툰의 비율(0..1). 0 이면 물 밖이라 키 · 추진 · 저항이 없다
+            float32 _sailForce{ 0.0f };      ///< 돛이 낸 앞 힘(N)
+        };
+
         REFLECT_BODY();
 
         /** @brief 기울기 최댓값을 모으는 창(초)입니다. 감시 값은 지난 창과 지금 창의 큰 값이라 늘 이 길이 이상 두 배 이하를 덮습니다. */
@@ -68,8 +68,8 @@ namespace sw
         void onBeginPlay() override;
 
         /** @brief 이번 PrePhysics 틱의 조타 입력을 넣습니다. 각 값은 -1..1 로 자릅니다. */
-        void             setHelmInput( const BoatHelmInput& input );
-        const BoatState& getState() const { return _state; }
+        void         setHelmInput( const BoatHelmInput& input );
+        const State& getState() const { return _state; }
         FUNCTION( Watch = "Boat.ForwardSpeed", Tooltip = "Forward speed (m/s, over ground) of the boat on target" )
         float32 getForwardSpeed() const { return _state._forwardSpeed; }
         FUNCTION( Watch = "Boat.SailForce", Tooltip = "Forward force (N) the sail of the boat on target gave in the last physics step" )
@@ -164,7 +164,7 @@ namespace sw
         PROPERTY( NoSave )
         BoatHelmInput _input;
         PROPERTY( NoSave )
-        BoatState _state;
+        State _state;
         PROPERTY( NoSave )
         float32 _arrRollPeak[2]; ///< [지난 창, 지금 창] 옆 기울기 크기 최댓값
         PROPERTY( NoSave )

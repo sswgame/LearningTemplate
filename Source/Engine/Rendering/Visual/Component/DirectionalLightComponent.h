@@ -16,23 +16,6 @@ namespace sw
     struct RenderSettings;
 
     /**
-     * @brief 방향광 그림자 캐스케이드 하나입니다 — 기준 볼륨의 NDC xy 를 이 캐스케이드의 NDC 로 옮기는 배율 · 이동과, 이 캐스케이드가 맡는 카메라 깊이의 끝입니다.
-     * @details 캐스케이드는 모두 같은 빛 회전과 같은 깊이 구간을 쓰므로 기준 볼륨과는 xy 의 배율 · 이동만 다르다(`x_c = x_b · scale + offset`).
-     *          그래서 셰이더는 기준 행렬 하나(`g_LightViewProj`)로 투영한 뒤 캐스케이드마다 float4 하나만 더 읽는다.
-     */
-    struct DirectionalShadowCascade
-    {
-        /// @brief 끝이 없는 캐스케이드의 깊이 끝입니다(직교 카메라 · 고정 볼륨 — 깊이로 고르지 않는다).
-        static constexpr float32 kUnboundedDepth = 1.0e30f;
-
-        float32 _scale{ 1.0f };                 ///< 기준 볼륨 폭 / 이 캐스케이드 폭(1 이상)
-        float32 _offsetX{ 0.0f };               ///< NDC x 이동
-        float32 _offsetY{ 0.0f };               ///< NDC y 이동
-        float32 _splitDepth{ kUnboundedDepth }; ///< 이 캐스케이드가 맡는 카메라 뷰 깊이(m)의 끝 — 셰이더는 클립 w 로 비교한다
-        float32 _texelWorldSize{ 0.0f };        ///< 이 캐스케이드 텍셀 하나의 월드 길이(m)
-    };
-
-    /**
      * @brief 방향광 그림자 투영 하나입니다 — 행렬과, 바이어스를 월드 단위로 환산하는 데 필요한 볼륨 크기, 그리고 캐스케이드들입니다.
      * @details 바이어스를 NDC 상수로 두면 볼륨이 커질수록 월드 길이도 커진다 — 깊이 360 m 볼륨에서 0.02 는 7.2 m 라, 받는 면 위 2.5 m 미만의
      *          물체(벤치 · 레일)는 그림자가 통째로 사라지고 나무 그림자는 밑동에서 떨어진다. 그래서 바이어스는 텍셀 수로 정하고 이 크기로 환산한다
@@ -43,19 +26,36 @@ namespace sw
      */
     struct SW_API DirectionalShadowProjection
     {
+        /**
+         * @brief 방향광 그림자 캐스케이드 하나입니다 — 기준 볼륨의 NDC xy 를 이 캐스케이드의 NDC 로 옮기는 배율 · 이동과, 이 캐스케이드가 맡는 카메라 깊이의 끝입니다.
+         * @details 캐스케이드는 모두 같은 빛 회전과 같은 깊이 구간을 쓰므로 기준 볼륨과는 xy 의 배율 · 이동만 다르다(`x_c = x_b · scale + offset`).
+         *          그래서 셰이더는 기준 행렬 하나(`g_LightViewProj`)로 투영한 뒤 캐스케이드마다 float4 하나만 더 읽는다.
+         */
+        struct Cascade
+        {
+            /// @brief 끝이 없는 캐스케이드의 깊이 끝입니다(직교 카메라 · 고정 볼륨 — 깊이로 고르지 않는다).
+            static constexpr float32 kUnboundedDepth = 1.0e30f;
+
+            float32 _scale{ 1.0f };                 ///< 기준 볼륨 폭 / 이 캐스케이드 폭(1 이상)
+            float32 _offsetX{ 0.0f };               ///< NDC x 이동
+            float32 _offsetY{ 0.0f };               ///< NDC y 이동
+            float32 _splitDepth{ kUnboundedDepth }; ///< 이 캐스케이드가 맡는 카메라 뷰 깊이(m)의 끝 — 셰이더는 클립 w 로 비교한다
+            float32 _texelWorldSize{ 0.0f };        ///< 이 캐스케이드 텍셀 하나의 월드 길이(m)
+        };
+
         static constexpr uint32 kMaxCascade = 4; ///< 셰이더 칸(`shaderslot::kShadowCascadeMax`)과 같아야 한다 — .cpp 의 static_assert 가 지킨다(게임이 보는 헤더는 셰이더 칸 헤더를 모른다)
 
-        float4x4                 _viewProj{};
-        float4x4                 _lightView{};     ///< 빛 공간(볼륨 상자를 측정하는 축) — 컬링 합집합이 같은 축에서 상자를 넓힌다
-        float3                   _lightSpaceMin{}; ///< 기준 볼륨의 빛 공간 상자(x · y · 깊이)
-        float3                   _lightSpaceMax{};
-        float32                  _texelWorldSize{ 0.0f }; ///< 기준 볼륨을 `_resolution` 으로 그렸을 때 텍셀 하나의 월드 길이(m) — 가로 · 세로 중 큰 쪽
-        float32                  _depthRange{ 1.0f };     ///< 깊이 구간 길이(m) — far - near(모든 캐스케이드가 같다)
-        uint32                   _resolution{ 1 };        ///< 캐스케이드 타일 한 변의 텍셀 수
-        uint32                   _cascadeCount{ 1 };
-        float32                  _fadeStartDepth{ DirectionalShadowCascade::kUnboundedDepth }; ///< 그림자가 옅어지기 시작하는 카메라 뷰 깊이(m) — 마지막 캐스케이드 끝에서 0 이 된다. 끝없음이면 옅어지지 않는다(`g_ShadowCascadeLayout.w`)
-        float32                  _sourceAngle{ 0.0f };                                         ///< 빛 원천의 시직경(라디안, `LightShadowSettings::_sourceSize` 를 바꾼 값) — PCSS 반그림자 폭(`ShadowFilter::computeDirectionalPenumbraScale`)
-        DirectionalShadowCascade _arrCascade[kMaxCascade]{};
+        float4x4 _viewProj{};
+        float4x4 _lightView{};     ///< 빛 공간(볼륨 상자를 측정하는 축) — 컬링 합집합이 같은 축에서 상자를 넓힌다
+        float3   _lightSpaceMin{}; ///< 기준 볼륨의 빛 공간 상자(x · y · 깊이)
+        float3   _lightSpaceMax{};
+        float32  _texelWorldSize{ 0.0f }; ///< 기준 볼륨을 `_resolution` 으로 그렸을 때 텍셀 하나의 월드 길이(m) — 가로 · 세로 중 큰 쪽
+        float32  _depthRange{ 1.0f };     ///< 깊이 구간 길이(m) — far - near(모든 캐스케이드가 같다)
+        uint32   _resolution{ 1 };        ///< 캐스케이드 타일 한 변의 텍셀 수
+        uint32   _cascadeCount{ 1 };
+        float32  _fadeStartDepth{ Cascade::kUnboundedDepth }; ///< 그림자가 옅어지기 시작하는 카메라 뷰 깊이(m) — 마지막 캐스케이드 끝에서 0 이 된다. 끝없음이면 옅어지지 않는다(`g_ShadowCascadeLayout.w`)
+        float32  _sourceAngle{ 0.0f };                        ///< 빛 원천의 시직경(라디안, `LightShadowSettings::_sourceSize` 를 바꾼 값) — PCSS 반그림자 폭(`ShadowFilter::computeDirectionalPenumbraScale`)
+        Cascade  _arrCascade[kMaxCascade]{};
 
         /** @brief 셰이더의 `g_ShadowParams` 입니다 — x 깊이 바이어스(NDC) · y 그늘 세기 · z 노멀 오프셋(m) · w 텍셀 하나의 UV 폭(타일 기준). 캐스케이드 c 의 x · z 는 이 값 ÷ 배율입니다. */
         float4 computeShaderParams() const;

@@ -72,7 +72,7 @@ namespace sw
                 if ( node.isValid() == false )
                     return;
                 appendIfPrefabPath( node.getText(), inoutListPath );
-                for ( XMLAttribute attribute = node.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
+                for ( XMLNode::Attribute attribute = node.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
                 {
                     appendIfPrefabPath( attribute.getValue(), inoutListPath );
                 }
@@ -132,7 +132,7 @@ namespace sw
                 outListComponent.clear();
                 if ( listNode.isValid() == false )
                     return;
-                vector<ComponentLocalIDSlot> listSlot;
+                vector<ComponentStableKey::LocalIDSlot> listSlot;
                 for ( const XMLNode child : listNode.children() )
                 {
                     if ( child.isElement() == false )
@@ -144,7 +144,7 @@ namespace sw
                     const utf8*  pStored  = child.findAttribute( kLocalID );
                     if ( StringUtil::isNullOrEmpty( pStored ) == false && StringUtil::parseUint64( pStored, storedID ) == false )
                         storedID = 0; // 읽지 못한 id 는 적히지 않은 것과 같다 — 상태 읽기도 그 칸을 거절한다
-                    listSlot.push_back( ComponentLocalIDSlot{ baseName, storedID, 0 } );
+                    listSlot.push_back( ComponentStableKey::LocalIDSlot{ baseName, storedID, 0 } );
                     outListComponent.push_back( KeyedComponentNode{ child, string{}, false } );
                 }
                 ComponentStableKey::resolveLocalIDs( listSlot );
@@ -200,9 +200,9 @@ namespace sw
             {
                 GameObject* pObject = scratch.createGameObject( hashed_string( kBaseName ) );
                 if ( pObject == nullptr )
-                    return unexpected( Error{ ErrorType::Unsupported, "the default sample object could not be made" } );
+                    return unexpected( Error{ Error::Type::Unsupported, "the default sample object could not be made" } );
                 if ( componentType.empty() == false && scratch.addComponentByName( pObject, componentType, false ) == nullptr )
-                    return unexpected( Error{ ErrorType::NotFound, "the component type could not be made", componentType.c_str() } );
+                    return unexpected( Error{ Error::Type::NotFound, "the component type could not be made", componentType.c_str() } );
                 ObjectSaveParams params = ObjectSaveParams::makePrefabAuthoring();
                 params._bSkipValidation = SW_TRUE;
                 return ObjectStateSerializer::save( pObject, SerializeFormat::XML, params );
@@ -233,12 +233,12 @@ namespace sw
             }
 
             /** @brief 인스턴스 원소에서 기준 원소와 다른 속성 · 자식 원소를 모읍니다. */
-            static void collectDifferences( const XMLNode& instance, const XMLNode& base, bool bRoot, vector<XMLAttribute>& outListAttribute,
+            static void collectDifferences( const XMLNode& instance, const XMLNode& base, bool bRoot, vector<XMLNode::Attribute>& outListAttribute,
                                             vector<XMLNode>& outListChild )
             {
                 outListAttribute.clear();
                 outListChild.clear();
-                for ( XMLAttribute attribute = instance.getFirstAttribute(); attribute; attribute = attribute.getNext() )
+                for ( XMLNode::Attribute attribute = instance.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                 {
                     if ( bRoot && isRootOnlyField( attribute.getName() ) )
                         continue;
@@ -262,9 +262,9 @@ namespace sw
             }
 
             /** @brief 모은 속성 · 자식 원소를 @p target 에 씁니다. */
-            static void appendContent( XMLNode target, const vector<XMLAttribute>& listAttribute, const vector<XMLNode>& listChild )
+            static void appendContent( XMLNode target, const vector<XMLNode::Attribute>& listAttribute, const vector<XMLNode>& listChild )
             {
-                for ( const XMLAttribute& attribute : listAttribute )
+                for ( const XMLNode::Attribute& attribute : listAttribute )
                 {
                     target.setAttribute( attribute.getName(), attribute.getValue() );
                 }
@@ -277,7 +277,7 @@ namespace sw
             /** @brief 기준 원소의 속성을 덮어쓴 값(있으면)으로 쓰고, 기준에 없는 덮어쓴 속성을 더합니다. @p pName 이 있으면 `_name` 을 그것으로. */
             static void appendMergedAttributes( XMLNode out, const XMLNode& base, const XMLNode& partial, const utf8* pName )
             {
-                for ( XMLAttribute attribute = base.getFirstAttribute(); attribute; attribute = attribute.getNext() )
+                for ( XMLNode::Attribute attribute = base.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                 {
                     const bool  bRenamed = pName != nullptr && attribute.isNamed( kObjectName );
                     const utf8* pValue   = partial.isValid() ? partial.findAttribute( attribute.getName() ) : nullptr;
@@ -287,7 +287,7 @@ namespace sw
                 }
                 if ( partial.isValid() == false )
                     return;
-                for ( XMLAttribute attribute = partial.getFirstAttribute(); attribute; attribute = attribute.getNext() )
+                for ( XMLNode::Attribute attribute = partial.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                 {
                     if ( base.findAttribute( attribute.getName() ) == nullptr && attribute.isNamed( kObjectName ) == false )
                         out.setAttribute( attribute.getName(), attribute.getValue() );
@@ -482,22 +482,22 @@ namespace sw
         XMLDocument instanceDoc;
         XMLDocument baseDoc;
         if ( instanceDoc.parse( instanceStateXML ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the instance state is not XML", instanceDoc.getLastError() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the instance state is not XML", instanceDoc.getLastError() } );
         if ( baseDoc.parse( baseStateXML ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the prefab base state is not XML", baseDoc.getLastError() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the prefab base state is not XML", baseDoc.getLastError() } );
         const XMLNode instanceRoot = instanceDoc.getRoot();
         const XMLNode baseRoot     = baseDoc.getRoot();
         if ( instanceRoot.isValid() == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the instance state has no root element" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the instance state has no root element" } );
         if ( baseRoot.isValid() == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the prefab base state has no root element" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the prefab base state has no root element" } );
 
         XMLDocument outDoc;
         XMLNode     outRoot = outDoc.appendRoot( kRootName );
         bool        bAny    = false;
 
-        vector<XMLAttribute> listAttribute;
-        vector<XMLNode>      listChild;
+        vector<XMLNode::Attribute> listAttribute;
+        vector<XMLNode>            listChild;
         PrefabOverridesInternal::collectDifferences( instanceRoot, baseRoot, true, listAttribute, listChild );
         if ( listAttribute.empty() == false || listChild.empty() == false )
         {
@@ -738,8 +738,8 @@ namespace sw
                 if ( pValue != nullptr )
                     outRoot.setAttribute( pRootField, pValue );
             }
-            vector<XMLAttribute> listAttribute;
-            vector<XMLNode>      listChild;
+            vector<XMLNode::Attribute> listAttribute;
+            vector<XMLNode>            listChild;
             PrefabOverridesInternal::collectDifferences( stateRoot, defaultDoc.getRoot(), true, listAttribute, listChild );
             PrefabOverridesInternal::appendContent( outRoot, listAttribute, listChild );
 

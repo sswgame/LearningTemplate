@@ -380,7 +380,7 @@ namespace sw
             pTarget  = findPointerScreen( listScreen, event._position, _hitPath );
             pHitPath = &_hitPath;
         }
-        UIRoutedPointerEvent routed{};
+        RoutedPointerEvent routed{};
         routed._event             = event;
         routed._bOverScreenWidget = pTarget != nullptr ? SW_TRUE : SW_FALSE;
         _listFramePointerEvent.push_back( routed );

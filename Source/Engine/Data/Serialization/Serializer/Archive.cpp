@@ -35,7 +35,7 @@ namespace sw
         uint32 version = 0;
         *this >> tag >> version;
         if ( isError() )
-            return unexpected( Error{ ErrorType::InvalidArgument, FormatDesc::kHeadCutReason } );
+            return unexpected( Error{ Error::Type::InvalidArgument, FormatDesc::kHeadCutReason } );
         if ( tag != format._tag )
             return unexpected( format.check( tag, version ).error() );
         return version;

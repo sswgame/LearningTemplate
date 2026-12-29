@@ -37,7 +37,7 @@ namespace sw
             static void dispatch( uint32 count, const ParallelBlockDelegate& body ) { EngineThreadAccess::parallelFor( count, ParallelSchedule::serialBelow( kParallelThreshold ), body ); }
 
             /** @brief 항목 하나를 일괄 길과 같은 검사(`TickBatchUtil::tickElement`)로 돌립니다. 소유 오브젝트는 보지 않습니다(레지스트리 칸 설명). */
-            static void runTickItemIfLive( const TickDispatchContext& dispatch, const TickItem& item, const uint16 clock )
+            static void runTickItemIfLive( const SceneTickScheduler::DispatchContext& dispatch, const TickItem& item, const uint16 clock )
             {
                 Component* const pComp = item._pComponent;
                 if ( pComp == nullptr )
@@ -59,7 +59,7 @@ namespace sw
              *          뒤로 미뤄지며, 파괴는 컴포넌트마다 삭제 표시를 세웁니다 — 그래서 컴포넌트의 표시만 보면 됩니다. 언리얼 틱 함수가 대상
              *          컴포넌트만 보고 액터는 보지 않는 것과 같습니다(오브젝트를 읽으면 큐브 8000 개 프로파일에서 틱 CPU 의 절반이 이 루프다).
              */
-            static void tickEntry( TickThreadState& threadState, const TickDispatchContext& dispatch, const TickObjectEntry& entry )
+            static void tickEntry( TickThreadState& threadState, const SceneTickScheduler::DispatchContext& dispatch, const TickObjectEntry& entry )
             {
                 // 이 오브젝트의 항목은 이 스레드만 돈다. 그동안 그 씬 컴포넌트의 세터는 칸에 바로 쓴다(`SceneComponent::writeTickTransform`).
                 threadState._pTickingObject = entry._pObject;
@@ -81,7 +81,7 @@ namespace sw
                 TickThreadState       _saved;
                 ScopedParallelForHook _parallelForHook;
 
-                explicit ScopedTickThread( const TickDispatchContext& dispatch )
+                explicit ScopedTickThread( const SceneTickScheduler::DispatchContext& dispatch )
                     : _threadState{ StructuralChangeBuffer::getThreadState() }
                     , _saved{ _threadState }
                     , _parallelForHook{ &StructuralChangeBuffer::runParallelWithTickState }
@@ -106,10 +106,10 @@ namespace sw
              */
             struct BatchListTick
             {
-                const TickBatchList* _pBatchList{ nullptr };
-                const uint32*        _pBatchStart{ nullptr }; ///< 일괄 목록마다 시작 번호, 끝에 전체 수(`_batchListCount + 1` 개)
-                uint32               _batchListCount{ 0 };
-                TickDispatchContext  _dispatch{};
+                const TickBatchList*                _pBatchList{ nullptr };
+                const uint32*                       _pBatchStart{ nullptr }; ///< 일괄 목록마다 시작 번호, 끝에 전체 수(`_batchListCount + 1` 개)
+                uint32                              _batchListCount{ 0 };
+                SceneTickScheduler::DispatchContext _dispatch{};
 
                 void tickRange( uint32 start, uint32 end )
                 {
@@ -275,10 +275,10 @@ namespace sw
 
     void SceneTickScheduler::tickGroupModes( uint32 group )
     {
-        const vector<TickObjectEntry>& listTask  = _tickRegistry.getEntries( group );
-        const vector<TickObjectEntry>& listMain  = _tickRegistry.getMainEntries( group );
-        const vector<TickWave>&        listWave  = _tickRegistry.getWaves( group );
-        const uint32                   taskCount = static_cast<uint32>( listTask.size() );
+        const vector<TickObjectEntry>&    listTask  = _tickRegistry.getEntries( group );
+        const vector<TickObjectEntry>&    listMain  = _tickRegistry.getMainEntries( group );
+        const vector<TickRegistry::Wave>& listWave  = _tickRegistry.getWaves( group );
+        const uint32                      taskCount = static_cast<uint32>( listTask.size() );
 
         // 일괄 경로를 끈 기준 길은 칸 목록 한 번의 포크-조인이다(예전 길 그대로 — 동등성 테스트가 이것과 파도 길을 맞댄다).
         if ( _tickRegistry.isBatchPathEnabled() == false )
@@ -314,7 +314,7 @@ namespace sw
 
         // Batch 모드: 파도 키 순으로 파도마다 한 번의 포크-조인 — 사이가 장벽이라 한 오브젝트의 앞 파도 항목이 다음 파도 항목보다 먼저다.
         uint32 elementCount = 0;
-        for ( const TickWave& wave : listWave )
+        for ( const TickRegistry::Wave& wave : listWave )
         {
             const uint32 waveCount = dispatchBatchLists( wave._listBatch, group );
             if ( waveCount == 0 )
@@ -405,7 +405,7 @@ namespace sw
             listHandle[index] = taskManager.emplaceTask( "GT.Scene.tick.stageTask", SW_DELEGATE_METHOD( TaskDelegate, &StageItemTask::run, &_listStageItemTask[index] ) );
             taskStage.addTask( listHandle[index] );
         }
-        for ( const TickStageEdge& edge : stage._listEdge )
+        for ( const TickStage::Edge& edge : stage._listEdge )
         {
             // 레지스트리가 DAG 로 지었으니 거절(순환)은 결함이다 — 걸지 못한 간선은 순서가 깨진다.
             [[maybe_unused]] const bool bLinked = listHandle[edge._target].runAfter( listHandle[edge._source] );

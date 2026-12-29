@@ -28,7 +28,7 @@ namespace sw
             return;
         if ( PlatformClipboard::isAvailable() )
         {
-            UIClipboardAPI api{};
+            UIClipboardSubsystem::API api{};
             api._pRead  = &PlatformClipboard::readText;
             api._pWrite = &PlatformClipboard::writeText;
             engine::EngineScopeUtil::getSubsystem<UIClipboardSubsystem>().setAPI( api );
@@ -51,7 +51,7 @@ namespace sw
         UISubsystem* pUI = engine::EngineScopeUtil::findSubsystem<UISubsystem>();
         if ( pUI == nullptr )
             return;
-        engine::EngineScopeUtil::getSubsystem<UIClipboardSubsystem>().setAPI( UIClipboardAPI{} );
+        engine::EngineScopeUtil::getSubsystem<UIClipboardSubsystem>().setAPI( UIClipboardSubsystem::API{} );
         engine::EngineScopeUtil::getSubsystem<UIAccessibilitySubsystem>().setBridge( nullptr ); // 창이 사라지기 전에 창의 접근성 훅을 푼다
         _quitCommandRegistration.reset();
     }

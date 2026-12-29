@@ -74,40 +74,40 @@ namespace sw
         bool isEqual( const CanvasTextureRef& other ) const;
     };
 
-    /**
-     * @brief 같은 텍스처 그룹(최대 4개)과 같은 가위로 그리는 연속 사각형입니다. 드로우 하나(`drawInstanced( 6, _quadCount )`)로 그립니다.
-     * @details 텍스처 수 한도(`kMaxTextureCount`)는 에뮬레이션 백엔드(DX11, GL)가 머티리얼 텍스처 슬롯 t16..t19 에 서수로 바인딩하는 수와 같다 —
-     *          셰이더 칸 표(`shaderslot::kCanvasTextureCount`)와 `CanvasDrawList.cpp` 의 static_assert 가 맞춘다(게임이 보는 이 헤더는 셰이더 칸 헤더를 include 하지 않는다).
-     *          가위가 바뀌는 지점에서 일괄이 끊긴다(Slate, Dear ImGui, Godot 의 사각 클리핑과 같다).
-     */
-    struct CanvasBatch
-    {
-        /** @brief 일괄 하나가 묶는 텍스처 수 한도입니다(클래스 설명). */
-        static constexpr uint32 kMaxTextureCount = 4;
-
-        CanvasTextureRef _arrTexture[kMaxTextureCount]{};
-        RHILogicalRect   _scissor{}; ///< `_bScissor` 일 때만 쓴다(렌더 타깃 논리 픽셀. 렌더러가 `mapLogicalRect` 로 옮긴다).
-        uint32           _firstQuad{ 0 };
-        uint32           _quadCount{ 0 };
-        uint8            _textureCount{ 0 };
-        uint8            _bScissor{ SW_FALSE }; ///< 0이면 대상 전체
-
-        /** @brief 가위가 @p scissor 와 같은지입니다(비었으면 "가위 없음" 과 견준다). 가위가 다르면 일괄이 끊긴다. */
-        bool hasSameScissor( const optional<RHILogicalRect>& scissor ) const;
-        /** @brief 두 일괄의 가위가 같은지입니다. */
-        bool hasSameScissor( const CanvasBatch& other ) const;
-        /** @brief @p texture 를 묶은 칸 번호입니다. 없으면 비어 있다. */
-        optional<uint32> findTexture( const CanvasTextureRef& texture ) const;
-        /** @brief @p texture 의 칸 번호입니다. 없으면 빈 칸에 넣는다. 칸이 다 찼으면 비어 있고 일괄은 그대로다. */
-        optional<uint32> addTexture( const CanvasTextureRef& texture );
-    };
-
     /** @brief 대상 하나에 그리는 그리기 목록입니다. */
     struct SW_API CanvasDrawList
     {
-        vector<CanvasQuad>  _listQuad{};
-        vector<CanvasBatch> _listBatch{};
-        float2              _targetSize{}; ///< 대상 픽셀 크기(칠하는 쪽이 가위를 대상 안으로 자른다. 0이면 자르지 않는다).
+        /**
+         * @brief 같은 텍스처 그룹(최대 4개)과 같은 가위로 그리는 연속 사각형입니다. 드로우 하나(`drawInstanced( 6, _quadCount )`)로 그립니다.
+         * @details 텍스처 수 한도(`kMaxTextureCount`)는 에뮬레이션 백엔드(DX11, GL)가 머티리얼 텍스처 슬롯 t16..t19 에 서수로 바인딩하는 수와 같다 —
+         *          셰이더 칸 표(`shaderslot::kCanvasTextureCount`)와 `CanvasDrawList.cpp` 의 static_assert 가 맞춘다(게임이 보는 이 헤더는 셰이더 칸 헤더를 include 하지 않는다).
+         *          가위가 바뀌는 지점에서 일괄이 끊긴다(Slate, Dear ImGui, Godot 의 사각 클리핑과 같다).
+         */
+        struct Batch
+        {
+            /** @brief 일괄 하나가 묶는 텍스처 수 한도입니다(클래스 설명). */
+            static constexpr uint32 kMaxTextureCount = 4;
+
+            CanvasTextureRef _arrTexture[kMaxTextureCount]{};
+            RHILogicalRect   _scissor{}; ///< `_bScissor` 일 때만 쓴다(렌더 타깃 논리 픽셀. 렌더러가 `mapLogicalRect` 로 옮긴다).
+            uint32           _firstQuad{ 0 };
+            uint32           _quadCount{ 0 };
+            uint8            _textureCount{ 0 };
+            uint8            _bScissor{ SW_FALSE }; ///< 0이면 대상 전체
+
+            /** @brief 가위가 @p scissor 와 같은지입니다(비었으면 "가위 없음" 과 견준다). 가위가 다르면 일괄이 끊긴다. */
+            bool hasSameScissor( const optional<RHILogicalRect>& scissor ) const;
+            /** @brief 두 일괄의 가위가 같은지입니다. */
+            bool hasSameScissor( const Batch& other ) const;
+            /** @brief @p texture 를 묶은 칸 번호입니다. 없으면 비어 있다. */
+            optional<uint32> findTexture( const CanvasTextureRef& texture ) const;
+            /** @brief @p texture 의 칸 번호입니다. 없으면 빈 칸에 넣는다. 칸이 다 찼으면 비어 있고 일괄은 그대로다. */
+            optional<uint32> addTexture( const CanvasTextureRef& texture );
+        };
+
+        vector<CanvasQuad> _listQuad{};
+        vector<Batch>      _listBatch{};
+        float2             _targetSize{}; ///< 대상 픽셀 크기(칠하는 쪽이 가위를 대상 안으로 자른다. 0이면 자르지 않는다).
 
         /** @brief 사각형과 일괄을 비웁니다(용량은 남깁니다). */
         void clear();

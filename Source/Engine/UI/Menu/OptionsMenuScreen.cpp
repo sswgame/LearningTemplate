@@ -187,14 +187,14 @@ namespace sw
     {
         if ( _pSettings == nullptr )
             return;
-        const UserSettingsApplyResult result             = _pSettings->applyPending();
-        UISubsystem*                  pUI                = getUISubsystem();
-        const bool                    bOpenConfirmPrompt = result._bAwaitingConfirm && pUI != nullptr && isPromptOpen() == false;
+        const UserSettingsSubsystem::ApplyResult result             = _pSettings->applyPending();
+        UISubsystem*                             pUI                = getUISubsystem();
+        const bool                               bOpenConfirmPrompt = result._bAwaitingConfirm && pUI != nullptr && isPromptOpen() == false;
         if ( bOpenConfirmPrompt )
             _promptScreen = SettingsConfirmScreen::open( *pUI, *_pSettings, pUI->getEngineDefaultAssets()._uiSettingsConfirm.get() );
         if ( result._bNeedsRestart && pUI != nullptr )
         {
-            UINotificationDef notification{};
+            UINotificationSubsystem::Def notification{};
             notification._text     = SW_LOCALIZED_MESSAGE( "Notification", "RestartRequired" ).str();
             notification._duration = Duration::fromSeconds( 6 );
             notification._type     = UINotificationType::Warning;

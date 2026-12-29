@@ -72,7 +72,7 @@ namespace sw
                     if ( binding._data->_elementStride == 0 )
                         gpu._materialCb = binding._proxy->sync( pDevice, binding._data );
                     // 에뮬 백엔드(DX11 · GL · WebGPU)만 배치마다 텍스처 칸을 건다. 인스턴스가 덮어쓴 텍스처는 사본이 이미 얹었다.
-                    gpu._emulatedMaterialTextures = EmulatedMaterialTextureSlots::make( binding._data->_arrTextureSRV, bNativeBindless );
+                    gpu._emulatedMaterialTextures = GPUMeshBatchBinding::EmulatedMaterialTextureSlots::make( binding._data->_arrTextureSRV, bNativeBindless );
                     if ( bCheckIndex == false )
                         continue;
                     for ( uint32 slot = 0; slot < shaderslot::kMaterialTextureCount; ++slot )
@@ -763,7 +763,7 @@ namespace sw
         {
             binding._meshletJob = constant::invalid_index::kUint32;
         }
-        const vector<GPUMeshletDrawJob>& listJob = _meshletCulling.getJobs();
+        const vector<GPUMeshletCulling::DrawJob>& listJob = _meshletCulling.getJobs();
         for ( uint32 jobIndex = 0; jobIndex < static_cast<uint32>( listJob.size() ); ++jobIndex )
         {
             const uint32 batchIndex = listJob[jobIndex]._batchIndex;
@@ -1165,7 +1165,7 @@ namespace sw
         // 원소 stride 는 셰이더 리플렉션이 준 구조버퍼 원소 크기다(게임 스레드가 맞춘 `Material::getElementStride` 를 사본이 싣는다).
         // 그룹은 (셰이더 경로, stride)별이다. 핫 리로드로 그룹 안의 stride 가 바뀌면 가장 큰 것을 쓴다.
         uint32 stride{ 0 };
-        for ( const GPUMaterialElement& entry : group._listEntry )
+        for ( const GPUMaterialGroup::Element& entry : group._listEntry )
         {
             // 레이아웃 오류(오류는 게임 스레드가 남겼다)면 바이트가 비어 stride 에 끼지 않고 원소는 복사되지 않는다. 레거시 MaterialCB 는 stride 0 이지만 바이트가 있다.
             const MaterialRenderSnapshot* pData = entry._binding._data.get();
@@ -1185,9 +1185,9 @@ namespace sw
         if ( stride == 0 )
             return RHISubmitResult::Accepted;
 
-        const uint32            elementCount = static_cast<uint32>( group._listEntry.size() );
-        const uint32            needBytes    = stride * elementCount;
-        GPUMaterialGroupBuffer& gpu          = _mapMaterialGroupBuffer[group._bufferKey];
+        const uint32         elementCount = static_cast<uint32>( group._listEntry.size() );
+        const uint32         needBytes    = stride * elementCount;
+        MaterialGroupBuffer& gpu          = _mapMaterialGroupBuffer[group._bufferKey];
         // 모자랄 때만 두 배로 키운다. 주의: "원소 수 × 2" 를 매번 요구하면 16 개를 넘은 뒤로는 머티리얼이 하나 늘 때마다 다시
         // 만든다(용량 34 < 요구 36 → 36, 다음엔 38 …). stride 가 달라지면 슬롯이 알아서 다시 만든다. 구조버퍼의 stride 는 뷰에 박혀 있어
         // 셰이더 선언과 달라지면 안 된다.

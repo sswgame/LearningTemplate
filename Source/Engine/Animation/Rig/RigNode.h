@@ -46,18 +46,6 @@ namespace sw
     };
 
     /**
-     * @brief 접촉 대상(`RigTargetType::Trace`)의 광선입니다. 방향은 유닛 모델 공간이고, 닿지 않으면 가중치가 `blend_speed`(초당) 로 0 까지 내려간다.
-     * @details 언리얼에서 Control Rig 트레이스로 IK 목표를 만드는 자리를 대상 하나로 둔다 — 어느 IK 노드든 같은 대상 이름으로 접촉점을 받는다.
-     */
-    struct RigTraceDef
-    {
-        float3  _direction{ 0.0f, 0.0f, 1.0f };
-        float32 _distance{ 0.0f };
-        float32 _surfaceOffset{ 0.0f };
-        float32 _blendSpeed{ 0.0f }; ///< 0 이면 닿는 순간 1, 놓는 순간 0 이다.
-    };
-
-    /**
      * @brief 리그 데이터의 대상 하나입니다. 노드는 대상을 이름으로 가리킵니다.
      * @details `_skeletalMesh` 이 있으면 다른 유닛(장비 부품, 다른 캐릭터)의 본이나 소켓이며, 그 유닛이 먼저 평가되도록 의존을 건다(고리면 로드 오류).
      *          `_space` 가 있으면 대상을 프레임 시작에 그 자기 본 기준으로 기록해 두었다가 이번 포즈의 그 본에 다시 적용한다.
@@ -68,6 +56,17 @@ namespace sw
     struct SW_API RigTargetDef
     {
         REFLECT_BODY();
+        /**
+         * @brief 접촉 대상(`RigTargetType::Trace`)의 광선입니다. 방향은 유닛 모델 공간이고, 닿지 않으면 가중치가 `blend_speed`(초당) 로 0 까지 내려간다.
+         * @details 언리얼에서 Control Rig 트레이스로 IK 목표를 만드는 자리를 대상 하나로 둔다 — 어느 IK 노드든 같은 대상 이름으로 접촉점을 받는다.
+         */
+        struct TraceDef
+        {
+            float3  _direction{ 0.0f, 0.0f, 1.0f };
+            float32 _distance{ 0.0f };
+            float32 _surfaceOffset{ 0.0f };
+            float32 _blendSpeed{ 0.0f }; ///< 0 이면 닿는 순간 1, 놓는 순간 0 이다.
+        };
 
         PROPERTY( Name = "name", Required )
         hashed_string _name{};
@@ -84,7 +83,7 @@ namespace sw
         PROPERTY( Name = "point" )
         bool          _bHostPoint{ false };
         BoneTransform _offset{};
-        RigTraceDef   _trace{}; ///< `RigTargetType::Trace` 의 광선(쏘는 본은 `_bone`). `_blendSpeed` 는 `Point` 도 쓴다
+        TraceDef      _trace{}; ///< `RigTargetType::Trace` 의 광선(쏘는 본은 `_bone`). `_blendSpeed` 는 `Point` 도 쓴다
         RigTargetType _type{ RigTargetType::Bone };
 
         /** @brief 다른 유닛 · 오브젝트를 따라가거나 호스트 점이라 호스트가 값을 넣어야 하는 대상인지 반환합니다. */
@@ -116,33 +115,24 @@ namespace sw
         float32 _blendSpeed{ 0.0f };
     };
 
-    /** @brief 호스트가 프레임마다 넣는 바깥 대상 값입니다(유닛 모델 공간). */
-    struct RigTargetValue
-    {
-        RigidTransform   _pose{};
-        optional<uint32> _relativeBone{}; ///< 있으면 `_pose` 가 이 본 기준의 상대 변환이며, 평가할 때 현재 그 본에 적용한다.
-        float32          _weight{ 1.0f }; ///< IK 노드가 애니메이션 끝 본에서 대상으로 섞는 비율이다(`Point` 대상이 켜고 끌 때)
-        uint8            _bValid{ SW_FALSE };
-    };
-
-    /** @brief 땅 질의의 결과입니다(월드). 법선은 기본이 0 이다 — 채우지 않은 답을 평평한 땅으로 여기지 않고 리그가 오류로 버린다(`Rig.GroundNormalMissing`). */
-    struct RigGroundHit
-    {
-        float3 _position{};
-        float3 _normal{}; ///< 닿은 면의 바깥 법선(월드, 단위)
-    };
-
     /** @brief 발 디딤이 쓰는 땅 광선 질의입니다(게임 스레드). 물리 씬을 감싼 쪽이 구현합니다. */
     class IRigGroundQuery
     {
     public:
+        /** @brief 땅 질의의 결과입니다(월드). 법선은 기본이 0 이다 — 채우지 않은 답을 평평한 땅으로 여기지 않고 리그가 오류로 버린다(`Rig.GroundNormalMissing`). */
+        struct Hit
+        {
+            float3 _position{};
+            float3 _normal{}; ///< 닿은 면의 바깥 법선(월드, 단위)
+        };
+
         IRigGroundQuery()                                    = default;
         virtual ~IRigGroundQuery()                           = default;
         IRigGroundQuery( const IRigGroundQuery& )            = delete;
         IRigGroundQuery& operator=( const IRigGroundQuery& ) = delete;
 
         /** @brief 월드 광선을 쏘아 처음 닿은 땅입니다. 없으면 false 입니다. */
-        virtual bool raycastGround( const float3& origin, const float3& direction, float32 maxDistance, RigGroundHit& outHit ) const = 0;
+        virtual bool raycastGround( const float3& origin, const float3& direction, float32 maxDistance, Hit& outHit ) const = 0;
     };
 
     /** @brief 노드 가중치를 움직이는 클립 커브 값입니다(애니메이터가 구현). */

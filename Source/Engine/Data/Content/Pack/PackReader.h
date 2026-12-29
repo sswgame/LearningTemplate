@@ -55,6 +55,21 @@ namespace sw
     class SW_API PackReader
     {
     public:
+        /**
+         * @struct FileEntry
+         * @brief 항목 하나의 조회 결과(`PackReader::tryGetFileEntry`)입니다. 리더는 디스크 FAT 을 그대로 들고, 경로는 조회할 때 스트링 풀에서 복사합니다.
+         */
+        struct FileEntry
+        {
+            uint64           _pathHash{ 0 };
+            uint64           _dataOffset{ 0 };
+            uint32           _compressedSize{ 0 };
+            uint32           _uncompressedSize{ 0 };
+            uint32           _firstBlock{ 0 };
+            PackEntryStorage _storage{ PackEntryStorage::Blocks };
+            string           _relativePath; ///< 스트링 풀에서 읽은 팩 안 경로(해시가 `_pathHash` 와 맞는 것을 열 때 확인했다)
+        };
+
         PackReader();
         ~PackReader();
 
@@ -110,8 +125,8 @@ namespace sw
         bool hasFile( string_view relativePath ) const;
 
         /** @brief 파일 항목의 메타데이터를 찾습니다(경로는 스트링 풀에서 복사한다). */
-        bool tryGetFileEntry( uint64 pathHash, PackFileEntry& outEntry ) const;
-        bool tryGetFileEntry( string_view relativePath, PackFileEntry& outEntry ) const;
+        bool tryGetFileEntry( uint64 pathHash, FileEntry& outEntry ) const;
+        bool tryGetFileEntry( string_view relativePath, FileEntry& outEntry ) const;
 
         /**
          * @brief @p folder 바로 아래 항목(하위 폴더 안은 빼고)의 팩 안 경로를 @p outListPath 뒤에 덧붙입니다. 폴더 비교는 대소문자를 가리지 않습니다.

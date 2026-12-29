@@ -125,13 +125,13 @@ namespace sw
                 VectorUtil::sort<SortStability::Stable>( listOrder, Internal::isHigherPriority );
 
                 // 칸 크기는 화면 크기로 — 카메라가 없으면 가장 큰 칸을 원한다(넘치면 할당기가 고루 줄인다).
-                vector<LocalShadowRequest>& listRequest = scratch._listRequest;
+                vector<LocalShadowAtlas::Request>& listRequest = scratch._listRequest;
                 listRequest.clear();
                 for ( const LocalShadowAtlas::PriorityEntry& entry : listOrder )
                 {
                     const bool   bPoint  = inoutListLight[entry._light._lightIndex].getLightType() == shaderslot::kLightTypePoint;
                     const uint32 desired = pPriorityViewProj != nullptr ? computeLocalShadowDesiredSize( entry._priority, *pPriorityViewProj, atlasResolution ) : atlasResolution;
-                    listRequest.push_back( LocalShadowRequest{ entry._light._lightID, bPoint ? shaderslot::kPointShadowFaceCount : 1u, desired } );
+                    listRequest.push_back( LocalShadowAtlas::Request{ entry._light._lightID, bPoint ? shaderslot::kPointShadowFaceCount : 1u, desired } );
                 }
                 inoutLocalAtlas.rebuild( atlasResolution, renderConfig._shadowLocalMinTileResolution, listRequest );
 
@@ -214,7 +214,7 @@ namespace sw
             }
 
             /** @brief 방향광 투영 하나를 뷰 그림자 값으로 옮깁니다. 캐스케이드 타일은 그 방향광의 조명 채널 @p lightingChannels 로 캐스터를 거른다. 컬링 절두체는 투영의 빛 공간 상자에 @p listLocalBound 를 더한 것입니다. */
-            static ViewShadowData makeViewShadow( const DirectionalShadowProjection& projection, uint32 lightingChannels, const ShadowAtlasLayout& layout, const vector<float4>& listLocalBound )
+            static ViewShadowData makeViewShadow( const DirectionalShadowProjection& projection, uint32 lightingChannels, const FrameShadowData::AtlasLayout& layout, const vector<float4>& listLocalBound )
             {
                 ViewShadowData data{};
                 data._lightViewProj            = projection._viewProj;
@@ -237,15 +237,15 @@ namespace sw
         };
     } // namespace
 
-    ShadowAtlasLayout ShadowAtlasLayout::make( uint32 atlasResolution, uint32 cascadeCount )
+    FrameShadowData::AtlasLayout FrameShadowData::AtlasLayout::make( uint32 atlasResolution, uint32 cascadeCount )
     {
-        ShadowAtlasLayout layout{};
+        AtlasLayout layout{};
         layout._atlasResolution = MathUtil::max( atlasResolution, 4u );
         layout._cascadeCount    = MathUtil::clamp( cascadeCount, 1u, shaderslot::kShadowCascadeMax );
         return layout;
     }
 
-    ShadowAtlasCell ShadowAtlasLayout::getCascadeCell( uint32 cascadeIndex ) const
+    ShadowAtlasCell FrameShadowData::AtlasLayout::getCascadeCell( uint32 cascadeIndex ) const
     {
         const uint32 tile = getCascadeTileResolution();
         if ( _cascadeCount <= 1 )
@@ -253,7 +253,7 @@ namespace sw
         return ShadowAtlasCell{ ( cascadeIndex & 1u ) * tile, ( cascadeIndex >> 1u ) * tile, tile };
     }
 
-    void LocalShadowAtlas::rebuild( uint32 atlasResolution, uint32 minTileResolution, const vector<LocalShadowRequest>& listRequest )
+    void LocalShadowAtlas::rebuild( uint32 atlasResolution, uint32 minTileResolution, const vector<Request>& listRequest )
     {
         const uint32 resolution = MathUtil::max( atlasResolution, 4u );
         const uint32 maxTile    = resolution / 2u;
@@ -321,7 +321,7 @@ namespace sw
         }
     }
 
-    bool LocalShadowAtlas::place( const vector<LocalShadowRequest>& listRequest, bool bKeep )
+    bool LocalShadowAtlas::place( const vector<Request>& listRequest, bool bKeep )
     {
         const size_t requestCount = listRequest.size();
         _listFirstCell.assign( requestCount, kNotPlaced );
@@ -344,9 +344,9 @@ namespace sw
         {
             for ( size_t requestIndex = 0; requestIndex < requestCount; ++requestIndex )
             {
-                const LocalShadowRequest& request = listRequest[requestIndex];
-                const uint32              units   = _listSize[requestIndex] / _unit;
-                bool                      bKept   = true;
+                const Request& request = listRequest[requestIndex];
+                const uint32   units   = _listSize[requestIndex] / _unit;
+                bool           bKept   = true;
                 for ( uint32 faceIndex = 0; faceIndex < request._faceCount && bKept; ++faceIndex )
                 {
                     const auto it = _mapLastCell.find( makeTileKey( request._lightID, faceIndex ) );
@@ -379,9 +379,9 @@ namespace sw
         {
             if ( _listFirstCell[requestIndex] != kNotPlaced )
                 continue;
-            const LocalShadowRequest& request     = listRequest[requestIndex];
-            const uint32              units       = _listSize[requestIndex] / _unit;
-            uint32                    placedFaces = 0;
+            const Request& request     = listRequest[requestIndex];
+            const uint32   units       = _listSize[requestIndex] / _unit;
+            uint32         placedFaces = 0;
             for ( ; placedFaces < request._faceCount; ++placedFaces )
             {
                 bool bFound = false;
@@ -451,13 +451,13 @@ namespace sw
         return radius / MathUtil::max( clip._w, MathUtil::max( radius * kLocalPriorityMinDepthFraction, MathUtil::kEpsilon ) );
     }
 
-    ViewShadowData FrameShadowData::makeUnshadowedView( const ShadowAtlasLayout& layout )
+    ViewShadowData FrameShadowData::makeUnshadowedView( const AtlasLayout& layout )
     {
         // 행렬은 기본값으로 둔다 — 그림자를 받는 방향광(`params.x`)이 없으므로 셰이더는 이 볼륨을 읽지 않는다. 캐스케이드 하나 · 깊이 끝 무한이라 고르기만 성립한다.
         ViewShadowData data           = ViewShadowData{};
         data._cascadeCount            = 1;
-        data._cascadeLayout           = float4{ 1.0f, layout.getCascadeTileScale(), kCascadeBlendFraction, DirectionalShadowCascade::kUnboundedDepth };
-        data._arrCascade[0]           = float4{ 1.0f, 0.0f, 0.0f, DirectionalShadowCascade::kUnboundedDepth };
+        data._cascadeLayout           = float4{ 1.0f, layout.getCascadeTileScale(), kCascadeBlendFraction, DirectionalShadowProjection::Cascade::kUnboundedDepth };
+        data._arrCascade[0]           = float4{ 1.0f, 0.0f, 0.0f, DirectionalShadowProjection::Cascade::kUnboundedDepth };
         data._arrCascadeTile[0]._cell = layout.getCascadeCell( 0 );
         data._bValid                  = SW_TRUE;
         return data;
@@ -519,7 +519,7 @@ namespace sw
         outFrame.clear();
         populateContactShadows( inoutListLight, outFrame );
         const uint32 cascadeCount = pShadowLight != nullptr ? pShadowLight->getShadowCascadeCount() : 1u;
-        outFrame._layout          = ShadowAtlasLayout::make( atlasResolution, cascadeCount );
+        outFrame._layout          = AtlasLayout::make( atlasResolution, cascadeCount );
         FrameShadowDataInternal::populateLocalShadows( outFrame._layout.getAtlasResolution(), pMainViewProj, renderConfig, listShadowLight, inoutLocalAtlas, inoutListLight, outFrame );
 
         if ( pShadowLight != nullptr )

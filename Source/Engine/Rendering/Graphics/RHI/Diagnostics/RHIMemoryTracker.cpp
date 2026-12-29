@@ -215,7 +215,7 @@ namespace sw
             entryIt->second._label = string{ label };
     }
 
-    void RHIMemoryTracker::collectResources( vector<RHIMemoryResourceEntry>& outListEntry ) const
+    void RHIMemoryTracker::collectResources( vector<ResourceEntry>& outListEntry ) const
     {
         outListEntry.clear();
         ScopedLock<mutex> lock{ _mutex };
@@ -229,12 +229,12 @@ namespace sw
         {
             for ( const auto& [id, entry] : _arrMapIDToEntry[spaceIndex] )
             {
-                RHIMemoryResourceEntry& outValue = outListEntry.emplace_back();
-                outValue._key                    = RHIMemoryKey{ id, static_cast<RHIMemoryKeySpace>( spaceIndex ) };
-                outValue._type                   = entry._type;
-                outValue._bytes                  = entry._bytes;
-                outValue._shape                  = entry._shape;
-                outValue._label                  = entry._label;
+                ResourceEntry& outValue = outListEntry.emplace_back();
+                outValue._key           = RHIMemoryKey{ id, static_cast<RHIMemoryKeySpace>( spaceIndex ) };
+                outValue._type          = entry._type;
+                outValue._bytes         = entry._bytes;
+                outValue._shape         = entry._shape;
+                outValue._label         = entry._label;
             }
         }
     }

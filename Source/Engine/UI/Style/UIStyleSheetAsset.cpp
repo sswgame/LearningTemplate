@@ -116,7 +116,7 @@ namespace sw
                     {
                         UIStyleRule clone = rule;
                         bool        bUses{ false };
-                        for ( UIStyleSelectorPart& part : clone._selector._listPart )
+                        for ( UIStyleRule::Selector::Part& part : clone._selector._listPart )
                         {
                             for ( hashed_string& className : part._listClass )
                             {
@@ -270,7 +270,7 @@ namespace sw
             }
 
             /** @brief 복합 선택자 하나를 읽습니다. */
-            [[nodiscard]] static expected<void> parsePart( string_view text, UIStyleSelectorPart& outPart, uint32& inoutSpecificity )
+            [[nodiscard]] static expected<void> parsePart( string_view text, UIStyleRule::Selector::Part& outPart, uint32& inoutSpecificity )
             {
                 TextCursor cursor{ text };
                 if ( CharUtil::isAlpha( cursor.peek() ) )
@@ -285,7 +285,7 @@ namespace sw
                     const string_view identifier   = readIdentifier( cursor );
                     const bool        bKnownMarker = marker == '.' || marker == '#' || marker == ':';
                     if ( identifier.empty() || bKnownMarker == false )
-                        return unexpected( Error{ ErrorType::InvalidArgument, "a selector has unsupported syntax", text } );
+                        return unexpected( Error{ Error::Type::InvalidArgument, "a selector has unsupported syntax", text } );
                     if ( marker == '.' )
                     {
                         outPart._listClass.push_back( hashed_string( identifier ) );
@@ -294,7 +294,7 @@ namespace sw
                     else if ( marker == '#' )
                     {
                         if ( outPart._name.empty() == false )
-                            return unexpected( Error{ ErrorType::InvalidArgument, "a selector has two names", text } );
+                            return unexpected( Error{ Error::Type::InvalidArgument, "a selector has two names", text } );
                         outPart._name = hashed_string( identifier );
                         inoutSpecificity += 1u << kNameShift;
                     }
@@ -307,7 +307,7 @@ namespace sw
                                 state = static_cast<UIStyleState>( BitUtil::bit( index ) );
                         }
                         if ( state == UIStyleState::None )
-                            return unexpected( Error{ ErrorType::NotFound, "a selector has an unknown state", text }.appendDetail( " :" ).appendDetail( identifier ) );
+                            return unexpected( Error{ Error::Type::NotFound, "a selector has an unknown state", text }.appendDetail( " :" ).appendDetail( identifier ) );
                         outPart._stateMask |= state;
                         inoutSpecificity += 1u << kClassShift;
                     }
@@ -330,25 +330,25 @@ namespace sw
             }
 
             /** @brief 선택자 문자열을 읽습니다. 모르는 문법이나 상태 이름이면 그 이유입니다. */
-            static expected<void> parse( string_view text, UIStyleSelector& outSelector )
+            static expected<void> parse( string_view text, UIStyleRule::Selector& outSelector )
             {
-                outSelector = UIStyleSelector{};
+                outSelector = UIStyleRule::Selector{};
                 for ( const string_view token : StringUtil::split( text, " ", StringUtil::kSplitDropEmpty ) )
                 {
-                    UIStyleSelectorPart part{};
-                    expected<void>      parsed = UIStyleSheetAssetInternal::parsePart( token, part, outSelector._specificity );
+                    UIStyleRule::Selector::Part part{};
+                    expected<void>              parsed = UIStyleSheetAssetInternal::parsePart( token, part, outSelector._specificity );
                     if ( parsed.has_value() == false )
                         return parsed;
                     outSelector._listPart.push_back( std::move( part ) );
                 }
                 if ( outSelector._listPart.empty() )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "selector is empty" } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "selector is empty" } );
                 return {};
             }
         };
     } // namespace
 
-    bool UIStyleSelector::matchesPart( const UIStyleSelectorPart& part, const Widget& widget, bool bNavigationMode )
+    bool UIStyleRule::Selector::matchesPart( const Part& part, const Widget& widget, bool bNavigationMode )
     {
         if ( part._typeName.empty() == false )
         {
@@ -371,14 +371,14 @@ namespace sw
         return EnumUtil::hasFlag( states, part._stateMask );
     }
 
-    bool UIStyleSelector::matches( const Widget& widget, bool bNavigationMode ) const
+    bool UIStyleRule::Selector::matches( const Widget& widget, bool bNavigationMode ) const
     {
         if ( _listPart.empty() || matchesPart( _listPart.back(), widget, bNavigationMode ) == false )
             return false;
         const Widget* pAncestor = widget.getParent();
         for ( size_t index = _listPart.size() - 1; index > 0; --index )
         {
-            const UIStyleSelectorPart& part = _listPart[index - 1];
+            const Part& part = _listPart[index - 1];
             while ( pAncestor != nullptr && matchesPart( part, *pAncestor, bNavigationMode ) == false )
             {
                 pAncestor = pAncestor->getParent();
@@ -398,7 +398,7 @@ namespace sw
         XMLDocument document;
         // 부모(`_base`)는 데이터 읽기가 펼친다 — 규칙은 `Content/engine/resource/settings/data_catalog_inheritance.xml` 한 줄이고 합치기 코드는 여기 없다.
         if ( document.parseComposed( text, path, composeContext ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the UI style sheet is not well-formed XML", document.getLastError() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the UI style sheet is not well-formed XML", document.getLastError() } );
         Internal::ParseContext context{
             { XMLSourceText{ path, document.getSourceText() }, Internal::kLogID }, // 부모를 합친 글이면 원문이 비어 줄을 적지 않는다
             {},
@@ -406,7 +406,7 @@ namespace sw
         };
         const XMLNode root = document.getRoot();
         if ( root.isValid() == false || root.isNamed( UIStyleSheetAsset::kRootElementName ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the UI style sheet is invalid", XMLDocument::makeSourceError( path, 1, "the root element must be <UIStyleSheet>" ) } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the UI style sheet is invalid", XMLDocument::makeSourceError( path, 1, "the root element must be <UIStyleSheet>" ) } );
         ValidationContext issues;
         (void)context.validateSchemaVersion( issues, root, UIStyleSheetAsset::kVersion );
 
@@ -419,7 +419,7 @@ namespace sw
         };
         XMLElementReadResult::readChildrenInTableOrder( context, root, issues, kArrElement, context._source ).relayTo( issues );
         if ( issues.hasError() )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the UI style sheet is invalid", issues.joinMessages() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the UI style sheet is invalid", issues.joinMessages() } );
         outSheet = std::move( sheet );
         return {};
     }

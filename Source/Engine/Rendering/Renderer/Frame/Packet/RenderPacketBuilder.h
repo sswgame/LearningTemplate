@@ -2,17 +2,18 @@
  * @file RenderPacketBuilder.h
  * @brief 게임 스레드가 프레임마다 렌더 스레드에 넘길 패킷(`RenderFramePacket`)을 채웁니다. `Engine` 의 값 멤버입니다.
  * @details 패킷 저장소와 GPU 업로드 큐를 갖고, 채우기는 협력 객체가 나눠 맡습니다: 활성 씬 내용(`RenderPacketSceneCollector`), 주 시점과 추가 뷰(`RenderPacketViewSetup`),
- *          미리보기 씬(`RenderPacketScenePreviews`), 화면 2D(`populateCanvas`). 기동 단계 `FrameRenderer` 가 생성하고 종료합니다.
+ *          미리보기 씬(`RenderPacketBuilder::ScenePreviews`), 화면 2D(`populateCanvas`). 기동 단계 `FrameRenderer` 가 생성하고 종료합니다.
  *          렌더 스레드는 씬을 보지 못하므로(패킷이 유일한 통로) 씬에서 읽을 것은 모두 여기서 패킷에 담습니다.
  *          부르는 순서(패킷 열기 → 관찰자 → 씬과 뷰 → 캔버스 → 제출)는 `Engine::update` 의 호출 코드에서 볼 수 있습니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Base/SceneKey.h"
 #include "Engine/Rendering/Renderer/Frame/Packet/RenderPacketSceneCollector.h"
-#include "Engine/Rendering/Renderer/Frame/Packet/RenderPacketScenePreviews.h"
 #include "Engine/Rendering/Renderer/Frame/Packet/RenderPacketViewSetup.h"
 
 namespace sw
@@ -84,7 +85,7 @@ namespace sw
          */
         void resolveMarkerInstanceSlots( RenderFramePacket& packet, const UISubsystem* pUISystem, const Scene* pActiveScene ) const;
         /**
-         * @brief 호스트가 요청한 미리보기 씬 뷰(`FrameViewports::_arrPreviewView`)마다 미리보기 패킷을 하나씩 채워 @p packet 에 붙입니다(`RenderPacketScenePreviews::populate`).
+         * @brief 호스트가 요청한 미리보기 씬 뷰(`FrameViewports::_arrPreviewView`)마다 미리보기 패킷을 하나씩 채워 @p packet 에 붙입니다(`ScenePreviews::populate`).
          * @details 씬마다 스냅샷 빌더를 따로 둔다(빌더의 재구축 판단 캐시가 씬별이기 때문이다). 요청이 끊긴 씬의 빌더는 이 프레임에 해제한다.
          *          미리보기 패킷에는 주 광원, 라이트, 그림자, 카메라, 씬 스냅샷만 싣는다. 추가 뷰, 캔버스, 스크린샷은 주 패킷에만 있다.
          * @param sceneManager 씬 키로 씬을 찾는 곳입니다(`SceneSubsystem::findPreviewScene`). 없는 키는 건너뜁니다.
@@ -92,6 +93,52 @@ namespace sw
         void populateScenePreviews( RenderFramePacket& packet, const FrameViewports& views, const SceneSubsystem& sceneManager );
 
     private:
+        /**
+         * @class ScenePreviews
+         * @brief 미리보기 씬마다의 GT 쪽 스냅샷 빌더와 미리보기 패킷 채우기입니다. 요청이 끊긴 씬의 빌더는 그 프레임에 해제합니다.
+         * @details `RenderPacketBuilder` 가 값으로 소유합니다. 씬마다 씬 채우기(`RenderPacketSceneCollector`, 주 화면과 같은 객체)를 따로 둔다(스냅샷 빌더의 재구축 판단 캐시가 씬별이다) —
+         *          언리얼 에디터 미리보기 씬(`FPreviewScene`)이 자기 `FScene` 을 갖는 것과 같다.
+         */
+        class SW_API ScenePreviews
+        {
+        public:
+            ScenePreviews();
+            ~ScenePreviews();
+
+            ScenePreviews( const ScenePreviews& )            = delete;
+            ScenePreviews& operator=( const ScenePreviews& ) = delete;
+
+            /** @brief 씬 채우기를 만들 디바이스를 정합니다(배치 합치기 등 디바이스에 매인 설정 — 주 화면과 같은 규칙). 있는 채우기도 다시 맞춘다. */
+            void initialize( IRHIDevice& device );
+            /** @brief 씬 채우기를 모두 내립니다 — 머티리얼 · 인스턴스 소유를 놓으므로 디바이스가 살아 있을 때 부릅니다. */
+            void clear();
+
+            /**
+             * @brief 호스트가 요청한 미리보기 씬 뷰(`FrameViewports::_arrPreviewView`)마다 미리보기 패킷을 하나씩 채워 @p packet 에 붙입니다.
+             * @details 미리보기 패킷에는 씬 하나의 채우기(`RenderPacketSceneCollector::fillSceneView` — 주 광원, 라이트, 그림자, 카메라, 씬 스냅샷)만 싣는다. 추가 뷰, 캔버스, 스크린샷은 주 패킷에만 있다.
+             *          사라진 씬(매니저가 더는 찾지 못한다)의 채우기는 내리고 그 키를 `RenderFramePacketDeltas::_listRetiredSceneKey` 에 싣는다 — 요청만 끊긴 씬(창을 가렸다)은 남긴다.
+             * @param sceneManager 씬 키로 씬을 찾는 곳입니다(`SceneSubsystem::findPreviewScene`). 없는 키는 건너뜁니다.
+             * @param pUploadQueue GPU 업로드 요청을 받을 큐입니다(없으면 요청하지 않는다).
+             */
+            void populate( RenderFramePacket& packet, const FrameViewports& views, const SceneSubsystem& sceneManager, GPUUploadQueue* pUploadQueue );
+
+        private:
+            /** @brief 미리보기 씬 하나의 채우기입니다. 씬 키로 찾습니다. */
+            struct ScenePreviewEntry
+            {
+                unique_ptr<RenderPacketSceneCollector> _collector;
+                SceneKey                               _sceneKey{};
+            };
+            /** @brief 씬 키의 항목을 찾고, 없으면 만듭니다. */
+            ScenePreviewEntry& getOrCreateEntry( SceneKey sceneKey );
+
+        private:
+            /** @brief 미리보기 씬마다의 채우기입니다. 요청이 끊긴 씬의 것은 해제합니다. */
+            vector<ScenePreviewEntry> _listEntry;
+            /** @brief 새 채우기를 맞출 디바이스입니다(`initialize`). 없으면 미리보기를 채우지 않는다. */
+            IRHIDevice* _pDevice;
+        };
+
         /**
          * @brief GT 가 프레임마다 채우는 패킷입니다. 링의 슬롯과 바꿔 가며 돕니다(`RenderThread::submit`).
          * @details 링에서 돌아온 저장소를 그대로 다시 채웁니다(지역 변수로 두면 스냅샷의 배치와 그룹 목록, 라이트 목록이
@@ -102,6 +149,6 @@ namespace sw
         unique_ptr<GPUUploadQueue> _gpuUploadQueue;
         RenderPacketSceneCollector _scene;    ///< 활성 씬의 스냅샷 빌더와 라이트 · 그림자 · LOD 뷰 채우기
         RenderPacketViewSetup      _views;    ///< 주 시점 카메라 · 자동 렌더 배율 · 추가 뷰 일정
-        RenderPacketScenePreviews  _previews; ///< 미리보기 씬마다의 스냅샷 빌더
+        ScenePreviews              _previews; ///< 미리보기 씬마다의 스냅샷 빌더
     };
 } // namespace sw

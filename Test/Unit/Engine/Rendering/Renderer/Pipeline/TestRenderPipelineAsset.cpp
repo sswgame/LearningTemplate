@@ -1559,9 +1559,9 @@ SW_TEST_CASE( RenderPipelineAssetTest, ComputeExecutionComesFromTheTypeTable )
 SW_TEST_CASE( RenderPipelineAssetTest, PassShaderStagesComeFromOneFunction )
 {
     const EngineDefaultAssets&   assets = engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>();
-    const RenderPassShaderStages shadow = RenderPassTypeInfo::enumerateShaderStages( "Shadow", nullptr, {}, assets );
+    const RenderPassTypeInfo::ShaderStages shadow = RenderPassTypeInfo::enumerateShaderStages( "Shadow", nullptr, {}, assets );
     SW_EXPECT_TRUE( shadow.hasStage( ShaderStage::Vertex ) && shadow.hasStage( ShaderStage::Pixel ) == false ); // 컬러 출력이 없다
-    const RenderPassShaderStages cull = RenderPassTypeInfo::enumerateShaderStages( "GPUCull", nullptr, {}, assets );
+    const RenderPassTypeInfo::ShaderStages cull = RenderPassTypeInfo::enumerateShaderStages( "GPUCull", nullptr, {}, assets );
     SW_REQUIRE_EQUAL( size_t{ 1 }, cull._listStage.size() );
     SW_EXPECT_TRUE( cull._listStage[0]._stage == ShaderStage::Compute );
     SW_EXPECT_EQUAL( string( "CSMain" ), cull._listStage[0]._entryPoint );
@@ -1570,14 +1570,14 @@ SW_TEST_CASE( RenderPipelineAssetTest, PassShaderStagesComeFromOneFunction )
     SW_REQUIRE_TRUE( deferred.load( AssetID{ "engine/pipelines/deferred/deferred_pipeline.xml" }, SerializeFormat::XML ) );
     const RenderGraphPassDesc* pLighting = deferred.findUniquePass( "Lighting" );
     SW_REQUIRE_TRUE( pLighting != nullptr );
-    const RenderPassShaderStages lighting = RenderPassTypeInfo::enumerateShaderStages( "Lighting", pLighting, deferred.getDesc()._listAttachment, assets );
+    const RenderPassTypeInfo::ShaderStages lighting = RenderPassTypeInfo::enumerateShaderStages( "Lighting", pLighting, deferred.getDesc()._listAttachment, assets );
     SW_EXPECT_TRUE( lighting.hasStage( ShaderStage::Vertex ) && lighting.hasStage( ShaderStage::Pixel ) );
     SW_EXPECT_FALSE( lighting._computeImplementation.has_value() );
 
     RenderGraphPassDesc downsample;
     downsample._type                   = "BloomDownsample";
     downsample._implementation         = RenderPassExecutionMode::Compute;
-    const RenderPassShaderStages bloom = RenderPassTypeInfo::enumerateShaderStages( "BloomDownsample", &downsample, {}, assets );
+    const RenderPassTypeInfo::ShaderStages bloom = RenderPassTypeInfo::enumerateShaderStages( "BloomDownsample", &downsample, {}, assets );
     SW_REQUIRE_TRUE( bloom._computeImplementation.has_value() );
     SW_EXPECT_TRUE( VectorUtil::contains( bloom._computeImplementation->_listDefine, string( kPassComputeImplementationDefine ) ) );
     SW_EXPECT_TRUE( bloom.hasStage( ShaderStage::Pixel ) ); // 에뮬 백엔드가 쓰는 픽셀 구현도 함께 나온다(출력 선언이 없으면 표의 RT 수)

@@ -64,17 +64,6 @@ namespace sw
     class TaskSubsystem;
 
     /**
-     * @brief 이번 프레임의 주 광원 값입니다(`g_KeyLightDirIntensity` · `g_KeyLightColor`). 패킷이 값을 실어 오면 그 값을, 아니면 빛 없음을 씁니다.
-     * @details 방향, 색, 세기, 앰비언트는 씬의 주 광원에서 온다. 기본값은 "주 광원 없음" 이다. 세기와 색과 앰비언트가 0 이라 그 씬은 어둡게 그려진다.
-     *          방향은 단위 벡터로 둔다. 셰이더가 정규화하기 때문이다(water.hlsl 반사).
-     */
-    struct FrameLightState
-    {
-        float4 _dirIntensity{ 0.0f, -1.0f, 0.0f, 0.0f };
-        float4 _colorAmbient{ 0.0f, 0.0f, 0.0f, 0.0f };
-    };
-
-    /**
      * @brief 이번 프레임의 하늘을 셰이더 상수 모양으로 둔 것입니다(`g_SkyZenith` · `g_SkyHorizon` · `g_SkyGround`, 배치는 `SkyGradient` 머리 주석).
      * @details 씬에 하늘이 없으면 `FrameRenderState::_bHasFrameSky` 가 0 이고 스카이 패스가 그리지 않는다 — 배경은 SceneColor 클리어 색이다(기본 하늘로 대신 칠하지 않는다).
      */
@@ -136,6 +125,17 @@ namespace sw
      */
     struct FrameRenderState
     {
+        /**
+         * @brief 이번 프레임의 주 광원 값입니다(`g_KeyLightDirIntensity` · `g_KeyLightColor`). 패킷이 값을 실어 오면 그 값을, 아니면 빛 없음을 씁니다.
+         * @details 방향, 색, 세기, 앰비언트는 씬의 주 광원에서 온다. 기본값은 "주 광원 없음" 이다. 세기와 색과 앰비언트가 0 이라 그 씬은 어둡게 그려진다.
+         *          방향은 단위 벡터로 둔다. 셰이더가 정규화하기 때문이다(water.hlsl 반사).
+         */
+        struct LightState
+        {
+            float4 _dirIntensity{ 0.0f, -1.0f, 0.0f, 0.0f };
+            float4 _colorAmbient{ 0.0f, 0.0f, 0.0f, 0.0f };
+        };
+
         /**
          * @brief 이번 프레임의 렌더 설정 사본입니다(게임 스레드가 뜬 `RenderFramePacket::_settings`). 렌더러 · 패스 실행 · 기록 워커는 전역 변수 대신 이것을 읽는다.
          * @details 패킷을 받을 때(`FrameRenderer::executePacket`) 바뀌고 기록 중에는 그대로라 한 프레임의 패스가 모두 같은 값을 본다. 기동 · 화면 밖 렌더러는 기동 때 받은 사본이다.
@@ -362,7 +362,7 @@ namespace sw
         RHITextureHandle _outputRenderTarget{ 0 }; ///< 주 출력 RT(에디터 게임 뷰). 0 이면 백버퍼
         hashed_string    _extractedAttachment{};   ///< 이번 프레임 그래프 뒤에 읽을 첨부(패킷의 `_extractedAttachment`) — 마지막 쓰기를 버리지 않는다(`FrameRecorder::isAttachmentExtracted`)
         float4           _clearColor{ 0.12f, 0.15f, 0.18f, 1.0f };
-        FrameLightState  _frameLight{}; ///< float4 둘(32바이트)이다.
+        LightState       _frameLight{}; ///< float4 둘(32바이트)이다.
         FrameSkyState    _frameSky{};   ///< `_bHasFrameSky` 가 0 이면 쓰지 않는다.
         /// @brief 주 출력(백버퍼, 게임 뷰 RT)의 크기입니다. 주 시점의 풀은 이 크기 × 사각형 × 해상도 배율이고, 화면 사각형 뷰와 Present 캡처는 이 크기를 씁니다.
         uint32 _outputWidth{ 0 };

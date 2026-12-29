@@ -4,20 +4,22 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Platform/Input/Core/InputKeyTable.h"
-#include "Engine/Platform/Window/Android/AndroidInputView.h"
 #include "Engine/Platform/Window/Android/AndroidJNIString.h"
 #include "Engine/Platform/Window/Android/ScopedAndroidJNI.h"
 #include "Engine/Platform/Window/WindowPlatform.h"
 
 #include <android/configuration.h>
 #include <android/input.h>
+#include <android/looper.h>
 #include <android/native_activity.h>
 #include <android/native_window.h>
+#include <android/sensor.h>
 #include <android_native_app_glue.h>
 #include <jni.h>
 
@@ -43,13 +45,13 @@ namespace sw
             static bool readGamepadDeviceIDs( vector<int32>& outListID )
             {
                 outListID.clear();
-                const ScopedAndroidJNI      jni;
-                const AndroidJNIClassTable& table      = ScopedAndroidJNI::getClassTable();
-                const jclass                deviceC    = table._inputDevice;
-                const jmethodID             getDevice  = table._inputDeviceGetDevice;
-                const jmethodID             getSources = table._inputDeviceGetSources;
-                const jintArray             arrID      = static_cast<jintArray>( jni.callStaticObject( deviceC, table._inputDeviceGetDeviceIds ) );
-                const bool                  bNoMethods = getDevice == nullptr || getSources == nullptr;
+                const ScopedAndroidJNI              jni;
+                const ScopedAndroidJNI::ClassTable& table      = ScopedAndroidJNI::getClassTable();
+                const jclass                        deviceC    = table._inputDevice;
+                const jmethodID                     getDevice  = table._inputDeviceGetDevice;
+                const jmethodID                     getSources = table._inputDeviceGetSources;
+                const jintArray                     arrID      = static_cast<jintArray>( jni.callStaticObject( deviceC, table._inputDeviceGetDeviceIds ) );
+                const bool                          bNoMethods = getDevice == nullptr || getSources == nullptr;
                 if ( arrID == nullptr || bNoMethods )
                     return false;
                 JNIEnv* const pEnv  = jni.getEnv();
@@ -78,26 +80,26 @@ namespace sw
              */
             static uint32 readKeyUnicode( AInputEvent* pEvent )
             {
-                const ScopedAndroidJNI      jni;
-                const AndroidJNIClassTable& table            = ScopedAndroidJNI::getClassTable();
-                const int32                 metaState        = AKeyEvent_getMetaState( pEvent );
-                const jobject               keyEvent         = jni.newObject( table._keyEvent, table._keyEventConstruct, static_cast<jlong>( AKeyEvent_getDownTime( pEvent ) / constant::time::kNanosecondsPerMillisecond ),
-                                                                              static_cast<jlong>( AKeyEvent_getEventTime( pEvent ) / constant::time::kNanosecondsPerMillisecond ), AKeyEvent_getAction( pEvent ),
-                                                                              AKeyEvent_getKeyCode( pEvent ), AKeyEvent_getRepeatCount( pEvent ), metaState, AInputEvent_getDeviceId( pEvent ),
-                                                                              AKeyEvent_getScanCode( pEvent ), AKeyEvent_getFlags( pEvent ), AInputEvent_getSource( pEvent ) );
-                const optional<jint>        unicode          = jni.callInt( keyEvent, table._keyEventGetUnicodeChar, metaState );
-                constexpr uint32            kCombiningAccent = 0x80000000u; // KeyCharacterMap.COMBINING_ACCENT
-                const uint32                codepoint        = unicode.has_value() ? static_cast<uint32>( *unicode ) : 0u;
+                const ScopedAndroidJNI              jni;
+                const ScopedAndroidJNI::ClassTable& table            = ScopedAndroidJNI::getClassTable();
+                const int32                         metaState        = AKeyEvent_getMetaState( pEvent );
+                const jobject                       keyEvent         = jni.newObject( table._keyEvent, table._keyEventConstruct, static_cast<jlong>( AKeyEvent_getDownTime( pEvent ) / constant::time::kNanosecondsPerMillisecond ),
+                                                                                      static_cast<jlong>( AKeyEvent_getEventTime( pEvent ) / constant::time::kNanosecondsPerMillisecond ), AKeyEvent_getAction( pEvent ),
+                                                                                      AKeyEvent_getKeyCode( pEvent ), AKeyEvent_getRepeatCount( pEvent ), metaState, AInputEvent_getDeviceId( pEvent ),
+                                                                                      AKeyEvent_getScanCode( pEvent ), AKeyEvent_getFlags( pEvent ), AInputEvent_getSource( pEvent ) );
+                const optional<jint>                unicode          = jni.callInt( keyEvent, table._keyEventGetUnicodeChar, metaState );
+                constexpr uint32                    kCombiningAccent = 0x80000000u; // KeyCharacterMap.COMBINING_ACCENT
+                const uint32                        codepoint        = unicode.has_value() ? static_cast<uint32>( *unicode ) : 0u;
                 return ( codepoint & kCombiningAccent ) != 0 ? 0 : codepoint;
             }
 
             /** @brief 지금 화면 회전(`Display.getRotation`, 0 ~ 3)입니다. 못 읽으면 비어 있습니다. */
             static optional<int32> readDisplayRotation()
             {
-                const ScopedAndroidJNI      jni;
-                const AndroidJNIClassTable& table   = ScopedAndroidJNI::getClassTable();
-                const jobject               manager = jni.getSystemService( "window" );
-                const jobject               display = jni.callObject( manager, table._windowManagerGetDefaultDisplay );
+                const ScopedAndroidJNI              jni;
+                const ScopedAndroidJNI::ClassTable& table   = ScopedAndroidJNI::getClassTable();
+                const jobject                       manager = jni.getSystemService( "window" );
+                const jobject                       display = jni.callObject( manager, table._windowManagerGetDefaultDisplay );
                 return jni.callInt( display, table._displayGetRotation );
             }
 
@@ -125,12 +127,26 @@ namespace sw
                 }
                 return s_pApp->destroyRequested == 0;
             }
+
+            static constexpr int32  kGyroSamplingPeriodMicroseconds = 16667; ///< 60 Hz
+            static constexpr size_t kGyroEventBatch                 = 8;
+
+            /** @brief 앱 패키지 이름(`Context.getPackageName`)입니다. 못 읽으면 빈 글입니다. */
+            static string readPackageName()
+            {
+                const ScopedAndroidJNI jni;
+                const jobject          name = jni.callObject( jni.getActivity(), ScopedAndroidJNI::getClassTable()._contextGetPackageName );
+                return name != nullptr ? AndroidJNIString::toUTF8( jni.getEnv(), static_cast<jstring>( name ) ) : string{};
+            }
+
+            static constexpr const utf8* kPadSensorClassName = "com.swengine.engine.SWPadSensor";
+            static constexpr jsize       kPadGyroAxisCount   = 3;
         };
 
         android_app*   AndroidWindowInternal::s_pApp    = nullptr;
         AndroidWindow* AndroidWindowInternal::s_pWindow = nullptr;
 
-        const WindowPlatformFactory s_androidWindowFactory{
+        const WindowPlatform::Factory s_androidWindowFactory{
             []() -> unique_ptr<GenericWindow>
         { return make_unique<AndroidWindow>(); },
             []() -> unique_ptr<ISplashBackend>
@@ -218,7 +234,7 @@ namespace sw
         pApp->userData                   = this;
         pApp->onAppCmd                   = &AndroidWindow::onAppCommand;
         pApp->onInputEvent               = &AndroidWindow::onInputEvent;
-        _pInputView                      = make_unique<AndroidInputView>();
+        _pInputView                      = make_unique<InputView>();
         if ( _pInputView->attach( pApp, &AndroidWindow::onInputViewReady ) == false )
         {
             _pInputView.reset();
@@ -281,7 +297,7 @@ namespace sw
     void AndroidWindow::destroy()
     {
         _gyroSensor.setEnabled( false );
-        for ( AndroidPadGyro& padGyro : _arrPadGyro )
+        for ( PadGyro& padGyro : _arrPadGyro )
         {
             (void)padGyro.close();
         }
@@ -599,5 +615,163 @@ namespace sw
             pWindow->queueInput( input );
         }
         return 1;
+    }
+
+    AndroidWindow::GyroSensor::GyroSensor()
+        : _pManager{ nullptr }
+        , _pSensor{ nullptr }
+        , _pQueue{ nullptr }
+        , _sum{}
+        , _sampleCount{ 0 }
+        , _bEnabled{ SW_FALSE }
+        , _bOpened{ SW_FALSE }
+        , _reserved{ 0 }
+    {
+    }
+
+    AndroidWindow::GyroSensor::~GyroSensor()
+    {
+        setEnabled( false );
+        if ( _pQueue != nullptr )
+            (void)ASensorManager_destroyEventQueue( _pManager, _pQueue );
+    }
+
+    void AndroidWindow::GyroSensor::open()
+    {
+        _bOpened                 = SW_TRUE;
+        const string packageName = AndroidWindowInternal::readPackageName();
+        if ( packageName.empty() )
+        {
+            SW_LOG_ERROR_ID( "AndroidGyroSensor.NoPackageName", "Android: the package name could not be read - the device gyro is not opened" );
+            return;
+        }
+        _pManager = ASensorManager_getInstanceForPackage( packageName.c_str() );
+        _pSensor  = _pManager != nullptr ? ASensorManager_getDefaultSensor( _pManager, ASENSOR_TYPE_GYROSCOPE ) : nullptr;
+        if ( _pSensor == nullptr )
+        {
+            SW_LOG_WARNING_ID( "AndroidGyroSensor.NoGyroscope", "Android: this device has no gyroscope - gyro aim uses the gamepad only" );
+            return;
+        }
+        // 콜백을 건 큐는 ident 를 내지 않고 ALooper 가 콜백을 부른다(창의 `pollLooper` 가 `ALOOPER_POLL_CALLBACK` 을 넘긴다).
+        _pQueue = ASensorManager_createEventQueue( _pManager, ALooper_forThread(), ALOOPER_POLL_CALLBACK, &GyroSensor::onSensorEvent, this );
+        if ( _pQueue == nullptr )
+            SW_LOG_ERROR_ID( "AndroidGyroSensor.NoEventQueue", "Android: the sensor event queue could not be created - the device gyro stays off" );
+    }
+
+    void AndroidWindow::GyroSensor::setEnabled( bool bEnabled )
+    {
+        if ( bEnabled == ( _bEnabled != SW_FALSE ) )
+            return;
+        if ( bEnabled && _bOpened == SW_FALSE )
+            open();
+        if ( _pQueue == nullptr )
+            return;
+        if ( bEnabled )
+        {
+            if ( ASensorEventQueue_enableSensor( _pQueue, _pSensor ) < 0 )
+            {
+                SW_LOG_ERROR_ID( "AndroidGyroSensor.EnableFailed", "Android: the gyroscope could not be enabled" );
+                return;
+            }
+            (void)ASensorEventQueue_setEventRate( _pQueue, _pSensor, AndroidWindowInternal::kGyroSamplingPeriodMicroseconds );
+        }
+        else
+        {
+            (void)ASensorEventQueue_disableSensor( _pQueue, _pSensor );
+            _sum         = float3{};
+            _sampleCount = 0;
+        }
+        _bEnabled = bEnabled ? SW_TRUE : SW_FALSE;
+    }
+
+    bool AndroidWindow::GyroSensor::takeAverage( float3& outRate )
+    {
+        if ( _sampleCount == 0 )
+            return false;
+        const float32 scale = 1.0f / static_cast<float32>( _sampleCount );
+        outRate             = float3{ _sum._x * scale, _sum._y * scale, _sum._z * scale };
+        _sum                = float3{};
+        _sampleCount        = 0;
+        return true;
+    }
+
+    void AndroidWindow::GyroSensor::takeEvents()
+    {
+        ASensorEvent arrEvent[AndroidWindowInternal::kGyroEventBatch];
+        for ( ;; )
+        {
+            const ssize_t count = ASensorEventQueue_getEvents( _pQueue, arrEvent, AndroidWindowInternal::kGyroEventBatch );
+            if ( count <= 0 )
+                break;
+            if ( _bEnabled == SW_FALSE )
+                continue; // 끈 뒤에 남은 표본은 버린다(포커스를 잃어 비운 각속도가 되살아나지 않게)
+            for ( ssize_t index = 0; index < count; ++index )
+            {
+                _sum = float3{ _sum._x + arrEvent[index].data[0], _sum._y + arrEvent[index].data[1], _sum._z + arrEvent[index].data[2] };
+                ++_sampleCount;
+            }
+        }
+    }
+
+    int AndroidWindow::GyroSensor::onSensorEvent( int /*fileDescriptor*/, int /*events*/, void* pData )
+    {
+        static_cast<GyroSensor*>( pData )->takeEvents();
+        return 1; // 콜백을 계속 받는다
+    }
+
+    AndroidWindow::PadGyro::PadGyro()
+        : _sensor{ nullptr }
+        , _readMethod{ nullptr }
+        , _vendorID{ 0 }
+    {
+    }
+
+    AndroidWindow::PadGyro::~PadGyro()
+    {
+        (void)close();
+    }
+
+    void AndroidWindow::PadGyro::open( int32 deviceId )
+    {
+        if ( isOpen() )
+            return;
+        const ScopedAndroidJNI jni;
+        const jclass           sensorC = jni.loadAppClass( AndroidWindowInternal::kPadSensorClassName );
+        const jobject          sensor  = jni.callStaticObject( sensorC, jni.getStaticMethod( sensorC, "open", "(I)Lcom/swengine/engine/SWPadSensor;" ), static_cast<jint>( deviceId ) );
+        if ( sensor == nullptr )
+            return; // 자이로 없는 패드 · API 31 아래. Java 예외와 클래스 누락은 범위가 logcat 에 남긴다
+        _vendorID   = static_cast<uint16>( jni.callInt( sensor, jni.getMethod( sensorC, "getVendorId", "()I" ) ).value_or( 0 ) );
+        _readMethod = jni.getMethod( sensorC, "read", "()[F" );
+        _sensor     = jni.getEnv()->NewGlobalRef( sensor );
+    }
+
+    bool AndroidWindow::PadGyro::close()
+    {
+        if ( _sensor == nullptr )
+            return false;
+        const ScopedAndroidJNI jni;
+        if ( jni.isValid() )
+        {
+            (void)jni.callVoid( _sensor, jni.getMethod( jni.getObjectClass( _sensor ), "close", "()V" ) );
+            jni.getEnv()->DeleteGlobalRef( _sensor );
+        }
+        _sensor = nullptr;
+        return true;
+    }
+
+    bool AndroidWindow::PadGyro::read( float3& outRate ) const
+    {
+        if ( _sensor == nullptr )
+            return false;
+        const ScopedAndroidJNI jni;
+        const jfloatArray      arrValue = static_cast<jfloatArray>( jni.callObject( _sensor, _readMethod ) );
+        if ( arrValue == nullptr )
+            return false;
+        jfloat arrRate[AndroidWindowInternal::kPadGyroAxisCount]{};
+        jni.getEnv()->GetFloatArrayRegion( arrValue, 0, AndroidWindowInternal::kPadGyroAxisCount, arrRate );
+        if ( jni.takeException() )
+            return false;
+        outRate = float3{ arrRate[0], arrRate[1], arrRate[2] };
+        return true;
     }
 } // namespace sw

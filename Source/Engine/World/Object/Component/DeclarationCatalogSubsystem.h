@@ -23,13 +23,6 @@
 
 namespace sw
 {
-    /** @brief 팩 매니페스트가 적는 선언 표 하나입니다. */
-    struct DeclarationCatalogFile
-    {
-        const utf8* _pType;                 ///< 데이터 종류 이름(파일 접미사 `.tags.xml`)
-        bool        _bRequiredInEnginePack; ///< 엔진 팩에 없으면 기동 · 쿠킹이 멈춘다
-    };
-
     /** @brief 팩들이 선언 표로 새로 더한 이름입니다(이미 다른 팩이 선언한 이름은 들지 않는다). 더한 차례대로다(태그는 부모가 자식보다 앞). */
     struct DeclaredNameSet
     {
@@ -44,14 +37,21 @@ namespace sw
     class SW_API DeclarationCatalogSubsystem : public Subsystem
     {
     public:
+        /** @brief 팩 매니페스트가 적는 선언 표 하나입니다. */
+        struct File
+        {
+            const utf8* _pType;                 ///< 데이터 종류 이름(파일 접미사 `.tags.xml`)
+            bool        _bRequiredInEnginePack; ///< 엔진 팩에 없으면 기동 · 쿠킹이 멈춘다
+        };
+
         SW_SUBSYSTEM_NAME( "DeclarationTable", MemoryTag::Reflection );
 
         /** @brief 표마다의 종류(`kTagTableFile` — `TagCatalog`, `kFlagTableFile` — `FlagCatalog`)입니다. 종류 이름은 그 에셋 종류 등록(`SW_ASSET_TYPE`)도 이 값을 쓴다. */
-#define SW_DECLARATION_TABLE_FILE( id, type, bRequiredInEnginePack ) static constexpr DeclarationCatalogFile k##id##TableFile{ type, bRequiredInEnginePack };
+#define SW_DECLARATION_TABLE_FILE( id, type, bRequiredInEnginePack ) static constexpr File k##id##TableFile{ type, bRequiredInEnginePack };
         SW_DECLARATION_TABLE_LIST( SW_DECLARATION_TABLE_FILE )
 #undef SW_DECLARATION_TABLE_FILE
         /** @brief 팩마다 읽는 선언 표의 종류입니다. 아무 참조도 표를 가리키지 않으므로 팩 쿠커도 이 목록으로 굽는 팩마다 매니페스트의 그 줄을 담는다. */
-        static constexpr DeclarationCatalogFile kArrTableFile[] = {
+        static constexpr File kArrTableFile[] = {
 #define SW_DECLARATION_TABLE_ROW( id, type, bRequiredInEnginePack ) k##id##TableFile,
             SW_DECLARATION_TABLE_LIST( SW_DECLARATION_TABLE_ROW )
 #undef SW_DECLARATION_TABLE_ROW

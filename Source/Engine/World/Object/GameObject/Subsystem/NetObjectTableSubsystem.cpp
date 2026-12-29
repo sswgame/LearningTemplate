@@ -16,7 +16,7 @@
 
 namespace sw
 {
-    SW_SCENE_SUBSYSTEM( NetObjectTableSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataTypeSet{}, SceneDataTypeSet{}, SceneDataTypeSet{ SceneDataType::Structure } ) )
+    SW_SCENE_SUBSYSTEM( NetObjectTableSubsystem, FlushEnd, SceneFrameAccess::make( SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{ SceneDataType::Structure } ) )
 
     NetObjectTableSubsystem::NetObjectTableSubsystem( GameObjectManager& manager )
         : _pManager{ &manager }

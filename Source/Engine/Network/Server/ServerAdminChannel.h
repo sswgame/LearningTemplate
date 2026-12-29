@@ -21,15 +21,6 @@ namespace sw
     class SecretText;
     class ServiceHealthRegistry;
 
-    /** @brief 관리 채널 `status` 가 보이는 서버 상태입니다. */
-    struct ServerAdminStatus
-    {
-        uint64 _tickCount{ 0 };
-        int32  _connectionCount{ 0 }; ///< 서버 서비스가 받고 있는 연결 수
-        bool   _bDraining{ false };   ///< 종료 요청을 받아 드레인 중이다 — 점검 모드를 바꿀 수 없다
-    };
-    using ServerAdminStatusDelegate = Delegate<ServerAdminStatus()>;
-
     /**
      * @class ServerAdminChannel
      * @brief 전용 서버의 관리 채널입니다. 파일 머리말 참고.
@@ -37,6 +28,16 @@ namespace sw
     class SW_API ServerAdminChannel
     {
     public:
+        /** @brief 관리 채널 `status` 가 보이는 서버 상태입니다. */
+        struct Status
+        {
+            uint64 _tickCount{ 0 };
+            int32  _connectionCount{ 0 }; ///< 서버 서비스가 받고 있는 연결 수
+            bool   _bDraining{ false };   ///< 종료 요청을 받아 드레인 중이다 — 점검 모드를 바꿀 수 없다
+        };
+
+        using StatusDelegate = Delegate<Status()>;
+
         ServerAdminChannel();
         ~ServerAdminChannel();
 
@@ -47,7 +48,7 @@ namespace sw
          * @brief 관리 채널을 엽니다. 설정 `_adminChannelPort` 가 0 이면 아무 일도 하지 않습니다(기본 꺼짐).
          * @return 켰는데 토큰 환경 변수가 없거나 비면, 포트가 틀리면 false 입니다(기동 실패 - 토큰 없는 채널로 뜨지 않는다).
          */
-        [[nodiscard]] bool start( const ServerConfig& config, ServiceHealthRegistry& healthRegistry, const ServerAdminStatusDelegate& status );
+        [[nodiscard]] bool start( const ServerConfig& config, ServiceHealthRegistry& healthRegistry, const StatusDelegate& status );
         /**
          * @brief 채널이 켜졌으면(`_adminChannelPort` > 0) 토큰을 환경 변수에서 @p outToken 에 읽습니다. 켰는데 없거나 비면 오류 로그를 남기고 false 입니다. 꺼졌으면 true 입니다.
          * @details 설정 검사(`ServerApp` 의 검사만 모드)와 `start` 가 같은 규칙을 이 함수 하나로 본다.
@@ -66,7 +67,7 @@ namespace sw
         unique_ptr<IStreamTransport> _transport; ///< 관리 채널의 스트림 전송(채널을 종료한 뒤 지운다)
         unique_ptr<DebugChannel>     _channel;   ///< 관리 채널(`_adminChannelPort` 가 0 이 아닐 때만)
         ServiceHealthRegistry*       _pHealthRegistry;
-        ServerAdminStatusDelegate    _status;
+        StatusDelegate               _status;
         uint8                        _bMaintenance : 1; ///< 점검 모드 - `/readyz` 가 503 이라 부하 분산기가 새 접속을 보내지 않는다(종료 드레인과 달리 서버는 계속 돈다)
     };
 } // namespace sw

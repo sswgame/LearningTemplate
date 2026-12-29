@@ -26,21 +26,6 @@ namespace sw
     class Widget;
 
     /**
-     * @struct UIDocumentNode
-     * @brief 문서의 위젯 요소 하나를 파싱한 결과입니다. 인스턴스를 이것으로 만들므로 같은 문서로 화면을 여러 번 열어도 파일은 한 번만 읽습니다.
-     * @details `_propertyXML` 은 그 요소에서 자식 위젯과 바인딩 속성을 뺀 XML 이다. 씬 파일과 같은 `XMLSerializer` 가 위젯 PROPERTY 로 읽는다.
-     */
-    struct UIDocumentNode
-    {
-        hashed_string        _typeName{};       ///< 위젯 타입 이름(요소 이름)입니다. 만들 때 타입 레지스트리에서 찾으므로, 모듈을 다시 로드해도 이름은 남습니다.
-        string               _propertyXML{};    ///< 자식 위젯과 바인딩 속성을 뺀 요소 XML 입니다.
-        string               _fragment{};       ///< `UserWidget` 이면 끼울 조각 문서 경로입니다(정규화).
-        vector<UIBindingDef> _listBinding{};    ///< 이 요소에서 분리한 바인딩 식입니다(위젯 번호는 무효).
-        vector<uint32>       _listChildIndex{}; ///< 자식 노드 인덱스입니다(`UIDocumentAsset::_listNode`, 문서 순서).
-        uint32               _sourceLine{ 0 };  ///< 요소가 시작하는 줄입니다.
-    };
-
-    /**
      * @struct UIDocumentAsset
      * @brief UI 문서 하나입니다(`UIDocumentCacheSubsystem` 가 경로별로 나눠 줍니다). 루트 `UIDocument` 아래에 화면 서술, 스타일 시트 목록, 루트 위젯 하나가 있습니다.
      * @details 형식은 다음과 같다(유니티 UXML, UMG 위젯 블루프린트에 해당).
@@ -62,6 +47,21 @@ namespace sw
      */
     struct SW_API UIDocumentAsset
     {
+        /**
+         * @struct Node
+         * @brief 문서의 위젯 요소 하나를 파싱한 결과입니다. 인스턴스를 이것으로 만들므로 같은 문서로 화면을 여러 번 열어도 파일은 한 번만 읽습니다.
+         * @details `_propertyXML` 은 그 요소에서 자식 위젯과 바인딩 속성을 뺀 XML 이다. 씬 파일과 같은 `XMLSerializer` 가 위젯 PROPERTY 로 읽는다.
+         */
+        struct Node
+        {
+            hashed_string        _typeName{};       ///< 위젯 타입 이름(요소 이름)입니다. 만들 때 타입 레지스트리에서 찾으므로, 모듈을 다시 로드해도 이름은 남습니다.
+            string               _propertyXML{};    ///< 자식 위젯과 바인딩 속성을 뺀 요소 XML 입니다.
+            string               _fragment{};       ///< `UserWidget` 이면 끼울 조각 문서 경로입니다(정규화).
+            vector<UIBindingDef> _listBinding{};    ///< 이 요소에서 분리한 바인딩 식입니다(위젯 번호는 무효).
+            vector<uint32>       _listChildIndex{}; ///< 자식 노드 인덱스입니다(`UIDocumentAsset::_listNode`, 문서 순서).
+            uint32               _sourceLine{ 0 };  ///< 요소가 시작하는 줄입니다.
+        };
+
         static constexpr uint32 kVersion     = 0;
         static constexpr utf8   kExtension[] = ".ui.xml";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
@@ -72,12 +72,12 @@ namespace sw
         static constexpr AssetTypeDesc kAssetType{ "UIDocumentAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
         static constexpr utf8          kRootElementName[] = "UIDocument";
 
-        string                 _path{}; ///< 정규화한 경로입니다(캐시 키).
-        UIScreenDef            _screenDesc{};
-        vector<string>         _listStyleSheet{}; ///< 스타일 시트 경로입니다(정규화).
-        vector<UIAnimation>    _listAnimation{};  ///< 이름 붙은 애니메이션입니다(이름은 겹치지 않으며, `Open` 과 `Close` 는 화면 스택이 재생합니다).
-        vector<UIDocumentNode> _listNode{};       ///< 0 번이 루트 위젯입니다.
-        vector<string>         _listFragment{};   ///< 이 문서가 조각으로 직접 쓰는 문서입니다(정규화, 중복 없음).
+        string              _path{}; ///< 정규화한 경로입니다(캐시 키).
+        UIScreenDef         _screenDesc{};
+        vector<string>      _listStyleSheet{}; ///< 스타일 시트 경로입니다(정규화).
+        vector<UIAnimation> _listAnimation{};  ///< 이름 붙은 애니메이션입니다(이름은 겹치지 않으며, `Open` 과 `Close` 는 화면 스택이 재생합니다).
+        vector<Node>        _listNode{};       ///< 0 번이 루트 위젯입니다.
+        vector<string>      _listFragment{};   ///< 이 문서가 조각으로 직접 쓰는 문서입니다(정규화, 중복 없음).
 
         /**
          * @brief 문서 텍스트 @p text 를 합쳐(`AssetComposer::compose` — 조건 `_when` · 덮어쓰기 층) 파싱합니다.

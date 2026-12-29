@@ -1039,7 +1039,7 @@ SW_TEST_CASE( SceneAssemblyTest, DataLayerSaveStateRestoresOverAClearedManager )
 /** @brief [SceneFileIDTableTest] 두 방향이 함께 바뀐다 — 파일 id 를 바꾸거나 지우면 옛 파일 id 로 찾히지 않고, 같은 파일 id 를 나중에 받은 오브젝트는 앞 오브젝트를 지워도 남는다 */
 SW_TEST_CASE( SceneFileIDTableTest, BothDirectionsChangeTogether )
 {
-    SceneFileIDTable table;
+    Scene::FileIDTable table;
     table.set( 10, 1 );
     table.set( 11, 2 );
     SW_EXPECT_EQUAL( uint64{ 1 }, table.findFileID( 10 ) );
@@ -1064,7 +1064,7 @@ SW_TEST_CASE( SceneFileIDTableTest, BothDirectionsChangeTogether )
 SW_TEST_CASE( SceneFileIDTableTest, MaxUsedIDNeverDropsAndSkipsWideIDs )
 {
     constexpr uint64 kWideFileID = 0xF000000000000001ull;
-    SceneFileIDTable table;
+    Scene::FileIDTable table;
     SW_EXPECT_EQUAL( uint64{ 0 }, table.getMaxUsedFileID() );
     table.set( 10, 5 );
     table.erase( 10 ); // 지운 오브젝트의 id 를 다시 주지 않는다
@@ -1080,7 +1080,7 @@ SW_TEST_CASE( SceneFileIDTableTest, MaxUsedIDNeverDropsAndSkipsWideIDs )
     table.recordUsed( kWideFileID );
     SW_EXPECT_EQUAL( uint64{ 9 }, table.getMaxUsedFileID() );
 
-    const SceneFileIDTable copy = table; // 되돌리기 스냅숏이 함께 든다
+    const Scene::FileIDTable copy = table; // 되돌리기 스냅숏이 함께 든다
     table.clear();
     SW_EXPECT_EQUAL( uint64{ 0 }, table.getMaxUsedFileID() );
     SW_EXPECT_EQUAL( uint64{ 9 }, copy.getMaxUsedFileID() );

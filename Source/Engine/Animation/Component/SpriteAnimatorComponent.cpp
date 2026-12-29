@@ -19,42 +19,42 @@
 
 namespace sw
 {
-    SpriteAnimatorClipSource::SpriteAnimatorClipSource( SpriteAnimatorComponent& owner )
+    SpriteAnimatorComponent::ClipSource::ClipSource( SpriteAnimatorComponent& owner )
         : _owner{ owner }
     {
     }
 
-    const IAnimationPlayable* SpriteAnimatorClipSource::findPlayable( const hashed_string& name ) const
+    const IAnimationPlayable* SpriteAnimatorComponent::ClipSource::findPlayable( const hashed_string& name ) const
     {
         // 상태 기계가 넘어간 상태의 구간으로 하나뿐인 재생할 것을 맞춘다 — 스프라이트는 두 구간을 섞지 않는다(크로스페이드 0).
         (void)_owner.configurePlayable( string( name.c_str() ) );
         return &_owner._playable;
     }
 
-    SpriteAnimatorLODClient::SpriteAnimatorLODClient( SpriteAnimatorComponent& owner )
+    SpriteAnimatorComponent::LODClient::LODClient( SpriteAnimatorComponent& owner )
         : _owner{ owner }
     {
     }
 
-    bool SpriteAnimatorLODClient::tryGetAnimationLODBounds( float3& outCenter, float32& outRadius ) const
+    bool SpriteAnimatorComponent::LODClient::tryGetAnimationLODBounds( float3& outCenter, float32& outRadius ) const
     {
         const SpriteComponent* pSprite = _owner.findSprite();
         return pSprite != nullptr && pSprite->tryGetWorldBounds( outCenter, outRadius );
     }
 
-    bool SpriteAnimatorLODClient::isRendered() const
+    bool SpriteAnimatorComponent::LODClient::isRendered() const
     {
         // 스프라이트가 없으면 경계도 없어 늘 보이는 쪽으로 판정한다(`tryGetAnimationLODBounds`) — 그와 같은 답이다.
         const SpriteComponent* pSprite = _owner.findSprite();
         return pSprite == nullptr || pSprite->isVisible();
     }
 
-    uint32 SpriteAnimatorLODClient::getSignificanceFramePeriod() const
+    uint32 SpriteAnimatorComponent::LODClient::getSignificanceFramePeriod() const
     {
         return SignificanceComponent::findFramePeriod( _owner.getOwner() );
     }
 
-    void SpriteAnimatorLODClient::applyAnimationLOD( const AnimationLODState& state )
+    void SpriteAnimatorComponent::LODClient::applyAnimationLOD( const AnimationLODState& state )
     {
         _owner._lodState = state;
     }

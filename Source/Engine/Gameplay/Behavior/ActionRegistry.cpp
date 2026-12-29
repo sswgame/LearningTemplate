@@ -68,10 +68,10 @@ namespace sw
         string_view name;
         string_view arguments;
         if ( ActionRegistryInternal::splitCall( text, name, arguments ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "a call has no closing parenthesis", text } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "a call has no closing parenthesis", text } );
         const ActionEntry* pEntry = ActionRegistry::find( name );
         if ( pEntry == nullptr )
-            return unexpected( Error{ ErrorType::NotFound, "unknown action", name }.appendDetail( " (registered: " ).appendDetail( ActionRegistry::joinNames() ).appendDetail( ")" ) );
+            return unexpected( Error{ Error::Type::NotFound, "unknown action", name }.appendDetail( " (registered: " ).appendDetail( ActionRegistry::joinNames() ).appendDetail( ")" ) );
         InstancedStruct params( *pEntry->_pParamsOps );
         expected<void>  read = InstancedStructText::read( params.getInstance(), *params.getType(), InstancedStructText::splitList( arguments, ',' ) );
         if ( read.has_value() == false )

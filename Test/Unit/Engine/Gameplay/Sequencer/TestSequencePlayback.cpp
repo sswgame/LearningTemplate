@@ -59,7 +59,7 @@ namespace sw
         }
         static uint64 getRecordedCount( const SequencePlaybackHistory& self ) { return self._recordedCount; }
 
-        static const SequenceHistoryEntry* findLatest( const SequencePlaybackHistory& self )
+        static const SequencePlaybackHistory::HistoryEntry* findLatest( const SequencePlaybackHistory& self )
         {
             return self._listEntry.empty() ? nullptr : &self._listEntry.back();
         }
@@ -1314,7 +1314,7 @@ SW_TEST_CASE( SequencePlaybackTest, TweenTimingDelaysLoopsAndReturns )
     SW_EXPECT_FALSE( timing.sample( 0.5f )._bStarted );
     SW_EXPECT_NEAR( 0.5f, timing.sample( 2.0f )._weight, 1e-4f );
     SW_EXPECT_NEAR( 0.75f, timing.sample( 3.5f )._weight, 1e-4f );
-    const TweenSample end = timing.sample( 5.0f );
+    const TweenTiming::Sample end = timing.sample( 5.0f );
     SW_EXPECT_TRUE( end._bFinished );
     SW_EXPECT_NEAR( 0.0f, end._weight, 1e-4f );
 }

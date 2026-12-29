@@ -26,7 +26,7 @@ namespace sw
                 bConfigValue = build != RHIDiagnosticBuild::Shipping;
                 break;
             case RHIDiagnosticSwitch::None:
-                return unexpected( Error{ ErrorType::InvalidArgument, "the EngineConfig _rhi diagnostic switch is not set (Off, On, DebugBuildOnly or NonShippingOnly)",
+                return unexpected( Error{ Error::Type::InvalidArgument, "the EngineConfig _rhi diagnostic switch is not set (Off, On, DebugBuildOnly or NonShippingOnly)",
                                           argumentSpelling } );
         }
         // 인자를 적지 않았으면 tryGetArgument 가 false 를 돌려준다(ArgumentList 의 기본값을 쓰지 않는 줄) — 그때만 설정값이다.

@@ -49,13 +49,6 @@ namespace sw
         PostRenderView, ///< 출력 패스(Present) 앞 — 후처리가 끝난 뒤
     };
 
-    /** @brief 프레임 정보입니다. 렌더 스레드가 `collectDrawElements` 에 넘깁니다. */
-    struct ExtensionFrameContext
-    {
-        uint32 _outputWidth{ 0 };
-        uint32 _outputHeight{ 0 };
-    };
-
     /**
      * @brief 패스 상수 하나입니다. 이름은 셰이더의 패스 상수 칸(PassCB) 이름입니다(바인더가 리플렉션 이름으로 맞춘다).
      * @details 만드는 길은 값의 공간을 이름에 단 둘이다(언리얼 `FLinearColor` · `FColor` 자리). 적는 색(sRGB)은 `fromSRGB` 가 여기서 한 번 풀어 셰이더는 늘 선형 값을 받는다.
@@ -109,22 +102,6 @@ namespace sw
     };
 
     /**
-     * @brief 패스가 읽는 첨부 하나입니다 — 첨부 이름과, 셰이더가 읽는 역할(`g_<Role>Index`)입니다.
-     * @details 역할은 기본값 없이 생성자로 늘 받는다. 이 헤더는 역할을 앞 선언으로만 알아(정의는 셰이더 칸 헤더, 게임 타깃 가드 밖) 열거자를 기본값으로 적을 수 없다.
-     */
-    struct ExtensionPassRead
-    {
-        hashed_string     _attachment;
-        EngineTextureRole _role;
-
-        ExtensionPassRead( const hashed_string& attachment, EngineTextureRole role )
-            : _attachment{ attachment }
-            , _role{ role }
-        {
-        }
-    };
-
-    /**
      * @struct ExtensionPassParams
      * @brief 패스 하나의 선언입니다. 읽기 · 쓰기가 그래프의 의존성이고, 배리어는 이 선언만 보고 추론됩니다.
      * @details 이름은 첨부 이름입니다 — 파이프라인 XML 의 첨부, 또는 `ExtensionPassBuilder::createTexture` 가 돌려준 이름입니다. 스왑체인은 쓸 수 없습니다.
@@ -133,12 +110,28 @@ namespace sw
      */
     struct ExtensionPassParams
     {
-        string                    _name{}; ///< 모듈 안에서 겹치지 않는 이름입니다(그래프 노드 이름은 "Extension.<이름>").
-        ExtensionInjectionPoint   _injectionPoint{ ExtensionInjectionPoint::PrePostProcess };
-        vector<ExtensionPassRead> _listRead{};
-        vector<hashed_string>     _listWrite{};
-        hashed_string             _depthAttachment{};
-        ExtensionProgramDesc      _program{};
+        /**
+         * @brief 패스가 읽는 첨부 하나입니다 — 첨부 이름과, 셰이더가 읽는 역할(`g_<Role>Index`)입니다.
+         * @details 역할은 기본값 없이 생성자로 늘 받는다. 이 헤더는 역할을 앞 선언으로만 알아(정의는 셰이더 칸 헤더, 게임 타깃 가드 밖) 열거자를 기본값으로 적을 수 없다.
+         */
+        struct Read
+        {
+            hashed_string     _attachment;
+            EngineTextureRole _role;
+
+            Read( const hashed_string& attachment, EngineTextureRole role )
+                : _attachment{ attachment }
+                , _role{ role }
+            {
+            }
+        };
+
+        string                  _name{}; ///< 모듈 안에서 겹치지 않는 이름입니다(그래프 노드 이름은 "Extension.<이름>").
+        ExtensionInjectionPoint _injectionPoint{ ExtensionInjectionPoint::PrePostProcess };
+        vector<Read>            _listRead{};
+        vector<hashed_string>   _listWrite{};
+        hashed_string           _depthAttachment{};
+        ExtensionProgramDesc    _program{};
     };
 
     /** @brief 임시 텍스처 요청입니다. 크기는 뷰의 풀 크기를 `_resolutionDivisor` 로 나눈 값(올림)입니다. */
@@ -248,9 +241,16 @@ namespace sw
     class IExtensionSceneProxy
     {
     public:
+        /** @brief 프레임 정보입니다. 렌더 스레드가 `collectDrawElements` 에 넘깁니다. */
+        struct FrameContext
+        {
+            uint32 _outputWidth{ 0 };
+            uint32 _outputHeight{ 0 };
+        };
+
         virtual ~IExtensionSceneProxy() = default;
         /** @brief 이번 프레임에 그릴 요소를 냅니다(언리얼 `GetDynamicMeshElements`). 렌더 스레드에서 불립니다. */
-        virtual void collectDrawElements( ExtensionDrawCollector& outValue, const ExtensionFrameContext& frame ) const = 0;
+        virtual void collectDrawElements( ExtensionDrawCollector& outValue, const FrameContext& frame ) const = 0;
     };
 
     /**

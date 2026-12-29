@@ -67,7 +67,7 @@ SW_TEST_CASE( XMLBinaryTest, CookedDocumentReadsLikeTheText )
     SW_EXPECT_EQUAL( string( "Rule" ), string( second.findNextSibling().getName() ) );
     SW_EXPECT_FALSE( second.findNextSibling( "Crop" ).isValid() );
     uint32 attributeCount = 0;
-    for ( XMLAttribute attribute = second.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
+    for ( XMLNode::Attribute attribute = second.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
     {
         ++attributeCount;
     }
@@ -169,13 +169,13 @@ SW_TEST_CASE( XMLBinaryTest, TooDeepDocumentsAreRefused )
     // 쿠킹본은 글에서 만들 수 없는 깊이라 손으로 잇는다 — 앞 순서 레코드마다 다음 레코드가 첫 자식이다.
     const uint32          nodeCount = ReadLimits::kMaxDocumentDepth + 1;
     const XMLBinaryHeader header{ XMLBinary::kFormat._tag, XMLBinary::kFormat._version, nodeCount, 0, 2 };
-    vector<uint8>         chain( sizeof( header ) + nodeCount * sizeof( XMLBinaryNode ) + header._stringBytes, uint8{ 0 } );
+    vector<uint8>         chain( sizeof( header ) + nodeCount * sizeof( XMLBinary::Node ) + header._stringBytes, uint8{ 0 } );
     Memory::copy( chain.data(), &header, sizeof( header ) );
     chain[chain.size() - 2] = 'a';
     for ( uint32 index = 0; index < nodeCount; ++index )
     {
-        const size_t        offset = sizeof( header ) + index * sizeof( XMLBinaryNode );
-        const XMLBinaryNode node{ static_cast<uint32>( offset ), 0, 1, XMLBinary::kNone, index + 1 < nodeCount ? index + 1 : XMLBinary::kNone, XMLBinary::kNone };
+        const size_t          offset = sizeof( header ) + index * sizeof( XMLBinary::Node );
+        const XMLBinary::Node node{ static_cast<uint32>( offset ), 0, 1, XMLBinary::kNone, index + 1 < nodeCount ? index + 1 : XMLBinary::kNone, XMLBinary::kNone };
         Memory::copy( chain.data() + offset, &node, sizeof( node ) );
     }
     SW_EXPECT_FALSE( XMLBinary::validate( viewBytes( chain ) ) );
@@ -221,15 +221,15 @@ SW_TEST_CASE( XMLBinaryTest, OversizedDocumentsAreRefused )
     // 원소 하나에 속성 `kMaxDocumentNodeCount` 개를 이은 쿠킹본: 레코드는 모두 맞아 개수 상한만 걸린다.
     const uint32          attributeCount = static_cast<uint32>( ReadLimits::kMaxDocumentNodeCount );
     const XMLBinaryHeader header{ XMLBinary::kFormat._tag, XMLBinary::kFormat._version, 1, attributeCount, 2 };
-    const size_t          attributeBase = sizeof( header ) + sizeof( XMLBinaryNode );
-    vector<uint8>         wide( attributeBase + size_t{ attributeCount } * sizeof( XMLBinaryAttribute ) + header._stringBytes, uint8{ 0 } );
+    const size_t          attributeBase = sizeof( header ) + sizeof( XMLBinary::Node );
+    vector<uint8>         wide( attributeBase + size_t{ attributeCount } * sizeof( XMLBinary::Attribute ) + header._stringBytes, uint8{ 0 } );
     Memory::copy( wide.data(), &header, sizeof( header ) );
-    const XMLBinaryNode node{ static_cast<uint32>( sizeof( header ) ), 0, 1, 0, XMLBinary::kNone, XMLBinary::kNone };
+    const XMLBinary::Node node{ static_cast<uint32>( sizeof( header ) ), 0, 1, 0, XMLBinary::kNone, XMLBinary::kNone };
     Memory::copy( wide.data() + sizeof( header ), &node, sizeof( node ) );
     for ( uint32 index = 0; index < attributeCount; ++index )
     {
-        const size_t             offset = attributeBase + size_t{ index } * sizeof( XMLBinaryAttribute );
-        const XMLBinaryAttribute attribute{ static_cast<uint32>( offset ), 0, 1, index + 1 < attributeCount ? index + 1 : XMLBinary::kNone };
+        const size_t               offset = attributeBase + size_t{ index } * sizeof( XMLBinary::Attribute );
+        const XMLBinary::Attribute attribute{ static_cast<uint32>( offset ), 0, 1, index + 1 < attributeCount ? index + 1 : XMLBinary::kNone };
         Memory::copy( wide.data() + offset, &attribute, sizeof( attribute ) );
     }
     wide[wide.size() - 2] = 'r';
@@ -237,11 +237,11 @@ SW_TEST_CASE( XMLBinaryTest, OversizedDocumentsAreRefused )
     // 속성을 하나 덜 이으면 검사를 지난다. 위 거절이 개수 때문임을 보인다.
     const uint32          fewerCount = attributeCount - 1;
     const XMLBinaryHeader fewer{ header._magic, header._version, 1, fewerCount, 2 };
-    vector<uint8>         trimmed( attributeBase + size_t{ fewerCount } * sizeof( XMLBinaryAttribute ) + fewer._stringBytes, uint8{ 0 } );
+    vector<uint8>         trimmed( attributeBase + size_t{ fewerCount } * sizeof( XMLBinary::Attribute ) + fewer._stringBytes, uint8{ 0 } );
     Memory::copy( trimmed.data(), wide.data(), trimmed.size() - fewer._stringBytes );
     Memory::copy( trimmed.data(), &fewer, sizeof( fewer ) );
-    const size_t             lastOffset = attributeBase + size_t{ fewerCount - 1 } * sizeof( XMLBinaryAttribute );
-    const XMLBinaryAttribute last{ static_cast<uint32>( lastOffset ), 0, 1, XMLBinary::kNone };
+    const size_t               lastOffset = attributeBase + size_t{ fewerCount - 1 } * sizeof( XMLBinary::Attribute );
+    const XMLBinary::Attribute last{ static_cast<uint32>( lastOffset ), 0, 1, XMLBinary::kNone };
     Memory::copy( trimmed.data() + lastOffset, &last, sizeof( last ) );
     trimmed[trimmed.size() - 2] = 'r';
     SW_EXPECT_TRUE( XMLBinary::validate( viewBytes( trimmed ) ) );
@@ -261,10 +261,10 @@ SW_TEST_CASE( XMLBinaryTest, BrokenBytesAreRefused )
     reinterpret_cast<XMLBinaryHeader*>( otherVersion.data() )->_version += 1;
     SW_EXPECT_FALSE( XMLBinary::validate( viewBytes( otherVersion ) ) );
     vector<uint8> loop                                                                       = bytes;
-    reinterpret_cast<XMLBinaryNode*>( loop.data() + sizeof( XMLBinaryHeader ) )->_firstChild = 0; // 자기 자신
+    reinterpret_cast<XMLBinary::Node*>( loop.data() + sizeof( XMLBinaryHeader ) )->_firstChild = 0; // 자기 자신
     SW_EXPECT_FALSE( XMLBinary::validate( viewBytes( loop ) ) );
     vector<uint8> outside                                                                 = bytes;
-    reinterpret_cast<XMLBinaryNode*>( outside.data() + sizeof( XMLBinaryHeader ) )->_name = 0xFFFFFF;
+    reinterpret_cast<XMLBinary::Node*>( outside.data() + sizeof( XMLBinaryHeader ) )->_name = 0xFFFFFF;
     SW_EXPECT_FALSE( XMLBinary::validate( viewBytes( outside ) ) );
     SW_EXPECT_LOG( "Xml.CookedBroken" );
     XMLDocument document;

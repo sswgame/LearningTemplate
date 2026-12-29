@@ -251,12 +251,12 @@ namespace sw
 
     VFXGPUSimulation::~VFXGPUSimulation() = default;
 
-    VFXGPULightAssignment VFXGPUSimulation::assignLightRanges( const vector<GPUParticleBatch>& listBatch, const vector<GPUVFXMeshEmitter>& listMeshEmitter,
-                                                               vector<VFXGPULightRange>& outListRange )
+    VFXGPUSimulation::LightAssignment VFXGPUSimulation::assignLightRanges( const vector<GPUParticleBatch>& listBatch, const vector<GPUVFXMeshEmitter>& listMeshEmitter,
+                                                                           vector<VFXGPULightRange>& outListRange )
     {
         const size_t batchCount = listBatch.size();
         outListRange.assign( batchCount + listMeshEmitter.size(), VFXGPULightRange{} );
-        VFXGPULightAssignment assignment{};
+        LightAssignment assignment{};
         for ( size_t rangeIndex = 0; rangeIndex < outListRange.size(); ++rangeIndex )
         {
             const bool                  bBatch   = rangeIndex < batchCount;
@@ -347,7 +347,7 @@ namespace sw
         const bool bLightsReady = _frameInput._lightSlotCount > 0 && _frameInput._lightUAV != kInvalidDescriptorIndex && _frameInput._lightBuffer != nullptr;
         if ( bLightsReady )
         {
-            const VFXGPULightAssignment assignment = assignLightRanges( listBatch, listMeshEmitter, _listLightRange );
+            const LightAssignment assignment = assignLightRanges( listBatch, listMeshEmitter, _listLightRange );
             if ( assignment._slotCount != _frameInput._lightSlotCount )
             {
                 SW_LOG_ERROR_ID( "VFXGPUSimulation.VFXParticleLightSlots", "VFX particle light slots (%#) differ from the light buffer's GPU section (%#) - particle lights are not drawn", assignment._slotCount,

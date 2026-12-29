@@ -282,7 +282,7 @@ SW_TEST_CASE( TextLayoutTest, GlyphOriginsFollowThePenAdvance )
     sw::TextLayoutResult wrapped{};
     fixture._layout.layout( "aaaa bbbb", style, 30.0f, wrapped );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( wrapped._listLine.size() ) );
-    const sw::LaidOutLine& second = wrapped._listLine[1];
+    const sw::TextLayoutResult::LaidOutLine& second = wrapped._listLine[1];
     SW_REQUIRE_EQUAL( 4u, second._glyphCount );
     for ( uint32 index = 0; index < second._glyphCount; ++index )
     {

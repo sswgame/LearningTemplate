@@ -80,17 +80,6 @@ namespace sw
     };
 
     /**
-     * @struct MeshMorphDelta
-     * @brief 모프 타깃 하나가 정점 하나를 옮기는 양(위치와 노멀 차이)입니다. 가중치가 1이면 레스트에 차이를 더한 값이 됩니다.
-     */
-    struct MeshMorphDelta
-    {
-        uint32 _vertexIndex{ 0 };
-        float3 _position{};
-        float3 _normal{};
-    };
-
-    /**
      * @enum MeshViewVisibility
      * @brief 구간이 1인칭 · 3인칭 시점에서 보이는지입니다(VRM firstPerson 의 meshAnnotations). 값은 `.mesh` 의 `SECT` 덩어리에 그대로 들어갑니다(차례가 값이다 — 새 열거자는 `Count` 앞에 잇는다).
      */
@@ -152,34 +141,8 @@ namespace sw
     template <typename TStage>
     class BakeStepKey; // Engine/Data/Asset/BakeStepList.h
 
-    /**
-     * @struct MeshImpostorSurface
-     * @brief 임포스터 굽기(`MeshImpostor::bake`)가 읽는 구간 하나의 표면입니다(구간 순서는 `MeshAssetData::_listSection`, 구간이 없으면 하나). 알베도 = 텍스처 × 기본 색 × 정점 색입니다.
-     */
-    struct MeshImpostorSurface
-    {
-        float4        _baseColor{ 1.0f, 1.0f, 1.0f, 1.0f }; ///< 선형 색
-        vector<uint8> _listTexel{};                         ///< sRGB RGBA8 텍셀(행 우선, 위 행부터). 비면 텍스처 없이 기본 색 × 정점 색이다
-        uint32        _width{ 0 };
-        uint32        _height{ 0 };
-        float32       _alphaCutoff{ 0.0f }; ///< 0 보다 크면 알파가 이보다 작은 픽셀을 굽지 않는다(잎 카드)
-    };
-
     class MaterialInstance;
     class Mesh;
-
-    /**
-     * @struct MeshImpostorAtlas
-     * @brief 구운 아틀라스 두 장입니다(한 변 `_size` 텍셀, RGBA8 행 우선). 프레임 (x, y) 는 (x × 해상도, y × 해상도) 에서 시작하는 칸이다.
-     * @details 알베도는 sRGB rgb + 덮임 a(0 빈 곳 · 255 표면), 노멀 · 깊이는 메시 공간 노멀 × 0.5 + 0.5 의 rgb + 깊이 a(0 이 카메라 쪽 구 끝, 255 가 먼 끝).
-     *          빈 텍셀의 rgb 는 이웃 표면 값으로 채운다(밉 · 쌍선형이 검은 테두리를 끌어오지 않게). 노멀 밉은 정규화하지 않은 평균이라 길이가 잎 노멀의 갈림을 나른다.
-     */
-    struct MeshImpostorAtlas
-    {
-        uint32        _size{ 0 };
-        vector<uint8> _listAlbedo{};
-        vector<uint8> _listNormalDepth{};
-    };
 
     /**
      * @struct MeshImpostor
@@ -192,6 +155,32 @@ namespace sw
      */
     struct SW_API MeshImpostor
     {
+        /**
+         * @struct Surface
+         * @brief 임포스터 굽기(`MeshImpostor::bake`)가 읽는 구간 하나의 표면입니다(구간 순서는 `MeshAssetData::_listSection`, 구간이 없으면 하나). 알베도 = 텍스처 × 기본 색 × 정점 색입니다.
+         */
+        struct Surface
+        {
+            float4        _baseColor{ 1.0f, 1.0f, 1.0f, 1.0f }; ///< 선형 색
+            vector<uint8> _listTexel{};                         ///< sRGB RGBA8 텍셀(행 우선, 위 행부터). 비면 텍스처 없이 기본 색 × 정점 색이다
+            uint32        _width{ 0 };
+            uint32        _height{ 0 };
+            float32       _alphaCutoff{ 0.0f }; ///< 0 보다 크면 알파가 이보다 작은 픽셀을 굽지 않는다(잎 카드)
+        };
+
+        /**
+         * @struct Atlas
+         * @brief 구운 아틀라스 두 장입니다(한 변 `_size` 텍셀, RGBA8 행 우선). 프레임 (x, y) 는 (x × 해상도, y × 해상도) 에서 시작하는 칸이다.
+         * @details 알베도는 sRGB rgb + 덮임 a(0 빈 곳 · 255 표면), 노멀 · 깊이는 메시 공간 노멀 × 0.5 + 0.5 의 rgb + 깊이 a(0 이 카메라 쪽 구 끝, 255 가 먼 끝).
+         *          빈 텍셀의 rgb 는 이웃 표면 값으로 채운다(밉 · 쌍선형이 검은 테두리를 끌어오지 않게). 노멀 밉은 정규화하지 않은 평균이라 길이가 잎 노멀의 갈림을 나른다.
+         */
+        struct Atlas
+        {
+            uint32        _size{ 0 };
+            vector<uint8> _listAlbedo{};
+            vector<uint8> _listNormalDepth{};
+        };
+
         uint32  _framesPerAxis{ 0 };   ///< 한 축 프레임 수(짝수 — 꼭대기 바로 위 프레임이 없어 프레임 축이 늘 정해진다). 0 이면 임포스터가 없다
         uint32  _frameResolution{ 0 }; ///< 프레임 한 변 텍셀 수(2 의 거듭제곱)
         float3  _center{};             ///< 메시 공간 경계 구 중심(`Mesh::getLocalBoundsCenter` 와 같은 상자 중심)
@@ -239,19 +228,19 @@ namespace sw
          * @param listSurface 구간마다 표면 하나(구간이 없으면 하나). 수가 맞지 않으면 오류다.
          * @return 칸 범위가 틀렸거나 정점 · 인덱스가 없거나 표면 수가 맞지 않으면 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] static bool bake( const BakeStepKey<MeshImpostor>& key, const MeshAssetData& data, const vector<MeshImpostorSurface>& listSurface, uint32 framesPerAxis, uint32 frameResolution, MeshImpostor& outImpostor,
-                                        MeshImpostorAtlas& outAtlas );
+        [[nodiscard]] static bool bake( const BakeStepKey<MeshImpostor>& key, const MeshAssetData& data, const vector<Surface>& listSurface, uint32 framesPerAxis, uint32 frameResolution, MeshImpostor& outImpostor,
+                                        Atlas& outAtlas );
         /**
          * @brief 아틀라스를 밉 사슬이 든 DDS 두 장으로 씁니다(알베도 `R8G8B8A8_UNORM_SRGB`, 노멀 · 깊이 `R8G8B8A8_UNORM`). 밉은 프레임 안에서만 줄인다(이웃 프레임이 섞이지 않게).
          * @return 쓰기에 실패하면 false 입니다.
          */
-        [[nodiscard]] bool writeAtlasTextures( const MeshImpostorAtlas& atlas, const AbsolutePath& albedoPath, const AbsolutePath& normalDepthPath ) const;
+        [[nodiscard]] bool writeAtlasTextures( const Atlas& atlas, const AbsolutePath& albedoPath, const AbsolutePath& normalDepthPath ) const;
         /**
          * @brief 아틀라스 한 장의 RGBA8 밉 사슬입니다(밉 0 부터 `getMipCount` 장, 밉마다 한 변이 절반). @p bAlbedo 가 true 면 알베도, false 면 노멀 · 깊이다.
          * @details `writeAtlasTextures` 와 쿠킹 변형(ASTC · ETC2, `ModelImporter`)이 같은 밉을 인코딩한다. 일반 밉 필터로 다시 만들면 작은 밉에서 이웃 프레임이 섞인다.
          * @return 칸이 범위 밖이거나 아틀라스 크기가 맞지 않으면 빈 목록입니다.
          */
-        [[nodiscard]] vector<vector<uint8>> makeAtlasMipChain( const MeshImpostorAtlas& atlas, bool bAlbedo ) const;
+        [[nodiscard]] vector<vector<uint8>> makeAtlasMipChain( const Atlas& atlas, bool bAlbedo ) const;
 
         /** @brief 메시 경로 @p meshPath(`<폴더>/<이름>.mesh`)의 알베도 아틀라스 경로입니다(`<폴더>/<이름>/<이름>.impostor_albedo.dds` — 임포트 옆 폴더). */
         static string makeAlbedoPath( string_view meshPath );
@@ -287,7 +276,7 @@ namespace sw
 
     /**
      * @struct MeshLOD
-     * @brief 그릴 흐름 안에서 LOD 단계 하나의 범위입니다. 정점 흐름은 LOD 0(`MeshCPUView::getVertices`) 뒤에 낮은 단계 정점(`MeshCPUView::getLODVertices`)이,
+     * @brief 그릴 흐름 안에서 LOD 단계 하나의 범위입니다. 정점 흐름은 LOD 0(`Mesh::CPUView::getVertices`) 뒤에 낮은 단계 정점(`Mesh::CPUView::getLODVertices`)이,
      *        인덱스 흐름은 LOD 0(`Mesh::getIndices`) 뒤에 낮은 단계 인덱스(`Mesh::getLODIndices` — 값은 정점 흐름 번호)가 이어진 것입니다.
      */
     struct MeshLOD
@@ -311,8 +300,19 @@ namespace sw
      */
     struct MeshMorphTarget
     {
-        hashed_string          _name;
-        vector<MeshMorphDelta> _listDelta;
+        /**
+         * @struct Delta
+         * @brief 모프 타깃 하나가 정점 하나를 옮기는 양(위치와 노멀 차이)입니다. 가중치가 1이면 레스트에 차이를 더한 값이 됩니다.
+         */
+        struct Delta
+        {
+            uint32 _vertexIndex{ 0 };
+            float3 _position{};
+            float3 _normal{};
+        };
+
+        hashed_string _name;
+        vector<Delta> _listDelta;
     };
 
     class Mesh;
@@ -332,7 +332,7 @@ namespace sw
 
     /**
      * @enum MeshCPUAccess
-     * @brief 메시의 CPU 정점을 GPU 업로드 뒤에도 쥐는가입니다(언리얼 `bAllowCPUAccess` · 유니티 Read/Write 자리). 만들거나 요청하는 쪽이 정합니다(`Mesh::create` · `MeshCache::request` — 기본값이 없다). CPU 정점을 읽는 길은 `MeshCPUView` 하나이고 `Keep` 메시에서만 얻는다.
+     * @brief 메시의 CPU 정점을 GPU 업로드 뒤에도 쥐는가입니다(언리얼 `bAllowCPUAccess` · 유니티 Read/Write 자리). 만들거나 요청하는 쪽이 정합니다(`Mesh::create` · `MeshCache::request` — 기본값이 없다). CPU 정점을 읽는 길은 `Mesh::CPUView` 하나이고 `Keep` 메시에서만 얻는다.
      * @details 같은 파일의 요청이 갈리면 `Keep` 이 이긴다. 이미 놓은 메시에 `Keep` 요청이 오면 파일을 다시 읽어 되돌린다(`Mesh::retainCPUVertices`). 한 번 `Keep` 이 된 메시는 끝까지 쥔다.
      */
     ENUM()
@@ -343,38 +343,6 @@ namespace sw
     };
 
     /**
-     * @class MeshCPUView
-     * @brief 메시의 CPU 정점을 읽는 접근 토큰입니다 — `Mesh::getCPUView` 만 만든다. CPU 정점(LOD 0 · 낮은 단계)을 읽는 길은 이것 하나다(R-15).
-     * @details `Keep` 이 아닌 메시에서 받은 토큰은 아직 놓기 전이어도 빈 배열을 돌려준다(`getCPUView` 가 오류를 남겼다) — 놓인 정점을 조용히 읽는 길도, 놓는 때에 기대는 길도 없다.
-     *          토큰은 메시를 소유하지 않는다 — 그 자리에서 쓰고 들고 다니지 않는다(돌려준 배열의 수명은 메시와 같다).
-     */
-    class SW_API MeshCPUView final
-    {
-    public:
-        /** @brief CPU 고유 정점(LOD 0)입니다. GPU 업로드 뒤에도 원본이 남아 있다(`MeshCPUAccess::Keep`). */
-        const vector<MeshVertex>& getVertices() const;
-        /**
-         * @brief 지금 모양의 LOD 0 정점입니다(피킹 · 내비). 게임 스레드만 부른다 — 동적 메시(`Mesh::setDynamicVertices`)에서는 갈아 끼우는 벌을 읽는다.
-         *        동적이 아니면 `getVertices` 와 같다. `getVertices` 는 동적 메시에서도 처음 정점(GPU 모프의 레스트)이라 어느 스레드에서나 읽는다.
-         */
-        const vector<MeshVertex>& getCurrentVertices() const;
-        /** @brief LOD 1 이상의 CPU 정점을 단계 순서로 이은 것입니다. GPU 업로드가 LOD 0 뒤에 붙인다. */
-        const vector<MeshVertex>& getLODVertices() const;
-        /** @brief CPU 정점을 읽을 수 있으면(메시가 `Keep`) true 입니다. */
-        bool isAvailable() const { return _pMesh != nullptr; }
-
-    private:
-        friend class Mesh;
-        explicit MeshCPUView( const Mesh* pMesh )
-            : _pMesh{ pMesh }
-        {
-        }
-
-    private:
-        const Mesh* _pMesh; ///< `Keep` 이 아니면 nullptr
-    };
-
-    /**
      * @class Mesh
      * @brief 인덱스 삼각형 메시입니다 — 고유 정점(위치, 노멀, UV, 색)과 삼각형마다 정점 번호 셋(uint32)입니다. GPU 정점 버퍼는 렌더 프록시(`getRenderData`)가 든다.
      * @details 언리얼 · 유니티 · Godot 과 같이 모든 메시가 인덱스를 가진다(색인 없는 모드는 없다). 구간 · LOD 는 인덱스 범위이고, 스킨 · 모프 · VAT 는 고유 정점 번호다.
@@ -382,6 +350,38 @@ namespace sw
     class SW_API Mesh final
     {
     public:
+        /**
+         * @class CPUView
+         * @brief 메시의 CPU 정점을 읽는 접근 토큰입니다 — `Mesh::getCPUView` 만 만든다. CPU 정점(LOD 0 · 낮은 단계)을 읽는 길은 이것 하나다(R-15).
+         * @details `Keep` 이 아닌 메시에서 받은 토큰은 아직 놓기 전이어도 빈 배열을 돌려준다(`getCPUView` 가 오류를 남겼다) — 놓인 정점을 조용히 읽는 길도, 놓는 때에 기대는 길도 없다.
+         *          토큰은 메시를 소유하지 않는다 — 그 자리에서 쓰고 들고 다니지 않는다(돌려준 배열의 수명은 메시와 같다).
+         */
+        class SW_API CPUView final
+        {
+        public:
+            /** @brief CPU 고유 정점(LOD 0)입니다. GPU 업로드 뒤에도 원본이 남아 있다(`MeshCPUAccess::Keep`). */
+            const vector<MeshVertex>& getVertices() const;
+            /**
+             * @brief 지금 모양의 LOD 0 정점입니다(피킹 · 내비). 게임 스레드만 부른다 — 동적 메시(`Mesh::setDynamicVertices`)에서는 갈아 끼우는 벌을 읽는다.
+             *        동적이 아니면 `getVertices` 와 같다. `getVertices` 는 동적 메시에서도 처음 정점(GPU 모프의 레스트)이라 어느 스레드에서나 읽는다.
+             */
+            const vector<MeshVertex>& getCurrentVertices() const;
+            /** @brief LOD 1 이상의 CPU 정점을 단계 순서로 이은 것입니다. GPU 업로드가 LOD 0 뒤에 붙인다. */
+            const vector<MeshVertex>& getLODVertices() const;
+            /** @brief CPU 정점을 읽을 수 있으면(메시가 `Keep`) true 입니다. */
+            bool isAvailable() const { return _pMesh != nullptr; }
+
+        private:
+            friend class Mesh;
+            explicit CPUView( const Mesh* pMesh )
+                : _pMesh{ pMesh }
+            {
+            }
+
+        private:
+            const Mesh* _pMesh; ///< `Keep` 이 아니면 nullptr
+        };
+
         /**
          * @brief 생성 키입니다. create() 만 만들 수 있습니다.
          * @details 생성자가 이 키를 요구하므로 `make_shared<Mesh>()` 도 스택의 `Mesh x;` 도 컴파일되지 않는다.
@@ -463,9 +463,9 @@ namespace sw
          */
         void setTriangleListWelded( vector<MeshVertex> listTriangleVertex );
         /**
-         * @brief CPU 정점을 읽는 접근 토큰입니다(`MeshCPUView` — CPU 정점의 유일한 입구, R-15). `Keep` 이 아니면 오류를 남기고 빈 토큰을 돌려준다.
+         * @brief CPU 정점을 읽는 접근 토큰입니다(`CPUView` — CPU 정점의 유일한 입구, R-15). `Keep` 이 아니면 오류를 남기고 빈 토큰을 돌려준다.
          */
-        [[nodiscard]] MeshCPUView getCPUView() const;
+        [[nodiscard]] CPUView getCPUView() const;
         /** @brief CPU 정점을 업로드 뒤에도 쥐는가입니다. `Keep` 이면 `getCPUView` 로 읽을 수 있다. */
         MeshCPUAccess getCPUAccess() const { return _cpuAccess.load( std::memory_order_acquire ); }
         /** @brief 이 메시를 읽은 `.mesh` 의 에셋 id 입니다. 절차 메시는 비어 있다. */
@@ -490,7 +490,7 @@ namespace sw
          * @brief 이 메시의 정점을 GPU 가 변형해도 되는지 표시합니다(기본은 꺼짐).
          * @details 유니티의 `Mesh.vertexBufferTarget |= Raw` 옵트인에 해당한다. 켠 메시만 모프 풀에
          *          들어간다. 모두 넣으면 풀이 쓸데없이 커지고, 예산을 넘긴 메시는 어차피 레스트로 그려진다.
-         * @note GPU 쪽 변형은 CPU 사본(`MeshCPUView::getVertices`)에 반영되지 않는다. 유니티 문서도 같은 주의를 준다.
+         * @note GPU 쪽 변형은 CPU 사본(`CPUView::getVertices`)에 반영되지 않는다. 유니티 문서도 같은 주의를 준다.
          *       CPU 는 레스트 포즈만 안다(피킹과 바운드는 그 값을 본다).
          */
         void setGPUMorphEnabled( bool bEnabled );
@@ -574,7 +574,7 @@ namespace sw
          *          모프 타깃이 있는 메시도 받지만 낮은 단계 정점은 모프 차이가 없다(먼 캐릭터의 표정은 보이지 않는다. 언리얼도 낮은 LOD 의 모프 타깃을 덜어 낸다). 스킨드 메시는 받는다. 단계마다 스킨 정점(`MeshLODLevel::_listSkinVertex`)이 정점과 같은 길이로 오고 뼈 번호가 `getSkinBoneCount` 안이어야 하며,
          *          스킨 없는 메시의 단계는 스킨이 없어야 한다(그래서 스킨을 먼저 설정한다 — `setSkin` 은 LOD 를 뗀다). GPU 스키닝은 LOD 0 뒤의 낮은 단계 정점도 변형한다.
          *          어기면 오류를 남기고 LOD 를 비운 채 false 입니다. 빈 목록은 LOD 를 뗀다.
-         *          CPU 정점(`MeshCPUView::getVertices`)은 LOD 0 그대로다 — 물리 · 내비 · 피킹은 LOD 를 보지 않는다. 내용 번호가 바뀐다(정점 풀이 다시 올린다).
+         *          CPU 정점(`CPUView::getVertices`)은 LOD 0 그대로다 — 물리 · 내비 · 피킹은 LOD 를 보지 않는다. 내용 번호가 바뀐다(정점 풀이 다시 올린다).
          */
         [[nodiscard]] bool setLODs( vector<MeshLODLevel> listLevel );
         /** @brief LOD 1 이상의 범위입니다(그릴 흐름 기준). 비면 LOD 0 하나입니다. */
@@ -693,7 +693,6 @@ namespace sw
         static shared_ptr<Mesh> createForAsset( const AssetID& sourceAsset, MeshCPUAccess cpuAccess );
 
     private:
-        friend class MeshCPUView;    // CPU 정점은 토큰으로만 읽는다
         friend class MeshRenderData; // GPU 에 올리는 쪽 — 올릴 때 읽고 올린 뒤 놓는다
         vector<MeshVertex>    _listVertex;
         uint32                _vertexCount{ 0 };             ///< LOD 0 정점 수 — CPU 정점을 놓아도 남는다

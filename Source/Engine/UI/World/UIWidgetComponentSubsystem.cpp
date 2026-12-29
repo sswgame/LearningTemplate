@@ -202,7 +202,7 @@ namespace sw
         if ( input.getFramePointerEvents().empty() )
             return; // 포인터가 가만히 있는 프레임은 광선이 없다 — 행렬 역을 구하지 않는다
         const float4x4 inverseViewProjection = pCamera->getViewProjectionMatrix( viewport._physicalSize._x / viewport._physicalSize._y ).inverse();
-        for ( const UIRoutedPointerEvent& routed : input.getFramePointerEvents() )
+        for ( const UIInputRouter::RoutedPointerEvent& routed : input.getFramePointerEvents() )
         {
             if ( routed._bOverScreenWidget == SW_TRUE )
             {
@@ -223,8 +223,8 @@ namespace sw
     void UIWidgetComponentSubsystem::updateScreenMarkers( [[maybe_unused]] RealSeconds unscaledDeltaTime )
     {
         SW_PROFILE_SCOPE( "GT.UI.Markers" );
-        const UIViewport& viewport = _pUI->getViewport();
-        WidgetMarkerView  view{}; // 카메라와 뷰 · 투영은 관리자마다 한 번 구한다
+        const UIViewport&           viewport = _pUI->getViewport();
+        WidgetComponent::MarkerView view{}; // 카메라와 뷰 · 투영은 관리자마다 한 번 구한다
         view._pMarkerScreen = _markers.findScreen();
         for ( WidgetComponent* pComponent : _listComponent )
         {

@@ -24,7 +24,7 @@ namespace sw
                 bool operator>( const OpenNode& other ) const { return _estimate != other._estimate ? _estimate > other._estimate : _cluster > other._cluster; }
             };
 
-            static bool isTileBefore( const NavCluster& lhs, const NavCluster& rhs ) { return lhs._tileZ != rhs._tileZ ? lhs._tileZ < rhs._tileZ : lhs._tileX < rhs._tileX; }
+            static bool isTileBefore( const NavClusterGraph::Cluster& lhs, const NavClusterGraph::Cluster& rhs ) { return lhs._tileZ != rhs._tileZ ? lhs._tileZ < rhs._tileZ : lhs._tileX < rhs._tileX; }
         };
     } // namespace
 
@@ -34,13 +34,13 @@ namespace sw
         _listEdge.clear();
     }
 
-    bool NavClusterGraph::build( vector<NavCluster> listCluster, const vector<NavClusterLink>& listLink )
+    bool NavClusterGraph::build( vector<Cluster> listCluster, const vector<Link>& listLink )
     {
         clear();
-        const uint32           clusterCount = static_cast<uint32>( listCluster.size() );
-        vector<NavClusterLink> listSorted;
+        const uint32 clusterCount = static_cast<uint32>( listCluster.size() );
+        vector<Link> listSorted;
         listSorted.reserve( listLink.size() );
-        for ( const NavClusterLink& link : listLink )
+        for ( const Link& link : listLink )
         {
             if ( link._from >= clusterCount || link._to >= clusterCount )
             {
@@ -50,7 +50,7 @@ namespace sw
             if ( link._from != link._to )
                 listSorted.push_back( link );
         }
-        VectorUtil::sortUnique( listSorted, []( const NavClusterLink& lhs, const NavClusterLink& rhs )
+        VectorUtil::sortUnique( listSorted, []( const Link& lhs, const Link& rhs )
         {
             return lhs._from != rhs._from ? lhs._from < rhs._from : lhs._to < rhs._to;
         } );
@@ -59,12 +59,12 @@ namespace sw
         size_t linkIndex = 0;
         for ( uint32 clusterIndex = 0; clusterIndex < clusterCount; ++clusterIndex )
         {
-            NavCluster& cluster = _listCluster[clusterIndex];
-            cluster._firstEdge  = static_cast<uint32>( _listEdge.size() );
+            Cluster& cluster   = _listCluster[clusterIndex];
+            cluster._firstEdge = static_cast<uint32>( _listEdge.size() );
             for ( ; linkIndex < listSorted.size() && listSorted[linkIndex]._from == clusterIndex; ++linkIndex )
             {
                 const uint32 target = listSorted[linkIndex]._to;
-                _listEdge.push_back( NavClusterEdge{ target, float3::getDistance( cluster._center, _listCluster[target]._center ) } );
+                _listEdge.push_back( Edge{ target, float3::getDistance( cluster._center, _listCluster[target]._center ) } );
             }
             cluster._edgeCount = static_cast<uint32>( _listEdge.size() ) - cluster._firstEdge;
         }
@@ -79,7 +79,7 @@ namespace sw
 
     uint32 NavClusterGraph::findCluster( int32 tileX, int32 tileZ, const float3& position ) const
     {
-        NavCluster key{};
+        Cluster key{};
         key._tileX       = tileX;
         key._tileZ       = tileZ;
         const auto first = std::lower_bound( _listCluster.begin(), _listCluster.end(), key, &NavClusterGraphInternal::isTileBefore );
@@ -125,14 +125,14 @@ namespace sw
             listOpen.pop_back();
             if ( node._cluster == goal )
                 break;
-            const NavCluster& cluster = _listCluster[node._cluster];
+            const Cluster& cluster = _listCluster[node._cluster];
             // 낡은 칸(더 싼 길로 다시 넣은 뒤 남은 것)은 건너뛴다.
             if ( node._estimate > listCost[node._cluster] + float3::getDistance( cluster._center, goalCenter ) + MathUtil::kCoarseEpsilon )
                 continue;
             for ( uint32 edgeIndex = cluster._firstEdge; edgeIndex < cluster._firstEdge + cluster._edgeCount; ++edgeIndex )
             {
-                const NavClusterEdge& edge = _listEdge[edgeIndex];
-                const float32         cost = listCost[node._cluster] + edge._cost;
+                const Edge&   edge = _listEdge[edgeIndex];
+                const float32 cost = listCost[node._cluster] + edge._cost;
                 if ( cost >= listCost[edge._target] )
                     continue;
                 listCost[edge._target]   = cost;
@@ -154,12 +154,12 @@ namespace sw
     void NavClusterGraph::write( ByteWriter& writer ) const
     {
         writer.writeUint32( static_cast<uint32>( _listCluster.size() ) );
-        for ( const NavCluster& cluster : _listCluster )
+        for ( const Cluster& cluster : _listCluster )
         {
             writer.writePod( cluster );
         }
         writer.writeUint32( static_cast<uint32>( _listEdge.size() ) );
-        for ( const NavClusterEdge& edge : _listEdge )
+        for ( const Edge& edge : _listEdge )
         {
             writer.writePod( edge );
         }
@@ -169,13 +169,13 @@ namespace sw
     {
         return StagedRead::into( *this, [&reader]( NavClusterGraph& staged )
         {
-            const bool bRead = reader.readCountedList( staged._listCluster, sizeof( NavCluster ), [&reader]( NavCluster& cluster ) -> bool
+            const bool bRead = reader.readCountedList( staged._listCluster, sizeof( Cluster ), [&reader]( Cluster& cluster ) -> bool
             {
-                cluster = reader.readPod<NavCluster>();
+                cluster = reader.readPod<Cluster>();
                 return reader.hasFailed() == false;
-            } ) && reader.readCountedList( staged._listEdge, sizeof( NavClusterEdge ), [&reader]( NavClusterEdge& edge ) -> bool
+            } ) && reader.readCountedList( staged._listEdge, sizeof( Edge ), [&reader]( Edge& edge ) -> bool
             {
-                edge = reader.readPod<NavClusterEdge>();
+                edge = reader.readPod<Edge>();
                 return reader.hasFailed() == false;
             } );
             return bRead && staged.isWellFormed();
@@ -189,9 +189,9 @@ namespace sw
         uint64       nextEdge  = 0;
         for ( size_t clusterIndex = 0; clusterIndex < _listCluster.size(); ++clusterIndex )
         {
-            const NavCluster& cluster = _listCluster[clusterIndex];
-            const bool        bOrder  = clusterIndex == 0 || Internal::isTileBefore( _listCluster[clusterIndex - 1], cluster ) ||
-                                        ( _listCluster[clusterIndex - 1]._tileX == cluster._tileX && _listCluster[clusterIndex - 1]._tileZ == cluster._tileZ );
+            const Cluster& cluster = _listCluster[clusterIndex];
+            const bool     bOrder  = clusterIndex == 0 || Internal::isTileBefore( _listCluster[clusterIndex - 1], cluster ) ||
+                                     ( _listCluster[clusterIndex - 1]._tileX == cluster._tileX && _listCluster[clusterIndex - 1]._tileZ == cluster._tileZ );
             // 간선 묶음은 클러스터 순으로 빈틈없이 잇는다.
             const bool bEdges   = cluster._firstEdge == nextEdge && static_cast<uint64>( cluster._edgeCount ) <= edgeCount - nextEdge;
             const bool bInOrder = bOrder && bEdges;
@@ -201,7 +201,7 @@ namespace sw
         }
         if ( nextEdge != edgeCount )
             return false;
-        for ( const NavClusterEdge& edge : _listEdge )
+        for ( const Edge& edge : _listEdge )
         {
             const bool bCostInvalid = MathUtil::isFinite( edge._cost ) == false || edge._cost < 0.0f;
             if ( edge._target >= _listCluster.size() || bCostInvalid )

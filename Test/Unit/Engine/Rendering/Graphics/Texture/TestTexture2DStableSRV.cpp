@@ -519,7 +519,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, ReleasedTextureDoesNotStreamTopMips )
     load.reset();
 
     const TextureStreamingSettings settings{};
-    const TextureStreamingBudget   budget{ 256u * 1024u * 1024u, 256u * 1024u * 1024u, 1080, settings };
+    const TextureCache::StreamingBudget budget{ 256u * 1024u * 1024u, 256u * 1024u * 1024u, 1080, settings };
     (void)cache.updateStreaming( &device, budget, FrameCountLimit::fromCount( 4 ) );
     SW_EXPECT_EQUAL( 0u, cache.captureStreamingQueue()._readingCount );
     SW_EXPECT_EQUAL( size_t( 0 ), cache.captureStreamingQueue()._listWaiting.size() );
@@ -568,7 +568,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, StreamInSurvivesRequestsThatGrowTheCache )
     SW_REQUIRE_FALSE( pTexture->isFullyResident() );
 
     const TextureStreamingSettings settings{};
-    const TextureStreamingBudget   budget{ 256u * 1024u * 1024u, 256u * 1024u * 1024u, 1080, settings };
+    const TextureCache::StreamingBudget budget{ 256u * 1024u * 1024u, 256u * 1024u * 1024u, 1080, settings };
     (void)cache.updateStreaming( &device, budget, FrameCountLimit::fromCount( 4 ) );
     SW_REQUIRE_EQUAL( 1u, cache.captureStreamingQueue()._readingCount );
 

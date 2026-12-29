@@ -62,10 +62,10 @@ namespace sw
         // 부모가 자식보다 뒤에 있으면 모델 공간을 한 번 훑어서 구할 수 없다. 읽을 때 걸러 낸다.
         const int32 boneCount = static_cast<int32>( _listBone.size() );
         if ( parentIndex < constant::invalid_index::kInt32 || boneCount <= parentIndex )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the parent is not an already-added bone", name.c_str() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the parent is not an already-added bone", name.c_str() } );
         // 이름이 본을 찾는 열쇠다(`findBoneIndex` 는 첫 일치). 겹치면 리그 · 클립 트랙 · 소켓이 뒤 본을 찾지 못한다(언리얼 FBX 임포트도 같은 이름 본을 거절한다).
         if ( findBoneIndex( name ).has_value() )
-            return unexpected( Error{ ErrorType::InvalidArgument, "a bone with this name already exists", name.c_str() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "a bone with this name already exists", name.c_str() } );
 
         SkeletonBone bone{};
         bone._name          = name;
@@ -324,15 +324,15 @@ namespace sw
     bool Skeleton::mergeVariantText( string_view text, string_view sourceName, DataInheritanceSource& source, string& outText )
     {
         // 사슬의 순환 · 깊이 · 없는 부모는 공통 `_base` 의 규칙이다. 층의 차이는 덮어쓰기가 아니라 쌓임(뼈 비율 곱 · 클립 규칙)이라 칸으로 합치지 않고 위 층부터 차례로 얹는다.
-        vector<DataInheritanceLayer> listLayer;
-        Skeleton                     skeleton;
+        vector<DataInheritance::Layer> listLayer;
+        Skeleton                       skeleton;
         if ( DataInheritance::collectChain( text, sourceName, source, listLayer ) == false || skeleton.parseFlat( listLayer.front()._text, listLayer.front()._id ) == false )
             return false;
         for ( size_t index = 1; index < listLayer.size(); ++index )
         {
-            const DataInheritanceLayer& layer = listLayer[index];
-            SkeletonVariant             variant;
-            Skeleton                    merged;
+            const DataInheritance::Layer& layer = listLayer[index];
+            SkeletonVariant               variant;
+            Skeleton                      merged;
             if ( ConfigSubsystem::readConfigXMLDocument( &variant, *SkeletonVariant::StaticType(), layer._text, layer._id.c_str() ) == false || merged.applyVariant( variant, skeleton, layer._id ) == false )
                 return false;
             skeleton = std::move( merged );

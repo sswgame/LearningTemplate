@@ -74,7 +74,7 @@ namespace
         }
 
         /** @brief 지금 프레임에 글리프를 찾습니다. */
-        sw::GlyphLookup find( uint32 glyphIndex ) { return _cache.getOrCreateGlyph( _face, glyphIndex, _cache.getFrameIndex() ); }
+        sw::GlyphCache::Lookup find( uint32 glyphIndex ) { return _cache.getOrCreateGlyph( _face, glyphIndex, _cache.getFrameIndex() ); }
 
         /** @brief 지금 프레임에 찾아 사각형을, 없으면(미룸 · 실패) 빈 사각형을 돌려줍니다. */
         sw::GlyphAtlasRect findRect( uint32 glyphIndex )
@@ -267,10 +267,10 @@ SW_TEST_CASE( GlyphAtlasTest, GlyphCacheDefersNewGlyphsOverTheFrameBudget )
     SW_EXPECT_EQUAL( 4u, rasterizer.getRasterizeCount() );
 
     cache.setRasterBudgetNanoseconds( 1 );
-    const sw::GlyphLookup first = cache.getOrCreateGlyph( face, 'a', 2 ); // 프레임의 첫 새 글리프는 만든다
+    const sw::GlyphCache::Lookup first = cache.getOrCreateGlyph( face, 'a', 2 ); // 프레임의 첫 새 글리프는 만든다
     SW_EXPECT_TRUE( first._status == sw::GlyphLookupStatus::Ready );
     SW_EXPECT_NOT_NULL( first._pGlyph );
-    const sw::GlyphLookup second = cache.getOrCreateGlyph( face, 'b', 2 ); // 예산이 찼다
+    const sw::GlyphCache::Lookup second = cache.getOrCreateGlyph( face, 'b', 2 ); // 예산이 찼다
     SW_EXPECT_TRUE( second._status == sw::GlyphLookupStatus::Deferred );
     SW_EXPECT_NULL( second._pGlyph );
     SW_EXPECT_EQUAL( 5u, rasterizer.getRasterizeCount() );
@@ -540,11 +540,11 @@ SW_TEST_CASE( GlyphAtlasTest, GlyphCacheRemembersFailedGlyph )
     const sw::FontFaceID face = rasterizer.loadFace( sw::vector<uint8>( 1, static_cast<uint8>( 1 ) ), 0, "huge" );
     sw::GlyphCache       cache( rasterizer, sw::GlyphFieldType::Sdf, sw::test::kTestGlyphAtlasLayout );
 
-    const sw::GlyphLookup first = cache.getOrCreateGlyph( face, 'A', 1 );
+    const sw::GlyphCache::Lookup first = cache.getOrCreateGlyph( face, 'A', 1 );
     SW_EXPECT_TRUE( first._status == sw::GlyphLookupStatus::Failed );
     SW_EXPECT_NULL( first._pGlyph );
     cache.beginFrame();
-    const sw::GlyphLookup second = cache.getOrCreateGlyph( face, 'A', 2 );
+    const sw::GlyphCache::Lookup second = cache.getOrCreateGlyph( face, 'A', 2 );
     SW_EXPECT_TRUE( second._status == sw::GlyphLookupStatus::Failed );
     SW_EXPECT_NULL( second._pGlyph );
     SW_EXPECT_EQUAL( 1u, rasterizer.getRasterizeCount() );
@@ -563,7 +563,7 @@ SW_TEST_CASE( GlyphAtlasTest, GlyphCacheRefusesOversizedOutlineBeforeRasterizing
     const sw::FontFaceID face = rasterizer.loadFace( sw::vector<uint8>( 1, static_cast<uint8>( 1 ) ), 0, "wild" );
     sw::GlyphCache       cache( rasterizer, sw::GlyphFieldType::MSDF, sw::test::kTestGlyphAtlasLayout );
 
-    const sw::GlyphLookup first = cache.getOrCreateGlyph( face, 'A', 1 );
+    const sw::GlyphCache::Lookup first = cache.getOrCreateGlyph( face, 'A', 1 );
     SW_EXPECT_TRUE( first._status == sw::GlyphLookupStatus::Failed );
     SW_EXPECT_NULL( first._pGlyph );
     SW_EXPECT_EQUAL( 0u, rasterizer.getRasterizeCount() );

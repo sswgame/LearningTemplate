@@ -18,33 +18,6 @@
 
 namespace sw
 {
-    /**
-     * @struct BoxCollider2DShape
-     * @brief 2D 박스 콜라이더의 월드 상자 하나입니다 — 중심, 회전을 든 두 단위 축, 축마다 월드 반 크기. 판정(점 · 상자 · 겹침 · 쓸기)과 Box2D 바디가 같은 값을 쓴다.
-     * @details 오너의 회전 · 배율을 따른다(유니티 `BoxCollider2D` · Box2D `b2MakeOffsetBox` 와 같다). 축 정렬 상자 질의(`overlapsBounds( min, max )`)는 축이 월드 축인 상자로 견준다.
-     */
-    struct SW_API BoxCollider2DShape
-    {
-        float2 _center{};
-        float2 _axisX{ 1.0f, 0.0f }; ///< 로컬 X 의 월드 방향(단위)
-        float2 _axisY{ 0.0f, 1.0f }; ///< 로컬 Y 의 월드 방향(단위)
-        float2 _halfExtents{};       ///< 축마다 월드 반 크기
-
-        /** @brief 월드 X 에서 로컬 X 까지의 각(라디안, Box2D 바디 회전)입니다. */
-        float32 getAngle() const;
-        /** @brief 상자를 덮는 축 정렬 상자입니다(경계 · 스트리밍 · 피킹). */
-        void computeBounds( float2& outMin, float2& outMax ) const;
-        /** @brief @p point 가 상자 안(경계 포함)이면 true 입니다. */
-        bool containsPoint( const float2& point ) const;
-        /** @brief 두 상자가 겹치면(경계 포함) true 입니다 — 분리축 넷(두 상자의 축)으로 측정한다. */
-        bool overlaps( const BoxCollider2DShape& other ) const;
-        /**
-         * @brief 이 상자를 @p delta 만큼 옮길 때 가만히 있는 @p other 에 처음 닿는 비율(0 ~ 1)을 구합니다 — 분리축 넷의 들어감 · 나감 시점(연속 판정의 상대 운동 쓸기).
-         * @return 닿지 않으면 false 입니다. 처음부터 겹쳤으면 비율 0 으로 true 입니다.
-         */
-        bool sweep( const float2& delta, const BoxCollider2DShape& other, float32& outFraction ) const;
-    };
-
     struct SweptOverlap2D;
 
     class GameObjectManager;
@@ -72,6 +45,33 @@ namespace sw
         friend class ScenePhysicsSubsystem; ///< 콜라이더 목록 자리(`_colliderIndex`)를 적고, 모든 콜라이더를 옮긴 뒤 연속 판정의 쓸기를 부른다
 
     public:
+        /**
+         * @struct Shape
+         * @brief 2D 박스 콜라이더의 월드 상자 하나입니다 — 중심, 회전을 든 두 단위 축, 축마다 월드 반 크기. 판정(점 · 상자 · 겹침 · 쓸기)과 Box2D 바디가 같은 값을 쓴다.
+         * @details 오너의 회전 · 배율을 따른다(유니티 `BoxCollider2D` · Box2D `b2MakeOffsetBox` 와 같다). 축 정렬 상자 질의(`overlapsBounds( min, max )`)는 축이 월드 축인 상자로 견준다.
+         */
+        struct SW_API Shape
+        {
+            float2 _center{};
+            float2 _axisX{ 1.0f, 0.0f }; ///< 로컬 X 의 월드 방향(단위)
+            float2 _axisY{ 0.0f, 1.0f }; ///< 로컬 Y 의 월드 방향(단위)
+            float2 _halfExtents{};       ///< 축마다 월드 반 크기
+
+            /** @brief 월드 X 에서 로컬 X 까지의 각(라디안, Box2D 바디 회전)입니다. */
+            float32 getAngle() const;
+            /** @brief 상자를 덮는 축 정렬 상자입니다(경계 · 스트리밍 · 피킹). */
+            void computeBounds( float2& outMin, float2& outMax ) const;
+            /** @brief @p point 가 상자 안(경계 포함)이면 true 입니다. */
+            bool containsPoint( const float2& point ) const;
+            /** @brief 두 상자가 겹치면(경계 포함) true 입니다 — 분리축 넷(두 상자의 축)으로 측정한다. */
+            bool overlaps( const Shape& other ) const;
+            /**
+             * @brief 이 상자를 @p delta 만큼 옮길 때 가만히 있는 @p other 에 처음 닿는 비율(0 ~ 1)을 구합니다 — 분리축 넷의 들어감 · 나감 시점(연속 판정의 상대 운동 쓸기).
+             * @return 닿지 않으면 false 입니다. 처음부터 겹쳤으면 비율 0 으로 true 입니다.
+             */
+            bool sweep( const float2& delta, const Shape& other, float32& outFraction ) const;
+        };
+
         REFLECT_BODY();
         /** @brief 씬 물리의 콜라이더 목록에 없다는 표시입니다. */
         static constexpr uint32 kNotRegistered = constant::invalid_index::kUint32;
@@ -101,7 +101,7 @@ namespace sw
         void setHalfExtents( const float2& halfExtents ) { _halfExtents = halfExtents; }
 
         /** @brief 물리가 판정하는 월드 상자(중심 · 축 · 반 크기)입니다. */
-        BoxCollider2DShape getWorldShape() const;
+        Shape getWorldShape() const;
         /** @brief 판정 상자를 덮는 구입니다. 중심의 Z 는 컴포넌트의 월드 Z 입니다. */
         bool tryGetWorldBounds( float3& outCenter, float32& outRadius ) const override;
         /** @brief 판정 상자를 덮는 축 정렬 상자(`getBounds`)입니다. 깊이는 없습니다(월드 Z 한 점). */
@@ -128,7 +128,7 @@ namespace sw
         friend struct BoxCollider2DComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
 
         /** @brief 지금 상자(@p shape — 반 크기는 Box2D 의 가장 작은 크기로 넓힌 것) · 레이어 · 트리거로 바디를 만듭니다. */
-        void createBody( ScenePhysicsSubsystem& physics, const BoxCollider2DShape& shape );
+        void createBody( ScenePhysicsSubsystem& physics, const Shape& shape );
         /** @brief 이번 물리 프레임에 바디가 옮겨졌는지입니다(출발점 `_frameFromCenter` 와 바디 중심이 다르다). 순간이동한 프레임은 옮겨지지 않은 것으로 봅니다. */
         bool hasMovedThisFrame() const { return _body.isValid() && _frameFromCenter != _bodyCenter; }
         /**
@@ -139,7 +139,7 @@ namespace sw
          */
         void sweepPassedBodies( ScenePhysicsSubsystem& physics, const vector<BoxCollider2DComponent*>& listMoved );
         /** @brief 바디의 상자(반 크기 `_bodyHalfExtent`, 축 `_bodyAxisX`)를 중심 @p center 에 둔 것입니다(쓸기의 출발 · 도착 상자). */
-        BoxCollider2DShape makeBodyShape( const float2& center ) const;
+        Shape makeBodyShape( const float2& center ) const;
         /** @brief 이 콜라이더와 상대 바디가 지나치며 겹친 기록 하나를 만듭니다(`sweepPassedBodies`). */
         SweptOverlap2D makeSweptOverlap( PhysicsBodyHandle otherBody, uint64 otherUserData, float32 hitFraction, bool bOtherTrigger ) const;
         /** @brief 판정 상자(`getWorldShape`)를 덮는 축 정렬 상자입니다. */

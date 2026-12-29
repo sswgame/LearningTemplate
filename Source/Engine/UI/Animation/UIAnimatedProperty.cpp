@@ -40,7 +40,7 @@ namespace sw
         if ( outProperty._path.getLeafProperty()._bIsContainer == SW_TRUE )
         {
             outProperty = UIAnimatedProperty{};
-            return unexpected( Error{ ErrorType::Unsupported, "an animated property cannot be a container", path } );
+            return unexpected( Error{ Error::Type::Unsupported, "an animated property cannot be a container", path } );
         }
         const PropertyInfo&       leaf         = outProperty._path.getLeafProperty();
         const ReflectBuiltinIndex builtinIndex = leaf.resolveValueTypes( engine::EngineScopeUtil::getSubsystem<TypeRegistry>() )._builtinIndex;

@@ -29,7 +29,7 @@ namespace sw
         {
             --insertIndex;
         }
-        VirtualInputScriptEntry entry{};
+        Entry entry{};
         entry._frameIndex = frameIndex;
         entry._event      = rawEvent;
         _listEntry.insert( _listEntry.begin() + static_cast<ptrdiff_t>( insertIndex ), entry );
@@ -98,7 +98,7 @@ namespace sw
     {
         for ( size_t index = _listEntry.size(); index > 0; --index )
         {
-            const VirtualInputScriptEntry& entry = _listEntry[index - 1];
+            const Entry& entry = _listEntry[index - 1];
             if ( entry._frameIndex <= frameIndex && entry._event._type == RawInputEventType::MouseMove )
                 return int2{ entry._event._payload._mouseData._x, entry._event._payload._mouseData._y };
         }
@@ -133,7 +133,7 @@ namespace sw
         // 커서 앞(이미 낸 이벤트)은 프레임이 @p firstFrameIndex 보다 앞이라 닿지 않는다. 이미 시작한 입력의 나머지(떼기 · 되풀이 누름)만 제자리에 두므로,
         // 그 앞에 있던 같은 프레임의 이벤트가 밀려 넘어갈 수 있다 — 민 뒤에 프레임 순서를 다시 맞춘다(같은 프레임은 더한 순서를 지킨다).
         bool bKeptAny = false;
-        for ( VirtualInputScriptEntry& entry : _listEntry )
+        for ( Entry& entry : _listEntry )
         {
             if ( entry._frameIndex < firstFrameIndex )
                 continue;
@@ -143,15 +143,15 @@ namespace sw
                 continue;
             }
             entry._frameIndex += frameCount;
-            if ( entry._pressFrameIndex != VirtualInputScriptEntry::kNoPress )
+            if ( entry._pressFrameIndex != Entry::kNoPress )
                 entry._pressFrameIndex += frameCount;
-            if ( entry._firstFrameIndex != VirtualInputScriptEntry::kNoPress )
+            if ( entry._firstFrameIndex != Entry::kNoPress )
                 entry._firstFrameIndex += frameCount;
         }
         if ( bKeptAny )
         {
             // 밀린 누르기가 제자리에 남은 떼기와 같은 프레임에 닿으면 떼기가 먼저다(뒤바뀌면 새로 누른 키를 곧바로 뗀다).
-            VectorUtil::sort<SortStability::Stable>( _listEntry, [firstFrameIndex]( const VirtualInputScriptEntry& lhs, const VirtualInputScriptEntry& rhs )
+            VectorUtil::sort<SortStability::Stable>( _listEntry, [firstFrameIndex]( const Entry& lhs, const Entry& rhs )
             {
                 if ( lhs._frameIndex != rhs._frameIndex )
                     return lhs._frameIndex < rhs._frameIndex;
@@ -164,38 +164,38 @@ namespace sw
 
     bool VirtualInputScript::isHeldByLaterSpan( size_t endIndex ) const
     {
-        const VirtualInputScriptEntry& end = _listEntry[endIndex];
-        if ( end._pressFrameIndex == VirtualInputScriptEntry::kNoPress )
+        const Entry& end = _listEntry[endIndex];
+        if ( end._pressFrameIndex == Entry::kNoPress )
             return false;
         for ( size_t index = endIndex + 1; index < _listEntry.size(); ++index )
         {
-            const VirtualInputScriptEntry& later = _listEntry[index];
+            const Entry& later = _listEntry[index];
             if ( later._pressFrameIndex < end._frameIndex && later._event.isSameControl( end._event ) )
                 return true;
         }
         return false;
     }
 
-    const VirtualInputScriptEntry* VirtualInputScript::findSpanEnd( size_t startIndex ) const
+    const VirtualInputScript::Entry* VirtualInputScript::findSpanEnd( size_t startIndex ) const
     {
-        const VirtualInputScriptEntry& start = _listEntry[startIndex];
-        if ( start._pressFrameIndex != VirtualInputScriptEntry::kNoPress || start._event._type == RawInputEventType::TouchMove )
+        const Entry& start = _listEntry[startIndex];
+        if ( start._pressFrameIndex != Entry::kNoPress || start._event._type == RawInputEventType::TouchMove )
             return nullptr;
         for ( size_t index = startIndex + 1; index < _listEntry.size(); ++index )
         {
-            const VirtualInputScriptEntry& later = _listEntry[index];
+            const Entry& later = _listEntry[index];
             if ( later._pressFrameIndex == start._frameIndex && later._event.isSameControl( start._event ) )
                 return &later;
         }
         return nullptr;
     }
 
-    const VirtualInputScriptEntry* VirtualInputScript::findEarlierHold( size_t startIndex ) const
+    const VirtualInputScript::Entry* VirtualInputScript::findEarlierHold( size_t startIndex ) const
     {
-        const VirtualInputScriptEntry& start = _listEntry[startIndex];
+        const Entry& start = _listEntry[startIndex];
         for ( size_t index = startIndex + 1; index < _listEntry.size(); ++index )
         {
-            const VirtualInputScriptEntry& later = _listEntry[index];
+            const Entry& later = _listEntry[index];
             if ( later._pressFrameIndex < start._frameIndex && later._event.isSameControl( start._event ) )
                 return &later;
         }
@@ -224,9 +224,9 @@ namespace sw
         _listDelayedPress.clear();
         while ( _cursor < _listEntry.size() && _listEntry[_cursor]._frameIndex == frameIndex )
         {
-            const VirtualInputScriptEntry& entry = _listEntry[_cursor];
-            const VirtualInputScriptEntry* pEnd  = findSpanEnd( _cursor );
-            const VirtualInputScriptEntry* pHeld = pEnd != nullptr ? findEarlierHold( _cursor ) : nullptr;
+            const Entry& entry = _listEntry[_cursor];
+            const Entry* pEnd  = findSpanEnd( _cursor );
+            const Entry* pHeld = pEnd != nullptr ? findEarlierHold( _cursor ) : nullptr;
             if ( pHeld != nullptr )
                 outListEvent.push_back( pHeld->_event );
             if ( pHeld != nullptr && frameIndex + 1 < pEnd->_frameIndex )

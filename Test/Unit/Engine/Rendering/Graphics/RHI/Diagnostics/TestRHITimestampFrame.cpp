@@ -58,18 +58,18 @@ SW_TEST_CASE( RHITimestampTest, ComputeQueueClockOffsetSurvivesOneBadSample )
     constexpr uint64   kCPUFrequency = 10000000u;  // 틱 하나 = 100 ns
     constexpr Duration kTolerance    = Duration::fromMicroseconds( 100 );
     // 두 큐의 카운터가 같다: CPU 20 틱(2 us) 뒤의 컴퓨트 표본은 GPU 200 틱 뒤다.
-    vector<RHIQueueClockSample> listSame( 5, RHIQueueClockSample{ 1000000, 5000, 1000200, 5020 } );
+    vector<RHITimestampFrame::QueueClockSample> listSame( 5, RHITimestampFrame::QueueClockSample{ 1000000, 5000, 1000200, 5020 } );
     listSame[2]._computeCPUTick += 50000; // GPU 틱과 CPU 틱을 읽는 사이에 5 ms 선점됐다
     SW_EXPECT_EQUAL( int64{ 0 }, RHITimestampFrame::computeComputeQueueTickOffset( listSame, kGPUFrequency, kCPUFrequency, kTolerance ) );
 
     // 컴퓨트 큐의 카운터가 1 초(1e8 틱) 앞선다 — 옮긴 틱은 그래픽스 큐의 1000200 이다.
-    vector<RHIQueueClockSample> listApart( 5, RHIQueueClockSample{ 1000000, 5000, 1000200 + kGPUFrequency, 5020 } );
+    vector<RHITimestampFrame::QueueClockSample> listApart( 5, RHITimestampFrame::QueueClockSample{ 1000000, 5000, 1000200 + kGPUFrequency, 5020 } );
     listApart[0]._computeCPUTick += 50000;
     const int64 offset = RHITimestampFrame::computeComputeQueueTickOffset( listApart, kGPUFrequency, kCPUFrequency, kTolerance );
     SW_EXPECT_EQUAL( -static_cast<int64>( kGPUFrequency ), offset );
     SW_EXPECT_EQUAL( uint64{ 1000200 }, 1000200u + kGPUFrequency + static_cast<uint64>( offset ) );
     // 반대로 뒤처진 카운터도 같다(부호).
-    const vector<RHIQueueClockSample> listBehind( 3, RHIQueueClockSample{ 1000000 + kGPUFrequency, 5000, 1000200, 5020 } );
+    const vector<RHITimestampFrame::QueueClockSample> listBehind( 3, RHITimestampFrame::QueueClockSample{ 1000000 + kGPUFrequency, 5000, 1000200, 5020 } );
     SW_EXPECT_EQUAL( static_cast<int64>( kGPUFrequency ), RHITimestampFrame::computeComputeQueueTickOffset( listBehind, kGPUFrequency, kCPUFrequency, kTolerance ) );
 }
 

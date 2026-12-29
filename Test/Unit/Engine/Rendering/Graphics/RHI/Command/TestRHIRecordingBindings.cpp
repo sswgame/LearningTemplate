@@ -172,7 +172,7 @@ SW_TEST_CASE( RHIRecordingBindingsTest, RootConstantOverflowIsRejected )
     {
         value = 0x5Au;
     }
-    RHIRootConstants& constants = context.getBindings().getRootConstants( RHIBindPoint::Graphics );
+    RHIRecordingBindings::RootConstants& constants = context.getBindings().getRootConstants( RHIBindPoint::Graphics );
 
     context.setGraphicsRootConstants( shaderslot::kRootConstantDwords, arrValue, 0 ); // 꽉 찬 블록은 된다
     SW_EXPECT_EQUAL( 0x5Au, constants._arrDword[0] );
@@ -192,8 +192,8 @@ SW_TEST_CASE( RHIRecordingBindingsTest, RootConstantsArePerBindPoint )
 {
     test::FakeRHIDevice         device;
     test::FakeRHICommandContext context{ device };
-    RHIRootConstants&           graphics = context.getBindings().getRootConstants( RHIBindPoint::Graphics );
-    RHIRootConstants&           compute  = context.getBindings().getRootConstants( RHIBindPoint::Compute );
+    RHIRecordingBindings::RootConstants& graphics = context.getBindings().getRootConstants( RHIBindPoint::Graphics );
+    RHIRecordingBindings::RootConstants& compute  = context.getBindings().getRootConstants( RHIBindPoint::Compute );
     SW_EXPECT_TRUE( graphics.isDirty() ); // 새 스트림은 0 을 낸다
     graphics.markFlushed();
     compute.markFlushed();
@@ -213,25 +213,25 @@ SW_TEST_CASE( RHIRecordingBindingsTest, RootConstantsArePerBindPoint )
  */
 SW_TEST_CASE( RHIRecordingBindingsTest, RootConstantCoverageAgainstTheShaderBlock )
 {
-    SW_EXPECT_EQUAL( 0x6u, RHIRootConstants::makeDwordMask( 2, 1 ) );
-    SW_EXPECT_EQUAL( ~0u, RHIRootConstants::makeDwordMask( 32, 0 ) );
+    SW_EXPECT_EQUAL( 0x6u, RHIRecordingBindings::RootConstants::makeDwordMask( 2, 1 ) );
+    SW_EXPECT_EQUAL( ~0u, RHIRecordingBindings::RootConstants::makeDwordMask( 32, 0 ) );
 
-    RHIRootConstants constants{};
-    constants._pendingMask = RHIRootConstants::makeDwordMask( 3, 0 ); // PSO 앞에서 쓴 세 칸
+    RHIRecordingBindings::RootConstants constants{};
+    constants._pendingMask = RHIRecordingBindings::RootConstants::makeDwordMask( 3, 0 ); // PSO 앞에서 쓴 세 칸
     constants.beginPipeline( 3 );
     SW_EXPECT_EQUAL( 0u, constants.consumeForDraw() );
     SW_EXPECT_EQUAL( 0u, constants.consumeForDraw() ); // 같은 PSO 의 다음 드로우는 앞 값을 읽는다
 
     constants.beginPipeline( 4 ); // 새 PSO 는 넷을 읽는데 아무것도 쓰지 않았다
-    constants._pendingMask = RHIRootConstants::makeDwordMask( 3, 0 );
+    constants._pendingMask = RHIRecordingBindings::RootConstants::makeDwordMask( 3, 0 );
     SW_EXPECT_EQUAL( 0x8u, constants.consumeForDraw() );
 
     constants.beginPipeline( 2 ); // C++ 가 셋을 쓰는데 블록은 둘이다
-    constants._pendingMask = RHIRootConstants::makeDwordMask( 3, 0 );
+    constants._pendingMask = RHIRecordingBindings::RootConstants::makeDwordMask( 3, 0 );
     SW_EXPECT_EQUAL( 0x4u, constants.consumeForDraw() );
 
     constants.beginPipeline( 0 ); // 블록을 지운 셰이더는 보지 않는다
-    constants._pendingMask = RHIRootConstants::makeDwordMask( 3, 0 );
+    constants._pendingMask = RHIRecordingBindings::RootConstants::makeDwordMask( 3, 0 );
     SW_EXPECT_EQUAL( 0u, constants.consumeForDraw() );
 }
 
@@ -240,7 +240,7 @@ SW_TEST_CASE( RHIRecordingBindingsTest, DrawReportsRootConstantsTheShaderDoesNot
 {
     test::FakeRHIDevice         device;
     test::FakeRHICommandContext context{ device };
-    RHIRootConstants&           graphics = context.getBindings().getRootConstants( RHIBindPoint::Graphics );
+    RHIRecordingBindings::RootConstants& graphics = context.getBindings().getRootConstants( RHIBindPoint::Graphics );
     context.beginRenderPass( makeBackBufferPass() );
     const uint32 arrValue[2]{ 3u, 4u };
 
@@ -469,9 +469,9 @@ SW_TEST_CASE( RHIRecordingBindingsTest, PassOnUnusableTargetIsNotOpened )
     context.draw( 3, 0 );
     context.beginRenderPass( RHIRenderPassBeginInfo::depthOnly( kColor, RHIRenderPassLoadOp::Clear ) ); // 컬러 텍스처를 깊이로
     SW_EXPECT_FALSE( context.isRenderPassOpen() );
-    const RHIRenderPassColorTarget arrColor[] = {
-        RHIRenderPassColorTarget{ kColor },
-        RHIRenderPassColorTarget{ kRHIBackBufferTexture },
+    const RHIRenderPassBeginInfo::ColorTarget arrColor[] = {
+        RHIRenderPassBeginInfo::ColorTarget{ kColor },
+        RHIRenderPassBeginInfo::ColorTarget{ kRHIBackBufferTexture },
     };
     context.beginRenderPass( RHIRenderPassBeginInfo::colors( arrColor, 2 ) );
     SW_EXPECT_FALSE( context.isRenderPassOpen() );

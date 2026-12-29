@@ -154,37 +154,37 @@ namespace sw
         bool    _bRedirected{ false };      ///< 방향 · 거리를 `_apparentPosition` 으로 정한다.
     };
 
-    /** @brief 한 보이스의 공간화 결과입니다. */
-    struct AudioSpatialResult
-    {
-        AudioPanDirection _direction{};           ///< 패너 입력이다(리스너 공간 방향과 퍼짐).
-        float32           _gain{ 1.0f };          ///< 거리 감쇠 × 가림(선형)
-        float32           _pitchRatio{ 1.0f };    ///< 도플러 비다.
-        float32           _lowPassHz{ 20000.0f }; ///< 공기 흡수와 가림 중 낮은 쪽이다.
-        float32           _distance{ 0.0f };
-    };
-
     /**
      * @struct AudioSpatializer
      * @brief 공간화 순수 함수입니다. 상태가 없어서 테스트가 거리와 각도마다 바로 측정할 수 있습니다.
      */
     struct SW_API AudioSpatializer
     {
+        /** @brief 한 보이스의 공간화 결과입니다. */
+        struct SpatialResult
+        {
+            AudioPanDirection _direction{};           ///< 패너 입력이다(리스너 공간 방향과 퍼짐).
+            float32           _gain{ 1.0f };          ///< 거리 감쇠 × 가림(선형)
+            float32           _pitchRatio{ 1.0f };    ///< 도플러 비다.
+            float32           _lowPassHz{ 20000.0f }; ///< 공기 흡수와 가림 중 낮은 쪽이다.
+            float32           _distance{ 0.0f };
+        };
+
         /** @brief 소리의 속도(m/s)입니다. */
         static constexpr float32 kSpeedOfSound = 343.0f;
         /** @brief 도플러 비의 한계입니다. 초음속과 0 나누기를 막습니다. */
         static constexpr float32 kMaxDopplerRatio = 2.0f;
 
         /** @brief 리스너 하나에서 에미터 하나의 결과입니다. */
-        static AudioSpatialResult compute( const AudioListenerState& listener, const AudioEmitterState& emitter, const AudioAttenuationDef& attenuation,
-                                           const AudioOcclusionDef& occlusion );
+        static SpatialResult compute( const AudioListenerState& listener, const AudioEmitterState& emitter, const AudioAttenuationDef& attenuation,
+                                      const AudioOcclusionDef& occlusion );
         /**
          * @brief 리스너마다의 결과 @p count 개(1 개 이상)를 보이스 하나의 결과로 합칩니다.
          * @details `Loudest` 는 게인이 가장 큰 결과 그대로입니다. `PowerSum` 은 게인 = √(Σ 게인²)(상한은 1 과 가장 큰 단독 게인 중 큰 쪽),
          *          방향 = 성분마다 전력으로 가중한 평균(모드는 가장 크게 들리는 리스너의 것), 컷오프 = 들리는(게인 > 0) 리스너 가운데 가장 열린 것,
          *          도플러 = 가장 크게 들리는 리스너의 것, 거리 = 가장 가까운 리스너입니다.
          */
-        static AudioSpatialResult combineListeners( const AudioSpatialResult* pResult, uint32 count, AudioListenerMixMode mode );
+        static SpatialResult combineListeners( const SpatialResult* pResult, uint32 count, AudioListenerMixMode mode );
 
     private:
         friend struct AudioSpatializerTestAccess; ///< 테스트만 비공개 멤버를 본다

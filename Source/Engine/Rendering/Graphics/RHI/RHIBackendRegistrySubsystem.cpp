@@ -49,8 +49,8 @@ namespace sw
             /** @brief 요청한 RHI MODULE 을 필요할 때 하나씩 로드합니다(한꺼번에 로드하지 않습니다). */
             [[nodiscard]] static bool ensureBackendModuleLoaded( RHIBackend backend )
             {
-                RHIBackendRegistrySubsystem& reg    = engine::EngineScopeUtil::getSubsystem<RHIBackendRegistrySubsystem>();
-                const RHIBackendEntry*       pEntry = reg.findBackend( backend );
+                RHIBackendRegistrySubsystem&              reg    = engine::EngineScopeUtil::getSubsystem<RHIBackendRegistrySubsystem>();
+                const RHIBackendRegistrySubsystem::Entry* pEntry = reg.findBackend( backend );
                 if ( pEntry != nullptr && pEntry->_factory.isBound() )
                     return true;
 
@@ -90,25 +90,25 @@ namespace sw
 
     void RHIBackendRegistrySubsystem::registerBackend( RHIBackend backend, const RHIDeviceFactoryDelegate& factory, DynamicLibrary library )
     {
-        RHIBackendEntry* const pEntry = VectorUtil::findBy<&RHIBackendEntry::_backend>( _listEntry, backend );
+        Entry* const pEntry = VectorUtil::findBy<&Entry::_backend>( _listEntry, backend );
         if ( pEntry != nullptr )
         {
             pEntry->_factory = factory;
             pEntry->_library = std::move( library );
             return;
         }
-        _listEntry.push_back( RHIBackendEntry{ backend, factory, std::move( library ) } );
+        _listEntry.push_back( Entry{ backend, factory, std::move( library ) } );
     }
 
-    const RHIBackendEntry* RHIBackendRegistrySubsystem::findBackend( RHIBackend backend ) const
+    const RHIBackendRegistrySubsystem::Entry* RHIBackendRegistrySubsystem::findBackend( RHIBackend backend ) const
     {
-        return VectorUtil::findBy<&RHIBackendEntry::_backend>( _listEntry, backend );
+        return VectorUtil::findBy<&Entry::_backend>( _listEntry, backend );
     }
 
     string RHIBackendRegistrySubsystem::describeRegisteredBackends() const
     {
         string result;
-        for ( const RHIBackendEntry& entry : _listEntry )
+        for ( const Entry& entry : _listEntry )
         {
             if ( entry._factory.isBound() == false )
                 continue;
@@ -129,7 +129,7 @@ namespace sw
         (void)RHIBackendRegistrySubsystemInternal::ensureBackendModuleLoaded( backend );
 #endif
 
-        const RHIBackendEntry* pEntry = findBackend( backend );
+        const Entry* pEntry = findBackend( backend );
         if ( pEntry == nullptr || pEntry->_factory.isBound() == false )
         {
             // 숫자만 찍으면(예: "backend 0") 설정 파일에 DirectX11 을 적어 둔 사람이 원인을 알 수
@@ -193,7 +193,7 @@ namespace sw
         // FreeLibrary 전에 팩토리를 지운다. 그래야 create() 가 내려간 코드로 들어가지 않는다.
         // 이 팩토리가 만든 디바이스는 이미 파괴돼 있어야 한다(RHI::shutdown 참고).
         // 언로드하지 못하면(다른 코드가 아직 그 이미지의 이벤트 채널을 구독한다) 프로세스 끝까지 남아 있을 뿐이다. 이유는 경고로 남는다.
-        for ( RHIBackendEntry& entry : _listEntry )
+        for ( Entry& entry : _listEntry )
         {
             if ( entry._library.isValid() == false )
                 continue;

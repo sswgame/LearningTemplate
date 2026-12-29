@@ -90,23 +90,23 @@ namespace sw
                 const uint32 severity  = static_cast<uint32>( cursor.peek() - '0' );
                 const bool   bSeverity = SW_GPU_MESSAGE_SEVERITY_INFO <= severity && severity <= SW_GPU_MESSAGE_SEVERITY_ERROR;
                 if ( bOpened == false || bSeverity == false )
-                    return unexpected( Error{ ErrorType::InvalidArgument, kMalformed, source } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, kMalformed, source } );
                 cursor.advance();
                 cursor.skipSpace();
                 const bool bSeparated = cursor.consume( ',' );
                 cursor.skipSpace();
                 if ( bSeparated == false || cursor.peek() != '"' )
-                    return unexpected( Error{ ErrorType::InvalidArgument, kMalformed, source } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, kMalformed, source } );
                 const optional<string_view> format = readString( cursor );
                 cursor.skipSpace();
                 if ( format.has_value() == false || cursor.consume( ')' ) == false )
-                    return unexpected( Error{ ErrorType::InvalidArgument, kMalformed, source } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, kMalformed, source } );
                 const utf8* const pProblem = findFormatProblem( *format );
                 if ( pProblem != nullptr )
                 {
                     string where{ source };
                     where.append( ": " ).append( *format );
-                    return unexpected( Error{ ErrorType::InvalidArgument, pProblem, where } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, pProblem, where } );
                 }
                 return ShaderMessageText{ makeID( severity, source, *format ), string{ source }, string{ *format } };
             }
@@ -176,7 +176,7 @@ namespace sw
                 continue;
             }
             if ( pOld->_source != message->_source || pOld->_format != message->_format )
-                return unexpected( Error{ ErrorType::InvalidArgument, "다른 셰이더 메시지 글과 번호가 겹친다. 글을 조금 바꾼다", message->_format } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "다른 셰이더 메시지 글과 번호가 겹친다. 글을 조금 바꾼다", message->_format } );
         }
         outText.append( text.substr( copiedEnd ) );
         return listText;

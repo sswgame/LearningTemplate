@@ -47,7 +47,7 @@ namespace sw
                 params._maxX   = def._space.getAxisMaximum()._x;
                 params._minY   = def._space.getAxisMinimum()._y;
                 params._maxY   = def._space.getAxisMaximum()._y;
-                for ( const BlendSpaceSample& sample : def._space.getSamples() )
+                for ( const BlendSpace::Sample& sample : def._space.getSamples() )
                 {
                     AnimationGraphSampleParams& sampleParams = params._listSample.emplace_back();
                     sampleParams._clip                       = sample._clipName;
@@ -168,7 +168,7 @@ namespace sw
             return false;
         const string fullText = toXML();
         if ( _baseID.empty() )
-            return AssetComposer::saveText( absPath, AssetSaveText::makeComplete( fullText ) );
+            return AssetComposer::saveText( absPath, AssetComposer::SaveText::makeComplete( fullText ) );
         AnimationGraphAsset parent;
         if ( parent.loadFromAsset( AssetID{ _baseID } ) == false )
         {
@@ -218,11 +218,11 @@ namespace sw
             return false;
         }
 
-        bool                     bValid = true;
-        vector<BlendSpaceSample> listSample;
+        bool                       bValid = true;
+        vector<BlendSpace::Sample> listSample;
         for ( const AnimationGraphSampleParams& sample : params._listSample )
         {
-            listSample.push_back( BlendSpaceSample{
+            listSample.push_back( BlendSpace::Sample{
                 float2{ sample._x, sample._y },
                 sample._clip
             } );

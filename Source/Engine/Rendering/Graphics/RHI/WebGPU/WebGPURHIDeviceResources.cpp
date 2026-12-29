@@ -53,7 +53,7 @@ namespace sw
             /** @brief 큐가 지금까지 낸 일이 끝나면 부르는 콜백입니다. userdata1 은 전송 표지입니다. */
             static void onQueueWorkDone( WGPUQueueWorkDoneStatus status, WGPUStringView message, void* pUserdata1, void* /*pUserdata2*/ )
             {
-                WebGPUTransferFence* const pProbe = static_cast<WebGPUTransferFence*>( pUserdata1 );
+                WebGPURHIDevice::TransferFence* const pProbe = static_cast<WebGPURHIDevice::TransferFence*>( pUserdata1 );
                 if ( status != WGPUQueueWorkDoneStatus_Success )
                 {
                     // 종료가 인스턴스를 놓으면 남은 콜백이 CallbackCancelled 로 온다(`shutdownInternal`). 실패로만 적고 알리지 않는다.
@@ -114,21 +114,21 @@ namespace sw
                 {"rg11b10ufloat", WGPUTextureFormat_RG11B10Ufloat},
             };
 
-            static WGPUTextureViewDimension toViewDimension( WebGPUShaderBinding::Dimension dimension )
+            static WGPUTextureViewDimension toViewDimension( WebGPUShaderContainer::Binding::Dimension dimension )
             {
                 switch ( dimension )
                 {
-                    case WebGPUShaderBinding::Dimension::D1:
+                    case WebGPUShaderContainer::Binding::Dimension::D1:
                         return WGPUTextureViewDimension_1D;
-                    case WebGPUShaderBinding::Dimension::D2:
+                    case WebGPUShaderContainer::Binding::Dimension::D2:
                         return WGPUTextureViewDimension_2D;
-                    case WebGPUShaderBinding::Dimension::D2Array:
+                    case WebGPUShaderContainer::Binding::Dimension::D2Array:
                         return WGPUTextureViewDimension_2DArray;
-                    case WebGPUShaderBinding::Dimension::Cube:
+                    case WebGPUShaderContainer::Binding::Dimension::Cube:
                         return WGPUTextureViewDimension_Cube;
-                    case WebGPUShaderBinding::Dimension::CubeArray:
+                    case WebGPUShaderContainer::Binding::Dimension::CubeArray:
                         return WGPUTextureViewDimension_CubeArray;
-                    case WebGPUShaderBinding::Dimension::D3:
+                    case WebGPUShaderContainer::Binding::Dimension::D3:
                         return WGPUTextureViewDimension_3D;
                 }
                 return WGPUTextureViewDimension_Undefined;
@@ -138,38 +138,38 @@ namespace sw
              * @brief 표본 텍스처의 표본 형식입니다. 장치가 `float32-filterable` 을 요구해(`RHIDeviceFeatureTable`) f32 는 거르는 실수다. 다중 표본은 거르지 못한다(명세: float 금지).
              * @details https://www.w3.org/TR/webgpu/#bind-group-layout-creation
              */
-            static WGPUTextureSampleType toSampleType( const WebGPUShaderBinding& binding )
+            static WGPUTextureSampleType toSampleType( const WebGPUShaderContainer::Binding& binding )
             {
                 switch ( binding._sampleType )
                 {
-                    case WebGPUShaderBinding::SampleType::SignedInt:
+                    case WebGPUShaderContainer::Binding::SampleType::SignedInt:
                         return WGPUTextureSampleType_Sint;
-                    case WebGPUShaderBinding::SampleType::UnsignedInt:
+                    case WebGPUShaderContainer::Binding::SampleType::UnsignedInt:
                         return WGPUTextureSampleType_Uint;
-                    case WebGPUShaderBinding::SampleType::Float:
+                    case WebGPUShaderContainer::Binding::SampleType::Float:
                         break;
                 }
                 return binding._bMultisample != SW_FALSE ? WGPUTextureSampleType_UnfilterableFloat : WGPUTextureSampleType_Float;
             }
 
-            static WGPUStorageTextureAccess toStorageAccess( WebGPUShaderBinding::Access access )
+            static WGPUStorageTextureAccess toStorageAccess( WebGPUShaderContainer::Binding::Access access )
             {
                 switch ( access )
                 {
-                    case WebGPUShaderBinding::Access::Read:
+                    case WebGPUShaderContainer::Binding::Access::Read:
                         return WGPUStorageTextureAccess_ReadOnly;
-                    case WebGPUShaderBinding::Access::Write:
+                    case WebGPUShaderContainer::Binding::Access::Write:
                         return WGPUStorageTextureAccess_WriteOnly;
-                    case WebGPUShaderBinding::Access::ReadWrite:
+                    case WebGPUShaderContainer::Binding::Access::ReadWrite:
                         return WGPUStorageTextureAccess_ReadWrite;
                 }
                 return WGPUStorageTextureAccess_BindingNotUsed;
             }
 
             /** @brief WGSL 선언 하나를 단계 @p stage 가 보는 레이아웃 항목으로 옮깁니다. 저장 텍셀 형식을 모르면 false 입니다. */
-            [[nodiscard]] static bool fillLayoutEntry( const WebGPUShaderBinding& binding, WGPUShaderStage stage, WGPUBindGroupLayoutEntry& outEntry )
+            [[nodiscard]] static bool fillLayoutEntry( const WebGPUShaderContainer::Binding& binding, WGPUShaderStage stage, WGPUBindGroupLayoutEntry& outEntry )
             {
-                using Type          = WebGPUShaderBinding::Type;
+                using Type          = WebGPUShaderContainer::Binding::Type;
                 outEntry            = WGPUBindGroupLayoutEntry{};
                 outEntry.binding    = binding._binding;
                 outEntry.visibility = stage;
@@ -249,14 +249,14 @@ namespace sw
             SW_LOG_ERROR_ID( "WebGPU.NotShaderContainer", "WebGPU: '%#' is not a WebGPU shader container (cook the shaders for the WebGPU backend)", pLabel );
             return {};
         }
-        vector<WebGPUShaderBinding> listBinding;
-        const expected<void>        collected = WebGPUShaderContainer::collectBindings( wgsl, listBinding );
+        vector<WebGPUShaderContainer::Binding> listBinding;
+        const expected<void>                   collected = WebGPUShaderContainer::collectBindings( wgsl, listBinding );
         if ( collected.has_value() == false )
         {
             SW_LOG_ERROR_ID( "WebGPU.ShaderBindingUnreadable", "WebGPU: '%#' - %#", pLabel, collected.error() );
             return {};
         }
-        for ( const WebGPUShaderBinding& binding : listBinding )
+        for ( const WebGPUShaderContainer::Binding& binding : listBinding )
         {
             WGPUBindGroupLayoutEntry entry{};
             if ( Internal::fillLayoutEntry( binding, stage, entry ) == false )
@@ -323,7 +323,7 @@ namespace sw
         inoutRecord._listBinding.reserve( listLayoutEntry.size() );
         for ( const WGPUBindGroupLayoutEntry& entry : listLayoutEntry )
         {
-            inoutRecord._listBinding.push_back( WebGPUPipelineBinding{ entry.binding, static_cast<uint8>( entry.buffer.hasDynamicOffset != 0 ? SW_TRUE : SW_FALSE ) } );
+            inoutRecord._listBinding.push_back( WebGPUPipelineRecord::Binding{ entry.binding, static_cast<uint8>( entry.buffer.hasDynamicOffset != 0 ? SW_TRUE : SW_FALSE ) } );
         }
         const WGPUBindGroupLayout    groupLayout = inoutRecord._groupLayout.get(); // 배열 인자라 날 핸들의 주소가 필요하다
         WGPUPipelineLayoutDescriptor layoutDesc{};
@@ -516,7 +516,7 @@ namespace sw
         }
         if ( pData != nullptr && sizeBytes > 0 )
             Internal::writeQueueBufferPadded( _queue.get(), buffer.get(), 0, pData, sizeBytes, alignedSize );
-        WebGPUBufferRecord record{};
+        BufferRecord record{};
         record._buffer      = std::move( buffer );
         record._sizeBytes   = alignedSize;
         record._usage       = usage;
@@ -568,13 +568,13 @@ namespace sw
     uint64 WebGPURHIDevice::findBufferAccessBytesNative( RHIBufferHandle buffer ) const
     {
         // 상수 버퍼도 칸이 하나다(기록 중 갱신은 상수 링의 새 칸으로 이름을 바꾼다).
-        const WebGPUBufferRecord* const pRecord = findBuffer( buffer );
+        const BufferRecord* const pRecord = findBuffer( buffer );
         return pRecord != nullptr ? pRecord->_sizeBytes : 0;
     }
 
     void WebGPURHIDevice::writeConstantBufferSliceNative( const RHICheckedBufferWrite& write )
     {
-        WebGPUBufferRecord* const pRecord = findBuffer( write.getBuffer() );
+        BufferRecord* const pRecord = findBuffer( write.getBuffer() );
         if ( pRecord == nullptr )
             return;
         const void* const pData = write.getData();
@@ -589,7 +589,7 @@ namespace sw
     RHISubmitResult WebGPURHIDevice::updateBufferRegionsNative( const RHICheckedBufferRegions& regions )
     {
         // 버퍼 종류는 입구가 봤다. 어느 종류든 큐 쓰기다.
-        const WebGPUBufferRecord* const pRecord = findBuffer( regions.getBuffer() );
+        const BufferRecord* const pRecord = findBuffer( regions.getBuffer() );
         if ( pRecord == nullptr )
             return RHISubmitResult::Rejected;
         // 범위 · 4 바이트 정렬(큐 쓰기 명세)은 입구가 봤다(`RHICheckedBufferRegions`).
@@ -605,7 +605,7 @@ namespace sw
 
     bool WebGPURHIDevice::destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& outReleased )
     {
-        WebGPUBufferRecord record{};
+        BufferRecord record{};
         if ( _buffers.take( buffer, record ) == false )
             return false;
         _bindless.releaseOwnedBy( buffer );
@@ -621,7 +621,7 @@ namespace sw
 
     bool WebGPURHIDevice::readReadbackBufferNative( RHIBufferHandle readback, uint32 sizeBytes, void* pDestination )
     {
-        const WebGPUBufferRecord* const pRecord = findBuffer( readback );
+        const BufferRecord* const pRecord = findBuffer( readback );
         if ( pRecord == nullptr )
             return false;
         // 종류 · 크기는 입구가 봤다(`IRHIDevice::readReadbackBuffer`).
@@ -669,7 +669,7 @@ namespace sw
         textureDesc.format        = format;
         textureDesc.mipLevelCount = mipLevels;
         textureDesc.sampleCount   = desc._sampleCount;
-        WebGPUTextureRecord record{};
+        TextureRecord record{};
         record._texture.reset( wgpuDeviceCreateTexture( _device.get(), &textureDesc ) );
         if ( record._texture == nullptr )
             return nullptr;
@@ -713,13 +713,13 @@ namespace sw
 
     bool WebGPURHIDevice::destroyTextureNative( RHITextureHandle texture, RHIReleasedResource& outReleased )
     {
-        WebGPUTextureRecord record{};
+        TextureRecord record{};
         if ( _textures.take( texture, record ) == false )
             return false;
         _bindless.releaseOwnedBy( texture );
         // 레코드 하나를 공유 상태로 감싸 델리게이트(복사되는 함수 객체만 받는다 · 인라인 40 B)에 싣는다. 놓는 차례는 `destroyObjects` 가 정한다(뷰 → 텍스처 · 사본).
-        const shared_ptr<WebGPUTextureRecord> pRecord = make_shared<WebGPUTextureRecord>( std::move( record ) );
-        outReleased._release                          = SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [pRecord]()
+        const shared_ptr<TextureRecord> pRecord = make_shared<TextureRecord>( std::move( record ) );
+        outReleased._release                    = SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [pRecord]()
         { pRecord->destroyObjects(); } );
         return true;
     }
@@ -729,10 +729,10 @@ namespace sw
     // ------------------------------------------------------------------------------
     uint64 WebGPURHIDevice::enqueueQueueFence()
     {
-        unique_ptr<WebGPUTransferFence> probe  = make_unique<WebGPUTransferFence>();
-        WebGPUTransferFence* const      pProbe = probe.get();
-        const uint64                    serial = _transferQueue.enqueue( std::move( probe ) );
-        WGPUQueueWorkDoneCallbackInfo   info{};
+        unique_ptr<TransferFence>     probe  = make_unique<TransferFence>();
+        TransferFence* const          pProbe = probe.get();
+        const uint64                  serial = _transferQueue.enqueue( std::move( probe ) );
+        WGPUQueueWorkDoneCallbackInfo info{};
         info.mode      = WGPUCallbackMode_AllowSpontaneous;
         info.callback  = &WebGPURHIDeviceResourcesInternal::onQueueWorkDone;
         info.userdata1 = pProbe;
@@ -742,7 +742,7 @@ namespace sw
 
     RHITransferSubmit WebGPURHIDevice::submitTextureUploadNative( const RHICheckedTextureUpload& upload )
     {
-        WebGPUTextureRecord* const pRecord = findTexture( upload.getTexture() );
+        TextureRecord* const pRecord = findTexture( upload.getTexture() );
         if ( pRecord == nullptr )
             return RHITransferSubmit::makeRejected();
         // 형식 · 면 · 밉 · 바이트는 공용 입구가 봤다(RHICheckedTextureUpload).
@@ -770,7 +770,7 @@ namespace sw
 
     RHITransferSubmit WebGPURHIDevice::submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& upload )
     {
-        WebGPUTextureRecord* const pRecord = findTexture( upload.getTexture() );
+        TextureRecord* const pRecord = findTexture( upload.getTexture() );
         if ( pRecord == nullptr )
             return RHITransferSubmit::makeRejected();
         // 형식 · 범위 · 바이트는 공용 입구가 봤다(RHICheckedTextureRegionUpload).
@@ -793,9 +793,9 @@ namespace sw
     // 길이 유지(긴 함수 정리 기준): 검사 · 배치 · 읽기 버퍼 · 복사 제출 · 매핑 요청의 순서가 곧 의미라 나누지 않는다.
     RHITransferSubmit WebGPURHIDevice::submitTextureReadbackNative( const RHICheckedTextureReadback& checked )
     {
-        using Internal                       = WebGPURHIDeviceResourcesInternal;
-        const RHITextureMipSpan&   outLayout = checked.getLayout();
-        WebGPUTextureRecord* const pRecord   = findTexture( checked.getTexture() );
+        using Internal                     = WebGPURHIDeviceResourcesInternal;
+        const RHITextureMipSpan& outLayout = checked.getLayout();
+        TextureRecord* const     pRecord   = findTexture( checked.getTexture() );
         if ( pRecord == nullptr )
             return RHITransferSubmit::makeRejected();
         // 밉 · 면 · 배치는 공용 입구가 봤다(RHICheckedTextureReadback). 깊이 형식이 복사 원본이 되는지는 이 백엔드의 제약이라 여기서 본다.
@@ -839,17 +839,17 @@ namespace sw
         const WGPUCommandBuffer rawCommands = commands.get();
         wgpuQueueSubmit( _queue.get(), 1, &rawCommands );
 
-        const WGPUBuffer      rawBuffer = buffer.get(); // 매핑 요청은 소유자를 표로 옮긴 뒤에도 같은 핸들을 쓴다
-        WebGPUTextureReadback payload{};
-        payload._buffer                        = std::move( buffer );
-        payload._layout                        = outLayout;
-        payload._paddedRowBytes                = paddedRowBytes;
-        payload._bDepth                        = bDepth ? SW_TRUE : SW_FALSE;
-        unique_ptr<WebGPUTransferFence> probe  = make_unique<WebGPUTransferFence>();
-        WebGPUTransferFence* const      pProbe = probe.get();
-        const uint64                    serial = _transferQueue.enqueue( std::move( probe ) );
-        pProbe->_pDevice                       = this;
-        pProbe->_serial                        = serial;
+        const WGPUBuffer rawBuffer = buffer.get(); // 매핑 요청은 소유자를 표로 옮긴 뒤에도 같은 핸들을 쓴다
+        TextureReadback  payload{};
+        payload._buffer                  = std::move( buffer );
+        payload._layout                  = outLayout;
+        payload._paddedRowBytes          = paddedRowBytes;
+        payload._bDepth                  = bDepth ? SW_TRUE : SW_FALSE;
+        unique_ptr<TransferFence> probe  = make_unique<TransferFence>();
+        TransferFence* const      pProbe = probe.get();
+        const uint64              serial = _transferQueue.enqueue( std::move( probe ) );
+        pProbe->_pDevice                 = this;
+        pProbe->_serial                  = serial;
         _readbackTable.add( serial, std::move( payload ) );
         // 매핑 콜백이 결과를 담고 표지를 켠다(결과는 시리얼로 표에서 찾는다 — 버려졌으면 버퍼만 놓는다).
         WGPUBufferMapCallbackInfo mapInfo{};
@@ -862,14 +862,14 @@ namespace sw
 
     void WebGPURHIDevice::onReadbackMapped( WGPUMapAsyncStatus status, WGPUStringView message, void* pUserdata1, void* /*pUserdata2*/ )
     {
-        WebGPUTransferFence* const pProbe  = static_cast<WebGPUTransferFence*>( pUserdata1 );
-        WebGPURHIDevice* const     pDevice = pProbe->_pDevice;
-        const uint64               serial  = pProbe->_serial;
-        WebGPUTextureReadback      payload{};
-        const bool                 bFound         = pDevice->_readbackTable.take( serial, payload );
-        const bool                 bLive          = bFound && payload._bDiscarded == SW_FALSE;
-        bool                       bFailed        = status != WGPUMapAsyncStatus_Success;
-        const bool                 bLiveMapFailed = bLive && bFailed && status != WGPUMapAsyncStatus_CallbackCancelled;
+        TransferFence* const   pProbe  = static_cast<TransferFence*>( pUserdata1 );
+        WebGPURHIDevice* const pDevice = pProbe->_pDevice;
+        const uint64           serial  = pProbe->_serial;
+        TextureReadback        payload{};
+        const bool             bFound         = pDevice->_readbackTable.take( serial, payload );
+        const bool             bLive          = bFound && payload._bDiscarded == SW_FALSE;
+        bool                   bFailed        = status != WGPUMapAsyncStatus_Success;
+        const bool             bLiveMapFailed = bLive && bFailed && status != WGPUMapAsyncStatus_CallbackCancelled;
         if ( bLive && status == WGPUMapAsyncStatus_Success )
         {
             const RHITextureMipSpan& layout   = payload._layout;
@@ -919,7 +919,7 @@ namespace sw
     bool WebGPURHIDevice::takeTextureReadback( RHITransferTicket ticket, vector<uint8>& outBytes )
     {
         // 매핑 콜백이 바이트를 이미 옮겨 담았다(`onReadbackMapped`).
-        return RHITextureTransferUtil::takeReadback( pollTransfer( ticket ), _readbackTable, ticket, getBackendName(), [&outBytes]( WebGPUTextureReadback& payload )
+        return RHITextureTransferUtil::takeReadback( pollTransfer( ticket ), _readbackTable, ticket, getBackendName(), [&outBytes]( TextureReadback& payload )
         {
             outBytes = std::move( payload._bytes );
             return true;
@@ -929,7 +929,7 @@ namespace sw
     void WebGPURHIDevice::discardTextureReadback( RHITransferTicket ticket )
     {
         // 결과만 버린다. 매핑이 아직이면 버린 표시를 달아 표에 되넣고, 콜백이 그것을 보고 버퍼를 놓는다. 버퍼를 여기서 놓으면 진행 중 매핑이 끝나지 않은 버퍼를 놓는다.
-        RHITextureTransferUtil::discardReadback( _transferSerials, _readbackTable, ticket, [this, ticket]( WebGPUTextureReadback& payload )
+        RHITextureTransferUtil::discardReadback( _transferSerials, _readbackTable, ticket, [this, ticket]( TextureReadback& payload )
         {
             if ( payload._buffer == nullptr )
                 return;
@@ -945,7 +945,7 @@ namespace sw
     bool WebGPURHIDevice::describeTextureNative( RHITextureHandle texture, RHITextureInfo& outInfo ) const
     {
         // 완료 이벤트는 돌리지 않는다(기록 중에도 불린다). 첫 업로드 워터마크는 pollTransfer 와 beginFrame 의 processCompletions 가 올린다.
-        const WebGPUTextureRecord* const pRecord = findTexture( texture );
+        const TextureRecord* const pRecord = findTexture( texture );
         if ( pRecord == nullptr )
             return false;
         outInfo                       = RHITextureInfo::fromDesc( pRecord->_desc );
@@ -960,7 +960,7 @@ namespace sw
 
     bool WebGPURHIDevice::rebindBindlessTextureNative( RHITextureSRVIndex index, RHITextureHandle texture )
     {
-        // 바인드 그룹은 기록 때 번호를 뷰로 풀어 그 뷰로 캐시한다(`WebGPUBindGroupCache` — 번호 키가 아니다). 등록표 값만 바꾸면 다음 그룹이 새 뷰를 쓴다.
+        // 바인드 그룹은 기록 때 번호를 뷰로 풀어 그 뷰로 캐시한다(`BindGroupCache` — 번호 키가 아니다). 등록표 값만 바꾸면 다음 그룹이 새 뷰를 쓴다.
         return _bindless.rebindTexture( index, RHIBindlessResourceEntry{ 0, texture } );
     }
 

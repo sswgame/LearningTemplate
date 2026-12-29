@@ -103,7 +103,7 @@ SW_TEST_CASE( RectLightTest, BuilderAppendsTheTableOnceAndKeepsProbeUnits )
     builder.begin();
     const uint32            first  = builder.appendLTCTable();
     const uint32            again  = builder.appendLTCTable();
-    const RealtimeProbeSlot volume = builder.appendRealtimeVolume( 1 );
+    const LightProbeElementBuilder::RealtimeSlot volume = builder.appendRealtimeVolume( 1 );
     builder.finish();
 
     SW_EXPECT_EQUAL( 0u, first );

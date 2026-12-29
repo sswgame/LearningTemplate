@@ -112,16 +112,16 @@ namespace sw
         return selection;
     }
 
-    RenderPassShaderStages RenderPassTypeInfo::enumerateShaderStages( const hashed_string& type, const RenderGraphPassDesc* pPassDesc, const vector<RenderPassAttachment>& listAttachment,
-                                                                      const EngineDefaultAssets& engineDefaultAssets )
+    RenderPassTypeInfo::ShaderStages RenderPassTypeInfo::enumerateShaderStages( const hashed_string& type, const RenderGraphPassDesc* pPassDesc, const vector<RenderPassAttachment>& listAttachment,
+                                                                                const EngineDefaultAssets& engineDefaultAssets )
     {
         const RenderPassTypeInfo&       info   = RenderPassTypeInfo::find( type );
         const RenderPassShaderSelection shader = RenderPassTypeInfo::selectShader( type, pPassDesc, engineDefaultAssets );
-        RenderPassShaderStages          stages;
+        ShaderStages                    stages;
         if ( shader._shaderPath.empty() )
             return stages;
         const auto add = [&stages, &shader]( ShaderStage stage, string_view entryPoint )
-        { stages._listStage.push_back( RenderPassShaderStage{ stage, shader._shaderPath, string( entryPoint ), shader._listDefine } ); };
+        { stages._listStage.push_back( ShaderStages::Stage{ stage, shader._shaderPath, string( entryPoint ), shader._listDefine } ); };
         const auto resolvePassEntryPoint = [pPassDesc]( string RenderGraphPassDesc::* pEntryPoint, ShaderStage stage )
         { return ShaderStageInfo::resolveEntryPoint( pPassDesc != nullptr ? string_view( pPassDesc->*pEntryPoint ) : string_view{}, stage ); };
 
@@ -148,8 +148,8 @@ namespace sw
         if ( pPassDesc->_implementation == RenderPassExecutionMode::Compute && info.hasComputeImplementation() )
         {
             RenderPassShaderSelection computeShader = pPassDesc->selectComputeShader( engineDefaultAssets );
-            stages._computeImplementation           = RenderPassShaderStage{ ShaderStage::Compute, std::move( computeShader._shaderPath ),
-                                                                             string( ShaderStageInfo::find( ShaderStage::Compute )._pEntryPoint ), std::move( computeShader._listDefine ) };
+            stages._computeImplementation           = ShaderStages::Stage{ ShaderStage::Compute, std::move( computeShader._shaderPath ),
+                                                                           string( ShaderStageInfo::find( ShaderStage::Compute )._pEntryPoint ), std::move( computeShader._listDefine ) };
         }
         return stages;
     }
@@ -440,7 +440,7 @@ namespace sw
             if ( row.hasFlag( RenderPassTraitFlag::ColorFormatsFromGBufferLayout ) )
             {
                 row._listColorFormat.clear();
-                for ( const GBufferAttachmentDesc& attachment : GBufferLayout::kArrAttachment )
+                for ( const GBufferLayout::AttachmentDesc& attachment : GBufferLayout::kArrAttachment )
                 {
                     row._listColorFormat.push_back( attachment._format );
                 }

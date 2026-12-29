@@ -24,6 +24,30 @@ namespace sw
     class SW_API SurfaceBVH
     {
     public:
+        /** @brief 광선이 삼각형에 맞은 지점입니다. */
+        struct RayHit
+        {
+            float3  _normal{};               ///< 맞은 삼각형의 면 법선이다(감은 방향 기준).
+            uint32  _triangle{ 0 };          ///< 삼각형 번호다.
+            float32 _distance{ 0.0f };       ///< 광선 시작에서의 거리다.
+            float32 _baryU{ 0.0f };          ///< 무게중심 좌표다(두 번째 정점 가중치).
+            float32 _baryV{ 0.0f };          ///< 무게중심 좌표다(세 번째 정점 가중치).
+            uint16  _part{ 0 };              ///< 삼각형이 속한 표면(부품) 번호다. `SurfaceBVH::addSurface` 에 준 값이다.
+            uint8   _bFrontFace{ SW_FALSE }; ///< 광선이 면의 앞(법선 쪽)에서 들어왔는지 나타낸다.
+        };
+
+        /** @brief 표면 위에서 한 점에 가장 가까운 지점입니다. */
+        struct ClosestPoint
+        {
+            float3  _point{};          ///< 가장 가까운 점이다.
+            float3  _normal{};         ///< 그 삼각형의 면 법선이다(단위 벡터).
+            uint32  _triangle{ 0 };    ///< 표면 안의 삼각형 번호다.
+            float32 _distance{ 0.0f }; ///< 질의 점까지의 거리다.
+            float32 _baryU{ 0.0f };    ///< 무게중심 좌표다(두 번째 정점 가중치).
+            float32 _baryV{ 0.0f };    ///< 무게중심 좌표다(세 번째 정점 가중치).
+            uint16  _part{ 0 };        ///< 삼각형이 속한 표면(부품) 번호다.
+        };
+
         SurfaceBVH();
 
         /** @brief 표면 하나를 더하고 그 번호를 돌려줍니다. 삼각형은 @p part 번호를 달고 나옵니다. `build` 전에는 질의에 보이지 않습니다. */
@@ -39,14 +63,14 @@ namespace sw
         bool rebuildFromTriangles( vector_reference<const float3> listTriangle );
 
         /** @brief 가장 가까운 교차를 찾습니다. @p partFilter 가 `kNoPart` 가 아니면 그 표면만 봅니다. 없으면 비었습니다. */
-        [[nodiscard]] optional<GeometryRayHit> findNearestHit( const float3& origin, const float3& direction, float32 maxDistance, vector<SlotHandle>& inoutListScratch,
-                                                               uint16 partFilter = CharacterGeometryConstant::kNoPart ) const;
+        [[nodiscard]] optional<RayHit> findNearestHit( const float3& origin, const float3& direction, float32 maxDistance, vector<SlotHandle>& inoutListScratch,
+                                                       uint16 partFilter = CharacterGeometryConstant::kNoPart ) const;
         /** @brief 모든 교차를 거리 순으로 채웁니다(비우고 채움). */
-        void collectHits( const float3& origin, const float3& direction, float32 maxDistance, vector<SlotHandle>& inoutListScratch, vector<GeometryRayHit>& outListHit,
+        void collectHits( const float3& origin, const float3& direction, float32 maxDistance, vector<SlotHandle>& inoutListScratch, vector<RayHit>& outListHit,
                           uint16 partFilter = CharacterGeometryConstant::kNoPart ) const;
         /** @brief @p maxDistance 안에서 가장 가까운 표면 점을 찾습니다. 없으면 비었습니다. */
-        [[nodiscard]] optional<GeometryClosestPoint> findClosestPoint( const float3& point, float32 maxDistance, vector<SlotHandle>& inoutListScratch,
-                                                                       uint16 partFilter = CharacterGeometryConstant::kNoPart ) const;
+        [[nodiscard]] optional<ClosestPoint> findClosestPoint( const float3& point, float32 maxDistance, vector<SlotHandle>& inoutListScratch,
+                                                               uint16 partFilter = CharacterGeometryConstant::kNoPart ) const;
 
     private:
         struct Surface

@@ -30,24 +30,6 @@ namespace sw
     struct WorldOrigin;
 
     /**
-     * @struct SceneAttachReference
-     * @brief 상태에 적힌 부착 하나의 정보입니다. 부모가 어느 오브젝트의 어느 컴포넌트인지 나타냅니다.
-     * @details 부착 필드(`_attachOwner`, `_attachOwnerID`, `_attachComponent`)를 하나로 묶은 값이고,
-     *          `ObjectStateBatch` 가 이 값으로 부모를 찾는다.
-     */
-    struct SceneAttachReference
-    {
-        /** @brief 부모 오브젝트의 이름입니다. 비어 있으면 같은 오브젝트입니다. id 가 없는 데이터는 다른 오브젝트도 이 이름만 가지고 있습니다. */
-        hashed_string _ownerName{};
-        /** @brief 다른 오브젝트의 id 입니다(`_idSpace` 에 속한 값). 0 이면 같은 오브젝트이거나 id 가 없는 데이터입니다. */
-        uint64 _ownerID{ 0 };
-        /** @brief 부모 컴포넌트의 안정 키(`ComponentStableKey`)입니다. 비어 있으면 루트입니다. */
-        hashed_string _componentKey{};
-        /** @brief `_ownerID` 가 속한 공간입니다. 찾지 못한 참조를 남길 때만 의미가 있습니다. 다른 공간으로 저장할 때는 id 를 비우고 이름만 남깁니다. */
-        ObjectIDSpace _idSpace{};
-    };
-
-    /**
      * @enum TeleportType
      * @brief 순간이동이 물리 운동을 어떻게 다루는지입니다(언리얼 `ETeleportType`).
      */
@@ -78,6 +60,24 @@ namespace sw
         friend class SceneTransformSlotRef;
 
     public:
+        /**
+         * @struct AttachReference
+         * @brief 상태에 적힌 부착 하나의 정보입니다. 부모가 어느 오브젝트의 어느 컴포넌트인지 나타냅니다.
+         * @details 부착 필드(`_attachOwner`, `_attachOwnerID`, `_attachComponent`)를 하나로 묶은 값이고,
+         *          `ObjectStateBatch` 가 이 값으로 부모를 찾는다.
+         */
+        struct AttachReference
+        {
+            /** @brief 부모 오브젝트의 이름입니다. 비어 있으면 같은 오브젝트입니다. id 가 없는 데이터는 다른 오브젝트도 이 이름만 가지고 있습니다. */
+            hashed_string _ownerName{};
+            /** @brief 다른 오브젝트의 id 입니다(`_idSpace` 에 속한 값). 0 이면 같은 오브젝트이거나 id 가 없는 데이터입니다. */
+            uint64 _ownerID{ 0 };
+            /** @brief 부모 컴포넌트의 안정 키(`ComponentStableKey`)입니다. 비어 있으면 루트입니다. */
+            hashed_string _componentKey{};
+            /** @brief `_ownerID` 가 속한 공간입니다. 찾지 못한 참조를 남길 때만 의미가 있습니다. 다른 공간으로 저장할 때는 id 를 비우고 이름만 남깁니다. */
+            ObjectIDSpace _idSpace{};
+        };
+
         REFLECT_BODY();
 
         /**
@@ -263,13 +263,13 @@ namespace sw
          */
         void syncAttachSerializeProperties( const ObjectSaveParams& params ) const;
         /** @brief 상태에서 읽은 부착 필드를 반환합니다. 공간은 `ObjectStateBatch` 가 알고 있으므로 `_idSpace` 는 채우지 않습니다. */
-        SceneAttachReference getLoadedAttachReference() const;
+        AttachReference getLoadedAttachReference() const;
         /**
          * @brief 찾지 못한 부착 참조를 남깁니다. 다음 저장이 살아 있는 부모(없음)에서 필드를 다시 만들어 연결을 지우지 않게 합니다.
          * @details 프리팹이 없는 씬 오브젝트의 자식이나 아직 없는 부모처럼 나중에 찾을 수 있는 참조다(유니티의 missing reference 에 해당).
          *          붙이거나 떼면(`attachToComponent`, `detachFromComponent`) 이 참조를 버린다.
          */
-        void keepUnresolvedAttach( const SceneAttachReference& reference );
+        void keepUnresolvedAttach( const AttachReference& reference );
 
     protected:
         /**
@@ -413,7 +413,7 @@ namespace sw
         vector<SceneComponent*> _listChild;
         /** @brief 찾지 못한 부착 참조입니다(`keepUnresolvedAttach`). 거의 늘 비어 있어 따로 둡니다. 컴포넌트마다 40 바이트를 차지하지 않게 하기 위해서입니다. */
         PROPERTY( NoSave )
-        unique_ptr<SceneAttachReference> _unresolvedAttach;
+        unique_ptr<AttachReference> _unresolvedAttach;
         /// @brief 비트필드가 아닙니다. 적용과 배치 쓰기의 워커들이 이 둘을 같은 조상과 자손에 겹쳐 세웁니다(`markHierarchyDirtyParallel`).
         /// 비트필드이면 이웃 비트까지 쓰게 됩니다. 같은 값을 쓰므로 결과는 무해하지만, 평범한 바이트로 쓰면 데이터 경쟁(미정의 동작)이라
         /// ThreadSanitizer 가 지적합니다. 그래서 relaxed 원자값으로 둡니다(x86 에서는 같은 명령입니다).

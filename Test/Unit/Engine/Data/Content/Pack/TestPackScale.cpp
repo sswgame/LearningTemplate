@@ -83,7 +83,7 @@ namespace
          * @brief 항목 @p entryCount 개를 경로 해시 순으로 @p packPath 에 스트림으로 씁니다. 항목 i 의 바이트는 `makeEntryBytes( i, listSize[i] )` 다.
          * @details 스트림 쓰기는 경로 해시 오름차순만 받는다 — 번호를 해시로 세운 뒤 그 순서로 바이트를 만든다(팩 전체를 들지 않는다).
          */
-        [[nodiscard]] static optional<PackWriteResult> writeEntries( const AbsolutePath& packPath, const PackWriterDesc& desc, const vector<size_t>& listSize, vector<uint64>& outListHash )
+        [[nodiscard]] static optional<PackStreamWriter::WriteResult> writeEntries( const AbsolutePath& packPath, const PackWriterDesc& desc, const vector<size_t>& listSize, vector<uint64>& outListHash )
         {
             const uint32   entryCount = static_cast<uint32>( listSize.size() );
             vector<uint32> listOrder( entryCount );
@@ -104,8 +104,8 @@ namespace
             }
             if ( step.has_value() == false )
                 return nullopt;
-            expected<PackWriteResult> closed = writer.close();
-            return closed.has_value() ? optional<PackWriteResult>{ std::move( *closed ) } : nullopt;
+            expected<PackStreamWriter::WriteResult> closed = writer.close();
+            return closed.has_value() ? optional<PackStreamWriter::WriteResult>{ std::move( *closed ) } : nullopt;
         }
 
         /** @brief `index300k` 를 @p packPath 에 쓰고 항목의 경로 해시를 @p outListHash 에 담습니다. */
@@ -199,7 +199,7 @@ SW_TEST_CASE( PackScaleTest, Patch1g, ._pTags = "bench", ._pDisabledReason = "be
     PackWriterDesc              desc      = PackTestUtil::makeDesc( "" );
     desc._pDigestProvider                 = pProvider;
     vector<uint64>                  listHash;
-    const optional<PackWriteResult> written = Internal::writeEntries( packPath, desc, vector<size_t>( Internal::kPatchEntryCount, Internal::kPatchEntryBytes ), listHash );
+    const optional<PackStreamWriter::WriteResult> written = Internal::writeEntries( packPath, desc, vector<size_t>( Internal::kPatchEntryCount, Internal::kPatchEntryBytes ), listHash );
     SW_REQUIRE_TRUE( written.has_value() );
 
     const Stopwatch watch;

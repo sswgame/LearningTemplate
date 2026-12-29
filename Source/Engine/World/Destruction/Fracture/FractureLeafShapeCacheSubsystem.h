@@ -26,60 +26,60 @@ namespace sw
     struct FractureAsset;
 
     /**
-     * @class FractureLeafShapeManager
-     * @brief 에셋 하나의 잎 셰이프 한 벌입니다. 셰이프는 처음 쓰는 자리나 미리 짓기(`warm`)에서 하나씩 만들고, 묶음이 사라질 때 모두 지웁니다.
-     */
-    class SW_API FractureLeafShapeManager
-    {
-    public:
-        /** @brief 잎 껍질 점을 오브젝트 원점 기준으로 만듭니다. (무게 중심 + 축소한 껍질) × 배율입니다. */
-        static void makeLeafHull( const FractureAsset& asset, uint32 leaf, float32 scale, float32 shrink, vector<float3>& outListPoint );
-        /** @brief 2D 볼록 껍질(반시계, 모노톤 체인)을 만들고, 점이 많으면 넓이를 가장 적게 잃는 점부터 빼서 @p maxPoint 개로 줄입니다. */
-        static void makeConvexPolygon( const vector<float3>& listPoint, uint32 maxPoint, vector<float2>& outListPolygon );
-
-        FractureLeafShapeManager( IPhysicsScene3D& scene, shared_ptr<const FractureAsset> asset, float32 scale, float32 shrink, const hashed_string& material );
-        FractureLeafShapeManager( IPhysicsScene2D& scene, shared_ptr<const FractureAsset> asset, float32 scale, float32 shrink, const hashed_string& material );
-        ~FractureLeafShapeManager();
-
-        FractureLeafShapeManager( const FractureLeafShapeManager& )            = delete;
-        FractureLeafShapeManager& operator=( const FractureLeafShapeManager& ) = delete;
-
-        /** @brief 잎 @p leaf 의 셰이프입니다. 없으면 만듭니다. 물리가 거절한 껍질이면 무효 핸들입니다(물리가 오류를 남긴다). */
-        PhysicsShapeHandle getOrCreateShape( uint32 leaf );
-        /**
-         * @brief 아직 없는 잎 셰이프를 잎 순서대로 만듭니다. 이미 있는 잎(먼저 깨져 만든 것)은 건너뜁니다.
-         * @param budget 하나를 만든 뒤 이 예산이 다 찼으면 멈춥니다. 무제한(결정적 실행 포함)이면 끝까지 만듭니다. 쓴 시간은 부르는 쪽이 잰다.
-         * @return 이번에 만든 수입니다.
-         */
-        uint32 warm( const FrameTimeBudget& budget );
-
-        /** @brief 아직 만들지 않은 잎 셰이프 수입니다. */
-        uint32 getPendingCount() const { return _pendingCount; }
-        /** @brief 이 묶음의 재질 이름입니다. */
-        const hashed_string& getMaterial() const { return _material; }
-
-    private:
-        FractureLeafShapeManager( IPhysicsScene3D* pScene3D, IPhysicsScene2D* pScene2D, shared_ptr<const FractureAsset> asset, float32 scale, float32 shrink, const hashed_string& material );
-
-    private:
-        IPhysicsScene3D*                _pScene3D; ///< 둘 중 하나만 있다
-        IPhysicsScene2D*                _pScene2D;
-        shared_ptr<const FractureAsset> _asset;
-        vector<PhysicsShapeHandle>      _listShape; ///< 잎마다 하나다
-        hashed_string                   _material;
-        float32                         _scale;
-        float32                         _shrink;
-        uint32                          _pendingCount;
-        uint32                          _nextWarmLeaf; ///< 다음에 미리 만들 잎이다. 앞쪽 잎은 이미 시도했다.
-    };
-
-    /**
      * @class FractureLeafShapeCacheSubsystem
      * @brief 씬 하나의 잎 셰이프 묶음 표입니다. 규칙은 파일 머리말을 보세요.
      */
     class SW_API FractureLeafShapeCacheSubsystem final : public ISceneSubsystem
     {
     public:
+        /**
+         * @class Manager
+         * @brief 에셋 하나의 잎 셰이프 한 벌입니다. 셰이프는 처음 쓰는 자리나 미리 짓기(`warm`)에서 하나씩 만들고, 묶음이 사라질 때 모두 지웁니다.
+         */
+        class SW_API Manager
+        {
+        public:
+            /** @brief 잎 껍질 점을 오브젝트 원점 기준으로 만듭니다. (무게 중심 + 축소한 껍질) × 배율입니다. */
+            static void makeLeafHull( const FractureAsset& asset, uint32 leaf, float32 scale, float32 shrink, vector<float3>& outListPoint );
+            /** @brief 2D 볼록 껍질(반시계, 모노톤 체인)을 만들고, 점이 많으면 넓이를 가장 적게 잃는 점부터 빼서 @p maxPoint 개로 줄입니다. */
+            static void makeConvexPolygon( const vector<float3>& listPoint, uint32 maxPoint, vector<float2>& outListPolygon );
+
+            Manager( IPhysicsScene3D& scene, shared_ptr<const FractureAsset> asset, float32 scale, float32 shrink, const hashed_string& material );
+            Manager( IPhysicsScene2D& scene, shared_ptr<const FractureAsset> asset, float32 scale, float32 shrink, const hashed_string& material );
+            ~Manager();
+
+            Manager( const Manager& )            = delete;
+            Manager& operator=( const Manager& ) = delete;
+
+            /** @brief 잎 @p leaf 의 셰이프입니다. 없으면 만듭니다. 물리가 거절한 껍질이면 무효 핸들입니다(물리가 오류를 남긴다). */
+            PhysicsShapeHandle getOrCreateShape( uint32 leaf );
+            /**
+             * @brief 아직 없는 잎 셰이프를 잎 순서대로 만듭니다. 이미 있는 잎(먼저 깨져 만든 것)은 건너뜁니다.
+             * @param budget 하나를 만든 뒤 이 예산이 다 찼으면 멈춥니다. 무제한(결정적 실행 포함)이면 끝까지 만듭니다. 쓴 시간은 부르는 쪽이 잰다.
+             * @return 이번에 만든 수입니다.
+             */
+            uint32 warm( const FrameTimeBudget& budget );
+
+            /** @brief 아직 만들지 않은 잎 셰이프 수입니다. */
+            uint32 getPendingCount() const { return _pendingCount; }
+            /** @brief 이 묶음의 재질 이름입니다. */
+            const hashed_string& getMaterial() const { return _material; }
+
+        private:
+            Manager( IPhysicsScene3D* pScene3D, IPhysicsScene2D* pScene2D, shared_ptr<const FractureAsset> asset, float32 scale, float32 shrink, const hashed_string& material );
+
+        private:
+            IPhysicsScene3D*                _pScene3D; ///< 둘 중 하나만 있다
+            IPhysicsScene2D*                _pScene2D;
+            shared_ptr<const FractureAsset> _asset;
+            vector<PhysicsShapeHandle>      _listShape; ///< 잎마다 하나다
+            hashed_string                   _material;
+            float32                         _scale;
+            float32                         _shrink;
+            uint32                          _pendingCount;
+            uint32                          _nextWarmLeaf; ///< 다음에 미리 만들 잎이다. 앞쪽 잎은 이미 시도했다.
+        };
+
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 파편 셰이프 캐시라 쓸 때 다시 짓는다.
         /** @brief 씬 서브시스템 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
@@ -99,10 +99,10 @@ namespace sw
          * @param scene `IPhysicsScene3D` 나 `IPhysicsScene2D`(묶음 생성자가 이 둘만 받는다)
          */
         template <typename TScene>
-        shared_ptr<FractureLeafShapeManager> getOrCreate( TScene& scene, const shared_ptr<const FractureAsset>& asset, float32 scale, float32 shrink, const hashed_string& material )
+        shared_ptr<Manager> getOrCreate( TScene& scene, const shared_ptr<const FractureAsset>& asset, float32 scale, float32 shrink, const hashed_string& material )
         {
             return _table.getOrCreate( Key{ &scene, asset.get(), material, scale, shrink }, [&]( const Key& )
-            { return sw::make_shared<FractureLeafShapeManager>( scene, asset, scale, shrink, material ); } );
+            { return sw::make_shared<Manager>( scene, asset, scale, shrink, material ); } );
         }
 
     private:
@@ -126,6 +126,6 @@ namespace sw
         };
 
     private:
-        WeakInternTable<Key, FractureLeafShapeManager> _table;
+        WeakInternTable<Key, Manager> _table;
     };
 } // namespace sw

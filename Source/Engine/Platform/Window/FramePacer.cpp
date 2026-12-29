@@ -23,7 +23,7 @@ namespace sw
      */
     SW_GLOBAL_VARIABLE( FramePacingRequest, gv_framePacing, FramePacingRequest::Auto, "앱 루프 페이싱 요청 (Auto=실행 방식과 창 상태대로, FullSpeed=늘 전속, WindowState=자동화여도 창 상태대로)" );
 
-    FramePacingState FramePacer::resolve( const FramePacingInputs& inputs, FramePacingRequest request, uint32 editorQuietFrames )
+    FramePacingState FramePacer::resolve( const PacingInputs& inputs, FramePacingRequest request, uint32 editorQuietFrames )
     {
         if ( request == FramePacingRequest::FullSpeed )
             return FramePacingState::FullSpeed;
@@ -50,7 +50,7 @@ namespace sw
         _frameStart = MonotonicClock::now();
     }
 
-    void FramePacer::beginFrame( const FramePacingInputs& inputs )
+    void FramePacer::beginFrame( const PacingInputs& inputs )
     {
         _editorQuietFrames = inputs._bEditorQuiet ? MathUtil::min( _editorQuietFrames + 1, kEditorIdleStabilityFrames ) : 0;
         _state             = resolve( inputs, gv_framePacing, _editorQuietFrames );

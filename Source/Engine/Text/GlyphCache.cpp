@@ -45,22 +45,22 @@ namespace sw
         }
     }
 
-    GlyphLookup GlyphCache::getOrCreateGlyph( FontFaceID face, uint32 glyphIndex, uint64 frameIndex )
+    GlyphCache::Lookup GlyphCache::getOrCreateGlyph( FontFaceID face, uint32 glyphIndex, uint64 frameIndex )
     {
         const uint64 key  = makeKey( face, glyphIndex );
         const auto   iter = _mapGlyph.find( key );
         if ( iter != _mapGlyph.end() )
         {
             if ( iter->second._bFailed == SW_TRUE )
-                return GlyphLookup{ nullptr, GlyphLookupStatus::Failed };
+                return Lookup{ nullptr, GlyphLookupStatus::Failed };
             iter->second._lastUsedFrame = frameIndex;
             if ( iter->second._rect._width > 0 )
                 _atlas.markPageUsed( iter->second._rect._page, frameIndex );
-            return GlyphLookup{ &iter->second, GlyphLookupStatus::Ready };
+            return Lookup{ &iter->second, GlyphLookupStatus::Ready };
         }
         // 이번 프레임에 이미 자리가 없었다 — 압축(다음 `beginFrame`)까지 래스터화해 봐야 버린다.
         if ( _bCompactRequested == SW_TRUE )
-            return GlyphLookup{ nullptr, GlyphLookupStatus::Deferred };
+            return Lookup{ nullptr, GlyphLookupStatus::Deferred };
 
         if ( frameIndex != _budgetFrameIndex )
         {
@@ -68,25 +68,25 @@ namespace sw
             _rasterBudget     = FrameTimeBudget::fromDuration( Duration::fromNanoseconds( _rasterBudgetNanoseconds ) );
         }
         if ( _rasterBudget.isExhausted() )
-            return GlyphLookup{ nullptr, GlyphLookupStatus::Deferred };
+            return Lookup{ nullptr, GlyphLookupStatus::Deferred };
 
         _rasterBudget.start();
-        const GlyphLookup lookup = rasterizeAndAdd( face, glyphIndex, frameIndex );
+        const Lookup lookup = rasterizeAndAdd( face, glyphIndex, frameIndex );
         _rasterBudget.stop();
         return lookup;
     }
 
-    GlyphLookup GlyphCache::findGlyph( FontFaceID face, uint32 glyphIndex ) const
+    GlyphCache::Lookup GlyphCache::findGlyph( FontFaceID face, uint32 glyphIndex ) const
     {
         const auto iter = _mapGlyph.find( makeKey( face, glyphIndex ) );
         if ( iter == _mapGlyph.end() )
-            return GlyphLookup{ nullptr, GlyphLookupStatus::Deferred };
+            return Lookup{ nullptr, GlyphLookupStatus::Deferred };
         if ( iter->second._bFailed == SW_TRUE )
-            return GlyphLookup{ nullptr, GlyphLookupStatus::Failed };
-        return GlyphLookup{ &iter->second, GlyphLookupStatus::Ready };
+            return Lookup{ nullptr, GlyphLookupStatus::Failed };
+        return Lookup{ &iter->second, GlyphLookupStatus::Ready };
     }
 
-    GlyphLookup GlyphCache::rasterizeAndAdd( FontFaceID face, uint32 glyphIndex, uint64 frameIndex )
+    GlyphCache::Lookup GlyphCache::rasterizeAndAdd( FontFaceID face, uint32 glyphIndex, uint64 frameIndex )
     {
         const ScopedMemoryTag memoryScope{ kMemoryTag };
         const uint64          key = makeKey( face, glyphIndex );
@@ -97,7 +97,7 @@ namespace sw
             CachedGlyph failed{};
             failed._bFailed = SW_TRUE;
             _mapGlyph.emplace( key, failed );
-            return GlyphLookup{ nullptr, GlyphLookupStatus::Failed };
+            return Lookup{ nullptr, GlyphLookupStatus::Failed };
         };
 
         // 페이지에 들어가지 못할 윤곽은 굽기 전에 거른다. 윤곽 상자 + 거리 폭은 구운 비트맵보다 크지 않으므로(굽기는 화소로 올림한다) 여기서 걸리는 글리프는 아래 검사에서도 걸린다.
@@ -135,14 +135,14 @@ namespace sw
             if ( allocateOrEvictStalePage( _scratchBitmap._width, _scratchBitmap._height, frameIndex, glyph._rect ) == false )
             {
                 _bCompactRequested = SW_TRUE;
-                return GlyphLookup{ nullptr, GlyphLookupStatus::Deferred };
+                return Lookup{ nullptr, GlyphLookupStatus::Deferred };
             }
             glyph._atlasGeneration = _atlas.getGeneration();
             _atlas.write( glyph._rect, _scratchBitmap._bytes.data() );
             _atlas.markPageUsed( glyph._rect._page, frameIndex );
         }
         const auto inserted = _mapGlyph.emplace( key, glyph );
-        return GlyphLookup{ &inserted.first->second, GlyphLookupStatus::Ready };
+        return Lookup{ &inserted.first->second, GlyphLookupStatus::Ready };
     }
 
     bool GlyphCache::allocateOrEvictStalePage( uint32 width, uint32 height, uint64 frameIndex, GlyphAtlasRect& outRect )

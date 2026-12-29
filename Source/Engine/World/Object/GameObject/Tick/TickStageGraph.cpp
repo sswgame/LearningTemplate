@@ -200,7 +200,7 @@ namespace sw
              *          @p isEdge 는 @p listMember 안의 후보에만 참이어야 한다. 순환이면 `_listOrder` 는 순환 밖 후보만 담는다.
              */
             template <typename TIsEdge>
-            static DependencyOrder sortMembers( const vector<uint32>& listMember, const PrerequisiteGraph& graph, vector<uint32>& inoutListLocal, const TIsEdge& isEdge )
+            static DependencyGraph::Order sortMembers( const vector<uint32>& listMember, const PrerequisiteGraph& graph, vector<uint32>& inoutListLocal, const TIsEdge& isEdge )
             {
                 const uint32 count = static_cast<uint32>( listMember.size() );
                 for ( uint32 local = 0; local < count; ++local )
@@ -247,8 +247,8 @@ namespace sw
                 {
                     listAll[index] = index;
                 }
-                vector<uint32>        listLocal( count, 0 );
-                const DependencyOrder order = sortMembers( listAll, graph, listLocal, []( uint32 )
+                vector<uint32>               listLocal( count, 0 );
+                const DependencyGraph::Order order = sortMembers( listAll, graph, listLocal, []( uint32 )
                 { return true; } );
                 for ( const uint32 current : order._listOrder )
                 {
@@ -337,7 +337,7 @@ namespace sw
                         _listVisited[member] = 0;
                         _listLevel[member]   = 0;
                     }
-                    const DependencyOrder groupOrder = sortMembers( listGroupMember, graph, _listLocal, [&listCandidate, group]( uint32 target )
+                    const DependencyGraph::Order groupOrder = sortMembers( listGroupMember, graph, _listLocal, [&listCandidate, group]( uint32 target )
                     { return listCandidate[target]._stageItem._item._group == group; } );
 
                     vector<uint32> listOrder;
@@ -428,7 +428,7 @@ namespace sw
                     const auto isLevelEdge = [this, &listCandidate, group, level]( uint32 target )
                     { return listCandidate[target]._stageItem._item._group == group && _listVisited[target] != 0 && _listLevel[target] == level; };
                     // 그래프 번호가 (순서 키, 후보 번호) 순위라 "준비된 것 가운데 번호가 작은 것 먼저" 가 순위 순이다. 레벨 안은 위상 순서에 든 후보뿐이라 순환이 없다.
-                    const DependencyOrder levelOrder = sortMembers( listLevel, graph, _listLocal, isLevelEdge );
+                    const DependencyGraph::Order levelOrder = sortMembers( listLevel, graph, _listLocal, isLevelEdge );
                     SW_ASSERT( levelOrder.isSorted() );
                     vector<vector<uint32>> listSlotMember;
                     for ( const uint32 rank : levelOrder._listOrder )
@@ -469,7 +469,7 @@ namespace sw
                             {
                                 const uint32 next = graph._listTarget[edge];
                                 if ( isLevelEdge( next ) && _listAssignedSlot[next] == slot )
-                                    stage._listEdge.push_back( TickStageEdge{ _listPosition[member], _listPosition[next] } );
+                                    stage._listEdge.push_back( TickStage::Edge{ _listPosition[member], _listPosition[next] } );
                             }
                         }
                     }
@@ -534,7 +534,7 @@ namespace sw
                 const auto   orderIt = std::upper_bound( inoutStage._listItem.begin(), inoutStage._listItem.end(), stageItem, isOrderedBefore );
                 const size_t low     = static_cast<size_t>( orderIt - inoutStage._listItem.begin() );
                 inoutStage._listItem.insert( orderIt, stageItem );
-                for ( TickStageEdge& edge : inoutStage._listEdge ) // 끼운 자리 뒤 항목의 번호가 하나씩 밀렸다
+                for ( TickStage::Edge& edge : inoutStage._listEdge ) // 끼운 자리 뒤 항목의 번호가 하나씩 밀렸다
                 {
                     edge._source += edge._source >= low ? 1u : 0u;
                     edge._target += edge._target >= low ? 1u : 0u;
@@ -697,12 +697,12 @@ namespace sw
                     continue;
                 // 빠진 항목에 닿은 간선은 버린다 — 빠진 쪽이 기다리던 간선이면 기다릴 이가 없고, 빠진 쪽을 기다리던 간선이면 그 순서는 이제 없다.
                 size_t keptEdge = 0;
-                for ( const TickStageEdge& edge : stage._listEdge )
+                for ( const TickStage::Edge& edge : stage._listEdge )
                 {
                     const uint32 source = listNewIndex[edge._source];
                     const uint32 target = listNewIndex[edge._target];
                     if ( source != TickRegistry::kNotInList && target != TickRegistry::kNotInList )
-                        stage._listEdge[keptEdge++] = TickStageEdge{ source, target };
+                        stage._listEdge[keptEdge++] = TickStage::Edge{ source, target };
                 }
                 stage._listEdge.resize( keptEdge );
             }
@@ -815,11 +815,11 @@ namespace sw
             {
                 // 간선은 레벨 안 DAG 에서 지었고 편집은 빼거나 번호만 민다 — 순환이 생길 수 없다. 프레임마다 다시 정렬하지 않게 여기서 한 번 정한다.
                 DependencyGraph dependencyGraph( static_cast<uint32>( stage._listItem.size() ) );
-                for ( const TickStageEdge& edge : stage._listEdge )
+                for ( const TickStage::Edge& edge : stage._listEdge )
                 {
                     dependencyGraph.addDependency( edge._target, edge._source );
                 }
-                DependencyOrder order = dependencyGraph.sortInDataOrder();
+                DependencyGraph::Order order = dependencyGraph.sortInDataOrder();
                 SW_ASSERT( order.isSorted() );
                 stage._listRunOrder = std::move( order._listOrder );
             }

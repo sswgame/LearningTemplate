@@ -97,18 +97,8 @@ namespace sw
         inline constexpr int32 kEditorTools        = 1100; ///< 에디터 모듈이 하는 도구 — 엔진은 헤드리스로 세우기만 하고 호스트가 엔진이 선 뒤에 돌린다(`Dev/Tools/Host/EditorModuleHeadlessSession`)
     } // namespace CommandletPriority
 
-    /** @brief 작업 본문이 받는 문맥입니다. */
-    struct CommandletContext
-    {
-        CommandLine&      _commandLine;
-        CommandletState&  _state; ///< 본문이 실패 종료 코드(`_failureExitCode`)를 정할 때 쓴다. `_bFailed` 는 본문의 반환값이 정한다
-        SubsystemHostMask _host;  ///< 이 프로세스의 호스트 하나(`EngineSubsystemHost::kClient` · `kServer`, `All` 아님). 전용 서버가 굽는 팩은 서버가 읽지 않는 종류를 뺀다.
-    };
-
     /** @brief 이 명령줄이 작업을 청했으면 true 입니다. 읽기만 합니다. */
     using CommandletRequestFunction = bool ( * )( const CommandLine& commandLine );
-    /** @brief 작업 본문입니다. 성공이면 true 입니다(헤드리스 표시 · 누수 기준선은 부르기 전에 잡혔다). */
-    using CommandletRunFunction = bool ( * )( CommandletContext& context );
 
     /** @brief 헤드리스로 들어갈 때 누수 기준선을 잡을지입니다 — 기준선은 프로세스 전역이라 실제 기동 길(`runRequested`)만 잡는다. */
     ENUM()
@@ -134,6 +124,17 @@ namespace sw
      */
     struct SW_API CommandletRegistration
     {
+        /** @brief 작업 본문이 받는 문맥입니다. */
+        struct Context
+        {
+            CommandLine&      _commandLine;
+            CommandletState&  _state; ///< 본문이 실패 종료 코드(`_failureExitCode`)를 정할 때 쓴다. `_bFailed` 는 본문의 반환값이 정한다
+            SubsystemHostMask _host;  ///< 이 프로세스의 호스트 하나(`EngineSubsystemHost::kClient` · `kServer`, `All` 아님). 전용 서버가 굽는 팩은 서버가 읽지 않는 종류를 뺀다.
+        };
+
+        /** @brief 작업 본문입니다. 성공이면 true 입니다(헤드리스 표시 · 누수 기준선은 부르기 전에 잡혔다). */
+        using RunFunction = bool ( * )( Context& context );
+
         const utf8*       _pName;    ///< 로그 · 중복 검사 이름
         int32             _priority; ///< 여럿이 청해졌을 때 작을수록 먼저 고른다(`CommandletPriority`)
         SubsystemHostMask _host;     ///< 도는 호스트 마스크 — 이 프로세스의 호스트와 겹치지 않는 호스트에 청해지면 기동이 실패한다
@@ -141,7 +142,7 @@ namespace sw
         ModuleOpenMode            _moduleOpenMode;
         CommandletContent         _content; ///< 이 작업이 읽는 콘텐츠
         CommandletRequestFunction _pIsRequested;
-        CommandletRunFunction     _pRun;
+        RunFunction               _pRun;
 
         static constexpr const utf8* kEntryType = "Headless task";
 
@@ -152,7 +153,7 @@ namespace sw
         static RegistrationList<const CommandletRegistration>& getEntries();
 
         /** @brief 등록된 작업으로 `selectAndRun` 합니다. */
-        static CommandletSelection runRequested( CommandletContext& context );
+        static CommandletSelection runRequested( Context& context );
         /**
          * @brief 이 명령줄이 등록된 작업을 하나라도 청했으면 true 입니다 — `Headless` 단계보다 먼저 서는 것(오디오 장치 · 파일 감시 · 모듈 로드)이 헤드리스 실행인지 미리 본다.
          * @details 작업은 엔진 · 개발 도구 이미지에 있어 기동 단계를 채울 때 모두 올라와 있다(모듈이 올리는 헤드리스 작업은 없다 — 모듈 로드 뒤라 여기서 보이지 않는다).
@@ -170,7 +171,7 @@ namespace sw
          * @brief @p listRegistration 가운데 청해진 작업을 고릅니다 — 이 호스트에서 돌지 않는 것이 청해졌으면 거절, 아니면 우선순위가 가장 앞선 하나를 돌립니다.
          * @details 등록 목록과 떼어 둔 것은 테스트가 자기 줄로 고르는 규칙을 보게 하려는 것이다. 목록은 우선순위 순이어야 한다(`runRequested` 가 그 순서로 넘긴다).
          */
-        static CommandletSelection selectAndRun( span<const CommandletRegistration* const> listRegistration, CommandletContext& context, CommandletLeakBaseline leakBaseline );
+        static CommandletSelection selectAndRun( span<const CommandletRegistration* const> listRegistration, Context& context, CommandletLeakBaseline leakBaseline );
         /**
          * @brief @p listRegistration 가운데 청해진 작업이 하나라도 소스를 읽으면 `Source`, 아니면 `Any` 입니다.
          * @details 고른 하나만이 아니라 청해진 모두를 본다. 에디터 모듈 작업은 고른 작업과 따로 엔진이 선 뒤에 돈다(`EditorModuleCommandlet::runRequested`).

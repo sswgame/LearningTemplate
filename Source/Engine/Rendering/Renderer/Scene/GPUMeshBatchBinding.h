@@ -38,56 +38,56 @@ namespace sw
     };
 
     /**
-     * @struct EmulatedMaterialTextureSlots
-     * @brief 에뮬 bindless 백엔드(DX11 · GL · WebGPU)가 배치마다 t16..t31 에 거는 머티리얼 텍스처 SRV(서수 순서)입니다. 네이티브 bindless 백엔드에서는 늘 빈 값입니다.
-     * @details 네이티브(DX12 · Vulkan)는 텍스처 번호를 머티리얼 원소 바이트(g_SwMaterials)에서 읽으므로 이 칸을 채우지 않는다. 그래서 병합 키에서 비교해도
-     *          빈 값끼리라 늘 같고, 텍스처만 다른 배치가 멀티 드로우 하나로 묶인다(언리얼 bindless 머티리얼이 텍스처를 드로우 키에서 빼는 자리).
-     *          모든 칸을 생성자가 빈 값으로 채운다. 0 은 유효한 SRV 번호라 빈 칸이 0 이면 다른 텍스처를 건다.
-     */
-    struct EmulatedMaterialTextureSlots
-    {
-        RHITextureSRVIndex _arrSRV[shaderslot::kMaterialTextureCount];
-
-        EmulatedMaterialTextureSlots()
-            : _arrSRV{}
-        {
-            for ( RHITextureSRVIndex& srv : _arrSRV )
-            {
-                srv = kInvalidDescriptorIndex;
-            }
-        }
-
-        /** @brief 머티리얼 사본의 SRV @p arrSRV 를 백엔드에 맞게 담은 칸입니다. 네이티브 bindless(@p bNativeBindless)면 빈 칸입니다. */
-        static EmulatedMaterialTextureSlots make( const RHITextureSRVIndex ( &arrSRV )[shaderslot::kMaterialTextureCount], bool bNativeBindless )
-        {
-            EmulatedMaterialTextureSlots slots{};
-            if ( bNativeBindless )
-                return slots;
-            for ( uint32 slot = 0; slot < shaderslot::kMaterialTextureCount; ++slot )
-            {
-                slots._arrSRV[slot] = arrSRV[slot];
-            }
-            return slots;
-        }
-
-        bool operator==( const EmulatedMaterialTextureSlots& other ) const
-        {
-            for ( uint32 slot = 0; slot < shaderslot::kMaterialTextureCount; ++slot )
-            {
-                if ( _arrSRV[slot] != other._arrSRV[slot] )
-                    return false;
-            }
-            return true;
-        }
-        bool operator!=( const EmulatedMaterialTextureSlots& other ) const { return ( *this == other ) == false; }
-    };
-
-    /**
      * @struct GPUMeshBatchBinding
      * @brief 배치 하나의 렌더 쪽 값입니다. `GPUScene` 이 스냅샷을 받을 때마다 기본값으로 다시 깔고 upload 가 채운다(예전 사본과 같은 수명).
      */
     struct GPUMeshBatchBinding
     {
+        /**
+         * @struct EmulatedMaterialTextureSlots
+         * @brief 에뮬 bindless 백엔드(DX11 · GL · WebGPU)가 배치마다 t16..t31 에 거는 머티리얼 텍스처 SRV(서수 순서)입니다. 네이티브 bindless 백엔드에서는 늘 빈 값입니다.
+         * @details 네이티브(DX12 · Vulkan)는 텍스처 번호를 머티리얼 원소 바이트(g_SwMaterials)에서 읽으므로 이 칸을 채우지 않는다. 그래서 병합 키에서 비교해도
+         *          빈 값끼리라 늘 같고, 텍스처만 다른 배치가 멀티 드로우 하나로 묶인다(언리얼 bindless 머티리얼이 텍스처를 드로우 키에서 빼는 자리).
+         *          모든 칸을 생성자가 빈 값으로 채운다. 0 은 유효한 SRV 번호라 빈 칸이 0 이면 다른 텍스처를 건다.
+         */
+        struct EmulatedMaterialTextureSlots
+        {
+            RHITextureSRVIndex _arrSRV[shaderslot::kMaterialTextureCount];
+
+            EmulatedMaterialTextureSlots()
+                : _arrSRV{}
+            {
+                for ( RHITextureSRVIndex& srv : _arrSRV )
+                {
+                    srv = kInvalidDescriptorIndex;
+                }
+            }
+
+            /** @brief 머티리얼 사본의 SRV @p arrSRV 를 백엔드에 맞게 담은 칸입니다. 네이티브 bindless(@p bNativeBindless)면 빈 칸입니다. */
+            static EmulatedMaterialTextureSlots make( const RHITextureSRVIndex ( &arrSRV )[shaderslot::kMaterialTextureCount], bool bNativeBindless )
+            {
+                EmulatedMaterialTextureSlots slots{};
+                if ( bNativeBindless )
+                    return slots;
+                for ( uint32 slot = 0; slot < shaderslot::kMaterialTextureCount; ++slot )
+                {
+                    slots._arrSRV[slot] = arrSRV[slot];
+                }
+                return slots;
+            }
+
+            bool operator==( const EmulatedMaterialTextureSlots& other ) const
+            {
+                for ( uint32 slot = 0; slot < shaderslot::kMaterialTextureCount; ++slot )
+                {
+                    if ( _arrSRV[slot] != other._arrSRV[slot] )
+                        return false;
+                }
+                return true;
+            }
+            bool operator!=( const EmulatedMaterialTextureSlots& other ) const { return ( *this == other ) == false; }
+        };
+
         RHIBufferHandle _vertexBuffer{ 0 };    ///< [위치 구간][속성 구간] 정점 버퍼(RHIMeshVertexStreams) — 형식은 배치 메시의 `getVertexFormat()`
         uint32          _attributeOffset{ 0 }; ///< `_vertexBuffer` 에서 속성 구간이 시작하는 바이트(슬롯 2 를 여기서 건다)
         RHIBufferHandle _indexBuffer{ 0 };

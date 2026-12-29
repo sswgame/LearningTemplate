@@ -7,12 +7,12 @@
 
 namespace sw
 {
-    bool RenderGraphMemoryPlan::overlapsInTime( const RenderGraphMemoryItem& left, const RenderGraphMemoryItem& right )
+    bool RenderGraphMemoryPlan::overlapsInTime( const Item& left, const Item& right )
     {
         return left._firstLevel <= right._lastLevel && right._firstLevel <= left._lastLevel;
     }
 
-    RenderGraphMemoryPlan RenderGraphMemoryPlan::make( const vector<RenderGraphMemoryItem>& listItem )
+    RenderGraphMemoryPlan RenderGraphMemoryPlan::make( const vector<Item>& listItem )
     {
         RenderGraphMemoryPlan plan;
         plan._listOffset.assign( listItem.size(), 0 );
@@ -38,7 +38,7 @@ namespace sw
         listPlaced.reserve( listOrder.size() );
         for ( const uint32 index : listOrder )
         {
-            const RenderGraphMemoryItem& item = listItem[index];
+            const Item& item = listItem[index];
             // 수명이 겹치는 이미 놓은 항목의 바이트 구간을 피해 가장 낮은 정렬된 자리를 찾는다. 피할 구간에 걸리면 그 끝 뒤로 옮겨 다시 본다(구간 수만큼 돌면 끝난다).
             uint64 offset = 0;
             bool   bMoved = true;
@@ -47,10 +47,10 @@ namespace sw
                 bMoved = false;
                 for ( const uint32 placedIndex : listPlaced )
                 {
-                    const RenderGraphMemoryItem& placed      = listItem[placedIndex];
-                    const uint64                 placedBegin = plan._listOffset[placedIndex];
-                    const uint64                 placedEnd   = placedBegin + placed._sizeBytes;
-                    const bool                   bBytes      = offset < placedEnd && placedBegin < offset + item._sizeBytes;
+                    const Item&  placed      = listItem[placedIndex];
+                    const uint64 placedBegin = plan._listOffset[placedIndex];
+                    const uint64 placedEnd   = placedBegin + placed._sizeBytes;
+                    const bool   bBytes      = offset < placedEnd && placedBegin < offset + item._sizeBytes;
                     if ( bBytes == false || overlapsInTime( item, placed ) == false )
                         continue;
                     offset = MathUtil::align( placedEnd, item._alignment );

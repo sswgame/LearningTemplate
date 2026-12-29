@@ -116,9 +116,9 @@ namespace sw
              */
             static GPULight appendRealtimeProbeVolumeElement( const LightProbeGridLayout& layout, LightProbeElementBuilder& inoutProbeElement )
             {
-                const RealtimeProbeSlot slot    = inoutProbeElement.appendRealtimeVolume( layout.getProbeCount() );
-                GPULight                element = makeVolumeElementFor( layout, slot._probeBase );
-                element._extra                  = float4{ static_cast<float32>( slot._visibilityBase ), 1.0f, 0.0f, 0.0f };
+                const LightProbeElementBuilder::RealtimeSlot slot    = inoutProbeElement.appendRealtimeVolume( layout.getProbeCount() );
+                GPULight                                     element = makeVolumeElementFor( layout, slot._probeBase );
+                element._extra                                       = float4{ static_cast<float32>( slot._visibilityBase ), 1.0f, 0.0f, 0.0f };
                 return element;
             }
 
@@ -130,10 +130,10 @@ namespace sw
             }
 
             /** @brief 복셀 장면이 따라야 할 지금 세대 묶음입니다. 모으기 전에 읽는다 — 모으는 중에 오른 값은 다음 프레임이 다시 본다. */
-            static RealtimeVoxelSceneVersion captureVoxelSceneVersion( const PrimitiveRegistry& primitives )
+            static LightProbeVolumeComponent::RealtimeVoxelSceneVersion captureVoxelSceneVersion( const PrimitiveRegistry& primitives )
             {
                 const MaterialChangeLog* const pValueLog = findMaterialValueLog();
-                return RealtimeVoxelSceneVersion{ primitives.getSetGeneration(), primitives.getMeshChangeGeneration(), pValueLog != nullptr ? pValueLog->getGeneration() : 0u };
+                return LightProbeVolumeComponent::RealtimeVoxelSceneVersion{ primitives.getSetGeneration(), primitives.getMeshChangeGeneration(), pValueLog != nullptr ? pValueLog->getGeneration() : 0u };
             }
 
             /**
@@ -143,8 +143,8 @@ namespace sw
              *          머티리얼 값은 메시 칸의 기록에 남지 않아 머티리얼 쪽 기록으로 칸을 찾는다. 발광 목록이 달라지면 GPU 가 격자 전체를 다시 칠한다.
              */
             static shared_ptr<const SceneVoxelizeInput> refreshVoxelScene( shared_ptr<const SceneVoxelizeInput> pCached, const PrimitiveRegistry& primitives, Material* pSceneDefault,
-                                                                           const LightProbeVolumeComponent& volume, const RealtimeVoxelSceneVersion& cachedVersion,
-                                                                           const RealtimeVoxelSceneVersion& version, LightProbeElementBuilder& inoutProbeElement )
+                                                                           const LightProbeVolumeComponent& volume, const LightProbeVolumeComponent::RealtimeVoxelSceneVersion& cachedVersion,
+                                                                           const LightProbeVolumeComponent::RealtimeVoxelSceneVersion& version, LightProbeElementBuilder& inoutProbeElement )
             {
                 vector<uint32>& listChangedSlot = inoutProbeElement.getMutableMeshChangeScratch();
                 listChangedSlot.clear();
@@ -179,10 +179,10 @@ namespace sw
             static void appendRealtimeVolume( const Scene& scene, const GameObjectManager& manager, const LightProbeVolumeComponent& volume, vector<GPULight>& inoutList, LightProbeElementBuilder& inoutProbeElement,
                                               vector<RealtimeProbeRequest>& inoutListRequest )
             {
-                const PrimitiveRegistry&             primitives = manager.getPrimitiveRegistry();
-                RealtimeVoxelSceneVersion            version    = captureVoxelSceneVersion( primitives );
-                RealtimeVoxelSceneVersion            cachedVersion{};
-                shared_ptr<const SceneVoxelizeInput> pVoxelScene = volume.findRealtimeVoxelScene( cachedVersion );
+                const PrimitiveRegistry&                             primitives = manager.getPrimitiveRegistry();
+                LightProbeVolumeComponent::RealtimeVoxelSceneVersion version    = captureVoxelSceneVersion( primitives );
+                LightProbeVolumeComponent::RealtimeVoxelSceneVersion cachedVersion{};
+                shared_ptr<const SceneVoxelizeInput>                 pVoxelScene = volume.findRealtimeVoxelScene( cachedVersion );
                 // 발광을 보지 않는 볼륨은 머티리얼 값을 따라가지 않는다. 세대를 옛것으로 두어, 배율을 켜면 그때 밀린 변경을 모두 본다.
                 if ( pVoxelScene != nullptr && volume.getRealtimeEmissiveIntensity() <= 0.0f )
                     version._materialValueGeneration = cachedVersion._materialValueGeneration;
@@ -341,9 +341,9 @@ namespace sw
         return probeCount * shaderslot::kLightProbeFloat4Count + roundedUp;
     }
 
-    RealtimeProbeSlot LightProbeElementBuilder::appendRealtimeVolume( uint32 probeCount )
+    LightProbeElementBuilder::RealtimeSlot LightProbeElementBuilder::appendRealtimeVolume( uint32 probeCount )
     {
-        RealtimeProbeSlot slot;
+        RealtimeSlot slot;
         slot._probeBase      = _elementCountScratch / shaderslot::kLightProbeFloat4Count;
         slot._visibilityBase = _elementCountScratch + probeCount * shaderslot::kLightProbeFloat4Count;
         // 0 자리의 내용은 수만 정한다. 컴포넌트 번호 0 은 쓰이지 않는 번호라 베이크 원본과 섞이지 않는다.
@@ -907,8 +907,8 @@ namespace sw
         uint32 gridViewCount = 0;
         for ( uint32 viewIndex = 0; viewIndex < static_cast<uint32>( listGridViewProj.size() ); ++viewIndex )
         {
-            LightGridSlicing slicing{};
-            const float4x4&  viewProj = listGridViewProj[viewIndex];
+            LightGrid::Slicing slicing{};
+            const float4x4&    viewProj = listGridViewProj[viewIndex];
             if ( LightGrid::tryComputeSlicing( viewProj, slicing ) == false )
             {
                 GPULightBufferInternal::reportGridFailure( "has no usable projection (near/far plane)", viewIndex );

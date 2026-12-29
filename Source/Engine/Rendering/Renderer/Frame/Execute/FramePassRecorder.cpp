@@ -915,8 +915,8 @@ namespace sw
     bool FramePassRecorder::dispatchMeshletCull( const RenderGraphPassContext& graphContext, uint32 meshletView, uint32 cullViewIndex, const RenderView& renderView,
                                                  const FrameViewTarget* pOcclusionView, const RHIConstantBuffer& constants, bool bCountCulled ) const
     {
-        const GPUScene&                  scene   = _state._gpuScene;
-        const vector<GPUMeshletDrawJob>& listJob = scene.getMeshletCulling().getJobs();
+        const GPUScene&                           scene   = _state._gpuScene;
+        const vector<GPUMeshletCulling::DrawJob>& listJob = scene.getMeshletCulling().getJobs();
         if ( listJob.empty() || constants.isValid() == false )
             return false;
 
@@ -955,7 +955,7 @@ namespace sw
         constexpr uint32 kArrStep[] = { SW_MESHLET_STEP_RESET, SW_MESHLET_STEP_CULL, SW_MESHLET_STEP_OFFSETS, SW_MESHLET_STEP_COMPACT };
         for ( const uint32 step : kArrStep )
         {
-            for ( const GPUMeshletDrawJob& job : listJob )
+            for ( const GPUMeshletCulling::DrawJob& job : listJob )
             {
                 const shadermath::MeshletCullRootConstants rootConstants{ job._batchIndex, job._meshletBase, job._meshletCount, job._capacity,
                                                                           scene.getMeshletArgsBase( meshletView ) + job._argsOffset, job._sectionFirstIndex, step };

@@ -25,14 +25,6 @@ namespace sw
         static constexpr uint16 kNoPart  = 0xFFFF; ///< 삼각형의 부품 번호가 없음을 나타낸다.
     };
 
-    /** @brief 모프 대상 하나입니다. 이름과 정점마다의 위치와 법선 델타를 담습니다(형상의 정점 수와 같은 길이입니다). */
-    struct GeometryMorphTarget
-    {
-        hashed_string  _name{};
-        vector<float3> _listPositionDelta{};
-        vector<float3> _listNormalDelta{};
-    };
-
     struct CharacterBoneArray;
     struct RigNamedWeight;
 
@@ -43,15 +35,23 @@ namespace sw
      */
     struct SW_API AppearanceGeometry
     {
-        vector<float3>              _listPosition{};
-        vector<float3>              _listNormal{};
-        vector<float2>              _listUV{};
-        vector<uint32>              _listIndex{};
-        vector<MeshSkinVertex>      _listSkin{}; ///< 스킨 없는 정점은 `MeshSkinVertex::makeZeroWeight` 다
-        vector<uint16>              _listVertexGroup{};
-        vector<hashed_string>       _listGroupName{};
-        vector<uint16>              _listTrianglePart{};
-        vector<GeometryMorphTarget> _listMorph{};
+        /** @brief 모프 대상 하나입니다. 이름과 정점마다의 위치와 법선 델타를 담습니다(형상의 정점 수와 같은 길이입니다). */
+        struct MorphTarget
+        {
+            hashed_string  _name{};
+            vector<float3> _listPositionDelta{};
+            vector<float3> _listNormalDelta{};
+        };
+
+        vector<float3>         _listPosition{};
+        vector<float3>         _listNormal{};
+        vector<float2>         _listUV{};
+        vector<uint32>         _listIndex{};
+        vector<MeshSkinVertex> _listSkin{}; ///< 스킨 없는 정점은 `MeshSkinVertex::makeZeroWeight` 다
+        vector<uint16>         _listVertexGroup{};
+        vector<hashed_string>  _listGroupName{};
+        vector<uint16>         _listTrianglePart{};
+        vector<MorphTarget>    _listMorph{};
 
         /** @brief 정점 수입니다. */
         uint32 getVertexCount() const { return static_cast<uint32>( _listPosition.size() ); }
@@ -66,7 +66,7 @@ namespace sw
         /** @brief 이름의 정점 그룹 번호입니다. 없으면 비어 있습니다(`kNoGroup` 은 정점마다 적는 표의 칸 값이다). */
         optional<uint16> findGroup( const hashed_string& name ) const;
         /** @brief 이름의 모프 대상입니다. 없으면 nullptr 입니다. */
-        const GeometryMorphTarget* findMorph( const hashed_string& name ) const;
+        const MorphTarget* findMorph( const hashed_string& name ) const;
         /** @brief 체형의 모프 가중치를 위치(와 법선)에 겁니다. 형상에 없는 모프는 건너뜁니다. GPU 모프 풀과 같은 일을 CPU 에서 해 피팅 · 소켓 보정이 체형을 본다. */
         void applyMorphs( vector_reference<const RigNamedWeight> listMorphWeight );
         /** @brief 정점과 삼각형을 모두 비웁니다. */
@@ -127,30 +127,6 @@ namespace sw
         uint32 getBoneCount() const { return static_cast<uint32>( _listName.size() ); }
         /** @brief 로컬 변환에서 모델 변환을 다시 계산합니다. */
         void computeModelTransforms();
-    };
-
-    /** @brief 광선이 삼각형에 맞은 지점입니다. */
-    struct GeometryRayHit
-    {
-        float3  _normal{};               ///< 맞은 삼각형의 면 법선이다(감은 방향 기준).
-        uint32  _triangle{ 0 };          ///< 삼각형 번호다.
-        float32 _distance{ 0.0f };       ///< 광선 시작에서의 거리다.
-        float32 _baryU{ 0.0f };          ///< 무게중심 좌표다(두 번째 정점 가중치).
-        float32 _baryV{ 0.0f };          ///< 무게중심 좌표다(세 번째 정점 가중치).
-        uint16  _part{ 0 };              ///< 삼각형이 속한 표면(부품) 번호다. `SurfaceBVH::addSurface` 에 준 값이다.
-        uint8   _bFrontFace{ SW_FALSE }; ///< 광선이 면의 앞(법선 쪽)에서 들어왔는지 나타낸다.
-    };
-
-    /** @brief 표면 위에서 한 점에 가장 가까운 지점입니다. */
-    struct GeometryClosestPoint
-    {
-        float3  _point{};          ///< 가장 가까운 점이다.
-        float3  _normal{};         ///< 그 삼각형의 면 법선이다(단위 벡터).
-        uint32  _triangle{ 0 };    ///< 표면 안의 삼각형 번호다.
-        float32 _distance{ 0.0f }; ///< 질의 점까지의 거리다.
-        float32 _baryU{ 0.0f };    ///< 무게중심 좌표다(두 번째 정점 가중치).
-        float32 _baryV{ 0.0f };    ///< 무게중심 좌표다(세 번째 정점 가중치).
-        uint16  _part{ 0 };        ///< 삼각형이 속한 표면(부품) 번호다.
     };
 
     /** @brief 형상 계산의 작은 수학 도우미입니다(전부 static). */

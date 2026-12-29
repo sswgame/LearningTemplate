@@ -28,7 +28,7 @@ namespace
             reflection._groupSize._x      = 8;
             reflection._groupSharedBytes  = 4096;
             reflection._pushConstantBytes = 12;
-            ShaderVertexInputInfo input{};
+            ShaderReflectionData::VertexInputInfo input{};
             input._semantic      = "TEXCOORD";
             input._semanticIndex = 1;
             input._location      = 3;

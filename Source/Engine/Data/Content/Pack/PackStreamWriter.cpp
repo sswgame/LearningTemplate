@@ -127,23 +127,23 @@ namespace sw
     expected<void> PackStreamWriter::open( const AbsolutePath& packPath, const PackWriterDesc& desc )
     {
         if ( _state != State::Closed || _packPath.empty() == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "pack stream writer writes one pack - make a new writer for the next", packPath.str() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "pack stream writer writes one pack - make a new writer for the next", packPath.str() } );
         if ( PackHeader::isBlockSizeValid( desc._blockSize ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "pack block size must be a power of two within the format limits (PackConfig _blockSize)", packPath.str() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "pack block size must be a power of two within the format limits (PackConfig _blockSize)", packPath.str() } );
         if ( desc._writeWindowBytes == 0 )
-            return unexpected( Error{ ErrorType::InvalidArgument, "pack write window must not be zero (PackConfig _writeWindowBytes)", packPath.str() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "pack write window must not be zero (PackConfig _writeWindowBytes)", packPath.str() } );
         if ( CompressionCodecTypeInfo::isLevelSupported( desc._compression, desc._compressionLevel ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "pack compression level is outside what the codec accepts (PackConfig _level)", packPath.str() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "pack compression level is outside what the codec accepts (PackConfig _level)", packPath.str() } );
         // 도메인 팩은 마운트 차례를 팩이 말하고(설정의 검색 차례), 패치 팩은 붙이는 쪽이 정한다 — 둘이 섞이면 마운트가 차례를 짐작하게 된다.
         const bool bPriorityValid = desc._mountDomain.empty() ? desc._mountPriority == 0 : desc._mountPriority > 0;
         if ( bPriorityValid == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "a domain pack needs a mount priority above 0 (AssetSearchOrder) and a patch pack must have none", packPath.str() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "a domain pack needs a mount priority above 0 (AssetSearchOrder) and a patch pack must have none", packPath.str() } );
         shared_ptr<ICompressionCodec> pCodec;
         if ( desc._compression != CompressionCodecType::None )
         {
             pCodec = CompressionCodecRegistrySubsystem::findCodec( desc._compression );
             if ( pCodec == nullptr )
-                return unexpected( Error{ ErrorType::NotFound, "pack compression type has no registered codec", packPath.str() } );
+                return unexpected( Error{ Error::Type::NotFound, "pack compression type has no registered codec", packPath.str() } );
         }
 
         _desc     = desc;
@@ -188,9 +188,9 @@ namespace sw
             listPlaced.reserve( listPath.size() );
             for ( const string& path : listPath )
             {
-                PackFileEntry entry;
+                PackReader::FileEntry entry;
                 if ( reader.tryGetFileEntry( path, entry ) && entry._compressedSize != 0 )                 // 빈 항목은 자리를 차지하지 않는다
-                    listPlaced.push_back( { entry._pathHash, entry._dataOffset, entry._compressedSize } ); // 조회 결과(`PackFileEntry`)의 오프셋이다
+                    listPlaced.push_back( { entry._pathHash, entry._dataOffset, entry._compressedSize } ); // 조회 결과(`PackReader::FileEntry`)의 오프셋이다
             }
         }
         VectorUtil::sort( listPlaced, []( const Placed& left, const Placed& right )
@@ -226,7 +226,7 @@ namespace sw
     expected<void> PackStreamWriter::append( string_view relativePath, PackEntryStorage storage, vector<uint8> bytes )
     {
         if ( _state != State::Open )
-            return unexpected( Error{ ErrorType::InvalidArgument, "pack stream writer is not open (or failed earlier)", relativePath } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "pack stream writer is not open (or failed earlier)", relativePath } );
         PendingEntry entry;
         entry._storage      = storage;
         entry._relativePath = PathUtil::normalizeSeparators( relativePath );
@@ -234,14 +234,14 @@ namespace sw
         entry._bytes        = std::move( bytes );
         // FAT 은 경로 해시 오름차순이고 리더는 해시 하나에 항목 하나만 든다 — 같은 해시도 오류다(어느 쪽이 이길지 조용히 정하지 않는다).
         if ( _entryCount > 0 && entry._pathHash == _lastPathHash )
-            return fail( Error{ ErrorType::AlreadyExists, "pack entry is added twice (same path hash as the previous entry)", entry._relativePath } );
+            return fail( Error{ Error::Type::AlreadyExists, "pack entry is added twice (same path hash as the previous entry)", entry._relativePath } );
         if ( _entryCount > 0 && entry._pathHash < _lastPathHash )
-            return fail( Error{ ErrorType::InvalidArgument, "pack entries must be appended in ascending path hash order", entry._relativePath } );
+            return fail( Error{ Error::Type::InvalidArgument, "pack entries must be appended in ascending path hash order", entry._relativePath } );
         // 읽는 쪽(PackReader)이 받는 항목 크기 한도와 같은 상수를 본다(감사 A-3).
         if ( entry._bytes.size() > CompressionStream::kMaxUncompressedSize )
-            return fail( Error{ ErrorType::InvalidArgument, "pack entry is over the entry size limit the pack reader accepts", entry._relativePath } );
+            return fail( Error{ Error::Type::InvalidArgument, "pack entry is over the entry size limit the pack reader accepts", entry._relativePath } );
         if ( _stringPoolBytes.size() + entry._relativePath.size() + 1 > MathUtil::kMaxUInt32 )
-            return fail( Error{ ErrorType::InvalidArgument, "pack string pool does not fit the 32-bit entry fields", entry._relativePath } );
+            return fail( Error{ Error::Type::InvalidArgument, "pack string pool does not fit the 32-bit entry fields", entry._relativePath } );
 
         _lastPathHash = entry._pathHash;
         ++_entryCount;
@@ -272,7 +272,7 @@ namespace sw
             }
         }
         if ( _listBlock.size() + listSlot.size() > MathUtil::kMaxUInt32 )
-            return unexpected( Error{ ErrorType::InvalidArgument, "pack block count does not fit the 32-bit entry fields", _packPath.str() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "pack block count does not fit the 32-bit entry fields", _packPath.str() } );
 
         // 2. 압축 · CRC 는 블록마다 독립이라 병렬이다. 작은 창은 나누지 않는다 — 서비스가 없거나 워커가 없으면 `parallelFor` 이 이 스레드에서 차례로 돈다.
         CompressJob job;
@@ -295,12 +295,12 @@ namespace sw
                 const BlockSlot& slot = listSlot[index];
                 _stats._compressCPUNanos += slot._nanos;
                 if ( slot._pCodec != nullptr && slot._listPayload.empty() )
-                    return unexpected( Error{ ErrorType::ExternalFailure, "pack codec failed to compress a block", entry._relativePath } );
+                    return unexpected( Error{ Error::Type::ExternalFailure, "pack codec failed to compress a block", entry._relativePath } );
                 storedSize += slot.getStoredSize();
                 storedHasher.add( slot._storedHash );
             }
             if ( storedSize > MathUtil::kMaxUInt32 )
-                return unexpected( Error{ ErrorType::InvalidArgument, "compressed pack entry does not fit the 32-bit entry fields", entry._relativePath } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "compressed pack entry does not fit the 32-bit entry fields", entry._relativePath } );
             const uint64 storedHash = storedHasher.finish();
 
             // 슬롯 배치는 앞 빌드의 자리에 들어가면 그 자리를 덮고, 아니면 끝(섹터 정렬)에 붙인다.
@@ -330,7 +330,7 @@ namespace sw
             PackFileEntryOnDisk diskEntry{};
             diskEntry._pathHash = entry._pathHash;
             if ( diskEntry.trySetPlacement( dataOffset, entry._storage ) == false )
-                return unexpected( Error{ ErrorType::InvalidArgument, "pack payload offset does not fit the 56-bit placement field", entry._relativePath } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "pack payload offset does not fit the 56-bit placement field", entry._relativePath } );
             diskEntry._compressedSize   = static_cast<uint32>( storedSize );
             diskEntry._uncompressedSize = static_cast<uint32>( entry._bytes.size() );
             diskEntry._firstBlock       = static_cast<uint32>( _listBlock.size() );
@@ -351,7 +351,7 @@ namespace sw
                     // 블록 요약은 저장 바이트에 건다 — 읽는 쪽이 풀기 전에 견준다(바뀐 바이트가 코덱에 닿지 않는다). 블록은 256 KiB 이하라 32 비트 크기에 든다.
                     PackDigest blockDigest;
                     if ( _desc._pDigestProvider->tryComputeSHA256( pStored, static_cast<int32>( size ), blockDigest._arrByte ) == false )
-                        return unexpected( Error{ ErrorType::ExternalFailure, "pack block digest could not be computed", entry._relativePath } );
+                        return unexpected( Error{ Error::Type::ExternalFailure, "pack block digest could not be computed", entry._relativePath } );
                     _listBlockDigest.push_back( blockDigest );
                 }
             }
@@ -414,12 +414,12 @@ namespace sw
         return padding == 0 ? expected<void>{} : writeBytes( fileSize, arrZero, static_cast<size_t>( padding ) );
     }
 
-    expected<PackWriteResult> PackStreamWriter::close()
+    expected<PackStreamWriter::WriteResult> PackStreamWriter::close()
     {
         if ( _state != State::Open )
         {
             _state = State::Closed;
-            return unexpected( Error{ ErrorType::InvalidArgument, "pack stream writer is not open (or failed earlier)", _packPath.str() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "pack stream writer is not open (or failed earlier)", _packPath.str() } );
         }
         const expected<void> flushed = flushPending();
         if ( flushed.has_value() == false )
@@ -431,7 +431,7 @@ namespace sw
         const uint64 holeBytes   = regionBytes > _usedPayloadBytes ? regionBytes - _usedPayloadBytes : 0;
         const bool   bCompact    = bSlotLayout && holeBytes * constant::ratio::kPercent<uint64> > regionBytes * _desc._maxHolePercent;
 
-        expected<PackWriteResult> written = writeIndexAndCommit();
+        expected<WriteResult> written = writeIndexAndCommit();
         if ( written.has_value() && bCompact )
         {
             SW_LOG_INFO_ID( "PackWriter.SlotLayoutCompacted", "Pack layout: %# has %# hole bytes in %# payload bytes (over %# percent) - payloads are packed densely again", _packPath.str(),
@@ -456,7 +456,7 @@ namespace sw
         return written;
     }
 
-    expected<PackWriteResult> PackStreamWriter::writeIndexAndCommit()
+    expected<PackStreamWriter::WriteResult> PackStreamWriter::writeIndexAndCommit()
     {
         const uint64         payloadEnd = _payloadEnd;
         const expected<void> padded     = padToSector();
@@ -499,15 +499,15 @@ namespace sw
         appendIndex( _stringPoolBytes.data(), _stringPoolBytes.size() );
         appendIndex( &header, sizeof( PackHeader ) );
         if ( writeBytes( _file.getSize(), listIndexByte.data(), listIndexByte.size() ).has_value() == false )
-            return unexpected( Error{ ErrorType::ExternalFailure, "pack index could not be written (disk full?)", _packPath.str() } );
+            return unexpected( Error{ Error::Type::ExternalFailure, "pack index could not be written (disk full?)", _packPath.str() } );
 
-        PackWriteResult result;
+        WriteResult result;
         if ( bBlockHash )
         {
             PackDigest indexDigest;
             if ( listIndexByte.size() > static_cast<size_t>( MathUtil::kMaxInt32 ) ||
                  _desc._pDigestProvider->tryComputeSHA256( listIndexByte.data(), static_cast<int32>( listIndexByte.size() ), indexDigest._arrByte ) == false )
-                return unexpected( Error{ ErrorType::ExternalFailure, "pack index digest could not be computed", _packPath.str() } );
+                return unexpected( Error{ Error::Type::ExternalFailure, "pack index digest could not be computed", _packPath.str() } );
             result._indexDigest = indexDigest;
         }
         result._fileSize    = _file.getSize();
@@ -521,7 +521,7 @@ namespace sw
         return result;
     }
 
-    expected<PackWriteResult> PackStreamWriter::compactCommitted()
+    expected<PackStreamWriter::WriteResult> PackStreamWriter::compactCommitted()
     {
         // 바꿔 끼운 슬롯 배치 팩에서 페이로드를 FAT 순서로 촘촘히 옮겨 같은 자리에 다시 쓴다. 블록 표 · 요약은 항목 기준이라 그대로이고 오프셋만 바뀐다.
         // 원본은 조각으로 읽고(한 벡터로 들지 않는다) 새 파일은 임시 파일에 써서 바꿔 끼운다. 모두 덧붙이기라 내용 해시를 쓰면서 센다.
@@ -547,13 +547,13 @@ namespace sw
             {
                 const uint64 size = storedSize - copied < PackStreamWriterInternal::kCompactChunkBytes ? storedSize - copied : PackStreamWriterInternal::kCompactChunkBytes;
                 if ( FileUtil::readFile( _packPath, chunk, ByteRange{ oldOffset + copied, size } ).has_value() == false )
-                    return unexpected( Error{ ErrorType::ExternalFailure, "slot layout pack cannot be read back for compaction", _packPath.str() } );
+                    return unexpected( Error{ Error::Type::ExternalFailure, "slot layout pack cannot be read back for compaction", _packPath.str() } );
                 const expected<void> appended = writeBytes( _file.getSize(), chunk.data(), chunk.size() );
                 if ( appended.has_value() == false )
                     return unexpected( appended.error() );
             }
             if ( diskEntry.trySetPlacement( newOffset, storage ) == false )
-                return unexpected( Error{ ErrorType::InvalidArgument, "compacted pack payload offset does not fit the 56-bit placement field", _packPath.str() } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "compacted pack payload offset does not fit the 56-bit placement field", _packPath.str() } );
         }
         _payloadEnd = _file.getSize();
         return writeIndexAndCommit();

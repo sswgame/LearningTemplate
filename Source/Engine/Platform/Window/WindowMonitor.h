@@ -19,19 +19,19 @@ namespace sw
         int2 _size{};
     };
 
-    /** @brief 창 시스템의 디스플레이 모드 한 칸입니다. X11 은 모드가 번호로 오고 출력은 번호 목록만 들어 표를 찾아야 한다(`appendModeResolutions`). */
-    struct WindowMonitorMode
-    {
-        uint64 _id{ 0 };
-        int2   _size{};
-    };
-
     /**
      * @brief 모니터 하나입니다. 좌표 · 크기는 창 시스템의 화면 좌표(픽셀)입니다.
      * @details 언리얼 `FMonitorInfo` · Godot `DisplayServer::screen_*` · GLFW `glfwGetMonitors` 와 같은 자리다.
      */
     struct SW_API WindowMonitor
     {
+        /** @brief 창 시스템의 디스플레이 모드 한 칸입니다. X11 은 모드가 번호로 오고 출력은 번호 목록만 들어 표를 찾아야 한다(`appendModeResolutions`). */
+        struct Mode
+        {
+            uint64 _id{ 0 };
+            int2   _size{};
+        };
+
         string            _name;                 ///< 창 시스템이 붙인 이름(`eDP-1` · `\\.\DISPLAY1`). 로그와 모니터 고르기에 쓴다
         vector<int2>      _listResolution;       ///< 이 모니터가 내는 해상도(작은 것부터, 중복 없음). 설정 화면의 선택지다
         WindowMonitorRect _area;                 ///< 모니터 전체
@@ -53,7 +53,7 @@ namespace sw
          */
         void clipWorkArea( const WindowMonitorRect& desktopWorkArea );
         /** @brief 출력이 내는 모드 번호 @p listModeID 를 표 @p listMode 에서 찾아 해상도 목록에 더합니다. @p bSwapAxes 는 90 도 돌린 출력이다(모드 크기는 돌리기 전 값이다). 표에 없는 번호는 건너뛴다. */
-        void appendModeResolutions( const vector<WindowMonitorMode>& listMode, const vector<uint64>& listModeID, bool bSwapAxes );
+        void appendModeResolutions( const vector<Mode>& listMode, const vector<uint64>& listModeID, bool bSwapAxes );
         /** @brief 해상도 목록에서 `kMinResolutionSide` 보다 작은 것을 빼고(지금 크기 `_area` 는 남긴다) 작은 것부터 중복 없이 정렬합니다. `_area` 를 정한 뒤 부른다. */
         void normalizeResolutions();
 

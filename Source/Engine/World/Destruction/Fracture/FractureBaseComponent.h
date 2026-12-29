@@ -109,28 +109,6 @@ namespace sw
         uint8              _layer{ 0 };               ///< 떨어진 그룹 바디의 물리 레이어다(덩어리, 파편).
     };
 
-    /** @brief 아직 적용하지 않은 피해 하나입니다. 월드 요청은 물리 프레임에서 그 시점의 자세로 메시 공간 사건이 됩니다. */
-    struct FracturePendingDamage
-    {
-        ENUM()
-        enum class Type : uint8
-        {
-            Mesh = 0,    ///< 메시 공간 사건 그대로다(네트워크로 받은 것).
-            WorldPoint,  ///< 월드의 맞은 지점이다.
-            WorldRadial, ///< 월드 폭발이다.
-            Snapshot,    ///< 상태 스냅샷이다(`applyNetworkSnapshot`). 앞뒤 사건과 받은 순서대로 적용한다.
-        };
-
-        vector<uint8>          _snapshotBytes{}; ///< Snapshot 의 바이트다.
-        FractureGroupPose      _groupPose{};     ///< Mesh 사건이 맞힌 떨어진 그룹의, 보낸 쪽 자세다(`_bHasGroupPose`). 적용 전에 그 그룹을 이 위치로 옮긴다.
-        DestructionDamageEvent _event{};         ///< Mesh 면 그대로 쓰고, 아니면 변형, 반경, 충격량만 쓴다.
-        float3                 _worldPoint{};    ///< 월드 중심이다.
-        float3                 _worldDirection{};
-        PhysicsBodyHandle      _hitBody{};
-        Type                   _type{ Type::Mesh };
-        uint8                  _bHasGroupPose{ SW_FALSE };
-    };
-
     REFLECT( Abstract, Category = "Physics", DisplayName = "Fracture Base", Tooltip = "Base of the 3D and 2D destructible components" )
     class SW_API FractureBaseComponent : public PhysicsComponent
     {
@@ -248,6 +226,28 @@ namespace sw
         void onUnregister( GameObjectManager& manager ) override;
 
     private:
+        /** @brief 아직 적용하지 않은 피해 하나입니다. 월드 요청은 물리 프레임에서 그 시점의 자세로 메시 공간 사건이 됩니다. */
+        struct PendingDamage
+        {
+            ENUM()
+            enum class Type : uint8
+            {
+                Mesh = 0,    ///< 메시 공간 사건 그대로다(네트워크로 받은 것).
+                WorldPoint,  ///< 월드의 맞은 지점이다.
+                WorldRadial, ///< 월드 폭발이다.
+                Snapshot,    ///< 상태 스냅샷이다(`applyNetworkSnapshot`). 앞뒤 사건과 받은 순서대로 적용한다.
+            };
+
+            vector<uint8>          _snapshotBytes{}; ///< Snapshot 의 바이트다.
+            FractureGroupPose      _groupPose{};     ///< Mesh 사건이 맞힌 떨어진 그룹의, 보낸 쪽 자세다(`_bHasGroupPose`). 적용 전에 그 그룹을 이 위치로 옮긴다.
+            DestructionDamageEvent _event{};         ///< Mesh 면 그대로 쓰고, 아니면 변형, 반경, 충격량만 쓴다.
+            float3                 _worldPoint{};    ///< 월드 중심이다.
+            float3                 _worldDirection{};
+            PhysicsBodyHandle      _hitBody{};
+            Type                   _type{ Type::Mesh };
+            uint8                  _bHasGroupPose{ SW_FALSE };
+        };
+
         friend struct FractureBaseComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
 
         /** @brief 데이터, 테이블, 앵커로 상태를 시작합니다. */
@@ -290,7 +290,7 @@ namespace sw
         /** @brief 메시 공간 부피(2D 는 넓이)에 곱하는 오브젝트 배율입니다. */
         float32 computeVolumeScale() const;
         /** @brief 월드 요청 하나를 현재 자세로 메시 공간 사건들로 바꿉니다. */
-        void convertWorldDamage( const FracturePendingDamage& pending, vector<DestructionDamageEvent>& outListEvent ) const;
+        void convertWorldDamage( const PendingDamage& pending, vector<DestructionDamageEvent>& outListEvent ) const;
         /** @brief 잎에서 런타임 슬롯으로 가는 테이블을 다시 만듭니다. */
         void rebuildLeafRuntimeMap();
         /** @brief 떨어진 그룹의 자세를 읽고 수명, 수면, 페이드, 예산을 진행합니다. 움직인 것이 있으면 true 입니다. */
@@ -323,7 +323,7 @@ namespace sw
         /** @brief 받는 쪽이면 현재 상태의 (사건 수, 해시)를 최근 해시 테이블에 기록합니다. */
         void recordRecentStateHash();
         /** @brief 피해 · 스냅샷을 쌓습니다. 이번 프레임에 `FractureNetworkSync::kMaxPendingDamage` 개가 찼으면 버리고 한 번 경고합니다. */
-        void queuePending( FracturePendingDamage&& pending );
+        void queuePending( PendingDamage&& pending );
         /** @brief 맞은 그룹 @p pHit 의 사건 자세입니다. 그룹이 없거나 앵커 그룹이면 비어 있습니다(그룹 번호 0 으로 대신하지 않는다). */
         [[nodiscard]] static optional<FractureGroupPose> makeEventGroupPose( const FractureGroupState* pHit, const WorldOrigin& origin );
         /** @brief 바디가 속한 그룹 번호입니다. 무효 바디이거나 이 컴포넌트의 바디가 아니면 비어 있습니다(그룹 번호 0 으로 대신하지 않는다). */
@@ -372,7 +372,7 @@ namespace sw
         PROPERTY( NoSave )
         vector<uint8> _restoredSnapshotBytes; ///< 읽었지만 아직 적용하지 않은 부서진 상태(`serializeState`)
         PROPERTY( NoSave )
-        BoundedLockedSwapQueue<FracturePendingDamage> _pendingDamage; ///< 맞은 사건(물리 콜백 · 네트워크가 쌓고 틱이 가져간다). 용량 `FractureNetworkSync::kMaxPendingDamage`
+        BoundedLockedSwapQueue<PendingDamage> _pendingDamage; ///< 맞은 사건(물리 콜백 · 네트워크가 쌓고 틱이 가져간다). 용량 `FractureNetworkSync::kMaxPendingDamage`
         PROPERTY( NoSave )
         vector<PhysicsBodyHandle> _listLeafStaticBody; ///< 잎마다 정적 바디다(앵커 그룹의 잎만).
         PROPERTY( CustomSave )

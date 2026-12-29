@@ -52,13 +52,13 @@ namespace sw
         return reader.hasFailed() == false;
     }
 
-    bool HTTP2FrameHeader::writeSettings( const vector<HTTP2Setting>& listSetting, bool bAck, SecretBuffer& outBytes )
+    bool HTTP2FrameHeader::writeSettings( const vector<Setting>& listSetting, bool bAck, SecretBuffer& outBytes )
     {
         if ( bAck && listSetting.empty() == false )
             return false; // 확인 프레임은 본문이 없다
         if ( beginFrame( HTTP2FrameType::Settings, bAck ? kFlagAck : 0, 0, listSetting.size() * 6, outBytes ) == false )
             return false;
-        for ( const HTTP2Setting& setting : listSetting )
+        for ( const Setting& setting : listSetting )
         {
             uint8 arrID[sizeof( uint16 )]{};
             ByteOrderCodec::writeUint16<ByteOrder::Big>( arrID, setting._id );
@@ -68,7 +68,7 @@ namespace sw
         return true;
     }
 
-    bool HTTP2FrameHeader::readSettings( const uint8* pBody, size_t size, vector<HTTP2Setting>& outListSetting )
+    bool HTTP2FrameHeader::readSettings( const uint8* pBody, size_t size, vector<Setting>& outListSetting )
     {
         outListSetting.clear();
         if ( size % 6 != 0 )
@@ -76,7 +76,7 @@ namespace sw
         ByteReader reader( pBody, size );
         while ( reader.getRemainingByteCount() > 0 && reader.hasFailed() == false )
         {
-            HTTP2Setting setting;
+            Setting setting;
             setting._id    = reader.readUint16<ByteOrder::Big>();
             setting._value = reader.readUint32<ByteOrder::Big>();
             outListSetting.push_back( setting );

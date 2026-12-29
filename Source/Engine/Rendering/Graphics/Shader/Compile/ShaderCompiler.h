@@ -114,23 +114,23 @@ namespace sw
         Dxc, ///< dxc(SM6 프로파일)
     };
 
-    /**
-     * @brief 백엔드 하나가 읽는 셰이더 바이트코드의 공통 사실입니다. DXC 인자 · 후처리는 컴파일러 백엔드의 표(`ShaderBackendRunResultInternal::getDxcTargetRow`, ShaderBackendRunResult.cpp)가 같은 순서로 든다.
-     * @details 컴파일 대상은 백엔드 그대로다(`RHIBackend`) — 백엔드마다 바이트코드가 하나라 대상 형식 열거를 따로 두지 않는다. 한 백엔드가 여러 형식을 읽게 되면(언리얼 `EShaderPlatform`) 그때 나눈다.
-     */
-    struct ShaderTargetFormatInfo
-    {
-        ShaderCompilerTool _tool;
-        const utf8*        _pExtension; ///< 쿠킹 바이너리 확장자. SPIR-V 둘은 같아야 한다
-        uint8              _bSPIRV : 1; ///< 리플렉션 · 바인딩 검사가 SPIR-V 를 읽는다(WGSL 꾸러미는 안의 SPIR-V 를 꺼내 읽는다 — `WebGPUShaderContainer::tryGetSPIRV`)
-        /// 웨이브 연산이 없는 형식이다. 컴파일러가 `SW_NO_WAVE_OPS=1` 을 늘 넣고, 요청 define 의 같은 이름은 뺀다(`ShaderBackendParams::makeRequestDefines`). SM5.0 · WebGPU 의 subgroups(선택 기능)
-        uint8 _bNoWaveOperations : 1;
-    };
-
     /** @brief 형식 표입니다. 새 대상(WebGPU 의 SPIR-V → WGSL)은 여기와 컴파일러 표에 한 줄씩이다(언리얼 `IShaderFormat` 자리, 기억). 행 타입 안에는 자기 타입의 constexpr 배열을 둘 수 없어 표 타입이 따로다. */
     struct ShaderTargetFormatTable
     {
-        static constexpr auto kArrRow = EnumArray<RHIBackend, ShaderTargetFormatInfo>::makeKeyed( {
+        /**
+         * @brief 백엔드 하나가 읽는 셰이더 바이트코드의 공통 사실입니다. DXC 인자 · 후처리는 컴파일러 백엔드의 표(`ShaderBackendRunResultInternal::getDxcTargetRow`, ShaderBackendRunResult.cpp)가 같은 순서로 든다.
+         * @details 컴파일 대상은 백엔드 그대로다(`RHIBackend`) — 백엔드마다 바이트코드가 하나라 대상 형식 열거를 따로 두지 않는다. 한 백엔드가 여러 형식을 읽게 되면(언리얼 `EShaderPlatform`) 그때 나눈다.
+         */
+        struct Info
+        {
+            ShaderCompilerTool _tool;
+            const utf8*        _pExtension; ///< 쿠킹 바이너리 확장자. SPIR-V 둘은 같아야 한다
+            uint8              _bSPIRV : 1; ///< 리플렉션 · 바인딩 검사가 SPIR-V 를 읽는다(WGSL 꾸러미는 안의 SPIR-V 를 꺼내 읽는다 — `WebGPUShaderContainer::tryGetSPIRV`)
+            /// 웨이브 연산이 없는 형식이다. 컴파일러가 `SW_NO_WAVE_OPS=1` 을 늘 넣고, 요청 define 의 같은 이름은 뺀다(`ShaderBackendParams::makeRequestDefines`). SM5.0 · WebGPU 의 subgroups(선택 기능)
+            uint8 _bNoWaveOperations : 1;
+        };
+
+        static constexpr auto kArrRow = EnumArray<RHIBackend, Info>::makeKeyed( {
             {RHIBackend::DirectX11, { ShaderCompilerTool::Fxc, ".dxbc", 0, 1 }}, // DXBC(d3dcompiler)
             {RHIBackend::DirectX12, { ShaderCompilerTool::Dxc, ".dxil", 0, 0 }}, // DXIL
             {   RHIBackend::Vulkan,  { ShaderCompilerTool::Dxc, ".spv", 1, 0 }}, // Vulkan 1.2 SPIR-V(dxc -spirv)
@@ -139,7 +139,7 @@ namespace sw
         } );
 
         /** @brief 백엔드의 행입니다. `Count` 이상이면 nullptr 입니다. */
-        static constexpr const ShaderTargetFormatInfo* find( RHIBackend backend ) noexcept
+        static constexpr const Info* find( RHIBackend backend ) noexcept
         {
             return backend < RHIBackend::Count ? &kArrRow[backend] : nullptr;
         }

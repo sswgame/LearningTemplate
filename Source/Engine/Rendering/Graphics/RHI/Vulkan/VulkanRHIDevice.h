@@ -3,9 +3,14 @@
  * @brief Vulkan 1.2 RHI 백엔드 디바이스입니다.
  */
 #pragma once
+#include "Core/Base/BuildConfig.h"
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/SlotHandleTable.h"
+#include "Core/Container/map.h"
+#include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/fixed_string.h"
 
@@ -28,13 +33,14 @@
 #include "Engine/Rendering/Graphics/RHI/RHISwapChainDesc.h"
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHIStagingRing.h"
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHITransferSerials.h"
-#include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanMemoryAllocator.h"
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanOwned.h"
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHIHandle.h"
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHIRenderPassCache.h"
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHISwapChain.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/System/Config/RHIBackend.h"
+
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
@@ -47,22 +53,6 @@ namespace sw
     struct RHITextureDesc;
 
     class VulkanRHICommandContext;
-
-    /**
-     * @struct VulkanDescriptorPoolSet
-     * @brief 커맨드 버퍼 하나가 슬롯 세트(set 0)를 할당받는 디스크립터 풀 묶음입니다. 언리얼의 `FVulkanDescriptorPoolSetContainer` 에 해당합니다.
-     * @details VkDescriptorPool 은 외부 동기화 대상이라, 여러 리스트가 여러 스레드에서 동시에 기록하려면 **풀도 리스트마다
-     *          따로** 있어야 한다(커맨드 풀과 같은 제약). 디바이스 전역 풀을 뮤텍스로 잠그면 바인딩이 바뀌는 드로우마다
-     *          락이 걸려 레벨 병렬 기록이 직렬화된다.
-     *          그래서 커맨드 버퍼 쌍(VulkanCommandListEntry)이 자기 풀 묶음을 가지고 다니고, 그 버퍼가 GPU 펜스를 통과해
-     *          재사용 풀로 돌아온 뒤에야 통째로 리셋된다. 락이 없다. 디바이스 프레임 스트림은 링 슬롯마다 하나를 쓴다.
-     *          풀 하나가 차면 다음 풀을 만든다(상한 없음 — 한 번의 기록이 쓴 세트 수만큼 자란다. 만들지 못하면 멈춘다).
-     */
-    struct VulkanDescriptorPoolSet
-    {
-        vector<VulkanOwned<VkDescriptorPool>> _listPool;
-        uint32                                _cursor{ 0 }; ///< 지금 할당 중인 풀
-    };
 
     /**
      * @enum VulkanBreadcrumbMode
@@ -79,77 +69,27 @@ namespace sw
         AMDBufferMarker, ///< VK_AMD_buffer_marker — AMD · 인텔 Mesa 드라이버가 낸다
     };
 
-    /**
-     * @struct VulkanCommandListEntry
-     * @brief 커맨드 리스트(`VulkanRHICommandContext`)가 빌려 쓰는 커맨드 풀과 커맨드 버퍼 쌍입니다.
-     * @details `VkCommandPool` 은 외부 동기화 대상이라 여러 스레드가 동시에 기록하려면 **리스트마다
-     *          전용 풀**이 있어야 한다. 다 쓴 쌍은 GPU 펜스를 통과한 뒤에 풀로 돌아간다.
-     *          쌍이 풀을 소유해 이동만 된다. 쌍을 버리면 풀이 놓이고 버퍼도 함께 간다(값 복사로 다니면 사본마다 같은 풀을 들어 놓는 쪽을 호출 순서로 정해야 했다).
-     */
-    struct VulkanCommandListEntry
+    /** @brief Vulkan 버퍼의 메모리 자리입니다. 기본값이 없다 — 만드는 쪽이 CPU 가 무엇을 하는지로 고른다. */
+    ENUM()
+    enum class VulkanBufferMemory : uint8
     {
-        VulkanOwned<VkCommandPool> _pool;
-        VkCommandBuffer            _buffer{ nullptr }; ///< `_pool` 에서 받은 버퍼(풀과 함께 놓인다)
-        /// @brief 이 버퍼 전용 슬롯 세트 풀 묶음입니다. 디바이스가 소유하고(_listCmdListDescriptorPoolSet) 쌍과 함께 빌려 줍니다.
-        VulkanDescriptorPoolSet* _pDescriptorPoolSet{ nullptr };
-    };
-
-    /// @brief 슬롯 세트의 원소 하나입니다. 어떤 버퍼의 어느 구간이 바인딩되어 있는지 나타냅니다. 상수 칸(b)의 오프셋은 디스크립터에 쓰지 않고 동적 오프셋으로 겁니다.
-    struct VulkanSlotBinding
-    {
-        VkBuffer _buffer{ nullptr };
-        uint64   _offset{ 0 };
-        uint64   _range{ 0 };
+        HostWrite,    ///< CPU 가 매핑해 순서대로 쓴다(상수 링 · 업로드 스테이징). 쓴 뒤 `VulkanRHIDevice::MemoryAllocator::flush`
+        HostRead,     ///< GPU 가 쓰고 CPU 가 매핑해 읽는다(되읽기). 읽기 전 `VulkanRHIDevice::MemoryAllocator::invalidate`
+        HostCoherent, ///< `HostRead` 이되 일관 메모리여야 한다 — 장치를 잃은 뒤에도 매핑만으로 읽는 브레드크럼
+        DeviceLocal,  ///< GPU 가 그리며 읽는다(정점 · 인덱스 · 구조 버퍼). 내용은 스테이징 복사로 들어온다
     };
 
     /**
-     * @struct VulkanSlotState
-     * @brief 바인드 포인트(그래픽스, 컴퓨트) 하나의 슬롯 세트 상태입니다. 언리얼 Vulkan RHI 의 파이프라인별 디스크립터 상태에 해당합니다.
-     * @details 공용 슬롯 표(`RHIShaderSlots`)의 번호를 버퍼 구간으로 푼 것이다. 드로우나 디스패치 직전에 flushBindings 가 바뀐 것을 세트로 확정한다.
+     * @struct VulkanAllocation
+     * @brief VMA 할당 하나입니다. 버퍼 · 이미지를 만든 것과 함께 놓는다(`VulkanRHIDevice::MemoryAllocator::destroyBuffer` · `destroyImage`).
      */
-    struct VulkanSlotState
+    struct VulkanAllocation
     {
-        /// @brief binding(종류별 시프트 + 레지스터)마다 바인딩된 버퍼입니다.
-        VulkanSlotBinding _arrSlot[shaderslot::vk::kSlotBindingCount]{};
-        /// @brief _arrSlot 중 바인딩된 슬롯의 비트입니다(binding 번호가 비트 위치입니다).
-        uint64 _slotSetMask{ 0 };
-        /// @brief 마지막으로 확정한 세트 이후 디스크립터(버퍼 · 구간 크기)가 바뀌었는지 여부입니다. 참이면 세트를 새로 받아 씁니다.
-        uint8 _bDirty{ SW_TRUE };
-        /// @brief 상수 칸의 오프셋만 바뀌었는지 여부입니다. 세트는 그대로 두고 동적 오프셋만 바꿔 다시 겁니다.
-        uint8 _bOffsetDirty{ SW_FALSE };
-        /// @brief 마지막으로 쓴 세트입니다. 오프셋만 바뀐 드로우가 이 세트를 다시 겁니다(상태가 커맨드 버퍼와 함께 비워지므로 풀 리셋 뒤에 남지 않는다).
-        VkDescriptorSet _set{ nullptr };
-    };
+        VmaAllocation _allocation{ nullptr };
+        uint8*        _pMapped{ nullptr }; ///< 호스트가 보는 자리면 할당의 시작(할당이 사는 동안 매핑해 둔다), 아니면 nullptr
+        uint64        _sizeBytes{ 0 };     ///< 할당 크기(드라이버 요구 크기 이상 — 메모리 추적기가 세는 값)
 
-    /**
-     * @struct VulkanRecordingState
-     * @brief "지금 이 커맨드 버퍼에 무엇이 바인딩되어 있나" 를 나타냅니다. 커맨드 버퍼(기록 스트림)마다 있어야 하는 상태입니다.
-     * @details 디바이스에 두면 여러 리스트가 동시에 기록할 때 서로의 바인딩 캐시를 덮어쓴다.
-     *          DX12 의 `D3D12RecordingState` 와 같은 역할이며, "기록 상태는 리스트가 소유하고 디바이스는
-     *          진짜 전역 자원만 가진다" 는 구조다.
-     */
-    struct VulkanRecordingState
-    {
-        RHIPipelineStateHandle _boundNativeGraphicsPSO; ///< 이 버퍼에 건 그래픽스 파이프라인(0 이면 없음)
-        RHIPipelineStateHandle _boundNativeComputePSO;  ///< 이 버퍼에 건 컴퓨트 파이프라인(0 이면 없음)
-        optional<RHIBindPoint> _lastPushPoint;          ///< 푸시 상수를 마지막으로 쓴 바인드 포인트(비면 없음) — 두 바인드 포인트가 같은 자리를 나눠 쓴다
-        /// @brief 텍스처 배열 세트(set 1)를 이 버퍼의 두 바인드 포인트에 이미 바인딩했는지 여부입니다.
-        uint8                  _bTextureSetBound : 1;
-        [[maybe_unused]] uint8 _reserved         : 7;
-
-        /// @brief 바인드 포인트별 슬롯 세트 상태입니다([0] 그래픽스, [1] 컴퓨트). 서로 독립이라 디스패치가 드로우의 바인딩을 지우지 않습니다.
-        VulkanSlotState _arrSlotState[2];
-
-        /** @brief 아무것도 바인딩되지 않은 상태로 시작합니다. */
-        VulkanRecordingState()
-            : _boundNativeGraphicsPSO{ 0 }
-            , _boundNativeComputePSO{ 0 }
-            , _lastPushPoint{}
-            , _bTextureSetBound{ SW_FALSE }
-            , _reserved{ 0 }
-            , _arrSlotState{}
-        {
-        }
+        bool isValid() const { return _allocation != nullptr; }
     };
 
     /**
@@ -161,6 +101,95 @@ namespace sw
         friend class VulkanRHICommandContext;
 
     public:
+        /**
+         * @struct DescriptorPoolSet
+         * @brief 커맨드 버퍼 하나가 슬롯 세트(set 0)를 할당받는 디스크립터 풀 묶음입니다. 언리얼의 `FVulkanDescriptorPoolSetContainer` 에 해당합니다.
+         * @details VkDescriptorPool 은 외부 동기화 대상이라, 여러 리스트가 여러 스레드에서 동시에 기록하려면 **풀도 리스트마다
+         *          따로** 있어야 한다(커맨드 풀과 같은 제약). 디바이스 전역 풀을 뮤텍스로 잠그면 바인딩이 바뀌는 드로우마다
+         *          락이 걸려 레벨 병렬 기록이 직렬화된다.
+         *          그래서 커맨드 버퍼 쌍(CommandListEntry)이 자기 풀 묶음을 가지고 다니고, 그 버퍼가 GPU 펜스를 통과해
+         *          재사용 풀로 돌아온 뒤에야 통째로 리셋된다. 락이 없다. 디바이스 프레임 스트림은 링 슬롯마다 하나를 쓴다.
+         *          풀 하나가 차면 다음 풀을 만든다(상한 없음 — 한 번의 기록이 쓴 세트 수만큼 자란다. 만들지 못하면 멈춘다).
+         */
+        struct DescriptorPoolSet
+        {
+            vector<VulkanOwned<VkDescriptorPool>> _listPool;
+            uint32                                _cursor{ 0 }; ///< 지금 할당 중인 풀
+        };
+
+        /**
+         * @struct CommandListEntry
+         * @brief 커맨드 리스트(`VulkanRHICommandContext`)가 빌려 쓰는 커맨드 풀과 커맨드 버퍼 쌍입니다.
+         * @details `VkCommandPool` 은 외부 동기화 대상이라 여러 스레드가 동시에 기록하려면 **리스트마다
+         *          전용 풀**이 있어야 한다. 다 쓴 쌍은 GPU 펜스를 통과한 뒤에 풀로 돌아간다.
+         *          쌍이 풀을 소유해 이동만 된다. 쌍을 버리면 풀이 놓이고 버퍼도 함께 간다(값 복사로 다니면 사본마다 같은 풀을 들어 놓는 쪽을 호출 순서로 정해야 했다).
+         */
+        struct CommandListEntry
+        {
+            VulkanOwned<VkCommandPool> _pool;
+            VkCommandBuffer            _buffer{ nullptr }; ///< `_pool` 에서 받은 버퍼(풀과 함께 놓인다)
+            /// @brief 이 버퍼 전용 슬롯 세트 풀 묶음입니다. 디바이스가 소유하고(_listCmdListDescriptorPoolSet) 쌍과 함께 빌려 줍니다.
+            DescriptorPoolSet* _pDescriptorPoolSet{ nullptr };
+        };
+
+        /**
+         * @struct SlotState
+         * @brief 바인드 포인트(그래픽스, 컴퓨트) 하나의 슬롯 세트 상태입니다. 언리얼 Vulkan RHI 의 파이프라인별 디스크립터 상태에 해당합니다.
+         * @details 공용 슬롯 표(`RHIShaderSlots`)의 번호를 버퍼 구간으로 푼 것이다. 드로우나 디스패치 직전에 flushBindings 가 바뀐 것을 세트로 확정한다.
+         */
+        struct SlotState
+        {
+            /// @brief 슬롯 세트의 원소 하나입니다. 어떤 버퍼의 어느 구간이 바인딩되어 있는지 나타냅니다. 상수 칸(b)의 오프셋은 디스크립터에 쓰지 않고 동적 오프셋으로 겁니다.
+            struct Binding
+            {
+                VkBuffer _buffer{ nullptr };
+                uint64   _offset{ 0 };
+                uint64   _range{ 0 };
+            };
+
+            /// @brief binding(종류별 시프트 + 레지스터)마다 바인딩된 버퍼입니다.
+            Binding _arrSlot[shaderslot::vk::kSlotBindingCount]{};
+            /// @brief _arrSlot 중 바인딩된 슬롯의 비트입니다(binding 번호가 비트 위치입니다).
+            uint64 _slotSetMask{ 0 };
+            /// @brief 마지막으로 확정한 세트 이후 디스크립터(버퍼 · 구간 크기)가 바뀌었는지 여부입니다. 참이면 세트를 새로 받아 씁니다.
+            uint8 _bDirty{ SW_TRUE };
+            /// @brief 상수 칸의 오프셋만 바뀌었는지 여부입니다. 세트는 그대로 두고 동적 오프셋만 바꿔 다시 겁니다.
+            uint8 _bOffsetDirty{ SW_FALSE };
+            /// @brief 마지막으로 쓴 세트입니다. 오프셋만 바뀐 드로우가 이 세트를 다시 겁니다(상태가 커맨드 버퍼와 함께 비워지므로 풀 리셋 뒤에 남지 않는다).
+            VkDescriptorSet _set{ nullptr };
+        };
+
+        /**
+         * @struct RecordingState
+         * @brief "지금 이 커맨드 버퍼에 무엇이 바인딩되어 있나" 를 나타냅니다. 커맨드 버퍼(기록 스트림)마다 있어야 하는 상태입니다.
+         * @details 디바이스에 두면 여러 리스트가 동시에 기록할 때 서로의 바인딩 캐시를 덮어쓴다.
+         *          DX12 의 `D3D12RHIDevice::RecordingState` 와 같은 역할이며, "기록 상태는 리스트가 소유하고 디바이스는
+         *          진짜 전역 자원만 가진다" 는 구조다.
+         */
+        struct RecordingState
+        {
+            RHIPipelineStateHandle _boundNativeGraphicsPSO; ///< 이 버퍼에 건 그래픽스 파이프라인(0 이면 없음)
+            RHIPipelineStateHandle _boundNativeComputePSO;  ///< 이 버퍼에 건 컴퓨트 파이프라인(0 이면 없음)
+            optional<RHIBindPoint> _lastPushPoint;          ///< 푸시 상수를 마지막으로 쓴 바인드 포인트(비면 없음) — 두 바인드 포인트가 같은 자리를 나눠 쓴다
+            /// @brief 텍스처 배열 세트(set 1)를 이 버퍼의 두 바인드 포인트에 이미 바인딩했는지 여부입니다.
+            uint8                  _bTextureSetBound : 1;
+            [[maybe_unused]] uint8 _reserved         : 7;
+
+            /// @brief 바인드 포인트별 슬롯 세트 상태입니다([0] 그래픽스, [1] 컴퓨트). 서로 독립이라 디스패치가 드로우의 바인딩을 지우지 않습니다.
+            SlotState _arrSlotState[2];
+
+            /** @brief 아무것도 바인딩되지 않은 상태로 시작합니다. */
+            RecordingState()
+                : _boundNativeGraphicsPSO{ 0 }
+                , _boundNativeComputePSO{ 0 }
+                , _lastPushPoint{}
+                , _bTextureSetBound{ SW_FALSE }
+                , _reserved{ 0 }
+                , _arrSlotState{}
+            {
+            }
+        };
+
         /** @brief 빈 Vulkan 디바이스를 만듭니다. @p deviceGeneration 은 등록표가 붙인 이 장치의 세대입니다(전송 티켓에 싣는다). */
         explicit VulkanRHIDevice( uint32 deviceGeneration );
         /** @brief 인스턴스, 디바이스, 스왑체인을 정리합니다. */
@@ -172,7 +201,7 @@ namespace sw
         /** @brief Vulkan 파이프라인과 자원을 해제합니다. */
         void shutdownInternal() override;
 
-        /** @brief VMA 메모리 힙마다의 통계입니다(`VulkanMemoryAllocator::queryHeaps`). */
+        /** @brief VMA 메모리 힙마다의 통계입니다(`MemoryAllocator::queryHeaps`). */
         [[nodiscard]] optional<vector<RHIMemoryHeapStats>> queryGPUMemoryHeaps() const override;
 
         bool isFrameStarted() const override { return _bFrameStarted != SW_FALSE; }
@@ -285,6 +314,156 @@ namespace sw
         void          refreshDisplayOutputSupport() override;
 
     private:
+        /**
+         * @class MemoryAllocator
+         * @brief 장치의 VMA 할당기입니다. 블록 나누기 · 전용 할당 · 버퍼와 이미지의 간격(`bufferImageGranularity`) · 예산 · 매핑은 VMA 가 정한다.
+         * @details Godot 처럼 VMA 를 그대로 쓴다 — 언리얼 `FVulkanMemoryManager` 는 자체 구현이지만 하는 일(블록 · 전용 · 예산 · 앨리어싱)이 같고, 자체 구현의 까닭(콘솔 · 잔류 제어를 한 코드로)이
+         *          이 엔진에는 없다. `vk_mem_alloc.h` 는 이 클래스의 cpp 하나만 본다. VMA 가 스스로 동기화하므로 여러 스레드가 부른다.
+         * @note https://gpuopen-librariesandsdks.github.io/MemoryAllocator/html/usage_patterns.html
+         */
+        class MemoryAllocator final
+        {
+        public:
+            MemoryAllocator()                                    = default;
+            MemoryAllocator( const MemoryAllocator& )            = delete;
+            MemoryAllocator& operator=( const MemoryAllocator& ) = delete;
+
+            /** @brief 논리 장치 위에 할당기를 만듭니다. @p bMemoryBudget 은 장치에 `VK_EXT_memory_budget` 을 켰는가다. */
+            [[nodiscard]] bool initialize( VkInstance instance, VkPhysicalDevice physicalDevice, VkDevice device, bool bMemoryBudget );
+            /** @brief 할당기를 부숩니다(장치 종료 — 자원 · 해제 큐가 모두 놓은 뒤). 남은 할당은 이름과 함께 오류로 남긴다. */
+            void shutdown();
+            /** @brief 프레임 시작을 알립니다 — VMA 가 예산을 다시 읽는다. */
+            void onFrameBegin( uint64 frameSerial );
+
+            /** @brief 버퍼를 만들어 @p placement 의 메모리에 묶습니다. 호스트 자리면 매핑까지 되어 있다. 실패하면 오류를 남기고 두 출력은 비어 있다. */
+            [[nodiscard]] bool createBuffer( const VkBufferCreateInfo& info, VulkanBufferMemory placement, const utf8* pName, VkBuffer& outBuffer, VulkanAllocation& outAllocation );
+            /** @brief 이미지를 만들어 기기 로컬 메모리에 묶습니다. 전용 할당은 드라이버의 선호(`VkMemoryDedicatedRequirements`)를 VMA 가 따른다. */
+            [[nodiscard]] bool createImage( const VkImageCreateInfo& info, const utf8* pName, VkImage& outImage, VulkanAllocation& outAllocation );
+            /** @brief 버퍼와 그 할당을 놓습니다(GPU 가 다 쓴 뒤). 빈 것은 아무것도 하지 않는다. */
+            void destroyBuffer( VkBuffer buffer, const VulkanAllocation& allocation );
+            /**
+             * @brief 이미지와 그 할당을 놓습니다(GPU 가 다 쓴 뒤). 앨리어싱 이미지는 빈 할당을 넘긴다.
+             * @details 이미지를 놓는 길은 이것 하나다. 빈 할당이면 `vmaDestroyImage` 가 이미지만 놓는다(vk_mem_alloc.h `vmaDestroyImage` — 핸들마다 null 을 건너뛴다).
+             *          VMA 는 할당 콜백 없이 만들고 앨리어싱 · 질의 이미지도 콜백 없이 만든다. VMA 에 콜백을 주게 되면 그 이미지들도 같은 콜백으로 만들어야 한다(VUID-vkDestroyImage-image-01000).
+             */
+            void destroyImage( VkImage image, const VulkanAllocation& allocation );
+            /**
+             * @brief @p info 로 만들 이미지의 메모리 요구를 묻습니다(임시 이미지를 만들고 놓는다). 만들지 못하면 @p pWhere 와 함께 오류를 남기고 비어 있다.
+             * @details 메모리를 묶지 않은 이미지라 `destroyImage` 에 빈 할당으로 놓는다 — 장치 쪽이 손으로 `vkDestroyImage` 를 부르지 않게 이 자리에 둔다.
+             */
+            [[nodiscard]] optional<VkMemoryRequirements> queryImageRequirements( const VkImageCreateInfo& info, const utf8* pWhere ) const;
+
+            /** @brief 이미지를 겹쳐 놓을 기기 로컬 메모리를 전용 블록으로 받습니다(트랜지언트 힙). */
+            [[nodiscard]] bool allocateHeap( const VkMemoryRequirements& requirements, const utf8* pName, VulkanAllocation& outAllocation );
+            /** @brief `allocateHeap` 이 준 메모리를 놓습니다. 빈 할당은 아무것도 하지 않는다. */
+            void freeHeap( const VulkanAllocation& allocation );
+            /**
+             * @brief @p heap 의 @p offsetBytes 에 이미지를 놓습니다. 종류 · 정렬 · 크기가 힙에 맞지 않으면 오류를 남기고 false 입니다.
+             * @param outBytes 이미지의 요구 크기입니다.
+             */
+            [[nodiscard]] bool createAliasingImage( const VulkanAllocation& heap, uint64 offsetBytes, const VkImageCreateInfo& info, VkImage& outImage, uint64& outBytes );
+
+            /** @brief 할당의 진단 이름을 바꿉니다(종료 때 남은 할당의 보고 · VMA 통계가 이 이름을 보인다). */
+            void setName( const VulkanAllocation& allocation, const utf8* pName );
+            /** @brief CPU 가 쓴 구간을 GPU 에 보이게 합니다(일관 메모리면 VMA 가 아무것도 하지 않는다). 오프셋은 할당의 시작에서 센다. */
+            void flush( const VulkanAllocation& allocation, uint64 offsetBytes, uint64 sizeBytes );
+            /** @brief GPU 가 쓴 구간을 CPU 가 읽을 수 있게 합니다(일관 메모리면 VMA 가 아무것도 하지 않는다). 오프셋은 할당의 시작에서 센다. */
+            void invalidate( const VulkanAllocation& allocation, uint64 offsetBytes, uint64 sizeBytes );
+
+            /**
+             * @brief @p allocation 의 자리와 겹치는 산 할당, 그 자리를 앞서 썼던 할당(이름 · 크기 · 만든 프레임 · 놓은 프레임)을 로그로 남깁니다(개발 진단 — 버퍼 내용이 깨졌을 때).
+             * @details 깨진 바이트가 앞 주인의 모양이면 놓은 뒤의 GPU 쓰기이고, 산 할당이 겹치면 같은 메모리가 두 번 나간 것이다. 배포본은 아무것도 하지 않는다.
+             */
+            void reportPlacement( const VulkanAllocation& allocation ) const
+            {
+                if ( _allocator != nullptr )
+                    _placementLog.report( _allocator, allocation );
+            }
+            /** @brief 이 프로세스의 힙별 사용량과 예산입니다(사용량은 모든 힙, 예산 · 남은 양은 기기 로컬 힙). `VK_EXT_memory_budget` 이 없으면 false 입니다(VMA 의 어림값을 드라이버 값으로 내지 않는다). */
+            [[nodiscard]] bool queryBudget( RHIMemoryBudget& outBudget ) const;
+            /** @brief 메모리 힙마다의 통계입니다(`vmaCalculateStatistics` 의 memoryHeap · `vmaGetHeapBudgets`). 할당기가 없으면 비어 있다. 느린 질의라 디버그 화면만 부른다. */
+            [[nodiscard]] optional<vector<RHIMemoryHeapStats>> queryHeaps() const;
+            /** @brief 살아 있는 `VkDeviceMemory` 수입니다(블록 + 전용 할당 — 장치 한도 `maxMemoryAllocationCount` 의 분자이고 한도는 VMA 가 지킨다). */
+            uint32 computeBlockCount() const;
+
+        private:
+            /**
+             * @class PlacementLog
+             * @brief 할당마다 차지한 메모리 구간의 기록입니다(개발 진단 — 같은 메모리가 두 번 나가거나 놓은 뒤에 쓰인 자리를 찾는다). 할당기가 하나 든다.
+             * @details 구현은 `MemoryAllocator.cpp` 의 `#if !defined( SW_SHIPPING )` 구역이라 배포 구성은 짓지 않는다. 입구는 인라인 함수라 배포 구성에서는 빈 함수다.
+             *          버린 `if constexpr` 갈래가 쓰는 함수는 정의가 없어도 된다(C++17 [basic.def.odr]). 할당마다 부르는 백엔드 내부라 창구 너머 개발 타깃으로 떼지 않는다(언리얼 VulkanRHI 와 같다).
+             */
+            class PlacementLog final
+            {
+            public:
+                /** @brief 기록하는 구성인가. */
+                static constexpr bool kEnabled = build::kShipping == false;
+
+                /** @brief 지금 프레임 번호를 적습니다(만든 · 놓은 프레임에 싣는다). */
+                void onFrameBegin( uint64 frameSerial )
+                {
+                    if constexpr ( kEnabled )
+                        onFrameBeginInternal( frameSerial );
+                }
+                /** @brief 새 할당의 구간을 적고, 산 할당과 겹치면 오류를 남깁니다. */
+                void recordPlacement( VmaAllocator allocator, const VulkanAllocation& allocation, const utf8* pName )
+                {
+                    if constexpr ( kEnabled )
+                        recordPlacementInternal( allocator, allocation, pName );
+                }
+                /** @brief 놓을 할당의 구간을 산 목록에서 놓은 목록으로 옮깁니다(놓기 앞에 부른다). */
+                void recordRelease( VmaAllocator allocator, const VulkanAllocation& allocation )
+                {
+                    if constexpr ( kEnabled )
+                        recordReleaseInternal( allocator, allocation );
+                }
+                /** @brief @p allocation 의 자리와 겹치는 산 할당과 그 자리를 앞서 썼던 할당을 로그로 남깁니다. */
+                void report( VmaAllocator allocator, const VulkanAllocation& allocation ) const
+                {
+                    if constexpr ( kEnabled )
+                        reportInternal( allocator, allocation );
+                }
+
+            private:
+                /** @brief 할당 하나가 차지한 구간입니다. */
+                struct Placement
+                {
+                    VkDeviceMemory _memory{ nullptr };
+                    uint64         _offset{ 0 };
+                    uint64         _size{ 0 };
+                    const utf8*    _pName{ nullptr }; ///< 만드는 쪽의 문자열 리터럴
+                    uint64         _createdFrame{ 0 };
+                    uint64         _freedFrame{ 0 }; ///< 0 이면 산 할당
+
+                    /** @brief 같은 메모리 블록에서 구간이 겹치면 true 입니다. */
+                    bool overlaps( const Placement& other ) const { return _memory == other._memory && _offset < other._offset + other._size && other._offset < _offset + _size; }
+                };
+                static constexpr size_t kFreedPlacementCount = 4096; ///< 기억하는 놓은 할당 수 — 넘으면 오래된 것부터 잊는다
+
+                void        onFrameBeginInternal( uint64 frameSerial );
+                void        recordPlacementInternal( VmaAllocator allocator, const VulkanAllocation& allocation, const utf8* pName );
+                void        recordReleaseInternal( VmaAllocator allocator, const VulkanAllocation& allocation );
+                void        reportInternal( VmaAllocator allocator, const VulkanAllocation& allocation ) const;
+                static void reportOverlap( const Placement& added, const Placement& live );
+                static void reportUse( const Placement& own, const Placement& other, uint64 currentFrame );
+
+            private:
+                /** @brief 메모리 블록 하나의 산 할당입니다(시작 오프셋 순). 겹침 검사는 이웃 둘만 본다(산 구간은 겹치지 않는 것이 불변식이고, 어긴 첫 할당을 오류로 남긴다). */
+                using LiveBlock = map<uint64, Placement>;
+
+                mutable mutex                           _mutex;
+                uint64 _currentFrame                    SW_GUARDED_BY( _mutex ){ 0 };
+                size_t _freedCursor                     SW_GUARDED_BY( _mutex ){ 0 };
+                map<VkDeviceMemory, LiveBlock> _mapLive SW_GUARDED_BY( _mutex ); ///< 산 할당(블록별 — 할당마다 산 목록 전체를 훑지 않는다)
+                vector<Placement> _listFreed            SW_GUARDED_BY( _mutex ); ///< 고리(`_freedCursor` 가 다음 자리)
+            };
+
+            VmaAllocator _allocator{ nullptr };
+            VkDevice     _device{ nullptr };
+            uint8        _bMemoryBudget{ SW_FALSE };
+            PlacementLog _placementLog; ///< 할당 구간 기록(개발 진단 — 배포 구성은 빈 입구)
+        };
+
         struct VulkanBufferRecord;
         struct VulkanTextureRecord;
 
@@ -322,8 +501,8 @@ namespace sw
          */
         struct VulkanHeapMemory
         {
-            VulkanMemoryAllocator* _pOwner{ nullptr }; ///< 메모리를 놓을 할당기
-            VulkanAllocation       _memory{};
+            MemoryAllocator* _pOwner{ nullptr }; ///< 메모리를 놓을 할당기
+            VulkanAllocation _memory{};
 
             VulkanHeapMemory()                                     = default;
             VulkanHeapMemory( const VulkanHeapMemory& )            = delete;
@@ -678,15 +857,15 @@ namespace sw
          * @brief 풀 묶음에서 슬롯 세트(set 0) 하나를 할당합니다. 풀이 차면 다음 풀을 만듭니다(상한 없음). 풀 · 세트를 만들지 못하면(장치 메모리 부족) 멈춥니다 — 앞 세트로 그리지 않습니다.
          * @details 락이 없다. 풀 묶음은 커맨드 버퍼 하나(기록 스레드 하나)의 것이다.
          */
-        VkDescriptorSet allocateSlotSet( VulkanDescriptorPoolSet& poolSet );
+        VkDescriptorSet allocateSlotSet( DescriptorPoolSet& poolSet );
         /** @brief 슬롯 세트 풀 하나를 만듭니다(kSlotSetsPerPool 개의 세트이며, 세트마다 b/t/u 슬롯을 모두 담습니다). */
         VkDescriptorPool createSlotPool();
         /** @brief 풀 묶음의 풀을 모두 비웁니다. 그 버퍼의 GPU 펜스가 지난 뒤에만 부릅니다(프레임 링 슬롯 대기 뒤, 재사용 풀 반환 뒤). */
-        void resetDescriptorPoolSet( VulkanDescriptorPoolSet& poolSet );
+        void resetDescriptorPoolSet( DescriptorPoolSet& poolSet );
         /** @brief 풀 묶음의 풀을 모두 파괴합니다(shutdown). */
-        void destroyDescriptorPoolSet( VulkanDescriptorPoolSet& poolSet );
+        void destroyDescriptorPoolSet( DescriptorPoolSet& poolSet );
         /** @brief 디바이스 프레임 스트림이 이번 링 슬롯에서 쓰는 풀 묶음입니다. */
-        VulkanDescriptorPoolSet& getCurrentFrameDescriptorPoolSet() { return _arrFrameDescriptorPoolSet[getFrameSlot() % constant::render::kMaxFrameCountInFlight]; }
+        DescriptorPoolSet& getCurrentFrameDescriptorPoolSet() { return _arrFrameDescriptorPoolSet[getFrameSlot() % constant::render::kMaxFrameCountInFlight]; }
         /** @brief SRV/CB 번호의 원본 버퍼와 구간입니다(구간 등록이 아니면 오프셋 · 크기 0 — 버퍼 전체). 락 없이 고정 읽기 표를 본다(`_arrBufferReadSlice`). */
         RHIBufferSlice bindlessSourceSliceAt( RHIDescriptorIndex index ) const;
         /** @brief UAV 번호의 원본 버퍼입니다(없거나 RW 텍스처면 0). 락 없이 고정 읽기 표를 본다(`_arrUAVBufferReadSlot`). */
@@ -696,9 +875,9 @@ namespace sw
         /** @brief 지금 열려 있는 프레임 세그먼트 버퍼입니다. 프레임 밖이면 VK_NULL_HANDLE 입니다. */
         VkCommandBuffer currentCommandBuffer() const;
         /** @brief 리스트 전용 (풀, 버퍼) 쌍을 빌립니다. 풀이 비어 있으면 새로 만듭니다. */
-        VulkanCommandListEntry acquireCommandListEntry();
+        CommandListEntry acquireCommandListEntry();
         /** @brief 빌린 쌍을 GPU 펜스를 통과한 뒤 재사용 풀로 돌려보냅니다. */
-        void releaseCommandListEntryDeferred( VulkanCommandListEntry&& entry );
+        void releaseCommandListEntryDeferred( CommandListEntry&& entry );
         /** @brief 프레임 스트림의 다음 세그먼트 버퍼를 얻어 기록을 시작합니다. */
         VkCommandBuffer beginNextFrameSegment();
         /** @brief 프레임 스트림의 새 세그먼트를 열고 기록 상태 · 뷰포트 · 시저를 다시 깝니다(`executeCommandList` · `submitFrameJobNow` 가 함께 쓴다). 못 열면 프레임을 멈춘다. */
@@ -1092,8 +1271,8 @@ namespace sw
          */
         vector<VulkanPendingLayout> _listDroppedFrameLayout SW_GUARDED_BY( _droppedLayoutMutex );
         /// @brief 리스트에 빌려주는 (풀, 버퍼) 쌍의 재사용 풀입니다. 펜스를 통과한 것만 들어 있습니다.
-        mutable mutex                                        _commandListPoolMutex;
-        vector<VulkanCommandListEntry> _listFreeCmdListEntry SW_GUARDED_BY( _commandListPoolMutex );
+        mutable mutex                                  _commandListPoolMutex;
+        vector<CommandListEntry> _listFreeCmdListEntry SW_GUARDED_BY( _commandListPoolMutex );
         /**
          * @brief 살아 있는 커맨드 리스트입니다(소유하지 않습니다). 종료할 때 연결을 끊어 줍니다.
          * @details 렌더 그래프가 리스트를 프레임을 넘겨 가지고 있으므로 디바이스가 먼저 종료될 수 있다. 끊지 않으면
@@ -1198,7 +1377,7 @@ namespace sw
         RHIConstantBufferMirror                                                                          _constantBufferMirror; ///< 한 번 쓴 상수 버퍼를 나머지 링 슬롯에도 채운다.
         /// @brief 프레임 스트림 컨텍스트(백버퍼 패스, Present, 프레임 세그먼트)가 쓰는 기록 상태입니다. 리스트는
         /// 각자 자기 것을 가지므로, 여기 있는 것은 "디바이스가 직접 여는 버퍼" 전용입니다.
-        VulkanRecordingState _recordingState;
+        RecordingState _recordingState;
         /**
          * @brief bindless 등록표 셋과 잠금입니다. 커맨드 기록 경로가 번호로 표를 읽는 동안 register/unregister 가 resize 로 재할당하면 기록 스레드가
          *        쓰레기를 읽는다. 비운 번호는 펜스 뒤에 다시 낸다(`RHIBindlessReuse::AfterFence` — 디스크립터는 그리는 순간 슬롯 세트에 쓴다).
@@ -1230,22 +1409,22 @@ namespace sw
         /// @brief set 1(텍스처 배열)을 프레임 링 슬롯마다 한 벌 둔다(감사 R-6). 커맨드 버퍼마다 이번 슬롯의 것을 한 번 바인딩한다(`getTextureSet`).
         VkDescriptorSet _arrTextureSet[constant::render::kMaxFrameCountInFlight];
         /// @brief 디바이스 프레임 스트림의 링 슬롯별 풀 묶음입니다. beginFrame 이 그 슬롯의 펜스를 기다린 뒤 통째로 리셋합니다.
-        VulkanDescriptorPoolSet _arrFrameDescriptorPoolSet[constant::render::kMaxFrameCountInFlight];
-        /// @brief 리스트 쌍(VulkanCommandListEntry)이 빌려 쓰는 풀 묶음들의 소유자입니다. 쌍과 수명이 같으며(재사용 풀에 남고 shutdown 에서 파괴됩니다).
-        vector<unique_ptr<VulkanDescriptorPoolSet>> _listCmdListDescriptorPoolSet SW_GUARDED_BY( _commandListPoolMutex );
-        VkImage                                                                   _bindlessDummyImage;
-        VulkanAllocation                                                          _bindlessDummyMemory;
-        VkBuffer                                                                  _dummyStorage; ///< 걸지 않은 컴퓨트 쓰기 슬롯(u#)이 가리키는 버퍼 — 세트에 남은 옛 디스크립터(놓은 버퍼의 메모리)에 쓰지 않게 한다
-        VulkanAllocation                                                          _dummyStorageMemory;
-        VkBuffer                                                                  _dummyUBO; ///< 셰이더가 정적으로 참조하지만 바인딩되지 않은 b# 슬롯이 가리키는 0으로 채운 256바이트
-        VulkanAllocation                                                          _dummyUBOMemory;
+        DescriptorPoolSet _arrFrameDescriptorPoolSet[constant::render::kMaxFrameCountInFlight];
+        /// @brief 리스트 쌍(CommandListEntry)이 빌려 쓰는 풀 묶음들의 소유자입니다. 쌍과 수명이 같으며(재사용 풀에 남고 shutdown 에서 파괴됩니다).
+        vector<unique_ptr<DescriptorPoolSet>> _listCmdListDescriptorPoolSet SW_GUARDED_BY( _commandListPoolMutex );
+        VkImage                                                             _bindlessDummyImage;
+        VulkanAllocation                                                    _bindlessDummyMemory;
+        VkBuffer                                                            _dummyStorage; ///< 걸지 않은 컴퓨트 쓰기 슬롯(u#)이 가리키는 버퍼 — 세트에 남은 옛 디스크립터(놓은 버퍼의 메모리)에 쓰지 않게 한다
+        VulkanAllocation                                                    _dummyStorageMemory;
+        VkBuffer                                                            _dummyUBO; ///< 셰이더가 정적으로 참조하지만 바인딩되지 않은 b# 슬롯이 가리키는 0으로 채운 256바이트
+        VulkanAllocation                                                    _dummyUBOMemory;
 
         SlotHandleTable<VulkanPipelineStateRecord, SlotTableSync::Internal, RHIFrameFenceRing, RHIPipelineStateHandle> _pipelineStates;
         RHIPipelineCacheFile                                                                                           _pipelineCacheFile; ///< 파이프라인 캐시의 디스크 파일(DX12 와 같은 규칙)
         Duration                                                                                                       _pipelineCacheSaveInterval{};
 
         /// @brief 이 장치의 모든 버퍼 · 이미지 메모리를 준다(VMA). 논리 장치 바로 뒤에 서고 논리 장치 바로 앞에 부순다.
-        VulkanMemoryAllocator _memoryAllocator;
+        MemoryAllocator _memoryAllocator;
 
         /// @brief 아직 가져가지 않은 텍스처 읽기입니다(결과는 되읽기 링에 있다).
         RHIPendingReadbackTable<VulkanPendingReadback> _readbackTable;

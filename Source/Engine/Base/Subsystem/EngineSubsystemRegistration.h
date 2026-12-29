@@ -20,7 +20,7 @@
  *          링크 오류이고, 필수 칸이 비면 엔진이 그 이름을 대며 서지 않는다(`engine::EngineScopeUtil::linkEngineSubsystems`). 클라이언트 전용 폴더(Renderer)는 Server 타깃이 짓지 않으므로 그 등록도 없다.
  *          호스트가 다른 서브시스템은 형식의 `kSubsystemHost` 로 말하고(전용 서버는 창 · RHI · 렌더러 · 렌더 스레드 · 씬 디바이스를 만들지 않는다), 목록이 `EngineSubsystemFactoryContext::_host` 로 거른다.
  *
- *          이 헤더는 엔진 바닥 층(0)이다 — 위 층의 형식은 앞으로 선언만 한다. 공장이 읽는 호스트 값(`EngineStartupContext`)도 여기 둔다.
+ *          이 헤더는 엔진 바닥 층(0)이다 — 위 층의 형식은 앞으로 선언만 한다. 공장이 읽는 호스트 값(`engine::EngineSubsystemFactoryContext::StartupContext`)도 여기 둔다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -42,16 +42,6 @@ namespace sw
 
     namespace engine
     {
-        /** @brief 기동 단계 공장이 읽는 호스트별 값입니다(`Engine::initialize` 가 채운다). */
-        struct EngineStartupContext
-        {
-            CommandletState& _headlessState;
-            bool             _bHeadlessRequested{ SW_FALSE }; ///< 명령줄이 헤드리스 작업을 청했다(`CommandletRegistration::isAnyRequested`) — 오디오는 장치를 열지 않는다
-            /// 시나리오 재생(`-scenario=`)이다. 오디오는 장치를 열지 않고 게임 스레드에서 프레임 시간만큼 렌더한다(언리얼 `-deterministicaudio` 자리).
-            /// 장치 스레드가 벽시계로 당기면 음악 시계가 고정 프레임 시간과 어긋나 결정성이 깨지고 배속 실행이 음악 길이에 묶인다. `-vsync` 를 끄는 판정(`IRHIDevice`)과 같은 인자다.
-            bool _bScenarioPlayback{ SW_FALSE };
-        };
-
         /**
          * @brief 공장 하나가 받는 값입니다. `_host` 는 모든 공장이 받고, 기동 단계 공장만 `_pStartupContext` 이 채워져 있다.
          * @details 호스트가 직접 쓰는 서브시스템을 공장이 여기에 적어 돌려주지 않는다 — 호스트는 범위에서 타입으로 찾는다(`SubsystemCollection::find`). 적는 칸과 범위의 칸이 두 벌이었다.
@@ -60,8 +50,18 @@ namespace sw
          */
         struct EngineSubsystemFactoryContext
         {
-            SubsystemHostMask     _host;
-            EngineStartupContext* _pStartupContext{ nullptr };
+            /** @brief 기동 단계 공장이 읽는 호스트별 값입니다(`Engine::initialize` 가 채운다). */
+            struct StartupContext
+            {
+                CommandletState& _headlessState;
+                bool             _bHeadlessRequested{ SW_FALSE }; ///< 명령줄이 헤드리스 작업을 청했다(`CommandletRegistration::isAnyRequested`) — 오디오는 장치를 열지 않는다
+                /// 시나리오 재생(`-scenario=`)이다. 오디오는 장치를 열지 않고 게임 스레드에서 프레임 시간만큼 렌더한다(언리얼 `-deterministicaudio` 자리).
+                /// 장치 스레드가 벽시계로 당기면 음악 시계가 고정 프레임 시간과 어긋나 결정성이 깨지고 배속 실행이 음악 길이에 묶인다. `-vsync` 를 끄는 판정(`IRHIDevice`)과 같은 인자다.
+                bool _bScenarioPlayback{ SW_FALSE };
+            };
+
+            SubsystemHostMask _host;
+            StartupContext*   _pStartupContext{ nullptr };
 
             explicit EngineSubsystemFactoryContext( SubsystemHostMask host )
                 : _host{ host }

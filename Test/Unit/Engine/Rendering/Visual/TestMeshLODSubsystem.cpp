@@ -30,7 +30,7 @@ namespace sw
     struct MeshLODSubsystemTestAccess
     {
         static optional<float32> computeAllowedError( const MeshLODSubsystem& self, const MeshComponent& component ) { return self.computeAllowedError( component ); }
-        static uint32            selectNextLOD( const MeshLODTable& levels, float32 allowedError, uint32 currentLOD, float32 refineHysteresis ) { return MeshLODSubsystem::selectNextLOD( levels, allowedError, currentLOD, refineHysteresis ); }
+        static uint32            selectNextLOD( const MeshLODSubsystem::Table& levels, float32 allowedError, uint32 currentLOD, float32 refineHysteresis ) { return MeshLODSubsystem::selectNextLOD( levels, allowedError, currentLOD, refineHysteresis ); }
         static uint64            fitSkinDeformBudget( vector<MeshLODSubsystem::SkinBudgetCandidate>& inoutListCandidate, uint64 budgetVertices, float32 refineHysteresis ) { return MeshLODSubsystem::fitSkinDeformBudget( inoutListCandidate, budgetVertices, refineHysteresis ); }
     };
 } // namespace sw
@@ -101,7 +101,7 @@ namespace
         static float32 getRefineHysteresis() { return MeshLODSettings::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() )._refineHysteresis; }
 
         /** @brief 정점 12 · 6 · 3 메시를 쓰는 캐릭터 셋입니다. 가까이(허용 0.02), 단계 1 문턱 바로 안쪽(허용 0.1 / (1 + 여유 / 2)), 멀리(허용 0.15 — 단계 1). 지금 단계는 @p arrCurrent 입니다. */
-        static vector<MeshLODSubsystem::SkinBudgetCandidate> makeCandidates( const MeshLODTable& levels, const uint32 ( &arrCurrent )[3] )
+        static vector<MeshLODSubsystem::SkinBudgetCandidate> makeCandidates( const MeshLODSubsystem::Table& levels, const uint32 ( &arrCurrent )[3] )
         {
             const float32                                 hysteresis   = getRefineHysteresis();
             const float32                                 arrAllowed[] = { 0.02f, 0.1f / ( 1.0f + 0.5f * hysteresis ), 0.15f };
@@ -125,7 +125,7 @@ namespace
 
 /**
  * @brief [MeshLODSystemTest] 허용 오차를 다시 투영하면 기준 높이 화면에서 정확히 허용 픽셀이고, 오차가 그 경계 바로 안인 단계는 고르고 바로 밖인 단계는 고르지 않는다
- * @details 단계 오차 × 투영 / 깊이 <= 허용 픽셀 판정(`LODView::computeAllowedError` · `MeshLODTable::selectLOD`)의 경계다. 고운 쪽으로 돌아가는 여유도 이 경계에서 본다.
+ * @details 단계 오차 × 투영 / 깊이 <= 허용 픽셀 판정(`LODView::computeAllowedError` · `MeshLODSubsystem::Table::selectLOD`)의 경계다. 고운 쪽으로 돌아가는 여유도 이 경계에서 본다.
  *          눈이 구 안이면 허용 0(가장 고운 단계), 절두체 밖이면 허용 무한(가장 거친 단계)이다. GPU 컬링(`gpu_cull.hlsl`)도 같은 식이다.
  */
 SW_TEST_CASE( MeshLODSystemTest, ProjectedErrorBoundaryPicksLevel )
@@ -142,7 +142,7 @@ SW_TEST_CASE( MeshLODSystemTest, ProjectedErrorBoundaryPicksLevel )
 
     const shared_ptr<Mesh> mesh = Internal::makeLODMesh( allowed * 0.999f, allowed * 1.001f );
     SW_REQUIRE_NOT_NULL( mesh.get() );
-    const MeshLODTable levels{ *mesh };
+    const MeshLODSubsystem::Table levels{ *mesh };
     SW_EXPECT_EQUAL( 1u, MeshLODSubsystemTestAccess::selectNextLOD( levels, allowed, 0u, settings._refineHysteresis ) );
     // 단계 2 에서는 허용이 여유만큼 더 줄어야 고운 쪽으로 간다 — 경계 바로 안이라 그대로다.
     SW_EXPECT_EQUAL( 2u, MeshLODSubsystemTestAccess::selectNextLOD( levels, allowed, 2u, settings._refineHysteresis ) );
@@ -188,7 +188,7 @@ SW_TEST_CASE( MeshLODSystemTest, ParallelPickMatchesSerialPickPerComponent )
     MeshLODSubsystem& lodSystem = manager.getSubsystem<MeshLODSubsystem>();
     lodSystem.setViews( vector<LODView>{ test::LODTestView::make() } );
     // 기대값은 고르기 전에 같은 입력(허용 오차 · 지금 단계)으로 하나씩 구한다.
-    const MeshLODTable levels{ *mesh };
+    const MeshLODSubsystem::Table levels{ *mesh };
     const float32      refineHysteresis = MeshLODSettings::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() )._refineHysteresis;
     vector<uint32>     listExpected;
     for ( const MeshComponent* pMesh : listComponent )
@@ -613,7 +613,7 @@ SW_TEST_CASE( MeshLODSystemTest, SkinBudgetCoarsensSmallestScreenErrorFirst )
     const float32          refineHysteresis = Internal::getRefineHysteresis();
     SW_REQUIRE_NOT_NULL( mesh.get() );
     SW_REQUIRE_TRUE( 0.0f < refineHysteresis && refineHysteresis < 0.3f ); // 아래 수는 여유가 이 범위일 때의 차례다
-    const MeshLODTable levels{ *mesh };
+    const MeshLODSubsystem::Table levels{ *mesh };
 
     vector<MeshLODSubsystem::SkinBudgetCandidate> listFit = Internal::makeCandidates( levels, arrStart );
     SW_EXPECT_EQUAL( 30u, MeshLODSubsystemTestAccess::fitSkinDeformBudget( listFit, 30, refineHysteresis ) ); // 12 + 12 + 6
@@ -637,7 +637,7 @@ SW_TEST_CASE( MeshLODSystemTest, SkinBudgetCoarsensSmallestScreenErrorFirst )
 /**
  * @brief [MeshLODSystemTest] 예산 때문에 내려간 캐릭터는 예산이 풀려도 허용이 고운 쪽 여유만큼 줄기 전에는 돌아오지 않고, 같은 입력이면 프레임마다 같은 단계다
  * @details 문턱 바로 안쪽 캐릭터(배율 1 + 여유 / 2)는 예산이 남아도 단계 1 에 남는다. 먼 캐릭터(배율 0.2 / 0.15, 여유 밖)는 단계 1 로 돌아온다.
- *          변이: 예산이 남을 때 여유 없이(`MeshLODTable::selectLOD`) 다시 고르면 문턱 캐릭터가 단계 0 으로 돌아가 예산 경계에서 프레임마다 오간다.
+ *          변이: 예산이 남을 때 여유 없이(`MeshLODSubsystem::Table::selectLOD`) 다시 고르면 문턱 캐릭터가 단계 0 으로 돌아가 예산 경계에서 프레임마다 오간다.
  */
 SW_TEST_CASE( MeshLODSystemTest, SkinBudgetKeepsCoarsenedLevelWithinHysteresis )
 {
@@ -647,7 +647,7 @@ SW_TEST_CASE( MeshLODSystemTest, SkinBudgetKeepsCoarsenedLevelWithinHysteresis )
     const float32          refineHysteresis = Internal::getRefineHysteresis();
     SW_REQUIRE_NOT_NULL( mesh.get() );
     SW_REQUIRE_TRUE( refineHysteresis < 0.3f );
-    const MeshLODTable levels{ *mesh };
+    const MeshLODSubsystem::Table levels{ *mesh };
 
     vector<MeshLODSubsystem::SkinBudgetCandidate> listFirst = Internal::makeCandidates( levels, arrStart );
     (void)MeshLODSubsystemTestAccess::fitSkinDeformBudget( listFirst, 21, refineHysteresis );
@@ -675,7 +675,7 @@ SW_TEST_CASE( MeshLODSystemTest, SkinBudgetTieFollowsPrimitiveIndexNotListOrder 
     const shared_ptr<Mesh> mesh = MeshLODSubsystemTestInternal::makeCountedLODMesh();
     SW_REQUIRE_NOT_NULL( mesh.get() );
     constexpr float32 kAllowed = 0.16f;
-    const MeshLODTable levels{ *mesh };
+    const MeshLODSubsystem::Table levels{ *mesh };
     const float32      refineHysteresis = MeshLODSubsystemTestInternal::getRefineHysteresis();
     const uint32       startLOD         = MeshLODSubsystemTestAccess::selectNextLOD( levels, kAllowed, 0, refineHysteresis );
     SW_REQUIRE_EQUAL( 1u, startLOD );

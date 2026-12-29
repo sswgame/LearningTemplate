@@ -10,7 +10,7 @@ namespace sw
     /** @struct RenderGraphMemoryPlanTestAccess @brief `RenderGraphMemoryPlan` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct RenderGraphMemoryPlanTestAccess
     {
-        static bool overlapsInTime( const RenderGraphMemoryItem& left, const RenderGraphMemoryItem& right ) { return RenderGraphMemoryPlan::overlapsInTime( left, right ); }
+        static bool overlapsInTime( const RenderGraphMemoryPlan::Item& left, const RenderGraphMemoryPlan::Item& right ) { return RenderGraphMemoryPlan::overlapsInTime( left, right ); }
     };
 } // namespace sw
 
@@ -20,9 +20,9 @@ using namespace sw;
 
 namespace
 {
-    RenderGraphMemoryItem makeItem( const char* pName, uint64 sizeBytes, uint64 alignment, uint32 firstLevel, uint32 lastLevel )
+    RenderGraphMemoryPlan::Item makeItem( const char* pName, uint64 sizeBytes, uint64 alignment, uint32 firstLevel, uint32 lastLevel )
     {
-        return RenderGraphMemoryItem{ hashed_string( pName ), sizeBytes, alignment, firstLevel, lastLevel };
+        return RenderGraphMemoryPlan::Item{ hashed_string( pName ), sizeBytes, alignment, firstLevel, lastLevel };
     }
 } // namespace
 
@@ -33,7 +33,7 @@ namespace
 SW_TEST_CASE( RenderGraphMemoryPlanTest, NonPowerOfTwoAlignmentAsserts )
 {
     test::ScopedAssertCapture           capture;
-    const vector<RenderGraphMemoryItem> listItem{ makeItem( "Zero", 1024, 0, 0, 1 ), makeItem( "Three", 1024, 3, 0, 1 ), makeItem( "Empty", 0, 0, 0, 1 ) };
+    const vector<RenderGraphMemoryPlan::Item> listItem{ makeItem( "Zero", 1024, 0, 0, 1 ), makeItem( "Three", 1024, 3, 0, 1 ), makeItem( "Empty", 0, 0, 0, 1 ) };
     (void)RenderGraphMemoryPlan::make( listItem );
     SW_EXPECT_EQUAL( test::ScopedAssertCapture::kAssertsAreActive ? 2u : 0u, capture.getCount() ); // 크기 0 항목은 놓지 않아 보지 않는다
 }
@@ -41,7 +41,7 @@ SW_TEST_CASE( RenderGraphMemoryPlanTest, NonPowerOfTwoAlignmentAsserts )
 /** @brief [RenderGraphMemoryPlanTest] 수명이 겹치지 않으면 서술 · 크기가 달라도 같은 바이트에 놓이고, 힙은 가장 큰 것만큼이다 */
 SW_TEST_CASE( RenderGraphMemoryPlanTest, DisjointLifetimesShareBytes )
 {
-    const vector<RenderGraphMemoryItem> listItem{ makeItem( "Bloom", 8 << 20, 65536, 0, 2 ), makeItem( "TonemapLDR", 4 << 20, 65536, 3, 5 ), makeItem( "Outline", 6 << 20, 65536, 6, 7 ) };
+    const vector<RenderGraphMemoryPlan::Item> listItem{ makeItem( "Bloom", 8 << 20, 65536, 0, 2 ), makeItem( "TonemapLDR", 4 << 20, 65536, 3, 5 ), makeItem( "Outline", 6 << 20, 65536, 6, 7 ) };
     const RenderGraphMemoryPlan         plan = RenderGraphMemoryPlan::make( listItem );
     SW_REQUIRE_EQUAL( listItem.size(), plan._listOffset.size() );
     SW_EXPECT_EQUAL( uint64( 0 ), plan._listOffset[0] );
@@ -54,7 +54,7 @@ SW_TEST_CASE( RenderGraphMemoryPlanTest, DisjointLifetimesShareBytes )
 /** @brief [RenderGraphMemoryPlanTest] 수명이 겹치는 항목(같은 레벨 끝 · 시작 포함)은 바이트가 겹치지 않고, 오프셋은 정렬의 배수다 */
 SW_TEST_CASE( RenderGraphMemoryPlanTest, OverlappingLifetimesGetDisjointAlignedRanges )
 {
-    const vector<RenderGraphMemoryItem> listItem{ makeItem( "A", 100000, 65536, 0, 3 ), makeItem( "B", 70000, 65536, 3, 4 ), makeItem( "C", 50000, 4096, 1, 2 ), makeItem( "D", 30000, 65536, 5, 6 ) };
+    const vector<RenderGraphMemoryPlan::Item> listItem{ makeItem( "A", 100000, 65536, 0, 3 ), makeItem( "B", 70000, 65536, 3, 4 ), makeItem( "C", 50000, 4096, 1, 2 ), makeItem( "D", 30000, 65536, 5, 6 ) };
     const RenderGraphMemoryPlan         plan = RenderGraphMemoryPlan::make( listItem );
     for ( size_t left = 0; left < listItem.size(); ++left )
     {

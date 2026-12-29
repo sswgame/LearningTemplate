@@ -17,8 +17,8 @@ namespace sw
             /** @brief 굽는 동안의 표입니다. 같은 글은 한 번만 담는다. */
             struct Builder
             {
-                vector<XMLBinaryNode>         _listNode{};
-                vector<XMLBinaryAttribute>    _listAttribute{};
+                vector<XMLBinary::Node>       _listNode{};
+                vector<XMLBinary::Attribute>  _listAttribute{};
                 vector<utf8>                  _strings{};
                 unordered_map<string, uint32> _mapString{};
 
@@ -37,12 +37,12 @@ namespace sw
                 uint32 addNode( const XMLNode& source )
                 {
                     const uint32 index = static_cast<uint32>( _listNode.size() );
-                    _listNode.push_back( XMLBinaryNode{ 0, addString( source.getName() ), addString( source.getText() ), XMLBinary::kNone, XMLBinary::kNone, XMLBinary::kNone } );
+                    _listNode.push_back( XMLBinary::Node{ 0, addString( source.getName() ), addString( source.getText() ), XMLBinary::kNone, XMLBinary::kNone, XMLBinary::kNone } );
                     uint32 previousAttribute = XMLBinary::kNone;
-                    for ( XMLAttribute attribute = source.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
+                    for ( XMLNode::Attribute attribute = source.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
                     {
                         const uint32 attributeIndex = static_cast<uint32>( _listAttribute.size() );
-                        _listAttribute.push_back( XMLBinaryAttribute{ 0, addString( attribute.getName() ), addString( attribute.getValue() ), XMLBinary::kNone } );
+                        _listAttribute.push_back( XMLBinary::Attribute{ 0, addString( attribute.getName() ), addString( attribute.getValue() ), XMLBinary::kNone } );
                         if ( previousAttribute == XMLBinary::kNone )
                             _listNode[index]._firstAttribute = attributeIndex;
                         else
@@ -71,10 +71,10 @@ namespace sw
                 return *reinterpret_cast<const XMLBinaryHeader*>( reinterpret_cast<const uint8*>( &record ) - record._headerDistance );
             }
 
-            [[nodiscard]] static const XMLBinaryNode*      getNodes( const XMLBinaryHeader& header ) { return reinterpret_cast<const XMLBinaryNode*>( &header + 1 ); }
-            [[nodiscard]] static const XMLBinaryAttribute* getAttributes( const XMLBinaryHeader& header )
+            [[nodiscard]] static const XMLBinary::Node*      getNodes( const XMLBinaryHeader& header ) { return reinterpret_cast<const XMLBinary::Node*>( &header + 1 ); }
+            [[nodiscard]] static const XMLBinary::Attribute* getAttributes( const XMLBinaryHeader& header )
             {
-                return reinterpret_cast<const XMLBinaryAttribute*>( getNodes( header ) + header._nodeCount );
+                return reinterpret_cast<const XMLBinary::Attribute*>( getNodes( header ) + header._nodeCount );
             }
             [[nodiscard]] static const utf8* getStrings( const XMLBinaryHeader& header ) { return reinterpret_cast<const utf8*>( getAttributes( header ) + header._attributeCount ); }
             /** @brief 원소 · 속성 레코드가 가리키는 글 표의 @p offset 자리입니다. */
@@ -96,7 +96,7 @@ namespace sw
         };
     } // namespace
 
-    static_assert( sizeof( XMLBinaryHeader ) == 5 * sizeof( uint32 ) && sizeof( XMLBinaryNode ) == 6 * sizeof( uint32 ) && sizeof( XMLBinaryAttribute ) == 4 * sizeof( uint32 ),
+    static_assert( sizeof( XMLBinaryHeader ) == 5 * sizeof( uint32 ) && sizeof( XMLBinary::Node ) == 6 * sizeof( uint32 ) && sizeof( XMLBinary::Attribute ) == 4 * sizeof( uint32 ),
                    "the cooked document is its records in memory - no padding" );
 
     bool XMLBinary::isBinary( string_view bytes )
@@ -117,15 +117,15 @@ namespace sw
         (void)builder.addNode( root );
         if ( XMLBinaryInternal::isWithinDocumentLimits( builder._listNode.size(), builder._listAttribute.size(), builder._strings.size() ) == false )
             return false; // 쓴 쿠킹본은 늘 `validate` 를 지난다
-        const size_t nodeBytes      = builder._listNode.size() * sizeof( XMLBinaryNode );
-        const size_t attributeBytes = builder._listAttribute.size() * sizeof( XMLBinaryAttribute );
+        const size_t nodeBytes      = builder._listNode.size() * sizeof( Node );
+        const size_t attributeBytes = builder._listAttribute.size() * sizeof( Attribute );
         for ( size_t index = 0; index < builder._listNode.size(); ++index )
         {
-            builder._listNode[index]._headerDistance = static_cast<uint32>( sizeof( XMLBinaryHeader ) + index * sizeof( XMLBinaryNode ) );
+            builder._listNode[index]._headerDistance = static_cast<uint32>( sizeof( XMLBinaryHeader ) + index * sizeof( Node ) );
         }
         for ( size_t index = 0; index < builder._listAttribute.size(); ++index )
         {
-            builder._listAttribute[index]._headerDistance = static_cast<uint32>( sizeof( XMLBinaryHeader ) + nodeBytes + index * sizeof( XMLBinaryAttribute ) );
+            builder._listAttribute[index]._headerDistance = static_cast<uint32>( sizeof( XMLBinaryHeader ) + nodeBytes + index * sizeof( Attribute ) );
         }
         const XMLBinaryHeader header{ kFormat._tag, kFormat._version, static_cast<uint32>( builder._listNode.size() ), static_cast<uint32>( builder._listAttribute.size() ),
                                       static_cast<uint32>( builder._strings.size() ) };
@@ -143,16 +143,16 @@ namespace sw
         if ( isBinary( bytes ) == false || reinterpret_cast<uintptr_t>( bytes.data() ) % alignof( XMLBinaryHeader ) != 0 )
             return false;
         const XMLBinaryHeader& header         = *reinterpret_cast<const XMLBinaryHeader*>( bytes.data() );
-        const uint64           expectedBytes  = sizeof( XMLBinaryHeader ) + uint64{ header._nodeCount } * sizeof( XMLBinaryNode ) + uint64{ header._attributeCount } * sizeof( XMLBinaryAttribute ) +
+        const uint64           expectedBytes  = sizeof( XMLBinaryHeader ) + uint64{ header._nodeCount } * sizeof( Node ) + uint64{ header._attributeCount } * sizeof( Attribute ) +
                                                 header._stringBytes;
         const bool             bHeaderInvalid = header._version != kFormat._version || header._nodeCount == 0 || header._stringBytes == 0 ||
                                                 XMLBinaryInternal::isWithinDocumentLimits( header._nodeCount, header._attributeCount, header._stringBytes ) == false;
         const bool             bSizeInvalid   = expectedBytes != bytes.size() || bytes.back() != 0;
         if ( bHeaderInvalid || bSizeInvalid )
             return false;
-        const XMLBinaryNode*      pNodes      = XMLBinaryInternal::getNodes( header );
-        const XMLBinaryAttribute* pAttributes = XMLBinaryInternal::getAttributes( header );
-        const auto                isLater     = []( uint32 target, uint32 self, uint32 count )
+        const Node*      pNodes      = XMLBinaryInternal::getNodes( header );
+        const Attribute* pAttributes = XMLBinaryInternal::getAttributes( header );
+        const auto       isLater     = []( uint32 target, uint32 self, uint32 count )
         { return target == kNone || ( self < target && target < count ); }; // 뒤만 가리킨다 — 순환이 없다
         // 레코드마다 가리키는 곳이 하나다 — 나눠 가진 가지가 있으면 따라가는 횟수가 끝없이 불어난다.
         vector<uint8>  listNodeUsed( header._nodeCount, uint8{ SW_FALSE } );
@@ -168,10 +168,10 @@ namespace sw
         };
         for ( uint32 index = 0; index < header._nodeCount; ++index )
         {
-            const XMLBinaryNode& node   = pNodes[index];
-            const bool           bValid = node._headerDistance == sizeof( XMLBinaryHeader ) + index * sizeof( XMLBinaryNode ) && node._name < header._stringBytes && node._text < header._stringBytes &&
-                                          ( node._firstAttribute == kNone || node._firstAttribute < header._attributeCount ) && isLater( node._firstChild, index, header._nodeCount ) &&
-                                          isLater( node._nextSibling, index, header._nodeCount );
+            const Node& node   = pNodes[index];
+            const bool  bValid = node._headerDistance == sizeof( XMLBinaryHeader ) + index * sizeof( Node ) && node._name < header._stringBytes && node._text < header._stringBytes &&
+                                 ( node._firstAttribute == kNone || node._firstAttribute < header._attributeCount ) && isLater( node._firstChild, index, header._nodeCount ) &&
+                                 isLater( node._nextSibling, index, header._nodeCount );
             // 차지하기는 앞 검사가 통과한 번호에만 한다 — 차례 그대로 이어 부른다.
             const bool bLinksFree = bValid && claim( listNodeUsed, node._firstChild ) && claim( listNodeUsed, node._nextSibling );
             if ( bLinksFree == false || claim( listAttributeUsed, node._firstAttribute ) == false )
@@ -183,12 +183,12 @@ namespace sw
             if ( node._nextSibling != kNone )
                 listDepth[node._nextSibling] = listDepth[index];
         }
-        const uint64 attributeBase = sizeof( XMLBinaryHeader ) + uint64{ header._nodeCount } * sizeof( XMLBinaryNode );
+        const uint64 attributeBase = sizeof( XMLBinaryHeader ) + uint64{ header._nodeCount } * sizeof( Node );
         for ( uint32 index = 0; index < header._attributeCount; ++index )
         {
-            const XMLBinaryAttribute& attribute = pAttributes[index];
-            const bool                bValid    = attribute._headerDistance == attributeBase + index * sizeof( XMLBinaryAttribute ) && attribute._name < header._stringBytes &&
-                                                  attribute._value < header._stringBytes && isLater( attribute._next, index, header._attributeCount );
+            const Attribute& attribute = pAttributes[index];
+            const bool       bValid    = attribute._headerDistance == attributeBase + index * sizeof( Attribute ) && attribute._name < header._stringBytes &&
+                                         attribute._value < header._stringBytes && isLater( attribute._next, index, header._attributeCount );
             if ( bValid == false || claim( listAttributeUsed, attribute._next ) == false )
                 return false;
         }
@@ -209,32 +209,32 @@ namespace sw
         return true;
     }
 
-    const XMLBinaryNode* XMLBinary::getRoot( const uint8* pBytes )
+    const XMLBinary::Node* XMLBinary::getRoot( const uint8* pBytes )
     {
         return XMLBinaryInternal::getNodes( *reinterpret_cast<const XMLBinaryHeader*>( pBytes ) );
     }
 
-    const XMLBinaryNode* XMLBinary::findNode( const XMLBinaryNode& from, uint32 index )
+    const XMLBinary::Node* XMLBinary::findNode( const Node& from, uint32 index )
     {
         return index != kNone ? XMLBinaryInternal::getNodes( XMLBinaryInternal::getHeader( from ) ) + index : nullptr;
     }
 
-    const XMLBinaryAttribute* XMLBinary::findAttribute( const XMLBinaryNode& node )
+    const XMLBinary::Attribute* XMLBinary::findAttribute( const Node& node )
     {
         return node._firstAttribute != kNone ? XMLBinaryInternal::getAttributes( XMLBinaryInternal::getHeader( node ) ) + node._firstAttribute : nullptr;
     }
 
-    const XMLBinaryAttribute* XMLBinary::findNextAttribute( const XMLBinaryAttribute& attribute )
+    const XMLBinary::Attribute* XMLBinary::findNextAttribute( const Attribute& attribute )
     {
         return attribute._next != kNone ? XMLBinaryInternal::getAttributes( XMLBinaryInternal::getHeader( attribute ) ) + attribute._next : nullptr;
     }
 
-    const utf8* XMLBinary::getText( const XMLBinaryNode& node, uint32 offset )
+    const utf8* XMLBinary::getText( const Node& node, uint32 offset )
     {
         return XMLBinaryInternal::getRecordText( node, offset );
     }
 
-    const utf8* XMLBinary::getText( const XMLBinaryAttribute& attribute, uint32 offset )
+    const utf8* XMLBinary::getText( const Attribute& attribute, uint32 offset )
     {
         return XMLBinaryInternal::getRecordText( attribute, offset );
     }

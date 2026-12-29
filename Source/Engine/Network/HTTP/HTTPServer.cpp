@@ -22,7 +22,7 @@ namespace sw
         shutdown();
     }
 
-    bool HTTPServer::initialize( unique_ptr<IStreamTransport> transport, const StreamTransportDesc& transportSettings, const HTTPServerDesc& settings,
+    bool HTTPServer::initialize( unique_ptr<IStreamTransport> transport, const StreamTransportDesc& transportSettings, const Desc& settings,
                                  const HTTPRequestFunction& onRequest )
     {
         const bool bCannotStart = transport == nullptr || onRequest.isBound() == false || _bInitialized.load( std::memory_order_acquire ) == true;

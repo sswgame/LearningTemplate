@@ -508,12 +508,12 @@ SW_TEST_CASE( SceneVoxelizerTest, DominantAxisPaintMatchesSeparatingAxis )
         }
         sw::SceneVoxelizeInput scene;
         scene._grid = grid;
-        sw::SceneVoxelSource source{};
+        sw::SceneVoxelizeInput::VoxelSource source{};
         source._mesh = sw::Mesh::create( sw::MeshCPUAccess::Keep );
         SW_REQUIRE_TRUE( source._mesh->setGeometry( std::move( listVertex ), sw::vector<uint32>{ 0, 1, 2 } ) );
         source._box        = grid.getBounds();
         source._indexCount = 3u;
-        scene.setStaticSources( sw::vector<sw::SceneVoxelSource>{ source } );
+        scene.setStaticSources( sw::vector<sw::SceneVoxelizeInput::VoxelSource>{ source } );
         sw::test::SceneVoxelReference expected( grid );
         expected.voxelizeTriangle( arrCorner[0], arrCorner[1], arrCorner[2] );
         SW_EXPECT_TRUE( paintWhole( scene )._listWord == expected._listWord );
@@ -529,7 +529,7 @@ SW_TEST_CASE( SceneVoxelizerTest, EmissionKeepsTheBrightestRank )
     const uint32           bright = sw::PackUtil::packRGB9E5( sw::float3{ 4.0f, 2.0f, 1.0f } );
     sw::SceneVoxelizeInput scene;
     scene._grid = makeFourMeterGrid(); // 64 칸 → 점유 단어 2 + 발광 단어 64
-    sw::vector<sw::SceneVoxelSource> listSource;
+    sw::vector<sw::SceneVoxelizeInput::VoxelSource> listSource;
     // 밝은 면을 먼저 · 어두운 면을 나중에 칠해도(원천 차례) 밝은 순위가 남는다. 셋째는 밝은 것과 같은 발광이다.
     for ( const uint32 packed : { bright, dim, bright } )
     {
@@ -543,7 +543,7 @@ SW_TEST_CASE( SceneVoxelizerTest, EmissionKeepsTheBrightestRank )
         {
             vertex._arrPosition[1] = height;
         }
-        sw::SceneVoxelSource source{};
+        sw::SceneVoxelizeInput::VoxelSource source{};
         source._mesh = sw::Mesh::create( sw::MeshCPUAccess::Keep );
         SW_REQUIRE_TRUE( source._mesh->setGeometry( std::move( listVertex ), sw::vector<uint32>{ 0, 1, 2 } ) );
         source._box            = scene._grid.getBounds();
@@ -600,10 +600,10 @@ SW_TEST_CASE( SceneVoxelizerTest, PlanSharesMeshesAndRepaintsWholeOnShapeChange 
     sw::SceneVoxelizeInput scene;
     scene._grid                           = makeFourMeterGrid();
     const sw::shared_ptr<sw::Mesh>   cube = sw::PrimitiveMeshBuilder::createBuiltinCube();
-    sw::vector<sw::SceneVoxelSource> listSource;
+    sw::vector<sw::SceneVoxelizeInput::VoxelSource> listSource;
     for ( uint32 index = 0; index < 2u; ++index )
     {
-        sw::SceneVoxelSource source{};
+        sw::SceneVoxelizeInput::VoxelSource source{};
         source._mesh       = cube;
         source._world      = sw::float4x4::makeTranslation( sw::float3{ 1.0f + static_cast<float32>( index ), 1.0f, 1.0f } );
         source._box        = scene._grid.getBounds();

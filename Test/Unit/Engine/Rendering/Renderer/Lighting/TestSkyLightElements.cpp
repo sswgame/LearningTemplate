@@ -52,7 +52,7 @@ SW_TEST_CASE( SkyLightElementsTest, TexelsFollowTheEarlierElementsAndAmbientIsCo
     const SkyLightData       skyLight = Util::makeSkyLight( 1.0f, 1 );
     LightProbeElementBuilder builder;
     builder.begin();
-    const RealtimeProbeSlot volume = builder.appendRealtimeVolume( 2 ); // 앞선 원소 — 프로브 둘(SH9 float4 열넷 + 모먼트)
+    const LightProbeElementBuilder::RealtimeSlot volume = builder.appendRealtimeVolume( 2 ); // 앞선 원소 — 프로브 둘(SH9 float4 열넷 + 모먼트)
     builder.appendSkyLight( skyLight );
     builder.finish();
 
@@ -91,8 +91,8 @@ SW_TEST_CASE( SkyLightElementsTest, RealtimeVolumeReservesVisibilityMomentsAfter
 {
     LightProbeElementBuilder builder;
     builder.begin();
-    const RealtimeProbeSlot first  = builder.appendRealtimeVolume( 3 );
-    const RealtimeProbeSlot second = builder.appendRealtimeVolume( 1 );
+    const LightProbeElementBuilder::RealtimeSlot first  = builder.appendRealtimeVolume( 3 );
+    const LightProbeElementBuilder::RealtimeSlot second = builder.appendRealtimeVolume( 1 );
     builder.finish();
 
     const uint32 firstCount = LightProbeElementBuilderTestAccess::computeRealtimeElementCount( 3 );

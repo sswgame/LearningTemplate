@@ -63,15 +63,6 @@ namespace sw
             , _reserved{ 0 } {}
     };
 
-    /** @brief 바인딩 하나를 한 프레임 진행할 때 맵이 읽어 넘기는 눌림입니다. */
-    struct InputBindingSample
-    {
-        int2 _mousePosition{};        ///< 이번 프레임 포인터 위치(연타 거리 · 끌기 문턱)
-        bool _bDown{ false };         ///< 게임이 보는 눌림(레이어가 켜져 있고 가리지 않은 입력)
-        bool _bPhysicalDown{ false }; ///< 가림과 상관없는 장치 눌림
-        bool _bLive{ false };         ///< 바인딩이 보이는지(레이어가 켜져 있고, 콘솔이 눌린 키를 가리지 않음)
-    };
-
     /**
      * @class InputTriggerEvaluator
      * @brief 시간 · 거리 문턱과, 그것으로 바인딩 상태를 진행해 발화를 정하는 판정입니다.
@@ -80,6 +71,15 @@ namespace sw
     class SW_API InputTriggerEvaluator
     {
     public:
+        /** @brief 바인딩 하나를 한 프레임 진행할 때 맵이 읽어 넘기는 눌림입니다. */
+        struct BindingSample
+        {
+            int2 _mousePosition{};        ///< 이번 프레임 포인터 위치(연타 거리 · 끌기 문턱)
+            bool _bDown{ false };         ///< 게임이 보는 눌림(레이어가 켜져 있고 가리지 않은 입력)
+            bool _bPhysicalDown{ false }; ///< 가림과 상관없는 장치 눌림
+            bool _bLive{ false };         ///< 바인딩이 보이는지(레이어가 켜져 있고, 콘솔이 눌린 키를 가리지 않음)
+        };
+
         explicit InputTriggerEvaluator( const InputSettings& settings )
             : _settings{ settings }
         {
@@ -96,7 +96,7 @@ namespace sw
          * @brief @p sample 로 @p state 를 한 프레임 진행하고 발화(`_bTriggered`)를 정합니다. 눌림 · 뗌 · 홀드 · 연타 · 끌기 · 펄스 타이머가 모두 여기서 바뀝니다.
          * @details 뗀 프레임 뒤의 홀드 · 펄스 타이머 지우기는 부르는 쪽이 이번 프레임 값을 다 읽은 뒤 `endFrame` 으로 한다(액션 합산이 뗀 프레임의 홀드 시간을 본다).
          */
-        void advance( const ActionBinding& binding, InputBindingState& state, float32 deltaSeconds, const InputBindingSample& sample ) const;
+        void advance( const ActionBinding& binding, InputBindingState& state, float32 deltaSeconds, const BindingSample& sample ) const;
         /** @brief 뗀 바인딩의 홀드 · 펄스 타이머를 지웁니다. `advance` 뒤 이번 프레임 값을 읽고 부릅니다. */
         static void endFrame( InputBindingState& state );
 

@@ -12,7 +12,7 @@ namespace sw
         struct ServerFrameHistoryInternal
         {
             /** @brief 칸 하나의 줄(`tick=N body_us=N connections=N dropped=N`)을 @p pOutText 에 씁니다. 할당하지 않는다(크래시 경로도 쓴다). 쓴 길이입니다. */
-            static uint32 formatSample( utf8* pOutText, uint32 room, const ServerFrameSample& sample )
+            static uint32 formatSample( utf8* pOutText, uint32 room, const ServerFrameHistory::Sample& sample )
             {
                 return formatstring( pOutText, room, "tick=%# body_us=%# connections=%# dropped=%#\n", sample._tick, sample._bodyMicroseconds, sample._connectionCount,
                                      sample._droppedTickTotal )
@@ -31,12 +31,12 @@ namespace sw
         _ring.initialize( capacity );
     }
 
-    void ServerFrameHistory::record( const ServerFrameSample& sample )
+    void ServerFrameHistory::record( const Sample& sample )
     {
         _ring.push( sample ); // 꺼진 링(용량 0)은 남기지 않는다
     }
 
-    bool ServerFrameHistory::tryGetSample( uint32 index, ServerFrameSample& outSample ) const
+    bool ServerFrameHistory::tryGetSample( uint32 index, Sample& outSample ) const
     {
         if ( index >= _ring.size() )
             return false;
@@ -56,7 +56,7 @@ namespace sw
         const uint32 take  = count < maxTicks ? count : maxTicks;
         const uint32 first = count - take;
         uint32       length{ 0 };
-        const auto   append = [&]( const ServerFrameSample* pSample )
+        const auto   append = [&]( const Sample* pSample )
         {
             const uint32 room = capacity - length;
             if ( room < 2 )
@@ -71,7 +71,7 @@ namespace sw
             return 0;
         for ( uint32 index = first; index < count; ++index )
         {
-            const ServerFrameSample sample = _ring[index];
+            const Sample sample = _ring[index];
             if ( append( &sample ) == false )
                 break;
         }
@@ -85,7 +85,7 @@ namespace sw
         uint64 maxTick{ 0 };
         for ( uint32 index = 0; index < _ring.size(); ++index )
         {
-            ServerFrameSample sample;
+            Sample sample;
             if ( tryGetSample( index, sample ) == false )
                 continue;
             sumMicroseconds += sample._bodyMicroseconds;
@@ -102,7 +102,7 @@ namespace sw
         outText.append( "body_us avg " ).append( to_string( averageMicroseconds ) ).append( " max " ).append( to_string( maxMicroseconds ) ).append( " at tick " ).append( to_string( maxTick ) ).append( "\n" );
         for ( uint32 index = 0; index < _ring.size(); ++index )
         {
-            ServerFrameSample sample;
+            Sample sample;
             if ( tryGetSample( index, sample ) == false )
                 continue;
             utf8         line[constant::buffer::kMax256];

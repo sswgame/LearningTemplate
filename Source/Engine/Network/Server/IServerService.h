@@ -27,26 +27,6 @@ namespace sw
     class ServiceHealthRegistry;
 
     /**
-     * @brief 서버 서비스가 시작할 때 받는 서버 프로세스의 문맥입니다. 포인터는 모두 빌려 쓰며 서비스보다 오래 삽니다.
-     * @details 서버 서비스만 받는다(`IServerService::startService`). 클라이언트와 함께 짓는 게임 코드(네트워크 세션)는 이 서버 전용 형식을 모른다. 전용 서버가
-     *          공유 형식인 `const ServerConfig` 만 호스트 범위에 빌려 건다(`engine::EngineScopeUtil::findSubsystem<const ServerConfig>()`, App · 테스트에는 없어 nullptr).
-     */
-    struct ServerServiceContext
-    {
-        string                 _serverConfigPath{};         ///< 서버 설정 파일 경로(서비스가 옆 파일을 찾을 때 쓴다)
-        const ServerConfig*    _pServerConfig{ nullptr };   ///< 읽은 서버 설정(`Config/Server/<게임>.json`)
-        MetricRegistry&        _metricRegistry;             ///< `/metrics` 로 나가는 지표 레지스트리
-        ServiceHealthRegistry* _pHealthRegistry{ nullptr }; ///< `/healthz`, `/readyz` 가 읽는 상태 레지스트리
-        ServerKitDirectory*    _pKitDirectory{ nullptr };   ///< 서비스가 세운 키트 범위를 게임 모듈에 공개하는 호스트 창구(호스트 소유라 리로드에 매달리지 않는다)
-
-        /** @brief @p metricRegistry 는 빌려 쓴다(서버 관측이 소유한다). 지표 없이 서는 서버 서비스는 없다. */
-        explicit ServerServiceContext( MetricRegistry& metricRegistry )
-            : _metricRegistry{ metricRegistry }
-        {
-        }
-    };
-
-    /**
      * @struct ServerShutdownNotification
      * @brief 서버가 종료 드레인에 들어가며 서비스 · 키트에 알리는 것입니다(`IServerService::beginShutdown`, 온라인 키트의 `IOnlineServerKit::beginShutdown`).
      * @details 언리얼 `AGameModeBase::HandleDisconnect` · 유니티 Multiplay 의 "서버가 곧 내려간다" 통지처럼, 키트가 진행 중인 매치 · 거래를 마무리하고 클라이언트에 끊김 사유를
@@ -65,6 +45,26 @@ namespace sw
     class IServerService
     {
     public:
+        /**
+         * @brief 서버 서비스가 시작할 때 받는 서버 프로세스의 문맥입니다. 포인터는 모두 빌려 쓰며 서비스보다 오래 삽니다.
+         * @details 서버 서비스만 받는다(`IServerService::startService`). 클라이언트와 함께 짓는 게임 코드(네트워크 세션)는 이 서버 전용 형식을 모른다. 전용 서버가
+         *          공유 형식인 `const ServerConfig` 만 호스트 범위에 빌려 건다(`engine::EngineScopeUtil::findSubsystem<const ServerConfig>()`, App · 테스트에는 없어 nullptr).
+         */
+        struct Context
+        {
+            string                 _serverConfigPath{};         ///< 서버 설정 파일 경로(서비스가 옆 파일을 찾을 때 쓴다)
+            const ServerConfig*    _pServerConfig{ nullptr };   ///< 읽은 서버 설정(`Config/Server/<게임>.json`)
+            MetricRegistry&        _metricRegistry;             ///< `/metrics` 로 나가는 지표 레지스트리
+            ServiceHealthRegistry* _pHealthRegistry{ nullptr }; ///< `/healthz`, `/readyz` 가 읽는 상태 레지스트리
+            ServerKitDirectory*    _pKitDirectory{ nullptr };   ///< 서비스가 세운 키트 범위를 게임 모듈에 공개하는 호스트 창구(호스트 소유라 리로드에 매달리지 않는다)
+
+            /** @brief @p metricRegistry 는 빌려 쓴다(서버 관측이 소유한다). 지표 없이 서는 서버 서비스는 없다. */
+            explicit Context( MetricRegistry& metricRegistry )
+                : _metricRegistry{ metricRegistry }
+            {
+            }
+        };
+
         IServerService()          = default;
         virtual ~IServerService() = default;
 
@@ -75,7 +75,7 @@ namespace sw
          * @brief 서비스를 시작합니다. 설정상 할 일이 없으면 아무것도 세우지 않고 성공입니다. 이미 돌고 있으면 아무것도 하지 않습니다.
          * @return 시작해야 하는데 실패하면 그 이유입니다. 만든 것은 정리했고 서버는 기동을 멈춥니다.
          */
-        [[nodiscard]] virtual expected<void> startService( const ServerServiceContext& context ) = 0;
+        [[nodiscard]] virtual expected<void> startService( const Context& context ) = 0;
         /** @brief 빌린 것을 모두 돌려주고 멈춥니다. 두 번 불러도 됩니다. */
         virtual void stopService() = 0;
         /** @brief `startService` 가 성공한 뒤 아직 멈추지 않았으면 true 입니다. */

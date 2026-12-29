@@ -192,7 +192,7 @@ namespace sw
                 outBytes._size = alignedSize;
                 const span<uint8> cbBytes{ outBytes._arrByte, alignedSize };
 
-                for ( const ShaderEngineCbMember& member : plan._listMember )
+                for ( const ShaderEngineCbPlan::Member& member : plan._listMember )
                 {
                     uint32       valueSize = 0;
                     const uint8* pValue    = values.find( member._valueKey, valueSize );
@@ -263,7 +263,7 @@ namespace sw
              * @details 리플렉션이 주는 `_registerIndex` 는 백엔드마다 뜻이 다를 수 있다(세트 · 시프트 규약). 그대로 넘기면 한 CB 가 다른 CB 자리를
              *          덮어쓰거나 어느 슬롯에도 안 걸리는데, 같은 UNIFORM_BUFFER 라 검증 에러도 안 난다. 텍스처 · 구조버퍼는 3) 의 표가 맡는다.
              */
-            static void bindReservedConstantBuffers( IRHIPassCommandList& cmd, const ShaderBindingLayout& layout, const EngineConstantBufferSlots& engineBuffers,
+            static void bindReservedConstantBuffers( IRHIPassCommandList& cmd, const ShaderBindingLayout& layout, const ShaderParameterBinder::EngineConstantBufferSlots& engineBuffers,
                                                      RHIBufferSRVIndex materialCb, const BindlessIndexCheckSite* pIndexCheck, bool bCheckIndex )
             {
                 // 이 함수는 드로우마다 불린다. 리터럴이라도 hashed_string 을 여기서 만들면 드로우마다
@@ -327,9 +327,9 @@ namespace sw
             static void bindRegisteredResources( IRHIPassCommandList& cmd, const ShaderBindingLayout& layout, const FrameResourceRegistry& registry,
                                                  const BindlessIndexCheckSite* pIndexCheck, bool bCheckIndex )
             {
-                for ( const ShaderResourceBindOp& bind : layout.getResourceBindOps() )
+                for ( const ShaderBindingLayout::ResourceBindOp& bind : layout.getResourceBindOps() )
                 {
-                    const RegisteredBuffer& buffer = registry.getBuffer( bind._buffer );
+                    const FrameResourceRegistry::Buffer& buffer = registry.getBuffer( bind._buffer );
                     if ( buffer._index != kInvalidDescriptorIndex )
                     {
                         validateIndex( pIndexCheck, bCheckIndex, buffer._index, bind._lookupKey );

@@ -80,10 +80,10 @@ namespace
             return ShaderBindingLayout::make( listStage );
         }
 
-        static const ShaderEngineCbMember* findCbMember( const ShaderBindingLayout& layout, const utf8* pName, EngineConstantBuffer buffer = EngineConstantBuffer::Pass )
+        static const ShaderEngineCbPlan::Member* findCbMember( const ShaderBindingLayout& layout, const utf8* pName, EngineConstantBuffer buffer = EngineConstantBuffer::Pass )
         {
             const hashed_string key{ string_view( pName ) };
-            for ( const ShaderEngineCbMember& member : layout.getEngineCbPlan( buffer )._listMember )
+            for ( const ShaderEngineCbPlan::Member& member : layout.getEngineCbPlan( buffer )._listMember )
             {
                 if ( member._valueKey == key )
                     return &member;
@@ -343,7 +343,7 @@ SW_TEST_CASE( ShaderBindingLayoutTest, EngineCbSizeSkipsMaterialAndTakesMaximum 
     SW_EXPECT_EQUAL( 48u, layout.getEngineCbPlan( EngineConstantBuffer::Pass )._size );
     SW_EXPECT_TRUE( Util::findCbMember( layout, "g_MaterialValue" ) == nullptr );
 
-    const ShaderEngineCbMember* pPast = Util::findCbMember( layout, "g_Past" );
+    const ShaderEngineCbPlan::Member* pPast = Util::findCbMember( layout, "g_Past" );
     SW_REQUIRE_NOT_NULL( pPast );
     SW_EXPECT_EQUAL( 32u, pPast->_offset );
     SW_EXPECT_EQUAL( 16u, pPast->_size );
@@ -398,9 +398,9 @@ SW_TEST_CASE( ShaderBindingLayoutTest, AutoIndexKeyRules )
 
     const ShaderBindingLayout layout        = Util::makeSingleStage( reflection );
     const auto                findMember    = [&layout]( const utf8* pField ) { return Util::findCbMember( layout, pField ); };
-    const auto expectTexture = [&findMember]( const utf8* pField, EngineTextureRole role )
+    const auto                expectTexture = [&findMember]( const utf8* pField, EngineTextureRole role )
     {
-        const ShaderEngineCbMember* pMember = findMember( pField );
+        const ShaderEngineCbPlan::Member* pMember = findMember( pField );
         SW_REQUIRE_NOT_NULL( pMember );
         SW_REQUIRE_TRUE( pMember->_autoIndexTexture.has_value() );
         SW_EXPECT_TRUE( *pMember->_autoIndexTexture == role );
@@ -408,7 +408,7 @@ SW_TEST_CASE( ShaderBindingLayoutTest, AutoIndexKeyRules )
     };
     const auto expectBuffer = [&findMember]( const utf8* pField, EngineStructuredBuffer buffer )
     {
-        const ShaderEngineCbMember* pMember = findMember( pField );
+        const ShaderEngineCbPlan::Member* pMember = findMember( pField );
         SW_REQUIRE_NOT_NULL( pMember );
         SW_REQUIRE_TRUE( pMember->_autoIndexBuffer.has_value() );
         SW_EXPECT_TRUE( *pMember->_autoIndexBuffer == buffer );
@@ -416,7 +416,7 @@ SW_TEST_CASE( ShaderBindingLayoutTest, AutoIndexKeyRules )
     };
     const auto expectNone = [&findMember]( const utf8* pField )
     {
-        const ShaderEngineCbMember* pMember = findMember( pField );
+        const ShaderEngineCbPlan::Member* pMember = findMember( pField );
         SW_REQUIRE_NOT_NULL( pMember );
         SW_EXPECT_FALSE( pMember->isAutoIndex() );
     };
@@ -432,7 +432,7 @@ SW_TEST_CASE( ShaderBindingLayoutTest, AutoIndexKeyRules )
 }
 
 /**
- * @brief [ShaderBindingLayoutTest] 리소스 바인딩 계획: 선언 표에 있는 엔진 구조 버퍼만 그 열거자(`ShaderResourceBindOp::_buffer`)로 들어간다
+ * @brief [ShaderBindingLayoutTest] 리소스 바인딩 계획: 선언 표에 있는 엔진 구조 버퍼만 그 열거자(`ShaderBindingLayout::ResourceBindOp::_buffer`)로 들어간다
  * @details 표 밖 구조 버퍼(컴퓨트 매개변수 `g_Particles`) · 텍스처 · RW · 샘플러 · CB 는 레지스트리에 등록하는 쪽이 없어 빠진다. 변이: 구조 버퍼 선언을 모두 받으면 `g_Particles` 가 든다. 진단 이름은 선언 이름 그대로다.
  */
 SW_TEST_CASE( ShaderBindingLayoutTest, ResourceBindOpsCoverEngineStructuredBuffers )
@@ -449,7 +449,7 @@ SW_TEST_CASE( ShaderBindingLayoutTest, ResourceBindOpsCoverEngineStructuredBuffe
     Util::addResource( reflection, "PassCB", "ConstantBuffer", 0, 0 );
 
     const ShaderBindingLayout           layout = Util::makeSingleStage( reflection );
-    const vector<ShaderResourceBindOp>& listOp = layout.getResourceBindOps();
+    const vector<ShaderBindingLayout::ResourceBindOp>& listOp = layout.getResourceBindOps();
     SW_REQUIRE_EQUAL( size_t{ 2 }, listOp.size() );
 
     SW_EXPECT_TRUE( listOp[0]._buffer == EngineStructuredBuffer::Materials );

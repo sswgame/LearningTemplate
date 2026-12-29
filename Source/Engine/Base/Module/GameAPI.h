@@ -2,7 +2,7 @@
  * @file GameAPI.h
  * @brief App ↔ SWGame 통신용 함수 테이블입니다.
  *
- * @note 가변 크기 결과는 호스트가 준 할당 싱크(`StateBufferSink`)로 한 번에 받는다. "버퍼가 없으면 크기만" 약속은
+ * @note 가변 크기 결과는 호스트가 준 할당 싱크(`GameAPI::StateBufferSink`)로 한 번에 받는다. "버퍼가 없으면 크기만" 약속은
  *       결과를 두 번 만들게 하고, 두 번째가 더 크면 버퍼가 모자라 실패하므로 표에 두지 않는다.
  */
 #pragma once
@@ -15,16 +15,6 @@
 namespace sw
 {
     class ISubsystemLocator;
-
-    /**
-     * @brief 호스트가 상태 바이트를 받는 버퍼 싱크입니다. 모듈은 직렬화를 한 번 돌려 크기가 정해진 뒤 `allocate` 를 한 번 부르고 거기에 씁니다(결과가 비면 부르지 않는다).
-     * @details 메모리는 호스트 것이고 수명도 호스트가 정한다. 모듈은 받은 포인터를 `serializeState` 가 끝난 뒤에 들고 있지 않는다.
-     */
-    struct StateBufferSink
-    {
-        void* _pContext{ nullptr };                                  /**< @brief 호스트의 받는 쪽(예: 바이트 벡터). `allocate` 에 그대로 넘긴다. */
-        void* ( *allocate )(void* pContext, uint32 size){ nullptr }; /**< @brief @p size 바이트를 쓸 호스트 메모리를 돌려준다. 받지 못하면 nullptr. */
-    };
 
     // ------------------------------------------------------------------------------
     // 1) GameAPI — C ABI 함수 테이블
@@ -51,13 +41,23 @@ namespace sw
     /** 호스트 서브시스템 범위를 게임 모듈에 주입하거나 nullptr 로 해제합니다. */                   \
     X( void, registerService, ( const ISubsystemLocator* pService ) )                               \
     /** 게임 상태를 한 번 직렬화해 pSink 가 준 버퍼에 씁니다. 구현이 지원하는 범위만 복원됩니다. */ \
-    X( bool, serializeState, ( GameHandle game, const StateBufferSink* pSink ) )                    \
+    X( bool, serializeState, ( GameHandle game, const GameAPI::StateBufferSink* pSink ) )           \
     /** 버퍼에서 게임 상태를 복원합니다. */                                                         \
     X( bool, deserializeState, ( GameHandle game, const void* pInBuffer, uint32 size ) )
 
     /** @brief SWGame 이 exportGameAPI 로 채우고 App 이 부르는 함수 포인터 테이블입니다. */
     struct GameAPI
     {
+        /**
+         * @brief 호스트가 상태 바이트를 받는 버퍼 싱크입니다. 모듈은 직렬화를 한 번 돌려 크기가 정해진 뒤 `allocate` 를 한 번 부르고 거기에 씁니다(결과가 비면 부르지 않는다).
+         * @details 메모리는 호스트 것이고 수명도 호스트가 정한다. 모듈은 받은 포인터를 `serializeState` 가 끝난 뒤에 들고 있지 않는다.
+         */
+        struct StateBufferSink
+        {
+            void* _pContext{ nullptr };                                  /**< @brief 호스트의 받는 쪽(예: 바이트 벡터). `allocate` 에 그대로 넘긴다. */
+            void* ( *allocate )(void* pContext, uint32 size){ nullptr }; /**< @brief @p size 바이트를 쓸 호스트 메모리를 돌려준다. 받지 못하면 nullptr. */
+        };
+
         SW_GAME_API_ENTRIES( SW_MODULE_ABI_ENTRY_MEMBER )
     };
 

@@ -50,7 +50,7 @@ namespace
         /** @brief 보이는 바인딩에 한 프레임을 흘리고 발화 여부를 돌려줍니다. */
         static bool step( const InputTriggerEvaluator& rules, const ActionBinding& binding, InputBindingState& state, bool bDown, float32 deltaSeconds = kStep, int2 mousePosition = int2{} )
         {
-            InputBindingSample sample{};
+            InputTriggerEvaluator::BindingSample sample{};
             sample._mousePosition = mousePosition;
             sample._bDown         = bDown;
             sample._bPhysicalDown = bDown;
@@ -88,7 +88,7 @@ SW_TEST_CASE( InputTriggerRulesTest, HeldWhileBecomingLiveIsNotAPress )
     const InputTriggerEvaluator rules{ InputTestUtil::makeSettings() };
     const ActionBinding     binding = Util::makeBinding( ActionTrigger::Pressed );
     InputBindingState       state{};
-    InputBindingSample      hidden{};
+    InputTriggerEvaluator::BindingSample hidden{};
     hidden._bPhysicalDown = true; // 장치는 눌렸지만 레이어가 꺼져 게임에는 안 보인다
     rules.advance( binding, state, Util::kStep, hidden );
     SW_EXPECT_FALSE( state._bTriggered == SW_TRUE );

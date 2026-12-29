@@ -185,8 +185,8 @@ SW_TEST_CASE( AssetIndexTest, ReferenceTextReadsAndWritesOneWay )
     const expected<AssetReferenceTarget> byPath    = AssetIndex::readReferenceText( "engine/shaders/surface/toon.hlsl" );
     const expected<AssetReferenceTarget> unindexed = AssetIndex::readReferenceText( "game/hub" );
     const expected<AssetReferenceTarget> empty     = AssetIndex::readReferenceText( "" );
-    SW_EXPECT_TRUE( AssetIndex::readReferenceText( "guid:NOPE" ).error().type() == ErrorType::InvalidArgument );
-    SW_EXPECT_TRUE( AssetIndex::readReferenceText( "guid:0000000000000000000000000000dead" ).error().type() == ErrorType::NotFound );
+    SW_EXPECT_TRUE( AssetIndex::readReferenceText( "guid:NOPE" ).error().type() == Error::Type::InvalidArgument );
+    SW_EXPECT_TRUE( AssetIndex::readReferenceText( "guid:0000000000000000000000000000dead" ).error().type() == Error::Type::NotFound );
     const string indexedText   = AssetIndex::makeIndexedReferenceText( "engine/shaders/surface/toon.hlsl" );
     const string unindexedText = AssetIndex::makeIndexedReferenceText( "game/hub" );
 
@@ -233,11 +233,11 @@ SW_TEST_CASE( AssetIndexTest, ExpandReferenceTextsReplacesOnlyGUIDReferences )
     SW_EXPECT_EQUAL( string( "myguid:0000000000000000000000000000f00e" ), *tail );
     SW_EXPECT_TRUE( empty->empty() );
     SW_REQUIRE_TRUE( unknown.has_value() == false && broken.has_value() == false );
-    SW_EXPECT_TRUE( unknown.error().type() == ErrorType::NotFound );
-    SW_EXPECT_TRUE( broken.error().type() == ErrorType::InvalidArgument );
+    SW_EXPECT_TRUE( unknown.error().type() == Error::Type::NotFound );
+    SW_EXPECT_TRUE( broken.error().type() == Error::Type::InvalidArgument );
     SW_REQUIRE_TRUE( longer.has_value() == false && dotted.has_value() == false );
-    SW_EXPECT_TRUE( longer.error().type() == ErrorType::InvalidArgument );
-    SW_EXPECT_TRUE( dotted.error().type() == ErrorType::InvalidArgument );
+    SW_EXPECT_TRUE( longer.error().type() == Error::Type::InvalidArgument );
+    SW_EXPECT_TRUE( dotted.error().type() == Error::Type::InvalidArgument );
 }
 
 /**

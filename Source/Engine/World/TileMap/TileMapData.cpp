@@ -783,7 +783,7 @@ namespace sw
         if ( xml.empty() )
             return false;
         const string completeXML = toXML( AssetFieldWrite::WriteAll );
-        const bool   bOk         = AssetComposer::saveText( absPath, AssetSaveText::makeWithComplete( xml, completeXML ) );
+        const bool   bOk         = AssetComposer::saveText( absPath, AssetComposer::SaveText::makeWithComplete( xml, completeXML ) );
         if ( bOk )
             SW_LOG_INFO_ID( "TileMapXML.Saved", "Saved '%#' -> %#", _name, absPath.str() );
         return bOk;

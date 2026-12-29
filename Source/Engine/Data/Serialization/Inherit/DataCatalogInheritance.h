@@ -17,7 +17,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 
-
 namespace sw
 {
     struct DataInheritanceSchema;

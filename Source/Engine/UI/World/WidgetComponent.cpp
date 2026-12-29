@@ -401,7 +401,7 @@ namespace sw
         return placement;
     }
 
-    void WidgetComponent::makeGPUMarkerView( const WidgetMarkerView& view, const float2& viewportSize, CanvasMarkerView& outView )
+    void WidgetComponent::makeGPUMarkerView( const MarkerView& view, const float2& viewportSize, CanvasMarkerView& outView )
     {
         using Internal            = WidgetComponentInternal;
         outView                   = CanvasMarkerView{};
@@ -414,7 +414,7 @@ namespace sw
         outView._maxDistanceScale = Internal::kMaxDistanceScale;
     }
 
-    void WidgetComponent::updateScreenMarker( const UIViewport& viewport, WidgetMarkerView& inoutView )
+    void WidgetComponent::updateScreenMarker( const UIViewport& viewport, MarkerView& inoutView )
     {
         if ( _markerWidget == kInvalidWidgetID || viewport._physicalSize._y <= 0.0f )
             return;

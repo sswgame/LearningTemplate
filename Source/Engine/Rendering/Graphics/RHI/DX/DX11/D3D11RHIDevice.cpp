@@ -221,7 +221,7 @@ namespace sw
         _nativeContextSerial.fetch_add( 1u ); // 바깥 코드가 상수 버퍼 슬롯을 바꿨을 수 있다 — 렌더 스레드의 그림자가 다음 바인딩에서 버린다
     }
 
-    bool D3D11RHIDevice::ensureRootConstantCb( D3D11RecordingState& state, RHIBindPoint point )
+    bool D3D11RHIDevice::ensureRootConstantCb( RecordingState& state, RHIBindPoint point )
     {
         Microsoft::WRL::ComPtr<ID3D11Buffer>& buffer = state._arrRootConstantCb[static_cast<uint32>( point )];
         if ( buffer != nullptr )
@@ -690,7 +690,7 @@ namespace sw
             _bindless._texture.clear();
             _bindless._uav.clear();
         }
-        _recordingState = D3D11RecordingState{};
+        _recordingState = RecordingState{};
         _idleQuery.Reset();
         for ( Microsoft::WRL::ComPtr<ID3D11Query>& frameDoneQuery : _arrFrameDoneQuery )
         {

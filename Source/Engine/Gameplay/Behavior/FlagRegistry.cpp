@@ -16,7 +16,7 @@ namespace sw
     expected<DeclaredNameResult<FlagName>> FlagRegistry::declare( const hashed_string& name, FlagLifetime lifetime )
     {
         if ( name.empty() )
-            return unexpected( Error{ ErrorType::InvalidArgument, "a flag name is empty" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "a flag name is empty" } );
         return FlagNameTable::declare( name.view(), 0, static_cast<uint32>( lifetime ) ); // 플래그는 계층이 없어 늘 뿌리다
     }
 
@@ -39,7 +39,7 @@ namespace sw
         if ( flag.has_value() )
             return *flag;
         SW_LOG_ERROR_ID( "FlagRegistry.Undeclared", "%#: flag '%#' is not declared in the flag tables (*.flags.xml) - declare it there or fix the spelling", sourceName, name );
-        return unexpected( Error{ ErrorType::NotFound, "the flag is not declared", name } );
+        return unexpected( Error{ Error::Type::NotFound, "the flag is not declared", name } );
     }
 
     void FlagRegistry::collectAll( vector<FlagName>& outListFlag )

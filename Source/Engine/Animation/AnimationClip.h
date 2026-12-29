@@ -24,23 +24,23 @@ namespace sw
     class Skeleton;
 
     /**
-     * @struct AnimationClipCurveKey
-     * @brief 커브 키 하나(시각, 값)입니다.
-     */
-    struct AnimationClipCurveKey
-    {
-        float32 _time{ 0.0f };
-        float32 _value{ 0.0f };
-    };
-
-    /**
      * @struct AnimationClipCurve
      * @brief 이름 붙은 실수 커브입니다(머티리얼 값, 발 고정 가중치, 속도 같은 게임 값). 키 사이는 선형이고, 바깥은 끝 키의 값을 씁니다.
      */
     struct SW_API AnimationClipCurve
     {
-        hashed_string                 _name;
-        vector<AnimationClipCurveKey> _listKey; ///< 시각 오름차순입니다.
+        /**
+         * @struct Key
+         * @brief 커브 키 하나(시각, 값)입니다.
+         */
+        struct Key
+        {
+            float32 _time{ 0.0f };
+            float32 _value{ 0.0f };
+        };
+
+        hashed_string _name;
+        vector<Key>   _listKey; ///< 시각 오름차순입니다.
 
         /** @brief @p time 의 값입니다. 키가 없으면 0 입니다. */
         float32 evaluate( float32 time ) const;

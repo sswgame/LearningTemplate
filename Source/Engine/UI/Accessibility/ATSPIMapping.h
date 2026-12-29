@@ -14,12 +14,6 @@
 
 namespace sw
 {
-    /** @brief AT-SPI 상태 집합(`GetState` 의 `au` — 32 비트 낱말 둘, 상태 번호 n 은 낱말 n/32 의 비트 n%32)입니다. */
-    struct ATSPIStateSet
-    {
-        uint32 _word[2]{ 0, 0 };
-    };
-
     /** @brief AT-SPI 가 노드에 붙는 인터페이스 묶음입니다(`GetInterfaces`). 비트로 고른다. */
     ENUM( Flags )
     enum class ATSPIInterface : uint8
@@ -36,12 +30,18 @@ namespace sw
      */
     struct SW_API ATSPIMapping
     {
+        /** @brief AT-SPI 상태 집합(`GetState` 의 `au` — 32 비트 낱말 둘, 상태 번호 n 은 낱말 n/32 의 비트 n%32)입니다. */
+        struct StateSet
+        {
+            uint32 _word[2]{ 0, 0 };
+        };
+
         /** @brief `AtspiRole` 번호입니다(`None` 은 `ATSPI_ROLE_INVALID` 0). */
         [[nodiscard]] static uint32 getRole( AccessibleRole role );
         /** @brief 사람이 읽는 영문 역할 이름입니다(`GetRoleName`, AT-SPI 의 소문자 이름). */
         [[nodiscard]] static const utf8* getRoleName( AccessibleRole role );
         /** @brief `AccessibleState` 비트와 역할로 AT-SPI 상태 집합을 만듭니다. 접근성 트리에는 보이는 위젯만 들어오므로 VISIBLE · SHOWING 은 늘 켠다. */
-        [[nodiscard]] static ATSPIStateSet makeStateSet( AccessibleRole role, AccessibleState states );
+        [[nodiscard]] static StateSet makeStateSet( AccessibleRole role, AccessibleState states );
         /** @brief 역할이 노출하는 인터페이스(`ATSPIInterface` 비트)입니다. */
         [[nodiscard]] static ATSPIInterface getInterfaces( AccessibleRole role );
     };

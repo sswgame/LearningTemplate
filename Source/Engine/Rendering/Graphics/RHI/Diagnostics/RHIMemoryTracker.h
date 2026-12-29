@@ -81,20 +81,6 @@ namespace sw
         }
     };
 
-    /**
-     * @brief 살아 있는 GPU 자원 한 줄입니다(`RHIMemoryTracker::collectResources` 가 잠금 아래에서 복사한 값).
-     * @details 메모리 스냅숏의 GPU 자원 표 · 렌더링 디버그의 RT 목록이 같은 줄을 읽는다(언리얼 `rhi.DumpResourceMemory` · `ListTextures` 의 줄).
-     *          바이트는 추적기의 기준(`RHIMemorySizeBasis` — DX12 · Vulkan 은 할당 크기, DX11 · GL 은 서술로 계산한 크기)이다.
-     */
-    struct RHIMemoryResourceEntry
-    {
-        RHIMemoryKey   _key{};
-        RHIMemoryType  _type{ RHIMemoryType::Texture };
-        uint64         _bytes{ 0 }; ///< `kRHIMemoryUnknownBytes` 면 크기를 모른다
-        RHITextureInfo _shape{};    ///< 텍스처의 서술 값(`RHITextureInfo::fromDesc`). 버퍼 · 디바이스 객체는 비어 있다(크기 0 · 포맷 Unknown)
-        string         _label{};    ///< 디버그 이름(`IRHIDevice::setTextureDebugName`). 붙이지 않았으면 비어 있다
-    };
-
     /** @brief 추적기 항목 하나의 현재 값입니다. */
     struct RHIMemoryTypeStats
     {
@@ -186,6 +172,20 @@ namespace sw
     {
     public:
         /**
+         * @brief 살아 있는 GPU 자원 한 줄입니다(`RHIMemoryTracker::collectResources` 가 잠금 아래에서 복사한 값).
+         * @details 메모리 스냅숏의 GPU 자원 표 · 렌더링 디버그의 RT 목록이 같은 줄을 읽는다(언리얼 `rhi.DumpResourceMemory` · `ListTextures` 의 줄).
+         *          바이트는 추적기의 기준(`RHIMemorySizeBasis` — DX12 · Vulkan 은 할당 크기, DX11 · GL 은 서술로 계산한 크기)이다.
+         */
+        struct ResourceEntry
+        {
+            RHIMemoryKey   _key{};
+            RHIMemoryType  _type{ RHIMemoryType::Texture };
+            uint64         _bytes{ 0 }; ///< `kRHIMemoryUnknownBytes` 면 크기를 모른다
+            RHITextureInfo _shape{};    ///< 텍스처의 서술 값(`RHITextureInfo::fromDesc`). 버퍼 · 디바이스 객체는 비어 있다(크기 0 · 포맷 Unknown)
+            string         _label{};    ///< 디버그 이름(`IRHIDevice::setTextureDebugName`). 붙이지 않았으면 비어 있다
+        };
+
+        /**
          * @brief 서술로 텍스처의 논리 바이트를 계산합니다(밉 전부 × 면 수). 할당 크기를 물을 수 없는 백엔드(DX11, GL)가 씁니다.
          * @return 포맷의 크기를 모르면 `kRHIMemoryUnknownBytes` 입니다.
          */
@@ -216,7 +216,7 @@ namespace sw
         /** @brief 올라 있는 자원 @p key 에 디버그 이름 @p label 을 붙입니다(백엔드의 `setTextureDebugName`). 올라 있지 않은 키는 무시한다. */
         void setLabel( const RHIMemoryKey& key, string_view label );
         /** @brief 살아 있는 자원 전부를 @p outListEntry 에 복사합니다(비운 뒤 채운다). 잠금은 복사하는 동안만 잡는다 — 렌더 · 로더 스레드를 오래 막지 않는다. */
-        void collectResources( vector<RHIMemoryResourceEntry>& outListEntry ) const;
+        void collectResources( vector<ResourceEntry>& outListEntry ) const;
         /**
          * @brief 자원 하나를 추적기에서 내립니다. 백엔드가 자원을 실제로 해제하는 곳(GPU 지연 해제 콜백) 한 군데에서 부릅니다.
          * @details 올린 때의 종류와 바이트를 그대로 뺀다. 올라 있지 않은 키는 무시한다(추적기를 켜기 전에 만든 자원).

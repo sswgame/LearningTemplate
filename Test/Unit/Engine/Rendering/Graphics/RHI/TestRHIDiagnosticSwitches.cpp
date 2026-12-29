@@ -104,7 +104,7 @@ SW_TEST_CASE( RHIDiagnosticSwitchTest, MissingConfigValueIsAnError )
     parseDiagnosticCommandLine( commandLine, "-rhi-dred" );
     const expected<bool> result = RHIDiagnosticSwitchesTestAccess::resolveSwitch( RHIDiagnosticSwitch::None, CommandLine::getArgumentSpelling( CommandLineArgument::RHI_DRED ), &commandLine, RHIDiagnosticBuild::Debug );
     SW_EXPECT_FALSE( result.has_value() );
-    SW_EXPECT_TRUE( result.error().type() == ErrorType::InvalidArgument );
+    SW_EXPECT_TRUE( result.error().type() == Error::Type::InvalidArgument );
     SW_EXPECT_TRUE( result.error().detail() == "rhi-dred" );
 }
 

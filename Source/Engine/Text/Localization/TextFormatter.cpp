@@ -272,11 +272,11 @@ namespace sw
             /** @brief plural · selectordinal · select 의 분기들을 훑고, Format 이면 맞는 분기 하나만 씁니다. */
             bool parseChoices( uint32 depth, string_view name, TextChoiceType type, size_t openPosition, bool bEmit, string& outText )
             {
-                const bool          bPlural   = type != TextChoiceType::Select;
-                const bool          bOrdinal  = type == TextChoiceType::Ordinal;
-                const bool          bFormat   = _mode == TextParseMode::Format && bEmit;
-                const bool          bRebuild  = _mode == TextParseMode::Rebuild && bEmit;
-                const TextArgument* pArgument = ( bFormat && _pArguments != nullptr ) ? _pArguments->findArgument( name ) : nullptr;
+                const bool                        bPlural   = type != TextChoiceType::Select;
+                const bool                        bOrdinal  = type == TextChoiceType::Ordinal;
+                const bool                        bFormat   = _mode == TextParseMode::Format && bEmit;
+                const bool                        bRebuild  = _mode == TextParseMode::Rebuild && bEmit;
+                const TextArgumentList::Argument* pArgument = ( bFormat && _pArguments != nullptr ) ? _pArguments->findArgument( name ) : nullptr;
                 if ( bFormat && pArgument == nullptr )
                     recordArgumentError( "missing argument '%#'", name );
 
@@ -366,7 +366,7 @@ namespace sw
             }
 
             /** @brief 쓸 분기의 번호입니다. 복수형은 `=N`, 범주, other 순서이고 select 는 값, other 순서입니다. 인자가 맞지 않으면 other 입니다. */
-            size_t chooseBranch( const TextArgument& argument, TextChoiceType type, float64 offset, const vector<string>& listSelector, float64& outValue )
+            size_t chooseBranch( const TextArgumentList::Argument& argument, TextChoiceType type, float64 offset, const vector<string>& listSelector, float64& outValue )
             {
                 string wanted;
                 if ( type != TextChoiceType::Select )
@@ -417,20 +417,20 @@ namespace sw
             }
 
             /** @brief 복수형 범주 키워드입니다(offset 을 뺀 값으로 고른다). */
-            string selectPluralCategory( const TextArgument& argument, bool bOrdinal, float64 offset, float64 value ) const
+            string selectPluralCategory( const TextArgumentList::Argument& argument, bool bOrdinal, float64 offset, float64 value ) const
             {
                 const float64 shown = value - offset;
                 // 무한대 · NaN 에는 범주가 없다(ICU `PluralRules::select` 도 other 다).
                 if ( _pCulture == nullptr || MathUtil::isFinite( shown ) == false )
                     return "other";
-                const optional<int64> shownInteger = computeShownInteger( argument, offset );
-                const PluralOperands  operands     = shownInteger.has_value() ? PluralOperands::makeInteger( shownInteger.value() )
-                                                                              : PluralOperands::makeDecimal( shown, CultureInfo::countVisibleFraction( shown, argument._minFraction, argument._maxFraction ) );
-                const PluralCategory  category     = bOrdinal ? _pCulture->selectOrdinal( operands ) : _pCulture->selectPlural( operands );
+                const optional<int64>             shownInteger = computeShownInteger( argument, offset );
+                const CultureInfo::PluralOperands operands     = shownInteger.has_value() ? CultureInfo::PluralOperands::makeInteger( shownInteger.value() )
+                                                                                          : CultureInfo::PluralOperands::makeDecimal( shown, CultureInfo::countVisibleFraction( shown, argument._minFraction, argument._maxFraction ) );
+                const PluralCategory              category     = bOrdinal ? _pCulture->selectOrdinal( operands ) : _pCulture->selectPlural( operands );
                 return CultureInfo::getPluralKeyword( category );
             }
 
-            string formatPluralNumber( const TextArgument& argument, float64 offset, float64 shownValue ) const
+            string formatPluralNumber( const TextArgumentList::Argument& argument, float64 offset, float64 shownValue ) const
             {
                 if ( _pCulture == nullptr )
                     return {};
@@ -445,9 +445,9 @@ namespace sw
              * @details float64 로 빼면 2^53 위 자리가 반올림되어 `#` 이 다른 수를 쓴다. offset 은 번역 글의 실수(`offset:1e30`)라 범위 밖 실수를 int64 로 바꾸면 정의되지 않은 동작이다.
              *          없음이면 소수 길(float64)로 간다(ICU 도 offset 을 정수로 다룬다).
              */
-            static optional<int64> computeShownInteger( const TextArgument& argument, float64 offset )
+            static optional<int64> computeShownInteger( const TextArgumentList::Argument& argument, float64 offset )
             {
-                const bool bIntegerOffset = PluralOperands::canMakeInteger( offset ) && MathUtil::floor( offset ) == offset;
+                const bool bIntegerOffset = CultureInfo::PluralOperands::canMakeInteger( offset ) && MathUtil::floor( offset ) == offset;
                 if ( argument._type != TextArgumentType::Integer || bIntegerOffset == false )
                     return nullopt;
                 const int64 offsetInteger = static_cast<int64>( offset );
@@ -460,7 +460,7 @@ namespace sw
 
             void appendSimpleArgument( string_view name, string& outText )
             {
-                const TextArgument* pArgument = _pArguments != nullptr ? _pArguments->findArgument( name ) : nullptr;
+                const TextArgumentList::Argument* pArgument = _pArguments != nullptr ? _pArguments->findArgument( name ) : nullptr;
                 if ( pArgument == nullptr )
                 {
                     recordArgumentError( "missing argument '%#'", name );
@@ -494,7 +494,7 @@ namespace sw
 
             void appendTypedArgument( string_view name, string_view type, string_view style, string& outText )
             {
-                const TextArgument* pArgument = _pArguments != nullptr ? _pArguments->findArgument( name ) : nullptr;
+                const TextArgumentList::Argument* pArgument = _pArguments != nullptr ? _pArguments->findArgument( name ) : nullptr;
                 if ( pArgument == nullptr )
                 {
                     recordArgumentError( "missing argument '%#'", name );
@@ -555,40 +555,40 @@ namespace sw
         };
     } // namespace
 
-    TextArgument& TextArgumentList::getOrCreateArgument( string_view name )
+    TextArgumentList::Argument& TextArgumentList::getOrCreateArgument( string_view name )
     {
-        TextArgument* pFound = VectorUtil::findBy<&TextArgument::_name>( _listArgument, name );
+        Argument* pFound = VectorUtil::findBy<&Argument::_name>( _listArgument, name );
         if ( pFound != nullptr )
             return *pFound;
-        TextArgument& added = _listArgument.emplace_back();
-        added._name         = string( name );
+        Argument& added = _listArgument.emplace_back();
+        added._name     = string( name );
         return added;
     }
 
     TextArgumentList& TextArgumentList::addText( string_view name, string_view value )
     {
-        TextArgument& argument = getOrCreateArgument( name );
-        argument._type         = TextArgumentType::Text;
-        argument._text         = string( value );
+        Argument& argument = getOrCreateArgument( name );
+        argument._type     = TextArgumentType::Text;
+        argument._text     = string( value );
         return *this;
     }
 
     TextArgumentList& TextArgumentList::addInteger( string_view name, int64 value )
     {
-        TextArgument& argument = getOrCreateArgument( name );
-        argument._type         = TextArgumentType::Integer;
-        argument._integer      = value;
-        argument._text         = to_string( value );
+        Argument& argument = getOrCreateArgument( name );
+        argument._type     = TextArgumentType::Integer;
+        argument._integer  = value;
+        argument._text     = to_string( value );
         return *this;
     }
 
     TextArgumentList& TextArgumentList::addDecimal( string_view name, float64 value )
     {
-        TextArgument& argument = getOrCreateArgument( name );
-        argument._type         = TextArgumentType::Decimal;
-        argument._decimal      = value;
-        argument._minFraction  = 0;
-        argument._maxFraction  = 3;
+        Argument& argument    = getOrCreateArgument( name );
+        argument._type        = TextArgumentType::Decimal;
+        argument._decimal     = value;
+        argument._minFraction = 0;
+        argument._maxFraction = 3;
         return *this;
     }
 
@@ -596,18 +596,18 @@ namespace sw
     {
         (void)addDecimal( name, value );
         // 자리 수는 uint8 칸이다. 그냥 줄이면 256 자리가 0 자리로 돈다. 칸의 끝 값에 붙인다.
-        const uint8   digits   = static_cast<uint8>( MathUtil::min( fractionDigits, static_cast<uint32>( std::numeric_limits<uint8>::max() ) ) );
-        TextArgument& argument = getOrCreateArgument( name );
-        argument._minFraction  = digits;
-        argument._maxFraction  = digits;
+        const uint8 digits    = static_cast<uint8>( MathUtil::min( fractionDigits, static_cast<uint32>( std::numeric_limits<uint8>::max() ) ) );
+        Argument&   argument  = getOrCreateArgument( name );
+        argument._minFraction = digits;
+        argument._maxFraction = digits;
         return *this;
     }
 
     TextArgumentList& TextArgumentList::addDateTime( string_view name, const TextDateTime& value )
     {
-        TextArgument& argument = getOrCreateArgument( name );
-        argument._type         = TextArgumentType::DateTime;
-        argument._dateTime     = value;
+        Argument& argument = getOrCreateArgument( name );
+        argument._type     = TextArgumentType::DateTime;
+        argument._dateTime = value;
         return *this;
     }
 
@@ -616,9 +616,9 @@ namespace sw
         return addDateTime( name, TimeZoneInfo::convertUnixMilliseconds( unixMilliseconds, zone ) );
     }
 
-    const TextArgument* TextArgumentList::findArgument( string_view name ) const
+    const TextArgumentList::Argument* TextArgumentList::findArgument( string_view name ) const
     {
-        return VectorUtil::findBy<&TextArgument::_name>( _listArgument, name );
+        return VectorUtil::findBy<&Argument::_name>( _listArgument, name );
     }
 
     expected<void> TextFormatter::format( string_view pattern, const TextArgumentList& arguments, const CultureInfo& culture, string& outText )
@@ -631,7 +631,7 @@ namespace sw
             outText = string( pattern ); // 구문이 틀린 번역은 원문 그대로 쓴다. 반쯤 해석된 텍스트보다 낫다
         if ( bParsed && traversal.getError().empty() )
             return {};
-        return unexpected( Error{ ErrorType::InvalidArgument, "the text pattern cannot be formatted", traversal.getError() } );
+        return unexpected( Error{ Error::Type::InvalidArgument, "the text pattern cannot be formatted", traversal.getError() } );
     }
 
     expected<void> TextFormatter::validatePattern( string_view pattern )
@@ -640,7 +640,7 @@ namespace sw
         TextFormatParser traversal( pattern, TextParseMode::Validate );
         if ( traversal.visit( ignored ) )
             return {};
-        return unexpected( Error{ ErrorType::InvalidArgument, "the text pattern is not valid", traversal.getError() } );
+        return unexpected( Error{ Error::Type::InvalidArgument, "the text pattern is not valid", traversal.getError() } );
     }
 
     void TextFormatter::collectArgumentNames( string_view pattern, vector<string>& outListName )

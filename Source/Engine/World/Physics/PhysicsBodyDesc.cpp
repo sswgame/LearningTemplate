@@ -42,7 +42,7 @@ namespace sw
             }
 
             /** @brief 바퀴 값이 백엔드가 받는 범위인지입니다. 조향 한계는 음수도 뜻이 있다(뒷바퀴 역위상 조향). */
-            static bool isWheelValid( const PhysicsWheelDesc& wheel )
+            static bool isWheelValid( const PhysicsWheeledVehicleDesc::WheelDesc& wheel )
             {
                 const bool bSize       = isNonNegative( wheel._radius ) && wheel._radius > 0.0f && isNonNegative( wheel._width ) && wheel._width > 0.0f;
                 const bool bSuspension = isNonNegative( wheel._suspensionMinLength ) && isNonNegative( wheel._suspensionMaxLength ) &&
@@ -75,7 +75,7 @@ namespace sw
                     float32 weightSum = 0.0f;
                     for ( uint32 weightIndex = 0; weightIndex < skinned._weightCount; ++weightIndex )
                     {
-                        const PhysicsSoftBodySkinWeight& weight = skinned._arrWeight[weightIndex];
+                        const PhysicsSoftBodySkinnedVertex::SkinWeight& weight = skinned._arrWeight[weightIndex];
                         if ( desc._listInverseBind.size() <= weight._jointIndex || isNonNegative( weight._weight ) == false )
                         {
                             SW_LOG_ERROR_ID( "PhysicsScene.SoftBodySkinnedVertex2", "Soft body skinned vertex %# names joint %# of %#", skinned._vertex, weight._jointIndex, desc._listInverseBind.size() );

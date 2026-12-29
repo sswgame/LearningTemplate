@@ -168,7 +168,7 @@ SW_TEST_CASE( PackReaderTest, ReadsEntriesAndHeader )
     SW_EXPECT_EQUAL( size_t{ 5 }, bytes.size() );
     SW_EXPECT_FALSE( reader.readFile( "maps/nope.xml", ByteRange::whole(), bytes ) );
 
-    PackFileEntry entry;
+    PackReader::FileEntry entry;
     SW_REQUIRE_TRUE( reader.tryGetFileEntry( "top.txt", entry ) );
     SW_EXPECT_TRUE( entry._relativePath == "top.txt" );
 
@@ -667,7 +667,7 @@ SW_TEST_CASE( PackReaderTest, StoredEntryRangeReadReturnsTheSameSpan )
 
     PackReader reader;
     SW_REQUIRE_TRUE( reader.open( DiskContentFileSource{}, packPath ) );
-    PackFileEntry entry;
+    PackReader::FileEntry entry;
     SW_REQUIRE_TRUE( reader.tryGetFileEntry( storedPath, entry ) );
     SW_EXPECT_TRUE( entry._storage == PackEntryStorage::Stored );
     SW_EXPECT_EQUAL( entry._uncompressedSize, entry._compressedSize ); // 압축하지 않았다

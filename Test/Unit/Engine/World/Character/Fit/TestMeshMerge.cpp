@@ -87,12 +87,12 @@ SW_TEST_CASE( MeshMergeTest, SectionedPartsMergeOnlyThePickedSections )
     vector<MeshMergePart> listPart( 2 );
     listPart[0]._name  = hashed_string( "Body" );
     listPart[0]._pMesh = body.get();
-    listPart[0]._listSection.push_back( MeshMergeSectionSelection{ hashed_string( "s2" ), hashed_string( "s2" ), hashed_string( "m2" ) } );
-    listPart[0]._listSection.push_back( MeshMergeSectionSelection{ hashed_string( "s0" ), hashed_string( "s0" ), hashed_string( "m0" ) } );
+    listPart[0]._listSection.push_back( MeshMergePart::SectionSelection{ hashed_string( "s2" ), hashed_string( "s2" ), hashed_string( "m2" ) } );
+    listPart[0]._listSection.push_back( MeshMergePart::SectionSelection{ hashed_string( "s0" ), hashed_string( "s0" ), hashed_string( "m0" ) } );
     listPart[1]._name  = hashed_string( "Outfit.Body" );
     listPart[1]._pMesh = outfit.get();
 
-    const expected<MeshMergeResult> result = CharacterMeshUtil::mergeMeshes( listPart, nullptr );
+    const expected<CharacterMeshUtil::MergeResult> result = CharacterMeshUtil::mergeMeshes( listPart, nullptr );
     SW_REQUIRE_TRUE( result.has_value() );
     const Mesh& merged = *result->_mesh;
     // 구간은 고른 순서(s2 · s0) 뒤에 옷이고, 고르지 않은 s1 의 정점 넷은 빠졌다.
@@ -110,12 +110,12 @@ SW_TEST_CASE( MeshMergeTest, SectionedPartsMergeOnlyThePickedSections )
 
     // 고른 구간이 메시에 없으면 · 훅 없이 조각 이름이 겹치면 까닭과 함께 거절한다.
     listPart[0]._listSection[1]._source     = hashed_string( "missing" );
-    const expected<MeshMergeResult> missing = CharacterMeshUtil::mergeMeshes( listPart, nullptr );
+    const expected<CharacterMeshUtil::MergeResult> missing = CharacterMeshUtil::mergeMeshes( listPart, nullptr );
     SW_REQUIRE_FALSE( missing.has_value() );
     SW_EXPECT_TRUE( missing.error().detail().find( "missing" ) != string_view::npos || missing.error().message().find( "missing" ) != string_view::npos );
     listPart[0]._listSection[1]._source   = hashed_string( "s0" );
     listPart[0]._listSection[1]._name     = hashed_string( "s2" );
-    const expected<MeshMergeResult> twice = CharacterMeshUtil::mergeMeshes( listPart, nullptr );
+    const expected<CharacterMeshUtil::MergeResult> twice = CharacterMeshUtil::mergeMeshes( listPart, nullptr );
     SW_REQUIRE_FALSE( twice.has_value() );
     SW_EXPECT_TRUE( twice.error().message().find( "used twice" ) != string_view::npos || twice.error().detail().find( "used twice" ) != string_view::npos );
 }
@@ -139,7 +139,7 @@ SW_TEST_CASE( MeshMergeTest, PartsWithAnotherBindPoseMoveToTheFirstPose )
     listPart[1]._name  = hashed_string( "Outfit.Body" );
     listPart[1]._pMesh = outfit.get();
 
-    const expected<MeshMergeResult> result = CharacterMeshUtil::mergeMeshes( listPart, nullptr );
+    const expected<CharacterMeshUtil::MergeResult> result = CharacterMeshUtil::mergeMeshes( listPart, nullptr );
     SW_REQUIRE_TRUE( result.has_value() );
     SW_EXPECT_TRUE( MeshSkinBindingTestAccess::matches( result->_mesh->getSkinBinding(), body->getSkinBinding() ) );
     const vector<MeshVertex>& listVertex = result->_mesh->getCPUView().getVertices();
@@ -168,7 +168,7 @@ SW_TEST_CASE( MeshMergeTest, RefusesMixingSkinnedAndUnskinnedParts )
     SW_EXPECT_FALSE( CharacterMeshUtil::mergeMeshes( listPart, nullptr ).has_value() );
 
     listPart[1]._socketBone                = 2u;
-    const expected<MeshMergeResult> result = CharacterMeshUtil::mergeMeshes( listPart, nullptr );
+    const expected<CharacterMeshUtil::MergeResult> result = CharacterMeshUtil::mergeMeshes( listPart, nullptr );
     SW_REQUIRE_TRUE( result.has_value() );
     const Mesh& merged = *result->_mesh;
     SW_REQUIRE_EQUAL( 8u, merged.getVertexCount() );
@@ -213,7 +213,7 @@ SW_TEST_CASE( MeshMergeTest, SocketPartMovesToRestAndExtractsBackToPartSpace )
     listPart[1]._socketBone    = 3u;
     listPart[1]._restTransform = rest;
 
-    const expected<MeshMergeResult> result = CharacterMeshUtil::mergeMeshes( listPart, nullptr );
+    const expected<CharacterMeshUtil::MergeResult> result = CharacterMeshUtil::mergeMeshes( listPart, nullptr );
     SW_REQUIRE_TRUE( result.has_value() );
     const vector<MeshVertex>& listMerged = result->_mesh->getCPUView().getVertices();
     const vector<MeshVertex>& listProp   = prop->getCPUView().getVertices();
@@ -255,7 +255,7 @@ SW_TEST_CASE( MeshMergeTest, SocketPartMovesToRestAndExtractsBackToPartSpace )
 
     const expected<shared_ptr<Mesh>> missing = result->extractPart( hashed_string( "Sheath" ) );
     SW_REQUIRE_FALSE( missing.has_value() );
-    SW_EXPECT_TRUE( missing.error().type() == ErrorType::NotFound );
+    SW_EXPECT_TRUE( missing.error().type() == Error::Type::NotFound );
 }
 
 /**
@@ -290,7 +290,7 @@ SW_TEST_CASE( MeshMergeTest, BakedPartDropsHiddenTrianglesAndAddsFitDeltasBefore
     listPart[0]._pMesh = body.get();
     listPart[1]._name  = hashed_string( "Outfit.Body" );
     listPart[1]._pMesh = baked.get();
-    const expected<MeshMergeResult> result = CharacterMeshUtil::mergeMeshes( listPart, nullptr );
+    const expected<CharacterMeshUtil::MergeResult> result = CharacterMeshUtil::mergeMeshes( listPart, nullptr );
     SW_REQUIRE_TRUE( result.has_value() );
     SW_EXPECT_EQUAL( 8u, result->_mesh->getVertexCount() );
     SW_EXPECT_EQUAL( 12u, result->_mesh->getIndexCount() );
@@ -307,9 +307,15 @@ SW_TEST_CASE( MeshMergeTest, MorphedWeldedGeometryMatchesWeldThenApply )
     const shared_ptr<Mesh> mesh = Internal::makeQuads( 1u, false );
     vector<MeshMorphTarget> listTarget( 2 );
     listTarget[0]._name = hashed_string( "Belly" );
-    listTarget[0]._listDelta.push_back( MeshMorphDelta{ 1u, float3{ 0.0f, 0.0f, 2.0f }, float3{ 0.0f, 0.5f, 0.0f } } );
+    listTarget[0]._listDelta.push_back( MeshMorphTarget::Delta{
+        1u, float3{0.0f, 0.0f, 2.0f},
+        float3{0.0f, 0.5f, 0.0f}
+    } );
     listTarget[1]._name = hashed_string( "Chest" );
-    listTarget[1]._listDelta.push_back( MeshMorphDelta{ 2u, float3{ 0.0f, 0.0f, 5.0f }, float3{} } );
+    listTarget[1]._listDelta.push_back( MeshMorphTarget::Delta{
+        2u, float3{ 0.0f, 0.0f, 5.0f },
+        float3{}
+    } );
     SW_REQUIRE_TRUE( mesh->setMorphTargets( std::move( listTarget ) ) );
     vector<RigNamedWeight> listWeight( 2 );
     listWeight[0] = RigNamedWeight{ hashed_string( "Belly" ), 0.5f };

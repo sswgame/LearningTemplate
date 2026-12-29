@@ -43,49 +43,36 @@ namespace sw
     };
 
     /**
-     * @struct ShaderEngineCbMember
-     * @brief 엔진 CB 멤버 하나를 채우는 데 필요한 정보입니다. 드로우 전에 미리 계산해 둡니다.
-     * @details 멤버 이름의 `hashed_string`(전역 intern 테이블 조회)과 bindless 번호 칸 대조(`shaderslot::BindlessIndexField::tryParse`)는
-     *          레이아웃에만 달린 값이라 드로우마다 하지 않고 PSO 마다 한 번 계산합니다.
-     */
-    struct ShaderEngineCbMember
-    {
-        hashed_string                    _valueKey;         ///< EngineConstantValues 조회 키(= 멤버 이름)
-        optional<EngineTextureRole>      _autoIndexTexture; ///< 번호 칸이 엔진 텍스처의 것이면 그 역할이다(값이 없을 때 레지스트리에서 역할로 찾는다)
-        optional<EngineStructuredBuffer> _autoIndexBuffer;  ///< 번호 칸이 엔진 구조 버퍼의 것이면 그 열거자다(레지스트리를 열거자로 찾는다). 둘 다 없으면 번호 칸이 아니다
-        uint32                           _offset{ 0 };
-        uint32                           _size{ 0 };
-
-        /** @brief 값이 없을 때 바인더가 레지스트리에서 번호를 채우는 칸이면 true 입니다. */
-        bool isAutoIndex() const { return _autoIndexTexture.has_value() || _autoIndexBuffer.has_value(); }
-    };
-
-    /**
      * @struct ShaderEngineCbPlan
      * @brief 엔진 상수 버퍼 하나(PassCB · ViewCB · FrameCB)를 채우는 계획입니다. 셰이더가 그 버퍼를 읽지 않으면 비어 있습니다.
      */
     struct ShaderEngineCbPlan
     {
-        vector<ShaderEngineCbMember> _listMember;
-        uint32                       _size{ 0 };                    ///< 버퍼 바이트(선언 크기와 멤버 끝 중 큰 쪽)
-        uint64                       _layoutHash{ 0 };              ///< 멤버 키 · 오프셋 · 크기의 해시. 같으면 같은 값에서 같은 바이트가 나온다
-        bool                         _bReadsMaterialIndex{ false }; ///< 머티리얼 버퍼의 번호 칸이 있다(`FrameResourceRegistry::getNonMaterialVersion`)
-        bool                         _bHasIndexField{ false };      ///< bindless 번호 칸이 하나라도 있다 — 바이트가 값뿐 아니라 패스의 레지스트리에도 달렸다(뷰 · 프레임 버퍼에는 없다)
+        /**
+         * @struct Member
+         * @brief 엔진 CB 멤버 하나를 채우는 데 필요한 정보입니다. 드로우 전에 미리 계산해 둡니다.
+         * @details 멤버 이름의 `hashed_string`(전역 intern 테이블 조회)과 bindless 번호 칸 대조(`shaderslot::BindlessIndexField::tryParse`)는
+         *          레이아웃에만 달린 값이라 드로우마다 하지 않고 PSO 마다 한 번 계산합니다.
+         */
+        struct Member
+        {
+            hashed_string                    _valueKey;         ///< EngineConstantValues 조회 키(= 멤버 이름)
+            optional<EngineTextureRole>      _autoIndexTexture; ///< 번호 칸이 엔진 텍스처의 것이면 그 역할이다(값이 없을 때 레지스트리에서 역할로 찾는다)
+            optional<EngineStructuredBuffer> _autoIndexBuffer;  ///< 번호 칸이 엔진 구조 버퍼의 것이면 그 열거자다(레지스트리를 열거자로 찾는다). 둘 다 없으면 번호 칸이 아니다
+            uint32                           _offset{ 0 };
+            uint32                           _size{ 0 };
+
+            /** @brief 값이 없을 때 바인더가 레지스트리에서 번호를 채우는 칸이면 true 입니다. */
+            bool isAutoIndex() const { return _autoIndexTexture.has_value() || _autoIndexBuffer.has_value(); }
+        };
+
+        vector<Member> _listMember;
+        uint32         _size{ 0 };                    ///< 버퍼 바이트(선언 크기와 멤버 끝 중 큰 쪽)
+        uint64         _layoutHash{ 0 };              ///< 멤버 키 · 오프셋 · 크기의 해시. 같으면 같은 값에서 같은 바이트가 나온다
+        bool           _bReadsMaterialIndex{ false }; ///< 머티리얼 버퍼의 번호 칸이 있다(`FrameResourceRegistry::getNonMaterialVersion`)
+        bool           _bHasIndexField{ false };      ///< bindless 번호 칸이 하나라도 있다 — 바이트가 값뿐 아니라 패스의 레지스트리에도 달렸다(뷰 · 프레임 버퍼에는 없다)
 
         bool isEmpty() const { return _size == 0; }
-    };
-
-    /**
-     * @struct ShaderResourceBindOp
-     * @brief 셰이더가 선언한 엔진 구조 버퍼(`shaderslot::kArrEngineStructuredBufferName`) 슬롯 하나를 프레임 레지스트리의 버퍼로 거는 정보입니다. 레이아웃을 만들 때 계산해 둡니다.
-     * @details 레지스트리에 버퍼를 등록하는 쪽은 엔진 구조 버퍼뿐이라 그 밖의 선언(컴퓨트 매개변수 · 패스 전용 버퍼 · 텍스처)은 여기 들지 않는다.
-     */
-    struct ShaderResourceBindOp
-    {
-        hashed_string          _lookupKey; ///< 진단 이름(셰이더 선언 이름 그대로, `shaderslot::kArrEngineStructuredBufferName`)
-        EngineStructuredBuffer _buffer{};  ///< 레지스트리에서 찾을 엔진 구조 버퍼
-        uint32                 _registerIndex{ 0 };
-        uint32                 _elementStride{ 0 }; ///< 셰이더 원소 크기(`ShaderBindingSlot::_elementStride`, 모르면 0)
     };
 
     /**
@@ -95,6 +82,19 @@ namespace sw
     class SW_API ShaderBindingLayout
     {
     public:
+        /**
+         * @struct ResourceBindOp
+         * @brief 셰이더가 선언한 엔진 구조 버퍼(`shaderslot::kArrEngineStructuredBufferName`) 슬롯 하나를 프레임 레지스트리의 버퍼로 거는 정보입니다. 레이아웃을 만들 때 계산해 둡니다.
+         * @details 레지스트리에 버퍼를 등록하는 쪽은 엔진 구조 버퍼뿐이라 그 밖의 선언(컴퓨트 매개변수 · 패스 전용 버퍼 · 텍스처)은 여기 들지 않는다.
+         */
+        struct ResourceBindOp
+        {
+            hashed_string          _lookupKey; ///< 진단 이름(셰이더 선언 이름 그대로, `shaderslot::kArrEngineStructuredBufferName`)
+            EngineStructuredBuffer _buffer{};  ///< 레지스트리에서 찾을 엔진 구조 버퍼
+            uint32                 _registerIndex{ 0 };
+            uint32                 _elementStride{ 0 }; ///< 셰이더 원소 크기(`ShaderBindingSlot::_elementStride`, 모르면 0)
+        };
+
         /** @brief 스테이지별 리플렉션 데이터를 합쳐 레이아웃을 만듭니다. */
         static ShaderBindingLayout make( const vector<pair<ShaderStage, const ShaderReflectionData*>>& listStageReflection );
 
@@ -132,7 +132,7 @@ namespace sw
          */
         [[nodiscard]] bool canReadMaterialDataPackedFor( const ShaderBindingLayout& packed ) const;
         /** @brief 엔진 구조 버퍼 슬롯의 바인딩 목록입니다. */
-        const vector<ShaderResourceBindOp>& getResourceBindOps() const { return _listResourceBindOp; }
+        const vector<ResourceBindOp>& getResourceBindOps() const { return _listResourceBindOp; }
 
     private:
         friend struct ShaderBindingLayoutTestAccess; ///< 테스트만 비공개 멤버를 본다
@@ -150,7 +150,7 @@ namespace sw
         EnumArray<EngineConstantBuffer, ShaderEngineCbPlan> _arrEngineCbPlan;
         uint8                                               _bUsesMaterialCb{ SW_FALSE };
         uint8                                               _bUsesMaterialData{ SW_FALSE };
-        vector<ShaderResourceBindOp>                        _listResourceBindOp;
+        vector<ResourceBindOp>                              _listResourceBindOp;
         IdentityToken                                       _identity{ IdentityToken::make() }; ///< 만들 때 한 번 받는다(사본은 같은 내용이라 나눠 든다)
     };
 } // namespace sw

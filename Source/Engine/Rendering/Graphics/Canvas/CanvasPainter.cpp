@@ -193,9 +193,9 @@ namespace sw
         }
     }
 
-    bool CanvasPainter::drawGlyph( const float2& origin, FontFaceID face, uint32 glyphIndex, const CanvasGlyphStyle& style, GlyphCache& glyphCache, uint64 frameIndex )
+    bool CanvasPainter::drawGlyph( const float2& origin, FontFaceID face, uint32 glyphIndex, const GlyphStyle& style, GlyphCache& glyphCache, uint64 frameIndex )
     {
-        const GlyphLookup lookup = _bGlyphLookupOnly == SW_TRUE ? glyphCache.findGlyph( face, glyphIndex ) : glyphCache.getOrCreateGlyph( face, glyphIndex, frameIndex );
+        const GlyphCache::Lookup lookup = _bGlyphLookupOnly == SW_TRUE ? glyphCache.findGlyph( face, glyphIndex ) : glyphCache.getOrCreateGlyph( face, glyphIndex, frameIndex );
         if ( lookup._status == GlyphLookupStatus::Deferred )
             ++_deferredGlyphCount;
         const CachedGlyph* pGlyph            = lookup._pGlyph;
@@ -344,10 +344,10 @@ namespace sw
         const bool bSameScissor = _pDrawList->_listBatch.empty() == false && _pDrawList->_listBatch.back().hasSameScissor( scissor );
         if ( bSameScissor == false )
         {
-            CanvasBatch& batch = _pDrawList->_listBatch.emplace_back();
-            batch._firstQuad   = static_cast<uint32>( _pDrawList->_listQuad.size() );
-            batch._scissor     = scissor.value_or( RHILogicalRect{} );
-            batch._bScissor    = scissor.has_value() ? SW_TRUE : SW_FALSE;
+            CanvasDrawList::Batch& batch = _pDrawList->_listBatch.emplace_back();
+            batch._firstQuad             = static_cast<uint32>( _pDrawList->_listQuad.size() );
+            batch._scissor               = scissor.value_or( RHILogicalRect{} );
+            batch._bScissor              = scissor.has_value() ? SW_TRUE : SW_FALSE;
         }
         quad._textureSlot = selectBatch( pTexture ).value_or( CanvasQuad::kNoTextureSlot );
         quad._anchor      = _anchor;
@@ -365,13 +365,13 @@ namespace sw
             return slot;
 
         // 텍스처 자리가 찼다 — 같은 가위로 새 일괄을 연다.
-        CanvasBatch& next   = _pDrawList->_listBatch.emplace_back();
-        CanvasBatch& prior  = _pDrawList->_listBatch[_pDrawList->_listBatch.size() - 2];
-        next._firstQuad     = static_cast<uint32>( _pDrawList->_listQuad.size() );
-        next._scissor       = prior._scissor;
-        next._bScissor      = prior._bScissor;
-        next._arrTexture[0] = *pTexture;
-        next._textureCount  = 1;
+        CanvasDrawList::Batch& next  = _pDrawList->_listBatch.emplace_back();
+        CanvasDrawList::Batch& prior = _pDrawList->_listBatch[_pDrawList->_listBatch.size() - 2];
+        next._firstQuad              = static_cast<uint32>( _pDrawList->_listQuad.size() );
+        next._scissor                = prior._scissor;
+        next._bScissor               = prior._bScissor;
+        next._arrTexture[0]          = *pTexture;
+        next._textureCount           = 1;
         return 0;
     }
 
@@ -405,10 +405,10 @@ namespace sw
         outQuad._axis                    = float4{ transform._axisX._x, transform._axisX._y, transform._axisY._x, transform._axisY._y };
     }
 
-    void CanvasPainter::drawTextLine( CanvasPainter& painter, FontSubsystem& fontService, string_view text, const float2& origin, const CanvasGlyphStyle& style, uint64 frameIndex )
+    void CanvasPainter::drawTextLine( CanvasPainter& painter, FontSubsystem& fontService, string_view text, const float2& origin, const GlyphStyle& style, uint64 frameIndex )
     {
         const FontFallbackChain chain      = fontService.getOrCreateFallbackChain( FontDesc{} );
-        CanvasGlyphStyle        glyphStyle = style;
+        GlyphStyle              glyphStyle = style;
         float32                 penX       = origin._x;
         size_t                  offset     = 0;
         while ( offset < text.size() )

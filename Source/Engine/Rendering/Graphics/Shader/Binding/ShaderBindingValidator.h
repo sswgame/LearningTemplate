@@ -14,12 +14,13 @@
 
 namespace sw
 {
-    struct ShaderReservedBinding;
     enum class RHIBackend : uint32;
 
     /// @brief 계약 위반 하나입니다. 어느 리소스가 어떻게 어긋났는지 담습니다.
     struct SW_API ShaderBindingValidator
     {
+        struct ReservedBinding;
+
         string _resource; ///< 리소스 이름(없으면 빈 문자열)
         string _message;  ///< 사람이 읽는 설명(기대값과 실제값 포함)
 
@@ -45,7 +46,7 @@ namespace sw
         static optional<uint32> findStageStorageBufferLimit( RHIBackend targetFormat );
 
         /// @brief 계약 테이블입니다. 예약 리소스 모두를 담습니다(테스트와 문서용).
-        static const vector<ShaderReservedBinding>& getReservedBindings();
+        static const vector<ReservedBinding>& getReservedBindings();
 
         /** @brief GL 이 보고한 프래그먼트 · 결합 텍스처 유닛 수로 이 백엔드를 쓸 수 있는지 봅니다(OpenGLRHIDevice 초기화 — 단위 테스트가 같은 함수를 부른다). */
         [[nodiscard]] static constexpr shaderslot::gl::TextureUnitCheck validateTextureUnits( int32 maxFragmentTextureUnit, int32 maxCombinedTextureUnit )
@@ -58,26 +59,26 @@ namespace sw
         }
     };
 
-    /// @brief 예약 리소스가 한 백엔드에서 있어야 할 위치입니다. `_bDeclared == false` 면 그 백엔드에는 선언 자체가 없어야 합니다.
-    struct ShaderReservedLocation
-    {
-        uint32 _space{ 0 }; ///< DX: register space / Vulkan: descriptor set / GL: 항상 0
-        uint32 _bind{ 0 };  ///< DX: register 번호 / Vulkan: binding / GL: binding(UBO, 텍스처 유닛, SSBO)
-        bool   _bDeclared{ false };
-    };
-
     /**
      * @brief 예약 리소스 하나의 계약 위치입니다. 백엔드별로 "어디에 있어야 하는가"를 담습니다.
      * @details 값은 모두 ShaderBindingSlots.h(= binding_slots.hlsli)에서 옵니다. 네이티브 bindless(DX12/Vulkan)는
      *          종류별 무제한 배열 번호(= DX12 space = Vulkan binding)이고, 에뮬(DX11/GL)은 register 슬롯입니다.
      */
-    struct ShaderReservedBinding
+    struct ShaderBindingValidator::ReservedBinding
     {
-        string                 _name; ///< 리소스 이름(칸 번호를 붙인 이름은 표가 지어 든다)
-        ShaderBindingType      _type{ ShaderBindingType::Unknown };
-        ShaderReservedLocation _dx11;
-        ShaderReservedLocation _dx12;
-        ShaderReservedLocation _vulkan;
-        ShaderReservedLocation _opengl;
+        /// @brief 예약 리소스가 한 백엔드에서 있어야 할 위치입니다. `_bDeclared == false` 면 그 백엔드에는 선언 자체가 없어야 합니다.
+        struct Location
+        {
+            uint32 _space{ 0 }; ///< DX: register space / Vulkan: descriptor set / GL: 항상 0
+            uint32 _bind{ 0 };  ///< DX: register 번호 / Vulkan: binding / GL: binding(UBO, 텍스처 유닛, SSBO)
+            bool   _bDeclared{ false };
+        };
+
+        string            _name; ///< 리소스 이름(칸 번호를 붙인 이름은 표가 지어 든다)
+        ShaderBindingType _type{ ShaderBindingType::Unknown };
+        Location          _dx11;
+        Location          _dx12;
+        Location          _vulkan;
+        Location          _opengl;
     };
 } // namespace sw

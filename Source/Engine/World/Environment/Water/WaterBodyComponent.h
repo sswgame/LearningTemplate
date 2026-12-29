@@ -48,14 +48,6 @@ namespace sw
         Ocean,    ///< 끝없는 바다다. 어디든 덮고(호수 · 강이 겹치면 그쪽이 이긴다), 그리는 LOD 격자가 시점을 따라간다. `_size` 는 그리는 폭이다.
     };
 
-    /** @brief 물 한 자리의 흐름입니다(강 · 호수의 질의, 수면 메시 굽기). */
-    struct WaterFlowSample
-    {
-        float3  _velocity{};         ///< 흐름 속도(m/s). 비탈은 아래쪽 성분이 있다
-        float32 _baseHeight{ 0.0f }; ///< 파도 없는 기준면 높이
-        float32 _turbulence{ 0.0f }; ///< 급류 · 낙수 정도(0..1). 거품 · 잔물결 · 소리가 읽는다
-    };
-
     /**
      * @class IWaterSurfacePreview
      * @brief 구운 수면이 없는 물의 수면 메시를 그 자리에서 짓는 쪽입니다(소스 실행 · 에디터 미리보기). 게임 스레드에서 부릅니다.
@@ -102,6 +94,14 @@ namespace sw
     class SW_API WaterBodyComponent : public SceneComponent
     {
     public:
+        /** @brief 물 한 자리의 흐름입니다(강 · 호수의 질의, 수면 메시 굽기). */
+        struct FlowSample
+        {
+            float3  _velocity{};         ///< 흐름 속도(m/s). 비탈은 아래쪽 성분이 있다
+            float32 _baseHeight{ 0.0f }; ///< 파도 없는 기준면 높이
+            float32 _turbulence{ 0.0f }; ///< 급류 · 낙수 정도(0..1). 거품 · 잔물결 · 소리가 읽는다
+        };
+
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( WaterBodyComponent );
 
@@ -141,7 +141,7 @@ namespace sw
          * @details 경로가 가파를수록 빠르고(45° 이상에서 `_rapidSpeedScale` 배) 거칠다. 높이가 크게 떨어지는 구간의 발치에서 폭 안은 낙수가 아래로 누르며 밀어낸다.
          *          수면 메시 굽기(`WaterSurfaceBuilder`)도 이 값을 정점에 싣는다.
          */
-        [[nodiscard]] bool tryGetRiverFlow( float32 localX, float32 localZ, WaterFlowSample& outSample ) const;
+        [[nodiscard]] bool tryGetRiverFlow( float32 localX, float32 localZ, FlowSample& outSample ) const;
         /** @brief 진행 벡터 @p delta 의 가파름(0..1)입니다. 45° 이상(수직 포함)이 1 입니다. */
         static float32 computeSteepness( const float3& delta );
         /** @brief 가파름 @p steepness 에서의 흐름 속력(m/s)입니다. */
@@ -234,7 +234,7 @@ namespace sw
         /** @brief (x, z) 의 파도 없는 기준면 높이입니다. 덮지 않으면 false 입니다. */
         [[nodiscard]] bool tryGetBaseHeight( float32 worldX, float32 worldZ, float32& outBaseHeight ) const;
         /** @brief 월드 (x, z) 의 흐름입니다(`_baseHeight` 는 월드 y). 덮지 않으면 false 입니다. */
-        [[nodiscard]] bool tryGetFlow( float32 worldX, float32 worldZ, WaterFlowSample& outSample ) const;
+        [[nodiscard]] bool tryGetFlow( float32 worldX, float32 worldZ, FlowSample& outSample ) const;
         /** @brief (x, z) 의 기준면 위 파도 높이입니다. @p time 이 음수면 지금 파도 시간이다. */
         float32 computeWaveHeight( float32 worldX, float32 worldZ, float32 time ) const;
         /** @brief 머티리얼 인스턴스에 파도, 색, 시간을 싣습니다. */

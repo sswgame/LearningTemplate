@@ -52,18 +52,6 @@ namespace sw
         Count,            ///< 값이 아니다 — 열거자 수
     };
 
-    /** @brief 묶음 하나의 요약 — 게임의 "보낼까요?" 창이 읽습니다. */
-    struct CrashReportSummary
-    {
-        string           _sessionID{};
-        string           _folder{};
-        string           _reason{};
-        string           _buildID{};
-        uint64           _crashTime{ 0 }; ///< 크래시 파일 시각(초)
-        uint32           _attempts{ 0 };
-        CrashReportState _state{ CrashReportState::Local };
-    };
-
     /** @brief 매니페스트 `files` 의 원소 하나입니다. */
     REFLECT()
     struct CrashReportFileEntry
@@ -131,6 +119,18 @@ namespace sw
     class SW_API CrashReportSubsystem : public Subsystem
     {
     public:
+        /** @brief 묶음 하나의 요약 — 게임의 "보낼까요?" 창이 읽습니다. */
+        struct Summary
+        {
+            string           _sessionID{};
+            string           _folder{};
+            string           _reason{};
+            string           _buildID{};
+            uint64           _crashTime{ 0 }; ///< 크래시 파일 시각(초)
+            uint32           _attempts{ 0 };
+            CrashReportState _state{ CrashReportState::Local };
+        };
+
         /** @brief 서브시스템 이름입니다. 초기화 · 종료할 것이 없고 수명(서비스 범위 — 엔진 범위보다 먼저 서고 나중에 사라진다)만 컬렉션이 정한다. */
         SW_SUBSYSTEM_NAME( "CrashReport", MemoryTag::EngineMisc );
 
@@ -163,7 +163,7 @@ namespace sw
         /** @brief 지난 실행의 크래시를 묶습니다(원본은 매니페스트를 쓴 뒤에 지운다). 새로 만든 묶음 수입니다. */
         uint32 collectNewCrashes();
         /** @brief 묶음들의 요약(크래시 시각 순)입니다. */
-        void collectReports( vector<CrashReportSummary>& outListReport ) const;
+        void collectReports( vector<Summary>& outListReport ) const;
         /**
          * @brief 보고 프로세스로 띄울 실행 파일입니다(`kReporterArgument` 를 알아듣는 것, App). 비면(기본) 띄우지 않습니다. 테스트 실행 파일 같은
          *        다른 호스트가 자기를 보고 프로세스로 다시 띄우지 않게, 띄울 쪽(Engine)이 정합니다.

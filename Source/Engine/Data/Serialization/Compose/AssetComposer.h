@@ -79,41 +79,41 @@ namespace sw
     };
 
     /**
-     * @class AssetSaveText
-     * @brief 저장 입구(`AssetComposer::saveText`)에 넘기는 글 한 벌입니다 — 쓸 글과, 그 글이 칸을 뺐으면(형식 기본값 · 부모와 같은 칸) 같은 내용을 칸을 빼지 않고 쓴 글.
-     * @details 빠진 칸은 "그대로" 인지 "기본값으로 되돌림" 인지 글만으로 가릴 수 없다 — 조건(`_when`)이 정한 칸을 되돌릴 때 빼지 않은 글에서 편집한 값을 읽는다.
-     *          언리얼이 CDO 차이 저장과 별도로 플랫폼별 값을 편집 값과 함께 드는 것과 같은 몫이다. 글은 가리키기만 한다 — 부르는 쪽이 저장이 끝날 때까지 쥔다.
-     */
-    class SW_API AssetSaveText
-    {
-    public:
-        /** @brief 칸을 빼지 않은 글입니다(쓰는 쪽이 모든 칸을 쓴다). */
-        [[nodiscard]] static AssetSaveText makeComplete( string_view text ) { return AssetSaveText( text, text ); }
-        /** @brief 기본값 · 부모와 같은 칸을 뺀 글 @p text 와, 같은 내용을 칸을 빼지 않고 쓴 글 @p completeText 입니다(차이 저장은 펼친 글). */
-        [[nodiscard]] static AssetSaveText makeWithComplete( string_view text, string_view completeText ) { return AssetSaveText( text, completeText ); }
-
-        string_view getText() const { return _text; }
-        /** @brief 칸을 빼지 않은 글입니다(뺀 칸이 없으면 `getText` 와 같다). */
-        string_view getCompleteText() const { return _completeText; }
-
-    private:
-        AssetSaveText( string_view text, string_view completeText )
-            : _text{ text }
-            , _completeText{ completeText }
-        {
-        }
-
-    private:
-        string_view _text;
-        string_view _completeText;
-    };
-
-    /**
      * @struct AssetComposer
      * @brief 합치기의 입구입니다. 파일 머리말 참고.
      */
     struct SW_API AssetComposer
     {
+        /**
+         * @class SaveText
+         * @brief 저장 입구(`AssetComposer::saveText`)에 넘기는 글 한 벌입니다 — 쓸 글과, 그 글이 칸을 뺐으면(형식 기본값 · 부모와 같은 칸) 같은 내용을 칸을 빼지 않고 쓴 글.
+         * @details 빠진 칸은 "그대로" 인지 "기본값으로 되돌림" 인지 글만으로 가릴 수 없다 — 조건(`_when`)이 정한 칸을 되돌릴 때 빼지 않은 글에서 편집한 값을 읽는다.
+         *          언리얼이 CDO 차이 저장과 별도로 플랫폼별 값을 편집 값과 함께 드는 것과 같은 몫이다. 글은 가리키기만 한다 — 부르는 쪽이 저장이 끝날 때까지 쥔다.
+         */
+        class SW_API SaveText
+        {
+        public:
+            /** @brief 칸을 빼지 않은 글입니다(쓰는 쪽이 모든 칸을 쓴다). */
+            [[nodiscard]] static SaveText makeComplete( string_view text ) { return SaveText( text, text ); }
+            /** @brief 기본값 · 부모와 같은 칸을 뺀 글 @p text 와, 같은 내용을 칸을 빼지 않고 쓴 글 @p completeText 입니다(차이 저장은 펼친 글). */
+            [[nodiscard]] static SaveText makeWithComplete( string_view text, string_view completeText ) { return SaveText( text, completeText ); }
+
+            string_view getText() const { return _text; }
+            /** @brief 칸을 빼지 않은 글입니다(뺀 칸이 없으면 `getText` 와 같다). */
+            string_view getCompleteText() const { return _completeText; }
+
+        private:
+            SaveText( string_view text, string_view completeText )
+                : _text{ text }
+                , _completeText{ completeText }
+            {
+            }
+
+        private:
+            string_view _text;
+            string_view _completeText;
+        };
+
         /**
          * @brief @p text 에 얹을 차이가 있으면 합쳐 @p outText 에 쓰고 @p outbComposed 를 true 로 둡니다. 없으면 글 검색 한 번으로 끝나고 @p outbComposed 는 false 입니다(읽는 쪽은 @p text 를 그대로 읽는다).
          * @param id 오류에 적는 이름입니다(대개 에셋 id).
@@ -142,7 +142,7 @@ namespace sw
          * @param pTagOverride 사본을 바꿔 끼운 태그로 읽었으면 그 축입니다(`AssetComposeContext::withTagOverride`) — 조건을 되돌릴 때 읽은 태그와 같아야 편집이 맞는 조건에 들어간다. nullptr 이면 엔진 태그입니다.
          * @return 쓰지 못하면 false 입니다(까닭은 로그).
          */
-        [[nodiscard]] static bool saveText( const AbsolutePath& absPath, const AssetSaveText& text, const AssetTagSet* pTagOverride = nullptr );
+        [[nodiscard]] static bool saveText( const AbsolutePath& absPath, const SaveText& text, const AssetTagSet* pTagOverride = nullptr );
 
         /**
          * @brief 부모와의 차이 글 @p deltaText 를 다시 읽어 펼친 글 @p fullText 와 같은지 봅니다. @p reread 가 비었으면 보지 않습니다.
@@ -171,6 +171,6 @@ namespace sw
          *          - 원소 짝: 같은 이름 안에서 같은 값의 속성이 가장 많은 것이다. 짝이 없는 조건 든 원소는 목록 원소면 지운 것으로 보고, 차이 저장(`_base`)이나 구조체 칸이면 남긴다(부모 · 기본값과 같아 저장이 뺀 것일 수 있다).
          * @return 원본의 조건이 틀렸거나 두 글의 루트가 다르면 오류를 남기고 false 입니다(저장하지 않는다). 원본에 조건이 없으면 @p savedText 그대로입니다.
          */
-        [[nodiscard]] static bool restoreConditions( const AssetSaveText& savedText, string_view sourceText, string_view id, const AssetTagSet& tags, string& outText );
+        [[nodiscard]] static bool restoreConditions( const SaveText& savedText, string_view sourceText, string_view id, const AssetTagSet& tags, string& outText );
     };
 } // namespace sw

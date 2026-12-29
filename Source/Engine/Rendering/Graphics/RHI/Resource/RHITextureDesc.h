@@ -24,22 +24,22 @@ namespace sw
     inline constexpr uint32 kMultisampleCount = 4;
 
     /**
-     * @struct RHITexturePlacement
-     * @brief 텍스처를 겹쳐 놓을 힙과 그 안의 오프셋입니다(`IRHIDevice::createTransientHeap`). 힙이 0 이면 텍스처가 자기 메모리를 잡는다.
-     * @details 만드는 입구를 `createTexture` 하나로 두려고 서술 칸으로 받는다(D3D12 `CreatePlacedResource` 도 힙 · 오프셋 · 서술을 함께 받는다). 따로 입구를 두면 서술 검사 · 뷰 · 추적 규칙이 두 벌로 갈린다.
-     */
-    struct RHITexturePlacement
-    {
-        RHITransientHeapHandle _heap{};           ///< 놓을 힙. 0 이면 자기 메모리
-        uint64                 _offsetBytes{ 0 }; ///< 힙 안의 바이트 오프셋(`getTextureAllocationInfo` 의 정렬을 맞춘다)
-    };
-
-    /**
      * @struct RHITextureDesc
      * @brief 텍스처를 만들 때 쓰는 서술체입니다.
      */
     struct SW_API RHITextureDesc
     {
+        /**
+         * @struct Placement
+         * @brief 텍스처를 겹쳐 놓을 힙과 그 안의 오프셋입니다(`IRHIDevice::createTransientHeap`). 힙이 0 이면 텍스처가 자기 메모리를 잡는다.
+         * @details 만드는 입구를 `createTexture` 하나로 두려고 서술 칸으로 받는다(D3D12 `CreatePlacedResource` 도 힙 · 오프셋 · 서술을 함께 받는다). 따로 입구를 두면 서술 검사 · 뷰 · 추적 규칙이 두 벌로 갈린다.
+         */
+        struct Placement
+        {
+            RHITransientHeapHandle _heap{};           ///< 놓을 힙. 0 이면 자기 메모리
+            uint64                 _offsetBytes{ 0 }; ///< 힙 안의 바이트 오프셋(`getTextureAllocationInfo` 의 정렬을 맞춘다)
+        };
+
         float4 _clearColor; ///< 초기화 색상 (16 bytes)
         uint32 _width;      ///< 너비 (4 bytes)
         uint32 _height;     ///< 높이 (4 bytes)
@@ -66,7 +66,7 @@ namespace sw
         RHITextureDimension    _dimension;   ///< 형태 (1 byte)
         uint8                  _sampleCount; ///< 텍셀 하나의 샘플 수 (1 byte). 1 또는 `kMultisampleCount`(첨부로만 쓰고 셰이더가 읽지 않는다 — `isShapeValid`)
         /** @brief 힙에 겹쳐 놓을 자리입니다(16 bytes). 능력 `RHICapabilities::_bPlacedTextures` 가 있는 장치에서만 채운다(`TransientAttachmentPool::allocatePlaced`). */
-        RHITexturePlacement _placement;
+        Placement _placement;
 
         /** @brief 기본 크기, 포맷, 클리어 값으로 만듭니다(Texture2D, 면 하나). */
         RHITextureDesc() noexcept;

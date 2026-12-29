@@ -106,8 +106,8 @@ namespace sw
         }
 
         // 순서가 계약이다: 빛 · 하늘 → 주 시점(카메라 · 안개 · 투명 정렬 축) → 주 시점 그림자 → 추가 뷰 → 추가 뷰 그림자 → LOD 뷰 → 스냅샷.
-        const RenderPacketKeyLights lights   = _scene.collectLights( packet, *pActiveScene );
-        const RenderPacketMainView  mainView = _views.populateMainView( packet, views, sceneViewCameraProvider, *pActiveScene, pFrameRenderer );
+        const RenderPacketSceneCollector::KeyLights lights   = _scene.collectLights( packet, *pActiveScene );
+        const RenderPacketViewSetup::MainView       mainView = _views.populateMainView( packet, views, sceneViewCameraProvider, *pActiveScene, pFrameRenderer );
         if ( mainView._pCamera != nullptr )
             _scene.applyMainCamera( packet, *pActiveScene, *mainView._pCamera );
         // 그림자 배치는 카메라가 정해진 뒤에 만든다 — 볼륨을 카메라가 보는 곳에 맞추는 빛이 있다.
@@ -142,7 +142,7 @@ namespace sw
             packet._canvas._pMainOutput     = pUISystem->getPaintState().getSharedCanvas(); // 포인터만 싣는다(베끼지 않는다)
             packet._canvas._listAnchor      = markers.getCanvasAnchors();                   // 화면 마커 위치 — 사각형과 달리 프레임마다 바뀐다
             packet._canvas._contentRevision = pUISystem->getPaintState().getCanvasRevision();
-            // GPU 가 투영하는 마커 — 월드 점만 싣고 화면 좌표는 렌더러의 컴퓨트(`CanvasMarkerProjection::record`)가 앵커 원소에 쓴다. 켜진 마커가 없으면 싣지 않는다.
+            // GPU 가 투영하는 마커 — 월드 점만 싣고 화면 좌표는 렌더러의 컴퓨트(`CanvasRenderer::MarkerProjection::record`)가 앵커 원소에 쓴다. 켜진 마커가 없으면 싣지 않는다.
             if ( markers.getGPUMarkerCount() > 0 )
             {
                 packet._canvas._listMarker = markers.getGPUMarkers();

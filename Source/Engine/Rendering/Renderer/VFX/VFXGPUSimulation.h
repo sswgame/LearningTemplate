@@ -70,13 +70,6 @@ namespace sw
         uint32 _count{ 0 };
     };
 
-    /** @brief `VFXGPUSimulation::assignLightRanges` 의 결과 요약입니다. */
-    struct VFXGPULightAssignment
-    {
-        uint32 _slotCount{ 0 };            ///< 나눈 슬롯의 합 — GPU 구간이 받아야 할 크기
-        uint32 _overflowEmitterCount{ 0 }; ///< 구간 상한에 들지 못해 라이트를 받지 못한 방출기 수
-    };
-
     /**
      * @class VFXGPUSimulation
      * @brief 재생 토큰(`VFXGPUEmitterRequest::_pRunToken`)마다 GPU 상태(입자 상태 두 반쪽, 렌더 입력, 간접 인자)를 들고, 프레임마다 밀린 단계를 디스패치합니다.
@@ -92,6 +85,13 @@ namespace sw
     class SW_API VFXGPUSimulation
     {
     public:
+        /** @brief `VFXGPUSimulation::assignLightRanges` 의 결과 요약입니다. */
+        struct LightAssignment
+        {
+            uint32 _slotCount{ 0 };            ///< 나눈 슬롯의 합 — GPU 구간이 받아야 할 크기
+            uint32 _overflowEmitterCount{ 0 }; ///< 구간 상한에 들지 못해 라이트를 받지 못한 방출기 수
+        };
+
         /** @brief GPU 방출기 하나를 그릴 자원입니다. */
         struct DrawSource
         {
@@ -128,8 +128,8 @@ namespace sw
          *          그릴 수 없는 방출기(요청이 비었다 · 메시 인스턴스 칸이 없다)는 슬롯을 받지 않는다 — 받으면 디스패치되지 않아 죽은 슬롯으로 남는다.
          * @param outListRange 지우고 채웁니다. 크기는 배치 수 + 메시 방출기 수이고, 번호는 배치가 `batchIndex`, 메시 방출기가 `listBatch.size() + meshIndex` 입니다.
          */
-        static VFXGPULightAssignment assignLightRanges( const vector<GPUParticleBatch>& listBatch, const vector<GPUVFXMeshEmitter>& listMeshEmitter,
-                                                        vector<VFXGPULightRange>& outListRange );
+        static LightAssignment assignLightRanges( const vector<GPUParticleBatch>& listBatch, const vector<GPUVFXMeshEmitter>& listMeshEmitter,
+                                                  vector<VFXGPULightRange>& outListRange );
 
         /** @brief 비 가림 맵을 읽는 방출기(`VFXCollisionMethod::RainOcclusion`)가 있으면 true 입니다 — 렌더러가 맵을 그릴지 정합니다. */
         [[nodiscard]] static bool usesRainOcclusion( const vector<GPUParticleBatch>& listBatch, const vector<GPUVFXMeshEmitter>& listMeshEmitter );

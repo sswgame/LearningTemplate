@@ -105,7 +105,7 @@ namespace sw
         return it != _uniqueEntry.end() ? &it->_clipPath : nullptr;
     }
 
-    void AnimationSet::insertEntry( AnimationSetEntry entry )
+    void AnimationSet::insertEntry( Entry entry )
     {
         // 집합의 원소는 고치지 못하므로 같은 이름의 줄을 빼고 새 줄을 넣는다.
         const auto it = _uniqueEntry.find( string_view{ entry._name } );
@@ -116,7 +116,7 @@ namespace sw
 
     void AnimationSet::setClip( string_view name, string_view clipPath )
     {
-        insertEntry( AnimationSetEntry{ StringUtil::toLower( name ), string( clipPath ) } );
+        insertEntry( Entry{ StringUtil::toLower( name ), string( clipPath ) } );
     }
 
     string AnimationSet::saveToString() const
@@ -126,7 +126,7 @@ namespace sw
         AssetXMLFormat::writeXMLVersion( root, kAssetType._formatVersion );
         AnimationSetRootParams params;
         params._listClip.reserve( _uniqueEntry.size() );
-        for ( const AnimationSetEntry& entry : _uniqueEntry )
+        for ( const Entry& entry : _uniqueEntry )
         {
             AnimationSetClipParams& clip = params._listClip.emplace_back();
             clip._name                   = entry._name;
@@ -240,7 +240,7 @@ namespace sw
             }
             if ( params._path.empty() == false )
             {
-                insertEntry( AnimationSetEntry{ name, string( params._path.path() ) } );
+                insertEntry( Entry{ name, string( params._path.path() ) } );
                 continue;
             }
             const AnimationSet* const pOther = loadChained( params._set, depth + 1, chain );
@@ -255,10 +255,10 @@ namespace sw
             }
             if ( params._retarget.empty() )
             {
-                insertEntry( AnimationSetEntry{ name, *pClipPath } );
+                insertEntry( Entry{ name, *pClipPath } );
                 continue;
             }
-            insertEntry( AnimationSetEntry{ name, AnimationSetInternal::makeRetargetedClipPath( params._retarget, *pClipPath ), string( params._retarget.path() ), *pClipPath } );
+            insertEntry( Entry{ name, AnimationSetInternal::makeRetargetedClipPath( params._retarget, *pClipPath ), string( params._retarget.path() ), *pClipPath } );
         }
         return true;
     }

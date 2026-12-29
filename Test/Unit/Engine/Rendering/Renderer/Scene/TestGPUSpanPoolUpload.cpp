@@ -138,9 +138,10 @@ namespace
                         if ( ( vertexIndex * 7u + targetIndex ) % 5u != 0u )
                             continue;
                         const float32 x = static_cast<float32>( targetIndex * kTagStride + vertexIndex );
-                        listTarget[targetIndex]._listDelta.push_back( MeshMorphDelta{ vertexIndex, float3{ x, 0.0f, 0.0f }, float3{} } );
+                        const float3 position{ x, 0.0f, 0.0f };
+                        listTarget[targetIndex]._listDelta.push_back( MeshMorphTarget::Delta{ vertexIndex, position, float3{} } );
                         if ( vertexIndex % 11u == 0u )
-                            listTarget[targetIndex]._listDelta.push_back( MeshMorphDelta{ vertexIndex, float3{ x, 0.0f, 0.0f }, float3{ 1.0f, 0.0f, 0.0f } } );
+                            listTarget[targetIndex]._listDelta.push_back( MeshMorphTarget::Delta{ vertexIndex, position, float3{ 1.0f, 0.0f, 0.0f } } );
                     }
                 }
                 SW_EXPECT_TRUE( mesh->setMorphTargets( std::move( listTarget ) ) );
@@ -168,7 +169,7 @@ namespace
             uint32                        deltaTotal = 0;
             for ( uint32 targetIndex = 0; targetIndex < static_cast<uint32>( mesh.getMorphTargets().size() ); ++targetIndex )
             {
-                for ( const MeshMorphDelta& delta : mesh.getMorphTargets()[targetIndex]._listDelta )
+                for ( const MeshMorphTarget::Delta& delta : mesh.getMorphTargets()[targetIndex]._listDelta )
                 {
                     listByVertex[delta._vertexIndex].push_back( ExpectedDelta{ targetIndex, delta._position._x, delta._normal._x } );
                     ++deltaTotal;
@@ -177,7 +178,7 @@ namespace
             if ( deltaTotal > 0 )
                 SW_REQUIRE_TRUE( device.getContentBytes( restBuffer ) >= static_cast<size_t>( row._deltaBase + deltaTotal ) * sizeof( GPUMorphVertex ) );
 
-            const MeshCPUView cpuView = mesh.getCPUView();
+            const Mesh::CPUView cpuView = mesh.getCPUView();
             uint32            start   = 0;
             for ( uint32 drawIndex = 0; drawIndex < drawCount; ++drawIndex )
             {
@@ -572,8 +573,14 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourceGroupsMorphDeltasByVertex )
     const shared_ptr<Mesh>    mesh         = test::MeshTestShapes::makeWideMesh( kVertexCount );
     SW_REQUIRE_TRUE( mesh->setSkin( vector<MeshSkinVertex>( kVertexCount ), MeshSkinBinding::makeIdentity( 2u ) ) );
     vector<MeshMorphTarget> listTarget( 2 );
-    listTarget[0]._listDelta = { MeshMorphDelta{ 2u, float3{ 1.0f, 0.0f, 0.0f }, float3{} }, MeshMorphDelta{ 0u, float3{ 2.0f, 0.0f, 0.0f }, float3{} } };
-    listTarget[1]._listDelta = { MeshMorphDelta{ 0u, float3{ 3.0f, 0.0f, 0.0f }, float3{} }, MeshMorphDelta{ 2u, float3{ 4.0f, 0.0f, 0.0f }, float3{} } };
+    listTarget[0]._listDelta = {
+        MeshMorphTarget::Delta{2u, float3{ 1.0f, 0.0f, 0.0f }, float3{}},
+        MeshMorphTarget::Delta{0u, float3{ 2.0f, 0.0f, 0.0f }, float3{}}
+    };
+    listTarget[1]._listDelta = {
+        MeshMorphTarget::Delta{0u, float3{ 3.0f, 0.0f, 0.0f }, float3{}},
+        MeshMorphTarget::Delta{2u, float3{ 4.0f, 0.0f, 0.0f }, float3{}}
+    };
     SW_REQUIRE_TRUE( mesh->setMorphTargets( std::move( listTarget ) ) );
     SW_REQUIRE_TRUE( mesh->hasSkin() );
 
@@ -632,7 +639,9 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourcesFilledTogetherKeepTheirOwnRanges
         Mesh& mesh = *listOwned[index];
         SW_REQUIRE_TRUE( mesh.setSkin( vector<MeshSkinVertex>( kVertexCount ), MeshSkinBinding::makeIdentity( 2u ) ) );
         vector<MeshMorphTarget> listTarget( 1 );
-        listTarget[0]._listDelta = { MeshMorphDelta{ index % kVertexCount, float3{ 10.0f * static_cast<float32>( index + 1u ), 0.0f, 0.0f }, float3{} } };
+        listTarget[0]._listDelta = {
+            MeshMorphTarget::Delta{ index % kVertexCount, float3{ 10.0f * static_cast<float32>( index + 1u ), 0.0f, 0.0f }, float3{} }
+        };
         SW_REQUIRE_TRUE( mesh.setMorphTargets( std::move( listTarget ) ) );
         listMesh.push_back( &mesh );
         listSlot.push_back( AnimationSkinAllocationKey{ index, 0u } );

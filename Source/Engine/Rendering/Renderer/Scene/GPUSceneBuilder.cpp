@@ -651,7 +651,7 @@ namespace sw
             listPendingJob[candidateIndex] = GPUSceneSlotBuffer::makeHole();
             _listScratchDirtySlot.push_back( candidateIndex );
         }
-        for ( const GPUBatchMemberEntry& enter : _membershipPatch.getEntries() )
+        for ( const GPUBatchMembershipPatch::MemberEntry& enter : _membershipPatch.getEntries() )
         {
             const DrawCandidate& candidate             = _listScratchCandidate[enter._slot];
             GPUInstance&         instance              = listPendingJob[enter._slot]; // 지역 사본을 거치지 않고 칸에 바로 쓴다
@@ -1864,14 +1864,14 @@ namespace sw
         {
         }
 
-        void addCPUParticles( const shared_ptr<const vector<GPUParticle>>& pListParticle, const SceneParticleBatchDesc& desc ) override { addBatch( GPUParticleBatch::Source{ pListParticle }, desc ); }
-        void addGPUParticles( const VFXGPUEmitterRequest& request, const SceneParticleBatchDesc& desc ) override { addBatch( GPUParticleBatch::Source{ request }, desc ); }
+        void addCPUParticles( const shared_ptr<const vector<GPUParticle>>& pListParticle, const ISceneParticleSink::BatchDesc& desc ) override { addBatch( GPUParticleBatch::Source{ pListParticle }, desc ); }
+        void addGPUParticles( const VFXGPUEmitterRequest& request, const ISceneParticleSink::BatchDesc& desc ) override { addBatch( GPUParticleBatch::Source{ request }, desc ); }
         void addGPUMeshEmitter( const VFXGPUEmitterRequest& request, const MeshInstanceBatch& batch, const float4x4& world, const float32 meshRadius ) override
         {
             _builder.appendVFXMeshEmitter( request, batch, world, meshRadius, _primitives );
         }
 
-        void addBatch( GPUParticleBatch::Source source, const SceneParticleBatchDesc& desc )
+        void addBatch( GPUParticleBatch::Source source, const ISceneParticleSink::BatchDesc& desc )
         {
             GPUParticleBatch& batch = _builder._snapshot._listParticleBatch.emplace_back();
             batch._bRibbon          = desc._bRibbon;

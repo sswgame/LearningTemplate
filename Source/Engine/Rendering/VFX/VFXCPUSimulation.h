@@ -16,13 +16,6 @@
 
 namespace sw
 {
-    /** @brief 입자 충돌 질의가 처음 닿은 곳입니다(시뮬레이션 공간). */
-    struct VFXCollisionHit
-    {
-        float3 _point{};  ///< 닿은 점
-        float3 _normal{}; ///< 닿은 면의 법선(길이 1, 쏜 쪽을 향한다)
-    };
-
     /**
      * @class IVFXCollisionScene
      * @brief 입자 시뮬레이션이 충돌을 묻는 창구입니다. 좌표는 시뮬레이션 공간이고, 월드 변환과 물리 씬 질의는 구현이 한다(`VFXComponent`).
@@ -31,9 +24,16 @@ namespace sw
     class IVFXCollisionScene
     {
     public:
+        /** @brief 입자 충돌 질의가 처음 닿은 곳입니다(시뮬레이션 공간). */
+        struct Hit
+        {
+            float3 _point{};  ///< 닿은 점
+            float3 _normal{}; ///< 닿은 면의 법선(길이 1, 쏜 쪽을 향한다)
+        };
+
         virtual ~IVFXCollisionScene() = default;
         /** @brief 선분 @p from → @p to 가 @p layerMask 의 바디에 처음 닿는 곳을 찾습니다. 닿으면 true 입니다. */
-        [[nodiscard]] virtual bool raycastSegment( const float3& from, const float3& to, uint32 layerMask, VFXCollisionHit& outHit ) const = 0;
+        [[nodiscard]] virtual bool raycastSegment( const float3& from, const float3& to, uint32 layerMask, Hit& outHit ) const = 0;
     };
 
     /**

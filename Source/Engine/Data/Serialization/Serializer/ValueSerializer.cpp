@@ -300,7 +300,7 @@ namespace sw
             }
 
             /** @brief 컨테이너를 바이너리로 적습니다. 원소 수(uint32) 뒤에 원소를 적고, 맵은 항목마다 키와 값을 적습니다. 소유 포인터 원소는 `[이름][본문크기][본문]` 입니다. */
-            class ContainerWriter final : public IContainerWriter
+            class ContainerWriter final : public ContainerVisitor::IWriter
             {
             public:
                 ContainerWriter( vector<uint8>& buffer, const SerializeContext& context, const NestedContainerInfo& shape )
@@ -353,7 +353,7 @@ namespace sw
             };
 
             /** @brief 바이너리 컨테이너를 읽습니다. 신뢰할 수 없는 바이트의 경계 검사가 이 안에 있습니다(원소 수, 값, 소유 포인터 본문). */
-            class ContainerReader final : public IContainerReader
+            class ContainerReader final : public ContainerVisitor::IReader
             {
             public:
                 ContainerReader( const uint8* pData, const size_t dataSize, size_t* pInOutOffset, const SerializeContext& context, const BinaryWireVersion wireVersion,

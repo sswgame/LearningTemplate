@@ -307,8 +307,8 @@ namespace sw
     float4 DirectionalShadowProjection::computeCascadeShaderValue( uint32 cascadeIndex ) const
     {
         if ( cascadeIndex >= _cascadeCount || cascadeIndex >= kMaxCascade )
-            return float4{ 1.0f, 0.0f, 0.0f, -DirectionalShadowCascade::kUnboundedDepth }; // 쓰지 않는 칸 — 어떤 깊이도 고르지 않는다
-        const DirectionalShadowCascade& cascade = _arrCascade[cascadeIndex];
+            return float4{ 1.0f, 0.0f, 0.0f, -Cascade::kUnboundedDepth }; // 쓰지 않는 칸 — 어떤 깊이도 고르지 않는다
+        const Cascade& cascade = _arrCascade[cascadeIndex];
         return float4{ cascade._scale, cascade._offsetX, cascade._offsetY, cascade._splitDepth };
     }
 
@@ -322,9 +322,9 @@ namespace sw
 
     float32 DirectionalShadowProjection::computeFadeStartDepth( float32 nearDepth, float32 endDepth, float32 fadeFraction )
     {
-        const bool bNoFadeRange = endDepth >= DirectionalShadowCascade::kUnboundedDepth || endDepth <= nearDepth;
+        const bool bNoFadeRange = endDepth >= Cascade::kUnboundedDepth || endDepth <= nearDepth;
         if ( fadeFraction <= 0.0f || bNoFadeRange )
-            return DirectionalShadowCascade::kUnboundedDepth;
+            return Cascade::kUnboundedDepth;
         return endDepth - ( endDepth - nearDepth ) * MathUtil::min( fadeFraction, 1.0f );
     }
 
@@ -458,10 +458,10 @@ namespace sw
             // 띠를 보지 않는 조각(하늘만 본다)에는 받는 면이 없다. 조각은 깊이 순서라 뒤의 조각도 대개 같다 — 여기서 멈춘다.
             if ( pointCount == 0 )
                 break;
-            arrBox[fittedCount]               = Internal::fitStableBox( arrPoint, pointCount, lightView, resolution );
-            DirectionalShadowCascade& cascade = projection._arrCascade[fittedCount];
-            cascade._splitDepth               = bPerspective ? nearDepth + ( maxDepth - nearDepth ) * endFraction : DirectionalShadowCascade::kUnboundedDepth;
-            cascade._texelWorldSize           = arrBox[fittedCount]._size / static_cast<float32>( resolution );
+            arrBox[fittedCount]                           = Internal::fitStableBox( arrPoint, pointCount, lightView, resolution );
+            DirectionalShadowProjection::Cascade& cascade = projection._arrCascade[fittedCount];
+            cascade._splitDepth                           = bPerspective ? nearDepth + ( maxDepth - nearDepth ) * endFraction : DirectionalShadowProjection::Cascade::kUnboundedDepth;
+            cascade._texelWorldSize                       = arrBox[fittedCount]._size / static_cast<float32>( resolution );
             ++fittedCount;
             startFraction = endFraction;
         }
@@ -496,11 +496,11 @@ namespace sw
             const float32 baseCenterY = baseBottom + side * 0.5f;
             for ( uint32 cascadeIndex = 0; cascadeIndex < fittedCount; ++cascadeIndex )
             {
-                const Internal::FittedBox& box     = arrBox[cascadeIndex];
-                DirectionalShadowCascade&  cascade = projection._arrCascade[cascadeIndex];
-                cascade._scale                     = side / box._size;
-                cascade._offsetX                   = 2.0f * ( baseCenterX - ( box._left + box._size * 0.5f ) ) / box._size;
-                cascade._offsetY                   = 2.0f * ( baseCenterY - ( box._bottom + box._size * 0.5f ) ) / box._size;
+                const Internal::FittedBox&            box     = arrBox[cascadeIndex];
+                DirectionalShadowProjection::Cascade& cascade = projection._arrCascade[cascadeIndex];
+                cascade._scale                                = side / box._size;
+                cascade._offsetX                              = 2.0f * ( baseCenterX - ( box._left + box._size * 0.5f ) ) / box._size;
+                cascade._offsetY                              = 2.0f * ( baseCenterY - ( box._bottom + box._size * 0.5f ) ) / box._size;
             }
         }
         return projection;

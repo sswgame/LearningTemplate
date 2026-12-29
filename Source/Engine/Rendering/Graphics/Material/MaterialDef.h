@@ -236,13 +236,6 @@ namespace sw
         string _parentPath;
     };
 
-    /// @brief 런타임 머티리얼 데이터입니다(패킹 버퍼와 프로퍼티 — 프로퍼티의 정본은 여기 하나다, 저장도 이것을 쓴다).
-    struct MaterialData
-    {
-        vector<MaterialProperty> _listProperty;
-        vector<uint8>            _bytes;
-    };
-
     /**
      * @struct MaterialParameterHandle
      * @brief 이름으로 한 번 찾아 둔 머티리얼 프로퍼티의 자리입니다(`Material::findParameter`). 같은 배치 동안 이름을 다시 찾지 않습니다(유니티 `Shader.PropertyToID`, 언리얼 MID 의 파라미터 색인 자리).

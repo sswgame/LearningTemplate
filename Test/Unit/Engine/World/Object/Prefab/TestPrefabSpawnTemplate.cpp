@@ -26,10 +26,10 @@
 
 namespace sw
 {
-    /** @struct NestedSpawnResultTestAccess @brief `NestedSpawnResult` 의 비공개 함수와 값을 테스트에 엽니다. */
+    /** @struct NestedSpawnResultTestAccess @brief `PrefabCache::NestedSpawnResult` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct NestedSpawnResultTestAccess
     {
-        static bool isComplete( const NestedSpawnResult& self ) { return self.isComplete(); }
+        static bool isComplete( const PrefabCache::NestedSpawnResult& self ) { return self.isComplete(); }
     };
 } // namespace sw
 
@@ -383,7 +383,7 @@ SW_TEST_CASE( PrefabSpawnTemplateTest, PartOverrideKeepsHandleToGameObject )
     SW_REQUIRE_TRUE( batch.finish() );
     GameObject* pOpenedRoot = opened.createGameObject( hashed_string( "Cart" ) );
     SW_REQUIRE_NOT_NULL( pOpenedRoot->addComponent<SceneComponent>() );
-    const NestedSpawnResult spawned = cache.spawnNestedInstances( pOpenedRoot, *pCart, listPart, &batch, kIDScope );
+    const PrefabCache::NestedSpawnResult spawned = cache.spawnNestedInstances( pOpenedRoot, *pCart, listPart, &batch, kIDScope );
     SW_EXPECT_EQUAL( 1u, spawned._createdCount );
     SW_EXPECT_TRUE( NestedSpawnResultTestAccess::isComplete( spawned ) );
     const GameObject* pOpenedWheel = opened.findGameObjectByName( hashed_string( "Wheel" ) );
@@ -420,7 +420,7 @@ SW_TEST_CASE( PrefabSpawnTemplateTest, SpawnFailsWhenNestedPartIsSkipped )
     GameObjectManager       sceneManager;
     GameObject*             pSceneRoot = sceneManager.createGameObject( hashed_string( "Cart" ) );
     SW_REQUIRE_NOT_NULL( pSceneRoot );
-    const NestedSpawnResult result = cache.spawnNestedInstances( pSceneRoot, *pCart, {}, nullptr, 0 );
+    const PrefabCache::NestedSpawnResult result = cache.spawnNestedInstances( pSceneRoot, *pCart, {}, nullptr, 0 );
     SW_EXPECT_EQUAL( 0u, result._createdCount );
     SW_EXPECT_EQUAL( 1u, result._skippedCount );
     SW_EXPECT_FALSE( NestedSpawnResultTestAccess::isComplete( result ) );

@@ -21,14 +21,6 @@ namespace sw
     class Component;
     class GameObject;
 
-    /** @brief 한 오브젝트의 컴포넌트 하나 — 이름(없으면 타입)과 적힌 지역 id(0 이면 없음). `resolveLocalIDs` 가 `_resolved` 를 채운다. */
-    struct ComponentLocalIDSlot
-    {
-        string _baseName;
-        uint64 _storedID{ 0 };
-        uint64 _resolved{ 0 };
-    };
-
     /**
      * @class ComponentStableKey
      * @brief 컴포넌트 안정 키(`#<16진>`)를 만들고 해석합니다. 파일 머리말 참고.
@@ -36,6 +28,14 @@ namespace sw
     class SW_API ComponentStableKey
     {
     public:
+        /** @brief 한 오브젝트의 컴포넌트 하나 — 이름(없으면 타입)과 적힌 지역 id(0 이면 없음). `resolveLocalIDs` 가 `_resolved` 를 채운다. */
+        struct LocalIDSlot
+        {
+            string _baseName;
+            uint64 _storedID{ 0 };
+            uint64 _resolved{ 0 };
+        };
+
         /** @brief 지역 id 키의 머리 글자입니다. */
         static constexpr utf8 kLocalIDPrefix = '#';
 
@@ -44,7 +44,7 @@ namespace sw
          * @details 해시가 적힌 id 와 겹치거나 0 이면 같은 글로 다시 섞는다(결정적 — 같은 목록은 늘 같은 답). 같은 목록을 C++ 오브젝트(`getLocalID`)와
          *          XML 글(`PrefabOverrides`)이 같은 규칙으로 푼다. 적힌 id 끼리 겹친 것은 여기서 고치지 않는다 — 상태 로드가 거절한다(`findDuplicateLocalID`).
          */
-        static void resolveLocalIDs( vector<ComponentLocalIDSlot>& inoutListSlot );
+        static void resolveLocalIDs( vector<LocalIDSlot>& inoutListSlot );
         /**
          * @brief 앞 형제와 같은 지역 id 가 적힌 @p owner 의 첫 컴포넌트입니다. 없으면 nullptr 입니다. 상태를 읽은 직후 로더가 부른다(`ObjectStateSerializer`).
          * @details 같은 id 가 둘이면 `findComponent` 가 앞의 것만 돌려줘 부착 · 덮어쓰기 · 핸들이 뒤의 것을 가리킬 길이 없다. 손 · 병합으로 겹친 파일이라

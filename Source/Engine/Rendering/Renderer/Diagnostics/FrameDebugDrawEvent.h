@@ -63,14 +63,6 @@ namespace sw
         uint8                            _bSkipped{ SW_FALSE }; ///< 멈춤 지점 뒤라 그리지 않았다
     };
 
-    /** @brief 패스 하나의 주 시점 씬 드로우 합입니다. */
-    struct RenderPassStats
-    {
-        string _passName;
-        uint64 _drawCount{ 0 };
-        uint64 _triangleCount{ 0 }; ///< 삼각형 상한의 합
-    };
-
     /** @brief 메시 · 머티리얼 하나의 주 시점 씬 배치 합입니다. */
     struct RenderBatchStats
     {
@@ -82,10 +74,18 @@ namespace sw
     /** @brief 주 시점 씬 드로우의 프레임 통계입니다. */
     struct RenderFrameStats
     {
+        /** @brief 패스 하나의 주 시점 씬 드로우 합입니다. */
+        struct PassStats
+        {
+            string _passName;
+            uint64 _drawCount{ 0 };
+            uint64 _triangleCount{ 0 }; ///< 삼각형 상한의 합
+        };
+
         uint64                   _drawCount{ 0 };     ///< 낸 드로우(멀티 드로우는 한 번)
         uint64                   _triangleCount{ 0 }; ///< 삼각형 상한의 합
         uint64                   _serial{ 0 };        ///< 공개 번호(0 이면 아직 없다)
-        vector<RenderPassStats>  _listPass;           ///< 드로우를 낸 패스만, 삼각형이 많은 것 먼저(같으면 이름순)
+        vector<PassStats>        _listPass;           ///< 드로우를 낸 패스만, 삼각형이 많은 것 먼저(같으면 이름순)
         vector<RenderBatchStats> _listMesh;           ///< 낸 배치의 메시별 합, 삼각형이 많은 것 먼저(같으면 이름순)
         vector<RenderBatchStats> _listMaterial;       ///< 낸 배치의 머티리얼별 합, 같은 순서
         /** @brief 까닭(`DrawGroupBreak` 번호)마다, 앞 묶음에 붙지 못하고 새 멀티 드로우가 시작된 횟수입니다. */
