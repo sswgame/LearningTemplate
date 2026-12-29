@@ -2,10 +2,12 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Dev/Tools/Cook/CookCache.h"
-#include "Dev/Tools/Cook/SceneNavigationCooker.h"
+#include "Dev/Tools/Cook/CookStage.h"
+#include "Dev/Tools/Cook/SceneCooker.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/World/Navigation/NavMeshAsset.h"
@@ -40,6 +42,20 @@ namespace
         ScratchContentRoot& operator=( const ScratchContentRoot& ) = delete;
 
         AbsolutePath getDomainFolder() const { return AssetPaths::joinContentPath( _folder, "common" ); }
+    };
+
+    struct SceneNavigationCookerTestInternal
+    {
+        /** @brief 등록된 내비메시 쿠킹 단계를 @p contentRoot 에 돌립니다. 단계가 올라오지 않았으면 비었습니다. */
+        [[nodiscard]] static optional<CookStageResult> runStage( const AbsolutePath& contentRoot, const AbsolutePath& cookedDir, const CookCache& cookCache )
+        {
+            const CookStage* const pStage = NamedEntryRegistry<CookStage>::find( "navmeshes" );
+            if ( pStage == nullptr )
+                return nullopt;
+            const SceneEngineSubsystems     services = SceneEngineSubsystems::makeFromBoundEngine();
+            const ShippedRenderFeatureCheck featureCheck;
+            return pStage->_pRun( CookStageContext{ contentRoot, cookedDir, cookCache, services, featureCheck } );
+        }
     };
 } // namespace
 
@@ -78,10 +94,10 @@ SW_TEST_CASE( SceneNavigationCookerTest, SurfaceInsidePrefabIsCooked )
         root.join( "Record" ), DerivedDataCacheTestAccess::make( vector<DerivedDataLayer>{ DerivedDataLayer{ root.join( "DDC" ), DerivedDataAccess::ReadWrite } }
             )
     };
-    uint32       failedCount  = 0;
-    const uint32 writtenCount = SceneNavigationCooker::cookAll( SceneEngineSubsystems::makeFromBoundEngine(), content._folder, cookedDir, cookCache, 0, failedCount );
-    SW_EXPECT_EQUAL( 0u, failedCount );
-    SW_EXPECT_EQUAL( 1u, writtenCount );
+    const optional<CookStageResult> result = SceneNavigationCookerTestInternal::runStage( content._folder, cookedDir, cookCache );
+    SW_REQUIRE_TRUE( result.has_value() );
+    SW_EXPECT_EQUAL( 0u, result->_failedCount );
+    SW_EXPECT_EQUAL( 1u, result->_writtenCount );
     SW_EXPECT_TRUE( FileUtil::exists( cookedDir.join( NavMeshAsset::makeCookedPath( "scratch/navmeshcook/common/resource/navprefab.scene.xml" ) ) ) );
 }
 
@@ -118,18 +134,18 @@ SW_TEST_CASE( SceneNavigationCookerTest, SurfaceOnlyInAnInactiveLayerFailsTheCoo
         const ScratchContentRoot content;
         SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( content.getDomainFolder() ).has_value() );
         SW_REQUIRE_TRUE( FileUtil::writeFile( content.getDomainFolder().join( "navlayeroff.scene.xml" ), makeSceneXML( "NavLayerOff", "layers=\"Night\"" ) ).has_value() );
-        uint32 failedCount = 0;
         SW_EXPECT_LOG( "SceneNavigationCooker.SurfaceOnlyInInactiveLayer" );
-        (void)SceneNavigationCooker::cookAll( SceneEngineSubsystems::makeFromBoundEngine(), content._folder, test::TestRunner::makeScratchPath( "LayerCookedOff" ), cookCache, 0, failedCount );
-        SW_EXPECT_EQUAL( 1u, failedCount );
+        const optional<CookStageResult> result = SceneNavigationCookerTestInternal::runStage( content._folder, test::TestRunner::makeScratchPath( "LayerCookedOff" ), cookCache );
+        SW_REQUIRE_TRUE( result.has_value() );
+        SW_EXPECT_EQUAL( 1u, result->_failedCount );
     }
     const ScratchContentRoot content;
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( content.getDomainFolder() ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( content.getDomainFolder().join( "navlayeron.scene.xml" ), makeSceneXML( "NavLayerOn", "" ) ).has_value() );
-    uint32       failedCount  = 0;
-    const uint32 writtenCount = SceneNavigationCooker::cookAll( SceneEngineSubsystems::makeFromBoundEngine(), content._folder, test::TestRunner::makeScratchPath( "LayerCookedOn" ), cookCache, 0, failedCount );
-    SW_EXPECT_EQUAL( 0u, failedCount ); // 대조: 표면이 늘 켜져 있으면 끈 레이어가 선언돼 있어도 굽는다
-    SW_EXPECT_EQUAL( 1u, writtenCount );
+    const optional<CookStageResult> result = SceneNavigationCookerTestInternal::runStage( content._folder, test::TestRunner::makeScratchPath( "LayerCookedOn" ), cookCache );
+    SW_REQUIRE_TRUE( result.has_value() );
+    SW_EXPECT_EQUAL( 0u, result->_failedCount ); // 대조: 표면이 늘 켜져 있으면 끈 레이어가 선언돼 있어도 굽는다
+    SW_EXPECT_EQUAL( 1u, result->_writtenCount );
 }
 
 SW_TEST_FILE_END()

@@ -8,6 +8,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
@@ -15,6 +16,7 @@
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 #include "Dev/Engine/World/Scene/SceneCookProcessor.h"
 #include "Dev/Tools/Cook/CookCache.h"
+#include "Dev/Tools/Cook/CookStage.h"
 #include "Dev/Tools/Cook/IShaderCookProvider.h"
 #include "Dev/Tools/Cook/SceneHLODMeshCooker.h"
 #include "Dev/Tools/Cook/ShippedRenderLayer.h"
@@ -509,23 +511,27 @@ namespace sw
         return cookedCount;
     }
 
-    uint32 SceneCooker::cookAllScenes( const SceneEngineSubsystems& services, const AbsolutePath& sourceRoot, const AbsolutePath& cookedDir, const CookCache& cookCache,
-                                       const uint64 reflectionDigest, const ShippedRenderFeatureCheck& featureCheck, uint32& outFailedCount )
+    CookStageResult SceneCooker::cookAllScenes( const CookStageContext& context )
     {
-        outFailedCount = 0;
+        const SceneEngineSubsystems&     services         = context._sceneServices;
+        const AbsolutePath&              cookedDir        = context._cookedDir;
+        const CookCache&                 cookCache        = context._cookCache;
+        const uint64                     reflectionDigest = context._reflectionDigest;
+        const ShippedRenderFeatureCheck& featureCheck     = context._featureCheck;
+        CookStageResult                  stage;
         // 쿠킹하는 것은 씬을 짓는 일이다 — 모든 타입 공급자가 등록을 끝낸 뒤(기동 단계 `ModuleLoadStage`)라야 컴포넌트가 제 타입으로 지어진다.
         if ( services._pTypeRegistry == nullptr )
         {
             SW_LOG_ERROR_ID( "SceneCooker.SceneCookNoType", "Scene cook has no type registry in the engine services - nothing is cooked" );
-            ++outFailedCount;
-            return 0;
+            ++stage._failedCount;
+            return stage;
         }
         const TypeRegistry& registry = *services._pTypeRegistry;
         if ( registry.isEveryModuleTypeRegistered() == false )
         {
             SW_LOG_ERROR_ID( "SceneCooker.SceneCookRanBefore", "Scene cook ran before every module registered its types - nothing is cooked (cook after the ModuleLoadStage startup step)" );
-            ++outFailedCount;
-            return 0;
+            ++stage._failedCount;
+            return stage;
         }
 
         for ( const CookerID transform : SceneCookerInternal::kArrRequiredTransform )
@@ -535,10 +541,10 @@ namespace sw
                 continue;
             SW_LOG_ERROR_ID( "SceneCooker.SceneCookProcessorMissing", "Scene cook: the cook transform '%#' is not registered (its development module or Dev folder was not linked) - nothing is cooked",
                              pTransformName );
-            ++outFailedCount;
+            ++stage._failedCount;
         }
-        if ( outFailedCount > 0 )
-            return 0;
+        if ( stage._failedCount > 0 )
+            return stage;
 
         // 쿠킹된 상태는 리플렉션 표로 쓴다 — 타입 · 프로퍼티가 바뀌면 같은 XML 이라도 다시 베이크한다.
         const CookJobDesc desc = CookJobDesc::make( CookerID::Scene, reflectionDigest );
@@ -552,7 +558,7 @@ namespace sw
         string              slowestScene;
         vector<string_view> listSourceSuffix;
         AssetCookPath::appendSourceSuffixes( SceneDocument::kAssetType, listSourceSuffix );
-        const CookPassResult pass = cookCache.cookEachSource( CookPassDesc{ sourceRoot, cookedDir, listSourceSuffix }, [&]( const CookSourceFile& source, CookPassResult& inoutPass )
+        const CookPassResult pass = cookCache.cookEachSource( CookPassDesc{ context._contentRoot, cookedDir, listSourceSuffix }, [&]( const CookSourceFile& source, CookPassResult& inoutPass )
         {
             const AbsolutePath& scenePath     = source.getPath();
             const string&       relativeScene = source.getAssetID();
@@ -604,13 +610,15 @@ namespace sw
             { return SceneCookerInternal::cookHLODMesh( services, meshDesc, mount, scenePath, meshPath ); } ) );
         } );
 
-        const uint32 writtenCount = pass.report( "Scene cook", sourceRoot, outFailedCount );
+        stage._writtenCount = pass.report( "Scene cook", context._contentRoot, stage._failedCount );
         if ( pass._status != CookPassStatus::Ran )
-            return writtenCount;
+            return stage;
         SW_LOG_INFO_ID( "SceneCooker.SceneCookTime", "Scene cook time: %# ms over %# cooked scenes, slowest %# ms ('%#')", cookedNanoseconds / constant::time::kNanosecondsPerMillisecond,
                         pass._stats._cookedCount, slowestNanoseconds / constant::time::kNanosecondsPerMillisecond, slowestScene );
-        return writtenCount;
+        return stage;
     }
+
+    SW_STATIC_REGISTRATION( cookStage, CookStage, CookStageAutoRegister, scenes, "scenes", 100, SW_TRUE, &SceneCooker::cookAllScenes );
 
     void SceneCooker::collectRenderFeatures( const GameObjectManager& manager, vector<RenderPipelineFeature>& outList )
     {

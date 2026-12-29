@@ -1,11 +1,14 @@
+// 로컬라이제이션 프로젝트마다 원문 문화권과 출시 문화권(`stagedCultures`)의 이진 번역 표(`.locres`)를 굽는 쿠킹 단계입니다(감사 A-16).
+// 배포본(쿠킹본을 읽는 구성)은 저작 파일(원문 표 · 번역 표 XML)을 파싱하지 않고 조회 사슬에 든 문화권의 표만 읽는다(`LocalizationSubsystem::mountProject`).
+// 언리얼 `.locres` 와 같은 자리다 — 낡은 · 검토 번역은 쿠킹이 미리 뺀다. 출력 이름은 `LocalizationProject::makeCookedTablePath` 하나가 정한다.
 #include "pch.h"
-
-#include "Dev/Tools/Cook/LocalizationCooker.h"
 
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Dev/Tools/Cook/CookCache.h"
+#include "Dev/Tools/Cook/CookStage.h"
 
 #include "Engine/Data/Content/CookJob.h"
 #include "Engine/Text/Localization/LocalizationProject.h"
@@ -51,46 +54,60 @@ namespace sw
                 return true;
             }
         };
+
+        struct LocalizationCooker
+        {
+            /**
+             * @brief 콘텐츠 루트의 프로젝트(`*.locproject.xml`)마다 쿠킹된 문화권(`LocalizationProject::collectCookedCultures`)의 표를 `<스테이징>/<에셋 id>` 에 굽습니다.
+             * @details 출력 하나가 쿠킹 작업 하나다 — 입력(프로젝트 · 원문 표 · 그 문화권 번역 표)은 작업 안의 읽기로 기록된다. 문화권 목록은 작업 밖에서 프로젝트 파일을 읽어 정한다.
+             *          프로젝트를 읽지 못함 · 화면에 나올 글이 없는 문화권 · 해시 충돌 · 쓰기 실패를 실패로 센다.
+             */
+            static CookStageResult cookAll( const CookStageContext& context )
+            {
+                const CookCache&     cookCache = context._cookCache;
+                const AbsolutePath&  cookedDir = context._cookedDir;
+                const CookJobDesc    desc      = CookJobDesc::make( CookerID::Localization, 0 ); // 쿠킹 설정이 없다 — 무엇을 굽는지는 프로젝트 파일(작업의 입력)이 정한다
+                const CookPassResult pass      = cookCache.cookEachSource( CookPassDesc{ context._contentRoot, cookedDir, { LocalizationProject::kExtension } }, [&]( const CookSourceFile& source, CookPassResult& inoutPass )
+                {
+                    const AbsolutePath& normalized = source.getPath();
+                    const string&       projectID  = source.getAssetID();
+
+                    // 어느 문화권을 구울지는 작업 밖에서 정한다(디스크 입구 — 세션이 막는 리소스 읽기가 아니다). 목록이 바뀌면 사라진 문화권의 출력은 쿠킹 끝의 정리가 지운다.
+                    LocalizationProject  project;
+                    const expected<void> read = project.loadFromFile( normalized );
+                    if ( read.has_value() == false )
+                    {
+                        SW_LOG_ERROR_ID( "LocalizationCooker.ProjectNotRead", "Localization cook could not read project '%#': %#", normalized.str(), read.error() );
+                        inoutPass.addFailure();
+                        return;
+                    }
+                    LocalizationSourceCache mount;
+                    for ( const string& culture : project.collectCookedCultures() )
+                    {
+                        const string       outputID   = project.makeCookedTablePath( projectID, culture );
+                        const AbsolutePath outputPath = cookedDir.join( outputID );
+                        // 표는 프로젝트 · 원문 · 번역 글만 읽어 만든다(오브젝트를 짓지 않고 코드가 태그를 묻지 않는다) — 그 글이 조건을 쓰지 않으면 클라이언트 · 서버 · 플랫폼이 한 출력을 나눠 쓴다.
+                        inoutPass.addOutput( cookCache.cookFile( desc, outputID, outputPath, [&]
+                        {
+                            vector<uint8> bytes;
+                            if ( mount.cookCulture( desc, AssetID{ projectID }, culture, bytes ) == false )
+                                return CookOutputResult::Failed;
+                            const bool bWritten = FileUtil::writeFile( outputPath, bytes ).has_value();
+                            if ( bWritten == false )
+                            {
+                                SW_LOG_ERROR_ID( "LocalizationCooker.CouldNotWrite", "Localization cook could not write '%#'", outputPath.str() );
+                                return CookOutputResult::Failed;
+                            }
+                            return CookOutputResult::Written;
+                        }, CookTagUse::InputCondition ) );
+                    }
+                } );
+                CookStageResult      result;
+                result._writtenCount = pass.report( "Localization cook", context._contentRoot, result._failedCount );
+                return result;
+            }
+        };
     } // namespace
 
-    uint32 LocalizationCooker::cookAll( const AbsolutePath& sourceRoot, const AbsolutePath& cookedDir, const CookCache& cookCache, uint32& outFailedCount )
-    {
-        const CookJobDesc    desc = CookJobDesc::make( CookerID::Localization, 0 ); // 쿠킹 설정이 없다 — 무엇을 굽는지는 프로젝트 파일(작업의 입력)이 정한다
-        const CookPassResult pass = cookCache.cookEachSource( CookPassDesc{ sourceRoot, cookedDir, { LocalizationProject::kExtension } }, [&]( const CookSourceFile& source, CookPassResult& inoutPass )
-        {
-            const AbsolutePath& normalized = source.getPath();
-            const string&       projectID  = source.getAssetID();
-
-            // 어느 문화권을 구울지는 작업 밖에서 정한다(디스크 입구 — 세션이 막는 리소스 읽기가 아니다). 목록이 바뀌면 사라진 문화권의 출력은 쿠킹 끝의 정리가 지운다.
-            LocalizationProject  project;
-            const expected<void> read = project.loadFromFile( normalized );
-            if ( read.has_value() == false )
-            {
-                SW_LOG_ERROR_ID( "LocalizationCooker.ProjectNotRead", "Localization cook could not read project '%#': %#", normalized.str(), read.error() );
-                inoutPass.addFailure();
-                return;
-            }
-            LocalizationSourceCache mount;
-            for ( const string& culture : project.collectCookedCultures() )
-            {
-                const string       outputID   = project.makeCookedTablePath( projectID, culture );
-                const AbsolutePath outputPath = cookedDir.join( outputID );
-                // 표는 프로젝트 · 원문 · 번역 글만 읽어 만든다(오브젝트를 짓지 않고 코드가 태그를 묻지 않는다) — 그 글이 조건을 쓰지 않으면 클라이언트 · 서버 · 플랫폼이 한 출력을 나눠 쓴다.
-                inoutPass.addOutput( cookCache.cookFile( desc, outputID, outputPath, [&]
-                {
-                    vector<uint8> bytes;
-                    if ( mount.cookCulture( desc, AssetID{ projectID }, culture, bytes ) == false )
-                        return CookOutputResult::Failed;
-                    const bool bWritten = FileUtil::writeFile( outputPath, bytes ).has_value();
-                    if ( bWritten == false )
-                    {
-                        SW_LOG_ERROR_ID( "LocalizationCooker.CouldNotWrite", "Localization cook could not write '%#'", outputPath.str() );
-                        return CookOutputResult::Failed;
-                    }
-                    return CookOutputResult::Written;
-                }, CookTagUse::InputCondition ) );
-            }
-        } );
-        return pass.report( "Localization cook", sourceRoot, outFailedCount );
-    }
+    SW_STATIC_REGISTRATION( cookStage, CookStage, CookStageAutoRegister, localizationTables, "localization tables", 500, SW_FALSE, &LocalizationCooker::cookAll );
 } // namespace sw
