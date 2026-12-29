@@ -19,13 +19,7 @@ namespace sw::editor
 
     void ViewportInputOverlayState::gather( const InputSubsystem& input, bool bWithActions, ViewportInputOverlayState& outState )
     {
-        // 오버레이 버튼 차례(`ViewportOverlayFaceButton`)의 패드 버튼이다.
-        static constexpr auto kPadButtons = EnumArray<ViewportOverlayFaceButton, GamepadButton>::makeKeyed( {
-            {ViewportOverlayFaceButton::A, GamepadButton::A},
-            {ViewportOverlayFaceButton::B, GamepadButton::B},
-            {ViewportOverlayFaceButton::X, GamepadButton::X},
-            {ViewportOverlayFaceButton::Y, GamepadButton::Y},
-        } );
+        static constexpr GamepadButton kFaceButtons[] = { GamepadButton::A, GamepadButton::B, GamepadButton::X, GamepadButton::Y };
 
         const GamepadDevice* pGamepad   = input.getGamepad( 0 );
         const bool           bConnected = pGamepad != nullptr && pGamepad->isConnected();
@@ -34,10 +28,10 @@ namespace sw::editor
         outState._leftTrigger           = bConnected ? pGamepad->getLeftTrigger() : 0.0f;
         outState._rightTrigger          = bConnected ? pGamepad->getRightTrigger() : 0.0f;
         outState._faceButtonDownMask    = 0;
-        for ( uint32 index = 0; index < kEnumCount<ViewportOverlayFaceButton>; ++index )
+        for ( const GamepadButton button : kFaceButtons )
         {
-            if ( pGamepad != nullptr && pGamepad->isButtonDown( kPadButtons[static_cast<ViewportOverlayFaceButton>( index )] ) )
-                outState._faceButtonDownMask |= static_cast<uint8>( 1u << index );
+            if ( pGamepad != nullptr && pGamepad->isButtonDown( button ) )
+                outState._faceButtonDownMask |= EnumUtil::bit<uint8>( button );
         }
 
         outState._activeActions.clear();

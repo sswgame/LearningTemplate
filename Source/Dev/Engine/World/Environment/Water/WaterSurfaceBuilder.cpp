@@ -331,22 +331,22 @@ namespace sw
         return hashed_string( builder.view() );
     }
 
-    SceneCookProcessorResult WaterSurfaceBuilder::bakeObject( GameObject& object, uint64 key, string_view outputID )
+    ChangeResult WaterSurfaceBuilder::bakeObject( GameObject& object, uint64 key, string_view outputID )
     {
-        using Internal                  = WaterSurfaceBuilderInternal;
-        SceneCookProcessorResult result = SceneCookProcessorResult::Unchanged;
+        using Internal      = WaterSurfaceBuilderInternal;
+        ChangeResult result = ChangeResult::Unchanged;
         Internal::forEachWater( object, [&]( WaterBodyComponent& water, uint32 index )
         {
-            if ( result == SceneCookProcessorResult::Failed )
+            if ( result == ChangeResult::Failed )
                 return;
             const hashed_string section = makeBakedSectionName( key, index );
             if ( PropertySerializer::applyPropertyText( water, hashed_string( "_bakedSurface" ), outputID ) == false || PropertySerializer::applyPropertyText( water, hashed_string( "_bakedSection" ), section.view() ) == false )
             {
                 SW_LOG_ERROR_ID( "WaterSurfaceBuilder.WaterNotTransformed", "Water surface cook: the baked fields of the water on '%#' could not be written", object.getName().c_str() );
-                result = SceneCookProcessorResult::Failed;
+                result = ChangeResult::Failed;
                 return;
             }
-            result = SceneCookProcessorResult::Changed;
+            result = ChangeResult::Changed;
         } );
         return result;
     }

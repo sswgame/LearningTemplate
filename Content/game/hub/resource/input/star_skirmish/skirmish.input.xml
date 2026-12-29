@@ -6,7 +6,7 @@
 -->
 <InputMap>
 	<layers>
-		<layer name="Skirmish" enabled="0" blockLower="0" virtualCursor="LeftStick"/>
+		<layer name="Skirmish" enabled="0" blockLower="0" virtualCursor="Left"/>
 	</layers>
 
 	<!-- 플레이할 때 WASD 는 명령 단축키라 카메라는 방향키만, AI 끼리 관전할 때는 공통 Camera.Pan(WASD 도)으로 민다. 회전은 없다 — 카메라 프리셋이 회전을 받지 않는다(Q · E 가 명령). -->

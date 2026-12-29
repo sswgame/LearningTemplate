@@ -3,6 +3,7 @@
  * @brief 활성 게임 팩과 Engine / Common / Editor 애셋 트리를 탐색하고 참조를 찾는 콘텐츠 브라우저 창입니다.
  */
 #pragma once
+#include "Core/Base/ReadResult.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
@@ -201,9 +202,9 @@ namespace sw::editor
         void drawAssetContextMenu( const AssetEntry& entry );
         /**
          * @brief 방금 그린 항목(타일 · 줄)의 상호작용입니다: 누르면 고르기, 두 번 누르면 열기, 자동화 표지, 맥락 메뉴, 끌기 원본, 폴더면 놓을 자리.
-         * @param dragItemID 타일은 그룹 안 단추라 끌기 원본의 항목 id 가 없을 수 있다(`AllowNull`).
+         * @param dragItemID 타일은 그룹 안 단추라 끌기 원본의 항목 id 가 없을 수 있다(`Optional`).
          */
-        void handleEntryInteraction( const AssetEntry& entry, bool bPressed, EditorDragItemIDPolicy dragItemID );
+        void handleEntryInteraction( const AssetEntry& entry, bool bPressed, Requirement dragItemID );
         /** @brief 에셋 명령이 쌓은 창 요청(`ContentBrowserViewModel::takeViewRequest`)을 엽니다 — 이름 칸 · 지우기 확인 · 참조 결과 창. */
         void applyViewRequests();
         /** @brief 삭제 확인 모달을 그립니다. `requestDeleteAsset` 이 이 모달을 엽니다. */

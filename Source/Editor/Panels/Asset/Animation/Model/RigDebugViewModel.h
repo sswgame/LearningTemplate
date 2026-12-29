@@ -29,6 +29,8 @@ namespace sw
 
 namespace sw::editor
 {
+    enum class RigNodeAttributeType : uint8;
+
     /** @brief 창이 그릴 내용의 종류입니다. */
     ENUM()
     enum class RigDebugContent : uint8
@@ -60,21 +62,12 @@ namespace sw::editor
         uint8  _bGizmoOn{ SW_FALSE }; ///< 이 대상에 기즈모를 놓았다
     };
 
-    /** @brief 노드 칸을 고치는 위젯입니다(칸이 가리키는 것이 정한다). */
-    ENUM()
-    enum class RigDebugAttributeEditor : uint8
-    {
-        Text = 0,    ///< 글 칸(수 · 벡터 · 깃발)
-        BoneCombo,   ///< 스켈레톤의 본 목록에서 고른다
-        TargetCombo, ///< 리그의 대상 목록에서 고른다
-    };
-
     /** @brief 고른 노드의 칸 한 줄입니다(리그 파일에 적힌 속성, 값만). */
     struct RigDebugAttributeRow
     {
-        string                  _key{};
-        string                  _value{};
-        RigDebugAttributeEditor _editor{ RigDebugAttributeEditor::Text };
+        string               _key{};
+        string               _value{};
+        RigNodeAttributeType _type{}; ///< 칸이 가리키는 것(글 · 본 · 대상)
     };
 
     /** @brief 리그 디버그 창이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
@@ -92,6 +85,9 @@ namespace sw::editor
         optional<uint32>             _selectedNode;         ///< 고른 노드 번호(없으면 비어 있다)
         uint8                        _bCanSave{ SW_FALSE }; ///< 리그 파일 경로가 있다
         uint8                        _bLive{ SW_FALSE };    ///< 줄이 플레이 중인 컴포넌트의 인스턴스다. 아니면 창이 리그 파일을 묶어 본 것이라 가중치 · 켜짐 · 기즈모는 고치지 못한다
+
+        /** @brief 칸 @p attribute 의 값을 고를 이름 목록(본 · 대상)입니다. 글로 고치는 칸이면 nullptr 입니다. */
+        const vector<string>* findAttributeNames( const RigDebugAttributeRow& attribute ) const;
     };
 
     struct RigDebugEditRig;

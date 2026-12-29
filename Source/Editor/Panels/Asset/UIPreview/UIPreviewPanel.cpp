@@ -920,9 +920,9 @@ namespace sw::editor
     void UIPreviewPanel::feedPointer( UIScreen& screen, const float2& drawSize, const float2& origin, bool bHovered )
     {
         // 에디터 포인터를 UI 단위로 옮겨 모델에 넘긴다 — 모델은 에디터 입력을 모른다. 버튼 순서는 `UIPreviewPointerInput` 의 것(왼쪽 · 오른쪽 · 가운데)이다.
-        static constexpr EditorMouseButton kButtons[UIPreviewPointerInput::kButtonCount] = { EditorMouseButton::Left, EditorMouseButton::Right, EditorMouseButton::Middle };
-        const EditorPointerState           pointer                                       = EditorInputGUI::getPointerState();
-        UIPreviewPointerInput              input{};
+        static constexpr MouseButton kButtons[UIPreviewPointerInput::kButtonCount] = { MouseButton::Left, MouseButton::Right, MouseButton::Middle };
+        const EditorPointerState     pointer                                       = EditorInputGUI::getPointerState();
+        UIPreviewPointerInput        input{};
         input._position = UIPreviewLogic::mapImageToUI( float2{ pointer._position._x - origin._x, pointer._position._y - origin._y }, drawSize, _model.getViewport() );
         input._wheel    = pointer._wheel;
         input._bHovered = bHovered;

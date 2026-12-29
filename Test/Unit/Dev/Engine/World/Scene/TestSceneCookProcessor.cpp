@@ -13,9 +13,9 @@ using namespace sw;
 
 namespace
 {
-    SceneCookProcessorResult transformNothing( GameObject& /*object*/, uint64 /*key*/, string_view /*outputID*/ )
+    ChangeResult transformNothing( GameObject& /*object*/, uint64 /*key*/, string_view /*outputID*/ )
     {
-        return SceneCookProcessorResult::Unchanged;
+        return ChangeResult::Unchanged;
     }
 
     CookOutputResult writeNothing( const vector<SceneCookObject>& /*objects*/, const AbsolutePath& /*outputPath*/ )
@@ -38,7 +38,7 @@ SW_TEST_CASE( SceneCookProcessorTest, AutoRegisterOwnsItsRegistration )
     SW_REQUIRE_TRUE( SceneCookProcessorRegistry::find( pName ) == nullptr );
     {
         const SceneCookProcessorAutoRegister autoRegister{ kUnusedCooker, ".test.bin", "SceneComponent", &transformNothing, &writeNothing };
-        const SceneCookProcessor* const   pTransform = SceneCookProcessorRegistry::find( pName );
+        const SceneCookProcessor* const      pTransform = SceneCookProcessorRegistry::find( pName );
         SW_REQUIRE_NOT_NULL( pTransform );
         SW_EXPECT_EQUAL( string( "SceneComponent" ), pTransform->_componentTypeName );
         {

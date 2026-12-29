@@ -628,7 +628,7 @@ namespace sw::editor
     {
         // id 는 예전 재귀 그리기와 같다 — 깊이 0 · 구조체 필드는 프로퍼티 이름, 원소 · 맵 항목은 자리(위젯 id 가 되돌리기 키다).
         // 닫기(`closeRowScope`)가 다른 함수라 범위를 쌓아 둔다.
-        if ( row._child == PropertyRowChild::None || row._child == PropertyRowChild::Field )
+        if ( row._child == nullopt || row._child == PropertyPathStep::Field )
             _rowIDScopes.emplace_back( row._propName.c_str() );
         else
             _rowIDScopes.emplace_back( static_cast<int32>( row._ordinal ) );
@@ -640,33 +640,32 @@ namespace sw::editor
             _openScopes.push_back( ScopedOpenRow{ row._rowID, row._depth, 0 } );
             return;
         }
-        switch ( row._child )
+        if ( row._child.has_value() )
         {
-            case PropertyRowChild::Field:
+            switch ( *row._child )
             {
-                ImGui::AlignTextToFramePadding();
-                ImGui::BulletText( "%s", row._label.c_str() );
-                ImGui::SameLine();
-                break;
-            }
-            case PropertyRowChild::Element:
-            {
-                ImGui::AlignTextToFramePadding();
-                ImGui::TextUnformatted( row._label.c_str() );
-                ImGui::SameLine();
-                break;
-            }
-            case PropertyRowChild::MapEntry:
-            {
-                drawRemoveElementButton( row, PendingRowEdit::RemoveMapEntry );
-                ImGui::AlignTextToFramePadding();
-                ImGui::TextUnformatted( row._label.c_str() );
-                ImGui::SameLine();
-                break;
-            }
-            case PropertyRowChild::None:
-            {
-                break;
+                case PropertyPathStep::Field:
+                {
+                    ImGui::AlignTextToFramePadding();
+                    ImGui::BulletText( "%s", row._label.c_str() );
+                    ImGui::SameLine();
+                    break;
+                }
+                case PropertyPathStep::Element:
+                {
+                    ImGui::AlignTextToFramePadding();
+                    ImGui::TextUnformatted( row._label.c_str() );
+                    ImGui::SameLine();
+                    break;
+                }
+                case PropertyPathStep::MapValue:
+                {
+                    drawRemoveElementButton( row, PendingRowEdit::RemoveMapEntry );
+                    ImGui::AlignTextToFramePadding();
+                    ImGui::TextUnformatted( row._label.c_str() );
+                    ImGui::SameLine();
+                    break;
+                }
             }
         }
         ImGui::SetNextItemWidth( -FLT_MIN );

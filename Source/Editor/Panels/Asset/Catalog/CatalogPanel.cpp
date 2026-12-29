@@ -199,7 +199,7 @@ namespace sw::editor
             return;
         }
 
-        if ( _tableEditor.draw( document ) != CatalogTableEditResult::None )
+        if ( _tableEditor.draw( document ) != ChangeResult::Unchanged )
             _session.setStatus( _tableEditor.getLastActionText() ); // 바꾼 설명 · 거절 이유
     }
 

@@ -98,12 +98,12 @@ namespace sw::editor
         _openChildPopup = {};
     }
 
-    CatalogTableEditResult CatalogTableEditor::draw( CatalogDocument& inoutDocument )
+    ChangeResult CatalogTableEditor::draw( CatalogDocument& inoutDocument )
     {
         if ( inoutDocument.isParsed() == false )
         {
             EditorWidgets::drawEmptyHint( inoutDocument.getError().empty() ? "Nothing to show" : inoutDocument.getError().c_str() );
-            return CatalogTableEditResult::None;
+            return ChangeResult::Unchanged;
         }
 
         if ( inoutDocument.getInheritanceError().empty() == false )
@@ -530,10 +530,10 @@ namespace sw::editor
         }
     }
 
-    CatalogTableEditResult CatalogTableEditor::applyPending( CatalogDocument& inoutDocument )
+    ChangeResult CatalogTableEditor::applyPending( CatalogDocument& inoutDocument )
     {
         if ( _pending._type == CatalogTableEditModel::Type::None )
-            return CatalogTableEditResult::None;
+            return ChangeResult::Unchanged;
         const CatalogTableEditModel edit  = std::move( _pending );
         _pending                          = CatalogTableEditModel{};
         expected<string, string> applied  = edit.apply( inoutDocument );
@@ -542,10 +542,10 @@ namespace sw::editor
         if ( bChanged == false )
         {
             SW_LOG_WARNING_ID( "Catalog.TableEditRefused", "Catalog edit refused: %#", _lastActionText.c_str() );
-            return CatalogTableEditResult::Refused;
+            return ChangeResult::Failed;
         }
         SW_LOG_INFO_ID( "Catalog.TableEdited", "Catalog %#", _lastActionText.c_str() );
-        return CatalogTableEditResult::Changed;
+        return ChangeResult::Changed;
     }
 
     void CatalogTableEditor::drawGradientBar( const CatalogGradient& gradient )

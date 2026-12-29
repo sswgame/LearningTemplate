@@ -10,6 +10,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
@@ -22,6 +23,8 @@ namespace sw
     struct AssetImportOverride;
     struct AssetMeta;
     struct TypeInfo;
+
+    enum class EditorImportType : uint32;
 } // namespace sw
 
 namespace sw::editor
@@ -75,17 +78,8 @@ namespace sw::editor
         static void restoreMetaText( const UndoAssetRef& source, const string& expectedText, const string& metaText );
 
     private:
-        /** @brief 원본 종류입니다(규칙 파일이 다르다). */
-        ENUM()
-        enum class SourceType : uint8
-        {
-            None,
-            Model,
-            Texture,
-        };
-
-        /** @brief @p assetID 의 원본 종류입니다(원본 폴더 마디로 가른다). */
-        static SourceType findSourceType( string_view assetID );
+        /** @brief @p assetID 의 원본 종류입니다(원본 폴더 마디로 가른다). 임포트 설정이 있는 원본이 아니면 빈 값입니다. */
+        static optional<EditorImportType> findSourceType( string_view assetID );
         /** @brief 규칙 값 @p pRule(타입 @p ruleType)의 칸마다 행을 더합니다. 예외 칸은 서술의 글을 보인다. */
         void appendRows( const TypeInfo& ruleType, const void* pRule, const vector<AssetImportOverride>& overrides );
         /** @brief 예외 목록 @p overrides 를 해석해 보고, 맞으면 서술을 그것으로 써 되돌리기에 남깁니다. */
@@ -109,7 +103,7 @@ namespace sw::editor
         string                     _error{};
         vector<InspectorImportRow> _rows{};
         vector<ModelMaterialSlot>  _materialSlots{};
-        SourceType                 _type{ SourceType::None };
+        optional<EditorImportType> _type{ nullopt };
         uint64                     _seenContentSerial{ 0 }; ///< `_metaText` 를 읽을 때의 `AssetHotReloadSubsystem::getContentChangeSerial`. 같으면 디스크를 다시 읽지 않는다
     };
 } // namespace sw::editor

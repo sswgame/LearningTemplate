@@ -110,7 +110,7 @@ namespace sw::editor
         const EditorPointerState pointer = EditorInputGUI::getPointerState();
         // 비행(오른쪽 단추를 누른 채 WASD)은 모드 레이어다 — 누른 동안만 켜서 같은 W 가 기즈모 모드(패널 레이어)와 겹치지 않는다(우선순위가 높고 아래를 막는다).
         const bool bAlt    = pointer.hasModifier( ModifierKey::Alt );
-        const bool bFlying = ( bWindowHovered || bWindowFocused ) && bAlt == false && pointer.isDown( EditorMouseButton::Right );
+        const bool bFlying = ( bWindowHovered || bWindowFocused ) && bAlt == false && pointer.isDown( MouseButton::Right );
         EditorInputGUI::setModeLayerEnabled( EditorViewportClientInternal::kFlyLayer, bFlying );
         if ( bWindowHovered || bWindowFocused )
         {
@@ -147,7 +147,7 @@ namespace sw::editor
             }
             else
             {
-                if ( pointer.isDown( EditorMouseButton::Middle ) && bWindowHovered )
+                if ( pointer.isDown( MouseButton::Middle ) && bWindowHovered )
                     _camera.pan( pointer._delta._x, pointer._delta._y, _canvasHeight );
                 if ( bWheel )
                 {
@@ -273,7 +273,7 @@ namespace sw::editor
             const float2                                      mousePosition{ ImGui::GetMousePos().x, ImGui::GetMousePos().y };
             const EditorViewportGuides::OrientationCubeLayout cubeLayout = EditorViewportGuides::computeOrientationCube( canvasPosition, canvasSize, _orientationCubeTopInset, _camera.getRotation() );
             const optional<uint32>                            cubeHandle = _overlayBars._bShowOrientationCube && bCanvasHovered ? cubeLayout.findHandleAt( mousePosition ) : nullopt;
-            const bool                                        bCubePress = cubeHandle.has_value() && EditorInputGUI::getPointerState().wasPressed( EditorMouseButton::Left );
+            const bool                                        bCubePress = cubeHandle.has_value() && EditorInputGUI::getPointerState().wasPressed( MouseButton::Left );
             if ( bCubePress )
                 _camera.orbitTo( cubeLayout._handles[*cubeHandle]._targetRotation );
             const bool              bGizmoBusy = _gizmo.isMouseOverDrawnGizmo();
@@ -332,7 +332,7 @@ namespace sw::editor
         // 오른쪽 단추를 끌기 문턱 안에서 떼고 그 누름 동안 날지 않았으면 메뉴다(R1). 끌었거나 WASD 로 날았으면 비행이었다 — 비행과 메뉴는 이 캔버스가 가른다.
         // 오브젝트 위면 오브젝트 메뉴(계층 창과 같은 명령, R4), 빈 곳이면 뷰포트 메뉴(여기 만들기 · 붙여 넣기. 확장이 없어도 열린다).
         const EditorPointerState pointer  = EditorInputGUI::getPointerState();
-        const bool               bClicked = pointer.wasClickedWithoutDrag( EditorMouseButton::Right ) && _camera.hasFlownDuringRightDrag() == false;
+        const bool               bClicked = pointer.wasClickedWithoutDrag( MouseButton::Right ) && _camera.hasFlownDuringRightDrag() == false;
         const bool               bOpen    = bCanvasHovered && bClicked && pointer.hasModifier( ModifierKey::Alt ) == false;
         if ( bOpen )
         {

@@ -757,28 +757,28 @@ namespace sw
         return layerA == layerB || ( isLayerEnabled( layerA ) && isLayerEnabled( layerB ) );
     }
 
-    InputMapVirtualCursor InputMap::getVirtualCursorStick() const
+    optional<GamepadStick> InputMap::getVirtualCursorStick() const
     {
-        if ( _def._virtualCursorStick != InputMapVirtualCursor::Off )
+        if ( _def._virtualCursorStick != nullopt )
             return _def._virtualCursorStick;
         for ( const LayerDef& def : _def._layerEntries )
         {
-            if ( def._virtualCursor != InputMapVirtualCursor::Off && isLayerEnabled( def._name ) )
+            if ( def._virtualCursor != nullopt && isLayerEnabled( def._name ) )
                 return def._virtualCursor;
         }
-        return InputMapVirtualCursor::Off;
+        return nullopt;
     }
 
-    InputMapVirtualCursor InputMap::findConflictingVirtualCursor( const hashed_string& layer ) const
+    optional<GamepadStick> InputMap::findConflictingVirtualCursor( const hashed_string& layer ) const
     {
-        if ( _def._virtualCursorStick != InputMapVirtualCursor::Off )
+        if ( _def._virtualCursorStick != nullopt )
             return _def._virtualCursorStick;
         for ( const LayerDef& def : _def._layerEntries )
         {
-            if ( def._virtualCursor != InputMapVirtualCursor::Off && canLayersFireTogether( def._name, layer ) )
+            if ( def._virtualCursor != nullopt && canLayersFireTogether( def._name, layer ) )
                 return def._virtualCursor;
         }
-        return InputMapVirtualCursor::Off;
+        return nullopt;
     }
 
     optional<uint32> InputMap::findActionSourceIndex( const hashed_string& action ) const
@@ -1324,10 +1324,10 @@ namespace sw
         if ( bProperties == false || bChildren == false )
             return false;
         bOutVirtualCursorWritten = written.isWritten( params, params._virtualCursor );
-        if ( params._virtualCursor == InputMapVirtualCursor::Off )
+        if ( params._virtualCursor == nullopt )
             return true;
         // 묶음의 첫 파일은 빈 정의에 읽으므로 앞 값이 없다. 두 파일이 적으면 이기는 값이 읽는 차례로 정해지므로 거절한다.
-        if ( _def._virtualCursorStick != InputMapVirtualCursor::Off )
+        if ( _def._virtualCursorStick != nullopt )
         {
             context.addError( "InputMap.VirtualCursorSetTwice", "sets virtualCursor but an earlier map of the bundle already did" );
             return false;
@@ -1562,11 +1562,11 @@ namespace sw
 
     bool InputMap::canStackLayers( const vector<hashed_string>& layers, string_view sourceName ) const
     {
-        InputMapVirtualCursor cursor = InputMapVirtualCursor::Off;
+        optional<GamepadStick> cursor = nullopt;
         for ( const hashed_string& layer : layers )
         {
             const LayerDef* pLayer = findLayer( layer );
-            if ( pLayer != nullptr && pLayer->_virtualCursor != InputMapVirtualCursor::Off )
+            if ( pLayer != nullptr && pLayer->_virtualCursor != nullopt )
                 cursor = pLayer->_virtualCursor;
         }
         uint32 conflictCount = 0;
@@ -1587,16 +1587,15 @@ namespace sw
         return conflictCount == 0;
     }
 
-    bool InputMap::reportCursorBinding( InputMapVirtualCursor virtualCursor, string_view sourceName, const hashed_string& action, const ActionBinding& binding )
+    bool InputMap::reportCursorBinding( optional<GamepadStick> virtualCursor, string_view sourceName, const hashed_string& action, const ActionBinding& binding )
     {
-        if ( virtualCursor == InputMapVirtualCursor::Off )
+        if ( virtualCursor == nullopt )
             return false;
-        using Cursor                       = VirtualCursorSettings;
-        const GamepadStick cursorStick     = virtualCursor == InputMapVirtualCursor::RightStick ? GamepadStick::Right : GamepadStick::Left;
-        const InputKey     cursorButtons[] = { InputKey::fromGamepadButton( Cursor::kPrimaryButton, Cursor::kPadIndex ),
-                                               InputKey::fromGamepadButton( Cursor::kSecondaryButton, Cursor::kPadIndex ) };
-        const bool         bCursorStick    = binding._type == BindingType::GamepadStick2D && binding._stick == cursorStick && binding._deviceIndex == Cursor::kPadIndex;
-        bool               bCursorButton   = false;
+        using Cursor                   = VirtualCursorSettings;
+        const InputKey cursorButtons[] = { InputKey::fromGamepadButton( Cursor::kPrimaryButton, Cursor::kPadIndex ),
+                                           InputKey::fromGamepadButton( Cursor::kSecondaryButton, Cursor::kPadIndex ) };
+        const bool     bCursorStick    = binding._type == BindingType::GamepadStick2D && virtualCursor == binding._stick && binding._deviceIndex == Cursor::kPadIndex;
+        bool           bCursorButton   = false;
         for ( const InputKey& slot : binding._slots )
         {
             for ( const InputKey& button : cursorButtons )
@@ -1607,7 +1606,7 @@ namespace sw
         if ( bCursorStick == false && bCursorButton == false )
             return false;
         SW_LOG_ERROR_ID( "InputMap.InputMapActionBindsVirtual", "InputMap %#: action '%#' binds the %# the virtual cursor (%#) turns into the mouse - one press would fire twice; bind the mouse only",
-                         sourceName, action.c_str(), bCursorStick ? "stick" : "gamepad button", getEnumName( virtualCursor ) );
+                         sourceName, action.c_str(), bCursorStick ? "stick" : "gamepad button", getEnumName( *virtualCursor ) );
         return true;
     }
 

@@ -618,7 +618,7 @@ namespace sw::editor
                 }
 
                 const uint32 rowID = outState._rowCount;
-                appendValueRow( outState, instance, prop, 0, constant::invalid_index::kUint32, rowKey, PropertyRowChild::None, editState == PropertyEditState::Disabled, item._pDisplay );
+                appendValueRow( outState, instance, prop, 0, constant::invalid_index::kUint32, rowKey, nullopt, editState == PropertyEditState::Disabled, item._pDisplay );
                 // 깊이 0 행만의 값: 이름 칸(혼합 · 즐겨찾기 · 되돌리기 단추 · 표식). 자식이 행을 더했어도 번호로 다시 찾는다.
                 PropertyValueRow& row = outState._rows[rowID];
                 row._markName         = type._name.c_str();
@@ -661,7 +661,7 @@ namespace sw::editor
     }
 
     void PropertyGridViewModel::appendValueRow( PropertyGridViewState& outState, const MutableObjectAddress instance, const PropertyInfo& prop, uint16 depth, uint32 rootRowID, uint64 key,
-                                                PropertyRowChild child, bool bDisabled, PropertyGridDisplay* pDisplay )
+                                                optional<PropertyPathStep> child, bool bDisabled, PropertyGridDisplay* pDisplay )
     {
         using Internal = PropertyGridViewModelInternal;
 
@@ -806,7 +806,7 @@ namespace sw::editor
                     return;
                 const uint32 childRowID = outState._rowCount;
                 appendValueRow( outState, MutableObjectAddress{ pNestedPtr }, nestedProp, childDepth, rootRowID, Hash::compute<HashAlgorithm::Local>( parentKey, static_cast<uint64>( nestedProp._name.getHash() ) ),
-                                PropertyRowChild::Field, bDisabled || editState == PropertyEditState::Disabled, nullptr );
+                                PropertyPathStep::Field, bDisabled || editState == PropertyEditState::Disabled, nullptr );
                 PropertyValueRow& child = outState._rows[childRowID];
                 child._parentRowID      = rowID;
                 child._markName         = pFieldType->_name.c_str();
@@ -837,7 +837,7 @@ namespace sw::editor
             {
                 const uint32 childRowID = outState._rowCount;
                 appendValueRow( outState, MutableObjectAddress{ pValue }, valueProp, childDepth, rootRowID, Hash::compute<HashAlgorithm::Local>( parentKey, static_cast<uint64>( ordinal ) ),
-                                PropertyRowChild::MapEntry, bElementDisabled, nullptr );
+                                PropertyPathStep::MapValue, bElementDisabled, nullptr );
                 PropertyValueRow& entry            = outState._rows[childRowID];
                 entry._parentRowID                 = rowID;
                 entry._ordinal                     = ordinal;
@@ -863,7 +863,7 @@ namespace sw::editor
                 bind._instance            = instance;
                 bind._pProp               = &prop;
                 bind._rootRowID           = rootRowID;
-                bind._parentRowID         = rowID; // 값 자리가 컨테이너 행과 같다 — 경로 마디가 없다(`_child` 는 None)
+                bind._parentRowID         = rowID; // 값 자리가 컨테이너 행과 같다 — 경로 마디가 없다(`_child` 는 빈 값)
                 element._parentRowID      = rowID;
                 element._ordinal          = static_cast<uint32>( elementIndex );
                 element._valueText        = Internal::formatValueText( pSeq->getElementConst( pContainer, elementIndex ), prop._container._elementTypeName, prop.findElementBinding() );
@@ -884,7 +884,7 @@ namespace sw::editor
                 continue;
             // 원소 프로퍼티는 오프셋 0 이라 원소의 값 주소가 곧 그 프로퍼티를 가진 객체 주소다.
             const uint32 childRowID = outState._rowCount;
-            appendValueRow( outState, MutableObjectAddress{ pElement }, elementProp, childDepth, rootRowID, Hash::compute<HashAlgorithm::Local>( parentKey, static_cast<uint64>( elementIndex ) ), PropertyRowChild::Element,
+            appendValueRow( outState, MutableObjectAddress{ pElement }, elementProp, childDepth, rootRowID, Hash::compute<HashAlgorithm::Local>( parentKey, static_cast<uint64>( elementIndex ) ), PropertyPathStep::Element,
                             bElementDisabled, nullptr );
             PropertyValueRow&                      element = outState._rows[childRowID];
             fixed_string<constant::buffer::kMax32> label;
@@ -1287,37 +1287,36 @@ namespace sw::editor
                 outPath._root = pBinding->_pProp->_name; // 깊이 0 행
                 break;
             }
-            PropertyPathNode node{};
-            switch ( pBinding->_child )
+            if ( pBinding->_child == nullopt )
             {
-                case PropertyRowChild::Field:
+                current = pBinding->_parentRowID; // 원소가 곧 키인 시퀀스의 원소 행 — 값 자리가 부모(컨테이너 행)와 같다
+                continue;
+            }
+            PropertyPathNode node{};
+            node._step = *pBinding->_child;
+            switch ( *pBinding->_child )
+            {
+                case PropertyPathStep::Field:
                 {
-                    node._step = PropertyPathStep::Field;
                     node._name = pBinding->_pProp->_name;
                     outPath._nodes.push_back( node );
                     break;
                 }
-                case PropertyRowChild::Element:
+                case PropertyPathStep::Element:
                 {
-                    node._step    = PropertyPathStep::Element;
                     node._ordinal = pBinding->_ordinal;
                     outPath._nodes.push_back( node );
                     break;
                 }
-                case PropertyRowChild::MapEntry:
+                case PropertyPathStep::MapValue:
                 {
                     // 그린 순번은 이 프레임에서만 뜻이 있다 — 맵 행(부모)의 컨테이너에서 키 글로 바꿔 담는다.
                     const RowBinding* pMapBinding = findValueBinding( pBinding->_parentRowID );
                     if ( pMapBinding == nullptr ||
                          PropertyEditRequest::tryGetMapKeyText( *pMapBinding->_pProp, pMapBinding->_pProp->getRawPointer( pMapBinding->_instance.get() ), pBinding->_ordinal, node._keyText ) == false )
                         return false;
-                    node._step = PropertyPathStep::MapValue;
                     outPath._nodes.push_back( node );
                     break;
-                }
-                case PropertyRowChild::None:
-                {
-                    break; // 원소가 곧 키인 시퀀스의 원소 행 — 값 자리가 부모(컨테이너 행)와 같다
                 }
             }
             current = pBinding->_parentRowID;

@@ -72,7 +72,7 @@ SW_TEST_CASE( MeshModifierHandleCommandTest, PressHandleBeginsAndPressPointSelec
     vector<MeshModifierHandleCommand> commands;
     MeshModifierHandleCommand::press( state, optional<int32>{ 0 }, nullopt, Ray{}, commands );
     SW_REQUIRE_EQUAL( size_t{ 1 }, commands.size() );
-    SW_EXPECT_TRUE( commands[0]._type == MeshModifierHandleCommandType::Begin );
+    SW_EXPECT_TRUE( commands[0]._type == EditorDragCommandType::Capture );
     SW_EXPECT_TRUE( commands[0]._handle._type == MeshModifierHandleType::GizmoMove );
     SW_EXPECT_EQUAL( 2, commands[0]._modifierIndex );
     SW_EXPECT_FALSE( commands[0]._bSelectPoint );
@@ -103,7 +103,7 @@ SW_TEST_CASE( MeshModifierHandleCommandTest, StepDragsWhileHeldAndEndsOnReleaseO
     const Ray ray{};
     SW_EXPECT_TRUE( MeshModifierHandleCommand::step( state, true, &ray, commands ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, commands.size() );
-    SW_EXPECT_TRUE( commands[0]._type == MeshModifierHandleCommandType::Drag );
+    SW_EXPECT_TRUE( commands[0]._type == EditorDragCommandType::Drag );
     SW_EXPECT_TRUE( commands[0]._bHasRay );
 
     commands.clear();
@@ -114,13 +114,13 @@ SW_TEST_CASE( MeshModifierHandleCommandTest, StepDragsWhileHeldAndEndsOnReleaseO
     commands.clear();
     SW_EXPECT_FALSE( MeshModifierHandleCommand::step( state, false, &ray, commands ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, commands.size() );
-    SW_EXPECT_TRUE( commands[0]._type == MeshModifierHandleCommandType::End );
+    SW_EXPECT_TRUE( commands[0]._type == EditorDragCommandType::End );
 
     commands.clear();
     state._modifierIndex = 3; // 끄는 중에 다른 모디파이어를 골랐다
     SW_EXPECT_FALSE( MeshModifierHandleCommand::step( state, true, &ray, commands ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, commands.size() );
-    SW_EXPECT_TRUE( commands[0]._type == MeshModifierHandleCommandType::End );
+    SW_EXPECT_TRUE( commands[0]._type == EditorDragCommandType::End );
 }
 
 SW_TEST_FILE_END()

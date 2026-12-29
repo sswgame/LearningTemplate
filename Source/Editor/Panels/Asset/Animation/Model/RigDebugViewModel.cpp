@@ -82,14 +82,6 @@ namespace sw::editor
                 return text;
             }
 
-            /** @brief 칸이 가리키는 것 @p type 를 고치는 위젯입니다. */
-            static RigDebugAttributeEditor findAttributeEditor( RigNodeAttributeType type )
-            {
-                if ( type == RigNodeAttributeType::Bone )
-                    return RigDebugAttributeEditor::BoneCombo;
-                return type == RigNodeAttributeType::Target ? RigDebugAttributeEditor::TargetCombo : RigDebugAttributeEditor::Text;
-            }
-
             /** @brief 본 @p boneName 과 그 조상의 이름을 고른 본부터 뿌리까지 차례로 모읍니다(노드 틀의 `{bone}` · `{bone1}` …). 없는 본이면 빈 목록입니다. */
             static vector<hashed_string> collectBoneChain( const Skeleton& skeleton, string_view boneName )
             {
@@ -167,6 +159,13 @@ namespace sw::editor
         IdentityToken            _contentID{};  ///< `_instance` 를 묶으려 한 리그 판
         IdentityToken            _skeletonID{}; ///< `_instance` 를 묶으려 한 스켈레톤 판
     };
+
+    const vector<string>* RigDebugViewState::findAttributeNames( const RigDebugAttributeRow& attribute ) const
+    {
+        if ( attribute._type == RigNodeAttributeType::Text )
+            return nullptr;
+        return attribute._type == RigNodeAttributeType::Bone ? &_boneNames : &_targetNames;
+    }
 
     RigDebugViewModel::RigDebugViewModel()
         : _pEditRig{ make_unique<RigDebugEditRig>() }
@@ -262,7 +261,7 @@ namespace sw::editor
             RigSaveParams::readNodeAttributes( modifier, instance.getNode( *_selectedNode ).getName(), attributes );
         for ( RigNodeAttribute& attribute : attributes )
         {
-            _attributes.push_back( RigDebugAttributeRow{ std::move( attribute._key ), std::move( attribute._value ), Internal::findAttributeEditor( attribute._type ) } );
+            _attributes.push_back( RigDebugAttributeRow{ std::move( attribute._key ), std::move( attribute._value ), attribute._type } );
         }
         _listRigContentID = rigID;
         _listSkeletonID   = boneID;

@@ -8,6 +8,7 @@
  *          플레이 중 리로드 시나리오가 감시 값 `Reload.Count.<길>` · `Reload.FailedCount` · `Reload.LastMs.<길>` 로 본다.
  */
 #pragma once
+#include "Core/Base/ChangeResult.h"
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
@@ -54,21 +55,12 @@ namespace sw
         bool isStale() const { return _lastResult == ReloadResult::Failed; }
     };
 
-    /** @brief 묶음 리로드에서 결과 하나(파일 하나의 변형 하나)의 결과입니다. 경로마다 가장 나쁜 것이 그 파일의 결과다(`Failed` > `Reloaded` > `Unchanged`). */
-    ENUM()
-    enum class ReloadBatchResultType : uint8
-    {
-        Unchanged, ///< 다시 읽었지만 쓰는 값이 같다(셰이더 바이트가 같다) — 갱신으로 세지 않되, 파일 전체가 이것이면 앞의 낡음을 푼다
-        Reloaded,  ///< 다시 읽어 바뀐 값을 입혔다
-        Failed,    ///< 다시 읽지 못해 이전 값으로 돈다
-    };
-
     /** @struct ReloadBatchResult @brief 묶음 리로드의 결과 하나입니다(`HotReloadTrackerSubsystem::recordBatch`). */
     struct ReloadBatchResult
     {
-        string                _path;   ///< 그 결과를 낸 파일(셰이더는 소스 경로 — 한 파일에 변형이 여럿이다)
-        string                _reason; ///< 실패의 까닭(성공이면 빈 값)
-        ReloadBatchResultType _type{ ReloadBatchResultType::Unchanged };
+        string       _path;   ///< 그 결과를 낸 파일(셰이더는 소스 경로 — 한 파일에 변형이 여럿이다)
+        string       _reason; ///< 실패의 까닭(성공이면 빈 값)
+        ChangeResult _type{ ChangeResult::Unchanged };
     };
 
     /**
@@ -122,7 +114,7 @@ namespace sw
         /**
          * @brief 묶음 리로드 한 번(셰이더 재컴파일 묶음)의 결과를 경로마다 한 번씩 적습니다. 실패 수와 낡음을 같은 판정이 매긴다.
          * @details 한 파일의 변형이 여럿이라 결과를 하나씩 적으면 뒤의 성공(바이트가 같은 정점 셰이더)이 앞의 실패(픽셀 셰이더)가 만든 낡음을 지웠다.
-         *          경로마다 가장 나쁜 결과 하나를 적는다: 하나라도 실패면 `Failed`(첫 까닭), 바뀐 것이 있으면 `Reloaded`, 모두 같으면 낡은 경로만 `Reloaded` 로 낡음을 푼다.
+         *          경로마다 가장 나쁜 결과 하나를 적는다: 하나라도 실패면 `Failed`(첫 까닭), 바뀐 것이 있으면 `Changed`, 모두 같으면 낡은 경로만 `Changed` 로 낡음을 푼다.
          */
         void recordBatch( HotReloadType source, const vector<ReloadBatchResult>& results );
 
@@ -137,7 +129,7 @@ namespace sw
 
         /** @brief 리로드 한 번(설정 파일 하나 · 에셋 하나 · 셰이더 묶음 하나 · 모듈 연쇄 하나)에 걸린 시간을 적습니다. 감시 값 `Reload.LastMs.<길>` 이 읽는다. */
         void recordElapsed( HotReloadType source, Duration elapsed );
-        /** @brief 그 길에서 적은 결과 수입니다(Reloaded · Failed — 밀어낸 경로도 센다). */
+        /** @brief 그 길에서 적은 결과 수입니다(Changed · Failed — 밀어낸 경로도 센다). */
         [[nodiscard]] uint32 getAttemptCount( HotReloadType source ) const;
         /** @brief 모든 길의 실패 수입니다(밀어낸 경로도 센다). */
         [[nodiscard]] uint32 getFailedCount() const;

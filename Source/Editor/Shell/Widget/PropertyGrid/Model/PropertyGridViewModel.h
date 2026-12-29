@@ -339,15 +339,15 @@ namespace sw::editor
         /** @brief 행 표의 한 줄입니다 — 값 행이 가리키는 값 자리. 이 표만 인스턴스 주소를 든다. */
         struct RowBinding
         {
-            MutableObjectAddress _instance{ nullptr };             ///< 프로퍼티를 가진 객체(원소 · 맵 값은 그 값 자리 — 원소 프로퍼티의 오프셋이 0 이다)
-            const PropertyInfo*  _pProp{ nullptr };                ///< 프로퍼티(원소 프로퍼티는 `_layoutCache` 의 것). 카테고리 머리 · 화면 밖 행은 nullptr
-            PropertyGridDisplay* _pDisplay{ nullptr };             ///< 묶음 줄의 표시 정보. 깊이 0 값 행만 갖는다(중첩 필드 · 원소 · 맵 값은 nullptr)
-            uint64               _key{ 0 };                        ///< `PropertyValueRow::_key`
-            uint32               _rootRowID{ 0 };                  ///< 깊이 0 조상 행 — 알림은 그 프로퍼티로 한다
-            uint32               _parentRowID{ 0 };                ///< 부모 행. 깊이 0 행은 자신이다 — 편집 경로(`tryMakeEditPath`)가 이것으로 올라간다
-            uint32               _ordinal{ 0 };                    ///< 원소 · 맵 항목의 자리(경로 마디)
-            PropertyRowChild     _child{ PropertyRowChild::None }; ///< 부모 아래 갈래(경로 마디의 종류). None 이고 부모가 있으면 값 자리가 부모와 같다(키 원소)
-            uint8                _bDefaultOpen{ 0 };               ///< 펼침 상태를 적지 않았을 때 펼쳐져 있다(카테고리 머리)
+            MutableObjectAddress       _instance{ nullptr }; ///< 프로퍼티를 가진 객체(원소 · 맵 값은 그 값 자리 — 원소 프로퍼티의 오프셋이 0 이다)
+            const PropertyInfo*        _pProp{ nullptr };    ///< 프로퍼티(원소 프로퍼티는 `_layoutCache` 의 것). 카테고리 머리 · 화면 밖 행은 nullptr
+            PropertyGridDisplay*       _pDisplay{ nullptr }; ///< 묶음 줄의 표시 정보. 깊이 0 값 행만 갖는다(중첩 필드 · 원소 · 맵 값은 nullptr)
+            uint64                     _key{ 0 };            ///< `PropertyValueRow::_key`
+            uint32                     _rootRowID{ 0 };      ///< 깊이 0 조상 행 — 알림은 그 프로퍼티로 한다
+            uint32                     _parentRowID{ 0 };    ///< 부모 행. 깊이 0 행은 자신이다 — 편집 경로(`tryMakeEditPath`)가 이것으로 올라간다
+            uint32                     _ordinal{ 0 };        ///< 원소 · 맵 항목의 자리(경로 마디)
+            optional<PropertyPathStep> _child{ nullopt };    ///< 부모 아래 갈래(경로 마디의 종류). 빈 값이고 부모가 있으면 값 자리가 부모와 같다(키 원소)
+            uint8                      _bDefaultOpen{ 0 };   ///< 펼침 상태를 적지 않았을 때 펼쳐져 있다(카테고리 머리)
         };
 
         /** @brief 행 @p rowID 의 행 표 줄입니다. 없으면 nullptr 입니다. */
@@ -369,7 +369,7 @@ namespace sw::editor
          * @param pDisplay 묶음 줄의 표시 정보. 묶음 밖(중첩 필드 · 원소 · 맵 값)이면 nullptr 이고 단위를 그때 계산한다.
          */
         void appendValueRow( PropertyGridViewState& outState, MutableObjectAddress instance, const PropertyInfo& prop, uint16 depth, uint32 rootRowID, uint64 key,
-                             PropertyRowChild child, bool bDisabled, PropertyGridDisplay* pDisplay );
+                             optional<PropertyPathStep> child, bool bDisabled, PropertyGridDisplay* pDisplay );
         /** @brief 펼친 노드 행 @p rowID 의 자식(구조체 필드 · 원소 · 맵 값)을 채웁니다. */
         void appendChildRows( PropertyGridViewState& outState, uint32 rowID, MutableObjectAddress instance, const PropertyInfo& prop );
         /** @brief 내장 값 행의 사본 · 숫자 범위 · 단위 · 읽기 전용 글을 채웁니다. */

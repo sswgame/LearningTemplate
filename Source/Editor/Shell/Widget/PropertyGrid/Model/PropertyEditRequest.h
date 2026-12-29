@@ -28,7 +28,7 @@ namespace sw
 
 namespace sw::editor
 {
-    /** @brief 경로 마디 하나의 종류입니다(`PropertyRowChild` 와 같은 갈래). */
+    /** @brief 경로 마디 하나의 종류입니다. 그리드의 자식 행이 부모 아래 놓이는 갈래(`PropertyValueRow::_child`)이기도 하다 — 빈 값은 표의 한 줄입니다. */
     ENUM()
     enum class PropertyPathStep : uint8
     {

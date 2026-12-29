@@ -333,7 +333,7 @@ namespace sw
          * @brief 마우스를 @p mode 로 잠그고 커서를 숨깁니다. 돌려준 구독이 풀리면 놓습니다 — 여럿이 쥐면 나중에 쥔 쪽의 방식이고, 하나라도 쥐고 있으면 풀리지 않습니다.
          * @details 칸 하나를 함께 쓰면 떠나는 조종자(이전 씬 · 하위 레벨 · 분할 화면의 다른 사람)의 놓기가 새로 빙의한 조종자의 잠금을 푼다.
          */
-        [[nodiscard]] Subscription claimMouseLock( MouseLockMode mode );
+        [[nodiscard]] Subscription claimMouseLock( WindowPointerLock mode );
         /**
          * @brief OS 커서 모양을 바꿉니다(런타임 UI 가 호버 경로에서 푼 위젯 커서 모양으로 프레임마다 부른다). 같은 모양이면 아무것도 하지 않습니다.
          * @details 숨긴 커서(잠금)에는 적용하지 않고 기억했다가 다시 보일 때 적용한다. 에디터에서는 ImGui 가 OS 커서를 쥐므로 이 모양은 창에 보이지 않고, 게임 뷰 패널이 `getCursorShape` 를 읽어 ImGui 커서로 낸다.
@@ -345,7 +345,7 @@ namespace sw
         void clearMouseClipSubRect();
         /**
          * @brief 마우스 잠금을 지금 OS 에 걸어야 하는지 반환합니다.
-         * @details 게임이 잠금을 요청했고(`MouseLockMode` 가 None 이 아님) 아래 조건을 모두 만족할 때만 true 이다.
+         * @details 게임이 잠금을 요청했고(`WindowPointerLock::Released` 가 아님) 아래 조건을 모두 만족할 때만 true 이다.
          *          창이 포커스를 가지고 있고, 포커스를 잃은 뒤 클라이언트 영역을 한 번 눌렀고(활성화만으로는 다시 잠그지 않는다. 제목 표시줄이나 X 를 눌러야 하기 때문이다),
          *          Alt 를 누르고 있지 않고, 키보드 포커스가 `Game` 이다(개발 콘솔이 열려 있지 않다).
          *          게임은 마우스 시점처럼 "잠긴 동안만" 하는 일을 이 값으로 가른다.
@@ -462,8 +462,8 @@ namespace sw
         /** @brief 마우스 잠금을 쥔 것 하나입니다(`claimMouseLock`). */
         struct MouseLockClaim
         {
-            uint64        _id{ 0 };
-            MouseLockMode _mode{ MouseLockMode::None };
+            uint64            _id{ 0 };
+            WindowPointerLock _mode{};
         };
 
         /** @brief 방아쇠 효과를 건 것 하나입니다(`claimTriggerEffects`). */
@@ -615,8 +615,6 @@ namespace sw
         };
         /** @brief @p feature 를 알린 것으로 표시합니다. 처음이면 true — 검사와 표시를 `fetch_or` 한 번으로 해 두 스레드가 동시에 와도 알림은 한 번이다. */
         bool markUnsupportedReported( UnsupportedWindowFeature feature );
-        /** @brief 창이 스스로 포인터를 묶는 플랫폼(Wayland · 웹 · Android)이 마우스 잠금 방식을 창의 묶기로 바꿉니다. */
-        static WindowPointerLock toWindowPointerLock( MouseLockMode mode );
         /**
          * @brief 가운데 고정 잠금이면, 창이 포커스를 가지고 있을 때 커서를 잠금 영역 가운데로 되돌립니다(beginFrame 끝의 플랫폼 훅).
          * @details 프레임마다 되돌린다. 포커스를 얻을 때나 창이 움직일 때만 옮기면 커서가 잠금 영역 가장자리에 닿아 더 돌지 않는다.

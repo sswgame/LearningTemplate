@@ -59,7 +59,7 @@ namespace sw
     };
 
     /**
-     * @brief 포인터를 창에 묶는 방식입니다(`GenericWindow::setPointerLock`).
+     * @brief 포인터를 창에 묶는 방식입니다(`GenericWindow::setPointerLock` · 게임이 마우스를 잠그는 `InputSubsystem::claimMouseLock`).
      * @details `Released` 는 `None` 이라 쓰지 않는다 — 입력 관리자가 X11 헤더(`None` 매크로) 뒤에 이 헤더를 읽는다.
      */
     ENUM()

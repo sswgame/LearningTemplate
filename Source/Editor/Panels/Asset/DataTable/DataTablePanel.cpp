@@ -567,13 +567,13 @@ namespace sw::editor
                 else
                 {
                     // 거절된 편집은 이유를 표 아래에 남긴다(카탈로그 창의 상태 줄과 같다). 다음 편집이 되면 지운다.
-                    const CatalogTableEditResult result = _gameDataTable.draw( _model.editGameDataDocument() );
-                    if ( result == CatalogTableEditResult::Changed )
+                    const ChangeResult result = _gameDataTable.draw( _model.editGameDataDocument() );
+                    if ( result == ChangeResult::Changed )
                     {
                         _model.commitGameDataTableEdit();
                         _gameDataEditError.clear();
                     }
-                    else if ( result == CatalogTableEditResult::Refused )
+                    else if ( result == ChangeResult::Failed )
                     {
                         _gameDataEditError = _gameDataTable.getLastActionText();
                     }

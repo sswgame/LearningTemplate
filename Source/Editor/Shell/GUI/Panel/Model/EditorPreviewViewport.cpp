@@ -223,7 +223,7 @@ namespace sw::editor
     void EditorPreviewViewport::processPointerInput( const EditorPointerState& pointer )
     {
         using Internal = EditorPreviewViewportInternal;
-        if ( pointer.isDown( EditorMouseButton::Left ) )
+        if ( pointer.isDown( MouseButton::Left ) )
         {
             _orbitYaw -= pointer._delta._x * Internal::kRotateRadiansPerPixel;
             _orbitPitch = MathUtil::clamp( _orbitPitch + pointer._delta._y * Internal::kRotateRadiansPerPixel, -kMaxPitch, kMaxPitch );
@@ -242,7 +242,7 @@ namespace sw::editor
         {
             _orbitDistance = EditorOrbitMath::dolly( _orbitDistance, pointer._wheel, kMinDistance );
         }
-        if ( pointer.isDown( EditorMouseButton::Middle ) )
+        if ( pointer.isDown( MouseButton::Middle ) )
         {
             const float32 scale = EditorOrbitMath::computePanWorldPerPixel( _orbitDistance, _fieldOfViewY, _imageSize._y );
             const float3  pan   = right * ( -pointer._delta._x * scale ) + up * ( pointer._delta._y * scale );

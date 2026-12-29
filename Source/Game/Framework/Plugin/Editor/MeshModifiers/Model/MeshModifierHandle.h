@@ -18,6 +18,8 @@
 #include "Core/Math/Ray.h"
 #include "Core/Math/VectorMath.h"
 
+#include "Editor/Viewport/Model/Gizmo/EditorHandleDragTracker.h"
+
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw::editor
@@ -111,25 +113,16 @@ namespace sw::editor
         static void gather( MeshModifierHandleViewState& outState );
     };
 
-    /** @brief 화면 도구가 보내는 명령의 종류입니다. */
-    ENUM()
-    enum class MeshModifierHandleCommandType : uint8
-    {
-        Begin, ///< 손잡이를 잡았다 — 시작 값을 찍고 뷰포트 마우스를 가져간다(`_bSelectPoint` 면 제어점 `_pointIndex` 를 먼저 고른다)
-        Drag,  ///< 끄는 중이다 — 마우스를 다시 잡고, 레이가 있으면(`_bHasRay`) 손잡이를 옮긴다. 끌기 한 번이 세션의 끄는 구간 하나다
-        End,   ///< 놓았거나 대상이 바뀌었다 — 끌기를 닫고 마우스를 돌려준다
-    };
-
     /** @brief 화면 도구 명령 하나입니다(값만 든다). */
     struct MeshModifierHandleCommand
     {
-        MeshModifierHandleCommandType _type{ MeshModifierHandleCommandType::End };
-        MeshModifierHandle            _handle{};
-        Ray                           _ray{};
-        int32                         _modifierIndex{ constant::invalid_index::kInt32 };
-        int32                         _pointIndex{ constant::invalid_index::kInt32 };
-        bool                          _bHasRay{ false };
-        bool                          _bSelectPoint{ false };
+        EditorDragCommandType _type{ EditorDragCommandType::End }; ///< `Capture` 는 시작 값을 찍고 뷰포트 마우스를 가져가며(`_bSelectPoint` 면 제어점 `_pointIndex` 를 먼저 고른다), `Drag` 는 끌기 한 번이 세션의 끄는 구간 하나다(레이가 있으면 옮긴다)
+        MeshModifierHandle    _handle{};
+        Ray                   _ray{};
+        int32                 _modifierIndex{ constant::invalid_index::kInt32 };
+        int32                 _pointIndex{ constant::invalid_index::kInt32 };
+        bool                  _bHasRay{ false };
+        bool                  _bSelectPoint{ false };
 
         /**
          * @brief 끄는 중의 한 프레임입니다. 대상이 없어졌거나 다른 모디파이어로 바뀌었거나 단추를 놓았으면 놓기를, 아니면 끌기를 냅니다.

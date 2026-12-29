@@ -314,7 +314,7 @@ namespace sw
         GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
         if ( _pMouse == nullptr || pWindow == nullptr )
             return;
-        if ( pWindow->setPointerLock( toWindowPointerLock( _pMouse->getLockMode() ) ) == false && markUnsupportedReported( UnsupportedWindowFeature::PointerLock ) )
+        if ( pWindow->setPointerLock( _pMouse->getLockMode() ) == false && markUnsupportedReported( UnsupportedWindowFeature::PointerLock ) )
             SW_LOG_ERROR_ID( "PlatformInput.WindowCannotLockPointer", "This window cannot lock the pointer this way (the browser has no confine, Android has no pointer lock) - the pointer stays free" );
     }
 

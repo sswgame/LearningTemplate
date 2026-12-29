@@ -33,6 +33,7 @@
 
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/Text/Localization/TextFormatter.h"
+#include "Engine/UI/Menu/ConfirmDialogScreen.h"
 
 #include "Foundation/Reflection/PropertyEditorMetadata.h"
 
@@ -1204,7 +1205,7 @@ namespace sw::editor
         return choice;
     }
 
-    EditorWidgets::ConfirmChoice EditorWidgets::drawConfirmCancel( const ConfirmCancelDesc& desc )
+    optional<ConfirmDialogResult> EditorWidgets::drawConfirmCancel( const ConfirmCancelDesc& desc )
     {
         bool bConfirmPressed = false;
         {
@@ -1216,13 +1217,13 @@ namespace sw::editor
         const bool bCancelPressed = drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Cancel" ) } );
         if ( desc._pCancelMark != nullptr )
             EditorAutomationTags::record( desc._pCancelMark );
-        const bool    bConfirmInput = bConfirmPressed || desc._bConfirmByKey;
-        ConfirmChoice choice        = ConfirmChoice::None;
+        const bool                    bConfirmInput = bConfirmPressed || desc._bConfirmByKey;
+        optional<ConfirmDialogResult> choice        = nullopt;
         if ( desc._bConfirmEnabled && bConfirmInput )
-            choice = ConfirmChoice::Confirm;
+            choice = ConfirmDialogResult::Accepted;
         else if ( bCancelPressed || EditorInputGUI::wasCancelPressed() )
-            choice = ConfirmChoice::Cancel;
-        if ( choice != ConfirmChoice::None )
+            choice = ConfirmDialogResult::Cancelled;
+        if ( choice != nullopt )
             ImGui::CloseCurrentPopup();
         return choice;
     }

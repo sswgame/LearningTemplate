@@ -5,6 +5,7 @@
  *          그리는 도중 문서의 원소 인덱스가 바뀌면 그리던 테이블이 깨지기 때문입니다.
  */
 #pragma once
+#include "Core/Base/ChangeResult.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -26,15 +27,6 @@
 namespace sw::editor
 {
     class EditorWidth; // Shell/Widget/EditorWidgets.h
-
-    /** @brief 표 그리기 한 번이 반영한 편집의 결과입니다. 거절은 바뀐 것이 없음과 다르다 — 부르는 쪽이 `getLastActionText` 의 이유를 보인다. */
-    ENUM()
-    enum class CatalogTableEditResult : uint8
-    {
-        None,    ///< 반영할 편집이 없었다
-        Changed, ///< 문서가 바뀌었다
-        Refused, ///< 편집이 거절되었다(문서는 그대로)
-    };
 
     /** @brief 창이 문서에서 모은 값(곡선 · 자식 표)이 어느 문서 · 세대 · 원소 것인지입니다. 셋이 그대로면 프레임마다 다시 모으지 않는다. */
     struct CatalogCollectKey
@@ -61,8 +53,8 @@ namespace sw::editor
     public:
         CatalogTableEditor();
 
-        /** @brief 문서의 테이블을 그리고 보류된 편집을 반영합니다. 결과가 `Changed` · `Refused` 면 `getLastActionText` 가 그 설명 · 이유입니다. */
-        [[nodiscard]] CatalogTableEditResult draw( CatalogDocument& inoutDocument );
+        /** @brief 문서의 테이블을 그리고 보류된 편집을 반영합니다. 결과가 `Changed` · `Failed` 면 `getLastActionText` 가 그 설명 · 이유입니다. */
+        [[nodiscard]] ChangeResult draw( CatalogDocument& inoutDocument );
         /** @brief 입력 중인 칸과 보류 편집을 버립니다. 다른 파일을 열 때 부릅니다. */
         void reset();
         /** @brief 마지막으로 반영한 편집의 한 줄 설명입니다. 실패했으면 그 이유입니다(상태 줄이 씁니다). */
@@ -103,8 +95,8 @@ namespace sw::editor
         void drawCurveGraph();
         void drawCurveBlock( const CatalogDocument& document, const CatalogCurve& curve );
         /** @brief 행 아래에 곡선이 있으면 true 입니다. 문서가 바뀔 때까지 한 번만 묻는다(그리기마다 곡선 경로 글을 짓지 않는다). */
-        [[nodiscard]] bool                   probeRowHasCurve( const CatalogDocument& document, int32 elementIndex );
-        [[nodiscard]] CatalogTableEditResult applyPending( CatalogDocument& inoutDocument );
+        [[nodiscard]] bool         probeRowHasCurve( const CatalogDocument& document, int32 elementIndex );
+        [[nodiscard]] ChangeResult applyPending( CatalogDocument& inoutDocument );
 
     private:
         vector<CatalogCurve>                    _curves;          ///< 곡선 창이 이번 프레임에 그리는 곡선

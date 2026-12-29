@@ -22,6 +22,7 @@
 #include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/Text/Localization/TextFormatter.h"
+#include "Engine/UI/Menu/ConfirmDialogScreen.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>
@@ -291,7 +292,7 @@ namespace sw::editor
                 if ( popupScope.isOpen() == false )
                     return;
                 ImGui::TextUnformatted( SW_LOCKEY( "EdText", "SceneHasUnsavedChangesPlayAnyway" ) );
-                if ( EditorWidgets::drawConfirmCancel( { SW_LOCKEY( "EdVerb", "Play" ), "toolbar.playAnyway" } ) == EditorWidgets::ConfirmChoice::Confirm )
+                if ( EditorWidgets::drawConfirmCancel( { SW_LOCKEY( "EdVerb", "Play" ), "toolbar.playAnyway" } ) == ConfirmDialogResult::Accepted )
                     model.startSession( model.editUIState()._pendingSession );
             }
         };

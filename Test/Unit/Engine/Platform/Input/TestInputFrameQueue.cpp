@@ -8,6 +8,7 @@
 #include "Engine/Platform/Input/DebugKeyActionsSubsystem.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Virtual/VirtualInputScript.h"
+#include "Engine/Platform/Window/GenericWindow.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Platform/Input/InputTestUtil.h"
@@ -173,13 +174,13 @@ SW_TEST_CASE( InputMouseLockTest, LeavingOwnerKeepsTheNewLock )
 {
     InputSubsystem input;
     SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
-    Subscription leaving = input.claimMouseLock( MouseLockMode::LockedInCenter );
-    Subscription entered = input.claimMouseLock( MouseLockMode::LockedInCenter );
+    Subscription leaving = input.claimMouseLock( WindowPointerLock::Locked );
+    Subscription entered = input.claimMouseLock( WindowPointerLock::Locked );
     leaving.reset(); // 이전 씬의 조종자가 새 조종자의 빙의 뒤에 사라진다
-    SW_EXPECT_TRUE( input.getMouse()->getLockMode() == MouseLockMode::LockedInCenter );
+    SW_EXPECT_TRUE( input.getMouse()->getLockMode() == WindowPointerLock::Locked );
     SW_EXPECT_FALSE( input.getMouse()->isCursorVisible() );
     entered.reset();
-    SW_EXPECT_TRUE( input.getMouse()->getLockMode() == MouseLockMode::None );
+    SW_EXPECT_TRUE( input.getMouse()->getLockMode() == WindowPointerLock::Released );
     SW_EXPECT_TRUE( input.getMouse()->isCursorVisible() );
     input.shutdown();
 }

@@ -20,6 +20,7 @@
 #include "Editor/Base/Workspace/Undo/EditorTransaction.h"
 #include "Editor/Base/Workspace/Undo/UndoStep.h"
 
+#include "Engine/Base/Module/EditorAPI.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
@@ -90,16 +91,16 @@ namespace sw::editor
         };
     } // namespace
 
-    InspectorImportEditModel::SourceType InspectorImportEditModel::findSourceType( string_view assetID )
+    optional<EditorImportType> InspectorImportEditModel::findSourceType( string_view assetID )
     {
         if ( AssetMeta::isSidecarPath( assetID ) )
-            return SourceType::None;
+            return nullopt;
         // 원본 id(`raw/<x>/models/…`, 작업 도메인 사본은 `scratch/raw/…`)만 서술에 임포트 설정이 있다. 같은 이름의 결과 폴더(`<x>/models/`)는 원본이 아니다.
         if ( AssetImportPipeline::isUnderSourceFolder( assetID, ModelImporter::kImportFolder ) )
-            return SourceType::Model;
+            return EditorImportType::Model;
         if ( AssetImportPipeline::isUnderSourceFolder( assetID, TextureImporter::kImportFolder ) )
-            return SourceType::Texture;
-        return SourceType::None;
+            return EditorImportType::Texture;
+        return nullopt;
     }
 
     bool InspectorImportEditModel::refresh( string_view assetID )
@@ -111,15 +112,15 @@ namespace sw::editor
         const bool                     bSameRead  = pHotReload != nullptr && _seenContentSerial == serial;
         if ( bSameFile && bSameRead )
             return true;
-        const SourceType type = findSourceType( assetID );
-        string           metaText;
-        if ( type == SourceType::None || InspectorImportEditModelInternal::readMetaText( assetID, metaText ) == false )
+        const optional<EditorImportType> type = findSourceType( assetID );
+        string                           metaText;
+        if ( type == nullopt || InspectorImportEditModelInternal::readMetaText( assetID, metaText ) == false )
         {
             _assetID.clear();
             _metaText.clear();
             _rows.clear();
             _materialSlots.clear();
-            _type = SourceType::None;
+            _type = nullopt;
             return false;
         }
         _seenContentSerial = serial;
@@ -146,7 +147,7 @@ namespace sw::editor
 
     string InspectorImportEditModel::resolve( const vector<AssetImportOverride>& overrides, bool bFillRows )
     {
-        if ( _type == SourceType::Model )
+        if ( _type == EditorImportType::Model )
         {
             ModelImportConfig config;
             if ( config.loadFromFile( ModelImportConfig::makeDefaultConfigPath() ) == false )
@@ -173,7 +174,7 @@ namespace sw::editor
 
     bool InspectorImportEditModel::readMeta( AssetMeta& outMeta ) const
     {
-        return _type != SourceType::None && outMeta.parseXML( _metaText, _assetID ).has_value();
+        return _type != nullopt && outMeta.parseXML( _metaText, _assetID ).has_value();
     }
 
     void InspectorImportEditModel::appendRows( const TypeInfo& ruleType, const void* pRule, const vector<AssetImportOverride>& overrides )
@@ -282,7 +283,7 @@ namespace sw::editor
     void InspectorImportEditModel::rebuildMaterialSlots()
     {
         _materialSlots.clear();
-        if ( _type != SourceType::Model )
+        if ( _type != EditorImportType::Model )
             return;
         const expected<vector<ModelMaterialSlot>> slots = ModelMaterialExtract::collectSlots( InspectorImportEditModelInternal::findSourcePath( _assetID ) );
         if ( slots.has_value() == false )
@@ -295,7 +296,7 @@ namespace sw::editor
 
     bool InspectorImportEditModel::extractMaterials()
     {
-        if ( _type != SourceType::Model )
+        if ( _type != EditorImportType::Model )
             return false;
         const expected<uint32> extracted = ModelMaterialExtract::extract( InspectorImportEditModelInternal::findSourcePath( _assetID ) );
         if ( extracted.has_value() == false )
@@ -316,7 +317,7 @@ namespace sw::editor
     bool InspectorImportEditModel::clearMaterialRemap( string_view slot )
     {
         AssetMeta meta;
-        if ( _type != SourceType::Model || readMeta( meta ) == false )
+        if ( _type != EditorImportType::Model || readMeta( meta ) == false )
             return false;
         const size_t countBefore = meta._materialRemaps.size();
         (void)VectorUtil::removeIf( meta._materialRemaps, [slot]( const AssetMaterialRemap& remap )

@@ -6,12 +6,12 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/String/fixed_string.h"
 
-#include "Engine/System/Config/ConfigSubsystem.h"
-#include "Engine/System/Config/GameConfig.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/Platform/Input/Map/InputMapSourceList.h"
+#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/GameConfig.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
@@ -230,7 +230,7 @@ SW_TEST_CASE( InputMapSourceListTest, VirtualCursorIsCheckedAgainstAllSources )
 {
     InputMap map;
     SW_REQUIRE_TRUE( map.loadSources( Util::makeList( { "cursor" } ) ) );
-    SW_EXPECT_TRUE( map.getVirtualCursorStick() == InputMapVirtualCursor::LeftStick );
+    SW_EXPECT_TRUE( map.getVirtualCursorStick() == GamepadStick::Left );
 
     SW_EXPECT_LOG( "InputMap.InputMapActionBindsVirtual" );
     SW_EXPECT_LOG( "InputMap.BundleRejected" );
@@ -244,17 +244,17 @@ SW_TEST_CASE( InputMapSourceListTest, LayerVirtualCursorFollowsItsLayer )
 {
     InputMap map;
     SW_REQUIRE_TRUE( map.loadFromDetachedText( R"(<InputMap>
-  <layers><layer name="Command" enabled="0" virtualCursor="LeftStick"/></layers>
+  <layers><layer name="Command" enabled="0" virtualCursor="Left"/></layers>
   <action name="Game.Accept" layer="Gameplay" trigger="Pressed"><bind source="Gamepad" code="A"/></action>
   <action name="Command.Select" layer="Command" trigger="Pressed"><bind source="Mouse" code="Left"/></action>
 </InputMap>)",
                                                "InputMapSourceListTest" ) );
     const hashed_string command( "Command" );
-    SW_EXPECT_TRUE( map.getVirtualCursorStick() == InputMapVirtualCursor::Off );
+    SW_EXPECT_TRUE( map.getVirtualCursorStick() == nullopt );
     Subscription pushed = map.pushLayer( command );
-    SW_EXPECT_TRUE( map.getVirtualCursorStick() == InputMapVirtualCursor::LeftStick );
+    SW_EXPECT_TRUE( map.getVirtualCursorStick() == GamepadStick::Left );
     pushed.reset();
-    SW_EXPECT_TRUE( map.getVirtualCursorStick() == InputMapVirtualCursor::Off );
+    SW_EXPECT_TRUE( map.getVirtualCursorStick() == nullopt );
 
     // 함께 켤 묶음은 쌓기 전에 본다 — 커서 레이어와 패드 A 를 묶은 레이어는 함께 켜지 못한다.
     SW_EXPECT_LOG( "InputMap.InputMapActionBindsVirtual" );
@@ -263,7 +263,7 @@ SW_TEST_CASE( InputMapSourceListTest, LayerVirtualCursorFollowsItsLayer )
     SW_EXPECT_FALSE( map.canStackLayers( { hashed_string( "Gameplay" ), command }, "InputMapSourceListTest" ) );
 
     SW_EXPECT_FALSE( map.loadFromDetachedText( R"(<InputMap>
-  <layers><layer name="Command" enabled="0" virtualCursor="LeftStick"/></layers>
+  <layers><layer name="Command" enabled="0" virtualCursor="Left"/></layers>
   <action name="Command.Select" layer="Command" trigger="Pressed"><bind source="Gamepad" code="A"/></action>
 </InputMap>)",
                                                "InputMapSourceListTest" ) );
@@ -281,7 +281,7 @@ SW_TEST_CASE( InputMapSourceListTest, FailedReloadKeepsThePreviousMap )
                                                "InputMapOld" ) );
 
     SW_EXPECT_LOG( "InputMap.InputMapActionBindsVirtual" );
-    SW_EXPECT_FALSE( map.loadFromDetachedText( R"(<InputMap virtualCursor="LeftStick">
+    SW_EXPECT_FALSE( map.loadFromDetachedText( R"(<InputMap virtualCursor="Left">
   <action name="Menu.Accept" layer="Menu" trigger="Pressed"><bind source="Gamepad" code="A"/></action>
 </InputMap>)",
                                                "InputMapNew" ) );
@@ -289,7 +289,7 @@ SW_TEST_CASE( InputMapSourceListTest, FailedReloadKeepsThePreviousMap )
     SW_EXPECT_TRUE( map.hasAction( hashed_string( "Game.Jump" ) ) );
     SW_EXPECT_EQUAL( uint32{ 1 }, map.getBindingCount( hashed_string( "Game.Jump" ) ) );
     SW_EXPECT_FALSE( map.hasAction( hashed_string( "Menu.Accept" ) ) );
-    SW_EXPECT_TRUE( map.getVirtualCursorStick() == InputMapVirtualCursor::Off );
+    SW_EXPECT_TRUE( map.getVirtualCursorStick() == nullopt );
     SW_REQUIRE_EQUAL( uint32{ 1 }, map.getSourceCount() );
     SW_EXPECT_EQUAL( string( "InputMapOld" ), map.getSourceAssetPath( 0 ) );
 }
@@ -357,7 +357,7 @@ SW_TEST_CASE( InputMapSourceListTest, CommonMapLoadsAloneAndHasItsGeneratedNames
 {
     InputMap map;
     SW_REQUIRE_TRUE( map.loadSources( { AssetID{ "common/input/common.input.xml" } } ) );
-    SW_EXPECT_TRUE( map.getVirtualCursorStick() == InputMapVirtualCursor::Off );
+    SW_EXPECT_TRUE( map.getVirtualCursorStick() == nullopt );
     // 상수는 configure 때의 맵 글이다 — 생성 단계가 낡으면(맵을 고치고 다시 구성하지 않은 빌드) 여기서 어긋난다.
     SW_EXPECT_TRUE( map.hasAction( CommonInputActions::kMove ) );
     SW_EXPECT_TRUE( map.hasAction( CommonInputActions::kCameraLookHold ) );

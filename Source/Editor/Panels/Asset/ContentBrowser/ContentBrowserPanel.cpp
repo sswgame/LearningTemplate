@@ -39,6 +39,7 @@
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/Text/Localization/TextFormatter.h"
+#include "Engine/UI/Menu/ConfirmDialogScreen.h"
 
 #include <imgui.h>
 
@@ -572,8 +573,8 @@ namespace sw::editor
                 _bNewEntryShared = bShared ? SW_TRUE : SW_FALSE;
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "SharedCollectionTooltip" ) );
             ImGui::Separator();
-            const EditorWidgets::ConfirmChoice choice = EditorWidgets::drawConfirmCancel( { SW_LOCKEY( "EdVerb", "Save" ), "contentBrowser.collectionName.confirm", nullptr, _collectionNameBuffer.empty() == false, bEntered } );
-            if ( choice == EditorWidgets::ConfirmChoice::Confirm )
+            const optional<ConfirmDialogResult> choice = EditorWidgets::drawConfirmCancel( { SW_LOCKEY( "EdVerb", "Save" ), "contentBrowser.collectionName.confirm", nullptr, _collectionNameBuffer.empty() == false, bEntered } );
+            if ( choice == ConfirmDialogResult::Accepted )
             {
                 const bool bSharedScope = _bNewEntryShared == SW_TRUE;
                 bool       bChanged     = false;
@@ -691,10 +692,10 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "TheReferenceIndexIsStillBuilding" ) );
         }
         ImGui::Separator();
-        const EditorWidgets::ConfirmChoice choice = EditorWidgets::drawConfirmCancel( { SW_LOCKEY( "EdVerb", "Delete" ), "contentBrowser.delete.confirm" } );
-        if ( choice == EditorWidgets::ConfirmChoice::Confirm )
+        const optional<ConfirmDialogResult> choice = EditorWidgets::drawConfirmCancel( { SW_LOCKEY( "EdVerb", "Delete" ), "contentBrowser.delete.confirm" } );
+        if ( choice == ConfirmDialogResult::Accepted )
             (void)confirmDeleteAsset(); // 실패는 deleteAsset 이 알린다(파일을 그대로 둔다)
-        else if ( choice == EditorWidgets::ConfirmChoice::Cancel )
+        else if ( choice == ConfirmDialogResult::Cancelled )
             _model.cancelDeleteAsset();
     }
 
@@ -792,10 +793,10 @@ namespace sw::editor
             }
         }
         ImGui::Separator();
-        const EditorWidgets::ConfirmChoice choice = EditorWidgets::drawConfirmCancel( { SW_LOCKEY( "EdVerb", "Move" ), "contentBrowser.move.confirm", "contentBrowser.move.cancel", bCanMove } );
-        if ( choice == EditorWidgets::ConfirmChoice::Confirm )
+        const optional<ConfirmDialogResult> choice = EditorWidgets::drawConfirmCancel( { SW_LOCKEY( "EdVerb", "Move" ), "contentBrowser.move.confirm", "contentBrowser.move.cancel", bCanMove } );
+        if ( choice == ConfirmDialogResult::Accepted )
             (void)_model.confirmMoveRequest(); // 실패는 applyAssetMoves 가 알린다(되돌리고 남은 것을 적는다)
-        else if ( choice == EditorWidgets::ConfirmChoice::Cancel )
+        else if ( choice == ConfirmDialogResult::Cancelled )
             _model.cancelMoveRequest();
     }
 
@@ -936,8 +937,8 @@ namespace sw::editor
         // 이름 바꾸기 · 복제 · 지우기는 `asset.*` 명령이라 입력 계층이 실행한다.
         const EditorPointerState pointer  = EditorInputGUI::getPointerState();
         const bool               bHovered = ImGui::IsWindowHovered( ImGuiHoveredFlags_RootAndChildWindows );
-        const bool               bBack    = ( bHovered && pointer.wasPressed( EditorMouseButton::Back ) ) || EditorInputGUI::wasActionTriggered( EditorInputAction::ContentBrowserNavigateBack );
-        const bool               bForward = ( bHovered && pointer.wasPressed( EditorMouseButton::Forward ) ) || EditorInputGUI::wasActionTriggered( EditorInputAction::ContentBrowserNavigateForward );
+        const bool               bBack    = ( bHovered && pointer.wasPressed( MouseButton::X1 ) ) || EditorInputGUI::wasActionTriggered( EditorInputAction::ContentBrowserNavigateBack );
+        const bool               bForward = ( bHovered && pointer.wasPressed( MouseButton::X2 ) ) || EditorInputGUI::wasActionTriggered( EditorInputAction::ContentBrowserNavigateForward );
         if ( bBack )
             _model.navigateBack();
         else if ( bForward )
@@ -1381,7 +1382,7 @@ namespace sw::editor
                             const ScopedEditorChrome groupScope = EditorChrome::beginGroup();
                             const ImVec2             cursor     = ImGui::GetCursorScreenPos();
                             const bool               bPressed   = EditorWidgets::drawButton( EditorButtonDesc::sizedText( "##tile", EditorSize::measured( cell, cell ) ) );
-                            handleEntryInteraction( entry, bPressed, EditorDragItemIDPolicy::AllowNull );
+                            handleEntryInteraction( entry, bPressed, Requirement::Optional );
 
                             ImDrawList*       pDrawList = ImGui::GetWindowDrawList();
                             constexpr float32 kInset    = 6.0f;
@@ -1414,7 +1415,7 @@ namespace sw::editor
         }
     }
 
-    void ContentBrowserPanel::handleEntryInteraction( const AssetEntry& entry, bool bPressed, EditorDragItemIDPolicy dragItemID )
+    void ContentBrowserPanel::handleEntryInteraction( const AssetEntry& entry, bool bPressed, Requirement dragItemID )
     {
         if ( bPressed )
             _model.selectAsset( entry );
@@ -1492,7 +1493,7 @@ namespace sw::editor
                         const ScopedEditorChrome indentScope = EditorChrome::beginIndent( EditorPx{ 0.0f } );
                         bSelected                            = drawNameRow();
                     }
-                    handleEntryInteraction( entry, bSelected, EditorDragItemIDPolicy::Required );
+                    handleEntryInteraction( entry, bSelected, Requirement::Required );
                     if ( _model.isRenaming( entry ) )
                     {
                         ImGui::SameLine();

@@ -30,10 +30,10 @@ SW_TEST_CASE( ViewportInputOverlayStateTest, PadButtonsBecomeOverlayButtonBits )
     state._activeActions.push_back( "stale" );
     sw::editor::ViewportInputOverlayState::gather( input, false, state );
 
-    SW_EXPECT_FALSE( state.isFaceButtonDown( sw::editor::ViewportOverlayFaceButton::A ) );
-    SW_EXPECT_TRUE( state.isFaceButtonDown( sw::editor::ViewportOverlayFaceButton::B ) );
-    SW_EXPECT_FALSE( state.isFaceButtonDown( sw::editor::ViewportOverlayFaceButton::X ) );
-    SW_EXPECT_TRUE( state.isFaceButtonDown( sw::editor::ViewportOverlayFaceButton::Y ) );
+    SW_EXPECT_FALSE( state.isFaceButtonDown( sw::GamepadButton::A ) );
+    SW_EXPECT_TRUE( state.isFaceButtonDown( sw::GamepadButton::B ) );
+    SW_EXPECT_FALSE( state.isFaceButtonDown( sw::GamepadButton::X ) );
+    SW_EXPECT_TRUE( state.isFaceButtonDown( sw::GamepadButton::Y ) );
     SW_EXPECT_TRUE( state._activeActions.empty() ); // 액션을 묻지 않으면 지난 목록도 비운다
 
     pPad->setButtonDown( sw::GamepadButton::B, false );

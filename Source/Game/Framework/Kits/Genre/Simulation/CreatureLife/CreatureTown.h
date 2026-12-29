@@ -3,6 +3,7 @@
  * @brief 생물과 함께 만드는 마을을 구현합니다. 셀 격자의 오브젝트, 서식지 맞추기(회전 허용), 시간대와 날씨에 따른 방문(결정적), 호감도와 부탁, 능력으로 세계 편집, 집 배정, 매력도를 다룹니다.
  */
 #pragma once
+#include "Core/Base/ChangeResult.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
@@ -254,15 +255,8 @@ namespace sw
     private:
         CreatureTown( const CreatureLifeCatalog& catalog, ReputationState& reputation, QuestLog& questLog, const WorldClock& clock, int32 width, int32 height );
 
-        ENUM()
-        enum class PlaceResult : uint8
-        {
-            Refused,
-            Unchanged,
-            Changed,
-        };
         /** @brief 서식지를 다시 맞추지 않고 셀만 놓습니다(`setObject` · `setObjects` 의 몸). */
-        PlaceResult placeObject( int32 x, int32 y, const hashed_string& object );
+        ChangeResult placeObject( int32 x, int32 y, const hashed_string& object );
         /** @brief 처음부터 다시 맞추고, 전 결과와 비교해 생기거나 없어진 서식지를 알립니다. */
         void refreshHabitats();
         /** @brief 패턴을 그 위치와 회전에 맞춰 봅니다. 맞으면 차지할 타일을 @p outTiles 에 적습니다. */

@@ -7,6 +7,7 @@
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
+#include "Engine/Platform/Window/GenericWindow.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
@@ -217,7 +218,7 @@ namespace sw
         if ( bLocked == false )
             _mouseLock.reset();
         else if ( _mouseLock.isActive() == false )
-            _mouseLock = input.claimMouseLock( MouseLockMode::LockedInCenter );
+            _mouseLock = input.claimMouseLock( WindowPointerLock::Locked );
     }
 
     void PlayerControllerComponent::sendPossessionChanged( const GameObjectHandle& pawnObject )

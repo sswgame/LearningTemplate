@@ -484,13 +484,13 @@ namespace sw
         ClipCursor( &clipRect );
         setRawMouseInput( *_pMouse, true, _lastRawMouseAbsolute ); // 잠금의 상대 이동은 원시 입력이다(감사 P-1) — 가속 · 가장자리 · 가운데 되돌림을 타지 않는다
 
-        if ( _pMouse->getLockMode() == MouseLockMode::LockedInCenter )
+        if ( _pMouse->getLockMode() == WindowPointerLock::Locked )
             recenterLockedCursorPlatform();
     }
 
     void InputSubsystem::recenterLockedCursorPlatform()
     {
-        if ( _pMouse == nullptr || _pMouse->getLockMode() != MouseLockMode::LockedInCenter )
+        if ( _pMouse == nullptr || _pMouse->getLockMode() != WindowPointerLock::Locked )
             return;
 
         HWND pHwnd = findMainWindowHandle();

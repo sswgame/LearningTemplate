@@ -474,7 +474,7 @@ namespace sw::editor
         const float2                    mouse   = pointer._position;
         const float2                    uv{ ( mouse._x - imageMin._x ) / side, ( mouse._y - imageMin._y ) / side };
         const optional<SpriteFrameEdge> nearEdge = findFrameEdgeNear( imageMin, side, mouse );
-        if ( bHovered && pointer.wasPressed( EditorMouseButton::Left ) )
+        if ( bHovered && pointer.wasPressed( MouseButton::Left ) )
         {
             _bAtlasPress = SW_TRUE;
             _bEdgeMoved  = SW_FALSE;
@@ -483,7 +483,7 @@ namespace sw::editor
         }
         if ( _bAtlasPress == SW_FALSE )
             return;
-        const bool bDragging = pointer.isDragging( EditorMouseButton::Left );
+        const bool bDragging = pointer.isDragging( MouseButton::Left );
         if ( bDragging && _dragEdge.has_value() )
         {
             const bool bHorizontal = *_dragEdge == SpriteFrameEdge::Left || *_dragEdge == SpriteFrameEdge::Right;
@@ -500,13 +500,13 @@ namespace sw::editor
             ImGui::GetWindowDrawList()->AddRect( ImVec2( MathUtil::min( fromX, toX ), MathUtil::min( fromY, toY ) ), ImVec2( MathUtil::max( fromX, toX ), MathUtil::max( fromY, toY ) ),
                                                  EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Accent" ) ), 0.0f, 0, kSelectionOutlineWidth );
         }
-        if ( pointer.wasReleased( EditorMouseButton::Left ) == false )
+        if ( pointer.wasReleased( MouseButton::Left ) == false )
             return;
         _bAtlasPress    = SW_FALSE;
         const bool bAdd = pointer.hasModifier( ModifierKey::Shift );
         if ( _dragEdge.has_value() && _bEdgeMoved == SW_TRUE )
             _model.commitFrameEdit(); // 끄는 동안의 가장자리 이동은 되돌리기 하나다
-        else if ( pointer.wasClickedWithoutDrag( EditorMouseButton::Left ) )
+        else if ( pointer.wasClickedWithoutDrag( MouseButton::Left ) )
             (void)_model.pickAtlasCell( _dragStartUV._x, _dragStartUV._y, bAdd ); // 결과대로 모델이 알린다
         else if ( _dragEdge.has_value() == false )
             (void)_model.setFrameRegion( _dragStartUV, uv, bAdd ); // 결과대로 모델이 알린다

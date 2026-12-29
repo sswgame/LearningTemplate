@@ -193,9 +193,9 @@ namespace sw
         }
         for ( const ReloadBatchResult& folded : foldedList )
         {
-            if ( folded._type == ReloadBatchResultType::Failed )
+            if ( folded._type == ChangeResult::Failed )
                 record( source, folded._path, ReloadResult::Failed, folded._reason );
-            else if ( folded._type == ReloadBatchResultType::Reloaded || isStale( source, folded._path ) )
+            else if ( folded._type == ChangeResult::Changed || isStale( source, folded._path ) )
                 record( source, folded._path, ReloadResult::Reloaded ); // 모두 같은 바이트면 되돌린 파일이다 — 갱신은 아니지만 낡음은 풀린다. 낡지 않은 경로는 적지 않는다
         }
     }

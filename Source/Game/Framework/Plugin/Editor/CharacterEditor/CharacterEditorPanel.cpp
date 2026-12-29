@@ -955,10 +955,10 @@ namespace sw::editor
         const EditorPointerState pointer      = EditorInputGUI::getPointerState();
         const float2&            mouse        = pointer._position;
         const bool               bInsideImage = mouse._x >= position._x && mouse._y >= position._y && mouse._x < position._x + size._x && mouse._y < position._y + size._y;
-        const bool               bDown        = pointer.isDown( EditorMouseButton::Left );
+        const bool               bDown        = pointer.isDown( MouseButton::Left );
         const bool               bPress       = bInsideImage && bDown && _gizmo.hasMouse() == false;
         // 구간 고르기는 누른 프레임 한 번, 층 배치는 누른 동안 계속 따라간다.
-        const bool bPickFrame = _preview.isPlacingLayer() || pointer.wasPressed( EditorMouseButton::Left );
+        const bool bPickFrame = _preview.isPlacingLayer() || pointer.wasPressed( MouseButton::Left );
         if ( bPress == false || bPickFrame == false )
         {
             if ( bDown == false )

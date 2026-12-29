@@ -483,7 +483,7 @@ namespace sw::editor
                     pDrawList->AddRect( ImVec2{ x, y }, ImVec2{ x + cellSide, y + cellSide }, accent, 0.0f, 0, frameIndex == 0 ? 2.0f : 1.0f );
                 }
             }
-            if ( bHovered && EditorInputGUI::getPointerState().wasPressed( EditorMouseButton::Left ) )
+            if ( bHovered && EditorInputGUI::getPointerState().wasPressed( MouseButton::Left ) )
             {
                 const ImVec2 mouse   = ImGui::GetMousePos();
                 const int32  column  = static_cast<int32>( ( mouse.x - imageMin.x ) / cellSide );

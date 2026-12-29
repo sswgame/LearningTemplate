@@ -12,18 +12,9 @@
 #include "Engine/Platform/Input/Device/InputButtonState.h"
 #include "Engine/Platform/Input/IInputDevice.h"
 
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
-
 namespace sw
 {
-    /** @brief 마우스 커서 잠금과 클리핑 모드입니다. */
-    ENUM()
-    enum class MouseLockMode : uint8
-    {
-        None = 0,
-        ConfinedToWindow,
-        LockedInCenter,
-    };
+    enum class WindowPointerLock : uint8;
 
     /**
      * @class MouseDevice
@@ -129,10 +120,10 @@ namespace sw
         bool wasPointerEntered() const { return _bPointerEntered == SW_TRUE; }
         bool wasPointerLeft() const { return _bPointerLeft == SW_TRUE; }
 
-        MouseLockMode getLockMode() const { return _lockMode; }
-        void          setLockMode( MouseLockMode mode ) { _lockMode = mode; }
-        bool          isCursorVisible() const { return _bCursorVisible == SW_TRUE; }
-        void          setCursorVisible( bool bVisible ) { _bCursorVisible = bVisible ? SW_TRUE : SW_FALSE; }
+        WindowPointerLock getLockMode() const { return _lockMode; }
+        void              setLockMode( WindowPointerLock mode ) { _lockMode = mode; }
+        bool              isCursorVisible() const { return _bCursorVisible == SW_TRUE; }
+        void              setCursorVisible( bool bVisible ) { _bCursorVisible = bVisible ? SW_TRUE : SW_FALSE; }
 
         void setClipSubRect( int32 left, int32 top, int32 right, int32 bottom )
         {
@@ -213,7 +204,7 @@ namespace sw
         int32                          _clipSubRectTop;
         int32                          _clipSubRectRight;
         int32                          _clipSubRectBottom;
-        MouseLockMode                  _lockMode; /**< 커서 잠금 모드(None/ConfinedToWindow/LockedInCenter)입니다. 실제 OS 클리핑은 InputSubsystem::syncMouseLock() 이 적용합니다(조건은 isMouseLockActive). */
+        WindowPointerLock              _lockMode; /**< 커서 잠금 모드입니다. 실제 OS 클리핑은 InputSubsystem::syncMouseLock() 이 적용합니다(조건은 isMouseLockActive). */
         uint8                          _bCursorVisible      : 1;
         uint8                          _bPointerInside      : 1; /**< 마우스 포인터가 지금 창 클라이언트 영역 안에 있는지 나타냅니다. */
         uint8                          _bPointerEntered     : 1; /**< 이번 프레임에 포인터가 창 안으로 새로 들어왔는지 나타냅니다(엣지). */

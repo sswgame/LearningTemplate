@@ -12765,6 +12765,17 @@
     "AdminToolConnectionState": "AsyncLoadState — 같은 비동기 단계(요청 전 · 기다림 · 받음 · 실패)를 여럿이 적었다",
     "MixedBuildReadResult": "ServerBusReadResult — 한 읽기의 결과를 둘이 적고 표로 옮겼다",
     "FileFailureLog": "FailureLog — 파일이 아닌 일(셰이더 컴파일 준비)도 같은 값을 쓴다",
+    "SceneCookProcessorResult": "ChangeResult — 고친 결과(바뀐 것 없음 · 바뀜 · 바꾸지 못함)를 여럿이 적었다",
+    "ReloadBatchResultType": "ChangeResult — 고친 결과(바뀐 것 없음 · 바뀜 · 바꾸지 못함)를 여럿이 적었다",
+    "CatalogTableEditResult": "ChangeResult — 고친 결과(바뀐 것 없음 · 바뀜 · 바꾸지 못함)를 여럿이 적었다",
+    "PropertyRowChild": "optional<PropertyPathStep> — 행이 부모 아래 놓이는 갈래는 경로 마디의 종류와 같다(표의 한 줄은 빈 값)",
+    "InputMapVirtualCursor": "optional<GamepadStick> — 커서를 움직일 스틱은 패드 스틱이다(끔은 빈 값)",
+    "MouseLockMode": "WindowPointerLock — 마우스 잠금과 창의 포인터 묶기는 같은 값이라 옮기는 함수가 있었다",
+    "EditorMouseButton": "MouseButton — 에디터와 게임의 마우스 단추는 같은 단추다",
+    "ViewportOverlayFaceButton": "GamepadButton — 오버레이의 페이스 버튼은 패드 버튼이라 옮기는 표가 있었다",
+    "MeshModifierHandleCommandType": "EditorDragCommandType — 뷰포트 손잡이 끌기의 명령(누름 · 끄는 중 · 놓음)을 둘이 적었다",
+    "RigDebugAttributeEditor": "RigNodeAttributeType — 칸이 가리키는 것이 위젯을 정해 옮기는 함수가 있었다",
+    "EditorDragItemIDPolicy": "Requirement — 꼭 있어야 하는지(필수 · 선택)를 따로 적었다",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

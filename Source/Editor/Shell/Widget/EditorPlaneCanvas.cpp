@@ -163,9 +163,9 @@ namespace sw::editor
         if ( _state._dragItemID == itemID )
         {
             const EditorPointerState pointer = EditorInputGUI::getPointerState();
-            if ( ImGui::IsItemActive() && pointer.isDragging( EditorMouseButton::Left ) )
+            if ( ImGui::IsItemActive() && pointer.isDragging( MouseButton::Left ) )
             {
-                const float2& drag = pointer._dragDeltas[static_cast<size_t>( EditorMouseButton::Left )];
+                const float2& drag = pointer._dragDeltas[static_cast<size_t>( MouseButton::Left )];
                 _state._dragOffset = float2{ drag._x / _scale, -drag._y / _scale };
             }
             const bool bDragged = _state._dragOffset._x != 0.0f || _state._dragOffset._y != 0.0f;
