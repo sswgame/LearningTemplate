@@ -45,7 +45,7 @@
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="2,0.6,-1" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.6,-0" _localRotation="0,0,0" _localScale="0.3,1.2,0.399" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:f0a224db204f7e8b4b757f5ebd86d5db" _materialPath="guid:013d461677af91548a619d5234951063" _boundsRadius="1.501" _gpuSpinSeed="0" _bVisible="true" />
-					<VoiceLogComponent _localID="6603118840027719555" _speaker="병동 기록"><_listLine><item>격리 문은 단말에서만 열린다.</item><item>아이 곁의 그것을 먼저 건드리지 마라.</item></_listLine></VoiceLogComponent>
+					<VoiceLogComponent _localID="6603118840027719555" _speaker="Ward Log"><_listLine><item>The quarantine door only opens from the terminal.</item><item>Don't lay a hand on the thing beside the child first.</item></_listLine></VoiceLogComponent>
 				</_listComponent>
 			</GameObject>
 		</node>

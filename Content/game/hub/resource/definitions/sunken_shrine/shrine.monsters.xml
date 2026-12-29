@@ -10,12 +10,12 @@
 <MonsterCatalog>
 	<!-- 게임 기능 ActionCombat 가 받는 이름 Combatant 의 오브젝트에 주는 어빌리티 세트(AbilityCatalog) -->
 	<Combatant abilitySet="ActionCombat.Combatant"/>
-	<Monster id="silt_crab" name="개흙게" pattern="crab_ambush">
+	<Monster id="silt_crab" name="Mud Crab" pattern="crab_ambush">
 		<Drop rewardID="gold" amount="3"/>
 		<Drop rewardID="herb_sturdy" amount="1"/>
 		<Stats hp="50" maxHP="50" atk="6" def="4" speed="1.8" radius="0.45" invincibility="0"/>
 	</Monster>
-	<Monster id="mire_idol" name="수렁 우상" pattern="idol_rite" prefab="guid:f6418ed33e7a72367fdefc36aae0f8d5">
+	<Monster id="mire_idol" name="Mire Idol" pattern="idol_rite" prefab="guid:f6418ed33e7a72367fdefc36aae0f8d5">
 		<Drop rewardID="gold" amount="10"/>
 		<Stats hp="150" maxHP="150" atk="4" def="4" speed="2.4" radius="0.7" invincibility="0"/>
 		<Shot projectile="shrine_silt"/>

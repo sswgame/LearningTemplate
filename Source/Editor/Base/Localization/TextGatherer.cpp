@@ -725,6 +725,26 @@ namespace sw
                 }
             }
 
+            /**
+             * @brief `Localizable` 인 글 목록 칸(`vector<string>`)의 항목(`<칸><item>글</item></칸>`)을 하나씩 모은다.
+             * @details 메타 없는 목록은 이름 · id 목록이 대부분이라 보지 않는다(글 추정 경고도 없다).
+             */
+            static void gatherTextList( const XMLNode& node, const TypeInfo& type, const PropertyInfo& property, string_view originName, TextGatherer& gatherer )
+            {
+                const bool bLocalizable = property._metadata->getEditor().findCustomMeta( hashed_string( TextGatherer::kMetaLocalizable ) ) != nullptr;
+                if ( bLocalizable == false || property.findFlatSequence() == nullptr )
+                    return;
+                StringBuilder<constant::buffer::kMax256> context; // 번역 표에 남는 맥락이라 자르지 않는다
+                context.appendFormat( "%#.%#", type._name.c_str(), property._name.c_str() );
+                const bool bTurnedOff = isTurnedOff( node, type, property );
+                for ( const XMLNode item : node.findChild( property._name.c_str() ).children( kXMLItemTag ) )
+                {
+                    const string_view value{ item.getText() };
+                    if ( value.empty() == false && value.front() != '{' )
+                        gatherValue( property, value, context.view(), bTurnedOff, originName, gatherer );
+                }
+            }
+
             static void gatherNode( const XMLNode& node, string_view originName, TextGatherer& gatherer, uint32 depth )
             {
                 if ( gatherer.allowsXMLDepth( originName, depth ) == false )
@@ -736,7 +756,10 @@ namespace sw
                     pType->forEachProperty( [&node, originName, &gatherer, pType]( const PropertyInfo& property )
                     {
                         if ( isStringProperty( property ) == false )
+                        {
+                            gatherTextList( node, *pType, property, originName, gatherer );
                             return;
+                        }
                         const string_view value = readPropertyValue( node, property );
                         // `{` 로 시작하는 값은 UI 문서의 바인딩 식이다(`{bind:_health}`). 텍스트가 아니다.
                         if ( value.empty() || value.front() == '{' )

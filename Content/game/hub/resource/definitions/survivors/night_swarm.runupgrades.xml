@@ -5,70 +5,70 @@
   난이도 조건 값: enemyHealth · enemyDamage · enemySpeed · spawnRate(비율). 저주 축복은 구간 curseRooms 개 동안 <Curse> 만 걸리고 지나면 <Stats> 가 된다.
 -->
 <RunUpgradeCatalog>
-	<Upgrade id="knife" name="등불 단검" type="Weapon" behavior="nearest" maxRank="5">
+	<Upgrade id="knife" name="Lantern Dagger" type="Weapon" behavior="nearest" maxRank="5">
 		<Stats damage="10" cooldown="0.6" range="3" count="1"/>
 		<PerRank damage="3" count="1"/>
 	</Upgrade>
-	<Upgrade id="censer" name="향로 연기" type="Weapon" behavior="area" maxRank="5">
+	<Upgrade id="censer" name="Censer Smoke" type="Weapon" behavior="area" maxRank="5">
 		<Stats damage="4" cooldown="1" range="2"/>
 		<PerRank damage="2" range="0.3"/>
 	</Upgrade>
-	<Upgrade id="whetstone" name="숫돌" type="Passive" maxRank="3">
+	<Upgrade id="whetstone" name="Whetstone" type="Passive" maxRank="3">
 		<Stats might="0.15"/>
 		<PerRank might="0.1"/>
 	</Upgrade>
-	<Upgrade id="lodestone" name="자철석" type="Passive" maxRank="3">
+	<Upgrade id="lodestone" name="Lodestone" type="Passive" maxRank="3">
 		<Stats magnet="0.5"/>
 		<PerRank magnet="0.5"/>
 	</Upgrade>
-	<Upgrade id="star_knives" name="별자리 단검" type="Evolution" behavior="nearest" replaces="knife">
+	<Upgrade id="star_knives" name="Constellation Dagger" type="Evolution" behavior="nearest" replaces="knife">
 		<Require id="knife" rank="5"/>
 		<Require id="whetstone" rank="1"/>
 		<Stats damage="30" cooldown="0.3" range="6" count="8"/>
 	</Upgrade>
-	<Upgrade id="tide_blessing" name="밀물의 축복" family="tide" maxRank="3">
+	<Upgrade id="tide_blessing" name="Blessing of the Tide" family="tide" maxRank="3">
 		<Stats speed="0.1" haste="0.05"/>
 		<PerRank speed="0.05" haste="0.05"/>
 	</Upgrade>
-	<Upgrade id="ember_blessing" name="잉걸의 축복" family="ember" maxRank="3">
+	<Upgrade id="ember_blessing" name="Blessing of the Embers" family="ember" maxRank="3">
 		<Stats might="0.1" maxHP="10"/>
 		<PerRank might="0.05" maxHP="5"/>
 	</Upgrade>
-	<Upgrade id="steam_pact" name="김 서린 맹약(합동)">
+	<Upgrade id="steam_pact" name="Steaming Pact (Duo)">
 		<Require id="tide_blessing" rank="1"/>
 		<Require id="ember_blessing" rank="1"/>
 		<Stats might="0.25" haste="0.15"/>
 	</Upgrade>
-	<Upgrade id="starless_gift" name="별 없는 선물" curseRooms="2">
+	<Upgrade id="starless_gift" name="Starless Gift" curseRooms="2">
 		<Stats might="0.4" maxHP="20"/>
 		<Curse speed="-0.2" enemyDamage="0.5"/>
 	</Upgrade>
-	<Upgrade id="thick_hides" name="질긴 가죽" type="Condition" maxRank="3" heat="1">
+	<Upgrade id="thick_hides" name="Tough Hide" type="Condition" maxRank="3" heat="1">
 		<Stats enemyHealth="0.3"/>
 		<PerRank enemyHealth="0.3"/>
 	</Upgrade>
-	<Upgrade id="restless_night" name="뒤척이는 밤" type="Condition" maxRank="2" heat="2">
+	<Upgrade id="restless_night" name="Restless Night" type="Condition" maxRank="2" heat="2">
 		<Stats spawnRate="0.3" enemySpeed="0.1"/>
 		<PerRank spawnRate="0.3" enemySpeed="0.1"/>
 	</Upgrade>
-	<Upgrade id="iron_lamp" name="무쇠 등갓" type="Permanent" maxRank="5" price="20">
+	<Upgrade id="iron_lamp" name="Iron Lampshade" type="Permanent" maxRank="5" price="20">
 		<Stats maxHP="10"/>
 		<PerRank maxHP="10"/>
 	</Upgrade>
-	<Upgrade id="deep_pockets" name="깊은 주머니" type="Permanent" maxRank="3" price="30">
+	<Upgrade id="deep_pockets" name="Deep Pockets" type="Permanent" maxRank="3" price="30">
 		<Stats greed="0.2"/>
 		<PerRank greed="0.2"/>
 	</Upgrade>
-	<Upgrade id="warden_bell" name="등지기의 방울" type="Keepsake" maxRank="3">
+	<Upgrade id="warden_bell" name="Lamp Keeper's Bell" type="Keepsake" maxRank="3">
 		<Stats maxHP="10"/>
 		<PerRank maxHP="10"/>
 	</Upgrade>
-	<Upgrade id="ferry_coin" name="뱃삯 동전" type="Keepsake" maxRank="3">
+	<Upgrade id="ferry_coin" name="Ferry Coin" type="Keepsake" maxRank="3">
 		<Stats greed="0.15"/>
 		<PerRank greed="0.15"/>
 	</Upgrade>
-	<Line text="등지기: 벌써 돌아왔나. 불씨는 내가 지켰네."/>
-	<Line text="등지기: 지난번보다 멀리 갔군. 옷에 다른 동네 흙이 묻었어."/>
-	<Line text="등지기: 그 상처는 쉼터에서만 아문다네. 지나치지 말게."/>
-	<Line text="등지기: 몇 번째인지 세는 건 그만뒀네. 앉게, 차가 식겠어."/>
+	<Line text="Lamp Keeper: Back already? I kept the embers alive."/>
+	<Line text="Lamp Keeper: You went farther than last time. That's another district's dirt on your clothes."/>
+	<Line text="Lamp Keeper: That wound only closes at a rest camp. Don't walk past one."/>
+	<Line text="Lamp Keeper: I stopped counting which time this is. Sit, your tea is going cold."/>
 </RunUpgradeCatalog>

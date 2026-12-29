@@ -7,7 +7,7 @@
 <BeastHuntCatalog faints="2" carveTime="30" hunterHealth="100" hunterSpeed="5" focusMoveScale="0.4" traps="1" tranqBombs="3" tranqNeeded="2" tranqRange="8" potions="3" potionHeal="50" maxAllies="3"
                   scanDuration="6" scanCooldown="8" wires="2" wireLength="8" wireDamage="80" wirePoise="60"
                   glideDuration="1.5" glideSpeed="2" diveDuration="8" diveSpeed="0.6">
-	<Weapon id="cleaver" name="톱날 대검" type="Slash" reach="3" moveScale="0.4">
+	<Weapon id="cleaver" name="Saw Greatsword" type="Slash" reach="3" moveScale="0.4">
 		<Move id="slash" windup="0.2" recovery="0.2" damage="40" poise="10"/>
 		<Move id="backslash" windup="0.2" recovery="0.2" damage="40" poise="10"/>
 		<Move id="crush" windup="0.4" recovery="0.4" damage="60" poise="20" heavy="true"/>
@@ -17,7 +17,7 @@
 		<Sharpness points="6" scale="0.85" minHitzone="1.1"/>
 		<Sharpness points="4" scale="0.6" minHitzone="1.5"/>
 	</Weapon>
-	<Weapon id="maul" name="바위 망치" type="Blunt" reach="3" moveScale="0.3">
+	<Weapon id="maul" name="Rock Hammer" type="Blunt" reach="3" moveScale="0.3">
 		<Move id="swing" windup="0.4" recovery="0.4" damage="55" poise="35"/>
 		<Move id="smash" windup="0.6" recovery="0.4" damage="80" poise="50" heavy="true"/>
 		<Move id="drop" windup="0.3" recovery="0.3" damage="40" poise="20" mount="15" type="Jump"/>
@@ -25,7 +25,7 @@
 		<Sharpness points="10" scale="1" minHitzone="0.2"/>
 		<Sharpness points="8" scale="0.85" minHitzone="0.9"/>
 	</Weapon>
-	<Weapon id="crossbow" name="갈대 쇠뇌" type="Pierce" reach="14" moveScale="0.5" magazine="3" reserve="30" reload="1.5">
+	<Weapon id="crossbow" name="Reed Crossbow" type="Pierce" reach="14" moveScale="0.5" magazine="3" reserve="30" reload="1.5">
 		<Move id="bolt" windup="0.2" recovery="0.2" damage="30" poise="5"/>
 		<Move id="hopshot" windup="0.2" recovery="0.2" damage="20" mount="10" type="Jump"/>
 		<Move id="pinpoint" windup="0.3" recovery="0.3" damage="45" poise="10" type="Focus"/>
@@ -38,43 +38,43 @@
 	<Skill id="health" effect="Health" perLevel="2" maxLevel="3" value="25"/>
 	<Skill id="carve" effect="Carve" perLevel="3" maxLevel="1" value="1"/>
 
-	<Armor id="mire_helm" name="늪가죽 투구" set="mire"><Stats attack="1" carve="1"/></Armor>
-	<Armor id="mire_mail" name="늪가죽 갑옷" set="mire"><Stats attack="1" carve="1"/></Armor>
-	<Armor id="mire_boots" name="늪가죽 장화" set="mire"><Stats attack="1" carve="1"/></Armor>
-	<Armor id="scale_helm" name="비늘 투구" set="scale"><Stats guard="1" sharpness="1"/></Armor>
-	<Armor id="scale_mail" name="비늘 갑옷" set="scale"><Stats guard="1" sharpness="1"/></Armor>
-	<Armor id="scale_boots" name="비늘 장화" set="scale"><Stats guard="1" sharpness="1"/></Armor>
+	<Armor id="mire_helm" name="Bog Hide Helm" set="mire"><Stats attack="1" carve="1"/></Armor>
+	<Armor id="mire_mail" name="Bog Hide Armor" set="mire"><Stats attack="1" carve="1"/></Armor>
+	<Armor id="mire_boots" name="Bog Hide Boots" set="mire"><Stats attack="1" carve="1"/></Armor>
+	<Armor id="scale_helm" name="Scale Helm" set="scale"><Stats guard="1" sharpness="1"/></Armor>
+	<Armor id="scale_mail" name="Scale Armor" set="scale"><Stats guard="1" sharpness="1"/></Armor>
+	<Armor id="scale_boots" name="Scale Boots" set="scale"><Stats guard="1" sharpness="1"/></Armor>
 	<Set id="mire"><Bonus count="3"><Stats attack="1"/></Bonus></Set>
 	<Set id="scale"><Bonus count="3"><Stats guard="1" trapper="2"/></Bonus></Set>
-	<Loadout id="plain" name="평복"/>
-	<Loadout id="mire" name="늪가죽 한 벌"><Piece armor="mire_helm"/><Piece armor="mire_mail"/><Piece armor="mire_boots"/></Loadout>
-	<Loadout id="scale" name="비늘 한 벌"><Piece armor="scale_helm"/><Piece armor="scale_mail"/><Piece armor="scale_boots"/></Loadout>
+	<Loadout id="plain" name="Plain Clothes"/>
+	<Loadout id="mire" name="Bog Hide Set"><Piece armor="mire_helm"/><Piece armor="mire_mail"/><Piece armor="mire_boots"/></Loadout>
+	<Loadout id="scale" name="Scale Set"><Piece armor="scale_helm"/><Piece armor="scale_mail"/><Piece armor="scale_boots"/></Loadout>
 
-	<Meal id="bread" name="딱딱한 빵"/>
-	<Meal id="stew" name="늪 스튜"><Stats health="4"/></Meal>
-	<Meal id="roast" name="구운 고기"><Stats attack="2"/></Meal>
-	<Meal id="jerky" name="훈제 늪고기" duration="120"><Stats attack="4"/><Cost item="fen_meat" count="2"/></Meal>
-	<Meal id="hotpot" name="약초 전골"><Stats guard="4"/><Cost item="fen_herb" count="2"/><Cost item="fen_mushroom" count="1"/></Meal>
+	<Meal id="bread" name="Hard Bread"/>
+	<Meal id="stew" name="Bog Stew"><Stats health="4"/></Meal>
+	<Meal id="roast" name="Grilled Meat"><Stats attack="2"/></Meal>
+	<Meal id="jerky" name="Smoked Bog Meat" duration="120"><Stats attack="4"/><Cost item="fen_meat" count="2"/></Meal>
+	<Meal id="hotpot" name="Herb Hot Pot"><Stats guard="4"/><Cost item="fen_herb" count="2"/><Cost item="fen_mushroom" count="1"/></Meal>
 	<Pantry><Item item="fen_meat" count="6"/><Item item="fen_herb" count="6"/><Item item="fen_mushroom" count="3"/></Pantry>
 
 	<!-- 계절: 사냥 한 번마다 다음 계절. 황폐 → 이상 기후(괴물이 거칠다) → 풍요(경쟁 상대가 일찍 온다, 채집이 많다) -->
-	<Season id="fallow" name="황폐기" gatherTable="fen_gather_fallow"/>
-	<Season id="inclemency" name="이상 기후" damageScale="1.3" gatherTable="fen_gather_inclemency"/>
-	<Season id="plenty" name="풍요기" rivalDelayScale="0.75" gatherTable="fen_gather_plenty"/>
+	<Season id="fallow" name="Season of Blight" gatherTable="fen_gather_fallow"/>
+	<Season id="inclemency" name="Strange Weather" damageScale="1.3" gatherTable="fen_gather_inclemency"/>
+	<Season id="plenty" name="Season of Plenty" rivalDelayScale="0.75" gatherTable="fen_gather_plenty"/>
 
 	<!-- 속성 탄(쇠뇌)과 인계선. 게이지가 threshold 에 차면 효과가 난다 -->
-	<Element id="fire" name="화염" effect="Burn" threshold="60" thresholdGrowth="30" gaugePerHit="30" ammo="6" duration="6" strength="15"/>
-	<Element id="frost" name="서리" effect="Slow" threshold="60" thresholdGrowth="30" gaugePerHit="30" ammo="6" duration="6" strength="0.5"/>
-	<Element id="shock" name="번개" effect="Stun" threshold="90" thresholdGrowth="30" gaugePerHit="30" ammo="4" duration="3" wetScale="2"/>
+	<Element id="fire" name="Flame" effect="Burn" threshold="60" thresholdGrowth="30" gaugePerHit="30" ammo="6" duration="6" strength="15"/>
+	<Element id="frost" name="Frost" effect="Slow" threshold="60" thresholdGrowth="30" gaugePerHit="30" ammo="6" duration="6" strength="0.5"/>
+	<Element id="shock" name="Thunder" effect="Stun" threshold="90" thresholdGrowth="30" gaugePerHit="30" ammo="4" duration="3" wetScale="2"/>
 
 	<!-- 늪의 웅덩이: 회피 버튼으로 잠수하고(괴물이 못 본다) 갈무리 버튼으로 바닥을 건진다 -->
 	<Water id="pool" x="-4" z="0" radius="2.5" table="fen_water"/>
 
 	<!-- 캠프 말판 놀이. 지형 글의 첫 줄이 내 쪽(y 0)이다. ^ 높은 곳 +1, ~ 늪 -1 -->
 	<Board size="6" victory="3" movesPerTurn="2" terrain="....../.^..~./..^~../..~^../.~..^./......">
-		<Piece id="scout" name="살피개" attack="2" health="4" move="3" range="1" points="1"/>
-		<Piece id="archer" name="쏘개" attack="2" health="3" move="2" range="2" points="1"/>
-		<Piece id="brute" name="들이개" attack="3" health="6" move="2" range="1" points="2"/>
+		<Piece id="scout" name="Watcher" attack="2" health="4" move="3" range="1" points="1"/>
+		<Piece id="archer" name="Stinger" attack="2" health="3" move="2" range="2" points="1"/>
+		<Piece id="brute" name="Rammer" attack="3" health="6" move="2" range="1" points="2"/>
 		<Place piece="scout" x="1" y="0" side="Hunter"/>
 		<Place piece="archer" x="3" y="0" side="Hunter"/>
 		<Place piece="brute" x="4" y="0" side="Hunter"/>
@@ -88,7 +88,7 @@
 	<Party members="3" healthScale="2"/>
 	<Party members="4" healthScale="2.5"/>
 
-	<Monster id="fen_tyrant" name="늪의 폭군" speed="3" turnRate="2" startX="8" startZ="0" nestX="0" nestZ="14" fleeBelow="0.3" captureBelow="0.3"
+	<Monster id="fen_tyrant" name="Tyrant of the Bog" speed="3" turnRate="2" startX="8" startZ="0" nestX="0" nestZ="14" fleeBelow="0.3" captureBelow="0.3"
 	         nestRegen="30" nestWakeRatio="0.5" wakeDamageScale="2" mountNeed="30" mountAttacks="3" shakeInterval="2" shakeDamage="20" trapDuration="8"
 	         carveTable="fen_body" carveCount="2" captureTable="fen_capture" captureRolls="3" sightRange="6">
 		<Health maxHealth="1500" poiseMax="200" poiseBreakDuration="3"/>
@@ -99,7 +99,7 @@
 		</Strike>
 		<Rage capacity="200" gainPerDamageTaken="1" duration="10" damageScale="1.3"/>
 		<!-- 꼬리를 베어 내면 몽둥이로 주워 쓴다 -->
-		<Heavy part="tail" name="꼬리 몽둥이" type="Blunt" reach="4" damage="120" poise="60" windup="0.5" recovery="0.5" ammo="3"/>
+		<Heavy part="tail" name="Tail Club" type="Blunt" reach="4" damage="120" poise="60" windup="0.5" recovery="0.5" ammo="3"/>
 		<Weakness element="fire" scale="1.5"/>
 		<Weakness element="shock" scale="0.5"/>
 		<!-- 알아채기 전까지 도는 순찰길 -->

@@ -58,9 +58,9 @@ namespace sw
         float32 _waitDistance{ 4.0f };
         PROPERTY( Category = "Walk And Talk", DisplayName = "Line Spacing", Min = 0.1, Units = m )
         float32 _lineSpacing{ 3.0f };
-        PROPERTY( Category = "Walk And Talk", DisplayName = "Speaker", Tooltip = "Localization key or plain text" )
+        PROPERTY( Category = "Walk And Talk", DisplayName = "Speaker", Tooltip = "Localization key or plain text", Meta = "Localizable" )
         string _speaker{};
-        PROPERTY( Category = "Walk And Talk", DisplayName = "Lines", Tooltip = "Localization keys or plain text, shown in order" )
+        PROPERTY( Category = "Walk And Talk", DisplayName = "Lines", Tooltip = "Localization keys or plain text, shown in order", Meta = "Localizable" )
         vector<string> _listLine{};
         PROPERTY( RuntimeState, Category = "Walk And Talk", DisplayName = "Distance", Watch = "WalkTalk.Distance", Tooltip = "Runtime", Units = m )
         float32 _distance{ 0.0f };

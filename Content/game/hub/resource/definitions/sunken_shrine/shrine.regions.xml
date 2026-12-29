@@ -9,19 +9,19 @@
   깃발(visitedFlag · clearedFlag · Barrier 의 flag)은 판 상태에 남는 진행이고 shrine.flags.xml 에 선언한다.
 -->
 <AdventureRegionCatalog>
-	<Region id="forecourt" name="물에 잠긴 앞뜰" min="-8,-6" max="8,6" respawn="0,0" startQuest="sunken_rite" visitedFlag="sunkenshrine.visited.forecourt">
+	<Region id="forecourt" name="Flooded Forecourt" min="-8,-6" max="8,6" respawn="0,0" startQuest="sunken_rite" visitedFlag="sunkenshrine.visited.forecourt">
 		<Camp id="forecourt_camp" at="-4,3"/>
 	</Region>
-	<Region id="reliquary" name="유물고" min="8,-6" max="22,6" respawn="9,0" visitedFlag="sunkenshrine.visited.reliquary" clearedFlag="sunkenshrine.cleared.reliquary">
+	<Region id="reliquary" name="Reliquary" min="8,-6" max="22,6" respawn="9,0" visitedFlag="sunkenshrine.visited.reliquary" clearedFlag="sunkenshrine.cleared.reliquary">
 		<Hall monster="silt_crab" at="10.5,0.6"/>
 		<Hall monster="silt_crab" at="10.5,-0.6"/>
 	</Region>
-	<Region id="sluice" name="수문실" min="22,-6" max="34,6" respawn="23,0" visitedFlag="sunkenshrine.visited.sluice">
+	<Region id="sluice" name="Sluice Chamber" min="22,-6" max="34,6" respawn="23,0" visitedFlag="sunkenshrine.visited.sluice">
 		<!-- 지성소로 가는 길을 남북으로 다 막은 물막이 — 물이 빠진 동안(needs)에만 지난다. 한 번 지나면 열린 채다.
 		     서쪽 끝 32.25 는 걸음 격자(0.1 m) 사이라, 시나리오가 밀고 선 자리(32.2)가 부동소수 오차로 갈리지 않는다. -->
 		<Barrier id="flood_gate" min="32.25,-6" max="34,6" flag="sunkenshrine.opened.flood_gate" needs="sunkenshrine.device.drained"/>
 	</Region>
-	<Region id="sanctum" name="지성소" min="34,-6" max="48,6" respawn="35,0" visitedFlag="sunkenshrine.visited.sanctum" clearedFlag="sunkenshrine.cleared.sanctum">
+	<Region id="sanctum" name="Inner Sanctum" min="34,-6" max="48,6" respawn="35,0" visitedFlag="sunkenshrine.visited.sanctum" clearedFlag="sunkenshrine.cleared.sanctum">
 		<!-- 지성소 어귀의 황혼 장막 — 황혼에서 조각을 모아 되찾은 부적(needs)을 지녀야 지난다. -->
 		<Barrier id="dusk_veil" min="34,-6" max="34.3,6" flag="sunkenshrine.opened.dusk_veil" needs="sunkenshrine.tool.dusk_charm"/>
 		<Boss monster="mire_idol" at="36.3,0"/>

@@ -5,16 +5,6 @@
 				<item>game/dialogue/court/trial.dialogue.xml</item>
 			</origins>
 		</entry>
-		<entry key="1 관문: 뿔 화로지기" source="1 관문: 뿔 화로지기" context="Raid name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
-			</origins>
-		</entry>
-		<entry key="2 관문: 쌍눈 용광로" source="2 관문: 쌍눈 용광로" context="Raid name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
-			</origins>
-		</entry>
 		<entry key="A brass lantern found beside the well."
 		       source="A brass lantern found beside the well."
 		       context="Dialogue evidence description">
@@ -95,6 +85,11 @@
 				<item>game/ui/rhythm/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Ahead:" source="Ahead:" context="Ruin trial message word">
+			<origins>
+				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
+			</origins>
+		</entry>
 		<entry key="Alcohol and tobacco" source="Alcohol and tobacco" context="Content rule name">
 			<origins>
 				<item>game/definitions/hub/rating.contentrules.xml</item>
@@ -113,6 +108,11 @@
 		<entry key="Allied strength broken - you lose" source="Allied strength broken - you lose" context="TextWidget._text">
 			<origins>
 				<item>game/ui/mech_arena/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Allowed" source="Allowed" context="ContentRuleDef._listChoice">
+			<origins>
+				<item>game/maps/ability_arena/arena.scene.xml</item>
 			</origins>
 		</entry>
 		<entry key="Amber Tonic" source="Amber Tonic" context="Item name">
@@ -173,6 +173,16 @@
 		<entry key="Arming Sword" source="Arming Sword" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Armor Break" source="Armor Break" context="Skill name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
+			</origins>
+		</entry>
+		<entry key="Armor-Piercing Round" source="Armor-Piercing Round" context="Skill name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
 			</origins>
 		</entry>
 		<entry key="Armory" source="Armory" context="Room type">
@@ -336,6 +346,11 @@
 				<item>game/definitions/belfry_run/belfry_run.actionplatformer.xml</item>
 			</origins>
 		</entry>
+		<entry key="Bell Toll" source="Bell Toll" context="Raid name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
+			</origins>
+		</entry>
 		<entry key="Bell rope" source="Bell rope" context="InvestigationSpot._name">
 			<origins>
 				<item>game/maps/court/case.scene.xml</item>
@@ -377,6 +392,11 @@
 				<item>game/dialogue/shooter_3d/mirror_talk.dialogue.xml</item>
 			</origins>
 		</entry>
+		<entry key="Beware the" source="Beware the" context="Ruin trial message word">
+			<origins>
+				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
+			</origins>
+		</entry>
 		<entry key="Black Bread" source="Black Bread" context="Action platformer name">
 			<origins>
 				<item>game/definitions/belfry_run/belfry_run.actionplatformer.xml</item>
@@ -387,9 +407,29 @@
 				<item>game/definitions/kit_demos/kit_demos.srpg.xml</item>
 			</origins>
 		</entry>
+		<entry key="Blade Wind" source="Blade Wind" context="Raid name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
+			</origins>
+		</entry>
 		<entry key="Blast" source="Blast" context="SRPG name">
 			<origins>
 				<item>game/definitions/kit_demos/kit_demos.srpg.xml</item>
+			</origins>
+		</entry>
+		<entry key="Blessing of the Embers" source="Blessing of the Embers" context="Upgrade name">
+			<origins>
+				<item>game/definitions/survivors/night_swarm.runupgrades.xml</item>
+			</origins>
+		</entry>
+		<entry key="Blessing of the Tide" source="Blessing of the Tide" context="Upgrade name">
+			<origins>
+				<item>game/definitions/survivors/night_swarm.runupgrades.xml</item>
+			</origins>
+		</entry>
+		<entry key="Blitz" source="Blitz" context="Raid name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
 			</origins>
 		</entry>
 		<entry key="Blood" source="Blood" context="Content rule name">
@@ -400,6 +440,31 @@
 		<entry key="Boast about your cases." source="Boast about your cases." context="Dialogue choice">
 			<origins>
 				<item>game/dialogue/court/porter.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Bog Hide Armor" source="Bog Hide Armor" context="Beast hunt name">
+			<origins>
+				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
+			</origins>
+		</entry>
+		<entry key="Bog Hide Boots" source="Bog Hide Boots" context="Beast hunt name">
+			<origins>
+				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
+			</origins>
+		</entry>
+		<entry key="Bog Hide Helm" source="Bog Hide Helm" context="Beast hunt name">
+			<origins>
+				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
+			</origins>
+		</entry>
+		<entry key="Bog Hide Set" source="Bog Hide Set" context="Beast hunt name">
+			<origins>
+				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
+			</origins>
+		</entry>
+		<entry key="Bog Stew" source="Bog Stew" context="Beast hunt name">
+			<origins>
+				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
 			</origins>
 		</entry>
 		<entry key="Bone Axe" source="Bone Axe" context="Item name">
@@ -492,6 +557,11 @@
 				<item>game/definitions/iron_front/iron_front.srpg.xml</item>
 			</origins>
 		</entry>
+		<entry key="Breakthrough" source="Breakthrough" context="Raid name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
+			</origins>
+		</entry>
 		<entry key="Brewery" source="Brewery" context="City name">
 			<origins>
 				<item>game/definitions/nile_city/nile_city.city.xml</item>
@@ -538,6 +608,11 @@
 		<entry key="Bubble" source="Bubble" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Buckshot" source="Buckshot" context="Raid name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
 			</origins>
 		</entry>
 		<entry key="Bulwark" source="Bulwark" context="Mech name">
@@ -592,6 +667,11 @@
 				<item>game/definitions/nile_city/nile_city.city.xml</item>
 			</origins>
 		</entry>
+		<entry key="Cannoneer" source="Cannoneer" context="Raid name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
+			</origins>
+		</entry>
 		<entry key="Card cost" source="Card cost" context="TextWidget._text">
 			<origins>
 				<item>game/ui/card_game/hud.ui.xml</item>
@@ -620,9 +700,24 @@
 				<item>game/ui/monster_collector/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Censer Smoke" source="Censer Smoke" context="Upgrade name">
+			<origins>
+				<item>game/definitions/survivors/night_swarm.runupgrades.xml</item>
+			</origins>
+		</entry>
+		<entry key="Chain Slash" source="Chain Slash" context="Raid name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
+			</origins>
+		</entry>
 		<entry key="Chair" source="Chair" context="Housing name">
 			<origins>
 				<item>game/definitions/meadow_village/meadow_village.housingparts.xml</item>
+			</origins>
+		</entry>
+		<entry key="Charging Thrust" source="Charging Thrust" context="Raid name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
 			</origins>
 		</entry>
 		<entry key="Charred Fish" source="Charred Fish" context="Dish name">
@@ -639,6 +734,16 @@
 		<entry key="Chest" source="Chest" context="Housing name">
 			<origins>
 				<item>game/definitions/meadow_village/meadow_village.housingparts.xml</item>
+			</origins>
+		</entry>
+		<entry key="Chieftain" source="Chieftain" context="Ruin trial name">
+			<origins>
+				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
+			</origins>
+		</entry>
+		<entry key="Choke" source="Choke" context="Skill name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
 			</origins>
 		</entry>
 		<entry key="Choose (A / D)   Travel (J)   Close (Z)"
@@ -693,6 +798,11 @@
 		<entry key="Clear Voice" source="Clear Voice" context="Upgrade name">
 			<origins>
 				<item>game/definitions/belfry_run/belfry_run.runupgrades.xml</item>
+			</origins>
+		</entry>
+		<entry key="Cleave" source="Cleave" context="Raid name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
 			</origins>
 		</entry>
 		<entry key="Clockmaker" source="Clockmaker" context="Dialogue speaker name">
@@ -951,6 +1061,11 @@
 				<item>common/definitions/catalogs/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Companion" source="Companion" context="BarkLineDef._speaker">
+			<origins>
+				<item>game/maps/velmora/vale.scene.xml</item>
+			</origins>
+		</entry>
 		<entry key="Companions" source="Companions" context="TextWidget._text">
 			<origins>
 				<item>game/ui/survival_horde/hud.ui.xml</item>
@@ -961,6 +1076,11 @@
 				<item>game/definitions/coop_scavenger/coop_scavenger.scavenger.xml</item>
 			</origins>
 		</entry>
+		<entry key="Condense" source="Condense" context="Skill name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
+			</origins>
+		</entry>
 		<entry key="Confetti Burst" source="Confetti Burst" context="Action platformer name">
 			<origins>
 				<item>game/definitions/mask_relay/mask_relay.actionplatformer.xml</item>
@@ -969,6 +1089,11 @@
 		<entry key="Confront the clockmaker" source="Confront the clockmaker" context="InvestigationSpot._name">
 			<origins>
 				<item>game/maps/court/case.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="Constellation Dagger" source="Constellation Dagger" context="Upgrade name">
+			<origins>
+				<item>game/definitions/survivors/night_swarm.runupgrades.xml</item>
 			</origins>
 		</entry>
 		<entry key="Content" source="Content" context="Content rule category">
@@ -1051,6 +1176,11 @@
 				<item>common/definitions/catalogs/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Crushing Blow" source="Crushing Blow" context="Raid name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
+			</origins>
+		</entry>
 		<entry key="Crystal Cluster" source="Crystal Cluster" context="RTS unit name">
 			<origins>
 				<item>game/definitions/star_skirmish/star_skirmish.rtsunits.xml</item>
@@ -1091,6 +1221,11 @@
 				<item>game/ui/coop_scavenger/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Dazzle" source="Dazzle" context="Skill name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
+			</origins>
+		</entry>
 		<entry key="Death penalty" source="Death penalty" context="ContentRuleDef._name">
 			<origins>
 				<item>game/maps/lantern_deep/deep.scene.xml</item>
@@ -1100,6 +1235,21 @@
 		<entry key="Debt of Gold" source="Debt of Gold" context="Upgrade name">
 			<origins>
 				<item>game/definitions/kit_demos/kit_demos.runupgrades.xml</item>
+			</origins>
+		</entry>
+		<entry key="Deep Drive" source="Deep Drive" context="Skill name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
+			</origins>
+		</entry>
+		<entry key="Deep Fissure" source="Deep Fissure" context="Skill name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
+			</origins>
+		</entry>
+		<entry key="Deep Pockets" source="Deep Pockets" context="Upgrade name">
+			<origins>
+				<item>game/definitions/survivors/night_swarm.runupgrades.xml</item>
 			</origins>
 		</entry>
 		<entry key="Defeat 25 enemies" source="Defeat 25 enemies" context="Achievement description">
@@ -1211,6 +1361,13 @@
 				<item>game/definitions/fighting/ring.fighters.xml</item>
 			</origins>
 		</entry>
+		<entry key="Don't lay a hand on the thing beside the child first."
+		       source="Don't lay a hand on the thing beside the child first."
+		       context="VoiceLogComponent._listLine">
+			<origins>
+				<item>game/maps/shooter_3d/ward.scene.xml</item>
+			</origins>
+		</entry>
 		<entry key="Door" source="Door" context="Housing name">
 			<origins>
 				<item>game/definitions/meadow_village/meadow_village.housingparts.xml</item>
@@ -1229,6 +1386,13 @@
 		<entry key="Drain Hatch" source="Drain Hatch" context="Extraction raid name">
 			<origins>
 				<item>game/definitions/scrap_run/yard.extractionraid.xml</item>
+			</origins>
+		</entry>
+		<entry key="Drain the sluice and bring down the Mire Idol in the Inner Sanctum"
+		       source="Drain the sluice and bring down the Mire Idol in the Inner Sanctum"
+		       context="Quest objective">
+			<origins>
+				<item>game/definitions/sunken_shrine/shrine.quests.xml</item>
 			</origins>
 		</entry>
 		<entry key="Draw pile" source="Draw pile" context="TextWidget._text">
@@ -1253,11 +1417,24 @@
 				<item>game/definitions/harbor_runner/harbor.quests.xml</item>
 			</origins>
 		</entry>
+		<entry key="Drive the Mud Crabs out of the Reliquary and open the chest"
+		       source="Drive the Mud Crabs out of the Reliquary and open the chest"
+		       context="Quest objective">
+			<origins>
+				<item>game/definitions/sunken_shrine/shrine.quests.xml</item>
+			</origins>
+		</entry>
 		<entry key="Drive the trike to pier 3 and load the crate"
 		       source="Drive the trike to pier 3 and load the crate"
 		       context="Quest objective">
 			<origins>
 				<item>game/definitions/harbor_runner/harbor.quests.xml</item>
+			</origins>
+		</entry>
+		<entry key="Drop currency" source="Drop currency" context="ContentRuleDef._listChoice">
+			<origins>
+				<item>game/maps/lantern_deep/deep.scene.xml</item>
+				<item>game/maps/metroidvania/caverns.scene.xml</item>
 			</origins>
 		</entry>
 		<entry key="Drop the three smugglers at the rope walk - hold F to shoot"
@@ -1332,6 +1509,13 @@
 		<entry key="Easy" source="Easy" context="Content rule choice">
 			<origins>
 				<item>game/definitions/hub/hub.contentrules.xml</item>
+				<item>game/maps/lantern_deep/deep.scene.xml</item>
+				<item>game/maps/metroidvania/caverns.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="Echoing Note" source="Echoing Note" context="Skill name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
 			</origins>
 		</entry>
 		<entry key="Eclipse Warden" source="Eclipse Warden" context="JRPG name">
@@ -1638,6 +1822,11 @@
 				<item>game/definitions/star_road/star_road.jrpg.xml</item>
 			</origins>
 		</entry>
+		<entry key="Far Toll" source="Far Toll" context="Skill name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
+			</origins>
+		</entry>
 		<entry key="Fast (J)   Strong (K)   Dodge (Shift)   Sign (Q)   Twin sign (R)   Oil (1)   Potion (2)   Brew (B)"
 		       source="Fast (J)   Strong (K)   Dodge (Shift)   Sign (Q)   Twin sign (R)   Oil (1)   Potion (2)   Brew (B)"
 		       context="TextWidget._text">
@@ -1701,6 +1890,11 @@
 				<item>game/definitions/velmora/velmora.regions.xml</item>
 			</origins>
 		</entry>
+		<entry key="Ferry Coin" source="Ferry Coin" context="Upgrade name">
+			<origins>
+				<item>game/definitions/survivors/night_swarm.runupgrades.xml</item>
+			</origins>
+		</entry>
 		<entry key="Field Anvil" source="Field Anvil" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
@@ -1757,6 +1951,11 @@
 				<item>game/definitions/valley_restore/valley_restore.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Flame" source="Flame" context="Beast hunt name">
+			<origins>
+				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
+			</origins>
+		</entry>
 		<entry key="Flare Gun" source="Flare Gun" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
@@ -1765,6 +1964,11 @@
 		<entry key="Flash Grenade" source="Flash Grenade" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Flashbang" source="Flashbang" context="Raid name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
 			</origins>
 		</entry>
 		<entry key="Flashed - you cannot see" source="Flashed - you cannot see" context="TextWidget._text">
@@ -1785,6 +1989,12 @@
 		<entry key="Flasks" source="Flasks" context="TextWidget._text">
 			<origins>
 				<item>game/ui/metroidvania/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Flooded Forecourt" source="Flooded Forecourt" context="Area name">
+			<origins>
+				<item>game/definitions/sunken_shrine/shrine.areas.xml</item>
+				<item>game/definitions/sunken_shrine/shrine.regions.xml</item>
 			</origins>
 		</entry>
 		<entry key="Floodplain" source="Floodplain" context="City name">
@@ -1819,6 +2029,11 @@
 				<item>game/definitions/scrap_run/scrap_run.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Found something shiny." source="Found something shiny." context="BarkLineDef._lineID">
+			<origins>
+				<item>game/maps/velmora/vale.scene.xml</item>
+			</origins>
+		</entry>
 		<entry key="Foyer" source="Foyer" context="Room type">
 			<origins>
 				<item>game/definitions/mask_relay/mask_relay.actionplatformer.xml</item>
@@ -1845,6 +2060,11 @@
 		<entry key="Friendly fire" source="Friendly fire" context="ContentRuleDef._name">
 			<origins>
 				<item>game/maps/kit_demos/kit_demo_tactics.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="Frost" source="Frost" context="Beast hunt name">
+			<origins>
+				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
 			</origins>
 		</entry>
 		<entry key="Fuel Can" source="Fuel Can" context="Item name">
@@ -1921,6 +2141,16 @@
 				<item>game/definitions/star_skirmish/star_skirmish.rtsunits.xml</item>
 			</origins>
 		</entry>
+		<entry key="Gate 1: Horned Hearthkeeper" source="Gate 1: Horned Hearthkeeper" context="Raid name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
+			</origins>
+		</entry>
+		<entry key="Gate 2: Twin-Eyed Furnace" source="Gate 2: Twin-Eyed Furnace" context="Raid name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
+			</origins>
+		</entry>
 		<entry key="Gear Cluster" source="Gear Cluster" context="Item name">
 			<origins>
 				<item>game/definitions/scrap_run/scrap_run.items.xml</item>
@@ -1945,6 +2175,16 @@
 		<entry key="Get ready!" source="Get ready!" context="TextWidget._text">
 			<origins>
 				<item>game/ui/kart_racing/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Giant Vortex" source="Giant Vortex" context="Skill name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
+			</origins>
+		</entry>
+		<entry key="Giant of the Ruins" source="Giant of the Ruins" context="Ruin trial name">
+			<origins>
+				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
 			</origins>
 		</entry>
 		<entry key="Gilded Knight Helmet" source="Gilded Knight Helmet" context="Item name">
@@ -1975,6 +2215,11 @@
 		<entry key="Gloom" source="Gloom" context="JRPG name">
 			<origins>
 				<item>game/definitions/classic_jrpg/classic_jrpg.jrpg.xml</item>
+			</origins>
+		</entry>
+		<entry key="Go easy." source="Go easy." context="BarkLineDef._lineID">
+			<origins>
+				<item>game/maps/velmora/vale.scene.xml</item>
 			</origins>
 		</entry>
 		<entry key="Gold" source="Gold" context="TextWidget._text">
@@ -2029,6 +2274,11 @@
 				<item>game/definitions/voxel_craft/voxel_craft.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Great Bell" source="Great Bell" context="Skill name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
+			</origins>
+		</entry>
 		<entry key="Green Herb" source="Green Herb" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
@@ -2039,9 +2289,24 @@
 				<item>common/definitions/catalogs/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Grilled Meat" source="Grilled Meat" context="Beast hunt name">
+			<origins>
+				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
+			</origins>
+		</entry>
 		<entry key="Grinding Wheel" source="Grinding Wheel" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Ground Slam" source="Ground Slam" context="Raid name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
+			</origins>
+		</entry>
+		<entry key="Grudge" source="Grudge" context="Raid name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
 			</origins>
 		</entry>
 		<entry key="Guard" source="Guard" context="TextWidget._text">
@@ -2116,6 +2381,13 @@
 		<entry key="Hard" source="Hard" context="Content rule choice">
 			<origins>
 				<item>game/definitions/hub/hub.contentrules.xml</item>
+				<item>game/maps/lantern_deep/deep.scene.xml</item>
+				<item>game/maps/metroidvania/caverns.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="Hard Bread" source="Hard Bread" context="Beast hunt name">
+			<origins>
+				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
 			</origins>
 		</entry>
 		<entry key="Hay" source="Hay" context="Item name">
@@ -2149,9 +2421,24 @@
 				<item>game/definitions/velmora/velmora.regions.xml</item>
 			</origins>
 		</entry>
+		<entry key="Heavy Armor" source="Heavy Armor" context="Ruin trial name">
+			<origins>
+				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
+			</origins>
+		</entry>
 		<entry key="Heavy Guns" source="Heavy Guns" context="Sea voyage name">
 			<origins>
 				<item>game/definitions/sea_voyage/sea_voyage.seavoyage.xml</item>
+			</origins>
+		</entry>
+		<entry key="Heavy Load" source="Heavy Load" context="Ruin trial name">
+			<origins>
+				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
+			</origins>
+		</entry>
+		<entry key="Heavy Recoil" source="Heavy Recoil" context="Skill name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
 			</origins>
 		</entry>
 		<entry key="Heraldic Cape" source="Heraldic Cape" context="Item name">
@@ -2162,6 +2449,11 @@
 		<entry key="Heraldic Surcoat" source="Heraldic Surcoat" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Herb Hot Pot" source="Herb Hot Pot" context="Beast hunt name">
+			<origins>
+				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
 			</origins>
 		</entry>
 		<entry key="Herbal Tonic" source="Herbal Tonic" context="Item name">
@@ -2195,6 +2487,16 @@
 				<item>common/definitions/catalogs/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="High Note" source="High Note" context="Raid name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
+			</origins>
+		</entry>
+		<entry key="High-Explosive Shell" source="High-Explosive Shell" context="Raid name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
+			</origins>
+		</entry>
 		<entry key="Hip Pouch" source="Hip Pouch" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
@@ -2225,6 +2527,11 @@
 		<entry key="Hollow Stag" source="Hollow Stag" context="JRPG name">
 			<origins>
 				<item>game/definitions/classic_jrpg/classic_jrpg.jrpg.xml</item>
+			</origins>
+		</entry>
+		<entry key="Honed Edge" source="Honed Edge" context="Skill name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
 			</origins>
 		</entry>
 		<entry key="Honey Cake" source="Honey Cake" context="Action platformer name">
@@ -2853,6 +3160,7 @@
 		<entry key="Husk Soldier" source="Husk Soldier" context="Monster name">
 			<origins>
 				<item>game/definitions/velmora/velmora.monsters.xml</item>
+				<item>game/maps/velmora/vale.scene.xml</item>
 			</origins>
 		</entry>
 		<entry key="Hut" source="Hut" context="City name">
@@ -2921,9 +3229,19 @@
 				<item>game/dialogue/court/bell.dialogue.xml</item>
 			</origins>
 		</entry>
+		<entry key="I'll hold them!" source="I'll hold them!" context="BarkLineDef._lineID">
+			<origins>
+				<item>game/maps/velmora/vale.scene.xml</item>
+			</origins>
+		</entry>
 		<entry key="Imp" source="Imp" context="Card battle name">
 			<origins>
 				<item>game/definitions/card_game/card_run.deckbattle.xml</item>
+			</origins>
+		</entry>
+		<entry key="Impact Buckshot" source="Impact Buckshot" context="Skill name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
 			</origins>
 		</entry>
 		<entry key="In hand" source="In hand" context="TextWidget._text">
@@ -2968,6 +3286,17 @@
 				<item>common/definitions/catalogs/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Inner Sanctum" source="Inner Sanctum" context="Area name">
+			<origins>
+				<item>game/definitions/sunken_shrine/shrine.areas.xml</item>
+				<item>game/definitions/sunken_shrine/shrine.regions.xml</item>
+			</origins>
+		</entry>
+		<entry key="Intruder" source="Intruder" context="Ruin trial name">
+			<origins>
+				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
+			</origins>
+		</entry>
 		<entry key="Iron Bar" source="Iron Bar" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
@@ -2976,6 +3305,11 @@
 		<entry key="Iron Ingot" source="Iron Ingot" context="Item name">
 			<origins>
 				<item>game/definitions/voxel_craft/voxel_craft.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Iron Lampshade" source="Iron Lampshade" context="Upgrade name">
+			<origins>
+				<item>game/definitions/survivors/night_swarm.runupgrades.xml</item>
 			</origins>
 		</entry>
 		<entry key="Iron Ore" source="Iron Ore" context="Item name">
@@ -3006,6 +3340,11 @@
 				<item>game/definitions/belfry_run/belfry_run.runupgrades.xml</item>
 			</origins>
 		</entry>
+		<entry key="Iron Wall" source="Iron Wall" context="Raid name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
+			</origins>
+		</entry>
 		<entry key="Is the defense ready?" source="Is the defense ready?" context="Dialogue line">
 			<origins>
 				<item>game/dialogue/court/trial.dialogue.xml</item>
@@ -3014,6 +3353,11 @@
 		<entry key="It is too dark to see" source="It is too dark to see" context="TextWidget._text">
 			<origins>
 				<item>game/ui/survival_horror/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="It's open!" source="It's open!" context="BarkLineDef._lineID">
+			<origins>
+				<item>game/maps/velmora/vale.scene.xml</item>
 			</origins>
 		</entry>
 		<entry key="Item ready" source="Item ready" context="TextWidget._text">
@@ -3103,6 +3447,11 @@
 				<item>common/definitions/catalogs/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Keen Vortex" source="Keen Vortex" context="Skill name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
+			</origins>
+		</entry>
 		<entry key="Keep pressing" source="Keep pressing" context="Dialogue choice">
 			<origins>
 				<item>game/dialogue/court/bell.dialogue.xml</item>
@@ -3153,6 +3502,7 @@
 		<entry key="Knight" source="Knight" context="SRPG name">
 			<origins>
 				<item>game/definitions/kit_demos/kit_demos.srpg.xml</item>
+				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
 			</origins>
 		</entry>
 		<entry key="Knight EX" source="Knight EX" context="SRPG name">
@@ -3202,6 +3552,39 @@
 				<item>game/definitions/lantern_deep/deep.metroidvania.xml</item>
 			</origins>
 		</entry>
+		<entry key="Lamp Keeper's Bell" source="Lamp Keeper's Bell" context="Upgrade name">
+			<origins>
+				<item>game/definitions/survivors/night_swarm.runupgrades.xml</item>
+			</origins>
+		</entry>
+		<entry key="Lamp Keeper: Back already? I kept the embers alive."
+		       source="Lamp Keeper: Back already? I kept the embers alive."
+		       context="Run dialogue line">
+			<origins>
+				<item>game/definitions/survivors/night_swarm.runupgrades.xml</item>
+			</origins>
+		</entry>
+		<entry key="Lamp Keeper: I stopped counting which time this is. Sit, your tea is going cold."
+		       source="Lamp Keeper: I stopped counting which time this is. Sit, your tea is going cold."
+		       context="Run dialogue line">
+			<origins>
+				<item>game/definitions/survivors/night_swarm.runupgrades.xml</item>
+			</origins>
+		</entry>
+		<entry key="Lamp Keeper: That wound only closes at a rest camp. Don't walk past one."
+		       source="Lamp Keeper: That wound only closes at a rest camp. Don't walk past one."
+		       context="Run dialogue line">
+			<origins>
+				<item>game/definitions/survivors/night_swarm.runupgrades.xml</item>
+			</origins>
+		</entry>
+		<entry key="Lamp Keeper: You went farther than last time. That's another district's dirt on your clothes."
+		       source="Lamp Keeper: You went farther than last time. That's another district's dirt on your clothes."
+		       context="Run dialogue line">
+			<origins>
+				<item>game/definitions/survivors/night_swarm.runupgrades.xml</item>
+			</origins>
+		</entry>
 		<entry key="Lamp Leap" source="Lamp Leap" context="Metroidvania ability name">
 			<origins>
 				<item>game/definitions/lantern_deep/deep.metroidvania.xml</item>
@@ -3244,6 +3627,11 @@
 				<item>game/definitions/classic_jrpg/classic_jrpg.jrpg.xml</item>
 			</origins>
 		</entry>
+		<entry key="Lantern Dagger" source="Lantern Dagger" context="Upgrade name">
+			<origins>
+				<item>game/definitions/survivors/night_swarm.runupgrades.xml</item>
+			</origins>
+		</entry>
 		<entry key="Lantern Guard" source="Lantern Guard" context="JRPG name">
 			<origins>
 				<item>game/definitions/classic_jrpg/classic_jrpg.jrpg.xml</item>
@@ -3267,6 +3655,11 @@
 		<entry key="Laps to race" source="Laps to race" context="TextWidget._text">
 			<origins>
 				<item>game/ui/kart_racing/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Large Caliber" source="Large Caliber" context="Skill name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
 			</origins>
 		</entry>
 		<entry key="Large Egg" source="Large Egg" context="Item name">
@@ -3379,6 +3772,11 @@
 				<item>common/definitions/catalogs/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Light Load" source="Light Load" context="Ruin trial name">
+			<origins>
+				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
+			</origins>
+		</entry>
 		<entry key="Light the Fernwood beacon" source="Light the Fernwood beacon" context="Quest objective">
 			<origins>
 				<item>game/definitions/velmora/velmora.quests.xml</item>
@@ -3401,14 +3799,29 @@
 				<item>common/definitions/catalogs/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Lodestone" source="Lodestone" context="Upgrade name">
+			<origins>
+				<item>game/definitions/survivors/night_swarm.runupgrades.xml</item>
+			</origins>
+		</entry>
 		<entry key="Long Beak" source="Long Beak" context="Action platformer name">
 			<origins>
 				<item>game/definitions/mask_relay/mask_relay.actionplatformer.xml</item>
 			</origins>
 		</entry>
+		<entry key="Long Leap" source="Long Leap" context="Skill name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
+			</origins>
+		</entry>
 		<entry key="Long Rifle" source="Long Rifle" context="SRPG name">
 			<origins>
 				<item>game/definitions/iron_front/iron_front.srpg.xml</item>
+			</origins>
+		</entry>
+		<entry key="Long Spearhead" source="Long Spearhead" context="Skill name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
 			</origins>
 		</entry>
 		<entry key="Long Wick" source="Long Wick" context="Upgrade name">
@@ -3525,6 +3938,11 @@
 				<item>game/ui/mech_arena/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Medium Load" source="Medium Load" context="Ruin trial name">
+			<origins>
+				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
+			</origins>
+		</entry>
 		<entry key="Merry-Go-Round" source="Merry-Go-Round" context="Park name">
 			<origins>
 				<item>game/definitions/theme_park/theme_park.parklayout.xml</item>
@@ -3559,6 +3977,11 @@
 		<entry key="Mire Fat" source="Mire Fat" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Mire Idol" source="Mire Idol" context="Monster name">
+			<origins>
+				<item>game/definitions/sunken_shrine/shrine.monsters.xml</item>
 			</origins>
 		</entry>
 		<entry key="Missile Silo" source="Missile Silo" context="RTS unit name">
@@ -3596,6 +4019,11 @@
 				<item>game/definitions/hub/rating.contentrules.xml</item>
 			</origins>
 		</entry>
+		<entry key="Moon" source="Moon" context="Ruin trial name">
+			<origins>
+				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
+			</origins>
+		</entry>
 		<entry key="Moonbell" source="Moonbell" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
@@ -3616,6 +4044,11 @@
 				<item>game/ui/monster_collector/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Mud Crab" source="Mud Crab" context="Monster name">
+			<origins>
+				<item>game/definitions/sunken_shrine/shrine.monsters.xml</item>
+			</origins>
+		</entry>
 		<entry key="Mushroom" source="Mushroom" context="Item name">
 			<origins>
 				<item>game/definitions/harvest_valley/harvest_valley.items.xml</item>
@@ -3633,6 +4066,11 @@
 				<item>game/ui/restaurant_sim/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Nice catch." source="Nice catch." context="BarkLineDef._lineID">
+			<origins>
+				<item>game/maps/velmora/vale.scene.xml</item>
+			</origins>
+		</entry>
 		<entry key="No one wins" source="No one wins" context="TextWidget._text">
 			<origins>
 				<item>game/ui/asymmetric_horror/hud.ui.xml</item>
@@ -3645,6 +4083,12 @@
 				<item>game/dialogue/court/porter.dialogue.xml</item>
 			</origins>
 		</entry>
+		<entry key="None" source="None" context="ContentRuleDef._listChoice">
+			<origins>
+				<item>game/maps/lantern_deep/deep.scene.xml</item>
+				<item>game/maps/metroidvania/caverns.scene.xml</item>
+			</origins>
+		</entry>
 		<entry key="None may pass while the warden sleeps."
 		       source="None may pass while the warden sleeps."
 		       context="Enemy thought">
@@ -3655,6 +4099,8 @@
 		<entry key="Normal" source="Normal" context="Content rule choice">
 			<origins>
 				<item>game/definitions/hub/hub.contentrules.xml</item>
+				<item>game/maps/lantern_deep/deep.scene.xml</item>
+				<item>game/maps/metroidvania/caverns.scene.xml</item>
 			</origins>
 		</entry>
 		<entry key="North Gate" source="North Gate" context="Extraction raid name">
@@ -3720,6 +4166,9 @@
 		<entry key="Off" source="Off" context="Content rule choice">
 			<origins>
 				<item>game/definitions/hub/rating.contentrules.xml</item>
+				<item>game/maps/ability_arena/arena.scene.xml</item>
+				<item>game/maps/kit_demos/kit_demo_tactics.scene.xml</item>
+				<item>game/maps/meadow_village/meadow.scene.xml</item>
 			</origins>
 		</entry>
 		<entry key="Ogre Mask" source="Ogre Mask" context="Action platformer name">
@@ -3755,6 +4204,12 @@
 		<entry key="Old Wreck" source="Old Wreck" context="Sea voyage name">
 			<origins>
 				<item>game/definitions/sea_voyage/sea_voyage.seavoyage.xml</item>
+			</origins>
+		</entry>
+		<entry key="On" source="On" context="ContentRuleDef._listChoice">
+			<origins>
+				<item>game/maps/kit_demos/kit_demo_tactics.scene.xml</item>
+				<item>game/maps/meadow_village/meadow.scene.xml</item>
 			</origins>
 		</entry>
 		<entry key="One frame shows a long coat on the tower stairs at eleven."
@@ -3805,6 +4260,16 @@
 			<origins>
 				<item>game/definitions/last_camp/last_camp.western.xml</item>
 				<item>game/definitions/wild_west/wild_west.western.xml</item>
+			</origins>
+		</entry>
+		<entry key="Over here!" source="Over here!" context="BarkLineDef._lineID">
+			<origins>
+				<item>game/maps/velmora/vale.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="Overloaded" source="Overloaded" context="Ruin trial name">
+			<origins>
+				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
 			</origins>
 		</entry>
 		<entry key="Padded Vest" source="Padded Vest" context="Item name">
@@ -3867,6 +4332,11 @@
 			<origins>
 				<item>game/definitions/iron_front/iron_front.srpg.xml</item>
 				<item>game/definitions/kit_demos/kit_demos.srpg.xml</item>
+			</origins>
+		</entry>
+		<entry key="Plain Clothes" source="Plain Clothes" context="Beast hunt name">
+			<origins>
+				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
 			</origins>
 		</entry>
 		<entry key="Plank" source="Plank" context="Item name">
@@ -3966,6 +4436,11 @@
 				<item>game/dialogue/court/porter.dialogue.xml</item>
 			</origins>
 		</entry>
+		<entry key="Praise the" source="Praise the" context="Ruin trial message word">
+			<origins>
+				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
+			</origins>
+		</entry>
 		<entry key="Press J as the bar fills to block" source="Press J as the bar fills to block" context="TextWidget._text">
 			<origins>
 				<item>game/ui/classic_jrpg/hud.ui.xml</item>
@@ -4011,6 +4486,11 @@
 				<item>game/dialogue/court/trial.dialogue.xml</item>
 			</origins>
 		</entry>
+		<entry key="Pulse Wave" source="Pulse Wave" context="Raid name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
+			</origins>
+		</entry>
 		<entry key="Pump Shotgun" source="Pump Shotgun" context="Weapon name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
@@ -4024,6 +4504,11 @@
 		<entry key="Quarry Form" source="Quarry Form" context="Style name">
 			<origins>
 				<item>game/definitions/moon_duel/moon_duel.fighters.xml</item>
+			</origins>
+		</entry>
+		<entry key="Quick Shield" source="Quick Shield" context="Skill name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
 			</origins>
 		</entry>
 		<entry key="Quiet the Keeper" source="Quiet the Keeper" context="Quest name">
@@ -4083,9 +4568,24 @@
 				<item>game/definitions/voxel_craft/voxel_craft.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Rammer" source="Rammer" context="Beast hunt name">
+			<origins>
+				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
+			</origins>
+		</entry>
 		<entry key="Random item boxes" source="Random item boxes" context="Content rule name">
 			<origins>
 				<item>game/definitions/hub/rating.contentrules.xml</item>
+			</origins>
+		</entry>
+		<entry key="Rapid Chime" source="Rapid Chime" context="Skill name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
+			</origins>
+		</entry>
+		<entry key="Rapid Fire" source="Rapid Fire" context="Raid name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
 			</origins>
 		</entry>
 		<entry key="Raw Meat" source="Raw Meat" context="Item name">
@@ -4123,6 +4623,11 @@
 		<entry key="Reduced" source="Reduced" context="Content rule choice">
 			<origins>
 				<item>game/definitions/hub/rating.contentrules.xml</item>
+			</origins>
+		</entry>
+		<entry key="Reed Crossbow" source="Reed Crossbow" context="Beast hunt name">
+			<origins>
+				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
 			</origins>
 		</entry>
 		<entry key="Reed Delta" source="Reed Delta" context="City trade neighbor">
@@ -4165,6 +4670,12 @@
 				<item>game/definitions/nile_city/nile_city.city.xml</item>
 			</origins>
 		</entry>
+		<entry key="Reliquary" source="Reliquary" context="Area name">
+			<origins>
+				<item>game/definitions/sunken_shrine/shrine.areas.xml</item>
+				<item>game/definitions/sunken_shrine/shrine.regions.xml</item>
+			</origins>
+		</entry>
 		<entry key="Reputation" source="Reputation" context="TextWidget._text">
 			<origins>
 				<item>game/ui/restaurant_sim/hud.ui.xml</item>
@@ -4178,6 +4689,11 @@
 		<entry key="Residential" source="Residential" context="City name">
 			<origins>
 				<item>game/definitions/nile_city/nile_city.city.xml</item>
+			</origins>
+		</entry>
+		<entry key="Resonator" source="Resonator" context="Raid name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
 			</origins>
 		</entry>
 		<entry key="Respawn Run" source="Respawn Run" context="Action platformer name">
@@ -4200,6 +4716,11 @@
 		       context="TextWidget._text">
 			<origins>
 				<item>game/ui/classic_jrpg/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Restless Night" source="Restless Night" context="Upgrade name">
+			<origins>
+				<item>game/definitions/survivors/night_swarm.runupgrades.xml</item>
 			</origins>
 		</entry>
 		<entry key="Restores a little health." source="Restores a little health." context="Item description">
@@ -4237,6 +4758,11 @@
 				<item>common/definitions/catalogs/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Rifling" source="Rifling" context="Skill name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
+			</origins>
+		</entry>
 		<entry key="Ring" source="Ring" context="Fighter name">
 			<origins>
 				<item>game/definitions/fighting/ring.fighters.xml</item>
@@ -4270,11 +4796,22 @@
 		<entry key="Rock" source="Rock" context="City name">
 			<origins>
 				<item>game/definitions/nile_city/nile_city.city.xml</item>
+				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
+			</origins>
+		</entry>
+		<entry key="Rock Hammer" source="Rock Hammer" context="Beast hunt name">
+			<origins>
+				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
 			</origins>
 		</entry>
 		<entry key="Rock Pen" source="Rock Pen" context="Park name">
 			<origins>
 				<item>game/definitions/theme_park/theme_park.parklayout.xml</item>
+			</origins>
+		</entry>
+		<entry key="Ronin" source="Ronin" context="Ruin trial name">
+			<origins>
+				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
 			</origins>
 		</entry>
 		<entry key="Room" source="Room" context="Content rule category">
@@ -4415,6 +4952,31 @@
 				<item>game/definitions/valley_restore/valley_restore.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Saw Greatsword" source="Saw Greatsword" context="Beast hunt name">
+			<origins>
+				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
+			</origins>
+		</entry>
+		<entry key="Scale Armor" source="Scale Armor" context="Beast hunt name">
+			<origins>
+				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
+			</origins>
+		</entry>
+		<entry key="Scale Boots" source="Scale Boots" context="Beast hunt name">
+			<origins>
+				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
+			</origins>
+		</entry>
+		<entry key="Scale Helm" source="Scale Helm" context="Beast hunt name">
+			<origins>
+				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
+			</origins>
+		</entry>
+		<entry key="Scale Set" source="Scale Set" context="Beast hunt name">
+			<origins>
+				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
+			</origins>
+		</entry>
 		<entry key="Score" source="Score" context="TextWidget._text">
 			<origins>
 				<item>game/ui/rhythm/hud.ui.xml</item>
@@ -4498,6 +5060,16 @@
 				<item>game/definitions/hub/hub.stats.xml</item>
 			</origins>
 		</entry>
+		<entry key="Season of Blight" source="Season of Blight" context="Beast hunt name">
+			<origins>
+				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
+			</origins>
+		</entry>
+		<entry key="Season of Plenty" source="Season of Plenty" context="Beast hunt name">
+			<origins>
+				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
+			</origins>
+		</entry>
 		<entry key="Seated" source="Seated" context="TextWidget._text">
 			<origins>
 				<item>game/ui/restaurant_sim/hud.ui.xml</item>
@@ -4516,16 +5088,19 @@
 		<entry key="Seed by the Well" source="Seed by the Well" context="Stat or achievement name">
 			<origins>
 				<item>game/definitions/hub/hub.stats.xml</item>
+				<item>game/maps/hub/hub.scene.xml</item>
 			</origins>
 		</entry>
 		<entry key="Seed on the Hill" source="Seed on the Hill" context="Stat or achievement name">
 			<origins>
 				<item>game/definitions/hub/hub.stats.xml</item>
+				<item>game/maps/hub/hub.scene.xml</item>
 			</origins>
 		</entry>
 		<entry key="Seed under the Fence" source="Seed under the Fence" context="Stat or achievement name">
 			<origins>
 				<item>game/definitions/hub/hub.stats.xml</item>
+				<item>game/maps/hub/hub.scene.xml</item>
 			</origins>
 		</entry>
 		<entry key="Selka" source="Selka" context="Fighter name">
@@ -4550,15 +5125,45 @@
 				<item>game/ui/restaurant_sim/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Sever" source="Sever" context="Skill name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
+			</origins>
+		</entry>
 		<entry key="Sexton" source="Sexton" context="Dialogue speaker name">
 			<origins>
 				<item>game/dialogue/court/bell.dialogue.xml</item>
 				<item>game/maps/court/case.scene.xml</item>
 			</origins>
 		</entry>
+		<entry key="Shadow Step" source="Shadow Step" context="Raid name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
+			</origins>
+		</entry>
+		<entry key="Sharp Note" source="Sharp Note" context="Skill name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
+			</origins>
+		</entry>
+		<entry key="Shattering Note" source="Shattering Note" context="Skill name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
+			</origins>
+		</entry>
 		<entry key="Shield" source="Shield" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Shield Bash" source="Shield Bash" context="Raid name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
+			</origins>
+		</entry>
+		<entry key="Shieldbearer" source="Shieldbearer" context="Ruin trial name">
+			<origins>
+				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
 			</origins>
 		</entry>
 		<entry key="Ship monitor - crew member" source="Ship monitor - crew member" context="TextWidget._text">
@@ -4663,6 +5268,12 @@
 				<item>game/definitions/card_game/card_game.deckbattle.xml</item>
 			</origins>
 		</entry>
+		<entry key="Sluice Chamber" source="Sluice Chamber" context="Area name">
+			<origins>
+				<item>game/definitions/sunken_shrine/shrine.areas.xml</item>
+				<item>game/definitions/sunken_shrine/shrine.regions.xml</item>
+			</origins>
+		</entry>
 		<entry key="Small Ale" source="Small Ale" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
@@ -4688,6 +5299,16 @@
 				<item>common/definitions/catalogs/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Smoked Bog Meat" source="Smoked Bog Meat" context="Beast hunt name">
+			<origins>
+				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
+			</origins>
+		</entry>
+		<entry key="Snap Fire" source="Snap Fire" context="Skill name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
+			</origins>
+		</entry>
 		<entry key="Snow" source="Snow" context="Item name">
 			<origins>
 				<item>game/definitions/voxel_craft/voxel_craft.items.xml</item>
@@ -4702,6 +5323,11 @@
 		<entry key="Social" source="Social" context="Content rule category">
 			<origins>
 				<item>game/definitions/hub/rating.contentrules.xml</item>
+			</origins>
+		</entry>
+		<entry key="Someone got hit." source="Someone got hit." context="BarkLineDef._lineID">
+			<origins>
+				<item>game/maps/velmora/vale.scene.xml</item>
 			</origins>
 		</entry>
 		<entry key="Something fights back" source="Something fights back" context="TextWidget._text">
@@ -4744,6 +5370,11 @@
 				<item>game/ui/mask_relay/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Spare Magazine" source="Spare Magazine" context="Skill name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
+			</origins>
+		</entry>
 		<entry key="Spare Strap" source="Spare Strap" context="Upgrade name">
 			<origins>
 				<item>game/definitions/mask_relay/mask_relay.runupgrades.xml</item>
@@ -4759,9 +5390,19 @@
 				<item>game/definitions/kit_demos/kit_demos.actionplatformer.xml</item>
 			</origins>
 		</entry>
+		<entry key="Spearman" source="Spearman" context="Ruin trial name">
+			<origins>
+				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
+			</origins>
+		</entry>
 		<entry key="Speed (km/h)" source="Speed (km/h)" context="TextWidget._text">
 			<origins>
 				<item>game/ui/kart_racing/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Spike Drive" source="Spike Drive" context="Raid name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
 			</origins>
 		</entry>
 		<entry key="Spinach" source="Spinach" context="Crop name">
@@ -4772,6 +5413,11 @@
 		<entry key="Spinning Cups" source="Spinning Cups" context="Park name">
 			<origins>
 				<item>game/definitions/theme_park/theme_park.parklayout.xml</item>
+			</origins>
+		</entry>
+		<entry key="Spinning Slash" source="Spinning Slash" context="Raid name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
 			</origins>
 		</entry>
 		<entry key="Splash Jab" source="Splash Jab" context="Monster name">
@@ -4845,6 +5491,11 @@
 				<item>game/definitions/star_road/star_road.jrpg.xml</item>
 			</origins>
 		</entry>
+		<entry key="Starless Gift" source="Starless Gift" context="Upgrade name">
+			<origins>
+				<item>game/definitions/survivors/night_swarm.runupgrades.xml</item>
+			</origins>
+		</entry>
 		<entry key="Starport" source="Starport" context="RTS unit name">
 			<origins>
 				<item>game/definitions/star_skirmish/star_skirmish.rtsunits.xml</item>
@@ -4853,6 +5504,11 @@
 		<entry key="Steady Rope" source="Steady Rope" context="Upgrade name">
 			<origins>
 				<item>game/definitions/belfry_run/belfry_run.runupgrades.xml</item>
+			</origins>
+		</entry>
+		<entry key="Steaming Pact (Duo)" source="Steaming Pact (Duo)" context="Upgrade name">
+			<origins>
+				<item>game/definitions/survivors/night_swarm.runupgrades.xml</item>
 			</origins>
 		</entry>
 		<entry key="Step through the film" source="Step through the film" context="ForensicTest._name">
@@ -4884,6 +5540,11 @@
 		<entry key="Sticky Piston (Extended)" source="Sticky Piston (Extended)" context="Block name">
 			<origins>
 				<item>game/definitions/voxel_craft/voxel_craft.voxelblocks.xml</item>
+			</origins>
+		</entry>
+		<entry key="Stinger" source="Stinger" context="Beast hunt name">
+			<origins>
+				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
 			</origins>
 		</entry>
 		<entry key="Stitched Lining" source="Stitched Lining" context="Upgrade name">
@@ -4937,6 +5598,11 @@
 		<entry key="Storage Yard" source="Storage Yard" context="City name">
 			<origins>
 				<item>game/definitions/nile_city/nile_city.city.xml</item>
+			</origins>
+		</entry>
+		<entry key="Strange Weather" source="Strange Weather" context="Beast hunt name">
+			<origins>
+				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
 			</origins>
 		</entry>
 		<entry key="Stranger" source="Stranger" context="Friendship tier name">
@@ -5090,6 +5756,26 @@
 				<item>game/definitions/harvest_valley/harvest_valley.crops.xml</item>
 			</origins>
 		</entry>
+		<entry key="Swift Blade" source="Swift Blade" context="Skill name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
+			</origins>
+		</entry>
+		<entry key="Swift Feet" source="Swift Feet" context="Skill name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
+			</origins>
+		</entry>
+		<entry key="Sword Duelist" source="Sword Duelist" context="Ruin trial name">
+			<origins>
+				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
+			</origins>
+		</entry>
+		<entry key="Swordsman" source="Swordsman" context="Ruin trial name">
+			<origins>
+				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
+			</origins>
+		</entry>
 		<entry key="Sworn" source="Sworn" context="Friendship tier name">
 			<origins>
 				<item>game/definitions/ability_arena/companions.friendship.xml</item>
@@ -5098,6 +5784,11 @@
 		<entry key="Table" source="Table" context="Housing name">
 			<origins>
 				<item>game/definitions/meadow_village/meadow_village.housingparts.xml</item>
+			</origins>
+		</entry>
+		<entry key="Tail Club" source="Tail Club" context="Beast hunt name">
+			<origins>
+				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
 			</origins>
 		</entry>
 		<entry key="Tail the ledger man - not too close, not too far"
@@ -5156,6 +5847,11 @@
 				<item>game/definitions/nile_city/nile_city.city.xml</item>
 			</origins>
 		</entry>
+		<entry key="Tearing Sound" source="Tearing Sound" context="Skill name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
+			</origins>
+		</entry>
 		<entry key="Tell a joke." source="Tell a joke." context="Dialogue choice">
 			<origins>
 				<item>game/dialogue/court/porter.dialogue.xml</item>
@@ -5181,6 +5877,11 @@
 				<item>game/dialogue/court/bell.dialogue.xml</item>
 			</origins>
 		</entry>
+		<entry key="That was a bit much." source="That was a bit much." context="BarkLineDef._lineID">
+			<origins>
+				<item>game/maps/velmora/vale.scene.xml</item>
+			</origins>
+		</entry>
 		<entry key="The Ember Oath" source="The Ember Oath" context="Quest name">
 			<origins>
 				<item>game/definitions/velmora/velmora.quests.xml</item>
@@ -5191,6 +5892,11 @@
 		       context="Cutscene line">
 			<origins>
 				<item>game/definitions/mask_relay/mask_relay.actionplatformer.xml</item>
+			</origins>
+		</entry>
+		<entry key="The Sunken Rite" source="The Sunken Rite" context="Quest name">
+			<origins>
+				<item>game/definitions/sunken_shrine/shrine.quests.xml</item>
 			</origins>
 		</entry>
 		<entry key="The Warden opens its eyes." source="The Warden opens its eyes." context="Cutscene line">
@@ -5387,6 +6093,13 @@
 				<item>game/dialogue/court/bell.dialogue.xml</item>
 			</origins>
 		</entry>
+		<entry key="The quarantine door only opens from the terminal."
+		       source="The quarantine door only opens from the terminal."
+		       context="VoiceLogComponent._listLine">
+			<origins>
+				<item>game/maps/shooter_3d/ward.scene.xml</item>
+			</origins>
+		</entry>
 		<entry key="The quay watch is after you - shake them off"
 		       source="The quay watch is after you - shake them off"
 		       context="Quest objective">
@@ -5456,6 +6169,11 @@
 				<item>game/dialogue/court/trial.dialogue.xml</item>
 			</origins>
 		</entry>
+		<entry key="There they are!" source="There they are!" context="BarkLineDef._lineID">
+			<origins>
+				<item>game/maps/velmora/vale.scene.xml</item>
+			</origins>
+		</entry>
 		<entry key="There!" source="There!" context="Dialogue shout">
 			<origins>
 				<item>game/dialogue/court/bell.dialogue.xml</item>
@@ -5503,6 +6221,11 @@
 				<item>game/definitions/metroidvania/caverns.areas.xml</item>
 			</origins>
 		</entry>
+		<entry key="Thunder" source="Thunder" context="Beast hunt name">
+			<origins>
+				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
+			</origins>
+		</entry>
 		<entry key="Thunder Loop" source="Thunder Loop" context="Coaster name">
 			<origins>
 				<item>game/definitions/theme_park/theme_park.coasters.xml</item>
@@ -5538,6 +6261,11 @@
 			<origins>
 				<item>game/definitions/voxel_craft/voxel_craft.items.xml</item>
 				<item>game/definitions/voxel_craft/voxel_craft.voxelblocks.xml</item>
+			</origins>
+		</entry>
+		<entry key="Tough Hide" source="Tough Hide" context="Upgrade name">
+			<origins>
+				<item>game/definitions/survivors/night_swarm.runupgrades.xml</item>
 			</origins>
 		</entry>
 		<entry key="Toxicity" source="Toxicity" context="TextWidget._text">
@@ -5613,6 +6341,11 @@
 				<item>game/dialogue/shooter_3d/mirror_talk.dialogue.xml</item>
 			</origins>
 		</entry>
+		<entry key="Tyrant of the Bog" source="Tyrant of the Bog" context="Beast hunt name">
+			<origins>
+				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
+			</origins>
+		</entry>
 		<entry key="U-238 Shells" source="U-238 Shells" context="RTS unit name">
 			<origins>
 				<item>game/definitions/star_skirmish/star_skirmish.rtsunits.xml</item>
@@ -5639,6 +6372,11 @@
 			<origins>
 				<item>game/definitions/last_camp/last_camp.western.xml</item>
 				<item>game/definitions/wild_west/wild_west.western.xml</item>
+			</origins>
+		</entry>
+		<entry key="Upsurge" source="Upsurge" context="Raid name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
 			</origins>
 		</entry>
 		<entry key="Use - jump off the plane" source="Use - jump off the plane" context="TextWidget._text">
@@ -5715,6 +6453,12 @@
 		<entry key="Village Seeds" source="Village Seeds" context="Stat or achievement name">
 			<origins>
 				<item>game/definitions/hub/hub.stats.xml</item>
+				<item>game/maps/hub/hub.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="Vital Point" source="Vital Point" context="Skill name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
 			</origins>
 		</entry>
 		<entry key="Vitality" source="Vitality" context="Upgrade name">
@@ -5762,6 +6506,11 @@
 				<item>game/definitions/star_skirmish/star_skirmish.rtsunits.xml</item>
 			</origins>
 		</entry>
+		<entry key="Wallkeeper" source="Wallkeeper" context="Raid name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
+			</origins>
+		</entry>
 		<entry key="Wanted" source="Wanted" context="TextWidget._text">
 			<origins>
 				<item>game/ui/harbor_runner/hud.ui.xml</item>
@@ -5770,6 +6519,11 @@
 		<entry key="Ward Gem" source="Ward Gem" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Ward Log" source="Ward Log" context="VoiceLogComponent._speaker">
+			<origins>
+				<item>game/maps/shooter_3d/ward.scene.xml</item>
 			</origins>
 		</entry>
 		<entry key="Warden" source="Warden" context="Card battle name">
@@ -5813,9 +6567,15 @@
 				<item>game/definitions/last_camp/last_camp.western.xml</item>
 			</origins>
 		</entry>
+		<entry key="Watcher" source="Watcher" context="Beast hunt name">
+			<origins>
+				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
+			</origins>
+		</entry>
 		<entry key="Water" source="Water" context="City name">
 			<origins>
 				<item>game/definitions/nile_city/nile_city.city.xml</item>
+				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
 				<item>game/definitions/voxel_craft/voxel_craft.voxelblocks.xml</item>
 			</origins>
 		</entry>
@@ -5870,6 +6630,11 @@
 				<item>game/definitions/valley_restore/valley_restore.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Weighty Strike" source="Weighty Strike" context="Skill name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
+			</origins>
+		</entry>
 		<entry key="Welcome to Dry Gulch." source="Welcome to Dry Gulch." context="SequenceTrackItem._text">
 			<origins>
 				<item>game/cinematics/wild_west/arrival.seq.xml</item>
@@ -5888,6 +6653,11 @@
 		<entry key="Well" source="Well" context="City name">
 			<origins>
 				<item>game/definitions/nile_city/nile_city.city.xml</item>
+			</origins>
+		</entry>
+		<entry key="Whetstone" source="Whetstone" context="Upgrade name">
+			<origins>
+				<item>game/definitions/survivors/night_swarm.runupgrades.xml</item>
 			</origins>
 		</entry>
 		<entry key="Why would I have such a thing?" source="Why would I have such a thing?" context="Dialogue line">
@@ -5922,6 +6692,11 @@
 				<item>game/maps/classic_jrpg/trail.scene.xml</item>
 			</origins>
 		</entry>
+		<entry key="Wide Quake" source="Wide Quake" context="Skill name">
+			<origins>
+				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
+			</origins>
+		</entry>
 		<entry key="Widow Mask" source="Widow Mask" context="Action platformer name">
 			<origins>
 				<item>game/definitions/mask_relay/mask_relay.actionplatformer.xml</item>
@@ -5942,6 +6717,11 @@
 		<entry key="Willow" source="Willow" context="Housing name">
 			<origins>
 				<item>game/definitions/meadow_village/meadow_village.housingparts.xml</item>
+			</origins>
+		</entry>
+		<entry key="Wind" source="Wind" context="Ruin trial name">
+			<origins>
+				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
 			</origins>
 		</entry>
 		<entry key="Window ledge" source="Window ledge" context="InvestigationSpot._name">
@@ -6139,11 +6919,21 @@
 				<item>game/ui/shooter_3d/stranger_road.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="ambush" source="ambush" context="Ruin trial message word">
+			<origins>
+				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
+			</origins>
+		</entry>
 		<entry key="destroy the enemy Command Center"
 		       source="destroy the enemy Command Center"
 		       context="SkirmishTrigger._message">
 			<origins>
 				<item>game/maps/star_skirmish/skirmish.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="giant" source="giant" context="Ruin trial message word">
+			<origins>
+				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
 			</origins>
 		</entry>
 		<entry key="mail.parcel" source="Parcel" context="Mail title" />
@@ -6161,785 +6951,9 @@
 				<item>game/maps/star_skirmish/skirmish.scene.xml</item>
 			</origins>
 		</entry>
-		<entry key="가라앉은 의식" source="가라앉은 의식" context="Quest name">
-			<origins>
-				<item>game/definitions/sunken_shrine/shrine.quests.xml</item>
-			</origins>
-		</entry>
-		<entry key="가르기" source="가르기" context="Raid name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
-			</origins>
-		</entry>
-		<entry key="가벼움" source="가벼움" context="Ruin trial name">
+		<entry key="treasure" source="treasure" context="Ruin trial message word">
 			<origins>
 				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
-			</origins>
-		</entry>
-		<entry key="갈대 쇠뇌" source="갈대 쇠뇌" context="Beast hunt name">
-			<origins>
-				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
-			</origins>
-		</entry>
-		<entry key="갑주 파괴" source="갑주 파괴" context="Skill name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
-			</origins>
-		</entry>
-		<entry key="강선" source="강선" context="Skill name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
-			</origins>
-		</entry>
-		<entry key="강한 반동" source="강한 반동" context="Skill name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
-			</origins>
-		</entry>
-		<entry key="개흙게" source="개흙게" context="Monster name">
-			<origins>
-				<item>game/definitions/sunken_shrine/shrine.monsters.xml</item>
-			</origins>
-		</entry>
-		<entry key="거대한 소용돌이" source="거대한 소용돌이" context="Skill name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
-			</origins>
-		</entry>
-		<entry key="거인" source="거인" context="Ruin trial message word">
-			<origins>
-				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
-			</origins>
-		</entry>
-		<entry key="검병" source="검병" context="Ruin trial name">
-			<origins>
-				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
-			</origins>
-		</entry>
-		<entry key="결투가" source="결투가" context="Ruin trial name">
-			<origins>
-				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
-			</origins>
-		</entry>
-		<entry key="고폭탄" source="고폭탄" context="Raid name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
-			</origins>
-		</entry>
-		<entry key="과적" source="과적" context="Ruin trial name">
-			<origins>
-				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
-			</origins>
-		</entry>
-		<entry key="구운 고기" source="구운 고기" context="Beast hunt name">
-			<origins>
-				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
-			</origins>
-		</entry>
-		<entry key="그건 좀 심했어." source="그건 좀 심했어." context="BarkLineDef._lineID">
-			<origins>
-				<item>game/maps/velmora/vale.scene.xml</item>
-			</origins>
-		</entry>
-		<entry key="그림자 걸음" source="그림자 걸음" context="Raid name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
-			</origins>
-		</entry>
-		<entry key="급소" source="급소" context="Skill name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
-			</origins>
-		</entry>
-		<entry key="기사" source="기사" context="Ruin trial name">
-			<origins>
-				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
-			</origins>
-		</entry>
-		<entry key="긴 도약" source="긴 도약" context="Skill name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
-			</origins>
-		</entry>
-		<entry key="긴 창날" source="긴 창날" context="Skill name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
-			</origins>
-		</entry>
-		<entry key="김 서린 맹약(합동)" source="김 서린 맹약(합동)" context="Upgrade name">
-			<origins>
-				<item>game/definitions/survivors/night_swarm.runupgrades.xml</item>
-			</origins>
-		</entry>
-		<entry key="깊은 균열" source="깊은 균열" context="Skill name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
-			</origins>
-		</entry>
-		<entry key="깊은 주머니" source="깊은 주머니" context="Upgrade name">
-			<origins>
-				<item>game/definitions/survivors/night_swarm.runupgrades.xml</item>
-			</origins>
-		</entry>
-		<entry key="깊이 박기" source="깊이 박기" context="Skill name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
-			</origins>
-		</entry>
-		<entry key="껍질 병사" source="껍질 병사" context="BarkLineDef._speaker">
-			<origins>
-				<item>game/maps/velmora/vale.scene.xml</item>
-			</origins>
-		</entry>
-		<entry key="꼬리 몽둥이" source="꼬리 몽둥이" context="Beast hunt name">
-			<origins>
-				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
-			</origins>
-		</entry>
-		<entry key="날 선 음" source="날 선 음" context="Skill name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
-			</origins>
-		</entry>
-		<entry key="낭인" source="낭인" context="Ruin trial name">
-			<origins>
-				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
-			</origins>
-		</entry>
-		<entry key="내가 붙잡을게!" source="내가 붙잡을게!" context="BarkLineDef._lineID">
-			<origins>
-				<item>game/maps/velmora/vale.scene.xml</item>
-			</origins>
-		</entry>
-		<entry key="넓은 지진" source="넓은 지진" context="Skill name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
-			</origins>
-		</entry>
-		<entry key="높은 음" source="높은 음" context="Raid name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
-			</origins>
-		</entry>
-		<entry key="누가 당했어." source="누가 당했어." context="BarkLineDef._lineID">
-			<origins>
-				<item>game/maps/velmora/vale.scene.xml</item>
-			</origins>
-		</entry>
-		<entry key="눈부심" source="눈부심" context="Skill name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
-			</origins>
-		</entry>
-		<entry key="늪 스튜" source="늪 스튜" context="Beast hunt name">
-			<origins>
-				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
-			</origins>
-		</entry>
-		<entry key="늪가죽 갑옷" source="늪가죽 갑옷" context="Beast hunt name">
-			<origins>
-				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
-			</origins>
-		</entry>
-		<entry key="늪가죽 장화" source="늪가죽 장화" context="Beast hunt name">
-			<origins>
-				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
-			</origins>
-		</entry>
-		<entry key="늪가죽 투구" source="늪가죽 투구" context="Beast hunt name">
-			<origins>
-				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
-			</origins>
-		</entry>
-		<entry key="늪가죽 한 벌" source="늪가죽 한 벌" context="Beast hunt name">
-			<origins>
-				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
-			</origins>
-		</entry>
-		<entry key="늪의 폭군" source="늪의 폭군" context="Beast hunt name">
-			<origins>
-				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
-			</origins>
-		</entry>
-		<entry key="달" source="달" context="Ruin trial name">
-			<origins>
-				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
-			</origins>
-		</entry>
-		<entry key="대구경" source="대구경" context="Skill name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
-			</origins>
-		</entry>
-		<entry key="돌진 찌르기" source="돌진 찌르기" context="Raid name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
-			</origins>
-		</entry>
-		<entry key="돌파" source="돌파" context="Raid name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
-			</origins>
-		</entry>
-		<entry key="동행" source="동행" context="BarkLineDef._speaker">
-			<origins>
-				<item>game/maps/velmora/vale.scene.xml</item>
-			</origins>
-		</entry>
-		<entry key="뒤척이는 밤" source="뒤척이는 밤" context="Upgrade name">
-			<origins>
-				<item>game/definitions/survivors/night_swarm.runupgrades.xml</item>
-			</origins>
-		</entry>
-		<entry key="들이개" source="들이개" context="Beast hunt name">
-			<origins>
-				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
-			</origins>
-		</entry>
-		<entry key="등불 단검" source="등불 단검" context="Upgrade name">
-			<origins>
-				<item>game/definitions/survivors/night_swarm.runupgrades.xml</item>
-			</origins>
-		</entry>
-		<entry key="등지기: 그 상처는 쉼터에서만 아문다네. 지나치지 말게."
-		       source="등지기: 그 상처는 쉼터에서만 아문다네. 지나치지 말게."
-		       context="Run dialogue line">
-			<origins>
-				<item>game/definitions/survivors/night_swarm.runupgrades.xml</item>
-			</origins>
-		</entry>
-		<entry key="등지기: 몇 번째인지 세는 건 그만뒀네. 앉게, 차가 식겠어."
-		       source="등지기: 몇 번째인지 세는 건 그만뒀네. 앉게, 차가 식겠어."
-		       context="Run dialogue line">
-			<origins>
-				<item>game/definitions/survivors/night_swarm.runupgrades.xml</item>
-			</origins>
-		</entry>
-		<entry key="등지기: 벌써 돌아왔나. 불씨는 내가 지켰네."
-		       source="등지기: 벌써 돌아왔나. 불씨는 내가 지켰네."
-		       context="Run dialogue line">
-			<origins>
-				<item>game/definitions/survivors/night_swarm.runupgrades.xml</item>
-			</origins>
-		</entry>
-		<entry key="등지기: 지난번보다 멀리 갔군. 옷에 다른 동네 흙이 묻었어."
-		       source="등지기: 지난번보다 멀리 갔군. 옷에 다른 동네 흙이 묻었어."
-		       context="Run dialogue line">
-			<origins>
-				<item>game/definitions/survivors/night_swarm.runupgrades.xml</item>
-			</origins>
-		</entry>
-		<entry key="등지기의 방울" source="등지기의 방울" context="Upgrade name">
-			<origins>
-				<item>game/definitions/survivors/night_swarm.runupgrades.xml</item>
-			</origins>
-		</entry>
-		<entry key="딱딱한 빵" source="딱딱한 빵" context="Beast hunt name">
-			<origins>
-				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
-			</origins>
-		</entry>
-		<entry key="마을 씨앗" source="마을 씨앗" context="CodexBoardComponent._regionName">
-			<origins>
-				<item>game/maps/hub/hub.scene.xml</item>
-			</origins>
-		</entry>
-		<entry key="매복" source="매복" context="Ruin trial message word">
-			<origins>
-				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
-			</origins>
-		</entry>
-		<entry key="먼 울림" source="먼 울림" context="Skill name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
-			</origins>
-		</entry>
-		<entry key="메아리" source="메아리" context="Skill name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
-			</origins>
-		</entry>
-		<entry key="못 박기" source="못 박기" context="Raid name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
-			</origins>
-		</entry>
-		<entry key="무거움" source="무거움" context="Ruin trial name">
-			<origins>
-				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
-			</origins>
-		</entry>
-		<entry key="무쇠 등갓" source="무쇠 등갓" context="Upgrade name">
-			<origins>
-				<item>game/definitions/survivors/night_swarm.runupgrades.xml</item>
-			</origins>
-		</entry>
-		<entry key="묵직한 타격" source="묵직한 타격" context="Skill name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
-			</origins>
-		</entry>
-		<entry key="물" source="물" context="Ruin trial name">
-			<origins>
-				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
-			</origins>
-		</entry>
-		<entry key="물에 잠긴 앞뜰" source="물에 잠긴 앞뜰" context="Area name">
-			<origins>
-				<item>game/definitions/sunken_shrine/shrine.areas.xml</item>
-				<item>game/definitions/sunken_shrine/shrine.regions.xml</item>
-			</origins>
-		</entry>
-		<entry key="밀물의 축복" source="밀물의 축복" context="Upgrade name">
-			<origins>
-				<item>game/definitions/survivors/night_swarm.runupgrades.xml</item>
-			</origins>
-		</entry>
-		<entry key="바람" source="바람" context="Ruin trial name">
-			<origins>
-				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
-			</origins>
-		</entry>
-		<entry key="바위" source="바위" context="Ruin trial name">
-			<origins>
-				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
-			</origins>
-		</entry>
-		<entry key="바위 망치" source="바위 망치" context="Beast hunt name">
-			<origins>
-				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
-			</origins>
-		</entry>
-		<entry key="반짝이는 걸 찾았네." source="반짝이는 걸 찾았네." context="BarkLineDef._lineID">
-			<origins>
-				<item>game/maps/velmora/vale.scene.xml</item>
-			</origins>
-		</entry>
-		<entry key="방벽지기" source="방벽지기" context="Raid name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
-			</origins>
-		</entry>
-		<entry key="방패 치기" source="방패 치기" context="Raid name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
-			</origins>
-		</entry>
-		<entry key="방패병" source="방패병" context="Ruin trial name">
-			<origins>
-				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
-			</origins>
-		</entry>
-		<entry key="뱃삯 동전" source="뱃삯 동전" context="Upgrade name">
-			<origins>
-				<item>game/definitions/survivors/night_swarm.runupgrades.xml</item>
-			</origins>
-		</entry>
-		<entry key="번개" source="번개" context="Beast hunt name">
-			<origins>
-				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
-			</origins>
-		</entry>
-		<entry key="벼린 날" source="벼린 날" context="Skill name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
-			</origins>
-		</entry>
-		<entry key="별 없는 선물" source="별 없는 선물" context="Upgrade name">
-			<origins>
-				<item>game/definitions/survivors/night_swarm.runupgrades.xml</item>
-			</origins>
-		</entry>
-		<entry key="별자리 단검" source="별자리 단검" context="Upgrade name">
-			<origins>
-				<item>game/definitions/survivors/night_swarm.runupgrades.xml</item>
-			</origins>
-		</entry>
-		<entry key="병동 기록" source="병동 기록" context="VoiceLogComponent._speaker">
-			<origins>
-				<item>game/maps/shooter_3d/ward.scene.xml</item>
-			</origins>
-		</entry>
-		<entry key="보물" source="보물" context="Ruin trial message word">
-			<origins>
-				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
-			</origins>
-		</entry>
-		<entry key="보통" source="보통" context="Ruin trial name">
-			<origins>
-				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
-			</origins>
-		</entry>
-		<entry key="분쇄음" source="분쇄음" context="Skill name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
-			</origins>
-		</entry>
-		<entry key="비늘 갑옷" source="비늘 갑옷" context="Beast hunt name">
-			<origins>
-				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
-			</origins>
-		</entry>
-		<entry key="비늘 장화" source="비늘 장화" context="Beast hunt name">
-			<origins>
-				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
-			</origins>
-		</entry>
-		<entry key="비늘 투구" source="비늘 투구" context="Beast hunt name">
-			<origins>
-				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
-			</origins>
-		</entry>
-		<entry key="비늘 한 벌" source="비늘 한 벌" context="Beast hunt name">
-			<origins>
-				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
-			</origins>
-		</entry>
-		<entry key="빠른 방패" source="빠른 방패" context="Skill name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
-			</origins>
-		</entry>
-		<entry key="산탄" source="산탄" context="Raid name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
-			</origins>
-		</entry>
-		<entry key="살살 해." source="살살 해." context="BarkLineDef._lineID">
-			<origins>
-				<item>game/maps/velmora/vale.scene.xml</item>
-			</origins>
-		</entry>
-		<entry key="살피개" source="살피개" context="Beast hunt name">
-			<origins>
-				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
-			</origins>
-		</entry>
-		<entry key="서리" source="서리" context="Beast hunt name">
-			<origins>
-				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
-			</origins>
-		</entry>
-		<entry key="섬광탄" source="섬광탄" context="Raid name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
-			</origins>
-		</entry>
-		<entry key="속사" source="속사" context="Skill name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
-			</origins>
-		</entry>
-		<entry key="속전" source="속전" context="Raid name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
-			</origins>
-		</entry>
-		<entry key="솟구치기" source="솟구치기" context="Raid name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
-			</origins>
-		</entry>
-		<entry key="수렁 우상" source="수렁 우상" context="Monster name">
-			<origins>
-				<item>game/definitions/sunken_shrine/shrine.monsters.xml</item>
-			</origins>
-		</entry>
-		<entry key="수문실" source="수문실" context="Area name">
-			<origins>
-				<item>game/definitions/sunken_shrine/shrine.areas.xml</item>
-				<item>game/definitions/sunken_shrine/shrine.regions.xml</item>
-			</origins>
-		</entry>
-		<entry key="수문의 물을 빼고 지성소의 수렁 우상을 쓰러뜨린다"
-		       source="수문의 물을 빼고 지성소의 수렁 우상을 쓰러뜨린다"
-		       context="Quest objective">
-			<origins>
-				<item>game/definitions/sunken_shrine/shrine.quests.xml</item>
-			</origins>
-		</entry>
-		<entry key="숫돌" source="숫돌" context="Upgrade name">
-			<origins>
-				<item>game/definitions/survivors/night_swarm.runupgrades.xml</item>
-			</origins>
-		</entry>
-		<entry key="쏘개" source="쏘개" context="Beast hunt name">
-			<origins>
-				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
-			</origins>
-		</entry>
-		<entry key="압쇄" source="압쇄" context="Raid name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
-			</origins>
-		</entry>
-		<entry key="앙심" source="앙심" context="Raid name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
-			</origins>
-		</entry>
-		<entry key="앞에" source="앞에" context="Ruin trial message word">
-			<origins>
-				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
-			</origins>
-		</entry>
-		<entry key="약초 전골" source="약초 전골" context="Beast hunt name">
-			<origins>
-				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
-			</origins>
-		</entry>
-		<entry key="언덕 씨앗" source="언덕 씨앗" context="CollectibleComponent._displayName">
-			<origins>
-				<item>game/maps/hub/hub.scene.xml</item>
-			</origins>
-		</entry>
-		<entry key="연사" source="연사" context="Raid name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
-			</origins>
-		</entry>
-		<entry key="연속 베기" source="연속 베기" context="Raid name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
-			</origins>
-		</entry>
-		<entry key="열렸어!" source="열렸어!" context="BarkLineDef._lineID">
-			<origins>
-				<item>game/maps/velmora/vale.scene.xml</item>
-			</origins>
-		</entry>
-		<entry key="예리한 소용돌이" source="예리한 소용돌이" context="Skill name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
-			</origins>
-		</entry>
-		<entry key="예비 탄창" source="예비 탄창" context="Skill name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
-			</origins>
-		</entry>
-		<entry key="우두머리" source="우두머리" context="Ruin trial name">
-			<origins>
-				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
-			</origins>
-		</entry>
-		<entry key="우물가 씨앗" source="우물가 씨앗" context="CollectibleComponent._displayName">
-			<origins>
-				<item>game/maps/hub/hub.scene.xml</item>
-			</origins>
-		</entry>
-		<entry key="울림술사" source="울림술사" context="Raid name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
-			</origins>
-		</entry>
-		<entry key="울타리 밑 씨앗" source="울타리 밑 씨앗" context="CollectibleComponent._displayName">
-			<origins>
-				<item>game/maps/hub/hub.scene.xml</item>
-			</origins>
-		</entry>
-		<entry key="유물고" source="유물고" context="Area name">
-			<origins>
-				<item>game/definitions/sunken_shrine/shrine.areas.xml</item>
-				<item>game/definitions/sunken_shrine/shrine.regions.xml</item>
-			</origins>
-		</entry>
-		<entry key="유물고의 개흙게를 몰아내고 상자를 연다"
-		       source="유물고의 개흙게를 몰아내고 상자를 연다"
-		       context="Quest objective">
-			<origins>
-				<item>game/definitions/sunken_shrine/shrine.quests.xml</item>
-			</origins>
-		</entry>
-		<entry key="응집" source="응집" context="Skill name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
-			</origins>
-		</entry>
-		<entry key="이상 기후" source="이상 기후" context="Beast hunt name">
-			<origins>
-				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
-			</origins>
-		</entry>
-		<entry key="이쪽이다!" source="이쪽이다!" context="BarkLineDef._lineID">
-			<origins>
-				<item>game/maps/velmora/vale.scene.xml</item>
-			</origins>
-		</entry>
-		<entry key="잉걸의 축복" source="잉걸의 축복" context="Upgrade name">
-			<origins>
-				<item>game/definitions/survivors/night_swarm.runupgrades.xml</item>
-			</origins>
-		</entry>
-		<entry key="자철석" source="자철석" context="Upgrade name">
-			<origins>
-				<item>game/definitions/survivors/night_swarm.runupgrades.xml</item>
-			</origins>
-		</entry>
-		<entry key="잘 받았어." source="잘 받았어." context="BarkLineDef._lineID">
-			<origins>
-				<item>game/maps/velmora/vale.scene.xml</item>
-			</origins>
-		</entry>
-		<entry key="잦은 종" source="잦은 종" context="Skill name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
-			</origins>
-		</entry>
-		<entry key="재빠른 발" source="재빠른 발" context="Skill name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
-			</origins>
-		</entry>
-		<entry key="저기 있다!" source="저기 있다!" context="BarkLineDef._lineID">
-			<origins>
-				<item>game/maps/velmora/vale.scene.xml</item>
-			</origins>
-		</entry>
-		<entry key="절단" source="절단" context="Skill name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
-			</origins>
-		</entry>
-		<entry key="조심하라" source="조심하라" context="Ruin trial message word">
-			<origins>
-				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
-			</origins>
-		</entry>
-		<entry key="종울림" source="종울림" context="Raid name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
-			</origins>
-		</entry>
-		<entry key="중갑" source="중갑" context="Ruin trial name">
-			<origins>
-				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
-			</origins>
-		</entry>
-		<entry key="지면 강타" source="지면 강타" context="Raid name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
-			</origins>
-		</entry>
-		<entry key="지성소" source="지성소" context="Area name">
-			<origins>
-				<item>game/definitions/sunken_shrine/shrine.areas.xml</item>
-				<item>game/definitions/sunken_shrine/shrine.regions.xml</item>
-			</origins>
-		</entry>
-		<entry key="질긴 가죽" source="질긴 가죽" context="Upgrade name">
-			<origins>
-				<item>game/definitions/survivors/night_swarm.runupgrades.xml</item>
-			</origins>
-		</entry>
-		<entry key="찢는 소리" source="찢는 소리" context="Skill name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
-			</origins>
-		</entry>
-		<entry key="찬미하라" source="찬미하라" context="Ruin trial message word">
-			<origins>
-				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
-			</origins>
-		</entry>
-		<entry key="창병" source="창병" context="Ruin trial name">
-			<origins>
-				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
-			</origins>
-		</entry>
-		<entry key="철갑탄" source="철갑탄" context="Skill name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
-			</origins>
-		</entry>
-		<entry key="철벽" source="철벽" context="Raid name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
-			</origins>
-		</entry>
-		<entry key="초크" source="초크" context="Skill name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
-			</origins>
-		</entry>
-		<entry key="충격 산탄" source="충격 산탄" context="Skill name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
-			</origins>
-		</entry>
-		<entry key="침입자" source="침입자" context="Ruin trial name">
-			<origins>
-				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
-			</origins>
-		</entry>
-		<entry key="칼바람" source="칼바람" context="Raid name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
-			</origins>
-		</entry>
-		<entry key="쾌검" source="쾌검" context="Skill name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
-			</origins>
-		</entry>
-		<entry key="큰 종" source="큰 종" context="Skill name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.skilltrees.xml</item>
-			</origins>
-		</entry>
-		<entry key="톱날 대검" source="톱날 대검" context="Beast hunt name">
-			<origins>
-				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
-			</origins>
-		</entry>
-		<entry key="파동" source="파동" context="Raid name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
-			</origins>
-		</entry>
-		<entry key="평복" source="평복" context="Beast hunt name">
-			<origins>
-				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
-			</origins>
-		</entry>
-		<entry key="폐허의 거인" source="폐허의 거인" context="Ruin trial name">
-			<origins>
-				<item>game/definitions/ruin_trial/keep.ruintrial.xml</item>
-			</origins>
-		</entry>
-		<entry key="풍요기" source="풍요기" context="Beast hunt name">
-			<origins>
-				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
-			</origins>
-		</entry>
-		<entry key="향로 연기" source="향로 연기" context="Upgrade name">
-			<origins>
-				<item>game/definitions/survivors/night_swarm.runupgrades.xml</item>
-			</origins>
-		</entry>
-		<entry key="화염" source="화염" context="Beast hunt name">
-			<origins>
-				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
-			</origins>
-		</entry>
-		<entry key="화포사" source="화포사" context="Raid name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
-			</origins>
-		</entry>
-		<entry key="황폐기" source="황폐기" context="Beast hunt name">
-			<origins>
-				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
-			</origins>
-		</entry>
-		<entry key="회전 참격" source="회전 참격" context="Raid name">
-			<origins>
-				<item>game/definitions/boss_raid/ember_keep.raid.xml</item>
-			</origins>
-		</entry>
-		<entry key="훈제 늪고기" source="훈제 늪고기" context="Beast hunt name">
-			<origins>
-				<item>game/definitions/beast_hunt/fen.beasthunt.xml</item>
 			</origins>
 		</entry>
 	</entries>
