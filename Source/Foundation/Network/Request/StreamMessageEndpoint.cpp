@@ -15,9 +15,10 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
-#include "Foundation/Network/Security/INetSecurityProvider.h"
+#include "Foundation/Network/Security/NetSecurityConstant.h"
 #include "Foundation/Network/TokenBucket.h"
 #include "Foundation/Network/Transport/Stream/StreamParseResult.h"
+#include "Foundation/Network/Transport/Stream/StreamPeer.h"
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
@@ -90,18 +91,16 @@ namespace sw
      */
     struct StreamMessageEndpoint::Connection
     {
-        mutex                               _mutex; ///< 디코더, 보낼 프레임 버퍼, TLS 세션, 핑 몫, 읽기 멈춤 · 닫는 중 · 뗌 깃발을 보호한다.
-        StreamFrameDecoder _decoder         SW_GUARDED_BY( _mutex );
-        SecretBuffer _frameScratch          SW_GUARDED_BY( _mutex ); ///< 보낼 프레임을 만드는 스크래치 버퍼. 보낸 뒤 지운다(로그인 비밀번호 · 티켓이 실린다).
-        unique_ptr<ITLSSession> _tlsSession SW_GUARDED_BY( _mutex ); ///< 있으면 오가는 모든 바이트가 이 세션을 지난다. 만들 때 받는다
-        SecretBuffer _plainScratch          SW_GUARDED_BY( _mutex ); ///< 세션이 복호한 평문. 프레임을 푼 뒤 지운다.
-        vector<uint8> _cipherScratch        SW_GUARDED_BY( _mutex ); ///< 세션이 내놓은 보낼 암호문.
-        SecretBuffer _compressScratch       SW_GUARDED_BY( _mutex ); ///< 보낼 본문의 압축 봉투. 보낸 뒤 지운다.
-        SecretBuffer _decompressScratch     SW_GUARDED_BY( _mutex ); ///< 받은 봉투를 푼 본문. 사건으로 옮긴 뒤 지운다.
-        NetAddress                          _remote{};
-        StreamConnectionHandle              _handle{};
-        atomic<int64>                       _roundTripNanoseconds{ constant::InvalidIndex::kInt64 };
-        atomic<int32>                       _pendingBytes{ 0 }; ///< 큐에 쌓였지만 아직 poll 가 넘기지 않은 본문 바이트.
+        mutex                              _mutex; ///< 디코더, 보낼 프레임 버퍼, 피어, 핑 몫, 읽기 멈춤 · 닫는 중 · 뗌 깃발을 보호한다.
+        StreamFrameDecoder _decoder        SW_GUARDED_BY( _mutex );
+        SecretBuffer _frameScratch         SW_GUARDED_BY( _mutex ); ///< 보낼 프레임을 만드는 스크래치 버퍼. 보낸 뒤 지운다(로그인 비밀번호 · 티켓이 실린다).
+        const unique_ptr<StreamPeer> _peer SW_GUARDED_BY( _mutex ); ///< 오가는 모든 바이트가 지나는 길(TLS 면 세션을 거친다). TLS 세션을 만들지 못한 연결은 비었고, 그 연결은 곧 끊는다
+        SecretBuffer _compressScratch      SW_GUARDED_BY( _mutex ); ///< 보낼 본문의 압축 봉투. 보낸 뒤 지운다.
+        SecretBuffer _decompressScratch    SW_GUARDED_BY( _mutex ); ///< 받은 봉투를 푼 본문. 사건으로 옮긴 뒤 지운다.
+        NetAddress                         _remote{};
+        StreamConnectionHandle             _handle{};
+        atomic<int64>                      _roundTripNanoseconds{ constant::InvalidIndex::kInt64 };
+        atomic<int32>                      _pendingBytes{ 0 }; ///< 큐에 쌓였지만 아직 poll 가 넘기지 않은 본문 바이트.
         /// 엔드포인트가 연결을 끊은 이유(ProtocolError, SendQueueOverflow, ReceiveOverflow, SecurityFailure). 전송이 알려 주는 이유보다 우선한다.
         /// 쓰기는 연결 잠금 안이고, 닫힘 콜백(`onStreamClosed`)은 잠금 없이 읽는다 — 그 콜백은 연결 잠금을 쥔 채 전송을 닫는 길에서도 불려 잠금을 잡을 수 없다.
         atomic<StreamCloseReason> _errorReason{ StreamCloseReason::None };
@@ -116,17 +115,16 @@ namespace sw
         uint8 _bClosedQueued      SW_GUARDED_BY( &StreamMessageEndpoint::_inboxMutex ){ SW_FALSE }; ///< 닫힘 사건을 쌓았다. 연결 잠금이 아니라 엔드포인트의 잠금이다
 
         /**
-         * @brief 세션 @p tlsSession(평문 연결이면 비었다)과 핑 몫은 여기서 받는다 — 만든 뒤에 넣으면 잠금 없는 쓰기이고, 표에서 찾은 다른 스레드의 보내기가 세션 없이 평문을 내보낼 틈이 생긴다.
+         * @brief 피어와 핑 몫은 여기서 정한다 — 만든 뒤에 넣으면 잠금 없는 쓰기이고, 표에서 찾은 다른 스레드의 보내기가 피어 없이 돈다.
          * @param openedTime 전송이 연 시각입니다(핑 몫이 이때부터 찬다).
          */
-        Connection( const StreamEndpointDesc& settings, unique_ptr<ITLSSession> tlsSession, MonotonicNanoseconds openedTime )
+        Connection( const StreamEndpointDesc& settings, StreamConnectionHandle handle, MonotonicNanoseconds openedTime )
             : _decoder{ settings._maxFrameBodySize }
             , _frameScratch{}
-            , _tlsSession{ std::move( tlsSession ) }
-            , _plainScratch{}
-            , _cipherScratch{}
+            , _peer{ StreamPeer::open( handle, settings._pTLSContext ) }
             , _compressScratch{}
             , _decompressScratch{}
+            , _handle{ handle }
         {
             _pingBucket.initialize( settings._maxPingsPerSecond, Duration::fromSeconds( 1 ) / settings._maxPingsPerSecond, openedTime );
         }
@@ -143,10 +141,10 @@ namespace sw
         [[nodiscard]] bool acceptFrameLocked( StreamMessageEndpoint& endpoint, const StreamFrameView& frame ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 위 층에 넘길 프레임을 받은 줄에 쌓습니다. 몫을 먼저 예약하고, 단단한 상한을 넘거나 봉투가 깨졌으면 연결을 끊고 false 를 반환합니다. */
         [[nodiscard]] bool queueFrameLocked( StreamMessageEndpoint& endpoint, const StreamFrameView& frame ) SW_REQUIRES_LOCK( _mutex );
-        /** @brief 프레임 바이트를 (TLS 면 세션을 거쳐) 전송에 넘깁니다. */
+        /** @brief 프레임 바이트를 피어로 보냅니다. */
         StreamSendResult writeOutgoingLocked( StreamMessageEndpoint& endpoint, const SecretBuffer& frameBytes ) SW_REQUIRES_LOCK( _mutex );
-        /** @brief TLS 세션이 내놓은 암호문(핸드셰이크, 레코드, 경고)을 전송에 넘깁니다. */
-        StreamSendResult flushCiphertextLocked( StreamMessageEndpoint& endpoint ) SW_REQUIRES_LOCK( _mutex );
+        /** @brief 피어의 보내기 결과 @p result 를 그대로 돌려줍니다. 보낼 줄이 찼으면 연결을 끊는다 — 느린 상대의 메시지를 버리면 그 위 계층의 순서가 깨진다. */
+        StreamSendResult closeIfSendQueueFullLocked( StreamMessageEndpoint& endpoint, StreamSendResult result ) SW_REQUIRES_LOCK( _mutex );
         void             announceOpenLocked( StreamMessageEndpoint& endpoint ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 연결을 끊고 까닭을 로그에 남깁니다. 잠금을 잡는 곳은 그 앞에 `ScopedDeferredLog` 를 두어 로그가 잠금을 놓은 뒤에 쓰이게 한다. */
         void closeForError( StreamMessageEndpoint& endpoint, StreamCloseReason reason ) SW_REQUIRES_LOCK( _mutex );
@@ -285,13 +283,11 @@ namespace sw
 
     void StreamMessageEndpoint::onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin )
     {
-        ITLSContext* const         pTLSContext = _settings->_pTLSContext;
-        const MonotonicNanoseconds openedTime  = MonotonicClock::now();
-        shared_ptr<Connection>     connection  = make_shared<Connection>( _settings.get(), pTLSContext != nullptr ? pTLSContext->createSession() : unique_ptr<ITLSSession>{}, openedTime );
-        connection->_streamOpenedTime          = openedTime;
-        connection->_handle                    = handle;
-        connection->_remote                    = remote;
-        connection->_origin                    = origin;
+        const MonotonicNanoseconds openedTime = MonotonicClock::now();
+        shared_ptr<Connection>     connection = make_shared<Connection>( _settings.get(), handle, openedTime );
+        connection->_streamOpenedTime         = openedTime;
+        connection->_remote                   = remote;
+        connection->_origin                   = origin;
         {
             scoped_lock<mutex> lock{ _tableMutex };
             _mapConnection.insert( handle, connection );
@@ -300,18 +296,18 @@ namespace sw
         }
         const ScopedDeferredLog deferredLog; // 잠금보다 먼저 선언 — 잠금 안의 로그를 잠금을 놓은 뒤에 쓴다
         scoped_lock<mutex>      lock{ connection->_mutex };
-        if ( pTLSContext == nullptr )
-        {
-            connection->announceOpenLocked( *this );
-            return;
-        }
-        if ( connection->_tlsSession == nullptr || connection->_tlsSession->getState() == TLSSessionState::Failed )
+        if ( connection->_peer == nullptr )
         {
             connection->closeForError( *this, StreamCloseReason::SecurityFailure );
             return;
         }
+        if ( connection->_peer->isEstablished() )
+        {
+            connection->announceOpenLocked( *this ); // 평문은 핸드셰이크가 없다
+            return;
+        }
         // 클라이언트는 만들 때 ClientHello 를 만들어 두었으므로 보낸다. 서버는 상대의 ClientHello 를 기다린다. 열림은 핸드셰이크가 끝난 뒤에 알린다.
-        (void)connection->flushCiphertextLocked( *this );
+        (void)connection->closeIfSendQueueFullLocked( *this, connection->_peer->flushHandshake( *_pTransport.get() ) );
     }
 
     void StreamMessageEndpoint::Connection::announceOpenLocked( StreamMessageEndpoint& endpoint )
@@ -341,38 +337,23 @@ namespace sw
 
     void StreamMessageEndpoint::Connection::acceptIncomingLocked( StreamMessageEndpoint& endpoint, const uint8* pData, int32 size )
     {
-        if ( _tlsSession == nullptr )
+        const StreamPeerReadResult result = _peer->readReceived( *endpoint._pTransport.get(), pData, size, _decoder.prepareAppend() );
+        if ( result == StreamPeerReadResult::SecurityFailed )
         {
-            _decoder.append( pData, size );
-            (void)decodeFramesLocked( endpoint ); // 멈췄으면 `poll` 이 잇는다
-            return;
-        }
-        ITLSSession& session = *_tlsSession;
-        const bool   bFed    = session.feedCiphertext( pData, size );
-        (void)flushCiphertextLocked( endpoint ); // 핸드셰이크 응답, 세션 티켓, 실패 경고를 내보낸다.
-        if ( bFed == false || session.getState() == TLSSessionState::Failed )
-        {
-            SW_LOG_WARNING_ID( "Stream.TLSFailed", "TLS handshake failed on stream %#: %#", _remote.toString().c_str(), session.getFailureText() );
+            SW_LOG_WARNING_ID( "Stream.TLSFailed", "TLS handshake or record check failed on stream %#: %#", _remote.toString().c_str(), _peer->getFailureText() );
             closeForError( endpoint, StreamCloseReason::SecurityFailure );
             return;
         }
-        if ( session.getState() == TLSSessionState::Established && _bOpenAnnounced.load( std::memory_order_relaxed ) == false )
+        if ( result == StreamPeerReadResult::SendQueueFull )
         {
-            announceOpenLocked( endpoint );
-            (void)flushCiphertextLocked( endpoint ); // 핸드셰이크 중에 모아 둔 평문이 이제 레코드로 나왔다.
-        }
-        if ( session.readPlaintext( _plainScratch ) == false )
-        {
-            _plainScratch.secureZero();
-            SW_LOG_WARNING_ID( "Stream.TLSFailed", "TLS record rejected on stream %#: %#", _remote.toString().c_str(), session.getFailureText() );
-            closeForError( endpoint, StreamCloseReason::SecurityFailure ); // 변조된 레코드(bad record mac).
+            closeForError( endpoint, StreamCloseReason::SendQueueOverflow );
             return;
         }
-        (void)flushCiphertextLocked( endpoint ); // 읽기가 내놓은 레코드(세션 티켓 응답 등).
-        if ( _plainScratch.empty() == false )
-            _decoder.append( _plainScratch.data(), static_cast<int32>( _plainScratch.size() ) );
-        StreamLimit::releaseScratch( _plainScratch ); // 디코더가 옮겼다 — 받을 때마다 비어 있다
-        (void)decodeFramesLocked( endpoint );         // 멈췄으면 `poll` 이 잇는다
+        // `SendClosed` 는 잇는다. 상대가 마지막 프레임을 보내고 닫으면 전송은 이미 닫히는 중이지만 받은 프레임은 넘겨야 한다.
+        // 핸드셰이크의 끝과 close_notify 가 한 덩어리로 오면 세션은 벌써 `Closed` 다 — 핸드셰이크를 지났는지로 본다.
+        if ( _bOpenAnnounced.load( std::memory_order_relaxed ) == false && _peer->getState() != TLSSessionState::Handshaking )
+            announceOpenLocked( endpoint );
+        (void)decodeFramesLocked( endpoint ); // 멈췄으면 `poll` 이 잇는다
     }
 
     bool StreamMessageEndpoint::Connection::decodeFramesLocked( StreamMessageEndpoint& endpoint )
@@ -387,7 +368,7 @@ namespace sw
             if ( result == StreamParseResult::NeedMore )
             {
                 // 상대의 close_notify. 그 앞의 프레임을 다 쌓은 뒤에 닫는다 — 멈춘 채 닫으면 디코더에 남은 프레임을 잃는다.
-                if ( _tlsSession != nullptr && _tlsSession->getState() == TLSSessionState::Closed )
+                if ( _peer->getState() == TLSSessionState::Closed )
                     endpoint._pTransport->close( _handle, StreamCloseMode::Graceful );
                 return true;
             }
@@ -513,28 +494,15 @@ namespace sw
 
     StreamSendResult StreamMessageEndpoint::Connection::writeOutgoingLocked( StreamMessageEndpoint& endpoint, const SecretBuffer& frameBytes )
     {
-        if ( _tlsSession != nullptr )
-        {
-            if ( _tlsSession->writePlaintext( frameBytes.data(), static_cast<int32>( frameBytes.size() ) ) == false )
-                return StreamSendResult::Closed; // 세션이 실패했거나 닫혔다.
-            return flushCiphertextLocked( endpoint );
-        }
-        const StreamSendResult result = endpoint._pTransport->send( _handle, frameBytes.data(), static_cast<int32>( frameBytes.size() ) );
-        if ( result == StreamSendResult::QueueFull )
-            closeForError( endpoint, StreamCloseReason::SendQueueOverflow ); // 느린 상대다. 메시지를 버리면 그 위 계층의 순서가 깨지므로 연결을 끊는다.
-        return result;
+        if ( _peer == nullptr )
+            return StreamSendResult::Closed; // TLS 세션을 만들지 못한 연결이다. 곧 끊는다 — 평문으로 보내지 않는다
+        return closeIfSendQueueFullLocked( endpoint, _peer->writePlain( *endpoint._pTransport.get(), frameBytes.data(), frameBytes.size() ) );
     }
 
-    StreamSendResult StreamMessageEndpoint::Connection::flushCiphertextLocked( StreamMessageEndpoint& endpoint )
+    StreamSendResult StreamMessageEndpoint::Connection::closeIfSendQueueFullLocked( StreamMessageEndpoint& endpoint, StreamSendResult result )
     {
-        _cipherScratch.clear();
-        _tlsSession->takeCiphertext( _cipherScratch );
-        if ( _cipherScratch.empty() )
-            return StreamSendResult::Queued;
-        const StreamSendResult result = endpoint._pTransport->send( _handle, _cipherScratch.data(), static_cast<int32>( _cipherScratch.size() ) );
         if ( result == StreamSendResult::QueueFull )
             closeForError( endpoint, StreamCloseReason::SendQueueOverflow );
-        StreamLimit::releaseScratch( _cipherScratch ); // 전송이 바이트를 옮겼다 — 큰 메시지의 블록은 놓는다
         return result;
     }
 
@@ -605,13 +573,8 @@ namespace sw
         scoped_lock<mutex>      lock{ connection->_mutex };
         if ( connection->_bDetached == SW_TRUE )
             return;
-        const bool bEstablished = connection->_tlsSession != nullptr && connection->_tlsSession->getState() == TLSSessionState::Established;
-        if ( mode == StreamCloseMode::Graceful && bEstablished )
-        {
-            // 우아한 종료이므로 close_notify 를 먼저 보낸다(상대가 잘린 연결과 정상 종료를 구분할 수 있다).
-            connection->_tlsSession->close();
-            (void)connection->flushCiphertextLocked( *this );
-        }
+        if ( mode == StreamCloseMode::Graceful && connection->_peer != nullptr )
+            (void)connection->closeIfSendQueueFullLocked( *this, connection->_peer->sendCloseNotify( *_pTransport.get() ) );
         connection->_bLocalClosing = SW_TRUE;
         _pTransport->close( handle, mode );
     }

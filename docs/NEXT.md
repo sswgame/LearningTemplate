@@ -69,7 +69,6 @@
   - (5) `OverlapInfo` · `CollisionInfo` · `HitInfo` · `AnimationNotifyInfo` 를 `GameObjectEvents.h` 로 모은다.
   - (6) 프레임 시스템의 수명 함수를 `acquireFrameSystem` · `releaseFrameSystem` 만 남긴다. 마지막 컴포넌트를 떼면 시스템이 떨어지는지 테스트한다.
   - (7) 폴더 세 단을 두 단으로 줄인다(include 866 파일). 다른 갈래가 거의 없을 때 한 번에 하고 핸들 이동과 함께 한다. 서브시스템 틀 갈래와 겹치지 않게 한다.
-- `Foundation/Network` 의 구조 개편에서 남은 세 단계(사용자 지시 2026-12-30, 앞 넷은 끝났다). 서로 따로 할 수 있다. `StreamFrameType::Cancel` 은 와이어에서 빼지 않는다. (5) TLS 처리를 `StreamPeer` 하나로 모은다. (6) `NetEndpoint` 를 내부 클래스 여섯으로 나눈다. (7) `NetMessageRouter` 를 내부 클래스 넷으로 나누고 `NetRouterMessage` 열거를 둔다.
 - 줄임말 `matgraph` 를 푼다: 생성 셰이더의 폴더 · 파일과 `.matgraph.xml` 에셋 형식 이름, 69 파일 149 곳이다. 에셋 형식 이름이 바뀌므로 데이터와 함께 옮긴다(`reports/w-naming.md`).
 - 낱말 린트가 셰이더의 파일 · 폴더 이름과 매크로 매개변수 이름을 보지 않는다. 매개변수 204 개는 지금 걸릴 것이 없고, 파일 · 폴더 이름은 `matgraph` 밖에 `cctv` · `ssgi` · `vsm` · `painterly` 를 표에 올려야 한다(`reports/w-naming.md`).
 - 파이썬 스크립트에 글자로 적힌 폴더 이름 `"Source"` · `"Test"` 50 곳을 `project_paths.py` 의 이름(`Config/Build/DevFolders.json` 의 `_folderNames`)으로 옮긴다. 경로 중간의 `Test/Unit` 도 테스트로 읽는 판정(`Source/…/Test/Unit/…`)을 뿌리에서만 읽게 할지 함께 정한다.

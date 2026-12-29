@@ -228,8 +228,8 @@ namespace sw
                                       NetLimitedMessageDesc<NetMessageBodyDesc<struct NetSessionAssetDigestMessage, 0x02, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, NetAssetDigestBody>, kMaxDigestPerPoll>,
                                       // `net.traffic` 부하 메시지입니다. 처리기가 없어 받는 쪽 라우터가 버린다.
                                       // 재전송 수치를 보려고 신뢰 메시지를 흘리는 용도다 — 키트가 없는 게임(Hub)의 세션은 연결 유지 패킷만 오가서 다시 보낼 것이 없다.
-                                      // 0x0F 는 라우터의 판 알림 종류다(`NetMessageRange::kRouterWireVersionType`) — 예전에 여기 있어 받는 라우터가 부하 메시지를 판 알림으로 읽었다(표가 이제 컴파일 오류로 막는다).
-                                      NetHandledMessageDesc<NetMessageBodyDesc<struct NetSessionTrafficMessage, 0x0E, NetMessageDirection::Both, NetChannelType::ReliableOrdered, NetTrafficBody>, void>>;
+                                      // 0x0A 부터는 라우터의 종류다(`NetRouterMessage`) — 이 메시지가 0x0F 에 있던 때 받는 라우터가 판 알림으로 읽었다(표가 이제 컴파일 오류로 막는다).
+                                      NetHandledMessageDesc<NetMessageBodyDesc<struct NetSessionTrafficMessage, 0x03, NetMessageDirection::Both, NetChannelType::ReliableOrdered, NetTrafficBody>, void>>;
     };
 
     /**

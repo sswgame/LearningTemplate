@@ -631,7 +631,7 @@ SW_TEST_CASE( NetMessageRouterTest, OneRangeHasOneTableVersionAndTheRouterTypeIs
     NetMessageRouterTestInternal::CountingHandler first{ NetMessageRange::kGame, NetMessageRouterTestInternal::kGameType1, 7u };
     NetMessageRouterTestInternal::CountingHandler sameTable{ NetMessageRange::kGame, NetMessageRouterTestInternal::kGameType2, 7u };
     NetMessageRouterTestInternal::CountingHandler otherTable{ NetMessageRange::kGame, NetMessageRouterTestInternal::kGameType3, 8u };
-    NetMessageRouterTestInternal::CountingHandler routerType{ NetMessageRange::kEngine, NetMessageRange::kRouterWireVersionType, 9u };
+    NetMessageRouterTestInternal::CountingHandler routerType{ NetMessageRange::kEngine, static_cast<uint8>( NetRouterMessage::WireVersion ), 9u };
     const sw::Subscription                        firstSubscription = router.registerHandler( &first );
     const sw::Subscription                        sameSubscription  = router.registerHandler( &sameTable );
     SW_EXPECT_TRUE( firstSubscription.isActive() && sameSubscription.isActive() );
@@ -639,7 +639,7 @@ SW_TEST_CASE( NetMessageRouterTest, OneRangeHasOneTableVersionAndTheRouterTypeIs
     SW_EXPECT_FALSE( router.registerHandler( &otherTable ).isActive() );
     SW_EXPECT_LOG( "Net.RouterTypeReserved" );
     SW_EXPECT_FALSE( router.registerHandler( &routerType ).isActive() );
-    NetMessageRouterTestInternal::CountingHandler worldType{ NetMessageRange::kEngine, NetMessageRange::kRouterWorldType, 9u };
+    NetMessageRouterTestInternal::CountingHandler worldType{ NetMessageRange::kEngine, static_cast<uint8>( NetRouterMessage::World ), 9u };
     SW_EXPECT_LOG( "Net.RouterTypeReserved" );
     SW_EXPECT_FALSE( router.registerHandler( &worldType ).isActive() );
 }
@@ -676,7 +676,7 @@ SW_TEST_CASE( NetMessageRouterTest, WorldGenerationReachesEveryClient )
 
     // 세대는 서버가 정한다 — 클라이언트가 보내면 끊는다.
     NetMessageWriter messageWriter;
-    messageWriter.begin( NetMessageRange::kRouterWorldType ).writeBits( 77u, 8 );
+    messageWriter.begin( static_cast<uint8>( NetRouterMessage::World ) ).writeBits( 77u, 8 );
     SW_REQUIRE_TRUE( messageWriter.sendRaw( pair.getClient( 0 ), NetSendTarget::connection( 0 ), NetChannelType::ReliableOrdered ) );
     SW_EXPECT_LOG( "Net.RouterWrongDirection" );
     pollAll();
@@ -1109,7 +1109,7 @@ SW_TEST_CASE( NetMessageRouterTest, WorldMessagesFromAPeerThatLeftAreDropped )
     SW_REQUIRE_EQUAL( size_t{ 1 }, serverHandler._listEntered.size() );
 
     NetMessageWriter writer;
-    writer.begin( NetMessageRange::kRouterPresenceType ).writeBits( 0, 8 ); // 나갔다고만 알리고 이쪽 세대는 그대로 둔 클라이언트
+    writer.begin( static_cast<uint8>( NetRouterMessage::Presence ) ).writeBits( 0, 8 ); // 나갔다고만 알리고 이쪽 세대는 그대로 둔 클라이언트
     SW_REQUIRE_TRUE( writer.sendRaw( fixture._pair.getClient( 0 ), NetSendTarget::connection( 0 ), NetChannelType::ReliableOrdered ) );
     SW_EXPECT_EQUAL( 1, WorldTestUtil::send<WorldTestOrderMessage>( fixture._pair.getClient( 0 ), 50 ) );
     fixture.pollAll();
@@ -1163,7 +1163,7 @@ SW_TEST_CASE( NetMessageRouterTest, PresenceSpamAndWrongDirectionDisconnect )
         fixture.pollAll();
         SW_EXPECT_LOG( "Net.RouterMessageMalformed" );
         NetMessageWriter writer;
-        writer.begin( NetMessageRange::kRouterPresenceType ).writeBits( 1, 8 );
+        writer.begin( static_cast<uint8>( NetRouterMessage::Presence ) ).writeBits( 1, 8 );
         for ( int32 index = 0; index <= NetMessageRouter::kMaxPresencePerSpan; ++index )
         {
             SW_REQUIRE_TRUE( writer.sendRaw( fixture._pair.getClient( 0 ), NetSendTarget::connection( 0 ), NetChannelType::ReliableOrdered ) );
@@ -1176,7 +1176,7 @@ SW_TEST_CASE( NetMessageRouterTest, PresenceSpamAndWrongDirectionDisconnect )
         HoldTestFixture fixture;
         SW_EXPECT_LOG( "Net.RouterWrongDirection" );
         NetMessageWriter writer;
-        writer.begin( NetMessageRange::kRouterPresenceType ).writeBits( 1, 8 );
+        writer.begin( static_cast<uint8>( NetRouterMessage::Presence ) ).writeBits( 1, 8 );
         SW_REQUIRE_TRUE( writer.sendRaw( fixture._pair.getServer(), NetSendTarget::connection( 0 ), NetChannelType::ReliableOrdered ) );
         fixture.pollAll();
         SW_EXPECT_TRUE( fixture._pair.getClient( 0 ).getConnectionState( 0 ) != NetConnectionState::Connected );
@@ -1275,6 +1275,24 @@ SW_TEST_CASE( NetMessageRouterTest, MissingHandlerReliableMessagesHaveARequestLi
     SW_EXPECT_EQUAL( static_cast<size_t>( NetMessageRouter::kMissingHandlerMaxPerPoll ) * 2 + 2, listUnhandled.size() );
 }
 
+/** @brief [NetMessageRouterTest] 라우터의 칸이지만 아직 없는 종류는 깨진 메시지다 — 처리기 없는 메시지로 돌려주지 않고 연결을 끊는다 */
+SW_TEST_CASE( NetMessageRouterTest, UnknownRouterTypeDisconnects )
+{
+    constexpr uint8 kUnusedRouterType = static_cast<uint8>( NetRouterMessage::WireVersion ) - 1;
+    static_assert( NetMessageRange::isRouterType( kUnusedRouterType ) && NetMessageRange::isRouterType( static_cast<int32>( NetRouterMessage::Presence ) - 1 ) == false, "the router owns the end of the engine range" );
+    test::FakeNetPeers peers( NetPeerRole::Client );
+    peers.connect( 0 );
+    NetMessageRouter           router;
+    const uint8                arrMessage[] = { kUnusedRouterType, 5 };
+    vector<NetReceivedMessage> listUnhandled;
+    peers.receive( 0, NetChannelType::ReliableOrdered, arrMessage, 2 );
+    SW_EXPECT_LOG( "Net.RouterMessageMalformed" );
+    (void)router.poll( peers, &listUnhandled );
+    SW_EXPECT_TRUE( listUnhandled.empty() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, peers._listDisconnected.size() );
+    SW_EXPECT_EQUAL( uint64{ 1 }, RouterAccess::getMalformedCount( router ).get() );
+}
+
 /**
  * @brief [NetMessageRouterTest] 라우터가 스스로 읽는 알림(전달 실패)도 poll 당 상한으로 센다 — 신뢰로 넘기면 끊고, 비신뢰로 넘기면 버린다
  * @details 고치기 전에는 라우터 종류를 처리기 종류의 상한보다 먼저 읽어 셈이 없었다. 몇 개를 보내든 끊기지도 버려지지도 않아 `_listDisconnected` 가 빈다.
@@ -1286,7 +1304,7 @@ SW_TEST_CASE( NetMessageRouterTest, RouterNoticesHaveAPerPollLimit )
     peers.connect( 1 );
     NetMessageRouter router;
     NetMessageWriter writer;
-    BitWriter&       body = writer.begin( NetMessageRange::kRouterDeliveryFailedType );
+    BitWriter&       body = writer.begin( static_cast<uint8>( NetRouterMessage::DeliveryFailed ) );
     body.writeBits( NetMessageRange::kGame, 8 ); // 전하지 못한 종류
     body.writeBits( 0, 2 );                      // 까닭
     body.writeVarUint( 1u );                     // 보류 열쇠

@@ -26,7 +26,8 @@ namespace sw
         if ( pTLSContext != nullptr )
         {
             tlsSession = pTLSContext->createSession();
-            if ( tlsSession == nullptr )
+            // 만들다 실패한 세션은 보낼 레코드가 없어 핸드셰이크 보내기가 성공으로 보인다 — 열어 주면 주인이 시한까지 기다린다.
+            if ( tlsSession == nullptr || tlsSession->getState() == TLSSessionState::Failed )
                 return nullptr;
         }
         return make_unique<StreamPeer>( handle, std::move( tlsSession ) );
@@ -41,34 +42,53 @@ namespace sw
         return flushCiphertext( transport );
     }
 
-    bool StreamPeer::readReceived( IStreamTransport& transport, const uint8* pData, int32 size, SecretBuffer& outPlainBytes )
+    StreamPeerReadResult StreamPeer::readReceived( IStreamTransport& transport, const uint8* pData, int32 size, SecretBuffer& outPlainBytes )
     {
         if ( _tlsSession == nullptr )
         {
             outPlainBytes.append( pData, static_cast<size_t>( size ) );
-            return true;
+            return StreamPeerReadResult::Read;
         }
-        // 세션이 내놓은 레코드(핸드셰이크 답 · 세션 표 · 모아 둔 평문)를 보내지 못하면 TLS 흐름이 끊긴다 — 버리지 않고 실패로 돌려 주인이 닫게 한다.
-        const bool bFed         = _tlsSession->feedCiphertext( pData, size );
-        const bool bFlushedFeed = IStreamTransport::isQueued( flushCiphertext( transport ) ); // 핸드셰이크 답 · 세션 표
-        const bool bRead        = bFed && _tlsSession->getState() != TLSSessionState::Failed && _tlsSession->readPlaintext( outPlainBytes );
-        const bool bFlushedRead = IStreamTransport::isQueued( flushCiphertext( transport ) ); // 핸드셰이크가 끝나며 내보낸 모아 둔 평문
-        return bRead && bFlushedFeed && bFlushedRead;
+        // 세션이 내놓은 레코드(핸드셰이크 답 · 세션 표 · 모아 둔 평문)를 보내지 못하면 TLS 흐름이 끊긴다 — 버리지 않고 결과로 돌려 주인이 닫게 한다.
+        const bool             bFed          = _tlsSession->feedCiphertext( pData, size );
+        const StreamSendResult feedFlush     = flushCiphertext( transport ); // 핸드셰이크 답 · 핸드셰이크가 끝나며 내보낸 모아 둔 평문 · 실패 경고
+        const bool             bRead         = bFed && _tlsSession->getState() != TLSSessionState::Failed && _tlsSession->readPlaintext( outPlainBytes );
+        const StreamSendResult readFlush     = flushCiphertext( transport ); // 읽기가 내놓은 레코드(키 갱신 답)
+        const bool             bSendRejected = IStreamTransport::isQueued( feedFlush ) == false || IStreamTransport::isQueued( readFlush ) == false;
+        if ( bRead == false )
+            return StreamPeerReadResult::SecurityFailed;
+        if ( bSendRejected == false )
+            return StreamPeerReadResult::Read;
+        const bool bQueueFull = feedFlush == StreamSendResult::QueueFull || readFlush == StreamSendResult::QueueFull;
+        return bQueueFull ? StreamPeerReadResult::SendQueueFull : StreamPeerReadResult::SendClosed;
     }
 
-    bool StreamPeer::flushHandshake( IStreamTransport& transport )
+    StreamSendResult StreamPeer::flushHandshake( IStreamTransport& transport )
     {
-        return _tlsSession == nullptr || IStreamTransport::isQueued( flushCiphertext( transport ) );
+        return _tlsSession != nullptr ? flushCiphertext( transport ) : StreamSendResult::Queued;
+    }
+
+    StreamSendResult StreamPeer::sendCloseNotify( IStreamTransport& transport )
+    {
+        if ( _tlsSession == nullptr || _tlsSession->getState() != TLSSessionState::Established )
+            return StreamSendResult::Queued;
+        _tlsSession->close();
+        return flushCiphertext( transport );
     }
 
     const utf8* StreamPeer::getFailureText() const
     {
-        return _tlsSession != nullptr ? _tlsSession->getFailureText() : "stream failure";
+        return getState() == TLSSessionState::Failed ? _tlsSession->getFailureText() : "the transport did not take the TLS records";
+    }
+
+    TLSSessionState StreamPeer::getState() const
+    {
+        return _tlsSession != nullptr ? _tlsSession->getState() : TLSSessionState::Established;
     }
 
     bool StreamPeer::isEstablished() const
     {
-        return _tlsSession == nullptr || _tlsSession->getState() == TLSSessionState::Established;
+        return getState() == TLSSessionState::Established;
     }
 
     string StreamPeer::getNegotiatedProtocol() const

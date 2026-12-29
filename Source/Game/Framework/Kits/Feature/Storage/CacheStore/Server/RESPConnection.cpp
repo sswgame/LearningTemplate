@@ -110,7 +110,7 @@ namespace sw
         _state = NetConnectionState::Connected;
         // TLS 세션은 핸드셰이크 전의 평문을 모았다가 핸드셰이크가 끝나면 보낸다. 클라이언트 Hello 와 함께 지금 넘긴다.
         const SecretBuffer pendingBytes = std::move( _pendingSendBytes ); // 옮기면 원본은 빈다 — 이 함수를 벗어날 때 지운다
-        const bool         bWritten     = pendingBytes.empty() ? _peer->flushHandshake( transport ) : IStreamTransport::isQueued( _peer->writePlain( transport, pendingBytes.data(), pendingBytes.size() ) );
+        const bool         bWritten     = IStreamTransport::isQueued( pendingBytes.empty() ? _peer->flushHandshake( transport ) : _peer->writePlain( transport, pendingBytes.data(), pendingBytes.size() ) );
         if ( bWritten == false )
             abort( transport, "could not write the queued commands" );
         return true;
@@ -121,7 +121,7 @@ namespace sw
         if ( handle != getHandle() || _state != NetConnectionState::Connected )
             return handle == getHandle();
         _receivedPlainBytes.secureZero();
-        if ( _peer->readReceived( transport, pData, size, _receivedPlainBytes ) == false )
+        if ( _peer->readReceived( transport, pData, size, _receivedPlainBytes ) != StreamPeerReadResult::Read )
         {
             abort( transport, _peer->getFailureText() );
             return true;

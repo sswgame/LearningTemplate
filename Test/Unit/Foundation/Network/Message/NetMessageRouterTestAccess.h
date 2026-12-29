@@ -20,7 +20,7 @@ namespace sw
     {
         static constexpr const utf8* kDispatchEvent = "dispatchEvent";
 
-        static constexpr const utf8* kHeldField           = "_listHeldByConnection";
+        static constexpr const utf8* kHeldField           = "_heldQueue";
         static constexpr const utf8* kMalformedField      = "_malformedCount";
         static constexpr const utf8* kOtherWorldField     = "_otherWorldCount";
         static constexpr const utf8* kOverLimitField      = "_overLimitCount";
@@ -29,10 +29,11 @@ namespace sw
         /** @brief 보류 중인 메시지 수입니다. */
         static int32 getHeldMessageCount( const NetMessageRouter& router )
         {
-            size_t count = 0;
-            for ( const vector<NetMessageRouter::HeldMessage>& heldList : test::ReflectedFieldRead::readReference<vector<vector<NetMessageRouter::HeldMessage>>>( router, kHeldField ) )
+            const NetMessageRouter::HeldMessageQueue& heldQueue = test::ReflectedFieldRead::readReference<NetMessageRouter::HeldMessageQueue>( router, kHeldField );
+            size_t                                    count     = 0;
+            for ( int32 connectionID = 0; connectionID < heldQueue.getConnectionCount(); ++connectionID )
             {
-                count += heldList.size();
+                count += heldQueue.findConnection( connectionID )->size();
             }
             return static_cast<int32>( count );
         }
