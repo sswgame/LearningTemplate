@@ -21,16 +21,6 @@ namespace sw::editor
 {
     struct EditorPlacementHit;
 
-    /** @brief 표면을 찾는 데 쓰는 입력입니다. 물리 사본이 없으면(2D · 물리 서비스 없음) 콜라이더 표면은 건너뛴다. */
-    struct EditorPlacementQuery
-    {
-        const IPhysicsScene3D* _pPhysics{ nullptr };
-        GameObjectManager*     _pManager{ nullptr };
-        float32                _maxDistance{ 0.0f };                     ///< 이보다 먼 표면은 없는 것으로 본다(지평선 근처의 바닥 평면)
-        float32                _snapStep{ 0.0f };                        ///< 0 보다 크면 바닥 두 축을 이 간격에 맞춘다(높이는 표면 그대로)
-        ViewDimension          _viewDimension{ ViewDimension::Scene3D }; ///< 2D 는 Z = 0 평면만 본다(스프라이트는 평면에 놓인다)
-    };
-
     /**
      * @class EditorAssetPlacement
      * @brief 표면 찾기와 스냅입니다. 상태가 없어 정적 함수 모음입니다.
@@ -40,8 +30,18 @@ namespace sw::editor
     class EditorAssetPlacement
     {
     public:
+        /** @brief 표면을 찾는 데 쓰는 입력입니다. 물리 사본이 없으면(2D · 물리 서비스 없음) 콜라이더 표면은 건너뛴다. */
+        struct Query
+        {
+            const IPhysicsScene3D* _pPhysics{ nullptr };
+            GameObjectManager*     _pManager{ nullptr };
+            float32                _maxDistance{ 0.0f };                     ///< 이보다 먼 표면은 없는 것으로 본다(지평선 근처의 바닥 평면)
+            float32                _snapStep{ 0.0f };                        ///< 0 보다 크면 바닥 두 축을 이 간격에 맞춘다(높이는 표면 그대로)
+            ViewDimension          _viewDimension{ ViewDimension::Scene3D }; ///< 2D 는 Z = 0 평면만 본다(스프라이트는 평면에 놓인다)
+        };
+
         /** @brief @p ray 아래의 놓을 자리를 찾습니다. 찾지 못하면 false 이고 @p outHit 의 표면은 `None` 입니다. */
-        [[nodiscard]] static bool tryGetSurface( const EditorPlacementQuery& query, const Ray& ray, EditorPlacementHit& outHit );
+        [[nodiscard]] static bool tryGetSurface( const Query& query, const Ray& ray, EditorPlacementHit& outHit );
 
     private:
         friend struct EditorAssetPlacementTestAccess; ///< 테스트만 비공개 멤버를 본다

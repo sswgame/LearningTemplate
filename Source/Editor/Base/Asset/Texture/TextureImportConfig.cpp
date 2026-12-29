@@ -88,7 +88,7 @@ namespace sw::editor
             const EnumInfo* const pTypeInfo = EnumNameCache::findEnumInfo<TextureType>();
             if ( pTypeInfo == nullptr )
                 return text;
-            StringUtil::appendJoined( text, pTypeInfo->_listEnumerator, ", ", []( const EnumeratorInfo& enumerator )
+            StringUtil::appendJoined( text, pTypeInfo->_listEnumerator, ", ", []( const EnumInfo::EnumeratorInfo& enumerator )
             { return enumerator._name.c_str(); } );
             return text;
         }

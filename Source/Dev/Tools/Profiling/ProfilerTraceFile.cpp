@@ -289,7 +289,7 @@ namespace sw
                 const bool bMetaRead = other.readMember( "processID", Requirement::Optional, outMeta._processID ) && other.readMember( "wallUnixMilliseconds", Requirement::Optional, outMeta._wallUnixMilliseconds ) &&
                                        other.readMember( "monotonicNanoseconds", Requirement::Optional, outMeta._monotonicNanoseconds ) && other.readMember( "truncated", Requirement::Optional, outMeta._bTruncated );
                 if ( bMetaRead == false )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "otherData has a value of the wrong type" } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "otherData has a value of the wrong type" } );
                 return {};
             }
 
@@ -322,17 +322,17 @@ namespace sw
                     int64 pid{ 0 };
                     int64 tid{ 0 };
                     if ( event.readMember( "pid", Requirement::Optional, pid ) == false || event.readMember( "tid", Requirement::Optional, tid ) == false )
-                        return unexpected( Error{ ErrorType::InvalidArgument, "an event has a pid or tid that is not an integer", to_string( index ) } );
+                        return unexpected( Error{ Error::Type::InvalidArgument, "an event has a pid or tid that is not an integer", to_string( index ) } );
                     if ( phase == "X" )
                     {
                         float64 begin    = 0.0;
                         float64 duration = 0.0;
                         if ( event.readMember( "ts", Requirement::Required, begin ) == false || event.readMember( "dur", Requirement::Required, duration ) == false )
-                            return unexpected( Error{ ErrorType::InvalidArgument, "a complete event needs numeric ts and dur", to_string( index ) } );
+                            return unexpected( Error{ Error::Type::InvalidArgument, "a complete event needs numeric ts and dur", to_string( index ) } );
                         ProfilerTimelineEvent loaded;
                         uint64                durationNanos = 0;
                         if ( tryReadMicroseconds( begin, loaded._beginNanos ) == false || tryReadMicroseconds( duration, durationNanos ) == false )
-                            return unexpected( Error{ ErrorType::InvalidArgument, "a complete event has a negative or too large ts or dur", to_string( index ) } );
+                            return unexpected( Error{ Error::Type::InvalidArgument, "a complete event has a negative or too large ts or dur", to_string( index ) } );
                         loaded._endNanos = loaded._beginNanos + durationNanos; // 둘 다 int64 안이라 합이 uint64 를 넘지 않는다
                         loaded._slot     = inoutState.getOrCreateSlot( inoutTrace, event.get( "name" ).asString() );
                         inoutTrace._listThread[inoutState.getOrCreateThread( inoutTrace, pid, tid )]._listEvent.push_back( loaded );
@@ -351,12 +351,12 @@ namespace sw
                         float64 frameBegin      = 0.0;
                         uint64  frameBeginNanos = 0;
                         if ( event.readMember( "ts", Requirement::Required, frameBegin ) == false || tryReadMicroseconds( frameBegin, frameBeginNanos ) == false )
-                            return unexpected( Error{ ErrorType::InvalidArgument, "a frame marker needs a numeric ts in range", to_string( index ) } );
+                            return unexpected( Error{ Error::Type::InvalidArgument, "a frame marker needs a numeric ts in range", to_string( index ) } );
                         inoutTrace._listFrameBegin.push_back( frameBeginNanos );
                     }
                 }
                 if ( eventCount == 0 )
-                    return unexpected( Error{ ErrorType::NotFound, "no complete events (ph=X) in the file" } );
+                    return unexpected( Error{ Error::Type::NotFound, "no complete events (ph=X) in the file" } );
                 return {};
             }
 
@@ -392,14 +392,14 @@ namespace sw
             }
 
             /** @brief 합칠 파일 하나를 읽습니다 — 이벤트 배열, 시계 머리말, 표시 이름, 원래 pid. 틀리면 그 이유입니다(대상은 파서의 오류 글). */
-            [[nodiscard]] static expected<void> readMergeSource( const ProfilerTraceMergeInput& input, size_t index, MergeSource& outSource )
+            [[nodiscard]] static expected<void> readMergeSource( const ProfilerTraceFile::MergeInput& input, size_t index, MergeSource& outSource )
             {
                 if ( outSource._document.parse( input._json ) == false )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "is not valid JSON", outSource._document.getLastError() } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "is not valid JSON", outSource._document.getLastError() } );
                 const JSONValue root = outSource._document.getRoot();
                 outSource._listEvent = root.isArray() ? root : root.get( "traceEvents" );
                 if ( outSource._listEvent.isArray() == false )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "has no traceEvents array" } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "has no traceEvents array" } );
                 const JSONValue other         = root.isObject() ? root.get( "otherData" ) : JSONValue{};
                 const bool      bHasClockData = other.isObject() && other.has( "wallUnixMilliseconds" ) && other.has( "monotonicNanoseconds" );
                 if ( bHasClockData )
@@ -409,13 +409,13 @@ namespace sw
                     const bool bClockRead           = other.readMember( "wallUnixMilliseconds", Requirement::Required, wallMilliseconds ) &&
                                                       other.readMember( "monotonicNanoseconds", Requirement::Required, monotonicNanoseconds );
                     if ( bClockRead == false )
-                        return unexpected( Error{ ErrorType::InvalidArgument, "has a clock header that is not integers" } );
+                        return unexpected( Error{ Error::Type::InvalidArgument, "has a clock header that is not integers" } );
                     // 단조 시계는 부팅부터라 벽시계(1970 부터)보다 작다. 범위를 보면 두 파일의 기점 차가 int64 안에 들어 곱 · 차가 넘치지 않는다.
                     Duration   wall;
                     const bool bClockInRange = Duration::fromKeyUnit( wallMilliseconds, constant::time::kNanosecondsPerMillisecond, wall ) && 0 <= monotonicNanoseconds &&
                                                monotonicNanoseconds <= wall.toNanoseconds();
                     if ( bClockInRange == false )
-                        return unexpected( Error{ ErrorType::InvalidArgument, "has a clock header out of range" } );
+                        return unexpected( Error{ Error::Type::InvalidArgument, "has a clock header out of range" } );
                     outSource._bHasClock           = true;
                     outSource._hostName            = other.get( "hostName" ).asString();
                     outSource._monotonicEpochNanos = wall.toNanoseconds() - monotonicNanoseconds;
@@ -436,7 +436,7 @@ namespace sw
                     const optional<float64> micro = ts.isNumber() ? ts.read<float64>() : nullopt;
                     uint64                  nanos = 0;
                     if ( micro.has_value() && tryReadMicroseconds( *micro, nanos ) == false )
-                        return unexpected( Error{ ErrorType::InvalidArgument, "has a negative or too large ts", to_string( eventIndex ) } );
+                        return unexpected( Error{ Error::Type::InvalidArgument, "has a negative or too large ts", to_string( eventIndex ) } );
                 }
                 for ( size_t eventIndex = 0; eventIndex < outSource._listEvent.size(); ++eventIndex )
                 {
@@ -445,7 +445,7 @@ namespace sw
                     {
                         const optional<int64> sourcePID = pid.read<int64>();
                         if ( sourcePID.has_value() == false )
-                            return unexpected( Error{ ErrorType::InvalidArgument, "has a pid that is not an integer" } );
+                            return unexpected( Error{ Error::Type::InvalidArgument, "has a pid that is not an integer" } );
                         outSource._sourcePID = *sourcePID;
                         break;
                     }
@@ -658,15 +658,15 @@ namespace sw
             /** @brief 파일들을 읽어 `mergeTraceJSON` 으로 합치고 @p outputPath 에 씁니다. 이름은 각 파일의 머리말 프로세스 이름입니다. @return 요약 답 글 또는 까닭 */
             static expected<DevCommandReply, DevCommandFailure> mergeTraceFiles( const vector<AbsolutePath>& listInputPath, const AbsolutePath& outputPath )
             {
-                vector<ProfilerTraceMergeInput> listInput;
+                vector<ProfilerTraceFile::MergeInput> listInput;
                 for ( const AbsolutePath& path : listInputPath )
                 {
-                    ProfilerTraceMergeInput input;
+                    ProfilerTraceFile::MergeInput input;
                     if ( FileUtil::readTextFile( path, input._json ).has_value() == false )
                         return DevCommandFailure::makeFormat( "cannot read %#", path.str() );
                     listInput.push_back( std::move( input ) );
                 }
-                const expected<ProfilerTraceMerged> merged = ProfilerTraceFile::mergeTraceJSON( listInput );
+                const expected<ProfilerTraceFile::Merged> merged = ProfilerTraceFile::mergeTraceJSON( listInput );
                 if ( merged.has_value() == false )
                     return DevCommandFailure::make( merged.error() );
                 if ( FileUtil::writeFile( outputPath, merged->_json ).has_value() == false )
@@ -811,7 +811,7 @@ namespace sw
         if ( meta._bTruncated ) // 예산을 넘어 뒤가 잘렸다 — 뷰어에서도 보이게 전역 표식을 마지막 시각에 둔다
             writeTraceInstantEvent( writer, "TRUNCATED (event budget reached)", "trace", pid, range._endNanos );
 
-        for ( const ProfilerTraceMarker& marker : meta._listMarker )
+        for ( const ProfilerTraceMeta::Marker& marker : meta._listMarker )
         {
             writeTraceInstantEvent( writer, marker._name, "marker", pid, marker._nanos );
         }
@@ -834,12 +834,12 @@ namespace sw
         using Internal = ProfilerTraceFileInternal;
         JSONDocument document{ TextCase::Exact }; // Trace Event Format(바깥 명세)
         if ( document.parse( json ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "not valid JSON", document.getLastError() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "not valid JSON", document.getLastError() } );
         const JSONValue root = document.getRoot();
         // 배열만 있는 형식도 허용한다(Trace Event 사양의 JSON Array Format).
         const JSONValue events = root.isArray() ? root : root.get( "traceEvents" );
         if ( events.isArray() == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "no traceEvents array" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "no traceEvents array" } );
         ProfilerLoadedTrace  trace;
         TraceParseState      state;
         const expected<void> read = Internal::readMeta( root, trace._meta ).and_then( [&]
@@ -856,7 +856,7 @@ namespace sw
     {
         string text;
         if ( FileUtil::readTextFile( path, text ).has_value() == false )
-            return unexpected( Error{ ErrorType::NotFound, "cannot read the trace file", path.str() } );
+            return unexpected( Error{ Error::Type::NotFound, "cannot read the trace file", path.str() } );
         expected<ProfilerLoadedTrace> trace = parseTraceJSON( text );
         if ( trace.has_value() )
             trace->_sourcePath = string( path.str() );
@@ -895,7 +895,7 @@ namespace sw
 
     DevCommandResult ProfilerTraceFile::startRecording( FrameProfilerSubsystem& profiler, Duration length, const AbsolutePath& path, string_view processName, uint32 budget )
     {
-        ProfilerTraceSession& session = profiler.getTraceSession();
+        FrameProfilerSubsystem::TraceSession& session = profiler.getTraceSession();
         if ( session._bLongRecordingActive.load( std::memory_order_acquire ) )
             return DevCommandFailure::make( "a trace recording is already running" );
         session._longRecordingRequest.set( profiler, true ); // 스코프가 시계를 읽어야 사건이 쌓인다
@@ -917,7 +917,7 @@ namespace sw
 
     void ProfilerTraceFile::updateRecording( FrameProfilerSubsystem& profiler )
     {
-        const ProfilerTraceSession& session = profiler.getTraceSession();
+        const FrameProfilerSubsystem::TraceSession& session = profiler.getTraceSession();
         if ( session._bLongRecordingActive.load( std::memory_order_acquire ) == false )
             return;
         if ( session._longRecordingEnd.has_value() == false || MonotonicClock::now() < *session._longRecordingEnd )
@@ -927,7 +927,7 @@ namespace sw
 
     bool ProfilerTraceFile::finishRecording( FrameProfilerSubsystem& profiler )
     {
-        ProfilerTraceSession& session = profiler.getTraceSession();
+        FrameProfilerSubsystem::TraceSession& session = profiler.getTraceSession();
         if ( session._bLongRecordingActive.load( std::memory_order_acquire ) == false )
             return false;
         ProfilerTimeline& timeline = profiler.getTimeline();
@@ -960,8 +960,8 @@ namespace sw
 
     void ProfilerTraceFile::updateSlowFrameCapture( FrameProfilerSubsystem& profiler, int32 budgetMilliseconds, uint64 frameBeginNanos, uint64 frameEndNanos, string_view processName )
     {
-        ProfilerTraceSession& capture  = profiler.getTraceSession();
-        ProfilerTimeline&     timeline = profiler.getTimeline();
+        FrameProfilerSubsystem::TraceSession& capture  = profiler.getTraceSession();
+        ProfilerTimeline&                     timeline = profiler.getTimeline();
         if ( budgetMilliseconds <= 0 )
         {
             capture._slowFramesUntilSave = 0; // 기록을 다른 쪽이 켰어도 버린다 — 남기면 다시 켤 때 옛 틱을 저장한다
@@ -1045,11 +1045,11 @@ namespace sw
             SW_LOG_WARNING_ID( "ProfilerTraceFile.ExitTraceNotSaved", "Exit trace not saved to %#: %#", path.str(), saved.error()._reason );
     }
 
-    expected<ProfilerTraceMerged> ProfilerTraceFile::mergeTraceJSON( const vector<ProfilerTraceMergeInput>& listInput )
+    expected<ProfilerTraceFile::Merged> ProfilerTraceFile::mergeTraceJSON( const vector<MergeInput>& listInput )
     {
         using Internal = ProfilerTraceFileInternal;
         if ( listInput.size() < 2 )
-            return unexpected( Error{ ErrorType::InvalidArgument, "need at least two traces to merge" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "need at least two traces to merge" } );
         vector<unique_ptr<MergeSource>> listSource;
         for ( size_t index = 0; index < listInput.size(); ++index )
         {
@@ -1070,11 +1070,11 @@ namespace sw
 
         // 합친 결과는 입력을 거의 그대로 옮긴 크기다 — 한 번에 잡는다.
         size_t inputBytes = 0;
-        for ( const ProfilerTraceMergeInput& input : listInput )
+        for ( const MergeInput& input : listInput )
         {
             inputBytes += input._json.size();
         }
-        ProfilerTraceMerged merged;
+        Merged merged;
         merged._json.reserve( inputBytes + inputBytes / 8 );
         JSONWriter writer{ merged._json };
         Internal::writeMergedHeader( writer, listSource );
@@ -1084,7 +1084,7 @@ namespace sw
         SW_ASSERT( writer.isComplete() );
         merged._json += '\n';
         if ( merged._eventCount == 0 )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the traces have no events" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the traces have no events" } );
         return merged;
     }
 

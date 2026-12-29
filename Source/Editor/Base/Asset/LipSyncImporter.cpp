@@ -74,7 +74,7 @@ namespace sw::editor
          * @class LipSyncSourceImporter
          * @brief 음성 원본이 일괄 임포트에 답하는 것들입니다. 분석 표 · 디코더는 만든 쪽(호출 스레드)이 찾아 넘긴다 — 워커는 서비스를 찾지 않는다.
          */
-        class LipSyncSourceImporter final : public IAssetSourceImporter
+        class LipSyncSourceImporter final : public AssetImportPipeline::ISourceImporter
         {
         private:
             static constexpr string_view kImportDigestHeader = "SWLIPSYNCIMPORT 0";

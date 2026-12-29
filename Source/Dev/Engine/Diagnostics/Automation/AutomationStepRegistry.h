@@ -270,16 +270,6 @@ namespace sw
         Clock,        ///< 시작 · 캡처를 미루고 도는 시나리오의 시계도 멈춥니다(`SW_AUTOMATION_BLOCKER` 의 `Clock` 범위).
     };
 
-    /** @brief 지금 기다리는 조건 하나(이름 · 무엇 · 진척)입니다. 기다리는 것이 없으면 이름이 nullptr 입니다. */
-    struct AutomationWaitingCondition
-    {
-        const utf8* _pName{ nullptr };
-        const utf8* _pWhat{ nullptr };
-        uint64      _progress{ 0 };
-
-        [[nodiscard]] bool isWaiting() const { return _pName != nullptr; }
-    };
-
     /**
      * @struct AutomationBlocker
      * @brief 시나리오 시작 · 시계 · 화면 캡처를 미루는 조건 하나입니다. 실행기보다 위 계층(UI 의 로딩 화면, 게임 프레임워크의 화면 페이드, 렌더러의 TAA 기록)이 아래로 등록하며,
@@ -292,6 +282,16 @@ namespace sw
      */
     struct AutomationBlocker
     {
+        /** @brief 지금 기다리는 조건 하나(이름 · 무엇 · 진척)입니다. 기다리는 것이 없으면 이름이 nullptr 입니다. */
+        struct WaitingCondition
+        {
+            const utf8* _pName{ nullptr };
+            const utf8* _pWhat{ nullptr };
+            uint64      _progress{ 0 };
+
+            [[nodiscard]] bool isWaiting() const { return _pName != nullptr; }
+        };
+
         const utf8*                          _pName{}; ///< 로그 · 중복 판정 · `Config/Dev/DevConfig.json:_scenarioRun` 의 `_mapConditionThreshold` 칸 이름입니다.
         AutomationReadinessFunction          _pReadiness{};
         AutomationBlockScope                 _scope{};               ///< 등록 매크로가 꼭 받는다(`SW_AUTOMATION_BLOCKER`)
@@ -311,7 +311,7 @@ namespace sw
          * @details `Start` · `Capture` · `Clock` 은 그 범위 이상(넓은 범위가 좁은 범위를 포함)을 보고 — 시작은 `Start` · `Clock`, 캡처는 `Capture` · `Start` · `Clock` —
          *          `Finish`(`<Pass/>`) · `RenderStable`(사진 앞 렌더 정착)은 같은 범위만 본다.
          */
-        SW_DEV_ENGINE_API static AutomationWaitingCondition findWaiting( AutomationBlockScope scope );
+        SW_DEV_ENGINE_API static WaitingCondition findWaiting( AutomationBlockScope scope );
         /** @brief 지금 진행 중인 조건(정착 조건 `RenderStable` 은 빼고) 모두를 "이름 (무엇, progress N)" 으로 잇습니다. 없으면 "none" 입니다. 오래 기다릴 때의 보고(`AutomationRunner::reportOngoingWait`)가 부른다. */
         SW_DEV_ENGINE_API static string describeActiveBlockers();
         /**

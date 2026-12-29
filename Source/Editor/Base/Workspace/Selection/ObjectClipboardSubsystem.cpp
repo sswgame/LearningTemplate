@@ -36,8 +36,8 @@ namespace sw::editor
         const uint32 count = archive.readCount( kMinEntryBytes );
         if ( archive.isError() )
             return SubsystemInitResult::Succeeded;
-        vector<ObjectClipboardEntry> listEntry( count );
-        for ( ObjectClipboardEntry& entry : listEntry )
+        vector<Entry> listEntry( count );
+        for ( Entry& entry : listEntry )
         {
             string name;
             archive >> name >> entry._savedID >> entry._stateBytes >> entry._prefabPath >> entry._prefabSourceHash >> entry._prefabOverrideXML >> entry._bRoot;
@@ -57,7 +57,7 @@ namespace sw::editor
         Archive archive;
         archive.writeFormatHeader( ObjectClipboardSubsystemInternal::kFormat );
         archive << static_cast<uint32>( _listEntry.size() );
-        for ( const ObjectClipboardEntry& entry : _listEntry )
+        for ( const Entry& entry : _listEntry )
         {
             archive << string_view{ entry._name.c_str() } << entry._savedID << entry._stateBytes << string_view{ entry._prefabPath } << entry._prefabSourceHash << string_view{ entry._prefabOverrideXML }
                     << entry._bRoot;

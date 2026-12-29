@@ -54,14 +54,14 @@ namespace sw::editor
             {
                 return EditorWidgets::beginHeaderTable( pID,
                                                         {
-                                                            EditorTableColumn::fixed( "Pin", EditorWidth::px( EditorPx{ GlobalVariablesPanelInternal::kPinColumnWidth }
+                                                            EditorWidgets::TableColumn::fixed( "Pin", EditorWidth::px( EditorPx{ GlobalVariablesPanelInternal::kPinColumnWidth }
                                                                ) ),
-                                                            EditorTableColumn::fixed( "Name", EditorWidth::px( EditorPx{ GlobalVariablesPanelInternal::kNameColumnWidth }
+                                                            EditorWidgets::TableColumn::fixed( "Name", EditorWidth::px( EditorPx{ GlobalVariablesPanelInternal::kNameColumnWidth }
                                                                ) ),
-                                                            EditorTableColumn::fixed( "Type", EditorWidth::px( EditorPx{ GlobalVariablesPanelInternal::kTypeColumnWidth }
+                                                            EditorWidgets::TableColumn::fixed( "Type", EditorWidth::px( EditorPx{ GlobalVariablesPanelInternal::kTypeColumnWidth }
                                                                ) ),
                                                             { "Value", ImGuiTableColumnFlags_WidthStretch },
-                                                            EditorTableColumn::fixed( "Reset", EditorWidth::px( EditorPx{ GlobalVariablesPanelInternal::kResetColumnWidth }
+                                                            EditorWidgets::TableColumn::fixed( "Reset", EditorWidth::px( EditorPx{ GlobalVariablesPanelInternal::kResetColumnWidth }
                                                                ) )
                 },
                                                         flags, EditorSize{ EditorWidth::inherit(), EditorHeight::measured( outerHeight ) } );
@@ -235,16 +235,16 @@ namespace sw::editor
             (void)EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "GroupByModule" ) }, _bGroupByModule );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "GroupByModule" ) );
 
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "ResetAll" ), SW_LOCKEY( "EditorSettings", "ResetAllVariables" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "ResetAll" ), SW_LOCKEY( "EditorSettings", "ResetAllVariables" ) ) ) )
             {
                 _model.resetAllToDefault();
                 markDocumentDirty();
             }
 
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "SaveSession" ), SW_LOCKEY( "EditorSettings", "SaveSession" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "SaveSession" ), SW_LOCKEY( "EditorSettings", "SaveSession" ) ) ) )
                 (void)trySaveDirtyDocument(); // 실패는 저장이 알리고 dirty 가 남는다
 
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "Presets" ), SW_LOCKEY( "EditorSettings", "Presets" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "Presets" ), SW_LOCKEY( "EditorSettings", "Presets" ) ) ) )
                 EditorInputGUI::openPopup( "##GvPresetsPopup" );
 
             drawPresetsPopup();
@@ -320,7 +320,7 @@ namespace sw::editor
         // 4) 메인 변수 테이블. 모듈별 그룹이거나 평면이다
         if ( _bGroupByModule == SW_TRUE )
         {
-            for ( const GlobalVariableModuleRange& range : _model.getModuleRanges() ) // 구간은 목록을 지은 때 함께 지었다
+            for ( const GlobalVariablesViewModel::VariableModuleRange& range : _model.getModuleRanges() ) // 구간은 목록을 지은 때 함께 지었다
             {
                 const ScopedEditorTreeNode moduleHeader = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Header, range._name.c_str(), EditorTreeNodeFlags::DefaultOpen } );
                 if ( moduleHeader.isOpen() == false )
@@ -372,7 +372,7 @@ namespace sw::editor
             {
                 ScopedEditorStyle textColor;
                 if ( bPinned )
-                    textColor.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Base", "Highlight" ) } );
+                    textColor.push( ScopedEditorStyle::ColorValue{ ImGuiCol_Text, SW_THEME_COLOR( "Base", "Highlight" ) } );
                 if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, bPinned ? "*" : "-" } ) )
                     _model.requestTogglePin( info._name ); // 핀 섹션이 핀 집합을 도는 중일 수 있어 다음 프레임에 적용한다
             }

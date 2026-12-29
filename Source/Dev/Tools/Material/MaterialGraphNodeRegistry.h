@@ -66,22 +66,6 @@ namespace sw
         bool                   _bRequired{ false };
     };
 
-    /** @brief 출력 핀 선언 하나입니다. `Name:type=HLSL 식`. 식의 `$Name` 은 입력 핀 또는 앞선 출력 핀, `%Name` 은 설정입니다. */
-    struct MaterialGraphOutputInfo
-    {
-        string_view            _name;
-        string_view            _expression;
-        MaterialGraphValueType _type{ MaterialGraphValueType::Invalid };
-    };
-
-    /** @brief 설정 선언 하나입니다. `Name:type=기본값`. 잇지 못하는 값이고 노드 값(`_listValue`)에 적습니다. */
-    struct MaterialGraphSettingInfo
-    {
-        string_view            _name;
-        string_view            _default;
-        MaterialGraphValueType _type{ MaterialGraphValueType::Invalid };
-    };
-
     /**
      * @class MaterialGraphNodeType
      * @brief 노드 종류 하나입니다. 파일 범위 정적 객체로 두면(`SW_MATERIAL_GRAPH_NODE`) 등록표에 오르고, 사라질 때 내려갑니다.
@@ -89,6 +73,22 @@ namespace sw
     class SW_DEV_TOOLS_API MaterialGraphNodeType
     {
     public:
+        /** @brief 출력 핀 선언 하나입니다. `Name:type=HLSL 식`. 식의 `$Name` 은 입력 핀 또는 앞선 출력 핀, `%Name` 은 설정입니다. */
+        struct OutputInfo
+        {
+            string_view            _name;
+            string_view            _expression;
+            MaterialGraphValueType _type{ MaterialGraphValueType::Invalid };
+        };
+
+        /** @brief 설정 선언 하나입니다. `Name:type=기본값`. 잇지 못하는 값이고 노드 값(`_listValue`)에 적습니다. */
+        struct SettingInfo
+        {
+            string_view            _name;
+            string_view            _default;
+            MaterialGraphValueType _type{ MaterialGraphValueType::Invalid };
+        };
+
         static constexpr uint32 kMaxInput   = 24; ///< 출력 노드가 셰이딩 모델 12 종의 칸을 다 받는다(언리얼 머티리얼 출력 핀 수와 비슷하다)
         static constexpr uint32 kMaxOutput  = 6;
         static constexpr uint32 kMaxSetting = 6;
@@ -130,12 +130,12 @@ namespace sw
             SW_CHECK_INDEX( index, _inputCount );
             return _arrInput[index];
         }
-        [[nodiscard]] const MaterialGraphOutputInfo& getOutput( uint32 index ) const
+        [[nodiscard]] const OutputInfo& getOutput( uint32 index ) const
         {
             SW_CHECK_INDEX( index, _outputCount );
             return _arrOutput[index];
         }
-        [[nodiscard]] const MaterialGraphSettingInfo& getSetting( uint32 index ) const
+        [[nodiscard]] const SettingInfo& getSetting( uint32 index ) const
         {
             SW_CHECK_INDEX( index, _settingCount );
             return _arrSetting[index];
@@ -151,39 +151,27 @@ namespace sw
         /** @brief 입력 핀 번호입니다. 없으면 비어 있습니다. */
         [[nodiscard]] optional<uint32> findInputIndex( string_view name ) const;
         /** @brief 설정입니다. 없으면 nullptr 입니다. */
-        [[nodiscard]] const MaterialGraphSettingInfo* findSetting( string_view name ) const;
+        [[nodiscard]] const SettingInfo* findSetting( string_view name ) const;
         /** @brief 선언 글이 문법에 맞지 않으면 그 까닭입니다. 맞으면 nullptr 입니다(`MaterialGraphNodeRegistry::collectProblems`). */
         [[nodiscard]] const utf8* findProblem() const { return _pProblem; }
 
     private:
-        const utf8*              _pName;
-        const utf8*              _pCategory;
-        const utf8*              _pProblem;
-        string_view              _parameterHLSLType;
-        string_view              _include;
-        string_view              _source;
-        MaterialPropertyType     _parameterPropertyType;
-        MaterialGraphInputInfo   _arrInput[kMaxInput];
-        MaterialGraphOutputInfo  _arrOutput[kMaxOutput];
-        MaterialGraphSettingInfo _arrSetting[kMaxSetting];
-        uint32                   _inputCount;
-        uint32                   _outputCount;
-        uint32                   _settingCount;
-        MaterialGraphNodeRole    _role;
-        MaterialGraphNodeDomain  _domain;
-        Subscription             _registration; ///< 등록표에 오른 이 종류(거절이면 빈 구독). 맨 끝 멤버라 다른 칸보다 먼저 풀린다
-    };
-
-    /**
-     * @brief 정점 단계에서 구해 픽셀로 넘기는 그래프 입력 하나(보간 칸)입니다. 생성 글이 `context._user.<_name>` 을 읽는 그래프만 그 칸을 연다.
-     * @details 언리얼 머티리얼 컴파일러가 쓰인 입력만 보간 칸에 싣는 것과 같다. 새 정점 단계 입력은 `MaterialGraphNodeRegistry.cpp` 의 표 한 줄과 그 칸을 읽는 노드 한 줄(`MaterialGraphNodes.cpp`)이고, 셰이더는 고치지 않는다.
-     *          PassCB 값(`g_ViewPosition` · `g_SourceTexel`)은 모든 패스에 걸려 있어 여는 칸이 없고 노드 식이 바로 읽는다.
-     */
-    struct MaterialGraphVaryingInfo
-    {
-        string_view _name;             ///< `MaterialVaryings` 칸 이름(`_objectPosition`)
-        string_view _hlslType;         ///< 보간 한정자를 앞에 붙인 HLSL 형식(`nointerpolation float3`)
-        string_view _vertexExpression; ///< 정점 문맥 `context`(VertexContext)로 값을 구하는 HLSL 식
+        const utf8*             _pName;
+        const utf8*             _pCategory;
+        const utf8*             _pProblem;
+        string_view             _parameterHLSLType;
+        string_view             _include;
+        string_view             _source;
+        MaterialPropertyType    _parameterPropertyType;
+        MaterialGraphInputInfo  _arrInput[kMaxInput];
+        OutputInfo              _arrOutput[kMaxOutput];
+        SettingInfo             _arrSetting[kMaxSetting];
+        uint32                  _inputCount;
+        uint32                  _outputCount;
+        uint32                  _settingCount;
+        MaterialGraphNodeRole   _role;
+        MaterialGraphNodeDomain _domain;
+        Subscription            _registration; ///< 등록표에 오른 이 종류(거절이면 빈 구독). 맨 끝 멤버라 다른 칸보다 먼저 풀린다
     };
 
     /**
@@ -192,11 +180,23 @@ namespace sw
      */
     struct MaterialGraphNodeRegistry : public NamedEntryRegistry<MaterialGraphNodeType>
     {
+        /**
+         * @brief 정점 단계에서 구해 픽셀로 넘기는 그래프 입력 하나(보간 칸)입니다. 생성 글이 `context._user.<_name>` 을 읽는 그래프만 그 칸을 연다.
+         * @details 언리얼 머티리얼 컴파일러가 쓰인 입력만 보간 칸에 싣는 것과 같다. 새 정점 단계 입력은 `MaterialGraphNodeRegistry.cpp` 의 표 한 줄과 그 칸을 읽는 노드 한 줄(`MaterialGraphNodes.cpp`)이고, 셰이더는 고치지 않는다.
+         *          PassCB 값(`g_ViewPosition` · `g_SourceTexel`)은 모든 패스에 걸려 있어 여는 칸이 없고 노드 식이 바로 읽는다.
+         */
+        struct VaryingInfo
+        {
+            string_view _name;             ///< `MaterialVaryings` 칸 이름(`_objectPosition`)
+            string_view _hlslType;         ///< 보간 한정자를 앞에 붙인 HLSL 형식(`nointerpolation float3`)
+            string_view _vertexExpression; ///< 정점 문맥 `context`(VertexContext)로 값을 구하는 HLSL 식
+        };
+
         /** @brief 사용자 보간 칸 시맨틱 TEXCOORD8 ~ TEXCOORD14 의 수입니다(material_shader.hlsli). 정점 단계 입력 표가 이보다 길면 빌드가 멈춘다. */
         static constexpr uint32 kMaxVarying           = 7;
         static constexpr uint32 kFirstVaryingSemantic = 8;
         /** @brief 정점 단계 입력 표입니다. 생성물은 표 차례로 칸을 싣는다. */
-        [[nodiscard]] SW_DEV_TOOLS_API static span<const MaterialGraphVaryingInfo> getVaryingTable();
+        [[nodiscard]] SW_DEV_TOOLS_API static span<const VaryingInfo> getVaryingTable();
         /** @brief 등록 순서의 종류 목록을 @p outListType 에 담습니다(편집기 메뉴). */
         SW_DEV_TOOLS_API static void collectTypes( vector<const MaterialGraphNodeType*>& outListType );
         /** @brief 입력 핀 선언 한 줄(`Name:type`, `!` · `=기본`)을 읽습니다. 글 조각은 @p entry 를 가리킵니다. `Name:type` 꼴이 아니거나 형식을 모르면 false 입니다. */

@@ -59,9 +59,9 @@ namespace sw::editor
                     line._statSlot = EditorVisualizerStatSlot::DebugDraw;
                     outDrawList.addLine( line );
                 }
-                for ( const DebugText& text : args._pDebugDrawQueue->getVisibleTexts() )
+                for ( const DebugDrawQueueSubsystem::Text& text : args._pDebugDrawQueue->getVisibleTexts() )
                 {
-                    outDrawList._listText.push_back( EditorVisualizerText{ text._position, text._color, text._text, EditorVisualizerStatSlot::DebugDraw } );
+                    outDrawList._listText.push_back( EditorVisualizerDrawList::Text{ text._position, text._color, text._text, EditorVisualizerStatSlot::DebugDraw } );
                 }
             }
 

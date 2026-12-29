@@ -1,11 +1,10 @@
 #include "pch.h"
 
-#include "Editor/Panels/Asset/Animation/AnimationGraphParameterEditor.h"
-
 #include "Core/Base/Constants.h"
 #include "Core/String/FormatString.h"
 #include "Core/String/fixed_string.h"
 
+#include "Editor/Panels/Asset/Animation/AnimationGraphPanel.h"
 #include "Editor/Panels/Asset/Animation/Model/AnimationGraphEditModel.h"
 #include "Editor/Shell/GUI/EditorChrome.h"
 #include "Editor/Shell/Input/EditorAutomationInput.h"
@@ -42,7 +41,7 @@ namespace sw::editor
         };
     } // namespace
 
-    bool AnimationGraphParameterEditor::draw( AnimationGraphAsset& inoutGraph, const DocumentEditRecorder& recorder )
+    bool AnimationGraphPanel::ParameterEditor::draw( AnimationGraphAsset& inoutGraph, const DocumentEditRecorder& recorder )
     {
         bool bEdited = false;
         // 종류마다 더하기 단추 하나(유니티 Parameters 탭의 + 메뉴). 새 이름은 겹치지 않게 모델이 짓는다.
@@ -50,8 +49,8 @@ namespace sw::editor
         {
             fixed_string<constant::buffer::kMax32> label;
             formatstring( label, "Add %#", EnumNameCache::getEnumName( type ) );
-            const EditorButtonDesc addDesc{ EditorButtonType::SmallText, label.c_str() };
-            const bool             bAdd = type != AnimationParameterType::Float ? EditorWidgets::drawInlineButton( addDesc ) : EditorWidgets::drawButton( addDesc ); // 첫 단추는 새 줄에서 시작한다
+            const EditorWidgets::ButtonDesc addDesc{ EditorButtonType::SmallText, label.c_str() };
+            const bool                      bAdd = type != AnimationParameterType::Float ? EditorWidgets::drawInlineButton( addDesc ) : EditorWidgets::drawButton( addDesc ); // 첫 단추는 새 줄에서 시작한다
             if ( bAdd )
             {
                 AnimationGraphEditModel::addParameter( inoutGraph, recorder, type );
@@ -69,9 +68,9 @@ namespace sw::editor
         AnimationGraphEditModel::collectParameterUseCounts( inoutGraph, _useCount );
         if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##parameters",
                                                                               {
-                                                                                  EditorTableColumn::stretch( "Name", AnimationGraphParameterEditorInternal::kNameColumnWeight ),
+                                                                                  EditorWidgets::TableColumn::stretch( "Name", AnimationGraphParameterEditorInternal::kNameColumnWeight ),
                                                                                   {    "Type", ImGuiTableColumnFlags_WidthFixed},
-                                                                                  EditorTableColumn::stretch( "Default", AnimationGraphParameterEditorInternal::kDefaultColumnWeight ),
+                                                                                  EditorWidgets::TableColumn::stretch( "Default", AnimationGraphParameterEditorInternal::kDefaultColumnWeight ),
                                                                                   {    "Uses", ImGuiTableColumnFlags_WidthFixed},
                                                                                   {"##remove", ImGuiTableColumnFlags_WidthFixed},
         },
@@ -95,7 +94,7 @@ namespace sw::editor
                 EditorAutomationTags::recordFormat( "animationGraph.parameter.%#.name", static_cast<uint64>( index ) );
 
                 ImGui::TableNextColumn();
-                if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##type", EnumNameCache::getEnumName( entry._type ) ) )
+                if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##type", EnumNameCache::getEnumName( entry._type ) ) )
                 {
                     for ( const AnimationParameterType type : AnimationGraphParameterEditorInternal::kArrType )
                     {
@@ -155,7 +154,7 @@ namespace sw::editor
                 fixed_string<constant::buffer::kMax128> disabledReason;
                 if ( useCount > 0 ) // 쓰는 칸이 있을 때만 이유 글을 짓는다
                     formatstring( disabledReason, "Used by %# field(s). Pick another parameter there before removing this one.", useCount );
-                EditorButtonDesc removeDesc{ EditorButtonType::SmallText, "x" };
+                EditorWidgets::ButtonDesc removeDesc{ EditorButtonType::SmallText, "x" };
                 removeDesc._pTooltip        = "Remove this parameter";
                 removeDesc._pDisabledReason = useCount > 0 ? disabledReason.c_str() : nullptr;
                 if ( EditorWidgets::drawButton( removeDesc ) )
@@ -171,8 +170,8 @@ namespace sw::editor
         return bEdited;
     }
 
-    bool AnimationGraphParameterEditor::drawPicker( const utf8* pID, const utf8* pMark, const AnimationGraphAsset& graph, hashed_string& inoutName, const AnimationParameterType type,
-                                                    const AnimationParameterType otherType, const bool bAllowNone )
+    bool AnimationGraphPanel::ParameterEditor::drawPicker( const utf8* pID, const utf8* pMark, const AnimationGraphAsset& graph, hashed_string& inoutName, const AnimationParameterType type,
+                                                           const AnimationParameterType otherType, const bool bAllowNone )
     {
         const AnimationParameterEntry*          pCurrent  = graph.findParameter( inoutName );
         const bool                              bDeclared = pCurrent != nullptr && AnimationGraphParameterEditorInternal::isAcceptedType( pCurrent->_type, type, otherType );
@@ -184,7 +183,7 @@ namespace sw::editor
 
         bool bChanged = false;
         EditorWidth::fill().applyToNextItem();
-        const ScopedEditorMenu combo = EditorWidgets::beginCombo( pID, preview.c_str() );
+        const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( pID, preview.c_str() );
         EditorAutomationTags::record( pMark );
         if ( combo.isOpen() == false )
             return false;

@@ -48,7 +48,7 @@ namespace sw::editor
                 const optional<DiskPath> filePath   = prefabPath.has_value() ? editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( *prefabPath ) : nullopt;
                 if ( filePath.has_value() == false )
                     return; // 풀기 · 경로 풀기가 이유를 남겼다
-                const AssetWriteResult written = AssetWriter::replaceText( *filePath, AssetFileExpectation::existingText( expectedText ), text );
+                const AssetWriteResult written = AssetWriter::replaceText( *filePath, AssetWriter::FileExpectation::existingText( expectedText ), text );
                 if ( written == AssetWriteResult::Failed ) // 거절은 문이 이미 알렸다
                     SW_LOG_ERROR_ID( "EditorInspectorCommands.CouldNotWriteBack", "Could not write '%#' back", filePath->c_str() );
                 // 이 단계는 에셋 관리자가 있을 때만 기록된다(`applyToPrefab`) - 여기서는 필수다.

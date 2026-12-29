@@ -561,7 +561,7 @@ namespace sw
             static uint64 makeEngineTextureMask( const ShaderReflectionData& reflection )
             {
                 uint64 mask = 0;
-                for ( const ShaderReflectedBinding& binding : reflection._listResource )
+                for ( const ShaderReflectionData::ReflectedBinding& binding : reflection._listResource )
                 {
                     if ( binding._type != ShaderBindingType::Texture && binding._type != ShaderBindingType::Sampler )
                         continue;
@@ -1067,7 +1067,7 @@ namespace sw
         // include 검색 순서의 루트 도메인(소스 폴더 다음) — 콘텐츠 루트 기준 상대 경로라 워크트리의 같은 자리로 옮겨 읽는다.
         writer.key( ShaderPlanKey::kIncludeRoots );
         writer.beginArray();
-        for ( const ShaderIncludeRootDomain& rootDomain : resolver->getIncludeResolver().getRootDomains() )
+        for ( const ShaderIncludeResolver::RootDomain& rootDomain : resolver->getIncludeResolver().getRootDomains() )
         {
             string relative;
             if ( PathUtil::tryMakePathUnderRoot( contentRoot.str(), rootDomain._shadersFolder.str(), relative ) == false )
@@ -1201,7 +1201,7 @@ namespace sw
 
         // 같은 바이너리 이름에 다른 define 이 오면 한 파일을 두 변형이 덮어 틀린 셰이더가 조용히 실린다 — 쿠킹 실패로 세고 뒤 요청은 굽지 않는다.
         vector<uint8> listRejected( listRequest.size(), SW_FALSE );
-        for ( const ShaderBinaryNameCollision& collision : ShaderCooker::findBinaryNameCollisions( listRequest ) )
+        for ( const ShaderCooker::BinaryNameCollision& collision : ShaderCooker::findBinaryNameCollisions( listRequest ) )
         {
             ++state._summary._failedCount;
             listRejected[collision._secondIndex] = SW_TRUE;

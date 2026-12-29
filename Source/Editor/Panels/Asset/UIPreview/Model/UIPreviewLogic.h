@@ -113,19 +113,6 @@ namespace sw::editor
         float2 _anchorMax{};
     };
 
-    /**
-     * @brief 고른 위젯의 부모 패널이 읽는 슬롯 필드 그룹입니다(디자이너의 Slot 필드가 이것만 보여 준다 — UMG 디자이너가 부모 패널의 슬롯 타입만 보여 주는 것과 같다).
-     * @details 슬롯은 모든 패널의 필드를 한 구조체(`WidgetLayoutSlot`)에 모았으므로, 패널 종류마다 슬롯 타입을 두지 않고 "어느 그룹을 보이는지" 만 고른다.
-     */
-    struct UIPreviewSlotParams
-    {
-        bool _bPaddingAlignment{ false }; ///< 여백 · 가로/세로 정렬(캔버스 밖의 모든 패널)
-        bool _bBoxSize{ false };          ///< 크기 규칙 · 채우기 비율(상자 패널)
-        bool _bGrid{ false };             ///< 행 · 열 · 넓이(격자 패널)
-        bool _bCanvas{ false };           ///< 앵커 · 오프셋 · 자동 크기 · 커지는 쪽 · z 순서(캔버스 패널)
-        bool _bSizeOverride{ false };     ///< 크기 덮어쓰기 · 최소 · 최대(부모가 있으면 모두)
-    };
-
     /** @brief 위젯 트리 목록의 줄 하나입니다(문서 순서). */
     struct UIPreviewWidgetRow
     {
@@ -151,15 +138,6 @@ namespace sw::editor
         bool    _arrReleased[kButtonCount]{}; ///< 이번 프레임에 뗀 버튼
     };
 
-    /** @brief 입력 흉내 한 프레임에 트리로 보낼 것입니다(`UIPreviewPointerTracker::step` 의 결과). */
-    struct UIPreviewPointerPlan
-    {
-        vector<UIPointerEvent> _listEvent{};          ///< 차례대로 보낼 이벤트
-        bool                   _bMoved{ false };      ///< 포인터가 움직였다(탐색 방식을 끈다)
-        bool                   _bClearHover{ false }; ///< 이벤트를 보낸 뒤 호버를 비운다
-        bool                   _bMutates{ false };    ///< 위젯 값을 바꿀 수 있는 입력이다(누름 · 뗌 · 휠 — 저장을 막는다)
-    };
-
     /**
      * @class UIPreviewPointerTracker
      * @brief 입력 흉내의 포인터 판단입니다 — 에디터 포인터 한 프레임을 UI 포인터 이벤트로 옮깁니다(트리를 모른다).
@@ -169,10 +147,19 @@ namespace sw::editor
     class UIPreviewPointerTracker
     {
     public:
+        /** @brief 입력 흉내 한 프레임에 트리로 보낼 것입니다(`UIPreviewPointerTracker::step` 의 결과). */
+        struct Plan
+        {
+            vector<UIPointerEvent> _listEvent{};          ///< 차례대로 보낼 이벤트
+            bool                   _bMoved{ false };      ///< 포인터가 움직였다(탐색 방식을 끈다)
+            bool                   _bClearHover{ false }; ///< 이벤트를 보낸 뒤 호버를 비운다
+            bool                   _bMutates{ false };    ///< 위젯 값을 바꿀 수 있는 입력이다(누름 · 뗌 · 휠 — 저장을 막는다)
+        };
+
         UIPreviewPointerTracker();
 
         /** @brief 한 프레임의 입력을 받아 보낼 이벤트를 돌려줍니다. */
-        [[nodiscard]] UIPreviewPointerPlan step( const UIPreviewPointerInput& input );
+        [[nodiscard]] Plan step( const UIPreviewPointerInput& input );
         /** @brief 누름 · 안에 있음을 잊습니다(트리를 새로 지었거나 입력 흉내를 껐다). */
         void reset();
         /** @brief 포인터가 안에 있음만 잊습니다 — 다음 프레임이 Move 를 다시 보내 호버를 새 구조로 다시 잡습니다(위젯이 붙거나 떨어졌다). */
@@ -192,6 +179,19 @@ namespace sw::editor
      */
     struct UIPreviewLogic
     {
+        /**
+         * @brief 고른 위젯의 부모 패널이 읽는 슬롯 필드 그룹입니다(디자이너의 Slot 필드가 이것만 보여 준다 — UMG 디자이너가 부모 패널의 슬롯 타입만 보여 주는 것과 같다).
+         * @details 슬롯은 모든 패널의 필드를 한 구조체(`WidgetLayoutSlot`)에 모았으므로, 패널 종류마다 슬롯 타입을 두지 않고 "어느 그룹을 보이는지" 만 고른다.
+         */
+        struct SlotParams
+        {
+            bool _bPaddingAlignment{ false }; ///< 여백 · 가로/세로 정렬(캔버스 밖의 모든 패널)
+            bool _bBoxSize{ false };          ///< 크기 규칙 · 채우기 비율(상자 패널)
+            bool _bGrid{ false };             ///< 행 · 열 · 넓이(격자 패널)
+            bool _bCanvas{ false };           ///< 앵커 · 오프셋 · 자동 크기 · 커지는 쪽 · z 순서(캔버스 패널)
+            bool _bSizeOverride{ false };     ///< 크기 덮어쓰기 · 최소 · 최대(부모가 있으면 모두)
+        };
+
         /**
          * @brief 견본 @p resolution 을 게임과 같은 배율 규칙(@p uiScaleSettings)으로 UI 뷰포트로 만듭니다 — 사용자 배율 @p userScale 을 곱하고 각 변을 물리 크기의
          *        @p safeZoneRatio 만큼 안쪽으로(안전 영역 보기). 견본은 엔진 표(`UIResolutionPresetTable`)의 한 줄입니다.
@@ -285,7 +285,7 @@ namespace sw::editor
         /** @brief 위젯의 슬롯을 손잡이로 고칠 수 있으면 true 입니다 — 부모가 캔버스 패널(앵커와 오프셋)일 때입니다. */
         static bool canEditSlotByHandle( const Widget& widget );
         /** @brief 위젯 @p widget 의 부모 패널 종류로 Slot 필드에 보일 필드 그룹을 고릅니다. 부모가 없으면(루트) 모두 false 입니다. */
-        static UIPreviewSlotParams findSlotProperties( const Widget& widget );
+        static SlotParams findSlotProperties( const Widget& widget );
         /**
          * @brief 손잡이 @p handle 을 UI 단위 @p deltaUI 만큼 끈 결과를 슬롯에 적용합니다. 가운데는 두 오프셋을 함께, 변은 그 변의 오프셋만 옮깁니다(자동 크기이면 오른쪽 · 아래 오프셋은 쓰이지 않아 옮기지 않는다).
          * @return 슬롯이 바뀌었으면 true 입니다.

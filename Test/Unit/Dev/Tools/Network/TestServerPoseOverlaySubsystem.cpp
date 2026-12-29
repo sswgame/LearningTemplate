@@ -16,9 +16,9 @@ namespace sw
     /** @struct ServerPoseOverlaySubsystemTestAccess @brief `ServerPoseOverlaySubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct ServerPoseOverlaySubsystemTestAccess
     {
-        static void parsePoses( string_view text, vector<AuthorityPose>& outListPose ) { ServerPoseOverlaySubsystem::parsePoses( text, outListPose ); }
-        static void sortByName( vector<AuthorityPose>& inoutListPose ) { ServerPoseOverlaySubsystem::sortByName( inoutListPose ); }
-        static void computeDeltas( const vector<AuthorityPose>& listLocal, const vector<AuthorityPose>& listServer, vector<AuthorityDelta>& outListDelta ) { ServerPoseOverlaySubsystem::computeDeltas( listLocal, listServer, outListDelta ); }
+        static void parsePoses( string_view text, vector<ServerPoseOverlaySubsystem::AuthorityPose>& outListPose ) { ServerPoseOverlaySubsystem::parsePoses( text, outListPose ); }
+        static void sortByName( vector<ServerPoseOverlaySubsystem::AuthorityPose>& inoutListPose ) { ServerPoseOverlaySubsystem::sortByName( inoutListPose ); }
+        static void computeDeltas( const vector<ServerPoseOverlaySubsystem::AuthorityPose>& listLocal, const vector<ServerPoseOverlaySubsystem::AuthorityPose>& listServer, vector<AuthorityDelta>& outListDelta ) { ServerPoseOverlaySubsystem::computeDeltas( listLocal, listServer, outListDelta ); }
         static void writeReport( const vector<AuthorityDelta>& listDelta, string& outText ) { ServerPoseOverlaySubsystem::writeReport( listDelta, outText ); }
     };
 } // namespace sw
@@ -31,9 +31,9 @@ namespace
 {
     struct ServerPoseOverlayTestUtil
     {
-        static AuthorityPose makePose( string_view name, const float3& position )
+        static ServerPoseOverlaySubsystem::AuthorityPose makePose( string_view name, const float3& position )
         {
-            AuthorityPose pose;
+            ServerPoseOverlaySubsystem::AuthorityPose pose;
             pose._name     = string( name );
             pose._position = AbsolutePosition{ position };
             return pose;
@@ -44,9 +44,9 @@ namespace
 /** @brief [ServerPoseOverlaySubsystemTest] 쓴 글을 되읽으면 이름(공백 포함) · 위치 · 회전 · 상자가 그대로고, 없는 묶음은 없는 채다 */
 SW_TEST_CASE( ServerPoseOverlaySubsystemTest, WrittenPosesReadBack )
 {
-    vector<AuthorityPose> listPose;
+    vector<ServerPoseOverlaySubsystem::AuthorityPose> listPose;
     listPose.push_back( ServerPoseOverlayTestUtil::makePose( "Plain", float3{ 1.0f, -2.0f, 3.5f } ) );
-    AuthorityPose full = ServerPoseOverlayTestUtil::makePose( "Guard Tower 2", float3{ 4.0f, 5.0f, 6.0f } );
+    ServerPoseOverlaySubsystem::AuthorityPose full = ServerPoseOverlayTestUtil::makePose( "Guard Tower 2", float3{ 4.0f, 5.0f, 6.0f } );
     full._bHasRotation = true;
     full._rotation     = float4{ 0.0f, 0.5f, 0.0f, 0.25f };
     full._bHasBox      = true;
@@ -58,7 +58,7 @@ SW_TEST_CASE( ServerPoseOverlaySubsystemTest, WrittenPosesReadBack )
 
     string text;
     ServerPoseOverlaySubsystem::writePoses( listPose, text );
-    vector<AuthorityPose> listRead;
+    vector<ServerPoseOverlaySubsystem::AuthorityPose> listRead;
     ServerPoseOverlaySubsystemTestAccess::parsePoses( text, listRead );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listRead.size() );
     SW_EXPECT_EQUAL( string( "Plain" ), listRead[0]._name );
@@ -78,8 +78,8 @@ SW_TEST_CASE( ServerPoseOverlaySubsystemTest, WrittenPosesReadBack )
 /** @brief [ServerPoseOverlaySubsystemTest] 위치 셋이 없거나 이름이 없는 줄 · 빈 줄은 건너뛰고 나머지는 읽는다 */
 SW_TEST_CASE( ServerPoseOverlaySubsystemTest, BrokenLinesAreSkipped )
 {
-    vector<AuthorityPose> listRead;
-    listRead.push_back( AuthorityPose{} ); // 지난 값은 비운다
+    vector<ServerPoseOverlaySubsystem::AuthorityPose> listRead;
+    listRead.push_back( ServerPoseOverlaySubsystem::AuthorityPose{} ); // 지난 값은 비운다
     ServerPoseOverlaySubsystemTestAccess::parsePoses( "Crate 1 2\n\n1 2 3\nBarrel 7 8 9\r\nDoor x 2 3\n", listRead );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listRead.size() );
     SW_EXPECT_EQUAL( string( "Barrel" ), listRead[0]._name );
@@ -89,13 +89,13 @@ SW_TEST_CASE( ServerPoseOverlaySubsystemTest, BrokenLinesAreSkipped )
 /** @brief [ServerPoseOverlaySubsystemTest] 차이는 이름이 같은 쌍만, 거리가 큰 순서이고, 회전 · 상자 차이는 두 쪽에 다 있을 때만 잰다 */
 SW_TEST_CASE( ServerPoseOverlaySubsystemTest, DeltasPairByNameFarthestFirst )
 {
-    vector<AuthorityPose> listLocal;
+    vector<ServerPoseOverlaySubsystem::AuthorityPose> listLocal;
     listLocal.push_back( ServerPoseOverlayTestUtil::makePose( "Near", float3{} ) );
     listLocal.push_back( ServerPoseOverlayTestUtil::makePose( "Far", float3{} ) );
     listLocal.push_back( ServerPoseOverlayTestUtil::makePose( "OnlyLocal", float3{} ) );
     listLocal[1]._bHasRotation = true; // 단위 회전
 
-    vector<AuthorityPose> listServer;
+    vector<ServerPoseOverlaySubsystem::AuthorityPose> listServer;
     listServer.push_back( ServerPoseOverlayTestUtil::makePose( "Near", float3{ 1.0f, 0.0f, 0.0f } ) );
     listServer.push_back( ServerPoseOverlayTestUtil::makePose( "Far", float3{ 0.0f, 3.0f, 4.0f } ) );
     listServer.push_back( ServerPoseOverlayTestUtil::makePose( "OnlyServer", float3{} ) );
@@ -134,7 +134,7 @@ SW_TEST_CASE( ServerPoseOverlaySubsystemTest, CollectsNamedTransformsInNameOrder
     (void)manager.createGameObject( hashed_string( "Logic" ) ); // 트랜스폼이 없다
     manager.beginPlay();
 
-    vector<AuthorityPose> listPose;
+    vector<ServerPoseOverlaySubsystem::AuthorityPose> listPose;
     ServerPoseOverlaySubsystem::collectPoses( manager, listPose );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listPose.size() );
     SW_EXPECT_EQUAL( string( "Alpha" ), listPose[0]._name );

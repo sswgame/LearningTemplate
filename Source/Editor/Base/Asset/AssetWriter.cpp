@@ -182,7 +182,7 @@ namespace sw::editor
         return findDiskChange( path ).has_value();
     }
 
-    AssetWriteResult AssetWriter::replaceText( const DiskPath& path, const AssetFileExpectation& expected, string_view text )
+    AssetWriteResult AssetWriter::replaceText( const DiskPath& path, const FileExpectation& expected, string_view text )
     {
         const bool bExists = FileUtil::isRegularFile( path );
         if ( bExists != expected.isFileRequired() )

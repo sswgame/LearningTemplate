@@ -95,7 +95,7 @@ namespace sw::editor
             return EditorAssetFileCommands::collectFolderMoves( sourceAbs, folderAbs );
         const AbsolutePath destinationAbs = folderAbs.join( PathUtil::getFileNamePart( sourceAbs.str() ) );
         if ( destinationAbs.isSamePath( sourceAbs ) )
-            return unexpected( Error{ ErrorType::InvalidArgument, "it is already in that folder", PathUtil::getFileNamePart( sourceAbs.str() ) } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "it is already in that folder", PathUtil::getFileNamePart( sourceAbs.str() ) } );
         return vector<EditorAssetMove>{
             EditorAssetMove{ sourceAbs, destinationAbs }
         };

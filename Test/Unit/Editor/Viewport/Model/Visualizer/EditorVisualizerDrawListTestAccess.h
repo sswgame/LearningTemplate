@@ -16,6 +16,6 @@ namespace sw::editor
     struct EditorVisualizerDrawListTestAccess
     {
         static void clear( EditorVisualizerDrawList& self ) { self.clear(); }
-        static void gatherOne( EditorVisualizerDrawList& self, uint32 slot, EditorVisualizerRetainedShapes::GatherFunction pGather, const EditorViewportVisualizerArgs& args ) { self.gatherOne( slot, pGather, args ); }
+        static void gatherOne( EditorVisualizerDrawList& self, uint32 slot, EditorVisualizerDrawList::RetainedShapes::GatherFunction pGather, const EditorViewportVisualizerArgs& args ) { self.gatherOne( slot, pGather, args ); }
     };
 } // namespace sw::editor

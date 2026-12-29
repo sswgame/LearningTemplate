@@ -210,9 +210,9 @@ namespace sw::editor
     {
         struct VrmAvatarDefInternal
         {
-            /** @brief 0.x 바인드에 가중치를 적지 않았을 때입니다(UniVRM, 0..100 단위). 1.0 은 `VrmExpressionBind::_weight` 의 초기값(1)이다. */
+            /** @brief 0.x 바인드에 가중치를 적지 않았을 때입니다(UniVRM, 0..100 단위). 1.0 은 `VrmAvatarDef::Expression::Bind::_weight` 의 초기값(1)이다. */
             static constexpr float32 kVrm0FullWeight = 100.0f;
-            /** @brief 0.x 본 그룹에 적지 않았을 때의 끌림 · 충돌 반지름입니다(UniVRM). 나머지와 1.0 은 `VrmSpringJoint` 의 초기값이다. */
+            /** @brief 0.x 본 그룹에 적지 않았을 때의 끌림 · 충돌 반지름입니다(UniVRM). 나머지와 1.0 은 `VrmAvatarDef::Spring::Joint` 의 초기값이다. */
             static constexpr float32 kVrm0DragForce = 0.4f;
             static constexpr float32 kVrm0HitRadius = 0.02f;
 
@@ -262,7 +262,7 @@ namespace sw::editor
                                                               "blink", "blinkLeft", "blinkRight", "lookUp", "lookDown", "lookLeft", "lookRight", "neutral" };
 
             /** @brief 오류를 짓습니다 — 대상은 `<context>: <what> <value>`(빈 칸은 뺀다). 문장은 리터럴이고 어느 원소 · 값인지는 대상에 둔다. */
-            [[nodiscard]] static Error makeError( ErrorType type, const utf8* pMessage, string_view context, string_view what = {}, string_view value = {} )
+            [[nodiscard]] static Error makeError( Error::Type type, const utf8* pMessage, string_view context, string_view what = {}, string_view value = {} )
             {
                 Error error{ type, pMessage, context };
                 if ( what.empty() == false )
@@ -282,12 +282,12 @@ namespace sw::editor
             {
                 const optional<uint32> index = value.read<uint32>();
                 if ( index.has_value() == false || *index >= count )
-                    return unexpected( makeError( ErrorType::NotFound, pReason, context, what, value.describe() ) );
+                    return unexpected( makeError( Error::Type::NotFound, pReason, context, what, value.describe() ) );
                 return *index;
             }
 
             /** @brief 노드 번호를 본 이름으로 풉니다. 번호가 아니거나 범위 밖이면 그 이유입니다. */
-            [[nodiscard]] static expected<string> resolveNode( const VrmGltfNames& names, const JSONValue& value, string_view context )
+            [[nodiscard]] static expected<string> resolveNode( const VrmAvatarDef::GltfNames& names, const JSONValue& value, string_view context )
             {
                 return readIndex( value, names._listNodeName.size(), context, "node", "is not a node of the model" ).transform( [&]( uint32 node )
                 { return names._listNodeName[node]; } );
@@ -305,10 +305,10 @@ namespace sw::editor
             }
 
             /** @brief 메시 번호 · 타깃 번호를 모프 타깃 이름으로 풉니다. 번호가 아니거나 범위 밖이면 그 이유입니다. */
-            [[nodiscard]] static expected<string> resolveMorphTarget( const VrmGltfNames& names, uint32 mesh, const JSONValue& indexValue, string_view context )
+            [[nodiscard]] static expected<string> resolveMorphTarget( const VrmAvatarDef::GltfNames& names, uint32 mesh, const JSONValue& indexValue, string_view context )
             {
                 if ( mesh >= names._listMeshMorphName.size() )
-                    return unexpected( makeError( ErrorType::NotFound, "is not a mesh of the model", context, "mesh", to_string( mesh ) ) );
+                    return unexpected( makeError( Error::Type::NotFound, "is not a mesh of the model", context, "mesh", to_string( mesh ) ) );
                 const vector<string>&                    listMorph = names._listMeshMorphName[mesh];
                 StringBuilder<constant::buffer::kMax256> whatBuilder;
                 whatBuilder.appendFormat( "mesh %# morph target", mesh );
@@ -353,7 +353,7 @@ namespace sw::editor
             }
 
             /** @brief @p root 와 그 자손을 깊이 우선 순서로 모읍니다(0.x 스프링 루트 아래 흔들리는 본들). 순환은 노드 수에서 끊습니다. */
-            static void collectDescendants( const VrmGltfNames& names, uint32 root, vector<uint32>& outListNode )
+            static void collectDescendants( const VrmAvatarDef::GltfNames& names, uint32 root, vector<uint32>& outListNode )
             {
                 outListNode.clear();
                 vector<uint32> listStack{ root };
@@ -374,7 +374,7 @@ namespace sw::editor
             }
 
             /** @brief 0.x 의 humanoid 를 읽습니다. */
-            [[nodiscard]] static expected<void> readVrm0Humanoid( const JSONValue& humanoid, const VrmGltfNames& names, VrmAvatarDef& inoutDef, vector<string>* pOutListIgnored )
+            [[nodiscard]] static expected<void> readVrm0Humanoid( const JSONValue& humanoid, const VrmAvatarDef::GltfNames& names, VrmAvatarDef& inoutDef, vector<string>* pOutListIgnored )
             {
                 // 유니티 Mecanim 근육 값(armStretch 등)은 엔진에 대응이 없어 옮기지 않는다.
                 VrmKeysOnlyParams humanoidKeys;
@@ -402,13 +402,13 @@ namespace sw::editor
                         }
                     }
                     if ( VectorUtil::contains( kArrHumanBone, humanBone ) == false )
-                        return unexpected( makeError( ErrorType::InvalidArgument, "unknown human bone", "VRM 0.x humanoid", humanBone ) );
+                        return unexpected( makeError( Error::Type::InvalidArgument, "unknown human bone", "VRM 0.x humanoid", humanBone ) );
                     fixed_string<constant::buffer::kMax256> boneContext;
                     formatstring( boneContext, "VRM 0.x humanoid bone '%#'", humanBone );
                     const expected<string> node = resolveNode( names, entry.get( "node" ), boneContext.view() );
                     if ( node.has_value() == false )
                         return unexpected( node.error() );
-                    VrmHumanBone bone;
+                    VrmAvatarDef::HumanBone bone;
                     bone._humanBone = humanBone;
                     bone._bone      = *node;
                     inoutDef._listHumanBone.push_back( std::move( bone ) );
@@ -417,7 +417,7 @@ namespace sw::editor
             }
 
             /** @brief 0.x 의 blendShapeMaster 를 읽습니다. */
-            [[nodiscard]] static expected<void> readVrm0Expressions( const JSONValue& master, const VrmGltfNames& names, VrmAvatarDef& inoutDef, vector<string>* pOutListIgnored )
+            [[nodiscard]] static expected<void> readVrm0Expressions( const JSONValue& master, const VrmAvatarDef::GltfNames& names, VrmAvatarDef& inoutDef, vector<string>* pOutListIgnored )
             {
                 VrmKeysOnlyParams masterKeys;
                 expected<void>    masterRead = ModelImportJSON::overlayExternal( master, "VRM.blendShapeMaster", "VRM 0.x blendShapeMaster", masterKeys, pOutListIgnored, { "blendShapeGroups" } );
@@ -432,7 +432,7 @@ namespace sw::editor
                                                                                             { "binds", "materialValues" } );
                     if ( groupRead.has_value() == false )
                         return groupRead;
-                    VrmExpression expression;
+                    VrmAvatarDef::Expression expression;
                     expression._name         = groupParams._name;
                     expression._bBinary      = groupParams._bIsBinary ? SW_TRUE : SW_FALSE;
                     const string& presetName = groupParams._presetName;
@@ -453,7 +453,7 @@ namespace sw::editor
                         {
                             fixed_string<constant::buffer::kMax256> unknownContext;
                             formatstring( unknownContext, "VRM 0.x blend shape group '%#'", expression._name );
-                            return unexpected( makeError( ErrorType::InvalidArgument, "unknown presetName", unknownContext.view(), presetName ) );
+                            return unexpected( makeError( Error::Type::InvalidArgument, "unknown presetName", unknownContext.view(), presetName ) );
                         }
                     }
                     fixed_string<constant::buffer::kMax256> groupContext;
@@ -474,7 +474,7 @@ namespace sw::editor
                         const expected<string> morphTarget = resolveMorphTarget( names, *mesh, bindValue.get( "index" ), groupContext );
                         if ( morphTarget.has_value() == false )
                             return unexpected( morphTarget.error() );
-                        VrmExpressionBind bind;
+                        VrmAvatarDef::Expression::Bind bind;
                         bind._morphTarget = *morphTarget;
                         bind._weight      = weightParams._weight / constant::ratio::kPercent<float32>; // 0.x 는 0..100
                         expression._listBind.push_back( std::move( bind ) );
@@ -487,7 +487,7 @@ namespace sw::editor
             }
 
             /** @brief 0.x 의 secondaryAnimation 을 읽습니다. 루트 본마다 사슬 하나입니다. */
-            [[nodiscard]] static expected<void> readVrm0Springs( const JSONValue& secondary, const VrmGltfNames& names, VrmAvatarDef& inoutDef, vector<string>* pOutListIgnored )
+            [[nodiscard]] static expected<void> readVrm0Springs( const JSONValue& secondary, const VrmAvatarDef::GltfNames& names, VrmAvatarDef& inoutDef, vector<string>* pOutListIgnored )
             {
                 VrmKeysOnlyParams secondaryKeys;
                 expected<void>    secondaryRead =
@@ -508,7 +508,7 @@ namespace sw::editor
                     const expected<string> bone = resolveNode( names, group.get( "node" ), colliderContext );
                     if ( bone.has_value() == false )
                         return unexpected( bone.error() );
-                    VrmSpringColliderGroup                   colliderGroup;
+                    VrmAvatarDef::SpringColliderGroup        colliderGroup;
                     StringBuilder<constant::buffer::kMax256> nameBuilder;
                     nameBuilder.appendFormat( "colliderGroup%#", static_cast<uint64>( groupIndex ) );
                     colliderGroup._name               = nameBuilder.toString();
@@ -519,7 +519,7 @@ namespace sw::editor
                         const expected<void> read = ModelImportJSON::overlayExternal( listColliderValue.at( colliderIndex ), "VRM.secondaryAnimation.colliderGroups.colliders", colliderContext, sphere, pOutListIgnored );
                         if ( read.has_value() == false )
                             return read;
-                        VrmSpringCollider collider;
+                        VrmAvatarDef::SpringCollider collider;
                         collider._bone   = *bone;
                         collider._radius = sphere._radius;
                         collider._offset = convertVrm0Vector( sphere._offset );
@@ -538,9 +538,9 @@ namespace sw::editor
                     StringBuilder<constant::buffer::kMax256> contextBuilder;
                     contextBuilder.appendFormat( "VRM 0.x bone group %#", static_cast<uint64>( groupIndex ) );
                     const string context = contextBuilder.toString();
-                    // 키가 없으면 UniVRM 의 기본값이다. 끌림 · 충돌 반지름만 1.0 의 초기값(`VrmSpringJoint`)과 다르다. 중력 방향은 원본 공간에서 읽고 옮긴다.
-                    VrmSpringJoint      jointValue;
-                    Vrm0BoneGroupParams groupParams;
+                    // 키가 없으면 UniVRM 의 기본값이다. 끌림 · 충돌 반지름만 1.0 의 초기값(`VrmAvatarDef::Spring::Joint`)과 다르다. 중력 방향은 원본 공간에서 읽고 옮긴다.
+                    VrmAvatarDef::Spring::Joint jointValue;
+                    Vrm0BoneGroupParams         groupParams;
                     groupParams._stiffness        = jointValue._stiffness;
                     groupParams._gravityPower     = jointValue._gravityPower;
                     groupParams._gravityDirection = convertVrm0Vector( jointValue._gravityDirection );
@@ -560,7 +560,7 @@ namespace sw::editor
                     bool            bCenterInvalid = false;
                     const bool      bHasCenter     = isNodeReference( center, bCenterInvalid );
                     if ( bCenterInvalid )
-                        return unexpected( makeError( ErrorType::InvalidArgument, "the center is not a node number", context, "center", center.describe() ) );
+                        return unexpected( makeError( Error::Type::InvalidArgument, "the center is not a node number", context, "center", center.describe() ) );
                     if ( bHasCenter )
                     {
                         fixed_string<constant::buffer::kMax256> centerContext;
@@ -589,7 +589,7 @@ namespace sw::editor
                         const expected<uint32> rootNode = readIndex( listRoot.at( rootIndex ), names._listNodeName.size(), boneContext, "node", "is not a node of the model" );
                         if ( rootNode.has_value() == false )
                             return unexpected( rootNode.error() );
-                        VrmSpring spring;
+                        VrmAvatarDef::Spring spring;
                         spring._name = comment;
                         if ( spring._name.empty() )
                         {
@@ -604,8 +604,8 @@ namespace sw::editor
                         collectDescendants( names, *rootNode, listChain );
                         for ( const uint32 node : listChain )
                         {
-                            VrmSpringJoint joint = jointValue;
-                            joint._bone          = names._listNodeName[node];
+                            VrmAvatarDef::Spring::Joint joint = jointValue;
+                            joint._bone                       = names._listNodeName[node];
                             spring._listJoint.push_back( std::move( joint ) );
                         }
                         inoutDef._listSpring.push_back( std::move( spring ) );
@@ -615,7 +615,7 @@ namespace sw::editor
             }
 
             /** @brief 0.x 의 firstPerson 을 읽습니다. 본이 없으면(-1) humanoid head 입니다. */
-            [[nodiscard]] static expected<void> readVrm0FirstPerson( const JSONValue& firstPerson, const VrmGltfNames& names, VrmAvatarDef& inoutDef, vector<string>* pOutListIgnored )
+            [[nodiscard]] static expected<void> readVrm0FirstPerson( const JSONValue& firstPerson, const VrmAvatarDef::GltfNames& names, VrmAvatarDef& inoutDef, vector<string>* pOutListIgnored )
             {
                 Vrm0FirstPersonParams firstPersonParams;
                 expected<void>        firstPersonRead =
@@ -627,7 +627,7 @@ namespace sw::editor
                 bool            bBoneInvalid = false;
                 const bool      bHasBone     = isNodeReference( bone, bBoneInvalid );
                 if ( bBoneInvalid )
-                    return unexpected( makeError( ErrorType::InvalidArgument, "firstPersonBone is not a node number", "VRM 0.x firstPersonBone", {}, bone.describe() ) );
+                    return unexpected( makeError( Error::Type::InvalidArgument, "firstPersonBone is not a node number", "VRM 0.x firstPersonBone", {}, bone.describe() ) );
                 if ( bHasBone )
                 {
                     const expected<string> node = resolveNode( names, bone, "VRM 0.x firstPersonBone" );
@@ -649,14 +649,14 @@ namespace sw::editor
                         ModelImportJSON::overlayExternal( annotation, "VRM.firstPerson.meshAnnotations", "VRM 0.x meshAnnotations", annotationParams, pOutListIgnored, { "mesh" } );
                     if ( annotationRead.has_value() == false )
                         return annotationRead;
-                    VrmFirstPersonMesh     mesh;
-                    const expected<uint32> meshIndex = readIndex( annotation.get( "mesh" ), names._listMeshName.size(), "VRM 0.x meshAnnotations", "mesh", "is not a mesh of the model" );
+                    VrmAvatarDef::FirstPersonMesh mesh;
+                    const expected<uint32>        meshIndex = readIndex( annotation.get( "mesh" ), names._listMeshName.size(), "VRM 0.x meshAnnotations", "mesh", "is not a mesh of the model" );
                     if ( meshIndex.has_value() == false )
                         return unexpected( meshIndex.error() );
                     mesh._mesh         = names._listMeshName[*meshIndex];
                     const string& flag = annotationParams._firstPersonFlag;
                     if ( parseFirstPersonMode( flag, mesh._mode ) == false )
-                        return unexpected( makeError( ErrorType::InvalidArgument, "unknown firstPersonFlag", "VRM 0.x meshAnnotations", flag ) );
+                        return unexpected( makeError( Error::Type::InvalidArgument, "unknown firstPersonFlag", "VRM 0.x meshAnnotations", flag ) );
                     inoutDef._listFirstPersonMesh.push_back( std::move( mesh ) );
                 }
                 if ( firstPerson.has( "lookAtTypeName" ) )
@@ -665,7 +665,7 @@ namespace sw::editor
             }
 
             /** @brief 1.0 표정 하나를 읽습니다. */
-            [[nodiscard]] static expected<void> readVrm1Expression( const JSONValue& value, const string& name, bool bPreset, const VrmGltfNames& names, VrmAvatarDef& inoutDef,
+            [[nodiscard]] static expected<void> readVrm1Expression( const JSONValue& value, const string& name, bool bPreset, const VrmAvatarDef::GltfNames& names, VrmAvatarDef& inoutDef,
                                                                     vector<string>* pOutListIgnored )
             {
                 StringBuilder<constant::buffer::kMax256> expressionKey;
@@ -678,7 +678,7 @@ namespace sw::editor
                                                       { "morphTargetBinds", "materialColorBinds", "textureTransformBinds", "overrideBlink", "overrideLookAt", "overrideMouth" } );
                 if ( expressionRead.has_value() == false )
                     return expressionRead;
-                VrmExpression expression;
+                VrmAvatarDef::Expression expression;
                 expression._name      = name;
                 expression._bPreset   = bPreset ? SW_TRUE : SW_FALSE;
                 expression._bBinary   = expressionParams._bIsBinary ? SW_TRUE : SW_FALSE;
@@ -686,16 +686,16 @@ namespace sw::editor
                                         parseOverride( value.get( "overrideLookAt" ), expression._overrideLookAt ) &&
                                         parseOverride( value.get( "overrideMouth" ), expression._overrideMouth );
                 if ( bOverrides == false )
-                    return unexpected( makeError( ErrorType::InvalidArgument, "override must be none, block or blend", context ) );
+                    return unexpected( makeError( Error::Type::InvalidArgument, "override must be none, block or blend", context ) );
                 const JSONValue listBind = value.get( "morphTargetBinds" );
                 for ( size_t index = 0; index < listBind.size(); ++index )
                 {
                     const JSONValue                          bindValue = listBind.at( index );
                     StringBuilder<constant::buffer::kMax256> bindContext;
                     bindContext.appendFormat( "VRMC_vrm.expressions.%#.morphTargetBinds", name );
-                    // 적지 않은 가중치는 `VrmExpressionBind::_weight` 의 초기값(1.0 명세의 기본값)이다.
+                    // 적지 않은 가중치는 `VrmAvatarDef::Expression::Bind::_weight` 의 초기값(1.0 명세의 기본값)이다.
                     VrmBindParams weightParams;
-                    weightParams._weight    = VrmExpressionBind{}._weight;
+                    weightParams._weight    = VrmAvatarDef::Expression::Bind{}._weight;
                     expected<void> bindRead = ModelImportJSON::overlayExternal( bindValue, bindContext.view(), context.view(), weightParams, pOutListIgnored, { "node", "index" } );
                     if ( bindRead.has_value() == false )
                         return bindRead;
@@ -704,13 +704,13 @@ namespace sw::editor
                         return unexpected( node.error() );
                     const int64 mesh = names._listNodeMesh[*node];
                     if ( mesh < 0 )
-                        return unexpected( makeError( ErrorType::InvalidArgument, "the node has no mesh", context, "node", to_string( *node ) ) );
+                        return unexpected( makeError( Error::Type::InvalidArgument, "the node has no mesh", context, "node", to_string( *node ) ) );
                     StringBuilder<constant::buffer::kMax256> textBuilder;
                     textBuilder.appendFormat( "%# node %#", context, *node );
                     const expected<string> morphTarget = resolveMorphTarget( names, static_cast<uint32>( mesh ), bindValue.get( "index" ), textBuilder.view() );
                     if ( morphTarget.has_value() == false )
                         return unexpected( morphTarget.error() );
-                    VrmExpressionBind bind;
+                    VrmAvatarDef::Expression::Bind bind;
                     bind._morphTarget = *morphTarget;
                     bind._weight      = weightParams._weight;
                     expression._listBind.push_back( std::move( bind ) );
@@ -724,7 +724,7 @@ namespace sw::editor
             }
 
             /** @brief 1.0 VRMC_springBone 의 콜라이더(구 · 캡슐)를 읽습니다. */
-            [[nodiscard]] static expected<void> readVrm1Colliders( const JSONValue& springBone, const VrmGltfNames& names, VrmAvatarDef& inoutDef, vector<string>* pOutListIgnored )
+            [[nodiscard]] static expected<void> readVrm1Colliders( const JSONValue& springBone, const VrmAvatarDef::GltfNames& names, VrmAvatarDef& inoutDef, vector<string>* pOutListIgnored )
             {
                 const JSONValue listCollider = springBone.get( "colliders" );
                 for ( size_t index = 0; index < listCollider.size(); ++index )
@@ -744,7 +744,7 @@ namespace sw::editor
                     const expected<string> node = resolveNode( names, colliderValue.get( "node" ), colliderContext );
                     if ( node.has_value() == false )
                         return unexpected( node.error() );
-                    VrmSpringCollider collider;
+                    VrmAvatarDef::SpringCollider collider;
                     collider._bone          = *node;
                     const JSONValue sphere  = shape.get( "sphere" );
                     const JSONValue capsule = shape.get( "capsule" );
@@ -771,7 +771,7 @@ namespace sw::editor
                     }
                     else
                     {
-                        return unexpected( makeError( ErrorType::InvalidArgument, "the collider has neither a sphere nor a capsule shape", colliderContext ) );
+                        return unexpected( makeError( Error::Type::InvalidArgument, "the collider has neither a sphere nor a capsule shape", colliderContext ) );
                     }
                     inoutDef._listCollider.push_back( std::move( collider ) );
                 }
@@ -790,7 +790,7 @@ namespace sw::editor
                         ModelImportJSON::overlayExternal( groupValue, "VRMC_springBone.colliderGroups", "VRM 1.0 collider group", groupParams, pOutListIgnored, { "colliders" } );
                     if ( groupRead.has_value() == false )
                         return groupRead;
-                    VrmSpringColliderGroup group;
+                    VrmAvatarDef::SpringColliderGroup group;
                     group._name                     = groupParams._name;
                     const JSONValue listColliderRef = groupValue.get( "colliders" );
                     for ( size_t refIndex = 0; refIndex < listColliderRef.size(); ++refIndex )
@@ -809,7 +809,7 @@ namespace sw::editor
             }
 
             /** @brief 1.0 VRMC_springBone 의 스프링(중심 · 콜라이더 그룹 · 관절)을 읽습니다. */
-            [[nodiscard]] static expected<void> readVrm1SpringChains( const JSONValue& springBone, const VrmGltfNames& names, VrmAvatarDef& inoutDef, vector<string>* pOutListIgnored )
+            [[nodiscard]] static expected<void> readVrm1SpringChains( const JSONValue& springBone, const VrmAvatarDef::GltfNames& names, VrmAvatarDef& inoutDef, vector<string>* pOutListIgnored )
             {
                 const JSONValue listSpring = springBone.get( "springs" );
                 for ( size_t index = 0; index < listSpring.size(); ++index )
@@ -820,7 +820,7 @@ namespace sw::editor
                         ModelImportJSON::overlayExternal( springValue, "VRMC_springBone.springs", "VRM 1.0 spring", springParams, pOutListIgnored, { "joints", "colliderGroups", "center" } );
                     if ( springRead.has_value() == false )
                         return springRead;
-                    VrmSpring spring;
+                    VrmAvatarDef::Spring spring;
                     spring._name = springParams._name;
                     fixed_string<constant::buffer::kMax256> context;
                     formatstring( context, "VRM 1.0 spring '%#'", spring._name );
@@ -848,9 +848,9 @@ namespace sw::editor
                         const JSONValue                         jointValue = listJoint.at( jointIndex );
                         fixed_string<constant::buffer::kMax256> jointContext;
                         formatstring( jointContext, "%# joint", context );
-                        // 적지 않은 칸은 `VrmSpringJoint` 의 초기값(1.0 명세의 기본값)이다. 중력 방향은 원본 공간에서 읽고 옮긴다.
-                        VrmSpringJoint  joint;
-                        Vrm1JointParams jointParams;
+                        // 적지 않은 칸은 `VrmAvatarDef::Spring::Joint` 의 초기값(1.0 명세의 기본값)이다. 중력 방향은 원본 공간에서 읽고 옮긴다.
+                        VrmAvatarDef::Spring::Joint joint;
+                        Vrm1JointParams             jointParams;
                         jointParams._hitRadius        = joint._hitRadius;
                         jointParams._stiffness        = joint._stiffness;
                         jointParams._gravityPower     = joint._gravityPower;
@@ -876,7 +876,7 @@ namespace sw::editor
             }
 
             /** @brief 1.0 VRMC_springBone 을 읽습니다 — 콜라이더, 콜라이더 그룹, 스프링 순서로(뒤의 것이 앞의 번호를 가리킨다). */
-            [[nodiscard]] static expected<void> readVrm1Springs( const JSONValue& springBone, const VrmGltfNames& names, VrmAvatarDef& inoutDef, vector<string>* pOutListIgnored )
+            [[nodiscard]] static expected<void> readVrm1Springs( const JSONValue& springBone, const VrmAvatarDef::GltfNames& names, VrmAvatarDef& inoutDef, vector<string>* pOutListIgnored )
             {
                 VrmKeysOnlyParams springBoneKeys;
                 return ModelImportJSON::overlayExternal( springBone, "VRMC_springBone", "VRM 1.0 VRMC_springBone", springBoneKeys, pOutListIgnored, { "specVersion", "colliders", "colliderGroups", "springs" } )
@@ -897,18 +897,18 @@ namespace sw::editor
                 uint32         _springIndex{ 0 };
             };
 
-            static const VrmExpression* findExpression( const VrmAvatarDef& def, string_view name )
+            static const VrmAvatarDef::Expression* findExpression( const VrmAvatarDef& def, string_view name )
             {
-                return VectorUtil::findBy<&VrmExpression::_name>( def._listExpression, name );
+                return VectorUtil::findBy<&VrmAvatarDef::Expression::_name>( def._listExpression, name );
             }
 
-            static void writePose( const XMLNode& entry, string_view name, const VrmExpression* pExpression )
+            static void writePose( const XMLNode& entry, string_view name, const VrmAvatarDef::Expression* pExpression )
             {
                 entry.setAttribute( SW_PROPERTY_NAME_TEXT( FacialPose, _name ), name );
                 const XMLNode list = entry.appendChild( SW_PROPERTY_NAME_TEXT( FacialPose, _listTarget ) );
                 if ( pExpression == nullptr )
                     return;
-                for ( const VrmExpressionBind& bind : pExpression->_listBind )
+                for ( const VrmAvatarDef::Expression::Bind& bind : pExpression->_listBind )
                 {
                     const XMLNode target = list.appendChild( "FacialTargetWeight" );
                     target.setAttribute( SW_PROPERTY_NAME_TEXT( FacialTargetWeight, _target ), string_view{ bind._morphTarget } );
@@ -917,10 +917,10 @@ namespace sw::editor
             }
 
             /** @brief 사슬 본 @p bone 의 관절입니다. 없으면(가지 사슬 루트가 이 스프링 밖일 때) 끝 본 @p tail 의 관절입니다 — 사슬은 관절 본으로만 만들어져 둘 중 하나는 있다. */
-            static const VrmSpringJoint* findJoint( const VrmSpring& spring, const string& bone, const string& tail )
+            static const VrmAvatarDef::Spring::Joint* findJoint( const VrmAvatarDef::Spring& spring, const string& bone, const string& tail )
             {
-                const VrmSpringJoint* pTail = nullptr;
-                for ( const VrmSpringJoint& joint : spring._listJoint )
+                const VrmAvatarDef::Spring::Joint* pTail = nullptr;
+                for ( const VrmAvatarDef::Spring::Joint& joint : spring._listJoint )
                 {
                     if ( joint._bone == bone )
                         return &joint;
@@ -934,8 +934,8 @@ namespace sw::editor
             static void splitSpring( const VrmAvatarDef& def, uint32 springIndex, const Skeleton& skeleton, vector<SpringChainDesc>& inoutListChain,
                                      vector<string>* pOutListIgnored )
             {
-                const VrmSpring& spring = def._listSpring[springIndex];
-                SpringChainDesc  current;
+                const VrmAvatarDef::Spring& spring = def._listSpring[springIndex];
+                SpringChainDesc             current;
                 current._springIndex = springIndex;
                 auto flush           = [&]
                 {
@@ -952,7 +952,7 @@ namespace sw::editor
                     current._listBone.clear();
                 };
                 int32 lastBone = constant::invalid_index::kInt32; // 스켈레톤의 부모 번호에서 루트의 부모(없음)
-                for ( const VrmSpringJoint& joint : spring._listJoint )
+                for ( const VrmAvatarDef::Spring::Joint& joint : spring._listJoint )
                 {
                     const optional<uint32> foundBone = skeleton.findBoneIndex( hashed_string( joint._bone ) );
                     if ( foundBone.has_value() == false )
@@ -981,7 +981,7 @@ namespace sw::editor
 
     string VrmAvatarDef::findBone( string_view humanBone ) const
     {
-        for ( const VrmHumanBone& bone : _listHumanBone )
+        for ( const HumanBone& bone : _listHumanBone )
         {
             if ( bone._humanBone == humanBone )
                 return bone._bone;
@@ -989,7 +989,7 @@ namespace sw::editor
         return {};
     }
 
-    expected<VrmAvatarDef> VrmAvatarDef::readVrm0Avatar( const JSONValue& vrm, const VrmGltfNames& names, vector<string>* pOutListIgnored )
+    expected<VrmAvatarDef> VrmAvatarDef::readVrm0Avatar( const JSONValue& vrm, const GltfNames& names, vector<string>* pOutListIgnored )
     {
         using Internal = VrmAvatarDefInternal;
         VrmAvatarDef def;
@@ -1021,7 +1021,7 @@ namespace sw::editor
         return def;
     }
 
-    expected<VrmAvatarDef> VrmAvatarDef::readVrm1Avatar( const JSONValue& vrmcVrm, const JSONValue& vrmcSpringBone, const VrmGltfNames& names, vector<string>* pOutListIgnored )
+    expected<VrmAvatarDef> VrmAvatarDef::readVrm1Avatar( const JSONValue& vrmcVrm, const JSONValue& vrmcSpringBone, const GltfNames& names, vector<string>* pOutListIgnored )
     {
         using Internal = VrmAvatarDefInternal;
         VrmAvatarDef def;
@@ -1045,7 +1045,7 @@ namespace sw::editor
         for ( const string& humanBone : humanBones.getMemberNames() )
         {
             if ( VectorUtil::contains( Internal::kArrHumanBone, humanBone ) == false )
-                return unexpected( Internal::makeError( ErrorType::InvalidArgument, "unknown human bone", "VRM 1.0 humanoid", humanBone ) );
+                return unexpected( Internal::makeError( Error::Type::InvalidArgument, "unknown human bone", "VRM 1.0 humanoid", humanBone ) );
             const JSONValue                          entry = humanBones.get( humanBone );
             StringBuilder<constant::buffer::kMax256> boneKey;
             boneKey.appendFormat( "VRMC_vrm.humanoid.humanBones.%#", humanBone );
@@ -1057,7 +1057,7 @@ namespace sw::editor
             const expected<string> node = Internal::resolveNode( names, entry.get( "node" ), boneContext );
             if ( node.has_value() == false )
                 return unexpected( node.error() );
-            VrmHumanBone bone;
+            HumanBone bone;
             bone._humanBone = humanBone;
             bone._bone      = *node;
             def._listHumanBone.push_back( std::move( bone ) );
@@ -1067,7 +1067,7 @@ namespace sw::editor
         for ( const string& name : preset.getMemberNames() )
         {
             if ( VectorUtil::contains( Internal::kArrVrm1Preset, name ) == false )
-                return unexpected( Internal::makeError( ErrorType::InvalidArgument, "unknown expression preset", "VRM 1.0 expressions", name ) );
+                return unexpected( Internal::makeError( Error::Type::InvalidArgument, "unknown expression preset", "VRM 1.0 expressions", name ) );
             const expected<void> expression = Internal::readVrm1Expression( preset.get( name ), name, true, names, def, pOutListIgnored );
             if ( expression.has_value() == false )
                 return unexpected( expression.error() );
@@ -1094,12 +1094,12 @@ namespace sw::editor
                 return unexpected( node.error() );
             const int64 nodeMesh = names._listNodeMesh[*node];
             if ( nodeMesh < 0 )
-                return unexpected( Internal::makeError( ErrorType::InvalidArgument, "the node has no mesh", "VRM 1.0 meshAnnotations", "node", to_string( *node ) ) );
-            VrmFirstPersonMesh mesh;
+                return unexpected( Internal::makeError( Error::Type::InvalidArgument, "the node has no mesh", "VRM 1.0 meshAnnotations", "node", to_string( *node ) ) );
+            FirstPersonMesh mesh;
             mesh._mesh         = names._listMeshName[static_cast<size_t>( nodeMesh )];
             const string& type = annotationParams._type;
             if ( Internal::parseFirstPersonMode( type, mesh._mode ) == false )
-                return unexpected( Internal::makeError( ErrorType::InvalidArgument, "unknown first person type", "VRM 1.0 meshAnnotations", type ) );
+                return unexpected( Internal::makeError( Error::Type::InvalidArgument, "unknown first person type", "VRM 1.0 meshAnnotations", type ) );
             def._listFirstPersonMesh.push_back( std::move( mesh ) );
         }
 
@@ -1136,7 +1136,7 @@ namespace sw::editor
         const XMLNode root = document.appendRoot( "FacialRig" );
 
         const XMLNode listExpression = root.appendChild( FacialRig::kExpressionListKey );
-        for ( const VrmExpression& expression : _listExpression )
+        for ( const Expression& expression : _listExpression )
         {
             Internal::writePose( listExpression.appendChild( "FacialPose" ), expression._name, &expression );
             const bool bOverrides = expression._overrideBlink != VrmExpressionOverride::None || expression._overrideLookAt != VrmExpressionOverride::None ||
@@ -1160,7 +1160,7 @@ namespace sw::editor
         Internal::writePose( listViseme.appendChild( "FacialPose" ), kSilenceViseme, nullptr );
         for ( const VisemeMapping& mapping : kArrVisemeMapping )
         {
-            const VrmExpression* pExpression = Internal::findExpression( *this, mapping._vrmPreset );
+            const Expression* pExpression = Internal::findExpression( *this, mapping._vrmPreset );
             if ( pExpression != nullptr )
                 Internal::writePose( listViseme.appendChild( "FacialPose" ), mapping._viseme, pExpression );
         }
@@ -1169,10 +1169,10 @@ namespace sw::editor
         vector<string> listBlinkTarget;
         auto           collectBlink = [&]( string_view name )
         {
-            const VrmExpression* pExpression = Internal::findExpression( *this, name );
+            const Expression* pExpression = Internal::findExpression( *this, name );
             if ( pExpression == nullptr )
                 return;
-            for ( const VrmExpressionBind& bind : pExpression->_listBind )
+            for ( const Expression::Bind& bind : pExpression->_listBind )
             {
                 VectorUtil::addUnique( listBlinkTarget, bind._morphTarget );
                 if ( MathUtil::abs( bind._weight - 1.0f ) > MathUtil::kLooseEpsilon )
@@ -1229,9 +1229,9 @@ namespace sw::editor
         uint32        partIndex      = 0;
         for ( const Internal::SpringChainDesc& chain : listChain )
         {
-            const VrmSpring& spring = _listSpring[chain._springIndex];
-            partIndex               = ( chain._springIndex == previousSpring ) ? partIndex + 1 : 0;
-            previousSpring          = chain._springIndex;
+            const Spring& spring = _listSpring[chain._springIndex];
+            partIndex            = ( chain._springIndex == previousSpring ) ? partIndex + 1 : 0;
+            previousSpring       = chain._springIndex;
 
             if ( spring._centerBone.empty() == false )
             {
@@ -1264,8 +1264,8 @@ namespace sw::editor
             // 그 뒤 길이를 맞추고 충돌체(hitRadius + 반지름)에서 밀어낸다. 리그 사슬의 고정 스텝과 항마다 같다 — 감쇠 = dragForce, axis_pull = stiffness(m/s),
             // 중력 가속도 = gravityDir × gravityPower ÷ 스텝(스텝마다 가속도 × 스텝² = gravityPower × 스텝), 비율 당김(stiffness) 은 0, 반지름 = hitRadius.
             // 관절 j(본 j, 끝은 본 j + 1)의 값이 입자 j + 1 이다 — 사슬 본 k 의 관절 값이 joints[k] 다. 가지에서 새로 시작한 사슬의 루트(부모 본)는 이 스프링의 관절이다.
-            const VrmSpringJoint& first = *Internal::findJoint( spring, chain._listBone[0], chain._listBone[1] );
-            RigSpringSettings     chainSpring;
+            const Spring::Joint& first = *Internal::findJoint( spring, chain._listBone[0], chain._listBone[1] );
+            RigSpringSettings    chainSpring;
             chainSpring._stiffness      = 0.0f;
             chainSpring._axisPull       = first._stiffness;
             chainSpring._damping        = MathUtil::saturate( first._dragForce );
@@ -1277,7 +1277,7 @@ namespace sw::editor
             }
             for ( size_t boneIndex = 0; boneIndex + 1 < chain._listBone.size(); ++boneIndex )
             {
-                const VrmSpringJoint& joint       = *Internal::findJoint( spring, chain._listBone[boneIndex], chain._listBone[boneIndex + 1] );
+                const Spring::Joint&  joint       = *Internal::findJoint( spring, chain._listBone[boneIndex], chain._listBone[boneIndex + 1] );
                 RigSpringJointParams& jointParams = chainParams._listJoint.emplace_back();
                 jointParams._stiffness            = 0.0f;
                 jointParams._axisPull             = joint._stiffness;
@@ -1310,7 +1310,7 @@ namespace sw::editor
                     ModelImportJSON::addIgnored( pOutListIgnored, ignoredBuilder.toString() );
                     continue;
                 }
-                const VrmSpringCollider& collider = _listCollider[colliderIndex];
+                const SpringCollider& collider = _listCollider[colliderIndex];
                 if ( skeleton.findBoneIndex( hashed_string( collider._bone ) ).has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax256> ignoredBuilder;

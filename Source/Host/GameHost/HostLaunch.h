@@ -44,14 +44,6 @@ namespace sw
         map<string, vector<uint8>> _mapStored;
     };
 
-    /** @brief 엔진을 세운 결과입니다. */
-    enum class HostEngineStart : uint8
-    {
-        Failed,   ///< 엔진이 서지 못했거나 헤드리스 작업이 실패했다. 호스트는 기동을 멈춘다.
-        Headless, ///< 헤드리스 작업(쿠킹 등)을 마쳤다. 창 · 호스트 서브시스템을 세우지 않는다.
-        Ready,    ///< 일반 기동이다. 호스트가 이어 간다.
-    };
-
     /**
      * @class HostLaunch
      * @brief 호스트의 부팅 열입니다. 파일 머리말 참고. 호스트가 값 멤버로 든다(상속하지 않는다).
@@ -59,6 +51,14 @@ namespace sw
     class SW_GAMEHOST_API HostLaunch
     {
     public:
+        /** @brief 엔진을 세운 결과입니다. */
+        enum class EngineStart : uint8
+        {
+            Failed,   ///< 엔진이 서지 못했거나 헤드리스 작업이 실패했다. 호스트는 기동을 멈춘다.
+            Headless, ///< 헤드리스 작업(쿠킹 등)을 마쳤다. 창 · 호스트 서브시스템을 세우지 않는다.
+            Ready,    ///< 일반 기동이다. 호스트가 이어 간다.
+        };
+
         /** @brief 부팅 열의 할당 태그입니다(모듈 라이브러리 올리기 — `loadModuleLibraries`). 모듈 본체는 모듈 매니저가 그 종류의 태그로 건다. */
         static constexpr MemoryTag kMemoryTag = MemoryTag::EngineMisc;
 
@@ -77,7 +77,7 @@ namespace sw
          */
         [[nodiscard]] bool initializeHostScope( ModuleTypeLoaderDelegate moduleTypeLoader, const utf8* pHostName, unique_ptr<IDevToolsModule> pDevToolsModule );
         /** @brief 엔진을 호스트 @p host(`EngineSubsystemHost::kClient` · `kServer`)로 세우고 개발 도구의 프레임 훅을 붙입니다. 헤드리스 작업은 이 안에서 끝납니다. */
-        [[nodiscard]] HostEngineStart initializeEngine( int32 argc, utf8* pArgv[], SubsystemHostMask host );
+        [[nodiscard]] EngineStart initializeEngine( int32 argc, utf8* pArgv[], SubsystemHostMask host );
         /**
          * @brief 호스트 로더의 본체입니다 — 매니페스트를 @p targetMask 로 해석해 핫 리로드 컨트롤러를 세우고(개발 구성만), 게임 호스트 루프를 만들어 타입 공급자 모듈의 라이브러리를 올립니다.
          * @details 루프가 들 적재기 · 호스트 모듈은 구성이 정한다(`makeHostLoop`): 배포 · 정적 모듈 구성은 `StaticGameModuleLoader`, 동적 구성은 개발 계층이 만든

@@ -248,7 +248,7 @@ namespace sw
             }
 
             /** @brief 패스 종류 @p passType 의 메시 패스입니다. 빈 진입점은 스테이지 기본값이다(`ShaderStageInfo::resolveEntryPoint`). */
-            static MeshPassInfo makeMeshPassInfo( const hashed_string& passType, const RenderPassShaderSelection& shader, const RenderPassShaderStages& stages, const MaterialPassFilter& materialFilter,
+            static MeshPassInfo makeMeshPassInfo( const hashed_string& passType, const RenderPassShaderSelection& shader, const RenderPassTypeInfo::ShaderStages& stages, const MaterialPassFilter& materialFilter,
                                                   const vector<string>& listOrigin, string_view vertexEntryPoint, string_view pixelEntryPoint )
             {
                 const RenderPassTypeInfo& info = RenderPassTypeInfo::find( passType );
@@ -346,20 +346,20 @@ namespace sw
              * @brief 패스 스테이지 목록 @p stages(`RenderPassTypeInfo::enumerateShaderStages` — 런타임 `FramePSOManager` 와 같은 답)의 요청을 더합니다. 컴퓨트 구현은 에뮬 백엔드가 픽셀 구현을 쓰므로 함께 굽는다.
              * @param roleMask 패스 셰이더가 읽어도 되는 엔진 역할입니다 — 쿠커가 리플렉션과 대조한다(`ShaderBatchCooker`, 런타임 PSO 검사와 같은 값).
              */
-            static void appendPassStages( RequestList& outListRequest, const RenderPassShaderStages& stages, const vector<string>& listOrigin, uint64 roleMask )
+            static void appendPassStages( RequestList& outListRequest, const RenderPassTypeInfo::ShaderStages& stages, const vector<string>& listOrigin, uint64 roleMask )
             {
                 if ( stages._computeImplementation.has_value() )
                 {
-                    const RenderPassShaderStage& computeStage = *stages._computeImplementation;
+                    const RenderPassTypeInfo::ShaderStages::Stage& computeStage = *stages._computeImplementation;
                     outListRequest.addUniqueRequest( computeStage._shaderPath, computeStage._entryPoint, computeStage._stage, computeStage._listDefine, listOrigin, roleMask );
                 }
                 // 패스 XML 이 지오메트리 · 헐 · 도메인을 적은 PSO 는 그 스테이지가 없는 백엔드가 만들지 않으니 VS · PS 도 그 형식에 굽지 않는다.
                 PipelineUse use;
-                for ( const RenderPassShaderStage& stage : stages._listStage )
+                for ( const RenderPassTypeInfo::ShaderStages::Stage& stage : stages._listStage )
                 {
                     use._stages |= ShaderStageInfo::toFlag( stage._stage );
                 }
-                for ( const RenderPassShaderStage& stage : stages._listStage )
+                for ( const RenderPassTypeInfo::ShaderStages::Stage& stage : stages._listStage )
                 {
                     outListRequest.addUniqueRequest( stage._shaderPath, stage._entryPoint, stage._stage, stage._listDefine, listOrigin, roleMask, use );
                 }
@@ -405,7 +405,7 @@ namespace sw
                         const RenderPassShaderSelection passShader = RenderPassTypeInfo::selectShader( pass._type, &pass, engineDefaultAssets );
                         if ( passShader._shaderPath.empty() )
                             continue;
-                        const RenderPassShaderStages passStages = RenderPassTypeInfo::enumerateShaderStages( pass._type, &pass, pipelineAsset.getDesc()._listAttachment, engineDefaultAssets );
+                        const RenderPassTypeInfo::ShaderStages passStages = RenderPassTypeInfo::enumerateShaderStages( pass._type, &pass, pipelineAsset.getDesc()._listAttachment, engineDefaultAssets );
 
                         const RenderPassTypeInfo& passTypeInfo     = RenderPassTypeInfo::find( pass._type );
                         const uint64              readableRoleMask = passTypeInfo.getReadableRoleMask( pass );
@@ -453,13 +453,13 @@ namespace sw
                         continue;
                     // 스테이지 · define 은 런타임이 서술 없이 만드는 엔진 PSO 와 같은 함수다(표의 패스 define 포함 — 간접 인자 되돌리기 같은 같은 파일의 다른 커널, FSR 의 RCAS).
                     // 빈 목록으로 쿠킹하면 패스 define 이 있는 종류는 런타임이 찾는 해시를 아무도 쿠킹하지 않아 Shipping 에서 PSO 가 없다.
-                    const RenderPassShaderStages tableStages = RenderPassTypeInfo::enumerateShaderStages( passType, nullptr, {}, engineDefaultAssets );
+                    const RenderPassTypeInfo::ShaderStages tableStages = RenderPassTypeInfo::enumerateShaderStages( passType, nullptr, {}, engineDefaultAssets );
                     appendPassStages( outListRequest, tableStages, {}, info.getReadableRoleMask() );
                     // 웨이브 없는 장치의 변형 — 장치 능력은 쿠킹 때 모르므로 런타임(`FramePSOManager::createPassPSOs`)이 고를 수 있는 두 변형을 모두 굽는다.
                     if ( info.usesWaveOperations() )
                     {
-                        RenderPassShaderStages noWaveStages = tableStages;
-                        for ( RenderPassShaderStage& stage : noWaveStages._listStage )
+                        RenderPassTypeInfo::ShaderStages noWaveStages = tableStages;
+                        for ( RenderPassTypeInfo::ShaderStages::Stage& stage : noWaveStages._listStage )
                         {
                             RenderPassTypeInfo::appendWaveOperationDefine( passType, false, stage._listDefine );
                         }
@@ -816,9 +816,9 @@ namespace sw
                             bAllRead = false;
                             continue;
                         }
-                        vector<AssetReference> listReference;
+                        vector<AssetReferenceFields::Reference> listReference;
                         rules.extract( text, AssetReferenceFields::getSyntaxOf( originID ), listReference );
-                        for ( const AssetReference& reference : listReference )
+                        for ( const AssetReferenceFields::Reference& reference : listReference )
                         {
                             // 검사하지 않는 도메인(`scratch/` 의 실행마다 사본)을 가리키는 참조는 쿠킹할 원본이 아니다(팩 쿠커의 참조 따라가기와 같은 거르기).
                             const bool bShader = AssetRefBase::isPathOfTarget( reference._path, ShaderSourceAsset::kAssetType ) && rules.isChecked( reference._path );

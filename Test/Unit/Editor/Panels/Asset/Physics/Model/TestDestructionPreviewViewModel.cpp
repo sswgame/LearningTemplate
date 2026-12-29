@@ -24,7 +24,7 @@ namespace sw::editor
     /** @struct DestructionPreviewViewModelTestAccess @brief `DestructionPreviewViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct DestructionPreviewViewModelTestAccess
     {
-        static void             appendOverlayLines( const FractureAsset& asset, vector_reference<const BoneTransform> listPose, const DestructionState* pState, bool bPieces, bool bLinks, vector<DestructionPreviewLine>& inoutListLine ) { DestructionPreviewViewModel::appendOverlayLines( asset, listPose, pState, bPieces, bLinks, inoutListLine ); }
+        static void             appendOverlayLines( const FractureAsset& asset, vector_reference<const BoneTransform> listPose, const DestructionState* pState, bool bPieces, bool bLinks, vector<DestructionPreviewViewModel::Line>& inoutListLine ) { DestructionPreviewViewModel::appendOverlayLines( asset, listPose, pState, bPieces, bLinks, inoutListLine ); }
         static expected<string> makeFractureOverrideText( const FractureSettings& base, int32 pieceCount, int32 seed ) { return DestructionPreviewViewModel::makeFractureOverrideText( base, pieceCount, seed ); }
     };
 } // namespace sw::editor
@@ -55,9 +55,9 @@ namespace
 
     /** @brief 형식이 @p TParams 인 절입니다. */
     template <typename TParams>
-    const DestructionProfileSection& findSection()
+    const DestructionPreviewViewModel::ProfileSection& findSection()
     {
-        const span<const DestructionProfileSection> listSection = DestructionProfileSection::getAll();
+        const span<const DestructionPreviewViewModel::ProfileSection> listSection = DestructionPreviewViewModel::ProfileSection::getAll();
         size_t                                      index    = 0;
         while ( index + 1 < listSection.size() && listSection[index]._pGetType() != TParams::StaticType() )
         {
@@ -241,7 +241,7 @@ SW_TEST_CASE( DestructionPreviewViewModelTest, NoSceneHasNoSubject )
     model.commitSubjectMeshPath();
     model.syncSubject( nullptr, "engine/destruction/wood.destruction.xml" );
     model.applyImpact( nullptr );
-    DestructionPreviewState state;
+    DestructionPreviewViewModel::State state;
     state._pieceCount = 99;
     model.gatherPreview( nullptr, state );
     SW_EXPECT_TRUE( state._bHasSubject == SW_FALSE );
@@ -251,7 +251,7 @@ SW_TEST_CASE( DestructionPreviewViewModelTest, NoSceneHasNoSubject )
     model.setBottomAnchored( true );
     SW_EXPECT_TRUE( model.isBottomAnchored() );
 
-    vector<DestructionPreviewLine> listLine;
+    vector<DestructionPreviewViewModel::Line> listLine;
     model.editDrawPieces() = SW_TRUE;
     model.collectOverlayLines( nullptr, listLine ); // 대상이 없으면 겹쳐 그릴 것도 없다
     SW_EXPECT_TRUE( listLine.empty() );
@@ -269,7 +269,7 @@ SW_TEST_CASE( DestructionPreviewViewModelTest, OverlayLinesFollowThePiecePoses )
     asset._graph._listNode.resize( 3 );
     asset._graph._listNode[0]._centroid = float3{ 0.5f, 0.5f, 0.5f };
     asset._graph._listNode[1]._centroid = float3{ 1.5f, 0.5f, 0.5f };
-    asset._graph._listLink.push_back( FractureLink{ 0, 1, 1.0f } );
+    asset._graph._listLink.push_back( FractureGraph::Link{ 0, 1, 1.0f } );
     asset._listPiece.resize( 2 );
     asset._listPiece[0]._boundsMax = float3{ 1.0f, 1.0f, 1.0f };
     asset._listPiece[1]._boundsMin = float3{ 1.0f, 0.0f, 0.0f };
@@ -277,7 +277,7 @@ SW_TEST_CASE( DestructionPreviewViewModelTest, OverlayLinesFollowThePiecePoses )
 
     // 상태를 시작하기 전(자세 없음) — 쪼개기 전 자리다
     const vector<BoneTransform>    listNoPose;
-    vector<DestructionPreviewLine> listLine;
+    vector<DestructionPreviewViewModel::Line> listLine;
     DestructionPreviewViewModelTestAccess::appendOverlayLines( asset, listNoPose, nullptr, true, true, listLine );
     SW_REQUIRE_EQUAL( size_t{ 25 }, listLine.size() ); // 12 × 2 + 1
     SW_EXPECT_TRUE( listLine[0]._bLink == SW_FALSE );
@@ -298,7 +298,7 @@ SW_TEST_CASE( DestructionPreviewViewModelTest, OverlayLinesFollowThePiecePoses )
     DestructionPreviewViewModelTestAccess::appendOverlayLines( asset, listPose, nullptr, true, false, listLine );
     SW_REQUIRE_EQUAL( size_t{ 24 }, listLine.size() );
     float32 highest = 0.0f;
-    for ( const DestructionPreviewLine& line : listLine )
+    for ( const DestructionPreviewViewModel::Line& line : listLine )
     {
         highest = line._to._y > highest ? line._to._y : highest;
     }

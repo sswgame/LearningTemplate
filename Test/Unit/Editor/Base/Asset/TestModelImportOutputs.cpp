@@ -321,7 +321,7 @@ SW_TEST_CASE( ModelImportOutputsTest, FirstImportRefersToOutputsByIdentity )
     }
     SW_EXPECT_FALSE( StringUtil::contains( prefab, "scratch/" ) );
 
-    const expected<ModelImportHashInput> hashInput = ModelImportHashInput::collect();
+    const expected<ModelImporter::ImportHashInput> hashInput = ModelImporter::ImportHashInput::collect();
     SW_REQUIRE_TRUE( hashInput.has_value() );
     AssetImportInputList recorded;
     const uint64         before = ModelImporter::computeSourceHash( model._sourcePath, ModelImportRule{}, *hashInput, recorded );

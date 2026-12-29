@@ -22,16 +22,6 @@ namespace sw
     struct DebugHUDBudgetPolicy;
     struct DebugHUDSectionRegistration;
 
-    /** @brief 개발 창 · `hud.sort` 가 거르고 정렬하는 줄 하나입니다. */
-    struct DebugHUDRow
-    {
-        string           _label{};
-        string           _value{};
-        GameObjectHandle _object{};
-        uint32           _sourceIndex{ 0 }; ///< 섹션이 적은 차례
-        uint8            _bWarning{ SW_FALSE };
-    };
-
     /** @brief 줄을 무엇으로 정렬할지입니다(`None` 은 섹션이 적은 차례). */
     ENUM()
     enum class DebugHUDRowSort : uint8
@@ -44,6 +34,16 @@ namespace sw
     /** @struct DebugHUDSectionLines @brief 파일 머리말 참고. */
     struct SW_DEV_TOOLS_API DebugHUDSectionLines
     {
+        /** @brief 개발 창 · `hud.sort` 가 거르고 정렬하는 줄 하나입니다. */
+        struct Row
+        {
+            string           _label{};
+            string           _value{};
+            GameObjectHandle _object{};
+            uint32           _sourceIndex{ 0 }; ///< 섹션이 적은 차례
+            uint8            _bWarning{ SW_FALSE };
+        };
+
         /** @brief @p section 의 줄 본문을 부르고 감시 값 묶음을 뒤에 적습니다(@p writer 는 부르는 쪽이 비운다). 게임 스레드에서 부릅니다. */
         static void write( const DebugHUDSectionRegistration& section, DebugHUDSectionWriter& writer );
         /** @brief 줄 이름에 @p filter 가 들어 있으면(대소문자 무시, 빈 거르기는 모두) true 입니다. */
@@ -59,7 +59,7 @@ namespace sw
          * @brief @p writer 의 줄에서 @p filter 에 맞는 것을 @p sort · @p order 로 늘어놓습니다.
          * @details 값 정렬은 값 첫 낱말의 수로 견준다. 수가 아닌 값은 방향과 상관없이 뒤에 섹션 차례로 둔다.
          */
-        static vector<DebugHUDRow> makeRows( const DebugHUDSectionWriter& writer, string_view filter, DebugHUDRowSort sort, SortOrder order );
+        static vector<Row> makeRows( const DebugHUDSectionWriter& writer, string_view filter, DebugHUDRowSort sort, SortOrder order );
         /** @brief 줄 이름이 @p label(대소문자 무시)이고 오브젝트를 가리키는 첫 줄의 핸들입니다(없으면 무효). */
         static GameObjectHandle findLineObject( const DebugHUDSectionWriter& writer, string_view label );
         /** @brief `DevConfig.json:_debugHUDBudget` 를 읽어 예산을 새로 겁니다. 읽지 못하면 오류를 남기고 false 입니다(예산은 그대로). */

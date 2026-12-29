@@ -126,7 +126,7 @@ namespace sw::editor
         rebuildMenus();
     }
 
-    const EditorMenu* EditorCommandSubsystem::findMenu( string_view menuPath ) const
+    const EditorCommandSubsystem::Menu* EditorCommandSubsystem::findMenu( string_view menuPath ) const
     {
         const auto itMenu = ContainerUtil::find( _mapMenuIndex, menuPath );
         return itMenu != _mapMenuIndex.end() ? &_listMenu[itMenu->second] : nullptr;
@@ -150,11 +150,11 @@ namespace sw::editor
         {
             const EditorCommandDesc& desc   = _listCommand[commandIndex];
             const auto               itMenu = _mapMenuIndex.find( desc._menuPath ); // 명령마다 메뉴 목록을 훑으면 명령 수 × 메뉴 수다
-            EditorMenu*              pMenu  = itMenu != _mapMenuIndex.end() ? &_listMenu[itMenu->second] : nullptr;
+            Menu*                    pMenu  = itMenu != _mapMenuIndex.end() ? &_listMenu[itMenu->second] : nullptr;
             if ( pMenu == nullptr )
             {
                 _mapMenuIndex.emplace( desc._menuPath, static_cast<uint32>( _listMenu.size() ) );
-                EditorMenu& menu        = _listMenu.emplace_back();
+                Menu& menu              = _listMenu.emplace_back();
                 menu._path              = desc._menuPath;
                 const size_t slashIndex = desc._menuPath.rfind( '/' );
                 if ( slashIndex == string::npos )
@@ -178,7 +178,7 @@ namespace sw::editor
 
     void EditorCommandSubsystem::applyMenuLabels( const EditorCommandInfoSet& texts )
     {
-        for ( EditorMenu& menu : _listMenu )
+        for ( Menu& menu : _listMenu )
         {
             const bool bOnMenuBar = menu._parentPath == commandmenu::kMainMenuBar;
             if ( texts.tryGetMenuLabel( menu._path, menu._label ) )
@@ -380,7 +380,7 @@ namespace sw::editor
         }
     }
 
-    void EditorCommandSubsystem::gatherContextMenu( const EditorCommandTarget& target, EditorContextMenuState& outState ) const
+    void EditorCommandSubsystem::gatherContextMenu( const EditorCommandTarget& target, ContextMenuState& outState ) const
     {
         collectContextMenuItems( target._type, outState._listItem );
         outState._listEnabled.resize( outState._listItem.size() );
@@ -449,7 +449,7 @@ namespace sw::editor
         }
 
         // 메인 메뉴바는 한 단계 메뉴만 그리고, 그 밖의 메뉴는 코드가 경로로 부를 때만 그려진다 — 둘 다 아니면 그 항목은 어디에도 나오지 않는다.
-        for ( const EditorMenu& menu : _listMenu )
+        for ( const Menu& menu : _listMenu )
         {
             if ( menu._parentPath == commandmenu::kMainMenuBar || EditorCommandSubsystemInternal::isHostedMenuPath( menu._path ) )
                 continue;

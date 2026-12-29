@@ -95,7 +95,7 @@ namespace sw::editor
              * @brief 셋의 리타깃 줄 하나(원본)의 해시와 굽기 키입니다. 줄 글, 펼친 프로필 글, 두 스켈레톤과 원본 클립의 바이트를 섞고 `PoseRetargeter` 판을 섞는다.
              * @details 프로필은 `_base` 를 펼친 글(`toXML`)을 섞어 부모만 고쳐도 어긋난다. 입력 하나라도 읽지 못하면 빈 값이고, 굽기 쪽도 같은 입력을 읽다 진다.
              */
-            static optional<BakeStepList<PoseRetargeter>> mixRetargetStage( const AnimationSetEntry& entry )
+            static optional<BakeStepList<PoseRetargeter>> mixRetargetStage( const AnimationSet::Entry& entry )
             {
                 RetargetProfile profile; // 굽기(`PoseRetargeter::bakeClipFile`)와 같이 디스크 사본을 읽는다 — 캐시의 낡은 프로필로 해시를 내지 않는다
                 if ( profile.loadCopyFromAsset( AssetID{ entry._retargetProfile } ) == false )
@@ -309,8 +309,8 @@ namespace sw::editor
                     SW_LOG_ERROR_ID( "ModelImporter.GlTFAttachmentJointMissing", "glTF '%#': attachment '%#' hangs under a joint with no bone", sourcePath, ModelImportUtil::makeNodeName( data, node ).c_str() );
                     return false; // 0 번 본에 조용히 붙이지 않는다(D4-09)
                 }
-                float32               arrIdentity[ModelImportUtil::kMatrixFloatCount]{ 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f };
-                ModelImportAttachment attachment{};
+                float32                       arrIdentity[ModelImportUtil::kMatrixFloatCount]{ 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f };
+                ModelImportResult::Attachment attachment{};
                 attachment._name       = ModelImportUtil::makeNodeName( data, node );
                 attachment._parentBone = inoutResult._skeleton.getBone( static_cast<uint32>( itJointBone->second ) )._name;
                 float4x4 local         = float4x4::Identity;
@@ -442,12 +442,12 @@ namespace sw::editor
             /** @brief 클립 하나를 다시 표본하고 압축하는 일의 입력과 결과입니다(`readClips`). */
             struct ClipTask
             {
-                const cgltf_animation* _pAnimation{ nullptr };
-                string                 _name;
-                ClipTrackContent       _extra{};
-                ModelImportClip        _imported{};
-                bool                   _bChannelsRead{ false };
-                bool                   _bCompressed{ false };
+                const cgltf_animation*  _pAnimation{ nullptr };
+                string                  _name;
+                ClipTrackContent        _extra{};
+                ModelImportResult::Clip _imported{};
+                bool                    _bChannelsRead{ false };
+                bool                    _bCompressed{ false };
             };
 
             /** @brief 애니메이션마다 클립 하나를 만들어 규칙의 코덱으로 압축합니다(@p pTaskManager 가 있으면 클립끼리 나눠 돈다 — 결과는 같다). 규칙의 클립 목록에 원본에 없는 이름이 있으면 false 입니다. */
@@ -570,7 +570,7 @@ namespace sw::editor
             }
 
             /** @brief 클립 부가 데이터(루프 덮어쓰기 · 알림 · 커브)를 가져온 클립에 얹습니다. */
-            static void applyClipExtra( const ClipTrackContent& extra, ModelImportClip& inoutImported )
+            static void applyClipExtra( const ClipTrackContent& extra, ModelImportResult::Clip& inoutImported )
             {
                 if ( extra._loopMode.has_value() )
                     inoutImported._clip.setDefaultLoopMode( *extra._loopMode );
@@ -764,9 +764,9 @@ namespace sw::editor
              * @brief PBR 머티리얼 하나를 임포스터 굽기의 표면으로 옮깁니다(알베도 이미지를 풀고 기본 색 · 마스크 컷오프를 싣는다). 텍스처가 없으면 기본 색 × 정점 색이다.
              * @return 알베도 이미지를 풀지 못하면 오류를 남기고 false 입니다.
              */
-            [[nodiscard]] static bool tryMakeImpostorSurface( const ModelImportPBRMaterial& pbr, string_view sourcePath, MeshImpostorSurface& outSurface )
+            [[nodiscard]] static bool tryMakeImpostorSurface( const ModelImportPBRMaterial& pbr, string_view sourcePath, MeshImpostor::Surface& outSurface )
             {
-                outSurface                       = MeshImpostorSurface{};
+                outSurface                       = MeshImpostor::Surface{};
                 outSurface._baseColor            = pbr._baseColor;
                 outSurface._alphaCutoff          = pbr._bAlphaCutoff == SW_TRUE ? pbr._alphaCutoff : 0.0f;
                 const ModelImportTexture& albedo = pbr._arrTexture[PBRTextureSlot::Albedo];
@@ -790,9 +790,9 @@ namespace sw::editor
              * @details 표면은 구간마다 그 구간의 glTF PBR 머티리얼이고(`ModelImportResult::_listPBRMaterial`), 구간이 없으면 모델 머티리얼(`_pbrMaterial`)이다. 머티리얼 색을 정점에 구운
              *          모델은 기본 색 흰색 × 정점 색이다. 툰(VRM) 구간 · 스킨드 모델은 임포스터를 받지 않는다(식생의 정적 메시만).
              */
-            [[nodiscard]] static bool bakeImpostor( const ModelImportRule& rule, string_view sourcePath, ModelImportResult& inoutResult, MeshImpostorAtlas& outAtlas )
+            [[nodiscard]] static bool bakeImpostor( const ModelImportRule& rule, string_view sourcePath, ModelImportResult& inoutResult, MeshImpostor::Atlas& outAtlas )
             {
-                outAtlas = MeshImpostorAtlas{};
+                outAtlas = MeshImpostor::Atlas{};
                 if ( rule._impostor.has_value() == false )
                     return true;
                 if ( inoutResult._bSkinned == SW_TRUE || inoutResult._listToonMaterial.empty() == false )
@@ -800,7 +800,7 @@ namespace sw::editor
                     SW_LOG_ERROR_ID( "ModelImporter.ImpostorRuleMatchedSkinned", "Impostor rule '%#' matched %# - only static non-VRM meshes bake an impostor", rule._name.c_str(), sourcePath );
                     return false;
                 }
-                vector<MeshImpostorSurface> listSurface;
+                vector<MeshImpostor::Surface> listSurface;
                 if ( inoutResult._listSection.empty() )
                 {
                     listSurface.emplace_back();
@@ -828,7 +828,7 @@ namespace sw::editor
              * @details 쿠킹 묶음마다 같은 밉(`MeshImpostor::makeAtlasMipChain`)으로 변형(`a.astc.dds` …)도 굽는다. 옷차림 아틀라스처럼 원본 파일이 없어 `--cook-texture-variants` 가 다시 만들 수 없다.
              *          두 장 모두 색 용도다. 노멀 · 깊이는 rgb 노멀 + a 깊이라 2 채널 노멀 형식(ETC2 묶음의 EAC_RG11)에 담기지 않는다.
              */
-            [[nodiscard]] static bool writeImpostorAtlas( const MeshImpostor& impostor, const MeshImpostorAtlas& atlas, const AbsolutePath& sourcePath, const AbsolutePath& outputPath )
+            [[nodiscard]] static bool writeImpostorAtlas( const MeshImpostor& impostor, const MeshImpostor::Atlas& atlas, const AbsolutePath& sourcePath, const AbsolutePath& outputPath )
             {
                 if ( impostor._framesPerAxis == 0u )
                     return true;
@@ -872,7 +872,7 @@ namespace sw::editor
              * @details 임포스터는 부르는 쪽이 미리 굽는다(@p impostorAtlas). 서술이 `.mesh` 에 든다.
              */
             [[nodiscard]] static bool writeImportedFiles( const AssetPaths& assetPaths, const AbsolutePath& sourcePath, const ModelImportRule& rule, const AbsolutePath& outputPath, ModelImportResult& result,
-                                                          const MeshImpostorAtlas& impostorAtlas )
+                                                          const MeshImpostor::Atlas& impostorAtlas )
             {
                 const AbsolutePath sideFolder = ModelImporter::makeImportedSideFolder( outputPath );
                 if ( MeshAssetFormat::saveToFile( outputPath, result._mesh ) == false )
@@ -980,7 +980,7 @@ namespace sw::editor
             /** @brief 부착 메시를 옆 폴더에 쓰고 @p inoutResult 의 스켈레톤에 부착 표를 싣습니다. 쓰기에 실패하면 오류를 남기고 false 입니다. */
             [[nodiscard]] static bool writeAttachments( const AssetPaths& assetPaths, const AbsolutePath& sideFolder, ModelImportResult& inoutResult )
             {
-                for ( const ModelImportAttachment& attachment : inoutResult._listAttachment )
+                for ( const ModelImportResult::Attachment& attachment : inoutResult._listAttachment )
                 {
                     const AbsolutePath partPath = ModelImportUtil::makeSidePath( sideFolder.join( ModelImportUtil::kPartFolder ), attachment._fileStem, MeshAssetFormat::kExtension );
                     if ( MeshAssetFormat::saveToFile( partPath, attachment._mesh ) == false )
@@ -1010,7 +1010,7 @@ namespace sw::editor
                     return true;
                 const AbsolutePath clipFolder = ModelImporter::makeImportedFormatFolder( sideFolder, AnimationClip::kExtension );
                 AnimationSet       animationSet;
-                for ( const ModelImportClip& imported : result._listClip )
+                for ( const ModelImportResult::Clip& imported : result._listClip )
                 {
                     vector<uint8> bytes;
                     imported._clip.makeBytes( bytes );
@@ -1075,8 +1075,8 @@ namespace sw::editor
                 const string                            folderKey = PathUtil::normalizePath( imageFolder.str() ).str();
                 StringBuilder<constant::buffer::kMax32> endingBuilder;
                 endingBuilder.appendFormat( "%#\"", TextureImporter::kImportedExtension );
-                const string_view           ending = endingBuilder.view();
-                vector<AssetImportedSource> listSource;
+                const string_view                          ending = endingBuilder.view();
+                vector<AssetIdentityRules::ImportedSource> listSource;
                 for ( size_t at = text.find( ending ); at != string_view::npos; at = text.find( ending, at + ending.size() ) )
                 {
                     const size_t begin = text.rfind( '"', at );
@@ -1086,7 +1086,7 @@ namespace sw::editor
                     rules.collectImportedSources( text.substr( begin + 1, at + ending.size() - 1 - ( begin + 1 ) ), listSource );
                     bool bInFolder = false;
                     bool bFound    = false;
-                    for ( const AssetImportedSource& source : listSource )
+                    for ( const AssetIdentityRules::ImportedSource& source : listSource )
                     {
                         const AbsolutePath sourcePath = AssetIdentityRules::makeSourceDiskPath( contentRoot, source._sourceID );
                         if ( PathUtil::normalizePath( sourcePath.getParent().str() ).str() != folderKey )
@@ -1165,7 +1165,7 @@ namespace sw::editor
                     AnimationSet set;
                     if ( set.loadCopyFromAsset( AssetID{ assetPaths.toAssetID( setFile ) } ) == false )
                         continue; // 셋 읽기가 이유를 남겼다 — 셋을 쓰는 쪽이 같은 오류로 멈춘다
-                    for ( const AnimationSetEntry& entry : set.getEntries() )
+                    for ( const AnimationSet::Entry& entry : set.getEntries() )
                     {
                         if ( entry._retargetProfile.empty() )
                             continue;
@@ -1224,14 +1224,14 @@ namespace sw::editor
          * @class ModelSourceImporter
          * @brief 모델 원본이 일괄 임포트에 제공하는 함수들입니다.
          */
-        class ModelSourceImporter final : public IAssetSourceImporter
+        class ModelSourceImporter final : public AssetImportPipeline::ISourceImporter
         {
         public:
             /**
              * @brief @p assetPaths 는 부른 스레드가 찾아 넘긴 경로 상태다 — `importSource` 가 워커에서 돌아 서비스를 찾지 않는다.
-             * @p hashInput 은 부른 쪽이 한 번 모은 재료다(`ModelImportHashInput::collect` — 못 모으면 임포터를 만들기 전에 멈춘다).
+             * @p hashInput 은 부른 쪽이 한 번 모은 재료다(`ModelImporter::ImportHashInput::collect` — 못 모으면 임포터를 만들기 전에 멈춘다).
              */
-            ModelSourceImporter( const AssetPaths& assetPaths, const ModelImportConfig& config, ModelImportHashInput hashInput, TaskSubsystem* pTaskManager )
+            ModelSourceImporter( const AssetPaths& assetPaths, const ModelImportConfig& config, ModelImporter::ImportHashInput hashInput, TaskSubsystem* pTaskManager )
                 : _assetPaths{ assetPaths }
                 , _config{ config }
                 , _hashInput{ std::move( hashInput ) }
@@ -1274,10 +1274,10 @@ namespace sw::editor
             }
 
         private:
-            const AssetPaths&        _assetPaths;
-            const ModelImportConfig& _config;
-            ModelImportHashInput     _hashInput;
-            TaskSubsystem* const     _pTaskManager; ///< 원본 하나의 클립을 나눠 돌 작업 시스템(빌림). nullptr 이면 부른 스레드가 차례로 돈다
+            const AssetPaths&              _assetPaths;
+            const ModelImportConfig&       _config;
+            ModelImporter::ImportHashInput _hashInput;
+            TaskSubsystem* const           _pTaskManager; ///< 원본 하나의 클립을 나눠 돌 작업 시스템(빌림). nullptr 이면 부른 스레드가 차례로 돈다
         };
     } // namespace
 
@@ -1325,7 +1325,7 @@ namespace sw::editor
             return false;
 
         // 임포스터는 메시를 쓰기 전에 굽는다 — 서술이 `.mesh` 에 든다(LOD 사슬의 마지막 단계).
-        MeshImpostorAtlas impostorAtlas{};
+        MeshImpostor::Atlas impostorAtlas{};
         if ( ModelImporterInternal::bakeImpostor( rule, sourcePath.str(), result, impostorAtlas ) == false )
             return false;
 
@@ -1404,7 +1404,7 @@ namespace sw::editor
         ModelImportConfig config{};
         if ( listEntry.empty() || config.loadFromFile( ModelImportConfig::makeDefaultConfigPath() ) == false )
             return;
-        expected<ModelImportHashInput> hashInput = ModelImportHashInput::collect();
+        expected<ImportHashInput> hashInput = ImportHashInput::collect();
         if ( hashInput.has_value() == false )
         {
             SW_LOG_ERROR_ID( "ModelImporter.HashInputUnreadable", "Model import skipped: %#", hashInput.error() );
@@ -1416,7 +1416,7 @@ namespace sw::editor
 
     AssetImportSummary ModelImporter::importAllModels( const AssetPaths& assetPaths, const AbsolutePath& contentRoot, const ModelImportConfig& config, WriteMode mode )
     {
-        expected<ModelImportHashInput> hashInput = ModelImportHashInput::collect();
+        expected<ImportHashInput> hashInput = ImportHashInput::collect();
         if ( hashInput.has_value() == false )
         {
             StringBuilder<constant::buffer::kMax512> problemBuilder;
@@ -1532,20 +1532,20 @@ namespace sw::editor
         return sourcePath.removeExtension().appendSuffix( ModelImportUtil::kClipDataSuffix );
     }
 
-    expected<ModelImportHashInput> ModelImportHashInput::collect()
+    expected<ModelImporter::ImportHashInput> ModelImporter::ImportHashInput::collect()
     {
-        ModelImportHashInput                  input;
+        ImportHashInput                       input;
         const unique_ptr<EngineDefaultAssets> pDefaultAssets = EngineDefaultAssets::load();
         if ( pDefaultAssets == nullptr )
-            return unexpected( Error{ ErrorType::NotFound, "the engine default assets (material templates) could not be read", "EngineDefaultAssets" } );
+            return unexpected( Error{ Error::Type::NotFound, "the engine default assets (material templates) could not be read", "EngineDefaultAssets" } );
         if ( AssetIO::readTextAsset( AssetID{ pDefaultAssets->_toonMaterialTemplate.get() }, input._toonTemplateText ) == false )
-            return unexpected( Error{ ErrorType::NotFound, "the toon material template could not be read", pDefaultAssets->_toonMaterialTemplate.get() } );
+            return unexpected( Error{ Error::Type::NotFound, "the toon material template could not be read", pDefaultAssets->_toonMaterialTemplate.get() } );
         if ( AssetIO::readTextAsset( AssetID{ pDefaultAssets->_pbrMaterialTemplate.get() }, input._pbrTemplateText ) == false )
-            return unexpected( Error{ ErrorType::NotFound, "the PBR material template could not be read", pDefaultAssets->_pbrMaterialTemplate.get() } );
+            return unexpected( Error{ Error::Type::NotFound, "the PBR material template could not be read", pDefaultAssets->_pbrMaterialTemplate.get() } );
         return input;
     }
 
-    uint64 ModelImporter::computeSourceHash( const AbsolutePath& sourcePath, const ModelImportRule& rule, const ModelImportHashInput& input, AssetImportInputList& outInput )
+    uint64 ModelImporter::computeSourceHash( const AbsolutePath& sourcePath, const ModelImportRule& rule, const ImportHashInput& input, AssetImportInputList& outInput )
     {
         vector<uint8> bytes;
         if ( AssetSourceLocator::readBytes( sourcePath, bytes ) == false )

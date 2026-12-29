@@ -20,12 +20,12 @@ namespace
         using ProcessLink = MultiplayerConditionsViewModel::ProcessLink;
 
         static void resizeLinks( MultiplayerConditionsViewModel& model, size_t processCount ) { test::ReflectedFieldRead::edit<vector<ProcessLink>>( model, "_listLink" ).resize( processCount ); }
-        static void setAllLinks( MultiplayerConditionsViewModel& model, NetEmulationDirection direction, const EditorNetEmulationParams& params )
+        static void setAllLinks( MultiplayerConditionsViewModel& model, NetEmulationDirection direction, const MultiplayerConditionsViewModel::EmulationParams& params )
         {
-            test::ReflectedMethod<void( NetEmulationDirection, const EditorNetEmulationParams& )>::call( model, "setAllLinks", direction, params );
+            test::ReflectedMethod<void( NetEmulationDirection, const MultiplayerConditionsViewModel::EmulationParams& )>::call( model, "setAllLinks", direction, params );
         }
-        static const EditorNetEmulationParams& getSendLink( MultiplayerConditionsViewModel& model, int32 processIndex ) { return findLink( model, processIndex )->_up; }
-        static const EditorNetEmulationParams& getReceiveLink( MultiplayerConditionsViewModel& model, int32 processIndex ) { return findLink( model, processIndex )->_down; }
+        static const MultiplayerConditionsViewModel::EmulationParams& getSendLink( MultiplayerConditionsViewModel& model, int32 processIndex ) { return findLink( model, processIndex )->_up; }
+        static const MultiplayerConditionsViewModel::EmulationParams& getReceiveLink( MultiplayerConditionsViewModel& model, int32 processIndex ) { return findLink( model, processIndex )->_down; }
 
     private:
         static ProcessLink* findLink( MultiplayerConditionsViewModel& model, int32 processIndex ) { return test::ReflectedMethod<ProcessLink*( int32 )>::call( model, "findLink", processIndex ); }
@@ -38,9 +38,9 @@ SW_TEST_CASE( MultiplayerConditionsViewModelTest, ApplyToAllStoresTheValueForEve
     using Access = MultiplayerConditionsViewModelTestAccess;
     MultiplayerConditionsViewModel model;
     Access::resizeLinks( model, 3 );
-    EditorNetEmulationParams up{};
+    MultiplayerConditionsViewModel::EmulationParams up{};
     up._latencyMilliseconds = 120.0f;
-    EditorNetEmulationParams down{};
+    MultiplayerConditionsViewModel::EmulationParams down{};
     down._lossPercent = 5.0f;
     model.setLink( 0, up, down );
 

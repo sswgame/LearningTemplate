@@ -18,21 +18,21 @@ namespace sw
         };
     } // namespace
 
-    expected<void> OutfitAtlasLayout::pack( vector_reference<const OutfitAtlasSource> listSource, uint32 atlasSize, uint32 padding, vector<OutfitAtlasRect>& outListRect )
+    expected<void> OutfitAtlasLayout::pack( vector_reference<const Source> listSource, uint32 atlasSize, uint32 padding, vector<OutfitAtlasRect>& outListRect )
     {
         outListRect.clear();
         if ( atlasSize == 0 || atlasSize > kMaxAtlasSize )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the atlas size must be 1..kMaxAtlasSize", to_string( atlasSize ) } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the atlas size must be 1..kMaxAtlasSize", to_string( atlasSize ) } );
         for ( size_t index = 0; index < listSource.size(); ++index )
         {
-            const OutfitAtlasSource& source    = listSource[index];
-            const bool               bNoPixels = source._width == 0 || source._height == 0;
+            const Source& source    = listSource[index];
+            const bool    bNoPixels = source._width == 0 || source._height == 0;
             if ( source._part.empty() || bNoPixels )
-                return unexpected( Error{ ErrorType::InvalidArgument, "an atlas texture has no part name or no pixels", "atlas texture " }.appendDetail( to_string( static_cast<uint64>( index ) ) ) );
+                return unexpected( Error{ Error::Type::InvalidArgument, "an atlas texture has no part name or no pixels", "atlas texture " }.appendDetail( to_string( static_cast<uint64>( index ) ) ) );
             for ( size_t other = 0; other < index; ++other )
             {
                 if ( listSource[other]._part == source._part )
-                    return unexpected( Error{ ErrorType::AlreadyExists, "an atlas part is listed twice", source._part.c_str() } );
+                    return unexpected( Error{ Error::Type::AlreadyExists, "an atlas part is listed twice", source._part.c_str() } );
             }
         }
 
@@ -55,11 +55,11 @@ namespace sw
         uint32 shelfSize = 0; // 지금 줄의 칸 높이(패딩 포함)
         for ( const uint32 index : listOrder )
         {
-            const OutfitAtlasSource& source = listSource[index];
-            const uint32             cellW  = source._width + 2 * padding;
-            const uint32             cellH  = source._height + 2 * padding;
+            const Source& source = listSource[index];
+            const uint32  cellW  = source._width + 2 * padding;
+            const uint32  cellH  = source._height + 2 * padding;
             if ( cellW > atlasSize )
-                return unexpected( Error{ ErrorType::InvalidArgument, "an atlas part is wider than the atlas", source._part.c_str() } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "an atlas part is wider than the atlas", source._part.c_str() } );
             if ( cursorX + cellW > atlasSize )
             {
                 cursorX = 0;
@@ -67,7 +67,7 @@ namespace sw
                 shelfSize = 0;
             }
             if ( cursorY + cellH > atlasSize )
-                return unexpected( Error{ ErrorType::InvalidArgument, "the atlas is too small - a part does not fit", source._part.c_str() } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "the atlas is too small - a part does not fit", source._part.c_str() } );
             OutfitAtlasRect rect;
             rect._part         = source._part;
             rect._x            = cursorX + padding;
@@ -125,7 +125,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax256> detail;
             detail.appendFormat( "%#: %#x%# vs %#x%#", rect._part.c_str(), textureWidth, textureHeight, rect._width, rect._height );
-            return unexpected( Error{ ErrorType::InvalidArgument, "a part texture differs in size from its atlas slot", detail.view() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "a part texture differs in size from its atlas slot", detail.view() } );
         }
         const size_t expectedBytes = static_cast<size_t>( textureWidth ) * textureHeight * Internal::kChannelCount;
         const size_t atlasBytes    = static_cast<size_t>( atlasSize ) * atlasSize * Internal::kChannelCount;
@@ -134,7 +134,7 @@ namespace sw
         const bool   bOutside      = rect._x < padding || rect._y < padding || rect._x + rect._width + padding > atlasSize || rect._y + rect._height + padding > atlasSize;
         const bool   bBadBuffer    = bTextureShort || bAtlasShort;
         if ( bBadBuffer || bOutside )
-            return unexpected( Error{ ErrorType::InvalidArgument, "a part does not fit the atlas buffer (short pixels or a slot outside the padded atlas)", rect._part.c_str() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "a part does not fit the atlas buffer (short pixels or a slot outside the padded atlas)", rect._part.c_str() } );
 
         // 사각형 + 사방 패딩을 훑으며 가장자리로 자른 원본 좌표의 픽셀을 복사한다 — 안쪽은 그대로, 바깥 띠는 가장자리 번짐이다.
         const int64 firstX = static_cast<int64>( rect._x ) - static_cast<int64>( padding );

@@ -145,7 +145,7 @@ namespace sw::editor
         {
             const utf8* pCurrentLabel = LocalizedText::findEnum( _model.getAspect() );
             EditorWidth::em( SW_THEME_METRIC( "Layout", "FieldComboEm" ) ).applyToNextItem();
-            if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##GameViewAspect", pCurrentLabel ) )
+            if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##GameViewAspect", pCurrentLabel ) )
             {
                 for ( const EditorGameViewAspect aspect : EnumRange<EditorGameViewAspect>{} )
                 {
@@ -176,7 +176,7 @@ namespace sw::editor
                 GameViewModel::setDebugDrawShown( bDebugDrawShown == false );
             EditorAutomationTags::record( "gameView.debugDraw" );
 
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Camera" ), "##GameViewScreenshot" ), SW_LOCKEY( "EditorScene", "GameViewScreenshot" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Camera" ), "##GameViewScreenshot" ), SW_LOCKEY( "EditorScene", "GameViewScreenshot" ) ) ) )
                 EditorViewSurface::captureScreenshot( EditorViewType::Game );
             EditorAutomationTags::record( "gameView.screenshot" );
         }

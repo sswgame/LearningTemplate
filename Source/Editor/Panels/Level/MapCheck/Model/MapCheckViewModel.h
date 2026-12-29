@@ -15,44 +15,44 @@
 
 namespace sw::editor
 {
-    /** @brief 맵 검사 패널의 거르기입니다. */
-    struct MapCheckFilter
-    {
-        string _search;                ///< 오브젝트 · 타입 · 프로퍼티 · 메시지에서 찾는 글(`EditorListFilter`)
-        bool   _bShowErrors{ true };   ///< 오류를 보인다
-        bool   _bShowWarnings{ true }; ///< 경고를 보인다
-    };
-
     /** @brief 무게별 결과 수입니다(거르기 전). */
     struct MapCheckCounts
     {
+        /** @brief 맵 검사 패널의 거르기입니다. */
+        struct Filter
+        {
+            string _search;                ///< 오브젝트 · 타입 · 프로퍼티 · 메시지에서 찾는 글(`EditorListFilter`)
+            bool   _bShowErrors{ true };   ///< 오류를 보인다
+            bool   _bShowWarnings{ true }; ///< 경고를 보인다
+        };
+
         uint32 _errorCount{ 0 };
         uint32 _warningCount{ 0 };
 
         // `SceneValidationIssuesSubsystem` 의 결과로 패널 줄을 만듭니다. 오류가 먼저, 그 안에서 오브젝트 · 타입 · 프로퍼티 순입니다(언리얼 Map Check 와 같다).
         /** @brief @p listIssue 를 @p filter 로 걸러 정렬한 줄을 @p outListRow 에 채우고(먼저 비운다) 거르기 전 무게별 수를 셉니다. */
-        static void populate( const vector<ValidationIssue>& listIssue, const MapCheckFilter& filter, vector<ValidationIssue>& outListRow, MapCheckCounts& outCounts );
+        static void populate( const vector<ValidationIssue>& listIssue, const Filter& filter, vector<ValidationIssue>& outListRow, MapCheckCounts& outCounts );
         /** @brief 무게별 수만 셉니다(상태줄). */
         static MapCheckCounts countIssues( const vector<ValidationIssue>& listIssue );
-    };
-
-    /** @brief 결과 한 줄입니다(값만). */
-    struct MapCheckRow
-    {
-        ValidationIssue _issue{};
-        uint8           _bInActiveScene{ SW_FALSE }; ///< 출처 오브젝트가 활성 씬에 있다(지운 오브젝트 · 다른 씬의 결과면 거짓)
-        uint8           _bFromCheck{ SW_FALSE };     ///< 등록된 검사의 결과다(출처가 오브젝트가 아니라 파일 — `SW_EDITOR_MAP_CHECK`)
-        uint8           _bSelected{ SW_FALSE };      ///< 출처 오브젝트가 메인 씬 선택의 첫 오브젝트다
-        uint8           _bFixable{ SW_FALSE };       ///< 안전한 고침이 있다(`MapCheckFixCommands::canFix`)
     };
 
     /** @brief 맵 검사 창이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
     struct MapCheckViewState
     {
-        vector<MapCheckRow> _listRow{};
-        MapCheckCounts      _counts{};             ///< 거르기 전 무게별 수
-        uint32              _fixableRowCount{ 0 }; ///< 안전한 고침이 있는 줄 수(Fix All 단추의 수)
-        uint32              _rowsGeneration{ 0 };  ///< 줄을 채운 ViewModel 세대 — 같으면 줄을 다시 복사하지 않는다
+        /** @brief 결과 한 줄입니다(값만). */
+        struct Row
+        {
+            ValidationIssue _issue{};
+            uint8           _bInActiveScene{ SW_FALSE }; ///< 출처 오브젝트가 활성 씬에 있다(지운 오브젝트 · 다른 씬의 결과면 거짓)
+            uint8           _bFromCheck{ SW_FALSE };     ///< 등록된 검사의 결과다(출처가 오브젝트가 아니라 파일 — `SW_EDITOR_MAP_CHECK`)
+            uint8           _bSelected{ SW_FALSE };      ///< 출처 오브젝트가 메인 씬 선택의 첫 오브젝트다
+            uint8           _bFixable{ SW_FALSE };       ///< 안전한 고침이 있다(`MapCheckFixCommands::canFix`)
+        };
+
+        vector<Row>    _listRow{};
+        MapCheckCounts _counts{};             ///< 거르기 전 무게별 수
+        uint32         _fixableRowCount{ 0 }; ///< 안전한 고침이 있는 줄 수(Fix All 단추의 수)
+        uint32         _rowsGeneration{ 0 };  ///< 줄을 채운 ViewModel 세대 — 같으면 줄을 다시 복사하지 않는다
     };
 
     /**

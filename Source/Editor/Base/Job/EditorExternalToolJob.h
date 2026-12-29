@@ -33,16 +33,6 @@ namespace sw::editor
     };
 
     /**
-     * @struct EditorExternalToolLiveOutput
-     * @brief 도는 도구가 지금까지 낸 줄입니다 — 도구 스레드가 줄마다 더하고 게임 스레드가 `EditorExternalToolJob::takeLines` 로 가져간다(감사 E-15: 패키징 출력이 끝나야 보였다).
-     */
-    struct EditorExternalToolLiveOutput
-    {
-        mutable mutex            _mutex{};
-        vector<string> _listLine SW_GUARDED_BY( _mutex ){};
-    };
-
-    /**
      * @class EditorExternalToolJob
      * @brief 외부 도구를 전용 스레드에서 띄워 끝날 때까지 기다리고, 게임 스레드가 `take()` 로 결과를 가져갑니다.
      * @details 작업 관리자의 워커를 쓰지 않는다 — 네트워크를 타는 git 명령은 몇 초를 기다릴 수 있고, 그동안 워커 하나가 프레임 잡을 못 받는다.
@@ -87,12 +77,22 @@ namespace sw::editor
         }
 
     private:
+        /**
+         * @struct LiveOutput
+         * @brief 도는 도구가 지금까지 낸 줄입니다 — 도구 스레드가 줄마다 더하고 게임 스레드가 `EditorExternalToolJob::takeLines` 로 가져간다(감사 E-15: 패키징 출력이 끝나야 보였다).
+         */
+        struct LiveOutput
+        {
+            mutable mutex            _mutex{};
+            vector<string> _listLine SW_GUARDED_BY( _mutex ){};
+        };
+
         /** @brief 도구 스레드 본문입니다. @p cancelToken 은 이 스레드의 정지 요청(`cancelAndWait`)이다 — 띄우기 전에 온 취소도 띄운 뒤 본다. */
-        static void runJob( const shared_ptr<State>& pState, const shared_ptr<Process>& pProcess, const shared_ptr<EditorExternalToolLiveOutput>& pLiveOutput, uint32 generation,
+        static void runJob( const shared_ptr<State>& pState, const shared_ptr<Process>& pProcess, const shared_ptr<LiveOutput>& pLiveOutput, uint32 generation,
                             const StopToken& cancelToken );
 
-        sw::thread                               _thread;
-        shared_ptr<Process>                      _pProcess;
-        shared_ptr<EditorExternalToolLiveOutput> _pLiveOutput; ///< 지금 도는 도구의 줄(요청마다 새로 — 앞 도구의 줄이 섞이지 않는다)
+        sw::thread             _thread;
+        shared_ptr<Process>    _pProcess;
+        shared_ptr<LiveOutput> _pLiveOutput; ///< 지금 도는 도구의 줄(요청마다 새로 — 앞 도구의 줄이 섞이지 않는다)
     };
 } // namespace sw::editor

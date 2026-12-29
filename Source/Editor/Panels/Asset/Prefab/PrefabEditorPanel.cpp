@@ -115,10 +115,10 @@ namespace sw::editor
         {
             for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
             {
-                const PrefabEditorChildRow& row = _viewState._listChildRow[static_cast<size_t>( rowIndex )];
-                const EditorPx              indent{ PrefabEditorPanelInternal::kChildIndent * static_cast<float32>( row._depth ) };
-                const ScopedEditorID        idScope( static_cast<int32>( row._objectID ) );
-                const ScopedEditorChrome    indentScope = EditorChrome::beginIndent( indent );
+                const PrefabEditorViewState::ChildRow& row = _viewState._listChildRow[static_cast<size_t>( rowIndex )];
+                const EditorPx                         indent{ PrefabEditorPanelInternal::kChildIndent * static_cast<float32>( row._depth ) };
+                const ScopedEditorID                   idScope( static_cast<int32>( row._objectID ) );
+                const ScopedEditorChrome               indentScope = EditorChrome::beginIndent( indent );
                 if ( EditorWidgets::drawSelectable( { row._name.c_str(), row._bSelected != SW_FALSE } ) )
                     _viewModel.selectObject( getPreviewScene(), getPreviewSelection(), row._objectID );
                 EditorAutomationTags::recordFormat( "prefabwindow.child.%#", row._name );

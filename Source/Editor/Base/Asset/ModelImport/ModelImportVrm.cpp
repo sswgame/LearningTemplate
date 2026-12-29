@@ -76,9 +76,9 @@ namespace sw::editor
             }
 
             /** @brief cgltf 데이터에서 glTF 번호 → 엔진 이름 테이블을 채웁니다(노드는 `makeNodeName`, 모프 타깃은 `makeMorphTargetName`). */
-            static void populateVrmGltfNames( const cgltf_data& data, VrmGltfNames& outNames )
+            static void populateVrmGltfNames( const cgltf_data& data, VrmAvatarDef::GltfNames& outNames )
             {
-                outNames = VrmGltfNames{};
+                outNames = VrmAvatarDef::GltfNames{};
                 outNames._listNodeName.reserve( data.nodes_count );
                 outNames._listNodeMesh.reserve( data.nodes_count );
                 outNames._listNodeChild.resize( data.nodes_count );
@@ -125,7 +125,7 @@ namespace sw::editor
         if ( vrm0.isObject() == false && vrm1.isObject() == false )
             return true;
 
-        VrmGltfNames names;
+        VrmAvatarDef::GltfNames names;
         ModelImportVrmInternal::populateVrmGltfNames( data, names );
         expected<VrmAvatarDef> avatar = vrm1.isObject() ? VrmAvatarDef::readVrm1Avatar( vrm1, extensions.get( "VRMC_springBone" ), names, &inoutResult._listIgnoredAvatarKey )
                                                         : VrmAvatarDef::readVrm0Avatar( vrm0, names, &inoutResult._listIgnoredAvatarKey );
@@ -145,19 +145,19 @@ namespace sw::editor
             return;
         const Skeleton& skeleton = result._skeleton;
         vector<string>  listMissing;
-        for ( const VrmHumanBone& bone : result._avatar._listHumanBone )
+        for ( const VrmAvatarDef::HumanBone& bone : result._avatar._listHumanBone )
         {
             Internal::collectMissingBone( skeleton, bone._bone, listMissing );
         }
-        for ( const VrmSpring& spring : result._avatar._listSpring )
+        for ( const VrmAvatarDef::Spring& spring : result._avatar._listSpring )
         {
             Internal::collectMissingBone( skeleton, spring._centerBone, listMissing );
-            for ( const VrmSpringJoint& joint : spring._listJoint )
+            for ( const VrmAvatarDef::Spring::Joint& joint : spring._listJoint )
             {
                 Internal::collectMissingBone( skeleton, joint._bone, listMissing );
             }
         }
-        for ( const VrmSpringCollider& collider : result._avatar._listCollider )
+        for ( const VrmAvatarDef::SpringCollider& collider : result._avatar._listCollider )
         {
             Internal::collectMissingBone( skeleton, collider._bone, listMissing );
         }

@@ -46,7 +46,7 @@ namespace
     {
     public:
         FakeMemoryAssetCache()
-            : AssetCacheBase{ CacheTracking::uncounted( "test cache without lookups" ) }
+            : AssetCacheBase{ AssetCacheBase::Tracking::uncounted( "test cache without lookups" ) }
         {
         }
 
@@ -64,8 +64,8 @@ namespace
     /** @brief 시트 @p type 에 키 하나 · 크기 칸 하나만 채운 줄을 더합니다(비교 테스트). */
     void addTagRow( MemorySnapshot& snapshot, string_view tag, uint64 liveBytes )
     {
-        snapshot.getSheet( MemorySheetType::Tags )._listRow.push_back( MemoryRow{
-            { MemoryCell{ string{ tag }, 0 }, MemoryCell{ string{}, liveBytes }, MemoryCell{}, MemoryCell{}, MemoryCell{}, MemoryCell{} }
+        snapshot.getSheet( MemorySheetType::Tags )._listRow.push_back( MemorySheet::Row{
+            { MemorySheet::Row::Cell{ string{ tag }, 0 }, MemorySheet::Row::Cell{ string{}, liveBytes }, MemorySheet::Row::Cell{}, MemorySheet::Row::Cell{}, MemorySheet::Row::Cell{}, MemorySheet::Row::Cell{} }
         } );
     }
 
@@ -149,7 +149,7 @@ SW_TEST_CASE( MemorySnapshotTest, UncountedAssetCacheStillHasCacheRow )
     MemorySnapshotSources sources{};
     sources._listAssetCache.push_back( &cache );
 
-    const vector<MemoryCacheRow> listRow = sources.collectCacheRows();
+    const vector<MemorySnapshotSources::CacheRow> listRow = sources.collectCacheRows();
     SW_REQUIRE_EQUAL( size_t{ 1 }, listRow.size() );
     SW_EXPECT_FALSE( listRow[0]._bCounted );
     SW_EXPECT_EQUAL( string( "test cache without lookups" ), listRow[0]._uncountedReason );
@@ -230,7 +230,7 @@ SW_TEST_CASE( MemorySnapshotTest, SheetTableSplitsBytesAndWritesUnderKoreanFolde
 
     const AbsolutePath folder = test::TestRunner::makeScratchPath( "메모리 내보내기" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );
-    const expected<MemoryExportResult> result = MemorySnapshotExport::writeSnapshot( snapshot, folder );
+    const expected<MemorySnapshotExport::Result> result = MemorySnapshotExport::writeSnapshot( snapshot, folder );
     SW_REQUIRE_TRUE( result.has_value() );
     SW_EXPECT_EQUAL( size_t{ 1 + kEnumCount<MemorySheetType> }, result->_listFile.size() );
 

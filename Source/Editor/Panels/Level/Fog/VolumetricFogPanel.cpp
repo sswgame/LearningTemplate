@@ -53,8 +53,8 @@ namespace sw::editor
         void drawFogObjectRow();
 
     private:
-        VolumetricFogViewModel _viewModel;
-        VolumetricFogViewState _viewState; ///< 프레임마다 `gather` 가 채운다
+        VolumetricFogViewModel        _viewModel;
+        VolumetricFogViewModel::State _viewState; ///< 프레임마다 `gather` 가 채운다
     };
 
     SW_EDITOR_PANEL( VolumetricFogPanel, VolumetricFogPanel::kPanelID, EditorPanelCategory::Tool, VolumetricFog );
@@ -131,7 +131,7 @@ namespace sw::editor
         }
         ImGui::TextUnformatted( _viewState._fogObjectName.c_str() );
         // 값은 인스펙터에서 고친다 — 씬의 `FogComponent` 가 정본이고 이 창은 사본을 두지 않는다.
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EditorVolumetricFog", "SelectFog" ), SW_LOCKEY( "EditorVolumetricFog", "SelectFogTip" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EditorVolumetricFog", "SelectFog" ), SW_LOCKEY( "EditorVolumetricFog", "SelectFogTip" ) ) ) )
             _viewModel.selectFogObject( _viewState._fogObjectID );
         EditorAutomationTags::record( "volumetricFog.selectFog" );
     }

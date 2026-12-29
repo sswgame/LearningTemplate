@@ -109,7 +109,7 @@ namespace sw
             for ( uint32 typeIndex = 0; typeIndex < AutomationTimeline::kFrameTypeCount; ++typeIndex )
             {
                 const AutomationFrameType               type  = static_cast<AutomationFrameType>( typeIndex );
-                const AutomationTimelineSlice&          slice = timeline.getSlice( type );
+                const AutomationTimeline::Slice&        slice = timeline.getSlice( type );
                 StringBuilder<constant::buffer::kMax64> keyText;
                 keyText.appendFormat( "%#Frames", AutomationTimeline::getTypeKey( type ) );
                 writer.key( keyText.view() );
@@ -129,7 +129,7 @@ namespace sw
             };
             writer.key( AutomationReportKey::kSlowestWaits );
             writer.beginArray();
-            for ( const AutomationSlowWait& wait : timeline.getSlowestWaits() )
+            for ( const AutomationTimeline::SlowWait& wait : timeline.getSlowestWaits() )
             {
                 writer.beginObject();
                 writeStep( AutomationReportKey::kBeforeStep, wait._stepType, wait._stepNumber );
@@ -144,7 +144,7 @@ namespace sw
             writer.endArray();
             writer.key( AutomationReportKey::kSlowestFrames );
             writer.beginArray();
-            for ( const AutomationSlowFrame& frame : timeline.getSlowestFrames() )
+            for ( const AutomationTimeline::SlowFrame& frame : timeline.getSlowestFrames() )
             {
                 writer.beginObject();
                 writer.key( AutomationReportKey::kType );
@@ -237,7 +237,7 @@ namespace sw
         SW_ASSERT( _pRunResult != nullptr );
         const AutomationRunResult& runResult = *_pRunResult;
         // 판정 값 — 부모(`AutomationPerBackend`) · 스크립트(`scenario_bisect.py` · `linux_verify.py`)가 이 칸으로 끝 줄을 짓는다(로그 문구를 읽지 않는다).
-        report.beginItem( TestReportItem{ _scenarioName, _pResultName, runResult.isFailure() ? EnumNameCache::getEnumName( runResult.getFailureType() ) : "", runResult.getReason(), _wallMilliseconds, _pListFailure } );
+        report.beginItem( TestReportWriter::Item{ _scenarioName, _pResultName, runResult.isFailure() ? EnumNameCache::getEnumName( runResult.getFailureType() ) : "", runResult.getReason(), _wallMilliseconds, _pListFailure } );
         writeItemTail( writer, runResult.getStepLocation() );
         report.endItem();
         report.finish();
@@ -251,16 +251,16 @@ namespace sw
     {
         string text;
         if ( FileUtil::readTextFile( reportPath, text ).has_value() == false )
-            return unexpected( Error{ ErrorType::NotFound, "could not read the stage report", reportPath.str() } );
+            return unexpected( Error{ Error::Type::NotFound, "could not read the stage report", reportPath.str() } );
         // 다른 판의 앱이 쓴 보고도 온다 — 바깥 문서로 읽어 모르는 칸은 넘긴다.
         JSONDocument document{ TextCase::Exact };
         if ( document.parse( text, reportPath.str() ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the stage report is not JSON", document.getLastError() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the stage report is not JSON", document.getLastError() } );
         vector<string> listIgnoredKey;
         auto [file, bRead]      = JSONFields::readExternal<AutomationReportFile>( document.getRoot(), reportPath.str(), listIgnoredKey );
         const bool bScenarioRun = bRead && file._type == TestReportWriter::getTypeName( &TestReportTypes::_pScenario ) && file._listItem.size() == 1;
         if ( bScenarioRun == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the stage report is not a scenario test report (an older app wrote it - run it again)", reportPath.str() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the stage report is not a scenario test report (an older app wrote it - run it again)", reportPath.str() } );
         AutomationReportFileItem& item = file._listItem.front();
         return AutomationStageReport{ std::move( item._name ), std::move( item._failureType ), std::move( item._reason ), std::move( item._listRecord ), file._run._exitCode };
     }

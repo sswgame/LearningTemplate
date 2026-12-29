@@ -69,11 +69,11 @@ namespace sw::editor
             return sourcePath;
         const optional<AssetSourceAddress> address = AssetSourceLocatorInternal::findStoredAddress( sourcePath );
         if ( address.has_value() == false )
-            return unexpected( Error{ ErrorType::NotFound, "the source file is missing and its .meta names no stored source", sourcePath.str() } );
+            return unexpected( Error{ Error::Type::NotFound, "the source file is missing and its .meta names no stored source", sourcePath.str() } );
         AbsolutePath storePath = AssetSourceLocatorInternal::makeStorePath( storeRoot, *address );
         if ( FileUtil::isRegularFile( storePath ) )
             return storePath;
-        return unexpected( Error{ ErrorType::NotFound, "the source is not in the local source store - fetch it first", storePath.str() } );
+        return unexpected( Error{ Error::Type::NotFound, "the source is not in the local source store - fetch it first", storePath.str() } );
     }
 
     bool AssetSourceLocator::readBytes( const DiskPath& sourcePath, vector<uint8>& outBytes )
@@ -122,10 +122,10 @@ namespace sw::editor
             return ProcessRoots::get()._state.join( config->_root ); // 받은 원본은 지우면 다시 받아야 하는 상태다(파생물이 아니다)
         string environmentRoot;
         if ( Process::tryReadEnvironmentNonEmpty( config->_rootEnvironment, environmentRoot ) == false )
-            return unexpected( Error{ ErrorType::NotFound, "the source store environment variable is not set", config->_rootEnvironment } );
+            return unexpected( Error{ Error::Type::NotFound, "the source store environment variable is not set", config->_rootEnvironment } );
         const optional<AbsolutePath> environmentPath = AbsolutePath::tryMake( environmentRoot );
         if ( environmentPath.has_value() == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the source store environment variable is not an absolute path", environmentRoot } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the source store environment variable is not an absolute path", environmentRoot } );
         return *environmentPath;
     }
 } // namespace sw::editor

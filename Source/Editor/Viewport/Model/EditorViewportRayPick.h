@@ -20,14 +20,6 @@ namespace sw
 
 namespace sw::editor
 {
-    /** @brief 피킹 결과입니다. 맞은 것이 없으면 포인터가 nullptr 입니다. */
-    struct EditorPickResult
-    {
-        GameObject* _pObject{ nullptr };
-        Component*  _pComponent{ nullptr };
-        float32     _distance{ 0.0f }; ///< 레이 원점에서의 거리
-    };
-
     /**
      * @class EditorViewportRayPick
      * @brief 뷰포트 피킹 로직입니다. 경계는 컴포넌트가 선언하고(`SceneComponent::tryGetWorldBounds`), 같은 거리에서 어느 종류가 이기는지는 이 클래스 안의 테이블이 정합니다.
@@ -39,6 +31,14 @@ namespace sw::editor
     class EditorViewportRayPick
     {
     public:
+        /** @brief 피킹 결과입니다. 맞은 것이 없으면 포인터가 nullptr 입니다. */
+        struct PickResult
+        {
+            GameObject* _pObject{ nullptr };
+            Component*  _pComponent{ nullptr };
+            float32     _distance{ 0.0f }; ///< 레이 원점에서의 거리
+        };
+
         /** @brief 기본 반지름입니다. 경계를 선언하지 않은 컴포넌트만 이 크기로 집습니다(선언한 컴포넌트에 쓰면 피벗 둘레 빈 곳이 집힌다). */
         static constexpr float32 kFallbackRadius = 0.35f;
 
@@ -47,7 +47,7 @@ namespace sw::editor
          * @param dimension `Flat2D` 이면 같은 거리에서 스프라이트와 콜라이더가 메시보다 우선합니다.
          * @return 맞은 것이 있으면 true 이고 outResult 를 채웁니다.
          */
-        static bool pick( GameObjectManager* pManager, const Ray& ray, ViewDimension dimension, EditorPickResult& outResult );
+        static bool pick( GameObjectManager* pManager, const Ray& ray, ViewDimension dimension, PickResult& outResult );
 
         /**
          * @brief 캔버스 정규 좌표(u, v ∈ [0,1], 왼쪽 위가 0, 0)에서 월드 레이를 만듭니다.

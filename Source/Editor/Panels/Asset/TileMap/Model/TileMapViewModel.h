@@ -25,24 +25,6 @@ namespace sw::editor
     class AssetWriter;
 
     class DocumentEditRecorder;
-    /**
-     * @struct TileMapToolInput
-     * @brief 캔버스에서 이번 프레임에 읽은 왼쪽 버튼 입력입니다. 패널이 ImGui 에서 읽어 넘깁니다.
-     */
-    struct TileMapToolInput
-    {
-        int2 _hoverCell{};          ///< 커서 아래 셀(맵 밖일 수 있다)
-        bool _bClicked{ false };    ///< 캔버스 위에서 이번 프레임에 눌렀다
-        bool _bPainting{ false };   ///< 캔버스를 누른 채 끌고 있다(Brush 도구)
-        bool _bButtonDown{ false }; ///< 왼쪽 버튼이 눌려 있다(Rect 도구가 놓은 때를 본다)
-    };
-
-    /** @brief 격자 칸의 범위입니다. `_min` 은 포함, `_max` 는 미포함이고 비었으면 어느 한 축에서 `_min == _max` 입니다. */
-    struct TileCellRange
-    {
-        int2 _min{};
-        int2 _max{};
-    };
 
     /** @brief 캔버스를 눌렀을 때 하는 일입니다. 유니티의 Tile Palette 도구에 해당합니다. */
     ENUM()
@@ -92,13 +74,6 @@ namespace sw::editor
         float32 _zoom; ///< 칸 크기 배율
     };
 
-    /** @brief 캔버스 칸 하나를 채울 색의 뜻입니다. 테마 색은 창이 고릅니다. */
-    struct TileCellSwatch
-    {
-        optional<Color> _color{};        ///< 맵 · 플래그 표가 정한 색
-        bool            _bData{ false }; ///< 데이터가 있는 칸(창의 강조색). 둘 다 아니면 빈 칸이다
-    };
-
     /**
      * @class TileMapViewModel
      * @brief 타일맵 페인터의 상태와 명령입니다. 파일 머리말 참고.
@@ -106,6 +81,32 @@ namespace sw::editor
     class TileMapViewModel final : public EditorDocumentModel<TileMapData>
     {
     public:
+        /**
+         * @struct ToolInput
+         * @brief 캔버스에서 이번 프레임에 읽은 왼쪽 버튼 입력입니다. 패널이 ImGui 에서 읽어 넘깁니다.
+         */
+        struct ToolInput
+        {
+            int2 _hoverCell{};          ///< 커서 아래 셀(맵 밖일 수 있다)
+            bool _bClicked{ false };    ///< 캔버스 위에서 이번 프레임에 눌렀다
+            bool _bPainting{ false };   ///< 캔버스를 누른 채 끌고 있다(Brush 도구)
+            bool _bButtonDown{ false }; ///< 왼쪽 버튼이 눌려 있다(Rect 도구가 놓은 때를 본다)
+        };
+
+        /** @brief 격자 칸의 범위입니다. `_min` 은 포함, `_max` 는 미포함이고 비었으면 어느 한 축에서 `_min == _max` 입니다. */
+        struct CellRange
+        {
+            int2 _min{};
+            int2 _max{};
+        };
+
+        /** @brief 캔버스 칸 하나를 채울 색의 뜻입니다. 테마 색은 창이 고릅니다. */
+        struct CellSwatch
+        {
+            optional<Color> _color{};        ///< 맵 · 플래그 표가 정한 색
+            bool            _bData{ false }; ///< 데이터가 있는 칸(창의 강조색). 둘 다 아니면 빈 칸이다
+        };
+
         /** @brief 작업 공간이 포커스한 에셋 경로입니다(비면 없음). 창이 작업 공간 헤더를 보지 않게 여기서 읽는다(MVVM 계약). 에디터가 서 있을 때만 부른다. */
         static const string& getFocusedAssetPath();
         /** @brief @p path(에셋 경로 또는 디스크 경로)에 도구 문서 파일이 있으면 true 입니다 — 읽기(`EditorToolAssetCommands::loadToolDocument`)와 같은 해석이다. */
@@ -161,7 +162,7 @@ namespace sw::editor
         /** @brief 스폰 칸(`editInputSpawnX` · `editInputSpawnY`)을 맵의 스폰으로 둡니다. 맵 밖이면 칸을 되돌리고 상태 줄에 알리며 false 입니다(읽기가 거절하는 맵을 만들지 않는다). */
         bool applyInputSpawn();
         /** @brief 이번 프레임의 캔버스 입력을 현재 도구로 처리합니다. 셀을 하나라도 칠했으면 true 입니다. */
-        bool applyToolInput( const TileMapToolInput& input );
+        bool applyToolInput( const ToolInput& input );
         /** @brief 가장자리(@p edge: 0 N, 1 E, 2 S, 3 W) 셀 전부에 그 프리셋의 워프를 찍습니다. 대상이 비었거나 바뀐 칸이 없으면 false 입니다. */
         bool paintEdgeWarp( int32 edge );
         /** @brief 데이터 레이어를 더하고 고릅니다. 빈 이름 · 겹치는 이름은 맵이 거절하고 상태 줄에 알립니다. */
@@ -224,7 +225,7 @@ namespace sw::editor
         /** @brief 칸의 지금 레이어 값을 한 줄로 만듭니다(캔버스 머리의 커서 정보). 맵 밖이면 빈 글입니다. */
         string describeCell( int32 x, int32 y ) const;
         /** @brief 맵 안 칸 (@p x, @p y) 를 현재 레이어로 볼 때 채울 색입니다(Tile 레이어의 그림은 창이 덧그린다). */
-        TileCellSwatch findCellSwatch( int32 x, int32 y ) const;
+        CellSwatch findCellSwatch( int32 x, int32 y ) const;
         /** @brief 좌표가 맵 범위 안이면 true 입니다. */
         bool isInBounds( int32 x, int32 y ) const;
         /** @brief (x, y)의 1차원 인덱스를 반환합니다. */
@@ -248,7 +249,7 @@ namespace sw::editor
          * @brief 격자 원점이 캔버스에서 @p pan 만큼 떨어져 있을 때 @p canvasSize 안에 보이는 칸의 범위입니다(맵 안으로 자른다).
          * @details 맵은 2048 x 2048 까지 된다. 칸마다 사각형 둘을 프레임마다 그리면 드로 리스트가 넘치므로 보이는 칸만 그린다(유니티 씬 뷰 · Godot 타일맵 편집기와 같다).
          */
-        static TileCellRange computeVisibleCells( const float2& pan, const float2& canvasSize, float32 cellSize, int32 width, int32 height );
+        static CellRange computeVisibleCells( const float2& pan, const float2& canvasSize, float32 cellSize, int32 width, int32 height );
 
     private:
         friend struct TileMapViewModelTestAccess; ///< 테스트만 비공개 멤버를 본다

@@ -104,7 +104,7 @@ namespace sw::editor
                 {
                     // 조건부로 넣은 값 · 범위 없이 넣은 값도 넣은 개수만큼 되돌린다
                     ScopedEditorStyle mixed;
-                    mixed.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Base", "Accent" ) } );
+                    mixed.push( ScopedEditorStyle::ColorValue{ ImGuiCol_Text, SW_THEME_COLOR( "Base", "Accent" ) } );
                     mixed.push( EditorStyleVar{ ImGuiStyleVar_ItemSpacing, EditorPx{ 1.0f }, EditorPx{ 1.0f } } );
                     // px 값은 DPI 배율을 곱해 넣고, 비율 값은 그대로 넣는다
                     constexpr float32 kHalfAlpha = 0.5f;
@@ -305,7 +305,7 @@ namespace sw::editor
                         return test::TestStep::Done;
                     if ( stepIndex == 0 )
                     {
-                        for ( const EditorPanelEntry& entry : panels.getPanels() )
+                        for ( const EditorPanelCollectionSubsystem::Entry& entry : panels.getPanels() )
                         {
                             if ( entry._pInstance != nullptr )
                                 testState._listItem.push_back( EveryPanelTestState::Item{ entry._id, entry._title, entry._pInstance->isOpen() } );
@@ -352,7 +352,7 @@ namespace sw::editor
             {
 
                 uint32 checkedCount{ 0 };
-                for ( const EditorPanelEntry& entry : editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().getPanels() )
+                for ( const EditorPanelCollectionSubsystem::Entry& entry : editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().getPanels() )
                 {
                     const bool bSkipPanel = entry._pInstance == nullptr || entry._pInstance->isOpen() == false || entry._pInstance->getDefaultDockSlot() == EditorDockSlot::Floating;
                     if ( bSkipPanel )

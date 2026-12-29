@@ -185,7 +185,7 @@ namespace sw::editor
 
     void FacialPanel::drawPoseTable()
     {
-        const vector<FacialPoseRow>& listPoseRow = _model.getPoseRows();
+        const vector<FacialEditModel::PoseRow>& listPoseRow = _model.getPoseRows();
         if ( listPoseRow.empty() )
             return;
         const utf8* const pExpressionLabel = SW_LOCTEXT( "EdFacial", "TypeExpression", "Expression" );
@@ -197,7 +197,7 @@ namespace sw::editor
         {
             for ( size_t rowIndex = 0; rowIndex < listPoseRow.size(); ++rowIndex )
             {
-                const FacialPoseRow& row = listPoseRow[rowIndex];
+                const FacialEditModel::PoseRow& row = listPoseRow[rowIndex];
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex( 0 );
                 {
@@ -227,7 +227,7 @@ namespace sw::editor
         EditorAutomationTags::record( "facial.previewWeight" );
 
         // 타깃 줄은 편집마다 모델이 다시 채운다(수는 그대로) — 줄을 참조로 쥐지 않고 번호로 읽는다.
-        const vector<FacialTargetRow>& listTargetRow = _model.getTargetRows();
+        const vector<FacialEditModel::TargetRow>& listTargetRow = _model.getTargetRows();
         for ( size_t targetIndex = 0; targetIndex < listTargetRow.size(); ++targetIndex )
         {
             const ScopedEditorID idScope( static_cast<int>( targetIndex ) );
@@ -246,15 +246,15 @@ namespace sw::editor
         ImGui::TextUnformatted( SW_LOCTEXT( "EdFacial", "Voice", "Voice (its imported viseme track drives the visemes)" ) );
         (void)EditorWidgets::drawTextField( "##facial.voice", _model.editVoicePath(), EditorWidth::fill() );
         EditorAutomationTags::record( "facial.voiceField" );
-        if ( EditorWidgets::drawButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCTEXT( "EdFacial", "LoadTrack", "Load Track" ),
-                                                                   SW_LOCTEXT( "EdFacial", "LoadTrackTip", "Read the viseme track of this voice - scrub it with the playback bar or the time field" ) ) ) )
+        if ( EditorWidgets::drawButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCTEXT( "EdFacial", "LoadTrack", "Load Track" ),
+                                                                            SW_LOCTEXT( "EdFacial", "LoadTrackTip", "Read the viseme track of this voice - scrub it with the playback bar or the time field" ) ) ) )
             _model.loadVoiceTrack();
         EditorAutomationTags::record( "facial.loadTrack" );
         {
             const bool               bCannotSpeak  = _model.hasBody( getPreviewScene() ) == false || _model.editVoicePath().empty(); // 머리나 음성이 없으면 말할 것이 없다
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bCannotSpeak );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCTEXT( "EdFacial", "Speak", "Speak" ),
-                                                                             SW_LOCTEXT( "EdFacial", "SpeakTip", "Let the head speak this voice the way the game does" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCTEXT( "EdFacial", "Speak", "Speak" ),
+                                                                                      SW_LOCTEXT( "EdFacial", "SpeakTip", "Let the head speak this voice the way the game does" ) ) ) )
                 _model.speakVoice( getPreviewScene() );
         }
         EditorAutomationTags::record( "facial.speak" );
@@ -273,7 +273,7 @@ namespace sw::editor
 
     void FacialPanel::drawPoseEditor()
     {
-        EditorItemEditorDesc desc{};
+        EditorPropertyGrid::ItemEditorDesc desc{};
         desc._bEditable         = _model.isEditable();
         desc._pBaseID           = _model.getBaseID().c_str();
         desc._pNotEditableText  = SW_LOCTEXT( "EdFacial", "NotEditable", "This facial rig cannot be edited - its file could not be opened as an edit copy" );

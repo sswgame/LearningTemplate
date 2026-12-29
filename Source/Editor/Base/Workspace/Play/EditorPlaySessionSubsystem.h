@@ -140,32 +140,6 @@ namespace sw::editor
     };
 
     /**
-     * @struct EditorPlayStateSnapshot
-     * @brief UI 가 읽는 플레이 세션 상태 값입니다 — 게임 스레드가 세션을 바꾼 뒤 넘기고(`EditorPlaySessionSubsystem::publishState`), UI 프레임 시작이 받는다(`beginUIFrame`).
-     * @details 게임 → UI 방향의 스냅샷이다. ViewModel · 툴바 · 창 제목 · 키보드 주인은 살아 있는 세션(`PlaySessionData`)이 아니라 이 값을 읽는다(`EditorPlaySessionSubsystem::getUIState`).
-     *          세션의 정적 질의도 살아 있는 세션을 이 값으로 만들어(`EditorPlaySessionSubsystem::makeStateSnapshot`) 같은 함수로 판정한다.
-     */
-    struct EditorPlayStateSnapshot
-    {
-        PlaySessionState _state{ PlaySessionState::Stopped };
-        uint8            _bSimulate{ SW_FALSE };
-        uint8            _bPendingStep{ SW_FALSE };
-        uint8            _bEjected{ SW_FALSE };
-        uint8            _bPlayQueued{ SW_FALSE };
-        uint8            _bSceneEditsHeld{ SW_FALSE };
-
-        bool isStopped() const { return _state == PlaySessionState::Stopped; }
-        bool isPaused() const { return _state == PlaySessionState::Paused; }
-        bool isPlaying() const { return _bPendingStep == SW_TRUE || _state == PlaySessionState::Playing; }
-        bool isSimulating() const { return isStopped() == false && _bSimulate == SW_TRUE; }
-        bool isPlayerActive() const { return _bSimulate == SW_FALSE && isPlaying(); }
-        bool isEjected() const { return isStopped() == false && _bEjected == SW_TRUE; }
-        bool isPlayQueued() const { return _bPlayQueued == SW_TRUE; }
-        /** @brief 정지이고 편집을 막는 작업이 없으면 true 입니다(`EditorSessionPolicy::allowsSceneEdits` 와 같은 규칙). */
-        SW_EDITOR_API bool allowsSceneEdits() const;
-    };
-
-    /**
      * @class ScopedSceneEditLock
      * @brief 씬 편집 막기 하나를 쥐는 객체입니다(`EditorPlaySessionSubsystem::lockSceneEdits` 가 준다). 놓거나(`release`) 사라지면 막기를 풉니다(RAII).
      * @details 게임 스레드 열쇠로만 막기를 만들고 이 객체가 해제하므로, 호출 스레드와 해제 짝이 형식으로 맞는다(언리얼 `FScopedTransaction` 처럼 쥔 동안만 효력).
@@ -218,6 +192,32 @@ namespace sw::editor
     class EditorPlaySessionSubsystem final : public EditorSubsystem
     {
     public:
+        /**
+         * @struct StateSnapshot
+         * @brief UI 가 읽는 플레이 세션 상태 값입니다 — 게임 스레드가 세션을 바꾼 뒤 넘기고(`EditorPlaySessionSubsystem::publishState`), UI 프레임 시작이 받는다(`beginUIFrame`).
+         * @details 게임 → UI 방향의 스냅샷이다. ViewModel · 툴바 · 창 제목 · 키보드 주인은 살아 있는 세션(`PlaySessionData`)이 아니라 이 값을 읽는다(`EditorPlaySessionSubsystem::getUIState`).
+         *          세션의 정적 질의도 살아 있는 세션을 이 값으로 만들어(`EditorPlaySessionSubsystem::makeStateSnapshot`) 같은 함수로 판정한다.
+         */
+        struct StateSnapshot
+        {
+            PlaySessionState _state{ PlaySessionState::Stopped };
+            uint8            _bSimulate{ SW_FALSE };
+            uint8            _bPendingStep{ SW_FALSE };
+            uint8            _bEjected{ SW_FALSE };
+            uint8            _bPlayQueued{ SW_FALSE };
+            uint8            _bSceneEditsHeld{ SW_FALSE };
+
+            bool isStopped() const { return _state == PlaySessionState::Stopped; }
+            bool isPaused() const { return _state == PlaySessionState::Paused; }
+            bool isPlaying() const { return _bPendingStep == SW_TRUE || _state == PlaySessionState::Playing; }
+            bool isSimulating() const { return isStopped() == false && _bSimulate == SW_TRUE; }
+            bool isPlayerActive() const { return _bSimulate == SW_FALSE && isPlaying(); }
+            bool isEjected() const { return isStopped() == false && _bEjected == SW_TRUE; }
+            bool isPlayQueued() const { return _bPlayQueued == SW_TRUE; }
+            /** @brief 정지이고 편집을 막는 작업이 없으면 true 입니다(`EditorSessionPolicy::allowsSceneEdits` 와 같은 규칙). */
+            SW_EDITOR_API bool allowsSceneEdits() const;
+        };
+
         SW_SUBSYSTEM_NAME( "EditorPlaySessionSubsystem", MemoryTag::Editor );
         /** @brief 다음 Play 의 시작 위치와 거절 기록을 비웁니다. 도는 세션은 쓰기 열쇠를 쥔 쪽(단계 되돌리기)이 먼저 멈춘다. */
         void resetToFreshEditor() override
@@ -240,13 +240,13 @@ namespace sw::editor
          * @brief UI 쪽 — 이번 UI 프레임의 플레이 상태 값입니다(프레임 시작에 받은 사본). 에디터 범위가 없으면 "정지" 입니다. 확장 모듈의 ViewModel 이 읽으므로 내보낸다.
          * @details UI(ViewModel · 툴바 · 창 제목)는 이것을 읽는다 — 아래 정적 질의는 게임 스레드(명령 적용 · 게임 단계 · 감시 값)와 명령의 켜짐 판정이 쓴다.
          */
-        SW_EDITOR_API static EditorPlayStateSnapshot getUIState();
+        SW_EDITOR_API static StateSnapshot getUIState();
         /** @brief 게임 스레드 쪽 — 지금 세션 상태를 UI 쪽으로 넘깁니다(셸이 UI 명령 적용 뒤와 호스트 프레임 끝에 부른다). */
         static void publishState( const EditorPlaySessionWriteKey& key );
         /** @brief UI 쪽 — UI 프레임 시작에 게임 스레드가 마지막으로 넘긴 상태를 이번 UI 프레임 값으로 받습니다. */
         static void beginUIFrame();
         /** @brief 세션 @p data 의 상태 값입니다. UI 로 넘기는 값(`publishState`)과 아래 정적 질의가 함께 쓴다. */
-        static EditorPlayStateSnapshot makeStateSnapshot( const PlaySessionData& data );
+        static StateSnapshot makeStateSnapshot( const PlaySessionData& data );
 
         /** @brief 현재 플레이 세션 상태를 반환합니다. */
         static PlaySessionState getState();
@@ -380,14 +380,14 @@ namespace sw::editor
         /** @brief 읽기 · 세션 안의 기록(거절 로그 · 편집 막기)용 조회입니다. 밖으로는 열쇠를 받는 `findData` 만 상태를 고칠 수 있게 내준다. */
         static PlaySessionData* findDataInternal();
         /** @brief 살아 있는 세션의 상태 값입니다(`makeStateSnapshot`). 에디터 범위가 없으면 "정지" 다. */
-        static EditorPlayStateSnapshot getLiveState();
+        static StateSnapshot getLiveState();
         /** @brief 막기 하나를 풉니다 — `ScopedSceneEditLock` 만 부른다. */
         static void unlockSceneEdits();
         friend class ScopedSceneEditLock;
 
-        PlaySessionData                         _data{};
-        mutable mutex                           _stateMutex{}; ///< 넘긴 상태를 지킨다 — 게임 스레드가 넘기고 UI 스레드가 받는다
-        EditorPlayStateSnapshot _publishedState SW_GUARDED_BY( _stateMutex ){};
-        EditorPlayStateSnapshot                 _uiState{}; ///< 이번 UI 프레임 값(UI 스레드만)
+        PlaySessionData               _data{};
+        mutable mutex                 _stateMutex{}; ///< 넘긴 상태를 지킨다 — 게임 스레드가 넘기고 UI 스레드가 받는다
+        StateSnapshot _publishedState SW_GUARDED_BY( _stateMutex ){};
+        StateSnapshot                 _uiState{}; ///< 이번 UI 프레임 값(UI 스레드만)
     };
 } // namespace sw::editor

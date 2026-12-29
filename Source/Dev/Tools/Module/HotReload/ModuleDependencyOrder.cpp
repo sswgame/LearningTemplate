@@ -71,7 +71,7 @@ namespace sw
             }
         }
 
-        const DependencyOrder order = graph.sortByName( listSubgraph );
+        const DependencyGraph::Order order = graph.sortByName( listSubgraph );
         if ( order.isSorted() == false )
         {
             StringBuilder<constant::buffer::kMax512> cycleModules;

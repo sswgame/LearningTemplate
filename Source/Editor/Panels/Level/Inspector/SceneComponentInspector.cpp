@@ -27,7 +27,7 @@ namespace sw::editor
         public:
             void drawSection( const EditorPropertyGridTarget& target ) override
             {
-                TransformSectionValues values;
+                InspectorComponentEditModel::TransformSectionValues values;
                 if ( InspectorComponentEditModel::gatherTransform( target, values ) == false )
                     return;
 

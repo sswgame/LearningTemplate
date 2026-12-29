@@ -20,7 +20,7 @@ namespace sw::editor
     /** @struct GameObjectReferencePickerStateTestAccess @brief `GameObjectReferencePickerState` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct GameObjectReferencePickerStateTestAccess
     {
-        static void collectSceneChoices( const Scene& scene, const GameObjectReference& current, GameObjectReferenceScene& outRow ) { GameObjectReferencePickerState::collectSceneChoices( scene, current, outRow ); }
+        static void collectSceneChoices( const Scene& scene, const GameObjectReference& current, GameObjectReferencePickerState::GameObjectReferenceScene& outRow ) { GameObjectReferencePickerState::collectSceneChoices( scene, current, outRow ); }
     };
 } // namespace sw::editor
 
@@ -47,7 +47,7 @@ SW_TEST_CASE( GameObjectReferencePickerTest, CollectingChoicesAssignsNoFileID )
     GameObjectReference current;
     SW_REQUIRE_TRUE( GameObjectReference::tryMakeReference( scene, pickedID, current ) ); // 앞서 고른 값
 
-    editor::GameObjectReferenceScene row;
+    editor::GameObjectReferencePickerState::GameObjectReferenceScene row;
     sw::editor::GameObjectReferencePickerStateTestAccess::collectSceneChoices( scene, current, row );
     SW_EXPECT_FALSE( row._title.empty() );
     SW_REQUIRE_EQUAL( size_t{ 2 }, row._listChoice.size() );

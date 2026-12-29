@@ -87,7 +87,7 @@ namespace sw::editor
             }
 
             /** @brief 컨테이너 프로퍼티 @p prop(인스턴스 @p pInstance)의 @p node 자리 값 주소입니다. 없으면 nullptr 입니다. */
-            static void* findContainerValue( const PropertyInfo& prop, void* pInstance, const PropertyPathNode& node )
+            static void* findContainerValue( const PropertyInfo& prop, void* pInstance, const PropertyEditPath::Node& node )
             {
                 if ( prop._container._pWrapper == nullptr )
                     return nullptr;
@@ -113,7 +113,7 @@ namespace sw::editor
                     return false;
                 void*                    pInstance = root.get();
                 unique_ptr<PropertyInfo> pOwned;
-                for ( const PropertyPathNode& node : path._listNode )
+                for ( const PropertyEditPath::Node& node : path._listNode )
                 {
                     if ( node._step == PropertyPathStep::Field )
                     {

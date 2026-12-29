@@ -179,7 +179,7 @@ namespace sw
             }
 
             /** @brief 위 헤드리스 작업의 몸통입니다. */
-            static bool runCommandlet( CommandletContext& context )
+            static bool runCommandlet( CommandletRegistration::Context& context )
             {
                 const WriteMode   mode         = context._commandLine.isFlagGiven( DevToolsArguments::kCheckMaterialGraphs ) ? WriteMode::CheckOnly : WriteMode::Apply;
                 const AssetPaths& assetPaths   = engine::EngineScopeUtil::getSubsystem<AssetPaths>();

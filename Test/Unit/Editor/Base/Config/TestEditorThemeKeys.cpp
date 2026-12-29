@@ -127,7 +127,7 @@ namespace
         editor::EditorSubsystem::getSubsystem<TypeRegistry>().forEachEnum(
             [&scan]( const EnumInfo& info )
         {
-            for ( const EnumeratorInfo& enumerator : info._listEnumerator )
+            for ( const EnumInfo::EnumeratorInfo& enumerator : info._listEnumerator )
             {
                 const hashed_string& color = info.findEnumeratorEditorMetadata( enumerator._name )._color;
                 if ( color.empty() == false )
@@ -235,7 +235,7 @@ SW_TEST_CASE( EditorThemeKeys, AThemeNameCannotLeaveTheThemeFolder )
         const expected<EditorThemeConfig> config = EditorThemeTokens::loadTheme( name );
         SW_EXPECT_FALSE( config.has_value() );
         if ( config.has_value() == false )
-            SW_EXPECT_TRUE( config.error().type() == ErrorType::InvalidArgument );
+            SW_EXPECT_TRUE( config.error().type() == Error::Type::InvalidArgument );
     }
     SW_EXPECT_TRUE( EditorThemeTokens::loadTheme( listName.front() ).has_value() );
 }

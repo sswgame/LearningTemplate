@@ -168,13 +168,13 @@ namespace sw::editor
             const ReflectedInstance    parent = source.readText( baseID, parentSource ) ? readFlattened( type, parentSource, baseID, parentFlat ) : ReflectedInstance{};
             parentText                        = parent.isValid() ? XMLSerializer::serialize( parent.get(), type ) : string{};
             if ( parentParsed.parse( parentText ).has_value() == false )
-                return unexpected( Error{ ErrorType::NotFound, "the parent document could not be read - see the log", baseID } );
+                return unexpected( Error{ Error::Type::NotFound, "the parent document could not be read - see the log", baseID } );
         }
         string            flatText;
         CatalogXMLText    flatParsed;
         ReflectedInstance instance = readInstance( type, bInherited, newText, sourceID, flatText, flatParsed );
         if ( instance.isValid() == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the document could not be read as its type - see the log", type._name.view() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the document could not be read as its type - see the log", type._name.view() } );
         _pType        = &type;
         _pSchema      = make_shared<const DataInheritanceSchema>( DataInheritanceSchema::makeFromType( type ) );
         _instance     = std::move( instance );
@@ -439,7 +439,7 @@ namespace sw::editor
         else
         {
             const CatalogXMLElement* pTarget = findItem( listName, index );
-            const expected<string>   copied  = pTarget != nullptr ? CatalogXMLText::duplicateElement( _text, *pTarget ) : expected<string>{ unexpected( Error{ ErrorType::NotFound, "no such item" } ) };
+            const expected<string>   copied  = pTarget != nullptr ? CatalogXMLText::duplicateElement( _text, *pTarget ) : expected<string>{ unexpected( Error{ Error::Type::NotFound, "no such item" } ) };
             if ( copied.has_value() == false )
                 return false;
             key  = string( pTarget->getAttributeValue( keyAttribute ) );

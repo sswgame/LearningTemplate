@@ -22,12 +22,12 @@ SW_TEST_FILE_BEGIN( TestTerrainBrushStroke )
 
 namespace
 {
-    using sw::editor::TerrainBrushCommand;
+    using Command = sw::editor::TerrainBrushViewModel::Command;
     using sw::editor::TerrainBrushCommandType;
     using sw::editor::TerrainBrushViewModel;
-    using sw::editor::TerrainBrushStrokeInput;
+    using StrokeInput = sw::editor::TerrainBrushViewModel::StrokeInput;
 
-    bool isType( const sw::vector<TerrainBrushCommand>& listCommand, size_t index, TerrainBrushCommandType type )
+    bool isType( const sw::vector<TerrainBrushViewModel::Command>& listCommand, size_t index, TerrainBrushCommandType type )
     {
         return index < listCommand.size() && listCommand[index]._type == type;
     }
@@ -68,12 +68,12 @@ SW_TEST_CASE( TerrainBrushStrokeTest, EraseLayerLowersOnlyThatLayer )
 
 SW_TEST_CASE( TerrainBrushStrokeTest, PressBeginsAndAppliesAtTheHit )
 {
-    TerrainBrushStrokeInput input{};
+    TerrainBrushViewModel::StrokeInput input{};
     input._bUsable  = true;
     input._bHit     = true;
     input._bPressed = true;
     input._hit      = sw::float3{ 1.0f, 2.0f, 3.0f };
-    sw::vector<TerrainBrushCommand> listCommand;
+    sw::vector<TerrainBrushViewModel::Command> listCommand;
     TerrainBrushViewModel::stepStroke( input, listCommand );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listCommand.size() );
     SW_EXPECT_TRUE( isType( listCommand, 0, TerrainBrushCommandType::Begin ) );
@@ -83,12 +83,12 @@ SW_TEST_CASE( TerrainBrushStrokeTest, PressBeginsAndAppliesAtTheHit )
 
 SW_TEST_CASE( TerrainBrushStrokeTest, StrokeAppliesWhileDownAndEndsOnRelease )
 {
-    TerrainBrushStrokeInput input{};
+    TerrainBrushViewModel::StrokeInput input{};
     input._bUsable    = true;
     input._bStroking  = true;
     input._bStillDown = true;
     input._bHit       = true;
-    sw::vector<TerrainBrushCommand> listCommand;
+    sw::vector<TerrainBrushViewModel::Command> listCommand;
     TerrainBrushViewModel::stepStroke( input, listCommand );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listCommand.size() );
     SW_EXPECT_TRUE( isType( listCommand, 0, TerrainBrushCommandType::Apply ) );
@@ -142,9 +142,9 @@ SW_TEST_CASE( TerrainBrushStrokeTest, BrushCommandAcceptsEveryNamedMode )
 
 SW_TEST_CASE( TerrainBrushStrokeTest, UnusableViewEndsOnlyAStroke )
 {
-    TerrainBrushStrokeInput input{};
+    TerrainBrushViewModel::StrokeInput input{};
     input._bPressed = true;
-    sw::vector<TerrainBrushCommand> listCommand;
+    sw::vector<TerrainBrushViewModel::Command> listCommand;
     TerrainBrushViewModel::stepStroke( input, listCommand );
     SW_EXPECT_TRUE( listCommand.empty() );
 

@@ -110,7 +110,7 @@ namespace sw
         // 경로는 델리게이트 인라인 버퍼(40 B)에 들지 않으므로 공유 상태로 붙잡는다.
         const auto writeNow = [pSnapshot, pFolder = make_shared<const AbsolutePath>( folder )]
         {
-            const expected<MemoryExportResult> result = MemorySnapshotExport::writeSnapshot( *pSnapshot, *pFolder );
+            const expected<MemorySnapshotExport::Result> result = MemorySnapshotExport::writeSnapshot( *pSnapshot, *pFolder );
             if ( result.has_value() == false )
                 SW_LOG_WARNING_ID( "MemoryExport.Failed", "memory export: %#", result.error() );
         };
@@ -136,8 +136,8 @@ namespace sw
         const AbsolutePath folder = MemorySnapshotExport::reserveFolder( root );
         if ( folder.empty() )
             return; // 이유는 `FileUtil::reserveUniquePath` 가 남겼다
-        const MemorySnapshot               snapshot = MemorySnapshotSources::captureLocal( *policy );
-        const expected<MemoryExportResult> result   = MemorySnapshotExport::writeSnapshot( snapshot, folder );
+        const MemorySnapshot                         snapshot = MemorySnapshotSources::captureLocal( *policy );
+        const expected<MemorySnapshotExport::Result> result   = MemorySnapshotExport::writeSnapshot( snapshot, folder );
         if ( result.has_value() == false )
             SW_LOG_ERROR_ID( "MemoryExport.LoopEndFailed", "-memory-export: %#", result.error() );
     }

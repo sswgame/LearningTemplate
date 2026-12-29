@@ -13,17 +13,6 @@
 
 namespace sw::editor
 {
-    /** @brief 프레임 시간 기록의 통계입니다(ms). 기록이 없으면 최소는 `MathUtil::kMaxFloat` 입니다. */
-    struct ProfilerFrameTimeStats
-    {
-        float32 _currentMs{ 0.0f };
-        float32 _currentFPS{ 0.0f };
-        float32 _averageMs{ 0.0f };
-        float32 _averageFPS{ 0.0f };
-        float32 _minMs{ 0.0f };
-        float32 _maxMs{ 0.0f };
-    };
-
     /**
      * @class ProfilerPerformanceViewModel
      * @brief 최근 120 프레임의 벽시계 프레임 시간과 에셋 종류별 개수를 가집니다.
@@ -33,6 +22,17 @@ namespace sw::editor
     class ProfilerPerformanceViewModel
     {
     public:
+        /** @brief 프레임 시간 기록의 통계입니다(ms). 기록이 없으면 최소는 `MathUtil::kMaxFloat` 입니다. */
+        struct FrameTimeStats
+        {
+            float32 _currentMs{ 0.0f };
+            float32 _currentFPS{ 0.0f };
+            float32 _averageMs{ 0.0f };
+            float32 _averageFPS{ 0.0f };
+            float32 _minMs{ 0.0f };
+            float32 _maxMs{ 0.0f };
+        };
+
         /** @brief 기록하는 프레임 수입니다. */
         static constexpr uint32 kHistoryCount = 120;
         /** @brief 표본으로 넣는 경과의 상한입니다. 더 길면 탭을 그리지 않은 동안이라 기준 시각만 옮기고 넣지 않는다(이번 값은 0 이다). */
@@ -44,7 +44,7 @@ namespace sw::editor
         explicit ProfilerPerformanceViewModel( ClockReference clock );
 
         /** @brief 지난 호출 뒤의 벽시계 경과를 한 칸 기록하고 통계를 돌려줍니다. Performance 탭을 그릴 때마다 부릅니다. 경과가 `kMaxSampleGap` 을 넘으면 기록하지 않습니다. */
-        ProfilerFrameTimeStats sampleFrame();
+        FrameTimeStats sampleFrame();
         /** @brief 프레임 시간(ms)을 오래된 것부터 새것 순서로 담은 링입니다. 담은 수가 표본 수입니다(그래프가 읽는다). */
         const RingBuffer<float32, kRingDynamicCapacity>& getHistory() const { return _ringFrameTime; }
 

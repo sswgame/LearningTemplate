@@ -140,7 +140,7 @@ namespace sw::editor
     {
         const EditorPanelCollectionSubsystem& panelManager = editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>();
         string_view                           focusedPanelID{};
-        for ( const EditorPanelEntry& entry : panelManager.getPanels() )
+        for ( const EditorPanelCollectionSubsystem::Entry& entry : panelManager.getPanels() )
         {
             const bool bFocusedOpen = entry._pInstance != nullptr && entry._pInstance->isOpen() && entry._pInstance->isWindowFocused();
             if ( bFocusedOpen )

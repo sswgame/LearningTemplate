@@ -31,71 +31,12 @@ namespace sw::editor
         Enter, ///< Enter 와 키패드 Enter
     };
 
-    /**
-     * @struct EditorContextMenuSubject
-     * @brief 맥락 메뉴를 열 자리 하나입니다. 패널이 매 프레임 채워 `drawContextMenu` 에 넘깁니다.
-     */
-    struct EditorContextMenuSubject
-    {
-        const utf8*              _pPopupID{ nullptr };                   ///< 팝업 id(패널 안에서 유일). 같은 자리를 매 프레임 같은 id 로 부른다
-        EditorCommandTargetType  _type{ EditorCommandTargetType::None }; ///< 메뉴 종류 = 대상 종류(R5)
-        uint64                   _hoveredID{ 0 };                        ///< 누른 항목 id. 0 이면 빈 곳 메뉴다(창 위, 항목 밖)
-        const vector<uint64>*    _pListSelectedID{ nullptr };            ///< 지금 선택(같은 종류의 id, 빌림). 없으면 nullptr. 패널이 프레임마다 부르므로 선택을 복사해 담지 않는다
-        Delegate<void( uint64 )> _selectOnly{};                          ///< 선택 밖 항목에서 열 때 그 항목만 고른다(R2). 빈 곳 메뉴는 부르지 않는다
-        float3                   _worldPosition{};                       ///< 뷰포트: 누른 레이가 바닥 평면과 만난 점
-        bool                     _bHasWorldPosition{ false };
-        /** @brief 자리 판정을 부른 쪽이 한다(뷰포트처럼 항목이 아닌 캔버스 — 비행과 메뉴를 그쪽이 가른다). true 면 `_bOpenRequested` 만 본다. */
-        bool _bCallerDecidesOpen{ false };
-        bool _bOpenRequested{ false }; ///< `_bCallerDecidesOpen` 일 때 이번 프레임에 연다
-    };
-
     /** @brief 놓을 자리가 true 를 돌려주는 때입니다(`EditorInputGUI::acceptDrop`). */
     ENUM()
     enum class EditorDropPhase : uint8
     {
         Delivered = 0, ///< 놓은 프레임에만 true 다. 기본 강조 사각형을 그린다
-        Hover,         ///< 받을 페이로드가 위에 있는 동안 true 다(놓기 전 포함). 위치 표시 · 고스트는 부르는 쪽이 그리고, 놓였는지는 `EditorDropResult::_bDelivered` 로 본다
-    };
-
-    /**
-     * @struct EditorDropTargetDesc
-     * @brief 놓을 자리 하나입니다. 받을 종류, 확장자 거르개, 단계, 자리(직전 항목이나 화면 사각형)를 칸으로 받는다.
-     * @details 언리얼 `SDropTarget` 은 위젯마다 OnAllowDrop · OnDropped 대리자를 받는다. 여기는 즉시 모드라 같은 판정을 칸 값으로 넘기고 입구는 `acceptDrop` 하나다.
-     */
-    struct EditorDropTargetDesc
-    {
-        EditorPayloadTypeSet _acceptedTypes{};
-        /** @brief 에셋 확장자 거르개(쉼표 · 공백으로 나눈 목록, `".png,.jpg"`)입니다. 맞지 않는 에셋에는 놓을 자리를 열지 않는다(R11). nullptr 이나 빈 글이면 모두 받는다. */
-        const utf8*     _pAssetExtensions{ nullptr };
-        EditorDropPhase _phase{ EditorDropPhase::Delivered };
-        /** @brief nullptr 이면 직전 항목이 놓을 자리다. 아니면 `_rectMin` ~ `_rectMax` 화면 사각형이 자리이고 이 글은 창 안에서 그 자리를 가리는 이름이다(위에 오버레이가 그려지는 캔버스). */
-        const utf8* _pRectID{ nullptr };
-        float2      _rectMin{};
-        float2      _rectMax{};
-    };
-
-    /**
-     * @struct EditorDragSourceDesc
-     * @brief 끌기 원본 하나입니다. 실을 페이로드, 미리보기 글, 항목 id 정책을 칸으로 받는다(놓을 자리 `EditorDropTargetDesc` 와 같은 꼴).
-     * @details 언리얼 `FDragDropOperation` + `OnDragDetected`, 유니티 `DragAndDrop.StartDrag` 자리다. 종류마다 입구를 따로 두지 않고 입구는 `beginDragSource` 하나다.
-     */
-    struct SW_EDITOR_API EditorDragSourceDesc
-    {
-        /** @brief 에셋 끌기 원본입니다. 페이로드는 `{Asset, 에셋 id 의 id}` 이고 미리보기 글은 경로다. 빈 경로면 끌기가 시작되지 않는다. */
-        [[nodiscard]] static EditorDragSourceDesc ofAsset( const utf8* pAssetPath, Requirement itemID = Requirement::Required );
-
-        EditorDragPayload _payload{};
-        const utf8*       _pPreviewLabel{ nullptr };        ///< 끄는 동안 그리는 글입니다. nullptr 이면 그리지 않는다
-        Requirement       _itemID{ Requirement::Required }; ///< 원본 항목이 ImGui id 를 가져야 하는가. id 없는 항목(트리 줄 · 선택 가능 줄 일부)은 `Optional`(ImGui `SourceAllowNullID`)로 연다
-        bool              _bEnabled{ true };                ///< false 면 `beginDragSource` 가 아무것도 하지 않는다(`ofAsset` 의 빈 경로)
-    };
-
-    /** @brief `EditorInputGUI::acceptDrop` 이 받은 것입니다. */
-    struct EditorDropResult
-    {
-        EditorDragPayload _payload{};
-        string            _name{};              ///< 이름이 있는 종류(에셋 id · 위젯 타입 이름)의 이름. 오브젝트는 비어 있다
-        bool              _bDelivered{ false }; ///< 이번 프레임에 놓였다(`Delivered` 단계에서는 늘 true)
+        Hover,         ///< 받을 페이로드가 위에 있는 동안 true 다(놓기 전 포함). 위치 표시 · 고스트는 부르는 쪽이 그리고, 놓였는지는 `EditorInputGUI::DropResult::_bDelivered` 로 본다
     };
 
     /**
@@ -103,7 +44,7 @@ namespace sw::editor
      * @brief `EditorInputGUI::beginPopup` · `beginModal` · `beginTooltip` · 맥락 메뉴 입구가 돌려주는 팝업 범위입니다. 열렸을 때만 범위 끝에서 `EndPopup`(툴팁은 `EndTooltip`) 합니다.
      *        끌어 놓기 어댑터 안의 원본 · 놓을 자리(`EndDragDropSource` · `EndDragDropTarget`)도 같은 범위로 닫는다.
      * @details ImGui 는 `BeginPopup*` · `BeginTooltip` 이 true 일 때만 짝을 부르게 한다. 부르는 쪽이 짝을 손으로 맞추면 일찍 돌아가는 길에서 짝을 빠뜨린다.
-     *          쓰는 꼴은 `ScopedEditorMenu` 와 같다: `if ( const ScopedEditorPopup popup = EditorInputGUI::beginPopup( pID ) )`. 열림은 이름 붙은 변수로만 읽는다.
+     *          쓰는 꼴은 `EditorWidgets::ScopedMenu` 와 같다: `if ( const ScopedEditorPopup popup = EditorInputGUI::beginPopup( pID ) )`. 열림은 이름 붙은 변수로만 읽는다.
      */
     class SW_EDITOR_API ScopedEditorPopup
     {
@@ -161,6 +102,65 @@ namespace sw::editor
      */
     struct SW_EDITOR_API EditorInputGUI
     {
+        /**
+         * @struct ContextMenuSubject
+         * @brief 맥락 메뉴를 열 자리 하나입니다. 패널이 매 프레임 채워 `drawContextMenu` 에 넘깁니다.
+         */
+        struct ContextMenuSubject
+        {
+            const utf8*              _pPopupID{ nullptr };                   ///< 팝업 id(패널 안에서 유일). 같은 자리를 매 프레임 같은 id 로 부른다
+            EditorCommandTargetType  _type{ EditorCommandTargetType::None }; ///< 메뉴 종류 = 대상 종류(R5)
+            uint64                   _hoveredID{ 0 };                        ///< 누른 항목 id. 0 이면 빈 곳 메뉴다(창 위, 항목 밖)
+            const vector<uint64>*    _pListSelectedID{ nullptr };            ///< 지금 선택(같은 종류의 id, 빌림). 없으면 nullptr. 패널이 프레임마다 부르므로 선택을 복사해 담지 않는다
+            Delegate<void( uint64 )> _selectOnly{};                          ///< 선택 밖 항목에서 열 때 그 항목만 고른다(R2). 빈 곳 메뉴는 부르지 않는다
+            float3                   _worldPosition{};                       ///< 뷰포트: 누른 레이가 바닥 평면과 만난 점
+            bool                     _bHasWorldPosition{ false };
+            /** @brief 자리 판정을 부른 쪽이 한다(뷰포트처럼 항목이 아닌 캔버스 — 비행과 메뉴를 그쪽이 가른다). true 면 `_bOpenRequested` 만 본다. */
+            bool _bCallerDecidesOpen{ false };
+            bool _bOpenRequested{ false }; ///< `_bCallerDecidesOpen` 일 때 이번 프레임에 연다
+        };
+
+        /**
+         * @struct DropTargetDesc
+         * @brief 놓을 자리 하나입니다. 받을 종류, 확장자 거르개, 단계, 자리(직전 항목이나 화면 사각형)를 칸으로 받는다.
+         * @details 언리얼 `SDropTarget` 은 위젯마다 OnAllowDrop · OnDropped 대리자를 받는다. 여기는 즉시 모드라 같은 판정을 칸 값으로 넘기고 입구는 `acceptDrop` 하나다.
+         */
+        struct DropTargetDesc
+        {
+            EditorPayloadTypeSet _acceptedTypes{};
+            /** @brief 에셋 확장자 거르개(쉼표 · 공백으로 나눈 목록, `".png,.jpg"`)입니다. 맞지 않는 에셋에는 놓을 자리를 열지 않는다(R11). nullptr 이나 빈 글이면 모두 받는다. */
+            const utf8*     _pAssetExtensions{ nullptr };
+            EditorDropPhase _phase{ EditorDropPhase::Delivered };
+            /** @brief nullptr 이면 직전 항목이 놓을 자리다. 아니면 `_rectMin` ~ `_rectMax` 화면 사각형이 자리이고 이 글은 창 안에서 그 자리를 가리는 이름이다(위에 오버레이가 그려지는 캔버스). */
+            const utf8* _pRectID{ nullptr };
+            float2      _rectMin{};
+            float2      _rectMax{};
+        };
+
+        /**
+         * @struct DragSourceDesc
+         * @brief 끌기 원본 하나입니다. 실을 페이로드, 미리보기 글, 항목 id 정책을 칸으로 받는다(놓을 자리 `DropTargetDesc` 와 같은 꼴).
+         * @details 언리얼 `FDragDropOperation` + `OnDragDetected`, 유니티 `DragAndDrop.StartDrag` 자리다. 종류마다 입구를 따로 두지 않고 입구는 `beginDragSource` 하나다.
+         */
+        struct SW_EDITOR_API DragSourceDesc
+        {
+            /** @brief 에셋 끌기 원본입니다. 페이로드는 `{Asset, 에셋 id 의 id}` 이고 미리보기 글은 경로다. 빈 경로면 끌기가 시작되지 않는다. */
+            [[nodiscard]] static DragSourceDesc ofAsset( const utf8* pAssetPath, Requirement itemID = Requirement::Required );
+
+            EditorDragPayload _payload{};
+            const utf8*       _pPreviewLabel{ nullptr };        ///< 끄는 동안 그리는 글입니다. nullptr 이면 그리지 않는다
+            Requirement       _itemID{ Requirement::Required }; ///< 원본 항목이 ImGui id 를 가져야 하는가. id 없는 항목(트리 줄 · 선택 가능 줄 일부)은 `Optional`(ImGui `SourceAllowNullID`)로 연다
+            bool              _bEnabled{ true };                ///< false 면 `beginDragSource` 가 아무것도 하지 않는다(`ofAsset` 의 빈 경로)
+        };
+
+        /** @brief `EditorInputGUI::acceptDrop` 이 받은 것입니다. */
+        struct DropResult
+        {
+            EditorDragPayload _payload{};
+            string            _name{};              ///< 이름이 있는 종류(에셋 id · 위젯 타입 이름)의 이름. 오브젝트는 비어 있다
+            bool              _bDelivered{ false }; ///< 이번 프레임에 놓였다(`Delivered` 단계에서는 늘 true)
+        };
+
         /** @brief 끌어 놓기 페이로드의 ImGui 형식 이름입니다. 에디터의 끌어 놓기는 이 한 형식(`EditorDragPayload`)이다. */
         static constexpr const utf8* kPayloadTypeName = "SW_EDITOR_PAYLOAD";
         /**
@@ -182,7 +182,7 @@ namespace sw::editor
          *          고른 명령은 팝업을 닫은 뒤 실행한다. 하위 메뉴 명령(`EditorCommandDesc::_submenu`)은 그 함수가 안을 그린다.
          * @return 이번 프레임에 메뉴가 열려 있었으면 true 입니다.
          */
-        static bool drawContextMenu( const EditorContextMenuSubject& subject );
+        static bool drawContextMenu( const ContextMenuSubject& subject );
         /**
          * @brief 직전 항목 위 우클릭(R1 — 끌기 문턱 안에서 뗀 순간)에 @p pPopupID 팝업을 열고 그 팝업 범위를 돌려줍니다. 열렸으면 범위 끝에서 닫힌다.
          * @details 항목이 그 행에만 뜻이 있는 메뉴(속성 행의 값 복사 · 로그 행 · 표 칸 — 대상이 그 프레임의 주소라 id 로 명령에 넘길 수 없는 것)가 쓴다.
@@ -198,13 +198,13 @@ namespace sw::editor
          * @details 지난 프레임에 받은 자리가 없으면(놓을 곳 밖 · 받지 않는 종류 · 내용) 미리보기를 흐리게 그리고 커서를 금지 모양으로 둔다(R11 — 언리얼의 금지 아이콘).
          *          끌기가 시작됐는지는 어느 호출부도 쓰지 않아 돌려주지 않는다.
          */
-        static void beginDragSource( const EditorDragSourceDesc& desc );
+        static void beginDragSource( const DragSourceDesc& desc );
         /**
          * @brief 에디터의 놓을 자리 입구 하나입니다. @p desc 의 자리에 받을 페이로드가 왔으면 @p outResult 에 담고 true 입니다(언제 true 인지는 `_phase` 가 정한다).
          * @details 받을 종류 밖이거나 확장자가 맞지 않는 에셋에는 놓을 자리를 열지 않는다(R11, 강조하지 않는다). 이름이 있는 종류는 이름 표에서 되찾지 못하면 받지 않는다.
          *          모델 판정(에셋 종류 · 대상 컴포넌트)으로 거르는 쪽은 `peekPayload` 로 먼저 보고 부른다.
          */
-        [[nodiscard]] static bool acceptDrop( const EditorDropTargetDesc& desc, EditorDropResult& outResult );
+        [[nodiscard]] static bool acceptDrop( const DropTargetDesc& desc, DropResult& outResult );
         /**
          * @brief @p acceptedTypes 안의 끌기가 어디선가 진행 중이면 그 페이로드를 @p outPayload 에 담고 true 입니다(놓을 자리 위가 아니어도, 놓을 자리를 열지 않는다).
          *        끌기 동안만 사는 상태를 놓는 쪽이 풀 때도 쓴다.

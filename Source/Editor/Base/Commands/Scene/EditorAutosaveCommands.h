@@ -36,20 +36,6 @@ namespace sw::editor
     struct EditorAutosaveState;
     struct EditorDocumentAutosaveEntry;
 
-    /** @brief 복구 후보 하나(씬 하나의 가장 새 사본)입니다. */
-    struct EditorAutosaveEntry
-    {
-        AbsolutePath _snapshotAbs;            ///< 가장 새 사본의 디스크 경로
-        string       _snapshotID;             ///< 그 사본의 에셋 id(`autosave/…` — 붙인 도메인)
-        string       _sourceID;               ///< 원래 씬의 에셋 id(훑은 때의 자리). 비면 저장한 적 없는 새 씬이다
-        string       _sourceReference;        ///< 메타에 적힌 원래 씬의 참조 글(GUID 참조) — 훑은 뒤 씬을 옮겨도 복원이 지금 자리를 찾는다
-        string       _projectRoot;            ///< 사본을 쓴 프로젝트 루트
-        int64        _savedTicks{ 0 };        ///< 사본을 쓴 시각(`FileUtil::getCurrentFileWriteTime` 눈금)
-        uint64       _sourceContentHash{ 0 }; ///< 그때 원본 파일의 내용 해시(`ContentHash`). 0 은 메타에 없음 — 바뀐 원본으로 거절한다
-        uint32       _generationCount{ 0 };   ///< 남은 세대 수
-        string       _refusal;                ///< 복원할 수 없는 이유(비면 복원할 수 있다)
-    };
-
     /**
      * @struct EditorAutosaveMeta
      * @brief 사본 옆 메타(`key=value` 줄)입니다. 씬 사본과 문서 사본이 같은 칸과 같은 복원 거절 규칙을 쓴다.
@@ -147,13 +133,27 @@ namespace sw::editor
      */
     struct EditorAutosaveCommands
     {
+        /** @brief 복구 후보 하나(씬 하나의 가장 새 사본)입니다. */
+        struct Entry
+        {
+            AbsolutePath _snapshotAbs;            ///< 가장 새 사본의 디스크 경로
+            string       _snapshotID;             ///< 그 사본의 에셋 id(`autosave/…` — 붙인 도메인)
+            string       _sourceID;               ///< 원래 씬의 에셋 id(훑은 때의 자리). 비면 저장한 적 없는 새 씬이다
+            string       _sourceReference;        ///< 메타에 적힌 원래 씬의 참조 글(GUID 참조) — 훑은 뒤 씬을 옮겨도 복원이 지금 자리를 찾는다
+            string       _projectRoot;            ///< 사본을 쓴 프로젝트 루트
+            int64        _savedTicks{ 0 };        ///< 사본을 쓴 시각(`FileUtil::getCurrentFileWriteTime` 눈금)
+            uint64       _sourceContentHash{ 0 }; ///< 그때 원본 파일의 내용 해시(`ContentHash`). 0 은 메타에 없음 — 바뀐 원본으로 거절한다
+            uint32       _generationCount{ 0 };   ///< 남은 세대 수
+            string       _refusal;                ///< 복원할 수 없는 이유(비면 복원할 수 있다)
+        };
+
         /** @brief 세션을 내립니다 — 도메인을 떼고, 편집기 종료일 때만 자기 세션 폴더를 지운다. 에디터 데이터가 내려가기 직전에 부른다(`EditorAutosaveSubsystem` 은 이미 없다). */
         static void endSession( EditorAutosaveSessionEnd reason );
         /** @brief 씬 @p sourceID 를 정상 저장했습니다 — 그 씬의 사본을 지운다(남겨 두면 다음 기동이 이미 저장한 일을 복구하라고 묻는다). */
         static void onSceneSaved( string_view sourceID );
 
         /** @brief 복구 후보입니다. 지난 세션이 비정상 종료했을 때만 찬다. */
-        static const vector<EditorAutosaveEntry>& getRecoverable();
+        static const vector<Entry>& getRecoverable();
         /**
          * @brief UI 쪽 — 후보 @p index 의 복원을 요청합니다. 실행은 게임 단계(`update`)가 한다: 씬 열기 입구(`tryOpenScene`: Play 중 거절 · 미저장 확인)로 사본을 열고,
          *        열리면 소스를 원래 id 로 돌리고 dirty 로 두고 후보에서 뺀다. 확인에서 취소하면 후보는 남는다. 거절 이유는 그때 알린다.
@@ -161,7 +161,7 @@ namespace sw::editor
          */
         static bool requestRestore( uint32 index );
         /** @brief @p listEntry 에서 사본 id(`normalizeAssetID` 로 견준다)가 @p snapshotID 인 후보의 번호를 찾습니다. 없으면 false 입니다(그 사이 지웠거나 복원했다). */
-        [[nodiscard]] static bool tryGetRecoverableIndex( const vector<EditorAutosaveEntry>& listEntry, string_view snapshotID, uint32& outIndex );
+        [[nodiscard]] static bool tryGetRecoverableIndex( const vector<Entry>& listEntry, string_view snapshotID, uint32& outIndex );
         /**
          * @brief 사본 id 가 @p snapshotID 인 후보의 사본 폴더를 지웁니다. 없으면(그 사이 지웠거나 복원했다) 아무것도 지우지 않고 false 입니다.
          * @details 번호로 짚지 않는다. 줄을 그린 뒤 자동 저장 · 다시 훑기가 목록을 바꾸면 번호는 다른 사본을 가리킨다.

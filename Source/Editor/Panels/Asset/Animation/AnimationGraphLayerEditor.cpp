@@ -1,7 +1,5 @@
 #include "pch.h"
 
-#include "Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.h"
-
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Container/vector.h"
@@ -10,7 +8,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
-#include "Editor/Panels/Asset/Animation/AnimationGraphParameterEditor.h"
+#include "Editor/Panels/Asset/Animation/AnimationGraphPanel.h"
 #include "Editor/Panels/Asset/Animation/Model/AnimationGraphLayerEditModel.h"
 #include "Editor/Shell/GUI/EditorChrome.h"
 #include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
@@ -46,7 +44,7 @@ namespace sw::editor
         };
     } // namespace
 
-    AnimationGraphLayerEditor::AnimationGraphLayerEditor()
+    AnimationGraphPanel::LayerEditor::LayerEditor()
         : _textDraft{}
         , _selectedLayer{}
         , _selectedMask{}
@@ -60,7 +58,7 @@ namespace sw::editor
     {
     }
 
-    void AnimationGraphLayerEditor::clearSelection()
+    void AnimationGraphPanel::LayerEditor::clearSelection()
     {
         _selectedLayer.clear();
         _selectedMask.clear();
@@ -68,7 +66,7 @@ namespace sw::editor
         _textDraft.reset();
     }
 
-    const utf8* AnimationGraphLayerEditor::draw( AnimationGraphAsset& inoutGraph )
+    const utf8* AnimationGraphPanel::LayerEditor::draw( AnimationGraphAsset& inoutGraph )
     {
         // 다른 문서 · Undo 로 목록이 줄었으면 고른 순번을 놓는다.
         if ( _selectedLayer.isActiveInRange( inoutGraph._listLayer.size() ) == false )
@@ -80,7 +78,7 @@ namespace sw::editor
         return pLayerEdit != nullptr ? pLayerEdit : pMaskEdit;
     }
 
-    const utf8* AnimationGraphLayerEditor::drawLayers( AnimationGraphAsset& inoutGraph )
+    const utf8* AnimationGraphPanel::LayerEditor::drawLayers( AnimationGraphAsset& inoutGraph )
     {
         const utf8* pEdit = drawLayerList( inoutGraph );
 
@@ -96,7 +94,7 @@ namespace sw::editor
         return pEdit;
     }
 
-    const utf8* AnimationGraphLayerEditor::drawLayerList( AnimationGraphAsset& inoutGraph )
+    const utf8* AnimationGraphPanel::LayerEditor::drawLayerList( AnimationGraphAsset& inoutGraph )
     {
         const utf8*                     pEdit     = nullptr;
         vector<AnimationGraphLayerDef>& listLayer = inoutGraph._listLayer;
@@ -136,7 +134,7 @@ namespace sw::editor
             // 레이어는 적은 순서대로 얹으므로 순서가 결과를 바꾼다(뒤의 레이어가 위다).
             {
                 const ScopedEditorChrome disabledInnerScope = EditorChrome::beginDisabled( bSelected == false || _selectedLayer.isSelected( 0 ) );
-                if ( EditorWidgets::drawInlineButton( EditorButtonDesc::arrow( "##layerUp", ImGuiDir_Up ) ) )
+                if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::arrow( "##layerUp", ImGuiDir_Up ) ) )
                 {
                     _selectedLayer.select( AnimationGraphLayerEditModel::moveLayer( inoutGraph, _selectedLayer.get(), AnimationGraphLayerEditorInternal::kMoveUp ) );
                     pEdit = "Reorder Animation Layers";
@@ -144,7 +142,7 @@ namespace sw::editor
             }
             {
                 const ScopedEditorChrome disabledInnerScope = EditorChrome::beginDisabled( bSelected == false || _selectedLayer.get() + 1 >= layerCount );
-                if ( EditorWidgets::drawInlineButton( EditorButtonDesc::arrow( "##layerDown", ImGuiDir_Down ) ) )
+                if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::arrow( "##layerDown", ImGuiDir_Down ) ) )
                 {
                     _selectedLayer.select( AnimationGraphLayerEditModel::moveLayer( inoutGraph, _selectedLayer.get(), 1 ) );
                     pEdit = "Reorder Animation Layers";
@@ -155,7 +153,7 @@ namespace sw::editor
         return pEdit;
     }
 
-    void AnimationGraphLayerEditor::drawLayerIdentityRows( AnimationGraphAsset& inoutGraph, AnimationGraphLayerDef& inoutLayer, const utf8*& pInoutEdit )
+    void AnimationGraphPanel::LayerEditor::drawLayerIdentityRows( AnimationGraphAsset& inoutGraph, AnimationGraphLayerDef& inoutLayer, const utf8*& pInoutEdit )
     {
         string committed;
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdWidget", "Name" ) );
@@ -197,7 +195,7 @@ namespace sw::editor
         }
 
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdWidget", "Mask" ) );
-        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##layerMask", inoutLayer._maskName.empty() ? "(all bones)" : inoutLayer._maskName.c_str() ) )
+        if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##layerMask", inoutLayer._maskName.empty() ? "(all bones)" : inoutLayer._maskName.c_str() ) )
         {
             if ( EditorWidgets::drawSelectable( { "(all bones)", inoutLayer._maskName.empty() } ) )
             {
@@ -216,7 +214,7 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "LayerMaskTip" ) );
     }
 
-    void AnimationGraphLayerEditor::drawLayerBlendRows( const AnimationGraphAsset& graph, AnimationGraphLayerDef& inoutLayer, const utf8*& pInoutEdit )
+    void AnimationGraphPanel::LayerEditor::drawLayerBlendRows( const AnimationGraphAsset& graph, AnimationGraphLayerDef& inoutLayer, const utf8*& pInoutEdit )
     {
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdWidget", "Weight" ) );
         EditorWidgets::sliderFloat( SW_WIDGET_ID( "##layerWeight" ), &inoutLayer._weight, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp );
@@ -224,8 +222,8 @@ namespace sw::editor
             pInoutEdit = "Edit Animation Layer";
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "LayerWeightTip" ) );
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdWidget", "WeightParam" ) );
-        if ( AnimationGraphParameterEditor::drawPicker( "##layerWeightParam", "animationGraph.layer.weightParam", graph, inoutLayer._weightParameter, AnimationParameterType::Float,
-                                                        AnimationParameterType::Float, true ) )
+        if ( ParameterEditor::drawPicker( "##layerWeightParam", "animationGraph.layer.weightParam", graph, inoutLayer._weightParameter, AnimationParameterType::Float,
+                                          AnimationParameterType::Float, true ) )
             pInoutEdit = "Edit Animation Layer";
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "LayerWeightParamTip" ) );
 
@@ -247,7 +245,7 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "LayerHalfLifeTip" ) );
     }
 
-    const utf8* AnimationGraphLayerEditor::drawBoneMasks( AnimationGraphAsset& inoutGraph )
+    const utf8* AnimationGraphPanel::LayerEditor::drawBoneMasks( AnimationGraphAsset& inoutGraph )
     {
         const utf8* pEdit = drawMaskList( inoutGraph );
 
@@ -264,7 +262,7 @@ namespace sw::editor
         return pEdit;
     }
 
-    const utf8* AnimationGraphLayerEditor::drawMaskList( AnimationGraphAsset& inoutGraph )
+    const utf8* AnimationGraphPanel::LayerEditor::drawMaskList( AnimationGraphAsset& inoutGraph )
     {
         const utf8*                   pEdit    = nullptr;
         vector<AnimationBoneMaskDef>& listMask = inoutGraph._listBoneMask;
@@ -308,7 +306,7 @@ namespace sw::editor
         return pEdit;
     }
 
-    void AnimationGraphLayerEditor::drawMaskSourceRows( AnimationGraphAsset& inoutGraph, AnimationBoneMaskDef& inoutMask, const utf8*& pInoutEdit )
+    void AnimationGraphPanel::LayerEditor::drawMaskSourceRows( AnimationGraphAsset& inoutGraph, AnimationBoneMaskDef& inoutMask, const utf8*& pInoutEdit )
     {
         string committed;
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdWidget", "Name" ) );
@@ -328,7 +326,7 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "BoneMaskPresetTip" ) );
     }
 
-    void AnimationGraphLayerEditor::drawMaskEntries( AnimationBoneMaskDef& inoutMask, const utf8*& pInoutEdit )
+    void AnimationGraphPanel::LayerEditor::drawMaskEntries( AnimationBoneMaskDef& inoutMask, const utf8*& pInoutEdit )
     {
         // 프리셋의 항목은 그 파일이 원본이다 — 여기서 고치면 저장할 때 버려지므로 보이기만 한다.
         const bool bPreset = inoutMask._filePath.empty() == false;
@@ -338,8 +336,8 @@ namespace sw::editor
             size_t                   removeIndex = inoutMask._listEntry.size();
             if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##maskEntries",
                                                                                   {
-                                                                                      EditorTableColumn::stretch( "Bone", AnimationGraphLayerEditorInternal::kBoneColumnWeight ),
-                                                                                      EditorTableColumn::stretch( "Weight", 2.0f ),
+                                                                                      EditorWidgets::TableColumn::stretch( "Bone", AnimationGraphLayerEditorInternal::kBoneColumnWeight ),
+                                                                                      EditorWidgets::TableColumn::stretch( "Weight", 2.0f ),
                                                                                       {"Children", ImGuiTableColumnFlags_WidthFixed},
                                                                                       {"##remove", ImGuiTableColumnFlags_WidthFixed}
             },
@@ -347,8 +345,8 @@ namespace sw::editor
             {
                 for ( size_t entryIndex = 0; entryIndex < inoutMask._listEntry.size(); ++entryIndex )
                 {
-                    AnimationBoneMaskEntry& entry = inoutMask._listEntry[entryIndex];
-                    const ScopedEditorID    idScope( static_cast<int32>( entryIndex ) );
+                    AnimationBoneMaskDef::Entry& entry = inoutMask._listEntry[entryIndex];
+                    const ScopedEditorID         idScope( static_cast<int32>( entryIndex ) );
                     ImGui::TableNextRow();
                     ImGui::TableNextColumn();
                     if ( EditorWidgets::drawCommittedText( "##bone", _textDraft, entry._bone.view(), committed ) )
@@ -399,13 +397,13 @@ namespace sw::editor
         }
     }
 
-    hashed_string AnimationGraphLayerEditor::getRootBoneName() const
+    hashed_string AnimationGraphPanel::LayerEditor::getRootBoneName() const
     {
         const bool bHasBone = _pSkeleton != nullptr && _pSkeleton->getBoneCount() > 0;
         return bHasBone ? _pSkeleton->getBone( 0 )._name : hashed_string{};
     }
 
-    void AnimationGraphLayerEditor::applySkeletonPath()
+    void AnimationGraphPanel::LayerEditor::applySkeletonPath()
     {
         const string_view path( _skeletonPath.c_str() );
         _selectedBone = hashed_string{};
@@ -413,7 +411,7 @@ namespace sw::editor
         _pSkeleton = path.empty() ? nullptr : SharedAssetCache<Skeleton>::load( path );
     }
 
-    void AnimationGraphLayerEditor::drawBoneRow( const BoneMaskBoneRow& row, uint32 rowIndex )
+    void AnimationGraphPanel::LayerEditor::drawBoneRow( const BoneMaskBoneRow& row, uint32 rowIndex )
     {
         using Internal = AnimationGraphLayerEditorInternal;
         const ScopedEditorID idScope( static_cast<int32>( rowIndex ) );
@@ -436,7 +434,7 @@ namespace sw::editor
         {
             ScopedEditorStyle textColor;
             if ( bExplicit == false )
-                textColor.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Base", "TextMuted" ) } );
+                textColor.push( ScopedEditorStyle::ColorValue{ ImGuiCol_Text, SW_THEME_COLOR( "Base", "TextMuted" ) } );
             if ( EditorWidgets::drawSelectable( { label.c_str(), _selectedBone == row._bone } ) )
                 _selectedBone = row._bone;
         }
@@ -444,7 +442,7 @@ namespace sw::editor
         EditorAutomationTags::recordFormat( "animationGraph.mask.bone.%#", static_cast<uint64>( rowIndex ) );
     }
 
-    void AnimationGraphLayerEditor::drawMaskHierarchy( AnimationBoneMaskDef& inoutMask, const utf8*& pInoutEdit )
+    void AnimationGraphPanel::LayerEditor::drawMaskHierarchy( AnimationBoneMaskDef& inoutMask, const utf8*& pInoutEdit )
     {
         using Internal = AnimationGraphLayerEditorInternal;
         ImGui::SeparatorText( SW_LOCKEY( "EdSection", "SkeletonView" ) );
@@ -462,7 +460,7 @@ namespace sw::editor
         Hasher          maskKey;
         const Skeleton& skeleton = *_pSkeleton;
         maskKey.add( static_cast<uint64>( reinterpret_cast<uintptr_t>( &skeleton ) ) ).add( skeleton.getBoneCount() ).add( inoutMask._name ).add( static_cast<uint32>( inoutMask._listEntry.size() ) );
-        for ( const AnimationBoneMaskEntry& entry : inoutMask._listEntry )
+        for ( const AnimationBoneMaskDef::Entry& entry : inoutMask._listEntry )
         {
             maskKey.add( entry._bone ).add( entry._weight ).add( entry._bPropagate );
         }

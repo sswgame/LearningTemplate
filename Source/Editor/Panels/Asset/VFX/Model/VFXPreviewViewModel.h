@@ -35,24 +35,6 @@ namespace sw::editor
 {
     class AssetWriter;
 
-    /** @brief 방출기 하나의 요약(목록 표시용)입니다. */
-    struct VFXPreviewEmitterRow
-    {
-        string   _name{};
-        string   _texturePath{};
-        uint32   _maxParticles{ 0 };
-        bool     _bAdditive{ false };
-        LoopMode _loopMode{ LoopMode::Once };
-    };
-
-    /** @brief 미리보기 효과의 재생 수(View 가 그리는 값 — View 는 `VFXComponent` 를 보지 않는다)입니다. */
-    struct VFXPreviewSubjectStats
-    {
-        uint64 _spawnedCount{ 0 };        ///< 이번 재생에서 만든 입자 수(GPU 방출기 포함)
-        uint32 _cpuAliveCount{ 0 };       ///< CPU 방출기의 살아 있는 입자 수
-        uint32 _enabledEmitterCount{ 0 }; ///< 켜진 방출기 수(격리 반영)
-    };
-
     /** @brief 읽은 효과 파일 하나입니다(`VFXPreviewViewModel::readDocument` 가 채운다). */
     struct VFXPreviewDocument
     {
@@ -71,6 +53,24 @@ namespace sw::editor
     class VFXPreviewViewModel final : public EditorReflectedItemModel<VFXPreviewDocument>
     {
     public:
+        /** @brief 방출기 하나의 요약(목록 표시용)입니다. */
+        struct EmitterRow
+        {
+            string   _name{};
+            string   _texturePath{};
+            uint32   _maxParticles{ 0 };
+            bool     _bAdditive{ false };
+            LoopMode _loopMode{ LoopMode::Once };
+        };
+
+        /** @brief 미리보기 효과의 재생 수(View 가 그리는 값 — View 는 `VFXComponent` 를 보지 않는다)입니다. */
+        struct SubjectStats
+        {
+            uint64 _spawnedCount{ 0 };        ///< 이번 재생에서 만든 입자 수(GPU 방출기 포함)
+            uint32 _cpuAliveCount{ 0 };       ///< CPU 방출기의 살아 있는 입자 수
+            uint32 _enabledEmitterCount{ 0 }; ///< 켜진 방출기 수(격리 반영)
+        };
+
         /** @brief 격리한 방출기가 없음을 뜻하는 번호입니다(모든 방출기가 보인다). */
         static constexpr int32 kNoSolo = -1;
         /** @brief 타깃이 도는 원의 반지름(m)입니다. 효과 프레이밍(`VFXPreviewPanel` 의 1.5 m 구) 안에 든다. */
@@ -98,7 +98,7 @@ namespace sw::editor
          */
         void syncEffect( Scene* pScene, string_view assetPath, EditInteraction interaction, bool bUnsaved );
         /** @brief @p pScene 의 효과가 있으면 그 재생 수를 @p outStats 에 담고 true 를 돌려줍니다. */
-        [[nodiscard]] bool tryGetSubjectStats( Scene* pScene, VFXPreviewSubjectStats& outStats ) const;
+        [[nodiscard]] bool tryGetSubjectStats( Scene* pScene, SubjectStats& outStats ) const;
         /** @brief @p pScene 의 효과를 처음부터 다시 재생합니다(효과가 없으면 아무것도 하지 않는다). */
         void restartSubject( Scene* pScene ) const;
         /** @brief @p pScene 의 효과를 멈추고 입자를 비웁니다(효과가 없으면 아무것도 하지 않는다). */
@@ -141,7 +141,7 @@ namespace sw::editor
         /** @brief 고른 방출기를 뺍니다. 마지막 하나는 빼지 않는다(방출기 없는 효과는 로드 오류다). */
         void removeSelectedEmitter();
 
-        const vector<VFXPreviewEmitterRow>& getEmitterRows() const { return _listEmitterRow; }
+        const vector<EmitterRow>& getEmitterRows() const { return _listEmitterRow; }
 
         // 방출기 격리(언리얼 Niagara 에디터의 Isolate). 멈춤 · 한 프레임 걸음 · 속도는 미리보기 공통 재생 막대(`EditorPreviewPanel` — 씬 시간 배율)가 맡는다.
         /** @brief 방출기 @p emitterIndex 만 보이게 합니다. 이미 그 방출기만 보이면 격리를 풉니다(토글). 음수면 격리를 풉니다. 저장되는 효과는 바뀌지 않는다(보기 상태). */
@@ -180,18 +180,18 @@ namespace sw::editor
         [[nodiscard]] static float3 computeOrbitPosition( float32 angle );
 
     private:
-        optional<uint32>             _selectedEmitter; ///< 고른 방출기(`getSelectedEmitter` 가 범위를 본다)
-        vector<VFXPreviewEmitterRow> _listEmitterRow;
-        string                       _previewEffectPath;   ///< 미리보기 효과에 건 효과 경로(비면 다음 `syncEffect` 가 다시 건다)
-        DiskPath                     _loadedDiskPath;      ///< 읽은 효과의 디스크 경로(자동 갱신이 내용 해시를 본다). 풀지 못했으면 비어 있다
-        EditorPreviewPrefabSlot      _target;              ///< 타깃 몸 프리팹(입력란 · 확정 경로 · 놓은 몸, 확정 경로가 비면 타깃 없음)
-        uint64                       _loadedContentHash;   ///< 읽을 때의 내용 해시(0 = 아직 없음)
-        uint64                       _seenContentSerial;   ///< 마지막으로 해시를 비교한 때의 감시 변경 번호(`AssetHotReloadSubsystem::getContentChangeSerial`)
-        GameObjectHandle             _subject;             ///< `populateScene` 이 놓은 효과 오브젝트(이름으로 다시 찾지 않는다)
-        float32                      _orbitAngle;          ///< 타깃이 원을 도는 각(라디안)
-        int32                        _soloEmitter;         ///< 격리한 방출기(`kNoSolo` 면 없음)
-        uint8                        _bTargetAttached : 1; ///< 효과 오브젝트가 지금 타깃에 붙어 있다
-        uint8                        _bPreviewStale   : 1; ///< 원문이 바뀌어 다음 `syncEffect` 가 효과를 다시 건다(놓은 뒤 — 끄는 동안은 미룬다)
-        [[maybe_unused]] uint8       _reserved        : 6;
+        optional<uint32>        _selectedEmitter; ///< 고른 방출기(`getSelectedEmitter` 가 범위를 본다)
+        vector<EmitterRow>      _listEmitterRow;
+        string                  _previewEffectPath;   ///< 미리보기 효과에 건 효과 경로(비면 다음 `syncEffect` 가 다시 건다)
+        DiskPath                _loadedDiskPath;      ///< 읽은 효과의 디스크 경로(자동 갱신이 내용 해시를 본다). 풀지 못했으면 비어 있다
+        EditorPreviewPrefabSlot _target;              ///< 타깃 몸 프리팹(입력란 · 확정 경로 · 놓은 몸, 확정 경로가 비면 타깃 없음)
+        uint64                  _loadedContentHash;   ///< 읽을 때의 내용 해시(0 = 아직 없음)
+        uint64                  _seenContentSerial;   ///< 마지막으로 해시를 비교한 때의 감시 변경 번호(`AssetHotReloadSubsystem::getContentChangeSerial`)
+        GameObjectHandle        _subject;             ///< `populateScene` 이 놓은 효과 오브젝트(이름으로 다시 찾지 않는다)
+        float32                 _orbitAngle;          ///< 타깃이 원을 도는 각(라디안)
+        int32                   _soloEmitter;         ///< 격리한 방출기(`kNoSolo` 면 없음)
+        uint8                   _bTargetAttached : 1; ///< 효과 오브젝트가 지금 타깃에 붙어 있다
+        uint8                   _bPreviewStale   : 1; ///< 원문이 바뀌어 다음 `syncEffect` 가 효과를 다시 건다(놓은 뒤 — 끄는 동안은 미룬다)
+        [[maybe_unused]] uint8  _reserved        : 6;
     };
 } // namespace sw::editor

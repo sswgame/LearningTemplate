@@ -19,15 +19,6 @@
 
 namespace sw::editor
 {
-    /** @brief 저장 검색 하나 — 검색 글과 종류 필터를 이름으로 다시 겁니다. */
-    struct ContentBrowserSavedSearch
-    {
-        string _name;
-        string _typeFilterLabel; ///< 종류 필터 라벨(`EditorAssetBrowserFilter::_pLabel`). 비면 All
-        string _searchText;
-        bool   _bShared{ false }; ///< 프로젝트와 함께 커밋하는 공유 목록이다
-    };
-
     /**
      * @brief 에셋 컬렉션 하나 — 폴더와 상관없이 모은 에셋 목록입니다(파일을 옮기지 않는다). 목록과 색인은 `add` · `remove` 로만 함께 바뀐다.
      * @details 원소는 참조 글(`AssetIndex::makeIndexedReferenceText` — 색인에 있으면 GUID, 없으면 경로 글)이고, 보일 때 지금 에셋 id 로 푼다(`getAssetID`).
@@ -70,13 +61,22 @@ namespace sw::editor
     class ContentBrowserCollectionStore
     {
     public:
+        /** @brief 저장 검색 하나 — 검색 글과 종류 필터를 이름으로 다시 겁니다. */
+        struct SavedSearch
+        {
+            string _name;
+            string _typeFilterLabel; ///< 종류 필터 라벨(`EditorAssetBrowserFilter::_pLabel`). 비면 All
+            string _searchText;
+            bool   _bShared{ false }; ///< 프로젝트와 함께 커밋하는 공유 목록이다
+        };
+
         ContentBrowserCollectionStore();
 
-        const vector<ContentBrowserSavedSearch>& getSavedSearches() const { return _listSavedSearch; }
-        const vector<ContentBrowserCollection>&  getCollections() const { return _listCollection; }
+        const vector<SavedSearch>&              getSavedSearches() const { return _listSavedSearch; }
+        const vector<ContentBrowserCollection>& getCollections() const { return _listCollection; }
 
         /** @brief 저장 검색을 더하거나(같은 범위 · 같은 이름이면 바꾼다) 고칩니다. 이름이 비면 false 입니다. */
-        bool saveSearch( const ContentBrowserSavedSearch& search );
+        bool saveSearch( const SavedSearch& search );
         /** @brief 빈 컬렉션을 만듭니다. 이름이 비었거나 같은 범위에 이미 있으면 false 입니다. */
         bool createCollection( string_view name, bool bShared );
         /** @brief 컬렉션을 지웁니다(에셋 파일은 그대로). 있었으면 true 입니다. */
@@ -127,14 +127,14 @@ namespace sw::editor
         [[nodiscard]] bool fromText( string_view text, bool bShared );
 
     private:
-        vector<ContentBrowserSavedSearch> _listSavedSearch;
-        vector<ContentBrowserCollection>  _listCollection;
-        string                            _localBaseline;     ///< 로컬 파일에서 읽은(쓴) 글 — 쓰기 전에 디스크와 견준다
-        string                            _sharedBaseline;    ///< 공유 파일에서 읽은(쓴) 글
-        set<string>                       _listLocalChanged;  ///< 읽은 뒤 바꾼 로컬 항목(`markChanged` 의 표지). 읽는 동안 줄마다 더하므로 집합이다
-        set<string>                       _listSharedChanged; ///< 읽은 뒤 바꾼 공유 항목
-        uint8                             _bLocalUnread  : 1; ///< 로컬 파일을 다 읽지 못했다 — 쓰지 않는다
-        uint8                             _bSharedUnread : 1; ///< 공유 파일을 다 읽지 못했다 — 쓰지 않는다
-        [[maybe_unused]] uint8            _reserved      : 6;
+        vector<SavedSearch>              _listSavedSearch;
+        vector<ContentBrowserCollection> _listCollection;
+        string                           _localBaseline;     ///< 로컬 파일에서 읽은(쓴) 글 — 쓰기 전에 디스크와 견준다
+        string                           _sharedBaseline;    ///< 공유 파일에서 읽은(쓴) 글
+        set<string>                      _listLocalChanged;  ///< 읽은 뒤 바꾼 로컬 항목(`markChanged` 의 표지). 읽는 동안 줄마다 더하므로 집합이다
+        set<string>                      _listSharedChanged; ///< 읽은 뒤 바꾼 공유 항목
+        uint8                            _bLocalUnread  : 1; ///< 로컬 파일을 다 읽지 못했다 — 쓰지 않는다
+        uint8                            _bSharedUnread : 1; ///< 공유 파일을 다 읽지 못했다 — 쓰지 않는다
+        [[maybe_unused]] uint8           _reserved      : 6;
     };
 } // namespace sw::editor

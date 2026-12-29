@@ -408,7 +408,7 @@ namespace sw::editor
         const bool bHovered = ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenBlockedByPopup );
         if ( bHovered == false && ImGui::IsPopupOpen( "AssetCtx" ) == false )
             return;
-        EditorContextMenuSubject subject{};
+        EditorInputGUI::ContextMenuSubject subject{};
         subject._pPopupID  = "AssetCtx";
         subject._type      = EditorCommandTargetType::Asset;
         subject._hoveredID = EditorDragPayload::registerAssetID( entry._relativePath );
@@ -479,8 +479,8 @@ namespace sw::editor
         EditorWidgets::drawSectionHeader( SW_LOCKEY( "EditorContentBrowser", "Collections" ) );
 
         // 저장 검색 — 누르면 검색 글과 종류 필터를 다시 건다(하위 폴더까지 찾는다)
-        const ContentBrowserSavedSearch* pApplySearch = nullptr;
-        for ( const ContentBrowserSavedSearch& search : _collections.getSavedSearches() )
+        const ContentBrowserCollectionStore::SavedSearch* pApplySearch = nullptr;
+        for ( const ContentBrowserCollectionStore::SavedSearch& search : _collections.getSavedSearches() )
         {
             fixed_string<constant::buffer::kMax256> label;
             formatstring( label, "%#  %#%#", SW_EDITOR_ICON( "Filter" ), search._name, search._bShared ? "  (shared)" : "" );
@@ -492,7 +492,7 @@ namespace sw::editor
         if ( pApplySearch != nullptr )
         {
             _searchBuffer.assignTruncated( pApplySearch->_searchText.c_str() );
-            ContentBrowserTypeFilter&               typeFilter = _model.getTypeFilter();
+            ContentBrowserViewModel::TypeFilter&    typeFilter = _model.getTypeFilter();
             const vector<EditorAssetBrowserFilter>& listFilter = typeFilter.getFilters();
             for ( uint32 filterIndex = 0; filterIndex < static_cast<uint32>( listFilter.size() ); ++filterIndex )
             {
@@ -503,9 +503,9 @@ namespace sw::editor
         }
 
         // 컬렉션 — 누르면 오른쪽에 펼치고, 에셋을 놓으면 더한다(파일은 옮기지 않는다)
-        string           addTargetName;
-        bool             bAddTargetShared = false;
-        EditorDropResult drop{};
+        string                     addTargetName;
+        bool                       bAddTargetShared = false;
+        EditorInputGUI::DropResult drop{};
         for ( const ContentBrowserCollection& collection : _collections.getCollections() )
         {
             const bool                               bActive = collection.getName() == _activeCollectionName && collection.isShared() == ( _bActiveCollectionShared == SW_TRUE );
@@ -517,7 +517,7 @@ namespace sw::editor
                 _bActiveCollectionShared = collection.isShared() ? SW_TRUE : SW_FALSE;
             }
             EditorAutomationTags::recordFormat( "contentBrowser.collection.%#", collection.getName() );
-            if ( addTargetName.empty() && EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadTypeSet{ EditorPayloadType::Asset } }, drop ) )
+            if ( addTargetName.empty() && EditorInputGUI::acceptDrop( EditorInputGUI::DropTargetDesc{ EditorPayloadTypeSet{ EditorPayloadType::Asset } }, drop ) )
             {
                 addTargetName    = collection.getName();
                 bAddTargetShared = collection.isShared();
@@ -580,9 +580,9 @@ namespace sw::editor
                 bool       bChanged     = false;
                 if ( bSaveSearch )
                 {
-                    const ContentBrowserTypeFilter& typeFilter = _model.getTypeFilter();
-                    const string                    typeLabel  = typeFilter.getSelectedIndex() == 0 ? string() : string( typeFilter.getSelectedLabel() );
-                    bChanged                                   = _collections.saveSearch( ContentBrowserSavedSearch{ _collectionNameBuffer, typeLabel, _searchBuffer.toString(), bSharedScope } );
+                    const ContentBrowserViewModel::TypeFilter& typeFilter = _model.getTypeFilter();
+                    const string                               typeLabel  = typeFilter.getSelectedIndex() == 0 ? string() : string( typeFilter.getSelectedLabel() );
+                    bChanged                                              = _collections.saveSearch( ContentBrowserCollectionStore::SavedSearch{ _collectionNameBuffer, typeLabel, _searchBuffer.toString(), bSharedScope } );
                 }
                 else
                 {
@@ -646,7 +646,7 @@ namespace sw::editor
                     EditorWidgets::drawSelectable( { rowLabel.c_str(), false, EditorSelectableFlags::AllowDoubleClick | EditorSelectableFlags::AllowOverlap } );
                     if ( EditorInputGUI::wasItemDoubleClicked() )
                         (void)ContentBrowserViewModel::openAsset( assetID ); // 실패는 openPath 가 알린다
-                    EditorInputGUI::beginDragSource( EditorDragSourceDesc::ofAsset( assetID.c_str() ) );
+                    EditorInputGUI::beginDragSource( EditorInputGUI::DragSourceDesc::ofAsset( assetID.c_str() ) );
                 }
                 else
                 {
@@ -734,8 +734,8 @@ namespace sw::editor
 
     void ContentBrowserPanel::acceptMoveDrop( const AbsolutePath& folderAbs )
     {
-        EditorDropResult drop{};
-        if ( EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadTypeSet{ EditorPayloadType::Asset } }, drop ) == false )
+        EditorInputGUI::DropResult drop{};
+        if ( EditorInputGUI::acceptDrop( EditorInputGUI::DropTargetDesc{ EditorPayloadTypeSet{ EditorPayloadType::Asset } }, drop ) == false )
             return;
         // 파일이면 그 파일, 폴더(폴더 타일도 끌기 원본이다)면 그 폴더 — 옮기기 전에 확인 대화상자가 계획을 보인다(언리얼 Move Here)
         const AbsolutePath sourcePath = ContentBrowserViewModel::findAssetFile( drop._name );
@@ -862,9 +862,9 @@ namespace sw::editor
             if ( popupScope.isOpen() == false )
                 return;
 
-            const ContentBrowserReferenceSearch& referenceSearch     = _model.getReferenceSearch();
-            const bool                           bDependencies       = referenceSearch.isDependencyQuery();
-            const vector<EditorAssetReference>&  listReferenceResult = referenceSearch.getResultList();
+            const ContentBrowserViewModel::ReferenceSearch& referenceSearch     = _model.getReferenceSearch();
+            const bool                                      bDependencies       = referenceSearch.isDependencyQuery();
+            const vector<EditorAssetReference>&             listReferenceResult = referenceSearch.getResultList();
             ImGui::TextUnformatted( bDependencies ? "Dependencies of" : "References to" );
             ImGui::SameLine();
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Info" ) ), "%s", referenceSearch.getQueryID().c_str() );
@@ -884,7 +884,7 @@ namespace sw::editor
             const float32             tableHeight  = ImGui::GetTextLineHeightWithSpacing() * static_cast<float32>( visibleCount + 2 );
             if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##cb_references", {
                                                                                                          { "Asset", ImGuiTableColumnFlags_WidthStretch },
-                                                                                                         EditorTableColumn::fixed( "Line", EditorWidth::px( EditorPx{ ContentBrowserPanelInternal::kLineColumnWidth }
+                                                                                                         EditorWidgets::TableColumn::fixed( "Line", EditorWidth::px( EditorPx{ ContentBrowserPanelInternal::kLineColumnWidth }
                                                                                                          ) )
             },
                                                                                   kTableFlags, EditorSize{ EditorWidth::columns( ContentBrowserPanelInternal::kUsageTableColumns ), EditorHeight::measured( tableHeight ) } ) )
@@ -993,18 +993,18 @@ namespace sw::editor
     void ContentBrowserPanel::drawNavigationControls()
     {
         // 뒤로 · 앞으로는 화살표 아이콘 단추다(글자 "<" · ">" 대신 — 언리얼 · 유니티 브라우저의 이동 화살표). 갈 곳이 없으면 막고 툴팁은 그대로 보인다.
-        EditorButtonDesc backButton{ EditorButtonType::Icon, "##cb_nav_back", false, SW_EDITOR_ICON( "ArrowLeft" ), SW_LOCKEY( "EditorContentBrowser", "NavigateBack" ) };
+        EditorWidgets::ButtonDesc backButton{ EditorButtonType::Icon, "##cb_nav_back", false, SW_EDITOR_ICON( "ArrowLeft" ), SW_LOCKEY( "EditorContentBrowser", "NavigateBack" ) };
         backButton._pDisabledReason = _model.canNavigateBack() ? nullptr : "";
         if ( EditorWidgets::drawButton( backButton ) )
             _model.navigateBack();
 
         ImGui::SameLine();
-        EditorButtonDesc forwardButton{ EditorButtonType::Icon, "##cb_nav_forward", false, SW_EDITOR_ICON( "ArrowRight" ), SW_LOCKEY( "EditorContentBrowser", "NavigateForward" ) };
+        EditorWidgets::ButtonDesc forwardButton{ EditorButtonType::Icon, "##cb_nav_forward", false, SW_EDITOR_ICON( "ArrowRight" ), SW_LOCKEY( "EditorContentBrowser", "NavigateForward" ) };
         forwardButton._pDisabledReason = _model.canNavigateForward() ? nullptr : "";
         if ( EditorWidgets::drawButton( forwardButton ) )
             _model.navigateForward();
 
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Plus" ), SW_LOCKEY( "EdButton", "Add" ), "Add" ), SW_LOCKEY( "EditorContentBrowser", "AddAsset" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Plus" ), SW_LOCKEY( "EdButton", "Add" ), "Add" ), SW_LOCKEY( "EditorContentBrowser", "AddAsset" ) ) ) )
             EditorInputGUI::openPopup( "##cb_add" );
         EditorAutomationTags::record( "contentBrowser.add" );
         drawAddMenu();
@@ -1013,8 +1013,8 @@ namespace sw::editor
         const utf8* const pFindSelected = SW_LOCKEY( "EditorContentBrowser", "FindSelected" );
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _syncedAssetID.empty() );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Locate" ), pFindSelected, "FindSelected" ),
-                                                                             SW_LOCKEY( "EditorContentBrowser", "FindSelectedTip" ) ) ) &&
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Locate" ), pFindSelected, "FindSelected" ),
+                                                                                      SW_LOCKEY( "EditorContentBrowser", "FindSelectedTip" ) ) ) &&
                  _model.revealAsset( _syncedAssetID ) == false )
                 SW_LOG_WARNING_ID( "ContentBrowser.FindSelectedNotOnDisk", "'%#' has no loose file to show (it lives only in a cooked pack)", _syncedAssetID.c_str() );
         }
@@ -1029,11 +1029,11 @@ namespace sw::editor
     void ContentBrowserPanel::drawViewControls()
     {
         ImGui::SameLine();
-        ContentBrowserTypeFilter& typeFilter = _model.getTypeFilter();
+        ContentBrowserViewModel::TypeFilter& typeFilter = _model.getTypeFilter();
         typeFilter.sync();
         const vector<EditorAssetBrowserFilter>& listFilter = typeFilter.getFilters();
         EditorChrome::setNextItemWidthColumns( ContentBrowserPanelInternal::kTypeFilterColumns );
-        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##cb_type", typeFilter.getSelectedLabel() ) )
+        if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##cb_type", typeFilter.getSelectedLabel() ) )
         {
             // 줄마다 그 종류의 아이콘을 앞에 둔다(All · Other 는 일반 파일 아이콘) — 종류 등록의 아이콘 하나가 타일 · 목록 · 필터에 같이 보인다.
             for ( uint32 filterButtonIndex = 0; filterButtonIndex < static_cast<uint32>( listFilter.size() ); ++filterButtonIndex )
@@ -1078,14 +1078,14 @@ namespace sw::editor
         if ( bImportClicked )
             _model.importFilesFromDialog();
 
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdVerb", "Refresh" ), "Refresh" ),
-                                                                         SW_LOCKEY( "EditorContentBrowser", "Refresh" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdVerb", "Refresh" ), "Refresh" ),
+                                                                                  SW_LOCKEY( "EditorContentBrowser", "Refresh" ) ) ) )
             _model.refreshAll();
     }
 
     void ContentBrowserPanel::drawSourcesSection()
     {
-        editor::EditorSectionDesc sourcesDesc{};
+        editor::EditorChrome::SectionDesc sourcesDesc{};
         sourcesDesc._pID       = "##cb_sources";
         sourcesDesc._childSize = EditorSize{ EditorWidth::columns( ContentBrowserPanelInternal::kSourceListColumns ), EditorHeight::inherit() }; // 출처 이름 목록이라 글자 칸 수
         // 오른쪽 Assets 영역과 같은 높이로 맞춰서 아래의 개수 행(drawCountLabel)이 창 안에 남게 한다. 높이가 0(남은 전부)이면 그 행이 창 밖으로 밀려 패널 전체가 스크롤된다.
@@ -1114,7 +1114,7 @@ namespace sw::editor
         drawCollectionsSection();
         EditorWidgets::drawSectionHeader( SW_LOCKEY( "EdWidget", "Sources" ) );
 
-        for ( const ContentBrowserRoot& root : _model.getRoots() )
+        for ( const ContentBrowserViewModel::Root& root : _model.getRoots() )
         {
             drawFolderTreeNode( root._absolutePath, root._displayName, 0 );
         }
@@ -1139,7 +1139,7 @@ namespace sw::editor
             const utf8*                             pFolderIcon = EditorThemeUtil::getFolderIcon( bDefaultOpen );
             fixed_string<constant::buffer::kMax256> labelWithIcon;
             formatstring( labelWithIcon, "%#  %#", pFolderIcon, label );
-            EditorTreeNodeDesc desc{ EditorTreeNodeType::Node, labelWithIcon.c_str(), EditorTreeNodeFlags::OpenOnArrow | EditorTreeNodeFlags::SpanAvailWidth };
+            EditorWidgets::TreeNodeDesc desc{ EditorTreeNodeType::Node, labelWithIcon.c_str(), EditorTreeNodeFlags::OpenOnArrow | EditorTreeNodeFlags::SpanAvailWidth };
             if ( bDefaultOpen )
                 desc._flags |= EditorTreeNodeFlags::DefaultOpen;
             desc._bSelected         = bSelected;
@@ -1177,7 +1177,7 @@ namespace sw::editor
         // 충분하고, 버퍼도 멤버로 두면 첫 프레임 이후로는 할당이 없다.
         const vector<const AssetEntry*>& listVisible = _model.collectVisibleEntries( _searchBuffer.view() );
 
-        editor::EditorSectionDesc assetsDesc{};
+        editor::EditorChrome::SectionDesc assetsDesc{};
         assetsDesc._pID   = "##cb_assets";
         assetsDesc._flags = editor::EditorSectionFlags::Border | editor::EditorSectionFlags::FillRemaining;
         {
@@ -1230,7 +1230,7 @@ namespace sw::editor
     {
         const ImVec2 itemMin = ImGui::GetItemRectMin();
         const ImVec2 itemMax = ImGui::GetItemRectMax();
-        _listFolderDropRect.push_back( ContentBrowserFolderDropRect{
+        _listFolderDropRect.push_back( FolderDropRect{
             float2{itemMin.x, itemMin.y},
             float2{itemMax.x, itemMax.y},
             entry._absolutePath
@@ -1245,7 +1245,7 @@ namespace sw::editor
         };
         const auto findFolder = [this, &isInside]( const float2& point ) -> const AbsolutePath&
         {
-            for ( const ContentBrowserFolderDropRect& rect : _listFolderDropRect )
+            for ( const FolderDropRect& rect : _listFolderDropRect )
             {
                 if ( isInside( point, rect._min, rect._max ) )
                     return rect._folderAbs;
@@ -1263,7 +1263,7 @@ namespace sw::editor
             const float32 thickness   = ContentBrowserPanelInternal::kDropOutlineThickness;
             float2        minPosition = _assetViewMin;
             float2        maxPosition = _assetViewMax;
-            for ( const ContentBrowserFolderDropRect& rect : _listFolderDropRect )
+            for ( const FolderDropRect& rect : _listFolderDropRect )
             {
                 if ( isInside( hoverPosition, rect._min, rect._max ) )
                 {
@@ -1381,7 +1381,7 @@ namespace sw::editor
                         {
                             const ScopedEditorChrome groupScope = EditorChrome::beginGroup();
                             const ImVec2             cursor     = ImGui::GetCursorScreenPos();
-                            const bool               bPressed   = EditorWidgets::drawButton( EditorButtonDesc::sizedText( "##tile", EditorSize::measured( cell, cell ) ) );
+                            const bool               bPressed   = EditorWidgets::drawButton( EditorWidgets::ButtonDesc::sizedText( "##tile", EditorSize::measured( cell, cell ) ) );
                             handleEntryInteraction( entry, bPressed, Requirement::Optional );
 
                             ImDrawList*       pDrawList = ImGui::GetWindowDrawList();
@@ -1425,7 +1425,7 @@ namespace sw::editor
         drawEntryTooltip( entry );
         drawAssetContextMenu( entry );
         // 폴더도 끌기 원본이다(폴더째 옮기기 — 언리얼 콘텐츠 브라우저와 같다). 폴더는 놓을 자리이기도 하다
-        EditorInputGUI::beginDragSource( EditorDragSourceDesc::ofAsset( entry._relativePath.c_str(), dragItemID ) );
+        EditorInputGUI::beginDragSource( EditorInputGUI::DragSourceDesc::ofAsset( entry._relativePath.c_str(), dragItemID ) );
         if ( entry._bIsFolder == false )
             return;
         recordFolderDropRect( entry );
@@ -1437,7 +1437,7 @@ namespace sw::editor
         if ( entry._subAssetCount == 0 )
             return 0.0f;
         const bool bExpanded = _model.isSubAssetsExpanded( entry );
-        if ( EditorWidgets::drawButton( EditorButtonDesc::arrow( "##subassets", bExpanded ? ImGuiDir_Left : ImGuiDir_Right ) ) )
+        if ( EditorWidgets::drawButton( EditorWidgets::ButtonDesc::arrow( "##subassets", bExpanded ? ImGuiDir_Left : ImGuiDir_Right ) ) )
             _model.toggleSubAssets( entry._absolutePath );
         EditorAutomationTags::recordFormat( "contentBrowser.subAssets.%#", entry._name );
         ImGui::SameLine();
@@ -1452,7 +1452,7 @@ namespace sw::editor
         if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##cb_list",
                                                                               {
                                                                                   { "Name", ImGuiTableColumnFlags_WidthStretch },
-                                                                                  EditorTableColumn::fixed( "Type", EditorWidth::px( EditorPx{ ContentBrowserPanelInternal::kTypeColumnWidth }
+                                                                                  EditorWidgets::TableColumn::fixed( "Type", EditorWidth::px( EditorPx{ ContentBrowserPanelInternal::kTypeColumnWidth }
                                                                                   ) ),
                                                                                   { "Path", ImGuiTableColumnFlags_WidthStretch }
         },

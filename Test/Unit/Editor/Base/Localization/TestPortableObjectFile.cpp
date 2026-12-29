@@ -17,7 +17,7 @@ SW_TEST_CASE( PortableObjectFileTest, RoundTripsEntries )
     sw::PortableObjectFile original;
     original._language    = "ko";
     original._projectName = "editor";
-    sw::PortableObjectEntry entry;
+    sw::PortableObjectFile::Entry entry;
     entry._context              = "EdCommon.Save";
     entry._source               = "Save \"all\"\nC:\\path\tend";
     entry._translation          = "모두 \"저장\"\n끝";
@@ -27,7 +27,7 @@ SW_TEST_CASE( PortableObjectFileTest, RoundTripsEntries )
     entry._listReference        = { "Source/Editor/A.cpp", "Source/Editor/B.cpp" };
     entry._bFuzzy               = true;
     original._listEntry.push_back( entry );
-    sw::PortableObjectEntry untranslated;
+    sw::PortableObjectFile::Entry untranslated;
     untranslated._context = "EdCommon.Open";
     untranslated._source  = "Open";
     original._listEntry.push_back( untranslated );
@@ -35,7 +35,7 @@ SW_TEST_CASE( PortableObjectFileTest, RoundTripsEntries )
     sw::PortableObjectFile reread;
     SW_REQUIRE_TRUE( reread.parse( original.toText() ) );
     SW_REQUIRE_EQUAL( size_t( 2 ), reread._listEntry.size() );
-    const sw::PortableObjectEntry& read = reread._listEntry[0];
+    const sw::PortableObjectFile::Entry& read = reread._listEntry[0];
     SW_EXPECT_EQUAL( entry._context, read._context );
     SW_EXPECT_EQUAL( entry._source, read._source );
     SW_EXPECT_EQUAL( entry._translation, read._translation );

@@ -109,7 +109,7 @@ namespace sw::editor
     uint32 SpriteLibraryPanel::getOwnLabelCount() const
     {
         uint32 count = 0;
-        for ( const SpriteLibraryRow& row : _model.getRows() )
+        for ( const SpriteLibraryEditModel::Row& row : _model.getRows() )
         {
             if ( row._element.has_value() )
                 ++count;
@@ -133,8 +133,8 @@ namespace sw::editor
             StringBuilder<constant::buffer::kMax256> text;
             for ( uint32 index = 0; index < getLabelCount(); ++index )
             {
-                const ScopedEditorID    rowID( static_cast<int32>( index ) );
-                const SpriteLibraryRow& row = _model.getRows()[index];
+                const ScopedEditorID               rowID( static_cast<int32>( index ) );
+                const SpriteLibraryEditModel::Row& row = _model.getRows()[index];
                 text.clear();
                 text.appendFormat( "%# / %#", _model.getCategory( row )._name, _model.getLabel( row )._name );
                 if ( row._element.has_value() == false )
@@ -263,9 +263,9 @@ namespace sw::editor
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdSpriteLibrary", "PickLabelHint" ) );
             return;
         }
-        const SpriteLibraryRow&   row             = _model.getRows()[_selectedRow];
-        const SpriteLibraryLabel& label           = _model.getLabel( row );
-        const optional<int32>     categoryElement = _model.findCategoryElement( _selectedRow );
+        const SpriteLibraryEditModel::Row& row             = _model.getRows()[_selectedRow];
+        const SpriteLibraryLabel&          label           = _model.getLabel( row );
+        const optional<int32>              categoryElement = _model.findCategoryElement( _selectedRow );
         if ( categoryElement.has_value() == false )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdSpriteLibrary", "InheritedHint" ) );

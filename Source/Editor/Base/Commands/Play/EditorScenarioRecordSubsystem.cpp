@@ -142,9 +142,9 @@ namespace sw::editor
     expected<void> EditorScenarioRecordSubsystem::start( string_view outputPath )
     {
         if ( _pRecorder->isRecording() )
-            return sw::unexpected( Error{ ErrorType::AlreadyExists, "already recording - stop it first", _outputPath } );
+            return sw::unexpected( Error{ Error::Type::AlreadyExists, "already recording - stop it first", _outputPath } );
         if ( ScenarioRecorder::isAllowedOutputPath( outputPath ) == false )
-            return sw::unexpected( Error{ ErrorType::InvalidArgument, "output must be a relative path under Automation/ ending in .scenario.xml", outputPath } );
+            return sw::unexpected( Error{ Error::Type::InvalidArgument, "output must be a relative path under Automation/ ending in .scenario.xml", outputPath } );
         _pRecorder->start();
         _outputPath = string( outputPath );
         return {};
@@ -153,20 +153,20 @@ namespace sw::editor
     expected<DevCommandReply, DevCommandFailure> EditorScenarioRecordSubsystem::stop()
     {
         if ( _pRecorder->isRecording() == false )
-            return DevCommandFailure::make( Error{ ErrorType::NotFound, "not recording", string_view{} } );
-        ScenarioRecordParams params;
+            return DevCommandFailure::make( Error{ Error::Type::NotFound, "not recording", string_view{} } );
+        ScenarioRecorder::RecordParams params;
         params._name                        = AutomationScenario::getScenarioStem( _outputPath );
         const MainWindowSubsystem* pWindows = editor::EditorSubsystem::findSubsystem<MainWindowSubsystem>(); // 에디터를 닫는 중이면 창이 먼저 내려갔을 수 있다
         const GenericWindow*       pWindow  = pWindows != nullptr ? pWindows->findWindow() : nullptr;
         params._clientWidth                 = pWindow != nullptr ? pWindow->getWidth() : 0;
         params._clientHeight                = pWindow != nullptr ? pWindow->getHeight() : 0;
         // 시나리오가 녹화를 켰으면 그 입력이 녹화할 내용이다 — 사람이 켠 녹화에는 가상 입력이 없다.
-        const AutomationSessionSubsystem* pSession = editor::EditorSubsystem::findSubsystem<AutomationSessionSubsystem>();
-        params._bIncludeSynthetic                  = pSession != nullptr && pSession->isBusy();
-        const ScenarioRecordOutput output          = _pRecorder->stop( params );
-        AssetWriter                writer{ AssetWriteBaseline::None };
+        const AutomationSessionSubsystem* pSession  = editor::EditorSubsystem::findSubsystem<AutomationSessionSubsystem>();
+        params._bIncludeSynthetic                   = pSession != nullptr && pSession->isBusy();
+        const ScenarioRecorder::RecordOutput output = _pRecorder->stop( params );
+        AssetWriter                          writer{ AssetWriteBaseline::None };
         if ( writer.writeText( ScenarioRecorder::makeOutputDiskPath( _outputPath ), output._xmlText ) != AssetWriteResult::Written )
-            return DevCommandFailure::make( Error{ ErrorType::ExternalFailure, "could not write the recording", _outputPath } );
+            return DevCommandFailure::make( Error{ Error::Type::ExternalFailure, "could not write the recording", _outputPath } );
         return DevCommandReply::okFormat( "wrote %# (%# steps, %# events skipped)", _outputPath, output._writtenStepCount, output._skippedEventCount );
     }
 

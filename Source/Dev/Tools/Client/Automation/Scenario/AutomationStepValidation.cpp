@@ -193,7 +193,7 @@ namespace sw
             return {};
         if ( scenario.getTestParams()._bRequiresForeground )
         {
-            return unexpected( Error{ ErrorType::InvalidArgument,
+            return unexpected( Error{ Error::Type::InvalidArgument,
                                       "requireForeground=\"true\" takes the OS foreground (desktop-global state), so the scenario must declare input=\"mixed\" and run alone in the Desktop suite" } );
         }
         for ( const AutomationStep& step : scenario.getSteps() )
@@ -201,7 +201,7 @@ namespace sw
             const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._type );
             if ( pRegistration == nullptr || pRegistration->_bUsesDesktop == false )
                 continue;
-            return unexpected( Error{ ErrorType::InvalidArgument,
+            return unexpected( Error{ Error::Type::InvalidArgument,
                                       "this step reads or writes desktop-global state (OS cursor clip / foreground / screen), so the scenario must declare input=\"mixed\" and run alone in the Desktop suite",
                                       step.describe() } );
         }
@@ -218,7 +218,7 @@ namespace sw
                 continue;
             if ( VectorUtil::contains( listFile, *file ) )
             {
-                return unexpected( Error{ ErrorType::AlreadyExists, "the file was already taken by an earlier <Screenshot> - <ExpectImage> is judged at the end, so give each shot its own file",
+                return unexpected( Error{ Error::Type::AlreadyExists, "the file was already taken by an earlier <Screenshot> - <ExpectImage> is judged at the end, so give each shot its own file",
                                           step.describe() }
                                        .appendDetail( " " )
                                        .appendDetail( *file ) );
@@ -247,7 +247,7 @@ namespace sw
             }
             if ( pFrameEndStep != nullptr )
             {
-                return unexpected( Error{ ErrorType::InvalidArgument, "a frame-start step runs before the judging step written above it - put <AdvanceSimulation frames=\"1\"/> between them",
+                return unexpected( Error{ Error::Type::InvalidArgument, "a frame-start step runs before the judging step written above it - put <AdvanceSimulation frames=\"1\"/> between them",
                                           step.describe() }
                                        .appendDetail( " before " )
                                        .appendDetail( pFrameEndStep->describe() ) );
@@ -287,7 +287,7 @@ namespace sw
                                  AutomationStepValidationInternal::tryDescribeStableOrder( listStep, secondIndex, secondOrder );
             if ( bStable == false || firstOrder == secondOrder )
                 continue;
-            return unexpected( Error{ ErrorType::InvalidArgument,
+            return unexpected( Error{ Error::Type::InvalidArgument,
                                       "the two screenshots are taken in a different order after the render settles, so their TAA state differs - write the same steps before both",
                                       step.describe() }
                                    .appendDetail( ": first " )

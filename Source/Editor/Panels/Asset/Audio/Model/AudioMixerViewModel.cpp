@@ -50,13 +50,13 @@ namespace sw::editor
         engine.getBusStatuses( _listBusStatus );
         if ( _listBusStatus.empty() )
         {
-            _watchValues = AudioMixerWatchValues{}; // 지난 버스 값이 감시에 남지 않는다
+            _watchValues = WatchValues{}; // 지난 버스 값이 감시에 남지 않는다
             return false;
         }
         if ( _listHeldPeak.size() != _listBusStatus.size() )
             _listHeldPeak.assign( _listBusStatus.size(), 0.0f );
 
-        _watchValues           = AudioMixerWatchValues{};
+        _watchValues           = WatchValues{};
         _watchValues._busCount = static_cast<uint32>( _listBusStatus.size() );
         const hashed_string watchedBus{ gv_editorWatchBus.get().c_str() }; // 변수 읽기(잠금 · 글 사본)와 해시는 버스마다가 아니라 프레임에 한 번
         for ( size_t busIndex = 0; busIndex < _listBusStatus.size(); ++busIndex )

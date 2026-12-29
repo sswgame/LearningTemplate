@@ -30,7 +30,7 @@ namespace sw::editor
         (void)propertyVisitor.visitProperties( type, static_cast<const void*>( nullptr ), [&]( const ReflectVisitConstField& field )
         {
             const PropertyInfo& prop = field._property;
-            if ( prop._metadata->getEditor()._inspector == InspectorMode::Hidden )
+            if ( prop._metadata->getEditor()._inspector == PropertyEditorMetadata::InspectorMode::Hidden )
                 return ReflectVisitFlow::Continue;
             for ( const hashed_string& drawnName : listDrawnName )
             {

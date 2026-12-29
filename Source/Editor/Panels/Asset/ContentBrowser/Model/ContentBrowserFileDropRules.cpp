@@ -27,13 +27,13 @@ namespace sw::editor
         };
     } // namespace
 
-    void ContentBrowserFileDropPlan::make( const vector<ContentBrowserDroppedFile>& listFile, const ContentBrowserFileDropRules& rules, ContentBrowserFileDropPlan& outPlan )
+    void ContentBrowserFileDropPlan::make( const vector<DroppedFile>& listFile, const ContentBrowserFileDropRules& rules, ContentBrowserFileDropPlan& outPlan )
     {
         using Internal = ContentBrowserFileDropRulesInternal;
         outPlan._listImport.clear();
         outPlan._listRejected.clear();
         unordered_set<string> uniqueImportKey; // 받은 파일을 이 OS 의 경로 비교 규칙으로 접은 글 — 놓은 파일 수의 제곱으로 훑지 않는다
-        for ( const ContentBrowserDroppedFile& file : listFile )
+        for ( const DroppedFile& file : listFile )
         {
             if ( uniqueImportKey.count( PathUtil::makeComparableDiskPath( file._path ).str() ) != 0 )
                 continue; // 같은 파일을 두 번 놓았다 — 한 번만 받는다(받은 쪽은 `/` 로 맞춘 글이고 놓은 글은 OS 표기라 글 그대로는 Windows 에서 영영 맞지 않는다)
@@ -55,7 +55,7 @@ namespace sw::editor
                 bRejected = false;
             if ( bRejected )
             {
-                outPlan._listRejected.push_back( ContentBrowserRejectedFile{ file._path, reason } );
+                outPlan._listRejected.push_back( RejectedFile{ file._path, reason } );
             }
             else
             {
@@ -65,13 +65,13 @@ namespace sw::editor
         }
     }
 
-    void ContentBrowserFileDropPlan::collectDroppedFiles( const vector<string>& listPath, vector<ContentBrowserDroppedFile>& outListFile )
+    void ContentBrowserFileDropPlan::collectDroppedFiles( const vector<string>& listPath, vector<DroppedFile>& outListFile )
     {
         outListFile.clear();
         outListFile.reserve( listPath.size() );
         for ( const string& path : listPath )
         {
-            ContentBrowserDroppedFile file{};
+            DroppedFile file{};
             file._path = PathUtil::normalizeSeparators( path );
             FileStat fileStat{};
             file._bRegularFile = PathUtil::isAbsolutePath( file._path ) && FileUtil::tryGetFileStat( FileUtil::toDiskPath( file._path ), fileStat ); // 일반 파일만 받는다(폴더는 false)

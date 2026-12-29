@@ -50,7 +50,7 @@ namespace sw
             formatstring( label, "%# (%#)", circuit.getNodeID( node ).c_str(), type._name.c_str() );
             writer.addLine( label.view(), value.view() );
         }
-        vector<GimmickOutputTransition> listTransition;
+        vector<Gimmick::OutputTransition> listTransition;
         circuit.collectRecentTransitions( listTransition );
         for ( auto it = listTransition.rbegin(); it != listTransition.rend(); ++it )
         {

@@ -31,7 +31,7 @@ namespace sw
             return;
         for ( uint32 index = firstLine; index < writer.getLineCount(); ++index )
         {
-            const DebugHUDLine& line = writer.getLineAt( index );
+            const DebugHUDSectionWriter::Line& line = writer.getLineAt( index );
             if ( pRegistry->isOverBudget( section._pName, line._label, line._value ) )
                 writer.markWarning( index );
         }
@@ -90,7 +90,7 @@ namespace sw
                 reply.appendFormat( "[%#]", pSection->_pTitle );
                 for ( uint32 index = 0; index < writer.getLineCount(); ++index )
                 {
-                    const DebugHUDLine& line = writer.getLineAt( index );
+                    const DebugHUDSectionWriter::Line& line = writer.getLineAt( index );
                     if ( DebugHUDSectionLines::matchesFilter( line._label, filter ) == false )
                         continue;
                     const utf8* const pMark = line._style == DebugHUDLineStyle::Warning ? " (warning)" : "";
@@ -118,12 +118,12 @@ namespace sw
                 DebugHUDSectionWriter writer{ key };
                 writer.showAllLines();
                 DebugHUDSectionLines::write( *pSection, writer );
-                const DebugHUDRowSort     sort    = bByLabel ? DebugHUDRowSort::Label : DebugHUDRowSort::Value;
-                const vector<DebugHUDRow> listRow = DebugHUDSectionLines::makeRows( writer, filter, sort, bAscending ? SortOrder::Ascending : SortOrder::Descending );
-                DevCommandReply           reply   = DevCommandReply::ok();
+                const DebugHUDRowSort                   sort    = bByLabel ? DebugHUDRowSort::Label : DebugHUDRowSort::Value;
+                const vector<DebugHUDSectionLines::Row> listRow = DebugHUDSectionLines::makeRows( writer, filter, sort, bAscending ? SortOrder::Ascending : SortOrder::Descending );
+                DevCommandReply                         reply   = DevCommandReply::ok();
                 for ( uint32 index = 0; index < static_cast<uint32>( listRow.size() ); ++index )
                 {
-                    const DebugHUDRow& row = listRow[index];
+                    const DebugHUDSectionLines::Row& row = listRow[index];
                     SW_LOG_INFO_ID( "DebugStats.Row", "[%#] row %# %#: %#", pSection->_pName, index, row._label, row._value );
                     reply.appendFormat( "\n  %#: %#", row._label, row._value );
                 }
@@ -217,12 +217,12 @@ namespace sw
         return fileName.empty() == false && fileName[0] != '.' && bHasSeparator == false;
     }
 
-    vector<DebugHUDRow> DebugHUDSectionLines::makeRows( const DebugHUDSectionWriter& writer, string_view filter, DebugHUDRowSort sort, SortOrder order )
+    vector<DebugHUDSectionLines::Row> DebugHUDSectionLines::makeRows( const DebugHUDSectionWriter& writer, string_view filter, DebugHUDRowSort sort, SortOrder order )
     {
-        vector<DebugHUDRow> listRow;
+        vector<Row> listRow;
         for ( uint32 index = 0; index < writer.getLineCount(); ++index )
         {
-            const DebugHUDLine& line = writer.getLineAt( index );
+            const DebugHUDSectionWriter::Line& line = writer.getLineAt( index );
             if ( matchesFilter( line._label, filter ) == false )
                 continue;
             const uint8 bWarning = line._style == DebugHUDLineStyle::Warning ? SW_TRUE : SW_FALSE;
@@ -231,7 +231,7 @@ namespace sw
         if ( sort == DebugHUDRowSort::None )
             return listRow;
         const bool bAscending = order == SortOrder::Ascending;
-        VectorUtil::sort( listRow, [sort, bAscending]( const DebugHUDRow& lhs, const DebugHUDRow& rhs )
+        VectorUtil::sort( listRow, [sort, bAscending]( const Row& lhs, const Row& rhs )
         {
             if ( sort == DebugHUDRowSort::Label )
             {
@@ -255,7 +255,7 @@ namespace sw
     {
         for ( uint32 index = 0; index < writer.getLineCount(); ++index )
         {
-            const DebugHUDLine& line = writer.getLineAt( index );
+            const DebugHUDSectionWriter::Line& line = writer.getLineAt( index );
             if ( line._object.isValid() && StringUtil::equals( line._label, label, TextCase::IgnoreCase ) )
                 return line._object;
         }
@@ -265,7 +265,7 @@ namespace sw
     expected<string> DebugHUDSectionLines::writeCSVFile( string_view sectionName, const CSVTable& table, string_view fileName )
     {
         if ( isPlainFileName( fileName ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "not a plain file name", string( fileName ) } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "not a plain file name", string( fileName ) } );
         const ProcessRoots&  roots  = ProcessRoots::get();
         const AbsolutePath   folder = ( roots._bRunFromParent == 1 ? roots._run : roots._output ).join( constant::path::kDebugStatsFolder );
         const expected<void> ready  = FileUtil::ensureFolderExists( folder );
@@ -273,7 +273,7 @@ namespace sw
             return unexpected( ready.error() );
         const AbsolutePath path = folder.join( fileName );
         if ( table.writeFile( path ) == false )
-            return unexpected( Error{ ErrorType::ExternalFailure, "could not write the CSV file", string( path.str() ) } );
+            return unexpected( Error{ Error::Type::ExternalFailure, "could not write the CSV file", string( path.str() ) } );
         SW_LOG_INFO_ID( "DebugStats.CSVWritten", "debug stats: [%#] rows=%# %#", sectionName, table._listRow.size(), path.str() );
         return string( path.str() );
     }
@@ -284,7 +284,7 @@ namespace sw
         table._listHeader = { "Section", "Line", "Value", "Warning" };
         for ( uint32 index = 0; index < writer.getLineCount(); ++index )
         {
-            const DebugHUDLine& line = writer.getLineAt( index );
+            const DebugHUDSectionWriter::Line& line = writer.getLineAt( index );
             if ( matchesFilter( line._label, filter ) == false )
                 continue;
             table._listRow.push_back( { string( sectionName ), line._label, line._value, line._style == DebugHUDLineStyle::Warning ? "1" : "0" } );

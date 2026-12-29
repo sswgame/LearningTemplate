@@ -51,7 +51,7 @@ namespace sw::editor
                     addIgnored( pOutListIgnored, ignoredKey );
             }
             if ( bRead == false )
-                return unexpected( Error{ ErrorType::InvalidArgument, "a value cannot be read (the log names the key)", context } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "a value cannot be read (the log names the key)", context } );
             return {};
         }
     };

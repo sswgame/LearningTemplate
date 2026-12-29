@@ -57,14 +57,14 @@ namespace sw::editor
             }
 
             /** @brief 서브트리 @p pRoot 의 상태를 부모부터 @p inoutListEntry 에 담습니다(복사 · 복제). 상태를 쓰지 못하면 false 입니다. */
-            static bool appendSubtreeEntries( GameObject* pRoot, const EditorWorkspaceSubsystem* pWorkspace, vector<ObjectClipboardEntry>& inoutListEntry )
+            static bool appendSubtreeEntries( GameObject* pRoot, const EditorWorkspaceSubsystem* pWorkspace, vector<ObjectClipboardSubsystem::Entry>& inoutListEntry )
             {
                 vector<GameObject*> listSubtree;
                 collectSubtreeChildFirst( pRoot, listSubtree );
                 VectorUtil::reverse( listSubtree ); // 부모부터 둔다. 되돌리기 배치의 다시 하기와 붙여 넣기가 부모를 먼저 만든다
                 for ( GameObject* pObject : listSubtree )
                 {
-                    ObjectClipboardEntry entry{};
+                    ObjectClipboardSubsystem::Entry entry{};
                     entry._name    = pObject->getName();
                     entry._savedID = pObject->getObjectID();
                     entry._bRoot   = pObject == pRoot;
@@ -86,13 +86,13 @@ namespace sw::editor
              * @details 사본끼리의 부착 · 핸들은 배치가 저장한 id 로 잇는다. 배치 밖(복제한 루트의 부모)은 같은 실행의 id 라 원본과 같은 부모 · 소켓에 붙는다.
              *          이름으로 찾으면 이름이 유일하게 바뀐 사본(`Rig` 에서 `Rig_2`)의 메시가 원본의 루트에 붙는다.
              */
-            static bool loadObjectCopies( GameObjectManager& manager, const vector<ObjectClipboardEntry>& listEntry, vector<GameObject*>& outListCopy )
+            static bool loadObjectCopies( GameObjectManager& manager, const vector<ObjectClipboardSubsystem::Entry>& listEntry, vector<GameObject*>& outListCopy )
             {
                 outListCopy.clear();
                 outListCopy.reserve( listEntry.size() );
                 ObjectStateBatch batch( ObjectIDSpace::Live );
                 bool             bAllLoaded = true;
-                for ( const ObjectClipboardEntry& entry : listEntry )
+                for ( const ObjectClipboardSubsystem::Entry& entry : listEntry )
                 {
                     // 같은 씬에 만들면 이름이 겹치므로 저장소가 번호를 붙인다(`<이름>_2`, 유니티의 붙여 넣기와 같다).
                     GameObject* pCopy = manager.createGameObject( entry._name );
@@ -121,7 +121,7 @@ namespace sw::editor
             }
 
             /** @brief 읽은 사본 @p listCopy 를 되돌리기 묶음 @p label 하나로 기록합니다. 프리팹 인스턴스였던 것은 그 경로를 다시 단다. */
-            static void recordCopies( EditorTransaction& transaction, string_view label, const vector<ObjectClipboardEntry>& listEntry, const vector<GameObject*>& listCopy, EditorWorkspaceSubsystem* pWorkspace )
+            static void recordCopies( EditorTransaction& transaction, string_view label, const vector<ObjectClipboardSubsystem::Entry>& listEntry, const vector<GameObject*>& listCopy, EditorWorkspaceSubsystem* pWorkspace )
             {
                 const EditorTransaction group( label );
                 for ( size_t copyIndex = 0; copyIndex < listCopy.size(); ++copyIndex )
@@ -168,9 +168,9 @@ namespace sw::editor
 
                 // 서브트리 전체를 복제한다(유니티 Ctrl+D, 언리얼 Duplicate). 씬은 자식을 별도 씬 오브젝트로 저장하므로, 선택한 것만 복제하면
                 // 자식은 원본 밑에 남는다. 복사 · 붙여 넣기와 같은 길이다(상태를 담고 배치로 읽는다).
-                using Internal                             = EditorSceneCommandsInternal;
-                EditorWorkspaceSubsystem* const pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>();
-                vector<ObjectClipboardEntry>    listEntry;
+                using Internal                                     = EditorSceneCommandsInternal;
+                EditorWorkspaceSubsystem* const         pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>();
+                vector<ObjectClipboardSubsystem::Entry> listEntry;
                 if ( Internal::appendSubtreeEntries( pOriginal, pWorkspace, listEntry ) == false )
                     return nullptr;
                 vector<GameObject*> listCopy;
@@ -595,9 +595,9 @@ namespace sw::editor
 
     uint32 EditorSceneCommands::copyObjects( const vector<GameObject*>& listObject )
     {
-        vector<ObjectClipboardEntry>    listCopied;
-        EditorWorkspaceSubsystem* const pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>();
-        uint32                          rootCount{ 0 };
+        vector<ObjectClipboardSubsystem::Entry> listCopied;
+        EditorWorkspaceSubsystem* const         pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>();
+        uint32                                  rootCount{ 0 };
         for ( GameObject* pRoot : EditorSelectionSubsystem::filterTopLevel( listObject ) ) // 선택한 것 안의 자손은 조상의 서브트리로 한 번만 복사한다
         {
             if ( EditorSceneCommandsInternal::appendSubtreeEntries( pRoot, pWorkspace, listCopied ) == false )
@@ -617,8 +617,8 @@ namespace sw::editor
     void EditorSceneCommands::pasteObjects( EditorTransaction& transaction, GameObjectManager* pManager, vector<GameObject*>& outListCreated )
     {
         outListCreated.clear();
-        const vector<ObjectClipboardEntry>& listCopied      = editor::EditorSubsystem::getSubsystem<ObjectClipboardSubsystem>().getEntries();
-        const bool                          bNothingToPaste = EditorPlaySessionSubsystem::validateSceneEdit( "Paste GameObjects" ) == false || pManager == nullptr || listCopied.empty();
+        const vector<ObjectClipboardSubsystem::Entry>& listCopied      = editor::EditorSubsystem::getSubsystem<ObjectClipboardSubsystem>().getEntries();
+        const bool                                     bNothingToPaste = EditorPlaySessionSubsystem::validateSceneEdit( "Paste GameObjects" ) == false || pManager == nullptr || listCopied.empty();
         if ( bNothingToPaste )
             return;
         // 복제와 같은 경로다. 루트는 씬의 루트로 둔다. 다른 씬에는 원래 부모가 없기 때문이다.

@@ -13,30 +13,6 @@
 
 namespace sw::editor
 {
-    /** @brief 원격 하이어라키의 오브젝트 한 줄입니다(값만). */
-    struct MultiplayerInspectorObjectRow
-    {
-        string _name{};
-        string _parentName{};
-        string _components{};
-        uint64 _objectID{ 0 };
-        uint8  _bActive{ SW_FALSE };
-        uint8  _bNamed{ SW_FALSE }; ///< 이름이 있어 값을 읽을 수 있다(`<unnamed>` 가 아니다)
-    };
-
-    /** @brief Inspector 탭이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
-    struct MultiplayerInspectorViewState
-    {
-        vector<MultiplayerInspectorObjectRow> _listObjectRow{};
-        vector<string>                        _listConsoleLine{};
-        string                                _remoteAddress{}; ///< 붙은(또는 마지막으로 붙은) 주소 글
-        string                                _selectedName{};  ///< 값을 읽은 오브젝트. 비어 있으면 고른 것이 없다
-        string                                _dumpText{};
-        string                                _lastError{};
-        optional<uint64>                      _revision{}; ///< 위 값을 베낀 때의 검사기 번호(`EditorRemoteInspector::getRevision`) — 같으면 `gather` 가 다시 베끼지 않는다
-        uint8                                 _bConnected{ SW_FALSE };
-    };
-
     /**
      * @class MultiplayerInspectorViewModel
      * @brief Inspector 탭의 ViewModel 입니다. 파일 머리말 참고. 실패는 경고 로그로 알리고 마지막 오류는 `_lastError` 로 보입니다.
@@ -44,7 +20,31 @@ namespace sw::editor
     class MultiplayerInspectorViewModel
     {
     public:
-        void gather( MultiplayerInspectorViewState& outState ) const;
+        /** @brief Inspector 탭이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
+        struct State
+        {
+            /** @brief 원격 하이어라키의 오브젝트 한 줄입니다(값만). */
+            struct ObjectRow
+            {
+                string _name{};
+                string _parentName{};
+                string _components{};
+                uint64 _objectID{ 0 };
+                uint8  _bActive{ SW_FALSE };
+                uint8  _bNamed{ SW_FALSE }; ///< 이름이 있어 값을 읽을 수 있다(`<unnamed>` 가 아니다)
+            };
+
+            vector<ObjectRow> _listObjectRow{};
+            vector<string>    _listConsoleLine{};
+            string            _remoteAddress{}; ///< 붙은(또는 마지막으로 붙은) 주소 글
+            string            _selectedName{};  ///< 값을 읽은 오브젝트. 비어 있으면 고른 것이 없다
+            string            _dumpText{};
+            string            _lastError{};
+            optional<uint64>  _revision{}; ///< 위 값을 베낀 때의 검사기 번호(`EditorRemoteInspector::getRevision`) — 같으면 `gather` 가 다시 베끼지 않는다
+            uint8             _bConnected{ SW_FALSE };
+        };
+
+        void gather( State& outState ) const;
 
         /** @brief 세션이 띄운 전용 서버의 채널에 붙고 하이어라키를 읽습니다. */
         void connectToSession();

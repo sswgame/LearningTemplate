@@ -134,7 +134,7 @@ namespace sw::editor
         return bValid;
     }
 
-    const EditorStateHashSource& EditorStateHashComparer::getSource( int32 sourceIndex ) const
+    const EditorStateHashComparer::Source& EditorStateHashComparer::getSource( int32 sourceIndex ) const
     {
         SW_ASSERT( 0 <= sourceIndex && sourceIndex < kSourceCount );
         return _arrSource[sourceIndex];
@@ -163,8 +163,8 @@ namespace sw::editor
         {
             return left._tick < right._tick;
         } );
-        EditorStateHashSource& source = _arrSource[sourceIndex];
-        source._label                 = string( label );
+        Source& source = _arrSource[sourceIndex];
+        source._label  = string( label );
         source._listSample.swap( listSample );
         _arrChannel[sourceIndex]       = ChannelOrigin{};                 // 채널에서 읽었으면 loadFromChannel 이 곧 다시 채운다
         _arrClientProcess[sourceIndex] = constant::invalid_index::kInt32; // 클라이언트에서 읽었으면 탭이 setClientOrigin 으로 다시 적는다
@@ -314,7 +314,7 @@ namespace sw::editor
     {
         if ( validateSourceIndex( sourceIndex ) == false )
             return;
-        _arrSource[sourceIndex]        = EditorStateHashSource{};
+        _arrSource[sourceIndex]        = Source{};
         _arrChannel[sourceIndex]       = ChannelOrigin{};
         _arrClientProcess[sourceIndex] = constant::invalid_index::kInt32;
         _bComparisonCurrent            = SW_FALSE;
@@ -330,7 +330,7 @@ namespace sw::editor
             _lastError = "load both histories before comparing";
             return false;
         }
-        EditorStateHashComparison comparison;
+        Comparison comparison;
         comparison._commonTickCount = countCommonTicks( listLeft, listRight );
         comparison._bDiverged       = EditorStateHashComparerInternal::tryGetFirstDivergence( listLeft, listRight, comparison._firstDivergentTick );
         _comparison                 = comparison;

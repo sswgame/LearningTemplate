@@ -217,11 +217,11 @@ SW_TEST_CASE( ContentBrowserHistoryTest, BackAndForwardTraverseTheVisits )
     SW_EXPECT_FALSE( history.canNavigateBack() ); // 지금 자리뿐이다
     history.record( Util::makePath( "b" ), {} );
     history.record( Util::makePath( "c" ), {} );
-    const ContentBrowserHistoryEntry* pBack = history.stepBack();
+    const ContentBrowserHistory::Entry* pBack = history.stepBack();
     SW_REQUIRE_NOT_NULL( pBack );
     SW_EXPECT_TRUE( pBack->_folderPathAbs == Util::makePath( "b" ) );
     SW_EXPECT_TRUE( history.canNavigateForward() );
-    const ContentBrowserHistoryEntry* pForward = history.stepForward();
+    const ContentBrowserHistory::Entry* pForward = history.stepForward();
     SW_REQUIRE_NOT_NULL( pForward );
     SW_EXPECT_TRUE( pForward->_folderPathAbs == Util::makePath( "c" ) );
     SW_EXPECT_FALSE( history.canNavigateForward() );
@@ -244,7 +244,7 @@ SW_TEST_CASE( ContentBrowserHistoryTest, NewVisitDropsTheForwardPath )
     (void)history.stepBack();
     history.record( Util::makePath( "c" ), {} );
     SW_EXPECT_FALSE( history.canNavigateForward() );
-    const ContentBrowserHistoryEntry* pBack = history.stepBack();
+    const ContentBrowserHistory::Entry* pBack = history.stepBack();
     SW_REQUIRE_NOT_NULL( pBack );
     SW_EXPECT_TRUE( pBack->_folderPathAbs == Util::makePath( "a" ) );
 }
@@ -259,7 +259,7 @@ SW_TEST_CASE( ContentBrowserHistoryTest, OldestVisitsFallOffTheEnd )
         history.record( Util::makePath( folderPath ), {} );
     }
     size_t                            backCount = 0;
-    const ContentBrowserHistoryEntry* pEntry    = nullptr;
+    const ContentBrowserHistory::Entry* pEntry    = nullptr;
     while ( history.canNavigateBack() )
     {
         pEntry = history.stepBack();

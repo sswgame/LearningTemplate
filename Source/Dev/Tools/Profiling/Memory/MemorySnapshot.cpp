@@ -17,7 +17,7 @@ namespace sw
     {
         struct MemorySnapshotInternal
         {
-            static constexpr MemoryColumn kArrTagColumn[] = {
+            static constexpr MemorySheetSchema::Column kArrTagColumn[] = {
                 {       "Tag",  MemoryColumnType::Text,   MemoryColumnRole::Key},
                 {      "Live", MemoryColumnType::Bytes, MemoryColumnRole::Value},
                 {      "Peak", MemoryColumnType::Bytes, MemoryColumnRole::Value},
@@ -25,7 +25,7 @@ namespace sw
                 { "LiveCount", MemoryColumnType::Count, MemoryColumnRole::Value},
                 {"TotalCount", MemoryColumnType::Count, MemoryColumnRole::Value},
             };
-            static constexpr MemoryColumn kArrSiteColumn[] = {
+            static constexpr MemorySheetSchema::Column kArrSiteColumn[] = {
                 {       "Tag",  MemoryColumnType::Text,   MemoryColumnRole::Key},
                 {  "Location",  MemoryColumnType::Text,   MemoryColumnRole::Key},
                 {      "Live", MemoryColumnType::Bytes, MemoryColumnRole::Value},
@@ -33,7 +33,7 @@ namespace sw
                 {"TotalBytes", MemoryColumnType::Bytes, MemoryColumnRole::Value},
                 {"TotalCount", MemoryColumnType::Count, MemoryColumnRole::Value},
             };
-            static constexpr MemoryColumn kArrAssetColumn[] = {
+            static constexpr MemorySheetSchema::Column kArrAssetColumn[] = {
                 {      "Type",  MemoryColumnType::Text,   MemoryColumnRole::Key},
                 {      "Path",  MemoryColumnType::Text,   MemoryColumnRole::Key},
                 {     "Total", MemoryColumnType::Bytes, MemoryColumnRole::Value},
@@ -41,7 +41,7 @@ namespace sw
                 {       "GPU", MemoryColumnType::Bytes, MemoryColumnRole::Value},
                 {"References", MemoryColumnType::Count, MemoryColumnRole::Value},
             };
-            static constexpr MemoryColumn kArrGPUColumn[] = {
+            static constexpr MemorySheetSchema::Column kArrGPUColumn[] = {
                 {"Resource",  MemoryColumnType::Text,   MemoryColumnRole::Key},
                 {    "Name",  MemoryColumnType::Text, MemoryColumnRole::Value},
                 {    "Type",  MemoryColumnType::Text, MemoryColumnRole::Value},
@@ -52,13 +52,13 @@ namespace sw
                 {    "Mips", MemoryColumnType::Count, MemoryColumnRole::Value},
                 {   "Bytes", MemoryColumnType::Bytes, MemoryColumnRole::Value},
             };
-            static constexpr MemoryColumn kArrTypeColumn[] = {
+            static constexpr MemorySheetSchema::Column kArrTypeColumn[] = {
                 {"Category",  MemoryColumnType::Text,   MemoryColumnRole::Key},
                 {    "Type",  MemoryColumnType::Text,   MemoryColumnRole::Key},
                 {   "Count", MemoryColumnType::Count, MemoryColumnRole::Value},
                 {   "Bytes", MemoryColumnType::Bytes, MemoryColumnRole::Value},
             };
-            static constexpr MemoryColumn kArrCacheColumn[] = {
+            static constexpr MemorySheetSchema::Column kArrCacheColumn[] = {
                 { "Cache",  MemoryColumnType::Text,   MemoryColumnRole::Key},
                 { "Items", MemoryColumnType::Count, MemoryColumnRole::Value},
                 {  "Hits", MemoryColumnType::Count, MemoryColumnRole::Value},
@@ -139,7 +139,7 @@ namespace sw
             static void accumulate( const MemorySheetSchema& schema, const MemorySheet& sheet, unordered_map<string, KeyedValue>& outMapKeyToValue )
             {
                 vector<string> listKeyText;
-                for ( const MemoryRow& row : sheet._listRow )
+                for ( const MemorySheet::Row& row : sheet._listRow )
                 {
                     if ( row._listCell.size() != schema._columnCount )
                         continue;
@@ -185,13 +185,13 @@ namespace sw
             const MemorySheetSchema& schema = MemorySnapshotInternal::kArrSchema[static_cast<MemorySheetType>( sheetIndex )];
             const MemorySheet&       sheet  = _arrSheet[sheetIndex];
             text.appendFormat( "sheet\t%#\t%#\n", schema._pName, static_cast<uint64>( sheet._listRow.size() ) );
-            for ( const MemoryRow& row : sheet._listRow )
+            for ( const MemorySheet::Row& row : sheet._listRow )
             {
                 for ( uint32 column = 0; column < schema._columnCount; ++column )
                 {
                     if ( column > 0 )
                         text.append( '\t' );
-                    const MemoryCell* pCell = column < row._listCell.size() ? &row._listCell[column] : nullptr;
+                    const MemorySheet::Row::Cell* pCell = column < row._listCell.size() ? &row._listCell[column] : nullptr;
                     if ( schema._pColumn[column]._type == MemoryColumnType::Text )
                         MemorySnapshotInternal::appendEscaped( text, pCell != nullptr ? string_view{ pCell->_text } : string_view{} );
                     else
@@ -243,13 +243,13 @@ namespace sw
                 listColumn = StringUtil::split( line, "\t" );
                 if ( listColumn.size() != schema._columnCount )
                     return false;
-                MemoryRow& row = sheet._listRow.emplace_back();
+                MemorySheet::Row& row = sheet._listRow.emplace_back();
                 row._listCell.resize( schema._columnCount );
                 for ( uint32 column = 0; column < schema._columnCount; ++column )
                 {
-                    MemoryCell& cell   = row._listCell[column];
-                    const bool  bValid = schema._pColumn[column]._type == MemoryColumnType::Text ? MemorySnapshotInternal::readEscaped( listColumn[column], cell._text )
-                                                                                                 : StringUtil::parseUint64( listColumn[column], cell._value );
+                    MemorySheet::Row::Cell& cell   = row._listCell[column];
+                    const bool              bValid = schema._pColumn[column]._type == MemoryColumnType::Text ? MemorySnapshotInternal::readEscaped( listColumn[column], cell._text )
+                                                                                                             : StringUtil::parseUint64( listColumn[column], cell._value );
                     if ( bValid == false )
                         return false;
                 }
@@ -258,7 +258,7 @@ namespace sw
         return true;
     }
 
-    void MemoryRow::collectKeyText( const MemorySheetSchema& schema, vector<string>& outListKeyText ) const
+    void MemorySheet::Row::collectKeyText( const MemorySheetSchema& schema, vector<string>& outListKeyText ) const
     {
         outListKeyText.clear();
         for ( uint32 column = 0; column < schema._columnCount && column < _listCell.size(); ++column )
@@ -288,12 +288,12 @@ namespace sw
         diff._listRow.reserve( mapBefore.size() + mapAfter.size() );
         const auto addRow = [&diff]( const vector<string>& listKeyText, uint64 beforeValue, uint64 afterValue, MemoryDiffStatus status )
         {
-            MemoryDiffRow& row = diff._listRow.emplace_back();
-            row._listKeyText   = listKeyText;
-            row._before        = beforeValue;
-            row._after         = afterValue;
-            row._delta         = static_cast<int64>( afterValue ) - static_cast<int64>( beforeValue );
-            row._status        = status;
+            Row& row         = diff._listRow.emplace_back();
+            row._listKeyText = listKeyText;
+            row._before      = beforeValue;
+            row._after       = afterValue;
+            row._delta       = static_cast<int64>( afterValue ) - static_cast<int64>( beforeValue );
+            row._status      = status;
             diff._totalDelta += row._delta;
         };
         for ( const auto& [key, afterValue] : mapAfter )
@@ -316,7 +316,7 @@ namespace sw
                 addRow( beforeValue._listKeyText, beforeValue._value, 0, MemoryDiffStatus::Gone );
         }
         // 늘어난 것 먼저 — 같은 차이는 키 글 순(해시 표의 순서가 결과에 나오지 않게).
-        VectorUtil::sort( diff._listRow, []( const MemoryDiffRow& lhs, const MemoryDiffRow& rhs )
+        VectorUtil::sort( diff._listRow, []( const Row& lhs, const Row& rhs )
         { return lhs._delta != rhs._delta ? lhs._delta > rhs._delta : lhs._listKeyText < rhs._listKeyText; } );
         return diff;
     }

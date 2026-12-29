@@ -20,7 +20,7 @@ namespace sw
     namespace
     {
         /** @brief 살아 있는 일정 시스템에서 NPC id @p npcID 를 찾아 지금 보기까지 채웁니다. 없으면 이유를 적고 false 입니다. */
-        [[nodiscard]] bool tryGetNPC( string_view npcID, const ScheduleSimulation*& pOutSystem, NPCScheduleView& outView, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetNPC( string_view npcID, const ScheduleSimulation*& pOutSystem, ScheduleSimulation::NPCView& outView, AutomationWatchValue& outValue )
         {
             vector<const ScheduleSimulation*> listSystem;
             ScheduleSimulation::collectLiveSystems( listSystem );
@@ -49,8 +49,8 @@ namespace sw
         /** @brief 감시 값 `Schedule.Activity` 입니다. NPC 가 지금(가는 중이면 가서 할) 블록의 활동 이름이고, 없으면 `none` 입니다. */
         [[nodiscard]] bool tryGetScheduleActivity( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
-            const ScheduleSimulation* pSystem = nullptr;
-            NPCScheduleView           view;
+            const ScheduleSimulation*   pSystem = nullptr;
+            ScheduleSimulation::NPCView view;
             if ( tryGetNPC( query._target, pSystem, view, outValue ) == false )
                 return false;
             outValue.setText( view._activity.empty() ? string_view{ "none" } : string_view{ view._activity.c_str() } );
@@ -60,8 +60,8 @@ namespace sw
         /** @brief 감시 값 `Schedule.Phase` 입니다. `Traveling` · `Performing` · `Interrupted` 입니다. */
         [[nodiscard]] bool tryGetSchedulePhase( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
-            const ScheduleSimulation* pSystem = nullptr;
-            NPCScheduleView           view;
+            const ScheduleSimulation*   pSystem = nullptr;
+            ScheduleSimulation::NPCView view;
             if ( tryGetNPC( query._target, pSystem, view, outValue ) == false )
                 return false;
             outValue.setEnum( view._phase );
@@ -71,8 +71,8 @@ namespace sw
         /** @brief 감시 값 `Schedule.DistanceToPlace` 입니다. NPC 의 일정상 위치에서 카탈로그 장소 `key` 까지의 지면 거리(m)입니다. */
         [[nodiscard]] bool tryGetScheduleDistanceToPlace( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
-            const ScheduleSimulation* pSystem = nullptr;
-            NPCScheduleView           view;
+            const ScheduleSimulation*   pSystem = nullptr;
+            ScheduleSimulation::NPCView view;
             if ( tryGetNPC( query._target, pSystem, view, outValue ) == false )
                 return false;
             const SchedulePlaceDef* pPlace = pSystem->getCatalog() != nullptr ? pSystem->getCatalog()->findPlace( hashed_string( query._key ) ) : nullptr;
@@ -90,8 +90,8 @@ namespace sw
         /** @brief 감시 값 `Schedule.DistanceToTarget` 입니다. NPC 의 일정상 위치에서 지금 블록의 목표 위치까지 지면 거리(m)이며, 닿았으면 0 입니다. */
         [[nodiscard]] bool tryGetScheduleDistanceToTarget( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
-            const ScheduleSimulation* pSystem = nullptr;
-            NPCScheduleView           view;
+            const ScheduleSimulation*   pSystem = nullptr;
+            ScheduleSimulation::NPCView view;
             if ( tryGetNPC( query._target, pSystem, view, outValue ) == false )
                 return false;
             outValue.setNumber( float3::getHorizontalDistance( view._location._position, view._target._position ) );

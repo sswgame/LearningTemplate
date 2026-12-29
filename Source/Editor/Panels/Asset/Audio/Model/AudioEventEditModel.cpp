@@ -172,16 +172,16 @@ namespace sw::editor
         VectorUtil::sort( outListName, HashedStringLexicalLess{} );
     }
 
-    void AudioEventEditModel::makeEventFieldRows( const AudioEventDef& eventDesc, const AudioAttenuationDef& attenuation, vector<AudioEventFieldRow>& outListRow )
+    void AudioEventEditModel::makeEventFieldRows( const AudioEventDef& eventDesc, const AudioAttenuationDef& attenuation, vector<FieldRow>& outListRow )
     {
         using Internal = AudioEventEditModelInternal;
         outListRow.clear();
-        outListRow.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldBus" ), string{ eventDesc._bus.c_str() } } );
-        outListRow.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldVolume" ), Internal::formatRange( eventDesc._volumeDbMin, eventDesc._volumeDbMax, "dB" ) } );
-        outListRow.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldPitch" ), Internal::formatRange( eventDesc._pitchMin, eventDesc._pitchMax, "st" ) } );
+        outListRow.push_back( FieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldBus" ), string{ eventDesc._bus.c_str() } } );
+        outListRow.push_back( FieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldVolume" ), Internal::formatRange( eventDesc._volumeDbMin, eventDesc._volumeDbMax, "dB" ) } );
+        outListRow.push_back( FieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldPitch" ), Internal::formatRange( eventDesc._pitchMin, eventDesc._pitchMax, "st" ) } );
         if ( eventDesc._attenuation.empty() )
         {
-            outListRow.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldRadius" ), string{ "2D" } } );
+            outListRow.push_back( FieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldRadius" ), string{ "2D" } } );
         }
         else
         {
@@ -189,20 +189,20 @@ namespace sw::editor
             radius += " (";
             radius += eventDesc._attenuation.c_str();
             radius += ")";
-            outListRow.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldRadius" ), radius } );
+            outListRow.push_back( FieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldRadius" ), radius } );
         }
-        outListRow.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldContainer" ), string{ EnumNameCache::getEnumName( eventDesc._container ) } } );
-        outListRow.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldClipCount" ), to_string( static_cast<uint32>( eventDesc._listClip.size() ) ) } );
-        outListRow.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldMaxInstances" ),
-                                                  eventDesc._maxInstances == 0 ? string{ "-" } : to_string( eventDesc._maxInstances ) } );
-        outListRow.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldSteal" ), string{ EnumNameCache::getEnumName( eventDesc._steal ) } } );
-        outListRow.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldPriority" ), to_string( eventDesc._priority ) } );
-        outListRow.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldVirtual" ), string{ EnumNameCache::getEnumName( eventDesc._virtual ) } } );
-        outListRow.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldCooldown" ), Internal::formatRange( eventDesc._cooldown.toSecondsFloat32(), eventDesc._cooldown.toSecondsFloat32(), "s" ) } );
-        outListRow.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldFade" ),
-                                                  Internal::formatFade( eventDesc._fadeIn, eventDesc._fadeOut ) } );
-        outListRow.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldLoop" ), string{ EnumNameCache::getEnumName( eventDesc._loopMode ) } } );
-        outListRow.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldParameterCount" ), to_string( static_cast<uint32>( eventDesc._listParameterMap.size() ) ) } );
+        outListRow.push_back( FieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldContainer" ), string{ EnumNameCache::getEnumName( eventDesc._container ) } } );
+        outListRow.push_back( FieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldClipCount" ), to_string( static_cast<uint32>( eventDesc._listClip.size() ) ) } );
+        outListRow.push_back( FieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldMaxInstances" ),
+                                        eventDesc._maxInstances == 0 ? string{ "-" } : to_string( eventDesc._maxInstances ) } );
+        outListRow.push_back( FieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldSteal" ), string{ EnumNameCache::getEnumName( eventDesc._steal ) } } );
+        outListRow.push_back( FieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldPriority" ), to_string( eventDesc._priority ) } );
+        outListRow.push_back( FieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldVirtual" ), string{ EnumNameCache::getEnumName( eventDesc._virtual ) } } );
+        outListRow.push_back( FieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldCooldown" ), Internal::formatRange( eventDesc._cooldown.toSecondsFloat32(), eventDesc._cooldown.toSecondsFloat32(), "s" ) } );
+        outListRow.push_back( FieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldFade" ),
+                                        Internal::formatFade( eventDesc._fadeIn, eventDesc._fadeOut ) } );
+        outListRow.push_back( FieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldLoop" ), string{ EnumNameCache::getEnumName( eventDesc._loopMode ) } } );
+        outListRow.push_back( FieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldParameterCount" ), to_string( static_cast<uint32>( eventDesc._listParameterMap.size() ) ) } );
     }
 
     void AudioEventEditModel::makeInstanceRows( const vector<AudioInstanceStatus>& listStatus, const hashed_string& eventFilter, vector<AudioInstanceStatus>& outListRow )
@@ -225,10 +225,10 @@ namespace sw::editor
         } );
     }
 
-    AudioVoiceProfile AudioEventEditModel::makeVoiceProfile( const AudioEngineStats& stats )
+    AudioEventEditModel::VoiceProfile AudioEventEditModel::makeVoiceProfile( const AudioEngineStats& stats )
     {
         using Internal = AudioEventEditModelInternal;
-        AudioVoiceProfile profile;
+        VoiceProfile profile;
         profile._realVoiceCount     = stats._realVoiceCount;
         profile._virtualVoiceCount  = stats._virtualVoiceCount;
         profile._voiceCount         = stats._voiceCount;

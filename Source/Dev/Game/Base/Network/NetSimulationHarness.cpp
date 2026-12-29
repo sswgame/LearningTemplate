@@ -35,14 +35,14 @@ namespace sw
         }
     } // namespace
 
-    NetSimulationTrafficCounter::NetSimulationTrafficCounter( INetTransport* pInner )
+    NetSimulationWorld::TrafficCounter::TrafficCounter( INetTransport* pInner )
         : _pInner{ pInner }
         , _listDestination{}
         , _traffic{}
     {
     }
 
-    bool NetSimulationTrafficCounter::send( const NetAddress& to, const uint8* pData, int32 size )
+    bool NetSimulationWorld::TrafficCounter::send( const NetAddress& to, const uint8* pData, int32 size )
     {
         if ( _pInner == nullptr )
             return false;
@@ -58,7 +58,7 @@ namespace sw
         return _pInner->send( to, pData, size );
     }
 
-    bool NetSimulationTrafficCounter::receive( NetAddress& outFrom, SecretBuffer& outBuffer )
+    bool NetSimulationWorld::TrafficCounter::receive( NetAddress& outFrom, SecretBuffer& outBuffer )
     {
         if ( _pInner == nullptr || _pInner->receive( outFrom, outBuffer ) == false )
             return false;
@@ -67,23 +67,23 @@ namespace sw
         return true;
     }
 
-    NetAddress NetSimulationTrafficCounter::getLocalAddress() const
+    NetAddress NetSimulationWorld::TrafficCounter::getLocalAddress() const
     {
         return _pInner != nullptr ? _pInner->getLocalAddress() : NetAddress{};
     }
 
-    void NetSimulationTrafficCounter::update( MonotonicNanoseconds now )
+    void NetSimulationWorld::TrafficCounter::update( MonotonicNanoseconds now )
     {
         if ( _pInner != nullptr )
             _pInner->update( now );
     }
 
-    bool NetSimulationTrafficCounter::waitForReceive( Duration timeout )
+    bool NetSimulationWorld::TrafficCounter::waitForReceive( Duration timeout )
     {
         return _pInner != nullptr ? _pInner->waitForReceive( timeout ) : INetTransport::waitForReceive( timeout );
     }
 
-    void NetSimulationTrafficCounter::wake()
+    void NetSimulationWorld::TrafficCounter::wake()
     {
         if ( _pInner != nullptr )
             _pInner->wake();
@@ -91,7 +91,7 @@ namespace sw
             INetTransport::wake(); // 안쪽 전송이 없으면 기본 대기에서 잔다(`waitForReceive`)
     }
 
-    void NetSimulationTrafficCounter::markHandshakeComplete( const NetAddress& remote )
+    void NetSimulationWorld::TrafficCounter::markHandshakeComplete( const NetAddress& remote )
     {
         if ( _pInner != nullptr )
             _pInner->markHandshakeComplete( remote );
@@ -172,7 +172,7 @@ namespace sw
     void NetSimulationWorld::update( float32 deltaTime )
     {
         _listEvent.clear();
-        vector<NetReceivedMessage> listDiscarded; // 받아 가면 라우터가 처리기 없는 메시지를 보류하지 않는다(같은 영역의 뒤 메시지가 막히지 않게)
+        vector<NetMessageRouter::ReceivedMessage> listDiscarded; // 받아 가면 라우터가 처리기 없는 메시지를 보류하지 않는다(같은 영역의 뒤 메시지가 막히지 않게)
         (void)_router.poll( _host, &listDiscarded, &_listEvent );
         if ( _pSession != nullptr )
         {
@@ -277,9 +277,9 @@ namespace sw
 
     NetSimulationHarness::Link* NetSimulationHarness::createLink( int32 worldIndex )
     {
-        const uint32       portOffset = static_cast<uint32>( worldIndex );
-        const uint16       port       = static_cast<uint16>( static_cast<uint32>( _settings._serverPort ) + portOffset );
-        LoopbackTransport* pEndpoint  = _pNetwork->createEndpoint( port );
+        const uint32                portOffset = static_cast<uint32>( worldIndex );
+        const uint16                port       = static_cast<uint16>( static_cast<uint32>( _settings._serverPort ) + portOffset );
+        LoopbackNetwork::Transport* pEndpoint  = _pNetwork->createEndpoint( port );
         if ( pEndpoint == nullptr )
         {
             SW_LOG_ERROR_ID( "NetSimulationHarness.NetSimulationHarnessPortTaken", "NetSimulationHarness: port %# is taken", port );
@@ -324,20 +324,20 @@ namespace sw
     {
         SW_ASSERT( _bStepping == false && "NetSimulationHarness::addClient called from inside step" );
         if ( _pServer == nullptr )
-            return unexpected( Error{ ErrorType::NotFound, "the harness has no server world (initialize first)" } );
+            return unexpected( Error{ Error::Type::NotFound, "the harness has no server world (initialize first)" } );
         const int32 worldIndex = _nextWorldIndex;
         Link*       pLink      = createLink( worldIndex );
         if ( pLink == nullptr )
-            return unexpected( Error{ ErrorType::ExternalFailure, "could not create the client link" } );
+            return unexpected( Error{ Error::Type::ExternalFailure, "could not create the client link" } );
         ++_nextWorldIndex;
         setLinkConditions( worldIndex, conditions );
         unique_ptr<NetSimulationWorld> pWorld = createWorld( NetPeerRole::Client, worldIndex, *pLink );
         if ( pWorld == nullptr )
-            return unexpected( Error{ ErrorType::ExternalFailure, "could not borrow a scene for the client world (see the log)" } ); // createWorld 가 알렸다
+            return unexpected( Error{ Error::Type::ExternalFailure, "could not borrow a scene for the client world (see the log)" } ); // createWorld 가 알렸다
         if ( pWorld->_host.connect( NetConnectDesc{ _pServer->getAddress() } ) == false )
         {
             SW_LOG_ERROR_ID( "NetSimulationHarness.NetSimulationHarnessClientFailedStart", "NetSimulationHarness: client %# failed to start connecting", worldIndex );
-            return unexpected( Error{ ErrorType::ExternalFailure, "the client failed to start connecting" } );
+            return unexpected( Error{ Error::Type::ExternalFailure, "the client failed to start connecting" } );
         }
         pWorld->start( _pGame );
         _listClient.push_back( std::move( pWorld ) );

@@ -1,8 +1,8 @@
 /**
  * @file BillboardVisualizer.cpp
- * @brief 메시가 없는 컴포넌트(빛 · 카메라 · 바람)의 아이콘 배지를 도형 값(`EditorVisualizerBillboard`)으로 모읍니다(툴바 "Icons").
+ * @brief 메시가 없는 컴포넌트(빛 · 카메라 · 바람)의 아이콘 배지를 도형 값(`EditorVisualizerDrawList::Billboard`)으로 모읍니다(툴바 "Icons").
  * @details 언리얼 UBillboardComponent(에디터 전용 스프라이트) · 유니티 Gizmo 아이콘 · Godot 3D 기즈모 아이콘 자리다. 그리기는 `EditorViewportVisualizer::drawAll` 이 값만 보고 하고,
- *          그 화면 자리(`EditorVisualizerScreenBillboard`)로 클릭 선택(`EditorViewportPicker`)이 레이 피킹보다 먼저 배지를 집는다.
+ *          그 화면 자리(`EditorVisualizerScreenBillboard`)로 클릭 선택(`EditorViewportClient::Picker`)이 레이 피킹보다 먼저 배지를 집는다.
  */
 #include "pch.h"
 
@@ -61,7 +61,7 @@ namespace sw::editor
                     EditorViewportProjection::projectPoint( *args._pViewProj, position, args._canvasPosition, args._canvasSize, screen ) == false;
                 if ( bBillboardNotProjectable || EditorViewportProjection::isInsideCanvas( screen, args._canvasPosition, args._canvasSize ) == false )
                     return;
-                EditorVisualizerBillboard badge{};
+                EditorVisualizerDrawList::Billboard badge{};
                 badge._objectID    = objectID;
                 badge._componentID = pComponent->getComponentID();
                 badge._row         = row;

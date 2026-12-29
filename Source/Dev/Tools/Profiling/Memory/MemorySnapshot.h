@@ -47,25 +47,25 @@ namespace sw
         Key,   ///< 줄의 정체(글 칸만)
     };
 
-    /** @brief 칸 하나의 서술입니다. */
-    struct MemoryColumn
-    {
-        const utf8*      _pName;
-        MemoryColumnType _type;
-        MemoryColumnRole _role;
-    };
-
     /** @brief "그런 칸 없음" 값입니다(`MemorySheetSchema::_filterColumn`). */
     inline constexpr uint32 kMemoryNoColumn = 0xFFFFFFFFu;
 
     /** @brief 시트 하나의 서술입니다(`MemorySheetSchema::find`). */
     struct MemorySheetSchema
     {
-        const utf8*         _pName;        ///< 시트 이름(CSV 파일 이름 · 탭 이름)
-        const MemoryColumn* _pColumn;      ///< 칸 서술(정적 표)
-        uint32              _columnCount;  ///< 칸 수
-        uint32              _sizeColumn;   ///< 합 · 비교 · 기본 정렬의 칸(바이트나 수)
-        uint32              _filterColumn; ///< 형식 거르기의 칸(글). 없으면 `kMemoryNoColumn`
+        /** @brief 칸 하나의 서술입니다. */
+        struct Column
+        {
+            const utf8*      _pName;
+            MemoryColumnType _type;
+            MemoryColumnRole _role;
+        };
+
+        const utf8*   _pName;        ///< 시트 이름(CSV 파일 이름 · 탭 이름)
+        const Column* _pColumn;      ///< 칸 서술(정적 표)
+        uint32        _columnCount;  ///< 칸 수
+        uint32        _sizeColumn;   ///< 합 · 비교 · 기본 정렬의 칸(바이트나 수)
+        uint32        _filterColumn; ///< 형식 거르기의 칸(글). 없으면 `kMemoryNoColumn`
 
         /** @brief 시트 @p type 의 서술입니다. */
         [[nodiscard]] SW_DEV_TOOLS_API static const MemorySheetSchema& find( MemorySheetType type );
@@ -73,26 +73,26 @@ namespace sw
         [[nodiscard]] SW_DEV_TOOLS_API static bool tryGetType( string_view name, MemorySheetType& outType );
     };
 
-    /** @brief 칸 하나의 값입니다. 글 칸은 `_text`, 숫자 칸은 `_value` 만 쓴다. */
-    struct MemoryCell
-    {
-        string _text{};
-        uint64 _value{ 0 };
-    };
-
-    /** @brief 줄 하나입니다. 칸 수는 시트 서술의 칸 수와 같다. */
-    struct SW_DEV_TOOLS_API MemoryRow
-    {
-        vector<MemoryCell> _listCell{};
-
-        /** @brief 키 칸의 글을 서술 순서로 @p outListKeyText 에 담습니다(비운 뒤). 비교가 두 스냅숏의 줄을 이것으로 맞춘다. */
-        void collectKeyText( const MemorySheetSchema& schema, vector<string>& outListKeyText ) const;
-    };
-
     /** @brief 시트 하나의 줄들입니다. */
     struct MemorySheet
     {
-        vector<MemoryRow> _listRow{};
+        /** @brief 줄 하나입니다. 칸 수는 시트 서술의 칸 수와 같다. */
+        struct SW_DEV_TOOLS_API Row
+        {
+            /** @brief 칸 하나의 값입니다. 글 칸은 `_text`, 숫자 칸은 `_value` 만 쓴다. */
+            struct Cell
+            {
+                string _text{};
+                uint64 _value{ 0 };
+            };
+
+            vector<Cell> _listCell{};
+
+            /** @brief 키 칸의 글을 서술 순서로 @p outListKeyText 에 담습니다(비운 뒤). 비교가 두 스냅숏의 줄을 이것으로 맞춘다. */
+            void collectKeyText( const MemorySheetSchema& schema, vector<string>& outListKeyText ) const;
+        };
+
+        vector<Row> _listRow{};
     };
 
     /**
@@ -126,25 +126,25 @@ namespace sw
     /** @brief 비교 줄의 상태입니다. 정의(열거자 · 이름)는 `MemoryDiffStatus.h` — 열거자를 쓰는 단위만 그것을 넣는다. */
     enum class MemoryDiffStatus : uint8;
 
-    /** @brief 비교 줄 하나입니다 — 키 칸의 글과 크기 칸의 앞 · 뒤 값. 같은 키가 한 시트에 여럿이면 값을 더해 한 줄이다. */
-    struct MemoryDiffRow
-    {
-        vector<string>   _listKeyText{}; ///< 키 칸의 글(서술 순서)
-        uint64           _before{ 0 };
-        uint64           _after{ 0 };
-        int64            _delta{ 0 }; ///< 뒤 − 앞
-        MemoryDiffStatus _status{};   ///< 비교가 줄마다 채운다(`MemorySheetDiff::compare`) — 기본값을 읽는 길은 없다
-    };
-
     /**
      * @struct MemorySheetDiff
      * @brief 시트 하나의 비교입니다 — 두 스냅숏의 줄을 키로 맞춰 크기 칸의 차이를 낸다(유니티 Memory Profiler 의 Compare 모드). 줄은 늘어난 것부터(차이 내림차순, 같으면 키 글 순)입니다.
      */
     struct SW_DEV_TOOLS_API MemorySheetDiff
     {
-        MemorySheetType       _type{ MemorySheetType::Tags };
-        vector<MemoryDiffRow> _listRow{};
-        int64                 _totalDelta{ 0 }; ///< 크기 칸 합의 차이
+        /** @brief 비교 줄 하나입니다 — 키 칸의 글과 크기 칸의 앞 · 뒤 값. 같은 키가 한 시트에 여럿이면 값을 더해 한 줄이다. */
+        struct Row
+        {
+            vector<string>   _listKeyText{}; ///< 키 칸의 글(서술 순서)
+            uint64           _before{ 0 };
+            uint64           _after{ 0 };
+            int64            _delta{ 0 }; ///< 뒤 − 앞
+            MemoryDiffStatus _status{};   ///< 비교가 줄마다 채운다(`MemorySheetDiff::compare`) — 기본값을 읽는 길은 없다
+        };
+
+        MemorySheetType _type{ MemorySheetType::Tags };
+        vector<Row>     _listRow{};
+        int64           _totalDelta{ 0 }; ///< 크기 칸 합의 차이
 
         /** @brief 시트 @p type 를 앞 @p before · 뒤 @p after 로 비교합니다. */
         static MemorySheetDiff compare( const MemorySnapshot& before, const MemorySnapshot& after, MemorySheetType type );

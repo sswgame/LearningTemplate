@@ -25,7 +25,7 @@ namespace
         /** @brief @p state 에서 설정 @p id 의 줄입니다. 없으면 nullptr 입니다. */
         static const sw::editor::UserSettingsRow* findRow( const sw::editor::UserSettingsViewState& state, const sw::hashed_string& id )
         {
-            for ( const sw::editor::UserSettingsCategoryRow& category : state._listCategory )
+            for ( const sw::editor::UserSettingsViewState::CategoryRow& category : state._listCategory )
             {
                 for ( const sw::editor::UserSettingsRow& row : category._listRow )
                 {

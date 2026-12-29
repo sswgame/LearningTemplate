@@ -24,25 +24,6 @@ namespace sw
     struct RenderFrameStats;
     struct SceneDrawRecord;
 
-    /** @brief 컴포넌트 형식 하나의 씬 안 수입니다. */
-    struct DebugSceneTypeCount
-    {
-        hashed_string _name;
-        uint32        _count{ 0 };
-        uint32        _tickingCount{ 0 }; ///< 주 틱에 참여하는 수(`Component::canEverTick`)
-    };
-
-    /**
-     * @brief 씬의 오브젝트 · 컴포넌트 수입니다. 구조 세대(`GameObjectManager::getStructureGeneration`)가 같으면 다시 세지 않습니다.
-     * @details 생성 · 파괴 · 컴포넌트 붙이기와 떼기가 세대를 올리므로 수가 바뀌는 경우를 놓치지 않는다. 세대는 매니저끼리 겹치지 않아 씬을 바꿔도 맞다.
-     */
-    struct DebugSceneObjectCount
-    {
-        uint64 _structureGeneration{ 0 }; ///< 센 때의 세대. 0 은 나오지 않는 값이다
-        uint32 _objectCount{ 0 };
-        uint32 _componentCount{ 0 };
-    };
-
     /** @brief 레벨 하나가 내는 드로우 · 삼각형입니다. */
     struct DebugLevelDrawCost
     {
@@ -53,8 +34,27 @@ namespace sw
     /** @struct DebugSceneStatLines @brief 파일 머리말 참고. 게임 스레드에서 부릅니다. */
     struct SW_DEV_TOOLS_API DebugSceneStatLines
     {
+        /** @brief 컴포넌트 형식 하나의 씬 안 수입니다. */
+        struct TypeCount
+        {
+            hashed_string _name;
+            uint32        _count{ 0 };
+            uint32        _tickingCount{ 0 }; ///< 주 틱에 참여하는 수(`Component::canEverTick`)
+        };
+
+        /**
+         * @brief 씬의 오브젝트 · 컴포넌트 수입니다. 구조 세대(`GameObjectManager::getStructureGeneration`)가 같으면 다시 세지 않습니다.
+         * @details 생성 · 파괴 · 컴포넌트 붙이기와 떼기가 세대를 올리므로 수가 바뀌는 경우를 놓치지 않는다. 세대는 매니저끼리 겹치지 않아 씬을 바꿔도 맞다.
+         */
+        struct ObjectCount
+        {
+            uint64 _structureGeneration{ 0 }; ///< 센 때의 세대. 0 은 나오지 않는 값이다
+            uint32 _objectCount{ 0 };
+            uint32 _componentCount{ 0 };
+        };
+
         /** @brief 오브젝트 · 컴포넌트 수입니다. `objects`(기본으로 켜짐)와 `levels` 섹션이 함께 씁니다. */
-        static const DebugSceneObjectCount& countObjects( const SceneIterationKey& key, const GameObjectManager& manager );
+        static const ObjectCount& countObjects( const SceneIterationKey& key, const GameObjectManager& manager );
         /** @brief 광원 · 그림자를 내는 광원 수와, @p pStats 가 있으면 이름에 `Shadow` 가 든 패스 · 드로우 수를 적습니다. */
         static void writeLights( DebugHUDSectionWriter& writer, const GameObjectManager& manager, const RenderFrameStats* pStats );
         /** @brief 효과(재생 중) · 방출기 · CPU 입자 수를 적습니다. */
@@ -69,7 +69,7 @@ namespace sw
          * @brief 직전 프레임의 생성 · 파괴 수와 일괄 틱 시간이 긴 타입(@p listType 가운데 HUD 는 @p maxTypes 개까지)을 시간 · 틱 수로 적습니다. 가상 틱 타입은 구간이 없어 나오지 않습니다.
          * @details 프로파일러가 꺼져 있으면 `profiler: off` 만 적습니다.
          */
-        static void writeTickCost( DebugHUDSectionWriter& writer, const FrameProfilerSubsystem& profiler, const vector<DebugSceneTypeCount>& listType, size_t maxTypes );
+        static void writeTickCost( DebugHUDSectionWriter& writer, const FrameProfilerSubsystem& profiler, const vector<TypeCount>& listType, size_t maxTypes );
 
         /**
          * @brief 레벨(0 = 영속, 그 뒤 @p listSubLevelName)마다 드로우 · 삼각형 · 메시 메모리(CPU 정점 + 인덱스) · 검증 오류를 적습니다.

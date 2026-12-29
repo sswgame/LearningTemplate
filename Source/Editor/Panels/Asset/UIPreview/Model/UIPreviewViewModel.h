@@ -45,33 +45,6 @@ namespace sw::editor
     class UndoRecorder;
 
     /**
-     * @struct UIPreviewWatchValues
-     * @brief 패널이 마지막으로 그린 프레임에서 본 값입니다(자동화 감시 값 `Editor.UIPreview*` 가 읽는다). 창이 닫혔거나 문서가 없으면 `_bValid` 가 false 입니다.
-     */
-    struct UIPreviewWatchValues
-    {
-        bool    _bValid{ false };
-        bool    _bDirty{ SW_FALSE };
-        bool    _bRightToLeft{ SW_FALSE };   ///< 루트 위젯이 오른쪽에서 왼쪽 흐름으로 배치됐는지
-        bool    _bHoveredFocusable{ false }; ///< 포인터 아래 위젯이 포커스를 받는 종류(버튼 …)인지
-        bool    _bSelectedValid{ false };    ///< 고른 위젯이 있는지
-        bool    _bAnimationPlaying{ false };
-        bool    _bTextureReady{ false };      ///< 렌더 텍스처가 ImGui 에 등록돼 이미지가 보이는지
-        bool    _bReloadedAfterSave{ false }; ///< 저장한 뒤 핫 리로드가 문서를 다시 읽어 트리를 새로 지었는지(저장이 파일까지 갔다는 증거)
-        uint32  _widgetCount{ 0 };
-        uint32  _firstTextBytes{ 0 };                               ///< 문서 순서로 첫 글 위젯의 화면 글자 UTF-8 바이트 수(언어를 바꾸면 길이가 달라진다)
-        int32   _hoveredOrdinal{ constant::invalid_index::kInt32 }; ///< 포인터 아래 위젯의 문서 순서 번호, 없으면 -1
-        int32   _focusedOrdinal{ constant::invalid_index::kInt32 }; ///< 포커스 위젯의 문서 순서 번호, 없으면 -1
-        float32 _selectedOpacity{ 0.0f };                           ///< 고른 위젯의 불투명도
-        float32 _animationTime{ 0.0f };                             ///< 고른 애니메이션의 지금 시각(재생 중이 아니면 0)
-        uint32  _languageIndex{ 0 };                                ///< 언어 콤보에서 고른 줄(0 = 게임 언어)
-        bool    _bSlotEditable{ false };                            ///< 고른 위젯의 슬롯을 손잡이로 고칠 수 있는지(부모가 캔버스 패널)
-        float32 _selectedOffsetMinX{ 0.0f };                        ///< 고른 위젯의 슬롯 `_offsetMin._x`(손잡이로 옮기면 바뀐다)
-        uint32  _paletteCount{ 0 };                                 ///< 팔레트가 보이는 위젯 타입 수
-        uint32  _slotEditCount{ 0 };                                ///< 적용된 슬롯 편집 수(캔버스 손잡이 · Slot 필드 · 상자 순서 · 격자 셀 손잡이, 되돌리기 항목 하나가 하나)
-    };
-
-    /**
      * @class UIPreviewViewModel
      * @brief UI 미리보기의 상태와 명령입니다. 문서를 오프스크린 화면(`UIOffscreenScreensSubsystem::open`)으로 짓고, 보기 설정을 걸고, 고친 값을 되돌리기 항목으로 남기고, 문서로 씁니다.
      * @details 문서 dirty 는 패널(`EditorPanel`)이 가진 하나다 — 모델은 바뀔 때마다 `setDirtyListener` 로 받은 함수로 알린다(값을 따로 두지 않는다).
@@ -81,6 +54,33 @@ namespace sw::editor
     class UIPreviewViewModel
     {
     public:
+        /**
+         * @struct WatchValues
+         * @brief 패널이 마지막으로 그린 프레임에서 본 값입니다(자동화 감시 값 `Editor.UIPreview*` 가 읽는다). 창이 닫혔거나 문서가 없으면 `_bValid` 가 false 입니다.
+         */
+        struct WatchValues
+        {
+            bool    _bValid{ false };
+            bool    _bDirty{ SW_FALSE };
+            bool    _bRightToLeft{ SW_FALSE };   ///< 루트 위젯이 오른쪽에서 왼쪽 흐름으로 배치됐는지
+            bool    _bHoveredFocusable{ false }; ///< 포인터 아래 위젯이 포커스를 받는 종류(버튼 …)인지
+            bool    _bSelectedValid{ false };    ///< 고른 위젯이 있는지
+            bool    _bAnimationPlaying{ false };
+            bool    _bTextureReady{ false };      ///< 렌더 텍스처가 ImGui 에 등록돼 이미지가 보이는지
+            bool    _bReloadedAfterSave{ false }; ///< 저장한 뒤 핫 리로드가 문서를 다시 읽어 트리를 새로 지었는지(저장이 파일까지 갔다는 증거)
+            uint32  _widgetCount{ 0 };
+            uint32  _firstTextBytes{ 0 };                               ///< 문서 순서로 첫 글 위젯의 화면 글자 UTF-8 바이트 수(언어를 바꾸면 길이가 달라진다)
+            int32   _hoveredOrdinal{ constant::invalid_index::kInt32 }; ///< 포인터 아래 위젯의 문서 순서 번호, 없으면 -1
+            int32   _focusedOrdinal{ constant::invalid_index::kInt32 }; ///< 포커스 위젯의 문서 순서 번호, 없으면 -1
+            float32 _selectedOpacity{ 0.0f };                           ///< 고른 위젯의 불투명도
+            float32 _animationTime{ 0.0f };                             ///< 고른 애니메이션의 지금 시각(재생 중이 아니면 0)
+            uint32  _languageIndex{ 0 };                                ///< 언어 콤보에서 고른 줄(0 = 게임 언어)
+            bool    _bSlotEditable{ false };                            ///< 고른 위젯의 슬롯을 손잡이로 고칠 수 있는지(부모가 캔버스 패널)
+            float32 _selectedOffsetMinX{ 0.0f };                        ///< 고른 위젯의 슬롯 `_offsetMin._x`(손잡이로 옮기면 바뀐다)
+            uint32  _paletteCount{ 0 };                                 ///< 팔레트가 보이는 위젯 타입 수
+            uint32  _slotEditCount{ 0 };                                ///< 적용된 슬롯 편집 수(캔버스 손잡이 · Slot 필드 · 상자 순서 · 격자 셀 손잡이, 되돌리기 항목 하나가 하나)
+        };
+
         /** @brief 되돌리기는 패널 문서의 스택 @p documentStack 에 쌓는다(감사 E-3 — 패널보다 오래 살지 않는다). 미리볼 문서 경로는 문서 패널이 든다. */
         explicit UIPreviewViewModel( CommandStack& documentStack );
         /** @brief 처음 여는 문서입니다(에디터 도구 시드 EditorToolDefaults.json). 문서 패널의 기본 문서다. View 가 서비스 로케이터에 닿지 않게 Model 이 읽는다. */
@@ -232,9 +232,9 @@ namespace sw::editor
 
         // --- 감시 값 ---------------------------------------------------------------
         /** @brief 이번 프레임의 감시 값을 모읍니다. 화면이 없으면 비웁니다. */
-        void                        updateWatchValues( const UIScreen* pScreen, bool bDirty, bool bTextureReady );
-        void                        resetWatchValues() { _watchValues = UIPreviewWatchValues{}; }
-        const UIPreviewWatchValues& getWatchValues() const { return _watchValues; }
+        void               updateWatchValues( const UIScreen* pScreen, bool bDirty, bool bTextureReady );
+        void               resetWatchValues() { _watchValues = WatchValues{}; }
+        const WatchValues& getWatchValues() const { return _watchValues; }
 
     private:
         /** @brief 에디터 범위의 UI 시스템입니다. 없으면 nullptr 입니다. Model 안에서만 쓴다. */
@@ -320,7 +320,7 @@ namespace sw::editor
         UIPreviewPointerTracker           _pointerTracker; ///< 입력 흉내의 포인터 판단(누른 버튼 · 안에 있음 · 마지막 위치)
         UIFocusManager                    _focus;          ///< 입력 흉내의 포커스(탐색 방향)
         unique_ptr<LocalizationSubsystem> _pLocalization;  ///< 이 미리보기의 문화권 관리자 사본(언어를 골랐을 때만)
-        UIPreviewWatchValues              _watchValues;
+        WatchValues                       _watchValues;
         UIScreenHandle                    _screen;
         WidgetID                          _selected;
         WidgetID                          _seenRootID;       ///< 마지막으로 본 트리 루트(바뀌면 문서를 다시 읽은 것)

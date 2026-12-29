@@ -58,11 +58,11 @@ SW_TEST_CASE( EditorPlaySessionWriteKeyTest, BodiesTouchOnlyGivenData )
 }
 
 /**
- * @brief [EditorPlaySessionWriteKeyTest] UI 가 읽는 플레이 상태 값(`EditorPlayStateSnapshot`)의 판정은 세션 질의와 같은 규칙이다 — Step 대기는 재생 중, Simulate 는 플레이어 조종이 아님, 막기는 편집 거절
+ * @brief [EditorPlaySessionWriteKeyTest] UI 가 읽는 플레이 상태 값(`EditorPlaySessionSubsystem::StateSnapshot`)의 판정은 세션 질의와 같은 규칙이다 — Step 대기는 재생 중, Simulate 는 플레이어 조종이 아님, 막기는 편집 거절
  */
 SW_TEST_CASE( EditorPlaySessionWriteKeyTest, UIStateRules )
 {
-    EditorPlayStateSnapshot state;
+    EditorPlaySessionSubsystem::StateSnapshot state;
     SW_EXPECT_TRUE( state.isStopped() );
     SW_EXPECT_TRUE( state.allowsSceneEdits() );
     SW_EXPECT_FALSE( EditorPlaySessionSubsystem::getUIState().isPlaying() ); // 에디터 범위가 없으면 "정지"
@@ -77,7 +77,7 @@ SW_TEST_CASE( EditorPlaySessionWriteKeyTest, UIStateRules )
     SW_EXPECT_TRUE( state.isSimulating() );
     SW_EXPECT_FALSE( state.isPlayerActive() );
 
-    EditorPlayStateSnapshot held;
+    EditorPlaySessionSubsystem::StateSnapshot held;
     held._bSceneEditsHeld = SW_TRUE;
     SW_EXPECT_FALSE( held.allowsSceneEdits() );
 }

@@ -3,7 +3,7 @@
  * @brief 씬 뷰 · 게임 뷰 패널이 자기 렌더 타깃(이미지)을 다루는 창구입니다 — 그릴 텍스처, 크기 맞추기, 그린 자리 알리기, 게임 뷰 초점, 스크린숏.
  * @details 뷰 렌더 타깃은 작업 공간의 `EditorRenderViewSubsystem` 가 소유한다. 패널 View 는 작업 공간 · 커맨드 헤더를 보지 않으므로(`docs/agents/EditorUI.md` MVVM 계약) 여기를 지난다 —
  *          이 헤더는 값 헤더(`EditorViewRect.h`) · 텍스처 핸들과 Core 만 include 하고 본문(.cpp)이 작업 공간 · 스크린숏 커맨드를 부른다(언리얼 `SViewport` 가 `FSceneViewport` 를 쥐는 자리).
- *          크기 맞추기는 명령으로 게임 스레드에 보낸다(`EditorUICommandQueueSubsystem` — UI 출력 계약). 그린 자리 · 초점은 이번 UI 프레임의 값 묶음에 쓰고 프레임 끝에 통째로 넘긴다(`EditorUIFrameOutput`).
+ *          크기 맞추기는 명령으로 게임 스레드에 보낸다(`EditorUICommandQueueSubsystem` — UI 출력 계약). 그린 자리 · 초점은 이번 UI 프레임의 값 묶음에 쓰고 프레임 끝에 통째로 넘긴다(`EditorRenderViewSubsystem::UIFrameOutput`).
  */
 #pragma once
 #include "Core/Base/Macros.h"

@@ -1,7 +1,7 @@
 /**
  * @file EditorViewportPickViewModel.h
  * @brief 씬 뷰 클릭 선택 · 호버 · 상자 선택의 Model 쪽입니다 — 마우스 아래 오브젝트를 id 로 찾고, 고른 id 를 메인 선택에 적용합니다. ImGui 를 모릅니다.
- * @details View(`EditorViewportPicker`)는 마우스 · 수정 키 · 호버 빈도만 다루고, 레이 · 화면 배지 목록 · 뷰-투영 값을 넘긴다. 언리얼 뷰포트 클라이언트가 HitProxy 로 찾은 것을
+ * @details View(`EditorViewportClient::Picker`)는 마우스 · 수정 키 · 호버 빈도만 다루고, 레이 · 화면 배지 목록 · 뷰-투영 값을 넘긴다. 언리얼 뷰포트 클라이언트가 HitProxy 로 찾은 것을
  *          선택 트랜잭션으로 넘기는 가름이다.
  */
 #pragma once

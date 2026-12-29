@@ -22,8 +22,6 @@ namespace sw
 
 namespace sw::editor
 {
-    struct VrmGltfNames;
-
     /**
      * @struct ModelImportVrm
      * @brief VRM 아바타(humanoid · 표정 · 스프링 본 · 1인칭)를 읽어 아바타 파일과 캐릭터 프리팹을 씁니다.

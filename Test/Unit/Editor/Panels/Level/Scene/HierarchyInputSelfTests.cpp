@@ -177,7 +177,7 @@ namespace sw::editor
             static string describeInputTarget( const utf8* pMarkKey )
             {
                 const ImGuiContext&                     imguiContext = *ImGui::GetCurrentContext();
-                EditorAutomationTag                    mark{};
+                EditorAutomationTags::Tag               mark{};
                 const bool                              bHasMark       = EditorAutomationTags::tryGet( pMarkKey, mark );
                 const ImGuiWindow*                      pHoveredWindow = imguiContext.HoveredWindow;
                 fixed_string<constant::buffer::kMax512> text;
@@ -217,7 +217,7 @@ namespace sw::editor
 
                     // 앞 테스트가 연 창이 Hierarchy 를 가렸을 수 있으므로 몇 프레임은 레이블을 기다린다.
                     constexpr uint32     kMaxMarkWaitStep = 10;
-                    EditorAutomationTag mark{};
+                    EditorAutomationTags::Tag mark{};
                     const bool           bMarked = EditorAutomationTags::tryGet( "hierarchy.activeToggle", mark );
                     if ( bMarked == false && stepIndex < kMaxMarkWaitStep )
                     {
@@ -277,8 +277,8 @@ namespace sw::editor
                         return test::TestStep::Continue;
                     }
 
-                    EditorAutomationTag                    row{};
-                    EditorAutomationTag                    toggle{};
+                    EditorAutomationTags::Tag               row{};
+                    EditorAutomationTags::Tag               toggle{};
                     fixed_string<constant::buffer::kMax128> rowKey;
                     formatstring( rowKey, "hierarchy.row.%#", kRowTestObjectName );
                     fixed_string<constant::buffer::kMax128> toggleKey;

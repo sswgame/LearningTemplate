@@ -38,7 +38,7 @@ SW_TEST_CASE( RenderTargetViewSettingsTest, ExposureScalesColorButNotAlpha )
     layout._rowBytes = sizeof( arrPixel );
 
     RenderTargetViewParams   viewParams;
-    RenderTargetPreviewImage image;
+    RenderTargetViewParams::PreviewImage image;
     SW_REQUIRE_TRUE( RenderTargetViewParams::tryMakePreviewImage( bytes, layout, RHIFormat::R32G32B32A32_FLOAT, false, viewParams, image ) );
     SW_EXPECT_EQUAL( uint8{ 255 }, image._bytes[0] ); // 노출 0 이면 4.0 은 1 로 잘린다
     viewParams.setExposure( -2.0f );                 // 1/4 배 — 4.0 이 1 이 되고 0.25 는 0.0625
@@ -80,7 +80,7 @@ SW_TEST_CASE( RenderTargetViewSettingsTest, FixedRangeMapsTheRangeToBlackAndWhit
     viewParams._bFixedRange = SW_TRUE;
     viewParams.setValueRange( 2.0f, 6.0f );
     SW_EXPECT_TRUE( viewParams.needsSnapshotImage( false ) );
-    RenderTargetPreviewImage image;
+    RenderTargetViewParams::PreviewImage image;
     SW_REQUIRE_TRUE( RenderTargetViewParams::tryMakePreviewImage( bytes, layout, RHIFormat::R32G32B32A32_FLOAT, false, viewParams, image ) );
     SW_EXPECT_EQUAL( uint8{ 128 }, image._bytes[0] ); // 4 → 0.5
     SW_EXPECT_EQUAL( uint8{ 0 }, image._bytes[1] );   // 1 은 아래 끝 밖

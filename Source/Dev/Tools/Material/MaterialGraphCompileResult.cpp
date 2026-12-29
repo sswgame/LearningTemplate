@@ -395,12 +395,12 @@ namespace sw
             static constexpr string_view kMaskChannels   = "RGBA";
 
             /** @brief 셰이딩 모델 Hair 의 머티리얼 칸을 덧붙입니다(이름 · 범위는 hair.material 의 같은 뜻 칸과 같다). */
-            static void appendHairProperties( vector<MaterialGraphField>& inoutListProperty )
+            static void appendHairProperties( vector<MaterialGraphCompileResult::Field>& inoutListProperty )
             {
                 static constexpr float32 kHairShiftLimit = 0.2f; ///< 큐티클 기울기 칸의 범위(± 라디안, hair.material `_shift` 와 같다)
                 const auto               add             = [&inoutListProperty]( const utf8* pName, const utf8* pDefault, float32 minValue, float32 maxValue )
                 {
-                    MaterialGraphField field;
+                    MaterialGraphCompileResult::Field field;
                     field._name         = pName;
                     field._hlslType     = "float";
                     field._propertyType = MaterialPropertyType::Range;
@@ -417,29 +417,29 @@ namespace sw
             /** @brief 컴파일 한 번의 상태와 단계입니다. */
             struct Session
             {
-                vector<MaterialGraphField> _listProperty;
-                vector<MaterialGraphIssue> _listIssue;
-                vector<string>             _listGraphStack;     ///< 펼치는 중인 하위 그래프(순환 검사)
-                string                     _body;               ///< `evaluateMaterialGraph` 의 본문
-                string                     _outputLines;        ///< 출력 칸 대입. 층은 그 뒤에 이어 쓴다(층이 아래 칸 `output._x` 를 읽는다)
-                string                     _parameterPrefix;    ///< 층 안 파라미터 칸 이름의 머리(`_<층 노드>`) — 같은 층 파일을 두 번 써도 칸이 갈린다
-                string                     _functions;          ///< `evaluateMaterialGraph` 앞에 둘 함수(Custom 본문 · 붙여 넣은 `.hlsli`)
-                vector<NamedValue>         _listPastedFile;     ///< 붙여 넣은 파일(이름 = 에셋 경로, 식 = 글). 같은 파일은 한 번만 넣는다
-                vector<NamedValue>         _listCalledFunction; ///< CustomFunction 이 부른 함수(이름 = 함수, 식 = 파일). 같은 이름을 다른 파일에서 부르면 문제다
-                MaterialGraphLayerLimits   _layerLimits;
-                uint32                     _nextVariable{ 1 };
-                bool                       _bEmissive{ false };
-                bool                       _bOcclusion{ false }; ///< 가림 핀(AmbientOcclusion)을 잇거나 값을 적었다
-                const ShadingModelEntry*   _pShadingModel{ &kArrShadingModel[kDefaultLitIndex] };
-                bool                       _bPostProcess{ false };
-                bool                       _bLayerPhase{ false };
-                bool                       _bLayerMaskSampled{ false };
+                vector<MaterialGraphCompileResult::Field> _listProperty;
+                vector<MaterialGraphIssue>                _listIssue;
+                vector<string>                            _listGraphStack;     ///< 펼치는 중인 하위 그래프(순환 검사)
+                string                                    _body;               ///< `evaluateMaterialGraph` 의 본문
+                string                                    _outputLines;        ///< 출력 칸 대입. 층은 그 뒤에 이어 쓴다(층이 아래 칸 `output._x` 를 읽는다)
+                string                                    _parameterPrefix;    ///< 층 안 파라미터 칸 이름의 머리(`_<층 노드>`) — 같은 층 파일을 두 번 써도 칸이 갈린다
+                string                                    _functions;          ///< `evaluateMaterialGraph` 앞에 둘 함수(Custom 본문 · 붙여 넣은 `.hlsli`)
+                vector<NamedValue>                        _listPastedFile;     ///< 붙여 넣은 파일(이름 = 에셋 경로, 식 = 글). 같은 파일은 한 번만 넣는다
+                vector<NamedValue>                        _listCalledFunction; ///< CustomFunction 이 부른 함수(이름 = 함수, 식 = 파일). 같은 이름을 다른 파일에서 부르면 문제다
+                MaterialGraphLayerLimits                  _layerLimits;
+                uint32                                    _nextVariable{ 1 };
+                bool                                      _bEmissive{ false };
+                bool                                      _bOcclusion{ false }; ///< 가림 핀(AmbientOcclusion)을 잇거나 값을 적었다
+                const ShadingModelEntry*                  _pShadingModel{ &kArrShadingModel[kDefaultLitIndex] };
+                bool                                      _bPostProcess{ false };
+                bool                                      _bLayerPhase{ false };
+                bool                                      _bLayerMaskSampled{ false };
 
                 /** @brief 생성 글이 읽는 정점 단계 입력입니다(표 차례). 노드 이름이 아니라 식을 보므로 Custom 본문이 읽어도 열린다. */
-                [[nodiscard]] vector<const MaterialGraphVaryingInfo*> makeUsedVaryingList() const
+                [[nodiscard]] vector<const MaterialGraphNodeRegistry::VaryingInfo*> makeUsedVaryingList() const
                 {
-                    vector<const MaterialGraphVaryingInfo*> listVarying;
-                    for ( const MaterialGraphVaryingInfo& varying : MaterialGraphNodeRegistry::getVaryingTable() )
+                    vector<const MaterialGraphNodeRegistry::VaryingInfo*> listVarying;
+                    for ( const MaterialGraphNodeRegistry::VaryingInfo& varying : MaterialGraphNodeRegistry::getVaryingTable() )
                     {
                         string access{ "context._user." };
                         access.append( varying._name );
@@ -626,7 +626,7 @@ namespace sw
                     StringBuilder<constant::buffer::kMax128> nameBuilder;
                     nameBuilder.appendFormat( "%#%#", _parameterPrefix, localName );
                     string name = nameBuilder.toString();
-                    for ( const MaterialGraphField& field : _listProperty )
+                    for ( const MaterialGraphCompileResult::Field& field : _listProperty )
                     {
                         if ( field._name != name )
                             continue;
@@ -636,7 +636,7 @@ namespace sw
                                       MaterialPacking::typeToString( nodeType.getParameterPropertyType() ) );
                         return {};
                     }
-                    MaterialGraphField field;
+                    MaterialGraphCompileResult::Field field;
                     field._name         = name;
                     field._hlslType     = string{ nodeType.getParameterHLSLType() };
                     field._propertyType = nodeType.getParameterPropertyType();
@@ -658,7 +658,7 @@ namespace sw
                     const MaterialGraphValue* pValue = node.findValue( name );
                     if ( pValue != nullptr )
                         return pValue->_value;
-                    const MaterialGraphSettingInfo* pSetting = nodeType.findSetting( name );
+                    const MaterialGraphNodeType::SettingInfo* pSetting = nodeType.findSetting( name );
                     return pSetting != nullptr ? string{ pSetting->_default } : string{};
                 }
 
@@ -691,7 +691,7 @@ namespace sw
                 {
                     for ( uint32 index = 0; index < nodeType.getSettingCount(); ++index )
                     {
-                        const MaterialGraphSettingInfo& setting = nodeType.getSetting( index );
+                        const MaterialGraphNodeType::SettingInfo& setting = nodeType.getSetting( index );
                         if ( setting._type == MaterialGraphValueType::String || setting._type == MaterialGraphValueType::Asset )
                             continue;
                         Value        value;
@@ -795,8 +795,8 @@ namespace sw
                     const uint32 variable = _nextVariable++;
                     for ( uint32 index = 0; index < nodeType.getOutputCount(); ++index )
                     {
-                        const MaterialGraphOutputInfo& output = nodeType.getOutput( index );
-                        const MaterialGraphValueType   type   = output._type == MaterialGraphValueType::Any ? anyType : output._type;
+                        const MaterialGraphNodeType::OutputInfo& output = nodeType.getOutput( index );
+                        const MaterialGraphValueType             type   = output._type == MaterialGraphValueType::Any ? anyType : output._type;
                         // 생성 HLSL 의 이름이라 잘리면 셰이더가 깨진다. 출력 이름 길이는 노드 정의가 정하므로 힙으로 늘어나는 빌더에 쓴다.
                         StringBuilder<constant::buffer::kMax64> variableName;
                         variableName.appendFormat( "n%#_%#", variable, output._name );
@@ -1102,9 +1102,9 @@ namespace sw
                 }
 
                 /** @brief 머티리얼 칸 하나를 더합니다. 같은 이름의 칸이 이미 있으면 문제를 남기고 false 입니다(층 칸은 노드 이름으로 정해져 겹치면 데이터의 잘못이다). */
-                [[nodiscard]] bool addLayerField( MaterialGraphField field, const MaterialGraphNodeDef& node, string_view scope )
+                [[nodiscard]] bool addLayerField( MaterialGraphCompileResult::Field field, const MaterialGraphNodeDef& node, string_view scope )
                 {
-                    if ( VectorUtil::findBy<&MaterialGraphField::_name>( _listProperty, field._name ) != nullptr )
+                    if ( VectorUtil::findBy<&MaterialGraphCompileResult::Field::_name>( _listProperty, field._name ) != nullptr )
                     {
                         reportFormat( scope, node._name, "ParameterConflict", "layer field '%#' is already a field of the material", field._name );
                         return false;
@@ -1136,7 +1136,7 @@ namespace sw
                     }
                     if ( _bLayerMaskSampled == false )
                     {
-                        MaterialGraphField field;
+                        MaterialGraphCompileResult::Field field;
                         field._name         = string{ kLayerMaskField };
                         field._hlslType     = "uint";
                         field._propertyType = MaterialPropertyType::Texture2D;
@@ -1193,8 +1193,8 @@ namespace sw
 
                     StringBuilder<constant::buffer::kMax128> weightNameBuilder;
                     weightNameBuilder.appendFormat( "_%#Weight", node._name );
-                    const string       weightName = weightNameBuilder.toString();
-                    MaterialGraphField weight;
+                    const string                      weightName = weightNameBuilder.toString();
+                    MaterialGraphCompileResult::Field weight;
                     weight._name         = weightName;
                     weight._hlslType     = "float";
                     weight._propertyType = MaterialPropertyType::Range;
@@ -1313,7 +1313,7 @@ namespace sw
                             dependencyGraph.addDependency( nodeIndex, graph.findNodeIndex( link._fromNode ).value() ); // 없는 노드는 `validateNodes` 가 거절했다
                         }
                     }
-                    const DependencyOrder order = dependencyGraph.sortDepthFirst( listRoot );
+                    const DependencyGraph::Order order = dependencyGraph.sortDepthFirst( listRoot );
                     if ( order.isSorted() == false )
                     {
                         string message{ "cycle: " };
@@ -1393,16 +1393,16 @@ namespace sw
                 }
 
                 /** @brief 칸 @p listField 의 선언입니다. 원소 크기가 16 의 배수여야 해 float4 를 앞에 두고 끝을 채운다(`ShaderBindingValidator::validateStructuredElementLayouts`). */
-                [[nodiscard]] static string makeFieldLines( const vector<MaterialGraphField>& listProperty )
+                [[nodiscard]] static string makeFieldLines( const vector<MaterialGraphCompileResult::Field>& listProperty )
                 {
                     string text;
-                    for ( const MaterialGraphField& field : listProperty )
+                    for ( const MaterialGraphCompileResult::Field& field : listProperty )
                     {
                         if ( field._hlslType == "float4" )
                             text.append( "    float4 " ).append( field._name ).append( ";\n" );
                     }
                     uint32 scalarCount = 0;
-                    for ( const MaterialGraphField& field : listProperty )
+                    for ( const MaterialGraphCompileResult::Field& field : listProperty )
                     {
                         if ( field._hlslType == "float4" )
                             continue;
@@ -1440,7 +1440,7 @@ namespace sw
         outResult = MaterialGraphCompileResult{};
         MaterialGraphCompileResultInternal::Session session;
         // 문턱값 칸은 늘 있다 — `alphaMode="Mask"` 는 자식 머티리얼이 적는 칸이고 셰이더는 그때도 같아야 한다(pbr_lit 과 같다).
-        MaterialGraphField cutoff;
+        Field cutoff;
         cutoff._name         = string( kMaterialStandardProperties._alphaCutoff._name );
         cutoff._hlslType     = "float";
         cutoff._propertyType = MaterialPropertyType::Range;
@@ -1448,9 +1448,9 @@ namespace sw
         session._listProperty.push_back( std::move( cutoff ) );
 
         session._bPostProcess = MaterialGraphCompileResultInternal::isPostProcessGraph( graph );
-        vector<MaterialGraphCompileResultInternal::NamedValue> listUnused;
-        const bool                                             bEmitted    = session.emitGraph( graph, {}, {}, true, listUnused );
-        const vector<const MaterialGraphVaryingInfo*>          listVarying = session.makeUsedVaryingList();
+        vector<MaterialGraphCompileResultInternal::NamedValue>      listUnused;
+        const bool                                                  bEmitted    = session.emitGraph( graph, {}, {}, true, listUnused );
+        const vector<const MaterialGraphNodeRegistry::VaryingInfo*> listVarying = session.makeUsedVaryingList();
         // 후처리 뼈대에는 정점 단계가 없다(풀스크린 삼각형) — 보간 칸을 읽는 식은 그 그래프에서 컴파일되지 않는다.
         if ( session._bPostProcess && listVarying.empty() == false )
             session.reportFormat( {}, {}, "DomainMismatch", "a vertex-stage input (context._user.%#) needs a surface graph - a PostProcessOutput graph has no vertex stage", listVarying.front()->_name );
@@ -1496,7 +1496,7 @@ namespace sw
             varyingFill.append( "MaterialVaryings computeMaterialVaryings( VertexContext context )\n{\n    MaterialVaryings varyings;\n" );
             for ( size_t index = 0; index < listVarying.size(); ++index )
             {
-                const MaterialGraphVaryingInfo& varying = *listVarying[index];
+                const MaterialGraphNodeRegistry::VaryingInfo& varying = *listVarying[index];
                 hlsl.append( "    " ).append( varying._hlslType ).append( " " ).append( varying._name ).append( " : " );
                 StringBuilder<>::appendFormatTo( hlsl, "TEXCOORD%#", static_cast<uint32>( MaterialGraphNodeRegistry::kFirstVaryingSemantic + index ) );
                 hlsl.append( ";\n" );
@@ -1553,7 +1553,7 @@ namespace sw
         head.appendFormat( "<MaterialDef formatVersion=\"%#\" name=\"", kFormatVersion );
         text.append( head.view() ).append( materialName ).append( "\" shaderPath=\"" ).append( AssetIndex::makeIndexedReferenceText( shaderPath ) ).append( "\" surfaceModel=\"" ).append( pSurfaceModel );
         text.append( "\" alphaMode=\"Opaque\">\n\t<_properties>\n" );
-        for ( const MaterialGraphField& field : result._listProperty )
+        for ( const Field& field : result._listProperty )
         {
             text.append( "\t\t<item name=\"" ).append( field._name ).append( "\" type=\"" ).append( MaterialPacking::typeToString( field._propertyType ) ).append( "\"" );
             if ( field._defaultValue.empty() == false )

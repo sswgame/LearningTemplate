@@ -100,7 +100,7 @@ namespace sw::editor
             if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "SavePrefabExitIsolation" ) } ) )
                 (void)pWindow->exitIsolation( true ); // 실패는 창이 로그와 상태 줄로 알린다
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "SavePrefabExitIsolation" ) );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "ExitIsolation" ), SW_LOCKEY( "EditorScene", "ExitIsolation" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "ExitIsolation" ), SW_LOCKEY( "EditorScene", "ExitIsolation" ) ) ) )
                 (void)pWindow->exitIsolation( false );
         }
         else if ( prefabPath.empty() == false )
@@ -128,7 +128,7 @@ namespace sw::editor
                 _model.applyAllToTemplate();
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "ApplyAllOverrides" ) );
 
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "RevertAllOverrides" ), SW_LOCKEY( "EditorScene", "RevertAllOverrides" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "RevertAllOverrides" ), SW_LOCKEY( "EditorScene", "RevertAllOverrides" ) ) ) )
                 _model.revertAll();
         }
     }
@@ -159,7 +159,7 @@ namespace sw::editor
 
         EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "ShowModifiedPropertiesOnly" ) }, _model.getMutableShowOnlyModified() );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "ShowModifiedOnly" ) );
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::SmallText, SW_LOCKEY( "EdText", "RefreshOverrides" ), SW_LOCKEY( "EditorScene", "RefreshOverrides" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::SmallText, SW_LOCKEY( "EdText", "RefreshOverrides" ), SW_LOCKEY( "EditorScene", "RefreshOverrides" ) ) ) )
             _model.rescan();
     }
 
@@ -167,13 +167,13 @@ namespace sw::editor
     {
         if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "PrefabOverridesTable",
                                                                               {
-                                                                                  EditorTableColumn::fixed( "Component", EditorWidth::px( EditorPx{ PrefabOverridesPanelInternal::kComponentColumnWidth }
+                                                                                  EditorWidgets::TableColumn::fixed( "Component", EditorWidth::px( EditorPx{ PrefabOverridesPanelInternal::kComponentColumnWidth }
                                                                                      ) ),
-                                                                                  EditorTableColumn::fixed( "Property", EditorWidth::px( EditorPx{ PrefabOverridesPanelInternal::kPropertyColumnWidth }
+                                                                                  EditorWidgets::TableColumn::fixed( "Property", EditorWidth::px( EditorPx{ PrefabOverridesPanelInternal::kPropertyColumnWidth }
                                                                                      ) ),
                                                                                   { "Template Default", ImGuiTableColumnFlags_WidthStretch },
                                                                                   { "Instance Value", ImGuiTableColumnFlags_WidthStretch },
-                                                                                  EditorTableColumn::fixed( "Action", EditorWidth::px( EditorPx{ PrefabOverridesPanelInternal::kActionColumnWidth }
+                                                                                  EditorWidgets::TableColumn::fixed( "Action", EditorWidth::px( EditorPx{ PrefabOverridesPanelInternal::kActionColumnWidth }
                                                                                      ) )
         },
                                                                               ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable ) )

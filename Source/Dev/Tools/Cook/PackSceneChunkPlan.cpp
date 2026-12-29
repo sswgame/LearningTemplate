@@ -43,7 +43,7 @@ namespace sw
         return name;
     }
 
-    expected<PackSceneChunkPlan> PackSceneChunkPlan::plan( const unordered_set<string>& uniqueStartup, const vector<PackSceneDependency>& listScene )
+    expected<PackSceneChunkPlan> PackSceneChunkPlan::plan( const unordered_set<string>& uniqueStartup, const vector<Dependency>& listScene )
     {
         PackSceneChunkPlan   result;
         const expected<void> appended = result.append( uniqueStartup, listScene );
@@ -52,12 +52,12 @@ namespace sw
         return result;
     }
 
-    expected<void> PackSceneChunkPlan::append( const unordered_set<string>& uniqueStartup, const vector<PackSceneDependency>& listScene )
+    expected<void> PackSceneChunkPlan::append( const unordered_set<string>& uniqueStartup, const vector<Dependency>& listScene )
     {
         // 씬 이름이 겹치면 두 씬의 에셋이 한 청크에 섞여 한쪽을 열 때 다른 쪽까지 받는다 — 이름을 바꾸게 멈춘다.
         unordered_map<string, string> mapNameScene;
         unordered_map<string, string> mapSceneName; // 씬 id → 청크 이름 — 에셋마다 이름을 다시 짓지 않는다
-        for ( const PackSceneDependency& scene : listScene )
+        for ( const Dependency& scene : listScene )
         {
             string name                    = makeSceneChunkName( scene._sceneID );
             const auto [itName, bInserted] = mapNameScene.try_emplace( name, scene._sceneID );
@@ -65,7 +65,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax512> detail;
                 detail.appendFormat( "%# / %#", itName->second, scene._sceneID );
-                return unexpected( Error{ ErrorType::InvalidArgument, "two scenes make the same pack chunk name - rename one", detail.view() } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "two scenes make the same pack chunk name - rename one", detail.view() } );
             }
             mapSceneName.try_emplace( scene._sceneID, std::move( name ) );
         }
@@ -73,7 +73,7 @@ namespace sw
         // 에셋마다 쓰는 씬을 센다(기동 필수와 이미 놓인 에셋은 셈하지 않는다). 새 자리는 다 센 뒤에 적어, 세는 동안의 "이미 놓임" 은 부르기 전의 계획이다.
         unordered_map<string, string> mapFirstScene;
         unordered_set<string>         uniqueShared;
-        for ( const PackSceneDependency& scene : listScene )
+        for ( const Dependency& scene : listScene )
         {
             for ( const string& assetID : scene._uniqueReached )
             {
@@ -92,10 +92,10 @@ namespace sw
         return {};
     }
 
-    vector<PackSceneEntry> PackSceneChunkPlan::makeSceneChunks( const vector<PackSceneDependency>& listScene, const unordered_map<string, string>& mapAssetChunk )
+    vector<PackSceneEntry> PackSceneChunkPlan::makeSceneChunks( const vector<Dependency>& listScene, const unordered_map<string, string>& mapAssetChunk )
     {
         vector<PackSceneEntry> listResult;
-        for ( const PackSceneDependency& scene : listScene )
+        for ( const Dependency& scene : listScene )
         {
             unordered_set<string> uniqueChunk;
             for ( const string& assetID : scene._uniqueReached )
@@ -114,16 +114,16 @@ namespace sw
         return listResult;
     }
 
-    vector<PackChunkIssue> PackSceneChunkPlan::findUncovered( const vector<PackSceneDependency>& listScene, const unordered_map<string, string>& mapAssetChunk,
-                                                              const vector<PackSceneEntry>& listSceneChunk )
+    vector<PackSceneChunkPlan::ChunkIssue> PackSceneChunkPlan::findUncovered( const vector<Dependency>& listScene, const unordered_map<string, string>& mapAssetChunk,
+                                                                              const vector<PackSceneEntry>& listSceneChunk )
     {
         unordered_map<string, const PackSceneEntry*> mapSceneEntry; // 씬마다 목록 전체를 훑지 않는다
         for ( const PackSceneEntry& entry : listSceneChunk )
         {
             mapSceneEntry[entry._sceneID] = &entry;
         }
-        vector<PackChunkIssue> listIssue;
-        for ( const PackSceneDependency& scene : listScene )
+        vector<ChunkIssue> listIssue;
+        for ( const Dependency& scene : listScene )
         {
             const auto                  entryIter = mapSceneEntry.find( scene._sceneID );
             const PackSceneEntry* const pEntry    = entryIter != mapSceneEntry.end() ? entryIter->second : nullptr;
@@ -135,10 +135,10 @@ namespace sw
                 const bool   bStartup = bPacked && chunk.empty();
                 const bool   bListed  = bPacked && pEntry != nullptr && VectorUtil::contains( pEntry->_listChunk, chunk );
                 if ( bStartup == false && bListed == false )
-                    listIssue.push_back( PackChunkIssue{ scene._sceneID, assetID, chunk } );
+                    listIssue.push_back( ChunkIssue{ scene._sceneID, assetID, chunk } );
             }
         }
-        VectorUtil::sort( listIssue, []( const PackChunkIssue& left, const PackChunkIssue& right )
+        VectorUtil::sort( listIssue, []( const ChunkIssue& left, const ChunkIssue& right )
         { return left._sceneID != right._sceneID ? left._sceneID < right._sceneID : left._assetID < right._assetID; } );
         return listIssue;
     }

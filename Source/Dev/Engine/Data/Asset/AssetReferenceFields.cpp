@@ -160,7 +160,7 @@ namespace sw
         };
     } // namespace
 
-    void AssetIDSet::addFile( string_view assetID )
+    void AssetReferenceFields::IDSet::addFile( string_view assetID )
     {
         const string lowered = PathUtil::normalizePath( assetID ).str();
         // 이미 든 폴더에서 멈춘다(그 위 폴더들도 이미 들어 있다)
@@ -169,7 +169,7 @@ namespace sw
         _uniqueFile.insert( lowered );
     }
 
-    bool AssetIDSet::contains( string_view assetID ) const
+    bool AssetReferenceFields::IDSet::contains( string_view assetID ) const
     {
         return ContainerUtil::contains( _uniqueFile, assetID ) || ContainerUtil::contains( _uniqueFolder, assetID );
     }
@@ -324,9 +324,9 @@ namespace sw
         { return field == target; } );
     }
 
-    optional<vector<AssetPatternMiss>> AssetReferenceFields::findUnmatchedPatterns( string_view projectRelativePath, string_view text, const AssetIDSet& assets ) const
+    optional<vector<AssetReferenceFields::PatternMiss>> AssetReferenceFields::findUnmatchedPatterns( string_view projectRelativePath, string_view text, const IDSet& assets ) const
     {
-        vector<AssetPatternMiss>                   listMiss;
+        vector<PatternMiss>                        listMiss;
         vector<const AssetReferenceConfigPattern*> listEntry;
         for ( const AssetReferenceConfigPattern& entry : _config._listConfigPattern )
         {
@@ -357,7 +357,7 @@ namespace sw
                 }
             }
             const vector<string>& listCandidate = bDomainRelative ? listDomainRelative : listOwnerID;
-            for ( const AssetConfigPatternValues& values : patternText->collectPatterns( pEntry->_keyPath, pEntry->_withinKey ) )
+            for ( const AssetConfigPatternText::Values& values : patternText->collectPatterns( pEntry->_keyPath, pEntry->_withinKey ) )
             {
                 // 담기 패턴이 비면(임포트 규칙 필터는 포함 목록이 비면 모두 포함) 뺄 패턴을 그 안으로 좁히지 않는다.
                 const vector<string>& listWithin = values._listWithin;
@@ -366,7 +366,7 @@ namespace sw
                     const bool bMatched = ContainerUtil::containsIf( listCandidate, [&pattern, &listWithin]( const string& candidate )
                     { return StringUtil::matchesPathPattern( pattern, candidate ) && ( listWithin.empty() || StringUtil::matchesAnyPathPattern( listWithin, candidate ) ); } );
                     if ( bMatched == false )
-                        listMiss.push_back( AssetPatternMiss{ pEntry->_keyPath, StringUtil::toLower( pattern ) } );
+                        listMiss.push_back( PatternMiss{ pEntry->_keyPath, StringUtil::toLower( pattern ) } );
                 }
             }
         }
@@ -377,7 +377,7 @@ namespace sw
     {
         vector<string> listConfigFile;
         const size_t   prefixLength = projectRoot.str().size() + 1;
-        const bool     bListed      = FileUtil::forEachFolderEntry( projectRoot.join( config::kDirConfig ), ScanDepth::Recursive, [this, &listConfigFile, prefixLength]( const FolderEntry& entry )
+        const bool     bListed      = FileUtil::forEachFolderEntry( projectRoot.join( config::kDirConfig ), ScanDepth::Recursive, [this, &listConfigFile, prefixLength]( const FileUtil::FolderEntry& entry )
         {
             const string_view relativePath  = entry._path.size() > prefixLength ? entry._path.substr( prefixLength ) : string_view{};
             const bool        bReferrerFile = entry._bFolder == false && ( isConfigReferrer( relativePath ) || hasConfigPatterns( relativePath ) );
@@ -393,9 +393,9 @@ namespace sw
         return listConfigFile;
     }
 
-    vector<AssetUndeclaredValue> AssetReferenceFields::findUndeclaredPathValues( string_view projectRelativePath, string_view text ) const
+    vector<AssetReferenceFields::UndeclaredValue> AssetReferenceFields::findUndeclaredPathValues( string_view projectRelativePath, string_view text ) const
     {
-        vector<AssetUndeclaredValue> listValue;
+        vector<UndeclaredValue> listValue;
         if ( isConfigReferrer( projectRelativePath ) == false )
             return listValue;
         vector<string_view> listDeclared;
@@ -424,12 +424,12 @@ namespace sw
             const string_view field       = lastDot == string_view::npos ? keyPath : keyPath.substr( lastDot + 1 );
             const bool        bUndeclared = bPathShape && isField( field ) == false && std::binary_search( listDeclared.begin(), listDeclared.end(), keyPath ) == false;
             if ( bUndeclared )
-                listValue.push_back( AssetUndeclaredValue{ string( keyPath ), string( value ) } );
+                listValue.push_back( UndeclaredValue{ string( keyPath ), string( value ) } );
         } );
         return listValue;
     }
 
-    uint32 AssetReferenceFields::rewriteConfigPatterns( string_view projectRelativePath, string& inoutText, const vector<AssetReferenceRewriteRule>& listRule ) const
+    uint32 AssetReferenceFields::rewriteConfigPatterns( string_view projectRelativePath, string& inoutText, const vector<RewriteRule>& listRule ) const
     {
         vector<const AssetReferenceConfigPattern*> listEntry;
         for ( const AssetReferenceConfigPattern& entry : _config._listConfigPattern )
@@ -455,7 +455,7 @@ namespace sw
             const string_view written = string_view{ inoutText }.substr( start, end - start );
             const string      lowered = StringUtil::toLower( written );
             // 와일드카드 앞의 글자 그대로인 앞머리만 맞춘다 — 옛 자리는 와일드카드를 담지 않으므로 같은 글이면 그 부분이 글자 그대로다(`rewrite` 와 같은 `/` · `.` 경계).
-            const auto* const pRule = VectorUtil::findIf( listRule, [&lowered]( const AssetReferenceRewriteRule& rule )
+            const auto* const pRule = VectorUtil::findIf( listRule, [&lowered]( const RewriteRule& rule )
             {
                 const bool bBoundary = lowered.size() > rule._oldPath.size() && ( lowered[rule._oldPath.size()] == '/' || lowered[rule._oldPath.size()] == '.' );
                 return lowered == rule._oldPath || ( rule._bPrefix && bBoundary && StringUtil::startsWith( lowered, rule._oldPath ) );
@@ -482,7 +482,7 @@ namespace sw
     }
 
     void AssetReferenceFields::appendTokens( string_view text, size_t valueStart, size_t valueEnd, string_view field, const vector<size_t>& listLineStart,
-                                             vector<AssetReference>& outListReference ) const
+                                             vector<Reference>& outListReference ) const
     {
         size_t cursor = valueStart;
         while ( cursor < valueEnd )
@@ -502,7 +502,7 @@ namespace sw
             { return CharUtil::isAnyOf( character, AssetReferenceFieldsInternal::kTemplateCharacters ); } );
             if ( token.empty() || bTemplate )
                 continue;
-            AssetReference reference;
+            Reference reference;
             if ( AssetIndex::isReferenceText( token ) )
             {
                 // GUID 참조 — 지금 경로는 런타임 색인이 안다. 풀리지 않으면 글 그대로 두어 있음 판정이 잡는다(고르거나 버리지 않는다).
@@ -525,7 +525,7 @@ namespace sw
         }
     }
 
-    void AssetReferenceFields::extractXML( string_view text, const vector<size_t>& listLineStart, vector<AssetReference>& outListReference ) const
+    void AssetReferenceFields::extractXML( string_view text, const vector<size_t>& listLineStart, vector<Reference>& outListReference ) const
     {
         vector<string> listOpenProperty; // 열린 경로 요소(안의 글이 값이다). `<item>` 은 부모 칸 이름으로 쌓는다
         size_t         cursor = 0;
@@ -628,7 +628,7 @@ namespace sw
         }
     }
 
-    void AssetReferenceFields::extractJSON( string_view text, const vector<size_t>& listLineStart, vector<AssetReference>& outListReference ) const
+    void AssetReferenceFields::extractJSON( string_view text, const vector<size_t>& listLineStart, vector<Reference>& outListReference ) const
     {
         size_t cursor = 0;
         while ( ( cursor = text.find( '"', cursor ) ) != string_view::npos )
@@ -688,7 +688,7 @@ namespace sw
         }
     }
 
-    void AssetReferenceFields::extractCMake( string_view text, const vector<size_t>& listLineStart, vector<AssetReference>& outListReference ) const
+    void AssetReferenceFields::extractCMake( string_view text, const vector<size_t>& listLineStart, vector<Reference>& outListReference ) const
     {
         for ( const string& argument : _config._listCMakeArgument )
         {
@@ -712,7 +712,7 @@ namespace sw
         }
     }
 
-    void AssetReferenceFields::extract( string_view text, AssetReferenceSyntax syntax, vector<AssetReference>& outListReference ) const
+    void AssetReferenceFields::extract( string_view text, AssetReferenceSyntax syntax, vector<Reference>& outListReference ) const
     {
         const vector<size_t> listLineStart = AssetReferenceFieldsInternal::makeLineStarts( text );
         switch ( syntax )
@@ -735,12 +735,12 @@ namespace sw
         }
     }
 
-    vector<AssetReferenceRewriteRule> AssetReferenceFields::makeRewriteRules( string_view oldID, string_view newID, bool bFolder ) const
+    vector<AssetReferenceFields::RewriteRule> AssetReferenceFields::makeRewriteRules( string_view oldID, string_view newID, bool bFolder ) const
     {
-        const string                      oldPath = PathUtil::normalizePath( oldID ).str();
-        const string                      newPath = PathUtil::normalizePath( newID ).str();
-        vector<AssetReferenceRewriteRule> listRule{
-            AssetReferenceRewriteRule{ oldPath, newPath, bFolder }
+        const string        oldPath = PathUtil::normalizePath( oldID ).str();
+        const string        newPath = PathUtil::normalizePath( newID ).str();
+        vector<RewriteRule> listRule{
+            RewriteRule{ oldPath, newPath, bFolder }
         };
         // 원본을 옮기면 그 산출물 자리도 옮긴다. 산출물은 원본과 같은 콘텐츠 경로(`Content/`)에 있다 — 원본 도메인 줄은 `raw/` 를 뗀 자리,
         // 팩 포함 줄(음성)은 사람이 적는 뿌리의 원본 자리 그대로다.
@@ -773,8 +773,8 @@ namespace sw
             // 산출물은 `<이름>.mesh` · `<이름>/…` 라 접두로 바꾼다. 두 줄이 같은 원본을 내면(`.vrm`) 같은 규칙이라 한 번만 둔다.
             const auto addRule = [&listRule]( string oldPrefix, string newPrefix )
             {
-                AssetReferenceRewriteRule rule{ std::move( oldPrefix ), std::move( newPrefix ), true };
-                const bool                bNewRule = rule._oldPath.empty() == false && rule._newPath.empty() == false && ContainerUtil::containsIf( listRule, [&rule]( const AssetReferenceRewriteRule& existing )
+                RewriteRule rule{ std::move( oldPrefix ), std::move( newPrefix ), true };
+                const bool  bNewRule = rule._oldPath.empty() == false && rule._newPath.empty() == false && ContainerUtil::containsIf( listRule, [&rule]( const RewriteRule& existing )
                 { return existing._oldPath == rule._oldPath && existing._newPath == rule._newPath; } ) == false;
                 if ( bNewRule )
                     listRule.push_back( std::move( rule ) );
@@ -790,12 +790,12 @@ namespace sw
         return listRule;
     }
 
-    uint32 AssetReferenceFields::rewrite( string& inoutText, AssetReferenceSyntax syntax, const vector<AssetReferenceRewriteRule>& listRule ) const
+    uint32 AssetReferenceFields::rewrite( string& inoutText, AssetReferenceSyntax syntax, const vector<RewriteRule>& listRule ) const
     {
-        vector<AssetReference> listReference;
+        vector<Reference> listReference;
         extract( inoutText, syntax, listReference );
         // 뒤에서부터 바꿔 앞 참조의 자리가 밀리지 않게 한다. CMake 는 인자마다 따로 뽑아 글 순서가 아니므로 자리로 정렬한다.
-        VectorUtil::sort( listReference, []( const AssetReference& left, const AssetReference& right )
+        VectorUtil::sort( listReference, []( const Reference& left, const Reference& right )
         { return left._offset < right._offset; } );
         // 폴더를 옮기면 규칙 수와 참조 수가 함께 는다 — 참조마다 규칙을 훑지 않고 같은 글 · 접두(`/` · `.` 앞까지)를 해시로 찾는다. 여럿이 맞으면 앞 규칙이다.
         unordered_map<string_view, size_t> mapExactRule;
@@ -824,8 +824,8 @@ namespace sw
             }
             if ( ruleIndex == listRule.size() )
                 continue;
-            const AssetReferenceRewriteRule& rule      = listRule[ruleIndex];
-            string                           rewritten = rule._newPath;
+            const RewriteRule& rule      = listRule[ruleIndex];
+            string             rewritten = rule._newPath;
             rewritten += path.substr( rule._oldPath.size() );
             inoutText.replace( itReference->_offset, itReference->_length, rewritten );
             ++rewriteCount;

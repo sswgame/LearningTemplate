@@ -97,8 +97,8 @@ namespace sw
                              payload._startedUnixMs > 0 ? payload._startedUnixMs : 0, AutomationExitCodeUtil::getExitStatus( AutomationResult::TimedOut ), payload._wallLimitMilliseconds, true }
             .write( writer );
         report.beginItems();
-        report.beginItem( TestReportItem{ string_view{ payload._scenario }, resultName, failureTypeName, reason.view(),
-                                          elapsedMilliseconds, nullptr } );
+        report.beginItem( TestReportWriter::Item{ string_view{ payload._scenario }, resultName, failureTypeName, reason.view(),
+                                                  elapsedMilliseconds, nullptr } );
         AutomationReportParams tail; // 목록 칸은 비었다(nullptr → `[]`)
         tail._frameCount = payload._frame;
         tail._lastStep   = lastStep;

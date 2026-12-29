@@ -1,6 +1,6 @@
 /**
  * @file TestEditorUIFrameOutput.cpp
- * @brief UI → 게임 값 묶음 계약(`EditorUIFrameOutput`)을 봅니다 — UI 프레임이 쓴 값은 프레임 끝의 넘김(`publishUIFrame`) 뒤에만 게임 스레드 쪽(`getPublishedUIFrame`)에 보이고,
+ * @brief UI → 게임 값 묶음 계약(`EditorRenderViewSubsystem::UIFrameOutput`)을 봅니다 — UI 프레임이 쓴 값은 프레임 끝의 넘김(`publishUIFrame`) 뒤에만 게임 스레드 쪽(`getPublishedUIFrame`)에 보이고,
  *        다음 UI 프레임이 쓰는 중인 값은 다음 넘김까지 보이지 않는다.
  * @details 서브시스템은 지역 객체로 만든다. 렌더 타깃 선언 테스트만 에디터 범위의 텍스처 캐시에 가짜 장치를 잠시 건다(텍스처는 올리지 않는다).
  */
@@ -50,7 +50,7 @@ SW_TEST_CASE( EditorUIFrameOutputTest, PublishedOnlyAtFrameEnd )
     SW_EXPECT_FALSE( views.isViewRequested( EditorViewType::Game ) );
 
     views.publishUIFrame( 0x5u );
-    const EditorUIFrameOutput first = views.getPublishedUIFrame();
+    const EditorRenderViewSubsystem::UIFrameOutput first = views.getPublishedUIFrame();
     SW_EXPECT_TRUE( first.wasViewDrawn( EditorViewType::Game ) );
     SW_EXPECT_EQUAL( 12, first._arrView[EditorViewType::Game]._windowX );
     SW_EXPECT_EQUAL( 31, first._arrView[EditorViewType::Game]._windowY );
@@ -70,7 +70,7 @@ SW_TEST_CASE( EditorUIFrameOutputTest, PublishedOnlyAtFrameEnd )
     SW_EXPECT_TRUE( views.getPublishedUIFrame()._bGameViewFocused == SW_TRUE );
 
     views.publishUIFrame( 0u );
-    const EditorUIFrameOutput second = views.getPublishedUIFrame();
+    const EditorRenderViewSubsystem::UIFrameOutput second = views.getPublishedUIFrame();
     SW_EXPECT_FALSE( second.wasViewDrawn( EditorViewType::Game ) );
     SW_EXPECT_TRUE( second.wasViewDrawn( EditorViewType::Scene ) );
     SW_EXPECT_TRUE( second._bGameViewFocused == SW_FALSE );
@@ -82,7 +82,7 @@ SW_TEST_CASE( EditorUIFrameOutputTest, PublishedOnlyAtFrameEnd )
  */
 SW_TEST_CASE( EditorUIFrameOutputTest, ViewRequestRule )
 {
-    EditorUIFrameOutput frame;
+    EditorRenderViewSubsystem::UIFrameOutput frame;
     SW_EXPECT_TRUE( frame.isViewRequested( EditorViewType::Scene ) );
     SW_EXPECT_FALSE( frame.isViewRequested( EditorViewType::Game ) );
     frame._arrView[EditorViewType::Scene]._bDrawn = SW_TRUE;
@@ -104,7 +104,7 @@ SW_TEST_CASE( EditorUIFrameOutputTest, PreviewSubmitsTravelAsValues )
     views.submitPreviewView( targetID, SceneKey::makePreview( 7 ), float4x4{}, float3{ 1.0f, 2.0f, 3.0f } );
     SW_EXPECT_TRUE( views.isAnimationRequested() );
     views.publishUIFrame( 0u );
-    const EditorUIFrameOutput frame = views.getPublishedUIFrame();
+    const EditorRenderViewSubsystem::UIFrameOutput frame = views.getPublishedUIFrame();
     SW_REQUIRE_EQUAL( 1u, frame._previewCount );
     SW_EXPECT_EQUAL( targetID, frame._arrPreview[0]._id );
     SW_EXPECT_EQUAL( 7u, frame._arrPreview[0]._sceneKey.getPreviewKey() );
@@ -172,7 +172,7 @@ SW_TEST_CASE( EditorUIFrameOutputTest, ResetForgetsDrawnViews )
     SW_EXPECT_FALSE( views.wasViewDrawn( EditorViewType::Game ) );
     SW_EXPECT_FALSE( views.wasGameInputFocusedLastFrame() );
     SW_EXPECT_FALSE( views.isAnimationRequested() );
-    const EditorUIFrameOutput published = views.getPublishedUIFrame();
+    const EditorRenderViewSubsystem::UIFrameOutput published = views.getPublishedUIFrame();
     SW_EXPECT_EQUAL( 0u, published._previewCount );
     SW_EXPECT_EQUAL( 0u, published._redrawReasons );
     SW_EXPECT_FALSE( published.isGameInputFocused() );

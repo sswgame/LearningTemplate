@@ -370,7 +370,7 @@ namespace sw
             }
 
             /** @brief 엔진 단계의 본문 — 창 · RHI 없이 세우기만 한다. 모듈을 올려 돌리는 것은 엔진이 선 뒤의 호스트다(`EditorModuleCommandlet::runRequested`). */
-            static bool enterHeadless( CommandletContext& /*context*/ )
+            static bool enterHeadless( CommandletRegistration::Context& /*context*/ )
             {
                 SW_LOG_INFO_ID( "Headless.StartingHeadlessEditorTools", "Starting Headless (editor tools: localization or asset import/check)..." );
                 return true;

@@ -23,25 +23,6 @@
 namespace sw::editor
 {
     class DocumentEditRecorder;
-    /** @brief 고른 키 하나 — 트랙 번호와 키 프레임입니다(채널마다 같은 프레임의 키는 하나로 고른다, 언리얼 Sequencer 의 키 마름모와 같다). */
-    struct SequenceKeyRef
-    {
-        int32   _track{ 0 }; ///< 고를 때 채운다(`SequenceKeyRef{ 트랙, 프레임 }`)
-        float32 _frame{ 0.0f };
-    };
-
-    /**
-     * @brief 복사한 키 하나 — 복사한 키 가운데 맨 앞 프레임 · 맨 위 트랙에서의 거리와 채널마다의 키(값 · 접선 · 보간)입니다.
-     * @details 붙여넣기는 고른 트랙 · 지금 프레임을 맨 위 · 맨 앞으로 삼아 같은 거리에 놓는다(언리얼 Sequencer 의 키 붙여넣기와 같다).
-     */
-    struct SequenceCopiedKey
-    {
-        FloatCurveKey _arrChannelKey[kSequenceMaxChannelCount]{}; ///< 채널마다의 키(`_channelMask` 의 비트가 선 채널만 뜻이 있다)
-        int32         _trackOffset{ 0 };                          ///< 맨 위 복사 트랙에서 몇 줄 아래인지
-        int32         _frameOffset{ 0 };                          ///< 맨 앞 복사 키에서 몇 프레임 뒤인지
-        uint32        _channelCount{ 0 };                         ///< 복사한 트랙의 채널 수 — 다른 채널 수의 트랙에는 붙이지 않는다
-        uint32        _channelMask{ 0 };                          ///< 키가 있던 채널의 비트
-    };
 
     /** @brief 키 트랙이 저장 · 재생에서 어긋나는 모양입니다(트랙 줄의 오류 배지 · `SequenceEditModel::findTrackIssue`). 하나만 알린다 — 먼저 고칠 것부터다. */
     ENUM()
@@ -71,6 +52,13 @@ namespace sw::editor
     class SequenceEditModel final : public EditorDocumentModel<SequenceAsset>
     {
     public:
+        /** @brief 고른 키 하나 — 트랙 번호와 키 프레임입니다(채널마다 같은 프레임의 키는 하나로 고른다, 언리얼 Sequencer 의 키 마름모와 같다). */
+        struct KeyRef
+        {
+            int32   _track{ 0 }; ///< 고를 때 채운다(`KeyRef{ 트랙, 프레임 }`)
+            float32 _frame{ 0.0f };
+        };
+
         /** @brief 보이는 폭의 하한(프레임)입니다. 키 띠에서 이웃 키가 겹치지 않을 만큼이다. */
         static constexpr int32 kMinViewFrameSpan = 4;
 
@@ -207,7 +195,7 @@ namespace sw::editor
         /** @brief 키 선택을 비웁니다. */
         void clearKeySelection() { _listSelectedKey.clear(); }
         /** @brief 고른 키입니다. */
-        const vector<SequenceKeyRef>& getSelectedKeys() const { return _listSelectedKey; }
+        const vector<KeyRef>& getSelectedKeys() const { return _listSelectedKey; }
         /**
          * @brief 고른 키를 모두 @p frameDelta 프레임 옮깁니다(정수 프레임 — 스냅). 하나라도 타임라인 밖으로 나가면 옮기지 않고 false 입니다.
          * @details 한 트랙의 키 여럿을 같은 쪽으로 옮길 때 앞선 키가 아직 옮기지 않은 키를 덮지 않게 옮기는 쪽 끝부터 옮긴다. 놓은 자리의 고르지 않은 키는 덮인다.
@@ -270,6 +258,19 @@ namespace sw::editor
         [[nodiscard]] static float32 computeChannelDisplayValue( const SequenceKeyTrack& track, uint32 channelIndex, float32 frame, float32 currentValue );
 
     private:
+        /**
+         * @brief 복사한 키 하나 — 복사한 키 가운데 맨 앞 프레임 · 맨 위 트랙에서의 거리와 채널마다의 키(값 · 접선 · 보간)입니다.
+         * @details 붙여넣기는 고른 트랙 · 지금 프레임을 맨 위 · 맨 앞으로 삼아 같은 거리에 놓는다(언리얼 Sequencer 의 키 붙여넣기와 같다).
+         */
+        struct CopiedKey
+        {
+            FloatCurveKey _arrChannelKey[kSequenceMaxChannelCount]{}; ///< 채널마다의 키(`_channelMask` 의 비트가 선 채널만 뜻이 있다)
+            int32         _trackOffset{ 0 };                          ///< 맨 위 복사 트랙에서 몇 줄 아래인지
+            int32         _frameOffset{ 0 };                          ///< 맨 앞 복사 키에서 몇 프레임 뒤인지
+            uint32        _channelCount{ 0 };                         ///< 복사한 트랙의 채널 수 — 다른 채널 수의 트랙에는 붙이지 않는다
+            uint32        _channelMask{ 0 };                          ///< 키가 있던 채널의 비트
+        };
+
         friend struct SequenceEditModelTestAccess; ///< 테스트만 비공개 멤버를 본다
 
         expected<ReadResult, string> readDocument( string_view path, SequenceAsset& outStaged, string& outStatus ) const override;
@@ -289,16 +290,16 @@ namespace sw::editor
         [[nodiscard]] static bool setChannelDisplayValue( SequenceKeyTrack& track, uint32 channelIndex, float32 frame, float32 displayValue );
 
     private:
-        ListSelection             _itemSelection;   ///< 고른 구간 항목
-        ListSelection             _trackSelection;  ///< 고른 키 트랙
-        uint32                    _selectedBinding; ///< 고른 바인딩 id(0 이면 없음)
-        vector<SequenceKeyRef>    _listSelectedKey; ///< 고른 키(트랙 · 프레임)
-        vector<SequenceCopiedKey> _listCopiedKey;   ///< 복사한 키(`copySelectedKeys`)
-        SequenceTrackItem         _copiedItem;      ///< 복사한 항목(`copySelectedItem`)
-        int32                     _viewFirstFrame;  ///< 보이는 첫 프레임(맞춘 상태면 쓰지 않는다)
-        int32                     _viewFrameSpan;   ///< 보이는 폭(0 이하면 타임라인 전체 — 타임라인 길이가 바뀌어도 따라간다)
-        uint8                     _bItemDraft  : 1; ///< `_itemEdit` 이 아직 문서에 없는 초안입니다
-        uint8                     _bItemCopied : 1; ///< `_copiedItem` 이 찼다
-        [[maybe_unused]] uint8    _reserved    : 6;
+        ListSelection          _itemSelection;   ///< 고른 구간 항목
+        ListSelection          _trackSelection;  ///< 고른 키 트랙
+        uint32                 _selectedBinding; ///< 고른 바인딩 id(0 이면 없음)
+        vector<KeyRef>         _listSelectedKey; ///< 고른 키(트랙 · 프레임)
+        vector<CopiedKey>      _listCopiedKey;   ///< 복사한 키(`copySelectedKeys`)
+        SequenceTrackItem      _copiedItem;      ///< 복사한 항목(`copySelectedItem`)
+        int32                  _viewFirstFrame;  ///< 보이는 첫 프레임(맞춘 상태면 쓰지 않는다)
+        int32                  _viewFrameSpan;   ///< 보이는 폭(0 이하면 타임라인 전체 — 타임라인 길이가 바뀌어도 따라간다)
+        uint8                  _bItemDraft  : 1; ///< `_itemEdit` 이 아직 문서에 없는 초안입니다
+        uint8                  _bItemCopied : 1; ///< `_copiedItem` 이 찼다
+        [[maybe_unused]] uint8 _reserved    : 6;
     };
 } // namespace sw::editor

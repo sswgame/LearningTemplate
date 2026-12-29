@@ -35,93 +35,104 @@ namespace sw::editor
         Blend, ///< 이 표정의 가중치만큼 그쪽을 줄인다
     };
 
-    /** @brief humanoid 본 하나입니다. VRM 1.0 의 본 이름(`hips`, `leftUpperArm`)에서 스켈레톤 본 이름으로의 대응입니다. */
-    struct VrmHumanBone
-    {
-        string _humanBone;
-        string _bone;
-    };
-
-    /** @brief 표정이 움직이는 모프 타깃 하나와 가중치(0..1)입니다. */
-    struct VrmExpressionBind
-    {
-        string  _morphTarget;
-        float32 _weight{ 1.0f };
-    };
-
-    /** @brief 표정 하나입니다. 프리셋이면 이름이 1.0 프리셋 이름(`happy`, `aa`, `blinkLeft`)이고, 아니면 원본의 이름입니다. */
-    struct VrmExpression
-    {
-        string                    _name;
-        vector<VrmExpressionBind> _listBind;
-        VrmExpressionOverride     _overrideBlink{ VrmExpressionOverride::None };
-        VrmExpressionOverride     _overrideLookAt{ VrmExpressionOverride::None };
-        VrmExpressionOverride     _overrideMouth{ VrmExpressionOverride::None };
-        uint8                     _bPreset{ SW_FALSE };
-        uint8                     _bBinary{ SW_FALSE }; ///< 가중치를 0.5 에서 0 · 1 로 자른다
-    };
-
-    /** @brief 스프링 본 충돌체 하나입니다(구, 또는 offset 에서 tail 까지의 캡슐). 위치는 본 기준이며 엔진 공간입니다. */
-    struct VrmSpringCollider
-    {
-        string  _bone;
-        float3  _offset{};
-        float3  _tail{};
-        float32 _radius{ 0.0f };
-        uint8   _bCapsule{ SW_FALSE };
-    };
-
-    /** @brief 스프링 하나가 함께 피하는 충돌체 그룹입니다. `_listCollider` 는 `VrmAvatarDef::_listCollider` 의 번호입니다. */
-    struct VrmSpringColliderGroup
-    {
-        string         _name;
-        vector<uint32> _listCollider;
-    };
-
-    /** @brief 스프링의 관절 하나와 그 물리 값입니다(VRM 1.0 joints 의 값). 중력 방향은 엔진 공간입니다. */
-    struct VrmSpringJoint
-    {
-        string  _bone;
-        float3  _gravityDirection{ 0.0f, -1.0f, 0.0f };
-        float32 _hitRadius{ 0.0f };
-        float32 _stiffness{ 1.0f };
-        float32 _gravityPower{ 0.0f };
-        float32 _dragForce{ 0.5f };
-    };
-
-    /**
-     * @brief 흔들리는 사슬 하나입니다. 관절은 루트에서 끝으로 놓입니다.
-     * @details 0.x 의 boneGroup 은 루트 본만 적고 그 아래 모든 자손이 흔들린다. 그래서 루트마다 사슬 하나를 만들고 자손을 깊이 우선 순서로 넣는다(각 관절의 부모는 스켈레톤이 안다).
-     */
-    struct VrmSpring
-    {
-        string                 _name;
-        string                 _centerBone; ///< 비면 월드 기준이다
-        vector<VrmSpringJoint> _listJoint;
-        vector<uint32>         _listColliderGroup; ///< `VrmAvatarDef::_listColliderGroup` 의 번호
-    };
-
-    /** @brief 1인칭에서 보일지를 정한 glTF 메시 하나입니다. 메시 이름은 원본의 것입니다(본 메시는 메시들을 합치므로 런타임이 구간으로 다시 찾아야 한다). */
-    struct VrmFirstPersonMesh
-    {
-        string                       _mesh;
-        optional<MeshViewVisibility> _mode{}; ///< VRM firstPersonFlag(0.x) · meshAnnotations.type(1.0). 비면 자동이다 — 머리에 묶인 부분만 1인칭에서 숨긴다
-    };
-
-    struct VrmGltfNames;
-
     /** @brief VRM 모델 하나의 아바타 정보 전부입니다. VRM 이 아니면 비어 있습니다(`isEmpty`). */
     struct VrmAvatarDef
     {
-        vector<VrmHumanBone>           _listHumanBone;
-        vector<VrmExpression>          _listExpression;
-        vector<VrmSpringCollider>      _listCollider;
-        vector<VrmSpringColliderGroup> _listColliderGroup;
-        vector<VrmSpring>              _listSpring;
-        vector<VrmFirstPersonMesh>     _listFirstPersonMesh;
-        string                         _firstPersonBone;         ///< 1인칭 카메라가 붙는 본(보통 머리)
-        float3                         _firstPersonOffset{};     ///< 그 본 기준의 눈 위치(엔진 공간)
-        uint8                          _sourceMajorVersion{ 0 }; ///< 원본 VRM 판(0 · 1)
+        /** @brief humanoid 본 하나입니다. VRM 1.0 의 본 이름(`hips`, `leftUpperArm`)에서 스켈레톤 본 이름으로의 대응입니다. */
+        struct HumanBone
+        {
+            string _humanBone;
+            string _bone;
+        };
+
+        /** @brief 표정 하나입니다. 프리셋이면 이름이 1.0 프리셋 이름(`happy`, `aa`, `blinkLeft`)이고, 아니면 원본의 이름입니다. */
+        struct Expression
+        {
+            /** @brief 표정이 움직이는 모프 타깃 하나와 가중치(0..1)입니다. */
+            struct Bind
+            {
+                string  _morphTarget;
+                float32 _weight{ 1.0f };
+            };
+
+            string                _name;
+            vector<Bind>          _listBind;
+            VrmExpressionOverride _overrideBlink{ VrmExpressionOverride::None };
+            VrmExpressionOverride _overrideLookAt{ VrmExpressionOverride::None };
+            VrmExpressionOverride _overrideMouth{ VrmExpressionOverride::None };
+            uint8                 _bPreset{ SW_FALSE };
+            uint8                 _bBinary{ SW_FALSE }; ///< 가중치를 0.5 에서 0 · 1 로 자른다
+        };
+
+        /** @brief 스프링 본 충돌체 하나입니다(구, 또는 offset 에서 tail 까지의 캡슐). 위치는 본 기준이며 엔진 공간입니다. */
+        struct SpringCollider
+        {
+            string  _bone;
+            float3  _offset{};
+            float3  _tail{};
+            float32 _radius{ 0.0f };
+            uint8   _bCapsule{ SW_FALSE };
+        };
+
+        /** @brief 스프링 하나가 함께 피하는 충돌체 그룹입니다. `_listCollider` 는 `VrmAvatarDef::_listCollider` 의 번호입니다. */
+        struct SpringColliderGroup
+        {
+            string         _name;
+            vector<uint32> _listCollider;
+        };
+
+        /**
+         * @brief 흔들리는 사슬 하나입니다. 관절은 루트에서 끝으로 놓입니다.
+         * @details 0.x 의 boneGroup 은 루트 본만 적고 그 아래 모든 자손이 흔들린다. 그래서 루트마다 사슬 하나를 만들고 자손을 깊이 우선 순서로 넣는다(각 관절의 부모는 스켈레톤이 안다).
+         */
+        struct Spring
+        {
+            /** @brief 스프링의 관절 하나와 그 물리 값입니다(VRM 1.0 joints 의 값). 중력 방향은 엔진 공간입니다. */
+            struct Joint
+            {
+                string  _bone;
+                float3  _gravityDirection{ 0.0f, -1.0f, 0.0f };
+                float32 _hitRadius{ 0.0f };
+                float32 _stiffness{ 1.0f };
+                float32 _gravityPower{ 0.0f };
+                float32 _dragForce{ 0.5f };
+            };
+
+            string         _name;
+            string         _centerBone; ///< 비면 월드 기준이다
+            vector<Joint>  _listJoint;
+            vector<uint32> _listColliderGroup; ///< `VrmAvatarDef::_listColliderGroup` 의 번호
+        };
+
+        /** @brief 1인칭에서 보일지를 정한 glTF 메시 하나입니다. 메시 이름은 원본의 것입니다(본 메시는 메시들을 합치므로 런타임이 구간으로 다시 찾아야 한다). */
+        struct FirstPersonMesh
+        {
+            string                       _mesh;
+            optional<MeshViewVisibility> _mode{}; ///< VRM firstPersonFlag(0.x) · meshAnnotations.type(1.0). 비면 자동이다 — 머리에 묶인 부분만 1인칭에서 숨긴다
+        };
+
+        /**
+         * @brief glTF 번호를 엔진 이름으로 푸는 표입니다. 모델 임포트가 cgltf 데이터에서 채우고, 테스트는 손으로 채웁니다.
+         * @details 노드 이름은 `ModelImportUtil::makeNodeName`(스켈레톤 본 이름), 모프 타깃 이름은 `makeMorphTargetName` 과 같은 규칙이어야 한다.
+         */
+        struct GltfNames
+        {
+            vector<string>         _listNodeName;
+            vector<int32>          _listNodeMesh; ///< 노드의 메시 번호(-1 이면 없음)
+            vector<vector<uint32>> _listNodeChild;
+            vector<string>         _listMeshName;
+            vector<vector<string>> _listMeshMorphName; ///< 메시마다 모프 타깃 이름(번호 순)
+        };
+
+        vector<HumanBone>           _listHumanBone;
+        vector<Expression>          _listExpression;
+        vector<SpringCollider>      _listCollider;
+        vector<SpringColliderGroup> _listColliderGroup;
+        vector<Spring>              _listSpring;
+        vector<FirstPersonMesh>     _listFirstPersonMesh;
+        string                      _firstPersonBone;         ///< 1인칭 카메라가 붙는 본(보통 머리)
+        float3                      _firstPersonOffset{};     ///< 그 본 기준의 눈 위치(엔진 공간)
+        uint8                       _sourceMajorVersion{ 0 }; ///< 원본 VRM 판(0 · 1)
 
         bool isEmpty() const { return _listHumanBone.empty() && _listExpression.empty() && _listSpring.empty() && _firstPersonBone.empty(); }
         /** @brief humanoid 본 이름(1.0)의 스켈레톤 본 이름입니다. 없으면 빈 문자열입니다. */
@@ -174,25 +185,12 @@ namespace sw::editor
          *          blendShape 가중치(0..100)는 0..1 로 바꾼다.
          * @return 읽은 정의. 번호가 범위를 벗어나거나 값의 형식이 틀리면 그 이유(대상은 어느 원소 · 값)입니다.
          */
-        [[nodiscard]] static expected<VrmAvatarDef> readVrm0Avatar( const JSONValue& vrm, const VrmGltfNames& names, vector<string>* pOutListIgnored );
+        [[nodiscard]] static expected<VrmAvatarDef> readVrm0Avatar( const JSONValue& vrm, const GltfNames& names, vector<string>* pOutListIgnored );
 
         /**
          * @brief VRM 1.0 의 `extensions.VRMC_vrm` 과 `extensions.VRMC_springBone`(없으면 무효 값)을 읽습니다. 벡터는 glTF 공간이라 X 만 뒤집습니다.
          * @return 읽은 정의. 번호가 범위를 벗어나거나 값의 형식이 틀리면 그 이유(대상은 어느 원소 · 값)입니다.
          */
-        [[nodiscard]] static expected<VrmAvatarDef> readVrm1Avatar( const JSONValue& vrmcVrm, const JSONValue& vrmcSpringBone, const VrmGltfNames& names, vector<string>* pOutListIgnored );
-    };
-
-    /**
-     * @brief glTF 번호를 엔진 이름으로 푸는 표입니다. 모델 임포트가 cgltf 데이터에서 채우고, 테스트는 손으로 채웁니다.
-     * @details 노드 이름은 `ModelImportUtil::makeNodeName`(스켈레톤 본 이름), 모프 타깃 이름은 `makeMorphTargetName` 과 같은 규칙이어야 한다.
-     */
-    struct VrmGltfNames
-    {
-        vector<string>         _listNodeName;
-        vector<int32>          _listNodeMesh; ///< 노드의 메시 번호(-1 이면 없음)
-        vector<vector<uint32>> _listNodeChild;
-        vector<string>         _listMeshName;
-        vector<vector<string>> _listMeshMorphName; ///< 메시마다 모프 타깃 이름(번호 순)
+        [[nodiscard]] static expected<VrmAvatarDef> readVrm1Avatar( const JSONValue& vrmcVrm, const JSONValue& vrmcSpringBone, const GltfNames& names, vector<string>* pOutListIgnored );
     };
 } // namespace sw::editor

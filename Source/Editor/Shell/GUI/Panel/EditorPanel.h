@@ -22,20 +22,6 @@ namespace sw
 
 namespace sw::editor
 {
-    /**
-     * @brief ViewModel 이 "건너뛰기 세대"(`uint64 getGatherGeneration() const`)를 내는지입니다 — 내는 ViewModel 은 세대가 같은 프레임에 `gather` 를 건너뛴다(`EditorPanel::gatherViewState`).
-     * @details 즉시 모드는 바뀜 알림이 없어 매 프레임 값을 다시 모은다. 유니티 `SerializedObject.UpdateIfRequiredOrScript` · 언리얼 디테일 뷰의 구조 바뀜 재구성처럼, 모델이 세대를 내면
-     *          같은 세대에서 지난 프레임의 ViewState 를 그대로 그린다. 세대는 모델(스냅숏 · 스택)이 정하고, 스크롤 · 클립처럼 View 가 매 프레임 넘기는 입력이 있는 `gather` 는 내지 않는다.
-     */
-    template <typename TViewModel, typename = void>
-    struct EditorHasGatherGeneration : std::false_type
-    {
-    };
-    template <typename TViewModel>
-    struct EditorHasGatherGeneration<TViewModel, std::void_t<decltype( std::declval<const TViewModel&>().getGatherGeneration() )>> : std::true_type
-    {
-    };
-
     class EditorAssetType; // `getDocumentType` 의 반환형에만 쓴다. 부르는 쪽이 EditorAssetType.h 를 include 한다
     class EditorDocumentPanelBase;
     // 창 틀 값의 정의는 View 헤더(EditorChrome.h)에 있다. 나눈 패널의 Model 반쪽이 이 헤더를 거쳐 View 를 받지 않게 앞 선언만 둔다(언리얼 SDockTab 인자 · 유니티 EditorStyles 자리).
@@ -96,6 +82,20 @@ namespace sw::editor
     class SW_EDITOR_API EditorPanel
     {
     public:
+        /**
+         * @brief ViewModel 이 "건너뛰기 세대"(`uint64 getGatherGeneration() const`)를 내는지입니다 — 내는 ViewModel 은 세대가 같은 프레임에 `gather` 를 건너뛴다(`EditorPanel::gatherViewState`).
+         * @details 즉시 모드는 바뀜 알림이 없어 매 프레임 값을 다시 모은다. 유니티 `SerializedObject.UpdateIfRequiredOrScript` · 언리얼 디테일 뷰의 구조 바뀜 재구성처럼, 모델이 세대를 내면
+         *          같은 세대에서 지난 프레임의 ViewState 를 그대로 그린다. 세대는 모델(스냅숏 · 스택)이 정하고, 스크롤 · 클립처럼 View 가 매 프레임 넘기는 입력이 있는 `gather` 는 내지 않는다.
+         */
+        template <typename TViewModel, typename = void>
+        struct HasGatherGeneration : std::false_type
+        {
+        };
+        template <typename TViewModel>
+        struct HasGatherGeneration<TViewModel, std::void_t<decltype( std::declval<const TViewModel&>().getGatherGeneration() )>> : std::true_type
+        {
+        };
+
         // ------------------------------------------------------------------------------
         // 1) 수명 주기. GPU 리소스를 쓰는 파생 클래스는 shutdown 을 재정의한다
         // ------------------------------------------------------------------------------
@@ -183,13 +183,13 @@ namespace sw::editor
     protected:
         /**
          * @brief ViewModel 의 `gather` 를 부르는 한 입구입니다(`drawContent` 맨 위 한 번 — `docs/agents/EditorUI.md` MVVM).
-         * @details 패널 매니저가 켰으면 시간을 잰다(그리기와 모으기를 나눠 본다). ViewModel 이 건너뛰기 세대(`EditorHasGatherGeneration`)를 내고 지난 모으기와 같으면 부르지 않는다 —
+         * @details 패널 매니저가 켰으면 시간을 잰다(그리기와 모으기를 나눠 본다). ViewModel 이 건너뛰기 세대(`HasGatherGeneration`)를 내고 지난 모으기와 같으면 부르지 않는다 —
          *          지난 프레임의 ViewState 가 그대로 맞다. 한 패널이 세대 있는 ViewModel 을 둘 이상 모으면 세대 칸을 함께 쓰니 하나만 이 길로 건너뛴다.
          */
         template <typename TViewModel, typename... TArgs>
         void gatherViewState( TViewModel& viewModel, TArgs&&... args )
         {
-            if constexpr ( EditorHasGatherGeneration<TViewModel>::value )
+            if constexpr ( HasGatherGeneration<TViewModel>::value )
             {
                 const uint64 generation = viewModel.getGatherGeneration();
                 if ( _bGatherGenerationValid == SW_TRUE && generation == _lastGatherGeneration )

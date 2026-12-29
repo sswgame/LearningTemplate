@@ -252,12 +252,12 @@ namespace sw
                     const float32 rapid      = WaterBodyComponent::computeRapidTurbulence( sample._steepness, rapidSpeed );
                     for ( uint32 across = 0; across <= acrossCells; ++across )
                     {
-                        const float32   offset = -halfWidth + width * static_cast<float32>( across ) / static_cast<float32>( acrossCells );
-                        const float3    local{ sample._center._x + side._x * offset, sample._center._y, sample._center._z + side._y * offset };
-                        const float32   depth = computeDepth( pTerrain, origin._x + local._x, origin._z + local._z, origin._y + local._y );
-                        WaterFlowSample flow{};
-                        const bool      bCovered   = water.tryGetRiverFlow( local._x, local._z, flow );
-                        const float32   turbulence = bCovered ? MathUtil::max( rapid, flow._turbulence ) : rapid;
+                        const float32                  offset = -halfWidth + width * static_cast<float32>( across ) / static_cast<float32>( acrossCells );
+                        const float3                   local{ sample._center._x + side._x * offset, sample._center._y, sample._center._z + side._y * offset };
+                        const float32                  depth = computeDepth( pTerrain, origin._x + local._x, origin._z + local._z, origin._y + local._y );
+                        WaterBodyComponent::FlowSample flow{};
+                        const bool                     bCovered   = water.tryGetRiverFlow( local._x, local._z, flow );
+                        const float32                  turbulence = bCovered ? MathUtil::max( rapid, flow._turbulence ) : rapid;
                         // 거친 띠(폭포)의 옆 가장자리는 b 를 두 배로 적는다 — 셰이더가 1 을 넘는 몫만큼 물을 찢어 비치게 한다(언리얼 폭포 메시의 가장자리 마스크 자리).
                         // 폭이 한 칸이면 두 가장자리가 전부라 띠 전체가 비치므로 두지 않는다.
                         const bool    bSideEdge = acrossCells > 1 && ( across == 0 || across == acrossCells );

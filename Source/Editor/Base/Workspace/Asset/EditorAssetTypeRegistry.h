@@ -112,33 +112,6 @@ namespace sw::editor
     };
 
     /**
-     * @struct EditorAssetMatchRule
-     * @brief 경로 판정 규칙 하나입니다. 어느 경로가 이 종류인지와 핫 리로드가 그 파일을 어떻게 다시 읽는지를 담습니다.
-     * @details 한 종류가 규칙을 둘 이상 가질 수 있다. 텍스처는 저작 이미지 확장자와 엔진 정의를 함께 쓴다. 만드는 함수(`engineType` 등)로 채운다.
-     *          엔진 정의를 가리키는 표는 `constexpr` 가 아니다 — 정의는 DLL 에서 오는 `static constexpr` 멤버라 주소가 상수식이 아니다. 등록 줄과 같은 파일에 두면 정적 초기화 순서가 맞다.
-     */
-    struct SW_EDITOR_API EditorAssetMatchRule
-    {
-        EditorAssetMatchMode     _mode{ EditorAssetMatchMode::EngineType };
-        EditorAssetMatchPriority _priority{ EditorAssetMatchPriority::Suffix };
-        const AssetTypeDesc*     _pEngineType{ nullptr }; ///< `EngineType` · `CookableSource` 의 엔진 종류. 그 밖의 방식은 nullptr
-        const string_view*       _pSuffix{ nullptr };     ///< `EndsWith` · `Extension` 의 접미사. 그 밖의 방식은 nullptr
-        uint32                   _suffixCount{ 0 };
-        bool ( *_pfnAcceptPath )( string_view path ){ nullptr }; ///< 접미사가 맞은 뒤 더 보는 조건(높이장 원본 위치). nullptr 이면 접미사만 본다
-        string_view      _importSourceFolder{};                  ///< `ImportSource` 의 원본 폴더 이름("textures", 원본 id `raw/…/textures/…` 의 구간. 임포터가 선언한다). 그 밖의 방식은 빈 글
-        AssetReloadRoute _reload{};                              ///< 이 규칙의 파일을 핫 리로드가 다시 읽는 길. 비면 핫 리로드 대상이 아니다
-
-        /** @brief 엔진 종류 @p def 의 여는 접미사로 판정합니다. */
-        static EditorAssetMatchRule engineType( const AssetTypeDesc& def, const AssetReloadRoute& reload = {} );
-        /** @brief 엔진 종류 @p def 의 쿠킹 소스로 판정합니다(`AssetCookPath`). 쿠커가 쿠킹하는 이름이 곧 에디터가 여는 이름이다. */
-        static EditorAssetMatchRule cookableSource( const AssetTypeDesc& def, const AssetReloadRoute& reload = {} );
-        /** @brief 접미사 목록(@p pSuffix, @p count)으로 판정합니다. */
-        static EditorAssetMatchRule suffixes( EditorAssetMatchMode mode, const string_view* pSuffix, uint32 count, EditorAssetMatchPriority priority, const AssetReloadRoute& reload = {} );
-        /** @brief 원본 폴더 @p sourceFolder 의 임포터가 받는 원본 확장자로 판정합니다. @p sourceFolder 는 등록이 살아 있는 동안 있어야 합니다(임포터의 상수). */
-        static EditorAssetMatchRule importSource( string_view sourceFolder, EditorAssetMatchPriority priority, const AssetReloadRoute& reload = {} );
-    };
-
-    /**
      * @brief 콘텐츠 브라우저 Add 메뉴가 만드는 새 에셋 하나의 틀입니다. 종류 등록(`EditorAssetTypeRegistration::_pNewAssetTemplate`)이 가리킵니다.
      * @details 글은 `_pfnSourcePath`(베낄 엔진 기본 에셋 항목) 와 `_pText`(그대로 쓰는 글) 가운데 하나만 채웁니다.
      */
@@ -164,17 +137,43 @@ namespace sw::editor
     struct EditorAssetTypeRegistration : EditorExtensionRegistration
     {
         SW_EDITOR_EXTENSION_TYPE( "AssetType" );
+        /**
+         * @struct MatchRule
+         * @brief 경로 판정 규칙 하나입니다. 어느 경로가 이 종류인지와 핫 리로드가 그 파일을 어떻게 다시 읽는지를 담습니다.
+         * @details 한 종류가 규칙을 둘 이상 가질 수 있다. 텍스처는 저작 이미지 확장자와 엔진 정의를 함께 쓴다. 만드는 함수(`engineType` 등)로 채운다.
+         *          엔진 정의를 가리키는 표는 `constexpr` 가 아니다 — 정의는 DLL 에서 오는 `static constexpr` 멤버라 주소가 상수식이 아니다. 등록 줄과 같은 파일에 두면 정적 초기화 순서가 맞다.
+         */
+        struct SW_EDITOR_API MatchRule
+        {
+            EditorAssetMatchMode     _mode{ EditorAssetMatchMode::EngineType };
+            EditorAssetMatchPriority _priority{ EditorAssetMatchPriority::Suffix };
+            const AssetTypeDesc*     _pEngineType{ nullptr }; ///< `EngineType` · `CookableSource` 의 엔진 종류. 그 밖의 방식은 nullptr
+            const string_view*       _pSuffix{ nullptr };     ///< `EndsWith` · `Extension` 의 접미사. 그 밖의 방식은 nullptr
+            uint32                   _suffixCount{ 0 };
+            bool ( *_pfnAcceptPath )( string_view path ){ nullptr }; ///< 접미사가 맞은 뒤 더 보는 조건(높이장 원본 위치). nullptr 이면 접미사만 본다
+            string_view      _importSourceFolder{};                  ///< `ImportSource` 의 원본 폴더 이름("textures", 원본 id `raw/…/textures/…` 의 구간. 임포터가 선언한다). 그 밖의 방식은 빈 글
+            AssetReloadRoute _reload{};                              ///< 이 규칙의 파일을 핫 리로드가 다시 읽는 길. 비면 핫 리로드 대상이 아니다
 
-        const utf8*                                  _pDisplayName{};      ///< 단수 이름. 퀵 런처 분류와 배지에 쓴다
-        const utf8*                                  _pBrowserLabel{};     ///< 콘텐츠 브라우저 필터와 에셋 종류별 개수의 라벨
-        const utf8*                                  _pPanelTitle{};       ///< 전용 도구 패널 제목. nullptr 이면 패널이 없다
-        EditorIconName                               _pIconName;           ///< 에디터 아이콘 이름(`SW_EDITOR_ICON_NAME`) — 그릴 때 아이콘 표에서 찾는다
-        EditorThemeColorKey                          _colorKey;            ///< 목록과 배지의 테마 색 키(`SW_THEME_COLOR_KEY( "Asset", … )`, 액센트 종류는 `Base.Accent`)
-        uint8                                        _bOtherExcluded : 1;  ///< 브라우저 "Other" 필터에서 뺄지 정한다
-        uint8                                        _bImportable    : 1;  ///< 임포트 대화상자의 확장자 목록에 넣을지 정한다
-        vector_reference<const EditorAssetMatchRule> _listRule{};          ///< 판정 규칙 표(파일 범위 배열을 그대로 넘긴다). 하나 이상이어야 한다(없으면 어떤 경로에도 맞지 않는다)
-        const EditorNewAssetTemplate*                _pNewAssetTemplate{}; ///< Add 메뉴의 새 에셋 틀. nullptr 이면 Add 메뉴에 없다
-        const IEditorAssetTypeActions*               _pActions{};          ///< 썸네일 · 열기 · 뷰포트 드롭 동작. nullptr 이면 일반 동작이다
+            /** @brief 엔진 종류 @p def 의 여는 접미사로 판정합니다. */
+            static MatchRule engineType( const AssetTypeDesc& def, const AssetReloadRoute& reload = {} );
+            /** @brief 엔진 종류 @p def 의 쿠킹 소스로 판정합니다(`AssetCookPath`). 쿠커가 쿠킹하는 이름이 곧 에디터가 여는 이름이다. */
+            static MatchRule cookableSource( const AssetTypeDesc& def, const AssetReloadRoute& reload = {} );
+            /** @brief 접미사 목록(@p pSuffix, @p count)으로 판정합니다. */
+            static MatchRule suffixes( EditorAssetMatchMode mode, const string_view* pSuffix, uint32 count, EditorAssetMatchPriority priority, const AssetReloadRoute& reload = {} );
+            /** @brief 원본 폴더 @p sourceFolder 의 임포터가 받는 원본 확장자로 판정합니다. @p sourceFolder 는 등록이 살아 있는 동안 있어야 합니다(임포터의 상수). */
+            static MatchRule importSource( string_view sourceFolder, EditorAssetMatchPriority priority, const AssetReloadRoute& reload = {} );
+        };
+
+        const utf8*                       _pDisplayName{};      ///< 단수 이름. 퀵 런처 분류와 배지에 쓴다
+        const utf8*                       _pBrowserLabel{};     ///< 콘텐츠 브라우저 필터와 에셋 종류별 개수의 라벨
+        const utf8*                       _pPanelTitle{};       ///< 전용 도구 패널 제목. nullptr 이면 패널이 없다
+        EditorIconName                    _pIconName;           ///< 에디터 아이콘 이름(`SW_EDITOR_ICON_NAME`) — 그릴 때 아이콘 표에서 찾는다
+        EditorThemeColorKey               _colorKey;            ///< 목록과 배지의 테마 색 키(`SW_THEME_COLOR_KEY( "Asset", … )`, 액센트 종류는 `Base.Accent`)
+        uint8                             _bOtherExcluded : 1;  ///< 브라우저 "Other" 필터에서 뺄지 정한다
+        uint8                             _bImportable    : 1;  ///< 임포트 대화상자의 확장자 목록에 넣을지 정한다
+        vector_reference<const MatchRule> _listRule{};          ///< 판정 규칙 표(파일 범위 배열을 그대로 넘긴다). 하나 이상이어야 한다(없으면 어떤 경로에도 맞지 않는다)
+        const EditorNewAssetTemplate*     _pNewAssetTemplate{}; ///< Add 메뉴의 새 에셋 틀. nullptr 이면 Add 메뉴에 없다
+        const IEditorAssetTypeActions*    _pActions{};          ///< 썸네일 · 열기 · 뷰포트 드롭 동작. nullptr 이면 일반 동작이다
 
         /** @brief 이 종류를 가리키는 값입니다. */
         EditorAssetType getType() const { return EditorAssetType{ string_view{ _pID } }; }
@@ -271,7 +270,7 @@ namespace sw::editor
         static void appendSuffixes( const EditorAssetType& type, vector<string>& outListSuffix );
         /**
          * @brief 변경된 파일 하나를 핫 리로드가 처리하는 방법을 찾습니다. 다시 읽을 캐시와 먼저 실행할 임포터가 결과입니다. 핫 리로드 대상이 아니면 둘 다 nullptr 입니다.
-         * @details 새 에셋 종류는 엔진에 `AssetCacheBase` 를 등록하고 그 종류의 규칙(`EditorAssetMatchRule::_reload`)에 그 이름을 적으면 핫 리로드된다.
+         * @details 새 에셋 종류는 엔진에 `AssetCacheBase` 를 등록하고 그 종류의 규칙(`EditorAssetTypeRegistration::MatchRule::_reload`)에 그 이름을 적으면 핫 리로드된다.
          *          `AssetHotReloadSubsystem` 에는 종류별 코드가 없으므로 거기에 분기를 추가하지 않는다.
          */
         static AssetReloadRoute findReloadRoute( string_view path );

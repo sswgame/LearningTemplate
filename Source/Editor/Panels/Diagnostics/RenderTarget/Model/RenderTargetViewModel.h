@@ -61,16 +61,6 @@ namespace sw::editor
         uint8                       _bGBuffer{ SW_FALSE }; ///< 고른 타깃이 G버퍼 첨부다(`GBufferLayout::findAttachment`)
     };
 
-    /** @brief 분포 잡의 입력입니다. 스냅샷은 다시 쓰지 않는 값이라 나눠 든다. */
-    struct RenderTargetHistogramInput
-    {
-        shared_ptr<const RenderTargetReadback> _pSnapshot{};
-        RenderTargetViewParams                 _viewParams{};
-        TaskSubsystem*                         _pTasks{ nullptr }; ///< 게임 스레드가 찾아 싣는다(워커는 에디터 범위를 찾지 않는다)
-        RHIFormat                              _format{ RHIFormat::Unknown };
-        bool                                   _bDepth{ false };
-    };
-
     /** @brief 분포 잡의 결과와 무엇을 센 것인지(스냅샷의 텍스처 · 밉 · 보기 설정)입니다. */
     struct RenderTargetHistogramResult
     {
@@ -141,6 +131,16 @@ namespace sw::editor
         [[nodiscard]] bool inspectPixel( const float2& localPosition, const float2& drawSize, RenderTargetInspectedPixel& outProbe );
 
     private:
+        /** @brief 분포 잡의 입력입니다. 스냅샷은 다시 쓰지 않는 값이라 나눠 든다. */
+        struct HistogramInput
+        {
+            shared_ptr<const RenderTargetReadback> _pSnapshot{};
+            RenderTargetViewParams                 _viewParams{};
+            TaskSubsystem*                         _pTasks{ nullptr }; ///< 게임 스레드가 찾아 싣는다(워커는 에디터 범위를 찾지 않는다)
+            RHIFormat                              _format{ RHIFormat::Unknown };
+            bool                                   _bDepth{ false };
+        };
+
         /** @brief 고른 타깃입니다. 없으면 nullptr 입니다. */
         const RenderTargetInfo* findSelected() const { return VectorUtil::findBy<&RenderTargetInfo::_name>( _listTarget, _selectedName ); }
         /** @brief 레지스트리 세대가 바뀌었으면 목록을 다시 가져옵니다. */
@@ -158,7 +158,7 @@ namespace sw::editor
         /** @brief 끝난 분포를 받고, 다시 셀 것이 있고 도는 잡이 없으면 냅니다. 잡이 도는 동안에는 다음 프레임을 청합니다. */
         void syncHistogram();
         /** @brief 분포 잡의 본문입니다(워커). */
-        static optional<RenderTargetHistogramResult> countHistogram( const RenderTargetHistogramInput& input, const StopToken& stopToken );
+        static optional<RenderTargetHistogramResult> countHistogram( const HistogramInput& input, const StopToken& stopToken );
 
     private:
         vector<RenderTargetInfo> _listTarget;
@@ -181,10 +181,10 @@ namespace sw::editor
         /** @brief 미리보기 이미지를 만들 때 쓴 깊이 범위입니다. 회색 0 ~ 1 에 대응합니다. */
         float2 _snapshotDepthRange;
         /** @brief 마지막으로 센 분포입니다. 새 스냅샷 · 보기 설정 바뀜에 워커가 다시 센다. 지금 것인지는 `isHistogramCurrent` 가 정한다. */
-        RenderTargetHistogramResult                                                  _histogramResult;
-        EditorBackgroundJob<RenderTargetHistogramInput, RenderTargetHistogramResult> _histogramJob;
-        float4                                                                       _probedPixel;
-        int2                                                                         _probedTexel;
+        RenderTargetHistogramResult                                      _histogramResult;
+        EditorBackgroundJob<HistogramInput, RenderTargetHistogramResult> _histogramJob;
+        float4                                                           _probedPixel;
+        int2                                                             _probedTexel;
         /** @brief 읽어 보는 밉입니다. 고른 타깃이 바뀌어 밉 수 밖이 되면 0 으로 돌린다. */
         uint32 _mip;
         /** @brief 처리를 기다리는 읽기 요청 번호입니다. 0 이면 없습니다. */

@@ -99,11 +99,11 @@ namespace sw::editor
     {
         if ( inoutMask._listEntry.empty() == false )
         {
-            const AnimationBoneMaskEntry last = inoutMask._listEntry.back(); // push_back 이 저장소를 옮길 수 있어 값으로 먼저 뜬다
+            const AnimationBoneMaskDef::Entry last = inoutMask._listEntry.back(); // push_back 이 저장소를 옮길 수 있어 값으로 먼저 뜬다
             inoutMask._listEntry.push_back( last );
             return;
         }
-        AnimationBoneMaskEntry entry{};
+        AnimationBoneMaskDef::Entry entry{};
         entry._bone   = firstBoneName.empty() ? hashed_string( AnimationGraphLayerEditModelInternal::kNewBoneName ) : firstBoneName;
         entry._weight = 1.0f;
         inoutMask._listEntry.push_back( entry );

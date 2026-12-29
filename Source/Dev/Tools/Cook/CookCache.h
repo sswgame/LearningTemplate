@@ -30,13 +30,6 @@
 
 namespace sw
 {
-    /** @brief 출력을 쓰면서 그 내용 해시를 함께 센 쿠커(팩 스트림 쓰기)가 `cookStreamedFile` 에 알리는 결과입니다. */
-    struct CookStreamedResult
-    {
-        CookOutputResult _outputResult{ CookOutputResult::Failed };
-        uint64           _outputHash{ 0 }; ///< `Written` 일 때 쓴 파일의 `ContentHash::computeBytesHash` 값
-    };
-
     /**
      * @brief 쿠킹 축 태그(`platform.windows` · `target.server`)가 작업 키에 드는 조건입니다. 출력을 바꾸는 입력만 키에 둔다 — 대상이 달라도 같은 바이트가 나오는 출력은 한 번만 굽는다.
      * @details 언리얼과 같은 가름이다(기억에 의존): 쿠킹한 패키지는 타깃 플랫폼(WindowsClient · WindowsServer)마다 따로 굽고, 플랫폼을 넘어 되쓰는 것은 키가 빌드 설정뿐인 파생 데이터(텍스처 · 메시 DDC)다.
@@ -99,38 +92,6 @@ namespace sw
         ListFailed,   ///< 소스 루트를 훑지 못했다
     };
 
-    /** @struct CookPassResult @brief 쿠커 한 바퀴의 결과입니다. 돌지 못했으면 실패 하나로 센다. */
-    struct CookPassResult
-    {
-        CookStats             _stats;            ///< 주 출력의 결과 수(요약 로그 · 쿠커가 돌려주는 쓴 수). 곁 출력은 세지 않는다
-        unordered_set<string> _uniqueOutputID;   ///< 이 바퀴에서 잡은 출력(`claimOutput`, 소문자)
-        uint32                _failedCount{ 0 }; ///< 주 출력 · 곁 출력 · 소스 읽기의 실패 수
-        CookPassStatus        _status{ CookPassStatus::Ran };
-
-        /**
-         * @brief 이 바퀴에서 출력 @p outputID 를 소스 @p sourceID 의 항목으로 잡습니다. 이미 잡힌 출력이면 오류를 남기고 실패 하나로 센 뒤 false 입니다(굽지 않는다).
-         * @details 한 출력을 두 작업이 구우면 기록 · DDC 가 번갈아 덮이고 뒤 작업의 바이트만 남는다(목록 둘이 같은 메시 · 클립을 고른 VAT, 대소문자만 다른 클립 이름).
-         *          대소문자를 무시한다 — 대소문자를 가리지 않는 파일 시스템에서는 대소문자만 다른 두 출력이 한 파일이다(쿠킹본 이름이 겹치는 두 프리팹).
-         */
-        [[nodiscard]] bool claimOutput( string_view outputID, string_view sourceID );
-        /**
-         * @brief 바퀴를 마친 뒤 결과를 로그로 알리고 실패 수를 @p inoutFailedCount 에 더합니다. 쓴 주 출력 수(`CookStats::getWrittenCount`)를 돌려준다.
-         * @details 돌지 못했으면(출력 · 소스 루트 없음, 목록 실패) 오류, 돌았으면 DDC 재사용 · 구움 · 실패 수 요약이다. 쿠커는 로그 글의 이름(@p cookerName, `Prefab cook`)으로 가른다.
-         */
-        uint32 report( string_view cookerName, const AbsolutePath& sourceRoot, uint32& inoutFailedCount ) const;
-
-        /** @brief 주 출력 하나의 결과를 셉니다. */
-        void addOutput( CookResult result )
-        {
-            _stats.add( result );
-            _failedCount += result == CookResult::Failed ? 1u : 0u;
-        }
-        /** @brief 곁 출력(쿠킹 변환 · 프리로드 목록 …) 하나의 결과를 셉니다. 실패만 센다. */
-        void addSideOutput( CookResult result ) { _failedCount += result == CookResult::Failed ? 1u : 0u; }
-        /** @brief 출력을 부르기 전의 실패(소스를 읽지 못함 · 겹치는 출력) 하나를 셉니다. */
-        void addFailure() { ++_failedCount; }
-    };
-
     /**
      * @class CookCache
      * @brief 기록 폴더와 DDC 한 쌍입니다. 파일 머리말 참고.
@@ -138,6 +99,45 @@ namespace sw
     class CookCache
     {
     public:
+        /** @brief 출력을 쓰면서 그 내용 해시를 함께 센 쿠커(팩 스트림 쓰기)가 `cookStreamedFile` 에 알리는 결과입니다. */
+        struct StreamedResult
+        {
+            CookOutputResult _outputResult{ CookOutputResult::Failed };
+            uint64           _outputHash{ 0 }; ///< `Written` 일 때 쓴 파일의 `ContentHash::computeBytesHash` 값
+        };
+
+        /** @struct PassResult @brief 쿠커 한 바퀴의 결과입니다. 돌지 못했으면 실패 하나로 센다. */
+        struct PassResult
+        {
+            CookStats             _stats;            ///< 주 출력의 결과 수(요약 로그 · 쿠커가 돌려주는 쓴 수). 곁 출력은 세지 않는다
+            unordered_set<string> _uniqueOutputID;   ///< 이 바퀴에서 잡은 출력(`claimOutput`, 소문자)
+            uint32                _failedCount{ 0 }; ///< 주 출력 · 곁 출력 · 소스 읽기의 실패 수
+            CookPassStatus        _status{ CookPassStatus::Ran };
+
+            /**
+             * @brief 이 바퀴에서 출력 @p outputID 를 소스 @p sourceID 의 항목으로 잡습니다. 이미 잡힌 출력이면 오류를 남기고 실패 하나로 센 뒤 false 입니다(굽지 않는다).
+             * @details 한 출력을 두 작업이 구우면 기록 · DDC 가 번갈아 덮이고 뒤 작업의 바이트만 남는다(목록 둘이 같은 메시 · 클립을 고른 VAT, 대소문자만 다른 클립 이름).
+             *          대소문자를 무시한다 — 대소문자를 가리지 않는 파일 시스템에서는 대소문자만 다른 두 출력이 한 파일이다(쿠킹본 이름이 겹치는 두 프리팹).
+             */
+            [[nodiscard]] bool claimOutput( string_view outputID, string_view sourceID );
+            /**
+             * @brief 바퀴를 마친 뒤 결과를 로그로 알리고 실패 수를 @p inoutFailedCount 에 더합니다. 쓴 주 출력 수(`CookStats::getWrittenCount`)를 돌려준다.
+             * @details 돌지 못했으면(출력 · 소스 루트 없음, 목록 실패) 오류, 돌았으면 DDC 재사용 · 구움 · 실패 수 요약이다. 쿠커는 로그 글의 이름(@p cookerName, `Prefab cook`)으로 가른다.
+             */
+            uint32 report( string_view cookerName, const AbsolutePath& sourceRoot, uint32& inoutFailedCount ) const;
+
+            /** @brief 주 출력 하나의 결과를 셉니다. */
+            void addOutput( CookResult result )
+            {
+                _stats.add( result );
+                _failedCount += result == CookResult::Failed ? 1u : 0u;
+            }
+            /** @brief 곁 출력(쿠킹 변환 · 프리로드 목록 …) 하나의 결과를 셉니다. 실패만 센다. */
+            void addSideOutput( CookResult result ) { _failedCount += result == CookResult::Failed ? 1u : 0u; }
+            /** @brief 출력을 부르기 전의 실패(소스를 읽지 못함 · 겹치는 출력) 하나를 셉니다. */
+            void addFailure() { ++_failedCount; }
+        };
+
         CookCache( AbsolutePath recordRootPath, DerivedDataCache derivedDataCache );
 
         /** @brief 로컬 저장소입니다. 기록은 `<프로젝트>/build/Cache/CookRecord`, DDC 는 `Config/Dev/DevConfig.json:_derivedData` 의 층 목록입니다. 설정을 못 읽으면 오류입니다. */
@@ -164,7 +164,7 @@ namespace sw
         }
 
         /**
-         * @brief `cookFile` 과 같되 베이크하는 함수가 쓰면서 센 출력 해시를 함께 돌려줍니다(`CookStreamedResult`). 출력을 메모리로 다시 읽지 않는다 — 기록은 그 해시로,
+         * @brief `cookFile` 과 같되 베이크하는 함수가 쓰면서 센 출력 해시를 함께 돌려줍니다(`StreamedResult`). 출력을 메모리로 다시 읽지 않는다 — 기록은 그 해시로,
          *        DDC 는 파일 복사로 남긴다(큰 팩, 감사 A-10).
          * @param outputName 작업 키의 출력 이름입니다. 기록 자리(@p outputID)가 빌드 폴더마다 갈려도 같은 이름이면 DDC 를 함께 쓴다.
          */
@@ -175,21 +175,21 @@ namespace sw
             if ( reuseFreshOutput( jobDesc, CookTagUse::Always, outputID, outputPath ) )
                 return record( outputID, CookResult::Reused );
             clearAssetCachesForJob();
-            CookJob                  job( jobDesc );
-            const CookStreamedResult streamed = cook();
+            CookJob              job( jobDesc );
+            const StreamedResult streamed = cook();
             return record( outputID, finishStreamedCook( job, streamed, outputID, outputPath ) );
         }
 
         /**
          * @brief 쿠커 한 바퀴입니다. 루트를 검사하고 @p pass 의 소스를 경로순으로 훑어(`AssetCookPath::collectFilesToCook`) 소스마다 @p cookSource 를 부릅니다.
-         * @param cookSource `( const CookSourceFile& source, CookPassResult& inoutPass )` — 소스 하나의 출력을 `cookFile` 로 만들고 결과를 @p inoutPass 에 센다.
+         * @param cookSource `( const CookSourceFile& source, PassResult& inoutPass )` — 소스 하나의 출력을 `cookFile` 로 만들고 결과를 @p inoutPass 에 센다.
          * @return 돌지 못했으면(`CookPassStatus`) 실패 하나를 센 결과입니다. 로그는 쿠커가 남긴다(돌지 못한 까닭 · 요약).
          * @details 언리얼 `UCookCommandlet` 이 패키지 루프 하나에 종류별 쿠킹을 맡기는 것과 같다. 쿠커는 무엇을 굽는지만 쓴다.
          */
         template <typename SourceFunction>
-        [[nodiscard]] CookPassResult cookEachSource( const CookPassDesc& pass, SourceFunction&& cookSource ) const
+        [[nodiscard]] PassResult cookEachSource( const CookPassDesc& pass, SourceFunction&& cookSource ) const
         {
-            CookPassResult         result;
+            PassResult             result;
             vector<CookSourceFile> listSource;
             result._status = collectPassSources( pass, listSource );
             if ( result._status != CookPassStatus::Ran )
@@ -248,7 +248,7 @@ namespace sw
         /** @brief 작업이 쓴 출력으로 기록과 DDC 를 씁니다. */
         [[nodiscard]] CookResult finishCook( const CookJob& job, CookTagUse tagUse, CookOutputResult step, string_view outputID, const AbsolutePath& outputPath ) const;
         /** @brief 작업이 쓰면서 센 출력 해시로 기록을 쓰고 출력 파일을 DDC 로 복사합니다. */
-        [[nodiscard]] CookResult finishStreamedCook( const CookJob& job, const CookStreamedResult& streamed, string_view outputID, const AbsolutePath& outputPath ) const;
+        [[nodiscard]] CookResult finishStreamedCook( const CookJob& job, const StreamedResult& streamed, string_view outputID, const AbsolutePath& outputPath ) const;
         /**
          * @brief 출력 파일을 DDC 항목으로, 기록을 DDC 동작 기록과 표지 기록으로 씁니다(항목 뒤에 기록 — 기록이 있으면 항목이 있다). 하나라도 못 쓰면 오류를 남기고 Failed 입니다.
          * @details 기록의 키는 여기서 정한다 — `InputCondition` 이고 읽은 입력이 대상에 기대지 않으면 태그 없는 작업 값, 아니면 태그를 더한 값이다(`reuseFreshOutput` 이 같은 차례로 찾는다).

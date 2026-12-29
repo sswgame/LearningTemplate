@@ -75,7 +75,7 @@ namespace sw::editor
         SW_ASSERT( _readInteraction.isBound() );
     }
 
-    void EditorStateTextHistory::selectSource( const EditorStateTextSource& source )
+    void EditorStateTextHistory::selectSource( const Source& source )
     {
         finishSpan( EditInteraction::Commit );
         _source = source;

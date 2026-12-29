@@ -28,13 +28,13 @@ namespace sw
                 const uint32 delayFrames = RenderDiagnostics::get()._psoVariantDelayFrames;
                 if ( delayFrames == 0 )
                     return false;
-                (void)VectorUtil::removeIf( _listHeld, [&key]( const HeldMaterialPSORequest& held )
+                (void)VectorUtil::removeIf( _listHeld, [&key]( const IMaterialPSODelayHook::HeldRequest& held )
                 { return held._key == key; } );
-                _listHeld.push_back( HeldMaterialPSORequest{ key, std::move( inoutDesc ), frameNumber + delayFrames, priority } );
+                _listHeld.push_back( IMaterialPSODelayHook::HeldRequest{ key, std::move( inoutDesc ), frameNumber + delayFrames, priority } );
                 return true;
             }
 
-            [[nodiscard]] bool tryTake( const MaterialPSOKey& key, HeldMaterialPSORequest& outRequest ) override
+            [[nodiscard]] bool tryTake( const MaterialPSOKey& key, IMaterialPSODelayHook::HeldRequest& outRequest ) override
             {
                 for ( size_t index = 0; index < _listHeld.size(); ++index )
                 {
@@ -47,19 +47,19 @@ namespace sw
                 return false;
             }
 
-            void takeDue( uint64 frameNumber, vector<HeldMaterialPSORequest>& outListRequest ) override
+            void takeDue( uint64 frameNumber, vector<IMaterialPSODelayHook::HeldRequest>& outListRequest ) override
             {
-                for ( HeldMaterialPSORequest& held : _listHeld )
+                for ( IMaterialPSODelayHook::HeldRequest& held : _listHeld )
                 {
                     if ( held._releaseFrame <= frameNumber )
                         outListRequest.push_back( std::move( held ) );
                 }
-                (void)VectorUtil::removeIf( _listHeld, [frameNumber]( const HeldMaterialPSORequest& held )
+                (void)VectorUtil::removeIf( _listHeld, [frameNumber]( const IMaterialPSODelayHook::HeldRequest& held )
                 { return held._releaseFrame <= frameNumber; } );
             }
 
         private:
-            vector<HeldMaterialPSORequest> _listHeld;
+            vector<IMaterialPSODelayHook::HeldRequest> _listHeld;
         };
 
         const IMaterialPSODelayHook::AutoRegister s_materialPSODelayAutoRegister{ &MaterialPSODelayQueue::create };

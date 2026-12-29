@@ -33,13 +33,6 @@ namespace sw
      */
     using DevFeatureAttachFunction = bool ( * )( DevFeatureCleanupList& cleanupList );
 
-    /** @brief 개발 기능 하나의 등록 줄입니다. 문자열은 등록한 이미지(기능 DLL)의 정적 저장소에 있습니다. */
-    struct DevFeatureRegistration
-    {
-        const utf8*              _pName;   ///< 기능 이름(대소문자 무시, 로그 · 감시 값에 나온다)
-        DevFeatureAttachFunction _pAttach; ///< 붙이기 함수
-    };
-
     /**
      * @class DevFeatureRegistrySubsystem
      * @brief 올라온 개발 기능의 목록과 붙은 기능마다의 해제 토큰 묶음입니다(프로세스 범위 — DevTools 의 모듈 서브시스템).
@@ -47,6 +40,13 @@ namespace sw
     class SW_DEV_TOOLS_API DevFeatureRegistrySubsystem final : public Subsystem
     {
     public:
+        /** @brief 개발 기능 하나의 등록 줄입니다. 문자열은 등록한 이미지(기능 DLL)의 정적 저장소에 있습니다. */
+        struct Registration
+        {
+            const utf8*              _pName;   ///< 기능 이름(대소문자 무시, 로그 · 감시 값에 나온다)
+            DevFeatureAttachFunction _pAttach; ///< 붙이기 함수
+        };
+
         SW_SUBSYSTEM_NAME( "DevFeatureRegistrySubsystem", MemoryTag::EngineMisc );
 
         DevFeatureRegistrySubsystem();
@@ -59,7 +59,7 @@ namespace sw
          * @brief 개발 기능을 올리고 그 등록을 소유하는 구독을 돌려줍니다. 엔진이 돌면 바로 붙인다. 구독이 풀리면 기능을 빼고, 붙어 있었으면 푼다.
          * @details 이름이 비었거나 같은 이름이 이미 있으면 알리고 빈 구독입니다. 구독은 잠금 밖에서 푼다(해제가 `_mutex` 를 잡고 맞추기를 부른다).
          */
-        [[nodiscard]] Subscription subscribeEntry( const DevFeatureRegistration* pRegistration ) SW_EXCLUDES_LOCK( _mutex );
+        [[nodiscard]] Subscription subscribeEntry( const Registration* pRegistration ) SW_EXCLUDES_LOCK( _mutex );
         /** @brief 엔진 서비스가 선 뒤(true) · 내리기 전(false)에 개발 도구 호스트가 부릅니다. true 면 올라온 기능을 붙이고, false 면 모두 풀되 등록은 둔다. */
         void setEngineRunning( bool bRunning );
 
@@ -76,7 +76,7 @@ namespace sw
         /** @brief 붙은 기능 하나입니다. 붙이기가 졌으면 묶음이 비어 있고 다시 붙이지 않는다(같은 등록으로 되풀이해 지지 않게). */
         struct Attached
         {
-            const DevFeatureRegistration*     _pRegistration;
+            const Registration*               _pRegistration;
             unique_ptr<DevFeatureCleanupList> _pCleanupList;
             uint8                             _bSucceeded : 1;
         };
@@ -84,7 +84,7 @@ namespace sw
         /** @brief 목록의 살아 있는 줄과 붙은 기능을 맞춥니다. 목록에 없는 기능은 풀고, 붙지 않은 줄은 붙인다(엔진이 돌지 않으면 풀기만 한다). */
         void reconcile();
         /** @brief `subscribeEntry` 의 구독 해제입니다. 잠금을 잡고 그 기능을 빼고, 뺐으면 잠금을 놓은 뒤 맞춘다(목록이 대체한 옛 줄이 돌아왔으면 옛 함수로 다시 붙는다). */
-        void releaseEntry( const DevFeatureRegistration* pRegistration ) SW_EXCLUDES_LOCK( _mutex );
+        void releaseEntry( const Registration* pRegistration ) SW_EXCLUDES_LOCK( _mutex );
 
     private:
         mutable mutex                  _mutex;
@@ -93,11 +93,11 @@ namespace sw
         /** @brief 엔진 서비스가 섰다(`_mutex` 아래에서 읽고 쓴다). 꺼진 동안의 등록은 적어만 두고, 내린 뒤 기능 DLL 이 떨어지며 부른 맞추기도 다시 붙이지 않는다. */
         uint8 _bEngineRunning : 1;
         /** @brief 이름 필수, 대소문자 무시. 해제가 맞추기로 위 멤버를 모두 쓰므로 맨 끝에 두어 먼저 닫는다. */
-        RegistrationList<const DevFeatureRegistration> _registration SW_GUARDED_BY( _mutex );
+        RegistrationList<const Registration> _registration SW_GUARDED_BY( _mutex );
     };
 
     /** @brief `SW_DEV_FEATURE` 이 두는 정적 등록자입니다. 기능 DLL 을 올릴 때 붙고 내리기 전에 떨어진다(`ModuleEntryAutoRegister`). */
-    using DevFeatureAutoRegister = ModuleEntryAutoRegister<DevFeatureRegistrySubsystem, const DevFeatureRegistration*>;
+    using DevFeatureAutoRegister = ModuleEntryAutoRegister<DevFeatureRegistrySubsystem, const DevFeatureRegistrySubsystem::Registration*>;
 } // namespace sw
 
 /**
@@ -105,4 +105,4 @@ namespace sw
  * @param name    기능 이름(식별자). 글로 바꿔 등록 이름으로 쓰고 변수 이름에도 붙인다
  * @param pAttach `bool( DevFeatureCleanupList& )` 붙이기 함수
  */
-#define SW_DEV_FEATURE( name, pAttach ) SW_STATIC_REGISTRATION( devFeature, ::sw::DevFeatureRegistration, ::sw::DevFeatureAutoRegister, name, #name, pAttach )
+#define SW_DEV_FEATURE( name, pAttach ) SW_STATIC_REGISTRATION( devFeature, ::sw::DevFeatureRegistrySubsystem::Registration, ::sw::DevFeatureAutoRegister, name, #name, pAttach )

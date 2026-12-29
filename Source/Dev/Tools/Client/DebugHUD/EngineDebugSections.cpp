@@ -196,7 +196,7 @@ namespace sw
                     writer.addLine( "scene", "none" );
                     return;
                 }
-                const DebugSceneObjectCount& count = DebugSceneStatLines::countObjects( writer.getSceneIterationKey(), *pManager );
+                const DebugSceneStatLines::ObjectCount& count = DebugSceneStatLines::countObjects( writer.getSceneIterationKey(), *pManager );
                 writer.addLineFormat( "objects", "%#", count._objectCount );
                 writer.addLineFormat( "components", "%#", count._componentCount );
                 writer.addLineFormat( "dirty transform roots", "%#", static_cast<uint32>( pManager->getTransformHierarchy().getDirtyRootCount() ) );
@@ -322,11 +322,11 @@ namespace sw
             static void writeOverlay( DebugHUDSectionWriter& writer )
             {
                 // 게임이 쓴 디버그 값(`DebugOverlaySubsystem`)이다. 에디터 게임 뷰의 줄과 같은 것이다.
-                vector<DebugOverlayRow> listRow;
+                vector<DebugOverlaySubsystem::Row> listRow;
                 engine::EngineScopeUtil::getSubsystem<DebugOverlaySubsystem>().collectRows( listRow );
                 if ( listRow.empty() )
                     writer.addLine( "values", "none" );
-                for ( const DebugOverlayRow& row : listRow )
+                for ( const DebugOverlaySubsystem::Row& row : listRow )
                 {
                     writer.addLine( row._key, row._value );
                 }
@@ -362,12 +362,12 @@ namespace sw
                     writer.addLine( "navigation", "no active scene" );
                     return;
                 }
-                const SceneNavigationSubsystem& navigation = pManager->getSubsystem<SceneNavigationSubsystem>();
-                vector<NavStreamStats>          listStats;
+                const SceneNavigationSubsystem&                  navigation = pManager->getSubsystem<SceneNavigationSubsystem>();
+                vector<SceneNavigationSubsystem::NavStreamStats> listStats;
                 navigation.collectStreamStats( listStats );
                 if ( listStats.empty() )
                     writer.addLine( "navmesh", "none prepared" );
-                for ( const NavStreamStats& stats : listStats )
+                for ( const SceneNavigationSubsystem::NavStreamStats& stats : listStats )
                 {
                     const string_view                      name = stats._agentType.empty() ? string_view( "default" ) : string_view( stats._agentType.c_str() );
                     fixed_string<constant::buffer::kMax64> label;

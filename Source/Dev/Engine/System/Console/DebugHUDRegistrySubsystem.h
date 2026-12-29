@@ -40,15 +40,6 @@ namespace sw
         Warning,
     };
 
-    /** @brief HUD 섹션 한 줄입니다(이름 · 값 · 값의 색 갈래). */
-    struct DebugHUDLine
-    {
-        string            _label;
-        string            _value;
-        DebugHUDLineStyle _style{ DebugHUDLineStyle::Neutral };
-        GameObjectHandle  _object{}; ///< 줄이 가리키는 오브젝트(목록에서 눌러 대상으로 지정한다, 없으면 무효)
-    };
-
     /**
      * @class DebugHUDSectionWriter
      * @brief 섹션 본문이 줄과 그래프를 적는 곳입니다. HUD 가 갱신할 때마다(켜진 섹션만) 비우고 본문에 넘깁니다.
@@ -57,6 +48,15 @@ namespace sw
     class SW_DEV_ENGINE_API DebugHUDSectionWriter
     {
     public:
+        /** @brief HUD 섹션 한 줄입니다(이름 · 값 · 값의 색 갈래). */
+        struct Line
+        {
+            string            _label;
+            string            _value;
+            DebugHUDLineStyle _style{ DebugHUDLineStyle::Neutral };
+            GameObjectHandle  _object{}; ///< 줄이 가리키는 오브젝트(목록에서 눌러 대상으로 지정한다, 없으면 무효)
+        };
+
         /** @brief HUD 틀(레지스트리 · HUD · 에디터 HUD 뷰 · 테스트)만 만든다 — 열쇠를 받아 섹션 본문에 넘긴다(`getSceneIterationKey`). */
         explicit DebugHUDSectionWriter( const SceneIterationKey& key );
 
@@ -96,7 +96,7 @@ namespace sw
         void addGraph( const float32* pValue, uint32 count, float32 maxValue );
 
         /** @brief 이번 갱신에 적힌 줄입니다(`getLineCount` 개만 유효). */
-        const DebugHUDLine&    getLineAt( uint32 index ) const { return _listLine[index]; }
+        const Line&            getLineAt( uint32 index ) const { return _listLine[index]; }
         uint32                 getLineCount() const { return _lineCount; }
         bool                   hasGraph() const { return _listGraph.empty() == false; }
         const vector<float32>& getGraph() const { return _listGraph; }
@@ -115,13 +115,13 @@ namespace sw
         void storeLine( string_view label, string_view value, DebugHUDLineStyle style );
 
     private:
-        vector<DebugHUDLine> _listLine;
-        vector<float32>      _listGraph;
-        float32              _graphMax;
-        uint32               _lineCount;
-        uint32               _lineLimit;        ///< 이 수 이상의 줄은 남은 수로만 센다(`setRemainingLineLimit`)
-        uint32               _skippedLineCount; ///< 상한을 넘어 적지 않은 줄 수
-        uint8                _bShowAllLines;    ///< 상한을 보지 않는다(`showAllLines`)
+        vector<Line>    _listLine;
+        vector<float32> _listGraph;
+        float32         _graphMax;
+        uint32          _lineCount;
+        uint32          _lineLimit;        ///< 이 수 이상의 줄은 남은 수로만 센다(`setRemainingLineLimit`)
+        uint32          _skippedLineCount; ///< 상한을 넘어 적지 않은 줄 수
+        uint8           _bShowAllLines;    ///< 상한을 보지 않는다(`showAllLines`)
     };
 
     /** @brief 섹션 본문입니다 — 이미 있는 서비스에서 읽기만 하고 @p writer 에 적습니다(새 수집을 프레임에 더하지 않는다). 게임 스레드에서 부릅니다. */

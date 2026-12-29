@@ -53,32 +53,32 @@ namespace sw::editor
             static constexpr int32 kStrandGroomOrder = 1850;
 
             /** @brief 스프라이트 시트로 쓰는 이미지 규칙들입니다 — 텍스처가 먼저 가져가고(`Fallback`), 스프라이트 클립 패널이 시트로 열 때만 이 종류로 본다. 텍스처의 원본(HDR 빼고)과 임포트한 텍스처다. */
-            static EditorAssetMatchRule makeSheetSourceRule()
+            static EditorAssetTypeRegistration::MatchRule makeSheetSourceRule()
             {
-                EditorAssetMatchRule rule = EditorAssetMatchRule::importSource( TextureImporter::kImportFolder, EditorAssetMatchPriority::Fallback );
-                rule._pfnAcceptPath       = &isSheetSource;
+                EditorAssetTypeRegistration::MatchRule rule = EditorAssetTypeRegistration::MatchRule::importSource( TextureImporter::kImportFolder, EditorAssetMatchPriority::Fallback );
+                rule._pfnAcceptPath                         = &isSheetSource;
                 return rule;
             }
-            static EditorAssetMatchRule makeSheetTextureRule()
+            static EditorAssetTypeRegistration::MatchRule makeSheetTextureRule()
             {
-                EditorAssetMatchRule rule = EditorAssetMatchRule::engineType( Texture2D::kAssetType );
-                rule._priority            = EditorAssetMatchPriority::Fallback;
+                EditorAssetTypeRegistration::MatchRule rule = EditorAssetTypeRegistration::MatchRule::engineType( Texture2D::kAssetType );
+                rule._priority                              = EditorAssetMatchPriority::Fallback;
                 return rule;
             }
 
             /** @brief 머리카락 곡선 원본(`.abc`) 규칙입니다. 임포트하는 것이 리로드다. */
-            static EditorAssetMatchRule makeRawGroomRule()
+            static EditorAssetTypeRegistration::MatchRule makeRawGroomRule()
             {
-                EditorAssetMatchRule rule = EditorAssetMatchRule::importSource( StrandGroomImporter::kImportFolder, EditorAssetMatchPriority::Path, { nullptr, nullptr, &StrandGroomImporter::importChangedSources } );
-                rule._pfnAcceptPath       = &StrandGroomImporter::isRawGroomPath;
+                EditorAssetTypeRegistration::MatchRule rule = EditorAssetTypeRegistration::MatchRule::importSource( StrandGroomImporter::kImportFolder, EditorAssetMatchPriority::Path, { nullptr, nullptr, &StrandGroomImporter::importChangedSources } );
+                rule._pfnAcceptPath                         = &StrandGroomImporter::isRawGroomPath;
                 return rule;
             }
 
             /** @brief 높이장 원본 규칙입니다. 같은 `.png` 라도 텍스처 원본이 아니고 임포트하는 것이 리로드다. 원본 id `raw/<x>/heightfields/` 아래에서 임포트 결과 경로가 나오는 원본만 높이장이다(`HeightfieldImporter::isRawHeightfieldPath`). */
-            static EditorAssetMatchRule makeRawHeightfieldRule()
+            static EditorAssetTypeRegistration::MatchRule makeRawHeightfieldRule()
             {
-                EditorAssetMatchRule rule = EditorAssetMatchRule::importSource( HeightfieldImporter::kImportFolder, EditorAssetMatchPriority::Path, { nullptr, nullptr, &HeightfieldImporter::importChangedSources } );
-                rule._pfnAcceptPath       = &HeightfieldImporter::isRawHeightfieldPath;
+                EditorAssetTypeRegistration::MatchRule rule = EditorAssetTypeRegistration::MatchRule::importSource( HeightfieldImporter::kImportFolder, EditorAssetMatchPriority::Path, { nullptr, nullptr, &HeightfieldImporter::importChangedSources } );
+                rule._pfnAcceptPath                         = &HeightfieldImporter::isRawHeightfieldPath;
                 return rule;
             }
         };
@@ -86,31 +86,31 @@ namespace sw::editor
         /** @brief 시트 그림을 쓰는 종류(스프라이트 클립 · 스프라이트 라이브러리 · 타일 세트) — 썸네일은 그 에셋이 적은 텍스처다. 아직 없으면 종류 아이콘으로 넘어간다. */
         const EditorThumbnailActions s_sheetActions{ nullptr, EditorThumbnailImage::ColorTexture };
 
-        const EditorAssetMatchRule kArrAnimationGraphRule[] = { EditorAssetMatchRule::engineType( AnimationGraphAsset::kAssetType ) };
-        const EditorAssetMatchRule kArrDialogueGraphRule[]  = { EditorAssetMatchRule::engineType( DialogueGraphAsset::kAssetType ) };
-        const EditorAssetMatchRule kArrSpriteClipRule[]     = {
-            EditorAssetMatchRule::engineType( SpriteClipAsset::kAssetType, AssetReloadRoute::sharedCache( SpriteClipAsset::kAssetType ) ),
+        const EditorAssetTypeRegistration::MatchRule kArrAnimationGraphRule[] = { EditorAssetTypeRegistration::MatchRule::engineType( AnimationGraphAsset::kAssetType ) };
+        const EditorAssetTypeRegistration::MatchRule kArrDialogueGraphRule[]  = { EditorAssetTypeRegistration::MatchRule::engineType( DialogueGraphAsset::kAssetType ) };
+        const EditorAssetTypeRegistration::MatchRule kArrSpriteClipRule[]     = {
+            EditorAssetTypeRegistration::MatchRule::engineType( SpriteClipAsset::kAssetType, AssetReloadRoute::sharedCache( SpriteClipAsset::kAssetType ) ),
             BuiltinAssetTypeActionsInternal::makeSheetSourceRule(),
             BuiltinAssetTypeActionsInternal::makeSheetTextureRule(),
         };
-        const EditorAssetMatchRule kArrTileMapRule[]       = { EditorAssetMatchRule::engineType( TileMapData::kAssetType ) };
-        const EditorAssetMatchRule kArrTileSetRule[]       = { EditorAssetMatchRule::engineType( TileSetAsset::kAssetType, AssetReloadRoute::sharedCache( TileSetAsset::kAssetType ) ) };
-        const EditorAssetMatchRule kArrSequenceRule[]      = { EditorAssetMatchRule::engineType( SequenceAsset::kAssetType ) };
-        const EditorAssetMatchRule kArrSkeletonRule[]      = { EditorAssetMatchRule::engineType( Skeleton::kAssetType, AssetReloadRoute::sharedCache( Skeleton::kAssetType, AssetReferenceUse::InlinedAtLoad ) ) };
-        const EditorAssetMatchRule kArrAnimationClipRule[] = { EditorAssetMatchRule::engineType( AnimationClip::kAssetType, AssetReloadRoute::sharedCache( AnimationClip::kAssetType ) ) };
+        const EditorAssetTypeRegistration::MatchRule kArrTileMapRule[]       = { EditorAssetTypeRegistration::MatchRule::engineType( TileMapData::kAssetType ) };
+        const EditorAssetTypeRegistration::MatchRule kArrTileSetRule[]       = { EditorAssetTypeRegistration::MatchRule::engineType( TileSetAsset::kAssetType, AssetReloadRoute::sharedCache( TileSetAsset::kAssetType ) ) };
+        const EditorAssetTypeRegistration::MatchRule kArrSequenceRule[]      = { EditorAssetTypeRegistration::MatchRule::engineType( SequenceAsset::kAssetType ) };
+        const EditorAssetTypeRegistration::MatchRule kArrSkeletonRule[]      = { EditorAssetTypeRegistration::MatchRule::engineType( Skeleton::kAssetType, AssetReloadRoute::sharedCache( Skeleton::kAssetType, AssetReferenceUse::InlinedAtLoad ) ) };
+        const EditorAssetTypeRegistration::MatchRule kArrAnimationClipRule[] = { EditorAssetTypeRegistration::MatchRule::engineType( AnimationClip::kAssetType, AssetReloadRoute::sharedCache( AnimationClip::kAssetType ) ) };
         // 바탕(`_base`)을 읽을 때 펼치므로 바탕이 바뀌면 자식도 다시 읽는다.
-        const EditorAssetMatchRule kArrAnimationSetRule[]  = { EditorAssetMatchRule::engineType( AnimationSet::kAssetType, AssetReloadRoute::sharedCache( AnimationSet::kAssetType, AssetReferenceUse::InlinedAtLoad ) ) };
-        const EditorAssetMatchRule kArrRigRule[]           = { EditorAssetMatchRule::engineType( RigAsset::kAssetType, AssetReloadRoute::sharedCache( RigAsset::kAssetType, AssetReferenceUse::InlinedAtLoad ) ) };
-        const EditorAssetMatchRule kArrSpriteLibraryRule[] = { EditorAssetMatchRule::engineType( SpriteLibrary::kAssetType, AssetReloadRoute::sharedCache( SpriteLibrary::kAssetType, AssetReferenceUse::InlinedAtLoad ) ) };
+        const EditorAssetTypeRegistration::MatchRule kArrAnimationSetRule[]  = { EditorAssetTypeRegistration::MatchRule::engineType( AnimationSet::kAssetType, AssetReloadRoute::sharedCache( AnimationSet::kAssetType, AssetReferenceUse::InlinedAtLoad ) ) };
+        const EditorAssetTypeRegistration::MatchRule kArrRigRule[]           = { EditorAssetTypeRegistration::MatchRule::engineType( RigAsset::kAssetType, AssetReloadRoute::sharedCache( RigAsset::kAssetType, AssetReferenceUse::InlinedAtLoad ) ) };
+        const EditorAssetTypeRegistration::MatchRule kArrSpriteLibraryRule[] = { EditorAssetTypeRegistration::MatchRule::engineType( SpriteLibrary::kAssetType, AssetReloadRoute::sharedCache( SpriteLibrary::kAssetType, AssetReferenceUse::InlinedAtLoad ) ) };
 
-        const EditorAssetMatchRule kArrStrandGroomRule[] = { BuiltinAssetTypeActionsInternal::makeRawGroomRule(),
-                                                             EditorAssetMatchRule::engineType( StrandGroomAsset::kAssetType, AssetReloadRoute::sharedCache( StrandGroomAsset::kAssetType ) ) };
-        const EditorAssetMatchRule kArrHeightfieldRule[] = { BuiltinAssetTypeActionsInternal::makeRawHeightfieldRule(), EditorAssetMatchRule::engineType( HeightfieldAsset::kAssetType ) };
+        const EditorAssetTypeRegistration::MatchRule kArrStrandGroomRule[] = { BuiltinAssetTypeActionsInternal::makeRawGroomRule(),
+                                                                               EditorAssetTypeRegistration::MatchRule::engineType( StrandGroomAsset::kAssetType, AssetReloadRoute::sharedCache( StrandGroomAsset::kAssetType ) ) };
+        const EditorAssetTypeRegistration::MatchRule kArrHeightfieldRule[] = { BuiltinAssetTypeActionsInternal::makeRawHeightfieldRule(), EditorAssetTypeRegistration::MatchRule::engineType( HeightfieldAsset::kAssetType ) };
         /** @brief 지형이 읽을 때만 읽는다 — 엔진 캐시가 없어 핫 리로드 대상이 아니다(`TerrainComponent::reloadTerrain`). 지형 브러시가 칠해 저장한다. */
-        const EditorAssetMatchRule kArrLayerWeightsRule[] = { EditorAssetMatchRule::engineType( LayerWeightsAsset::kAssetType ) };
-        const EditorAssetMatchRule kArrFractureRule[]     = { EditorAssetMatchRule::engineType( FractureAsset::kAssetType, AssetReloadRoute::sharedCache( FractureAsset::kAssetType ) ) };
+        const EditorAssetTypeRegistration::MatchRule kArrLayerWeightsRule[] = { EditorAssetTypeRegistration::MatchRule::engineType( LayerWeightsAsset::kAssetType ) };
+        const EditorAssetTypeRegistration::MatchRule kArrFractureRule[]     = { EditorAssetTypeRegistration::MatchRule::engineType( FractureAsset::kAssetType, AssetReloadRoute::sharedCache( FractureAsset::kAssetType ) ) };
         /** @brief UI 문서다. 그 문서로 연 화면을 다시 만든다(`UISubsystem`). */
-        const EditorAssetMatchRule kArrUIDocumentRule[] = { EditorAssetMatchRule::engineType( UIDocumentAsset::kAssetType, { AssetReloadRoute::kAnyCacheHoldingPath } ) };
+        const EditorAssetTypeRegistration::MatchRule kArrUIDocumentRule[] = { EditorAssetTypeRegistration::MatchRule::engineType( UIDocumentAsset::kAssetType, { AssetReloadRoute::kAnyCacheHoldingPath } ) };
 
         /**
          * @brief 카탈로그 데이터와 전용 종류가 없는 데이터 문서입니다.
@@ -120,21 +120,21 @@ namespace sw::editor
          *          부모를 펼쳐 넣으므로 부모가 바뀌면 연쇄한다(`AssetReloadCascade`). 부모만 고쳐도 감시가 알려야 하므로 캐시에 없는 파일도 감시 대상이다.
          *          JSON 은 상속이 없고(`DataInheritance.md`) 다시 읽는 캐시도 없어 감시하지 않는다.
          */
-        const EditorAssetMatchRule kArrDataRule[] = {
-            EditorAssetMatchRule::suffixes( EditorAssetMatchMode::EndsWith, BuiltinAssetTypeActionsInternal::kArrThemeTokenSuffix, SW_COUNT_OF( BuiltinAssetTypeActionsInternal::kArrThemeTokenSuffix ),
-                                            EditorAssetMatchPriority::Suffix, { nullptr, &EditorThemeSubsystem::importChangedTokenFile } ),
-            EditorAssetMatchRule::engineType( SourceStringTable::kAssetType, { "StringTable" } ),
-            EditorAssetMatchRule::engineType( TranslationTable::kAssetType, { "StringTable" } ),
-            EditorAssetMatchRule::engineType( LocalizationProject::kAssetType, { "StringTable" } ),
-            EditorAssetMatchRule::engineType( UIStyleSheetAsset::kAssetType, { AssetReloadRoute::kAnyCacheHoldingPath } ),
-            EditorAssetMatchRule::suffixes( EditorAssetMatchMode::EndsWith, BuiltinAssetTypeActionsInternal::kArrModuleDataSuffix, SW_COUNT_OF( BuiltinAssetTypeActionsInternal::kArrModuleDataSuffix ),
-                                            EditorAssetMatchPriority::Suffix, { AssetReloadRoute::kAnyCacheHoldingPath, nullptr, nullptr, AssetReferenceUse::InlinedAtLoad } ),
-            EditorAssetMatchRule::engineType( AudioMixerDef::kAssetType, { AssetReloadRoute::kAnyCacheHoldingPath } ),
-            EditorAssetMatchRule::engineType( AudioEventLibrary::kAssetType, { AssetReloadRoute::kAnyCacheHoldingPath } ),
-            EditorAssetMatchRule::suffixes( EditorAssetMatchMode::Extension, EditorContentScan::kArrDataXMLExtension, SW_COUNT_OF( EditorContentScan::kArrDataXMLExtension ),
-                                            EditorAssetMatchPriority::Catchall, { AssetReloadRoute::kAnyCacheHoldingPath, nullptr, nullptr, AssetReferenceUse::InlinedAtLoad } ),
-            EditorAssetMatchRule::suffixes( EditorAssetMatchMode::Extension, EditorContentScan::kArrDataJSONExtension, SW_COUNT_OF( EditorContentScan::kArrDataJSONExtension ),
-                                            EditorAssetMatchPriority::Catchall ),
+        const EditorAssetTypeRegistration::MatchRule kArrDataRule[] = {
+            EditorAssetTypeRegistration::MatchRule::suffixes( EditorAssetMatchMode::EndsWith, BuiltinAssetTypeActionsInternal::kArrThemeTokenSuffix, SW_COUNT_OF( BuiltinAssetTypeActionsInternal::kArrThemeTokenSuffix ),
+                                                              EditorAssetMatchPriority::Suffix, { nullptr, &EditorThemeSubsystem::importChangedTokenFile } ),
+            EditorAssetTypeRegistration::MatchRule::engineType( SourceStringTable::kAssetType, { "StringTable" } ),
+            EditorAssetTypeRegistration::MatchRule::engineType( TranslationTable::kAssetType, { "StringTable" } ),
+            EditorAssetTypeRegistration::MatchRule::engineType( LocalizationProject::kAssetType, { "StringTable" } ),
+            EditorAssetTypeRegistration::MatchRule::engineType( UIStyleSheetAsset::kAssetType, { AssetReloadRoute::kAnyCacheHoldingPath } ),
+            EditorAssetTypeRegistration::MatchRule::suffixes( EditorAssetMatchMode::EndsWith, BuiltinAssetTypeActionsInternal::kArrModuleDataSuffix, SW_COUNT_OF( BuiltinAssetTypeActionsInternal::kArrModuleDataSuffix ),
+                                                              EditorAssetMatchPriority::Suffix, { AssetReloadRoute::kAnyCacheHoldingPath, nullptr, nullptr, AssetReferenceUse::InlinedAtLoad } ),
+            EditorAssetTypeRegistration::MatchRule::engineType( AudioMixerDef::kAssetType, { AssetReloadRoute::kAnyCacheHoldingPath } ),
+            EditorAssetTypeRegistration::MatchRule::engineType( AudioEventLibrary::kAssetType, { AssetReloadRoute::kAnyCacheHoldingPath } ),
+            EditorAssetTypeRegistration::MatchRule::suffixes( EditorAssetMatchMode::Extension, EditorContentScan::kArrDataXMLExtension, SW_COUNT_OF( EditorContentScan::kArrDataXMLExtension ),
+                                                              EditorAssetMatchPriority::Catchall, { AssetReloadRoute::kAnyCacheHoldingPath, nullptr, nullptr, AssetReferenceUse::InlinedAtLoad } ),
+            EditorAssetTypeRegistration::MatchRule::suffixes( EditorAssetMatchMode::Extension, EditorContentScan::kArrDataJSONExtension, SW_COUNT_OF( EditorContentScan::kArrDataJSONExtension ),
+                                                              EditorAssetMatchPriority::Catchall ),
         };
     } // namespace
 

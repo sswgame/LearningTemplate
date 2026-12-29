@@ -715,10 +715,10 @@ namespace sw::editor
         };
         if ( const ScopedEditorChild childScope = EditorWidgets::beginChild( "##graphMinimap", EditorSize{ EditorWidth::measured( width ), EditorHeight::measured( height ) }, ImGuiChildFlags_Borders, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoSavedSettings ) )
         {
-            const float2                inset{ ImGui::GetStyle().WindowPadding.x, ImGui::GetStyle().WindowPadding.y };
-            const float2                inner{ width - inset._x * 2.0f, height - inset._y * 2.0f };
-            const float2                innerMin{ mapMin.x + inset._x, mapMin.y + inset._y };
-            EditorGraphMinimapTransform transform{};
+            const float2                                inset{ ImGui::GetStyle().WindowPadding.x, ImGui::GetStyle().WindowPadding.y };
+            const float2                                inner{ width - inset._x * 2.0f, height - inset._y * 2.0f };
+            const float2                                innerMin{ mapMin.x + inset._x, mapMin.y + inset._y };
+            EditorNodeGraphRules::GraphMinimapTransform transform{};
             if ( EditorNodeGraphRules::fitMinimap( _listMinimapRect, _viewMin, _viewMax, inner, transform ) )
             {
                 ImDrawList*           pDrawList = ImGui::GetWindowDrawList();
@@ -845,14 +845,14 @@ namespace sw::editor
         // 캔버스 안의 마우스 위치는 캔버스 좌표다 — 화면 좌표로 놓을 자리를 열려고 멈추기(Suspend) 전에 잡는다(`drawAddNodePopup` 과 같다).
         const ImVec2 canvasMouse = ImGui::GetMousePos();
         ed::Suspend();
-        const ImVec2         windowMin = ImGui::GetWindowPos();
-        EditorDropTargetDesc desc{ EditorPayloadTypeSet{ EditorPayloadType::Asset } };
+        const ImVec2                   windowMin = ImGui::GetWindowPos();
+        EditorInputGUI::DropTargetDesc desc{ EditorPayloadTypeSet{ EditorPayloadType::Asset } };
         desc._phase   = EditorDropPhase::Hover;
         desc._pRectID = "##graphAssetDrop";
         desc._rectMin = float2{ windowMin.x, windowMin.y };
         desc._rectMax = float2{ windowMin.x + ImGui::GetWindowSize().x, windowMin.y + ImGui::GetWindowSize().y };
-        EditorDropResult drop{};
-        const bool       bOver = EditorInputGUI::acceptDrop( desc, drop );
+        EditorInputGUI::DropResult drop{};
+        const bool                 bOver = EditorInputGUI::acceptDrop( desc, drop );
         ed::Resume();
         if ( bOver == false || drop._bDelivered == false )
             return false;
@@ -993,14 +993,14 @@ namespace sw::editor
     // 복사 버퍼 — `EditorWidgetStateSubsystem` 이 든다
     void EditorNodeGraph::storeClipboard( string_view type, string text )
     {
-        EditorGraphClipboard& clipboard = EditorSubsystem::getInEditorScope<EditorWidgetStateSubsystem>().getGraphClipboard();
-        clipboard._type                 = string{ type };
-        clipboard._text                 = std::move( text );
+        EditorWidgetStateSubsystem::GraphClipboard& clipboard = EditorSubsystem::getInEditorScope<EditorWidgetStateSubsystem>().getGraphClipboard();
+        clipboard._type                                       = string{ type };
+        clipboard._text                                       = std::move( text );
     }
 
     bool EditorNodeGraph::tryGetClipboard( string_view type, string& outText )
     {
-        const EditorGraphClipboard& clipboard = EditorSubsystem::getInEditorScope<EditorWidgetStateSubsystem>().getGraphClipboard();
+        const EditorWidgetStateSubsystem::GraphClipboard& clipboard = EditorSubsystem::getInEditorScope<EditorWidgetStateSubsystem>().getGraphClipboard();
         if ( clipboard._text.empty() || string_view{ clipboard._type } != type )
             return false;
         outText = clipboard._text;

@@ -24,7 +24,7 @@ namespace sw::editor
 
     IComponentInspector* ComponentInspectorSubsystem::find( string_view typeName ) const
     {
-        const ComponentInspectorEntry* pEntry = VectorUtil::findBy<&ComponentInspectorEntry::_typeName>( _listEntry, hashed_string( typeName ) );
+        const Entry* pEntry = VectorUtil::findBy<&Entry::_typeName>( _listEntry, hashed_string( typeName ) );
         return pEntry != nullptr ? pEntry->_pInstance.get() : nullptr;
     }
 
@@ -45,9 +45,9 @@ namespace sw::editor
             if ( pInspector == nullptr )
                 continue;
             inspectorSet._listInspector.push_back( pInspector );
-            for ( const PropertyInfo& prop : pType->getProperties( TypeScope::Own ) )
+            for ( const PropertyInfo& prop : pType->getProperties( TypeInfo::Scope::Own ) )
             {
-                if ( prop._metadata->getEditor()._inspector == InspectorMode::Custom )
+                if ( prop._metadata->getEditor()._inspector == PropertyEditorMetadata::InspectorMode::Custom )
                     inspectorSet._listDrawnProperty.push_back( prop._name );
             }
         }
@@ -77,13 +77,13 @@ namespace sw::editor
         resetTypeCache( _cacheTypeGeneration ); // 아래에서 확장을 지우고 만든다
 
         // 1) 등록 목록에서 사라진 줄의 확장을 지운다
-        VectorUtil::removeIf( _listEntry, []( const ComponentInspectorEntry& entry )
+        VectorUtil::removeIf( _listEntry, []( const Entry& entry )
         { return InspectorRegistry::find( entry._pRegistration->_pID ) != entry._pRegistration; } );
         // 2) 새 줄은 만든다 — 같은 타입의 확장이 이미 있으면 거절하고 알린다
         for ( uint32 index = 0; index < InspectorRegistry::getCount(); ++index )
         {
             const EditorInspectorRegistration& registration = InspectorRegistry::getAt( index );
-            if ( VectorUtil::findBy<&ComponentInspectorEntry::_pRegistration>( _listEntry, &registration ) != nullptr )
+            if ( VectorUtil::findBy<&Entry::_pRegistration>( _listEntry, &registration ) != nullptr )
                 continue;
             const utf8* pTypeName = registration._pGetComponentType()->_name.c_str();
             if ( find( pTypeName ) != nullptr )
@@ -92,7 +92,7 @@ namespace sw::editor
                 RegistrationUtil::reportRejected( RegistrationResult::DuplicateName, "Component inspector", pTypeName, nullptr, DuplicateNamePolicy::Reject );
                 continue;
             }
-            ComponentInspectorEntry entry{};
+            Entry entry{};
             entry._typeName      = hashed_string( pTypeName );
             entry._pInstance     = registration._pCreate();
             entry._pRegistration = &registration;

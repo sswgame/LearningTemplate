@@ -31,14 +31,6 @@ namespace sw::editor
 {
     class UndoAssetRef;
 
-    /** @brief 임포트 설정 한 줄입니다 — 칸 이름(규칙 파일 · 서술과 같은 키), 해석한 값 글, 서술 예외인지. */
-    struct InspectorImportRow
-    {
-        string _key;            ///< 규칙 파일 키("generateMips" · "animationCodec")
-        string _valueText;      ///< 해석한 값(예외면 서술의 JSON 값 글, 아니면 규칙 값의 표시 글)
-        uint8  _bOverride{ 0 }; ///< 서술의 예외가 정한 값이다
-    };
-
     /**
      * @class InspectorImportEditModel
      * @brief 고른 원본 하나의 임포트 설정입니다. 인스펙터 패널이 하나 들고 프레임마다 `refresh` 한다 — 에셋 · 서술 글이 그대로면 다시 읽지 않는다.
@@ -46,15 +38,23 @@ namespace sw::editor
     class SW_EDITOR_API InspectorImportEditModel
     {
     public:
+        /** @brief 임포트 설정 한 줄입니다 — 칸 이름(규칙 파일 · 서술과 같은 키), 해석한 값 글, 서술 예외인지. */
+        struct Row
+        {
+            string _key;            ///< 규칙 파일 키("generateMips" · "animationCodec")
+            string _valueText;      ///< 해석한 값(예외면 서술의 JSON 값 글, 아니면 규칙 값의 표시 글)
+            uint8  _bOverride{ 0 }; ///< 서술의 예외가 정한 값이다
+        };
+
         /**
          * @brief 에셋 id @p assetID 가 서술을 가진 모델(`raw/<x>/models/`) · 텍스처(`raw/<x>/textures/`) 원본이면 설정을 모읍니다. 아니면 false 이고 비웁니다.
          * @details 같은 에셋이고 서술 글이 같으면 다시 해석하지 않는다(설정 파일은 에셋을 바꿀 때 다시 읽는다).
          */
-        bool                              refresh( string_view assetID );
-        const string&                     getAssetID() const { return _assetID; }
-        const string&                     getRuleName() const { return _ruleName; } ///< 맞은 폴더 규칙 이름. 비면 기본값(맞는 규칙 없음)
-        const string&                     getError() const { return _error; }       ///< 해석 · 쓰기 오류(영어 한 문장). 비면 없음
-        const vector<InspectorImportRow>& getRows() const { return _listRow; }
+        bool               refresh( string_view assetID );
+        const string&      getAssetID() const { return _assetID; }
+        const string&      getRuleName() const { return _ruleName; } ///< 맞은 폴더 규칙 이름. 비면 기본값(맞는 규칙 없음)
+        const string&      getError() const { return _error; }       ///< 해석 · 쓰기 오류(영어 한 문장). 비면 없음
+        const vector<Row>& getRows() const { return _listRow; }
 
         /**
          * @brief 칸 @p key 의 예외를 글 @p valueText(`false` · `raw` · `0.5`)로 씁니다. JSON 값이 아닌 글은 문자열로 봅니다. 해석이 지면 쓰지 않고 `getError` 에 이유를 두고 false 입니다.
@@ -100,7 +100,7 @@ namespace sw::editor
         string                     _metaText{}; ///< 마지막으로 해석한 서술 글(같으면 다시 해석하지 않는다)
         string                     _ruleName{};
         string                     _error{};
-        vector<InspectorImportRow> _listRow{};
+        vector<Row>                _listRow{};
         vector<ModelMaterialSlot>  _listMaterialSlot{};
         optional<EditorImportType> _type{ nullopt };
         uint64                     _seenContentSerial{ 0 }; ///< `_metaText` 를 읽을 때의 `AssetHotReloadSubsystem::getContentChangeSerial`. 같으면 디스크를 다시 읽지 않는다

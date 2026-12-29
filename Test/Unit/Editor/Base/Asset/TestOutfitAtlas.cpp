@@ -13,9 +13,9 @@ using namespace sw;
 
 namespace
 {
-    OutfitAtlasSource makeSource( const utf8* pPart, uint32 width, uint32 height )
+    OutfitAtlasLayout::Source makeSource( const utf8* pPart, uint32 width, uint32 height )
     {
-        OutfitAtlasSource source;
+        OutfitAtlasLayout::Source source;
         source._part   = hashed_string( pPart );
         source._width  = width;
         source._height = height;
@@ -42,7 +42,7 @@ namespace
  */
 SW_TEST_CASE( OutfitAtlasTest, PackPlacesEveryTextureWithoutOverlap )
 {
-    const OutfitAtlasSource arrSource[] = {
+    const OutfitAtlasLayout::Source arrSource[] = {
         makeSource( "Torso", 64, 96 ),
         makeSource( "Legs", 64, 80 ),
         makeSource( "Cape", 128, 48 ),
@@ -83,13 +83,13 @@ SW_TEST_CASE( OutfitAtlasTest, PackRefusesWhatDoesNotFit )
     const auto getMessageOf = []( const expected<void>& result )
     { return result.has_value() ? string{} : string( result.error().message() ); };
     vector<OutfitAtlasRect> listRect;
-    const OutfitAtlasSource arrTooBig[] = { makeSource( "A", 100, 100 ), makeSource( "B", 100, 100 ) };
+    const OutfitAtlasLayout::Source arrTooBig[] = { makeSource( "A", 100, 100 ), makeSource( "B", 100, 100 ) };
     SW_EXPECT_TRUE( getMessageOf( OutfitAtlasLayout::pack( arrTooBig, 128, 0, listRect ) ).find( "does not fit" ) != string::npos );
-    const OutfitAtlasSource arrWide[] = { makeSource( "Wide", 300, 10 ) };
+    const OutfitAtlasLayout::Source arrWide[] = { makeSource( "Wide", 300, 10 ) };
     SW_EXPECT_FALSE( OutfitAtlasLayout::pack( arrWide, 256, 0, listRect ) );
-    const OutfitAtlasSource arrTwice[] = { makeSource( "A", 8, 8 ), makeSource( "A", 8, 8 ) };
+    const OutfitAtlasLayout::Source arrTwice[] = { makeSource( "A", 8, 8 ), makeSource( "A", 8, 8 ) };
     SW_EXPECT_TRUE( getMessageOf( OutfitAtlasLayout::pack( arrTwice, 64, 0, listRect ) ).find( "twice" ) != string::npos );
-    const OutfitAtlasSource arrEmpty[] = { makeSource( "A", 0, 8 ) };
+    const OutfitAtlasLayout::Source arrEmpty[] = { makeSource( "A", 0, 8 ) };
     SW_EXPECT_FALSE( OutfitAtlasLayout::pack( arrEmpty, 64, 0, listRect ) );
     SW_EXPECT_FALSE( OutfitAtlasLayout::pack( arrEmpty, 0, 0, listRect ) );
 }

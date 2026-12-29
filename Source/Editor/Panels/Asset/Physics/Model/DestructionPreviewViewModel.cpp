@@ -58,9 +58,9 @@ namespace sw::editor
 
             /** @brief 편집 사본의 칸 @p kMember 하나를 절로 만듭니다(형식은 칸의 형식이다). */
             template <auto kMember>
-            static constexpr DestructionProfileSection makeSection( const utf8* pEditLabel, const utf8* pElement, const utf8* ( *pGetTitle )() )
+            static constexpr DestructionPreviewViewModel::ProfileSection makeSection( const utf8* pEditLabel, const utf8* pElement, const utf8* ( *pGetTitle )() )
             {
-                return DestructionProfileSection{ pGetTitle, pEditLabel, pElement, &getSectionType<kMember>, &getSectionInstance<kMember> };
+                return DestructionPreviewViewModel::ProfileSection{ pGetTitle, pEditLabel, pElement, &getSectionType<kMember>, &getSectionInstance<kMember> };
             }
 
             template <auto kMember>
@@ -196,10 +196,10 @@ namespace sw::editor
         return true;
     }
 
-    span<const DestructionProfileSection> DestructionProfileSection::getAll()
+    span<const DestructionPreviewViewModel::ProfileSection> DestructionPreviewViewModel::ProfileSection::getAll()
     {
-        using Internal                                           = DestructionPreviewViewModelInternal;
-        static constexpr DestructionProfileSection kArrSection[] = {
+        using Internal                                = DestructionPreviewViewModelInternal;
+        static constexpr ProfileSection kArrSection[] = {
             Internal::makeSection<&DestructionProfile::_root>( "Edit Destruction Profile", nullptr, []
         { return SW_LOCTEXT( "EditorDestruction", "SectionMaterial", "Material" ); } ),
             Internal::makeSection<&DestructionProfile::_link>( "Edit Destruction Links", DestructionProfile::kLinksElement, []
@@ -214,7 +214,7 @@ namespace sw::editor
         return kArrSection;
     }
 
-    void* DestructionPreviewViewModel::editSection( const DestructionProfileSection& section )
+    void* DestructionPreviewViewModel::editSection( const ProfileSection& section )
     {
         return section._pGetInstance( *_pProfile );
     }
@@ -237,7 +237,7 @@ namespace sw::editor
         getEditRecorder().notifyEdited( pLabel );
     }
 
-    void DestructionPreviewViewModel::commitSection( const DestructionProfileSection& section )
+    void DestructionPreviewViewModel::commitSection( const ProfileSection& section )
     {
         using Internal = DestructionPreviewViewModelInternal;
         XMLDocument   document;
@@ -370,9 +370,9 @@ namespace sw::editor
         SW_LOG_INFO_ID( "DestructionPreviewPanel.SubjectPlaced", "파괴 미리보기가 '%#' 를 프로필 '%#' 로 놓았다", _subjectMeshPath, profilePath );
     }
 
-    void DestructionPreviewViewModel::gatherPreview( Scene* pScene, DestructionPreviewState& outState ) const
+    void DestructionPreviewViewModel::gatherPreview( Scene* pScene, State& outState ) const
     {
-        outState                                 = DestructionPreviewState{};
+        outState                                 = State{};
         const FractureComponent* const pFracture = findSubject( pScene );
         if ( pFracture == nullptr )
             return;
@@ -407,7 +407,7 @@ namespace sw::editor
         pFracture->applyRadialDamageAtWorld( center, _impactRadius, _impactStrain, _impactImpulse );
     }
 
-    void DestructionPreviewViewModel::collectOverlayLines( Scene* pScene, vector<DestructionPreviewLine>& outListLine ) const
+    void DestructionPreviewViewModel::collectOverlayLines( Scene* pScene, vector<Line>& outListLine ) const
     {
         outListLine.clear();
         const FractureComponent* const pFracture = findSubject( pScene );
@@ -419,7 +419,7 @@ namespace sw::editor
     }
 
     void DestructionPreviewViewModel::appendOverlayLines( const FractureAsset& asset, vector_reference<const BoneTransform> listPose, const DestructionState* pState, bool bPieces, bool bLinks,
-                                                          vector<DestructionPreviewLine>& inoutListLine )
+                                                          vector<Line>& inoutListLine )
     {
         using Internal          = DestructionPreviewViewModelInternal;
         const uint32 pieceCount = asset.getPieceCount();
@@ -431,8 +431,8 @@ namespace sw::editor
                 const BoneTransform* const pPose = bPosed ? &listPose[piece] : nullptr;
                 if ( pPose != nullptr && pPose->_scale._x <= 0.0f )
                     continue; // 사라진 파편
-                const FracturePiece& box = asset._listPiece[piece];
-                float3               arrCorner[Internal::kBoxCornerCount];
+                const FractureAsset::Piece& box = asset._listPiece[piece];
+                float3                      arrCorner[Internal::kBoxCornerCount];
                 for ( uint32 corner = 0; corner < Internal::kBoxCornerCount; ++corner )
                 {
                     const float3 local{ ( corner & Internal::kArrAxisBit[0] ) != 0 ? box._boundsMax._x : box._boundsMin._x, ( corner & Internal::kArrAxisBit[1] ) != 0 ? box._boundsMax._y : box._boundsMin._y,
@@ -445,20 +445,20 @@ namespace sw::editor
                     for ( const uint32 axisBit : Internal::kArrAxisBit )
                     {
                         if ( ( corner & axisBit ) == 0 )
-                            inoutListLine.push_back( DestructionPreviewLine{ arrCorner[corner], arrCorner[corner | axisBit], SW_FALSE } );
+                            inoutListLine.push_back( Line{ arrCorner[corner], arrCorner[corner | axisBit], SW_FALSE } );
                     }
                 }
             }
         }
         if ( bLinks == false )
             return;
-        const bool                  bStateReady = pState != nullptr && pState->isInitialized();
-        const vector<FractureLink>& listLink    = asset._graph._listLink;
+        const bool                         bStateReady = pState != nullptr && pState->isInitialized();
+        const vector<FractureGraph::Link>& listLink    = asset._graph._listLink;
         for ( uint32 link = 0; link < static_cast<uint32>( listLink.size() ); ++link )
         {
             if ( bStateReady && pState->isLinkBroken( link ) )
                 continue;
-            const FractureLink&        item   = listLink[link];
+            const FractureGraph::Link& item   = listLink[link];
             const BoneTransform* const pPoseA = bPosed ? &listPose[item._leafA] : nullptr;
             const BoneTransform* const pPoseB = bPosed ? &listPose[item._leafB] : nullptr;
             const bool                 bGone  = bPosed && ( pPoseA->_scale._x <= 0.0f || pPoseB->_scale._x <= 0.0f );
@@ -466,7 +466,7 @@ namespace sw::editor
                 continue;
             const float3 from = Internal::placePoint( asset, pPoseA, item._leafA, asset._graph._listNode[item._leafA]._centroid );
             const float3 to   = Internal::placePoint( asset, pPoseB, item._leafB, asset._graph._listNode[item._leafB]._centroid );
-            inoutListLine.push_back( DestructionPreviewLine{ from, to, SW_TRUE } );
+            inoutListLine.push_back( Line{ from, to, SW_TRUE } );
         }
     }
 
@@ -474,12 +474,12 @@ namespace sw::editor
     {
         const bool bFromOne = pieceCount >= 1 && seed >= 1;
         if ( bFromOne == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "The piece count and the seed start at 1" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "The piece count and the seed start at 1" } );
         FractureSettings edited = base;
         edited._pieceCount      = static_cast<uint32>( pieceCount );
         edited._seed            = static_cast<uint64>( seed );
         if ( edited.isWithinLimits() == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "The fracture settings exceed the piece limit" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "The fracture settings exceed the piece limit" } );
         JSONDocument document;
         JSONFields::writeEveryField( document.makeObject(), edited );
         return document.dump();

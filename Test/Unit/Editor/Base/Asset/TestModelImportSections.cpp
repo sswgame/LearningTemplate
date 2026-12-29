@@ -194,9 +194,9 @@ SW_TEST_CASE( ModelImportSectionsTest, SourceHashFollowsTheBodyMesh )
     ModelImportRule rule{};
     rule._bodySurface = test::EditorScratchDomain::makeID( "body.mesh" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "body.mesh" ), "body one" ).has_value() );
-    const expected<ModelImportHashInput> collected = ModelImportHashInput::collect();
+    const expected<ModelImporter::ImportHashInput> collected = ModelImporter::ImportHashInput::collect();
     SW_REQUIRE_TRUE( collected.has_value() );
-    const ModelImportHashInput& input = *collected;
+    const ModelImporter::ImportHashInput& input = *collected;
     AssetImportInputList       recorded;
     const uint64               before = ModelImporter::computeSourceHash( sourcePath, rule, input, recorded );
     SW_EXPECT_TRUE( before != 0 );
@@ -251,7 +251,7 @@ SW_TEST_CASE( ModelImportSectionsTest, SideFolderKeepsNestedSourceResults )
     SW_EXPECT_TRUE( listSide[1].str().find( "hero/hero.animset.xml" ) != string::npos );
     SW_EXPECT_TRUE( listSide[2].str().find( "hero/parts/cape.mesh" ) != string::npos );
 
-    vector<AbsolutePath> listImported; // 결과 해시가 섞는 목록이다(`IAssetSourceImporter::computeImportedHash`)
+    vector<AbsolutePath> listImported; // 결과 해시가 섞는 목록이다(`AssetImportPipeline::ISourceImporter::computeImportedHash`)
     ModelImporter::collectImportedFiles( heroMesh, listImported );
     SW_EXPECT_EQUAL( size_t{ 4 }, listImported.size() );
     for ( const AbsolutePath& file : listImported )

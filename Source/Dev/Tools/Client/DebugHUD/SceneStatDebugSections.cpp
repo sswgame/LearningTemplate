@@ -64,10 +64,10 @@ namespace sw
             /** @brief 씬 구조가 바뀔 때만 다시 세는 값입니다(HUD 가 갱신마다 씬을 돌지 않게). */
             struct SceneCount
             {
-                uint64                      _structureGeneration{ 0 };
-                uint32                      _loadedLevelCount{ 0 }; ///< 다 선 레벨이 늘면 그 레벨의 오브젝트를 다시 센다
-                vector<LevelCount>          _listLevel;
-                vector<DebugSceneTypeCount> _listType;
+                uint64                                 _structureGeneration{ 0 };
+                uint32                                 _loadedLevelCount{ 0 }; ///< 다 선 레벨이 늘면 그 레벨의 오브젝트를 다시 센다
+                vector<LevelCount>                     _listLevel;
+                vector<DebugSceneStatLines::TypeCount> _listType;
             };
 
             static const SceneCount& countScene( const SceneIterationKey& key, const GameObjectManager& manager )
@@ -105,7 +105,7 @@ namespace sw
                     { addType( t_count._listType, pComponent->getTypeInfo()->_name, pComponent->canEverTick() ); } );
                 } );
                 // 순회 차례는 실행마다 다르다 — 많은 것 먼저, 같으면 이름순으로 고정한다.
-                VectorUtil::sort( t_count._listType, []( const DebugSceneTypeCount& left, const DebugSceneTypeCount& right )
+                VectorUtil::sort( t_count._listType, []( const DebugSceneStatLines::TypeCount& left, const DebugSceneStatLines::TypeCount& right )
                 {
                     if ( left._count != right._count )
                         return left._count > right._count;
@@ -114,10 +114,10 @@ namespace sw
                 return t_count;
             }
 
-            static void addType( vector<DebugSceneTypeCount>& listType, const hashed_string& name, bool bTicking )
+            static void addType( vector<DebugSceneStatLines::TypeCount>& listType, const hashed_string& name, bool bTicking )
             {
                 const uint32 ticking = bTicking ? 1u : 0u;
-                for ( DebugSceneTypeCount& type : listType )
+                for ( DebugSceneStatLines::TypeCount& type : listType )
                 {
                     if ( type._name == name )
                     {
@@ -126,7 +126,7 @@ namespace sw
                         return;
                     }
                 }
-                listType.push_back( DebugSceneTypeCount{ name, 1, ticking } );
+                listType.push_back( DebugSceneStatLines::TypeCount{ name, 1, ticking } );
             }
 
             /** @brief 렌더러가 머티리얼을 넘어 배치를 묶는가입니다(`RenderPacketSceneCollector` 가 빌더에 주는 값). 장치가 없으면 아닙니다. */
@@ -145,9 +145,9 @@ namespace sw
                     writer.addLine( "scene", "none" );
                     return;
                 }
-                const SceneCount&             count     = countScene( writer.getSceneIterationKey(), *pManager );
-                const SceneSubLevelSubsystem& subLevels = pManager->getSubsystem<SceneSubLevelSubsystem>();
-                const DebugSceneObjectCount&  total     = DebugSceneStatLines::countObjects( writer.getSceneIterationKey(), *pManager );
+                const SceneCount&                       count     = countScene( writer.getSceneIterationKey(), *pManager );
+                const SceneSubLevelSubsystem&           subLevels = pManager->getSubsystem<SceneSubLevelSubsystem>();
+                const DebugSceneStatLines::ObjectCount& total     = DebugSceneStatLines::countObjects( writer.getSceneIterationKey(), *pManager );
                 writer.addLineFormat( "objects", "%#", total._objectCount );
                 writer.addLineFormat( "components", "%#", total._componentCount );
                 writer.addLineFormat( "sublevels loaded", "%#", subLevels.getLoadedSubLevelCount() );
@@ -239,14 +239,14 @@ namespace sw
                 const SceneCount& count = countScene( writer.getSceneIterationKey(), *pManager );
                 writer.addLineFormat( "types", "%#", static_cast<uint32>( count._listType.size() ) );
                 uint32 tickingCount = 0;
-                for ( const DebugSceneTypeCount& type : count._listType )
+                for ( const DebugSceneStatLines::TypeCount& type : count._listType )
                 {
                     tickingCount += type._tickingCount;
                 }
                 writer.addLineFormat( "ticking components", "%#", tickingCount );
                 for ( size_t index = 0; index < writer.getShownCount( count._listType.size(), kMaxComponentTypes ); ++index )
                 {
-                    const DebugSceneTypeCount& type = count._listType[index];
+                    const DebugSceneStatLines::TypeCount& type = count._listType[index];
                     if ( type._tickingCount > 0 )
                         writer.addLineFormat( type._name.c_str(), "%# (%# ticking)", type._count, type._tickingCount );
                     else
@@ -274,10 +274,10 @@ namespace sw
 
             static void writeTickCost( DebugHUDSectionWriter& writer )
             {
-                const FrameProfilerSubsystem&     profiler = engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>();
-                const GameObjectManager* const    pManager = engine::ActiveSceneUtil::findActiveObjectManager();
-                const vector<DebugSceneTypeCount> listNone;
-                const bool                        bCount = profiler.isEnabled() && pManager != nullptr;
+                const FrameProfilerSubsystem&                profiler = engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>();
+                const GameObjectManager* const               pManager = engine::ActiveSceneUtil::findActiveObjectManager();
+                const vector<DebugSceneStatLines::TypeCount> listNone;
+                const bool                                   bCount = profiler.isEnabled() && pManager != nullptr;
                 DebugSceneStatLines::writeTickCost( writer, profiler, bCount ? countScene( writer.getSceneIterationKey(), *pManager )._listType : listNone, kMaxTickTypes );
             }
 
@@ -304,7 +304,7 @@ namespace sw
                 writer.addLineFormat( "passes", "%#", static_cast<uint32>( stats._listPass.size() ) );
                 for ( size_t index = 0; index < writer.getShownCount( stats._listPass.size(), kMaxPasses ); ++index )
                 {
-                    const RenderPassStats& pass = stats._listPass[index];
+                    const RenderFrameStats::PassStats& pass = stats._listPass[index];
                     writer.addLineFormat( pass._passName, "%# draws, %# tris", pass._drawCount, pass._triangleCount );
                 }
                 writeBatches( writer, "mesh", stats._listMesh );

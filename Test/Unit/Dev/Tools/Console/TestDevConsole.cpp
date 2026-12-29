@@ -77,7 +77,7 @@ SW_TEST_CASE( DevConsoleTest, CommandFailureIsAFailedLine )
     SW_EXPECT_EQUAL( string( "usage: test.result <ok|fail>" ), console.getOutput()[2]._text );
     SW_EXPECT_TRUE( console.getOutput()[1]._bError == SW_TRUE );
 
-    const DevConsoleReply refused = console.execute( "test.result" );
+    const DevConsole::Reply refused = console.execute( "test.result" );
     SW_REQUIRE_TRUE( refused.has_value() == false );
     SW_EXPECT_TRUE( refused.error()._result == DevConsoleResult::Failed );
     SW_EXPECT_EQUAL( string( "usage: test.result <ok|fail>" ), refused.error()._reason );
@@ -156,7 +156,7 @@ SW_TEST_CASE( DevConsoleTest, ClearEmptiesTheOutputAndKeepsTheHistory )
 SW_TEST_CASE( DevConsoleTest, ClearIsABuiltinCommand )
 {
     const DevConsole      console( nullptr );
-    const DevConsoleReply reply = console.execute( "clear" );
+    const DevConsole::Reply reply = console.execute( "clear" );
     SW_EXPECT_TRUE( reply.has_value() && reply->empty() );
 
     vector<string> listCandidate;

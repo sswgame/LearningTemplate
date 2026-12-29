@@ -147,213 +147,213 @@ namespace sw
     /** @brief 등록 줄 자신을 받는 명령 본문입니다. 실행 중에 지은 줄(반사 명령 `FUNCTION( DevCommand )`)이 쓴다 — 어느 함수를 부르는지는 줄의 `_pContext` 가 든다. */
     using DevBoundCommandFunction = DevCommandResult ( * )( const DevCommandRegistration& command, const vector<string>& listArgument );
 
-    /**
-     * @class DevCommandArgumentCounts
-     * @brief 사용법 글이 받는 인자 개수의 집합입니다. 등록 줄을 지을 때 사용법 글에서 한 번 구하고(`DevCommandRegistration`), `DevCommandRegistrySubsystem::run` 이 본문 앞에서 본다.
-     * @details 사용법 글의 문법이다. 첫 낱말은 명령 이름이고 그 뒤가 인자다.
-     *          - 낱말 하나가 인자 하나다. `<…>` 안의 공백은 낱말을 나누지 않는다(`<demo object>`).
-     *          - `[ … ]` 묶음은 통째로 뺄 수 있고 겹칠 수 있다(`[build [trustFile]]`).
-     *          - 홀로 선 `|` 는 갈래를 나눈다(`on | off | <pass> <draw>`). 맨 바깥 갈래는 명령 이름으로 다시 시작해도 된다. 낱말에 붙은 `|` 는 그 인자가 고르는 값이다(`<on|off>`).
-     *          - `...` 로 끝나는 낱말(`<text...>` · `[note...]`)은 하나 이상을, 홀로 선 `...` 은 0 개 이상을 더 받는다.
-     *          문법에 맞지 않는 글은 받는 개수가 없다(`isValid`). 등록 매크로는 컴파일을 멈추고 `subscribeEntry` 는 그 줄을 거절한다.
-     *          최소 · 최대 둘이 아니라 집합인 까닭: `nav.moveto` 는 2 개나 4 개를 받고 3 개는 틀리다.
-     *          낱말 값에 따라 달라지는 개수(`hud corner <자리>`)와 값의 꼴(숫자 · 범위 · 모르는 낱말)은 본문이 본다.
-     *          언리얼 콘솔 명령(`FConsoleCommandWithArgsDelegate`)은 `TArray<FString>` 을 그대로 넘겨 본문마다 `Args.Num()` 을 본다. Godot 은 `Callable` 호출 입구가
-     *          메서드 서명으로 개수를 한 번 본다(`CallError::CALL_ERROR_TOO_FEW_ARGUMENTS`). 여기는 Godot 쪽이고, 서명 자리에 이미 있던 사용법 글을 쓴다.
-     */
-    class DevCommandArgumentCounts
-    {
-    public:
-        /**
-         * @brief 명령 @p pName 의 사용법 글 @p pUsage 가 받는 개수를 구합니다. 글이 이름으로 시작하지 않거나 문법에 맞지 않으면 받는 개수가 없습니다.
-         */
-        [[nodiscard]] static constexpr DevCommandArgumentCounts parse( const utf8* pName, const utf8* pUsage )
-        {
-            if ( pName == nullptr || pUsage == nullptr )
-                return DevCommandArgumentCounts{ 0 };
-            Cursor cursor{ pName, pUsage };
-            if ( pName[0] == '\0' || skipName( cursor ) == false )
-                return DevCommandArgumentCounts{ 0 };
-            const uint32 mask   = parseChoices( cursor, false );
-            const bool   bWhole = cursor._bFailed == false && cursor.peek() == '\0'; // 남은 글자는 짝 없는 `]` 다
-            return DevCommandArgumentCounts{ bWhole ? mask : 0 };
-        }
-
-        /** @brief 사용법 글이 문법에 맞았는가입니다. */
-        [[nodiscard]] constexpr bool isValid() const { return _mask != 0; }
-        /** @brief 인자 @p count 개를 받는가입니다. */
-        [[nodiscard]] constexpr bool hasCount( size_t count ) const { return ( ( _mask >> ( count < kManyCount ? count : kManyCount ) ) & 1u ) != 0; }
-
-    private:
-        /// 이 개수부터는 한 칸으로 센다(가변 인자). 사용법 글이 낱말을 이만큼 적는 일은 없다.
-        static constexpr size_t kManyCount      = 31;
-        static constexpr size_t kEllipsisLength = 3;           ///< `...`
-        static constexpr uint32 kNoArgument     = 1u << 0;     ///< 인자 0 개만
-        static constexpr uint32 kOneArgument    = 1u << 1;     ///< 인자 1 개만
-        static constexpr uint32 kAnyCount       = 0xFFFFFFFFu; ///< 0 개 이상 모두
-
-        /** @brief 사용법 글을 읽는 자리입니다. */
-        struct Cursor
-        {
-            const utf8* _pName{ nullptr };
-            const utf8* _pText{ nullptr };
-            size_t      _index{ 0 };
-            bool        _bFailed{ false };
-
-            constexpr utf8 peek() const { return _pText[_index]; }
-        };
-
-        explicit constexpr DevCommandArgumentCounts( uint32 mask )
-            : _mask{ mask }
-        {
-        }
-
-        /** @brief 낱말을 이어 적었을 때의 개수 집합입니다(두 집합의 원소끼리 더한 것). */
-        static constexpr uint32 addCounts( uint32 left, uint32 right )
-        {
-            uint32 sum = 0;
-            for ( size_t count = 0; count <= kManyCount; ++count )
-            {
-                if ( ( ( left >> count ) & 1u ) == 0 )
-                    continue;
-                sum |= ( right << count ) & ~( 1u << kManyCount );
-                if ( ( right >> ( kManyCount - count ) ) != 0 )
-                    sum |= 1u << kManyCount;
-            }
-            return sum;
-        }
-
-        /** @brief 읽는 자리가 명령 이름(뒤가 공백이나 글 끝)이면 건너뛰고 true 입니다. */
-        static constexpr bool skipName( Cursor& cursor )
-        {
-            size_t length = 0;
-            while ( cursor._pName[length] != '\0' )
-            {
-                if ( cursor._pText[cursor._index + length] != cursor._pName[length] )
-                    return false;
-                ++length;
-            }
-            const utf8 next = cursor._pText[cursor._index + length];
-            if ( next != ' ' && next != '\0' )
-                return false;
-            cursor._index += length;
-            return true;
-        }
-
-        static constexpr void skipSpaces( Cursor& cursor )
-        {
-            while ( cursor.peek() == ' ' )
-            {
-                ++cursor._index;
-            }
-        }
-
-        /** @brief 낱말 하나를 읽습니다. `<…>` 안의 공백 · 대괄호는 낱말의 일부다. */
-        static constexpr uint32 parseWord( Cursor& cursor )
-        {
-            const size_t start      = cursor._index;
-            int32        angleDepth = 0;
-            while ( cursor.peek() != '\0' )
-            {
-                const utf8 ch       = cursor.peek();
-                const bool bOutside = angleDepth == 0;
-                const bool bWordEnd = ch == ' ' || ch == ']';
-                if ( bOutside && bWordEnd )
-                    break;
-                if ( bOutside && ch == '[' )
-                    cursor._bFailed = true; // 낱말에 붙은 여는 대괄호(`a[b]`)
-                if ( ch == '<' )
-                    ++angleDepth;
-                if ( ch == '>' )
-                    --angleDepth;
-                if ( angleDepth < 0 )
-                    cursor._bFailed = true; // 짝 없는 `>`
-                ++cursor._index;
-            }
-            const size_t length = cursor._index - start;
-            const utf8*  pWord  = cursor._pText + start;
-            if ( angleDepth != 0 || pWord[length - 1] == '|' )
-                cursor._bFailed = true;                                              // 닫지 않은 `<`, 낱말 끝에 붙은 `|`
-            const size_t tail      = pWord[length - 1] == '>' ? length - 1 : length; // `<text...>` 는 닫는 꺾쇠 앞을 본다
-            const bool   bEllipsis = tail >= kEllipsisLength && pWord[tail - 1] == '.' && pWord[tail - 2] == '.' && pWord[tail - 3] == '.';
-            if ( bEllipsis == false )
-                return kOneArgument;
-            return length == kEllipsisLength ? kAnyCount : kAnyCount & ~kNoArgument;
-        }
-
-        /** @brief `[ … ]` 묶음을 읽습니다. 통째로 뺄 수 있으니 0 개도 받는다. */
-        static constexpr uint32 parseGroup( Cursor& cursor )
-        {
-            ++cursor._index;
-            const uint32 inner = parseChoices( cursor, true );
-            if ( cursor.peek() != ']' )
-            {
-                cursor._bFailed = true;
-                return 0;
-            }
-            ++cursor._index;
-            const utf8 next  = cursor.peek();
-            const bool bEnds = next == '\0' || next == ' ' || next == ']';
-            if ( bEnds == false )
-                cursor._bFailed = true; // 닫는 대괄호에 붙은 글자(`[a]b`)
-            return inner | kNoArgument;
-        }
-
-        /** @brief 갈래 하나(낱말 · 대괄호 묶음의 줄)를 읽습니다. 홀로 선 `|` · 닫는 대괄호 · 글 끝에서 멈춘다. 낱말이 하나도 없으면 `kNoArgument` 다. */
-        static constexpr uint32 parseSequence( Cursor& cursor )
-        {
-            uint32 mask = kNoArgument;
-            while ( cursor._bFailed == false )
-            {
-                skipSpaces( cursor );
-                const utf8 ch = cursor.peek();
-                if ( ch == '\0' || ch == ']' )
-                    break;
-                if ( ch == '|' )
-                {
-                    const utf8 next = cursor._pText[cursor._index + 1];
-                    if ( next != ' ' && next != '\0' )
-                        cursor._bFailed = true; // 낱말 앞에 붙은 `|`
-                    break;
-                }
-                mask = addCounts( mask, ch == '[' ? parseGroup( cursor ) : parseWord( cursor ) );
-            }
-            return mask;
-        }
-
-        /** @brief 홀로 선 `|` 로 나뉜 갈래를 읽어 합칩니다. @p bInGroup 이 false 면 맨 바깥이라 둘째 갈래부터 명령 이름으로 다시 시작해도 된다. */
-        static constexpr uint32 parseChoices( Cursor& cursor, bool bInGroup )
-        {
-            uint32 mask   = 0;
-            bool   bFirst = true;
-            while ( cursor._bFailed == false )
-            {
-                skipSpaces( cursor );
-                const bool   bMayRepeatName = bInGroup == false && bFirst == false;
-                const bool   bNamed         = bMayRepeatName && skipName( cursor );
-                const uint32 sequence       = parseSequence( cursor );
-                // 빈 갈래는 맨 바깥의 "인자 없음" 뿐이다(첫 갈래이거나 명령 이름만 적은 갈래).
-                const bool bMayBeEmpty = bInGroup == false && ( bFirst || bNamed );
-                if ( sequence == kNoArgument && bMayBeEmpty == false )
-                    cursor._bFailed = true;
-                mask |= sequence;
-                bFirst = false;
-                if ( cursor.peek() != '|' )
-                    break;
-                ++cursor._index;
-            }
-            return mask;
-        }
-
-    private:
-        uint32 _mask; ///< 비트 n 이 서면 인자 n 개를 받는다(비트 `kManyCount` 는 그 이상 모두). 0 이면 사용법 글이 문법에 맞지 않는다.
-    };
-
     /** @brief 개발 명령 하나의 등록 줄입니다. 문자열은 등록한 이미지(모듈)의 정적 저장소에 있습니다. 세 본문 중 하나만 있고, 부르는 길은 `DevCommandRegistrySubsystem::run` 하나다. */
     struct DevCommandRegistration
     {
+        /**
+         * @class ArgumentCounts
+         * @brief 사용법 글이 받는 인자 개수의 집합입니다. 등록 줄을 지을 때 사용법 글에서 한 번 구하고(`DevCommandRegistration`), `DevCommandRegistrySubsystem::run` 이 본문 앞에서 본다.
+         * @details 사용법 글의 문법이다. 첫 낱말은 명령 이름이고 그 뒤가 인자다.
+         *          - 낱말 하나가 인자 하나다. `<…>` 안의 공백은 낱말을 나누지 않는다(`<demo object>`).
+         *          - `[ … ]` 묶음은 통째로 뺄 수 있고 겹칠 수 있다(`[build [trustFile]]`).
+         *          - 홀로 선 `|` 는 갈래를 나눈다(`on | off | <pass> <draw>`). 맨 바깥 갈래는 명령 이름으로 다시 시작해도 된다. 낱말에 붙은 `|` 는 그 인자가 고르는 값이다(`<on|off>`).
+         *          - `...` 로 끝나는 낱말(`<text...>` · `[note...]`)은 하나 이상을, 홀로 선 `...` 은 0 개 이상을 더 받는다.
+         *          문법에 맞지 않는 글은 받는 개수가 없다(`isValid`). 등록 매크로는 컴파일을 멈추고 `subscribeEntry` 는 그 줄을 거절한다.
+         *          최소 · 최대 둘이 아니라 집합인 까닭: `nav.moveto` 는 2 개나 4 개를 받고 3 개는 틀리다.
+         *          낱말 값에 따라 달라지는 개수(`hud corner <자리>`)와 값의 꼴(숫자 · 범위 · 모르는 낱말)은 본문이 본다.
+         *          언리얼 콘솔 명령(`FConsoleCommandWithArgsDelegate`)은 `TArray<FString>` 을 그대로 넘겨 본문마다 `Args.Num()` 을 본다. Godot 은 `Callable` 호출 입구가
+         *          메서드 서명으로 개수를 한 번 본다(`CallError::CALL_ERROR_TOO_FEW_ARGUMENTS`). 여기는 Godot 쪽이고, 서명 자리에 이미 있던 사용법 글을 쓴다.
+         */
+        class ArgumentCounts
+        {
+        public:
+            /**
+             * @brief 명령 @p pName 의 사용법 글 @p pUsage 가 받는 개수를 구합니다. 글이 이름으로 시작하지 않거나 문법에 맞지 않으면 받는 개수가 없습니다.
+             */
+            [[nodiscard]] static constexpr ArgumentCounts parse( const utf8* pName, const utf8* pUsage )
+            {
+                if ( pName == nullptr || pUsage == nullptr )
+                    return ArgumentCounts{ 0 };
+                Cursor cursor{ pName, pUsage };
+                if ( pName[0] == '\0' || skipName( cursor ) == false )
+                    return ArgumentCounts{ 0 };
+                const uint32 mask   = parseChoices( cursor, false );
+                const bool   bWhole = cursor._bFailed == false && cursor.peek() == '\0'; // 남은 글자는 짝 없는 `]` 다
+                return ArgumentCounts{ bWhole ? mask : 0 };
+            }
+
+            /** @brief 사용법 글이 문법에 맞았는가입니다. */
+            [[nodiscard]] constexpr bool isValid() const { return _mask != 0; }
+            /** @brief 인자 @p count 개를 받는가입니다. */
+            [[nodiscard]] constexpr bool hasCount( size_t count ) const { return ( ( _mask >> ( count < kManyCount ? count : kManyCount ) ) & 1u ) != 0; }
+
+        private:
+            /// 이 개수부터는 한 칸으로 센다(가변 인자). 사용법 글이 낱말을 이만큼 적는 일은 없다.
+            static constexpr size_t kManyCount      = 31;
+            static constexpr size_t kEllipsisLength = 3;           ///< `...`
+            static constexpr uint32 kNoArgument     = 1u << 0;     ///< 인자 0 개만
+            static constexpr uint32 kOneArgument    = 1u << 1;     ///< 인자 1 개만
+            static constexpr uint32 kAnyCount       = 0xFFFFFFFFu; ///< 0 개 이상 모두
+
+            /** @brief 사용법 글을 읽는 자리입니다. */
+            struct Cursor
+            {
+                const utf8* _pName{ nullptr };
+                const utf8* _pText{ nullptr };
+                size_t      _index{ 0 };
+                bool        _bFailed{ false };
+
+                constexpr utf8 peek() const { return _pText[_index]; }
+            };
+
+            explicit constexpr ArgumentCounts( uint32 mask )
+                : _mask{ mask }
+            {
+            }
+
+            /** @brief 낱말을 이어 적었을 때의 개수 집합입니다(두 집합의 원소끼리 더한 것). */
+            static constexpr uint32 addCounts( uint32 left, uint32 right )
+            {
+                uint32 sum = 0;
+                for ( size_t count = 0; count <= kManyCount; ++count )
+                {
+                    if ( ( ( left >> count ) & 1u ) == 0 )
+                        continue;
+                    sum |= ( right << count ) & ~( 1u << kManyCount );
+                    if ( ( right >> ( kManyCount - count ) ) != 0 )
+                        sum |= 1u << kManyCount;
+                }
+                return sum;
+            }
+
+            /** @brief 읽는 자리가 명령 이름(뒤가 공백이나 글 끝)이면 건너뛰고 true 입니다. */
+            static constexpr bool skipName( Cursor& cursor )
+            {
+                size_t length = 0;
+                while ( cursor._pName[length] != '\0' )
+                {
+                    if ( cursor._pText[cursor._index + length] != cursor._pName[length] )
+                        return false;
+                    ++length;
+                }
+                const utf8 next = cursor._pText[cursor._index + length];
+                if ( next != ' ' && next != '\0' )
+                    return false;
+                cursor._index += length;
+                return true;
+            }
+
+            static constexpr void skipSpaces( Cursor& cursor )
+            {
+                while ( cursor.peek() == ' ' )
+                {
+                    ++cursor._index;
+                }
+            }
+
+            /** @brief 낱말 하나를 읽습니다. `<…>` 안의 공백 · 대괄호는 낱말의 일부다. */
+            static constexpr uint32 parseWord( Cursor& cursor )
+            {
+                const size_t start      = cursor._index;
+                int32        angleDepth = 0;
+                while ( cursor.peek() != '\0' )
+                {
+                    const utf8 ch       = cursor.peek();
+                    const bool bOutside = angleDepth == 0;
+                    const bool bWordEnd = ch == ' ' || ch == ']';
+                    if ( bOutside && bWordEnd )
+                        break;
+                    if ( bOutside && ch == '[' )
+                        cursor._bFailed = true; // 낱말에 붙은 여는 대괄호(`a[b]`)
+                    if ( ch == '<' )
+                        ++angleDepth;
+                    if ( ch == '>' )
+                        --angleDepth;
+                    if ( angleDepth < 0 )
+                        cursor._bFailed = true; // 짝 없는 `>`
+                    ++cursor._index;
+                }
+                const size_t length = cursor._index - start;
+                const utf8*  pWord  = cursor._pText + start;
+                if ( angleDepth != 0 || pWord[length - 1] == '|' )
+                    cursor._bFailed = true;                                              // 닫지 않은 `<`, 낱말 끝에 붙은 `|`
+                const size_t tail      = pWord[length - 1] == '>' ? length - 1 : length; // `<text...>` 는 닫는 꺾쇠 앞을 본다
+                const bool   bEllipsis = tail >= kEllipsisLength && pWord[tail - 1] == '.' && pWord[tail - 2] == '.' && pWord[tail - 3] == '.';
+                if ( bEllipsis == false )
+                    return kOneArgument;
+                return length == kEllipsisLength ? kAnyCount : kAnyCount & ~kNoArgument;
+            }
+
+            /** @brief `[ … ]` 묶음을 읽습니다. 통째로 뺄 수 있으니 0 개도 받는다. */
+            static constexpr uint32 parseGroup( Cursor& cursor )
+            {
+                ++cursor._index;
+                const uint32 inner = parseChoices( cursor, true );
+                if ( cursor.peek() != ']' )
+                {
+                    cursor._bFailed = true;
+                    return 0;
+                }
+                ++cursor._index;
+                const utf8 next  = cursor.peek();
+                const bool bEnds = next == '\0' || next == ' ' || next == ']';
+                if ( bEnds == false )
+                    cursor._bFailed = true; // 닫는 대괄호에 붙은 글자(`[a]b`)
+                return inner | kNoArgument;
+            }
+
+            /** @brief 갈래 하나(낱말 · 대괄호 묶음의 줄)를 읽습니다. 홀로 선 `|` · 닫는 대괄호 · 글 끝에서 멈춘다. 낱말이 하나도 없으면 `kNoArgument` 다. */
+            static constexpr uint32 parseSequence( Cursor& cursor )
+            {
+                uint32 mask = kNoArgument;
+                while ( cursor._bFailed == false )
+                {
+                    skipSpaces( cursor );
+                    const utf8 ch = cursor.peek();
+                    if ( ch == '\0' || ch == ']' )
+                        break;
+                    if ( ch == '|' )
+                    {
+                        const utf8 next = cursor._pText[cursor._index + 1];
+                        if ( next != ' ' && next != '\0' )
+                            cursor._bFailed = true; // 낱말 앞에 붙은 `|`
+                        break;
+                    }
+                    mask = addCounts( mask, ch == '[' ? parseGroup( cursor ) : parseWord( cursor ) );
+                }
+                return mask;
+            }
+
+            /** @brief 홀로 선 `|` 로 나뉜 갈래를 읽어 합칩니다. @p bInGroup 이 false 면 맨 바깥이라 둘째 갈래부터 명령 이름으로 다시 시작해도 된다. */
+            static constexpr uint32 parseChoices( Cursor& cursor, bool bInGroup )
+            {
+                uint32 mask   = 0;
+                bool   bFirst = true;
+                while ( cursor._bFailed == false )
+                {
+                    skipSpaces( cursor );
+                    const bool   bMayRepeatName = bInGroup == false && bFirst == false;
+                    const bool   bNamed         = bMayRepeatName && skipName( cursor );
+                    const uint32 sequence       = parseSequence( cursor );
+                    // 빈 갈래는 맨 바깥의 "인자 없음" 뿐이다(첫 갈래이거나 명령 이름만 적은 갈래).
+                    const bool bMayBeEmpty = bInGroup == false && ( bFirst || bNamed );
+                    if ( sequence == kNoArgument && bMayBeEmpty == false )
+                        cursor._bFailed = true;
+                    mask |= sequence;
+                    bFirst = false;
+                    if ( cursor.peek() != '|' )
+                        break;
+                    ++cursor._index;
+                }
+                return mask;
+            }
+
+        private:
+            uint32 _mask; ///< 비트 n 이 서면 인자 n 개를 받는다(비트 `kManyCount` 는 그 이상 모두). 0 이면 사용법 글이 문법에 맞지 않는다.
+        };
+
         const utf8*             _pName;      ///< 콘솔에 치는 이름입니다(점으로 묶습니다. 예: `debugdraw.category`). 대소문자를 가리지 않습니다.
-        const utf8*             _pUsage;     ///< 사용법 한 줄(`teleport <object> <x> <y> <z>`). 문법은 `DevCommandArgumentCounts` 다.
+        const utf8*             _pUsage;     ///< 사용법 한 줄(`teleport <object> <x> <y> <z>`). 문법은 `ArgumentCounts` 다.
         const utf8*             _pHelp;      ///< 설명 한 줄입니다.
         DevCommandFunction      _pFunc;      ///< 보통 명령
         DevSceneCommandFunction _pSceneFunc; ///< 씬 전체를 도는 명령(`SW_DEV_SCENE_COMMAND`)
@@ -365,7 +365,7 @@ namespace sw
          */
         uint32 _secretArgumentMask;
         /// 사용법 글이 받는 인자 개수입니다. 생성자가 `_pUsage` 에서 구한다 — 개수를 따로 적는 칸을 두면 사용법 글과 어긋난다.
-        DevCommandArgumentCounts _argumentCounts;
+        ArgumentCounts _argumentCounts;
         /// 렌더의 시간 누적 기록(TAA · 노출)을 다시 세우는 명령이다(`SW_DEV_RENDER_STABLE_COMMAND`, 예 `camera.cut`). 시나리오 시작 검사가 사진 앞 정착 차례에 센다
         uint8 _bRenderStableOrder : 1;
 
@@ -379,7 +379,7 @@ namespace sw
             , _pBoundFunc{ pBoundFunc }
             , _pContext{ pContext }
             , _secretArgumentMask{ secretArgumentMask }
-            , _argumentCounts{ DevCommandArgumentCounts::parse( pName, pUsage ) }
+            , _argumentCounts{ ArgumentCounts::parse( pName, pUsage ) }
             , _bRenderStableOrder{ bRenderStableOrder ? SW_TRUE : SW_FALSE }
         {
         }
@@ -441,7 +441,7 @@ namespace sw
 
         /**
          * @brief 명령을 올리고 그 등록을 소유하는 구독을 돌려줍니다. 구독이 풀리면 명령이 빠진다(정적 등록자와 실행 중에 지은 줄이 같은 길로 올린다).
-         * @details 이름이 비었거나 이미 있거나 사용법 글이 문법(`DevCommandArgumentCounts`)에 맞지 않으면 빈 구독입니다. 해제는 목록이 잠금을 잡고 한다.
+         * @details 이름이 비었거나 이미 있거나 사용법 글이 문법(`DevCommandRegistration::ArgumentCounts`)에 맞지 않으면 빈 구독입니다. 해제는 목록이 잠금을 잡고 한다.
          */
         [[nodiscard]] Subscription subscribeEntry( const DevCommandRegistration* pRegistration );
         /** @brief 이름(대소문자 무시)으로 명령을 찾습니다. */
@@ -491,7 +491,7 @@ namespace sw
 #define SW_DEV_COMMAND_INTERNAL( macroName, varName, pName, pUsage, ... )                                                                             \
     SW_DEV_REGISTRATION_PATH_CHECK( macroName );                                                                                                      \
     static_assert( SW_DEV_COMMAND_REGISTRATION, "dev command " pName ": an MVVM View may not register dev commands - put it in the panel's Model/" ); \
-    static_assert( ::sw::DevCommandArgumentCounts::parse( pName, pUsage ).isValid(),                                                                  \
+    static_assert( ::sw::DevCommandRegistration::ArgumentCounts::parse( pName, pUsage ).isValid(),                                                    \
                    "개발 명령 " pName ": 사용법 글이 문법에 맞지 않는다(DevCommandArgumentCounts) - " pUsage );                                       \
     SW_STATIC_REGISTRATION( devCommand, ::sw::DevCommandRegistration, ::sw::DevCommandAutoRegister, varName, pName, pUsage, __VA_ARGS__ )
 

@@ -53,7 +53,7 @@ namespace sw
     {
         Process* const pProcess = findProcess();
         if ( pProcess == nullptr )
-            return unexpected( Error{ ErrorType::NotFound, "no build process was running" } );
+            return unexpected( Error{ Error::Type::NotFound, "no build process was running" } );
         // 잠금 밖에서 기다린다. 칸은 이 스레드만 비우므로 기다리는 동안 프로세스가 살고, `terminate` 는 그 사이에도 끊는다(`Process::terminate` 는 `waitForExit` 과 겹쳐도 된다).
         expected<int32> waited = pProcess->waitForExit();
         {
@@ -264,9 +264,9 @@ namespace sw
 
         const ProcessCommand command = ProcessCommand::fromSearchPath( "cmake", makeBuildArguments( buildDir, targetName ) );
 
-        ProcessParams params{};
+        Process::Params params{};
         params._workingFolder = buildDir.str();
-        params._bCreateWindow = false;
+        params._bCreateWindow = SW_FALSE;
 
         unique_ptr<Process> pProcess = make_unique<Process>();
         if ( pProcess->launch( command, params ) == false )

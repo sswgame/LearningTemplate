@@ -316,7 +316,7 @@ namespace sw::editor
                 if ( pMesh == nullptr )
                     return nullopt;
                 const string name = ModelImportUtil::makeMeshName( data, *pMesh );
-                for ( const VrmFirstPersonMesh& annotated : avatar._listFirstPersonMesh )
+                for ( const VrmAvatarDef::FirstPersonMesh& annotated : avatar._listFirstPersonMesh )
                 {
                     if ( string_view( annotated._mesh ) == name )
                         return annotated._mode;
@@ -588,7 +588,7 @@ namespace sw::editor
         const JSONValue materialProperties = vrm0.isObject() ? vrm0.get( "materialProperties" ) : JSONValue{};
         for ( size_t index = 0; index < count; ++index )
         {
-            expected<ToonMaterialDef> read = unexpected( Error{ ErrorType::NotFound, "no material read" } );
+            expected<ToonMaterialDef> read = unexpected( Error{ Error::Type::NotFound, "no material read" } );
             if ( bVrm1 )
             {
                 read = ToonMaterialDef::readMtoon1Material( materials.at( index ), &outListIgnored );

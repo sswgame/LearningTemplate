@@ -42,7 +42,7 @@ namespace sw::editor
             }
 
             /** @brief @p subject 의 자리 위에 마우스가 있으면 true 입니다. 항목이면 직전 항목, 빈 곳이면 창 위 · 어느 항목 밖입니다. */
-            static bool isOverSubject( const EditorContextMenuSubject& subject )
+            static bool isOverSubject( const EditorInputGUI::ContextMenuSubject& subject )
             {
                 if ( subject._hoveredID != 0 )
                     return ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenBlockedByPopup );
@@ -88,12 +88,12 @@ namespace sw::editor
         };
     } // namespace
 
-    bool EditorInputGUI::drawContextMenu( const EditorContextMenuSubject& subject )
+    bool EditorInputGUI::drawContextMenu( const ContextMenuSubject& subject )
     {
-        EditorCommandSubsystem& registry = editor::EditorSubsystem::getSubsystem<EditorCommandSubsystem>();
-        EditorOpenContextMenu&  state    = editor::EditorSubsystem::getSubsystem<EditorInputActionSubsystem>().getOpenContextMenu();
-        const ImGuiID           popupKey = ImGui::GetID( subject._pPopupID );
-        EditorContextMenuState  menuState; // 항목과 켜짐 — Model 이 모은 값만 읽는다(판정을 부르지 않는다)
+        EditorCommandSubsystem&                      registry = editor::EditorSubsystem::getSubsystem<EditorCommandSubsystem>();
+        EditorInputActionSubsystem::OpenContextMenu& state    = editor::EditorSubsystem::getSubsystem<EditorInputActionSubsystem>().getOpenContextMenu();
+        const ImGuiID                                popupKey = ImGui::GetID( subject._pPopupID );
+        EditorCommandSubsystem::ContextMenuState     menuState; // 항목과 켜짐 — Model 이 모은 값만 읽는다(판정을 부르지 않는다)
 
         const bool bOpenRequested = subject._bCallerDecidesOpen
                                       ? subject._bOpenRequested
@@ -139,7 +139,7 @@ namespace sw::editor
                     StringBuilder<constant::buffer::kMax128> menuLabel;
                     EditorCommandSubsystem::formatMenuLabel( desc, menuLabel );
                     // 하위 메뉴는 열린 동안 그 명령의 함수가 안을 그린다(대상에 따라 항목이 바뀌는 메뉴 — Add Component · Select All With).
-                    const ScopedEditorMenu subMenu = EditorWidgets::beginMenu( menuLabel.c_str(), bEnabled ? nullptr : "" );
+                    const EditorWidgets::ScopedMenu subMenu = EditorWidgets::beginMenu( menuLabel.c_str(), bEnabled ? nullptr : "" );
                     EditorAutomationTags::recordFormat( "menu.%#", desc._id.c_str() );
                     if ( subMenu.isOpen() )
                         desc._submenu( state._target );
@@ -159,9 +159,9 @@ namespace sw::editor
         return true;
     }
 
-    EditorDragSourceDesc EditorDragSourceDesc::ofAsset( const utf8* pAssetPath, Requirement itemID )
+    EditorInputGUI::DragSourceDesc EditorInputGUI::DragSourceDesc::ofAsset( const utf8* pAssetPath, Requirement itemID )
     {
-        EditorDragSourceDesc desc{};
+        DragSourceDesc desc{};
         desc._bEnabled = StringUtil::isNullOrEmpty( pAssetPath ) == false;
         if ( desc._bEnabled == false )
             return desc;
@@ -172,7 +172,7 @@ namespace sw::editor
         return desc;
     }
 
-    void EditorInputGUI::beginDragSource( const EditorDragSourceDesc& desc )
+    void EditorInputGUI::beginDragSource( const DragSourceDesc& desc )
     {
         if ( desc._bEnabled == false )
             return;
@@ -192,7 +192,7 @@ namespace sw::editor
         }
     }
 
-    bool EditorInputGUI::acceptDrop( const EditorDropTargetDesc& desc, EditorDropResult& outResult )
+    bool EditorInputGUI::acceptDrop( const DropTargetDesc& desc, DropResult& outResult )
     {
         outResult._bDelivered = false;
         EditorDragPayload peeked{};

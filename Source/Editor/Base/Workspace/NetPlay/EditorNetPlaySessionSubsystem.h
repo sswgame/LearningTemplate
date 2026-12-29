@@ -21,7 +21,7 @@
  *            (`EditorExternalToolJob` 과 같은 방식). 언리얼 PIE 가 멈춘 클라이언트 프로세스를 비동기로 거두는 것과 같다.
  *            같은 PC 이므로 단조 시계를 그대로 맞출 수 있어 정확하다. 어느 길(툴바 · Session 탭 · `netplay.stop`)로 멈춰도 합친 트레이스는
  *            `takeUnopenedMergedTrace` 가 한 번 내주고, Profiler 창의 프레임 단계(`SW_EDITOR_FRAME_STEP`)가 그것을 Timeline 탭에 연다.
- *          - 사용자 프리셋(`EditorNetPlayPresetStore`, `State/Editor/NetPlayPresets.json`)은 초기화 때 읽고, 마지막으로 고른 프리셋을 다음 세션의 구성으로 둔다.
+ *          - 사용자 프리셋(`EditorNetPlaySessionSubsystem::PresetStore`, `State/Editor/NetPlayPresets.json`)은 초기화 때 읽고, 마지막으로 고른 프리셋을 다음 세션의 구성으로 둔다.
  *          - 하나가 먼저 죽으면 `update` 가 종료 코드와 마지막 줄을 함께 경고한다.
  *          - 서버 일시정지와 한 틱 진행은 서버 표준 입력에 `pause`, `step N`, `resume` 을 보내서 처리한다(전용 서버의 Dev 명령).
  *          - 회선 조절은 그 프로세스의 표준 입력에 `net.emulation …` 을 보낸다(`sendProcessCommand`). 답 줄 가운데 `NetEmulationReport` 줄은 프로세스마다 마지막 것을 보관한다.
@@ -43,9 +43,9 @@
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Editor/Base/Config/EditorUserFile.h"
 #include "Editor/Base/EditorSubsystem.h"
 #include "Editor/Base/Workspace/NetPlay/EditorNetPlayParams.h"
-#include "Editor/Base/Workspace/NetPlay/EditorNetPlayPresetStore.h"
 
 #include "Engine/Data/Serialization/Serializer/SecretText.h"
 #include "Engine/World/Scene/GameObjectHash.h"
@@ -109,6 +109,59 @@ namespace sw::editor
     class SW_EDITOR_API EditorNetPlaySessionSubsystem : public EditorSubsystem
     {
     public:
+        /**
+         * @class PresetStore
+         * @brief 프리셋 목록과 마지막으로 고른 이름을 들고, 바꿀 때마다 `load` 로 연 파일에 씁니다.
+         * @details 파일은 `State/Editor/NetPlayPresets.json` 이고 커밋하지 않는다. 바꾸는 호출은 즉시 파일을 다시 쓴다 — 에디터가 죽어도
+         *          마지막으로 고른 프리셋이 남는다. 깨진 파일은 환경설정과 같은 한 경로(`EditorUserFile::quarantineCorruptFile`)로 치운다.
+         */
+        class SW_EDITOR_API PresetStore
+        {
+        public:
+            /** @brief 저장 파일 이름입니다(에디터 상태 폴더 `State/Editor/`). */
+            static constexpr const utf8* kFileName = "NetPlayPresets.json";
+
+            PresetStore();
+
+            /**
+             * @brief @p filePath 를 읽고, 이 뒤로 바꾸는 호출이 쓸 파일로 기억합니다. 읽기 전의 목록은 버립니다.
+             * @return 없으면 `Missing`(빈 목록). 형식이 틀렸거나 칸이 빠졌거나 이름이 비었거나 겹치거나 고른 이름이 목록에 없으면 `.corrupt` 로 치우고
+             *         오류를 남긴 뒤 빈 파일을 새로 쓰고 `Recovered`(`EditorUserFile`). 깨진 파일의 일부 값을 쓰지 않는다.
+             */
+            [[nodiscard]] EditorUserFileResult load( const AbsolutePath& filePath );
+            /**
+             * @brief @p name 으로 @p playParams 를 저장하고(같은 이름이 있으면 덮는다) 그 프리셋을 고른 것으로 둔 뒤 파일을 씁니다.
+             * @return 이름이 비었거나, `load` 하지 않았거나, 파일을 쓰지 못하면 false 입니다(이유는 오류로 남긴다).
+             */
+            [[nodiscard]] bool savePreset( string_view name, const EditorNetPlayParams& playParams );
+            /** @brief @p name 을 고른 것으로 두고 파일을 씁니다. 없는 이름이거나 쓰지 못하면 false 이고 고른 것은 그대로입니다(바꾸는 호출은 모두 그렇다). */
+            [[nodiscard]] bool selectPreset( string_view name );
+            /** @brief @p name 을 지우고 파일을 씁니다. 고른 프리셋이었으면 고른 것도 비웁니다. 없는 이름이거나 쓰지 못하면 false 입니다. */
+            [[nodiscard]] bool removePreset( string_view name );
+
+            /** @brief 고른 프리셋의 구성입니다. 고른 것이 없으면 nullptr 입니다. */
+            const EditorNetPlayParams*         findSelectedPreset() const { return findPreset( _file._selectedPresetName ); }
+            const vector<EditorNetPlayPreset>& getPresets() const { return _file._listPreset; }
+            const string&                      getSelectedPresetName() const { return _file._selectedPresetName; }
+
+            /** @brief 에디터가 쓰는 저장 파일 경로입니다(에디터 상태 폴더의 `kFileName`). */
+            static AbsolutePath getDefaultFilePath();
+
+        private:
+            /** @brief 이름이 비지 않고 겹치지 않으며 고른 이름이 목록에 있는지 봅니다. 아니면 첫 이유입니다. */
+            [[nodiscard]] static expected<void> validateConsistent( const EditorNetPlayPresetFile& file );
+            /** @brief 이름의 인덱스입니다. 없으면 `constant::invalid_index::kUint32` 입니다. */
+            [[nodiscard]] optional<uint32> findPresetIndex( string_view name ) const;
+            /** @brief @p file 을 `_filePath` 에 쓰고, 썼을 때만 지금 목록으로 들입니다 — 쓰지 못한 변경이 메모리에만 남아 파일과 어긋나지 않게 합니다. */
+            [[nodiscard]] bool commitFile( EditorNetPlayPresetFile&& file );
+            /** @brief 이름으로 찾습니다. 없으면 nullptr 입니다. */
+            const EditorNetPlayParams* findPreset( string_view name ) const;
+
+        private:
+            EditorNetPlayPresetFile _file;
+            AbsolutePath            _filePath; ///< `load` 가 연 파일. 비어 있으면 바꾸는 호출이 실패한다
+        };
+
         /** @brief 패널 필터용으로 보관하는 최근 줄 수입니다. 넘으면 오래된 줄부터 버리며, 에디터 로그에는 모두 남습니다. */
         static constexpr size_t kMaxLogLine = 4000;
         /** @brief 합친 트레이스의 파일 이름입니다. */
@@ -233,7 +286,7 @@ namespace sw::editor
          */
         void resetToFreshEditor() override;
         /** @brief 사용자 프리셋입니다. 패널이 저장 · 고르기 · 지우기를 하고, 고른 구성을 `getPlayParams` 에 복사합니다. */
-        EditorNetPlayPresetStore& getPresetStore() { return _presetStore; }
+        PresetStore& getPresetStore() { return _presetStore; }
         /** @brief 탭 · 개발 명령 · 감시 값이 같이 쓰는 원격 검사기입니다. 창을 닫았다 열어도 연결이 남습니다. */
         EditorRemoteInspector& getRemoteInspector() const { return *_pRemoteInspector; }
         /** @brief Profiler 탭 · `netplay.profile` 이 같이 쌓는 시계열입니다. 창을 닫았다 열어도 남습니다. */
@@ -317,7 +370,7 @@ namespace sw::editor
         SecretText                                                                       _debugChannelToken; ///< 전용 서버의 디버그 채널 토큰(세션마다 새로). 채널이 없으면 비어 있다
         EditorNetPlayParams                                                              _activePlayParams;  ///< 실행 중인 세션의 구성
         EditorNetPlayParams                                                              _pendingPlayParams; ///< 다음 세션의 구성(`getPlayParams`)
-        EditorNetPlayPresetStore                                                         _presetStore;
+        PresetStore                                                                      _presetStore;
         Deadline                                                                         _stopDeadline;  ///< `WaitingForExit` 의 시한(넘으면 남은 프로세스를 강제 종료한다)
         uint32                                                                           _sessionSerial; ///< `start` 마다 오른다(`getSessionSerial`)
         uint16                                                                           _port;

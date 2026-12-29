@@ -27,7 +27,7 @@ namespace sw
             static constexpr uint32 kMaxSameSecondSuffix = 100;
 
             /** @brief 칸 하나를 CSV 표 줄에 더합니다 — 바이트 칸은 원값과 MB 둘, 수는 원값, 글은 그대로. */
-            static void appendCells( const MemoryColumn& column, const MemoryCell& cell, vector<string>& outListCell )
+            static void appendCells( const MemorySheetSchema::Column& column, const MemorySheet::Row::Cell& cell, vector<string>& outListCell )
             {
                 switch ( column._type )
                 {
@@ -51,7 +51,7 @@ namespace sw
             }
 
             /** @brief 칸 서술 @p column 의 머리말(바이트는 둘)을 더합니다. */
-            static void appendHeader( const MemoryColumn& column, vector<string>& outListHeader )
+            static void appendHeader( const MemorySheetSchema::Column& column, vector<string>& outListHeader )
             {
                 if ( column._type != MemoryColumnType::Bytes )
                 {
@@ -162,13 +162,13 @@ namespace sw
         }
         const MemorySheet& sheet = snapshot.getSheet( type );
         table._listRow.reserve( sheet._listRow.size() );
-        for ( const MemoryRow& row : sheet._listRow )
+        for ( const MemorySheet::Row& row : sheet._listRow )
         {
             vector<string>& listCell = table._listRow.emplace_back();
             listCell.reserve( table._listHeader.size() );
             for ( uint32 column = 0; column < schema._columnCount; ++column )
             {
-                Internal::appendCells( schema._pColumn[column], column < row._listCell.size() ? row._listCell[column] : MemoryCell{}, listCell );
+                Internal::appendCells( schema._pColumn[column], column < row._listCell.size() ? row._listCell[column] : MemorySheet::Row::Cell{}, listCell );
             }
         }
         return table;
@@ -194,7 +194,7 @@ namespace sw
         table._listHeader.push_back( "Status" );
 
         table._listRow.reserve( diff._listRow.size() );
-        for ( const MemoryDiffRow& row : diff._listRow )
+        for ( const MemorySheetDiff::Row& row : diff._listRow )
         {
             vector<string>& listCell = table._listRow.emplace_back( row._listKeyText );
             for ( const uint64 value : { row._before, row._after } )
@@ -230,22 +230,22 @@ namespace sw
         return FileUtil::findLatestReservedFolder( root ); // 이름이 yyyyMMdd-HHmmss(-n) 이라 자연 순서가 시간 순이다(`-10` 이 `-9` 뒤)
     }
 
-    expected<MemoryExportFile> MemorySnapshotExport::writeTable( const CSVTable& table, const AbsolutePath& path )
+    expected<MemorySnapshotExport::File> MemorySnapshotExport::writeTable( const CSVTable& table, const AbsolutePath& path )
     {
         if ( table.writeFile( path ) == false )
-            return unexpected( Error{ ErrorType::ExternalFailure, "could not write the CSV file", path.str() } );
-        MemoryExportFile file{};
+            return unexpected( Error{ Error::Type::ExternalFailure, "could not write the CSV file", path.str() } );
+        File file{};
         file._path     = string{ path.str() };
         file._rowCount = static_cast<uint32>( table._listRow.size() );
         SW_LOG_INFO_ID( "MemoryExport.SheetWritten", "memory export: %# rows=%# columns=%#", file._path, file._rowCount, table._listHeader.size() );
         return file;
     }
 
-    expected<MemoryExportResult> MemorySnapshotExport::writeSnapshot( const MemorySnapshot& snapshot, const AbsolutePath& folder )
+    expected<MemorySnapshotExport::Result> MemorySnapshotExport::writeSnapshot( const MemorySnapshot& snapshot, const AbsolutePath& folder )
     {
-        MemoryExportResult result{};
-        result._folder                     = string{ folder.str() };
-        expected<MemoryExportFile> summary = writeTable( MemorySnapshotExportInternal::makeSummaryTable( snapshot ), folder.join( kSummaryFileName ) );
+        Result result{};
+        result._folder         = string{ folder.str() };
+        expected<File> summary = writeTable( MemorySnapshotExportInternal::makeSummaryTable( snapshot ), folder.join( kSummaryFileName ) );
         if ( summary.has_value() == false )
             return unexpected( summary.error() );
         result._listFile.push_back( std::move( *summary ) );
@@ -254,7 +254,7 @@ namespace sw
             const MemorySheetType                    type = static_cast<MemorySheetType>( sheetIndex );
             StringBuilder<constant::buffer::kMax128> fileName;
             fileName.appendFormat( "%#.csv", MemorySheetSchema::find( type )._pName );
-            expected<MemoryExportFile> file = writeTable( makeSheetTable( snapshot, type ), folder.join( fileName.view() ) );
+            expected<File> file = writeTable( makeSheetTable( snapshot, type ), folder.join( fileName.view() ) );
             if ( file.has_value() == false )
                 return unexpected( file.error() );
             result._listFile.push_back( std::move( *file ) );

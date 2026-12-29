@@ -164,7 +164,7 @@ namespace sw
                 const hashed_string paramName{ paramText };
                 for ( const ZoneCompiledBehavior& module : pVolume->getCompiledProfile().getModules() )
                 {
-                    const ZoneCompiledParam* pParam = module._name == moduleName ? module.findParam( paramName ) : nullptr;
+                    const ZoneCompiledBehavior::Param* pParam = module._name == moduleName ? module.findParam( paramName ) : nullptr;
                     if ( pParam != nullptr )
                     {
                         outValue.setText( pParam->_text );

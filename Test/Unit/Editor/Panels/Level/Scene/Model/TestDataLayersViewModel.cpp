@@ -82,7 +82,7 @@ SW_TEST_CASE( DataLayersViewModelTest, InitiallyActiveIsOneUndoStep, ._pTags = "
         SW_EXPECT_TRUE( workspace.isSceneUnsaved() );
 
         // ViewState 는 바뀐 값을 값으로 담는다
-        sw::editor::DataLayersViewState state;
+        sw::editor::DataLayersViewModel::State state;
         viewModel.gather( state );
         SW_EXPECT_TRUE( state._content == sw::editor::DataLayersContent::Layers );
         bool bProbeRowOn = false;

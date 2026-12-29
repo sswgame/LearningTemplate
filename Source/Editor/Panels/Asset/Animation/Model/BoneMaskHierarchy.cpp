@@ -18,7 +18,7 @@ namespace sw::editor
         // 스켈레톤에 있는 항목만으로 런타임 규칙을 돌린다 — 없는 본이 하나라도 있으면 런타임은 마스크 전체를 버리므로 그 이름은 따로 알린다.
         AnimationBoneMaskDef known{};
         known._name = mask._name;
-        for ( const AnimationBoneMaskEntry& entry : mask._listEntry )
+        for ( const AnimationBoneMaskDef::Entry& entry : mask._listEntry )
         {
             if ( skeleton.findBoneIndex( entry._bone ).has_value() )
                 known._listEntry.push_back( entry );
@@ -45,7 +45,7 @@ namespace sw::editor
             row._weight                     = listWeight[boneIndex];
             bool bHasRoot                   = false;
             bool bHasSingle                 = false;
-            for ( const AnimationBoneMaskEntry& entry : known._listEntry )
+            for ( const AnimationBoneMaskDef::Entry& entry : known._listEntry )
             {
                 if ( entry._bone != bone._name )
                     continue;
@@ -73,9 +73,9 @@ namespace sw::editor
         bool          bChanged   = false;
         bool          bFound     = false;
         // 자손까지 칠하면 이 본 하나의 항목은 그 값을 덮어 가리므로 지운다. 이 본 하나만 칠하면 자손에 퍼지는 값은 그대로 둔다.
-        vector<AnimationBoneMaskEntry> listEntry;
+        vector<AnimationBoneMaskDef::Entry> listEntry;
         listEntry.reserve( inoutMask._listEntry.size() + 1 );
-        for ( const AnimationBoneMaskEntry& entry : inoutMask._listEntry )
+        for ( const AnimationBoneMaskDef::Entry& entry : inoutMask._listEntry )
         {
             const bool bSameBone      = entry._bone == bone;
             const bool bSubtreeOfBone = bSameBone && bSubtree;
@@ -84,8 +84,8 @@ namespace sw::editor
                 bChanged = true;
                 continue;
             }
-            AnimationBoneMaskEntry kept       = entry;
-            const bool             bSameEntry = bSameBone && entry._bPropagate == bPropagate;
+            AnimationBoneMaskDef::Entry kept       = entry;
+            const bool                  bSameEntry = bSameBone && entry._bPropagate == bPropagate;
             if ( bSameEntry && bFound == false )
             {
                 bFound       = true;
@@ -96,7 +96,7 @@ namespace sw::editor
         }
         if ( bFound == false )
         {
-            AnimationBoneMaskEntry added{};
+            AnimationBoneMaskDef::Entry added{};
             added._bone       = bone;
             added._weight     = clamped;
             added._bPropagate = bPropagate;
@@ -110,9 +110,9 @@ namespace sw::editor
 
     bool BoneMaskHierarchy::resetBone( AnimationBoneMaskDef& inoutMask, const hashed_string& bone )
     {
-        vector<AnimationBoneMaskEntry> listEntry;
+        vector<AnimationBoneMaskDef::Entry> listEntry;
         listEntry.reserve( inoutMask._listEntry.size() );
-        for ( const AnimationBoneMaskEntry& entry : inoutMask._listEntry )
+        for ( const AnimationBoneMaskDef::Entry& entry : inoutMask._listEntry )
         {
             if ( entry._bone != bone )
                 listEntry.push_back( entry );

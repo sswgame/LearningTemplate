@@ -77,16 +77,16 @@ namespace
             const bool         bWritten    = writeBuild( folder, entryCount, 0, 0 );
             const int64        writeMicros = writeWatch.getElapsed().toMicroseconds();
 
-            vector<PackSplitEntry> listSplitEntry;
+            vector<PackCooker::SplitEntry> listSplitEntry;
             listSplitEntry.reserve( entryCount );
             for ( uint32 index = 0; index < entryCount; ++index )
             {
-                listSplitEntry.push_back( PackSplitEntry{ makeEntryPath( index ), kEntryBytes } );
+                listSplitEntry.push_back( PackCooker::SplitEntry{ makeEntryPath( index ), kEntryBytes } );
             }
             PackSplitSettings split;
             split._maxPackBytes = uint64{ 1024 } * 1024; // 1 MiB — 항목 1 만 개가 열 몫쯤으로 갈린다
             const Stopwatch                  splitWatch;
-            const expected<vector<PackPart>> listPart = PackCooker::splitIntoParts( listSplitEntry, split, {} );
+            const expected<vector<PackCooker::Part>> listPart = PackCooker::splitIntoParts( listSplitEntry, split, {} );
             SW_LOG_INFO_ID( "CookBenchTest.PackWriteCost", "%# files: write %# us / split %# us (%# listPart)", entryCount, writeMicros, splitWatch.getElapsed().toMicroseconds(),
                             listPart.has_value() ? listPart->size() : size_t{ 0 } );
             return bWritten && listPart.has_value();
@@ -164,7 +164,7 @@ namespace
             const bool      bRecorded    = PackPatchBuilder::writeBuildRecord( oldFolder, "1", recordPath );
             const int64     recordMicros = recordWatch.getElapsed().toMicroseconds();
             const Stopwatch patchWatch;
-            const bool      bPatched = bRecorded && PackPatchBuilder::makePatch( PackPatchBuildParams{ {}, newFolder, recordPath, string{ "2" }, root.join( "out" ), PackTestUtil::makeDesc( "" ) } );
+            const bool      bPatched = bRecorded && PackPatchBuilder::makePatch( PackPatchBuilder::BuildParams{ {}, newFolder, recordPath, string{ "2" }, root.join( "out" ), PackTestUtil::makeDesc( "" ) } );
             SW_LOG_INFO_ID( "CookBenchTest.PatchCost", "%# files, %# changed: build record %# us / patch %# us", entryCount, changedCount, recordMicros, patchWatch.getElapsed().toMicroseconds() );
             return bPatched;
         }

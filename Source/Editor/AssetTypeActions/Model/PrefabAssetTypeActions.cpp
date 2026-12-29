@@ -28,7 +28,7 @@ namespace sw::editor
 
             void placeInViewport( GameObjectManager* pManager, const utf8* pPath, const EditorPlacementPose& pose ) const override
             {
-                EditorPrefabSpawnDesc desc;
+                EditorAssetCommands::PrefabSpawnDesc desc;
                 desc._pPose = &pose;
                 (void)EditorAssetCommands::spawnPrefab( pManager, pPath, desc ); // 실패는 spawnPrefab 이 알린다(편집 금지 · 읽지 못한 프리팹)
             }
@@ -44,7 +44,7 @@ namespace sw::editor
             nullptr };
 
         /** @brief 프리팹은 쿠커가 쿠킹하는 저작 소스만이다(`AssetCookPath`). 쿠킹된 산출물(`.prefab.bin`)은 에셋이 아니다(`PrefabAsset::saveToFile` 은 소스만 쓴다). */
-        const EditorAssetMatchRule kArrPrefabRule[] = { EditorAssetMatchRule::cookableSource( PrefabAsset::kAssetType, { "Prefab", nullptr, nullptr, AssetReferenceUse::InlinedAtLoad } ) };
+        const EditorAssetTypeRegistration::MatchRule kArrPrefabRule[] = { EditorAssetTypeRegistration::MatchRule::cookableSource( PrefabAsset::kAssetType, { "Prefab", nullptr, nullptr, AssetReferenceUse::InlinedAtLoad } ) };
     } // namespace
 
     SW_EDITOR_ASSET_TYPE( Prefab, PrefabAsset::kAssetType.getNameText(), 200, "Prefab", "Prefabs", "Prefab Window", SW_EDITOR_ICON_NAME( "Prefab" ), SW_THEME_COLOR_KEY( "Asset", "Prefab" ), true, true,

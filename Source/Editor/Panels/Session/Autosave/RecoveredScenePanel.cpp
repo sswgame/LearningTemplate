@@ -49,8 +49,8 @@ namespace sw::editor
             const utf8* _pDiscardMark;
         };
 
-        static const string& getRowName( const RecoveredSceneRow& row ) { return row._sceneID; }
-        static const string& getRowName( const RecoveredDocumentRow& row ) { return row._documentPath; }
+        static const string& getRowName( const RecoveredSceneViewModel::Row& row ) { return row._sceneID; }
+        static const string& getRowName( const RecoveredSceneViewModel::DocumentRow& row ) { return row._documentPath; }
 
         /**
          * @brief 후보 표를 그립니다 — 이름 · 언제 · (씬만) 세대 수 · 복원할 수 없는 이유, 그리고 Restore · Discard. 줄은 선과 정렬로만 나누고 수는 오른쪽 정렬이다.
@@ -59,20 +59,20 @@ namespace sw::editor
         template <typename TRow>
         static void drawTable( const vector<TRow>& listRow, const TableDesc& desc, uint32& outRestoreIndex, uint32& outDiscardIndex )
         {
-            constexpr bool            kCopies     = std::is_same_v<TRow, RecoveredSceneRow>; // 문서는 가장 새 사본 하나만 둔다
+            constexpr bool            kCopies     = std::is_same_v<TRow, RecoveredSceneViewModel::Row>; // 문서는 가장 새 사본 하나만 둔다
             constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_Resizable | ImGuiTableFlags_SizingStretchProp;
             const ScopedEditorTable   table       = kCopies ? EditorWidgets::beginHeaderTable( desc._pTableID,
-                                                                                               { EditorTableColumn::stretch( desc._pNameHeader, kNameWeight ),
-                                                                                                 EditorTableColumn::fixed( "Saved", EditorWidth::px( kSavedWidth ) ),
-                                                                                                 EditorTableColumn::fixed( "Copies", EditorWidth::px( kCopiesWidth ) ),
-                                                                                                 EditorTableColumn::stretch( "Status", kStatusWeight ),
-                                                                                                 EditorTableColumn::fixed( "", EditorWidth::px( kActionWidth ) ) },
+                                                                                               { EditorWidgets::TableColumn::stretch( desc._pNameHeader, kNameWeight ),
+                                                                                                 EditorWidgets::TableColumn::fixed( "Saved", EditorWidth::px( kSavedWidth ) ),
+                                                                                                 EditorWidgets::TableColumn::fixed( "Copies", EditorWidth::px( kCopiesWidth ) ),
+                                                                                                 EditorWidgets::TableColumn::stretch( "Status", kStatusWeight ),
+                                                                                                 EditorWidgets::TableColumn::fixed( "", EditorWidth::px( kActionWidth ) ) },
                                                                                                kTableFlags )
                                                             : EditorWidgets::beginHeaderTable( desc._pTableID,
-                                                                                               { EditorTableColumn::stretch( desc._pNameHeader, kNameWeight ),
-                                                                                                 EditorTableColumn::fixed( "Saved", EditorWidth::px( kSavedWidth ) ),
-                                                                                                 EditorTableColumn::stretch( "Status", kStatusWeight ),
-                                                                                                 EditorTableColumn::fixed( "", EditorWidth::px( kActionWidth ) ) },
+                                                                                               { EditorWidgets::TableColumn::stretch( desc._pNameHeader, kNameWeight ),
+                                                                                                 EditorWidgets::TableColumn::fixed( "Saved", EditorWidth::px( kSavedWidth ) ),
+                                                                                                 EditorWidgets::TableColumn::stretch( "Status", kStatusWeight ),
+                                                                                                 EditorWidgets::TableColumn::fixed( "", EditorWidth::px( kActionWidth ) ) },
                                                                                                kTableFlags );
             if ( table.isOpen() == false )
                 return;
@@ -135,7 +135,7 @@ namespace sw::editor
         void drawContent() override;
 
     private:
-        RecoveredSceneViewState _viewState; ///< 프레임마다 다시 채운다
+        RecoveredSceneViewModel::State _viewState; ///< 프레임마다 다시 채운다
     };
 
     SW_EDITOR_PANEL( RecoveredScenePanel, RecoveredScenePanel::kPanelID, EditorPanelCategory::Tool, RecoveredScene );

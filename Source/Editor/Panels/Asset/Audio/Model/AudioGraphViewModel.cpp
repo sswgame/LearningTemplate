@@ -130,7 +130,7 @@ namespace sw::editor
         AudioEngine& engine = editor::EditorSubsystem::getSubsystem<AudioSubsystem>().getEngine();
         if ( _previewID.isValid() )
             engine.stop( _previewID, Duration::zero() );
-        _previewID = engine.playClip( path, hashed_string( AudioMixerDef::kBusUI ), AudioClipPlayParams{} );
+        _previewID = engine.playClip( path, hashed_string( AudioMixerDef::kBusUI ), AudioEngine::ClipPlayParams{} );
     }
 
     void AudioGraphViewModel::stopPreview()

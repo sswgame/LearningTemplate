@@ -35,8 +35,8 @@ namespace sw
         ++_sampleCount;
         for ( uint32 index = 0; index < writer.getLineCount(); ++index )
         {
-            const DebugHUDLine& line = writer.getLineAt( index );
-            float32             number{ 0.0f };
+            const DebugHUDSectionWriter::Line& line = writer.getLineAt( index );
+            float32                            number{ 0.0f };
             if ( StringUtil::parseFloat( string_view( line._value ).substr( 0, line._value.find( ' ' ) ), number ) == false )
                 continue;
             Series* pSeries = nullptr;

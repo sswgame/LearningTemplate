@@ -89,8 +89,6 @@ extern "C" void swWebFrameWait();
 
 namespace sw
 {
-    struct FramePacingInputs;
-
     class FramePacer;
     enum class WindowLifecycleEvent : uint8;
 
@@ -137,9 +135,9 @@ namespace sw
         }
 
         /** @brief 엔진 설정에서 프레임 시간 정책 값을 꺼냅니다(값의 출처는 `Config/Engine/EngineConfig.json` 하나다). */
-        static FrameClockParams makeFrameClockParams( const EngineConfig& config )
+        static FrameClock::Params makeFrameClockParams( const EngineConfig& config )
         {
-            FrameClockParams params;
+            FrameClock::Params params;
             params._maxFrameDeltaTime    = config._maxFrameDeltaTime;
             params._fixedDeltaTime       = config._fixedDeltaTime;
             params._maxFixedStepPerFrame = config._maxFixedStepPerFrame;
@@ -195,13 +193,13 @@ namespace sw
         /** @brief 첫 그림이 나왔으면 스플래시를 닫고 주 창을 띄웁니다(개발 계층이 첫 프레임들의 시각을 남긴다). */
         void onStartupFrameEnded();
         /** @brief 이번 프레임의 페이싱 입력을 모읍니다. 에디터가 이번 프레임의 다시 그릴 까닭을 정한 뒤에 부릅니다. */
-        [[nodiscard]] FramePacingInputs makeFramePacingInputs() const;
+        [[nodiscard]] FramePacer::PacingInputs makeFramePacingInputs() const;
         /**
          * @brief 배속이 1 을 넘는 프레임의 남은 게임 걸음을 돌립니다. 마지막 걸음의 씬 틱 · 렌더는 부른 쪽의 `Engine::update` 가 합니다.
          * @param step `FrameClock::advance` 가 준 첫 걸음입니다(게임 업데이트를 이미 받았다).
          * @return 마지막 걸음입니다. 걸음 처리기가 앞 걸음 뒤에서 프레임을 닫았으면 비어 있습니다(돈 걸음의 씬 틱이 이미 끝났다).
          */
-        [[nodiscard]] optional<FrameTime> runExtraGameSteps( FrameTime step );
+        [[nodiscard]] optional<FrameClock::Time> runExtraGameSteps( FrameClock::Time step );
         /**
          * @brief 지난 걸음의 패킷을 소켓에 실은 뒤 결정적 실행의 시계를 한 걸음 밉니다(`DeterministicRunSubsystem::advanceFrameClock`).
          * @return 프레임 장벽(여러 프로세스 실행)에서 다른 프로세스가 같은 시각을 아직 끝내지 않았으면 false 입니다. 걸음을 돌지 않고 다시 부릅니다.
@@ -260,9 +258,9 @@ namespace sw
     {
         using Step = FrameStep<Frame>;
 
-        App&      _app;
-        FrameTime _frameTime{};          ///< 이번 프레임의 시간(`advanceClock` 이 정한다)
-        bool      _bKeepRunning{ true }; ///< 루프를 끝낼 때면 false
+        App&             _app;
+        FrameClock::Time _frameTime{};          ///< 이번 프레임의 시간(`advanceClock` 이 정한다)
+        bool             _bKeepRunning{ true }; ///< 루프를 끝낼 때면 false
 
         /** @brief 창 메시지를 처리하고, 표면이 살아 있으면 프레임 하나를 돕니다. */
         void runLoopPass();
@@ -343,13 +341,13 @@ namespace sw
         markStartupPhase( "hostScope" );
 
         // 1. 코어 매니저는 모두 Engine 가 초기화한다(헤드리스 작업 처리 포함).
-        const HostEngineStart engineStart = _launch.initializeEngine( argc, pArgv, EngineSubsystemHost::kClient );
-        if ( engineStart == HostEngineStart::Failed )
+        const HostLaunch::EngineStart engineStart = _launch.initializeEngine( argc, pArgv, EngineSubsystemHost::kClient );
+        if ( engineStart == HostLaunch::EngineStart::Failed )
             return false;
         markStartupPhase( "engine" );
         // 헤드리스 모드(예: --cook-shaders, --cook-scenes)면 스플래시와 창 UI 를 건너뛴다.
         // App 이 맡는 헤드리스 작업은 크래시 보고와, 개발 계층의 에디터 모듈 작업 표(로컬라이제이션 도구, 원본 임포트)를 부르는 일이다(`runHeadlessCommandlets`).
-        if ( engineStart == HostEngineStart::Headless )
+        if ( engineStart == HostLaunch::EngineStart::Headless )
             return runHeadlessCommandlets( _launch.getEngine().getCommandLine(), _launch.findDevToolsModule() );
 
         // 무인 실행(-unattended)은 보는 사람이 없다 — 스플래시도 메인 창도 띄우지 않고 그리기 · 캡처만 한다(언리얼 -RenderOffScreen). 화면 표시를 보는 시나리오
@@ -562,9 +560,9 @@ namespace sw
         _bActiveSceneSeen = bSceneActive ? SW_TRUE : SW_FALSE;
     }
 
-    FramePacingInputs App::makeFramePacingInputs() const
+    FramePacer::PacingInputs App::makeFramePacingInputs() const
     {
-        FramePacingInputs            inputs;
+        FramePacer::PacingInputs     inputs;
         const IDevToolsModule* const pDevToolsModule = _launch.findDevToolsModule();
         inputs._bAutomationRun                       = pDevToolsModule != nullptr && pDevToolsModule->isAutomationBusy();
         const NetSessionSubsystem* const pNetSession = engine::EngineScopeUtil::isEveryEngineSubsystemBound() ? engine::EngineScopeUtil::findSubsystem<NetSessionSubsystem>() : nullptr;
@@ -714,7 +712,7 @@ namespace sw
         GameHostLoop&   hostLoop   = *_app.getHostLoop();
         const SceneTick sceneTick  = hostLoop.getFrameState()._bTickScene == SW_TRUE ? SceneTick::Run : SceneTick::Pause;
         // 씬 틱이 선(에디터 일시정지) 프레임은 걸음을 늘리지 않는다.
-        const optional<FrameTime> lastStep = sceneTick == SceneTick::Run ? _app.runExtraGameSteps( _frameTime ) : optional<FrameTime>{ _frameTime };
+        const optional<FrameClock::Time> lastStep = sceneTick == SceneTick::Run ? _app.runExtraGameSteps( _frameTime ) : optional<FrameClock::Time>{ _frameTime };
         // 걸음 처리기가 닫은 프레임은 돈 걸음의 씬 틱이 끝났다 — 다시 틱하면 조건이 선 걸음보다 한 걸음 더 간다.
         if ( lastStep.has_value() )
             gameEngine.update( lastStep->_deltaTime, hostLoop.getViews(), _app._sceneViewCameraProvider, sceneTick );
@@ -755,7 +753,7 @@ namespace sw
         return engine::EngineScopeUtil::getSubsystem<DeterministicRunSubsystem>().advanceFrameClock();
     }
 
-    optional<FrameTime> App::runExtraGameSteps( FrameTime step )
+    optional<FrameClock::Time> App::runExtraGameSteps( FrameClock::Time step )
     {
         /** @brief `FrameClock::runPendingSteps` 가 부르는 일을 엔진 · 게임 호스트 루프에 잇습니다. */
         struct GameStepHost
@@ -774,7 +772,7 @@ namespace sw
                 {
                 }
             }
-            void updateGameStep( const FrameTime& time ) { _hostLoop.updateGameFrame( time._fixedDeltaTime, time._fixedStepCount, time._deltaTime ); }
+            void updateGameStep( const FrameClock::Time& time ) { _hostLoop.updateGameFrame( time._fixedDeltaTime, time._fixedStepCount, time._deltaTime ); }
         };
         GameStepHost host{ _launch.getEngine(), *getHostLoop() };
         return _frameClock.runPendingSteps( step, host );

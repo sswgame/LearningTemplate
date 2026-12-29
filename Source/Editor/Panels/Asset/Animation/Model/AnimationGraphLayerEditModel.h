@@ -1,7 +1,7 @@
 /**
  * @file AnimationGraphLayerEditModel.h
  * @brief 애니메이션 그래프의 레이어 · 본 마스크 목록을 고치는 명령입니다. ImGui 없이 그래프 값만 다룹니다.
- * @details 그리기는 `AnimationGraphLayerEditor` 가 맡고, 고른 항목 번호와 되돌리기 이름도 거기에 남습니다.
+ * @details 그리기는 `AnimationGraphPanel::LayerEditor` 가 맡고, 고른 항목 번호와 되돌리기 이름도 거기에 남습니다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"

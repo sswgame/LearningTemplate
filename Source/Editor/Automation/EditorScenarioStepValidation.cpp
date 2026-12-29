@@ -19,7 +19,7 @@ namespace sw::editor
                 const bool bYInRange = 0.0f <= anchor._y && anchor._y <= 1.0f;
                 if ( bXInRange && bYInRange )
                     return {};
-                return unexpected( Error{ ErrorType::InvalidArgument, "anchor must be 'x,y' in 0..1 (0.5,0.5 is the centre)" } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "anchor must be 'x,y' in 0..1 (0.5,0.5 is the centre)" } );
             }
 
             /** @brief 수정자 글을 봅니다. 모르는 낱말이면 그 글이 대상인 오류입니다. */
@@ -28,7 +28,7 @@ namespace sw::editor
                 ModifierKey mask = ModifierKey::None;
                 if ( EditorScenarioStepValidation::parseModifiers( mods, mask ) )
                     return {};
-                return unexpected( Error{ ErrorType::InvalidArgument, "mods must be ctrl, shift or alt joined with '+'", mods } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "mods must be ctrl, shift or alt joined with '+'", mods } );
             }
         };
     } // namespace
@@ -83,7 +83,7 @@ namespace sw::editor
             return unexpected( read.error() );
         const EditorClickParams& params = *read;
         if ( params._count == 2 && params._state != EditorPressState::Tap )
-            return unexpected( Error{ ErrorType::InvalidArgument, "count=\"2\" (double click) needs a whole click - drop state" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "count=\"2\" (double click) needs a whole click - drop state" } );
         return Internal::validateAnchor( params._anchor ).and_then( [&]
         { return Internal::validateModifiers( params._mods ); } );
     }
@@ -97,7 +97,7 @@ namespace sw::editor
         const EditorDragParams& params    = *read;
         const bool              bHasDelta = params._dx.has_value() || params._dy.has_value();
         if ( params._toMark.empty() == false && bHasDelta )
-            return unexpected( Error{ ErrorType::InvalidArgument, "give either toMark or dx/dy, not both" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "give either toMark or dx/dy, not both" } );
         return Internal::validateAnchor( params._anchor ).and_then( [&]
         { return Internal::validateModifiers( params._mods ); } );
     }
@@ -111,7 +111,7 @@ namespace sw::editor
         const EditorHoverParams& params   = *read;
         const bool               bRelease = params._release.has_value();
         if ( bRelease == ( params._mark.empty() == false ) )
-            return unexpected( Error{ ErrorType::InvalidArgument, "give either mark (and anchor) or release=\"true\"" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "give either mark (and anchor) or release=\"true\"" } );
         return Internal::validateAnchor( params._anchor );
     }
 
@@ -123,7 +123,7 @@ namespace sw::editor
         const EditorKeyParams& params = *read;
         vector<string_view>    listToken;
         if ( splitKeyChord( params._key, listToken ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "key must be names joined with '+' (e.g. Enter · Escape · F5 · Ctrl+Z)", params._key } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "key must be names joined with '+' (e.g. Enter · Escape · F5 · Ctrl+Z)", params._key } );
         return {};
     }
 
@@ -135,6 +135,6 @@ namespace sw::editor
         const EditorCaptureParams& params = *read;
         if ( StringUtil::endsWith( params._file, ".png", TextCase::IgnoreCase ) )
             return {};
-        return unexpected( Error{ ErrorType::InvalidArgument, "needs file=\"….png\"", params._file } );
+        return unexpected( Error{ Error::Type::InvalidArgument, "needs file=\"….png\"", params._file } );
     }
 } // namespace sw::editor

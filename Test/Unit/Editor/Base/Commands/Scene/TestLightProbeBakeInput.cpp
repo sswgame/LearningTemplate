@@ -52,7 +52,7 @@ namespace
                 return begun;
             (void)job.step( job.getProbeCount() );
             if ( job.takeGrid( outGrid ) == false )
-                return sw::unexpected( Error{ ErrorType::InvalidArgument, "the light probe bake did not finish" } );
+                return sw::unexpected( Error{ Error::Type::InvalidArgument, "the light probe bake did not finish" } );
             return {};
         }
     };

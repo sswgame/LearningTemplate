@@ -27,35 +27,6 @@ namespace sw::editor
     };
 
     /**
-     * @class AssetFileExpectation
-     * @brief 파일을 쓰는 되돌리기 단계가 쓰기 전에 기대하는 디스크 상태입니다(`AssetWriter::replaceText`). "이 글의 파일이 있다" 와 "없던 자리" 를 형식으로 가른다.
-     * @details 기대 글만 받던 때는 파일이 없으면 확인을 통과시켜, 옮기거나 지운 에셋을 Ctrl+Z 가 옛 자리에 되살렸다(같은 GUID 가 두 벌). 없는 파일은 "있음" 기대에 맞지 않는다.
-     */
-    class AssetFileExpectation final
-    {
-    public:
-        /** @brief 파일이 있고 글이 @p text 그대로여야 합니다. */
-        static AssetFileExpectation existingText( string_view text ) { return AssetFileExpectation{ string{ text }, true }; }
-
-        /** @brief 파일이 있어야 하면 true 입니다. */
-        bool          isFileRequired() const { return _bFileRequired == SW_TRUE; }
-        const string& getText() const { return _text; }
-
-    private:
-        friend struct AssetFileExpectationTestAccess; ///< 테스트만 비공개 멤버를 본다
-
-        AssetFileExpectation( string text, bool bFileRequired )
-            : _text{ std::move( text ) }
-            , _bFileRequired{ static_cast<uint8>( bFileRequired ? SW_TRUE : SW_FALSE ) }
-        {
-        }
-
-    private:
-        string _text;
-        uint8  _bFileRequired : 1;
-    };
-
-    /**
      * @class AssetReadBaseline
      * @brief 파일을 읽기 **앞에** 잰 디스크 내용입니다. 읽고 나서 `AssetWriter::acceptRead` 에 넘기면 저장 문의 기준이 된다.
      * @details 읽은 뒤에 재면 읽기와 재기 사이의 바깥 쓰기가 기준에 들어 다음 저장이 그 쓰기를 알리지 않고 덮는다. 그래서 문은 경로가 아니라 이 값만 받는다.
@@ -99,6 +70,35 @@ namespace sw::editor
     class SW_EDITOR_API AssetWriter
     {
     public:
+        /**
+         * @class FileExpectation
+         * @brief 파일을 쓰는 되돌리기 단계가 쓰기 전에 기대하는 디스크 상태입니다(`AssetWriter::replaceText`). "이 글의 파일이 있다" 와 "없던 자리" 를 형식으로 가른다.
+         * @details 기대 글만 받던 때는 파일이 없으면 확인을 통과시켜, 옮기거나 지운 에셋을 Ctrl+Z 가 옛 자리에 되살렸다(같은 GUID 가 두 벌). 없는 파일은 "있음" 기대에 맞지 않는다.
+         */
+        class FileExpectation final
+        {
+        public:
+            /** @brief 파일이 있고 글이 @p text 그대로여야 합니다. */
+            static FileExpectation existingText( string_view text ) { return FileExpectation{ string{ text }, true }; }
+
+            /** @brief 파일이 있어야 하면 true 입니다. */
+            bool          isFileRequired() const { return _bFileRequired == SW_TRUE; }
+            const string& getText() const { return _text; }
+
+        private:
+            friend struct AssetFileExpectationTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+            FileExpectation( string text, bool bFileRequired )
+                : _text{ std::move( text ) }
+                , _bFileRequired{ static_cast<uint8>( bFileRequired ? SW_TRUE : SW_FALSE ) }
+            {
+            }
+
+        private:
+            string _text;
+            uint8  _bFileRequired : 1;
+        };
+
         explicit AssetWriter( AssetWriteBaseline baseline );
 
         /** @brief @p path(파일, 또는 폴더면 그 아래 모든 파일)에서 처음 만난 읽기 전용 파일의 경로입니다. 없거나 모두 쓸 수 있으면 빈 값입니다. */
@@ -155,7 +155,7 @@ namespace sw::editor
          * @brief 디스크가 @p expected 그대로일 때만 @p text 를 씁니다 — 파일을 쓰는 되돌리기 · 다시 하기 단계가 부른다.
          * @details 그 사이 다른 편집기 · 체크아웃이 고친 파일, 옮기거나 지운 파일을 되돌리기가 말없이 덮거나 되살리던 자리다. 다르면 알리고 `Refused` 다(파일은 그대로).
          */
-        [[nodiscard]] static AssetWriteResult replaceText( const DiskPath& path, const AssetFileExpectation& expected, string_view text );
+        [[nodiscard]] static AssetWriteResult replaceText( const DiskPath& path, const FileExpectation& expected, string_view text );
         /** @brief `writeText` 와 같은 길로, 쓰기를 @p saveTo( AbsolutePath ) -> bool(에셋의 `saveToFile`)에 맡깁니다. 받은 경로를 들고 나가지 않는다. */
         template <typename Func>
         [[nodiscard]] AssetWriteResult save( const DiskPath& path, Func&& saveTo )

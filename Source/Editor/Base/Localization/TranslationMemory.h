@@ -21,15 +21,6 @@ namespace sw
     class AbsolutePath;
     class DiskPath;
 
-    /** @brief 번역 메모리에서 찾은 것입니다. */
-    struct TranslationMemoryMatch
-    {
-        string  _text;          ///< 이전 번역입니다.
-        string  _matchedSource; ///< 그 번역의 원문입니다.
-        float32 _score{ 0.0f }; ///< 1 이면 정확히 같습니다.
-        bool    _bExact{ false };
-    };
-
     /**
      * @class TranslationMemory
      * @brief 문화권 하나의 원문 → 번역 쌍입니다. `<TranslationMemory culture="ko"><entries><entry source="…" text="…" /></entries></TranslationMemory>`
@@ -37,6 +28,15 @@ namespace sw
     class SW_EDITOR_API TranslationMemory
     {
     public:
+        /** @brief 번역 메모리에서 찾은 것입니다. */
+        struct Match
+        {
+            string  _text;          ///< 이전 번역입니다.
+            string  _matchedSource; ///< 그 번역의 원문입니다.
+            float32 _score{ 0.0f }; ///< 1 이면 정확히 같습니다.
+            bool    _bExact{ false };
+        };
+
         static constexpr const utf8* kExtension = ".tm.xml";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
@@ -55,7 +55,7 @@ namespace sw
         /** @brief 쌍을 넣습니다(같은 원문이면 번역을 바꿉니다). 바뀌었으면 true 입니다. */
         bool addPair( string_view source, string_view text );
         /** @brief 가장 비슷한 쌍을 찾습니다. @p minScore 미만이면 false 입니다. */
-        [[nodiscard]] bool tryGetBestMatch( string_view source, TranslationMemoryMatch& outMatch, float32 minScore = kFuzzyThreshold ) const;
+        [[nodiscard]] bool tryGetBestMatch( string_view source, Match& outMatch, float32 minScore = kFuzzyThreshold ) const;
         /** @brief 번역이 @p text 인 쌍의 원문을 찾습니다(낡은 번역의 이전 원문이며, PO `#| msgid` 에 씁니다). 없으면 빈 값입니다. */
         string findSourceOfText( string_view text ) const;
 

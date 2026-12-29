@@ -33,9 +33,9 @@ namespace
             return skeleton;
         }
 
-        static AnimationBoneMaskEntry makeEntry( const utf8* pBone, float32 weight, bool bPropagate )
+        static AnimationBoneMaskDef::Entry makeEntry( const utf8* pBone, float32 weight, bool bPropagate )
         {
-            AnimationBoneMaskEntry entry{};
+            AnimationBoneMaskDef::Entry entry{};
             entry._bone       = hashed_string( pBone );
             entry._weight     = weight;
             entry._bPropagate = bPropagate ? SW_TRUE : SW_FALSE;

@@ -10,7 +10,7 @@ namespace sw::editor
 {
     bool EditorVisualizerToggles::isOn( const EditorVisualizerRegistration& registration ) const
     {
-        for ( const EditorVisualizerToggle& toggle : _listToggle )
+        for ( const Toggle& toggle : _listToggle )
         {
             if ( toggle._id == registration._pID )
                 return toggle._bOn;
@@ -31,6 +31,6 @@ namespace sw::editor
             return;
         }
         if ( bOn != registration._bDefaultOn )
-            _listToggle.push_back( EditorVisualizerToggle{ registration._pID, bOn } );
+            _listToggle.push_back( Toggle{ registration._pID, bOn } );
     }
 } // namespace sw::editor

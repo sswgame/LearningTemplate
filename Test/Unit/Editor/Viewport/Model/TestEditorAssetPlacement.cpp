@@ -63,7 +63,7 @@ namespace
 SW_TEST_CASE( EditorAssetPlacementTest, ColliderBeforeGroundPlane )
 {
     const PlatformPhysicsScene   physics;
-    sw::editor::EditorPlacementQuery query;
+    sw::editor::EditorAssetPlacement::Query query;
     query._maxDistance = 100.0f;
     query._pPhysics    = &physics;
     sw::editor::EditorPlacementHit hit{};
@@ -84,7 +84,7 @@ SW_TEST_CASE( EditorAssetPlacementTest, ColliderBeforeGroundPlane )
  */
 SW_TEST_CASE( EditorAssetPlacementTest, RefusesWithoutVisibleSurface )
 {
-    sw::editor::EditorPlacementQuery query;
+    sw::editor::EditorAssetPlacement::Query query;
     query._maxDistance = 100.0f;
     sw::editor::EditorPlacementHit hit{};
     const sw::Ray                  upRay{
@@ -127,7 +127,7 @@ SW_TEST_CASE( EditorAssetPlacementTest, SnapKeepsSurfaceHeight )
     const sw::float3 unsnapped = sw::editor::EditorAssetPlacementTestAccess::snapToGrid( sw::float3{ 1.3f, 2.37f, -2.6f }, 0.0f, sw::ViewDimension::Scene3D );
     SW_EXPECT_NEAR( 1.3f, unsnapped._x, 1e-6f );
 
-    sw::editor::EditorPlacementQuery query;
+    sw::editor::EditorAssetPlacement::Query query;
     query._maxDistance = 100.0f;
     query._snapStep    = 1.0f;
     sw::editor::EditorPlacementHit hit{};
@@ -142,7 +142,7 @@ SW_TEST_CASE( EditorAssetPlacementTest, SnapKeepsSurfaceHeight )
 SW_TEST_CASE( EditorAssetPlacementTest, TwoDimensionalUsesZPlane )
 {
     const PlatformPhysicsScene   physics;
-    sw::editor::EditorPlacementQuery query;
+    sw::editor::EditorAssetPlacement::Query query;
     query._maxDistance   = 100.0f;
     query._pPhysics      = &physics;
     query._viewDimension = sw::ViewDimension::Flat2D;

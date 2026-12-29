@@ -198,8 +198,8 @@ namespace sw
                 AssetManager* pAssets = pManager != nullptr ? pManager->getSceneEngineSubsystems()._pAssetManager : nullptr;
                 if ( pAssets == nullptr )
                     return false;
-                const TextureStreamingQueueSnapshot snapshot = pAssets->getAssetCache<TextureCache>().captureStreamingQueue();
-                outValue                                     = static_cast<float64>( snapshot._listWaiting.size() + snapshot._readingCount + snapshot._uploadingCount );
+                const TextureCache::StreamingQueueSnapshot snapshot = pAssets->getAssetCache<TextureCache>().captureStreamingQueue();
+                outValue                                            = static_cast<float64>( snapshot._listWaiting.size() + snapshot._readingCount + snapshot._uploadingCount );
                 return true;
             }
 

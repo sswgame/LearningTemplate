@@ -19,14 +19,6 @@
 
 namespace sw
 {
-    /** @brief 아틀라스에 앉힐 텍스처 하나입니다(부품 이름과 픽셀 크기). */
-    struct OutfitAtlasSource
-    {
-        hashed_string _part{};
-        uint32        _width{ 0 };
-        uint32        _height{ 0 };
-    };
-
     /** @brief 부품 텍스처가 아틀라스에 앉은 자리입니다(픽셀, 왼쪽 위가 원점 — 이미지 행 순서와 같다). 가장자리 번짐(패딩)은 이 사각형 밖이다. */
     struct OutfitAtlasRect
     {
@@ -40,6 +32,14 @@ namespace sw
     /** @brief 아틀라스 배치입니다(전부 static). */
     struct SW_EDITOR_API OutfitAtlasLayout
     {
+        /** @brief 아틀라스에 앉힐 텍스처 하나입니다(부품 이름과 픽셀 크기). */
+        struct Source
+        {
+            hashed_string _part{};
+            uint32        _width{ 0 };
+            uint32        _height{ 0 };
+        };
+
         /** @brief 아틀라스 한 변의 상한(픽셀)입니다. */
         static constexpr uint32 kMaxAtlasSize = 8192;
 
@@ -48,7 +48,7 @@ namespace sw
          * @param padding 텍스처 사방에 비워 두는 번짐 폭(픽셀)입니다. 이웃 텍스처 사이에는 두 배가 든다.
          * @return 크기가 0 이거나, 이름이 겹치거나, 아틀라스(`kMaxAtlasSize` 이하)에 다 앉지 않으면 그 까닭입니다.
          */
-        [[nodiscard]] static expected<void> pack( vector_reference<const OutfitAtlasSource> listSource, uint32 atlasSize, uint32 padding, vector<OutfitAtlasRect>& outListRect );
+        [[nodiscard]] static expected<void> pack( vector_reference<const Source> listSource, uint32 atlasSize, uint32 padding, vector<OutfitAtlasRect>& outListRect );
     };
 
     /**

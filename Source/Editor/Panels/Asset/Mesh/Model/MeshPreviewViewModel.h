@@ -29,37 +29,6 @@ namespace sw
 
 namespace sw::editor
 {
-    /** @brief LOD 표의 한 줄(LOD 1 부터)입니다(값만). */
-    struct MeshPreviewLODRow
-    {
-        uint32  _vertexCount{ 0 };
-        uint32  _triangleCount{ 0 };
-        float32 _error{ 0.0f }; ///< 단계의 단순화 오차(메시 공간 단위, `MeshLOD::_error`)
-    };
-
-    /** @brief 미리보기 메시의 LOD 표 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약 — 창은 이 값만 그린다). */
-    struct MeshPreviewLODState
-    {
-        vector<MeshPreviewLODRow> _listLOD; ///< LOD 1 부터
-        uint32                    _lodCount{ 0 };
-        uint32                    _drawnLOD{ 0 };           ///< 지금 그리는 단계
-        uint32                    _vertexCount{ 0 };        ///< LOD 0 정점 수
-        uint32                    _triangleCount{ 0 };      ///< LOD 0 삼각형 수
-        uint8                     _bHasSubject{ SW_FALSE }; ///< 미리보기 씬에 메시 오브젝트가 있다
-        uint8                     _bMeshRead{ SW_FALSE };   ///< 메시를 읽었다
-        uint8                     _bLoading{ SW_FALSE };    ///< 메시를 읽는 중이다
-    };
-
-    /** @brief 연 문서가 가닥 그룸일 때 보일 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약 — 창은 이 값만 그린다). */
-    struct MeshPreviewGroomState
-    {
-        uint32  _strandCount{ 0 };   ///< 가닥 수
-        uint32  _pointCount{ 0 };    ///< 가닥 하나의 점 수(뿌리 포함)
-        float32 _width{ 0.0f };      ///< 미리보기 가닥의 뿌리 굵기(m)
-        uint8   _bGroom{ SW_FALSE }; ///< 연 문서가 그룸이다(아니면 메시 — LOD 표를 그린다)
-        uint8   _bRead{ SW_FALSE };  ///< 그룸을 읽었다
-    };
-
     /**
      * @class MeshPreviewViewModel
      * @brief 메시 미리보기 창의 상태와 명령입니다. 파일 머리말 참고.
@@ -69,6 +38,37 @@ namespace sw::editor
     class MeshPreviewViewModel final : public EditorDocumentModel<string>
     {
     public:
+        /** @brief 미리보기 메시의 LOD 표 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약 — 창은 이 값만 그린다). */
+        struct LODState
+        {
+            /** @brief LOD 표의 한 줄(LOD 1 부터)입니다(값만). */
+            struct Row
+            {
+                uint32  _vertexCount{ 0 };
+                uint32  _triangleCount{ 0 };
+                float32 _error{ 0.0f }; ///< 단계의 단순화 오차(메시 공간 단위, `MeshLOD::_error`)
+            };
+
+            vector<Row> _listLOD; ///< LOD 1 부터
+            uint32      _lodCount{ 0 };
+            uint32      _drawnLOD{ 0 };           ///< 지금 그리는 단계
+            uint32      _vertexCount{ 0 };        ///< LOD 0 정점 수
+            uint32      _triangleCount{ 0 };      ///< LOD 0 삼각형 수
+            uint8       _bHasSubject{ SW_FALSE }; ///< 미리보기 씬에 메시 오브젝트가 있다
+            uint8       _bMeshRead{ SW_FALSE };   ///< 메시를 읽었다
+            uint8       _bLoading{ SW_FALSE };    ///< 메시를 읽는 중이다
+        };
+
+        /** @brief 연 문서가 가닥 그룸일 때 보일 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약 — 창은 이 값만 그린다). */
+        struct GroomState
+        {
+            uint32  _strandCount{ 0 };   ///< 가닥 수
+            uint32  _pointCount{ 0 };    ///< 가닥 하나의 점 수(뿌리 포함)
+            float32 _width{ 0.0f };      ///< 미리보기 가닥의 뿌리 굵기(m)
+            uint8   _bGroom{ SW_FALSE }; ///< 연 문서가 그룸이다(아니면 메시 — LOD 표를 그린다)
+            uint8   _bRead{ SW_FALSE };  ///< 그룸을 읽었다
+        };
+
         /// @brief "Auto"(화면 크기로 고른다)를 뜻하는 고른 단계 값입니다.
         static constexpr int32 kAutoLOD = -1;
 
@@ -87,7 +87,7 @@ namespace sw::editor
         /** @brief 고른 LOD 를 @p pScene 의 LOD 시스템에 고정합니다(Auto 면 화면 크기로 고른다). */
         void applyLODChoice( Scene* pScene ) const;
         /** @brief 미리보기 씬 @p pScene 의 메시 LOD 표 값을 모읍니다(@p outState 를 비우고 채운다). */
-        void gatherLOD( Scene* pScene, MeshPreviewLODState& outState ) const;
+        void gatherLOD( Scene* pScene, LODState& outState ) const;
 
         /** @brief 라디오 단추가 직접 고치는 고른 LOD 단계입니다(`kAutoLOD` = 화면 크기로 고른다). */
         int32& editLODChoice() { return _lodChoice; }
@@ -95,7 +95,7 @@ namespace sw::editor
         /** @brief @p assetPath 가 가닥 그룸(`.groom`)이면 true 입니다(창이 메시와 함께 문서로 받는다). */
         [[nodiscard]] static bool isGroomPath( string_view assetPath );
         /** @brief 미리보기 씬 @p pScene 에 건 그룸의 값을 모읍니다(@p outState 를 비우고 채운다). 연 문서가 메시면 `_bGroom` 이 거짓입니다. */
-        void gatherGroom( Scene* pScene, MeshPreviewGroomState& outState ) const;
+        void gatherGroom( Scene* pScene, GroomState& outState ) const;
         /**
          * @brief 미리보기 가닥의 뿌리 굵기(m)를 바꿉니다. 보기만 바꾼다 — 굵기는 그룸 에셋이 아니라 그리는 컴포넌트의 값이라 저장할 곳이 없고 되돌리기에 남기지 않는다.
          * @details 범위는 컴포넌트 칸의 하한(0.0001 m) 위로 자른다. 그룸을 걸지 않았으면 아무것도 하지 않습니다.

@@ -158,14 +158,14 @@ namespace sw::editor
                 return ordinal;
             }
 
-            static void readKeys( const CatalogXMLText& parsed, const CatalogXMLElement& listKey, vector<CatalogCurveKey>& outListKey )
+            static void readKeys( const CatalogXMLText& parsed, const CatalogXMLElement& listKey, vector<CatalogCurve::Key>& outListKey )
             {
                 for ( const int32 keyIndex : listKey._listChild )
                 {
                     const CatalogXMLElement& keyElement = parsed.getElement( keyIndex );
                     if ( string_view{ keyElement._name } != CatalogCurve::kKeyElementName )
                         continue;
-                    CatalogCurveKey key;
+                    CatalogCurve::Key key;
                     key._elementIndex                         = keyIndex;
                     const bool             bTime              = readFloat( keyElement, CatalogCurve::kKeyTimeName, key._time );
                     const bool             bValue             = readFloat( keyElement, CatalogCurve::kKeyValueName, key._value );
@@ -270,7 +270,7 @@ namespace sw::editor
     FloatCurve CatalogCurve::makeFloatCurve( const CatalogCurve& curve )
     {
         FloatCurve result;
-        for ( const CatalogCurveKey& key : curve._listKey )
+        for ( const Key& key : curve._listKey )
         {
             if ( key._bValid == false )
                 continue;
@@ -289,7 +289,7 @@ namespace sw::editor
     float32 CatalogCurve::computeEndTime( const CatalogCurve& curve )
     {
         float32 endTime = 1.0f;
-        for ( const CatalogCurveKey& key : curve._listKey )
+        for ( const Key& key : curve._listKey )
         {
             if ( key._bValid && key._time > endTime )
                 endTime = key._time;
@@ -398,13 +398,13 @@ namespace sw::editor
         }
         const CatalogCurve& curve = *pCurve;
         // 읽은 키를 시각 순으로 — `makeFloatCurve` 가 편집기에 준 순서와 같다(같은 시각은 문서 순서).
-        vector<const CatalogCurveKey*> listReadKey;
-        for ( const CatalogCurveKey& key : curve._listKey )
+        vector<const Key*> listReadKey;
+        for ( const Key& key : curve._listKey )
         {
             if ( key._bValid )
                 listReadKey.push_back( &key );
         }
-        VectorUtil::sort<SortStability::Stable>( listReadKey, []( const CatalogCurveKey* pLeft, const CatalogCurveKey* pRight )
+        VectorUtil::sort<SortStability::Stable>( listReadKey, []( const Key* pLeft, const Key* pRight )
         { return pLeft->_time < pRight->_time; } );
 
         CatalogChildDraft draft{ inoutDocument.getText(), curveElementIndex, inoutDocument }; // 실패 이유는 초안이 문서의 상태 글에 남긴다

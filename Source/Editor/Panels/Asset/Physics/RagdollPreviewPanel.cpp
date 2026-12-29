@@ -83,7 +83,7 @@ namespace sw::editor
         [[nodiscard]] bool tryGetDocumentBodyCount( uint32& outCount ) const;
         /** @brief 미리보기 몸의 래그돌이 만든 바디 수입니다. 몸이 없거나 래그돌이 아직 서지 않았으면 false 입니다(감시 값 `Editor.RagdollPreviewBuiltBodies`). */
         [[nodiscard]] bool tryGetBuiltBodyCount( uint32& outCount ) const;
-        /** @brief 미리보기 몸의 래그돌 상태(`RagdollState` 의 번호)입니다. 몸이 없으면 false 입니다(감시 값 `Editor.RagdollPreviewState`). */
+        /** @brief 미리보기 몸의 래그돌 상태(`RagdollState` 의 번호)입니다. 몸이 없으면 false 입니다(감시 값 `Editor.RagdollPreviewViewModel::State`). */
         [[nodiscard]] bool tryGetRagdollState( RagdollState& outState ) const;
 
     protected:
@@ -120,7 +120,7 @@ namespace sw::editor
 
     private:
         RagdollPreviewViewModel                              _model;
-        RagdollPreviewState                                  _ragdollState; ///< 프레임마다 다시 채운다(값만)
+        RagdollPreviewViewModel::State                       _ragdollState; ///< 프레임마다 다시 채운다(값만)
         EditorPropertyGrid                                   _grid;
         EditorHandleDragTracker<PropertyShapeHandle>         _handleTracker;
         vector<PropertyShapeHandle>                          _listShapeHandle;   ///< 이번 그리기의 손잡이(재사용 버퍼)
@@ -162,7 +162,7 @@ namespace sw::editor
 
     void RagdollPreviewPanel::drawBodyEditor()
     {
-        EditorItemEditorDesc desc{};
+        EditorPropertyGrid::ItemEditorDesc desc{};
         desc._bEditable         = _model.isEditable();
         desc._pBaseID           = _model.getBaseID().c_str();
         desc._pNotEditableText  = SW_LOCKEY( "EdPhysicsAsset", "NotEditable" );
@@ -293,19 +293,19 @@ namespace sw::editor
         _model.gatherRagdoll( getPreviewScene(), _ragdollState );
         if ( _ragdollState._bHasRagdoll != SW_FALSE )
         {
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "Ragdoll" ), SW_LOCKEY( "EdTip", "TurnEveryBodyDynamicTheBodyFalls" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "Ragdoll" ), SW_LOCKEY( "EdTip", "TurnEveryBodyDynamicTheBodyFalls" ) ) ) )
                 _model.startRagdoll( getPreviewScene() );
             EditorAutomationTags::record( "ragdoll.drop" );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "Impulse" ), SW_LOCKEY( "EdTip", "GoRagdollAndPushThePickedBody" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "Impulse" ), SW_LOCKEY( "EdTip", "GoRagdollAndPushThePickedBody" ) ) ) )
                 _model.applyImpulse( getPreviewScene() );
             EditorAutomationTags::record( "ragdoll.impulse" );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "Partial" ), SW_LOCKEY( "EdTip", "OnlyTheBodiesUnderTheRagdollS" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "Partial" ), SW_LOCKEY( "EdTip", "OnlyTheBodiesUnderTheRagdollS" ) ) ) )
                 _model.startPartialRagdoll( getPreviewScene() );
             EditorAutomationTags::record( "ragdoll.partial" );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "Release" ), SW_LOCKEY( "EdTip", "EndThePartialRagdollAndBlendBack" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "Release" ), SW_LOCKEY( "EdTip", "EndThePartialRagdollAndBlendBack" ) ) ) )
                 _model.stopPartialRagdoll( getPreviewScene() );
             EditorAutomationTags::record( "ragdoll.release" );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Reset" ), SW_LOCKEY( "EdTip", "PlaceTheBodyAgainInItsStart" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Reset" ), SW_LOCKEY( "EdTip", "PlaceTheBodyAgainInItsStart" ) ) ) )
                 _model.requestRespawn(); // 다음 그리기가 몸을 처음 자세로 다시 놓는다
             EditorAutomationTags::record( "ragdoll.reset" );
             EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdField", "ImpulseNS" ) );
@@ -347,7 +347,7 @@ namespace sw::editor
 
     void RagdollPreviewPanel::drawBodyTable()
     {
-        const vector<RagdollPreviewBodyRow>& listBodyRow = _model.getBodyRows();
+        const vector<RagdollPreviewViewModel::BodyRow>& listBodyRow = _model.getBodyRows();
         if ( listBodyRow.empty() )
             return;
         const float32 height = kTableHeight.toScreen();
@@ -358,7 +358,7 @@ namespace sw::editor
         {
             for ( size_t rowIndex = 0; rowIndex < listBodyRow.size(); ++rowIndex )
             {
-                const RagdollPreviewBodyRow& row = listBodyRow[rowIndex];
+                const RagdollPreviewViewModel::BodyRow& row = listBodyRow[rowIndex];
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex( 0 );
                 {
@@ -383,7 +383,7 @@ namespace sw::editor
                 ImGui::TableSetColumnIndex( 5 );
                 if ( rowIndex < _ragdollState._listBuiltBody.size() )
                 {
-                    const RagdollPreviewBuiltBody& body = _ragdollState._listBuiltBody[rowIndex];
+                    const RagdollPreviewViewModel::State::BuiltBody& body = _ragdollState._listBuiltBody[rowIndex];
                     ImGui::Text( "%.2f %s", body._weight, body._bDynamic != SW_FALSE ? "dynamic" : "kinematic" );
                 }
                 else
@@ -407,8 +407,8 @@ namespace sw::editor
         getPreviewViewport().computeViewProjection( imageSize._x / imageSize._y, viewProjection, eye );
         ImDrawList* pDrawList = ImGui::GetWindowDrawList();
         pDrawList->PushClipRect( ImVec2( imagePosition._x, imagePosition._y ), ImVec2( imagePosition._x + imageSize._x, imagePosition._y + imageSize._y ), true );
-        EditorProjectedLineRenderer renderer( pDrawList, viewProjection, imagePosition, imageSize );
-        RagdollPreviewOverlayColors colors;
+        EditorProjectedLineRenderer            renderer( pDrawList, viewProjection, imagePosition, imageSize );
+        RagdollPreviewViewModel::OverlayColors colors;
         colors._bone          = SW_THEME_COLOR( "Viewport", "Bone" ).toFloat4();
         colors._joint         = SW_THEME_COLOR( "Viewport", "Joint" ).toFloat4();
         colors._selectedJoint = SW_THEME_COLOR( "Viewport", "BoneSelected" ).toFloat4();
@@ -427,7 +427,7 @@ namespace sw::editor
 
     bool RagdollPreviewPanel::tryGetBuiltBodyCount( uint32& outCount ) const
     {
-        RagdollPreviewState state;
+        RagdollPreviewViewModel::State state;
         _model.gatherRagdoll( getPreviewScene(), state );
         if ( state._listBuiltBody.empty() )
             return false;
@@ -437,7 +437,7 @@ namespace sw::editor
 
     bool RagdollPreviewPanel::tryGetRagdollState( RagdollState& outState ) const
     {
-        RagdollPreviewState state;
+        RagdollPreviewViewModel::State state;
         _model.gatherRagdoll( getPreviewScene(), state );
         if ( state._bHasRagdoll == SW_FALSE )
             return false;

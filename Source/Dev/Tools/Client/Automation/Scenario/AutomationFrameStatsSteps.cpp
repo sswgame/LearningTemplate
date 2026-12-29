@@ -31,7 +31,7 @@ namespace sw
 
             static bool runEnd( IAutomationStepContext& context, const AutomationStep& step )
             {
-                FrameStatsSummary summary;
+                AutomationFrameStats::Summary summary;
                 if ( context.getFrameStats().end( summary ) == false )
                 {
                     context.recordFailure( step, "no <BeginFrameStats/> before this step" );

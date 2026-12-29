@@ -178,10 +178,10 @@ namespace sw::editor
         constexpr ImGuiTableFlags kFlags      = ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_NoBordersInBody | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp; // 줄 전체가 고르기다 — 몸의 칸 경계가 누름을 먹지 않게 칸 폭은 머리에서만 끈다
         if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##scc_changes",
                                                                               {
-                                                                                  EditorTableColumn::fixed( "Status", EditorWidth::px( EditorPx{ kStatusColumnWidth }
+                                                                                  EditorWidgets::TableColumn::fixed( "Status", EditorWidth::px( EditorPx{ kStatusColumnWidth }
                                                                                      ) ),
                                                                                   { "Path", ImGuiTableColumnFlags_WidthStretch },
-                                                                                  EditorTableColumn::fixed( "Staged", EditorWidth::px( EditorPx{ kStagedColumnWidth }
+                                                                                  EditorWidgets::TableColumn::fixed( "Staged", EditorWidth::px( EditorPx{ kStagedColumnWidth }
                                                                                      ) )
         },
                                                                               kFlags, EditorSize{ EditorWidth::inherit(), EditorHeight::measured( tableHeight ) } ) )
@@ -247,7 +247,7 @@ namespace sw::editor
         ImGui::Separator();
 
         // 상세: diff 는 +/- 줄을 상태 색으로(글자 머리는 그대로 남는다), 이력은 보통 줄. 코드라 고정폭이다
-        editor::EditorSectionDesc detailDesc{};
+        editor::EditorChrome::SectionDesc detailDesc{};
         detailDesc._pID   = "##scc_detail";
         detailDesc._flags = editor::EditorSectionFlags::FillRemaining;
         if ( const ScopedEditorChild detail = EditorChrome::beginSection( detailDesc ) )

@@ -15,28 +15,28 @@
 
 namespace sw::editor
 {
-    /** @brief 속성 하나의 원문 위치와 푼 값입니다. 위치는 바이트 오프셋입니다. */
-    struct CatalogXMLAttribute
-    {
-        string _name{};
-        string _value{}; ///< 씬 오브젝트를 푼 값
-        uint32 _nameBegin{ 0 };
-        uint32 _valueBegin{ 0 }; ///< 여는 따옴표 바로 뒤
-        uint32 _valueEnd{ 0 };   ///< 닫는 따옴표 위치
-    };
-
     /** @brief 원소 하나의 원문 위치입니다. */
     struct SW_EDITOR_API CatalogXMLElement
     {
-        string                      _name{};
-        vector<CatalogXMLAttribute> _listAttribute{};
-        vector<int32>               _listChild{};      ///< 자식 원소의 인덱스(문서 순서)
-        optional<int32>             _parent{};         ///< 루트는 비어 있다
-        uint32                      _begin{ 0 };       ///< 여는 `<`
-        uint32                      _startTagEnd{ 0 }; ///< 여는 태그의 `>` 바로 뒤
-        uint32                      _closeBegin{ 0 };  ///< 닫는 태그의 `<`. 자기 닫힘이면 `_startTagEnd` 와 같다
-        uint32                      _end{ 0 };         ///< 원소 전체 바로 뒤
-        bool                        _bSelfClosing{ false };
+        /** @brief 속성 하나의 원문 위치와 푼 값입니다. 위치는 바이트 오프셋입니다. */
+        struct Attribute
+        {
+            string _name{};
+            string _value{}; ///< 씬 오브젝트를 푼 값
+            uint32 _nameBegin{ 0 };
+            uint32 _valueBegin{ 0 }; ///< 여는 따옴표 바로 뒤
+            uint32 _valueEnd{ 0 };   ///< 닫는 따옴표 위치
+        };
+
+        string            _name{};
+        vector<Attribute> _listAttribute{};
+        vector<int32>     _listChild{};      ///< 자식 원소의 인덱스(문서 순서)
+        optional<int32>   _parent{};         ///< 루트는 비어 있다
+        uint32            _begin{ 0 };       ///< 여는 `<`
+        uint32            _startTagEnd{ 0 }; ///< 여는 태그의 `>` 바로 뒤
+        uint32            _closeBegin{ 0 };  ///< 닫는 태그의 `<`. 자기 닫힘이면 `_startTagEnd` 와 같다
+        uint32            _end{ 0 };         ///< 원소 전체 바로 뒤
+        bool              _bSelfClosing{ false };
 
         /** @brief 이름으로 속성의 인덱스를 찾습니다(대소문자 구분). 없으면 비어 있습니다. */
         optional<uint32> findAttribute( string_view name ) const;

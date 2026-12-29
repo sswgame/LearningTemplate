@@ -21,31 +21,6 @@ namespace sw
 
 namespace sw::editor
 {
-    /** @brief 이벤트 속성 테이블의 한 줄입니다(이름 · 값). */
-    struct AudioEventFieldRow
-    {
-        const utf8* _pLabel{ "" }; ///< 현지화한 필드 이름이다(정적 수명).
-        string      _value{};      ///< 단위까지 붙인 값이다.
-    };
-
-    /** @brief 보이스 가상화 프로파일러 한 장입니다(실제 · 가상 보이스 수와 상한). */
-    struct AudioVoiceProfile
-    {
-        uint32  _realVoiceCount{ 0 };
-        uint32  _virtualVoiceCount{ 0 };
-        uint32  _voiceCount{ 0 }; ///< 실제 + 가상 + 클립 대기 보이스다.
-        uint32  _peakRealVoiceCount{ 0 };
-        uint32  _maxRealVoiceCount{ 0 }; ///< 0 이면 믹서 그래프가 아직 없다.
-        uint32  _maxVoiceCount{ 0 };
-        uint32  _instanceCount{ 0 };
-        uint64  _playedEventCount{ 0 };
-        uint64  _droppedEventCount{ 0 };
-        float32 _realUsage{ 0.0f };  ///< 실제 보이스 수 / 실제 상한([0, 1]로 자른다).
-        float32 _voiceUsage{ 0.0f }; ///< 보이스 수 / 보이스 상한([0, 1]로 자른다).
-        bool    _bRealLimitReached{ false };
-        bool    _bVoiceLimitReached{ false };
-    };
-
     class AssetWriter;
 
     class DocumentEditRecorder;
@@ -59,6 +34,31 @@ namespace sw::editor
     class AudioEventEditModel
     {
     public:
+        /** @brief 이벤트 속성 테이블의 한 줄입니다(이름 · 값). */
+        struct FieldRow
+        {
+            const utf8* _pLabel{ "" }; ///< 현지화한 필드 이름이다(정적 수명).
+            string      _value{};      ///< 단위까지 붙인 값이다.
+        };
+
+        /** @brief 보이스 가상화 프로파일러 한 장입니다(실제 · 가상 보이스 수와 상한). */
+        struct VoiceProfile
+        {
+            uint32  _realVoiceCount{ 0 };
+            uint32  _virtualVoiceCount{ 0 };
+            uint32  _voiceCount{ 0 }; ///< 실제 + 가상 + 클립 대기 보이스다.
+            uint32  _peakRealVoiceCount{ 0 };
+            uint32  _maxRealVoiceCount{ 0 }; ///< 0 이면 믹서 그래프가 아직 없다.
+            uint32  _maxVoiceCount{ 0 };
+            uint32  _instanceCount{ 0 };
+            uint64  _playedEventCount{ 0 };
+            uint64  _droppedEventCount{ 0 };
+            float32 _realUsage{ 0.0f };  ///< 실제 보이스 수 / 실제 상한([0, 1]로 자른다).
+            float32 _voiceUsage{ 0.0f }; ///< 보이스 수 / 보이스 상한([0, 1]로 자른다).
+            bool    _bRealLimitReached{ false };
+            bool    _bVoiceLimitReached{ false };
+        };
+
         /** @param recorder 편집 알림 창구입니다(문서 패널이 쥔다 — `EditorDocumentPanel::getDocumentEditRecorder`). 고친 뒤 이리 알려 되돌리기 · 미저장이 된다. */
         explicit AudioEventEditModel( const DocumentEditRecorder& recorder );
 
@@ -118,14 +118,14 @@ namespace sw::editor
         /** @brief 데이터 파일 @p path 를 연결된 도구로 엽니다(`EditorAssetCommands::openPath`). 여는 도구가 없으면 false 입니다. */
         [[nodiscard]] static bool openDataFile( string_view path );
         /** @brief 이벤트 설명자와 감쇠 프리셋에서 속성 테이블 행을 만듭니다(비우고 채웁니다). 감쇠 이름이 비면 반경 줄은 "2D" 입니다. */
-        static void makeEventFieldRows( const AudioEventDef& eventDesc, const AudioAttenuationDef& attenuation, vector<AudioEventFieldRow>& outListRow );
+        static void makeEventFieldRows( const AudioEventDef& eventDesc, const AudioAttenuationDef& attenuation, vector<FieldRow>& outListRow );
         /**
          * @brief 재생 중 인스턴스 테이블 행을 만듭니다(비우고 채웁니다). @p eventFilter 가 비지 않으면 그 이벤트만 담습니다.
          * @details 남은 시간이 짧은 것이 위에 오고, 끝을 모르는 것(반복 · 클립 대기)은 맨 아래에 재생 id 순으로 둡니다.
          */
         static void makeInstanceRows( const vector<AudioInstanceStatus>& listStatus, const hashed_string& eventFilter, vector<AudioInstanceStatus>& outListRow );
         /** @brief 엔진 통계에서 보이스 프로파일을 만듭니다. */
-        static AudioVoiceProfile makeVoiceProfile( const AudioEngineStats& stats );
+        static VoiceProfile makeVoiceProfile( const AudioEngineStats& stats );
         /** @brief 남은 시간 칸의 글입니다. 음수면 "loop" 계열 표시(현지화)이고, 아니면 "1.25 s" 입니다. */
         static string formatRemainingSeconds( float32 seconds );
 

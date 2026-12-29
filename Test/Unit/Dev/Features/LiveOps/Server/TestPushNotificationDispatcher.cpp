@@ -357,10 +357,10 @@ SW_TEST_CASE( PushDispatcherTest, TopicClaimSendsOnce )
 {
     DispatcherFixture             fixture;
     const PushNotificationMessage message;
-    const PushTopicClaimKey       claimKey{ string_view( "event.1" ), kNow, uint64( 7 ) };
+    const PushNotificationDispatcher::TopicClaimKey claimKey{ string_view( "event.1" ), kNow, uint64( 7 ) };
     fixture._dispatcher.notifyTopicOnce( claimKey, "news", message, UnixMilliseconds{ fixture._now } );
     fixture._dispatcher.notifyTopicOnce( claimKey, "news", message, UnixMilliseconds{ fixture._now } );
-    fixture._dispatcher.notifyTopicOnce( PushTopicClaimKey{ string_view( "BAD KEY" ), kNow, uint64( 7 ) }, "news", message, UnixMilliseconds{ fixture._now } );
+    fixture._dispatcher.notifyTopicOnce( PushNotificationDispatcher::TopicClaimKey{ string_view( "BAD KEY" ), kNow, uint64( 7 ) }, "news", message, UnixMilliseconds{ fixture._now } );
     fixture.poll();
     SW_REQUIRE_EQUAL( size_t( 1 ), FakePushProviderTestAccess::getSent( fixture._provider ).size() );
     SW_EXPECT_EQUAL( string( "news" ), FakePushProviderTestAccess::getSent( fixture._provider )[0]._topic );
@@ -381,8 +381,8 @@ SW_TEST_CASE( PushDispatcherTest, TopicClaimsExpireAfterWindow )
 {
     DispatcherFixture             fixture;
     const PushNotificationMessage message;
-    fixture._dispatcher.notifyTopicOnce( PushTopicClaimKey{ string_view( "event.1" ), kNow, uint64( 7 ) }, "news", message, UnixMilliseconds{ fixture._now } );
-    fixture._dispatcher.notifyTopicOnce( PushTopicClaimKey{ string_view( "event.2" ), kNow + Duration::fromSeconds( 10 ), uint64( 7 ) }, "news", message, UnixMilliseconds{ fixture._now } );
+    fixture._dispatcher.notifyTopicOnce( PushNotificationDispatcher::TopicClaimKey{ string_view( "event.1" ), kNow, uint64( 7 ) }, "news", message, UnixMilliseconds{ fixture._now } );
+    fixture._dispatcher.notifyTopicOnce( PushNotificationDispatcher::TopicClaimKey{ string_view( "event.2" ), kNow + Duration::fromSeconds( 10 ), uint64( 7 ) }, "news", message, UnixMilliseconds{ fixture._now } );
     fixture.poll();
     ServiceTransaction unreadable; // 발송기는 모양 밖 키를 만들 수 없다 — 저장소에 바로 쓴다
     unreadable.put( PushNotificationDispatcher::getTopicClaimTable(), "event.3", ServiceRecord::kAbsentVersion );
@@ -391,7 +391,7 @@ SW_TEST_CASE( PushDispatcherTest, TopicClaimsExpireAfterWindow )
     SW_REQUIRE_EQUAL( 3, fixture._database.countRecords( claimTable ) );
 
     ServiceTTLRule        rule = PushNotificationDispatcher::makeTopicClaimTTLRule( sw::Duration::fromSeconds( 1 ) );
-    ServiceTTLSweepReport report;
+    ServiceTTLRule::SweepReport report;
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow + Duration::fromMilliseconds( 500 ), 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 3, fixture._database.countRecords( claimTable ) );
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow + Duration::fromMilliseconds( 2000 ), 100, 100, report ) == ServiceStoreResult::Ok );

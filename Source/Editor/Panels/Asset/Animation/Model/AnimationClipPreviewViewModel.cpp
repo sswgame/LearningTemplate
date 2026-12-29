@@ -129,7 +129,7 @@ namespace sw::editor
         SW_LOG_INFO_ID( "AnimationClipPreviewPanel.ClipPreviewPlaying", "Clip Preview playing '%#' on '%#'", _playedClipPath, _body.getActivePath() );
     }
 
-    bool AnimationClipPreviewViewModel::gatherClipInfo( Scene* pScene, string_view clipPath, AnimationClipPreviewInfo& outInfo ) const
+    bool AnimationClipPreviewViewModel::gatherClipInfo( Scene* pScene, string_view clipPath, Info& outInfo ) const
     {
         const SkeletalAnimatorComponent* const pAnimator = findAnimator( pScene );
         const AnimationClip* const             pClip     = pAnimator != nullptr ? findOpenClip( *pAnimator, clipPath ) : nullptr;

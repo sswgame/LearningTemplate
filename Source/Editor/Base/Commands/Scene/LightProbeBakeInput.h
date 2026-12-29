@@ -32,7 +32,7 @@ namespace sw
 
     /**
      * @struct LightProbeBakeInput
-     * @brief 베이크 한 번의 입력입니다. 씬에서 모으는 것은 `LightProbeBakeInput::collectInput` 이 합니다(테스트는 직접 채운다).
+     * @brief 베이크 한 번의 입력입니다. 씬에서 모으는 것은 `Input::collectInput` 이 합니다(테스트는 직접 채운다).
      */
     struct LightProbeBakeInput
     {

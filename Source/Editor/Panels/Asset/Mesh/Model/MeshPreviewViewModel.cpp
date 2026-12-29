@@ -194,7 +194,7 @@ namespace sw::editor
         pManager->getSubsystem<MeshLODSubsystem>().setForcedLOD( _lodChoice );
     }
 
-    void MeshPreviewViewModel::gatherLOD( Scene* pScene, MeshPreviewLODState& outState ) const
+    void MeshPreviewViewModel::gatherLOD( Scene* pScene, LODState& outState ) const
     {
         outState._listLOD.clear();
         outState._lodCount                  = 0;
@@ -215,16 +215,16 @@ namespace sw::editor
         outState._triangleCount = static_cast<uint32>( pMesh->getIndexCount() / 3u );
         for ( const MeshLOD& level : pMesh->getLODs() )
         {
-            MeshPreviewLODRow& row = outState._listLOD.emplace_back();
-            row._vertexCount       = static_cast<uint32>( level._vertexCount );
-            row._triangleCount     = static_cast<uint32>( level._indexCount / 3u );
-            row._error             = level._error;
+            LODState::Row& row = outState._listLOD.emplace_back();
+            row._vertexCount   = static_cast<uint32>( level._vertexCount );
+            row._triangleCount = static_cast<uint32>( level._indexCount / 3u );
+            row._error         = level._error;
         }
     }
 
-    void MeshPreviewViewModel::gatherGroom( Scene* pScene, MeshPreviewGroomState& outState ) const
+    void MeshPreviewViewModel::gatherGroom( Scene* pScene, GroomState& outState ) const
     {
-        outState                               = MeshPreviewGroomState{};
+        outState                               = GroomState{};
         outState._bGroom                       = _bGroomDocument;
         const StrandHairComponent* const pHair = findGroomSubject( pScene );
         if ( pHair == nullptr || _groom == nullptr )

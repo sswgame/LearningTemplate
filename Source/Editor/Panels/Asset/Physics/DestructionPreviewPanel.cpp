@@ -105,11 +105,11 @@ namespace sw::editor
         void drawOverlay();
 
     private:
-        DestructionPreviewViewModel    _model;
-        DestructionPreviewState        _previewState;    ///< 프레임마다 다시 채운다(값만)
-        EditorPropertyGrid             _grid;            ///< 절마다 대상을 바꿔 그린다
-        vector<hashed_string>          _listNoDrawnName; ///< 격자에 넘기는 "이미 그린 이름" — 늘 비어 있다
-        vector<DestructionPreviewLine> _listOverlayLine; ///< 겹쳐 그릴 선분(그릴 때마다 채운다 — 저장 공간을 다시 쓴다)
+        DestructionPreviewViewModel               _model;
+        DestructionPreviewViewModel::State        _previewState;    ///< 프레임마다 다시 채운다(값만)
+        EditorPropertyGrid                        _grid;            ///< 절마다 대상을 바꿔 그린다
+        vector<hashed_string>                     _listNoDrawnName; ///< 격자에 넘기는 "이미 그린 이름" — 늘 비어 있다
+        vector<DestructionPreviewViewModel::Line> _listOverlayLine; ///< 겹쳐 그릴 선분(그릴 때마다 채운다 — 저장 공간을 다시 쓴다)
     };
 
     SW_EDITOR_PANEL( DestructionPreviewPanel, DestructionPreviewPanel::kPanelID, EditorPanelCategory::Tool, DestructionPreview );
@@ -251,11 +251,11 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", SW_LOCTEXT( "EditorDestruction", "NoSubject", "No destructible yet - enter a mesh path and press Spawn" ) );
             return;
         }
-        if ( EditorWidgets::drawButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCTEXT( "EditorDestruction", "Impact", "Impact" ),
-                                                                   SW_LOCTEXT( "EditorDestruction", "ImpactTip", "Radial damage at the middle of the subject with the strain, radius and impulse below" ) ) ) )
+        if ( EditorWidgets::drawButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCTEXT( "EditorDestruction", "Impact", "Impact" ),
+                                                                            SW_LOCTEXT( "EditorDestruction", "ImpactTip", "Radial damage at the middle of the subject with the strain, radius and impulse below" ) ) ) )
             _model.applyImpact( getPreviewScene() );
         EditorAutomationTags::record( "destruction.impact" );
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Reset" ), SW_LOCTEXT( "EditorDestruction", "ResetTip", "Place the subject again, intact" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Reset" ), SW_LOCTEXT( "EditorDestruction", "ResetTip", "Place the subject again, intact" ) ) ) )
             _model.requestRespawn();
         EditorAutomationTags::record( "destruction.reset" );
         // 충격 값은 미리보기에서만 쓴다(문서가 아니다) — 되돌리기에 남기지 않는다.
@@ -306,7 +306,7 @@ namespace sw::editor
         EditorChrome::setNextItemWidthColumns( kThresholdColumns );
         (void)EditorWidgets::inputInt( SW_WIDGET_ID( "##refractureSeed" ), &_model.editFractureSeed() );
         EditorAutomationTags::record( "destruction.refractureSeed" );
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled(
+        if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled(
                  EditorButtonType::Text, SW_LOCTEXT( "EditorDestruction", "Refracture", "Fracture again" ),
                  SW_LOCTEXT( "EditorDestruction", "RefractureTip", "Write the piece count and seed to the import settings of the source model and import it again; the .fracture beside the mesh is rebuilt" ) ) ) )
             (void)_model.rebuildFracture(); // 까닭은 상태 줄에 있다
@@ -329,7 +329,7 @@ namespace sw::editor
         EditorProjectedLineRenderer renderer( pDrawList, viewProjection, imagePosition, imageSize );
         const float4                pieceColor = SW_THEME_COLOR( "Viewport", "Bone" ).toFloat4();
         const float4                linkColor  = SW_THEME_COLOR( "Viewport", "Joint" ).toFloat4();
-        for ( const DestructionPreviewLine& line : _listOverlayLine )
+        for ( const DestructionPreviewViewModel::Line& line : _listOverlayLine )
         {
             renderer.drawLine( line._from, line._to, line._bLink != SW_FALSE ? linkColor : pieceColor );
         }
@@ -340,7 +340,7 @@ namespace sw::editor
     {
         if ( _previewState._bHasFractureData == SW_FALSE )
             return false;
-        vector<DestructionPreviewLine> listLine;
+        vector<DestructionPreviewViewModel::Line> listLine;
         _model.collectOverlayLines( getPreviewScene(), listLine );
         outCount = static_cast<uint32>( listLine.size() );
         return true;
@@ -348,7 +348,7 @@ namespace sw::editor
 
     void DestructionPreviewPanel::drawProfileEditor()
     {
-        for ( const DestructionProfileSection& section : DestructionProfileSection::getAll() )
+        for ( const DestructionPreviewViewModel::ProfileSection& section : DestructionPreviewViewModel::ProfileSection::getAll() )
         {
             // 절마다 편집 알림을 따로 받는다 — 격자는 고친 칸만 알려 주고 어느 절인지는 말하지 않는다.
             EditorPropertyGridTarget target{};
@@ -379,13 +379,13 @@ namespace sw::editor
                 _model.setStrainThreshold( depth, value );
             EditorAutomationTags::recordFormat( "destruction.threshold.%#", depth );
         }
-        if ( EditorWidgets::drawButton( EditorButtonDesc::labeled( EditorButtonType::SmallText, SW_LOCTEXT( "EditorDestruction", "AddDepth", "Add depth" ),
-                                                                   SW_LOCTEXT( "EditorDestruction", "AddDepthTip", "Give the next depth its own threshold (starts at the last value, so nothing changes until it is edited)" ) ) ) )
+        if ( EditorWidgets::drawButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::SmallText, SW_LOCTEXT( "EditorDestruction", "AddDepth", "Add depth" ),
+                                                                            SW_LOCTEXT( "EditorDestruction", "AddDepthTip", "Give the next depth its own threshold (starts at the last value, so nothing changes until it is edited)" ) ) ) )
             _model.addStrainThreshold();
         EditorAutomationTags::record( "destruction.addThreshold" );
         {
-            EditorButtonDesc removeButton = EditorButtonDesc::labeled( EditorButtonType::SmallText, SW_LOCTEXT( "EditorDestruction", "RemoveDepth", "Remove depth" ),
-                                                                       SW_LOCTEXT( "EditorDestruction", "RemoveDepthTip", "Drop the last threshold; that depth uses the value before it" ) );
+            EditorWidgets::ButtonDesc removeButton = EditorWidgets::ButtonDesc::labeled( EditorButtonType::SmallText, SW_LOCTEXT( "EditorDestruction", "RemoveDepth", "Remove depth" ),
+                                                                                         SW_LOCTEXT( "EditorDestruction", "RemoveDepthTip", "Drop the last threshold; that depth uses the value before it" ) );
             if ( listThreshold.size() < 2 )
                 removeButton._pDisabledReason = SW_LOCTEXT( "EditorDestruction", "RemoveDepthNeedsTwo", "A profile keeps at least one threshold" );
             if ( EditorWidgets::drawInlineButton( removeButton ) )
@@ -396,7 +396,7 @@ namespace sw::editor
 
     bool DestructionPreviewPanel::tryGetPieceCount( uint32& outCount ) const
     {
-        DestructionPreviewState state;
+        DestructionPreviewViewModel::State state;
         _model.gatherPreview( getPreviewScene(), state );
         if ( state._bHasFractureData == SW_FALSE )
             return false;
@@ -406,7 +406,7 @@ namespace sw::editor
 
     bool DestructionPreviewPanel::tryGetDetachedPieceCount( uint32& outCount ) const
     {
-        DestructionPreviewState state;
+        DestructionPreviewViewModel::State state;
         _model.gatherPreview( getPreviewScene(), state );
         if ( state._bHasSubject == SW_FALSE )
             return false;

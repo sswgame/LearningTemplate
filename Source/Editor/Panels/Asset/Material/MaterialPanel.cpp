@@ -69,7 +69,7 @@ namespace sw::editor
         }
 
         /** @brief 실수 @p count 개짜리 프로퍼티를 그립니다. 읽지 못한 값은 원문 칸으로 보인다. 바뀌었으면 true 입니다. */
-        static bool drawFloatProperty( const utf8* pLabel, EditorWidgetID widgetID, MaterialProperty& prop, uint32 count )
+        static bool drawFloatProperty( const utf8* pLabel, EditorWidgets::WidgetID widgetID, MaterialProperty& prop, uint32 count )
         {
             float32 arrValue[4]{};
             if ( MaterialPreviewInputs::parseValue( prop._value, count, prop._type == MaterialPropertyType::Color, arrValue ) == false )
@@ -90,9 +90,9 @@ namespace sw::editor
             const string                             label = EditorDisplayNameUtil::chooseLabel( prop._displayName, prop._name ); // 인스펙터와 같은 이름표 규칙
             StringBuilder<constant::buffer::kMax256> id;
             id.appendFormat( "##%#", label );
-            const utf8*          pLabel   = label.c_str();
-            const EditorWidgetID widgetID = EditorWidgetID::fromString( id.c_str() );
-            const utf8*          pID      = id.c_str(); // 이름표는 왼쪽 열(`drawPropertyRowLabel`)에 둔다 — 셰이더 · 텍스처 슬롯과 같은 쪽이다
+            const utf8*                   pLabel   = label.c_str();
+            const EditorWidgets::WidgetID widgetID = EditorWidgets::WidgetID::fromString( id.c_str() );
+            const utf8*                   pID      = id.c_str(); // 이름표는 왼쪽 열(`drawPropertyRowLabel`)에 둔다 — 셰이더 · 텍스처 슬롯과 같은 쪽이다
             if ( prop._value.empty() )
                 prop._value = prop._defaultValue;
 
@@ -152,7 +152,7 @@ namespace sw::editor
                             pPreview = entry._name.c_str();
                     }
                     bool bChanged{ false };
-                    if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( pLabel, pPreview ) )
+                    if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( pLabel, pPreview ) )
                     {
                         for ( const MaterialEnumEntry& entry : prop._listEnumEntry )
                         {

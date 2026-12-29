@@ -198,7 +198,7 @@ namespace sw::editor
                     }
                     const EnumInfo* pInterpolationInfo = EnumNameCache::findEnumInfo<CurveInterpolation>();
                     SW_ASSERT( pInterpolationInfo != nullptr ); // ENUM() 열거형이고 에디터는 엔진 서비스를 묶은 뒤에 그린다
-                    for ( const EnumeratorInfo& enumerator : pInterpolationInfo->_listEnumerator )
+                    for ( const EnumInfo::EnumeratorInfo& enumerator : pInterpolationInfo->_listEnumerator )
                     {
                         const CurveInterpolation mode = static_cast<CurveInterpolation>( enumerator._value );
                         if ( bEdited == false && EditorWidgets::drawMenuItem( { EditorWidgets::findEnumLabel( pInterpolationInfo, enumerator._value ), key._interpolation == mode } ) )
@@ -210,11 +210,11 @@ namespace sw::editor
                     // 이징 곡선은 하위 메뉴다 — 고르면 그 키가 Eased 가 된다(언리얼 키 우클릭의 보간 메뉴와 같은 자리).
                     if ( bEdited == false )
                     {
-                        if ( const ScopedEditorMenu easingMenu = EditorWidgets::beginMenu( SW_LOCKEY( "EdText", "Easing" ) ) )
+                        if ( const EditorWidgets::ScopedMenu easingMenu = EditorWidgets::beginMenu( SW_LOCKEY( "EdText", "Easing" ) ) )
                         {
                             const EnumInfo* pEasingInfo = EnumNameCache::findEnumInfo<BlendCurve>();
                             SW_ASSERT( pEasingInfo != nullptr );
-                            for ( const EnumeratorInfo& enumerator : pEasingInfo->_listEnumerator )
+                            for ( const EnumInfo::EnumeratorInfo& enumerator : pEasingInfo->_listEnumerator )
                             {
                                 const BlendCurve easing   = static_cast<BlendCurve>( enumerator._value );
                                 const bool       bCurrent = key._interpolation == CurveInterpolation::Eased && key._easing == easing;

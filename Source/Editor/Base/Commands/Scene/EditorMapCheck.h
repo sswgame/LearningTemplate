@@ -21,33 +21,32 @@ namespace sw
 
 namespace sw::editor
 {
-    /**
-     * @class EditorMapCheckReport
-     * @brief 검사 하나가 결과를 적는 곳이자 검사할 것의 목록입니다.
-     */
-    class SW_EDITOR_API EditorMapCheckReport
-    {
-    public:
-        /** @param listPackAsset 검사할 XML 에셋 id 들입니다(`EditorMapCheck::collectPackAssets` — 모든 검사가 같은 목록을 본다. 검사마다 폴더를 훑지 않는다). */
-        explicit EditorMapCheckReport( const vector<string>& listPackAsset );
-
-        /** @brief 결과 한 줄을 적습니다. @p label 은 무엇의 문제인지(에셋 id 면 줄을 두 번 눌러 콘텐츠 브라우저에서 찾는다). */
-        void                           add( LogLevel severity, string_view label, string_view message );
-        const vector<string>&          getPackAssets() const { return *_pListPackAsset; }
-        const vector<ValidationIssue>& getIssues() const { return _listIssue; }
-
-    private:
-        const vector<string>*   _pListPackAsset;
-        vector<ValidationIssue> _listIssue;
-    };
-
     /** @brief 맵 검사 하나의 등록 항목입니다. 검사의 .cpp 가 `SW_EDITOR_MAP_CHECK` 로 둡니다. */
     struct EditorMapCheckRegistration : EditorExtensionRegistration
     {
         SW_EDITOR_EXTENSION_TYPE( "mapCheck" );
+        /**
+         * @class Report
+         * @brief 검사 하나가 결과를 적는 곳이자 검사할 것의 목록입니다.
+         */
+        class SW_EDITOR_API Report
+        {
+        public:
+            /** @param listPackAsset 검사할 XML 에셋 id 들입니다(`EditorMapCheck::collectPackAssets` — 모든 검사가 같은 목록을 본다. 검사마다 폴더를 훑지 않는다). */
+            explicit Report( const vector<string>& listPackAsset );
+
+            /** @brief 결과 한 줄을 적습니다. @p label 은 무엇의 문제인지(에셋 id 면 줄을 두 번 눌러 콘텐츠 브라우저에서 찾는다). */
+            void                           add( LogLevel severity, string_view label, string_view message );
+            const vector<string>&          getPackAssets() const { return *_pListPackAsset; }
+            const vector<ValidationIssue>& getIssues() const { return _listIssue; }
+
+        private:
+            const vector<string>*   _pListPackAsset;
+            vector<ValidationIssue> _listIssue;
+        };
 
         /** @brief 씬 @p manager 와 활성 팩을 보고 결과를 적습니다(메인 스레드, Check Map 단추). */
-        void ( *_pfnCheck )( const GameObjectManager& manager, EditorMapCheckReport& outReport );
+        void ( *_pfnCheck )( const GameObjectManager& manager, Report& outReport );
     };
 
     /** @brief 등록된 맵 검사를 돌립니다. */

@@ -29,9 +29,9 @@ namespace sw::editor
             }
 
             /** @brief 타깃의 지금 값을 뜹니다. */
-            static EditorViewTargetState capture( const EditorViewTarget& target )
+            static EditorRenderViewSubsystem::ViewTargetState capture( const EditorViewTarget& target )
             {
-                EditorViewTargetState state;
+                EditorRenderViewSubsystem::ViewTargetState state;
                 state._pTextureID      = target._pTextureID;
                 state._renderTarget    = target._renderTarget;
                 state._width           = target._width;
@@ -52,7 +52,7 @@ namespace sw::editor
         _publishedFrame = _uiFrame;
     }
 
-    EditorUIFrameOutput EditorRenderViewSubsystem::getPublishedUIFrame() const
+    EditorRenderViewSubsystem::UIFrameOutput EditorRenderViewSubsystem::getPublishedUIFrame() const
     {
         ScopedLock<mutex> lock{ _publishedMutex };
         return _publishedFrame;
@@ -62,7 +62,7 @@ namespace sw::editor
     {
         destroyViewTargets();
         _pRenderer     = nullptr;
-        _uiTextureSink = EditorUITextureSink{};
+        _uiTextureSink = UITextureSink{};
         _pRHIDevice    = nullptr;
     }
 
@@ -70,16 +70,16 @@ namespace sw::editor
     {
         // 앞 단계의 크기 · 그린 뷰 표시 · 미리보기 눈이 다음 단계의 첫 프레임에 남지 않게 한다. 장치 · 백엔드는 셸의 것이라 둔다.
         destroyViewTargets();
-        _uiTargets       = EditorTargetSnapshot{};
-        _uiFrame         = EditorUIFrameOutput{};
-        _screenshotState = EditorScreenshotState{};
+        _uiTargets       = TargetSnapshot{};
+        _uiFrame         = UIFrameOutput{};
+        _screenshotState = ScreenshotState{};
         {
             ScopedLock<mutex> lock{ _targetStatesMutex };
-            _publishedTargets = EditorTargetSnapshot{};
+            _publishedTargets = TargetSnapshot{};
         }
         {
             ScopedLock<mutex> lock{ _publishedMutex };
-            _publishedFrame = EditorUIFrameOutput{};
+            _publishedFrame = UIFrameOutput{};
         }
         _bGameInputFocusedLastFrame = SW_FALSE;
         _bPreviewOverflowLogged     = SW_FALSE;
@@ -92,7 +92,7 @@ namespace sw::editor
             ScopedLock<mutex> lock{ _targetStatesMutex };
             _uiTargets = _publishedTargets;
         }
-        for ( EditorUIFrameOutput::ViewMark& mark : _uiFrame._arrView )
+        for ( UIFrameOutput::ViewMark& mark : _uiFrame._arrView )
         {
             mark._bDrawn = SW_FALSE;
         }
@@ -102,10 +102,10 @@ namespace sw::editor
 
     void EditorRenderViewSubsystem::markViewDrawn( EditorViewType type, const float2& imageClientPosition )
     {
-        EditorUIFrameOutput::ViewMark& mark = _uiFrame._arrView[type];
-        mark._windowX                       = MathUtil::roundToInt<int32>( imageClientPosition._x );
-        mark._windowY                       = MathUtil::roundToInt<int32>( imageClientPosition._y );
-        mark._bDrawn                        = SW_TRUE;
+        UIFrameOutput::ViewMark& mark = _uiFrame._arrView[type];
+        mark._windowX                 = MathUtil::roundToInt<int32>( imageClientPosition._x );
+        mark._windowY                 = MathUtil::roundToInt<int32>( imageClientPosition._y );
+        mark._bDrawn                  = SW_TRUE;
     }
 
     void EditorRenderViewSubsystem::destroyViewTargets()
@@ -126,14 +126,14 @@ namespace sw::editor
         ensureTargetSize( _arrViewTarget[type], width, height );
     }
 
-    const EditorPreviewTargetState* EditorRenderViewSubsystem::findUIPreviewTargetState( uint32 id ) const
+    const EditorRenderViewSubsystem::PreviewTargetState* EditorRenderViewSubsystem::findUIPreviewTargetState( uint32 id ) const
     {
-        return VectorUtil::findBy<&EditorPreviewTargetState::_id>( _uiTargets._listPreview, id );
+        return VectorUtil::findBy<&PreviewTargetState::_id>( _uiTargets._listPreview, id );
     }
 
     void EditorRenderViewSubsystem::applyReadyAndPublishTargets()
     {
-        EditorTargetSnapshot& states = _gameTargets;
+        TargetSnapshot& states = _gameTargets;
         states._listPreview.clear();
         for ( const EditorViewType type : EnumRange<EditorViewType>{} )
         {
@@ -143,7 +143,7 @@ namespace sw::editor
         for ( EditorPreviewViewTarget& preview : _listPreviewTarget )
         {
             applyIfReady( preview._target );
-            states._listPreview.push_back( EditorPreviewTargetState{ EditorRenderViewSubsystemInternal::capture( preview._target ), preview._id } );
+            states._listPreview.push_back( PreviewTargetState{ EditorRenderViewSubsystemInternal::capture( preview._target ), preview._id } );
         }
         ScopedLock<mutex> lock{ _targetStatesMutex };
         _publishedTargets = states; // 복사 대입이라 게시 쪽 저장 공간도 다시 쓴다
@@ -198,21 +198,21 @@ namespace sw::editor
             _bPreviewOverflowLogged = SW_TRUE;
             return;
         }
-        EditorUIFrameOutput::PreviewRequest& submit = _uiFrame._arrPreview[_uiFrame._previewCount++];
-        submit._id                                  = id;
-        submit._sceneKey                            = sceneKey;
-        submit._viewProj                            = viewProj;
-        submit._cameraPosition                      = cameraPosition;
+        UIFrameOutput::PreviewRequest& submit = _uiFrame._arrPreview[_uiFrame._previewCount++];
+        submit._id                            = id;
+        submit._sceneKey                      = sceneKey;
+        submit._viewProj                      = viewProj;
+        submit._cameraPosition                = cameraPosition;
     }
 
-    uint32 EditorRenderViewSubsystem::collectSceneViews( const EditorUIFrameOutput& frame, PreviewSceneView* pOutView, uint32 capacity ) const
+    uint32 EditorRenderViewSubsystem::collectSceneViews( const UIFrameOutput& frame, PreviewSceneView* pOutView, uint32 capacity ) const
     {
         uint32 count = 0;
         for ( uint32 submitIndex = 0; submitIndex < frame._previewCount && count < capacity; ++submitIndex )
         {
-            const EditorUIFrameOutput::PreviewRequest& submit   = frame._arrPreview[submitIndex];
-            const EditorPreviewViewTarget* const       pPreview = findPreviewTarget( submit._id ); // 넘긴 뒤 창이 닫혔으면 없다
-            const bool                                 bVisible = pPreview != nullptr && pPreview->_target._renderTarget != nullptr;
+            const UIFrameOutput::PreviewRequest& submit   = frame._arrPreview[submitIndex];
+            const EditorPreviewViewTarget* const pPreview = findPreviewTarget( submit._id ); // 넘긴 뒤 창이 닫혔으면 없다
+            const bool                           bVisible = pPreview != nullptr && pPreview->_target._renderTarget != nullptr;
             if ( bVisible == false )
                 continue;
             PreviewSceneView& view     = pOutView[count];

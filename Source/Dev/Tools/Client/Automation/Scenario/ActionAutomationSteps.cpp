@@ -72,7 +72,7 @@ namespace sw
             {
                 if ( frames.has_value() == false || gameTime.has_value() == false )
                     return {};
-                return unexpected( Error{ ErrorType::InvalidArgument, "give the frames or the seconds, not both", pFramesName }.appendDetail( " / " ).appendDetail( pSecondsName ) );
+                return unexpected( Error{ Error::Type::InvalidArgument, "give the frames or the seconds, not both", pFramesName }.appendDetail( " / " ).appendDetail( pSecondsName ) );
             }
 
             /** @brief 길이를 프레임으로 냅니다 — 적은 쪽(초는 시나리오 고정 프레임 시간으로 바꾼다), 둘 다 없으면 @p defaultFrames 입니다. */
@@ -112,15 +112,15 @@ namespace sw
                                                                const utf8* pWhat )
             {
                 if ( runner.findInputManager() == nullptr )
-                    return unexpected( Error{ ErrorType::Unsupported, "there is no input manager" } );
+                    return unexpected( Error{ Error::Type::Unsupported, "there is no input manager" } );
                 const hashed_string   action( name );
                 const InputMap* const pMap = findActionMap( runner, action );
                 if ( pMap == nullptr )
-                    return unexpected( Error{ ErrorType::NotFound, "no input map has such action", name } );
+                    return unexpected( Error{ Error::Type::NotFound, "no input map has such action", name } );
                 const ActionBinding* const pBinding = pMap->findFirstBinding( action, pAccept, device );
                 if ( pBinding != nullptr )
                     return pBinding;
-                Error error{ ErrorType::NotFound, "the action has no binding of that type", name };
+                Error error{ Error::Type::NotFound, "the action has no binding of that type", name };
                 error.appendDetail( ": " ).appendDetail( pWhat );
                 if ( device.has_value() )
                     error.appendDetail( " on " ).appendDetail( EnumNameCache::getEnumName( *device ) );
@@ -140,11 +140,11 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax64> framesBuilder;
                     framesBuilder.appendFormat( "interval %# frames, hold %# frames", intervalFrames, holdFrames );
-                    return unexpected( Error{ ErrorType::InvalidArgument, "interval must be longer than hold to press again", framesBuilder.view() } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "interval must be longer than hold to press again", framesBuilder.view() } );
                 }
                 connectGamepad( runner.getInputScript(), step._frameIndex, pBinding->_arrSlot[0] );
                 if ( runner.getInputScript().addRepeatedTap( step._frameIndex, pBinding->_arrSlot[0], holdFrames, params._count, intervalFrames ) == false )
-                    return unexpected( Error{ ErrorType::Unsupported, "the slot cannot be pressed", InputKey::toText( pBinding->_arrSlot[0] ) } );
+                    return unexpected( Error{ Error::Type::Unsupported, "the slot cannot be pressed", InputKey::toText( pBinding->_arrSlot[0] ) } );
                 return {};
             }
 
@@ -160,7 +160,7 @@ namespace sw
                 connectGamepad( runner.getInputScript(), step._frameIndex, pBinding->_arrSlot[0] );
                 if ( runner.getInputScript().addSlot( step._frameIndex, pBinding->_arrSlot[0], bPressed ) )
                     return {};
-                return unexpected( Error{ ErrorType::Unsupported, "the slot cannot be pressed", InputKey::toText( pBinding->_arrSlot[0] ) } );
+                return unexpected( Error{ Error::Type::Unsupported, "the slot cannot be pressed", InputKey::toText( pBinding->_arrSlot[0] ) } );
             }
 
             /** @brief 슬롯이 패드 단추면 그 패드를 먼저 연결합니다(`VirtualInputScript::addGamepadConnection`). */
@@ -185,7 +185,7 @@ namespace sw
                 // 바인딩을 찾은 뒤라 맵은 있다. `isAxis` 가 받은 종류라 넣는 함수도 있다.
                 const InputMap& inputMap = *findActionMap( runner, hashed_string( params._name ) );
                 if ( BindingTypes::find( pBinding->_type )->_pAddAxisValue( runner.getInputScript(), inputMap, *pBinding, step._frameIndex, holdFrames, float2{ params._x, params._y } ) == false )
-                    return unexpected( Error{ ErrorType::Unsupported, "a key of the composite binding cannot be pressed" } );
+                    return unexpected( Error{ Error::Type::Unsupported, "a key of the composite binding cannot be pressed" } );
                 return {};
             }
         };

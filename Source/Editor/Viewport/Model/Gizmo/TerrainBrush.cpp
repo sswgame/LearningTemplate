@@ -60,9 +60,9 @@ namespace sw::editor
         return mode < TerrainBrushMode::Count ? kArrTerrainBrushModeRow[mode]._target : TerrainBrushTarget::Height;
     }
 
-    TerrainBrushGrid TerrainBrush::makeHoleGrid( const TerrainBrushGrid& sampleGrid )
+    TerrainBrush::Grid TerrainBrush::makeHoleGrid( const Grid& sampleGrid )
     {
-        TerrainBrushGrid cellGrid{};
+        Grid cellGrid{};
         cellGrid._origin     = float2{ sampleGrid._origin._x + sampleGrid._cellSize._x * 0.5f, sampleGrid._origin._y + sampleGrid._cellSize._y * 0.5f };
         cellGrid._cellSize   = sampleGrid._cellSize;
         cellGrid._resolution = sampleGrid._resolution >= 2 ? sampleGrid._resolution - 1 : 0u;
@@ -88,7 +88,7 @@ namespace sw::editor
         return bChanged;
     }
 
-    void TerrainBrush::collectSamples( const float2& center, const TerrainBrushGrid& grid, const TerrainBrushParams& params,
+    void TerrainBrush::collectSamples( const float2& center, const Grid& grid, const TerrainBrushParams& params,
                                        vector<TerrainBrushSample>& outListSample )
     {
         outListSample.clear();

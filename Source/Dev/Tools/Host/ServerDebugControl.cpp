@@ -91,7 +91,7 @@ namespace sw
         const uint16 port = static_cast<uint16>( gv_debugChannelPort );
         _transport        = StreamTransportFactory::createPlatformTransport();
         _channel          = make_unique<DebugChannel>();
-        DebugChannelDesc settings;
+        DebugChannel::Desc settings;
         settings._bindAddress = NetAddress::makeLoopback( port );
         settings._token       = SecretText( gv_debugChannelToken.reveal().view() );
         StreamTransportDesc transportSettings;
@@ -109,7 +109,7 @@ namespace sw
                 reply.appendFormat( "%#tick %#", _bPaused ? "paused " : "running ", _tickCount() );
                 return reply.toString();
             }
-            DevConsoleReply executed = _console->execute( line );
+            DevConsole::Reply executed = _console->execute( line );
             if ( executed.has_value() == false )
                 return unexpected<string>( std::move( executed.error()._reason ) );
             string& consoleReply = *executed;

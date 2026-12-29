@@ -140,7 +140,7 @@ namespace sw::editor
          * @class StrandGroomSourceImporter
          * @brief 머리카락 원본이 일괄 임포트에 답하는 것들입니다.
          */
-        class StrandGroomSourceImporter final : public IAssetSourceImporter
+        class StrandGroomSourceImporter final : public AssetImportPipeline::ISourceImporter
         {
         private:
             static constexpr string_view kImportDigestHeader = "SWGROOMIMPORT 0";

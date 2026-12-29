@@ -106,7 +106,7 @@ namespace sw::editor
             }
 
             /** @brief 시작 태그 안의 속성 하나(`이름 = "값"`)를 @p cursor 에서 읽습니다. */
-            [[nodiscard]] static expected<void> readAttribute( TextCursor& cursor, CatalogXMLAttribute& outAttribute )
+            [[nodiscard]] static expected<void> readAttribute( TextCursor& cursor, CatalogXMLElement::Attribute& outAttribute )
             {
                 outAttribute._nameBegin = static_cast<uint32>( cursor.getPosition() );
                 outAttribute._name      = string( cursor.readWhile( isNameChar ) );
@@ -159,8 +159,8 @@ namespace sw::editor
                         return {};
                     }
 
-                    CatalogXMLAttribute  attribute;
-                    const expected<void> read = readAttribute( cursor, attribute );
+                    CatalogXMLElement::Attribute attribute;
+                    const expected<void>         read = readAttribute( cursor, attribute );
                     if ( read.has_value() == false )
                         return read;
                     outElement._listAttribute.push_back( std::move( attribute ) );
@@ -263,7 +263,7 @@ namespace sw::editor
             return unexpected( Internal::fail( text, open._begin, "element is never closed" ) );
         }
         if ( _rootIndex.has_value() == false )
-            return unexpected( Error{ ErrorType::NotFound, "no root element" } );
+            return unexpected( Error{ Error::Type::NotFound, "no root element" } );
         return {};
     }
 
@@ -272,13 +272,13 @@ namespace sw::editor
         const optional<uint32> attributeIndex = element.findAttribute( name );
         if ( attributeIndex.has_value() )
         {
-            const CatalogXMLAttribute& attribute = element._listAttribute[*attributeIndex];
-            string                     escaped;
+            const CatalogXMLElement::Attribute& attribute = element._listAttribute[*attributeIndex];
+            string                              escaped;
             XMLWriter::appendEscaped( escaped, value, true );
             return CatalogXMLTextInternal::joinPieces( text.substr( 0, attribute._valueBegin ), escaped, text.substr( attribute._valueEnd ) );
         }
         if ( name.empty() )
-            return unexpected( Error{ ErrorType::InvalidArgument, "attribute name is empty" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "attribute name is empty" } );
         size_t insertAt = element._begin + 1 + element._name.size();
         if ( element._listAttribute.empty() == false )
             insertAt = static_cast<size_t>( element._listAttribute.back()._valueEnd ) + 1;
@@ -289,9 +289,9 @@ namespace sw::editor
     {
         const optional<uint32> attributeIndex = element.findAttribute( name );
         if ( attributeIndex.has_value() == false )
-            return unexpected( Error{ ErrorType::NotFound, "the element has no such attribute", name } );
-        const CatalogXMLAttribute& attribute = element._listAttribute[*attributeIndex];
-        size_t                     begin     = attribute._nameBegin;
+            return unexpected( Error{ Error::Type::NotFound, "the element has no such attribute", name } );
+        const CatalogXMLElement::Attribute& attribute = element._listAttribute[*attributeIndex];
+        size_t                              begin     = attribute._nameBegin;
         while ( begin > 0 && CharUtil::isJSONSpace( text[begin - 1] ) )
         {
             --begin;
@@ -303,7 +303,7 @@ namespace sw::editor
                                                          const vector<CatalogXMLNewAttribute>& listAttribute )
     {
         if ( name.empty() )
-            return unexpected( Error{ ErrorType::InvalidArgument, "element name is empty" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "element name is empty" } );
         string child = "<";
         child.append( name.data(), name.size() );
         for ( const CatalogXMLNewAttribute& attribute : listAttribute )
@@ -398,7 +398,7 @@ namespace sw::editor
     expected<string> CatalogXMLText::removeElement( string_view text, const CatalogXMLElement& element )
     {
         if ( element._parent.has_value() == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the root element cannot be removed" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the root element cannot be removed" } );
         size_t begin = element._begin;
         while ( begin > 0 && CharUtil::isBlank( text[begin - 1] ) )
         {
@@ -425,7 +425,7 @@ namespace sw::editor
     expected<string> CatalogXMLText::duplicateElement( string_view text, const CatalogXMLElement& element )
     {
         if ( element._parent.has_value() == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the root element cannot be duplicated" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the root element cannot be duplicated" } );
         const string_view newline = CatalogXMLTextInternal::detectNewline( text );
         string            middle;
         middle.append( newline.data(), newline.size() );

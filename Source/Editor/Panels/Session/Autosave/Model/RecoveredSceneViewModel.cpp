@@ -11,13 +11,13 @@
 
 namespace sw::editor
 {
-    void RecoveredSceneViewModel::gather( RecoveredSceneViewState& outState )
+    void RecoveredSceneViewModel::gather( State& outState )
     {
         outState._listRow.clear();
         const int64 nowTicks = FileUtil::getCurrentFileWriteTime();
-        for ( const EditorAutosaveEntry& entry : EditorAutosaveCommands::getRecoverable() )
+        for ( const EditorAutosaveCommands::Entry& entry : EditorAutosaveCommands::getRecoverable() )
         {
-            RecoveredSceneRow row{};
+            Row row{};
             row._sceneID    = entry._sourceID.empty() ? string( "Untitled (never saved)" ) : entry._sourceID;
             row._savedAge   = formatSavedAge( entry._savedTicks, nowTicks );
             row._copyCount  = entry._generationCount;
@@ -28,7 +28,7 @@ namespace sw::editor
         outState._listDocumentRow.clear();
         for ( const EditorDocumentAutosaveEntry& entry : EditorAutosaveCommands::getRecoverableDocuments() )
         {
-            RecoveredDocumentRow row{};
+            DocumentRow row{};
             row._documentPath = entry._documentPath;
             row._savedAge     = formatSavedAge( entry._savedTicks, nowTicks );
             row._refusal      = entry._refusal;
@@ -42,7 +42,7 @@ namespace sw::editor
         (void)EditorAutosaveCommands::restoreDocument( rowIndex ); // 거절 이유는 restoreDocument 가 알린다
     }
 
-    void RecoveredSceneViewModel::discardDocument( const RecoveredDocumentRow& row )
+    void RecoveredSceneViewModel::discardDocument( const DocumentRow& row )
     {
         (void)EditorAutosaveCommands::discardDocument( row._copyPath ); // 없으면 그 사이 지웠거나 복원한 줄이다
     }
@@ -52,7 +52,7 @@ namespace sw::editor
         (void)EditorAutosaveCommands::requestRestore( rowIndex ); // 여는 일은 게임 단계가 한다(거절 이유는 그때 알린다). 범위 밖이면 그린 줄이 아니다
     }
 
-    void RecoveredSceneViewModel::discard( const RecoveredSceneRow& row )
+    void RecoveredSceneViewModel::discard( const Row& row )
     {
         (void)EditorAutosaveCommands::discard( row._snapshotID ); // 없으면 그 사이 지웠거나 복원한 줄이다
     }

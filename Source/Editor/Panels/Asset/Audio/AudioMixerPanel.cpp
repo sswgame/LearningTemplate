@@ -111,7 +111,7 @@ namespace sw::editor
         ImGui::SameLine();
         EditorChrome::setNextItemWidthColumns( kEventComboColumns );
         const utf8* pPreview = listEventName.empty() ? "(no event library loaded)" : listEventName[_model.getSelectedEvent()].c_str();
-        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##AudioMixerEvent", pPreview ) )
+        if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##AudioMixerEvent", pPreview ) )
         {
             EditorVirtualList virtualList( static_cast<int32>( listEventName.size() ) ); // 모든 라이브러리의 이벤트라 길이가 묶이지 않는다
             while ( virtualList.step() )
@@ -187,7 +187,7 @@ namespace sw::editor
                 const ScopedEditorStyle colors{
                     { ImGuiCol_Button, status._bMuted ? SW_THEME_COLOR( "Signal", "Error" ) : SW_THEME_COLOR( "Base", "ToggleInactive" ) }
                 };
-                if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( "M", EditorSize::measured( toggleSize ) ) ) )
+                if ( EditorWidgets::drawButton( EditorWidgets::ButtonDesc::sizedText( "M", EditorSize::measured( toggleSize ) ) ) )
                     _model.setBusMuted( busIndex, status._bMuted == false );
             }
             EditorAutomationTags::recordFormat( "audiomixer.mute.%#", pName );
@@ -197,7 +197,7 @@ namespace sw::editor
                 const ScopedEditorStyle colors{
                     { ImGuiCol_Button, status._bSolo ? SW_THEME_COLOR( "Signal", "Warning" ) : SW_THEME_COLOR( "Base", "ToggleInactive" ) }
                 };
-                if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( "S", EditorSize::measured( toggleSize ) ) ) )
+                if ( EditorWidgets::drawButton( EditorWidgets::ButtonDesc::sizedText( "S", EditorSize::measured( toggleSize ) ) ) )
                     _model.setBusSolo( busIndex, status._bSolo == false );
             }
             EditorAutomationTags::recordFormat( "audiomixer.solo.%#", pName );
@@ -238,11 +238,11 @@ namespace sw::editor
     SW_EDITOR_PANEL_OPEN_COMMAND( AudioMixerOpen, "window.audioMixer", AudioMixerPanel );
 
     SW_AUTOMATION_WATCH( editorAudioMixerBusCount, "Editor.AudioMixerBusCount", "Mixer buses the Audio Mixer window lists",
-                         &AudioMixerPanel::tryGetWatchValue<&AudioMixerWatchValues::_busCount>, Simulation );
+                         &AudioMixerPanel::tryGetWatchValue<&AudioMixerViewModel::WatchValues::_busCount>, Simulation );
     SW_AUTOMATION_WATCH( editorAudioMixerMutedCount, "Editor.AudioMixerMutedCount", "Mixer buses that are muted",
-                         &AudioMixerPanel::tryGetWatchValue<&AudioMixerWatchValues::_mutedCount>, Simulation );
+                         &AudioMixerPanel::tryGetWatchValue<&AudioMixerViewModel::WatchValues::_mutedCount>, Simulation );
     SW_AUTOMATION_WATCH( editorAudioMixerSoloCount, "Editor.AudioMixerSoloCount", "Mixer buses that are solo",
-                         &AudioMixerPanel::tryGetWatchValue<&AudioMixerWatchValues::_soloCount>, Simulation );
+                         &AudioMixerPanel::tryGetWatchValue<&AudioMixerViewModel::WatchValues::_soloCount>, Simulation );
     SW_AUTOMATION_WATCH( editorAudioMixerBusVolume, "Editor.AudioMixerBusVolume", "User volume of the bus named by gv_editorWatchBus (-1 when there is none)",
-                         &AudioMixerPanel::tryGetWatchValue<&AudioMixerWatchValues::_watchedBusVolume>, Simulation );
+                         &AudioMixerPanel::tryGetWatchValue<&AudioMixerViewModel::WatchValues::_watchedBusVolume>, Simulation );
 } // namespace sw::editor

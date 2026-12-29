@@ -39,7 +39,7 @@ namespace sw::editor
 
     void EditorMenuBar::draw( EditorDockLayout& dockLayout, EditorMenuBarUIState& uiState )
     {
-        const ScopedEditorMenu menuBar = EditorWidgets::beginMainMenuBar();
+        const EditorWidgets::ScopedMenu menuBar = EditorWidgets::beginMainMenuBar();
         if ( menuBar.isOpen() == false )
             return;
 
@@ -52,7 +52,7 @@ namespace sw::editor
 
     void EditorMenuBar::drawAssetsMenu()
     {
-        if ( const ScopedEditorMenu menu = EditorWidgets::beginMenu( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Assets" ), "Assets" ) ) )
+        if ( const EditorWidgets::ScopedMenu menu = EditorWidgets::beginMenu( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Assets" ), "Assets" ) ) )
         {
             // 항목은 그 도구 패널의 탭과 같은 글이다("아이콘  이름###제목" — 패널 표의 줄 하나가 정한다).
             EditorAssetTypeRegistry::forEachToolPanel( []( EditorAssetType type, const utf8* pTitle )
@@ -65,12 +65,12 @@ namespace sw::editor
 
     void EditorMenuBar::drawPanelMenu( EditorDockLayout& dockLayout, EditorMenuBarUIState& uiState )
     {
-        if ( const ScopedEditorMenu menu = EditorWidgets::beginMenu( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Panel" ), "Panel" ) ) )
+        if ( const EditorWidgets::ScopedMenu menu = EditorWidgets::beginMenu( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Panel" ), "Panel" ) ) )
         {
             // 핵심 패널과 도구 패널은 같은 토글 항목이고 범주로만 나뉜다. 항목은 그 패널의 탭과 같은 글이다("아이콘  이름###제목").
             const auto drawPanelToggles = []( bool bCore )
             {
-                for ( const EditorPanelEntry& entry : EditorSubsystem::getInEditorScope<EditorPanelCollectionSubsystem>().getPanels() )
+                for ( const EditorPanelCollectionSubsystem::Entry& entry : EditorSubsystem::getInEditorScope<EditorPanelCollectionSubsystem>().getPanels() )
                 {
                     if ( entry._pInstance == nullptr || ( entry._category == EditorPanelCategory::Core ) != bCore )
                         continue;
@@ -94,7 +94,7 @@ namespace sw::editor
 
     void EditorMenuBar::drawNamedLayoutMenu( EditorDockLayout& dockLayout, EditorMenuBarUIState& uiState )
     {
-        const ScopedEditorMenu menu = EditorWidgets::beginMenu( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Layouts" ), "Layouts" ) );
+        const EditorWidgets::ScopedMenu menu = EditorWidgets::beginMenu( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Layouts" ), "Layouts" ) );
         if ( menu.isOpen() == false )
             return;
 

@@ -21,14 +21,6 @@ namespace sw
 
 namespace sw::editor
 {
-    /** @brief 라벨 한 줄입니다. */
-    struct SpriteLibraryRow
-    {
-        uint32          _category{ 0 }; ///< `SpriteLibrary::_listCategory` 의 번호
-        uint32          _label{ 0 };    ///< 그 분류의 `_listLabel` 번호
-        optional<int32> _element{};     ///< 이 파일이 적은 라벨 원소. 비어 있으면 부모에서 물려받은 라벨이다
-    };
-
     /**
      * @class SpriteLibraryEditModel
      * @brief 파일 머리말 참고.
@@ -36,14 +28,22 @@ namespace sw::editor
     class SW_EDITOR_API SpriteLibraryEditModel final : public CatalogRuntimeEditModel<SpriteLibrary>
     {
     public:
+        /** @brief 라벨 한 줄입니다. */
+        struct Row
+        {
+            uint32          _category{ 0 }; ///< `SpriteLibrary::_listCategory` 의 번호
+            uint32          _label{ 0 };    ///< 그 분류의 `_listLabel` 번호
+            optional<int32> _element{};     ///< 이 파일이 적은 라벨 원소. 비어 있으면 부모에서 물려받은 라벨이다
+        };
+
         explicit SpriteLibraryEditModel( CommandStack& stack );
 
         /** @brief 런타임 로더가 부모까지 합쳐 읽은 라이브러리입니다. 읽지 못한 문서면 비어 있다. */
         const SpriteLibrary& getLibrary() const { return _runtime; }
         /** @brief 합친 라이브러리의 라벨을 분류 · 라벨 순서로 편 것입니다. */
-        const vector<SpriteLibraryRow>& getRows() const { return _listRow; }
-        const SpriteLibraryCategory&    getCategory( const SpriteLibraryRow& row ) const { return _runtime._listCategory[row._category]; }
-        const SpriteLibraryLabel&       getLabel( const SpriteLibraryRow& row ) const { return getCategory( row )._listLabel[row._label]; }
+        const vector<Row>&           getRows() const { return _listRow; }
+        const SpriteLibraryCategory& getCategory( const Row& row ) const { return _runtime._listCategory[row._category]; }
+        const SpriteLibraryLabel&    getLabel( const Row& row ) const { return getCategory( row )._listLabel[row._label]; }
         /** @brief 이 파일이 적은 행 @p row 의 분류 원소 번호입니다. 물려받은 행이면 비어 있습니다. */
         [[nodiscard]] optional<int32> findCategoryElement( uint32 row ) const;
 
@@ -66,7 +66,7 @@ namespace sw::editor
         /** @brief 이 파일의 분류 @p category 끝에 라벨 하나를 더한 원문입니다. 분류 · 목록 원소가 없으면 함께 더한다. */
         [[nodiscard]] expected<string> makeTextWithLabel( string_view category, string_view label, const float4& uvRect ) const;
         /** @brief 행 @p row 의 라벨을 뺀 원문입니다. 이 파일이 적은 원소는 비게 되는 목록 · 분류까지 지우고, 부모의 것을 대신한 원소와 물려받은 라벨은 `_op="Remove"` 로 적는다. */
-        [[nodiscard]] expected<string> makeTextWithoutLabel( const SpriteLibraryRow& row ) const;
+        [[nodiscard]] expected<string> makeTextWithoutLabel( const Row& row ) const;
         /** @brief @p text 에서 부모의 분류 @p category 를 뺀 원문입니다. 이 파일이 그 분류에 적은 것은 뺀 표시 하나로 바뀐다. */
         [[nodiscard]] static expected<string> makeTextWithoutInheritedCategory( string text, string_view category );
         /** @brief 프레임 사각형을 문서에 적는 글(`u,v,폭,높이`)입니다. */
@@ -77,6 +77,6 @@ namespace sw::editor
         [[nodiscard]] bool setLabelRect( uint32 row, const float4& uvRect );
 
     private:
-        vector<SpriteLibraryRow> _listRow;
+        vector<Row> _listRow;
     };
 } // namespace sw::editor

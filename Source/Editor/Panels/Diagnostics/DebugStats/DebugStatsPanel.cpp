@@ -68,7 +68,7 @@ namespace sw::editor
         const uint32 sectionIndex = _viewState._sectionIndex;
         EditorChrome::setNextItemWidthColumns( DebugStatsPanelInternal::kSectionColumns );
         // 섹션이 기본 목록 높이(8 줄)보다 많다 — 접힌 줄 없이 고르게 펼친다.
-        const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##debugStatsSection", _viewState._listSection[sectionIndex].c_str(), ImGuiComboFlags_HeightLargest );
+        const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##debugStatsSection", _viewState._listSection[sectionIndex].c_str(), ImGuiComboFlags_HeightLargest );
         EditorAutomationTags::record( "debugStats.section" );
         if ( combo.isOpen() == false )
             return;
@@ -83,11 +83,11 @@ namespace sw::editor
 
     void DebugStatsPanel::drawExportButtons()
     {
-        if ( EditorWidgets::drawButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EditorDebugStats", "Export" ), SW_LOCKEY( "EditorDebugStats", "ExportTooltip" ) ) ) )
+        if ( EditorWidgets::drawButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EditorDebugStats", "Export" ), SW_LOCKEY( "EditorDebugStats", "ExportTooltip" ) ) ) )
             _viewModel.exportCSV();
         EditorAutomationTags::record( "debugStats.export" );
         ImGui::SameLine();
-        if ( EditorWidgets::drawButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EditorDebugStats", "ExportHistory" ), SW_LOCKEY( "EditorDebugStats", "ExportHistoryTooltip" ) ) ) )
+        if ( EditorWidgets::drawButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EditorDebugStats", "ExportHistory" ), SW_LOCKEY( "EditorDebugStats", "ExportHistoryTooltip" ) ) ) )
             _viewModel.exportHistoryCSV();
         EditorAutomationTags::record( "debugStats.exportHistory" );
         if ( _viewState._exportStatus.empty() == false )
@@ -117,7 +117,7 @@ namespace sw::editor
         const bool        bClicked  = EditorWidgets::invisibleButton( "##debugStatsMap", EditorSize::measured( side, side ) );
         ImDrawList* const pDrawList = ImGui::GetWindowDrawList();
         pDrawList->AddRect( origin, ImVec2( origin.x + side, origin.y + side ), ImGui::GetColorU32( ImGuiCol_Border ) );
-        for ( const DebugStatsMapPoint& dot : _viewState._listMapDot )
+        for ( const DebugStatsViewState::MapPoint& dot : _viewState._listMapDot )
         {
             const ImVec2 center( origin.x + dot._position._x * side, origin.y + dot._position._y * side );
             pDrawList->AddCircleFilled( center, DebugStatsPanelInternal::kDotRadius, ImGui::GetColorU32( dot._levelIndex == 0 ? ImGuiCol_Text : ImGuiCol_PlotHistogram ) );
@@ -140,8 +140,8 @@ namespace sw::editor
                                            ImGuiTableFlags_NoBordersInBody | ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_NoSavedSettings;
         const ScopedEditorTable   table  = EditorWidgets::beginHeaderTable(
             "##debugStatsTable",
-            { EditorTableColumn::stretch( SW_LOCKEY( "EditorDebugStats", "Line" ), DebugStatsPanelInternal::kLabelWeight ),
-              EditorTableColumn::stretch( SW_LOCKEY( "EditorDebugStats", "Value" ), DebugStatsPanelInternal::kValueWeight ) },
+            { EditorWidgets::TableColumn::stretch( SW_LOCKEY( "EditorDebugStats", "Line" ), DebugStatsPanelInternal::kLabelWeight ),
+              EditorWidgets::TableColumn::stretch( SW_LOCKEY( "EditorDebugStats", "Value" ), DebugStatsPanelInternal::kValueWeight ) },
             kFlags, EditorSize::fill() );
         if ( table.isOpen() == false )
             return;
@@ -164,8 +164,8 @@ namespace sw::editor
         {
             for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
             {
-                const DebugStatsTableRow& row = _viewState._listRow[static_cast<size_t>( rowIndex )];
-                const ScopedEditorID      idScope( rowIndex );
+                const DebugStatsViewState::TableRow& row = _viewState._listRow[static_cast<size_t>( rowIndex )];
+                const ScopedEditorID                 idScope( rowIndex );
                 ImGui::TableNextRow();
                 ImGui::TableNextColumn();
                 const bool bClicked = EditorWidgets::drawSelectable( { row._label.c_str(), row._bSelected != SW_FALSE, EditorSelectableFlags::SpanAllColumns } );

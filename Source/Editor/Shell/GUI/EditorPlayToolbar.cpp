@@ -44,7 +44,7 @@ namespace sw::editor
              * @brief Net Mode 가 Standalone 이 아니면 멀티 프로세스 재생의 Play · Stop 을 그리고 true 입니다(에디터 안 재생 단추는 그리지 않는다).
              * @details 언리얼 PIE 의 Net Mode 드롭다운에 해당한다 — Play 가 서버 · 클라이언트 프로세스를 띄우고 Stop 이 모두 끈다.
              */
-            static bool drawNetPlayControls( EditorPlayToolbarViewModel& model, const EditorPlayToolbarViewState& state )
+            static bool drawNetPlayControls( EditorPlayToolbarViewModel& model, const EditorPlayToolbarViewModel::State& state )
             {
                 // Net Mode 위젯은 제자리에서 고친다 — ViewState 는 읽기 전용이라 UIState 의 편집 버퍼에 대입한다(칸을 다시 써 할당하지 않는다).
                 EditorNetPlayParams& playParams = model.editUIState()._netParamsEdit;
@@ -79,7 +79,7 @@ namespace sw::editor
             }
 
             /** @brief Play/Sim/Pause/Step/Stop 단추를 그립니다. */
-            static void drawTransportControls( EditorPlayToolbarViewModel& model, const EditorPlayToolbarViewState& state )
+            static void drawTransportControls( EditorPlayToolbarViewModel& model, const EditorPlayToolbarViewModel::State& state )
             {
                 // Net Mode 고르기는 에디터 안 재생이 멈췄을 때만 — 재생 중에 바꾸면 Stop 단추가 사라진다.
                 const bool bNetPlayControlsHandled = state._bStopped != SW_FALSE && drawNetPlayControls( model, state );
@@ -155,7 +155,7 @@ namespace sw::editor
             }
 
             /** @brief 카메라에서 시작 · 시간 배율을 그립니다. */
-            static void drawSessionParams( EditorPlayToolbarViewModel& model, const EditorPlayToolbarViewState& state )
+            static void drawSessionParams( EditorPlayToolbarViewModel& model, const EditorPlayToolbarViewModel::State& state )
             {
                 // 예전 "Cam" 체크 상자 — 빈 상자와 줄임말만 보였다. 카메라 아이콘 토글(켜면 중립 바탕)로 두고 뜻은 툴팁이 말한다.
                 if ( EditorWidgets::drawButton( { EditorButtonType::Icon, "##startAtCamera", model.editUIState()._bStartAtCamera != SW_FALSE, SW_EDITOR_ICON( "Camera" ), SW_LOCKEY( "EdCommon", "PlayStartAtCamera" ) } ) )
@@ -211,7 +211,7 @@ namespace sw::editor
             }
 
             /** @brief 묶음 하나를 그리고 그 폭을 다음 프레임의 넘침 판정에 남깁니다. */
-            static void drawSection( EditorPlayToolbarViewModel& model, const EditorPlayToolbarViewState& state, Section section )
+            static void drawSection( EditorPlayToolbarViewModel& model, const EditorPlayToolbarViewModel::State& state, Section section )
             {
                 {
                     const ScopedEditorChrome groupScope = EditorChrome::beginGroup();
@@ -232,7 +232,7 @@ namespace sw::editor
              * @brief 재생 단추 뒤의 묶음을 그립니다. 줄에 들지 않는 묶음부터는 "»" 단추의 펼침에 넣는다.
              * @details 툴바는 한 줄 높이라 넘친 단추는 잘려 눌리지 않는다 — 언리얼 SToolBar 의 넘침 펼침과 같다. 폭은 앞 프레임에 잰 값이다(처음 한 프레임은 모두 줄에 둔다).
              */
-            static void drawTrailingSections( EditorPlayToolbarViewModel& model, const EditorPlayToolbarViewState& state )
+            static void drawTrailingSections( EditorPlayToolbarViewModel& model, const EditorPlayToolbarViewModel::State& state )
             {
                 model.editUIState()._bAutoplayOffered = SW_FALSE;
                 constexpr size_t  kSectionCount       = kEnumCount<Section>;
@@ -302,7 +302,7 @@ namespace sw::editor
     {
         // 멀티 프로세스 재생의 로그 · 종료 알림은 툴바가 프레임마다 모은다(Multiplayer 창을 닫아도).
         model.updateNetPlay();
-        const EditorPlayToolbarViewState& state = model.gather();
+        const EditorPlayToolbarViewModel::State& state = model.gather();
 
         ImGuiViewport*             pViewport = ImGui::GetMainViewport();
         const ImGuiStyle&          style     = ImGui::GetStyle();

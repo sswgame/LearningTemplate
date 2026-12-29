@@ -60,7 +60,7 @@ namespace
         }
 
         /** @brief 고른 밉을 다 풀 때까지 @p outState 를 다시 모읍니다. 에디터 테스트에는 작업 시스템이 있어 밉은 워커가 푼다. */
-        static bool gatherDecoded( TexturePreviewViewModel& model, TexturePreviewViewState& outState )
+        static bool gatherDecoded( TexturePreviewViewModel& model, TexturePreviewViewModel::State& outState )
         {
             return test::TestRunner::waitUntil( [&model, &outState]()
             {
@@ -131,7 +131,7 @@ SW_TEST_CASE( TexturePreviewViewModelTest, OneChannelShowsAsGray )
     SW_REQUIRE_TRUE( DecodedTextureMip::decode( image, 0, decoded ) );
 
     RenderTargetViewParams   viewParams{};
-    RenderTargetPreviewImage preview{};
+    RenderTargetViewParams::PreviewImage preview{};
     viewParams._channel = RenderTargetChannel::Green;
     SW_REQUIRE_TRUE( RenderTargetViewParams::tryMakePreviewImage( decoded._bytes, decoded._layout, decoded._format, false, viewParams, preview ) );
     SW_REQUIRE_TRUE( preview._bytes.size() >= 4 );
@@ -150,7 +150,7 @@ SW_TEST_CASE( TexturePreviewViewModelTest, ReimportClampsTheChosenMip )
     SW_REQUIRE_TRUE( Util::bake( path, TextureImportFormat::BC7, true ) );
 
     TexturePreviewViewModel model;
-    TexturePreviewViewState state;
+    TexturePreviewViewModel::State state;
     SW_REQUIRE_TRUE( model.loadDocument( assetID ) == ReadResult::Read );
     model.setMip( 2 );
     model.setChannel( RenderTargetChannel::Red );
@@ -190,7 +190,7 @@ SW_TEST_CASE( TexturePreviewViewModelTest, MissingOpensEmptyAndBrokenKeepsTheLas
     using Util = TexturePreviewTestUtil;
     const test::EditorScratchDomain domain;
     TexturePreviewViewModel         model;
-    TexturePreviewViewState         state;
+    TexturePreviewViewModel::State  state;
     SW_EXPECT_TRUE( model.loadDocument( test::EditorScratchDomain::makeID( "absent.dds" ) ) == ReadResult::Missing );
     model.gather( state );
     SW_EXPECT_EQUAL( 0u, state._mipCount );

@@ -77,7 +77,7 @@ namespace sw::editor
         const utf8* pPreview = _loadedAssetPath.empty() ? SW_LOCKEY( "EdCommon", "NoDocument" ) : _loadedAssetPath.c_str();
         ImGui::SetNextItemWidth( -1.0f );
         string openPath;
-        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##RecentDocuments", pPreview ) )
+        if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##RecentDocuments", pPreview ) )
         {
             if ( _listRecentPath.empty() )
                 EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "NoRecentDocuments" ) );
@@ -238,7 +238,7 @@ namespace sw::editor
             _assetsMovedSubscription = pWorkspace->getAssetsMovedDelegate().add(
                 SW_DELEGATE_LAMBDA( EditorAssetsMovedDelegate, [this]( const EditorAssetMoveEvent& event )
             {
-                for ( const EditorAssetIDMove& move : event._listMove )
+                for ( const EditorAssetMoveEvent::IDMove& move : event._listMove )
                 {
                     onAssetMoved( move._oldID, move._newID );
                 }
@@ -342,7 +342,7 @@ namespace sw::editor
 
     void EditorDocumentPanel::bindTextSource()
     {
-        EditorStateTextSource source;
+        EditorStateTextHistory::Source source;
         source._capture = SW_DELEGATE_LAMBDA( Delegate<string()>, [this]()
         {
             const Stopwatch stopwatch; // 차이 저장의 판정 근거(편집당 1 ms) — 구간의 시작 · 끝과 단발 편집에서만 만든다
@@ -575,14 +575,14 @@ namespace sw::editor
     expected<void> EditorDocumentPanel::validateUndoRoundTrip()
     {
         if ( isDocumentLoaded() == false || isDocumentLoadFailed() )
-            return unexpected( Error{ ErrorType::NotFound, "no document is loaded in the panel", getPanelTitle() } );
+            return unexpected( Error{ Error::Type::NotFound, "no document is loaded in the panel", getPanelTitle() } );
         const string before = captureDocumentText();
         if ( before.empty() )
-            return unexpected( Error{ ErrorType::Unsupported, "the panel has no document text undo (captureDocumentText is empty)", getPanelTitle() } );
+            return unexpected( Error{ Error::Type::Unsupported, "the panel has no document text undo (captureDocumentText is empty)", getPanelTitle() } );
         if ( restoreDocumentFromUndo( before ) == false ) // 되돌리기 단계가 부르는 그 길이다
-            return unexpected( Error{ ErrorType::InvalidArgument, "the panel could not apply its own document text - undo would fail", _loadedAssetPath } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the panel could not apply its own document text - undo would fail", _loadedAssetPath } );
         if ( captureDocumentText() != before )
-            return unexpected( Error{ ErrorType::InvalidArgument, "applying the document text and capturing it again gives other text - undo would not restore the document", _loadedAssetPath } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "applying the document text and capturing it again gives other text - undo would not restore the document", _loadedAssetPath } );
         return {};
     }
 
@@ -609,7 +609,7 @@ namespace sw::editor
 
     bool EditorDocumentPanel::applyAssetMove( const EditorAssetMoveEvent& event, string& inoutLoaded, vector<string>& inoutListRecent )
     {
-        for ( const EditorAssetIDMove& move : event._listMove )
+        for ( const EditorAssetMoveEvent::IDMove& move : event._listMove )
         {
             if ( inoutLoaded == move._oldID )
                 inoutLoaded = move._newID;

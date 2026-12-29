@@ -21,12 +21,12 @@ namespace sw
 
             static DevCommandReply describeRecords( const MaterialChangeHistorySubsystem& history )
             {
-                vector<MaterialChangeRecord> listRecord;
+                vector<MaterialChangeHistorySubsystem::Record> listRecord;
                 history.copyRecords( listRecord );
                 DevCommandReply reply = DevCommandReply::okFormat( "material change recording %#, %# changed places", history.isRecording() ? "on" : "off", static_cast<uint32>( listRecord.size() ) );
                 for ( size_t index = 0; index < listRecord.size() && index < kMaxReplyRecords; ++index )
                 {
-                    const MaterialChangeRecord& record = listRecord[index];
+                    const MaterialChangeHistorySubsystem::Record& record = listRecord[index];
                     reply.appendFormat( "\n%# %# %#: '%#' -> '%#' x%# by %#", EnumNameCache::getEnumName( record._type ), record._ownerName.c_str(), record._name.c_str(), record._previous.c_str(), record._current.c_str(),
                                         record._count, history.findCaller( record._stack ).c_str() );
                 }

@@ -662,7 +662,7 @@ SW_TEST_CASE( ProfilerPerformanceViewModelTest, AverageCountsOnlyTheSamplesTaken
     ManualClock                              clock{ MonotonicMilliseconds{ 1000 } };
     unique_ptr<ProfilerPerformanceViewModel> pModel = make_unique<ProfilerPerformanceViewModel>( clock );
     clock.advance( sw::Duration::fromMilliseconds( 2 ) );
-    const ProfilerFrameTimeStats first = pModel->sampleFrame();
+    const ProfilerPerformanceViewModel::FrameTimeStats first = pModel->sampleFrame();
     SW_EXPECT_NEAR( 2.0f, first._currentMs, 1e-3f );
     SW_EXPECT_NEAR( first._currentMs, first._averageMs, 1e-3f );
     SW_EXPECT_NEAR( 500.0f, first._averageFPS, 0.5f );
@@ -670,7 +670,7 @@ SW_TEST_CASE( ProfilerPerformanceViewModelTest, AverageCountsOnlyTheSamplesTaken
     SW_EXPECT_NEAR( first._currentMs, first._maxMs, 1e-3f );
 
     clock.advance( sw::Duration::fromMilliseconds( 4 ) );
-    const ProfilerFrameTimeStats second = pModel->sampleFrame();
+    const ProfilerPerformanceViewModel::FrameTimeStats second = pModel->sampleFrame();
     SW_EXPECT_NEAR( 2.0f, second._minMs, 1e-3f );
     SW_EXPECT_NEAR( 3.0f, second._averageMs, 1e-3f ); // 빈 칸은 세지 않는다 — 118 칸을 0 으로 세면 0.05 ms 다
     SW_EXPECT_NEAR( 4.0f, second._maxMs, 1e-3f );
@@ -696,11 +696,11 @@ SW_TEST_CASE( ProfilerPerformanceViewModelTest, LongGapIsNotASample )
     clock.advance( sw::Duration::fromMilliseconds( 16 ) );
     (void)pModel->sampleFrame();
     clock.advance( sw::Duration::fromSeconds( 120 ) ); // 다른 탭을 보았다
-    const ProfilerFrameTimeStats afterGap = pModel->sampleFrame();
+    const ProfilerPerformanceViewModel::FrameTimeStats afterGap = pModel->sampleFrame();
     SW_EXPECT_NEAR( 16.0f, afterGap._maxMs, 1e-3f );
     SW_EXPECT_EQUAL( 1u, pModel->getHistory().size() );
     clock.advance( sw::Duration::fromMilliseconds( 20 ) ); // 기준 시각은 돌아온 때다
-    const ProfilerFrameTimeStats next = pModel->sampleFrame();
+    const ProfilerPerformanceViewModel::FrameTimeStats next = pModel->sampleFrame();
     SW_EXPECT_NEAR( 20.0f, next._currentMs, 1e-3f );
     SW_EXPECT_NEAR( 20.0f, next._maxMs, 1e-3f );
 }

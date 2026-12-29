@@ -89,7 +89,7 @@ namespace sw::editor
                 {
                     ScopedEditorStyle textColor;
                     if ( pSignalColor != nullptr )
-                        textColor.push( EditorStyleColor{ ImGuiCol_Text, *pSignalColor } );
+                        textColor.push( ScopedEditorStyle::ColorValue{ ImGuiCol_Text, *pSignalColor } );
                     bClicked = EditorWidgets::drawInlineButton( { EditorButtonType::Chip, label.c_str(), inoutbEnabled } );
                 }
                 if ( bClicked )
@@ -426,7 +426,7 @@ namespace sw::editor
     void OutputLogPanel::drawLogList( bool bNewLogs )
     {
         _uiThread.assertHeld(); // 패널을 그리는 UI 스레드에서 불린다
-        editor::EditorSectionDesc logDesc{};
+        editor::EditorChrome::SectionDesc logDesc{};
         logDesc._pID   = "##log_scroll";
         logDesc._flags = editor::EditorSectionFlags::Border | editor::EditorSectionFlags::FillRemaining |
                          editor::EditorSectionFlags::HorizontalScrollbar;

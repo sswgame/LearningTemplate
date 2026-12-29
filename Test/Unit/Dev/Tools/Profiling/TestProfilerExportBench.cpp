@@ -99,7 +99,7 @@ namespace
             if ( FileUtil::ensureFolderExists( folder ).has_value() == false )
                 return false;
             const Stopwatch                    writeWatch;
-            const expected<MemoryExportResult> written = MemorySnapshotExport::writeSnapshot( snapshot, folder );
+            const expected<MemorySnapshotExport::Result> written = MemorySnapshotExport::writeSnapshot( snapshot, folder );
             SW_LOG_INFO_ID( "ProfilerExportBenchTest.MemorySnapshotCost", "%# resources, %# tag rows: collect %# us / write CSV %# us", bufferCount,
                             snapshot.getSheet( MemorySheetType::Tags )._listRow.size(), collectMicros, writeWatch.getElapsed().toMicroseconds() );
             return written.has_value() && snapshot.getSheet( MemorySheetType::GPUResources )._listRow.size() == bufferCount;

@@ -111,7 +111,7 @@ namespace sw::editor
                 minStep         = MathUtil::max( minStep, desc._snap );
                 if ( desc._pScale != nullptr && desc._pScale->_tickStepCount > 0 )
                 {
-                    const EditorTimelineScale& scale = *desc._pScale;
+                    const EditorTimeline::Scale& scale = *desc._pScale;
                     for ( uint32 index = 0; index < scale._tickStepCount; ++index )
                     {
                         if ( scale._pArrTickStep[index] >= minStep )
@@ -358,7 +358,7 @@ namespace sw::editor
     {
     }
 
-    EditorTimelinePress::EditorTimelinePress()
+    IEditorTimelineTrackSource::Press::Press()
         : _time{ 0.0 }
         , _keyTime{ 0.0 }
         , _keyIndex{ constant::invalid_index::kInt32 }
@@ -367,12 +367,12 @@ namespace sw::editor
     {
     }
 
-    float32 EditorTimelineRowArea::computeX( float64 time ) const
+    float32 IEditorTimelineTrackSource::RowArea::computeX( float64 time ) const
     {
         return EditorTimelineInternal::mapTimeToX( _viewBegin, _viewEnd, _left, _right - _left, time );
     }
 
-    void EditorTimelineRowArea::recordSectionMarks( float64 begin, float64 end, const utf8* pName ) const
+    void IEditorTimelineTrackSource::RowArea::recordSectionMarks( float64 begin, float64 end, const utf8* pName ) const
     {
         if ( EditorAutomationTags::isEnabled() == false )
             return;
@@ -493,8 +493,8 @@ namespace sw::editor
                 {
                     // 누른 구간은 포인터가 가리킨 자리로 고른다(위의 가장자리 커서와 같은 판정). 맞춘 시각으로 고르면 구간 끝 쪽 반 걸음이 구간 끝으로 맞춰져
                     // 구간 밖이 되고([시작, 끝) 이다), 맞춤 걸음이 잡는 반지름의 두 배보다 넓은 행에서는 끝 가장자리를 잡을 수 없다.
-                    const float64       pointerTime = Internal::findTimeAtX( *this, strip, pointer._position._x );
-                    EditorTimelinePress press;
+                    const float64                     pointerTime = Internal::findTimeAtX( *this, strip, pointer._position._x );
+                    IEditorTimelineTrackSource::Press press;
                     press._time          = Internal::snapTime( *this, pointerTime );
                     press._keyIndex      = Internal::findKeyUnderPointer( listKey, *this, strip, radius, pointer._position._x );
                     press._sectionIndex  = Internal::findSectionAt( listSection, pointerTime );
@@ -546,7 +546,7 @@ namespace sw::editor
                 if ( bSectionDragged && state._dragSectionIndex < listSection.size() )
                     Internal::offsetSection( listSection[state._dragSectionIndex], state._dragTarget, state._dragDelta ); // 끄는 중이면 놓을 자리에 그린다
                 Internal::drawSections( *pDrawList, listSection, *this, strip, top, bottom );
-                source.drawRowGraph( row, EditorTimelineRowArea{ strip._left, top, strip._left + strip._width, bottom, _viewBegin, _viewEnd } );
+                source.drawRowGraph( row, IEditorTimelineTrackSource::RowArea{ strip._left, top, strip._left + strip._width, bottom, _viewBegin, _viewEnd } );
                 // 고른 키는 모든 행에서 함께 움직인다. 어느 행에서 끌든 고른 키를 놓을 자리에 그린다
                 Internal::drawKeys( *pDrawList, listKey, *this, strip, top + height * 0.5f, radius, state.isDraggingKeys() ? state._dragDelta : 0.0 );
                 const utf8* pEmptyHint = listKey.empty() && listSection.empty() ? source.findRowEmptyHint( row ) : nullptr;

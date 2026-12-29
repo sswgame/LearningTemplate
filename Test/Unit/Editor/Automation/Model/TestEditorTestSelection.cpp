@@ -20,7 +20,7 @@ namespace
     struct EditorTestSelectionTestUtil
     {
         /** @brief 묶음에 든 케이스 이름을 쉼표로 잇습니다. */
-        static string joinGroup( const EditorTestSelection& selection, const EditorTestGroup& group )
+        static string joinGroup( const EditorTestSelection& selection, const EditorTestSelection::Group& group )
         {
             StringBuilder<constant::buffer::kMax256> text;
             for ( const uint32 index : group._listCaseIndex )

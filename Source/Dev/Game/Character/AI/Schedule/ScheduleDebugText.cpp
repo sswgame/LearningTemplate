@@ -55,7 +55,7 @@ namespace sw
             return;
         const NPCScheduleDef&                     def     = simulation.getNPCDef( npcIndex );
         const int32                               planDay = simulation.getPlanDay( npcIndex );
-        const NPCScheduleView                     view    = simulation.getNPCView( npcIndex );
+        const ScheduleSimulation::NPCView         view    = simulation.getNPCView( npcIndex );
         const ScheduleConditionContext            context = simulation.makeContext( npcIndex, planDay, 0 );
         const int32                               now     = ScheduleSimulation::toMinuteOfDay( simulation.getMinute() );
         StringBuilder<constant::buffer::kMax4096> text;

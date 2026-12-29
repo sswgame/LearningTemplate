@@ -116,7 +116,7 @@ namespace
                 const uint32 leaf = listStack.back();
                 listStack.pop_back();
                 ++count;
-                for ( const FractureLink& link : graph._listLink )
+                for ( const FractureGraph::Link& link : graph._listLink )
                 {
                     const uint32 other = link._leafA == leaf ? link._leafB : ( link._leafB == leaf ? link._leafA : leaf );
                     if ( listSeen[other] == 0 )
@@ -303,7 +303,7 @@ SW_TEST_CASE( MeshFractureTest, ClusteredPiecesAreSmallerNearTheImpact )
     uint32  farCount   = 0;
     for ( uint32 piece = 0; piece < asset.getPieceCount(); ++piece )
     {
-        const FractureNode& node  = asset._graph._listNode[piece];
+        const FractureGraph::Node& node  = asset._graph._listNode[piece];
         const bool          bNear = ( node._centroid - fractureSettings._impactPoint ).getLength() < 1.0f;
         ( bNear ? nearVolume : farVolume ) += node._volume;
         ( bNear ? nearCount : farCount ) += 1;

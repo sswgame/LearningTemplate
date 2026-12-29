@@ -39,8 +39,8 @@ namespace sw::editor
                 uint64        pickedObjectID{ 0 };
                 {
                     // 씬 오브젝트 목록은 길다(기본 높이는 8 줄이라 이름 순으로 뒤에 있는 오브젝트가 스크롤 아래로 가려져 눌 수 없다) — 큰 높이로 연다.
-                    const Color&           warnColor = SW_THEME_COLOR( "Signal", "Warning" );
-                    const ScopedEditorMenu combo     = EditorWidgets::beginCombo( "##gameObjectReference", _choices._preview.c_str(), ImGuiComboFlags_HeightLarge, bWarn ? &warnColor : nullptr );
+                    const Color&                    warnColor = SW_THEME_COLOR( "Signal", "Warning" );
+                    const EditorWidgets::ScopedMenu combo     = EditorWidgets::beginCombo( "##gameObjectReference", _choices._preview.c_str(), ImGuiComboFlags_HeightLarge, bWarn ? &warnColor : nullptr );
                     acceptReferenceDrop( row, model );
                     if ( combo.isOpen() == false )
                         return true;
@@ -54,7 +54,7 @@ namespace sw::editor
                     // 씬마다 모든 오브젝트를 모아 정렬하는 일은 콤보를 연 프레임에만 한다 — 열린 동안 프레임마다 하지 않는다.
                     if ( ImGui::IsWindowAppearing() )
                         GameObjectReferencePickerState::gatherScenes( model, row._rowID, _choices );
-                    for ( const GameObjectReferenceScene& scene : _choices._listScene )
+                    for ( const GameObjectReferencePickerState::GameObjectReferenceScene& scene : _choices._listScene )
                     {
                         const uint64 gameObjectID = drawSceneChoices( scene );
                         if ( gameObjectID != 0 )
@@ -79,8 +79,8 @@ namespace sw::editor
             {
                 const EditorPayloadTypeSet types{ EditorPayloadType::GameObject };
                 EditorDragPayload          dragged{};
-                EditorDropResult           drop{};
-                const bool                 bDropped = EditorInputGUI::peekPayload( types, dragged ) && GameObjectReferencePickerState::canReferenceObject( dragged._id ) && EditorInputGUI::acceptDrop( EditorDropTargetDesc{ types }, drop );
+                EditorInputGUI::DropResult drop{};
+                const bool                 bDropped = EditorInputGUI::peekPayload( types, dragged ) && GameObjectReferencePickerState::canReferenceObject( dragged._id ) && EditorInputGUI::acceptDrop( EditorInputGUI::DropTargetDesc{ types }, drop );
                 if ( bDropped == false )
                     return;
                 string     valueText;
@@ -91,7 +91,7 @@ namespace sw::editor
             }
 
             /** @brief 씬 하나의 오브젝트 줄을 보이고, 지금 값과 다른 줄을 골랐으면 그 오브젝트의 런타임 id 를 돌려줍니다(없으면 0). */
-            static uint64 drawSceneChoices( const GameObjectReferenceScene& scene )
+            static uint64 drawSceneChoices( const GameObjectReferencePickerState::GameObjectReferenceScene& scene )
             {
                 if ( scene._title.empty() )
                 {
@@ -105,7 +105,7 @@ namespace sw::editor
                 {
                     for ( int32 choiceIndex = virtualList.getBegin(); choiceIndex < virtualList.getEnd(); ++choiceIndex )
                     {
-                        const GameObjectReferenceChoice& choice = scene._listChoice[static_cast<size_t>( choiceIndex )];
+                        const GameObjectReferencePickerState::GameObjectReferenceScene::Choice& choice = scene._listChoice[static_cast<size_t>( choiceIndex )];
                         {
                             const ScopedEditorID idScope( choice._objectID );
                             const bool           bCurrent = choice._objectID == scene._currentObjectID;

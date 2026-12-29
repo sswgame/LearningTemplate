@@ -125,7 +125,7 @@ namespace sw::editor
         bool bFixAll = false;
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( fixableCount == 0 );
-            bFixAll                                = EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, fixAllLabel.c_str(), SW_LOCKEY( "EditorMapCheck", "FixAllTooltip" ) ) );
+            bFixAll                                = EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, fixAllLabel.c_str(), SW_LOCKEY( "EditorMapCheck", "FixAllTooltip" ) ) );
         }
         EditorAutomationTags::record( "mapCheck.fixAll" );
         if ( bFixAll )
@@ -159,12 +159,12 @@ namespace sw::editor
         uint32 fixRowIndex = MathUtil::kMaxUInt32;                                                                                                                                       // 이번 그리기에 누른 고침 줄 — 그린 뒤에 적용한다(적용이 줄 목록을 바꾼다)
         {
             const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##mapcheck_rows",
-                                                                             { EditorTableColumn::fixed( "", EditorWidth::px( EditorPx{ MapCheckPanelInternal::kSeverityColumnWidth } ) ),
-                                                                               EditorTableColumn::stretch( "Object", 1.0f ),
-                                                                               EditorTableColumn::stretch( "Type", 1.0f ),
-                                                                               EditorTableColumn::stretch( "Property", MapCheckPanelInternal::kPropertyColumnWeight ),
-                                                                               EditorTableColumn::stretch( "Message", MapCheckPanelInternal::kMessageColumnWeight ),
-                                                                               EditorTableColumn::fixed( "Fix", EditorWidth::px( EditorPx{ MapCheckPanelInternal::kFixColumnWidth } ) ) },
+                                                                             { EditorWidgets::TableColumn::fixed( "", EditorWidth::px( EditorPx{ MapCheckPanelInternal::kSeverityColumnWidth } ) ),
+                                                                               EditorWidgets::TableColumn::stretch( "Object", 1.0f ),
+                                                                               EditorWidgets::TableColumn::stretch( "Type", 1.0f ),
+                                                                               EditorWidgets::TableColumn::stretch( "Property", MapCheckPanelInternal::kPropertyColumnWeight ),
+                                                                               EditorWidgets::TableColumn::stretch( "Message", MapCheckPanelInternal::kMessageColumnWeight ),
+                                                                               EditorWidgets::TableColumn::fixed( "Fix", EditorWidth::px( EditorPx{ MapCheckPanelInternal::kFixColumnWidth } ) ) },
                                                                              kTableFlags, EditorSize::fill() );
             if ( table.isOpen() == false )
                 return;
@@ -174,9 +174,9 @@ namespace sw::editor
             {
                 for ( uint32 rowIndex = static_cast<uint32>( virtualList.getBegin() ); rowIndex < static_cast<uint32>( virtualList.getEnd() ); ++rowIndex )
                 {
-                    const MapCheckRow&     row   = _viewState._listRow[rowIndex];
-                    const ValidationIssue& issue = row._issue;
-                    const ScopedEditorID   idScope( static_cast<int32>( rowIndex ) );
+                    const MapCheckViewState::Row& row   = _viewState._listRow[rowIndex];
+                    const ValidationIssue&        issue = row._issue;
+                    const ScopedEditorID          idScope( static_cast<int32>( rowIndex ) );
                     ImGui::TableNextRow();
                     ImGui::TableSetColumnIndex( 0 );
                     const bool  bError = issue._severity == LogLevel::Error;

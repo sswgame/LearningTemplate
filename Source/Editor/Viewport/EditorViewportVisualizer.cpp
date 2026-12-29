@@ -83,7 +83,7 @@ namespace sw::editor
                     if ( drawLine( args._pDrawList, *args._pViewProj, args._canvasPosition, args._canvasSize, line ) )
                         count( stats, line._statSlot, false );
                 }
-                for ( const EditorVisualizerText& text : drawList._listText )
+                for ( const EditorVisualizerDrawList::Text& text : drawList._listText )
                 {
                     ImVec2 screen;
                     if ( EditorViewportProjectionUtil::projectPoint( *args._pViewProj, text._position, args._canvasPosition, args._canvasSize, screen ) == false )
@@ -114,7 +114,7 @@ namespace sw::editor
                 const float32 radius   = kBillboardDiameter.toScreen() * 0.5f;
                 ImFont*       pFont    = ImGui::GetFont();
                 const float32 fontSize = radius * kBillboardGlyphScale;
-                for ( const EditorVisualizerBillboard& badge : drawList._listBillboard )
+                for ( const EditorVisualizerDrawList::Billboard& badge : drawList._listBillboard )
                 {
                     ImVec2 center{};
                     if ( EditorViewportProjectionUtil::projectPoint( *args._pViewProj, badge._position, args._canvasPosition, args._canvasSize, center ) == false )

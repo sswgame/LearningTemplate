@@ -74,7 +74,7 @@ SW_TEST_CASE( SceneViewOverlayLayoutSubsystemTest, ChangesAreSavedAndReadBack )
  */
 SW_TEST_CASE( SceneViewOverlayLayoutSubsystemTest, KnownBarIDsAreTheFourSceneViewBars )
 {
-    for ( const SceneViewOverlayBarDesc& desc : SceneViewOverlayLayoutSubsystem::kArrBar )
+    for ( const SceneViewOverlayLayoutSubsystem::BarDesc& desc : SceneViewOverlayLayoutSubsystem::kArrBar )
     {
         SW_EXPECT_TRUE( SceneViewOverlayLayoutSubsystem::isKnownBarID( desc._pID ) );
     }

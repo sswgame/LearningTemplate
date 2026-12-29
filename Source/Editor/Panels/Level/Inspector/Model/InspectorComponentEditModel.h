@@ -29,28 +29,28 @@ namespace sw::editor
 
     class EditorTransaction;
 
-    /** @brief 카메라 투영 구역의 값입니다(값만). */
-    struct CameraSectionValues
-    {
-        float32 _fovYDegrees{ 0.0f };
-        float32 _nearPlane{ 0.0f };
-        float32 _farPlane{ 0.0f };
-        float32 _orthoHeight{ 0.0f };
-        uint8   _bOrthographic{ SW_FALSE };
-    };
-
-    /** @brief 트랜스폼 구역의 값입니다(값만). 회전은 도로 보이고 고친다(언리얼 FRotator · 유니티 localEulerAngles). */
-    struct TransformSectionValues
-    {
-        float3 _localPosition{};
-        float3 _localRotationDegrees{};
-        float3 _localScale{};
-        float3 _worldPosition{}; ///< 읽기 전용
-    };
-
     /** @brief 기본 컴포넌트 인스펙터 확장의 edit model 입니다. */
     struct SW_EDITOR_API InspectorComponentEditModel
     {
+        /** @brief 카메라 투영 구역의 값입니다(값만). */
+        struct CameraSectionValues
+        {
+            float32 _fovYDegrees{ 0.0f };
+            float32 _nearPlane{ 0.0f };
+            float32 _farPlane{ 0.0f };
+            float32 _orthoHeight{ 0.0f };
+            uint8   _bOrthographic{ SW_FALSE };
+        };
+
+        /** @brief 트랜스폼 구역의 값입니다(값만). 회전은 도로 보이고 고친다(언리얼 FRotator · 유니티 localEulerAngles). */
+        struct TransformSectionValues
+        {
+            float3 _localPosition{};
+            float3 _localRotationDegrees{};
+            float3 _localScale{};
+            float3 _worldPosition{}; ///< 읽기 전용
+        };
+
         /** @brief 등록용 형 정보입니다(`SW_EDITOR_INSPECTOR`). */
         static const TypeInfo* getCameraComponentType();
         static const TypeInfo* getSceneComponentType();

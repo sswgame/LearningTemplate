@@ -161,7 +161,7 @@ namespace sw::editor
                 summary.writePendingMeta();
                 // App 은 덮을지 묻지 않는다(언리얼 ImportAssets 커맨드릿 · Godot `--import` 도 명령줄에서는 대화가 없다. Windows App 은 GUI 서브시스템이라 콘솔 입력도 없다).
                 // 덮게 될 손 파일을 한 줄에 하나씩(본문은 절대 경로) 남기면 `py -3 -m Scripts import-assets` 가 읽어 사람에게 묻고, 허락받은 파일만 지운 뒤 다시 돌린다.
-                for ( const AssetOverwriteRefusal& refusal : summary._listOverwriteRefused )
+                for ( const AssetImportSummary::OverwriteRefusal& refusal : summary._listOverwriteRefused )
                 {
                     for ( const AbsolutePath& target : refusal._listTarget )
                     {
@@ -214,12 +214,12 @@ namespace sw::editor
             }
 
             /** @brief 파일 하나의 참조 가운데 없는 것을 `파일:줄` 과 함께 오류로 남깁니다. 반환은 그 수입니다. */
-            static uint32 validateFile( const AssetReferenceFields& params, const AssetIDSet& assets, string_view label, string_view text, AssetReferenceSyntax syntax )
+            static uint32 validateFile( const AssetReferenceFields& params, const AssetReferenceFields::IDSet& assets, string_view label, string_view text, AssetReferenceSyntax syntax )
             {
-                vector<AssetReference> listReference;
+                vector<AssetReferenceFields::Reference> listReference;
                 params.extract( text, syntax, listReference );
                 uint32 problemCount{ 0 };
-                for ( const AssetReference& reference : listReference )
+                for ( const AssetReferenceFields::Reference& reference : listReference )
                 {
                     const bool bSkipped = params.isChecked( reference._path ) == false || params.isWriteTarget( reference._field );
                     if ( bSkipped || assets.contains( reference._path ) )
@@ -235,7 +235,7 @@ namespace sw::editor
              * @param inoutScannedCount 훑은 파일 수에 더한다
              * @return 문제 수. 폴더를 훑지 못했거나 파일 · JSON 을 읽지 못하면 비어 있습니다(이유는 남겼다).
              */
-            [[nodiscard]] static optional<uint32> validateConfigFiles( const AssetReferenceFields& params, const AssetIDSet& assets, const AbsolutePath& projectRoot, uint32& inoutScannedCount )
+            [[nodiscard]] static optional<uint32> validateConfigFiles( const AssetReferenceFields& params, const AssetReferenceFields::IDSet& assets, const AbsolutePath& projectRoot, uint32& inoutScannedCount )
             {
                 const optional<vector<string>> listConfigFile = params.collectConfigFiles( projectRoot );
                 if ( listConfigFile.has_value() == false )
@@ -248,17 +248,17 @@ namespace sw::editor
                         return nullopt; // 이유는 FileUtil 이 남겼다
                     if ( params.isConfigReferrer( configFile ) )
                         problemCount += validateFile( params, assets, configFile, text, AssetReferenceSyntax::JSON );
-                    for ( const AssetUndeclaredValue& value : params.findUndeclaredPathValues( configFile, text ) )
+                    for ( const AssetReferenceFields::UndeclaredValue& value : params.findUndeclaredPathValues( configFile, text ) )
                     {
                         SW_LOG_ERROR_ID( "AssetReferenceCheck.UndeclaredPathValue",
                                          "%#: %# = '%#' looks like an asset path or pattern but the field is not declared - make it a reflected path field (AssetRef, DataPath) or add it to _listConfigPattern in %#",
                                          configFile, value._keyPath, value._value, AssetReferenceFields::kConfigFile );
                         ++problemCount;
                     }
-                    const optional<vector<AssetPatternMiss>> listMiss = params.findUnmatchedPatterns( configFile, text, assets );
+                    const optional<vector<AssetReferenceFields::PatternMiss>> listMiss = params.findUnmatchedPatterns( configFile, text, assets );
                     if ( listMiss.has_value() == false )
                         return nullopt; // 이유는 findUnmatchedPatterns 가 남겼다
-                    for ( const AssetPatternMiss& miss : *listMiss )
+                    for ( const AssetReferenceFields::PatternMiss& miss : *listMiss )
                     {
                         SW_LOG_ERROR_ID( "AssetReferenceCheck.PatternUnmatched", "%#: %# = '%#' matches no asset (an exclude pattern must match inside its include patterns; set _bMayMatchNothing in %# if empty is normal)",
                                          configFile, miss._keyPath, miss._pattern, AssetReferenceFields::kConfigFile );
@@ -288,7 +288,7 @@ namespace sw::editor
                     return nullopt;
                 }
                 AssetSourceLocator::collectStoredSources( contentRoot, listFile ); // 저장소 밖 원본의 산출물도 있는 것이다
-                AssetIDSet                         assets;
+                AssetReferenceFields::IDSet        assets;
                 vector<pair<AbsolutePath, string>> listReferrer; // (디스크 경로, 에셋 id)
                 for ( const AbsolutePath& filePath : listFile )
                 {

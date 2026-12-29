@@ -96,7 +96,7 @@ namespace sw::editor
             }
 
             /** @brief 내보내기 잡의 워커 본문입니다(`EditorBackgroundJob::start`). 종료 신호를 보지 않고 늘 싣는다 — 시나리오의 정지 대기가 끝난 수를 센다. */
-            static optional<MemoryPanelExportResult> writeExport( const MemoryExportRequest& input, const StopToken& /*stopToken*/ );
+            static optional<MemoryViewModel::PanelExportResult> writeExport( const MemoryViewModel::ExportRequest& input, const StopToken& /*stopToken*/ );
 
             /** @brief 부호 있는 바이트(비교의 차이)를 `+` · `-` 를 붙인 글로 씁니다. */
             static string formatSignedBytes( int64 bytes )
@@ -111,13 +111,13 @@ namespace sw::editor
         };
     } // namespace
 
-    optional<MemoryPanelExportResult> MemoryViewModelInternal::writeExport( const MemoryExportRequest& input, const StopToken& /*stopToken*/ )
+    optional<MemoryViewModel::PanelExportResult> MemoryViewModelInternal::writeExport( const MemoryViewModel::ExportRequest& input, const StopToken& /*stopToken*/ )
     {
-        MemoryPanelExportResult jobResult{};
+        MemoryViewModel::PanelExportResult jobResult{};
         jobResult._folder = input._folder.str();
         if ( input._bWholeSnapshot != SW_FALSE && input._pSnapshot != nullptr )
         {
-            const expected<MemoryExportResult> result = MemorySnapshotExport::writeSnapshot( *input._pSnapshot, input._folder );
+            const expected<MemorySnapshotExport::Result> result = MemorySnapshotExport::writeSnapshot( *input._pSnapshot, input._folder );
             if ( result.has_value() )
                 jobResult._fileCount = static_cast<uint32>( result->_listFile.size() );
             else
@@ -125,7 +125,7 @@ namespace sw::editor
         }
         else
         {
-            const expected<MemoryExportFile> file = MemorySnapshotExport::writeTable( input._table, input._folder.join( input._fileName ) );
+            const expected<MemorySnapshotExport::File> file = MemorySnapshotExport::writeTable( input._table, input._folder.join( input._fileName ) );
             if ( file.has_value() )
                 jobResult._fileCount = 1;
             else
@@ -164,15 +164,15 @@ namespace sw::editor
         }
         vector<Internal::SortRow> listRow;
         listRow.reserve( snapshot.getSheet( sheet )._listRow.size() );
-        for ( const MemoryRow& source : snapshot.getSheet( sheet )._listRow )
+        for ( const MemorySheet::Row& source : snapshot.getSheet( sheet )._listRow )
         {
             if ( source._listCell.size() != schema._columnCount )
                 continue;
             Internal::SortRow& row = listRow.emplace_back();
             for ( uint32 column = 0; column < schema._columnCount; ++column )
             {
-                const MemoryColumn& columnSchema = schema._pColumn[column];
-                const MemoryCell&   cell         = source._listCell[column];
+                const MemorySheetSchema::Column& columnSchema = schema._pColumn[column];
+                const MemorySheet::Row::Cell&    cell         = source._listCell[column];
                 if ( columnSchema._type == MemoryColumnType::Text )
                 {
                     row._listCell.push_back( Internal::SortCell{ cell._text, 0 } );
@@ -224,7 +224,7 @@ namespace sw::editor
 
         vector<Internal::SortRow> listRow;
         listRow.reserve( diff._listRow.size() );
-        for ( const MemoryDiffRow& source : diff._listRow )
+        for ( const MemorySheetDiff::Row& source : diff._listRow )
         {
             Internal::SortRow& row = listRow.emplace_back();
             for ( const string& keyText : source._listKeyText )
@@ -262,7 +262,7 @@ namespace sw::editor
         if ( isCompareMode() && schema._pColumn[schema._filterColumn]._role != MemoryColumnRole::Key )
             return; // 비교 표에는 키 칸만 남는다
         vector<string> listValue;
-        for ( const MemoryRow& row : _listSnapshot[static_cast<size_t>( _currentIndex.get() )]->getSheet( _sheet )._listRow )
+        for ( const MemorySheet::Row& row : _listSnapshot[static_cast<size_t>( _currentIndex.get() )]->getSheet( _sheet )._listRow )
         {
             if ( schema._filterColumn < row._listCell.size() )
                 listValue.push_back( row._listCell[schema._filterColumn]._text );
@@ -277,8 +277,8 @@ namespace sw::editor
 
     void MemoryViewModel::gather( MemoryViewState& outState )
     {
-        MemoryPanelExportResult jobResult;
-        const AsyncLoadState    poll = _exportJob.take( jobResult );
+        PanelExportResult    jobResult;
+        const AsyncLoadState poll = _exportJob.take( jobResult );
         if ( poll == AsyncLoadState::Ready )
         {
             ++_finishedExportCount;
@@ -335,12 +335,12 @@ namespace sw::editor
             populateHeapRows( *listHeap, outState._listHeapRow );
 
         // 태그 막대 — 살아 있는 바이트가 큰 태그부터(로그 보고 · Profiler 메모리 탭과 같은 순서).
-        vector<const MemoryRow*> listTag;
-        for ( const MemoryRow& row : snapshot.getSheet( MemorySheetType::Tags )._listRow )
+        vector<const MemorySheet::Row*> listTag;
+        for ( const MemorySheet::Row& row : snapshot.getSheet( MemorySheetType::Tags )._listRow )
         {
             listTag.push_back( &row );
         }
-        VectorUtil::sort<SortStability::Stable>( listTag, []( const MemoryRow* pLhs, const MemoryRow* pRhs )
+        VectorUtil::sort<SortStability::Stable>( listTag, []( const MemorySheet::Row* pLhs, const MemorySheet::Row* pRhs )
         { return pLhs->_listCell[1]._value > pRhs->_listCell[1]._value; } );
         for ( size_t index = 0; index < listTag.size() && index < MemoryViewModelInternal::kTagBarCount; ++index )
         {
@@ -348,7 +348,7 @@ namespace sw::editor
             if ( bytes == 0 )
                 break;
             const float32 fraction = snapshot._cpuLiveBytes == 0 ? 0.0f : static_cast<float32>( static_cast<float64>( bytes ) / static_cast<float64>( snapshot._cpuLiveBytes ) );
-            outState._listTagBar.push_back( MemoryTagBar{ listTag[index]->_listCell[0]._text, StringUtil::formatByteSize( bytes ), fraction } );
+            outState._listTagBar.push_back( MemoryViewState::TagBar{ listTag[index]->_listCell[0]._text, StringUtil::formatByteSize( bytes ), fraction } );
         }
 
         collectFilterChoices( outState._listFilterChoice );
@@ -523,7 +523,7 @@ namespace sw::editor
             return;
         const MemorySnapshot& snapshot = *_listSnapshot[static_cast<size_t>( _currentIndex.get() )];
         const string_view     name{ MemorySheetSchema::find( _sheet )._pName };
-        MemoryExportRequest   request{};
+        ExportRequest         request{};
         request._folder = folder;
         if ( isCompareMode() )
         {
@@ -549,7 +549,7 @@ namespace sw::editor
         const AbsolutePath folder = reserveExportFolder();
         if ( folder.empty() )
             return;
-        MemoryExportRequest request{};
+        ExportRequest request{};
         request._pSnapshot      = _listSnapshot[static_cast<size_t>( _currentIndex.get() )];
         request._folder         = folder;
         request._bWholeSnapshot = SW_TRUE;

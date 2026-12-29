@@ -213,7 +213,7 @@ namespace sw::editor
     {
         const Page* pPage = findPage( absolutePath );
         if ( pPage == nullptr )
-            return unexpected( Error{ ErrorType::NotFound, "no settings page saves this file", absolutePath.str() } );
+            return unexpected( Error{ Error::Type::NotFound, "no settings page saves this file", absolutePath.str() } );
         return pPage->tryMakeText();
     }
 

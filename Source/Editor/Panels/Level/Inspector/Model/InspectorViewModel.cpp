@@ -213,7 +213,7 @@ namespace sw::editor
         return rules;
     }
 
-    InspectorDataLayerRow::InspectorDataLayerRow()
+    InspectorViewState::DataLayerRow::DataLayerRow()
         : _name{}
         , _bOn{ SW_FALSE }
     {
@@ -394,7 +394,7 @@ namespace sw::editor
                 }
                 for ( const SceneDataLayerDef& layer : pScene->getSceneSettings()._listDataLayer )
                 {
-                    InspectorDataLayerRow row;
+                    InspectorViewState::DataLayerRow row;
                     row._name = layer._name;
                     row._bOn  = ContainerUtil::contains( uniqueObjectLayer, string_view{ layer._name } ) ? SW_TRUE : SW_FALSE;
                     outState._listDataLayer.push_back( std::move( row ) );

@@ -46,15 +46,15 @@ namespace sw::editor
                 EditorNetPlaySessionSubsystem* pSession   = MultiplayerSessionViewModel::findRunningSession();
                 const bool                     bHasServer = pSession != nullptr && pSession->getDebugChannelPort() != 0;
                 if ( bHasServer == false )
-                    return unexpected( Error{ ErrorType::NotFound, "no dedicated server session with a debug channel is running" } );
+                    return unexpected( Error{ Error::Type::NotFound, "no dedicated server session with a debug channel is running" } );
                 EditorStateHashComparer& compare = getCompare();
                 if ( compare.loadFromChannel( sourceIndex, NetAddress::makeLoopback( pSession->getDebugChannelPort() ), pSession->getDebugChannelToken() ) == false )
-                    return unexpected( Error{ ErrorType::ExternalFailure, "the session server's history could not be read", compare.getLastError() } );
+                    return unexpected( Error{ Error::Type::ExternalFailure, "the session server's history could not be read", compare.getLastError() } );
                 return {};
             }
 
             /** @brief 비교 결과 한 줄입니다(탭 · 명령 답). */
-            static string describeComparison( const EditorStateHashComparison& comparison )
+            static string describeComparison( const EditorStateHashComparer::Comparison& comparison )
             {
                 if ( comparison._commonTickCount == 0 )
                     return "the two histories share no tick - record them over the same ticks";
@@ -194,17 +194,17 @@ namespace sw::editor
                              MultiplayerSyncViewModelInternal::getReplyTimeout() );
     }
 
-    void MultiplayerSyncViewModel::gather( MultiplayerSyncViewState& outState ) const
+    void MultiplayerSyncViewModel::gather( State& outState ) const
     {
         const EditorStateHashComparer& compare = MultiplayerSyncViewModelInternal::getCompare();
         for ( int32 sourceIndex = 0; sourceIndex < EditorNetPlayParams::kSyncSourceCount; ++sourceIndex )
         {
-            const EditorStateHashSource& source = compare.getSource( sourceIndex );
-            MultiplayerSyncSourceRow&    row    = outState._arrSource[sourceIndex];
-            row._label                          = source._label;
-            row._sampleCount                    = static_cast<uint32>( source._listSample.size() );
-            row._firstTick                      = source._listSample.empty() ? 0 : source._listSample.front()._tick;
-            row._lastTick                       = source._listSample.empty() ? 0 : source._listSample.back()._tick;
+            const EditorStateHashComparer::Source& source = compare.getSource( sourceIndex );
+            State::SourceRow&                      row    = outState._arrSource[sourceIndex];
+            row._label                                    = source._label;
+            row._sampleCount                              = static_cast<uint32>( source._listSample.size() );
+            row._firstTick                                = source._listSample.empty() ? 0 : source._listSample.front()._tick;
+            row._lastTick                                 = source._listSample.empty() ? 0 : source._listSample.back()._tick;
         }
         // 0 번은 서버다. 클라이언트는 이력을 디버그 채널이 아니라 표준 입력 명령의 답(로그 한 줄)으로 낸다.
         const EditorNetPlaySessionSubsystem& session = MultiplayerSessionViewModel::getSession();
@@ -215,7 +215,7 @@ namespace sw::editor
         {
             const int32                       processIndex = clientIndex + 1;
             const EditorNetPlayProcessStatus& status       = session.getProcessStatus( processIndex );
-            MultiplayerSyncClientRow&         row          = outState._listClient[static_cast<size_t>( clientIndex )];
+            State::ClientRow&                 row          = outState._listClient[static_cast<size_t>( clientIndex )];
             row._label                                     = status._label;
             row._processIndex                              = processIndex;
             row._bRunning                                  = status._bRunning ? SW_TRUE : SW_FALSE;

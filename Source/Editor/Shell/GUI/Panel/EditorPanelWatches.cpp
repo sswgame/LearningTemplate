@@ -72,7 +72,7 @@ namespace sw::editor
                 outValue.setText( "no editor context" );
                 return false;
             }
-            outValue.setNumber( ContainerUtil::containsIf( pPanels->getPanels(), [&query]( const EditorPanelEntry& entry )
+            outValue.setNumber( ContainerUtil::containsIf( pPanels->getPanels(), [&query]( const EditorPanelCollectionSubsystem::Entry& entry )
             { return string_view{ entry._id } == query._key; } ) );
             return true;
         }

@@ -17,9 +17,8 @@ SW_TEST_FILE_BEGIN( TestEditorAutosaveRestoreRequest )
 SW_TEST_CASE( EditorAutosaveRestoreRequestTest, FindsTheRequestedCopyAfterRowsShift )
 {
     using sw::editor::EditorAutosaveCommands;
-    using sw::editor::EditorAutosaveEntry;
 
-    sw::vector<EditorAutosaveEntry> listEntry( 3 );
+    sw::vector<EditorAutosaveCommands::Entry> listEntry( 3 );
     listEntry[0]._snapshotID = "autosave/maps_a.scene.xml/1.scene.xml";
     listEntry[1]._snapshotID = "autosave/maps_b.scene.xml/2.scene.xml";
     listEntry[2]._snapshotID = "./autosave/maps_c.scene.xml/1.scene.xml"; // 견줄 때 정규화한다

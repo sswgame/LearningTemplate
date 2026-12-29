@@ -37,14 +37,6 @@ namespace sw::editor
         Count,
     };
 
-    /** @brief 문맥 하나의 칸 — 마지막으로 고른 것의 애셋과 그 오브젝트, 바뀐 번호입니다. */
-    struct EditorSelectionSyncEntry
-    {
-        string _assetPath{};   ///< 고른 것의 애셋 에셋 id(애셋이 없는 오브젝트 · 빈 선택이면 비어 있다)
-        uint64 _objectID{ 0 }; ///< 고른 오브젝트 id(애셋 선택 · 빈 선택이면 0)
-        uint64 _sequence{ 0 }; ///< 이 칸이 마지막으로 바뀐 채널 번호(0 이면 아직 없다)
-    };
-
     /**
      * @class EditorSelectionSyncSubsystem
      * @brief 문맥마다 한 칸인 선택 동기화 채널입니다(편집기 범위 서브시스템). 게임 스레드에서만 쓴다. 파일 머리말 참고.
@@ -52,13 +44,21 @@ namespace sw::editor
     class SW_EDITOR_API EditorSelectionSyncSubsystem final : public EditorSubsystem
     {
     public:
+        /** @brief 문맥 하나의 칸 — 마지막으로 고른 것의 애셋과 그 오브젝트, 바뀐 번호입니다. */
+        struct Entry
+        {
+            string _assetPath{};   ///< 고른 것의 애셋 에셋 id(애셋이 없는 오브젝트 · 빈 선택이면 비어 있다)
+            uint64 _objectID{ 0 }; ///< 고른 오브젝트 id(애셋 선택 · 빈 선택이면 0)
+            uint64 _sequence{ 0 }; ///< 이 칸이 마지막으로 바뀐 채널 번호(0 이면 아직 없다)
+        };
+
         SW_SUBSYSTEM_NAME( "EditorSelectionSyncSubsystem", MemoryTag::Editor );
-        void resetToFreshEditor() override { _arrEntry = EnumArray<EditorSelectionContext, EditorSelectionSyncEntry>{}; }
+        void resetToFreshEditor() override { _arrEntry = EnumArray<EditorSelectionContext, Entry>{}; }
 
         /** @brief 선택 @p selection 이 바뀌었다. 미리보기에 묶인 선택이면 미리보기 문맥, 아니면 메인 씬 문맥의 칸을 고칩니다(고른 첫 오브젝트의 애셋). */
         void onSelectionChanged( const EditorSelectionSubsystem& selection );
         /** @brief 문맥 @p context 의 칸입니다. 아직 알린 적 없으면 번호가 0 이고, 애셋이 없는 선택이면 경로가 비어 있다. */
-        const EditorSelectionSyncEntry& getEntry( EditorSelectionContext context ) const;
+        const Entry& getEntry( EditorSelectionContext context ) const;
 
     private:
         friend struct EditorSelectionSyncSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
@@ -67,7 +67,7 @@ namespace sw::editor
         void publish( EditorSelectionContext context, string_view assetPath, uint64 objectID );
 
     private:
-        EnumArray<EditorSelectionContext, EditorSelectionSyncEntry> _arrEntry{};
-        IDAllocator<uint64>                                         _sequenceIDs{}; ///< 칸 번호(0 은 "아직 없다" 라 1 부터)
+        EnumArray<EditorSelectionContext, Entry> _arrEntry{};
+        IDAllocator<uint64>                      _sequenceIDs{}; ///< 칸 번호(0 은 "아직 없다" 라 1 부터)
     };
 } // namespace sw::editor

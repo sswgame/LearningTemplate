@@ -64,13 +64,13 @@ namespace sw
                 NetEmulationPresetTable presetTable;
                 const DataPath&         presetPath = engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._netEmulationPresets;
                 if ( presetTable.loadFromAsset( AssetID{ presetPath.get() } ) == false )
-                    return unexpected( Error{ ErrorType::NotFound, "net emulation presets could not be read", presetPath.get() } );
+                    return unexpected( Error{ Error::Type::NotFound, "net emulation presets could not be read", presetPath.get() } );
                 NetEmulationConditions conditions;
                 if ( presetTable.tryGetConditions( name, conditions ) == false )
                 {
                     StringBuilder<constant::buffer::kMax1024> reason;
                     reason.appendFormat( "'%#' (%#)", name, presetTable.makePresetNames() );
-                    return unexpected( Error{ ErrorType::NotFound, "unknown preset", reason.view() } );
+                    return unexpected( Error{ Error::Type::NotFound, "unknown preset", reason.view() } );
                 }
                 return conditions;
             }
@@ -247,7 +247,7 @@ namespace sw
         NetEmulationReport report = session.makeConnectionReport();
         NetEmulationSubsystemInternal::forEachShardEmulation( *this, session, [&report]( const NetEmulationTransport& emulation )
         {
-            const NetEmulationStats stats = emulation.getStats();
+            const NetEmulationTransport::Stats stats = emulation.getStats();
             report._sentPacketCount += stats._sentCount;
             report._droppedPacketCount += stats._droppedCount + stats._incomingDroppedCount;
         } );

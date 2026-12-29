@@ -9,7 +9,7 @@
  *          고른 노드가 쓰는 본은 디버그 드로우 큐에 구와 이름으로 표시한다.
  *          대상 표에서 자기 유닛 대상(본 · 소켓)의 "Gizmo" 를 켜면 뷰포트 시각화 "Rig Target"(`RigTargetGizmoVisualizer`)이 그 대상에 기즈모를 놓고, 끌기를 놓으면 대상의
  *          `translation` · `rotation`(부모 본 · 소켓 공간)을 같은 되쓰기로 저장한다(파일 글 전후가 되돌리기 하나). 바깥 대상(다른 유닛 · 오브젝트)은 옮기지 않는다.
- *          읽기와 명령은 `RigDebugViewModel` 이 하고 이 창은 `RigDebugViewState` 만 그린다(MVVM 계약).
+ *          읽기와 명령은 `RigDebugViewModel` 이 하고 이 창은 `RigDebugViewModel::State` 만 그린다(MVVM 계약).
  */
 #include "pch.h"
 
@@ -55,7 +55,7 @@ namespace sw::editor
          */
         static bool drawNameCombo( const utf8* pID, const utf8* pMarkPrefix, const utf8* pMarkName, const utf8* pEmptyPreview, const vector<string>& listName, const string& current, string& outPicked )
         {
-            const ScopedEditorMenu combo = EditorWidgets::beginCombo( pID, current.empty() ? pEmptyPreview : current.c_str() );
+            const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( pID, current.empty() ? pEmptyPreview : current.c_str() );
             EditorAutomationTags::recordFormat( "%#.%#", pMarkPrefix, pMarkName );
             if ( combo.isOpen() == false )
                 return false;
@@ -99,16 +99,16 @@ namespace sw::editor
         void drawTargetTable( int32 tableFlags );
 
     private:
-        RigDebugViewModel      _viewModel;
-        RigDebugViewState      _viewState;        ///< 프레임마다 `gather` 가 채운다
-        EditorTextFieldDraft   _attributeDraft;   ///< 글 칸(노드 칸의 수 · 벡터 값)이 나눠 쓰는 초안
-        string                 _addType;          ///< 더하기 줄에서 고른 노드 종류
-        string                 _addBone;          ///< 더하기 줄에서 고른 본
-        string                 _addTarget;        ///< 더하기 줄에서 고른 대상(대상을 받지 않는 종류면 비워 둔다)
-        string                 _pickedValue;      ///< 이번 그리기에 칸에서 고르거나 확정한 값(재사용 버퍼)
-        float32                _weightBeforeEdit; ///< 가중치를 끌기 시작할 때의 값이다(되돌리기 기록용)
-        uint8                  _bDrawMarkers : 1;
-        [[maybe_unused]] uint8 _reserved     : 7;
+        RigDebugViewModel        _viewModel;
+        RigDebugViewModel::State _viewState;        ///< 프레임마다 `gather` 가 채운다
+        EditorTextFieldDraft     _attributeDraft;   ///< 글 칸(노드 칸의 수 · 벡터 값)이 나눠 쓰는 초안
+        string                   _addType;          ///< 더하기 줄에서 고른 노드 종류
+        string                   _addBone;          ///< 더하기 줄에서 고른 본
+        string                   _addTarget;        ///< 더하기 줄에서 고른 대상(대상을 받지 않는 종류면 비워 둔다)
+        string                   _pickedValue;      ///< 이번 그리기에 칸에서 고르거나 확정한 값(재사용 버퍼)
+        float32                  _weightBeforeEdit; ///< 가중치를 끌기 시작할 때의 값이다(되돌리기 기록용)
+        uint8                    _bDrawMarkers : 1;
+        [[maybe_unused]] uint8   _reserved     : 7;
     };
 
     SW_EDITOR_PANEL( RigDebugPanel, RigDebugPanel::kPanelID, EditorPanelCategory::Tool, RigDebug );
@@ -148,8 +148,8 @@ namespace sw::editor
             return;
         for ( uint32 nodeIndex = 0; nodeIndex < static_cast<uint32>( _viewState._listNode.size() ); ++nodeIndex )
         {
-            const RigDebugNodeRow& node = _viewState._listNode[nodeIndex];
-            const ScopedEditorID   idScope( static_cast<int32>( nodeIndex ) );
+            const RigDebugViewModel::State::NodeRow& node = _viewState._listNode[nodeIndex];
+            const ScopedEditorID                     idScope( static_cast<int32>( nodeIndex ) );
             ImGui::TableNextRow();
 
             ImGui::TableNextColumn();
@@ -210,8 +210,8 @@ namespace sw::editor
         EditorChrome::setNextItemWidthColumns( kPickColumns );
         (void)drawNameCombo( "##rigAddTarget", "rigdebug", "addTarget", SW_LOCTEXT( "EditorRigDebug", "PickTarget", "Target" ), _viewState._listTargetName, _addTarget, _addTarget );
         {
-            const bool       bPicked   = _addType.empty() == false && _addBone.empty() == false;
-            EditorButtonDesc addButton = EditorButtonDesc::labeled(
+            const bool                bPicked   = _addType.empty() == false && _addBone.empty() == false;
+            EditorWidgets::ButtonDesc addButton = EditorWidgets::ButtonDesc::labeled(
                 EditorButtonType::Text, SW_LOCTEXT( "EditorRigDebug", "AddNode", "Add node" ),
                 SW_LOCTEXT( "EditorRigDebug", "AddNodeTip",
                             "Append a node of the picked type to the rig file (one undo step). Chain and IK types take the bone's parents as the rest of the chain; types that follow a target need one picked" ) );
@@ -228,12 +228,12 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", SW_LOCTEXT( "EditorRigDebug", "SelectNodeToEdit", "Select a node row to pick its bone, edit its fields or remove it" ) );
             return;
         }
-        const uint32           nodeIndex = *_viewState._selectedNode;
-        const RigDebugNodeRow& node      = _viewState._listNode[nodeIndex];
+        const uint32                             nodeIndex = *_viewState._selectedNode;
+        const RigDebugViewModel::State::NodeRow& node      = _viewState._listNode[nodeIndex];
         ImGui::Text( "%s (%s)", node._name.c_str(), node._typeName.c_str() );
         {
-            EditorButtonDesc removeButton = EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCTEXT( "EditorRigDebug", "RemoveNode", "Remove node" ),
-                                                                       SW_LOCTEXT( "EditorRigDebug", "RemoveNodeTip", "Remove the selected node from the rig file (one undo step)" ) );
+            EditorWidgets::ButtonDesc removeButton = EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCTEXT( "EditorRigDebug", "RemoveNode", "Remove node" ),
+                                                                                         SW_LOCTEXT( "EditorRigDebug", "RemoveNodeTip", "Remove the selected node from the rig file (one undo step)" ) );
             if ( _viewState._listNode.size() < 2 )
                 removeButton._pDisabledReason = SW_LOCTEXT( "EditorRigDebug", "RemoveNodeNeedsTwo", "A rig keeps at least one node" );
             if ( EditorWidgets::drawInlineButton( removeButton ) )
@@ -285,8 +285,8 @@ namespace sw::editor
             {
                 for ( uint32 targetIndex = 0; targetIndex < targetCount; ++targetIndex )
                 {
-                    const RigDebugTargetRow& target = _viewState._listTarget[targetIndex];
-                    const ScopedEditorID     idScope( static_cast<int32>( targetIndex ) );
+                    const RigDebugViewModel::State::TargetRow& target = _viewState._listTarget[targetIndex];
+                    const ScopedEditorID                       idScope( static_cast<int32>( targetIndex ) );
                     ImGui::TableNextRow();
                     ImGui::TableNextColumn();
                     ImGui::TextUnformatted( target._name.c_str() );
@@ -333,7 +333,7 @@ namespace sw::editor
         {
             // "Save to rig" 는 실행 중인 인스턴스의 가중치 · 켜짐을 쓴다 — 플레이 밖에는 쓸 값이 없다.
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _viewState._bCanSave == SW_FALSE || _viewState._bLive == SW_FALSE );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "SaveToRig" ), SW_LOCKEY( "EdTip", "WriteTheWeightsAndOnOffOf" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "SaveToRig" ), SW_LOCKEY( "EdTip", "WriteTheWeightsAndOnOffOf" ) ) ) )
                 _viewModel.saveToRig();
         }
         EditorAutomationTags::record( "rigdebug.save" );

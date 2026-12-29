@@ -61,7 +61,7 @@ SW_TEST_CASE( MeshPreviewViewModelTest, NoSceneHasNoSubject )
     SW_EXPECT_NULL( MeshPreviewViewModelTestAccess::findSubject( model, nullptr ) );
     SW_EXPECT_FALSE( model.syncSubject( nullptr, "common/models/a.mesh", center, radius ) );
     model.applyLODChoice( nullptr ); // 씬이 없으면 아무것도 하지 않는다
-    MeshPreviewLODState state;
+    MeshPreviewViewModel::LODState state;
     state._vertexCount = 99;
     model.gatherLOD( nullptr, state );
     SW_EXPECT_TRUE( state._bHasSubject == SW_FALSE );
@@ -77,7 +77,7 @@ SW_TEST_CASE( MeshPreviewViewModelTest, PopulatedSubjectWithoutAMesh )
     MeshPreviewViewModel model;
     model.populateScene( scene );
     SW_REQUIRE_NOT_NULL( MeshPreviewViewModelTestAccess::findSubject( model, &scene ) );
-    MeshPreviewLODState state;
+    MeshPreviewViewModel::LODState state;
     model.gatherLOD( &scene, state );
     SW_EXPECT_TRUE( state._bHasSubject == SW_TRUE );
     SW_EXPECT_TRUE( state._bMeshRead == SW_FALSE );
@@ -135,7 +135,7 @@ SW_TEST_CASE( MeshPreviewViewModelTest, GroomDocumentShowsStrandsAndFramesThem )
     SW_EXPECT_FALSE( pMesh->isVisible() );
     SW_EXPECT_NOT_NULL( pMesh->getOwner().getComponent<StrandHairComponent>() );
 
-    MeshPreviewGroomState state;
+    MeshPreviewViewModel::GroomState state;
     model.gatherGroom( &scene, state );
     SW_EXPECT_TRUE( state._bGroom == SW_TRUE );
     SW_REQUIRE_TRUE( state._bRead == SW_TRUE );
@@ -165,7 +165,7 @@ SW_TEST_CASE( MeshPreviewViewModelTest, MissingGroomReportsNoStrands )
     SW_EXPECT_FALSE( model.syncSubject( &scene, missingID, center, radius ) );
     const string loaded{ SW_LOCKEY( "EdStatus", "Loaded" ) };
     SW_EXPECT_FALSE( model.getStatus() == loaded );
-    MeshPreviewGroomState state;
+    MeshPreviewViewModel::GroomState state;
     model.gatherGroom( &scene, state );
     SW_EXPECT_TRUE( state._bGroom == SW_TRUE );
     SW_EXPECT_TRUE( state._bRead == SW_FALSE );

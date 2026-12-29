@@ -13,7 +13,7 @@
  *          - 늦은 참가와 이탈: `addClient` 와 `removeClient` 는 어느 틱 사이에서나 부를 수 있다.
  *            떠나는 클라이언트는 연결 끊김 알림을 보내므로 서버는 타임아웃이 아니라 Remote 이벤트로 이탈을 안다. 월드는 종료되고 포트는 다시 쓰지 않는다.
  *
- *          `step` 한 번의 순서는 언리얼 NetDriver의 TickDispatchContext(받은 메시지 분배), 월드 틱, TickFlush(송신)와 같다.
+ *          `step` 한 번의 순서는 언리얼 NetDriver의 SceneTickScheduler::DispatchContext(받은 메시지 분배), 월드 틱, TickFlush(송신)와 같다.
  *          1. 시각을 틱 × 간격으로 정한다.
  *          2. 월드마다(서버가 먼저, 이어서 클라이언트를 번호 순으로) 다음을 처리한다.
  *             라우터가 호스트 이벤트(연결, 끊김)와 받은 메시지를 꺼내 핸들러에 나눠 준다. 이벤트를 먼저 처리한다.
@@ -58,7 +58,7 @@ namespace sw
 
     /**
      * @class INetSimulationSceneSource
-     * @brief 하니스 월드의 씬을 빌려 주는 쪽입니다. 에디터의 한 프로세스 재생은 `SceneSubsystem` 의 미리보기 씬을 빌려 주어(`NetSimulationPreviewSceneSource`)
+     * @brief 하니스 월드의 씬을 빌려 주는 쪽입니다. 에디터의 한 프로세스 재생은 `SceneSubsystem` 의 미리보기 씬을 빌려 주어(`NetSimulationEditorSubsystem::PreviewSceneSource`)
      *        월드마다 자기 렌더 타깃에 그린다(ServerDebug S8).
      * @details 빌린 씬은 하니스가 틱한다(`GameObjectManager::update` 를 직접 부른다) — 빌려 주는 쪽은 씬 매니저가 그 씬을 틱하지 않게 해야 한다.
      *          씬을 빌려 주지 못하면 nullptr 을 돌려주고, 그 월드는 만들어지지 않는다(`initialize` false · `addClient` −1).
@@ -87,48 +87,9 @@ namespace sw
         uint16          _serverPort{ 7000 };                              ///< 서버 엔드포인트 포트. 클라이언트는 그다음 번호부터 차례로 받고 다시 쓰지 않는다
         /**
          * @brief 월드의 씬을 빌려 주는 쪽입니다. 비우면 하니스가 월드마다 씬을 만들어 가진다(화면 없는 테스트 · 게임 자동화 — 두 가지 다 명시적인 쓰임이다).
-         * @details 하니스보다 오래 살아야 한다. 에디터 재생은 `NetSimulationPreviewSceneSource` 를 준다.
+         * @details 하니스보다 오래 살아야 한다. 에디터 재생은 `NetSimulationEditorSubsystem::PreviewSceneSource` 를 준다.
          */
         INetSimulationSceneSource* _pSceneSource{ nullptr };
-    };
-
-    /** @brief 엔드포인트 하나가 보내고 받은 양입니다. 헤더와 체크섬을 포함한 데이터그램 바이트이고, 보낸 양은 흉내가 패킷을 버리기 전의 값입니다. */
-    struct NetSimulationTraffic
-    {
-        uint64 _sentBytes{ 0 };
-        uint64 _sentPacketCount{ 0 };
-        uint64 _receivedBytes{ 0 };
-        uint64 _receivedPacketCount{ 0 };
-    };
-
-    /**
-     * @class NetSimulationTrafficCounter
-     * @brief 다른 전송을 감싸 보내고 받은 바이트를 셉니다. 목적지별 송신량도 셉니다.
-     * @details 하니스가 호스트와 흉내 사이에 둔다.
-     */
-    class SW_DEV_GAME_API NetSimulationTrafficCounter final : public INetTransport
-    {
-    public:
-        explicit NetSimulationTrafficCounter( INetTransport* pInner );
-
-        [[nodiscard]] bool send( const NetAddress& to, const uint8* pData, int32 size ) override;
-        [[nodiscard]] bool receive( NetAddress& outFrom, SecretBuffer& outBuffer ) override;
-        NetAddress         getLocalAddress() const override;
-        void               update( MonotonicNanoseconds now ) override;
-        bool               waitForReceive( Duration timeout ) override; ///< 안쪽 전송에 넘긴다 — 감싸도 소켓 대기 · 깨움을 잃지 않는다
-        void               wake() override;
-        void               markHandshakeComplete( const NetAddress& remote ) override;
-
-    private:
-        struct Destination
-        {
-            NetAddress _to{};
-            uint64     _sentBytes{ 0 };
-        };
-
-        INetTransport*       _pInner;
-        vector<Destination>  _listDestination;
-        NetSimulationTraffic _traffic;
     };
 
     /**
@@ -249,6 +210,45 @@ namespace sw
         NetAddress             getAddress() const { return _counter.getLocalAddress(); }
 
     private:
+        /**
+         * @class TrafficCounter
+         * @brief 다른 전송을 감싸 보내고 받은 바이트를 셉니다. 목적지별 송신량도 셉니다.
+         * @details 하니스가 호스트와 흉내 사이에 둔다.
+         */
+        class SW_DEV_GAME_API TrafficCounter final : public INetTransport
+        {
+        public:
+            explicit TrafficCounter( INetTransport* pInner );
+
+            [[nodiscard]] bool send( const NetAddress& to, const uint8* pData, int32 size ) override;
+            [[nodiscard]] bool receive( NetAddress& outFrom, SecretBuffer& outBuffer ) override;
+            NetAddress         getLocalAddress() const override;
+            void               update( MonotonicNanoseconds now ) override;
+            bool               waitForReceive( Duration timeout ) override; ///< 안쪽 전송에 넘긴다 — 감싸도 소켓 대기 · 깨움을 잃지 않는다
+            void               wake() override;
+            void               markHandshakeComplete( const NetAddress& remote ) override;
+
+        private:
+            /** @brief 엔드포인트 하나가 보내고 받은 양입니다. 헤더와 체크섬을 포함한 데이터그램 바이트이고, 보낸 양은 흉내가 패킷을 버리기 전의 값입니다. */
+            struct Traffic
+            {
+                uint64 _sentBytes{ 0 };
+                uint64 _sentPacketCount{ 0 };
+                uint64 _receivedBytes{ 0 };
+                uint64 _receivedPacketCount{ 0 };
+            };
+
+            struct Destination
+            {
+                NetAddress _to{};
+                uint64     _sentBytes{ 0 };
+            };
+
+            INetTransport*      _pInner;
+            vector<Destination> _listDestination;
+            Traffic             _traffic;
+        };
+
         friend class NetSimulationHarness;
 
         void start( INetSimulationGame* pGame );
@@ -256,7 +256,7 @@ namespace sw
         void stop();
 
     private:
-        NetSimulationTrafficCounter       _counter; ///< 호스트 → 카운터 → 흉내 → 루프백 엔드포인트 순서로 거친다
+        TrafficCounter                    _counter; ///< 호스트 → 카운터 → 흉내 → 루프백 엔드포인트 순서로 거친다
         NetEndpoint                       _host;
         NetMessageRouter                  _router;
         unique_ptr<Scene>                 _pOwnedScene;  ///< 빌려 주는 쪽이 없을 때 월드가 만든 씬

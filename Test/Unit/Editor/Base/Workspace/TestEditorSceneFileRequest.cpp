@@ -21,7 +21,7 @@ SW_TEST_CASE( EditorSceneFileRequestTest, RequestsAreTakenInOrderOnce )
     sw::editor::EditorWorkspaceSubsystem workspace{
         selection, sw::UndoBufferLimit{ 128u, 1ull << 20 }
     };
-    sw::vector<sw::editor::EditorSceneFileRequest> listRequest;
+    sw::vector<sw::editor::EditorWorkspaceSubsystem::SceneFileRequest> listRequest;
 
     SW_EXPECT_FALSE( workspace.takeSceneFileRequests( listRequest ) );
     SW_EXPECT_TRUE( listRequest.empty() );
@@ -49,7 +49,7 @@ SW_TEST_CASE( EditorSceneFileRequestTest, UnsavedChoiceIsARequest )
     sw::editor::EditorWorkspaceSubsystem workspace{
         selection, sw::UndoBufferLimit{ 128u, 1ull << 20 }
     };
-    sw::vector<sw::editor::EditorSceneFileRequest> listRequest;
+    sw::vector<sw::editor::EditorWorkspaceSubsystem::SceneFileRequest> listRequest;
 
     workspace.requestLoadScene( "game/maps/hub/b.scene.xml" );
     workspace.requestUnsavedSceneChoice( sw::editor::EditorUnsavedChoice::Discard );
@@ -138,7 +138,7 @@ SW_TEST_CASE( EditorWorkspaceResetTest, ForgetsViewStateAndRequests )
     SW_EXPECT_EQUAL( editSerial, workspace.getSceneEditSerial() );
     sw::vector<sw::editor::EditorPanelOpenRequest> listOpenRequest;
     SW_EXPECT_FALSE( workspace.takeOpenPanelRequests( listOpenRequest ) );
-    sw::vector<sw::editor::EditorSceneFileRequest> listRequest;
+    sw::vector<sw::editor::EditorWorkspaceSubsystem::SceneFileRequest> listRequest;
     SW_EXPECT_FALSE( workspace.takeSceneFileRequests( listRequest ) );
 }
 

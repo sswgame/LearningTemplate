@@ -143,7 +143,7 @@ SW_TEST_CASE( EditorCommandRequestTest, ContextMenuStateIsGatheredForTheTarget )
     target._type           = EditorCommandTargetType::GameObject;
     target._listSelectedID = { 7, 8 };
 
-    EditorContextMenuState state;
+    EditorCommandSubsystem::ContextMenuState state;
     registry.gatherContextMenu( target, state );
     SW_REQUIRE_EQUAL( size_t{ 2 }, state._listItem.size() );
     SW_REQUIRE_EQUAL( size_t{ 2 }, state._listEnabled.size() );

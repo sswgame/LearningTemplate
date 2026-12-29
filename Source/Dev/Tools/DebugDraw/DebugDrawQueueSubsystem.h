@@ -45,16 +45,6 @@ namespace sw
         Countdown     _lifetime{}; ///< 남은 시간(장면 시간 — 멈추면 선다)
     };
 
-    /// @brief 월드 위치에 붙는 디버그 글자입니다.
-    struct DebugText
-    {
-        float3        _position{};
-        float4        _color{ 1.0f, 1.0f, 1.0f, 1.0f };
-        string        _text{};
-        hashed_string _category{};
-        Countdown     _lifetime{}; ///< 남은 시간(장면 시간 — 멈추면 선다)
-    };
-
     /**
      * @class DebugDrawQueueSubsystem
      * @brief 디버그 지오메트리 큐입니다. 게임 코드가 채우고 에디터 씬 뷰(`debug_draw` 시각화)가, `-gv_debugDrawGameView=1`(게임 뷰 툴바 단추)이면 게임 화면 위에도 캔버스로 그립니다(`DebugDrawCanvasOverlay`).
@@ -71,6 +61,16 @@ namespace sw
     class SW_DEV_TOOLS_API DebugDrawQueueSubsystem : public Subsystem
     {
     public:
+        /// @brief 월드 위치에 붙는 디버그 글자입니다.
+        struct Text
+        {
+            float3        _position{};
+            float4        _color{ 1.0f, 1.0f, 1.0f, 1.0f };
+            string        _text{};
+            hashed_string _category{};
+            Countdown     _lifetime{}; ///< 남은 시간(장면 시간 — 멈추면 선다)
+        };
+
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 디버그 그리기
         /** @brief 서브시스템 이름입니다. 초기화하거나 종료할 것이 없고, 수명만 컬렉션이 정합니다. 서비스 범위는 엔진 범위보다 먼저 생성되고 나중에 사라집니다. */
         SW_SUBSYSTEM_NAME( "DebugDraw", MemoryTag::RenderCPU );
@@ -122,7 +122,7 @@ namespace sw
         void collectCategories( vector<hashed_string>& outListCategory ) const;
 
         /** @brief 지난 `endFrame` 이 확정한 글자 목록입니다. */
-        const vector<DebugText>& getVisibleTexts() const { return _listVisibleText; }
+        const vector<Text>& getVisibleTexts() const { return _listVisibleText; }
         /**
          * @brief 보이는 선과 구를 선분으로 이어 붙입니다. 구는 축마다 대원 하나(`kSphereCircleSegmentCount` 개의 선분), 2D 뷰(@p dimension 이 `Flat2D`)면 XY 원 하나입니다.
          * @details 에디터 씬 뷰(`debug_draw` 시각화)와 게임 뷰 겹치기(`DebugDrawCanvasOverlay`)가 이 한 규칙으로 그린다. @p outListLine 을 비우지 않고 뒤에 붙인다.
@@ -198,10 +198,10 @@ namespace sw
         mutable mutex                                _mutex;
         vector<DebugLine> _listLine                  SW_GUARDED_BY( _mutex );
         vector<DebugSphere> _listSphere              SW_GUARDED_BY( _mutex );
-        vector<DebugText> _listText                  SW_GUARDED_BY( _mutex );
+        vector<Text> _listText                       SW_GUARDED_BY( _mutex );
         vector<DebugLine>                            _listVisibleLine;
         vector<DebugSphere>                          _listVisibleSphere;
-        vector<DebugText>                            _listVisibleText;
+        vector<Text>                                 _listVisibleText;
         unordered_set<hashed_string> _uniqueCategory SW_GUARDED_BY( _mutex ); ///< 본 카테고리(토글 UI 목록)
         const hashed_string                          _defaultCategory;        ///< `kDefaultCategoryName` 을 한 번 intern 한 이름이다(그리기 호출마다 intern 표를 찾지 않는다)
         size_t _carriedLineCount                     SW_GUARDED_BY( _mutex ); ///< 앞 `endFrame` 이 남긴 선 수 — 그 뒤 항목이 이번 프레임에 넣은 것이다(멈춘 프레임의 한 프레임짜리 교체)

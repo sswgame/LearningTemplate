@@ -35,7 +35,7 @@ namespace sw
                         return DevCommandFailure::makeFormat( "settings: '%#' was not taken (result %#) - nothing applied", argument, static_cast<uint32>( result ) );
                     }
                 }
-                const UserSettingsApplyResult applied = pSettings->applyPending();
+                const UserSettingsSubsystem::ApplyResult applied = pSettings->applyPending();
                 return DevCommandReply::okOrFailureFormat( applied._failedCount <= 0, "settings: applied %#, failed %#, confirm %#", applied._appliedCount, applied._failedCount,
                                                            applied._bAwaitingConfirm ? "pending" : "not needed" );
             }

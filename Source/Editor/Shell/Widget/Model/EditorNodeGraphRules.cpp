@@ -94,7 +94,7 @@ namespace sw::editor
         return true;
     }
 
-    void EditorNodeGraphRules::collectUnreachableNodes( const vector<uint32>& listNode, const vector<uint32>& listStartNode, const vector<EditorGraphEdge>& listEdge,
+    void EditorNodeGraphRules::collectUnreachableNodes( const vector<uint32>& listNode, const vector<uint32>& listStartNode, const vector<GraphEdge>& listEdge,
                                                         vector<EditorGraphNodeIssue>& outListIssue )
     {
         outListIssue.clear();
@@ -102,7 +102,7 @@ namespace sw::editor
         // 나가는 링크 표와 도달 집합을 먼저 지어 노드 · 링크 수에 비례하게 돈다(노드마다 링크 전체를 훑으면 노드 × 링크다).
         unordered_map<uint32, vector<uint32>> mapOutgoing;
         mapOutgoing.reserve( listEdge.size() );
-        for ( const EditorGraphEdge& edge : listEdge )
+        for ( const GraphEdge& edge : listEdge )
         {
             mapOutgoing[edge._fromNode].push_back( edge._toNode );
         }
@@ -248,7 +248,7 @@ namespace sw::editor
     }
 
     bool EditorNodeGraphRules::fitMinimap( const vector<EditorGraphNodeRect>& listRect, const float2& viewMin, const float2& viewMax, const float2& mapSize,
-                                           EditorGraphMinimapTransform& outTransform )
+                                           GraphMinimapTransform& outTransform )
     {
         if ( mapSize._x <= 0.0f || mapSize._y <= 0.0f )
             return false;
@@ -264,12 +264,12 @@ namespace sw::editor
         return true;
     }
 
-    float2 EditorNodeGraphRules::canvasToMinimap( const EditorGraphMinimapTransform& transform, const float2& canvasPoint )
+    float2 EditorNodeGraphRules::canvasToMinimap( const GraphMinimapTransform& transform, const float2& canvasPoint )
     {
         return ( canvasPoint - transform._canvasOrigin ) * transform._scale + transform._mapOffset;
     }
 
-    float2 EditorNodeGraphRules::minimapToCanvas( const EditorGraphMinimapTransform& transform, const float2& mapPoint )
+    float2 EditorNodeGraphRules::minimapToCanvas( const GraphMinimapTransform& transform, const float2& mapPoint )
     {
         if ( transform._scale <= 0.0f )
             return transform._canvasOrigin;

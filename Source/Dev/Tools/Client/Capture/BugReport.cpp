@@ -211,7 +211,7 @@ namespace sw
                 DevCommandResult moved = BugReportInternal::moveTo( engine::EngineScopeUtil::getSubsystem<SceneSubsystem>(), folder, recorded );
                 if ( moved.has_value() == false )
                     return moved;
-                const BugReportInputs current = BugReport::makeInputs( string_view{} );
+                const BugReport::Inputs current = BugReport::makeInputs( string_view{} );
                 for ( const string& line : BugReport::findEnvironmentMismatches( recorded, current._report ) )
                 {
                     SW_LOG_WARNING_ID( "BugReport.ReplayEnvironmentDiffers", "bugreport.replay: environment differs - %#", line );
@@ -358,9 +358,9 @@ namespace sw
         return listLine;
     }
 
-    BugReportInputs BugReport::makeInputs( string_view note )
+    BugReport::Inputs BugReport::makeInputs( string_view note )
     {
-        BugReportInputs inputs;
+        Inputs inputs;
         inputs._report._note               = string( note );
         inputs._report._buildConfiguration = build::kConfigName;
         inputs._report._platform           = build::kPlatformName;
@@ -415,7 +415,7 @@ namespace sw
         return inputs;
     }
 
-    bool BugReport::capture( const BugReportInputs& inputs, AbsolutePath& outFolder )
+    bool BugReport::capture( const Inputs& inputs, AbsolutePath& outFolder )
     {
         outFolder                    = {};
         const AbsolutePath directory = BugReportInternal::makeUniqueFolder( inputs._root, inputs._localTime );

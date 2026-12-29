@@ -30,24 +30,12 @@ namespace sw::editor
     class AssetWriter;
 
     class DocumentEditRecorder;
-    /** @brief 모델이 사본을 고친 일 하나입니다. 그리기 끝에 모델이 그 이름으로 알린다(`publishEdit`). */
-    struct MaterialGraphEdit
-    {
-        const utf8* _pLabel{ nullptr }; ///< 되돌리기 이름. nullptr 이면 고친 것이 없다(끌기 한 번은 문서 패널의 상호작용 구간이 한 단계로 묶는다)
-    };
 
     /** @brief 파일에서 읽은 그래프 하나입니다(`MaterialGraphViewModel::readDocument` 가 채우고 넘겨받기가 사본으로 옮긴다). */
     struct MaterialGraphDocument
     {
         MaterialGraphDef _graph{};
         string           _basePath{}; ///< 파일의 `_base`
-    };
-
-    /** @brief 캔버스에 그릴 링크 하나입니다. 링크 id 는 입력 핀 id 다. */
-    struct MaterialGraphCanvasLink
-    {
-        uint32 _inputPin{ 0 };
-        uint32 _outputPin{ 0 };
     };
 
     /**
@@ -57,6 +45,13 @@ namespace sw::editor
     class MaterialGraphViewModel final : public EditorDocumentModel<MaterialGraphDocument>
     {
     public:
+        /** @brief 캔버스에 그릴 링크 하나입니다. 링크 id 는 입력 핀 id 다. */
+        struct CanvasLink
+        {
+            uint32 _inputPin{ 0 };
+            uint32 _outputPin{ 0 };
+        };
+
         /** @brief 노드 하나가 쓰는 핀 id 칸의 수입니다. 핀 번호의 위쪽 절반이 출력 핀이다. */
         static constexpr uint32 kPinScale = 256;
         /** @brief 핀 번호에서 출력 핀을 가르는 값입니다. 쪽마다 핀이 이보다 많으면 id 가 겹치므로 `rebuildPins` 가 넘는 핀을 오류로 알리고 뗀다. */
@@ -113,10 +108,10 @@ namespace sw::editor
         /** @brief 캔버스를 그리기 시작합니다. 링크 표(`getCanvasLinks`)가 낡았으면 다시 만든다. */
         void beginCanvasFrame();
         /** @brief 그릴 링크입니다. 링크 · 노드가 바뀐 때만 다시 만든다(프레임마다 이름으로 노드를 찾지 않는다). */
-        [[nodiscard]] const vector<MaterialGraphCanvasLink>& getCanvasLinks() const { return _listCanvasLink; }
-        [[nodiscard]] bool                                   isPlacingNode( uint32 nodeIndex ) const { return _placingNode >= 0 && static_cast<int32>( nodeIndex ) == _placingNode; }
-        void                                                 recordNodePosition( uint32 nodeIndex, const float2& position );
-        void                                                 selectNodeByID( uint32 nodeID );
+        [[nodiscard]] const vector<CanvasLink>& getCanvasLinks() const { return _listCanvasLink; }
+        [[nodiscard]] bool                      isPlacingNode( uint32 nodeIndex ) const { return _placingNode >= 0 && static_cast<int32>( nodeIndex ) == _placingNode; }
+        void                                    recordNodePosition( uint32 nodeIndex, const float2& position );
+        void                                    selectNodeByID( uint32 nodeID );
 
         // ------------------------------------------------------------------------------
         // 3) 인스펙터
@@ -152,6 +147,12 @@ namespace sw::editor
         [[nodiscard]] optional<string> findPreviewCompileFailure() const;
 
     private:
+        /** @brief 모델이 사본을 고친 일 하나입니다. 그리기 끝에 모델이 그 이름으로 알린다(`publishEdit`). */
+        struct Edit
+        {
+            const utf8* _pLabel{ nullptr }; ///< 되돌리기 이름. nullptr 이면 고친 것이 없다(끌기 한 번은 문서 패널의 상호작용 구간이 한 단계로 묶는다)
+        };
+
         friend struct MaterialGraphViewModelTestAccess; ///< 테스트만 비공개 멤버를 본다
 
         struct NodePins
@@ -183,27 +184,27 @@ namespace sw::editor
         [[nodiscard]] optional<uint32> findNodeIndexByID( uint32 nodeID ) const;
 
     private:
-        MaterialGraphDef                _graph;
-        MaterialGraphNodeLibrary        _packTypes; ///< 이 창이 올려 둔 팩 노드 종류(`reloadPackTypes`)
-        MaterialGraphCompileResult      _result;
-        vector<EditorGraphNodeIssue>    _listCanvasIssue;       ///< `_result` 의 문제를 캔버스 노드 id 로 옮긴 것
-        uint64                          _canvasIssueGeneration; ///< `_listCanvasIssue` 를 다시 만들 때마다 오른다
-        MaterialViewModel               _preview;               ///< 미리보기 구(머티리얼 창과 같은 일) — 사본 칸은 쓰지 않는다
-        vector<NodePins>                _listNodePin;           ///< 노드 번호와 같은 순서의 핀 표
-        EditorGraphNodeIDTable          _nodeIDs;               ///< 노드 번호 → 캔버스 id(`rebuildPins` 가 맞춘다)
-        vector<MaterialGraphCanvasLink> _listCanvasLink;        ///< 그릴 링크(`_bLinksDirty` 가 꺼져 있으면 사본의 링크와 같다)
-        string                          _basePath;              ///< 파일의 `_base`(저장이 부모와 다른 칸만 적는다)
-        string                          _previewPath;           ///< 구에 건 미리보기 머티리얼
-        string                          _previewShaderPath;     ///< 그 머티리얼이 가리키는 생성 셰이더
-        MaterialGraphEdit               _pendingEdit;
-        uint32                          _previewFramesLeft;
-        uint32                          _seenAssetReloadCount; ///< 마지막으로 선언을 읽을 때의 `getAssetReloadCount`
-        ListSelection                   _selectedNode;
-        int32                           _pendingPlacedNode;
-        int32                           _placingNode;
-        uint8                           _bCompileDirty : 1;
-        uint8                           _bPreviewDirty : 1;
-        uint8                           _bSubgraph     : 1;
-        uint8                           _bLinksDirty   : 1;
+        MaterialGraphDef             _graph;
+        MaterialGraphNodeLibrary     _packTypes; ///< 이 창이 올려 둔 팩 노드 종류(`reloadPackTypes`)
+        MaterialGraphCompileResult   _result;
+        vector<EditorGraphNodeIssue> _listCanvasIssue;       ///< `_result` 의 문제를 캔버스 노드 id 로 옮긴 것
+        uint64                       _canvasIssueGeneration; ///< `_listCanvasIssue` 를 다시 만들 때마다 오른다
+        MaterialViewModel            _preview;               ///< 미리보기 구(머티리얼 창과 같은 일) — 사본 칸은 쓰지 않는다
+        vector<NodePins>             _listNodePin;           ///< 노드 번호와 같은 순서의 핀 표
+        EditorGraphNodeIDTable       _nodeIDs;               ///< 노드 번호 → 캔버스 id(`rebuildPins` 가 맞춘다)
+        vector<CanvasLink>           _listCanvasLink;        ///< 그릴 링크(`_bLinksDirty` 가 꺼져 있으면 사본의 링크와 같다)
+        string                       _basePath;              ///< 파일의 `_base`(저장이 부모와 다른 칸만 적는다)
+        string                       _previewPath;           ///< 구에 건 미리보기 머티리얼
+        string                       _previewShaderPath;     ///< 그 머티리얼이 가리키는 생성 셰이더
+        Edit                         _pendingEdit;
+        uint32                       _previewFramesLeft;
+        uint32                       _seenAssetReloadCount; ///< 마지막으로 선언을 읽을 때의 `getAssetReloadCount`
+        ListSelection                _selectedNode;
+        int32                        _pendingPlacedNode;
+        int32                        _placingNode;
+        uint8                        _bCompileDirty : 1;
+        uint8                        _bPreviewDirty : 1;
+        uint8                        _bSubgraph     : 1;
+        uint8                        _bLinksDirty   : 1;
     };
 } // namespace sw::editor

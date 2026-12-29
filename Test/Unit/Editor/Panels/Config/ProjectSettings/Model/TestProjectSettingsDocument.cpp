@@ -261,7 +261,7 @@ SW_TEST_CASE( ProjectSettingsDocumentTest, SavingTheOverrideLeavesTheBaseUntouch
     ProjectSettingsJSONDocument table{ tableStack };
     SW_REQUIRE_TRUE( table.open( project._overridePath ).has_value() );
     SW_REQUIRE_TRUE( table.isReadOnly() == false );
-    const ProjectSettingsJSONNode& root = table.getNode( ProjectSettingsJSONDocument::kRootNode );
+    const ProjectSettingsJSONDocument::Node& root = table.getNode( ProjectSettingsJSONDocument::kRootNode );
     SW_REQUIRE_EQUAL( root._listChild.size(), size_t{ 1 } );
     SW_REQUIRE_TRUE( table.setLeafText( root._listChild[0], "3" ) );
     AssetWriter writer{ AssetWriteBaseline::Captured };

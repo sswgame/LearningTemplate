@@ -50,9 +50,9 @@ namespace sw::editor
             {
             }
 
-            bool                                isRunning() const { return _pRun != nullptr; }
-            const vector<EditorSelfTestResult>& getResults() const { return _listResult; }
-            uint32                              getResultRevision() const { return _resultRevision; }
+            bool                                        isRunning() const { return _pRun != nullptr; }
+            const vector<EditorSelfTestRunner::Result>& getResults() const { return _listResult; }
+            uint32                                      getResultRevision() const { return _resultRevision; }
 
             /** @brief 새 실행을 시작합니다. 도는 실행이 있거나 거르개가 비면 false 입니다. */
             bool requestRun( string_view filter )
@@ -75,7 +75,7 @@ namespace sw::editor
                 params._filter        = _filter;
                 params._sourceFolder  = EditorSelfTestCase::kSourceFolder;
                 params._pCrashHandler = editor::EditorSubsystem::findSubsystem<CrashHandler>(); // 크래시 보고에 도는 케이스가 남는다
-                params._onCaseResult  = Delegate<void( const test::TestCaseResult& )>( [this]( const test::TestCaseResult& caseResult )
+                params._onCaseResult  = Delegate<void( const test::TestRunParams::CaseResult& )>( [this]( const test::TestRunParams::CaseResult& caseResult )
                 { recordResult( caseResult ); } );
                 _pRun                 = make_unique<test::HostFrameTestRun>( std::move( params ) );
                 // 첫 케이스 앞에서 에디터가 멈추기를 기다린다 — 기동 직후 패널이 처음 그려지고 기본 도킹이 자리 잡는다.
@@ -164,7 +164,7 @@ namespace sw::editor
 
         private:
             /** @brief 케이스 판정 하나를 결과 목록과 로그에 남깁니다(실행기의 케이스 줄 꼴). 실패는 오류 로그라 `[Error]` 를 세는 쪽도 본다. */
-            void recordResult( const test::TestCaseResult& caseResult )
+            void recordResult( const test::TestRunParams::CaseResult& caseResult )
             {
                 if ( _bStopping == SW_TRUE )
                     return; // 거두는 중이다(`resetToFreshEditor`) — 실행기 스레드가 부르지만 이 스레드는 합류를 기다리므로 깃발을 함께 만지지 않는다
@@ -173,7 +173,7 @@ namespace sw::editor
                     ++_skippedCount; // 통과 · 실패 어느 쪽으로도 세지 않는다(실행기가 까닭을 찍는다)
                     return;
                 }
-                EditorSelfTestResult result;
+                EditorSelfTestRunner::Result result;
                 result._id         = caseResult._pName;
                 result._reason     = string( caseResult._firstFailure );
                 result._frameCount = caseResult._stepCount;
@@ -202,7 +202,7 @@ namespace sw::editor
                 _pRun.reset();
                 (void)EditorAutomationTags::setEnabled( _bMarksWereEnabled == SW_TRUE );
                 utf8 arrLine[constant::buffer::kMax256];
-                test::TestResultLine::format( arrLine, constant::buffer::kMax256, test::TestResultType::EditorTest, bPassed ? "PASSED" : "FAILED",
+                test::TestResultLine::format( arrLine, constant::buffer::kMax256, test::TestResultLine::Type::EditorTest, bPassed ? "PASSED" : "FAILED",
                                               {
                                                   {    "run", _passedCount + _failedCount + _skippedCount},
                                                   { "failed",                                _failedCount},
@@ -215,17 +215,17 @@ namespace sw::editor
             }
 
         private:
-            unique_ptr<test::HostFrameTestRun> _pRun;          ///< 도는 실행. 없으면 실행이 없다
-            optional<EditorStabilityWait>      _stabilityWait; ///< 에디터가 멈추기를 기다리는 중이면 있다(그동안 본문을 부르지 않는다)
-            vector<EditorSelfTestResult>       _listResult;
-            string                             _filter;
-            uint32                             _passedCount;
-            uint32                             _failedCount;
-            uint32                             _skippedCount;
-            uint32                             _resultRevision;        ///< `_listResult` 가 바뀔 때마다 오른다(`EditorSelfTestRunner::getResultRevision`)
-            uint8                              _bMarksWereEnabled : 1; ///< 시작 전 레이블 기록 상태(끝나면 되돌린다)
-            uint8                              _bStableForPending : 1; ///< 맡긴 본문 앞의 정지 대기를 마쳤다(`WaitStable` 본문을 두 번 기다리지 않는다)
-            uint8                              _bStopping         : 1; ///< 남은 실행을 거두는 중이다(그동안 알려 오는 케이스 판정은 버린다)
+            unique_ptr<test::HostFrameTestRun>   _pRun;          ///< 도는 실행. 없으면 실행이 없다
+            optional<EditorStabilityWait>        _stabilityWait; ///< 에디터가 멈추기를 기다리는 중이면 있다(그동안 본문을 부르지 않는다)
+            vector<EditorSelfTestRunner::Result> _listResult;
+            string                               _filter;
+            uint32                               _passedCount;
+            uint32                               _failedCount;
+            uint32                               _skippedCount;
+            uint32                               _resultRevision;        ///< `_listResult` 가 바뀔 때마다 오른다(`EditorSelfTestRunner::getResultRevision`)
+            uint8                                _bMarksWereEnabled : 1; ///< 시작 전 레이블 기록 상태(끝나면 되돌린다)
+            uint8                                _bStableForPending : 1; ///< 맡긴 본문 앞의 정지 대기를 마쳤다(`WaitStable` 본문을 두 번 기다리지 않는다)
+            uint8                                _bStopping         : 1; ///< 남은 실행을 거두는 중이다(그동안 알려 오는 케이스 판정은 버린다)
         };
 
         /** @brief 실행이 있으면 실행기가 맡긴 케이스 본문을 이번 프레임에 부릅니다. 끝났으면 결과를 남깁니다. ImGui 프레임 안에서 호출합니다. */
@@ -257,7 +257,7 @@ namespace sw::editor
         return pSession != nullptr ? pSession->describeProgress() : string( "not running" );
     }
 
-    vector_reference<const EditorSelfTestResult> EditorSelfTestRunner::getResults()
+    vector_reference<const EditorSelfTestRunner::Result> EditorSelfTestRunner::getResults()
     {
         const EditorSelfTestSessionSubsystem* pSession = EditorSubsystem::findSubsystem<EditorSelfTestSessionSubsystem>();
         if ( pSession == nullptr )

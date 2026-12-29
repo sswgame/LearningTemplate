@@ -53,10 +53,10 @@ namespace sw
              */
             struct StepElement
             {
-                XMLWriter&            _writer;
-                ScenarioRecordOutput& _result;
+                XMLWriter&                      _writer;
+                ScenarioRecorder::RecordOutput& _result;
 
-                StepElement( XMLWriter& writer, ScenarioRecordOutput& outResult, string_view name )
+                StepElement( XMLWriter& writer, ScenarioRecorder::RecordOutput& outResult, string_view name )
                     : _writer{ writer }
                     , _result{ outResult }
                 {
@@ -133,7 +133,7 @@ namespace sw
             /**
              * @brief 패드 스틱 축 이벤트를 액션 스틱의 구간 값으로 받습니다. 액션 스틱이 아니면(입력 맵이 없거나 어느 액션의 그 자리도 아니다, 트리거 축) false 이고 호출자가 `GamepadAxis` 로 쓴다.
              */
-            [[nodiscard]] static bool trackStickAxis( const RawInputEvent& event, const ScenarioRecordParams& settings, vector<StickTrack>& inoutListTrack )
+            [[nodiscard]] static bool trackStickAxis( const RawInputEvent& event, const ScenarioRecorder::RecordParams& settings, vector<StickTrack>& inoutListTrack )
             {
                 const uint16 axis = event._payload._gamepadData._axisIndex;
                 if ( settings._pInputMap == nullptr || axis >= RawInputEvent::kStickAxisCount )
@@ -163,7 +163,7 @@ namespace sw
             }
 
             /** @brief 열린 구간을 `ActionAxis` 하나로 닫아 그 구간의 첫 프레임 본문에 씁니다. */
-            static void closeStickRun( vector<unique_ptr<XMLWriter>>& inoutListBody, StickTrack& inoutTrack, uint32 endFrame, ScenarioRecordOutput& outResult )
+            static void closeStickRun( vector<unique_ptr<XMLWriter>>& inoutListBody, StickTrack& inoutTrack, uint32 endFrame, ScenarioRecorder::RecordOutput& outResult )
             {
                 if ( inoutTrack._bOpen == false )
                     return;
@@ -181,7 +181,7 @@ namespace sw
              * @brief 이번 프레임(@p frameIndex)에 값이 바뀐 액션 스틱마다 앞 구간을 닫고, 새 값이 0 이 아니면 새 구간을 엽니다.
              * @details 재생의 `ActionAxis` 는 구간 끝에 두 축을 0 으로 되돌리고, 같은 프레임에 시작하는 다음 구간이 그 뒤에 값을 낸다(단계는 파일 순서로 준비된다).
              */
-            static void advanceStickRuns( vector<unique_ptr<XMLWriter>>& inoutListBody, vector<StickTrack>& inoutListTrack, uint32 frameIndex, ScenarioRecordOutput& outResult )
+            static void advanceStickRuns( vector<unique_ptr<XMLWriter>>& inoutListBody, vector<StickTrack>& inoutListTrack, uint32 frameIndex, ScenarioRecorder::RecordOutput& outResult )
             {
                 for ( StickTrack& track : inoutListTrack )
                 {
@@ -205,7 +205,7 @@ namespace sw
             }
 
             /** @brief 슬롯 하나의 누름(@p bPressed) · 뗌 단계를 씁니다. 액션의 단추면 액션 단계로, 글로 못 쓰는 슬롯이면 건너뛴 이벤트로 셉니다. */
-            static void writeSlotStep( XMLWriter& writer, const ScenarioRecordParams& settings, ScenarioRecordOutput& outResult, bool bPressed, const InputKey& slot )
+            static void writeSlotStep( XMLWriter& writer, const ScenarioRecorder::RecordParams& settings, ScenarioRecorder::RecordOutput& outResult, bool bPressed, const InputKey& slot )
             {
                 string slotText;
                 // 액션의 단추면 액션 단계로 쓴다 — 키 배치를 바꿔도 녹화가 산다.
@@ -243,11 +243,11 @@ namespace sw
             /** @brief 프레임 하나의 이벤트를 단계로 옮기는 동안의 값입니다. */
             struct FrameContext
             {
-                XMLWriter&                  _writer;
-                const ScenarioRecordParams& _settings;
-                vector<StickTrack>&         _listTrack;
-                ScenarioRecordOutput&       _result;
-                FrameAccumulator            _accumulator{};
+                XMLWriter&                            _writer;
+                const ScenarioRecorder::RecordParams& _settings;
+                vector<StickTrack>&                   _listTrack;
+                ScenarioRecorder::RecordOutput&       _result;
+                FrameAccumulator                      _accumulator{};
             };
 
             /** @brief 이벤트 종류 하나를 단계로 옮기는 줄입니다. */
@@ -327,7 +327,7 @@ namespace sw
             }
 
             /** @brief 위치와 이동량은 프레임 끝의 값 하나로 씁니다. 눌림보다 뒤에 오지만 같은 프레임이라 실행기는 한 번에 적용한다. */
-            static void writeAccumulatedSteps( XMLWriter& writer, const FrameAccumulator& accumulator, const ScenarioRecordParams& settings, ScenarioRecordOutput& outResult )
+            static void writeAccumulatedSteps( XMLWriter& writer, const FrameAccumulator& accumulator, const ScenarioRecorder::RecordParams& settings, ScenarioRecorder::RecordOutput& outResult )
             {
                 if ( accumulator._bHasPosition )
                 {
@@ -356,8 +356,8 @@ namespace sw
              *          건너뛰면 두 번째 누름이 사라진다. 재생은 원시 Down 둘을 낸다. DoubleClick 이벤트 자체를 읽는 쪽은 없다 — 입력 관리자는 Down 으로 다루고,
              *          입력 맵(DoubleClicked)과 ImGui 는 누름 간격으로 스스로 판정한다. 그 이벤트를 읽는 코드가 생기면 VirtualInputScript 에 DoubleClick 단계를 더한다.
              */
-            static void writeFrameSteps( XMLWriter& writer, const ReplayRawInputFrame& frame, const ScenarioRecordParams& settings, vector<StickTrack>& inoutListTrack,
-                                         ScenarioRecordOutput& outResult )
+            static void writeFrameSteps( XMLWriter& writer, const ReplayRawInputFrame& frame, const ScenarioRecorder::RecordParams& settings, vector<StickTrack>& inoutListTrack,
+                                         ScenarioRecorder::RecordOutput& outResult )
             {
                 // 시나리오 단계가 있는 종류만 적는다. 없는 종류는 못 쓴 이벤트로 센다: 조합 중 글자는 확정 뒤 TextInput 으로 다시 오고, 포커스 · 포인터 출입 · 패드 연결은
                 // 창과 장치의 상태라 단계로 낼 뜻이 없으며(실행기는 창을 가진 채 입력만 넣는다), 시나리오에 터치 단계가 없다.
@@ -424,26 +424,26 @@ namespace sw
         _replay.recordFrame( deltaTime, input.getLastFrameEvents() );
     }
 
-    ScenarioRecordOutput ScenarioRecorder::stop( const ScenarioRecordParams& settings )
+    ScenarioRecorder::RecordOutput ScenarioRecorder::stop( const RecordParams& settings )
     {
         if ( _replay.isRecording() == false )
             return {};
         _replay.stopRecording();
-        ScenarioRecordParams resolved = settings;
+        RecordParams resolved = settings;
         if ( resolved._pInputMap == nullptr )
             resolved._pInputMap = _pInputMap;
-        ScenarioRecordOutput result = toScenarioXML( _replay.getFrames(), resolved );
+        RecordOutput result = toScenarioXML( _replay.getFrames(), resolved );
         _replay.clear();
         if ( result._skippedEventCount != 0 )
             SW_LOG_INFO_ID( "Automation.SkippedInputEventsNo", "[ScenarioRecorder] skipped %# input events that have no scenario step", result._skippedEventCount );
         return result;
     }
 
-    ScenarioRecordOutput ScenarioRecorder::toScenarioXML( const vector<ReplayRawInputFrame>& listFrame, const ScenarioRecordParams& settings )
+    ScenarioRecorder::RecordOutput ScenarioRecorder::toScenarioXML( const vector<ReplayRawInputFrame>& listFrame, const RecordParams& settings )
     {
         using Internal = ScenarioRecorderInternal;
 
-        ScenarioRecordOutput          result;
+        RecordOutput                  result;
         vector<unique_ptr<XMLWriter>> listFrameBody;
         listFrameBody.reserve( listFrame.size() );
         vector<Internal::StickTrack> listStickTrack;
@@ -505,7 +505,7 @@ namespace sw
         if ( bCheckpoints )
         {
             waitUntilFrame( checkpointFrame );
-            for ( const ScenarioRecordCheckpoint& checkpoint : settings._listCheckpoint )
+            for ( const RecordCheckpoint& checkpoint : settings._listCheckpoint )
             {
                 writer.whitespace( "\n\t" );
                 writer.beginElement( "Expect" );
@@ -531,9 +531,9 @@ namespace sw
         return result;
     }
 
-    expected<ScenarioRecordCheckpoint> ScenarioRecorder::readCheckpoint( string_view checkpointText, const GameObjectManager* pManager )
+    expected<ScenarioRecorder::RecordCheckpoint> ScenarioRecorder::readCheckpoint( string_view checkpointText, const GameObjectManager* pManager )
     {
-        ScenarioRecordCheckpoint checkpoint;
+        RecordCheckpoint checkpoint;
         // `감시 값[@대상[@키]]` — 대상 칸은 두 번째 '@' 앞까지다
         string_view watchText = checkpointText;
         string_view targetText;
@@ -545,12 +545,12 @@ namespace sw
         checkpoint._key                                  = string( StringUtil::trim( keyText ) );
         const AutomationWatchRegistration* pRegistration = AutomationWatchRegistry::find( checkpoint._watch );
         if ( pRegistration == nullptr )
-            return unexpected( Error{ ErrorType::NotFound, "unknown watch", checkpoint._watch } );
+            return unexpected( Error{ Error::Type::NotFound, "unknown watch", checkpoint._watch } );
         const AutomationWatchQuery query = AutomationWatchQuery::make( pManager, checkpoint._target, checkpoint._key );
         AutomationWatchValue       value{};
         if ( AutomationWatchRegistry::read( *pRegistration, query, value ) == false )
         {
-            Error error{ ErrorType::NotFound, "the watch has no value", checkpointText };
+            Error error{ Error::Type::NotFound, "the watch has no value", checkpointText };
             if ( value._bText )
                 error.appendDetail( " (" ).appendDetail( value.getText() ).appendDetail( ")" );
             return unexpected( error );

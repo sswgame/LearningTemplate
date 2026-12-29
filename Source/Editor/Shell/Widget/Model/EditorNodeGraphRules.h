@@ -46,13 +46,6 @@ namespace sw::editor
         string _message;
     };
 
-    /** @brief 그래프 링크 하나를 노드 사이의 연결로 본 것입니다. 도달하지 못하는 노드를 판정하는 데 씁니다. */
-    struct EditorGraphEdge
-    {
-        uint32 _fromNode{ 0 };
-        uint32 _toNode{ 0 };
-    };
-
     /** @brief 고른 노드를 맞추는 방식입니다(언리얼 그래프의 Alignment 메뉴와 같은 여섯). */
     ENUM()
     enum class EditorGraphAlign : uint8
@@ -95,14 +88,6 @@ namespace sw::editor
         float2 _size{};
     };
 
-    /** @brief 캔버스 점을 미니맵 점으로 옮기는 배율과 원점입니다(`미니맵 = ( 캔버스 - _canvasOrigin ) * _scale + _mapOffset`). */
-    struct EditorGraphMinimapTransform
-    {
-        float2  _canvasOrigin{};
-        float2  _mapOffset{};
-        float32 _scale{ 0.0f };
-    };
-
     /**
      * @class EditorGraphNodeIDTable
      * @brief 노드 번호(데이터 순서)와 캔버스 노드 id 의 대응입니다. id 는 노드가 있는 동안 바뀌지 않고 지운 id 는 다시 쓰지 않습니다(언리얼 `UEdGraphNode::NodeGuid` 자리).
@@ -142,6 +127,21 @@ namespace sw::editor
      */
     struct SW_EDITOR_API EditorNodeGraphRules
     {
+        /** @brief 그래프 링크 하나를 노드 사이의 연결로 본 것입니다. 도달하지 못하는 노드를 판정하는 데 씁니다. */
+        struct GraphEdge
+        {
+            uint32 _fromNode{ 0 };
+            uint32 _toNode{ 0 };
+        };
+
+        /** @brief 캔버스 점을 미니맵 점으로 옮기는 배율과 원점입니다(`미니맵 = ( 캔버스 - _canvasOrigin ) * _scale + _mapOffset`). */
+        struct GraphMinimapTransform
+        {
+            float2  _canvasOrigin{};
+            float2  _mapOffset{};
+            float32 _scale{ 0.0f };
+        };
+
         /** @brief 무엇과도 맞는 핀 타입입니다. */
         static constexpr uint32 kWildcardPinType = 0xFFFFFFFFu;
         /** @brief 복제가 원본에서 비켜 놓는 거리(캔버스 좌표)입니다. 노드 머리줄 하나쯤이라 원본과 사본이 함께 보인다(언리얼 Ctrl+W, 유니티 Ctrl+D 의 비켜 놓기). */
@@ -199,7 +199,7 @@ namespace sw::editor
          * @param listNode      검사할 노드 id 입니다.
          * @param listStartNode 실행이 시작하는 노드 id 입니다(상태 기계의 진입, 대화의 시작). 비어 있으면 모든 노드가 문제다.
          */
-        static void collectUnreachableNodes( const vector<uint32>& listNode, const vector<uint32>& listStartNode, const vector<EditorGraphEdge>& listEdge,
+        static void collectUnreachableNodes( const vector<uint32>& listNode, const vector<uint32>& listStartNode, const vector<GraphEdge>& listEdge,
                                              vector<EditorGraphNodeIssue>& outListIssue );
         /**
          * @brief @p inoutListRect 의 위치를 @p align 대로 바꿉니다. 노드가 둘 미만이면(나누기는 셋 미만이면) 그대로 두고 false 입니다.
@@ -211,11 +211,11 @@ namespace sw::editor
          * @return 담을 것이 없거나 미니맵 크기가 0 이면 false 입니다.
          */
         static bool fitMinimap( const vector<EditorGraphNodeRect>& listRect, const float2& viewMin, const float2& viewMax, const float2& mapSize,
-                                EditorGraphMinimapTransform& outTransform );
+                                GraphMinimapTransform& outTransform );
         /** @brief 캔버스 점 @p canvasPoint 를 미니맵 점으로 옮깁니다. */
-        static float2 canvasToMinimap( const EditorGraphMinimapTransform& transform, const float2& canvasPoint );
+        static float2 canvasToMinimap( const GraphMinimapTransform& transform, const float2& canvasPoint );
         /** @brief 미니맵 점 @p mapPoint 를 캔버스 점으로 되돌립니다. */
-        static float2 minimapToCanvas( const EditorGraphMinimapTransform& transform, const float2& mapPoint );
+        static float2 minimapToCanvas( const GraphMinimapTransform& transform, const float2& mapPoint );
         /** @brief 캔버스 점 @p canvasPoint 에 가운데가 가장 가까운 노드의 id 입니다. 노드가 없으면 비어 있습니다. */
         static optional<uint32> findNearestNode( const vector<EditorGraphNodeRect>& listRect, const float2& canvasPoint );
         /** @brief 에셋 @p assetPath 를 놓으면 만들 노드 종류이며 확장자가 맞는 첫 줄. 맞는 줄이 없으면 비어 있습니다(그 캔버스는 놓을 자리를 열지 않는다, EditorUI R11). */

@@ -203,7 +203,7 @@ namespace sw::editor
         DebugHUDRowSort sort = DebugHUDRowSort::None;
         if ( _sortColumn != kUnsorted )
             sort = _sortColumn == 0 ? DebugHUDRowSort::Label : DebugHUDRowSort::Value;
-        for ( const DebugHUDRow& row : DebugHUDSectionLines::makeRows( *_pWriter, _filter, sort, _sortOrder ) )
+        for ( const DebugHUDSectionLines::Row& row : DebugHUDSectionLines::makeRows( *_pWriter, _filter, sort, _sortOrder ) )
         {
             const uint8 bLinked   = row._object.isValid() ? SW_TRUE : SW_FALSE;
             const uint8 bSelected = row._label == _selectedLabel ? SW_TRUE : SW_FALSE;

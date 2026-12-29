@@ -98,37 +98,6 @@ namespace sw::editor
     };
 
     /**
-     * @struct EditorContextMenuState
-     * @brief 맥락 메뉴 하나의 값 묶음입니다 — 항목과 대상에 대한 켜짐(`EditorCommandSubsystem::gatherContextMenu`). 그리는 쪽(View)은 이 값만 읽고 판정 함수를 부르지 않는다.
-     */
-    struct EditorContextMenuState
-    {
-        vector<EditorMenuItem> _listItem;    ///< `_contextMenuOrder` 순서
-        vector<uint8>          _listEnabled; ///< `_listItem` 과 같은 칸의 켜짐(1 = 켜짐)
-
-        /** @brief 켜진 항목이 하나라도 있으면 true 입니다(R6 — 없으면 메뉴를 열지 않는다). */
-        bool hasEnabledItem() const
-        {
-            for ( const uint8 bEnabled : _listEnabled )
-            {
-                if ( bEnabled != 0 )
-                    return true;
-            }
-            return false;
-        }
-    };
-
-    /** @brief 커맨드의 메뉴 경로 필드에서 만든 메뉴 하나입니다. */
-    struct SW_EDITOR_API EditorMenu
-    {
-        string                 _path;       ///< "MainMenu/File"
-        string                 _parentPath; ///< "MainMenu"
-        string                 _name;       ///< "File" — 경로 마디이자 ImGui ID 다(언어와 무관)
-        string                 _label;      ///< 메뉴에 보이는 이름(지금 언어). 표시 파일의 메뉴 이름 줄이 정한다(`applyMenuLabels`)
-        vector<EditorMenuItem> _listItem;   ///< `_menuOrder` 순서
-    };
-
-    /**
      * @class EditorCommandSubsystem
      * @brief 에디터 커맨드 정의를 모아 두고 id 로 찾아 실행합니다. 에디터 범위가 소유합니다.
      */
@@ -137,6 +106,37 @@ namespace sw::editor
     class SW_EDITOR_API EditorCommandSubsystem : public EditorSubsystem
     {
     public:
+        /**
+         * @struct ContextMenuState
+         * @brief 맥락 메뉴 하나의 값 묶음입니다 — 항목과 대상에 대한 켜짐(`EditorCommandSubsystem::gatherContextMenu`). 그리는 쪽(View)은 이 값만 읽고 판정 함수를 부르지 않는다.
+         */
+        struct ContextMenuState
+        {
+            vector<EditorMenuItem> _listItem;    ///< `_contextMenuOrder` 순서
+            vector<uint8>          _listEnabled; ///< `_listItem` 과 같은 칸의 켜짐(1 = 켜짐)
+
+            /** @brief 켜진 항목이 하나라도 있으면 true 입니다(R6 — 없으면 메뉴를 열지 않는다). */
+            bool hasEnabledItem() const
+            {
+                for ( const uint8 bEnabled : _listEnabled )
+                {
+                    if ( bEnabled != 0 )
+                        return true;
+                }
+                return false;
+            }
+        };
+
+        /** @brief 커맨드의 메뉴 경로 필드에서 만든 메뉴 하나입니다. */
+        struct SW_EDITOR_API Menu
+        {
+            string                 _path;       ///< "MainMenu/File"
+            string                 _parentPath; ///< "MainMenu"
+            string                 _name;       ///< "File" — 경로 마디이자 ImGui ID 다(언어와 무관)
+            string                 _label;      ///< 메뉴에 보이는 이름(지금 언어). 표시 파일의 메뉴 이름 줄이 정한다(`applyMenuLabels`)
+            vector<EditorMenuItem> _listItem;   ///< `_menuOrder` 순서
+        };
+
         EditorCommandSubsystem()                                           = default;
         EditorCommandSubsystem( const EditorCommandSubsystem& )            = delete;
         EditorCommandSubsystem& operator=( const EditorCommandSubsystem& ) = delete;
@@ -216,13 +216,13 @@ namespace sw::editor
          * @details 대상은 메뉴를 여는 순간에야 정해지므로 프레임 앞 값 묶음(`publishEnabledState`)에 담을 수 없다 — 같은 스레드의 ViewModel gather 처럼 여는 순간과 열린 프레임마다 그 자리에서 모은다.
          *          View(`EditorInputGUI::drawContextMenu`)는 이 값만 읽는다.
          */
-        void gatherContextMenu( const EditorCommandTarget& target, EditorContextMenuState& outState ) const;
+        void gatherContextMenu( const EditorCommandTarget& target, ContextMenuState& outState ) const;
 
         const vector<EditorCommandDesc>& getCommands() const { return _listCommand; }
         /** @brief 커맨드의 메뉴 경로와 순서 필드에서 만든 메뉴 목록입니다. 메뉴 안에서 가장 작은 `_menuOrder` 가 작은 메뉴가 앞에 옵니다. */
-        const vector<EditorMenu>& getMenus() const { return _listMenu; }
+        const vector<Menu>& getMenus() const { return _listMenu; }
         /** @brief 경로로 메뉴를 찾습니다. 그 경로에 커맨드가 하나도 없으면 nullptr 입니다. */
-        const EditorMenu* findMenu( string_view menuPath ) const;
+        const Menu* findMenu( string_view menuPath ) const;
 
         /**
          * @brief 중복 id, 한 액션을 두 커맨드가 부르는 것, 같은 메뉴 · 맥락 메뉴의 같은 순서, 어디서도 그리지 않는 메뉴 경로를 검사해 outReport 에 적습니다. 문제가 없으면 true 입니다.
@@ -354,7 +354,7 @@ namespace sw::editor
         };
 
         vector<EditorCommandDesc>         _listCommand;
-        vector<EditorMenu>                _listMenu;
+        vector<Menu>                      _listMenu;
         unordered_map<string, uint32>     _mapCommandIndex;       ///< 명령 id → `_listCommand` 번호(같은 id 가 둘이면 앞 것). `find` 는 툴바 · 메뉴 항목마다 프레임마다 부른다
         unordered_map<string, uint32>     _mapMenuIndex;          ///< 메뉴 경로 → `_listMenu` 번호(`rebuildMenus` 가 짓는다)
         vector<uint8>                     _listEnabledSnapshot;   ///< `publishEnabledState` 가 낸 대상 없는 켜짐(명령 인덱스 순, 1 = 켜짐)

@@ -113,7 +113,7 @@ namespace sw::editor
          */
         [[nodiscard]] static uint32 collectUIReasons( const EditorRenderViewSubsystem& views );
         /**
-         * @brief 게임 스레드 쪽 — 넘긴 UI 프레임의 까닭(`EditorUIFrameOutput::_redrawReasons`)에 플레이 · 백그라운드 일 · 로딩을 더해 냅니다. 에디터 UI 갱신 뒤에 부릅니다.
+         * @brief 게임 스레드 쪽 — 넘긴 UI 프레임의 까닭(`EditorRenderViewSubsystem::UIFrameOutput::_redrawReasons`)에 플레이 · 백그라운드 일 · 로딩을 더해 냅니다. 에디터 UI 갱신 뒤에 부릅니다.
          * @return 에디터 범위나 ImGui 컨텍스트가 아직 없으면(그릴 에디터 UI 가 없다) 0 입니다.
          */
         [[nodiscard]] static uint32 collectReasons();
@@ -264,17 +264,17 @@ namespace sw::editor
                 *pOutTarget = ViewportTarget{};
                 if ( pScope == nullptr )
                     return;
-                const EditorRenderViewSubsystem& views = pScope->get<EditorRenderViewSubsystem>();
-                const EditorUIFrameOutput        frame = views.getPublishedUIFrame();
+                const EditorRenderViewSubsystem&               views = pScope->get<EditorRenderViewSubsystem>();
+                const EditorRenderViewSubsystem::UIFrameOutput frame = views.getPublishedUIFrame();
                 if ( frame.isViewRequested( type ) == false )
                     return;
-                const EditorViewTarget&              view = views.getViewTarget( type );
-                const EditorUIFrameOutput::ViewMark& mark = frame._arrView[type];
-                pOutTarget->_renderTarget                 = view._renderTarget;
-                pOutTarget->_width                        = view._width;
-                pOutTarget->_height                       = view._height;
-                pOutTarget->_windowX                      = mark._windowX;
-                pOutTarget->_windowY                      = mark._windowY;
+                const EditorViewTarget&                                   view = views.getViewTarget( type );
+                const EditorRenderViewSubsystem::UIFrameOutput::ViewMark& mark = frame._arrView[type];
+                pOutTarget->_renderTarget                                      = view._renderTarget;
+                pOutTarget->_width                                             = view._width;
+                pOutTarget->_height                                            = view._height;
+                pOutTarget->_windowX                                           = mark._windowX;
+                pOutTarget->_windowY                                           = mark._windowY;
             }
 
             /** @brief ImGui 할당을 sw 할당자로 보냅니다. 할당 헤더에 태그가 기록되어 메모리 프로파일러의 Editor 항목으로 집계됩니다. */
@@ -691,7 +691,7 @@ namespace sw::editor
             return false;
         }
         _editorScope->get<EditorRenderViewSubsystem>().setRHIDevice( _pRHIDevice );
-        EditorUITextureSink uiTextureSink; // 헤드리스(단위 테스트)는 렌더러가 없다 — 빈 창구로 둔다(`isBound` 가 false)
+        EditorRenderViewSubsystem::UITextureSink uiTextureSink; // 헤드리스(단위 테스트)는 렌더러가 없다 — 빈 창구로 둔다(`isBound` 가 false)
         if ( _renderer != nullptr )
         {
             uiTextureSink._registerTexture   = SW_DELEGATE_METHOD( Delegate<void*( RHITextureHandle, RenderTargetColorSpace )>, &ImGuiRenderer::registerTexture, _renderer.get() );
@@ -853,7 +853,7 @@ namespace sw::editor
             return;
         SW_EDITOR_PROFILE_SCOPE( "GT.Editor.applyUICommands" );
         _editorScope->get<EditorUICommandQueueSubsystem>().applyDue();
-        // 타깃은 게임 스레드가 가진다 — 명령이 바꾼 크기와 엔진이 그사이 올린 렌더 텍스처를 받아 다음 UI 프레임이 읽을 값으로 넘긴다(`EditorTargetSnapshot`).
+        // 타깃은 게임 스레드가 가진다 — 명령이 바꾼 크기와 엔진이 그사이 올린 렌더 텍스처를 받아 다음 UI 프레임이 읽을 값으로 넘긴다(`EditorRenderViewSubsystem::TargetSnapshot`).
         EditorRenderViewSubsystem& views = _editorScope->get<EditorRenderViewSubsystem>();
         views.applyReadyAndPublishTargets();
         // 키보드 주인 — UI 프레임이 정한 값을 엔진 입력 매니저의 포커스에 입힌다(UI 는 입력 매니저를 바로 바꾸지 않는다).
@@ -956,7 +956,7 @@ namespace sw::editor
         }
 
         closeAndPublishFrame();
-        // UI → 게임 값 묶음 — 이 UI 프레임이 쓴 값(그린 뷰 · 미리보기 눈 · 게임 뷰 초점 · UI 쪽 다시 그릴 까닭)을 한 번에 넘긴다. 게임 스레드는 이 사본만 읽는다(`EditorUIFrameOutput`).
+        // UI → 게임 값 묶음 — 이 UI 프레임이 쓴 값(그린 뷰 · 미리보기 눈 · 게임 뷰 초점 · UI 쪽 다시 그릴 까닭)을 한 번에 넘긴다. 게임 스레드는 이 사본만 읽는다(`EditorRenderViewSubsystem::UIFrameOutput`).
         if ( _editorScope != nullptr )
         {
             SW_EDITOR_PROFILE_SCOPE( "GT.Editor.publishUIFrame" );

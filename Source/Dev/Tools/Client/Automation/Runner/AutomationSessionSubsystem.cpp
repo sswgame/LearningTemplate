@@ -213,7 +213,7 @@ namespace sw
     {
         if ( _recorder.isRecording() == false )
             return;
-        ScenarioRecordParams settings;
+        ScenarioRecorder::RecordParams settings;
         settings._name                    = AutomationScenario::getScenarioStem( _recordPath );
         settings._fixedDelta              = _pRunner != nullptr ? _pRunner->getScenario().getFixedDelta() : settings._fixedDelta;
         settings._firstFrame              = 0;
@@ -226,14 +226,14 @@ namespace sw
         const GameObjectManager* pManager = Scene::findObjectManager( pScene );
         for ( const string& checkpointText : _listRecordWatch )
         {
-            expected<ScenarioRecordCheckpoint> checkpoint = ScenarioRecorder::readCheckpoint( checkpointText, pManager );
+            expected<ScenarioRecorder::RecordCheckpoint> checkpoint = ScenarioRecorder::readCheckpoint( checkpointText, pManager );
             if ( checkpoint.has_value() )
                 settings._listCheckpoint.push_back( std::move( *checkpoint ) );
             else
                 SW_LOG_WARNING_ID( "AutomationSessionSubsystem.CheckpointSkipped", "[ScenarioRecord] checkpoint %# skipped: %#", checkpointText.c_str(), checkpoint.error() );
         }
-        const ScenarioRecordOutput output   = _recorder.stop( settings );
-        const AbsolutePath         diskPath = ScenarioRecorder::makeOutputDiskPath( _recordPath );
+        const ScenarioRecorder::RecordOutput output   = _recorder.stop( settings );
+        const AbsolutePath                   diskPath = ScenarioRecorder::makeOutputDiskPath( _recordPath );
         if ( FileUtil::writeFile( diskPath, output._xmlText ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "AutomationSessionSubsystem.CouldNotWrite", "[ScenarioRecord] could not write %#", _recordPath.c_str() );

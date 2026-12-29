@@ -80,15 +80,6 @@ namespace sw::editor
         InspectorComponentCard();
     };
 
-    /** @brief 씬이 선언한 데이터 레이어 한 줄입니다. */
-    struct InspectorDataLayerRow
-    {
-        string _name;
-        uint8  _bOn : 1; ///< 오브젝트가 이 레이어에 있다
-
-        InspectorDataLayerRow();
-    };
-
     /** @brief 컴포넌트 프리셋 파일 한 줄입니다. */
     struct InspectorPresetRow
     {
@@ -99,6 +90,15 @@ namespace sw::editor
     /** @brief 인스펙터 창이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
     struct InspectorViewState
     {
+        /** @brief 씬이 선언한 데이터 레이어 한 줄입니다. */
+        struct DataLayerRow
+        {
+            string _name;
+            uint8  _bOn : 1; ///< 오브젝트가 이 레이어에 있다
+
+            DataLayerRow();
+        };
+
         InspectorContent _content;
         uint64           _objectID; ///< 보이는 오브젝트(다중이면 주 선택)
         uint64           _lockedObjectID;
@@ -106,11 +106,11 @@ namespace sw::editor
         string           _parentName; ///< 부모 이름. 루트이면 비어 있다(`_bHasParent`)
         vector<string>   _listTag;
         // 프리팹 · 씬 인스턴스
-        string                        _prefabPath;      ///< 프리팹 인스턴스의 프리팹 경로. 아니면 비어 있다
-        string                        _outerName;       ///< 중첩 부품이면 바깥 인스턴스 이름
-        string                        _outerPrefabPath; ///< 그 바깥 인스턴스의 프리팹 경로
-        string                        _instanceLabel;   ///< 씬 인스턴스 앵커 이름(없으면 인스턴스 경로)
-        vector<InspectorDataLayerRow> _listDataLayer;   ///< 씬이 선언한 데이터 레이어(앵커 멤버는 비운다)
+        string               _prefabPath;      ///< 프리팹 인스턴스의 프리팹 경로. 아니면 비어 있다
+        string               _outerName;       ///< 중첩 부품이면 바깥 인스턴스 이름
+        string               _outerPrefabPath; ///< 그 바깥 인스턴스의 프리팹 경로
+        string               _instanceLabel;   ///< 씬 인스턴스 앵커 이름(없으면 인스턴스 경로)
+        vector<DataLayerRow> _listDataLayer;   ///< 씬이 선언한 데이터 레이어(앵커 멤버는 비운다)
         // 컴포넌트
         vector<InspectorComponentCard>   _listComponent;          ///< 단일 · 미리보기: 오브젝트의 컴포넌트, 다중: 공통 컴포넌트(주 선택의 것)
         vector<EditorPropertyGridTarget> _listFavorite;           ///< 즐겨찾기 구역에 그릴 대상(즐겨찾기가 있는 것만)

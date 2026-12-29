@@ -26,7 +26,7 @@ namespace sw::editor
             {
                 if ( node.isValid() == false )
                     return;
-                for ( XMLAttribute attribute = node.getFirstAttribute(); attribute; attribute = attribute.getNext() )
+                for ( XMLNode::Attribute attribute = node.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                 {
                     if ( DataInheritance::isMetaAttribute( attribute.getName() ) == false )
                         inoutListColumn.push_back( string{ attribute.getName() } );
@@ -37,7 +37,7 @@ namespace sw::editor
             {
                 if ( pWritten == nullptr )
                     return;
-                for ( const CatalogXMLAttribute& attribute : pWritten->_listAttribute )
+                for ( const CatalogXMLElement::Attribute& attribute : pWritten->_listAttribute )
                 {
                     if ( DataInheritance::isMetaAttribute( attribute._name ) == false )
                         inoutListColumn.push_back( attribute._name );
@@ -58,7 +58,7 @@ namespace sw::editor
                 inoutNode._listCell.clear();
                 for ( const string& column : section._listColumn )
                 {
-                    CatalogChildCell cell;
+                    CatalogChildNode::Cell cell;
                     cell._column                            = column;
                     cell._bKey                              = column == section._keyAttribute;
                     const optional<uint32> writtenAttribute = pWritten != nullptr ? pWritten->findAttribute( column ) : nullopt;
@@ -170,7 +170,7 @@ namespace sw::editor
                     node._bRemoved   = true;
                     fillCells( target, nullptr, row._parent, row._parent, node );
                     // 뺀 원소의 열쇠는 뺀 표시에 적혀 있다.
-                    for ( CatalogChildCell& cell : node._listCell )
+                    for ( CatalogChildNode::Cell& cell : node._listCell )
                     {
                         if ( cell._bKey )
                             cell._value = row._step._key;
@@ -526,7 +526,7 @@ namespace sw::editor
         const XMLNode parent = findParentEntry( row );
         if ( parent.isValid() == false )
             return;
-        for ( XMLAttribute attribute = parent.getFirstAttribute(); attribute; attribute = attribute.getNext() )
+        for ( XMLNode::Attribute attribute = parent.getFirstAttribute(); attribute; attribute = attribute.getNext() )
         {
             inoutListColumn.push_back( string{ attribute.getName() } );
         }

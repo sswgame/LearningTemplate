@@ -91,7 +91,7 @@ namespace sw
                 const uint32                 count  = ( params._minutes >= 0.0f ? 1u : 0u ) + ( params._hours >= 0.0f ? 1u : 0u ) + ( params._toHour >= 0.0f ? 1u : 0u );
                 if ( count == 1 )
                     return {};
-                return unexpected( Error{ ErrorType::InvalidArgument, "needs exactly one of minutes · hours · toHour" } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "needs exactly one of minutes · hours · toHour" } );
             }
 
             /**

@@ -43,11 +43,11 @@ namespace sw::editor
     SW_AUTOMATION_WATCH( editorAssetTypeIconShown, "Editor.AssetTypeIconShown", "1 when an asset path field drew the icon of a known asset type this or last frame (an empty path or an unknown type does not count)", &tryGetAssetTypeIconShown,
                          Simulation );
     SW_AUTOMATION_WATCH( editorGraphNodeCount, "Editor.GraphNodeCount", "Nodes of the node graph canvas drawn most recently (dialogue, animation, extension graphs)",
-                         &tryGetGraphRecord<&EditorGraphDrawnRecord::_nodeCount>, Simulation );
+                         &tryGetGraphRecord<&EditorWidgetStateSubsystem::GraphDrawnRecord::_nodeCount>, Simulation );
     SW_AUTOMATION_WATCH( editorGraphAutoLinkCount, "Editor.GraphAutoLinkCount", "Links the node graph canvas made from a pin dragged to empty space to the node picked there (running total)",
-                         &tryGetGraphRecord<&EditorGraphDrawnRecord::_autoLinkCount>, Simulation );
+                         &tryGetGraphRecord<&EditorWidgetStateSubsystem::GraphDrawnRecord::_autoLinkCount>, Simulation );
     SW_AUTOMATION_WATCH( editorGraphAlignedNodeCount, "Editor.GraphAlignedNodeCount", "Nodes the last Align command of a node graph canvas moved (0 when too few were selected)",
-                         &tryGetGraphRecord<&EditorGraphDrawnRecord::_alignedNodeCount>, Simulation );
-    SW_AUTOMATION_WATCH( editorGraphCommentCount, "Editor.GraphCommentCount", "Comment boxes of the node graph canvas drawn most recently", &tryGetGraphRecord<&EditorGraphDrawnRecord::_commentCount>, Simulation );
-    SW_AUTOMATION_WATCH( editorGraphMinimapShown, "Editor.GraphMinimapShown", "1 when the node graph canvas drawn most recently showed its minimap", &tryGetGraphRecord<&EditorGraphDrawnRecord::_bMinimapShown>, Simulation );
+                         &tryGetGraphRecord<&EditorWidgetStateSubsystem::GraphDrawnRecord::_alignedNodeCount>, Simulation );
+    SW_AUTOMATION_WATCH( editorGraphCommentCount, "Editor.GraphCommentCount", "Comment boxes of the node graph canvas drawn most recently", &tryGetGraphRecord<&EditorWidgetStateSubsystem::GraphDrawnRecord::_commentCount>, Simulation );
+    SW_AUTOMATION_WATCH( editorGraphMinimapShown, "Editor.GraphMinimapShown", "1 when the node graph canvas drawn most recently showed its minimap", &tryGetGraphRecord<&EditorWidgetStateSubsystem::GraphDrawnRecord::_bMinimapShown>, Simulation );
 } // namespace sw::editor

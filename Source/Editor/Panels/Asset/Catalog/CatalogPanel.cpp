@@ -149,13 +149,13 @@ namespace sw::editor
 
     void CatalogPanel::rebuildFileList( const vector<EditorAssetIndexEntry>& listEntry )
     {
-        vector<CatalogFileRow> listRow;
+        vector<CatalogFileList::Row> listRow;
         for ( const EditorAssetIndexEntry& entry : listEntry )
         {
             const AssetTypeDesc* pType = AssetTypeRegistry::findSingleMatch( entry._path );
             if ( pType == nullptr )
                 continue; // 카탈로그가 아니거나(0) 종류가 겹치는(스키마 테스트가 잡는다) 파일은 이 창이 다루지 않는다
-            listRow.push_back( CatalogFileRow{ entry._path, string{ pType->_name } } );
+            listRow.push_back( CatalogFileList::Row{ entry._path, string{ pType->_name } } );
         }
         _files.setRows( std::move( listRow ) );
     }
@@ -193,13 +193,13 @@ namespace sw::editor
             return;
         }
 
-        const vector<CatalogFileGroup>& listGroup = _files.updateGroups( _filter.c_str() );
+        const vector<CatalogFileList::Group>& listGroup = _files.updateGroups( _filter.c_str() );
         if ( listGroup.empty() )
         {
             EditorWidgets::drawNoSearchResultHint( _filter.c_str() ); // 머리만 남으면 왜 비었는지 알 수 없다
             return;
         }
-        for ( const CatalogFileGroup& group : listGroup )
+        for ( const CatalogFileList::Group& group : listGroup )
         {
             StringBuilder<constant::buffer::kMax128> header;
             header.appendFormat( "%# (%#)###type_%#", group._typeLabel, group._listRow.size(), group._typeLabel );
@@ -221,7 +221,7 @@ namespace sw::editor
 
     void CatalogPanel::drawCatalogFileRow( uint32 rowIndex, bool bFirstFile )
     {
-        const CatalogFileRow&                    file      = _files.getRows()[rowIndex];
+        const CatalogFileList::Row&              file      = _files.getRows()[rowIndex];
         const bool                               bSelected = file._assetID == getLoadedAssetPath();
         const string_view                        fileName  = PathUtil::getFileNamePart( file._assetID );
         StringBuilder<constant::buffer::kMax512> label;

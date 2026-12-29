@@ -40,28 +40,6 @@ namespace sw::editor
         Rig,         ///< 노드 · 대상 줄이 있다
     };
 
-    /** @brief 노드 한 줄입니다(값만). */
-    struct RigDebugNodeRow
-    {
-        string         _name{};
-        string         _typeName{};
-        string         _bonesText{};       ///< 쓰는 본을 "첫 본 (+n)" 으로 줄인 글
-        string         _weightSlot{};      ///< 가중치 슬롯 이름(없으면 빈 글)
-        vector<uint32> _listBoneIndex{};   ///< 쓰는 본 번호
-        float32        _weight{ 0.0f };    ///< 노드 가중치
-        float32        _effective{ 0.0f }; ///< 커브 · 슬롯 · LOD 를 모두 곱한 이번 프레임 값
-        uint8          _bEnabled{ SW_FALSE };
-    };
-
-    /** @brief 대상 한 줄입니다(값만). */
-    struct RigDebugTargetRow
-    {
-        string _name{};
-        float3 _translation{};        ///< 보이는 오프셋(기즈모로 끄는 중이면 남겨 둔 값)
-        uint8  _bOwnUnit{ SW_FALSE }; ///< 자기 유닛 대상(본 · 소켓)이라 기즈모로 옮길 수 있다
-        uint8  _bGizmoOn{ SW_FALSE }; ///< 이 대상에 기즈모를 놓았다
-    };
-
     /** @brief 고른 노드의 칸 한 줄입니다(리그 파일에 적힌 속성, 값만). */
     struct RigDebugAttributeRow
     {
@@ -70,39 +48,61 @@ namespace sw::editor
         RigNodeAttributeType _type{}; ///< 칸이 가리키는 것(글 · 본 · 대상)
     };
 
-    /** @brief 리그 디버그 창이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
-    struct RigDebugViewState
-    {
-        RigDebugContent              _content{ RigDebugContent::NoRig };
-        vector<RigDebugNodeRow>      _listNode{};
-        vector<RigDebugTargetRow>    _listTarget{};
-        vector<RigDebugAttributeRow> _listAttribute{};      ///< 고른 노드의 칸(이름 · 종류 · 가중치 · 켜짐 밖). 변형 리그가 물려받기만 한 노드는 비어 있다
-        vector<string>               _listBoneName{};       ///< 유닛 스켈레톤의 본 이름(본 고르기 목록, 본 번호 순)
-        vector<string>               _listTargetName{};     ///< 리그의 대상 이름(대상 고르기 목록)
-        vector<string>               _listNodeType{};       ///< 더할 수 있는 노드 종류(틀이 있는 등록 종류)
-        string                       _status{};             ///< "Save to rig" · 노드 저작 결과 줄
-        string                       _targetStatus{};       ///< 대상 기즈모 저장 결과 줄
-        optional<uint32>             _selectedNode;         ///< 고른 노드 번호(없으면 비어 있다)
-        uint8                        _bCanSave{ SW_FALSE }; ///< 리그 파일 경로가 있다
-        uint8                        _bLive{ SW_FALSE };    ///< 줄이 플레이 중인 컴포넌트의 인스턴스다. 아니면 창이 리그 파일을 묶어 본 것이라 가중치 · 켜짐 · 기즈모는 고치지 못한다
-
-        /** @brief 칸 @p attribute 의 값을 고를 이름 목록(본 · 대상)입니다. 글로 고치는 칸이면 nullptr 입니다. */
-        const vector<string>* findAttributeNames( const RigDebugAttributeRow& attribute ) const;
-    };
-
     struct RigDebugEditRig;
 
     /** @brief 리그 디버그 창의 ViewModel 입니다. */
     class RigDebugViewModel
     {
     public:
+        /** @brief 리그 디버그 창이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
+        struct State
+        {
+            /** @brief 노드 한 줄입니다(값만). */
+            struct NodeRow
+            {
+                string         _name{};
+                string         _typeName{};
+                string         _bonesText{};       ///< 쓰는 본을 "첫 본 (+n)" 으로 줄인 글
+                string         _weightSlot{};      ///< 가중치 슬롯 이름(없으면 빈 글)
+                vector<uint32> _listBoneIndex{};   ///< 쓰는 본 번호
+                float32        _weight{ 0.0f };    ///< 노드 가중치
+                float32        _effective{ 0.0f }; ///< 커브 · 슬롯 · LOD 를 모두 곱한 이번 프레임 값
+                uint8          _bEnabled{ SW_FALSE };
+            };
+
+            /** @brief 대상 한 줄입니다(값만). */
+            struct TargetRow
+            {
+                string _name{};
+                float3 _translation{};        ///< 보이는 오프셋(기즈모로 끄는 중이면 남겨 둔 값)
+                uint8  _bOwnUnit{ SW_FALSE }; ///< 자기 유닛 대상(본 · 소켓)이라 기즈모로 옮길 수 있다
+                uint8  _bGizmoOn{ SW_FALSE }; ///< 이 대상에 기즈모를 놓았다
+            };
+
+            RigDebugContent              _content{ RigDebugContent::NoRig };
+            vector<NodeRow>              _listNode{};
+            vector<TargetRow>            _listTarget{};
+            vector<RigDebugAttributeRow> _listAttribute{};      ///< 고른 노드의 칸(이름 · 종류 · 가중치 · 켜짐 밖). 변형 리그가 물려받기만 한 노드는 비어 있다
+            vector<string>               _listBoneName{};       ///< 유닛 스켈레톤의 본 이름(본 고르기 목록, 본 번호 순)
+            vector<string>               _listTargetName{};     ///< 리그의 대상 이름(대상 고르기 목록)
+            vector<string>               _listNodeType{};       ///< 더할 수 있는 노드 종류(틀이 있는 등록 종류)
+            string                       _status{};             ///< "Save to rig" · 노드 저작 결과 줄
+            string                       _targetStatus{};       ///< 대상 기즈모 저장 결과 줄
+            optional<uint32>             _selectedNode;         ///< 고른 노드 번호(없으면 비어 있다)
+            uint8                        _bCanSave{ SW_FALSE }; ///< 리그 파일 경로가 있다
+            uint8                        _bLive{ SW_FALSE };    ///< 줄이 플레이 중인 컴포넌트의 인스턴스다. 아니면 창이 리그 파일을 묶어 본 것이라 가중치 · 켜짐 · 기즈모는 고치지 못한다
+
+            /** @brief 칸 @p attribute 의 값을 고를 이름 목록(본 · 대상)입니다. 글로 고치는 칸이면 nullptr 입니다. */
+            const vector<string>* findAttributeNames( const RigDebugAttributeRow& attribute ) const;
+        };
+
         RigDebugViewModel();
         ~RigDebugViewModel();
         RigDebugViewModel( const RigDebugViewModel& )            = delete;
         RigDebugViewModel& operator=( const RigDebugViewModel& ) = delete;
 
         /** @brief 고른 오브젝트의 줄을 @p outState 에 채웁니다. 고른 오브젝트가 바뀌었으면 노드 선택과 대상 기즈모를 풉니다. */
-        void gather( RigDebugViewState& outState );
+        void gather( State& outState );
         /** @brief 노드 @p nodeIndex 를 고르거나(이미 골랐으면 풉니다). */
         void toggleNodeSelection( uint32 nodeIndex );
         /** @brief 노드 가중치를 끄는 동안 인스턴스 값을 바꿉니다(되돌리기는 `commitNodeWeight` 가 남긴다). */

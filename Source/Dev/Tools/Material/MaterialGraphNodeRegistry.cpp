@@ -33,7 +33,7 @@ namespace sw
             static constexpr size_t kHLSLTypeRowCount = 4;
 
             /** @brief 정점 단계 입력 표입니다. 노드 식이 `context._user.<칸>` 을 읽으면 컴파일러가 그 보간 칸과 정점 식을 생성물에 적는다. 표 차례가 시맨틱 차례다. */
-            static constexpr MaterialGraphVaryingInfo kArrVarying[] = {
+            static constexpr MaterialGraphNodeRegistry::VaryingInfo kArrVarying[] = {
                 {"_objectPosition", "nointerpolation float3", "context._instance._world[3].xyz"}, // 행 벡터 규약이라 넷째 행이 이동이다
                 { "_localPosition",                 "float3",          "context._localPosition"}, // 모프 · 스킨이 끝난 로컬 위치
                 {   "_localNormal",                 "float3",            "context._localNormal"},
@@ -112,7 +112,7 @@ namespace sw
                 _pProblem = "too many outputs or an output without name:type";
                 break;
             }
-            _arrOutput[_outputCount++] = MaterialGraphOutputInfo{ name, rest, MaterialGraphNodeRegistry::parseValueType( type ) };
+            _arrOutput[_outputCount++] = OutputInfo{ name, rest, MaterialGraphNodeRegistry::parseValueType( type ) };
             if ( _arrOutput[_outputCount - 1]._type == MaterialGraphValueType::Invalid )
                 _pProblem = "an output has an unknown type";
         }
@@ -124,7 +124,7 @@ namespace sw
                 _pProblem = "too many settings or a setting without name:type";
                 break;
             }
-            _arrSetting[_settingCount++] = MaterialGraphSettingInfo{ name, rest, MaterialGraphNodeRegistry::parseValueType( type ) };
+            _arrSetting[_settingCount++] = SettingInfo{ name, rest, MaterialGraphNodeRegistry::parseValueType( type ) };
             if ( _arrSetting[_settingCount - 1]._type == MaterialGraphValueType::Invalid )
                 _pProblem = "a setting has an unknown type";
         }
@@ -155,13 +155,13 @@ namespace sw
         return VectorUtil::findIndexBy<&MaterialGraphInputInfo::_name, uint32>( span<const MaterialGraphInputInfo>{ _arrInput, _inputCount }, name );
     }
 
-    const MaterialGraphSettingInfo* MaterialGraphNodeType::findSetting( string_view name ) const
+    const MaterialGraphNodeType::SettingInfo* MaterialGraphNodeType::findSetting( string_view name ) const
     {
-        const span<const MaterialGraphSettingInfo> listSetting{ _arrSetting, _settingCount };
-        return VectorUtil::findBy<&MaterialGraphSettingInfo::_name>( listSetting, name );
+        const span<const SettingInfo> listSetting{ _arrSetting, _settingCount };
+        return VectorUtil::findBy<&SettingInfo::_name>( listSetting, name );
     }
 
-    span<const MaterialGraphVaryingInfo> MaterialGraphNodeRegistry::getVaryingTable()
+    span<const MaterialGraphNodeRegistry::VaryingInfo> MaterialGraphNodeRegistry::getVaryingTable()
     {
         return MaterialGraphNodeRegistryInternal::kArrVarying;
     }

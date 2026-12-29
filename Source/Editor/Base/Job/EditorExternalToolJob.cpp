@@ -15,7 +15,7 @@ namespace sw::editor
         : EditorBackgroundJob{}
         , _thread{}
         , _pProcess{}
-        , _pLiveOutput{ sw::make_shared<EditorExternalToolLiveOutput>() }
+        , _pLiveOutput{ sw::make_shared<LiveOutput>() }
     {
     }
 
@@ -36,7 +36,7 @@ namespace sw::editor
         input._workingFolder    = string{ workingFolder };
         const uint32 generation = beginRequest( std::move( input ) );
         _pProcess               = sw::make_shared<Process>();
-        _pLiveOutput            = sw::make_shared<EditorExternalToolLiveOutput>();
+        _pLiveOutput            = sw::make_shared<LiveOutput>();
         _thread                 = sw::thread( EditorThreadAccess::getKey(), "ExternalToolJob", &EditorExternalToolJob::runJob, _pState, _pProcess, _pLiveOutput, generation );
         return true;
     }
@@ -62,7 +62,7 @@ namespace sw::editor
         _pLiveOutput->_listLine.clear();
     }
 
-    void EditorExternalToolJob::runJob( const shared_ptr<State>& pState, const shared_ptr<Process>& pProcess, const shared_ptr<EditorExternalToolLiveOutput>& pLiveOutput, uint32 generation,
+    void EditorExternalToolJob::runJob( const shared_ptr<State>& pState, const shared_ptr<Process>& pProcess, const shared_ptr<LiveOutput>& pLiveOutput, uint32 generation,
                                         const StopToken& cancelToken )
     {
         EditorExternalToolInput input;
@@ -74,7 +74,7 @@ namespace sw::editor
         if ( stopToken.isStopRequested() || cancelToken.isStopRequested() )
             return;
         EditorExternalToolResult result;
-        ProcessParams            params;
+        Process::Params          params;
         params._workingFolder = input._workingFolder;
         params._releaseMode   = ProcessReleaseMode::Terminate; // 놓는 것이 곧 취소다 — `cancelAndWait` 의 terminate 는 끝나기를 기다리지 않아, 바로 놓으면 아직 도는 자식으로 보인다
         result._bLaunched     = pProcess->launch( input._command, params );

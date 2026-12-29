@@ -135,7 +135,7 @@ namespace sw
                     return;
                 writer.addLine( "target state", pController->describeStateName() );
                 writer.addLine( "target move", string_view{ EnumNameCache::getEnumName( pController->getMoveStatus() ) } );
-                const AISenseView sense = pController->findSense();
+                const AIControllerComponent::SenseView sense = pController->findSense();
                 if ( sense._pPerception != nullptr )
                     writer.addLineFormat( "target perceives", "%#", static_cast<uint32>( sense._pPerception->getTargets().size() ) );
             }
@@ -150,7 +150,7 @@ namespace sw
                 const float3 position = pRoot->getWorldPosition();
                 if ( controller.hasDestination() )
                     draw._queue.drawArrow( position, controller.getDestination(), kDestinationColor, Duration::zero(), {} );
-                const AISenseView sense = controller.findSense();
+                const AIControllerComponent::SenseView sense = controller.findSense();
                 if ( sense._pPerception == nullptr )
                     return;
                 const float3 eye = position + float3( 0.0f, sense._eyeHeight, 0.0f );

@@ -135,11 +135,11 @@ namespace sw::editor
         void shutdown() override;
 
         /** @brief 마지막으로 그린 프레임의 값입니다(자동화 감시 값). */
-        const UIPreviewWatchValues& getWatchValues() const { return _model.getWatchValues(); }
+        const UIPreviewViewModel::WatchValues& getWatchValues() const { return _model.getWatchValues(); }
         /** @brief 문서를 그린 프레임의 감시 값 묶음입니다. 문서가 없으면 nullptr 입니다. */
-        const UIPreviewWatchValues* findWatchValues() const { return getWatchValues()._bValid ? &getWatchValues() : nullptr; }
+        const UIPreviewViewModel::WatchValues* findWatchValues() const { return getWatchValues()._bValid ? &getWatchValues() : nullptr; }
         /** @brief `findWatchValues` 와 같되 고른 위젯이 없어도 nullptr 입니다(고른 위젯의 칸을 읽는 감시 값). */
-        const UIPreviewWatchValues* findSelectedWatchValues() const { return getWatchValues()._bValid && getWatchValues()._bSelectedValid ? &getWatchValues() : nullptr; }
+        const UIPreviewViewModel::WatchValues* findSelectedWatchValues() const { return getWatchValues()._bValid && getWatchValues()._bSelectedValid ? &getWatchValues() : nullptr; }
 
     protected:
         /** @brief 고친 문서를 `UIDocumentWriter` 로 파일에 씁니다. 입력 흉내나 애니메이션으로 트리 값이 바뀐 상태면 `canSaveDocument` 가 막습니다. */
@@ -216,46 +216,46 @@ namespace sw::editor
 
     // 열린 패널이 문서를 그린 프레임의 값이다(`findWatchValues`). 고른 위젯의 칸은 고른 것이 없으면 값이 없다(`findSelectedWatchValues`).
     SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewWidgetCount, "Editor.UIPreviewWidgetCount", "Widgets in the UI Preview tree (no value while the panel is closed or has no document)",
-                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewWatchValues::_widgetCount, Simulation );
+                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewViewModel::WatchValues::_widgetCount, Simulation );
     SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewFirstTextBytes, "Editor.UIPreviewFirstTextBytes",
                                      "UTF-8 bytes of the displayed text of the first text widget in the UI Preview (longer in an expanding pseudo-language)",
-                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewWatchValues::_firstTextBytes, Simulation );
+                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewViewModel::WatchValues::_firstTextBytes, Simulation );
     SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewRightToLeft, "Editor.UIPreviewRightToLeft", "1 when the UI Preview root lays out right to left (qps-plocm)",
-                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewWatchValues::_bRightToLeft, Simulation );
+                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewViewModel::WatchValues::_bRightToLeft, Simulation );
     SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewHoveredOrdinal, "Editor.UIPreviewHoveredOrdinal",
                                      "Document-order index of the widget under the simulated pointer in the UI Preview, -1 when none",
-                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewWatchValues::_hoveredOrdinal, Simulation );
+                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewViewModel::WatchValues::_hoveredOrdinal, Simulation );
     SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewHoveredFocusable, "Editor.UIPreviewHoveredFocusable", "1 when the widget under the simulated pointer can take focus (a button)",
-                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewWatchValues::_bHoveredFocusable, Simulation );
+                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewViewModel::WatchValues::_bHoveredFocusable, Simulation );
     SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewFocusedOrdinal, "Editor.UIPreviewFocusedOrdinal",
                                      "Document-order index of the focused widget in the UI Preview (set by the navigation buttons), -1 when none",
-                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewWatchValues::_focusedOrdinal, Simulation );
+                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewViewModel::WatchValues::_focusedOrdinal, Simulation );
     SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewSelectedOpacity, "Editor.UIPreviewSelectedOpacity", "Opacity of the widget selected in the UI Preview (no value without a selection)",
-                                     UIPreviewPanel, &UIPreviewPanel::findSelectedWatchValues, &UIPreviewWatchValues::_selectedOpacity, Simulation );
+                                     UIPreviewPanel, &UIPreviewPanel::findSelectedWatchValues, &UIPreviewViewModel::WatchValues::_selectedOpacity, Simulation );
     SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewDirty, "Editor.UIPreviewDirty", "1 when the UI Preview has edits not yet written to the document",
-                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewWatchValues::_bDirty, Simulation );
+                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewViewModel::WatchValues::_bDirty, Simulation );
     SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewAnimationTime, "Editor.UIPreviewAnimationTime", "Playback time (seconds) of the animation chosen in the UI Preview, 0 when it is not playing",
-                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewWatchValues::_animationTime, Simulation );
+                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewViewModel::WatchValues::_animationTime, Simulation );
     SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewAnimationPlaying, "Editor.UIPreviewAnimationPlaying", "1 while the animation chosen in the UI Preview is playing (a paused one counts as stopped)",
-                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewWatchValues::_bAnimationPlaying, Simulation );
+                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewViewModel::WatchValues::_bAnimationPlaying, Simulation );
     SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewTextureReady, "Editor.UIPreviewTextureReady", "1 once the UI Preview render texture is registered with ImGui and the picture is drawn",
-                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewWatchValues::_bTextureReady, Render );
+                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewViewModel::WatchValues::_bTextureReady, Render );
     // 활동 수 없음: 저장한 파일의 OS 파일 감시 알림 하나를 기다린다 — 알림 앞에 셀 진척이 없다.
     SW_AUTOMATION_WALL_WATCH( editorUIPreviewReloadedAfterSave, "Editor.UIPreviewReloadedAfterSave",
                               "1 once the UI Preview rebuilt its tree from the file after the last Save (proves the write reached the document)",
-                              (&EditorPanelWatch::readField<UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewWatchValues::_bReloadedAfterSave>), nullptr, Simulation );
+                              (&EditorPanelWatch::readField<UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewViewModel::WatchValues::_bReloadedAfterSave>), nullptr, Simulation );
     SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewSlotEditable, "Editor.UIPreviewSlotEditable",
                                      "1 when the selected widget's slot can be dragged by handles (its parent is a canvas panel); no value without a selection",
-                                     UIPreviewPanel, &UIPreviewPanel::findSelectedWatchValues, &UIPreviewWatchValues::_bSlotEditable, Simulation );
+                                     UIPreviewPanel, &UIPreviewPanel::findSelectedWatchValues, &UIPreviewViewModel::WatchValues::_bSlotEditable, Simulation );
     SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewSelectedOffsetMinX, "Editor.UIPreviewSelectedOffsetMinX", "Slot _offsetMin._x of the selected widget (a handle drag changes it)",
-                                     UIPreviewPanel, &UIPreviewPanel::findSelectedWatchValues, &UIPreviewWatchValues::_selectedOffsetMinX, Simulation );
+                                     UIPreviewPanel, &UIPreviewPanel::findSelectedWatchValues, &UIPreviewViewModel::WatchValues::_selectedOffsetMinX, Simulation );
     SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewPaletteCount, "Editor.UIPreviewPaletteCount", "Widget types the UI Preview palette lists (every constructible Widget subclass)",
-                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewWatchValues::_paletteCount, Simulation );
+                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewViewModel::WatchValues::_paletteCount, Simulation );
     SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewSlotEditCount, "Editor.UIPreviewSlotEditCount",
                                      "Slot edits applied in the UI Preview (canvas handles, Slot fields, box order and grid cell handles; one undo entry each)",
-                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewWatchValues::_slotEditCount, Simulation );
+                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewViewModel::WatchValues::_slotEditCount, Simulation );
     SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewLanguageIndex, "Editor.UIPreviewLanguageIndex", "Row of the UI Preview language combo (0 = the game language)",
-                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewWatchValues::_languageIndex, Simulation );
+                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewViewModel::WatchValues::_languageIndex, Simulation );
 
     UIPreviewPanel::UIPreviewPanel()
         : EditorDocumentPanel( EditorAssetType{ UIDocumentAsset::kAssetType }, EditorDocumentLoadPolicy::OnOpen, kInitialSize ) // 열면 포커스가 없어도 처음 문서(에디터 도구 기본값)를 짓는다
@@ -339,7 +339,7 @@ namespace sw::editor
         const string& language = _model.getLanguage();
         const string  preview  = language.empty() ? string( SW_LOCKEY( "EditorUIPreview", "GameLanguage" ) ) : language;
         EditorChrome::setNextItemWidthColumns( kLanguageComboColumns );
-        const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##uipreviewlang", preview.c_str() );
+        const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##uipreviewlang", preview.c_str() );
         EditorAutomationTags::record( "uipreview.language" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "PreviewLanguage" ) );
         if ( combo.isOpen() == false )
@@ -372,7 +372,7 @@ namespace sw::editor
         EditorChrome::setNextItemWidthColumns( kResolutionComboColumns );
         const UIResolutionPreset* pSelectedResolution = _model.loadSelectedResolution();
         {
-            const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##uipreviewres", pSelectedResolution != nullptr ? pSelectedResolution->_name.c_str() : "-" );
+            const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##uipreviewres", pSelectedResolution != nullptr ? pSelectedResolution->_name.c_str() : "-" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorUIPreview", "ResolutionTip" ) );
             if ( combo.isOpen() )
             {
@@ -388,7 +388,7 @@ namespace sw::editor
         EditorChrome::setNextItemWidthColumns( kThemeComboColumns );
         const hashed_string& chosenTheme = _model.getTheme();
         {
-            const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##uipreviewtheme", chosenTheme.empty() ? SW_LOCKEY( "EditorUIPreview", "GameTheme" ) : chosenTheme.c_str() );
+            const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##uipreviewtheme", chosenTheme.empty() ? SW_LOCKEY( "EditorUIPreview", "GameTheme" ) : chosenTheme.c_str() );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorUIPreview", "ThemeTip" ) );
             if ( combo.isOpen() )
             {
@@ -452,7 +452,7 @@ namespace sw::editor
         {
             StringBuilder<constant::buffer::kMax32> id;
             id.appendFormat( "##uipreviewnav%#", button._pMark );
-            if ( EditorWidgets::drawButton( EditorButtonDesc::arrow( id.c_str(), button._dir ) ) )
+            if ( EditorWidgets::drawButton( EditorWidgets::ButtonDesc::arrow( id.c_str(), button._dir ) ) )
                 (void)_model.navigateFocus( screen, static_cast<uint32>( button._direction ) );
             EditorAutomationTags::recordFormat( "uipreview.nav.%#", button._pMark );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "MoveThePreviewFocusInThisDirection" ) );
@@ -478,7 +478,7 @@ namespace sw::editor
         ImGui::SameLine();
         EditorChrome::setNextItemWidthColumns( kAnimationComboColumns );
         {
-            const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##uipreviewanimation", chosen.c_str() );
+            const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##uipreviewanimation", chosen.c_str() );
             EditorAutomationTags::record( "uipreview.animation" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "DocumentAnimationToPreviewThePreviewNever" ) );
             if ( combo.isOpen() )
@@ -491,7 +491,7 @@ namespace sw::editor
                 }
             }
         }
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Play" ), SW_LOCKEY( "EdTip", "PlayTheChosenAnimationFromTheStart" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Play" ), SW_LOCKEY( "EdTip", "PlayTheChosenAnimationFromTheStart" ) ) ) )
             _model.playAnimation( player );
         EditorAutomationTags::record( "uipreview.animation.play" );
         const utf8* pPauseLabel = _model.isAnimationPaused() ? SW_LOCKEY( "EdText", "Resume" ) : SW_LOCKEY( "EdButton", "Pause" );
@@ -540,8 +540,8 @@ namespace sw::editor
         // 붙지 않을 자리는 놓을 자리를 열지 않는다(R11) — 놓은 뒤 경고로 버리지 않는다.
         if ( _model.canAddWidget( screen.getTree(), hashed_string( draggedType.c_str() ), pTarget ) == false )
             return;
-        EditorDropResult drop{};
-        if ( EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadTypeSet{ EditorPayloadType::WidgetType } }, drop ) )
+        EditorInputGUI::DropResult drop{};
+        if ( EditorInputGUI::acceptDrop( EditorInputGUI::DropTargetDesc{ EditorPayloadTypeSet{ EditorPayloadType::WidgetType } }, drop ) )
             (void)_model.addWidget( screen, hashed_string( drop._name.c_str() ), pTarget ); // 위에서 거른 자리다
     }
 
@@ -585,7 +585,7 @@ namespace sw::editor
                 const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _model.canMoveSelected( screen.getTree(), button._delta ) == false );
                 {
                     const ScopedEditorID idScope( button._pMark );
-                    if ( EditorWidgets::drawButton( EditorButtonDesc::arrow( "##uipreviewmove", button._dir ) ) )
+                    if ( EditorWidgets::drawButton( EditorWidgets::ButtonDesc::arrow( "##uipreviewmove", button._dir ) ) )
                         _model.moveSelected( screen.getTree(), button._delta );
                 }
             }
@@ -752,43 +752,43 @@ namespace sw::editor
 
         void drawPaddingAlignment()
         {
-            field( "padding", SW_LOCKEY( "EditorUIPreview", "SlotPadding" ), false, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
+            field( "padding", SW_LOCKEY( "EditorUIPreview", "SlotPadding" ), false, [&]( WidgetLayoutSlot& s, EditorWidgets::WidgetID id )
             { return EditorWidgets::dragFloat4( id, s._padding.data(), kDragSpeed ); } );
             tooltip( SW_LOCKEY( "EditorUIPreview", "SlotPaddingTip" ) );
-            field( "halign", SW_LOCKEY( "EditorUIPreview", "SlotHorizontalAlignment" ), true, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
+            field( "halign", SW_LOCKEY( "EditorUIPreview", "SlotHorizontalAlignment" ), true, [&]( WidgetLayoutSlot& s, EditorWidgets::WidgetID id )
             { return EditorWidgets::comboEnum( id, s._horizontalAlignment ); } );
-            field( "valign", SW_LOCKEY( "EditorUIPreview", "SlotVerticalAlignment" ), true, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
+            field( "valign", SW_LOCKEY( "EditorUIPreview", "SlotVerticalAlignment" ), true, [&]( WidgetLayoutSlot& s, EditorWidgets::WidgetID id )
             { return EditorWidgets::comboEnum( id, s._verticalAlignment ); } );
         }
 
         void drawBoxSize()
         {
-            field( "sizerule", SW_LOCKEY( "EditorUIPreview", "SlotSizeRule" ), true, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
+            field( "sizerule", SW_LOCKEY( "EditorUIPreview", "SlotSizeRule" ), true, [&]( WidgetLayoutSlot& s, EditorWidgets::WidgetID id )
             { return EditorWidgets::comboEnum( id, s._sizeRule ); } );
             tooltip( SW_LOCKEY( "EditorUIPreview", "SlotSizeRuleTip" ) );
             {
                 const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _slot._sizeRule != UISizeRule::Fill );
-                field( "fillweight", SW_LOCKEY( "EditorUIPreview", "SlotFillWeight" ), false, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
+                field( "fillweight", SW_LOCKEY( "EditorUIPreview", "SlotFillWeight" ), false, [&]( WidgetLayoutSlot& s, EditorWidgets::WidgetID id )
                 { return EditorWidgets::dragFloat( id, &s._fillWeight, EditorWidgets::kFineDragSpeed, 0.0f, kMaxFillWeight ); } );
             }
         }
 
         void drawGrid()
         {
-            field( "row", SW_LOCKEY( "EditorUIPreview", "SlotRow" ), false, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
+            field( "row", SW_LOCKEY( "EditorUIPreview", "SlotRow" ), false, [&]( WidgetLayoutSlot& s, EditorWidgets::WidgetID id )
             { return EditorWidgets::dragScalar( id, ImGuiDataType_U16, &s._row, EditorWidgets::kDefaultDragSpeed ); } );
-            field( "column", SW_LOCKEY( "EditorUIPreview", "SlotColumn" ), false, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
+            field( "column", SW_LOCKEY( "EditorUIPreview", "SlotColumn" ), false, [&]( WidgetLayoutSlot& s, EditorWidgets::WidgetID id )
             { return EditorWidgets::dragScalar( id, ImGuiDataType_U16, &s._column, EditorWidgets::kDefaultDragSpeed ); } );
-            field( "rowspan", SW_LOCKEY( "EditorUIPreview", "SlotRowSpan" ), false, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
+            field( "rowspan", SW_LOCKEY( "EditorUIPreview", "SlotRowSpan" ), false, [&]( WidgetLayoutSlot& s, EditorWidgets::WidgetID id )
             { return EditorWidgets::dragScalar( id, ImGuiDataType_U16, &s._rowSpan, EditorWidgets::kDefaultDragSpeed, &kOneSpan ); } );
-            field( "columnspan", SW_LOCKEY( "EditorUIPreview", "SlotColumnSpan" ), false, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
+            field( "columnspan", SW_LOCKEY( "EditorUIPreview", "SlotColumnSpan" ), false, [&]( WidgetLayoutSlot& s, EditorWidgets::WidgetID id )
             { return EditorWidgets::dragScalar( id, ImGuiDataType_U16, &s._columnSpan, EditorWidgets::kDefaultDragSpeed, &kOneSpan ); } );
         }
 
         /** @brief 앵커 프리셋(UMG 의 앵커 드롭다운)입니다. 앵커만 바꾸고 위젯은 제자리에 둡니다. 지금 앵커와 맞는 프리셋이 없으면 모르는 값으로 보입니다. */
         void drawAnchorPreset()
         {
-            field( "anchorpreset", SW_LOCKEY( "EditorUIPreview", "SlotAnchorPreset" ), true, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
+            field( "anchorpreset", SW_LOCKEY( "EditorUIPreview", "SlotAnchorPreset" ), true, [&]( WidgetLayoutSlot& s, EditorWidgets::WidgetID id )
             {
                 optional<UIPreviewAnchorPreset> picked = UIPreviewLogic::findAnchorPreset( s );
                 if ( EditorWidgets::comboEnum( id, picked ) == false )
@@ -801,35 +801,35 @@ namespace sw::editor
         void drawCanvas()
         {
             drawAnchorPreset();
-            field( "anchormin", SW_LOCKEY( "EditorUIPreview", "SlotAnchorMin" ), false, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
+            field( "anchormin", SW_LOCKEY( "EditorUIPreview", "SlotAnchorMin" ), false, [&]( WidgetLayoutSlot& s, EditorWidgets::WidgetID id )
             { return EditorWidgets::dragFloat2( id, s._anchorMin.data(), kAnchorSpeed, 0.0f, 1.0f ); } );
-            field( "anchormax", SW_LOCKEY( "EditorUIPreview", "SlotAnchorMax" ), false, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
+            field( "anchormax", SW_LOCKEY( "EditorUIPreview", "SlotAnchorMax" ), false, [&]( WidgetLayoutSlot& s, EditorWidgets::WidgetID id )
             { return EditorWidgets::dragFloat2( id, s._anchorMax.data(), kAnchorSpeed, 0.0f, 1.0f ); } );
-            field( "offsetmin", SW_LOCKEY( "EditorUIPreview", "SlotOffsetMin" ), false, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
+            field( "offsetmin", SW_LOCKEY( "EditorUIPreview", "SlotOffsetMin" ), false, [&]( WidgetLayoutSlot& s, EditorWidgets::WidgetID id )
             { return EditorWidgets::dragFloat2( id, s._offsetMin.data(), kDragSpeed ); } );
-            field( "offsetmax", SW_LOCKEY( "EditorUIPreview", "SlotOffsetMax" ), false, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
+            field( "offsetmax", SW_LOCKEY( "EditorUIPreview", "SlotOffsetMax" ), false, [&]( WidgetLayoutSlot& s, EditorWidgets::WidgetID id )
             { return EditorWidgets::dragFloat2( id, s._offsetMax.data(), kDragSpeed ); } );
-            field( "autosize", SW_LOCKEY( "EditorUIPreview", "SlotAutoSize" ), true, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
+            field( "autosize", SW_LOCKEY( "EditorUIPreview", "SlotAutoSize" ), true, [&]( WidgetLayoutSlot& s, EditorWidgets::WidgetID id )
             { return EditorWidgets::drawToggle( { EditorToggleType::Checkbox, id.c_str(), &s._bAutoSize } ); } );
-            field( "growh", SW_LOCKEY( "EditorUIPreview", "SlotGrowHorizontal" ), true, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
+            field( "growh", SW_LOCKEY( "EditorUIPreview", "SlotGrowHorizontal" ), true, [&]( WidgetLayoutSlot& s, EditorWidgets::WidgetID id )
             { return EditorWidgets::comboEnum( id, s._growHorizontal ); } );
-            field( "growv", SW_LOCKEY( "EditorUIPreview", "SlotGrowVertical" ), true, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
+            field( "growv", SW_LOCKEY( "EditorUIPreview", "SlotGrowVertical" ), true, [&]( WidgetLayoutSlot& s, EditorWidgets::WidgetID id )
             { return EditorWidgets::comboEnum( id, s._growVertical ); } );
-            field( "zorder", SW_LOCKEY( "EditorUIPreview", "SlotZOrder" ), false, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
+            field( "zorder", SW_LOCKEY( "EditorUIPreview", "SlotZOrder" ), false, [&]( WidgetLayoutSlot& s, EditorWidgets::WidgetID id )
             { return EditorWidgets::dragScalar( id, ImGuiDataType_S16, &s._zOrder, EditorWidgets::kDefaultDragSpeed ); } );
         }
 
         /** @brief 크기 덮어쓰기 · 최소 · 최대입니다. 모든 패널이 읽습니다(UMG 의 SizeBox 를 슬롯 필드로 옮긴 것). */
         void drawSizeOverrides()
         {
-            field( "width", SW_LOCKEY( "EditorUIPreview", "SlotWidthOverride" ), false, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
+            field( "width", SW_LOCKEY( "EditorUIPreview", "SlotWidthOverride" ), false, [&]( WidgetLayoutSlot& s, EditorWidgets::WidgetID id )
             { return EditorWidgets::dragFloat( id, &s._widthOverride, kDragSpeed, 0.0f, kMaxSlotSize ); } );
-            field( "height", SW_LOCKEY( "EditorUIPreview", "SlotHeightOverride" ), false, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
+            field( "height", SW_LOCKEY( "EditorUIPreview", "SlotHeightOverride" ), false, [&]( WidgetLayoutSlot& s, EditorWidgets::WidgetID id )
             { return EditorWidgets::dragFloat( id, &s._heightOverride, kDragSpeed, 0.0f, kMaxSlotSize ); } );
             tooltip( SW_LOCKEY( "EditorUIPreview", "SlotOverrideTip" ) );
-            field( "minsize", SW_LOCKEY( "EditorUIPreview", "SlotMinSize" ), false, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
+            field( "minsize", SW_LOCKEY( "EditorUIPreview", "SlotMinSize" ), false, [&]( WidgetLayoutSlot& s, EditorWidgets::WidgetID id )
             { return EditorWidgets::dragFloat2( id, s._minSize.data(), kDragSpeed, 0.0f, kMaxSlotSize ); } );
-            field( "maxsize", SW_LOCKEY( "EditorUIPreview", "SlotMaxSize" ), false, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
+            field( "maxsize", SW_LOCKEY( "EditorUIPreview", "SlotMaxSize" ), false, [&]( WidgetLayoutSlot& s, EditorWidgets::WidgetID id )
             { return EditorWidgets::dragFloat2( id, s._maxSize.data(), kDragSpeed, 0.0f, kMaxSlotSize ); } );
             tooltip( SW_LOCKEY( "EditorUIPreview", "SlotMaxSizeTip" ) );
         }
@@ -837,7 +837,7 @@ namespace sw::editor
 
     void UIPreviewPanel::drawSlotSection( Widget& widget )
     {
-        const UIPreviewSlotParams params = UIPreviewLogic::findSlotProperties( widget );
+        const UIPreviewLogic::SlotParams params = UIPreviewLogic::findSlotProperties( widget );
         if ( params._bSizeOverride == false )
             return; // 루트 — 부모가 없어 슬롯을 읽는 쪽이 없다
         const PropertyInfo* pSlotProp = UIPreviewLogic::findWidgetProperty( widget, Widget::getLayoutSlotPropertyName().get() );

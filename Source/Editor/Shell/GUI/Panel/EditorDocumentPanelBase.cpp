@@ -66,9 +66,9 @@ namespace sw::editor
     {
         // 패널마다 단추를 따로 적으면 글 키 · 표지 · 켜짐 조건이 패널마다 갈린다(글 키 넷 · 표지 꼴 다섯이었다).
         {
-            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( canUndoDocument() == false );
-            const EditorButtonDesc   undoDesc{ EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Undo" ) };
-            const bool               bUndo = bSameLineIfFits ? EditorWidgets::drawInlineButton( undoDesc ) : EditorWidgets::drawButton( undoDesc );
+            const ScopedEditorChrome        disabledScope = EditorChrome::beginDisabled( canUndoDocument() == false );
+            const EditorWidgets::ButtonDesc undoDesc{ EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Undo" ) };
+            const bool                      bUndo = bSameLineIfFits ? EditorWidgets::drawInlineButton( undoDesc ) : EditorWidgets::drawButton( undoDesc );
             if ( bUndo )
             {
                 SW_LOG_INFO_ID( "EditorDocumentPanel.UndoButton", "%# undo", pMarkPrefix );

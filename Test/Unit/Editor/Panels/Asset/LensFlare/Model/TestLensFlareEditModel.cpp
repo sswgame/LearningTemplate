@@ -108,7 +108,7 @@ SW_TEST_CASE( LensFlareEditModelTest, SpritesFollowTheLight )
     LensFlareEditModel model{ modelStack };
     SW_REQUIRE_TRUE( model.load( kPairXML ) );
 
-    vector<LensFlarePreviewSprite> listSprite;
+    vector<LensFlareEditModel::PreviewSprite> listSprite;
     model.collectSprites( float2{ 0.5f, -0.5f }, 2.0f, listSprite );
     SW_REQUIRE_EQUAL( size_t( 2 ), listSprite.size() );
     SW_EXPECT_NEAR( 0.5f, listSprite[0]._center._x, kTolerance );
@@ -147,7 +147,7 @@ SW_TEST_CASE( LensFlareEditModelTest, ConditionRemovedElementEmptiesTheRows )
     SW_REQUIRE_EQUAL( size_t( 1 ), model.getFlare()._listElement.size() );
     SW_EXPECT_TRUE( model.hasRowMismatch() );
     SW_EXPECT_TRUE( model.getFlareElements().empty() );
-    vector<LensFlarePreviewSprite> listSprite;
+    vector<LensFlareEditModel::PreviewSprite> listSprite;
     model.collectSprites( float2{ 0.0f, 0.0f }, 1.0f, listSprite );
     SW_EXPECT_TRUE( listSprite.empty() );
 }

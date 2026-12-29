@@ -45,7 +45,7 @@ namespace sw::editor
             /** @brief 노드 @p node 를 씁니다. 수 글이 JSON 수가 아니면(편집 검사 `setLeafText` 를 지나 오지 않는 자리) false 이고 글을 쓰지 않는다. */
             [[nodiscard]] static bool writeNode( const ProjectSettingsJSONDocument& document, uint32 node, JSONWriter& writer )
             {
-                const ProjectSettingsJSONNode& value = document.getNode( node );
+                const ProjectSettingsJSONDocument::Node& value = document.getNode( node );
                 switch ( value._type )
                 {
                     case JSONType::Null:
@@ -141,7 +141,7 @@ namespace sw::editor
 
             static uint32 countLeaves( const ProjectSettingsJSONDocument& document, uint32 node )
             {
-                const ProjectSettingsJSONNode& value = document.getNode( node );
+                const ProjectSettingsJSONDocument::Node& value = document.getNode( node );
                 if ( value._type != JSONType::Array && value._type != JSONType::Object )
                     return 1;
                 uint32 count = 0;
@@ -153,9 +153,9 @@ namespace sw::editor
             }
 
             /** @brief 편집이 새로 더한 노드입니다 — 원문 범위 · 열 때의 값이 없다. 부분 집합 초기화(빠진 필드 경고)를 쓰지 않게 한 곳에서 만든다. */
-            static ProjectSettingsJSONNode makeAdded( JSONType type, string key )
+            static ProjectSettingsJSONDocument::Node makeAdded( JSONType type, string key )
             {
-                ProjectSettingsJSONNode node{};
+                ProjectSettingsJSONDocument::Node node{};
                 node._type = type;
                 node._key  = std::move( key );
                 return node;
@@ -174,17 +174,17 @@ namespace sw::editor
     {
         _state.bindMeasured( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
         { return _listNode; } ),
-                             SW_DELEGATE_LAMBDA( ApplyDelegate, [this]( const vector<ProjectSettingsJSONNode>& listSnapshot )
+                             SW_DELEGATE_LAMBDA( ApplyDelegate, [this]( const vector<Node>& listSnapshot )
         {
             _listNode = listSnapshot;
             if ( _onUndoApplied.isBound() )
                 _onUndoApplied();
             return true;
         } ),
-                             SW_DELEGATE_LAMBDA( MeasureDelegate, []( const vector<ProjectSettingsJSONNode>& listSnapshot )
+                             SW_DELEGATE_LAMBDA( MeasureDelegate, []( const vector<Node>& listSnapshot )
         {
             uint64 bytes = 0;
-            for ( const ProjectSettingsJSONNode& node : listSnapshot )
+            for ( const Node& node : listSnapshot )
             {
                 bytes += node.getHeldBytes();
             }
@@ -210,7 +210,7 @@ namespace sw::editor
         if ( FileUtil::readTextFile( absolutePath, text ).has_value() == false )
         {
             _listNode.clear();
-            return unexpected( Error{ ErrorType::NotFound, "the settings file could not be read", absolutePath.str() } );
+            return unexpected( Error{ Error::Type::NotFound, "the settings file could not be read", absolutePath.str() } );
         }
         return openText( absolutePath, text );
     }
@@ -222,7 +222,7 @@ namespace sw::editor
         // 표 쪽은 적힌 키를 그대로 보이고 쓰는 편집기라 코드 이름으로 찾지 않는다. 린트 표의 키는 C++ 식별자라 대소문자만 다른 두 키(CallUno · callUno)가 따로 있다. keep-old-name
         JSONDocument document{ TextCase::Exact };
         if ( document.parse( text, absolutePath.str() ) == false ) // 틀린 자리(줄:열)는 parse 가 오류로 남긴다
-            return unexpected( Error{ ErrorType::InvalidArgument, "the settings file is not valid JSON", absolutePath.str() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the settings file is not valid JSON", absolutePath.str() } );
         _absolutePath     = absolutePath;
         _indent           = Internal::detectIndent( text );
         _bTrailingNewLine = StringUtil::endsWith( text, "\n" ) ? 1 : 0;
@@ -237,9 +237,9 @@ namespace sw::editor
         trailing.skipSpace();
         if ( bRecorded == false || trailing.isAtEnd() == false )
         {
-            for ( ProjectSettingsJSONNode& node : _listNode )
+            for ( Node& node : _listNode )
             {
-                node._source = ProjectSettingsJSONSpan{}; // 범위 없이 쓴다 — 아래에서 그 글이 원문과 같은지 본다
+                node._source = Node::Span{}; // 범위 없이 쓴다 — 아래에서 그 글이 원문과 같은지 본다
             }
         }
         const string writtenText = makeText();
@@ -315,8 +315,8 @@ namespace sw::editor
     {
         if ( isOpen() == false )
             return {};
-        string                         text;
-        const ProjectSettingsJSONSpan& root = _listNode[kRootNode]._source;
+        string            text;
+        const Node::Span& root = _listNode[kRootNode]._source;
         if ( root.isPresent() == false )
         {
             if ( appendSerializedText( kRootNode, {}, text ) == false )
@@ -386,7 +386,7 @@ namespace sw::editor
             return true;
         StringBuilder<constant::buffer::kMax512> detail;
         detail.appendFormat( "'%#' - %# keeps %#", text, path, getNode( node )._text );
-        return unexpected( Error{ ErrorType::InvalidArgument, "the text is not a number", detail.view() } );
+        return unexpected( Error{ Error::Type::InvalidArgument, "the text is not a number", detail.view() } );
     }
 
     optional<uint32> ProjectSettingsJSONDocument::addArrayItem( uint32 arrayNode )
@@ -500,9 +500,9 @@ namespace sw::editor
         if ( cursor.isAtEnd() )
             return false;
         // 아래 재귀는 노드 배열을 늘리지 않으므로 참조가 그대로다
-        ProjectSettingsJSONNode& value   = _listNode[node];
-        const bool               bObject = value._type == JSONType::Object;
-        value._source._valueBegin        = static_cast<uint32>( cursor.getPosition() );
+        Node&      value          = _listNode[node];
+        const bool bObject        = value._type == JSONType::Object;
+        value._source._valueBegin = static_cast<uint32>( cursor.getPosition() );
         if ( bObject || value._type == JSONType::Array )
         {
             if ( cursor.consume( bObject ? '{' : '[' ) == false )
@@ -516,9 +516,9 @@ namespace sw::editor
                         return false;
                     cursor.skipSpace();
                 }
-                ProjectSettingsJSONNode& child    = _listNode[value._listChild[index]];
-                const size_t             position = cursor.getPosition();
-                child._source._memberBegin        = static_cast<uint32>( position );
+                Node&        child         = _listNode[value._listChild[index]];
+                const size_t position      = cursor.getPosition();
+                child._source._memberBegin = static_cast<uint32>( position );
                 if ( bObject )
                 {
                     const size_t keyEnd = cursor.peek() == '"' ? Internal::skipString( text, position ) : string_view::npos;
@@ -560,10 +560,10 @@ namespace sw::editor
 
     bool ProjectSettingsJSONDocument::appendValueText( uint32 node, string_view lineIndent, string& inoutText ) const
     {
-        using Internal                       = ProjectSettingsJSONDocumentInternal;
-        const ProjectSettingsJSONNode& value = _listNode[node];
-        const ProjectSettingsJSONSpan& span  = value._source;
-        const string_view              text  = _sourceText;
+        using Internal          = ProjectSettingsJSONDocumentInternal;
+        const Node&       value = _listNode[node];
+        const Node::Span& span  = value._source;
+        const string_view text  = _sourceText;
         if ( span.isPresent() == false )
             return appendSerializedText( node, lineIndent, inoutText );
         if ( value._type != JSONType::Array && value._type != JSONType::Object )
@@ -579,7 +579,7 @@ namespace sw::editor
         uint32 cursor = span._valueBegin;
         for ( const uint32 child : value._listChild )
         {
-            const ProjectSettingsJSONSpan& childSpan = _listNode[child]._source;
+            const Node::Span& childSpan = _listNode[child]._source;
             inoutText.append( Internal::slice( text, cursor, childSpan._valueBegin ) );
             if ( appendValueText( child, Internal::getLineIndent( text, childSpan._memberBegin ), inoutText ) == false )
                 return false;
@@ -591,16 +591,16 @@ namespace sw::editor
 
     bool ProjectSettingsJSONDocument::appendChangedContainerText( uint32 node, string& inoutText ) const
     {
-        using Internal                       = ProjectSettingsJSONDocumentInternal;
-        const ProjectSettingsJSONNode& value = _listNode[node];
-        const ProjectSettingsJSONSpan& span  = value._source;
-        const string_view              text  = _sourceText;
+        using Internal          = ProjectSettingsJSONDocumentInternal;
+        const Node&       value = _listNode[node];
+        const Node::Span& span  = value._source;
+        const string_view text  = _sourceText;
         if ( value._listChildAtOpen.empty() )
             return appendSerializedText( node, Internal::getLineIndent( text, span._valueBegin ), inoutText ); // 원문에 본뜰 구분자가 없다
-        const ProjectSettingsJSONSpan& first = _listNode[value._listChildAtOpen.front()]._source;
-        const ProjectSettingsJSONSpan& last  = _listNode[value._listChildAtOpen.back()]._source;
-        const string_view              lead  = Internal::slice( text, span._valueBegin + 1, first._memberBegin );
-        const string_view              trail = Internal::slice( text, last._valueEnd, span._valueEnd - 1 );
+        const Node::Span& first = _listNode[value._listChildAtOpen.front()]._source;
+        const Node::Span& last  = _listNode[value._listChildAtOpen.back()]._source;
+        const string_view lead  = Internal::slice( text, span._valueBegin + 1, first._memberBegin );
+        const string_view trail = Internal::slice( text, last._valueEnd, span._valueEnd - 1 );
         // 원소 사이 구분자는 원문의 첫 구분자다. 원소가 하나뿐이었으면 쉼표 뒤에 여는 괄호 뒤의 공백을 쓴다(`[\n    "a"\n  ]` → `,\n    `)
         StringBuilder<constant::buffer::kMax64> separatorBuilder;
         if ( value._listChildAtOpen.size() > 1 )
@@ -615,7 +615,7 @@ namespace sw::editor
         for ( size_t index = 0; index < value._listChild.size(); ++index )
         {
             inoutText.append( index == 0 ? lead : string_view( separator ) );
-            const ProjectSettingsJSONNode& child = _listNode[value._listChild[index]];
+            const Node& child = _listNode[value._listChild[index]];
             if ( bObject && child._source.isPresent() )
             {
                 inoutText.append( Internal::slice( text, child._source._memberBegin, child._source._valueBegin ) );
@@ -653,8 +653,8 @@ namespace sw::editor
 
     uint32 ProjectSettingsJSONDocument::appendEmptyLike( uint32 sampleNode, string_view key )
     {
-        const ProjectSettingsJSONNode sample = _listNode[sampleNode]; // 복사 — 아래 push_back 이 배열을 옮긴다
-        const uint32                  node   = static_cast<uint32>( _listNode.size() );
+        const Node   sample = _listNode[sampleNode]; // 복사 — 아래 push_back 이 배열을 옮긴다
+        const uint32 node   = static_cast<uint32>( _listNode.size() );
         _listNode.push_back( ProjectSettingsJSONDocumentInternal::makeAdded( sample._type, string( key ) ) );
         switch ( sample._type )
         {

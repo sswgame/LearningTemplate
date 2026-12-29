@@ -17,18 +17,6 @@
 
 namespace sw
 {
-    /** @brief 동작 호출 하나의 추적 줄입니다. 이름은 베껴 둔다(모듈을 내려도 남는다). */
-    struct ActionTraceEntry
-    {
-        static constexpr uint32 kNameCapacity = 48;
-
-        fixed_string<kNameCapacity> _name{};        ///< 동작 이름(넘치면 UTF-8 글자 경계에서 자르고 표지를 붙인다)
-        uint64                      _sequence{ 0 }; ///< 켠 뒤 몇 번째 호출인지
-        ActionResult                _result{ ActionResult::Succeeded };
-        uint8                       _bJustStarted{ SW_FALSE }; ///< 실행기가 이번에 시작한 호출
-        uint8                       _bAborted{ SW_FALSE };     ///< 중단으로 불린 호출
-    };
-
     /**
      * @class ActionTraceSubsystem
      * @brief 동작 호출의 고정 용량 추적입니다. 켜짐은 테스트 전역 변수 `gv_actionTrace` 이고(`action.trace on|off`), 자동화 단계가 시작 값으로 되돌린다.
@@ -38,6 +26,18 @@ namespace sw
     class SW_DEV_ENGINE_API ActionTraceSubsystem final : public Subsystem
     {
     public:
+        /** @brief 동작 호출 하나의 추적 줄입니다. 이름은 베껴 둔다(모듈을 내려도 남는다). */
+        struct Entry
+        {
+            static constexpr uint32 kNameCapacity = 48;
+
+            fixed_string<kNameCapacity> _name{};        ///< 동작 이름(넘치면 UTF-8 글자 경계에서 자르고 표지를 붙인다)
+            uint64                      _sequence{ 0 }; ///< 켠 뒤 몇 번째 호출인지
+            ActionResult                _result{ ActionResult::Succeeded };
+            uint8                       _bJustStarted{ SW_FALSE }; ///< 실행기가 이번에 시작한 호출
+            uint8                       _bAborted{ SW_FALSE };     ///< 중단으로 불린 호출
+        };
+
         static constexpr uint32                   kCapacity        = 64;
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 진단 추적
         SW_SUBSYSTEM_NAME( "ActionTraceSubsystem", MemoryTag::EngineMisc );
@@ -50,7 +50,7 @@ namespace sw
         void setEnabled( bool bEnabled );
         bool isEnabled() const;
         /** @brief 최근 호출(오래된 것부터)을 @p outListEntry 에 채웁니다(먼저 비운다). */
-        void collect( vector<ActionTraceEntry>& outListEntry ) const;
+        void collect( vector<Entry>& outListEntry ) const;
         /** @brief 기록을 비웁니다(켜고 끄기는 그대로). */
         void clear();
         /** @brief 엔진 창구(`IActionCallListener`)로 이 추적을 봅니다. 등록이 이것을 그 칸에 건다. */
@@ -81,10 +81,10 @@ namespace sw
         };
 
     private:
-        mutable mutex                                      _mutex;
-        RingBuffer<ActionTraceEntry, kCapacity> _listEntry SW_GUARDED_BY( _mutex );
-        uint64 _recordedCount                              SW_GUARDED_BY( _mutex ); ///< 비운 뒤 적은 호출 수(줄의 `_sequence`)
-        ActionCallListener                                 _actionCallListener;
+        mutable mutex                           _mutex;
+        RingBuffer<Entry, kCapacity> _listEntry SW_GUARDED_BY( _mutex );
+        uint64 _recordedCount                   SW_GUARDED_BY( _mutex ); ///< 비운 뒤 적은 호출 수(줄의 `_sequence`)
+        ActionCallListener                      _actionCallListener;
 
         SW_SUBSYSTEM_SLOT( ActionTraceSubsystem, Required, HostOnly );
     };

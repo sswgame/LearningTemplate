@@ -46,7 +46,7 @@ namespace
     struct PackDependencyTestUtil
     {
         /** @brief 메모리의 글 에셋입니다. 글이 없는 파일(텍스처 · 메시)은 목록에만 있다. */
-        class MemorySource final : public IPackDependencySource
+        class MemorySource final : public PackDependencySet::Graph::ISource
         {
         public:
             unordered_map<string, string>         _mapText;
@@ -76,10 +76,10 @@ namespace
         static bool loadRepositoryProperties( AssetReferenceFields& outParams ) { return outParams.load( ProcessRoots::get()._project ); }
 
         /** @brief 그래프를 세워 전체를 고릅니다(미루는 뿌리 없음). @p catalogKeys 를 주지 않으면 키 칸 표가 비어 손 형식 칸만 본다. */
-        static bool collect( const AssetReferenceFields& params, const PackCookRules& rules, const PackDependencyFiles& files, const MemorySource& source, PackDependencySet& outResult,
+        static bool collect( const AssetReferenceFields& params, const PackCookRules& rules, const PackDependencySet::Graph::Files& files, const MemorySource& source, PackDependencySet& outResult,
                              const DataCatalogReferenceRules& catalogKeys = DataCatalogReferenceRules{} )
         {
-            PackDependencyGraph graph( params, catalogKeys, rules, files, source );
+            PackDependencySet::Graph graph( params, catalogKeys, rules, files, source );
             return PackDependencySet::collect( graph, {}, outResult );
         }
 
@@ -95,7 +95,7 @@ namespace
         }
 
         /** @brief 글 에셋 하나를 담을 수 있는 파일로 더합니다. */
-        static void addText( PackDependencyFiles& inoutFiles, MemorySource& inoutSource, const string& assetID, string text )
+        static void addText( PackDependencySet::Graph::Files& inoutFiles, MemorySource& inoutSource, const string& assetID, string text )
         {
             inoutFiles._uniquePackable.insert( assetID );
             inoutFiles._uniqueExisting.insert( assetID );
@@ -103,7 +103,7 @@ namespace
         }
 
         /** @brief 글이 없는 파일 하나를 담을 수 있는 파일로 더합니다. */
-        static void addBinary( PackDependencyFiles& inoutFiles, const string& assetID )
+        static void addBinary( PackDependencySet::Graph::Files& inoutFiles, const string& assetID )
         {
             inoutFiles._uniquePackable.insert( assetID );
             inoutFiles._uniqueExisting.insert( assetID );
@@ -116,7 +116,7 @@ namespace
          * @brief 게임 `game/x` 하나와 그 설정(필수 데이터 @p requiredData 줄), 두 팩 매니페스트를 둡니다.
          * @details 게임 매니페스트는 설정 하나와 의존 `common` 을, 공용 매니페스트는 아이템(`common/definitions/catalogs/common.items.xml`)과 외형 폴더(`definitions/appearance`)를 적는다. 아이템 파일은 테스트가 둔다.
          */
-        static void addGame( PackDependencyFiles& inoutFiles, MemorySource& inoutSource, string_view requiredData )
+        static void addGame( PackDependencySet::Graph::Files& inoutFiles, MemorySource& inoutSource, string_view requiredData )
         {
             inoutFiles._listGameDomain.push_back( "game/x" );
             StringBuilder<constant::buffer::kMax512> text;
@@ -135,7 +135,7 @@ namespace
         static constexpr const utf8* kOtherSettingsGUID = "000000000000000000000000000000a2";
 
         /** @brief 둘째 게임 `game/y` 와 그 설정(시작 맵 `game/y/maps/b.scene.xml`), 게임 매니페스트를 둡니다. 게임 팩에 매니페스트가 없으면 고르기가 오류로 멈춘다. */
-        static void addOtherGame( PackDependencyFiles& inoutFiles, MemorySource& inoutSource )
+        static void addOtherGame( PackDependencySet::Graph::Files& inoutFiles, MemorySource& inoutSource )
         {
             inoutFiles._listGameDomain.push_back( "game/y" );
             addText( inoutFiles, inoutSource, "game/y/data/gamesettings.xml", "<GameSettings startMap=\"game/y/maps/b.scene.xml\" />" );
@@ -176,7 +176,7 @@ namespace
         }
 
         /** @brief 쓰는 프리셋 Farmer(외형 body_farmer → 부모 body_base) · 안 쓰는 Knight 를 둡니다. @p requiredData 는 게임 설정의 줄입니다. */
-        static void addCatalogs( PackDependencyFiles& inoutFiles, Util::MemorySource& inoutSource, string_view requiredData, const utf8* pExtraMapText )
+        static void addCatalogs( PackDependencySet::Graph::Files& inoutFiles, Util::MemorySource& inoutSource, string_view requiredData, const utf8* pExtraMapText )
         {
             Util::addGame( inoutFiles, inoutSource, requiredData );
             Util::addText( inoutFiles, inoutSource, "game/x/maps/a.scene.xml", pExtraMapText );
@@ -201,7 +201,7 @@ SW_TEST_CASE( PackReachabilityTest, FollowsReferencesFromTheRoots )
 {
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
-    PackDependencyFiles     files;
+    PackDependencySet::Graph::Files files;
     Util::MemorySource source;
     Util::addGame( files, source, "" );
     Util::addText( files, source, "game/x/maps/a.scene.xml", R"(<Scene><Entity mesh="common/models/a.mesh" material="common/materials/a.material"/></Scene>)" );
@@ -235,13 +235,13 @@ SW_TEST_CASE( PackReachabilityTest, OneGraphServesManySelectionsWithOneRead )
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
     const PackCookRules rules = EntryUtil::makeRules();
-    PackDependencyFiles      files;
+    PackDependencySet::Graph::Files files;
     Util::MemorySource  source;
     EntryUtil::addCatalogs( files, source, "", R"(<Scene><Item _base="common/definitions/appearance/appearance.itemvisuals.xml#body_farmer"/></Scene>)" );
     Util::addText( files, source, "game/x/maps/b.scene.xml",
                    R"(<Scene><Item _base="common/definitions/appearance/appearance.itemvisuals.xml#body_knight"/></Scene>)" );
     const DataCatalogReferenceRules catalogKeys;
-    PackDependencyGraph                  graph( params, catalogKeys, rules, files, source );
+    PackDependencySet::Graph         graph( params, catalogKeys, rules, files, source );
     PackDependencySet                all;
     PackDependencySet                sceneA;
     PackDependencySet                sceneB;
@@ -293,7 +293,7 @@ SW_TEST_CASE( PackReachabilityTest, CatalogKeysNameEntriesByType )
     items._entryElement     = "Item";
     items._idAttribute      = "id";
     items._catalogKeyTag    = "ItemDef";
-    PackDependencyFiles     files;
+    PackDependencySet::Graph::Files files;
     Util::MemorySource source;
     Util::addGame( files, source, "" ); // 필수 데이터는 카탈로그를 통째로 담으므로, 항목 하나만 부르는 `#id` 참조로 연다(없는 id 라 아무 항목도 부르지 않는다)
     Util::addText( files, source, "game/x/maps/a.scene.xml",
@@ -320,7 +320,7 @@ SW_TEST_CASE( PackReachabilityTest, MissingReferenceStopsTheCook )
 {
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
-    PackDependencyFiles     files;
+    PackDependencySet::Graph::Files files;
     Util::MemorySource source;
     Util::addGame( files, source, "" );
     Util::addText( files, source, "game/x/maps/a.scene.xml", R"(<Scene><Entity mesh="common/models/gone.mesh"/></Scene>)" );
@@ -338,7 +338,7 @@ SW_TEST_CASE( PackReachabilityTest, RedirectTablesAreRootsAndNotFollowed )
 {
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
-    PackDependencyFiles     files;
+    PackDependencySet::Graph::Files files;
     Util::MemorySource source;
     Util::addGame( files, source, "" );
     Util::addText( files, source, "game/x/maps/a.scene.xml", "<Scene/>" );
@@ -359,7 +359,7 @@ SW_TEST_CASE( PackReachabilityTest, ExcludedSourceIsNotMissing )
 {
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
-    PackDependencyFiles     files;
+    PackDependencySet::Graph::Files files;
     Util::MemorySource source;
     Util::addGame( files, source, "" );
     Util::addText( files, source, "game/x/maps/a.scene.xml", R"(<Scene><Entity material="game/x/materials/a.material"/></Scene>)" );
@@ -377,7 +377,7 @@ SW_TEST_CASE( PackReachabilityTest, AlwaysCookRulesAreRoots )
 {
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
-    PackDependencyFiles     files;
+    PackDependencySet::Graph::Files files;
     Util::MemorySource source;
     Util::addText( files, source, "engine/data/defaults.xml", R"(<Defaults><Item material="common/materials/default.material"/></Defaults>)" );
     Util::addText( files, source, "common/materials/default.material", R"(<MaterialDef/>)" );
@@ -401,7 +401,7 @@ SW_TEST_CASE( PackReachabilityTest, RequiredDataAddsTheNamedTypeOnly )
 {
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
-    PackDependencyFiles     files;
+    PackDependencySet::Graph::Files files;
     Util::MemorySource source;
     Util::addGame( files, source, R"(<RequiredData type="appearance" pack="common"/>)" );
     Util::addText( files, source, "game/x/maps/a.scene.xml", "<Scene/>" );
@@ -425,7 +425,7 @@ SW_TEST_CASE( PackReachabilityTest, ListedPacksAddTheirLinesAndAutomationOnlyPac
     SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
     for ( const bool bIncludeAutomation : { false, true } )
     {
-        PackDependencyFiles     files;
+        PackDependencySet::Graph::Files files;
         Util::MemorySource source;
         files._listGameDomain.push_back( "game/x" );
         files._bIncludeAutomation = bIncludeAutomation;
@@ -466,7 +466,7 @@ SW_TEST_CASE( PackReachabilityTest, DLCDoesNotChangeTheBaseGame )
     SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
     const auto validate = [&params]( const utf8* pSceneText, const utf8* pDLCText, PackDependencySet& outReach, PackDependencySet& outBase )
     {
-        PackDependencyFiles files;
+        PackDependencySet::Graph::Files files;
         Util::MemorySource  source;
         Util::addGame( files, source, "" );
         files._listDomain = { "common", "game/x", "dlc/winter" };
@@ -478,7 +478,7 @@ SW_TEST_CASE( PackReachabilityTest, DLCDoesNotChangeTheBaseGame )
         Util::addBinary( files, "common/models/extra.mesh" );
         const PackCookRules             rules = Util::makeRules();
         const DataCatalogReferenceRules catalogKeys;
-        PackDependencyGraph             graph( params, catalogKeys, rules, files, source );
+        PackDependencySet::Graph        graph( params, catalogKeys, rules, files, source );
         return graph.hasDLC() && PackDependencySet::collect( graph, {}, outReach ) && PackDependencySet::validateBaseGame( graph, outReach, outBase );
     };
     const utf8* const pBaseScene = R"(<Scene><Entity mesh="common/models/shared.mesh"/></Scene>)";
@@ -505,13 +505,13 @@ SW_TEST_CASE( PackReachabilityTest, DLCDoesNotChangeTheBaseGame )
  */
 SW_TEST_CASE( PackReachabilityTest, DLCFilesFollowTheGameRulesOfTheSameRelativePath )
 {
-    SW_EXPECT_EQUAL( string( "game/maps/ice/cave.scene.xml" ), PackDependencyGraph::makeRuleMatchID( "dlc/winter/maps/ice/cave.scene.xml" ) );
-    SW_EXPECT_EQUAL( string( "game/maps/hub/a.scene.xml" ), PackDependencyGraph::makeRuleMatchID( "game/maps/hub/a.scene.xml" ) );
-    SW_EXPECT_EQUAL( string( "dev/dlc/winter/maps/a.scene.xml" ), PackDependencyGraph::makeRuleMatchID( "dev/dlc/winter/maps/a.scene.xml" ) ); // 개발 전용 팩은 파는 팩이 아니다
+    SW_EXPECT_EQUAL( string( "game/maps/ice/cave.scene.xml" ), PackDependencySet::Graph::makeRuleMatchID( "dlc/winter/maps/ice/cave.scene.xml" ) );
+    SW_EXPECT_EQUAL( string( "game/maps/hub/a.scene.xml" ), PackDependencySet::Graph::makeRuleMatchID( "game/maps/hub/a.scene.xml" ) );
+    SW_EXPECT_EQUAL( string( "dev/dlc/winter/maps/a.scene.xml" ), PackDependencySet::Graph::makeRuleMatchID( "dev/dlc/winter/maps/a.scene.xml" ) ); // 개발 전용 팩은 파는 팩이 아니다
 
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
-    PackDependencyFiles files;
+    PackDependencySet::Graph::Files files;
     Util::MemorySource  source;
     Util::addGame( files, source, "" );
     files._listDomain = { "common", "game/x", "dlc/winter" };
@@ -527,7 +527,7 @@ SW_TEST_CASE( PackReachabilityTest, DLCFilesFollowTheGameRulesOfTheSameRelativeP
     gameMaps._name               = "GameMaps";
     gameMaps._listPattern.push_back( "game/maps/**" );
     const DataCatalogReferenceRules catalogKeys;
-    PackDependencyGraph             graph( params, catalogKeys, rules, files, source );
+    PackDependencySet::Graph        graph( params, catalogKeys, rules, files, source );
     PackDependencySet               reach;
     PackDependencySet               base;
     SW_REQUIRE_TRUE( PackDependencySet::collect( graph, {}, reach ) );
@@ -546,7 +546,7 @@ SW_TEST_CASE( PackReachabilityTest, DLCUsesOnlyReleasedBaseAssets )
 {
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
-    PackDependencyFiles files;
+    PackDependencySet::Graph::Files files;
     Util::MemorySource  source;
     Util::addGame( files, source, "" );
     files._listDomain = { "common", "game/x", "dlc/winter" };
@@ -558,7 +558,7 @@ SW_TEST_CASE( PackReachabilityTest, DLCUsesOnlyReleasedBaseAssets )
     Util::addBinary( files, "common/models/extra.mesh" ); // 출시 뒤에 본편이 더했고 DLC 는 쓰지 않는다
     const PackCookRules             rules = Util::makeRules();
     const DataCatalogReferenceRules catalogKeys;
-    PackDependencyGraph             graph( params, catalogKeys, rules, files, source );
+    PackDependencySet::Graph        graph( params, catalogKeys, rules, files, source );
     PackDependencySet               reach;
     SW_REQUIRE_TRUE( PackDependencySet::collect( graph, {}, reach ) );
 
@@ -576,7 +576,7 @@ SW_TEST_CASE( PackReachabilityTest, UnknownRequiredDataTypeIsAnError )
 {
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
-    PackDependencyFiles     files;
+    PackDependencySet::Graph::Files files;
     Util::MemorySource source;
     Util::addGame( files, source, R"(<RequiredData type="quests" pack="common"/>)" );
     Util::addText( files, source, "game/x/maps/a.scene.xml", "<Scene/>" );
@@ -591,7 +591,7 @@ SW_TEST_CASE( PackReachabilityTest, UnfollowedPropertiesAreNotFollowed )
 {
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
-    PackDependencyFiles     files;
+    PackDependencySet::Graph::Files files;
     Util::MemorySource source;
     Util::addGame( files, source, "" );
     Util::addText( files, source, "game/x/maps/a.scene.xml", "<Scene/>" );
@@ -622,7 +622,7 @@ SW_TEST_CASE( PackReachabilityTest, CodeRootsAreRoots )
 
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
-    PackDependencyFiles     files;
+    PackDependencySet::Graph::Files files;
     Util::MemorySource source;
     Util::addText( files, source, "engine/data/defaults.xml", R"(<Defaults _defaultMaterial="engine/materials/default.material"/>)" );
     Util::addText( files, source, "engine/materials/default.material", "<MaterialDef/>" );
@@ -647,7 +647,7 @@ SW_TEST_CASE( PackReachabilityTest, DeclarationTablesOfEveryDomainAreRoots )
 {
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
-    PackDependencyFiles     files;
+    PackDependencySet::Graph::Files files;
     Util::MemorySource source;
     files._listDomain = { "engine", "common", "game/x" };
     Util::addText( files, source, "engine/engine.pack.xml", R"(<ContentPack><Data asset="000000000000000000000000000000e1"/></ContentPack>)" );
@@ -689,7 +689,7 @@ SW_TEST_CASE( PackReachabilityTest, DeclarationTablesOfEveryDomainAreRoots )
  */
 SW_TEST_CASE( PackReachabilityTest, EngineConfigRenderPipelinesAreRoots )
 {
-    PackDependencyFiles configFiles;
+    PackDependencySet::Graph::Files configFiles;
     SW_REQUIRE_TRUE( configFiles.collectConfigRoots() );
     vector<ShippedRenderLayer> listLayer;
     SW_REQUIRE_TRUE( ShippedRenderLayer::collect( listLayer ) );
@@ -704,7 +704,7 @@ SW_TEST_CASE( PackReachabilityTest, EngineConfigRenderPipelinesAreRoots )
 
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
-    PackDependencyFiles     files;
+    PackDependencySet::Graph::Files files;
     Util::MemorySource source;
     files._listConfigRoot = configFiles._listConfigRoot;
     for ( const string& pipeline : files._listConfigRoot )
@@ -728,7 +728,7 @@ SW_TEST_CASE( PackReachabilityTest, AutomationRulesNeedTheAutomationRuntime )
 {
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
-    PackDependencyFiles     files;
+    PackDependencySet::Graph::Files files;
     Util::MemorySource source;
     Util::addText( files, source, "game/x/automation/a.scenario.xml", R"(<Scenario><Load path="game/x/maps/test.scene.xml"/></Scenario>)" );
     Util::addText( files, source, "game/x/maps/test.scene.xml", "<Scene/>" );
@@ -757,7 +757,7 @@ SW_TEST_CASE( PackReachabilityTest, AlwaysCookExcludePatternSkipsEditorScenarios
 {
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
-    PackDependencyFiles     files;
+    PackDependencySet::Graph::Files files;
     Util::MemorySource source;
     Util::addText( files, source, "game/x/automation/a.scenario.xml", "<Scenario/>" );
     Util::addText( files, source, "game/x/automation/editor/b.scenario.xml", R"(<Scenario><Scratch from="raw/editor/textures" as="scratch/b"/></Scenario>)" );
@@ -785,7 +785,7 @@ SW_TEST_CASE( PackReachabilityTest, RequiredDataCatalogIsWhole )
 {
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
-    PackDependencyFiles     files;
+    PackDependencySet::Graph::Files files;
     Util::MemorySource source;
     EntryUtil::addCatalogs( files, source, R"(<RequiredData type="appearance" pack="common"/>)", R"(<Scene><Component _presetID="Farmer"/></Scene>)" );
 
@@ -802,7 +802,7 @@ SW_TEST_CASE( PackReachabilityTest, EntryCatalogReachedByFolderIsWhole )
 {
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
-    PackDependencyFiles     files;
+    PackDependencySet::Graph::Files files;
     Util::MemorySource source;
     EntryUtil::addCatalogs( files, source, "", R"(<Scene><Editor appearance="common/definitions/appearance"/></Scene>)" );
 
@@ -817,7 +817,7 @@ SW_TEST_CASE( PackReachabilityTest, EntryCatalogFileHashIDNamesOneEntry )
 {
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
-    PackDependencyFiles     files;
+    PackDependencySet::Graph::Files files;
     Util::MemorySource source;
     EntryUtil::addCatalogs( files, source, "", R"(<Scene><Item _base="common/definitions/appearance/appearance.itemvisuals.xml#body_knight"/></Scene>)" );
 
@@ -837,12 +837,12 @@ SW_TEST_CASE( PackReachabilityTest, StagedOutputsFollowTheirSource )
     reach._uniqueIncluded.insert( "game/x/maps/used.scene.xml" );
     reach._uniqueReferencedExcluded.insert( "engine/shaders/post.hlsl" );
 
-    vector<PackDomainSources> listSource;
-    PackDomainSources&        gameSources = listSource.emplace_back();
+    vector<PackStagedSelection::DomainSources> listSource;
+    PackStagedSelection::DomainSources&        gameSources = listSource.emplace_back();
     gameSources._domain                   = "game/x";
     gameSources._listExistingID.push_back( "game/x/maps/used.scene.xml" );
     gameSources._listExistingID.push_back( "game/x/maps/unused.scene.xml" );
-    PackDomainSources& engineSources = listSource.emplace_back();
+    PackStagedSelection::DomainSources& engineSources = listSource.emplace_back();
     engineSources._domain            = "engine";
     engineSources._listExistingID.push_back( "engine/shaders/post.hlsl" );
     engineSources._listExistingID.push_back( "engine/shaders/post/post_bloom.hlsl" );
@@ -951,7 +951,7 @@ SW_TEST_CASE( PackReachabilityTest, OverriddenEngineRuleStillAppliesToOtherPacks
 {
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
-    PackDependencyFiles     files;
+    PackDependencySet::Graph::Files files;
     Util::MemorySource source;
     Util::addGame( files, source, "" );
     Util::addText( files, source, "game/x/maps/a.scene.xml", "<Scene/>" );
@@ -983,7 +983,7 @@ SW_TEST_CASE( PackReachabilityTest, GameCookRulesDoNotLeakIntoOtherGames )
 {
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
-    PackDependencyFiles     files;
+    PackDependencySet::Graph::Files files;
     Util::MemorySource source;
     Util::addGame( files, source, "" );
     Util::addText( files, source, "game/x/maps/a.scene.xml", "<Scene/>" );
@@ -1013,7 +1013,7 @@ SW_TEST_CASE( PackReachabilityTest, GameRulesKeepUnreachedMaterialsOut )
 {
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
-    PackDependencyFiles     files;
+    PackDependencySet::Graph::Files files;
     Util::MemorySource source;
     Util::addGame( files, source, "" );
     Util::addText( files, source, "game/x/maps/a.scene.xml", "<Scene/>" );
@@ -1051,7 +1051,7 @@ SW_TEST_CASE( PackReachabilityTest, ExcludedRedirectTableIsACookError )
 {
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
-    PackDependencyFiles     files;
+    PackDependencySet::Graph::Files files;
     Util::MemorySource source;
     Util::addGame( files, source, "" );
     Util::addText( files, source, "game/x/maps/a.scene.xml", "<Scene/>" );
@@ -1070,7 +1070,7 @@ SW_TEST_CASE( PackReachabilityTest, AssetLayerFilesAreRoots )
 {
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
-    PackDependencyFiles     files;
+    PackDependencySet::Graph::Files files;
     Util::MemorySource source;
     Util::addGame( files, source, "" );
     Util::addText( files, source, "game/x/maps/a.scene.xml", "<Scene/>" );
@@ -1115,7 +1115,7 @@ SW_TEST_CASE( CookBenchTest, DependencySelectionCost, ._pTags = "bench", ._pDisa
     SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
     for ( const uint32 mapCount : { 100u, 1000u, 10000u } )
     {
-        PackDependencyFiles files;
+        PackDependencySet::Graph::Files files;
         Util::MemorySource  source;
         Util::addGame( files, source, "" );
         Util::addText( files, source, "game/x/maps/a.scene.xml", "<Scene/>" ); // 게임 설정의 시작 맵

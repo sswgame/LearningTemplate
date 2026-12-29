@@ -31,20 +31,6 @@ namespace sw
     using TestReportType = const utf8* TestReportTypes::*;
 
     /**
-     * @struct TestReportItem
-     * @brief 항목 하나의 공통 칸입니다. 글은 빌려 쓴다(행 감시는 고정 배열을 그대로 넘긴다 — 할당하지 않는다).
-     */
-    struct TestReportItem
-    {
-        string_view           _name{};
-        string_view           _result{};      ///< 종류의 결과 이름(Passed · Failed · Skipped · TimedOut …)
-        string_view           _failureType{}; ///< 실패 종류 이름(통과 · 건너뜀이면 빈 글)
-        string_view           _reason{};      ///< 건너뛴 까닭 · 실패 한 줄(없으면 빈 글)
-        uint64                _milliseconds{ 0 };
-        const vector<string>* _pListFailure{ nullptr }; ///< 실패 글(없으면 `[]`)
-    };
-
-    /**
      * @class TestReportWriter
      * @brief 보고 하나를 @p writer 에 씁니다. 차례는 생성(머리 · `run` 열기) → `run` 칸 → `beginItems` → (`beginItem` → 덧붙임 칸 → `endItem`)* → `finish` 다.
      * @details `run` 칸과 덧붙임 칸은 부르는 쪽이 `getWriter()` 로 바로 쓴다(키는 `AutomationReportKey`).
@@ -52,6 +38,20 @@ namespace sw
     class SW_API TestReportWriter
     {
     public:
+        /**
+         * @struct Item
+         * @brief 항목 하나의 공통 칸입니다. 글은 빌려 쓴다(행 감시는 고정 배열을 그대로 넘긴다 — 할당하지 않는다).
+         */
+        struct Item
+        {
+            string_view           _name{};
+            string_view           _result{};      ///< 종류의 결과 이름(Passed · Failed · Skipped · TimedOut …)
+            string_view           _failureType{}; ///< 실패 종류 이름(통과 · 건너뜀이면 빈 글)
+            string_view           _reason{};      ///< 건너뛴 까닭 · 실패 한 줄(없으면 빈 글)
+            uint64                _milliseconds{ 0 };
+            const vector<string>* _pListFailure{ nullptr }; ///< 실패 글(없으면 `[]`)
+        };
+
         /** @brief 보고 형식의 판입니다. 저장소 규칙대로 0 에 두고 칸을 바로 바꾼다 — 읽는 도구는 `type` · `items` 가 없는 옛 보고를 "다시 돌려라" 로 알린다. */
         static constexpr uint32 kReportSchemaVersion = 0;
 
@@ -66,7 +66,7 @@ namespace sw
         /** @brief `run` 을 닫고 `items` 배열을 엽니다. */
         void beginItems();
         /** @brief 항목 하나를 열고 공통 칸을 씁니다. 덧붙임 칸을 쓴 뒤 `endItem` 으로 닫는다. */
-        void beginItem( const TestReportItem& item );
+        void beginItem( const Item& item );
         void endItem();
         /** @brief `items` 와 뿌리를 닫습니다. */
         void finish();

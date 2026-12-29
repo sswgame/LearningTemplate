@@ -43,7 +43,7 @@ namespace sw::editor
             }
 
             template <typename TBuilder>
-            static void appendSearch( TBuilder& text, const ContentBrowserSavedSearch& search )
+            static void appendSearch( TBuilder& text, const ContentBrowserCollectionStore::SavedSearch& search )
             {
                 text.appendFormat( "search\t%#\t%#\t%#\n", sanitize( search._name ), sanitize( search._typeFilterLabel ), sanitize( search._searchText ) );
             }
@@ -105,14 +105,14 @@ namespace sw::editor
         ( bShared ? _listSharedChanged : _listLocalChanged ).insert( std::move( key ) );
     }
 
-    bool ContentBrowserCollectionStore::saveSearch( const ContentBrowserSavedSearch& search )
+    bool ContentBrowserCollectionStore::saveSearch( const SavedSearch& search )
     {
         if ( search._name.empty() )
             return false;
-        ContentBrowserSavedSearch clean = search;
-        clean._name                     = ContentBrowserCollectionStoreInternal::sanitize( search._name );
+        SavedSearch clean = search;
+        clean._name       = ContentBrowserCollectionStoreInternal::sanitize( search._name );
         markChanged( ContentBrowserCollectionStoreInternal::kSearchType, clean._name, clean._bShared );
-        for ( ContentBrowserSavedSearch& existing : _listSavedSearch )
+        for ( SavedSearch& existing : _listSavedSearch )
         {
             if ( existing._name == clean._name && existing._bShared == clean._bShared )
             {
@@ -128,7 +128,7 @@ namespace sw::editor
     {
         const string cleanName  = ContentBrowserCollectionStoreInternal::sanitize( name );
         const size_t sizeBefore = _listSavedSearch.size();
-        VectorUtil::removeIf( _listSavedSearch, [&cleanName, bShared]( const ContentBrowserSavedSearch& search )
+        VectorUtil::removeIf( _listSavedSearch, [&cleanName, bShared]( const SavedSearch& search )
         { return search._name == cleanName && search._bShared == bShared; } );
         if ( _listSavedSearch.size() == sizeBefore )
             return false;
@@ -196,7 +196,7 @@ namespace sw::editor
     {
         using Internal = ContentBrowserCollectionStoreInternal;
         StringBuilder<constant::buffer::kMax4096> text;
-        for ( const ContentBrowserSavedSearch& search : _listSavedSearch )
+        for ( const SavedSearch& search : _listSavedSearch )
         {
             if ( search._bShared == bShared )
                 Internal::appendSearch( text, search );
@@ -216,7 +216,7 @@ namespace sw::editor
         const string_view                         name = key.substr( 1 );
         if ( key.front() == Internal::kSearchType )
         {
-            for ( const ContentBrowserSavedSearch& search : _listSavedSearch )
+            for ( const SavedSearch& search : _listSavedSearch )
             {
                 if ( search._name == name && search._bShared == bShared )
                     Internal::appendSearch( text, search );
@@ -235,7 +235,7 @@ namespace sw::editor
         if ( key.front() == ContentBrowserCollectionStoreInternal::kSearchType )
         {
             (void)removeSearch( name, bShared );
-            for ( const ContentBrowserSavedSearch& search : source._listSavedSearch )
+            for ( const SavedSearch& search : source._listSavedSearch )
             {
                 if ( search._name == name && search._bShared == bShared )
                     _listSavedSearch.push_back( search );
@@ -249,7 +249,7 @@ namespace sw::editor
 
     bool ContentBrowserCollectionStore::fromText( string_view text, bool bShared )
     {
-        VectorUtil::removeIf( _listSavedSearch, [bShared]( const ContentBrowserSavedSearch& search )
+        VectorUtil::removeIf( _listSavedSearch, [bShared]( const SavedSearch& search )
         { return search._bShared == bShared; } );
         VectorUtil::removeIf( _listCollection, [bShared]( const ContentBrowserCollection& collection )
         { return collection.isShared() == bShared; } );
@@ -266,7 +266,7 @@ namespace sw::editor
             const bool bCollectionLine = listColumn.size() == 3 && listColumn[0] == "collection" && listColumn[1].empty() == false;
             if ( bSearchLine )
             {
-                (void)saveSearch( ContentBrowserSavedSearch{ string( listColumn[1] ), string( listColumn[2] ), string( listColumn[3] ), bShared } );
+                (void)saveSearch( SavedSearch{ string( listColumn[1] ), string( listColumn[2] ), string( listColumn[3] ), bShared } );
                 continue;
             }
             if ( bCollectionLine )

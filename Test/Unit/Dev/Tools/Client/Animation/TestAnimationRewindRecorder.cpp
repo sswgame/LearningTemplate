@@ -17,7 +17,7 @@ namespace sw
     {
         static void setEnabled( AnimationRewindRecorder& self, bool bEnabled ) { self.setEnabled( bEnabled ); }
         static void setWindowSeconds( AnimationRewindRecorder& self, Duration seconds ) { self.setWindowSeconds( seconds ); }
-        static void encodePose( const Pose& pose, AnimationRewindFrame& outFrame ) { AnimationRewindRecorder::encodePose( pose, outFrame ); }
+        static void encodePose( const Pose& pose, AnimationRewindRecorder::Frame& outFrame ) { AnimationRewindRecorder::encodePose( pose, outFrame ); }
     };
 } // namespace sw
 
@@ -42,7 +42,7 @@ SW_TEST_CASE( AnimationRewindRecorderTest, ZeroScalePoseKeepsItsStride )
     pose.setBoneTransform( 0, first );
     pose.setBoneTransform( 1, second );
 
-    AnimationRewindFrame frame;
+    AnimationRewindRecorder::Frame frame;
     AnimationRewindRecorderTestAccess::encodePose( pose, frame );
     SW_EXPECT_TRUE( frame._bHasScale );
     Pose decoded;

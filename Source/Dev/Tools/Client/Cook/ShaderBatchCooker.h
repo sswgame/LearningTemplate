@@ -102,7 +102,7 @@ namespace sw
                                                  ShaderCookScope           scope );
         /**
          * @brief 팩 쿠킹의 셰이더 일입니다. 요청을 한 번 모아 @p targetFormat 으로 굽고(`cookAllShaders`) 판정하며(`validateCookedShaders`), 요청이 만드는 바이너리의 스테이징 기준 id
-         *        (`engine/shaders/bin/dx12/<파일>`, `PathUtil::normalizePath`)와 그 원본 · 출처 묶음을 @p outMapBinaryOrigin 에 모읍니다(`PackCookParams::_mapRequestedShaderBinary`).
+         *        (`engine/shaders/bin/dx12/<파일>`, `PathUtil::normalizePath`)와 그 원본 · 출처 묶음을 @p outMapBinaryOrigin 에 모읍니다(`PackCooker::CookParams::_mapRequestedShaderBinary`).
          * @details 팩이 담을 원본(@p uniqueReachedAsset — `PackCooker::collectReachedAssets`)에 출처가 하나도 닿지 않은 요청은 굽지도 판정하지도 않는다(스테이징에서도 지워진다).
          *          바이너리 표는 그런 요청까지 담는다. 팩 쿠커가 이 표로 "닿은 출처가 요청했는데 팩에서 버리는" 바이너리를 경고로 가르고 닿지 않은 변형을 싣지 않는다.
          *          굽기 · 판정 · 표가 따로 모으면 요청 열거(전체 콘텐츠 51 초)를 세 번 한다.

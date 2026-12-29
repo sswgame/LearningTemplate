@@ -94,7 +94,7 @@ namespace sw::editor
             if ( pSceneManager == nullptr )
                 return false;
             uint64 tickCount = 0;
-            for ( const PreviewSceneEntry& entry : pSceneManager->getPreviewScenes() )
+            for ( const SceneSubsystem::PreviewEntry& entry : pSceneManager->getPreviewScenes() )
             {
                 tickCount += entry._tickCount;
             }
@@ -185,7 +185,7 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PreviewStepTip" ) );
             ImGui::SameLine();
             EditorChrome::setNextItemWidthColumns( EditorPreviewPanelInternal::kSpeedComboColumns );
-            if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##previewSpeed", EditorPreviewPanelInternal::kArrSpeedLabel[_speedIndex] ) )
+            if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##previewSpeed", EditorPreviewPanelInternal::kArrSpeedLabel[_speedIndex] ) )
             {
                 for ( uint32 index = 0; index < static_cast<uint32>( SW_COUNT_OF( EditorPreviewPanelInternal::kArrPreviewSpeed ) ); ++index )
                 {
@@ -267,7 +267,7 @@ namespace sw::editor
         {
             const string& current = _viewport.getSkyPrefab();
             EditorChrome::setNextItemWidthColumns( Internal::kSkyComboColumns );
-            if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##previewSky", Internal::makeSkyLabel( current ).c_str() ) )
+            if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##previewSky", Internal::makeSkyLabel( current ).c_str() ) )
             {
                 if ( EditorWidgets::drawSelectable( { Internal::makeSkyLabel( {} ).c_str(), current.empty() } ) )
                     _requestedSky = string{};
@@ -292,7 +292,7 @@ namespace sw::editor
         // ImGui 는 널로 끝나는 글을 받는다 — `string_view` 는 그것을 보장하지 않으므로 스택 버퍼에 옮겨 넘긴다.
         StringBuilder<constant::buffer::kMax64> label;
         label.append( model );
-        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##previewModel", label.c_str() ) )
+        if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##previewModel", label.c_str() ) )
         {
             for ( const string_view name : MeshAssetFormat::kArrBuiltinName )
             {
@@ -309,13 +309,13 @@ namespace sw::editor
 
     // 미리보기 씬 · 창 선택 · 창 스택(ImGui 없음)
     SW_AUTOMATION_WATCH( editorPreviewTimeScale, "Editor.PreviewTimeScale", "Time scale the preview bar of the preview window drawn most recently gave its scene (0 while paused)",
-                         &tryGetPreviewBar<&EditorPreviewBarRecord::_timeScale>, Simulation );
-    SW_AUTOMATION_WATCH( editorPreviewFloorShown, "Editor.PreviewFloorShown", "1 when the preview window drawn most recently shows its floor", &tryGetPreviewBar<&EditorPreviewBarRecord::_bFloorShown>, Simulation );
-    SW_AUTOMATION_WATCH( editorPreviewAxesShown, "Editor.PreviewAxesShown", "1 when the preview window drawn most recently draws its axis indicator", &tryGetPreviewBar<&EditorPreviewBarRecord::_bAxesShown>, Simulation );
+                         &tryGetPreviewBar<&EditorPanelCollectionSubsystem::PreviewBarRecord::_timeScale>, Simulation );
+    SW_AUTOMATION_WATCH( editorPreviewFloorShown, "Editor.PreviewFloorShown", "1 when the preview window drawn most recently shows its floor", &tryGetPreviewBar<&EditorPanelCollectionSubsystem::PreviewBarRecord::_bFloorShown>, Simulation );
+    SW_AUTOMATION_WATCH( editorPreviewAxesShown, "Editor.PreviewAxesShown", "1 when the preview window drawn most recently draws its axis indicator", &tryGetPreviewBar<&EditorPanelCollectionSubsystem::PreviewBarRecord::_bAxesShown>, Simulation );
     SW_AUTOMATION_WATCH( editorPreviewSkyIsPrefab, "Editor.PreviewSkyIsPrefab", "1 when the preview window drawn most recently shows a sky prefab (HDRI) instead of the default gradient",
-                         &tryGetPreviewBar<&EditorPreviewBarRecord::_bSkyPrefab>, Simulation );
+                         &tryGetPreviewBar<&EditorPanelCollectionSubsystem::PreviewBarRecord::_bSkyPrefab>, Simulation );
     SW_AUTOMATION_WATCH( editorPreviewModelIsSphere, "Editor.PreviewModelIsSphere", "1 when the preview window drawn most recently shows its subject on the default sphere",
-                         &tryGetPreviewBar<&EditorPreviewBarRecord::_bModelSphere>, Simulation );
+                         &tryGetPreviewBar<&EditorPanelCollectionSubsystem::PreviewBarRecord::_bModelSphere>, Simulation );
     SW_AUTOMATION_WATCH( editorPreviewSceneCount, "Editor.PreviewSceneCount", "Preview scenes the scene manager holds (a closed preview window holds none)", &tryGetPreviewSceneCount, Simulation );
     SW_AUTOMATION_WATCH( editorPreviewTickCount, "Editor.PreviewTickCount", "Ticks the scene manager gave all preview scenes (a hidden preview window adds none)",
                          &tryGetPreviewTickCount, Simulation );
@@ -458,7 +458,7 @@ namespace sw::editor
 
     void EditorPreviewPanel::publishPreviewBarState( float32 speed ) const
     {
-        EditorPreviewBarRecord record;
+        EditorPanelCollectionSubsystem::PreviewBarRecord record;
         record._timeScale    = _bPreviewPaused ? EditorPreviewPanelInternal::kPausedTimeScale : speed;
         record._bFloorShown  = _bFloorShown && _viewport.hasFloor();
         record._bAxesShown   = _bAxesShown;

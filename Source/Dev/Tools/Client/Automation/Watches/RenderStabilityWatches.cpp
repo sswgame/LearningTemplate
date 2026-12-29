@@ -95,7 +95,7 @@ namespace sw
         expected<void> configureHistoryConvergence( float64 threshold )
         {
             if ( threshold <= 0.0 || threshold >= 1.0 )
-                return unexpected( Error{ ErrorType::InvalidArgument, "the threshold is the share of the first sample left (between 0 and 1)", "RenderHistoryConvergence" } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "the threshold is the share of the first sample left (between 0 and 1)", "RenderHistoryConvergence" } );
             RenderConvergenceSample::setMaxHistoryShareThreshold( static_cast<float32>( threshold ) );
             return {};
         }
@@ -111,7 +111,7 @@ namespace sw
         {
             const uint32 minStillFrames = 1.0 <= threshold && threshold <= static_cast<float64>( MathUtil::kMaxInt32 ) ? static_cast<uint32>( threshold ) : 0u;
             if ( minStillFrames == 0 || static_cast<float64>( minStillFrames ) != threshold )
-                return unexpected( Error{ ErrorType::InvalidArgument, "the threshold is a frame count (a whole number, 1 or more)", "RenderTemporalAccumulation" } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "the threshold is a frame count (a whole number, 1 or more)", "RenderTemporalAccumulation" } );
             RenderConvergenceSample::setMinStillFramesThreshold( minStillFrames );
             return {};
         }
@@ -120,7 +120,7 @@ namespace sw
         expected<void> configureAutoExposure( float64 threshold )
         {
             if ( threshold < 0.0 )
-                return unexpected( Error{ ErrorType::InvalidArgument, "the threshold is an exposure error (0 or more, EV)", "RenderAutoExposure" } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "the threshold is an exposure error (0 or more, EV)", "RenderAutoExposure" } );
             RenderConvergenceSample::setMaxExposureErrorThreshold( static_cast<float32>( threshold ) );
             return {};
         }
@@ -129,7 +129,7 @@ namespace sw
         expected<void> configureRealtimeGI( float64 threshold )
         {
             if ( threshold <= 0.0 || threshold >= 1.0 )
-                return unexpected( Error{ ErrorType::InvalidArgument, "the threshold is the share of the old history left (between 0 and 1)", "RenderRealtimeGI" } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "the threshold is the share of the old history left (between 0 and 1)", "RenderRealtimeGI" } );
             RenderConvergenceSample::setMaxGIErrorThreshold( static_cast<float32>( threshold ) );
             return {};
         }

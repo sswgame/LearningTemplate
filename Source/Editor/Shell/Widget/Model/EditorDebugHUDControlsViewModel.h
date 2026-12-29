@@ -8,25 +8,25 @@
 
 namespace sw::editor
 {
-    /** @brief HUD 섹션 체크 상자 한 줄의 값입니다. 사용자가 켜고 끄는 섹션만 담는다(실행이 켜는 섹션은 빠진다). */
-    struct EditorDebugHUDSectionRow
-    {
-        const utf8* _pName;
-        const utf8* _pTitle;
-        bool        _bShown;
-    };
-
     /** @brief 위젯이 한 번 그릴 때 읽는 HUD 값입니다(ViewState). 이름 · 제목 글은 등록 줄의 정적 글이라 그리는 동안 산다. */
     struct EditorDebugHUDControlsState
     {
-        vector<EditorDebugHUDSectionRow> _listSection;
-        vector<const utf8*>              _listCornerName; ///< `UICorner` 차례의 모서리 이름
-        int32                            _corner{ 0 };
-        float32                          _opacity{ 1.0f };
-        float32                          _minOpacity{ 0.0f };
-        float32                          _maxOpacity{ 1.0f };
-        bool                             _bAvailable{ false }; ///< HUD 서브시스템이 섰다(UI 없는 실행 · 테스트 호스트 · Shipping 은 false)
-        bool                             _bShown{ false };
+        /** @brief HUD 섹션 체크 상자 한 줄의 값입니다. 사용자가 켜고 끄는 섹션만 담는다(실행이 켜는 섹션은 빠진다). */
+        struct SectionRow
+        {
+            const utf8* _pName;
+            const utf8* _pTitle;
+            bool        _bShown;
+        };
+
+        vector<SectionRow>  _listSection;
+        vector<const utf8*> _listCornerName; ///< `UICorner` 차례의 모서리 이름
+        int32               _corner{ 0 };
+        float32             _opacity{ 1.0f };
+        float32             _minOpacity{ 0.0f };
+        float32             _maxOpacity{ 1.0f };
+        bool                _bAvailable{ false }; ///< HUD 서브시스템이 섰다(UI 없는 실행 · 테스트 호스트 · Shipping 은 false)
+        bool                _bShown{ false };
     };
 
     /**

@@ -27,12 +27,12 @@ namespace sw::editor
         }
     } // namespace
 
-    const EditorNetProfilerSample* EditorNetProfilerSeries::findLatest() const
+    const EditorNetProfilerSample* EditorNetProfilerHistory::Track::Series::findLatest() const
     {
         return _ring.empty() ? nullptr : &_ring.back();
     }
 
-    void EditorNetProfilerSeries::copyChannel( EditorNetProfilerChannel channel, vector<float32>& outListValue ) const
+    void EditorNetProfilerHistory::Track::Series::copyChannel( EditorNetProfilerChannel channel, vector<float32>& outListValue ) const
     {
         outListValue.clear();
         outListValue.reserve( _ring.size() );
@@ -42,7 +42,7 @@ namespace sw::editor
         }
     }
 
-    float32 EditorNetProfilerSeries::computePeak( EditorNetProfilerChannel channel ) const
+    float32 EditorNetProfilerHistory::Track::Series::computePeak( EditorNetProfilerChannel channel ) const
     {
         float32 peak = 0.0f;
         for ( const EditorNetProfilerSample& sample : _ring )
@@ -158,7 +158,7 @@ namespace sw::editor
         for ( int32 processIndex = 0; processIndex < processCount; ++processIndex )
         {
             const EditorNetPlayProcessStatus& status = session.getProcessStatus( processIndex );
-            EditorNetProfilerTrack&           track  = _listTrack[static_cast<size_t>( processIndex )];
+            Track&                            track  = _listTrack[static_cast<size_t>( processIndex )];
             if ( status._statsReportCount != track._seenReportCount )
             {
                 track._seenReportCount = status._statsReportCount;
@@ -182,8 +182,8 @@ namespace sw::editor
             return;
         if ( _listTrack.size() <= static_cast<size_t>( processIndex ) )
             _listTrack.resize( static_cast<size_t>( processIndex ) + 1 );
-        EditorNetProfilerTrack& track   = _listTrack[static_cast<size_t>( processIndex )];
-        const Duration          elapsed = time - track._lastTime;
+        Track&         track   = _listTrack[static_cast<size_t>( processIndex )];
+        const Duration elapsed = time - track._lastTime;
         EditorNetProfilerSample::computeReplicaRates( track._lastReport._listReplicaEntry, report._listReplicaEntry, elapsed.toSeconds(), track._listReplicaRate );
         if ( track._bHasReport == false )
             track._listReplicaRate.clear();
@@ -201,7 +201,7 @@ namespace sw::editor
         _bQueried      = SW_FALSE;
     }
 
-    const EditorNetProfilerTrack* EditorNetProfilerHistory::findTrack( int32 processIndex ) const
+    const EditorNetProfilerHistory::Track* EditorNetProfilerHistory::findTrack( int32 processIndex ) const
     {
         if ( processIndex < 0 || _listTrack.size() <= static_cast<size_t>( processIndex ) )
             return nullptr;
@@ -211,7 +211,7 @@ namespace sw::editor
     int32 EditorNetProfilerHistory::computeSampleCount() const
     {
         int32 count = 0;
-        for ( const EditorNetProfilerTrack& track : _listTrack )
+        for ( const Track& track : _listTrack )
         {
             count += track._series.getCount();
         }
@@ -221,7 +221,7 @@ namespace sw::editor
     float32 EditorNetProfilerHistory::computePeak( EditorNetProfilerChannel channel ) const
     {
         float32 peak = 0.0f;
-        for ( const EditorNetProfilerTrack& track : _listTrack )
+        for ( const Track& track : _listTrack )
         {
             peak = MathUtil::max( peak, track._series.computePeak( channel ) );
         }
@@ -230,7 +230,7 @@ namespace sw::editor
 
     void EditorNetProfilerHistory::collectTypeEntries( NetFlowDirection direction, vector<NetStatsTypeEntry>& outListEntry ) const
     {
-        for ( const EditorNetProfilerTrack& track : _listTrack )
+        for ( const Track& track : _listTrack )
         {
             if ( track._bHasReport == false )
                 continue;

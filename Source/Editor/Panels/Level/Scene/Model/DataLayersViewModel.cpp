@@ -27,7 +27,7 @@ namespace sw::editor
     {
     }
 
-    void DataLayersViewModel::gather( DataLayersViewState& outState )
+    void DataLayersViewModel::gather( State& outState )
     {
         outState._listRow.clear();
         outState._content   = DataLayersContent::NoActiveScene;

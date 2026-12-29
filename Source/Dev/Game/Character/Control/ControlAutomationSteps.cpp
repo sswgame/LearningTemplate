@@ -78,7 +78,7 @@ namespace sw
                 // 이동 길이는 1 이하다(`ControlIntent::_move`) — 선 · 파일은 넘는 값을 거절하므로 시나리오도 받지 않는다.
                 if ( params._move._x * params._move._x + params._move._y * params._move._y <= 1.0f + MathUtil::kEpsilon )
                     return {};
-                return unexpected( Error{ ErrorType::InvalidArgument, "move must have length at most 1" } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "move must have length at most 1" } );
             }
 
             /** @brief 폰을 기록 조종자로 `frames` 틱 동안 몰고 원래 조종자에게 돌려준다. 버튼은 첫 틱에 발동 + 내내 누름. */

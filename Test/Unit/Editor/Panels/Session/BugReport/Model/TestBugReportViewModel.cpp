@@ -39,7 +39,7 @@ SW_TEST_CASE( BugReportViewModelTest, RowsAreNewestFirst )
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( "20260201-120000" ) ).has_value() );
 
     BugReportViewModel model{ root };
-    BugReportViewState state;
+    BugReportViewModel::State state;
     model.gather( state );
     SW_REQUIRE_EQUAL( size_t{ 3 }, state._listRow.size() );
     SW_EXPECT_EQUAL( string( "20260301-090000" ), state._listRow[0]._name );
@@ -63,7 +63,7 @@ SW_TEST_CASE( BugReportViewModelTest, EmptyRootHasNoRows )
     const AbsolutePath root = sw::test::TestRunner::makeScratchPath( "NoBugReports" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root ).has_value() );
     BugReportViewModel model{ root };
-    BugReportViewState state;
+    BugReportViewModel::State state;
     state._listRow.emplace_back(); // 지난 값은 비운다
     model.gather( state );
     SW_EXPECT_TRUE( state._listRow.empty() );
@@ -73,7 +73,7 @@ SW_TEST_CASE( BugReportViewModelTest, EmptyRootHasNoRows )
 SW_TEST_CASE( BugReportViewModelTest, RefreshRaisesGatherGeneration )
 {
     BugReportViewModel model{ sw::test::TestRunner::makeScratchPath( "BugReportGeneration" ) };
-    BugReportViewState state;
+    BugReportViewModel::State state;
     model.gather( state );
     const uint64 gathered = model.getGatherGeneration();
     model.gather( state );

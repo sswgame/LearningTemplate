@@ -25,16 +25,6 @@ namespace sw
         Failed,         ///< 인자가 잘못됐거나 명령이 실패했다
     };
 
-    /** @brief 한 줄을 실행하지 못한 까닭입니다. */
-    struct DevConsoleFailure
-    {
-        DevConsoleResult _result{ DevConsoleResult::Failed }; ///< `Empty` · `UnknownCommand` · `Failed` 중 하나
-        string           _reason;                             ///< 사람이 읽는 오류 글(빈 줄이면 비었다)
-    };
-
-    /** @brief 한 줄을 실행한 답입니다. 값은 답 글, 실패는 `DevConsoleFailure` 입니다. */
-    using DevConsoleReply = expected<string, DevConsoleFailure>;
-
     /** @brief 콘솔 출력 한 줄입니다. */
     struct DevConsoleLine
     {
@@ -52,6 +42,16 @@ namespace sw
     class SW_DEV_TOOLS_API DevConsole
     {
     public:
+        /** @brief 한 줄을 실행하지 못한 까닭입니다. */
+        struct Failure
+        {
+            DevConsoleResult _result{ DevConsoleResult::Failed }; ///< `Empty` · `UnknownCommand` · `Failed` 중 하나
+            string           _reason;                             ///< 사람이 읽는 오류 글(빈 줄이면 비었다)
+        };
+
+        /** @brief 한 줄을 실행한 답입니다. 값은 답 글, 실패는 `Failure` 입니다. */
+        using Reply = expected<string, Failure>;
+
         static constexpr uint32 kMaxHistoryCount = 64;
         static constexpr uint32 kMaxOutputCount  = 256;
 
@@ -61,7 +61,7 @@ namespace sw
         /** @brief 한 줄을 실행하고, 기록에 넣고, 입력 · 답을 출력 줄과 로그에 남깁니다. */
         DevConsoleResult submit( string_view line );
         /** @brief 한 줄을 실행해 답만 돌려줍니다(기록 · 출력 · 로그를 건드리지 않습니다). */
-        [[nodiscard]] DevConsoleReply execute( string_view line ) const;
+        [[nodiscard]] Reply execute( string_view line ) const;
 
         /**
          * @brief 자동완성(Tab)입니다. 후보가 하나면 그 낱말로 바꾸고 공백을 붙이며, 여럿이면 공통 접두어까지 늘립니다.

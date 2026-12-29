@@ -37,7 +37,7 @@ namespace sw::editor
             static constexpr string_view kFailedWord = "FAILED ";
 
             /** @brief `k/n <단계>` 를 읽습니다. */
-            [[nodiscard]] static bool parseStep( string_view body, PackagingProgress& inoutProgress )
+            [[nodiscard]] static bool parseStep( string_view body, PackagingViewModel::Progress& inoutProgress )
             {
                 uint64           stepIndex = 0;
                 uint64           stepCount = 0;
@@ -57,7 +57,7 @@ namespace sw::editor
             }
 
             /** @brief `<폴더> <바이트>` 를 읽습니다. 폴더에 공백이 있을 수 있어 바이트는 마지막 낱말이다. */
-            [[nodiscard]] static bool parseDone( string_view body, PackagingProgress& inoutProgress )
+            [[nodiscard]] static bool parseDone( string_view body, PackagingViewModel::Progress& inoutProgress )
             {
                 const size_t lastSpace = body.find_last_of( ' ' );
                 if ( lastSpace == string_view::npos )
@@ -73,7 +73,7 @@ namespace sw::editor
             }
 
             /** @brief `<단계> <이유>` 를 읽습니다. */
-            [[nodiscard]] static bool parseFailed( string_view body, PackagingProgress& inoutProgress )
+            [[nodiscard]] static bool parseFailed( string_view body, PackagingViewModel::Progress& inoutProgress )
             {
                 const size_t space      = body.find( ' ' );
                 inoutProgress._stepName = string{ body.substr( 0, space ) };
@@ -84,7 +84,7 @@ namespace sw::editor
 
             // `[package] step k/n <단계>` · `[package] done <폴더> <바이트>` · `[package] FAILED <단계> <이유>` 줄을 읽습니다. 다른 줄은 지나칩니다.
             /** @brief 줄 하나를 @p inoutProgress 에 반영합니다. 진입점의 줄이면 true 입니다. */
-            static bool parseLine( string_view line, PackagingProgress& inoutProgress )
+            static bool parseLine( string_view line, PackagingViewModel::Progress& inoutProgress )
             {
                 using Internal            = PackagingViewModelInternal;
                 const string_view trimmed = StringUtil::trim( line );
@@ -104,9 +104,9 @@ namespace sw::editor
              * @brief 끝난 실행의 출력 전부를 읽습니다.
              * @details 끝 줄 없이 끝났으면(파이썬을 못 띄움 · 예외) 종료 코드로 실패를 정하고 이유에 마지막 줄을 둔다. @p exitCode 가 없으면(띄우지 못함 · 기다리지 못함) 0 이 아닌 것과 같다.
              */
-            static PackagingProgress parseOutput( const vector<string>& listLine, const optional<int32>& exitCode )
+            static PackagingViewModel::Progress parseOutput( const vector<string>& listLine, const optional<int32>& exitCode )
             {
-                PackagingProgress progress{};
+                PackagingViewModel::Progress progress{};
                 for ( const string& line : listLine )
                 {
                     (void)parseLine( line, progress ); // 진입점이 찍지 않은 줄(빌드 · 쿠커 출력)은 지나친다
@@ -186,7 +186,7 @@ namespace sw::editor
     {
         // 낱말 "error" 가 든 줄이 아니라 도구가 오류로 찍은 줄만이다(감사 E-15) — "0 errors" · "error_log.cpp" 를 빨갛게 칠하지 않는다.
         // 진입점의 실패 줄(`[package] failed`), ninja 의 `FAILED:`, 컴파일러 · 링커 · 파이썬의 `error:` · `: error ` · `error C1234` · `error LNK1234` · `Error:` 꼴이다.
-        PackagingProgress progress{};
+        Progress progress{};
         if ( PackagingViewModelInternal::parseLine( line, progress ) && progress._state == RunState::Failed )
             return true;
         const string_view trimmed    = StringUtil::trim( line );
@@ -230,7 +230,7 @@ namespace sw::editor
             return false;
         _listLine.clear();
         _liveLineCount   = 0;
-        _progress        = PackagingProgress{};
+        _progress        = Progress{};
         _progress._state = RunState::Running;
         SW_LOG_INFO_ID( "PackagingPanel.PackagingStarted", "Packaging started: %#", command.toCommandLine() );
         return true;
@@ -269,7 +269,7 @@ namespace sw::editor
         return EditorAssetFileCommands::showInFileExplorer( _progress._outputFolder );
     }
 
-    float32 PackagingProgress::computeFraction() const
+    float32 PackagingViewModel::Progress::computeFraction() const
     {
         if ( _state == RunState::Succeeded || _state == RunState::Failed )
             return 1.0f;

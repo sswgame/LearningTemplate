@@ -56,8 +56,8 @@ namespace sw::editor
         void drawProviders();
 
     private:
-        SequenceDebuggerViewModel _viewModel;
-        SequenceDebuggerViewState _viewState; ///< 프레임마다 다시 채운다
+        SequenceDebuggerViewModel        _viewModel;
+        SequenceDebuggerViewModel::State _viewState; ///< 프레임마다 다시 채운다
     };
 
     SW_EDITOR_PANEL( SequenceDebuggerPanel, SequenceDebuggerPanel::kPanelID, EditorPanelCategory::Tool, SequenceDebugger );
@@ -109,12 +109,12 @@ namespace sw::editor
     void SequenceDebuggerPanel::drawPlayerPicker()
     {
         EditorWidth::fill().applyToNextItem();
-        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EditorSequenceDebugger", "PlayerLabel" ), "Player" ), _viewState._watchedName.c_str() ) )
+        if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EditorSequenceDebugger", "PlayerLabel" ), "Player" ), _viewState._watchedName.c_str() ) )
         {
             for ( uint32 index = 0; index < static_cast<uint32>( _viewState._listPlayer.size() ); ++index )
             {
-                const SequenceDebuggerPlayerRow& row = _viewState._listPlayer[index];
-                const ScopedEditorID             idScope( static_cast<int32>( row._objectID ) );
+                const SequenceDebuggerViewModel::State::PlayerRow& row = _viewState._listPlayer[index];
+                const ScopedEditorID                               idScope( static_cast<int32>( row._objectID ) );
                 if ( EditorWidgets::drawSelectable( { row._name.c_str(), index == _viewState._watchedIndex } ) )
                     _viewModel.selectPlayer( row._handle );
             }
@@ -139,7 +139,7 @@ namespace sw::editor
         {
             for ( int32 rowIndex = list.getBegin(); rowIndex < list.getEnd(); ++rowIndex )
             {
-                const SequenceDebuggerBindingRow& row = _viewState._listBinding[static_cast<size_t>( rowIndex )];
+                const SequenceDebuggerViewModel::State::BindingRow& row = _viewState._listBinding[static_cast<size_t>( rowIndex )];
                 ImGui::TableNextRow();
                 ImGui::TableNextColumn();
                 ImGui::Text( "%u", row._id );
@@ -181,7 +181,7 @@ namespace sw::editor
                                                                              EditorSize{ EditorWidth::inherit(), EditorHeight::lines( kHistoryTableLines ) } );
             if ( table.isOpen() == false )
                 return;
-            for ( const SequenceDebuggerHistoryRow& row : _viewState._listHistory )
+            for ( const SequenceDebuggerViewModel::State::HistoryRow& row : _viewState._listHistory )
             {
                 ImGui::TableNextRow();
                 ImGui::TableNextColumn();
@@ -197,7 +197,7 @@ namespace sw::editor
 
     void SequenceDebuggerPanel::drawProviders()
     {
-        for ( const SequenceDebuggerProviderRow& row : _viewState._listProvider )
+        for ( const SequenceDebuggerViewModel::State::ProviderRow& row : _viewState._listProvider )
         {
             ImGui::SeparatorText( row._name.c_str() );
             ImGui::TextWrapped( "%s", row._text.c_str() );

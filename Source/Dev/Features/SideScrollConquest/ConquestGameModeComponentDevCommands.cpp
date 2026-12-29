@@ -76,7 +76,7 @@ namespace sw
             [[nodiscard]] static bool readWallHealth( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const expected<ConquestGameModeComponent*, DevCommandFailure> director = findDirector();
-                const ConquestSite* const                                     pSite    = director.has_value() ? ( *director )->getSimulation().findSite( hashed_string( query._key ) ) : nullptr;
+                const ConquestSimulation::Site* const                         pSite    = director.has_value() ? ( *director )->getSimulation().findSite( hashed_string( query._key ) ) : nullptr;
                 if ( pSite == nullptr )
                     return false;
                 outValue.setNumber( static_cast<float64>( pSite->_wallHealth ) );

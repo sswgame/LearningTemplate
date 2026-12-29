@@ -71,7 +71,7 @@ SW_TEST_CASE( ProjectSettingsJSONDocumentTest, EditsKeepTheFileShape )
     SW_EXPECT_EQUAL( document.makeText(), text );
     SW_EXPECT_EQUAL( document.countLeaves(), 4u );
 
-    const ProjectSettingsJSONNode& root = document.getNode( ProjectSettingsJSONDocument::kRootNode );
+    const ProjectSettingsJSONDocument::Node& root = document.getNode( ProjectSettingsJSONDocument::kRootNode );
     SW_REQUIRE_EQUAL( root._listChild.size(), size_t{ 4 } );
     const uint32 limit = root._listChild[1];
     const uint32 bOn   = root._listChild[2];
@@ -157,7 +157,7 @@ SW_TEST_CASE( ProjectSettingsJSONDocumentTest, UndoRestoresEachEdit )
     ProjectSettingsJSONDocument document{ documentStack, SW_DELEGATE_LAMBDA( ProjectSettingsJSONDocument::InteractionDelegate, [&interaction]()
     { return interaction; } ) };
     SW_REQUIRE_TRUE( ProjectSettingsJSONDocumentTestAccess::openText( document, ProcessRoots::get()._project.join( "Config/Dev/Undo.json" ), text ).has_value() );
-    const ProjectSettingsJSONNode& root         = document.getNode( ProjectSettingsJSONDocument::kRootNode );
+    const ProjectSettingsJSONDocument::Node& root         = document.getNode( ProjectSettingsJSONDocument::kRootNode );
     const uint32                   name         = root._listChild[0];
     const uint32                   bOn          = root._listChild[1];
     const uint32                   list         = root._listChild[2];

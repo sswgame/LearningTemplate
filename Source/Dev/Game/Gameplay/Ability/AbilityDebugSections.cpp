@@ -59,7 +59,7 @@ namespace sw
                 StringUtil::appendJoined( tags, pAbility->getOwnedTagCounts().getTags().getTags(), ", ", []( const TagID& tag )
                 { return tag.getString() != nullptr ? tag.getString() : "?"; } );
                 writer.addLine( "tags", tags.empty() ? string_view( "-" ) : string_view( tags ) );
-                vector<AbilityEffectLogEntry> listLog;
+                vector<AbilitySystemComponent::EffectLogEntry> listLog;
                 pAbility->collectEffectLog( listLog );
                 for ( auto it = listLog.rbegin(); it != listLog.rend(); ++it )
                 {

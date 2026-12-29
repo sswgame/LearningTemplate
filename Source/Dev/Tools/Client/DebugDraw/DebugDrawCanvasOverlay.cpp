@@ -96,12 +96,12 @@ namespace sw
         }
         if ( pFontSubsystem == nullptr || pFontSubsystem->isInitialized() == false )
             return paintedCount;
-        for ( const DebugText& text : queue.getVisibleTexts() )
+        for ( const DebugDrawQueueSubsystem::Text& text : queue.getVisibleTexts() )
         {
             float2 screen;
             if ( SceneViewQuery::projectWorldToScreen( viewProj, text._position, targetSize, screen ) == false )
                 continue;
-            CanvasGlyphStyle style{};
+            CanvasPainter::GlyphStyle style{};
             style._fontSize = kTextFontSize;
             style._color    = DebugDrawCanvasOverlayInternal::kTextShadow;
             CanvasPainter::drawTextLine( painter, *pFontSubsystem, text._text, float2{ screen._x + 1.0f, screen._y + 1.0f }, style, frameIndex );

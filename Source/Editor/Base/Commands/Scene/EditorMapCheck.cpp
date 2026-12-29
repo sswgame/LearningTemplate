@@ -41,13 +41,13 @@ namespace sw::editor
 
     SW_DEFINE_EDITOR_EXTENSION_TYPE( EditorMapCheckRegistration );
 
-    EditorMapCheckReport::EditorMapCheckReport( const vector<string>& listPackAsset )
+    EditorMapCheckRegistration::Report::Report( const vector<string>& listPackAsset )
         : _pListPackAsset{ &listPackAsset }
         , _listIssue{}
     {
     }
 
-    void EditorMapCheckReport::add( LogLevel severity, string_view label, string_view message )
+    void EditorMapCheckRegistration::Report::add( LogLevel severity, string_view label, string_view message )
     {
         ValidationIssue& issue = _listIssue.emplace_back();
         issue._severity        = severity;
@@ -97,8 +97,8 @@ namespace sw::editor
         uint32                          count         = 0;
         for ( uint32 index = 0; index < MapCheckRegistry::getCount(); ++index )
         {
-            const EditorMapCheckRegistration& registration = MapCheckRegistry::getAt( index );
-            EditorMapCheckReport              report{ listPackAsset };
+            const EditorMapCheckRegistration&  registration = MapCheckRegistry::getAt( index );
+            EditorMapCheckRegistration::Report report{ listPackAsset };
             registration._pfnCheck( manager, report );
             log.replaceIssues( makeSourceID( registration._pID ), report.getIssues() );
             count += static_cast<uint32>( report.getIssues().size() );

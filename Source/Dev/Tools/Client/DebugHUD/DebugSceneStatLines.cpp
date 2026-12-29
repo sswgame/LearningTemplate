@@ -118,13 +118,13 @@ namespace sw
         };
     } // namespace
 
-    const DebugSceneObjectCount& DebugSceneStatLines::countObjects( const SceneIterationKey& key, const GameObjectManager& manager )
+    const DebugSceneStatLines::ObjectCount& DebugSceneStatLines::countObjects( const SceneIterationKey& key, const GameObjectManager& manager )
     {
-        static thread_local DebugSceneObjectCount t_count{};
-        const uint64                              generation = manager.getStructureGeneration();
+        static thread_local ObjectCount t_count{};
+        const uint64                    generation = manager.getStructureGeneration();
         if ( t_count._structureGeneration != generation )
         {
-            t_count = DebugSceneObjectCount{ generation, 0, 0 };
+            t_count = ObjectCount{ generation, 0, 0 };
             manager.forEachGameObject( key, []( const GameObject* pObject )
             {
                 if ( pObject == nullptr )
@@ -152,7 +152,7 @@ namespace sw
         writer.addLineFormat( "shadow views", "%#", pStats->_shadowViewCount );
         uint32 passCount = 0;
         uint64 drawCount = 0;
-        for ( const RenderPassStats& pass : pStats->_listPass )
+        for ( const RenderFrameStats::PassStats& pass : pStats->_listPass )
         {
             if ( string_view( pass._passName ).find( "Shadow" ) == string_view::npos )
                 continue;
@@ -221,7 +221,7 @@ namespace sw
         writer.addLineFormat( "steps", "%#", physics.getStepCount() );
     }
 
-    void DebugSceneStatLines::writeTickCost( DebugHUDSectionWriter& writer, const FrameProfilerSubsystem& profiler, const vector<DebugSceneTypeCount>& listType, size_t maxTypes )
+    void DebugSceneStatLines::writeTickCost( DebugHUDSectionWriter& writer, const FrameProfilerSubsystem& profiler, const vector<TypeCount>& listType, size_t maxTypes )
     {
         if ( profiler.isEnabled() == false )
         {
@@ -231,7 +231,7 @@ namespace sw
         writer.addLineFormat( "spawned last frame", "%#", DebugSceneStatLinesInternal::findLastFrameCount( profiler, ProfileKey::kObjectsSpawned ) );
         writer.addLineFormat( "destroyed last frame", "%#", DebugSceneStatLinesInternal::findLastFrameCount( profiler, ProfileKey::kObjectsDestroyed ) );
         vector<DebugSceneStatLinesInternal::TickCost> listCost;
-        for ( const DebugSceneTypeCount& type : listType )
+        for ( const TypeCount& type : listType )
         {
             const uint64 nanos = DebugSceneStatLinesInternal::findLastFrameNanos( profiler, TickBatchUtil::makeScopeName( type._name.c_str() ).view() );
             if ( nanos > 0 )

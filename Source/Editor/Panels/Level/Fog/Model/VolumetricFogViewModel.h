@@ -26,26 +26,26 @@ namespace sw::editor
         Problem ENUMERATOR( Color = "Signal.Warning" ), ///< 켜려 했는데 못 켰다(파이프라인 · 버퍼 · 디바이스)
     };
 
-    /** @brief 볼륨 안개 창이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
-    struct VolumetricFogViewState
-    {
-        FogVolumeState _volumeState{};    ///< 지난 주 화면 볼륨 안개 상태(`FrameFog::getLastMainVolumeState`)
-        string         _debugView{};      ///< `gv_fogDebugView` 의 지금 글(열거 이름)
-        int32          _slice{ 0 };       ///< `gv_fogDebugSlice` 의 지금 값
-        string         _fogObjectName{};  ///< 씬의 첫 안개 오브젝트 이름
-        uint64         _fogObjectID{ 0 }; ///< 그 오브젝트 id(없으면 0)
-    };
-
     /** @brief 볼륨 안개 창의 ViewModel 입니다(상태 없음 — 정본은 전역 변수와 씬이다). */
     class VolumetricFogViewModel
     {
     public:
+        /** @brief 볼륨 안개 창이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
+        struct State
+        {
+            FogVolumeState _volumeState{};    ///< 지난 주 화면 볼륨 안개 상태(`FrameFog::getLastMainVolumeState`)
+            string         _debugView{};      ///< `gv_fogDebugView` 의 지금 글(열거 이름)
+            int32          _slice{ 0 };       ///< `gv_fogDebugSlice` 의 지금 값
+            string         _fogObjectName{};  ///< 씬의 첫 안개 오브젝트 이름
+            uint64         _fogObjectID{ 0 }; ///< 그 오브젝트 id(없으면 0)
+        };
+
         /** @brief 상태 줄의 무게입니다. */
         static VolumetricFogSeverity getSeverity( FogVolumeState state );
         /** @brief froxel 단면 · 비교 보기를 쓸 수 있으면 true 입니다(볼륨이 도는 프레임만 — 꺼졌으면 안개 패스가 진단 상수를 끈다). */
         static bool canShowVolumeViews( FogVolumeState state ) { return state == FogVolumeState::Active; }
         /** @brief 창이 그릴 값을 @p outState 에 채웁니다. */
-        void gather( VolumetricFogViewState& outState ) const;
+        void gather( State& outState ) const;
         /** @brief 진단 보기를 @p view 로 바꿉니다(개발 변수). */
         void setDebugView( FogDebugView view );
         /** @brief 진단 단면의 거리 조각을 @p slice 로 바꿉니다(개발 변수). */

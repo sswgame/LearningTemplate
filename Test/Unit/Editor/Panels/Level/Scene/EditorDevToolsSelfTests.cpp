@@ -135,7 +135,7 @@ namespace sw::editor
                     return test::TestStep::Continue;
                 }
 
-                const EditorDebugDrawStats& stats  = pPanel->getViewportClient().getVisualizerStats()._debugDraw;
+                const EditorVisualizerStats::DebugDrawStats& stats  = pPanel->getViewportClient().getVisualizerStats()._debugDraw;
                 const bool                  bDrawn = stats._segmentCount >= 12 && stats._textCount >= 1;
                 if ( bDrawn == false && stepIndex < EditorSelfTestUtil::kMaxWaitFrame )
                     return test::TestStep::Continue;
@@ -410,7 +410,7 @@ namespace sw::editor
                         (void)context.expect( testState._objectID != 0, "could not create the probe object" );
                         return test::TestStep::Continue;
                     }
-                    const EditorViewTargetState& view        = editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>().getUITargetState( EditorViewType::Game );
+                    const EditorRenderViewSubsystem::ViewTargetState& view        = editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>().getUITargetState( EditorViewType::Game );
                     int32                        vertexCount = 0;
                     const bool                   bImage      = view._pTextureID != nullptr && countVerticesAfterGameImage( reinterpret_cast<ImTextureID>( view._pTextureID ), vertexCount );
                     if ( bImage == false && stepIndex < EditorSelfTestUtil::kMaxWaitFrame ) // 이미지가 이 프레임에 그려졌다는 것이 조건이다(프레임 수를 어림하지 않는다)
@@ -477,15 +477,15 @@ namespace sw::editor
                 const InputSubsystem& input    = editor::EditorSubsystem::getSubsystem<InputSubsystem>();
                 if ( pPanel == nullptr )
                     return test::TestStep::Done;
-                // 게임이 받은 자리는 마지막으로 넘긴 UI 프레임 값 묶음이다(`EditorUIFrameOutput`) — 그 묶음이 게임 뷰를 그렸고, 그 자리와 런타임 UI · 입력이 같은지 본다.
+                // 게임이 받은 자리는 마지막으로 넘긴 UI 프레임 값 묶음이다(`EditorRenderViewSubsystem::UIFrameOutput`) — 그 묶음이 게임 뷰를 그렸고, 그 자리와 런타임 UI · 입력이 같은지 본다.
                 const uint32              stepIndex = context.getStepIndex();
-                const EditorUIFrameOutput frame     = editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>().getPublishedUIFrame();
+                const EditorRenderViewSubsystem::UIFrameOutput frame     = editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>().getPublishedUIFrame();
                 const bool                bDrawn    = frame.wasViewDrawn( EditorViewType::Game );
                 if ( bDrawn == false && stepIndex < EditorSelfTestUtil::kMaxWaitFrame ) // 그려졌다는 것이 조건이다(프레임 수를 어림하지 않는다)
                     return test::TestStep::Continue;
                 (void)context.expect( bDrawn, "the game view was not drawn while its tab was in front" );
 
-                const EditorUIFrameOutput::ViewMark& view    = frame._arrView[EditorViewType::Game];
+                const EditorRenderViewSubsystem::UIFrameOutput::ViewMark& view    = frame._arrView[EditorViewType::Game];
                 const ImGuiWindow*                   pWindow = ImGui::FindWindowByName( EditorPanelTitles::makeWindowID( GameViewPanel::kPanelTitle ).c_str() );
                 if ( context.expect( pWindow != nullptr, "the Game window does not exist" ) == false )
                     return test::TestStep::Done;

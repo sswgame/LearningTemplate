@@ -135,7 +135,7 @@ namespace sw::editor
     {
         if ( _targetID == 0 )
             return 0;
-        const EditorPreviewTargetState* pTarget = editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>().findUIPreviewTargetState( _targetID );
+        const EditorRenderViewSubsystem::PreviewTargetState* pTarget = editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>().findUIPreviewTargetState( _targetID );
         return pTarget != nullptr ? pTarget->_state._renderTarget.getPacked() : 0;
     }
 
@@ -204,10 +204,10 @@ namespace sw::editor
         const bool bHasSize = size._x > 1.0f && size._y > 1.0f;
         if ( _targetID == 0 || bHasSize == false )
             return nullptr;
-        EditorRenderViewSubsystem&      views        = editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>();
-        const uint32                    targetWidth  = static_cast<uint32>( size._x );
-        const uint32                    targetHeight = static_cast<uint32>( size._y );
-        const EditorPreviewTargetState* pTarget      = views.findUIPreviewTargetState( _targetID );
+        EditorRenderViewSubsystem&                           views        = editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>();
+        const uint32                                         targetWidth  = static_cast<uint32>( size._x );
+        const uint32                                         targetHeight = static_cast<uint32>( size._y );
+        const EditorRenderViewSubsystem::PreviewTargetState* pTarget      = views.findUIPreviewTargetState( _targetID );
         // 타깃은 게임 스레드가 만든다 — 크기가 다르거나 아직 없으면 명령을 보내고, 다음 UI 프레임부터 받은 값을 읽는다(같은 크기를 두 번 보내도 적용 쪽이 견준다).
         const bool bNeedsFit = pTarget == nullptr || EditorViewRect::needsResize( pTarget->_state._requestedWidth, pTarget->_state._requestedHeight, targetWidth, targetHeight );
         if ( bNeedsFit )
@@ -255,8 +255,8 @@ namespace sw::editor
     void EditorPreviewViewport::submitView()
     {
         syncEnvironmentSky();
-        EditorRenderViewSubsystem&      views   = editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>();
-        const EditorPreviewTargetState* pTarget = views.findUIPreviewTargetState( _targetID );
+        EditorRenderViewSubsystem&                           views   = editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>();
+        const EditorRenderViewSubsystem::PreviewTargetState* pTarget = views.findUIPreviewTargetState( _targetID );
         if ( pTarget == nullptr || _sceneKey.has_value() == false )
             return;
         // 렌더 타깃의 실제 크기로 비율을 잡는다(다시 만들기 전 프레임은 옛 크기다).

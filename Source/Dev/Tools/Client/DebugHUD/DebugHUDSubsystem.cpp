@@ -519,9 +519,9 @@ namespace sw
                     PanelWidget* pRow = TypeCastUtil::castTo<PanelWidget>( pBox->getChild( firstRow + index ) );
                     if ( pRow == nullptr || pRow->getChildCount() < 2 )
                         continue;
-                    const DebugHUDLine& line   = _writer.getLineAt( index );
-                    TextWidget*         pLabel = TypeCastUtil::castTo<TextWidget>( pRow->getChild( 0 ) );
-                    TextWidget*         pValue = TypeCastUtil::castTo<TextWidget>( pRow->getChild( 1 ) );
+                    const DebugHUDSectionWriter::Line& line   = _writer.getLineAt( index );
+                    TextWidget*                        pLabel = TypeCastUtil::castTo<TextWidget>( pRow->getChild( 0 ) );
+                    TextWidget*                        pValue = TypeCastUtil::castTo<TextWidget>( pRow->getChild( 1 ) );
                     if ( pLabel != nullptr )
                         pLabel->setText( line._label );
                     if ( pValue != nullptr )

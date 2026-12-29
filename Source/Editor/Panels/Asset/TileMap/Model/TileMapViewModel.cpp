@@ -53,7 +53,7 @@ namespace sw::editor
             void ( *_pickCell )( TileMapViewModel& self, int32 x, int32 y );
             /** @brief 칸의 값을 좌표 뒤에 붙입니다. 값이 없으면 붙이지 않습니다. */
             void ( *_appendCellValue )( const TileMapViewModel& self, int32 x, int32 y, StringBuilder<constant::buffer::kMax256>& outText );
-            TileCellSwatch ( *_findSwatch )( const TileMapViewModel& self, int32 x, int32 y );
+            CellSwatch ( *_findSwatch )( const TileMapViewModel& self, int32 x, int32 y );
         };
 
         /** @brief `_listStrokeCell` 를 한 칸씩 칠합니다. 하나라도 바꿨으면 true 입니다. */
@@ -255,34 +255,34 @@ namespace sw::editor
                 outText.appendFormat( ": %#", value );
         }
 
-        static TileCellSwatch findVisualSwatch( const TileMapViewModel& self, int32 x, int32 y )
+        static CellSwatch findVisualSwatch( const TileMapViewModel& self, int32 x, int32 y )
         {
             const TileMapData::Visual& visual = self._map._listVisual[self.getIndexOf( x, y )];
-            return TileCellSwatch{ Color::fromBytes( visual._tintR, visual._tintG, visual._tintB ), false };
+            return CellSwatch{ Color::fromBytes( visual._tintR, visual._tintG, visual._tintB ), false };
         }
 
-        static TileCellSwatch findWarpSwatch( const TileMapViewModel& self, int32 x, int32 y )
+        static CellSwatch findWarpSwatch( const TileMapViewModel& self, int32 x, int32 y )
         {
-            return TileCellSwatch{ nullopt, self.findWarpAt( x, y ) != nullptr }; // 색인은 워프 목록이 바뀔 때만 다시 짓는다
+            return CellSwatch{ nullopt, self.findWarpAt( x, y ) != nullptr }; // 색인은 워프 목록이 바뀔 때만 다시 짓는다
         }
 
         /** @brief 타일 레이어의 칸은 창이 셀마다 덧그립니다(아틀라스 이미지, 없으면 브러시 색 + 규칙이 고른 셀 번호). */
-        static TileCellSwatch findTileSwatch( const TileMapViewModel&, int32, int32 ) { return TileCellSwatch{}; }
+        static CellSwatch findTileSwatch( const TileMapViewModel&, int32, int32 ) { return CellSwatch{}; }
 
-        static TileCellSwatch findFlagSwatch( const TileMapViewModel& self, int32 x, int32 y )
+        static CellSwatch findFlagSwatch( const TileMapViewModel& self, int32 x, int32 y )
         {
             const TileFlagLayerInfo& info = kArrTileFlagLayerInfo[static_cast<size_t>( self._flagLayer )];
             const uint32             rgb  = self._map.getFlagLayer( self._flagLayer )[self.getIndexOf( x, y )] != 0 ? info._onColorRGB : info._offColorRGB;
-            return TileCellSwatch{ Color::fromArgb( TileMapViewModelInternal::kOpaqueAlphaMask | rgb ), false };
+            return CellSwatch{ Color::fromArgb( TileMapViewModelInternal::kOpaqueAlphaMask | rgb ), false };
         }
 
-        static TileCellSwatch findDataSwatch( const TileMapViewModel& self, int32 x, int32 y )
+        static CellSwatch findDataSwatch( const TileMapViewModel& self, int32 x, int32 y )
         {
             // 기본값인 칸은 빈 칸 색, 기본값과 다른 칸은 데이터 색이다(값은 스포이트로 읽는다).
             int32 value = 0;
             if ( self._map.tryGetCellData( self._dataLayerIndex, x, y, value ) == false )
-                return TileCellSwatch{};
-            return TileCellSwatch{ nullopt, value != self._map._listDataLayer[static_cast<size_t>( self._dataLayerIndex )]._defaultValue };
+                return CellSwatch{};
+            return CellSwatch{ nullopt, value != self._map._listDataLayer[static_cast<size_t>( self._dataLayerIndex )]._defaultValue };
         }
 
         static const Row& getRow( PaintLayer layer )
@@ -445,7 +445,7 @@ namespace sw::editor
         } );
     }
 
-    bool TileMapViewModel::applyToolInput( const TileMapToolInput& input )
+    bool TileMapViewModel::applyToolInput( const ToolInput& input )
     {
         return getEditRecorder().edit( "Paint Tile Map", [&]
         {
@@ -909,7 +909,7 @@ namespace sw::editor
         return resultBuilder.toString();
     }
 
-    TileCellSwatch TileMapViewModel::findCellSwatch( int32 x, int32 y ) const
+    TileMapViewModel::CellSwatch TileMapViewModel::findCellSwatch( int32 x, int32 y ) const
     {
         return LayerOps::getRow( _layer )._findSwatch( *this, x, y );
     }
@@ -1031,11 +1031,11 @@ namespace sw::editor
         return int2{ GridTopology::floorToCoordinate( localX / cellSize ), GridTopology::floorToCoordinate( localY / cellSize ) };
     }
 
-    TileCellRange TileMapViewModel::computeVisibleCells( const float2& pan, const float2& canvasSize, float32 cellSize, int32 width, int32 height )
+    TileMapViewModel::CellRange TileMapViewModel::computeVisibleCells( const float2& pan, const float2& canvasSize, float32 cellSize, int32 width, int32 height )
     {
         if ( cellSize <= 0.0f )
-            return TileCellRange{};
-        TileCellRange range{};
+            return CellRange{};
+        CellRange range{};
         range._min._x = MathUtil::floorToIntClamped<int32>( -pan._x / cellSize, 0, width );
         range._min._y = MathUtil::floorToIntClamped<int32>( -pan._y / cellSize, 0, height );
         range._max._x = MathUtil::roundToIntClamped<int32>( MathUtil::ceil( ( canvasSize._x - pan._x ) / cellSize ), range._min._x, width );

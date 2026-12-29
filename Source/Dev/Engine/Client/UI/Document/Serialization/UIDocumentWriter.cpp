@@ -33,7 +33,7 @@ namespace sw
             [[nodiscard]] static bool writeDifference( const XMLNode& current, const XMLNode& defaults, const XMLNode& destination, const TypeInfo& type )
             {
                 bool bWritten{ false };
-                for ( XMLAttribute attribute = current.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
+                for ( XMLNode::Attribute attribute = current.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
                 {
                     const utf8* pDefault = defaults.isValid() ? defaults.findAttribute( attribute.getName() ) : nullptr;
                     if ( pDefault != nullptr && StringUtil::equals( pDefault, attribute.getValue() ) )
@@ -88,7 +88,7 @@ namespace sw
             static void copyWithoutEmptyElements( const XMLNode& source, const XMLNode& destinationParent )
             {
                 const XMLNode destination = destinationParent.appendChild( source.getName() );
-                for ( XMLAttribute attribute = source.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
+                for ( XMLNode::Attribute attribute = source.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
                 {
                     destination.setAttribute( attribute.getName(), attribute.getValue() );
                 }

@@ -26,27 +26,27 @@ namespace sw::editor
     class CatalogDocument;
     class CatalogXMLText;
 
-    /** @brief 곡선 키 하나입니다. 값을 못 읽은 키는 `_bValid` 가 false 입니다(글 상자로 고치게 둔다). */
-    struct CatalogCurveKey
-    {
-        int32   _elementIndex{}; ///< 키 원소 번호(읽을 때 채운다)
-        float32 _time{ 0.0f };
-        float32 _value{ 0.0f };
-        string  _interpolation{};
-        bool    _bValid{ false };
-    };
-
     struct CatalogGradient;
 
     /** @brief 곡선 하나입니다. */
     struct CatalogCurve
     {
-        string                  _label{};           ///< 소유 원소 아래 경로(`VFXEmitterDef(Smoke)/_colorOverLife/_red`)
-        string                  _channel{};         ///< 곡선 원소의 이름(`_red`). 표시 · 찾기에만 쓰고 뜻은 `_gradientChannel` 이 정한다
-        int32                   _elementIndex{};    ///< 곡선 원소 번호(읽을 때 채운다)
-        int32                   _parentIndex{};     ///< 곡선을 담은 원소 번호(읽을 때 채운다)
-        optional<uint32>        _gradientChannel{}; ///< `ColorGradient` 형식의 칸이면 그 선언 차례(0 R · 1 G · 2 B · 3 A). 아니면 비어 있다
-        vector<CatalogCurveKey> _listKey{};
+        /** @brief 곡선 키 하나입니다. 값을 못 읽은 키는 `_bValid` 가 false 입니다(글 상자로 고치게 둔다). */
+        struct Key
+        {
+            int32   _elementIndex{}; ///< 키 원소 번호(읽을 때 채운다)
+            float32 _time{ 0.0f };
+            float32 _value{ 0.0f };
+            string  _interpolation{};
+            bool    _bValid{ false };
+        };
+
+        string           _label{};           ///< 소유 원소 아래 경로(`VFXEmitterDef(Smoke)/_colorOverLife/_red`)
+        string           _channel{};         ///< 곡선 원소의 이름(`_red`). 표시 · 찾기에만 쓰고 뜻은 `_gradientChannel` 이 정한다
+        int32            _elementIndex{};    ///< 곡선 원소 번호(읽을 때 채운다)
+        int32            _parentIndex{};     ///< 곡선을 담은 원소 번호(읽을 때 채운다)
+        optional<uint32> _gradientChannel{}; ///< `ColorGradient` 형식의 칸이면 그 선언 차례(0 R · 1 G · 2 B · 3 A). 아니면 비어 있다
+        vector<Key>      _listKey{};
 
         // 곡선 찾기 · 표본 · 키 더하기.
         /** @brief 곡선 키 원소의 이름입니다. */

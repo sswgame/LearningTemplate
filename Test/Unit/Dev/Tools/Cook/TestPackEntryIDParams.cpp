@@ -120,7 +120,7 @@ namespace
             string                           _relativePath;
             const PackEntryCatalog*          _pRule;
 
-            /** @brief 문서 @p root 의 `CatalogKey` 칸을 모읍니다. 쿠커(`PackDependencyGraph`)와 같은 함수로 찾는다. */
+            /** @brief 문서 @p root 의 `CatalogKey` 칸을 모읍니다. 쿠커(`PackDependencySet::Graph`)와 같은 함수로 찾는다. */
             void collectCatalogKeys( const XMLNode& root )
             {
                 _uniqueKeyField.clear();
@@ -148,7 +148,7 @@ namespace
             /** @p parentOffset · @p grandParentOffset 는 칸 주인을 찾는 데 쓴다 — 요소 글의 주인은 부모, 목록 원소(`<_listX><item>id</item></_listX>`)의 주인은 조부모다. */
             void visit( const XMLNode& node, string_view parentName, size_t parentOffset, size_t grandParentOffset, bool bEntry ) const
             {
-                for ( XMLAttribute attribute = node.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
+                for ( XMLNode::Attribute attribute = node.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
                 {
                     if ( bEntry && attribute.isNamed( _pRule->_idAttribute.c_str() ) )
                         continue;

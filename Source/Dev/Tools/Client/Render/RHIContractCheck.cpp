@@ -158,11 +158,11 @@ namespace sw
         device.unregisterBindlessResource( index ); // 두 번째 해제는 알린다(RHI.BindlessIndexNotOwned)
 
         // 메모리 추적: 방금 만든 대상이 이름 · 크기와 함께 올라 있다.
-        vector<RHIMemoryResourceEntry> listEntry;
+        vector<RHIMemoryTracker::ResourceEntry> listEntry;
         device.getMemoryTracker().collectResources( listEntry );
         const RHIMemoryKey key      = RHIMemoryKey::makeTexture( _target._texture );
         bool               bTracked = false;
-        for ( const RHIMemoryResourceEntry& entry : listEntry )
+        for ( const RHIMemoryTracker::ResourceEntry& entry : listEntry )
         {
             bTracked = bTracked || ( entry._key._space == key._space && entry._key._id == key._id && entry._bytes != kRHIMemoryUnknownBytes && entry._label == "RHIContractCheck" );
         }

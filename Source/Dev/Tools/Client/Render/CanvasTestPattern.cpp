@@ -108,11 +108,11 @@ namespace sw
 
                 if ( pFontSubsystem == nullptr || pFontSubsystem->isInitialized() == false )
                     return;
-                CanvasGlyphStyle title{};
+                CanvasPainter::GlyphStyle title{};
                 title._fontSize = kTitleFontSize;
                 title._color    = float4{ 1.0f, 1.0f, 1.0f, 1.0f };
                 CanvasPainter::drawTextLine( painter, *pFontSubsystem, "Canvas AaBb 0123", kTitlePosition, title, frameIndex );
-                CanvasGlyphStyle outlined{};
+                CanvasPainter::GlyphStyle outlined{};
                 outlined._fontSize     = kOutlinedFontSize;
                 outlined._color        = kOutlinedColor;
                 outlined._outlineColor = float4{ 0.0f, 0.0f, 0.0f, 1.0f };

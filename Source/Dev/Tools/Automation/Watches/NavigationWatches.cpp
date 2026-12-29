@@ -129,14 +129,14 @@ namespace sw
 
             /** @brief 마련한 종류 모두의 스트리밍 길찾기 상태에서 @p member 를 더합니다. */
             template <typename TValue>
-            [[nodiscard]] static bool sumStreamStats( const GameObjectManager* pManager, TValue NavStreamStats::* member, float64& outValue )
+            [[nodiscard]] static bool sumStreamStats( const GameObjectManager* pManager, TValue SceneNavigationSubsystem::NavStreamStats::* member, float64& outValue )
             {
                 if ( pManager == nullptr )
                     return false;
-                vector<NavStreamStats> listStats;
+                vector<SceneNavigationSubsystem::NavStreamStats> listStats;
                 pManager->getSubsystem<SceneNavigationSubsystem>().collectStreamStats( listStats );
                 float64 sum = 0.0;
-                for ( const NavStreamStats& stats : listStats )
+                for ( const SceneNavigationSubsystem::NavStreamStats& stats : listStats )
                 {
                     sum += static_cast<float64>( stats.*member );
                 }
@@ -145,11 +145,11 @@ namespace sw
             }
 
             /** @brief 감시 값 `Nav.RouteReplanCount` — 먼 경로(중간 목표 · 가상 이동)를 새로 정한 수(누적, 모든 종류)입니다. */
-            [[nodiscard]] static bool tryGetRouteReplanCount( const GameObjectManager* pManager, float64& outValue ) { return sumStreamStats( pManager, &NavStreamStats::_replanCount, outValue ); }
+            [[nodiscard]] static bool tryGetRouteReplanCount( const GameObjectManager* pManager, float64& outValue ) { return sumStreamStats( pManager, &SceneNavigationSubsystem::NavStreamStats::_replanCount, outValue ); }
             /** @brief 감시 값 `Nav.StreamLoadedTiles` — 끼운 스트리밍 타일(내비 데이터 청크) 수입니다. */
-            [[nodiscard]] static bool tryGetStreamLoadedTiles( const GameObjectManager* pManager, float64& outValue ) { return sumStreamStats( pManager, &NavStreamStats::_loadedTileCount, outValue ); }
+            [[nodiscard]] static bool tryGetStreamLoadedTiles( const GameObjectManager* pManager, float64& outValue ) { return sumStreamStats( pManager, &SceneNavigationSubsystem::NavStreamStats::_loadedTileCount, outValue ); }
             /** @brief 감시 값 `Nav.VirtualAgents` — 내려간 타일 위를 가상 이동하는 에이전트 수입니다. */
-            [[nodiscard]] static bool tryGetVirtualAgents( const GameObjectManager* pManager, float64& outValue ) { return sumStreamStats( pManager, &NavStreamStats::_virtualAgentCount, outValue ); }
+            [[nodiscard]] static bool tryGetVirtualAgents( const GameObjectManager* pManager, float64& outValue ) { return sumStreamStats( pManager, &SceneNavigationSubsystem::NavStreamStats::_virtualAgentCount, outValue ); }
 
             /** @brief 감시 값 `Nav.PathLinkCount` 입니다. 그 경로가 건너는 오프 메시 링크 수입니다. */
             [[nodiscard]] static bool tryGetPathLinkCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )

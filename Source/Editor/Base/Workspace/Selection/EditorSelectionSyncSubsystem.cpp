@@ -93,8 +93,8 @@ namespace sw::editor
 
     void EditorSelectionSyncSubsystem::publish( EditorSelectionContext context, string_view assetPath, uint64 objectID )
     {
-        EditorSelectionSyncEntry& entry       = _arrEntry[context];
-        const bool                bSameTarget = string_view{ entry._assetPath } == assetPath && entry._objectID == objectID;
+        Entry&     entry       = _arrEntry[context];
+        const bool bSameTarget = string_view{ entry._assetPath } == assetPath && entry._objectID == objectID;
         if ( entry._sequence != 0 && bSameTarget )
             return;
         entry._assetPath = string{ assetPath };
@@ -102,7 +102,7 @@ namespace sw::editor
         entry._sequence  = _sequenceIDs.allocate();
     }
 
-    const EditorSelectionSyncEntry& EditorSelectionSyncSubsystem::getEntry( EditorSelectionContext context ) const
+    const EditorSelectionSyncSubsystem::Entry& EditorSelectionSyncSubsystem::getEntry( EditorSelectionContext context ) const
     {
         return _arrEntry[context];
     }

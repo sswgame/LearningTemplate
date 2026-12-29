@@ -53,11 +53,11 @@ namespace sw
                     writer.addLine( "target", "none (the SRPG game is not open)" ); // 전장은 판이 열린 뒤에만 있다
                     return;
                 }
-                const SRPGCatalog* const pCatalog = pDirector->findCatalog();
-                const vector<SRPGUnit>&  listUnit = pDirector->getField().getUnits();
+                const SRPGCatalog* const             pCatalog = pDirector->findCatalog();
+                const vector<SRPGBattlefield::Unit>& listUnit = pDirector->getField().getUnits();
                 for ( size_t unitIndex = 0; unitIndex < listUnit.size(); ++unitIndex )
                 {
-                    const SRPGUnit&                          unit = listUnit[unitIndex];
+                    const SRPGBattlefield::Unit&             unit = listUnit[unitIndex];
                     StringBuilder<constant::buffer::kMax256> value;
                     value.append( unit._pDef != nullptr ? unit._pDef->_id.c_str() : "?" );
                     value.append( unit._bAlive == SW_TRUE ? "" : " (down)" );

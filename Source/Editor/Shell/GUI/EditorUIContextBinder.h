@@ -13,6 +13,8 @@ namespace sw::editor
     /** @brief 지금 에디터 UI 컨텍스트입니다. 확장 DLL 이 자기 ImGui 사본에 겁니다. */
     struct SW_EDITOR_API EditorUIContextBinder
     {
+        struct Registration;
+
         void* _pImGuiContext{ nullptr };  ///< ImGuiContext*
         void* _pImPlotContext{ nullptr }; ///< ImPlotContext*
 
@@ -24,12 +26,12 @@ namespace sw::editor
     };
 
     /**
-     * @struct EditorUIBinderRegistration
+     * @struct Registration
      * @brief DLL 하나의 결속 함수입니다. 확장 모듈마다 CMake 가 만든 소스(`<모듈>UIBinder.cpp`)가 하나 둡니다.
      * @details vcpkg imgui 는 정적 라이브러리라 DLL 마다 `GImGui` · 할당자 사본이 생깁니다. 결속 함수는 그 DLL 의 ImGui 사본에
      *          `SetAllocatorFunctions` · `SetCurrentContext` 를 겁니다(Dear ImGui FAQ "DLL 경계"). 할당자는 엔진 Memory 라 어느 DLL 이 잡고 풀어도 같습니다.
      */
-    struct EditorUIBinderRegistration : EditorExtensionRegistration
+    struct EditorUIContextBinder::Registration : EditorExtensionRegistration
     {
         SW_EDITOR_EXTENSION_TYPE( "uibinder" );
 
@@ -43,10 +45,10 @@ namespace sw::editor
     };
 
     // 확장 DLL 의 등록자가 부르므로 헤더에 둔다(이 형식은 내보내지 않는다). 컨텍스트는 에디터 모듈이 내보낸 `getCurrent` 가 준다.
-    inline void EditorUIBinderRegistration::onAttached( const EditorExtensionRegistration& registration )
+    inline void EditorUIContextBinder::Registration::onAttached( const EditorExtensionRegistration& registration )
     {
-        const EditorUIBinderRegistration& binder = static_cast<const EditorUIBinderRegistration&>( registration );
-        const EditorUIContextBinder       state  = EditorUIContextBinder::getCurrent();
+        const Registration&         binder = static_cast<const Registration&>( registration );
+        const EditorUIContextBinder state  = EditorUIContextBinder::getCurrent();
         if ( state._pImGuiContext != nullptr && binder._pfnBind != nullptr )
             binder._pfnBind( state );
     }

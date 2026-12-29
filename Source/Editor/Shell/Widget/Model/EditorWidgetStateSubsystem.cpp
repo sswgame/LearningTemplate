@@ -6,10 +6,10 @@ namespace sw::editor
 {
     void EditorWidgetStateSubsystem::resetToFreshEditor()
     {
-        _graphClipboard     = EditorGraphClipboard{};
-        _graphDrawnRecord   = EditorGraphDrawnRecord{};
-        _searchHintRecord   = EditorSearchHintRecord{};
-        _componentIconCache = EditorComponentIconCache{};
+        _graphClipboard     = GraphClipboard{};
+        _graphDrawnRecord   = GraphDrawnRecord{};
+        _searchHintRecord   = SearchHintRecord{};
+        _componentIconCache = ComponentIconCache{};
         _componentTypeMenu  = EditorComponentTypeMenu{};
     }
 

@@ -171,7 +171,7 @@ namespace sw
             const DiskPath folderPath = folder.empty() ? _rootFolder : _rootFolder.join( folder );
             if ( FileUtil::isFolder( folderPath ) == false )
                 return true;
-            const bool bComplete = FileUtil::forEachFolderEntry( folderPath, _depth, [this, pOutListEvent]( const FolderEntry& folderEntry )
+            const bool bComplete = FileUtil::forEachFolderEntry( folderPath, _depth, [this, pOutListEvent]( const FileUtil::FolderEntry& folderEntry )
             {
                 if ( _bCancel.load( std::memory_order_relaxed ) )
                     return false;
@@ -463,8 +463,8 @@ namespace sw
     {
         if ( root._pWatcher == nullptr )
             return;
-        vector<FileChangeEvent>   listEvent;
-        const FileWatchPollResult poll = root._pWatcher->pollEvents( listEvent );
+        vector<FileChangeEvent>            listEvent;
+        const FileWatcher::WatchPollResult poll = root._pWatcher->pollEvents( listEvent );
         if ( poll._bWatchLost )
         {
             // 워커가 이유를 이미 오류로 남겼다. 다시 걸어도 같은 실패가 되풀이되므로 감시를 내리고, 마지막 리스캔은 모은 사건과 함께 처리한다.

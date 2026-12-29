@@ -65,19 +65,19 @@ namespace sw::test
         void invoke() const { _pfnInvoke( _pContext ); }
     };
 
-    /** @struct TestCaseResult @brief 끝난 케이스 하나의 판정입니다(`TestRunParams::_onCaseResult`). 글은 콜백 안에서만 유효합니다. */
-    struct TestCaseResult
-    {
-        const utf8* _pName{ nullptr };
-        string_view _firstFailure{}; ///< 첫 실패 줄. 통과했거나 건너뛰었으면 비어 있다
-        uint32      _stepCount{ 0 }; ///< 단계형 케이스가 쓴 단계 수(보통 케이스는 0)
-        bool        _bPassed{ false };
-        bool        _bSkipped{ false };
-    };
-
     /** @struct TestRunParams @brief 실행기의 명령줄 값입니다. */
     struct TestRunParams
     {
+        /** @struct CaseResult @brief 끝난 케이스 하나의 판정입니다(`TestRunParams::_onCaseResult`). 글은 콜백 안에서만 유효합니다. */
+        struct CaseResult
+        {
+            const utf8* _pName{ nullptr };
+            string_view _firstFailure{}; ///< 첫 실패 줄. 통과했거나 건너뛰었으면 비어 있다
+            uint32      _stepCount{ 0 }; ///< 단계형 케이스가 쓴 단계 수(보통 케이스는 0)
+            bool        _bPassed{ false };
+            bool        _bSkipped{ false };
+        };
+
         string            _filter{ "*" };    ///< 케이스 이름 와일드카드(쉼표로 여럿, 앞에 `-` 면 뺀다)
         string            _sourceFolder{};   ///< 비지 않으면 정의한 파일의 모듈 경로에 이 폴더(`/` 구분, 쉼표로 여럿, 예: `Source/Editor/` 는 `Test/Unit/Editor/` 와 같다)가 든 케이스만 돈다 — 에디터 이미지의 케이스를 에디터 안에서, 게임이 싣는 키트 케이스를 그 게임으로(`--test-source`)
         AbsolutePath      _reportPath{};     ///< JSON 보고를 쓸 경로(비면 실패한 실행만 남겨 둔 쓰기 폴더 `<뿌리>/<프로세스>/report.json` 에 쓴다 — 모두 통과한 실행은 폴더째 지운다)
@@ -103,7 +103,7 @@ namespace sw::test
          * 프레임 루프 안에서 실행을 거는 호스트(에디터)는 `HostFrameTestRun` 이 묶는다.
          */
         Delegate<bool( TestStep, const TestHostCall& )> _hostFrameDispatcher{};
-        Delegate<void( const TestCaseResult& )>         _onCaseResult{}; ///< 케이스 판정 뒤 부른다. 결과를 화면 · 감시 값에 보이는 쪽(에디터 Test Runner)이 받는다
+        Delegate<void( const CaseResult& )>             _onCaseResult{}; ///< 케이스 판정 뒤 부른다. 결과를 화면 · 감시 값에 보이는 쪽(에디터 Test Runner)이 받는다
     };
 
     /** @brief 조건 대기(`TestRunner::waitUntil`)의 기본 시한입니다. 멈춘 실행을 잡는 그물이라 넉넉하다 — 옳은 실행은 조건이 서는 대로 돌아온다. */

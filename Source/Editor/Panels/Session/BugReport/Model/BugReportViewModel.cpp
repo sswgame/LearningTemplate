@@ -34,7 +34,7 @@ namespace sw::editor
     {
     }
 
-    void BugReportViewModel::gather( BugReportViewState& outState )
+    void BugReportViewModel::gather( State& outState )
     {
         if ( _readGeneration != _requestedGeneration )
         {
@@ -46,10 +46,10 @@ namespace sw::editor
 
     bool BugReportViewModel::captureNow( const string& note )
     {
-        AbsolutePath    directory;
-        BugReportInputs inputs = BugReport::makeInputs( note );
-        inputs._root           = _rootFolder;
-        const bool bCaptured   = BugReport::capture( inputs, directory );
+        AbsolutePath      directory;
+        BugReport::Inputs inputs = BugReport::makeInputs( note );
+        inputs._root             = _rootFolder;
+        const bool bCaptured     = BugReport::capture( inputs, directory );
         requestRefresh();
         if ( bCaptured )
             editor::EditorSubsystem::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyBugReportSaved" ), directory.str(), NotificationType::Success } );

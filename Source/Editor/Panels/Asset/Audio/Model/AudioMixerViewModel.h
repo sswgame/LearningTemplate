@@ -25,15 +25,6 @@ namespace sw
 
 namespace sw::editor
 {
-    /** @brief 감시 값이 읽는 지난 프레임의 값입니다. `AudioMixerViewModel` 이 들고 창은 닫혀도 남으므로 마지막 값도 남는다. */
-    struct AudioMixerWatchValues
-    {
-        uint32  _busCount{ 0 };
-        uint32  _mutedCount{ 0 };
-        uint32  _soloCount{ 0 };
-        float32 _watchedBusVolume{ -1.0f }; ///< 이름이 `gv_editorWatchBus` 인 버스의 사용자 볼륨(없으면 -1)
-    };
-
     /** @brief 믹서 창이 이번 프레임 그릴 수 있는지입니다(`AudioMixerViewModel::refresh`). */
     ENUM()
     enum class AudioMixerStatus : uint8
@@ -50,6 +41,15 @@ namespace sw::editor
     class AudioMixerViewModel
     {
     public:
+        /** @brief 감시 값이 읽는 지난 프레임의 값입니다. `AudioMixerViewModel` 이 들고 창은 닫혀도 남으므로 마지막 값도 남는다. */
+        struct WatchValues
+        {
+            uint32  _busCount{ 0 };
+            uint32  _mutedCount{ 0 };
+            uint32  _soloCount{ 0 };
+            float32 _watchedBusVolume{ -1.0f }; ///< 이름이 `gv_editorWatchBus` 인 버스의 사용자 볼륨(없으면 -1)
+        };
+
         /** @brief 미터가 보이는 아래쪽 끝(dB)입니다. 이보다 작은 소리는 빈 칸으로 그린다. */
         static constexpr float32 kMeterFloorDb = -60.0f;
 
@@ -81,7 +81,7 @@ namespace sw::editor
         void setBusSolo( uint32 busIndex, bool bSolo ) const;
 
         /** @brief 감시 값이 읽는 지난 프레임의 값입니다. */
-        const AudioMixerWatchValues& getWatchValues() const { return _watchValues; }
+        const WatchValues& getWatchValues() const { return _watchValues; }
 
     private:
         /** @brief 오디오 서비스입니다. 에디터는 오디오를 짓는 구성이라 늘 있다(전용 서버 구성만 오디오를 짓지 않는다) — 없으면 멈춘다. Model 안에서만 쓴다. */
@@ -98,6 +98,6 @@ namespace sw::editor
         const void*            _pEventNameEngine;    ///< `_listEventName` 을 모은 엔진의 표지(엔진이 새로 뜨면 세대가 다시 1 부터라 함께 본다, `AudioEventEditModel::collectEventNamesIfChanged`)
         uint32                 _eventNameGeneration; ///< `_listEventName` 을 모은 때의 `AudioEngine::getEventLibraryGeneration`
         ListSelection          _selectedEvent;
-        AudioMixerWatchValues  _watchValues;
+        WatchValues            _watchValues;
     };
 } // namespace sw::editor

@@ -67,7 +67,7 @@ namespace sw::editor
         {
             static constexpr int32 kOrder = 100;
 
-            static void validateCatalogs( const GameObjectManager& /*manager*/, EditorMapCheckReport& outReport )
+            static void validateCatalogs( const GameObjectManager& /*manager*/, EditorMapCheckRegistration::Report& outReport )
             {
                 vector<string> listWarning;
                 for ( const string& assetID : outReport.getPackAssets() )

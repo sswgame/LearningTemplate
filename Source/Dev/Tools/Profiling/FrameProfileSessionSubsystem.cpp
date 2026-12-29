@@ -69,11 +69,11 @@ namespace sw
              */
             static void logReport( const utf8* pTitle )
             {
-                const vector<MemoryCacheRow> listRow = MemorySnapshotSources::collectEngineSources( 0 ).collectCacheRows();
+                const vector<MemorySnapshotSources::CacheRow> listRow = MemorySnapshotSources::collectEngineSources( 0 ).collectCacheRows();
 
                 SW_LOG_INFO_ID( "CacheStats.CachesHitMissClear", "[CacheStats] %# - %# caches (hit / miss / clear counted since the measure window started; 'no counters' = the cache has no lookup to count)", pTitle,
                                 listRow.size() );
-                for ( const MemoryCacheRow& row : listRow )
+                for ( const MemorySnapshotSources::CacheRow& row : listRow )
                 {
                     utf8 arrItemCount[kItemCountTextSize]{};
                     formatstring( arrItemCount, static_cast<uint32>( sizeof( arrItemCount ) ), "%#", row._itemCount );
@@ -507,7 +507,7 @@ namespace sw
 
         if ( gv_profileAllocSites > 0 )
         {
-            const vector<CallStackAllocationStats> listSite = pMemory->getTopCallStacks( TopCallStackOrder::TotalCount );
+            const vector<CallStackAllocationStats> listSite = pMemory->getTopCallStacks( MemoryProfiler::TopCallStackOrder::TotalCount );
             const size_t                           shown    = MathUtil::min<size_t>( listSite.size(), static_cast<size_t>( gv_profileAllocSites ) );
             SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.TopAllocationSitesCount", "[Profile] Top %# allocation sites (by count in the measure window, of %# sites):", shown, listSite.size() );
             for ( size_t index = 0; index < shown; ++index )

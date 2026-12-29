@@ -47,7 +47,7 @@ namespace sw::editor
         };
     } // namespace
 
-    bool EditorViewportClientViewModel::gatherFrame( float32 aspect, EditorViewportFrame& outFrame )
+    bool EditorViewportClientViewModel::gatherFrame( float32 aspect, Frame& outFrame )
     {
         CameraComponent* pCamera = EditorViewportClientViewModelInternal::findSceneViewCamera();
         if ( pCamera == nullptr )

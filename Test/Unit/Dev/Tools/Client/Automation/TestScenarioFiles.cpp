@@ -348,7 +348,7 @@ namespace ScenarioFilesTestUtil
             return parsed;
         const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( "WaitUntil" );
         if ( pRegistration == nullptr )
-            return sw::unexpected( Error{ ErrorType::NotFound, "WaitUntil has no validator in this process" } );
+            return sw::unexpected( Error{ Error::Type::NotFound, "WaitUntil has no validator in this process" } );
         return pRegistration->_schema.validate( outScenario.getSteps()[0] );
     }
 } // namespace ScenarioFilesTestUtil

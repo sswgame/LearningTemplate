@@ -15,18 +15,18 @@
 
 namespace sw::test
 {
-    /** @brief 끝 줄을 낸 실행기입니다. 줄의 앞말을 정합니다. */
-    enum class TestResultType : uint8
-    {
-        Test,       ///< `TEST_RESULT=` — 단위 실행기
-        Scenario,   ///< `SCENARIO_RESULT=` — 시나리오 부모
-        EditorTest, ///< `EDITOR_TEST_RESULT=` — 에디터 자체 테스트(에디터 프레임에서 돈 `TestRunner` 실행을 에디터 로그에 남긴다)
-        Count,
-    };
-
     /** @struct TestResultLine @brief 끝 줄 하나의 쓰기 · 읽기입니다(전부 static). */
     struct TestResultLine
     {
+        /** @brief 끝 줄을 낸 실행기입니다. 줄의 앞말을 정합니다. */
+        enum class Type : uint8
+        {
+            Test,       ///< `TEST_RESULT=` — 단위 실행기
+            Scenario,   ///< `SCENARIO_RESULT=` — 시나리오 부모
+            EditorTest, ///< `EDITOR_TEST_RESULT=` — 에디터 자체 테스트(에디터 프레임에서 돈 `TestRunner` 실행을 에디터 로그에 남긴다)
+            Count,
+        };
+
         /** @brief 끝 줄의 `<이름>=<수>` 칸 하나입니다. */
         struct Count
         {
@@ -34,19 +34,19 @@ namespace sw::test
             uint32      _value;
         };
 
-        static constexpr EnumArray<TestResultType, const utf8*> kArrPrefix = EnumArray<TestResultType, const utf8*>::makeKeyed( {
-            { TestResultType::Test, "TEST_RESULT=" },
-            { TestResultType::Scenario, "SCENARIO_RESULT=" },
-            { TestResultType::EditorTest, "EDITOR_TEST_RESULT=" },
+        static constexpr EnumArray<Type, const utf8*> kArrPrefix = EnumArray<Type, const utf8*>::makeKeyed( {
+            {      Type::Test,        "TEST_RESULT="},
+            {  Type::Scenario,    "SCENARIO_RESULT="},
+            {Type::EditorTest, "EDITOR_TEST_RESULT="},
         } );
 
-        static constexpr const utf8* getPrefix( TestResultType type )
+        static constexpr const utf8* getPrefix( Type type )
         {
             return kArrPrefix[type];
         }
 
         /** @brief @p pBuffer 에 끝 줄을 씁니다(줄바꿈 없이). 할당 · 잠금이 없다 — 멈춘 케이스를 끊는 감시 스레드도 부른다. */
-        static void format( utf8* pBuffer, uint32 capacity, TestResultType type, const utf8* pResult, std::initializer_list<Count> listCount ) noexcept
+        static void format( utf8* pBuffer, uint32 capacity, Type type, const utf8* pResult, std::initializer_list<Count> listCount ) noexcept
         {
             uint32 used = formatstring( pBuffer, capacity, "%#%#", getPrefix( type ), pResult ).getLength();
             for ( const Count& count : listCount )
@@ -59,7 +59,7 @@ namespace sw::test
         static string_view findLast( string_view output )
         {
             size_t at = string_view::npos;
-            for ( const TestResultType type : EnumRange<TestResultType>{} )
+            for ( const Type type : EnumRange<Type>{} )
             {
                 const string_view prefix = getPrefix( type );
                 for ( size_t found = output.rfind( prefix ); found != string_view::npos; found = found == 0 ? string_view::npos : output.rfind( prefix, found - 1 ) )

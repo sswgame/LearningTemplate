@@ -1,18 +1,34 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
+#include "Core/Memory/Memory.h"
+#include "Core/String/Name/hashed_string.h"
 
-#include "Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.h"
-#include "Editor/Panels/Asset/Animation/AnimationGraphParameterEditor.h"
+#include "Editor/Base/Workspace/Selection/ListSelection.h"
 #include "Editor/Panels/Asset/Animation/Model/AnimationGraphPreviewViewModel.h"
+#include "Editor/Panels/Asset/Animation/Model/BoneMaskHierarchy.h"
 #include "Editor/Shell/GUI/Panel/EditorGraphDocumentPanel.h"
+#include "Editor/Shell/Widget/Model/EditorTextFieldDraft.h"
 
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
+
+namespace sw
+{
+    enum class AnimationParameterType : uint8;
+    class Skeleton;
+    struct AnimationBoneMaskDef;
+    struct AnimationGraphLayerDef;
+    class AnimationGraphAsset;
+} // namespace sw
 
 namespace sw::editor
 {
+    class DocumentEditRecorder;
+
     /**
      * @brief imgui-node-editor 로 만든 애니메이션 그래프 편집 패널입니다.
      * @details 미리보기(그래프 사본 · 플레이어 · 저절로 넘기기 · 전이 흐름)는 `AnimationGraphPreviewViewModel`(Model/, ImGui 없음)이 든다.
@@ -70,6 +86,95 @@ namespace sw::editor
         [[nodiscard]] bool applyDocumentText( string_view text ) override;
 
     private:
+        /**
+         * @brief 파라미터 탭입니다. 패널이 하나 들고 그래프를 빌려 그립니다.
+         * @details 유니티 Animator 창의 Parameters 탭 · 언리얼 AnimBP 변수 목록 자리다. 조건 · 가중치 · 분기 칸은 글을 적지 않고 이 목록에서 종류가 맞는 것만 고른다.
+         *          그래서 로드의 선언 대조(`AnimationGraphAsset::validateParameterUses`)에서 오류가 날 이름을 에디터가 쓰지 않는다. 편집 명령은 `AnimationGraphEditModel` 에 있다.
+         */
+        class ParameterEditor
+        {
+        public:
+            /**
+             * @brief 파라미터 목록(이름 · 종류 · 기본값 · 쓰임)과 더하기 · 지우기를 그립니다. 편집은 @p recorder 로 알린다.
+             * @return 이번 프레임에 고쳤으면 true 입니다(패널은 이름이 바뀌었을 수 있는 초안을 버린다).
+             */
+            bool draw( AnimationGraphAsset& inoutGraph, const DocumentEditRecorder& recorder );
+
+            /**
+             * @brief 파라미터 이름 칸입니다. 선언 가운데 종류가 @p type 나 @p otherType 인 것만 보이고, @p bAllowNone 이면 맨 앞에 "(none)" 이 있습니다.
+             * @details 상자는 @p pMark, 항목은 `<pMark>.<이름>` · `<pMark>.none` 으로 시나리오 표지를 남긴다. 선언에 없는 이름이 들어 있으면(손으로 고친 파일) 미리보기에 그렇게 보인다.
+             * @return 고른 이름이 바뀌었으면 true 입니다.
+             */
+            static bool drawPicker( const utf8* pID, const utf8* pMark, const AnimationGraphAsset& graph, hashed_string& inoutName, AnimationParameterType type, AnimationParameterType otherType,
+                                    bool bAllowNone );
+
+        private:
+            EditorTextFieldDraft                 _nameDraft; ///< 파라미터 이름 칸의 초안
+            unordered_map<hashed_string, uint32> _useCount;  ///< 이름마다 쓰는 칸 수(프레임마다 한 번 훑어 채운다 — 줄마다 그래프를 다시 훑지 않는다)
+        };
+
+        /**
+         * @brief 레이어 · 본 마스크 편집 영역입니다. 패널이 하나 들고 그래프를 빌려 그립니다.
+         * @details 유니티 Animator 의 Layers 탭(레이어마다 가중치 · 마스크 · 합치기)과 Avatar Mask, 언리얼 Layered Blend Per Bone 의 Branch Filter 에 해당한다.
+         *          편집은 저장했을 때 다시 읽히는 값만 만든다 — 이름은 비지 않고 겹치지 않으며, 레이어가 쓰는 마스크는 지울 수 없고, 마스크는 항목이 하나 이상이다.
+         *          그래서 로드 오류(`AnimationGraphAsset::addLayers`)가 될 파일을 에디터가 쓰지 않는다. 그래프는 스켈레톤을 모르므로 본 이름은 고른 검증 스켈레톤
+         *          (`_skeletonPath`, 그래프에 저장하지 않는다)이 있을 때 계층 보기(`BoneMaskHierarchy`)가 맞춰 보고, 없는 본은 이름으로 알린다(애니메이터도 스켈레톤에 맞출 때 오류로 알린다).
+         */
+        class LayerEditor
+        {
+        public:
+            LayerEditor();
+
+            /**
+             * @brief 레이어와 본 마스크 목록, 고른 항목의 값을 그립니다.
+             * @return 고쳤으면 Undo 에 남길 이름이고, 고치지 않았으면 nullptr 입니다.
+             */
+            const utf8* draw( AnimationGraphAsset& inoutGraph );
+            /** @brief 고른 항목을 풉니다. 문서를 다시 읽거나 바꿀 때 부릅니다. */
+            void clearSelection();
+            /** @brief 계층 보기가 지난 그리기에 펼친 본 줄 수입니다(감시 값 `Editor.AnimationGraphMaskBoneRowCount`). 검증 스켈레톤이 없으면 0 입니다. */
+            uint32 getBoneRowCount() const { return static_cast<uint32>( _listBoneRow.size() ); }
+
+        private:
+            const utf8* drawLayers( AnimationGraphAsset& inoutGraph );
+            const utf8* drawBoneMasks( AnimationGraphAsset& inoutGraph );
+            /** @brief 레이어 목록과 추가 · 삭제 · 순서 버튼입니다. 편집했으면 되돌리기 이름을 돌려줍니다. */
+            const utf8* drawLayerList( AnimationGraphAsset& inoutGraph );
+            /** @brief 고른 레이어의 이름 · 클립 · 마스크 행입니다. 편집했으면 @p pInoutEdit 에 되돌리기 이름을 둡니다. */
+            void drawLayerIdentityRows( AnimationGraphAsset& inoutGraph, AnimationGraphLayerDef& inoutLayer, const utf8*& pInoutEdit );
+            /** @brief 고른 레이어의 가중치 · 가중치 파라미터(@p graph 의 선언에서 고른다) · 블렌드 · 반복 · 반감기 행입니다. */
+            void drawLayerBlendRows( const AnimationGraphAsset& graph, AnimationGraphLayerDef& inoutLayer, const utf8*& pInoutEdit );
+            /** @brief 본 마스크 목록과 추가 · 삭제 버튼입니다. */
+            const utf8* drawMaskList( AnimationGraphAsset& inoutGraph );
+            /** @brief 고른 마스크의 이름과 프리셋 파일 행입니다. 이름을 바꾸면 그 마스크를 쓰는 레이어도 따라 옮깁니다. */
+            void drawMaskSourceRows( AnimationGraphAsset& inoutGraph, AnimationBoneMaskDef& inoutMask, const utf8*& pInoutEdit );
+            /** @brief 고른 마스크의 본 항목 표와 항목 추가 · 삭제입니다. 프리셋 마스크는 보이기만 합니다. */
+            void drawMaskEntries( AnimationBoneMaskDef& inoutMask, const utf8*& pInoutEdit );
+            /**
+             * @brief 검증 스켈레톤 칸과, 그 스켈레톤 계층 위의 본마다 최종 가중치(막대) · 출처, 고른 본의 칠하기 · 초기화입니다(언리얼 Blend Profile · 유니티 Avatar Mask 의 트리).
+             * @details 가중치 막대는 데이터라 강조색이고, 이 본의 항목은 본문 색 · 물려받은 값은 흐린 색이다. 프리셋 마스크는 보이기만 한다(그 파일이 원본이다).
+             */
+            void drawMaskHierarchy( AnimationBoneMaskDef& inoutMask, const utf8*& pInoutEdit );
+            /** @brief 칸의 검증 스켈레톤 경로를 읽습니다(칸을 떠날 때 한 번 — 치는 글자마다 읽으면 반쪽 경로마다 읽기 오류가 남는다). 읽지 못하면 스켈레톤을 비웁니다. */
+            void applySkeletonPath();
+            /** @brief 고른 검증 스켈레톤의 루트 본 이름입니다(새 마스크의 첫 항목). 스켈레톤이 없으면 빈 이름입니다. */
+            hashed_string getRootBoneName() const;
+            /** @brief 본 줄 하나(들여쓰기 · 가중치 막대 · 이름)를 그립니다. 누르면 그 본을 고릅니다. */
+            void drawBoneRow( const BoneMaskBoneRow& row, uint32 rowIndex );
+
+        private:
+            EditorTextFieldDraft     _textDraft;       ///< 이름 · 클립 · 슬롯 · 본 칸의 초안(`EditorWidgets::drawCommittedText`)
+            ListSelection            _selectedLayer;   ///< 고른 레이어 순번이다
+            ListSelection            _selectedMask;    ///< 고른 본 마스크 순번이다
+            string                   _skeletonPath;    ///< 마스크를 맞춰 볼 검증 스켈레톤(`*.skeleton.xml`)이다. 그래프에 저장하지 않는다
+            SharedAssetRef<Skeleton> _pSkeleton;       ///< 검증 스켈레톤(공유 캐시의 한 벌)이다. 읽지 못했으면 nullptr 이다
+            vector<BoneMaskBoneRow>  _listBoneRow;     ///< 고른 마스크를 스켈레톤에 펼친 줄(스켈레톤 · 마스크 항목이 바뀔 때만 다시 만든다)
+            uint64                   _builtMaskKey;    ///< `_listBoneRow` 를 만든 스켈레톤 · 마스크 항목의 해시
+            vector<hashed_string>    _listMissingBone; ///< 마스크가 가리키지만 스켈레톤에 없는 본
+            hashed_string            _selectedBone;    ///< 계층 보기에서 고른 본이다. 비면 없다
+            float32                  _paintWeight;     ///< 칠할 가중치(0 ~ 1)
+        };
+
         using GraphNode = NodeType;
         using GraphLink = LinkType;
 
@@ -90,7 +195,7 @@ namespace sw::editor
         uint32 addNodeOfType( uint32 typeID );
         /** @brief 핀 번호의 연결 정보를 구합니다. 포즈 타입 하나입니다. 이 그래프의 핀이 아니면 false 입니다. */
         [[nodiscard]] bool tryGetGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo ) const;
-        /** @brief 오른쪽 편집 영역을 그립니다. 그래프 탭(상태와 전이)과 레이어 탭(레이어와 본 마스크, `AnimationGraphLayerEditor`)입니다. */
+        /** @brief 오른쪽 편집 영역을 그립니다. 그래프 탭(상태와 전이)과 레이어 탭(레이어와 본 마스크, `LayerEditor`)입니다. */
         void drawInspector();
         /** @brief 상태와 전이 편집입니다. 이름이 곧 클립이며, 반복, 전이 조건, 블렌드를 편집합니다. */
         void drawGraphInspector();
@@ -130,8 +235,8 @@ namespace sw::editor
 
     private:
         AnimationGraphPreviewViewModel _preview;             ///< 미리보기 그래프 사본 · 플레이어 · 재생 상태
-        AnimationGraphLayerEditor      _layerEditor;         ///< 레이어 탭의 레이어 · 본 마스크 편집
-        AnimationGraphParameterEditor  _parameterEditor;     ///< 파라미터 탭의 선언 목록 편집
+        LayerEditor                    _layerEditor;         ///< 레이어 탭의 레이어 · 본 마스크 편집
+        ParameterEditor                _parameterEditor;     ///< 파라미터 탭의 선언 목록 편집
         EditorTextFieldDraft           _nameDraft;           ///< 상태 이름 · 포즈 노드 이름 칸의 초안(`EditorWidgets::drawCommittedText`)
         vector<hashed_string>          _listPoseTypeName;    ///< 노드 더하기 메뉴의 포즈 노드 종류(`collectAddTypes` 가 채운다)
         AnimationGraphPoseNodeDef      _poseDraft;           ///< 아직 들이지 않은 포즈 노드 정의(`_poseDraftNodeID` 가 0 이면 없다)

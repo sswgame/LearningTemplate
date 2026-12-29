@@ -37,7 +37,7 @@ namespace sw::editor
             }
 
             /** @brief 고른 오브젝트의 스켈레탈 유닛 트랙입니다(없으면 nullptr). */
-            static const AnimationRewindTrack* findSelectedTrack( const AnimationRewindRecorder& rewind )
+            static const AnimationRewindRecorder::Track* findSelectedTrack( const AnimationRewindRecorder& rewind )
             {
                 GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
                 if ( pManager == nullptr )
@@ -52,7 +52,7 @@ namespace sw::editor
             static float64 getViewTime( const AnimationRewindRecorder& rewind ) { return rewind.isScrubbing() ? rewind.getScrubTime() : rewind.getLatestTime(); }
 
             /** @brief 기록된 뼈대(부모 → 자식 선)와 상태 이름을 그립니다(이번 프레임만). */
-            static void drawSkeleton( DebugDrawQueueSubsystem& queue, const WorldOrigin& origin, const AnimationRewindTrack& track, const AnimationRewindFrame& frame, vector<AbsolutePosition>& inoutListPosition,
+            static void drawSkeleton( DebugDrawQueueSubsystem& queue, const WorldOrigin& origin, const AnimationRewindRecorder::Track& track, const AnimationRewindRecorder::Frame& frame, vector<AbsolutePosition>& inoutListPosition,
                                       const float4& color, bool bLabel )
             {
                 AnimationRewindRecorder::computeAbsoluteBonePositions( track, frame, inoutListPosition );
@@ -133,13 +133,13 @@ namespace sw::editor
             outState._content = AnimationRewindContent::NothingRecorded;
             return;
         }
-        const AnimationRewindTrack* pSelected = Internal::findSelectedTrack( rewind );
+        const AnimationRewindRecorder::Track* pSelected = Internal::findSelectedTrack( rewind );
         if ( pSelected == nullptr )
         {
             outState._content = AnimationRewindContent::NoSelection;
             return;
         }
-        const AnimationRewindFrame* pFrame = pSelected->findFrame( Internal::getViewTime( rewind ) );
+        const AnimationRewindRecorder::Frame* pFrame = pSelected->findFrame( Internal::getViewTime( rewind ) );
         if ( pFrame == nullptr )
         {
             outState._content = AnimationRewindContent::NoFrame;
@@ -191,16 +191,16 @@ namespace sw::editor
         const AnimationRewindRecorder* pRewind = Internal::findActiveRewind();
         if ( pRewind == nullptr )
             return;
-        const float64               viewTime  = Internal::getViewTime( *pRewind );
-        const AnimationRewindTrack* pSelected = Internal::findSelectedTrack( *pRewind );
-        DebugDrawQueueSubsystem&    queue     = editor::EditorSubsystem::getSubsystem<DebugDrawQueueSubsystem>();
-        const WorldOrigin&          origin    = editor::EditorSceneUtil::getActiveScene()->getObjectManager()->getWorldOrigin(); // 되감기가 있으면 활성 씬이 있다(`findActiveRewind`)
-        for ( const AnimationRewindTrack& track : pRewind->getTracks() )
+        const float64                         viewTime  = Internal::getViewTime( *pRewind );
+        const AnimationRewindRecorder::Track* pSelected = Internal::findSelectedTrack( *pRewind );
+        DebugDrawQueueSubsystem&              queue     = editor::EditorSubsystem::getSubsystem<DebugDrawQueueSubsystem>();
+        const WorldOrigin&                    origin    = editor::EditorSceneUtil::getActiveScene()->getObjectManager()->getWorldOrigin(); // 되감기가 있으면 활성 씬이 있다(`findActiveRewind`)
+        for ( const AnimationRewindRecorder::Track& track : pRewind->getTracks() )
         {
             const bool bSelected = &track == pSelected;
             if ( bSelected == false && bAllTracks == false )
                 continue;
-            const AnimationRewindFrame* pFrame = track.findFrame( viewTime );
+            const AnimationRewindRecorder::Frame* pFrame = track.findFrame( viewTime );
             if ( pFrame != nullptr )
                 Internal::drawSkeleton( queue, origin, track, *pFrame, _listScratchPosition, bSelected ? selectedColor : otherColor, bSelected );
         }

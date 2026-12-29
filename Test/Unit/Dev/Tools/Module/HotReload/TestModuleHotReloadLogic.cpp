@@ -344,7 +344,7 @@ SW_TEST_CASE( ModuleHotReloadLogicTest, TerminateReachesAWaitingBuild )
 {
     ModuleBuildProcessSlot slot;
     slot.publish( BuildProcessSlotTestUtil::launchLongChild(), StopToken{} );
-    expected<int32> waited = sw::unexpected( Error{ ErrorType::NotFound, "not waited" } );
+    expected<int32> waited = sw::unexpected( Error{ Error::Type::NotFound, "not waited" } );
     sw::thread      waiter( ThreadTestAccess::getKey(), "TestWorker", [&slot, &waited]()
          { waited = slot.waitAndRelease(); } );
     slot.terminate();

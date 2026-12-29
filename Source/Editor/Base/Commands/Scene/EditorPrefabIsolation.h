@@ -18,22 +18,6 @@ namespace sw::editor
 {
     class EditorWorkspaceSubsystem;
 
-    /** @brief 격리에서 숨긴 오브젝트와 그 이전 활성 상태입니다. */
-    struct PrefabIsolationHiddenObject
-    {
-        uint64 _objectID{ 0 };
-        uint8  _bWasActive{ SW_FALSE };
-    };
-
-    /** @brief 프리팹 격리의 한 단계입니다. */
-    struct PrefabIsolationFrame
-    {
-        string                              _prefabPath;
-        vector<PrefabIsolationHiddenObject> _listHidden;
-        uint64                              _rootObjectID{ 0 };
-        uint8                               _bSpawnedRoot{ SW_FALSE }; ///< 이 단계가 루트를 새로 스폰했다(원래 씬에 있던 중첩 부품이 아니다)
-    };
-
     /**
      * @class EditorPrefabIsolation
      * @brief 격리 단계를 쌓고 되돌립니다. 스택은 전역이 아니라 창이 보관합니다. 창의 씬이 사라지면 스택도 함께 사라지므로, 사라진 씬의 오브젝트 id 를 가진 채 남지 않습니다.
@@ -44,9 +28,25 @@ namespace sw::editor
     class SW_EDITOR_API EditorPrefabIsolation
     {
     public:
-        bool                        isActive() const { return _listFrame.empty() == false; }
-        size_t                      getDepth() const { return _listFrame.size(); }
-        const PrefabIsolationFrame* getFrame() const { return _listFrame.empty() ? nullptr : &_listFrame.back(); }
+        /** @brief 프리팹 격리의 한 단계입니다. */
+        struct Frame
+        {
+            /** @brief 격리에서 숨긴 오브젝트와 그 이전 활성 상태입니다. */
+            struct HiddenObject
+            {
+                uint64 _objectID{ 0 };
+                uint8  _bWasActive{ SW_FALSE };
+            };
+
+            string               _prefabPath;
+            vector<HiddenObject> _listHidden;
+            uint64               _rootObjectID{ 0 };
+            uint8                _bSpawnedRoot{ SW_FALSE }; ///< 이 단계가 루트를 새로 스폰했다(원래 씬에 있던 중첩 부품이 아니다)
+        };
+
+        bool         isActive() const { return _listFrame.empty() == false; }
+        size_t       getDepth() const { return _listFrame.size(); }
+        const Frame* getFrame() const { return _listFrame.empty() ? nullptr : &_listFrame.back(); }
         /** @brief 지금(맨 위) 단계의 프리팹 경로입니다. 단계가 없으면 빈 문자열입니다. */
         string_view getPrefabPath() const { return _listFrame.empty() ? string_view{} : string_view{ _listFrame.back()._prefabPath }; }
         /** @brief 지금 단계의 루트 오브젝트 id 입니다. 단계가 없으면 0 입니다. */
@@ -73,13 +73,13 @@ namespace sw::editor
          * @param outFrame 꺼낸 단계입니다.
          * @return 단계가 있어 빠져나왔으면 true 입니다.
          */
-        [[nodiscard]] bool pop( GameObjectManager* pManager, PrefabIsolationFrame& outFrame );
+        [[nodiscard]] bool pop( GameObjectManager* pManager, Frame& outFrame );
         /** @brief 프리팹 파일이 @p oldPath 에서 @p newPath 로 옮겨졌으면 그것을 고치던 단계의 저장 자리를 새 자리로 바꿉니다. */
         void remapPath( string_view oldPath, string_view newPath );
         /** @brief 모든 단계를 버립니다. 오브젝트는 다시 보이게 하지 않으며, 씬을 비우거나 문서를 바꿀 때 씁니다. */
         void clear() { _listFrame.clear(); }
 
     private:
-        vector<PrefabIsolationFrame> _listFrame;
+        vector<Frame> _listFrame;
     };
 } // namespace sw::editor

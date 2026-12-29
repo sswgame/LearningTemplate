@@ -49,7 +49,7 @@ namespace sw::editor
         };
     } // namespace
 
-    EditorPlaneCanvas::EditorPlaneCanvas( const utf8* pID, const EditorHeight& height, const float2& viewMin, const float2& viewMax, EditorPlaneCanvasState& state )
+    EditorPlaneCanvas::EditorPlaneCanvas( const utf8* pID, const EditorHeight& height, const float2& viewMin, const float2& viewMax, State& state )
         : _idScope{ pID }
         , _state{ state }
         , _origin{}
@@ -142,7 +142,7 @@ namespace sw::editor
         ImGui::GetWindowDrawList()->AddCircle( ImVec2( screenCenter._x, screenCenter._y ), radius * _scale, color, EditorPlaneCanvasInternal::kCircleSegmentCount );
     }
 
-    EditorPlaneHandleResult EditorPlaneCanvas::drawHandle( int32 handleID, const float2& position, bool bSelected )
+    EditorPlaneCanvas::HandleResult EditorPlaneCanvas::drawHandle( int32 handleID, const float2& position, bool bSelected )
     {
         using Internal = EditorPlaneCanvasInternal;
         const ScopedEditorID idScope( handleID );
@@ -152,7 +152,7 @@ namespace sw::editor
         (void)EditorWidgets::invisibleButton( "##handle", EditorSize::measured( radius * 2.0f, radius * 2.0f ) );
         const uint32 itemID = ImGui::GetItemID();
 
-        EditorPlaneHandleResult result{};
+        HandleResult result{};
         result._position = position;
         if ( ImGui::IsItemActivated() )
         {

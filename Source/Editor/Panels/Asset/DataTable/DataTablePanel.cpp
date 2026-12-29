@@ -178,12 +178,12 @@ namespace sw::editor
         ensureDocumentLoaded();
         _model.pollBackgroundJobs( getAssetWriter() );
 
-        if ( const ScopedEditorTab tabBar = EditorWidgets::beginTabBar( "##DataTableTabs" ) )
+        if ( const EditorWidgets::ScopedTab tabBar = EditorWidgets::beginTabBar( "##DataTableTabs" ) )
         {
-            if ( const ScopedEditorTab tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "LocalizationStrings" ) ) )
+            if ( const EditorWidgets::ScopedTab tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "LocalizationStrings" ) ) )
                 drawLocalizationTab();
 
-            if ( const ScopedEditorTab tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "GameDataXMLTables" ) ) )
+            if ( const EditorWidgets::ScopedTab tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "GameDataXMLTables" ) ) )
                 drawGameDataTab();
         }
     }
@@ -225,9 +225,9 @@ namespace sw::editor
             bGather                                = EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EditorDataTable", "GatherText" ) } );
             EditorAutomationTags::record( "dataTable.gatherText" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "GatherTextTip" ) );
-            bCheck = EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EditorDataTable", "CheckText" ), SW_LOCKEY( "EditorDataTable", "CheckTextTip" ) ) );
+            bCheck = EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EditorDataTable", "CheckText" ), SW_LOCKEY( "EditorDataTable", "CheckTextTip" ) ) );
             EditorAutomationTags::record( "dataTable.checkText" );
-            bExport = EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EditorDataTable", "ExportPo" ), SW_LOCKEY( "EditorDataTable", "ExportPoTip" ) ) );
+            bExport = EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EditorDataTable", "ExportPo" ), SW_LOCKEY( "EditorDataTable", "ExportPoTip" ) ) );
         }
         if ( bGather )
             (void)_model.startLocalizationTool( Tool::GatherText, 0 ); // 띄울 수 없으면 단추가 꺼져 있다
@@ -284,7 +284,7 @@ namespace sw::editor
             projectLabel.append( bHasProject ? PathUtil::getFileNamePart( listProject[static_cast<size_t>( selectedProjectIndex )] ) : string_view( SW_LOCKEY( "EditorDataTable", "NoProject" ) ) );
             EditorChrome::setNextItemWidthColumns( DataTablePanelInternal::kProjectComboColumns );
             {
-                const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##locProject", projectLabel.c_str() );
+                const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##locProject", projectLabel.c_str() );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "ProjectTip" ) );
                 if ( combo.isOpen() )
                 {
@@ -304,10 +304,10 @@ namespace sw::editor
             (void)EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EditorDataTable", "NeedsWorkOnly" ) }, _bNeedsWorkOnly );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "NeedsWorkOnlyTip" ) );
 
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "SaveLocalization" ), SW_LOCKEY( "EditorDataTable", "SaveLocalizationTip" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "SaveLocalization" ), SW_LOCKEY( "EditorDataTable", "SaveLocalizationTip" ) ) ) )
                 _model.saveLocalization( getAssetWriter() );
 
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Reload" ), SW_LOCKEY( "EditorDataTable", "ReloadTip" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Reload" ), SW_LOCKEY( "EditorDataTable", "ReloadTip" ) ) ) )
                 _model.reloadLocalization();
             EditorAutomationTags::record( "dataTable.reload" );
 
@@ -315,7 +315,7 @@ namespace sw::editor
             EditorChrome::setNextItemWidthColumns( DataTablePanelInternal::kNewKeyColumns );
             EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##newKey" ), SW_LOCKEY( "EditorDataTable", "NewKeyHint" ), _newKeyBuffer );
             EditorAutomationTags::record( "dataTable.newKey" );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdLabel", "AddKey" ), SW_LOCKEY( "EditorDataTable", "AddKeyTip" ) ) ) && _model.addKey( _newKeyBuffer.c_str() ) )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdLabel", "AddKey" ), SW_LOCKEY( "EditorDataTable", "AddKeyTip" ) ) ) && _model.addKey( _newKeyBuffer.c_str() ) )
                 _newKeyBuffer.clear();
             EditorAutomationTags::record( "dataTable.addKey" );
         }
@@ -333,9 +333,9 @@ namespace sw::editor
         {
             ScopedEditorStyle cellStyle;
             if ( style._pTextColor != nullptr )
-                cellStyle.push( EditorStyleColor{ ImGuiCol_Text, *style._pTextColor } );
+                cellStyle.push( ScopedEditorStyle::ColorValue{ ImGuiCol_Text, *style._pTextColor } );
             if ( bTooLong )
-                cellStyle.push( EditorStyleColor{ ImGuiCol_Border, SW_THEME_COLOR( "Signal", "Error" ) } );
+                cellStyle.push( ScopedEditorStyle::ColorValue{ ImGuiCol_Border, SW_THEME_COLOR( "Signal", "Error" ) } );
             // 확인 단추 자리를 남기고 칸이 나머지 폭을 채운다(폭 인자 0 은 이 값을 쓴다).
             ( bConfirmable ? EditorWidth::fillLeaving( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorDataTable", "ConfirmTranslation" ) ) + ImGui::GetStyle().ItemSpacing.x ) : EditorWidth::fill() ).applyToNextItem();
             bChanged = EditorWidgets::drawTextField( "##tr", text );
@@ -409,15 +409,15 @@ namespace sw::editor
             const string_view headerText = cultureHeaderBuilder.view();
             _listCultureHeader[cultureIndex].assign( headerText.data(), headerText.size() );
         }
-        vector<EditorTableColumn> listColumn;
+        vector<EditorWidgets::TableColumn> listColumn;
         listColumn.reserve( cultureCount + 3 );
-        listColumn.push_back( EditorTableColumn::stretch( "Key", DataTablePanelInternal::kKeyColumnWeight ) );
-        listColumn.push_back( EditorTableColumn::stretch( sourceHeader.c_str(), DataTablePanelInternal::kSourceColumnWeight ) );
+        listColumn.push_back( EditorWidgets::TableColumn::stretch( "Key", DataTablePanelInternal::kKeyColumnWeight ) );
+        listColumn.push_back( EditorWidgets::TableColumn::stretch( sourceHeader.c_str(), DataTablePanelInternal::kSourceColumnWeight ) );
         for ( const string& cultureHeader : _listCultureHeader )
         {
-            listColumn.push_back( EditorTableColumn::stretch( cultureHeader.c_str(), 0.5f / static_cast<float32>( cultureCount ) ) );
+            listColumn.push_back( EditorWidgets::TableColumn::stretch( cultureHeader.c_str(), 0.5f / static_cast<float32>( cultureCount ) ) );
         }
-        listColumn.push_back( EditorTableColumn::fixed( "Action", EditorWidth::px( EditorPx{ DataTablePanelInternal::kActionColumnWidth } ) ) );
+        listColumn.push_back( EditorWidgets::TableColumn::fixed( "Action", EditorWidth::px( EditorPx{ DataTablePanelInternal::kActionColumnWidth } ) ) );
         if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##locTable", listColumn, flags, EditorSize::fill() ) )
         {
 
@@ -495,7 +495,7 @@ namespace sw::editor
                 _model.reloadGameDataFiles();
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "RefreshFilesTip" ) );
 
-            editor::EditorSectionDesc listDesc{};
+            editor::EditorChrome::SectionDesc listDesc{};
             listDesc._pID       = "##DataFileList";
             listDesc._childSize = EditorSize{ EditorWidth::columns( DataTablePanelInternal::kFileListColumns ), EditorHeight::inherit() }; // 표 이름 목록이라 글자 칸 수
             listDesc._flags     = editor::EditorSectionFlags::Border | editor::EditorSectionFlags::ResizeX;
@@ -542,12 +542,12 @@ namespace sw::editor
             {
                 // 에셋 id 로 보인다 — 팩마다 같은 이름의 표가 있어 파일 이름만으로는 어느 팩의 것인지 모른다.
                 ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "File", TextArgumentList().addText( "file", getDocumentAssetPath() ) ).c_str() );
-                if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "SaveFile" ), SW_LOCKEY( "EditorDataTable", "SaveFileTip" ) ) ) )
+                if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "SaveFile" ), SW_LOCKEY( "EditorDataTable", "SaveFileTip" ) ) ) )
                 {
                     (void)_model.saveGameDataFile( getAssetWriter() ); // 이 표만 쓴다 — 실패는 모델이 알리고 dirty 가 남는다
                     syncDocumentDirty();
                 }
-                if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Revert" ), SW_LOCKEY( "EditorDataTable", "RevertTip" ) ) ) )
+                if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Revert" ), SW_LOCKEY( "EditorDataTable", "RevertTip" ) ) ) )
                     EditorDocumentPanel::reloadDocument(); // 이 표만 디스크에서 다시 읽는다 — 현지화 표는 그대로다
 
                 EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "RawXML" ) ) );

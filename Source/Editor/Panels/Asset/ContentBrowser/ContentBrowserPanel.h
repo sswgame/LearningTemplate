@@ -27,14 +27,6 @@ namespace sw::editor
 {
     class IEditorAssetTypeActions;
 
-    /** @brief 이번 프레임에 그린 폴더 타일 · 줄 하나의 화면 사각형입니다 — OS 에서 놓은 파일이 그 위에 떨어지면 그 폴더로 임포트한다. */
-    struct ContentBrowserFolderDropRect
-    {
-        float2       _min{};
-        float2       _max{};
-        AbsolutePath _folderAbs{};
-    };
-
     /**
      * @brief 콘텐츠 루트를 탐색하고 애셋을 선택하거나 여는 창입니다.
      * @details 창은 그리기(뷰)만 한다. 루트 · 목록 · 이력 · 선택 · 파일 관리 · 참조 역색인은 모델(`ContentBrowserViewModel`)이 가지고, 아래 공개 함수는 모델로 넘긴다.
@@ -117,6 +109,14 @@ namespace sw::editor
         void onPanelClosed() override;
 
     private:
+        /** @brief 이번 프레임에 그린 폴더 타일 · 줄 하나의 화면 사각형입니다 — OS 에서 놓은 파일이 그 위에 떨어지면 그 폴더로 임포트한다. */
+        struct FolderDropRect
+        {
+            float2       _min{};
+            float2       _max{};
+            AbsolutePath _folderAbs{};
+        };
+
         friend struct ContentBrowserPanelTestAccess; ///< 테스트만 비공개 멤버를 본다
 
         // ------------------------------------------------------------------------------
@@ -258,7 +258,7 @@ namespace sw::editor
         string                                  _activeCollectionName; /**< 오른쪽에 펼친 컬렉션. 비었으면 폴더 보기다 */
         string                                  _collectionNameBuffer; /**< 저장 검색 · 새 컬렉션 이름 입력 */
         string                                  _syncedAssetID;        /**< 메인 씬에서 고른 오브젝트의 애셋(선택 동기화 채널의 메인 씬 칸) — 타일에 테두리로 보인다. 미리보기 창의 선택은 따르지 않는다 */
-        vector<ContentBrowserFolderDropRect>    _listFolderDropRect;   /**< 이번 프레임의 폴더 타일 · 줄 사각형(OS 파일 놓기 대상) */
+        vector<FolderDropRect>                  _listFolderDropRect;   /**< 이번 프레임의 폴더 타일 · 줄 사각형(OS 파일 놓기 대상) */
         float2                                  _assetViewMin;         /**< 이번 프레임의 에셋 영역(OS 파일 놓기를 받는 곳) */
         float2                                  _assetViewMax;
     };

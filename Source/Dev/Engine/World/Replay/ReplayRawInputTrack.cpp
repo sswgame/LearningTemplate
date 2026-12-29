@@ -174,7 +174,7 @@ namespace sw
     bool ReplayRawInputTrack::readChunks( const ReplayFile& file, string_view sourceName )
     {
         vector<ReplayRawInputFrame> listFrame;
-        for ( const ReplayChunk& chunk : file.getChunks() )
+        for ( const ReplayFile::Chunk& chunk : file.getChunks() )
         {
             if ( chunk._track != ReplayTrack::RawInput )
                 continue;

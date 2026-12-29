@@ -171,9 +171,9 @@ namespace
             return MaterialGraphCompileResult::compile( graph, kSource, outResult );
         }
 
-        [[nodiscard]] static const MaterialGraphField* findField( const MaterialGraphCompileResult& result, string_view name )
+        [[nodiscard]] static const MaterialGraphCompileResult::Field* findField( const MaterialGraphCompileResult& result, string_view name )
         {
-            for ( const MaterialGraphField& field : result._listProperty )
+            for ( const MaterialGraphCompileResult::Field& field : result._listProperty )
             {
                 if ( field._name == name )
                     return &field;
@@ -363,7 +363,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, EverySnippetTypeCompilesAlone )
         for ( uint32 slot = 0; slot < pType->getOutputCount() && bCompiled; ++slot )
         {
             // 상수 1 만 준 `any` 핀은 float 로 정해진다.
-            const MaterialGraphOutputInfo& output = pType->getOutput( slot );
+            const MaterialGraphNodeType::OutputInfo& output = pType->getOutput( slot );
             const MaterialGraphValueType   type   = output._type == MaterialGraphValueType::Any ? MaterialGraphValueType::Float : output._type;
             string                         line{ "    const " };
             line.append( MaterialGraphNodeRegistry::getHLSLTypeName( type ) ).append( " n1_" ).append( output._name ).append( " = " );
@@ -809,7 +809,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, BaseGraphIsInherited )
     MaterialGraphCompileResult result;
     SW_REQUIRE_TRUE( MaterialGraphCompileResult::compile( graph, "child", result ) );
     bool bFound = false;
-    for ( const MaterialGraphField& field : result._listProperty )
+    for ( const MaterialGraphCompileResult::Field& field : result._listProperty )
     {
         if ( field._name != "_tint" )
             continue;
@@ -903,11 +903,11 @@ SW_TEST_CASE( MaterialGraphCompilerTest, LayerBlendsOverOutput )
     MaterialGraphCompileResult result;
     SW_REQUIRE_TRUE( MaterialGraphTestUtil::compileLayered( MaterialGraphTestUtil::makeNode( "Dirt", "Layer", {}, "MaskChannel=G,Weight=0.75" ), layerID, result ) );
 
-    const MaterialGraphField* pWeight = MaterialGraphTestUtil::findField( result, "_DirtWeight" );
+    const MaterialGraphCompileResult::Field* pWeight = MaterialGraphTestUtil::findField( result, "_DirtWeight" );
     SW_REQUIRE_TRUE( pWeight != nullptr );
     SW_EXPECT_EQUAL( string( "0.75" ), pWeight->_defaultValue );
     SW_EXPECT_TRUE( MaterialGraphTestUtil::findField( result, "_Dirt_color" ) != nullptr );
-    const MaterialGraphField* pMask = MaterialGraphTestUtil::findField( result, "_layerMask" );
+    const MaterialGraphCompileResult::Field* pMask = MaterialGraphTestUtil::findField( result, "_layerMask" );
     SW_REQUIRE_TRUE( pMask != nullptr );
     SW_EXPECT_FALSE( pMask->_bSRGB );
 

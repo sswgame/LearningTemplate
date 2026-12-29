@@ -55,10 +55,10 @@ namespace
 
     vector<string> extractPaths( const AssetReferenceFields& params, string_view text, AssetReferenceSyntax syntax )
     {
-        vector<AssetReference> listReference;
+        vector<AssetReferenceFields::Reference> listReference;
         params.extract( text, syntax, listReference );
         vector<string> listPath;
-        for ( const AssetReference& reference : listReference )
+        for ( const AssetReferenceFields::Reference& reference : listReference )
         {
             listPath.push_back( reference._path );
         }
@@ -129,7 +129,7 @@ SW_TEST_CASE( AssetReferenceFieldsTest, ExtractsOnlyListedPropertiesFromXML )
     SW_EXPECT_EQUAL( listPath[1], string( "game/x/models/stage_a.mesh" ) );
     SW_EXPECT_EQUAL( listPath[2], string( "game/x/maps/start.scene.xml" ) );
 
-    vector<AssetReference> listReference;
+    vector<AssetReferenceFields::Reference> listReference;
     params.extract( kText, AssetReferenceSyntax::XML, listReference );
     SW_EXPECT_EQUAL( listReference[0]._line, 3u );
     SW_EXPECT_EQUAL( listReference[0]._field, string( "prefab" ) );
@@ -162,7 +162,7 @@ SW_TEST_CASE( AssetReferenceFieldsTest, ImportedOutputsResolveOnlyWhenTheyExist 
 {
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( loadRepositoryProperties( params ) );
-    AssetIDSet assets;
+    AssetReferenceFields::IDSet assets;
     assets.addFile( "raw/common/models/kaykit/knight/knight.glb" );
     assets.addFile( "common/models/kaykit/knight/knight.mesh" );
     assets.addFile( "common/animation/kaykit/knight/knight/idle.animclip" );
@@ -207,11 +207,11 @@ SW_TEST_CASE( AssetReferenceFieldsTest, RewriteTakesTheFirstMatchingRuleAtBounda
 {
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( loadRepositoryProperties( params ) );
-    const vector<AssetReferenceRewriteRule> listRule{
-        AssetReferenceRewriteRule{"game/x/mats/a.material", "game/y/first.material", false},
-        AssetReferenceRewriteRule{           "game/x/mats",           "game/z/mats",  true},
-        AssetReferenceRewriteRule{"game/x/mats/b.material",  "game/y/late.material", false},
-        AssetReferenceRewriteRule{    "game/x/models/rock",   "game/x/models/stone",  true},
+    const vector<AssetReferenceFields::RewriteRule> listRule{
+        AssetReferenceFields::RewriteRule{"game/x/mats/a.material", "game/y/first.material", false},
+        AssetReferenceFields::RewriteRule{           "game/x/mats",           "game/z/mats",  true},
+        AssetReferenceFields::RewriteRule{"game/x/mats/b.material",  "game/y/late.material", false},
+        AssetReferenceFields::RewriteRule{    "game/x/models/rock",   "game/x/models/stone",  true},
     };
     string text = "<M _materialPath=\"game/x/mats/a.material\"/><M _materialPath=\"game/x/mats/b.material\"/><M _materialPath=\"game/x/matsother/c.material\"/>\n"
                   "<M _meshID=\"game/x/models/rock.mesh\"/><M _meshID=\"game/x/models/rocky.mesh\"/>\n";
@@ -258,11 +258,13 @@ SW_TEST_CASE( AssetReferenceFieldsTest, RewritesPathsLongerThanAFixedBuffer )
     oldSource += join( "/models/rock.glb" );
     string newSource = "raw/";
     newSource += join( "/models/stone.glb" );
-    const vector<AssetReferenceRewriteRule> listRule = params.makeRewriteRules( oldSource, newSource, false );
+    const vector<AssetReferenceFields::RewriteRule> listRule = params.makeRewriteRules( oldSource, newSource, false );
     const string                            mesh     = join( "/models/stone" ); // 산출물은 원본과 같은 콘텐츠 경로다
-    SW_EXPECT_TRUE( ContainerUtil::containsIf( listRule, [&mesh]( const AssetReferenceRewriteRule& rule ) { return rule._newPath == mesh; } ) );
+    SW_EXPECT_TRUE( ContainerUtil::containsIf( listRule, [&mesh]( const AssetReferenceFields::RewriteRule& rule )
+    { return rule._newPath == mesh; } ) );
     const string material = join( "/materials/stone" ); // 머티리얼은 형식 폴더의 같은 상대 경로다
-    SW_EXPECT_TRUE( ContainerUtil::containsIf( listRule, [&material]( const AssetReferenceRewriteRule& rule ) { return rule._newPath == material; } ) );
+    SW_EXPECT_TRUE( ContainerUtil::containsIf( listRule, [&material]( const AssetReferenceFields::RewriteRule& rule )
+    { return rule._newPath == material; } ) );
 }
 
 /**
@@ -283,7 +285,7 @@ SW_TEST_CASE( AssetReferenceFieldsTest, GUIDReferencesResolveThroughTheIndexAndA
     SW_REQUIRE_EQUAL( listPath.size(), static_cast<size_t>( 2 ) );
     SW_EXPECT_EQUAL( listPath[0], string( "game/x/a.material" ) );
     SW_EXPECT_EQUAL( listPath[1], string( "guid:0000000000000000000000000000dead" ) );
-    AssetIDSet assets;
+    AssetReferenceFields::IDSet assets;
     assets.addFile( "game/x/a.material" );
     SW_EXPECT_TRUE( assets.contains( listPath[0] ) );
     SW_EXPECT_FALSE( assets.contains( listPath[1] ) );
@@ -319,7 +321,7 @@ SW_TEST_CASE( AssetReferenceFieldsTest, GUIDReferencesInTagAttributesAreFollowed
     SW_EXPECT_EQUAL( listPath[1], string( "game/x/maps/a.scene.xml" ) ); // `=` 뒤의 낱말
     SW_EXPECT_EQUAL( listPath[2], string( "game/x/maps/a.scene.xml" ) ); // 따옴표 안의 낱말
     SW_EXPECT_EQUAL( listPath[3], string( "guid:0000000000000000000000000000dead" ) );
-    AssetIDSet assets;
+    AssetReferenceFields::IDSet assets;
     assets.addFile( "game/x/maps/a.scene.xml" );
     SW_EXPECT_FALSE( assets.contains( listPath[3] ) );
 }
@@ -341,10 +343,10 @@ SW_TEST_CASE( AssetReferenceFieldsTest, SharedCasesMatchThePythonTool )
         const JSONValue            testCase = listCase.at( caseIndex );
         const string               syntax   = testCase.get( "_syntax" ).asString();
         const AssetReferenceSyntax type     = syntax == "JSON" ? AssetReferenceSyntax::JSON : ( syntax == "CMake" ? AssetReferenceSyntax::CMake : AssetReferenceSyntax::XML );
-        vector<AssetReference>     listReference;
+        vector<AssetReferenceFields::Reference> listReference;
         params.extract( testCase.get( "_text" ).asString(), type, listReference );
         vector<string> listActual;
-        for ( const AssetReference& reference : listReference )
+        for ( const AssetReferenceFields::Reference& reference : listReference )
         {
             if ( reference._guid.has_value() )
                 continue;
@@ -384,12 +386,12 @@ SW_TEST_CASE( AssetReferenceFieldsTest, SharedPatternCasesMatchThePythonTool )
     {
         const JSONValue testCase  = listCase.at( caseIndex );
         const JSONValue listAsset = testCase.get( "_listAsset" );
-        AssetIDSet      assets;
+        AssetReferenceFields::IDSet assets;
         for ( size_t index = 0; index < listAsset.size(); ++index )
         {
             assets.addFile( listAsset.at( index ).asString() );
         }
-        const optional<vector<AssetPatternMiss>> listMiss = params.findUnmatchedPatterns( testCase.get( "_path" ).asString(), testCase.get( "_text" ).asString(), assets );
+        const optional<vector<AssetReferenceFields::PatternMiss>> listMiss = params.findUnmatchedPatterns( testCase.get( "_path" ).asString(), testCase.get( "_text" ).asString(), assets );
         SW_REQUIRE_TRUE( listMiss.has_value() );
         const JSONValue expected = testCase.get( "_listMiss" );
         SW_REQUIRE_EQUAL( listMiss->size(), expected.size() );
@@ -417,11 +419,11 @@ SW_TEST_CASE( AssetReferenceFieldsTest, SharedPatternRewriteCasesMatchThePythonT
     {
         const JSONValue                   testCase    = listCase.at( caseIndex );
         const JSONValue                   listRuleRow = testCase.get( "_listRule" );
-        vector<AssetReferenceRewriteRule> listRule;
+        vector<AssetReferenceFields::RewriteRule> listRule;
         for ( size_t index = 0; index < listRuleRow.size(); ++index )
         {
             const JSONValue row = listRuleRow.at( index );
-            listRule.push_back( AssetReferenceRewriteRule{ row.at( 0 ).asString(), row.at( 1 ).asString(), row.at( 2 ).read<bool>().value_or( false ) } );
+            listRule.push_back( AssetReferenceFields::RewriteRule{ row.at( 0 ).asString(), row.at( 1 ).asString(), row.at( 2 ).read<bool>().value_or( false ) } );
         }
         string       text         = testCase.get( "_text" ).asString();
         const uint32 rewriteCount = params.rewriteConfigPatterns( testCase.get( "_path" ).asString(), text, listRule );
@@ -445,7 +447,7 @@ SW_TEST_CASE( AssetReferenceFieldsTest, SharedUndeclaredCasesMatchThePythonTool 
     for ( size_t caseIndex = 0; caseIndex < listCase.size(); ++caseIndex )
     {
         const JSONValue                    testCase  = listCase.at( caseIndex );
-        const vector<AssetUndeclaredValue> listValue = params.findUndeclaredPathValues( testCase.get( "_path" ).asString(), testCase.get( "_text" ).asString() );
+        const vector<AssetReferenceFields::UndeclaredValue> listValue = params.findUndeclaredPathValues( testCase.get( "_path" ).asString(), testCase.get( "_text" ).asString() );
         const JSONValue                    expected  = testCase.get( "_listValue" );
         SW_REQUIRE_EQUAL( listValue.size(), expected.size() );
         for ( size_t index = 0; index < listValue.size(); ++index )

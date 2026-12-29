@@ -25,19 +25,6 @@
 
 namespace sw
 {
-    /** @brief PO 항목 하나입니다. */
-    struct PortableObjectEntry
-    {
-        string         _context;              ///< msgctxt 이며 키입니다.
-        string         _source;               ///< msgid
-        string         _translation;          ///< msgstr
-        string         _previousSource;       ///< `#| msgid`
-        string         _translatorComment;    ///< `# ` 줄들(줄바꿈으로 잇는다)
-        vector<string> _listExtractedComment; ///< `#.`
-        vector<string> _listReference;        ///< `#:`
-        bool           _bFuzzy{ false };
-    };
-
     /**
      * @class PortableObjectFile
      * @brief PO 파일 하나를 읽고 씁니다(UTF-8, msgid_plural 없음).
@@ -45,12 +32,25 @@ namespace sw
     class SW_EDITOR_API PortableObjectFile
     {
     public:
+        /** @brief PO 항목 하나입니다. */
+        struct Entry
+        {
+            string         _context;              ///< msgctxt 이며 키입니다.
+            string         _source;               ///< msgid
+            string         _translation;          ///< msgstr
+            string         _previousSource;       ///< `#| msgid`
+            string         _translatorComment;    ///< `# ` 줄들(줄바꿈으로 잇는다)
+            vector<string> _listExtractedComment; ///< `#.`
+            vector<string> _listReference;        ///< `#:`
+            bool           _bFuzzy{ false };
+        };
+
         static constexpr const utf8* kExtension  = ".po";
         static constexpr const utf8* kFolderName = "po";
 
-        string                      _language;
-        string                      _projectName;
-        vector<PortableObjectEntry> _listEntry;
+        string        _language;
+        string        _projectName;
+        vector<Entry> _listEntry;
 
         /** @brief PO 글을 읽습니다. 틀린 줄이면 그 까닭(대상 `line N`)입니다. */
         [[nodiscard]] expected<void> parse( string_view text );

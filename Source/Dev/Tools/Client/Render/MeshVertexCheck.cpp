@@ -123,7 +123,7 @@ namespace sw
             const bool bComparable = bUploaded && listBinding[batchIndex]._vertexBuffer != nullptr;
             if ( bComparable == false || uniqueSeen.insert( pMesh ).second == false )
                 continue;
-            const MeshCPUView         cpu         = pMesh->getCPUView();
+            const Mesh::CPUView       cpu         = pMesh->getCPUView();
             const vector<MeshVertex>& listVertex  = cpu.getVertices();
             const vector<MeshVertex>& listLOD     = cpu.getLODVertices();
             const uint32              lod0Count   = static_cast<uint32>( listVertex.size() );

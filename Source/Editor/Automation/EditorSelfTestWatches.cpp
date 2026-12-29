@@ -102,7 +102,7 @@ namespace sw::editor
             [[nodiscard]] static bool tryGetTestRunnerPassCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 uint32 passedCount{ 0 };
-                for ( const EditorSelfTestResult& result : EditorSelfTestRunner::getResults() )
+                for ( const EditorSelfTestRunner::Result& result : EditorSelfTestRunner::getResults() )
                 {
                     if ( result._bPassed )
                         ++passedCount;

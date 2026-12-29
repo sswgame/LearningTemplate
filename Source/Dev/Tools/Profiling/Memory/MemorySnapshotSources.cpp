@@ -36,9 +36,9 @@ namespace sw
         struct MemorySnapshotSourcesInternal
         {
             /** @brief 글 칸 하나입니다. */
-            static MemoryCell makeTextCell( string_view value ) { return MemoryCell{ string{ value }, 0 }; }
+            static MemorySheet::Row::Cell makeTextCell( string_view value ) { return MemorySheet::Row::Cell{ string{ value }, 0 }; }
             /** @brief 숫자 칸 하나입니다. */
-            static MemoryCell makeNumberCell( uint64 value ) { return MemoryCell{ string{}, value }; }
+            static MemorySheet::Row::Cell makeNumberCell( uint64 value ) { return MemorySheet::Row::Cell{ string{}, value }; }
 
             /** @brief 기호를 푼 콜스택 여러 줄을 한 줄로 접습니다(표 칸 · CSV 칸 하나). 빈 줄과 앞뒤 공백은 버린다. */
             static string foldStackText( string_view stackText )
@@ -73,7 +73,7 @@ namespace sw
                 for ( const string& name : listName )
                 {
                     const TypeCount& count = mapNameToCount.find( name )->second;
-                    outSheet._listRow.push_back( MemoryRow{
+                    outSheet._listRow.push_back( MemorySheet::Row{
                         { makeTextCell( category ), makeTextCell( name ), makeNumberCell( count._count ), makeNumberCell( count._bytes ) }
                     } );
                 }
@@ -113,7 +113,7 @@ namespace sw
         collectTypes( snapshot.getSheet( MemorySheetType::Types ) );
         collectCaches( snapshot.getSheet( MemorySheetType::Caches ) );
         const uint32 liveColumn = MemorySheetSchema::find( MemorySheetType::Tags )._sizeColumn;
-        for ( const MemoryRow& row : snapshot.getSheet( MemorySheetType::Tags )._listRow )
+        for ( const MemorySheet::Row& row : snapshot.getSheet( MemorySheetType::Tags )._listRow )
         {
             snapshot._cpuLiveBytes += row._listCell[liveColumn]._value;
         }
@@ -136,7 +136,7 @@ namespace sw
         {
             const MemoryTag          tag   = static_cast<MemoryTag>( tagIndex );
             const MemoryProfileStats stats = _pProfiler->getStats( tag );
-            outSheet._listRow.push_back( MemoryRow{
+            outSheet._listRow.push_back( MemorySheet::Row{
                 { Internal::makeTextCell( Memory::getMemoryTagName( tag ) ), Internal::makeNumberCell( stats._currentAllocatedBytes ),
                  Internal::makeNumberCell( stats._peakAllocatedBytes ), Internal::makeNumberCell( stats._budgetBytes ),
                  Internal::makeNumberCell( stats._currentAllocationCount ), Internal::makeNumberCell( stats._totalAllocationCount ) }
@@ -151,14 +151,14 @@ namespace sw
         if ( bDetailedTracking == false || _allocationSiteLimit == 0 )
             return;
         using Internal                                  = MemorySnapshotSourcesInternal;
-        const vector<CallStackAllocationStats> listSite = _pProfiler->getTopCallStacks( TopCallStackOrder::LiveBytes );
+        const vector<CallStackAllocationStats> listSite = _pProfiler->getTopCallStacks( MemoryProfiler::TopCallStackOrder::LiveBytes );
         const size_t                           rowCount = listSite.size() < _allocationSiteLimit ? listSite.size() : _allocationSiteLimit;
         outSheet._listRow.reserve( rowCount );
         for ( size_t index = 0; index < rowCount; ++index )
         {
             const CallStackAllocationStats& site = listSite[index];
             // 기호는 여기서 푼다 — 원격 스냅숏은 주소가 아니라 글로 와야 한다(받는 프로세스의 모듈 배치가 다르다).
-            outSheet._listRow.push_back( MemoryRow{
+            outSheet._listRow.push_back( MemorySheet::Row{
                 { Internal::makeTextCell( Memory::getMemoryTagName( site._tag ) ), Internal::makeTextCell( Internal::foldStackText( CallStackCapture::symbolize( site._stack ) ) ),
                  Internal::makeNumberCell( site._currentBytes ), Internal::makeNumberCell( site._currentCount ), Internal::makeNumberCell( site._totalBytes ),
                  Internal::makeNumberCell( site._totalCount ) }
@@ -179,7 +179,7 @@ namespace sw
             const string_view typeName = pCache->getAssetTypeName();
             for ( const AssetMemoryEntry& entry : listEntry )
             {
-                outSheet._listRow.push_back( MemoryRow{
+                outSheet._listRow.push_back( MemorySheet::Row{
                     { Internal::makeTextCell( typeName ), Internal::makeTextCell( entry._path ), Internal::makeNumberCell( entry._cpuBytes + entry._gpuBytes ),
                      Internal::makeNumberCell( entry._cpuBytes ), Internal::makeNumberCell( entry._gpuBytes ), Internal::makeNumberCell( entry._referenceCount ) }
                 } );
@@ -192,14 +192,14 @@ namespace sw
         if ( _pGPUTracker == nullptr )
             return 0;
         using Internal = MemorySnapshotSourcesInternal;
-        vector<RHIMemoryResourceEntry> listEntry;
+        vector<RHIMemoryTracker::ResourceEntry> listEntry;
         _pGPUTracker->collectResources( listEntry );
         // 표 순서는 정체 글 순 — 해시 표의 순서가 파일 · 화면에 나오지 않게.
-        VectorUtil::sort( listEntry, []( const RHIMemoryResourceEntry& lhs, const RHIMemoryResourceEntry& rhs )
+        VectorUtil::sort( listEntry, []( const RHIMemoryTracker::ResourceEntry& lhs, const RHIMemoryTracker::ResourceEntry& rhs )
         { return lhs._key._space != rhs._key._space ? lhs._key._space < rhs._key._space : lhs._key._id < rhs._key._id; } );
         uint64 totalBytes{ 0 };
         outSheet._listRow.reserve( listEntry.size() );
-        for ( const RHIMemoryResourceEntry& entry : listEntry )
+        for ( const RHIMemoryTracker::ResourceEntry& entry : listEntry )
         {
             StringBuilder<constant::buffer::kMax64> resource;
             if ( entry._key._space == RHIMemoryKeySpace::DeviceObject )
@@ -208,7 +208,7 @@ namespace sw
                 resource.appendFormat( "%# %#", EnumNameCache::getEnumName( entry._key._space ), entry._key._id );
             const bool        bTexture = entry._key._space == RHIMemoryKeySpace::Texture;
             const string_view format   = bTexture ? string_view{ EnumNameCache::getEnumName( entry._shape._format ) } : string_view{};
-            outSheet._listRow.push_back( MemoryRow{
+            outSheet._listRow.push_back( MemorySheet::Row{
                 { Internal::makeTextCell( resource.view() ), Internal::makeTextCell( entry._label ), Internal::makeTextCell( EnumNameCache::getEnumName( entry._type ) ),
                  Internal::makeTextCell( format ), Internal::makeNumberCell( entry._shape._width ), Internal::makeNumberCell( entry._shape._height ),
                  Internal::makeNumberCell( entry._shape._arraySize ), Internal::makeNumberCell( entry._shape._mipLevels ), Internal::makeNumberCell( entry._bytes ) }
@@ -237,13 +237,13 @@ namespace sw
         Internal::appendTypeRows( "Component", mapComponentType, outSheet );
     }
 
-    vector<MemoryCacheRow> MemorySnapshotSources::collectCacheRows() const
+    vector<MemorySnapshotSources::CacheRow> MemorySnapshotSources::collectCacheRows() const
     {
-        vector<MemoryCacheRow> listRow;
+        vector<CacheRow> listRow;
         listRow.reserve( _listCacheStats.size() );
         for ( const CacheStatsSnapshot& stats : _listCacheStats )
         {
-            MemoryCacheRow row{};
+            CacheRow row{};
             row._name            = stats._name;
             row._hitCount        = stats._hitCount;
             row._missCount       = stats._missCount;
@@ -265,10 +265,10 @@ namespace sw
         for ( const AssetCacheBase* pCache : _listAssetCache )
         {
             const utf8* pTypeName = pCache != nullptr ? pCache->getAssetTypeName() : nullptr;
-            if ( pTypeName == nullptr || ContainerUtil::containsIf( listRow, [pTypeName]( const MemoryCacheRow& row )
+            if ( pTypeName == nullptr || ContainerUtil::containsIf( listRow, [pTypeName]( const CacheRow& row )
             { return string_view{ row._name } == pTypeName; } ) )
                 continue;
-            MemoryCacheRow row{};
+            CacheRow row{};
             row._name            = pTypeName;
             row._itemCount       = static_cast<int64>( pCache->getCachedCount() );
             row._bItemCountKnown = true;
@@ -276,7 +276,7 @@ namespace sw
                 row._uncountedReason = pCache->findUncountedReason();
             listRow.push_back( std::move( row ) );
         }
-        VectorUtil::sort( listRow, []( const MemoryCacheRow& lhs, const MemoryCacheRow& rhs )
+        VectorUtil::sort( listRow, []( const CacheRow& lhs, const CacheRow& rhs )
         { return lhs._name < rhs._name; } );
         return listRow;
     }
@@ -284,11 +284,11 @@ namespace sw
     void MemorySnapshotSources::collectCaches( MemorySheet& outSheet ) const
     {
         using Internal = MemorySnapshotSourcesInternal;
-        for ( const MemoryCacheRow& row : collectCacheRows() )
+        for ( const CacheRow& row : collectCacheRows() )
         {
             const uint64 itemCount = row._bItemCountKnown && row._itemCount > 0 ? static_cast<uint64>( row._itemCount ) : 0;
             outSheet._listRow.push_back(
-                MemoryRow{
+                MemorySheet::Row{
                     { Internal::makeTextCell( row._name ), Internal::makeNumberCell( itemCount ), Internal::makeNumberCell( row._hitCount ), Internal::makeNumberCell( row._missCount ), Internal::makeNumberCell( row._clearCount ) }
             } );
         }

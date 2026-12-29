@@ -138,7 +138,7 @@ namespace sw::editor
 
     void VFXPreviewPanel::drawEmitterEditor()
     {
-        EditorItemEditorDesc desc{};
+        EditorPropertyGrid::ItemEditorDesc desc{};
         desc._bEditable         = _model.isEditable();
         desc._pBaseID           = _model.getBaseID().c_str();
         desc._pNotEditableText  = SW_LOCKEY( "EdVFX", "NotEditable" );
@@ -190,26 +190,26 @@ namespace sw::editor
         ImGui::TextDisabled( "%s", getLoadedAssetPath().c_str() );
         if ( drawDocumentFileButton( EditorDocumentFileAction::Reload, "vfx", SW_LOCKEY( "EdTip", "ReadTheEffectFileAgainAfterSaving" ) ) )
             _model.requestResync(); // 다시 읽은 효과를 미리보기에 다시 건다
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "Restart" ), SW_LOCKEY( "EdTip", "PlayTheEffectAgainFromTheStart" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "Restart" ), SW_LOCKEY( "EdTip", "PlayTheEffectAgainFromTheStart" ) ) ) )
             _model.restartSubject( getPreviewScene() );
         EditorAutomationTags::record( "vfx.restart" );
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Stop" ), SW_LOCKEY( "EdTip", "StopAndClearTheParticles" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Stop" ), SW_LOCKEY( "EdTip", "StopAndClearTheParticles" ) ) ) )
             _model.stopSubject( getPreviewScene() );
         EditorAutomationTags::record( "vfx.stop" );
         ImGui::SameLine();
         // GPU 방출기의 살아 있는 입자는 GPU 버퍼에만 있다 — 이번 재생에서 만든 수(일정)와 CPU 방출기의 살아 있는 수를 따로 보인다.
-        VFXPreviewSubjectStats stats;
+        VFXPreviewViewModel::SubjectStats stats;
         (void)_model.tryGetSubjectStats( getPreviewScene(), stats );            // 효과가 없으면 0 으로 보인다
         const uint32 spawnedCount = static_cast<uint32>( stats._spawnedCount ); // 표시용 — 한 재생에 40 억을 넘지 않는다
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "SpawnedCPUAlive", TextArgumentList().addInteger( "spawnedCount", static_cast<int64>( spawnedCount ) ).addInteger( "subject", static_cast<int64>( stats._cpuAliveCount ) ) ).c_str() );
 
         // 방출기 줄마다 격리(Solo) 토글 — 켜면 그 방출기만 돈다(언리얼 Niagara 의 Isolate). 저장되는 효과는 바뀌지 않는다.
-        const vector<VFXPreviewEmitterRow>& listRow = _model.getEmitterRows();
+        const vector<VFXPreviewViewModel::EmitterRow>& listRow = _model.getEmitterRows();
         for ( size_t rowIndex = 0; rowIndex < listRow.size(); ++rowIndex )
         {
-            const VFXPreviewEmitterRow& row = listRow[rowIndex];
-            const ScopedEditorID        idScope( static_cast<int32>( rowIndex ) );
-            const bool                  bSolo = _model.getSoloEmitter() == static_cast<int32>( rowIndex );
+            const VFXPreviewViewModel::EmitterRow& row = listRow[rowIndex];
+            const ScopedEditorID                   idScope( static_cast<int32>( rowIndex ) );
+            const bool                             bSolo = _model.getSoloEmitter() == static_cast<int32>( rowIndex );
             if ( EditorWidgets::drawButton( { EditorButtonType::Chip, SW_LOCKEY( "EdVFX", "Solo" ), bSolo } ) )
                 _model.toggleSolo( static_cast<int32>( rowIndex ) ); // 보기 상태 — 되돌리기에 남기지 않는다
             EditorAutomationTags::recordFormat( "vfx.solo.%#", rowIndex );
@@ -221,7 +221,7 @@ namespace sw::editor
             {
                 ScopedEditorStyle textColor;
                 if ( bIsolatedOut )
-                    textColor.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Base", "TextMuted" ) } ); // 격리로 꺼진 방출기는 흐리게
+                    textColor.push( ScopedEditorStyle::ColorValue{ ImGuiCol_Text, SW_THEME_COLOR( "Base", "TextMuted" ) } ); // 격리로 꺼진 방출기는 흐리게
                 bPicked = EditorWidgets::drawSelectable( { text.c_str(), getSelectedEmitter() == static_cast<int32>( rowIndex ) } );
             }
             EditorAutomationTags::recordFormat( "vfx.emitter.%#", rowIndex );
@@ -233,8 +233,8 @@ namespace sw::editor
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdVFX", "TargetLabel" ), SW_LOCKEY( "EdVFX", "TargetTip" ) );
         const utf8* const pSpawn = SW_LOCKEY( "EdText", "Spawn" );
         (void)EditorWidgets::drawTextField( "##vfxPreview.target", _model.getMutableTargetPrefabPath(), EditorWidth::fillLeaving( EditorChrome::measureSmallButton( pSpawn ) + ImGui::GetStyle().ItemSpacing.x ) );
-        EditorDropResult drop{};
-        if ( EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadTypeSet{ EditorPayloadType::Asset }, ".prefab.xml" }, drop ) )
+        EditorInputGUI::DropResult drop{};
+        if ( EditorInputGUI::acceptDrop( EditorInputGUI::DropTargetDesc{ EditorPayloadTypeSet{ EditorPayloadType::Asset }, ".prefab.xml" }, drop ) )
             _model.getMutableTargetPrefabPath() = drop._name;
         EditorAutomationTags::record( "vfx.targetField" );
         ImGui::SameLine();
@@ -269,7 +269,7 @@ namespace sw::editor
 
     bool VFXPreviewPanel::tryGetPreviewSpawnedParticleCount( uint64& outCount ) const
     {
-        VFXPreviewSubjectStats stats;
+        VFXPreviewViewModel::SubjectStats stats;
         if ( _model.tryGetSubjectStats( getPreviewScene(), stats ) == false )
             return false;
         outCount = stats._spawnedCount;
@@ -278,7 +278,7 @@ namespace sw::editor
 
     bool VFXPreviewPanel::tryGetEnabledEmitterCount( uint32& outCount ) const
     {
-        VFXPreviewSubjectStats stats;
+        VFXPreviewViewModel::SubjectStats stats;
         if ( _model.tryGetSubjectStats( getPreviewScene(), stats ) == false )
             return false;
         outCount = stats._enabledEmitterCount;

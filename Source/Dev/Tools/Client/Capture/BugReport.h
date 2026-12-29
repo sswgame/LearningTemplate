@@ -18,7 +18,6 @@
 
 namespace sw
 {
-    struct BugReportInputs;
     struct DevCommandFailure;
     class DevCommandReply;
 
@@ -33,6 +32,8 @@ namespace sw
      */
     struct SW_DEV_TOOLS_API BugReport
     {
+        struct Inputs;
+
         /**
          * @brief BugReport 폴더들의 루트입니다 — 모으기 · `goTo` 의 "가장 최근" · 버그 리포트 창이 모두 이 한 곳을 읽는다.
          * @details 혼자 뜬 실행은 `BugReports`, 부모가 실행 뿌리를 준 실행(백엔드별 체인의 자식)은 `<실행 뿌리>/BugReports` 다.
@@ -85,14 +86,14 @@ namespace sw
          *          입력은 `DevToolsHostSubsystem` 의 세션 입력 기록(`bugreport.input.start` · `stop`)이 프레임을 가졌을 때만 담습니다 — 늘 도는 녹화가 아닙니다.
          *          재현 환경(플랫폼 · 타깃 · 씬 원본 해시 · 설정 폴더 해시)을 같이 적어, 재생 전에 같은 빌드 · 콘텐츠인지 대조할 수 있게 합니다.
          */
-        [[nodiscard]] static BugReportInputs makeInputs( string_view note );
+        [[nodiscard]] static Inputs makeInputs( string_view note );
         /**
          * @brief @p inputs 를 `<루트>/<시각>/` 에 모읍니다. info.txt, 다음 프레임 screenshot.png, 로그 사본, 활성 씬 사본, trace, repro.txt 를 만듭니다.
          * @details 엔진 서비스를 직접 찾지 않습니다. 비어 있는 입력(서비스 포인터 null · 빈 로그 폴더)은 그 파일을 건너뜁니다.
          * @param outFolder 만든 폴더(작업 폴더 기준 상대 경로)입니다.
          * @return 폴더와 info.txt 를 썼으면 true 입니다. 나머지(스크린샷, 로그, 씬)는 할 수 있는 만큼 남기고 실패는 경고로 알립니다.
          */
-        [[nodiscard]] static bool capture( const BugReportInputs& inputs, AbsolutePath& outFolder );
+        [[nodiscard]] static bool capture( const Inputs& inputs, AbsolutePath& outFolder );
         /**
          * @brief @p folderPath(비면 `BugReports` 아래 가장 최근 폴더)의 info.txt 를 읽어 그 씬을 @p sceneManager 로 열고(활성 씬과 다를 때) 보이는 카메라를 그 위치와 각도로 옮깁니다.
          * @details 뷰포트 카메라를 옮기면 그 뷰포트를 그리는 도구가 옮긴 위치를 이어받습니다.
@@ -113,10 +114,10 @@ namespace sw
     };
 
     /**
-     * @struct BugReportInputs
+     * @struct Inputs
      * @brief `BugReport::capture` 가 쓰는 입력 전부입니다. 엔진에서는 `BugReport::makeInputs` 가 채우고, 테스트는 가짜 값을 넣습니다.
      */
-    struct BugReportInputs
+    struct BugReport::Inputs
     {
         BugReport                     _report;                      ///< info.txt 에 쓸 값(메모, 씬, 백엔드, 빌드, 게임, 카메라)
         AbsolutePath                  _root;                        ///< BugReport 폴더들의 루트(엔진에서는 `BugReports`)

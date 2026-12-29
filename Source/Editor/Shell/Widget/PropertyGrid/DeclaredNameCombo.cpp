@@ -36,7 +36,7 @@ namespace sw::editor
         fixed_string<constant::buffer::kMax64> currentText; // 표시 글이라 길면 잘려도 된다(칸마다 프레임마다 힙 글을 짓지 않는다)
         currentText.assignTruncated( current );
         ImGui::SetNextItemWidth( -1.0f );
-        const ScopedEditorMenu combo = EditorWidgets::beginCombo( pID, current.empty() ? SW_LOCKEY( "EdCommon", "NoneChoice" ) : currentText.c_str() );
+        const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( pID, current.empty() ? SW_LOCKEY( "EdCommon", "NoneChoice" ) : currentText.c_str() );
         if ( combo.isOpen() == false )
         {
             if ( _openID == comboID )
@@ -157,8 +157,8 @@ namespace sw::editor
                 }
                 // 노드는 화살표만 그리고(이름표 없음, 펼침은 ImGui 가 전체 이름 id 로 기억한다) 이름은 그 뒤의 고르기 줄이다.
                 // 화살표 누름은 펴고 접기만 하고, 이름 누름은 고르고 콤보를 닫는다.
-                const utf8*        pName = row._name.getString();
-                EditorTreeNodeDesc desc{ EditorTreeNodeType::Node, "", EditorTreeNodeFlags::None, pName };
+                const utf8*                 pName = row._name.getString();
+                EditorWidgets::TreeNodeDesc desc{ EditorTreeNodeType::Node, "", EditorTreeNodeFlags::None, pName };
                 desc._bLeaf                   = row._bHasChildren == false;
                 const bool bAncestorOfCurrent = currentName.has_value() && currentName->getID() != row._name.getID() && currentName->isSubtagOf( row._name );
                 if ( desc._bLeaf == false && bAncestorOfCurrent )

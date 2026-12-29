@@ -87,7 +87,7 @@ namespace sw::editor
                 }
                 continue;
             }
-            if ( const ScopedEditorMenu menu = EditorWidgets::beginMenu( category.c_str() ) )
+            if ( const EditorWidgets::ScopedMenu menu = EditorWidgets::beginMenu( category.c_str() ) )
             {
                 for ( const size_t index : listIndex )
                 {

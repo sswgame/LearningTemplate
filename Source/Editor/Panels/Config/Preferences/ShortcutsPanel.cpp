@@ -85,10 +85,10 @@ namespace sw::editor
         const float32           actionsWidth = EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Set" ) ) + ImGui::GetStyle().ItemSpacing.x +
                                                EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Reset" ) );
         const ScopedEditorTable table        = EditorWidgets::beginHeaderTable( "##Shortcuts",
-                                                                                { EditorTableColumn::stretch( "Command", 2.0f ),
-                                                                                  EditorTableColumn::stretch( "Category", 1.0f ),
-                                                                                  EditorTableColumn::stretch( "Shortcut", kShortcutColumnWeight ),
-                                                                                  EditorTableColumn::fixed( "##Actions", EditorWidth::measured( actionsWidth ) ) },
+                                                                                { EditorWidgets::TableColumn::stretch( "Command", 2.0f ),
+                                                                                  EditorWidgets::TableColumn::stretch( "Category", 1.0f ),
+                                                                                  EditorWidgets::TableColumn::stretch( "Shortcut", kShortcutColumnWeight ),
+                                                                                  EditorWidgets::TableColumn::fixed( "##Actions", EditorWidth::measured( actionsWidth ) ) },
                                                                                 ImGuiTableFlags_RowBg | ImGuiTableFlags_Borders | ImGuiTableFlags_ScrollY );
         if ( table.isOpen() == false )
             return;
@@ -144,7 +144,7 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "SetShortcut" ) );
         if ( shortcuts.isShortcutModified( desc._inputAction ) )
         {
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::SmallText, SW_LOCKEY( "EdVerb", "Reset" ), SW_LOCKEY( "EditorSettings", "ResetShortcut" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::SmallText, SW_LOCKEY( "EdVerb", "Reset" ), SW_LOCKEY( "EditorSettings", "ResetShortcut" ) ) ) )
                 _capture.resetShortcut( bindings, desc._inputAction );
         }
     }

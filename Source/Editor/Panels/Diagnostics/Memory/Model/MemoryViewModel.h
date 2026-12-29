@@ -25,14 +25,6 @@
 
 namespace sw::editor
 {
-    /** @brief 요약의 태그 막대 하나입니다(살아 있는 바이트가 큰 태그부터). */
-    struct MemoryTagBar
-    {
-        string  _name{};
-        string  _bytesText{};
-        float32 _fraction{ 0.0f }; ///< 태그 합에 대한 몫(0 ~ 1)
-    };
-
     /** @brief 표의 칸 머리입니다. */
     struct MemoryTableColumn
     {
@@ -63,6 +55,14 @@ namespace sw::editor
     /** @brief Memory 창이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
     struct MemoryViewState
     {
+        /** @brief 요약의 태그 막대 하나입니다(살아 있는 바이트가 큰 태그부터). */
+        struct TagBar
+        {
+            string  _name{};
+            string  _bytesText{};
+            float32 _fraction{ 0.0f }; ///< 태그 합에 대한 몫(0 ~ 1)
+        };
+
         vector<string>            _listSnapshotLabel{};
         int32                     _currentIndex{ ListSelection::kNone }; ///< 보는 스냅숏(없으면 -1)
         int32                     _compareIndex{ ListSelection::kNone }; ///< 비교의 앞 스냅숏(비교하지 않으면 -1)
@@ -70,7 +70,7 @@ namespace sw::editor
         string                    _gpuText{};                            ///< GPU 자원 합
         string                    _gpuDescription{};                     ///< GPU 백엔드 · 바이트 기준
         string                    _source{};                             ///< 원천(local · 원격 주소)
-        vector<MemoryTagBar>      _listTagBar{};
+        vector<TagBar>            _listTagBar{};
         vector<MemoryHeapRow>     _listHeapRow{}; ///< 보는 스냅숏을 찍을 때의 GPU 힙(빈 목록이면 할당기 통계가 없다)
         MemorySheetType           _sheet{ MemorySheetType::Tags };
         vector<MemoryTableColumn> _listColumn{};
@@ -87,24 +87,6 @@ namespace sw::editor
         uint64                    _builtGeneration{ 0 }; ///< 표 · 막대 · 힙 · 라벨을 지은 때의 `MemoryViewModel` 세대. 같으면 `gather` 가 다시 짓지 않는다(0 은 아직 짓지 않음)
     };
 
-    /** @brief 내보내기 잡 입력입니다 — 스냅숏 전체(`_bWholeSnapshot`) 또는 표 하나(`_table` · `_fileName`). */
-    struct MemoryExportRequest
-    {
-        shared_ptr<const MemorySnapshot> _pSnapshot{};
-        CSVTable                         _table{};
-        string                           _fileName{};
-        AbsolutePath                     _folder{};
-        uint8                            _bWholeSnapshot{ SW_FALSE };
-    };
-
-    /** @brief 내보내기 잡 결과입니다. */
-    struct MemoryPanelExportResult
-    {
-        string _folder{};
-        uint32 _fileCount{ 0 };
-        string _error{}; ///< 실패면 이유
-    };
-
     /**
      * @class MemoryViewModel
      * @brief Memory 창의 ViewModel 입니다. 파일 머리말 참고. 게임(UI) 스레드에서만 부릅니다.
@@ -112,6 +94,24 @@ namespace sw::editor
     class MemoryViewModel
     {
     public:
+        /** @brief 내보내기 잡 입력입니다 — 스냅숏 전체(`_bWholeSnapshot`) 또는 표 하나(`_table` · `_fileName`). */
+        struct ExportRequest
+        {
+            shared_ptr<const MemorySnapshot> _pSnapshot{};
+            CSVTable                         _table{};
+            string                           _fileName{};
+            AbsolutePath                     _folder{};
+            uint8                            _bWholeSnapshot{ SW_FALSE };
+        };
+
+        /** @brief 내보내기 잡 결과입니다. */
+        struct PanelExportResult
+        {
+            string _folder{};
+            uint32 _fileCount{ 0 };
+            string _error{}; ///< 실패면 이유
+        };
+
         /** @brief 들고 있는 스냅숏 상한입니다. 넘으면 가장 오래된 것부터 버린다(스냅숏 하나가 에셋 수천 줄이라 늘 쌓아 두지 않는다). */
         static constexpr uint32 kMaxSnapshotCount = 16;
 
@@ -192,8 +192,8 @@ namespace sw::editor
         uint32                                       _visibleRowCount;
         uint32                                       _finishedExportCount;
         /// CSV 를 워커에서 쓴다(큰 표의 글 짓기 · 쓰기가 UI 를 막지 않게). 에디터 백그라운드 잡이라 시나리오의 정지 대기가 끝을 기다린다
-        EditorBackgroundJob<MemoryExportRequest, MemoryPanelExportResult> _exportJob;
-        SortOrder                                                         _sortOrder;
-        uint64                                                            _mutationGeneration; ///< 스냅숏 · 보기 설정이 바뀔 때마다 오른다(1 부터). 표를 프레임마다 다시 짓지 않는 열쇠
+        EditorBackgroundJob<ExportRequest, PanelExportResult> _exportJob;
+        SortOrder                                             _sortOrder;
+        uint64                                                _mutationGeneration; ///< 스냅숏 · 보기 설정이 바뀔 때마다 오른다(1 부터). 표를 프레임마다 다시 짓지 않는 열쇠
     };
 } // namespace sw::editor

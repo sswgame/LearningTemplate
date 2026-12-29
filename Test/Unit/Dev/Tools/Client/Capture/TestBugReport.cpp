@@ -98,7 +98,7 @@ SW_TEST_CASE( BugReportTest, EnvironmentMismatchListsOnlyDifferingProperties )
  */
 SW_TEST_CASE( BugReportTest, ReproCommandPassesTheFolderAsOneWord )
 {
-    BugReportInputs inputs;
+    BugReport::Inputs inputs;
     inputs._root           = test::TestRunner::makeScratchPath( "Sw Bug Report; Space" );
     inputs._executableName = "Test App.exe";
     AbsolutePath folder;

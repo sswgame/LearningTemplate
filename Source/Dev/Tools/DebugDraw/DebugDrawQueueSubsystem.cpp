@@ -113,7 +113,7 @@ namespace sw
                 line._to   = line._to + delta;
             }
             static void shiftItem( DebugSphere& sphere, const float3& delta ) { sphere._center = sphere._center + delta; }
-            static void shiftItem( DebugText& text, const float3& delta ) { text._position = text._position + delta; }
+            static void shiftItem( DebugDrawQueueSubsystem::Text& text, const float3& delta ) { text._position = text._position + delta; }
 
             /** @brief 남은 목록과 보이는 목록의 자리를 함께 옮깁니다(월드 원점 이동). */
             template <typename T>
@@ -325,7 +325,7 @@ namespace sw
 
     void DebugDrawQueueSubsystem::drawText( const float3& position, string_view text, const float4& color, Duration durationSeconds, const hashed_string& category )
     {
-        DebugText item{};
+        Text item{};
         item._position = position;
         item._color    = color;
         item._text     = string( text ); // 병렬 onTick 이 모두 지나는 잠금 밖에서 복사한다

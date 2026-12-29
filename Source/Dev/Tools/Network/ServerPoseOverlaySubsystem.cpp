@@ -79,7 +79,7 @@ namespace sw
             }
 
             /** @brief 루트 씬 컴포넌트의 절대 자리(@p origin 을 더한다) · 회전 · 히트박스(`tryGetWorldBox`, 있으면)를 @p outPose 에 씁니다. */
-            static void readPoseValues( const SceneComponent& root, const WorldOrigin& origin, AuthorityPose& outPose )
+            static void readPoseValues( const SceneComponent& root, const WorldOrigin& origin, ServerPoseOverlaySubsystem::AuthorityPose& outPose )
             {
                 outPose._position = AbsolutePosition{ origin.toAbsolute( root.getWorldPosition() ) };
                 float3     worldPosition{};
@@ -118,7 +118,7 @@ namespace sw
                 GameObjectManager* pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return DevCommandFailure::noActiveScene();
-                vector<AuthorityPose> listPose;
+                vector<ServerPoseOverlaySubsystem::AuthorityPose> listPose;
                 ServerPoseOverlaySubsystem::collectPoses( *pManager, listPose );
                 ServerPoseOverlaySubsystem::writePoses( listPose, reply );
                 return DevCommandReply::ok( reply );

@@ -50,7 +50,7 @@ namespace sw
                 const bool                     bHasPath = pSpline != nullptr && pManager != nullptr && pSpline->getWorldPath().isValid();
                 if ( bHasPath == false )
                     return nullptr;
-                const SplineSample start = pSpline->getWorldPath().sampleAtDistance( 0.0f );
+                const SplinePath::Sample start = pSpline->getWorldPath().sampleAtDistance( 0.0f );
                 return TerrainComponent::findTerrainAt( *pManager, start._position._x, start._position._z );
             }
 
@@ -301,7 +301,7 @@ namespace sw
 
         /**
          * @class SplineRoadPreview
-         * @brief 구운 메시가 없는 길을 그 자리에서 짓는 개발 구현입니다(`ISplineRoadPreview`). 상태가 없다 — 길마다의 상태는 길이 든다(`SplineRoadPreviewState`).
+         * @brief 구운 메시가 없는 길을 그 자리에서 짓는 개발 구현입니다(`ISplineRoadPreview`). 상태가 없다 — 길마다의 상태는 길이 든다(`SplineRoadComponent::PreviewState`).
          */
         class SplineRoadPreview final : public ISplineRoadPreview
         {
@@ -317,7 +317,7 @@ namespace sw
                 const SplineComponent* const pSpline = road.getOwner().getComponent<SplineComponent>();
                 if ( pSpline == nullptr )
                     return;
-                const SplineRoadPreviewState& state = road.getPreviewState();
+                const SplineRoadComponent::PreviewState& state = road.getPreviewState();
                 // 지형이 늦게 읽혔거나 다시 읽혔으면(세대가 바뀌었으면) 레이어를 다시 넣는다. 깎기를 끈 길은 곡선 번호만 본다.
                 const TerrainComponent* const pTerrain      = road.isTerrainFlattened() ? SplineRoadBuilderInternal::findRoadTerrain( road ) : nullptr;
                 const bool                    bTerrainStale = pTerrain != nullptr && ( pTerrain != state._pLayerTerrain || pTerrain->getHeightfieldGeneration() != state._layerTerrainGeneration );
@@ -347,10 +347,10 @@ namespace sw
             /** @brief 같은 오브젝트의 스플라인 로컬 곡선으로 메시를 짓고 같은 오브젝트의 메시 컴포넌트에 겁니다. 스플라인이 없으면 오류를 한 번 남깁니다. */
             static void rebuildMesh( SplineRoadComponent& road )
             {
-                SplineRoadPreviewState&      state   = road.getPreviewState();
-                const GameObject&            owner   = road.getOwner();
-                const SplineComponent* const pSpline = road.getOwner().getComponent<SplineComponent>();
-                using Problem                        = SplineRoadPreviewState::Problem;
+                SplineRoadComponent::PreviewState& state   = road.getPreviewState();
+                const GameObject&                  owner   = road.getOwner();
+                const SplineComponent* const       pSpline = road.getOwner().getComponent<SplineComponent>();
+                using Problem                              = SplineRoadComponent::PreviewState::Problem;
                 if ( pSpline == nullptr )
                 {
                     if ( state._reportedProblem != Problem::SplineMissing )
@@ -383,10 +383,10 @@ namespace sw
             /** @brief 지형 깎기를 켰으면 길 아래 지형에 이 길의 높이 레이어를 넣고(바꾸고), 껐으면 뺍니다. 지형의 원본 높이는 건드리지 않습니다. */
             static void flattenTerrain( SplineRoadComponent& road )
             {
-                SplineRoadPreviewState&        state    = road.getPreviewState();
-                const SplineComponent* const   pSpline  = road.getOwner().getComponent<SplineComponent>();
-                const GameObjectManager* const pManager = road.findManager();
-                TerrainComponent* const        pTerrain = road.isTerrainFlattened() ? SplineRoadBuilderInternal::findRoadTerrain( road ) : nullptr;
+                SplineRoadComponent::PreviewState& state    = road.getPreviewState();
+                const SplineComponent* const       pSpline  = road.getOwner().getComponent<SplineComponent>();
+                const GameObjectManager* const     pManager = road.findManager();
+                TerrainComponent* const            pTerrain = road.isTerrainFlattened() ? SplineRoadBuilderInternal::findRoadTerrain( road ) : nullptr;
                 // 길이 다른 지형으로 옮겨 갔거나 깎기를 껐으면 덮는 지형 밖의 모든 지형에서 이 길의 레이어를 뺀다. 원본은 그대로라 옛 자리는 원래 땅이다.
                 if ( pManager != nullptr )
                     (void)TerrainHeightLayerStack::removeLayerExcept( *pManager, &road, pTerrain ); // 넣은 적이 없는 지형은 뺄 것이 없다
@@ -484,14 +484,14 @@ namespace sw
         outData._listVertex.reserve( static_cast<size_t>( ringCount ) * kProfileVertexCount );
         for ( uint32 ring = 0; ring < ringCount; ++ring )
         {
-            const float32      distance  = step * static_cast<float32>( ring );
-            const SplineSample sample    = path.sampleAtDistance( distance );
-            const float3       flatRight = sample.getFlatRight();
-            const float3       flatUp    = sample._tangent.cross( flatRight ).normalized();
-            const float32      angle     = computeBankAngle( shape, distance / length, path.isClosed() );
-            const float3       right     = flatRight * MathUtil::cos( angle ) + flatUp * MathUtil::sin( angle );
-            const float3       up        = flatUp * MathUtil::cos( angle ) - flatRight * MathUtil::sin( angle );
-            const float32      v         = distance / shape._uvTileLength;
+            const float32            distance  = step * static_cast<float32>( ring );
+            const SplinePath::Sample sample    = path.sampleAtDistance( distance );
+            const float3             flatRight = sample.getFlatRight();
+            const float3             flatUp    = sample._tangent.cross( flatRight ).normalized();
+            const float32            angle     = computeBankAngle( shape, distance / length, path.isClosed() );
+            const float3             right     = flatRight * MathUtil::cos( angle ) + flatUp * MathUtil::sin( angle );
+            const float3             up        = flatUp * MathUtil::cos( angle ) - flatRight * MathUtil::sin( angle );
+            const float32            v         = distance / shape._uvTileLength;
             for ( uint32 segment = 0; segment + 1 < Internal::kProfilePointCount; ++segment )
             {
                 const float3 normal = right * arrSegmentNormal[segment]._x + up * arrSegmentNormal[segment]._y;
@@ -575,8 +575,8 @@ namespace sw
             {
                 for ( int32 sampleX = fromX; sampleX <= toX; ++sampleX )
                 {
-                    const float3           position = heightfield.getSamplePosition( static_cast<uint32>( sampleX ), static_cast<uint32>( sampleZ ) );
-                    const SplineProjection hit      = worldPath.projectFlatOnSpan( position, spanIndex );
+                    const float3                 position = heightfield.getSamplePosition( static_cast<uint32>( sampleX ), static_cast<uint32>( sampleZ ) );
+                    const SplinePath::Projection hit      = worldPath.projectFlatOnSpan( position, spanIndex );
                     // 열린 곡선의 양 끝 너머는 깎지 않는다.
                     const bool   bPastStart   = worldPath.isClosed() == false && spanIndex == 0 && hit._spanAlpha < 0.0f;
                     const bool   bPastEnd     = worldPath.isClosed() == false && spanIndex + 1 == spanCount && hit._spanAlpha > 1.0f;

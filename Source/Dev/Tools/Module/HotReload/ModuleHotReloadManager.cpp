@@ -412,14 +412,14 @@ namespace sw
 
     void ModuleHotReloadManager::clearFailedBuilds()
     {
-        HotReloadTrackerSubsystem* const pTracker = engine::EngineScopeUtil::findSubsystem<HotReloadTrackerSubsystem>();
-        vector<ReloadBatchResult>        listResult;
+        HotReloadTrackerSubsystem* const               pTracker = engine::EngineScopeUtil::findSubsystem<HotReloadTrackerSubsystem>();
+        vector<HotReloadTrackerSubsystem::BatchResult> listResult;
         for ( string& name : _failedBuildName.takeAll() )
         {
             const ModuleRecord* const pRecord    = findRecord( name );
             const bool                bScheduled = pRecord != nullptr && ( pRecord->_bPendingReload || pRecord->_bMtimeDebouncing || pRecord->_bForceReload );
             if ( bScheduled == false )
-                listResult.push_back( ReloadBatchResult{ std::move( name ), string{}, ChangeResult::Unchanged } );
+                listResult.push_back( HotReloadTrackerSubsystem::BatchResult{ std::move( name ), string{}, ChangeResult::Unchanged } );
         }
         if ( pTracker != nullptr )
             pTracker->recordBatch( HotReloadType::Module, listResult ); // `Unchanged` 는 낡은 이름만 풀고 갱신으로 세지 않는다
@@ -672,14 +672,14 @@ namespace sw
         {
             const auto dependencyIt = _mapModule.find( dependencyName );
             if ( dependencyIt != _mapModule.end() )
-                outParams._listDependencyLibrary.push_back( ShadowCopyModuleLibrary{ dependencyIt->first, &dependencyIt->second->_libraryName } );
+                outParams._listDependencyLibrary.push_back( ShadowCopyParams::ModuleLibrary{ dependencyIt->first, &dependencyIt->second->_libraryName } );
         }
 
         outParams._listRegisteredLibrary.reserve( _mapModule.size() );
         for ( const auto& [registeredName, pRegisteredRecord] : _mapModule )
         {
             const ModuleRecord& registeredRecord = *pRegisteredRecord;
-            outParams._listRegisteredLibrary.push_back( ShadowCopyModuleLibrary{ registeredName, &registeredRecord._libraryName } );
+            outParams._listRegisteredLibrary.push_back( ShadowCopyParams::ModuleLibrary{ registeredName, &registeredRecord._libraryName } );
         }
     }
 
@@ -703,7 +703,7 @@ namespace sw
             if ( FileUtil::exists( context._originalModulePath ) == false )
             {
                 SW_LOG_ERROR_ID( "ModuleHotReloadManager.OriginalModuleNotFound", "Original module not found: %#", context._originalModulePath.c_str() );
-                return unexpected( Error{ ErrorType::NotFound, "the built module file is missing", context._originalModulePath.str() } );
+                return unexpected( Error{ Error::Type::NotFound, "the built module file is missing", context._originalModulePath.str() } );
             }
         }
 
@@ -715,7 +715,7 @@ namespace sw
         if ( _openMode == ModuleOpenMode::Direct )
         {
             if ( ModuleHotReloadManagerInternal::isLibraryFileUsable( context._moduleName, libraryPath ) == false )
-                return unexpected( Error{ ErrorType::Unsupported, "the module file was rejected before loading (see the log)", context._moduleName } );
+                return unexpected( Error{ Error::Type::Unsupported, "the module file was rejected before loading (see the log)", context._moduleName } );
         }
         else
         {
@@ -723,7 +723,7 @@ namespace sw
             ShadowCopyParams params;
             populateShadowCopyParams( context, params );
             if ( _pImageSource->writeShadowCopy( params, _shadowCopySerials, context._libraryName, outShadow._tempPath ) == false )
-                return unexpected( Error{ ErrorType::Unsupported, "the module file was rejected or could not be copied (see the log)", context._moduleName } );
+                return unexpected( Error{ Error::Type::Unsupported, "the module file was rejected or could not be copied (see the log)", context._moduleName } );
             libraryPath = outShadow._tempPath;
         }
         outShadow._libraryName = context._libraryName._current;
@@ -742,7 +742,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "ModuleHotReloadManager.FailedLoadDynamicLibrary", "Failed to load dynamic library (keeping old): %#", libraryPath.c_str() );
                 abortShadowCopy( context, outShadow );
                 outShadow = {};
-                return unexpected( Error{ ErrorType::ExternalFailure, "the new module image could not be loaded (see the log)", context._moduleName } );
+                return unexpected( Error{ Error::Type::ExternalFailure, "the new module image could not be loaded (see the log)", context._moduleName } );
             }
         }
 
@@ -775,7 +775,7 @@ namespace sw
                     }
                     abortShadowCopy( context, outShadow );
                     outShadow = {};
-                    return unexpected( Error{ ErrorType::Unsupported, bCompleted ? "the host rejected the new module image" : "the new module image faulted while the host checked it", context._moduleName } );
+                    return unexpected( Error{ Error::Type::Unsupported, bCompleted ? "the host rejected the new module image" : "the new module image faulted while the host checked it", context._moduleName } );
                 }
             }
         }
@@ -810,7 +810,7 @@ namespace sw
     {
         // 등록이 지면(올린 것은 걷혔다) 그 타입이 없는 채 onAfterReload 로 인스턴스를 세우지 않는다.
         if ( context._library.registerTypes() == false )
-            return unexpected( Error{ ErrorType::Conflict, "the module types could not be registered (see the log)", context._moduleName } );
+            return unexpected( Error{ Error::Type::Conflict, "the module types could not be registered (see the log)", context._moduleName } );
         return invokeAfterReload( context );
     }
 
@@ -851,7 +851,7 @@ namespace sw
             markGraphBroken( "a module faulted in onAfterReload" );
             if ( context._client.isBound() )
                 context._client.get()->onReloadFault( faultCode );
-            return unexpected( Error{ ErrorType::ExternalFailure, "the module faulted while starting - restart the process", context._moduleName } );
+            return unexpected( Error{ Error::Type::ExternalFailure, "the module faulted while starting - restart the process", context._moduleName } );
         }
         if ( started.has_value() == false )
             started.error().prependDetail( ": " ).prependDetail( context._moduleName );
@@ -998,7 +998,7 @@ namespace sw
         }
         // 의존하는 모듈이 옛 라이브러리에 바인딩돼 있으면, 옛 라이브러리를 언로드하는 순간 거기로 점프하는 코드가 죽는다.
         if ( result.has_value() && validateModuleBindings() == false )
-            result = unexpected( Error{ ErrorType::Conflict, "a module is bound to a stale dependency image after the cascade (see the log)" } );
+            result = unexpected( Error{ Error::Type::Conflict, "a module is bound to a stale dependency image after the cascade (see the log)" } );
 
         if ( result.has_value() == false )
         {
@@ -1074,7 +1074,7 @@ namespace sw
         if ( ModuleDependencyOrder::sortByDependency( makeDependsOnMap(), listSubgraphName, listOrder ) == false )
         {
             markGraphBroken( "dependency cycle" );
-            return unexpected( Error{ ErrorType::Cycle, "the module dependencies form a cycle - restart the process" } );
+            return unexpected( Error{ Error::Type::Cycle, "the module dependencies form a cycle - restart the process" } );
         }
 
         SW_LOG_TRACE_ID( "ModuleHotReloadManager.CascadeReloadCount", "Cascade reload count=%#", static_cast<uint32>( listOrder.size() ) );
@@ -1099,7 +1099,7 @@ namespace sw
         {
             SW_LOG_ERROR_ID( "ModuleHotReloadManager.CascadeReloadRefusedBefore", "Cascade reload refused before the first commit — keeping the previous modules" );
             abortPrepared( listPrepared );
-            return unexpected( Error{ ErrorType::Conflict, "the host refused the swap before the first commit (see the log)" } );
+            return unexpected( Error{ Error::Type::Conflict, "the host refused the swap before the first commit (see the log)" } );
         }
 
         _deferredUnloadQueue.beginBatch();

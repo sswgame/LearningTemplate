@@ -146,7 +146,7 @@ namespace sw
                 const AutomationFileStepParams& params = *read;
                 if ( StringUtil::endsWith( params._file, ".png", TextCase::IgnoreCase ) )
                     return {};
-                return unexpected( Error{ ErrorType::InvalidArgument, "file must end with .png", params._file } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "file must end with .png", params._file } );
             }
 
             static expected<void> validateSendInput( const AutomationStep& step )
@@ -157,7 +157,7 @@ namespace sw
                 const AutomationSendInputParams& params = *read;
                 if ( params._dx != 0 || params._dy != 0 )
                     return {};
-                return unexpected( Error{ ErrorType::InvalidArgument, "dx or dy must be non-zero (a zero move sends no raw report)" } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "dx or dy must be non-zero (a zero move sends no raw report)" } );
             }
 
             static expected<void> validateAppSuspend( const AutomationStep& step )
@@ -168,7 +168,7 @@ namespace sw
                 const AutomationAppSuspendParams& params = *read;
                 if ( params._ticks > 0 )
                     return {};
-                return unexpected( Error{ ErrorType::InvalidArgument, "ticks must be above 0" } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "ticks must be above 0" } );
             }
 
             /** @brief 앱 멈춤을 흉내 냅니다. 메인 루프가 `ticks` 틱 동안 프레임을 돌지 않고 돌아온다(플랫폼 수명 이벤트와 같은 길). */

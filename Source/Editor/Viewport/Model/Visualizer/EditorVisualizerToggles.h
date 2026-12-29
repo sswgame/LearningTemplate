@@ -12,13 +12,6 @@ namespace sw::editor
 {
     struct EditorVisualizerRegistration;
 
-    /** @brief 시각화 하나를 사용자가 바꾼 기록입니다(기본값과 다를 때만 남습니다). */
-    struct EditorVisualizerToggle
-    {
-        string _id;
-        bool   _bOn{ false };
-    };
-
     /**
      * @class EditorVisualizerToggles
      * @brief 뷰포트 시각화의 켬/끔입니다. 등록 줄의 기본값 위에 사용자가 바꾼 것만 id 로 보관합니다.
@@ -33,8 +26,15 @@ namespace sw::editor
         void setOn( const EditorVisualizerRegistration& registration, bool bOn );
 
     private:
+        /** @brief 시각화 하나를 사용자가 바꾼 기록입니다(기본값과 다를 때만 남습니다). */
+        struct Toggle
+        {
+            string _id;
+            bool   _bOn{ false };
+        };
+
         friend struct EditorVisualizerTogglesTestAccess; ///< 테스트만 비공개 멤버를 본다
 
-        vector<EditorVisualizerToggle> _listToggle;
+        vector<Toggle> _listToggle;
     };
 } // namespace sw::editor

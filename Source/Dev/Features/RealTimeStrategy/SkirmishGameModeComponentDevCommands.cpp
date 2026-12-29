@@ -117,8 +117,8 @@ namespace sw
                 const expected<SkirmishGameModeComponent*, DevCommandFailure> director = findOpenDirector();
                 if ( director.has_value() == false )
                     return DevCommandFailure::make( director.error() );
-                const hashed_string    currency( listArgument[0].c_str() );
-                const RTSPlayer* const pPlayer = ( *director )->getWorld().findPlayer( ( *director )->getLocalPlayer() );
+                const hashed_string                currency( listArgument[0].c_str() );
+                const RTSSimulation::Player* const pPlayer = ( *director )->getWorld().findPlayer( ( *director )->getLocalPlayer() );
                 if ( pPlayer == nullptr || ( *director )->getWorld().getSettings().hasResource( currency ) == false )
                     return DevCommandFailure::make( "skirmish: no such resource or player" );
                 pPlayer->_pWallet->add( currency, amount );

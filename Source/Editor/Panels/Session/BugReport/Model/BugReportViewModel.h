@@ -22,12 +22,6 @@ namespace sw::editor
         string _note;   ///< info.txt 의 메모. 읽지 못하면 비어 있다
     };
 
-    /** @brief 버그 리포트 창이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
-    struct BugReportViewState
-    {
-        vector<BugReportRow> _listRow{};
-    };
-
     /**
      * @class BugReportViewModel
      * @brief 버그 리포트 창의 ViewModel 입니다. 파일 머리말 참고.
@@ -35,13 +29,19 @@ namespace sw::editor
     class BugReportViewModel
     {
     public:
+        /** @brief 버그 리포트 창이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
+        struct State
+        {
+            vector<BugReportRow> _listRow{};
+        };
+
         /** @brief 프로세스의 BugReport 루트(`BugReport::getRoot`)를 봅니다. */
         BugReportViewModel();
         /** @brief 루트 @p rootFolder 아래 폴더를 봅니다. */
         explicit BugReportViewModel( AbsolutePath rootFolder );
 
         /** @brief 창이 그릴 값을 채웁니다. 줄을 다시 읽어야 하면(처음 · 모은 뒤 · `requestRefresh`) 루트 아래 폴더를 다시 읽습니다. */
-        void gather( BugReportViewState& outState );
+        void gather( State& outState );
         /** @brief 줄을 다시 읽으라고 할 때마다 오르는 번호입니다. 패널은 안 바뀐 프레임에 줄 목록을 복사하지 않는다(`EditorPanel::gatherViewState`). */
         uint64 getGatherGeneration() const { return _requestedGeneration; }
         /** @brief 다음 `gather` 가 줄을 다시 읽게 합니다(Refresh 단추). */

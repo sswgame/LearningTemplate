@@ -28,7 +28,7 @@ namespace sw
             }
 
             /** @brief 같은 자리에서 같은 값을 다시 바꾼 것이면 true 입니다. */
-            static bool isSameSource( const MaterialChangeRecord& record, const MaterialChange& change, const CallStack& stack )
+            static bool isSameSource( const MaterialChangeHistorySubsystem::Record& record, const MaterialChange& change, const CallStack& stack )
             {
                 const bool bSameTarget = record._pOwner == change._pOwner && record._type == change._type && record._name == change._name;
                 return bSameTarget && record._stack == stack;
@@ -55,8 +55,8 @@ namespace sw
         CallStack stack{};
         CallStackCapture::capture( stack );
 
-        ScopedLock<mutex>     lock{ _mutex };
-        MaterialChangeRecord* pRecord = VectorUtil::findIf( _listRecord, [&change, &stack]( const MaterialChangeRecord& record )
+        ScopedLock<mutex> lock{ _mutex };
+        Record*           pRecord = VectorUtil::findIf( _listRecord, [&change, &stack]( const Record& record )
         { return Internal::isSameSource( record, change, stack ); } );
         if ( pRecord == nullptr )
         {
@@ -67,12 +67,12 @@ namespace sw
             else
             {
                 pRecord = &_listRecord.front();
-                for ( MaterialChangeRecord& record : _listRecord )
+                for ( Record& record : _listRecord )
                 {
                     if ( record._serial < pRecord->_serial )
                         pRecord = &record;
                 }
-                *pRecord = MaterialChangeRecord{};
+                *pRecord = Record{};
             }
             pRecord->_ownerName = string( change._ownerName );
             pRecord->_name      = change._name;
@@ -94,13 +94,13 @@ namespace sw
         _serial.fetch_add( 1, std::memory_order_acq_rel );
     }
 
-    void MaterialChangeHistorySubsystem::copyRecords( vector<MaterialChangeRecord>& outListRecord ) const
+    void MaterialChangeHistorySubsystem::copyRecords( vector<Record>& outListRecord ) const
     {
         {
             ScopedLock<mutex> lock{ _mutex };
             outListRecord = _listRecord;
         }
-        VectorUtil::sort( outListRecord, Descending<&MaterialChangeRecord::_serial>{} );
+        VectorUtil::sort( outListRecord, Descending<&Record::_serial>{} );
     }
 
     string MaterialChangeHistorySubsystem::findCaller( const CallStack& stack ) const

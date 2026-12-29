@@ -29,7 +29,7 @@ namespace
             : _text{ text }
             , _history{ targetStack, SW_DELEGATE_METHOD( sw::editor::EditorStateTextHistory::InteractionDelegate, &DocumentCoalesceTestDocument::readInteraction, this ) }
         {
-            sw::editor::EditorStateTextSource source;
+            sw::editor::EditorStateTextHistory::Source source;
             source._capture = SW_DELEGATE_METHOD( sw::Delegate<sw::string()>, &DocumentCoalesceTestDocument::capture, this );
             source._restore = SW_DELEGATE_METHOD( sw::Delegate<bool( sw::string_view )>, &DocumentCoalesceTestDocument::restore, this );
             _history.selectSource( source );

@@ -1,7 +1,7 @@
 /**
  * @file ServerArgumentList.xxx
  * @brief 전용 서버 호스트가 읽는 커맨드라인 인자 목록입니다(`ServerArguments` 의 상수와 그 등록자가 함께 씁니다).
- * @details include 하기 전에 SW_REGISTER_ARGUMENT( Name, valueSample, spelling [, Min, Max | , CommandLineRunMode::X] ) 를 정의하십시오.
+ * @details include 하기 전에 SW_REGISTER_ARGUMENT( Name, valueSample, spelling [, Min, Max | , CommandLineOption::RunMode::X] ) 를 정의하십시오.
  *          Name        : 상수 이름의 몸통(`k` + Name). 코드가 쓰는 이름이고 명령줄 키가 아닙니다.
  *          valueSample : 저장 타입을 정하는 견본 값입니다 — 핵심 표(`Core/CommandLine/ArgumentList.xxx`)와 같다. 타입이 곧 "값을 반드시 적어야 하는가" 이다.
  *          spelling    : 명령줄 철자. 줄마다 하나입니다. 정수 인자는 뒤에 받는 범위(Min · Max, 양 끝 포함)를 적는다.

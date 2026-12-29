@@ -38,7 +38,7 @@ namespace sw::editor
              * @brief 화면 밖의 한 줄 말단 행이면 높이만 두고 true 입니다. 린트 표는 키가 9000 개라 다 그리면 프레임마다 수십 ms 다.
              * @details 화면 위아래 두 줄은 그려 키보드 이동이 이어지게 한다. 여러 줄 칸 · 컨테이너는 높이가 달라 늘 그린다.
              */
-            static bool skipOffscreenRow( const ProjectSettingsJSONNode& value )
+            static bool skipOffscreenRow( const ProjectSettingsJSONDocument::Node& value )
             {
                 const bool bContainer = value._type == JSONType::Array || value._type == JSONType::Object;
                 const bool bMultiline = value._type == JSONType::String && isMultiline( value._text );
@@ -85,15 +85,15 @@ namespace sw::editor
         if ( document.isOpen() == false )
             return false;
         {
-            const ScopedEditorChrome       disabledScope = EditorChrome::beginDisabled( document.isReadOnly() );
-            const ProjectSettingsJSONNode& root          = document.getNode( ProjectSettingsJSONDocument::kRootNode );
+            const ScopedEditorChrome                 disabledScope = EditorChrome::beginDisabled( document.isReadOnly() );
+            const ProjectSettingsJSONDocument::Node& root          = document.getNode( ProjectSettingsJSONDocument::kRootNode );
             // 루트 객체는 머리 행 없이 멤버를 바로 보인다(파일 하나가 곧 페이지다). 루트가 배열 · 말단이면 한 행으로 그린다.
             if ( root._type == JSONType::Object )
             {
                 for ( size_t index = 0; index < root._listChild.size(); ++index )
                 {
-                    const uint32                   child      = root._listChild[index];
-                    const ProjectSettingsJSONNode& childValue = document.getNode( child );
+                    const uint32                             child      = root._listChild[index];
+                    const ProjectSettingsJSONDocument::Node& childValue = document.getNode( child );
                     if ( child != _activeNode && ProjectSettingsTableViewInternal::skipOffscreenRow( childValue ) )
                         continue;
                     // 나무를 내려가는 호출이다 — 자식을 `node` 로, 그 부모를 `parentNode` 로 넘기는 차례가 맞다. 검사기는 인자 이름이 다른 인자 이름과 닮았다고 짚는다(아래 세 곳도 같다).
@@ -113,9 +113,9 @@ namespace sw::editor
 
     void ProjectSettingsTableView::drawNode( ProjectSettingsJSONDocument& document, uint32 node, const utf8* pLabel, string_view pathPart, uint32 parentNode, size_t childIndex )
     {
-        const ProjectSettingsJSONNode& value = document.getNode( node );
-        const ScopedEditorID           idScope( static_cast<int32>( node ) );
-        const size_t                   outerPathLength = _path.size();
+        const ProjectSettingsJSONDocument::Node& value = document.getNode( node );
+        const ScopedEditorID                     idScope( static_cast<int32>( node ) );
+        const size_t                             outerPathLength = _path.size();
         if ( outerPathLength != 0 )
             _path.push_back( '.' );
         _path.append( pathPart );
@@ -134,8 +134,8 @@ namespace sw::editor
 
     void ProjectSettingsTableView::drawBranch( ProjectSettingsJSONDocument& document, uint32 node, const utf8* pLabel, uint32 parentNode, size_t childIndex )
     {
-        const ProjectSettingsJSONNode& value = document.getNode( node );
-        const ScopedEditorTreeNode     tree  = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Node, pLabel, EditorTreeNodeFlags::SpanAvailWidth, "##node" } );
+        const ProjectSettingsJSONDocument::Node& value = document.getNode( node );
+        const ScopedEditorTreeNode               tree  = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Node, pLabel, EditorTreeNodeFlags::SpanAvailWidth, "##node" } );
         EditorAutomationTags::recordFormat( "projectsettings.table.%#", _path );
         ImGui::SameLine();
         fixed_string<constant::buffer::kMax32> countText;
@@ -168,8 +168,8 @@ namespace sw::editor
         }
         for ( size_t index = 0; index < value._listChild.size(); ++index )
         {
-            const uint32                   child      = value._listChild[index];
-            const ProjectSettingsJSONNode& childValue = document.getNode( child );
+            const uint32                             child      = value._listChild[index];
+            const ProjectSettingsJSONDocument::Node& childValue = document.getNode( child );
             if ( child != _activeNode && ProjectSettingsTableViewInternal::skipOffscreenRow( childValue ) )
                 continue;
             if ( value._type == JSONType::Array )
@@ -189,8 +189,8 @@ namespace sw::editor
 
     void ProjectSettingsTableView::drawLeaf( ProjectSettingsJSONDocument& document, uint32 node )
     {
-        using Internal                       = ProjectSettingsTableViewInternal;
-        const ProjectSettingsJSONNode& value = document.getNode( node );
+        using Internal                                 = ProjectSettingsTableViewInternal;
+        const ProjectSettingsJSONDocument::Node& value = document.getNode( node );
         switch ( value._type )
         {
             case JSONType::String:

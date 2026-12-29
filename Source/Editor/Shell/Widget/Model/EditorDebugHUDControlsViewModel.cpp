@@ -31,7 +31,7 @@ namespace sw::editor
         {
             // 실행이 켜는 섹션은 `setSectionShown` 이 거절한다 — 체크 상자로 그리면 누를 때마다 "등록이 풀렸다" 경고만 남는다.
             if ( pSection->isUserSection() )
-                outState._listSection.push_back( EditorDebugHUDSectionRow{ pSection->_pName, pSection->_pTitle, DebugHUDSubsystem::isSectionShown( *pSection ) } );
+                outState._listSection.push_back( EditorDebugHUDControlsState::SectionRow{ pSection->_pName, pSection->_pTitle, DebugHUDSubsystem::isSectionShown( *pSection ) } );
         }
     }
 

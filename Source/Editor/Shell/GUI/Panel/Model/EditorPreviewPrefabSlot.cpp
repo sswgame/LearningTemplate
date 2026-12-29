@@ -39,7 +39,7 @@ namespace sw::editor
             return static_cast<GameObject*>( nullptr );
         GameObject* pSpawned = PrefabCache::spawnInScene( manager, _activePath, SpawnLifetime::Persistent );
         if ( pSpawned == nullptr )
-            return unexpected( Error{ ErrorType::NotFound, "The prefab could not be spawned - see the log", _activePath } );
+            return unexpected( Error{ Error::Type::NotFound, "The prefab could not be spawned - see the log", _activePath } );
         _object = pSpawned->getHandle();
         return pSpawned;
     }

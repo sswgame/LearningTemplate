@@ -18,7 +18,7 @@ namespace sw
         uint32       written = 0;
         for ( uint32 back = 0; back < count && written < maxLines; ++back, ++written )
         {
-            const GrowthEvent&                       entry = log.getEntry( count - 1 - back );
+            const GrowthLog::Event&                  entry = log.getEntry( count - 1 - back );
             StringBuilder<constant::buffer::kMax256> value;
             value.appendFormat( "%# %# %#", EnumNameCache::getEnumName( entry._type ), entry._what.c_str(), entry._value );
             if ( entry._source.empty() )

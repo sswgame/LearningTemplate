@@ -124,7 +124,7 @@ SW_TEST_CASE( EditorFileTransactionTest, InterruptedJournalIsRecoveredOnRestart 
         Internal::runSteps( transaction, root );
         journalPath = EditorFileTransactionTestAccess::getJournalPath( transaction );
     } // 프로세스가 죽은 자리 — 커밋도 되돌리기도 없다
-    SW_REQUIRE_TRUE( FileUtil::writeFile( journalPath, "D\tC:/half-written", FileWriteParams{ FileWriteMode::Append } ).has_value() ); // 줄바꿈 전에 끊긴 다음 단계(시작하지 않았다)
+    SW_REQUIRE_TRUE( FileUtil::writeFile( journalPath, "D\tC:/half-written", FileUtil::WriteParams{ FileUtil::WriteParams::Mode::Append } ).has_value() ); // 줄바꿈 전에 끊긴 다음 단계(시작하지 않았다)
 
     SW_EXPECT_LOG( "EditorFileTransaction.Recovered" );
     SW_REQUIRE_TRUE( EditorFileTransaction::recoverJournal( journalPath ) );

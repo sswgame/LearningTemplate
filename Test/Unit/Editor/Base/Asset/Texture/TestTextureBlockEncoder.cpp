@@ -346,7 +346,7 @@ SW_TEST_CASE( TextureBlockEncoderTest, ImpostorAtlasVariantKeepsTheFrameMipChain
     impostor._framesPerAxis   = 4;
     impostor._frameResolution = 16;
     impostor._radius          = 1.0f;
-    MeshImpostorAtlas atlas{};
+    MeshImpostor::Atlas atlas{};
     atlas._size = MeshImpostorTestAccess::getAtlasSize( impostor );
     atlas._listAlbedo.assign( static_cast<size_t>( atlas._size ) * atlas._size * 4, 0x80 );
     atlas._listNormalDepth = atlas._listAlbedo;

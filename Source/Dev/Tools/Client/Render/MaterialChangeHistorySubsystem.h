@@ -21,20 +21,6 @@
 
 namespace sw
 {
-    /** @brief 변경 기록 한 줄입니다. 같은 자리에서 같은 값을 되풀이해 바꾸면(애니메이션) 한 줄에 겹쳐 셉니다. */
-    struct MaterialChangeRecord
-    {
-        string             _ownerName; ///< 머티리얼 이름(인스턴스는 부모 이름) · 메시는 오브젝트 이름
-        string             _previous;  ///< 마지막 변경의 앞 값
-        string             _current;
-        hashed_string      _name; ///< 파라미터 · 스위치 이름(교체는 비었다)
-        CallStack          _stack{};
-        const void*        _pOwner{ nullptr }; ///< 가르는 데만 쓴다 — 따라가지 않는다
-        uint64             _serial{ 0 };       ///< 마지막 변경의 번호(클수록 최근)
-        uint32             _count{ 0 };        ///< 이 줄에 겹친 변경 수
-        MaterialChangeType _type{ MaterialChangeType::Parameter };
-    };
-
     /**
      * @class MaterialChangeHistorySubsystem
      * @brief 머티리얼 변경 기록부입니다. 엔진 서비스이고 스레드 안전합니다(세터는 씬 로드 워커 · 병렬 틱에서도 불린다).
@@ -42,6 +28,20 @@ namespace sw
     class SW_DEV_TOOLS_API MaterialChangeHistorySubsystem final : public Subsystem
     {
     public:
+        /** @brief 변경 기록 한 줄입니다. 같은 자리에서 같은 값을 되풀이해 바꾸면(애니메이션) 한 줄에 겹쳐 셉니다. */
+        struct Record
+        {
+            string             _ownerName; ///< 머티리얼 이름(인스턴스는 부모 이름) · 메시는 오브젝트 이름
+            string             _previous;  ///< 마지막 변경의 앞 값
+            string             _current;
+            hashed_string      _name; ///< 파라미터 · 스위치 이름(교체는 비었다)
+            CallStack          _stack{};
+            const void*        _pOwner{ nullptr }; ///< 가르는 데만 쓴다 — 따라가지 않는다
+            uint64             _serial{ 0 };       ///< 마지막 변경의 번호(클수록 최근)
+            uint32             _count{ 0 };        ///< 이 줄에 겹친 변경 수
+            MaterialChangeType _type{ MaterialChangeType::Parameter };
+        };
+
         static constexpr uint32 kCapacity = 256; ///< 줄 수의 상한. 넘으면 가장 오래전에 바뀐 줄이 밀린다
         SW_SUBSYSTEM_NAME( "MaterialChangeHistorySubsystem", MemoryTag::RenderCPU );
 
@@ -53,7 +53,7 @@ namespace sw
         /** @brief 기록이 바뀔 때마다 오르는 번호입니다. 같으면 다시 복사할 까닭이 없다. */
         [[nodiscard]] uint64 getSerial() const { return _serial.load( std::memory_order_acquire ); }
         /** @brief 기록을 최근 것부터 복사합니다. */
-        void copyRecords( vector<MaterialChangeRecord>& outListRecord ) const;
+        void copyRecords( vector<Record>& outListRecord ) const;
         /**
          * @brief 바꾼 코드 한 줄(`함수 (파일:줄)`)입니다. 세터 안의 프레임은 건너뛴다. 심볼을 풀 수 없으면 빈 글입니다.
          * @details 심볼 변환은 전역 잠금을 잡고 느려 스택마다 한 번만 풀고 담아 둔다. 보는 쪽(HUD · 명령 · 에디터)만 부른다.
@@ -87,7 +87,7 @@ namespace sw
 
     private:
         mutable mutex                                    _mutex;
-        vector<MaterialChangeRecord> _listRecord         SW_GUARDED_BY( _mutex );
+        vector<Record> _listRecord                       SW_GUARDED_BY( _mutex );
         mutable unordered_map<uint64, string> _mapCaller SW_GUARDED_BY( _mutex ); ///< 스택 해시마다 푼 호출 줄
         atomic<uint64>                                   _serial;
         atomic<uint8>                                    _bRecording;

@@ -399,12 +399,12 @@ namespace sw::editor
                 }
                 for ( size_t curveIndex = 0; curveIndex < listTarget.size(); ++curveIndex )
                 {
-                    vector<AnimationClipCurveKey>& listKey         = outListCurve[firstCurve + curveIndex]._listKey;
-                    const float32                  value           = listValue[listTarget[curveIndex]];
-                    const bool                     bStepToNewValue = bStep && listKey.empty() == false && listKey.back()._value != value;
+                    vector<AnimationClipCurve::Key>& listKey         = outListCurve[firstCurve + curveIndex]._listKey;
+                    const float32                    value           = listValue[listTarget[curveIndex]];
+                    const bool                       bStepToNewValue = bStep && listKey.empty() == false && listKey.back()._value != value;
                     if ( bStepToNewValue )
-                        listKey.push_back( AnimationClipCurveKey{ MathUtil::max( listKey.back()._time, ModelImportAnimationInternal::computeStepHoldTime( time ) ), listKey.back()._value } );
-                    listKey.push_back( AnimationClipCurveKey{ time, value } );
+                        listKey.push_back( AnimationClipCurve::Key{ MathUtil::max( listKey.back()._time, ModelImportAnimationInternal::computeStepHoldTime( time ) ), listKey.back()._value } );
+                    listKey.push_back( AnimationClipCurve::Key{ time, value } );
                 }
             }
         }
@@ -454,7 +454,7 @@ namespace sw::editor
                                          static_cast<uint32>( curve._listKey.size() ), kMaxKeyTime.toSecondsFloat32() );
                         return false;
                     }
-                    curve._listKey.push_back( AnimationClipCurveKey{ key._time, key._value } );
+                    curve._listKey.push_back( AnimationClipCurve::Key{ key._time, key._value } );
                 }
                 extra._listCurve.push_back( std::move( curve ) );
             }
@@ -489,7 +489,7 @@ namespace sw::editor
         {
             ModelClipDataCurve curveData{};
             curveData._listKey.reserve( curve._listKey.size() );
-            for ( const AnimationClipCurveKey& key : curve._listKey )
+            for ( const AnimationClipCurve::Key& key : curve._listKey )
             {
                 ModelClipDataCurveKey keyData{};
                 keyData._time  = key._time;

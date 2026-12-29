@@ -281,7 +281,7 @@ namespace sw::editor
          * @class HeightfieldSourceImporter
          * @brief 높이장 원본이 일괄 임포트에 답하는 것들입니다.
          */
-        class HeightfieldSourceImporter final : public IAssetSourceImporter
+        class HeightfieldSourceImporter final : public AssetImportPipeline::ISourceImporter
         {
         public:
             string_view getSourceFolderName() const override { return HeightfieldImporter::kImportFolder; }

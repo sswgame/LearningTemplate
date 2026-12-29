@@ -39,7 +39,7 @@ namespace sw::editor
     void ContentBrowserRequestSubsystem::resetToFreshEditor()
     {
         _listRequest.clear();
-        _selection = ContentBrowserPublishedSelection{};
+        _selection = PublishedSelection{};
     }
 
     void ContentBrowserViewModel::postRequest( ContentBrowserRequestType type, const AbsolutePath& absolutePath )
@@ -95,7 +95,7 @@ namespace sw::editor
         return false;
     }
 
-    ContentBrowserTypeFilter::ContentBrowserTypeFilter()
+    ContentBrowserViewModel::TypeFilter::TypeFilter()
         : _listFilter{}
         , _selectedType{}
         , _selectedIndex{}
@@ -107,7 +107,7 @@ namespace sw::editor
         _selectedIndex.select( 0 ); // 목록이 오기 전에도 All 이다
     }
 
-    void ContentBrowserTypeFilter::sync()
+    void ContentBrowserViewModel::TypeFilter::sync()
     {
         const uint32 generation = EditorAssetTypeRegistry::getGeneration();
         if ( _bBuilt && generation == _generation )
@@ -132,12 +132,12 @@ namespace sw::editor
         _bSelectedOther = SW_FALSE;
     }
 
-    const utf8* ContentBrowserTypeFilter::getSelectedLabel() const
+    const utf8* ContentBrowserViewModel::TypeFilter::getSelectedLabel() const
     {
         return _selectedIndex.isActiveInRange( _listFilter.size() ) ? _listFilter[static_cast<size_t>( _selectedIndex.get() )]._pLabel : "All";
     }
 
-    void ContentBrowserTypeFilter::select( uint32 index )
+    void ContentBrowserViewModel::TypeFilter::select( uint32 index )
     {
         if ( index >= _listFilter.size() )
             return;
@@ -147,7 +147,7 @@ namespace sw::editor
         _bSelectedOther = _listFilter[index]._bOther;
     }
 
-    bool ContentBrowserTypeFilter::matches( string_view path ) const
+    bool ContentBrowserViewModel::TypeFilter::matches( string_view path ) const
     {
         if ( _bSelectedOther )
             return EditorAssetTypeRegistry::matchesOther( path );
@@ -156,12 +156,12 @@ namespace sw::editor
         return EditorAssetTypeRegistry::matches( _selectedType, path );
     }
 
-    ContentBrowserImportQueue::ContentBrowserImportQueue()
+    ContentBrowserViewModel::ImportQueue::ImportQueue()
         : _pendingPath{}
     {
     }
 
-    void ContentBrowserImportQueue::openDialog( string_view initialFolderAbs )
+    void ContentBrowserViewModel::ImportQueue::openDialog( string_view initialFolderAbs )
     {
         FileDialogParams params{};
         params._type                = FileDialogParams::Type::Open;
@@ -172,15 +172,15 @@ namespace sw::editor
         params._listFilterExtension = {};
         EditorAssetTypeRegistry::appendImportExtensions( params._listFilterExtension );
 
-        FileDialog::open( params, SW_DELEGATE_METHOD( FileDialogDelegate, &ContentBrowserImportQueue::onDialogResult, this ) );
+        FileDialog::open( params, SW_DELEGATE_METHOD( FileDialogDelegate, &ImportQueue::onDialogResult, this ) );
     }
 
-    void ContentBrowserImportQueue::onDialogResult( const vector<string>& listPath )
+    void ContentBrowserViewModel::ImportQueue::onDialogResult( const vector<string>& listPath )
     {
         _pendingPath.pushRange( listPath );
     }
 
-    bool ContentBrowserImportQueue::takePending( vector<string>& outListPath )
+    bool ContentBrowserViewModel::ImportQueue::takePending( vector<string>& outListPath )
     {
         outListPath.clear();
         return _pendingPath.takeAll( outListPath );
@@ -235,7 +235,7 @@ namespace sw::editor
         // 창 구간(`GT.Editor.panel.content_browser`, 보일 때 1.31 ms)에서 이 구간과 썸네일 두 구간(`GT.Editor.thumbnail.*`)을 뺀 것이 View 의 그리기다 — View 는 구간을 열 수 없다.
         SW_EDITOR_PROFILE_SCOPE( "GT.Editor.contentBrowser.update" );
         // 대상 없는 에셋 명령(단축키)이 읽는다 — 명령은 창 인스턴스를 모른다. 파일 여부는 글이 바뀐 때만 디스크에 묻는다(대소문자만 바뀐 이름도 새 값이다).
-        ContentBrowserPublishedSelection& published = editor::EditorSubsystem::getSubsystem<ContentBrowserRequestSubsystem>().getSelection();
+        ContentBrowserRequestSubsystem::PublishedSelection& published = editor::EditorSubsystem::getSubsystem<ContentBrowserRequestSubsystem>().getSelection();
         if ( published._assetAbs.str() != _selectedAssetAbs.str() )
         {
             published._assetAbs = _selectedAssetAbs;
@@ -281,7 +281,7 @@ namespace sw::editor
         {
             if ( path.empty() || FileUtil::isFolder( path ) == false )
                 return false;
-            ContentBrowserRoot root;
+            Root root;
             root._displayName  = string{ name };
             root._absolutePath = path;
             _listRoot.push_back( std::move( root ) );
@@ -325,7 +325,7 @@ namespace sw::editor
         // 예전에는 "어느 루트 아래도 아니면" 이동해, 루트를 다시 만드는 순간(시나리오 단계 초기화 뒤) 연 사본 폴더에서 쫓겨났다.
         const ComparableDiskPath selectedFolder       = PathUtil::makeComparableDiskPath( _selectedFolderAbs.str() );
         const string             gamePacksFolder      = findAssetFile( constant::path::kGamePack ).str();
-        const bool               bSelectedIsUnderRoot = ContainerUtil::containsIf( _listRoot, [&]( const ContentBrowserRoot& root )
+        const bool               bSelectedIsUnderRoot = ContainerUtil::containsIf( _listRoot, [&]( const Root& root )
         { return selectedFolder.isAtOrUnderComponent( PathUtil::makeComparableDiskPath( root._absolutePath.str() ) ); } );
         const bool               bInHiddenGamePack =
             bSelectedIsUnderRoot == false && gamePacksFolder.empty() == false && selectedFolder.isAtOrUnderComponent( PathUtil::makeComparableDiskPath( gamePacksFolder ) );
@@ -338,7 +338,7 @@ namespace sw::editor
 
     bool ContentBrowserViewModel::hasRoot( string_view displayName ) const
     {
-        return ContainerUtil::containsIf( _listRoot, [&]( const ContentBrowserRoot& root )
+        return ContainerUtil::containsIf( _listRoot, [&]( const Root& root )
         { return PathUtil::isSameAssetID( root._displayName, displayName ); } );
     }
 
@@ -419,7 +419,7 @@ namespace sw::editor
 
     void ContentBrowserViewModel::makeTrailForFolder( const AbsolutePath& folderAbs, vector<ContentBrowserBreadcrumb>& outListBreadcrumb ) const
     {
-        for ( const ContentBrowserRoot& root : _listRoot )
+        for ( const Root& root : _listRoot )
         {
             if ( PathUtil::isPathUnderRoot( root._absolutePath.str(), folderAbs.str(), RootInclusion::IncludeRoot ) )
             {
@@ -433,24 +433,24 @@ namespace sw::editor
     void ContentBrowserViewModel::navigateBack()
     {
         // 이력을 적지 않고 고르므로 항목 포인터는 selectFolder 안에서도 유효하다.
-        const ContentBrowserHistoryEntry* pEntry = _history.stepBack();
+        const ContentBrowserHistory::Entry* pEntry = _history.stepBack();
         if ( pEntry != nullptr )
             selectFolder( pEntry->_folderPathAbs, pEntry->_listBreadcrumb, false );
     }
 
     void ContentBrowserViewModel::navigateForward()
     {
-        const ContentBrowserHistoryEntry* pEntry = _history.stepForward();
+        const ContentBrowserHistory::Entry* pEntry = _history.stepForward();
         if ( pEntry != nullptr )
             selectFolder( pEntry->_folderPathAbs, pEntry->_listBreadcrumb, false );
     }
 
     const vector<const EditorFolderListingEntry*>& ContentBrowserViewModel::collectVisibleEntries( string_view searchText )
     {
-        ContentBrowserVisibleCache& cache              = _visibleCache;
-        const uint32                registryGeneration = EditorAssetTypeRegistry::getGeneration();
-        const bool                  bSameInput         = cache._inputRevision == _visibleInputRevision && cache._typeRevision == _typeFilter.getRevision() && cache._registryGeneration == registryGeneration &&
-                                                         ( string_view{ cache._searchText } == searchText );
+        VisibleCache& cache              = _visibleCache;
+        const uint32  registryGeneration = EditorAssetTypeRegistry::getGeneration();
+        const bool    bSameInput         = cache._inputRevision == _visibleInputRevision && cache._typeRevision == _typeFilter.getRevision() && cache._registryGeneration == registryGeneration &&
+                                           ( string_view{ cache._searchText } == searchText );
         if ( bSameInput )
             return cache._listVisible;
         cache._inputRevision                      = _visibleInputRevision;
@@ -778,11 +778,11 @@ namespace sw::editor
         rules._maxBytes = static_cast<uint64>( defaults._fileDropMaxMegabytes ) * constant::memory::kBytesPerMegabyte;
         rules._maxCount = defaults._fileDropMaxCount;
 
-        vector<ContentBrowserDroppedFile> listFile;
+        vector<ContentBrowserFileDropPlan::DroppedFile> listFile;
         ContentBrowserFileDropPlan::collectDroppedFiles( listPath, listFile );
         ContentBrowserFileDropPlan plan;
         ContentBrowserFileDropPlan::make( listFile, rules, plan );
-        for ( const ContentBrowserRejectedFile& rejected : plan._listRejected )
+        for ( const ContentBrowserFileDropPlan::RejectedFile& rejected : plan._listRejected )
         {
             SW_LOG_WARNING_ID( "ContentBrowser.FileDropRejected", "Dropped file not imported (%#): %#", EnumNameCache::getEnumText( rejected._reason ), rejected._path.c_str() );
         }
@@ -879,14 +879,14 @@ namespace sw::editor
         return true;
     }
 
-    ContentBrowserReferenceSearch::ContentBrowserReferenceSearch()
+    ContentBrowserViewModel::ReferenceSearch::ReferenceSearch()
         : _queryID{}
         , _listResult{}
         , _bDependencyQuery{ SW_FALSE }
     {
     }
 
-    void ContentBrowserReferenceSearch::query( const EditorAssetIndex& index, const AbsolutePath& absolutePath, bool bDependencies )
+    void ContentBrowserViewModel::ReferenceSearch::query( const EditorAssetIndex& index, const AbsolutePath& absolutePath, bool bDependencies )
     {
         const AssetPaths& assetPaths = editor::EditorSubsystem::getSubsystem<AssetPaths>();
         _queryID                     = assetPaths.toAssetID( absolutePath );

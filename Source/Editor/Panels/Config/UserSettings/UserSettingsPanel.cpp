@@ -56,22 +56,22 @@ namespace sw::editor
         ImGui::Separator();
 
         // 범주는 데이터(스키마)라 늘 수 있다. 폭을 넘긴 탭도 목록 단추로 고를 수 있게 한다(언리얼 탭 넘침 목록과 같다).
-        const ScopedEditorTab tabBar = EditorWidgets::beginTabBar( "##UserSettingsTabs", ImGuiTabBarFlags_TabListPopupButton );
+        const EditorWidgets::ScopedTab tabBar = EditorWidgets::beginTabBar( "##UserSettingsTabs", ImGuiTabBarFlags_TabListPopupButton );
         if ( tabBar.isOpen() == false )
             return;
         for ( uint32 categoryIndex = 0; categoryIndex < static_cast<uint32>( _viewState._listCategory.size() ); ++categoryIndex )
         {
-            const UserSettingsCategoryRow& category = _viewState._listCategory[categoryIndex];
+            const UserSettingsViewState::CategoryRow& category = _viewState._listCategory[categoryIndex];
             // 이름은 게임 옵션 메뉴와 같은 데이터(스키마의 `text` 현지화 키)다. id 는 탭 ID 로 남는다.
             StringBuilder<constant::buffer::kMax256> tabLabel;
             tabLabel.appendFormat( "%####%#", category._label.c_str(), category._id.c_str() );
-            const ScopedEditorTab tab = EditorWidgets::beginTabItem( tabLabel.c_str() );
+            const EditorWidgets::ScopedTab tab = EditorWidgets::beginTabItem( tabLabel.c_str() );
             EditorAutomationTags::recordFormat( "userSettings.tab.%#", category._id.c_str() );
             if ( tab.isOpen() == false )
                 continue;
             _selectedCategory.select( static_cast<int32>( categoryIndex ) );
             if ( const ScopedEditorTable table = EditorWidgets::beginTable( "##UserSettingsTable", {
-                                                                                                       EditorTableColumn::fixed( "Setting", EditorWidth::px( EditorPx{ UserSettingsPanelInternal::kNameColumnWidth }
+                                                                                                       EditorWidgets::TableColumn::fixed( "Setting", EditorWidth::px( EditorPx{ UserSettingsPanelInternal::kNameColumnWidth }
                                                                                                           ) ),
                                                                                                        { "Value", ImGuiTableColumnFlags_WidthStretch }
             },
@@ -145,8 +145,8 @@ namespace sw::editor
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( row._bEnabled == false );
             EditorWidth::fill().applyToNextItem();
             // 위젯은 설정 성질 표(`getTypeTraits`)가 고른다. 채우는 칸은 `UserSettingsViewModel` 이 같은 표로 가른다.
-            const UserSettingTypeTraits& traits  = UserSettingsSchema::getTypeTraits( row._type );
-            const bool                   bNumber = traits._valueType == ReflectBuiltinType::Number;
+            const UserSettingsSchema::SettingTypeTraits& traits  = UserSettingsSchema::getTypeTraits( row._type );
+            const bool                                   bNumber = traits._valueType == ReflectBuiltinType::Number;
             if ( traits._valueType == ReflectBuiltinType::Bool )
             {
                 bool bValue = row._bBoolValue;
@@ -169,7 +169,7 @@ namespace sw::editor
             }
             else if ( traits._bChoices )
             {
-                if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##value", row._valueLabel.c_str() ) )
+                if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##value", row._valueLabel.c_str() ) )
                 {
                     if ( ImGui::IsWindowAppearing() )
                         _viewModel.collectChoices( row._id, _listChoice );

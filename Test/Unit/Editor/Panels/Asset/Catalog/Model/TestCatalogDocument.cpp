@@ -175,9 +175,9 @@ namespace
             { return string_view( section._title ) == title; } );
         }
 
-        static const CatalogChildCell* findCell( const CatalogChildNode& node, string_view column )
+        static const CatalogChildNode::Cell* findCell( const CatalogChildNode& node, string_view column )
         {
-            return VectorUtil::findIf( node._listCell, [column]( const CatalogChildCell& cell )
+            return VectorUtil::findIf( node._listCell, [column]( const CatalogChildNode::Cell& cell )
             { return string_view( cell._column ) == column; } );
         }
 
@@ -955,19 +955,19 @@ SW_TEST_CASE( CatalogFileListTest, SortsByTypeThenIDAndFiltersIntoGroups )
 {
     CatalogFileList list;
     list.setRows( {
-        CatalogFileRow{"game/z.items.xml", "Items"},
-        CatalogFileRow{  "game/a.vfx.xml",   "VFX"},
-        CatalogFileRow{"game/a.items.xml", "Items"}
+        CatalogFileList::Row{"game/z.items.xml", "Items"},
+        CatalogFileList::Row{  "game/a.vfx.xml",   "VFX"},
+        CatalogFileList::Row{"game/a.items.xml", "Items"}
     } );
     SW_REQUIRE_EQUAL( size_t{ 3 }, list.getRows().size() );
     SW_EXPECT_TRUE( list.getRows()[0]._assetID == "game/a.items.xml" );
     SW_EXPECT_TRUE( list.getRows()[2]._typeLabel == "VFX" );
 
-    const vector<CatalogFileGroup>& listAll = list.updateGroups( "" );
+    const vector<CatalogFileList::Group>& listAll = list.updateGroups( "" );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listAll.size() );
     SW_EXPECT_EQUAL( size_t{ 2 }, listAll[0]._listRow.size() );
 
-    const vector<CatalogFileGroup>& listItem = list.updateGroups( "Z.ITEMS" ); // 거르면 머리의 수도 맞는 파일 수다
+    const vector<CatalogFileList::Group>& listItem = list.updateGroups( "Z.ITEMS" ); // 거르면 머리의 수도 맞는 파일 수다
     SW_REQUIRE_EQUAL( size_t{ 1 }, listItem.size() );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listItem[0]._listRow.size() );
     SW_EXPECT_EQUAL( 1u, listItem[0]._listRow[0] );
@@ -981,7 +981,7 @@ SW_TEST_CASE( CatalogFileListTest, GroupsAreRebuiltOnlyWhenTheFilterOrRowsChange
 {
     CatalogFileList list;
     list.setRows( {
-        CatalogFileRow{ "game/a.items.xml", "Items" }
+        CatalogFileList::Row{ "game/a.items.xml", "Items" }
     } );
     SW_REQUIRE_EQUAL( size_t{ 1 }, list.updateGroups( "items" ).size() );
     const uint32 builtCount = CatalogFileListTestAccess::getGroupRebuildCount( list );
@@ -989,14 +989,14 @@ SW_TEST_CASE( CatalogFileListTest, GroupsAreRebuiltOnlyWhenTheFilterOrRowsChange
     SW_EXPECT_EQUAL( builtCount, CatalogFileListTestAccess::getGroupRebuildCount( list ) ); // 같은 프레임 꼴의 물음은 모으지 않는다
 
     list.setRows( {
-        CatalogFileRow{"game/a.items.xml", "Items"},
-        CatalogFileRow{  "game/b.vfx.xml",   "VFX"}
+        CatalogFileList::Row{"game/a.items.xml", "Items"},
+        CatalogFileList::Row{  "game/b.vfx.xml",   "VFX"}
     } );
     SW_EXPECT_EQUAL( size_t{ 2 }, list.updateGroups( "" ).size() );
     SW_EXPECT_EQUAL( builtCount + 1, CatalogFileListTestAccess::getGroupRebuildCount( list ) );
 
     list.setRows( {
-        CatalogFileRow{ "game/b.vfx.xml", "VFX" }
+        CatalogFileList::Row{ "game/b.vfx.xml", "VFX" }
     } );
     SW_EXPECT_TRUE( list.updateGroups( "" ).front()._typeLabel == "VFX" ); // 거르개가 같아도 새 목록으로 모은다
 }
@@ -1169,7 +1169,7 @@ SW_TEST_CASE( CatalogDocumentTest, ChildSectionsShowInheritedElements )
     SW_REQUIRE_EQUAL( pParts->_listNode.size(), static_cast<size_t>( 2 ) );
     const CatalogChildNode& shell = pParts->_listNode[0];
     SW_EXPECT_TRUE( shell._bInherited );
-    const CatalogChildCell* pMaterial = Util::findCell( shell, "material" );
+    const CatalogChildNode::Cell* pMaterial = Util::findCell( shell, "material" );
     SW_REQUIRE_TRUE( pMaterial != nullptr );
     SW_EXPECT_EQUAL( string( "x" ), pMaterial->_value );
     SW_EXPECT_TRUE( pMaterial->_bInherited );
@@ -1208,7 +1208,7 @@ SW_TEST_CASE( CatalogDocumentTest, ChildCellSavesOnlyDifferences )
 
     vector<CatalogChildSection> listSection;
     document.collectChildSections( b, listSection );
-    const CatalogChildCell* pMaterial = Util::findCell( Util::findSection( listSection, "Part" )->_listNode[0], "material" );
+    const CatalogChildNode::Cell* pMaterial = Util::findCell( Util::findSection( listSection, "Part" )->_listNode[0], "material" );
     SW_EXPECT_EQUAL( string( "y" ), pMaterial->_value );
     SW_EXPECT_TRUE( pMaterial->_bWritten );
 

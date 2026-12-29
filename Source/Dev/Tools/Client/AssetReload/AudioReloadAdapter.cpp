@@ -28,9 +28,9 @@ namespace sw
         class AudioReloadAdapter final : public AssetCacheBase
         {
         public:
-            /** @brief 조회가 없는 어댑터라 적중 · 실패를 세지 않습니다(`CacheTracking::uncounted`). */
+            /** @brief 조회가 없는 어댑터라 적중 · 실패를 세지 않습니다(`AssetCacheBase::Tracking::uncounted`). */
             AudioReloadAdapter()
-                : AssetCacheBase{ CacheTracking::uncounted( "adapter without lookups - the audio service owns the data" ) }
+                : AssetCacheBase{ AssetCacheBase::Tracking::uncounted( "adapter without lookups - the audio service owns the data" ) }
             {
             }
 

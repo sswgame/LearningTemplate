@@ -153,7 +153,7 @@ namespace
         EconomyRedeemReply redeemVia( IServiceStoreConnection& connection, AccountID accountID, string_view transactionID = "tx1", ReceiptStatus status = ReceiptStatus::Valid,
                                       string_view productID = "com.x.gem100", bool bSandbox = false, bool bAcceptSandbox = false )
         {
-            EconomyRedeemInput input;
+            EconomyStoreLogic::RedeemInput input;
             input._receipt._storeName     = "fake";
             input._receipt._transactionID = string( transactionID );
             input._receipt._status        = status;
@@ -168,7 +168,7 @@ namespace
         /** @brief 줄 @p listItem 을 산 주문을 지급합니다. */
         EconomyRedeemReply redeemItems( AccountID accountID, vector<ReceiptLineItem> listItem )
         {
-            EconomyRedeemInput input;
+            EconomyStoreLogic::RedeemInput input;
             input._receipt._storeName     = "fake";
             input._receipt._transactionID = "tx1";
             input._receipt._listItem      = std::move( listItem );
@@ -178,7 +178,7 @@ namespace
             return redeemInput( _database, input );
         }
 
-        EconomyRedeemReply redeemInput( IServiceStoreConnection& connection, const EconomyRedeemInput& input )
+        EconomyRedeemReply redeemInput( IServiceStoreConnection& connection, const EconomyStoreLogic::RedeemInput& input )
         {
             EconomyRedeemReply reply;
             // 서비스와 같은 저장소 입구로 돈다 — 읽은 상태 레코드가 커밋 조건이 된다(저장 함수는 손으로 조건을 걸지 않는다)
@@ -190,7 +190,7 @@ namespace
         /** @brief 규칙 @p binding 과 답의 구매자 @p storeBuyerID 로 지급합니다. */
         EconomyServiceResult redeemBound( AccountID accountID, ReceiptBuyerBinding binding, string_view storeBuyerID, const IAccountExternalLinks* pLinks, string_view transactionID = "tx1" )
         {
-            EconomyRedeemInput input;
+            EconomyStoreLogic::RedeemInput input;
             input._receipt._storeName                = "fake";
             input._receipt._transactionID            = string( transactionID );
             input._receipt._status                   = ReceiptStatus::Valid;
@@ -238,7 +238,7 @@ namespace
 
         EconomyWithdrawReply withdraw( AccountID accountID, UnixMilliseconds now = kNow, string_view transactionID = "tx1" )
         {
-            EconomyWithdrawInput input;
+            EconomyStoreLogic::WithdrawInput input;
             input._storeName     = "fake";
             input._transactionID = string( transactionID );
             input._accountID     = accountID;
@@ -264,7 +264,7 @@ namespace
         {
             constexpr Duration    kRetention = Duration::fromSeconds( 401 * constant::time::kSecondsPerDay );
             ServiceTTLRule        rule       = LedgerStore::makeJournalTTLRule( kRetention );
-            ServiceTTLSweepReport sweepReport;
+            ServiceTTLRule::SweepReport sweepReport;
             SW_REQUIRE_TRUE( ServiceTTLRule::sweep( _database, rule, kNow + kRetention, 1000, 1000, sweepReport ) == ServiceStoreResult::Ok );
             SW_REQUIRE_TRUE( sweepReport._deletedCount > 0 );
             vector<ServiceRecord> listJournal;
@@ -421,12 +421,12 @@ namespace
     /** @brief 서비스 답을 받습니다. 원격 클라이언트와 같은 모양이다(공통 범주는 `_errorCode`). */
     struct EconomyReplySink
     {
-        vector<OnlineResult<EconomyCallReply>> _listReply{};
+        vector<OnlineResult<EconomyService::CallReply>> _listReply{};
 
-        void onReply( const OnlineResult<EconomyCallReply>& reply ) { _listReply.push_back( reply ); }
+        void onReply( const OnlineResult<EconomyService::CallReply>& reply ) { _listReply.push_back( reply ); }
 
         /** @brief 받은 답의 결과입니다. 공통 범주면 그 오류입니다. */
-        static EconomyServiceResult toResult( const OnlineResult<EconomyCallReply>& reply )
+        static EconomyServiceResult toResult( const OnlineResult<EconomyService::CallReply>& reply )
         {
             return reply._errorCode != OnlineError::kOk ? EconomyServiceResult::fail( reply._errorCode ) : EconomyServiceResult{ reply._reply._result };
         }
@@ -463,7 +463,7 @@ namespace
         {
             SW_EXPECT_TRUE( _registry.registerValidator( &_validator ) );
             _scheduler.initialize( _store, 1 );
-            EconomyServiceDesc settings;
+            EconomyService::Desc settings;
             settings._policy                     = makeEconomyPolicy();
             settings._pScheduler                 = &_scheduler;
             settings._pCurrencyCatalog           = &_data._currencies;
@@ -494,24 +494,24 @@ namespace
         }
 
         /** @brief 같은 프로세스 호출 하나를 끝까지 돌립니다. 결과는 `_sink` 에 남는다(공통 범주면 응답은 빈 값이다). */
-        EconomyCallReply call( uint16 method, AccountID accountID, const EconomyCall* pCall = nullptr )
+        EconomyService::CallReply call( uint16 method, AccountID accountID, const EconomyService::Call* pCall = nullptr )
         {
-            EconomyCall call = pCall != nullptr ? *pCall : EconomyCall{ kNow };
+            EconomyService::Call call = pCall != nullptr ? *pCall : EconomyService::Call{ kNow };
             call._method     = method;
             call._accountID  = accountID;
             _service.submitCall( call, SW_DELEGATE_METHOD( EconomyService::ReplyDelegate, &EconomyReplySink::onReply, &_sink ) );
             poll();
             SW_EXPECT_EQUAL( size_t( 1 ), _sink._listReply.size() );
-            const OnlineResult<EconomyCallReply> result = _sink._listReply.empty() ? OnlineResult<EconomyCallReply>{} : _sink._listReply.back();
+            const OnlineResult<EconomyService::CallReply> result = _sink._listReply.empty() ? OnlineResult<EconomyService::CallReply>{} : _sink._listReply.back();
             _sink._listReply.clear();
             _lastServiceResult = EconomyReplySink::toResult( result );
             _lastRetryAfter    = OnlineError::readRetryAfter( result._errorDetail.data(), static_cast<int32>( result._errorDetail.size() ) );
             return result._reply;
         }
 
-        EconomyCallReply redeem( AccountID accountID, string_view payload )
+        EconomyService::CallReply redeem( AccountID accountID, string_view payload )
         {
-            EconomyCall call{ kNow };
+            EconomyService::Call call{ kNow };
             call._redeem._storeName = "fake";
             call._redeem._payload   = string( payload );
             return this->call( EconomyProtocol::Table::getIDOf<EconomyRedeemReceiptMethod>(), accountID, &call );
@@ -544,7 +544,7 @@ namespace
         {
             SW_EXPECT_TRUE( _registry.registerValidator( &_validator ) );
             _scheduler.initialize( store, 1 );
-            EconomyServiceDesc settings;
+            EconomyService::Desc settings;
             settings._policy                       = makeEconomyPolicy();
             settings._pScheduler                   = &_scheduler;
             settings._pCurrencyCatalog             = &data._currencies;
@@ -575,7 +575,7 @@ namespace
 
         EconomyServiceResult redeem( AccountID accountID, string_view payload )
         {
-            EconomyCall call{ _now };
+            EconomyService::Call call{ _now };
             call._method            = EconomyProtocol::Table::getIDOf<EconomyRedeemReceiptMethod>();
             call._accountID         = accountID;
             call._redeem._storeName = "fake";
@@ -611,7 +611,7 @@ namespace
     {
         EconomyRedeemReply redeemBlade( int64 quantity, uint64 randomRoll )
         {
-            EconomyRedeemInput input;
+            EconomyStoreLogic::RedeemInput input;
             input._receipt._storeName     = "fake";
             input._receipt._transactionID = "tx1";
             input._receipt._status        = ReceiptStatus::Valid;
@@ -933,7 +933,7 @@ SW_TEST_CASE( EconomyReceiptsTest, ServiceRefusesLinkedBindingWithoutThePort )
     SW_EXPECT_LOG( "EconomyService.EconomyServiceNeedsExternalLinks" );
     ReceiptFixture       data;
     MemoryServiceStore   store{ &data._database };
-    SteamReceiptSettings steam;
+    SteamReceiptValidator::Settings steam;
     steam._buyerRule._binding       = ReceiptBuyerBinding::LinkedLogin;
     steam._buyerRule._loginProvider = "steam";
     SteamReceiptValidator    validator( steam, nullptr ); // 묻지 않으므로 클라이언트를 쓰지 않는다
@@ -943,7 +943,7 @@ SW_TEST_CASE( EconomyReceiptsTest, ServiceRefusesLinkedBindingWithoutThePort )
 
     ServiceScheduler scheduler;
     scheduler.initialize( store, 1 );
-    EconomyServiceDesc settings;
+    EconomyService::Desc settings;
     settings._policy           = makeEconomyPolicy();
     settings._pScheduler       = &scheduler;
     settings._pCurrencyCatalog = &data._currencies;
@@ -1415,7 +1415,7 @@ SW_TEST_CASE( EconomyReceiptsTest, WalletAndHistoryReflectMoves )
 SW_TEST_CASE( EconomyReceiptsTest, ServiceRedeemsThroughTheValidator )
 {
     EconomyServiceFixture  fixture;
-    const EconomyCallReply redeemed = fixture.redeem( kBuyer, "fake|com.x.gem100|tx1|ok" );
+    const EconomyService::CallReply redeemed = fixture.redeem( kBuyer, "fake|com.x.gem100|tx1|ok" );
     SW_EXPECT_TRUE( redeemed._result == EconomyResult::Ok );
     SW_EXPECT_EQUAL( int64( 100 ), fixture._data.getBalanceOf( kBuyer ) );
 
@@ -1424,7 +1424,7 @@ SW_TEST_CASE( EconomyReceiptsTest, ServiceRedeemsThroughTheValidator )
     SW_EXPECT_TRUE( fixture.redeem( kBuyer, "fake|com.x.gem100|tx3|refunded" )._result == EconomyResult::ReceiptRefunded );
     SW_EXPECT_TRUE( fixture.redeem( kBuyer, "fake|com.x.gem100|tx4|retry" )._result == EconomyResult::ReceiptPending );
 
-    EconomyCall other{ kNow };
+    EconomyService::Call other{ kNow };
     other._redeem._storeName = "apple";
     other._redeem._payload   = "x";
     SW_EXPECT_TRUE( fixture.call( EconomyProtocol::Table::getIDOf<EconomyRedeemReceiptMethod>(), kBuyer, &other )._result == EconomyResult::ReceiptInvalid );
@@ -1448,7 +1448,7 @@ SW_TEST_CASE( EconomyReceiptsTest, ServiceMovesTheStashOnce )
     EconomyServiceFixture fixture{ false, makeEconomyPolicy()._receiptRedeemLimit, stash };
     SW_REQUIRE_TRUE( fixture.redeem( kBuyer, "fake|com.x.gold5|tx1|ok" )._result == EconomyResult::Ok );
 
-    EconomyCall move{ kNow };
+    EconomyService::Call move{ kNow };
     move._stashMove._assetID = LedgerAssetID::parseOrEmpty( "cur.gold" );
     move._stashMove._amount  = 5;
     for ( const uint16 method : { EconomyProtocol::Table::getIDOf<EconomyStashDepositMethod>(), EconomyProtocol::Table::getIDOf<EconomyStashWithdrawMethod>(), EconomyProtocol::Table::getIDOf<EconomyStashExpandMethod>() } )
@@ -1464,7 +1464,7 @@ SW_TEST_CASE( EconomyReceiptsTest, ServiceMovesTheStashOnce )
     SW_REQUIRE_TRUE( fixture.call( EconomyProtocol::Table::getIDOf<EconomyStashDepositMethod>(), kBuyer, &move )._result == EconomyResult::Ok );
     SW_EXPECT_TRUE( fixture.call( EconomyProtocol::Table::getIDOf<EconomyStashDepositMethod>(), kBuyer, &move )._bReplayed == SW_TRUE );
     SW_EXPECT_EQUAL( int64( 0 ), fixture._data.getBalanceOf( kBuyer, "cur.gold" ) );
-    const EconomyCallReply held = fixture.call( EconomyProtocol::Table::getIDOf<EconomyGetStashMethod>(), kBuyer );
+    const EconomyService::CallReply held = fixture.call( EconomyProtocol::Table::getIDOf<EconomyGetStashMethod>(), kBuyer );
     SW_REQUIRE_EQUAL( size_t( 1 ), held._listStash.size() );
     SW_EXPECT_EQUAL( int64( 5 ), held._listStash[0]._amount );
     SW_EXPECT_EQUAL( 1, held._slotCount );
@@ -1688,7 +1688,7 @@ SW_TEST_CASE( EconomyReceiptsTest, RefundCursorSurvivesARestart )
     MetricRegistry     metricRegistry;
     const auto         makeSettings = [&data]( ReceiptValidatorRegistry& registry, ServiceScheduler& scheduler )
     {
-        EconomyServiceDesc settings;
+        EconomyService::Desc settings;
         settings._policy           = makeEconomyPolicy();
         settings._pScheduler       = &scheduler;
         settings._pCurrencyCatalog = &data._currencies;
@@ -1747,7 +1747,7 @@ SW_TEST_CASE( EconomyReceiptsTest, UnreadableRefundCursorHoldsThePolling )
     SW_EXPECT_TRUE( registry.registerValidator( &validator ) );
     ServiceScheduler scheduler;
     scheduler.initialize( store, 1 );
-    EconomyServiceDesc settings;
+    EconomyService::Desc settings;
     settings._policy                    = makeEconomyPolicy();
     settings._pScheduler                = &scheduler;
     settings._pCurrencyCatalog          = &data._currencies;
@@ -1807,8 +1807,8 @@ SW_TEST_CASE( EconomyReceiptsTest, ServiceNeedsDependencies )
 
     ReceiptFixture     data;
     MemoryServiceStore store{ &data._database };
-    SW_EXPECT_FALSE( service.initialize( store, EconomyServiceDesc{} ) );
-    EconomyServiceDesc settings;
+    SW_EXPECT_FALSE( service.initialize( store, EconomyService::Desc{} ) );
+    EconomyService::Desc settings;
     settings._policy           = makeEconomyPolicy();
     settings._pCurrencyCatalog = &data._currencies;
     settings._pOfferCatalog    = SharedAssetRefTestAccess::borrow( &data._offers );
@@ -1822,7 +1822,7 @@ SW_TEST_CASE( EconomyReceiptsTest, ServiceNeedsScheduler )
     SW_EXPECT_LOG( "EconomyService.EconomyServiceNeedsScheduler" );
     ReceiptFixture     data;
     MemoryServiceStore store{ &data._database };
-    EconomyServiceDesc settings;
+    EconomyService::Desc settings;
     settings._policy           = makeEconomyPolicy();
     settings._pCurrencyCatalog = &data._currencies;
     settings._pOfferCatalog    = SharedAssetRefTestAccess::borrow( &data._offers );
@@ -1870,7 +1870,7 @@ SW_TEST_CASE( EconomyReceiptsTest, ShutdownAnswersAValidationInFlight )
     SW_REQUIRE_TRUE( registry.registerValidator( &validator ) );
     ServiceScheduler scheduler;
     scheduler.initialize( store, 1 );
-    EconomyServiceDesc settings;
+    EconomyService::Desc settings;
     settings._policy           = makeEconomyPolicy();
     settings._pScheduler       = &scheduler;
     settings._pCurrencyCatalog = &data._currencies;
@@ -1885,7 +1885,7 @@ SW_TEST_CASE( EconomyReceiptsTest, ShutdownAnswersAValidationInFlight )
     service.attachCache( cache._router );
 
     EconomyReplySink sink;
-    EconomyCall      call{ kNow };
+    EconomyService::Call call{ kNow };
     call._method            = EconomyProtocol::Table::getIDOf<EconomyRedeemReceiptMethod>();
     call._accountID         = kBuyer;
     call._redeem._storeName = "hold";
@@ -1939,7 +1939,7 @@ SW_TEST_CASE( EconomyReceiptsTest, ServiceTickReturnsExpiredListings )
     market._expirySweepMaxCount = 64;
     EconomyServiceFixture fixture{ false, makeEconomyPolicy()._receiptRedeemLimit, EconomyStashSettings{}, market };
     test::LedgerTestUtil::grant( fixture._data._database, test::OpenLedgerPolicy::get(), kBuyer, "item.hat", 1, "test/grant/hat" );
-    EconomyMarketInput input;
+    EconomyMarketLogic::Input input;
     input._assetID    = LedgerAssetID::parseOrEmpty( "item.hat" );
     input._listingID  = "l1";
     input._journalKey = LedgerJournalKey::makeFromIdempotency( LedgerJournalKey::makeAccountScope( kBuyer ), 1, 1 );

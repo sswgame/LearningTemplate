@@ -335,10 +335,10 @@ namespace sw::test
             /** @brief 실행의 마지막 표준 출력 줄 `TEST_RESULT=<결과> run=… failed=… skipped=…` 입니다(`TestResultLine`). */
             static void formatResultLine( utf8 ( &arrBuffer )[constant::buffer::kMax256], const utf8* pResult, uint32 ranCount, uint32 failedCount, uint32 skippedCount ) noexcept
             {
-                TestResultLine::format( arrBuffer, constant::buffer::kMax256, TestResultType::Test, pResult, {
-                                                                                                                 {    "run",     ranCount},
-                                                                                                                 { "failed",  failedCount},
-                                                                                                                 {"skipped", skippedCount}
+                TestResultLine::format( arrBuffer, constant::buffer::kMax256, TestResultLine::Type::Test, pResult, {
+                                                                                                                       {    "run",     ranCount},
+                                                                                                                       { "failed",  failedCount},
+                                                                                                                       {"skipped", skippedCount}
                 } );
             }
 
@@ -758,7 +758,7 @@ namespace sw::test
     {
         ChildRunResult&      result  = outResult;
         const ProcessCommand command = ProcessCommand::at( FileUtil::getExecutablePath(), std::move( listArgument ) );
-        ProcessParams        params;
+        Process::Params      params;
         params._workingFolder = FileUtil::getCurrentPath().str();
         Process process;
         result._bLaunched = process.launch( command, params );
@@ -1320,7 +1320,7 @@ namespace sw::test
                 const bool bSkipped = skipReason.empty() == false && listFailure.empty();
                 const bool bPassed  = listFailure.empty() && bSkipped == false;
                 if ( params._onCaseResult.isBound() )
-                    params._onCaseResult( TestCaseResult{ pCase->_pName, listFailure.empty() ? string_view{} : string_view( listFailure.front() ), stepCount, bPassed, bSkipped } );
+                    params._onCaseResult( TestRunParams::CaseResult{ pCase->_pName, listFailure.empty() ? string_view{} : string_view( listFailure.front() ), stepCount, bPassed, bSkipped } );
                 for ( const string& failure : listFailure )
                 {
                     if ( pOutListFailure != nullptr )
@@ -1446,10 +1446,10 @@ namespace sw::test
             for ( const CaseRecord& record : listCaseRecord )
             {
                 const bool bFailed = record._bPassed == SW_FALSE && record._bSkipped == SW_FALSE;
-                reportWriter.beginItem( TestReportItem{ record._pCase->_pName, record._bSkipped ? "Skipped" : record._bPassed ? "Passed"
-                                                                                                                              : "Failed",
-                                                        bFailed ? Internal::getFailureTypeName( record._failureType ) : "", record._skipReason,
-                                                        static_cast<uint64>( record._milliseconds ), &record._listFailure } );
+                reportWriter.beginItem( TestReportWriter::Item{ record._pCase->_pName, record._bSkipped ? "Skipped" : record._bPassed ? "Passed"
+                                                                                                                                      : "Failed",
+                                                                bFailed ? Internal::getFailureTypeName( record._failureType ) : "", record._skipReason,
+                                                                static_cast<uint64>( record._milliseconds ), &record._listFailure } );
                 writer.key( AutomationReportKey::kFile );
                 writer.valueString( record._pCase->_location.file_name() );
                 writer.key( AutomationReportKey::kLine );

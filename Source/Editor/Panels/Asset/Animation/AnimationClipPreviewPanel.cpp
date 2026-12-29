@@ -196,9 +196,9 @@ namespace sw::editor
             const ClipTrackContent& content = _panel._tracks.getContent();
             if ( row > 0 )
             {
-                const int32                          curveIndex  = row - 1;
-                const vector<AnimationClipCurveKey>& listKey     = content._listCurve[static_cast<size_t>( curveIndex )]._listKey;
-                const int32                          selectedKey = _panel._tracks.getSelectedCurve() == curveIndex ? _panel._tracks.getSelectedKey() : ClipTrackEditModel::kNoSelection;
+                const int32                            curveIndex  = row - 1;
+                const vector<AnimationClipCurve::Key>& listKey     = content._listCurve[static_cast<size_t>( curveIndex )]._listKey;
+                const int32                            selectedKey = _panel._tracks.getSelectedCurve() == curveIndex ? _panel._tracks.getSelectedKey() : ClipTrackEditModel::kNoSelection;
                 for ( size_t keyIndex = 0; keyIndex < listKey.size(); ++keyIndex )
                 {
                     outListKey.emplace_back( static_cast<float64>( listKey[keyIndex]._time ), static_cast<int32>( keyIndex ) == selectedKey );
@@ -218,7 +218,7 @@ namespace sw::editor
             }
         }
 
-        void drawRowGraph( int32 row, const EditorTimelineRowArea& area ) override
+        void drawRowGraph( int32 row, const IEditorTimelineTrackSource::RowArea& area ) override
         {
             const ClipTrackContent& content = _panel._tracks.getContent();
             const float32           reach   = kTrackMarkReach.toScreen();
@@ -243,13 +243,13 @@ namespace sw::editor
                 return;
             }
             // 곡선: 값의 범위를 행 높이에 맞춘 꺾은선(키 사이 선형 — 런타임 평가와 같다)과 키마다의 표식
-            const size_t                         curveIndex = static_cast<size_t>( row - 1 );
-            const vector<AnimationClipCurveKey>& listKey    = content._listCurve[curveIndex]._listKey;
+            const size_t                           curveIndex = static_cast<size_t>( row - 1 );
+            const vector<AnimationClipCurve::Key>& listKey    = content._listCurve[curveIndex]._listKey;
             if ( listKey.empty() )
                 return;
             float32 minValue = listKey[0]._value;
             float32 maxValue = listKey[0]._value;
-            for ( const AnimationClipCurveKey& key : listKey )
+            for ( const AnimationClipCurve::Key& key : listKey )
             {
                 minValue = MathUtil::min( minValue, key._value );
                 maxValue = MathUtil::max( maxValue, key._value );
@@ -271,7 +271,7 @@ namespace sw::editor
             }
         }
 
-        void onRowPressed( int32 row, const EditorTimelinePress& press ) override
+        void onRowPressed( int32 row, const IEditorTimelineTrackSource::Press& press ) override
         {
             if ( row > 0 )
             {
@@ -300,8 +300,8 @@ namespace sw::editor
             const int32 key   = _panel._tracks.getSelectedKey();
             if ( curve == ClipTrackEditModel::kNoSelection || key == ClipTrackEditModel::kNoSelection )
                 return;
-            const AnimationClipCurveKey& moved = content._listCurve[static_cast<size_t>( curve )]._listKey[static_cast<size_t>( key )];
-            const float32                time  = MathUtil::clamp( moved._time + static_cast<float32>( delta ), 0.0f, clipLength );
+            const AnimationClipCurve::Key& moved = content._listCurve[static_cast<size_t>( curve )]._listKey[static_cast<size_t>( key )];
+            const float32                  time  = MathUtil::clamp( moved._time + static_cast<float32>( delta ), 0.0f, clipLength );
             _panel.reportTrackEdit( _panel._tracks.setCurveKey( static_cast<uint32>( curve ), static_cast<uint32>( key ), time, moved._value ) ); // 이웃 키를 넘는 끌기는 모델이 거절한다
         }
 
@@ -441,7 +441,7 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "NoBodyYetEnterAPrefabPathAnd" ) );
             return;
         }
-        AnimationClipPreviewInfo info;
+        AnimationClipPreviewViewModel::Info info;
         if ( _model.gatherClipInfo( getPreviewScene(), getLoadedAssetPath(), info ) == false )
             return; // 읽지 못했다 — 상태 줄이 알렸다
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "DurationSTracksCurves", TextArgumentList().addDecimal( "duration", info._duration.toSeconds(), 2 ).addInteger( "trackCount", static_cast<int64>( info._trackCount ) ).addInteger( "curvesCount", static_cast<int64>( info._curveCount ) ).addText( "loopingByDefault", info._defaultLoopMode == LoopMode::Loop ? "yes" : "no" ).addText( "rootMotionTrack", info._bHasRootMotion != SW_FALSE ? "yes" : "no" ).addText( "findNotifyTrack", info._bHasNotifyTrack != SW_FALSE ? "yes" : "no" ) ).c_str() );
@@ -500,8 +500,8 @@ namespace sw::editor
         EditorWidgets::inputText( SW_WIDGET_ID( "##ClipNewNotify" ), _newNotifyName );
         EditorAutomationTags::record( "clip.notifyName" );
         ImGui::SameLine();
-        if ( EditorWidgets::drawButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCTEXT( "EdClipTrack", "AddNotify", "Add Notify" ),
-                                                                   SW_LOCTEXT( "EdClipTrack", "AddNotifyTip", "Add a notify of this name at the playhead" ) ) ) )
+        if ( EditorWidgets::drawButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCTEXT( "EdClipTrack", "AddNotify", "Add Notify" ),
+                                                                            SW_LOCTEXT( "EdClipTrack", "AddNotifyTip", "Add a notify of this name at the playhead" ) ) ) )
             reportTrackEdit( _tracks.addNotify( hashed_string( _newNotifyName ), _trackTime ) );
         EditorAutomationTags::record( "clip.addNotify" );
         {
@@ -526,7 +526,7 @@ namespace sw::editor
             pLoopPreview = pLoopLabel;
         EditorWidgets::drawInlineLabel( SW_LOCTEXT( "EdClipTrack", "LoopOverride", "Loop override" ), SW_LOCTEXT( "EdClipTrack", "LoopOverrideTip", "Loop mode the import writes into the clip instead of the source default" ) );
         EditorChrome::setNextItemWidthColumns( kValueFieldColumns );
-        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##ClipLoopOverride", pLoopPreview ) )
+        if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##ClipLoopOverride", pLoopPreview ) )
         {
             if ( EditorWidgets::drawSelectable( { pDefaultLabel, loopMode.has_value() == false } ) )
                 reportTrackEdit( _tracks.setLoopMode( nullopt ) );
@@ -541,16 +541,16 @@ namespace sw::editor
         EditorWidgets::inputText( SW_WIDGET_ID( "##ClipNewCurve" ), _newCurveName );
         EditorAutomationTags::record( "clip.curveName" );
         ImGui::SameLine();
-        if ( EditorWidgets::drawButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCTEXT( "EdClipTrack", "AddCurve", "Add Curve" ),
-                                                                   SW_LOCTEXT( "EdClipTrack", "AddCurveTip", "Add an empty float curve of this name (the runtime reads it by name)" ) ) ) )
+        if ( EditorWidgets::drawButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCTEXT( "EdClipTrack", "AddCurve", "Add Curve" ),
+                                                                            SW_LOCTEXT( "EdClipTrack", "AddCurveTip", "Add an empty float curve of this name (the runtime reads it by name)" ) ) ) )
             reportTrackEdit( _tracks.addCurve( hashed_string( _newCurveName ) ) );
         EditorAutomationTags::record( "clip.addCurve" );
         // 단추마다 고름을 다시 읽는다 — 앞 단추가 곡선 · 키를 지웠으면 번호가 바뀌었다.
         {
             const int32              selectedCurve = _tracks.getSelectedCurve();
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( selectedCurve == ClipTrackEditModel::kNoSelection );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCTEXT( "EdClipTrack", "AddKey", "Add Key" ),
-                                                                             SW_LOCTEXT( "EdClipTrack", "AddKeyTip", "Add a key to the selected curve at the playhead, with the value the curve has there" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCTEXT( "EdClipTrack", "AddKey", "Add Key" ),
+                                                                                      SW_LOCTEXT( "EdClipTrack", "AddKeyTip", "Add a key to the selected curve at the playhead, with the value the curve has there" ) ) ) )
             {
                 const float32 value = _tracks.getContent()._listCurve[static_cast<size_t>( selectedCurve )].evaluate( _trackTime );
                 reportTrackEdit( _tracks.addCurveKey( static_cast<uint32>( selectedCurve ), _trackTime, value ) );
@@ -613,11 +613,11 @@ namespace sw::editor
             return;
         if ( VectorUtil::isValidIndex( listCurve[static_cast<size_t>( selectedCurve )]._listKey, selectedKey ) == false )
             return;
-        const ScopedEditorID        curveID( selectedCurve ); // 키마다 다른 칸이다(`drawSelectedNotify` 와 같은 까닭)
-        const ScopedEditorID        keyID( selectedKey );
-        const uint32                curveIndex = static_cast<uint32>( selectedCurve );
-        const uint32                keyIndex   = static_cast<uint32>( selectedKey );
-        const AnimationClipCurveKey key        = _tracks.getContent()._listCurve[curveIndex]._listKey[keyIndex]; // 값으로 든다 — 아래 편집이 목록을 바꾼다
+        const ScopedEditorID          curveID( selectedCurve ); // 키마다 다른 칸이다(`drawSelectedNotify` 와 같은 까닭)
+        const ScopedEditorID          keyID( selectedKey );
+        const uint32                  curveIndex = static_cast<uint32>( selectedCurve );
+        const uint32                  keyIndex   = static_cast<uint32>( selectedKey );
+        const AnimationClipCurve::Key key        = _tracks.getContent()._listCurve[curveIndex]._listKey[keyIndex]; // 값으로 든다 — 아래 편집이 목록을 바꾼다
 
         float32 time = key._time;
         EditorWidgets::drawInlineLabel( SW_LOCTEXT( "EdClipTrack", "KeyTimeSeconds", "Key time (s)" ) );

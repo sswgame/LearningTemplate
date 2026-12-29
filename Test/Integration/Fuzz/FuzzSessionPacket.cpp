@@ -52,8 +52,8 @@ namespace
         static void feedServer( const uint8* pData, size_t size, bool bHandshakeHeader )
         {
             sw::LoopbackNetwork    network;
-            sw::LoopbackTransport* pServerTransport = network.createEndpoint( kServerPort );
-            sw::LoopbackTransport* pAttacker        = network.createEndpoint( kAttackerPort );
+            sw::LoopbackNetwork::Transport* pServerTransport = network.createEndpoint( kServerPort );
+            sw::LoopbackNetwork::Transport* pAttacker        = network.createEndpoint( kAttackerPort );
             sw::NetEndpointDesc    settings;
             settings._saltSeed = 1; // 같은 입력은 같은 길을 지난다
             sw::NetEndpoint server;

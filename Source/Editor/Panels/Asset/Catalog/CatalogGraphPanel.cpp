@@ -117,7 +117,7 @@ namespace sw::editor
         const bool       bHasEntry  = _selectedEntry < entryCount;
         optional<uint32> pickedEntry;
         EditorWidth::fill().applyToNextItem();
-        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##catalogGraph.entry", bHasEntry ? getEntryID( _selectedEntry ).c_str() : "" ) )
+        if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##catalogGraph.entry", bHasEntry ? getEntryID( _selectedEntry ).c_str() : "" ) )
         {
             for ( uint32 entry = 0; entry < entryCount; ++entry )
             {
@@ -189,7 +189,7 @@ namespace sw::editor
         bool                       bAdd{ false };
         EditorGraphRemoval         removal;
         {
-            EditorSectionDesc canvasDesc{};
+            EditorChrome::SectionDesc canvasDesc{};
             canvasDesc._pID                = "##catalogGraph.canvas";
             canvasDesc._childSize          = EditorSize{ EditorWidth::fill(), EditorHeight::lines( Internal::kCanvasLines ) };
             canvasDesc._flags              = EditorSectionFlags::NoScrollbar | EditorSectionFlags::NoScrollWithMouse;

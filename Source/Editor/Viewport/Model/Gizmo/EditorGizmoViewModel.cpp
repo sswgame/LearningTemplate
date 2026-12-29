@@ -84,8 +84,8 @@ namespace sw::editor
             return;
         GameObjectManager* pManager = pScene->getObjectManager();
         pManager->flushSceneTransforms(); // 레이가 읽는 월드 경계를 이번 프레임 값으로
-        EditorPickResult result{};
-        const bool       bHit = EditorViewportRayPick::pick( pManager, ray, ViewDimension::Scene3D, result ) && result._pObject != nullptr && result._pObject->isRenderHidden() == false;
+        EditorViewportRayPick::PickResult result{};
+        const bool                        bHit = EditorViewportRayPick::pick( pManager, ray, ViewDimension::Scene3D, result ) && result._pObject != nullptr && result._pObject->isRenderHidden() == false;
         if ( bHit )
             selection.selectObject( result._pObject, mode );
         else if ( mode == SelectionMode::Replace )

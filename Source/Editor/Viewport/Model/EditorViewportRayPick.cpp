@@ -90,7 +90,7 @@ namespace sw::editor
             static const PickOrderRow* findOrderRow( const Component* pComp )
             {
                 const TypeInfo* const pCompType = pComp->getTypeInfo();
-                for ( const TypeInfo* pType : pCompType != nullptr ? pCompType->getTypeChain() : TypeChain{} )
+                for ( const TypeInfo* pType : pCompType != nullptr ? pCompType->getTypeChain() : TypeInfo::Chain{} )
                 {
                     for ( const PickOrderRow& row : s_arrOrder )
                     {
@@ -156,7 +156,7 @@ namespace sw::editor
                     const float32 weight = MathUtil::saturate( listWeight[target] );
                     if ( weight <= 0.0f )
                         continue;
-                    for ( const MeshMorphDelta& delta : listMorphTarget[target]._listDelta )
+                    for ( const MeshMorphTarget::Delta& delta : listMorphTarget[target]._listDelta )
                     {
                         if ( delta._vertexIndex >= listPosed.size() )
                             continue;
@@ -270,7 +270,7 @@ namespace sw::editor
                 bool                  bHit       = false;
                 for ( uint32 index = 0; index + 2 < indexCount; index += 3 )
                 {
-                    RayTriangleHit hit{};
+                    Ray::TriangleHit hit{};
                     if ( Ray::intersectTriangle( localRay, listPosition[listIndex[index]], listPosition[listIndex[index + 1]], listPosition[listIndex[index + 2]], bestLocal, hit ) )
                     {
                         bestLocal = hit._distance;
@@ -319,7 +319,7 @@ namespace sw::editor
              *          기본 반지름은 경계가 없는 컴포넌트(빈 트랜스폼 · 빛 · 게임이 만든 컴포넌트)를 집게 하는 곳이다. 경계를 선언한 컴포넌트에는 쓰지 않는다 —
              *          쓰면 기둥 피벗 둘레의 빈 곳을 눌러도 기둥이 집힌다.
              */
-            static void hitTestObject( GameObject* pObject, const Ray& ray, ViewDimension dimension, float64 vertexAnimationClock, EditorPickResult& inoutBest )
+            static void hitTestObject( GameObject* pObject, const Ray& ray, ViewDimension dimension, float64 vertexAnimationClock, EditorViewportRayPick::PickResult& inoutBest )
             {
                 if ( pObject == nullptr || pObject->isActiveSelf() == false )
                     return;
@@ -377,13 +377,13 @@ namespace sw::editor
         };
     } // namespace
 
-    bool EditorViewportRayPick::pick( GameObjectManager* pManager, const Ray& ray, ViewDimension dimension, EditorPickResult& outResult )
+    bool EditorViewportRayPick::pick( GameObjectManager* pManager, const Ray& ray, ViewDimension dimension, PickResult& outResult )
     {
-        outResult = EditorPickResult{};
+        outResult = PickResult{};
         if ( pManager == nullptr )
             return false;
 
-        EditorPickResult best{};
+        PickResult best{};
         best._distance                     = MathUtil::kMaxFloat;
         const float64 vertexAnimationClock = pManager->getSubsystem<AnimationSubsystem>().getCrowd().getClock(); // VAT 가 그리는 프레임의 시계(`GPUSkinPaletteCollector::collect`)
 

@@ -154,7 +154,7 @@ namespace sw::editor
         return counts;
     }
 
-    void MapCheckCounts::populate( const vector<ValidationIssue>& listIssue, const MapCheckFilter& filter, vector<ValidationIssue>& outListRow, MapCheckCounts& outCounts )
+    void MapCheckCounts::populate( const vector<ValidationIssue>& listIssue, const Filter& filter, vector<ValidationIssue>& outListRow, MapCheckCounts& outCounts )
     {
         outListRow.clear();
         outCounts = countIssues( listIssue );
@@ -199,7 +199,7 @@ namespace sw::editor
             return;
         vector<ValidationIssue> listIssue;
         MapCheckViewModelInternal::collectActiveIssues( pLog, listIssue );
-        MapCheckFilter filter{};
+        MapCheckCounts::Filter filter{};
         filter._search        = _search;
         filter._bShowErrors   = _bShowErrors == SW_TRUE;
         filter._bShowWarnings = _bShowWarnings == SW_TRUE;
@@ -232,7 +232,7 @@ namespace sw::editor
             outState._fixableRowCount = 0;
             for ( const ValidationIssue& issue : _listIssue )
             {
-                MapCheckRow row{};
+                MapCheckViewState::Row row{};
                 row._issue      = issue;
                 row._bFixable   = MapCheckFixCommands::canFix( issue ) ? SW_TRUE : SW_FALSE;
                 row._bFromCheck = EditorMapCheck::isCheckSource( issue._sourceID ) ? SW_TRUE : SW_FALSE; // 결과 번호만의 함수라 줄을 지을 때 한 번만 정한다
@@ -246,7 +246,7 @@ namespace sw::editor
         // 활성 씬의 관리자는 한 번만 찾는다(줄마다 `EditorSceneUtil::findActiveObject` 는 서비스 조회를 줄 수만큼 되풀이한다). id 조회는 잠금 없는 칸 조회라 맵을 따로 짓지 않는다.
         const GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
         const GameObject*        pPrimary = editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObject();
-        for ( MapCheckRow& row : outState._listRow )
+        for ( MapCheckViewState::Row& row : outState._listRow )
         {
             const GameObject* pObject = pManager != nullptr && row._issue._sourceID != 0 ? pManager->findGameObjectByID( row._issue._sourceID ) : nullptr;
             row._bInActiveScene       = pObject != nullptr ? SW_TRUE : SW_FALSE;

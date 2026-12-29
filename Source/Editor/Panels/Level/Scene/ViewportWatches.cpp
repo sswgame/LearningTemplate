@@ -255,7 +255,7 @@ namespace sw::editor
          * @brief `-gv_editorWatchOverlay` 바의 배치(`SceneViewOverlayLayoutSubsystem` 의 사본)와 이번 실행 위치(씬 뷰 런타임, 씬 뷰가 없으면 nullptr)를 읽습니다. 그 바가 없으면 false 입니다.
          * @details 배치는 씬 뷰 창이 그려지지 않아도(가려진 탭 · 닫힘) 읽힌다 — 명령이 서브시스템을 바로 고친다.
          */
-        [[nodiscard]] bool tryGetWatchedOverlay( EditorOverlayBarState& outState, const EditorOverlayBarInstance*& pOutInstance )
+        [[nodiscard]] bool tryGetWatchedOverlay( EditorOverlayBarState& outState, const EditorViewportClient::Overlays::BarInstance*& pOutInstance )
         {
             if ( EditorViewportOverlaysViewModel::tryGetBar( gv_editorWatchOverlay.get(), outState ) == false )
                 return false;
@@ -267,8 +267,8 @@ namespace sw::editor
         /** @brief 바가 붙은 쪽입니다. 0 은 떠 있음, 1 은 위, 2 는 아래, 3 은 왼쪽, 4 는 오른쪽입니다. */
         [[nodiscard]] bool tryGetOverlayDock( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
-            EditorOverlayBarState           state{};
-            const EditorOverlayBarInstance* pInstance = nullptr;
+            EditorOverlayBarState                              state{};
+            const EditorViewportClient::Overlays::BarInstance* pInstance = nullptr;
             if ( tryGetWatchedOverlay( state, pInstance ) == false )
                 return false;
             outValue.setEnum( state._dock );
@@ -279,8 +279,8 @@ namespace sw::editor
         template <auto TAxis>
         [[nodiscard]] bool tryGetOverlayPosition( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
-            EditorOverlayBarState           state{};
-            const EditorOverlayBarInstance* pInstance = nullptr;
+            EditorOverlayBarState                              state{};
+            const EditorViewportClient::Overlays::BarInstance* pInstance = nullptr;
             if ( tryGetWatchedOverlay( state, pInstance ) == false || pInstance == nullptr )
                 return false;
             EditorPanelWatch::write( pInstance->_lastPosition.*TAxis, outValue );
@@ -290,8 +290,8 @@ namespace sw::editor
         /** @brief 바가 항목을 세로로 쌓으면(왼쪽 · 오른쪽에 붙음) 1 입니다. 그린 크기가 아니라 배치 상태를 읽는다 — 항목이 적은 바는 세로로 쌓아도 폭이 높이보다 크다. */
         [[nodiscard]] bool tryGetOverlayVertical( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            EditorOverlayBarState           state{};
-            const EditorOverlayBarInstance* pInstance = nullptr;
+            EditorOverlayBarState                              state{};
+            const EditorViewportClient::Overlays::BarInstance* pInstance = nullptr;
             if ( tryGetWatchedOverlay( state, pInstance ) == false || pInstance == nullptr )
                 return false;
             outValue = EditorViewportOverlayLayout::isVertical( state ) ? 1.0 : 0.0;
@@ -301,8 +301,8 @@ namespace sw::editor
         /** @brief 바가 보이면 1, 숨겨져 있으면 0 이고, 접혀 있으면 10 을 더합니다. 씬 뷰 창이 그려지지 않아도 값이 있다. */
         [[nodiscard]] bool tryGetOverlayFlags( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            EditorOverlayBarState           state{};
-            const EditorOverlayBarInstance* pInstance = nullptr;
+            EditorOverlayBarState                              state{};
+            const EditorViewportClient::Overlays::BarInstance* pInstance = nullptr;
             if ( tryGetWatchedOverlay( state, pInstance ) == false )
                 return false;
             outValue = ( state._bVisible ? 1.0 : 0.0 ) + ( state._bCollapsed ? kCollapsedWatchValue : 0.0 );
@@ -384,7 +384,7 @@ namespace sw::editor
                          &tryGetSceneViewHUDSections, Simulation );
     SW_AUTOMATION_WATCH( editorHoveredObject, "Editor.HoveredObject",
                          "AutomationObjectMatch name of the scene view hover against the object named by gv_editorWatchObject (None when nothing is hovered)",
-                         &tryGetHoveredObject, DrawnFrame ); // 호버는 씬 뷰 UI 프레임의 CPU 레이 피킹이다(`EditorViewportPicker::processHover`)
+                         &tryGetHoveredObject, DrawnFrame ); // 호버는 씬 뷰 UI 프레임의 CPU 레이 피킹이다(`EditorViewportClient::Picker::processHover`)
     SW_AUTOMATION_WATCH( editorSelectionOutlineBoxes, "Editor.SelectionOutlineBoxes", "Selection boxes the scene view drew in the last frame",
                          &tryGetSelectionOutlineBoxes, DrawnFrame );
     SW_AUTOMATION_WATCH( editorOverlayDock, "Editor.OverlayDock", "EditorOverlayDock name of the docked side of the scene view overlay bar gv_editorWatchOverlay",

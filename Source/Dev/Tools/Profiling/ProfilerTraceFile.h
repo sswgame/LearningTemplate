@@ -26,43 +26,29 @@ namespace sw
     class DevCommandReply;
     class FrameProfilerSubsystem;
 
-    /** @brief 트레이스에 전역 인스턴트 이벤트로 찍는 표식입니다(느린 틱 · 잘림 같은 "여기를 보라"). */
-    struct ProfilerTraceMarker
-    {
-        string _name;
-        uint64 _nanos{ 0 }; ///< 단조 시계 나노초
-    };
-
     /** @brief 트레이스 파일 머리말에 들어가는 프로세스 정보입니다. */
     struct ProfilerTraceMeta
     {
-        string                      _processName;
-        string                      _hostName; ///< 같은 기계에서 나온 파일끼리는 단조 시계를 그대로 맞춘다(합치기)
-        int32                       _processID{ 0 };
-        int64                       _wallUnixMilliseconds{ 0 }; ///< 저장 시점의 UTC 유닉스 시각 — 아래 단조 시계와 한 쌍입니다
-        uint64                      _monotonicNanoseconds{ 0 }; ///< 저장 시점의 단조 시계(`MonotonicClock::now` 의 count)
-        bool                        _bTruncated{ false };       ///< 긴 캡처가 예산을 넘어 뒤를 담지 못했다 — 머리말과 전역 표식으로 알린다
-        vector<ProfilerTraceMarker> _listMarker;                ///< 전역 인스턴트로 찍을 표식(쓰기 전용 — 읽을 때는 비어 있다)
+        /** @brief 트레이스에 전역 인스턴트 이벤트로 찍는 표식입니다(느린 틱 · 잘림 같은 "여기를 보라"). */
+        struct Marker
+        {
+            string _name;
+            uint64 _nanos{ 0 }; ///< 단조 시계 나노초
+        };
+
+        string         _processName;
+        string         _hostName; ///< 같은 기계에서 나온 파일끼리는 단조 시계를 그대로 맞춘다(합치기)
+        int32          _processID{ 0 };
+        int64          _wallUnixMilliseconds{ 0 }; ///< 저장 시점의 UTC 유닉스 시각 — 아래 단조 시계와 한 쌍입니다
+        uint64         _monotonicNanoseconds{ 0 }; ///< 저장 시점의 단조 시계(`MonotonicClock::now` 의 count)
+        bool           _bTruncated{ false };       ///< 긴 캡처가 예산을 넘어 뒤를 담지 못했다 — 머리말과 전역 표식으로 알린다
+        vector<Marker> _listMarker;                ///< 전역 인스턴트로 찍을 표식(쓰기 전용 — 읽을 때는 비어 있다)
         /**
          * @brief 네트워크 메시지 흐름(쓰기 전용 — 읽을 때는 비어 있다). "Net messages" 줄에 짧은 구간과 흐름 이벤트(`s` · `f`)로 씁니다.
          * @details 파일로 저장하는 길(`writeTraceFile`)이 저장하는 사건의 시간 구간으로 `NetFlowLog::collect` 를 불러 채운다.
          *          합친 트레이스(`mergeTraceJSON`)에서 보낸 프로세스와 받은 프로세스의 같은 id 가 화살표로 이어진다.
          */
         vector<NetFlowEvent> _listFlow;
-    };
-
-    /** @brief 합칠 트레이스 하나입니다 — 파일 내용과(비면 머리말의 프로세스 이름을 쓰는) 줄 묶음 이름입니다. */
-    struct ProfilerTraceMergeInput
-    {
-        string _json;
-        string _label;
-    };
-
-    /** @brief 합친 트레이스입니다(`ProfilerTraceFile::mergeTraceJSON`). */
-    struct ProfilerTraceMerged
-    {
-        string _json;
-        size_t _eventCount{ 0 };
     };
 
     /** @brief 불러온 트레이스 파일입니다 — 스레드마다 사건(시작 시각 순 · 깊이는 겹침으로 다시 계산), 구간 이름 표, 프레임 경계입니다. */
@@ -84,6 +70,20 @@ namespace sw
     class SW_DEV_TOOLS_API ProfilerTraceFile
     {
     public:
+        /** @brief 합칠 트레이스 하나입니다 — 파일 내용과(비면 머리말의 프로세스 이름을 쓰는) 줄 묶음 이름입니다. */
+        struct MergeInput
+        {
+            string _json;
+            string _label;
+        };
+
+        /** @brief 합친 트레이스입니다(`ProfilerTraceFile::mergeTraceJSON`). */
+        struct Merged
+        {
+            string _json;
+            size_t _eventCount{ 0 };
+        };
+
         /** @brief 기본 파일 확장자입니다. 값은 배포 빌드에도 보이는 `ProfilerTimeline::kTraceFileExtension` 하나다(이 형식은 배포에서 빠진다). */
         static constexpr const utf8* kFileExtension = ProfilerTimeline::kTraceFileExtension;
 
@@ -116,7 +116,7 @@ namespace sw
          */
         [[nodiscard]] static expected<DevCommandReply, DevCommandFailure> startRecording( FrameProfilerSubsystem& profiler, Duration length, const AbsolutePath& path,
                                                                                           string_view processName, uint32 budget );
-        /** @brief @p profiler 의 긴 캡처가 진행 중이면 true 입니다(상태는 프로파일러의 `ProfilerTraceSession` — 아무 스레드나 읽어도 된다). */
+        /** @brief @p profiler 의 긴 캡처가 진행 중이면 true 입니다(상태는 프로파일러의 `FrameProfilerSubsystem::TraceSession` — 아무 스레드나 읽어도 된다). */
         static bool isRecording( const FrameProfilerSubsystem& profiler );
         /** @brief 긴 캡처의 시간이 다 됐으면 멈추고 저장합니다. 진행 중이 아니면 atomic 하나 읽고 돌아옵니다. 게임 스레드가 부릅니다. */
         static void updateRecording( FrameProfilerSubsystem& profiler );
@@ -149,7 +149,7 @@ namespace sw
          *          `id` 포함)는 그대로 옮겨, 양쪽에 같은 메시지 id 가 있으면 뷰어가 프로세스 사이 화살표를 그립니다.
          * @return 합친 Trace Event JSON(머리말 `otherData.sources` 에 파일마다 맞춘 방법 · 옮긴 양)과 사건 수. 입력이 둘 미만이거나 읽히지 않거나 사건이 없으면 그 까닭
          */
-        [[nodiscard]] static expected<ProfilerTraceMerged> mergeTraceJSON( const vector<ProfilerTraceMergeInput>& listInput );
+        [[nodiscard]] static expected<Merged> mergeTraceJSON( const vector<MergeInput>& listInput );
         /** @brief 파일을 읽어 `parseTraceJSON` 으로 해석합니다(`_sourcePath` 에 경로). */
         [[nodiscard]] static expected<ProfilerLoadedTrace> loadTraceFile( const AbsolutePath& path );
         /** @brief 기본 저장 폴더(`<바이너리>/Traces`)에서 가장 최근 `.trace.json` 의 경로입니다. 없으면 빈 글. */

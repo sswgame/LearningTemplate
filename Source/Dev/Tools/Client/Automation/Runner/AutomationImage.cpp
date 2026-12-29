@@ -68,20 +68,20 @@ namespace sw
                 uint32     maxValue     = 0;
                 const bool bNotPpmMagic = pData == nullptr || size < 2 || pData[0] != 'P' || pData[1] != '6';
                 if ( bNotPpmMagic )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "not a binary PPM (P6)" } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "not a binary PPM (P6)" } );
                 const bool bBrokenPpmHeader = readHeaderNumber( pData, size, cursor, layout._width ) == false || readHeaderNumber( pData, size, cursor, layout._height ) == false ||
                                               readHeaderNumber( pData, size, cursor, maxValue ) == false || layout._width == 0 || layout._height == 0 || maxValue != kExpectedMaxValue || cursor >= size;
                 if ( bBrokenPpmHeader )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "the PPM header is broken (needs width height 255)" } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "the PPM header is broken (needs width height 255)" } );
                 // 헤더 끝의 공백 하나 — 공백이 아니면(`255X`) 그 바이트를 화소로 읽어야 할지 알 수 없다.
                 const uint8 terminator  = pData[cursor];
                 const bool  bWhitespace = terminator == ' ' || terminator == '\t' || terminator == '\r' || terminator == '\n';
                 if ( bWhitespace == false )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "the PPM header is broken (needs width height 255)" } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "the PPM header is broken (needs width height 255)" } );
                 ++cursor;
                 const uint64 pixelBytes = static_cast<uint64>( layout._width ) * layout._height * 3u;
                 if ( size - cursor < pixelBytes )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "the PPM is shorter than its header says" } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "the PPM is shorter than its header says" } );
                 layout._offset     = cursor;
                 layout._pixelBytes = static_cast<size_t>( pixelBytes );
                 return layout;
@@ -93,7 +93,7 @@ namespace sw
     {
         vector<uint8> bytes;
         if ( FileUtil::readFile( path, bytes ).has_value() == false )
-            return unexpected( Error{ ErrorType::NotFound, "could not read the image file", path.str() } );
+            return unexpected( Error{ Error::Type::NotFound, "could not read the image file", path.str() } );
         const expected<AutomationImageInternal::PpmLayout> layout = AutomationImageInternal::readLayout( bytes.data(), bytes.size() );
         if ( layout.has_value() == false )
             return unexpected( layout.error() );
@@ -180,7 +180,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax256> sizeBuilder;
             sizeBuilder.appendFormat( "%#x%#", image._width, image._height );
-            return unexpected( Error{ ErrorType::InvalidArgument, "the region covers no pixel of the image", sizeBuilder.view() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the region covers no pixel of the image", sizeBuilder.view() } );
         }
         const uint32    sourceWidth  = x1 - x0;
         const uint32    sourceHeight = y1 - y0;
@@ -226,7 +226,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax256> sizeBuilder;
             sizeBuilder.appendFormat( "image %#x%#, golden %#x%#", actual._width, actual._height, golden._width, golden._height );
-            return unexpected( Error{ ErrorType::InvalidArgument, "the image and the golden differ in size (region or window size changed - record the golden again)", sizeBuilder.view() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the image and the golden differ in size (region or window size changed - record the golden again)", sizeBuilder.view() } );
         }
         const size_t  pixelCount     = static_cast<size_t>( actual._width ) * actual._height;
         size_t        differingCount = 0;

@@ -15,21 +15,6 @@
 
 namespace sw::editor
 {
-    /** @brief 캔버스 하나가 프레임 사이에 드는 값입니다(끄는 손잡이). 패널이 멤버로 든다. */
-    struct EditorPlaneCanvasState
-    {
-        float2 _dragOffset{};    ///< 끄는 손잡이가 누른 자리에서 옮겨 간 양(평면 단위, 맞추기 전)
-        uint32 _dragItemID{ 0 }; ///< 끄는 손잡이의 ImGui id(0 이면 끌지 않는다)
-    };
-
-    /** @brief 손잡이 하나를 그린 결과입니다. */
-    struct EditorPlaneHandleResult
-    {
-        float2 _position{};         ///< 그린 자리(끄는 중 · 놓은 프레임이면 격자에 맞춘 새 자리)
-        bool   _bPressed{ false };  ///< 이번 프레임에 눌렀다(고르기)
-        bool   _bReleased{ false }; ///< 끌어서 다른 자리에 놓았다 — `_position` 을 모델 명령에 넘긴다
-    };
-
     /**
      * @class EditorPlaneCanvas
      * @brief 캔버스 한 번 그리기의 범위입니다. 만들 때 자리와 바탕을 잡고, 사라질 때 그 자리를 항목 하나로 닫습니다(다음 위젯은 캔버스 아래에 온다).
@@ -37,6 +22,21 @@ namespace sw::editor
     class SW_EDITOR_API EditorPlaneCanvas
     {
     public:
+        /** @brief 캔버스 하나가 프레임 사이에 드는 값입니다(끄는 손잡이). 패널이 멤버로 든다. */
+        struct State
+        {
+            float2 _dragOffset{};    ///< 끄는 손잡이가 누른 자리에서 옮겨 간 양(평면 단위, 맞추기 전)
+            uint32 _dragItemID{ 0 }; ///< 끄는 손잡이의 ImGui id(0 이면 끌지 않는다)
+        };
+
+        /** @brief 손잡이 하나를 그린 결과입니다. */
+        struct HandleResult
+        {
+            float2 _position{};         ///< 그린 자리(끄는 중 · 놓은 프레임이면 격자에 맞춘 새 자리)
+            bool   _bPressed{ false };  ///< 이번 프레임에 눌렀다(고르기)
+            bool   _bReleased{ false }; ///< 끌어서 다른 자리에 놓았다 — `_position` 을 모델 명령에 넘긴다
+        };
+
         /** @brief 손잡이를 놓는 맞춤 걸음은 격자 걸음을 이 수로 나눈 것입니다. */
         static constexpr float32 kSnapDivisions = 5.0f;
 
@@ -47,7 +47,7 @@ namespace sw::editor
          * @param viewMax 보일 범위의 오른쪽 위입니다. 두 축의 축척을 같게 맞추고 남는 쪽은 가운데에 둔다.
          * @param state 끄는 손잡이를 프레임 사이에 드는 칸입니다.
          */
-        EditorPlaneCanvas( const utf8* pID, const EditorHeight& height, const float2& viewMin, const float2& viewMax, EditorPlaneCanvasState& state );
+        EditorPlaneCanvas( const utf8* pID, const EditorHeight& height, const float2& viewMin, const float2& viewMax, State& state );
         ~EditorPlaneCanvas();
         EditorPlaneCanvas( const EditorPlaneCanvas& )            = delete;
         EditorPlaneCanvas& operator=( const EditorPlaneCanvas& ) = delete;
@@ -66,17 +66,17 @@ namespace sw::editor
          * @param handleID 캔버스 안에서 손잡이를 가리는 번호입니다(ImGui id).
          * @param position 모델이 든 자리입니다. 끄는 동안에도 모델 값을 넘긴다(새 자리는 결과로 받는다).
          */
-        [[nodiscard]] EditorPlaneHandleResult drawHandle( int32 handleID, const float2& position, bool bSelected );
+        [[nodiscard]] HandleResult drawHandle( int32 handleID, const float2& position, bool bSelected );
 
     private:
-        ScopedEditorID          _idScope; ///< 손잡이의 id 가 캔버스마다 갈리게 하는 id 범위(이 객체의 수명)
-        EditorPlaneCanvasState& _state;
-        float2                  _origin;  ///< 캔버스 왼쪽 위(화면)
-        float2                  _size;    ///< 캔버스 크기(화면 px)
-        float2                  _viewMin; ///< 보이는 범위(평면)
-        float2                  _viewMax;
-        float2                  _viewCenter; ///< 보이는 범위의 가운데(평면)
-        float32                 _scale;      ///< 평면 단위 하나의 화면 px
-        float32                 _gridStep;   ///< 격자 걸음(평면 단위)
+        ScopedEditorID _idScope; ///< 손잡이의 id 가 캔버스마다 갈리게 하는 id 범위(이 객체의 수명)
+        State&         _state;
+        float2         _origin;  ///< 캔버스 왼쪽 위(화면)
+        float2         _size;    ///< 캔버스 크기(화면 px)
+        float2         _viewMin; ///< 보이는 범위(평면)
+        float2         _viewMax;
+        float2         _viewCenter; ///< 보이는 범위의 가운데(평면)
+        float32        _scale;      ///< 평면 단위 하나의 화면 px
+        float32        _gridStep;   ///< 격자 걸음(평면 단위)
     };
 } // namespace sw::editor

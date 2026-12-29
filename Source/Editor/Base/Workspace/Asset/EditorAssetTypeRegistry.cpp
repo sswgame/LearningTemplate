@@ -23,9 +23,9 @@ namespace sw::editor
         /** @brief 규칙 하나가 경로에 맞은 결과입니다. 맞지 않으면 `_pRule` 이 nullptr 입니다. */
         struct RuleMatch
         {
-            const EditorAssetTypeRegistration* _pType{ nullptr };
-            const EditorAssetMatchRule*        _pRule{ nullptr };
-            size_t                             _suffixLength{ 0 }; ///< 맞은 접미사의 길이. 같은 우선순위에서 긴 쪽이 이긴다
+            const EditorAssetTypeRegistration*            _pType{ nullptr };
+            const EditorAssetTypeRegistration::MatchRule* _pRule{ nullptr };
+            size_t                                        _suffixLength{ 0 }; ///< 맞은 접미사의 길이. 같은 우선순위에서 긴 쪽이 이긴다
         };
 
         struct EditorAssetTypeRegistryInternal
@@ -38,7 +38,7 @@ namespace sw::editor
              * @details 판정 · 패널 매핑 · 감시 확장자 · 임포트 확장자가 모두 이 순회 하나로 접미사를 읽는다. 목록을 규칙마다 만들어 두지 않는다.
              */
             template <typename Func>
-            static void forEachRuleSuffix( const EditorAssetMatchRule& rule, Func&& func )
+            static void forEachRuleSuffix( const EditorAssetTypeRegistration::MatchRule& rule, Func&& func )
             {
                 if ( rule._mode == EditorAssetMatchMode::CookableSource )
                 {
@@ -72,7 +72,7 @@ namespace sw::editor
             }
 
             /** @brief 규칙이 경로에 맞으면 맞은 접미사의 길이를, 아니면 0 을 반환합니다. 쿠킹 규칙은 경로 길이를 씁니다(우선순위가 이미 가장 앞이다). */
-            static size_t matchRule( const EditorAssetMatchRule& rule, string_view path )
+            static size_t matchRule( const EditorAssetTypeRegistration::MatchRule& rule, string_view path )
             {
                 if ( rule._mode == EditorAssetMatchMode::CookableSource )
                     return AssetCookPath::isCookableSource( path, *rule._pEngineType ) ? path.size() : 0;
@@ -93,7 +93,7 @@ namespace sw::editor
             }
 
             /** @brief @p candidate 가 @p best 보다 앞서면 true 입니다. 우선순위 → 접미사 길이 → 종류 순서(먼저 본 것) 차례입니다. */
-            static bool isBetterMatch( const EditorAssetMatchRule& candidate, size_t candidateLength, const RuleMatch& best )
+            static bool isBetterMatch( const EditorAssetTypeRegistration::MatchRule& candidate, size_t candidateLength, const RuleMatch& best )
             {
                 if ( best._pRule == nullptr )
                     return true;
@@ -112,7 +112,7 @@ namespace sw::editor
                 for ( uint32 typeIndex = 0; typeIndex < typeCount; ++typeIndex )
                 {
                     const EditorAssetTypeRegistration& registration = AssetTypeList::getAt( typeIndex );
-                    for ( const EditorAssetMatchRule& rule : registration._listRule )
+                    for ( const EditorAssetTypeRegistration::MatchRule& rule : registration._listRule )
                     {
                         // 이길 수 없는 규칙은 경로를 보지 않는다 — 우선순위가 뒤인 규칙이 대부분이다.
                         if ( best._pRule != nullptr && rule._priority > best._pRule->_priority )
@@ -129,7 +129,7 @@ namespace sw::editor
             /** @brief 종류의 규칙 하나에라도 맞으면 true 입니다. */
             static bool matchesAnyRule( const EditorAssetTypeRegistration& registration, string_view path )
             {
-                return ContainerUtil::containsIf( registration._listRule, [&]( const EditorAssetMatchRule& rule )
+                return ContainerUtil::containsIf( registration._listRule, [&]( const EditorAssetTypeRegistration::MatchRule& rule )
                 { return matchRule( rule, path ) != 0; } );
             }
 
@@ -140,7 +140,7 @@ namespace sw::editor
             }
 
             /** @brief 규칙 하나의 접미사를 중복 없이 @p outListSuffix 에 추가합니다. */
-            static void appendUniqueRuleSuffixes( const EditorAssetMatchRule& rule, vector<string>& outListSuffix )
+            static void appendUniqueRuleSuffixes( const EditorAssetTypeRegistration::MatchRule& rule, vector<string>& outListSuffix )
             {
                 forEachRuleSuffix( rule, [&]( string_view suffix )
                 {
@@ -150,13 +150,13 @@ namespace sw::editor
             }
 
             /** @brief 핫 리로드 대상 규칙(캐시나 임포터가 있다)이면 true 입니다. */
-            static bool isReloadable( const EditorAssetMatchRule& rule ) { return rule._reload._pCacheTypeName != nullptr || rule._reload._pfnImportSource != nullptr || rule._reload._pfnImportBatch != nullptr; }
+            static bool isReloadable( const EditorAssetTypeRegistration::MatchRule& rule ) { return rule._reload._pCacheTypeName != nullptr || rule._reload._pfnImportSource != nullptr || rule._reload._pfnImportBatch != nullptr; }
         };
     } // namespace
 
-    EditorAssetMatchRule EditorAssetMatchRule::engineType( const AssetTypeDesc& def, const AssetReloadRoute& reload )
+    EditorAssetTypeRegistration::MatchRule EditorAssetTypeRegistration::MatchRule::engineType( const AssetTypeDesc& def, const AssetReloadRoute& reload )
     {
-        EditorAssetMatchRule rule{};
+        MatchRule rule{};
         rule._mode        = EditorAssetMatchMode::EngineType;
         rule._priority    = EditorAssetMatchPriority::Suffix;
         rule._pEngineType = &def;
@@ -164,9 +164,9 @@ namespace sw::editor
         return rule;
     }
 
-    EditorAssetMatchRule EditorAssetMatchRule::cookableSource( const AssetTypeDesc& def, const AssetReloadRoute& reload )
+    EditorAssetTypeRegistration::MatchRule EditorAssetTypeRegistration::MatchRule::cookableSource( const AssetTypeDesc& def, const AssetReloadRoute& reload )
     {
-        EditorAssetMatchRule rule{};
+        MatchRule rule{};
         rule._mode        = EditorAssetMatchMode::CookableSource;
         rule._priority    = EditorAssetMatchPriority::Path;
         rule._pEngineType = &def;
@@ -174,11 +174,11 @@ namespace sw::editor
         return rule;
     }
 
-    EditorAssetMatchRule EditorAssetMatchRule::suffixes( EditorAssetMatchMode mode, const string_view* pSuffix, uint32 count, EditorAssetMatchPriority priority, const AssetReloadRoute& reload )
+    EditorAssetTypeRegistration::MatchRule EditorAssetTypeRegistration::MatchRule::suffixes( EditorAssetMatchMode mode, const string_view* pSuffix, uint32 count, EditorAssetMatchPriority priority, const AssetReloadRoute& reload )
     {
         SW_LOG_ASSERT( mode == EditorAssetMatchMode::EndsWith || mode == EditorAssetMatchMode::Extension, "suffix rules are EndsWith or Extension" );
         SW_LOG_ASSERT( pSuffix != nullptr && count > 0, "a suffix rule needs at least one suffix" );
-        EditorAssetMatchRule rule{};
+        MatchRule rule{};
         rule._mode        = mode;
         rule._priority    = priority;
         rule._pSuffix     = pSuffix;
@@ -187,9 +187,9 @@ namespace sw::editor
         return rule;
     }
 
-    EditorAssetMatchRule EditorAssetMatchRule::importSource( string_view sourceFolder, EditorAssetMatchPriority priority, const AssetReloadRoute& reload )
+    EditorAssetTypeRegistration::MatchRule EditorAssetTypeRegistration::MatchRule::importSource( string_view sourceFolder, EditorAssetMatchPriority priority, const AssetReloadRoute& reload )
     {
-        EditorAssetMatchRule rule{};
+        MatchRule rule{};
         rule._mode               = EditorAssetMatchMode::ImportSource;
         rule._priority           = priority;
         rule._importSourceFolder = sourceFolder;
@@ -286,7 +286,7 @@ namespace sw::editor
             const EditorAssetTypeRegistration& registration = AssetTypeList::getAt( typeIndex );
             if ( registration._pPanelTitle == nullptr )
                 continue;
-            for ( const EditorAssetMatchRule& rule : registration._listRule )
+            for ( const EditorAssetTypeRegistration::MatchRule& rule : registration._listRule )
             {
                 EditorAssetTypeRegistryInternal::forEachRuleSuffix( rule, [&]( string_view suffix )
                 {
@@ -344,7 +344,7 @@ namespace sw::editor
         for ( uint32 typeIndex = 0; typeIndex < typeCount; ++typeIndex )
         {
             const EditorAssetTypeRegistration& registration = AssetTypeList::getAt( typeIndex );
-            for ( const EditorAssetMatchRule& rule : registration._listRule )
+            for ( const EditorAssetTypeRegistration::MatchRule& rule : registration._listRule )
             {
                 if ( EditorAssetTypeRegistryInternal::isReloadable( rule ) )
                     EditorAssetTypeRegistryInternal::appendUniqueRuleSuffixes( rule, outListSuffix );
@@ -357,7 +357,7 @@ namespace sw::editor
         const EditorAssetTypeRegistration* pRegistration = findTypeInfo( type );
         if ( pRegistration == nullptr )
             return;
-        for ( const EditorAssetMatchRule& rule : pRegistration->_listRule )
+        for ( const EditorAssetTypeRegistration::MatchRule& rule : pRegistration->_listRule )
         {
             EditorAssetTypeRegistryInternal::appendUniqueRuleSuffixes( rule, outListSuffix );
         }
@@ -371,7 +371,7 @@ namespace sw::editor
             const EditorAssetTypeRegistration& registration = AssetTypeList::getAt( typeIndex );
             if ( registration._bImportable == false )
                 continue;
-            for ( const EditorAssetMatchRule& rule : registration._listRule )
+            for ( const EditorAssetTypeRegistration::MatchRule& rule : registration._listRule )
             {
                 EditorAssetTypeRegistryInternal::appendUniqueRuleSuffixes( rule, outListExtension );
             }

@@ -36,7 +36,7 @@ SW_TEST_CASE( TranslationMemoryTest, ExactNormalizedAndFuzzyMatches )
     SW_EXPECT_FALSE( memory.addPair( "Open the door", "문을 연다" ) ); // 같은 쌍은 바뀐 것이 아니다
     (void)memory.addPair( "Save your progress?", "진행 상황을 저장할까요?" );
 
-    sw::TranslationMemoryMatch match;
+    sw::TranslationMemory::Match match;
     SW_REQUIRE_TRUE( memory.tryGetBestMatch( "Open the door", match ) );
     SW_EXPECT_TRUE( match._bExact );
 

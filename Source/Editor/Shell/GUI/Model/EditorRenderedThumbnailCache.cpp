@@ -168,7 +168,7 @@ namespace sw::editor
         }
         if ( pEntry->_targetID == 0 )
             return nullptr;
-        const EditorPreviewTargetState* pTarget = editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>().findUIPreviewTargetState( pEntry->_targetID );
+        const EditorRenderViewSubsystem::PreviewTargetState* pTarget = editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>().findUIPreviewTargetState( pEntry->_targetID );
         if ( pTarget != nullptr && pTarget->_state._pTextureID != nullptr )
             return pTarget->_state._pTextureID;
         // 에디터가 뷰 타깃을 모두 놓았다(시나리오 단계 사이 · 디바이스 교체) — 다시 그린다.

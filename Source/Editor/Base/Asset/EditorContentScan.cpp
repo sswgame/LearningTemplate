@@ -18,20 +18,20 @@ namespace sw::editor
         struct EditorContentScanInternal
         {
             /** @brief 폴더 하나를 @p depth 만큼 훑어 목록의 파일을 @p outListFile 에 더합니다. 폴더가 없으면 false 입니다. */
-            [[nodiscard]] static bool collectFolderFiles( const AbsolutePath& folder, const ScanDepth depth, vector<EditorContentFile>& outListFile, const StopToken& stopToken )
+            [[nodiscard]] static bool collectFolderFiles( const AbsolutePath& folder, const ScanDepth depth, vector<EditorContentScan::File>& outListFile, const StopToken& stopToken )
             {
                 if ( FileUtil::isFolder( folder ) == false )
                     return false;
                 const size_t                    firstFile = outListFile.size();
                 unordered_map<string, FileStat> mapSidecarStat; // 키: 원본의 디스크 경로
-                auto                            collectEntry = [&outListFile, &mapSidecarStat, &stopToken]( const FolderEntry& entry )
+                auto                            collectEntry = [&outListFile, &mapSidecarStat, &stopToken]( const FileUtil::FolderEntry& entry )
                 {
                     if ( stopToken.isStopRequested() )
                         return false;
                     if ( entry._bFolder )
                         return true;
                     if ( EditorContentScan::isListedFile( entry._path ) )
-                        outListFile.push_back( EditorContentFile{ string( entry._path ), entry._fileStat, {}, entry._bReadOnly } );
+                        outListFile.push_back( EditorContentScan::File{ string( entry._path ), entry._fileStat, {}, entry._bReadOnly } );
                     else
                         mapSidecarStat.emplace( string( AssetMeta::getSourcePath( entry._path ) ), entry._fileStat );
                     return true;
@@ -100,7 +100,7 @@ namespace sw::editor
         return FileUtil::collectFolders( folder, outListFolder, depth );
     }
 
-    bool EditorContentScan::collectTreeFiles( const AbsolutePath& contentRoot, const AbsolutePath& scratchFolder, vector<EditorContentFile>& outListFile, const StopToken& stopToken )
+    bool EditorContentScan::collectTreeFiles( const AbsolutePath& contentRoot, const AbsolutePath& scratchFolder, vector<File>& outListFile, const StopToken& stopToken )
     {
         bool bListed = contentRoot.empty() || EditorContentScanInternal::collectFolderFiles( contentRoot, ScanDepth::Recursive, outListFile, stopToken );
         if ( scratchFolder.empty() == false && FileUtil::isFolder( scratchFolder ) )
@@ -108,7 +108,7 @@ namespace sw::editor
         return bListed;
     }
 
-    bool EditorContentScan::collectListedFiles( const AbsolutePath& folder, const ScanDepth depth, vector<EditorContentFile>& outListFile, const StopToken& stopToken )
+    bool EditorContentScan::collectListedFiles( const AbsolutePath& folder, const ScanDepth depth, vector<File>& outListFile, const StopToken& stopToken )
     {
         return EditorContentScanInternal::collectFolderFiles( folder, depth, outListFile, stopToken );
     }

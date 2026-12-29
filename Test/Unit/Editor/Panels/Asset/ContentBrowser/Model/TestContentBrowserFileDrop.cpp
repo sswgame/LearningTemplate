@@ -27,9 +27,9 @@ namespace
             return PathUtil::normalizeSeparators( pathBuilder.view() );
         }
 
-        static ContentBrowserDroppedFile makeFile( string path, uint64 byteSize, bool bRegularFile )
+        static ContentBrowserFileDropPlan::DroppedFile makeFile( string path, uint64 byteSize, bool bRegularFile )
         {
-            ContentBrowserDroppedFile file{};
+            ContentBrowserFileDropPlan::DroppedFile file{};
             file._path         = std::move( path );
             file._byteSize     = byteSize;
             file._bRegularFile = bRegularFile;
@@ -52,10 +52,10 @@ SW_TEST_CASE( ContentBrowserFileDropTest, DroppedFilesAreFilteredBeforeImport )
     const string texture = Internal::makeAbsolute( "rock.PNG" );
     string       textureWindowsPath{ texture };
     StringUtil::replaceChar( textureWindowsPath, '/', '\\' );
-    vector<ContentBrowserDroppedFile> listFile{
+    vector<ContentBrowserFileDropPlan::DroppedFile> listFile{
         Internal::makeFile( texture, 100, true ),
         Internal::makeFile( texture, 100, true ),                                       // 같은 파일을 두 번 — 한 번만 받는다
-        Internal::makeFile( textureWindowsPath, 100, true ),                        // Windows 가 놓는 `\` 표기도 같은 파일이다
+        Internal::makeFile( textureWindowsPath, 100, true ),                            // Windows 가 놓는 `\` 표기도 같은 파일이다
         Internal::makeFile( "relative/notes.txt", 10, true ),                           // 작업 폴더 상대 경로
         Internal::makeFile( Internal::makeAbsolute( "a/../../secret.txt" ), 10, true ), // `..` 성분
         Internal::makeFile( Internal::makeAbsolute( "folder.png" ), 0, false ),         // 폴더 · 없는 파일
@@ -84,7 +84,7 @@ SW_TEST_CASE( ContentBrowserFileDropTest, CountLimitRejectsTheRest )
     rules._listExtension = { ".txt" };
     rules._maxBytes      = 1024;
     rules._maxCount      = 2;
-    const vector<ContentBrowserDroppedFile> listFile{
+    const vector<ContentBrowserFileDropPlan::DroppedFile> listFile{
         Internal::makeFile( Internal::makeAbsolute( "a.txt" ), 1, true ),
         Internal::makeFile( Internal::makeAbsolute( "b.txt" ), 1, true ),
         Internal::makeFile( Internal::makeAbsolute( "c.txt" ), 1, true ),

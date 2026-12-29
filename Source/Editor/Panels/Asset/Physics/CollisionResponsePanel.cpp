@@ -60,10 +60,10 @@ namespace sw::editor
         void drawPairTable();
 
     private:
-        CollisionResponseEditModel _model;
-        vector<EditorTableColumn>  _listTableColumn;    ///< 격자 · 쌍 표의 열 머리글. 프레임마다 지우고 다시 채워 저장 공간을 다시 쓴다
-        uint8                      _bOpenRequested : 1; ///< 연 문서가 없어 프로젝트 물리 설정을 한 번 열었다
-        [[maybe_unused]] uint8     _reserved       : 7;
+        CollisionResponseEditModel         _model;
+        vector<EditorWidgets::TableColumn> _listTableColumn;    ///< 격자 · 쌍 표의 열 머리글. 프레임마다 지우고 다시 채워 저장 공간을 다시 쓴다
+        uint8                              _bOpenRequested : 1; ///< 연 문서가 없어 프로젝트 물리 설정을 한 번 열었다
+        [[maybe_unused]] uint8             _reserved       : 7;
     };
 
     SW_EDITOR_PANEL( CollisionResponsePanel, CollisionResponsePanel::kPanelID, EditorPanelCategory::Tool, CollisionResponse );
@@ -132,10 +132,10 @@ namespace sw::editor
         if ( columnCount > kMaxTableColumn )
             return;
         _listTableColumn.clear();
-        _listTableColumn.push_back( EditorTableColumn{ SW_LOCTEXT( "EditorCollision", "Profile", "Profile" ) } );
+        _listTableColumn.push_back( EditorWidgets::TableColumn{ SW_LOCTEXT( "EditorCollision", "Profile", "Profile" ) } );
         for ( const CollisionChannelDef& channel : physicsSettings._listChannel )
         {
-            _listTableColumn.push_back( EditorTableColumn{ channel._name.c_str() } );
+            _listTableColumn.push_back( EditorWidgets::TableColumn{ channel._name.c_str() } );
         }
         {
             const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##CollisionResponses", _listTableColumn, kFlags, EditorSize::inherit() );
@@ -159,7 +159,7 @@ namespace sw::editor
                         {
                             ScopedEditorStyle textColor;
                             if ( bDefault )
-                                textColor.push( EditorStyleColor{ ImGuiCol_Text, mutedColor } );
+                                textColor.push( ScopedEditorStyle::ColorValue{ ImGuiCol_Text, mutedColor } );
                             bClicked = EditorWidgets::drawSelectable( { LocalizedText::findEnum( _model.getResponse( profileIndex, channelIndex ) ) } );
                         }
                         bReset   = bDefault == false && EditorInputGUI::wasItemResetRequested(); // R10 — 휠클릭은 채널 기본으로
@@ -194,10 +194,10 @@ namespace sw::editor
         if ( physicsSettings._listProfile.empty() || columns > kMaxTableColumn )
             return;
         _listTableColumn.clear(); // 응답 격자 표는 그 함수 안에서 닫혔다 — 같은 저장 공간을 다시 쓴다
-        _listTableColumn.push_back( EditorTableColumn{ SW_LOCTEXT( "EditorCollision", "Profile", "Profile" ) } );
+        _listTableColumn.push_back( EditorWidgets::TableColumn{ SW_LOCTEXT( "EditorCollision", "Profile", "Profile" ) } );
         for ( const CollisionProfileDef& profile : physicsSettings._listProfile )
         {
-            _listTableColumn.push_back( EditorTableColumn{ profile._name.c_str() } );
+            _listTableColumn.push_back( EditorWidgets::TableColumn{ profile._name.c_str() } );
         }
         const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##CollisionPairs", _listTableColumn, kFlags, EditorSize::inherit() );
         if ( table.isOpen() == false )

@@ -43,7 +43,7 @@ namespace sw::editor
     public:
         MultiplayerSessionTab();
 
-        void drawTab( const MultiplayerTabContext& context ) override;
+        void drawTab( const IMultiplayerTab::Context& context ) override;
 
     private:
         /** @brief 프리셋 고르기 · 이름 붙여 저장 · 지우기 줄입니다. 고르면 그 구성을 다음 세션의 구성으로 복사합니다. */
@@ -79,7 +79,7 @@ namespace sw::editor
     {
     }
 
-    void MultiplayerSessionTab::drawTab( const MultiplayerTabContext& context )
+    void MultiplayerSessionTab::drawTab( const IMultiplayerTab::Context& context )
     {
         MultiplayerSessionViewModel&       viewModel = *context._pSession;
         const MultiplayerSessionViewState& state     = *context._pState;
@@ -101,7 +101,7 @@ namespace sw::editor
             ImGui::SameLine();
             EditorWidth::em( SW_THEME_METRIC( "Layout", "FieldMediumEm" ) ).applyToNextItem();
             string pickedName;
-            if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##NetPlayPreset", selectedName.empty() ? "(none)" : selectedName.c_str() ) )
+            if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##NetPlayPreset", selectedName.empty() ? "(none)" : selectedName.c_str() ) )
             {
                 for ( const string& presetName : state._listPresetName )
                 {
@@ -126,7 +126,7 @@ namespace sw::editor
             }
             {
                 const ScopedEditorChrome disabledInnerScope = EditorChrome::beginDisabled( selectedName.empty() );
-                if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "DeletePreset" ), SW_LOCKEY( "EditorMultiplayer", "DeletePreset" ) ) ) )
+                if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "DeletePreset" ), SW_LOCKEY( "EditorMultiplayer", "DeletePreset" ) ) ) )
                     viewModel.removePreset( selectedName );
             }
         }
@@ -210,20 +210,20 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "Stop" ) );
             ImGui::SameLine();
             ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "UDP", TextArgumentList().addInteger( "port", static_cast<int64>( state._port ) ) ).c_str() );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Pause" ), SW_LOCKEY( "EdButton", "PauseServer" ), "Pause server" ), SW_LOCKEY( "EditorMultiplayer", "PauseServer" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Pause" ), SW_LOCKEY( "EdButton", "PauseServer" ), "Pause server" ), SW_LOCKEY( "EditorMultiplayer", "PauseServer" ) ) ) )
                 (void)viewModel.sendServerCommand( "pause" ); // 답은 서버 로그 줄로 온다
             ImGui::SameLine();
             EditorWidth::em( SW_THEME_METRIC( "Layout", "FieldTinyEm" ) ).applyToNextItem();
             EditorWidgets::inputInt( SW_WIDGET_ID( "##StepTicks" ), &_stepTickCount, 0, 0 );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "StepTickCount" ) );
             _stepTickCount = MathUtil::clamp( _stepTickCount, 1, kMaxStepTickCount );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "StepForward" ), SW_LOCKEY( "EdButton", "Step" ), "Step" ), SW_LOCKEY( "EditorMultiplayer", "StepServer" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "StepForward" ), SW_LOCKEY( "EdButton", "Step" ), "Step" ), SW_LOCKEY( "EditorMultiplayer", "StepServer" ) ) ) )
             {
                 fixed_string<constant::buffer::kMax32> command;
                 formatstring( command, "step %#", _stepTickCount );
                 (void)viewModel.sendServerCommand( command.view() ); // 답은 서버 로그 줄로 온다
             }
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EdButton", "ResumeServer" ), "Resume server" ), SW_LOCKEY( "EditorMultiplayer", "ResumeServer" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EdButton", "ResumeServer" ), "Resume server" ), SW_LOCKEY( "EditorMultiplayer", "ResumeServer" ) ) ) )
                 (void)viewModel.sendServerCommand( "resume" ); // 답은 서버 로그 줄로 온다
         }
         if ( state._mergedTracePath.empty() == false )
@@ -255,7 +255,7 @@ namespace sw::editor
             return;
         for ( int32 processIndex = 0; processIndex < processCount; ++processIndex )
         {
-            const MultiplayerProcessRow& status = state._listProcess[static_cast<size_t>( processIndex )];
+            const MultiplayerSessionViewState::ProcessRow& status = state._listProcess[static_cast<size_t>( processIndex )];
             ImGui::TableNextRow();
             ImGui::TableNextColumn();
             ImGui::TextUnformatted( status._label.c_str() );
@@ -289,7 +289,7 @@ namespace sw::editor
         if ( _logSource >= processCount )
             _logSource = constant::invalid_index::kInt32;
         EditorWidth::em( SW_THEME_METRIC( "Layout", "FieldMediumEm" ) ).applyToNextItem();
-        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##LogSource", _logSource < 0 ? "All processes" : state._listProcess[static_cast<size_t>( _logSource )]._label.c_str() ) )
+        if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##LogSource", _logSource < 0 ? "All processes" : state._listProcess[static_cast<size_t>( _logSource )]._label.c_str() ) )
         {
             if ( EditorWidgets::drawSelectable( { EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "AllProcesses" ), "All processes" ), _logSource < 0 } ) )
                 _logSource = constant::invalid_index::kInt32;

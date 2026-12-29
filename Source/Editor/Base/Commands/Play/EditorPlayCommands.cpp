@@ -41,7 +41,7 @@ namespace sw::editor
     class EditorPlayLayoutSubsystem final : public EditorSubsystem
     {
     public:
-        optional<DetachedProcessID> _standaloneProcess; ///< 마지막으로 띄운 새 창 플레이. 분리 실행이라 세우지는 못하고 도는지만 묻는다
+        optional<Process::DetachedID> _standaloneProcess; ///< 마지막으로 띄운 새 창 플레이. 분리 실행이라 세우지는 못하고 도는지만 묻는다
 
         uint8 _bParamsApplied    : 1; ///< 이 세션의 플레이 옵션(최대화)을 적용했다
         uint8 _bMaximizedForPlay : 1; ///< Maximize On Play 가 게임 뷰를 최대화했다. 멈추거나 Eject 하면 배치를 되돌린다
@@ -122,9 +122,9 @@ namespace sw::editor
                 // 새 창은 디스크의 씬을 연다(언리얼 Standalone 처럼) — 저장하지 않은 편집은 들어가지 않는다고 알린다.
                 if ( editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().isSceneUnsaved() )
                     editor::EditorSubsystem::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowTitle" ), SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowUnsaved" ), NotificationType::Warning } );
-                const ProcessCommand              command = makeStandaloneCommand( editor::EditorSubsystem::getSubsystem<CommandLine>(), FileUtil::getExecutablePath(), pScene->getSourcePath(),
-                                                                                   EditorSubsystem::getInEditorScope<EditorPreferencesFile>().get<EditorPlayPreferences>()._standaloneArguments );
-                const optional<DetachedProcessID> process = Process::launchDetached( command );
+                const ProcessCommand                command = makeStandaloneCommand( editor::EditorSubsystem::getSubsystem<CommandLine>(), FileUtil::getExecutablePath(), pScene->getSourcePath(),
+                                                                                     EditorSubsystem::getInEditorScope<EditorPreferencesFile>().get<EditorPlayPreferences>()._standaloneArguments );
+                const optional<Process::DetachedID> process = Process::launchDetached( command );
                 if ( process.has_value() == false )
                 {
                     SW_LOG_WARNING_ID( "EditorPlay.FailedLaunchStandaloneGame", "Failed to launch the standalone game: %#", command.toCommandLine() );
@@ -165,9 +165,9 @@ namespace sw::editor
         IEditorPanelSubsystem* const     pPanels = editor::EditorSubsystem::findSubsystem<IEditorPanelSubsystem>();
         if ( pLayout == nullptr || pPanels == nullptr )
             return;
-        EditorPlayLayoutSubsystem&    layout = *pLayout;
-        IEditorPanelSubsystem&        panels = *pPanels;
-        const EditorPlayStateSnapshot play   = EditorPlaySessionSubsystem::getUIState(); // UI 쪽 — 게임 스레드가 넘긴 세션 전이를 본다
+        EditorPlayLayoutSubsystem&                      layout = *pLayout;
+        IEditorPanelSubsystem&                          panels = *pPanels;
+        const EditorPlaySessionSubsystem::StateSnapshot play   = EditorPlaySessionSubsystem::getUIState(); // UI 쪽 — 게임 스레드가 넘긴 세션 전이를 본다
         if ( play.isStopped() )
         {
             layout._bParamsApplied = SW_FALSE;

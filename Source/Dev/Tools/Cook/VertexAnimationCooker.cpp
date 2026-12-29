@@ -101,8 +101,8 @@ namespace sw
     uint32 VertexAnimationCooker::cookAll( const AbsolutePath& contentRoot, const AbsolutePath& cookedDir, float32 framesPerSecond, const CookCache& cookCache,
                                            uint32& outFailedCount )
     {
-        const CookJobDesc    desc = CookJobDesc::make( CookerID::VertexAnimation, BitUtil::floatToBits( framesPerSecond ) ); // 설정 해시는 프레임율의 비트 그대로다
-        const CookPassResult pass = cookCache.cookEachSource( CookPassDesc{ contentRoot, cookedDir, { VertexAnimationCookList::kExtension } }, [&]( const CookSourceFile& source, CookPassResult& inoutPass )
+        const CookJobDesc           desc = CookJobDesc::make( CookerID::VertexAnimation, BitUtil::floatToBits( framesPerSecond ) ); // 설정 해시는 프레임율의 비트 그대로다
+        const CookCache::PassResult pass = cookCache.cookEachSource( CookPassDesc{ contentRoot, cookedDir, { VertexAnimationCookList::kExtension } }, [&]( const CookSourceFile& source, CookCache::PassResult& inoutPass )
         {
             const string& relativePath = source.getAssetID();
             // 목록은 무엇을 구울지 정하려고 먼저 읽는다. 그 입력은 묶음이 받아 두었다가 클립 작업마다 남긴다. 메시 · 스켈레톤은 처음 굽는 클립에서 한 번 읽는다.

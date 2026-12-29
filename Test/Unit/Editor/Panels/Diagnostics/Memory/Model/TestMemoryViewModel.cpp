@@ -35,9 +35,9 @@ namespace
         static void addAsset( MemorySnapshot& snapshot, string_view type, string_view path, uint64 cpuBytes, uint64 gpuBytes )
         {
             snapshot.getSheet( MemorySheetType::Assets )
-                ._listRow.push_back( MemoryRow{
-                    { MemoryCell{ string{ type }, 0 }, MemoryCell{ string{ path }, 0 }, MemoryCell{ string{}, cpuBytes + gpuBytes },
-                     MemoryCell{ string{}, cpuBytes }, MemoryCell{ string{}, gpuBytes }, MemoryCell{ string{}, 1 } }
+                ._listRow.push_back( MemorySheet::Row{
+                    { MemorySheet::Row::Cell{ string{ type }, 0 }, MemorySheet::Row::Cell{ string{ path }, 0 }, MemorySheet::Row::Cell{ string{}, cpuBytes + gpuBytes },
+                     MemorySheet::Row::Cell{ string{}, cpuBytes }, MemorySheet::Row::Cell{ string{}, gpuBytes }, MemorySheet::Row::Cell{ string{}, 1 } }
             } );
         }
 

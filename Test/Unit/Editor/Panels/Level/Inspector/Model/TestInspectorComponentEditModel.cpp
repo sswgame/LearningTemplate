@@ -17,9 +17,9 @@ namespace sw::editor
     /** @struct InspectorComponentEditModelTestAccess @brief `InspectorComponentEditModel` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct InspectorComponentEditModelTestAccess
     {
-        static void gatherCamera( const Component& component, CameraSectionValues& outValues ) { InspectorComponentEditModel::gatherCamera( component, outValues ); }
-        static void applyCamera( Component& component, const CameraSectionValues& values ) { InspectorComponentEditModel::applyCamera( component, values ); }
-        static void gatherTransform( const Component& component, TransformSectionValues& outValues ) { InspectorComponentEditModel::gatherTransform( component, outValues ); }
+        static void gatherCamera( const Component& component, InspectorComponentEditModel::CameraSectionValues& outValues ) { InspectorComponentEditModel::gatherCamera( component, outValues ); }
+        static void applyCamera( Component& component, const InspectorComponentEditModel::CameraSectionValues& values ) { InspectorComponentEditModel::applyCamera( component, values ); }
+        static void gatherTransform( const Component& component, InspectorComponentEditModel::TransformSectionValues& outValues ) { InspectorComponentEditModel::gatherTransform( component, outValues ); }
         static void setLocalPosition( Component& component, const float3& position ) { InspectorComponentEditModel::setLocalPosition( component, position ); }
         static void setLocalRotationDegrees( Component& component, const float3& rotationDegrees ) { InspectorComponentEditModel::setLocalRotationDegrees( component, rotationDegrees ); }
     };
@@ -42,7 +42,7 @@ SW_TEST_CASE( InspectorComponentEditTest, CameraAppliesOnlyChangedProperties )
     pCamera->setFieldOfViewY( 1.0f );
     pCamera->setOrthographic( false );
 
-    sw::editor::CameraSectionValues values;
+    sw::editor::InspectorComponentEditModel::CameraSectionValues values;
     sw::editor::InspectorComponentEditModelTestAccess::gatherCamera( *pCamera, values );
     SW_EXPECT_NEAR( values._fovYDegrees, sw::MathUtil::toDegree( 1.0f ), 0.001f );
     SW_EXPECT_EQUAL( values._bOrthographic, static_cast<uint8>( SW_FALSE ) );
@@ -70,7 +70,7 @@ SW_TEST_CASE( InspectorComponentEditTest, TransformRotationRoundTripsInDegrees )
     SW_EXPECT_NEAR( pScene->getLocalRotation()._y, sw::MathUtil::toRadian( 90.0f ), 0.0001f );
 
     sw::editor::InspectorComponentEditModelTestAccess::setLocalPosition( *pScene, sw::float3{ 1.0f, 2.0f, 3.0f } );
-    sw::editor::TransformSectionValues values;
+    sw::editor::InspectorComponentEditModel::TransformSectionValues values;
     sw::editor::InspectorComponentEditModelTestAccess::gatherTransform( *pScene, values );
     SW_EXPECT_NEAR( values._localRotationDegrees._y, 90.0f, 0.001f );
     SW_EXPECT_NEAR( values._localPosition._z, 3.0f, 0.0001f );

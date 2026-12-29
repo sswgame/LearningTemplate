@@ -397,7 +397,7 @@ namespace sw::editor
         return true;
     }
 
-    ScopedEditorChild EditorChrome::beginSection( const EditorSectionDesc& desc )
+    ScopedEditorChild EditorChrome::beginSection( const SectionDesc& desc )
     {
         SW_ASSERT( desc._pID != nullptr ); // id 는 필수다 — 기본 id 를 주면 서로 다른 섹션이 같은 창으로 겹친다
         const EditorSize childSize = ( desc._flags & EditorSectionFlags::FillRemaining ) != EditorSectionFlags::None
@@ -431,7 +431,7 @@ namespace sw::editor
         return scope;
     }
 
-    ScopedEditorChrome EditorChrome::beginOverlay( const EditorOverlayDesc& desc )
+    ScopedEditorChrome EditorChrome::beginOverlay( const OverlayDesc& desc )
     {
         SW_ASSERT( desc._pID != nullptr ); // id 는 필수다 — 기본 id 를 주면 서로 다른 오버레이가 같은 창으로 겹친다
         const utf8* pID = desc._pID;
@@ -458,7 +458,7 @@ namespace sw::editor
         return scope;
     }
 
-    ScopedEditorChrome EditorChrome::beginSearchOverlay( const EditorSearchOverlayDesc& desc )
+    ScopedEditorChrome EditorChrome::beginSearchOverlay( const SearchOverlayDesc& desc )
     {
         float2 viewportPosition{};
         float2 viewportSize{};
@@ -468,7 +468,7 @@ namespace sw::editor
         if ( bHasViewport == false )
             return ScopedEditorChrome{ ScopedEditorChrome::Type::None, false };
 
-        EditorOverlayDesc overlayDesc{};
+        OverlayDesc overlayDesc{};
         overlayDesc._pID            = desc._pID; // null 이면 beginOverlay 가 멈춘다
         overlayDesc._pOpen          = desc._pOpen;
         overlayDesc._anchorPosition = float2{ viewportPosition._x + viewportSize._x * 0.5f,

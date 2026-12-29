@@ -32,9 +32,9 @@ namespace
 {
     struct TileMapViewModelTestUtil
     {
-        static TileMapToolInput makeBrushInput( int32 x, int32 y )
+        static TileMapViewModel::ToolInput makeBrushInput( int32 x, int32 y )
         {
-            TileMapToolInput input;
+            TileMapViewModel::ToolInput input;
             input._hoverCell   = int2{ x, y };
             input._bPainting   = true;
             input._bButtonDown = true;
@@ -283,7 +283,7 @@ SW_TEST_CASE( TileMapViewModelTest, BrushStrokeFillsTheGapBetweenFrames )
         SW_EXPECT_FALSE( Util::isWalkable( document, x, 0 ) );
     }
     // 눌렀다 뗀 뒤의 새 획은 지난 칸에서 잇지 않는다.
-    TileMapToolInput release;
+    TileMapViewModel::ToolInput release;
     release._hoverCell = int2{ 4, 0 };
     SW_EXPECT_FALSE( document.applyToolInput( release ) );
     SW_EXPECT_TRUE( document.applyToolInput( Util::makeBrushInput( 7, 7 ) ) );
@@ -305,7 +305,7 @@ SW_TEST_CASE( TileMapViewModelTest, RectAppliesOnRelease )
     document.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     document.setTool( TileMapViewModel::PaintTool::Rect );
     document.setErase( true );
-    TileMapToolInput press;
+    TileMapViewModel::ToolInput press;
     press._hoverCell   = int2{ 1, 1 };
     press._bClicked    = true;
     press._bButtonDown = true;
@@ -314,7 +314,7 @@ SW_TEST_CASE( TileMapViewModelTest, RectAppliesOnRelease )
     SW_EXPECT_TRUE( document.tryGetDragStart( start ) );
     SW_EXPECT_EQUAL( 1, start._x );
 
-    TileMapToolInput release;
+    TileMapViewModel::ToolInput release;
     release._hoverCell = int2{ 2, 2 };
     SW_EXPECT_TRUE( document.applyToolInput( release ) );
     SW_EXPECT_FALSE( document.tryGetDragStart( start ) );
@@ -329,13 +329,13 @@ SW_TEST_CASE( TileMapViewModelTest, LineAppliesOnReleaseAndSkipsOutsideCells )
     document.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     document.setTool( TileMapViewModel::PaintTool::Line );
     document.setErase( true );
-    TileMapToolInput press;
+    TileMapViewModel::ToolInput press;
     press._hoverCell   = int2{ 0, 0 };
     press._bClicked    = true;
     press._bButtonDown = true;
     SW_EXPECT_FALSE( document.applyToolInput( press ) );
 
-    TileMapToolInput release;
+    TileMapViewModel::ToolInput release;
     release._hoverCell = int2{ 20, 0 }; // 맵 밖까지 그어도 맵 안 칸만 칠한다
     SW_EXPECT_TRUE( document.applyToolInput( release ) );
     SW_EXPECT_EQUAL( 56u, document.countSelectedFlagCells() );
@@ -348,7 +348,7 @@ SW_TEST_CASE( TileMapViewModelTest, SwitchingToolDropsTheActiveDrag )
     TileMapViewModel document;
     document.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     document.setTool( TileMapViewModel::PaintTool::Rect );
-    TileMapToolInput press;
+    TileMapViewModel::ToolInput press;
     press._hoverCell   = int2{ 1, 1 };
     press._bClicked    = true;
     press._bButtonDown = true;
@@ -373,7 +373,7 @@ SW_TEST_CASE( TileMapViewModelTest, EveryPressStartsANewStroke )
     const uint32 first = TileMapViewModelTestAccess::getStrokeSerial( document );
     (void)document.applyToolInput( Util::makeBrushInput( 0, 0 ) ); // 끌기만 해서는 그대로다
     SW_EXPECT_EQUAL( first, TileMapViewModelTestAccess::getStrokeSerial( document ) );
-    TileMapToolInput press = Util::makeBrushInput( 1, 0 );
+    TileMapViewModel::ToolInput press = Util::makeBrushInput( 1, 0 );
     press._bClicked        = true;
     (void)document.applyToolInput( press );
     SW_EXPECT_EQUAL( first + 1u, TileMapViewModelTestAccess::getStrokeSerial( document ) );
@@ -388,12 +388,12 @@ SW_TEST_CASE( TileMapViewModelTest, FillChangesTheConnectedRegionOnly )
     {
         (void)document.applyToolInput( Util::makeBrushInput( 4, y ) );
     }
-    TileMapToolInput release;
+    TileMapViewModel::ToolInput release;
     (void)document.applyToolInput( release );
     SW_EXPECT_EQUAL( 56u, document.countSelectedFlagCells() );
 
     document.setTool( TileMapViewModel::PaintTool::Fill );
-    TileMapToolInput click;
+    TileMapViewModel::ToolInput click;
     click._hoverCell = int2{ 0, 0 };
     click._bClicked  = true;
     SW_EXPECT_TRUE( document.applyToolInput( click ) );
@@ -412,7 +412,7 @@ SW_TEST_CASE( TileMapViewModelTest, PickerReadsTheCellAndReturnsToTheBrush )
     TileMapViewModel document;
     document.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     document.setTool( TileMapViewModel::PaintTool::Picker );
-    TileMapToolInput click;
+    TileMapViewModel::ToolInput click;
     click._hoverCell = int2{ 3, 3 };
     click._bClicked  = true;
     SW_EXPECT_FALSE( document.applyToolInput( click ) );
@@ -427,11 +427,11 @@ SW_TEST_CASE( TileMapViewModelTest, PickerHoldDoesNotPaintUntilRelease )
     document.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     document.setErase( true );
     SW_REQUIRE_TRUE( document.applyToolInput( Util::makeBrushInput( 0, 0 ) ) );
-    TileMapToolInput release;
+    TileMapViewModel::ToolInput release;
     (void)document.applyToolInput( release );
 
     document.setTool( TileMapViewModel::PaintTool::Picker );
-    TileMapToolInput press = Util::makeBrushInput( 0, 0 );
+    TileMapViewModel::ToolInput press = Util::makeBrushInput( 0, 0 );
     press._bClicked        = true;
     (void)document.applyToolInput( press ); // 꺼진 칸을 집었으니 지우기다
     SW_EXPECT_TRUE( document.isErase() );
@@ -504,7 +504,7 @@ SW_TEST_CASE( TileMapViewModelTest, SnapshotRoundTripRestoresTheMap )
     document.editName()   = "Cave";
     const string snapshot = document.captureText();
 
-    TileMapToolInput release;
+    TileMapViewModel::ToolInput release;
     (void)document.applyToolInput( release );
     (void)document.applyToolInput( Util::makeBrushInput( 2, 2 ) );
     document.editName() = "Other";
@@ -550,7 +550,7 @@ SW_TEST_CASE( TileMapViewModelTest, ResizeKeepsOverlappingCellsAndWarps )
     document.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     document.setErase( true );
     (void)document.applyToolInput( Util::makeBrushInput( 1, 1 ) ); // 플래그
-    TileMapToolInput release;
+    TileMapViewModel::ToolInput release;
     (void)document.applyToolInput( release );
     document.setErase( false );
     SW_REQUIRE_TRUE( document.addDataLayer( "Cost", 2 ) );
@@ -715,7 +715,7 @@ SW_TEST_CASE( TileMapCanvasViewTest, WheelKeepsTheCellUnderThePointer )
 // 큰 맵은 보이는 칸만 그린다.
 SW_TEST_CASE( TileMapViewModelCellTest, VisibleCellsAreClippedToCanvasAndMap )
 {
-    TileCellRange range = TileMapViewModel::computeVisibleCells( float2{ -25.0f, 5.0f }, float2{ 100.0f, 30.0f }, 10.0f, 2048, 2048 );
+    TileMapViewModel::CellRange range = TileMapViewModel::computeVisibleCells( float2{ -25.0f, 5.0f }, float2{ 100.0f, 30.0f }, 10.0f, 2048, 2048 );
     SW_EXPECT_EQUAL( 2, range._min._x );
     SW_EXPECT_EQUAL( 13, range._max._x );
     SW_EXPECT_EQUAL( 0, range._min._y );

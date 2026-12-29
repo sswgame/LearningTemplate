@@ -31,8 +31,8 @@ namespace sw::editor
     /** @struct AssetImportPipelineTestAccess @brief `AssetImportPipeline` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct AssetImportPipelineTestAccess
     {
-        static AssetImportSummary importAll( const AbsolutePath& contentRoot, const IAssetSourceImporter& importer, WriteMode mode, TaskSubsystem* pTaskManager, const DerivedDataCache& derivedDataCache ) { return AssetImportPipeline::importAll( contentRoot, importer, mode, pTaskManager, derivedDataCache ); }
-        static AssetImportSummary importSources( const AbsolutePath& contentRoot, const IAssetSourceImporter& importer, const vector<string>& listAssetPath, TaskSubsystem* pTaskManager, const DerivedDataCache& derivedDataCache, const AssetImportControl* pControl = nullptr ) { return AssetImportPipeline::importSources( contentRoot, importer, listAssetPath, pTaskManager, derivedDataCache, pControl ); }
+        static AssetImportSummary importAll( const AbsolutePath& contentRoot, const AssetImportPipeline::ISourceImporter& importer, WriteMode mode, TaskSubsystem* pTaskManager, const DerivedDataCache& derivedDataCache ) { return AssetImportPipeline::importAll( contentRoot, importer, mode, pTaskManager, derivedDataCache ); }
+        static AssetImportSummary importSources( const AbsolutePath& contentRoot, const AssetImportPipeline::ISourceImporter& importer, const vector<string>& listAssetPath, TaskSubsystem* pTaskManager, const DerivedDataCache& derivedDataCache, const AssetImportControl* pControl = nullptr ) { return AssetImportPipeline::importSources( contentRoot, importer, listAssetPath, pTaskManager, derivedDataCache, pControl ); }
     };
 
     /** @struct AssetImportSummaryTestAccess @brief `AssetImportSummary` 의 비공개 함수와 값을 테스트에 엽니다. */
@@ -67,7 +67,7 @@ namespace
     { return AssetPaths::joinContentPath( contentRoot, assetID ); }
 
     /** @brief 원본 `raw/<x>/things/<y>.src` 를 `<x>/things/<y>.out` 과 옆 폴더 `things/<y>/side.txt` 로 쓰는 임포터입니다(정체성 규칙에 없는 폴더라 원본 도메인이다). */
-    class FakeThingImporter : public IAssetSourceImporter
+    class FakeThingImporter : public AssetImportPipeline::ISourceImporter
     {
     public:
         explicit FakeThingImporter( string params = "default" )
