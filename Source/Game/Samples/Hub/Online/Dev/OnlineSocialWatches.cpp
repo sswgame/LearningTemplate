@@ -24,11 +24,13 @@
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/StorePurchaseFlow.h"
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Runtime/LiveOpsClient.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/MatchmakingTypes.h"
+#include "Game/Framework/Kits/Feature/Online/Social/Runtime/FriendList.h"
 #include "Game/Framework/Kits/Feature/Online/Trade/Runtime/TradeClient.h"
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Samples/Hub/Online/Dev/HubOnlineDevContext.h"
+#include "Game/Samples/Hub/Online/HubGuildModel.h"
 #include "Game/Samples/Hub/Online/HubServerBagComponent.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"

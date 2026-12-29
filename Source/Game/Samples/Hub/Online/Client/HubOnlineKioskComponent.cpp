@@ -21,6 +21,7 @@
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineSessionSubsystem.h"
 #include "Game/Samples/Hub/Online/Client/HubReplyState.h"
+#include "Game/Samples/Hub/Online/HubGuildModel.h"
 #include "Game/Samples/Hub/Online/HubOnlineFlow.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
