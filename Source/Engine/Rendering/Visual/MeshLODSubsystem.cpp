@@ -60,7 +60,7 @@ namespace sw
                     outRadius = pMesh->getBoundingRadius() * outWorldScale;
             }
 
-            /** @brief 단계 @p lodIndex 를 스키닝할 때 변형 풀이 쓰는 정점 수입니다(`GPUDeformPool::rebuildSkinInstanceRows` 와 같은 셈 — 단계 수를 넘으면 가장 거친 단계). */
+            /** @brief 단계 @p lodIndex 를 스키닝할 때 변형 풀이 쓰는 정점 수입니다(`GPUSkinInstanceTable::rebuild` 와 같은 셈 — 단계 수를 넘으면 가장 거친 단계). */
             static uint64 getLevelVertexCount( const MeshLODTable& levels, uint32 lodIndex )
             {
                 return levels._listVertexCount[MathUtil::min( static_cast<size_t>( lodIndex ), levels._listVertexCount.size() - 1 )];
@@ -499,7 +499,7 @@ namespace sw
 
     void MeshLODSubsystem::fitSelectedSkinLODs( const PickInput& input, PickOutput& inoutOutput )
     {
-        // 스킨 칸 하나는 변형 풀에서 고른 단계의 정점만큼 결과 자리를 쓰고, 풀이 차면 그 캐릭터는 그려지지 않는다(`GPUDeformPool::rebuildSkinInstanceRows`).
+        // 스킨 칸 하나는 변형 풀에서 고른 단계의 정점만큼 결과 자리를 쓰고, 풀이 차면 그 캐릭터는 그려지지 않는다(`GPUSkinInstanceTable::rebuild`).
         // 그리는 단계와 스키닝하는 단계가 같아야 하므로 렌더 스레드가 아니라 단계를 고르는 자리에서 맞춘다.
         // shortcut: 예산은 이 씬의 LOD 목록에 든 스킨 칸만 센다. 모프 구간 · 단계 하나짜리 스킨 메시 · 다른 씬의 칸은 빼지 않아 그것들이 크면 풀이 여전히 넘칠 수 있다. 그런 장면이 생기면 렌더가 그 프레임에 쓴 후보 밖 정점 수를 받아 예산에서 뺀다.
         vector<SkinBudgetCandidate>& listCandidate = inoutOutput._listSkinCandidate;
