@@ -93,7 +93,7 @@ namespace sw
                 if ( opened != ContainerReadResult::Read )
                     return opened;
 
-                const ContainerElementPlan plan = ContainerElementPlan::make( nested, ContainerSlot::SequenceElement, context );
+                const ContainerElementPlan plan = ContainerVisitorInternal::make( nested, ContainerSlot::SequenceElement, context );
                 if ( plan._pOps->_bInsertedByFactory )
                 {
                     return reader.forEachElement( SW_DELEGATE_LAMBDA( ContainerElementVisitDelegate, [&reader]( size_t ) -> ContainerReadResult
@@ -183,32 +183,36 @@ namespace sw
                     return opened;
 
                 map.clear( pContainer );
-                const ContainerElementPlan plan = ContainerElementPlan::make( nested, ContainerSlot::MapValue, context );
+                const ContainerElementPlan plan = ContainerVisitorInternal::make( nested, ContainerSlot::MapValue, context );
                 StagedMapEntry             entry{ map };
                 MapElementReader           elementReader{ pContainer, map, nested, plan, reader, context, entry };
                 return reader.forEachElement( SW_DELEGATE_METHOD( ContainerElementVisitDelegate, &MapElementReader::readElement, &elementReader ) );
             }
+
+            /**
+             * @brief @p nested 의 원소를 @p slot 자리에 둘 때의 계획을 만듭니다. 판정 순서는 중첩 → 소유 포인터 → 값 구조체 → 스칼라입니다.
+             * @details 맵 값은 소유 포인터가 되지 않습니다 — 세 형식 모두 맵 값의 다형을 싣지 않고, 그 이름은 스칼라 길로 흐릅니다.
+             */
+            static ContainerElementPlan make( const NestedContainerInfo& nested, ContainerSlot slot, const SerializeContext& context )
+            {
+                ContainerElementPlan plan{};
+                if ( nested._pElementNested != nullptr )
+                {
+                    plan._pOps = &ContainerVisitorInternal::kNestedContainer;
+                }
+                else if ( slot == ContainerSlot::SequenceElement && ValueSerializer::isOwnedPointerElementType( nested._elementTypeName ) )
+                {
+                    plan._pOps = &ContainerVisitorInternal::kOwnedPointer;
+                }
+                else
+                {
+                    plan._pElementType = ValueSerializer::findNestedObjectType( nested._elementTypeName, nested.findBinding( nested._elementTypeName ), context );
+                    plan._pOps         = ( plan._pElementType != nullptr ) ? &ContainerVisitorInternal::kValueObject : &ContainerVisitorInternal::kScalar;
+                }
+                return plan;
+            }
         };
     } // namespace
-
-    ContainerElementPlan ContainerElementPlan::make( const NestedContainerInfo& nested, const ContainerSlot slot, const SerializeContext& context )
-    {
-        ContainerElementPlan plan{};
-        if ( nested._pElementNested != nullptr )
-        {
-            plan._pOps = &ContainerVisitorInternal::kNestedContainer;
-        }
-        else if ( slot == ContainerSlot::SequenceElement && ValueSerializer::isOwnedPointerElementType( nested._elementTypeName ) )
-        {
-            plan._pOps = &ContainerVisitorInternal::kOwnedPointer;
-        }
-        else
-        {
-            plan._pElementType = ValueSerializer::findNestedObjectType( nested._elementTypeName, nested.findBinding( nested._elementTypeName ), context );
-            plan._pOps         = ( plan._pElementType != nullptr ) ? &ContainerVisitorInternal::kValueObject : &ContainerVisitorInternal::kScalar;
-        }
-        return plan;
-    }
 
     void ContainerVisitor::write( const ValueAddress container, const NestedContainerInfo& nested, IContainerWriter& writer, const SerializeContext& context )
     {
@@ -219,7 +223,7 @@ namespace sw
         const ISequenceContainerWrapper* pSequence = nested._pWrapper->asSequence();
         if ( pSequence != nullptr )
         {
-            const ContainerElementPlan plan         = ContainerElementPlan::make( nested, ContainerSlot::SequenceElement, context );
+            const ContainerElementPlan plan         = ContainerVisitorInternal::make( nested, ContainerSlot::SequenceElement, context );
             const size_t               elementCount = pSequence->getSize( pContainer );
             writer.beginSequence( elementCount );
             for ( size_t elementIndex = 0; elementIndex < elementCount; ++elementIndex )
@@ -233,7 +237,7 @@ namespace sw
         const IMapContainerWrapper* pMap = nested._pWrapper->asMap();
         if ( pMap == nullptr )
             return;
-        const ContainerElementPlan plan = ContainerElementPlan::make( nested, ContainerSlot::MapValue, context );
+        const ContainerElementPlan plan = ContainerVisitorInternal::make( nested, ContainerSlot::MapValue, context );
         writer.beginMap( pMap->getSize( pContainer ) );
         pMap->forEach( pContainer, [&]( const void* pKey, const void* pValue )
         {

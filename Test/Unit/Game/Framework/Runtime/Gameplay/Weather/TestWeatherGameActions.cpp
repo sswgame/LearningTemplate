@@ -10,6 +10,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
+#include "Unit/Game/Framework/Runtime/Base/Trigger/TriggerComponentTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestWeatherGameActions )
 
@@ -36,7 +37,7 @@ SW_TEST_CASE( WeatherGameActionsTest, ForceActionSetsTheSessionWeather )
     SW_REQUIRE_TRUE( pState->initialize( settings ) == GameStateInitResult::Fresh );
     SW_REQUIRE_TRUE( pState->getWeather().getCurrent() == hashed_string( "Clear" ) );
 
-    pSwitch->setOnce( false );
+    TriggerComponentTestAccess::setOnce( *pSwitch, false );
     SW_REQUIRE_TRUE( pSwitch->setEnterActions( "weather.force(Storm, 7, true)" ) );
     {
         SceneNetLinkTestBinding client( manager, NetPeerRole::Client );

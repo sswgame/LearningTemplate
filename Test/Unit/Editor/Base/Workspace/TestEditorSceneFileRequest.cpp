@@ -8,6 +8,7 @@
 #include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Editor/Base/Workspace/EditorWorkspaceSubsystemTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestEditorSceneFileRequest )
 
@@ -115,7 +116,7 @@ SW_TEST_CASE( EditorWorkspaceResetTest, ForgetsViewStateAndRequests )
     const sw::editor::GizmoOperation freshGizmoOperation = workspace.getGizmoOperation();
     const bool                       bFreshLocalSpace    = workspace.isGizmoLocalSpace();
     workspace.setGizmoOperation( freshGizmoOperation == sw::editor::GizmoOperation::Scale ? sw::editor::GizmoOperation::Rotate : sw::editor::GizmoOperation::Scale );
-    workspace.setGizmoLocalSpace( bFreshLocalSpace == false );
+    sw::editor::EditorWorkspaceSubsystemTestAccess::setGizmoLocalSpace( workspace, bFreshLocalSpace == false );
     workspace.setObjectLocked( 7, true );
     sw::editor::CameraBookmark bookmark;
     bookmark._bValid = true;

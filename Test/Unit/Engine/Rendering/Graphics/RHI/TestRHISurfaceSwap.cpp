@@ -5,6 +5,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct RHITestAccess @brief `RHI` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RHITestAccess
+    {
+        static bool recreateSurfaceForSwap( IRenderSurface* pSurface, RHIBackend previousBackend, RHIBackend nextBackend ) { return RHI::recreateSurfaceForSwap( pSurface, previousBackend, nextBackend ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestRHISurfaceSwap )
 
 namespace
@@ -43,8 +52,8 @@ SW_TEST_CASE( RHISurfaceSwapTest, FailedRecreateFailsTheSwapThatNeedsIt )
 {
     CountingSurface surface( false );
 #if defined( SW_PLATFORM_WINDOWS )
-    SW_EXPECT_FALSE( sw::RHI::recreateSurfaceForSwap( &surface, sw::RHIBackend::DirectX12, sw::RHIBackend::OpenGL ) );
-    SW_EXPECT_FALSE( sw::RHI::recreateSurfaceForSwap( &surface, sw::RHIBackend::OpenGL, sw::RHIBackend::Vulkan ) );
+    SW_EXPECT_FALSE( sw::RHITestAccess::recreateSurfaceForSwap( &surface, sw::RHIBackend::DirectX12, sw::RHIBackend::OpenGL ) );
+    SW_EXPECT_FALSE( sw::RHITestAccess::recreateSurfaceForSwap( &surface, sw::RHIBackend::OpenGL, sw::RHIBackend::Vulkan ) );
     SW_EXPECT_EQUAL( 2u, surface._recreateCount );
 #elif defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID ) || defined( SW_PLATFORM_WEB )
     SW_EXPECT_TRUE( sw::RHI::recreateSurfaceForSwap( &surface, sw::RHIBackend::Vulkan, sw::RHIBackend::OpenGL ) );
@@ -60,9 +69,9 @@ SW_TEST_CASE( RHISurfaceSwapTest, FailedRecreateFailsTheSwapThatNeedsIt )
 SW_TEST_CASE( RHISurfaceSwapTest, SwapWithoutWindowRequirementLeavesTheSurface )
 {
     CountingSurface surface( false );
-    SW_EXPECT_TRUE( sw::RHI::recreateSurfaceForSwap( &surface, sw::RHIBackend::DirectX12, sw::RHIBackend::DirectX11 ) );
-    SW_EXPECT_TRUE( sw::RHI::recreateSurfaceForSwap( &surface, sw::RHIBackend::Vulkan, sw::RHIBackend::DirectX12 ) );
-    SW_EXPECT_TRUE( sw::RHI::recreateSurfaceForSwap( nullptr, sw::RHIBackend::DirectX12, sw::RHIBackend::OpenGL ) );
+    SW_EXPECT_TRUE( sw::RHITestAccess::recreateSurfaceForSwap( &surface, sw::RHIBackend::DirectX12, sw::RHIBackend::DirectX11 ) );
+    SW_EXPECT_TRUE( sw::RHITestAccess::recreateSurfaceForSwap( &surface, sw::RHIBackend::Vulkan, sw::RHIBackend::DirectX12 ) );
+    SW_EXPECT_TRUE( sw::RHITestAccess::recreateSurfaceForSwap( nullptr, sw::RHIBackend::DirectX12, sw::RHIBackend::OpenGL ) );
     SW_EXPECT_EQUAL( 0u, surface._recreateCount );
 }
 

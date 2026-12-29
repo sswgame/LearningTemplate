@@ -7,6 +7,7 @@
 #include "Dev/Tools/Module/ModuleCatalogLoader.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/System/Module/ModuleCatalogTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestModuleCatalogLoader )
 
@@ -21,7 +22,7 @@ SW_TEST_CASE( ModuleCatalogLoaderTest, LoadsTheTableBesideTheExecutable )
     ModuleCatalog    catalog;
     ModuleResolution resolution;
     SW_REQUIRE_TRUE( ModuleCatalogLoader::loadAndResolve( static_cast<uint8>( ModuleTarget::Client ), catalog, resolution ) );
-    SW_EXPECT_TRUE( catalog.getManifestCount() > 0 );
+    SW_EXPECT_TRUE( ModuleCatalogTestAccess::getManifestCount( catalog ) > 0 );
     SW_EXPECT_FALSE( resolution._listLoadOrder.empty() );
     for ( const string& name : resolution._listLoadOrder )
     {

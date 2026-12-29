@@ -25,6 +25,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestStateSamples.h"
 #include "Framework/TestTags.h"
+#include "Unit/Engine/World/Object/Component/SceneComponentTestAccess.h"
 #include "Unit/Engine/World/Object/Component/StateHashTestComponent.h"
 #include "Unit/Engine/World/Object/GameObject/SceneIterationTestAccess.h"
 
@@ -358,7 +359,7 @@ SW_TEST_CASE( SceneStateHashTest, WorldTransformRewriteKeepsExactScale )
         pChild->setLocalScale( childScale );
         const uint64 before = GameObjectHash::compute( SceneIterationTestAccess::getKey(), manager );
 
-        SW_EXPECT_TRUE( isSameBits( pChild->getWorldScale(), exactWorld ) );
+        SW_EXPECT_TRUE( isSameBits( SceneComponentTestAccess::getWorldScale( *pChild ), exactWorld ) );
         float3     position{};
         quaternion rotation{};
         float3     scale{};

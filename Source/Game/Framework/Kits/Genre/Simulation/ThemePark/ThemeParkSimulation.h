@@ -434,8 +434,6 @@ namespace sw
         void setRideOpen( int32 rideIndex, bool bOpen );
         void setRidePrice( int32 rideIndex, int32 price );
         void setEntryFee( int32 entryFee ) { _settings._entryFee = entryFee < 0 ? 0 : entryFee; }
-        /** @brief 손님 하나를 정문에 바로 들입니다(테스트와 이벤트용). 입장료를 받으며, 정원이 찼으면 false 를 반환합니다. */
-        [[nodiscard]] bool admitGuest( int32 cash, float32 minIntensity, float32 maxIntensity, float32 nauseaTolerance );
 
         /** @brief 직원을 정문에 고용합니다. 급여는 분당 나갑니다. 상한(`_maxStaff`)이면 false 입니다. */
         [[nodiscard]] bool hireStaff( ParkStaffRole role );
@@ -483,6 +481,8 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
+        friend struct ThemeParkSimulationTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         void stepFixed( StepSeconds step );
         void spawnGuests( float32 deltaTime );
         void updateGuests( float32 deltaTime );
@@ -522,6 +522,8 @@ namespace sw
         void               crashRide( ParkRide& inoutRide );
         /** @brief 줄 선 손님을 줄에서 내보내 다른 것을 고르게 합니다. */
         void scatterQueue( ParkRide& inoutRide );
+        /** @brief 손님 하나를 정문에 바로 들입니다(테스트와 이벤트용). 입장료를 받으며, 정원이 찼으면 false 를 반환합니다. */
+        [[nodiscard]] bool admitGuest( int32 cash, float32 minIntensity, float32 maxIntensity, float32 nauseaTolerance );
 
     private:
         PROPERTY( CustomSave )

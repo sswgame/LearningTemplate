@@ -75,13 +75,6 @@ namespace sw
     {
     }
 
-    expected<void, ValidationContext> AppearanceDatabase::reloadFromFolder( string_view folder, const ItemCatalog& itemCatalog )
-    {
-        AppearanceDatabase fresh;
-        const bool         bRead = fresh.readFolder( folder );
-        return applyReloaded( fresh, bRead, itemCatalog );
-    }
-
     expected<void, ValidationContext> AppearanceDatabase::applyReloaded( AppearanceDatabase& fresh, bool bRead, const ItemCatalog& itemCatalog )
     {
         // 깨진 파일이 돌고 있는 외형을 지우지 않도록 임시로 읽어 검사하고, 통과한 바로 그 데이터를 옮겨 받는다(다시 읽으면 그 사이 파일이 또 바뀔 수 있다).

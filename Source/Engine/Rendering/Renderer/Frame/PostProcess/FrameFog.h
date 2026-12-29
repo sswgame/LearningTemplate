@@ -69,8 +69,6 @@ namespace sw
          * @param config         품질 값(`EngineConfig::_render._volumetricFog`)
          */
         void prepareVolumetricFog( bool bHasDevice, bool bPipelineReady, const VolumetricFogSettings& config );
-        /** @brief 이번 프레임에 froxel 패스가 돌 이유가 있으면 true 입니다(안개가 있고 볼륨을 켰고 물속이 아니다). 패스 고르기(`ViewPassSceneState::_bVolumetricFog`)가 읽는다. */
-        bool needsVolume() const { return _bHasFrameFog == SW_TRUE && _frameFog._bVolumetric == SW_TRUE; }
         /** @brief 이번 프레임에 안개(`FogComponent` · 물속)가 있으면 true 입니다. 기록 전에 정하고 패스는 읽기만 합니다. */
         bool hasFrameFog() const { return _bHasFrameFog == SW_TRUE; }
         /** @brief 이번 프레임의 안개 상수입니다. `hasFrameFog` 가 false 면 값이 비어 있습니다. */
@@ -100,6 +98,12 @@ namespace sw
         static FogVolumeState getLastMainVolumeState();
         /** @brief 주 렌더러가 프레임을 그린 뒤 그 상태를 올립니다(렌더 스레드 하나가 쓴다 — 미리보기 렌더러는 올리지 않는다). */
         static void publishMainVolumeState( FogVolumeState state );
+
+    private:
+        friend struct FrameFogTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 이번 프레임에 froxel 패스가 돌 이유가 있으면 true 입니다(안개가 있고 볼륨을 켰고 물속이 아니다). 패스 고르기(`ViewPassSceneState::_bVolumetricFog`)가 읽는다. */
+        bool needsVolume() const { return _bHasFrameFog == SW_TRUE && _frameFog._bVolumetric == SW_TRUE; }
 
     private:
         FrameFogState  _frameFog{};

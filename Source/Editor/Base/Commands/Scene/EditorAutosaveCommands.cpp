@@ -369,16 +369,16 @@ namespace sw::editor
             }
 
             /** @brief 게임 단계 — 활성 씬 사본 쓰기 · 복원 마무리는 씬을 읽고 바꾸므로 게임 스레드가 한다. */
-            static void runGameStep( const EditorPlaySessionWriteKey& /*key*/ ) { EditorAutosaveCommands::update(); }
+            static void runGameStep( const EditorPlaySessionWriteKey& /*key*/ ) { EditorAutosaveCommandsInternal::update(); }
 
             static DevCommandResult runNow( const vector<string>& /*listArgument*/ )
             {
-                return DevCommandReply::ok( EditorAutosaveCommands::writeSnapshotNow() ? "autosave copy written" : "no autosave copy (no saved scene, playing or nothing to write)" );
+                return DevCommandReply::ok( EditorAutosaveCommandsInternal::writeSnapshotNow() ? "autosave copy written" : "no autosave copy (no saved scene, playing or nothing to write)" );
             }
 
             static DevCommandResult runRescan( const vector<string>& /*listArgument*/ )
             {
-                return DevCommandReply::okFormat( "%# recoverable scene copy(ies)", EditorAutosaveCommands::refreshRecoverable() );
+                return DevCommandReply::okFormat( "%# recoverable scene copy(ies)", EditorAutosaveCommandsInternal::refreshRecoverable() );
             }
 
             /** @brief 자동 저장 상태의 칸 @p TField 를 수로 씁니다(목록 칸은 항목 수). 서브시스템이 없는 실행에서는 값이 없습니다(감시 값 `Editor.Autosave*`). */
@@ -394,6 +394,56 @@ namespace sw::editor
                 else
                     outValue = static_cast<float64>( value.size() );
                 return true;
+            }
+
+            /** @brief 게임 단계가 프레임마다 부릅니다 — 첫 프레임에 세션을 열고(잠금 · 복구 후보), 복원이 끝난 씬의 소스를 돌리고, 요청된 복원을 열고, 주기가 되면 사본을 쓴다. */
+            static void update()
+            {
+                EditorAutosaveState& state = EditorAutosaveCommandsInternal::getState();
+                if ( state._bSessionBegun == false )
+                    EditorAutosaveCommandsInternal::beginSession();
+                EditorAutosaveCommandsInternal::finishPendingRestore();
+                EditorAutosaveCommandsInternal::runRequestedRestore();
+
+                const EditorAutosavePreferences& preferences  = EditorSubsystem::getInEditorScope<EditorPreferencesFile>().get<EditorAutosavePreferences>();
+                const EditorWorkspaceSubsystem&  workspace    = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
+                const bool                       bChanged     = workspace.isSceneUnsaved() && workspace.getSceneEditSerial() != state._snapshotEditSerial;
+                const bool                       bDue         = state._sinceSnapshot.getElapsed() >= preferences._interval;
+                const bool                       bSnapshotDue = bChanged && bDue;
+                if ( preferences._bEnabled && bSnapshotDue )
+                    (void)EditorAutosaveCommandsInternal::writeSnapshot(); // 쓰지 못한 이유는 경고로 남는다(새 씬 · Play 중은 조용히 건너뛴다)
+            }
+
+            /** @brief 지금 씬의 사본을 바로 씁니다(주기 무시 — 개발 명령 `autosave.now`). 썼으면 true 입니다. */
+            static bool writeSnapshotNow()
+            {
+                if ( EditorAutosaveCommandsInternal::getState()._bSessionBegun == false )
+                    EditorAutosaveCommandsInternal::beginSession();
+                return EditorAutosaveCommandsInternal::writeSnapshot();
+            }
+
+            /** @brief 지금 사본 폴더를 복구 후보로 다시 읽습니다(개발 명령 `autosave.rescan` — 비정상 종료 시나리오). 후보 수입니다. */
+            static uint32 refreshRecoverable()
+            {
+                // 모든 세션 폴더(이 세션 것 포함)를 비정상 종료가 남긴 것처럼 읽는다 — 개발 명령 `autosave.rescan` 의 시나리오용
+                vector<AbsolutePath> listSessionFolder;
+                (void)FileUtil::collectFolders( EditorAutosaveCommandsInternal::getFolder(), listSessionFolder, ScanDepth::TopOnly ); // 폴더가 없으면 후보도 없다
+                EditorAutosaveState& state = EditorAutosaveCommandsInternal::getState();
+                EditorAutosaveCommandsInternal::scanRecoverableScenes( listSessionFolder, state._listRecoverable );
+                EditorAutosaveCommandsInternal::scanRecoverableDocuments( listSessionFolder, state._listRecoverableDocument );
+                return static_cast<uint32>( state._listRecoverable.size() + state._listRecoverableDocument.size() );
+            }
+
+            /** @brief 사본 옆 메타 글(`key=value` 줄들)에서 @p key 의 값을 찾습니다. 없으면 빈 글입니다. 씬 사본 · 문서 사본 · 세션 주인 기록이 같은 모양이다. */
+            static string findMetaValue( string_view metaText, string_view key )
+            {
+                for ( const string_view line : StringUtil::split( metaText, "\n" ) )
+                {
+                    const bool bKeyLine = line.size() > key.size() && line.substr( 0, key.size() ) == key && line[key.size()] == '=';
+                    if ( bKeyLine )
+                        return string( line.substr( key.size() + 1 ) );
+                }
+                return string();
             }
         };
     } // namespace
@@ -427,23 +477,6 @@ namespace sw::editor
         *_pState = EditorAutosaveState{};
     }
 
-    void EditorAutosaveCommands::update()
-    {
-        EditorAutosaveState& state = EditorAutosaveCommandsInternal::getState();
-        if ( state._bSessionBegun == false )
-            EditorAutosaveCommandsInternal::beginSession();
-        EditorAutosaveCommandsInternal::finishPendingRestore();
-        EditorAutosaveCommandsInternal::runRequestedRestore();
-
-        const EditorAutosavePreferences& preferences  = EditorSubsystem::getInEditorScope<EditorPreferencesFile>().get<EditorAutosavePreferences>();
-        const EditorWorkspaceSubsystem&  workspace    = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
-        const bool                       bChanged     = workspace.isSceneUnsaved() && workspace.getSceneEditSerial() != state._snapshotEditSerial;
-        const bool                       bDue         = state._sinceSnapshot.getElapsed() >= preferences._interval;
-        const bool                       bSnapshotDue = bChanged && bDue;
-        if ( preferences._bEnabled && bSnapshotDue )
-            (void)EditorAutosaveCommandsInternal::writeSnapshot(); // 쓰지 못한 이유는 경고로 남는다(새 씬 · Play 중은 조용히 건너뛴다)
-    }
-
     void EditorAutosaveCommands::endSession( const EditorAutosaveSessionEnd reason )
     {
         // `EditorAutosaveSubsystem` 은 이미 내려갔다(에디터 범위가 먼저 내려간다) — 상태를 읽지 않고 주인 기록의 파일 세션 id 로 자기 폴더를 찾는다.
@@ -456,13 +489,6 @@ namespace sw::editor
         const string_view domain      = EditorAutosaveCommandsInternal::getDomain();
         if ( pAssetPaths != nullptr && pAssetPaths->isMountedDiskDomainID( AssetPaths::makeAssetID( domain, "session" ) ) )
             (void)pAssetPaths->unmountDiskDomain( domain );
-    }
-
-    bool EditorAutosaveCommands::writeSnapshotNow()
-    {
-        if ( EditorAutosaveCommandsInternal::getState()._bSessionBegun == false )
-            EditorAutosaveCommandsInternal::beginSession();
-        return EditorAutosaveCommandsInternal::writeSnapshot();
     }
 
     void EditorAutosaveCommands::onSceneSaved( string_view sourceID )
@@ -502,17 +528,6 @@ namespace sw::editor
     const vector<EditorAutosaveEntry>& EditorAutosaveCommands::getRecoverable()
     {
         return EditorAutosaveCommandsInternal::getState()._listRecoverable;
-    }
-
-    uint32 EditorAutosaveCommands::refreshRecoverable()
-    {
-        // 모든 세션 폴더(이 세션 것 포함)를 비정상 종료가 남긴 것처럼 읽는다 — 개발 명령 `autosave.rescan` 의 시나리오용
-        vector<AbsolutePath> listSessionFolder;
-        (void)FileUtil::collectFolders( EditorAutosaveCommandsInternal::getFolder(), listSessionFolder, ScanDepth::TopOnly ); // 폴더가 없으면 후보도 없다
-        EditorAutosaveState& state = EditorAutosaveCommandsInternal::getState();
-        EditorAutosaveCommandsInternal::scanRecoverableScenes( listSessionFolder, state._listRecoverable );
-        EditorAutosaveCommandsInternal::scanRecoverableDocuments( listSessionFolder, state._listRecoverableDocument );
-        return static_cast<uint32>( state._listRecoverable.size() + state._listRecoverableDocument.size() );
     }
 
     AbsolutePath EditorAutosaveCommands::getSessionFolder()
@@ -693,7 +708,7 @@ namespace sw::editor
         string ownerText;
         if ( FileUtil::readOptionalTextFile( sessionFolder.join( kOwnerFileName ), ownerText ) != ReadResult::Read )
             return false; // 주인 기록이 없으면 세션 폴더가 아니다(못 읽은 것은 읽기가 알렸다)
-        outSessionID = EditorAutosaveCommands::findMetaValue( ownerText, "session" );
+        outSessionID = EditorAutosaveCommandsInternal::findMetaValue( ownerText, "session" );
         return outSessionID.empty() == false;
     }
 
@@ -801,17 +816,6 @@ namespace sw::editor
         return ModelImportUtil::makeFileStem( AssetIndex::makeIndexedReferenceText( sourceID ) );
     }
 
-    string EditorAutosaveCommands::findMetaValue( string_view metaText, string_view key )
-    {
-        for ( const string_view line : StringUtil::split( metaText, "\n" ) )
-        {
-            const bool bKeyLine = line.size() > key.size() && line.substr( 0, key.size() ) == key && line[key.size()] == '=';
-            if ( bKeyLine )
-                return string( line.substr( key.size() + 1 ) );
-        }
-        return string();
-    }
-
     string EditorAutosaveMeta::makeText() const
     {
         StringBuilder<constant::buffer::kMax512> builder; // 경로 · 참조 글이 들어 잘리면 안 된다. 넘치면 힙으로 늘린다
@@ -822,11 +826,11 @@ namespace sw::editor
     EditorAutosaveMeta EditorAutosaveMeta::read( string_view metaText )
     {
         EditorAutosaveMeta meta;
-        meta._sourceReference = EditorAutosaveCommands::findMetaValue( metaText, "source" );
-        meta._panelID         = EditorAutosaveCommands::findMetaValue( metaText, "panel" );
-        meta._projectRoot     = EditorAutosaveCommands::findMetaValue( metaText, "project" );
-        (void)StringUtil::parseUint64( EditorAutosaveCommands::findMetaValue( metaText, "sourceHash" ), meta._sourceContentHash ); // 없으면 0 — 새 문서 · 새 씬으로 본다
-        (void)StringUtil::parseInt64( EditorAutosaveCommands::findMetaValue( metaText, "saved" ), meta._savedTicks );              // 없으면 0 — 창이 "-" 로 보인다
+        meta._sourceReference = EditorAutosaveCommandsInternal::findMetaValue( metaText, "source" );
+        meta._panelID         = EditorAutosaveCommandsInternal::findMetaValue( metaText, "panel" );
+        meta._projectRoot     = EditorAutosaveCommandsInternal::findMetaValue( metaText, "project" );
+        (void)StringUtil::parseUint64( EditorAutosaveCommandsInternal::findMetaValue( metaText, "sourceHash" ), meta._sourceContentHash ); // 없으면 0 — 새 문서 · 새 씬으로 본다
+        (void)StringUtil::parseInt64( EditorAutosaveCommandsInternal::findMetaValue( metaText, "saved" ), meta._savedTicks );              // 없으면 0 — 창이 "-" 로 보인다
         return meta;
     }
 

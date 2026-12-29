@@ -17,14 +17,6 @@ namespace sw
 
     ImageWidget::~ImageWidget() = default;
 
-    void ImageWidget::setImage( shared_ptr<const Texture2D> image )
-    {
-        if ( _image == image )
-            return;
-        _image = std::move( image );
-        invalidate( WidgetDirty::Layout | WidgetDirty::Paint );
-    }
-
     void ImageWidget::setImagePath( string_view imagePath )
     {
         if ( _imagePath == imagePath )
@@ -45,14 +37,6 @@ namespace sw
             return;
         _imageSize = imageSize;
         invalidate( WidgetDirty::Layout );
-    }
-
-    void ImageWidget::setMirrorInRTL( bool bMirror )
-    {
-        if ( _bMirrorInRTL == bMirror )
-            return;
-        _bMirrorInRTL = bMirror;
-        invalidate( WidgetDirty::Paint );
     }
 
     float2 ImageWidget::computeDesiredSize( const UILayoutContext& /*context*/, const float2& /*availableSize*/ ) const

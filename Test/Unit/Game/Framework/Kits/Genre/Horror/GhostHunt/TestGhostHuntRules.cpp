@@ -3,6 +3,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/VectorMath.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -21,7 +22,17 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Engine/Data/Serialization/Serializer/StateIOTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+
+namespace sw
+{
+    /** @struct GhostEncounterTestAccess @brief `GhostEncounter` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GhostEncounterTestAccess
+    {
+        static bool isInCone( const GhostEncounter& self, const float3& eye, const float3& forward, const float3& position, bool bStrobe ) { return self.isInCone( eye, forward, position, bStrobe ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestGhostHuntRules )
 
@@ -97,7 +108,7 @@ namespace
             outArchive << _nextID;
             outArchive << _stage;
             const DeterministicRandom32 random;
-            StateIO::writeRandom( outArchive, random );
+            StateIOTestAccess::writeRandom( outArchive, random );
             const uint32 count = _bTwice == SW_TRUE ? 2u : 1u;
             outArchive << count;
             for ( uint32 index = 0; index < count; ++index )
@@ -106,7 +117,7 @@ namespace
                 outArchive << float3{};
                 outArchive << _flee;
                 outArchive << _hp;
-                StateIO::writeCountdown( outArchive, Countdown( Duration::fromSeconds( 1 ) ) );
+                StateIOTestAccess::writeCountdown( outArchive, Countdown( Duration::fromSeconds( 1 ) ) );
                 outArchive << _id;
                 outArchive << _state;
             }
@@ -133,7 +144,7 @@ namespace
             StateIO::writeName( outArchive, _room );
             StateIO::writeName( outArchive, _furniture );
             outArchive << _hp;
-            StateIO::writeCountdown( outArchive, Countdown{} );
+            StateIOTestAccess::writeCountdown( outArchive, Countdown{} );
             outArchive << _state;
         }
     };
@@ -248,7 +259,7 @@ namespace
             StateIO::writeName( written, currentRoom );
             written << static_cast<uint32>( 5 ); // 씨앗
             const DeterministicRandom32 random;
-            StateIO::writeRandom( written, random );
+            StateIOTestAccess::writeRandom( written, random );
             written << booCount;
             boo.write( written );
             for ( uint32 index = 1; index < booCount; ++index )
@@ -497,13 +508,13 @@ SW_TEST_CASE_F( GhostHuntTest, ConeChecksRangeAndAngle )
 {
     const float3 eye{};
     const float3 forward{ 0.0f, 0.0f, 1.0f };
-    SW_EXPECT_TRUE( _encounter->isInCone( eye, forward, float3{ 0.0f, 0.0f, 5.0f }, false ) );
-    SW_EXPECT_TRUE( _encounter->isInCone( eye, forward, float3{ 0.0f, 3.0f, 5.0f }, false ) );
-    SW_EXPECT_FALSE( _encounter->isInCone( eye, forward, float3{ 0.0f, 0.0f, 9.0f }, false ) );
-    SW_EXPECT_TRUE( _encounter->isInCone( eye, forward, float3{ 0.0f, 0.0f, 9.0f }, true ) );
-    SW_EXPECT_FALSE( _encounter->isInCone( eye, forward, float3{ 3.0f, 0.0f, 5.0f }, false ) );
-    SW_EXPECT_TRUE( _encounter->isInCone( eye, forward, float3{ 3.0f, 0.0f, 5.0f }, true ) );
-    SW_EXPECT_FALSE( _encounter->isInCone( eye, forward, float3{ 0.0f, 0.0f, -5.0f }, true ) );
+    SW_EXPECT_TRUE( GhostEncounterTestAccess::isInCone( *_encounter, eye, forward, float3{ 0.0f, 0.0f, 5.0f }, false ) );
+    SW_EXPECT_TRUE( GhostEncounterTestAccess::isInCone( *_encounter, eye, forward, float3{ 0.0f, 3.0f, 5.0f }, false ) );
+    SW_EXPECT_FALSE( GhostEncounterTestAccess::isInCone( *_encounter, eye, forward, float3{ 0.0f, 0.0f, 9.0f }, false ) );
+    SW_EXPECT_TRUE( GhostEncounterTestAccess::isInCone( *_encounter, eye, forward, float3{ 0.0f, 0.0f, 9.0f }, true ) );
+    SW_EXPECT_FALSE( GhostEncounterTestAccess::isInCone( *_encounter, eye, forward, float3{ 3.0f, 0.0f, 5.0f }, false ) );
+    SW_EXPECT_TRUE( GhostEncounterTestAccess::isInCone( *_encounter, eye, forward, float3{ 3.0f, 0.0f, 5.0f }, true ) );
+    SW_EXPECT_FALSE( GhostEncounterTestAccess::isInCone( *_encounter, eye, forward, float3{ 0.0f, 0.0f, -5.0f }, true ) );
 }
 
 /**

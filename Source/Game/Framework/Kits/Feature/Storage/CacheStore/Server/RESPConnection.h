@@ -87,16 +87,16 @@ namespace sw
         void takeReplyRecords( vector<RESPReplyRecord>& outListRecord );
         void takePushValues( vector<RESPValue>& outListValue );
 
-        NetConnectionState     getState() const { return _state; }
-        StreamConnectionHandle getHandle() const { return _peer != nullptr ? _peer->getHandle() : StreamConnectionHandle{}; }
-        int32                  getAwaitingCount() const { return static_cast<int32>( _listAwaitTag.size() ); }
+        NetConnectionState getState() const { return _state; }
+        int32              getAwaitingCount() const { return static_cast<int32>( _listAwaitTag.size() ); }
 
     private:
         /** @brief 파서에서 값을 꺼내 태그와 짝짓습니다. 프레임이 깨졌거나 태그 없는 답이면 false 를 반환합니다. */
         bool pollParsedValues();
         void failAwaitingTags();
         /** @brief 다음 연결까지 물러섭니다. 닫히는 길이 모두 부릅니다. */
-        void holdReconnect();
+        void                   holdReconnect();
+        StreamConnectionHandle getHandle() const { return _peer != nullptr ? _peer->getHandle() : StreamConnectionHandle{}; }
 
     private:
         ClockReference               _clock;

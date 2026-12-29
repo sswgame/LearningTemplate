@@ -40,7 +40,6 @@ namespace sw
         void onTick( TickContext& context ) override;
         /** @brief 몸의 켜짐은 상태에 싣지 않는다 — 되돌린 상태에서 다시 세웁니다. */
         void onStateApplied( bool bRestored ) override;
-        void stepOnce();
         FUNCTION( Watch = "Gimmick.BarrelExploded", Tooltip = "Whether the target's explosive barrel has gone off" )
         bool    hasExploded() const { return _bExploded; }
         float32 getDamageTaken() const { return _damageTaken; }
@@ -57,9 +56,12 @@ namespace sw
         void restore();
 
     private:
+        friend struct ExplosiveBarrelComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         void explode( GameObject& owner );
         /** @brief 터진 자리(`_blastCenter`)에서 반경 안 다른 오브젝트에 거리 감쇠 피해 · 파괴 오브젝트에 폭발 피해를 줍니다(게임 스레드, 틱 밖). */
         void applyRadialDamage( GameObjectManager& manager ) const;
+        void stepOnce();
 
     private:
         PROPERTY( Category = "Barrel", DisplayName = "Health", Min = 0.0 )

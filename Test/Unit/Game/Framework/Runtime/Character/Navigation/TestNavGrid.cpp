@@ -4,6 +4,7 @@
 #include "Game/Framework/Runtime/Character/Navigation/NavGrid.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Character/Navigation/NavGridTestAccess.h"
 
 #include <limits>
 
@@ -39,11 +40,11 @@ SW_TEST_CASE( NavGridTest, SettingZeroCostTwiceKeepsRevision )
 {
     sw::NavGrid grid;
     SW_REQUIRE_TRUE( grid.initialize( 4, 3, 1.0f, sw::float3{ 0.0f, 0.0f, 0.0f } ) );
-    grid.setCost( 1, 1, 0 );
+    sw::NavGridTestAccess::setCost( grid, 1, 1, 0 );
     SW_EXPECT_EQUAL( 1, static_cast<int32>( grid.getCost( 1, 1 ) ) );
     const uint32 revision = grid.getRevision();
-    grid.setCost( 1, 1, 0 );
-    grid.setCost( 1, 1, 1 );
+    sw::NavGridTestAccess::setCost( grid, 1, 1, 0 );
+    sw::NavGridTestAccess::setCost( grid, 1, 1, 1 );
     SW_EXPECT_EQUAL( revision, grid.getRevision() );
 }
 

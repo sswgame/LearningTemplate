@@ -820,11 +820,6 @@ namespace sw
         return collectFoldersInto( folder, outListFolder, depth );
     }
 
-    bool FileUtil::collectFolders( const DiskPath& folder, vector<DiskPath>& outListFolder, const ScanDepth depth )
-    {
-        return collectFoldersInto( folder, outListFolder, depth );
-    }
-
     bool FileUtil::tryMakeRelativePath( const DiskPath& rootDir, const DiskPath& path, string& outResult )
     {
         if ( rootDir.empty() || path.empty() )
@@ -1296,11 +1291,6 @@ namespace sw
         }
         _size += size;
         return {};
-    }
-
-    bool AtomicFileWriter::markSparse()
-    {
-        return _pFile != nullptr && PlatformFileUtil::markSparse( _pFile );
     }
 
     expected<void> AtomicFileWriter::appendZeros( uint64 size )

@@ -54,8 +54,6 @@ namespace sw
          * @param gainDb Peaking 과 셸빙에서만 씁니다.
          */
         static AudioBiquadCoefficients make( AudioBiquadType type, float32 frequencyHz, float32 q, float32 gainDb, float32 sampleRate );
-        /** @brief @p frequencyHz 에서의 크기 응답(선형) |H(e^jω)| 을 반환합니다. 테스트가 처리 결과와 비교합니다. */
-        float32 computeMagnitude( float32 frequencyHz, float32 sampleRate ) const;
     };
 
     /**

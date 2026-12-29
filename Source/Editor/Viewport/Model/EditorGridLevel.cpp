@@ -6,6 +6,13 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        /** @brief 이번 간격의 월드 인덱스 @p worldIndex 인 선이 굵은 선이면 true 입니다. 좌표는 인덱스에 간격을 곱한 값이며, 카메라와 무관합니다. */
+        bool isMajorLine( int64 worldIndex )
+        { return worldIndex % EditorGridLevel::kMajorEvery == 0; }
+    } // namespace
+
     EditorGridLevel EditorGridLevel::selectLevel( float32 viewHeight )
     {
         const float32 height     = MathUtil::max( MathUtil::abs( viewHeight ), kLevelReferenceHeight );

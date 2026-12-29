@@ -51,12 +51,9 @@ namespace sw
     class SW_KIT_BASE_API PlatformTileMap
     {
     public:
-        /** @brief 타일 크기가 0 이하 · 유한하지 않거나, 칸 수가 음수 · 셀 수가 int32 를 넘거나, 원점이 유한하지 않으면 오류를 남기고 false 입니다(조용히 맞추지 않습니다). */
-        [[nodiscard]] bool initialize( int32 width, int32 height, float32 tileSize, const float2& origin );
-        void               setTile( int32 x, int32 y, PlatformTile tile );
+        void setTile( int32 x, int32 y, PlatformTile tile );
         /** @brief 칸 여럿을 한 번에 칠합니다. 바뀐 칸이 있으면 토큰을 한 번만 새로 받는다(칸마다 `setTile` 이면 칸 수만큼 할당). */
         void setTiles( const vector<int2>& listCell, PlatformTile tile );
-        void fillTiles( int32 minX, int32 minY, int32 maxX, int32 maxY, PlatformTile tile );
         /** @brief 글자로 칠합니다. 줄마다 한 행(첫 줄이 맨 위)이고, '#' 는 벽, '-' 는 한쪽 발판, 'H' 는 사다리, '^' 는 위험, '/' · '\' 는 오르막 · 내리막 경사, 나머지는 빈 타일입니다. */
         [[nodiscard]] bool loadFromDetachedText( string_view text, float32 tileSize, const float2& origin );
 
@@ -80,8 +77,12 @@ namespace sw
         const IdentityToken& getRevision() const { return _revision; }
 
     private:
+        friend struct PlatformTileMapTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 칸만 쓰고 토큰은 건드리지 않습니다. 칸이 바뀌었으면 true 입니다. */
         bool writeTile( int32 x, int32 y, PlatformTile tile );
+        /** @brief 타일 크기가 0 이하 · 유한하지 않거나, 칸 수가 음수 · 셀 수가 int32 를 넘거나, 원점이 유한하지 않으면 오류를 남기고 false 입니다(조용히 맞추지 않습니다). */
+        [[nodiscard]] bool initialize( int32 width, int32 height, float32 tileSize, const float2& origin );
 
     private:
         vector<PlatformTile> _listTile{};
@@ -160,6 +161,7 @@ namespace sw
          */
         InertiaSettings _slopeInertia{ makeNoSlopePull() };
 
+    private:
         /** @brief 경사가 당기지 않는 관성 수치입니다(나머지 칸은 `InertiaSettings` 기본). */
         static InertiaSettings makeNoSlopePull()
         {
@@ -209,20 +211,14 @@ namespace sw
         void changeTuning( const PlatformerSettings& settings );
         void setPosition( const float2& position );
         void setVelocity( const float2& velocity ) { _velocity = velocity; }
-        /** @brief 넉백이나 튕기기입니다. 속도를 더하고 대시를 끊습니다. */
-        void addImpulse( const float2& impulse );
         void update( const PlatformTileMap& map, const PlatformerInput& input, GameSeconds frameTime );
 
-        const float2& getPosition() const { return _position; }
-        const float2& getVelocity() const { return _velocity; }
-        bool          isGrounded() const { return _bGrounded != SW_FALSE; }
-        bool          isClimbing() const { return _bClimbing != SW_FALSE; }
-        /** @brief 벽 미끄러짐 중에 붙은 벽 쪽입니다. -1 은 왼쪽, 1 은 오른쪽, 0 은 없음입니다. */
-        int32                     getWallSide() const { return _wallSide; }
+        const float2&             getPosition() const { return _position; }
+        const float2&             getVelocity() const { return _velocity; }
+        bool                      isGrounded() const { return _bGrounded != SW_FALSE; }
         int32                     getFacing() const { return _facing; }
         bool                      hasEvent( PlatformerEvent event ) const { return EnumUtil::hasAnyFlag( _events, event ); }
         float32                   getGravity() const;
-        float32                   getJumpSpeed() const;
         const PlatformerSettings& getSettings() const { return _settings; }
 
         /**
@@ -250,7 +246,8 @@ namespace sw
         /** @brief 걷기와 공중 상태의 한 틱입니다. 좌우 가속, 벽 미끄러짐, 점프, 짧은 점프, 중력을 차례로 적용합니다. */
         void updateRunAndJump( const PlatformTileMap& map, const PlatformerInput& input, float32 moveX, bool bWasGrounded, float32 deltaTime );
         /** @brief 버퍼된 점프를 땅(코요테 포함), 벽, 공중 점프 순으로 시도합니다. @p bWallLeft 와 @p bWallRight 는 양옆 벽이 막혔는지입니다. */
-        void tryJump( bool bWallLeft, bool bWallRight );
+        void    tryJump( bool bWallLeft, bool bWallRight );
+        float32 getJumpSpeed() const;
 
     private:
         PROPERTY( NoSave )

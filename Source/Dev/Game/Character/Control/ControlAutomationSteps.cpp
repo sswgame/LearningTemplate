@@ -114,7 +114,7 @@ namespace sw
                 IntentTrackControllerComponent* pTrack = IntentPlayback::getOrCreateTrackController( *pPawn->getOwner().getMutableManager(), params._pawn );
                 if ( pTrack == nullptr )
                     return false;
-                pTrack->play( *pPawn, listIntent, true );
+                pTrack->play( *pPawn, vector<ControlIntent>( listIntent ), true );
                 return true;
             }
 

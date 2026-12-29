@@ -33,14 +33,6 @@ namespace sw
     {
     }
 
-    void FakePushProvider::scriptResult( string_view deviceToken, PushDeliveryStatus status, int32 count, Duration retryAfter )
-    {
-        Script& script         = _mapTokenToScript[string( deviceToken )];
-        script._status         = status;
-        script._remainingCount = count;
-        script._retryAfter     = retryAfter;
-    }
-
     void FakePushProvider::send( uint64 deliveryID, const string& deviceToken, const string& /*locale*/, const PushNotificationMessage& message, UnixMilliseconds /*now*/ )
     {
         _listSent.push_back( SentRecord{ message, deviceToken, {}, deliveryID } );

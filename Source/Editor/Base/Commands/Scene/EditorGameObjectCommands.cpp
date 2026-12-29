@@ -76,7 +76,7 @@ namespace sw::editor
             static void runDuplicate( const EditorCommandTarget& target, EditorTransaction& transaction )
             {
                 vector<GameObject*> listObject;
-                EditorGameObjectCommands::collectTargetObjects( target, listObject );
+                EditorGameObjectCommandsInternal::collectTargetObjects( target, listObject );
                 vector<GameObject*> listCreated;
                 EditorSceneCommands::duplicateObjects( transaction, editor::EditorSceneUtil::getActiveObjectManager(), listObject, listCreated ); // 되돌리기 한 단계
                 if ( listCreated.empty() == false )
@@ -86,7 +86,7 @@ namespace sw::editor
             static void runCopy( const EditorCommandTarget& target )
             {
                 vector<GameObject*> listObject;
-                EditorGameObjectCommands::collectTargetObjects( target, listObject );
+                EditorGameObjectCommandsInternal::collectTargetObjects( target, listObject );
                 (void)EditorSceneCommands::copyObjects( listObject ); // 복사한 수는 붙여 넣을 때 확인할 수 있다
             }
 
@@ -101,7 +101,7 @@ namespace sw::editor
             static void runUnparent( const EditorCommandTarget& target, EditorTransaction& transaction )
             {
                 vector<GameObject*> listObject;
-                EditorGameObjectCommands::collectTargetObjects( target, listObject );
+                EditorGameObjectCommandsInternal::collectTargetObjects( target, listObject );
                 for ( GameObject* pObject : listObject )
                 {
                     if ( pObject->getParent() != nullptr )
@@ -115,7 +115,7 @@ namespace sw::editor
                 if ( target._listSelectedID.empty() )
                     return editor::EditorSceneUtil::getActiveObjectManager() != nullptr && editor::EditorFocusUtil::getMainSceneSelection().hasParentedSelectedObject();
                 vector<GameObject*> listObject;
-                EditorGameObjectCommands::collectTargetObjects( target, listObject );
+                EditorGameObjectCommandsInternal::collectTargetObjects( target, listObject );
                 for ( const GameObject* pObject : listObject )
                 {
                     if ( pObject->getParent() != nullptr )
@@ -127,7 +127,7 @@ namespace sw::editor
             static void runDestroy( const EditorCommandTarget& target, EditorTransaction& transaction )
             {
                 vector<GameObject*> listObject;
-                EditorGameObjectCommands::collectTargetObjects( target, listObject );
+                EditorGameObjectCommandsInternal::collectTargetObjects( target, listObject );
                 (void)EditorSceneCommands::destroyObjects( transaction, editor::EditorSceneUtil::getActiveObjectManager(), listObject ); // 되돌리기 한 단계
                 editor::EditorFocusUtil::getMainSceneSelection().clearObjectSelection();
             }
@@ -305,22 +305,34 @@ namespace sw::editor
                 EditorSceneCommands::collectObjectsWithTag( *pManager, *tag, listObject );
                 return DevCommandReply::okFormat( "selected %#", EditorSceneCommands::selectObjects( listObject ) );
             }
+
+            /** @brief 대상의 선택 스냅숏(없으면 메인 선택)을 메인 씬 오브젝트로 @p outListObject 에 담습니다. 사라진 id 는 건너뜁니다. */
+            static void collectTargetObjects( const EditorCommandTarget& target, vector<GameObject*>& outListObject )
+            {
+                outListObject.clear();
+                GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
+                if ( pManager == nullptr )
+                    return;
+                if ( target._listSelectedID.empty() )
+                {
+                    editor::EditorFocusUtil::getMainSceneSelection().getSelectedObjects( outListObject );
+                    return;
+                }
+                editor::EditorSceneUtil::collectObjectsByID( *pManager, target._listSelectedID, outListObject );
+            }
+
+            /** @brief 대상 오브젝트가 하나 이상이면 true 입니다(복제 · 복사 · 지우기의 켜짐). */
+            static bool hasTargetObjects( const EditorCommandTarget& target )
+            {
+                // 켜짐 검사는 메뉴 · 단축키 표가 프레임마다 부른다. 대상이 지금 선택이면 목록을 만들지 않고 묻는다(`collectTargetObjects` 와 같은 판정).
+                if ( target._listSelectedID.empty() )
+                    return editor::EditorSceneUtil::getActiveObjectManager() != nullptr && editor::EditorFocusUtil::getMainSceneSelection().hasLiveSelectedObject();
+                vector<GameObject*> listObject;
+                collectTargetObjects( target, listObject );
+                return listObject.empty() == false;
+            }
         };
     } // namespace
-
-    void EditorGameObjectCommands::collectTargetObjects( const EditorCommandTarget& target, vector<GameObject*>& outListObject )
-    {
-        outListObject.clear();
-        GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
-        if ( pManager == nullptr )
-            return;
-        if ( target._listSelectedID.empty() )
-        {
-            editor::EditorFocusUtil::getMainSceneSelection().getSelectedObjects( outListObject );
-            return;
-        }
-        editor::EditorSceneUtil::collectObjectsByID( *pManager, target._listSelectedID, outListObject );
-    }
 
     GameObject* EditorGameObjectCommands::findTargetObject( const EditorCommandTarget& target )
     {
@@ -403,16 +415,6 @@ namespace sw::editor
         }
     }
 
-    bool EditorGameObjectCommands::hasTargetObjects( const EditorCommandTarget& target )
-    {
-        // 켜짐 검사는 메뉴 · 단축키 표가 프레임마다 부른다. 대상이 지금 선택이면 목록을 만들지 않고 묻는다(`collectTargetObjects` 와 같은 판정).
-        if ( target._listSelectedID.empty() )
-            return editor::EditorSceneUtil::getActiveObjectManager() != nullptr && editor::EditorFocusUtil::getMainSceneSelection().hasLiveSelectedObject();
-        vector<GameObject*> listObject;
-        collectTargetObjects( target, listObject );
-        return listObject.empty() == false;
-    }
-
     // 오브젝트 메뉴(계층 창의 행 · 빈 곳, 씬 뷰에서 오브젝트 위). 100 단위가 바뀌는 자리에 구분선이 들어간다.
     SW_EDITOR_COMMAND( ObjectCreate, EditorCommandIDs::kGameObjectCreate, &EditorGameObjectCommandsInternal::runCreate, nullptr, Scene, nullptr );
     SW_EDITOR_COMMAND( ObjectCreateChild, "scene.object.createChild", &EditorGameObjectCommandsInternal::runCreateChild, &EditorGameObjectCommandsInternal::hasSingleTargetObject, Scene, nullptr );
@@ -420,11 +422,11 @@ namespace sw::editor
     SW_EDITOR_COMMAND( ObjectCreateFolderInside, "scene.object.createFolderInside", &EditorGameObjectCommandsInternal::runCreateFolderInside, &EditorGameObjectCommandsInternal::hasSingleTargetObject, Scene, nullptr );
     SW_EDITOR_COMMAND( ObjectMoveUp, "scene.object.moveUp", &EditorGameObjectCommandsInternal::runMoveUp, &EditorGameObjectCommandsInternal::hasSingleTargetObject, Scene, nullptr );
     SW_EDITOR_COMMAND( ObjectMoveDown, "scene.object.moveDown", &EditorGameObjectCommandsInternal::runMoveDown, &EditorGameObjectCommandsInternal::hasSingleTargetObject, Scene, nullptr );
-    SW_EDITOR_COMMAND( ObjectDuplicate, "scene.duplicate", &EditorGameObjectCommandsInternal::runDuplicate, &EditorGameObjectCommands::hasTargetObjects, Scene, nullptr );
-    SW_EDITOR_COMMAND( ObjectCopy, "scene.copy", &EditorGameObjectCommandsInternal::runCopy, &EditorGameObjectCommands::hasTargetObjects, NoScene, nullptr );
+    SW_EDITOR_COMMAND( ObjectDuplicate, "scene.duplicate", &EditorGameObjectCommandsInternal::runDuplicate, &EditorGameObjectCommandsInternal::hasTargetObjects, Scene, nullptr );
+    SW_EDITOR_COMMAND( ObjectCopy, "scene.copy", &EditorGameObjectCommandsInternal::runCopy, &EditorGameObjectCommandsInternal::hasTargetObjects, NoScene, nullptr );
     SW_EDITOR_COMMAND( ObjectPaste, "scene.paste", &EditorGameObjectCommandsInternal::runPaste, &EditorGameObjectCommandsInternal::canPaste, Scene, nullptr );
     SW_EDITOR_COMMAND( ObjectUnparent, "scene.object.unparent", &EditorGameObjectCommandsInternal::runUnparent, &EditorGameObjectCommandsInternal::hasParentedTarget, Scene, nullptr );
-    SW_EDITOR_COMMAND( ObjectDestroy, "scene.delete", &EditorGameObjectCommandsInternal::runDestroy, &EditorGameObjectCommands::hasTargetObjects, Scene, nullptr );
+    SW_EDITOR_COMMAND( ObjectDestroy, "scene.delete", &EditorGameObjectCommandsInternal::runDestroy, &EditorGameObjectCommandsInternal::hasTargetObjects, Scene, nullptr );
 
     // 씬 뷰의 빈 곳 메뉴(R6 — 코어 항목은 확장이 없어도 열린다).
     SW_EDITOR_COMMAND( ViewportCreateHere, "scene.viewport.createHere", &EditorGameObjectCommandsInternal::runCreateHere, nullptr, Scene, nullptr );

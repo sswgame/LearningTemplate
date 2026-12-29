@@ -113,8 +113,6 @@ namespace sw
          */
         SceneFrameAccess getFrameAccess() const override;
 
-        /** @brief 플레이어 조종자가 읽을 입력을 바꿉니다. 테스트와 서버가 씁니다. nullptr 이면 게임 서비스의 입력 관리자를 씁니다. */
-        void setInputSubsystem( InputSubsystem* pInput ) { _pInputOverride = pInput; }
         /** @brief 플레이어 조종자가 읽을 입력을 반환합니다. 서버나 헤드리스에서는 없을 수 있습니다. */
         InputSubsystem* findInputManager() const;
         /**
@@ -157,17 +155,8 @@ namespace sw
          * @brief 로컬 플레이어가 지금 보는 시각을 알립니다 — 복제된 월드를 보간해 그리는 쪽(복제 클라이언트)이 프레임마다 그린 값을 부릅니다. 다음 프레임의 입력이 이 화면을 보고 낸 것이다.
          * @details 아무도 알리지 않으면 지금(`makePresent`)이다. 게임 스레드의 틱 밖(틱 뒤 작업)에서만 부른다.
          */
-        void                   publishViewTick( ControlViewTick viewTick ) { _viewTick = viewTick; }
-        const ControlViewTick& getViewTick() const { return _viewTick; }
+        void publishViewTick( ControlViewTick viewTick ) { _viewTick = viewTick; }
 
-        /**
-         * @brief 의도 기록을 켜거나 끕니다. 켤 때 기록을 비우고 폰마다 @p capacityTicks 틱 크기의 고리를 잡습니다.
-         * @details 켠 뒤에는 틱마다 모든 폰의 의도(폰에 넣은 값)를 적는다.
-         *          끄면 기록은 남으며, `getHistory` 를 `ReplayRecorder::appendIntentHistory` 에 넘겨 `.swreplay` 로 쓸 수 있다.
-         */
-        void                        setRecording( bool bRecording, int32 capacityTicks = ControlIntentHistory::kDefaultCapacityTicks );
-        bool                        isRecording() const { return _bRecording == SW_TRUE; }
-        const ControlIntentHistory& getHistory() const { return _history; }
         /**
          * @brief 틱마다 이 시스템이 부를 리플레이 기록기를 붙입니다. 붙이면 의도 기록을 켠다(기록기는 의도를 이 기록에서 읽는다).
          * @details 시뮬레이션이 돈 틱(dt > 0)마다 틱 첫머리의 상태 해시와 그 틱의 의도 · dt 를 기록기에 넣는다. 언리얼 `UDemoNetDriver` 가 틱마다 스트리머에 덩이를 넘기는 자리다.
@@ -239,6 +228,8 @@ namespace sw
         uint32 getPendingCommandByteCount() const { return static_cast<uint32>( _listPendingCommandByte.size() ); }
 
     private:
+        friend struct ControlSystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief `acceptCommand` 의 허락 · 기록입니다. 재생 중이거나 이 틱의 명령 바이트가 찼으면 false 입니다. */
         [[nodiscard]] static bool recordCommand( GameObject& target, const BitWriter& command );
         /** @struct QueuedPossess @brief 다음 틱 첫머리로 미룬 빙의 하나입니다. */
@@ -255,6 +246,13 @@ namespace sw
         static void clearRepeatedTriggers( GameObjectManager& manager );
         /** @brief 틱마다 모든 폰의 의도를 기록에 넣습니다. */
         void recordIntents( GameObjectManager& manager );
+        /**
+         * @brief 의도 기록을 켜거나 끕니다. 켤 때 기록을 비우고 폰마다 @p capacityTicks 틱 크기의 고리를 잡습니다.
+         * @details 켠 뒤에는 틱마다 모든 폰의 의도(폰에 넣은 값)를 적는다.
+         *          끄면 기록은 남으며, `getHistory` 를 `ReplayRecorder::appendIntentHistory` 에 넘겨 `.swreplay` 로 쓸 수 있다.
+         */
+        void setRecording( bool bRecording, int32 capacityTicks = ControlIntentHistory::kDefaultCapacityTicks );
+        bool isRecording() const { return _bRecording == SW_TRUE; }
 
     private:
         ControlIntentHistory                    _history;

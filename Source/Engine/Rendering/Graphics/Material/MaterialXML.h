@@ -134,8 +134,6 @@ namespace sw
         /** @brief 루트의 이름 칸을 @p name 으로 씁니다(문서를 고쳐 쓰는 임포트가 쓴다). */
         static void writeName( XMLNode root, string_view name );
 
-        /** @brief 프로퍼티 한 줄(`<item name type …>`)을 칸 읽기로 읽어 `makeProperty` 로 옮깁니다. 읽지 못한 칸이 있으면 오류를 남기고 false 입니다. */
-        [[nodiscard]] static bool parsePropertyNode( XMLNode item, MaterialProperty& outProp );
         /**
          * @brief 읽은 프로퍼티 칸 @p params 를 `MaterialProperty` 로 옮깁니다(루트가 읽은 `MaterialRootParams::_listProperty` 의 줄마다 부른다).
          * @return 묶음 칸이 한쪽만 있거나 불리언 · 숫자 값이 그 종류로 읽히지 않으면 오류를 남기고 빈 값입니다.
@@ -170,5 +168,11 @@ namespace sw
          *          값 없는 깃발(`bHidden`)을 빈 글로 읽지 못하므로 부모의 값을 자식이 지울 수는 없다(`_bEmptyClears` 를 끈다).
          */
         [[nodiscard]] static DataInheritanceSchema makeInheritanceSchema();
+
+    private:
+        friend struct MaterialXMLTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 프로퍼티 한 줄(`<item name type …>`)을 칸 읽기로 읽어 `makeProperty` 로 옮깁니다. 읽지 못한 칸이 있으면 오류를 남기고 false 입니다. */
+        [[nodiscard]] static bool parsePropertyNode( XMLNode item, MaterialProperty& outProp );
     };
 } // namespace sw

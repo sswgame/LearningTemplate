@@ -315,11 +315,6 @@ namespace sw
     public:
         /** @brief 이름이 @p name 인 종류입니다(대소문자 무시). 없으면 nullptr 입니다. 받은 정의는 그 종류를 올린 모듈이 내려가기 전까지 삽니다. */
         static const AssetTypeDesc* findType( string_view name );
-        /**
-         * @brief 경로 규칙이 @p assetID 에 맞거나 팩 매니페스트가 @p assetID 를 선언한 종류를 모두 모읍니다(비우고 채웁니다). 정상이면 0 개(카탈로그가 아닌 파일)나 1 개입니다.
-         * @details 팩이 선언하는 종류가 올라와 있으면 `IAssetTypeSource` 칸에 묻는다 — 칸이 없으면 멈춘다(경로로 대신 가르지 않는다).
-         */
-        static void collectPathMatches( string_view assetID, vector<const AssetTypeDesc*>& outListType );
         /** @brief `collectPathMatches` 가 정확히 하나를 모으면 그 종류, 0 개(카탈로그가 아닌 파일)나 둘 이상(겹침 — 스키마 테스트가 잡는다)이면 nullptr 입니다. 목록을 만들지 않는다. */
         [[nodiscard]] static const AssetTypeDesc* findSingleMatch( string_view assetID );
         /** @brief 팩 매니페스트가 @p assetID 를 종류 @p def 로 선언했으면 true 입니다. 팩이 선언하는 종류가 아니면 false 이고, 칸이 없으면 멈춘다. */
@@ -329,8 +324,6 @@ namespace sw
          * @return 로더가 없는 종류이거나 읽지 못하면 false 입니다(읽기 오류는 로더가 남긴다).
          */
         [[nodiscard]] static bool validateLoad( const AssetTypeDesc& def, const AssetID& assetID );
-        /** @brief 올라온 종류들입니다(올린 순서, 사본). */
-        static vector<const AssetTypeDesc*> collectTypes();
 
         /** @brief @p path 끝에 맞는 접미사입니다 — 가장 긴 것이 먼저, 길이가 같으면 등록 순이다. 대소문자는 가리지 않습니다. */
         static AssetSuffixMatch findSuffix( string_view path );
@@ -339,11 +332,18 @@ namespace sw
         /** @brief @p path 가 맞은 종류의 제외 묶음(`_excludeGroup`)입니다. 맞은 종류가 없거나 묶음이 없으면 빈 글입니다. */
         static string_view findExcludeGroup( string_view path );
 
+    private:
+        friend struct AssetTypeRegistryTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
+         * @brief 경로 규칙이 @p assetID 에 맞거나 팩 매니페스트가 @p assetID 를 선언한 종류를 모두 모읍니다(비우고 채웁니다). 정상이면 0 개(카탈로그가 아닌 파일)나 1 개입니다.
+         * @details 팩이 선언하는 종류가 올라와 있으면 `IAssetTypeSource` 칸에 묻는다 — 칸이 없으면 멈춘다(경로로 대신 가르지 않는다).
+         */
+        static void collectPathMatches( string_view assetID, vector<const AssetTypeDesc*>& outListType );
+        /** @brief 올라온 종류들입니다(올린 순서, 사본). */
+        static vector<const AssetTypeDesc*> collectTypes();
         /** @brief 올리지 못한 등록(겹친 이름 · 접미사 · JSON 으로 그대로 읽는 접미사)을 사람이 읽는 글로 @p outListProblem 에 더합니다. */
         static void collectProblems( vector<string>& outListProblem );
-
-        /** @brief 에셋 접미사의 형식이 허용되는지입니다. `.json` 으로 끝나는 접미사는 쿠킹 입력(`CookSource`)일 때만 true 입니다. */
-        [[nodiscard]] static bool isSuffixFormatAllowed( const AssetSuffix& suffix );
     };
 } // namespace sw
 

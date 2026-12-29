@@ -680,16 +680,6 @@ namespace sw
         [[nodiscard]] bool applyPendingEnumText();
 
         /**
-         * @brief 새 전역 변수를 등록합니다. 칸은 `GlobalValue<T>` · `GlobalRangedValue<T>` 나 글 형식이고, 저장 형식 · 크기 · 범위는 칸이 정한다. @p bTestOnly 는 테스트용 매크로로 선언한 변수면 true 입니다.
-         * @details 맨 `int32` · `bool` 칸은 받지 않는다(컴파일 오류) — 관리자는 칸을 원자로 읽고 쓴다. enum 칸은 @p enumType 에 리플렉션 enum 이름을 준다.
-         */
-        template <typename TStorage>
-        [[nodiscard]] bool registerVariable( string_view name, TStorage& variable, const std::variant<bool, int32, float32, string>& defaultValue, string_view description, string_view enumType = "", string_view moduleName = "", bool bTestOnly = false )
-        {
-            return registerStorage( GlobalVariableDesc::make( name, variable, defaultValue, description, enumType, moduleName, bTestOnly ) );
-        }
-
-        /**
          * @brief pHead 로 시작하는 연결 리스트의 변수를 등록합니다. 변수마다 등록자에 찍힌 모듈 이름(`GlobalVariableDesc::_moduleName`)으로 오른다.
          * @details 올리는 쪽의 이름과 맞는지는 모듈을 올리는 길(`engine::ModuleRegistrationUtil::verifyModuleAutoRegisterNames`)이 먼저 본다 — 호스트 이미지(Engine · App · 배포의 정적 링크)는 여러 대상의 등록자를 함께 올린다.
          */
@@ -710,12 +700,6 @@ namespace sw
          */
         static void setPathBaseFolder( const AbsolutePath& baseFolder );
 
-        /** @brief 특정 변수를 기본값으로 되돌립니다. */
-        bool resetToDefault( string_view name );
-
-        /** @brief 모든 변수를 기본값으로 되돌립니다. */
-        void resetAllToDefault();
-
         /**
          * @brief 이름으로 전역 변수 정보를 찾습니다.
          * @details 반환한 포인터는 그 변수가 등록 해제될 때까지 유효합니다. 다른 변수를 등록하거나 해제해도 옮겨지지
@@ -735,8 +719,6 @@ namespace sw
         {
             return findVariableByStorage( GlobalVariableUtil::getData( variable ) );
         }
-        /** @brief 값 칸 주소(`GlobalVariableInfo::_pData`)로 찾습니다. 템플릿 `findVariableOf( variable )` 이 부릅니다. */
-        GlobalVariableInfo* findVariableByStorage( const void* pData );
 
         /**
          * @brief 등록된 변수의 포인터를 @p outListVariable 에 채웁니다(먼저 비운다, 순서 없음, 스레드 안전).
@@ -751,10 +733,18 @@ namespace sw
         uint64 getRegistrationGeneration() const { return _registrationGeneration.load( std::memory_order_acquire ); }
 
     private:
+        friend struct GlobalVariableManagerTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 등록 칸 하나를 등록합니다(`registerVariable` · `registerPendingVariables`). 글 칸은 여기서 `GlobalVariableInfo` 로 복사한다. */
         [[nodiscard]] bool registerStorage( const GlobalVariableDesc& desc );
         /** @brief `collectVariables` 의 몸통입니다. 잠금은 부른 쪽이 쥐었다(`registerToCommandLine` 은 명령줄 포인터를 함께 바꾸려고 배타 잠금을 쥔다). */
         void collectVariablesLocked( vector<GlobalVariableInfo*>& outListVariable ) const SW_REQUIRES_SHARED_LOCK( _mutex );
+        /** @brief 값 칸 주소(`GlobalVariableInfo::_pData`)로 찾습니다. 템플릿 `findVariableOf( variable )` 이 부릅니다. */
+        GlobalVariableInfo* findVariableByStorage( const void* pData );
+        /** @brief 특정 변수를 기본값으로 되돌립니다. */
+        bool resetToDefault( string_view name );
+        /** @brief 모든 변수를 기본값으로 되돌립니다. */
+        void resetAllToDefault();
 
     private:
         mutable shared_mutex _mutex;
@@ -819,6 +809,10 @@ namespace sw
         {
         }
 
+        /** @brief 아직 아무도 가져가지 않은 등록자들의 리스트 헤드입니다(Engine.dll 이 가집니다). 가져가서 등록한 쪽이 nullptr 로 비웁니다. */
+        static RegistrationChain<GlobalVariableAutoRegister>& getChain();
+
+    private:
         /** @brief 정의 매크로가 막 초기화한 @p variable 의 값을 기본값 저장 타입으로 읽습니다. 글 변수는 `get` 으로만 읽힌다. */
         template <typename TStorage>
         static typename GlobalVariableTraits<typename GlobalVariableValueOf<TStorage>::Type>::StorageType readDefault( const TStorage& variable )
@@ -829,11 +823,7 @@ namespace sw
             else
                 return static_cast<typename GlobalVariableTraits<Value>::StorageType>( static_cast<Value>( variable ) );
         }
-
-        /** @brief 아직 아무도 가져가지 않은 등록자들의 리스트 헤드입니다(Engine.dll 이 가집니다). 가져가서 등록한 쪽이 nullptr 로 비웁니다. */
-        static RegistrationChain<GlobalVariableAutoRegister>& getChain();
     };
-
 } // namespace sw
 
 // ------------------------------------------------------------------------------

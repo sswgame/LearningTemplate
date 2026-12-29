@@ -48,12 +48,6 @@ namespace sw
         return true;
     }
 
-    bool FixedStepTickList::isRegistered( const Component& component, FixedStepGroup group ) const
-    {
-        const auto found = _mapLocation.find( &component );
-        return found != _mapLocation.end() && _arrListMember[found->second._bucket][found->second._index]._arrFunction[group] != nullptr;
-    }
-
     bool FixedStepTickList::remove( const Component& component )
     {
         const auto found = _mapLocation.find( &component );

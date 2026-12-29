@@ -94,12 +94,14 @@ namespace sw
                                                                 const vector<uint8>& resumeBytes, uint32& outSessionID );
         /** @brief id 의 세션입니다. 없으면(빠졌으면) nullptr 입니다. */
         const PairedAnimationSession* findSession( uint32 sessionID ) const;
-        /** @brief 그 애니메이터가 재생 중인 세션에 묶여 있으면 true 입니다. 같은 오브젝트의 보폭 보정(`LocomotionWarpingComponent`)은 묻지 않고 세션이 쥐어 둔다. */
-        bool isParticipant( const TComponentHandle<SkeletalAnimatorComponent>& animator ) const;
         /** @brief 세션 수입니다(끝났지만 아직 빠지지 않은 것 포함). */
         uint32 getSessionCount() const { return static_cast<uint32>( _listSession.size() ); }
         /** @brief 목록의 @p index 번째 세션입니다(`index < getSessionCount()`). 네트워크 복제가 재생 중인 세션을 훑을 때 씁니다(틱 동안 목록은 바뀌지 않는다). */
         const PairedAnimationSession& getSessionAt( uint32 index ) const { return *_listSession[index]; }
+
+    private:
+        /** @brief 그 애니메이터가 재생 중인 세션에 묶여 있으면 true 입니다. 같은 오브젝트의 보폭 보정(`LocomotionWarpingComponent`)은 묻지 않고 세션이 쥐어 둔다. */
+        bool isParticipant( const TComponentHandle<SkeletalAnimatorComponent>& animator ) const;
 
     private:
         /** @brief 세트의 고르기 조건이 지금 바인딩의 자리에 맞으면 true 입니다. */

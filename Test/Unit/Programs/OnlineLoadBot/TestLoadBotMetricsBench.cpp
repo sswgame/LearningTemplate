@@ -20,6 +20,8 @@
 #include "Foundation/Network/Transport/IStreamTransport.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
+#include "Unit/Programs/OnlineLoadBot/LoadBotMetricsTestAccess.h"
+#include "Unit/Programs/OnlineLoadBot/LoadBotScenarioTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestLoadBotMetricsBench )
 
@@ -45,7 +47,7 @@ namespace
             }
             vector<LoadBotActionSummary> listSummary;
             const Stopwatch              summarizeWatch;
-            metrics.summarize( listSummary );
+            LoadBotMetricsTestAccess::summarize( metrics, listSummary );
             const int64     summarizeMicros = summarizeWatch.getElapsed().toMicroseconds();
             const Stopwatch tableWatch;
             const string    table = metrics.formatTable( Duration::fromSeconds( 60 ) );
@@ -57,7 +59,7 @@ namespace
         /** @brief 봇 @p botCount 개를 한 번에 띄우는 틱과 그 뒤 한 틱의 시간을 로그로 남깁니다(서버가 없는 주소라 봇은 연결하지 못한다). 띄운 봇 수를 돌려줍니다. */
         static int32 measureRunnerUpdate( int32 botCount )
         {
-            expected<LoadBotScenario> scenario = LoadBotScenario::loadFromDetachedText(
+            expected<LoadBotScenario> scenario = LoadBotScenarioTestAccess::loadFromDetachedText(
                 R"({ "_load": { "_clients": 1, "_rampUp": 0, "_duration": 60 }, "_pacing": "closed", "_executor": "per_vu_iterations", "_listStep": [ { "_action": "logout" } ] })" );
             if ( scenario.has_value() == false )
                 return 0;

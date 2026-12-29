@@ -122,10 +122,6 @@ namespace sw
         void setGraph( DialogueGraphAsset graph );
 
         void onTick( TickContext& context ) override;
-        /**
-         * @brief 타자 출력 · 선택 제한 시간 · 자동/빨리 넘기기를 @p deltaTime 만큼 진행합니다. `onTick` 이 틱 뒤에 부릅니다(알림 · 소리 · 동작은 게임 스레드에서만).
-         */
-        void update( GameSeconds deltaTime );
 
         FUNCTION( Category = "Playback", DisplayName = "Start Dialogue", CallInEditor, DevCommand = "dialogue.start", Tooltip = "Start the dialogue at this node (0: the Start node)" )
         bool startDialogue( uint32 startNodeID = 0 );
@@ -198,11 +194,8 @@ namespace sw
 
         /** @brief 넘기기 방식을 `Manual` · `Auto` · `Skip` 이름으로 정합니다. 모르는 이름은 false 입니다. */
         FUNCTION( DevCommand = "dialogue.mode", Tooltip = "Playback mode: Manual, Auto or Skip" )
-        bool                 setPlaybackMode( string_view modeName );
-        DialoguePlaybackMode getPlaybackMode() const { return _mode; }
-        void                 stopDialogue();
-        /** @brief 새 장: 지난 대화 · 선택 · 판정 · 법정 기록을 지웁니다. */
-        void clearRecord() { _record.clear(); }
+        bool setPlaybackMode( string_view modeName );
+        void stopDialogue();
 
         const DialogueRecord& getRecord() const { return _record; }
         /**
@@ -212,8 +205,6 @@ namespace sw
         const string& getRevealedText() const;
         FUNCTION( Watch = "Dialogue.Revealing", Tooltip = "1 while the line is still being typed" )
         bool isRevealing() const { return _revealProgress < static_cast<float32>( _revealTotal ); }
-        /** @brief 지금 줄의 화자 자세(초상화) 이름입니다. */
-        const hashed_string& getCurrentPose() const { return _currentPose; }
         FUNCTION( Watch = "Dialogue.Trust", Tooltip = "Trust left in the cross-examination" )
         int32 getTrust() const;
         FUNCTION( Watch = "Dialogue.Marked", Tooltip = "Node id of the held testimony statement (0: none)" )
@@ -246,8 +237,6 @@ namespace sw
 
         /** @brief Branch 조건 · 판정 · `flag.*` 동작이 읽고 쓰는 플래그를 따로 줄 때 씁니다(빌려 쓰므로 러너보다 오래 살아야 한다). nullptr 이면 씬의 열린 월드 플래그(`IGameFlagsOwner`)입니다. */
         void setFlags( GameFlags* pFlags );
-        /** @brief 조건 · 동작이 쓸 문맥의 바탕입니다(태그 · 달력 칸 등). 값을 복사합니다. 플래그는 `setFlags` 가 얹습니다. */
-        void setGameplayContext( const GameplayContext& context );
         /** @brief 말을 거는 플레이어입니다. 조건 · 동작(`reputationTier` · `reputation.act` · `questDone`)이 그 오브젝트의 평판 · 일지를 읽고 씁니다. 저장하지 않으니 대화를 잇는 쪽이 다시 정합니다. */
         void setListener( GameObjectHandle listener ) { _listener = listener; }
         /** @brief `_bPostSubtitles` 가 줄을 보낼 곳입니다. 테스트가 정하며 nullptr 이면 엔진 서비스(`ISubtitleSink`, 전용 서버는 없다)를 씁니다. 빌려 씁니다. */
@@ -275,6 +264,8 @@ namespace sw
         [[nodiscard]] Subscription registerDialogueFinished( DialogueFinishedDelegate func ) { return _onFinished.bind( std::move( func ) ); }
 
     private:
+        friend struct DialogueRunnerComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief `_graph` 의 Branch · Action 노드를 컴파일합니다. 틀린 글이 하나라도 있으면(오류는 로그에 남는다) 그래프를 비우고 false 입니다. 대화가 틀린 분기를 타지 않게 로드에서 멈춘다. */
         [[nodiscard]] bool compileGraph();
         /** @brief 같은 오브젝트의 상호작용이 끝났을 때 @p user 를 듣는 이로 두고 대화를 처음부터 엽니다. 이미 사람을 기다리는 중이면 그대로 둡니다. */
@@ -337,6 +328,10 @@ namespace sw
         ISubtitleSink* findSubtitleSink() const;
         /** @brief 이 러너가 올린 자막 줄이 있으면 내립니다 — 다음 줄 · 대화 끝 · 건너뛰기에서 앞 줄이 읽기 시간만큼 남지 않게 한다(언리얼 대화의 자막 종료). */
         void removePostedSubtitle();
+        /**
+         * @brief 타자 출력 · 선택 제한 시간 · 자동/빨리 넘기기를 @p deltaTime 만큼 진행합니다. `onTick` 이 틱 뒤에 부릅니다(알림 · 소리 · 동작은 게임 스레드에서만).
+         */
+        void update( GameSeconds deltaTime );
 
         /** @brief `getRevealedText` 가 마지막으로 푼 글과 그 입력입니다. */
         struct RevealedTextCache

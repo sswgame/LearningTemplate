@@ -53,12 +53,6 @@ namespace sw
         [[nodiscard]] static bool intersectSphere( const Ray& ray, const float3& center, float32 radius, float32 maxDistance, float32& outDistance );
         /** @brief 광선이 축 정렬 상자와 만나는 가장 가까운 앞쪽 거리를 구합니다. 슬랩 판정을 쓰며, 시작점이 안이면 0 입니다. */
         [[nodiscard]] static bool intersectAABB( const Ray& ray, const float3& boxMin, const float3& boxMax, float32 maxDistance, float32& outDistance );
-        /**
-         * @brief 축 하나의 슬랩 판정입니다. 이 축에서 [@p slabMin, @p slabMax] 안에 드는 거리 구간을 [@p inoutNear, @p inoutFar] 와 겹쳐 좁히고, 구간이 남으면 true 입니다.
-         * @details 상자 광선(`intersectAABB`) · BVH · 2D 격자 광선 · 상자 스윕이 축마다 이것을 부른다. 이 축으로 나아가지 않으면(|@p direction| < `kEpsilon`) 나누지 않고
-         *          시작 좌표가 슬랩 안인지만 본다. @p outbEnteredMaxFace 는 음의 방향으로 가서 최대면으로 들어오면 true 다(스윕이 진입 면 법선을 고른다).
-         */
-        [[nodiscard]] static bool clipSlab( float32 origin, float32 direction, float32 slabMin, float32 slabMax, float32& inoutNear, float32& inoutFar, bool& outbEnteredMaxFace );
         /** @brief 들어온 면이 필요 없는 판입니다. */
         [[nodiscard]] static bool clipSlab( float32 origin, float32 direction, float32 slabMin, float32 slabMax, float32& inoutNear, float32& inoutFar );
         /**
@@ -83,5 +77,15 @@ namespace sw
          * @details 에디터 손잡이(콜라이더 크기 · 선언형 모양)가 마우스 광선으로 축을 따라 끄는 값이다 — 언리얼 `FMath::SegmentDistToSegment` 로 기즈모 축을 끄는 자리.
          */
         [[nodiscard]] static float32 computeClosestAxisParameter( const Ray& ray, const float3& axisOrigin, const float3& axisDirection );
+
+    private:
+        friend struct RayTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
+         * @brief 축 하나의 슬랩 판정입니다. 이 축에서 [@p slabMin, @p slabMax] 안에 드는 거리 구간을 [@p inoutNear, @p inoutFar] 와 겹쳐 좁히고, 구간이 남으면 true 입니다.
+         * @details 상자 광선(`intersectAABB`) · BVH · 2D 격자 광선 · 상자 스윕이 축마다 이것을 부른다. 이 축으로 나아가지 않으면(|@p direction| < `kEpsilon`) 나누지 않고
+         *          시작 좌표가 슬랩 안인지만 본다. @p outbEnteredMaxFace 는 음의 방향으로 가서 최대면으로 들어오면 true 다(스윕이 진입 면 법선을 고른다).
+         */
+        [[nodiscard]] static bool clipSlab( float32 origin, float32 direction, float32 slabMin, float32 slabMax, float32& inoutNear, float32& inoutFar, bool& outbEnteredMaxFace );
     };
 } // namespace sw

@@ -76,6 +76,12 @@ namespace sw
                 }
                 return bValid;
             }
+
+            /** @brief 보정의 회전 각(도)을 쿼터니언으로 바꿉니다. 적용은 지금 로컬 회전 뒤(본 자기 축)에 곱한다. */
+            static quaternion makeRotation( const BoneProportionEntry& entry )
+            {
+                return quaternion::makeFromYawPitchRoll( entry._rotation.radians() );
+            }
         };
     } // namespace
 
@@ -102,11 +108,6 @@ namespace sw
         target._scale               = float3::multiply( target._scale, scale );
         target._offset += entry._offset * weight;
         target._rotation += entry._rotation * weight; // 작은 각(굽 · 조임)을 겹치는 층이라 오일러 각을 더한다 — 큰 회전을 겹칠 일이 생기면 쿼터니언 곱으로 바꾼다
-    }
-
-    quaternion BoneProportion::makeRotation( const BoneProportionEntry& entry )
-    {
-        return quaternion::makeFromYawPitchRoll( entry._rotation.radians() );
     }
 
     const BoneProportionEntry* BoneProportion::findBone( const hashed_string& bone ) const
@@ -137,7 +138,7 @@ namespace sw
                 continue;
             BoneTransform local = inoutPose.getBoneTransform( *boneIndex );
             local._translation  = local._translation + entry._offset;
-            local._rotation     = local._rotation * makeRotation( entry ); // 본 자기 축에서 돌린다(로컬 뒤에 적용)
+            local._rotation     = local._rotation * BodyShapeSetInternal::makeRotation( entry ); // 본 자기 축에서 돌린다(로컬 뒤에 적용)
             inoutPose.setBoneTransform( *boneIndex, local );
             inoutPose.setSegmentScale( *boneIndex, entry._scale );
         }

@@ -61,7 +61,6 @@ namespace sw
 
         /** @brief @p type 의 경험치를 더하고 오른 레벨 수를 돌려줍니다. 0 이하는 무시합니다. */
         int32 gain( LifeSkillType type, int64 xp );
-        int64 getTotalXP( LifeSkillType type ) const;
         int32 getLevel( LifeSkillType type ) const;
         /** @brief @p type 의 레벨이 채집 · 낚시 · 가공 · 요리 · 조련 · 작업 산출에 더 얹는 개수입니다(`_levelsPerBonus` 레벨마다 하나). 무역은 이 값만큼 단가를 올립니다. */
         int32 getYieldBonus( LifeSkillType type ) const;
@@ -76,8 +75,11 @@ namespace sw
         optional<int32> findLevel( const hashed_string& skill ) const;
 
     private:
+        friend struct LifeSkillComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 곡선 값이 선언 범위 밖이면 false 입니다(`setFormula` 가 오류를 남긴다). */
         [[nodiscard]] bool rebuildCurve( ExperienceCurve& outCurve ) const;
+        int64              getTotalXP( LifeSkillType type ) const;
 
     private:
         PROPERTY( RuntimeState )

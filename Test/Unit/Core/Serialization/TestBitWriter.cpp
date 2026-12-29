@@ -7,8 +7,25 @@
 
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Serialization/BitReaderTestAccess.h"
 
 #include <limits>
+
+namespace sw
+{
+    /** @struct BitWriterTestAccess @brief `BitWriter` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct BitWriterTestAccess
+    {
+        static void writeFloat4( BitWriter& self, const float4& value )
+        {
+            self.writeFloat( value._x );
+            self.writeFloat( value._y );
+            self.writeFloat( value._z );
+            self.writeFloat( value._w );
+        }
+        static bool isSecret( const BitWriter& self ) { return self._bSecret != 0; }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestBitWriter )
 
@@ -63,7 +80,7 @@ SW_TEST_CASE( BitStreamTest, BitStreamPacksRangesFloatsVarIntsAndDetectsOverflow
     SW_EXPECT_NEAR( 3.25f, readFloatValue, 1.0e-6f );
     SW_EXPECT_EQUAL( 300, static_cast<int32>( reader.readVarUint() ) );
     SW_EXPECT_EQUAL( -70000, static_cast<int32>( reader.readVarInt() ) );
-    reader.alignToByte();
+    BitReaderTestAccess::alignToByte( reader );
     uint8 arrRead[3] = {};
     SW_EXPECT_TRUE( reader.readBytes( arrRead, 3 ) );
     SW_EXPECT_EQUAL( 250, arrRead[2] );
@@ -140,7 +157,7 @@ SW_TEST_CASE( BitStreamTest, VectorFloatsMatchComponentFloatsAndRejectNonFinite 
 {
     BitWriter writer;
     writer.writeFloat3( float3( 1.0f, -2.5f, 3.0f ) );
-    writer.writeFloat4( float4( 0.5f, 0.25f, -1.0f, 8.0f ) );
+    BitWriterTestAccess::writeFloat4( writer, float4( 0.5f, 0.25f, -1.0f, 8.0f ) );
     BitWriter components;
     for ( const float32 value : { 1.0f, -2.5f, 3.0f, 0.5f, 0.25f, -1.0f, 8.0f } )
     {
@@ -150,7 +167,7 @@ SW_TEST_CASE( BitStreamTest, VectorFloatsMatchComponentFloatsAndRejectNonFinite 
 
     BitReader    reader( writer.getBytes().data(), writer.getByteCount() );
     const float3 vector3 = reader.readFiniteFloat3();
-    const float4 vector4 = reader.readFiniteFloat4();
+    const float4 vector4 = BitReaderTestAccess::readFiniteFloat4( reader );
     SW_EXPECT_FALSE( reader.hasFailed() );
     SW_EXPECT_TRUE( vector3 == float3( 1.0f, -2.5f, 3.0f ) ); // 성분 차례가 바뀌면 진다
     SW_EXPECT_TRUE( vector4 == float4( 0.5f, 0.25f, -1.0f, 8.0f ) );
@@ -300,8 +317,6 @@ SW_TEST_CASE( BitStreamTest, BlobRoundTripsAndRejectsOversize )
     writer.writeBlob( largeBlob.data(), static_cast<int32>( largeBlob.size() ) );
     writer.writeBlob( nullptr, 0 );
     writer.writeVarUint( 4242u );
-    SW_EXPECT_EQUAL( 1 + BitMath::computeBlobBits( 5 ) + BitMath::computeBlobBits( 300 ) + BitMath::computeBlobBits( 0 ) + BitMath::computeVarUintBits( 4242 ),
-                     writer.getBitCount() );
 
     BitReader     reader( writer.getBytes().data(), writer.getByteCount() );
     vector<uint8> blob;
@@ -310,7 +325,7 @@ SW_TEST_CASE( BitStreamTest, BlobRoundTripsAndRejectsOversize )
     SW_EXPECT_TRUE( blob == smallBlob );
     SW_REQUIRE_TRUE( reader.readBlob( blob, 512 ) );
     SW_EXPECT_TRUE( blob == largeBlob );
-    SW_REQUIRE_TRUE( reader.skipBlob( 0 ) );
+    SW_REQUIRE_TRUE( BitReaderTestAccess::skipBlob( reader, 0 ) );
     SW_EXPECT_EQUAL( 4242, static_cast<int32>( reader.readVarUint() ) );
     SW_EXPECT_FALSE( reader.hasFailed() );
 
@@ -373,8 +388,8 @@ SW_TEST_CASE( BitStreamTest, SecretWriterWritesTheSameBytesAndStaysSecret )
 {
     BitWriter plain;
     BitWriter secret = BitWriter::makeSecret();
-    SW_EXPECT_FALSE( plain.isSecret() );
-    SW_REQUIRE_TRUE( secret.isSecret() );
+    SW_EXPECT_FALSE( BitWriterTestAccess::isSecret( plain ) );
+    SW_REQUIRE_TRUE( BitWriterTestAccess::isSecret( secret ) );
     uint32 state = 0x1234567u;
     for ( int32 index = 0; index < 600; ++index ) // 비트 쓰기 · 바이트 쓰기 모두 블록을 여러 번 늘린다
     {
@@ -398,19 +413,19 @@ SW_TEST_CASE( BitStreamTest, SecretWriterWritesTheSameBytesAndStaysSecret )
     SW_EXPECT_TRUE( plain.getBytes() == secret.getBytes() );
 
     const BitWriter copied{ secret };
-    SW_EXPECT_TRUE( copied.isSecret() );
+    SW_EXPECT_TRUE( BitWriterTestAccess::isSecret( copied ) );
     SW_EXPECT_TRUE( copied.getBytes() == secret.getBytes() );
     BitWriter assigned;
     assigned.writeUint32( 7u );
     assigned = secret; // 받는 쪽이 보통 쓰개여도 비밀 값을 받으면 비밀이다
-    SW_EXPECT_TRUE( assigned.isSecret() );
+    SW_EXPECT_TRUE( BitWriterTestAccess::isSecret( assigned ) );
     BitWriter moved = std::move( assigned );
-    SW_EXPECT_TRUE( moved.isSecret() );
+    SW_EXPECT_TRUE( BitWriterTestAccess::isSecret( moved ) );
     SW_EXPECT_TRUE( moved.getBytes() == secret.getBytes() );
 
     secret.clear();
     SW_EXPECT_EQUAL( 0, secret.getByteCount() );
-    SW_EXPECT_TRUE( secret.isSecret() ); // 비워도 비밀 쓰개로 남는다(다시 쓰는 본문도 비밀이다)
+    SW_EXPECT_TRUE( BitWriterTestAccess::isSecret( secret ) ); // 비워도 비밀 쓰개로 남는다(다시 쓰는 본문도 비밀이다)
     secret.reserve( 4096 );
     secret.writeUint32( 0xA5A5A5A5u );
     BitReader reader( secret.getBytes().data(), secret.getByteCount() );
@@ -534,10 +549,10 @@ SW_TEST_CASE( BitStreamTest, HandBodyReadHelpersRejectOutOfRangeAndTrailingBits 
     writer.writeBits( 3, 2 ); // Count — 등록 밖
     BitReader         enumReader( writer.getBytes().data(), writer.getByteCount() );
     BitStreamTestType type = BitStreamTestType::First;
-    type                   = enumReader.readEnum<BitStreamTestType>( 2 );
+    type                   = BitReaderTestAccess::readEnum<BitStreamTestType>( enumReader, 2 );
     SW_EXPECT_FALSE( enumReader.hasFailed() );
     SW_EXPECT_TRUE( type == BitStreamTestType::Third );
-    type = enumReader.readEnum<BitStreamTestType>( 2 );
+    type = BitReaderTestAccess::readEnum<BitStreamTestType>( enumReader, 2 );
     SW_EXPECT_TRUE( type == BitStreamTestType::First ); // 실패하면 0 번 열거자다 — 등록 밖 값이 새지 않는다
     SW_EXPECT_TRUE( enumReader.hasFailed() );
 

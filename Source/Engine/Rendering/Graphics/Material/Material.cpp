@@ -108,6 +108,12 @@ namespace sw
                     VectorUtil::addUnique( outListDefine, listDefine );
                 }
             }
+
+            /** @brief 리플렉션에 머티리얼 스키마(`g_SwMaterials` 원소 또는 MaterialCB)가 있으면 true 입니다. */
+            static bool hasMaterialSchema( const ShaderReflectionData& reflectionData )
+            {
+                return MaterialInternal::findSchemaBuffer( reflectionData._listStructuredElement, shaderslot::kArrEngineStructuredBufferName[EngineStructuredBuffer::Materials] ) != nullptr || MaterialInternal::findSchemaBuffer( reflectionData._listConstantBuffer, shaderslot::cbname::kMaterial ) != nullptr;
+            }
         };
     } // namespace
 
@@ -633,13 +639,13 @@ namespace sw
             return nullptr;
         // 머티리얼을 정점 셰이더만 읽는 셰이더(바람에 흔드는 식생 · 파도를 옮기는 물)는 픽셀 스테이지에 스키마가 없다 — 정점 스테이지에서 찾는다.
         // 두 스테이지가 함께 읽는 셰이더는 GL(ARB_gl_spirv)이 링크를 거절하므로 스키마는 한 스테이지에만 있다.
-        if ( hasMaterialSchema( *pReflection ) == false )
+        if ( MaterialInternal::hasMaterialSchema( *pReflection ) == false )
         {
             ShaderCompileDesc vertexDesc                             = desc;
             vertexDesc._entryPoint                                   = ShaderStageInfo::find( ShaderStage::Vertex )._pEntryPoint;
             vertexDesc._stage                                        = ShaderStage::Vertex;
             shared_ptr<const ShaderReflectionData> pVertexReflection = shaderCache.loadReflection( vertexDesc );
-            if ( pVertexReflection != nullptr && hasMaterialSchema( *pVertexReflection ) )
+            if ( pVertexReflection != nullptr && MaterialInternal::hasMaterialSchema( *pVertexReflection ) )
                 return pVertexReflection;
         }
         return pReflection;
@@ -648,11 +654,6 @@ namespace sw
     bool Material::isShaderLayoutSynced( RHIBackend backend, const MaterialRenderInputs& inputs ) const
     {
         return _bShaderLayoutSynced != SW_FALSE && _shaderLayoutBackend == backend && _shaderLayoutCacheGeneration == inputs._shaderReflectionGeneration;
-    }
-
-    bool Material::hasMaterialSchema( const ShaderReflectionData& reflectionData )
-    {
-        return MaterialInternal::findSchemaBuffer( reflectionData._listStructuredElement, shaderslot::kArrEngineStructuredBufferName[EngineStructuredBuffer::Materials] ) != nullptr || MaterialInternal::findSchemaBuffer( reflectionData._listConstantBuffer, shaderslot::cbname::kMaterial ) != nullptr;
     }
 
     bool Material::syncPropertiesFromReflection( const ShaderReflectionData& reflectionData )
@@ -934,11 +935,6 @@ namespace sw
     bool Material::isKeywordEnabled( string_view keyword ) const
     {
         return MaterialPermutation::hasDefineName( getCachedShaderDefines(), keyword );
-    }
-
-    bool Material::isDrawnByPass( const MaterialPassFilter& filter ) const
-    {
-        return filter.shouldDraw( &getCachedShaderDefines() );
     }
 
     const vector<string>& Material::getCachedShaderDefines() const

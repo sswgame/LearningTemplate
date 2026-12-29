@@ -94,8 +94,6 @@ namespace sw
 
         /** @brief 바뀐 바이트 @p dirtyBytes 가 전체 @p byteSize 에서 그 1/`kFullUploadFraction` 을 뺀 것 이상이면 조각을 만들지 않고 전체를 올립니다. */
         static bool shouldUploadWhole( uint64 dirtyBytes, uint64 byteSize ) { return dirtyBytes >= byteSize - byteSize / kFullUploadFraction; }
-        /** @brief 원본 · 목적 오프셋이 같은 두 조각 사이가 @p gapBytes 이하면 @p inoutLast 를 @p region 끝까지 늘리고 true 입니다. @p region 은 @p inoutLast 보다 앞서 시작하지 않는다. */
-        static bool mergeDirtyRegion( RHIBufferCopyRegion& inoutLast, const RHIBufferCopyRegion& region, uint64 gapBytes );
         /** @brief 목적 오름차순으로 조각을 모을 때, 마지막 조각과 `kDirtyMergeGapBytes` 이하로 가까우면 붙입니다. 흩어진 대량 변경이 긴 목록이 되어 정렬되지 않게 만들 때 붙인다. */
         static void appendDirtyRegion( vector<RHIBufferCopyRegion>& inoutListRegion, const RHIBufferCopyRegion& region );
 
@@ -105,18 +103,7 @@ namespace sw
          * @param inoutListRegion 바뀐 조각입니다. 실제로 올린 조각으로 바뀝니다(업로드 계측).
          */
         [[nodiscard]] RHISubmitResult uploadDirtyRegions( const RHIUploadPhase& phase, const void* pMirror, uint32 byteSize, vector<RHIBufferCopyRegion>& inoutListRegion ) const;
-        /**
-         * @brief 올릴 조각을 정리합니다. 목적 순으로 늘어놓고, 원본 · 목적 오프셋이 같은(사본을 그대로 올리는) 조각끼리만 `kDirtyMergeGapBytes` 이하 사이를 붙인다.
-         * @details 모두 오프셋이 같고 붙인 바이트가 @p byteSize 에서 그 1/`kFullUploadFraction` 을 뺀 것 이상이면 `[0, byteSize)` 한 조각입니다.
-         */
-        static void coalesceDirtyRegions( vector<RHIBufferCopyRegion>& inoutListRegion, uint32 byteSize );
 
-        /**
-         * @brief 지난번에 올린 원소 배열과 이번 배열을 원소 단위로 견주어 바뀐 구간만 조각으로 냅니다(인스턴스 버퍼의 바뀐 구간 업로드와 같은 일을 라이트 · 프로브도 한다).
-         * @details 두 배열은 같은 원소 크기 @p stride 이고 같은 자리가 같은 버퍼 칸이다. 이번이 더 길면 늘어난 꼬리는 모두 바뀐 것이다. 원본과 목적 오프셋은 같다(이번 배열이 원본 블롭이다).
-         * @param outListRegion 앞 내용은 지운다. 바뀐 것이 없으면 빈다.
-         */
-        static void collectChangedRegions( const void* pPrevious, uint32 previousCount, const void* pCurrent, uint32 currentCount, uint32 stride, vector<RHIBufferCopyRegion>& outListRegion );
         /**
          * @brief 지난번에 올린 배열과 이번 배열을 버퍼 원소 크기 단위로 견주어 바뀐 구간만 올립니다(`collectChangedRegions` 뒤 `uploadDirtyRegions`). 결과는 `uploadDirtyRegions` 와 같다.
          * @param pAlwaysRegion 두 배열이 같아도 올릴 조각입니다(GPU 가 덮어써 견줄 수 없는 칸). 없거나 0 바이트면 더하지 않는다.
@@ -128,5 +115,20 @@ namespace sw
 
         /** @brief 뷰를 등록 해제하고 버퍼를 지웁니다. 여러 번 불러도 안전합니다. */
         void release( IRHIDevice* pDevice );
+
+    private:
+        friend struct RHIStructuredBufferTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
+         * @brief 올릴 조각을 정리합니다. 목적 순으로 늘어놓고, 원본 · 목적 오프셋이 같은(사본을 그대로 올리는) 조각끼리만 `kDirtyMergeGapBytes` 이하 사이를 붙인다.
+         * @details 모두 오프셋이 같고 붙인 바이트가 @p byteSize 에서 그 1/`kFullUploadFraction` 을 뺀 것 이상이면 `[0, byteSize)` 한 조각입니다.
+         */
+        static void coalesceDirtyRegions( vector<RHIBufferCopyRegion>& inoutListRegion, uint32 byteSize );
+        /**
+         * @brief 지난번에 올린 원소 배열과 이번 배열을 원소 단위로 견주어 바뀐 구간만 조각으로 냅니다(인스턴스 버퍼의 바뀐 구간 업로드와 같은 일을 라이트 · 프로브도 한다).
+         * @details 두 배열은 같은 원소 크기 @p stride 이고 같은 자리가 같은 버퍼 칸이다. 이번이 더 길면 늘어난 꼬리는 모두 바뀐 것이다. 원본과 목적 오프셋은 같다(이번 배열이 원본 블롭이다).
+         * @param outListRegion 앞 내용은 지운다. 바뀐 것이 없으면 빈다.
+         */
+        static void collectChangedRegions( const void* pPrevious, uint32 previousCount, const void* pCurrent, uint32 currentCount, uint32 stride, vector<RHIBufferCopyRegion>& outListRegion );
     };
 } // namespace sw

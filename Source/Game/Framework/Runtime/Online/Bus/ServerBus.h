@@ -45,11 +45,10 @@ namespace sw
 
         const string& getTopic() const { return _topic; }
         uint64        getOriginServerID() const { return _originServerID; }
-        /** @brief 보낸 서버 안의 순번입니다. 1 부터 세며, 빠짐을 감지하는 진단에만 씁니다. */
-        uint64 getSequence() const { return _sequence; }
-        int32  getByteCount() const { return static_cast<int32>( _bytes.size() ); }
 
     private:
+        friend struct ServerBusMessageTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         template <typename T>
         friend class ServerBusTopic;
         template <typename T>

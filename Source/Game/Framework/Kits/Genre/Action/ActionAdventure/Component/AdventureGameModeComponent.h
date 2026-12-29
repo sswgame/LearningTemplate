@@ -250,7 +250,6 @@ namespace sw
         /** @brief 변한 모습이 쓰기를 누르고 있어 냄새 자국을 보는 중이면 true 입니다(뷰가 자국을 그린다). */
         bool isSenseActive() const { return _bSenseHeld == SW_TRUE && _shadowWorld.isTransformed(); }
 
-        const hashed_string& getCurrentRegion() const { return _currentRegion; }
         const hashed_string& getRespawnRegion() const { return _campaign.getRespawnRegion(); }
         /** @brief 지금 지역 id 입니다. 디렉터는 씬에 하나라 씬에 둘이면 값이 없다(번호가 작은 쪽을 고르지 않는다, `findUnique`). */
         FUNCTION( Watch = "Adventure.Region", Tooltip = "Region id the adventure player stands in" )

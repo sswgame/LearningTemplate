@@ -208,17 +208,6 @@ namespace sw
         _listTile[*tileIndex]._terrain = static_cast<uint8>( terrainIndex );
     }
 
-    void CitySimulation::fillTerrain( int32 minX, int32 minY, int32 maxX, int32 maxY, int32 terrainIndex )
-    {
-        for ( int32 y = minY; y <= maxY; ++y )
-        {
-            for ( int32 x = minX; x <= maxX; ++x )
-            {
-                setTerrain( x, y, terrainIndex );
-            }
-        }
-    }
-
     const CityTile* CitySimulation::findTile( int32 x, int32 y ) const
     {
         const optional<size_t> tileIndex = _topology.findOffset( x, y );
@@ -1475,5 +1464,4 @@ namespace sw
                 _listBuilding[static_cast<size_t>( walker._targetBuilding )]._incomingCargo += walker._cargoAmount;
         }
     }
-
 } // namespace sw

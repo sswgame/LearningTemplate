@@ -10,6 +10,18 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw::editor
+{
+    /** @struct MemoryViewModelTestAccess @brief `MemoryViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MemoryViewModelTestAccess
+    {
+        static void addSnapshot( MemoryViewModel& self, MemorySnapshot snapshot ) { self.addSnapshot( snapshot ); }
+        static void populateSheetTable( const MemorySnapshot& snapshot, MemorySheetType sheet, uint32 sortColumn, SortOrder order, string_view nameFilter, string_view filterText, vector<MemoryTableColumn>& outListColumn, vector<MemoryTableRow>& outListRow ) { MemoryViewModel::populateSheetTable( snapshot, sheet, sortColumn, order, nameFilter, filterText, outListColumn, outListRow ); }
+        static void populateDiffTable( const MemorySheetDiff& diff, uint32 sortColumn, SortOrder order, string_view nameFilter, string_view filterText, vector<MemoryTableColumn>& outListColumn, vector<MemoryTableRow>& outListRow ) { MemoryViewModel::populateDiffTable( diff, sortColumn, order, nameFilter, filterText, outListColumn, outListRow ); }
+        static void populateHeapRows( const vector<RHIMemoryHeapStats>& listHeap, vector<MemoryHeapRow>& outListRow ) { MemoryViewModel::populateHeapRows( listHeap, outListRow ); }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestMemoryViewModel )
 
 using namespace sw;
@@ -59,7 +71,7 @@ SW_TEST_CASE( MemoryViewModelTest, HeapRowsMarkUnknownBudgetAndFragmentation )
     system._heapIndex = 1;
 
     vector<MemoryHeapRow> listRow;
-    MemoryViewModel::populateHeapRows( { local, system }, listRow );
+    MemoryViewModelTestAccess::populateHeapRows( { local, system }, listRow );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( listRow.size() ) );
     SW_EXPECT_EQUAL( string{ "Heap 0 (device local)" }, listRow[0]._name );
     SW_EXPECT_EQUAL( string{ "2.00 KB" }, listRow[0]._budgetText );
@@ -78,7 +90,7 @@ SW_TEST_CASE( MemoryViewModelTest, SheetTableSortsByValueAndFilters )
     vector<MemoryTableColumn> listColumn;
     vector<MemoryTableRow>    listRow;
 
-    MemoryViewModel::populateSheetTable( snapshot, MemorySheetType::Assets, 2, SortOrder::Descending, "", "", listColumn, listRow );
+    MemoryViewModelTestAccess::populateSheetTable( snapshot, MemorySheetType::Assets, 2, SortOrder::Descending, "", "", listColumn, listRow );
     SW_REQUIRE_EQUAL( size_t{ 6 }, listColumn.size() );
     SW_EXPECT_TRUE( listColumn[2]._bNumeric != SW_FALSE );
     SW_EXPECT_TRUE( listColumn[1]._bNumeric == SW_FALSE );
@@ -87,13 +99,13 @@ SW_TEST_CASE( MemoryViewModelTest, SheetTableSortsByValueAndFilters )
     SW_EXPECT_EQUAL( string( "game/rock.mesh" ), listRow[1]._assetPath );
     SW_EXPECT_EQUAL( string( "game/sky.dds" ), listRow[2]._assetPath );
 
-    MemoryViewModel::populateSheetTable( snapshot, MemorySheetType::Assets, 1, SortOrder::Ascending, "", "", listColumn, listRow ); // 경로 글 오름차순
+    MemoryViewModelTestAccess::populateSheetTable( snapshot, MemorySheetType::Assets, 1, SortOrder::Ascending, "", "", listColumn, listRow ); // 경로 글 오름차순
     SW_EXPECT_EQUAL( string( "game/rock.dds" ), listRow[0]._listCell[1] );
     SW_EXPECT_EQUAL( string( "game/sky.dds" ), listRow[2]._listCell[1] );
 
-    MemoryViewModel::populateSheetTable( snapshot, MemorySheetType::Assets, 2, SortOrder::Descending, "ROCK", "", listColumn, listRow ); // 이름 거르기는 대소문자 무시
+    MemoryViewModelTestAccess::populateSheetTable( snapshot, MemorySheetType::Assets, 2, SortOrder::Descending, "ROCK", "", listColumn, listRow ); // 이름 거르기는 대소문자 무시
     SW_EXPECT_EQUAL( size_t{ 2 }, listRow.size() );
-    MemoryViewModel::populateSheetTable( snapshot, MemorySheetType::Assets, 2, SortOrder::Descending, "rock", "Texture", listColumn, listRow ); // 형식 거르기와 함께
+    MemoryViewModelTestAccess::populateSheetTable( snapshot, MemorySheetType::Assets, 2, SortOrder::Descending, "rock", "Texture", listColumn, listRow ); // 형식 거르기와 함께
     SW_REQUIRE_EQUAL( size_t{ 1 }, listRow.size() );
     SW_EXPECT_EQUAL( string( "game/rock.dds" ), listRow[0]._assetPath );
     SW_EXPECT_EQUAL( string( "8.89 KB" ), listRow[0]._listCell[2] ); // 9100 바이트
@@ -111,7 +123,7 @@ SW_TEST_CASE( MemoryViewModelTest, DiffTableListsGrownFirstWithStatus )
     const MemorySheetDiff     diff = MemorySheetDiff::compare( before, after, MemorySheetType::Assets );
     vector<MemoryTableColumn> listColumn;
     vector<MemoryTableRow>    listRow;
-    MemoryViewModel::populateDiffTable( diff, 4, SortOrder::Descending, "", "", listColumn, listRow ); // Type · Path · Before · After · Delta(4) · Status
+    MemoryViewModelTestAccess::populateDiffTable( diff, 4, SortOrder::Descending, "", "", listColumn, listRow ); // Type · Path · Before · After · Delta(4) · Status
     SW_REQUIRE_EQUAL( size_t{ 6 }, listColumn.size() );
     SW_EXPECT_EQUAL( string( "Delta" ), listColumn[4]._name );
     SW_REQUIRE_EQUAL( size_t{ 4 }, listRow.size() );
@@ -121,7 +133,7 @@ SW_TEST_CASE( MemoryViewModelTest, DiffTableListsGrownFirstWithStatus )
     SW_EXPECT_EQUAL( string( "New" ), listRow[0]._listCell[5] );
     SW_EXPECT_TRUE( listRow[1]._status == MemoryDiffStatus::Same );
 
-    MemoryViewModel::populateDiffTable( diff, 4, SortOrder::Descending, "", "Texture", listColumn, listRow ); // 거르기 칸(Type)이 키라 비교에도 걸린다
+    MemoryViewModelTestAccess::populateDiffTable( diff, 4, SortOrder::Descending, "", "Texture", listColumn, listRow ); // 거르기 칸(Type)이 키라 비교에도 걸린다
     SW_EXPECT_EQUAL( size_t{ 2 }, listRow.size() );
 }
 
@@ -132,10 +144,10 @@ SW_TEST_CASE( MemoryViewModelTest, CompareWithPreviousSwitchesToDiffTable )
 {
     MemoryViewModel viewModel;
     MemoryViewState state;
-    viewModel.addSnapshot( MemoryViewModelTestUtil::makeSnapshot( "a" ) );
+    MemoryViewModelTestAccess::addSnapshot( viewModel, MemoryViewModelTestUtil::makeSnapshot( "a" ) );
     MemorySnapshot after = MemoryViewModelTestUtil::makeSnapshot( "b" );
     MemoryViewModelTestUtil::addAsset( after, "Mesh", "game/tree.mesh", 10, 10 );
-    viewModel.addSnapshot( std::move( after ) );
+    MemoryViewModelTestAccess::addSnapshot( viewModel, std::move( after ) );
     viewModel.selectSheet( MemorySheetType::Assets );
     viewModel.gather( state );
     SW_EXPECT_EQUAL( 1, state._currentIndex );
@@ -156,7 +168,7 @@ SW_TEST_CASE( MemoryViewModelTest, CompareWithPreviousSwitchesToDiffTable )
 
     for ( uint32 index = 0; index < MemoryViewModel::kMaxSnapshotCount; ++index )
     {
-        viewModel.addSnapshot( MemoryViewModelTestUtil::makeSnapshot( "more" ) );
+        MemoryViewModelTestAccess::addSnapshot( viewModel, MemoryViewModelTestUtil::makeSnapshot( "more" ) );
     }
     SW_EXPECT_EQUAL( MemoryViewModel::kMaxSnapshotCount, viewModel.getSnapshotCount() );
 }
@@ -170,7 +182,7 @@ SW_TEST_CASE( MemoryViewModelTest, GatherRebuildsOnlyWhenModelChanges )
     MemoryViewState state;
     MemorySnapshot  snapshot = MemoryViewModelTestUtil::makeSnapshot( "a" );
     MemoryViewModelTestUtil::addAsset( snapshot, "Mesh", "game/tree.mesh", 10, 10 );
-    viewModel.addSnapshot( std::move( snapshot ) );
+    MemoryViewModelTestAccess::addSnapshot( viewModel, std::move( snapshot ) );
     viewModel.selectSheet( MemorySheetType::Assets );
     viewModel.gather( state );
     const uint64 builtGeneration = state._builtGeneration;

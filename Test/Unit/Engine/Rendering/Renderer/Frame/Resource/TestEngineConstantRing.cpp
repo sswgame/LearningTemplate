@@ -4,11 +4,24 @@
  */
 #include "pch.h"
 
+#include "Core/Base/TypeAliases.h"
+
+#include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/EngineConstantRing.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+
+namespace sw
+{
+    /** @struct EngineConstantRingTestAccess @brief `EngineConstantRing` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EngineConstantRingTestAccess
+    {
+        static uint32 getSlotCount( const EngineConstantRing& self ) { return static_cast<uint32>( self._arrFrameSlots[self._currentFrameSlots]._listSlot.size() ); }
+        static void   ensureCapacity( EngineConstantRing& self, IRHIDevice* pDevice, uint32 needed ) { self.ensureCapacity( pDevice, needed ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestEngineConstantRing )
 
@@ -135,7 +148,7 @@ SW_TEST_CASE( EngineConstantRingTest, SlotsAreAlignedSlicesOfSharedChunks )
     test::FakeRHIDevice device;
     EngineConstantRing  ring;
     SW_REQUIRE_TRUE( ring.initialize( &device ) );
-    SW_EXPECT_EQUAL( EngineConstantRing::kInitialSlotCount, ring.getSlotCount() );
+    SW_EXPECT_EQUAL( EngineConstantRing::kInitialSlotCount, EngineConstantRingTestAccess::getSlotCount( ring ) );
     ring.beginFrame();
 
     const EngineConstantRing::Slot first  = ring.allocate();
@@ -148,11 +161,11 @@ SW_TEST_CASE( EngineConstantRingTest, SlotsAreAlignedSlicesOfSharedChunks )
 
     // 4096 칸 상한이 없다 — 덩어리를 붙여 그 위로 는다
     const uint32 needed = 4096u + 1u;
-    ring.ensureCapacity( &device, needed );
-    const uint32 grown = ring.getSlotCount();
+    EngineConstantRingTestAccess::ensureCapacity( ring, &device, needed );
+    const uint32 grown = EngineConstantRingTestAccess::getSlotCount( ring );
     SW_EXPECT_TRUE( grown >= needed && grown % EngineConstantRing::kSlotsPerChunk == 0 );
     ring.release( &device );
-    SW_EXPECT_EQUAL( 0u, ring.getSlotCount() );
+    SW_EXPECT_EQUAL( 0u, EngineConstantRingTestAccess::getSlotCount( ring ) );
 }
 
 /**
@@ -184,7 +197,7 @@ SW_TEST_CASE( EngineConstantRingTest, AcquirePastCapacityGrowsInsteadOfSkipping 
         }
     }
     SW_EXPECT_TRUE( bAllDistinct );
-    SW_EXPECT_TRUE( ring.getSlotCount() >= requestCount );
+    SW_EXPECT_TRUE( EngineConstantRingTestAccess::getSlotCount( ring ) >= requestCount );
     const auto readHighWater = [&ring]() // `PROPERTY( NoSave )` 개발 구성 칸
     { return test::ReflectedFieldRead::readReference<atomic<uint32>>( ring, "_highWater" ).load(); };
     SW_EXPECT_EQUAL( requestCount, readHighWater() );
@@ -193,7 +206,7 @@ SW_TEST_CASE( EngineConstantRingTest, AcquirePastCapacityGrowsInsteadOfSkipping 
     ring.beginFrame();
     SW_EXPECT_TRUE( ring.hasMeasuredFrame() );
     ring.reserveForRecording();
-    SW_EXPECT_TRUE( ring.getSlotCount() >= readHighWater() * 2u );
+    SW_EXPECT_TRUE( EngineConstantRingTestAccess::getSlotCount( ring ) >= readHighWater() * 2u );
     ring.release( &device );
 }
 

@@ -89,15 +89,9 @@ namespace sw
         /** @brief 걸음 수를 0 으로 돌립니다(게임 인스턴스 경계 — `FrameRenderer::resetGameInstanceCounters`). */
         void resetCounters() { _stepCount.reset(); }
 
-        /** @brief 시점 좌표 @p viewCoordinate 가 창 가운데에 오는 창의 첫 텍셀 번호(월드 격자)입니다. 텍셀 단위로만 옮겨 잔물결이 물 위에서 미끄러지지 않는다. */
-        static int32 computeOriginCell( float32 viewCoordinate );
-        /**
-         * @brief 원천 @p draw 가 @p lastPosition 에서 @p deltaTime 초 동안 움직인 속력의 세기(0..1)입니다. `_fullSpeed` 이상이면 1 이다.
-         * @details 멈춘 프레임(@p deltaTime 0)과 순간이동(`kTeleportRadiusScale`)은 0 이다.
-         */
-        static float32 computeSourceStrength( const WaterWakeDrawData& draw, const float3& lastPosition, float32 deltaTime );
-
     private:
+        friend struct WaterRippleRendererTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 원천 하나의 지난 자리입니다. */
         struct TrackedSource
         {
@@ -111,6 +105,13 @@ namespace sw
         [[nodiscard]] bool ensureResources( IRHIDevice& device );
         /** @brief 지난 상태 · 원천 자리를 잇지 않게 합니다. 다음 걸음은 빈 물에서 시작한다. */
         void discardState();
+        /** @brief 시점 좌표 @p viewCoordinate 가 창 가운데에 오는 창의 첫 텍셀 번호(월드 격자)입니다. 텍셀 단위로만 옮겨 잔물결이 물 위에서 미끄러지지 않는다. */
+        static int32 computeOriginCell( float32 viewCoordinate );
+        /**
+         * @brief 원천 @p draw 가 @p lastPosition 에서 @p deltaTime 초 동안 움직인 속력의 세기(0..1)입니다. `_fullSpeed` 이상이면 1 이다.
+         * @details 멈춘 프레임(@p deltaTime 0)과 순간이동(`kTeleportRadiusScale`)은 0 이다.
+         */
+        static float32 computeSourceStrength( const WaterWakeDrawData& draw, const float3& lastPosition, float32 deltaTime );
 
     private:
         RHIStructuredBuffer                  _arrState[2];       ///< 상태(텍셀마다 float4) 둘 — 걸음마다 읽는 쪽과 쓰는 쪽을 바꾼다

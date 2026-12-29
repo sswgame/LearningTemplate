@@ -16,6 +16,16 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 
+namespace sw::editor
+{
+    /** @struct EditorMapCheckTestAccess @brief `EditorMapCheck` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorMapCheckTestAccess
+    {
+        static vector<string> collectPackAssets( const vector<string>& listPackRoot ) { return EditorMapCheck::collectPackAssets( listPackRoot ); }
+        static uint64         makeSourceID( string_view registrationID ) { return EditorMapCheck::makeSourceID( registrationID ); }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestEditorMapCheck )
 
 using namespace sw;
@@ -44,7 +54,7 @@ namespace
             uint32 count = 0;
             for ( const ValidationIssue& issue : listIssue )
             {
-                count += issue._sourceID == EditorMapCheck::makeSourceID( kCheckID ) ? 1u : 0u;
+                count += issue._sourceID == EditorMapCheckTestAccess::makeSourceID( kCheckID ) ? 1u : 0u;
             }
             return count;
         }
@@ -72,9 +82,9 @@ SW_TEST_CASE( EditorMapCheckTest, RegisteredCheckReplacesOnlyItsIssues )
 
 SW_TEST_CASE( EditorMapCheckTest, CheckSourceIsNotAnObject )
 {
-    SW_EXPECT_TRUE( EditorMapCheck::isCheckSource( EditorMapCheck::makeSourceID( "catalog.files" ) ) );
+    SW_EXPECT_TRUE( EditorMapCheck::isCheckSource( EditorMapCheckTestAccess::makeSourceID( "catalog.files" ) ) );
     SW_EXPECT_FALSE( EditorMapCheck::isCheckSource( 17u ) );
-    SW_EXPECT_TRUE( EditorMapCheck::makeSourceID( "catalog.files" ) != EditorMapCheck::makeSourceID( "housing.partPrefabs" ) );
+    SW_EXPECT_TRUE( EditorMapCheckTestAccess::makeSourceID( "catalog.files" ) != EditorMapCheckTestAccess::makeSourceID( "housing.partPrefabs" ) );
 }
 
 // 데이터 폴더 밖의 카탈로그(입력 · 애니메이션 폴더)도 모이고, 시나리오가 일부러 깨 둔 자동화 폴더의 파일은 빠진다.
@@ -88,7 +98,7 @@ SW_TEST_CASE( EditorMapCheckTest, PackAssetsComeFromEveryFolderButAutomation )
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "data/b.xml" ), "<Data/>" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "automation/broken.shops.xml" ), "<ShopCatalog>" ).has_value() );
 
-    const vector<string> listAsset = EditorMapCheck::collectPackAssets( { test::ScopedScratchDomain::kDomain } );
+    const vector<string> listAsset = EditorMapCheckTestAccess::collectPackAssets( { test::ScopedScratchDomain::kDomain } );
     SW_EXPECT_EQUAL( size_t( 2 ), listAsset.size() );
     SW_EXPECT_TRUE( VectorUtil::contains( listAsset, string_view{ "testproject/input/a.haptic.xml" } ) );
     SW_EXPECT_TRUE( VectorUtil::contains( listAsset, string_view{ "testproject/data/b.xml" } ) );

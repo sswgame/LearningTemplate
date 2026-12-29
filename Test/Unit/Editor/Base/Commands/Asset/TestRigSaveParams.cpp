@@ -24,8 +24,21 @@
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Editor/Base/Workspace/Play/EditorPlaySessionSubsystemTestAccess.h"
+#include "Unit/Engine/Animation/Rig/RigAssetTestAccess.h"
 #include "Unit/Engine/Animation/TestPlayable.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+
+namespace sw::editor
+{
+    /** @struct RigSaveParamsTestAccess @brief `RigSaveParams` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RigSaveParamsTestAccess
+    {
+        static bool rewriteRigXML( string_view xmlText, string_view sourceLabel, const RigSaveParams& params, string& outXMLText ) { return RigSaveParams::rewriteRigXML( xmlText, sourceLabel, params, outXMLText ); }
+        static void collectNodeAttributes( const RigNodeRegistrySubsystem& registry, string_view xmlText, string_view sourceLabel, const hashed_string& nodeName, vector<RigNodeAttribute>& outListAttribute ) { RigSaveParams::collectNodeAttributes( registry, xmlText, sourceLabel, nodeName, outListAttribute ); }
+        static bool canBindNodes( string_view xmlText, string_view sourceLabel, const Skeleton& skeleton ) { return RigSaveParams::canBindNodes( xmlText, sourceLabel, skeleton ); }
+    };
+} // namespace sw::editor
 
 SW_TEST_FILE_BEGIN( TestRigSaveParams )
 
@@ -93,7 +106,7 @@ SW_TEST_CASE( RigFileRewriteTest, VariantWritesOverrideRows )
     grip._rotation    = quaternion::Identity;
     params._listTarget.push_back( grip );
     string written;
-    SW_REQUIRE_TRUE( RigSaveParams::rewriteRigXML( childText, "child.rig.xml", params, written ) );
+    SW_REQUIRE_TRUE( RigSaveParamsTestAccess::rewriteRigXML( childText, "child.rig.xml", params, written ) );
     SW_EXPECT_TRUE( written.find( baseID ) != string::npos );
     SW_EXPECT_TRUE( written.find( "Follow" ) != string::npos );
     SW_EXPECT_TRUE( written.find( "weapon" ) == string::npos ); // 물려받은 칸은 적지 않는다
@@ -104,7 +117,7 @@ SW_TEST_CASE( RigFileRewriteTest, VariantWritesOverrideRows )
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( asset.getNodes().size() ) );
     SW_EXPECT_NEAR( 0.25f, asset.getNodes()[0]->getWeight(), 1e-6f );
     SW_EXPECT_NEAR( 0.75f, asset.getNodes()[1]->getWeight(), 1e-6f );
-    SW_EXPECT_TRUE( asset.findTargetIndex( hashed_string( "Grip" ) ) == 0u );
+    SW_EXPECT_TRUE( RigAssetTestAccess::findTargetIndex( asset, hashed_string( "Grip" ) ) == 0u );
 }
 
 /**
@@ -120,7 +133,7 @@ SW_TEST_CASE( RigFileRewriteTest, AddsRemovesAndEditsNodes )
     params._listNodeAttribute.push_back( RigNodeAttributeSaveParams{ hashed_string( "Shrink" ), "bone", "bone2" } );
     params._listAddedNode.push_back( *added );
     string written;
-    SW_REQUIRE_TRUE( RigSaveParams::rewriteRigXML( kAuthoringRigText, "authoring.rig.xml", params, written ) );
+    SW_REQUIRE_TRUE( RigSaveParamsTestAccess::rewriteRigXML( kAuthoringRigText, "authoring.rig.xml", params, written ) );
 
     RigAsset asset;
     SW_REQUIRE_TRUE( asset.loadFromDetachedText( written, "authoring.rig.xml" ) );
@@ -132,14 +145,14 @@ SW_TEST_CASE( RigFileRewriteTest, AddsRemovesAndEditsNodes )
 
     // 고친 칸이 파일에 그 값으로 남고, 본 칸은 고르기 칸으로 읽힌다.
     vector<RigNodeAttribute> listAttribute;
-    RigSaveParams::collectNodeAttributes( getRigNodeRegistry(), written, "authoring.rig.xml", hashed_string( "Shrink" ), listAttribute );
+    RigSaveParamsTestAccess::collectNodeAttributes( getRigNodeRegistry(), written, "authoring.rig.xml", hashed_string( "Shrink" ), listAttribute );
     const RigNodeAttribute* const pBone = VectorUtil::findBy<&RigNodeAttribute::_key>( listAttribute, string( "bone" ) );
     SW_REQUIRE_NOT_NULL( pBone );
     SW_EXPECT_EQUAL( string( "bone2" ), pBone->_value );
     SW_EXPECT_TRUE( pBone->_type == RigNodeAttributeType::Bone );
 
     const Skeleton skeleton = test::PlayableTestUtil::makeChainSkeleton( 5u );
-    SW_EXPECT_TRUE( RigSaveParams::canBindNodes( written, "authoring.rig.xml", skeleton ) );
+    SW_EXPECT_TRUE( RigSaveParamsTestAccess::canBindNodes( written, "authoring.rig.xml", skeleton ) );
 }
 
 /** @brief [RigFileRewriteTest] 같은 저작을 한 번 더 되써도(빼기 · 더하기 없이 가중치만) 글이 바뀌지 않는다 — 저장 왕복이 더한 노드의 칸 · 자식 목록을 잃지 않는다 */
@@ -150,7 +163,7 @@ SW_TEST_CASE( RigFileRewriteTest, AddedNodeSurvivesTheNextRewrite )
     RigSaveParams addParams;
     addParams._listAddedNode.push_back( *added );
     string withNode;
-    SW_REQUIRE_TRUE( RigSaveParams::rewriteRigXML( kAuthoringRigText, "authoring.rig.xml", addParams, withNode ) );
+    SW_REQUIRE_TRUE( RigSaveParamsTestAccess::rewriteRigXML( kAuthoringRigText, "authoring.rig.xml", addParams, withNode ) );
 
     // "Save to rig" 가 쓰는 값(모든 노드의 지금 가중치 · 켜짐)으로 두 번 되쓴다 — 둘째가 첫째와 같은 바이트다.
     RigSaveParams saveParams;
@@ -159,8 +172,8 @@ SW_TEST_CASE( RigFileRewriteTest, AddedNodeSurvivesTheNextRewrite )
     saveParams._listNode.push_back( RigNodeSaveParams{ hashed_string( "Tail" ), 1.0f, true } );
     string firstSave;
     string secondSave;
-    SW_REQUIRE_TRUE( RigSaveParams::rewriteRigXML( withNode, "authoring.rig.xml", saveParams, firstSave ) );
-    SW_REQUIRE_TRUE( RigSaveParams::rewriteRigXML( firstSave, "authoring.rig.xml", saveParams, secondSave ) );
+    SW_REQUIRE_TRUE( RigSaveParamsTestAccess::rewriteRigXML( withNode, "authoring.rig.xml", saveParams, firstSave ) );
+    SW_REQUIRE_TRUE( RigSaveParamsTestAccess::rewriteRigXML( firstSave, "authoring.rig.xml", saveParams, secondSave ) );
     SW_EXPECT_EQUAL( firstSave, secondSave );
 
     RigAsset asset;
@@ -188,8 +201,8 @@ SW_TEST_CASE( RigFileRewriteTest, EveryNodeTypeTemplateLoads )
         RigSaveParams params;
         params._listAddedNode.push_back( *added );
         string written;
-        SW_REQUIRE_TRUE( RigSaveParams::rewriteRigXML( kAuthoringRigText, typeName.view(), params, written ) );
-        SW_EXPECT_TRUE( RigSaveParams::canBindNodes( written, typeName.view(), skeleton ) );
+        SW_REQUIRE_TRUE( RigSaveParamsTestAccess::rewriteRigXML( kAuthoringRigText, typeName.view(), params, written ) );
+        SW_EXPECT_TRUE( RigSaveParamsTestAccess::canBindNodes( written, typeName.view(), skeleton ) );
     }
 }
 
@@ -233,11 +246,11 @@ SW_TEST_CASE( RigFileRewriteTest, UnknownBoneDoesNotBind )
     RigSaveParams params;
     params._listNodeAttribute.push_back( RigNodeAttributeSaveParams{ hashed_string( "Shrink" ), "bone", "no_such_bone" } );
     string written;
-    SW_REQUIRE_TRUE( RigSaveParams::rewriteRigXML( kAuthoringRigText, "authoring.rig.xml", params, written ) ); // 글의 규칙은 지킨다(본 이름은 스켈레톤이 정한다)
+    SW_REQUIRE_TRUE( RigSaveParamsTestAccess::rewriteRigXML( kAuthoringRigText, "authoring.rig.xml", params, written ) ); // 글의 규칙은 지킨다(본 이름은 스켈레톤이 정한다)
     const Skeleton skeleton = test::PlayableTestUtil::makeChainSkeleton( 5u );
     SW_EXPECT_LOG( "Rig.RigUnknownBone" );
     SW_EXPECT_LOG( "RigInstance.RigNodeCouldNot" );
-    SW_EXPECT_FALSE( RigSaveParams::canBindNodes( written, "authoring.rig.xml", skeleton ) );
+    SW_EXPECT_FALSE( RigSaveParamsTestAccess::canBindNodes( written, "authoring.rig.xml", skeleton ) );
 }
 
 /** @brief [RigFileRewriteTest] 파일에 없는 노드를 빼려 하면 쓰지 않는다(변형이 아닌 파일) */
@@ -247,7 +260,7 @@ SW_TEST_CASE( RigFileRewriteTest, RemovingAMissingNodeIsRefused )
     params._listRemovedNode.push_back( hashed_string( "Nobody" ) );
     string written;
     SW_EXPECT_LOG( "RigFileRewrite.RemovedNodeNotInFile" );
-    SW_EXPECT_FALSE( RigSaveParams::rewriteRigXML( kAuthoringRigText, "authoring.rig.xml", params, written ) );
+    SW_EXPECT_FALSE( RigSaveParamsTestAccess::rewriteRigXML( kAuthoringRigText, "authoring.rig.xml", params, written ) );
     SW_EXPECT_TRUE( written.empty() );
 }
 
@@ -267,7 +280,7 @@ SW_TEST_CASE( RigFileRewriteTest, VariantRemovesInheritedNodeAndAppends )
     params._listRemovedNode.push_back( hashed_string( "Follow" ) );
     params._listAddedNode.push_back( *added );
     string written;
-    SW_REQUIRE_TRUE( RigSaveParams::rewriteRigXML( childText, "authoring_child.rig.xml", params, written ) );
+    SW_REQUIRE_TRUE( RigSaveParamsTestAccess::rewriteRigXML( childText, "authoring_child.rig.xml", params, written ) );
     SW_EXPECT_TRUE( written.find( baseID ) != string::npos );
     SW_EXPECT_TRUE( written.find( "_op=\"Remove\"" ) != string::npos );
 
@@ -296,7 +309,7 @@ SW_TEST_CASE( RigFileRewriteTest, VariantReaddedNodeCanBeEditedAndRemoved )
     RigSaveParams removeParams;
     removeParams._listRemovedNode.push_back( shrink );
     string removed;
-    SW_REQUIRE_TRUE( RigSaveParams::rewriteRigXML( childText, "readd_child.rig.xml", removeParams, removed ) );
+    SW_REQUIRE_TRUE( RigSaveParamsTestAccess::rewriteRigXML( childText, "readd_child.rig.xml", removeParams, removed ) );
     SW_EXPECT_EQUAL( 1u, countText( removed, "_op=\"Remove\"" ) );
 
     const expected<string> added = RigSaveParams::makeNodeXML( getRigNodeRegistry(), makeTemplateParams( hashed_string( "Rotation" ), "Shrink" ) );
@@ -304,18 +317,18 @@ SW_TEST_CASE( RigFileRewriteTest, VariantReaddedNodeCanBeEditedAndRemoved )
     RigSaveParams addParams;
     addParams._listAddedNode.push_back( *added );
     string restored;
-    SW_REQUIRE_TRUE( RigSaveParams::rewriteRigXML( removed, "readd_child.rig.xml", addParams, restored ) );
+    SW_REQUIRE_TRUE( RigSaveParamsTestAccess::rewriteRigXML( removed, "readd_child.rig.xml", addParams, restored ) );
 
     // 빼기와 같은 이름 더하기를 한 번에 해도 같은 글이다 — Remove 줄이 더한 줄보다 앞에 온다.
     RigSaveParams replaceParams;
     replaceParams._listRemovedNode.push_back( shrink );
     replaceParams._listAddedNode.push_back( *added );
     string replaced;
-    SW_REQUIRE_TRUE( RigSaveParams::rewriteRigXML( childText, "readd_child.rig.xml", replaceParams, replaced ) );
+    SW_REQUIRE_TRUE( RigSaveParamsTestAccess::rewriteRigXML( childText, "readd_child.rig.xml", replaceParams, replaced ) );
     SW_EXPECT_EQUAL( restored, replaced );
 
     vector<RigNodeAttribute> listAttribute;
-    RigSaveParams::collectNodeAttributes( getRigNodeRegistry(), restored, "readd_child.rig.xml", shrink, listAttribute );
+    RigSaveParamsTestAccess::collectNodeAttributes( getRigNodeRegistry(), restored, "readd_child.rig.xml", shrink, listAttribute );
     const RigNodeAttribute* const pBone = VectorUtil::findBy<&RigNodeAttribute::_key>( listAttribute, string( "bone" ) );
     SW_REQUIRE_NOT_NULL( pBone );
     SW_EXPECT_EQUAL( string( "bone4" ), pBone->_value );
@@ -324,11 +337,11 @@ SW_TEST_CASE( RigFileRewriteTest, VariantReaddedNodeCanBeEditedAndRemoved )
     RigSaveParams editParams;
     editParams._listNodeAttribute.push_back( RigNodeAttributeSaveParams{ shrink, "bone", "bone2" } );
     string edited;
-    SW_REQUIRE_TRUE( RigSaveParams::rewriteRigXML( restored, "readd_child.rig.xml", editParams, edited ) );
+    SW_REQUIRE_TRUE( RigSaveParamsTestAccess::rewriteRigXML( restored, "readd_child.rig.xml", editParams, edited ) );
     SW_EXPECT_EQUAL( 1u, countText( edited, "bone=\"bone2\"" ) ); // Remove 줄에는 칸을 적지 않는다
 
     string removedAgain;
-    SW_REQUIRE_TRUE( RigSaveParams::rewriteRigXML( edited, "readd_child.rig.xml", removeParams, removedAgain ) );
+    SW_REQUIRE_TRUE( RigSaveParamsTestAccess::rewriteRigXML( edited, "readd_child.rig.xml", removeParams, removedAgain ) );
     SW_EXPECT_EQUAL( 1u, countText( removedAgain, "_op=\"Remove\"" ) );
     RigAsset asset;
     SW_REQUIRE_TRUE( asset.loadFromDetachedText( removedAgain, "readd_child.rig.xml" ) );
@@ -357,7 +370,7 @@ SW_TEST_CASE( RigFileRewriteTest, NodeEditsKeepComments )
     grip._rotation    = quaternion::Identity;
     params._listTarget.push_back( grip );
     string written;
-    SW_REQUIRE_TRUE( RigSaveParams::rewriteRigXML( kRigTextWithComments, "commented.rig.xml", params, written ) );
+    SW_REQUIRE_TRUE( RigSaveParamsTestAccess::rewriteRigXML( kRigTextWithComments, "commented.rig.xml", params, written ) );
     for ( const utf8* pComment : { "<!-- before root -->", "<!-- in targets -->", "<!-- before node -->", "<!-- in node -->" } )
     {
         SW_EXPECT_EQUAL( 1u, countText( written, pComment ) );
@@ -394,7 +407,7 @@ SW_TEST_CASE( RigFileRewriteTest, NodeAuthoringIsRefusedDuringPlay )
     // 모듈 리로드 너머로 플레이를 이어받는 길로 세션을 "플레이 중" 으로 만든다(쓰기 열쇠 없이 되는 공개 길).
     PlaySessionData playing;
     playing._state = PlaySessionState::Playing;
-    sceneManager.stashPlaySnapshot( EditorPlaySessionSubsystem::saveSessionState( playing ) );
+    sceneManager.stashPlaySnapshot( EditorPlaySessionSubsystemTestAccess::saveSessionState( playing ) );
     SW_REQUIRE_TRUE( session.initializeSubsystem() == SubsystemInitResult::Succeeded );
     SW_REQUIRE_FALSE( EditorPlaySessionSubsystem::allowsSceneEdits() );
 
@@ -467,7 +480,7 @@ SW_TEST_CASE( RigFileRewriteTest, FileEditsDuringPlayAreUndoneAfterStop )
 SW_TEST_CASE( RigFileRewriteTest, CollectsNodeAttributesWithTheirTypes )
 {
     vector<RigNodeAttribute> listAttribute;
-    RigSaveParams::collectNodeAttributes( getRigNodeRegistry(), kAuthoringRigText, "authoring.rig.xml", hashed_string( "Follow" ), listAttribute );
+    RigSaveParamsTestAccess::collectNodeAttributes( getRigNodeRegistry(), kAuthoringRigText, "authoring.rig.xml", hashed_string( "Follow" ), listAttribute );
     SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( listAttribute.size() ) );
     SW_EXPECT_EQUAL( string( "bone" ), listAttribute[0]._key );
     SW_EXPECT_TRUE( listAttribute[0]._type == RigNodeAttributeType::Bone );
@@ -478,7 +491,7 @@ SW_TEST_CASE( RigFileRewriteTest, CollectsNodeAttributesWithTheirTypes )
     SW_EXPECT_TRUE( listAttribute[2]._type == RigNodeAttributeType::Text );
 
     // 가중치는 노드 표가 고친다 — 칸 목록에 없다.
-    RigSaveParams::collectNodeAttributes( getRigNodeRegistry(), kAuthoringRigText, "authoring.rig.xml", hashed_string( "Shrink" ), listAttribute );
+    RigSaveParamsTestAccess::collectNodeAttributes( getRigNodeRegistry(), kAuthoringRigText, "authoring.rig.xml", hashed_string( "Shrink" ), listAttribute );
     SW_EXPECT_NULL( VectorUtil::findBy<&RigNodeAttribute::_key>( listAttribute, string( "weight" ) ) );
     SW_EXPECT_NOT_NULL( VectorUtil::findBy<&RigNodeAttribute::_key>( listAttribute, string( "scale" ) ) );
 }

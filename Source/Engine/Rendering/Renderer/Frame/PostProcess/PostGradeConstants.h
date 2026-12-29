@@ -39,13 +39,17 @@ namespace sw
          *          LUT 읽기가 선형이라 섞은 LUT 를 읽는 것과 같은 색이다.
          */
         static PostGradeConstants make( const PostProcessSettings& values, uint32 lutSize, uint32 blendLUTSize, float32 lutWeight );
+        /** @brief 텍스처 크기 @p width × @p height 가 LUT 띠(가로 = 세로², 세로 2 이상)인지 봅니다. */
+        static bool isLUTStrip( uint32 width, uint32 height ) { return height >= 2 && width == height * height; }
+
+    private:
+        friend struct PostGradeConstantsTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief 색 온도 @p temperature(K) · 틴트 @p tint 의 장면 빛을 6500 K 흰색으로 돌리는 화이트 밸런스 행렬(선형 Rec.709, 행 셋)입니다.
          * @details 플랑크 궤적 근사(Kim 외 3차식)로 흰 점의 xy 를 구하고, 틴트는 1960 UCS 의 v 를 옮긴다. 두 흰 점 사이를 Bradford 적응으로 옮긴다(언리얼 WhiteBalance 와 같은 길).
          *          6500 K · 틴트 0 은 기준 흰 점과 같은 식이라 단위 행렬이다.
          */
         static void computeWhiteBalance( float32 temperature, float32 tint, float4 ( &outArrRow )[3] );
-        /** @brief 텍스처 크기 @p width × @p height 가 LUT 띠(가로 = 세로², 세로 2 이상)인지 봅니다. */
-        static bool isLUTStrip( uint32 width, uint32 height ) { return height >= 2 && width == height * height; }
     };
 } // namespace sw

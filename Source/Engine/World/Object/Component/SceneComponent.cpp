@@ -423,12 +423,6 @@ namespace sw
         return true;
     }
 
-    double3 SceneComponent::getWorldPositionLWC() const
-    {
-        ensureWorldCache();
-        return _pTransformPage->_arrWorldPositionLWC[getPageIndex()];
-    }
-
     float4x4 SceneComponent::getWorldMatrix() const
     {
         ensureWorldCache();
@@ -463,16 +457,6 @@ namespace sw
         {
             ( *it )->updateWorldTransformFromParent();
         }
-    }
-
-    float4x4 SceneComponent::getCameraRelativeWorldMatrix( const double3& cameraWorldPosition ) const
-    {
-        ensureWorldCache();
-        const uint32  pageIndex          = getPageIndex();
-        const double3 relativePosition64 = _pTransformPage->_arrWorldPositionLWC[pageIndex] - cameraWorldPosition;
-        float4x4      cameraRel          = _pTransformPage->_arrWorldMatrix[pageIndex];
-        cameraRel.setTranslation( relativePosition64.toFloat3() );
-        return cameraRel;
     }
 
     void SceneComponent::updateWorldTransformFromParent()
@@ -815,5 +799,4 @@ namespace sw
     {
         _unresolvedAttach = make_unique<SceneAttachReference>( reference );
     }
-
 } // namespace sw

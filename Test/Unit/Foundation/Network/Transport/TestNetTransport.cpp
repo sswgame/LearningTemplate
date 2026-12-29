@@ -12,6 +12,15 @@
 #include "Foundation/Network/Transport/UDPNetTransport.h"
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct NetAddressTestAccess @brief `NetAddress` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct NetAddressTestAccess
+    {
+        static constexpr bool isPrivate( const NetAddress& self ) { return self.isPrivate(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestNetTransport )
 
 // 전송 — 실제 UDP 소켓(포트 0 · 시한 있는 대기), 주소 풀기, 루프백 망의 배달 순서.
@@ -291,7 +300,7 @@ SW_TEST_CASE( NetTransportTest, Ipv6AddressTextRoundTrips )
     SW_REQUIRE_TRUE( NetAddress::parse( "[::]:5", 1, parsed ) );
     SW_EXPECT_TRUE( parsed.isAnyInterface() && parsed.isIpv6() );
     SW_REQUIRE_TRUE( NetAddress::parse( "[fd12:3456::7]:9", 1, parsed ) );
-    SW_EXPECT_TRUE( parsed.isPrivate() && parsed.isLoopbackOrPrivate() );
+    SW_EXPECT_TRUE( NetAddressTestAccess::isPrivate( parsed ) && parsed.isLoopbackOrPrivate() );
     SW_REQUIRE_TRUE( NetAddress::parse( "[::ffff:c000:280]:80", 1, parsed ) ); // 192.0.2.128 의 사상 주소
     SW_EXPECT_TRUE( parsed == NetAddress::make( 192, 0, 2, 128, 80 ) );
     SW_EXPECT_TRUE( NetAddress::make( 192, 0, 2, 128, 80 ).toIpv4Mapped().toUnmapped() == NetAddress::make( 192, 0, 2, 128, 80 ) );

@@ -7,7 +7,6 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
-#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
@@ -37,15 +36,6 @@ namespace sw::editor
 
         /** @brief 진행 막대 값(0..1)입니다. 끝났으면 1 입니다. */
         float32 computeFraction() const;
-
-        // `[package] step k/n <단계>` · `[package] done <폴더> <바이트>` · `[package] FAILED <단계> <이유>` 줄을 읽습니다. 다른 줄은 지나칩니다.
-        /** @brief 줄 하나를 @p inoutProgress 에 반영합니다. 진입점의 줄이면 true 입니다. */
-        [[nodiscard]] static bool parseLine( string_view line, PackagingProgress& inoutProgress );
-        /**
-         * @brief 끝난 실행의 출력 전부를 읽습니다.
-         * @details 끝 줄 없이 끝났으면(파이썬을 못 띄움 · 예외) 종료 코드로 실패를 정하고 이유에 마지막 줄을 둔다. @p exitCode 가 없으면(띄우지 못함 · 기다리지 못함) 0 이 아닌 것과 같다.
-         */
-        static PackagingProgress parseOutput( const vector<string>& listLine, const optional<int32>& exitCode );
     };
 
     class EditorExternalToolJob;
@@ -70,8 +60,6 @@ namespace sw::editor
         void update();
         /** @brief 패키징이 도는 중이면 true 입니다(설정 · 시작 단추를 막는다). */
         [[nodiscard]] bool isBusy() const;
-        /** @brief 지금 설정으로 진입점 명령을 만듭니다(작업 폴더는 저장소 루트). */
-        ProcessCommand makeCommand() const;
         /** @brief 패키징을 띄웁니다. 이미 돌면 false 입니다. */
         bool startPackaging();
         /** @brief 끝난 패키징의 출력 폴더를 탐색기로 엽니다. 못 띄우면 경고가 남고 false 입니다. 디스크를 바꾸지 않아 되돌리기에 남지 않는다. */
@@ -113,6 +101,12 @@ namespace sw::editor
         const vector<string>&    getLines() const { return _listLine; }
         /** @brief 이번 실행에서 패키징이 끝나기 전에(잡이 결과를 내기 전에) 받은 줄 수입니다 — 출력이 도는 동안 오는지 상태 시점과 무관하게 본다(감사 E-15, 감시 값 `Editor.PackagingLiveLineCount`). */
         uint32 getLiveLineCount() const { return _liveLineCount; }
+
+    private:
+        friend struct PackagingViewModelTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 지금 설정으로 진입점 명령을 만듭니다(작업 폴더는 저장소 루트). */
+        ProcessCommand makeCommand() const;
 
     private:
         unique_ptr<EditorExternalToolJob> _pJob;

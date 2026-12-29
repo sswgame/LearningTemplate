@@ -15,7 +15,24 @@
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Serialization/XML/ReflectedXMLAssetTestAccess.h"
+#include "Unit/Engine/World/Environment/Water/WaterBodyComponentTestAccess.h"
 #include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
+
+namespace sw
+{
+    /** @struct SurfaceReactionSubsystemTestAccess @brief `SurfaceReactionSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SurfaceReactionSubsystemTestAccess
+    {
+        static void addDecalWithLimit( GameObjectManager& manager, vector<GameObjectHandle>& inoutListDecal, GameObjectHandle decal, uint32 maxCount ) { SurfaceReactionSubsystem::addDecalWithLimit( manager, inoutListDecal, decal, maxCount ); }
+    };
+
+    /** @struct RigidBodyReactionResolverTestAccess @brief `RigidBodyReactionResolver` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RigidBodyReactionResolverTestAccess
+    {
+        static uint32 getImpactMemoryCount( const RigidBodyReactionResolver& self ) { return static_cast<uint32>( self._mapLastImpact.size() ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestSurfaceReaction )
 
@@ -71,7 +88,7 @@ namespace
         static bool loadTable( SurfaceTypeCatalog& outTable )
         {
             const AbsolutePath path = test::TestRunner::makeScratchPath( "reaction.surfacetypes.xml" );
-            return FileUtil::writeFile( path, kTableXML ).has_value() && outTable.loadFromFile( path );
+            return FileUtil::writeFile( path, kTableXML ).has_value() && ReflectedXMLAssetTestAccess::loadFromFile( outTable, path );
         }
 
         /** @brief 수면이 y = 0 인 잔잔한 40 m 호수입니다. 종류 @p type 가 비면 표의 물 종류다. */
@@ -85,7 +102,7 @@ namespace
             pWater->setSurfaceType( type );
             pWater->setWaves( {} );
             pWater->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
-            pWater->rebuildSurface();
+            WaterBodyComponentTestAccess::rebuildSurface( *pWater );
             return true;
         }
 
@@ -159,9 +176,9 @@ SW_TEST_CASE( SurfaceReactionTest, ImpactMemoryExpiresWithoutAnotherContact )
         SW_EXPECT_EQUAL( size_t{ 1 }, Util::resolve( resolver, table, Util::makeEvent( 10 + pairIndex * 2, 11 + pairIndex * 2, PhysicsContactPhase::Begin, 5.0f, {}, {} ), 0.0 ).size() );
         (void)Util::resolve( resolver, table, Util::makeEvent( 10 + pairIndex * 2, 11 + pairIndex * 2, PhysicsContactPhase::End, 0.0f, {}, {} ), 0.01 ); // 억제 시간 안에 떨어진다
     }
-    SW_EXPECT_EQUAL( 8u, resolver.getImpactMemoryCount() );
+    SW_EXPECT_EQUAL( 8u, RigidBodyReactionResolverTestAccess::getImpactMemoryCount( resolver ) );
     (void)Util::resolve( resolver, table, Util::makeEvent( 1, 2, PhysicsContactPhase::Stay, 0.0f, {}, {} ), 0.5 ); // 다른 짝의 사건만 온다
-    SW_EXPECT_EQUAL( 0u, resolver.getImpactMemoryCount() );
+    SW_EXPECT_EQUAL( 0u, RigidBodyReactionResolverTestAccess::getImpactMemoryCount( resolver ) );
 }
 
 /**
@@ -285,9 +302,9 @@ SW_TEST_CASE( SurfaceReactionTest, DecalCapRemovesTheOldestAfterTheVanished )
     manager.beginPlay();
 
     vector<GameObjectHandle> listDecal;
-    SurfaceReactionSubsystem::addDecalWithLimit( manager, listDecal, listHandle[0], kCap );
-    SurfaceReactionSubsystem::addDecalWithLimit( manager, listDecal, listHandle[1], kCap );
-    SurfaceReactionSubsystem::addDecalWithLimit( manager, listDecal, listHandle[2], kCap ); // 상한에 닿아 가장 오래된 0 을 지운다
+    SurfaceReactionSubsystemTestAccess::addDecalWithLimit( manager, listDecal, listHandle[0], kCap );
+    SurfaceReactionSubsystemTestAccess::addDecalWithLimit( manager, listDecal, listHandle[1], kCap );
+    SurfaceReactionSubsystemTestAccess::addDecalWithLimit( manager, listDecal, listHandle[2], kCap ); // 상한에 닿아 가장 오래된 0 을 지운다
     manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_TRUE( manager.resolveGameObject( listHandle[0] ) == nullptr );
     SW_EXPECT_TRUE( manager.resolveGameObject( listHandle[1] ) != nullptr );
@@ -296,7 +313,7 @@ SW_TEST_CASE( SurfaceReactionTest, DecalCapRemovesTheOldestAfterTheVanished )
     // 2 가 스스로 사라졌다 — 3 을 넣으면 빈자리가 생겨 1 은 남는다.
     manager.destroyGameObject( manager.resolveGameObject( listHandle[2] ) );
     manager.update( GameSeconds{ 1.0f / 60.0f } );
-    SurfaceReactionSubsystem::addDecalWithLimit( manager, listDecal, listHandle[3], kCap );
+    SurfaceReactionSubsystemTestAccess::addDecalWithLimit( manager, listDecal, listHandle[3], kCap );
     manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_TRUE( manager.resolveGameObject( listHandle[1] ) != nullptr );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listDecal.size() );

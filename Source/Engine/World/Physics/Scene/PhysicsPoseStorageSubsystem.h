@@ -23,7 +23,7 @@ namespace sw
     /**
      * @brief 컴포넌트가 다음 물리 프레임에 바디에 줄 명령입니다. 틱 중 어느 워커에서든 쌓고(칸의 잠금 `PhysicsBodyPage::_arrCommandLock` 아래), 물리 프레임이 게임 스레드에서 씁니다.
      * @details 물리 씬은 한 스레드에서만 만집니다(Box2D 는 동시 호출을 막는다) — 병렬 틱의 `addForce` 가 씬을 바로 부르지 않는 이유입니다.
-     *          힘 · 토크는 그 프레임의 모든 스텝에, 충격량은 첫 스텝에 한 번 줍니다.
+     *          힘은 그 프레임의 모든 스텝에, 충격량은 첫 스텝에 한 번 줍니다.
      */
     template <typename TDimension>
     struct PhysicsBodyCommand
@@ -33,7 +33,6 @@ namespace sw
 
         Vector  _force{};
         Vector  _impulse{};
-        Angular _torque{};
         Vector  _linearVelocity{};
         Angular _angularVelocity{};
         Vector  _surfaceVelocity{}; ///< 이번 프레임에 쌓인 면 속도(컨베이어). 힘처럼 한 프레임짜리다

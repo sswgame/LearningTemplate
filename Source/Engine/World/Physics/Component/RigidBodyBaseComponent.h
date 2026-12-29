@@ -72,7 +72,6 @@ namespace sw
 
         void addForce( const Vector& force );
         void addImpulse( const Vector& impulse );
-        void addTorque( const Angular& torque );
         void setLinearVelocity( const Vector& velocity );
         void setAngularVelocity( const Angular& velocity );
         void wake();
@@ -101,9 +100,9 @@ namespace sw
         void applyPendingCommand( Scene& scene, bool bKeepAwake );
         /** @brief 스텝 앞입니다. 키네마틱이면 이번 스텝 목표로 옮기고 nullptr 를, 동적 바디면 힘을 줄 씬(`applyDynamicForces`)을 돌려줍니다. */
         Scene* stepKinematic( const FixedStepContext& context );
-        /** @brief 이번 프레임의 힘 · 토크를 동적 바디에 줍니다. @p pExtraForce 가 있으면 그 힘을 더한다. */
+        /** @brief 이번 프레임의 힘을 동적 바디에 줍니다. @p pExtraForce 가 있으면 그 힘을 더한다. */
         void applyDynamicForces( Scene& scene, const Vector* pExtraForce );
-        /** @brief 물리 프레임 끝입니다. 힘 · 토크를 비우고, 동적 바디면 보간한 자세를 트랜스폼에 쓰게 넣습니다(`ScenePhysicsSubsystem::queuePoseWrite`). */
+        /** @brief 물리 프레임 끝입니다. 힘을 비우고, 동적 바디면 보간한 자세를 트랜스폼에 쓰게 넣습니다(`ScenePhysicsSubsystem::queuePoseWrite`). */
         void endFrame( const FixedStepContext& context );
         /** @brief 월드 원점 이동만 있었으면 보간하는 두 자세 · 키네마틱 목표 · 읽어 둔 월드 자리를 @p delta 만큼 옮깁니다. 바디는 물리 씬이 옮긴다(`ScenePhysicsSubsystem::onWorldOriginShifted`). */
         void applyWorldOffset( const float3& delta );
@@ -191,21 +190,16 @@ namespace sw
         /** @brief 바디 종류를 바꿉니다. 시작했으면 다음 물리 프레임에 바디에도 듭니다. */
         void setBodyType( PhysicsBodyType type ) { _bodyType = type; }
 
-        const hashed_string& getLayer() const { return _layer; }
         /** @brief 충돌 레이어 이름을 바꿉니다(물리 설정 표의 이름). */
-        void                 setLayer( const hashed_string& layer );
-        const hashed_string& getMaterial() const { return _material; }
-        void                 setMaterial( const hashed_string& material );
+        void setLayer( const hashed_string& layer );
+        void setMaterial( const hashed_string& material );
         /** @brief 무기 판정이 이 바디를 맞혔을 때의 히트 존(이름 · 피해 배율)입니다(`CharacterHitResult::resolveHitZone`). */
         const PhysicsHitZoneDef& getHitZone() const { return _hitZone; }
-        void                     setHitZone( const PhysicsHitZoneDef& hitZone ) { _hitZone = hitZone; }
         float32                  getMass() const { return _mass; }
         /** @brief 질량(kg)입니다. 0 이면 셰이프 부피 × 재질 밀도입니다. */
         void    setMass( float32 mass );
         bool    isTrigger() const { return _bTrigger; }
         void    setTrigger( bool bTrigger );
-        bool    isContinuous() const { return _bContinuous; }
-        void    setContinuous( bool bContinuous );
         float32 getGravityFactor() const { return _gravityFactor; }
         void    setGravityFactor( float32 factor );
 
@@ -213,7 +207,9 @@ namespace sw
         /** @brief 유지 사건을 켰으면(`_bNotifyContactStay`) 물리 씬에 이 오브젝트의 유지 듣기를 겁니다. */
         void onRegister( GameObjectManager& manager ) override;
         /** @brief 유지 듣기 구독을 놓습니다. */
-        void onUnregister( GameObjectManager& manager ) override;
+        void                 onUnregister( GameObjectManager& manager ) override;
+        const hashed_string& getLayer() const { return _layer; }
+        const hashed_string& getMaterial() const { return _material; }
 
     private:
         /** @brief 유지 사건을 켰고 등록됐으면 유지 듣기를 걸고, 아니면 놓습니다. */

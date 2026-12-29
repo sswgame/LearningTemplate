@@ -95,6 +95,13 @@ namespace sw
                 context.setSource( 0, origin.empty() ? string( assetID.view() ) : origin.toString() );
                 return status;
             }
+
+            /** @brief 속성 글의 모양이 @p pShape 와 다르다고 `Xml.AttributeShapeMismatch` 를 적고 false 를 돌려줍니다. 손 읽기(성분 수가 열린 꼴)도 이 글로 알린다. */
+            static bool reportShapeMismatch( const XMLNode& node, const utf8* pAttribute, string_view text, const utf8* pShape, ValidationContext& context )
+            {
+                context.addError( "Xml.AttributeShapeMismatch", "<%#> %#=\"%#\" must be numbers shaped \"%#\"", XMLReadUtilInternal::getElementName( node ), pAttribute, text, pShape );
+                return false;
+            }
         };
     } // namespace
 
@@ -165,7 +172,7 @@ namespace sw
                 return node.acceptMissing( "attribute", pAttribute, requirement, context );
             TVector parsed{};
             if ( Internal::parseVector( string_view( pText ), parsed ) == false )
-                return reportShapeMismatch( node, pAttribute, string_view( pText ), bRotation ? "pitch yaw roll" : Internal::getShape( parsed ), context );
+                return XMLReadUtilInternal::reportShapeMismatch( node, pAttribute, string_view( pText ), bRotation ? "pitch yaw roll" : Internal::getShape( parsed ), context );
             if constexpr ( bRotation )
                 inoutValue = quaternion::makeFromYawPitchRoll( parsed * MathUtil::kDegreeToRadian );
             else
@@ -186,26 +193,6 @@ namespace sw
 #define SW_XML_INSTANTIATE_READ_ATTRIBUTE( Type ) template SW_API bool XMLReadUtil::readAttribute<Type>( const XMLNode&, const utf8*, Requirement, ValidationContext&, Type& );
     SW_XML_READ_ATTRIBUTE_TYPE_LIST( SW_XML_INSTANTIATE_READ_ATTRIBUTE )
 #undef SW_XML_INSTANTIATE_READ_ATTRIBUTE
-
-    bool XMLReadUtil::readFlag( const XMLNode& node, const utf8* pAttribute, Requirement requirement, ValidationContext& context, uint8& inoutFlag )
-    {
-        bool bValue = inoutFlag != SW_FALSE;
-        if ( readAttribute( node, pAttribute, requirement, context, bValue ) == false )
-            return false;
-        inoutFlag = bValue ? SW_TRUE : SW_FALSE;
-        return true;
-    }
-
-    bool XMLReadUtil::reportShapeMismatch( const XMLNode& node, const utf8* pAttribute, string_view text, const utf8* pShape, ValidationContext& context )
-    {
-        context.addError( "Xml.AttributeShapeMismatch", "<%#> %#=\"%#\" must be numbers shaped \"%#\"", XMLReadUtilInternal::getElementName( node ), pAttribute, text, pShape );
-        return false;
-    }
-
-    bool XMLReadUtil::readFloatList( string_view text, float32* pOutValue, uint32 count )
-    {
-        return StringUtil::parseExactFloats( text, kListSeparators, pOutValue, count );
-    }
 
     string XMLReadUtil::makeFloatListText( const float32* pValue, uint32 count )
     {

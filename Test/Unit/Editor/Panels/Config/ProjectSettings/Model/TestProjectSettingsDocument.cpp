@@ -17,6 +17,17 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw::editor
+{
+    /** @struct ProjectSettingsDocumentTestAccess @brief `ProjectSettingsDocument` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ProjectSettingsDocumentTestAccess
+    {
+        static string makeDifferenceText( const ProjectSettingsDocument& self ) { return self.makeDifferenceText(); }
+        static string captureText( const ProjectSettingsDocument& self ) { return self.captureText(); }
+        static bool   applyText( ProjectSettingsDocument& self, string_view text ) { return self.applyText( text ); }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestProjectSettingsDocument )
 
 using namespace sw;
@@ -106,9 +117,9 @@ SW_TEST_CASE( ProjectSettingsDocumentTest, EveryGamePresetOpensEditsAndSaves )
         string       quotedRoot{ "\"" };
         quotedRoot += packRoot.get();
         quotedRoot += "\"";
-        const string edited = StringUtil::replace( document.captureText(), quotedRoot, "\"game/savedpack\"" );
+        const string edited = StringUtil::replace( ProjectSettingsDocumentTestAccess::captureText( document ), quotedRoot, "\"game/savedpack\"" );
         SW_REQUIRE_TRUE( document.applyEdit( "Edit _packRoot", SW_DELEGATE_LAMBDA( Delegate<bool()>, [&document, &edited]()
-        { return document.applyText( edited ); } ) ) );
+        { return ProjectSettingsDocumentTestAccess::applyText( document, edited ); } ) ) );
         SW_EXPECT_EQUAL( string{ "game/savedpack" }, static_cast<GameConfig*>( document.getInstance() )->_packRoot.get() );
         SW_EXPECT_TRUE( document.isUnsaved() );
         AssetWriter writer{ AssetWriteBaseline::Captured };
@@ -137,7 +148,7 @@ SW_TEST_CASE( ProjectSettingsDocumentTest, UndoRestoresTheEditedInstanceAndItsSa
     ProjectSettingsDocument                                  otherPage{ stack, ProjectSettingsDocumentTestUtil::readCommit() };
     SW_REQUIRE_TRUE( document.open( *EngineConfig::StaticType(), project._basePath ) == ReadResult::Read );
     SW_REQUIRE_TRUE( otherPage.open( *EngineConfig::StaticType(), project._basePath ) == ReadResult::Read );
-    const string before = document.captureText();
+    const string before = ProjectSettingsDocumentTestAccess::captureText( document );
     SW_EXPECT_FALSE( before.empty() );
 
     EngineConfig* const pConfig   = static_cast<EngineConfig*>( document.getInstance() );
@@ -153,17 +164,17 @@ SW_TEST_CASE( ProjectSettingsDocumentTest, UndoRestoresTheEditedInstanceAndItsSa
     SW_EXPECT_TRUE( document.isUnsaved() ); // 쥔 구간도 미저장이다
     interaction = EditInteraction::Commit;  // 놓았다
     document.flushEdit();
-    const string after = document.captureText();
+    const string after = ProjectSettingsDocumentTestAccess::captureText( document );
     SW_EXPECT_TRUE( before != after );
     SW_EXPECT_TRUE( document.isUnsaved() );
     SW_EXPECT_FALSE( otherPage.isUnsaved() );
 
     SW_REQUIRE_TRUE( stack.undo() );
-    SW_EXPECT_EQUAL( before, document.captureText() );
+    SW_EXPECT_EQUAL( before, ProjectSettingsDocumentTestAccess::captureText( document ) );
     SW_EXPECT_FALSE( document.isUnsaved() );
     SW_EXPECT_FALSE( stack.canUndo() ); // 끌기 두 번이 한 단계였다
     SW_REQUIRE_TRUE( stack.redo() );
-    SW_EXPECT_EQUAL( after, document.captureText() );
+    SW_EXPECT_EQUAL( after, ProjectSettingsDocumentTestAccess::captureText( document ) );
     SW_EXPECT_TRUE( document.isUnsaved() );
 }
 
@@ -191,9 +202,9 @@ SW_TEST_CASE( ProjectSettingsDocumentTest, NonDefaultKeyCountFollowsEdits )
     CommandStack            probeStack{ kTestLimit };
     ProjectSettingsDocument probe{ probeStack, ProjectSettingsDocumentTestUtil::readCommit() };
     SW_REQUIRE_TRUE( probe.open( *EngineConfig::StaticType(), project._basePath ) == ReadResult::Read );
-    const string editedText = document.captureText();
+    const string editedText = ProjectSettingsDocumentTestAccess::captureText( document );
     SW_REQUIRE_TRUE( probe.applyEdit( "Edit", SW_DELEGATE_LAMBDA( Delegate<bool()>, [&probe, &editedText]()
-    { return probe.applyText( editedText ); } ) ) );
+    { return ProjectSettingsDocumentTestAccess::applyText( probe, editedText ); } ) ) );
     SW_EXPECT_EQUAL( probe.countNonDefaultKeys(), edited );
     SW_REQUIRE_TRUE( stack.undo() );
     SW_EXPECT_EQUAL( opened, document.countNonDefaultKeys() );
@@ -225,7 +236,7 @@ SW_TEST_CASE( ProjectSettingsDocumentTest, SavingTheBaseDoesNotLeakThePlatformOv
         pConfig->_dataInheritanceMaxDepth = editedDepth;
         return true;
     } ) ) );
-    SW_EXPECT_TRUE( document.makeDifferenceText().find( "_dataInheritanceMaxDepth" ) != string::npos ); // 편집이 기본값에 닿지 않아 기본값과 다른 키로 남는다
+    SW_EXPECT_TRUE( ProjectSettingsDocumentTestAccess::makeDifferenceText( document ).find( "_dataInheritanceMaxDepth" ) != string::npos ); // 편집이 기본값에 닿지 않아 기본값과 다른 키로 남는다
     SW_EXPECT_TRUE( document.isUnsaved() );
     AssetWriter writer{ AssetWriteBaseline::Captured };
     SW_REQUIRE_TRUE( document.saveDocument( writer ) );

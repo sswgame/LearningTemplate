@@ -24,8 +24,12 @@
 #include "Game/Framework/Runtime/Gameplay/Dialogue/DialogueRunnerComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Platform/Input/InputSubsystemTestAccess.h"
 #include "Unit/Engine/Platform/Input/InputTestUtil.h"
+#include "Unit/Engine/UI/Document/UIDocumentCacheSubsystemTestAccess.h"
+#include "Unit/Engine/UI/UISubsystemTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Runtime/Character/Control/ControlSystemTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestDialogueScreens )
 
@@ -97,10 +101,10 @@ namespace
         {
             ControlSystem& control = ControlSystem::getOrCreate( live._manager );
             live.update();
-            control.setRecording( false );
-            const optional<int32> track = control.getHistory().findTrack( ControlIntentTrackType::Command, hashed_string( ControlIntentHistory::kCommandTrackName ) );
+            ControlSystemTestAccess::setRecording( control, false );
+            const optional<int32> track = ControlSystemTestAccess::getHistory( control ).findTrack( ControlIntentTrackType::Command, hashed_string( ControlIntentHistory::kCommandTrackName ) );
             vector<ControlIntent> listTick;
-            if ( track.has_value() == false || control.getHistory().copyTrack( *track, listTick ) == false )
+            if ( track.has_value() == false || ControlSystemTestAccess::getHistory( control ).copyTrack( *track, listTick ) == false )
                 return false;
             for ( const ControlIntent& tick : listTick )
             {
@@ -143,9 +147,9 @@ SW_TEST_CASE( DialogueScreensTest, PanelThatCannotOpenStopsBeingAChoiceView )
 {
     using Internal = DialogueScreensTestInternal;
     SW_EXPECT_LOG( "UIScreen.DocumentNeedsListView" );
-    engine::EngineScopeUtil::getSubsystem<UIDocumentCacheSubsystem>().registerMemoryDocument( Internal::kBrokenPanelPath, R"(<UIDocument _schemaVersion="0"><BoxPanel _name="Root"/></UIDocument>)" );
+    UIDocumentCacheSubsystemTestAccess::registerMemoryDocument( engine::EngineScopeUtil::getSubsystem<UIDocumentCacheSubsystem>(), Internal::kBrokenPanelPath, R"(<UIDocument _schemaVersion="0"><BoxPanel _name="Root"/></UIDocument>)" );
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     {
         UISubsystem         uiSystem;
         SubsystemCollection scope;
@@ -160,15 +164,15 @@ SW_TEST_CASE( DialogueScreensTest, PanelThatCannotOpenStopsBeingAChoiceView )
         SW_REQUIRE_TRUE( world._pRunner->getState() == DialogueRunnerState::WaitingForChoice );
         SW_EXPECT_TRUE( world._pRunner->hasChoiceView() ); // UI 가 아직 서지 않았다
 
-        SW_REQUIRE_TRUE( uiSystem.initialize( input, nullptr, AssetID{} ) );
+        SW_REQUIRE_TRUE( UISubsystemTestAccess::initialize( uiSystem, input, nullptr, AssetID{} ) );
         world.update();
         SW_EXPECT_FALSE( world._pRunner->hasChoiceView() );
         SW_EXPECT_FALSE( world._pView->pickChoice( 1 ) );
         SW_EXPECT_TRUE( world._pRunner->getState() == DialogueRunnerState::WaitingForChoice );
         world._manager.endPlay();
-        uiSystem.shutdown();
+        UISubsystemTestAccess::shutdown( uiSystem );
     }
-    input.shutdown();
+    InputSubsystemTestAccess::shutdown( input );
 }
 
 /** @brief [DialogueScreensTest] 선택 화면에서 고른 줄은 명령 트랙에 실리고, 재생은 화면 없는 월드에서도 같은 줄을 고른다. 읽지 못한 명령은 알리고 건너뛴다 */
@@ -176,12 +180,12 @@ SW_TEST_CASE( DialogueScreensTest, PickedChoiceIsRecordedAndReplayedWithoutAScre
 {
     using Internal = DialogueScreensTestInternal;
     SW_EXPECT_LOG( "DialogueChoicePanel.RecordedCommandBroken" );
-    engine::EngineScopeUtil::getSubsystem<UIDocumentCacheSubsystem>().registerMemoryDocument( Internal::kPanelPath, R"(<UIDocument _schemaVersion="0"><ListViewWidget _name="Rows" _rowHeight="36"/></UIDocument>)" );
+    UIDocumentCacheSubsystemTestAccess::registerMemoryDocument( engine::EngineScopeUtil::getSubsystem<UIDocumentCacheSubsystem>(), Internal::kPanelPath, R"(<UIDocument _schemaVersion="0"><ListViewWidget _name="Rows" _rowHeight="36"/></UIDocument>)" );
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     {
         UISubsystem uiSystem;
-        SW_REQUIRE_TRUE( uiSystem.initialize( input, nullptr, AssetID{} ) );
+        SW_REQUIRE_TRUE( UISubsystemTestAccess::initialize( uiSystem, input, nullptr, AssetID{} ) );
         SubsystemCollection scope;
         SW_REQUIRE_TRUE( scope.registerBorrowed( &uiSystem ) );
         const game::ScopedGameScope                   scoped{ scope };
@@ -190,7 +194,7 @@ SW_TEST_CASE( DialogueScreensTest, PickedChoiceIsRecordedAndReplayedWithoutAScre
         SW_REQUIRE_TRUE( Internal::assignPanel( *live._pView, Internal::kPanelPath ) );
         live._manager.beginPlay();
         ControlSystem& control = ControlSystem::getOrCreate( live._manager );
-        control.setRecording( true, 16 );
+        ControlSystemTestAccess::setRecording( control, true, 16 );
         SW_EXPECT_FALSE( live._pView->pickChoice( 1 ) ); // 화면이 열리기 전이다
         SW_EXPECT_EQUAL( 0u, control.getPendingCommandByteCount() );
         SW_REQUIRE_TRUE( live._pRunner->startDialogue() );
@@ -206,9 +210,9 @@ SW_TEST_CASE( DialogueScreensTest, PickedChoiceIsRecordedAndReplayedWithoutAScre
         SW_REQUIRE_TRUE( Internal::replayInto( live, replay ) );
         SW_EXPECT_EQUAL( Internal::kStayNode, replay._pRunner->getCurrentNodeID() );
         live._manager.endPlay();
-        uiSystem.shutdown();
+        UISubsystemTestAccess::shutdown( uiSystem );
     }
-    input.shutdown();
+    InputSubsystemTestAccess::shutdown( input );
 }
 
 /** @brief [DialogueScreensTest] 추리 메뉴의 줄 고르기와 쪽 바꾸기도 명령 트랙에 실려 재생에서 같은 대화 · 쪽이 된다. 모르는 쪽 이름과 글자 줄은 false 다 */
@@ -219,7 +223,7 @@ SW_TEST_CASE( DialogueScreensTest, CaseMenuRowsAreRecordedAndReplayed )
     SW_REQUIRE_TRUE( live.populate() );
     live._manager.beginPlay();
     ControlSystem& control = ControlSystem::getOrCreate( live._manager );
-    control.setRecording( true, 16 );
+    ControlSystemTestAccess::setRecording( control, true, 16 );
     SW_REQUIRE_TRUE( live._pRunner->startDialogue() );
     SW_REQUIRE_EQUAL( 4u, live._pView->countRows() ); // 법정 기록 · 지난 대화 · 선택지 둘
     SW_EXPECT_FALSE( live._pView->pickRow( 4 ) );

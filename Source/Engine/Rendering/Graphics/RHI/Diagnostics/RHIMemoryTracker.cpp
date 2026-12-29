@@ -271,12 +271,6 @@ namespace sw
         return arrType;
     }
 
-    RHIMemoryBudget RHIMemoryTracker::getDriverBudget() const
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        return _driverBudget;
-    }
-
     void RHIMemoryTracker::setDriverBudget( const RHIMemoryBudget& budget )
     {
         ScopedLock<mutex> lock{ _mutex };

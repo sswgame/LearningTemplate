@@ -50,8 +50,6 @@ namespace sw::editor
             static const EditorCommandTarget s_none{};
             return s_none;
         }
-        /** @brief 선택한 항목이 정확히 하나면 true 입니다(Rename · Open in IDE 처럼 하나에만 뜻이 있는 명령의 켜짐 — R3). */
-        bool hasSingleSelection() const { return _listSelectedID.size() == 1; }
 
         // 맥락 메뉴가 열리는 순간의 대상 규칙(`EditorUI.md` R2 · R3)입니다. ImGui 를 쓰지 않아 EditorTest 가 테스트하고, 어댑터(`EditorInputGUI`)가 이것 하나를 부른다.
         /**

@@ -123,7 +123,6 @@ namespace sw
 
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = {} );
-        void               clear();
 
         const TelemetryEventDef*         findEvent( const hashed_string& eventID ) const;
         const vector<TelemetryEventDef>& getEvents() const { return _listEvent; }

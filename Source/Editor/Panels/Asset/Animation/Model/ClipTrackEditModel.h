@@ -71,11 +71,6 @@ namespace sw::editor
          *          곁 데이터는 문서를 연 뒤 늦게 열릴 수 있어 읽기마다 저장할 쓰기 문(@p writer — 창의 것)을 받아 그 자리에서 디스크 기준을 뜬다(기준 없이 여는 길이 없다).
          */
         void openClip( AssetWriter& writer, string_view clipPath );
-        /**
-         * @brief 원본 모델 @p sourcePath(디스크)의 곁 데이터에서 클립 @p clipName 을 엽니다(`openClip` 의 몸통, 테스트가 직접 부른다). 기록을 지우고 "저장된 상태" 로 맞춥니다.
-         * @return 곁 데이터를 읽지 못하면 이유이고 열린 내용은 부르기 전 그대로입니다.
-         */
-        [[nodiscard]] expected<void> openSource( AssetWriter& writer, const AbsolutePath& sourcePath, string_view clipName, Duration clipLength );
         /** @brief 원본을 아직 찾지 못했으면 참조 색인이 바뀐 뒤 다시 찾습니다. 창이 그리기마다 부른다. */
         void update( AssetWriter& writer );
         /**
@@ -88,8 +83,6 @@ namespace sw::editor
         [[nodiscard]] AbsolutePath getClipDataPath() const;
         /** @brief 저장 뒤 다시 임포트한 클립의 알림 수(`getImportedNotifyCount`)와 상태 글을 맞춥니다. 창이 그리기마다 부르고, 임포트가 돌거나 콘텐츠가 그대로면 아무것도 읽지 않는다. */
         void refreshImportedClip();
-        /** @brief 클립 줄 @p listEntry 를 적힌 순서대로 곁 데이터 파일 글로 만듭니다. 임포터의 `readClipData` 가 그대로 읽는 형식입니다. 이름에 잘못된 UTF-8 이 있거나 두 클립의 이름이 대소문자를 빼고 같으면 오류입니다. */
-        [[nodiscard]] static expected<string> makeClipDataText( const vector<ClipTrackEntry>& listEntry );
 
         // --- 조회 ----------------------------------------------------------------------------------------------------
 
@@ -138,6 +131,8 @@ namespace sw::editor
         [[nodiscard]] int32 getSelectedKey() const;
 
     private:
+        friend struct ClipTrackEditModelTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         using CaptureDelegate = EditorDocumentState<ClipTrackContent>::CaptureDelegate;
         using ApplyDelegate   = EditorDocumentState<ClipTrackContent>::ApplyDelegate;
         using MeasureDelegate = EditorDocumentState<ClipTrackContent>::MeasureDelegate;
@@ -151,6 +146,13 @@ namespace sw::editor
         /** @brief 알림 구간 [@p time, @p time + @p duration] 이 유한하고 클립 안이 아니면 오류입니다. */
         [[nodiscard]] expected<void> validateNotifySpan( float32 time, Duration duration ) const;
         [[nodiscard]] expected<void> validateCurveKeyIndex( uint32 curveIndex, uint32 keyIndex ) const;
+        /**
+         * @brief 원본 모델 @p sourcePath(디스크)의 곁 데이터에서 클립 @p clipName 을 엽니다(`openClip` 의 몸통, 테스트가 직접 부른다). 기록을 지우고 "저장된 상태" 로 맞춥니다.
+         * @return 곁 데이터를 읽지 못하면 이유이고 열린 내용은 부르기 전 그대로입니다.
+         */
+        [[nodiscard]] expected<void> openSource( AssetWriter& writer, const AbsolutePath& sourcePath, string_view clipName, Duration clipLength );
+        /** @brief 클립 줄 @p listEntry 를 적힌 순서대로 곁 데이터 파일 글로 만듭니다. 임포터의 `readClipData` 가 그대로 읽는 형식입니다. 이름에 잘못된 UTF-8 이 있거나 두 클립의 이름이 대소문자를 빼고 같으면 오류입니다. */
+        [[nodiscard]] static expected<string> makeClipDataText( const vector<ClipTrackEntry>& listEntry );
 
     private:
         ClipTrackContent                      _content;

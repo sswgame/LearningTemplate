@@ -6,6 +6,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Platform/Window/FakeWindow.h"
+#include "Unit/Engine/Platform/Window/GenericWindowTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestWindowLifecycle )
 
@@ -99,7 +100,7 @@ SW_TEST_CASE( WindowLifecycleTest, ResizeIsAppliedOncePerFrameWithTheLastSize )
     window.simulateResize( 900, 650 );
     window.simulateResize( 1000, 700 );
     SW_EXPECT_TRUE( listWidth.empty() ); // 메시지 처리 안에서는 부르지 않는다
-    SW_EXPECT_TRUE( window.hasPendingResize() );
+    SW_EXPECT_TRUE( GenericWindowTestAccess::hasPendingResize( window ) );
     SW_EXPECT_EQUAL( 1000u, window.getWidth() );
 
     window.applyPendingResize();
@@ -107,10 +108,10 @@ SW_TEST_CASE( WindowLifecycleTest, ResizeIsAppliedOncePerFrameWithTheLastSize )
     SW_REQUIRE_EQUAL( size_t{ 1 }, listWidth.size() );
     SW_EXPECT_EQUAL( 1000u, listWidth[0] );
     SW_EXPECT_EQUAL( 700u, lastHeight );
-    SW_EXPECT_FALSE( window.hasPendingResize() );
+    SW_EXPECT_FALSE( GenericWindowTestAccess::hasPendingResize( window ) );
 
     window.simulateResize( 1000, 700 ); // 같은 크기
-    SW_EXPECT_FALSE( window.hasPendingResize() );
+    SW_EXPECT_FALSE( GenericWindowTestAccess::hasPendingResize( window ) );
 }
 
 /**

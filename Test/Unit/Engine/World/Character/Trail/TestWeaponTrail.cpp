@@ -7,6 +7,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct WeaponTrailComponentTestAccess @brief `WeaponTrailComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct WeaponTrailComponentTestAccess
+    {
+        static bool rebuildVertices( const vector<WeaponTrailSample>& listSample, uint32 maxSampleCount, float32 lifetime, vector<MeshVertex>& outListVertex ) { return WeaponTrailComponent::rebuildVertices( listSample, maxSampleCount, lifetime, outListVertex ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestWeaponTrail )
 
 using namespace sw;
@@ -17,7 +26,7 @@ SW_TEST_CASE( WeaponTrailTest, BuildKeepsVertexCountAndTapers )
     listSample.push_back( WeaponTrailSample{ float3{ 0.0f, 0.0f, 0.0f }, float3{ 0.0f, 1.0f, 0.0f }, 0.5f } );
     listSample.push_back( WeaponTrailSample{ float3{ 1.0f, 0.0f, 0.0f }, float3{ 1.0f, 1.0f, 0.0f }, 0.0f } );
     vector<MeshVertex> listVertex;
-    SW_REQUIRE_TRUE( WeaponTrailComponent::rebuildVertices( listSample, 4, 1.0f, listVertex ) );
+    SW_REQUIRE_TRUE( WeaponTrailComponentTestAccess::rebuildVertices( listSample, 4, 1.0f, listVertex ) );
     SW_EXPECT_EQUAL( static_cast<size_t>( 3 * WeaponTrailComponent::kVerticesPerSegment ), listVertex.size() );
     // 나이 절반인 첫 표본의 밑동은 끝 쪽으로 반을 당겨 온다.
     SW_EXPECT_NEAR( 0.5f, listVertex[0].getPosition()._y, 0.0001f );
@@ -31,7 +40,7 @@ SW_TEST_CASE( WeaponTrailTest, BuildNeedsTwoSamples )
     vector<WeaponTrailSample> listSample;
     listSample.push_back( WeaponTrailSample{} );
     vector<MeshVertex> listVertex;
-    SW_EXPECT_FALSE( WeaponTrailComponent::rebuildVertices( listSample, 4, 1.0f, listVertex ) );
+    SW_EXPECT_FALSE( WeaponTrailComponentTestAccess::rebuildVertices( listSample, 4, 1.0f, listVertex ) );
     SW_EXPECT_TRUE( listVertex.empty() );
 }
 

@@ -49,14 +49,16 @@ namespace sw
 
         void setEnabled( bool bEnabled );
         bool isEnabled() const;
-        /** @brief 호출 하나를 적습니다(엔진 창구가 켜졌을 때만 부른다). */
-        void record( const ActionEntry& entry, const ActionContext& context, ActionResult result );
         /** @brief 최근 호출(오래된 것부터)을 @p outListEntry 에 채웁니다(먼저 비운다). */
         void collect( vector<ActionTraceEntry>& outListEntry ) const;
         /** @brief 기록을 비웁니다(켜고 끄기는 그대로). */
         void clear();
         /** @brief 엔진 창구(`IActionCallListener`)로 이 추적을 봅니다. 등록이 이것을 그 칸에 건다. */
         IActionCallListener& getActionCallListener() { return _actionCallListener; }
+
+    private:
+        /** @brief 호출 하나를 적습니다(엔진 창구가 켜졌을 때만 부른다). */
+        void record( const ActionEntry& entry, const ActionContext& context, ActionResult result );
 
     private:
         /** @brief 엔진 창구 구현입니다. 다중 상속 대신 멤버로 건다(`VisualLoggerSubsystem` 과 같은 꼴). */

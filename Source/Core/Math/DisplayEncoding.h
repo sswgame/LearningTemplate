@@ -7,7 +7,6 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Math/VectorMath.h"
 
 namespace sw
 {
@@ -33,12 +32,5 @@ namespace sw
             {0.0690970f, 0.9195400f, 0.0113612f},
             {0.0163916f, 0.0880132f, 0.8955950f},
         };
-
-        /** @brief 휘도 @p nits 를 PQ 신호(0 ~ 1)로 인코딩합니다. 0 아래 · 10000 위는 자릅니다. */
-        [[nodiscard]] static float32 encodePQ( float32 nits ) noexcept;
-        /** @brief PQ 신호 @p signal(0 ~ 1)을 휘도(nits)로 디코딩합니다. 범위 밖 신호는 자릅니다. */
-        [[nodiscard]] static float32 decodePQ( float32 signal ) noexcept;
-        /** @brief 선형 Rec.709 원색 색을 선형 BT.2020 원색으로 옮깁니다(ITU-R BT.2087 행렬 — 흰색은 그대로다). */
-        [[nodiscard]] static float3 convertRec709ToRec2020( const float3& linearRec709 ) noexcept;
     };
 } // namespace sw

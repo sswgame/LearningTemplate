@@ -70,19 +70,56 @@ namespace sw
                 builder.appendFormat( "%#|%#", key, section.c_str() );
                 return builder.toString();
             }
+
+            /**
+             * @brief 경로의 기하를 나눠 받습니다. @p section 이 있으면 그 구간의 삼각형만입니다. 처음이면 읽어 합치고, 읽을 수 없거나 구간이 없으면 nullptr 입니다(경로 · 구간마다 오류 한 번).
+             * @details 표는 강한 참조라 `clear` 전까지 남는다(셰이프는 메시가 바뀔 때까지 같은 기하를 쓴다). 둘이 같은 경로를 동시에 읽으면 먼저 넣은 쪽이 남는다.
+             */
+            static shared_ptr<const PhysicsMeshShapeData> load( string_view path, const hashed_string& section )
+            {
+                if ( path.empty() )
+                    return nullptr;
+                // 칸이 비면 셰이프를 만들 엔진이 없다(엔진 없는 도구 · 테스트, 엔진이 내려간 뒤).
+                PhysicsMeshShapeCacheSubsystem* const pTable = engine::EngineScopeUtil::findSubsystem<PhysicsMeshShapeCacheSubsystem>();
+                if ( pTable == nullptr )
+                    return nullptr;
+                return pTable->load( path, section );
+            }
+
+            /** @brief 메시 정점 위치(@p listPosition)와 인덱스(셋씩)에서 허용 오차 안 위치를 합쳐(`PositionWelder`) 점과 인덱스로 만듭니다. 셋으로 나누어떨어지지 않는 끝 · 퇴화 삼각형은 버립니다. */
+            static void makeShapeData( span<const float3> listPosition, span<const uint32> listIndex, PhysicsMeshShapeData& outData )
+            {
+                outData._listPoint.clear();
+                outData._listIndex.clear();
+                const size_t indexCount = listIndex.size() - listIndex.size() % 3;
+                if ( indexCount == 0 )
+                    return;
+
+                // 허용 오차 안의 위치를 한 점으로 합친다(UV · 노멀만 다른 렌더 정점도 물리에서는 한 점이다). 점 순서는 처음 본 순서라 같은 입력이면 같은 점 · 인덱스가 나온다(`PositionWelder`).
+                PositionWelder welder;
+                vector<uint32> listRemap;
+                welder.weldAll( listPosition, listRemap );
+                outData._listPoint = welder.getPoints();
+
+                outData._listIndex.reserve( indexCount );
+                for ( size_t triangleStart = 0; triangleStart < indexCount; triangleStart += 3 )
+                {
+                    const bool bInRange = listIndex[triangleStart] < listRemap.size() && listIndex[triangleStart + 1] < listRemap.size() && listIndex[triangleStart + 2] < listRemap.size();
+                    if ( bInRange == false )
+                        continue; // 메시가 범위를 보았다 — 여기서는 읽지 않기만 한다
+                    const uint32 indexA      = listRemap[listIndex[triangleStart]];
+                    const uint32 indexB      = listRemap[listIndex[triangleStart + 1]];
+                    const uint32 indexC      = listRemap[listIndex[triangleStart + 2]];
+                    const bool   bDegenerate = indexA == indexB || indexB == indexC || indexA == indexC;
+                    if ( bDegenerate )
+                        continue;
+                    outData._listIndex.push_back( indexA );
+                    outData._listIndex.push_back( indexB );
+                    outData._listIndex.push_back( indexC );
+                }
+            }
         };
     } // namespace
-
-    shared_ptr<const PhysicsMeshShapeData> PhysicsMeshShapeCache::load( string_view path, const hashed_string& section )
-    {
-        if ( path.empty() )
-            return nullptr;
-        // 칸이 비면 셰이프를 만들 엔진이 없다(엔진 없는 도구 · 테스트, 엔진이 내려간 뒤).
-        PhysicsMeshShapeCacheSubsystem* const pTable = engine::EngineScopeUtil::findSubsystem<PhysicsMeshShapeCacheSubsystem>();
-        if ( pTable == nullptr )
-            return nullptr;
-        return pTable->load( path, section );
-    }
 
     shared_ptr<const PhysicsMeshShapeData> PhysicsMeshShapeCacheSubsystem::load( string_view path, const hashed_string& section )
     {
@@ -129,7 +166,7 @@ namespace sw
         }
 
         shared_ptr<PhysicsMeshShapeData> loaded = make_shared<PhysicsMeshShapeData>();
-        PhysicsMeshShapeCache::makeShapeData( span<const float3>{ listPosition.data(), listPosition.size() }, span<const uint32>{ listIndex.data(), listIndex.size() }, *loaded );
+        PhysicsMeshShapeCacheInternal::makeShapeData( span<const float3>{ listPosition.data(), listPosition.size() }, span<const uint32>{ listIndex.data(), listIndex.size() }, *loaded );
 
         ScopedLock<mutex> lock{ _mutex };
         (void)_mapFailedPathToEpoch.erase( key ); // 이제 읽혔다 — 앞서 못 읽은 기억은 버린다
@@ -153,44 +190,12 @@ namespace sw
             geometry._listIndex = span<const uint32>{ shape._listIndex.data(), shape._listIndex.size() };
             return geometry;
         }
-        geometry._pMeshData = load( shape._meshPath, shape._meshSection );
+        geometry._pMeshData = PhysicsMeshShapeCacheInternal::load( shape._meshPath, shape._meshSection );
         if ( geometry._pMeshData == nullptr )
             return geometry;
         geometry._listPoint = span<const float3>{ geometry._pMeshData->_listPoint.data(), geometry._pMeshData->_listPoint.size() };
         geometry._listIndex = span<const uint32>{ geometry._pMeshData->_listIndex.data(), geometry._pMeshData->_listIndex.size() };
         return geometry;
-    }
-
-    void PhysicsMeshShapeCache::makeShapeData( span<const float3> listPosition, span<const uint32> listIndex, PhysicsMeshShapeData& outData )
-    {
-        outData._listPoint.clear();
-        outData._listIndex.clear();
-        const size_t indexCount = listIndex.size() - listIndex.size() % 3;
-        if ( indexCount == 0 )
-            return;
-
-        // 허용 오차 안의 위치를 한 점으로 합친다(UV · 노멀만 다른 렌더 정점도 물리에서는 한 점이다). 점 순서는 처음 본 순서라 같은 입력이면 같은 점 · 인덱스가 나온다(`PositionWelder`).
-        PositionWelder welder;
-        vector<uint32> listRemap;
-        welder.weldAll( listPosition, listRemap );
-        outData._listPoint = welder.getPoints();
-
-        outData._listIndex.reserve( indexCount );
-        for ( size_t triangleStart = 0; triangleStart < indexCount; triangleStart += 3 )
-        {
-            const bool bInRange = listIndex[triangleStart] < listRemap.size() && listIndex[triangleStart + 1] < listRemap.size() && listIndex[triangleStart + 2] < listRemap.size();
-            if ( bInRange == false )
-                continue; // 메시가 범위를 보았다 — 여기서는 읽지 않기만 한다
-            const uint32 indexA      = listRemap[listIndex[triangleStart]];
-            const uint32 indexB      = listRemap[listIndex[triangleStart + 1]];
-            const uint32 indexC      = listRemap[listIndex[triangleStart + 2]];
-            const bool   bDegenerate = indexA == indexB || indexB == indexC || indexA == indexC;
-            if ( bDegenerate )
-                continue;
-            outData._listIndex.push_back( indexA );
-            outData._listIndex.push_back( indexB );
-            outData._listIndex.push_back( indexC );
-        }
     }
 
     PhysicsMeshShapeCacheSubsystem::~PhysicsMeshShapeCacheSubsystem()

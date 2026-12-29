@@ -12,6 +12,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ValidationContextTestAccess.h"
 
+namespace sw
+{
+    /** @struct XMLElementReadResultTestAccess @brief `XMLElementReadResult` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct XMLElementReadResultTestAccess
+    {
+        static constexpr uint32 getFailedCount( const XMLElementReadResult& self ) { return self._failedCount; }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestXMLCatalogTable )
 
 using namespace sw;
@@ -244,9 +253,9 @@ SW_TEST_CASE( XMLCatalogTableTest, UnknownElementIsAnError )
     (void)context.report();
 
     SW_EXPECT_EQUAL( 1u, documentResult.getLoadedCount() );
-    SW_EXPECT_EQUAL( 1u, documentResult.getFailedCount() );
+    SW_EXPECT_EQUAL( 1u, XMLElementReadResultTestAccess::getFailedCount( documentResult ) );
     SW_EXPECT_EQUAL( 1u, tableResult.getLoadedCount() );
-    SW_EXPECT_EQUAL( 1u, tableResult.getFailedCount() );
+    SW_EXPECT_EQUAL( 1u, XMLElementReadResultTestAccess::getFailedCount( tableResult ) );
     SW_EXPECT_FALSE( documentResult.isClean() );
 }
 
@@ -275,7 +284,7 @@ SW_TEST_CASE( XMLCatalogTableTest, FailedElementIsCountedAsFailed )
     (void)context.report();
 
     SW_EXPECT_EQUAL( 0u, result.getLoadedCount() );
-    SW_EXPECT_EQUAL( 1u, result.getFailedCount() );
+    SW_EXPECT_EQUAL( 1u, XMLElementReadResultTestAccess::getFailedCount( result ) );
 }
 
 /**
@@ -316,7 +325,7 @@ SW_TEST_CASE( XMLCatalogTableTest, ChildrenReportUnknownAndRepeatedElements )
     SW_EXPECT_EQUAL( 0u, ValidationContextTestAccess::countWithLogID( context, "XMLCatalog.NoEntries" ) );
     (void)context.report();
 
-    SW_EXPECT_EQUAL( 2u, result.getFailedCount() );
+    SW_EXPECT_EQUAL( 2u, XMLElementReadResultTestAccess::getFailedCount( result ) );
     SW_EXPECT_EQUAL( 4u, result.getLoadedCount() );
     SW_EXPECT_TRUE( empty.isClean() );
 }
@@ -341,7 +350,7 @@ SW_TEST_CASE( XMLCatalogTableTest, SingleElementPicksTheRowByName )
 
     SW_EXPECT_EQUAL( 1u, known.getLoadedCount() );
     SW_EXPECT_TRUE( known.isClean() );
-    SW_EXPECT_EQUAL( 1u, unknown.getFailedCount() );
+    SW_EXPECT_EQUAL( 1u, XMLElementReadResultTestAccess::getFailedCount( unknown ) );
     SW_REQUIRE_TRUE( catalog._listOrder.size() == 1 );
     SW_EXPECT_TRUE( catalog._listOrder[0] == hashed_string( "Second" ) );
 }
@@ -439,7 +448,7 @@ SW_TEST_CASE( XMLCatalogTableTest, FieldRowsKeepTheRowRules )
 
     sw::ValidationContext      context;
     const XMLElementReadResult result = XMLElementReadResult::readChildren( reader, root, context, reader._elementRows, XMLSourceText{} );
-    SW_EXPECT_EQUAL( 3u, result.getFailedCount() );
+    SW_EXPECT_EQUAL( 3u, XMLElementReadResultTestAccess::getFailedCount( result ) );
     SW_EXPECT_EQUAL( 1u, ValidationContextTestAccess::countWithLogID( context, "Xml.RepeatedElement" ) );
     SW_EXPECT_EQUAL( 1u, ValidationContextTestAccess::countWithLogID( context, "Xml.RequiredElementMissing" ) );
     SW_EXPECT_EQUAL( 1u, ValidationContextTestAccess::countWithLogID( context, "Xml.UnknownElement" ) );

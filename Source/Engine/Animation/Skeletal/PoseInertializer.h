@@ -55,6 +55,8 @@ namespace sw
 
         /** @brief 전이 중인지 반환합니다. */
         bool isActive() const { return _bActive == SW_TRUE; }
+
+    private:
         /** @brief 오프셋을 가진 본 수입니다. */
         uint32 getBoneCount() const { return static_cast<uint32>( _listTranslationOffset.size() ); }
 

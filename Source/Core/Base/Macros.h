@@ -444,12 +444,6 @@ namespace sw
 
             /** @brief 가로채기가 걸려 있으면 단언 하나를 세고 true 를 반환합니다. 부르는 쪽(`SW_ASSERT`, `SW_LOG_ASSERT`)은 멈추지 않습니다. */
             [[nodiscard]] SW_API static bool tryCaptureAssert() noexcept;
-            /** @brief 가로채기를 겁니다. 겹쳐 걸 수 있으며, 건 횟수만큼 풀어야 멈춤이 돌아옵니다. 테스트 프레임워크(`ScopedAssertCapture`)가 부르는 DLL 경계의 이음새입니다. */
-            SW_API static void beginAssertCapture() noexcept;
-            /** @brief 가로채기 하나를 해제합니다. */
-            SW_API static void endAssertCapture() noexcept;
-            /** @brief 프로세스가 지금까지 가로챈 단언 수입니다. 구간의 수는 시작과 끝의 차로 측정합니다. */
-            [[nodiscard]] SW_API static uint32 getCapturedAssertCount() noexcept;
 
             /** @brief 대화상자가 설치돼 있으면 true 를 반환합니다. */
             [[nodiscard]] SW_API static bool hasAssertDialog() noexcept;
@@ -477,6 +471,18 @@ namespace sw
             [[nodiscard]] SW_API static bool isAssertDialogShown() noexcept;
             /** @brief "늘 무시" 를 기억하는 설정이면 true 입니다. */
             [[nodiscard]] SW_API static bool isIgnoredAssertSiteRemembered() noexcept;
+
+        private:
+            friend struct AssertUtilTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+#if defined( SW_DO_CHECKS )
+            /** @brief 가로채기를 겁니다. 겹쳐 걸 수 있으며, 건 횟수만큼 풀어야 멈춤이 돌아옵니다. 테스트 프레임워크(`ScopedAssertCapture`)가 부르는 DLL 경계의 이음새입니다. */
+            SW_API static void beginAssertCapture() noexcept;
+            /** @brief 가로채기 하나를 해제합니다. */
+            SW_API static void endAssertCapture() noexcept;
+            /** @brief 프로세스가 지금까지 가로챈 단언 수입니다. 구간의 수는 시작과 끝의 차로 측정합니다. */
+            [[nodiscard]] SW_API static uint32 getCapturedAssertCount() noexcept;
+#endif
         };
 
         /** @brief 아래 층 보고의 심각도입니다. 로그 수준 `Warning` · `Error` 와 같은 뜻입니다. */

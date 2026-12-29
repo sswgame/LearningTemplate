@@ -369,41 +369,17 @@ namespace sw
         int32 addPlayer( int32 team, Wallet& wallet, const float3& startPosition, const hashed_string& faction = {} );
         /** @brief 연구 · 진영 보너스 @p researchID 를 바로 끝낸 것으로 만듭니다(생산 대기열의 끝 · 진영 시작 · 임무 보상). 카탈로그의 Research 가 아니면 false 입니다. */
         bool grantResearch( int32 player, const hashed_string& researchID );
-        bool hasResearched( int32 player, const hashed_string& researchID ) const;
-        /** @brief 선행 조건(`requires`)이 끝났는지입니다 — 끝낸 연구이거나 다 지은 건물입니다. */
-        bool hasRequirement( int32 player, const hashed_string& requiredID ) const;
         /** @brief 끝낸 시대 연구 수입니다(0 = 첫 시대). */
         int32 computeAge( int32 player ) const;
-        /** @brief 쓰는 전력이 내는 전력보다 많으면 true 입니다. 마지막 걸음 시작에 센 값입니다. */
-        bool isLowPower( int32 player ) const;
-        /** @brief 전력을 쓰지 않거나 전력이 모자라지 않으면 true 입니다(방어 · 충전 조건). */
-        bool isPowered( const RTSUnit& unit ) const { return unit._pDef->_power >= 0 || isLowPower( unit._owner ) == false; }
-        /** @brief 충전이 끝난 초무기 건물로 @p target 을 칩니다. 반지름 안의 자원이 아닌 모든 것이 방어를 무시한 피해를 받습니다(아군 포함). */
-        RTSCommandResult launchSuperweapon( RTSUnitID buildingID, const float3& target );
         // 연구 보너스를 더한 값
-        float32 computeDamage( const RTSUnit& unit ) const { return unit._pDef->_damage + unit._bonus._damage; }
-        float32 computeArmor( const RTSUnit& unit ) const { return unit._pDef->_armor + unit._bonus._armor; }
-        float32 computeRange( const RTSUnit& unit ) const { return unit._pDef->_range + unit._bonus._range; }
-        float32 computeSight( const RTSUnit& unit ) const { return unit._pDef->_sight + unit._bonus._sight; }
-        float32 computeSpeed( const RTSUnit& unit ) const { return unit._pDef->_speed * ( 1.0f + unit._bonus._speed ); }
         /** @brief 유닛, 건물(건설이 끝난 상태), 자원을 놓습니다. 건물과 자원은 @p position 이 속한 셀이 왼쪽 아래가 됩니다. 놓을 수 없으면 무효 id 를 반환합니다. */
         RTSUnitID spawnUnit( const hashed_string& defID, int32 owner, const float3& position );
 
         // 명령. @p bQueue 가 true 이면 명령 대기열 뒤에 붙인다(쉬프트 입력).
-        RTSCommandResult issueMove( RTSUnitID unitID, const float3& target, bool bQueue = false );
         RTSCommandResult issueAttackMove( RTSUnitID unitID, const float3& target, bool bQueue = false );
-        RTSCommandResult issueAttack( RTSUnitID unitID, RTSUnitID targetID, bool bQueue = false );
         RTSCommandResult issueGather( RTSUnitID unitID, RTSUnitID assetID, bool bQueue = false );
         /** @brief 일꾼이 @p cell(왼쪽 아래)에 @p buildingID 를 짓게 합니다. 비용은 그 위치에 도착해 건설을 시작할 때 냅니다. */
         RTSCommandResult issueBuild( RTSUnitID workerID, const hashed_string& buildingID, const int2& cell, bool bQueue = false );
-        RTSCommandResult issueHold( RTSUnitID unitID );
-        RTSCommandResult issueStop( RTSUnitID unitID );
-        /**
-         * @brief 오른쪽 클릭에 해당하는 명령을 내립니다.
-         * @details 적이면 공격하고, 자원이나 내 정제소면 채취하고(일꾼), 내가 덜 지은 건물이면 이어 짓고(일꾼), 그 밖에는 이동한다.
-         * @param targetID 클릭한 유닛이다. 없으면 무효 id 이다.
-         */
-        RTSCommandResult issueSmart( RTSUnitID unitID, const float3& position, RTSUnitID targetID, bool bQueue = false );
         /**
          * @brief 여러 유닛에게 같은 이동이나 공격 이동을 시킵니다. 무리가 크면 흐름장 하나를 함께 씁니다. 명령을 받은 유닛 수를 반환합니다.
          * @details @p bFormation 이면 목표 둘레에 대형 자리를 나눠 준다(사거리가 짧은 유닛이 앞줄, 흐름장 대신 유닛마다 경로).
@@ -411,20 +387,9 @@ namespace sw
         int32 issueGroupMove( const vector<RTSUnitID>& listUnit, const float3& target, bool bAttackMove, bool bQueue = false, bool bFormation = false );
         /** @brief 지금 자리와 @p target 사이를 오가게 합니다. 두 곳이 한 칸보다 가까우면 `CannotDo` 입니다. */
         RTSCommandResult issuePatrol( RTSUnitID unitID, const float3& target, bool bQueue = false );
-        RTSCommandResult issueStance( RTSUnitID unitID, RTSStance stance );
-        /** @brief 내 건물 · 수송에 타거나, 공병 · 첩보원이 적 건물에 들어갑니다. */
-        RTSCommandResult issueEnter( RTSUnitID unitID, RTSUnitID targetID, bool bQueue = false );
-        /** @brief 태운 유닛을 모두 내립니다. 태운 것이 없으면 0 입니다. */
-        int32 unloadAll( RTSUnitID containerID );
-        /** @brief 성문을 여닫습니다. 닫을 자리에 유닛이 서 있으면 `CannotDo` 입니다. */
-        RTSCommandResult toggleGate( RTSUnitID gateID );
-        int32            countPassengers( RTSUnitID containerID ) const;
 
         /** @brief 건물의 생산 대기열에 유닛을 넣습니다. 비용(광물, 가스)은 지금 내고, 보급은 생산을 시작할 때 확인합니다. */
         RTSCommandResult train( RTSUnitID buildingID, const hashed_string& unitID );
-        /** @brief 대기열의 마지막 항목을 빼고 비용을 돌려받습니다. */
-        bool cancelTrain( RTSUnitID buildingID );
-        void setRallyPoint( RTSUnitID buildingID, const float3& position );
         /**
          * @brief 플레이어 @p player 가 낸 명령(`RTSCommand`) 하나를 적용합니다. 화면이 바로 내리는 명령과 락스텝이 나눈 명령이 같은 길로 들어옵니다.
          * @details 명령의 유닛 가운데 @p player 의 살아 있는 유닛만 받는다(망을 건너온 입력이 남의 유닛을 움직이지 못한다). 받은 유닛 수를 반환합니다.
@@ -474,28 +439,18 @@ namespace sw
                     outListUnit.push_back( unit._id );
             } );
         }
-        /** @brief @p center 둘레 @p radius 안(몸 가장자리 기준)에 있는 살아 있는 유닛을 모읍니다. */
-        void queryUnits( const float3& center, float32 radius, vector<RTSUnitID>& outListUnit ) const;
         /** @brief 그 위치를 덮는 유닛을 반환합니다. 건물과 자원은 셀, 유닛은 몸 기준이며 클릭 선택에 씁니다. */
         RTSUnitID pickUnit( const float3& position ) const;
         int32     countUnits( int32 player, const hashed_string& defID, bool bIncludeUnfinished ) const;
-        /** @brief 그 건물을 건설이 끝난 채로 가지고 있는지 반환합니다(테크 조건 확인). */
-        bool hasConstructed( int32 player, const hashed_string& defID ) const;
         /** @brief 생산 대기열과 건설 중인 것까지 센 수를 반환합니다. AI 가 같은 것을 두 번 시키지 않게 하려는 용도입니다. */
         int32 countPlanned( int32 player, const hashed_string& defID ) const;
 
-        /** @brief 건물을 그 셀에 놓을 수 있는지 반환합니다. 격자, 다른 건물, 땅 위의 유닛, 정제소는 간헐천 위인지, 빌린 공유 땅이 남의 것이 아닌지를 확인합니다. @p ignoreUnit 은 건설 중인 일꾼입니다. */
-        bool canPlaceBuilding( const hashed_string& buildingID, const int2& cell, RTSUnitID ignoreUnit = RTSUnitID{} ) const;
         /** @brief @p nearPosition 둘레에서 건물을 놓을 자리를 찾습니다. 건물 둘레 한 셀은 비워 둡니다(AI 와 자동 배치용). 정제소는 가까운 빈 간헐천을 고릅니다. */
         [[nodiscard]] bool tryGetBuildSite( const hashed_string& buildingID, const float3& nearPosition, int32 minRadius, int32 maxRadius, int2& outCell ) const;
         /** @brief @p position 에서 가장 가까운 그 종류의 자원을 반환합니다. @p maxDistance 밖이면 무효 id 입니다. */
         RTSUnitID findNearestResource( const float3& position, const hashed_string& resource, float32 maxDistance ) const;
         /** @brief 가장 많은 자원(팔 양 이상)을 팔아 가장 적은 자원을 사는 거래를 고릅니다. 고를 것이 없으면 false 입니다. */
         [[nodiscard]] bool tryGetTradeOffer( int32 player, hashed_string& outSell, hashed_string& outBuy ) const;
-        /** @brief 교역소 @p marketID 에서 @p sell 을 정한 양만큼 팔고 @p buy 를 받습니다. */
-        RTSCommandResult trade( RTSUnitID marketID, const hashed_string& sell, const hashed_string& buy );
-        /** @brief 그 플레이어의 가장 가까운, 건설이 끝난 본진을 반환합니다. */
-        RTSUnitID findNearestDepot( int32 player, const float3& position ) const;
 
         FogVisibility getVisibility( int32 player, const int2& cell ) const;
         /** @brief 그 플레이어(팀)가 지금 그 유닛을 볼 수 있는지 반환합니다. */
@@ -516,8 +471,6 @@ namespace sw
         const RTSRules&   getSettings() const { return _settings; }
         /** @brief 판을 연 뒤 지난 게임 시간입니다(걸음 수 × 걸음). 로그 · 화면용입니다. */
         GameSeconds getElapsed() const { return _stepCount.getElapsed( _stepTimer.getStep() ); }
-        /** @brief 그 셀을 왼쪽 아래로 하는 건물의 가운데 위치를 반환합니다. */
-        float3 computeFootprintCenter( const int2& cell, int32 footprint ) const;
 
         /**
          * @brief 땅, 유닛(위치, 명령, 생산, 채취), 플레이어, 안개, 시간을 씁니다. 핫 리로드와 세이브에 쓰며 설정과 카탈로그는 쓰지 않습니다.
@@ -529,6 +482,8 @@ namespace sw
         SW_DECLARE_STATE_IO_IN_PLACE();
 
     private:
+        friend struct RTSSimulationTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         RTSUnit* findUnitMutable( RTSUnitID unitID );
         void     freeDeadUnits();
         void     beginOrder( RTSUnit& unit );
@@ -616,6 +571,53 @@ namespace sw
         void             payCost( RTSPlayer& player, const RTSUnitDef& def ) const;
         void             refundCost( RTSPlayer& player, const RTSUnitDef& def ) const;
         void             pushEvent( RTSEvent::Type type, int32 player, RTSUnitID unitID, const hashed_string& defID, int32 value = 0, RTSUnitID otherID = RTSUnitID{} );
+        /** @brief 선행 조건(`requires`)이 끝났는지입니다 — 끝낸 연구이거나 다 지은 건물입니다. */
+        bool hasRequirement( int32 player, const hashed_string& requiredID ) const;
+        /** @brief 전력을 쓰지 않거나 전력이 모자라지 않으면 true 입니다(방어 · 충전 조건). */
+        bool             isPowered( const RTSUnit& unit ) const { return unit._pDef->_power >= 0 || isLowPower( unit._owner ) == false; }
+        float32          computeRange( const RTSUnit& unit ) const { return unit._pDef->_range + unit._bonus._range; }
+        float32          computeSight( const RTSUnit& unit ) const { return unit._pDef->_sight + unit._bonus._sight; }
+        RTSCommandResult issueHold( RTSUnitID unitID );
+        RTSCommandResult issueStop( RTSUnitID unitID );
+        /** @brief 그 건물을 건설이 끝난 채로 가지고 있는지 반환합니다(테크 조건 확인). */
+        bool hasConstructed( int32 player, const hashed_string& defID ) const;
+        /** @brief 그 플레이어의 가장 가까운, 건설이 끝난 본진을 반환합니다. */
+        RTSUnitID findNearestDepot( int32 player, const float3& position ) const;
+        /** @brief 그 셀을 왼쪽 아래로 하는 건물의 가운데 위치를 반환합니다. */
+        float3 computeFootprintCenter( const int2& cell, int32 footprint ) const;
+        bool   hasResearched( int32 player, const hashed_string& researchID ) const;
+        /** @brief 쓰는 전력이 내는 전력보다 많으면 true 입니다. 마지막 걸음 시작에 센 값입니다. */
+        bool isLowPower( int32 player ) const;
+        /** @brief 충전이 끝난 초무기 건물로 @p target 을 칩니다. 반지름 안의 자원이 아닌 모든 것이 방어를 무시한 피해를 받습니다(아군 포함). */
+        RTSCommandResult launchSuperweapon( RTSUnitID buildingID, const float3& target );
+        float32          computeDamage( const RTSUnit& unit ) const { return unit._pDef->_damage + unit._bonus._damage; }
+        float32          computeArmor( const RTSUnit& unit ) const { return unit._pDef->_armor + unit._bonus._armor; }
+        float32          computeSpeed( const RTSUnit& unit ) const { return unit._pDef->_speed * ( 1.0f + unit._bonus._speed ); }
+        RTSCommandResult issueMove( RTSUnitID unitID, const float3& target, bool bQueue = false );
+        RTSCommandResult issueAttack( RTSUnitID unitID, RTSUnitID targetID, bool bQueue = false );
+        /**
+         * @brief 오른쪽 클릭에 해당하는 명령을 내립니다.
+         * @details 적이면 공격하고, 자원이나 내 정제소면 채취하고(일꾼), 내가 덜 지은 건물이면 이어 짓고(일꾼), 그 밖에는 이동한다.
+         * @param targetID 클릭한 유닛이다. 없으면 무효 id 이다.
+         */
+        RTSCommandResult issueSmart( RTSUnitID unitID, const float3& position, RTSUnitID targetID, bool bQueue = false );
+        RTSCommandResult issueStance( RTSUnitID unitID, RTSStance stance );
+        /** @brief 내 건물 · 수송에 타거나, 공병 · 첩보원이 적 건물에 들어갑니다. */
+        RTSCommandResult issueEnter( RTSUnitID unitID, RTSUnitID targetID, bool bQueue = false );
+        /** @brief 태운 유닛을 모두 내립니다. 태운 것이 없으면 0 입니다. */
+        int32 unloadAll( RTSUnitID containerID );
+        /** @brief 성문을 여닫습니다. 닫을 자리에 유닛이 서 있으면 `CannotDo` 입니다. */
+        RTSCommandResult toggleGate( RTSUnitID gateID );
+        int32            countPassengers( RTSUnitID containerID ) const;
+        /** @brief 대기열의 마지막 항목을 빼고 비용을 돌려받습니다. */
+        bool cancelTrain( RTSUnitID buildingID );
+        void setRallyPoint( RTSUnitID buildingID, const float3& position );
+        /** @brief @p center 둘레 @p radius 안(몸 가장자리 기준)에 있는 살아 있는 유닛을 모읍니다. */
+        void queryUnits( const float3& center, float32 radius, vector<RTSUnitID>& outListUnit ) const;
+        /** @brief 건물을 그 셀에 놓을 수 있는지 반환합니다. 격자, 다른 건물, 땅 위의 유닛, 정제소는 간헐천 위인지, 빌린 공유 땅이 남의 것이 아닌지를 확인합니다. @p ignoreUnit 은 건설 중인 일꾼입니다. */
+        bool canPlaceBuilding( const hashed_string& buildingID, const int2& cell, RTSUnitID ignoreUnit = RTSUnitID{} ) const;
+        /** @brief 교역소 @p marketID 에서 @p sell 을 정한 양만큼 팔고 @p buy 를 받습니다. */
+        RTSCommandResult trade( RTSUnitID marketID, const hashed_string& sell, const hashed_string& buy );
 
     private:
         NavGrid                                 _grid;

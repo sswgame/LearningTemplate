@@ -28,8 +28,6 @@ namespace sw::editor
         static float32 computeClosestLineParameter( const float3& rayOrigin, const float3& rayDirection, const float3& lineOrigin, const float3& lineDirection );
         /** @brief 레이(반직선)와 선분 사이의 최단 거리입니다. */
         static float32 computeRaySegmentDistance( const float3& rayOrigin, const float3& rayDirection, const float3& segmentA, const float3& segmentB );
-        /** @brief 레이(반직선)와 점 사이의 거리입니다. 점이 레이 뒤에 있으면 원점까지의 거리입니다. */
-        static float32 computeRayPointDistance( const float3& rayOrigin, const float3& rayDirection, const float3& point );
         /** @brief 레이와 평면의 교점을 구합니다. 평행하거나 교점이 레이 뒤면 false 입니다. */
         [[nodiscard]] static bool tryIntersectRayPlane( const float3& rayOrigin, const float3& rayDirection, const float3& planePoint, const float3& planeNormal,
                                                         float3& outPoint );

@@ -131,11 +131,6 @@ namespace sw
         return MathUtil::lerpDelta( MathUtil::lerpDelta( value00, value10, ty ), MathUtil::lerpDelta( value01, value11, ty ), tz );
     }
 
-    float3 Noise::sampleVector3D( const float3& point, uint32 seed )
-    {
-        return float3{ sampleValue3D( point, seed ), sampleValue3D( point + float3{ kVectorOffsetY, 0.0f, 0.0f }, seed ), sampleValue3D( point + float3{ 0.0f, 0.0f, kVectorOffsetZ }, seed ) };
-    }
-
     float32 Noise::samplePerlin1D( float32 x, uint32 seed )
     {
         const float32 floorValue = MathUtil::floor( x );

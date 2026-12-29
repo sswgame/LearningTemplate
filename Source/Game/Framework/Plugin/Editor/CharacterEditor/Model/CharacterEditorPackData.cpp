@@ -29,11 +29,6 @@ namespace sw::editor
         return GameDataXML::loadFromAsset( *this, &CharacterEditorPackData::loadRoot, assetID, CharacterEditorPackDataInternal::kRootName );
     }
 
-    bool CharacterEditorPackData::loadFromDetachedText( string_view xmlText, string_view sourceName )
-    {
-        return GameDataXML::loadFromDetachedText( *this, &CharacterEditorPackData::loadRoot, xmlText, sourceName, CharacterEditorPackDataInternal::kRootName );
-    }
-
     bool CharacterEditorPackData::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         using Internal = CharacterEditorPackDataInternal;

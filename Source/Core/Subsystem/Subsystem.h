@@ -99,18 +99,9 @@ namespace sw
         static constexpr SubsystemSimulationState derived() { return SubsystemSimulationState{ SubsystemSimulationStateType::Derived, 0 }; }
         static constexpr SubsystemSimulationState presentation() { return SubsystemSimulationState{ SubsystemSimulationStateType::Presentation, 0 }; }
 
-        constexpr SubsystemSimulationStateType getType() const { return _type; }
-        constexpr bool                         isCarried() const { return _type == SubsystemSimulationStateType::Snapshotted; }
+        constexpr bool isCarried() const { return _type == SubsystemSimulationStateType::Snapshotted; }
         /** @brief 덩이 판 번호입니다(`Snapshotted` 만). 바이트 모양을 바꾸면 올린다. 다른 판의 키는 복원이 거절한다. */
         constexpr uint32 getVersion() const { return _version; }
-
-        /**
-         * @brief @p TService 가 시뮬레이션 상태의 쓰기 · 복원(`writeSimulationState( vector<uint8>& ) const` · `restoreSimulationState( span<const uint8>, const SubsystemSimulationRestoreContext& )`)을
-         *        public 멤버로 두었는지입니다. 둘 중 하나만 두었으면 컴파일 오류이고, 서브시스템이 아닌 형식은 false 다.
-         * @details 기반 `Subsystem` 에는 이 두 함수가 없다(리플레이는 Core 의 개념이 아니라 가상 함수로 두지 않는다). 키를 읽는 쪽은 `linkTo` 가 찍은 함수 포인터로 부른다. 정의는 `Subsystem` 뒤에 둔다.
-         */
-        template <typename TService>
-        static constexpr bool isDeclaredBy();
 
         /** @brief 선언이 @p TService 의 멤버와 맞으면 true 입니다(`snapshotted` 면 두 함수가 있고, 아니면 없다). 등록 줄과 컬렉션이 static_assert 로 본다. */
         template <typename TService>
@@ -132,6 +123,7 @@ namespace sw
         }
 
     private:
+        friend struct SubsystemSimulationStateTestAccess; ///< 테스트만 비공개 멤버를 본다
         friend class Subsystem;
 
         using WriteFunction   = bool ( * )( const Subsystem&, vector<uint8>& );
@@ -149,6 +141,14 @@ namespace sw
         static bool writeAs( const Subsystem& subsystem, vector<uint8>& outBytes );
         template <typename TService>
         static bool restoreAs( Subsystem& subsystem, span<const uint8> bytes, const SubsystemSimulationRestoreContext& context );
+
+        /**
+         * @brief @p TService 가 시뮬레이션 상태의 쓰기 · 복원(`writeSimulationState( vector<uint8>& ) const` · `restoreSimulationState( span<const uint8>, const SubsystemSimulationRestoreContext& )`)을
+         *        public 멤버로 두었는지입니다. 둘 중 하나만 두었으면 컴파일 오류이고, 서브시스템이 아닌 형식은 false 다.
+         * @details 기반 `Subsystem` 에는 이 두 함수가 없다(리플레이는 Core 의 개념이 아니라 가상 함수로 두지 않는다). 키를 읽는 쪽은 `linkTo` 가 찍은 함수 포인터로 부른다. 정의는 `Subsystem` 뒤에 둔다.
+         */
+        template <typename TService>
+        static constexpr bool isDeclaredBy();
 
     private:
         SubsystemSimulationStateType _type;
@@ -177,8 +177,6 @@ namespace sw
 
         /** @brief 주인 @p owner 의 목록에 한 번 겁니다. 주인보다 먼저 만들어지는 칸(호스트가 만들어 넘기는 렌더러)이 주인을 받을 때 부른다. */
         void registerOwner( Subsystem& owner );
-        /** @brief 주인 목록에 걸렸으면 true 입니다. 걸리지 않은 칸에 도구가 쓰면 단언이다(되돌릴 길이 없다). */
-        bool isRegistered() const { return _pOwner != nullptr; }
 
     protected:
         ToolStateSlot()
@@ -187,8 +185,11 @@ namespace sw
         {
         }
         ~ToolStateSlot() = default; // 칸은 주인의 멤버라 제 형식(final) 그대로 사라진다 — 기반 포인터로 지우지 않는다
+        /** @brief 주인 목록에 걸렸으면 true 입니다. 걸리지 않은 칸에 도구가 쓰면 단언이다(되돌릴 길이 없다). */
+        bool isRegistered() const { return _pOwner != nullptr; }
 
     private:
+        friend struct ToolStateSlotTestAccess; ///< 테스트만 비공개 멤버를 본다
         friend class Subsystem;
         /** @brief 도구 층을 지워 시작 값으로 둡니다. */
         virtual void resetToStart() = 0;

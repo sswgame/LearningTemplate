@@ -88,10 +88,6 @@ namespace sw
         /** @brief 씬 경로(`.scene.xml`, `.scene.bin`)에 해당하는 쿠킹본 경로(`<씬 이름>.navmesh`)를 반환합니다. 씬 경로가 아니면 빈 문자열입니다. */
         static string makeCookedPath( string_view scenePath );
 
-        /** @brief 바이트로 씁니다. 머리만 읽은 쿠킹본(`hasTileBytes` 가 false)은 타일 바이트가 없어 오류를 남기고 false 이며 @p outBytes 는 빈다. */
-        [[nodiscard]] bool writeBytes( vector<uint8>& outBytes ) const;
-        /** @brief 바이트를 읽습니다. 매직, 형식 버전, 백엔드가 다르거나 잘렸으면 오류를 남기고 false 를 반환하며 내용을 비웁니다. */
-        [[nodiscard]] bool readBytes( const uint8* pData, size_t size, string_view sourceLabel );
         /** @brief 에셋 경로의 쿠킹본을 읽습니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /**
@@ -112,11 +108,17 @@ namespace sw
         const vector<NavMeshAssetEntry>& getEntries() const { return _listEntry; }
 
     private:
+        friend struct NavMeshAssetTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief 머리 @p pHead(@p headSize 바이트, 고정 칸 포함)를 풉니다. 타일 구간은 내용 길이 @p contentSize 안에 빈틈없이 놓여야 합니다.
          * @param pContent 있으면 내용 바이트(머리 바로 뒤)에서 타일 바이트를 옮겨 담습니다. 없으면 구간만 둡니다.
          */
         [[nodiscard]] bool readHead( const uint8* pHead, size_t headSize, uint64 contentSize, const uint8* pContent, string_view sourceLabel );
+        /** @brief 바이트로 씁니다. 머리만 읽은 쿠킹본(`hasTileBytes` 가 false)은 타일 바이트가 없어 오류를 남기고 false 이며 @p outBytes 는 빈다. */
+        [[nodiscard]] bool writeBytes( vector<uint8>& outBytes ) const;
+        /** @brief 바이트를 읽습니다. 매직, 형식 버전, 백엔드가 다르거나 잘렸으면 오류를 남기고 false 를 반환하며 내용을 비웁니다. */
+        [[nodiscard]] bool readBytes( const uint8* pData, size_t size, string_view sourceLabel );
 
     private:
         vector<NavMeshAssetEntry> _listEntry;

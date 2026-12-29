@@ -119,20 +119,6 @@ namespace sw
         return found.has_value() && _grid->hasStatus( int2{ 0, 0 }, *found );
     }
 
-    void ElementStatusComponent::setMaterial( const hashed_string& material )
-    {
-        _elementMaterial = material;
-        rebuild();
-        publishSignal();
-    }
-
-    void ElementStatusComponent::setTablePath( string_view path )
-    {
-        _tablePath = path;
-        rebuild();
-        publishSignal();
-    }
-
     void ElementStatusComponent::publishSignal()
     {
         GimmickTriggerComponent* pTrigger = getOwner().getComponent<GimmickTriggerComponent>();

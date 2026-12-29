@@ -26,8 +26,6 @@ namespace sw
     public:
         SurfaceBVH();
 
-        /** @brief 표면을 모두 비웁니다. */
-        void clear();
         /** @brief 표면 하나를 더하고 그 번호를 돌려줍니다. 삼각형은 @p part 번호를 달고 나옵니다. `build` 전에는 질의에 보이지 않습니다. */
         uint32 addSurface( uint16 part, vector_reference<const float3> listPosition, vector_reference<const uint32> listIndex );
         /** @brief 표면의 위치를 바꿉니다(정점 수가 같아야 합니다). 질의에 보이려면 `build` 를 다시 부릅니다. */
@@ -50,9 +48,6 @@ namespace sw
         [[nodiscard]] optional<GeometryClosestPoint> findClosestPoint( const float3& point, float32 maxDistance, vector<SlotHandle>& inoutListScratch,
                                                                        uint16 partFilter = CharacterGeometryConstant::kNoPart ) const;
 
-        /** @brief 만든 삼각형 수를 반환합니다. */
-        uint32 getTriangleCount() const { return static_cast<uint32>( _listTriangleSurface.size() ); }
-
     private:
         struct Surface
         {
@@ -62,6 +57,10 @@ namespace sw
         };
 
         void getTriangle( uint32 globalTriangle, float3& outA, float3& outB, float3& outC ) const;
+        /** @brief 표면을 모두 비웁니다. */
+        void clear();
+        /** @brief 만든 삼각형 수를 반환합니다. */
+        uint32 getTriangleCount() const { return static_cast<uint32>( _listTriangleSurface.size() ); }
 
     private:
         BVHTree3D       _tree;

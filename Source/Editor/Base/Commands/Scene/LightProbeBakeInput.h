@@ -57,6 +57,9 @@ namespace sw
          */
         static float3 computeDirectLight( const LightProbeBakeInput& input, const float3& position, const float3& normal );
 
+    private:
+        friend struct LightProbeBakeInputTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief 3D 라이트 하나가 이 위치에 닿는 방향과 감쇠입니다. 2D 라이트 · 2D 그림자 세그먼트면 false 입니다.
          * @details 셰이더 `LightData::computeIncidence`(lighting.hlsli)와 같은 식이다 — 반경에서 0 이 되는 (1 - d / r)² 창(역제곱이 아니다), 스폿은 원뿔을 곱한다.
@@ -85,14 +88,18 @@ namespace sw
         [[nodiscard]] expected<void> begin( const LightProbeGridLayout& layout, const LightProbeBakeInput& input );
         /** @brief 다음 프로브를 @p maxProbeCount 개까지 베이크합니다. 모두 구웠으면 true 입니다. `begin` 전이면 아무것도 하지 않고 false 입니다. */
         bool step( uint32 maxProbeCount );
-        /** @brief 모든 프로브를 구웠으면 true 입니다. */
-        bool isDone() const { return _bBegun && _nextProbeIndex >= getProbeCount(); }
         /** @brief 베이크한 프로브 수입니다. */
         uint32 getBakedProbeCount() const { return _nextProbeIndex; }
         /** @brief 격자의 프로브 수입니다(`begin` 전이면 0). */
         uint32 getProbeCount() const { return static_cast<uint32>( _grid._listProbe.size() ); }
         /** @brief 다 베이크한 격자를 넘깁니다. 아직 덜 구웠으면 false 이고 @p outGrid 는 그대로입니다. 넘긴 뒤 작업은 비어 있다. */
         [[nodiscard]] bool takeGrid( LightProbeGrid& outGrid );
+
+    private:
+        friend struct LightProbeBakeJobTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 모든 프로브를 구웠으면 true 입니다. */
+        bool isDone() const { return _bBegun && _nextProbeIndex >= getProbeCount(); }
 
     private:
         LightProbeBakeInput _input;

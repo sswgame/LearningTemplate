@@ -19,6 +19,8 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Spatial/BVHTree3DTestAccess.h"
+#include "Unit/Core/Spatial/SpatialHashGrid2DTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestSpatialBench )
 using namespace sw;
@@ -104,13 +106,13 @@ SW_TEST_CASE( SpatialBenchTest, GridMoveAndCircleQueryCost, ._pTags = "bench", .
             for ( uint32 index = 0; index < handleCount; ++index )
             {
                 const float2 point = listPoint[index];
-                grid.insert( SlotHandle::make( index, 1 ), point._x, point._y, point._x + Internal::kBoxSize, point._y + Internal::kBoxSize );
+                SpatialHashGrid2DTestAccess::insert( grid, SlotHandle::make( index, 1 ), point._x, point._y, point._x + Internal::kBoxSize, point._y + Internal::kBoxSize );
             }
             const int64 insertNanos = Internal::toNanosPerOp( insertWatch, handleCount );
             for ( uint32 index = 0; index < largeHandleCount; ++index )
             {
                 const float2 point = listLargePoint[index];
-                grid.insert( SlotHandle::make( Internal::kLargeHandleBase + index, 1 ), point._x, point._y, point._x + Internal::kLargeBoxSize, point._y + Internal::kLargeBoxSize );
+                SpatialHashGrid2DTestAccess::insert( grid, SlotHandle::make( Internal::kLargeHandleBase + index, 1 ), point._x, point._y, point._x + Internal::kLargeBoxSize, point._y + Internal::kLargeBoxSize );
             }
             const int64 moveNanos      = Internal::measureGridMove( grid, listPoint, 0, Internal::kBoxSize );
             const int64 largeMoveNanos = Internal::measureGridMove( grid, listLargePoint, Internal::kLargeHandleBase, Internal::kLargeBoxSize );
@@ -126,7 +128,7 @@ SW_TEST_CASE( SpatialBenchTest, GridMoveAndCircleQueryCost, ._pTags = "bench", .
             SW_LOG_INFO_ID( "SpatialBenchTest.GridCost", "grid %# handles + %# large: insert %# / move %# / move large %# / circle query %# ns (hits %#)", handleCount, largeHandleCount,
                             insertNanos, moveNanos, largeMoveNanos, Internal::toNanosPerOp( queryWatch, Internal::kQueryCount ), hitCount );
             SW_EXPECT_TRUE( hitCount > 0 );
-            SW_EXPECT_EQUAL( size_t{ handleCount } + largeHandleCount, grid.getHandleCount() );
+            SW_EXPECT_EQUAL( size_t{ handleCount } + largeHandleCount, SpatialHashGrid2DTestAccess::getHandleCount( grid ) );
         }
     }
 }
@@ -181,10 +183,10 @@ SW_TEST_CASE( SpatialBenchTest, BVHMoveAndSphereQueryCost, ._pTags = "bench", ._
         const Stopwatch buildWatch;
         built.build( std::move( listItem ) );
         SW_LOG_INFO_ID( "SpatialBenchTest.BVHCost", "bvh %# handles: insert %# / move %# / sphere query %# / build per handle %# ns (hits %#, height %#)", handleCount, insertNanos, moveNanos,
-                        queryNanos, Internal::toNanosPerOp( buildWatch, handleCount ), hitCount, tree.getTreeHeight() );
+                        queryNanos, Internal::toNanosPerOp( buildWatch, handleCount ), hitCount, BVHTree3DTestAccess::getTreeHeight( tree ) );
         SW_EXPECT_TRUE( hitCount > 0 );
-        SW_EXPECT_EQUAL( size_t{ handleCount }, tree.getHandleCount() );
-        SW_EXPECT_EQUAL( size_t{ handleCount }, built.getHandleCount() );
+        SW_EXPECT_EQUAL( size_t{ handleCount }, BVHTree3DTestAccess::getHandleCount( tree ) );
+        SW_EXPECT_EQUAL( size_t{ handleCount }, BVHTree3DTestAccess::getHandleCount( built ) );
     }
 }
 

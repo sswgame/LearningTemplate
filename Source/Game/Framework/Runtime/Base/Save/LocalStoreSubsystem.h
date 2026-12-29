@@ -61,8 +61,6 @@ namespace sw
         [[nodiscard]] Subscription submitErase( string_view slot, const CompletionFunction& onComplete ) { return _channel.submitErase( slot, onComplete ); }
         /** @brief 끝난 요청의 콜백을 요청 순서대로 부릅니다(`LocalStoreChannel::update`). */
         void update() { _channel.update(); }
-        /** @brief 맡겼지만 아직 콜백을 부르지 않은 요청이 있으면 true 입니다. */
-        bool hasPendingRequest() const { return _channel.hasPendingRequest(); }
 
     private:
         LocalStoreChannel _channel;

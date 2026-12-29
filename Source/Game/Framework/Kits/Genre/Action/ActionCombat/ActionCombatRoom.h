@@ -267,8 +267,6 @@ namespace sw
         void holdEnemy( uint32 index, Duration duration );
         /** @brief 적 @p index 가 알아챘는지 정합니다. 알아채지 못한 적은 걷지도 쏘지도 않는다(닿은 피해는 든다). 스폰한 적은 알아챈 상태입니다. */
         void setEnemyDormant( uint32 index, bool bDormant );
-        /** @brief 이번 걸음(@p frameTime)의 쿨다운이 흐른 뒤 공격 입력이 먹으면 true 입니다(`update` 가 쿨다운을 먼저 흘린다). */
-        bool isAttackReadyAfter( GameSeconds frameTime ) const { return _attackCooldown.getRemaining() <= frameTime.count(); }
         /** @brief 이 입력으로 `update` 하면 공격이 적에게 닿는지입니다. 닿을 때만 닳는 무기가 `update` 앞에서 이 걸음의 피해를 정할 때 본다. */
         bool willAttackHit( GameSeconds frameTime, const ActionCombatRoomFrameInput& input ) const;
         /** @brief 대시 쿨다운 게이지(0~1)를 반환합니다. */
@@ -339,6 +337,12 @@ namespace sw
             {
             }
         };
+
+    private:
+        friend struct ActionCombatRoomTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 이번 걸음(@p frameTime)의 쿨다운이 흐른 뒤 공격 입력이 먹으면 true 입니다(`update` 가 쿨다운을 먼저 흘린다). */
+        bool isAttackReadyAfter( GameSeconds frameTime ) const { return _attackCooldown.getRemaining() <= frameTime.count(); }
 
     private:
         static constexpr uint8 kLayerPlayer     = 0; ///< 플레이어 히트

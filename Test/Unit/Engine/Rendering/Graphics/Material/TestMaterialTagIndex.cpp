@@ -26,14 +26,14 @@ namespace
         {
             return StringUtil::replace( R"(<?xml version="1.0" encoding="utf-8"?>
 <MaterialDef formatVersion="0" name="Tagged" shaderPath="engine/shaders/surface/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
-	<_properties>
-		<item name="_color" type="Color" defaultValue="1 1 1 1"/>
-	</_properties>
-	<_permutations quality="High" shaderLOD="300" usage="StaticMesh">
-		<_staticSwitches>
-			<item name="Detail" keyword="MATERIAL_DETAIL" keywordOff="MATERIAL_PLAIN" bEnabled="@" bShaderFeature="1"/>
-		</_staticSwitches>
-	</_permutations>
+ <_properties>
+  <item name="_color" type="Color" defaultValue="1 1 1 1"/>
+ </_properties>
+ <_permutations quality="High" shaderLOD="300" usage="StaticMesh">
+  <_staticSwitches>
+   <item name="Detail" keyword="MATERIAL_DETAIL" keywordOff="MATERIAL_PLAIN" bEnabled="@" bShaderFeature="1"/>
+  </_staticSwitches>
+ </_permutations>
 </MaterialDef>
 )",
                                         "@", bDetail ? "1" : "0" );
@@ -42,8 +42,8 @@ namespace
 } // namespace
 
 /**
- * @brief [MaterialTagIndexTest] 색인 줄은 읽은 머티리얼의 define 이고, 키워드 · 셰이더 · 패스 질의가 `Material` 의 질의와 같은 답을 낸다. 글로 적고 다시 읽어도 같다
- * @details 음성 대조: `makeEntry` 가 define 대신 스위치 이름을 적으면 키워드 질의가 비어 첫 단언이 진다. `findDrawnByPass` 가 거르기를 보지 않으면 둘째 묶음의 개수 단언이 진다.
+ * @brief [MaterialTagIndexTest] 색인 줄은 읽은 머티리얼의 define 이고, 키워드 · 셰이더 질의가 `Material` 의 질의와 같은 답을 낸다. 글로 적고 다시 읽어도 같다
+ * @listDetail 음성 대조: `makeEntry` 가 define 대신 스위치 이름을 적으면 키워드 질의가 비어 첫 단언이 진다.
  *          글 읽기가 구분자로 define 을 나누지 않으면 다시 읽은 색인의 키워드 단언이 진다. 판 검사를 지우면 마지막 단언이 진다.
  */
 SW_TEST_CASE( MaterialTagIndexTest, QueriesMatchTheMaterialAndSurviveText )
@@ -65,13 +65,6 @@ SW_TEST_CASE( MaterialTagIndexTest, QueriesMatchTheMaterialAndSurviveText )
     SW_EXPECT_EQUAL( detail->isKeywordEnabled( "MATERIAL_DETAIL" ), true );
     SW_EXPECT_EQUAL( size_t( 2 ), index.findByShaderPath( "engine/shaders/surface/pbr_lit.hlsl" ).size() );
     SW_EXPECT_TRUE( index.findByShaderPath( "engine/shaders/unlit.hlsl" ).empty() );
-
-    MaterialPassFilter excludeDetail;
-    excludeDetail._excludedDefine  = "MATERIAL_DETAIL";
-    const vector<string> listDrawn = index.findDrawnByPass( excludeDetail );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listDrawn.size() );
-    SW_EXPECT_TRUE( listDrawn[0] == plainGUID );
-    SW_EXPECT_EQUAL( plain->isDrawnByPass( excludeDetail ), true );
 
     const expected<string> text = index.makeText();
     SW_REQUIRE_TRUE( text.has_value() );

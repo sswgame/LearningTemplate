@@ -28,6 +28,24 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw::editor
+{
+    /** @struct MeshModifierGPUProgramTestAccess @brief `MeshModifierGPUProgram` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MeshModifierGPUProgramTestAccess
+    {
+        static uint32 getTypeCount() { return MeshModifierGPUProgram::getTypeCount(); }
+    };
+
+    /** @struct MeshModifierEditorSubsystemTestAccess @brief `MeshModifierEditorSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MeshModifierEditorSubsystemTestAccess
+    {
+        static CommandStack&  getUndoStack( MeshModifierEditorSubsystem& self ) { return self.getUndoStack(); }
+        static expected<void> setTarget( MeshModifierEditorSubsystem& self, GameObject* pObject ) { return self.setTarget( pObject ); }
+        static expected<void> setTargetData( MeshModifierEditorSubsystem& self, GameObjectHandle target, string_view meshPath, MeshAssetData sourceData ) { return self.setTargetData( target, meshPath, sourceData ); }
+        static void           clearTarget( MeshModifierEditorSubsystem& self ) { self.clearTarget(); }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestMeshModifierSweep )
 
 using namespace sw;
@@ -351,7 +369,7 @@ SW_TEST_CASE( MeshModifierSweepTest, GPUTypesAreClaimedOncePerRegistration )
 {
     vector<const MeshModifierRegistration*> listRegistration;
     MeshModifierRegistry::getRegistrations( listRegistration );
-    vector<uint32> listClaimCount( MeshModifierGPUProgram::getTypeCount(), 0u );
+    vector<uint32> listClaimCount( MeshModifierGPUProgramTestAccess::getTypeCount(), 0u );
     for ( const MeshModifierRegistration* pRegistration : listRegistration )
     {
         const unique_ptr<MeshModifier> modifier = MeshModifierRegistry::create( pRegistration->_pID );
@@ -403,19 +421,19 @@ SW_TEST_CASE( MeshModifierSweepTest, NestedGroupsStopAtTheDepthLimit )
 SW_TEST_CASE( MeshModifierEditorSubsystemTest, SetTargetRefusesWhenUnsaved )
 {
     MeshModifierEditorSubsystem session;
-    SW_REQUIRE_TRUE( session.setTargetData( GameObjectHandle{}, "test/procedural_a.mesh", makeTriangleData() ).has_value() );
+    SW_REQUIRE_TRUE( MeshModifierEditorSubsystemTestAccess::setTargetData( session, GameObjectHandle{}, "test/procedural_a.mesh", makeTriangleData() ).has_value() );
     SW_EXPECT_FALSE( session.isStackUnsaved() );
     session.applyEdit( [&session]()
     { SW_EXPECT_TRUE( session.getStack().addModifier( "twist" ).has_value() ); } );
     SW_REQUIRE_TRUE( session.isStackUnsaved() );
 
-    const expected<void> refused = session.setTargetData( GameObjectHandle{}, "test/procedural_b.mesh", makeTriangleData() );
+    const expected<void> refused = MeshModifierEditorSubsystemTestAccess::setTargetData( session, GameObjectHandle{}, "test/procedural_b.mesh", makeTriangleData() );
     SW_REQUIRE_FALSE( refused.has_value() );
     SW_EXPECT_TRUE( refused.error().type() == ErrorType::AlreadyExists );
     SW_EXPECT_EQUAL( string( "test/procedural_a.mesh" ), session.getMeshPath() );
     SW_EXPECT_EQUAL( 1, session.getStack().getModifierCount() );
-    SW_EXPECT_TRUE( session.getUndoStack().canUndo() );
-    SW_EXPECT_FALSE( session.setTarget( nullptr ).has_value() ); // 대상 고르기도 같은 거절이다
+    SW_EXPECT_TRUE( MeshModifierEditorSubsystemTestAccess::getUndoStack( session ).canUndo() );
+    SW_EXPECT_FALSE( MeshModifierEditorSubsystemTestAccess::setTarget( session, nullptr ).has_value() ); // 대상 고르기도 같은 거절이다
     SW_EXPECT_EQUAL( 1, session.getStack().getModifierCount() );
 }
 
@@ -430,7 +448,7 @@ SW_TEST_CASE( MeshModifierEditorSubsystemTest, UnreadableSidecarRefusesTheTarget
     SW_REQUIRE_TRUE( FileUtil::writeFile( sidecarPath, brokenText ).has_value() );
 
     MeshModifierEditorSubsystem session;
-    const expected<void>        picked = session.setTargetData( GameObjectHandle{}, "scratch/meshmod_broken_sidecar/cube.mesh", makeTriangleData() );
+    const expected<void>        picked = MeshModifierEditorSubsystemTestAccess::setTargetData( session, GameObjectHandle{}, "scratch/meshmod_broken_sidecar/cube.mesh", makeTriangleData() );
     SW_EXPECT_FALSE( picked.has_value() );
     SW_EXPECT_FALSE( session.hasTarget() );
     SW_EXPECT_FALSE( session.isStackUnsaved() );
@@ -444,20 +462,20 @@ SW_TEST_CASE( MeshModifierEditorSubsystemTest, UnreadableSidecarRefusesTheTarget
 SW_TEST_CASE( MeshModifierEditorSubsystemTest, UnsavedFlagFollowsEveryStackChange )
 {
     MeshModifierEditorSubsystem session;
-    SW_REQUIRE_TRUE( session.setTargetData( GameObjectHandle{}, "test/procedural_c.mesh", makeTriangleData() ).has_value() );
+    SW_REQUIRE_TRUE( MeshModifierEditorSubsystemTestAccess::setTargetData( session, GameObjectHandle{}, "test/procedural_c.mesh", makeTriangleData() ).has_value() );
     SW_EXPECT_FALSE( session.isStackUnsaved() );
     SW_EXPECT_FALSE( session.isStackUnsaved() ); // 들고 있는 결과
     session.applyEdit( [&session]()
     { SW_EXPECT_TRUE( session.getStack().addModifier( "twist" ).has_value() ); } );
     SW_EXPECT_TRUE( session.isStackUnsaved() );
-    SW_REQUIRE_TRUE( session.getUndoStack().undo() );
+    SW_REQUIRE_TRUE( MeshModifierEditorSubsystemTestAccess::getUndoStack( session ).undo() );
     SW_EXPECT_FALSE( session.isStackUnsaved() );
-    SW_REQUIRE_TRUE( session.getUndoStack().redo() );
+    SW_REQUIRE_TRUE( MeshModifierEditorSubsystemTestAccess::getUndoStack( session ).redo() );
     SW_EXPECT_TRUE( session.isStackUnsaved() );
     session.revertStackToSaved();
     SW_EXPECT_FALSE( session.isStackUnsaved() );
     SW_EXPECT_EQUAL( 0, session.getStack().getModifierCount() );
-    session.clearTarget();
+    MeshModifierEditorSubsystemTestAccess::clearTarget( session );
     SW_EXPECT_FALSE( session.isStackUnsaved() );
 }
 
@@ -479,7 +497,7 @@ SW_TEST_CASE( MeshModifierEditorSubsystemTest, PaintedGPUPreviewKeepsOneMesh )
     pMeshComp->setMesh( original );
 
     MeshModifierEditorSubsystem session;
-    SW_REQUIRE_TRUE( session.setTargetData( pObject->getHandle(), "test/procedural_paint.mesh", makeTriangleData() ).has_value() );
+    SW_REQUIRE_TRUE( MeshModifierEditorSubsystemTestAccess::setTargetData( session, pObject->getHandle(), "test/procedural_paint.mesh", makeTriangleData() ).has_value() );
     session.applyEdit( [&session]()
     { SW_EXPECT_TRUE( session.getStack().addModifier( "paint" ).has_value() ); } );
     session.refreshPreview();
@@ -494,7 +512,7 @@ SW_TEST_CASE( MeshModifierEditorSubsystemTest, PaintedGPUPreviewKeepsOneMesh )
     SW_EXPECT_TRUE( pMeshComp->getMesh() == preview );
     SW_EXPECT_TRUE( preview->getDynamicVertices() != pFirst );
     SW_EXPECT_TRUE( preview->getContentID() == contentID );
-    session.clearTarget();
+    MeshModifierEditorSubsystemTestAccess::clearTarget( session );
     SW_EXPECT_TRUE( pMeshComp->getMesh() == original );
 }
 

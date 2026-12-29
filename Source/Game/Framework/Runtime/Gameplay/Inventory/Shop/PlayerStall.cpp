@@ -55,17 +55,6 @@ namespace sw
         return MarketResult::Ok;
     }
 
-    MarketResult PlayerStall::cancel( int32 listingID, Inventory& bag )
-    {
-        const optional<int32> index = VectorUtil::findIndexBy<&StallListing::_id, int32>( _listListing, listingID );
-        if ( index.has_value() == false )
-            return MarketResult::UnknownListing;
-        if ( bag.addStack( _listListing[static_cast<size_t>( *index )]._piece ) == false )
-            return MarketResult::NoRoom;
-        VectorUtil::removeAt( _listListing, static_cast<size_t>( *index ) );
-        return MarketResult::Ok;
-    }
-
     MarketResult PlayerStall::collect( Wallet& wallet )
     {
         if ( _earnings <= 0 )

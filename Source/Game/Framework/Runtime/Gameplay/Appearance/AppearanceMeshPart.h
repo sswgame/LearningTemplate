@@ -52,8 +52,6 @@ namespace sw
         [[nodiscard]] static bool assemble( const ResolvedAppearance& resolved, vector_reference<const AppearanceMeshPart> listPart, const FitTables* pTables,
                                             const CharacterBoneArray& bindBones, vector<shared_ptr<Mesh>>& outListMesh, string& outReport, FitResult* pOutFitResult = nullptr );
 
-        /** @brief 부품의 구간 이름입니다 — 몸(주인이 빈 것)은 부품 이름, 다른 부품은 `주인.부품` 이다(차림 안에서 겹치지 않는다). */
-        static hashed_string makeSectionName( const ResolvedPart& part );
         /**
          * @brief 부품을 병합에 넣는 모양으로 만듭니다 — `<Section>` 이 없으면 부품의 구간 이름(`makeSectionName`) 조각 하나, 있으면 적은 구간마다 조각 하나다(적지 않은 구간은 빠진다).
          * @param mesh 그릴 메시(베이크한 사본이거나 원본)입니다. 조각이 가리키므로 병합이 끝날 때까지 살아 있어야 합니다.
@@ -74,9 +72,6 @@ namespace sw
         [[nodiscard]] static expected<shared_ptr<Mesh>> mergeParts( vector_reference<const MeshMergePart> listMergePart, const CharacterLODSettings& lodSettings,
                                                                     const vector<CharacterLODSectionRule>& listLODRule );
 
-        /** @brief 조립 보고에 @p line 을 한 줄로 덧붙입니다. */
-        static void appendReportLine( string& inoutReport, string_view line );
-
         /** @brief 조립 보고에 서식을 채운 한 줄을 덧붙입니다(`constant::buffer::kMax512` 에서 자른다). */
         template <typename... Args>
         static void appendReport( string& inoutReport, string_view format, Args&&... args )
@@ -85,6 +80,10 @@ namespace sw
             formatstring( arrMessage, constant::buffer::kMax512, format, std::forward<Args>( args )... );
             appendReportLine( inoutReport, arrMessage );
         }
+
+    private:
+        /** @brief 조립 보고에 @p line 을 한 줄로 덧붙입니다. */
+        static void appendReportLine( string& inoutReport, string_view line );
     };
 
     /** @brief 구운 메시 캐시의 셈입니다(`AppearanceBakedMeshCache::readCounters`). 찾기 수는 차림 하나의 조립마다 구운 키 · 합친 키로 두 번까지 오른다. */

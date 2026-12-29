@@ -16,6 +16,17 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
 #include "Framework/ThreadTestAccess.h"
+#include "Unit/Core/File/FileSessionTestAccess.h"
+
+namespace sw::editor
+{
+    /** @struct EditorFileTransactionTestAccess @brief `EditorFileTransaction` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorFileTransactionTestAccess
+    {
+        static const AbsolutePath&                        getJournalPath( const EditorFileTransaction& self ) { return self._journalPath; }
+        static const vector<EditorFileTransaction::Step>& getSteps( const EditorFileTransaction& self ) { return self._listStep; }
+    };
+} // namespace sw::editor
 
 SW_TEST_FILE_BEGIN( TestEditorFileTransaction )
 
@@ -74,7 +85,7 @@ SW_TEST_CASE( EditorFileTransactionTest, CommitKeepsChangesAndRemovesJournal )
     Internal::writeFixture( root );
     EditorFileTransaction transaction{ test::TestRunner::makeScratchPath( "journal" ), "test" };
     Internal::runSteps( transaction, root );
-    const AbsolutePath journalPath = transaction.getJournalPath();
+    const AbsolutePath journalPath = EditorFileTransactionTestAccess::getJournalPath( transaction );
     SW_EXPECT_TRUE( FileUtil::isRegularFile( journalPath ) );
     SW_REQUIRE_TRUE( transaction.commit() );
 
@@ -94,7 +105,7 @@ SW_TEST_CASE( EditorFileTransactionTest, RollbackRestoresEveryStep )
     EditorFileTransaction transaction{ test::TestRunner::makeScratchPath( "journal" ), "test" };
     Internal::runSteps( transaction, root );
     SW_EXPECT_TRUE( transaction.rollback().empty() );
-    SW_EXPECT_FALSE( FileUtil::exists( transaction.getJournalPath() ) );
+    SW_EXPECT_FALSE( FileUtil::exists( EditorFileTransactionTestAccess::getJournalPath( transaction ) ) );
     Internal::expectFixture( root );
 }
 
@@ -111,7 +122,7 @@ SW_TEST_CASE( EditorFileTransactionTest, InterruptedJournalIsRecoveredOnRestart 
         SW_EXPECT_LOG( "EditorFileTransaction.LeftOpen" );
         EditorFileTransaction transaction{ test::TestRunner::makeScratchPath( "journal" ), "test" };
         Internal::runSteps( transaction, root );
-        journalPath = transaction.getJournalPath();
+        journalPath = EditorFileTransactionTestAccess::getJournalPath( transaction );
     } // 프로세스가 죽은 자리 — 커밋도 되돌리기도 없다
     SW_REQUIRE_TRUE( FileUtil::writeFile( journalPath, "D\tC:/half-written", FileWriteParams{ FileWriteMode::Append } ).has_value() ); // 줄바꿈 전에 끊긴 다음 단계(시작하지 않았다)
 
@@ -144,7 +155,7 @@ SW_TEST_CASE( EditorFileTransactionTest, JournalOfAnEndedSessionIsRolledBack )
     EditorFileTransaction::recoverAbandoned();
     SW_EXPECT_TRUE( Internal::readText( root.join( "r.txt" ) ) == "R2" ); // 주인이 살아 있다 — 남의 트랜잭션이다
 
-    owner.close();
+    FileSessionTestAccess::close( owner );
     EditorFileTransaction::recoverAbandoned();
     Internal::expectFixture( root );
     SW_EXPECT_FALSE( FileUtil::isFolder( sessionFolder ) );
@@ -170,7 +181,7 @@ SW_TEST_CASE( EditorFileTransactionTest, InterruptedFillRemovesTheCreatedFiles )
         SW_REQUIRE_TRUE( transaction.recordFill( side, { swordStemKey } ) );
         SW_REQUIRE_TRUE( FileUtil::writeFile( side.join( "hero.anim" ), "half" ).has_value() );
         SW_REQUIRE_TRUE( FileUtil::writeFile( side.join( "parts/cape.mesh" ), "new name" ).has_value() );
-        journalPath = transaction.getJournalPath();
+        journalPath = EditorFileTransactionTestAccess::getJournalPath( transaction );
     } // 프로세스가 죽은 자리
 
     SW_EXPECT_LOG( "EditorFileTransaction.Recovered" );
@@ -211,7 +222,7 @@ SW_TEST_CASE( EditorFileTransactionTest, ConcurrentTransactionsNeverShareAJourna
                 {
                     EditorFileTransaction transaction{ journalRoot, "test" };
                     const bool            bBegun = transaction.begin();
-                    pListMine->push_back( transaction.getJournalPath().str() );
+                    pListMine->push_back( EditorFileTransactionTestAccess::getJournalPath( transaction ).str() );
                     // 라운드의 모든 트랜잭션이 열린 뒤에 커밋한다 — 같이 열린 저널끼리 이름을 견줄 수 있고, 커밋(저널 지우기)과 다음 라운드의 시작이 겹친다.
                     arrivedCount.fetch_add( 1 );
                     const bool bAllArrived = test::TestRunner::waitUntil( [&arrivedCount, round]
@@ -273,7 +284,7 @@ SW_TEST_CASE( EditorFileTransactionTest, SameFileUnderTwoSpellingsIsBackedUpOnce
         SW_REQUIRE_TRUE( transaction.prepareOverwrite( root.join( "r.txt" ) ) );
         SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "r.txt" ), "R2" ).has_value() );
         SW_REQUIRE_TRUE( transaction.prepareOverwrite( root.join( "R.TXT" ) ) );
-        SW_EXPECT_TRUE( transaction.getSteps().size() == 1 );
+        SW_EXPECT_TRUE( EditorFileTransactionTestAccess::getSteps( transaction ).size() == 1 );
         SW_EXPECT_TRUE( transaction.rollback().empty() );
         SW_EXPECT_TRUE( Internal::readText( root.join( "r.txt" ) ) == "R" );
     }

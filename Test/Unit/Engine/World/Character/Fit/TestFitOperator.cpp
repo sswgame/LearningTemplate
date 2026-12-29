@@ -8,6 +8,31 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct FitReportTestAccess @brief `FitReport` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FitReportTestAccess
+    {
+        static uint32 countWithID( const FitReport& self, const utf8* pID )
+        {
+            uint32 count = 0;
+            for ( const utf8* pMessageID : self._listMessageID )
+            {
+                if ( string_view( pMessageID ) == string_view( pID ) )
+                    ++count;
+            }
+            return count;
+        }
+    };
+
+    /** @struct FitOperatorRegistryTestAccess @brief `FitOperatorRegistry` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FitOperatorRegistryTestAccess
+    {
+        static uint32 getOperatorCount( const FitOperatorRegistry& self ) { return self._registry.getCount(); }
+        static bool   registerOperator( FitOperatorRegistry& self, unique_ptr<IFitOperator> fitOperator ) { return self.registerOperator( std::move( fitOperator ) ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestFitOperator )
 
 using namespace sw;
@@ -171,9 +196,9 @@ namespace
 SW_TEST_CASE( FitOperatorTest, DefaultOperatorsDeclarePhaseAndArguments )
 {
     FitOperatorRegistry registry;
-    SW_EXPECT_EQUAL( 0u, registry.getOperatorCount() );
+    SW_EXPECT_EQUAL( 0u, FitOperatorRegistryTestAccess::getOperatorCount( registry ) );
     registry.registerDefaultOperators();
-    SW_EXPECT_EQUAL( 4u, registry.getOperatorCount() );
+    SW_EXPECT_EQUAL( 4u, FitOperatorRegistryTestAccess::getOperatorCount( registry ) );
 
     const IFitOperator* pShrink = registry.findOperator( hashed_string( "Shrink" ) );
     const IFitOperator* pPush   = registry.findOperator( hashed_string( "Push" ) );
@@ -218,16 +243,16 @@ SW_TEST_CASE( FitOperatorTest, RegistryRejectsDuplicateEmptyAndNull )
     FitOperatorRegistry registry;
     registry.registerDefaultOperators();
 
-    SW_EXPECT_FALSE( registry.registerOperator( make_unique<FitOperatorTestCustomOperator>( hashed_string( "Shrink" ) ) ) );
-    SW_EXPECT_EQUAL( 4u, registry.getOperatorCount() );
+    SW_EXPECT_FALSE( FitOperatorRegistryTestAccess::registerOperator( registry, make_unique<FitOperatorTestCustomOperator>( hashed_string( "Shrink" ) ) ) );
+    SW_EXPECT_EQUAL( 4u, FitOperatorRegistryTestAccess::getOperatorCount( registry ) );
     SW_EXPECT_TRUE( registry.findOperator( hashed_string( "Shrink" ) )->getPhase() == FitPhase::Deform ); // 사용자 연산은 Validate 다
 
-    SW_EXPECT_FALSE( registry.registerOperator( make_unique<FitOperatorTestCustomOperator>( hashed_string{} ) ) );
-    SW_EXPECT_FALSE( registry.registerOperator( unique_ptr<IFitOperator>{} ) );
-    SW_EXPECT_EQUAL( 4u, registry.getOperatorCount() );
+    SW_EXPECT_FALSE( FitOperatorRegistryTestAccess::registerOperator( registry, make_unique<FitOperatorTestCustomOperator>( hashed_string{} ) ) );
+    SW_EXPECT_FALSE( FitOperatorRegistryTestAccess::registerOperator( registry, unique_ptr<IFitOperator>{} ) );
+    SW_EXPECT_EQUAL( 4u, FitOperatorRegistryTestAccess::getOperatorCount( registry ) );
 
-    SW_EXPECT_TRUE( registry.registerOperator( make_unique<FitOperatorTestCustomOperator>( hashed_string( "Custom" ) ) ) );
-    SW_EXPECT_EQUAL( 5u, registry.getOperatorCount() );
+    SW_EXPECT_TRUE( FitOperatorRegistryTestAccess::registerOperator( registry, make_unique<FitOperatorTestCustomOperator>( hashed_string( "Custom" ) ) ) );
+    SW_EXPECT_EQUAL( 5u, FitOperatorRegistryTestAccess::getOperatorCount( registry ) );
     SW_EXPECT_NOT_NULL( registry.findOperator( hashed_string( "Custom" ) ) );
 }
 
@@ -595,7 +620,7 @@ SW_TEST_CASE( FitOperatorTest, ReportCountsPenetrationWithoutMoving )
     SW_EXPECT_EQUAL( 3u, penetration._vertexCount );
     SW_EXPECT_NEAR( 0.005f, penetration._maxDepth, Util::kTolerance );
     SW_EXPECT_EQUAL( 3u, static_cast<uint32>( penetration._listPoint.size() ) );
-    SW_EXPECT_EQUAL( 1u, scene._report.countWithID( "Character.FitRigidPenetration" ) );
+    SW_EXPECT_EQUAL( 1u, FitReportTestAccess::countWithID( scene._report, "Character.FitRigidPenetration" ) );
     for ( uint32 vertex = 0; vertex < 3u; ++vertex )
     {
         Util::expectUntouched( scene._state._listPart[0], vertex );

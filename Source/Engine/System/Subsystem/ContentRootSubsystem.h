@@ -40,8 +40,7 @@ namespace sw
         span<const utf8* const> getSubsystemDependencies() const override;
 
         /** @brief 이 서브시스템이 소유한 에셋 경로 상태입니다. 서비스 표가 서기 전의 기동 코드(`Engine::initialize` 의 호스트 타깃)가 이것으로 받는다. */
-        AssetPaths&       getAssetPaths() { return _assetPaths; }
-        const AssetPaths& getAssetPaths() const { return _assetPaths; }
+        AssetPaths& getAssetPaths() { return _assetPaths; }
         /** @brief 이 서브시스템이 소유한 에셋 조건 태그입니다(서비스 표가 서기 전의 기동 코드가 받는다). */
         AssetTags& getAssetTags() { return _assetTags; }
         /** @brief 이 서브시스템이 소유한 합성 기록 · 덮어쓰기 층입니다. */

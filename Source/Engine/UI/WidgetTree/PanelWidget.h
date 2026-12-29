@@ -35,12 +35,12 @@ namespace sw
         DetachedWidget( const DetachedWidget& )            = delete;
         DetachedWidget& operator=( const DetachedWidget& ) = delete;
 
-        Widget* get() const { return _widget.get(); }
-        bool    isEmpty() const { return _widget == nullptr; }
         /** @brief 소유권을 꺼냅니다(다시 붙이거나 되돌리기 기록에 맡길 때). 꺼낸 뒤 바로 버리면 즉시 지워지므로 이벤트 핸들러 안에서는 붙일 때만 꺼냅니다. */
         [[nodiscard]] unique_ptr<Widget> release();
 
     private:
+        friend struct DetachedWidgetTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         unique_ptr<Widget> _widget;
         WidgetTree*        _pRetireTree; ///< 뗄 때 이벤트를 전달하던 트리입니다(아니면 nullptr 이며 버리면 바로 지웁니다).
     };
@@ -86,7 +86,6 @@ namespace sw
         virtual bool canScrollIntoView() const { return false; }
         /** @brief 자손 @p widget 이 보이도록 내용을 옮깁니다(포커스 탐색 뒤 `UIFocusManager::navigate` 가 부릅니다). 옮겼으면 true 입니다. 기본은 아무것도 하지 않습니다. */
         virtual bool scrollIntoView( const Widget& widget );
-        void         setClipChildren( bool bClip );
         /**
          * @brief 자식 슬롯의 위 변이 자식 순서대로 내려가는(같거나 커지는) 패널이면 true 입니다(세로 상자, 가로 흐름).
          * @details 그리기가 자르기 안에 들어오는 자식 범위를 이분 탐색으로 찾는다(`UIPaintContext`). 자식의 렌더 변환은 보지 않으므로,
@@ -110,8 +109,10 @@ namespace sw
         void arrangeChild( const UILayoutContext& context, Widget& child, const float2& localPosition, const float2& size );
         /** @brief 오른쪽에서 왼쪽일 때 자식 사각형을 거울로 배치할지 반환합니다. 기본은 true 이며, 스크롤 패널은 내용 위치가 스크롤 오프셋이라 false 입니다. */
         virtual bool shouldMirrorChildrenInRightToLeft() const { return true; }
+        void         setClipChildren( bool bClip );
 
     private:
+        friend struct PanelWidgetTestAccess; ///< 테스트만 비공개 멤버를 본다
         friend class Widget;
         friend class WidgetTree;
         friend class UILayoutPass;

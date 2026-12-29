@@ -38,8 +38,6 @@ namespace sw
 
         /** @brief 인스턴스 주소입니다. 비었으면 nullptr 입니다. */
         [[nodiscard]] void* get() const noexcept { return _block.get(); }
-        /** @brief 인스턴스의 타입입니다. 비었으면 nullptr 입니다. */
-        [[nodiscard]] const TypeInfo* getType() const noexcept { return _pType; }
         /** @brief 인스턴스가 있으면 true 입니다. */
         [[nodiscard]] bool isValid() const noexcept { return _block.get() != nullptr; }
         /** @brief 인스턴스를 소멸시키고 블록을 풉니다. 비었으면 아무것도 하지 않습니다. */

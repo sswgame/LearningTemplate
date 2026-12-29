@@ -48,19 +48,12 @@ namespace sw
         /** @brief 순서대로 index 번째 항목을 올릴 때 복사한 이름입니다(이름 없는 등록은 빈 글). */
         virtual const string& getNameAt( uint32 index ) const = 0;
 
-        /** @brief 지금 살아 있는 목록을 @p outListRegistration 에 담습니다(비운 뒤 채웁니다). 나중에 만든 것이 먼저입니다. */
-        static void collect( vector<const RegistrationListBase*>& outListRegistration );
-        /** @brief 지금 살아 있는 목록 수입니다. */
-        static uint32 getListCount();
-
         /**
          * @brief 이 뒤로 목록이 저장소를 키울 때 처음 저장소를 보관할지 정합니다(`RegistrationList::keepStorageBeforeGrowth`). 앞의 값을 돌려줍니다.
          * @details 종료 누수 창을 여는 곳(`MemoryProfiler::captureMemoryLeakBaseline`)이 켭니다. 기준선 전의 키우기(정적 초기화 · 엔진 기동)는 보관하지 않는다 —
          *          보관하는 블록이 기준선 때의 블록이어야, 기준선 뒤에 오른 항목이 다 빠졌을 때 돌아갈 곳이 된다. 끄는 것은 테스트가 원래 값으로 되돌릴 때뿐이다.
          */
         static bool setStorageKeptOnGrowth( bool bKeep );
-        /** @brief 목록이 저장소를 키울 때 기준선 때 저장소를 보관하는지입니다. */
-        static bool isStorageKeptOnGrowth();
 
         /** @brief 개발 구성에서 반드시 걸려야 하는 칸(@p pSlotName)이 비었다고 적고 멈춥니다(`RegistrationSlot::getDevRequired`). */
         [[noreturn]] static void reportDevRegistrationMissing( const utf8* pSlotName );
@@ -78,6 +71,16 @@ namespace sw
 
         /** @brief 연결 목록에서 빠집니다. 파생이 소멸자 첫머리에서 부릅니다(파생 부분이 부서진 뒤에 열거가 가상 함수를 부르지 않게). 두 번 불러도 됩니다. */
         void unlink();
+        /** @brief 목록이 저장소를 키울 때 기준선 때 저장소를 보관하는지입니다. */
+        static bool isStorageKeptOnGrowth();
+
+    private:
+        friend struct RegistrationListBaseTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 지금 살아 있는 목록을 @p outListRegistration 에 담습니다(비운 뒤 채웁니다). 나중에 만든 것이 먼저입니다. */
+        static void collect( vector<const RegistrationListBase*>& outListRegistration );
+        /** @brief 지금 살아 있는 목록 수입니다. */
+        static uint32 getListCount();
 
     private:
         const utf8*                             _pListName;

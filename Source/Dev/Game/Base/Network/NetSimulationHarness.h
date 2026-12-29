@@ -28,7 +28,6 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
@@ -55,9 +54,6 @@ namespace sw
     {
         NetEmulationConditions _upstream{};   ///< 클라이언트 → 서버 방향. 클라이언트의 송신 쪽에 적용한다
         NetEmulationConditions _downstream{}; ///< 서버 → 클라이언트 방향. 서버의 송신 쪽에서 그 클라이언트로 가는 패킷에만 적용한다
-
-        /** @brief 두 방향에 같은 조건을 겁니다. */
-        static NetSimulationLinkConditions makeSymmetric( const NetEmulationConditions& conditions ) { return NetSimulationLinkConditions{ conditions, conditions }; }
     };
 
     /**
@@ -122,10 +118,6 @@ namespace sw
         bool               waitForReceive( Duration timeout ) override; ///< 안쪽 전송에 넘긴다 — 감싸도 소켓 대기 · 깨움을 잃지 않는다
         void               wake() override;
         void               markHandshakeComplete( const NetAddress& remote ) override;
-
-        const NetSimulationTraffic& getTraffic() const { return _traffic; }
-        /** @brief @p to 로 보낸 바이트입니다. 서버 엔드포인트에서 클라이언트 하나로 내려간 양입니다. */
-        uint64 getSentBytesTo( const NetAddress& to ) const;
 
     private:
         struct Destination
@@ -228,8 +220,7 @@ namespace sw
         NetSimulationWorld( const NetSimulationWorld& )            = delete;
         NetSimulationWorld& operator=( const NetSimulationWorld& ) = delete;
 
-        NetPeerRole getRole() const { return _role; }
-        bool        isServer() const { return _role == NetPeerRole::Server; }
+        bool isServer() const { return _role == NetPeerRole::Server; }
         /** @brief 하니스 안의 월드 번호입니다. 서버는 0이고, 클라이언트는 들어온 순서대로 1부터 매기며 떠나도 번호를 다시 쓰지 않습니다. 호스트의 연결 id 와는 다릅니다. */
         int32 getWorldIndex() const { return _worldIndex; }
         /** @brief 이 월드가 진행한 틱 수입니다. 늦게 들어온 클라이언트는 하니스의 틱 수보다 작습니다. */
@@ -255,11 +246,7 @@ namespace sw
         INetPeers&             getPeers() { return _host; }
         NetMessageRouter&      getRouter() { return _router; }
         INetSimulationSession* getSession() const { return _pSession.get(); }
-        /** @brief 이 월드의 엔드포인트가 보내고 받은 양입니다. */
-        const NetSimulationTraffic& getTraffic() const { return _counter.getTraffic(); }
-        /** @brief 서버가 @p to(클라이언트 엔드포인트)로 보낸 바이트입니다. */
-        uint64     getSentBytesTo( const NetAddress& to ) const { return _counter.getSentBytesTo( to ); }
-        NetAddress getAddress() const { return _counter.getLocalAddress(); }
+        NetAddress             getAddress() const { return _counter.getLocalAddress(); }
 
     private:
         friend class NetSimulationHarness;
@@ -311,24 +298,13 @@ namespace sw
         /** @brief 클라이언트와 서버 월드를 모두 종료합니다. 소멸자도 이 함수를 부릅니다. */
         void shutdown();
 
-        /** @brief 고정 스텝 하나를 진행합니다. 순서는 파일 머리말과 같습니다. */
-        void step();
         void stepTicks( uint32 tickCount );
-        /**
-         * @brief @p pPredicate 가 true 를 반환할 때까지 최대 @p maxTicks 틱을 진행합니다. 진행한 틱 수를 반환하고, 끝내 조건이 맞지 않으면 없음입니다.
-         * @param pPredicate 틱마다 부른다. @p pContext 를 그대로 넘긴다. 처음부터 true 이면 0을 반환한다. nullptr 은 부른 쪽의 잘못이다(단언).
-         */
-        [[nodiscard]] optional<uint32> stepUntil( bool ( *pPredicate )( const NetSimulationHarness&, void* ), void* pContext, uint32 maxTicks );
 
         /**
          * @brief 클라이언트 월드를 만들고 서버에 연결을 시작합니다. 월드 번호(1부터)를 반환합니다.
          * @details 실패는 까닭이 있는 오류다 — 서버가 없음 · 회선을 못 만듦 · 씬을 빌리지 못함 · 연결을 시작하지 못함(예전에는 -1 과 무효 번호가 섞였다).
          */
         [[nodiscard]] expected<int32> addClient( const NetSimulationLinkConditions& conditions );
-        /** @brief 클라이언트를 내보냅니다. 끊김 알림을 보내고 월드를 종료하며, 없는 번호면 아무것도 하지 않습니다. */
-        void removeClient( int32 worldIndex );
-        /** @brief 클라이언트 회선의 조건을 바꿉니다. 다음 송신부터 적용됩니다. */
-        void setLinkConditions( int32 worldIndex, const NetSimulationLinkConditions& conditions );
         /**
          * @brief 사람의 입력을 받을 월드를 @p worldIndex 하나로 정합니다(다른 월드는 모두 놓는다). −1 이면 아무 월드도 받지 않습니다.
          * @return 그 번호의 월드가 있으면(또는 −1 이면) true. 없는 번호면 초점을 바꾸지 않고 false 입니다.
@@ -338,25 +314,18 @@ namespace sw
         /** @brief 입력을 받는 월드 번호입니다. 없으면 −1 입니다. */
         int32 getInputFocus() const;
 
-        NetSimulationWorld&       getServer() { return *_pServer; }
-        const NetSimulationWorld& getServer() const { return *_pServer; }
-        /** @brief 살아 있는 클라이언트 월드입니다. 없으면 nullptr 입니다. */
-        NetSimulationWorld* findClient( int32 worldIndex ) const;
         /** @brief 월드 번호의 월드입니다(0 = 서버, N = 클라이언트). 없으면 nullptr 입니다. */
         NetSimulationWorld* findWorld( int32 worldIndex ) const;
-        /** @brief 살아 있는 클라이언트 월드를 들어온 순서대로 모읍니다. */
-        void collectClients( vector<NetSimulationWorld*>& outListWorld ) const;
         /** @brief 서버(0)와 살아 있는 클라이언트의 월드 번호를 들어온 순서대로 모읍니다. 월드 포인터 목록을 따로 짓지 않는다(프레임마다 부른다). */
         void  collectWorldIndices( vector<int32>& outListWorldIndex ) const;
         int32 getClientCount() const { return static_cast<int32>( _listClient.size() ); }
-        /** @brief 살아 있는 클라이언트가 모두 서버에 연결됐으면 true 입니다. */
-        bool isEveryClientConnected() const;
 
-        uint32               getTick() const { return _tick; }
-        MonotonicNanoseconds getTime() const { return _time; }
-        Duration             getTickInterval() const { return _settings._tickInterval; }
+        uint32   getTick() const { return _tick; }
+        Duration getTickInterval() const { return _settings._tickInterval; }
 
     private:
+        friend struct NetSimulationHarnessTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 엔드포인트 하나의 흉내 전송입니다. 월드가 떠나도 남아서 큐에 있는 패킷(끊김 알림)을 마저 내보냅니다. */
         struct Link
         {
@@ -370,6 +339,14 @@ namespace sw
         /** @brief 월드를 만들어 소유째 돌려줍니다. 씬을 빌리지 못하면 빈 포인터입니다. */
         unique_ptr<NetSimulationWorld> createWorld( NetPeerRole role, int32 worldIndex, Link& link );
         void                           updateNetwork();
+        /** @brief 클라이언트를 내보냅니다. 끊김 알림을 보내고 월드를 종료하며, 없는 번호면 아무것도 하지 않습니다. */
+        void removeClient( int32 worldIndex );
+        /** @brief 클라이언트 회선의 조건을 바꿉니다. 다음 송신부터 적용됩니다. */
+        void setLinkConditions( int32 worldIndex, const NetSimulationLinkConditions& conditions );
+        /** @brief 살아 있는 클라이언트 월드입니다. 없으면 nullptr 입니다. */
+        NetSimulationWorld* findClient( int32 worldIndex ) const;
+        /** @brief 고정 스텝 하나를 진행합니다. 순서는 파일 머리말과 같습니다. */
+        void step();
 
     private:
         NetSimulationDesc                      _settings;

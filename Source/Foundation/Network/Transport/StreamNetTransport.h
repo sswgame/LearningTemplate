@@ -44,10 +44,6 @@ namespace sw
         [[nodiscard]] bool listen( const NetAddress& bindAddress, const StreamTransportDesc& settings );
         /** @brief 클라이언트 — @p server 에 겁니다. 연결이 열리기 전의 `send` 는 버려집니다(false). */
         [[nodiscard]] bool connect( const NetAddress& server, const StreamTransportDesc& settings );
-        /** @brief 연결을 모두 닫습니다. 기다리는 스레드를 멈춘 뒤에 부릅니다. */
-        void close();
-        /** @brief `StreamTransportDesc::_ioThreadCount` 가 0 이면 부르는 쪽이 스트림 전송을 한 번 돌립니다. */
-        int32 pollIO( int32 timeoutMilli );
 
         [[nodiscard]] bool send( const NetAddress& to, const uint8* pData, int32 size ) override;
         [[nodiscard]] bool receive( NetAddress& outFrom, SecretBuffer& outBuffer ) override;
@@ -59,6 +55,8 @@ namespace sw
         void markHandshakeComplete( const NetAddress& remote ) override;
 
     private:
+        friend struct StreamNetTransportTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 열린 연결 하나입니다. `_decoder` · `_bRejected` 는 받기 길(한 연결에 한 스레드)만 만진다. */
         struct Peer
         {
@@ -74,6 +72,8 @@ namespace sw
         void handleClosed( StreamConnectionHandle handle, StreamCloseReason reason );
         /** @brief 클라이언트 — 걸려 있는 연결이 없으면 하나 겁니다. */
         void startConnect();
+        /** @brief 연결을 모두 닫습니다. 기다리는 스레드를 멈춘 뒤에 부릅니다. */
+        void close();
 
     private:
         StreamHandlerRelay<StreamNetTransport>            _handler;           ///< 스트림 전송의 처리기

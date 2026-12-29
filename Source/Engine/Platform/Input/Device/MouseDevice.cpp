@@ -19,19 +19,9 @@ namespace sw
         , _smoothDelta{}
         , _smoothVelocity{}
         , _smoothingFactor{ 0.0f }
-        , _accelerationPower{ 1.0f }
         , _mouseWheelDelta{ 0.0f }
-        , _mouseWheelHorizontalDelta{ 0.0f }
-        , _clipSubRectLeft{ 0 }
-        , _clipSubRectTop{ 0 }
-        , _clipSubRectRight{ 0 }
-        , _clipSubRectBottom{ 0 }
         , _lockMode{ WindowPointerLock::Released }
         , _bCursorVisible{ SW_TRUE }
-        , _bPointerInside{ SW_FALSE }
-        , _bPointerEntered{ SW_FALSE }
-        , _bPointerLeft{ SW_FALSE }
-        , _bHasSubRect{ SW_FALSE }
         , _bHasPosition{ SW_FALSE }
         , _bRawMotionSource{ SW_FALSE }
         , _bRawMotionThisFrame{ SW_FALSE }
@@ -56,19 +46,8 @@ namespace sw
             return;
         }
         const float32 frameSeconds = deltaTime;
-        float32       velocityX    = movement._x / frameSeconds;
-        float32       velocityY    = movement._y / frameSeconds;
-
-        if ( _accelerationPower > 1.0f )
-        {
-            const float32 speedPerReference = MathUtil::sqrt( velocityX * velocityX + velocityY * velocityY ) * kSmoothingReferenceSeconds;
-            if ( speedPerReference > 1.0f )
-            {
-                const float32 factor = MathUtil::pow( speedPerReference, _accelerationPower - 1.0f );
-                velocityX *= factor;
-                velocityY *= factor;
-            }
-        }
+        const float32 velocityX    = movement._x / frameSeconds;
+        const float32 velocityY    = movement._y / frameSeconds;
 
         if ( _smoothingFactor > 0.0f )
         {
@@ -103,9 +82,6 @@ namespace sw
         _previousMouse._x = _mouse._x;
         _previousMouse._y = _mouse._y;
         clearFrameMotion();
-
-        _bPointerEntered = SW_FALSE;
-        _bPointerLeft    = SW_FALSE;
     }
 
     void MouseDevice::onFrameEnd()
@@ -118,10 +94,9 @@ namespace sw
 
     void MouseDevice::clearFrameMotion()
     {
-        _rawDelta                  = float2{};
-        _bRawMotionThisFrame       = SW_FALSE;
-        _mouseWheelDelta           = 0.0f;
-        _mouseWheelHorizontalDelta = 0.0f;
+        _rawDelta            = float2{};
+        _bRawMotionThisFrame = SW_FALSE;
+        _mouseWheelDelta     = 0.0f;
     }
 
     void MouseDevice::resetState()
@@ -135,26 +110,21 @@ namespace sw
 
     void MouseDevice::hideFrameEdges()
     {
-        _hiddenFrame = HiddenFrame{ _buttons, _delta, _rawDelta, _smoothDelta, _mouseWheelDelta, _mouseWheelHorizontalDelta, _bRawMotionThisFrame, _bPointerEntered, _bPointerLeft };
+        _hiddenFrame = HiddenFrame{ _buttons, _delta, _rawDelta, _smoothDelta, _mouseWheelDelta, _bRawMotionThisFrame };
         _buttons.clearEdges();
         _delta       = int2{};
         _smoothDelta = float2{};
         clearFrameMotion();
-        _bPointerEntered = SW_FALSE;
-        _bPointerLeft    = SW_FALSE;
     }
 
     void MouseDevice::restoreFrameEdges()
     {
-        _buttons                   = _hiddenFrame._buttons;
-        _delta                     = _hiddenFrame._delta;
-        _rawDelta                  = _hiddenFrame._rawDelta;
-        _smoothDelta               = _hiddenFrame._smoothDelta;
-        _mouseWheelDelta           = _hiddenFrame._wheel;
-        _mouseWheelHorizontalDelta = _hiddenFrame._wheelHorizontal;
-        _bRawMotionThisFrame       = _hiddenFrame._bRawMotionThisFrame;
-        _bPointerEntered           = _hiddenFrame._bPointerEntered;
-        _bPointerLeft              = _hiddenFrame._bPointerLeft;
+        _buttons             = _hiddenFrame._buttons;
+        _delta               = _hiddenFrame._delta;
+        _rawDelta            = _hiddenFrame._rawDelta;
+        _smoothDelta         = _hiddenFrame._smoothDelta;
+        _mouseWheelDelta     = _hiddenFrame._wheel;
+        _bRawMotionThisFrame = _hiddenFrame._bRawMotionThisFrame;
     }
 
     bool MouseDevice::isControlDown( uint16 controlIndex ) const
@@ -213,22 +183,6 @@ namespace sw
     void MouseDevice::addWheelDelta( float32 delta )
     {
         _mouseWheelDelta += delta;
-    }
-
-    void MouseDevice::addHorizontalWheelDelta( float32 delta )
-    {
-        _mouseWheelHorizontalDelta += delta;
-    }
-
-    void MouseDevice::setPointerInsideState( bool bInside )
-    {
-        const bool bWasInside = _bPointerInside == SW_TRUE;
-        _bPointerInside       = bInside ? SW_TRUE : SW_FALSE;
-
-        if ( bInside && ( bWasInside == false ) )
-            _bPointerEntered = SW_TRUE;
-        else if ( ( bInside == false ) && bWasInside )
-            _bPointerLeft = SW_TRUE;
     }
 
     TouchDevice::TouchDevice()

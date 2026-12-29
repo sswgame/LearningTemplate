@@ -12,6 +12,7 @@
 #include "Framework/TestFlags.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Stealth/StealthObserverComponentTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestStealthObserver )
 
@@ -44,7 +45,7 @@ SW_TEST_CASE( StealthObserverTest, AlarmReachesOnlyNearbyWorkingTeammates )
     SW_REQUIRE_TRUE( bGuards );
     SW_REQUIRE_TRUE( bOthers );
     test::ReflectedFieldRead::write( *pStranger, "_team", int32{ 2 } );
-    pOff->disable();
+    StealthObserverComponentTestAccess::disable( *pOff );
 
     test::ReflectedMethod<void( GameObjectManager&, const float3& )>::call( *pCaller, "raiseAlarm", manager, float3{} );
     SW_EXPECT_TRUE( pNear->getAwareness()._stage == AwarenessLevel::Searching );

@@ -26,6 +26,7 @@
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/ImmediateLocalStore.h"
 #include "Unit/Game/Framework/Runtime/Character/Control/GameModeEnemyTestComponent.h"
 #include "Unit/Game/Framework/Runtime/Character/Control/ReplayBodyTestUtil.h"
+#include "Unit/Game/Framework/Runtime/Instance/GameInstanceTestAccess.h"
 
 // 헤더가 선언한 `sw` 형식의 정의라 감싸개 밖이다.
 void sw::DerivedOwnerTestComponent::onBeginPlay()
@@ -129,9 +130,9 @@ SW_TEST_CASE( GameModeReplayKeyTest, SpawnedEnemyKeyReplaysExactly )
         SW_REQUIRE_NOT_NULL( manager.resolveGameObject( handle ) );
     }
 
-    MemoryLocalStoreBackend store;
-    GameModeKeyTestGame     instance{ store };
-    ControlSceneRewindTarget world{ instance.getStateHost(), manager, kStep };
+    MemoryLocalStoreBackend  store;
+    GameModeKeyTestGame      instance{ store };
+    ControlSceneRewindTarget world{ GameInstanceTestAccess::getStateHost( instance ), manager, kStep };
     ControlSystem::getOrCreate( manager ).setTick( 0 );
     vector<uint8> key;
     SW_REQUIRE_TRUE( world.captureKey( key ) );
@@ -218,9 +219,9 @@ SW_TEST_CASE( GameModeReplayKeyTest, SpawnedBodyStateFollowsTheKey )
     SW_REQUIRE_EQUAL( pDirector->_listEnemy.size(), kBodyCount );
     const vector<GameObjectHandle> listCaptured = pDirector->_listEnemy;
 
-    MemoryLocalStoreBackend store;
-    GameModeKeyTestGame     instance{ store };
-    ControlSceneRewindTarget world{ instance.getStateHost(), manager, kStep };
+    MemoryLocalStoreBackend  store;
+    GameModeKeyTestGame      instance{ store };
+    ControlSceneRewindTarget world{ GameInstanceTestAccess::getStateHost( instance ), manager, kStep };
     ControlSystem::getOrCreate( manager ).setTick( 0 );
     vector<uint8> key;
     SW_REQUIRE_TRUE( world.captureKey( key ) );
@@ -304,9 +305,9 @@ SW_TEST_CASE( GameModeReplayKeyTest, PooledBodyAndControllerStateFollowTheKey )
     vector<GameObjectHandle> listCaptured = pDirector->_listEnemy; // 몸 둘 뒤에 조종자 둘
     listCaptured.insert( listCaptured.end(), pDirector->_listController.begin(), pDirector->_listController.end() );
 
-    MemoryLocalStoreBackend store;
-    GameModeKeyTestGame     instance{ store };
-    ControlSceneRewindTarget world{ instance.getStateHost(), manager, kStep };
+    MemoryLocalStoreBackend  store;
+    GameModeKeyTestGame      instance{ store };
+    ControlSceneRewindTarget world{ GameInstanceTestAccess::getStateHost( instance ), manager, kStep };
     ControlSystem::getOrCreate( manager ).setTick( 0 );
     vector<uint8> key;
     SW_REQUIRE_TRUE( world.captureKey( key ) );
@@ -385,9 +386,9 @@ SW_TEST_CASE( GameModeReplayKeyTest, DecoratedBodyKeepsTheKeyState )
     SW_REQUIRE_EQUAL( pDirector->_listEnemy.size(), kBodyCount );
     const vector<GameObjectHandle> listCaptured = pDirector->_listEnemy;
 
-    MemoryLocalStoreBackend store;
-    GameModeKeyTestGame     instance{ store };
-    ControlSceneRewindTarget world{ instance.getStateHost(), manager, kStep };
+    MemoryLocalStoreBackend  store;
+    GameModeKeyTestGame      instance{ store };
+    ControlSceneRewindTarget world{ GameInstanceTestAccess::getStateHost( instance ), manager, kStep };
     ControlSystem::getOrCreate( manager ).setTick( 0 );
     vector<uint8> key;
     SW_REQUIRE_TRUE( world.captureKey( key ) );
@@ -479,13 +480,13 @@ SW_TEST_CASE( GameModeReplayKeyTest, DerivedWithoutBodyMapsToRespawnedObject )
     MemoryLocalStoreBackend store;
     GameModeKeyTestGame     instance{ store };
     vector<uint8>           snapshot;
-    SW_REQUIRE_TRUE( instance.captureSnapshot( SerializePurpose::Snapshot, snapshot ) );
+    SW_REQUIRE_TRUE( GameInstanceTestAccess::captureSnapshot( instance, SerializePurpose::Snapshot, snapshot ) );
     for ( uint32 index = 0; index < 5; ++index )
     {
         (void)manager.createGameObject( hashed_string( "Spacer" ) ); // 되돌린 씬의 id 가 찍은 씬과 다른 차례로 매겨진다
     }
     unordered_map<uint64, uint64> mapObjectID;
-    SW_REQUIRE_TRUE( instance.restoreSnapshot( SerializePurpose::Snapshot, snapshot, &mapObjectID ) );
+    SW_REQUIRE_TRUE( GameInstanceTestAccess::restoreSnapshot( instance, SerializePurpose::Snapshot, snapshot, &mapObjectID ) );
 
     const GameObject* const                 pRestored         = manager.findGameObjectByName( hashed_string( "Director" ) );
     const GameModeEnemyTestComponent* const pRestoredDirector = pRestored != nullptr ? pRestored->getComponent<GameModeEnemyTestComponent>() : nullptr;
@@ -538,9 +539,9 @@ SW_TEST_CASE( GameModeReplayKeyTest, NonDirectorOwnerBodyFollowsTheKey )
     const GameObjectHandle captured = pOwner->_body;
     SW_REQUIRE_NOT_NULL( manager.resolveGameObject( captured ) );
 
-    MemoryLocalStoreBackend store;
-    GameModeKeyTestGame     instance{ store };
-    ControlSceneRewindTarget world{ instance.getStateHost(), manager, kStep };
+    MemoryLocalStoreBackend  store;
+    GameModeKeyTestGame      instance{ store };
+    ControlSceneRewindTarget world{ GameInstanceTestAccess::getStateHost( instance ), manager, kStep };
     ControlSystem::getOrCreate( manager ).setTick( 0 );
     vector<uint8> key;
     SW_REQUIRE_TRUE( world.captureKey( key ) );

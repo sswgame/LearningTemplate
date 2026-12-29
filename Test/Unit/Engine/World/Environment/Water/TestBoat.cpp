@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/VectorMath.h"
 
 #include "Engine/World/Environment/Water/BoatComponent.h"
 #include "Engine/World/Environment/Water/BuoyancyComponent.h"
@@ -12,7 +13,20 @@
 #include "Engine/World/Physics/Field/WindComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/World/Environment/Water/WaterBodyComponentTestAccess.h"
 #include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
+
+namespace sw
+{
+    /** @struct BoatComponentTestAccess @brief `BoatComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct BoatComponentTestAccess
+    {
+        static float32 computeTrimEfficiency( float32 sailAngle, float32 trim ) { return BoatComponent::computeTrimEfficiency( sailAngle, trim ); }
+        static float32 computeRudderForce( float32 forceRate, float32 forwardWaterSpeed, float32 rudderAngle ) { return BoatComponent::computeRudderForce( forceRate, forwardWaterSpeed, rudderAngle ); }
+        static bool    tryComputeSailAngle( const float3& boatForward, const float3& apparentWind, float32& outAngle ) { return BoatComponent::tryComputeSailAngle( boatForward, apparentWind, outAngle ); }
+        static float32 computeSailForce( float32 sailArea, float32 apparentWindSpeed, float32 efficiency ) { return BoatComponent::computeSailForce( sailArea, apparentWindSpeed, efficiency ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestBoat )
 
@@ -49,7 +63,7 @@ namespace
             pWater->setFlow( flowSpeed, 0.0f );
             pWater->setWaves( {} );
             pWater->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
-            pWater->rebuildSurface();
+            WaterBodyComponentTestAccess::rebuildSurface( *pWater );
             return pWater;
         }
 
@@ -103,11 +117,11 @@ namespace
 /** @brief [BoatTest] 돛 조작 — 뒤바람은 활대를 풀어야, 맞바람 쪽은 당겨야 효율이 1 이고, 45 도 어긋나면 0 이다 */
 SW_TEST_CASE( BoatTest, SailTrimFollowsTheWind )
 {
-    SW_EXPECT_NEAR( 1.0f, BoatComponent::computeTrimEfficiency( 0.0f, 1.0f ), 1.0e-5f );
-    SW_EXPECT_NEAR( 1.0f, BoatComponent::computeTrimEfficiency( 0.5f * MathUtil::kPi, 0.5f ), 1.0e-5f );
-    SW_EXPECT_NEAR( 1.0f, BoatComponent::computeTrimEfficiency( MathUtil::kPi, 0.0f ), 1.0e-5f );
-    SW_EXPECT_NEAR( 0.0f, BoatComponent::computeTrimEfficiency( 0.0f, 0.5f ), 1.0e-5f );
-    SW_EXPECT_NEAR( 0.0f, BoatComponent::computeTrimEfficiency( 0.0f, 0.0f ), 1.0e-5f );
+    SW_EXPECT_NEAR( 1.0f, BoatComponentTestAccess::computeTrimEfficiency( 0.0f, 1.0f ), 1.0e-5f );
+    SW_EXPECT_NEAR( 1.0f, BoatComponentTestAccess::computeTrimEfficiency( 0.5f * MathUtil::kPi, 0.5f ), 1.0e-5f );
+    SW_EXPECT_NEAR( 1.0f, BoatComponentTestAccess::computeTrimEfficiency( MathUtil::kPi, 0.0f ), 1.0e-5f );
+    SW_EXPECT_NEAR( 0.0f, BoatComponentTestAccess::computeTrimEfficiency( 0.0f, 0.5f ), 1.0e-5f );
+    SW_EXPECT_NEAR( 0.0f, BoatComponentTestAccess::computeTrimEfficiency( 0.0f, 0.0f ), 1.0e-5f );
 }
 
 /**
@@ -115,21 +129,21 @@ SW_TEST_CASE( BoatTest, SailTrimFollowsTheWind )
  */
 SW_TEST_CASE( BoatTest, RudderAndSailMath )
 {
-    SW_EXPECT_NEAR( 150.0f * 4.0f * MathUtil::sin( 0.5f ), BoatComponent::computeRudderForce( 150.0f, 4.0f, 0.5f ), 1.0e-3f );
-    SW_EXPECT_NEAR( -150.0f * 4.0f * MathUtil::sin( 0.5f ), BoatComponent::computeRudderForce( 150.0f, -4.0f, 0.5f ), 1.0e-3f );
-    SW_EXPECT_NEAR( 0.0f, BoatComponent::computeRudderForce( 150.0f, 0.0f, 0.5f ), 1.0e-6f );
+    SW_EXPECT_NEAR( 150.0f * 4.0f * MathUtil::sin( 0.5f ), BoatComponentTestAccess::computeRudderForce( 150.0f, 4.0f, 0.5f ), 1.0e-3f );
+    SW_EXPECT_NEAR( -150.0f * 4.0f * MathUtil::sin( 0.5f ), BoatComponentTestAccess::computeRudderForce( 150.0f, -4.0f, 0.5f ), 1.0e-3f );
+    SW_EXPECT_NEAR( 0.0f, BoatComponentTestAccess::computeRudderForce( 150.0f, 0.0f, 0.5f ), 1.0e-6f );
 
     const float3 forward{ 0.0f, 0.0f, 1.0f };
     float32      angle{ 0.0f };
-    SW_REQUIRE_TRUE( BoatComponent::tryComputeSailAngle( forward, float3{ 0.0f, 0.0f, 5.0f }, angle ) );
+    SW_REQUIRE_TRUE( BoatComponentTestAccess::tryComputeSailAngle( forward, float3{ 0.0f, 0.0f, 5.0f }, angle ) );
     SW_EXPECT_NEAR( 0.0f, angle, 1.0e-4f );
-    SW_REQUIRE_TRUE( BoatComponent::tryComputeSailAngle( forward, float3{ 5.0f, 3.0f, 0.0f }, angle ) ); // 수직 성분은 보지 않는다
+    SW_REQUIRE_TRUE( BoatComponentTestAccess::tryComputeSailAngle( forward, float3{ 5.0f, 3.0f, 0.0f }, angle ) ); // 수직 성분은 보지 않는다
     SW_EXPECT_NEAR( 0.5f * MathUtil::kPi, angle, 1.0e-4f );
-    SW_REQUIRE_TRUE( BoatComponent::tryComputeSailAngle( forward, float3{ 0.0f, 0.0f, -5.0f }, angle ) );
+    SW_REQUIRE_TRUE( BoatComponentTestAccess::tryComputeSailAngle( forward, float3{ 0.0f, 0.0f, -5.0f }, angle ) );
     SW_EXPECT_NEAR( MathUtil::kPi, angle, 1.0e-4f );
-    SW_EXPECT_FALSE( BoatComponent::tryComputeSailAngle( forward, float3{ 0.0f, 2.0f, 0.0f }, angle ) );
+    SW_EXPECT_FALSE( BoatComponentTestAccess::tryComputeSailAngle( forward, float3{ 0.0f, 2.0f, 0.0f }, angle ) );
 
-    SW_EXPECT_NEAR( 0.5f * WindSettings::kAirDensity * 100.0f * 20.0f * 0.8f, BoatComponent::computeSailForce( 20.0f, 10.0f, 0.8f ), 1.0e-3f );
+    SW_EXPECT_NEAR( 0.5f * WindSettings::kAirDensity * 100.0f * 20.0f * 0.8f, BoatComponentTestAccess::computeSailForce( 20.0f, 10.0f, 0.8f ), 1.0e-3f );
 }
 
 /**

@@ -77,10 +77,12 @@ namespace sw
         GameplayContext             _world{};                   ///< 위치 값 · 대상 태그 · 플래그 · 블랙보드 · 출처 · 대상 · 값 칸
         uint8                       _bConditionTrue{ SW_TRUE }; ///< 모듈 조건(`_condition`)이 이 대상에 참이다
 
-        /** @brief 동작 목록을 이 문맥으로 부릅니다(대상 · 출처 · 값 칸이 든다). */
-        void invoke( const vector<GameActionCall>& listCall ) const;
         /** @brief 경우 목록이 있으면 처음 맞는 경우의 동작을, 없으면 @p listDefault 를 부릅니다. */
         void runFirstMatchingCase( const vector<GameActionCall>& listDefault ) const;
+
+    private:
+        /** @brief 동작 목록을 이 문맥으로 부릅니다(대상 · 출처 · 값 칸이 든다). */
+        void invoke( const vector<GameActionCall>& listCall ) const;
     };
 
     /**

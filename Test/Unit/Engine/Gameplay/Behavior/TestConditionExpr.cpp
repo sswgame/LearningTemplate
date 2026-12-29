@@ -453,9 +453,9 @@ SW_TEST_CASE( ConditionExprTest, DuplicateEntryNameKeepsTheFirst )
         const Subscription secondBinding = ActionRegistry::subscribeEntry( &s_secondAction );
         SW_EXPECT_FALSE( secondBinding.isActive() );
         SW_EXPECT_TRUE( ActionRegistry::find( "Test.Duplicate" ) == &s_firstAction );
-        SW_EXPECT_FALSE( ActionRegistry::isRegistered( &s_secondAction ) );
+        SW_EXPECT_FALSE( ActionRegistry::getList().contains( &s_secondAction ) );
     } // 거절된 구독은 빈 구독이라 풀려도 먼저 것을 건드리지 않는다
-    SW_EXPECT_TRUE( ActionRegistry::isRegistered( &s_firstAction ) );
+    SW_EXPECT_TRUE( ActionRegistry::getList().contains( &s_firstAction ) );
 
     static const ConditionEntry s_lowerCondition{ "testDuplicate", &InstancedStructOps::of<EmptyParams>(), &ConditionThunk<EmptyParams, &XTestUtil::readFixed>::call };
     static const ConditionEntry s_upperCondition{ "TestDuplicate", &InstancedStructOps::of<EmptyParams>(), &ConditionThunk<EmptyParams, &XTestUtil::readFixed>::call };

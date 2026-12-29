@@ -390,12 +390,6 @@ namespace sw
         _published.takeSubtitleCues( outListCue );
     }
 
-    bool AudioEngine::hasEvent( const hashed_string& eventName ) const
-    {
-        ScopedLock<mutex> lock{ _libraryMutex };
-        return AudioEngineInternal::findEventEntry( _mapGameLibrary, eventName ) != nullptr;
-    }
-
     bool AudioEngine::tryGetEventLibraryName( string_view libraryName, hashed_string& outLibraryName ) const
     {
         ScopedLock<mutex> lock{ _libraryMutex };
@@ -408,13 +402,6 @@ namespace sw
             }
         }
         return false;
-    }
-
-    void AudioEngine::setRandomSeed( uint64 seed )
-    {
-        Command command = Command::make( CommandType::SetRandomSeed );
-        command._seed   = seed;
-        pushCommand( std::move( command ) );
     }
 
     SoundPlayingID AudioEngine::postEvent( const hashed_string& eventName, AudioEmitterID emitterID )
@@ -596,20 +583,6 @@ namespace sw
         command._emitterID = emitterID;
         command._name      = name;
         command._value     = value;
-        pushCommand( std::move( command ) );
-    }
-
-    void AudioEngine::startSnapshot( const hashed_string& name )
-    {
-        Command command = Command::make( CommandType::StartSnapshot );
-        command._name   = name;
-        pushCommand( std::move( command ) );
-    }
-
-    void AudioEngine::stopSnapshot( const hashed_string& name )
-    {
-        Command command = Command::make( CommandType::StopSnapshot );
-        command._name   = name;
         pushCommand( std::move( command ) );
     }
 

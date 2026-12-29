@@ -34,7 +34,9 @@
 #include "Foundation/Network/Transport/StreamTransportDesc.h"
 #include "Framework/ScopedEnvironmentVariable.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Network/HTTP/HTTPServerRequestTestAccess.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/LiveOps/Server/PushNotificationDispatcherTestAccess.h"
+#include "Unit/Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderGroupTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Server/OnlineRuntimeFixture.h"
 #include "Unit/Game/Framework/Runtime/Online/Server/ProviderEndpointTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
@@ -283,7 +285,7 @@ namespace
             {
                 const HTTPHeader* const pAuthorization = request.findHeader( "Authorization" );
                 _listAuthorization.push_back( pAuthorization != nullptr ? pAuthorization->_value : string() );
-                _listSendBody.emplace_back( request.getBodyText() );
+                _listSendBody.emplace_back( HTTPServerRequestTestAccess::getBodyText( request ) );
                 body = R"({"name":"projects/proj/messages/1"})";
             }
             outResponse._bodyBytes.assign( body.begin(), body.end() );
@@ -344,7 +346,7 @@ namespace
             const optional<AbsolutePath> trustFile     = AbsolutePath::tryMake( _apns.getTrustFile() );
             HTTP2ConnectionDesc          http2Settings;
             http2Settings._maxControlRepliesPerSecond = 32; // 온라인 서버 설정 파일의 값
-            expected<void> providers                  = _providers.initialize( providersFile, trustFile, _clock, http2Settings );
+            expected<void> providers                  = OnlineProviderGroupTestAccess::initialize( _providers, providersFile, trustFile, _clock, http2Settings );
             if ( providers.has_value() == false )
                 return providers;
             LiveOpsKitConfig dispatcherConfig;

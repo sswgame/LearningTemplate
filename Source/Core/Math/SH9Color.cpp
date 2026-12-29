@@ -101,14 +101,6 @@ namespace sw
         }
     }
 
-    void SH9Color::add( const SH9Color& other )
-    {
-        for ( uint32 index = 0; index < kCoefficientCount; ++index )
-        {
-            _arrCoefficient[index] += other._arrCoefficient[index];
-        }
-    }
-
     void SH9Color::scale( float32 factor )
     {
         for ( float32& coefficient : _arrCoefficient )

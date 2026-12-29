@@ -3,6 +3,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/span.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
@@ -43,9 +44,39 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
 #include "Framework/TestTags.h"
+#include "Unit/Engine/World/Environment/Water/WaterBodyComponentTestAccess.h"
 #include "Unit/Engine/World/Scene/SceneTestNode.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Ability/AbilityCatalogTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponentTestAccess.h"
+
+namespace sw
+{
+    /** @struct ZoneSystemTestAccess @brief `ZoneSystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ZoneSystemTestAccess
+    {
+        static void runFramePass( ZoneSystem& self, GameObjectManager& manager, GameSeconds deltaTime ) { self.runFramePass( manager, deltaTime ); }
+    };
+
+    /** @struct ZoneTrackerTestAccess @brief `ZoneTracker` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ZoneTrackerTestAccess
+    {
+        static void collectEventLog( const ZoneTracker& self, vector<ZoneLogEntry>& outListEntry )
+        {
+            for ( const ZoneLogEntry& entry : self._listLog )
+            {
+                outListEntry.push_back( entry );
+            }
+        }
+    };
+
+    /** @struct RemoveStacksOnJumpComponentTestAccess @brief `RemoveStacksOnJumpComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RemoveStacksOnJumpComponentTestAccess
+    {
+        static uint32 getStackRemovalCount( const RemoveStacksOnJumpComponent& self ) { return self._escapeCount; }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestZone )
 
@@ -78,7 +109,7 @@ namespace
             pSet->defineAttribute( hashed_string( "MaxHealth" ), 100.0f );
             pSet->defineAttribute( kBurn, 0.0f );
             pSet->defineAttribute( kFireResist, 0.25f );
-            (void)_pHero->addAttributeSet( std::move( pSet ) );
+            (void)AbilitySystemComponentTestAccess::addAttributeSet( *_pHero, std::move( pSet ) );
             _pHero->setHealthAttributes( kHealth, hashed_string( "MaxHealth" ) );
             _pHero->setCatalog( &_catalog );
 
@@ -86,7 +117,7 @@ namespace
             root._id             = hashed_string( "GE_Test_Root" );
             root._durationPolicy = EffectDurationPolicy::Infinite;
             root._grantedTags.addTag( "State.MoveBlocked.Rooted"_tag );
-            (void)_catalog.addEffect( root );
+            (void)AbilityCatalogTestAccess::addEffect( _catalog, root );
 
             AbilityEffectDef burn;
             burn._id             = hashed_string( "GE_Test_Burn" );
@@ -97,7 +128,7 @@ namespace
             modifier._magnitudeSource = EffectMagnitudeSource::SetByCaller;
             modifier._setByCallerName = hashed_string( "Data.Damage" );
             burn._listModifier.push_back( modifier );
-            (void)_catalog.addEffect( burn );
+            (void)AbilityCatalogTestAccess::addEffect( _catalog, burn );
 
             // 식이 읽는 속성은 카탈로그의 세트가 선언한다(어트리뷰트 선언 표). 대상의 세트는 위에서 코드로 붙였다.
             AbilitySetAttributeEntry fireResist;
@@ -108,7 +139,7 @@ namespace
             AbilitySetDef heroSet;
             heroSet._id = hashed_string( "AS_Test_Hero" );
             heroSet._listAttributeSet.push_back( attributeSet );
-            (void)_catalog.addAbilitySet( heroSet );
+            (void)AbilityCatalogTestAccess::addAbilitySet( _catalog, heroSet );
         }
 
         GameObject& hero() const { return _pHero->getOwner(); }
@@ -301,7 +332,7 @@ SW_TEST_CASE( ZoneTest, SpawnInsideEntersOnceAndDestroyedExitsOnce )
     fixture.runInside( tracker, compiled, "volume:Swamp", 1.0f, 0.1f ); // 첫 갱신
     fixture.runInside( tracker, compiled, "volume:Swamp", 1.0f, 0.1f );
     vector<ZoneLogEntry> listLog;
-    tracker.collectEventLog( listLog );
+    ZoneTrackerTestAccess::collectEventLog( tracker, listLog );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listLog.size() ) );
     SW_EXPECT_TRUE( listLog[0]._event == ZoneEvent::Enter );
     SW_EXPECT_EQUAL( 1u, fixture._pHero->getActiveEffectCount() ); // 진입 할 일은 한 번
@@ -310,7 +341,7 @@ SW_TEST_CASE( ZoneTest, SpawnInsideEntersOnceAndDestroyedExitsOnce )
     fixture.leave( tracker, compiled, "volume:Swamp" );
     fixture.leave( tracker, compiled, "volume:Swamp" );
     listLog.clear();
-    tracker.collectEventLog( listLog );
+    ZoneTrackerTestAccess::collectEventLog( tracker, listLog );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( listLog.size() ) );
     SW_EXPECT_TRUE( listLog[1]._event == ZoneEvent::Exit );
     SW_EXPECT_TRUE( tracker.getOccupants().empty() );
@@ -407,7 +438,7 @@ SW_TEST_CASE( ZoneTest, ModulesSkipATargetDestroyedByAnEarlierModule )
         SW_REQUIRE_NOT_NULL( pAbility );
         unique_ptr<AttributeSet> pSet = make_unique<AttributeSet>();
         pSet->defineAttribute( ZoneFixture::kBurn, 0.0f );
-        (void)pAbility->addAttributeSet( std::move( pSet ) );
+        (void)AbilitySystemComponentTestAccess::addAttributeSet( *pAbility, std::move( pSet ) );
         pAbility->setCatalog( &fixture._catalog );
         RewindComponent* const pRewind = pVictim->addComponent<RewindComponent>();
         SW_REQUIRE_NOT_NULL( pRewind );
@@ -622,7 +653,7 @@ SW_TEST_CASE( ZoneTest, KillRespectsInvulnerabilityUnlessTold )
     ZoneCompiledProfile ruthless;
     SW_REQUIRE_TRUE( ruthless.compile( profile, "test", &fixture._catalog ) );
 
-    fixture._pHero->getOwnedTagCounts().updateCount( AbilitySystemComponent::getInvulnerableTag(), 1 );
+    fixture._pHero->getOwnedTagCounts().updateCount( AbilitySystemComponentTestAccess::getInvulnerableTag(), 1 );
     ZoneTracker pit;
     fixture.runInside( pit, respectful, "volume:Pit", 1.0f, 0.1f );
     SW_EXPECT_NEAR( 100.0f, fixture._pHero->getAttributeValue( ZoneFixture::kHealth ).value_or( -1.0f ), 1.0e-4f );
@@ -820,9 +851,9 @@ SW_TEST_CASE( ZoneTest, ZoneSystemRunsRegisteredZoneComponents )
     SW_REQUIRE_TRUE( pEscape != nullptr );
     SW_EXPECT_FALSE( pEscape->canEverTick() ); // 프레임 일은 시스템이 한다
     ZoneSystem* pSystem = ZoneSystem::find( manager );
-    SW_REQUIRE_TRUE( pSystem != nullptr );                         // 첫 지역 컴포넌트가 등록될 때 붙는다
-    pSystem->runFramePass( manager, GameSeconds{ 1.0f / 60.0f } ); // 컨트롤러 · 어빌리티가 없는 몸 — 할 일 없이 지난다
-    SW_EXPECT_EQUAL( 0u, pEscape->getStackRemovalCount() );
+    SW_REQUIRE_TRUE( pSystem != nullptr );                                                // 첫 지역 컴포넌트가 등록될 때 붙는다
+    ZoneSystemTestAccess::runFramePass( *pSystem, manager, GameSeconds{ 1.0f / 60.0f } ); // 컨트롤러 · 어빌리티가 없는 몸 — 할 일 없이 지난다
+    SW_EXPECT_EQUAL( 0u, RemoveStacksOnJumpComponentTestAccess::getStackRemovalCount( *pEscape ) );
 }
 
 /** @brief [ZoneTest] 물살: 흐르는 강에 잠긴 캐릭터는 액체의 지역 프로필이 없어도 흐름 쪽으로 떠밀린다 */
@@ -844,7 +875,7 @@ SW_TEST_CASE( ZoneTest, RiverCurrentSweepsASubmergedCharacter )
     pRiver->setFlow( 2.0f, 0.0f );
     pRiver->setWaves( {} );
     pRiver->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
-    pRiver->rebuildSurface();
+    WaterBodyComponentTestAccess::rebuildSurface( *pRiver );
     CharacterControllerComponent* pController = pWalker->addComponent<CharacterControllerComponent>();
     SW_REQUIRE_NOT_NULL( pController );
     pController->setLocalPosition( float3{ 2.0f, 2.0f, 0.0f } );
@@ -870,26 +901,26 @@ SW_TEST_CASE( ZoneTest, TagPostProcessFadesWithTag )
     SW_REQUIRE_TRUE( pSystem != nullptr ); // 화면 반응도 지역 프레임 시스템을 붙인다
     const GameSeconds step{ 0.1f };
 
-    pSystem->runFramePass( fixture._manager, step );
+    ZoneSystemTestAccess::runFramePass( *pSystem, fixture._manager, step );
     SW_EXPECT_NEAR( 0.0f, pScreen->getWeight(), 1.0e-6f ); // 태그 없음
 
     fixture._pHero->getOwnedTagCounts().updateCount( "State.Poisoned"_tag, 1 );
-    pSystem->runFramePass( fixture._manager, step );
+    ZoneSystemTestAccess::runFramePass( *pSystem, fixture._manager, step );
     SW_EXPECT_NEAR( 0.2f, pScreen->getWeight(), 1.0e-5f ); // 0.1 / 0.5
-    pSystem->runFramePass( fixture._manager, GameSeconds{ 0.0f } );
+    ZoneSystemTestAccess::runFramePass( *pSystem, fixture._manager, GameSeconds{ 0.0f } );
     SW_EXPECT_NEAR( 0.2f, pScreen->getWeight(), 1.0e-5f ); // 일시정지 — 옮기지 않는다
     for ( int32 index = 0; index < 10; ++index )
     {
-        pSystem->runFramePass( fixture._manager, step );
+        ZoneSystemTestAccess::runFramePass( *pSystem, fixture._manager, step );
     }
     SW_EXPECT_NEAR( 1.0f, pScreen->getWeight(), 1.0e-6f );
 
     fixture._pHero->getOwnedTagCounts().updateCount( "State.Poisoned"_tag, -1 );
-    pSystem->runFramePass( fixture._manager, step );
+    ZoneSystemTestAccess::runFramePass( *pSystem, fixture._manager, step );
     SW_EXPECT_NEAR( 0.9f, pScreen->getWeight(), 1.0e-5f ); // 0.1 / 1
     for ( int32 index = 0; index < 20; ++index )
     {
-        pSystem->runFramePass( fixture._manager, step );
+        ZoneSystemTestAccess::runFramePass( *pSystem, fixture._manager, step );
     }
     SW_EXPECT_NEAR( 0.0f, pScreen->getWeight(), 1.0e-6f );
 
@@ -897,12 +928,12 @@ SW_TEST_CASE( ZoneTest, TagPostProcessFadesWithTag )
     pScreen->pulse();
     for ( int32 index = 0; index < 5; ++index )
     {
-        pSystem->runFramePass( fixture._manager, step );
+        ZoneSystemTestAccess::runFramePass( *pSystem, fixture._manager, step );
     }
     SW_EXPECT_NEAR( 1.0f, pScreen->getWeight(), 1.0e-5f );
     for ( int32 index = 0; index < 20; ++index )
     {
-        pSystem->runFramePass( fixture._manager, step );
+        ZoneSystemTestAccess::runFramePass( *pSystem, fixture._manager, step );
     }
     SW_EXPECT_NEAR( 0.0f, pScreen->getWeight(), 1.0e-6f );
 }
@@ -1065,7 +1096,7 @@ SW_TEST_CASE( ZoneTest, SpawnInsideIgnoreWaitsForTheWalkIn )
     SW_EXPECT_TRUE( tracker.findOccupancy( fixture.hero().getHandle() ) != nullptr );
     SW_EXPECT_EQUAL( 1u, fixture._pHero->getActiveEffectCount() );
     vector<ZoneLogEntry> listLog;
-    tracker.collectEventLog( listLog );
+    ZoneTrackerTestAccess::collectEventLog( tracker, listLog );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listLog.size() ) );
     SW_EXPECT_TRUE( listLog[0]._event == ZoneEvent::Enter );
 }

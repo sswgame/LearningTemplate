@@ -487,11 +487,6 @@ namespace sw
         return *_pPackManager;
     }
 
-    const PackManager& AssetManager::getPackManager() const
-    {
-        return *_pPackManager;
-    }
-
     SubsystemInitResult AssetManager::initializeSubsystem()
     {
         if ( initialize() == false )

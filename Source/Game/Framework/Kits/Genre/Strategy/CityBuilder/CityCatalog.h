@@ -364,9 +364,7 @@ namespace sw
 
         const CityBuildingDef* findBuilding( const hashed_string& id ) const { return _buildingCatalog.find( id ); }
         /** @brief 땅 @p id 의 행 번호입니다. 도시의 칸(`CityTile::_terrain`)은 이 번호다. */
-        optional<int32> findTerrainIndex( const hashed_string& id ) const { return _terrainCatalog.findIndex( id ); }
-        /** @brief 집 건물(처음 나오는 `type="House"`)을 반환합니다. */
-        const CityBuildingDef*   findHouseBuilding() const;
+        optional<int32>          findTerrainIndex( const hashed_string& id ) const { return _terrainCatalog.findIndex( id ); }
         const CityHouseLevelDef* findHouseLevel( int32 level ) const;
 
         const vector<CityBuildingDef>&   getBuildings() const { return _buildingCatalog.getAll(); }
@@ -382,6 +380,10 @@ namespace sw
         int32           getRoadCost() const { return _roadCost; }
         /** @brief 규칙(`<Rules>`)입니다. 로드에 성공한 카탈로그는 반드시 한 줄을 가진다. */
         const CityRules& getRules() const { return _rules; }
+
+    private:
+        /** @brief 집 건물(처음 나오는 `type="House"`)을 반환합니다. */
+        const CityBuildingDef* findHouseBuilding() const;
 
     private:
         static constexpr size_t      kMaxTerrainCount = 256;           ///< 도시의 칸이 땅을 uint8 번호로 든다

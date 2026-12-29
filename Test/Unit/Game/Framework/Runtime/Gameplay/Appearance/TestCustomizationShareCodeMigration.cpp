@@ -14,6 +14,22 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabaseTestAccess.h"
+
+namespace sw
+{
+    /** @struct UserAppearancePresetStoreTestAccess @brief `UserAppearancePresetStore` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct UserAppearancePresetStoreTestAccess
+    {
+        static expected<string> saveToText( const UserAppearancePresetStore& self ) { return self.saveToText(); }
+    };
+
+    /** @struct CharacterEquipmentComponentTestAccess @brief `CharacterEquipmentComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CharacterEquipmentComponentTestAccess
+    {
+        static bool upgradeSavedItem( const AppearanceDatabase& database, InventorySlot& inoutItem ) { return CharacterEquipmentComponent::upgradeSavedItem( database, inoutItem ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestCustomizationShareCodeMigration )
 
@@ -60,7 +76,7 @@ namespace
             loadSection( R"(<CharacterAppearanceCatalog>
                 <CharacterAppearance id="Base" schema="Human" bodyType="Male" bodyShape="Average" body="body_visual"><Equip slot="Head" item="helm"/></CharacterAppearance>
             </CharacterAppearanceCatalog>)" );
-            SW_REQUIRE_TRUE( _database.finishLoad( _catalog ) );
+            SW_REQUIRE_TRUE( AppearanceDatabaseTestAccess::finishLoad( _database, _catalog ) );
         }
 
         void loadSection( const utf8* pXML ) { SW_REQUIRE_TRUE( _database.loadSectionFromDetachedText( pXML, "test" ) ); }
@@ -204,7 +220,7 @@ SW_TEST_CASE_F( CustomizationShareCodeMigrationTest, PresetTheContentCannotDecod
     SW_REQUIRE_TRUE( store.savePreset( "Later", AppearanceSelection{}, _database ) );
     const string           placeholderCode = store.findPresetByName( "Later" )->_code;
     const string           futureCode      = makeCode( 2, 3 ); // 몸 스키마 판 2 는 이 콘텐츠(판 1)보다 새것이다
-    const expected<string> written         = store.saveToText();
+    const expected<string> written         = UserAppearancePresetStoreTestAccess::saveToText( store );
     SW_REQUIRE_TRUE( written.has_value() );
     string       text         = *written;
     const size_t codePosition = text.find( placeholderCode );
@@ -220,7 +236,7 @@ SW_TEST_CASE_F( CustomizationShareCodeMigrationTest, PresetTheContentCannotDecod
     SW_REQUIRE_TRUE( loaded.savePreset( "Now", AppearanceSelection{}, _database ) );
     SW_EXPECT_TRUE( loaded.decodePreset( "Now", _database, selection ).has_value() );
 
-    const expected<string> saved = loaded.saveToText();
+    const expected<string> saved = UserAppearancePresetStoreTestAccess::saveToText( loaded );
     SW_REQUIRE_TRUE( saved.has_value() );
     UserAppearancePresetStore again;
     SW_REQUIRE_TRUE( again.loadFromDetachedText( *saved ) );
@@ -235,7 +251,7 @@ SW_TEST_CASE_F( CustomizationShareCodeMigrationTest, PresetFileWithDuplicateName
     UserAppearancePresetStore store;
     SW_REQUIRE_TRUE( store.savePreset( "Left", AppearanceSelection{}, _database ) );
     SW_REQUIRE_TRUE( store.savePreset( "Right", AppearanceSelection{}, _database ) );
-    const expected<string> written = store.saveToText();
+    const expected<string> written = UserAppearancePresetStoreTestAccess::saveToText( store );
     SW_REQUIRE_TRUE( written.has_value() );
     string       text         = *written;
     const size_t namePosition = text.find( "\"Right\"" );
@@ -306,7 +322,7 @@ SW_TEST_CASE_F( CustomizationShareCodeMigrationTest, SavedItemUpgradesAndDropsOn
     helm._count  = 1;
     SW_REQUIRE_TRUE( helm.setCustomization( values ) );
     SW_EXPECT_LOG( "CharacterEquipment.SavedValueDropped" );
-    SW_REQUIRE_TRUE( CharacterEquipmentComponent::upgradeSavedItem( _database, helm ) );
+    SW_REQUIRE_TRUE( CharacterEquipmentComponentTestAccess::upgradeSavedItem( _database, helm ) );
     SW_EXPECT_TRUE( helm.getCustomization().getSchemaVersion() == uint32{ 3 } );
     expectColorNear( helm.getCustomization(), "Primary", kRed );
     expectColorNear( helm.getCustomization(), "Outer", kBlue );
@@ -316,7 +332,7 @@ SW_TEST_CASE_F( CustomizationShareCodeMigrationTest, SavedItemUpgradesAndDropsOn
     values.setSchemaVersion( 4 );
     SW_REQUIRE_TRUE( helm.setCustomization( values ) );
     SW_EXPECT_LOG( "CharacterEquipment.SavedItemFromNewerSchema" );
-    SW_EXPECT_FALSE( CharacterEquipmentComponent::upgradeSavedItem( _database, helm ) );
+    SW_EXPECT_FALSE( CharacterEquipmentComponentTestAccess::upgradeSavedItem( _database, helm ) );
     SW_EXPECT_TRUE( helm.getCustomization().getSchemaVersion() == uint32{ 4 } );
 }
 

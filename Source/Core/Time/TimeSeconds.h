@@ -26,11 +26,6 @@ namespace sw
         /** @brief 시간 형식이 받는 값의 검사와 멈춤입니다. */
         struct TimeCheckUtil
         {
-            /** @brief constexpr 가 아니라 상수 평가 중에 닿으면 컴파일 오류가 되고, 런타임에 닿으면 멈춘다. */
-            [[noreturn]] static void reportNotFinite( float32 seconds ) noexcept
-            {
-                SW_LOW_LEVEL_FATAL( "TimeSeconds: a time length must be finite (got %f)", static_cast<float64>( seconds ) );
-            }
 
             /** @brief `Countdown` · `StepCount` 가 범위 밖 값을 받으면 멈춥니다. @p pOwner 는 형식 이름입니다. */
             [[noreturn]] static void reportOutOfRange( const utf8* pOwner, const utf8* pWhat ) noexcept
@@ -44,6 +39,13 @@ namespace sw
                 if ( MathUtil::isFinite( seconds ) == false )
                     reportNotFinite( seconds );
                 return seconds;
+            }
+
+        private:
+            /** @brief constexpr 가 아니라 상수 평가 중에 닿으면 컴파일 오류가 되고, 런타임에 닿으면 멈춘다. */
+            [[noreturn]] static void reportNotFinite( float32 seconds ) noexcept
+            {
+                SW_LOW_LEVEL_FATAL( "TimeSeconds: a time length must be finite (got %f)", static_cast<float64>( seconds ) );
             }
         };
 

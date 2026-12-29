@@ -18,6 +18,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/Security/FakeNetSecurityProvider.h"
 
+namespace sw
+{
+    /** @struct PackSceneChunkPlanTestAccess @brief `PackSceneChunkPlan` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PackSceneChunkPlanTestAccess
+    {
+        static string makeSceneChunkName( string_view sceneID ) { return PackSceneChunkPlan::makeSceneChunkName( sceneID ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestPackSceneChunkPlan )
 
 using namespace sw;
@@ -90,7 +99,7 @@ SW_TEST_CASE( PackSceneChunkPlanTest, PlanIsDeterministicAndSeparatesSharedAsset
     SW_REQUIRE_TRUE( reversedPlan.has_value() );
     SW_EXPECT_TRUE( Util::isSamePlan( *plan, *reversedPlan ) );
 
-    const string chunkA = PackSceneChunkPlan::makeSceneChunkName( Util::kSceneA );
+    const string chunkA = PackSceneChunkPlanTestAccess::makeSceneChunkName( Util::kSceneA );
     SW_EXPECT_EQUAL( string( "scene_hub_alpha" ), chunkA );
     SW_EXPECT_EQUAL( chunkA, Util::findChunk( *plan, "dev/engine/textures/alpha.dds" ) );
     SW_EXPECT_EQUAL( chunkA, Util::findChunk( *plan, Util::kSceneA ) );
@@ -128,19 +137,19 @@ SW_TEST_CASE( PackSceneChunkPlanTest, AppendedScenesDoNotMovePlacedAssets )
     {
         SW_EXPECT_EQUAL( chunk, Util::findChunk( plan, assetID ) );
     }
-    SW_EXPECT_EQUAL( PackSceneChunkPlan::makeSceneChunkName( caveScene ), Util::findChunk( plan, "dlc/winter/textures/ice.dds" ) );
-    SW_EXPECT_EQUAL( PackSceneChunkPlan::makeSceneChunkName( lakeScene ), Util::findChunk( plan, "dlc/winter/textures/water.dds" ) );
+    SW_EXPECT_EQUAL( PackSceneChunkPlanTestAccess::makeSceneChunkName( caveScene ), Util::findChunk( plan, "dlc/winter/textures/ice.dds" ) );
+    SW_EXPECT_EQUAL( PackSceneChunkPlanTestAccess::makeSceneChunkName( lakeScene ), Util::findChunk( plan, "dlc/winter/textures/water.dds" ) );
     SW_EXPECT_EQUAL( string( PackSceneChunkPlan::kSharedChunk ), Util::findChunk( plan, "dlc/winter/meshes/snow.mesh" ) );
     SW_EXPECT_EQUAL( string( "-" ), Util::findChunk( plan, "engine/shaders/pbr.hlsl" ) ); // 기동 필수는 계획 밖이다
-    SW_EXPECT_TRUE( PackSceneChunkPlan::makeSceneChunkName( caveScene ) != PackSceneChunkPlan::makeSceneChunkName( Util::kSceneA ) );
+    SW_EXPECT_TRUE( PackSceneChunkPlanTestAccess::makeSceneChunkName( caveScene ) != PackSceneChunkPlanTestAccess::makeSceneChunkName( Util::kSceneA ) );
 
     // 동굴 씬은 제 청크 · DLC 공유 청크와, 본편 씬 청크(`alpha.dds` 가 놓인 곳)를 함께 마운트한다.
     const vector<PackSceneEntry> listEntry = PackSceneChunkPlan::makeSceneChunks( listDLCScene, plan._mapAssetChunk );
     SW_REQUIRE_TRUE( listEntry.size() == 2 );
     SW_EXPECT_EQUAL( caveScene, listEntry[0]._sceneID );
-    SW_EXPECT_TRUE( VectorUtil::contains( listEntry[0]._listChunk, PackSceneChunkPlan::makeSceneChunkName( Util::kSceneA ) ) );
-    SW_EXPECT_TRUE( VectorUtil::contains( listEntry[0]._listChunk, PackSceneChunkPlan::makeSceneChunkName( caveScene ) ) );
-    SW_EXPECT_FALSE( VectorUtil::contains( listEntry[1]._listChunk, PackSceneChunkPlan::makeSceneChunkName( Util::kSceneA ) ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( listEntry[0]._listChunk, PackSceneChunkPlanTestAccess::makeSceneChunkName( Util::kSceneA ) ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( listEntry[0]._listChunk, PackSceneChunkPlanTestAccess::makeSceneChunkName( caveScene ) ) );
+    SW_EXPECT_FALSE( VectorUtil::contains( listEntry[1]._listChunk, PackSceneChunkPlanTestAccess::makeSceneChunkName( Util::kSceneA ) ) );
 }
 
 /**

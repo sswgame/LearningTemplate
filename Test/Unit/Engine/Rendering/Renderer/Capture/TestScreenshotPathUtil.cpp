@@ -2,11 +2,21 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
+#include "Core/Path/AbsolutePath.h"
 #include "Core/Time/WallClock.h"
 
 #include "Engine/Rendering/Renderer/Capture/RenderTargetImageFile.h"
 
 #include "Framework/TestCaseRegistration.h"
+
+namespace sw
+{
+    /** @struct RenderTargetImageFileTestAccess @brief `RenderTargetImageFile` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RenderTargetImageFileTestAccess
+    {
+        static AbsolutePath makeScreenshotPath( const LocalCalendarTime& localTime ) { return RenderTargetImageFile::makeScreenshotPath( localTime ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestScreenshotPathUtil )
 
@@ -22,7 +32,7 @@ SW_TEST_CASE( ScreenshotPathUtilTest, DefaultPathIsTimestampPNGUnderSaved )
     localTime._hour   = 9;
     localTime._minute = 5;
     localTime._second = 1;
-    SW_EXPECT_TRUE( sw::RenderTargetImageFile::makeScreenshotPath( localTime ) == sw::ProcessRoots::get()._output.join( "Screenshots/20260307-090501.png" ) );
+    SW_EXPECT_TRUE( sw::RenderTargetImageFileTestAccess::makeScreenshotPath( localTime ) == sw::ProcessRoots::get()._output.join( "Screenshots/20260307-090501.png" ) );
 }
 
 /**

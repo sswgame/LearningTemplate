@@ -40,21 +40,25 @@ namespace sw
         bool grantAbility( const hashed_string& abilityID, GameFlags& flags );
         /** @brief 세이브에서 복원합니다. 플래그가 켜진 능력을 카탈로그 순서로 복원하며(지금 능력은 비웁니다), 복원한 수를 반환합니다. */
         int32 restoreFromFlags( const GameFlags& flags );
-        bool  hasAbility( const hashed_string& abilityID ) const;
 
-        /** @brief 잠긴 기본 설정에 얻은 능력의 값을 더한 몸 설정을 반환합니다. */
-        void applyToSettings( PlatformerSettings& outSettings ) const;
         /** @brief `applyToSettings` 결과를 몸에 적용합니다(능력을 얻은 뒤 한 번 호출합니다). */
         void applyToMotor( PlatformerMotor2D& motor ) const;
         /** @brief 얻지 않은 동작의 입력을 지웁니다. 기반 몸에는 땅 대시를 끄는 설정이 없어서 여기서 막습니다. */
         PlatformerInput filterInput( const PlatformerInput& input ) const;
-        /** @brief 대시가 열렸는지(`dash` 값이 0이 아닌 능력을 얻었는지) 반환합니다. */
-        bool canDash() const;
 
         const vector<hashed_string>& getAbilities() const { return _listAbility; }
 
         /** @brief 능력의 `<Motor>` 에 쓸 수 있는 이름인지 반환합니다(카탈로그가 읽을 때 오타를 알립니다). */
         static bool isMotorSettingName( const hashed_string& name );
+
+    private:
+        friend struct MetroidvaniaAbilitySetTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        bool hasAbility( const hashed_string& abilityID ) const;
+        /** @brief 잠긴 기본 설정에 얻은 능력의 값을 더한 몸 설정을 반환합니다. */
+        void applyToSettings( PlatformerSettings& outSettings ) const;
+        /** @brief 대시가 열렸는지(`dash` 값이 0이 아닌 능력을 얻었는지) 반환합니다. */
+        bool canDash() const;
 
     private:
         const MetroidvaniaCatalog* _pCatalog;

@@ -11,6 +11,17 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct JumpMoveComponentTestAccess @brief `JumpMoveComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct JumpMoveComponentTestAccess
+    {
+        static void handleLeaveGround( JumpMoveComponent& self, float32 verticalSpeed ) { self.handleLeaveGround( verticalSpeed ); }
+        static void handleLanding( JumpMoveComponent& self ) { self.handleLanding(); }
+        static void startPound( JumpMoveComponent& self ) { self.startPound(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestJumpMove )
 
 using namespace sw;
@@ -25,14 +36,14 @@ SW_TEST_CASE( JumpMoveTest, LandingsRaiseTheNextJumpThenReset )
     manager.beginPlay();
     const float32 base = pMove->getJumpSpeed();
 
-    pJump->handleLeaveGround( base );
-    pJump->handleLanding();
+    JumpMoveComponentTestAccess::handleLeaveGround( *pJump, base );
+    JumpMoveComponentTestAccess::handleLanding( *pJump );
     SW_EXPECT_NEAR( base * 1.2f, pMove->getJumpSpeed(), 1.0e-4f );
-    pJump->handleLeaveGround( base );
-    pJump->handleLanding();
+    JumpMoveComponentTestAccess::handleLeaveGround( *pJump, base );
+    JumpMoveComponentTestAccess::handleLanding( *pJump );
     SW_EXPECT_NEAR( base * 1.45f, pMove->getJumpSpeed(), 1.0e-4f );
-    pJump->handleLeaveGround( base );
-    pJump->handleLanding();
+    JumpMoveComponentTestAccess::handleLeaveGround( *pJump, base );
+    JumpMoveComponentTestAccess::handleLanding( *pJump );
     SW_EXPECT_NEAR( base, pMove->getJumpSpeed(), 1.0e-4f );
 }
 
@@ -46,15 +57,15 @@ SW_TEST_CASE( JumpMoveTest, PoundAndWalkingOffResetTheChain )
     manager.beginPlay();
     const float32 base = pMove->getJumpSpeed();
 
-    pJump->handleLeaveGround( base );
-    pJump->handleLanding();
-    pJump->handleLeaveGround( 0.0f );
+    JumpMoveComponentTestAccess::handleLeaveGround( *pJump, base );
+    JumpMoveComponentTestAccess::handleLanding( *pJump );
+    JumpMoveComponentTestAccess::handleLeaveGround( *pJump, 0.0f );
     SW_EXPECT_NEAR( base, pMove->getJumpSpeed(), 1.0e-4f );
 
-    pJump->handleLeaveGround( base );
-    pJump->startPound();
+    JumpMoveComponentTestAccess::handleLeaveGround( *pJump, base );
+    JumpMoveComponentTestAccess::startPound( *pJump );
     SW_EXPECT_TRUE( pJump->isPounding() );
-    pJump->handleLanding();
+    JumpMoveComponentTestAccess::handleLanding( *pJump );
     SW_EXPECT_FALSE( pJump->isPounding() );
     SW_EXPECT_NEAR( base, pMove->getJumpSpeed(), 1.0e-4f );
 }

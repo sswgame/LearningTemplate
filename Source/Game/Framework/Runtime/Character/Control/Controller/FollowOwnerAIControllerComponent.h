@@ -33,8 +33,6 @@ namespace sw
 
         /** @brief 주인을 따르는 조종자들을 주인 쪽 역색인(`OccupantRelation::Follow`)에서 찾아 모두 부릅니다(`recall`). 부른 수를 돌려줍니다. */
         static int32 recallFollowers( GameObjectManager& manager, const GameObjectHandle& owner );
-        /** @brief 주인 곁으로 부릅니다(블랙보드 `Called`). 트리가 거리와 상관없이 주인 곁으로 오게 하고, 닿으면 지웁니다. */
-        void recall();
         /** @brief 주인을 바꾸고 역색인을 옮깁니다(영입 · 주인 부활). 게임 스레드, 틱 밖에서만 부른다. */
         void                    setOwnerObject( const GameObjectHandle& owner );
         const GameObjectHandle& getOwnerObject() const { return _ownerObject; }
@@ -48,6 +46,10 @@ namespace sw
         void onRegister( GameObjectManager& manager ) override;
         /** @brief 주인 쪽 색인에서 이 조종자를 뺍니다. */
         void onUnregister( GameObjectManager& manager ) override;
+
+    private:
+        /** @brief 주인 곁으로 부릅니다(블랙보드 `Called`). 트리가 거리와 상관없이 주인 곁으로 오게 하고, 닿으면 지웁니다. */
+        void recall();
 
     private:
         PROPERTY( Category = "Follow", DisplayName = "Owner", Tooltip = "Object this pawn follows" )

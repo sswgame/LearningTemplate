@@ -584,11 +584,6 @@ namespace sw::editor
         return values;
     }
 
-    const utf8* UIPreviewLogic::getAnchorPresetMark( UIPreviewAnchorPreset preset )
-    {
-        return UIPreviewLogicInternal::getAnchorPresetRow( preset )._pMark;
-    }
-
     bool UIPreviewLogic::applyAnchorPreset( WidgetLayoutSlot& inoutSlot, UIPreviewAnchorPreset preset, const UIRect& localRect, const float2& parentSize )
     {
         // 슬롯 사각형 = 앵커 × 부모 크기 + 오프셋(CanvasPanel::arrangeChildren)이고, 위젯은 그 안쪽 여백(`_padding`)만큼 들어간 곳에 놓인다(`UILayoutPass::applySlot`).

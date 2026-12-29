@@ -23,6 +23,7 @@
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Content/AssetIndexTestAccess.h"
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
 #include "Unit/Engine/World/Object/Component/ScopedSceneStateRegistration.h"
 #include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
@@ -551,9 +552,9 @@ SW_TEST_CASE( GameStateSnapshotTest, SavedSceneFollowsTheAssetWhenItMoves )
         bytes = captureEmptyEnvelope( snapshot );
         SW_REQUIRE_TRUE( bytes.empty() == false );
     }
-    (void)AssetIndex::install( makeOne( "scenes/moved/b.scene.xml" ) );
+    (void)AssetIndexTestAccess::install( makeOne( "scenes/moved/b.scene.xml" ) );
     const optional<GameStateSnapshot::SaveHeader> moved = GameStateSnapshot::readSaveHeader( bytes.data(), static_cast<uint32>( bytes.size() ) );
-    (void)AssetIndex::install( AssetIndex{} );
+    (void)AssetIndexTestAccess::install( AssetIndex{} );
     SW_EXPECT_LOG( "GameStateSnapshot.SceneNotInIndex" );
     const optional<GameStateSnapshot::SaveHeader> gone = GameStateSnapshot::readSaveHeader( bytes.data(), static_cast<uint32>( bytes.size() ) );
     SW_REQUIRE_TRUE( moved.has_value() );

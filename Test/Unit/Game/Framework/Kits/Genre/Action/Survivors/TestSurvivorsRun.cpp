@@ -6,9 +6,19 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Progression/RunAccountProgressTestAccess.h"
 
 // SurvivorsRun — 적 수천의 걸음은 같은 씨앗이면 같고, 처치한 적의 보석을 빨아들이면 레벨이 올라 선택지가 나오며,
 // 접촉 피해는 최대 체력도 깎고, 죽어서 번 금화로 산 영구 강화는 다음 판에 남는다.
+namespace sw
+{
+    /** @struct SurvivorsRunTestAccess @brief `SurvivorsRun` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SurvivorsRunTestAccess
+    {
+        static int32 getGemCount( const SurvivorsRun& self ) { return self.getGemCount(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestSurvivorsRun )
 
 using namespace sw;
@@ -87,7 +97,7 @@ SW_TEST_CASE( SurvivorsRunTest, GemsAreAbsorbedAndLevelUpOffersChoices )
     run.update( catalog, rules, 0.5f, float2{} );
 
     SW_EXPECT_EQUAL( 1, run.getKillCount() );
-    SW_EXPECT_EQUAL( 0, run.getGemCount() );
+    SW_EXPECT_EQUAL( 0, SurvivorsRunTestAccess::getGemCount( run ) );
     SW_EXPECT_EQUAL( 1, run.getCollectedGemCount() );
     SW_EXPECT_EQUAL( 2, run.getLevel() );
     SW_REQUIRE_TRUE( run.getPhase() == SurvivorsPhase::LevelUp );
@@ -124,7 +134,7 @@ SW_TEST_CASE( SurvivorsRunTest, OverflowingGemsKeepTheirExperience )
         run.update( catalog, rules, 0.6f, float2{} );
         SW_REQUIRE_EQUAL( kill, run.getKillCount() );
     }
-    SW_EXPECT_EQUAL( 2, run.getGemCount() );
+    SW_EXPECT_EQUAL( 2, SurvivorsRunTestAccess::getGemCount( run ) );
     int32 totalXP = 0;
     for ( const SurvivorsGem& gem : run.getGems() )
     {
@@ -350,7 +360,7 @@ SW_TEST_CASE( SurvivorsRunTest, AccountProgressRoundTripAndRefusal )
     RunAccountProgress read;
     Archive            reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( read.readState( reading ) );
-    SW_REQUIRE_TRUE( read.isAllowed( catalog ) );
+    SW_REQUIRE_TRUE( RunAccountProgressTestAccess::isAllowed( read, catalog ) );
     SurvivorsRun reopened;
     SW_REQUIRE_TRUE( reopened.initialize( catalog, rules, 2 ) );
     reopened.applyProgress( catalog, read );
@@ -377,11 +387,11 @@ SW_TEST_CASE( SurvivorsRunTest, AccountProgressRoundTripAndRefusal )
     {
         RunAccountProgress refused;
         refused._permanent._listRank = listBad;
-        SW_EXPECT_FALSE( refused.isAllowed( catalog ) );
+        SW_EXPECT_FALSE( RunAccountProgressTestAccess::isAllowed( refused, catalog ) );
     }
     RunAccountProgress emptyBond;
     emptyBond._keepsakeID = keepsake;
-    SW_EXPECT_FALSE( emptyBond.isAllowed( catalog ) );
+    SW_EXPECT_FALSE( RunAccountProgressTestAccess::isAllowed( emptyBond, catalog ) );
 
     // 바이트가 틀리면 상태는 그대로다: 잘린 바이트, 음수 금화
     RunAccountProgress kept;

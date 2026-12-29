@@ -334,7 +334,7 @@ SW_TEST_CASE( ReflectionEnumInfoTest, EnumInfoAddressIsStableAndShared )
     {
         sw::StringBuilder<sw::constant::buffer::kMax64> enumName;
         enumName.appendFormat( "swtest::GrowthEnum%#", index );
-        registry.registerEnum( makeEnum( enumName.toString(), 1 ) );
+        sw::TypeRegistryTestAccess::registerEnum( registry, makeEnum( enumName.toString(), 1 ) );
     }
     SW_EXPECT_TRUE( registry.findEnum( sw::hashed_string( "sw::CameraRole" ) ) == pRole );
 
@@ -343,7 +343,7 @@ SW_TEST_CASE( ReflectionEnumInfoTest, EnumInfoAddressIsStableAndShared )
     const sw::EnumInfo* pGrowth = registry.findEnum( sw::hashed_string( "swtest::GrowthEnum0" ) );
     SW_REQUIRE_NOT_NULL( pGrowth );
     SW_EXPECT_TRUE( registry.findEnum( sw::hashed_string( "OldGrowthEnum0" ) ) == pGrowth );
-    registry.registerEnum( makeEnum( "swtest::GrowthEnum0", 3 ) );
+    sw::TypeRegistryTestAccess::registerEnum( registry, makeEnum( "swtest::GrowthEnum0", 3 ) );
     const sw::EnumInfo* pGrowthNew = registry.findEnum( sw::hashed_string( "swtest::GrowthEnum0" ) );
     SW_REQUIRE_NOT_NULL( pGrowthNew );
     SW_EXPECT_TRUE( pGrowthNew != pGrowth );
@@ -355,7 +355,7 @@ SW_TEST_CASE( ReflectionEnumInfoTest, EnumInfoAddressIsStableAndShared )
     registry.unregisterTypesByModule( "TestEnumGrowth" );
     SW_EXPECT_NULL( registry.findEnum( sw::hashed_string( "swtest::GrowthEnum0" ) ) );
     SW_EXPECT_NULL( registry.findEnum( sw::hashed_string( "OldGrowthEnum0" ) ) );
-    registry.registerEnum( makeEnum( "swtest::GrowthEnum0", 2 ) );
+    sw::TypeRegistryTestAccess::registerEnum( registry, makeEnum( "swtest::GrowthEnum0", 2 ) );
     const sw::EnumInfo* pGrowthRevived = registry.findEnum( sw::hashed_string( "swtest::GrowthEnum0" ) );
     SW_REQUIRE_NOT_NULL( pGrowthRevived );
     SW_EXPECT_EQUAL( 2u, static_cast<uint32>( pGrowthRevived->_mapValueToName.size() ) );
@@ -368,8 +368,12 @@ SW_TEST_CASE( ReflectionEnumInfoTest, EnumAliasDoesNotOverwriteAnotherEnum )
 {
     sw::TypeRegistry&      registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
     const ScopedTestModule scopedModule( "TestEnumAliasConflict" );
-    registry.registerEnum( makeTestEnum( "swtest::AliasEnumA", "TestEnumAliasConflict", { { "A0", 0 } } ) );
-    registry.registerEnum( makeTestEnum( "swtest::AliasEnumB", "TestEnumAliasConflict", { { "B0", 0 } } ) );
+    sw::TypeRegistryTestAccess::registerEnum( registry, makeTestEnum( "swtest::AliasEnumA", "TestEnumAliasConflict", {
+                                                                                                                         { "A0", 0 }
+    } ) );
+    sw::TypeRegistryTestAccess::registerEnum( registry, makeTestEnum( "swtest::AliasEnumB", "TestEnumAliasConflict", {
+                                                                                                                         { "B0", 0 }
+    } ) );
     const sw::EnumInfo* pA = registry.findEnum( sw::hashed_string( "swtest::AliasEnumA" ) );
     SW_REQUIRE_NOT_NULL( pA );
 
@@ -391,7 +395,7 @@ SW_TEST_CASE( ReflectionEnumInfoTest, TypeFullyQualifiedNameLeafFallbackKeepsThe
     const ScopedTestModule scopedModule( "TestEnumLeafFallback" );
     sw::EnumInfo           info = makeTestEnum( "swtest::alpha::LeafFallbackType", "TestEnumLeafFallback", { { "A0", 0 } } );
     info._name                  = sw::hashed_string( "LeafFallbackType" );
-    registry.registerEnum( info );
+    sw::TypeRegistryTestAccess::registerEnum( registry, info );
     const sw::EnumInfo* pAlpha = registry.findEnum( sw::hashed_string( "swtest::alpha::LeafFallbackType" ) );
     SW_REQUIRE_NOT_NULL( pAlpha );
 
@@ -409,11 +413,11 @@ SW_TEST_CASE( ReflectionEnumInfoTest, EnumeratorAliasesWithTheSameValueAreNotRep
 {
     sw::TypeRegistry&      registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
     const ScopedTestModule scopedModule( "TestEnumClashFree" );
-    registry.registerEnum( makeTestEnum( "swtest::ClashFreeEnum", "TestEnumClashFree", {
-                                                                                           {    "Red", 0},
-                                                                                           {    "RED", 0},
-                                                                                           {"Crimson", 0},
-                                                                                           {   "Blue", 1}
+    sw::TypeRegistryTestAccess::registerEnum( registry, makeTestEnum( "swtest::ClashFreeEnum", "TestEnumClashFree", {
+                                                                                                                        {    "Red", 0},
+                                                                                                                        {    "RED", 0},
+                                                                                                                        {"Crimson", 0},
+                                                                                                                        {   "Blue", 1}
     } ) );
     SW_EXPECT_NOT_NULL( registry.findEnum( sw::hashed_string( "swtest::ClashFreeEnum" ) ) );
 }
@@ -428,9 +432,9 @@ SW_TEST_CASE( ReflectionEnumInfoTest, EnumeratorsWhoseNameHashesClashAreReported
     sw::TypeRegistry&      registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
     const ScopedTestModule scopedModule( "TestEnumClash" );
     SW_EXPECT_LOG( "Reflection.EnumeratorHashClash" );
-    registry.registerEnum( makeTestEnum( "swtest::ClashingEnum", "TestEnumClash", {
-                                                                                      {"Red", 0},
-                                                                                      {"RED", 1}
+    sw::TypeRegistryTestAccess::registerEnum( registry, makeTestEnum( "swtest::ClashingEnum", "TestEnumClash", {
+                                                                                                                   {"Red", 0},
+                                                                                                                   {"RED", 1}
     } ) );
     SW_EXPECT_NOT_NULL( registry.findEnum( sw::hashed_string( "swtest::ClashingEnum" ) ) );
 }
@@ -523,7 +527,7 @@ SW_TEST_CASE( ReflectionEnumInfoTest, DenseEnumNamesAreOwnedByTheRegisteredInfo 
             {1, sw::hashed_string( "Second" )}
         };
         source._listDenseName = { sw::hashed_string( "First" ), sw::hashed_string( "Second" ) };
-        registry.registerEnum( source );
+        sw::TypeRegistryTestAccess::registerEnum( registry, source );
         source._listDenseName.clear(); // 등록이 복사했으면 원본을 비워도 등록된 쪽은 그대로다
     }
 
@@ -564,7 +568,7 @@ SW_TEST_CASE( ReflectionEnumInfoTest, EnumNameCacheFollowsRegistryGeneration )
         { 0, sw::hashed_string( "Only" ) }
     };
     const uint32 generationBefore = sw::TypeRegistry::getGeneration();
-    registry.registerEnum( info );
+    sw::TypeRegistryTestAccess::registerEnum( registry, info );
     SW_EXPECT_TRUE( sw::TypeRegistry::getGeneration() != generationBefore );
 
     const sw::EnumInfo* pFound = cache.find( fullyQualifiedName );
@@ -710,7 +714,9 @@ SW_TEST_CASE( ReflectionEnumInfoTest, PropertyValueBindingsFollowModuleUnload )
     const ScopedTestModule          scopedModule( "TestValueBinding" );
     const sw::hashed_string         fullyQualifiedName( "swtest::BoundEnum" );
     const sw::PropertyValueBindings bindings{};
-    registry.registerEnum( makeTestEnum( "swtest::BoundEnum", "TestValueBinding", { { "A0", 0 } } ) );
+    sw::TypeRegistryTestAccess::registerEnum( registry, makeTestEnum( "swtest::BoundEnum", "TestValueBinding", {
+                                                                                                                   { "A0", 0 }
+    } ) );
     const sw::EnumInfo* pFirst = registry.findEnum( fullyQualifiedName );
     SW_REQUIRE_NOT_NULL( pFirst );
     SW_EXPECT_TRUE( bindings._value.resolve( fullyQualifiedName, registry )._pEnum == pFirst );
@@ -719,9 +725,9 @@ SW_TEST_CASE( ReflectionEnumInfoTest, PropertyValueBindingsFollowModuleUnload )
     registry.unregisterTypesByModule( "TestValueBinding" );
     SW_EXPECT_NULL( bindings._value.resolve( fullyQualifiedName, registry )._pEnum );
 
-    registry.registerEnum( makeTestEnum( "swtest::BoundEnum", "TestValueBinding", {
-                                                                                       {"A0", 0},
-                                                                                       {"A1", 1}
+    sw::TypeRegistryTestAccess::registerEnum( registry, makeTestEnum( "swtest::BoundEnum", "TestValueBinding", {
+                                                                                                                   {"A0", 0},
+                                                                                                                   {"A1", 1}
     } ) );
     const sw::EnumInfo* pSecond = registry.findEnum( fullyQualifiedName );
     SW_REQUIRE_NOT_NULL( pSecond );

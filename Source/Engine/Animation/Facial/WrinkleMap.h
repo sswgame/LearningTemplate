@@ -69,10 +69,6 @@ namespace sw
         WrinkleMap();
         WrinkleMap( vector<WrinkleRegionDef> listRegion, float32 intensity );
 
-        const vector<WrinkleRegionDef>& getRegions() const { return _listRegion; }
-        float32                         getIntensity() const { return _intensity; }
-        bool                            isEmpty() const { return _listRegion.empty(); }
-
         /**
          * @brief 표정 가중치(@p listExpressionName 과 같은 순서의 @p listExpressionWeight)로 마스크 가중치를 구합니다. 모르는 표정 이름의 출처는 0 이다(로드 검사가 막는다).
          * @details 같은 마스크 채널을 둘 이상의 영역이 쓰면 더한 뒤 자른다.

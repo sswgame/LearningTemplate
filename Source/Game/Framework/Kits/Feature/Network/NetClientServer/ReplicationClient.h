@@ -87,12 +87,6 @@ namespace sw
          */
         void onPollFinished() override;
         /**
-         * @brief 이 틱의 입력을 넣고, 서버가 확인하지 않은 입력을 오래된 것부터 메시지 상한 안에서 보냅니다.
-         * @details 못 실은 새 입력은 다음 메시지가 싣는다.
-         *          입력이 `NetClientServerMessage::kMaxInputBytes` 를 넘으면 넣지도 보내지도 않고 false 를 반환한다. 같은 틱을 다시 내면 처음 값이 남는다.
-         */
-        bool sendInput( uint32 tick, span<const uint8> listInput );
-        /**
          * @brief 폰을 조종하는 게임의 입력입니다 — 의도 하나와 이 입력 틱의 근접 맞음 주장을 한 형식으로 써서 `sendInput` 으로 보냅니다.
          * @details 바이트를 게임이 직접 짓지 않으므로 서버의 `ReplicationServer::popIntent` 와 형식이 어긋날 수 없습니다. 주장의 `_frame` 은 입력 틱이다 — 서버 프레임은 서버만 안다.
          *          쓰지 못하거나 주장이 `NetClientServerMessage::kMaxClaimsPerIntent` 를 넘으면 알리고 false 입니다.
@@ -130,12 +124,12 @@ namespace sw
         const NetSnapshot* getLatest() const;
         /** @brief 가장 새 스냅샷에 실린 내 복제 객체의 상태와 그 입력 틱입니다. 클라이언트 예측의 `reconcile` 에 넘깁니다. 서버가 아직 정하지 않았으면 nullptr 입니다. */
         const NetOwnerState* findOwnerState() const;
-        /** @brief 그리는 서버 틱입니다. 보간 지연만큼 과거이며 소수이고, 프레임 안에서 바뀌지 않습니다. 스냅샷을 받기 전에는 0 입니다. */
-        float64 getRenderTick() const { return _renderClock.hasSample() ? _renderClock.getRenderTick() : 0.0; }
         /** @brief 그리는 서버 틱을 보는 시각으로 냅니다 — 그린 뒤 `ControlSystem::publishViewTick` 에 넘긴다. */
         ControlViewTick getViewTick() const { return ControlViewTick::makeSeen( getRenderTick() ); }
 
     private:
+        friend struct ReplicationClientTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 화면 시각을 사이에 둔 두 스냅샷과 그 사이 비율입니다. 스냅샷 · 화면 시각이 바뀔 때까지 같다. */
         struct Bracket
         {
@@ -151,6 +145,14 @@ namespace sw
         Bracket computeBracket() const;
         /** @brief 화면 시각을 사이에 둔 두 스냅샷에서 그 복제 객체를 찾습니다. 그 시각에 없으면 false 입니다. */
         [[nodiscard]] bool tryGetSample( uint32 netObjectID, NetObjectTypeID typeID, const NetObjectState*& pOutFrom, const NetObjectState*& pOutTo, NetSampleRatio& outRatio ) const;
+        /**
+         * @brief 이 틱의 입력을 넣고, 서버가 확인하지 않은 입력을 오래된 것부터 메시지 상한 안에서 보냅니다.
+         * @details 못 실은 새 입력은 다음 메시지가 싣는다.
+         *          입력이 `NetClientServerMessage::kMaxInputBytes` 를 넘으면 넣지도 보내지도 않고 false 를 반환한다. 같은 틱을 다시 내면 처음 값이 남는다.
+         */
+        bool sendInput( uint32 tick, span<const uint8> listInput );
+        /** @brief 그리는 서버 틱입니다. 보간 지연만큼 과거이며 소수이고, 프레임 안에서 바뀌지 않습니다. 스냅샷을 받기 전에는 0 입니다. */
+        float64 getRenderTick() const { return _renderClock.hasSample() ? _renderClock.getRenderTick() : 0.0; }
 
     private:
         PROPERTY( NoSave )

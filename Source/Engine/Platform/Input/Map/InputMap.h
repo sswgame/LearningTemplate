@@ -118,14 +118,12 @@ namespace sw
         /** @brief 이번 프레임에 트리거된 액션을 이력에 남깁니다(`InputMap::update` 가 부른다). */
         void recordTriggered( const hashed_string& action );
 
-        /** @brief 선입력을 @p expiration 동안 남깁니다. 유예는 게임마다 다른 손맛 값이라 부르는 쪽(게임 데이터)이 정한다. */
-        void bufferAction( const hashed_string& action, Duration expiration );
-        bool consumeBufferedAction( const hashed_string& action );
-
-        /** @brief @p maxWindow 안에 커맨드 시퀀스(예: ["Down", "DownRight", "Right", "Attack"])가 이어서 입력됐는지 검사합니다. 시간 창은 기술마다 달라 부르는 쪽이 넘긴다. */
-        bool wasCommandSequenceTriggered( const vector<hashed_string>& listSequence, Duration maxWindow ) const;
         /** @brief "236P"(하, 우하, 우 + 펀치) 같은 넘패드 표기를 액션 이름 시퀀스로 바꿔 `wasCommandSequenceTriggered` 로 검사합니다. */
         bool wasCommandPatternTriggered( const hashed_string& pattern, Duration maxWindow ) const;
+
+    private:
+        /** @brief @p maxWindow 안에 커맨드 시퀀스(예: ["Down", "DownRight", "Right", "Attack"])가 이어서 입력됐는지 검사합니다. 시간 창은 기술마다 달라 부르는 쪽이 넘긴다. */
+        bool wasCommandSequenceTriggered( const vector<hashed_string>& listSequence, Duration maxWindow ) const;
 
     private:
         static constexpr uint32   kMaxBufferedActions = 16;
@@ -186,8 +184,7 @@ namespace sw
     class SW_API InputMap
     {
     public:
-        using ActionCallbackDelegate   = Delegate<void()>;
-        using Vector2DCallbackDelegate = Delegate<void( float2 )>;
+        using ActionCallbackDelegate = Delegate<void()>;
 
         /** @brief 입력 맵 파일의 접미사입니다. 쿠킹하지 않고 팩에 그대로 담는다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
@@ -331,19 +328,12 @@ namespace sw
         void bindShortcut( const hashed_string& action, Key key, ModifierKey modifierMask, ActionTrigger trigger, const hashed_string& layer );
         void bindAnyKey( const hashed_string& action, const hashed_string& layer );
 
-        bool isChordDown( const hashed_string& action ) const;
-        bool wasChordTriggered( const hashed_string& action ) const;
-
         // ------------------------------------------------------------------------------
         // 2.1) 이벤트 기반 델리게이트 바인딩 — 돌려받은 구독이 사라지면 떨어진다(언리얼 Enhanced Input `BindAction` 의 핸들 자리를 소유 구독으로).
         //      액션 이름이 비었거나 델리게이트가 비었으면 빈 구독이다.
         // ------------------------------------------------------------------------------
         /** @brief 액션이 발화한(`Triggered`) 프레임마다 부를 델리게이트를 겁니다. 방아쇠 조건은 바인딩(`ActionTrigger`)이 정한다. */
         [[nodiscard]] Subscription bindActionCallback( const hashed_string& action, const ActionCallbackDelegate& callback );
-        /** @brief 액션이 @p phase 에 있는 프레임마다 부를 델리게이트를 겁니다. */
-        [[nodiscard]] Subscription bindPhaseCallback( const hashed_string& action, ActionPhase phase, const ActionCallbackDelegate& callback );
-        /** @brief 2D 값이 0 이 아닌 프레임과 놓인 프레임에 부를 델리게이트를 겁니다. */
-        [[nodiscard]] Subscription bindVector2DCallback( const hashed_string& action, const Vector2DCallbackDelegate& callback );
 
         // ------------------------------------------------------------------------------
         // 3) LIFO 컨텍스트 스택, 모달/비모달 제어
@@ -368,8 +358,6 @@ namespace sw
         void collectLayerRequestIDs( vector<uint64>& outListRequestID ) const;
         /** @brief 스택 · `enableLayer` 와 무관하게 켜진(파일 · `setLayerEnabled`) 레이어 이름들입니다(등록 순서, 항상 켜짐 포함). 게임 기능 범위의 해제 검사가 "스택에는 없는데 켜진 레이어"를 찾는다. */
         void collectEnabledLayers( vector<hashed_string>& outListLayer ) const;
-        /** @brief @p layer 와 늘 켜지는 레이어만 켭니다(파일의 켬 — 스택에 넣은 칸은 건드리지 않는다). */
-        void enableOnlyLayer( const hashed_string& layer );
 
         // ------------------------------------------------------------------------------
         // 4) 감도, 축 반전, 데드존 모드, 접근성 설정
@@ -385,16 +373,11 @@ namespace sw
         /** @brief @p source 의 플레이어 설정을 함께 읽습니다(로컬 멀티의 다른 사용자 · 포토 모드 — 실행 중 바뀐 감도 · 반전도 바로 듣는다). @p source 는 이 맵보다 오래 살아야 합니다. */
         void shareAccessibilitySettings( const InputMap& source ) { _pAccessibilitySource = &source; }
 
-        /** @brief 토글 액션(`InputAccessibilitySettings::setToggleAction`)이 지금 켜져 있는지입니다. 누를 때마다 뒤집히고, 토글에서 빠지면 꺼집니다. */
-        bool isActionToggled( const hashed_string& action ) const;
-
         void setBaseActionSuppressedOnChord( bool bSuppress ) { _bSuppressBaseActionOnChord = bSuppress ? SW_TRUE : SW_FALSE; }
-        bool isBaseActionSuppressedOnChord() const { return _bSuppressBaseActionOnChord == SW_TRUE; }
 
         // ------------------------------------------------------------------------------
         // 5) 액션 선입력 버퍼링, 격투 커맨드 판정 — 트리거된 액션은 `update` 가 이력에 남긴다
         // ------------------------------------------------------------------------------
-        InputActionBuffer&       getActionBuffer() { return _actionBuffer; }
         const InputActionBuffer& getActionBuffer() const { return _actionBuffer; }
 
         // ------------------------------------------------------------------------------
@@ -421,8 +404,6 @@ namespace sw
          * @return 상대에게 그 입력이 없거나 어느 쪽이든 바꿀 수 없으면 false 이고 아무것도 바뀌지 않습니다.
          */
         [[nodiscard]] bool swapKeyShortcut( const hashed_string& action, uint32 bindIndex, const hashed_string& otherAction, Key key, ModifierKey modifierMask );
-        /** @brief 처음 등록한 기본 바인딩(`resetActionToDefault` 가 되돌리는 대상)입니다. 없으면 nullptr 입니다. */
-        const ActionBinding* getDefaultBinding( const hashed_string& action, uint32 bindIndex ) const;
         /**
          * @brief 액션의 바인딩 하나라도 기본 바인딩과 다르면(플레이어가 다시 묶었으면) true 입니다. 액션이 없으면 false 입니다.
          * @details 사용자 바인딩 저장(`InputRemapSerializer::save`)과 에디터의 "바뀐 단축키" 표시가 이 판정 하나를 쓴다.
@@ -467,10 +448,8 @@ namespace sw
          *          도구 자신의 맵만 `setToolKeyboardReader( true )` 로 그 키를 읽는다.
          */
         void setKeyboardFocusIgnored( bool bIgnored ) { _bKeyboardFocusIgnored = bIgnored ? SW_TRUE : SW_FALSE; }
-        bool isKeyboardFocusIgnored() const { return _bKeyboardFocusIgnored == SW_TRUE; }
         /** @brief true 면 키보드 포커스가 도구(`InputKeyboardFocus::Tool`)인 동안에도 키를 읽습니다(에디터 입력 맵). */
         void setToolKeyboardReader( bool bReads ) { _bReadsToolKeyboard = bReads ? SW_TRUE : SW_FALSE; }
-        bool isToolKeyboardReader() const { return _bReadsToolKeyboard == SW_TRUE; }
         /**
          * @brief true 면 키보드 포커스를 무시하는 맵(`setKeyboardFocusIgnored`)이 도구 포커스 동안에도 Ctrl · Alt 단축키 바인딩은 읽습니다(셸 디버그 키 맵의 리로드 단축키).
          * @details 도구 포커스가 가리는 것은 패널에 친 글자다. Ctrl · Alt 조합은 글자가 아니어서 에디터가 키보드를 쥔 편집 모드에서도 Ctrl+F8 이 발동해야 한다.
@@ -478,15 +457,10 @@ namespace sw
          *          에디터 맵에 같은 조합이 있으면 둘이 함께 발동하므로 셸 맵의 조합은 에디터 맵과 겹치지 않게 둔다.
          */
         void setToolShortcutReader( bool bReads ) { _bReadsToolShortcut = bReads ? SW_TRUE : SW_FALSE; }
-        bool isToolShortcutReader() const { return _bReadsToolShortcut == SW_TRUE; }
         /** @brief 지금 켜는 가상 커서입니다 — 맵 전체 값이 없으면 발화하는 레이어가 적은 값입니다. `InputSubsystem` 가 매 프레임 읽어 켜고 끕니다. */
         optional<GamepadStick> getVirtualCursorStick() const;
-        void                   setVirtualCursorStick( optional<GamepadStick> stick ) { _def._virtualCursorStick = stick; }
         /** @brief 붙은 입력 서비스입니다. 판정 문턱은 맵이 아니라 그 서비스의 것이다(`InputSubsystem::getTriggerRules`). */
         InputSubsystem* getInputSubsystem() const { return _pInput; }
-
-        /** @brief 실시간 액션 평가 상태를 덤프합니다(HUD, 에디터 인스펙터용). */
-        void getDebugActionStates( vector<DebugActionState>& outListState ) const;
 
         // ------------------------------------------------------------------------------
         // 8) 조회와 프레임 상태(통합 쿼리와 O(1) ActionHandle 핫패스)
@@ -551,13 +525,10 @@ namespace sw
         const ActionBinding* findFirstBinding( const hashed_string& action, bool ( ActionBinding::*pAccept )() const, optional<InputDeviceType> device ) const;
 
         bool wasActionTriggered( const hashed_string& action ) const;
-        bool wasActionTriggered( ActionHandle handle ) const;
 
         bool isActionDown( const hashed_string& action ) const;
-        bool isActionDown( ActionHandle handle ) const;
 
         bool wasActionPressed( const hashed_string& action ) const;
-        bool wasActionPressed( ActionHandle handle ) const;
         /**
          * @brief 이번 프레임에 액션이 눌린 순간입니다(서브틱 입력 — CS2 처럼 클릭한 순간의 시선으로 쏠 때 쓴다). 이번 프레임에 눌리지 않았으면 false 입니다.
          * @details 바인딩마다 그 바인딩이 완성된 순간(코드 · 조합이면 마지막으로 눌린 컨트롤)을 보고, 여러 바인딩이 함께 눌렸으면 가장 이른 것이다.
@@ -566,17 +537,14 @@ namespace sw
         [[nodiscard]] bool tryGetActionPressInstant( ActionHandle handle, InputPressInstant& outInstant ) const;
 
         bool wasActionReleased( const hashed_string& action ) const;
-        bool wasActionReleased( ActionHandle handle ) const;
 
         float32 getActionHeldSeconds( const hashed_string& action ) const;
-        float32 getActionHeldSeconds( ActionHandle handle ) const;
-
-        float2 getVector2D( ActionHandle handle ) const;
 
         ActionPhase getActionPhase( const hashed_string& action ) const;
-        ActionPhase getActionPhase( ActionHandle handle ) const;
 
     private:
+        friend struct InputMapTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 입력을 읽는 눈입니다. 게임이 보는 값과 장치 값은 개발 콘솔 · 포커스 · 캡처가 가린 키에서 달라진다. */
         ENUM()
         enum class SlotRead : uint8
@@ -789,7 +757,6 @@ namespace sw
         void rebuildBindingStates( ActionEntry& entry ) const;
         /** @brief 이 맵이 보는 키 하나의 눌림 상태입니다. `isKeyboardFocusIgnored` 면 장치 상태 그대로, 아니면 키보드 포커스를 따릅니다(`SlotRead::Device` 는 늘 장치 상태). */
         bool isKeyboardKeyDown( Key key, SlotRead read = SlotRead::Game ) const;
-        bool wasKeyboardKeyPressed( Key key ) const;
         /** @brief 포커스를 무시하는 맵이 지금 키보드를 보지 않아야 하면 true 입니다 — 도구 포커스 동안 도구 맵이 아닌 맵(`setToolKeyboardReader`). */
         bool isToolKeyboardHidden() const;
         /** @brief 슬롯을 읽을 장치입니다. 붙은 장치가 없거나, 이 맵 사용자의 것이 아니거나, @p read 가 게임 눈인데 콘솔 · 포커스가 가리면 nullptr 입니다. */
@@ -816,14 +783,8 @@ namespace sw
          * @details 축, 버튼, 스틱 몫(@p bounded)은 축 반전을 적용한 뒤 [-1, 1](또는 원)에 묶는다.
          *          마우스 이동량 몫(@p relative)은 묶지 않고 그대로 더한다. 이동량은 픽셀 단위 상대값이고, 반전은 바인딩 평가에서 이미 적용했기 때문이다.
          */
-        float2 composeActionValue( const float2& bounded, const float2& relative ) const;
-        bool   isBindingLayerActive( const ActionBinding& binding ) const;
-        /**
-         * @brief 활성 레이어의 코드(chord) 바인딩 중 수식 키가 눌려 있고 방아쇠 키가 조건을 만족하는 것이 있는지 봅니다.
-         * @param bTriggerJustPressed true 면 방아쇠 키가 이번 프레임에 눌렸는지(`wasChordTriggered`), false 면 눌려 있는지(`isChordDown`)를 봅니다.
-         * @details 두 질의(`wasChordTriggered`, `isChordDown`)는 방아쇠 키를 묻는 한 줄만 다르다.
-         */
-        bool         hasActiveChord( const hashed_string& action, bool bTriggerJustPressed ) const;
+        float2       composeActionValue( const float2& bounded, const float2& relative ) const;
+        bool         isBindingLayerActive( const ActionBinding& binding ) const;
         void         ensureActionListed( const hashed_string& action );
         LayerDef&    ensureLayer( const hashed_string& name, int32 priority = 0, bool bEnabled = true, bool bBlockLower = false, bool bAlwaysOn = false );
         ActionEntry& getOrCreateAction( const hashed_string& action, InputActionValueType valueType = InputActionValueType::Boolean );
@@ -845,6 +806,17 @@ namespace sw
         const LayerDef*    findLayer( const hashed_string& name ) const;
         ActionEntry*       findAction( const hashed_string& action );
         const ActionEntry* findAction( const hashed_string& action ) const;
+        /** @brief 토글 액션(`InputAccessibilitySettings::setToggleAction`)이 지금 켜져 있는지입니다. 누를 때마다 뒤집히고, 토글에서 빠지면 꺼집니다. */
+        bool        isActionToggled( const hashed_string& action ) const;
+        bool        wasActionTriggered( ActionHandle handle ) const;
+        bool        wasActionPressed( ActionHandle handle ) const;
+        bool        wasActionReleased( ActionHandle handle ) const;
+        float32     getActionHeldSeconds( ActionHandle handle ) const;
+        float2      getVector2D( ActionHandle handle ) const;
+        ActionPhase getActionPhase( ActionHandle handle ) const;
+        /** @brief 처음 등록한 기본 바인딩(`resetActionToDefault` 가 되돌리는 대상)입니다. 없으면 nullptr 입니다. */
+        const ActionBinding* getDefaultBinding( const hashed_string& action, uint32 bindIndex ) const;
+        bool                 isActionDown( ActionHandle handle ) const;
 
     private:
         /**

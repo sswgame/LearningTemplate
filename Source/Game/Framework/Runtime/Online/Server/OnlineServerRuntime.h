@@ -109,20 +109,23 @@ namespace sw
         /** @brief 메모리 캐시의 시각을 @p now 로 옮기고 호스트, 예약 작업, 키트, 서버 등록 하트비트를 돌립니다. */
         void update( UnixMilliseconds now );
 
-        bool               isInitialized() const { return _bInitialized == SW_TRUE; }
-        OnlineServiceHost& getHost();
-        uint16             getListenPort() const;
-        int32              getConnectionCount() const;
+        bool   isInitialized() const { return _bInitialized == SW_TRUE; }
+        uint16 getListenPort() const;
+        int32  getConnectionCount() const;
         /** @brief 키트들의 진행 중인 일 수 합입니다(`IOnlineServerKit::getOpenJobCount`). 종료 드레인이 0 이 될 때까지 기다린다. */
         int32 getOpenJobCount() const;
         /** @brief 종료 드레인 시작을 키트마다 알립니다(초기화 순서). */
         void beginShutdown( const ServerShutdownNotification& notification );
-        /** @brief 붙은 키트 이름입니다(시작 순서). */
-        void collectKitNames( vector<string>& outListName ) const;
         /** @brief 키트가 내놓은 인터페이스와 기반을 가진 문맥입니다(테스트와 진단). */
         const OnlineServerKitContext& getContext() const;
         /** @brief 키트가 인터페이스를 건 지역 범위입니다. 게임 모듈 창구(`publish` · `withdraw`)와 테스트가 봅니다 — 키트는 형식 목록 묶음으로만 받는다(`OnlineServerKit`). */
         SubsystemCollection& getKitScope() const;
+
+    private:
+        friend struct OnlineServerRuntimeTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 붙은 키트 이름입니다(시작 순서). */
+        void collectKitNames( vector<string>& outListName ) const;
 
     private:
         struct Parts;

@@ -243,14 +243,4 @@ namespace sw
     {
         return text.find_first_of( string_view{ "\r\n\0", 3 } ) != string_view::npos;
     }
-
-    const HTTP1Field* HTTP1MessageHead::findField( string_view name ) const
-    {
-        for ( const HTTP1Field& field : _listHeader )
-        {
-            if ( StringUtil::equals( field._name, name, TextCase::IgnoreCase ) )
-                return &field;
-        }
-        return nullptr;
-    }
 } // namespace sw

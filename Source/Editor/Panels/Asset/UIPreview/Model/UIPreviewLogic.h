@@ -222,8 +222,6 @@ namespace sw::editor
         static void filterWidgetRows( const vector<UIPreviewWidgetRow>& listRow, const EditorListFilter& filter, vector<uint32>& outListOrdinal );
         /** @brief UI 점 @p point 아래의 맨 위(문서 순서로 마지막) 보이는 위젯입니다. 없으면 무효입니다. */
         static WidgetID findWidgetAt( const WidgetTree& tree, const float2& point );
-        /** @brief 위젯과 조상이 모두 보이면 true 입니다. 접힌 조상 아래의 기하는 지난 배치라 고르거나 그리지 않습니다. */
-        static bool isVisibleInTree( const Widget& widget );
         /** @brief 보이는 위젯의 화면 사각형(UI 단위, 문서 순서)을 모읍니다 — 레이아웃 사각형 겹쳐 그리기입니다. */
         static void collectVisibleBounds( const WidgetTree& tree, vector<UIRect>& outListBounds );
         /** @brief 안전 영역 사각형(UI 단위)입니다. 여백이 없으면 false 입니다. */
@@ -266,8 +264,6 @@ namespace sw::editor
          */
         [[nodiscard]] static expected<string> makeDocumentText( UIDocumentCacheSubsystem& documents, const UIScreen& screen, string_view documentPath, AssetFieldWrite fieldWrite );
         // --- 디자이너: 팔레트 · 끌어 놓기 · 슬롯 손잡이 ---------------------------------------------------------------
-        /** @brief 문서 순서 번호 @p ordinal 의 위젯이 패널이면 그 패널입니다. 패널이 아니거나 범위 밖이면 nullptr 입니다. */
-        static PanelWidget* findPanelByOrdinal( WidgetTree& tree, uint32 ordinal );
         /**
          * @brief 팔레트 목록입니다 — 만들 수 있는(추상이 아닌) 위젯 타입을 이름순으로 담습니다(`Widget` 의 모든 파생 타입, 게임 모듈의 위젯 포함).
          * @details 위젯 타입이 늘면 목록도 는다. 타입 레지스트리가 아는 것이 곧 팔레트라 따로 테이블을 두지 않는다(유니티 UI Builder 의 Library, UMG 의 Palette 와 같다).
@@ -301,10 +297,6 @@ namespace sw::editor
         [[nodiscard]] static optional<UIPreviewAnchorPreset> findAnchorPreset( const WidgetLayoutSlot& slot );
         /** @brief 위젯의 지금 사각형을 부모 왼쪽 위 원점으로 옮깁니다(`applyAnchorPreset` 의 입력). 부모가 있어야 합니다. */
         static UIRect makeParentLocalRect( const Widget& widget );
-        /** @brief 앵커 프리셋 @p preset 의 앵커 값입니다. 범위 밖이면 좌상(0, 0)입니다. */
-        static UIPreviewAnchorValues getAnchorPreset( UIPreviewAnchorPreset preset );
-        /** @brief 앵커 프리셋 @p preset 의 자동화 표식 이름입니다("topleft" 등). */
-        static const utf8* getAnchorPresetMark( UIPreviewAnchorPreset preset );
         /**
          * @brief 앵커를 프리셋 @p preset 으로 바꾸고, 위젯이 화면에서 제자리에 머물도록 오프셋을 다시 채웁니다(UMG 의 기본 동작 — 앵커만 옮기고 위치는 지킨다).
          * @param localRect 위젯의 지금 사각형(부모 왼쪽 위 원점, UI 단위)입니다. 자동 크기도 실제 크기가 들어오므로 오른쪽 · 아래 오프셋까지 맞게 채워진다.
@@ -315,6 +307,32 @@ namespace sw::editor
         [[nodiscard]] static bool applyAnchorPreset( WidgetLayoutSlot& inoutSlot, UIPreviewAnchorPreset preset, const UIRect& localRect, const float2& parentSize );
 
         // --- 디자이너: 상자 순서 · 격자 셀 손잡이 ---------------------------------------------------------------
+        /** @brief 위젯의 부모가 상자나 격자라 옮기기 손잡이(끌어 놓기로 순서 · 칸을 바꾼다)를 띄울 수 있으면 true 입니다. */
+        static bool canEditLayoutByHandle( const Widget& widget );
+        /**
+         * @brief 상자 @p box 의 자식 @p child 를 점 @p point(화면 UI 단위)에 놓을 때의 번호입니다. 자식 사각형의 상자 축 가운데와 비교합니다.
+         * @return 순서가 바뀌면 true 입니다. 자식이 아니거나 제자리면 false 입니다.
+         */
+        [[nodiscard]] static bool tryGetBoxReorder( const BoxPanel& box, const Widget& child, const float2& point, uint32& outFromIndex, uint32& outToIndex );
+        /** @brief 점 @p point(화면 UI 단위)가 놓인 격자 칸을 슬롯에 씁니다. 슬롯이 바뀌면 true 입니다. */
+        [[nodiscard]] static bool applyGridDrop( const GridPanel& grid, WidgetLayoutSlot& inoutSlot, const float2& point );
+        /**
+         * @brief 위젯을 형제 사이에서 @p delta 칸 옮길 번호입니다(계층 창의 위 · 아래 옮기기).
+         * @return 옮길 수 있으면 true 입니다. 루트이거나 형제 끝을 넘으면 false 입니다.
+         */
+        [[nodiscard]] static bool tryGetSiblingMove( const Widget& widget, int32 delta, uint32& outFromIndex, uint32& outToIndex );
+        /** @brief 시간 막대 줄입니다 — "0.25 / 1.00 s". */
+        static string makeTimeLabel( float32 time, Duration duration );
+
+    private:
+        friend struct UIPreviewLogicTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 위젯과 조상이 모두 보이면 true 입니다. 접힌 조상 아래의 기하는 지난 배치라 고르거나 그리지 않습니다. */
+        static bool isVisibleInTree( const Widget& widget );
+        /** @brief 문서 순서 번호 @p ordinal 의 위젯이 패널이면 그 패널입니다. 패널이 아니거나 범위 밖이면 nullptr 입니다. */
+        static PanelWidget* findPanelByOrdinal( WidgetTree& tree, uint32 ordinal );
+        /** @brief 앵커 프리셋 @p preset 의 앵커 값입니다. 범위 밖이면 좌상(0, 0)입니다. */
+        static UIPreviewAnchorValues getAnchorPreset( UIPreviewAnchorPreset preset );
         /**
          * @brief 상자 패널에서 끄는 점 @p point 가 들어갈 위치입니다 — 자식 가운데(@p listChildCenter, 상자 축 좌표, 자식 순서)가 @p point 보다 작은 자식 수입니다.
          * @details 끄는 자식 자신도 목록에 있다. 분리한 뒤의 번호는 `findReorderIndex` 가 고친다. 마지막 자식의 가운데가 첫 자식보다 작으면(RTL 거울 등) 거꾸로 놓인 것으로
@@ -339,21 +357,5 @@ namespace sw::editor
          * @return 렌더 변환이 퇴화해 로컬로 되돌릴 수 없으면 false 입니다.
          */
         [[nodiscard]] static bool tryGetGridCell( const GridPanel& grid, const float2& screenPoint, uint32& outRow, uint32& outColumn );
-        /** @brief 위젯의 부모가 상자나 격자라 옮기기 손잡이(끌어 놓기로 순서 · 칸을 바꾼다)를 띄울 수 있으면 true 입니다. */
-        static bool canEditLayoutByHandle( const Widget& widget );
-        /**
-         * @brief 상자 @p box 의 자식 @p child 를 점 @p point(화면 UI 단위)에 놓을 때의 번호입니다. 자식 사각형의 상자 축 가운데와 비교합니다.
-         * @return 순서가 바뀌면 true 입니다. 자식이 아니거나 제자리면 false 입니다.
-         */
-        [[nodiscard]] static bool tryGetBoxReorder( const BoxPanel& box, const Widget& child, const float2& point, uint32& outFromIndex, uint32& outToIndex );
-        /** @brief 점 @p point(화면 UI 단위)가 놓인 격자 칸을 슬롯에 씁니다. 슬롯이 바뀌면 true 입니다. */
-        [[nodiscard]] static bool applyGridDrop( const GridPanel& grid, WidgetLayoutSlot& inoutSlot, const float2& point );
-        /**
-         * @brief 위젯을 형제 사이에서 @p delta 칸 옮길 번호입니다(계층 창의 위 · 아래 옮기기).
-         * @return 옮길 수 있으면 true 입니다. 루트이거나 형제 끝을 넘으면 false 입니다.
-         */
-        [[nodiscard]] static bool tryGetSiblingMove( const Widget& widget, int32 delta, uint32& outFromIndex, uint32& outToIndex );
-        /** @brief 시간 막대 줄입니다 — "0.25 / 1.00 s". */
-        static string makeTimeLabel( float32 time, Duration duration );
     };
 } // namespace sw::editor

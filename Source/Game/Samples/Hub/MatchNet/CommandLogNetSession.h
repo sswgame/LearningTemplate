@@ -122,16 +122,6 @@ namespace sw
 
         bool isServer() const { return _pNetSession != nullptr && _pNetSession->getPeers().isServer(); }
         bool isClient() const { return _pNetSession != nullptr && _pNetSession->getPeers().isServer() == false; }
-        /** @brief 서버 — 자리 @p slot 에 원격 연결이 앉아 있으면 true 입니다. */
-        bool isSeated( int32 slot ) const
-        {
-            for ( const RemoteSeat& seat : _listSeat )
-            {
-                if ( seat._slot == slot )
-                    return true;
-            }
-            return false;
-        }
         /** @brief 클라이언트 — 서버가 정한 내 자리입니다. 아직 못 받았으면 `constant::invalid_index::kInt32` 입니다. */
         int32 getSeatSlot() const { return _seatSlot; }
 
@@ -286,6 +276,18 @@ namespace sw
             { return seat._connection == connectionID; };
             if ( VectorUtil::removeIf( _listSeat, isGone ) > 0 )
                 TTraits::reportPeerLeft( connectionID );
+        }
+
+    private:
+        /** @brief 서버 — 자리 @p slot 에 원격 연결이 앉아 있으면 true 입니다. */
+        bool isSeated( int32 slot ) const
+        {
+            for ( const RemoteSeat& seat : _listSeat )
+            {
+                if ( seat._slot == slot )
+                    return true;
+            }
+            return false;
         }
 
     private:

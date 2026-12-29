@@ -194,7 +194,6 @@ namespace sw
          * @return 설정이 선언된 범위 밖이거나 @p absoluteMinute 가 음수이면 오류를 남기고 false 입니다. 시스템은 그대로입니다.
          */
         [[nodiscard]] bool initialize( const ScheduleCatalog& catalog, const ScheduleSimulationRules& settings, int32 absoluteMinute );
-        void               shutdown();
 
         /** @brief 시계의 지금까지 시간을 흘립니다. */
         void update( const WorldClock& clock );
@@ -214,16 +213,9 @@ namespace sw
         void setFlags( const GameFlags* pFlags );
         /** @brief 칸의 시작 · 끝 동작이 쓸 문맥의 바탕입니다(쓰기 플래그 같은 칸). 값을 복사합니다. 달력 · 태그 칸은 부를 때 얹습니다. */
         void setActionContext( const GameplayContext& context ) { _actionWorld = context; }
-        /** @brief 세계 태그입니다. 내용이 바뀌면 `notifyConditionsChanged` 를 부릅니다. */
-        void setWorldTags( const TagContainer* pTags );
         void setWeather( const hashed_string& weatherID );
-        /** @brief 게임이 조건 입력(세계 태그 등)을 바꿨음을 알립니다. 지금 시각에 계획을 모두 다시 세웁니다. */
-        void notifyConditionsChanged() { _bConditionsDirty = SW_TRUE; }
 
-        void        setNPCLOD( int32 npcIndex, ScheduleLOD lod );
-        ScheduleLOD getNPCLOD( int32 npcIndex ) const;
-        void        addNPCTag( int32 npcIndex, const TagID& tag );
-        void        removeNPCTag( int32 npcIndex, const TagID& tag );
+        void setNPCLOD( int32 npcIndex, ScheduleLOD lod );
         /**
          * @brief NPC 의 호감도(하트 수 같은 정수 관계 단계)를 정합니다. 조건의 `minAffinity` 와 `maxAffinity` 가 읽습니다. 값이 바뀌면 그 NPC 의 계획을 다시 세웁니다.
          * @details 기본은 0 입니다. 저장 상태에 실립니다(`NPCScheduleSaveState::_affinity`).
@@ -235,8 +227,6 @@ namespace sw
         bool pushInterruption( int32 npcIndex, const hashed_string& interruptID );
         /** @brief 끼어들기를 뺍니다. 모두 빠지면 지금 시각의 블록으로 돌아갑니다. 없던 것이면 false 입니다. */
         bool popInterruption( int32 npcIndex, const hashed_string& interruptID );
-        /** @brief 끼어든 동안 몸이 옮겨진 위치를 알립니다(도망, 전투). 끼어든 중이 아니면 무시합니다. */
-        void reportInterruptedLocation( int32 npcIndex, const ScheduleLocation& location );
 
         int32                         getNPCCount() const { return static_cast<int32>( _listNPC.size() ); }
         [[nodiscard]] optional<int32> findNPCIndex( const hashed_string& npcID ) const;
@@ -251,9 +241,8 @@ namespace sw
         /** @brief 카탈로그의 이 NPC 정의입니다. */
         const NPCScheduleDef& getNPCDef( int32 npcIndex ) const;
         /** @brief 쌓인 끼어들기입니다. 우선순위 오름차순이라 맨 뒤가 지금 이 NPC 를 쥔 것입니다. */
-        const vector<Interruption>&    getInterruptions( int32 npcIndex ) const;
-        const hashed_string&           getWeather() const { return _weather; }
-        const ScheduleSimulationRules& getRules() const { return _settings; }
+        const vector<Interruption>& getInterruptions( int32 npcIndex ) const;
+        const hashed_string&        getWeather() const { return _weather; }
         /**
          * @brief @p day 의 조건 문맥입니다(플래그 · 태그 · 날씨 · 달력 · 호감도). 확률 절의 열쇠는 @p chanceKey 에 시드를 섞은 값입니다.
          * @details 계획이 후보를 거르는 문맥과 같다. 개발 모듈의 설명 글(`ScheduleDebugText`)이 같은 판정을 다시 보여 주려고 읽는다.
@@ -265,7 +254,6 @@ namespace sw
          */
         ScheduleConditionResult evaluateBlock( int32 npcIndex, int32 day, const ScheduleCondition& sourceCondition, uint32 sourceKey, const ScheduleBlockDef& block,
                                                int32 blockIndex ) const;
-        bool                    isAppointmentMet( const hashed_string& appointmentID ) const;
         bool                    isAppointmentBroken( const hashed_string& appointmentID ) const;
         int32                   getMinute() const { return _minute; }
         const ScheduleCatalog*  getCatalog() const { return _pCatalog; }
@@ -296,6 +284,8 @@ namespace sw
         static int32 toMinuteOfDay( int32 absoluteMinute ) { return absoluteMinute % constant::time::kMinutesPerDay; }
 
     private:
+        friend struct ScheduleSimulationTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         struct NPCState
         {
             TagContainer            _tags{};
@@ -385,6 +375,8 @@ namespace sw
         void updateNearRoutes();
         void popExpiredInterruptions( int32 npcIndex, int32 minute );
         void resumeNPC( int32 npcIndex );
+        void shutdown();
+        bool isAppointmentMet( const hashed_string& appointmentID ) const;
 
     private:
         const ScheduleCatalog*            _pCatalog;

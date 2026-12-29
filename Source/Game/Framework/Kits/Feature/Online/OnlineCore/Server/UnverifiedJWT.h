@@ -151,9 +151,6 @@ namespace sw
     class SW_ONLINE_CORE_SERVER_API JWKSKeyCache
     {
     public:
-        /** @brief 공개 키를 JWK(JSON 객체 문자열)로 씁니다. 테스트의 가짜 JWKS 에 씁니다. */
-        static string writeJWK( const NetPublicKey& publicKey, string_view keyID );
-
         struct Entry
         {
             string       _keyID{};
@@ -169,6 +166,8 @@ namespace sw
         bool                hasKeys() const { return _listEntry.empty() == false; }
 
     private:
+        friend struct JWKSKeyCacheTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         vector<Entry>    _listEntry;
         UnixMilliseconds _fetchedAt;
     };

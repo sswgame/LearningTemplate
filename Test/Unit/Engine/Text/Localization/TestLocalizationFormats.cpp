@@ -18,9 +18,48 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Text/Localization/LocalizationSubsystemTestAccess.h"
 #include "Unit/Engine/Text/Localization/LocalizationTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
+
+namespace sw
+{
+    /** @struct TimeZoneInfoTestAccess @brief `TimeZoneInfo` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct TimeZoneInfoTestAccess
+    {
+        static int32 computeOffsetMinutes( int64 unixSeconds, const TimeZoneInfo& zone ) { return TimeZoneInfo::computeOffsetMinutes( unixSeconds, zone ); }
+    };
+
+    /** @struct CultureTableTestAccess @brief `CultureTable` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CultureTableTestAccess
+    {
+        static expected<void> loadFromDetachedText( CultureTable& self, string_view xmlText, string_view sourceName ) { return self.loadFromDetachedText( xmlText, sourceName ); }
+    };
+
+    /** @brief 매니저의 충돌 검사 해시를 바꾸는 테스트 창구입니다(반사 개발 칸 · 개발 메서드, friend 없음). 실제 64 비트 충돌은 찾을 수 없어 검사가 지는 길을 이것으로 지나간다. */
+    struct LocalizationManagerTestAccess
+    {
+        static void setCheckKeyHash( LocalizationSubsystem& manager, LocalizationKeyIndex::KeyHashFunction pKeyHash ) { test::ReflectedFieldRead::edit<LocalizationKeyIndex::KeyHashFunction>( manager, "_pCheckKeyHash" ) = pKeyHash; }
+        /** @brief 쿠킹본 구성의 올리기 길입니다(실행 구성은 `AssetIO::usesSource` 가 고른다). */
+        [[nodiscard]] static bool mountCooked( LocalizationSubsystem& manager, const AssetID& projectID )
+        {
+            return test::ReflectedMethod<bool( const AssetID&, LocalizationScope, ContentSource )>::call( manager, "mountProjectFrom", projectID, LocalizationScope::Game, ContentSource::Cooked );
+        }
+        /** @brief 지금 읽어 둔 쿠킹된 이진 표 수입니다(조회 사슬만큼인지 본다). */
+        static size_t countCookedTables( const LocalizationSubsystem& manager )
+        {
+            LocalizationSubsystem&         mutableManager = const_cast<LocalizationSubsystem&>( manager );
+            ScopedSharedLock<shared_mutex> lock{ test::ReflectedFieldRead::edit<shared_mutex>( mutableManager, "_mutex" ) };
+            size_t                         count = 0;
+            for ( const LocalizationSubsystem::MountedProject& project : test::ReflectedFieldRead::edit<vector<LocalizationSubsystem::MountedProject>>( mutableManager, "_listProject" ) )
+            {
+                count += project._mapCookedTable.size();
+            }
+            return count;
+        }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestLocalizationFormats )
 
@@ -90,7 +129,7 @@ namespace
         {
             const sw::TimeZoneTable zones = loadTimeZones();
             const sw::TimeZoneInfo* pInfo = zones.findZone( pZone );
-            return pInfo != nullptr ? sw::TimeZoneInfo::computeOffsetMinutes( unixSeconds, *pInfo ) : -9999;
+            return pInfo != nullptr ? sw::TimeZoneInfoTestAccess::computeOffsetMinutes( unixSeconds, *pInfo ) : -9999;
         }
     };
 
@@ -324,7 +363,7 @@ SW_TEST_CASE( CultureDataTest, PluralIntegerArgumentKeepsEveryDigit )
 SW_TEST_CASE( CultureDataTest, NewLanguageIsOneDataSheet )
 {
     sw::CultureTable                                table;
-    const sw::expected<void>                        loaded = table.loadFromDetachedText( R"XML(<CultureTable formatVersion="0">
+    const sw::expected<void>                        loaded = sw::CultureTableTestAccess::loadFromDetachedText( table, R"XML(<CultureTable formatVersion="0">
   <numberingSystems><numberingSystem id="deva" digits="०१२३४५६७८९" /></numberingSystems>
   <currencies><currency code="INR" symbol="₹" digits="2" /></currencies>
   <CultureInfo _code="hi" _numberingSystem="deva" _nativeName="हिन्दी" _decimalSeparator="." _groupSeparator="," _percentPattern="#%" _currencyCode="INR" _currencyPattern="¤#">
@@ -333,7 +372,7 @@ SW_TEST_CASE( CultureDataTest, NewLanguageIsOneDataSheet )
     <_timePatterns _short="HH:mm" _medium="HH:mm:ss" />
   </CultureInfo>
 </CultureTable>)XML",
-                                                                                         "hi.cultures.xml" );
+                                                                                                               "hi.cultures.xml" );
     sw::fixed_string<sw::constant::buffer::kMax512> loadError;
     if ( loaded.has_value() == false )
         formatstring( loadError, "%#", loaded.error() );
@@ -353,7 +392,7 @@ SW_TEST_CASE( CultureDataTest, MalformedDataIsALoadError )
     const auto rejects = []( sw::string_view xml, sw::string_view expectedWord )
     {
         sw::CultureTable         table;
-        const sw::expected<void> loaded = table.loadFromDetachedText( xml, "bad.cultures.xml" );
+        const sw::expected<void> loaded = sw::CultureTableTestAccess::loadFromDetachedText( table, xml, "bad.cultures.xml" );
         SW_EXPECT_FALSE( loaded );
         sw::fixed_string<sw::constant::buffer::kMax512> error;
         if ( loaded.has_value() == false )
@@ -664,41 +703,11 @@ SW_TEST_CASE( LocalizationBinaryTableTest, KeysSharingThe32BitHashStayDistinct )
     loose.setString( "en", sw::hashed_string( kKeyA ), "A" );
     loose.setString( "en", sw::hashed_string( kKeyB ), "B" );
     SW_REQUIRE_TRUE( loose.setCurrentLanguage( "en" ) );
-    SW_REQUIRE_NOT_NULL( loose.findString( sw::hashed_string( kKeyA ) ) );
-    SW_REQUIRE_NOT_NULL( loose.findString( sw::hashed_string( kKeyB ) ) );
-    SW_EXPECT_EQUAL( sw::string( "A" ), sw::string( loose.findString( sw::hashed_string( kKeyA ) ) ) );
-    SW_EXPECT_EQUAL( sw::string( "B" ), sw::string( loose.findString( sw::hashed_string( kKeyB ) ) ) );
+    SW_REQUIRE_NOT_NULL( sw::LocalizationSubsystemTestAccess::findString( loose, sw::hashed_string( kKeyA ) ) );
+    SW_REQUIRE_NOT_NULL( sw::LocalizationSubsystemTestAccess::findString( loose, sw::hashed_string( kKeyB ) ) );
+    SW_EXPECT_EQUAL( sw::string( "A" ), sw::string( sw::LocalizationSubsystemTestAccess::findString( loose, sw::hashed_string( kKeyA ) ) ) );
+    SW_EXPECT_EQUAL( sw::string( "B" ), sw::string( sw::LocalizationSubsystemTestAccess::findString( loose, sw::hashed_string( kKeyB ) ) ) );
 }
-
-SW_TEST_FILE_END()
-
-namespace sw
-{
-    /** @brief 매니저의 충돌 검사 해시를 바꾸는 테스트 창구입니다(반사 개발 칸 · 개발 메서드, friend 없음). 실제 64 비트 충돌은 찾을 수 없어 검사가 지는 길을 이것으로 지나간다. */
-    struct LocalizationManagerTestAccess
-    {
-        static void setCheckKeyHash( LocalizationSubsystem& manager, LocalizationKeyIndex::KeyHashFunction pKeyHash ) { test::ReflectedFieldRead::edit<LocalizationKeyIndex::KeyHashFunction>( manager, "_pCheckKeyHash" ) = pKeyHash; }
-        /** @brief 쿠킹본 구성의 올리기 길입니다(실행 구성은 `AssetIO::usesSource` 가 고른다). */
-        [[nodiscard]] static bool mountCooked( LocalizationSubsystem& manager, const AssetID& projectID )
-        {
-            return test::ReflectedMethod<bool( const AssetID&, LocalizationScope, ContentSource )>::call( manager, "mountProjectFrom", projectID, LocalizationScope::Game, ContentSource::Cooked );
-        }
-        /** @brief 지금 읽어 둔 쿠킹된 이진 표 수입니다(조회 사슬만큼인지 본다). */
-        static size_t countCookedTables( const LocalizationSubsystem& manager )
-        {
-            LocalizationSubsystem& mutableManager = const_cast<LocalizationSubsystem&>( manager );
-            ScopedSharedLock<shared_mutex> lock{ test::ReflectedFieldRead::edit<shared_mutex>( mutableManager, "_mutex" ) };
-            size_t                         count = 0;
-            for ( const LocalizationSubsystem::MountedProject& project : test::ReflectedFieldRead::edit<vector<LocalizationSubsystem::MountedProject>>( mutableManager, "_listProject" ) )
-            {
-                count += project._mapCookedTable.size();
-            }
-            return count;
-        }
-    };
-} // namespace sw
-
-SW_TEST_FILE_BEGIN( TestLocalizationFormats )
 
 /**
  * @brief [LocalizationBinaryTableTest] 쿠커가 원문 · 출시 문화권의 표를 굽고, 쿠킹본 구성은 저작 XML 없이 조회 사슬의 표만 읽는다(감사 A-16)
@@ -803,13 +812,13 @@ SW_TEST_CASE( LocalizationKeyIndexTest, ManagerRefusesCollidingKeys )
     manager.setString( "en", sw::hashed_string( "ui.start" ), "Start" );
     manager.setString( "en", sw::hashed_string( "ui.quit" ), "Quit" ); // 위조 해시로 앞 키와 겹친다 — 넣지 않는다
     SW_REQUIRE_TRUE( manager.setCurrentLanguage( "en" ) );
-    SW_REQUIRE_NOT_NULL( manager.findString( sw::hashed_string( "ui.start" ) ) );
-    SW_EXPECT_EQUAL( sw::string( "Start" ), sw::string( manager.findString( sw::hashed_string( "ui.start" ) ) ) );
-    SW_EXPECT_NULL( manager.findString( sw::hashed_string( "ui.quit" ) ) );
+    SW_REQUIRE_NOT_NULL( sw::LocalizationSubsystemTestAccess::findString( manager, sw::hashed_string( "ui.start" ) ) );
+    SW_EXPECT_EQUAL( sw::string( "Start" ), sw::string( sw::LocalizationSubsystemTestAccess::findString( manager, sw::hashed_string( "ui.start" ) ) ) );
+    SW_EXPECT_NULL( sw::LocalizationSubsystemTestAccess::findString( manager, sw::hashed_string( "ui.quit" ) ) );
 
     const sw::string xml = R"(<TranslationTable culture="en"><entries><entry key="ui.other" text="Other" /></entries></TranslationTable>)";
     SW_EXPECT_FALSE( manager.loadLanguageFromDetachedText( "en", xml ) );
-    SW_EXPECT_NULL( manager.findString( sw::hashed_string( "ui.other" ) ) );
+    SW_EXPECT_NULL( sw::LocalizationSubsystemTestAccess::findString( manager, sw::hashed_string( "ui.other" ) ) );
 }
 
 /**
@@ -818,7 +827,7 @@ SW_TEST_CASE( LocalizationKeyIndexTest, ManagerRefusesCollidingKeys )
 SW_TEST_CASE( CultureInfoTest, ChildOverridesOnlyWhatItWrites )
 {
     sw::CultureTable                                table;
-    const sw::expected<void>                        loaded = table.loadFromDetachedText( kInheritanceTableXML, "inherit.cultures.xml" );
+    const sw::expected<void>                        loaded = sw::CultureTableTestAccess::loadFromDetachedText( table, kInheritanceTableXML, "inherit.cultures.xml" );
     sw::fixed_string<sw::constant::buffer::kMax512> loadError;
     if ( loaded.has_value() == false )
         formatstring( loadError, "%#", loaded.error() );
@@ -851,7 +860,7 @@ SW_TEST_CASE( CultureInfoTest, RootWithoutPluralRulesIsAnError )
     rootXML.appendFormat( R"(<CultureTable formatVersion="0">%#<CultureInfo _code="xx" _numberingSystem="latn" _decimalSeparator="." _groupSeparator="," _percentPattern="#%" _currencyCode="USD" _currencyPattern="¤#"><_datePatterns _short="yy" _medium="y" _long="yyyy" /><_timePatterns _short="HH:mm" _medium="HH:mm:ss" /></CultureInfo></CultureTable>)",
                           kLatin );
     sw::CultureTable         rootTable;
-    const sw::expected<void> rootLoaded = rootTable.loadFromDetachedText( rootXML.view(), "root.cultures.xml" );
+    const sw::expected<void> rootLoaded = sw::CultureTableTestAccess::loadFromDetachedText( rootTable, rootXML.view(), "root.cultures.xml" );
     SW_REQUIRE_FALSE( rootLoaded.has_value() );
     sw::fixed_string<sw::constant::buffer::kMax512> error;
     formatstring( error, "%#", rootLoaded.error() );
@@ -859,7 +868,7 @@ SW_TEST_CASE( CultureInfoTest, RootWithoutPluralRulesIsAnError )
     SW_EXPECT_EQUAL( size_t( 0 ), LocalizationFormatsTestInternal::countCultures( rootTable ) );
 
     sw::CultureTable childTable;
-    SW_EXPECT_TRUE( childTable.loadFromDetachedText( kInheritanceTableXML, "inherit.cultures.xml" ) ); // xx_yy 는 규칙을 적지 않았다
+    SW_EXPECT_TRUE( sw::CultureTableTestAccess::loadFromDetachedText( childTable, kInheritanceTableXML, "inherit.cultures.xml" ) ); // xx_yy 는 규칙을 적지 않았다
 }
 
 /**
@@ -874,7 +883,7 @@ SW_TEST_CASE( CultureInfoTest, ParentCycleIsAnError )
         sw::StringBuilder<sw::constant::buffer::kMax512> xml;
         xml.appendFormat( "<CultureTable formatVersion=\"0\">%#%#</CultureTable>", kLatin, cultures );
         sw::CultureTable         table;
-        const sw::expected<void> loaded = table.loadFromDetachedText( xml.view(), "cycle.cultures.xml" );
+        const sw::expected<void> loaded = sw::CultureTableTestAccess::loadFromDetachedText( table, xml.view(), "cycle.cultures.xml" );
         SW_EXPECT_FALSE( loaded );
         SW_EXPECT_EQUAL( size_t( 0 ), LocalizationFormatsTestInternal::countCultures( table ) );
     };
@@ -905,7 +914,7 @@ SW_TEST_CASE( CultureInfoTest, BaseChainReadsTheReflectedElements )
   </CultureInfo>
 </CultureTable>)XML";
     sw::CultureTable                                table;
-    const sw::expected<void>                        loaded = table.loadFromDetachedText( kTableXML, "base.cultures.xml" );
+    const sw::expected<void>                        loaded = sw::CultureTableTestAccess::loadFromDetachedText( table, kTableXML, "base.cultures.xml" );
     sw::fixed_string<sw::constant::buffer::kMax512> loadError;
     if ( loaded.has_value() == false )
         formatstring( loadError, "%#", loaded.error() );

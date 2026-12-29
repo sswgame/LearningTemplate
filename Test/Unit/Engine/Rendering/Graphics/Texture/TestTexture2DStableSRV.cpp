@@ -31,7 +31,10 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Asset/Image/DDSTestFormat.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
 #include "Unit/Engine/Rendering/Graphics/Texture/FakeBindlessFactory.h"
+#include "Unit/Engine/Rendering/Graphics/Texture/Texture2DTestAccess.h"
+#include "Unit/Engine/Rendering/Graphics/Texture/TextureCacheTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestTexture2DStableSRV )
 
@@ -153,7 +156,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, DeviceChangeRestoresCPUTexture )
     texture.setCPUBytes( "cpu/restored", 2u, 2u, vector<uint8>( MathUtil::multiplySize( 2u, 2u, kRGBA8BytesPerPixel ), 255u ) );
     SW_REQUIRE_TRUE( texture.initRHI( &device ) );
     SW_EXPECT_FALSE( texture.isRHIValid() ); // 아무도 빌리지 않았다
-    SW_REQUIRE_TRUE( texture.loadFromCPUBytes( &device ) );
+    SW_REQUIRE_TRUE( Texture2DTestAccess::loadFromCPUBytes( texture, &device ) );
     const RHITextureHandle oldHandle = texture.getHandle();
     const uint32           oldSerial = texture.getResidencySerial();
 
@@ -383,7 +386,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, DemotionKeepsSRV )
     SW_EXPECT_EQUAL( texture.getHandle(), device.findTexture( srv ) );
     SW_EXPECT_EQUAL( fullMips, retired._handle ); // 큰 텍스처는 해제 줄로 간다
     SW_EXPECT_EQUAL( 1u, texture.getMipCount() );
-    SW_EXPECT_EQUAL( target, texture.getPendingMipCount() );
+    SW_EXPECT_EQUAL( target, Texture2DTestAccess::getPendingMipCount( texture ) );
     texture.releaseRHI( &device );
 }
 
@@ -414,7 +417,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, FirstLoadReadsTailOnly )
     SW_REQUIRE_TRUE( texture.beginUploadTail( &device, "textures/tail.dds", layout, tailMip, tailBytes, 0, AsyncWait::Block ) == Texture2DUploadStep::Submitted );
     SW_REQUIRE_TRUE( texture.finishUpload( &device, AsyncWait::Block ) == AsyncLoadState::Ready );
     SW_EXPECT_EQUAL( mipCount - tailMip, texture.getMipCount() );
-    SW_EXPECT_EQUAL( tailMip, texture.getPendingMipCount() );
+    SW_EXPECT_EQUAL( tailMip, Texture2DTestAccess::getPendingMipCount( texture ) );
     SW_EXPECT_FALSE( texture.isFullyResident() );
     const RHITextureSRVIndex srv = texture.getSRV();
 
@@ -484,7 +487,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, StandInReservationRunsOutsideTheCacheLock 
     SW_REQUIRE_TRUE( load.isReady() );
     SW_EXPECT_EQUAL( reserved, pTexture->getSRV() );
     load.reset();
-    cache.releasePlaceholderTextures();
+    TextureCacheTestAccess::releasePlaceholderTextures( cache );
     cache.linkDevice( nullptr );
 }
 
@@ -531,7 +534,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, ReleasedTextureDoesNotStreamTopMips )
         (void)cache.updateStreaming( &device, budget, FrameCountLimit::fromCount( 4 ) );
     }
     load.reset();
-    cache.releasePlaceholderTextures();
+    TextureCacheTestAccess::releasePlaceholderTextures( cache );
     cache.linkDevice( nullptr );
 }
 
@@ -591,7 +594,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, StreamInSurvivesRequestsThatGrowTheCache )
     (void)cache.flushPendingLoads( &device );
     listOther.clear();
     load.reset();
-    cache.releasePlaceholderTextures();
+    TextureCacheTestAccess::releasePlaceholderTextures( cache );
     cache.linkDevice( nullptr );
 }
 

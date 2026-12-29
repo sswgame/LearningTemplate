@@ -37,10 +37,22 @@
 #include "Foundation/AsyncFile/IContentFileSource.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Unit/Engine/Animation/TestPlayable.h"
+#include "Unit/Engine/Data/Content/AssetIndexTestAccess.h"
 #include "Unit/Engine/Data/Content/Pack/PackTestUtil.h"
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Game/Framework/Runtime/Base/Flow/ContentPreparationTestAccess.h"
+
+namespace sw
+{
+    /** @struct ModSessionTestAccess @brief `ModSession` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ModSessionTestAccess
+    {
+        static bool         apply( ModSession& self, const ContentPreparationKey& token, const ModSessionRequest& request, const ModSupportSettings& settings ) { return self.apply( token, request, settings ); }
+        static AbsolutePath getInstallFolder() { return ModSession::getInstallFolder(); }
+        static AbsolutePath getInstallFolder( const ProcessRoots& roots ) { return ModSession::getInstallFolder( roots ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestModSession )
 
@@ -135,14 +147,14 @@ SW_TEST_CASE( ModSessionTest, SourceModOverridesAndReleases )
     AssetManager& assets = engine::EngineScopeUtil::getSubsystem<AssetManager>();
     {
         ModSession session( assets );
-        SW_REQUIRE_TRUE( session.apply( ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
+        SW_REQUIRE_TRUE( ModSessionTestAccess::apply( session, ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
         SW_EXPECT_EQUAL( string( "modded" ), Internal::read( Internal::kBasePath ) ); // 패치 팩이 붙인 디스크 도메인의 낱개 파일 위에 선다
         SW_EXPECT_EQUAL( string( "lamp" ), Internal::read( "mods/lantern/data/lamp.txt" ) );
         SW_REQUIRE_EQUAL( size_t{ 1 }, session.getDigest()._listEntry.size() );
         SW_EXPECT_TRUE( session.getDigest()._configHash != 0 );
 
         SW_EXPECT_LOG( "ModSession.AppliedTwice" ); // 구성은 세션 시작 때 한 번 고정한다
-        SW_EXPECT_FALSE( session.apply( ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
+        SW_EXPECT_FALSE( ModSessionTestAccess::apply( session, ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
     }
     SW_EXPECT_FALSE( assets.getPackManager().hasPatchPacks() );
     SW_EXPECT_EQUAL( string( "base" ), Internal::read( Internal::kBasePath ) );
@@ -166,7 +178,7 @@ SW_TEST_CASE( ModSessionTest, OverrideKeepingTheBaseMetaApplies )
     SW_REQUIRE_TRUE( Internal::writeAsset( content.join( "mods/lantern/data/flags.xml" ), "6c1a4d2f3e7b4a8f0d9c2b3e4f5a6b7c", R"(<Flags/>)" ) ); // 색인이 생기는 모드 자기 에셋
 
     ModSession session( engine::EngineScopeUtil::getSubsystem<AssetManager>() );
-    SW_REQUIRE_TRUE( session.apply( ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
+    SW_REQUIRE_TRUE( ModSessionTestAccess::apply( session, ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
     SW_EXPECT_TRUE( StringUtil::contains( Internal::read( Internal::kBasePath ), "modded" ) );
 }
 
@@ -192,7 +204,7 @@ SW_TEST_CASE( ModSessionTest, ModDeclarationTablesLastWhileApplied )
 
     {
         ModSession session( engine::EngineScopeUtil::getSubsystem<AssetManager>() );
-        SW_REQUIRE_TRUE( session.apply( ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
+        SW_REQUIRE_TRUE( ModSessionTestAccess::apply( session, ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
         SW_EXPECT_TRUE( FlagRegistry::isDeclared( "modSessionTest.lit" ) );
         SW_EXPECT_TRUE( TagRegistry::find( "ModSessionTest.Glow" ).has_value() );
     }
@@ -218,7 +230,7 @@ SW_TEST_CASE( ModSessionTest, PackedModMatchesItsSourceHash )
     uint64 sourceHash = 0;
     {
         ModSession session( assets );
-        SW_REQUIRE_TRUE( session.apply( ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
+        SW_REQUIRE_TRUE( ModSessionTestAccess::apply( session, ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
         sourceHash = session.getDigest()._configHash;
     }
     SW_REQUIRE_TRUE( ModPackBuilder::buildFromFolder( source, modDir.join( ModPackBuilder::kPackFileName ), Internal::makeSettings(), Internal::makeStorage() ) );
@@ -227,7 +239,7 @@ SW_TEST_CASE( ModSessionTest, PackedModMatchesItsSourceHash )
     ModAllowList allowList;
     {
         ModSession session( assets );
-        SW_REQUIRE_TRUE( session.apply( ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
+        SW_REQUIRE_TRUE( ModSessionTestAccess::apply( session, ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
         SW_EXPECT_EQUAL( sourceHash, session.getDigest()._configHash );
         SW_EXPECT_EQUAL( string( "modded" ), Internal::read( Internal::kBasePath ) );
         allowList._listEntry = session.getDigest()._listEntry; // 운영자가 이 내용을 허락한다
@@ -250,7 +262,7 @@ SW_TEST_CASE( ModSessionTest, PackedModMatchesItsSourceHash )
     serverRequest._pAllowList       = &allowList;
     ModSession server( assets );
     SW_EXPECT_LOG( "ModAllowList.Mismatch" );
-    SW_EXPECT_FALSE( server.apply( ContentPreparationTestAccess::getToken(), serverRequest, Internal::makeSettings() ) );
+    SW_EXPECT_FALSE( ModSessionTestAccess::apply( server, ContentPreparationTestAccess::getToken(), serverRequest, Internal::makeSettings() ) );
     SW_EXPECT_FALSE( assets.getPackManager().hasPatchPacks() );
     SW_EXPECT_EQUAL( string( "base" ), Internal::read( Internal::kBasePath ) );
 }
@@ -272,7 +284,7 @@ SW_TEST_CASE( ModSessionTest, DedicatedServerRequiresAnAllowList )
     AssetManager& assets = engine::EngineScopeUtil::getSubsystem<AssetManager>();
     ModSession    session( assets );
     SW_EXPECT_LOG( "ModSession.NoAllowList" );
-    SW_EXPECT_FALSE( session.apply( ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
+    SW_EXPECT_FALSE( ModSessionTestAccess::apply( session, ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
     SW_EXPECT_FALSE( assets.getPackManager().hasPatchPacks() );
     SW_EXPECT_EQUAL( string( "base" ), Internal::read( Internal::kBasePath ) );
 
@@ -292,7 +304,7 @@ SW_TEST_CASE( ModSessionTest, RejectsUntrustedFolders )
     const auto         tryApply = [&assets, &root]( vector<string> listID )
     {
         ModSession session( assets );
-        const bool bApplied = session.apply( ContentPreparationTestAccess::getToken(), ModSessionTestInternal::makeRequest( root, std::move( listID ) ), ModSessionTestInternal::makeSettings() );
+        const bool bApplied = ModSessionTestAccess::apply( session, ContentPreparationTestAccess::getToken(), ModSessionTestInternal::makeRequest( root, std::move( listID ) ), ModSessionTestInternal::makeSettings() );
         return bApplied || assets.getPackManager().hasPatchPacks(); // 실패한 적용은 아무것도 남기지 않는다
     };
     const AbsolutePath installFolder = Internal::makeRequest( root, {} )._installFolder;
@@ -376,7 +388,7 @@ SW_TEST_CASE( ModSessionTest, RejectsPackWhoseUnpackedSumIsTooLarge )
     AssetManager& assets = engine::EngineScopeUtil::getSubsystem<AssetManager>();
     ModSession    session( assets );
     SW_EXPECT_LOG( "ModSession.PackUnpackedTooLarge" );
-    SW_EXPECT_FALSE( session.apply( ContentPreparationTestAccess::getToken(), request, settings ) );
+    SW_EXPECT_FALSE( ModSessionTestAccess::apply( session, ContentPreparationTestAccess::getToken(), request, settings ) );
     SW_EXPECT_FALSE( assets.getPackManager().hasPatchPacks() );
     SW_EXPECT_EQUAL( string( "base" ), Internal::read( Internal::kBasePath ) );
 }
@@ -409,13 +421,13 @@ SW_TEST_CASE( ModSessionTest, RefusesClipsOfACodecThatTrustsItsBlob )
         const ModSessionRequest checkedRequest = Internal::makeRequest( root, { "rawclips" } );
         SW_REQUIRE_TRUE( writeClipMod( checkedRequest._installFolder, "rawclips", "raw" ) );
         ModSession checkedSession( assets );
-        SW_EXPECT_TRUE( checkedSession.apply( ContentPreparationTestAccess::getToken(), checkedRequest, Internal::makeSettings() ) ); // 대조: 원본 코덱의 클립은 받는다
+        SW_EXPECT_TRUE( ModSessionTestAccess::apply( checkedSession, ContentPreparationTestAccess::getToken(), checkedRequest, Internal::makeSettings() ) ); // 대조: 원본 코덱의 클립은 받는다
     }
     const ModSessionRequest request = Internal::makeRequest( root, { "aclclips" } );
     SW_REQUIRE_TRUE( writeClipMod( request._installFolder, "aclclips", "acl" ) );
     ModSession session( assets );
     SW_EXPECT_LOG( "ModSession.ClipCodecRefused" );
-    SW_EXPECT_FALSE( session.apply( ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
+    SW_EXPECT_FALSE( ModSessionTestAccess::apply( session, ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
     SW_EXPECT_FALSE( assets.getPackManager().hasPatchPacks() );
 }
 
@@ -444,7 +456,7 @@ SW_TEST_CASE( ModSessionTest, LayerModAddsEntriesAndReleases )
     AssetManager& assets = engine::EngineScopeUtil::getSubsystem<AssetManager>();
     {
         ModSession session( assets );
-        SW_REQUIRE_TRUE( session.apply( ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
+        SW_REQUIRE_TRUE( ModSessionTestAccess::apply( session, ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
         vector<string> listExpected = listLayerBase;
         listExpected.push_back( "mods/tide/layer" );
         SW_EXPECT_TRUE( engine::EngineScopeUtil::getSubsystem<AssetComposition>().getLayers() == listExpected );
@@ -461,7 +473,7 @@ SW_TEST_CASE( ModSessionTest, LayerModAddsEntriesAndReleases )
     SW_REQUIRE_TRUE( Internal::writeText( domain.makeDiskPath( "data/welcome.xml" ), "base" ) );
     ModSession sneaky( assets );
     SW_EXPECT_LOG( "ModSession.UndeclaredLayer" );
-    SW_EXPECT_FALSE( sneaky.apply( ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
+    SW_EXPECT_FALSE( ModSessionTestAccess::apply( sneaky, ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
     SW_EXPECT_TRUE( engine::EngineScopeUtil::getSubsystem<AssetComposition>().getLayers() == listLayerBase );
     SW_EXPECT_FALSE( assets.getPackManager().hasPatchPacks() );
 }
@@ -471,7 +483,7 @@ SW_TEST_CASE( ModSessionTest, NoModsChangesNothing )
 {
     AssetManager& assets = engine::EngineScopeUtil::getSubsystem<AssetManager>();
     ModSession    session( assets );
-    SW_EXPECT_TRUE( session.apply( ContentPreparationTestAccess::getToken(), ModSessionTestInternal::makeRequest( test::TestRunner::makeScratchPath( "ModRoot" ), {} ), ModSessionTestInternal::makeSettings() ) );
+    SW_EXPECT_TRUE( ModSessionTestAccess::apply( session, ContentPreparationTestAccess::getToken(), ModSessionTestInternal::makeRequest( test::TestRunner::makeScratchPath( "ModRoot" ), {} ), ModSessionTestInternal::makeSettings() ) );
     SW_EXPECT_EQUAL( uint64{ 0 }, session.getDigest()._configHash );
     SW_EXPECT_FALSE( assets.getPackManager().hasPatchPacks() );
 }
@@ -494,7 +506,7 @@ SW_TEST_CASE( ModSessionTest, ModAssetsResolveByGUIDWhileApplied )
     AssetManager& assets = engine::EngineScopeUtil::getSubsystem<AssetManager>();
     {
         ModSession session( assets );
-        SW_REQUIRE_TRUE( session.apply( ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
+        SW_REQUIRE_TRUE( ModSessionTestAccess::apply( session, ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
         SW_EXPECT_EQUAL( string( "mods/lantern/data/lamp.xml" ), AssetIndex::resolve( guid ).value_or( string{} ) );
     }
     SW_EXPECT_FALSE( AssetIndex::resolve( guid ).has_value() );
@@ -519,11 +531,11 @@ SW_TEST_CASE( ModSessionTest, ModIndexCannotRedirectAKnownGUID )
     AssetManager& assets = engine::EngineScopeUtil::getSubsystem<AssetManager>();
     // 같은 GUID 가 이미 기본 에셋으로 풀리게 둔다 — 프로세스 표에 한 줄을 더해 걸고, 끝에 원래 표로 되돌린다.
     const test::ScopedAssetIndex index;
-    AssetIndex                   withBase = AssetIndex::install( AssetIndex{} );
-    withBase.assign( guid, "data/welcome.xml" );
-    (void)AssetIndex::install( std::move( withBase ) );
+    AssetIndex                   withBase = AssetIndexTestAccess::install( AssetIndex{} );
+    AssetIndexTestAccess::assign( withBase, guid, "data/welcome.xml" );
+    (void)AssetIndexTestAccess::install( std::move( withBase ) );
     ModSession session( assets );
-    SW_EXPECT_FALSE( session.apply( ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
+    SW_EXPECT_FALSE( ModSessionTestAccess::apply( session, ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
 }
 
 /**
@@ -547,7 +559,7 @@ SW_TEST_CASE( ModSessionTest, TwoModsCannotClaimOneGUID )
     AssetManager& assets = engine::EngineScopeUtil::getSubsystem<AssetManager>();
     ModSession    session( assets );
     SW_EXPECT_LOG( "ModSession.GUIDClaimedTwice" );
-    SW_EXPECT_FALSE( session.apply( ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
+    SW_EXPECT_FALSE( ModSessionTestAccess::apply( session, ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
     SW_EXPECT_FALSE( assets.getPackManager().hasPatchPacks() );
     SW_EXPECT_FALSE( AssetIndex::resolve( *AssetGUID::tryParse( "0000000000000000000000000000c1a1" ) ).has_value() );
 }
@@ -567,11 +579,11 @@ SW_TEST_CASE( ModSessionTest, ModMaterialsJoinTheTagIndexWhileApplied )
     SW_REQUIRE_TRUE( Internal::writeSourceMod( request._installFolder, "lantern" ) );
     SW_REQUIRE_TRUE( Internal::writeAsset( source.join( "mods/lantern/materials/glow.material" ), "0000000000000000000000000000c0ff", R"(
 <MaterialDef formatVersion="0" name="Glow" shaderPath="engine/shaders/surface/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
-	<_permutations quality="High" shaderLOD="300" usage="StaticMesh">
-		<_staticSwitches>
-			<item name="Glow" keyword="MATERIAL_GLOW" bEnabled="1" bShaderFeature="1"/>
-		</_staticSwitches>
-	</_permutations>
+ <_permutations quality="High" shaderLOD="300" usage="StaticMesh">
+  <_staticSwitches>
+   <item name="Glow" keyword="MATERIAL_GLOW" bEnabled="1" bShaderFeature="1"/>
+  </_staticSwitches>
+ </_permutations>
 </MaterialDef>
 )" ) );
     const string reference = AssetIndex::makeReferenceText( *AssetGUID::tryParse( "0000000000000000000000000000c0ff" ) );
@@ -579,7 +591,7 @@ SW_TEST_CASE( ModSessionTest, ModMaterialsJoinTheTagIndexWhileApplied )
     AssetManager& assets = engine::EngineScopeUtil::getSubsystem<AssetManager>();
     {
         ModSession session( assets );
-        SW_REQUIRE_TRUE( session.apply( ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
+        SW_REQUIRE_TRUE( ModSessionTestAccess::apply( session, ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
         const expected<MaterialTagIndex> index = MaterialTagIndex::loadMounted( {} ); // 도메인 없이 — 모드 팩 층만
         SW_REQUIRE_TRUE( index.has_value() );
         const vector<string> listGlow = index->findByKeyword( "MATERIAL_GLOW" );
@@ -622,9 +634,9 @@ SW_TEST_CASE( ModSessionTest, InstallFolderFollowsSourceTree )
 {
     ProcessRoots roots = ProcessRoots::get();
     roots._bSourceTree = 0;
-    SW_EXPECT_EQUAL( roots._binary.join( "Mods" ).str(), ModSession::getInstallFolder( roots ).str() );
+    SW_EXPECT_EQUAL( roots._binary.join( "Mods" ).str(), ModSessionTestAccess::getInstallFolder( roots ).str() );
     roots._bSourceTree = 1;
-    SW_EXPECT_EQUAL( roots._project.join( "Test/Mods" ).str(), ModSession::getInstallFolder( roots ).str() );
+    SW_EXPECT_EQUAL( roots._project.join( "Test/Mods" ).str(), ModSessionTestAccess::getInstallFolder( roots ).str() );
 }
 
 // 저장소의 시연 모드는 `Test/Mods` 에 있고 맨 위 `Mods/` 는 없다. 시연 모드를 리소스처럼 맨 위로 다시 옮기면(db5d2c4f57) 여기서 멈춘다.
@@ -632,7 +644,7 @@ SW_TEST_CASE( ModSessionTest, InstallFolderHoldsDemoModsInSourceTree )
 {
     const ProcessRoots& roots = ProcessRoots::get();
     SW_REQUIRE_TRUE( roots._bSourceTree );
-    const AbsolutePath installFolder = ModSession::getInstallFolder();
+    const AbsolutePath installFolder = ModSessionTestAccess::getInstallFolder();
     SW_EXPECT_TRUE( FileUtil::isRegularFile( installFolder.join( "demo_lantern" ).join( ModManifest::kFileName ) ) );
     SW_EXPECT_TRUE( FileUtil::isRegularFile( installFolder.join( "velmora_tidecaves" ).join( ModManifest::kFileName ) ) );
     SW_EXPECT_FALSE( FileUtil::isFolder( roots._project.join( "Mods" ) ) );

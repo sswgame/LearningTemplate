@@ -241,14 +241,9 @@ namespace sw::editor
         /** @brief Sync 탭 · `netplay.sync` 가 같이 쓰는 상태 해시 비교입니다. 창을 닫았다 열어도 남습니다. */
         EditorStateHashComparer& getStateHashCompare() const { return *_pStateHashCompare; }
 
-        /** @brief 이 플랫폼의 기본 실행 파일 경로입니다. 에디터 실행 파일 옆이며, Windows 에서는 @p pBaseName 에 `.exe` 를 붙입니다. */
-        static AbsolutePath makeDefaultExecutablePath( const utf8* pBaseName );
-        /**
-         * @brief `App` 창 @p windowIndex 번째(0 부터 — 리슨 호스트가 있으면 호스트가 0)의 창 크기 · 바둑판 칸 인자(`-W=… -H=… -WinTile=… -WinTileColumns=…`)입니다.
-         * @details 창은 왼쪽 위부터 `_windowColumnCount` 개씩 한 줄에 놓고 다음 줄로 내려간다. 셀 사이는 창 틀(제목 줄 · 테두리)만큼 띄우는데, 그 두께는
-         *          자식 창이 제 틀에서 읽는다(`GenericWindow::createMainWindow`). 창 배치를 끈 구성이면 빈 목록이다.
-         */
-        static vector<string> makeWindowArguments( const EditorNetPlayParams& playParams, int32 windowIndex );
+    private:
+        friend struct EditorNetPlaySessionSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief 전용 서버의 명령줄 인자입니다(듣는 포트 · 디버그 채널 포트 · 상태 해시 이력, 재생이면 멈춘 채 시작, 첫 씬). 디버그 채널 토큰은 받지 않는다.
          * @details 명령줄은 같은 기계의 다른 사용자도 읽는다(Linux `/proc/<pid>/cmdline`, 프로세스 목록) — 토큰은 띄운 뒤 표준 입력으로 넘긴다(`makeDebugChannelTokenCommand`).
@@ -256,10 +251,6 @@ namespace sw::editor
         static vector<string> makeDedicatedServerArguments( uint16 listenPort, uint16 debugChannelPort, bool bStartPaused, string_view firstSceneArgument );
         /** @brief 전용 서버의 표준 입력에 보내 디버그 채널 토큰을 넘기는 줄입니다(서버 개발 콘솔의 비밀 값 변수 쓰기 — 콘솔은 값을 기록 · 로그에 남기지 않는다). */
         [[nodiscard]] static SecretText makeDebugChannelTokenCommand( string_view token );
-        /** @brief 비어 있는 UDP 포트 하나를 고릅니다. 포트를 잠깐 열었다 닫으므로 고른 뒤에 다른 프로세스가 가져갈 수 있습니다. 고르지 못하면 0 입니다. */
-        static uint16 findFreeUDPPort();
-        /** @brief 루프백의 비어 있는 TCP 포트 하나를 고릅니다(디버그 채널). 고른 뒤에 다른 프로세스가 가져갈 수 있는 것은 UDP 와 같습니다. 고르지 못하면 0 입니다. */
-        static uint16 findFreeStreamPort();
 
     private:
         struct ChildProcess;

@@ -118,6 +118,30 @@ namespace sw
                 if ( pObject != nullptr )
                     manager.destroyGameObject( pObject );
             }
+
+            /** @brief `NetSimulationGameRegistry` 에 등록할 생성 함수입니다(기본 조정 값 · 키보드 입력). */
+            static unique_ptr<INetSimulationGame> create()
+            {
+                return make_unique<NetSimulationSampleGame>();
+            }
+
+            /** @brief 입력 초점이 있는 월드에서만 입력 맵 액션 `NetSimulationSample.Move` 를 읽습니다(WASD · 화살표를 처음 읽을 때 묶는다). 초점이 없거나 입력 매니저가 없으면 0 입니다. */
+            static float2 readKeyboardMove( const NetSimulationWorld& world )
+            {
+                InputSubsystem* pInput = world.hasInputFocus() ? GameInstanceSubsystem::findSubsystem<InputSubsystem>() : nullptr;
+                if ( pInput == nullptr )
+                    return float2{ 0.0f, 0.0f };
+                // 장치를 직접 묻지 않고 입력 맵 액션으로 읽는다 — 처음 읽을 때 WASD · 화살표를 한 액션에 묶는다(이미 있으면 그대로).
+                InputMap&            inputMap = pInput->getInputMap();
+                const hashed_string& action   = NetSimulationSampleGameInternal::getMoveAction();
+                if ( inputMap.getActionHandle( action ).isValid() == false )
+                {
+                    const hashed_string& layer = NetSimulationSampleGameInternal::getMoveLayer();
+                    inputMap.bindVector2D( action, Key::W, Key::S, Key::A, Key::D, 0.0f, layer );
+                    inputMap.bindVector2D( action, Key::Up, Key::Down, Key::Left, Key::Right, 0.0f, layer );
+                }
+                return inputMap.getVector2D( action );
+            }
         };
 
         /**
@@ -376,7 +400,7 @@ namespace sw
             /** @brief 이번 틱의 이동 입력을 서버로 보냅니다. 입력 초점이 없는 월드도 0 이동을 보낸다(서버가 마지막 입력을 계속 쓰지 않게). */
             void sendMove( NetSimulationWorld& world )
             {
-                const NetSimulationSampleMoveSource pfnSource = _settings._pfnMoveSource != nullptr ? _settings._pfnMoveSource : &NetSimulationSampleGame::readKeyboardMove;
+                const NetSimulationSampleMoveSource pfnSource = _settings._pfnMoveSource != nullptr ? _settings._pfnMoveSource : &NetSimulationSampleGameInternal::readKeyboardMove;
                 const float2                        move      = world.hasInputFocus() ? pfnSource( world ) : float2{ 0.0f, 0.0f };
                 NetSimulationSampleInputBody        body;
                 body._clientTick = _nextInputTick;
@@ -450,7 +474,7 @@ namespace sw
         };
 
         /** @brief 이 확장 모듈이 로드된 동안 본보기 게임을 한 프로세스 재생의 게임 목록에 등록합니다. 실제 게임은 자기 모듈에서 같은 줄로 등록한다. */
-        const NetSimulationGameAutoRegister s_netSimulationSampleAutoRegister{ NetSimulationSampleGame::kName, &NetSimulationSampleGame::create, kSampleFraming };
+        const NetSimulationGameAutoRegister s_netSimulationSampleAutoRegister{ NetSimulationSampleGame::kName, &NetSimulationSampleGameInternal::create, kSampleFraming };
     } // namespace
 
     NetSimulationSampleGame::NetSimulationSampleGame( const NetSimulationSampleSettings& settings )
@@ -463,28 +487,6 @@ namespace sw
         if ( world.isServer() )
             return make_unique<NetSimulationSampleServerSession>( world, _settings );
         return make_unique<NetSimulationSampleClientSession>( world, _settings );
-    }
-
-    unique_ptr<INetSimulationGame> NetSimulationSampleGame::create()
-    {
-        return make_unique<NetSimulationSampleGame>();
-    }
-
-    float2 NetSimulationSampleGame::readKeyboardMove( const NetSimulationWorld& world )
-    {
-        InputSubsystem* pInput = world.hasInputFocus() ? GameInstanceSubsystem::findSubsystem<InputSubsystem>() : nullptr;
-        if ( pInput == nullptr )
-            return float2{ 0.0f, 0.0f };
-        // 장치를 직접 묻지 않고 입력 맵 액션으로 읽는다 — 처음 읽을 때 WASD · 화살표를 한 액션에 묶는다(이미 있으면 그대로).
-        InputMap&            inputMap = pInput->getInputMap();
-        const hashed_string& action   = NetSimulationSampleGameInternal::getMoveAction();
-        if ( inputMap.getActionHandle( action ).isValid() == false )
-        {
-            const hashed_string& layer = NetSimulationSampleGameInternal::getMoveLayer();
-            inputMap.bindVector2D( action, Key::W, Key::S, Key::A, Key::D, 0.0f, layer );
-            inputMap.bindVector2D( action, Key::Up, Key::Down, Key::Left, Key::Right, 0.0f, layer );
-        }
-        return inputMap.getVector2D( action );
     }
 
     GameObject* NetSimulationSampleGame::findAvatar( NetSimulationWorld& world, uint32 netObjectID )

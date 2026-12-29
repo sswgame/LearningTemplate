@@ -112,23 +112,6 @@ namespace sw
         invalidate( TextWidgetInternal::kPaintDirty );
     }
 
-    void TextWidget::setOutline( const float4& color, float32 width )
-    {
-        if ( _outlineColor == color && _outlineWidth == width )
-            return;
-        _outlineColor = color;
-        _outlineWidth = width;
-        invalidate( TextWidgetInternal::kPaintDirty );
-    }
-
-    void TextWidget::setRichText( bool bRichText )
-    {
-        if ( _bRichText == bRichText )
-            return;
-        _bRichText = bRichText;
-        invalidateText();
-    }
-
     void TextWidget::fillOwnStyle( UIStyleState styleStates, UIOwnStyle& outStyle ) const
     {
         Widget::fillOwnStyle( styleStates, outStyle );

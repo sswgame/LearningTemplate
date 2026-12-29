@@ -36,10 +36,9 @@ namespace sw
         /** @brief 서버 루프가 바퀴마다 부릅니다. 간격(`getWatchdogInterval`)이 지났을 때만 생존(`WATCHDOG=1`)을 알립니다. */
         void updateWatchdog( MonotonicNanoseconds now );
 
-        /** @brief 생존을 알리는 간격입니다. 0 이면 감시가 꺼져 있다. */
-        Duration getWatchdogInterval() const { return _watchdogInterval; }
-
     private:
+        friend struct ServiceManagerChannelTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         string               _socketAddress;    ///< `NOTIFY_SOCKET` 그대로. 비면 알리지 않는다
         Duration             _watchdogInterval; ///< 감시 시한(`WATCHDOG_USEC`)을 나눈 간격
         MonotonicNanoseconds _nextWatchdog;     ///< 다음 생존 알림 시각

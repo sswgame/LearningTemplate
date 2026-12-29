@@ -7,6 +7,7 @@
 #include "Game/Framework/Kits/Genre/Casual/KartRacing/Editor/Model/KartItemTableEditModel.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Kits/Genre/Casual/KartRacing/KartItemCatalogTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestKartItemTableEditModel )
 
@@ -127,8 +128,8 @@ SW_TEST_CASE( KartItemTableEditModelTest, RanksAreAddedRangedAndRemoved )
 
     KartItemCatalog reloaded;
     SW_REQUIRE_TRUE( reloaded.loadFromDetachedText( model.getDocument().getText(), "KartItemTableEditModelTest" ) );
-    SW_REQUIRE_TRUE( reloaded.findRankTable( 7, 0 ) != nullptr );
-    SW_EXPECT_EQUAL( 5, reloaded.findRankTable( 7, 0 )->_fromPlace );
+    SW_REQUIRE_TRUE( KartItemCatalogTestAccess::findRankTable( reloaded, 7, 0 ) != nullptr );
+    SW_EXPECT_EQUAL( 5, KartItemCatalogTestAccess::findRankTable( reloaded, 7, 0 )->_fromPlace );
 
     // 끝이 시작보다 앞인 범위는 로더가 거절한다(틀린 후보를 로더가 읽어 보며 내는 오류가 이 테스트가 보려는 판정이다)
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );

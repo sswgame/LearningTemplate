@@ -122,9 +122,6 @@ namespace sw
         /** @brief 이 판의 원정입니다. 판을 열기 전에 부르면 오류로 멈춥니다. */
         const ScavengerExpedition&     getExpedition() const { return requireExpedition(); }
         const vector<ScavengerThreat>& getThreats() const { return _listThreat; }
-        bool                           isHuman( int32 player ) const;
-        /** @brief 서버의 판을 받기만 하는 클라이언트면 true 입니다. */
-        bool isReplica() const;
         /** @brief 이 화면의 첫 사용자가 잡는 승무원입니다. 클라이언트가 자리를 모르면 음수입니다. */
         int32 getLocalCrew() const;
         /** @brief 승무원 @p from 의 곳에서 @p to 의 곳까지 걸음 수입니다(잠긴 문은 지나지 못한다). 길이 없거나 없는 승무원이면 `kNoPath` 입니다. */
@@ -140,7 +137,6 @@ namespace sw
         /** @brief 곳 @p areaID 의 절대 자리입니다(지도 칸 × 간격). 지도에 없는 곳(착륙 전의 우주선)은 원점입니다. */
         AbsolutePosition computeAreaPosition( const hashed_string& areaID ) const;
         // 아래 읽기는 판을 연 뒤에만 부른다(열기 전이면 `requireExpedition` 이 멈춘다). 감시 값(`find…`)은 열기 전에 값이 없다.
-        ScavengerPhase getPhase() const { return requireExpedition().getPhase(); }
         FUNCTION( Watch = "Scavenger.Phase", Tooltip = "ScavengerPhase name of the expedition" )
         optional<ScavengerPhase> findPhase() const { return _expedition.transformWith( *this, &ScavengerGameModeComponent::getPhase ); }
         int32                    getQuota() const { return requireExpedition().getQuota().getQuota(); }
@@ -158,32 +154,22 @@ namespace sw
         int32           getCredits() const { return static_cast<int32>( requireExpedition().getCredits() ); }
         FUNCTION( Watch = "Scavenger.Credits", Tooltip = "Credits of the crew" )
         optional<int32> findCredits() const { return _expedition.transformWith( *this, &ScavengerGameModeComponent::getCredits ); }
-        int32           getGroundScrapCount() const { return static_cast<int32>( requireExpedition().getFacility().getGroundScrap().size() ); }
         FUNCTION( Watch = "Scavenger.GroundScrap", Tooltip = "Scrap left on the moon" )
         optional<int32> findGroundScrapCount() const { return _expedition.transformWith( *this, &ScavengerGameModeComponent::getGroundScrapCount ); }
         FUNCTION( Watch = "Scavenger.Threats", Tooltip = "Threats on the moon" )
         int32 getThreatCount() const { return static_cast<int32>( _listThreat.size() ); }
-        /** @brief 승무원 0 이 우주선 안이면 true 입니다. */
-        bool isPlayerInShip() const;
         FUNCTION( Watch = "Scavenger.PlayerInShip", Tooltip = "1 while crew member 0 is in the ship" )
         optional<bool> findPlayerInShip() const { return _expedition.transformWith( *this, &ScavengerGameModeComponent::isPlayerInShip ); }
-        /** @brief 모든 승무원이 든 것의 수입니다. */
-        int32 countCarried() const;
         FUNCTION( Watch = "Scavenger.Carried", Tooltip = "Scrap in the hands of the crew" )
         optional<int32> findCarried() const { return _expedition.transformWith( *this, &ScavengerGameModeComponent::countCarried ); }
         /** @brief 지금 위성에 내려 흐른 하루의 비율(0 도착, 1 자동 이륙)입니다. */
         float32 computeDayRatio() const;
         /** @brief 원격으로 여닫을 보안 문의 방입니다. 위협이 있는 보안 문의 방이 먼저이고, 아니면 첫 보안 문입니다. 없으면 빈 이름입니다. */
         hashed_string findRemoteDoor() const;
-        int32         getOpenDoorCount() const { return requireExpedition().getFacility().getOpenDoorCount(); }
         FUNCTION( Watch = "Scavenger.OpenDoors", Tooltip = "Security doors that are open" )
         optional<int32> findOpenDoorCount() const { return _expedition.transformWith( *this, &ScavengerGameModeComponent::getOpenDoorCount ); }
-        /** @brief 승무원 0 의 손전등이 켜졌으면 true 입니다. */
-        bool isPlayerLightOn() const;
         FUNCTION( Watch = "Scavenger.LightOn", Tooltip = "1 while crew member 0 has the flashlight on" )
         optional<bool> findPlayerLightOn() const { return _expedition.transformWith( *this, &ScavengerGameModeComponent::isPlayerLightOn ); }
-        /** @brief 동료의 경고를 기억하는 산 승무원 수입니다. */
-        int32 countWarned() const;
         FUNCTION( Watch = "Scavenger.Warned", Tooltip = "Living crew who remember a warning about a threat" )
         optional<int32> findWarned() const { return _expedition.transformWith( *this, &ScavengerGameModeComponent::countWarned ); }
         FUNCTION( Watch = "Scavenger.PlayerWarningSteps", Tooltip = "Areas between crew member 0 and the warned threat; no value without a warning" )
@@ -210,14 +196,11 @@ namespace sw
         FUNCTION( Watch = "Scavenger.Weather", Tooltip = "Weather id of the current moon; empty before the first landing" )
         hashed_string getWeather() const;
         FUNCTION( Watch = "Scavenger.ScrapPercent", Tooltip = "Scrap value scale of the weather in percent" )
-        int32   getScrapPercent() const { return computeWeatherPercent( ScavengerExpedition::getScrapValueWeatherName() ); }
-        float32 getPlayerHealth() const;
+        int32 getScrapPercent() const { return computeWeatherPercent( ScavengerExpedition::getScrapValueWeatherName() ); }
         FUNCTION( Watch = "Scavenger.PlayerHealth", Tooltip = "Health of crew member 0" )
         optional<float32> findPlayerHealth() const { return _expedition.transformWith( *this, &ScavengerGameModeComponent::getPlayerHealth ); }
-        int32             getAliveCrew() const { return requireExpedition().countAlive(); }
         FUNCTION( Watch = "Scavenger.AliveCrew", Tooltip = "Living crew members" )
         optional<int32> findAliveCrew() const { return _expedition.transformWith( *this, &ScavengerGameModeComponent::getAliveCrew ); }
-        float32         getPlayerSpeedScale() const;
         FUNCTION( Watch = "Scavenger.PlayerSpeedScale", Tooltip = "Walk speed scale of crew member 0 under the carried weight" )
         optional<float32> findPlayerSpeedScale() const { return _expedition.transformWith( *this, &ScavengerGameModeComponent::getPlayerSpeedScale ); }
         FUNCTION( Watch = "Scavenger.Fine", Tooltip = "Credits paid for the dead at the last departure that had a fine" )
@@ -244,6 +227,8 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
 
     private:
+        friend struct ScavengerGameModeComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 씬 데이터가 가리키는 위성 · 가게 · 아이템이 카탈로그에 있는지 봅니다. 없으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validateKeys() const;
         /** @brief 지갑 · 깃발 · 창고를 비우고 월드 상태의 시계 · 날씨로 원정을 새로 엽니다(판을 열 때 · 상태를 읽기 전). 원정이 거절하면 이유를 남기고 false 입니다. */
@@ -277,6 +262,23 @@ namespace sw
         void addThreat( const hashed_string& typeID, const hashed_string& areaID, uint32 spawnID, bool bIndoor );
         /** @brief 이벤트를 위협 · 로그 · 결과로 옮깁니다. */
         void settle();
+        /** @brief 서버의 판을 받기만 하는 클라이언트면 true 입니다. */
+        bool isReplica() const;
+        /** @brief 모든 승무원이 든 것의 수입니다. */
+        int32 countCarried() const;
+        int32 getOpenDoorCount() const { return requireExpedition().getFacility().getOpenDoorCount(); }
+        /** @brief 승무원 0 의 손전등이 켜졌으면 true 입니다. */
+        bool isPlayerLightOn() const;
+        /** @brief 동료의 경고를 기억하는 산 승무원 수입니다. */
+        int32          countWarned() const;
+        float32        getPlayerHealth() const;
+        int32          getAliveCrew() const { return requireExpedition().countAlive(); }
+        float32        getPlayerSpeedScale() const;
+        bool           isHuman( int32 player ) const;
+        ScavengerPhase getPhase() const { return requireExpedition().getPhase(); }
+        int32          getGroundScrapCount() const { return static_cast<int32>( requireExpedition().getFacility().getGroundScrap().size() ); }
+        /** @brief 승무원 0 이 우주선 안이면 true 입니다. */
+        bool isPlayerInShip() const;
 
     private:
         PROPERTY( Category = "Expedition", DisplayName = "Company Moon", Tooltip = "Moon id (catalog) the ship goes to on the deadline day" )

@@ -6,6 +6,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/NetTestUtil.h"
 
+namespace sw
+{
+    /** @struct NetSequenceTestAccess @brief `NetSequence` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct NetSequenceTestAccess
+    {
+        static constexpr bool isLess( uint16 lhs, uint16 rhs ) { return NetSequence::isGreater( rhs, lhs ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestNetConnection )
 
 // 연결 하나의 신뢰성 계층 — 시퀀스 감김, 재전송 · 순서 · 중복 · 옛것 버리기 · RTT, 전달 통지, 순서만 채널의 종류별 흐름, 받은 버퍼 다시 쓰기,
@@ -23,7 +32,7 @@ namespace
 SW_TEST_CASE( NetConnectionTest, SequencesWrap )
 {
     SW_EXPECT_TRUE( NetSequence::isGreater( 1, 65535 ) );
-    SW_EXPECT_TRUE( NetSequence::isLess( 65530, 3 ) );
+    SW_EXPECT_TRUE( NetSequenceTestAccess::isLess( 65530, 3 ) );
     SW_EXPECT_FALSE( NetSequence::isGreater( 100, 200 ) );
     SW_EXPECT_EQUAL( 4, NetSequence::computeDifference( 2, 65534 ) );
     SW_EXPECT_EQUAL( -4, NetSequence::computeDifference( 65534, 2 ) );
@@ -334,8 +343,6 @@ SW_TEST_CASE( NetConnectionTest, ReliableReceiveOverflowIsFlaggedAndDrainingFree
         ++deliveredSeen;
     }
     SW_EXPECT_EQUAL( fitCount, deliveredSeen ); // 넘친 하나는 버렸다
-    receiver.reset();
-    SW_EXPECT_FALSE( receiver.hasReceiveOverflowed() );
 }
 
 /** @brief [NetConnectionTest] 보내는 쪽 신뢰 시한 — 상대의 확인이 없으면 처음 보낸 때부터 재고, 확인되면 풀린다. 디버거에 멈춘 시간은 빼고 잰다. */

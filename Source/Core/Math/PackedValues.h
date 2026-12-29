@@ -279,16 +279,6 @@ namespace sw
 
         TScalar _arrValue[kCount]{};
 
-        /** @brief 실수 @p kCount 개를 성분마다 양자화합니다. */
-        [[nodiscard]] static constexpr NormalizedVector fromFloats( const float32 ( &arrValue )[kCount] ) noexcept
-        {
-            NormalizedVector result{};
-            for ( uint32 index = 0; index < kCount; ++index )
-            {
-                result._arrValue[index] = TScalar::fromFloat( arrValue[index] );
-            }
-            return result;
-        }
         /** @brief 성분마다 실수로 풉니다. */
         constexpr void toFloats( float32 ( &outArrValue )[kCount] ) const noexcept
         {
@@ -336,6 +326,18 @@ namespace sw
         {
             static_assert( kCount == 4, "toFloat4 는 네 개짜리 묶음의 것이다" );
             return float4{ _arrValue[0].toFloat(), _arrValue[1].toFloat(), _arrValue[2].toFloat(), _arrValue[3].toFloat() };
+        }
+
+    private:
+        /** @brief 실수 @p kCount 개를 성분마다 양자화합니다. */
+        [[nodiscard]] static constexpr NormalizedVector fromFloats( const float32 ( &arrValue )[kCount] ) noexcept
+        {
+            NormalizedVector result{};
+            for ( uint32 index = 0; index < kCount; ++index )
+            {
+                result._arrValue[index] = TScalar::fromFloat( arrValue[index] );
+            }
+            return result;
         }
     };
 
@@ -461,16 +463,6 @@ namespace sw
             return result;
         }
 
-        /** @brief 정수 채널(R, G, B 는 0..1023, A 는 0..3)로 만듭니다. 범위를 넘은 정수는 비트를 침범하지 않게 자릅니다. */
-        [[nodiscard]] static constexpr RGB10A2 fromRaw( const uint32 red, const uint32 green, const uint32 blue, const uint32 alpha ) noexcept
-        {
-            const uint32 redBits   = red & kColorMaxRaw;
-            const uint32 greenBits = green & kColorMaxRaw;
-            const uint32 blueBits  = blue & kColorMaxRaw;
-            const uint32 alphaBits = alpha & kAlphaMaxRaw;
-            return fromPacked( redBits | ( greenBits << kGreenShift ) | ( blueBits << kBlueShift ) | ( alphaBits << kAlphaShift ) );
-        }
-
         /** @brief 실수 채널(x = R, y = G, z = B, w = A)을 0..1 로 잘라 가장 가까운 단계로 담습니다. */
         [[nodiscard]] static constexpr RGB10A2 fromFloat4( const float4& rgba ) noexcept
         {
@@ -487,6 +479,20 @@ namespace sw
 
         /** @brief 담긴 `uint32` 입니다. */
         [[nodiscard]] constexpr uint32 getPacked() const noexcept { return _packed; }
+
+    private:
+        friend struct RGB10A2TestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 정수 채널(R, G, B 는 0..1023, A 는 0..3)로 만듭니다. 범위를 넘은 정수는 비트를 침범하지 않게 자릅니다. */
+        [[nodiscard]] static constexpr RGB10A2 fromRaw( const uint32 red, const uint32 green, const uint32 blue, const uint32 alpha ) noexcept
+        {
+            const uint32 redBits   = red & kColorMaxRaw;
+            const uint32 greenBits = green & kColorMaxRaw;
+            const uint32 blueBits  = blue & kColorMaxRaw;
+            const uint32 alphaBits = alpha & kAlphaMaxRaw;
+            return fromPacked( redBits | ( greenBits << kGreenShift ) | ( blueBits << kBlueShift ) | ( alphaBits << kAlphaShift ) );
+        }
+
         /** @brief R 정수(0..1023)입니다. */
         [[nodiscard]] constexpr uint32 getRed() const noexcept { return _packed & kColorMaxRaw; }
         /** @brief G 정수(0..1023)입니다. */
@@ -524,11 +530,6 @@ namespace sw
      */
     struct PackUtil
     {
-        /** @brief @p value 의 @p offset 비트부터 @p count 비트를 꺼냅니다. */
-        [[nodiscard]] static constexpr uint32 extractBits( const uint32 value, const uint32 offset, const uint32 count ) noexcept
-        {
-            return ( value >> offset ) & computeFieldMask( count );
-        }
         /** @brief @p value 의 @p offset 비트부터 @p count 비트를 @p field 로 바꿉니다(넘치는 위쪽 비트는 버립니다). */
         [[nodiscard]] static constexpr uint32 insertBits( const uint32 value, const uint32 field, const uint32 offset, const uint32 count ) noexcept
         {
@@ -587,10 +588,6 @@ namespace sw
         /** @brief `packRGB10A2` 의 역입니다. */
         [[nodiscard]] static constexpr float4 unpackRGB10A2( const uint32 packed ) noexcept { return RGB10A2::fromPacked( packed ).toFloat4(); }
 
-        /** @brief float32 → half 비트(아래 16 비트)입니다. 셰이더 `PackUtil::packHalf` 의 짝입니다. */
-        [[nodiscard]] static constexpr uint32 packHalf( const float32 value ) noexcept { return half::fromFloat( value ).getBits(); }
-        /** @brief half 비트(아래 16 비트) → float32 입니다. 위쪽 16 비트는 무시합니다. */
-        [[nodiscard]] static constexpr float32 unpackHalf( const uint32 bits ) noexcept { return half::fromBits( static_cast<uint16>( bits ) ).toFloat(); }
         /** @brief 두 성분을 half 둘로 묶습니다(x 가 아래 16 비트 — R16G16_FLOAT). */
         [[nodiscard]] static constexpr uint32 packHalf2x16( const float2& value ) noexcept { return packHalf( value._x ) | ( packHalf( value._y ) << 16 ); }
         /** @brief `packHalf2x16` 의 역입니다. */
@@ -621,6 +618,20 @@ namespace sw
                            static_cast<float32>( extractBits( packed, kRGB9E5MantissaBits, kRGB9E5MantissaBits ) ) * scale,
                            static_cast<float32>( extractBits( packed, kRGB9E5MantissaBits * 2u, kRGB9E5MantissaBits ) ) * scale };
         }
+
+    private:
+        friend struct PackUtilTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief @p value 의 @p offset 비트부터 @p count 비트를 꺼냅니다. */
+        [[nodiscard]] static constexpr uint32 extractBits( const uint32 value, const uint32 offset, const uint32 count ) noexcept
+        {
+            return ( value >> offset ) & computeFieldMask( count );
+        }
+
+        /** @brief float32 → half 비트(아래 16 비트)입니다. 셰이더 `PackUtil::packHalf` 의 짝입니다. */
+        [[nodiscard]] static constexpr uint32 packHalf( const float32 value ) noexcept { return half::fromFloat( value ).getBits(); }
+        /** @brief half 비트(아래 16 비트) → float32 입니다. 위쪽 16 비트는 무시합니다. */
+        [[nodiscard]] static constexpr float32 unpackHalf( const uint32 bits ) noexcept { return half::fromBits( static_cast<uint16>( bits ) ).toFloat(); }
 
     private:
         static constexpr uint32  kRGB9E5MantissaBits  = 9u;

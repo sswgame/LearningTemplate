@@ -13,41 +13,44 @@
 
 namespace sw
 {
-    void MeshVertexAnimationBaker::skinVertices( const Mesh& skinMesh, const vector<float4x4>& listPalette, vector<float3>& outListPosition,
-                                                 vector<float3>& outListNormal )
+    namespace
     {
-        const vector<MeshVertex>&     listVertex = skinMesh.getCPUView().getVertices();
-        const vector<MeshSkinVertex>& listSkin   = skinMesh.getSkinVertices();
-        outListPosition.resize( listVertex.size() );
-        outListNormal.resize( listVertex.size() );
-        const uint32 boneCount = static_cast<uint32>( listPalette.size() );
-        for ( size_t vertexIndex = 0; vertexIndex < listVertex.size(); ++vertexIndex )
+        /** @brief 팔레트로 메시 정점을 스키닝합니다(mesh_skin.hlsl 과 같은 식). 위치 · 노멀을 정점 순서로 냅니다. 관절 번호는 팔레트 안이어야 한다(`bake` 가 먼저 본다). */
+        void skinVertices( const Mesh& skinMesh, const vector<float4x4>& listPalette, vector<float3>& outListPosition, vector<float3>& outListNormal )
         {
-            const MeshVertex& vertex   = listVertex[vertexIndex];
-            const float3      position = vertex.getPosition();
-            const float3      normal   = vertex.getNormal();
-            if ( vertexIndex >= listSkin.size() || boneCount == 0 )
+            const vector<MeshVertex>&     listVertex = skinMesh.getCPUView().getVertices();
+            const vector<MeshSkinVertex>& listSkin   = skinMesh.getSkinVertices();
+            outListPosition.resize( listVertex.size() );
+            outListNormal.resize( listVertex.size() );
+            const uint32 boneCount = static_cast<uint32>( listPalette.size() );
+            for ( size_t vertexIndex = 0; vertexIndex < listVertex.size(); ++vertexIndex )
             {
-                outListPosition[vertexIndex] = position;
-                outListNormal[vertexIndex]   = normal;
-                continue;
+                const MeshVertex& vertex   = listVertex[vertexIndex];
+                const float3      position = vertex.getPosition();
+                const float3      normal   = vertex.getNormal();
+                if ( vertexIndex >= listSkin.size() || boneCount == 0 )
+                {
+                    outListPosition[vertexIndex] = position;
+                    outListNormal[vertexIndex]   = normal;
+                    continue;
+                }
+                // mesh_skin.hlsl 과 같은 식 — 본 넷을 가중치로 섞고, 노멀은 이동 없이 옮겨 정규화한다.
+                float3 skinnedPosition{};
+                float3 skinnedNormal{};
+                for ( uint32 influence = 0; influence < 4; ++influence )
+                {
+                    const uint32    bone   = static_cast<uint32>( listSkin[vertexIndex]._arrJoint[influence] );
+                    const float32   weight = listSkin[vertexIndex]._arrWeight[influence];
+                    const float4x4& matrix = listPalette[bone];
+                    skinnedPosition        = skinnedPosition + float3::transform( position, matrix ) * weight;
+                    skinnedNormal          = skinnedNormal + float3::transformVector( normal, matrix ) * weight;
+                }
+                const float32 normalLength   = skinnedNormal.getLength();
+                outListPosition[vertexIndex] = skinnedPosition;
+                outListNormal[vertexIndex]   = normalLength > MathUtil::kEpsilon ? skinnedNormal * ( 1.0f / normalLength ) : normal;
             }
-            // mesh_skin.hlsl 과 같은 식 — 본 넷을 가중치로 섞고, 노멀은 이동 없이 옮겨 정규화한다.
-            float3 skinnedPosition{};
-            float3 skinnedNormal{};
-            for ( uint32 influence = 0; influence < 4; ++influence )
-            {
-                const uint32    bone   = static_cast<uint32>( listSkin[vertexIndex]._arrJoint[influence] );
-                const float32   weight = listSkin[vertexIndex]._arrWeight[influence];
-                const float4x4& matrix = listPalette[bone];
-                skinnedPosition        = skinnedPosition + float3::transform( position, matrix ) * weight;
-                skinnedNormal          = skinnedNormal + float3::transformVector( normal, matrix ) * weight;
-            }
-            const float32 normalLength   = skinnedNormal.getLength();
-            outListPosition[vertexIndex] = skinnedPosition;
-            outListNormal[vertexIndex]   = normalLength > MathUtil::kEpsilon ? skinnedNormal * ( 1.0f / normalLength ) : normal;
         }
-    }
+    } // namespace
 
     bool MeshVertexAnimationBaker::bake( const Mesh& skinMesh, const Skeleton& skeleton, const AnimationClip& clip, float32 framesPerSecond, bool bAnchorRootMotion,
                                          MeshVertexAnimation& outAnimation )

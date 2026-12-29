@@ -80,7 +80,6 @@ namespace sw
         SW_DEFERRED_STATE_RESTORE( _restore );
 
         bool isOpen() const { return _restore.isOpen(); }
-        bool isFreshGame() const { return _restore.isFreshGame(); }
         /** @brief 열린 일지입니다. 열리기 전에는 계약 위반으로 멈춥니다(`isOpen` 으로 먼저 거른다). */
         QuestLog& requireQuestLog()
         {
@@ -98,13 +97,6 @@ namespace sw
         /** @brief 보상 · 실패 동작이 쓸 세계(씬의 플래그, @p pReputation)를 @p log 에 잇습니다. 컴포넌트 밖에서 일지를 든 키트도 이것으로 잇는다. */
         static void bindActionContext( QuestLog& log, const GameObjectManager* pManager, ReputationComponent* pReputation );
 
-        /** @brief 쓰러짐을 받습니다. 이 일지 주인이 조종하는 폰이 마지막으로 친 것이면 쓰러진 대상의 태그마다 `Defeat` 를 셉니다. */
-        void handleOwnerDied( const AbilityOwnerDiedEvent& event );
-        /** @brief 상호작용 완료를 받습니다. 이 일지 주인이 조종하는 폰이 한 것이면 상호작용 이름으로 `Interact` 를 셉니다. */
-        void handleInteractionCompleted( const InteractionCompletedEvent& event );
-        /** @brief 연출 신호를 받습니다. 이 일지 주인이 조종하는 폰이 부른 것(`GimmickCueEvent::_target`)이면 신호 이름으로 `Cue` 를 셉니다. */
-        void handleCue( const GimmickCueEvent& event );
-
     protected:
         /** @brief 씬의 컴포넌트 레지스트리에 오르고 "game" 채널의 쓰러짐 · 상호작용 완료 · 연출 신호를 구독합니다(버스가 없는 프로세스는 구독하지 않는다). */
         void onRegister( GameObjectManager& manager ) override;
@@ -118,6 +110,12 @@ namespace sw
         [[nodiscard]] optional<QuestLog> makeQuestLog() const;
         /** @brief @p pawn 가 이 일지 주인(조종자 오브젝트)이 조종하는 폰이거나, 협동 파티가 진행을 나누는 다른 자리의 폰이면 true 입니다(`CoopGroupComponent::isSharedCredit`). */
         bool isOwnedPawn( GameObjectHandle pawn ) const;
+        /** @brief 쓰러짐을 받습니다. 이 일지 주인이 조종하는 폰이 마지막으로 친 것이면 쓰러진 대상의 태그마다 `Defeat` 를 셉니다. */
+        void handleOwnerDied( const AbilityOwnerDiedEvent& event );
+        /** @brief 상호작용 완료를 받습니다. 이 일지 주인이 조종하는 폰이 한 것이면 상호작용 이름으로 `Interact` 를 셉니다. */
+        void handleInteractionCompleted( const InteractionCompletedEvent& event );
+        /** @brief 연출 신호를 받습니다. 이 일지 주인이 조종하는 폰이 부른 것(`GimmickCueEvent::_target`)이면 신호 이름으로 `Cue` 를 셉니다. */
+        void handleCue( const GimmickCueEvent& event );
 
     private:
         SharedAssetBinding<QuestCatalog> _catalog; ///< 연 카탈로그와 일지가 가리키는 판. 카탈로그 없이 열었으면 비었다

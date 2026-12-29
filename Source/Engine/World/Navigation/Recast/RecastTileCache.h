@@ -43,8 +43,6 @@ namespace sw
 
         /** @brief 격자와 몸 값으로 캐시를 세웁니다. 캐시는 원점 높이 @p minY 만 안다(층이 자기 높이 범위를 든다). 실패하면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool initialize( const NavAgentTypeDef& agentType, const NavTileGrid& grid, float32 minY );
-        /** @brief 층 · 장애물 · 묶음을 모두 놓습니다. */
-        void shutdown();
 
         /**
          * @brief 압축 높이장(영역 칠하기까지 끝난 것)을 층으로 나눠 층 묶음 바이트를 만듭니다. 입력만 읽으므로 워커에서 돌아도 됩니다.
@@ -75,6 +73,8 @@ namespace sw
     private:
         /** @brief `installPack` 의 한 번 끼우기입니다. 실패하면 그 자리에 새 묶음의 일부가 남을 수 있다 — 부른 쪽이 옛 묶음으로 다시 부른다. */
         [[nodiscard]] bool replacePackAt( const NavTileData& pack, dtNavMesh& navMesh );
+        /** @brief 층 · 장애물 · 묶음을 모두 놓습니다. */
+        void shutdown();
 
     private:
         struct Parts;

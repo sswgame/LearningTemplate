@@ -14,6 +14,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Engine/Data/Serialization/Serializer/StateIOTestAccess.h"
 
 #include <limits>
 
@@ -34,7 +35,7 @@ SW_TEST_CASE( StateIOTest, StepTimerRefusesAccumulatorPastOneFrame )
         sw::Archive written;
         written << accumulator;
         sw::Archive reading( written.getData(), written.getSize() );
-        return sw::StateIO::readStepTimer( reading, inoutTimer );
+        return StateIOTestAccess::readStepTimer( reading, inoutTimer );
     };
     sw::FixedStepTimer timer( 0.05f, 0.25f );
     SW_REQUIRE_TRUE( readCrafted( 0.03f, timer ) );
@@ -63,7 +64,7 @@ SW_TEST_CASE( StateIOTest, RateAccumulatorRefusesWholeAmounts )
         sw::Archive written;
         written << fraction;
         sw::Archive reading( written.getData(), written.getSize() );
-        return sw::StateIO::readRateAccumulator( reading, inoutAccumulator );
+        return StateIOTestAccess::readRateAccumulator( reading, inoutAccumulator );
     };
     sw::RateAccumulator accumulator;
     SW_REQUIRE_TRUE( readCrafted( 0.5f, accumulator ) );
@@ -431,7 +432,7 @@ SW_TEST_CASE( StateIOTest, ExpectedSectionRejectsOtherVersionOrTag )
 
     sw::Archive same( written.getData(), written.getSize() );
     sw::Archive body;
-    SW_REQUIRE_TRUE( sw::StateIO::readExpectedSection( same, sw::StateFormatDesc{ "TEST", kArrTwoStep }, body ) );
+    SW_REQUIRE_TRUE( StateIOTestAccess::readExpectedSection( same, sw::StateFormatDesc{ "TEST", kArrTwoStep }, body ) );
     int32 value = 0;
     body >> value;
     SW_EXPECT_EQUAL( 42, value );
@@ -439,9 +440,9 @@ SW_TEST_CASE( StateIOTest, ExpectedSectionRejectsOtherVersionOrTag )
 
     SW_EXPECT_LOG( "FormatUpgrade.NewerThanSupported" );
     sw::Archive readAsOld( written.getData(), written.getSize() );
-    SW_EXPECT_FALSE( sw::StateIO::readExpectedSection( readAsOld, sw::StateFormatDesc{ "TEST", kArrOneStep }, body ) ); // 새 판을 옛 판으로 읽지 않는다
+    SW_EXPECT_FALSE( StateIOTestAccess::readExpectedSection( readAsOld, sw::StateFormatDesc{ "TEST", kArrOneStep }, body ) ); // 새 판을 옛 판으로 읽지 않는다
     sw::Archive otherTag( written.getData(), written.getSize() );
-    SW_EXPECT_FALSE( sw::StateIO::readExpectedSection( otherTag, sw::StateFormatDesc{ "OTHR", kArrTwoStep }, body ) );
+    SW_EXPECT_FALSE( StateIOTestAccess::readExpectedSection( otherTag, sw::StateFormatDesc{ "OTHR", kArrTwoStep }, body ) );
 
     sw::Archive                              any( written.getData(), written.getSize() );
     const sw::optional<sw::StateIO::Section> section = sw::StateIO::readSection( any );
@@ -647,7 +648,7 @@ SW_TEST_CASE( StateIOTest, SectionUpgradesOldVersionThroughTheChain )
     sw::Archive body;
     body << int16{ 21 };
     sw::Archive outer;
-    sw::StateIO::writeSection( outer, sw::StateFormatDesc{ "TUPG" }, body );
+    StateIOTestAccess::writeSection( outer, sw::StateFormatDesc{ "TUPG" }, body );
 
     sw::Archive reading( outer.getData(), outer.getSize() );
     sw::StateIO io( reading );

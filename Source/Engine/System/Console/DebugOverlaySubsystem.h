@@ -47,16 +47,6 @@ namespace sw
 
         /** @brief float32 값을 넣습니다. */
         void setFloat( const hashed_string& key, float32 value );
-        /** @brief float32 값을 읽습니다. */
-        float32 getFloat( const hashed_string& key, float32 defaultValue = 0.0f ) const;
-        /** @brief 문자열 값을 넣습니다. */
-        void setString( const hashed_string& key, string_view value );
-        /** @brief 문자열 값을 읽습니다. */
-        string getString( const hashed_string& key ) const;
-        /** @brief 키 하나를 지웁니다(float · 문자열 모두). */
-        void remove( const hashed_string& key );
-        /** @brief 비웁니다. */
-        void clear();
         /**
          * @brief 그릴 줄을 키 사전순으로 채웁니다. float 은 소수 둘째 자리까지, 빈 문자열 값은 뺍니다.
          * @details 에디터 게임 뷰가 이 줄을 게임 화면 왼쪽 아래에 그립니다. 판정이 여기 있어 ImGui 없이 테스트합니다.
@@ -64,5 +54,11 @@ namespace sw
         void collectRows( vector<DebugOverlayRow>& outListRow ) const;
 
         SW_SUBSYSTEM_SLOT( DebugOverlaySubsystem, Required, GameVisible );
+
+    private:
+        friend struct DebugOverlaySubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 비웁니다. */
+        void clear();
     };
 } // namespace sw

@@ -35,6 +35,18 @@ namespace sw
         static constexpr uint32 kMaxCircuitBytes     = kMaxChunksPerCircuit * kChunkPayloadBytes;
         static constexpr uint32 kMaxCircuitCount     = 4096; ///< 복제 객체 id 범위 `[firstNetObjectID, firstNetObjectID + kMaxCircuitCount * kMaxChunksPerCircuit)`
 
+        /** @brief 씬의 회로 상태를 모아(`GimmickStateSnapshot::collect`) 이번 틱 복제 객체로 냅니다(`encode`). 서버 틱의 `beginTick` 과 `endTick` 사이에 부릅니다. */
+        static void encodeScene( ReplicationServer& server, const GameObjectManager& manager, uint32 firstNetObjectID, NetObjectTypeID typeID );
+        /**
+         * @brief 받은 스냅샷의 회로 상태를 씬에 되돌립니다(`decode` 뒤 `GimmickStateSnapshot::apply`).
+         * @details 읽지 못한 조각(다른 빌드 · 잘림 · 선언 범위 밖 값), 씬에 없는 회로 키, 노드가 맞지 않는 상태는 적용하지 않는다. 클라이언트가 아직 짓지 않은 하위 레벨의 회로일 수 있어 오류로 보지 않는다.
+         * @return 적용한 회로 수입니다.
+         */
+        static uint32 applyToScene( const NetSnapshot& snapshot, GameObjectManager& manager, uint32 firstNetObjectID, NetObjectTypeID typeID );
+
+    private:
+        friend struct GimmickSnapshotCodecTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief 묶음의 회로마다 조각 복제 객체를 이번 틱 복제 객체로 냅니다(`ReplicationServer::setNetObject`, `beginTick` 과 `endTick` 사이). 싣지 못한 회로가 있으면 한 번 오류를 남깁니다.
          * @param firstNetObjectID 이 묶음에 할당한 복제 객체 id 범위의 시작입니다(게임의 다른 복제 객체와 겹치지 않게 정한다).
@@ -47,14 +59,5 @@ namespace sw
          * @return 건너뛴 회로 수입니다.
          */
         static uint32 decode( const NetSnapshot& snapshot, uint32 firstNetObjectID, NetObjectTypeID typeID, GimmickStateSnapshot& outState );
-
-        /** @brief 씬의 회로 상태를 모아(`GimmickStateSnapshot::collect`) 이번 틱 복제 객체로 냅니다(`encode`). 서버 틱의 `beginTick` 과 `endTick` 사이에 부릅니다. */
-        static void encodeScene( ReplicationServer& server, const GameObjectManager& manager, uint32 firstNetObjectID, NetObjectTypeID typeID );
-        /**
-         * @brief 받은 스냅샷의 회로 상태를 씬에 되돌립니다(`decode` 뒤 `GimmickStateSnapshot::apply`).
-         * @details 읽지 못한 조각(다른 빌드 · 잘림 · 선언 범위 밖 값), 씬에 없는 회로 키, 노드가 맞지 않는 상태는 적용하지 않는다. 클라이언트가 아직 짓지 않은 하위 레벨의 회로일 수 있어 오류로 보지 않는다.
-         * @return 적용한 회로 수입니다.
-         */
-        static uint32 applyToScene( const NetSnapshot& snapshot, GameObjectManager& manager, uint32 firstNetObjectID, NetObjectTypeID typeID );
     };
 } // namespace sw

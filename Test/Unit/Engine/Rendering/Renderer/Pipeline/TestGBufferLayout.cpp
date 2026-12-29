@@ -11,6 +11,16 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct GBufferLayoutTestAccess @brief `GBufferLayout` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GBufferLayoutTestAccess
+    {
+        static const utf8*              getShadingModelName( optional<ShadingModelID> id ) { return GBufferLayout::getShadingModelName( std::move( id ) ); }
+        static optional<ShadingModelID> decodeShadingModel( float32 encoded ) { return GBufferLayout::decodeShadingModel( encoded ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestGBufferLayout )
 
 // G버퍼 명세 한 벌 — 셰이더 판 번호 · PSO 포맷 · 값 풀이가 같은 표를 본다.
@@ -87,13 +97,13 @@ SW_TEST_CASE( GBufferLayoutTest, ShadingModelRoundTripsThroughUnorm8 )
         {
             const float32 encoded   = shadermath::ShadingMath::encodeShadingModel( static_cast<uint32>( shadingModelID ), channels );
             const float32 quantized = static_cast<float32>( MathUtil::roundToInt<uint32>( encoded * 255.0f ) ) / 255.0f; // RGBA8 에 적고 읽은 값
-            SW_EXPECT_TRUE( GBufferLayout::decodeShadingModel( quantized ) == shadingModelID );
+            SW_EXPECT_TRUE( GBufferLayoutTestAccess::decodeShadingModel( quantized ) == shadingModelID );
             SW_EXPECT_EQUAL( channels & 0xFu, shadermath::ShadingMath::decodeLightingChannels( quantized ) );
         }
     }
-    SW_EXPECT_TRUE( GBufferLayout::decodeShadingModel( 0.0f ) == ShadingModelID::None );
-    SW_EXPECT_FALSE( GBufferLayout::decodeShadingModel( 1.0f ).has_value() );
-    SW_EXPECT_TRUE( string_view( GBufferLayout::getShadingModelName( nullopt ) ) == "Shading model: (out of table)" );
+    SW_EXPECT_TRUE( GBufferLayoutTestAccess::decodeShadingModel( 0.0f ) == ShadingModelID::None );
+    SW_EXPECT_FALSE( GBufferLayoutTestAccess::decodeShadingModel( 1.0f ).has_value() );
+    SW_EXPECT_TRUE( string_view( GBufferLayoutTestAccess::getShadingModelName( nullopt ) ) == "Shading model: (out of table)" );
 }
 
 /**

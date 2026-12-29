@@ -84,21 +84,9 @@ namespace sw
         refreshTextureInstance();
     }
 
-    void SpriteComponent::setNormalMapName( string_view normalMap )
-    {
-        _normalMapName = string{ normalMap };
-        refreshTextureInstance();
-    }
-
     void SpriteComponent::setClipPath( string_view path )
     {
         _clipPath = path;
-        reloadClip();
-    }
-
-    void SpriteComponent::setSpriteLibraryPath( string_view path )
-    {
-        _spriteLibraryPath = path;
         reloadClip();
     }
 
@@ -109,46 +97,16 @@ namespace sw
         refreshDrawModeMesh();
     }
 
-    void SpriteComponent::setUVRect( const float4& uvRect )
-    {
-        _uvRect = uvRect;
-        refreshSpriteFrame();
-    }
-
     void SpriteComponent::setTint( const SRGBColor& tint )
     {
         _tint = tint;
         refreshSpriteFrame();
     }
 
-    void SpriteComponent::setSortingLayer( const hashed_string& layerName )
-    {
-        _sortingLayer = layerName;
-        refreshSortKey();
-    }
-
     void SpriteComponent::setOrderInLayer( int32 order )
     {
         _orderInLayer = MathUtil::clamp( order, Render2DSettings::kMinOrderInLayer, Render2DSettings::kMaxOrderInLayer );
         refreshSortKey();
-    }
-
-    void SpriteComponent::setDrawMode( SpriteDrawMode mode )
-    {
-        _drawMode = mode;
-        refreshDrawModeMesh();
-    }
-
-    void SpriteComponent::setSize( const float2& size )
-    {
-        _size = float2{ MathUtil::max( size._x, 0.0f ), MathUtil::max( size._y, 0.0f ) };
-        refreshDrawModeMesh();
-    }
-
-    void SpriteComponent::setSliceBorder( const float4& border )
-    {
-        _sliceBorder = border;
-        refreshDrawModeMesh();
     }
 
     const SpriteClipFrame* SpriteComponent::findDisplayedFrame() const

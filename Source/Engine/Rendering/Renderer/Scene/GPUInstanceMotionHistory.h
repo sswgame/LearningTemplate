@@ -44,9 +44,6 @@ namespace sw
     class SW_API GPUInstanceMotionHistory
     {
     public:
-        /** @brief "기록 없음" 행렬인지 반환합니다(아핀 행렬의 `_44` 는 늘 1 이라 0 이 표시가 된다). */
-        static bool isNoHistory( const float4x4& previousWorld ) { return previousWorld._44 == 0.0f; }
-
         /**
          * @brief 칸 순 인스턴스 @p listInstance 의 지난 월드 행렬을 맞추고, 기록을 이번 행렬로 바꿉니다. 실제로 그리는 프레임마다 한 번 부른다(스냅샷이 그대로면 @p listChangedSlot 이 비었다).
          * @param listChangedSlot 지난 `update` 뒤 내용이 바뀐 칸입니다(`GPUSceneSlotBuffer::takeChangedSlots` — 되풀이돼도 된다). 늘어난 칸은 여기 없어도 바뀐 칸으로 본다.
@@ -78,6 +75,8 @@ namespace sw
         void reset();
 
     private:
+        friend struct GPUInstanceMotionHistoryTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief `update` 가 넘긴 계산입니다(워커). */
         void runUpdate();
         /** @brief 칸이 들고 있던 열쇠 · 행렬을 이번에 떠나는 것으로 적습니다(다른 칸이 같은 열쇠를 받으면 이어받는다). */

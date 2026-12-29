@@ -189,16 +189,6 @@ namespace sw
         }
     }
 
-    float32 GridPathfinder::computePathLength( const NavGrid& grid, const vector<int2>& listCell )
-    {
-        float32 length = 0.0f;
-        for ( size_t cellIndex = 1; cellIndex < listCell.size(); ++cellIndex )
-        {
-            length += float3::getDistance( grid.computeCellCenter( listCell[cellIndex - 1] ), grid.computeCellCenter( listCell[cellIndex] ) );
-        }
-        return length;
-    }
-
     GridPathSolver::GridPathSolver( const NavGrid& grid )
         : _pGrid{ &grid }
         , _listPathfinder{}

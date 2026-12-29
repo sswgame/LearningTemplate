@@ -75,13 +75,16 @@ namespace sw
         /** @brief 단계 표 @p tiersJSON 의 단계 이름입니다. 표가 JSON 객체가 아니면 @p pLabel 과 함께 오류를 남기고 비어 있습니다. */
         [[nodiscard]] static optional<vector<string>> readTierNames( string_view tiersJSON, const utf8* pLabel );
 
+        /** @brief @p baseJSON 위에 @p tiersJSON 의 @p tierName 단계를 덮은 글을 @p outJSON 에 씁니다(`tryMakeOverrideJSON` + `PlatformConfigOverride::apply`). */
+        [[nodiscard]] static bool apply( string_view baseJSON, string_view tiersJSON, string_view tierName, const utf8* pLabel, string& outJSON );
+
+    private:
+        friend struct RenderQualityOverrideTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief @p tiersJSON 에서 @p tierName 단계를 찾아 `{ "_render": <단계> }` 글을 @p outOverrideJSON 에 씁니다.
          * @return 표가 JSON 객체가 아니거나, 그런 단계가 없거나(있는 이름을 함께 남긴다), 단계가 객체가 아니면 @p pLabel 과 함께 오류를 남기고 false 입니다.
          */
         [[nodiscard]] static bool tryMakeOverrideJSON( string_view tiersJSON, string_view tierName, const utf8* pLabel, string& outOverrideJSON );
-
-        /** @brief @p baseJSON 위에 @p tiersJSON 의 @p tierName 단계를 덮은 글을 @p outJSON 에 씁니다(`tryMakeOverrideJSON` + `PlatformConfigOverride::apply`). */
-        [[nodiscard]] static bool apply( string_view baseJSON, string_view tiersJSON, string_view tierName, const utf8* pLabel, string& outJSON );
     };
 } // namespace sw

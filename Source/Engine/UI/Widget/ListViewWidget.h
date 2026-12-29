@@ -46,17 +46,13 @@ namespace sw
         void setRowFactory( RowFactoryDelegate factory ) { _rowFactory = std::move( factory ); }
         void setRowBinder( RowBinderDelegate binder ) { _rowBinder = std::move( binder ); }
         /** @brief 항목 수를 바꿉니다. 모든 줄을 다시 연결하며 Layout 입니다. */
-        void   setItemCount( uint32 itemCount );
-        uint32 getItemCount() const { return _itemCount; }
+        void setItemCount( uint32 itemCount );
         /** @brief 목록으로 내보입니다. 줄 위젯은 보이는 만큼만 있으므로 안의 줄은 일반 규칙대로 읽힌다. */
         void describeAccessible( AccessibleInfo& outInfo ) override;
         /** @brief 줄 높이(UI 단위)를 바꿉니다. Layout 입니다. */
-        void    setRowHeight( float32 rowHeight );
-        float32 getRowHeight() const { return _rowHeight; }
+        void setRowHeight( float32 rowHeight );
 
         float32 getScrollOffset() const { return _scrollOffset; }
-        /** @brief 오프셋을 바꿉니다([0, 항목 × 줄 높이 − 보이는 높이]). 바뀌면 Arrange 입니다. */
-        void setScrollOffset( float32 scrollOffset );
         /** @brief 항목 @p itemIndex 가 보이도록 최소한만 옮깁니다. */
         void scrollToItem( uint32 itemIndex );
         /** @brief 줄 위젯 @p row 가 지금 맡은 항목입니다. 이 목록의 줄이 아니거나 맡은 항목이 없으면(접힌 줄) 비어 있습니다. */
@@ -72,10 +68,14 @@ namespace sw
         void   arrangeChildren( const UILayoutContext& context, const float2& size ) override;
 
     private:
+        friend struct ListViewWidgetTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 줄 위젯을 @p rowCount 개까지 만듭니다(레이아웃 중에 만들며, 새 줄은 곧바로 배치됩니다). */
         void ensureRowCount( uint32 rowCount );
         /** @brief 목록의 스크롤 축(항목 수 × 줄 높이, 보이는 높이)입니다. */
         UIScrollRange getScrollRange() const;
+        /** @brief 오프셋을 바꿉니다([0, 항목 × 줄 높이 − 보이는 높이]). 바뀌면 Arrange 입니다. */
+        void setScrollOffset( float32 scrollOffset );
 
     private:
         static constexpr float32 kMinRowHeight = 1.0f; ///< 줄 높이의 하한(UI 단위) — 보이는 줄 수를 나누는 값이라 0 이 될 수 없다

@@ -19,6 +19,9 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Ability/AbilityCatalogTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponentTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Ability/AbilityTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Ability/CombatAttributeTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestAbilitySave )
@@ -34,17 +37,17 @@ namespace
         void activateAbility( const AbilityEventData* pTriggerEvent ) override
         {
             (void)pTriggerEvent;
-            if ( commitOrCancelAbility() == false )
+            if ( AbilityTestAccess::commitOrCancelAbility( *this ) == false )
                 return;
-            (void)applyEffectSpecToOwner( makeOutgoingSpec( hashed_string( "GE_Rush" ) ) );
-            (void)waitDelay( Duration::fromSeconds( 0.5f ), SW_DELEGATE_METHOD( Delegate<void()>, &TimedStrikeAbility::handleDelayFinished, this ) );
+            (void)AbilityTestAccess::applyEffectSpecToOwner( *this, AbilityTestAccess::makeOutgoingSpec( *this, hashed_string( "GE_Rush" ) ) );
+            (void)AbilityTestAccess::waitDelay( *this, Duration::fromSeconds( 0.5f ), SW_DELEGATE_METHOD( Delegate<void()>, &TimedStrikeAbility::handleDelayFinished, this ) );
         }
 
     private:
         void handleDelayFinished()
         {
-            (void)applyEffectSpecToOwner( makeOutgoingSpec( hashed_string( "GE_Strike" ) ) );
-            endAbility();
+            (void)AbilityTestAccess::applyEffectSpecToOwner( *this, AbilityTestAccess::makeOutgoingSpec( *this, hashed_string( "GE_Strike" ) ) );
+            AbilityTestAccess::endAbility( *this );
         }
     };
 
@@ -59,15 +62,15 @@ namespace
                 cancelAbility();
                 return;
             }
-            _rushHandle = applyEffectSpecToOwner( makeOutgoingSpec( hashed_string( "GE_Rush" ) ) );
-            (void)waitDelay( Duration::fromSeconds( pTriggerEvent->_magnitude ), SW_DELEGATE_METHOD( Delegate<void()>, &EventRushAbility::handleDelayFinished, this ) );
+            _rushHandle = AbilityTestAccess::applyEffectSpecToOwner( *this, AbilityTestAccess::makeOutgoingSpec( *this, hashed_string( "GE_Rush" ) ) );
+            (void)AbilityTestAccess::waitDelay( *this, Duration::fromSeconds( pTriggerEvent->_magnitude ), SW_DELEGATE_METHOD( Delegate<void()>, &EventRushAbility::handleDelayFinished, this ) );
         }
 
     private:
         void handleDelayFinished()
         {
             (void)getAbilitySystem()->removeActiveEffect( _rushHandle );
-            endAbility();
+            AbilityTestAccess::endAbility( *this );
         }
 
     private:
@@ -101,7 +104,7 @@ namespace
         {
             AbilitySystemComponent* pAbilities = _manager.createGameObject( hashed_string( pName ) )->addComponent<AbilitySystemComponent>();
             pAbilities->setCatalog( &_catalog );
-            (void)pAbilities->addAttributeSet( test::CombatAttributeTestUtil::makeCombatAttributeSet() );
+            (void)AbilitySystemComponentTestAccess::addAttributeSet( *pAbilities, test::CombatAttributeTestUtil::makeCombatAttributeSet() );
             return pAbilities;
         }
 
@@ -123,7 +126,7 @@ namespace
             }
             if ( grantedTag.isValid() )
                 def._grantedTags.addTag( grantedTag );
-            (void)_catalog.addEffect( def );
+            (void)AbilityCatalogTestAccess::addEffect( _catalog, def );
         }
 
         /** @brief 저장하는 쪽을 써서 받는 쪽에 읽습니다. */
@@ -141,10 +144,10 @@ namespace
         {
             unique_ptr<TAbility> pSourceAbility = make_unique<TAbility>();
             pSourceAbility->setDef( def );
-            outSourceHandle                     = _pSource->giveAbility( std::move( pSourceAbility ), 1, AbilitySpecHandle::kNoInputID );
+            outSourceHandle                     = AbilitySystemComponentTestAccess::giveAbility( *_pSource, std::move( pSourceAbility ), 1, AbilitySpecHandle::kNoInputID );
             unique_ptr<TAbility> pTargetAbility = make_unique<TAbility>();
             pTargetAbility->setDef( def );
-            return _pTarget->giveAbility( std::move( pTargetAbility ), 1, AbilitySpecHandle::kNoInputID );
+            return AbilitySystemComponentTestAccess::giveAbility( *_pTarget, std::move( pTargetAbility ), 1, AbilitySpecHandle::kNoInputID );
         }
 
         static float32 base( const AbilitySystemComponent& abilities, const hashed_string& name ) { return abilities.getAttributeBaseValue( name ).value_or( -9999.0f ); }
@@ -182,7 +185,7 @@ SW_TEST_CASE( AbilitySystemTest, SaveRoundTripKeepsCooldownAndDot )
     SW_REQUIRE_TRUE( fixture._pSource->applyEffectToSelf( hashed_string( "GE_Cooldown" ) ).isValid() );
     SW_REQUIRE_TRUE( fixture._pSource->applyEffectToSelf( hashed_string( "GE_Burn" ) ).isValid() );
     fixture._pSource->getOwnedTagCounts().updateCount( looseTag, 1 );
-    fixture._pSource->advanceTime( GameSeconds{ 3.0f } ); // 화상이 1 · 2 · 3 초에 5 씩
+    AbilitySystemComponentTestAccess::advanceTime( *fixture._pSource, GameSeconds{ 3.0f } ); // 화상이 1 · 2 · 3 초에 5 씩
     SW_REQUIRE_TRUE( AbilitySaveFixture::base( *fixture._pSource, CombatAttributes::health() ) == 85.0f );
 
     SW_REQUIRE_TRUE( fixture.roundTrip() );
@@ -195,9 +198,9 @@ SW_TEST_CASE( AbilitySystemTest, SaveRoundTripKeepsCooldownAndDot )
     cooldownTags.addTag( cooldownTag );
     SW_EXPECT_NEAR( 7.0f, fixture._pTarget->findLongestRemainingTimeWithGrantedTags( cooldownTags ), 1.0e-3f );
 
-    fixture._pTarget->advanceTime( GameSeconds{ 1.0f } );
+    AbilitySystemComponentTestAccess::advanceTime( *fixture._pTarget, GameSeconds{ 1.0f } );
     SW_EXPECT_NEAR( 80.0f, AbilitySaveFixture::base( *fixture._pTarget, CombatAttributes::health() ), 1.0e-3f );
-    fixture._pTarget->advanceTime( GameSeconds{ 7.0f } ); // 화상은 6 초에 끝나고(5 · 6 초에 더), 쿨다운은 10 초에 끝난다
+    AbilitySystemComponentTestAccess::advanceTime( *fixture._pTarget, GameSeconds{ 7.0f } ); // 화상은 6 초에 끝나고(5 · 6 초에 더), 쿨다운은 10 초에 끝난다
     SW_EXPECT_NEAR( 70.0f, AbilitySaveFixture::base( *fixture._pTarget, CombatAttributes::health() ), 1.0e-3f );
     SW_EXPECT_EQUAL( 0, fixture._pTarget->getOwnedTagCounts().getCount( cooldownTag ) );
     SW_EXPECT_EQUAL( 0u, fixture._pTarget->getActiveEffectCount() );
@@ -219,7 +222,7 @@ SW_TEST_CASE( AbilitySystemTest, SaveRoundTripResumesRunningAbilityAtSameStage )
     AbilitySpecHandle       sourceHandle;
     const AbilitySpecHandle targetHandle = fixture.giveBoth<TimedStrikeAbility>( def, sourceHandle );
     SW_REQUIRE_TRUE( fixture._pSource->tryActivateAbility( sourceHandle ) == AbilityActivationResult::Activated );
-    fixture._pSource->advanceTime( GameSeconds{ 0.2f } );
+    AbilitySystemComponentTestAccess::advanceTime( *fixture._pSource, GameSeconds{ 0.2f } );
 
     SW_REQUIRE_TRUE( fixture.roundTrip() );
     SW_EXPECT_TRUE( fixture._pTarget->isAbilityActive( targetHandle ) );
@@ -230,8 +233,8 @@ SW_TEST_CASE( AbilitySystemTest, SaveRoundTripResumesRunningAbilityAtSameStage )
     int32 targetEndStep = -1;
     for ( int32 step = 0; step < 12; ++step )
     {
-        fixture._pSource->advanceTime( GameSeconds{ 0.05f } );
-        fixture._pTarget->advanceTime( GameSeconds{ 0.05f } );
+        AbilitySystemComponentTestAccess::advanceTime( *fixture._pSource, GameSeconds{ 0.05f } );
+        AbilitySystemComponentTestAccess::advanceTime( *fixture._pTarget, GameSeconds{ 0.05f } );
         SW_EXPECT_EQUAL( fixture._pSource->isAbilityActive( sourceHandle ), fixture._pTarget->isAbilityActive( targetHandle ) );
         SW_EXPECT_EQUAL( fixture._pSource->getOwnedTagCounts().getCount( activationTag ), fixture._pTarget->getOwnedTagCounts().getCount( activationTag ) );
         SW_EXPECT_EQUAL( fixture._pSource->getOwnedTagCounts().getCount( effectTag ), fixture._pTarget->getOwnedTagCounts().getCount( effectTag ) );
@@ -262,7 +265,7 @@ SW_TEST_CASE( AbilitySystemTest, SaveRoundTripResumesEventTriggeredAbilityWithIt
     event._magnitude = 0.4f;
     event._target    = fixture._pSource->getOwner().getHandle();
     SW_REQUIRE_TRUE( fixture._pSource->tryActivateAbility( sourceHandle, &event ) == AbilityActivationResult::Activated );
-    fixture._pSource->advanceTime( GameSeconds{ 0.1f } );
+    AbilitySystemComponentTestAccess::advanceTime( *fixture._pSource, GameSeconds{ 0.1f } );
 
     SW_REQUIRE_TRUE( fixture.roundTrip() );
     SW_REQUIRE_TRUE( fixture._pTarget->isAbilityActive( targetHandle ) );
@@ -270,8 +273,8 @@ SW_TEST_CASE( AbilitySystemTest, SaveRoundTripResumesEventTriggeredAbilityWithIt
 
     for ( int32 step = 0; step < 10; ++step )
     {
-        fixture._pSource->advanceTime( GameSeconds{ 0.05f } );
-        fixture._pTarget->advanceTime( GameSeconds{ 0.05f } );
+        AbilitySystemComponentTestAccess::advanceTime( *fixture._pSource, GameSeconds{ 0.05f } );
+        AbilitySystemComponentTestAccess::advanceTime( *fixture._pTarget, GameSeconds{ 0.05f } );
         SW_EXPECT_EQUAL( fixture._pSource->isAbilityActive( sourceHandle ), fixture._pTarget->isAbilityActive( targetHandle ) );
         SW_EXPECT_EQUAL( fixture._pSource->getOwnedTagCounts().getCount( effectTag ), fixture._pTarget->getOwnedTagCounts().getCount( effectTag ) );
     }
@@ -288,7 +291,7 @@ SW_TEST_CASE( AbilitySystemTest, SaveRejectsRunningAbilityThatIsNotGranted )
     fixture.addEffect( "GE_Rush", EffectDurationPolicy::HasDuration, Duration::fromSeconds( 0.5f ), Duration::zero(), hashed_string{}, 0.0f, TagID{} );
     unique_ptr<TimedStrikeAbility> pAbility = make_unique<TimedStrikeAbility>();
     pAbility->setDef( def );
-    const AbilitySpecHandle handle = fixture._pSource->giveAbility( std::move( pAbility ), 1, AbilitySpecHandle::kNoInputID );
+    const AbilitySpecHandle handle = AbilitySystemComponentTestAccess::giveAbility( *fixture._pSource, std::move( pAbility ), 1, AbilitySpecHandle::kNoInputID );
     SW_REQUIRE_TRUE( fixture._pSource->tryActivateAbility( handle ) == AbilityActivationResult::Activated );
     SW_REQUIRE_TRUE( fixture._pSource->setAttributeBaseValue( CombatAttributes::health(), 40.0f ) );
 
@@ -305,7 +308,7 @@ SW_TEST_CASE( AbilitySystemTest, SaveFailsWhenARunningAbilityCannotWriteItsActiv
     def._id = hashed_string( "GA_Unwritable" );
     unique_ptr<FailingActivationAbility> pAbility = make_unique<FailingActivationAbility>();
     pAbility->setDef( def );
-    const AbilitySpecHandle handle = fixture._pSource->giveAbility( std::move( pAbility ), 1, AbilitySpecHandle::kNoInputID );
+    const AbilitySpecHandle handle = AbilitySystemComponentTestAccess::giveAbility( *fixture._pSource, std::move( pAbility ), 1, AbilitySpecHandle::kNoInputID );
     SW_REQUIRE_TRUE( fixture._pSource->tryActivateAbility( handle ) == AbilityActivationResult::Activated );
 
     SW_EXPECT_LOG( "AbilitySystemComponent.ActivationNotCaptured" );
@@ -384,7 +387,7 @@ SW_TEST_CASE( AbilitySystemTest, SaveRejectsEffectTimersOutsideTheDefinition )
     AbilitySaveFixture fixture;
     fixture.addEffect( "GE_Burn", EffectDurationPolicy::HasDuration, Duration::fromSeconds( 6.0f ), Duration::fromSeconds( 1.0f ), CombatAttributes::health(), -5.0f, TagID{} );
     SW_REQUIRE_TRUE( fixture._pSource->applyEffectToSelf( hashed_string( "GE_Burn" ) ).isValid() );
-    fixture._pSource->advanceTime( GameSeconds{ 0.25f } ); // 주기 타이머 0.75
+    AbilitySystemComponentTestAccess::advanceTime( *fixture._pSource, GameSeconds{ 0.25f } ); // 주기 타이머 0.75
     Archive written;
     StateIO::writeObject( *fixture._pSource, written );
 
@@ -392,7 +395,7 @@ SW_TEST_CASE( AbilitySystemTest, SaveRejectsEffectTimersOutsideTheDefinition )
     AbilityCatalog   shortPeriodCatalog;
     AbilityEffectDef def = *fixture._catalog.findEffect( hashed_string( "GE_Burn" ) );
     def._period          = Duration::fromSeconds( 0.1f );
-    (void)shortPeriodCatalog.addEffect( def );
+    (void)AbilityCatalogTestAccess::addEffect( shortPeriodCatalog, def );
     fixture._pTarget->setCatalog( &shortPeriodCatalog );
     Archive reading( written.getData(), written.getSize() );
     SW_EXPECT_LOG( "AbilitySystemComponent.SavedEffectTimerOutOfRange" );
@@ -410,14 +413,14 @@ SW_TEST_CASE( AbilitySystemTest, SaveRejectsStackCountOverTheDefinition )
     AbilityEffectDef def = *fixture._catalog.findEffect( hashed_string( "GE_Poison" ) );
     def._stackingPolicy  = EffectStackingPolicy::AggregateByTarget;
     def._stackLimit      = 3;
-    (void)stackingCatalog.addEffect( def );
+    (void)AbilityCatalogTestAccess::addEffect( stackingCatalog, def );
     fixture._pSource->setCatalog( &stackingCatalog );
     ActiveEffectHandle handle;
     for ( int32 apply = 0; apply < 3; ++apply )
     {
         handle = fixture._pSource->applyEffectToSelf( hashed_string( "GE_Poison" ) );
     }
-    SW_REQUIRE_EQUAL( 3, fixture._pSource->getActiveEffectStackCount( handle ) );
+    SW_REQUIRE_EQUAL( 3, AbilitySystemComponentTestAccess::getActiveEffectStackCount( *fixture._pSource, handle ) );
     Archive written;
     StateIO::writeObject( *fixture._pSource, written );
     fixture._pSource->setCatalog( &fixture._catalog );

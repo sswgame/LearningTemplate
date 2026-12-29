@@ -8,13 +8,31 @@
 #include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/Platform/Input/Map/InputTriggerEvaluator.h"
 #include "Engine/Platform/Input/RawInputEvent.h"
+#include "Engine/System/Config/InputSettings.h"
 #include "Engine/UI/Input/UIActionGlyphSource.h"
 #include "Engine/UI/Input/UIInputConsumption.h"
 #include "Engine/UI/Input/UIInputRouter.h"
 #include "Engine/UI/WidgetTree/UIReply.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Platform/Input/InputSubsystemTestAccess.h"
 #include "Unit/Engine/Platform/Input/InputTestUtil.h"
+
+namespace sw
+{
+    /** @struct UIInputRouterTestAccess @brief `UIInputRouter` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct UIInputRouterTestAccess
+    {
+        static bool tryGetInputMode( const RawInputEvent& rawEvent, const InputSettings& settings, UIInputMode& outMode ) { return UIInputRouter::tryGetInputMode( rawEvent, settings, outMode ); }
+    };
+
+    /** @struct UIInputConsumptionTestAccess @brief `UIInputConsumption` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct UIInputConsumptionTestAccess
+    {
+        static bool isSlotConsumed( const UIInputConsumption& self, const InputKey& slot ) { return self.isSlotConsumed( slot ); }
+        static bool hasConsumedInput( const UIInputConsumption& self ) { return self.hasConsumedInput(); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestUIInputConsumption )
 
@@ -30,8 +48,8 @@ namespace
         UIInputConsumption  _consumption;
         const hashed_string _action{ "Accept" };
 
-        UIConsumptionScene() { SW_EXPECT_TRUE( _input.initialize( sw::test::InputTestUtil::makeSettings() ) ); }
-        ~UIConsumptionScene() { _input.shutdown(); }
+        UIConsumptionScene() { SW_EXPECT_TRUE( InputSubsystemTestAccess::initialize( _input, sw::test::InputTestUtil::makeSettings() ) ); }
+        ~UIConsumptionScene() { InputSubsystemTestAccess::shutdown( _input ); }
 
         void setKey( Key key, bool bDown ) const { _input.getKeyboard()->setKeyDown( key, bDown ); }
         bool isConsumed() const { return _consumption.isActionConsumed( _map, _input, _action ); }
@@ -44,7 +62,7 @@ SW_TEST_CASE( UIInputConsumptionTest, HeldSlotStaysConsumedUntilAfterRelease )
     UIConsumptionScene scene;
     scene._map.bind( scene._action, Key::Enter, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
     scene._consumption.consumeAction( scene._map, scene._input, scene._action ); // 눌리지 않았으니 적을 것이 없다
-    SW_EXPECT_FALSE( scene._consumption.hasConsumedInput() );
+    SW_EXPECT_FALSE( UIInputConsumptionTestAccess::hasConsumedInput( scene._consumption ) );
     SW_EXPECT_FALSE( scene.isConsumed() );
 
     scene.setKey( Key::Enter, true );
@@ -58,7 +76,7 @@ SW_TEST_CASE( UIInputConsumptionTest, HeldSlotStaysConsumedUntilAfterRelease )
     SW_EXPECT_TRUE( scene.isConsumed() );
     scene._consumption.update( scene._input );
     SW_EXPECT_FALSE( scene.isConsumed() );
-    SW_EXPECT_FALSE( scene._consumption.hasConsumedInput() );
+    SW_EXPECT_FALSE( UIInputConsumptionTestAccess::hasConsumedInput( scene._consumption ) );
 }
 
 /** @brief [UIInputConsumptionTest] 같은 액션의 소비되지 않은 다른 키를 함께 누르면 게임에 보인다 */
@@ -70,8 +88,8 @@ SW_TEST_CASE( UIInputConsumptionTest, FreeBindingKeepsTheActionVisible )
     scene.setKey( Key::Enter, true );
     scene._consumption.consumeAction( scene._map, scene._input, scene._action );
     SW_EXPECT_TRUE( scene.isConsumed() );
-    SW_EXPECT_TRUE( scene._consumption.isSlotConsumed( InputKey::fromKey( Key::Enter ) ) );
-    SW_EXPECT_FALSE( scene._consumption.isSlotConsumed( InputKey::fromKey( Key::Space ) ) );
+    SW_EXPECT_TRUE( UIInputConsumptionTestAccess::isSlotConsumed( scene._consumption, InputKey::fromKey( Key::Enter ) ) );
+    SW_EXPECT_FALSE( UIInputConsumptionTestAccess::isSlotConsumed( scene._consumption, InputKey::fromKey( Key::Space ) ) );
 
     scene.setKey( Key::Space, true );
     SW_EXPECT_FALSE( scene.isConsumed() );
@@ -85,8 +103,8 @@ SW_TEST_CASE( UIInputConsumptionTest, ChordConsumesOnlyTheTrigger )
     scene.setKey( Key::LeftShift, true );
     scene.setKey( Key::Tab, true );
     scene._consumption.consumeAction( scene._map, scene._input, scene._action );
-    SW_EXPECT_TRUE( scene._consumption.isSlotConsumed( InputKey::fromKey( Key::Tab ) ) );
-    SW_EXPECT_FALSE( scene._consumption.isSlotConsumed( InputKey::fromKey( Key::LeftShift ) ) );
+    SW_EXPECT_TRUE( UIInputConsumptionTestAccess::isSlotConsumed( scene._consumption, InputKey::fromKey( Key::Tab ) ) );
+    SW_EXPECT_FALSE( UIInputConsumptionTestAccess::isSlotConsumed( scene._consumption, InputKey::fromKey( Key::LeftShift ) ) );
 
     InputMap            gameMap;
     const hashed_string gameAction( "GameTab" );
@@ -108,14 +126,14 @@ SW_TEST_CASE( UIInputConsumptionTest, MouseButtonEventLifetime )
     scene._input.getMouse()->setButtonDown( MouseButton::Left, true );
     scene._consumption.consumeMouseButton( event );
     scene._consumption.update( scene._input );
-    SW_EXPECT_TRUE( scene._consumption.isSlotConsumed( slot ) );
+    SW_EXPECT_TRUE( UIInputConsumptionTestAccess::isSlotConsumed( scene._consumption, slot ) );
 
     event._type = UIPointerEventType::Up;
     scene._input.getMouse()->setButtonDown( MouseButton::Left, false );
     scene._consumption.consumeMouseButton( event );
-    SW_EXPECT_TRUE( scene._consumption.isSlotConsumed( slot ) ); // 뗀 프레임
+    SW_EXPECT_TRUE( UIInputConsumptionTestAccess::isSlotConsumed( scene._consumption, slot ) ); // 뗀 프레임
     scene._consumption.update( scene._input );
-    SW_EXPECT_FALSE( scene._consumption.isSlotConsumed( slot ) );
+    SW_EXPECT_FALSE( UIInputConsumptionTestAccess::isSlotConsumed( scene._consumption, slot ) );
 }
 
 /** @brief [UIInputConsumptionTest] 직접 소비한 슬롯은 clear 로 모두 풀린다. 뗀 프레임에 다시 소비하면 새 누름으로 남는다 */
@@ -125,12 +143,12 @@ SW_TEST_CASE( UIInputConsumptionTest, ConsumeSlotAndClear )
     const InputKey    slot = InputKey::fromKey( Key::Escape );
     scene._consumption.consumeSlot( slot );
     scene._consumption.update( scene._input ); // 눌리지 않았으니 뗀 것으로 적힌다
-    SW_EXPECT_TRUE( scene._consumption.isSlotConsumed( slot ) );
+    SW_EXPECT_TRUE( UIInputConsumptionTestAccess::isSlotConsumed( scene._consumption, slot ) );
     scene._consumption.consumeSlot( slot ); // 다시 소비
     scene._consumption.update( scene._input );
-    SW_EXPECT_TRUE( scene._consumption.isSlotConsumed( slot ) );
+    SW_EXPECT_TRUE( UIInputConsumptionTestAccess::isSlotConsumed( scene._consumption, slot ) );
     scene._consumption.clear();
-    SW_EXPECT_FALSE( scene._consumption.hasConsumedInput() );
+    SW_EXPECT_FALSE( UIInputConsumptionTestAccess::hasConsumedInput( scene._consumption ) );
 }
 
 /** @brief [UIInputConsumptionTest] 기울인 스틱은 소비되고, 놓은 것으로 볼 기울기 아래로 돌아오면 풀린다. 살짝 기울인 스틱은 소비하지 않는다 */
@@ -154,10 +172,10 @@ SW_TEST_CASE( UIInputConsumptionTest, StickReleasesBelowTheThreshold )
     pPad->setAxis( sw::GamepadDevice::Axis::LeftX,0.0f );
     scene._consumption.update( scene._input );
     SW_EXPECT_FALSE( scene.isConsumed() );
-    SW_EXPECT_FALSE( scene._consumption.hasConsumedInput() );
+    SW_EXPECT_FALSE( UIInputConsumptionTestAccess::hasConsumedInput( scene._consumption ) );
 
     scene._consumption.consumeAction( scene._map, scene._input, scene._action ); // 놓은 스틱은 적지 않는다
-    SW_EXPECT_FALSE( scene._consumption.hasConsumedInput() );
+    SW_EXPECT_FALSE( UIInputConsumptionTestAccess::hasConsumedInput( scene._consumption ) );
     pPad->setVirtualSession( false );
 }
 
@@ -166,20 +184,20 @@ SW_TEST_CASE( UIInputRouterTest, RawEventsPointAtAMode )
 {
     const InputSettings settings = sw::test::InputTestUtil::makeSettings();
     UIInputMode         mode     = UIInputMode::Pointer;
-    SW_REQUIRE_TRUE( UIInputRouter::tryGetInputMode( RawInputEvent::makeKeyDown( Key::A ), settings, mode ) );
+    SW_REQUIRE_TRUE( UIInputRouterTestAccess::tryGetInputMode( RawInputEvent::makeKeyDown( Key::A ), settings, mode ) );
     SW_EXPECT_TRUE( mode == UIInputMode::Navigation );
-    SW_REQUIRE_TRUE( UIInputRouter::tryGetInputMode( RawInputEvent::makeMouseMove( 1, 1 ), settings, mode ) );
+    SW_REQUIRE_TRUE( UIInputRouterTestAccess::tryGetInputMode( RawInputEvent::makeMouseMove( 1, 1 ), settings, mode ) );
     SW_EXPECT_TRUE( mode == UIInputMode::Pointer );
-    SW_REQUIRE_TRUE( UIInputRouter::tryGetInputMode( RawInputEvent::makeMouseButtonDown( MouseButton::Left ), settings, mode ) );
+    SW_REQUIRE_TRUE( UIInputRouterTestAccess::tryGetInputMode( RawInputEvent::makeMouseButtonDown( MouseButton::Left ), settings, mode ) );
     SW_EXPECT_TRUE( mode == UIInputMode::Pointer );
-    SW_EXPECT_FALSE( UIInputRouter::tryGetInputMode( RawInputEvent::makeKeyUp( Key::A ), settings, mode ) );
+    SW_EXPECT_FALSE( UIInputRouterTestAccess::tryGetInputMode( RawInputEvent::makeKeyUp( Key::A ), settings, mode ) );
 
     RawInputEvent axis;
     axis._type                            = RawInputEventType::GamepadAxis;
     axis._payload._gamepadData._axisValue = 0.1f;
-    SW_EXPECT_FALSE( UIInputRouter::tryGetInputMode( axis, settings, mode ) );
+    SW_EXPECT_FALSE( UIInputRouterTestAccess::tryGetInputMode( axis, settings, mode ) );
     axis._payload._gamepadData._axisValue = -0.9f;
-    SW_REQUIRE_TRUE( UIInputRouter::tryGetInputMode( axis, settings, mode ) );
+    SW_REQUIRE_TRUE( UIInputRouterTestAccess::tryGetInputMode( axis, settings, mode ) );
     SW_EXPECT_TRUE( mode == UIInputMode::Navigation );
 }
 
@@ -187,7 +205,7 @@ SW_TEST_CASE( UIInputRouterTest, RawEventsPointAtAMode )
 SW_TEST_CASE( UIInputRouterTest, PollFollowsTheLastDeviceAndIgnoresStillCursor )
 {
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     UIInputRouter router;
     SW_REQUIRE_TRUE( router.initialize( input, AssetID{} ) );
     SW_EXPECT_TRUE( router.getInputMode() == UIInputMode::Pointer );
@@ -216,7 +234,7 @@ SW_TEST_CASE( UIInputRouterTest, PollFollowsTheLastDeviceAndIgnoresStillCursor )
     input.endFrame();
 
     router.shutdown();
-    input.shutdown();
+    InputSubsystemTestAccess::shutdown( input );
 }
 
 /**

@@ -21,6 +21,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
+#include "Unit/Engine/Rendering/Graphics/Shader/Compile/RHIShaderRequestTestAccess.h"
 #include "Unit/Engine/Rendering/Graphics/Shader/Compile/ScopedFakeShaderBytecode.h"
 
 SW_TEST_FILE_BEGIN( TestRHIPipelineFront )
@@ -212,7 +213,7 @@ SW_TEST_CASE( RHIPipelineFrontTest, D3D11MessageRingMovesBehindRenderTargets )
 SW_TEST_CASE( RHIPipelineFrontTest, ConsumedMaskComesFromTheReflection )
 {
     ShaderReflectionData empty;
-    SW_EXPECT_EQUAL( 0u, RHIShaderRequest::computeConsumedVertexAttributeMask( empty ) );
+    SW_EXPECT_EQUAL( 0u, RHIShaderRequestTestAccess::computeConsumedVertexAttributeMask( empty ) );
 
     ShaderReflectionData reflection;
     const auto           addInput = [&reflection]( const utf8* pSemantic )
@@ -222,15 +223,15 @@ SW_TEST_CASE( RHIPipelineFrontTest, ConsumedMaskComesFromTheReflection )
         reflection._listVertexInput.push_back( input );
     };
     addInput( "POSITION" );
-    SW_EXPECT_EQUAL( 1u, RHIShaderRequest::computeConsumedVertexAttributeMask( reflection ) );
+    SW_EXPECT_EQUAL( 1u, RHIShaderRequestTestAccess::computeConsumedVertexAttributeMask( reflection ) );
 
     const uint32 positionOnlySlots = ( 1u << constant::render::kMeshPositionSlot ) | ( 1u << constant::render::kInstanceSlotStreamSlot );
     addInput( "SW_INSTANCESLOT" );
-    SW_EXPECT_EQUAL( positionOnlySlots, RHIShaderRequest::toVertexSlotMask( RHIShaderRequest::computeConsumedVertexAttributeMask( reflection ) ) );
+    SW_EXPECT_EQUAL( positionOnlySlots, RHIShaderRequestTestAccess::toVertexSlotMask( RHIShaderRequestTestAccess::computeConsumedVertexAttributeMask( reflection ) ) );
 
     addInput( "NORMAL" );
     SW_EXPECT_EQUAL( positionOnlySlots | ( 1u << constant::render::kMeshAttributeSlot ),
-                     RHIShaderRequest::toVertexSlotMask( RHIShaderRequest::computeConsumedVertexAttributeMask( reflection ) ) );
+                     RHIShaderRequestTestAccess::toVertexSlotMask( RHIShaderRequestTestAccess::computeConsumedVertexAttributeMask( reflection ) ) );
 }
 
 #if defined( SW_PLATFORM_WINDOWS ) // DXIL 리플렉션은 Windows 에만 있다. DX 는 선언한 정점 입력이 모두 남아 셰이더의 입력 구조를 그대로 본다
@@ -280,7 +281,7 @@ SW_TEST_CASE( RHIPipelineFrontTest, DepthShaderVariantsReadOnlyThePositionStream
         SW_REQUIRE_TRUE_MSG( result._bSuccess, result._errorMessage.c_str() );
         const expected<ShaderReflectionData> reflected = ShaderReflectionData::reflect( result._bytecode, desc._targetFormat );
         SW_REQUIRE_TRUE( reflected.has_value() );
-        const uint32 slotMask = RHIShaderRequest::toVertexSlotMask( RHIShaderRequest::computeConsumedVertexAttributeMask( *reflected ) );
+        const uint32 slotMask = RHIShaderRequestTestAccess::toVertexSlotMask( RHIShaderRequestTestAccess::computeConsumedVertexAttributeMask( *reflected ) );
         SW_EXPECT_EQUAL( variant._bReadsAttributes ? positionOnlySlots | ( 1u << constant::render::kMeshAttributeSlot ) : positionOnlySlots, slotMask );
     }
 }

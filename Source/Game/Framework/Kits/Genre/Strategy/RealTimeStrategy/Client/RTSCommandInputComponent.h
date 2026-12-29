@@ -129,8 +129,6 @@ namespace sw
         [[nodiscard]] bool tryGetGroundBox( float2& outCenter, float2& outSize ) const;
         FUNCTION( Watch = "Skirmish.SelectedCount", Tooltip = "Units in the human selection" )
         uint32 getSelectedCount() const { return static_cast<uint32>( _selection.getSelected().size() ); }
-        /** @brief 같은 오브젝트의 디렉터입니다(감시 값). 없으면 nullptr 입니다. 틱 밖에서만 부릅니다. */
-        const SkirmishGameModeComponent* findGameMode() const;
         /** @brief 고른 유닛 가운데 앞 명령이 이동인 수입니다. 같은 오브젝트에 디렉터가 없으면 값이 없다. */
         FUNCTION( Watch = "Skirmish.SelectedMovingCount", Tooltip = "Selected units whose current order is a move" )
         optional<int32> countSelectedMoving() const;
@@ -161,6 +159,8 @@ namespace sw
         void cancelTrainFromPrimary( SkirmishGameModeComponent& director );
         /** @brief 포인터가 가리키는 땅(y = 0) 위치를 반환합니다(`GameModeInput::tryGetCursorPoint`, 기록 · 재생되는 답). 맵 밖이면 false 입니다. */
         [[nodiscard]] bool tryGetGroundPoint( GameObjectManager& manager, const SkirmishGameModeComponent& director, const GameModeInput& inputMap, float3& outPoint ) const;
+        /** @brief 같은 오브젝트의 디렉터입니다(감시 값). 없으면 nullptr 입니다. 틱 밖에서만 부릅니다. */
+        const SkirmishGameModeComponent* findGameMode() const;
 
     private:
         PROPERTY( Category = "Scene", DisplayName = "Camera Rig", Tooltip = "Object with the CameraDirectorComponent the mouse is picked through" )

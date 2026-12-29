@@ -95,7 +95,7 @@ namespace sw
             /** @brief 축을 찾고 값 수가 @p arity 인지 봅니다. 틀리면 오류를 남기고 nullptr 입니다. */
             static const AssetTagAxis* findAxisFor( string_view axisName, AssetTagArity arity )
             {
-                const AssetTagAxis* pAxis = AssetTags::findAxis( axisName );
+                const AssetTagAxis* pAxis = AssetTagsInternal::findAxis( axisName );
                 if ( pAxis == nullptr )
                 {
                     SW_LOG_ERROR_ID( "AssetTags.UnknownAxis", "Asset tag axis '%#' does not exist", axisName );
@@ -108,6 +108,26 @@ namespace sw
                     return nullptr;
                 }
                 return pAxis;
+            }
+
+            /** @brief 이름이 @p axisName 인 축입니다. 없으면 nullptr 입니다. */
+            static const AssetTagAxis* findAxis( string_view axisName )
+            {
+                for ( const AssetTagAxis& axis : AssetTagsInternal::kArrAxis )
+                {
+                    if ( axisName == axis._pName )
+                        return &axis;
+                }
+                return nullptr;
+            }
+
+            /** @brief 축 이름을 표 순서대로 뒤에 붙입니다(오류 문장 · 편집기 목록). */
+            static void collectAxisNames( vector<string>& outListName )
+            {
+                for ( const AssetTagAxis& axis : AssetTagsInternal::kArrAxis )
+                {
+                    outListName.emplace_back( axis._pName );
+                }
             }
         };
     } // namespace
@@ -126,7 +146,7 @@ namespace sw
         if ( tag.has_value() == false )
         {
             vector<string> listAxis;
-            AssetTags::collectAxisNames( listAxis );
+            AssetTagsInternal::collectAxisNames( listAxis );
             SW_LOG_ERROR_ID( "AssetTags.InvalidTag", "'%#' 는 에셋 태그(축.값)가 아니다: %# (축: %#)", trimmed, tag.error(), StringUtil::join( listAxis, ", " ).c_str() );
             return false;
         }
@@ -215,16 +235,6 @@ namespace sw
         return _expr.evaluate( context );
     }
 
-    const AssetTagAxis* AssetTags::findAxis( string_view axisName )
-    {
-        for ( const AssetTagAxis& axis : AssetTagsInternal::kArrAxis )
-        {
-            if ( axisName == axis._pName )
-                return &axis;
-        }
-        return nullptr;
-    }
-
     const AssetTagAxis* AssetTags::findAxisOfTag( string_view tag )
     {
         string_view axisName;
@@ -233,15 +243,7 @@ namespace sw
         const bool  bEmptyPart = axisName.empty() || value.empty();
         if ( bSplit == false || bEmptyPart )
             return nullptr;
-        return findAxis( axisName );
-    }
-
-    void AssetTags::collectAxisNames( vector<string>& outListName )
-    {
-        for ( const AssetTagAxis& axis : AssetTagsInternal::kArrAxis )
-        {
-            outListName.emplace_back( axis._pName );
-        }
+        return AssetTagsInternal::findAxis( axisName );
     }
 
     expected<AssetTagName> AssetTags::resolveTag( string_view tag )
@@ -268,25 +270,6 @@ namespace sw
             stored.removeAxis( axisName );
             if ( tag.empty() == false )
                 stored.add( tag );
-        } );
-        return true;
-    }
-
-    bool AssetTags::setAxisValues( string_view axisName, const vector<string>& listValue )
-    {
-        const AssetTagAxis* pAxis = AssetTagsInternal::findAxisFor( axisName, AssetTagArity::Multi );
-        if ( pAxis == nullptr )
-            return false;
-        vector<string> listTag;
-        if ( AssetTagsInternal::tryMakeTags( *pAxis, listValue, listTag ) == false )
-            return false;
-        mutateStored( [axisName, &listTag]( AssetTagSet& stored )
-        {
-            stored.removeAxis( axisName );
-            for ( const string& tag : listTag )
-            {
-                stored.add( tag );
-            }
         } );
         return true;
     }

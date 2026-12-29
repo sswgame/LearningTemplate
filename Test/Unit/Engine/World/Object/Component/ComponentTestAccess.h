@@ -31,5 +31,8 @@ namespace sw
             return test::ReflectedMethod<const vector<SubTickPrerequisite>*( uint32 )>::call( comp, "findTickPrerequisites", subTickID );
         }
         static bool hasTickJobs( const Component& comp ) { return test::ReflectedMethod<bool()>::call( comp, "hasTickJobs" ); }
+        static bool          addTickPrerequisite( Component& self, uint32 tickID, const SubTickHandle& prerequisiteHandle, TickPrerequisiteType type ) { return self.addTickPrerequisite( tickID, prerequisiteHandle, type ); }
+        static bool          removeTickPrerequisite( Component& self, uint32 tickID, const SubTickHandle& prerequisiteHandle ) { return self.removeTickPrerequisite( tickID, prerequisiteHandle ); }
+        static SubTickHandle getTickHandle( const Component& self ) { return self.getTickHandle(); }
     };
 } // namespace sw

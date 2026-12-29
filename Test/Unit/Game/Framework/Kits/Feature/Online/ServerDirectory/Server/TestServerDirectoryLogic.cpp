@@ -4,6 +4,7 @@
 
 #include "Core/String/fixed_string.h"
 #include "Core/Time/IClock.h"
+#include "Core/Time/TimePointFwd.h"
 
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ServerDirectoryProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Server/ServerDirectoryLogic.h"
@@ -17,6 +18,17 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Runtime/Online/Store/Server/MemoryServiceDatabaseTestAccess.h"
+
+namespace sw
+{
+    /** @struct ServerDirectoryLogicTestAccess @brief `ServerDirectoryLogic` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ServerDirectoryLogicTestAccess
+    {
+        static void setMaintenance( ServerDirectoryLogic& self, const MaintenanceSpan& window, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag ) { self.setMaintenance( window, instigator, memo, now, requestTag ); }
+        static void postAnnouncement( ServerDirectoryLogic& self, const ServiceAnnouncement& announcement, const ServiceOperator& instigator, UnixMilliseconds now, uint64 requestTag ) { self.postAnnouncement( announcement, instigator, now, requestTag ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestServerDirectoryLogic )
 
@@ -201,13 +213,13 @@ namespace
 
         ServerDirectoryServiceResult setMaintenance( const MaintenanceSpan& window )
         {
-            _service.setMaintenance( window, makeGM(), "memo", kNow, 1 );
+            ServerDirectoryLogicTestAccess::setMaintenance( _service, window, makeGM(), "memo", kNow, 1 );
             return finishOne();
         }
 
         ServerDirectoryServiceResult postAnnouncement( const ServiceAnnouncement& announcement )
         {
-            _service.postAnnouncement( announcement, makeGM(), kNow, 1 );
+            ServerDirectoryLogicTestAccess::postAnnouncement( _service, announcement, makeGM(), kNow, 1 );
             return finishOne();
         }
 
@@ -316,7 +328,7 @@ SW_TEST_CASE( ServerDirectoryLogicTest, AllowedAccountPassesMaintenance )
 SW_TEST_CASE( ServerDirectoryLogicTest, InvalidChangesTouchNothing )
 {
     DirectoryServiceFixture fixture;
-    const uint64            hashBefore = fixture._database.computeContentHash();
+    const uint64            hashBefore = MemoryServiceDatabaseTestAccess::computeContentHash( fixture._database );
 
     SW_EXPECT_TRUE( fixture.setMaintenance( makeSpan( "Bad.Scope" ) ).hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_TRUE( fixture.setMaintenance( makeSpan( "game", UnixMilliseconds{ 10 }, UnixMilliseconds{ 10 } ) ).hasError( OnlineError::kInvalidRequest ) );
@@ -332,7 +344,7 @@ SW_TEST_CASE( ServerDirectoryLogicTest, InvalidChangesTouchNothing )
     SW_EXPECT_TRUE( fixture.postAnnouncement( emptyText ).hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_TRUE( fixture.postAnnouncement( makeAnnouncement( 1, UnixMilliseconds{ 10 }, UnixMilliseconds{ 5 } ) ).hasError( OnlineError::kInvalidRequest ) );
 
-    SW_EXPECT_EQUAL( hashBefore, fixture._database.computeContentHash() );
+    SW_EXPECT_EQUAL( hashBefore, MemoryServiceDatabaseTestAccess::computeContentHash( fixture._database ) );
 }
 
 /** @brief [ServerDirectoryLogicTest] 없는 것을 지우면 NotFound 이고, 있는 공지를 지우면 Ok 이며 쓴 변경마다 감사 기록이 남는다 */
@@ -364,9 +376,9 @@ SW_TEST_CASE( ServerDirectoryLogicTest, OperatorGuardRefusesNonOperators )
     const ServiceOperator   stranger{ kStranger, make_shared<const DenyGuard>() };
     const ServiceOperator   withoutGuard{ kStranger, nullptr };
 
-    fixture._service.setMaintenance( makeSpan(), stranger, "memo", now, 1 );
+    ServerDirectoryLogicTestAccess::setMaintenance( fixture._service, makeSpan(), stranger, "memo", now, 1 );
     SW_EXPECT_TRUE( fixture.finishOne().hasError( OnlineError::kForbidden ) );
-    fixture._service.postAnnouncement( makeAnnouncement( 4 ), withoutGuard, now, 2 );
+    ServerDirectoryLogicTestAccess::postAnnouncement( fixture._service, makeAnnouncement( 4 ), withoutGuard, now, 2 );
     SW_EXPECT_TRUE( fixture.finishOne().hasError( OnlineError::kForbidden ) );
 
     IServerDirectoryControl& control = fixture._service;
@@ -428,12 +440,12 @@ SW_TEST_CASE( ServerDirectoryLogicTest, StoreFailuresKeepPreviousState )
     fixture.update( kNow );
     SW_REQUIRE_TRUE( fixture._service.isBlockedByMaintenance( "game", kPlayer, now ) );
 
-    fixture._database.armFault( ServiceStoreFault::RejectCommit );
+    MemoryServiceDatabaseTestAccess::armFault( fixture._database, ServiceStoreFault::RejectCommit );
     SW_EXPECT_TRUE( fixture.setMaintenance( makeSpan( "chat" ) ).hasError( OnlineError::kUnavailable ) );
     fixture.update( kNow );
     SW_EXPECT_FALSE( fixture._service.isBlockedByMaintenance( "chat", kPlayer, now ) );
 
-    fixture._database.armFault( ServiceStoreFault::RejectRead );
+    MemoryServiceDatabaseTestAccess::armFault( fixture._database, ServiceStoreFault::RejectRead );
     fixture._service.notifyChanged();
     fixture.update( kNow );
     SW_EXPECT_TRUE( fixture._service.isBlockedByMaintenance( "game", kPlayer, now ) );
@@ -527,7 +539,7 @@ SW_TEST_CASE( ServerDirectoryLogicTest, LoadNowReadsMaintenanceBeforeTheGamePort
         SW_EXPECT_TRUE( admission.isAccepted( kTester ) );
     }
     DirectoryServiceFixture failing;
-    failing._database.armFault( ServiceStoreFault::RejectRead );
+    MemoryServiceDatabaseTestAccess::armFault( failing._database, ServiceStoreFault::RejectRead );
     SW_EXPECT_FALSE( failing._service.loadNow( kNow, Deadline::after( ClockReference::realTime(), Duration::fromMilliseconds( 10000 ) ) ) );
     SW_EXPECT_FALSE( failing._service.getConnectAdmission().isAccepted( kPlayer ) );
 }
@@ -643,7 +655,7 @@ SW_TEST_CASE( ServerDirectoryLogicTest, ControlInterfaceMapsResults )
     announcement._priority       = 2;
     announcement._bLiteralText   = SW_TRUE;
     control.postAnnouncement( announcement, makeGM(), now, 14 );
-    fixture._database.armFault( ServiceStoreFault::RejectCommit );
+    MemoryServiceDatabaseTestAccess::armFault( fixture._database, ServiceStoreFault::RejectCommit );
     control.clearMaintenance( "game", makeGM(), "memo", now, 15 );
     fixture.poll();
 

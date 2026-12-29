@@ -179,6 +179,53 @@ namespace sw
 
             /** @brief 원천의 발광입니다(칠하지 않으면 0). */
             static uint32 getEmission( const SceneVoxelSource& source ) { return source.hasMesh() ? source._packedEmission : 0u; }
+
+            /** @brief 움직이는 층의 바뀐 원천이 덮던 · 덮는 구간들을 @p inoutListRange 뒤에 덧붙입니다. 구간의 칸 합이 격자보다 많으면 격자 전체 하나로 바꿉니다. */
+            static void appendMovingRanges( const SceneVoxelizeInput& painted, const SceneVoxelizeInput& scene, vector<SceneVoxelGrid::CellRange>& inoutListRange )
+            {
+                if ( scene._grid.isEmpty() )
+                    return;
+                const auto appendRange = [&scene, &inoutListRange]( const SceneVoxelSource& source )
+                {
+                    SceneVoxelGrid::CellRange range{};
+                    if ( source.hasMesh() && scene._grid.tryGetCellRange( source._box, range ) )
+                        inoutListRange.push_back( range );
+                };
+                // 두 목록은 칸 번호 오름차순이다 — 나란히 훑어 같은 칸끼리 견준다.
+                const vector<SceneVoxelMovingSource>& listBefore  = painted._listMovingSource;
+                const vector<SceneVoxelMovingSource>& listAfter   = scene._listMovingSource;
+                size_t                                beforeIndex = 0;
+                size_t                                afterIndex  = 0;
+                while ( beforeIndex < listBefore.size() || afterIndex < listAfter.size() )
+                {
+                    const uint32 beforeSlot = beforeIndex < listBefore.size() ? listBefore[beforeIndex]._slot : constant::invalid_index::kUint32;
+                    const uint32 afterSlot  = afterIndex < listAfter.size() ? listAfter[afterIndex]._slot : constant::invalid_index::kUint32;
+                    const bool   bSameSlot  = beforeSlot == afterSlot;
+                    if ( bSameSlot && listBefore[beforeIndex]._source.hasSameVoxelization( listAfter[afterIndex]._source ) )
+                    {
+                        ++beforeIndex;
+                        ++afterIndex;
+                        continue;
+                    }
+                    if ( beforeSlot <= afterSlot )
+                    {
+                        appendRange( listBefore[beforeIndex]._source );
+                        ++beforeIndex;
+                    }
+                    if ( afterSlot <= beforeSlot )
+                    {
+                        appendRange( listAfter[afterIndex]._source );
+                        ++afterIndex;
+                    }
+                }
+                uint64 cellCount = 0;
+                for ( const SceneVoxelGrid::CellRange& range : inoutListRange )
+                {
+                    cellCount += range.getCellCount();
+                }
+                if ( cellCount > scene._grid.getCellCount() )
+                    SceneVoxelizerInternal::setFullRange( scene._grid, inoutListRange );
+            }
         };
     } // namespace
 
@@ -321,52 +368,6 @@ namespace sw
             SceneVoxelizerInternal::setFullRange( scene._grid, outListRange );
     }
 
-    void SceneVoxelizer::appendMovingRanges( const SceneVoxelizeInput& painted, const SceneVoxelizeInput& scene, vector<SceneVoxelGrid::CellRange>& inoutListRange )
-    {
-        if ( scene._grid.isEmpty() )
-            return;
-        const auto appendRange = [&scene, &inoutListRange]( const SceneVoxelSource& source )
-        {
-            SceneVoxelGrid::CellRange range{};
-            if ( source.hasMesh() && scene._grid.tryGetCellRange( source._box, range ) )
-                inoutListRange.push_back( range );
-        };
-        // 두 목록은 칸 번호 오름차순이다 — 나란히 훑어 같은 칸끼리 견준다.
-        const vector<SceneVoxelMovingSource>& listBefore  = painted._listMovingSource;
-        const vector<SceneVoxelMovingSource>& listAfter   = scene._listMovingSource;
-        size_t                                beforeIndex = 0;
-        size_t                                afterIndex  = 0;
-        while ( beforeIndex < listBefore.size() || afterIndex < listAfter.size() )
-        {
-            const uint32 beforeSlot = beforeIndex < listBefore.size() ? listBefore[beforeIndex]._slot : constant::invalid_index::kUint32;
-            const uint32 afterSlot  = afterIndex < listAfter.size() ? listAfter[afterIndex]._slot : constant::invalid_index::kUint32;
-            const bool   bSameSlot  = beforeSlot == afterSlot;
-            if ( bSameSlot && listBefore[beforeIndex]._source.hasSameVoxelization( listAfter[afterIndex]._source ) )
-            {
-                ++beforeIndex;
-                ++afterIndex;
-                continue;
-            }
-            if ( beforeSlot <= afterSlot )
-            {
-                appendRange( listBefore[beforeIndex]._source );
-                ++beforeIndex;
-            }
-            if ( afterSlot <= beforeSlot )
-            {
-                appendRange( listAfter[afterIndex]._source );
-                ++afterIndex;
-            }
-        }
-        uint64 cellCount = 0;
-        for ( const SceneVoxelGrid::CellRange& range : inoutListRange )
-        {
-            cellCount += range.getCellCount();
-        }
-        if ( cellCount > scene._grid.getCellCount() )
-            SceneVoxelizerInternal::setFullRange( scene._grid, inoutListRange );
-    }
-
     uint32 SceneVoxelizer::computeSliceCount( const SceneVoxelGrid& grid, const SceneVoxelGrid::CellRange& range, const AABB& box, uint32 triangleCount )
     {
         SceneVoxelGrid::CellRange boxRange{};
@@ -435,7 +436,7 @@ namespace sw
                 continue;
             // 움직이는 층 — 정적 층이 바뀐 구간과 움직인 것의 낡은 · 새 구간을 정적 사본으로 되돌리고, 거기 닿는 움직이는 메시만 칠한다.
             if ( target._pPainted != nullptr )
-                appendMovingRanges( *target._pPainted, scene, listRange );
+                SceneVoxelizerInternal::appendMovingRanges( *target._pPainted, scene, listRange );
             for ( const SceneVoxelGrid::CellRange& range : listRange )
             {
                 Internal::appendJobRows( target, range, plan._restoreThreadCount, 1u, 0u, 0u, 0u, plan._listRestoreRow );

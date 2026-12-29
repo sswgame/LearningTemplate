@@ -166,8 +166,6 @@ namespace sw
          * @details 바인딩마다 `findHandle` 을 부르면 그때마다 항목 표를 훑는다(1024 × 4096) — 모든 바인딩을 프레임마다 보는 창이 씁니다.
          */
         void collectHandles( unordered_map<uint32, GameObjectHandle>& outMapHandle ) const;
-        /** @brief 표에 바인딩 @p bindingID 의 칸이 있는지입니다(스폰 바인딩은 표에 두지 않는다). */
-        [[nodiscard]] bool hasSlot( uint32 bindingID ) const;
     };
 
     /**
@@ -237,8 +235,6 @@ namespace sw
          * @param outPath 컴포넌트 이름 뒤의 경로입니다(트랙 글을 가리킨다).
          */
         [[nodiscard]] static bool readProperty( GameObject* pTarget, const SequenceKeyTrack& track, Component*& pOutComponent, string_view& outPath, AnimatedValue& outValue );
-        /** @brief 프로퍼티 트랙 대상의 덮어쓰기를 지웁니다(`AnimatedValue::_bUnset`). */
-        static void clearProperty( GameObject* pTarget, const SequenceKeyTrack& track );
         /**
          * @brief 키 트랙 대상의 지금 값을 채널 순서로 읽습니다(트랜스폼은 로컬 이동, 회전(라디안), 크기이고, 리그 슬롯은 가중치, 프로퍼티는 그 값, 렌즈는 화각 · 초점 · 조리개 · 시프트입니다).
          * @details 에디터의 키 찍기(지금 상태를 키로)와 재생 전 상태 기억(`captureRestoreState`)이 같은 읽기를 쓴다. 값은 float64 다 — 프로퍼티(int32 · int64 · float64)를
@@ -246,13 +242,6 @@ namespace sw
          * @return 대상, 컴포넌트, 숫자 프로퍼티를 찾지 못하거나 @p valueCapacity 가 채널 수보다 작으면 false 입니다.
          */
         [[nodiscard]] static bool readTrackValues( GameObject* pTarget, const SequenceKeyTrack& track, float64* pOutArrValue, uint32 valueCapacity );
-        /** @brief `readTrackValues` 가 읽은 값을 대상에 그대로 씁니다(되돌리기). 채널 수는 트랙 종류입니다. 대상 · 컴포넌트가 없으면 아무것도 하지 않습니다. */
-        static void writeTrackValues( GameObject* pTarget, const SequenceKeyTrack& track, const float64* pArrValue );
-        /**
-         * @brief 리그 슬롯 트랙의 @p frame 가중치입니다(0..1 로 자른다). 키가 없으면 1(슬롯을 정하지 않은 것과 같다)입니다.
-         * @details 언리얼 Control Rig 트랙의 가중치 커브, 유니티 Animation Rigging 의 Rig Weight 키에 해당한다.
-         */
-        static float32 sampleRigSlotWeight( const SequenceKeyTrack& track, float32 frame );
         /**
          * @brief 스폰 항목(`SequenceItemType::Spawn`)을 @p frame 에 맞춥니다 — 구간 시작 `getPrerollFrames` 프레임 앞부터 프리팹을 꺼 둔 채 스폰하고, 구간 동안 켜고, 구간(끝)이 지나거나 되감아
          *        창을 벗어나면 지웁니다. 스폰한 오브젝트는 @p inoutListSpawned 가 기억하고 그 항목의 바인딩이 된다(`SequenceBindingView`). 오브젝트 이름은 바인딩 이름이다.

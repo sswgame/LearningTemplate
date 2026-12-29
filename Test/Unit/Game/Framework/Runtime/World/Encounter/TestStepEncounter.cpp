@@ -9,6 +9,15 @@
 
 #include <limits>
 
+namespace sw
+{
+    /** @struct StepEncounterCounterTestAccess @brief `StepEncounterCounter` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct StepEncounterCounterTestAccess
+    {
+        static bool isPeriodicEncounter( float32 rate, uint32 stepCount ) { return StepEncounterCounter::isPeriodicEncounter( rate, stepCount ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestStepEncounter )
 
 // StepEncounterTest — 걸음 조우 한 벌(`StepEncounterCounter`): 주기 방식의 판정(0 이하 끔 · 1 이상 매 걸음 · 1/rate 내림의 배수), 조우 뒤 유예(난수를 쓰지 않음),
@@ -19,21 +28,21 @@ using namespace sw;
 /** @brief [StepEncounterTest] 주기 판정: 0 이하는 끄고, 1 이상은 매 걸음이며, 그 사이는 1/rate(내림) 걸음마다다 */
 SW_TEST_CASE( StepEncounterTest, PeriodicRuleFollowsRate )
 {
-    SW_EXPECT_FALSE( StepEncounterCounter::isPeriodicEncounter( 0.0f, 4u ) );
-    SW_EXPECT_FALSE( StepEncounterCounter::isPeriodicEncounter( -1.0f, 4u ) );
-    SW_EXPECT_TRUE( StepEncounterCounter::isPeriodicEncounter( 1.0f, 3u ) );
-    SW_EXPECT_TRUE( StepEncounterCounter::isPeriodicEncounter( 2.0f, 7u ) );
+    SW_EXPECT_FALSE( StepEncounterCounterTestAccess::isPeriodicEncounter( 0.0f, 4u ) );
+    SW_EXPECT_FALSE( StepEncounterCounterTestAccess::isPeriodicEncounter( -1.0f, 4u ) );
+    SW_EXPECT_TRUE( StepEncounterCounterTestAccess::isPeriodicEncounter( 1.0f, 3u ) );
+    SW_EXPECT_TRUE( StepEncounterCounterTestAccess::isPeriodicEncounter( 2.0f, 7u ) );
     // 0.3 이면 1/0.3 = 3.33 → 3 걸음마다
-    SW_EXPECT_FALSE( StepEncounterCounter::isPeriodicEncounter( 0.3f, 1u ) );
-    SW_EXPECT_FALSE( StepEncounterCounter::isPeriodicEncounter( 0.3f, 2u ) );
-    SW_EXPECT_TRUE( StepEncounterCounter::isPeriodicEncounter( 0.3f, 3u ) );
-    SW_EXPECT_TRUE( StepEncounterCounter::isPeriodicEncounter( 0.3f, 6u ) );
+    SW_EXPECT_FALSE( StepEncounterCounterTestAccess::isPeriodicEncounter( 0.3f, 1u ) );
+    SW_EXPECT_FALSE( StepEncounterCounterTestAccess::isPeriodicEncounter( 0.3f, 2u ) );
+    SW_EXPECT_TRUE( StepEncounterCounterTestAccess::isPeriodicEncounter( 0.3f, 3u ) );
+    SW_EXPECT_TRUE( StepEncounterCounterTestAccess::isPeriodicEncounter( 0.3f, 6u ) );
     // 0.6 이면 1/0.6 = 1.67 → 주기 1(매 걸음) — 높은 확률이 낮은 빈도가 되지 않는다
-    SW_EXPECT_TRUE( StepEncounterCounter::isPeriodicEncounter( 0.6f, 5u ) );
-    SW_EXPECT_TRUE( StepEncounterCounter::isPeriodicEncounter( 0.1f, 10u ) ); // float 나누기라 주기 10
+    SW_EXPECT_TRUE( StepEncounterCounterTestAccess::isPeriodicEncounter( 0.6f, 5u ) );
+    SW_EXPECT_TRUE( StepEncounterCounterTestAccess::isPeriodicEncounter( 0.1f, 10u ) ); // float 나누기라 주기 10
     // NaN 은 끄고, 1/rate 가 uint32 밖인 아주 작은 rate 는 주기를 uint32 최댓값으로 묶는다(결함: 정수 변환이 정의되지 않은 동작이었다)
-    SW_EXPECT_FALSE( StepEncounterCounter::isPeriodicEncounter( std::numeric_limits<float32>::quiet_NaN(), 4u ) );
-    SW_EXPECT_FALSE( StepEncounterCounter::isPeriodicEncounter( 1.0e-20f, 7u ) );
+    SW_EXPECT_FALSE( StepEncounterCounterTestAccess::isPeriodicEncounter( std::numeric_limits<float32>::quiet_NaN(), 4u ) );
+    SW_EXPECT_FALSE( StepEncounterCounterTestAccess::isPeriodicEncounter( 1.0e-20f, 7u ) );
 }
 
 /** @brief [StepEncounterTest] 주기 방식의 셈: 걸음을 세어 주기 걸음에서 나고, 조우 뒤 유예 걸음 동안은 나지 않는다 */

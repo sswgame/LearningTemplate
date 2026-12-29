@@ -23,7 +23,6 @@ namespace sw
     struct SW_API Color final
     {
         static constexpr uint8   kOpaqueByte     = 255;     ///< 바이트 채널의 최댓값(불투명 알파)
-        static constexpr uint32  kHexTextSize    = 10;      ///< `#RRGGBBAA` 와 끝 NUL
         static constexpr float32 kLuminanceRed   = 0.2126f; ///< 지각 밝기 가중치(Rec. 709)
         static constexpr float32 kLuminanceGreen = 0.7152f;
         static constexpr float32 kLuminanceBlue  = 0.0722f;
@@ -71,16 +70,10 @@ namespace sw
         // ------------------------------------------------------------------------------
         /** @brief `0xRRGGBBAA` 로 패킹합니다. 채널은 0~1 로 자르고 가장 가까운 바이트로 반올림합니다. */
         [[nodiscard]] uint32 toRGBA() const noexcept;
-        /** @brief `0xAARRGGBB` 로 패킹합니다. */
-        [[nodiscard]] uint32 toArgb() const noexcept;
         /** @brief `0xAABBGGRR` 로 패킹합니다(ImGui `IM_COL32` 와 같은 값). */
         [[nodiscard]] uint32 toAbgr() const noexcept;
         /** @brief `float4`(x=R, y=G, z=B, w=A)로 바꿉니다. */
         [[nodiscard]] constexpr float4 toFloat4() const noexcept { return float4{ _r, _g, _b, _a }; }
-        /** @brief `#RRGGBBAA` 글자를 @p outText 에 씁니다(끝의 NUL 까지 10 칸, `fromHex` 로 되돌릴 수 있다). */
-        void toHex( utf8 ( &outText )[kHexTextSize] ) const noexcept;
-        /** @brief HSV (색상 0~1, 채도, 명도)입니다. 무채색(채도 0)이면 색상은 0 입니다. `fromHueSaturationValue` 의 역이고 알파는 담지 않습니다(유니티 `Color.RGBToHSV`). */
-        [[nodiscard]] float3 toHueSaturationValue() const noexcept;
 
         // ------------------------------------------------------------------------------
         // 3) 가공 — 알파 · 보간 · 밝기 · 색 공간
@@ -121,9 +114,6 @@ namespace sw
         /** @brief RGB 를 담은 벡터(텍스처 표본 · 렌더 타깃 값)의 지각 밝기입니다. 가중치는 이 한 곳에만 둔다. */
         [[nodiscard]] static constexpr float32 getLuminance( const float3& rgb ) noexcept { return rgb._x * kLuminanceRed + rgb._y * kLuminanceGreen + rgb._z * kLuminanceBlue; }
 
-        /** @brief 네 채널의 차이가 모두 @p tolerance 보다 작으면 true 입니다(언리얼 `FLinearColor::Equals`). `==` 는 정확히 같아야 한다. */
-        [[nodiscard]] bool isNearlyEqual( const Color& other, float32 tolerance ) const noexcept;
-
         constexpr bool operator==( const Color& other ) const noexcept { return _r == other._r && _g == other._g && _b == other._b && _a == other._a; }
         constexpr bool operator!=( const Color& other ) const noexcept { return ( *this == other ) == false; }
 
@@ -140,6 +130,12 @@ namespace sw
         static const Color kMagenta;
         static const Color kGray;
         static const Color kTransparent; ///< (0, 0, 0, 0)
+
+    private:
+        friend struct ColorTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 네 채널의 차이가 모두 @p tolerance 보다 작으면 true 입니다(언리얼 `FLinearColor::Equals`). `==` 는 정확히 같아야 한다. */
+        [[nodiscard]] bool isNearlyEqual( const Color& other, float32 tolerance ) const noexcept;
 
     private:
         static constexpr float32 kByteToUnit = 1.0f / 255.0f;

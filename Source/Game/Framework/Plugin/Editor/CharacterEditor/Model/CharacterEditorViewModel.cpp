@@ -46,6 +46,43 @@ namespace sw::editor
             {
                 return partIndex < result._listPart.size() ? result._listPart[partIndex]._name : hashed_string{};
             }
+
+            /** @brief 푼 결과를 요약합니다. 관통의 부품 번호가 범위 밖이면 빈 이름으로 둡니다. */
+            static FitCheckSummary fromResult( const FitResult& result )
+            {
+                FitCheckSummary summary;
+                for ( const FitPartResult& part : result._listPart )
+                {
+                    FitPartSummary row;
+                    row._name             = part._name;
+                    row._triangleCount    = part._triangleCount;
+                    row._cutTriangleCount = part._cutTriangleCount;
+                    row._cutRatio         = part._triangleCount > 0 ? static_cast<float32>( part._cutTriangleCount ) / static_cast<float32>( part._triangleCount ) : 0.0f;
+                    for ( const float3& delta : part._listVertexDelta )
+                    {
+                        const float32 distance = delta.getLength();
+                        if ( distance <= 0.0f )
+                            continue;
+                        ++row._movedVertexCount;
+                        row._maxDelta = MathUtil::max( row._maxDelta, distance );
+                    }
+                    summary._listPart.push_back( row );
+                }
+                for ( const FitPenetration& penetration : result._report._listPenetration )
+                {
+                    FitPenetrationSummary row;
+                    row._partA       = CharacterEditorViewModelInternal::findPartName( result, penetration._partA );
+                    row._partB       = CharacterEditorViewModelInternal::findPartName( result, penetration._partB );
+                    row._vertexCount = penetration._vertexCount;
+                    row._maxDepth    = penetration._maxDepth;
+                    row._listPoint   = penetration._listPoint;
+                    summary._listPenetration.push_back( row );
+                    summary._penetrationVertexCount += penetration._vertexCount;
+                    summary._maxPenetrationDepth = MathUtil::max( summary._maxPenetrationDepth, penetration._maxDepth );
+                }
+                summary._listMessage = result._report._listMessage;
+                return summary;
+            }
         };
     } // namespace
 
@@ -734,7 +771,7 @@ namespace sw::editor
 
     void CharacterEditorViewModel::setFitResult( const FitResult& result )
     {
-        _fit     = FitCheckSummary::fromResult( result );
+        _fit     = CharacterEditorViewModelInternal::fromResult( result );
         _bHasFit = SW_TRUE;
     }
 
@@ -764,41 +801,5 @@ namespace sw::editor
     void CharacterEditorViewModel::reportEdit( const expected<void>& result )
     {
         _status = result.has_value() ? string{} : StringUtil::toString( result.error() );
-    }
-
-    FitCheckSummary FitCheckSummary::fromResult( const FitResult& result )
-    {
-        FitCheckSummary summary;
-        for ( const FitPartResult& part : result._listPart )
-        {
-            FitPartSummary row;
-            row._name             = part._name;
-            row._triangleCount    = part._triangleCount;
-            row._cutTriangleCount = part._cutTriangleCount;
-            row._cutRatio         = part._triangleCount > 0 ? static_cast<float32>( part._cutTriangleCount ) / static_cast<float32>( part._triangleCount ) : 0.0f;
-            for ( const float3& delta : part._listVertexDelta )
-            {
-                const float32 distance = delta.getLength();
-                if ( distance <= 0.0f )
-                    continue;
-                ++row._movedVertexCount;
-                row._maxDelta = MathUtil::max( row._maxDelta, distance );
-            }
-            summary._listPart.push_back( row );
-        }
-        for ( const FitPenetration& penetration : result._report._listPenetration )
-        {
-            FitPenetrationSummary row;
-            row._partA       = CharacterEditorViewModelInternal::findPartName( result, penetration._partA );
-            row._partB       = CharacterEditorViewModelInternal::findPartName( result, penetration._partB );
-            row._vertexCount = penetration._vertexCount;
-            row._maxDepth    = penetration._maxDepth;
-            row._listPoint   = penetration._listPoint;
-            summary._listPenetration.push_back( row );
-            summary._penetrationVertexCount += penetration._vertexCount;
-            summary._maxPenetrationDepth = MathUtil::max( summary._maxPenetrationDepth, penetration._maxDepth );
-        }
-        summary._listMessage = result._report._listMessage;
-        return summary;
     }
 } // namespace sw::editor

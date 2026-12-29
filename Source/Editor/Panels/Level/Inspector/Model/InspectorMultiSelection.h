@@ -72,6 +72,9 @@ namespace sw::editor
         /** @brief 프로퍼티 @p prop 의 값이 @p listComponent 사이에서 다르면 true 입니다. 이 객체는 같은 목록 · 프로퍼티에 다시 씁니다. */
         bool updateMixedValues( const PropertyInfo& prop, const vector<Component*>& listComponent, uint32 valuesPerStep );
 
+    private:
+        friend struct InspectorMixedScanTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief @p isDifferent( index ) 는 index 번 값이 0 번과 다르면 true 입니다. 값 @p count 개 가운데 다른 것이 있다고 알고 있으면 true 입니다.
          *        처음 한 바퀴 뒤에는 @p valuesPerStep 개만 봅니다.

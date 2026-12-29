@@ -203,7 +203,6 @@ namespace sw
         bool shouldIgnoreDamage() const { return _state == LifeState::Dead || isInvulnerable() || isDamageImmune(); }
         /** @brief 상태를 가리지 않고 죽입니다. 낙사, 존 밖, 갈고리 희생에 씁니다. 이미 죽었으면 아무 일도 없습니다. */
         void kill( optional<int32> instigatorID = nullopt );
-        void resetDownCount() { _downCount = 0; }
         /** @brief 쌓인 알림을 @p outListEvent 뒤에 붙이고 비웁니다. */
         void pollEvents( vector<HealthEvent>& outListEvent );
         /** @brief 쌓인 알림을 꺼내지 않고 버립니다. 알림을 쓰지 않는 쪽이 받을 목록을 만들어 복사하지 않도록 둔 함수입니다. */
@@ -218,14 +217,10 @@ namespace sw
         float32            getHealthRatio() const;
         float32            getShield() const { return _shield; }
         float32            getDownedHealth() const { return _downedHealth; }
-        int32              getDownCount() const { return _downCount; }
         bool               isReviving() const { return _bReviving == SW_TRUE; }
-        int32              getReviverID() const { return _reviverID; }
-        /** @brief 부활 진행 0..1 입니다. */
-        float32 getReviveProgress() const;
-        bool    isInvulnerable() const { return _invulnerable.isActive(); }
-        float32 getPoise() const { return _poise; }
-        bool    isPoiseBroken() const { return _poiseBreak.isActive(); }
+        bool               isInvulnerable() const { return _invulnerable.isActive(); }
+        float32            getPoise() const { return _poise; }
+        bool               isPoiseBroken() const { return _poiseBreak.isActive(); }
 
         /**
          * @brief 체력, 보호막, 다운, 강인도, 무적, 부활 진행, 상태를 씁니다. 설정은 `initialize` 의 것이고, 알림은 이미 일어난 일이라 싣지 않으며 읽을 때 비웁니다.

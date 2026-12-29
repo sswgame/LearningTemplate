@@ -28,19 +28,11 @@ namespace sw
             unitID._slot = SlotHandle::make( index, generation );
             return unitID;
         }
-        static constexpr RTSUnitID fromPacked( uint64 packed ) noexcept
-        {
-            RTSUnitID unitID;
-            unitID._slot = SlotHandle::fromPacked( packed );
-            return unitID;
-        }
 
         /** @brief 유닛 목록의 슬롯 번호입니다. */
         [[nodiscard]] constexpr uint32 index() const noexcept { return _slot.index(); }
         /** @brief 세대입니다. 0 이면 무효입니다. */
-        [[nodiscard]] constexpr uint32 generation() const noexcept { return _slot.generation(); }
-        /** @brief (generation << 32) | index 입니다. 명령 · 상태 바이트가 이 값 하나를 싣는다. */
-        [[nodiscard]] constexpr uint64   getPacked() const noexcept { return _slot.getPacked(); }
+        [[nodiscard]] constexpr uint32   generation() const noexcept { return _slot.generation(); }
         [[nodiscard]] constexpr uint64   computeHash() const noexcept { return _slot.computeHash(); }
         [[nodiscard]] constexpr bool     isValid() const noexcept { return _slot.isValid(); }
         [[nodiscard]] constexpr explicit operator bool() const noexcept { return _slot.isValid(); }
@@ -61,6 +53,19 @@ namespace sw
             if ( io.isReading() )
                 *this = fromPacked( packedValue );
         }
+
+    private:
+        friend struct RTSUnitIDTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        static constexpr RTSUnitID fromPacked( uint64 packed ) noexcept
+        {
+            RTSUnitID unitID;
+            unitID._slot = SlotHandle::fromPacked( packed );
+            return unitID;
+        }
+
+        /** @brief (generation << 32) | index 입니다. 명령 · 상태 바이트가 이 값 하나를 싣는다. */
+        [[nodiscard]] constexpr uint64 getPacked() const noexcept { return _slot.getPacked(); }
 
     private:
         SlotHandle _slot{};

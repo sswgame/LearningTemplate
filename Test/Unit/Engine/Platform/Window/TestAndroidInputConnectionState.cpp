@@ -5,6 +5,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct AndroidInputConnectionStateTestAccess @brief `AndroidInputConnectionState` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AndroidInputConnectionStateTestAccess
+    {
+        static const string& getComposingText( const AndroidInputConnectionState& self ) { return self._composingText; }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestAndroidInputConnectionState )
 
 using namespace sw;
@@ -62,7 +71,7 @@ SW_TEST_CASE( AndroidInputConnectionStateTest, KoreanComposeThenCommit )
     state.setComposingText( "한", listAction );
     state.commitText( "한", listAction );
     SW_EXPECT_EQUAL( string( "C:ㅎ C:하 C:한 C: T:한" ), describe( listAction ) );
-    SW_EXPECT_TRUE( state.getComposingText().empty() );
+    SW_EXPECT_TRUE( AndroidInputConnectionStateTestAccess::getComposingText( state ).empty() );
 }
 
 /**
@@ -107,7 +116,7 @@ SW_TEST_CASE( AndroidInputConnectionStateTest, DeleteSurroundingEmitsKeys )
     listAction.clear();
     state.deleteSurroundingText( 2, 1, listAction );
     SW_EXPECT_EQUAL( string( "B B D" ), describe( listAction ) );
-    SW_EXPECT_EQUAL( string( "한" ), state.getComposingText() );
+    SW_EXPECT_EQUAL( string( "한" ), AndroidInputConnectionStateTestAccess::getComposingText( state ) );
 
     listAction.clear();
     state.deleteSurroundingText( 1000000, 0, listAction );

@@ -124,10 +124,6 @@ namespace sw
         SplineProjection sampleOnTable( float32 distance ) const;
         /** @brief 처음부터 끝까지 @p spacing(m) 간격의 위치를 @p outListSample 에 채웁니다. 끝점을 포함하며, 길이나 간격이 0 이하이거나 표본 수가 `kMaxSampleCount` 를 넘으면 비웁니다. */
         void sampleUniform( float32 spacing, vector<SplineSample>& outListSample ) const;
-        /** @brief 곡선 매개변수(구간과 t)의 위치입니다. */
-        float3 evaluate( float32 parameter ) const;
-        /** @brief 곡선 매개변수의 접선입니다. 정규화하기 전의 미분입니다. */
-        float3 evaluateDerivative( float32 parameter ) const;
         /** @brief 거리를 곡선 위로 감거나 자릅니다. */
         float32 wrapDistance( float32 distance ) const;
 
@@ -135,11 +131,12 @@ namespace sw
         bool                      isClosed() const { return _bClosed == SW_TRUE; }
         float32                   getLength() const { return _length; }
         SplineType                getType() const { return _type; }
-        int32                     getSegmentCount() const { return _segmentCount; }
         const vector<float3>&     getControlPoints() const { return _listControlPoint; }
         const vector<TablePoint>& getTablePoints() const { return _listTablePoint; }
 
     private:
+        friend struct SplinePathTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 매개변수를 그 구간의 식에 넣을 조절점 넷과 그 안의 t 로 나눕니다. 구간의 첫 점은 종류가 정합니다. */
         void    splitParameter( float32 parameter, float3 ( &outArrPoint )[4], float32& outT ) const;
         float3  getControlPointWrapped( int32 index ) const;
@@ -149,6 +146,10 @@ namespace sw
          * @param pOutParameter 투영 자리의 곡선 매개변수를 받습니다(선택).
          */
         SplineProjection projectOnSpan( const float3& point, uint32 span, bool bFlat, float32* pOutParameter = nullptr ) const;
+        /** @brief 곡선 매개변수(구간과 t)의 위치입니다. */
+        float3 evaluate( float32 parameter ) const;
+        /** @brief 곡선 매개변수의 접선입니다. 정규화하기 전의 미분입니다. */
+        float3 evaluateDerivative( float32 parameter ) const;
 
     private:
         vector<float3>     _listControlPoint;

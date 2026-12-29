@@ -28,8 +28,26 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Platform/Input/InputSubsystemTestAccess.h"
 #include "Unit/Engine/Platform/Input/InputTestUtil.h"
+#include "Unit/Engine/UI/UISubsystemTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabaseTestAccess.h"
+
+namespace sw
+{
+    /** @struct CustomizationScreenTestAccess @brief `CustomizationScreen` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CustomizationScreenTestAccess
+    {
+        static bool bind( CustomizationScreen& self, WardrobeComponent& wardrobe, GameObjectHandle user ) { return self.bind( wardrobe, user ); }
+    };
+
+    /** @struct RotatorWidgetTestAccess @brief `RotatorWidget` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RotatorWidgetTestAccess
+    {
+        static bool stepSelection( RotatorWidget& self, int32 step ) { return self.stepSelection( step ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestCustomizationScreen )
 
@@ -59,7 +77,7 @@ namespace
                 <CharacterAppearance id="Base" schema="Human" bodyType="Male" bodyShape="Average"/>
             </CharacterAppearanceCatalog>)",
                                                                    "test" ) );
-            SW_REQUIRE_TRUE( database.finishLoad( catalog ) );
+            SW_REQUIRE_TRUE( AppearanceDatabaseTestAccess::finishLoad( database, catalog ) );
         }
 
         static string encodeSelection( const CharacterAppearanceComponent& appearance, const AppearanceDatabase& database )
@@ -114,7 +132,7 @@ SW_TEST_CASE( CustomizationScreenTest, CancelRestoresAndApplyKeeps )
     const string before = CustomizationScreenTestUtil::encodeSelection( *pAppearance, database );
 
     CustomizationScreen screen{ UIScreenDef{}, CustomizationScreenTestUtil::makeDocument() };
-    SW_REQUIRE_TRUE( screen.bind( *pWardrobe, pUser->getHandle() ) );
+    SW_REQUIRE_TRUE( CustomizationScreenTestAccess::bind( screen, *pWardrobe, pUser->getHandle() ) );
     SW_EXPECT_TRUE( saveBlockList.isBlocked() ); // 미리보기 값이 세이브에 실리지 않는다
     SliderWidget*  pHeight = screen.getTree().findWidget<SliderWidget>( hashed_string( "Height" ) );
     SliderWidget*  pRed    = screen.getTree().findWidget<SliderWidget>( hashed_string( "Dye.r" ) );
@@ -125,7 +143,7 @@ SW_TEST_CASE( CustomizationScreenTest, CancelRestoresAndApplyKeeps )
 
     pHeight->setValueFromUser( 2.0f );
     pRed->setValueFromUser( 0.0f );
-    SW_EXPECT_TRUE( pStyle->stepSelection( 1 ) );
+    SW_EXPECT_TRUE( RotatorWidgetTestAccess::stepSelection( *pStyle, 1 ) );
     AppearanceSelection edited;
     pAppearance->captureSelection( edited );
     SW_REQUIRE_TRUE( edited._customization.findValue( hashed_string( "Height" ) ) != nullptr );
@@ -140,7 +158,7 @@ SW_TEST_CASE( CustomizationScreenTest, CancelRestoresAndApplyKeeps )
     SliderWidget*  pMarkU = screen.getTree().findWidget<SliderWidget>( hashed_string( "Mark.rose.u" ) );
     SW_REQUIRE_TRUE( pMark != nullptr && pMarkU != nullptr );
     SW_EXPECT_FALSE( pMarkU->isEnabled() );
-    SW_EXPECT_TRUE( pMark->stepSelection( 1 ) );
+    SW_EXPECT_TRUE( RotatorWidgetTestAccess::stepSelection( *pMark, 1 ) );
     SW_EXPECT_TRUE( pMarkU->isEnabled() );
     pMarkU->setValueFromUser( 0.75f );
     pAppearance->captureSelection( edited );
@@ -155,10 +173,10 @@ SW_TEST_CASE( CustomizationScreenTest, CancelRestoresAndApplyKeeps )
 
     // 적용 — 고른 선택이 남는다(닫힌 화면은 다시 닫히지 않아 새 화면이다)
     CustomizationScreen applied{ UIScreenDef{}, CustomizationScreenTestUtil::makeDocument() };
-    SW_REQUIRE_TRUE( applied.bind( *pWardrobe, pUser->getHandle() ) );
+    SW_REQUIRE_TRUE( CustomizationScreenTestAccess::bind( applied, *pWardrobe, pUser->getHandle() ) );
     pStyle = applied.getTree().findWidget<RotatorWidget>( hashed_string( "Style" ) );
     SW_REQUIRE_NOT_NULL( pStyle );
-    SW_EXPECT_TRUE( pStyle->stepSelection( 1 ) );
+    SW_EXPECT_TRUE( RotatorWidgetTestAccess::stepSelection( *pStyle, 1 ) );
     // 문서의 명령 글은 화면의 명령 함수(`FUNCTION() void 이름()`) 이름이다 — 그런 함수가 없는 글은 처리하지 않는다
     SW_EXPECT_FALSE( applied.onCommand( hashed_string( "NoSuchCommand" ), *pStyle ) );
     SW_EXPECT_TRUE( applied.onCommand( hashed_string( "Apply" ), *pStyle ) );
@@ -209,12 +227,12 @@ SW_TEST_CASE( CustomizationScreenTest, WardrobeEndRevertsPreview )
     const string before = CustomizationScreenTestUtil::encodeSelection( *pAppearance, database );
 
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     {
         UISubsystem uiSystem;
-        SW_REQUIRE_TRUE( uiSystem.initialize( input, nullptr, AssetID{} ) );
+        SW_REQUIRE_TRUE( UISubsystemTestAccess::initialize( uiSystem, input, nullptr, AssetID{} ) );
         unique_ptr<CustomizationScreen> screen = make_unique<CustomizationScreen>( UIScreenDef{}, CustomizationScreenTestUtil::makeDocument() );
-        SW_REQUIRE_TRUE( screen->bind( *pWardrobe, pUser->getHandle() ) );
+        SW_REQUIRE_TRUE( CustomizationScreenTestAccess::bind( *screen, *pWardrobe, pUser->getHandle() ) );
         SliderWidget* const pHeight = screen->getTree().findWidget<SliderWidget>( hashed_string( "Height" ) );
         SW_REQUIRE_NOT_NULL( pHeight );
         const UIScreenHandle handle = uiSystem.pushScreen( std::move( screen ) );
@@ -227,9 +245,9 @@ SW_TEST_CASE( CustomizationScreenTest, WardrobeEndRevertsPreview )
         manager.update( GameSeconds{ kStep } );
         SW_EXPECT_FALSE( saveBlockList.isBlocked() );
         SW_EXPECT_TRUE( CustomizationScreenTestUtil::encodeSelection( *pAppearance, database ) == before );
-        uiSystem.shutdown();
+        UISubsystemTestAccess::shutdown( uiSystem );
     }
-    input.shutdown();
+    InputSubsystemTestAccess::shutdown( input );
     manager.endPlay();
 }
 

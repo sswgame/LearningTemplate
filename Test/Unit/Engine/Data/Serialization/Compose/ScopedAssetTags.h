@@ -14,6 +14,7 @@
 #include "Engine/Data/Serialization/Compose/AssetTags.h"
 
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Data/Serialization/Compose/AssetTagsTestAccess.h"
 
 namespace sw::test
 {
@@ -21,14 +22,14 @@ namespace sw::test
     {
     public:
         explicit ScopedAssetTags( const AssetTagSet& tags )
-            : _previous{ engine::EngineScopeUtil::getSubsystem<AssetTags>().exchange( tags ) }
+            : _previous{ sw::AssetTagsTestAccess::exchange( engine::EngineScopeUtil::getSubsystem<AssetTags>(), tags ) }
             , _listPreviousLayer{ engine::EngineScopeUtil::getSubsystem<AssetComposition>().getLayers() }
         {
         }
         ~ScopedAssetTags()
         {
             AssetComposition& composition = engine::EngineScopeUtil::getSubsystem<AssetComposition>();
-            (void)engine::EngineScopeUtil::getSubsystem<AssetTags>().exchange( _previous );
+            (void)sw::AssetTagsTestAccess::exchange( engine::EngineScopeUtil::getSubsystem<AssetTags>(), _previous );
             (void)composition.setLayers( _listPreviousLayer );
             vector<string> listPending;
             composition.takePendingReload( listPending );

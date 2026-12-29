@@ -18,6 +18,24 @@
 #include "sw/config/ScriptReadKeys.gen.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Gameplay/UserSettings/UserSettingsSubsystemTestAccess.h"
+
+namespace sw
+{
+    /** @struct CrashReportStartupSubsystemTestAccess @brief `CrashReportStartupSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CrashReportStartupSubsystemTestAccess
+    {
+        static uint32 start( CrashReportSubsystem& crashReports, UserSettingsSubsystem& settings, const AbsolutePath& crashFolder, const AbsolutePath& reporterExecutable ) { return CrashReportStartupSubsystem::start( crashReports, settings, crashFolder, reporterExecutable ); }
+    };
+
+    /** @struct CrashReportSubsystemTestAccess @brief `CrashReportSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CrashReportSubsystemTestAccess
+    {
+        static CrashReportConsent getConsent( const CrashReportSubsystem& self ) { return self._consent; }
+        static bool               decide( CrashReportSubsystem& self, string_view sessionID, bool bSend ) { return self.decide( sessionID, bSend ); }
+        static uint32             countPendingUploads( const CrashReportSubsystem& self ) { return self.countPendingUploads(); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestCrashReportSubsystem )
 
@@ -151,7 +169,7 @@ SW_TEST_CASE_F( CrashReportSubsystemTest, CollectMovesCrashFilesAndSkipsTheCurre
     SW_EXPECT_EQUAL( report._reason, string( "boom" ) );
     SW_EXPECT_EQUAL( report._buildID, string( "b1" ) );
     SW_EXPECT_TRUE( report._state == CrashReportState::Local ); // 기본은 기계 안에만
-    SW_EXPECT_EQUAL( _service.countPendingUploads(), 0u );
+    SW_EXPECT_EQUAL( CrashReportSubsystemTestAccess::countPendingUploads( _service ), 0u );
 
     SW_EXPECT_EQUAL( _service.collectNewCrashes(), 0u );
 }
@@ -168,15 +186,15 @@ SW_TEST_CASE_F( CrashReportSubsystemTest, ClientStartupBundlesWithoutTelemetry )
     SW_EXPECT_TRUE( StringUtil::equals( listDependency[0], UserSettingsSubsystem::kSubsystemName ) );
 
     UserSettingsSubsystem settings;
-    SW_REQUIRE_TRUE( settings.loadSchemaFromDetachedText( "<UserSettingsSchema owner=\"engine\" version=\"1\"><Category id=\"privacy\"/>"
-                                                          "<Setting id=\"telemetry.crashReports\" category=\"privacy\" type=\"Enum\" default=\"ask\">"
-                                                          "<Option value=\"local\"/><Option value=\"ask\"/><Option value=\"send\"/></Setting></UserSettingsSchema>",
-                                                          "test" ) );
+    SW_REQUIRE_TRUE( UserSettingsSubsystemTestAccess::loadSchemaFromDetachedText( settings, "<UserSettingsSchema owner=\"engine\" version=\"1\"><Category id=\"privacy\"/>"
+                                                                                            "<Setting id=\"telemetry.crashReports\" category=\"privacy\" type=\"Enum\" default=\"ask\">"
+                                                                                            "<Option value=\"local\"/><Option value=\"ask\"/><Option value=\"send\"/></Setting></UserSettingsSchema>",
+                                                                                  "test" ) );
     placeCrash( "old" );
-    SW_EXPECT_EQUAL( CrashReportStartupSubsystem::start( _service, settings, AbsolutePath{}, AbsolutePath{} ), 0u ); // 크래시 파일을 쓰지 않는 실행은 할 일이 없다
-    SW_REQUIRE_EQUAL( CrashReportStartupSubsystem::start( _service, settings, _crashFolder, AbsolutePath{} ), 1u );
+    SW_EXPECT_EQUAL( CrashReportStartupSubsystemTestAccess::start( _service, settings, AbsolutePath{}, AbsolutePath{} ), 0u ); // 크래시 파일을 쓰지 않는 실행은 할 일이 없다
+    SW_REQUIRE_EQUAL( CrashReportStartupSubsystemTestAccess::start( _service, settings, _crashFolder, AbsolutePath{} ), 1u );
     SW_EXPECT_TRUE( _service.getReportsFolder() == _crashFolder.getParent().join( constant::path::kCrashesFolder ).join( {} ) );
-    SW_EXPECT_TRUE( _service.getConsent() == CrashReportConsent::Ask );
+    SW_EXPECT_TRUE( CrashReportSubsystemTestAccess::getConsent( _service ) == CrashReportConsent::Ask );
     SW_EXPECT_TRUE( readOnlyReport()._state == CrashReportState::AwaitingDecision );
     _service.shutdown();
 }
@@ -189,9 +207,9 @@ SW_TEST_CASE_F( CrashReportSubsystemTest, DecideAnswersOnlyAWaitingReport )
     SW_REQUIRE_EQUAL( _service.collectNewCrashes(), 1u );
     SW_EXPECT_TRUE( readOnlyReport()._state == CrashReportState::AwaitingDecision );
 
-    SW_EXPECT_TRUE( _service.decide( "declined", false ) );
+    SW_EXPECT_TRUE( CrashReportSubsystemTestAccess::decide( _service, "declined", false ) );
     SW_EXPECT_TRUE( readOnlyReport()._state == CrashReportState::Declined );
-    SW_EXPECT_FALSE( _service.decide( "declined", true ) );
+    SW_EXPECT_FALSE( CrashReportSubsystemTestAccess::decide( _service, "declined", true ) );
     SW_EXPECT_TRUE( readOnlyReport()._state == CrashReportState::Declined );
 }
 
@@ -204,14 +222,14 @@ SW_TEST_CASE_F( CrashReportSubsystemTest, ConsentChangeAppliesToExistingReports 
 
     _service.setConsent( CrashReportConsent::Send );
     SW_EXPECT_TRUE( readOnlyReport()._state == CrashReportState::Queued );
-    SW_EXPECT_EQUAL( _service.countPendingUploads(), 1u );
+    SW_EXPECT_EQUAL( CrashReportSubsystemTestAccess::countPendingUploads( _service ), 1u );
 
     _service.setConsent( CrashReportConsent::Local );
     SW_EXPECT_TRUE( readOnlyReport()._state == CrashReportState::Local );
 
     _service.setConsent( CrashReportConsent::Send );
     SW_EXPECT_TRUE( readOnlyReport()._state == CrashReportState::Local );
-    SW_EXPECT_EQUAL( _service.countPendingUploads(), 0u );
+    SW_EXPECT_EQUAL( CrashReportSubsystemTestAccess::countPendingUploads( _service ), 0u );
 }
 
 // 받는 쪽이 받으면 큰 덤프만 지우고 "무엇을 보냈나" 는 남긴다. 다시 올리지 않는다.
@@ -252,7 +270,7 @@ SW_TEST_CASE_F( CrashReportSubsystemTest, ReporterStopsAtTheAttemptLimit )
     SW_EXPECT_EQUAL( readOnlyReport()._attempts, CrashReportSubsystem::kMaxAttempts );
     SW_EXPECT_TRUE( readOnlyReport()._state == CrashReportState::Queued );
     SW_EXPECT_TRUE( FileUtil::exists( makeReportFile( "old", "crash.dmp" ) ) );
-    SW_EXPECT_EQUAL( _service.countPendingUploads(), 0u );
+    SW_EXPECT_EQUAL( CrashReportSubsystemTestAccess::countPendingUploads( _service ), 0u );
 }
 
 // 오용: 올리는 동안 게임 프로세스가 동의를 거두면(Local), 보고 프로세스가 결과를 쓰며 그 철회를 Sent 로 덮고 덤프를 지웠다.
@@ -369,8 +387,8 @@ SW_TEST_CASE_F( CrashReportSubsystemTest, ReportThatVanishedIsNotAnError )
     vector<CrashReportSummary> listReport;
     _service.collectReports( listReport );
     SW_EXPECT_TRUE( listReport.empty() );
-    SW_EXPECT_FALSE( _service.decide( "gone", true ) );
-    SW_EXPECT_FALSE( _service.decide( "neverThere", true ) );
+    SW_EXPECT_FALSE( CrashReportSubsystemTestAccess::decide( _service, "gone", true ) );
+    SW_EXPECT_FALSE( CrashReportSubsystemTestAccess::decide( _service, "neverThere", true ) );
 
     FakeCrashReportUploader uploader( TelemetryUploadResult::Sent );
     SW_EXPECT_EQUAL( CrashReportSubsystem::runReporter( _reportsFolder, uploader ), 0u );
@@ -405,7 +423,7 @@ SW_TEST_CASE_F( CrashReportSubsystemTest, ManifestKeysMatchTheScriptsAndSurviveA
     SW_EXPECT_EQUAL( size_t{ 4 }, before.getRoot().get( "files" ).size() );
     SW_EXPECT_TRUE( before.getRoot().get( "system" ).get( "logicalCores" ).isInteger() );
 
-    SW_REQUIRE_TRUE( _service.decide( "old", true ) );
+    SW_REQUIRE_TRUE( CrashReportSubsystemTestAccess::decide( _service, "old", true ) );
     JSONDocument after;
     SW_REQUIRE_TRUE( after.loadFromFile( manifestPath ) );
     SW_EXPECT_EQUAL( string( "queued" ), after.getRoot().get( CrashReportManifestKey::kState ).asString() );
@@ -430,7 +448,7 @@ SW_TEST_CASE_F( CrashReportSubsystemTest, UnknownManifestKeysDoNotDropTheReport 
     SW_REQUIRE_TRUE( manifest.saveToFile( manifestPath, 2 ) );
 
     SW_EXPECT_EQUAL( readOnlyReport()._sessionID, string( "old" ) );
-    SW_EXPECT_TRUE( _service.decide( "old", true ) );
+    SW_EXPECT_TRUE( CrashReportSubsystemTestAccess::decide( _service, "old", true ) );
     SW_EXPECT_TRUE( readOnlyReport()._state == CrashReportState::Queued );
 
     FakeCrashReportUploader uploader( TelemetryUploadResult::Sent );

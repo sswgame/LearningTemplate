@@ -163,18 +163,10 @@ namespace sw
          */
         [[nodiscard]] bool saveCaptured( AutosaveTrigger trigger, const hashed_string& label, SaveEnvelope&& envelope );
 
-        /** @brief 막기 문이 막혀 있으면 true 입니다 — 요청은 기다린다. 막기는 문(`SaveBlockList::block`)에 범위형으로 건다. */
-        bool isBlocked() const;
-
         /** @brief 가장 새 슬롯 읽기를 맡깁니다. 슬롯이 없거나 기록을 읽는 중이거나 앞 되돌리기가 끝나지 않았으면 false 입니다. 읽은 바이트는 불러오기 델리게이트가 받고, 실패는 알립니다. */
         [[nodiscard]] bool restoreLatest();
         /** @brief 가장 새 체크포인트 슬롯 읽기를 맡깁니다(없으면 false). 되살리면 그 체크포인트에 다시 서도 저장하지 않습니다. */
         [[nodiscard]] bool restoreCheckpoint();
-
-        /** @brief 슬롯 기록을 순번이 큰 것(새것)부터 담습니다. */
-        void collectSlots( vector<AutosaveSlotRecord>& outListSlot ) const;
-        /** @brief 가장 새 슬롯을 반환합니다. @p trigger 를 주면 그 까닭의 슬롯 중에서 고르며, 없으면 nullptr 입니다. */
-        const AutosaveSlotRecord* findLatestSlot( optional<AutosaveTrigger> trigger = nullopt ) const;
 
         /**
          * @brief 진행이 통째로 바뀌었습니다(세이브를 적용했다 · 다른 게임을 시작한다). 앞 진행의 마지막 체크포인트 · 쌓인 요청 · 간격 시계를 잊습니다.
@@ -184,19 +176,13 @@ namespace sw
         /** @brief 게임을 처음부터 시작합니다(타이틀로 · 시작) — 진행을 잊고, 끝나지 않은 되돌리기를 잊습니다. */
         void beginNewGame();
 
-        bool hasPendingRequest() const { return _bPending == SW_TRUE; }
-        /** @brief 맡긴 되돌리기(슬롯 읽기 또는 게임의 적용)가 아직 끝나지 않았으면 true 입니다. */
-        bool isRestoring() const { return _restoringSlot.empty() == false; }
-        /** @brief 시작 때 맡긴 슬롯 기록 읽기가 아직 남았으면 true 입니다. */
-        bool isScanning() const { return _scanPendingCount > 0; }
-        /** @brief 맡긴 저장(상태 슬롯 쓰기)이 아직 끝나지 않았으면 true 입니다. */
-        bool                 isSaving() const { return _saveRequest.isActive(); }
-        AutosaveTrigger      getPendingTrigger() const { return _pendingTrigger; }
+        bool                 hasPendingRequest() const { return _bPending == SW_TRUE; }
         const hashed_string& getLastCheckpointID() const { return _lastCheckpointID; }
         uint32               getSaveCount() const { return _saveCount; }
-        const AutosaveRules& getSettings() const { return _settings; }
 
     private:
+        friend struct AutosaveControllerTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         bool isTriggerEnabled( AutosaveTrigger trigger ) const;
         /** @brief 저장 · 슬롯 기록 읽기 · 되돌리기 중 하나가 아직 끝나지 않아 새 저장을 맡길 수 없으면 true 입니다. */
         bool isBusy() const;
@@ -217,6 +203,16 @@ namespace sw
         void                      onRestoreCompleted( bool bRestored );
         [[nodiscard]] static bool writeSlotInfo( const AutosaveSlotRecord& info, vector<uint8>& outBytes );
         [[nodiscard]] static bool readSlotInfo( const vector<uint8>& bytes, AutosaveSlotRecord& outInfo );
+        /** @brief 맡긴 저장(상태 슬롯 쓰기)이 아직 끝나지 않았으면 true 입니다. */
+        bool isSaving() const { return _saveRequest.isActive(); }
+        /** @brief 막기 문이 막혀 있으면 true 입니다 — 요청은 기다린다. 막기는 문(`SaveBlockList::block`)에 범위형으로 건다. */
+        bool isBlocked() const;
+        /** @brief 가장 새 슬롯을 반환합니다. @p trigger 를 주면 그 까닭의 슬롯 중에서 고르며, 없으면 nullptr 입니다. */
+        const AutosaveSlotRecord* findLatestSlot( optional<AutosaveTrigger> trigger = nullopt ) const;
+        /** @brief 맡긴 되돌리기(슬롯 읽기 또는 게임의 적용)가 아직 끝나지 않았으면 true 입니다. */
+        bool isRestoring() const { return _restoringSlot.empty() == false; }
+        /** @brief 시작 때 맡긴 슬롯 기록 읽기가 아직 남았으면 true 입니다. */
+        bool isScanning() const { return _scanPendingCount > 0; }
 
     private:
         AutosaveRules              _settings;

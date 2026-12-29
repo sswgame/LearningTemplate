@@ -30,8 +30,6 @@ namespace sw
         float2 _axisY{ 0.0f, 1.0f }; ///< 로컬 Y 의 월드 방향(단위)
         float2 _halfExtents{};       ///< 축마다 월드 반 크기
 
-        /** @brief 축이 월드 축인 상자 [@p minB, @p maxB] 입니다. */
-        static BoxCollider2DShape makeAxisAligned( const float2& minB, const float2& maxB );
         /** @brief 월드 X 에서 로컬 X 까지의 각(라디안, Box2D 바디 회전)입니다. */
         float32 getAngle() const;
         /** @brief 상자를 덮는 축 정렬 상자입니다(경계 · 스트리밍 · 피킹). */
@@ -84,17 +82,12 @@ namespace sw
         /** @brief 지금 자리를 연속 판정의 첫 출발점으로 둡니다(바디는 첫 물리 프레임에 생긴다 — 그 사이의 이동도 쓸린다). */
         void onBeginPlay() override;
 
-        /** @brief 충돌 프로필 이름입니다(`physics_settings.xml` 의 `CollisionProfileDef`). 시작한 뒤에 바꿔도 다음 물리 프레임부터 그 프로필로 걸러집니다. */
-        const hashed_string& getLayer() const { return _layer; }
-        void                 setLayer( const hashed_string& layer ) { _layer = layer; }
-
         /**
          * @brief 연속 판정인지입니다(유니티 `Rigidbody2D.collisionDetectionMode = Continuous` · 언리얼 `bUseContinuousCollision`).
          * @details 켜면 지난 물리 프레임의 자리에서 지금 자리까지 상자를 쓸어, 한 프레임에 얇은 콜라이더를 건너뛴 것도 겹침으로 냅니다. 빠른 것(투사체)에만 켭니다.
          *          순간이동은 `SceneComponent::teleportTo` 로 합니다 — 그냥 옮기면 그 길도 쓸립니다.
          */
         bool isContinuous() const { return _bContinuous; }
-        void setContinuous( bool bContinuous ) { _bContinuous = bContinuous; }
 
         /**
          * @brief 트리거인지입니다(유니티 `Collider.isTrigger` · 언리얼 Overlap 반응).
@@ -102,20 +95,13 @@ namespace sw
          *          주지도 않습니다(감지 범위 · 구역 볼륨이 총알을 먹지 않는다). 트리거는 질의(광선 · 쓸기)에도 보이지 않습니다.
          */
         bool isTrigger() const { return _bTrigger; }
-        void setTrigger( bool bTrigger ) { _bTrigger = bTrigger; }
 
-        /** @brief 소유자 위치를 기준으로 한 콜라이더 중심 오프셋입니다. */
-        float2 getOffsetPosition() const { return _offsetPosition; }
-        void   setOffsetPosition( const float2& offset ) { _offsetPosition = offset; }
+        void setOffsetPosition( const float2& offset ) { _offsetPosition = offset; }
 
-        /** @brief 콜라이더 상자의 반 크기입니다(로컬 — 오너의 회전 · 배율을 받는다). */
-        float2 getHalfExtents() const { return _halfExtents; }
-        void   setHalfExtents( const float2& halfExtents ) { _halfExtents = halfExtents; }
+        void setHalfExtents( const float2& halfExtents ) { _halfExtents = halfExtents; }
 
         /** @brief 물리가 판정하는 월드 상자(중심 · 축 · 반 크기)입니다. */
         BoxCollider2DShape getWorldShape() const;
-        /** @brief 판정 상자(`getWorldShape`)를 덮는 축 정렬 상자입니다. */
-        void getBounds( float2& outMin, float2& outMax ) const;
         /** @brief 판정 상자를 덮는 구입니다. 중심의 Z 는 컴포넌트의 월드 Z 입니다. */
         bool tryGetWorldBounds( float3& outCenter, float32& outRadius ) const override;
         /** @brief 판정 상자를 덮는 축 정렬 상자(`getBounds`)입니다. 깊이는 없습니다(월드 Z 한 점). */
@@ -129,12 +115,6 @@ namespace sw
         bool overlapsBounds( const float2& minB, const float2& maxB ) const;
         /** @brief 판정 상자가 @p point 를 담는지입니다(경계 포함, 순수 기하). */
         bool containsPoint( const float2& point ) const;
-        /**
-         * @brief 두 콜라이더가 물리 규칙으로 겹치는지입니다 — 상자가 겹치고 레이어 행렬이 그 쌍을 허용해야 합니다(유니티 `Collider2D.IsTouching`).
-         * @details 지금 상자로 측정합니다 — 바디가 아직 없어도(시작 전 · 에디터) 같은 답을 냅니다. 레이어 행렬은 등록된 씬의 2D 물리 씬의 것이고(`getLayerCollision`),
-         *          어느 쪽도 2D 씬이 없으면 기본 행렬(모든 쌍 허용)입니다.
-         */
-        bool isTouching( const BoxCollider2DComponent* pOther ) const;
 
     protected:
         void onPhysicsFrameBegin( const FixedStepContext& context );
@@ -145,6 +125,8 @@ namespace sw
         void onUnregister( GameObjectManager& manager ) override;
 
     private:
+        friend struct BoxCollider2DComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 지금 상자(@p shape — 반 크기는 Box2D 의 가장 작은 크기로 넓힌 것) · 레이어 · 트리거로 바디를 만듭니다. */
         void createBody( ScenePhysicsSubsystem& physics, const BoxCollider2DShape& shape );
         /** @brief 이번 물리 프레임에 바디가 옮겨졌는지입니다(출발점 `_frameFromCenter` 와 바디 중심이 다르다). 순간이동한 프레임은 옮겨지지 않은 것으로 봅니다. */
@@ -160,6 +142,8 @@ namespace sw
         BoxCollider2DShape makeBodyShape( const float2& center ) const;
         /** @brief 이 콜라이더와 상대 바디가 지나치며 겹친 기록 하나를 만듭니다(`sweepPassedBodies`). */
         SweptOverlap2D makeSweptOverlap( PhysicsBodyHandle otherBody, uint64 otherUserData, float32 hitFraction, bool bOtherTrigger ) const;
+        /** @brief 판정 상자(`getWorldShape`)를 덮는 축 정렬 상자입니다. */
+        void getBounds( float2& outMin, float2& outMax ) const;
 
     private:
         /**

@@ -70,19 +70,6 @@ namespace sw::editor
         /** @brief 대상 메시 컴포넌트에 걸어 둔 미리보기 메시를 원래 메시로 되돌립니다(모듈이 내려가도 씬에 미리보기가 남지 않게). */
         void shutdownSubsystem() override;
 
-        /**
-         * @brief 대상을 바꿉니다. 메시 컴포넌트의 `.mesh` 를 읽고, 사이드카가 있으면 스택을 읽습니다.
-         * @details 저장하지 않은 스택이 있으면 `AlreadyExists` 로 거절하고 지금 대상 · 스택 · 기록을 그대로 둔다 — 보호가 패널 버튼에만 있으면 다른 호출 길(자동화 · 단축키)이
-         *          편집을 조용히 지운다(감사 G-12, 언리얼 에셋 에디터가 닫기 전에 저장을 묻는 자리를 세션이 쥔다). 읽지 못하면 다른 오류이고 대상은 비운다.
-         *          내장 도형("Cube" 등)은 `.mesh` 가 아니라 대상이 될 수 없다.
-         */
-        [[nodiscard]] expected<void> setTarget( GameObject* pObject );
-        /**
-         * @brief 이미 읽은 메시 데이터 @p sourceData 로 대상을 바꿉니다(`setTarget` 의 읽은 뒤 몫). 절차 메시로 세션을 시험할 때도 쓴다.
-         * @details 저장하지 않은 스택이 있으면 `setTarget` 과 같이 거절한다. @p meshPath 곁의 사이드카가 있으면 스택을 읽고, 읽지 못하면 대상을 비우고 오류다(`loadSidecar`).
-         */
-        [[nodiscard]] expected<void> setTargetData( GameObjectHandle target, string_view meshPath, MeshAssetData sourceData );
-        void                         clearTarget();
         /** @brief 새 에디터 프로세스처럼 비웁니다 — 대상 · 저장하지 않은 스택 · 되돌리기 이력. 앞 단계가 남긴 저장하지 않은 스택은 `Use Selection` 을 막는다. */
         void resetToFreshEditor() override;
         /** @brief 대상 오브젝트입니다. 지워졌으면 nullptr 입니다. */
@@ -91,11 +78,7 @@ namespace sw::editor
 
         /** @brief 세션의 문서입니다(되돌리기 스택 · 사이드카 디스크 기준). 패널보다 오래 살아 패널이 이것을 자기 문서로 쓴다(`MeshModifiersPanel::getEditorDocument`). */
         EditorDocument& getDocument() { return *_pDocument; }
-        /** @brief 되돌리기 명령이 쌓이는 스택입니다(`getDocument`). 되돌리기 · 다시 하기는 이 스택에만 있다(패널은 `undoDocument`). */
-        CommandStack& getUndoStack();
 
-        /** @brief 되돌리기 · 다시 하기가 스택 글을 넣습니다. 읽지 못하면 앞 스택 그대로이고 false 입니다. */
-        [[nodiscard]] bool applyStackText( const string& text );
         /** @brief 스택이 바뀌었다고 알립니다. 다음 `refreshPreview` 가 다시 겁니다. */
         void markDirty() { _bPreviewDirty = SW_TRUE; }
         /**
@@ -142,11 +125,6 @@ namespace sw::editor
         [[nodiscard]] bool saveSidecar( AssetWriter& writer );
         /** @brief `saveSidecar` 가 쓸 사이드카의 디스크 경로입니다(메시 파일 곁). 대상이 없거나 메시 자리를 풀지 못하면 빈 값입니다(이유는 `toDiskPath` 가 남긴다). */
         [[nodiscard]] optional<DiskPath> findSidecarPath() const;
-        /**
-         * @brief 사이드카 문서에서 스택을 다시 읽습니다. 읽으면 true 이고 그 스택이 저장된 상태가 됩니다. 문서가 없으면 false 입니다.
-         * @details 문서가 있는데 읽지 못하면 오류이고 스택과 쓰기 기준은 그대로다. 빈 스택을 저장된 상태로 두면 다음 저장이 그 문서를 말없이 덮었다(언리얼도 읽지 못한 패키지에는 저장하지 않는다).
-         */
-        [[nodiscard]] expected<bool> loadSidecar();
         /** @brief `loadSidecar` 를 되돌리기 한 단계로 합니다(Reload). 읽으면 그 단계가 저장 지점이다. */
         [[nodiscard]] bool reloadSidecar();
         /**
@@ -207,13 +185,12 @@ namespace sw::editor
         void   setMirrorAxis( uint32 axisIndex ) { _mirrorAxis = axisIndex <= 2u ? axisIndex : 0u; }
 
         // 바깥 입력 — 모디파이어 평가에는 `getModifierInputs` 가 이 함수들로 넘긴다
-        [[nodiscard]] bool                        tryGetWorldMatrix( string_view reference, float4x4& outMatrix ) const;
-        [[nodiscard]] optional<MeshModifierCurve> findCurve( string_view reference ) const;
-        [[nodiscard]] bool                        tryGetMeshTriangles( string_view reference, vector<float3>& outListPosition ) const;
         /** @brief 모디파이어 평가(`MeshModifierEvaluation::_pInputs`)에 넘기는 바깥 입력 창구입니다. 이 세션과 수명이 같습니다. */
         const IMeshModifierInputs& getModifierInputs() const { return _modifierInputs; }
 
     private:
+        friend struct MeshModifierEditorSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 세션의 바깥 입력 함수를 모디파이어의 입력 창구로 내보입니다. 세션이 멤버로 들어 수명이 같다. */
         class ModifierInputs final : public IMeshModifierInputs
         {
@@ -255,6 +232,31 @@ namespace sw::editor
         void mountPreviewMesh( MeshComponent& meshComponent, const shared_ptr<Mesh>& mesh );
         /** @brief 대상에 끼워 둔 미리보기 메시를 원래 메시로 되돌립니다. 대상이 지워졌으면 잡아 둔 포인터만 놓습니다. */
         void restoreOriginalMesh();
+        /** @brief 되돌리기 · 다시 하기가 스택 글을 넣습니다. 읽지 못하면 앞 스택 그대로이고 false 입니다. */
+        [[nodiscard]] bool applyStackText( const string& text );
+        /**
+         * @brief 사이드카 문서에서 스택을 다시 읽습니다. 읽으면 true 이고 그 스택이 저장된 상태가 됩니다. 문서가 없으면 false 입니다.
+         * @details 문서가 있는데 읽지 못하면 오류이고 스택과 쓰기 기준은 그대로다. 빈 스택을 저장된 상태로 두면 다음 저장이 그 문서를 말없이 덮었다(언리얼도 읽지 못한 패키지에는 저장하지 않는다).
+         */
+        [[nodiscard]] expected<bool>              loadSidecar();
+        [[nodiscard]] bool                        tryGetWorldMatrix( string_view reference, float4x4& outMatrix ) const;
+        [[nodiscard]] optional<MeshModifierCurve> findCurve( string_view reference ) const;
+        [[nodiscard]] bool                        tryGetMeshTriangles( string_view reference, vector<float3>& outListPosition ) const;
+        /** @brief 되돌리기 명령이 쌓이는 스택입니다(`getDocument`). 되돌리기 · 다시 하기는 이 스택에만 있다(패널은 `undoDocument`). */
+        CommandStack& getUndoStack();
+        /**
+         * @brief 대상을 바꿉니다. 메시 컴포넌트의 `.mesh` 를 읽고, 사이드카가 있으면 스택을 읽습니다.
+         * @details 저장하지 않은 스택이 있으면 `AlreadyExists` 로 거절하고 지금 대상 · 스택 · 기록을 그대로 둔다 — 보호가 패널 버튼에만 있으면 다른 호출 길(자동화 · 단축키)이
+         *          편집을 조용히 지운다(감사 G-12, 언리얼 에셋 에디터가 닫기 전에 저장을 묻는 자리를 세션이 쥔다). 읽지 못하면 다른 오류이고 대상은 비운다.
+         *          내장 도형("Cube" 등)은 `.mesh` 가 아니라 대상이 될 수 없다.
+         */
+        [[nodiscard]] expected<void> setTarget( GameObject* pObject );
+        /**
+         * @brief 이미 읽은 메시 데이터 @p sourceData 로 대상을 바꿉니다(`setTarget` 의 읽은 뒤 몫). 절차 메시로 세션을 시험할 때도 쓴다.
+         * @details 저장하지 않은 스택이 있으면 `setTarget` 과 같이 거절한다. @p meshPath 곁의 사이드카가 있으면 스택을 읽고, 읽지 못하면 대상을 비우고 오류다(`loadSidecar`).
+         */
+        [[nodiscard]] expected<void> setTargetData( GameObjectHandle target, string_view meshPath, MeshAssetData sourceData );
+        void                         clearTarget();
 
     private:
         MeshModifierStack           _stack;

@@ -19,18 +19,6 @@ namespace sw
     }
 
     template <typename TDimension>
-    void JointBaseComponent::applyMotor( PhysicsMotorMode mode, float32 target, float32 maxForce )
-    {
-        _motorMode                                  = mode;
-        _motorTarget                                = target;
-        _motorMaxForce                              = maxForce;
-        const ScenePhysicsSubsystem* const pPhysics = findScenePhysics();
-        typename TDimension::Scene* const  pScene   = pPhysics != nullptr ? pPhysics->findScene<TDimension>() : nullptr;
-        if ( pScene != nullptr && _joint.isValid() )
-            pScene->setJointMotor( _joint, PhysicsJointMotor{ target, maxForce, mode } );
-    }
-
-    template <typename TDimension>
     void JointBaseComponent::destroyJoint( ScenePhysicsSubsystem& physics )
     {
         if ( _joint.isValid() )

@@ -94,9 +94,6 @@ namespace sw::editor
         /** @brief 현재 게임오브젝트의 전체 상태를 XML 스냅샷으로 캡처합니다(런타임 id 포함). nullptr 이거나 저장에 실패하면 오류입니다. */
         [[nodiscard]] static expected<ObjectSnapshot> captureSnapshot( const GameObject* pObject );
 
-        /** @brief 생성·삭제를 한 절차로 기록합니다. 두 절차를 만들고 @p edit 이 순서를 정합니다. 상태를 찍지 못해 단계가 없으면 메인 씬을 미저장으로 표시합니다. */
-        void recordObjectLifetime( GameObject* pObject, string_view label, ObjectLifetimeEdit edit );
-
         /**
          * @brief 씬에 사는 값(씬 설정 · 지형 · 실행 중인 리그 노드)을 바꾸는 데이터 단계(`SW_UNDO_STEP` — 리로드를 넘는다)를 작업 공간 스택에 올립니다. 플레이 중에 올린 단계는 Stop 이 씬과 함께 버린다.
          * @details 씬 문서 밖의 편집으로 올린다(`CommandStack::pushOutsideDocument`). 씬 문서를 바꾸는 단계면 부르는 쪽이 `markActiveSceneUnsaved` 도 부른다.
@@ -116,6 +113,8 @@ namespace sw::editor
     private:
         /** @brief `pushAssetText` 가 지은 단계 한 쌍을 작업 공간 스택에 올립니다. */
         void pushAssetStep( UndoStep undo, UndoStep redo, string_view label );
+        /** @brief 생성·삭제를 한 절차로 기록합니다. 두 절차를 만들고 @p edit 이 순서를 정합니다. 상태를 찍지 못해 단계가 없으면 메인 씬을 미저장으로 표시합니다. */
+        void recordObjectLifetime( GameObject* pObject, string_view label, ObjectLifetimeEdit edit );
 
     private:
         vector<CommandStack*> _listStack; ///< 연 구간의 스택(만들 때 한 번 모은다 — 닫기 · 취소가 같은 스택에 한다)

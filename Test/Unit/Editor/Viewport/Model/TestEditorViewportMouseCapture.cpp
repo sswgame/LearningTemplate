@@ -5,6 +5,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw::editor
+{
+    /** @struct EditorViewportMouseCaptureTestAccess @brief `EditorViewportMouseCapture` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorViewportMouseCaptureTestAccess
+    {
+        static bool isCapturedBy( const EditorViewportMouseCapture& self, const void* pOwner ) { return pOwner != nullptr && self._pMouseOwner == pOwner; }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestEditorViewportMouseCapture )
 
 using namespace sw;
@@ -19,22 +28,22 @@ SW_TEST_CASE( EditorViewportMouseCaptureTest, IsCapturedByFollowsTheCurrentOwner
     int32 ownerA = 0;
     int32 ownerB = 0;
     mouseCapture.beginFrame( 1 );
-    SW_EXPECT_FALSE( mouseCapture.isCapturedBy( &ownerA ) );
-    SW_EXPECT_FALSE( mouseCapture.isCapturedBy( nullptr ) );
+    SW_EXPECT_FALSE( EditorViewportMouseCaptureTestAccess::isCapturedBy( mouseCapture, &ownerA ) );
+    SW_EXPECT_FALSE( EditorViewportMouseCaptureTestAccess::isCapturedBy( mouseCapture, nullptr ) );
 
     mouseCapture.acquire( &ownerA );
-    SW_EXPECT_TRUE( mouseCapture.isCapturedBy( &ownerA ) );
-    SW_EXPECT_FALSE( mouseCapture.isCapturedBy( &ownerB ) );
+    SW_EXPECT_TRUE( EditorViewportMouseCaptureTestAccess::isCapturedBy( mouseCapture, &ownerA ) );
+    SW_EXPECT_FALSE( EditorViewportMouseCaptureTestAccess::isCapturedBy( mouseCapture, &ownerB ) );
 
     mouseCapture.acquire( &ownerB ); // 새 소유자가 가져가면 앞 소유자는 잃는다
-    SW_EXPECT_FALSE( mouseCapture.isCapturedBy( &ownerA ) );
+    SW_EXPECT_FALSE( EditorViewportMouseCaptureTestAccess::isCapturedBy( mouseCapture, &ownerA ) );
     mouseCapture.release( &ownerA ); // 소유자가 아닌 쪽의 풀기는 무시한다
-    SW_EXPECT_TRUE( mouseCapture.isCapturedBy( &ownerB ) );
+    SW_EXPECT_TRUE( EditorViewportMouseCaptureTestAccess::isCapturedBy( mouseCapture, &ownerB ) );
 
     mouseCapture.beginFrame( 2 ); // 프레임 1 에 잡았다 — 남는다
-    SW_EXPECT_TRUE( mouseCapture.isCapturedBy( &ownerB ) );
+    SW_EXPECT_TRUE( EditorViewportMouseCaptureTestAccess::isCapturedBy( mouseCapture, &ownerB ) );
     mouseCapture.beginFrame( 3 ); // 프레임 2 에 다시 잡지 않았다 — 거둔다
-    SW_EXPECT_FALSE( mouseCapture.isCapturedBy( &ownerB ) );
+    SW_EXPECT_FALSE( EditorViewportMouseCaptureTestAccess::isCapturedBy( mouseCapture, &ownerB ) );
     SW_EXPECT_FALSE( mouseCapture.isCaptured() );
 }
 

@@ -174,15 +174,6 @@ namespace sw
         };
     } // namespace
 
-    void InputSubsystem::pollPlatform()
-    {
-    }
-
-    void InputSubsystem::onNativeWindowEvent( const NativeWindowEvent& event )
-    {
-        processNativeEvent( event );
-    }
-
     // 길이를 나누지 않는다: 입력 종류별로 갈라 주는 `switch` 디스패처다(X11 짝과 같다).
     void InputSubsystem::processNativeEvent( const NativeWindowEvent& event )
     {

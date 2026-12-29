@@ -448,7 +448,6 @@ namespace sw
         LedgerResult          _result{ LedgerResult::Invalid };
         uint8                 _bReplayed{ SW_FALSE };
 
-        bool isApplied() const { return _result == LedgerResult::Ok; }
         /** @brief 계정 보유자의 이동 뒤 잔액을 @p outListChange 뒤에 붙입니다. 맡김 · 시스템 보유자는 알릴 계정이 없어 뺀다. */
         void appendAccountChanges( vector<LedgerBalanceChange>& outListChange ) const
         {

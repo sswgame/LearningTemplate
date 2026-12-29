@@ -10,6 +10,15 @@
 
 #include <cmath>
 
+namespace sw
+{
+    /** @struct CoasterRideStatsTestAccess @brief `CoasterRideStats` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CoasterRideStatsTestAccess
+    {
+        static void computeRatings( CoasterRideStats& inoutStats, const CoasterRatingWeights& weights ) { CoasterRideStats::computeRatings( inoutStats, weights ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestCoasterTrain )
 
 using namespace sw;
@@ -475,26 +484,26 @@ SW_TEST_CASE( CoasterTrainTest, RatingsFollowTheFormula )
     stats._maxDropHeight  = 30.0f;
     stats._length         = 400.0f;
     stats._bCompleted     = SW_TRUE;
-    CoasterRideStats::computeRatings( stats, Util::makeDefaultWeights() );
+    CoasterRideStatsTestAccess::computeRatings( stats, Util::makeDefaultWeights() );
     SW_EXPECT_NEAR( 6.5f, stats._intensity, 1.0e-4f );  // 2 x 0.9 + 1 x 1.5 + 1 x 1.2 + 30 / 15
     SW_EXPECT_NEAR( 5.425f, stats._nausea, 1.0e-4f );   // 1.5 + 2 + 0.3 + 6.5 x 0.25
     SW_EXPECT_NEAR( 8.8f, stats._excitement, 1.0e-4f ); // 3 + 0.6 + 1.6 + 0.6 + 2 + 1
 
     CoasterRideStats notCompleted = stats;
     notCompleted._bCompleted      = SW_FALSE;
-    CoasterRideStats::computeRatings( notCompleted, Util::makeDefaultWeights() );
+    CoasterRideStatsTestAccess::computeRatings( notCompleted, Util::makeDefaultWeights() );
     SW_EXPECT_EQUAL( 0.0f, notCompleted._excitement );
 
     CoasterRideStats tooIntense = stats;
     tooIntense._maxVerticalG    = 6.0f; // 강도 9.2 - 흥분에서 1.2 를 깎는다
-    CoasterRideStats::computeRatings( tooIntense, Util::makeDefaultWeights() );
+    CoasterRideStatsTestAccess::computeRatings( tooIntense, Util::makeDefaultWeights() );
     SW_EXPECT_NEAR( 9.2f, tooIntense._intensity, 1.0e-4f );
     SW_EXPECT_NEAR( 7.6f, tooIntense._excitement, 1.0e-4f );
 
     CoasterRideStats extreme = stats;
     extreme._maxVerticalG    = 50.0f;
     extreme._maxLateralG     = 50.0f;
-    CoasterRideStats::computeRatings( extreme, Util::makeDefaultWeights() );
+    CoasterRideStatsTestAccess::computeRatings( extreme, Util::makeDefaultWeights() );
     SW_EXPECT_EQUAL( 10.0f, extreme._intensity );
     SW_EXPECT_EQUAL( 10.0f, extreme._nausea );
     SW_EXPECT_EQUAL( 0.0f, extreme._excitement ); // 강도가 지나치면 아래로 잘린다
@@ -513,11 +522,11 @@ SW_TEST_CASE( CoasterTrainTest, RatingsFollowTheWeights )
     CoasterRatingWeights weights  = Util::makeDefaultWeights();
     weights._intensityPerLateralG = 2.0f;  // 기본 1.2
     weights._intensitySpeedScale  = 10.0f; // 기본 15
-    CoasterRideStats::computeRatings( stats, weights );
+    CoasterRideStatsTestAccess::computeRatings( stats, weights );
     SW_EXPECT_NEAR( 5.0f, stats._intensity, 1.0e-4f ); // 1 x 2 + 30 / 10
 
     weights._maxRating = 4.0f;
-    CoasterRideStats::computeRatings( stats, weights );
+    CoasterRideStatsTestAccess::computeRatings( stats, weights );
     SW_EXPECT_EQUAL( 4.0f, stats._intensity );
 }
 

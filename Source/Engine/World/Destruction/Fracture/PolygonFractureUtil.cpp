@@ -214,7 +214,7 @@ namespace sw
                 {
                     collectPoints( listCell[site], listPoint );
                     float2        pieceCentroid{};
-                    const float32 area = listPoint.size() >= 3 ? PolygonFractureUtil::computeArea( listPoint, pieceCentroid ) : 0.0f;
+                    const float32 area = listPoint.size() >= 3 ? PolygonFractureUtilInternal::computeArea( listPoint, pieceCentroid ) : 0.0f;
                     if ( area <= kMinPieceArea )
                         continue;
                     outPieces._listPieceOfSite[site] = static_cast<uint32>( outPieces._listSiteOfPiece.size() );
@@ -301,25 +301,26 @@ namespace sw
                 piece._boundsMax         = float3::fromPlanar( pieceBounds._max );
                 inoutAsset._listPiece.push_back( piece );
             }
+
+            /** @brief 다각형의 넓이(부호 없음)와 무게 중심을 반환합니다. */
+            static float32 computeArea( vector_reference<const float2> listPolygon, float2& outCentroid )
+            {
+                float32      twiceArea = 0.0f;
+                float2       moment{};
+                const size_t count = listPolygon.size();
+                for ( size_t index = 0; index < count; ++index )
+                {
+                    const float2& from  = listPolygon[index];
+                    const float2& to    = listPolygon[( index + 1 ) % count];
+                    const float32 cross = from._x * to._y - to._x * from._y;
+                    twiceArea += cross;
+                    moment += ( from + to ) * cross;
+                }
+                outCentroid = MathUtil::abs( twiceArea ) > PolygonFractureUtilInternal::kMinTwiceArea ? moment / ( PolygonFractureUtilInternal::kCentroidMomentDivisor * twiceArea ) : ( count > 0 ? listPolygon[0] : float2{} );
+                return MathUtil::abs( twiceArea ) * 0.5f;
+            }
         };
     } // namespace
-
-    float32 PolygonFractureUtil::computeArea( vector_reference<const float2> listPolygon, float2& outCentroid )
-    {
-        float32      twiceArea = 0.0f;
-        float2       moment{};
-        const size_t count = listPolygon.size();
-        for ( size_t index = 0; index < count; ++index )
-        {
-            const float2& from  = listPolygon[index];
-            const float2& to    = listPolygon[( index + 1 ) % count];
-            const float32 cross = from._x * to._y - to._x * from._y;
-            twiceArea += cross;
-            moment += ( from + to ) * cross;
-        }
-        outCentroid = MathUtil::abs( twiceArea ) > PolygonFractureUtilInternal::kMinTwiceArea ? moment / ( PolygonFractureUtilInternal::kCentroidMomentDivisor * twiceArea ) : ( count > 0 ? listPolygon[0] : float2{} );
-        return MathUtil::abs( twiceArea ) * 0.5f;
-    }
 
     expected<void> PolygonFractureUtil::fracture( vector_reference<const float2> listBorder, const FractureSettings& settings, FractureAsset& outAsset )
     {
@@ -333,7 +334,7 @@ namespace sw
         const bool     bNonFinitePoint = ContainerUtil::containsIf( listShape, []( const float2& point )
         { return MathUtil::isFinite( point._x ) == false || MathUtil::isFinite( point._y ) == false; } );
         const bool     bBadOutline     = listShape.size() < 3 || bNonFinitePoint;
-        if ( bBadOutline || ( computeArea( listShape, centroid ) > 0.0f ) == false )
+        if ( bBadOutline || ( PolygonFractureUtilInternal::computeArea( listShape, centroid ) > 0.0f ) == false )
             return unexpected( Error{ ErrorType::InvalidArgument, "the outline needs at least three points and an area" } );
         vector<uint32> listOrder( listShape.size() );
         for ( uint32 index = 0; index < static_cast<uint32>( listOrder.size() ); ++index )

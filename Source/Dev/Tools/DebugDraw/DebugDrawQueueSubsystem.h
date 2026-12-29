@@ -88,23 +88,10 @@ namespace sw
         /** @brief 빈 디버그 드로우 큐로 만듭니다. */
         DebugDrawQueueSubsystem();
 
-        /** @brief 남은 것과 보이는 것을 모두 비웁니다(카테고리 켜짐은 그대로). */
-        void clear();
-        /**
-         * @brief 이번 프레임에 넣은 것과 아직 남은 것을 보이는 목록으로 확정하고, 시간을 흘려 끝난 것을 뺍니다. 프레임마다 한 번 부릅니다.
-         * @param deltaTime 씬이 흘린 게임 시간. 0 이면(일시정지) 시간이 흐르지 않아 남은 것을 빼지 않습니다. 다만 이번 프레임에 한 프레임짜리를 다시 넣은 카테고리는 앞 프레임의 한 프레임짜리를 바꿔 낀다.
-         */
-        void endFrame( GameSeconds deltaTime );
-
-        /** @brief 선을 예약합니다. */
-        void drawLine( const float3& from, const float3& to, const float4& color, Duration durationSeconds = Duration::zero(), const hashed_string& category = {} );
         /** @brief 구를 예약합니다. 2D 뷰에서는 XY 평면의 원 하나로 그려집니다. */
         void drawSphere( const float3& center, float32 radius, const float4& color, Duration durationSeconds = Duration::zero(), const hashed_string& category = {} );
         /** @brief 축 정렬 상자를 선 열두 개로 예약합니다. 반 크기 중 0 인 축이 있으면 사각형(선 넷)입니다. */
         void drawBox( const float3& center, const float3& halfExtent, const float4& color, Duration durationSeconds = Duration::zero(), const hashed_string& category = {} );
-        /** @brief 회전한 상자를 예약합니다. */
-        void drawOrientedBox( const float3& center, const float3& halfExtent, const quaternion& rotation, const float4& color, Duration durationSeconds = Duration::zero(),
-                              const hashed_string& category = {} );
         /**
          * @brief 화살표(몸통 선과 머리 선 넷)를 예약합니다.
          * @details 머리의 한 쌍은 XY 평면 안에 있어 2D 뷰에서도 화살촉으로 보입니다. 길이가 0 이면 아무것도 넣지 않습니다.
@@ -126,8 +113,6 @@ namespace sw
         void drawArrow( const WorldOrigin& origin, const AbsolutePosition& from, const AbsolutePosition& to, const float4& color, Duration durationSeconds = Duration::zero(), const hashed_string& category = {} );
         /** @brief 절대 자리의 글자를 @p origin 으로 옮겨 예약합니다. */
         void drawText( const WorldOrigin& origin, const AbsolutePosition& position, string_view text, const float4& color, Duration durationSeconds = Duration::zero(), const hashed_string& category = {} );
-        /** @brief 남은 도형과 보이는 도형을 @p delta 만큼 옮깁니다(월드 원점이 옮겨졌을 때 — 게임 스레드). 지속 시간이 긴 도형이 옛 자리에 남지 않게 한다. */
-        void applyWorldOffset( const float3& delta );
 
         /** @brief 카테고리를 켜거나 끕니다. 처음 보는 이름이면 목록에 더합니다. */
         void setCategoryEnabled( const hashed_string& category, bool bEnabled );
@@ -136,10 +121,6 @@ namespace sw
         /** @brief 지금까지 본 카테고리 이름을 사전순으로 채웁니다(토글 UI 용). */
         void collectCategories( vector<hashed_string>& outListCategory ) const;
 
-        /** @brief 지난 `endFrame` 이 확정한 선 목록입니다(상자와 화살표가 펼친 선 포함). */
-        const vector<DebugLine>& getVisibleLines() const { return _listVisibleLine; }
-        /** @brief 지난 `endFrame` 이 확정한 구 목록입니다. */
-        const vector<DebugSphere>& getVisibleSpheres() const { return _listVisibleSphere; }
         /** @brief 지난 `endFrame` 이 확정한 글자 목록입니다. */
         const vector<DebugText>& getVisibleTexts() const { return _listVisibleText; }
         /**
@@ -151,6 +132,8 @@ namespace sw
         IDebugDrawQueue& getEngineDebugDrawQueue() { return _engineDebugDrawQueue; }
 
     private:
+        friend struct DebugDrawQueueSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 엔진 창구 구현입니다 — 이 큐로 넘겨 주기만 한다(다중 상속 대신 멤버로 건다, `GameAutoplaySubsystem` 과 같은 꼴). */
         class EngineDebugDrawQueue final : public IDebugDrawQueue
         {
@@ -194,6 +177,22 @@ namespace sw
         void addLineLocked( const float3& from, const float3& to, const float4& color, Duration durationSeconds, const hashed_string& category ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 잠근 채 카테고리 켜짐을 읽습니다. */
         bool isCategoryEnabledLocked( const hashed_string& category ) const SW_REQUIRES_LOCK( _mutex );
+        /**
+         * @brief 이번 프레임에 넣은 것과 아직 남은 것을 보이는 목록으로 확정하고, 시간을 흘려 끝난 것을 뺍니다. 프레임마다 한 번 부릅니다.
+         * @param deltaTime 씬이 흘린 게임 시간. 0 이면(일시정지) 시간이 흐르지 않아 남은 것을 빼지 않습니다. 다만 이번 프레임에 한 프레임짜리를 다시 넣은 카테고리는 앞 프레임의 한 프레임짜리를 바꿔 낀다.
+         */
+        void endFrame( GameSeconds deltaTime );
+        /** @brief 선을 예약합니다. */
+        void drawLine( const float3& from, const float3& to, const float4& color, Duration durationSeconds = Duration::zero(), const hashed_string& category = {} );
+
+        /** @brief 회전한 상자를 예약합니다. */
+        void drawOrientedBox( const float3& center, const float3& halfExtent, const quaternion& rotation, const float4& color, Duration durationSeconds = Duration::zero(),
+                              const hashed_string& category = {} );
+
+        /** @brief 남은 도형과 보이는 도형을 @p delta 만큼 옮깁니다(월드 원점이 옮겨졌을 때 — 게임 스레드). 지속 시간이 긴 도형이 옛 자리에 남지 않게 한다. */
+        void applyWorldOffset( const float3& delta );
+        /** @brief 남은 것과 보이는 것을 모두 비웁니다(카테고리 켜짐은 그대로). */
+        void clear();
 
     private:
         mutable mutex                                _mutex;

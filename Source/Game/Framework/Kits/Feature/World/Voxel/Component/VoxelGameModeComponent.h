@@ -130,8 +130,6 @@ namespace sw
 
         // ---- 만든 섬. 게임 세이브와 따로 두는 저장 칸 여럿이다(포트나이트 크리에이티브의 섬 저장) ----
         static constexpr int32 kIslandSlotCount = 3;
-        /** @brief 다음 저장 칸입니다(0 → 1 → 2 → 0). */
-        static int32 computeNextIslandSlot( int32 slot ) { return ( slot + 1 ) % kIslandSlotCount; }
         FUNCTION( Watch = "Voxel.IslandSlot", Tooltip = "Selected island slot (0-based); save and load use it" )
         int32 getIslandSlot() const { return _islandSlot; }
         /** @brief 지금 섬을 지형 시드와 함께 로컬 저장에 씁니다. 틱이 끝난 뒤에만 부릅니다. */
@@ -147,10 +145,6 @@ namespace sw
         int32 getIslandLoadCount() const { return _islandLoadCount; }
         /** @brief 이 지도와 맞지 않아 버린 섬 바이트의 수입니다. */
         int32 getIslandRejectCount() const { return _islandRejectCount; }
-        /** @brief 섬 바이트(시드 + 월드 상태)를 @p outBytes 에 씁니다. */
-        static void writeIsland( const VoxelWorld& world, uint32 seed, vector<uint8>& outBytes );
-        /** @brief 섬 바이트를 읽습니다. 시드가 다르거나 바이트가 맞지 않으면 false 이고 월드는 그대로입니다. */
-        [[nodiscard]] static bool readIsland( const vector<uint8>& bytes, uint32 seed, VoxelWorld& inoutWorld );
         /** @brief 지금 섬의 바이트입니다(온라인 공유가 올린다). `applyBlockEdit` 처럼 틱이 끝난 뒤에만 부릅니다. */
         void captureIsland( vector<uint8>& outBytes ) const { writeIsland( _world, _terrain._seed, outBytes ); }
         /**
@@ -174,6 +168,8 @@ namespace sw
         void serializeGameState( StateIO& io ) override;
 
     private:
+        friend struct VoxelGameModeComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 몸(놓기 전이면 월드 가운데) 둘레의 청크만 월드에 올립니다. */
         void updateResidency();
         /** @brief 올라와 있는 청크에서, 가운데에서 시작해 나선으로 찾은 첫 땅의 위쪽 위치입니다. */
@@ -185,6 +181,12 @@ namespace sw
         void updateIsland();
         void onIslandWritten( const LocalStoreCompletion& completion );
         void onIslandRead( const LocalStoreCompletion& completion );
+        /** @brief 다음 저장 칸입니다(0 → 1 → 2 → 0). */
+        static int32 computeNextIslandSlot( int32 slot ) { return ( slot + 1 ) % kIslandSlotCount; }
+        /** @brief 섬 바이트(시드 + 월드 상태)를 @p outBytes 에 씁니다. */
+        static void writeIsland( const VoxelWorld& world, uint32 seed, vector<uint8>& outBytes );
+        /** @brief 섬 바이트를 읽습니다. 시드가 다르거나 바이트가 맞지 않으면 false 이고 월드는 그대로입니다. */
+        [[nodiscard]] static bool readIsland( const vector<uint8>& bytes, uint32 seed, VoxelWorld& inoutWorld );
 
     private:
         PROPERTY( Required, Category = "Prefabs", DisplayName = "Auto Play Controller", Tooltip = "AI controller (with its behavior tree) that takes the player pawn while auto play is on" )

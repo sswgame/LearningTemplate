@@ -14,6 +14,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Editor/Base/Workspace/EditorTestWorkspace.h"
 
+namespace sw::editor
+{
+    /** @struct EditorGizmoDragTrackerTestAccess @brief `EditorGizmoDragTracker` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorGizmoDragTrackerTestAccess
+    {
+        static GameObjectHandle getTrackedObject( const EditorGizmoDragTracker& self ) { return self._tracked; }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestEditorGizmoDragTracker )
 
 namespace
@@ -66,7 +75,7 @@ SW_TEST_CASE( EditorGizmoDragTrackerTest, TargetChangeWhileDraggingEndsAndRecapt
     SW_EXPECT_TRUE( isType( listCommand, 1, EditorDragCommandType::Capture ) );
     SW_EXPECT_TRUE( listCommand[1]._listTarget[0]._object == sw::GameObjectHandle::make( 2, 0 ) );
     SW_EXPECT_TRUE( isType( listCommand, 2, EditorDragCommandType::Drag ) );
-    SW_EXPECT_TRUE( tracker.getTrackedObject() == sw::GameObjectHandle::make( 2, 0 ) );
+    SW_EXPECT_TRUE( sw::editor::EditorGizmoDragTrackerTestAccess::getTrackedObject( tracker ) == sw::GameObjectHandle::make( 2, 0 ) );
 }
 
 SW_TEST_CASE( EditorGizmoDragTrackerTest, PressWithoutGrabCloses )

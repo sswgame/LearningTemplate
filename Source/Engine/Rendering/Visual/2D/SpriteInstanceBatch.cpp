@@ -103,11 +103,6 @@ namespace sw
         _materialHandle.reset();
     }
 
-    uint32 SpriteInstanceBatch::getCount() const
-    {
-        return ( _batch != nullptr ) ? _batch->getCount() : 0u;
-    }
-
     void SpriteInstanceBatch::setEntry( uint32 index, const float4x4& world, const float4& uvRect, const float4& tint )
     {
         if ( _batch == nullptr || index >= _batch->getCount() )
@@ -123,17 +118,6 @@ namespace sw
     {
         if ( _batch != nullptr )
             _batch->setEntryVisible( index, bVisible );
-    }
-
-    bool SpriteInstanceBatch::isEntryVisible( uint32 index ) const
-    {
-        return _batch != nullptr && _batch->isEntryVisible( index );
-    }
-
-    void SpriteInstanceBatch::setVisible( bool bVisible )
-    {
-        if ( _batch != nullptr )
-            _batch->setVisible( bVisible );
     }
 
     void SpriteInstanceBatch::setOwnerComponent( const Component* pOwnerComponent, const PrimitiveRenderFlags& renderFlags )

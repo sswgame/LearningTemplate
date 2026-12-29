@@ -13,6 +13,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct RagdollComponentTestAccess @brief `RagdollComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RagdollComponentTestAccess
+    {
+        static bool isHitZoneActive( const RagdollComponent& self ) { return self.isHitZoneActive(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestRagdollHitZone )
 
 using namespace sw;
@@ -66,7 +75,7 @@ SW_TEST_CASE( RagdollHitZoneTest, ObjectWithoutSignificanceKeepsItsHitZone )
     Util::createSource( manager );
     const RagdollComponent* const pPlain = Util::createRagdollAt( manager, "Plain", Util::kFarX );
     Util::step( manager );
-    SW_EXPECT_TRUE( pPlain->isHitZoneActive() );
+    SW_EXPECT_TRUE( RagdollComponentTestAccess::isHitZoneActive( *pPlain ) );
 }
 
 /**
@@ -84,23 +93,23 @@ SW_TEST_CASE( RagdollHitZoneTest, RestingRagdollInSimplifiedTierDropsItsHitZone 
     pNear->getOwner().addComponent<SignificanceComponent>()->setTag( hashed_string( "crowd" ) );
 
     Util::step( manager );
-    SW_EXPECT_FALSE( pFar->isHitZoneActive() );
-    SW_EXPECT_TRUE( pNear->isHitZoneActive() );
+    SW_EXPECT_FALSE( RagdollComponentTestAccess::isHitZoneActive( *pFar ) );
+    SW_EXPECT_TRUE( RagdollComponentTestAccess::isHitZoneActive( *pNear ) );
 
     // 쓰러지면 먼 곳에서도 바디가 선다. 풀 반환으로 서면 다시 놓는다.
     pFar->startRagdoll( float3{}, nullopt );
-    SW_EXPECT_TRUE( pFar->isHitZoneActive() );
+    SW_EXPECT_TRUE( RagdollComponentTestAccess::isHitZoneActive( *pFar ) );
     SW_EXPECT_TRUE( pFar->resetToSpawnState() == SpawnStateReset::Reset );
-    SW_EXPECT_FALSE( pFar->isHitZoneActive() );
+    SW_EXPECT_FALSE( RagdollComponentTestAccess::isHitZoneActive( *pFar ) );
 
     // 줄 충격이 남아 있는 동안은 쥔다.
     pFar->applyHitReaction( 0u, float3{ 0.0f, 0.0f, 5.0f }, float3{} );
-    SW_EXPECT_TRUE( pFar->isHitZoneActive() );
+    SW_EXPECT_TRUE( RagdollComponentTestAccess::isHitZoneActive( *pFar ) );
     SW_EXPECT_TRUE( pFar->resetToSpawnState() == SpawnStateReset::Reset );
 
     pFar->getOwner().getPrimarySceneComponent()->setLocalPosition( float3{ Util::kNearX, 0.0f, 0.0f } );
     Util::step( manager );
-    SW_EXPECT_TRUE( pFar->isHitZoneActive() );
+    SW_EXPECT_TRUE( RagdollComponentTestAccess::isHitZoneActive( *pFar ) );
 }
 
 SW_TEST_FILE_END()

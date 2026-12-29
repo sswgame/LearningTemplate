@@ -25,8 +25,7 @@ namespace sw::editor
         EditorDocument& operator=( const EditorDocument& ) = delete;
 
         /** @brief 이 문서의 되돌리기 스택입니다. 창에 포커스가 오면 Ctrl+Z 가 이리 간다(`EditorPanel::findPanelCommandStack`). */
-        CommandStack&       getStack() { return _stack; }
-        const CommandStack& getStack() const { return _stack; }
+        CommandStack& getStack() { return _stack; }
         /** @brief 이 문서가 읽은(쓴) 파일의 기준을 든 쓰기 문입니다. */
         AssetWriter&       getWriter() { return _writer; }
         const AssetWriter& getWriter() const { return _writer; }

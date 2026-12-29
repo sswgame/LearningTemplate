@@ -20,6 +20,7 @@
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheFixture.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
+#include "Unit/Game/Framework/Runtime/Online/Store/Server/MemoryServiceDatabaseTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
 #include <algorithm>
@@ -343,11 +344,11 @@ SW_TEST_CASE( SocialLogicTest, StoreFailures )
     SW_EXPECT_TRUE( fixture.change( SocialLinkOperation::Block, kAlice, kBob ) == SocialResult::Ok );
     (void)fixture.takeNotifications();
 
-    world._database.armFault( ServiceStoreFault::RejectCommit );
+    MemoryServiceDatabaseTestAccess::armFault( world._database, ServiceStoreFault::RejectCommit );
     SW_EXPECT_TRUE( fixture.change( SocialLinkOperation::Request, kAlice, kCarol ).hasError( OnlineError::kUnavailable ) );
     SW_EXPECT_TRUE( fixture.takeNotifications().empty() );
 
-    world._database.armFault( ServiceStoreFault::RejectRead );
+    MemoryServiceDatabaseTestAccess::armFault( world._database, ServiceStoreFault::RejectRead );
     fixture._service.listLinks( kAlice, 9 );
     SW_EXPECT_TRUE( fixture.take()._result.hasError( OnlineError::kUnavailable ) );
     SW_EXPECT_TRUE( fixture._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::Blocked );
@@ -365,7 +366,7 @@ SW_TEST_CASE( SocialLogicTest, FailedLoginLoadIsRetriedByUpdate )
     fixture._service.removeAccount( kAlice ); // 떠났다가 다시 로그인한다
     (void)fixture.takeAll();
 
-    world._database.armFault( ServiceStoreFault::RejectRead );
+    MemoryServiceDatabaseTestAccess::armFault( world._database, ServiceStoreFault::RejectRead );
     fixture._service.attachAccount( kAlice );
     fixture.poll();
     SW_EXPECT_TRUE( fixture._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::Unknown ); // 읽기가 실패했다
@@ -419,10 +420,10 @@ SW_TEST_CASE( SocialLogicTest, CorruptCountIsNotReadAsZero )
     SW_REQUIRE_TRUE( fixture.change( SocialLinkOperation::Request, kAlice, kBob ) == SocialResult::Ok );
     (void)fixture.takeNotifications();
     world.corruptOwnedRecord( SocialLogic::getCountTable().getName(), kAlice );
-    const uint64 contentHash = world._database.computeContentHash();
+    const uint64 contentHash = MemoryServiceDatabaseTestAccess::computeContentHash( world._database );
 
     SW_EXPECT_TRUE( fixture.change( SocialLinkOperation::Request, kAlice, kCarol ).hasError( OnlineError::kUnavailable ) );
-    SW_EXPECT_EQUAL( contentHash, world._database.computeContentHash() );
+    SW_EXPECT_EQUAL( contentHash, MemoryServiceDatabaseTestAccess::computeContentHash( world._database ) );
     SW_EXPECT_TRUE( fixture.takeNotifications().empty() );
 }
 

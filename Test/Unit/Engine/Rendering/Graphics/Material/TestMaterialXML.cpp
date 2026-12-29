@@ -9,12 +9,12 @@
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialDef.h"
 #include "Engine/Rendering/Graphics/Material/MaterialPermutation.h"
-#include "Engine/Rendering/Graphics/Material/MaterialXML.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Rendering/Graphics/Material/MaterialXMLTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestMaterialXML )
 
@@ -36,7 +36,7 @@ namespace
         for ( const sw::XMLNode item : doc.getRoot( "MaterialDef" ).findChild( "_properties" ).children( "item" ) )
         {
             sw::MaterialProperty prop{};
-            if ( sw::MaterialXML::parsePropertyNode( item, prop ) == false )
+            if ( sw::MaterialXMLTestAccess::parsePropertyNode( item, prop ) == false )
                 return false;
             if ( prop._name == pName )
             {
@@ -50,15 +50,15 @@ namespace
     // 부모 상속 테스트의 부모 — 프로퍼티 둘(색 · 거칠기)과 퍼뮤테이션 하나.
     constexpr const utf8* kParentMaterial = R"(<?xml version="1.0" encoding="utf-8"?>
 <MaterialDef formatVersion="0" name="ParentMat" shaderPath="engine/shaders/surface/forward_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
-	<_properties>
-		<item name="_color" type="Color" defaultValue="1 1 1 1" displayName="Base Color" group="Surface" bSrgb="1" />
-		<item name="_roughness" type="Range" defaultValue="0.5" min="0.0" max="1.0" group="Surface" />
-	</_properties>
-	<_permutations quality="High" shaderLOD="300" usage="StaticMesh">
-		<_alwaysDefines>
-			<item>MATERIAL_DOMAIN_SURFACE</item>
-		</_alwaysDefines>
-	</_permutations>
+ <_properties>
+  <item name="_color" type="Color" defaultValue="1 1 1 1" displayName="Base Color" group="Surface" bSrgb="1" />
+  <item name="_roughness" type="Range" defaultValue="0.5" min="0.0" max="1.0" group="Surface" />
+ </_properties>
+ <_permutations quality="High" shaderLOD="300" usage="StaticMesh">
+  <_alwaysDefines>
+   <item>MATERIAL_DOMAIN_SURFACE</item>
+  </_alwaysDefines>
+ </_permutations>
 </MaterialDef>
 )";
 } // namespace
@@ -87,7 +87,7 @@ SW_TEST_CASE( MaterialXMLTest, RejectsMisspelledPropertyAttribute )
     SW_REQUIRE_TRUE( doc.parse( "<item name=\"_albedoMap\" type=\"Texture2D\" bSrbg=\"0\"/>" ) );
     sw::MaterialProperty prop{};
     SW_EXPECT_LOG( "XMLFields.UnknownField" );
-    SW_EXPECT_FALSE( sw::MaterialXML::parsePropertyNode( doc.getRoot( "item" ), prop ) );
+    SW_EXPECT_FALSE( sw::MaterialXMLTestAccess::parsePropertyNode( doc.getRoot( "item" ), prop ) );
 }
 
 /**
@@ -99,11 +99,11 @@ SW_TEST_CASE( MaterialXMLTest, ShaderTypeIsNotAFileField )
     SW_REQUIRE_TRUE( written.parse( "<item name=\"_color\" type=\"Color\" shaderType=\"Float4\" defaultValue=\"1 1 1 1\"/>" ) );
     sw::MaterialProperty prop{};
     SW_EXPECT_LOG( "XMLFields.UnknownField" );
-    SW_EXPECT_FALSE( sw::MaterialXML::parsePropertyNode( written.getRoot( "item" ), prop ) );
+    SW_EXPECT_FALSE( sw::MaterialXMLTestAccess::parsePropertyNode( written.getRoot( "item" ), prop ) );
 
     sw::XMLDocument plain;
     SW_REQUIRE_TRUE( plain.parse( "<item name=\"_color\" type=\"Color\" defaultValue=\"1 1 1 1\"/>" ) );
-    SW_REQUIRE_TRUE( sw::MaterialXML::parsePropertyNode( plain.getRoot( "item" ), prop ) );
+    SW_REQUIRE_TRUE( sw::MaterialXMLTestAccess::parsePropertyNode( plain.getRoot( "item" ), prop ) );
     SW_EXPECT_TRUE( prop._shaderType == sw::MaterialPropertyType::Unknown ); // 패킹 · 리플렉션이 채운다(`getDefaultShaderTypeFor` · `matchPropertiesToSchema`)
 }
 
@@ -116,9 +116,9 @@ SW_TEST_CASE( MaterialXMLTest, AssetFormatAcceptsCurrentMaterialXML )
     sw::StringBuilder<sw::constant::buffer::kMax512> currentBuilder;
     currentBuilder.appendFormat( R"(<?xml version="1.0" encoding="utf-8"?>
 <MaterialDef formatVersion="0" name="CurrentMat" shaderPath="%#" surfaceModel="Lit" alphaMode="Opaque">
-	<_properties>
-		<item name="_color" type="Color" defaultValue="1 0 0 1"/>
-	</_properties>
+ <_properties>
+  <item name="_color" type="Color" defaultValue="1 0 0 1"/>
+ </_properties>
 </MaterialDef>
 )",
                                  shaderPath );
@@ -149,9 +149,9 @@ SW_TEST_CASE( MaterialXMLTest, ChildInheritsParentAndOverridesOnlyWrittenValues 
     sw::StringBuilder<sw::constant::buffer::kMax512> child;
     child.appendFormat( R"(<?xml version="1.0" encoding="utf-8"?>
 <MaterialDef formatVersion="0" name="ChildMat" _base="%#">
-	<_properties>
-		<item name="_color" defaultValue="0.2 0.4 0.6 1" />
-	</_properties>
+ <_properties>
+  <item name="_color" defaultValue="0.2 0.4 0.6 1" />
+ </_properties>
 </MaterialDef>
 )",
                         sw::test::ScopedScratchDomain::makeID( "parent.material" ).str() );
@@ -191,18 +191,18 @@ SW_TEST_CASE( MaterialXMLTest, ChildPermutationsMergeByName )
 {
     static constexpr const utf8*        kPermutationParent = R"(<?xml version="1.0" encoding="utf-8"?>
 <MaterialDef formatVersion="0" name="PermutationParent" shaderPath="engine/shaders/surface/forward_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
-	<_permutations quality="Low" shaderLOD="200" usage="StaticMesh">
-		<_alwaysDefines>
-			<item>MATERIAL_DOMAIN_SURFACE</item>
-			<item>MATERIAL_PARENT_ONLY</item>
-		</_alwaysDefines>
-		<_staticSwitches>
-			<item name="Detail" keyword="MATERIAL_DETAIL" keywordOff="MATERIAL_PLAIN" bEnabled="1" bShaderFeature="0"/>
-		</_staticSwitches>
-		<_multiCompiles>
-			<item name="FogMode" selected="FOG_OFF"><_listChoice><item>FOG_OFF</item><item>FOG_EXP</item></_listChoice></item>
-		</_multiCompiles>
-	</_permutations>
+ <_permutations quality="Low" shaderLOD="200" usage="StaticMesh">
+  <_alwaysDefines>
+   <item>MATERIAL_DOMAIN_SURFACE</item>
+   <item>MATERIAL_PARENT_ONLY</item>
+  </_alwaysDefines>
+  <_staticSwitches>
+   <item name="Detail" keyword="MATERIAL_DETAIL" keywordOff="MATERIAL_PLAIN" bEnabled="1" bShaderFeature="0"/>
+  </_staticSwitches>
+  <_multiCompiles>
+   <item name="FogMode" selected="FOG_OFF"><_listChoice><item>FOG_OFF</item><item>FOG_EXP</item></_listChoice></item>
+  </_multiCompiles>
+ </_permutations>
 </MaterialDef>
 )";
     const sw::test::ScopedScratchDomain domain;
@@ -210,18 +210,18 @@ SW_TEST_CASE( MaterialXMLTest, ChildPermutationsMergeByName )
     sw::StringBuilder<sw::constant::buffer::kMax1024> child;
     child.appendFormat( R"(<?xml version="1.0" encoding="utf-8"?>
 <MaterialDef formatVersion="0" name="PermutationChild" _base="%#">
-	<_permutations quality="Epic">
-		<_alwaysDefines>
-			<item _op="Remove">MATERIAL_PARENT_ONLY</item>
-			<item>MATERIAL_CHILD</item>
-		</_alwaysDefines>
-		<_staticSwitches>
-			<item name="Detail" bEnabled="0"/>
-		</_staticSwitches>
-		<_multiCompiles>
-			<item name="FogMode" selected="FOG_EXP"/>
-		</_multiCompiles>
-	</_permutations>
+ <_permutations quality="Epic">
+  <_alwaysDefines>
+   <item _op="Remove">MATERIAL_PARENT_ONLY</item>
+   <item>MATERIAL_CHILD</item>
+  </_alwaysDefines>
+  <_staticSwitches>
+   <item name="Detail" bEnabled="0"/>
+  </_staticSwitches>
+  <_multiCompiles>
+   <item name="FogMode" selected="FOG_EXP"/>
+  </_multiCompiles>
+ </_permutations>
 </MaterialDef>
 )",
                         sw::test::ScopedScratchDomain::makeID( "permparent.material" ).str() );
@@ -260,11 +260,11 @@ SW_TEST_CASE( MaterialXMLTest, ChildPermutationsMergeByName )
 SW_TEST_CASE( MaterialXMLTest, EnumEntriesRoundTripThroughRootRead )
 {
     static constexpr const utf8* kEnumMaterial = R"(<MaterialDef formatVersion="0" name="EnumMat" shaderPath="engine/shaders/surface/forward_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
-	<_properties>
-		<item name="_mode" type="Enum" defaultValue="1" enumType="Mode">
-			<_enumEntries><item name="Off" value="0"/><item name="On" value="1"/></_enumEntries>
-		</item>
-	</_properties>
+ <_properties>
+  <item name="_mode" type="Enum" defaultValue="1" enumType="Mode">
+   <_enumEntries><item name="Off" value="0"/><item name="On" value="1"/></_enumEntries>
+  </item>
+ </_properties>
 </MaterialDef>
 )";
     const auto expectEntries = []( const sw::Material& material )
@@ -320,8 +320,8 @@ SW_TEST_CASE( MaterialXMLTest, AssetFormatRejectsLegacyMaterialXML )
     const sw::test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( domain.makeDiskPath( "legacy.material" ), R"(<?xml version="1.0" encoding="utf-8"?>
 <Material>
-	<_name>LegacyMat</_name>
-	<_shader>engine/shaders/surface/forward_lit.hlsl</_shader>
+ <_name>LegacyMat</_name>
+ <_shader>engine/shaders/surface/forward_lit.hlsl</_shader>
 </Material>
 )" )
                          .has_value() );

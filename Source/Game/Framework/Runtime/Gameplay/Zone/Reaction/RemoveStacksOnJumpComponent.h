@@ -35,8 +35,6 @@ namespace sw
         explicit RemoveStacksOnJumpComponent( GameObject& owner );
         ~RemoveStacksOnJumpComponent() override = default;
 
-        /** @brief 뛰어서 스택을 줄인 수입니다(감시 값 · 진단). */
-        uint32 getStackRemovalCount() const { return _escapeCount; }
         /** @brief 점프를 보고 스택을 줄입니다(`ZoneSystem` 이 틱 뒤 게임 스레드에서 부른다, 테스트도 부른다). */
         void updateRemoveStacksOnJump();
 
@@ -47,6 +45,8 @@ namespace sw
         void onUnregister( GameObjectManager& manager ) override;
 
     private:
+        friend struct RemoveStacksOnJumpComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         PROPERTY( Required, Category = "Reaction", DisplayName = "Effect", Tooltip = "Stacking effect id whose stacks a jump removes" )
         CatalogKey<AbilityEffectDef> _effect{};
         PROPERTY( Category = "Reaction", DisplayName = "Stacks Per Jump", Min = 1, Tooltip = "Stacks removed by each jump" )

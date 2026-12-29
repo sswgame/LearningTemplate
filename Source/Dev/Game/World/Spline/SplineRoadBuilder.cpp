@@ -104,6 +104,199 @@ namespace sw
                     inoutBaked._listSection.push_back( section );
                 }
             }
+
+            /** @brief 비율 @p fraction 이 구간 @p section 안이면 true 입니다(끝을 넘어 감긴 구간을 허용합니다). */
+            static bool isInSection( const SplineRoadSection& section, float32 fraction )
+            {
+                if ( section._to - section._from >= 1.0f )
+                    return true;
+                if ( section._from <= section._to )
+                    return section._from <= fraction && fraction <= section._to;
+                return fraction >= section._from || fraction <= section._to; // 끝을 넘어 감긴 구간
+            }
+
+            /** @brief 뱅크 조절점이 비율 오름차순이면 true 입니다. 메시 짓기 · 깎기가 어긋난 순서를 거절한다(조용히 정렬하지 않는다). */
+            static bool hasOrderedBankPoints( const SplineRoadShape& shape )
+            {
+                for ( size_t index = 1; index < shape._listBankPoint.size(); ++index )
+                {
+                    if ( shape._listBankPoint[index]._at < shape._listBankPoint[index - 1]._at )
+                        return false;
+                }
+                return true;
+            }
+
+            /**
+             * @brief 쿠킹 변환의 오브젝트 고치기입니다. 길 컴포넌트에 구운 메시 @p outputID 와 구간을 적고, 같은 오브젝트의 스플라인에 정적 삼각 메시 충돌(`SplineRoadCollision`)을 붙입니다.
+             * @details 메시 컴포넌트의 메시는 적지 않는다 — 쿠킹이 상태를 되읽을 때 아직 없는 파일을 읽게 된다. 길이 시작할 때 건다(`SplineRoadComponent::onBeginPlay`).
+             * @return 길이 없으면 `Unchanged`, 스플라인이 없거나 칸을 쓰지 못하면 오류를 남기고 `Failed` 입니다.
+             */
+            static ChangeResult bakeObject( GameObject& object, uint64 key, string_view outputID )
+            {
+                using Internal                   = SplineRoadBuilderInternal;
+                SplineRoadComponent* const pRoad = object.getComponent<SplineRoadComponent>();
+                if ( pRoad == nullptr )
+                    return ChangeResult::Unchanged;
+                SplineComponent* const pSpline  = object.getComponent<SplineComponent>();
+                const hashed_string    section  = SplineRoadBuilder::makeBakedSectionName( key );
+                const bool             bWritten = pSpline != nullptr && PropertySerializer::applyPropertyText( *pRoad, hashed_string( "_bakedMesh" ), outputID ) && PropertySerializer::applyPropertyText( *pRoad, hashed_string( "_bakedSection" ), section.view() );
+                if ( bWritten == false )
+                {
+                    SW_LOG_ERROR_ID( "SplineRoadBuilder.RoadNotTransformed", "Spline road cook: the road on '%#' has no SplineComponent or its baked fields could not be written", object.getName().c_str() );
+                    return ChangeResult::Failed;
+                }
+
+                // 충돌은 구운 메시의 이 길 구간이다. 길 메시는 스플라인 로컬이라 스플라인에 그대로(로컬 0) 붙인다.
+                // 변환을 다시 걸면(같은 오브젝트를 두 번 굽기) 앞서 더한 충돌을 고쳐 쓴다. 다른 강체가 이미 있으면 한 오브젝트에 바디가 둘이 되어 거절한다.
+                RigidBodyComponent* pBody      = nullptr;
+                bool                bOtherBody = false;
+                object.forEachComponentOfType<RigidBodyComponent>( [&pBody, &bOtherBody]( RigidBodyComponent* pExisting )
+                {
+                    if ( pExisting->getComponentName() == hashed_string( Internal::kCollisionComponentName ) )
+                        pBody = pExisting;
+                    else
+                        bOtherBody = true;
+                } );
+                if ( bOtherBody )
+                {
+                    SW_LOG_ERROR_ID( "SplineRoadBuilder.CollisionBodyExists", "Spline road cook: '%#' already has a RigidBodyComponent - the road collision would be a second body on the object", object.getName().c_str() );
+                    return ChangeResult::Failed;
+                }
+                if ( pBody == nullptr )
+                    pBody = object.addComponent<RigidBodyComponent>();
+                if ( pBody == nullptr )
+                {
+                    SW_LOG_ERROR_ID( "SplineRoadBuilder.CollisionNotAdded", "Spline road cook: the road collision could not be added to '%#'", object.getName().c_str() );
+                    return ChangeResult::Failed;
+                }
+                pBody->setComponentName( hashed_string( Internal::kCollisionComponentName ) );
+                pBody->setBodyType( PhysicsBodyType::Static );
+                PhysicsShapeDesc3D shape;
+                shape._type        = PhysicsShapeType3D::TriangleMesh;
+                shape._meshPath    = AssetRef<MeshAssetFormat>( outputID );
+                shape._meshSection = section;
+                pBody->setShapes( { shape } );
+                if ( pBody->attachToComponent( pSpline, AttachRule::KeepRelative ) == false )
+                {
+                    SW_LOG_ERROR_ID( "SplineRoadBuilder.CollisionNotAttached", "Spline road cook: the road collision of '%#' could not be attached to its spline", object.getName().c_str() );
+                    return ChangeResult::Failed;
+                }
+                return ChangeResult::Changed;
+            }
+
+            /** @brief 쿠킹 변환의 곁 출력입니다. 쿠킹본 하나의 길을 모두 지어 파일 하나에 씁니다. 길이 없으면 건너뛰고, 지을 수 없는 길이 있으면 오류다. */
+            static CookOutputResult writeBakedMesh( const vector<SceneCookObject>& listObject, const AbsolutePath& outputPath )
+            {
+                using Internal = SplineRoadBuilderInternal;
+                MeshAssetData baked{};
+                for ( const SceneCookObject& object : listObject )
+                {
+                    const SplineRoadComponent* const pRoad   = object._pObject->getComponent<SplineRoadComponent>();
+                    const SplineComponent* const     pSpline = object._pObject->getComponent<SplineComponent>();
+                    MeshAssetData                    road{};
+                    if ( pRoad == nullptr )
+                        continue;
+                    if ( pSpline == nullptr || SplineRoadBuilder::buildMesh( pSpline->getLocalPath(), pRoad->getShape(), road ) == false )
+                    {
+                        SW_LOG_ERROR_ID( "SplineRoadBuilder.RoadNotBaked", "Spline road cook: '%#' for '%#' has no SplineComponent or an unusable shape - not baked", object._pObject->getName().c_str(),
+                                         outputPath.str() );
+                        return CookOutputResult::Failed;
+                    }
+                    Internal::appendRoad( road, SplineRoadBuilder::makeBakedSectionName( object._key ), baked );
+                }
+                if ( baked._listSection.empty() )
+                    return CookOutputResult::Skipped;
+                if ( MeshAssetFormat::saveToFile( outputPath, baked ) == false )
+                {
+                    SW_LOG_ERROR_ID( "SplineRoadBuilder.MeshNotWritten", "Spline road cook failed to write '%#'", outputPath.str() );
+                    return CookOutputResult::Failed;
+                }
+                SW_LOG_INFO_ID( "SplineRoadBuilder.Baked", "Cooked spline roads '%#' (%# sections, %# triangles)", outputPath.str(), static_cast<uint32>( baked._listSection.size() ),
+                                static_cast<uint32>( baked._listIndex.size() / 3 ) );
+                return CookOutputResult::Written;
+            }
+
+            /**
+             * @brief 지형 깎기 쿠킹 변환의 오브젝트 고치기입니다. 깎는 길이면 그 길이 덮는 지형의 높이장 참조를 깎은 높이장 @p outputID 로 바꿉니다(지형은 다른 오브젝트다).
+             * @details 쿠킹본의 길은 구운 메시를 읽어 미리보기를 부르지 않으므로 다시 깎지 않는다. 지형은 쿠킹본에서 깎은 높이를 그대로 읽는다(레이어 스택이 없다).
+             *          쿠킹의 검증 짓기는 이 참조를 쿠킹 폴더에서 읽는다(`CookSession` 이 덮는 층). 그래서 곁 출력 작업이 씬 작업보다 먼저 돈다.
+             * @return 깎는 길이 아니거나 덮는 지형이 없거나 이미 바꿨으면 `Unchanged`, 칸을 쓰지 못하면 오류를 남기고 `Failed` 입니다.
+             */
+            static ChangeResult bakeTerrainObject( GameObject& object, uint64, string_view outputID )
+            {
+                using Internal = SplineRoadBuilderInternal;
+                // 길 쪽에서 덮는 지형을 고친다. 곁 출력도 같은 대상 오브젝트의 길만 모으므로 두 함수가 같은 길을 본다.
+                const SplineRoadComponent* const pRoad    = object.getComponent<SplineRoadComponent>();
+                TerrainComponent* const          pTerrain = pRoad != nullptr && pRoad->isTerrainFlattened() ? Internal::findRoadTerrain( *pRoad ) : nullptr;
+                if ( pTerrain == nullptr || pTerrain->getHeightfieldPath() == outputID )
+                    return ChangeResult::Unchanged;
+                if ( PropertySerializer::applyPropertyText( *pTerrain, hashed_string( "_heightfieldPath" ), outputID ) == false )
+                {
+                    SW_LOG_ERROR_ID( "SplineRoadBuilder.TerrainNotTransformed", "Terrain layer cook: the terrain under the road on '%#' could not be pointed at '%#'", object.getName().c_str(), outputID );
+                    return ChangeResult::Failed;
+                }
+                return ChangeResult::Changed;
+            }
+
+            /**
+             * @brief 지형 깎기 쿠킹 변환의 곁 출력입니다. 쿠킹본의 깎는 길을 모두 모아 레이어를 지어 원본 높이에 키 순서로 한 번에 덮고, 합친 높이를 높이장 하나로 씁니다.
+             * @details 미리보기가 로드 때 넣은 레이어(지형이 늦게 읽히면 빠진다)는 보지 않고 원본에서 다시 짓는다. 로드 순서에 달리지 않는다.
+             * @return 깎는 길이 없으면 `Skipped`, 깎인 지형이 둘 이상이거나(쿠킹본마다 출력 하나) 짓거나 쓰지 못하면 오류를 남기고 `Failed` 입니다.
+             */
+            static CookOutputResult writeCookedHeightfield( const vector<SceneCookObject>& listObject, const AbsolutePath& outputPath )
+            {
+                using Internal = SplineRoadBuilderInternal;
+                // 레이어는 쿠킹 키 순서로 덮는다(겹친 길의 높이가 모으는 순서에 달리지 않게).
+                vector<pair<uint64, const SplineRoadComponent*>> listOrdered;
+                TerrainComponent*                                pTerrain = nullptr;
+                for ( const SceneCookObject& object : listObject )
+                {
+                    const SplineRoadComponent* const pRoad    = object._pObject->getComponent<SplineRoadComponent>();
+                    TerrainComponent* const          pCovered = pRoad != nullptr && pRoad->isTerrainFlattened() ? Internal::findRoadTerrain( *pRoad ) : nullptr;
+                    if ( pCovered == nullptr )
+                        continue;
+                    if ( pTerrain != nullptr && pCovered != pTerrain )
+                    {
+                        SW_LOG_ERROR_ID( "SplineRoadBuilder.TerrainLayersSecondTerrain", "Terrain layer cook: the road on '%#' flattens a second terrain - '%#' holds one terrain per cooked scene",
+                                         object._pObject->getName().c_str(), outputPath.str() );
+                        return CookOutputResult::Failed;
+                    }
+                    pTerrain = pCovered;
+                    listOrdered.emplace_back( object._key, pRoad );
+                }
+                if ( pTerrain == nullptr )
+                    return CookOutputResult::Skipped;
+                VectorUtil::sort( listOrdered, []( const pair<uint64, const SplineRoadComponent*>& lhs, const pair<uint64, const SplineRoadComponent*>& rhs )
+                { return lhs.first < rhs.first; } );
+
+                // 원본 높이에 모든 길의 레이어를 한 번에 덮는다. 미리보기가 넣은 레이어(로드 순서에 달린다)는 보지 않는다.
+                const TerrainHeightfield& heightfield = pTerrain->getHeightfield();
+                const uint32              resolution  = heightfield.getResolution();
+                vector<float32>           listHeight  = pTerrain->getBaseHeights();
+                const TerrainSampleRect   all         = TerrainSampleRect::whole( resolution, resolution );
+                for ( const pair<uint64, const SplineRoadComponent*>& ordered : listOrdered )
+                {
+                    const SplineRoadComponent& road    = *ordered.second;
+                    const SplineComponent*     pSpline = road.getOwner().getComponent<SplineComponent>();
+                    TerrainHeightLayer         layer;
+                    if ( pSpline == nullptr || SplineRoadBuilder::buildTerrainLayer( pSpline->getWorldPath(), road.getShape(), road.getTerrainFalloff(), heightfield, layer ) == false )
+                    {
+                        SW_LOG_ERROR_ID( "SplineRoadBuilder.TerrainLayerNotBuilt", "Terrain layer cook: the road on '%#' has no usable curve or shape - '%#' is not written", road.getOwner().getName().c_str(),
+                                         outputPath.str() );
+                        return CookOutputResult::Failed;
+                    }
+                    layer.applyTo( listHeight, resolution, all );
+                }
+                HeightfieldAsset data;
+                heightfield.makeHeightfieldAsset( listHeight, pTerrain->getHeightMin(), pTerrain->getHeightMax(), data );
+                if ( data.saveToFile( outputPath ) == false )
+                {
+                    SW_LOG_ERROR_ID( "SplineRoadBuilder.HeightfieldNotWritten", "Terrain layer cook failed to write '%#'", outputPath.str() );
+                    return CookOutputResult::Failed;
+                }
+                SW_LOG_INFO_ID( "SplineRoadBuilder.TerrainBaked", "Cooked terrain layers '%#' (%# roads, %#x%# samples)", outputPath.str(), static_cast<uint32>( listOrdered.size() ), resolution, resolution );
+                return CookOutputResult::Written;
+            }
         };
 
         /**
@@ -213,31 +406,12 @@ namespace sw
 
         SplineRoadPreview                      s_splineRoadPreview;
         const ISplineRoadPreview::AutoRegister s_splineRoadPreviewAutoRegister{ &s_splineRoadPreview };
-        const SceneCookProcessorAutoRegister   s_splineRoadCookAutoRegister{ SplineRoadBuilder::kCookTransform, SplineRoadBuilder::kBakedMeshSuffix, "SplineRoadComponent", &SplineRoadBuilder::bakeObject,
-                                                                             &SplineRoadBuilder::writeBakedMesh };
+        const SceneCookProcessorAutoRegister   s_splineRoadCookAutoRegister{ SplineRoadBuilder::kCookTransform, SplineRoadBuilder::kBakedMeshSuffix, "SplineRoadComponent", &SplineRoadBuilderInternal::bakeObject,
+                                                                             &SplineRoadBuilderInternal::writeBakedMesh };
         // 대상 타입이 길인 까닭: 프리팹 부품은 이 이름이 상태 글에 있을 때만 짓는다. 깎는 길이 없는 지형 부품은 바꿀 것이 없다.
         const SceneCookProcessorAutoRegister s_terrainLayerCookAutoRegister{ SplineRoadBuilder::kTerrainCookTransform, SplineRoadBuilder::kCookedHeightfieldSuffix, "SplineRoadComponent",
-                                                                             &SplineRoadBuilder::bakeTerrainObject, &SplineRoadBuilder::writeCookedHeightfield };
+                                                                             &SplineRoadBuilderInternal::bakeTerrainObject, &SplineRoadBuilderInternal::writeCookedHeightfield };
     } // namespace
-
-    bool SplineRoadBuilder::isInSection( const SplineRoadSection& section, float32 fraction )
-    {
-        if ( section._to - section._from >= 1.0f )
-            return true;
-        if ( section._from <= section._to )
-            return section._from <= fraction && fraction <= section._to;
-        return fraction >= section._from || fraction <= section._to; // 끝을 넘어 감긴 구간
-    }
-
-    bool SplineRoadBuilder::hasOrderedBankPoints( const SplineRoadShape& shape )
-    {
-        for ( size_t index = 1; index < shape._listBankPoint.size(); ++index )
-        {
-            if ( shape._listBankPoint[index]._at < shape._listBankPoint[index - 1]._at )
-                return false;
-        }
-        return true;
-    }
 
     float32 SplineRoadBuilder::computeBankAngle( const SplineRoadShape& shape, float32 fraction, bool bClosed )
     {
@@ -270,7 +444,7 @@ namespace sw
     {
         for ( const SplineRoadSection& section : shape._listSection )
         {
-            if ( isInSection( section, fraction ) )
+            if ( SplineRoadBuilderInternal::isInSection( section, fraction ) )
                 return MathUtil::min( section._materialSlot, SplineRoadShape::kMaxMaterialSlotCount - 1 );
         }
         return 0;
@@ -281,7 +455,7 @@ namespace sw
         using Internal     = SplineRoadBuilderInternal;
         outData            = MeshAssetData{};
         const bool bUsable = path.isValid() && path.getLength() > Internal::kMinLength && shape._sampleSpacing > 0.0f && shape._uvTileLength > 0.0f && shape._profile._width > 0.0f &&
-                             hasOrderedBankPoints( shape );
+                             SplineRoadBuilderInternal::hasOrderedBankPoints( shape );
         if ( bUsable == false )
             return false;
 
@@ -364,7 +538,7 @@ namespace sw
         using TablePoint        = SplinePath::TablePoint;
         outLayer                = TerrainHeightLayer{};
         const uint32 resolution = heightfield.getResolution();
-        const bool   bUsable    = heightfield.isValid() && worldPath.isValid() && worldPath.getLength() > Internal::kMinLength && hasOrderedBankPoints( shape );
+        const bool   bUsable    = heightfield.isValid() && worldPath.isValid() && worldPath.getLength() > Internal::kMinLength && SplineRoadBuilderInternal::hasOrderedBankPoints( shape );
         if ( bUsable == false )
             return false;
         const size_t sampleCount = static_cast<size_t>( resolution ) * resolution;
@@ -442,160 +616,5 @@ namespace sw
         StringBuilder<constant::buffer::kMax64> builder;
         builder.appendFormat( "road%#", key );
         return hashed_string( builder.view() );
-    }
-
-    ChangeResult SplineRoadBuilder::bakeObject( GameObject& object, uint64 key, string_view outputID )
-    {
-        using Internal                   = SplineRoadBuilderInternal;
-        SplineRoadComponent* const pRoad = object.getComponent<SplineRoadComponent>();
-        if ( pRoad == nullptr )
-            return ChangeResult::Unchanged;
-        SplineComponent* const pSpline  = object.getComponent<SplineComponent>();
-        const hashed_string    section  = makeBakedSectionName( key );
-        const bool             bWritten = pSpline != nullptr && PropertySerializer::applyPropertyText( *pRoad, hashed_string( "_bakedMesh" ), outputID ) && PropertySerializer::applyPropertyText( *pRoad, hashed_string( "_bakedSection" ), section.view() );
-        if ( bWritten == false )
-        {
-            SW_LOG_ERROR_ID( "SplineRoadBuilder.RoadNotTransformed", "Spline road cook: the road on '%#' has no SplineComponent or its baked fields could not be written", object.getName().c_str() );
-            return ChangeResult::Failed;
-        }
-
-        // 충돌은 구운 메시의 이 길 구간이다. 길 메시는 스플라인 로컬이라 스플라인에 그대로(로컬 0) 붙인다.
-        // 변환을 다시 걸면(같은 오브젝트를 두 번 굽기) 앞서 더한 충돌을 고쳐 쓴다. 다른 강체가 이미 있으면 한 오브젝트에 바디가 둘이 되어 거절한다.
-        RigidBodyComponent* pBody      = nullptr;
-        bool                bOtherBody = false;
-        object.forEachComponentOfType<RigidBodyComponent>( [&pBody, &bOtherBody]( RigidBodyComponent* pExisting )
-        {
-            if ( pExisting->getComponentName() == hashed_string( Internal::kCollisionComponentName ) )
-                pBody = pExisting;
-            else
-                bOtherBody = true;
-        } );
-        if ( bOtherBody )
-        {
-            SW_LOG_ERROR_ID( "SplineRoadBuilder.CollisionBodyExists", "Spline road cook: '%#' already has a RigidBodyComponent - the road collision would be a second body on the object", object.getName().c_str() );
-            return ChangeResult::Failed;
-        }
-        if ( pBody == nullptr )
-            pBody = object.addComponent<RigidBodyComponent>();
-        if ( pBody == nullptr )
-        {
-            SW_LOG_ERROR_ID( "SplineRoadBuilder.CollisionNotAdded", "Spline road cook: the road collision could not be added to '%#'", object.getName().c_str() );
-            return ChangeResult::Failed;
-        }
-        pBody->setComponentName( hashed_string( Internal::kCollisionComponentName ) );
-        pBody->setBodyType( PhysicsBodyType::Static );
-        PhysicsShapeDesc3D shape;
-        shape._type        = PhysicsShapeType3D::TriangleMesh;
-        shape._meshPath    = AssetRef<MeshAssetFormat>( outputID );
-        shape._meshSection = section;
-        pBody->setShapes( { shape } );
-        if ( pBody->attachToComponent( pSpline, AttachRule::KeepRelative ) == false )
-        {
-            SW_LOG_ERROR_ID( "SplineRoadBuilder.CollisionNotAttached", "Spline road cook: the road collision of '%#' could not be attached to its spline", object.getName().c_str() );
-            return ChangeResult::Failed;
-        }
-        return ChangeResult::Changed;
-    }
-
-    CookOutputResult SplineRoadBuilder::writeBakedMesh( const vector<SceneCookObject>& listObject, const AbsolutePath& outputPath )
-    {
-        using Internal = SplineRoadBuilderInternal;
-        MeshAssetData baked{};
-        for ( const SceneCookObject& object : listObject )
-        {
-            const SplineRoadComponent* const pRoad   = object._pObject->getComponent<SplineRoadComponent>();
-            const SplineComponent* const     pSpline = object._pObject->getComponent<SplineComponent>();
-            MeshAssetData                    road{};
-            if ( pRoad == nullptr )
-                continue;
-            if ( pSpline == nullptr || buildMesh( pSpline->getLocalPath(), pRoad->getShape(), road ) == false )
-            {
-                SW_LOG_ERROR_ID( "SplineRoadBuilder.RoadNotBaked", "Spline road cook: '%#' for '%#' has no SplineComponent or an unusable shape - not baked", object._pObject->getName().c_str(),
-                                 outputPath.str() );
-                return CookOutputResult::Failed;
-            }
-            Internal::appendRoad( road, makeBakedSectionName( object._key ), baked );
-        }
-        if ( baked._listSection.empty() )
-            return CookOutputResult::Skipped;
-        if ( MeshAssetFormat::saveToFile( outputPath, baked ) == false )
-        {
-            SW_LOG_ERROR_ID( "SplineRoadBuilder.MeshNotWritten", "Spline road cook failed to write '%#'", outputPath.str() );
-            return CookOutputResult::Failed;
-        }
-        SW_LOG_INFO_ID( "SplineRoadBuilder.Baked", "Cooked spline roads '%#' (%# sections, %# triangles)", outputPath.str(), static_cast<uint32>( baked._listSection.size() ),
-                        static_cast<uint32>( baked._listIndex.size() / 3 ) );
-        return CookOutputResult::Written;
-    }
-
-    ChangeResult SplineRoadBuilder::bakeTerrainObject( GameObject& object, uint64 /*key*/, string_view outputID )
-    {
-        using Internal = SplineRoadBuilderInternal;
-        // 길 쪽에서 덮는 지형을 고친다. 곁 출력도 같은 대상 오브젝트의 길만 모으므로 두 함수가 같은 길을 본다.
-        const SplineRoadComponent* const pRoad    = object.getComponent<SplineRoadComponent>();
-        TerrainComponent* const          pTerrain = pRoad != nullptr && pRoad->isTerrainFlattened() ? Internal::findRoadTerrain( *pRoad ) : nullptr;
-        if ( pTerrain == nullptr || pTerrain->getHeightfieldPath() == outputID )
-            return ChangeResult::Unchanged;
-        if ( PropertySerializer::applyPropertyText( *pTerrain, hashed_string( "_heightfieldPath" ), outputID ) == false )
-        {
-            SW_LOG_ERROR_ID( "SplineRoadBuilder.TerrainNotTransformed", "Terrain layer cook: the terrain under the road on '%#' could not be pointed at '%#'", object.getName().c_str(), outputID );
-            return ChangeResult::Failed;
-        }
-        return ChangeResult::Changed;
-    }
-
-    CookOutputResult SplineRoadBuilder::writeCookedHeightfield( const vector<SceneCookObject>& listObject, const AbsolutePath& outputPath )
-    {
-        using Internal = SplineRoadBuilderInternal;
-        // 레이어는 쿠킹 키 순서로 덮는다(겹친 길의 높이가 모으는 순서에 달리지 않게).
-        vector<pair<uint64, const SplineRoadComponent*>> listOrdered;
-        TerrainComponent*                                pTerrain = nullptr;
-        for ( const SceneCookObject& object : listObject )
-        {
-            const SplineRoadComponent* const pRoad    = object._pObject->getComponent<SplineRoadComponent>();
-            TerrainComponent* const          pCovered = pRoad != nullptr && pRoad->isTerrainFlattened() ? Internal::findRoadTerrain( *pRoad ) : nullptr;
-            if ( pCovered == nullptr )
-                continue;
-            if ( pTerrain != nullptr && pCovered != pTerrain )
-            {
-                SW_LOG_ERROR_ID( "SplineRoadBuilder.TerrainLayersSecondTerrain", "Terrain layer cook: the road on '%#' flattens a second terrain - '%#' holds one terrain per cooked scene",
-                                 object._pObject->getName().c_str(), outputPath.str() );
-                return CookOutputResult::Failed;
-            }
-            pTerrain = pCovered;
-            listOrdered.emplace_back( object._key, pRoad );
-        }
-        if ( pTerrain == nullptr )
-            return CookOutputResult::Skipped;
-        VectorUtil::sort( listOrdered, []( const pair<uint64, const SplineRoadComponent*>& lhs, const pair<uint64, const SplineRoadComponent*>& rhs )
-        { return lhs.first < rhs.first; } );
-
-        // 원본 높이에 모든 길의 레이어를 한 번에 덮는다. 미리보기가 넣은 레이어(로드 순서에 달린다)는 보지 않는다.
-        const TerrainHeightfield& heightfield = pTerrain->getHeightfield();
-        const uint32              resolution  = heightfield.getResolution();
-        vector<float32>           listHeight  = pTerrain->getBaseHeights();
-        const TerrainSampleRect   all         = TerrainSampleRect::whole( resolution, resolution );
-        for ( const pair<uint64, const SplineRoadComponent*>& ordered : listOrdered )
-        {
-            const SplineRoadComponent& road    = *ordered.second;
-            const SplineComponent*     pSpline = road.getOwner().getComponent<SplineComponent>();
-            TerrainHeightLayer         layer;
-            if ( pSpline == nullptr || buildTerrainLayer( pSpline->getWorldPath(), road.getShape(), road.getTerrainFalloff(), heightfield, layer ) == false )
-            {
-                SW_LOG_ERROR_ID( "SplineRoadBuilder.TerrainLayerNotBuilt", "Terrain layer cook: the road on '%#' has no usable curve or shape - '%#' is not written", road.getOwner().getName().c_str(),
-                                 outputPath.str() );
-                return CookOutputResult::Failed;
-            }
-            layer.applyTo( listHeight, resolution, all );
-        }
-        HeightfieldAsset data;
-        heightfield.makeHeightfieldAsset( listHeight, pTerrain->getHeightMin(), pTerrain->getHeightMax(), data );
-        if ( data.saveToFile( outputPath ) == false )
-        {
-            SW_LOG_ERROR_ID( "SplineRoadBuilder.HeightfieldNotWritten", "Terrain layer cook failed to write '%#'", outputPath.str() );
-            return CookOutputResult::Failed;
-        }
-        SW_LOG_INFO_ID( "SplineRoadBuilder.TerrainBaked", "Cooked terrain layers '%#' (%# roads, %#x%# samples)", outputPath.str(), static_cast<uint32>( listOrdered.size() ), resolution, resolution );
-        return CookOutputResult::Written;
     }
 } // namespace sw

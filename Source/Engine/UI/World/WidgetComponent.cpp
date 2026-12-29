@@ -46,8 +46,6 @@ namespace sw
     {
         struct WidgetComponentInternal
         {
-            static constexpr float32 kMinReferenceDistance = 0.01f;
-
             /** @brief 가장자리에 붙인 마커가 화면 변에서 띄우는 거리(UI 단위)입니다. */
             static constexpr float32 kEdgeMargin = 24.0f;
             /** @brief 거리 배율의 범위입니다(멀어도 읽을 수 있고, 가까워도 화면을 덮지 않게 합니다). */
@@ -262,12 +260,6 @@ namespace sw
         return property.writeValue( *pWidget, widgetValue );
     }
 
-    void WidgetComponent::setScaleWithDistance( bool bScale, float32 referenceDistance )
-    {
-        _bScaleWithDistance = bScale;
-        _referenceDistance  = MathUtil::max( WidgetComponentInternal::kMinReferenceDistance, referenceDistance );
-    }
-
     string WidgetComponent::getRenderTargetPath() const
     {
         StringBuilder<constant::buffer::kMax256> resultBuilder;
@@ -477,11 +469,6 @@ namespace sw
         applyPlacementOn( inoutView._pMarkerScreen, placement );
     }
 
-    void WidgetComponent::applyPlacement( const WidgetMarkerPlacement& placement )
-    {
-        applyPlacementOn( _pWidgetSubsystem != nullptr ? _pWidgetSubsystem->getMarkers().findScreen() : nullptr, placement );
-    }
-
     void WidgetComponent::applyPlacementOn( const UIScreen* pScreen, const WidgetMarkerPlacement& placement )
     {
         Widget* pMarker = _pWidgetSubsystem != nullptr && pScreen != nullptr ? _markerCache.find( *pScreen, _markerWidget ) : nullptr;
@@ -672,12 +659,6 @@ namespace sw
         MeshComponent*     pMesh    = pQuad != nullptr ? pQuad->getComponent<MeshComponent>() : nullptr;
         if ( pMesh != nullptr )
             pMesh->setLocalScale( getWorldQuadScale() );
-    }
-
-    void WidgetComponent::setWorldSize( const float2& worldSize )
-    {
-        _worldSize = worldSize;
-        applyWorldQuadScale();
     }
 
     void WidgetComponent::onPropertyChanged( PropertyName propertyName )

@@ -111,14 +111,6 @@ namespace sw
         loadNotifyTable();
     }
 
-    void AnimationNotifyComponent::setNotifyTable( shared_ptr<const AnimationNotifyCatalog> table )
-    {
-        closeAllStates();
-        _table = SharedAssetRef<AnimationNotifyCatalog>{ std::move( table ) };
-        registerFootBones();
-        validateBonesForHitDetection();
-    }
-
     void AnimationNotifyComponent::registerFootBones()
     {
         _boneRequirement.reset();

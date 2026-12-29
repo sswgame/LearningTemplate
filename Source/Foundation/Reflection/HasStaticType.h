@@ -71,8 +71,6 @@ namespace sw
     /** @brief `TypeCastUtil::castTo` · `TypeCastUtil::isA` 가 쓰는 정적 타입 조회와 파생 검사입니다. */
     struct TypeCastUtil
     {
-        /** @brief 조상 표가 없는 쪽이 있을 때의 파생 검사입니다(`TypeInfo::isDerivedFromSlow` — 표를 만들거나 부모를 따라간다). 둘 다 nullptr 이 아니어야 한다. */
-        SW_API static bool isTypeDerivedFromSlow( const TypeInfo* pType, const TypeInfo* pTarget );
 
         /**
          * @brief @p pDerived 가 @p pBase 이거나 그 파생이면 true 입니다. 둘 중 하나가 nullptr 이면 false 입니다(`TypeInfo::isDerivedFrom` 과 같다).
@@ -175,6 +173,10 @@ namespace sw
         {
             return castTo<To>( pSource ) != nullptr;
         }
+
+    private:
+        /** @brief 조상 표가 없는 쪽이 있을 때의 파생 검사입니다(`TypeInfo::isDerivedFromSlow` — 표를 만들거나 부모를 따라간다). 둘 다 nullptr 이 아니어야 한다. */
+        SW_API static bool isTypeDerivedFromSlow( const TypeInfo* pType, const TypeInfo* pTarget );
     };
 
 } // namespace sw

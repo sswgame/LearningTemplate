@@ -91,8 +91,7 @@ namespace sw
         bool hasSeen( uint32 nodeID ) const;
         void markSeen( uint32 nodeID );
 
-        void                                addChoice( const DialogueChoiceRecord& choice ) { _listChoice.push_back( choice ); }
-        const vector<DialogueChoiceRecord>& getChoices() const { return _listChoice; }
+        void addChoice( const DialogueChoiceRecord& choice ) { _listChoice.push_back( choice ); }
 
         /** @brief 이 노드의 마지막 판정입니다. 없으면 비어 있습니다. */
         [[nodiscard]] optional<DialogueCheckRecord> findCheck( uint32 nodeID ) const;
@@ -112,8 +111,6 @@ namespace sw
         const ClueBoard& getEvidence() const { return _evidence; }
 
         DialogueChapterStats computeStats() const;
-        /** @brief 새 장: 모든 기록을 지웁니다. */
-        void clear();
         /** @brief 읽은 상태가 규칙을 지키는지 봅니다. */
         [[nodiscard]] bool isConsistent() const;
 

@@ -184,15 +184,6 @@ namespace sw
         return _pAbilitySystem->applyEffectSpecToSelf( spec );
     }
 
-    ActiveEffectHandle Ability::applyEffectSpecToTarget( const AbilityEffectSpec& spec, const AbilitySystemComponent* pTarget )
-    {
-        if ( _pAbilitySystem == nullptr )
-            return ActiveEffectHandle{};
-        if ( isRestoringActivation() )
-            return pTarget != nullptr && spec.isValid() ? pTarget->findActiveEffectFromSource( spec._pDef->_id, spec._context._sourceName ) : ActiveEffectHandle{};
-        return _pAbilitySystem->applyEffectSpecToTarget( spec, pTarget );
-    }
-
     void Ability::applyEffectSpecToTarget( const AbilityEffectSpec& spec, GameObjectHandle target )
     {
         if ( _pAbilitySystem != nullptr && isRestoringActivation() == false )
@@ -221,11 +212,6 @@ namespace sw
     AbilityTask* Ability::waitDelay( Duration delay, const Delegate<void()>& onFinished )
     {
         return addTask( make_unique<AbilityTaskWaitDelay>( delay, onFinished ) );
-    }
-
-    AbilityTask* Ability::waitGameplayEvent( TagID eventTag, const Delegate<void( const AbilityEventData& )>& onEvent, bool bOnlyTriggerOnce )
-    {
-        return addTask( make_unique<AbilityTaskWaitEvent>( eventTag, onEvent, bOnlyTriggerOnce ) );
     }
 
     uint32 Ability::getActiveTaskCount() const

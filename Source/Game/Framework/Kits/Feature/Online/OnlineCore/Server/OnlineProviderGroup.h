@@ -93,6 +93,36 @@ namespace sw
         OnlineProviderGroup( const OnlineProviderGroup& )            = delete;
         OnlineProviderGroup& operator=( const OnlineProviderGroup& ) = delete;
 
+        /** @brief 키트 설정의 두 경로 @p providersFile · @p trustFile 을 풀고(`OnlineServerKitEntry::resolveFile`, 옵션 이름은 `TConfig` 의 것) 서버 설정의 HTTP/2 상한으로 위 `initialize` 를 부릅니다. 키트 조립이 쓰는 길입니다. */
+        [[nodiscard]] expected<void> initialize( const OnlineServerKitEntry& entry, const OnlineServerKitContext& context, const string& providersFile, const string& trustFile )
+        {
+            const expected<optional<AbsolutePath>> providers = entry.resolveFile( providersFile, TConfig::kProvidersOption );
+            if ( providers.has_value() == false )
+                return unexpected( providers.error() );
+            const expected<optional<AbsolutePath>> trust = entry.resolveFile( trustFile, TConfig::kTrustOption );
+            if ( trust.has_value() == false )
+                return unexpected( trust.error() );
+            HTTP2ConnectionDesc http2Settings;
+            http2Settings._maxControlRepliesPerSecond = context._pConfig->_maxHTTP2ControlRepliesPerSecond;
+            return initialize( *providers, *trust, context._clock, http2Settings );
+        }
+
+        /** @brief HTTP 클라이언트를 먼저 종료하고 제공자와 컨텍스트를 버립니다. */
+        void shutdown()
+        {
+            for ( Entry& entry : _listEntry )
+            {
+                entry._clients.shutdown();
+            }
+            _listEntry.clear();
+        }
+
+        int32     getProviderCount() const { return static_cast<int32>( _listEntry.size() ); }
+        Provider* getProvider( int32 index ) const { return _listEntry[static_cast<size_t>( index )]._provider.get(); }
+
+    private:
+        friend struct OnlineProviderGroupTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief 제공자 파일 @p providersFile 을 읽어(`OnlineProviderFile::read`) 항목마다 클라이언트와 제공자를 만듭니다.
          * @param http2Settings 제공자의 클라이언트가 `h2` 연결에 쓰는 상한입니다(`OnlineProviderClients`).
@@ -123,33 +153,6 @@ namespace sw
             }
             return {};
         }
-
-        /** @brief 키트 설정의 두 경로 @p providersFile · @p trustFile 을 풀고(`OnlineServerKitEntry::resolveFile`, 옵션 이름은 `TConfig` 의 것) 서버 설정의 HTTP/2 상한으로 위 `initialize` 를 부릅니다. 키트 조립이 쓰는 길입니다. */
-        [[nodiscard]] expected<void> initialize( const OnlineServerKitEntry& entry, const OnlineServerKitContext& context, const string& providersFile, const string& trustFile )
-        {
-            const expected<optional<AbsolutePath>> providers = entry.resolveFile( providersFile, TConfig::kProvidersOption );
-            if ( providers.has_value() == false )
-                return unexpected( providers.error() );
-            const expected<optional<AbsolutePath>> trust = entry.resolveFile( trustFile, TConfig::kTrustOption );
-            if ( trust.has_value() == false )
-                return unexpected( trust.error() );
-            HTTP2ConnectionDesc http2Settings;
-            http2Settings._maxControlRepliesPerSecond = context._pConfig->_maxHTTP2ControlRepliesPerSecond;
-            return initialize( *providers, *trust, context._clock, http2Settings );
-        }
-
-        /** @brief HTTP 클라이언트를 먼저 종료하고 제공자와 컨텍스트를 버립니다. */
-        void shutdown()
-        {
-            for ( Entry& entry : _listEntry )
-            {
-                entry._clients.shutdown();
-            }
-            _listEntry.clear();
-        }
-
-        int32     getProviderCount() const { return static_cast<int32>( _listEntry.size() ); }
-        Provider* getProvider( int32 index ) const { return _listEntry[static_cast<size_t>( index )]._provider.get(); }
 
     private:
         struct Entry

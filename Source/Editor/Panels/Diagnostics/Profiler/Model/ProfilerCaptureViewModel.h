@@ -33,8 +33,6 @@ namespace sw::editor
         /** @brief 갱신 간격을 @p clock 으로 잽니다(테스트는 `ManualClock` 을 민다). 시계는 빌려 쓰므로 이 객체보다 오래 살아야 합니다. */
         explicit ProfilerCaptureViewModel( ClockReference clock );
 
-        /** @brief 패널이 열려 있는 프레임마다 부릅니다. 수집이 켜져 있으면 엔진 프로파일러에 켜 둘 요청을 걸고, 멈추지 않았으면 한 칸 담은 뒤 스파이크를 봅니다. */
-        void update( FrameProfilerSubsystem& profiler );
         /** @brief 에디터의 엔진 프로파일러로 `update` 합니다. View 가 부르는 판이다 — 서비스는 Model 안에서만 찾는다(MVVM 계약). */
         void update() { update( getFrameProfiler() ); }
 
@@ -42,8 +40,6 @@ namespace sw::editor
         void setCollect( FrameProfilerSubsystem& profiler, bool bCollect );
         /** @brief 에디터의 엔진 프로파일러로 `setCollect` 합니다(View 가 부르는 판). */
         void setCollect( bool bCollect ) { setCollect( getFrameProfiler(), bCollect ); }
-        /** @brief 건 켜 둘 요청을 놓습니다(창을 닫을 때). 수집 설정은 그대로라 다시 열면 `update` 가 다시 건다. */
-        void releaseProfiler( FrameProfilerSubsystem& profiler );
         /** @brief 에디터의 엔진 프로파일러에 건 요청을 놓습니다(View 가 부르는 판). */
         void releaseProfiler() { releaseProfiler( getFrameProfiler() ); }
         /** @brief 수집이 켜져 있으면 true 입니다. */
@@ -67,8 +63,6 @@ namespace sw::editor
         bool saveCapture() const;
         /** @brief 캡처 파일을 읽습니다. 성공하면 새 프레임이 덮어쓰지 않게 수집을 멈추고 true 입니다. */
         bool loadCapture();
-        /** @brief 캡처 파일 경로(`Profiler/ProfilerCapture.txt`)입니다. */
-        static AbsolutePath getCaptureFilePath();
 
         /** @brief 테이블의 "Last" 열이 보여 줄 프레임입니다. 0 이 가장 최근입니다. */
         uint32 getSelectedFrameOffset() const { return _rowQuery._frameOffset; }
@@ -86,10 +80,16 @@ namespace sw::editor
         const ProfilerScopeHistory& getHistory() const { return _scopeHistory; }
 
     private:
+        friend struct ProfilerCaptureViewModelTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 에디터의 엔진 프레임 프로파일러입니다(필수 서비스 — 없으면 멈춘다). Model 안에서만 쓴다. */
         static FrameProfilerSubsystem& getFrameProfiler();
         /** @brief 새로 수집한 프레임의 GT.Frame 이 임계값을 넘었으면 수집을 멈추고 플레이를 일시정지합니다(Pause on spike). */
         void pauseOnSpike();
+        /** @brief 패널이 열려 있는 프레임마다 부릅니다. 수집이 켜져 있으면 엔진 프로파일러에 켜 둘 요청을 걸고, 멈추지 않았으면 한 칸 담은 뒤 스파이크를 봅니다. */
+        void update( FrameProfilerSubsystem& profiler );
+        /** @brief 건 켜 둘 요청을 놓습니다(창을 닫을 때). 수집 설정은 그대로라 다시 열면 `update` 가 다시 건다. */
+        void releaseProfiler( FrameProfilerSubsystem& profiler );
 
     private:
         ProfilerScopeHistory       _scopeHistory;              ///< 최근 N 프레임을 담는 링 버퍼

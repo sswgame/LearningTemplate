@@ -603,6 +603,59 @@ namespace sw::editor
 
             /** @brief 임포트하는 원본 이미지 확장자인지 확인합니다. `.dds`, `import.stamp` 같은 파일은 원본이 아닙니다. */
             static bool isSourceImage( string_view path ) { return ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules().isImportSource( TextureImporter::kImportFolder, path ); }
+
+            /** @brief 스위즐이나 그린 채널 반전 같은 채널 조작을 적용합니다. */
+            static void applyChannelManipulations( RawImageData& rawImage, const TextureImportRule& rule, size_t totalPixels )
+            {
+                if ( rawImage._bytes.size() < totalPixels * 4 )
+                    return;
+
+                uint8*               pData  = rawImage._bytes.data();
+                const SwizzleLayout& layout = swizzleLayoutInternal( rule._swizzle );
+
+                // 그린 반전을 먼저 한다. 입력은 항상 RGBA 이므로 이 시점의 초록 채널 위치는 1번으로 정해져 있다. 섞은 뒤에 뒤집으려면
+                // "결과의 1번이 초록" 이라는 가정이 필요한데, 이는 현재 스위즐에서 우연히 맞을 뿐이고 새 스위즐을 추가하는 순간 조용히 틀린다.
+                if ( rule._bInvertGreen == SW_TRUE )
+                {
+                    for ( size_t index = 0; index < totalPixels; ++index )
+                    {
+                        pData[index * 4 + 1] = static_cast<uint8>( TextureImporterInternal::kMaxChannelByte - pData[index * 4 + 1] );
+                    }
+                }
+
+                for ( size_t index = 0; index < totalPixels; ++index )
+                {
+                    uint8* pPixel = pData + index * 4;
+
+                    const uint8 arrSource[4] = { pPixel[0], pPixel[1], pPixel[2], pPixel[3] };
+                    for ( size_t channel = 0; channel < 4; ++channel )
+                    {
+                        pPixel[channel] = arrSource[layout._arrSourceChannel[channel]];
+                    }
+
+                    if ( layout._bForceOpaqueAlpha != SW_FALSE )
+                        pPixel[3] = TextureImporterInternal::kMaxChannelByte;
+                }
+            }
+
+            /** @brief BC 본의 원본 해시 @p sourceHash 에 변형 인코더 판과 묶음 @p family 의 형식을 섞은 변형 원본 해시입니다(변형 스탬프 · 아틀라스 스탬프가 같은 섞기를 쓴다). */
+            static uint64 mixVariantHash( uint64 sourceHash, const TextureFormatFamily& family )
+            {
+                // 인코더 판과 그 묶음의 형식이 결과를 정한다 — 표를 고치거나 인코더를 바꾸면 다시 굽는다.
+                Hasher hasher;
+                hasher.add( sourceHash ).add( TextureImporterInternal::kVariantEncoderVersion );
+                for ( const RHIFormat format : { family._color, family._normal, family._mask, family._hdr } )
+                {
+                    hasher.add( static_cast<uint64>( format ) );
+                }
+                return hasher.finish();
+            }
+
+            /** @brief `makeImportedTexturePath` 의 디스크 경로 판입니다(콘텐츠 루트 @p contentRoot 기준, `Content/<x>/raw/textures/<y>.png` → `Content/<x>/resource/textures/<y>.dds`). */
+            static AbsolutePath makeImportedTexturePath( const AbsolutePath& contentRoot, const AbsolutePath& rawTexturePath )
+            {
+                return AssetImportPipeline::makeImportedPath( contentRoot, rawTexturePath, TextureImporter::kImportFolder, TextureImporter::kImportedExtension );
+            }
         };
 
         /**
@@ -624,7 +677,7 @@ namespace sw::editor
             string_view  getImportedLabel() const override { return "DDS"; }
             uint64       findCodeDigest() const override { return CookCodeDigest::find( CookerID::TextureImport ); }
             bool         isSourceFile( string_view path ) const override { return TextureImporterInternal::isSourceImage( path ); }
-            AbsolutePath makeImportedPath( const AbsolutePath& contentRoot, const AbsolutePath& sourcePath ) const override { return TextureImporter::makeImportedTexturePath( contentRoot, sourcePath ); }
+            AbsolutePath makeImportedPath( const AbsolutePath& contentRoot, const AbsolutePath& sourcePath ) const override { return TextureImporterInternal::makeImportedTexturePath( contentRoot, sourcePath ); }
             uint64       computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath, AssetImportInputList& outInput ) const override
             {
                 TextureImportRule rule;
@@ -686,12 +739,12 @@ namespace sw::editor
             bool         isSourceFile( string_view path ) const override { return _source.isSourceFile( path ); }
             AbsolutePath makeImportedPath( const AbsolutePath& contentRoot, const AbsolutePath& sourcePath ) const override
             {
-                return FileUtil::toDiskPath( TextureFormatFamily::makeVariantPath( TextureImporter::makeImportedTexturePath( contentRoot, sourcePath ).str(), _family._suffix ) );
+                return FileUtil::toDiskPath( TextureFormatFamily::makeVariantPath( TextureImporterInternal::makeImportedTexturePath( contentRoot, sourcePath ).str(), _family._suffix ) );
             }
             uint64 computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath, AssetImportInputList& outInput ) const override
             {
                 const uint64 sourceHash = _source.computeSourceHash( sourcePath, assetPath, outInput );
-                return sourceHash == 0 ? 0 : TextureImporter::mixVariantHash( sourceHash, _family );
+                return sourceHash == 0 ? 0 : TextureImporterInternal::mixVariantHash( sourceHash, _family );
             }
             [[nodiscard]] bool importSource( const AbsolutePath& sourcePath, const AbsolutePath& importedPath, string_view assetPath ) const override
             {
@@ -797,7 +850,7 @@ namespace sw::editor
         TextureImportRule variantRule = rule;
         if ( variantRule._swizzle == TextureSwizzle::BGRA )
             variantRule._swizzle = TextureSwizzle::RGBA;
-        applyChannelManipulations( rawImage, variantRule, static_cast<size_t>( rawImage._width ) * static_cast<size_t>( rawImage._height ) );
+        TextureImporterInternal::applyChannelManipulations( rawImage, variantRule, static_cast<size_t>( rawImage._width ) * static_cast<size_t>( rawImage._height ) );
 
         // 밉 필터가 형식 이름을 보고 선형 공간에서 섞는다(`importTextureImage` 와 같다).
         const DirectX::Image  baseImage = makeBaseImageInternal( rawImage, rule._bSRGB == SW_TRUE ? DXGI_FORMAT_R8G8B8A8_UNORM_SRGB : DXGI_FORMAT_R8G8B8A8_UNORM );
@@ -857,21 +910,9 @@ namespace sw::editor
         for ( const TextureFormatFamily& family : listCookFamily )
         {
             // 접미사도 섞는다 — 결과 파일 이름이라 표에서 접미사만 바꿔도 다시 굽는다.
-            hash = Hasher{}.add( mixVariantHash( hash, family ) ).add( family._suffix, TextCase::Exact ).finish();
+            hash = Hasher{}.add( TextureImporterInternal::mixVariantHash( hash, family ) ).add( family._suffix, TextCase::Exact ).finish();
         }
         return hash;
-    }
-
-    uint64 TextureImporter::mixVariantHash( const uint64 sourceHash, const TextureFormatFamily& family )
-    {
-        // 인코더 판과 그 묶음의 형식이 결과를 정한다 — 표를 고치거나 인코더를 바꾸면 다시 굽는다.
-        Hasher hasher;
-        hasher.add( sourceHash ).add( TextureImporterInternal::kVariantEncoderVersion );
-        for ( const RHIFormat format : { family._color, family._normal, family._mask, family._hdr } )
-        {
-            hasher.add( static_cast<uint64>( format ) );
-        }
-        return hasher.finish();
     }
 
     AssetImportSummary TextureImporter::cookTextureVariants( const AbsolutePath& contentRoot, const TextureImportConfig& config, const TextureFormatFamily& family, WriteMode mode )
@@ -906,7 +947,7 @@ namespace sw::editor
     {
         const size_t totalPixels = static_cast<size_t>( rawImage._width ) * static_cast<size_t>( rawImage._height );
 
-        applyChannelManipulations( rawImage, rule, totalPixels );
+        TextureImporterInternal::applyChannelManipulations( rawImage, rule, totalPixels );
 
         const DXGI_FORMAT targetFormat = resolveFormatInternal( rule._format, rule._bSRGB == SW_TRUE );
 
@@ -923,39 +964,6 @@ namespace sw::editor
 
         // 5) DDS 파일로 저장한다
         return saveImportedDDSInternal( finalImage, sourcePath, outputPath );
-    }
-
-    void TextureImporter::applyChannelManipulations( RawImageData& rawImage, const TextureImportRule& rule, size_t totalPixels )
-    {
-        if ( rawImage._bytes.size() < totalPixels * 4 )
-            return;
-
-        uint8*               pData  = rawImage._bytes.data();
-        const SwizzleLayout& layout = swizzleLayoutInternal( rule._swizzle );
-
-        // 그린 반전을 먼저 한다. 입력은 항상 RGBA 이므로 이 시점의 초록 채널 위치는 1번으로 정해져 있다. 섞은 뒤에 뒤집으려면
-        // "결과의 1번이 초록" 이라는 가정이 필요한데, 이는 현재 스위즐에서 우연히 맞을 뿐이고 새 스위즐을 추가하는 순간 조용히 틀린다.
-        if ( rule._bInvertGreen == SW_TRUE )
-        {
-            for ( size_t index = 0; index < totalPixels; ++index )
-            {
-                pData[index * 4 + 1] = static_cast<uint8>( TextureImporterInternal::kMaxChannelByte - pData[index * 4 + 1] );
-            }
-        }
-
-        for ( size_t index = 0; index < totalPixels; ++index )
-        {
-            uint8* pPixel = pData + index * 4;
-
-            const uint8 arrSource[4] = { pPixel[0], pPixel[1], pPixel[2], pPixel[3] };
-            for ( size_t channel = 0; channel < 4; ++channel )
-            {
-                pPixel[channel] = arrSource[layout._arrSourceChannel[channel]];
-            }
-
-            if ( layout._bForceOpaqueAlpha != SW_FALSE )
-                pPixel[3] = TextureImporterInternal::kMaxChannelByte;
-        }
     }
 
     void TextureImporter::importChangedSources( AssetSourceBatch& batch )
@@ -997,11 +1005,6 @@ namespace sw::editor
     string TextureImporter::makeImportedTexturePath( string_view rawTexturePath )
     {
         return AssetImportPipeline::makeImportedPath( rawTexturePath, TextureImporter::kImportFolder, TextureImporter::kImportedExtension );
-    }
-
-    AbsolutePath TextureImporter::makeImportedTexturePath( const AbsolutePath& contentRoot, const AbsolutePath& rawTexturePath )
-    {
-        return AssetImportPipeline::makeImportedPath( contentRoot, rawTexturePath, TextureImporter::kImportFolder, TextureImporter::kImportedExtension );
     }
 
     uint64 TextureImporter::computeSourceHash( const AbsolutePath& sourcePath, const TextureImportRule& rule, vector<AbsolutePath>& outListInput )

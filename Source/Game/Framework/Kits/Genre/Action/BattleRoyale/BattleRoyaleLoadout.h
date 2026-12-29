@@ -79,13 +79,17 @@ namespace sw
         const hashed_string&         getBackpackID() const { return _backpackID; }
         /** @brief 지금 무게 한도입니다(기본 한도에 가방 용량을 더한 값). */
         float32 computeCarryLimit() const;
-        float32 computeCarryLimit( const hashed_string& backpackID ) const;
 
         /**
          * @brief 헬멧, 조끼(방어구 id 와 내구도), 가방 id 를 씁니다. 방어구 정의는 카탈로그의 것이라 id 만 싣습니다(무게 한도는 인벤토리가 가집니다).
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 방어구와 가방은 생성 때 받은 카탈로그에서 id 로 찾습니다. 없는 id 이거나 슬롯이 다른 방어구이거나 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다.
          */
         SW_DECLARE_STATE_IO();
+
+    private:
+        friend struct BattleRoyaleLoadoutTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        float32 computeCarryLimit( const hashed_string& backpackID ) const;
 
     private:
         const BattleRoyaleCatalog* _pCatalog;

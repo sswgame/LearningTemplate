@@ -228,11 +228,6 @@ namespace sw
         [[nodiscard]] static AllocationTrackerSubscription registerAllocationTracker( AllocationTracker* pTracker );
 
         /**
-         * @brief 이 스레드가 지금까지 한 sw 할당 횟수입니다. 배포본은 블록 헤더 경로가 없어 늘 0 입니다.
-         * @details 테스트 계수기(`test::ScopedAllocationCount`)가 앞뒤 차이로 센다 — 관찰자 칸을 빌리지 않으므로 프로파일러 관찰자와 부딪히지 않는다.
-         */
-        [[nodiscard]] static uint64 getThreadAllocationCount();
-        /**
          * @brief 이 스레드가 태그 @p tag 로 잡은 바이트에서 그 태그의 블록을 놓은 바이트를 뺀 값입니다(다른 스레드가 잡은 블록을 놓으면 줄어 음수일 수 있다). 배포본은 블록 헤더가 없어 늘 0 입니다.
          * @details 앞뒤 차이가 그 사이에 남긴 바이트다 — `ScopedAllocationMeter` 가 읽는다.
          */
@@ -263,6 +258,15 @@ namespace sw
             }
             return false;
         }
+
+    private:
+        friend struct MemoryTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
+         * @brief 이 스레드가 지금까지 한 sw 할당 횟수입니다. 배포본은 블록 헤더 경로가 없어 늘 0 입니다.
+         * @details 테스트 계수기(`test::ScopedAllocationCount`)가 앞뒤 차이로 센다 — 관찰자 칸을 빌리지 않으므로 프로파일러 관찰자와 부딪히지 않는다.
+         */
+        [[nodiscard]] static uint64 getThreadAllocationCount();
     };
 
     /**

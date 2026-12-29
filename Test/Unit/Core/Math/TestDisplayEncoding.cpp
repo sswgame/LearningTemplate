@@ -2,8 +2,39 @@
 #include "pch.h"
 
 #include "Core/Math/DisplayEncoding.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
+
+namespace sw
+{
+    /** @struct DisplayEncodingTestAccess @brief `DisplayEncoding` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct DisplayEncodingTestAccess
+    {
+        static float32 encodePQ( float32 nits )
+        {
+            const float64 luminance = static_cast<float64>( MathUtil::clamp( nits, 0.0f, DisplayEncoding::kPQMaxNits ) / DisplayEncoding::kPQMaxNits );
+            const float64 powered   = MathUtil::pow( luminance, DisplayEncoding::kPQInputExponent );
+            return static_cast<float32>( MathUtil::pow( ( DisplayEncoding::kPQOffset + DisplayEncoding::kPQNumeratorScale * powered ) / ( 1.0 + DisplayEncoding::kPQDenominatorScale * powered ), DisplayEncoding::kPQOutputExponent ) );
+        }
+
+        static float32 decodePQ( float32 signal )
+        {
+            const float64 powered   = MathUtil::pow( static_cast<float64>( MathUtil::saturate( signal ) ), 1.0 / DisplayEncoding::kPQOutputExponent );
+            const float64 numerator = MathUtil::max( powered - DisplayEncoding::kPQOffset, 0.0 );
+            const float64 luminance = MathUtil::pow( numerator / ( DisplayEncoding::kPQNumeratorScale - DisplayEncoding::kPQDenominatorScale * powered ), 1.0 / DisplayEncoding::kPQInputExponent );
+            return static_cast<float32>( luminance * static_cast<float64>( DisplayEncoding::kPQMaxNits ) );
+        }
+
+        static float3 convertRec709ToRec2020( const float3& linearRec709 )
+        {
+            const float32( &matrix )[3][3] = DisplayEncoding::kArrRec709ToRec2020;
+            return float3{ matrix[0][0] * linearRec709._x + matrix[0][1] * linearRec709._y + matrix[0][2] * linearRec709._z,
+                           matrix[1][0] * linearRec709._x + matrix[1][1] * linearRec709._y + matrix[1][2] * linearRec709._z,
+                           matrix[2][0] * linearRec709._x + matrix[2][1] * linearRec709._y + matrix[2][2] * linearRec709._z };
+        }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestDisplayEncoding )
 
@@ -14,12 +45,12 @@ using namespace sw;
  */
 SW_TEST_CASE( DisplayEncodingTest, PQMatchesTheST2084Table )
 {
-    SW_EXPECT_NEAR( 0.0f, DisplayEncoding::encodePQ( 0.0f ), 1.0e-6f );
-    SW_EXPECT_NEAR( 0.5081f, DisplayEncoding::encodePQ( 100.0f ), 1.0e-4f );
-    SW_EXPECT_NEAR( 0.7518f, DisplayEncoding::encodePQ( 1000.0f ), 1.0e-4f );
-    SW_EXPECT_NEAR( 1.0f, DisplayEncoding::encodePQ( DisplayEncoding::kPQMaxNits ), 1.0e-6f );
-    SW_EXPECT_NEAR( 1.0f, DisplayEncoding::encodePQ( 20000.0f ), 1.0e-6f ); // 10000 위는 자른다
-    SW_EXPECT_NEAR( 0.0f, DisplayEncoding::encodePQ( -5.0f ), 1.0e-6f );
+    SW_EXPECT_NEAR( 0.0f, DisplayEncodingTestAccess::encodePQ( 0.0f ), 1.0e-6f );
+    SW_EXPECT_NEAR( 0.5081f, DisplayEncodingTestAccess::encodePQ( 100.0f ), 1.0e-4f );
+    SW_EXPECT_NEAR( 0.7518f, DisplayEncodingTestAccess::encodePQ( 1000.0f ), 1.0e-4f );
+    SW_EXPECT_NEAR( 1.0f, DisplayEncodingTestAccess::encodePQ( DisplayEncoding::kPQMaxNits ), 1.0e-6f );
+    SW_EXPECT_NEAR( 1.0f, DisplayEncodingTestAccess::encodePQ( 20000.0f ), 1.0e-6f ); // 10000 위는 자른다
+    SW_EXPECT_NEAR( 0.0f, DisplayEncodingTestAccess::encodePQ( -5.0f ), 1.0e-6f );
 }
 
 /**
@@ -29,7 +60,7 @@ SW_TEST_CASE( DisplayEncodingTest, PQRoundTrips )
 {
     for ( const float32 nits : { 1.0f, 80.0f, 200.0f, 1000.0f, 4000.0f, 10000.0f } )
     {
-        const float32 decoded = DisplayEncoding::decodePQ( DisplayEncoding::encodePQ( nits ) );
+        const float32 decoded = DisplayEncodingTestAccess::decodePQ( DisplayEncodingTestAccess::encodePQ( nits ) );
         SW_EXPECT_NEAR( nits, decoded, nits * 1.0e-3f );
     }
 }
@@ -39,11 +70,11 @@ SW_TEST_CASE( DisplayEncodingTest, PQRoundTrips )
  */
 SW_TEST_CASE( DisplayEncodingTest, Rec709ToRec2020KeepsWhite )
 {
-    const float3 white = DisplayEncoding::convertRec709ToRec2020( float3{ 1.0f, 1.0f, 1.0f } );
+    const float3 white = DisplayEncodingTestAccess::convertRec709ToRec2020( float3{ 1.0f, 1.0f, 1.0f } );
     SW_EXPECT_NEAR( 1.0f, white._x, 1.0e-5f );
     SW_EXPECT_NEAR( 1.0f, white._y, 1.0e-5f );
     SW_EXPECT_NEAR( 1.0f, white._z, 1.0e-5f );
-    const float3 red = DisplayEncoding::convertRec709ToRec2020( float3{ 1.0f, 0.0f, 0.0f } );
+    const float3 red = DisplayEncodingTestAccess::convertRec709ToRec2020( float3{ 1.0f, 0.0f, 0.0f } );
     SW_EXPECT_NEAR( 0.627404f, red._x, 1.0e-5f );
     SW_EXPECT_NEAR( 0.069097f, red._y, 1.0e-5f );
     SW_EXPECT_NEAR( 0.016392f, red._z, 1.0e-5f );

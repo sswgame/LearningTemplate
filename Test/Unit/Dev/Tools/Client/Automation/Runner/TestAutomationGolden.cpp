@@ -13,6 +13,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Dev/Tools/Client/Automation/Runner/AutomationTestImage.h"
 
+namespace sw
+{
+    /** @struct AutomationGoldenUtilTestAccess @brief `AutomationGoldenUtil` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AutomationGoldenUtilTestAccess
+    {
+        static expected<string> readRecordingCommit( const expected<int32>& exitCode, string_view firstLine ) { return AutomationGoldenUtil::readRecordingCommit( exitCode, firstLine ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestAutomationGolden )
 
 using namespace sw;
@@ -184,19 +193,19 @@ SW_TEST_CASE( AutomationGoldenTest, NamesAndMeta )
 SW_TEST_CASE( AutomationGoldenTest, RecordingCommitNeedsGit )
 {
     const expected<int32>  launchFailed = sw::unexpected( Error{ ErrorType::ExternalFailure, "could not launch the command", "git describe" } );
-    const expected<string> notStarted   = AutomationGoldenUtil::readRecordingCommit( launchFailed, "" );
+    const expected<string> notStarted   = AutomationGoldenUtilTestAccess::readRecordingCommit( launchFailed, "" );
     SW_REQUIRE_FALSE( notStarted.has_value() );
     SW_EXPECT_TRUE( notStarted.error().message().find( "not on PATH" ) != string_view::npos );
     // -1 로 끝난 git 은 띄우기 실패가 아니라 git 의 실패다(형식으로 갈린다)
-    SW_EXPECT_TRUE( AutomationGoldenUtil::readRecordingCommit( expected<int32>( -1 ), "" ).error().message().find( "work tree" ) != string_view::npos );
+    SW_EXPECT_TRUE( AutomationGoldenUtilTestAccess::readRecordingCommit( expected<int32>( -1 ), "" ).error().message().find( "work tree" ) != string_view::npos );
 
-    const expected<string> notRepository = AutomationGoldenUtil::readRecordingCommit( expected<int32>( 128 ), "fatal: not a git repository" );
+    const expected<string> notRepository = AutomationGoldenUtilTestAccess::readRecordingCommit( expected<int32>( 128 ), "fatal: not a git repository" );
     SW_REQUIRE_FALSE( notRepository.has_value() );
     SW_EXPECT_TRUE( notRepository.error().message().find( "work tree" ) != string_view::npos );
     SW_EXPECT_TRUE( notRepository.error().detail().find( "not a git repository" ) != string_view::npos );
 
-    SW_EXPECT_FALSE( AutomationGoldenUtil::readRecordingCommit( expected<int32>( 0 ), "" ).has_value() );
-    SW_EXPECT_TRUE( AutomationGoldenUtil::readRecordingCommit( expected<int32>( 0 ), "0123abcd-dirty" ).value_or( string() ) == "0123abcd-dirty" );
+    SW_EXPECT_FALSE( AutomationGoldenUtilTestAccess::readRecordingCommit( expected<int32>( 0 ), "" ).has_value() );
+    SW_EXPECT_TRUE( AutomationGoldenUtilTestAccess::readRecordingCommit( expected<int32>( 0 ), "0123abcd-dirty" ).value_or( string() ) == "0123abcd-dirty" );
 }
 
 SW_TEST_FILE_END()

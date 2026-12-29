@@ -112,28 +112,10 @@ namespace sw
         void pause();
         FUNCTION( Category = "Playback", DisplayName = "Resume", CallInEditor )
         void resume();
-        /** @brief 구간 안의 프레임으로 이동합니다(0 미만은 0, 구간보다 크면 마지막). */
-        void setFrame( int32 frame );
 
-        string        getCurrentAnimation() const;
-        void          setCurrentAnimation( const string& animation );
         const string& getAnimationGraphPath() const { return _animationGraphPath.path(); }
 
-        LoopMode getLoopMode() const;
-        /** @brief 지금 재생의 반복 방식을 바꿉니다. `PingPong` 은 오류를 남기고 false 입니다. */
-        bool setLoopMode( LoopMode loopMode );
-
-        /** @brief 시간이 없는 프레임(0 ms)을 넘기는 속도입니다(초당 프레임). 클립 프레임에 시간이 있으면 그 값이 우선합니다. */
-        float32 getFrameRate() const;
-        void    setFrameRate( float32 rate );
-
-        /** @brief 현재 구간의 프레임 수입니다. 클립에서 가져오며 직접 정하지 않습니다. 클립이 없으면 1 입니다. */
-        int32 getTotalFrames() const;
-
-        /** @brief 구간 안의 현재 프레임입니다(0 .. getTotalFrames() - 1). 스프라이트가 보이는 클립 프레임은 구간 시작 프레임 + 이 값입니다. */
-        int32 getCurrentFrame() const;
-        bool  isPlaying() const;
-        bool  isPaused() const;
+        bool isPlaying() const;
         /**
          * @brief 알림을 받는 쪽을 등록합니다(소유하지 않으며, nullptr 이면 해제합니다). 틱(워커)마다 지나간 구간 알림을 넘깁니다(`AnimationNotifyFrame::_bFromTick`).
          * @details 스프라이트는 재생 항목 하나를 구간마다 다시 쓰므로, 구간이 바뀐 틱에는 `_bRestarted` 를 켠다(받는 쪽이 이전 구간의 열린 알림을 닫는다).
@@ -174,6 +156,8 @@ namespace sw
         float32 computeClipTime() const;
         /** @brief 클립의 트랜스폼 키를 현재 시간에서 읽어 스프라이트의 로컬 위치 x, y 와 Z 회전에 씁니다. 키가 없거나 스프라이트가 루트이면 쓰지 않습니다. */
         void applyTransformKeys( SpriteComponent* pSprite );
+        /** @brief 지금 재생의 반복 방식을 바꿉니다. `PingPong` 은 오류를 남기고 false 입니다. */
+        bool setLoopMode( LoopMode loopMode );
 
     private:
         PROPERTY( Category = "Animation", DisplayName = "Animation Graph", Tooltip = "Animation graph asset used by this animator" )

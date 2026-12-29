@@ -47,10 +47,6 @@ namespace sw
          *        걸린 것이 없으면 멈추기만 합니다. 모든 구성에 있지만 검사 구성에서만 불립니다.
          */
         [[nodiscard]] static ReportFunctionSubscription registerReportFunction( DataRaceReportFunction pFunction );
-        /** @brief 걸린 보고 함수를 범위 동안 떼어 둡니다 — 테스트만 쓴다. */
-        [[nodiscard]] static ReportFunctionSuspension suspendReportFunction();
-        /** @brief 걸린 보고 함수입니다. 없으면 nullptr 입니다. */
-        [[nodiscard]] static DataRaceReportFunction getReportFunction();
 
 #if defined( SW_DO_CHECKS )
         // 복사 · 이동은 허용한다. 컨테이너를 복사해도 컨텍스트는 0 인 초기 상태로 복사된다.
@@ -99,6 +95,14 @@ namespace sw
         /** @brief Release 에서는 쓰기 추적을 하지 않습니다. */
         SW_INLINE void exitWrite() {}
 #endif
+
+    private:
+        friend struct RaceDetectContextTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 걸린 보고 함수를 범위 동안 떼어 둡니다 — 테스트만 쓴다. */
+        [[nodiscard]] static ReportFunctionSuspension suspendReportFunction();
+        /** @brief 걸린 보고 함수입니다. 없으면 nullptr 입니다. */
+        [[nodiscard]] static DataRaceReportFunction getReportFunction();
 
     private:
 #if defined( SW_DO_CHECKS )

@@ -36,17 +36,19 @@ namespace sw
 
         /** @brief @p inoutOffset 위치의 토큰 하나를 읽고 오프셋을 그 뒤로 옮깁니다. 끝이면 false 입니다. */
         [[nodiscard]] static bool read( string_view markup, size_t& inoutOffset, MarkupToken& outToken );
-        /** @brief 태그 열입니다(순서대로, 여는 태그는 `이름`, 닫는 태그는 `/이름` — 값은 뺀다). @p outListTag 는 앞을 비운다. */
-        static void collectTagSequence( string_view markup, vector<string>& outListTag );
         /** @brief 두 글의 태그 열(이름 · 순서)이 같은지 봅니다 — 번역 검사가 원문과 번역을 비교한다. */
         static bool hasSameTags( string_view sourceMarkup, string_view translatedMarkup );
 
     private:
+        friend struct MarkupTokenTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief @p start 의 `[` 가 태그 형태인지 보고, 그렇다면 토큰을 채웁니다(`_offset` · `_text` · 이름 · 값 · 종류).
          * @return 태그 형태가 아니면 false(그 `[` 는 글자다).
          */
         [[nodiscard]] static bool readTag( string_view markup, size_t start, MarkupToken& outToken );
         static bool               isEscapedBracket( string_view markup, size_t position );
+        /** @brief 태그 열입니다(순서대로, 여는 태그는 `이름`, 닫는 태그는 `/이름` — 값은 뺀다). @p outListTag 는 앞을 비운다. */
+        static void collectTagSequence( string_view markup, vector<string>& outListTag );
     };
 } // namespace sw

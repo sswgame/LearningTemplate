@@ -86,8 +86,6 @@ namespace sw
 
         /** @brief 전환 FSM 과 페이드 알파를 갱신합니다. */
         void update( float32 deltaTime );
-        /** @brief 전환 상태를 초기화합니다. */
-        void reset();
 
         /** @brief 전환 또는 페이드가 진행 중인지 반환합니다. */
         bool isBusy() const { return _phase != FadePhase::Idle || _fade.isBusy(); }
@@ -103,6 +101,12 @@ namespace sw
         /** @brief 화면을 덮은 검은 페이드의 불투명도입니다(0 = 걷힘, 1 = 완전 검정). 시나리오가 씬 전환 뒤 덮개가 걷히는 것을 본다. */
         FUNCTION( Watch = "Screen.CoverAlpha", Tooltip = "Opacity of the black screen fade (0 clear, 1 black)" )
         float32 getCoverAlpha() const { return _fade.getOverlayAlpha(); }
+
+    private:
+        friend struct ScreenTransitionSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 전환 상태를 초기화합니다. */
+        void reset();
 
     private:
         ScreenFade             _fade;

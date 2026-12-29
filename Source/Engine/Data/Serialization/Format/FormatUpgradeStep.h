@@ -43,12 +43,6 @@ namespace sw
         [[nodiscard]] static FormatUpgradePayload forReflectedType( vector<uint8>& bytes ) { return FormatUpgradePayload{ FormatUpgradeDomain::ReflectedType, XMLNode{}, &bytes }; }
 
         [[nodiscard]] FormatUpgradeDomain getDomain() const { return _domain; }
-        /** @brief 에셋 루트입니다(`AssetXML` 자리의 단계만 부른다). */
-        [[nodiscard]] XMLNode& getRoot()
-        {
-            SW_ASSERT( _domain == FormatUpgradeDomain::AssetXML && "only an AssetXML step reads the root" );
-            return _root;
-        }
         /** @brief 본문 바이트입니다(`ReflectedType` 자리의 단계만 부른다). */
         [[nodiscard]] vector<uint8>& getBytes()
         {
@@ -57,6 +51,8 @@ namespace sw
         }
 
     private:
+        friend struct FormatUpgradePayloadTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         FormatUpgradePayload( FormatUpgradeDomain domain, const XMLNode& root, vector<uint8>* pBytes )
             : _domain{ domain }
             , _root{ root }

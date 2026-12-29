@@ -133,18 +133,20 @@ namespace sw
 
         /** @brief 고를 모델 목록을 바꿉니다. 다음 시작부터 적용됩니다. */
         void setModels( const vector<PropScatterModel>& listModel ) { _listModel = listModel; }
-        /** @brief 지금 PROPERTY 값으로 계산 입력을 만듭니다. */
-        PropScatterParams makeParams() const;
         /** @brief 플레이 시작에 스폰해 둔 소품 수입니다. */
         FUNCTION( Watch = "PropScatter.PlacedCount", Tooltip = "Props the target's scatter spawned at play start" )
         uint32 getPlacedCount() const { return static_cast<uint32>( _listSpawned.size() ); }
 
     private:
+        friend struct PropScatterComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         void spawnProps();
         /** @brief 스폰한 오브젝트를 모두 지웁니다. 다시 스폰하기 전과 플레이가 끝날 때 부릅니다. */
         void despawnProps();
         /** @brief 든 핸들이 하나 이상이고 모두 살아 있는 오브젝트로 풀리면 true 입니다. */
         bool isEverySpawnedPropAlive() const;
+        /** @brief 지금 PROPERTY 값으로 계산 입력을 만듭니다. */
+        PropScatterParams makeParams() const;
 
     private:
         PROPERTY( Category = "Scatter", DisplayName = "Models", Tooltip = "Meshes to pick from, with weights" )

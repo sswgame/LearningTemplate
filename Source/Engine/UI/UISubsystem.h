@@ -96,16 +96,6 @@ namespace sw
         UISubsystem( const UISubsystem& )            = delete;
         UISubsystem& operator=( const UISubsystem& ) = delete;
 
-        /**
-         * @brief 입력을 연결하고 시작합니다.
-         * @param inputManager 액션과 포인터를 읽는 입력입니다(테스트는 자기 것을 넘깁니다).
-         * @param pFontSubsystem 텍스트 측정과 그리기가 쓰는 글꼴입니다(레이아웃부터 사용). 없으면 텍스트 위젯의 크기가 0 입니다.
-         * @param uiInputMapPath UI 액션 맵 에셋(`engine/input/actions/ui.input.xml`)입니다. 비우면 UI 액션이 없습니다(포인터만 동작).
-         * @return 액션 맵을 지정했는데 읽지 못하면 false 입니다.
-         */
-        [[nodiscard]] bool initialize( InputSubsystem& inputManager, FontSubsystem* pFontSubsystem, const AssetID& assetID = {} );
-        /** @brief 화면을 모두 즉시 닫고 입력을 놓습니다. 걸어 둔 게임 정지 요청도 해제합니다. */
-        void shutdown();
         bool isInitialized() const;
 
         // Subsystem — 기동 단계 `UI`. 배율 규칙 · UI 행동 맵을 못 읽으면 데이터 오류라 기동 실패다(테마 목록은 서브시스템 `UIThemes` 가 읽는다).
@@ -119,21 +109,12 @@ namespace sw
         /** @brief 입력(행동 · 포인터)을 읽고 글꼴로 측정한다. UI 배율 · 글자 크기는 사용자 설정이다. */
         span<const utf8* const> getSubsystemDependencies() const override;
         SubsystemHostMask       getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
-        /** @brief 입력을 UI 이벤트로 처리합니다(게임 틱 앞). 순서는 뗀 입력 해제, UI 맵 갱신, 입력 방식 결정, 포인터, 액션, 텍스트 포커스, 닫기 요청 적용입니다. */
-        void processInput( RealSeconds unscaledDeltaTime );
-        // 엔진 루프가 UI 헤더 없이 부르는 프레임 단계다(`IEngineUI` — `getEngineUI`). 서지 않았으면 아무 일도 하지 않는다.
-        void updateFrame( const EngineUIFrame& frame );
         /**
          * @brief 애니메이션, 바인딩, 스타일, 레이아웃, 그리기를 순서대로 처리합니다(게임 틱 뒤). @p viewport 는 이번 프레임에 UI 를 그릴 화면입니다.
          * @details 레이아웃은 화면 트리마다 `UILayoutPass::update( 트리, makeLayoutContext() )` 로 돌린다. 화면마다 뷰포트(UI 단위) 전체가 루트 사각형이다.
          *          포인터 위치는 다음 `processInput` 이 이 뷰포트의 배율로 UI 단위로 바꾼다. `beginUpdate` 뒤 `completePaint` 와 같다.
          */
         void update( RealSeconds unscaledDeltaTime, const UIViewport& viewport );
-        /**
-         * @brief 레이아웃까지 처리하고 그리기를 태스크로 띄웁니다(워커가 없으면 그 자리에서 칠한다). 게임 콜백(화면 틱 · 바인딩 · 마커 · `onUpdateAfterLayout`)은 띄우기 전에 부른 스레드에서 돕니다.
-         * @details 그리기가 도는 동안 화면 트리 · 글리프 캐시 · 그리기 목록은 그리기의 것이다. 그동안 도는 일은 씬 패킷 짓기다. 화면 · 그리기 결과를 내주거나 고치는 함수는 스스로 기다린다.
-         */
-        void beginUpdate( RealSeconds unscaledDeltaTime, const UIViewport& viewport );
         /** @brief 띄운 그리기를 기다립니다. 띄운 것이 없으면 아무 일도 하지 않습니다. 화면 UI 밖에서 글리프 캐시를 쓰기 전에(캔버스 겹치기 · 아틀라스 올리기) 부릅니다. */
         void completePaint();
 
@@ -159,8 +140,6 @@ namespace sw
         uint32 getMenuStackDepth() const;
         /** @brief 스택의 화면들입니다(그리기 순서 — 레이어, 쌓인 순서. 입력은 역순). 화면 스택 위의 서비스가 읽기만 합니다(접근성 트리 뽑기). */
         const vector<unique_ptr<UIScreen>>& getScreens() const;
-        /** @brief 맨 위부터 내려가며 닫는 중이 아닌 첫 @p type(파생 포함) 화면입니다. 없으면 nullptr 입니다. 감시 값이 "열린 그 화면" 을 찾는다. */
-        const UIScreen* findTopOpenScreen( const TypeInfo& type ) const;
         /** @brief `findTopOpenScreen( *TScreen::StaticType() )` 을 @p TScreen 으로 받은 것입니다. 부르는 곳이 형식 정보 · 형 변환을 따로 적지 않는다. */
         template <typename TScreen>
         const TScreen* findTopOpenScreen() const
@@ -214,13 +193,6 @@ namespace sw
         }
         /** @brief 옵션 메뉴 문서입니다. 기동 단계 `UI` 가 팩 설정의 `_uiOptionsMenu`(필수)로 정한다. */
         const string& getOptionsMenuDocument() const { return _optionsMenuDocument; }
-        void          setOptionsMenuDocument( string_view documentPath ) { _optionsMenuDocument = documentPath; }
-        /**
-         * @brief 일시정지 메뉴 문서를 지정합니다. 비우면(기본) 일시정지 메뉴가 없습니다.
-         * @details 지정하면 화면이 없을 때 UI 맵의 `UI.Pause`(Esc, 패드 Start)가 `PauseMenuScreen` 을 엽니다. 그 입력은 UI 가 소비하므로 게임 액션(마우스 잠금 토글 등)은 보지 못한다.
-         */
-        void          setPauseMenuDocument( string_view documentPath );
-        const string& getPauseMenuDocument() const { return _pauseMenuDocument; }
         /** @brief 설정 출처입니다. `setUserSettings` 로 받은 것(기동이 엔진 서비스를 넘긴다)이고, 받지 않았으면 nullptr 입니다. 옵션 메뉴와 설정 바인딩이 씁니다. */
         UserSettingsSubsystem* findUserSettings() const;
         /** @brief `[action=이름]` 태그의 글리프 출처입니다(게임 입력 맵, UI 맵, 지금 장치 종류). */
@@ -261,23 +233,9 @@ namespace sw
         UIUpdateDelegate& onPointerProcessed() { return _onPointerProcessed; }
 
         // --- 게임 쪽이 묻는 것 -----------------------------------------------------------
-        /** @brief 모달이나 로딩 화면이 떠 있어 게임 입력을 막아야 하면 true 입니다(플레이어 컨트롤러가 의도를 0 으로 둡니다). */
-        bool isGameInputBlocked() const;
         /** @brief Loading 레이어 화면(로딩 화면)이 떠 있으면 true 입니다(닫는 중인 화면은 제외). 자동화의 "씬 플레이 중" 판정은 이 값이 false 가 된 뒤에 합니다. */
         bool isLoadingScreenShown() const;
-        /**
-         * @brief 화면(로딩, HUD, 메뉴) 그리기와 포인터 입력을 막거나 해제합니다. 화면 상태(스택, 포커스)는 그대로이고, 오프스크린 미리보기는 계속 그립니다.
-         * @details 게임 update 가 돌지 않는 동안(에디터 멈춤, Simulate) 호스트가 켠다. 그 화면을 닫을 게임 코드가 돌지 않으므로, 그리면 편집 화면을 덮은 채 남기 때문이다
-         *          (언리얼 에디터 뷰포트도 PIE 전에는 UMG 위젯이 없다).
-         */
-        void setOnScreenSuppressed( bool bSuppressed ) { _bOnScreenSuppressed = bSuppressed ? SW_TRUE : SW_FALSE; }
         bool isOnScreenSuppressed() const { return _bOnScreenSuppressed == SW_TRUE; }
-        /**
-         * @brief 레이어 집합 @p layers 의 화면을 숨기는 요청을 하나 겁니다(포토 모드의 "UI 없이 보기" 같은 곳). 요청은 레이어마다 세어 쌓이므로 둘이 같은 레이어를 숨겨도 하나를 풀 때 다시 보이지 않습니다.
-         * @details 돌려준 구독이 요청의 주인입니다(`GameTimeScaleSubsystem::addPauseRequest` 와 같은 모양 — 건 쪽이 사라지면 풀린다). 숨긴 레이어의 화면은 그리지 않고 포인터를 받지 않으며(`UIScreen::isHiddenByLayer`), 화면 상태 · 포커스 · 틱 · 애니메이션은 그대로이고
-         *          요청 뒤에 열린 화면도 숨깁니다. 엔진은 레이어 가시성 기능만 주고 어느 레이어를 숨길지는 거는 쪽의 데이터가 정합니다(Godot `CanvasLayer.visible`, 언리얼 `AHUD::bShowHUD`, 유니티 `Canvas.enabled`).
-         */
-        [[nodiscard]] Subscription addLayerHideRequest( UILayerMask layers );
         /**
          * @brief 이 시스템이 공개하는 창구들입니다. 기동이 이 멤버를 그 타입으로 건다(`SubsystemCollection::exposeMember`). 시스템이 창구 인터페이스를 함께 상속하지 않는다(다중 상속 금지, 린트 `cpp-style`).
          * @details `IInputCaptureQuery` 는 게임 코드의 입력 판정, `IUILayerVisibility` 는 레이어 숨김 요청, `IEngineUI` 는 엔진 루프의 프레임 단계다.
@@ -285,8 +243,6 @@ namespace sw
         IInputCaptureQuery& getInputCaptureQuery() { return _inputCaptureQuery; }
         IUILayerVisibility& getUILayerVisibility() { return _layerVisibility; }
         IEngineUI&          getEngineUI() { return _engineUI; }
-        /** @brief 활성 화면이 OS 커서를 필요로 하면 true 입니다(플레이어 컨트롤러가 마우스 잠금을 쉽니다). */
-        bool needsCursor() const;
         /**
          * @brief UI 입력 라우터입니다 — 포커스, 포인터, 소비된 입력(`isActionConsumed` · `consumeAction` · `getConsumption`), UI 액션 맵, 입력 방식.
          * @details 플레이어 컨트롤러가 의도를 만들 때 `getInputRouter().isActionConsumed( map, action )` 만 확인하면 된다. 입력 방식을 바꾸는 일은 화면 포커스를 함께
@@ -306,21 +262,10 @@ namespace sw
         InputSubsystem* getInputSubsystem() const;
         /** @brief 액션 글리프가 바뀔 때마다 오르는 번호입니다(입력 장치 종류 · 키 재배치). 글리프를 코드로 쓰는 화면이 바뀐 때만 다시 쓰려고 견줍니다. */
         uint32            getGlyphRevision() const { return _glyphRevision; }
-        FontSubsystem*    getFontSubsystem() const { return _pFontSubsystem; }
         const UIViewport& getViewport() const { return _viewport; }
 
         /** @brief 해상도에서 배율을 구하는 규칙입니다. 기동 단계 `UI` 가 팩 설정 `_uiScaleSettings`(필수)로 정합니다. */
         const UIScaleSettings& getScaleSettings() const { return _scaleSettings; }
-        void                   setScaleSettings( const UIScaleSettings& settings )
-        {
-            _scaleSettings        = settings;
-            _bScreenTagInputKnown = SW_FALSE; // 태그를 가르는 경계(`_compactMaxWidth`)가 바뀌었을 수 있다
-        }
-        /**
-         * @brief 물리 화면 크기로 이번 프레임의 UI 뷰포트를 만듭니다. 배율은 규칙 × gv_uiScale(설정이 켜면 × 창 배율)이고, 안전 영역은 gv_uiSafeZone 입니다.
-         * @param contentScale 창의 OS 배율입니다(`GenericWindow::getContentScale`).
-         */
-        UIViewport computeViewport( const float2& physicalSize, float32 contentScale, const float4& platformSafeInsets ) const;
         /**
          * @brief 지금 뷰포트(`update` 가 받은 것), gv_uiTextScale, 텍스트 측정, 문화권 방향으로 레이아웃 컨텍스트를 만듭니다(`UILayoutPass::update` 에 넘깁니다).
          * @details 흐름 방향을 정하지 않은 루트는 문화권의 쓰기 방향(`UILayoutPass::getCultureDirection`)을 따른다. 문화권이 바뀌면 다음 순회에서 트리를 다시 배치한다.
@@ -340,24 +285,11 @@ namespace sw
          * @details 실기동 시나리오(단계 `UILayoutDump`)가 위젯 이름으로 스크린샷 안의 사각형을 찾는 경로다.
          */
         string makeLayoutDump() const;
-        /**
-         * @brief 문화권 출처를 정합니다. 기동(`initializeSubsystem`)이 엔진 서비스를 넘기고, 테스트는 자기 것을 넘겨 전역 문화권을 건드리지 않게 합니다.
-         * @details nullptr 이면 문화권이 없다(기본 문화권 · 원문). 전역 표로 물러나 찾지 않는다.
-         */
-        void setLocalization( const LocalizationSubsystem* pLocalization ) { _pLocalization = pLocalization; }
-        /** @brief 설정 바인딩(`{setting:id}`)의 출처를 정합니다. 기동이 엔진 서비스를 넘기고 테스트는 자기 것을 넘깁니다. nullptr 이면 설정 바인딩이 없습니다. 화면 바인딩은 다시 연결됩니다. */
-        void setUserSettings( UserSettingsSubsystem* pSettings );
-
-        /**
-         * @brief 클래스(`UIScreen::getTypeInfo`)나 위젯(`Widget::getTypeInfo`)이 @p moduleName 의 타입인 화면을 그 자리에서 닫습니다. 닫은 화면 수를 반환합니다.
-         * @details 모듈을 내리기 전의 알림(`ModulePhase::Unloading`)이 부른다. 문서로 연 기본 화면은 다음 update 가 다시 연다(새 이미지의 위젯 타입으로).
-         *          뷰모델은 게임이 소유해 게임과 함께 사라지고, 사라질 때 바인딩이 놓는다 — 여기서 볼 것이 없다.
-         */
-        uint32 closeScreensOfModule( string_view moduleName );
 
     private:
-        friend class UIOwnedScreen; ///< 소유한 화면을 닫는다(`ownScreen`)
-        friend class UIScreen;      ///< 자기를 닫는다(`UIScreen::close`)
+        friend struct UISubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+        friend class UIOwnedScreen;          ///< 소유한 화면을 닫는다(`ownScreen`)
+        friend class UIScreen;               ///< 자기를 닫는다(`UIScreen::close`)
 
         /** @brief 모듈 내림 알림(`ModulePhase::Unloading`)을 받아 `closeScreensOfModule` 을 부릅니다. */
         void onModuleUnloadingNotification( string_view moduleName ) { (void)closeScreensOfModule( moduleName ); }
@@ -407,6 +339,74 @@ namespace sw
         void releaseOwnedScreen( uint64 handle );
         /** @brief 레이어 숨김 요청 하나의 구독이 풀렸습니다(@p layers 는 `UILayerMask`). */
         void releaseLayerHideRequest( uint64 layers );
+        /** @brief 입력을 UI 이벤트로 처리합니다(게임 틱 앞). 순서는 뗀 입력 해제, UI 맵 갱신, 입력 방식 결정, 포인터, 액션, 텍스트 포커스, 닫기 요청 적용입니다. */
+        void processInput( RealSeconds unscaledDeltaTime );
+        // 엔진 루프가 UI 헤더 없이 부르는 프레임 단계다(`IEngineUI` — `getEngineUI`). 서지 않았으면 아무 일도 하지 않는다.
+        void updateFrame( const EngineUIFrame& frame );
+        /** @brief 맨 위부터 내려가며 닫는 중이 아닌 첫 @p type(파생 포함) 화면입니다. 없으면 nullptr 입니다. 감시 값이 "열린 그 화면" 을 찾는다. */
+        const UIScreen* findTopOpenScreen( const TypeInfo& type ) const;
+        void            setOptionsMenuDocument( string_view documentPath ) { _optionsMenuDocument = documentPath; }
+        /**
+         * @brief 일시정지 메뉴 문서를 지정합니다. 비우면(기본) 일시정지 메뉴가 없습니다.
+         * @details 지정하면 화면이 없을 때 UI 맵의 `UI.Pause`(Esc, 패드 Start)가 `PauseMenuScreen` 을 엽니다. 그 입력은 UI 가 소비하므로 게임 액션(마우스 잠금 토글 등)은 보지 못한다.
+         */
+        void setPauseMenuDocument( string_view documentPath );
+        /** @brief 모달이나 로딩 화면이 떠 있어 게임 입력을 막아야 하면 true 입니다(플레이어 컨트롤러가 의도를 0 으로 둡니다). */
+        bool isGameInputBlocked() const;
+        /**
+         * @brief 레이어 집합 @p layers 의 화면을 숨기는 요청을 하나 겁니다(포토 모드의 "UI 없이 보기" 같은 곳). 요청은 레이어마다 세어 쌓이므로 둘이 같은 레이어를 숨겨도 하나를 풀 때 다시 보이지 않습니다.
+         * @details 돌려준 구독이 요청의 주인입니다(`GameTimeScaleSubsystem::addPauseRequest` 와 같은 모양 — 건 쪽이 사라지면 풀린다). 숨긴 레이어의 화면은 그리지 않고 포인터를 받지 않으며(`UIScreen::isHiddenByLayer`), 화면 상태 · 포커스 · 틱 · 애니메이션은 그대로이고
+         *          요청 뒤에 열린 화면도 숨깁니다. 엔진은 레이어 가시성 기능만 주고 어느 레이어를 숨길지는 거는 쪽의 데이터가 정합니다(Godot `CanvasLayer.visible`, 언리얼 `AHUD::bShowHUD`, 유니티 `Canvas.enabled`).
+         */
+        [[nodiscard]] Subscription addLayerHideRequest( UILayerMask layers );
+        /** @brief 활성 화면이 OS 커서를 필요로 하면 true 입니다(플레이어 컨트롤러가 마우스 잠금을 쉽니다). */
+        bool needsCursor() const;
+
+        void setScaleSettings( const UIScaleSettings& settings )
+        {
+            _scaleSettings        = settings;
+            _bScreenTagInputKnown = SW_FALSE; // 태그를 가르는 경계(`_compactMaxWidth`)가 바뀌었을 수 있다
+        }
+
+        /**
+         * @brief 문화권 출처를 정합니다. 기동(`initializeSubsystem`)이 엔진 서비스를 넘기고, 테스트는 자기 것을 넘겨 전역 문화권을 건드리지 않게 합니다.
+         * @details nullptr 이면 문화권이 없다(기본 문화권 · 원문). 전역 표로 물러나 찾지 않는다.
+         */
+        void setLocalization( const LocalizationSubsystem* pLocalization ) { _pLocalization = pLocalization; }
+        /** @brief 설정 바인딩(`{setting:id}`)의 출처를 정합니다. 기동이 엔진 서비스를 넘기고 테스트는 자기 것을 넘깁니다. nullptr 이면 설정 바인딩이 없습니다. 화면 바인딩은 다시 연결됩니다. */
+        void setUserSettings( UserSettingsSubsystem* pSettings );
+        /**
+         * @brief 클래스(`UIScreen::getTypeInfo`)나 위젯(`Widget::getTypeInfo`)이 @p moduleName 의 타입인 화면을 그 자리에서 닫습니다. 닫은 화면 수를 반환합니다.
+         * @details 모듈을 내리기 전의 알림(`ModulePhase::Unloading`)이 부른다. 문서로 연 기본 화면은 다음 update 가 다시 연다(새 이미지의 위젯 타입으로).
+         *          뷰모델은 게임이 소유해 게임과 함께 사라지고, 사라질 때 바인딩이 놓는다 — 여기서 볼 것이 없다.
+         */
+        uint32 closeScreensOfModule( string_view moduleName );
+        /**
+         * @brief 입력을 연결하고 시작합니다.
+         * @param inputManager 액션과 포인터를 읽는 입력입니다(테스트는 자기 것을 넘깁니다).
+         * @param pFontSubsystem 텍스트 측정과 그리기가 쓰는 글꼴입니다(레이아웃부터 사용). 없으면 텍스트 위젯의 크기가 0 입니다.
+         * @param uiInputMapPath UI 액션 맵 에셋(`engine/input/actions/ui.input.xml`)입니다. 비우면 UI 액션이 없습니다(포인터만 동작).
+         * @return 액션 맵을 지정했는데 읽지 못하면 false 입니다.
+         */
+        [[nodiscard]] bool initialize( InputSubsystem& inputManager, FontSubsystem* pFontSubsystem, const AssetID& assetID = {} );
+        /** @brief 화면을 모두 즉시 닫고 입력을 놓습니다. 걸어 둔 게임 정지 요청도 해제합니다. */
+        void shutdown();
+        /**
+         * @brief 레이아웃까지 처리하고 그리기를 태스크로 띄웁니다(워커가 없으면 그 자리에서 칠한다). 게임 콜백(화면 틱 · 바인딩 · 마커 · `onUpdateAfterLayout`)은 띄우기 전에 부른 스레드에서 돕니다.
+         * @details 그리기가 도는 동안 화면 트리 · 글리프 캐시 · 그리기 목록은 그리기의 것이다. 그동안 도는 일은 씬 패킷 짓기다. 화면 · 그리기 결과를 내주거나 고치는 함수는 스스로 기다린다.
+         */
+        void beginUpdate( RealSeconds unscaledDeltaTime, const UIViewport& viewport );
+        /**
+         * @brief 화면(로딩, HUD, 메뉴) 그리기와 포인터 입력을 막거나 해제합니다. 화면 상태(스택, 포커스)는 그대로이고, 오프스크린 미리보기는 계속 그립니다.
+         * @details 게임 update 가 돌지 않는 동안(에디터 멈춤, Simulate) 호스트가 켠다. 그 화면을 닫을 게임 코드가 돌지 않으므로, 그리면 편집 화면을 덮은 채 남기 때문이다
+         *          (언리얼 에디터 뷰포트도 PIE 전에는 UMG 위젯이 없다).
+         */
+        void setOnScreenSuppressed( bool bSuppressed ) { _bOnScreenSuppressed = bSuppressed ? SW_TRUE : SW_FALSE; }
+        /**
+         * @brief 물리 화면 크기로 이번 프레임의 UI 뷰포트를 만듭니다. 배율은 규칙 × gv_uiScale(설정이 켜면 × 창 배율)이고, 안전 영역은 gv_uiSafeZone 입니다.
+         * @param contentScale 창의 OS 배율입니다(`GenericWindow::getContentScale`).
+         */
+        UIViewport computeViewport( const float2& physicalSize, float32 contentScale, const float4& platformSafeInsets ) const;
 
     private:
         /** @class InputCaptureQuery @brief `IInputCaptureQuery` 를 시스템의 같은 이름 함수로 넘깁니다(수명은 시스템과 같다). */

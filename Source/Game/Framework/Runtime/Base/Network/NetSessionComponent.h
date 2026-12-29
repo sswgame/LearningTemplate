@@ -50,8 +50,6 @@ namespace sw
          */
         void onTick( TickContext& context ) final;
 
-        /** @brief 이 월드의 넷 링크 역할이 서버입니다(`onNetSessionBegin` 부터 정해져 있다). */
-        bool isServer() const { return _bServer == SW_TRUE; }
         /** @brief `startSession` 으로 처리기를 달고 아직 풀리지 않았습니다. */
         bool isStarted() const { return _routerSubscription.isActive(); }
 
@@ -91,6 +89,8 @@ namespace sw
         }
         /** @brief 누적 셈을 전역 세션의 복제 표(프로파일러의 `replicas=`)에 올립니다. 이 월드의 링크가 전역 세션의 창구가 아니면(가상 서버 하니스의 월드) 올리지 않는다. */
         void reportReplicaStats( string_view name, uint64 updateCount, uint64 byteCount ) const;
+        /** @brief 이 월드의 넷 링크 역할이 서버입니다(`onNetSessionBegin` 부터 정해져 있다). */
+        bool isServer() const { return _bServer == SW_TRUE; }
 
     private:
         Subscription _routerSubscription{}; ///< 라우터에 단 처리기의 등록

@@ -6,6 +6,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Core/Process/Process.h"
 
+namespace sw::editor
+{
+    /** @struct PackagingViewModelTestAccess @brief `PackagingViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PackagingViewModelTestAccess
+    {
+        static ProcessCommand makeCommand( const PackagingViewModel& self ) { return self.makeCommand(); }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestPackagingViewModel )
 
 /** @brief [PackagingViewModelTest] 플랫폼 — 데스크톱은 타깃을 넘기고, 다른 플랫폼은 플랫폼만 넘긴다(클라이언트뿐이고 백엔드 · 이 에디터의 Bin 은 그 패키지와 상관없다) */
@@ -24,13 +33,13 @@ SW_TEST_CASE( PackagingViewModelTest, PlatformChoosesTheCommandArguments )
     model.editTargetIndex()          = 1;
     model.editRHIIndex()             = 1;
     model.editSkipBuild()            = SW_TRUE;
-    const sw::ProcessCommand desktop = model.makeCommand();
+    const sw::ProcessCommand desktop = sw::editor::PackagingViewModelTestAccess::makeCommand( model );
     SW_EXPECT_TRUE( contains( desktop, "Desktop" ) && contains( desktop, "Server" ) && contains( desktop, "--rhi" ) && contains( desktop, "--bin-dir" ) );
 
     for ( uint32 platform = 1; platform < sw::editor::PackagingViewModel::getPlatformCount(); ++platform )
     {
         model.editPlatformIndex()      = platform;
-        const sw::ProcessCommand other = model.makeCommand();
+        const sw::ProcessCommand other = sw::editor::PackagingViewModelTestAccess::makeCommand( model );
         SW_EXPECT_TRUE( contains( other, sw::editor::PackagingViewModel::getPlatformName( platform ) ) && contains( other, "--skip-build" ) );
         SW_EXPECT_FALSE( contains( other, "--target" ) || contains( other, "--rhi" ) || contains( other, "--bin-dir" ) );
     }

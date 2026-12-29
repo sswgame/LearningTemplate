@@ -204,6 +204,13 @@ namespace sw
     template <typename C>
     struct LayoutArrayOpsOf
     {
+        static size_t      size( const void* ) { return computeCount(); }
+        static const void* data( const void* pSequence ) { return std::data( *static_cast<const C*>( pSequence ) ); }
+        static void*       getWritableData( void* pSequence ) { return std::data( *static_cast<C*>( pSequence ) ); }
+
+        static constexpr LayoutSequenceOps kInstance{ &size, nullptr, &data, &getWritableData, nullptr, nullptr, sizeof( LayoutElementType<C> ) };
+
+    private:
         static constexpr size_t computeCount() noexcept
         {
             if constexpr ( std::is_array_v<C> )
@@ -213,11 +220,6 @@ namespace sw
             else
                 return std::tuple_size_v<C>;
         }
-        static size_t      size( const void* ) { return computeCount(); }
-        static const void* data( const void* pSequence ) { return std::data( *static_cast<const C*>( pSequence ) ); }
-        static void*       getWritableData( void* pSequence ) { return std::data( *static_cast<C*>( pSequence ) ); }
-
-        static constexpr LayoutSequenceOps kInstance{ &size, nullptr, &data, &getWritableData, nullptr, nullptr, sizeof( LayoutElementType<C> ) };
     };
 
     /** @brief 서술자 한 칸이 무엇을 어떻게 인코딩하는지입니다. 생성기의 `LayoutValueType` 에서 옵니다(같은 인코딩 표). */

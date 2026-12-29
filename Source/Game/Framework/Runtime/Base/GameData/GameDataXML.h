@@ -104,18 +104,6 @@ namespace sw
             }
         }
         /**
-         * @brief 정의 줄 @p node 에 @p TDef 의 칸이 아닌 자식 원소가 없으면 true 입니다. 있으면 하나마다 오류(`Xml.UnknownElement`)를 적습니다.
-         * @details 스키마 읽기(`XMLFields::readProperties`)는 속성과 자식 칸만 보아, 오타 난 자식 원소가 말없이 버려진다. 스스로 읽는 정의(`load` 멤버)는 제 읽기가 자식을 본다.
-         */
-        template <typename TDef>
-        [[nodiscard]] static bool hasOnlyDefChildren( const XMLNode& node, ValidationContext& context )
-        {
-            if constexpr ( XMLElementValueRead::HasOwnRead<TDef>::value )
-                return true;
-            else
-                return XMLFields::hasOnlyFieldChildren<TDef>( node, context );
-        }
-        /**
          * @brief 자식 원소를 받는 곳이 없는 줄(잎)을 @p TDef 로 읽습니다 — `readDef` 에 더해, 칸이 아닌 자식 원소가 있으면 오류를 적고 결과를 무효로 합니다(`hasOnlyDefChildren`).
          * @details 읽은 뒤 그 줄의 자식을 제 표로 읽는 곳(표가 모르는 자식을 알린다)만 `readDef` 를 쓴다. 손으로 읽는 줄이 `readDef` 만 부르고 자식을 보지 않으면 오타 난 자식 원소가 조용히 사라진다.
          */
@@ -125,17 +113,6 @@ namespace sw
             PropertyReadResult<TDef> result = readDef<TDef>( node, context );
             result._bValid                  = hasOnlyDefChildren<TDef>( node, context ) && result._bValid;
             return result;
-        }
-        /**
-         * @brief 문맥만 받는 공용 읽기 @p read( ValidationContext& ) 를 빈 문맥에 돌리고, 남은 결과를 @p source 의 경로(원문이 있으면 줄)를 단 @p node 의 오류로 @p context 에 옮깁니다. @p read 의 결과를 돌려줍니다.
-         * @details 문맥 하나에 여러 파일의 결과를 모으는 읽기(외형 데이터)가 쓴다. 옮기기는 `XMLSourceText::addIssues` 이고 결과는 모두 오류가 된다.
-         *          문맥의 출처 이름을 바꾸지 않으므로 손으로 적는 오류(`"%#: …", 경로`)와 글 꼴이 같고, 출처 이름을 보지 않는 `joinMessages` 에도 파일 이름이 남는다.
-         */
-        template <typename TRead>
-        [[nodiscard]] static bool relayIssues( const XMLSourceText& source, const XMLNode& node, ValidationContext& context, TRead&& read )
-        {
-            return relayIssuesErased( source, node, context, static_cast<void*>( &read ), []( void* pRead, ValidationContext& issues ) -> bool
-            { return ( *static_cast<std::remove_reference_t<TRead>*>( pRead ) )( issues ); } );
         }
         /** @brief 속성을 갖지 않는 루트 @p root 에 적힌 속성마다 오류(`Xml.UnknownAttribute`)를 적습니다. 오류는 `relayIssues` 처럼 @p source 의 경로를 단다. */
         static void reportRootAttributes( const XMLNode& root, const XMLSourceText& source, ValidationContext& context );
@@ -336,6 +313,31 @@ namespace sw
                 return entry.*TKeyMember;
             else
                 return entry;
+        }
+
+        /**
+         * @brief 정의 줄 @p node 에 @p TDef 의 칸이 아닌 자식 원소가 없으면 true 입니다. 있으면 하나마다 오류(`Xml.UnknownElement`)를 적습니다.
+         * @details 스키마 읽기(`XMLFields::readProperties`)는 속성과 자식 칸만 보아, 오타 난 자식 원소가 말없이 버려진다. 스스로 읽는 정의(`load` 멤버)는 제 읽기가 자식을 본다.
+         */
+        template <typename TDef>
+        [[nodiscard]] static bool hasOnlyDefChildren( const XMLNode& node, ValidationContext& context )
+        {
+            if constexpr ( XMLElementValueRead::HasOwnRead<TDef>::value )
+                return true;
+            else
+                return XMLFields::hasOnlyFieldChildren<TDef>( node, context );
+        }
+
+        /**
+         * @brief 문맥만 받는 공용 읽기 @p read( ValidationContext& ) 를 빈 문맥에 돌리고, 남은 결과를 @p source 의 경로(원문이 있으면 줄)를 단 @p node 의 오류로 @p context 에 옮깁니다. @p read 의 결과를 돌려줍니다.
+         * @details 문맥 하나에 여러 파일의 결과를 모으는 읽기(외형 데이터)가 쓴다. 옮기기는 `XMLSourceText::addIssues` 이고 결과는 모두 오류가 된다.
+         *          문맥의 출처 이름을 바꾸지 않으므로 손으로 적는 오류(`"%#: …", 경로`)와 글 꼴이 같고, 출처 이름을 보지 않는 `joinMessages` 에도 파일 이름이 남는다.
+         */
+        template <typename TRead>
+        [[nodiscard]] static bool relayIssues( const XMLSourceText& source, const XMLNode& node, ValidationContext& context, TRead&& read )
+        {
+            return relayIssuesErased( source, node, context, static_cast<void*>( &read ), []( void* pRead, ValidationContext& issues ) -> bool
+            { return ( *static_cast<std::remove_reference_t<TRead>*>( pRead ) )( issues ); } );
         }
 
         template <typename TLoader, typename TResult>

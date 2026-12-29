@@ -51,10 +51,6 @@ namespace sw
         /** @brief 상태가 있으면 true 입니다(Burning, Charged). */
         FUNCTION( Watch = "Element.HasStatus", Tooltip = "1 while the element status named key (Burning, Charged) is on the target" )
         bool hasStatus( const hashed_string& status ) const;
-        /** @brief 재질 이름을 바꿉니다. 상태는 지웁니다. */
-        void setMaterial( const hashed_string& material );
-        /** @brief 원소 규칙 테이블 경로를 바꾸고 다시 만듭니다. 비우면 테이블이 없어 자극이 듣지 않는다(오류로 알린다). */
-        void setTablePath( string_view path );
 
         /** @brief 원소 상태(재질 · 걸린 상태와 남은 값 · 스텝 시각)입니다. 테이블을 읽은 뒤(`onBeginPlay`)에 되돌린다. 읽기가 거절되면 읽기 전으로 되돌린다. */
         SW_DECLARE_STATE_IO_OR_REVERT();

@@ -95,12 +95,12 @@ namespace sw
                 {
                     if ( UIStyleFieldTable::tryGetField( listToken[0], entry._field ) == false )
                         return unexpected( Error{ ErrorType::NotFound, "a transition names an unknown style property", listToken[0] } );
-                    if ( UIStyleTransition::isInterpolable( entry._field ) == false )
+                    if ( UIStyleTransitionStateInternal::isInterpolable( entry._field ) == false )
                         return unexpected( Error{ ErrorType::Unsupported, "the style property cannot transition (not a number, size or color)", listToken[0] } );
                 }
                 for ( const UIStyleField field : EnumRange<UIStyleField>{} )
                 {
-                    const bool bApplies = bAll ? UIStyleTransition::isInterpolable( field ) : field == entry._field;
+                    const bool bApplies = bAll ? UIStyleTransitionStateInternal::isInterpolable( field ) : field == entry._field;
                     if ( bApplies )
                         setEntry( inoutTransition, field, entry );
                 }
@@ -130,6 +130,12 @@ namespace sw
                 }
                 return false;
             }
+
+            /** @brief 필드 @p field 가 보간되는 필드(실수 성분)이면 true 입니다. */
+            static bool isInterpolable( UIStyleField field )
+            {
+                return UIStyleFieldTable::getComponentCount( field ) > 0;
+            }
         };
     } // namespace
 
@@ -154,11 +160,6 @@ namespace sw
                 return parsed;
         }
         return {};
-    }
-
-    bool UIStyleTransition::isInterpolable( UIStyleField field )
-    {
-        return UIStyleFieldTable::getComponentCount( field ) > 0;
     }
 
     bool UIStyleTransitionState::tryGetParentChannel( const Widget& widget, UIStyleField field, const float32 ( &newArr )[WidgetStyle::kComponentCount], UIStyleTransitionState::Channel& outChannel )

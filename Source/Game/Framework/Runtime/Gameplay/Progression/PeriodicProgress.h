@@ -145,7 +145,6 @@ namespace sw
         [[nodiscard]] optional<hashed_string> tryClaimSeasonReward( const PeriodicProgressRules& rules );
 
         bool  hasTitle( const hashed_string& title ) const;
-        int32 getTitleCount() const { return static_cast<int32>( _listTitle.size() ); }
         int32 getCheckInCount() const { return _checkInCount; }
 
     private:

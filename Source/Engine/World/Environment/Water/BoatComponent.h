@@ -68,9 +68,8 @@ namespace sw
         void onBeginPlay() override;
 
         /** @brief 이번 PrePhysics 틱의 조타 입력을 넣습니다. 각 값은 -1..1 로 자릅니다. */
-        void                 setHelmInput( const BoatHelmInput& input );
-        const BoatHelmInput& getHelmInput() const { return _input; }
-        const BoatState&     getState() const { return _state; }
+        void             setHelmInput( const BoatHelmInput& input );
+        const BoatState& getState() const { return _state; }
         FUNCTION( Watch = "Boat.ForwardSpeed", Tooltip = "Forward speed (m/s, over ground) of the boat on target" )
         float32 getForwardSpeed() const { return _state._forwardSpeed; }
         FUNCTION( Watch = "Boat.SailForce", Tooltip = "Forward force (N) the sail of the boat on target gave in the last physics step" )
@@ -86,23 +85,32 @@ namespace sw
          * @brief 돛 활대 각을 정합니다(0 = 선체와 나란히 당김, 1 = 90 도로 풀어 줌). 손으로 조절하는 배(`_bManualSailTrim`)만 효율에 곱합니다.
          * @details 뒤바람은 풀어 주고(1) 옆바람은 절반, 맞바람 가까이는 당겨야(0) 힘이 다 난다(`computeTrimEfficiency`). 끄면 선원이 늘 알맞게 당긴 것으로 본다.
          */
-        void    setSailTrim( float32 trim );
-        float32 getSailTrim() const { return _sailTrim; }
+        void setSailTrim( float32 trim );
         /** @brief 접은 돛의 비율(0 = 다 편다, 1 = 모두 접는다). 폭풍에 기울기를 줄입니다. */
-        void    setSailReef( float32 reef );
-        float32 getSailReef() const { return _sailReef; }
-        /** @brief 겉보기 바람 각 @p sailAngle(`tryComputeSailAngle`)에서 활대를 @p trim 만큼 푼 돛의 효율 배율(0..1)입니다. 알맞은 각에서 45 도 어긋나면 0 입니다. */
-        static float32 computeTrimEfficiency( float32 sailAngle, float32 trim );
+        void setSailReef( float32 reef );
 
         void setEngineThrust( float32 thrust ) { _engineThrust = thrust; }
         void setSail( float32 area, const FloatCurve& efficiency );
-        void setRudder( float32 maxAngle, float32 force, const float3& localPosition );
-        void setWaterDrag( const float3& drag, float32 yawDrag );
         /** @brief 닻을 내리거나 올립니다. 내린 자리는 다음 물리 스텝의 닻줄 구멍(`_anchorPosition`) 아래입니다. */
         void setAnchorDown( bool bDown );
         bool isAnchorDown() const { return _bAnchorDown == SW_TRUE; }
         void onWorldOriginShifted( const float3& delta ) override;
 
+    protected:
+        /** @brief 쓰는 고정 스텝 그룹마다 메서드를 등록합니다(`registerFixedStep`). */
+        void onRegister( GameObjectManager& manager ) override;
+        void onPrePhysicsStep( const FixedStepContext& context );
+        void releasePhysics( ScenePhysicsSubsystem& physics ) override;
+
+    private:
+        friend struct BoatComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 기울기 최댓값 창을 넘기고 지금 값을 더합니다. */
+        void recordTilt( float32 roll, float32 pitch, GameSeconds deltaTime );
+        /** @brief 닻줄 길이를 넘은 만큼 닻줄 구멍 @p bow 를 닻 쪽으로 당깁니다. 닻의 파지력을 넘으면 닻이 끌려 옵니다. */
+        void pullAnchor( IPhysicsScene3D& scene, const PhysicsBodyHandle& body, const float3& bow, float32 fixedDeltaTime );
+        /** @brief 겉보기 바람 각 @p sailAngle(`tryComputeSailAngle`)에서 활대를 @p trim 만큼 푼 돛의 효율 배율(0..1)입니다. 알맞은 각에서 45 도 어긋나면 0 입니다. */
+        static float32 computeTrimEfficiency( float32 sailAngle, float32 trim );
         /**
          * @brief 키가 선미에 주는 옆 힘(N)입니다. 물에 대한 앞 속도 @p forwardWaterSpeed 와 조타 각 @p rudderAngle 의 사인에 비례합니다.
          * @details 양수는 선미를 왼쪽(−오른쪽)으로 미는 힘이라 선수가 오른쪽으로 돈다. 뒤로 가면(속도 음수) 부호가 바뀐다.
@@ -115,18 +123,6 @@ namespace sw
         [[nodiscard]] static bool tryComputeSailAngle( const float3& boatForward, const float3& apparentWind, float32& outAngle );
         /** @brief 돛의 앞 힘(N) = ½ρ × 겉보기 풍속² × 돛 넓이 × 효율입니다. */
         static float32 computeSailForce( float32 sailArea, float32 apparentWindSpeed, float32 efficiency );
-
-    protected:
-        /** @brief 쓰는 고정 스텝 그룹마다 메서드를 등록합니다(`registerFixedStep`). */
-        void onRegister( GameObjectManager& manager ) override;
-        void onPrePhysicsStep( const FixedStepContext& context );
-        void releasePhysics( ScenePhysicsSubsystem& physics ) override;
-
-    private:
-        /** @brief 기울기 최댓값 창을 넘기고 지금 값을 더합니다. */
-        void recordTilt( float32 roll, float32 pitch, GameSeconds deltaTime );
-        /** @brief 닻줄 길이를 넘은 만큼 닻줄 구멍 @p bow 를 닻 쪽으로 당깁니다. 닻의 파지력을 넘으면 닻이 끌려 옵니다. */
-        void pullAnchor( IPhysicsScene3D& scene, const PhysicsBodyHandle& body, const float3& bow, float32 fixedDeltaTime );
 
     private:
         PROPERTY( Category = "Rudder", DisplayName = "Max Rudder Angle", Min = 0.0, Max = 85.9, Tooltip = "Rudder angle at full helm" )

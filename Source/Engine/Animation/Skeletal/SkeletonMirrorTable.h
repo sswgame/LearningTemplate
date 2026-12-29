@@ -59,10 +59,6 @@ namespace sw
         /** @brief 이 에셋 종류입니다(등록은 SkeletonMirrorTable.cpp 끝의 공유 캐시 줄 — 스켈레톤 · 본 LOD 와 같은 자리). */
         static constexpr AssetTypeDesc kAssetType{ "SkeletonMirrorTable", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
-        /** @brief XML 본문을 읽습니다. 모르는 키 · 빠진 칸이면 오류를 남기고 false 이며 표는 부르기 전 그대로입니다(`StagedRead::into`). */
-        [[nodiscard]] bool loadFromDetachedText( string_view xml, string_view sourceLabel );
-        /** @brief 짝 줄입니다. */
-        const vector<SkeletonMirrorPair>& getPairs() const { return _listPair; }
         /** @brief 내용 토큰입니다. 읽을 때마다 새 토큰이라(공유 캐시는 다시 읽으면 새 객체를 준다) 짝 번호 표를 만든 쪽이 들고 비교해 다시 읽힌 것을 알아챕니다. */
         const IdentityToken& getRevision() const { return _revision; }
 
@@ -76,8 +72,12 @@ namespace sw
         static string makePathForSkeleton( string_view skeletonPath );
 
     private:
+        friend struct SkeletonMirrorTableTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 에셋 경로의 파일을 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<SkeletonMirrorTable>::load` 로 한 벌을 쥔다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
+        /** @brief XML 본문을 읽습니다. 모르는 키 · 빠진 칸이면 오류를 남기고 false 이며 표는 부르기 전 그대로입니다(`StagedRead::into`). */
+        [[nodiscard]] bool loadFromDetachedText( string_view xml, string_view sourceLabel );
 
     private:
         PROPERTY( Required, Tooltip = "Left-right bone pairs; bones not listed mirror onto themselves" )

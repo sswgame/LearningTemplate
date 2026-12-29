@@ -8,10 +8,4 @@ namespace sw
         : ShadowCastingLightComponent( owner, lightType, defaultColor, defaultIntensity, false, LightShadowSettings{} )
     {
     }
-
-    void LocalShadowLightComponent::setCookieTexturePath( string_view path )
-    {
-        _cookieTexturePath = path;
-        onPropertyChanged( SW_PROPERTY_NAME( LocalShadowLightComponent, _cookieTexturePath ) );
-    }
 } // namespace sw

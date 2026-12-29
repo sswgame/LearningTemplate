@@ -270,6 +270,14 @@ namespace sw::editor
                 pColors[ImGuiCol_TableRowBg]        = EditorThemeUtilInternal::toImVec4( SW_THEME_COLOR( "Base", "TableRowBgAlt" ), 0.0f );
                 pColors[ImGuiCol_TableRowBgAlt]     = EditorThemeUtilInternal::toImVec4( SW_THEME_COLOR( "Base", "TableRowBgAlt" ) );
             }
+
+            /** @brief 액센트 색을 바꾸고 테마를 다시 적용합니다. 저장은 하지 않는다 — 피커를 끄는 동안 프레임마다 부르므로 놓을 때 `saveToConfig` 를 한 번 부른다. */
+            static void setAccentColor( const Color& accentColor )
+            {
+                EditorThemeConfig editorConfig = EditorThemeUtil::getActiveTheme();
+                EditorThemeConfig::overrideAccent( accentColor, editorConfig );
+                EditorThemeUtil::applyTheme( editorConfig );
+            }
         };
     } // namespace
 
@@ -365,13 +373,6 @@ namespace sw::editor
     {
         EditorThemeConfig::writeSaved( getActiveTheme(), EditorThemeUtilInternal::editAppearance() );
         EditorAppearanceConfig::saveToPreferences();
-    }
-
-    void EditorThemeUtil::setAccentColor( const Color& accentColor )
-    {
-        EditorThemeConfig editorConfig = getActiveTheme();
-        EditorThemeConfig::overrideAccent( accentColor, editorConfig );
-        applyTheme( editorConfig );
     }
 
     Color EditorThemeUtil::getViewportHoverColor()
@@ -483,7 +484,7 @@ namespace sw::editor
             // 끄는 동안은 적용만 하고 환경설정 파일은 놓을 때 한 번 쓴다 — 프레임마다 쓰면 끄는 내내 디스크에 썼다.
             bool bSaveEdit = false;
             if ( EditorWidgets::colorEdit4( SW_WIDGET_ID( "##AccentColor" ), arrAccentRaw, ImGuiColorEditFlags_NoAlpha ) )
-                setAccentColor( Color{ arrAccentRaw[0], arrAccentRaw[1], arrAccentRaw[2], arrAccentRaw[3] } );
+                EditorThemeUtilInternal::setAccentColor( Color{ arrAccentRaw[0], arrAccentRaw[1], arrAccentRaw[2], arrAccentRaw[3] } );
             bSaveEdit = bSaveEdit || ImGui::IsItemDeactivatedAfterEdit();
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "ThemeAccentColor" ) );
 
@@ -502,7 +503,7 @@ namespace sw::editor
                 const Color          swatch = findColor( kArrSwatchKey[index] );
                 if ( ImGui::ColorButton( "##swatch", EditorThemeUtilInternal::toImVec4( swatch ), ImGuiColorEditFlags_NoAlpha, ImVec2( swatchSize, swatchSize ) ) )
                 {
-                    setAccentColor( swatch );
+                    EditorThemeUtilInternal::setAccentColor( swatch );
                     editorConfig = getActiveTheme();
                     bSaveEdit    = true; // 누르기 한 번이다
                 }
@@ -589,13 +590,6 @@ namespace sw::editor
         if ( bIsFolder )
             return SW_EDITOR_ICON( "Folder" );
         return getAssetTypeIcon( EditorAssetTypeRegistry::findTypeInfoForPath( path ) );
-    }
-
-    Color EditorThemeUtil::getAssetColorForPath( string_view path, bool bIsFolder )
-    {
-        if ( bIsFolder )
-            return getFolderColor();
-        return getAssetTypeColor( EditorAssetTypeRegistry::findTypeInfoForPath( path ) );
     }
 
     void EditorThemeUtil::drawCenteredGlyph( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition, const utf8* pGlyph, const Color& color, float32 sizeRatio )

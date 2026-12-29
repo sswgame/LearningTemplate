@@ -447,12 +447,6 @@ namespace sw
         /** @brief 이름(대소문자 무시)으로 명령을 찾습니다. */
         const DevCommandRegistration* findCommand( string_view name ) const;
         /**
-         * @brief @p command 의 본문을 부릅니다(씬을 도는 명령이면 순회 열쇠를 넘긴다). 본문의 결과 그대로입니다.
-         * @details 인자 개수가 사용법 글과 다르면(`DevCommandRegistration::_argumentCounts`) 본문을 부르지 않고 `DevCommandFailure::invalidArguments` 로 거절한다.
-         *          본문은 사용법 글이 받는 개수 안에서 `listArgument[n]` 을 바로 읽는다 — 개수를 다시 보지 않는다.
-         */
-        [[nodiscard]] static DevCommandResult run( const DevCommandRegistration& command, const vector<string>& listArgument );
-        /**
          * @brief 나눈 줄 @p listToken(0 번은 명령 이름, `StringUtil::splitQuotedTokens`)의 인자로 @p command 를 부르고, 인자 사본을 지웁니다.
          * @details 인자에는 비밀(`net.ticketconnect` 의 비밀번호)이 들 수 있다. 콘솔과 시나리오 `<DevCommand>` 가 이 길로 불러 사본을 빠뜨리지 않는다. @p listToken 은 부른 쪽이 지운다.
          */
@@ -467,6 +461,16 @@ namespace sw
         void collectNames( string_view prefix, vector<string>& outListName ) const;
         /** @brief 등록된 명령 수입니다. */
         uint32 getCount() const;
+
+    private:
+        friend struct DevCommandRegistrySubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
+         * @brief @p command 의 본문을 부릅니다(씬을 도는 명령이면 순회 열쇠를 넘긴다). 본문의 결과 그대로입니다.
+         * @details 인자 개수가 사용법 글과 다르면(`DevCommandRegistration::_argumentCounts`) 본문을 부르지 않고 `DevCommandFailure::invalidArguments` 로 거절한다.
+         *          본문은 사용법 글이 받는 개수 안에서 `listArgument[n]` 을 바로 읽는다 — 개수를 다시 보지 않는다.
+         */
+        [[nodiscard]] static DevCommandResult run( const DevCommandRegistration& command, const vector<string>& listArgument );
 
     private:
         LockedRegistrationList<const DevCommandRegistration> _registration; ///< 이름은 대소문자를 무시하고, 이름 없는 등록은 거절한다(명령 실행은 잠금 밖)

@@ -688,7 +688,6 @@ namespace sw
             OpenSSLContext& operator=( const OpenSSLContext& ) = delete;
 
             unique_ptr<ITLSSession> createSession() override { return sw::make_unique<OpenSSLSession>( _pContext, _role, _serverName, _pinnedSHA256Hex ); }
-            NetPeerRole             getRole() const override { return _role; }
 
         private:
             static constexpr size_t kMaxALPNNameSize = 255; ///< 이름 길이를 1 바이트로 적는다

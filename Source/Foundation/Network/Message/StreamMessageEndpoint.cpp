@@ -51,6 +51,26 @@ namespace sw
                 const int64 largestFrame = static_cast<int64>( settings._maxFrameBodySize ) + kFrameOverheadBytes;
                 return kReceiveHardLimitMultiple * MathUtil::max( static_cast<int64>( settings._maxTotalPendingReceiveBytes ), largestFrame );
             }
+
+            /**
+             * @brief 풀지 않고 봉투 머리만 읽어 검사합니다. 원래 크기가 0 이거나 @p maxRawSize · 봉투 크기의 @p maxRatio 배를 넘으면, 또는 머리가 깨졌으면 비었습니다(압축 폭탄).
+             * @details 받는 쪽은 이 크기로 받은 줄의 몫을 먼저 예약한 뒤 푼다.
+             */
+            static optional<NetCompressionDesc::EnvelopeHeader> readEnvelopeHeader( const uint8* pData, int32 size, int32 maxRawSize, int32 maxRatio )
+            {
+                const bool bHasEnvelope = pData != nullptr && size >= 2;
+                if ( bHasEnvelope == false || maxRatio < 1 )
+                    return nullopt;
+                size_t     headerSize = 1;
+                uint32     rawSize    = 0;
+                const bool bReadSize  = VarIntUtil::decodeVarUint32( pData, static_cast<size_t>( size ), headerSize, rawSize );
+                // 몸 상한만 보면 작은 봉투 여럿이 한 청크 안에서 저마다 상한까지 불어난다. 비율은 청크 전체가 낳는 바이트를 묶는다.
+                const bool bOverRatio               = static_cast<uint64>( rawSize ) > static_cast<uint64>( size ) * static_cast<uint64>( maxRatio );
+                const bool bInvalidCompressedHeader = bReadSize == false || rawSize == 0 || rawSize > static_cast<uint32>( maxRawSize ) || bOverRatio;
+                if ( bInvalidCompressedHeader )
+                    return nullopt;
+                return NetCompressionDesc::EnvelopeHeader{ static_cast<int32>( rawSize ), static_cast<int32>( headerSize ) };
+            }
         };
     } // namespace
 
@@ -422,7 +442,7 @@ namespace sw
         {
             // 원래 크기가 본문 상한이나 봉투 크기의 비율 상한을 넘으면 풀기 전에 끊는다(압축 폭탄).
             const optional<NetCompressionDesc::EnvelopeHeader> header =
-                NetCompressionDesc::readEnvelopeHeader( frame._pBody, frame._bodySize, settings._maxFrameBodySize, settings._maxDecompressRatio );
+                StreamMessageEndpointInternal::readEnvelopeHeader( frame._pBody, frame._bodySize, settings._maxFrameBodySize, settings._maxDecompressRatio );
             if ( header.has_value() == false )
             {
                 closeForError( endpoint, StreamCloseReason::ProtocolError );
@@ -743,26 +763,10 @@ namespace sw
         return true;
     }
 
-    optional<NetCompressionDesc::EnvelopeHeader> NetCompressionDesc::readEnvelopeHeader( const uint8* pData, int32 size, int32 maxRawSize, int32 maxRatio )
-    {
-        const bool bHasEnvelope = pData != nullptr && size >= 2;
-        if ( bHasEnvelope == false || maxRatio < 1 )
-            return nullopt;
-        size_t     headerSize = 1;
-        uint32     rawSize    = 0;
-        const bool bReadSize  = VarIntUtil::decodeVarUint32( pData, static_cast<size_t>( size ), headerSize, rawSize );
-        // 몸 상한만 보면 작은 봉투 여럿이 한 청크 안에서 저마다 상한까지 불어난다. 비율은 청크 전체가 낳는 바이트를 묶는다.
-        const bool bOverRatio               = static_cast<uint64>( rawSize ) > static_cast<uint64>( size ) * static_cast<uint64>( maxRatio );
-        const bool bInvalidCompressedHeader = bReadSize == false || rawSize == 0 || rawSize > static_cast<uint32>( maxRawSize ) || bOverRatio;
-        if ( bInvalidCompressedHeader )
-            return nullopt;
-        return EnvelopeHeader{ static_cast<int32>( rawSize ), static_cast<int32>( headerSize ) };
-    }
-
     bool NetCompressionDesc::decompressEnvelope( const uint8* pData, int32 size, int32 maxRawSize, int32 maxRatio, SecretBuffer& outBytes, CompressionCodecRegistrySubsystem* pRegistry )
     {
         outBytes.secureZero();
-        const optional<EnvelopeHeader> header = readEnvelopeHeader( pData, size, maxRawSize, maxRatio );
+        const optional<EnvelopeHeader> header = StreamMessageEndpointInternal::readEnvelopeHeader( pData, size, maxRawSize, maxRatio );
         if ( header.has_value() == false )
             return false; // 폭탄 · 깨진 크기 — 코덱을 부르기 전에 끊는다
         const size_t         rawSize        = static_cast<size_t>( header->_rawSize );

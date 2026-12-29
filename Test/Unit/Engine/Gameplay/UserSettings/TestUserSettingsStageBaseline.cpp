@@ -5,6 +5,8 @@
 #include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Gameplay/UserSettings/UserSettingsSubsystemTestAccess.h"
+#include "Unit/Engine/Text/Localization/LocalizationSubsystemTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestUserSettingsStageBaseline )
 
@@ -81,11 +83,11 @@ SW_TEST_CASE( UserSettingsStageBaselineTest, RestoresChangedSettingsAndTheirTarg
 {
     UserSettingsSubsystem    manager;
     UserSettingsHandlerTestState testState;
-    const Subscription       registration = manager.getRegistry().registerHandler( hashed_string( "test.sink" ),
-                                                                                   SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsHandlerTestState::apply, &testState ) );
-    SW_REQUIRE_TRUE( manager.loadSchemaFromDetachedText( kStageSchemaXML, "test" ) );
+    const Subscription           registration = UserSettingsSubsystemTestAccess::getRegistry( manager ).registerHandler( hashed_string( "test.sink" ),
+                                                                                                                         SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsHandlerTestState::apply, &testState ) );
+    SW_REQUIRE_TRUE( UserSettingsSubsystemTestAccess::loadSchemaFromDetachedText( manager, kStageSchemaXML, "test" ) );
     SW_EXPECT_EQUAL( uint32( 0 ), manager.restoreScenarioBaseline() ); // 기준이 없으면 아무 일도 없다
-    manager.captureScenarioBaseline();
+    UserSettingsSubsystemTestAccess::captureScenarioBaseline( manager );
 
     SW_EXPECT_TRUE( manager.setPendingValue( hashed_string( "test.handled" ), "changed" ) == UserSettingSetResult::Accepted );
     SW_EXPECT_TRUE( manager.setPendingValue( hashed_string( "test.plain" ), "false" ) == UserSettingSetResult::Accepted );
@@ -109,10 +111,10 @@ SW_TEST_CASE( UserSettingsStageBaselineTest, RestoresPendingPreview )
 {
     UserSettingsSubsystem    manager;
     UserSettingsHandlerTestState testState;
-    const Subscription       registration = manager.getRegistry().registerHandler( hashed_string( "test.sink" ),
-                                                                                   SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsHandlerTestState::apply, &testState ) );
-    SW_REQUIRE_TRUE( manager.loadSchemaFromDetachedText( kStageSchemaXML, "test" ) );
-    manager.captureScenarioBaseline();
+    const Subscription           registration = UserSettingsSubsystemTestAccess::getRegistry( manager ).registerHandler( hashed_string( "test.sink" ),
+                                                                                                                         SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsHandlerTestState::apply, &testState ) );
+    SW_REQUIRE_TRUE( UserSettingsSubsystemTestAccess::loadSchemaFromDetachedText( manager, kStageSchemaXML, "test" ) );
+    UserSettingsSubsystemTestAccess::captureScenarioBaseline( manager );
     SW_EXPECT_TRUE( manager.setPendingValue( hashed_string( "test.plain" ), "false" ) == UserSettingSetResult::Accepted );
     SW_EXPECT_TRUE( manager.isPending( hashed_string( "test.plain" ) ) );
     SW_EXPECT_EQUAL( uint32( 1 ), manager.restoreScenarioBaseline() );
@@ -127,14 +129,14 @@ SW_TEST_CASE( UserSettingsStageBaselineTest, EmptyLanguageReturnsToStartupLangua
     const hashed_string   key( "GREETING" );
     localization.setString( "en", key, "Hello" );
     localization.setString( "fr", key, "Bonjour" );
-    localization.setStartupLanguage( "en" ); // 기동(`initialize`)이 고른 게임 기본 언어 자리
+    LocalizationSubsystemTestAccess::setStartupLanguage( localization, "en" ); // 기동(`initialize`)이 고른 게임 기본 언어 자리
     SW_REQUIRE_TRUE( localization.setCurrentLanguage( "en" ) );
 
     UserSettingsSubsystem manager;
     UserSettingsTargets   targets;
     targets._pLocalizationManager = &localization;
-    manager.initialize( targets );
-    SW_REQUIRE_TRUE( manager.loadSchemaFromDetachedText( kLanguageSchemaXML, "test" ) );
+    UserSettingsSubsystemTestAccess::initialize( manager, targets );
+    SW_REQUIRE_TRUE( UserSettingsSubsystemTestAccess::loadSchemaFromDetachedText( manager, kLanguageSchemaXML, "test" ) );
 
     const hashed_string settingID( "language.text" );
     SW_EXPECT_TRUE( manager.setPendingValue( settingID, "fr" ) == UserSettingSetResult::Accepted );
@@ -145,7 +147,7 @@ SW_TEST_CASE( UserSettingsStageBaselineTest, EmptyLanguageReturnsToStartupLangua
     SW_EXPECT_TRUE( manager.setPendingValue( settingID, "" ) == UserSettingSetResult::Accepted );
     (void)manager.applyPending();
     SW_EXPECT_TRUE( localization.getCurrentLanguage() == "en" );
-    manager.shutdown();
+    UserSettingsSubsystemTestAccess::shutdown( manager );
 }
 
 /** @brief [UserSettingsApplyValueTest] 설정 하나만 확정한다 — 다른 설정의 보류 값은 그대로 보류다(시점 순환 키가 메뉴의 보류를 확정하지 않는다) */
@@ -153,9 +155,9 @@ SW_TEST_CASE( UserSettingsApplyValueTest, AppliesOnlyThatSetting )
 {
     UserSettingsSubsystem    manager;
     UserSettingsHandlerTestState testState;
-    const Subscription       registration = manager.getRegistry().registerHandler( hashed_string( "test.sink" ),
-                                                                                   SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsHandlerTestState::apply, &testState ) );
-    SW_REQUIRE_TRUE( manager.loadSchemaFromDetachedText( kStageSchemaXML, "test" ) );
+    const Subscription           registration = UserSettingsSubsystemTestAccess::getRegistry( manager ).registerHandler( hashed_string( "test.sink" ),
+                                                                                                                         SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsHandlerTestState::apply, &testState ) );
+    SW_REQUIRE_TRUE( UserSettingsSubsystemTestAccess::loadSchemaFromDetachedText( manager, kStageSchemaXML, "test" ) );
     SW_EXPECT_TRUE( manager.setPendingValue( hashed_string( "test.plain" ), "false" ) == UserSettingSetResult::Accepted );
 
     SW_EXPECT_TRUE( manager.applyValue( hashed_string( "test.handled" ), "chosen" ) == UserSettingSetResult::Accepted );

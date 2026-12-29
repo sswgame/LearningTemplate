@@ -15,6 +15,16 @@
 
 #include "Foundation/AsyncFile/AsyncFileIOSubsystem.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/AsyncFile/AsyncFileIOSubsystemTestAccess.h"
+
+namespace sw
+{
+    /** @struct FileServeContentSourceTestAccess @brief `FileServeContentSource` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FileServeContentSourceTestAccess
+    {
+        static const DevCounter& getReceivedChunkCount( const FileServeContentSource& self ) { return self._receivedChunkCount; }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestFileServeContentSource )
 
@@ -164,22 +174,22 @@ SW_TEST_CASE( FileServeContentSourceTest, MirrorsInChunksAndReusesFreshStamp )
         vector<uint8> bytes;
         SW_REQUIRE_TRUE( source.readFile( FileUtil::toDiskPath( packPath ), ByteRange::whole(), bytes ) );
         SW_EXPECT_TRUE( bytes == pattern );
-        SW_EXPECT_EQUAL( uint64{ 3 }, source.getReceivedChunkCount().get() );
+        SW_EXPECT_EQUAL( uint64{ 3 }, FileServeContentSourceTestAccess::getReceivedChunkCount( source ).get() );
         SW_EXPECT_TRUE( source.open( FileUtil::toDiskPath( packPath ) ).isValid() ); // 이미 받은 거울 — 다시 받지 않는다
-        SW_EXPECT_EQUAL( uint64{ 3 }, source.getReceivedChunkCount().get() );
+        SW_EXPECT_EQUAL( uint64{ 3 }, FileServeContentSourceTestAccess::getReceivedChunkCount( source ).get() );
     }
     {
         const FileServeContentSource source{ client, FakeFileServeClient::makeBase(), mountRoot, mirrorRoot };
         vector<uint8>                bytes;
         SW_REQUIRE_TRUE( source.readFile( FileUtil::toDiskPath( packPath ), ByteRange::whole(), bytes ) );
-        SW_EXPECT_EQUAL( uint64{ 0 }, source.getReceivedChunkCount().get() );
+        SW_EXPECT_EQUAL( uint64{ 0 }, FileServeContentSourceTestAccess::getReceivedChunkCount( source ).get() );
     }
     client._mapFile["game.pack"]._modifiedNanos = 8;
     {
         const FileServeContentSource source{ client, FakeFileServeClient::makeBase(), mountRoot, mirrorRoot };
         vector<uint8>                bytes;
         SW_REQUIRE_TRUE( source.readFile( FileUtil::toDiskPath( packPath ), ByteRange::whole(), bytes ) );
-        SW_EXPECT_EQUAL( uint64{ 3 }, source.getReceivedChunkCount().get() );
+        SW_EXPECT_EQUAL( uint64{ 3 }, FileServeContentSourceTestAccess::getReceivedChunkCount( source ).get() );
     }
 }
 
@@ -203,7 +213,7 @@ SW_TEST_CASE( FileServeContentSourceTest, ReceivesRebakedFileDuringOneRun )
     client._mapFile["live.pack"] = FakeFileServeClient::File{ makePattern( 128 ), 2 };
     SW_REQUIRE_TRUE( source.readFile( FileUtil::toDiskPath( packPath.view() ), ByteRange::whole(), bytes ) );
     SW_EXPECT_TRUE( bytes == makePattern( 128 ) );
-    SW_EXPECT_EQUAL( uint64{ 2 }, source.getReceivedChunkCount().get() );
+    SW_EXPECT_EQUAL( uint64{ 2 }, FileServeContentSourceTestAccess::getReceivedChunkCount( source ).get() );
 
     client._mapFile["live.pack"] = FakeFileServeClient::File{ makePattern( 32 ), 3 };
     client._pendingRebakeCount   = 1;
@@ -211,7 +221,7 @@ SW_TEST_CASE( FileServeContentSourceTest, ReceivesRebakedFileDuringOneRun )
     SW_EXPECT_FALSE( source.readFile( FileUtil::toDiskPath( packPath.view() ), ByteRange::whole(), bytes ) );
     SW_REQUIRE_TRUE( source.readFile( FileUtil::toDiskPath( packPath.view() ), ByteRange::whole(), bytes ) );
     SW_EXPECT_TRUE( bytes == makePattern( 32 ) );
-    SW_EXPECT_EQUAL( uint64{ 4 }, source.getReceivedChunkCount().get() );
+    SW_EXPECT_EQUAL( uint64{ 4 }, FileServeContentSourceTestAccess::getReceivedChunkCount( source ).get() );
 }
 
 /**
@@ -233,14 +243,14 @@ SW_TEST_CASE( FileServeContentSourceTest, AsyncReadsDownloadOnceOnBackendThread 
     AsyncFileIODesc      settings{};
     settings._backendType           = AsyncIOBackendType::ThreadPool;
     settings._threadPoolThreadCount = 2;
-    SW_REQUIRE_TRUE( io.initialize( settings ) );
+    SW_REQUIRE_TRUE( AsyncFileIOSubsystemTestAccess::initialize( io, settings ) );
     const AsyncReadHandle whole   = source.readAsync( io, FileUtil::toDiskPath( packPath.view() ), ByteRange::whole(), Priority::Normal, {} );
     const AsyncReadHandle range   = source.readAsync( io, FileUtil::toDiskPath( packPath.view() ), ByteRange{ FileServeContentSource::kChunkBytes, 100 }, Priority::Normal, {} );
     const AsyncReadHandle missing = source.readAsync( io, FileUtil::toDiskPath( missingPath.view() ), ByteRange::whole(), Priority::Normal, {} );
     whole.wait();
     range.wait();
     missing.wait();
-    io.shutdown();
+    AsyncFileIOSubsystemTestAccess::shutdown( io );
 
     SW_EXPECT_TRUE( whole.getStatus() == AsyncIOStatus::Succeeded );
     SW_EXPECT_TRUE( range.getStatus() == AsyncIOStatus::Succeeded );

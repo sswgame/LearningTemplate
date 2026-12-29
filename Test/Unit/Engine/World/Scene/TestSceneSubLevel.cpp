@@ -30,6 +30,13 @@
 
 namespace sw
 {
+    /** @struct SceneSubLevelSubsystemTestAccess @brief `SceneSubLevelSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SceneSubLevelSubsystemTestAccess
+    {
+        static uint64 computeAnchorFileID( string_view name ) { return SceneSubLevelSubsystem::computeAnchorFileID( name ); }
+        static void   makeMemberNodes( const SceneDocument& doc, string_view name, uint64 anchorFileID, vector<SceneDocument::GameObjectNode>& outListNode ) { SceneSubLevelSubsystem::makeMemberNodes( doc, name, anchorFileID, outListNode ); }
+    };
+
     /** @brief 따라잡기로 받은 시간을 상태 칸에 모으는 테스트 컴포넌트입니다. */
     REFLECT( HideInMenu )
     class CatchUpTestComponent : public Component
@@ -217,7 +224,7 @@ SW_TEST_CASE( SceneSubLevelTest, AddBuildsUnderAnchorAndRemoveUnloads )
     SW_EXPECT_FALSE( subLevels.isObjectInSubLevel( "other", pLid->getObjectID() ) );
     SW_EXPECT_FALSE( subLevels.isObjectInSubLevel( "Shop", objects.findGameObjectByName( hashed_string( "Ground" ) )->getObjectID() ) );
     // 앵커의 넓은 id 는 다음 파일 id 를 끌어올리지 않는다.
-    SW_EXPECT_EQUAL( SceneSubLevelSubsystem::computeAnchorFileID( "Shop" ), scene.findFileID( pAnchor->getObjectID() ) );
+    SW_EXPECT_EQUAL( SceneSubLevelSubsystemTestAccess::computeAnchorFileID( "Shop" ), scene.findFileID( pAnchor->getObjectID() ) );
     GameObject* pSpawned = objects.createGameObject( hashed_string( "Spawned" ) );
     SW_REQUIRE_NOT_NULL( pSpawned );
     SW_EXPECT_EQUAL( uint64{ 2 }, scene.getOrAssignFileID( pSpawned->getObjectID() ) );
@@ -328,10 +335,10 @@ SW_TEST_CASE( SceneSubLevelTest, MemberNodesUseTheAnchorScope )
     node._instanceAnchorFileID = 3; // 안쪽 인스턴스의 멤버
     doc._listGameObjectNode.push_back( node );
 
-    const uint64                           anchorFileID = SceneSubLevelSubsystem::computeAnchorFileID( "Yard" );
-    const uint64                           scope        = SceneDocument::computeInstanceIDScope( anchorFileID );
+    const uint64                          anchorFileID = SceneSubLevelSubsystemTestAccess::computeAnchorFileID( "Yard" );
+    const uint64                          scope        = SceneDocument::computeInstanceIDScope( anchorFileID );
     vector<SceneDocument::GameObjectNode> listNode;
-    SceneSubLevelSubsystem::makeMemberNodes( doc, "Yard", anchorFileID, listNode );
+    SceneSubLevelSubsystemTestAccess::makeMemberNodes( doc, "Yard", anchorFileID, listNode );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listNode.size() );
     SW_EXPECT_EQUAL( uint64{ 3 } ^ scope, listNode[0]._fileID );
     SW_EXPECT_EQUAL( anchorFileID, listNode[0]._instanceAnchorFileID );
@@ -339,8 +346,8 @@ SW_TEST_CASE( SceneSubLevelTest, MemberNodesUseTheAnchorScope )
     SW_EXPECT_EQUAL( scope, listNode[0]._cookedStateIDScope );
     SW_EXPECT_EQUAL( uint64{ 3 } ^ scope, listNode[1]._instanceAnchorFileID );
     SW_EXPECT_EQUAL( string( "Yard/Crate" ), listNode[0]._name );
-    SW_EXPECT_EQUAL( anchorFileID, SceneSubLevelSubsystem::computeAnchorFileID( "Yard" ) ); // 프로세스가 달라도 같은 이름이면 같다
-    SW_EXPECT_NOT_EQUAL( anchorFileID, SceneSubLevelSubsystem::computeAnchorFileID( "yard" ) );
+    SW_EXPECT_EQUAL( anchorFileID, SceneSubLevelSubsystemTestAccess::computeAnchorFileID( "Yard" ) ); // 프로세스가 달라도 같은 이름이면 같다
+    SW_EXPECT_NOT_EQUAL( anchorFileID, SceneSubLevelSubsystemTestAccess::computeAnchorFileID( "yard" ) );
 }
 
 /**
@@ -461,7 +468,7 @@ SW_TEST_CASE( SceneSubLevelTest, RestoredSubLevelBuildsWithoutUpdate )
     subLevels.applySaveState( scene, std::move( state ) );
     subLevels.instantiateRestoredSubLevels();
     SW_REQUIRE_EQUAL( 1u, subLevels.getLoadedSubLevelCount() );
-    SW_EXPECT_TRUE( scene.findObjectIDByFileID( SceneSubLevelSubsystem::computeAnchorFileID( "Shop" ) ) != 0 );
+    SW_EXPECT_TRUE( scene.findObjectIDByFileID( SceneSubLevelSubsystemTestAccess::computeAnchorFileID( "Shop" ) ) != 0 );
     objects.mergePendingAdds();
     SW_EXPECT_EQUAL( 1u, Util::countNamed( objects, "Shop/Box" ) );
 }
@@ -559,7 +566,7 @@ SW_TEST_CASE( SceneSubLevelTest, RemoveThenAddSameNameRebuilds )
     const GameObject* pAnchor = objects.findGameObjectByName( hashed_string( "Shop" ) );
     SW_REQUIRE_TRUE( pNewBox != nullptr && pAnchor != nullptr );
     SW_EXPECT_NOT_EQUAL( oldBoxID, pNewBox->getObjectID() );
-    SW_EXPECT_EQUAL( SceneSubLevelSubsystem::computeAnchorFileID( "Shop" ), scene.findFileID( pAnchor->getObjectID() ) );
+    SW_EXPECT_EQUAL( SceneSubLevelSubsystemTestAccess::computeAnchorFileID( "Shop" ), scene.findFileID( pAnchor->getObjectID() ) );
     SW_EXPECT_TRUE( subLevels.isObjectInSubLevel( "Shop", pNewBox->getObjectID() ) );
 }
 

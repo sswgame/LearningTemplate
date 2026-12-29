@@ -21,6 +21,23 @@
 #include "Unit/Core/Math/MatrixTestCompare.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
+namespace sw
+{
+    /** @struct SocketAnchorComponentTestAccess @brief `SocketAnchorComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SocketAnchorComponentTestAccess
+    {
+        static bool snapToSocket( SocketAnchorComponent& self ) { return self.snapToSocket(); }
+    };
+
+    /** @struct SocketAttachmentComponentTestAccess @brief `SocketAttachmentComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SocketAttachmentComponentTestAccess
+    {
+        static bool    returnToSocket( SocketAttachmentComponent& self ) { return self.returnToSocket(); }
+        static void    setPhysicsBody( SocketAttachmentComponent& self, Component* pBodyComponent, ISocketPhysicsBody* pBody ) { self.setPhysicsBody( pBodyComponent, pBody ); }
+        static float32 getReturnProgress( const SocketAttachmentComponent& self ) { return self.getReturnProgress(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestSocketBinding )
 
 using namespace sw;
@@ -175,7 +192,7 @@ SW_TEST_CASE( SocketBindingTest, PhysicsReleaseStartsBodyAtBoundTransform )
     using Internal = SocketBindingTestInternal;
     Internal::Fixture             fixture;
     Internal::FakePhysicsBody body;
-    fixture._pBinding->setPhysicsBody( fixture._pBinding, &body ); // 바디가 유닛의 씬 컴포넌트가 아니다 — 틱이 바디 자리를 옮겨 쓴다
+    SocketAttachmentComponentTestAccess::setPhysicsBody( *fixture._pBinding, fixture._pBinding, &body ); // 바디가 유닛의 씬 컴포넌트가 아니다 — 틱이 바디 자리를 옮겨 쓴다
     SW_REQUIRE_TRUE( fixture._pBinding->attachToSocket( fixture._pHolder, hashed_string( "HandR" ), Internal::makeSocket() ) );
     SW_EXPECT_EQUAL( 1, body._endCount ); // 붙으면 바디는 손을 따른다(물리를 끈다)
     const float4x4 boundWorld = fixture._pUnitScene->getWorldMatrix();
@@ -191,7 +208,7 @@ SW_TEST_CASE( SocketBindingTest, PhysicsReleaseStartsBodyAtBoundTransform )
     SW_EXPECT_TRUE( Internal::isNear( boundWorld.getTranslation() + float3( 0.0f, -1.0f, 0.0f ), fixture._pUnitScene->getWorldPosition(), 1.0e-4f ) );
 
     // 되돌아가면 바디를 끝낸다.
-    SW_REQUIRE_TRUE( fixture._pBinding->returnToSocket() );
+    SW_REQUIRE_TRUE( SocketAttachmentComponentTestAccess::returnToSocket( *fixture._pBinding ) );
     SW_EXPECT_EQUAL( 2, body._endCount );
 }
 
@@ -232,7 +249,7 @@ SW_TEST_CASE( SocketPartPoolTest, StoresDetachedInactivePartsAndRefusesDroppedOn
     // 물리로 떨어진 부품(떨군 무기)은 받지 않는다 — 부르는 쪽이 지운다.
     Internal::Fixture             dropRig;
     Internal::FakePhysicsBody body;
-    dropRig._pBinding->setPhysicsBody( dropRig._pUnitScene, &body );
+    SocketAttachmentComponentTestAccess::setPhysicsBody( *dropRig._pBinding, dropRig._pUnitScene, &body );
     SW_REQUIRE_TRUE( dropRig._pBinding->attachToSocket( dropRig._pHolder, hashed_string( "HandR" ), Internal::makeSocket() ) );
     SW_REQUIRE_TRUE( dropRig._pBinding->release( SocketReleaseMode::Physics ) );
     SocketPartPoolSubsystem& dropPool = dropRig._manager.getSubsystem<SocketPartPoolSubsystem>();
@@ -264,11 +281,11 @@ SW_TEST_CASE( SocketBindingTest, ReturnBlendsFromCurrentTransformToSocket )
     const float3 startPosition  = fixture._pUnitScene->getWorldPosition();
     const float3 socketPosition = ( Internal::makeSocket() * fixture._pHolderScene->getWorldMatrix() ).getTranslation();
 
-    SW_REQUIRE_TRUE( fixture._pBinding->returnToSocket() );
+    SW_REQUIRE_TRUE( SocketAttachmentComponentTestAccess::returnToSocket( *fixture._pBinding ) );
     SW_EXPECT_TRUE( fixture._pBinding->getState() == SocketBindingState::Returning );
     SW_EXPECT_TRUE( Internal::isNear( startPosition, fixture._pUnitScene->getWorldPosition(), 1.0e-5f ) ); // 켠 순간 튀지 않는다
     fixture._manager.update( GameSeconds{ 0.5f } );
-    SW_EXPECT_NEAR( 0.5f, fixture._pBinding->getReturnProgress(), 1.0e-5f );
+    SW_EXPECT_NEAR( 0.5f, SocketAttachmentComponentTestAccess::getReturnProgress( *fixture._pBinding ), 1.0e-5f );
     SW_EXPECT_TRUE( Internal::isNear( float3::lerp( startPosition, socketPosition, 0.5f ), fixture._pUnitScene->getWorldPosition(), 1.0e-4f ) );
     fixture._manager.update( GameSeconds{ 0.6f } );
     SW_EXPECT_TRUE( fixture._pBinding->getState() == SocketBindingState::Attached );
@@ -279,7 +296,7 @@ SW_TEST_CASE( SocketBindingTest, ReturnBlendsFromCurrentTransformToSocket )
 
     // 되돌아가는 중에 길이를 0 으로 바꾸면 다음 틱에 붙는다(진행이 0 에 멈추지 않는다).
     SW_REQUIRE_TRUE( fixture._pBinding->release( SocketReleaseMode::Animated ) );
-    SW_REQUIRE_TRUE( fixture._pBinding->returnToSocket() );
+    SW_REQUIRE_TRUE( SocketAttachmentComponentTestAccess::returnToSocket( *fixture._pBinding ) );
     blend._duration = Duration::zero();
     fixture._pBinding->setReturnBlend( blend );
     fixture._manager.update( GameSeconds{ 0.016f } );
@@ -406,12 +423,13 @@ SW_TEST_CASE( SocketBindingTest, AnchorFollowsTheBoneWithoutItsScale )
     pMesh->setSkeleton( skeleton );
     pRoot->setLocalPosition( float3{ 3.0f, 0.0f, 0.0f } );
     pAttached->setLocalPosition( float3{ 0.0f, 0.5f, 0.0f } );
-    SW_EXPECT_FALSE( pAnchor->snapToSocket() ); // 이름이 비었다
+    SW_EXPECT_FALSE( SocketAnchorComponentTestAccess::snapToSocket( *pAnchor ) ); // 이름이 비었다
     pAnchor->setSocketName( hashed_string( "Body" ) );
     pAnchor->setLocalPosition( float3{ 0.0f, 0.7f, 0.0f } );
     manager.beginPlay();
     SW_EXPECT_NEAR( 0.7f, pAnchor->getLocalPosition()._y, 1.0e-3f ); // 시작은 되돌린 자리를 두고, 포즈가 나온 뒤의 틱이 맞춘다
-    SW_REQUIRE_TRUE( pAnchor->snapToSocket() );    SW_EXPECT_NEAR( 0.8f, pAnchor->getLocalPosition()._y, 1.0e-3f ); // 0.02 × 100 × 0.4
+    SW_REQUIRE_TRUE( SocketAnchorComponentTestAccess::snapToSocket( *pAnchor ) );
+    SW_EXPECT_NEAR( 0.8f, pAnchor->getLocalPosition()._y, 1.0e-3f ); // 0.02 × 100 × 0.4
     SW_EXPECT_NEAR( 3.0f, pAttached->getWorldPosition()._x, 1.0e-3f );
     SW_EXPECT_NEAR( 1.3f, pAttached->getWorldPosition()._y, 1.0e-3f ); // 배율 40 을 물려받으면 20 m 위가 된다
 

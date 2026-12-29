@@ -31,8 +31,6 @@ namespace sw
          */
         [[nodiscard]] static bool tryMakeRandom( const BattleRoyaleFlightDef& settings, float32 mapSize, uint32 seed, BattleRoyaleFlightPath& outPath );
 
-        float32  computeLength() const;
-        Duration computeDuration() const;
         /** @brief 이륙 뒤 @p time 초의 비행기 수평 위치를 반환합니다. 경로가 끝난 뒤에는 끝 위치를 반환합니다. */
         float2 computePosition( float32 time ) const;
         /** @brief 그 시각에 뛰어내릴 수 있는지 반환합니다. */
@@ -40,5 +38,11 @@ namespace sw
         float32 computeJumpOpenTime() const { return computeDuration().toSecondsFloat32() * _jumpStartRatio; }
         /** @brief 이 시각에 아직 비행기에 탄 사람은 모두 내립니다. */
         float32 computeJumpCloseTime() const { return computeDuration().toSecondsFloat32() * _jumpEndRatio; }
+
+    private:
+        friend struct BattleRoyaleFlightPathTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        float32  computeLength() const;
+        Duration computeDuration() const;
     };
 } // namespace sw

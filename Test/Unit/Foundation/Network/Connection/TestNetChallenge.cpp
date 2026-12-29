@@ -1,8 +1,19 @@
 #include "pch.h"
 
+#include "Core/Time/TimePointFwd.h"
+
 #include "Foundation/Network/Connection/NetChallenge.h"
 #include "Foundation/Network/NetAddress.h"
 #include "Framework/TestCaseRegistration.h"
+
+namespace sw
+{
+    /** @struct NetChallengeTestAccess @brief `NetChallenge` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct NetChallengeTestAccess
+    {
+        static int64 computeTimeStep( MonotonicNanoseconds now ) { return NetChallenge::computeTimeStep( now ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestNetChallenge )
 
@@ -47,7 +58,7 @@ SW_TEST_CASE( NetChallengeTest, TokenIsBoundToAddressSaltAndWindow )
     SW_EXPECT_TRUE( challenge.isTokenValid( address, 5, token, now + NetChallenge::kTimeStep ) );
     SW_EXPECT_FALSE( challenge.isTokenValid( address, 5, token, now + NetChallenge::kTimeStep * 2 ) );
     SW_EXPECT_FALSE( challenge.isTokenValid( address, 5, token, now - NetChallenge::kTimeStep ) );
-    SW_EXPECT_EQUAL( static_cast<int64>( 2 ), NetChallenge::computeTimeStep( now ) );
+    SW_EXPECT_EQUAL( static_cast<int64>( 2 ), NetChallengeTestAccess::computeTimeStep( now ) );
 }
 
 SW_TEST_CASE( NetChallengeTest, ZeroSeedDrawsAnUnpredictableSecret )

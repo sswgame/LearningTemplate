@@ -189,9 +189,6 @@ namespace sw
         void      onSceneCleared() override;
         FrameJob* findFrameJob() override { return &_crowdJob; }
 
-        /** @brief 씬 소스 경로 — 쿠킹본(`<씬>.navmesh`)을 찾는 데 씁니다(`Scene::instantiate`). */
-        void          setSourcePath( string_view path ) { _sourcePath = string{ path }; }
-        const string& getSourcePath() const { return _sourcePath; }
         /** @brief 쿠킹본을 직접 줍니다(테스트 · 도구). 주면 에셋(`<씬>.navmesh`)을 찾지 않고 이것을 씁니다. */
         void setCookedAsset( shared_ptr<const NavMeshAsset> pAsset ) { _pCookedAsset = std::move( pAsset ); }
         /** @brief 설정 표를 덮습니다(테스트 · 게임). 정하지 않으면 처음 쓸 때 엔진 기본 표(`NavMeshSettings::getLoaded`)를 복사합니다. 이미 베이크한 내비메시는 버린다. */
@@ -243,11 +240,6 @@ namespace sw
         void invalidateArea( const AABB& bounds, bool bGeometryChanged );
 
         /**
-         * @brief 에이전트 종류의 내비메시를 지금 마련합니다(쿠킹본 또는 베이크). 게임 스레드에서만 부릅니다. 모르는 종류 · 기하 없음이면 nullptr 입니다.
-         * @details 갱신이 플레이 시작에 부르는 것과 같습니다 — 테스트 · 도구가 갱신을 기다리지 않을 때 씁니다.
-         */
-        const INavMesh* ensureNavMesh( const hashed_string& agentType );
-        /**
          * @brief 마련한 내비메시를 모두 버리고, 표면이 맡은 에이전트 종류(이미 마련했던 종류 포함)를 지금 다시 베이크합니다. 쿠킹본은 쓰지 않습니다. 게임 스레드에서만 부릅니다.
          * @details 편집기의 베이크 버튼(`navigation.bake`)이 레벨을 고친 뒤 부르는 함수입니다 — 플레이 전에도 됩니다. 군중에 있던 에이전트는 다음 갱신에 다시 들어갑니다.
          *          보기는 `updateDebugView` · `drawDebug`, 쿠킹본으로 쓰기는 `tryMakeCookedEntry` 입니다.
@@ -263,15 +255,11 @@ namespace sw
         void collectSurfaceAgentTypes( vector<hashed_string>& outListAgentType ) const;
         /** @brief 이미 마련한 내비메시입니다(자리는 절대 — 로컬 자리로 묻는 길은 이 클래스의 질의다). 없으면 nullptr 입니다. */
         const INavMesh* findNavMesh( const hashed_string& agentType ) const;
-        /** @brief 이미 마련한 군중입니다(자리는 절대). 없으면 nullptr 입니다. */
-        INavCrowd* findCrowd( const hashed_string& agentType ) const;
         /**
          * @brief 에이전트 종류의 내비메시를 마련하고(`ensureNavMesh`) 쿠킹본 항목(해시 · 경계 · 타일)을 채웁니다. 게임 스레드에서만 — 쿠킹(`SceneNavigationCooker`)이 씁니다.
          * @return 마련하지 못했으면 false 입니다.
          */
         [[nodiscard]] bool tryMakeCookedEntry( const hashed_string& agentType, NavMeshAssetEntry& outEntry );
-        /** @brief 쿠킹본에서 읽었으면 true 입니다. */
-        bool isLoadedFromCooked( const hashed_string& agentType ) const;
 
         /**
          * @brief 비동기 경로 요청 — 에이전트 종류의 거름(넘길 때의 영역 비용)으로 @p start 에서 @p end 까지를 줄에 세웁니다. 아무 스레드(병렬 틱)에서 부릅니다.
@@ -280,8 +268,6 @@ namespace sw
          *          버린다(언리얼 `AbortAsyncFindPathRequest`). 한 갱신은 설정의 `_maxPathRequestsPerUpdate` 까지 넘긴다. 씬을 비우면 모든 요청이 사라진다(남은 표는 `Unknown`). 아직 베이크하지 않은 종류면 결과는 `Failed` 경로다.
          */
         [[nodiscard]] NavPathHandle requestPath( const hashed_string& agentType, const float3& start, const float3& end );
-        /** @brief 비동기 경로 요청 — 거름을 줍니다(이 요청의 사본으로 든다). */
-        [[nodiscard]] NavPathHandle requestPath( const hashed_string& agentType, const float3& start, const float3& end, const NavQueryFilter& filter );
         /** @brief 결과가 있으면 @p outPath 로 옮기고 표를 비웁니다(`Ready`). 아직이면 `Pending`, 빈 표 · 비운 씬의 표면 `Unknown` 입니다(아무 스레드). 버리려면 표의 `cancel`. */
         [[nodiscard]] AsyncLoadState takePathResult( NavPathHandle& inoutTicket, NavPath& outPath );
         /** @brief 줄에 선 · 구하는 중인 경로 요청 수입니다(게임 스레드 — 진단 · 감시 값). */
@@ -291,8 +277,6 @@ namespace sw
 
         /** @brief 경로: 에이전트 종류의 기본 거름(표의 영역 비용)입니다. 찾는 범위는 종류의 몸 크기입니다. 동기 질의라 대상 수만큼 매 프레임 묻는 곳은 `requestPath` 를 쓴다. */
         NavPathStatus findPath( const hashed_string& agentType, const float3& start, const float3& end, NavPath& outPath ) const;
-        /** @brief 경로 — 거름을 줍니다. */
-        NavPathStatus findPath( const hashed_string& agentType, const float3& start, const float3& end, const NavQueryFilter& filter, NavPath& outPath ) const;
         /**
          * @brief 계층 경로 — 스트리밍 씬에서 목적지 쪽 타일이 아직 오르지 않았어도 대략 그래프(`NavClusterGraph`)로 지나갈 길을 정합니다(`NavStreamRoute::findPath`).
          * @details 목적지까지 타일이 이어 올라 있으면 `findPath` 와 같다. 아니면 @p outPath 는 앞선 타일 가장자리까지의 세밀 경로이고 그 너머는 `NavPath::_listCoarsePoint`
@@ -315,8 +299,6 @@ namespace sw
         /** @brief 에이전트 종류의 영역 비용 · 통행입니다(`setAgentAreaCost` 를 반영한 값, 진단 · 감시 값). 설정을 아직 읽지 않았거나 모르는 종류 · 영역이면 false 입니다. */
         [[nodiscard]] bool tryGetAgentAreaCost( const hashed_string& agentType, const hashed_string& areaName, float32& outCost, bool& outbAllowed ) const;
 
-        /** @brief 베이크하는 중이거나 줄에 선 타일 수입니다. */
-        uint32 getPendingTileCount() const;
         /**
          * @brief 기하의 메시를 아직 읽는 중이라 내비메시 마련을 미룬 메시 수입니다(0 이면 기다리는 마련이 없다).
          * @details 자동화의 "에셋 일 0"(`CaptureReadiness::countPendingSceneJobs`)이 센다 — 메시가 도착한 뒤 내비메시가 서고 에이전트가 움직이기 전에 찍지 않게.
@@ -324,8 +306,6 @@ namespace sw
         uint32 getWaitingMeshCount() const { return _waitingMeshCount; }
         /** @brief 베이크하는 중 · 줄에 선 타일을 모두 지금 베이크하고 끼웁니다(게임 스레드 — 테스트 · 쿠킹). */
         void flushTileBakes();
-        /** @brief 재베이크로 끼운 타일 수(누적, 진단)입니다. */
-        const DevCounter& getRebakedTileCount() const { return _tileRebaker.getRebakedTileCount(); }
         /** @brief 지금 등록된 에이전트 수입니다. */
         uint32 getAgentCount() const { return static_cast<uint32>( _listAgent.size() ); }
 
@@ -338,7 +318,8 @@ namespace sw
         void updateDebugView( bool bShown );
 
     private:
-        friend class NavPathSolver; // 넘기기 직전 에이전트 종류를 내비메시로 푼다(`findRuntime`)
+        friend struct SceneNavigationSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+        friend class NavPathSolver;                       // 넘기기 직전 에이전트 종류를 내비메시로 푼다(`findRuntime`)
 
         /** @brief 영역 비용 덮어쓰기 하나입니다(`setAgentAreaCost`). */
         struct AreaCostOverride
@@ -423,6 +404,21 @@ namespace sw
         void        unregisterSurface( NavMeshSurfaceComponent* pSurface );
         void        unregisterObstacle( NavMeshObstacleComponent* pObstacle );
         void        unregisterLink( NavMeshLinkComponent* pLink );
+        /** @brief 경로 — 거름을 줍니다. */
+        NavPathStatus findPath( const hashed_string& agentType, const float3& start, const float3& end, const NavQueryFilter& filter, NavPath& outPath ) const;
+        /** @brief 이미 마련한 군중입니다(자리는 절대). 없으면 nullptr 입니다. */
+        INavCrowd* findCrowd( const hashed_string& agentType ) const;
+        /** @brief 쿠킹본에서 읽었으면 true 입니다. */
+        bool isLoadedFromCooked( const hashed_string& agentType ) const;
+        /** @brief 베이크하는 중이거나 줄에 선 타일 수입니다. */
+        uint32 getPendingTileCount() const;
+        /** @brief 씬 소스 경로 — 쿠킹본(`<씬>.navmesh`)을 찾는 데 씁니다(`Scene::instantiate`). */
+        void setSourcePath( string_view path ) { _sourcePath = string{ path }; }
+        /**
+         * @brief 에이전트 종류의 내비메시를 지금 마련합니다(쿠킹본 또는 베이크). 게임 스레드에서만 부릅니다. 모르는 종류 · 기하 없음이면 nullptr 입니다.
+         * @details 갱신이 플레이 시작에 부르는 것과 같습니다 — 테스트 · 도구가 갱신을 기다리지 않을 때 씁니다.
+         */
+        const INavMesh* ensureNavMesh( const hashed_string& agentType );
 
     private:
         mutable NavMeshSettings           _settings;

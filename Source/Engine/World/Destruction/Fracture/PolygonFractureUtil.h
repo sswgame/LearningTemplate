@@ -30,7 +30,5 @@ namespace sw
          * @return 점이 3 개 미만이거나 넓이가 0 이거나 조각이 남지 않으면 그 이유입니다.
          */
         [[nodiscard]] static expected<void> fracture( vector_reference<const float2> listBorder, const FractureSettings& settings, FractureAsset& outAsset );
-        /** @brief 다각형의 넓이(부호 없음)와 무게 중심을 반환합니다. */
-        static float32 computeArea( vector_reference<const float2> listPolygon, float2& outCentroid );
     };
 } // namespace sw

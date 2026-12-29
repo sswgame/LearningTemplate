@@ -82,8 +82,6 @@ namespace sw
          * @return 문제가 없으면 true 입니다.
          */
         [[nodiscard]] static bool compile( const MaterialGraphDef& graph, string_view sourceName, MaterialGraphCompileResult& outResult );
-        /** @brief @p graph 의 출력 노드가 `PostProcessOutput` 이면 true 입니다 — 후처리 머티리얼(화면 입력을 읽고 풀스크린으로 그린다)이다. */
-        [[nodiscard]] static bool isPostProcessGraph( const MaterialGraphDef& graph );
         /** @brief @p graph 가 `Output` 없이 `GraphOutput` 만 가지면(하위 그래프) true 입니다. 혼자서는 머티리얼이 되지 않습니다. */
         [[nodiscard]] static bool isSubgraph( const MaterialGraphDef& graph );
         /** @brief 생성된 베이스 머티리얼의 글입니다(`.gen.material`). */
@@ -94,5 +92,4 @@ namespace sw
          */
         [[nodiscard]] static bool collectNodePins( const MaterialGraphNodeDef& node, vector<MaterialGraphPinInfo>& outListInput, vector<MaterialGraphPinInfo>& outListOutput );
     };
-
 } // namespace sw

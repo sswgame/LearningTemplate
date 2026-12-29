@@ -118,16 +118,4 @@ namespace sw
         if ( pEntry != nullptr )
             VectorUtil::removeAt( _listEntry, static_cast<size_t>( pEntry - _listEntry.data() ) );
     }
-
-    void NetPrioritizer::clear()
-    {
-        _listEntry.clear();
-        _listRankScratch.clear();
-    }
-
-    float32 NetPrioritizer::getAccumulated( uint32 netObjectID ) const
-    {
-        const Entry* pEntry = findEntry( netObjectID );
-        return pEntry != nullptr ? pEntry->_accumulated : 0.0f;
-    }
 } // namespace sw

@@ -12,6 +12,16 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/Math/MatrixTestCompare.h"
 
+namespace sw::editor
+{
+    /** @struct SocketEditModelTestAccess @brief `SocketEditModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SocketEditModelTestAccess
+    {
+        static string saveToString( const SocketEditModel& self ) { return self._sockets.saveToString(); }
+        static bool   loadFromDetachedText( SocketEditModel& self, string_view xmlText, string_view sourceName ) { return self.loadFromDetachedText( xmlText, sourceName ); }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestSocketEditModel )
 
 using namespace sw;
@@ -120,7 +130,7 @@ SW_TEST_CASE( SocketEditModelTest, GizmoEditSurvivesSaveAndReload )
     SW_REQUIRE_TRUE( model.setUnitTransform( hashed_string( "grip" ), target, bones._listModel[1] ).has_value() );
     CommandStack    reloadedStack{ kTestLimit };
     SocketEditModel reloaded{ reloadedStack };
-    SW_REQUIRE_TRUE( reloaded.loadFromDetachedText( model.saveToString(), "test" ) );
+    SW_REQUIRE_TRUE( SocketEditModelTestAccess::loadFromDetachedText( reloaded, SocketEditModelTestAccess::saveToString( model ), "test" ) );
     const SocketDef* pGrip = reloaded.findSocket( hashed_string( "grip" ) );
     SW_REQUIRE_NOT_NULL( pGrip );
     float4x4 unit{};
@@ -138,7 +148,7 @@ SW_TEST_CASE( SocketEditModelTest, RevisionRisesOnEveryTableChange )
     SW_EXPECT_TRUE( model.getRevision() != seen );
     seen = model.getRevision();
     (void)model.findSocket( hashed_string( "grip" ) );
-    (void)model.saveToString();
+    (void)SocketEditModelTestAccess::saveToString( model );
     SW_EXPECT_EQUAL( seen, model.getRevision() );
     SW_REQUIRE_TRUE( model.setTranslation( hashed_string( "grip" ), float3{ 1.0f, 0.0f, 0.0f } ).has_value() );
     SW_EXPECT_TRUE( model.getRevision() != seen );

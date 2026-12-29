@@ -34,7 +34,6 @@ namespace sw
         void                        endPartialStep() override {}
         const vector<ContactEvent>& getContactEvents() const override { return _listContactEvent; }
         void                        setContactStayListener( uint64, bool ) override {}
-        void                        setGravity( const Vector& ) override {}
         Vector                      getGravity() const override { return Vector{}; }
         void                        setLayerCollision( const CollisionLayers& ) override {}
         const CollisionLayers&      getLayerCollision() const override { return _layers; }
@@ -45,30 +44,29 @@ namespace sw
         void                             destroyBody( PhysicsBodyHandle ) override {}
         void                             destroyBodies( span<const PhysicsBodyHandle> ) override {}
         const PhysicsBodyRecord<TDimension>* findBody( PhysicsBodyHandle ) const override { return nullptr; }
-        uint32                           getBodyCount() const override { return 0; }
-        void                             setBodyEnabled( PhysicsBodyHandle, bool ) override {}
-        const vector<PhysicsBodyHandle>& getMovedBodies() const override { return _listMovedBody; }
-        bool                             tryGetBodyTransform( PhysicsBodyHandle, Vector&, Rotation& ) const override { return false; }
-        void                             readBodyStates( span<const PhysicsBodyHandle>, span<BodyState> ) const override {}
-        void                             setBodyTransform( PhysicsBodyHandle, const Vector&, const Rotation& ) override {}
-        void                             applyWorldOffset( const Vector& ) override {}
-        void                             moveKinematic( PhysicsBodyHandle, const Vector&, const Rotation&, float32 ) override {}
-        Vector                           getLinearVelocity( PhysicsBodyHandle ) const override { return Vector{}; }
-        void                             setLinearVelocity( PhysicsBodyHandle, const Vector& ) override {}
-        Angular                          getAngularVelocity( PhysicsBodyHandle ) const override { return Angular{}; }
-        void                             setAngularVelocity( PhysicsBodyHandle, const Angular& ) override {}
-        void                             setBodySurfaceVelocity( PhysicsBodyHandle, const Vector& ) override {}
-        void                             addForce( PhysicsBodyHandle, const Vector& ) override {}
-        void                             addImpulse( PhysicsBodyHandle, const Vector& ) override {}
-        void                             addImpulseAtPoint( PhysicsBodyHandle, const Vector&, const Vector& ) override {}
-        void                             addTorque( PhysicsBodyHandle, const Angular& ) override {}
-        void                             setBodyType( PhysicsBodyHandle, PhysicsBodyType ) override {}
-        void                             setBodyLayer( PhysicsBodyHandle, uint8 ) override {}
-        void                             setGravityFactor( PhysicsBodyHandle, float32 ) override {}
-        float32                          getBodyMass( PhysicsBodyHandle ) const override { return 0.0f; }
-        bool                             isBodySleeping( PhysicsBodyHandle ) const override { return false; }
-        void                             wakeBody( PhysicsBodyHandle ) override {}
-        void                             setPairCollisionEnabled( PhysicsBodyHandle, PhysicsBodyHandle, bool ) override {}
+        uint32                               getBodyCount() const override { return 0; }
+        void                                 setBodyEnabled( PhysicsBodyHandle, bool ) override {}
+        const vector<PhysicsBodyHandle>&     getMovedBodies() const override { return _listMovedBody; }
+        bool                                 tryGetBodyTransform( PhysicsBodyHandle, Vector&, Rotation& ) const override { return false; }
+        void                                 readBodyStates( span<const PhysicsBodyHandle>, span<BodyState> ) const override {}
+        void                                 setBodyTransform( PhysicsBodyHandle, const Vector&, const Rotation& ) override {}
+        void                                 applyWorldOffset( const Vector& ) override {}
+        void                                 moveKinematic( PhysicsBodyHandle, const Vector&, const Rotation&, float32 ) override {}
+        Vector                               getLinearVelocity( PhysicsBodyHandle ) const override { return Vector{}; }
+        void                                 setLinearVelocity( PhysicsBodyHandle, const Vector& ) override {}
+        Angular                              getAngularVelocity( PhysicsBodyHandle ) const override { return Angular{}; }
+        void                                 setAngularVelocity( PhysicsBodyHandle, const Angular& ) override {}
+        void                                 setBodySurfaceVelocity( PhysicsBodyHandle, const Vector& ) override {}
+        void                                 addForce( PhysicsBodyHandle, const Vector& ) override {}
+        void                                 addImpulse( PhysicsBodyHandle, const Vector& ) override {}
+        void                                 addImpulseAtPoint( PhysicsBodyHandle, const Vector&, const Vector& ) override {}
+        void                                 addTorque( PhysicsBodyHandle, const Angular& ) override {}
+        void                                 setBodyType( PhysicsBodyHandle, PhysicsBodyType ) override {}
+        void                                 setGravityFactor( PhysicsBodyHandle, float32 ) override {}
+        float32                              getBodyMass( PhysicsBodyHandle ) const override { return 0.0f; }
+        bool                                 isBodySleeping( PhysicsBodyHandle ) const override { return false; }
+        void                                 wakeBody( PhysicsBodyHandle ) override {}
+        void                                 setPairCollisionEnabled( PhysicsBodyHandle, PhysicsBodyHandle, bool ) override {}
 
         void    destroyJoint( PhysicsJointHandle ) override {}
         bool    isJointValid( PhysicsJointHandle ) const override { return false; }
@@ -127,8 +125,6 @@ namespace sw
         void setSoftBodyIterationCount( PhysicsSoftBodyHandle, uint32 ) override {}
         void setSoftBodyGravityFactor( PhysicsSoftBodyHandle, float32 ) override {}
         void applySoftBodyWind( PhysicsSoftBodyHandle, const float3&, float32, float32 ) override {}
-
-        [[nodiscard]] bool applyBuoyancy( PhysicsBodyHandle, const PhysicsBuoyancyDesc&, float32 ) override { return false; }
 
         [[nodiscard]] bool saveSimulationState( vector<uint8>& ) const override { return false; }
         [[nodiscard]] bool restoreSimulationState( span<const uint8>, const unordered_map<uint64, uint64>& ) override { return false; }

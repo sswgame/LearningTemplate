@@ -289,14 +289,6 @@ namespace sw
         [[nodiscard]] bool openFromLaunch( const NetSessionWireContent& wireContent );
         /** @brief 이 실행의 와이어 내용을 정합니다(`openFromLaunch` 가 부른다). 정하기 전에는 세션이 열리지 않는다 — 형식을 등록하기 전에 연 세션이 빈 내용으로 열려 상대와 다른 프로토콜이 되지 않게. */
         void setRunWireContent( const NetSessionWireContent& wireContent ) { _runWireContent = wireContent; }
-        /**
-         * @brief 와이어 버전 @p wireVersion 에 @p wireContent 의 칸을 차례로 섞습니다. 0 인 칸은 섞지 않는다 — 모드 · 복제 타입이 없는 실행의 와이어 버전은 바뀌지 않는다.
-         * @details 언리얼이 콘텐츠 해시를 넷 버전에 섞는 자리(`FNetworkVersion::GetLocalNetworkVersionOverride`)와 같다(기억에 의존). 섞는 규칙은 이 함수 하나다.
-         *          모드 구성 해시는 게임 인스턴스가 `IContentConfiguration::getContentConfigHash` 로 받아 `_contentConfigHash` 칸에 싣는다.
-         */
-        static uint32 combineWireContent( uint32 wireVersion, const NetSessionWireContent& wireContent );
-        /** @brief 세션을 연 콘텐츠 구성 해시입니다(열지 않았으면 0). */
-        uint64 getContentConfigHash() const { return _state._wireContent._contentConfigHash; }
 
         /** @brief 주소에 포트가 없을 때의 기본 게임 포트입니다. 언리얼 기본 포트와 같으며 `ServerConfig::_gamePort` 기본값도 같습니다. */
         static constexpr uint16 kDefaultPort = 7777;
@@ -308,18 +300,6 @@ namespace sw
         NetSessionSubsystem( const NetSessionSubsystem& )            = delete;
         NetSessionSubsystem& operator=( const NetSessionSubsystem& ) = delete;
 
-        /**
-         * @brief 이 프로세스의 기동 상태에서 세션 인자를 만듭니다. 기동 덮어쓰기(`setLaunchOverride`)와 실행 인자(`-gv_netConnectAddress`)가 먼저이고, 없으면 전용 서버의
-         *        서버 설정(`tryMakeServerParams`)입니다. 어느 것도 없으면 `None` 이며 세션을 열지 않습니다.
-         * @details 덮어쓰기와 실행 인자가 둘 다 있거나, 덮어쓰기가 틀렸거나, 주소를 풀지 못하거나, 서버 설정이 틀리면 오류 로그와 `Invalid` 다 — 한쪽을 골라 대신 열지 않는다.
-         */
-        [[nodiscard]] NetSessionLaunch makeLaunchParams( NetSessionParams& outParams );
-        /**
-         * @brief 전용 서버 설정에서 서버 세션 인자를 만듭니다. `_listenAddress` 가 `127.0.0.1` 이면 루프백만, `0.0.0.0` 이면 모든 인터페이스입니다.
-         * @details 다른 주소, 포트 범위 밖, 샤드 여럿에 포트 0, 샤드 여럿의 마지막 포트가 범위 밖, 리눅스가 아닌데 `_bGamePortReuse` 는 오류 로그와 false 입니다 —
-         *          다른 값으로 대신 열지 않는다. 이 인자로 연 세션은 소켓만 묶고, 접속은 호스트가 `startListening` 을 부른 뒤에 받는다(`_bDeferListen`).
-         */
-        [[nodiscard]] bool tryMakeServerParams( const ServerConfig& config, NetSessionParams& outParams );
         /**
          * @brief 접속 티켓을 내밀어 @p serverAddress 에 붙는 클라이언트 세션 인자를 만듭니다(OnlineKits F5 의 클라이언트 쪽).
          * @details 연결을 암호화하고 티켓의 세션 비밀에 묶는다. 주소는 서버 배정(`ServerDescriptor::pickPort`)이 정하고 티켓은 계정 키트의 `AccountClient::makeConnectCredentials` 가 만든다.
@@ -438,8 +418,6 @@ namespace sw
         void sendShutdownNotification( const NetShutdownNotification& notification );
         /** @brief 클라이언트가 받은 서버 종료 통지입니다. 받지 못했거나 클라이언트가 아니면 false 입니다. 다시 접속하면 지워집니다. */
         [[nodiscard]] bool tryGetShutdownNotification( NetShutdownNotification& outNotification ) const;
-        /** @brief 가장 새 서버 틱 번호입니다. 전용 서버는 끝낸 틱(`finishServerTick`), 클라이언트는 받은 틱입니다. 아직 모르면 false 입니다. */
-        [[nodiscard]] bool tryGetServerTick( uint64& outTick ) const;
         /**
          * @brief 클라이언트 호스트(App)의 프레임 훅입니다. 엔진이 기동 끝에 붙인다 — 전용 서버는 자기 틱 루프가 같은 일을 하므로(`ServerApp::run`) 붙이지 않는다.
          * @details 프레임 앞: 이 세션이 서버(리슨 호스트)이면 로그 줄마다 `[frame=N]` 을 붙이고(고정 틱이 없어 전용 서버의 `[tick=N]` 과 구분한다), 서버가 아니게 되면 뗀다.
@@ -459,6 +437,24 @@ namespace sw
          */
         NetStatsReport makeStatsReport();
         /**
+         * @brief @p component 가 사는 월드의 넷 링크(`SceneNetContextSubsystem`)가 이 세션의 창구일 때만 `setReplicaStats` 합니다. 월드에 붙은 복제 컴포넌트가 부르는 길입니다.
+         * @details 표는 전역 세션의 것이라 하니스 · 에디터의 다른 월드(가상 서버 · 클라이언트) 셈은 올리지 않는다 — 같은 이름을 서로 덮는다.
+         * @return 올렸으면 true 입니다. 다른 월드이거나 링크가 없으면 로그 없이 false 이고, 이름이 틀리면 `setReplicaStats` 처럼 경고와 false 입니다.
+         */
+        bool setWorldReplicaStats( const Component& component, string_view name, uint64 updateCount, uint64 byteCount );
+        /** @brief 올릴 수 있는 이름의 수입니다(키트 수보다 넉넉하게 — 이름이 계속 늘면 결함이다). */
+        static constexpr size_t kMaxReplicaSources = 32;
+
+    private:
+        friend struct NetSessionSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
+         * @brief 이 프로세스의 기동 상태에서 세션 인자를 만듭니다. 기동 덮어쓰기(`setLaunchOverride`)와 실행 인자(`-gv_netConnectAddress`)가 먼저이고, 없으면 전용 서버의
+         *        서버 설정(`tryMakeServerParams`)입니다. 어느 것도 없으면 `None` 이며 세션을 열지 않습니다.
+         * @details 덮어쓰기와 실행 인자가 둘 다 있거나, 덮어쓰기가 틀렸거나, 주소를 풀지 못하거나, 서버 설정이 틀리면 오류 로그와 `Invalid` 다 — 한쪽을 골라 대신 열지 않는다.
+         */
+        [[nodiscard]] NetSessionLaunch makeLaunchParams( NetSessionParams& outParams );
+        /**
          * @brief 복제 키트가 이름 붙인 누적 셈(갱신 수 · 바이트)을 올립니다 — 스냅숏 크기 · 오브젝트별 복제 빈도처럼 공통 원천이 없는 값의 창구입니다.
          *        같은 이름을 다시 올리면 값을 덮고(누적값이므로 키트가 자기 합을 올린다), `makeStatsReport` 가 `replicas=` 칸에 상한(`NetStatsReport::kMaxReplicaEntry`) 안에서 싣는다.
          *        싣는 이름은 앞 절반이 "지난 보고 뒤 늘어난 바이트"가 큰 순서(Profiler 표의 초당 바이트와 같은 기준 — 총량이 작아도 지금 활발한 이름이 밀리지 않는다), 나머지가 누적 바이트가 큰 순서이다.
@@ -468,13 +464,19 @@ namespace sw
          */
         [[nodiscard]] bool setReplicaStats( string_view name, uint64 updateCount, uint64 byteCount );
         /**
-         * @brief @p component 가 사는 월드의 넷 링크(`SceneNetContextSubsystem`)가 이 세션의 창구일 때만 `setReplicaStats` 합니다. 월드에 붙은 복제 컴포넌트가 부르는 길입니다.
-         * @details 표는 전역 세션의 것이라 하니스 · 에디터의 다른 월드(가상 서버 · 클라이언트) 셈은 올리지 않는다 — 같은 이름을 서로 덮는다.
-         * @return 올렸으면 true 입니다. 다른 월드이거나 링크가 없으면 로그 없이 false 이고, 이름이 틀리면 `setReplicaStats` 처럼 경고와 false 입니다.
+         * @brief 와이어 버전 @p wireVersion 에 @p wireContent 의 칸을 차례로 섞습니다. 0 인 칸은 섞지 않는다 — 모드 · 복제 타입이 없는 실행의 와이어 버전은 바뀌지 않는다.
+         * @details 언리얼이 콘텐츠 해시를 넷 버전에 섞는 자리(`FNetworkVersion::GetLocalNetworkVersionOverride`)와 같다(기억에 의존). 섞는 규칙은 이 함수 하나다.
+         *          모드 구성 해시는 게임 인스턴스가 `IContentConfiguration::getContentConfigHash` 로 받아 `_contentConfigHash` 칸에 싣는다.
          */
-        bool setWorldReplicaStats( const Component& component, string_view name, uint64 updateCount, uint64 byteCount );
-        /** @brief 올릴 수 있는 이름의 수입니다(키트 수보다 넉넉하게 — 이름이 계속 늘면 결함이다). */
-        static constexpr size_t kMaxReplicaSources = 32;
+        static uint32 combineWireContent( uint32 wireVersion, const NetSessionWireContent& wireContent );
+        /**
+         * @brief 전용 서버 설정에서 서버 세션 인자를 만듭니다. `_listenAddress` 가 `127.0.0.1` 이면 루프백만, `0.0.0.0` 이면 모든 인터페이스입니다.
+         * @details 다른 주소, 포트 범위 밖, 샤드 여럿에 포트 0, 샤드 여럿의 마지막 포트가 범위 밖, 리눅스가 아닌데 `_bGamePortReuse` 는 오류 로그와 false 입니다 —
+         *          다른 값으로 대신 열지 않는다. 이 인자로 연 세션은 소켓만 묶고, 접속은 호스트가 `startListening` 을 부른 뒤에 받는다(`_bDeferListen`).
+         */
+        [[nodiscard]] bool tryMakeServerParams( const ServerConfig& config, NetSessionParams& outParams );
+        /** @brief 가장 새 서버 틱 번호입니다. 전용 서버는 끝낸 틱(`finishServerTick`), 클라이언트는 받은 틱입니다. 아직 모르면 false 입니다. */
+        [[nodiscard]] bool tryGetServerTick( uint64& outTick ) const;
 
     private:
         struct Shard;

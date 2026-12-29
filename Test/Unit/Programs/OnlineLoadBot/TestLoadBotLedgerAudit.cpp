@@ -7,6 +7,7 @@
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
+#include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStoreTracker.h"
 
 #include "Programs/OnlineLoadBot/LoadBotLocalServer.h"
@@ -15,6 +16,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
+
+namespace sw
+{
+    /** @struct LoadBotLocalServerTestAccess @brief `LoadBotLocalServer` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct LoadBotLocalServerTestAccess
+    {
+        static expected<LedgerAuditReport> runLedgerAudit( ServiceStore& store ) { return LoadBotLocalServer::runLedgerAudit( store ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestLoadBotLedgerAudit )
 
@@ -116,7 +126,7 @@ SW_TEST_CASE( LoadBotLedgerAuditTest, SnapshotAuditReadsOnePointInTime )
     SW_EXPECT_EQUAL( int64( 100 ), pGold->_held );
 
     // 끼어든 쓰기는 원본에 남았다 — 다음 스냅샷 감사가 본다
-    const expected<LedgerAuditReport> after = LoadBotLocalServer::runLedgerAudit( store );
+    const expected<LedgerAuditReport> after = LoadBotLocalServerTestAccess::runLedgerAudit( store );
     SW_REQUIRE_TRUE( after.has_value() );
     SW_EXPECT_TRUE( after->isBalanced() );
     SW_REQUIRE_TRUE( after->findAsset( LedgerAssetID::parseOrEmpty( kGold ) ) != nullptr );
@@ -139,7 +149,7 @@ SW_TEST_CASE( LoadBotLedgerAuditTest, AuditCatchesAnImbalance )
     LedgerTransferResult  result;
     SW_REQUIRE_TRUE( LedgerStore::executeTransfer( database, makeGrant( 100, "test/grant.a" ), result ) == LedgerResult::Ok );
 
-    const expected<LedgerAuditReport> balanced = LoadBotLocalServer::runLedgerAudit( store );
+    const expected<LedgerAuditReport> balanced = LoadBotLocalServerTestAccess::runLedgerAudit( store );
     SW_REQUIRE_TRUE( balanced.has_value() );
     SW_EXPECT_TRUE( balanced->isBalanced() );
     const LoadBotServerStats balancedStats = LoadBotLocalServer::makeServerStats( store.getCommitStats(), *balanced );
@@ -155,7 +165,7 @@ SW_TEST_CASE( LoadBotLedgerAuditTest, AuditCatchesAnImbalance )
     lostJournal.erase( LedgerStore::getJournalTable(), listJournal[0]._key, listJournal[0]._version );
     SW_REQUIRE_TRUE( database.commit( lostJournal ) == ServiceStoreResult::Ok );
 
-    const expected<LedgerAuditReport> broken = LoadBotLocalServer::runLedgerAudit( store );
+    const expected<LedgerAuditReport> broken = LoadBotLocalServerTestAccess::runLedgerAudit( store );
     SW_REQUIRE_TRUE( broken.has_value() );
     SW_EXPECT_FALSE( broken->isBalanced() );
     const LoadBotServerStats brokenStats = LoadBotLocalServer::makeServerStats( store.getCommitStats(), *broken );

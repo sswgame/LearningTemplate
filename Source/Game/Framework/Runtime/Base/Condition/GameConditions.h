@@ -103,7 +103,6 @@ namespace sw
         [[nodiscard]] bool set( const hashed_string& name, float32 value );
         /** @brief @p name 의 값입니다. 없으면 비어 있습니다. */
         [[nodiscard]] optional<float32> find( const hashed_string& name ) const;
-        uint32                          getCount() const { return _count; }
 
     private:
         hashed_string _arrName[kCapacity]{};

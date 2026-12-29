@@ -12,6 +12,7 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Encoding/HexUtil.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/ProcessRoots.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Path/PathRules.h"
@@ -1222,6 +1223,39 @@ namespace sw::editor
                 VectorUtil::sort( summary._listSourcePath );
                 return summary;
             }
+
+            /**
+             * @brief 임포트 기록 파일(산출물 곁의 `import*.stamp`) @p digestPath 에 적힌 (원본, 입력) 짝을 @p outListRecord 에 더합니다. 원본은 장부의 원본 폴더 줄(`< <원본 폴더 id>`) 아래 경로이고,
+             *        입력은 적힌 그대로(원본과 같은 뿌리 기준)입니다.
+             * @details 머리 줄은 보지 않는다 — 입력 줄(`@ <경로>`)은 머리가 바뀌어도 뜻이 같다. 파일이 없거나 원본 폴더 줄이 없으면 더할 것이 없다.
+             */
+            static void readRecordedInputs( const AbsolutePath& digestPath, vector<pair<string, string>>& outListRecord )
+            {
+                map<string, AssetImportPipelineInternal::DigestEntry> mapEntry;
+                string                                                rawFolderID;
+                AssetImportPipelineInternal::readDigest( digestPath, {}, mapEntry, &rawFolderID );
+                if ( rawFolderID.empty() )
+                    return; // 원본 폴더 줄이 없는 장부는 원본 id 를 지을 수 없다 — 다음 임포트가 그 줄과 함께 다시 쓴다
+                for ( const auto& [relativePath, entry] : mapEntry )
+                {
+                    if ( entry._listInput.empty() )
+                        continue;
+                    const string sourceID = AssetPaths::makeAssetID( rawFolderID, relativePath );
+                    for ( const string& input : entry._listInput )
+                    {
+                        outListRecord.emplace_back( sourceID, input );
+                    }
+                }
+            }
+
+            /**
+             * @brief 에셋 id @p assetID 의 자리를 `joinContentPath` · `toContentAssetID` 로 잇고 되돌릴 때 넘기는 콘텐츠 루트입니다 — 작업 도메인(`scratch/…`)은 실행 뿌리(`getScratchFolderPath` 의 부모), 나머지는 `getRootFolderPath`.
+             * @details 콘텐츠 루트를 받는 코드(임포트 스탬프 · 임포터)가 콘텐츠 트리가 없는 프로세스에서도 작업 도메인 id 를 다루게 한다.
+             */
+            static const AbsolutePath& getRootFolderPathFor( const AssetPaths& self, string_view assetID )
+            {
+                return AssetPaths::isScratchAssetID( assetID ) ? ProcessRoots::get()._run : self.getRootFolderPath();
+            }
         };
     } // namespace
 
@@ -1373,7 +1407,7 @@ namespace sw::editor
             AssetSourceBatchItem& item = batch._listItem[entry._itemIndex];
             item._bRan                 = true;
             item._bHandled             = true;
-            VectorUtil::addUnique( listRoot, batch._assetPaths.getRootFolderPathFor( item._relativePath ) );
+            VectorUtil::addUnique( listRoot, AssetImportPipelineInternal::getRootFolderPathFor( batch._assetPaths, item._relativePath ) );
         }
         const expected<DerivedDataCache> derivedDataCache = DerivedDataCache::open( DerivedDataBucket::Import );
         if ( derivedDataCache.has_value() == false )
@@ -1386,7 +1420,7 @@ namespace sw::editor
             vector<string> listSourcePath;
             for ( const AssetSourceBatchEntry& entry : listEntry )
             {
-                if ( batch._assetPaths.getRootFolderPathFor( batch._listItem[entry._itemIndex]._relativePath ) == root )
+                if ( AssetImportPipelineInternal::getRootFolderPathFor( batch._assetPaths, batch._listItem[entry._itemIndex]._relativePath ) == root )
                     listSourcePath.insert( listSourcePath.end(), entry._listSourcePath.begin(), entry._listSourcePath.end() );
             }
             // 대조한 원본 폴더의 기록 파일 — 잡이 입력 역참조(`AssetImportInputIndex::refreshRecord`)를 이것으로 고친다.
@@ -1523,25 +1557,6 @@ namespace sw::editor
         return ContentHash::computeFile( path );
     }
 
-    void AssetImportPipeline::readRecordedInputs( const AbsolutePath& digestPath, vector<pair<string, string>>& outListRecord )
-    {
-        map<string, AssetImportPipelineInternal::DigestEntry> mapEntry;
-        string                                                rawFolderID;
-        AssetImportPipelineInternal::readDigest( digestPath, {}, mapEntry, &rawFolderID );
-        if ( rawFolderID.empty() )
-            return; // 원본 폴더 줄이 없는 장부는 원본 id 를 지을 수 없다 — 다음 임포트가 그 줄과 함께 다시 쓴다
-        for ( const auto& [relativePath, entry] : mapEntry )
-        {
-            if ( entry._listInput.empty() )
-                continue;
-            const string sourceID = AssetPaths::makeAssetID( rawFolderID, relativePath );
-            for ( const string& input : entry._listInput )
-            {
-                outListRecord.emplace_back( sourceID, input );
-            }
-        }
-    }
-
     void AssetImportInputList::addAsset( string_view reference )
     {
         if ( reference.empty() )
@@ -1596,7 +1611,7 @@ namespace sw::editor
         const string recordKey = PathUtil::normalizePath( digestPath.str() ).str();
         removeRecord( recordKey );
         vector<pair<string, string>> listRecord;
-        AssetImportPipeline::readRecordedInputs( digestPath, listRecord );
+        AssetImportPipelineInternal::readRecordedInputs( digestPath, listRecord );
         if ( listRecord.empty() )
             return;
         for ( const pair<string, string>& record : listRecord )

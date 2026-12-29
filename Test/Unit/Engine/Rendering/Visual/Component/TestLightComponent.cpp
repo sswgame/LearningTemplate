@@ -13,6 +13,7 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Reflection/TypeRegistryTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestLightComponent )
 
@@ -25,7 +26,7 @@ using namespace sw;
 SW_TEST_CASE( LightComponentTest, ShadowSettingsMatchTheContactShadowAbility )
 {
     const TypeRegistry& registry = engine::EngineScopeUtil::getSubsystem<TypeRegistry>();
-    const TypeInfo*     pBase    = registry.findType<LightComponent>();
+    const TypeInfo*     pBase    = TypeRegistryTestAccess::findType<LightComponent>( registry );
     SW_REQUIRE_NOT_NULL( pBase );
 
     GameObjectManager            manager;

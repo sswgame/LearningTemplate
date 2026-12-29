@@ -88,17 +88,12 @@ namespace sw
         RHIBufferBinding _arrVertexSlot[constant::render::kVertexBufferSlotCount];
         RHIBufferBinding _index{ makeEmptyIndexBinding() };
 
-        /** @brief 비운 인덱스 바인딩입니다. 초기값 · 잘못된 폭 · 버퍼 제거가 같은 값을 쓴다(셋이 따로 적혀 있었다). */
-        static RHIBufferBinding makeEmptyIndexBinding() { return RHIBufferBinding{ nullptr, sizeof( uint32 ), 0, 0 }; }
-
         /** @brief 정점 슬롯에 겁니다. 범위 밖 슬롯은 오류를 남기고 무시합니다. */
         void setVertexBuffer( uint32 slot, RHIBufferHandle buffer, uint32 stride, uint32 offset );
         /** @brief 인덱스 버퍼를 겁니다. 원소 크기가 2 · 4 가 아니면 오류를 남기고 인덱스 버퍼를 비웁니다(다음 인덱스 드로우가 버려진다). */
         void setIndexBuffer( RHIBufferHandle buffer, uint32 indexStride, uint32 offset );
         /** @brief 정점 슬롯을 모두 비웁니다(`IRHICommandList::setPipelineState` 계약 — 정점 버퍼는 PSO 뒤에 건다). 인덱스 버퍼는 남긴다. */
         void clearVertexBuffers();
-        /** @brief 그 버퍼를 건 칸(정점 · 인덱스)을 모두 비웁니다(버퍼를 지울 때 — 다음 드로우가 지운 핸들을 걸지 않게). */
-        void remove( RHIBufferHandle buffer );
 
         /**
          * @brief PSO 가 읽는 정점 슬롯(@p layout)에만 겁니다. 알림은 그 디바이스의 진단(@p diagnostics — `IRHIDevice::getDrawDiagnostics`)으로 낸다. 슬롯 하나를 실제로 거는 일은 백엔드의 @p bindSlot( slot, binding ) 이 하고, 걸 버퍼가 없으면 false 를 돌려준다.
@@ -141,5 +136,9 @@ namespace sw
             }
             return true;
         }
+
+    private:
+        /** @brief 비운 인덱스 바인딩입니다. 초기값 · 잘못된 폭 · 버퍼 제거가 같은 값을 쓴다(셋이 따로 적혀 있었다). */
+        static RHIBufferBinding makeEmptyIndexBinding() { return RHIBufferBinding{ nullptr, sizeof( uint32 ), 0, 0 }; }
     };
 } // namespace sw

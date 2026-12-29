@@ -111,8 +111,6 @@ namespace sw::editor
         void syncLanguage();
         /** @brief 화면 트리가 새로 지어졌으면(핫 리로드) 고른 위젯 · 포인터 · 포커스를 새 트리로 이어 갑니다. 고친 값이 있었으면(@p bDirty) 버렸다고 알립니다. */
         void syncTree( UIScreen& screen, bool bDirty );
-        /** @brief 미리보기 화면을 닫습니다(포인터 · 포커스를 놓고 되돌리기 세대를 올린다). */
-        void closePreview();
         /** @brief 화면을 닫고 문화권 사본과 감시 값을 놓습니다(패널 종료). */
         void shutdown();
         /** @brief 지금 미리보기 화면입니다. 없으면 nullptr 입니다. */
@@ -197,8 +195,6 @@ namespace sw::editor
         bool canDeleteSelected( const WidgetTree& tree ) const;
         /** @brief 고른 위젯을 트리에서 분리해 되돌리기 항목에 맡깁니다. 루트는 지우지 않습니다. 지웠으면 true 입니다. */
         [[nodiscard]] bool deleteSelected( UIScreen& screen );
-        /** @brief 문서 순서 번호 @p parentOrdinal 인 상자 패널의 @p fromIndex 번째 자식을 @p toIndex 번째로 옮기고 되돌리기 항목을 남깁니다. */
-        void reorderChild( uint32 parentOrdinal, uint32 fromIndex, uint32 toIndex );
         /** @brief 고른 위젯을 형제 사이에서 @p delta 칸 옮길 수 있으면 true 입니다. */
         bool canMoveSelected( const WidgetTree& tree, int32 delta ) const;
         /** @brief 고른 위젯을 형제 사이에서 @p delta 칸 옮기고 되돌리기 항목을 남깁니다. */
@@ -247,6 +243,10 @@ namespace sw::editor
         static UIThemeSubsystem& getThemeController();
         /** @brief 화면 밖 UI 화면(미리보기가 그리는 자리)입니다. 없으면 멈춘다. */
         static UIOffscreenScreensSubsystem& getOffscreenScreens();
+        /** @brief 미리보기 화면을 닫습니다(포인터 · 포커스를 놓고 되돌리기 세대를 올린다). */
+        void closePreview();
+        /** @brief 문서 순서 번호 @p parentOrdinal 인 상자 패널의 @p fromIndex 번째 자식을 @p toIndex 번째로 옮기고 되돌리기 항목을 남깁니다. */
+        void reorderChild( uint32 parentOrdinal, uint32 fromIndex, uint32 toIndex );
 
     private:
         /** @brief 분리한 위젯을 되돌리기 항목이 가지고 있는 상자입니다(지우기를 되돌리면 같은 위젯을 다시 끼운다). */

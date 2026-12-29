@@ -14,6 +14,16 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/Registry/ScopedChainHead.h"
 
+namespace sw
+{
+    /** @struct RegistrationListBaseTestAccess @brief `RegistrationListBase` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RegistrationListBaseTestAccess
+    {
+        static void   collect( vector<const RegistrationListBase*>& outListRegistration ) { RegistrationListBase::collect( outListRegistration ); }
+        static uint32 getListCount() { return RegistrationListBase::getListCount(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestRegistrationList )
 
 using namespace sw;
@@ -358,17 +368,17 @@ SW_TEST_CASE( RegistrationListTest, NameIndexFollowsTheCaseRuleAndSurvivesRemova
  */
 SW_TEST_CASE( RegistrationListTest, ListAppearsInTheGlobalEnumerationWhileAlive )
 {
-    const uint32 listCountBefore = RegistrationListBase::getListCount();
+    const uint32 listCountBefore = RegistrationListBaseTestAccess::getListCount();
     {
         RegistrationTestItem                   first{ 1 };
         RegistrationTestItem                   second{ 2 };
         RegistrationList<RegistrationTestItem> list{ "EnumerationProbeList" };
         SW_EXPECT_TRUE( list.add( &first, "first" ) == RegistrationResult::Added );
         SW_EXPECT_TRUE( list.add( &second, "second" ) == RegistrationResult::Added );
-        SW_EXPECT_EQUAL( listCountBefore + 1u, RegistrationListBase::getListCount() );
+        SW_EXPECT_EQUAL( listCountBefore + 1u, RegistrationListBaseTestAccess::getListCount() );
 
         vector<const RegistrationListBase*> listRegistration;
-        RegistrationListBase::collect( listRegistration );
+        RegistrationListBaseTestAccess::collect( listRegistration );
         SW_REQUIRE_EQUAL( static_cast<size_t>( listCountBefore + 1u ), listRegistration.size() );
 
         const RegistrationListBase* pFound = nullptr;
@@ -394,7 +404,7 @@ SW_TEST_CASE( RegistrationListTest, ListAppearsInTheGlobalEnumerationWhileAlive 
             }
         }
     }
-    SW_EXPECT_EQUAL( listCountBefore, RegistrationListBase::getListCount() );
+    SW_EXPECT_EQUAL( listCountBefore, RegistrationListBaseTestAccess::getListCount() );
 }
 
 // ------------------------------------------------------------------------------

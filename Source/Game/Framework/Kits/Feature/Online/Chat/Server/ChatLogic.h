@@ -155,22 +155,10 @@ namespace sw
         /** @brief 귓속말 참여자 색인(`chat_whisper_participant`)의 TTL 규칙입니다(TTL 색인 규칙, 기록과 같은 기간). 키트 조립이 함께 올립니다. */
         static ServiceTTLRule makeWhisperParticipantTTLRule( Duration expireAfter );
         /**
-         * @brief 탈퇴한 계정이 보낸 기록을 지웁니다(`IAccountDeletionHook`). 보낸 기록은 보낸 사람 색인으로 찾고, 그 계정이 참여자인 귓속말 채널은 참여자 색인으로 찾아
-         *        상대 기록까지 채널째 지운다(받기만 한 채널 포함). 참여자 색인 줄도 양쪽 다 지운다.
-         * @details 참여자 색인 백필이 끝나기 전이면 아무것도 지우지 않고 Conflict 다(대기열 · 다시 돌기가 다음 회차에 다시 부른다). 색인 없는 옛 채널을 놓치지 않기 위해서다.
-         *          신고 레코드(`ServiceReportStore`)에 옮겨 적은 문맥은 운영 증거라 신고 보존 기간까지 남는다. 저장소 스레드에서 부릅니다. 멱등이다.
-         */
-        [[nodiscard]] static ServiceStoreResult deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now );
-        /**
          * @brief 채팅 키트의 탈퇴 훅 몫입니다. 저장된 기록을 지우고(`deleteAccount`) 아직 쓰지 않은 그 계정의 기록(보낸 말, 참여한 귓속말)을 다음 `update` 가 대기열에서 빼게 합니다.
          * @details 대기열은 서비스 스레드 메모리라 정리가 끝난 뒤의 쓰기가 지운 계정의 말을 다시 남긴다. 저장소 스레드에서 부르므로 계정을 잠금으로 지킨 목록에만 넣는다.
          */
         [[nodiscard]] ServiceStoreResult deleteAccountWithQueue( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now ) const;
-        /**
-         * @brief 참여자 색인보다 먼저 쓴 귓속말 채널에 색인 줄을 넣습니다(판 있는 백필 `ServiceBackfillRecord`, 한 호출에 채널 한 쪽). 줄의 날짜는 채널의 마지막 기록 날짜다.
-         * @param outReport 쪽 하나의 결과다(`ServiceBackfillRecord::runPage`). 저장소 스레드에서 부른다.
-         */
-        [[nodiscard]] static ServiceStoreResult backfillWhisperParticipants( IServiceStoreConnection& connection, Duration rollout, UnixMilliseconds now, ServiceBackfillReport& outReport );
 
         // 클라이언트 요청이다. 결과는 같은 요청 태그로 takeCompletions 에서 받는다
         void joinChannel( AccountID accountID, string_view channelID, UnixMilliseconds now, uint64 requestTag );
@@ -183,7 +171,6 @@ namespace sw
 
         // 서버 시스템(길드, 파티, GM)이 부르는 함수이며 완료는 없다
         [[nodiscard]] ChatServiceResult addMember( AccountID accountID, string_view channelID, UnixMilliseconds now );
-        void                            removeMember( AccountID accountID, string_view channelID );
         /**
          * @brief 그룹 채널(길드 · 파티)에서 계정을 뺍니다. 이 서버의 멤버에서 빼고, 버스로 다른 채팅 서버에도 알립니다.
          * @details 길드 추방을 처리한 서버가 그 계정이 접속한 서버가 아니면 예전에는 그 서버에 멤버가 남아 길드 채팅을 계속 받았다(감사 O-18).
@@ -201,11 +188,12 @@ namespace sw
         void pollDeliveries( vector<ChatDelivery>& outListDelivery ) { _deliveryBuffer.takeAll( outListDelivery ); }
         void pollBusTopicChanges( vector<ServerBusTopicChange>& outListChange ) { _busTopicBuffer.takeAll( outListChange ); }
 
-        int32 getLocalMemberCount( string_view channelID ) const;
         /** @brief 맡겨 두고 끝나지 않은 작업(저장, 접속 상태 찾기)의 수입니다. */
         int32 getPendingCount() const { return _store.getOpenCount() + _presenceFinds.getOpenCount() + _rateWindow.getPendingCount(); }
 
     private:
+        friend struct ChatLogicTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 저장 일의 완료입니다. */
         void applySanction( AccountID accountID, const ServiceSanctionState& state, bool bReadOk, UnixMilliseconds now );
         /** @brief 읽은 기록에서 @p readerID 가 차단한 사람의 글을 빼고 답합니다(실시간 전달과 같은 규칙 — 기록으로 다시 읽히지 않게, 감사 O-18). */
@@ -265,6 +253,19 @@ namespace sw
         bool isWhisperParticipant( AccountID accountID, string_view channelID ) const;
         /** @brief 기록을 읽고 신고할 수 있는 채널이면 true 입니다. 귓속말은 당사자, 나머지는 이 서버의 멤버입니다. */
         bool canReadChannel( AccountID accountID, string_view channelID, ChatChannelType type ) const;
+        void removeMember( AccountID accountID, string_view channelID );
+        /**
+         * @brief 탈퇴한 계정이 보낸 기록을 지웁니다(`IAccountDeletionHook`). 보낸 기록은 보낸 사람 색인으로 찾고, 그 계정이 참여자인 귓속말 채널은 참여자 색인으로 찾아
+         *        상대 기록까지 채널째 지운다(받기만 한 채널 포함). 참여자 색인 줄도 양쪽 다 지운다.
+         * @details 참여자 색인 백필이 끝나기 전이면 아무것도 지우지 않고 Conflict 다(대기열 · 다시 돌기가 다음 회차에 다시 부른다). 색인 없는 옛 채널을 놓치지 않기 위해서다.
+         *          신고 레코드(`ServiceReportStore`)에 옮겨 적은 문맥은 운영 증거라 신고 보존 기간까지 남는다. 저장소 스레드에서 부릅니다. 멱등이다.
+         */
+        [[nodiscard]] static ServiceStoreResult deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now );
+        /**
+         * @brief 참여자 색인보다 먼저 쓴 귓속말 채널에 색인 줄을 넣습니다(판 있는 백필 `ServiceBackfillRecord`, 한 호출에 채널 한 쪽). 줄의 날짜는 채널의 마지막 기록 날짜다.
+         * @param outReport 쪽 하나의 결과다(`ServiceBackfillRecord::runPage`). 저장소 스레드에서 부른다.
+         */
+        [[nodiscard]] static ServiceStoreResult backfillWhisperParticipants( IServiceStoreConnection& connection, Duration rollout, UnixMilliseconds now, ServiceBackfillReport& outReport );
 
     private:
         unordered_map<AccountID, Member>                _mapAccountToMember;

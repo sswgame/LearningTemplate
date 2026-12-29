@@ -30,13 +30,15 @@ namespace sw
     public:
         /** @brief 건너뛸 글자 파일을 읽습니다. 파일이 없거나 줄이 `U+XXXX` 가 아니면 오류를 남기고 false 이며 목록은 비어 있습니다. */
         [[nodiscard]] bool loadFromFile( const AbsolutePath& path );
-        /** @brief 건너뛸 글자를 바로 정합니다(테스트 · 도구). */
-        void setIgnored( vector<uint32> listCodepoint );
 
         /** @brief 정규화한 글자 하나입니다. 건너뛸 글자이면 0 입니다. */
         uint32 normalize( uint32 codepoint ) const;
         /** @brief 정규화한 글의 64비트 해시(코드 포인트 단위 FNV-1a)입니다. 글자가 건너뛰어지거나 바뀌어도(대소문자 · 전각) 같은 값이 된다. */
         uint64 computeTextHash( string_view text ) const;
+
+    private:
+        /** @brief 건너뛸 글자를 바로 정합니다(테스트 · 도구). */
+        void setIgnored( vector<uint32> listCodepoint );
 
     private:
         vector<uint32> _listIgnored; ///< 정렬해 둔다(이진 탐색)
@@ -73,8 +75,6 @@ namespace sw
     public:
         ChatWordFilter();
 
-        /** @brief 낱말 목록으로 자동자를 만들고 들어간 낱말 수를 반환합니다. 빈 낱말, 건너뛸 글자만 있는 낱말, 잘못된 UTF-8 낱말은 버립니다. 정규화는 @p normalizer 를 복사해 둔다. */
-        int32 initialize( const vector<string>& listWord, ChatFilterMode mode, const ChatTextNormalizer& normalizer );
         /**
          * @brief 텍스트 파일(한 줄에 낱말 하나, `#` 으로 시작하면 주석, UTF-8)을 읽어 `initialize` 합니다.
          * @return 파일을 읽지 못하거나 UTF-8 이 아닌 줄이 있으면 false 를 반환하고 낱말 0개(거르지 않음)로 둡니다. 운영 서버는 기동할 때 이것을 오류로 다룹니다.
@@ -85,6 +85,8 @@ namespace sw
         ChatFilterResult apply( string_view text, string& outText ) const;
 
     private:
+        friend struct ChatWordFilterTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 자동자 노드입니다. 0번이 루트입니다. */
         struct Node
         {
@@ -96,6 +98,8 @@ namespace sw
         /** @brief @p nodeIndex 노드의 @p codepoint 자식 번호를 반환합니다. 없으면 비어 있습니다. */
         optional<int32> findChild( int32 nodeIndex, uint32 codepoint ) const;
         void            computeFailLinks();
+        /** @brief 낱말 목록으로 자동자를 만들고 들어간 낱말 수를 반환합니다. 빈 낱말, 건너뛸 글자만 있는 낱말, 잘못된 UTF-8 낱말은 버립니다. 정규화는 @p normalizer 를 복사해 둔다. */
+        int32 initialize( const vector<string>& listWord, ChatFilterMode mode, const ChatTextNormalizer& normalizer );
 
     private:
         vector<Node>       _listNode;

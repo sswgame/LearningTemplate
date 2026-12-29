@@ -350,6 +350,17 @@ namespace sw
                 return true;
             }
 
+            /** @brief 코드의 키(`SW_LOCTEXT( "Namespace", "Key", … )`)를 표의 키(`Namespace.Key`)로 잇습니다. 이름공간이 비면 키 그대로입니다. */
+            static string makeFullKey( string_view textNamespace, string_view key )
+            {
+                if ( textNamespace.empty() )
+                    return string( key );
+                string fullKey( textNamespace );
+                fullKey.push_back( '.' );
+                fullKey.append( key );
+                return fullKey;
+            }
+
             string makeLocation( uint32 line ) const
             {
                 StringBuilder<constant::buffer::kMax256> location;
@@ -398,7 +409,7 @@ namespace sw
                 }
                 if ( bKeyOnly )
                 {
-                    _pGatherer->addKeyReference( SourceTextEntry::makeFullKey( arrArgument[0], arrArgument[1] ), _originName );
+                    _pGatherer->addKeyReference( makeFullKey( arrArgument[0], arrArgument[1] ), _originName );
                     return;
                 }
                 const expected<void> valid = TextFormatter::validatePattern( arrArgument[2] );
@@ -408,7 +419,7 @@ namespace sw
                     formatstring( issueText, "source text is not a valid message pattern: %#", valid.error().detail() );
                     _pGatherer->addIssue( makeLocation( callLine ), issueText, LogLevel::Error );
                 }
-                _pGatherer->addKeyedText( SourceTextEntry::makeFullKey( arrArgument[0], arrArgument[1] ), arrArgument[2], {}, _originName );
+                _pGatherer->addKeyedText( makeFullKey( arrArgument[0], arrArgument[1] ), arrArgument[2], {}, _originName );
             }
 
             /** @brief 전처리 줄 하나를 건너뜁니다(X 매크로로 열거자를 펼치는 본문). 줄 끝의 `\` 는 줄을 잇는다. */

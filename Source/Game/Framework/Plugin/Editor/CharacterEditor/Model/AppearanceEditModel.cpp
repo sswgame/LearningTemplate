@@ -7,6 +7,7 @@
 #include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabase.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/CharacterAppearanceCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/CustomizationSchemaDef.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/UserAppearancePresetStore.h"
@@ -38,6 +39,14 @@ namespace sw::editor
                 request._itemID = itemID;
                 selection._listSlot.push_back( request );
                 return true;
+            }
+
+            /** @brief 입혀 보기입니다. 펼쳐서 해석만 하고 아무것도 바꾸지 않습니다. */
+            static void previewSelection( const AppearanceDatabase& database, const AppearanceSelection& selection, const ExpandedAppearance& current, ResolvedAppearance& outResolved, AppearanceSelectionReport& outReport )
+            {
+                ExpandedAppearance previewAppearance;
+                AppearanceSelection::applySelection( database, selection, current, previewAppearance, outReport );
+                ResolvedAppearance::resolve( database, previewAppearance, outResolved );
             }
         };
     } // namespace
@@ -227,14 +236,6 @@ namespace sw::editor
         } );
     }
 
-    bool AppearanceEditModel::removeValue( const hashed_string& parameter )
-    {
-        if ( _selection._customization.findValue( parameter ) == nullptr )
-            return false;
-        return commitEdit( "Remove Customization", [this, &parameter]
-        { return _selection._customization.removeValue( parameter ); } );
-    }
-
     bool AppearanceEditModel::setBodyType( const hashed_string& bodyType )
     {
         if ( _selection._bodyType == bodyType )
@@ -275,17 +276,6 @@ namespace sw::editor
         return commitEdit( "Set Base Preset", [this, &basePresetID]
         {
             _selection._basePresetID = basePresetID;
-            return true;
-        } );
-    }
-
-    bool AppearanceEditModel::setSeed( uint32 seed )
-    {
-        if ( _selection._seed == seed )
-            return false;
-        return commitEdit( "Set Seed", [this, seed]
-        {
-            _selection._seed = seed;
             return true;
         } );
     }
@@ -343,6 +333,6 @@ namespace sw::editor
 
     void AppearanceEditModel::previewResolved( const AppearanceDatabase& database, ResolvedAppearance& outResolved, AppearanceSelectionReport& outReport ) const
     {
-        AppearanceSelection::previewSelection( database, _selection, ExpandedAppearance{}, outResolved, outReport );
+        AppearanceEditModelInternal::previewSelection( database, _selection, ExpandedAppearance{}, outResolved, outReport );
     }
 } // namespace sw::editor

@@ -55,8 +55,6 @@ namespace sw
         void setNumber( const hashed_string& parameter, float32 value );
         void setColor( const hashed_string& parameter, const float4& color );
         void setOption( const hashed_string& parameter, const hashed_string& option );
-        /** @brief 값을 지웁니다. 있었으면 true 입니다. */
-        [[nodiscard]] bool removeValue( const hashed_string& parameter );
         /** @brief @p other 의 값을 덮어씁니다(같은 이름은 바꾸고 없는 이름은 뒤에 붙인다). 비어 있던 집합은 @p other 의 판을 받습니다. */
         void overlay( const CustomizationValueSet& other );
         void clear()

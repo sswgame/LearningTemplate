@@ -8,6 +8,7 @@
 #include "Game/Framework/Runtime/Character/Control/Controller/PlayerControllerComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Platform/Input/InputSubsystemTestAccess.h"
 #include "Unit/Engine/Platform/Input/InputTestUtil.h"
 #include "Unit/Game/Samples/Hub/Shooter3D/ShooterServerTestWorld.h"
 
@@ -26,7 +27,7 @@ SW_TEST_CASE( ShooterWeaponReloadTest, HeldWeaponFollowsTheReloadedTable )
     WeaponCatalog         reloaded;
     SW_REQUIRE_TRUE( reloaded.loadFromDetachedText( kReloadedXML, "ShooterWeaponReload" ) );
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     {
         ShooterServerTestWorld world{ ShooterServerTestWorld::WeaponTable::Present };
         SW_REQUIRE_TRUE( world._scope.registerBorrowed<InputSubsystem>( &input ) );
@@ -50,7 +51,7 @@ SW_TEST_CASE( ShooterWeaponReloadTest, HeldWeaponFollowsTheReloadedTable )
         SW_EXPECT_TRUE( input.getGamepad( 0 )->getTriggerEffect( GamepadTrigger::Right )._mode == GamepadTriggerEffectMode::Weapon );
     }
     SW_EXPECT_TRUE( input.getGamepad( 0 )->getTriggerEffect( GamepadTrigger::Right ) == GamepadTriggerEffect{} ); // 플레이가 끝나면 풀린다
-    input.shutdown();
+    InputSubsystemTestAccess::shutdown( input );
 }
 
 SW_TEST_FILE_END()

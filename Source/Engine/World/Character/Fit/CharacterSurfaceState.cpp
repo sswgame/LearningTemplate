@@ -21,11 +21,6 @@ namespace sw
     {
     }
 
-    bool SurfaceChannelTable::loadFromDetachedText( string_view xmlText, string_view sourceName )
-    {
-        return CharacterDataReader::loadStaged( CharacterDataSource::loadFromDetachedText( xmlText, sourceName ), "SurfaceChannels", *this, &SurfaceChannelTable::readRoot );
-    }
-
     bool SurfaceChannelTable::loadFromAsset( const AssetID& assetID )
     {
         return CharacterDataReader::loadStaged( CharacterDataSource::loadFromAsset( assetID ), "SurfaceChannels", *this, &SurfaceChannelTable::readRoot );
@@ -65,11 +60,6 @@ namespace sw
             usedSlots |= slotBit;
             resolution = channel._maskResolution;
         }
-    }
-
-    void SurfaceChannelTable::addChannel( const SurfaceChannelDef& channel )
-    {
-        VectorUtil::upsertBy<&SurfaceChannelDef::_name>( _listChannel, channel );
     }
 
     optional<uint32> SurfaceChannelTable::findChannelIndex( const hashed_string& name ) const
@@ -380,27 +370,6 @@ namespace sw
             floorValue = MathUtil::min( floorValue, _listRegionValue[region * _listChannel.size() + *channelIndex] );
         }
         return floorValue;
-    }
-
-    uint32 SurfaceMask::markTornTriangles( const AppearanceGeometry& geometry, float32 threshold, vector<uint8>& outListTorn ) const
-    {
-        outListTorn.assign( geometry.getTriangleCount(), SW_FALSE );
-        if ( geometry._listUV.size() != geometry._listPosition.size() || getResolution() == 0 )
-            return 0;
-        uint32 tornCount = 0;
-        for ( uint32 triangle = 0; triangle < geometry.getTriangleCount(); ++triangle )
-        {
-            const float2& uvA = geometry._listUV[geometry.getCornerVertexIndex( triangle, 0 )];
-            const float2& uvB = geometry._listUV[geometry.getCornerVertexIndex( triangle, 1 )];
-            const float2& uvC = geometry._listUV[geometry.getCornerVertexIndex( triangle, 2 )];
-            const float2  centroid( ( uvA._x + uvB._x + uvC._x ) / kTriangleCornerCount, ( uvA._y + uvB._y + uvC._y ) / kTriangleCornerCount );
-            const bool    bTorn = sample( uvA ) >= threshold && sample( uvB ) >= threshold && sample( uvC ) >= threshold && sample( centroid ) >= threshold;
-            if ( bTorn == false )
-                continue;
-            outListTorn[triangle] = SW_TRUE;
-            ++tornCount;
-        }
-        return tornCount;
     }
 
     /** @brief 표면 채널 표 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 파일을 읽는다). */

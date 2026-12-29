@@ -61,7 +61,6 @@ namespace sw
 
         /** @brief 가방 · 대기열을 비우고 몸 상태를 처음으로 두고 카탈로그를 겁니다. 수치 표에는 `kHealthNeed` · `kHungerNeed` 가 있어야 합니다. */
         void initialize( const ItemCatalog& items, const RecipeCatalog& recipes, const NeedCatalog& needs );
-        bool isInitialized() const { return _bag.has_value(); }
 
         /** @brief 넣고 넣은 개수를 반환합니다(가득 차면 덜 들어간다). */
         int32 give( const hashed_string& itemID, int32 count );
@@ -75,8 +74,6 @@ namespace sw
 
         int32                getSelectedIndex() const { return _selectedIndex; }
         const InventorySlot& getSelectedSlot() const;
-        const Inventory*     findBag() const { return _bag.has_value() ? &*_bag : nullptr; }
-        const ItemDef*       findHeldDef() const;
         int32                countItem( const hashed_string& itemID ) const;
 
         /** @brief 지금 든 것으로 몹을 때리는 피해입니다. 아이템의 `attack` 값이고 최소 1(맨손)입니다. */
@@ -112,6 +109,7 @@ namespace sw
 
     private:
         const RecipeDef* findRecipe( const hashed_string& recipeID ) const;
+        const ItemDef*   findHeldDef() const;
 
     private:
         optional<Inventory>   _bag;

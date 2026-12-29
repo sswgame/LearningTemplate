@@ -55,14 +55,14 @@ namespace sw
         void onEndPlay() override;
         void onTick( TickContext& context ) override;
 
-        /** @brief 표시 @p target(월드)이 놓일 자리(패널 반 크기의 비율)입니다. @p yaw 는 위로 둘 방향(라디안, 0 = +Z)입니다. */
-        [[nodiscard]] static MinimapPlacement computePlacement( const float3& center, float32 yaw, float32 range, const float3& target );
         /** @brief 지금 보는 폰의 자리 · 방향에서 @p marker 가 놓일 자리입니다(패널 반 크기의 비율). 위치가 없으면 범위 밖입니다. */
         [[nodiscard]] MinimapPlacement computeMarkerPlacement( const MinimapMarkerComponent& marker ) const;
         /** @brief HUD 문서의 미니맵 패널입니다. 화면이 없으면 nullptr 입니다. */
         CanvasPanel* findPanel() const;
 
     private:
+        friend struct MinimapComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 빙의가 바뀌었습니다 — 따라가던 폰에서 옮겨 탄 폰을 따라갑니다(다른 플레이어의 빙의는 보지 않는다). */
         void onPossessionChanged( const PossessionChangedEvent& event );
         /** @brief 가운데로 삼는 오브젝트입니다 — 조종하는 폰, 없거나 사라졌으면 이 오브젝트. */
@@ -73,6 +73,8 @@ namespace sw
         [[nodiscard]] MinimapPlacement computeTargetPlacement( const SceneComponent* pRoot, float32 yaw, const SceneComponent* pTarget ) const;
         /** @brief 캡처 카메라를 이 오브젝트 위에서 내려다보게 놓습니다(높이는 카메라의 것). */
         void placeCaptureCamera( GameObjectManager& manager ) const;
+        /** @brief 표시 @p target(월드)이 놓일 자리(패널 반 크기의 비율)입니다. @p yaw 는 위로 둘 방향(라디안, 0 = +Z)입니다. */
+        [[nodiscard]] static MinimapPlacement computePlacement( const float3& center, float32 yaw, float32 range, const float3& target );
 
     private:
         PROPERTY( DefaultName, Category = "Minimap", DisplayName = "Panel", Tooltip = "Name of the canvas panel in the HUD document" )

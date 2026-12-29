@@ -32,9 +32,6 @@ namespace sw
         uint16 _firstSlice{ 0 };
         uint16 _sliceCount{ kAll };
 
-        /** @brief 밉 하나 · 면 하나입니다. */
-        static constexpr RHISubresourceRange makeSingle( uint16 mip, uint16 slice ) { return RHISubresourceRange{ mip, 1u, slice, 1u }; }
-
         // (밉, 면) 마다 하나인 뷰 · 프레임버퍼 표의 칸이다. 밉이 바깥, 면이 안쪽이다. 백엔드 넷이 같은 식을 따로 적던 것을 이 넷으로 모았다.
         /** @brief 표의 칸 수입니다(밉 수 × 면 수). */
         static constexpr uint32 getViewCount( uint32 mipCount, uint32 sliceCount ) { return mipCount * sliceCount; }

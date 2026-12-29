@@ -55,6 +55,12 @@ namespace sw::editor
     {
         /** @brief 검사를 모두 돌려 @p manager 의 결과 표에서 검사마다의 결과를 바꿉니다. 적힌 결과 수를 돌려줍니다. */
         static uint32 runAll( GameObjectManager& manager );
+        /** @brief 출처 @p sourceID 가 오브젝트가 아니라 등록된 검사면 true 입니다. */
+        static bool isCheckSource( uint64 sourceID );
+
+    private:
+        friend struct EditorMapCheckTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief 팩 @p listPackRoot 의 XML 을 에셋 id 로 모읍니다. 팩 안 어느 폴더에 있든 모으고, 무엇을 검사할지는 검사가 종류(`AssetTypeRegistry::findSingleMatch`)로 고른다.
          * @details 자동화 폴더(`EditorContentScan::isAutomationAsset`)는 뺀다 — 게임이 싣지 않고, 실패를 보려고 일부러 깨 둔 파일이 있다.
@@ -63,8 +69,6 @@ namespace sw::editor
         [[nodiscard]] static vector<string> collectPackAssets( const vector<string>& listPackRoot );
         /** @brief 검사 @p registrationID 의 결과 출처 번호입니다(오브젝트 id 와 겹치지 않게 맨 위 비트를 켠다). */
         static uint64 makeSourceID( string_view registrationID );
-        /** @brief 출처 @p sourceID 가 오브젝트가 아니라 등록된 검사면 true 입니다. */
-        static bool isCheckSource( uint64 sourceID );
     };
 } // namespace sw::editor
 

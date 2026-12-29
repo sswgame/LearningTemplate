@@ -48,11 +48,6 @@ namespace sw
         /** @brief 화면의 줄 @p row 를 누릅니다(개발 명령 · 시나리오도 이 길로 고른다). */
         [[nodiscard]] FUNCTION( Category = "UI", DevCommand )
         bool pickRuleRow( int32 row );
-        /**
-         * @brief 지금 줄 목록을 만듭니다. 규칙 하나가 한 줄이고 선언 순서이며, 뒤에 연령 확인 · 보호자 줄이 붙습니다. 숫자를 받는 동안에는 숫자판입니다.
-         * @details 숫자판은 머리 줄 0, 숫자 d 가 줄 1+d, 지우기 11, 확인 12, 취소 13 이다. 연령 확인은 중립이다 — 미리 고른 값 · 기준 나이 안내를 두지 않는다.
-         */
-        void populateRows( vector<PanelRow>& outListRow );
 
         FUNCTION( Watch = "ContentRulesScreen.Open", Tooltip = "Whether the content rule screen of the target is open" )
         bool isScreenOpen() const { return _screen.find() != nullptr; }
@@ -81,6 +76,8 @@ namespace sw
         bool cancelEntry( const hashed_string& id, int32 argument );
 
     private:
+        friend struct ContentRulesScreenComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 숫자판이 받는 값입니다. `None` 이면 규칙 줄을 보입니다. */
         ENUM()
         enum class Entry : uint8
@@ -99,6 +96,11 @@ namespace sw
         /** @brief 숫자판을 닫고 친 값 · 옛 PIN 을 지웁니다. */
         void closeKeypad();
         void handleOpenCommand( const hashed_string& command, Widget& source );
+        /**
+         * @brief 지금 줄 목록을 만듭니다. 규칙 하나가 한 줄이고 선언 순서이며, 뒤에 연령 확인 · 보호자 줄이 붙습니다. 숫자를 받는 동안에는 숫자판입니다.
+         * @details 숫자판은 머리 줄 0, 숫자 d 가 줄 1+d, 지우기 11, 확인 12, 취소 13 이다. 연령 확인은 중립이다 — 미리 고른 값 · 기준 나이 안내를 두지 않는다.
+         */
+        void populateRows( vector<PanelRow>& outListRow );
 
     private:
         PROPERTY( Category = "UI", DisplayName = "Panel Document" )

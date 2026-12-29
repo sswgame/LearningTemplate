@@ -1,4 +1,8 @@
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Concurrency/DevCounter.h"
+#include "Core/Time/TimePointFwd.h"
+
 #include "Foundation/Network/Connection/NetEndpoint.h"
 
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
@@ -24,5 +28,8 @@ namespace sw
         {
             return test::ReflectedFieldRead::readReference<DevCounter>( endpoint, kSlotVisitCountField ).get();
         }
+        static optional<NetEndpoint::PacketType> peekPacketType( const uint8* pData, int32 size ) { return NetEndpoint::peekPacketType( pData, size ); }
+        static MonotonicNanoseconds              computeNextDueTime( MonotonicNanoseconds now, const NetEndpointSlot& slot, const NetEndpointDesc& settings, Duration timeout ) { return NetEndpoint::computeNextDueTime( now, slot, settings, timeout ); }
+        static Duration                          computeWait( MonotonicNanoseconds now, MonotonicNanoseconds nextUpdateTime, Duration maxWait ) { return NetEndpoint::computeWait( now, nextUpdateTime, maxWait ); }
     };
 } // namespace sw

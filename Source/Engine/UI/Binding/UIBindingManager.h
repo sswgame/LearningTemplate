@@ -52,12 +52,6 @@ namespace sw
         hashed_string   _converter{}; ///< 변환기 이름입니다(비면 없음).
         UIBindingSource _source{ UIBindingSource::ViewModel };
         UIBindingMode   _mode{ UIBindingMode::OneWay };
-
-        /**
-         * @brief 식 @p text 를 해석합니다.
-         * @return 형식이 틀리면(중괄호, 모르는 종류, 빈 경로, 모르는 키, 모르는 mode) 그 이유(영어)입니다.
-         */
-        [[nodiscard]] static expected<void> parse( string_view text, UIBindingExpression& outExpression );
     };
 
     struct UserSettingEvent;
@@ -104,8 +98,7 @@ namespace sw
         UIBindingManager& operator=( const UIBindingManager& ) = delete;
 
         /** @brief 뷰모델을 바꿉니다(nullptr 이면 해제). 다음 `update` 가 다시 연결하고 모든 필드를 처음부터 씁니다. */
-        void         setViewModel( UIViewModel* pViewModel );
-        UIViewModel* getViewModel() const { return _pViewModel; }
+        void setViewModel( UIViewModel* pViewModel );
         /** @brief 다음 `update` 가 바인딩을 다시 연결하게 합니다(식이 추가됐거나 변환기 레지스트리가 바뀌었을 때). */
         void markRebind() { _bBound = SW_FALSE; }
 
@@ -118,17 +111,13 @@ namespace sw
         void onWidgetValueEdited( Widget& widget, const hashed_string& propertyName );
         /** @brief 뷰모델 @p viewModel 이 지워질 때 부릅니다. 바인딩을 해제하고, 다음 `setViewModel` 까지 쉽니다. */
         void onViewModelDestroyed( UIViewModel& viewModel ) override;
-        /** @brief 사용자 설정이 바뀌었을 때(변경 통보) 부릅니다. 다음 `update` 가 설정 바인딩을 다시 읽습니다. */
-        void onSettingEvent( const UserSettingEvent& event );
 
-        /** @brief 연결된 바인딩 수입니다(오류로 빠진 것은 제외). */
-        uint32 getBindingCount() const { return static_cast<uint32>( _listBinding.size() ); }
-        /** @brief 마지막으로 연결할 때의 오류입니다(파일, 줄, 식, 이유이며 영어). */
-        const vector<string>& getErrors() const { return _listError; }
         /** @brief 이번 `update` 가 비교한 폴링 바인딩 수입니다(프로파일 카운터 UI.PollBindings). */
         uint32 getPolledCount() const { return _polledCount; }
 
     private:
+        friend struct UIBindingManagerTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @struct ActiveBinding @brief 연결된 바인딩 하나입니다. 해석해 둔 식, 위젯 필드 경로, 소스 경로를 가집니다. */
         struct ActiveBinding
         {
@@ -166,6 +155,8 @@ namespace sw
         [[nodiscard]] bool transform( const ActiveBinding& binding, const UIBindingContext& context, UIBindingValue& inoutValue ) const;
         /** @brief 뷰모델의 관찰자 등록을 해제합니다. */
         void releaseViewModel();
+        /** @brief 사용자 설정이 바뀌었을 때(변경 통보) 부릅니다. 다음 `update` 가 설정 바인딩을 다시 읽습니다. */
+        void onSettingEvent( const UserSettingEvent& event );
 
     private:
         vector<ActiveBinding>  _listBinding;

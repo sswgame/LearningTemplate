@@ -479,7 +479,7 @@ namespace sw::editor
                     if ( readDefFile( sourcePath, assetPath, defText, def ) == false )
                         return false;
                     OutfitAtlasBakeResult result;
-                    return OutfitAtlasDef::bake( hashCombineBakeStep( defText, 0 ).makeKey<OutfitAtlasDef>(), _assetPaths, _textureConfig, _listCookFamily, def, importedPath, result );
+                    return OutfitAtlasDefInternal::bake( hashCombineBakeStep( defText, 0 ).makeKey<OutfitAtlasDef>(), _assetPaths, _textureConfig, _listCookFamily, def, importedPath, result );
                 }
 
             private:
@@ -496,6 +496,50 @@ namespace sw::editor
             {
                 staged = readRoot( root, reader );
                 validateDef( staged, reader );
+            }
+
+            /**
+             * @brief 정의대로 굽습니다 — 메시와 이미지를 읽고, 배치하고, 병합 메시를 @p meshFile 에, 맵마다 아틀라스를 맵 규칙의 DDS 와 @p listCookFamily 의 곁 변형으로 옆 폴더(`makeMapTexturePath`)에 씁니다.
+             * @details 옆 폴더의 앞 판은 먼저 지운다 — 정의에서 빠진 맵의 DDS 가 남지 않게.
+             * @param key 임포터가 판을 섞은 값에서만 나온다(`OutfitAtlasDef::importAllAtlases`).
+             * @param listCookFamily 쿠킹 묶음(`TextureFormatFamily::tryResolveCookFamilies`)입니다.
+             * @return 읽을 수 없거나, 아틀라스에 다 앉지 않거나, 이미지 크기가 맞지 않거나, 0..1 밖 UV 가 있거나, 맵 규칙이 없거나, 쓸 수 없으면 오류를 남기고 false 입니다.
+             */
+            static bool bake( const BakeStepKey<OutfitAtlasDef>&, const AssetPaths& assetPaths, const TextureImportConfig& textureConfig, const vector<TextureFormatFamily>& listCookFamily, const OutfitAtlasDef& def, const AbsolutePath& meshFile, OutfitAtlasBakeResult& outResult )
+            {
+                using Internal       = OutfitAtlasDefInternal;
+                outResult            = OutfitAtlasBakeResult{};
+                const bool bEmptyDef = def._listPart.empty() || def._listMap.empty();
+                const bool bBadSize  = def._size <= 0 || def._padding < 0;
+                if ( bEmptyDef || bBadSize )
+                {
+                    SW_LOG_ERROR_ID( "OutfitAtlasBaker.OutfitAtlasDefEmpty", "Outfit atlas def is empty or has a bad size - nothing baked" );
+                    return false;
+                }
+
+                vector<shared_ptr<Mesh>> listMesh;
+                if ( Internal::loadPartMeshes( def, listMesh ) == false )
+                    return false;
+
+                const uint32                 atlasSize = static_cast<uint32>( def._size );
+                const uint32                 padding   = static_cast<uint32>( def._padding );
+                vector<vector<RawImageData>> listMapImage;
+                vector<OutfitAtlasRect>      listRect;
+                if ( Internal::loadMapImagesAndPack( assetPaths, def, atlasSize, padding, listMapImage, listRect ) == false )
+                    return false;
+
+                MeshMergeResult merged;
+                if ( Internal::mergeParts( def, listMesh, atlasSize, listRect, merged ) == false )
+                    return false;
+
+                if ( Internal::writeOutputs( textureConfig, listCookFamily, def, atlasSize, padding, listMapImage, listRect, merged, meshFile, outResult ) == false )
+                    return false;
+                outResult._partCount   = static_cast<uint32>( def._listPart.size() );
+                outResult._vertexCount = merged._mesh->getVertexCount();
+                outResult._meshPath    = meshFile.str();
+                SW_LOG_INFO_ID( "OutfitAtlasBaker.OutfitAtlasBakedParts", "Outfit atlas baked: %# parts, %# vertices, %# image(s) at %#x%# -> %#", outResult._partCount, outResult._vertexCount,
+                                static_cast<uint32>( outResult._listTexturePath.size() ), atlasSize, atlasSize, meshFile.c_str() );
+                return true;
             }
         };
     } // namespace
@@ -549,43 +593,5 @@ namespace sw::editor
             return;
         const OutfitAtlasDefInternal::OutfitAtlasSourceImporter importer{ batch._assetPaths, textureConfig, listCookFamily };
         AssetImportPipeline::importChangedSources( batch, listEntry, importer );
-    }
-
-    bool OutfitAtlasDef::bake( const BakeStepKey<OutfitAtlasDef>& /*key*/, const AssetPaths& assetPaths, const TextureImportConfig& textureConfig, const vector<TextureFormatFamily>& listCookFamily,
-                               const OutfitAtlasDef& def, const AbsolutePath& meshFile, OutfitAtlasBakeResult& outResult )
-    {
-        using Internal       = OutfitAtlasDefInternal;
-        outResult            = OutfitAtlasBakeResult{};
-        const bool bEmptyDef = def._listPart.empty() || def._listMap.empty();
-        const bool bBadSize  = def._size <= 0 || def._padding < 0;
-        if ( bEmptyDef || bBadSize )
-        {
-            SW_LOG_ERROR_ID( "OutfitAtlasBaker.OutfitAtlasDefEmpty", "Outfit atlas def is empty or has a bad size - nothing baked" );
-            return false;
-        }
-
-        vector<shared_ptr<Mesh>> listMesh;
-        if ( Internal::loadPartMeshes( def, listMesh ) == false )
-            return false;
-
-        const uint32                 atlasSize = static_cast<uint32>( def._size );
-        const uint32                 padding   = static_cast<uint32>( def._padding );
-        vector<vector<RawImageData>> listMapImage;
-        vector<OutfitAtlasRect>      listRect;
-        if ( Internal::loadMapImagesAndPack( assetPaths, def, atlasSize, padding, listMapImage, listRect ) == false )
-            return false;
-
-        MeshMergeResult merged;
-        if ( Internal::mergeParts( def, listMesh, atlasSize, listRect, merged ) == false )
-            return false;
-
-        if ( Internal::writeOutputs( textureConfig, listCookFamily, def, atlasSize, padding, listMapImage, listRect, merged, meshFile, outResult ) == false )
-            return false;
-        outResult._partCount   = static_cast<uint32>( def._listPart.size() );
-        outResult._vertexCount = merged._mesh->getVertexCount();
-        outResult._meshPath    = meshFile.str();
-        SW_LOG_INFO_ID( "OutfitAtlasBaker.OutfitAtlasBakedParts", "Outfit atlas baked: %# parts, %# vertices, %# image(s) at %#x%# -> %#", outResult._partCount, outResult._vertexCount,
-                        static_cast<uint32>( outResult._listTexturePath.size() ), atlasSize, atlasSize, meshFile.c_str() );
-        return true;
     }
 } // namespace sw::editor

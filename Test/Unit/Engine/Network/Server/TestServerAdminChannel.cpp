@@ -16,9 +16,9 @@
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/Transport/IStreamTransport.h"
 #include "Foundation/Process/ShutdownSignal.h"
-
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
+#include "Unit/Foundation/Process/ShutdownSignalTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestServerAdminChannel )
 
@@ -174,7 +174,7 @@ SW_TEST_CASE( ServerAdminChannelTest, ShutdownRequestsAGracefulStop, ._timeout =
     SW_REQUIRE_TRUE( fixture.start() );
     DebugChannelClient client;
     SW_REQUIRE_TRUE( fixture.connect( client, AdminChannelFixture::kToken ) );
-    SW_EXPECT_FALSE( ShutdownSignal::isRequested() );
+    SW_EXPECT_FALSE( ShutdownSignalTestAccess::isRequested() );
     SW_EXPECT_TRUE( fixture.request( client, "shutdown" ).has_value() );
     SW_EXPECT_TRUE( ShutdownSignal::getRequestedCause() == ShutdownCause::Terminate );
 }

@@ -17,6 +17,7 @@
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
+#include "Unit/Game/Framework/Runtime/Base/Trigger/TriggerComponentTestAccess.h"
 
 namespace sw
 {
@@ -58,7 +59,7 @@ namespace
             TriggerComponent* pPad = object.addComponent<TriggerComponent>();
             if ( pPad == nullptr || pPad->setEnterActions( actions ) == false )
                 return nullptr;
-            pPad->setOnce( false );
+            TriggerComponentTestAccess::setOnce( *pPad, false );
             return pPad;
         }
     };

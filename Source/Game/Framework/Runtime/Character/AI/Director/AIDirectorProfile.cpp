@@ -46,15 +46,6 @@ namespace sw
         } );
     }
 
-    void AIDirectorProfile::clear()
-    {
-        _intensity = AIDirectorIntensityDef{};
-        _listPhase.clear();
-        _listPool.clear();
-        _startPhase      = hashed_string{};
-        _startPhaseIndex = nullopt;
-    }
-
     optional<int32> AIDirectorProfile::findPhaseIndex( const hashed_string& phaseID ) const
     {
         return VectorUtil::findIndexBy<&AIDirectorPhaseDef::_id, int32>( _listPhase, phaseID );

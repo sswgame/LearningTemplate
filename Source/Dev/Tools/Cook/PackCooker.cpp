@@ -9,6 +9,7 @@
 #include "Core/Encoding/HexUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/FileWriteTarget.h"
+#include "Core/File/PathUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
@@ -554,7 +555,7 @@ namespace sw
                     if ( FileUtil::isRegularFile( manifestPath ) )
                         (void)outInputs._source._mapAbsolutePath.try_emplace( PathUtil::normalizePath( manifestID ).str(), manifestPath );
                 }
-                AssetCookRoot::appendRoots( outInputs._files._listCodeRoot );
+                PackCookerInternal::appendRoots( outInputs._files._listCodeRoot );
                 if ( outInputs._files.collectConfigRoots() == false )
                     return false; // 읽기가 설정 파일 이름과 까닭을 남겼다
                 outInputs._files._bIncludeAutomation = params._bIncludeAutomation;
@@ -1534,7 +1535,7 @@ namespace sw
                             vector<PackItem>& listDLCItem = dlcPlan._listing._listItem;
                             listDLCItem.push_back( makeFileItem( variantID, variant._absPath, PackItemSource::Staged ) );
                             string extensionPath{ folder };
-                            extensionPath.append( ShaderReflectionLibrary::makeDLCManifestFileName( PackChunkManifest::makeDomainStem( dlcDomain ) ) );
+                            extensionPath.append( ShaderReflectionLibrary::makeDLCManifestFileName( PackCookerInternal::makeDomainStem( dlcDomain ) ) );
                             const string extensionID = AssetPaths::makeAssetID( basePlan._domain, extensionPath );
                             PackItem*    pExtension  = findItem( listDLCItem, extensionID );
                             if ( pExtension == nullptr )
@@ -1598,7 +1599,7 @@ namespace sw
                     if ( ContainerUtil::contains( uniqueStartupChunk, part._chunk ) )
                         inoutPlan._listPartChunkKey.emplace_back();
                     else
-                        StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( inoutPlan._listPartChunkKey, "%#.%#", PackChunkManifest::makeDomainStem( domain ), part._chunk );
+                        StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( inoutPlan._listPartChunkKey, "%#.%#", PackCookerInternal::makeDomainStem( domain ), part._chunk );
                 }
                 for ( const PackItem& item : listing._listItem )
                 {
@@ -1643,7 +1644,7 @@ namespace sw
                                                             const unordered_map<string, vector<string>>& mapChunkPack, vector<PackItem>& outListItem, uint64& outHash )
             {
                 StringBuilder<constant::buffer::kMax256> chunkPrefix;
-                chunkPrefix.appendFormat( "%#.", PackChunkManifest::makeDomainStem( domain ) );
+                chunkPrefix.appendFormat( "%#.", PackCookerInternal::makeDomainStem( domain ) );
                 PackChunkManifest manifest = sceneManifest;
                 for ( const auto& [chunk, listName] : mapChunkPack )
                 {
@@ -1814,6 +1815,34 @@ namespace sw
                                 writeResult._stats._inputBytes );
                 return CookStreamedResult{ CookOutputResult::Written, writeResult._contentHash };
             }
+
+            /**
+             * @brief 원본 @p sizeBytes 바이트 항목(@p relativePath)이 팩에서 차지할 크기의 어림입니다 — 페이로드를 섹터(`kPackSectorAlignment`)로 올리고 FAT 줄 · 블록 표 줄(가장 작은 블록 기준) ·
+             *        경로를 더한다. 압축은 세지 않는다(줄기만 하므로 위로 어림이다). 데이터 상속을 펼친 글은 커질 수 있어 쓰기 끝의 크기 확인(`cookDomainPack`)이 마지막 문이다.
+             */
+            static uint64 estimateEntryPackBytes( string_view relativePath, uint64 sizeBytes )
+            {
+                const uint64 sector     = kPackSectorAlignment;
+                const uint64 blockCount = ( sizeBytes + kPackMinBlockSize - 1 ) / kPackMinBlockSize;
+                return ( sizeBytes + sector - 1 ) / sector * sector + sizeof( PackFileEntryOnDisk ) + blockCount * sizeof( PackBlockEntryOnDisk ) + relativePath.size() + 1;
+            }
+
+            /** @brief 등록된 뿌리를 @p outListAssetID 끝에 더합니다(등록 순서). */
+            static void appendRoots( vector<string>& outListAssetID )
+            {
+                for ( const AssetCookRoot* pRoot : AssetCookRoot::getEntries().getItems() )
+                {
+                    outListAssetID.emplace_back( pRoot->_assetID );
+                }
+            }
+
+            /** @brief 도메인(`game/dlc_winter`)의 줄기(`game_dlc_winter` — 팩 파일 이름과 같은 납작한 이름)입니다. */
+            static string makeDomainStem( string_view domain )
+            {
+                string stem = PathUtil::trimTrailingSlashes( PathUtil::normalizePath( domain ).str() );
+                std::replace( stem.begin(), stem.end(), '/', '_' );
+                return stem;
+            }
         };
     } // namespace
 
@@ -1893,13 +1922,6 @@ namespace sw
         return name;
     }
 
-    uint64 PackCooker::estimateEntryPackBytes( string_view relativePath, uint64 sizeBytes )
-    {
-        const uint64 sector     = kPackSectorAlignment;
-        const uint64 blockCount = ( sizeBytes + kPackMinBlockSize - 1 ) / kPackMinBlockSize;
-        return ( sizeBytes + sector - 1 ) / sector * sector + sizeof( PackFileEntryOnDisk ) + blockCount * sizeof( PackBlockEntryOnDisk ) + relativePath.size() + 1;
-    }
-
     uint64 PackCooker::estimateFixedPackBytes()
     {
         return sizeof( PackHeader ) + kPackSectorAlignment;
@@ -1959,7 +1981,7 @@ namespace sw
                     chunkIndex                           = *assignedIndex;
                 }
             }
-            listChunkPlaced[chunkIndex].push_back( Placed{ PackStreamWriter::makePathHash( entry._relativePath ), estimateEntryPackBytes( entry._relativePath, entry._sizeBytes ) } );
+            listChunkPlaced[chunkIndex].push_back( Placed{ PackStreamWriter::makePathHash( entry._relativePath ), PackCookerInternal::estimateEntryPackBytes( entry._relativePath, entry._sizeBytes ) } );
         }
 
         // 몫의 예산은 한도에서 팩 하나의 고정 크기를 뺀 것이다. 항목 크기는 팩 안 어림이다(섹터 패딩 · 색인 줄).
@@ -2091,7 +2113,7 @@ namespace sw
     PackChunkManifest PackCooker::makeDomainChunkManifest( const PackChunkManifest& manifest, string_view domain )
     {
         StringBuilder<constant::buffer::kMax256> chunkPrefix;
-        chunkPrefix.appendFormat( "%#.", PackChunkManifest::makeDomainStem( domain ) );
+        chunkPrefix.appendFormat( "%#.", PackCookerInternal::makeDomainStem( domain ) );
         PackChunkManifest domainManifest;
         // 원본이 이미 겹침 없는 목록이라 고른 부분도 겹치지 않는다.
         for ( const PackChunkFiles& files : manifest.getChunks() )

@@ -51,17 +51,6 @@ namespace sw
      */
     struct SW_GAME_API Steering
     {
-        /** @brief 목표 쪽으로 최고 속도로 가는 속도를 반환합니다. */
-        static float3 seek( const float3& position, const float3& target, float32 maxSpeed );
-        /** @brief 목표 쪽으로 가되 @p slowDistance 안에서는 거리에 비례해 속도를 줄입니다. */
-        static float3 arrive( const float3& position, const float3& target, float32 maxSpeed, float32 slowDistance );
-        /**
-         * @brief 이웃과 겹치지 않게 미는 속도를 반환합니다. 가까울수록 세며, 두 반지름 합 안에서만 밀어냅니다.
-         * @param listNeighbor 이웃 위치이다. 자기 자신은 빼고 넘겨야 하며, 같은 위치는 무시한다.
-         */
-        static float3 separate( const float3& position, float32 radius, const vector<float3>& listNeighbor, float32 neighborRadius );
-        /** @brief 속도를 원하는 속도로 바꿉니다. 가속 한계 안에서만 바꿉니다. */
-        static float3 accelerate( const float3& velocity, const float3& desiredVelocity, float32 maxAcceleration, float32 deltaTime );
     };
 
     /**
@@ -101,14 +90,9 @@ namespace sw
         /** @brief 한 틱을 돌립니다. 원하는 속도, 분리, 가속, 막힌 셀 미끄러지기, 도착과 끼임 판정 순으로 처리합니다. */
         void update( const NavGrid& grid, const vector<float3>& listNeighbor, float32 deltaTime );
 
-        const float3&           getPosition() const { return _position; }
-        const float3&           getVelocity() const { return _velocity; }
-        NavAgentState           getState() const { return _state; }
-        bool                    isMoving() const { return _state == NavAgentState::FollowingPath || _state == NavAgentState::FollowingFlow; }
-        const float3&           getTarget() const { return _target; }
-        const vector<float3>&   getPath() const { return _listPathPoint; }
-        size_t                  getWaypointIndex() const { return _waypointIndex; }
-        const NavAgentSettings& getSettings() const { return _settings; }
+        const float3& getPosition() const { return _position; }
+        NavAgentState getState() const { return _state; }
+        bool          isMoving() const { return _state == NavAgentState::FollowingPath || _state == NavAgentState::FollowingFlow; }
 
     private:
         /** @brief 가까이 간 중간 경로점을 넘깁니다. `computeDesiredVelocity` 앞에 부릅니다. */
@@ -143,8 +127,6 @@ namespace sw
         [[nodiscard]] bool moveTo( const float3& destination ) override;
         void               stopMoving() override;
         NavMoveStatus      getMoveStatus() const override;
-        float3             getMoveVelocity() const override;
-        float3             getMovePosition() const override;
 
     private:
         NavAgent&       _agent;

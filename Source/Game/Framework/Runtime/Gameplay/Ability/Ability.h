@@ -125,21 +125,12 @@ namespace sw
         /** @brief 이 어빌리티에 바인딩된 입력을 뗐을 때 불립니다. 실행 중일 때만 불리며, 차지 해제에 씁니다. */
         virtual void onInputReleased();
 
-        /**
-         * @brief 비용과 쿨다운을 겁니다(언리얼의 `CommitAbility` 에 해당). 발동한 뒤 비용을 치를 수 없게 됐거나 쿨다운이 걸렸으면 아무것도 걸지 않고 false 입니다.
-         * @details 발동과 커밋을 나눈 이유가 있다. 차지나 조준처럼 "발동은 했지만 아직 쓰지 않은" 구간에는 마나와 쿨다운을 걸지 않아야 하기 때문이다.
-         */
-        bool commitAbility();
-        /** @brief `commitAbility` 를 하고, 실패하면 `cancelAbility` 까지 합니다. false 면 `activateAbility` 는 바로 돌아간다(비용 · 쿨다운 때문에 막힌 발동의 공통 끝맺음). */
-        [[nodiscard]] bool commitOrCancelAbility();
         /** @brief 비용을 치를 수 있으면 true 입니다. 비용이 없어도 true 입니다. */
         bool canAffordCost() const;
         /** @brief 쿨다운 태그가 주인에게 걸려 있으면 true 입니다. */
         bool isOnCooldown() const;
         /** @brief 쿨다운이 남은 시간입니다. 쿨다운이 없으면 0 입니다. */
         float32 getCooldownRemaining() const;
-        /** @brief 어빌리티를 끝냅니다. 실행 중이 아니면 아무것도 하지 않습니다. */
-        void endAbility();
         /** @brief 어빌리티를 취소로 끝냅니다(`onEndAbility( true )` 를 부름). */
         void cancelAbility();
 
@@ -155,18 +146,10 @@ namespace sw
 
         /** @brief 이 어빌리티를 보유한 컴포넌트입니다. 부여하기 전이면 nullptr 입니다. */
         AbilitySystemComponent* getAbilitySystem() const { return _pAbilitySystem; }
-        /** @brief 이 어빌리티를 보유한 오브젝트입니다(언리얼의 Avatar 에 해당). */
-        GameObject* getAvatar() const;
         /** @brief 부여된 스펙의 핸들입니다. */
         AbilitySpecHandle getSpecHandle() const { return _specHandle; }
-        /** @brief 부여된 레벨입니다. */
-        int32 getLevel() const { return _level; }
         /** @brief 실행 중이면 true 입니다. */
         bool isActive() const { return _bActive == SW_TRUE; }
-        /** @brief 지금 실행 중인 발동이 이벤트로 시작됐으면 true 입니다. 그 이벤트는 `getTriggerEventData` 로 읽습니다. */
-        bool wasTriggeredByEvent() const { return _bTriggeredByEvent == SW_TRUE; }
-        /** @brief 지금 실행 중인 발동을 시작한 이벤트입니다. `wasTriggeredByEvent` 가 false 이면 빈 값입니다. */
-        const AbilityEventData& getTriggerEventData() const { return _triggerEventData; }
         /** @brief 이 어빌리티의 입력이 지금 눌려 있으면 true 입니다. */
         bool isInputPressed() const { return _bInputPressed == SW_TRUE; }
         /** @brief 상태 복원이 실행 중이던 발동을 다시 세우는 `activateAbility` 안이면 true 입니다. 상태에 이미 든 바깥 일(탄 · 생성)을 또 하지 않게 구현이 봅니다. */
@@ -179,34 +162,23 @@ namespace sw
          */
         virtual void serializeActivation( StateIO& io );
 
-        // --------------------------------------------------------------------------
-        // 이펙트. 레벨과 컨텍스트가 채워진 스펙을 만들고 적용한다
-        // --------------------------------------------------------------------------
+    protected:
+        /** @brief 오브젝트 @p target 에 스펙을 겁니다 — 대상 컴포넌트를 틱 안에서 찾지 않는다(`AbilitySystemComponent::applyEffectSpecToTarget( spec, GameObjectHandle )`). */
+        void applyEffectSpecToTarget( const AbilityEffectSpec& spec, GameObjectHandle target );
+        /** @brief `commitAbility` 를 하고, 실패하면 `cancelAbility` 까지 합니다. false 면 `activateAbility` 는 바로 돌아간다(비용 · 쿨다운 때문에 막힌 발동의 공통 끝맺음). */
+        [[nodiscard]] bool commitOrCancelAbility();
+        /** @brief 어빌리티를 끝냅니다. 실행 중이 아니면 아무것도 하지 않습니다. */
+        void endAbility();
         /** @brief 카탈로그의 이펙트 @p effectID 로 이 어빌리티 레벨의 스펙을 만듭니다. 이펙트가 없으면 경고를 남기고 빈 스펙을 반환합니다. */
         AbilityEffectSpec makeOutgoingSpec( const hashed_string& effectID ) const;
         /** @brief 주인에게 스펙을 겁니다. */
         ActiveEffectHandle applyEffectSpecToOwner( const AbilityEffectSpec& spec );
-        /** @brief 대상에게 스펙을 겁니다. 틱 중이면 틱 직후로 미룹니다(`AbilitySystemComponent::applyEffectSpecToTarget` 과 같음). */
-        ActiveEffectHandle applyEffectSpecToTarget( const AbilityEffectSpec& spec, const AbilitySystemComponent* pTarget );
-        /** @brief 오브젝트 @p target 에 스펙을 겁니다 — 대상 컴포넌트를 틱 안에서 찾지 않는다(`AbilitySystemComponent::applyEffectSpecToTarget( spec, GameObjectHandle )`). */
-        void applyEffectSpecToTarget( const AbilityEffectSpec& spec, GameObjectHandle target );
-
-        // --------------------------------------------------------------------------
-        // 작업. 어빌리티가 실행되는 동안만 살아 있고, 끝나면 모두 정리된다
-        // --------------------------------------------------------------------------
-        /** @brief 작업을 붙이고 시작합니다. 어빌리티가 실행 중이 아니라서 붙이지 않았거나, 시작하면서 바로 끝났으면(지연 0) nullptr 을 반환합니다. */
-        AbilityTask* addTask( unique_ptr<AbilityTask> pTask );
         /** @brief @p delay 뒤에 @p onFinished 를 부르는 작업입니다(언리얼의 `UAbilityTask_WaitDelay` 에 해당). */
         AbilityTask* waitDelay( Duration delay, const Delegate<void()>& onFinished );
-        /**
-         * @brief 주인에게 @p eventTag 나 그 하위 태그의 게임플레이 이벤트가 오면 @p onEvent 를 부르는 작업입니다(언리얼의 `UAbilityTask_WaitGameplayEvent` 에 해당).
-         * @param bOnlyTriggerOnce 처음 한 번만 받고 끝낼지 여부
-         */
-        AbilityTask* waitGameplayEvent( TagID eventTag, const Delegate<void( const AbilityEventData& )>& onEvent, bool bOnlyTriggerOnce );
-        /** @brief 아직 끝나지 않은 작업의 수입니다. */
-        uint32 getActiveTaskCount() const;
 
     private:
+        friend struct AbilityTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 컴포넌트가 부여할 때 기록합니다. */
         void linkToAbilitySystem( AbilitySystemComponent* pAbilitySystem, AbilitySpecHandle specHandle, int32 level );
         /** @brief 컴포넌트가 발동을 확정한 뒤 부릅니다. 상태를 갱신하고 `activateAbility` 를 부릅니다. */
@@ -230,6 +202,17 @@ namespace sw
         void removeFinishedTasks();
         /** @brief 모든 작업을 끝내고 지웁니다. 어빌리티가 끝날 때 부릅니다. */
         void endAllTasks();
+        /** @brief 이 어빌리티를 보유한 오브젝트입니다(언리얼의 Avatar 에 해당). */
+        GameObject* getAvatar() const;
+        /** @brief 작업을 붙이고 시작합니다. 어빌리티가 실행 중이 아니라서 붙이지 않았거나, 시작하면서 바로 끝났으면(지연 0) nullptr 을 반환합니다. */
+        AbilityTask* addTask( unique_ptr<AbilityTask> pTask );
+        /**
+         * @brief 비용과 쿨다운을 겁니다(언리얼의 `CommitAbility` 에 해당). 발동한 뒤 비용을 치를 수 없게 됐거나 쿨다운이 걸렸으면 아무것도 걸지 않고 false 입니다.
+         * @details 발동과 커밋을 나눈 이유가 있다. 차지나 조준처럼 "발동은 했지만 아직 쓰지 않은" 구간에는 마나와 쿨다운을 걸지 않아야 하기 때문이다.
+         */
+        bool commitAbility();
+        /** @brief 아직 끝나지 않은 작업의 수입니다. */
+        uint32 getActiveTaskCount() const;
 
     private:
         AbilityDef                      _def;

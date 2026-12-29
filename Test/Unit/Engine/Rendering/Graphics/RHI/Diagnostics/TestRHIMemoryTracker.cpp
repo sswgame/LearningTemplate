@@ -4,6 +4,7 @@
  */
 #include "pch.h"
 
+#include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -16,6 +17,21 @@
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
+
+namespace sw
+{
+    /** @struct RHIMemoryTrackerTestAccess @brief `RHIMemoryTracker` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RHIMemoryTrackerTestAccess
+    {
+        static RHIMemoryBudget getDriverBudget( const RHIMemoryTracker& self )
+        {
+            ScopedLock<mutex> lock{ self._mutex };
+            return self._driverBudget;
+        }
+        static RHIMemoryType  classifyTexture( const RHITextureDesc& desc ) { return RHIMemoryTracker::classifyTexture( desc ); }
+        static vector<string> collectAllocatorStatsNames( const utf8* pStatsJSON ) { return RHIMemoryTracker::collectAllocatorStatsNames( pStatsJSON ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestRHIMemoryTracker )
 
@@ -94,7 +110,7 @@ SW_TEST_CASE( RHIMemoryTrackerTest, TextureDescPicksTheTypeAndLogicalSize )
     sampled._width  = 256;
     sampled._height = 256;
     sampled._format = RHIFormat::R8G8B8A8_UNORM;
-    SW_EXPECT_TRUE( RHIMemoryTracker::classifyTexture( sampled ) == RHIMemoryType::Texture );
+    SW_EXPECT_TRUE( RHIMemoryTrackerTestAccess::classifyTexture( sampled ) == RHIMemoryType::Texture );
     SW_EXPECT_EQUAL( 256ull * 256ull * 4ull, RHIMemoryTracker::computeTextureLogicalBytes( sampled ) );
 
     RHITextureDesc mipped = sampled;
@@ -125,7 +141,7 @@ SW_TEST_CASE( RHIMemoryTrackerTest, TextureDescPicksTheTypeAndLogicalSize )
     depth._height          = 32;
     depth._format          = RHIFormat::D24_UNORM_S8_UINT;
     depth._bIsDepthStencil = SW_TRUE;
-    SW_EXPECT_TRUE( RHIMemoryTracker::classifyTexture( depth ) == RHIMemoryType::RenderTarget );
+    SW_EXPECT_TRUE( RHIMemoryTrackerTestAccess::classifyTexture( depth ) == RHIMemoryType::RenderTarget );
     SW_EXPECT_EQUAL( 64ull * 32ull * 4ull, RHIMemoryTracker::computeTextureLogicalBytes( depth ) );
 
     RHITextureDesc multisample = depth;
@@ -134,7 +150,7 @@ SW_TEST_CASE( RHIMemoryTrackerTest, TextureDescPicksTheTypeAndLogicalSize )
 
     RHITextureDesc transient = depth;
     transient._bIsTransient  = SW_TRUE;
-    SW_EXPECT_TRUE( RHIMemoryTracker::classifyTexture( transient ) == RHIMemoryType::TransientPool );
+    SW_EXPECT_TRUE( RHIMemoryTrackerTestAccess::classifyTexture( transient ) == RHIMemoryType::TransientPool );
 
     RHITextureDesc unknownFormat = sampled;
     unknownFormat._format        = RHIFormat::Unknown;
@@ -212,7 +228,7 @@ SW_TEST_CASE( RHIMemoryTrackerTest, RefreshWithoutDriverQueryLeavesEveryFieldUnk
     device.getMemoryTracker().setDriverBudget( stale );
 
     device.refreshGPUMemoryBudget();
-    const RHIMemoryBudget budget = device.getMemoryTracker().getDriverBudget();
+    const RHIMemoryBudget budget = RHIMemoryTrackerTestAccess::getDriverBudget( device.getMemoryTracker() );
     SW_EXPECT_TRUE( budget._bUsageKnown == SW_FALSE && budget._bBudgetKnown == SW_FALSE && budget._bAvailableKnown == SW_FALSE );
     SW_EXPECT_EQUAL( 0ull, budget._usageBytes );
 }
@@ -307,13 +323,13 @@ SW_TEST_CASE( RHIMemoryTrackerTest, CollectsAllocatorStatsNamesOnly )
         "{\"Offset\": 256, \"Type\": \"FREE\", \"Size\": 1024}] } }, \"DedicatedAllocations\": ["
         "{\"Type\": \"IMAGE_OPTIMAL\", \"Size\": 8294400, \"Usage\": 23},\n"
         "{\"Type\": \"IMAGE_OPTIMAL\", \"Size\": 8294400, \"Usage\": 23, \"Name\" : \"RenderTarget\"}] } } }";
-    const vector<string> listName = RHIMemoryTracker::collectAllocatorStatsNames( pStats );
+    const vector<string> listName = RHIMemoryTrackerTestAccess::collectAllocatorStatsNames( pStats );
     SW_REQUIRE_EQUAL( size_t( 2 ), listName.size() );
     SW_EXPECT_TRUE( listName[0] == "ConstantBuffer" );
     SW_EXPECT_TRUE( listName[1] == "RenderTarget" );
 
-    SW_EXPECT_TRUE( RHIMemoryTracker::collectAllocatorStatsNames( nullptr ).empty() );
-    SW_EXPECT_TRUE( RHIMemoryTracker::collectAllocatorStatsNames( "\"Name\": \"cut" ).empty() ); // 잘린 글에서 멈춘다
+    SW_EXPECT_TRUE( RHIMemoryTrackerTestAccess::collectAllocatorStatsNames( nullptr ).empty() );
+    SW_EXPECT_TRUE( RHIMemoryTrackerTestAccess::collectAllocatorStatsNames( "\"Name\": \"cut" ).empty() ); // 잘린 글에서 멈춘다
 }
 
 SW_TEST_FILE_END()

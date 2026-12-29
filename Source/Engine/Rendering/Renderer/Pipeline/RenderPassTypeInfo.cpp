@@ -41,6 +41,12 @@ namespace sw
             const bool                bPathProperty = pProperty != nullptr && pProperty->_typeName == pathProperty._typeName;
             return bPathProperty ? pProperty : nullptr;
         }
+
+        /** @brief 표에 없는 종류 이름(코드의 오타 · 검증을 지나지 않은 데이터)을 오류로 남기고 멈춥니다. 조용히 Invalid 줄로 물러나면 그 패스가 아무것도 안 하는 채로 지나간다. */
+        void reportUnknownType( NameHash nameHash )
+        {
+            FatalFormat::reportFatalError( "패스 종류 표에 없는 종류 이름을 찾았다(이름 해시 %#) - 코드가 적은 이름의 오타이거나 로드 검증을 지나지 않은 패스 서술이다", nameHash );
+        }
     } // namespace
 
     const RenderPassTypeInfo* RenderPassTypeInfo::tryGet( RenderPassTypeKey type )
@@ -52,13 +58,8 @@ namespace sw
     {
         const RenderPassTypeInfo* const pInfo = RenderPassTypeInfo::tryGet( type );
         if ( pInfo == nullptr )
-            RenderPassTypeInfo::reportUnknownType( type._hash );
+            reportUnknownType( type._hash );
         return *pInfo;
-    }
-
-    void RenderPassTypeInfo::reportUnknownType( NameHash nameHash )
-    {
-        FatalFormat::reportFatalError( "패스 종류 표에 없는 종류 이름을 찾았다(이름 해시 %#) - 코드가 적은 이름의 오타이거나 로드 검증을 지나지 않은 패스 서술이다", nameHash );
     }
 
     const DataPath* RenderPassTypeInfo::findDefaultShader( const EngineDefaultAssets& engineDefaultAssets ) const

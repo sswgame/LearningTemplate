@@ -11,8 +11,18 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
 #include "Framework/TestStateSamples.h"
+#include "Unit/Game/Framework/Runtime/Base/Condition/GameFlagsTestAccess.h"
 
 #include <limits>
+
+namespace sw
+{
+    /** @struct GameActionCallTestAccess @brief `GameActionCall` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GameActionCallTestAccess
+    {
+        static expected<void> tryCompileText( string_view text, GameActionCall& outCall ) { return GameActionCall::tryCompileText( text, outCall ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestGameFlags )
 
@@ -165,12 +175,12 @@ SW_TEST_CASE( GameFlagsTest, WriteActionsNeedDeclaredFlag )
 {
     XTestUtil::declareFlags();
     GameActionCall call;
-    SW_EXPECT_TRUE( GameActionCall::tryCompileText( "flag.set(hasKey)", call ).has_value() );
-    SW_EXPECT_TRUE( GameActionCall::tryCompileText( "flag.add(flag=count, delta=2)", call ).has_value() );
+    SW_EXPECT_TRUE( GameActionCallTestAccess::tryCompileText( "flag.set(hasKey)", call ).has_value() );
+    SW_EXPECT_TRUE( GameActionCallTestAccess::tryCompileText( "flag.add(flag=count, delta=2)", call ).has_value() );
     SW_EXPECT_LOG( "FlagRegistry.Undeclared" );
-    SW_EXPECT_FALSE( GameActionCall::tryCompileText( "flag.set(hasKye)", call ).has_value() );
+    SW_EXPECT_FALSE( GameActionCallTestAccess::tryCompileText( "flag.set(hasKye)", call ).has_value() );
     SW_EXPECT_FALSE( call.isValid() );
-    SW_EXPECT_FALSE( GameActionCall::tryCompileText( "flag.add(hasKye, 1)", call ).has_value() );
+    SW_EXPECT_FALSE( GameActionCallTestAccess::tryCompileText( "flag.add(hasKye, 1)", call ).has_value() );
 }
 
 /** @brief [GameFlagsTest] 저장: 넣은 순서와 상관없이 같은 바이트이고 되돌아온다. 깨진 바이트는 거절하고 상태를 두며, 복원은 0 과 빈 이름을 버린다 */
@@ -214,10 +224,10 @@ SW_TEST_CASE( GameFlagsTest, StateIsCanonical )
     SW_EXPECT_FALSE( restored.readState( truncated ) );
     SW_EXPECT_EQUAL( 2, restored.getFlag( beta ) );
 
-    restored.restoreEntries( {
-        GameFlagEntry{                         kept, 7},
-        GameFlagEntry{test::TestRunner::declareTestFlag( "zero" ), 0},
-        GameFlagEntry{                   FlagName{}, 5}
+    GameFlagsTestAccess::restoreEntries( restored, {
+                                                       GameFlagEntry{                                       kept, 7},
+                                                       GameFlagEntry{test::TestRunner::declareTestFlag( "zero" ), 0},
+                                                       GameFlagEntry{                                 FlagName{}, 5}
     } );
     SW_EXPECT_EQUAL( size_t( 1 ), restored.getCount() );
     SW_EXPECT_EQUAL( 7, restored.getFlag( kept ) );

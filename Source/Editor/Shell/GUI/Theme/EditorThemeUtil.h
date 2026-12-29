@@ -118,14 +118,8 @@ namespace sw::editor
         /** @brief EditorAppearanceConfig(JSON)에 저장된 테마 설정을 읽어 적용합니다. 그 이름의 토큰 벌이 없으면 오류를 남기고 false 이며, 다른 벌로 대신하지 않습니다. */
         [[nodiscard]] static bool loadFromConfig();
 
-        /** @brief 현재 테마 설정을 EditorAppearanceConfig(JSON)에 저장합니다. */
-        static void saveToConfig();
-
         /** @brief 테마를 실시간으로 조정하는 모달 대화상자를 그립니다. */
         static void drawThemePreferencesDialog( bool* pOpen );
-
-        /** @brief 액센트 색을 바꾸고 테마를 다시 적용합니다. 저장은 하지 않는다 — 피커를 끄는 동안 프레임마다 부르므로 놓을 때 `saveToConfig` 를 한 번 부른다. */
-        static void setAccentColor( const Color& accentColor );
 
         // ----------------------------------------------------------------------
         // 1) 테마 토큰 조회 — 키로 찾는다(`SW_THEME_COLOR` · `SW_THEME_METRIC`)
@@ -160,11 +154,6 @@ namespace sw::editor
 
         // 서식이 필요한 색 글(`"Frame #%u"`)은 `ScopedEditorStyle{ { ImGuiCol_Text, 색 } }` 범위 안에서 `ImGui::Text` 로 그린다.
 
-        /** @brief 단추 색 셋(바탕 · 호버 · 누름)을 강조색으로 바꾼 범위입니다. */
-        [[nodiscard]] static ScopedEditorStyle pushAccentButton( float32 alpha = 1.0f );
-        /** @brief 머리 색 셋(바탕 · 호버 · 누름)을 강조색으로 바꾼 범위입니다. */
-        [[nodiscard]] static ScopedEditorStyle pushAccentHeader( float32 alpha = 1.0f );
-
         // ----------------------------------------------------------------------
         // 3) 리소스와 애셋 아이콘, 테마 색상 헬퍼
         // ----------------------------------------------------------------------
@@ -186,9 +175,6 @@ namespace sw::editor
         /** @brief 경로(확장자)에 맞는 애셋 아이콘을 반환합니다. */
         static const utf8* getAssetIconForPath( string_view path, bool bIsFolder = false );
 
-        /** @brief 경로(확장자)에 맞는 테마 색을 반환합니다. */
-        static Color getAssetColorForPath( string_view path, bool bIsFolder = false );
-
         /**
          * @brief "아이콘 + 공백 두 개 + 라벨" 문자열을 만듭니다. ImGui 라벨 앞에 아이콘을 붙일 때 씁니다.
          * @details 반환값은 자기 버퍼를 든 값이다(`EditorIconLabel`). ImGui 호출 인자로 바로 넘긴다. 한 호출에 두 번 넘겨도 된다.
@@ -207,6 +193,16 @@ namespace sw::editor
          * @details 콘텐츠 브라우저의 종류 아이콘 썸네일이 쓴다. 글리프 폭과 높이는 그 글꼴 크기로 측정한다. 가운데는 글자 기준선이 아니라 글리프 상자의 가운데다.
          */
         static void drawCenteredGlyph( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition, const utf8* pGlyph, const Color& color, float32 sizeRatio );
+
+    private:
+        friend struct EditorThemeUtilTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 단추 색 셋(바탕 · 호버 · 누름)을 강조색으로 바꾼 범위입니다. */
+        [[nodiscard]] static ScopedEditorStyle pushAccentButton( float32 alpha = 1.0f );
+        /** @brief 머리 색 셋(바탕 · 호버 · 누름)을 강조색으로 바꾼 범위입니다. */
+        [[nodiscard]] static ScopedEditorStyle pushAccentHeader( float32 alpha = 1.0f );
+        /** @brief 현재 테마 설정을 EditorAppearanceConfig(JSON)에 저장합니다. */
+        static void saveToConfig();
     };
 
     /**

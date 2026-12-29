@@ -38,8 +38,6 @@ namespace sw
         uint32 getLampFlags() const { return _lampFlags; }
         /** @brief 빛(점광 · 스폿)까지 켤 만큼 카메라에 가까우면 true 입니다. */
         bool isLightSourceEnabled() const { return _bLightSource == SW_TRUE; }
-        /** @brief 방향지시를 정합니다(−1 왼쪽, 1 오른쪽, 0 자동). */
-        void setTurnIntent( int32 turnIntent ) { _turnIntent = turnIntent; }
         /** @brief 비상등을 켜고 끕니다. */
         void setHazard( bool bHazard ) { _bHazard = bHazard ? SW_TRUE : SW_FALSE; }
 

@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Genre/Action/ActionBase/PlatformerMotor2D.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Kits/Genre/Action/ActionBase/PlatformTileMapTestAccess.h"
 
 #include <limits>
 
@@ -128,12 +129,12 @@ SW_TEST_CASE( PlatformerSlopeTest, TileMapRefusesNonFiniteSizeAndOverflowingCell
     constexpr float32   kInfinity = std::numeric_limits<float32>::infinity();
     constexpr int32     kHuge     = 1 << 16; // 제곱이 int32 를 넘는다
     sw::PlatformTileMap map;
-    SW_REQUIRE_TRUE( map.initialize( 4, 3, 1.0f, sw::float2{ 0.0f, 0.0f } ) );
+    SW_REQUIRE_TRUE( sw::PlatformTileMapTestAccess::initialize( map, 4, 3, 1.0f, sw::float2{ 0.0f, 0.0f } ) );
 
-    SW_EXPECT_FALSE( map.initialize( 4, 3, kNaN, sw::float2{ 0.0f, 0.0f } ) );
-    SW_EXPECT_FALSE( map.initialize( 4, 3, kInfinity, sw::float2{ 0.0f, 0.0f } ) );
-    SW_EXPECT_FALSE( map.initialize( kHuge, kHuge, 1.0f, sw::float2{ 0.0f, 0.0f } ) );
-    SW_EXPECT_FALSE( map.initialize( 4, 3, 1.0f, sw::float2{ 0.0f, kInfinity } ) );
+    SW_EXPECT_FALSE( sw::PlatformTileMapTestAccess::initialize( map, 4, 3, kNaN, sw::float2{ 0.0f, 0.0f } ) );
+    SW_EXPECT_FALSE( sw::PlatformTileMapTestAccess::initialize( map, 4, 3, kInfinity, sw::float2{ 0.0f, 0.0f } ) );
+    SW_EXPECT_FALSE( sw::PlatformTileMapTestAccess::initialize( map, kHuge, kHuge, 1.0f, sw::float2{ 0.0f, 0.0f } ) );
+    SW_EXPECT_FALSE( sw::PlatformTileMapTestAccess::initialize( map, 4, 3, 1.0f, sw::float2{ 0.0f, kInfinity } ) );
 
     SW_EXPECT_EQUAL( 4, map.getWidth() );
     SW_EXPECT_EQUAL( 3, map.getHeight() );

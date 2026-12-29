@@ -60,7 +60,9 @@ namespace sw
         /** @brief 이동의 @p fraction 지점의 위치와 지역입니다. 기본 구현은 `collectRoutePoints` 와 `computeAreaAt` 를 따로 부르고, 둘이 같은 탐색을 쓰는 구현은 한 번에 구한다. */
         virtual ScheduleLocation computeLocationAt( const ScheduleLocation& from, const ScheduleLocation& to, float32 fraction ) const;
         /** @brief @p center 에서 이 경로의 평면 위로 (@p offsetU, @p offsetV) 만큼 옮긴 위치입니다. 돌아다니기 점에 씁니다. */
-        float3     offsetInPlane( const float3& center, float32 offsetU, float32 offsetV ) const;
+        float3 offsetInPlane( const float3& center, float32 offsetU, float32 offsetV ) const;
+
+    protected:
         WorldPlane getPlane() const { return _plane; }
 
     private:

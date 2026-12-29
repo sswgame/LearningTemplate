@@ -78,8 +78,6 @@ namespace sw
 
         /** @brief `-gv_firstScene` 으로 받은 씬입니다. 주지 않았으면 빈 문자열입니다. */
         static string getFirstSceneOverride();
-        /** @brief 게임이 처음 여는 씬입니다 — `-gv_firstScene` > 타이틀 씬 > 시작 맵(gamesettings). 모두 비었으면 빈 문자열입니다. */
-        string getFirstScene() const;
         /** @brief 타이틀 다음에 여는 씬입니다 — 입구 씬 > 시작 맵. */
         const string& getEntranceScene() const;
         /**
@@ -115,8 +113,6 @@ namespace sw
         [[nodiscard]] uint32 beginSessionTravel();
         /** @brief 이동 @p serial 이 아직 열려 있으면 true 입니다(뒤의 것에 물리거나 끝났으면 false). */
         bool isSessionTravelCurrent( uint32 serial ) const { return serial != kGameplayTravel && serial == _openSessionTravel; }
-        /** @brief 플레이어가 고른 이동이 하나라도 열려 있으면 true 입니다. */
-        bool hasSessionTravel() const { return _openSessionTravel != kGameplayTravel; }
         /** @brief 이동 @p serial 을 닫습니다. 이미 물렸으면 아무것도 하지 않습니다. */
         void endSessionTravel( uint32 serial );
         /** @brief 타이틀 씬이 활성이면 true 입니다 — 게임 진행이 아니다(세이브 막기 · 플레이 시간). */
@@ -168,6 +164,10 @@ namespace sw
         static void resetRunningProgress();
         /** @brief 끝난 씬 로드마다 `SceneLoadCompletedEvent` 를 내고 묶인 함수를 부릅니다(요청 순서). 받는 쪽이 새 로드를 요청해도 된다 — 끝난 것을 먼저 목록에서 뺀 뒤 알린다. */
         void publishFinishedSceneLoads();
+        /** @brief 게임이 처음 여는 씬입니다 — `-gv_firstScene` > 타이틀 씬 > 시작 맵(gamesettings). 모두 비었으면 빈 문자열입니다. */
+        string getFirstScene() const;
+        /** @brief 플레이어가 고른 이동이 하나라도 열려 있으면 true 입니다. */
+        bool hasSessionTravel() const { return _openSessionTravel != kGameplayTravel; }
 
     private:
         const GameSettings&        _settings;                       ///< 게임 인스턴스의 gamesettings(빌림 — 인스턴스가 이 범위보다 오래 든다)

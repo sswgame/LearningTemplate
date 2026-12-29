@@ -16,6 +16,7 @@
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Reflection/ScopedTestModule.h"
+#include "Unit/Engine/Data/Reflection/TypeRegistryTestAccess.h"
 
 namespace sw
 {
@@ -166,7 +167,7 @@ SW_TEST_CASE( FindInterfaceTest, ExportingTheSameInterfaceTwiceIsReported )
     base._moduleName         = hashed_string( "TestInterfaceTable" );
     base._size               = 16;
     SW_REQUIRE_TRUE( base._ownInterfaces.add( hashed_string( "swtest::IFirst" ), 8 ) );
-    registry.registerClass( base );
+    TypeRegistryTestAccess::registerClass( registry, base );
 
     TypeInfo merged            = base;
     merged._name               = hashed_string( "InterfaceMerged" );
@@ -175,7 +176,7 @@ SW_TEST_CASE( FindInterfaceTest, ExportingTheSameInterfaceTwiceIsReported )
     merged._size               = 24;
     merged._ownInterfaces      = {};
     SW_REQUIRE_TRUE( merged._ownInterfaces.add( hashed_string( "swtest::ISecond" ), 16 ) );
-    registry.registerClass( merged );
+    TypeRegistryTestAccess::registerClass( registry, merged );
     const TypeInfo* pMerged = registry.findType( hashed_string( "swtest::InterfaceMerged" ) );
     SW_REQUIRE_NOT_NULL( pMerged );
     const TypeInterfaceTable& table = pMerged->getInterfaces();
@@ -190,7 +191,7 @@ SW_TEST_CASE( FindInterfaceTest, ExportingTheSameInterfaceTwiceIsReported )
     twice._ownInterfaces      = {};
     SW_REQUIRE_TRUE( twice._ownInterfaces.add( hashed_string( "swtest::IFirst" ), 16 ) ); // 기반이 이미 내보낸다
     SW_EXPECT_LOG( "Reflection.InterfaceExportedTwice" );
-    registry.registerClass( twice );
+    TypeRegistryTestAccess::registerClass( registry, twice );
 }
 
 SW_TEST_FILE_END()

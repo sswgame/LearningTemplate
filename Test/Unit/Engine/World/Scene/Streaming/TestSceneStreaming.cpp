@@ -29,6 +29,7 @@
 #include "Unit/Engine/World/Object/Component/StateHashTestComponent.h"
 #include "Unit/Engine/World/Object/GameObject/GameObjectTestCount.h"
 #include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
+#include "Unit/Engine/World/Scene/SceneDocumentTestAccess.h"
 #include "Unit/Engine/World/Scene/SceneSettingsFixture.h"
 #include "Unit/Engine/World/Scene/SceneTestNode.h"
 #include "Unit/Foundation/Reflection/ValidationContextTestAccess.h"
@@ -343,7 +344,7 @@ SW_TEST_CASE( SceneStreamingTest, CookedReadRejectsBadBoundsAndFileIDs )
     SW_EXPECT_TRUE( saveAndLoad( Util::makeDocument( Util::kWholeBudgetMicroseconds ), "valid.scene.bin" ) ); // 손대지 않은 쿠킹본은 읽힌다
 
     vector<uint8> cellBytes;
-    SW_REQUIRE_TRUE( SceneDocument::writeStreamingCellContent( vector<SceneDocument::GameObjectNode>{ test::SceneTestNode::make( 0, "NoID", "0,0,0" ) }, cellBytes ) );
+    SW_REQUIRE_TRUE( SceneDocumentTestAccess::writeStreamingCellContent( vector<SceneDocument::GameObjectNode>{ test::SceneTestNode::make( 0, "NoID", "0,0,0" ) }, cellBytes ) );
     vector<SceneDocument::GameObjectNode> listCellNode;
     SW_EXPECT_FALSE( SceneDocument::readStreamingCellContent( cellBytes.data(), cellBytes.size(), listCellNode, "test" ) );
 

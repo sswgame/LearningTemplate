@@ -41,13 +41,16 @@ namespace sw
          */
         void onTick( TickContext& context ) override;
 
-        const hashed_string& getSocketName() const { return _socketName; }
-        void                 setSocketName( const hashed_string& socketName ) { _socketName = socketName; }
-        /** @brief 지금 포즈의 소켓 자리 · 회전으로 로컬 변환을 맞춥니다(배율은 그대로). 소켓을 찾지 못하면 false 이고 그대로입니다. */
-        bool snapToSocket();
+        void setSocketName( const hashed_string& socketName ) { _socketName = socketName; }
         /** @brief 부모 기준 높이입니다(m). 걸음새로 오르내리는 뼈를 따라가는지 시나리오가 본다. */
         FUNCTION( Watch = "SocketAnchor.Height", Tooltip = "Height of the socket anchor on target above its parent (m)" )
         float32 getHeight() const { return getLocalPosition()._y; }
+
+    private:
+        friend struct SocketAnchorComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 지금 포즈의 소켓 자리 · 회전으로 로컬 변환을 맞춥니다(배율은 그대로). 소켓을 찾지 못하면 false 이고 그대로입니다. */
+        bool snapToSocket();
 
     private:
         PROPERTY( Category = "Socket", DisplayName = "Socket", Tooltip = "Socket (of this object's socket set or skeleton) or bone name to follow" )

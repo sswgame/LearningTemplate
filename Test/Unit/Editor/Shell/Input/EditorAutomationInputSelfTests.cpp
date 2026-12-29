@@ -8,6 +8,8 @@
 #include "Editor/Shell/Input/EditorAutomationInput.h"
 #include "Editor/Shell/Widget/EditorWidgets.h"
 
+#include "Unit/Editor/Shell/Input/EditorAutomationInputTestAccess.h"
+
 #include <imgui.h>
 #include <imgui_internal.h>
 
@@ -68,13 +70,13 @@ namespace sw::editor
                     return test::TestStep::Continue; // 레이블이 생기도록 한 번 그린다
                 if ( bShown && stepIndex > 1 )
                 {
-                    EditorAutomationInput::moveMouseAway();
+                    sw::editor::EditorAutomationInputTestAccess::moveMouseAway();
                     return test::TestStep::Done;
                 }
                 if ( stepIndex >= kMaxTooltipWaitStep )
                 {
                     (void)context.expect( false, "hovering the button never opened its tooltip" );
-                    EditorAutomationInput::moveMouseAway();
+                    sw::editor::EditorAutomationInputTestAccess::moveMouseAway();
                     return test::TestStep::Done;
                 }
                 // 지연 동안 마우스를 버튼 위에 붙잡아 둔다(입구가 그 점에 누가 닿는지도 판정한다 — 가려졌으면 덮은 창의 툴팁을 기다리지 않는다).
@@ -88,7 +90,7 @@ namespace sw::editor
                     else
                         formatstring( what, "the probe button is covered by window '%#'", coverName );
                     (void)context.expect( false, what.c_str() );
-                    EditorAutomationInput::moveMouseAway();
+                    sw::editor::EditorAutomationInputTestAccess::moveMouseAway();
                     return test::TestStep::Done;
                 }
                 return test::TestStep::Continue;
@@ -160,7 +162,7 @@ namespace sw::editor
                 HitTestState& testState = context.getTestState<HitTestState>();
                 if ( testState._caseIndex >= SW_COUNT_OF( kArrCase ) )
                 {
-                    EditorAutomationInput::moveMouseAway();
+                    sw::editor::EditorAutomationInputTestAccess::moveMouseAway();
                     return test::TestStep::Done;
                 }
                 const HitCase&      hitCase = kArrCase[testState._caseIndex];
@@ -168,7 +170,7 @@ namespace sw::editor
                 const EditorTagHit hit = EditorAutomationInput::hoverMark( hitCase._pMark, float2{ 0.5f, 0.5f }, coverName );
                 if ( context.expect( hit != EditorTagHit::Missing, "the hit probe window left no mark" ) == false )
                 {
-                    EditorAutomationInput::moveMouseAway();
+                    sw::editor::EditorAutomationInputTestAccess::moveMouseAway();
                     return test::TestStep::Done;
                 }
                 if ( hit == EditorTagHit::Pending && ++testState._waitSteps < kMaxHitWaitStep )

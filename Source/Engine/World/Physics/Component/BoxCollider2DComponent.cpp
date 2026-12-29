@@ -62,16 +62,17 @@ namespace sw
                 outLength = axis.getLength();
                 return outLength > kMinAxisLength ? axis * ( 1.0f / outLength ) : fallback;
             }
+
+            /** @brief 축이 월드 축인 상자 [@p minB, @p maxB] 입니다. */
+            static BoxCollider2DShape makeAxisAligned( const float2& minB, const float2& maxB )
+            {
+                BoxCollider2DShape shape;
+                shape._center      = float2{ ( minB._x + maxB._x ) * 0.5f, ( minB._y + maxB._y ) * 0.5f };
+                shape._halfExtents = float2{ ( maxB._x - minB._x ) * 0.5f, ( maxB._y - minB._y ) * 0.5f };
+                return shape;
+            }
         };
     } // namespace
-
-    BoxCollider2DShape BoxCollider2DShape::makeAxisAligned( const float2& minB, const float2& maxB )
-    {
-        BoxCollider2DShape shape;
-        shape._center      = float2{ ( minB._x + maxB._x ) * 0.5f, ( minB._y + maxB._y ) * 0.5f };
-        shape._halfExtents = float2{ ( maxB._x - minB._x ) * 0.5f, ( maxB._y - minB._y ) * 0.5f };
-        return shape;
-    }
 
     float32 BoxCollider2DShape::getAngle() const
     {
@@ -228,23 +229,6 @@ namespace sw
         return getWorldShape().overlaps( pOther->getWorldShape() );
     }
 
-    bool BoxCollider2DComponent::isTouching( const BoxCollider2DComponent* pOther ) const
-    {
-        if ( pOther == nullptr )
-            return false;
-
-        // 바디(지난 프레임의 상자)가 아니라 지금 상자로 측정한다 — 등록 전후로 답이 갈리지 않는다. 레이어 행렬은 물리 씬의 것 그대로다.
-        // 2D 씬이 없으면 거를 행렬이 없다(기본 행렬 `CollisionLayers` 는 모두 부딪힌다). 프로필 이름을 못 풀면 바디도 없는 콜라이더라 닿지 않는다.
-        const ScenePhysicsSubsystem* pPhysics = findScenePhysics() != nullptr ? findScenePhysics() : pOther->findScenePhysics();
-        const IPhysicsScene2D*       pScene   = pPhysics != nullptr ? pPhysics->findScene2D() : nullptr;
-        const bool                   bOverlap = getWorldShape().overlaps( pOther->getWorldShape() );
-        if ( pScene == nullptr || bOverlap == false )
-            return bOverlap;
-        const optional<uint8> layerA = pPhysics->resolveLayer( _layer );
-        const optional<uint8> layerB = pPhysics->resolveLayer( pOther->_layer );
-        return layerA.has_value() && layerB.has_value() && pScene->getLayerCollision().shouldCollide( *layerA, *layerB );
-    }
-
     bool BoxCollider2DComponent::containsPoint( const float2& point ) const
     {
         return getWorldShape().containsPoint( point );
@@ -252,7 +236,7 @@ namespace sw
 
     bool BoxCollider2DComponent::overlapsBounds( const float2& minB, const float2& maxB ) const
     {
-        return getWorldShape().overlaps( BoxCollider2DShape::makeAxisAligned( minB, maxB ) );
+        return getWorldShape().overlaps( BoxCollider2DComponentInternal::makeAxisAligned( minB, maxB ) );
     }
 
     void BoxCollider2DComponent::createBody( ScenePhysicsSubsystem& physics, const BoxCollider2DShape& shape )

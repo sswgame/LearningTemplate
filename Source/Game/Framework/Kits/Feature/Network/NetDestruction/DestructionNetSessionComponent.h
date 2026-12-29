@@ -87,23 +87,22 @@ namespace sw
         /** @brief 등록한 오브젝트의 번호입니다(등록 순서). */
         void                               collectObjectIDs( vector<NetObjectID>& outListNetID ) const;
         const DestructionReplicationStats& getStats() const;
-        /** @brief 등록한 모든 오브젝트의 구조 해시(`DestructionState::computeStateHash`)를 번호 순으로 접은 값입니다. 해시 이력의 `destruction` 줄이 틱마다 남긴다. */
-        uint64 computeStateHash() const;
         /** @brief 해시 이력의 `destruction` 줄 제공자입니다 — 세션이 멈춰 있으면 남기지 않고, 아니면 호스트 틱에 `computeStateHash` 를 남깁니다. */
         [[nodiscard]] bool trySampleStateHash( uint64 hostTick, StateHashSample& outSample ) const override;
         /** @brief 번호의 오브젝트 이름입니다. 등록하지 않은 번호면 빈 문자열입니다. */
         string_view findObjectName( NetObjectID netID ) const;
 
-        /** @brief 해시 로그 한 줄의 JSON 본문을 만듭니다(`{"side":…,"id":…,"events":…,"hash":…,"name":…}`). 비교 스크립트가 읽습니다. */
-        static string formatHashLine( NetPeerRole side, const DestructionHashBody& record, string_view objectName );
-
     private:
+        friend struct DestructionNetSessionTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 사건 수가 바뀐 오브젝트를 기록하고 로그에 남깁니다. */
         void recordChangedHashes();
         /** @brief 번호표에서 번호가 있고 아직 등록하지 않은 파괴 오브젝트를 등록합니다. */
         void registerNumberedObjects();
         /** @brief 지워진 파괴 오브젝트의 항목을 뺍니다. 복제기(`_server` · `_client`)는 자기 `update` 에서 뺀다. */
         void removeDestroyedObjects();
+        /** @brief 등록한 모든 오브젝트의 구조 해시(`DestructionState::computeStateHash`)를 번호 순으로 접은 값입니다. 해시 이력의 `destruction` 줄이 틱마다 남긴다. */
+        uint64 computeStateHash() const;
 
     private:
         /** @brief 등록한 파괴 오브젝트 하나입니다. */

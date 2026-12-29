@@ -178,15 +178,12 @@ namespace sw
         float32 getRaidTimeLeft() const { return _raidClock.getRemaining(); }
         /** @brief 탈출까지 더 버텨야 하는 시간(s)입니다. 탈출구 밖이면 0 입니다. */
         float32 getExtractTimeLeft() const { return _extractHold.getRemaining(); }
-        bool    isInBase() const;
         /** @brief 플레이어의 시야(원뿔 또는 기척 반지름) 안에 봇 @p index 가 있고 사이에 벽이 없으면 true 입니다. 쓰러진 봇도 같은 판정입니다. */
         bool  isBotVisible( size_t index ) const;
         int32 countVisibleBots() const;
         int32 countLivingBots() const;
         /** @brief 장비 칸에 낀 방어구의 등급입니다. 낀 것이 없으면 0(맨몸)입니다. 가방에 든 방어구는 세지 않습니다. */
         int32 computeArmorTier() const;
-        /** @brief 총 칸에 낀 총입니다. 낀 것이 없으면 nullptr(`<Rules>` 의 총)입니다. */
-        const ExtractionRaidWeaponFragment* findWornWeapon() const;
         /** @brief 낀 총의 등급입니다. 낀 것이 없으면 0 입니다. */
         int32 computeWeaponTier() const;
         /** @brief 가방에서 낀 것보다 등급이 높은 방어구(없으면 총) 가운데 가장 높은 것의 칸입니다. 없으면 빈 값입니다. 장비 명령이 낄 것이고, 자동 플레이와 HUD 안내가 같은 판정을 봅니다. */
@@ -210,6 +207,8 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
+        friend struct ExtractionRaidRunTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         ExtractionRaidRun( const ExtractionRaidCatalog& catalog, ExtractionRaidStash&& stash );
 
         void updateBase( const ExtractionRaidCommand& command );
@@ -245,6 +244,9 @@ namespace sw
         float2 findWaypoint( const float2& goal ) const;
         /** @brief @p eye 에서 @p facing 으로 선 눈의 원뿔 · 기척 반지름 안에 @p target 이 있으면 true 입니다(공용 시야 판정을 수평면 자리로 부른다). 벽은 부르는 쪽이 본다. */
         static bool isInSight( const float2& eye, const float2& facing, const float2& target, float32 range, Radians halfAngle, float32 nearRadius );
+        bool        isInBase() const;
+        /** @brief 총 칸에 낀 총입니다. 낀 것이 없으면 nullptr(`<Rules>` 의 총)입니다. */
+        const ExtractionRaidWeaponFragment* findWornWeapon() const;
 
     private:
         const ExtractionRaidCatalog* _pCatalog;

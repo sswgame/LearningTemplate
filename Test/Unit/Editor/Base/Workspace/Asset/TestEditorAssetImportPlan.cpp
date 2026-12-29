@@ -6,6 +6,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw::editor
+{
+    /** @struct EditorAssetImportJobTestAccess @brief `EditorAssetImportJob` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorAssetImportJobTestAccess
+    {
+        static vector<vector<uint32>> planBatches( const vector<EditorAssetImportItem>& listItem ) { return EditorAssetImportJob::planBatches( listItem ); }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestEditorAssetImportPlan )
 
 using namespace sw;
@@ -33,11 +42,11 @@ SW_TEST_CASE( EditorAssetImportPlanTest, OneBatchPerImporter )
         EditorAssetImportItem{  "raw/b/y.glb", &Internal::importA},
         EditorAssetImportItem{"raw/a/x/z.glb", &Internal::importA},
     };
-    const vector<vector<uint32>> listBatch = EditorAssetImportJob::planBatches( listItem );
+    const vector<vector<uint32>> listBatch = EditorAssetImportJobTestAccess::planBatches( listItem );
     SW_REQUIRE_TRUE( listBatch.size() == 2 );
     SW_EXPECT_TRUE( ( listBatch[0] == vector<uint32>{ 0, 2, 3 } ) );
     SW_EXPECT_TRUE( ( listBatch[1] == vector<uint32>{ 1 } ) );
-    SW_EXPECT_TRUE( EditorAssetImportJob::planBatches( {} ).empty() );
+    SW_EXPECT_TRUE( EditorAssetImportJobTestAccess::planBatches( {} ).empty() );
 }
 
 /**
@@ -51,11 +60,11 @@ SW_TEST_CASE( EditorAssetImportPlanTest, ChangedInputJoinsNoBatch )
         EditorAssetImportItem{"engine/settings/lipsync.xml",            nullptr},
         EditorAssetImportItem{            "raw/voice/a.wav", &Internal::importA},
     };
-    const vector<vector<uint32>> listBatch = EditorAssetImportJob::planBatches( listItem );
+    const vector<vector<uint32>> listBatch = EditorAssetImportJobTestAccess::planBatches( listItem );
     SW_REQUIRE_TRUE( listBatch.size() == 1 );
     SW_EXPECT_TRUE( ( listBatch[0] == vector<uint32>{ 1 } ) );
-    SW_EXPECT_TRUE( EditorAssetImportJob::planBatches( {
-                                                           EditorAssetImportItem{ "engine/settings/lipsync.xml", nullptr }
+    SW_EXPECT_TRUE( EditorAssetImportJobTestAccess::planBatches( {
+                                                                     EditorAssetImportItem{ "engine/settings/lipsync.xml", nullptr }
     } )
                         .empty() );
 }

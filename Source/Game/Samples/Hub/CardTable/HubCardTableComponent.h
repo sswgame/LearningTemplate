@@ -99,8 +99,6 @@ namespace sw
 
         static constexpr uint32 getFirstRoomID( HubCardGameType type ) { return kFirstRoomID + static_cast<uint32>( type ) * kRoomsPerType; }
         static constexpr uint32 getLastRoomID( HubCardGameType type ) { return getFirstRoomID( type ) + kRoomsPerType - 1; }
-        /** @brief 방 번호가 속한 종류입니다. 번호는 `kFirstRoomID` ~ `kMaxRoomID` 안이어야 한다(`canCreateRoom` 이 그 밖의 방을 만들지 못하게 한다). */
-        static constexpr HubCardGameType getTypeOfRoom( uint32 roomID ) { return static_cast<HubCardGameType>( ( roomID - kFirstRoomID ) / kRoomsPerType ); }
 
         HubCardTurnPolicy();
 
@@ -126,6 +124,12 @@ namespace sw
          *          다른 길(@p bAlternate): 셰딩 카드 게임은 뽑기, 맞고는 스톱, 포커는 폴드. 내 차례가 아니어도 행동을 만든다 — 거절은 서버가 한다.
          */
         [[nodiscard]] static CardAction chooseAction( const HubCardSeatView& view, bool bAlternate );
+
+    private:
+        friend struct HubCardTurnPolicyTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 방 번호가 속한 종류입니다. 번호는 `kFirstRoomID` ~ `kMaxRoomID` 안이어야 한다(`canCreateRoom` 이 그 밖의 방을 만들지 못하게 한다). */
+        static constexpr HubCardGameType getTypeOfRoom( uint32 roomID ) { return static_cast<HubCardGameType>( ( roomID - kFirstRoomID ) / kRoomsPerType ); }
 
     private:
         SipHashKey _shuffleKey;
@@ -168,7 +172,6 @@ namespace sw
         /** @brief 이 판이 끝날 때까지 내 차례마다 기본 행동(`requestPlay( false )`)을 보냅니다(시나리오). 탁자를 떠나면 풀린다. 앉지 않았으면 false 입니다. */
         [[nodiscard]] bool requestAutoPlay();
 
-        bool isClient() const { return _role == NetSessionRole::Client; }
         /** @brief 앉은 자리입니다(0 · 1). 앉지 않았으면 -1 입니다. */
         FUNCTION( Watch = "Hub.CardsSeat", Tooltip = "Seat at the card table (-1 without one)" )
         int32 getSeat() const { return _role == NetSessionRole::Client ? _client.getSeat() : constant::invalid_index::kInt32; }
@@ -205,6 +208,7 @@ namespace sw
         void clearTable();
         /** @brief 받은 모습을 HUD 뷰모델에 넣습니다. 전용 서버 · 헤드리스에는 HUD 창구가 없어 보일 곳이 없다. */
         void updateHUD();
+        bool isClient() const { return _role == NetSessionRole::Client; }
 
     private:
         PROPERTY( NoSave )

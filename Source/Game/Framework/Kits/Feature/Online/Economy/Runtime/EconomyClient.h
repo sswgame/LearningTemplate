@@ -43,8 +43,6 @@ namespace sw
     public:
         EconomyClient();
 
-        /** @brief 잔액을 캐시에 넣습니다. 다른 키트 응답의 잔액도 게임이 이 함수로 넘깁니다. */
-        void applyBalances( const vector<LedgerBalance>& listBalance, EconomyBalanceUpdate update );
         /** @brief 캐시(원장 사본)로 @p inoutWallet 을 덮어씁니다. 캐시에 없는 통화는 0이 되고 빚은 음수 그대로 둡니다. 화면 이벤트는 차이만큼 발생합니다. */
         void applyLedgerBalances( Wallet& inoutWallet ) const;
         /**
@@ -62,10 +60,8 @@ namespace sw
 
         int64  getBalance( string_view assetID ) const;
         uint32 getRevision() const { return _revision; }
-        /** @brief 계정 공유 창고의 마지막 응답입니다(`call<EconomyGetStashMethod>` 뒤). */
-        const vector<LedgerBalance>& getStash() const { return _listStash; }
-        int64                        getStashAmount( string_view assetID ) const;
-        int32                        getStashSlotCount() const { return _stashSlotCount; }
+        int64  getStashAmount( string_view assetID ) const;
+        int32  getStashSlotCount() const { return _stashSlotCount; }
         /** @brief 이번 달(UTC) 결제 금액입니다. 지갑을 아직 받지 못했으면 비어 있습니다(월 한도는 모르면 막는다). */
         const optional<int64>& getMonthPaid() const { return _monthPaid; }
         /** @brief 마지막 지갑 응답의, 한도 있는 상품마다 이번 주기에 산 수입니다. 목록에 없는 상품은 0 입니다. */
@@ -104,6 +100,8 @@ namespace sw
         void onClientAccountChanged( OnlineServiceClient& client ) override;
 
     private:
+        friend struct EconomyClientTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 아직 보내지 않은 마모입니다. */
         struct PendingWear
         {
@@ -122,6 +120,8 @@ namespace sw
         void applyStash( const EconomyStashReply& reply );
         /** @brief @p balances 에서 자산 id 글이 @p assetID 인 줄의 수량입니다. 없으면 0 입니다. */
         static int64 getAmount( const vector<LedgerBalance>& listBalance, string_view assetID );
+        /** @brief 잔액을 캐시에 넣습니다. 다른 키트 응답의 잔액도 게임이 이 함수로 넘깁니다. */
+        void applyBalances( const vector<LedgerBalance>& listBalance, EconomyBalanceUpdate update );
 
     private:
         vector<LedgerBalance>       _listBalance;

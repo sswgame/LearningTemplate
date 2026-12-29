@@ -410,8 +410,6 @@ namespace sw
          *          엔진 define(`appendEngineDefines`)은 섞지 않는다 — 동작 키의 define 에 이미 들고, 글 키는 값이 글에 나온 셰이더만 갈라야 한다(정책 값 하나를 고쳐 모두 다시 컴파일하지 않는다).
          */
         static uint64 getToolchainDigest();
-        /** @brief 지문 계산의 본체입니다. 입력만으로 정해집니다(테스트가 상수만으로 같은 값이 나오는지 확인합니다). */
-        static uint64 makeToolchainDigest( uint64 compilerCodeDigest, uint32 vulkanTargetVersion, string_view compilerVersion );
 
         /**
          * @brief 셰이더 메시지 번호 @p id 의 글입니다. 컴파일이 셰이더 DDC 에 적어 둔 것을 읽는다(부를 때마다 디스크를 본다 — 부르는 쪽이 든다). 없으면 빈 값입니다.

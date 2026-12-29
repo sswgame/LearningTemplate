@@ -23,11 +23,6 @@ namespace sw
         constexpr uint32 kMaxLODGrade = 255u; ///< 등급 칸은 uint8 이다
     } // namespace
 
-    bool AnimationLODSettings::loadFromDetachedText( string_view xml, string_view sourceLabel )
-    {
-        return ReflectedXMLFile::loadAssetFromDetachedText( xml, sourceLabel, *this );
-    }
-
     bool AnimationLODSettings::loadFromAsset( const AssetID& assetID )
     {
         return ReflectedXMLFile::loadAsset( assetID, *this );

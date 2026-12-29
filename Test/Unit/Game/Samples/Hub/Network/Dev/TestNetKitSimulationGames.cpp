@@ -15,6 +15,7 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Dev/Game/Base/Network/NetSimulationHarnessTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestNetKitSimulationGames )
 
@@ -84,7 +85,7 @@ namespace
         [[nodiscard]] bool waitValue( int32 worldIndex, const utf8* pKey, float64 minValue )
         {
             ValueQuery query{ worldIndex, pKey, minValue };
-            return _harness.stepUntil( &NetKitSimulationTestUtil::hasReached, &query, kTickLimit ).has_value();
+            return NetSimulationHarnessTestAccess::stepUntil( _harness, &NetKitSimulationTestUtil::hasReached, &query, kTickLimit ).has_value();
         }
 
         [[nodiscard]] float64 readValue( int32 worldIndex, const utf8* pKey ) const { return NetKitSimulationTestUtil::readValue( _harness, worldIndex, pKey ); }

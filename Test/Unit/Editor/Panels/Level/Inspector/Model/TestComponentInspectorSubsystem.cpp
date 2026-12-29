@@ -12,6 +12,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw::editor
+{
+    /** @struct ComponentInspectorSubsystemTestAccess @brief `ComponentInspectorSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ComponentInspectorSubsystemTestAccess
+    {
+        static void registerDefaults( ComponentInspectorSubsystem& self ) { self.registerDefaults(); }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestComponentInspectorSubsystem )
 
 using namespace sw;
@@ -21,7 +30,7 @@ using namespace sw::editor;
 SW_TEST_CASE( InspectorComponentSubsystemTest, DrawnPropertiesComeFromDeclaration )
 {
     ComponentInspectorSubsystem subsystem;
-    subsystem.registerDefaults();
+    ComponentInspectorSubsystemTestAccess::registerDefaults( subsystem );
 
     const ComponentInspectorSet sceneSet = subsystem.getOrCreateInspectorsForType( *SceneComponent::StaticType() );
     SW_EXPECT_EQUAL( size_t{ 1 }, sceneSet._listInspector.size() );

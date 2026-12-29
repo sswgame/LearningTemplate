@@ -45,11 +45,6 @@ namespace sw
         return true;
     }
 
-    void RegenGauge::reset()
-    {
-        applySettings( RegenGaugeRules( _settings ) );
-    }
-
     void RegenGauge::applySettings( const RegenGaugeRules& settings )
     {
         _settings   = settings;
@@ -203,5 +198,4 @@ namespace sw
         if ( ( _value <= getMax() ) == false ) // 칸 사이 검사 — 최대는 설정 + 보너스다
             context.addError( "regen gauge value is above its max" );
     }
-
 } // namespace sw

@@ -47,13 +47,6 @@ namespace sw
 
         /** @brief @p pManager 의 씬 오브젝트를 번호표(`NetObjectTableSubsystem::captureGameObjects`)에 잡고 시작합니다. 연결 창구는 받기만 해서 쓰지 않는다(세션 컴포넌트의 `startReplicationSession` 이 서버 · 클라이언트에 같은 인자를 넘긴다). */
         void initialize( INetPeers* pHost, GameObjectManager* pManager, const SceneIterationKey& key );
-        /**
-         * @brief 복제 상태로 세션을 복원합니다(게임 스레드, 틱 밖). 받은 메시지와 롤백(되감은 뒤 소유 상태)이 함께 씁니다.
-         * @details 같은 id 가 재생 중이면 먼저 중단하고 복원한다(서버 상태가 기준). 에셋을 읽지 못하면 `AssetNotLoaded`, 역할 수가 에셋과 다르면 `InvalidSnapshot`,
-         *          번호의 오브젝트가 없으면 `ParticipantMissing` 이고 모두 오류를 남긴다. 그 밖은 `PairedAnimationSystem::restoreSession` 의 결과다.
-         *          참가자가 클립을 아직 읽는 중이면 오류 없이 `ParticipantNotReady` 다 — 메시지는 라우터가 보류했다가 다시 준다(`NetHeldMessageDesc`).
-         */
-        [[nodiscard]] PairedAnimationStartResult applyState( const PairedAnimationNetState& state );
 
         // 표의 메시지
         NetHandleResult receive( NetMessageKey<NetPairedAnimationSessionStateMessage>, const NetMessageContext& context, const PairedAnimationSessionStateBody& body );
@@ -63,6 +56,15 @@ namespace sw
         uint64 getHoldKey( NetMessageKey<NetPairedAnimationSessionEndMessage>, const PairedAnimationSessionEndBody& body ) const { return body._sessionID; }
 
         const PairedAnimationReplicationStats& getStats() const { return _stats; }
+
+    private:
+        /**
+         * @brief 복제 상태로 세션을 복원합니다(게임 스레드, 틱 밖). 받은 메시지와 롤백(되감은 뒤 소유 상태)이 함께 씁니다.
+         * @details 같은 id 가 재생 중이면 먼저 중단하고 복원한다(서버 상태가 기준). 에셋을 읽지 못하면 `AssetNotLoaded`, 역할 수가 에셋과 다르면 `InvalidSnapshot`,
+         *          번호의 오브젝트가 없으면 `ParticipantMissing` 이고 모두 오류를 남긴다. 그 밖은 `PairedAnimationSystem::restoreSession` 의 결과다.
+         *          참가자가 클립을 아직 읽는 중이면 오류 없이 `ParticipantNotReady` 다 — 메시지는 라우터가 보류했다가 다시 준다(`NetHeldMessageDesc`).
+         */
+        [[nodiscard]] PairedAnimationStartResult applyState( const PairedAnimationNetState& state );
 
     private:
         PairedAnimationReplicationStats _stats;

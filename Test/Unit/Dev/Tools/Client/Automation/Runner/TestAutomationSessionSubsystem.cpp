@@ -5,6 +5,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct AutomationSessionSubsystemTestAccess @brief `AutomationSessionSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AutomationSessionSubsystemTestAccess
+    {
+        static bool isPresentSkippable( bool bUnattended, bool bPresents, bool bFrameCaptureAttached ) { return AutomationSessionSubsystem::isPresentSkippable( bUnattended, bPresents, bFrameCaptureAttached ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestAutomationSessionSubsystem )
 
 using namespace sw;
@@ -15,10 +24,10 @@ using namespace sw;
  */
 SW_TEST_CASE( AutomationSessionTest, PresentIsSkippedOnlyWhenNothingWatches )
 {
-    SW_EXPECT_TRUE( AutomationSessionSubsystem::isPresentSkippable( true, false, false ) );
-    SW_EXPECT_FALSE( AutomationSessionSubsystem::isPresentSkippable( true, false, true ) );  // 캡처 도구
-    SW_EXPECT_FALSE( AutomationSessionSubsystem::isPresentSkippable( true, true, false ) );  // present="true"
-    SW_EXPECT_FALSE( AutomationSessionSubsystem::isPresentSkippable( false, false, false ) ); // 지켜보는 실행
+    SW_EXPECT_TRUE( AutomationSessionSubsystemTestAccess::isPresentSkippable( true, false, false ) );
+    SW_EXPECT_FALSE( AutomationSessionSubsystemTestAccess::isPresentSkippable( true, false, true ) );   // 캡처 도구
+    SW_EXPECT_FALSE( AutomationSessionSubsystemTestAccess::isPresentSkippable( true, true, false ) );   // present="true"
+    SW_EXPECT_FALSE( AutomationSessionSubsystemTestAccess::isPresentSkippable( false, false, false ) ); // 지켜보는 실행
 }
 
 SW_TEST_FILE_END()

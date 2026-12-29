@@ -14,6 +14,8 @@
 #include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionData.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystemTestAccess.h"
+#include "Unit/Engine/Rendering/Graphics/Shader/Compile/ShaderCookerTestAccess.h"
 #include "Unit/Engine/Rendering/Graphics/Shader/Reflection/SPIRVTestBuilder.h"
 
 SW_TEST_FILE_BEGIN( TestShaderCacheMemoryHits )
@@ -287,32 +289,32 @@ namespace
 SW_TEST_CASE( ShaderCacheTest, CookedPolicyAnswersRepeatsFromMemory )
 {
     ShaderCacheSubsystem cache;
-    SW_REQUIRE_TRUE( cache.initializeWithProvider( make_unique<CookedRuleFakeProvider>() ) );
+    SW_REQUIRE_TRUE( ShaderCacheSubsystemTestAccess::initializeWithProvider( cache, make_unique<CookedRuleFakeProvider>() ) );
 
     const ShaderCompileDesc first  = makeDesc( "PSMain" );
     const ShaderCompileDesc second = makeDesc( "PSOther" );
     const shared_ptr<const ShaderCompileResult> pFirst = cache.getOrCompile( first );
     SW_REQUIRE_TRUE( pFirst->_bSuccess );
-    SW_EXPECT_EQUAL( uint64( 0 ), cache.getMemoryHitCount().get() );
-    SW_EXPECT_EQUAL( uint64( 1 ), cache.getProviderLoadCount().get() );
+    SW_EXPECT_EQUAL( uint64( 0 ), ShaderCacheSubsystemTestAccess::getMemoryHitCount( cache ).get() );
+    SW_EXPECT_EQUAL( uint64( 1 ), ShaderCacheSubsystemTestAccess::getProviderLoadCount( cache ).get() );
 
     // 적중은 캐시가 든 한 벌을 그대로 준다 — 바이트코드를 베끼지 않는다(변이: 항목을 값으로 꺼내면 다른 포인터라 진다).
     for ( int32 repeat = 0; repeat < 3; ++repeat )
     {
         SW_EXPECT_TRUE( cache.getOrCompile( first ) == pFirst );
     }
-    SW_EXPECT_EQUAL( uint64( 3 ), cache.getMemoryHitCount().get() );
-    SW_EXPECT_EQUAL( uint64( 1 ), cache.getProviderLoadCount().get() );
+    SW_EXPECT_EQUAL( uint64( 3 ), ShaderCacheSubsystemTestAccess::getMemoryHitCount( cache ).get() );
+    SW_EXPECT_EQUAL( uint64( 1 ), ShaderCacheSubsystemTestAccess::getProviderLoadCount( cache ).get() );
 
     // 다른 요청(진입점)은 다른 항목이다 — 공급자를 한 번 더 부른다.
     SW_REQUIRE_TRUE( cache.getOrCompile( second )->_bSuccess );
-    SW_EXPECT_EQUAL( uint64( 3 ), cache.getMemoryHitCount().get() );
-    SW_EXPECT_EQUAL( uint64( 2 ), cache.getProviderLoadCount().get() );
+    SW_EXPECT_EQUAL( uint64( 3 ), ShaderCacheSubsystemTestAccess::getMemoryHitCount( cache ).get() );
+    SW_EXPECT_EQUAL( uint64( 2 ), ShaderCacheSubsystemTestAccess::getProviderLoadCount( cache ).get() );
 
     // 비우면 다시 공급자다.
     cache.clearCache();
     SW_REQUIRE_TRUE( cache.getOrCompile( first )->_bSuccess );
-    SW_EXPECT_EQUAL( uint64( 3 ), cache.getProviderLoadCount().get() );
+    SW_EXPECT_EQUAL( uint64( 3 ), ShaderCacheSubsystemTestAccess::getProviderLoadCount( cache ).get() );
 }
 
 /**
@@ -324,7 +326,7 @@ SW_TEST_CASE( ShaderCacheTest, BrokenEditKeepsLastGoodVersion )
     ShaderCacheSubsystem             cache;
     unique_ptr<EditableFakeProvider> pOwnedProvider = make_unique<EditableFakeProvider>();
     EditableFakeProvider* const      pProvider      = pOwnedProvider.get();
-    SW_REQUIRE_TRUE( cache.initializeWithProvider( std::move( pOwnedProvider ) ) );
+    SW_REQUIRE_TRUE( ShaderCacheSubsystemTestAccess::initializeWithProvider( cache, std::move( pOwnedProvider ) ) );
 
     const ShaderCompileDesc first  = makeDesc( "PSMain" );
     const ShaderCompileDesc second = makeDesc( "PSOther" );
@@ -374,7 +376,7 @@ SW_TEST_CASE( ShaderCacheTest, FailedFirstLoadStaysInReloadList )
     ShaderCacheSubsystem             cache;
     unique_ptr<EditableFakeProvider> pOwnedProvider = make_unique<EditableFakeProvider>();
     pOwnedProvider->_bBroken                        = SW_TRUE;
-    SW_REQUIRE_TRUE( cache.initializeWithProvider( std::move( pOwnedProvider ) ) );
+    SW_REQUIRE_TRUE( ShaderCacheSubsystemTestAccess::initializeWithProvider( cache, std::move( pOwnedProvider ) ) );
 
     const ShaderCompileDesc desc = makeDesc( "PSMain" );
     SW_EXPECT_FALSE( cache.getOrCompile( desc )->_bSuccess );
@@ -400,7 +402,7 @@ SW_TEST_CASE( ShaderCacheTest, FailedFirstLoadStaysInReloadList )
 SW_TEST_CASE( ShaderCacheTest, DefineOrderDoesNotSplitEntries )
 {
     ShaderCacheSubsystem cache;
-    SW_REQUIRE_TRUE( cache.initializeWithProvider( make_unique<CookedRuleFakeProvider>() ) );
+    SW_REQUIRE_TRUE( ShaderCacheSubsystemTestAccess::initializeWithProvider( cache, make_unique<CookedRuleFakeProvider>() ) );
 
     ShaderCompileDesc forward = makeDesc( "PSMain" );
     forward._listDefine.push_back( ShaderMacroDefine::parse( "MATERIAL_WET" ) );
@@ -414,12 +416,12 @@ SW_TEST_CASE( ShaderCacheTest, DefineOrderDoesNotSplitEntries )
     SW_EXPECT_EQUAL( string( "MATERIAL_WET=1" ), listCanonical[0] );
     SW_EXPECT_EQUAL( string( "SW_FORWARD=1" ), listCanonical[1] );
     SW_EXPECT_TRUE( listCanonical == ShaderCooker::makeCanonicalDefines( reversed._listDefine ) );
-    SW_EXPECT_EQUAL( ShaderCooker::computePermutationHash( forward._listDefine ), ShaderCooker::computePermutationHash( reversed._listDefine ) );
+    SW_EXPECT_EQUAL( ShaderCookerTestAccess::computePermutationHash( forward._listDefine ), ShaderCookerTestAccess::computePermutationHash( reversed._listDefine ) );
 
     SW_REQUIRE_TRUE( cache.getOrCompile( forward )->_bSuccess );
     SW_REQUIRE_TRUE( cache.getOrCompile( reversed )->_bSuccess );
-    SW_EXPECT_EQUAL( uint64( 1 ), cache.getProviderLoadCount().get() );
-    SW_EXPECT_EQUAL( uint64( 1 ), cache.getMemoryHitCount().get() );
+    SW_EXPECT_EQUAL( uint64( 1 ), ShaderCacheSubsystemTestAccess::getProviderLoadCount( cache ).get() );
+    SW_EXPECT_EQUAL( uint64( 1 ), ShaderCacheSubsystemTestAccess::getMemoryHitCount( cache ).get() );
 }
 
 /**
@@ -432,7 +434,7 @@ SW_TEST_CASE( ShaderCacheTest, LoadInFlightDoesNotOverwriteReplacedEntry )
     ReplacedWhileLoadingProvider* const      pProviderBorrow = pProvider.get();
     ShaderCacheSubsystem                     cache;
     pProviderBorrow->_pCache = &cache;
-    SW_REQUIRE_TRUE( cache.initializeWithProvider( std::move( pProvider ) ) );
+    SW_REQUIRE_TRUE( ShaderCacheSubsystemTestAccess::initializeWithProvider( cache, std::move( pProvider ) ) );
 
     const ShaderCompileDesc   desc   = makeDesc( "PSMain" );
     const shared_ptr<const ShaderCompileResult> pResult = cache.getOrCompile( desc );
@@ -455,7 +457,7 @@ SW_TEST_CASE( ShaderCacheTest, RetryDialogRecompilesFailedShader )
     ShaderCacheSubsystem             cache;
     unique_ptr<FixedOnRetryProvider> pOwnedProvider = make_unique<FixedOnRetryProvider>();
     FixedOnRetryProvider* const      pProvider      = pOwnedProvider.get();
-    SW_REQUIRE_TRUE( cache.initializeWithProvider( std::move( pOwnedProvider ) ) );
+    SW_REQUIRE_TRUE( ShaderCacheSubsystemTestAccess::initializeWithProvider( cache, std::move( pOwnedProvider ) ) );
     const ShaderCompileRetrySubscription registration = cache.subscribeCompileRetryDialog( &fakeRetryDialog );
     SW_REQUIRE_TRUE( registration.isActive() );
 
@@ -481,7 +483,7 @@ SW_TEST_CASE( ShaderCacheTest, RetryDialogSkipsScratchSources )
     ShaderCacheSubsystem             cache;
     unique_ptr<FixedOnRetryProvider> pOwnedProvider = make_unique<FixedOnRetryProvider>();
     FixedOnRetryProvider* const      pProvider      = pOwnedProvider.get();
-    SW_REQUIRE_TRUE( cache.initializeWithProvider( std::move( pOwnedProvider ) ) );
+    SW_REQUIRE_TRUE( ShaderCacheSubsystemTestAccess::initializeWithProvider( cache, std::move( pOwnedProvider ) ) );
     const ShaderCompileRetrySubscription registration = cache.subscribeCompileRetryDialog( &fakeRetryDialog );
     SW_REQUIRE_TRUE( registration.isActive() );
 
@@ -500,7 +502,7 @@ SW_TEST_CASE( ShaderCacheTest, ForbiddenThreadLoadsOnTheLoadThread )
     ShaderCacheSubsystem            cache;
     unique_ptr<RecordingBytecodeProvider> pOwnedProvider = make_unique<RecordingBytecodeProvider>();
     RecordingBytecodeProvider* const      pProvider      = pOwnedProvider.get();
-    SW_REQUIRE_TRUE( cache.initializeWithProvider( std::move( pOwnedProvider ) ) );
+    SW_REQUIRE_TRUE( ShaderCacheSubsystemTestAccess::initializeWithProvider( cache, std::move( pOwnedProvider ) ) );
     {
         const ScopedDisallowDiskIO forbidden;
         for ( int32 repeat = 0; repeat < 3; ++repeat )
@@ -523,7 +525,7 @@ SW_TEST_CASE( ShaderCacheTest, LiveProviderReflectsEachBytecodeOnce )
     ShaderCacheSubsystem            cache;
     unique_ptr<HashedSPIRVProvider> pOwnedProvider = make_unique<HashedSPIRVProvider>();
     HashedSPIRVProvider* const      pProvider      = pOwnedProvider.get();
-    SW_REQUIRE_TRUE( cache.initializeWithProvider( std::move( pOwnedProvider ) ) );
+    SW_REQUIRE_TRUE( ShaderCacheSubsystemTestAccess::initializeWithProvider( cache, std::move( pOwnedProvider ) ) );
     const RuntimeShaderBytecodeProvider live{ false, Duration::fromHours( 1 ) };
 
     // 공급자 몫(컴파일)은 인자로 받은 캐시가 맡는다 — 리플렉션과 기억 표만 실시간 공급자의 것이다.
@@ -592,7 +594,7 @@ SW_TEST_CASE( ShaderCacheTest, LiveProviderHashesEachInputOncePerSession )
 SW_TEST_CASE( ShaderCacheTest, RequestPolicyDoesNotSplitEntries )
 {
     ShaderCacheSubsystem cache;
-    SW_REQUIRE_TRUE( cache.initializeWithProvider( make_unique<PolicyKeyedProvider>() ) );
+    SW_REQUIRE_TRUE( ShaderCacheSubsystemTestAccess::initializeWithProvider( cache, make_unique<PolicyKeyedProvider>() ) );
 
     ShaderCompileDesc withPolicy = makeDesc( "PSMain" );
     withPolicy._enginePolicy     = ShaderEnginePolicy{};
@@ -600,8 +602,8 @@ SW_TEST_CASE( ShaderCacheTest, RequestPolicyDoesNotSplitEntries )
     SW_REQUIRE_TRUE( cache.getOrCompile( withPolicy )->_bSuccess );
     SW_REQUIRE_TRUE( cache.getOrCompile( withoutPolicy )->_bSuccess );
     SW_REQUIRE_TRUE( cache.getOrCompile( withPolicy )->_bSuccess );
-    SW_EXPECT_EQUAL( uint64( 1 ), cache.getProviderLoadCount().get() );
-    SW_EXPECT_EQUAL( uint64( 2 ), cache.getMemoryHitCount().get() );
+    SW_EXPECT_EQUAL( uint64( 1 ), ShaderCacheSubsystemTestAccess::getProviderLoadCount( cache ).get() );
+    SW_EXPECT_EQUAL( uint64( 2 ), ShaderCacheSubsystemTestAccess::getMemoryHitCount( cache ).get() );
 }
 
 /**
@@ -613,7 +615,7 @@ SW_TEST_CASE( ShaderCacheTest, MissIsAnErrorUnlessTheSourceWasEdited )
     ShaderCacheSubsystem             cache;
     unique_ptr<NothingBakedProvider> pOwnedProvider = make_unique<NothingBakedProvider>();
     NothingBakedProvider* const      pProvider      = pOwnedProvider.get();
-    SW_REQUIRE_TRUE( cache.initializeWithProvider( std::move( pOwnedProvider ) ) );
+    SW_REQUIRE_TRUE( ShaderCacheSubsystemTestAccess::initializeWithProvider( cache, std::move( pOwnedProvider ) ) );
 
     const ShaderCompileDesc desc = makeDesc( "PSMain" );
     {

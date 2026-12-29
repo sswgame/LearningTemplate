@@ -30,16 +30,8 @@ namespace sw
     {
         /** @brief 포커스를 받을 수 있으면 true 입니다. `supportsFocus` 이고, 자기와 조상이 모두 켜져 있고 보여야 합니다(Collapsed 나 Hidden 이 아님). */
         static bool canReceiveFocus( const Widget& widget );
-        /**
-         * @brief 공간 탐색 점수입니다. 낮을수록 가깝고, 그 방향에 있지 않으면 음수(후보 아님)입니다.
-         * @details 주축 거리(현재 사각형의 그 방향 변에서 후보의 맞은편 변까지이며, 겹치면 0) + 2 × 수직축 틈(두 구간이 겹치면 0)이다. 수직축에 벌점을 더 주는 것은
-         *          "같은 줄이나 같은 열을 먼저" 라는 사람의 기대에 맞추기 위해서다.
-         */
-        static float32 computeSpatialScore( const UIRect& from, const UIRect& candidate, UINavigationDirection direction );
         /** @brief @p from 에서 @p direction 으로 옮길 위젯을 반환합니다. 없으면 무효 번호이며 그 자리에 남습니다. */
         static WidgetID findNextWidget( const WidgetTree& tree, const WidgetID& from, UINavigationDirection direction );
-        /** @brief @p scope 아래(자기 포함)에서 문서 순서로 처음 받을 수 있는 위젯을 반환합니다. 없으면 무효 번호입니다. */
-        static WidgetID findFirstFocusable( const Widget& scope );
         /**
          * @brief 화면이 다시 활성이 될 때 포커스를 줄 위젯입니다. 기억한 위젯 @p stored 가 받을 수 있으면 그것이고, 꺼졌거나(비활성 · 숨김) 지워졌으면 대체를 고릅니다.
          * @details 대체 순서(언리얼 CommonUI 의 desired focus 대체 자리): (1) 기억한 위젯이 트리에 남아 있으면 같은 컨테이너(부모)의 가장 가까운 켜진 이웃 — 뒤 형제 먼저, 그다음 앞 형제,
@@ -48,5 +40,11 @@ namespace sw
          *          덮인 동안 위젯을 끄는 화면(구매 중인 상점 줄, 확인 대기 중인 옵션 행)이 따로 피할 일이 없게 대체를 이 한 곳에 둔다.
          */
         static WidgetID findRestoreFocus( const WidgetTree& tree, WidgetID stored, const WidgetID& preferred );
+
+    private:
+        friend struct UINavigationSolverTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief @p scope 아래(자기 포함)에서 문서 순서로 처음 받을 수 있는 위젯을 반환합니다. 없으면 무효 번호입니다. */
+        static WidgetID findFirstFocusable( const Widget& scope );
     };
 } // namespace sw

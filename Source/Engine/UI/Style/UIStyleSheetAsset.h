@@ -48,8 +48,6 @@ namespace sw
         vector<UIStyleSelectorPart> _listPart{}; ///< 왼쪽(먼 조상)에서 오른쪽(대상) 순서입니다.
         uint32                      _specificity{ 0 };
 
-        /** @brief 선택자 문자열을 읽습니다. 모르는 문법이나 상태 이름이면 그 이유입니다. */
-        [[nodiscard]] static expected<void> parse( string_view text, UIStyleSelector& outSelector );
         /** @brief 위젯 @p widget 의 지금 상태가 @p part 에 맞는지 반환합니다. @p bNavigationMode 면 포커스 위젯이 `:focus-visible` 입니다. */
         static bool matchesPart( const UIStyleSelectorPart& part, const Widget& widget, bool bNavigationMode );
         /** @brief 위젯 @p widget 에 맞는지 반환합니다. 맨 오른쪽 조각은 위젯에, 나머지는 가까운 조상부터 차례로 찾아 맞춥니다. */

@@ -9,7 +9,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
-#include "Core/String/Name/hashed_string.h"
 
 namespace sw
 {
@@ -22,8 +21,6 @@ namespace sw
     {
         /** @brief 쿠킹한 씬 경로(`*.scene.bin`) 옆의 합친 메시 경로입니다. 쿠킹한 씬 경로가 아니면 빈 글입니다. */
         static string makeMeshPath( string_view cookedScenePath );
-        /** @brief 대리 @p proxyFileID 의 컴포넌트 @p localID 가 그리는 구간 이름입니다(파일 안에서 하나뿐이다). */
-        static hashed_string makeSectionName( uint64 proxyFileID, uint64 localID );
 
         /**
          * @brief 나눈 문서의 합친 대리에서 부품 칸을 지우고 @p meshID 의 구간을 그리게 바꿉니다. 자리 · 머티리얼은 그대로입니다.

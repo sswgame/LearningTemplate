@@ -1,8 +1,7 @@
 #include "pch.h"
 
-#include "Engine/Platform/Input/InputSubsystem.h"
-
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Platform/Input/InputSubsystemTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestInputBackgroundGamepad )
 
@@ -11,10 +10,10 @@ SW_TEST_FILE_BEGIN( TestInputBackgroundGamepad )
  */
 SW_TEST_CASE( InputManagerTest, BackgroundPadFollowsPolicy )
 {
-    SW_EXPECT_TRUE( sw::InputSubsystem::canPollGamepad( true, false ) );
-    SW_EXPECT_TRUE( sw::InputSubsystem::canPollGamepad( true, true ) );
-    SW_EXPECT_FALSE( sw::InputSubsystem::canPollGamepad( false, false ) );
-    SW_EXPECT_TRUE( sw::InputSubsystem::canPollGamepad( false, true ) );
+    SW_EXPECT_TRUE( sw::InputSubsystemTestAccess::canPollGamepad( true, false ) );
+    SW_EXPECT_TRUE( sw::InputSubsystemTestAccess::canPollGamepad( true, true ) );
+    SW_EXPECT_FALSE( sw::InputSubsystemTestAccess::canPollGamepad( false, false ) );
+    SW_EXPECT_TRUE( sw::InputSubsystemTestAccess::canPollGamepad( false, true ) );
 }
 
 SW_TEST_FILE_END()

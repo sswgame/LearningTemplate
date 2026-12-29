@@ -73,33 +73,12 @@ namespace sw
 
         /** @brief 범위 이름입니다(로그용). */
         const hashed_string& getName() const { return _name; }
-        /** @brief 입력 레이어를 거는 입력 맵입니다(없으면 nullptr). */
-        InputMap* findInputMap() const { return _pInputMap; }
 
         /**
          * @brief 등록된 기능(`GameFeatureSubsystem`)을 @p listFeature 의 순서로 켭니다.
          * @return 겹친 이름 · 등록되지 않은 이름 · 켜기 함수가 진 기능이 있으면 알리고 false 입니다 — 그때까지 건 것은 범위에 남아 끌 때 거둔다(부르는 쪽이 범위를 버린다).
          */
         [[nodiscard]] bool activateFeatures( const vector<hashed_string>& listFeature );
-
-        /**
-         * @brief @p pService 를 게임 범위에 타입 @p T 로 겁니다(`GameInstanceSubsystem::findSubsystem<T>()` 가 찾는다). 끌 때 풉니다. @p pService 는 끌 때까지 살아야 한다.
-         * @return 같은 타입(const 든 아니든)이 게임 범위나 그 위(엔진)에 이미 있으면 알리고 false 입니다 — 기능 둘이 같은 서비스를 걸어 뒤의 것이 앞의 것을 소리 없이 가리지 않게.
-         */
-        template <class T>
-        [[nodiscard]] bool registerService( T* pService )
-        {
-            using TPlain            = std::remove_const_t<T>;
-            const bool bCanRegister = pService != nullptr && ISubsystemLocator::findSubsystemFrom<const TPlain>( &_gameScope ) == nullptr;
-            if ( bCanRegister == false || _gameScope.registerBorrowed( pService ) == false )
-            {
-                reportServiceConflict( Hash::computeTypeKey<T>() );
-                return false;
-            }
-            addCleanup( SW_DELEGATE_LAMBDA( Delegate<void()>, [this]()
-            { _gameScope.unregisterBorrowed<T>(); } ) );
-            return true;
-        }
 
         /**
          * @brief 카탈로그 @p TCatalog(종류 `TCatalog::kDataType`)를 공유 캐시에서 받아 게임 범위에 const 로 겁니다(`GameInstanceSubsystem::findSubsystem<const TCatalog>()`). 끌 때 풀고 놓습니다.
@@ -208,6 +187,8 @@ namespace sw
         }
 
     private:
+        friend struct ScopedGameFeatureTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief `addComponent` 의 몸통입니다. */
         [[nodiscard]] bool addComponentRule( const hashed_string& receiver, const hashed_string& componentType, void ( *pConfigure )( Component& ) );
         /** @brief `registerCatalog` 의 경로입니다 — 경로를 못 만들면 알리고 false 입니다. */
@@ -231,6 +212,25 @@ namespace sw
         /** @brief 켜기가 바꾸고(`_before` ≠ `_activated`) 끈 뒤(@p after)에도 남은 것을 알리고 그 수를 돌려줍니다. */
         uint32 reportLeaks( const StateSnapshot& after ) const;
 
+        /**
+         * @brief @p pService 를 게임 범위에 타입 @p T 로 겁니다(`GameInstanceSubsystem::findSubsystem<T>()` 가 찾는다). 끌 때 풉니다. @p pService 는 끌 때까지 살아야 한다.
+         * @return 같은 타입(const 든 아니든)이 게임 범위나 그 위(엔진)에 이미 있으면 알리고 false 입니다 — 기능 둘이 같은 서비스를 걸어 뒤의 것이 앞의 것을 소리 없이 가리지 않게.
+         */
+        template <class T>
+        [[nodiscard]] bool registerService( T* pService )
+        {
+            using TPlain            = std::remove_const_t<T>;
+            const bool bCanRegister = pService != nullptr && ISubsystemLocator::findSubsystemFrom<const TPlain>( &_gameScope ) == nullptr;
+            if ( bCanRegister == false || _gameScope.registerBorrowed( pService ) == false )
+            {
+                reportServiceConflict( Hash::computeTypeKey<T>() );
+                return false;
+            }
+            addCleanup( SW_DELEGATE_LAMBDA( Delegate<void()>, [this]()
+            { _gameScope.unregisterBorrowed<T>(); } ) );
+            return true;
+        }
+
     private:
         SubsystemCollection&           _gameScope;        ///< 서비스를 거는 게임 범위
         GlobalVariableManager&         _variables;        ///< 전역 변수 덮어쓰기의 매니저
@@ -246,5 +246,4 @@ namespace sw
         uint8                          _bActivated   : 1; ///< `_activated` 를 찍었으면 1
         uint8                          _bDeactivated : 1; ///< 끄고 검사했으면 1
     };
-
 } // namespace sw

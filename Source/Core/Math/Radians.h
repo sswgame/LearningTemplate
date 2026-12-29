@@ -99,11 +99,6 @@ namespace sw
         float32 _yawRadians{ 0.0f };
         float32 _rollRadians{ 0.0f };
 
-        /** @brief 라디안 셋(피치, 요, 롤)을 담습니다. */
-        [[nodiscard]] static EulerAngles fromRadians( const float3& radians ) noexcept
-        {
-            return EulerAngles{ radians._x, radians._y, radians._z };
-        }
         /** @brief 도 셋(피치, 요, 롤)을 라디안으로 바꿔 담습니다. */
         [[nodiscard]] static EulerAngles fromDegrees( const float3& degrees ) noexcept
         {

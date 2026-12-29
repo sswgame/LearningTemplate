@@ -13,6 +13,22 @@
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
+namespace sw
+{
+    /** @struct FightingMatchTestAccess @brief `FightingMatch` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FightingMatchTestAccess
+    {
+        static bool       isNearWall( const FightingMatch& self, int32 player ) { return self.isNearWall( player ); }
+        static InputFrame decodeInput( uint8 byte ) { return FightingMatch::decodeInput( byte ); }
+    };
+
+    /** @struct FighterCatalogTestAccess @brief `FighterCatalog` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FighterCatalogTestAccess
+    {
+        static expected<int32> addFighter( FighterCatalog& self, const FighterDef& fighter ) { return self.addFighter( fighter ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestFightingMatch )
 
 // 3D 격투 키트의 규칙: 프레임 판정 · 가드 높이 · 상쇄 · 잡기와 풀기 · 라운드 · 레이지 · 히트 · 자세 · 횡이동 · 저글 · 벽꽝 · 선입력 · 롤백과 세이브 상태 · 캐릭터 카탈로그.
@@ -660,11 +676,11 @@ SW_TEST_CASE_F( FightingRulesTest, WallSplatOnlyNearTheWall )
     _settings._downFrames      = 3;
     _settings._wakeupFrames    = 3;
     SW_REQUIRE_TRUE( open( "ender", "basic" ) );
-    SW_EXPECT_FALSE( _match.isNearWall( 1 ) );
+    SW_EXPECT_FALSE( FightingMatchTestAccess::isNearWall( _match, 1 ) );
     _match.setFighterPosition( 1, 100.0f, 0.0f ); // 벽 안으로 잘린다
     SW_EXPECT_NEAR( _settings._stageHalfSize - def( "basic" )._pushRadius, fighter( 1 )._x, kFightingTolerance );
     _match.setFighterPosition( 0, 3.5f, 0.0f );
-    SW_EXPECT_TRUE( _match.isNearWall( 1 ) );
+    SW_EXPECT_TRUE( FightingMatchTestAccess::isNearWall( _match, 1 ) );
     press( 0, kFightingButton3 );
     run( 2 );
     SW_EXPECT_TRUE( isState( 1, FighterState::WallSplat ) );
@@ -746,12 +762,12 @@ SW_TEST_CASE_F( FightingRulesTest, InputByteRoundTripsAndMissingPlayerIsNeutral 
     InputFrame frame;
     frame._buttons           = 0x1F; // 다섯째 버튼은 1 바이트에 담지 않는다
     frame._direction         = 9;
-    const InputFrame decoded = FightingMatch::decodeInput( FightingMatch::encodeInput( frame ) );
+    const InputFrame decoded = FightingMatchTestAccess::decodeInput( FightingMatch::encodeInput( frame ) );
     SW_EXPECT_EQUAL( 0x0F, static_cast<int32>( decoded._buttons ) );
     SW_EXPECT_EQUAL( 9, static_cast<int32>( decoded._direction ) );
     frame._direction = 0;
-    SW_EXPECT_EQUAL( 5, static_cast<int32>( FightingMatch::decodeInput( FightingMatch::encodeInput( frame ) )._direction ) );
-    SW_EXPECT_EQUAL( 5, static_cast<int32>( FightingMatch::decodeInput( 0xF0 )._direction ) ); // 깨진 바이트
+    SW_EXPECT_EQUAL( 5, static_cast<int32>( FightingMatchTestAccess::decodeInput( FightingMatch::encodeInput( frame ) )._direction ) );
+    SW_EXPECT_EQUAL( 5, static_cast<int32>( FightingMatchTestAccess::decodeInput( 0xF0 )._direction ) ); // 깨진 바이트
 
     FightingMatch empty;
     empty.advanceFrame( vector<uint8>{} );
@@ -1110,8 +1126,8 @@ SW_TEST_CASE( FightingTest, CatalogRefusesDuplicateFighterIDs )
 
     FighterDef fighter;
     fighter._id = hashed_string( "a" );
-    SW_EXPECT_TRUE( catalog.addFighter( fighter ).has_value() );
-    const expected<int32> again = catalog.addFighter( fighter );
+    SW_EXPECT_TRUE( FighterCatalogTestAccess::addFighter( catalog, fighter ).has_value() );
+    const expected<int32> again = FighterCatalogTestAccess::addFighter( catalog, fighter );
     SW_REQUIRE_FALSE( again.has_value() );
     SW_EXPECT_TRUE( again.error().type() == ErrorType::AlreadyExists );
 }

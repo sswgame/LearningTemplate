@@ -3,6 +3,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Time/TimePoint.h"
+#include "Core/Time/TimePointFwd.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -13,6 +14,17 @@
 
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Game/Framework/Runtime/Base/SQL/FakeSQLDriver.h"
+
+namespace sw
+{
+    /** @struct SQLMigrationRunnerTestAccess @brief `SQLMigrationRunner` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SQLMigrationRunnerTestAccess
+    {
+        static expected<void> apply( ISQLConnection& connection, const vector<SQLMigration>& listMigration, UnixMilliseconds now ) { return SQLMigrationRunner::apply( connection, listMigration, now ); }
+        static string         substituteTokens( string_view sql, const SQLDialect& dialect ) { return SQLMigrationRunner::substituteTokens( sql, dialect ); }
+        static string         computeChecksum( string_view sql ) { return SQLMigrationRunner::computeChecksum( sql ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestSQLMigrationRunner )
 
@@ -74,7 +86,7 @@ namespace
             return listMigration;
         }
 
-        static vector<SQLValue> makeHistoryRow( int32 version, string_view sql ) { return vector<SQLValue>{ SQLValue::makeInt64( version ), SQLValue::makeText( SQLMigrationRunner::computeChecksum( sql ) ) }; }
+        static vector<SQLValue> makeHistoryRow( int32 version, string_view sql ) { return vector<SQLValue>{ SQLValue::makeInt64( version ), SQLValue::makeText( SQLMigrationRunnerTestAccess::computeChecksum( sql ) ) }; }
 
         /** @brief @p driver 의 연결로 두 마이그레이션을 적용합니다. */
         static expected<void> applyTwo( test::FakeSQLDriver& driver )
@@ -82,7 +94,7 @@ namespace
             expected<unique_ptr<ISQLConnection>> connection = driver.openConnection( "", "" );
             if ( connection.has_value() == false )
                 return sw::unexpected( connection.error() );
-            return SQLMigrationRunner::apply( **connection, makeTwoMigrations(), UnixMilliseconds{ 1234 } );
+            return SQLMigrationRunnerTestAccess::apply( **connection, makeTwoMigrations(), UnixMilliseconds{ 1234 } );
         }
 
         static unique_ptr<ISQLConnection> openSQLite()
@@ -96,14 +108,14 @@ namespace
 SW_TEST_CASE( SQLMigrationRunnerTest, TokensBecomeTheDialectsTypes )
 {
     const SQLDialect& dialect = test::FakeSQLDriver::getDialect();
-    SW_EXPECT_EQUAL( string( "a BLOBTYPE KEYTEXT AUTOID BLOBTYPE {{other}}" ), SQLMigrationRunner::substituteTokens( "a {{blob}} {{keytext}} {{autoid}} {{blob}} {{other}}", dialect ) );
+    SW_EXPECT_EQUAL( string( "a BLOBTYPE KEYTEXT AUTOID BLOBTYPE {{other}}" ), SQLMigrationRunnerTestAccess::substituteTokens( "a {{blob}} {{keytext}} {{autoid}} {{blob}} {{other}}", dialect ) );
 }
 
 SW_TEST_CASE( SQLMigrationRunnerTest, ChecksumSeesEveryByte )
 {
-    SW_EXPECT_EQUAL( SQLMigrationRunner::computeChecksum( "CREATE" ), SQLMigrationRunner::computeChecksum( "CREATE" ) );
-    SW_EXPECT_TRUE( SQLMigrationRunner::computeChecksum( "CREATE" ) != SQLMigrationRunner::computeChecksum( "create" ) ); // 대소문자를 가린다
-    SW_EXPECT_TRUE( SQLMigrationRunner::computeChecksum( "CREATE" ) != SQLMigrationRunner::computeChecksum( "CREATE " ) );
+    SW_EXPECT_EQUAL( SQLMigrationRunnerTestAccess::computeChecksum( "CREATE" ), SQLMigrationRunnerTestAccess::computeChecksum( "CREATE" ) );
+    SW_EXPECT_TRUE( SQLMigrationRunnerTestAccess::computeChecksum( "CREATE" ) != SQLMigrationRunnerTestAccess::computeChecksum( "create" ) ); // 대소문자를 가린다
+    SW_EXPECT_TRUE( SQLMigrationRunnerTestAccess::computeChecksum( "CREATE" ) != SQLMigrationRunnerTestAccess::computeChecksum( "CREATE " ) );
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -146,7 +158,7 @@ SW_TEST_CASE( SQLMigrationRunnerTest, HistoryRecordsTheOriginalChecksumAsParamet
     SW_REQUIRE_EQUAL( size_t( 4 ), listParam.size() );
     SW_EXPECT_EQUAL( int64( 1 ), listParam[0]._integer );
     SW_EXPECT_TRUE( listParam[1].getText() == "first" );
-    SW_EXPECT_TRUE( listParam[2].getText() == SQLMigrationRunner::computeChecksum( "CREATE FIRST {{blob}}" ) );
+    SW_EXPECT_TRUE( listParam[2].getText() == SQLMigrationRunnerTestAccess::computeChecksum( "CREATE FIRST {{blob}}" ) );
     SW_EXPECT_EQUAL( int64( 1234 ), listParam[3]._integer );
 }
 
@@ -230,7 +242,7 @@ SW_TEST_CASE( SQLMigrationRunnerTest, BreakingMigrationIsRecorded )
     SW_REQUIRE_TRUE( connection.has_value() );
     vector<SQLMigration> listMigration = SQLMigrationRunnerTestUtil::makeTwoMigrations();
     listMigration[1]._bBreaking        = SW_TRUE;
-    SW_REQUIRE_TRUE( SQLMigrationRunner::apply( **connection, listMigration, UnixMilliseconds{ 1 } ) );
+    SW_REQUIRE_TRUE( SQLMigrationRunnerTestAccess::apply( **connection, listMigration, UnixMilliseconds{ 1 } ) );
     SW_REQUIRE_EQUAL( 1, driver.countSQL( "INSERT INTO sw_schema_breaking" ) );
     for ( const test::FakeSQLDriver::Statement& statement : driver.getStatements() )
     {
@@ -252,8 +264,8 @@ SW_TEST_CASE( SQLMigrationRunnerTest, SQLiteRecordsBreakingAndRestarts )
     first._name                = "first";
     first._sql                 = "CREATE TABLE made_by_first ( x INTEGER );";
     first._bBreaking           = SW_TRUE;
-    SW_REQUIRE_TRUE( SQLMigrationRunner::apply( *connection, listMigration, UnixMilliseconds{ 1 } ) );
-    SW_REQUIRE_TRUE( SQLMigrationRunner::apply( *connection, listMigration, UnixMilliseconds{ 2 } ) );
+    SW_REQUIRE_TRUE( SQLMigrationRunnerTestAccess::apply( *connection, listMigration, UnixMilliseconds{ 1 } ) );
+    SW_REQUIRE_TRUE( SQLMigrationRunnerTestAccess::apply( *connection, listMigration, UnixMilliseconds{ 2 } ) );
     SQLRowSet rowSet;
     SW_REQUIRE_TRUE( connection->execute( "SELECT version FROM sw_schema_breaking", nullptr, 0, &rowSet ) == SQLResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 1 ), rowSet._listRow.size() );
@@ -323,7 +335,7 @@ SW_TEST_CASE( SQLMigrationRunnerTest, FailedRunLeavesTheSQLiteDatabaseUntouched 
     bad._sql                  = "THIS IS NOT SQL;";
 
     string error;
-    error = test::TestRunner::describeError( SQLMigrationRunner::apply( *connection, listMigration, UnixMilliseconds{ 1 } ) );
+    error = test::TestRunner::describeError( SQLMigrationRunnerTestAccess::apply( *connection, listMigration, UnixMilliseconds{ 1 } ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.empty() == false );
     SQLRowSet rowSet;
@@ -334,18 +346,18 @@ SW_TEST_CASE( SQLMigrationRunnerTest, FailedRunLeavesTheSQLiteDatabaseUntouched 
 
     listMigration.pop_back();
     {
-        const expected<void> result = SQLMigrationRunner::apply( *connection, listMigration, UnixMilliseconds{ 1 } );
+        const expected<void> result = SQLMigrationRunnerTestAccess::apply( *connection, listMigration, UnixMilliseconds{ 1 } );
         SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() ); // 트랜잭션을 남기지 않았으니 다시 된다
     }
     {
-        const expected<void> result = SQLMigrationRunner::apply( *connection, listMigration, UnixMilliseconds{ 2 } );
+        const expected<void> result = SQLMigrationRunnerTestAccess::apply( *connection, listMigration, UnixMilliseconds{ 2 } );
         SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() ); // 두 번째는 할 일이 없다
     }
     SW_REQUIRE_TRUE( connection->execute( "SELECT count( * ) FROM sw_schema_migration", nullptr, 0, &rowSet ) == SQLResult::Ok );
     SW_EXPECT_EQUAL( int64( 1 ), rowSet._listRow[0][0]._integer );
 
     listMigration[0]._sql += " -- edited";
-    SW_EXPECT_FALSE( SQLMigrationRunner::apply( *connection, listMigration, UnixMilliseconds{ 3 } ) );
+    SW_EXPECT_FALSE( SQLMigrationRunnerTestAccess::apply( *connection, listMigration, UnixMilliseconds{ 3 } ) );
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

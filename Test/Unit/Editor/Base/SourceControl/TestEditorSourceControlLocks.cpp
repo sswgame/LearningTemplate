@@ -9,6 +9,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw::editor
+{
+    /** @struct EditorSourceControlSubsystemTestAccess @brief `EditorSourceControlSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorSourceControlSubsystemTestAccess
+    {
+        static void setLocks( EditorSourceControlSubsystem& self, vector<SourceControlLock>&& listLock ) { self.assignLocks( std::move( listLock ) ); }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestEditorSourceControlLocks )
 
 using namespace sw;
@@ -21,8 +30,8 @@ SW_TEST_CASE( EditorSourceControlLocksTest, FindsTheLockOfARepositoryFile )
 {
     const AbsolutePath           root = test::TestRunner::makeScratchPath( "repo" );
     EditorSourceControlSubsystem sourceControl{ root.str() };
-    sourceControl.setLocks( {
-        SourceControlLock{ "Content/hero.prefab.xml", "alice", "7" }
+    EditorSourceControlSubsystemTestAccess::setLocks( sourceControl, {
+                                                                         SourceControlLock{ "Content/hero.prefab.xml", "alice", "7" }
     } );
 
     const AbsolutePath       lockedPath = root.join( "Content/hero.prefab.xml" );
@@ -49,8 +58,8 @@ SW_TEST_CASE( EditorSourceControlLocksTest, ChangingTheProviderDropsTheLocks )
 {
     const AbsolutePath           root = test::TestRunner::makeScratchPath( "repo" );
     EditorSourceControlSubsystem sourceControl{ root.str() };
-    sourceControl.setLocks( {
-        SourceControlLock{ "Content/hero.prefab.xml", "alice", "7" }
+    EditorSourceControlSubsystemTestAccess::setLocks( sourceControl, {
+                                                                         SourceControlLock{ "Content/hero.prefab.xml", "alice", "7" }
     } );
     sourceControl.setProvider( nullptr ); // 없음 공급자로 돌아간다
     SW_EXPECT_NULL( sourceControl.findLock( root.join( "Content/hero.prefab.xml" ) ) );

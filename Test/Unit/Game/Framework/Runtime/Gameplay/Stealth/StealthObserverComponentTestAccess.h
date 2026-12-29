@@ -1,0 +1,19 @@
+/**
+ * @file StealthObserverComponentTestAccess.h
+ * @brief 테스트가 `StealthObserverComponent` 의 비공개 함수와 값을 보는 곳입니다. 테스트(`Test/`)만 include 한다.
+ */
+#pragma once
+#include "Game/Framework/Runtime/Gameplay/Stealth/StealthObserverComponent.h"
+
+#if defined( SW_SHIPPING )
+    #error "StealthObserverComponentTestAccess.h is test-only"
+#endif
+
+namespace sw
+{
+    /** @struct StealthObserverComponentTestAccess @brief `StealthObserverComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct StealthObserverComponentTestAccess
+    {
+        static void disable( StealthObserverComponent& self ) { self.disable(); }
+    };
+} // namespace sw

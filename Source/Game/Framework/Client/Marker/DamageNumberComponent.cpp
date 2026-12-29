@@ -124,13 +124,6 @@ namespace sw
         } );
     }
 
-    void DamageNumberComponent::setColor( const SRGBColor& color )
-    {
-        _color = color;
-        if ( hasBegunPlay() )
-            scheduleRefresh();
-    }
-
     float32 DamageNumberComponent::computeAlpha() const
     {
         return LifeSpanUtil::computeFade( _currentLife, _lifeTime );

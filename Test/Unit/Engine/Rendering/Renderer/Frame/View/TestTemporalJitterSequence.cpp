@@ -8,6 +8,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct TemporalJitterSequenceTestAccess @brief `TemporalJitterSequence` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct TemporalJitterSequenceTestAccess
+    {
+        static float2 getPixelOffset( uint32 sampleIndex ) { return TemporalJitterSequence::getPixelOffset( sampleIndex ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestTemporalJitterSequence )
 
 // TAA 서브픽셀 지터(RN-2) — 표본은 픽셀 안에 고르게 퍼져 평균이 0 근처이고, 지터를 실은 래스터 위치에서 이번 지터를 빼면 지터 없는 위치(화면 속도의 기준)와 같다.
@@ -39,12 +48,12 @@ SW_TEST_CASE( TemporalJitterSequenceTest, SamplesStayInsidePixelWithNearZeroMean
     float2 sum{};
     for ( uint32 sampleIndex = 0; sampleIndex < TemporalJitterSequence::kSampleCount; ++sampleIndex )
     {
-        const float2 offset = TemporalJitterSequence::getPixelOffset( sampleIndex );
+        const float2 offset = TemporalJitterSequenceTestAccess::getPixelOffset( sampleIndex );
         SW_EXPECT_TRUE( -0.5f <= offset._x && offset._x <= 0.5f );
         SW_EXPECT_TRUE( -0.5f <= offset._y && offset._y <= 0.5f );
         for ( uint32 otherIndex = 0; otherIndex < sampleIndex; ++otherIndex )
         {
-            const float2 other = TemporalJitterSequence::getPixelOffset( otherIndex );
+            const float2 other = TemporalJitterSequenceTestAccess::getPixelOffset( otherIndex );
             SW_EXPECT_FALSE( other._x == offset._x && other._y == offset._y );
         }
         sum._x += offset._x;

@@ -19,6 +19,7 @@
 #include "Framework/ScopedEnvironmentVariable.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
+#include "Unit/Core/File/PlatformFileUtilTestAccess.h"
 
 #include <type_traits>
 
@@ -26,6 +27,15 @@
     #include <sys/stat.h>
     #include <unistd.h>
 #endif
+
+namespace sw
+{
+    /** @struct FileWritePolicyTestAccess @brief `FileWritePolicy` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FileWritePolicyTestAccess
+    {
+        static FileWritePolicy::CheckoutRuleSuspension suspendCheckoutRule() { return FileWritePolicy::suspendCheckoutRule(); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestFile )
 
@@ -909,7 +919,7 @@ SW_TEST_CASE( FileTest, CheckedInReadOnlyFileIsNotRemovedOrMoved )
     SW_REQUIRE_TRUE( sw::FileUtil::setWritable( locked, false ).has_value() );
     SW_REQUIRE_TRUE( sw::FileUtil::setWritable( loose, false ).has_value() );
 
-    const sw::FileWritePolicy::CheckoutRuleSuspension hostRule = sw::FileWritePolicy::suspendCheckoutRule(); // 엔진 호스트가 건 규칙(`AssetPaths`)은 케이스 동안 떼어 둔다
+    const sw::FileWritePolicy::CheckoutRuleSuspension hostRule = sw::FileWritePolicyTestAccess::suspendCheckoutRule(); // 엔진 호스트가 건 규칙(`AssetPaths`)은 케이스 동안 떼어 둔다
     sw::FileWritePolicy::CheckoutRuleSubscription     rule     = sw::FileWritePolicy::registerCheckoutRule( []( sw::string_view path )
     { return path.find( "/controlled/" ) != sw::string_view::npos; } );
     SW_REQUIRE_TRUE( rule.isActive() );
@@ -1233,8 +1243,8 @@ SW_TEST_CASE( FileTest, QuietWriteFileReportsTheResult )
  */
 SW_TEST_CASE( FileTest, SecondFileObserverOrWriteFilterBindAsserts )
 {
-    const sw::PlatformFileUtil::ReadObserverSuspension  readSuspension  = sw::PlatformFileUtil::suspendReadObserver();
-    const sw::PlatformFileUtil::WriteObserverSuspension writeSuspension = sw::PlatformFileUtil::suspendWriteObserver();
+    const sw::PlatformFileUtil::ReadObserverSuspension  readSuspension  = sw::PlatformFileUtilTestAccess::suspendReadObserver();
+    const sw::PlatformFileUtil::WriteObserverSuspension writeSuspension = sw::PlatformFileUtilTestAccess::suspendWriteObserver();
     const sw::FileReadListener                          firstRead       = kSilentReadObserverForTest;
     const sw::FileReadListener                          secondRead      = kSilentReadObserverForTest;
     const sw::FileWriteListener                         firstWrite      = kSilentWriteObserverForTest;
@@ -1266,7 +1276,7 @@ SW_TEST_CASE( FileTest, SecondFileObserverOrWriteFilterBindAsserts )
  */
 SW_TEST_CASE( FileTest, SecondCheckoutRuleBindAssertsAndTokenReleasesRule )
 {
-    const sw::FileWritePolicy::CheckoutRuleSuspension hostRule = sw::FileWritePolicy::suspendCheckoutRule();
+    const sw::FileWritePolicy::CheckoutRuleSuspension hostRule = sw::FileWritePolicyTestAccess::suspendCheckoutRule();
     const sw::AbsolutePath                            locked   = sw::test::TestRunner::makeScratchPath( "rule/locked.txt" );
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( locked, "kept" ).has_value() );
     SW_REQUIRE_TRUE( sw::FileUtil::setWritable( locked, false ).has_value() );

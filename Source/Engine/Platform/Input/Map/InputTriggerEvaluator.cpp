@@ -9,6 +9,15 @@
 
 namespace sw
 {
+    namespace
+    {
+        /** @brief 바인딩의 첫 슬롯이 마우스 단추면 true 입니다(끌기 · 더블클릭 거리를 보는 바인딩). */
+        bool isPointerBinding( const ActionBinding& binding )
+        {
+            return binding._arrSlot[0]._deviceType == InputDeviceType::Mouse;
+        }
+    } // namespace
+
     void InputTriggerEvaluator::advance( const ActionBinding& binding, InputBindingState& state, float32 deltaSeconds, const InputBindingSample& sample ) const
     {
         const int2& mousePosition = sample._mousePosition;
@@ -116,11 +125,6 @@ namespace sw
         }
         const Duration effective = ( binding._triggerTime > Duration{} ) ? binding._triggerTime : mapTime;
         return effective.toSecondsFloat32(); // 누적기(`_heldSeconds`)와 견주는 자리라 float 로 돌린다
-    }
-
-    bool InputTriggerEvaluator::isPointerBinding( const ActionBinding& binding )
-    {
-        return binding._arrSlot[0]._deviceType == InputDeviceType::Mouse;
     }
 
     void InputTriggerEvaluator::advanceDrag( const ActionBinding& binding, InputBindingState& state, const int2& mousePosition ) const

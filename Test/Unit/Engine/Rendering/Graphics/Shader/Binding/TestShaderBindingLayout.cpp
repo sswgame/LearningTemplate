@@ -5,9 +5,25 @@
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingLayout.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingLayoutCache.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
+#include "Engine/System/Config/RHIBackend.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/Shader/Binding/ShaderTestReflection.h"
+
+namespace sw
+{
+    /** @struct ShaderBindingLayoutCacheTestAccess @brief `ShaderBindingLayoutCache` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ShaderBindingLayoutCacheTestAccess
+    {
+        static hashed_string makeCacheKey( const RHIPipelineStateDesc& desc, RHIBackend targetFormat ) { return ShaderBindingLayoutCache::makeCacheKey( desc, targetFormat ); }
+    };
+
+    /** @struct ShaderBindingLayoutTestAccess @brief `ShaderBindingLayout` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ShaderBindingLayoutTestAccess
+    {
+        static const IdentityToken& getIdentity( const ShaderBindingLayout& self ) { return self._identity; }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestShaderBindingLayout )
 
@@ -456,15 +472,15 @@ SW_TEST_CASE( ShaderBindingLayoutTest, RebuiltLayoutAtSameAddressIsNewIdentity )
     ShaderBindingLayout                  layout   = ShaderBindingLayout::make( Util::StageList{} );
     const ShaderBindingLayout* const     pAddress = &layout;
     unordered_map<IdentityToken, uint32> mapByLayout;
-    mapByLayout.emplace( layout.getIdentity(), 7u );
+    mapByLayout.emplace( ShaderBindingLayoutTestAccess::getIdentity( layout ), 7u );
 
     const ShaderBindingLayout copy = layout; // 사본은 같은 내용이라 정체성을 나눠 든다
-    SW_EXPECT_TRUE( copy.getIdentity() == layout.getIdentity() );
+    SW_EXPECT_TRUE( ShaderBindingLayoutTestAccess::getIdentity( copy ) == ShaderBindingLayoutTestAccess::getIdentity( layout ) );
 
     layout = ShaderBindingLayout::make( Util::StageList{} );
     SW_REQUIRE_TRUE( &layout == pAddress ); // 같은 주소
-    SW_EXPECT_TRUE( layout.getIdentity().isValid() );
-    SW_EXPECT_FALSE( ContainerUtil::contains( mapByLayout, layout.getIdentity() ) );
+    SW_EXPECT_TRUE( ShaderBindingLayoutTestAccess::getIdentity( layout ).isValid() );
+    SW_EXPECT_FALSE( ContainerUtil::contains( mapByLayout, ShaderBindingLayoutTestAccess::getIdentity( layout ) ) );
 }
 
 /**
@@ -482,8 +498,8 @@ SW_TEST_CASE( ShaderBindingLayoutTest, CacheKeyKeepsDefineBoundariesAndEntryPoin
     joined._listShaderDefine    = { "A=1|B=1" };
     split._listShaderDefine     = { "A=1", "B=1" };
     other._pixelEntryPoint      = "PSOther";
-    SW_EXPECT_TRUE( ShaderBindingLayoutCache::makeCacheKey( joined, RHIBackend::Vulkan ) != ShaderBindingLayoutCache::makeCacheKey( split, RHIBackend::Vulkan ) );
-    SW_EXPECT_TRUE( ShaderBindingLayoutCache::makeCacheKey( other, RHIBackend::Vulkan ) != ShaderBindingLayoutCache::makeCacheKey( base, RHIBackend::Vulkan ) );
+    SW_EXPECT_TRUE( ShaderBindingLayoutCacheTestAccess::makeCacheKey( joined, RHIBackend::Vulkan ) != ShaderBindingLayoutCacheTestAccess::makeCacheKey( split, RHIBackend::Vulkan ) );
+    SW_EXPECT_TRUE( ShaderBindingLayoutCacheTestAccess::makeCacheKey( other, RHIBackend::Vulkan ) != ShaderBindingLayoutCacheTestAccess::makeCacheKey( base, RHIBackend::Vulkan ) );
 }
 
 /**
@@ -500,7 +516,7 @@ SW_TEST_CASE( ShaderBindingLayoutTest, CacheKeyKeepsDefinesPastBuilderCapacity )
     RHIPipelineStateDesc second = first;
     first._listShaderDefine     = { "VARIANT=1" };
     second._listShaderDefine    = { "VARIANT=2" };
-    SW_EXPECT_TRUE( ShaderBindingLayoutCache::makeCacheKey( first, RHIBackend::Vulkan ) != ShaderBindingLayoutCache::makeCacheKey( second, RHIBackend::Vulkan ) );
+    SW_EXPECT_TRUE( ShaderBindingLayoutCacheTestAccess::makeCacheKey( first, RHIBackend::Vulkan ) != ShaderBindingLayoutCacheTestAccess::makeCacheKey( second, RHIBackend::Vulkan ) );
 }
 
 /**
@@ -512,13 +528,13 @@ SW_TEST_CASE( ShaderBindingLayoutTest, ClearedCacheKeepsHandedOutLayouts )
     ShaderBindingLayoutCache   cache;
     const RHIPipelineStateDesc desc{};
     const ShaderBindingLayout& before   = cache.getOrCreate( desc, RHIBackend::Vulkan, RHICapabilities{} );
-    const IdentityToken        identity = before.getIdentity();
+    const IdentityToken        identity = ShaderBindingLayoutTestAccess::getIdentity( before );
     cache.clear();
     SW_EXPECT_TRUE( before.isEmpty() );
-    SW_EXPECT_TRUE( before.getIdentity() == identity );
+    SW_EXPECT_TRUE( ShaderBindingLayoutTestAccess::getIdentity( before ) == identity );
     const ShaderBindingLayout& after = cache.getOrCreate( desc, RHIBackend::Vulkan, RHICapabilities{} );
     SW_EXPECT_TRUE( &after != &before );
-    SW_EXPECT_TRUE( after.getIdentity() != identity );
+    SW_EXPECT_TRUE( ShaderBindingLayoutTestAccess::getIdentity( after ) != identity );
 }
 
 /**

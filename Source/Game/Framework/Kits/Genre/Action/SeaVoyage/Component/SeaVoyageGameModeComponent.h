@@ -69,16 +69,6 @@ namespace sw
         void toggleAnchor() { _bAnchorToggled = SW_TRUE; }
         /** @brief 돛 활대를 @p delta 만큼 더 풉니다(0..1 안). */
         void adjustSailTrim( float32 delta );
-        /** @brief 원격 선원 @p crewID 의 조작을 얹습니다(호스트). 축은 그 선원의 다음 입력까지 유지하고, 깃발 · 돛은 한 번 겁니다. 값은 다시 잘라 받습니다. */
-        void applyCrewInput( int32 crewID, const SeaCrewInput& input );
-        /** @brief 떠난 원격 선원의 축을 놓습니다(호스트). */
-        void releaseCrew( int32 crewID );
-        /** @brief 선원 @p crewID 에게 보낼 상태에 그 선원의 조작을 어디까지 치렀는지와 남이 걷는 중인지를 적습니다(호스트). */
-        void writeCrewReply( int32 crewID, SeaVoyageSnapshot& inoutSnapshot ) const;
-        /** @brief 지금까지 모인 이쪽 조작입니다(클라이언트가 호스트에 올릴 때). 한 번짜리 요청은 남아 있으므로 보낸 뒤 `clearCrewRequests` 로 비웁니다. */
-        SeaCrewInput makeCrewInput() const;
-        /** @brief 한 번짜리 요청(깃발 · 닻 · 돌린 돛)을 비웁니다. 축은 다음 입력까지 남습니다. */
-        void clearCrewRequests();
 
         // ---- 읽기 ----
         bool                       isAcceptingInput() const override { return isAwaitingPlayerCommand(); }
@@ -146,6 +136,16 @@ namespace sw
         [[nodiscard]] bool applyHostSnapshot( const SeaVoyageSnapshot& snapshot, Duration sendInterval );
         /** @brief 클라이언트: 호스트에 마지막으로 보낸 조작 @p sent 의 걷기를 플레이어의 그리는 자리에 바로 적용합니다. 보낸 뒤 프레임마다 부릅니다. 규칙 상태는 받은 그대로입니다. */
         void predictPlayer( GameSeconds frameTime, const SeaCrewInput& sent );
+        /** @brief 원격 선원 @p crewID 의 조작을 얹습니다(호스트). 축은 그 선원의 다음 입력까지 유지하고, 깃발 · 돛은 한 번 겁니다. 값은 다시 잘라 받습니다. */
+        void applyCrewInput( int32 crewID, const SeaCrewInput& input );
+        /** @brief 떠난 원격 선원의 축을 놓습니다(호스트). */
+        void releaseCrew( int32 crewID );
+        /** @brief 선원 @p crewID 에게 보낼 상태에 그 선원의 조작을 어디까지 치렀는지와 남이 걷는 중인지를 적습니다(호스트). */
+        void writeCrewReply( int32 crewID, SeaVoyageSnapshot& inoutSnapshot ) const;
+        /** @brief 지금까지 모인 이쪽 조작입니다(클라이언트가 호스트에 올릴 때). 한 번짜리 요청은 남아 있으므로 보낸 뒤 `clearCrewRequests` 로 비웁니다. */
+        SeaCrewInput makeCrewInput() const;
+        /** @brief 한 번짜리 요청(깃발 · 닻 · 돌린 돛)을 비웁니다. 축은 다음 입력까지 남습니다. */
+        void clearCrewRequests();
 
     private:
         /** @brief 받은 표본 사이를 이은 플레이어입니다(예측 앞). */

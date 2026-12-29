@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/Progression/RunUpgradeCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Progression/RunBuildTestAccess.h"
 
 // RunUpgradeCatalog · RunBuild — 선행을 채워야 합동 축복 · 진화가 나오고, 배타 · 제외 · 최대 랭크는 뽑기에서 빠지며, 진화는 원래 무기를 대신하고,
 // 랭크 값은 `<Stats>` + `<PerRank>`×(랭크-1) 이고, 죽음 대사는 순서대로 이어진다.
@@ -91,7 +92,7 @@ SW_TEST_CASE( RunUpgradeCatalogTest, CursedBoonTurnsIntoBlessingAfterRooms )
 
     build.clearRoom();
     build.clearRoom();
-    SW_EXPECT_EQUAL( 0, build.getCurseRooms( hashed_string( "chaos" ) ) );
+    SW_EXPECT_EQUAL( 0, RunBuildTestAccess::getCurseRooms( build, hashed_string( "chaos" ) ) );
     StatBlock blessed;
     build.computeStats( catalog, blessed );
     SW_EXPECT_EQUAL( 7.0f, blessed.getValue( hashed_string( "damage" ) ) );
@@ -136,7 +137,7 @@ SW_TEST_CASE( RunUpgradeCatalogTest, TagCountBonusesStack )
     SW_REQUIRE_TRUE( build.take( catalog, hashed_string( "plate" ) ) );
     StatBlock one;
     build.computeStats( catalog, one );
-    SW_EXPECT_EQUAL( 1, build.countTag( catalog, hashed_string( "iron" ) ) );
+    SW_EXPECT_EQUAL( 1, RunBuildTestAccess::countTag( build, catalog, hashed_string( "iron" ) ) );
     SW_EXPECT_EQUAL( 0.0f, one.getValue( armor ) );
 
     SW_REQUIRE_TRUE( build.take( catalog, hashed_string( "helm" ) ) );
@@ -170,12 +171,12 @@ SW_TEST_CASE( RunUpgradeCatalogTest, TagBonusAddsToTheTagCount )
                                                    "RunUpgradeCatalogTest" ) );
     const hashed_string iron( "iron" );
     RunBuild            build;
-    SW_EXPECT_EQUAL( 0, build.countTag( catalog, iron ) );
+    SW_EXPECT_EQUAL( 0, RunBuildTestAccess::countTag( build, catalog, iron ) );
     SW_REQUIRE_TRUE( build.take( catalog, hashed_string( "emblem" ) ) );
-    SW_EXPECT_EQUAL( 2, build.countTag( catalog, iron ) );
+    SW_EXPECT_EQUAL( 2, RunBuildTestAccess::countTag( build, catalog, iron ) );
     SW_EXPECT_EQUAL( 1, build.countTagBonuses( catalog ) );
     SW_REQUIRE_TRUE( build.take( catalog, hashed_string( "plate" ) ) );
-    SW_EXPECT_EQUAL( 4, build.countTag( catalog, iron ) );
+    SW_EXPECT_EQUAL( 4, RunBuildTestAccess::countTag( build, catalog, iron ) );
     StatBlock stats;
     build.computeStats( catalog, stats );
     SW_EXPECT_EQUAL( 6.0f, stats.getValue( hashed_string( "armor" ) ) );

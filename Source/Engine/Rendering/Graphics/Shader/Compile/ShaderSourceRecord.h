@@ -40,7 +40,6 @@ namespace sw
         [[nodiscard]] const Entry* find( uint64 actionKey ) const;
         /** @brief 입력 목록들입니다(`Entry::_inputListIndex` 의 자리). */
         [[nodiscard]] const vector<vector<CookInput>>& getInputLists() const { return _listInputList; }
-        [[nodiscard]] size_t                           getEntryCount() const { return _mapEntry.size(); }
 
         /** @brief 기록을 바이트로 씁니다. 더한 차례와 무관하게 같은 동작 · 결과면 항목 순서가 같습니다. */
         void write( vector<uint8>& outBytes ) const;
@@ -51,6 +50,8 @@ namespace sw
         [[nodiscard]] static string makeKeyDescription( string_view source, string_view target, uint64 toolchainDigest, uint64 sourceHash );
 
     private:
+        friend struct ShaderSourceRecordTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         vector<vector<CookInput>>    _listInputList; ///< 저장 칸만 둔다. 같은 목록 찾기는 add 가 내용을 견줘서 하므로 read 뒤에 다시 지을 색인이 없다
         unordered_map<uint64, Entry> _mapEntry;
     };

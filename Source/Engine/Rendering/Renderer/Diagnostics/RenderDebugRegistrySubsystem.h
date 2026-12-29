@@ -91,11 +91,13 @@ namespace sw
         using Factory = unique_ptr<IRenderDebugHook> ( * )();
         /** @brief 걸린 만들기 함수로 하나 만듭니다. 걸린 것이 없으면(배포 · 전용 서버) nullptr 입니다. */
         [[nodiscard]] static unique_ptr<IRenderDebugHook> create();
-        /** @brief 만들기 함수를 걸고 그 걸기를 소유하는 구독을 돌려줍니다(정적 등록자가 든다). 이미 다른 것이 걸려 있으면 공용 거절 로그를 남기고 빈 구독입니다(이미지에 하나다). */
-        [[nodiscard]] static Subscription subscribe( Factory factory );
 
         /** @struct AutoRegister @brief 개발 도구가 정적 객체로 만들기 함수를 겁니다 — 공통 틀 `StaticAutoRegister` 라 건 이미지가 내려가면 뗀다. */
         SW_DEFINE_STATIC_AUTO_REGISTER( AutoRegister, Factory, &IRenderDebugHook::subscribe );
+
+    private:
+        /** @brief 만들기 함수를 걸고 그 걸기를 소유하는 구독을 돌려줍니다(정적 등록자가 든다). 이미 다른 것이 걸려 있으면 공용 거절 로그를 남기고 빈 구독입니다(이미지에 하나다). */
+        [[nodiscard]] static Subscription subscribe( Factory factory );
     };
 
     /**
@@ -179,19 +181,12 @@ namespace sw
         void endFrame();
 
         /**
-         * @brief 드로우 @p drawIndex(패스 @p passOrder 번째)가 멈춤 지점(@p stopOrder 번째 패스의 @p stopDraw 번)을 넘었는지 답합니다 — `recordDraw` 의 규칙(단위 테스트).
-         * @details 멈춤 패스 앞의 패스는 모두 그리고, 멈춤 패스는 그 번호까지, 뒤의 패스는 그리지 않는다. 그래프에 없는 패스(@p passOrder 없음)는 그린다.
-         */
-        static bool isPastStop( optional<uint32> passOrder, uint32 drawIndex, uint32 stopOrder, uint32 stopDraw );
-        /**
          * @brief 기록 @p listEvent 안에서 멈춤 지점을 @p delta 만큼(앞 +, 뒤 -) 옮긴 설정을 돌려줍니다 — 창의 다음 · 이전 단추와 `framedebug next|prev` 가 같은 규칙을 쓴다.
          * @details 지금 지점이 기록에 없으면(처음 · 전체 프레임) 앞으로는 첫 드로우, 뒤로는 마지막 드로우다. 끝을 넘지 않는다. 기록이 비면 @p current 그대로다.
          */
         static FrameDebuggerSettings stepStop( const vector<FrameDebugDrawEvent>& listEvent, const FrameDebuggerSettings& current, int32 delta );
         /** @brief 기록에서 멈춤 지점의 번호입니다. 없으면 nullopt 입니다. */
         static optional<uint32> findStopEvent( const vector<FrameDebugDrawEvent>& listEvent, const FrameDebuggerSettings& settings );
-        /** @brief PSO 바인딩 레이아웃을 한 줄씩 글로 옮깁니다(`FrameDebugDrawEvent::_pListBinding`). */
-        static void describeBindings( const ShaderBindingLayout& layout, vector<string>& outList );
 
         // ------------------------------------------------------------------------------
         // 3) 그래프 밖 버퍼
@@ -247,6 +242,15 @@ namespace sw
         bool isNanCheckActive() const { return _bNanCheckActive.load( std::memory_order_acquire ) != SW_FALSE; }
         /** @brief 지금까지 센 NaN · Inf 텍셀 수입니다(몇 프레임 늦게 되읽는다). */
         uint64 getNanTexelCount() const { return _nanTexelCount.load( std::memory_order_acquire ); }
+
+    private:
+        friend struct RenderDebugRegistrySubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
+         * @brief 드로우 @p drawIndex(패스 @p passOrder 번째)가 멈춤 지점(@p stopOrder 번째 패스의 @p stopDraw 번)을 넘었는지 답합니다 — `recordDraw` 의 규칙(단위 테스트).
+         * @details 멈춤 패스 앞의 패스는 모두 그리고, 멈춤 패스는 그 번호까지, 뒤의 패스는 그리지 않는다. 그래프에 없는 패스(@p passOrder 없음)는 그린다.
+         */
+        static bool isPastStop( optional<uint32> passOrder, uint32 drawIndex, uint32 stopOrder, uint32 stopDraw );
 
     private:
         mutable mutex                          _mutex;

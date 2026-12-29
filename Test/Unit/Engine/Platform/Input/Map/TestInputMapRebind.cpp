@@ -6,7 +6,9 @@
 #include "Engine/Platform/Input/RawInputEvent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Platform/Input/InputSubsystemTestAccess.h"
 #include "Unit/Engine/Platform/Input/InputTestUtil.h"
+#include "Unit/Engine/Platform/Input/Map/InputMapTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestInputMapRebind )
 
@@ -89,7 +91,7 @@ SW_TEST_CASE( InputMapRebindTest, RemoveBindingKeepsTheListsAligned )
 
     SW_REQUIRE_EQUAL( uint32{ 2 }, map.getBindingCount( action ) );
     SW_EXPECT_TRUE( Util::hasChord( map, "Jump", 1, Key::C, ModifierKey::None ) );
-    const ActionBinding* pDefault = map.getDefaultBinding( action, 1 );
+    const ActionBinding* pDefault = InputMapTestAccess::getDefaultBinding( map, action, 1 );
     SW_REQUIRE_NOT_NULL( pDefault );
     SW_EXPECT_TRUE( pDefault->_arrSlot[0] == InputKey::fromKey( Key::C ) );
 }
@@ -110,7 +112,7 @@ SW_TEST_CASE( InputMapRebindTest, RemoveActionInvalidatesHandlesAndKeepsOrder )
     SW_REQUIRE_EQUAL( size_t{ 2 }, map.getActionNames().size() );
     SW_EXPECT_TRUE( map.getActionNames()[0] == hashed_string( "A" ) );
     SW_EXPECT_TRUE( map.getActionNames()[1] == hashed_string( "C" ) );
-    SW_EXPECT_FALSE( map.isActionDown( handle ) );
+    SW_EXPECT_FALSE( InputMapTestAccess::isActionDown( map, handle ) );
 
     map.createAction( hashed_string( "B" ) );
     SW_EXPECT_EQUAL( uint32{ 0 }, map.getBindingCount( hashed_string( "B" ) ) );
@@ -144,7 +146,7 @@ SW_TEST_CASE( InputMapRebindTest, OverrideRemovesTheConflictingBinding )
 
     SW_EXPECT_TRUE( Util::hasChord( map, "Jump", 0, Key::B, ModifierKey::None ) );
     SW_EXPECT_EQUAL( uint32{ 0 }, map.getBindingCount( hashed_string( "Fire" ) ) );
-    SW_EXPECT_NULL( map.getDefaultBinding( hashed_string( "Fire" ), 0 ) );
+    SW_EXPECT_NULL( InputMapTestAccess::getDefaultBinding( map, hashed_string( "Fire" ), 0 ) );
 }
 
 // 보조 바인딩 더하기도 세 목록(현재 · 기본 · 상태)에 함께 넣는다. 기본 목록만 짧으면 인덱스로 찾는 기본값이 다른 바인딩을 가리킨다.
@@ -158,7 +160,7 @@ SW_TEST_CASE( InputMapRebindTest, AddSecondaryKeepsTheListsAligned )
 
     SW_REQUIRE_EQUAL( uint32{ 2 }, map.getBindingCount( hashed_string( "Jump" ) ) );
     SW_EXPECT_TRUE( Util::hasChord( map, "Jump", 1, Key::B, ModifierKey::None ) );
-    const ActionBinding* pDefault = map.getDefaultBinding( hashed_string( "Jump" ), 1 );
+    const ActionBinding* pDefault = InputMapTestAccess::getDefaultBinding( map, hashed_string( "Jump" ), 1 );
     SW_REQUIRE_NOT_NULL( pDefault );
     SW_EXPECT_TRUE( pDefault->_arrSlot[0] == InputKey::fromKey( Key::B ) );
 }
@@ -180,7 +182,7 @@ SW_TEST_CASE( InputMapRebindTest, SetBindingTriggerSurvivesResetToDefault )
 SW_TEST_CASE( InputMapRebindTest, CallbackRemovingAnotherActionSkipsIt )
 {
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     InputMap map;
     map.setInputSubsystem( &input );
     map.bind( hashed_string( "First" ), Key::Z, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
@@ -202,7 +204,7 @@ SW_TEST_CASE( InputMapRebindTest, CallbackRemovingAnotherActionSkipsIt )
 
     SW_EXPECT_EQUAL( uint32{ 1 }, firstCount );
     SW_EXPECT_EQUAL( uint32{ 0 }, secondCount );
-    input.shutdown();
+    InputSubsystemTestAccess::shutdown( input );
 }
 
 // 자동화 액션 단계와 시나리오 녹화가 함께 쓰는 고르기다. 바인딩 순서의 첫 것을 받고, 장치를 고르면 그 장치의 첫 것을 받는다.

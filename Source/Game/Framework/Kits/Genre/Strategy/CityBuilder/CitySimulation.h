@@ -29,7 +29,6 @@
 
 namespace sw
 {
-
     class Archive;
     class Wallet;
 
@@ -164,7 +163,6 @@ namespace sw
         [[nodiscard]] static optional<CitySimulation> make( const CityCatalog& catalog, int32 width, int32 height, Wallet& wallet );
         /** @brief 칸의 땅을 정합니다. @p terrainIndex 는 카탈로그의 땅 행 번호다(`findTerrainIndex` — 행 밖이면 단언). */
         void setTerrain( int32 x, int32 y, int32 terrainIndex );
-        void fillTerrain( int32 minX, int32 minY, int32 maxX, int32 maxY, int32 terrainIndex );
         /** @brief 이 도시의 카탈로그에서 땅 @p id 의 행 번호입니다. 없으면 비어 있습니다. */
         optional<int32> findTerrainIndex( const hashed_string& id ) const;
         /**
@@ -199,8 +197,6 @@ namespace sw
         int32 getZonedTileCount() const;
         /** @brief 수요가 있는데 공급이 모자란 (도로망, 공급망) 쌍의 수입니다. */
         int32 getUtilityShortageCount() const { return _utilityShortageCount; }
-        /** @brief 그 집의 도로망이 공급망 @p utilityIndex 를 받고 있는지 반환합니다. */
-        bool isHouseSupplied( const CityBuilding& house, int32 utilityIndex ) const;
         /** @brief 재난 @p disasterIndex 를 지금 일으킵니다(심시티의 재난 메뉴). 건물이 없거나 없는 번호면 false 입니다. */
         bool  strikeDisaster( int32 disasterIndex );
         int32 getDisasterCount() const { return _disasterCount; }
@@ -239,8 +235,6 @@ namespace sw
         float32 computeCultureCoverage() const;
         /** @brief 집 단계의 인구 가중 평균을 반환합니다(번영 평가). */
         float32 computeAverageHouseLevel() const;
-        /** @brief 그 집이 그 서비스를 지금 받고 있는지 반환합니다. */
-        bool isHouseServed( const CityBuilding& house, int32 serviceIndex ) const;
 
         /**
          * @brief 타일, 건물, 일꾼, 돈, 달력, 난수를 씁니다. 핫 리로드와 세이브에 쓰며 설정과 카탈로그는 쓰지 않습니다. 읽는 쪽에서 같은 설정과 카탈로그로 `make` 해야 합니다.
@@ -251,6 +245,8 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
+        friend struct CitySimulationTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         CitySimulation( const CityCatalog& catalog, int32 width, int32 height, Wallet& wallet );
 
         void stepFixed( StepSeconds step );
@@ -289,6 +285,10 @@ namespace sw
         bool  isTerrainBlocked( const CityTile& tile ) const;
         bool  isRoad( int32 x, int32 y ) const;
         int32 getRoadComponent( const int2& tile ) const;
+        /** @brief 그 집의 도로망이 공급망 @p utilityIndex 를 받고 있는지 반환합니다. */
+        bool isHouseSupplied( const CityBuilding& house, int32 utilityIndex ) const;
+        /** @brief 그 집이 그 서비스를 지금 받고 있는지 반환합니다. */
+        bool isHouseServed( const CityBuilding& house, int32 serviceIndex ) const;
 
     private:
         PROPERTY( CustomSave )

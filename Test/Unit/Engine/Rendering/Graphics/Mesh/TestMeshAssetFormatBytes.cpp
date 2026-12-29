@@ -8,6 +8,7 @@
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/Graphics/Mesh/MeshAssetFormatTestAccess.h"
 
 #include <limits>
 
@@ -78,7 +79,7 @@ namespace
         static vector<uint8> makeBytes( const MeshAssetData& data )
         {
             vector<uint8> bytes;
-            MeshAssetFormat::makeBytes( data, bytes );
+            MeshAssetFormatTestAccess::makeBytes( data, bytes );
             return bytes;
         }
 
@@ -92,7 +93,7 @@ namespace
         static void expectRefused( const vector<uint8>& bytes )
         {
             MeshAssetData read = makeQuad();
-            SW_EXPECT_FALSE( MeshAssetFormat::readFromBytes( bytes.data(), bytes.size(), read ) );
+            SW_EXPECT_FALSE( MeshAssetFormatTestAccess::readFromBytes( bytes.data(), bytes.size(), read ) );
             SW_EXPECT_TRUE( read._listVertex.empty() );
             SW_EXPECT_TRUE( read._listIndex.empty() );
             SW_EXPECT_TRUE( read._listSection.empty() );
@@ -108,7 +109,7 @@ SW_TEST_CASE( MeshAssetFormatBytesTest, SectionSourceNamesRoundTrip )
     data._listSection.push_back( MeshSection{ hashed_string( "stone" ), 3, 3, MeshViewVisibility::Both } );
     const vector<uint8> bytes = XTestUtil::makeBytes( data );
     MeshAssetData       read{};
-    SW_REQUIRE_TRUE( MeshAssetFormat::readFromBytes( bytes.data(), bytes.size(), read ) );
+    SW_REQUIRE_TRUE( MeshAssetFormatTestAccess::readFromBytes( bytes.data(), bytes.size(), read ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, read._listSection.size() );
     SW_EXPECT_TRUE( read._listSection[0]._sourceMaterial == hashed_string( "Wood" ) );
     SW_EXPECT_TRUE( read._listSection[0]._sourceNode == hashed_string( "Table" ) );
@@ -124,16 +125,13 @@ SW_TEST_CASE( MeshAssetFormatBytesTest, SeamMarkRoundTrips )
     data._listIndex               = vector<uint32>{ 0, 1, 2, 4, 2, 3 };
     const vector<uint8> bytes     = XTestUtil::makeBytes( data );
     MeshAssetData       read{};
-    SW_REQUIRE_TRUE( MeshAssetFormat::readFromBytes( bytes.data(), bytes.size(), read ) );
+    SW_REQUIRE_TRUE( MeshAssetFormatTestAccess::readFromBytes( bytes.data(), bytes.size(), read ) );
     SW_REQUIRE_EQUAL( size_t{ 5 }, read._listVertex.size() );
     SW_EXPECT_TRUE( read._listVertex[0].isOnSeam() );
     SW_EXPECT_TRUE( read._listVertex[4].isOnSeam() );
     SW_EXPECT_TRUE( read._listVertex[2].isOnSeam() ); // 이음매 변(0-2 · 4-2)의 다른 끝 — 갈리지 않았어도 이음매다
     SW_EXPECT_FALSE( read._listVertex[1].isOnSeam() );
     SW_EXPECT_FALSE( read._listVertex[3].isOnSeam() );
-    SW_EXPECT_TRUE( MeshVertex::isSeamEdge( read._listVertex[0], read._listVertex[2] ) );
-    SW_EXPECT_TRUE( MeshVertex::isSeamEdge( read._listVertex[4], read._listVertex[2] ) );
-    SW_EXPECT_FALSE( MeshVertex::isSeamEdge( read._listVertex[0], read._listVertex[1] ) );
 }
 
 /** @brief [MeshAssetFormatBytesTest] 모든 덩어리가 왕복한다 — 읽기를 공통 도구로 옮겨도 형식은 그대로다 */
@@ -150,7 +148,7 @@ SW_TEST_CASE( MeshAssetFormatBytesTest, EveryChunkRoundTrips )
     const vector<uint8> bytes = XTestUtil::makeBytes( data );
 
     MeshAssetData read{};
-    SW_REQUIRE_TRUE( MeshAssetFormat::readFromBytes( bytes.data(), bytes.size(), read ) );
+    SW_REQUIRE_TRUE( MeshAssetFormatTestAccess::readFromBytes( bytes.data(), bytes.size(), read ) );
     SW_REQUIRE_EQUAL( size_t{ XTestUtil::kVertexCount }, read._listVertex.size() );
     SW_EXPECT_NEAR( 1.0f, read._listVertex[2]._arrPosition[1], 0.0f );
     SW_EXPECT_NEAR( 1.0f, read._listVertex[2]._arrUV[0], 1.0e-4f );
@@ -187,7 +185,7 @@ SW_TEST_CASE( MeshAssetFormatBytesTest, LODErrorsRoundTripIntoMesh )
     const vector<uint8> bytes = XTestUtil::makeBytes( data );
 
     MeshAssetData read{};
-    SW_REQUIRE_TRUE( MeshAssetFormat::readFromBytes( bytes.data(), bytes.size(), read ) );
+    SW_REQUIRE_TRUE( MeshAssetFormatTestAccess::readFromBytes( bytes.data(), bytes.size(), read ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, read._listLOD.size() );
     SW_EXPECT_EQUAL( BitUtil::floatToBits( kArrError[0] ), BitUtil::floatToBits( read._listLOD[0]._error ) );
     SW_EXPECT_EQUAL( BitUtil::floatToBits( kArrError[1] ), BitUtil::floatToBits( read._listLOD[1]._error ) );
@@ -217,7 +215,7 @@ SW_TEST_CASE( MeshAssetFormatBytesTest, EveryTruncatedLengthIsRefused )
     for ( size_t length = 0; length < bytes.size(); ++length )
     {
         MeshAssetData read{};
-        if ( MeshAssetFormat::readFromBytes( bytes.data(), length, read ) )
+        if ( MeshAssetFormatTestAccess::readFromBytes( bytes.data(), length, read ) )
         {
             ++readCount;
             SW_EXPECT_EQUAL( size_t{ XTestUtil::kVertexCount }, read._listVertex.size() );

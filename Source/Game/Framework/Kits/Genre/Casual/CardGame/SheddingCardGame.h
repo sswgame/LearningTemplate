@@ -135,15 +135,7 @@ namespace sw
          * @details 패를 숨기는 온라인 판의 서버가 쓴다. 키는 상태 바이트에 싣지 않는다. 이 판의 상태는 같은 키로 이 함수를 부른 판만 읽는다(`readState` 가 키 없는 판을 거절한다).
          */
         [[nodiscard]] bool initializeSecret( const SheddingCardRules& settings, const SipHashKey& shuffleKey, uint64 dealID );
-        /** @brief 정해진 배치로 시작합니다. 설정이 범위 밖이거나 손패 수가 인원과 다르거나 첫 차례가 인원 밖이면 오류를 남기고 false 이며 상태를 바꾸지 않습니다. */
-        [[nodiscard]] bool initializeFromLayout( const SheddingCardRules& settings, const SheddingCardLayout& layout, uint32 seed = DeterministicRandom32::kDefaultSeed );
 
-        /** @brief 차례인 @p player 가 낼 수 있는 패 @p cardID 를 냅니다. 와일드는 @p chosenColor 가 네 색 중 하나여야 합니다. */
-        [[nodiscard]] bool playCard( int32 player, uint16 cardID, SheddingCardColor chosenColor = SheddingCardColor::Wild, bool bDeclareLastCard = false );
-        /** @brief 차례인 @p player 가 카드를 뽑습니다. 쌓인 벌칙이 있으면 그만큼, 없으면 한 장을 뽑으며, 차례가 넘어갑니다. */
-        [[nodiscard]] bool drawCard( int32 player );
-        /** @brief 선언 누락을 잡거나(다른 사람) 늦게 선언합니다(본인). 잡을 사람이 없으면 false 를 반환합니다. */
-        [[nodiscard]] bool callLastCard( int32 caller );
         [[nodiscard]] bool applyAction( int32 player, const CardAction& action );
 
         /**
@@ -152,8 +144,6 @@ namespace sw
          */
         SW_DECLARE_STATE_IO();
 
-        /** @brief 지금 낼 수 있는 카드인지 반환합니다. 색, 값, 와일드를 따지며, 벌칙이 쌓였으면 쌓을 수 있는 카드만 낼 수 있습니다. */
-        bool isPlayable( const Card& card ) const;
         /** @brief 108장(번호 0..107)을 채웁니다. */
         static void makeDeck( CardPile& outPile );
         /** @brief 손패 점수를 계산합니다. 숫자는 그 수, 스킵과 리버스와 +2 는 20, 와일드는 50 입니다. 이긴 사람이 남의 손패 점수를 받습니다. */
@@ -162,18 +152,29 @@ namespace sw
         int32             getCurrentPlayer() const { return _currentPlayer; }
         SheddingCardColor getCurrentColor() const { return _color; }
         Card              getTopCard() const { return _discardPile.getTop(); }
-        int32             getPlayerCount() const { return static_cast<int32>( _listHand.size() ); }
         const CardPile&   getHand( int32 player ) const { return _listHand[static_cast<size_t>( player )]; }
         /** @brief 이긴 사람을 반환합니다. 아직 없으면 -1 입니다. */
         int32 getWinner() const { return _winner; }
-        void  pollEvents( vector<SheddingCardEvent>& outListEvent );
 
     private:
+        friend struct SheddingCardGameTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 섞인 더미 @p deck 에서 손패를 나누고 첫 장을 뒤집은 배치를 만듭니다. */
         static void makeDealtLayout( const SheddingCardRules& settings, CardPile&& deck, SheddingCardLayout& outLayout );
         int32       findNextPlayer( int32 player, int32 steps ) const;
         int32       drawInto( int32 player, int32 count );
         bool        hasColor( int32 player, SheddingCardColor color, uint16 exceptCardID ) const;
+        /** @brief 정해진 배치로 시작합니다. 설정이 범위 밖이거나 손패 수가 인원과 다르거나 첫 차례가 인원 밖이면 오류를 남기고 false 이며 상태를 바꾸지 않습니다. */
+        [[nodiscard]] bool initializeFromLayout( const SheddingCardRules& settings, const SheddingCardLayout& layout, uint32 seed = DeterministicRandom32::kDefaultSeed );
+        /** @brief 차례인 @p player 가 낼 수 있는 패 @p cardID 를 냅니다. 와일드는 @p chosenColor 가 네 색 중 하나여야 합니다. */
+        [[nodiscard]] bool playCard( int32 player, uint16 cardID, SheddingCardColor chosenColor = SheddingCardColor::Wild, bool bDeclareLastCard = false );
+        /** @brief 차례인 @p player 가 카드를 뽑습니다. 쌓인 벌칙이 있으면 그만큼, 없으면 한 장을 뽑으며, 차례가 넘어갑니다. */
+        [[nodiscard]] bool drawCard( int32 player );
+        /** @brief 선언 누락을 잡거나(다른 사람) 늦게 선언합니다(본인). 잡을 사람이 없으면 false 를 반환합니다. */
+        [[nodiscard]] bool callLastCard( int32 caller );
+        /** @brief 지금 낼 수 있는 카드인지 반환합니다. 색, 값, 와일드를 따지며, 벌칙이 쌓였으면 쌓을 수 있는 카드만 낼 수 있습니다. */
+        bool  isPlayable( const Card& card ) const;
+        int32 getPlayerCount() const { return static_cast<int32>( _listHand.size() ); }
 
     private:
         PROPERTY( NoSave )

@@ -205,7 +205,6 @@ namespace sw
         float32                       getPlayerHP() const { return _playerHP; }
         float32                       getPlayerMaxHP() const { return _playerMaxHP; }
         int32                         getEnemyCount() const { return static_cast<int32>( _listEnemy.size() ); }
-        int32                         getGemCount() const { return static_cast<int32>( _listGem.size() ); }
         int32                         getKillCount() const { return _killCount; }
         int32                         getLevel() const { return _level.getLevel(); }
         int32                         getFloor() const;
@@ -230,7 +229,6 @@ namespace sw
         /** @brief 건 난이도 조건의 열기 합입니다. 조건은 준비에서만 바뀌고 판은 그 사본으로 돌므로, 준비에서는 고르는 대로 · 판에서는 그 판의 값이다. */
         int32           getHeat( const RunUpgradeCatalog& catalog ) const { return _conditions.computeHeat( catalog ); }
         const RunBuild& getBuild() const { return _build; }
-        const RunBuild& getConditions() const { return _conditions; }
         const RunBuild& getPermanent() const { return _permanent; }
         /** @brief 지금 건 인연 장신구의 랭크입니다. 걸지 않았으면 0 입니다. */
         int32 getKeepsakeRank() const { return _bondBuild.getRank( _keepsakeID ); }
@@ -243,6 +241,8 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
+        friend struct SurvivorsRunTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         void step( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules, const float2& move );
         /** @brief 새 판을 엽니다. 지도를 긋지 못하면 false 이고 준비 단계의 선택지와 값은 그대로입니다. */
         [[nodiscard]] bool startRun( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules );
@@ -258,7 +258,8 @@ namespace sw
         void               collectGems( const SurvivorsRules& rules );
         void               removeDeadEnemies( const SurvivorsRules& rules );
         /** @brief 판을 끝낼 때 처치 · 열기 · 탐욕으로 번 금화를 더하고 지닌 장신구의 인연을 올립니다. */
-        void settleRun( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules );
+        void  settleRun( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules );
+        int32 getGemCount() const { return static_cast<int32>( _listGem.size() ); }
 
     private:
         PROPERTY( RuntimeState )

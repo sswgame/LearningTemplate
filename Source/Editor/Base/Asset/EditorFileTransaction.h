@@ -139,12 +139,10 @@ namespace sw::editor
 
         /** @brief 시작했고 아직 커밋 · 되돌리기를 하지 않았으면 true 입니다. */
         bool isOpen() const { return _bOpen == SW_TRUE; }
-        /** @brief 저널 파일 경로입니다(`begin` 전에는 빈 경로). */
-        const AbsolutePath& getJournalPath() const { return _journalPath; }
-        /** @brief 적은 단계입니다. */
-        const vector<Step>& getSteps() const { return _listStep; }
 
     private:
+        friend struct EditorFileTransactionTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 단계를 저널에 덧붙이고 목록에 옮겨 넣습니다. 적은 단계는 `_listStep.back()` 이다. */
         [[nodiscard]] bool record( Step step );
         /** @brief 다음 백업 자리입니다(`<저널 이름>/<번호>`). */

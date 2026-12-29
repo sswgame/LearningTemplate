@@ -11,6 +11,16 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Animation/Component/PlanarSkinComponentTestAccess.h"
+
+namespace sw
+{
+    /** @struct AnimationParameterSetTestAccess @brief `AnimationParameterSet` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AnimationParameterSetTestAccess
+    {
+        static float32 get( const AnimationParameterSet& self, const AnimationFloatParameter& key ) { return self.load( key._hash, key._pName, AnimationParameterType::Float ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestAnimatorSpawnStateReset )
 
@@ -43,8 +53,8 @@ SW_TEST_CASE( AnimatorSpawnStateResetTest, DeadParametersAreCleared )
     SW_EXPECT_TRUE( pAnimator->resetToSpawnState() == SpawnStateReset::Reset );
     SW_EXPECT_FALSE( pAnimator->getParameters().get( kDead ) );
     SW_EXPECT_FALSE( pAnimator->getParameters().isFired( kHit ) );
-    SW_EXPECT_NEAR( pFresh->getParameters().get( kMove ), pAnimator->getParameters().get( kMove ), 1.0e-6f );
-    SW_EXPECT_NEAR( 1.0f, pAnimator->getParameters().get( kMove ), 1.0e-6f ); // 선언의 기본값으로 돌아간다
+    SW_EXPECT_NEAR( AnimationParameterSetTestAccess::get( pFresh->getParameters(), kMove ), AnimationParameterSetTestAccess::get( pAnimator->getParameters(), kMove ), 1.0e-6f );
+    SW_EXPECT_NEAR( 1.0f, AnimationParameterSetTestAccess::get( pAnimator->getParameters(), kMove ), 1.0e-6f ); // 선언의 기본값으로 돌아간다
     SW_EXPECT_TRUE( pAnimator->getCurrentStateName() == pFresh->getCurrentStateName() );
     SW_EXPECT_NEAR( pFresh->getStateTime(), pAnimator->getStateTime(), 1.0e-6f );
 }
@@ -53,13 +63,13 @@ SW_TEST_CASE( AnimatorSpawnStateResetTest, DeadParametersAreCleared )
 SW_TEST_CASE( AnimatorSpawnStateResetTest, RuntimeClipPlaybackRestoresWhenTheClipArrives )
 {
     const hashed_string        name( "Sway" );
-    const shared_ptr<Skeleton> skeleton = PlanarSkinComponent::makeSkeleton( 2.0f, 4u );
+    const shared_ptr<Skeleton> skeleton = PlanarSkinComponentTestAccess::makeSkeleton( 2.0f, 4u );
     SW_REQUIRE_TRUE( skeleton != nullptr );
     const vector<PlanarSkinKey> listKey = {
         {0.0f,  0.0f},
         {2.0f, 20.0f}
     };
-    const shared_ptr<AnimationClip> clip = PlanarSkinComponent::makeClip( *skeleton, listKey, Duration::zero() );
+    const shared_ptr<AnimationClip> clip = PlanarSkinComponentTestAccess::makeClip( *skeleton, listKey, Duration::zero() );
     SW_REQUIRE_TRUE( clip != nullptr );
 
     vector<uint8> bytes;
@@ -91,13 +101,13 @@ SW_TEST_CASE( AnimatorSpawnStateResetTest, CodePlayWinsOverPendingRestore )
 {
     const hashed_string        name( "Sway" );
     const hashed_string        other( "Wave" );
-    const shared_ptr<Skeleton> skeleton = PlanarSkinComponent::makeSkeleton( 2.0f, 4u );
+    const shared_ptr<Skeleton> skeleton = PlanarSkinComponentTestAccess::makeSkeleton( 2.0f, 4u );
     SW_REQUIRE_TRUE( skeleton != nullptr );
     const vector<PlanarSkinKey> listKey = {
         {0.0f,  0.0f},
         {2.0f, 20.0f}
     };
-    const shared_ptr<AnimationClip> clip = PlanarSkinComponent::makeClip( *skeleton, listKey, Duration::zero() );
+    const shared_ptr<AnimationClip> clip = PlanarSkinComponentTestAccess::makeClip( *skeleton, listKey, Duration::zero() );
     SW_REQUIRE_TRUE( clip != nullptr );
 
     vector<uint8> bytes;

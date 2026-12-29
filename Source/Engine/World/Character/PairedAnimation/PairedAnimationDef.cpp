@@ -68,13 +68,6 @@ namespace sw
     {
     }
 
-    void PairedAnimationDef::clear()
-    {
-        _content = PairedAnimationContentDef{};
-        _sourcePath.clear();
-        _anchorRoleIndex = constant::invalid_index::kUint32;
-    }
-
     string PairedAnimationDef::makeXMLText( const PairedAnimationContentDef& content, AssetFieldWrite fieldWrite )
     {
         const bool                bWriteAll = fieldWrite == AssetFieldWrite::WriteAll;

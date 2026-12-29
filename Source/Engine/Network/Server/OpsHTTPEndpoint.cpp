@@ -121,11 +121,6 @@ namespace sw
         _pHealthRegistry.reset();
     }
 
-    uint16 OpsHTTPEndpoint::getListenPort() const
-    {
-        return _server.getListenPort();
-    }
-
     void OpsHTTPEndpoint::respond( const HTTPServerRequest& request, const NetAddress& bindAddress, const MetricRegistry& metricRegistry, const ServiceHealthRegistry* pHealthRegistry,
                                    MonotonicNanoseconds now, const SecretText& bearerToken, HTTPServerResponse& outResponse )
     {

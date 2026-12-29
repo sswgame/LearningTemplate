@@ -10,6 +10,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Dev/Tools/FileWatch/FakeFileWatcher.h"
+#include "Unit/Dev/Tools/FileWatch/FileChangeWatcherTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestModuleBuildWatch )
 
@@ -57,7 +58,7 @@ namespace
             for ( uint32 round = 0; round < 3; ++round )
             {
                 _fileWatch.update( _now );
-                _fileWatch.waitForScan();
+                FileChangeWatcherTestAccess::waitForScan( _fileWatch );
                 _now += Duration::fromMilliseconds( 1 );
             }
             _fileWatch.update( _now );

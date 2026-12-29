@@ -7,7 +7,6 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/vector.h"
 
 #include "Editor/Base/Commands/Scene/EditorSiblingOrder.h"
 
@@ -27,8 +26,6 @@ namespace sw::editor
      */
     struct SW_EDITOR_API EditorGameObjectCommands
     {
-        /** @brief 대상의 선택 스냅숏(없으면 메인 선택)을 메인 씬 오브젝트로 @p outListObject 에 담습니다. 사라진 id 는 건너뜁니다. */
-        static void collectTargetObjects( const EditorCommandTarget& target, vector<GameObject*>& outListObject );
         /** @brief 누른 항목(없으면 주 선택)의 오브젝트입니다. 없으면 nullptr 입니다. */
         static GameObject* findTargetObject( const EditorCommandTarget& target );
         /** @brief 계층 창이 보이지 않는 에디터 카메라 오브젝트입니다. 형제 번호를 다시 매길 때 뺀다. 없으면 nullptr 입니다. */
@@ -45,7 +42,5 @@ namespace sw::editor
          * @details 컴포넌트 메뉴의 Remove 와 인스펙터 카드의 닫기 단추가 이 한 곳을 지난다.
          */
         static void removeComponent( GameObject* pOwner, Component* pComponent );
-        /** @brief 대상 오브젝트가 하나 이상이면 true 입니다(복제 · 복사 · 지우기의 켜짐). */
-        static bool hasTargetObjects( const EditorCommandTarget& target );
     };
 } // namespace sw::editor

@@ -146,6 +146,9 @@ namespace sw
          */
         [[nodiscard]] bool validate() const;
 
+    private:
+        friend struct PhysicsJointDescTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief Cone 관절이면 비틀림 축과 기준 축이 서로 수직인 단위 축인지 봅니다. 다른 종류는 true 입니다.
          * @details Jolt 5.6 `SwingTwistConstraint` 의 조건이다(2D 는 Cone 을 만들지 않아 `supportsJoint` 가 먼저 거절한다).
@@ -168,6 +171,20 @@ namespace sw
         }
 
         /**
+         * @brief Pulley 관절이면 바퀴 점이 유한하고 로프 길이가 있으며, 한계를 켰으면 0 <= 아래 <= 위 · 위 > 0 인 유한한 값인지 봅니다. 다른 종류는 true 입니다.
+         * @details Jolt 5.6 `PulleyConstraint::SetLength` 는 0 <= 아래 <= 위를 단언한다.
+         */
+        [[nodiscard]] bool isPulleyValid() const
+        {
+            if ( _type != PhysicsJointType::Pulley )
+                return true;
+            const float32 length = ( _anchor - _fixedPointA ).getLength() + ( _anchorB - _fixedPointB ).getLength();
+            if ( MathUtil::isFinite( length ) == false || length <= 0.0f )
+                return false;
+            return _bLimitsEnabled == false || ( MathUtil::isFinite( _minLimit ) && MathUtil::isFinite( _maxLimit ) && 0.0f <= _minLimit && _minLimit <= _maxLimit && 0.0f < _maxLimit );
+        }
+
+        /**
          * @brief Distance 관절이면 두 점이 유한하고 0 보다 멀며, 한계를 켰으면 0 <= 아래 <= 위인 유한한 값인지 봅니다. 다른 종류는 true 입니다.
          * @details 두 백엔드 입구(`createJoint`)가 같은 규칙으로 거절한다. Box2D 3.2 는 0 이하 · 무한 길이를 거절하고, Jolt 5.6 은 아래 > 위를 단언하며
          *          음수 한계를 "지금 거리" 로 바꿔 읽는다(`DistanceConstraintSettings::mMinDistance`). 둘 다 Release 에서는 그대로 짓는다.
@@ -180,20 +197,6 @@ namespace sw
             if ( MathUtil::isFinite( length ) == false || length <= 0.0f )
                 return false;
             return _bLimitsEnabled == false || ( MathUtil::isFinite( _minLimit ) && MathUtil::isFinite( _maxLimit ) && 0.0f <= _minLimit && _minLimit <= _maxLimit );
-        }
-
-        /**
-         * @brief Pulley 관절이면 바퀴 점이 유한하고 로프 길이가 있으며, 한계를 켰으면 0 <= 아래 <= 위 · 위 > 0 인 유한한 값인지 봅니다. 다른 종류는 true 입니다.
-         * @details Jolt 5.6 `PulleyConstraint::SetLength` 는 0 <= 아래 <= 위를 단언한다.
-         */
-        [[nodiscard]] bool isPulleyValid() const
-        {
-            if ( _type != PhysicsJointType::Pulley )
-                return true;
-            const float32 length = ( _anchor - _fixedPointA ).getLength() + ( _anchorB - _fixedPointB ).getLength();
-            if ( MathUtil::isFinite( length ) == false || length <= 0.0f )
-                return false;
-            return _bLimitsEnabled == false || ( MathUtil::isFinite( _minLimit ) && MathUtil::isFinite( _maxLimit ) && 0.0f <= _minLimit && _minLimit <= _maxLimit && 0.0f < _maxLimit );
         }
 
         /**
@@ -317,17 +320,6 @@ namespace sw
 
     using PhysicsBodyState3D = PhysicsBodyState<PhysicsDimension3D>;
     using PhysicsBodyState2D = PhysicsBodyState<PhysicsDimension2D>;
-
-    /** @brief 바디 하나에 거는 부력 한 번입니다(`IPhysicsScene::applyBuoyancy`, 3D 만). 언리얼 Water 의 `BuoyancyComponent` 자리입니다. */
-    struct PhysicsBuoyancyDesc
-    {
-        float3  _surfacePoint{};                    ///< 수면 위의 한 점(월드)
-        float3  _surfaceNormal{ 0.0f, 1.0f, 0.0f }; ///< 수면 법선(위쪽, 정규화)
-        float32 _buoyancy{ 1.1f };                  ///< 유체 밀도 ÷ 바디 밀도. 1 이면 떠 있지도 가라앉지도 않고, 클수록 높이 뜬다
-        float32 _linearDrag{ 0.5f };                ///< 잠긴 몫의 선 끌림(1/초)
-        float32 _angularDrag{ 0.05f };              ///< 잠긴 몫의 회전 끌림(1/초)
-        float3  _fluidVelocity{ 0.0f, 0.0f, 0.0f }; ///< 유체의 흐름(월드, 미터/초). 강물이 떠 있는 것을 끌고 간다
-    };
 
     /** @brief 구동 차축 짝에서 바퀴가 없는 쪽입니다(외바퀴 차축). */
     inline constexpr int32 kPhysicsNoWheel = -1;

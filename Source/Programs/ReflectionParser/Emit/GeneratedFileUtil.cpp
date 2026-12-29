@@ -135,6 +135,62 @@ namespace sw
                 fileName += extension;
                 return outputDir.join( fileName );
             }
+
+            /** @brief C++ 문자열 리터럴에 넣을 수 있도록 특수문자를 이스케이프합니다. */
+            static string escapeCppString( const string_view value )
+            {
+                StringBuilder<constant::buffer::kMax1024> escaped;
+                for ( utf8 c : value )
+                {
+                    switch ( c )
+                    {
+                        case '\\':
+                        {
+                            escaped.append( "\\\\" );
+                            break;
+                        }
+                        case '"':
+                        {
+                            escaped.append( "\\\"" );
+                            break;
+                        }
+                        case '\n':
+                        {
+                            escaped.append( "\\n" );
+                            break;
+                        }
+                        case '\r':
+                        {
+                            escaped.append( "\\r" );
+                            break;
+                        }
+                        case '\t':
+                        {
+                            escaped.append( "\\t" );
+                            break;
+                        }
+                        default:
+                        {
+                            escaped.append( c );
+                            break;
+                        }
+                    }
+                }
+                return escaped.toString();
+            }
+
+            /** @brief 산출물을 정하는 명령줄(입력 목록 · 출력 폴더 · `--dump` · `--depfile` 을 뺀 모두)과 libclang 판(`clang_getClangVersion`)의 해시입니다. 순서도 본다(`--include` 순서는 찾는 순서다). */
+            static uint64 makeArgsHash( const ParserParams& params, string_view libclangVersion )
+            {
+                Hasher hasher;
+                hasher.add( params._moduleName, TextCase::Exact ).add( params._bModuleLocal );
+                hasher.add( params._configPath.str(), TextCase::Exact );
+                // libclang 판이 바뀌면(LLVM 올림) 같은 헤더도 AST · 형식 철자가 달라질 수 있다 — 파서 실행 파일 시각만으로는 공유 라이브러리 교체를 모른다.
+                hasher.add( libclangVersion, TextCase::Exact );
+                // 목록은 개수부터 섞는다 — 인자가 다른 목록으로 옮겨 가도(`--include X` → `--target-arg X`) 같은 해시가 되지 않게.
+                hasher.addEach( params._listIncludePath, TextCase::Exact ).addEach( params._listTargetFlag, TextCase::Exact ).addEach( params._listTargetArgument, TextCase::Exact );
+                return hasher.finish();
+            }
         };
     } // namespace
 } // namespace sw
@@ -246,21 +302,9 @@ namespace sw
         return GeneratedFileUtil::getWriteTime( markerPath );
     }
 
-    uint64 IncrementalCheck::makeArgsHash( const ParserParams& params, const string_view libclangVersion )
-    {
-        Hasher hasher;
-        hasher.add( params._moduleName, TextCase::Exact ).add( params._bModuleLocal );
-        hasher.add( params._configPath.str(), TextCase::Exact );
-        // libclang 판이 바뀌면(LLVM 올림) 같은 헤더도 AST · 형식 철자가 달라질 수 있다 — 파서 실행 파일 시각만으로는 공유 라이브러리 교체를 모른다.
-        hasher.add( libclangVersion, TextCase::Exact );
-        // 목록은 개수부터 섞는다 — 인자가 다른 목록으로 옮겨 가도(`--include X` → `--target-arg X`) 같은 해시가 되지 않게.
-        hasher.addEach( params._listIncludePath, TextCase::Exact ).addEach( params._listTargetFlag, TextCase::Exact ).addEach( params._listTargetArgument, TextCase::Exact );
-        return hasher.finish();
-    }
-
     IncrementalCheck::IncrementalCheck( const ParserParams& params, const ParserConfig& config, const string_view libclangVersion )
         : _newestToolWriteTime{ 0 }
-        , _argsHash{ makeArgsHash( params, libclangVersion ) }
+        , _argsHash{ GeneratedFileUtilInternal::makeArgsHash( params, libclangVersion ) }
     {
         vector<AbsolutePath> listToolFile;
         // 생성 글의 골격과 내장 표(`ReflectBuiltins.xxx`)도 파서 실행 파일 안에 있다 — 실행 파일 시각이 그 변경을 덮는다.
@@ -366,50 +410,8 @@ namespace sw
     string CodeEmit::quoted( const string_view value )
     {
         StringBuilder<constant::buffer::kMax1024> b;
-        b.appendFormat( "\"%#\"", escapeCppString( value ) );
+        b.appendFormat( "\"%#\"", GeneratedFileUtilInternal::escapeCppString( value ) );
         return b.toString();
-    }
-
-    string CodeEmit::escapeCppString( const string_view value )
-    {
-        StringBuilder<constant::buffer::kMax1024> escaped;
-        for ( utf8 c : value )
-        {
-            switch ( c )
-            {
-                case '\\':
-                {
-                    escaped.append( "\\\\" );
-                    break;
-                }
-                case '"':
-                {
-                    escaped.append( "\\\"" );
-                    break;
-                }
-                case '\n':
-                {
-                    escaped.append( "\\n" );
-                    break;
-                }
-                case '\r':
-                {
-                    escaped.append( "\\r" );
-                    break;
-                }
-                case '\t':
-                {
-                    escaped.append( "\\t" );
-                    break;
-                }
-                default:
-                {
-                    escaped.append( c );
-                    break;
-                }
-            }
-        }
-        return escaped.toString();
     }
 
     string CodeEmit::floatLiteral( const float32 value )

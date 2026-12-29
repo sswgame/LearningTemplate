@@ -13,7 +13,6 @@
 #include "Engine/Animation/Component/FacialAnimationComponent.h"
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
-#include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Animation/Skeletal/Pose.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Data/Asset/AssetManager.h"
@@ -2128,11 +2127,6 @@ namespace sw
     {
         if ( _listRigBody.empty() || pObjects == nullptr )
             return;
-
-        // 거리 LOD 기준점 = 첫 카메라(스프링 본의 lod_distance).
-        const ComponentRegistry::View<CameraComponent> listCamera = pObjects->getCameraRegistry().getAll();
-        if ( listCamera.empty() == false )
-            pObjects->getSubsystem<AnimationSubsystem>().setLODViewPosition( listCamera[0]->getCameraPosition() );
 
         // `-gv_stressTestAnimate=0` 이면 화면을 멈춰 둡니다(스크린샷 비교용). 시선 목표와 몸 돌리기를 움직이지 않습니다.
         const float32 time = ( gv_stressTestAnimate != 0 ) ? _benchElapsed : _settings._rigStill.toSecondsFloat32();

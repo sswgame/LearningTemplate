@@ -8,6 +8,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw::editor
+{
+    /** @struct EditorNodeGraphTestAccess @brief `EditorNodeGraph` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorNodeGraphTestAccess
+    {
+        static void pruneSeededComments( unordered_set<uint32>& inoutUniqueSeeded, const vector<GraphCommentBox>& listComment ) { EditorNodeGraph::pruneSeededComments( inoutUniqueSeeded, listComment ); }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestEditorNodeGraphRules )
 
 using namespace sw;
@@ -209,11 +218,11 @@ SW_TEST_CASE( EditorNodeGraphTest, RemovedCommentIDsLeaveTheSeededSet )
     {
         uniqueSeeded.insert( comment._id );
     }
-    EditorNodeGraph::pruneSeededComments( uniqueSeeded, listComment );
+    EditorNodeGraphTestAccess::pruneSeededComments( uniqueSeeded, listComment );
     SW_EXPECT_EQUAL( size_t{ 3 }, uniqueSeeded.size() ); // 지운 것이 없으면 그대로다
 
     SW_REQUIRE_TRUE( EditorNodeGraph::removeComments( listComment, { 3 } ) );
-    EditorNodeGraph::pruneSeededComments( uniqueSeeded, listComment );
+    EditorNodeGraphTestAccess::pruneSeededComments( uniqueSeeded, listComment );
     SW_EXPECT_EQUAL( size_t{ 2 }, uniqueSeeded.size() );
     SW_EXPECT_FALSE( ContainerUtil::contains( uniqueSeeded, 3u ) ); // 다음에 더할 상자의 id(가장 큰 id + 1)다
     SW_EXPECT_TRUE( ContainerUtil::contains( uniqueSeeded, 1u ) );

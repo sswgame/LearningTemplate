@@ -10,6 +10,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Object/Component/ComponentTestAccess.h"
+#include "Unit/Engine/World/Object/GameObject/Tick/TickRegistryTestAccess.h"
 #include "Unit/Engine/World/Object/GameObject/TickModeMoverTestComponent.h"
 
 #include <limits>
@@ -47,7 +48,7 @@ namespace
         {
             SW_EXPECT_TRUE( _intervalBinding.isActive() );
             SW_EXPECT_TRUE( _mainBinding.isActive() );
-            _manager.getTickRegistry().setBatchPathEnabled( bBatchPath );
+            TickRegistryTestAccess::setBatchPathEnabled( _manager.getTickRegistry(), bBatchPath );
             for ( uint32 index = 0; index < kObjectCount; ++index )
             {
                 GameObject*                pObject    = _manager.createGameObject( hashed_string( "Interval" ) );

@@ -44,8 +44,6 @@ namespace sw
 
         unordered_map<string, string> _mapAssetChunk; ///< 기동 필수가 아닌 에셋 id → 청크 이름
 
-        /** @brief 씬 id 의 청크 이름입니다(`scene_` + 게임 팩 · 폴더 · 줄기, 글자 · 숫자 · `_` 만 — 팩 파일 이름의 한 마디). */
-        static string makeSceneChunkName( string_view sceneID );
         /**
          * @brief 기동 필수 @p uniqueStartup 밖에서 씬들이 닿는 에셋을 청크에 놓습니다.
          * @return 두 씬이 같은 청크 이름이 되면(줄기가 같은 다른 폴더 등) 오류입니다.
@@ -68,5 +66,11 @@ namespace sw
          */
         static vector<PackChunkIssue> findUncovered( const vector<PackSceneDependency>& listScene, const unordered_map<string, string>& mapAssetChunk,
                                                      const vector<PackSceneEntry>& listSceneChunk );
+
+    private:
+        friend struct PackSceneChunkPlanTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 씬 id 의 청크 이름입니다(`scene_` + 게임 팩 · 폴더 · 줄기, 글자 · 숫자 · `_` 만 — 팩 파일 이름의 한 마디). */
+        static string makeSceneChunkName( string_view sceneID );
     };
 } // namespace sw

@@ -13,8 +13,11 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Engine/Data/Serialization/Serializer/StateIOTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSSimulationTestAccess.h"
 #include "Unit/Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSTestWorld.h"
+#include "Unit/Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSUnitIDTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestRTSSimulation )
 
@@ -170,7 +173,7 @@ namespace
         world.forEachUnit(
             [&]( const sw::RTSUnit& unit )
         {
-            digest.add( unit._id.getPacked() );
+            digest.add( sw::RTSUnitIDTestAccess::getPacked( unit._id ) );
             digest.add( unit._position._x );
             digest.add( unit._position._z );
             digest.add( unit._hp );
@@ -183,10 +186,10 @@ namespace
             digest.add( world.isVisibleTo( 1, unit._id ) );
         } );
         sw::vector<sw::RTSUnitID> listNear;
-        world.queryUnits( sw::float3{ kMapSize * 0.5f, 0.0f, kMapSize * 0.5f }, 10.0f, listNear );
+        sw::RTSSimulationTestAccess::queryUnits( world, sw::float3{ kMapSize * 0.5f, 0.0f, kMapSize * 0.5f }, 10.0f, listNear );
         for ( const sw::RTSUnitID& unitID : listNear )
         {
-            digest.add( unitID.getPacked() );
+            digest.add( sw::RTSUnitIDTestAccess::getPacked( unitID ) );
         }
         return digest._value;
     }
@@ -201,7 +204,7 @@ namespace
         sw::hashed_string             _orderBuildID{};
         sw::vector<uint32>            _listFreeSlot{};
         sw::int2                      _cell{ -1, -1 };
-        uint64                        _idPacked{ sw::RTSUnitID::make( 0, 1 ).getPacked() };
+        uint64                        _idPacked{ sw::RTSUnitIDTestAccess::getPacked( sw::RTSUnitID::make( 0, 1 ) ) };
         uint32                        _generation{ 1 };
         float32                       _hp{ 40.0f };
         float32                       _buildProgress{ 1.0f };
@@ -238,7 +241,7 @@ namespace
             outArchive << sw::float3{ 1.5f, 0.0f, 1.5f };
             outArchive << sw::float3{};
             outArchive << sw::float3{};
-            sw::StateIO::writeInt2( outArchive, cell );
+            sw::StateIOTestAccess::writeInt2( outArchive, cell );
             outArchive << idPacked;
             for ( int32 linked = 0; linked < 4; ++linked )
             {
@@ -280,7 +283,7 @@ namespace
             {
                 sw::StateIO::writeName( written, _orderBuildID );
                 written << sw::float3{ 2.5f, 0.0f, 2.5f };
-                sw::StateIO::writeInt2( written, sw::int2{ -1, -1 } );
+                sw::StateIOTestAccess::writeInt2( written, sw::int2{ -1, -1 } );
                 written << static_cast<uint64>( 0 );
                 written << _arriveRadius;
                 written << static_cast<uint8>( sw::RTSOrderType::Move );
@@ -316,7 +319,7 @@ namespace
             written << static_cast<uint32>( 1 );
             written << sw::vector<uint8>( kSize * kSize, _visibility );
             written << 0.0f;
-            sw::StateIO::writeStepTimer( written, sw::FixedStepTimer{ 0.05f, 0.25f } );
+            sw::StateIOTestAccess::writeStepTimer( written, sw::FixedStepTimer{ 0.05f, 0.25f } );
             written << _stepTicks;
             written << _winningTeam;
             written << _bMatchOver;
@@ -343,7 +346,7 @@ namespace
             const sw::RTSUnitID depot1  = _world->spawnUnit( kSupply, 1, sw::float3{ 20.5f, 0.0f, 4.5f } );
             const sw::RTSUnitID marine0 = _world->spawnUnit( kMarine, 0, sw::float3{ 17.5f, 0.0f, 5.0f } );
             const sw::RTSUnitID marine1 = _world->spawnUnit( kMarine, 1, sw::float3{ 8.5f, 0.0f, 5.0f } );
-            return _world->issueAttack( marine0, depot1 ) == sw::RTSCommandResult::Ok && _world->issueAttack( marine1, depot0 ) == sw::RTSCommandResult::Ok;
+            return sw::RTSSimulationTestAccess::issueAttack( *_world, marine0, depot1 ) == sw::RTSCommandResult::Ok && sw::RTSSimulationTestAccess::issueAttack( *_world, marine1, depot0 ) == sw::RTSCommandResult::Ok;
         }
 
         /** @brief 판이 끝날 때까지(넉넉히 200 초 상한) 고정 걸음으로 돌립니다. */
@@ -493,11 +496,11 @@ SW_TEST_CASE( RTSSimulationTest, ReadStateRefusesOutOfRangeIndices )
     SW_EXPECT_TRUE( freeDead.readInto( world ) ); // 죽어 비운 슬롯은 내줄 수 있다
 
     RTSFixture idElsewhere = valid;
-    idElsewhere._idPacked  = sw::RTSUnitID::make( 3, 1 ).getPacked();
+    idElsewhere._idPacked  = sw::RTSUnitIDTestAccess::getPacked( sw::RTSUnitID::make( 3, 1 ) );
     SW_EXPECT_FALSE( idElsewhere.readInto( world ) );
 
     RTSFixture idOldGeneration = valid;
-    idOldGeneration._idPacked  = sw::RTSUnitID::make( 0, 2 ).getPacked();
+    idOldGeneration._idPacked  = sw::RTSUnitIDTestAccess::getPacked( sw::RTSUnitID::make( 0, 2 ) );
     SW_EXPECT_FALSE( idOldGeneration.readInto( world ) );
 
     SW_EXPECT_TRUE( world.findUnit( unitID ) != nullptr );
@@ -787,7 +790,7 @@ SW_TEST_CASE( RTSSimulationTest, ProductionAcrossStorageGrowthKeepsHeldUnit )
     }
 
     const sw::float3 rally{ 12.5f, 0.0f, 4.5f };
-    world.setRallyPoint( depotID, rally );
+    sw::RTSSimulationTestAccess::setRallyPoint( world, depotID, rally );
     for ( int32 index = 0; index < 3; ++index )
     {
         SW_REQUIRE_TRUE( world.train( depotID, kMarine ) == sw::RTSCommandResult::Ok );
@@ -922,18 +925,18 @@ SW_TEST_CASE( RTSSimulationTest, ResearchAgesAndFactionsGateProduction )
     const sw::RTSUnitID hall   = world->spawnUnit( sw::hashed_string( "hall" ), player, sw::float3{ 4.5f, 0.0f, 4.5f } );
     const sw::RTSUnitID marine = world->spawnUnit( sw::hashed_string( "marine" ), player, sw::float3{ 12.5f, 0.0f, 12.5f } );
     SW_REQUIRE_TRUE( hall.isValid() && marine.isValid() );
-    SW_EXPECT_TRUE( world->hasResearched( player, sw::hashed_string( "protoss" ) ) ); // 진영 시작 보너스
+    SW_EXPECT_TRUE( sw::RTSSimulationTestAccess::hasResearched( *world, player, sw::hashed_string( "protoss" ) ) ); // 진영 시작 보너스
     SW_EXPECT_TRUE( world->train( hall, sw::hashed_string( "knight" ) ) == sw::RTSCommandResult::TechRequired );
     SW_EXPECT_TRUE( world->train( hall, sw::hashed_string( "zealot" ) ) == sw::RTSCommandResult::Ok );
-    SW_EXPECT_TRUE( world->cancelTrain( hall ) );
+    SW_EXPECT_TRUE( sw::RTSSimulationTestAccess::cancelTrain( *world, hall ) );
     SW_EXPECT_TRUE( world->train( hall, sw::hashed_string( "weapons" ) ) == sw::RTSCommandResult::Ok );
     SW_EXPECT_TRUE( world->train( hall, sw::hashed_string( "weapons" ) ) == sw::RTSCommandResult::CannotDo ); // 대기 중인 연구는 다시 못 넣는다
     SW_EXPECT_TRUE( world->train( hall, sw::hashed_string( "castle_age" ) ) == sw::RTSCommandResult::Ok );
     sw::test::RTSTestWorld::runTicks( *world, 300 );
     SW_EXPECT_EQUAL( world->computeAge( player ), 1 );
-    SW_EXPECT_NEAR( world->computeDamage( *world->findUnit( marine ) ), 8.0f, 0.001f );
-    SW_EXPECT_NEAR( world->computeArmor( *world->findUnit( marine ) ), 1.0f, 0.001f );
-    SW_EXPECT_NEAR( world->computeSpeed( *world->findUnit( marine ) ), 3.0f, 0.001f );
+    SW_EXPECT_NEAR( sw::RTSSimulationTestAccess::computeDamage( *world, *world->findUnit( marine ) ), 8.0f, 0.001f );
+    SW_EXPECT_NEAR( sw::RTSSimulationTestAccess::computeArmor( *world, *world->findUnit( marine ) ), 1.0f, 0.001f );
+    SW_EXPECT_NEAR( sw::RTSSimulationTestAccess::computeSpeed( *world, *world->findUnit( marine ) ), 3.0f, 0.001f );
     SW_EXPECT_TRUE( world->train( hall, sw::hashed_string( "knight" ) ) == sw::RTSCommandResult::Ok );
 }
 
@@ -958,14 +961,14 @@ SW_TEST_CASE( RTSSimulationTest, PowerGatesSuperweaponCharge )
     const sw::RTSUnitID foe   = world->spawnUnit( sw::hashed_string( "marine" ), enemy, sw::float3{ 25.0f, 0.0f, 25.0f } );
     SW_REQUIRE_TRUE( silo.isValid() && foe.isValid() );
     sw::test::RTSTestWorld::runTicks( *world, 60 );
-    SW_EXPECT_TRUE( world->isLowPower( owner ) );
-    SW_EXPECT_TRUE( world->launchSuperweapon( silo, sw::float3{ 25.0f, 0.0f, 25.0f } ) == sw::RTSCommandResult::CannotDo );
+    SW_EXPECT_TRUE( sw::RTSSimulationTestAccess::isLowPower( *world, owner ) );
+    SW_EXPECT_TRUE( sw::RTSSimulationTestAccess::launchSuperweapon( *world, silo, sw::float3{ 25.0f, 0.0f, 25.0f } ) == sw::RTSCommandResult::CannotDo );
     SW_REQUIRE_TRUE( world->spawnUnit( sw::hashed_string( "plant" ), owner, sw::float3{ 10.5f, 0.0f, 4.5f } ).isValid() );
     sw::test::RTSTestWorld::runTicks( *world, 60 );
-    SW_EXPECT_TRUE( world->isLowPower( owner ) == false );
-    SW_EXPECT_TRUE( world->launchSuperweapon( silo, sw::float3{ 25.0f, 0.0f, 25.0f } ) == sw::RTSCommandResult::Ok );
+    SW_EXPECT_TRUE( sw::RTSSimulationTestAccess::isLowPower( *world, owner ) == false );
+    SW_EXPECT_TRUE( sw::RTSSimulationTestAccess::launchSuperweapon( *world, silo, sw::float3{ 25.0f, 0.0f, 25.0f } ) == sw::RTSCommandResult::Ok );
     SW_EXPECT_TRUE( world->findUnit( foe ) == nullptr );
-    SW_EXPECT_TRUE( world->launchSuperweapon( silo, sw::float3{ 25.0f, 0.0f, 25.0f } ) == sw::RTSCommandResult::CannotDo );
+    SW_EXPECT_TRUE( sw::RTSSimulationTestAccess::launchSuperweapon( *world, silo, sw::float3{ 25.0f, 0.0f, 25.0f } ) == sw::RTSCommandResult::CannotDo );
 }
 
 /**
@@ -1026,12 +1029,12 @@ SW_TEST_CASE( RTSSimulationTest, GarrisonTransportAndGate )
     const sw::RTSUnitID bunker = spawn( "bunker", owner, 4.5f, 4.5f );
     const sw::RTSUnitID marine = spawn( "marine", owner, 4.5f, 7.5f );
     const sw::RTSUnitID second = spawn( "marine", owner, 3.5f, 7.5f );
-    SW_REQUIRE_TRUE( world->issueStance( second, sw::RTSStance::Passive ) == sw::RTSCommandResult::Ok ); // 밖의 해병은 쏘지 않는다
-    SW_REQUIRE_TRUE( world->issueEnter( marine, bunker ) == sw::RTSCommandResult::Ok );
+    SW_REQUIRE_TRUE( sw::RTSSimulationTestAccess::issueStance( *world, second, sw::RTSStance::Passive ) == sw::RTSCommandResult::Ok ); // 밖의 해병은 쏘지 않는다
+    SW_REQUIRE_TRUE( sw::RTSSimulationTestAccess::issueEnter( *world, marine, bunker ) == sw::RTSCommandResult::Ok );
     sw::test::RTSTestWorld::runTicks( *world, 90 );
-    SW_EXPECT_EQUAL( world->countPassengers( bunker ), 1 );
-    SW_EXPECT_TRUE( world->issueEnter( second, bunker ) == sw::RTSCommandResult::CannotDo ); // 정원
-    SW_EXPECT_TRUE( world->issueMove( marine, sw::float3{ 10.0f, 0.0f, 10.0f } ) == sw::RTSCommandResult::CannotDo );
+    SW_EXPECT_EQUAL( sw::RTSSimulationTestAccess::countPassengers( *world, bunker ), 1 );
+    SW_EXPECT_TRUE( sw::RTSSimulationTestAccess::issueEnter( *world, second, bunker ) == sw::RTSCommandResult::CannotDo ); // 정원
+    SW_EXPECT_TRUE( sw::RTSSimulationTestAccess::issueMove( *world, marine, sw::float3{ 10.0f, 0.0f, 10.0f } ) == sw::RTSCommandResult::CannotDo );
     const sw::RTSUnitID foe = spawn( "dummy", enemy, 10.5f, 4.5f );
     sw::test::RTSTestWorld::runTicks( *world, 60 );
     SW_EXPECT_TRUE( world->findUnit( foe )->_hp <= 390.0f ); // 안에서 두 번 넘게 쐈다
@@ -1043,24 +1046,24 @@ SW_TEST_CASE( RTSSimulationTest, GarrisonTransportAndGate )
     const sw::RTSUnitID gate = spawn( "gate", owner, 20.5f, 20.5f );
     SW_REQUIRE_TRUE( gate.isValid() );
     const sw::int2 gateCell = world->findUnit( gate )->_cell;
-    SW_EXPECT_TRUE( world->toggleGate( gate ) == sw::RTSCommandResult::Ok );
-    SW_EXPECT_TRUE( world->canPlaceBuilding( sw::hashed_string( "wall" ), gateCell ) == false ); // 열려 있어도 건물은 못 놓는다
+    SW_EXPECT_TRUE( sw::RTSSimulationTestAccess::toggleGate( *world, gate ) == sw::RTSCommandResult::Ok );
+    SW_EXPECT_TRUE( sw::RTSSimulationTestAccess::canPlaceBuilding( *world, sw::hashed_string( "wall" ), gateCell ) == false ); // 열려 있어도 건물은 못 놓는다
     SW_EXPECT_TRUE( sw::StateBytesTestUtil::roundTrips( *world, *restored ) );
-    SW_EXPECT_EQUAL( restored->countPassengers( bunker ), 1 );
+    SW_EXPECT_EQUAL( sw::RTSSimulationTestAccess::countPassengers( *restored, bunker ), 1 );
     const sw::RTSUnitID walker = spawn( "marine", owner, 21.0f, 21.0f );
-    SW_EXPECT_TRUE( world->toggleGate( gate ) == sw::RTSCommandResult::CannotDo ); // 문 자리에 서 있다
-    SW_REQUIRE_TRUE( world->issueMove( walker, sw::float3{ 26.0f, 0.0f, 21.0f } ) == sw::RTSCommandResult::Ok );
+    SW_EXPECT_TRUE( sw::RTSSimulationTestAccess::toggleGate( *world, gate ) == sw::RTSCommandResult::CannotDo ); // 문 자리에 서 있다
+    SW_REQUIRE_TRUE( sw::RTSSimulationTestAccess::issueMove( *world, walker, sw::float3{ 26.0f, 0.0f, 21.0f } ) == sw::RTSCommandResult::Ok );
     sw::test::RTSTestWorld::runTicks( *world, 120 );
-    SW_EXPECT_TRUE( world->toggleGate( gate ) == sw::RTSCommandResult::Ok );
-    SW_EXPECT_EQUAL( world->unloadAll( bunker ), 1 );
+    SW_EXPECT_TRUE( sw::RTSSimulationTestAccess::toggleGate( *world, gate ) == sw::RTSCommandResult::Ok );
+    SW_EXPECT_EQUAL( sw::RTSSimulationTestAccess::unloadAll( *world, bunker ), 1 );
     SW_EXPECT_TRUE( world->findUnit( marine )->isContained() == false );
 
     const sw::RTSUnitID transport = spawn( "apc", owner, 12.5f, 12.5f );
-    const sw::RTSUnitID silo = spawn( "silo", enemy, 26.5f, 4.5f );
-    SW_REQUIRE_TRUE( world->issueEnter( second, transport ) == sw::RTSCommandResult::Ok );
+    const sw::RTSUnitID silo      = spawn( "silo", enemy, 26.5f, 4.5f );
+    SW_REQUIRE_TRUE( sw::RTSSimulationTestAccess::issueEnter( *world, second, transport ) == sw::RTSCommandResult::Ok );
     sw::test::RTSTestWorld::runTicks( *world, 180 );
-    SW_REQUIRE_TRUE( world->countPassengers( transport ) == 1 );
-    SW_REQUIRE_TRUE( world->launchSuperweapon( silo, world->findUnit( transport )->_position ) == sw::RTSCommandResult::Ok );
+    SW_REQUIRE_TRUE( sw::RTSSimulationTestAccess::countPassengers( *world, transport ) == 1 );
+    SW_REQUIRE_TRUE( sw::RTSSimulationTestAccess::launchSuperweapon( *world, silo, world->findUnit( transport )->_position ) == sw::RTSCommandResult::Ok );
     SW_EXPECT_TRUE( world->findUnit( transport ) == nullptr );
     SW_EXPECT_TRUE( world->findUnit( second ) == nullptr );
 }
@@ -1121,18 +1124,18 @@ SW_TEST_CASE( RTSSimulationTest, CaptureAndInfiltrate )
     const sw::RTSUnitID engineer = spawn( "engineer", owner, 20.5f, 13.5f );
     const sw::RTSUnitID thief    = spawn( "spy", owner, 10.5f, 13.5f );
     const sw::RTSUnitID plantSpy = spawn( "spy", owner, 10.5f, 23.5f );
-    (void)world->issueSmart( engineer, sw::float3{ 21.5f, 0.0f, 11.5f }, other, false );
-    (void)world->issueSmart( thief, sw::float3{ 11.5f, 0.0f, 11.5f }, hall, false );
-    (void)world->issueSmart( plantSpy, sw::float3{ 11.5f, 0.0f, 21.5f }, plant, false );
+    (void)sw::RTSSimulationTestAccess::issueSmart( *world, engineer, sw::float3{ 21.5f, 0.0f, 11.5f }, other, false );
+    (void)sw::RTSSimulationTestAccess::issueSmart( *world, thief, sw::float3{ 11.5f, 0.0f, 11.5f }, hall, false );
+    (void)sw::RTSSimulationTestAccess::issueSmart( *world, plantSpy, sw::float3{ 11.5f, 0.0f, 21.5f }, plant, false );
     const int64 before = arrWallet[1].getBalance( world->getSettings()._listResource.front() );
     sw::test::RTSTestWorld::runTicks( *world, 45 );
     SW_EXPECT_EQUAL( world->findUnit( other )->_owner, owner );
     SW_EXPECT_TRUE( world->findUnit( other )->_listProduction.empty() );
     SW_EXPECT_TRUE( world->findUnit( engineer ) == nullptr );
     SW_EXPECT_EQUAL( arrWallet[0].getBalance( world->getSettings()._listResource.front() ), before / 2 );
-    SW_EXPECT_TRUE( world->isLowPower( enemy ) );
+    SW_EXPECT_TRUE( sw::RTSSimulationTestAccess::isLowPower( *world, enemy ) );
     sw::test::RTSTestWorld::runTicks( *world, 90 );
-    SW_EXPECT_TRUE( world->isLowPower( enemy ) == false );
+    SW_EXPECT_TRUE( sw::RTSSimulationTestAccess::isLowPower( *world, enemy ) == false );
 }
 
 /**
@@ -1167,7 +1170,7 @@ SW_TEST_CASE( RTSSimulationTest, CapturedExtractorStopsFeedingThePreviousOwner )
     SW_REQUIRE_TRUE( arrWallet[1].getBalance( gas ) > 0 );
 
     const sw::RTSUnitID engineer = spawn( "engineer", raider, 15.5f, 13.5f );
-    SW_REQUIRE_TRUE( world->issueEnter( engineer, extractor ) == sw::RTSCommandResult::Ok );
+    SW_REQUIRE_TRUE( sw::RTSSimulationTestAccess::issueEnter( *world, engineer, extractor ) == sw::RTSCommandResult::Ok );
     sw::test::RTSTestWorld::runTicks( *world, 60 );
     SW_REQUIRE_TRUE( world->findUnit( extractor )->_owner == raider );
     sw::test::RTSTestWorld::runTicks( *world, 120 ); // 빼앗기기 전에 실은 짐은 내려놓는다
@@ -1221,16 +1224,16 @@ SW_TEST_CASE( RTSSimulationTest, BuildSiteAvoidsUnitsAndOpenGates )
     const int32             owner = world->addPlayer( 0, wallet, sw::float3{} );
     const sw::hashed_string depot{ "depot" };
     const sw::RTSUnitID     gate = world->spawnUnit( sw::hashed_string( "gate" ), owner, sw::float3{ 12.5f, 0.0f, 12.5f } );
-    SW_REQUIRE_TRUE( world->toggleGate( gate ) == sw::RTSCommandResult::Ok );
+    SW_REQUIRE_TRUE( sw::RTSSimulationTestAccess::toggleGate( *world, gate ) == sw::RTSCommandResult::Ok );
     for ( int32 x = 6; x < 20; x += 2 )
     {
         SW_REQUIRE_TRUE( world->spawnUnit( sw::hashed_string( "worker" ), owner, sw::float3{ static_cast<float32>( x ) + 0.5f, 0.0f, 10.5f } ).isValid() );
     }
     sw::int2 found{};
     SW_REQUIRE_TRUE( world->tryGetBuildSite( depot, sw::float3{ 12.5f, 0.0f, 12.5f }, 0, 8, found ) );
-    SW_EXPECT_TRUE( world->canPlaceBuilding( depot, found ) );
-    SW_EXPECT_FALSE( world->canPlaceBuilding( depot, sw::int2{ 12, 12 } ) );
-    SW_EXPECT_FALSE( world->canPlaceBuilding( depot, sw::int2{ 6, 10 } ) );
+    SW_EXPECT_TRUE( sw::RTSSimulationTestAccess::canPlaceBuilding( *world, depot, found ) );
+    SW_EXPECT_FALSE( sw::RTSSimulationTestAccess::canPlaceBuilding( *world, depot, sw::int2{ 12, 12 } ) );
+    SW_EXPECT_FALSE( sw::RTSSimulationTestAccess::canPlaceBuilding( *world, depot, sw::int2{ 6, 10 } ) );
 }
 
 /** @brief [RTSSimulationTest] 해상 유닛은 물에서만 다니고, 조선소는 물에 닿은 곳에만 지으며, 수송선은 뭍이 닿는 곳에서만 내려놓는다. */
@@ -1254,27 +1257,27 @@ SW_TEST_CASE( RTSSimulationTest, NavalUnitsSailOnWater )
     sw::Wallet  wallet;
     const int32 owner = world->addPlayer( 0, wallet, sw::float3{} );
 
-    SW_EXPECT_FALSE( world->canPlaceBuilding( sw::hashed_string( "shipyard" ), sw::int2{ 1, 20 } ) );
-    SW_EXPECT_TRUE( world->canPlaceBuilding( sw::hashed_string( "shipyard" ), sw::int2{ 5, 4 } ) );
+    SW_EXPECT_FALSE( sw::RTSSimulationTestAccess::canPlaceBuilding( *world, sw::hashed_string( "shipyard" ), sw::int2{ 1, 20 } ) );
+    SW_EXPECT_TRUE( sw::RTSSimulationTestAccess::canPlaceBuilding( *world, sw::hashed_string( "shipyard" ), sw::int2{ 5, 4 } ) );
 
     const sw::RTSUnitID boat = world->spawnUnit( sw::hashed_string( "gunboat" ), owner, sw::float3{ 6.5f, 0.0f, 20.5f } );
     SW_REQUIRE_TRUE( boat.isValid() );
     SW_EXPECT_TRUE( world->findUnit( boat )->_position._x >= 8.0f ); // 뭍에 놓으면 가까운 물로 옮긴다
-    (void)world->issueMove( boat, sw::float3{ 28.5f, 0.0f, 20.5f }, false );
+    (void)sw::RTSSimulationTestAccess::issueMove( *world, boat, sw::float3{ 28.5f, 0.0f, 20.5f }, false );
     sw::test::RTSTestWorld::runTicks( *world, 200, sw::GameSeconds{ 0.05f } );
     SW_EXPECT_TRUE( world->findUnit( boat )->_position._x < 24.0f ); // 뭍의 목표에는 물가까지만 간다
 
     const sw::RTSUnitID ship   = world->spawnUnit( sw::hashed_string( "transport_ship" ), owner, sw::float3{ 8.5f, 0.0f, 10.5f } );
     const sw::RTSUnitID marine = world->spawnUnit( sw::hashed_string( "marine" ), owner, sw::float3{ 6.5f, 0.0f, 10.5f } );
-    SW_REQUIRE_TRUE( world->issueEnter( marine, ship, false ) == sw::RTSCommandResult::Ok );
+    SW_REQUIRE_TRUE( sw::RTSSimulationTestAccess::issueEnter( *world, marine, ship, false ) == sw::RTSCommandResult::Ok );
     sw::test::RTSTestWorld::runTicks( *world, 60, sw::GameSeconds{ 0.05f } );
     SW_REQUIRE_TRUE( world->findUnit( marine )->isContained() );
-    (void)world->issueMove( ship, sw::float3{ 15.5f, 0.0f, 10.5f }, false );
+    (void)sw::RTSSimulationTestAccess::issueMove( *world, ship, sw::float3{ 15.5f, 0.0f, 10.5f }, false );
     sw::test::RTSTestWorld::runTicks( *world, 100, sw::GameSeconds{ 0.05f } );
-    SW_EXPECT_EQUAL( world->unloadAll( ship ), 0 ); // 호수 가운데에서는 못 내린다
-    (void)world->issueMove( ship, sw::float3{ 23.5f, 0.0f, 10.5f }, false );
+    SW_EXPECT_EQUAL( sw::RTSSimulationTestAccess::unloadAll( *world, ship ), 0 ); // 호수 가운데에서는 못 내린다
+    (void)sw::RTSSimulationTestAccess::issueMove( *world, ship, sw::float3{ 23.5f, 0.0f, 10.5f }, false );
     sw::test::RTSTestWorld::runTicks( *world, 100, sw::GameSeconds{ 0.05f } );
-    SW_EXPECT_EQUAL( world->unloadAll( ship ), 1 );
+    SW_EXPECT_EQUAL( sw::RTSSimulationTestAccess::unloadAll( *world, ship ), 1 );
     SW_EXPECT_TRUE( world->findUnit( marine )->_position._x >= 24.0f );
 }
 
@@ -1301,11 +1304,11 @@ SW_TEST_CASE( RTSSimulationTest, ResourceListAndTrade )
     sw::hashed_string buy;
     SW_REQUIRE_TRUE( world->tryGetTradeOffer( owner, sell, buy ) );
     SW_EXPECT_TRUE( sell == minerals );
-    SW_EXPECT_TRUE( world->trade( market, minerals, crystal ) == sw::RTSCommandResult::Ok );
+    SW_EXPECT_TRUE( sw::RTSSimulationTestAccess::trade( *world, market, minerals, crystal ) == sw::RTSCommandResult::Ok );
     SW_EXPECT_EQUAL( wallet.getBalance( minerals ), int64( 150 ) );
     SW_EXPECT_EQUAL( wallet.getBalance( crystal ), int64( 70 ) );
-    SW_EXPECT_TRUE( world->trade( market, gas, crystal ) == sw::RTSCommandResult::NotEnoughResources );
-    SW_EXPECT_TRUE( world->trade( market, minerals, minerals ) == sw::RTSCommandResult::CannotDo );
+    SW_EXPECT_TRUE( sw::RTSSimulationTestAccess::trade( *world, market, gas, crystal ) == sw::RTSCommandResult::NotEnoughResources );
+    SW_EXPECT_TRUE( sw::RTSSimulationTestAccess::trade( *world, market, minerals, minerals ) == sw::RTSCommandResult::CannotDo );
     SW_REQUIRE_TRUE( world->train( market, sw::hashed_string( "trooper" ) ) == sw::RTSCommandResult::Ok );
     SW_EXPECT_EQUAL( wallet.getBalance( minerals ), int64( 100 ) );
     SW_EXPECT_EQUAL( wallet.getBalance( crystal ), int64( 50 ) );

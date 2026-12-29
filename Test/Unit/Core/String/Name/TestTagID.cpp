@@ -8,6 +8,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
 
+namespace sw
+{
+    /** @struct TagRegistryTestAccess @brief `TagRegistry` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct TagRegistryTestAccess
+    {
+        static size_t getCount() { return TagRegistry::getCount(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestTagID )
 
 using namespace sw;
@@ -64,14 +73,14 @@ SW_TEST_CASE( TagIDTest, DeclarationNeedsPlainPart )
 SW_TEST_CASE( TagIDTest, ReservedEmptyNameIsRejected )
 {
     // 틀리면: 이름 풀이 돌려준 빈 철자를 표에 담아 둘째 선언이 AlreadyExists 로 진다.
-    const size_t countBefore = TagRegistry::getCount();
+    const size_t countBefore = TagRegistryTestAccess::getCount();
     for ( const string_view reserved : { string_view( "None" ), string_view( "none" ), string_view( "None" ) } )
     {
         const expected<DeclaredNameResult<TagID>> declared = TagRegistry::declare( TagID{}, reserved );
         SW_REQUIRE_FALSE( declared.has_value() );
         SW_EXPECT_TRUE( declared.error().type() == ErrorType::InvalidArgument );
     }
-    SW_EXPECT_EQUAL( countBefore, TagRegistry::getCount() );
+    SW_EXPECT_EQUAL( countBefore, TagRegistryTestAccess::getCount() );
 }
 
 SW_TEST_FILE_END()

@@ -52,8 +52,6 @@ namespace sw
      */
     struct LightTypeTable
     {
-        /** @brief 처리 @p ability 의 비트입니다. */
-        static constexpr uint32 makeFeatureBit( LightFeatureFlags ability ) { return EnumUtil::bit<uint32>( ability ); }
 
         /** @brief 종류마다의 처리 비트입니다. 정의는 이 구조체 뒤다 — 클래스 안 초기화는 아직 정의되지 않은 `makeFeatureBit` 를 상수식으로 부를 수 없다. */
         static const EnumArray<LightType, uint32> kArrFeatureBits;
@@ -79,6 +77,12 @@ namespace sw
             }
             return mask;
         }
+
+    private:
+        friend struct LightTypeTableTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 처리 @p ability 의 비트입니다. */
+        static constexpr uint32 makeFeatureBit( LightFeatureFlags ability ) { return EnumUtil::bit<uint32>( ability ); }
     };
 
     inline constexpr EnumArray<LightType, uint32> LightTypeTable::kArrFeatureBits = EnumArray<LightType, uint32>::makeKeyed( {

@@ -95,18 +95,6 @@ namespace sw
             _listMessage.push_back( std::move( text ) );
             _listMessageID.push_back( pID );
         }
-
-        /** @brief 종류 id 가 @p pID 인 문장의 수입니다. */
-        uint32 countWithID( const utf8* pID ) const
-        {
-            uint32 count = 0;
-            for ( const utf8* pMessageID : _listMessageID )
-            {
-                if ( string_view( pMessageID ) == string_view( pID ) )
-                    ++count;
-            }
-            return count;
-        }
     };
 
     /** @brief 피팅 결과 전부입니다. 부품 순서는 입력 순서입니다. */
@@ -157,12 +145,8 @@ namespace sw
     public:
         FitSolver();
 
-        /** @brief 연산 레지스트리입니다. 테이블을 읽기 전에 사용자 연산을 등록합니다. */
-        FitOperatorRegistry& getOperatorRegistry() { return _operatorRegistry; }
         /** @brief 연산 레지스트리입니다(읽기). */
         const FitOperatorRegistry& getOperatorRegistry() const { return _operatorRegistry; }
-        /** @brief 변형 단계의 야코비 반복 수입니다(기본 3). */
-        void setIterationCount( uint32 iterationCount ) { _iterationCount = iterationCount == 0 ? 1 : iterationCount; }
 
         /**
          * @brief 피팅을 풉니다.
@@ -171,11 +155,12 @@ namespace sw
         bool solve( const FitTables& tables, const FitInput& input, FitResult& outResult ) const;
 
     private:
+        friend struct FitSolverTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         [[nodiscard]] bool prepareState( const FitTables& tables, const FitInput& input, FitSolveState& outState, FitReport& outReport ) const;
         void               runPhase( FitPhase phase, const FitTables& tables, FitSolveState& state ) const;
 
     private:
         FitOperatorRegistry _operatorRegistry;
-        uint32              _iterationCount;
     };
 } // namespace sw

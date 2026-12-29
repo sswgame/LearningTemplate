@@ -17,6 +17,23 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        /** @brief 되돌리기 · 다시 하기 단계의 처리기입니다(`SW_UNDO_STEP`). 활성 씬에 @p sceneSettingsXML 을 두고 씬을 dirty 로 표시합니다. */
+        void restoreActiveSceneSettings( const string& sceneSettingsXML )
+        {
+            Scene* const pScene = editor::EditorSceneUtil::getActiveScene();
+            if ( pScene == nullptr )
+            {
+                // 씬을 바꾸면 스택을 비운다(`EditorWorkspaceSubsystem::applySceneGeneration`) — 씬 없이 이 단계가 도는 것은 기록과 씬이 어긋났다는 뜻이다.
+                SW_LOG_ERROR_ID( "EditorSceneSettingsCommands.NoActiveScene", "No active scene - the scene settings undo step is skipped" );
+                return;
+            }
+            if ( EditorSceneSettingsCommands::restoreSceneSettingsXML( *pScene, sceneSettingsXML ) )
+                EditorTransaction::markActiveSceneUnsaved();
+        }
+    } // namespace
+
     bool EditorSceneSettingsCommands::apply( Scene& scene, const SceneSettings& sceneSettings, const string_view undoLabel )
     {
         EditorTransaction transaction;
@@ -29,8 +46,8 @@ namespace sw::editor
         if ( ValidationContext::validateAndReport( sceneSettings, scene.getName() ) == false )
             return false;
         scene.setSceneSettings( sceneSettings );
-        transaction.pushSceneStep( SW_UNDO_STEP( EditorSceneSettingsCommands::restoreActiveSceneSettings, beforeXML ),
-                                   SW_UNDO_STEP( EditorSceneSettingsCommands::restoreActiveSceneSettings, afterXML ), undoLabel );
+        transaction.pushSceneStep( SW_UNDO_STEP( restoreActiveSceneSettings, beforeXML ),
+                                   SW_UNDO_STEP( restoreActiveSceneSettings, afterXML ), undoLabel );
         EditorTransaction::markActiveSceneUnsaved();
         return true;
     }
@@ -50,18 +67,5 @@ namespace sw::editor
         }
         scene.setSceneSettings( sceneSettings );
         return true;
-    }
-
-    void EditorSceneSettingsCommands::restoreActiveSceneSettings( const string& sceneSettingsXML )
-    {
-        Scene* const pScene = editor::EditorSceneUtil::getActiveScene();
-        if ( pScene == nullptr )
-        {
-            // 씬을 바꾸면 스택을 비운다(`EditorWorkspaceSubsystem::applySceneGeneration`) — 씬 없이 이 단계가 도는 것은 기록과 씬이 어긋났다는 뜻이다.
-            SW_LOG_ERROR_ID( "EditorSceneSettingsCommands.NoActiveScene", "No active scene - the scene settings undo step is skipped" );
-            return;
-        }
-        if ( restoreSceneSettingsXML( *pScene, sceneSettingsXML ) )
-            EditorTransaction::markActiveSceneUnsaved();
     }
 } // namespace sw::editor

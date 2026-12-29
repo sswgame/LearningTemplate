@@ -46,8 +46,6 @@ namespace sw::editor
         [[nodiscard]] bool applyText( string_view text );
 
         const TileSetContent& getContent() const { return _content; }
-        /** @brief 지금 내용의 규칙 위반입니다(먼저 비운다). */
-        void validate( ValidationContext& context ) const;
         /** @brief 규칙 위반을 들고 그 수를 돌려줍니다(패널이 그리기마다 부른다). 내용이 바뀐 뒤 처음 부를 때만 다시 모은다(`editContent`). 패널 뷰는 리플렉션 헤더를 보지 않으므로 아래 묻는 함수로 읽는다. */
         uint32 refreshIssues();
         /** @brief 지난 `refreshIssues` 의 위반 수입니다. */
@@ -110,6 +108,8 @@ namespace sw::editor
         [[nodiscard]] bool setFramesPerSecond( float32 framesPerSecond );
 
     private:
+        friend struct TileSetEditModelTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         expected<ReadResult, string> readDocument( string_view path, TileSetContent& outStaged, string& outStatus ) const override;
         void                         applyDocument( string_view path, TileSetContent&& staged, ReadResult result ) noexcept override;
         TileBrush*                   editSelectedBrush();
@@ -121,6 +121,9 @@ namespace sw::editor
         /** @brief `_content` 를 고치는 편집 한 건입니다(`DocumentEditRecorder::edit` 과 같다). 바뀌었으면 `refreshIssues` 가 위반을 다시 모으게 표시합니다. */
         template <typename TMutate>
         [[nodiscard]] bool editContent( string_view label, TMutate&& mutate );
+
+        /** @brief 지금 내용의 규칙 위반입니다(먼저 비운다). */
+        void validate( ValidationContext& context ) const;
 
     private:
         ValidationContext _issues; ///< 지난 `refreshIssues` 의 위반(자리는 결과의 프로퍼티 경로)

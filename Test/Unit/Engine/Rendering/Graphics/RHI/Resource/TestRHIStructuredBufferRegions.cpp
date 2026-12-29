@@ -1,8 +1,20 @@
 #include "pch.h"
 
+#include "Core/Base/TypeAliases.h"
+
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIStructuredBuffer.h"
 
 #include "Framework/TestCaseRegistration.h"
+
+namespace sw
+{
+    /** @struct RHIStructuredBufferTestAccess @brief `RHIStructuredBuffer` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RHIStructuredBufferTestAccess
+    {
+        static void coalesceDirtyRegions( vector<RHIBufferCopyRegion>& inoutListRegion, uint32 byteSize ) { RHIStructuredBuffer::coalesceDirtyRegions( inoutListRegion, byteSize ); }
+        static void collectChangedRegions( const void* pPrevious, uint32 previousCount, const void* pCurrent, uint32 currentCount, uint32 stride, vector<RHIBufferCopyRegion>& outListRegion ) { RHIStructuredBuffer::collectChangedRegions( pPrevious, previousCount, pCurrent, currentCount, stride, outListRegion ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestRHIStructuredBufferRegions )
 
@@ -14,11 +26,11 @@ SW_TEST_CASE( RHIStructuredBufferRegionsTest, SingleChangedElement )
     const uint32                arrPrevious[6]{ 1, 2, 3, 4, 5, 6 };
     uint32                      arrCurrent[6]{ 1, 2, 3, 4, 5, 6 };
     vector<RHIBufferCopyRegion> listRegion;
-    RHIStructuredBuffer::collectChangedRegions( arrPrevious, 6, arrCurrent, 6, sizeof( uint32 ), listRegion );
+    RHIStructuredBufferTestAccess::collectChangedRegions( arrPrevious, 6, arrCurrent, 6, sizeof( uint32 ), listRegion );
     SW_EXPECT_TRUE( listRegion.empty() );
 
     arrCurrent[3] = 40;
-    RHIStructuredBuffer::collectChangedRegions( arrPrevious, 6, arrCurrent, 6, sizeof( uint32 ), listRegion );
+    RHIStructuredBufferTestAccess::collectChangedRegions( arrPrevious, 6, arrCurrent, 6, sizeof( uint32 ), listRegion );
     SW_REQUIRE_EQUAL( listRegion.size(), static_cast<size_t>( 1 ) );
     SW_EXPECT_EQUAL( listRegion[0]._sourceOffset, 12u );
     SW_EXPECT_EQUAL( listRegion[0]._destinationOffset, 12u );
@@ -31,12 +43,12 @@ SW_TEST_CASE( RHIStructuredBufferRegionsTest, GrownTailAndNoPrevious )
     const uint32                arrPrevious[2]{ 7, 8 };
     const uint32                arrCurrent[4]{ 7, 8, 9, 10 };
     vector<RHIBufferCopyRegion> listRegion;
-    RHIStructuredBuffer::collectChangedRegions( arrPrevious, 2, arrCurrent, 4, sizeof( uint32 ), listRegion );
+    RHIStructuredBufferTestAccess::collectChangedRegions( arrPrevious, 2, arrCurrent, 4, sizeof( uint32 ), listRegion );
     SW_REQUIRE_EQUAL( listRegion.size(), static_cast<size_t>( 1 ) );
     SW_EXPECT_EQUAL( listRegion[0]._destinationOffset, 8u );
     SW_EXPECT_EQUAL( listRegion[0]._sizeBytes, 8u );
 
-    RHIStructuredBuffer::collectChangedRegions( nullptr, 0, arrCurrent, 4, sizeof( uint32 ), listRegion );
+    RHIStructuredBufferTestAccess::collectChangedRegions( nullptr, 0, arrCurrent, 4, sizeof( uint32 ), listRegion );
     SW_REQUIRE_EQUAL( listRegion.size(), static_cast<size_t>( 1 ) );
     SW_EXPECT_EQUAL( listRegion[0]._destinationOffset, 0u );
     SW_EXPECT_EQUAL( listRegion[0]._sizeBytes, 16u );
@@ -72,7 +84,7 @@ SW_TEST_CASE( RHIStructuredBufferRegionsTest, EveryOtherSlotCoalescesIntoOneRegi
         const uint32 offset = ( 299u - index ) * 2u * kStride;
         listRegion.push_back( RHIBufferCopyRegion{ offset, offset, kStride } );
     }
-    RHIStructuredBuffer::coalesceDirtyRegions( listRegion, kByteSize );
+    RHIStructuredBufferTestAccess::coalesceDirtyRegions( listRegion, kByteSize );
     SW_REQUIRE_EQUAL( listRegion.size(), static_cast<size_t>( 1 ) );
     SW_EXPECT_EQUAL( listRegion[0]._destinationOffset, 0u );
     SW_EXPECT_EQUAL( listRegion[0]._sizeBytes, 599u * kStride );
@@ -87,7 +99,7 @@ SW_TEST_CASE( RHIStructuredBufferRegionsTest, ScatteredSlotsStaySeparate )
         RHIBufferCopyRegion{        0,         0, 16},
         RHIBufferCopyRegion{16 + kGap, 16 + kGap, 16}
     };
-    RHIStructuredBuffer::coalesceDirtyRegions( listRegion, 1000u * kGap );
+    RHIStructuredBufferTestAccess::coalesceDirtyRegions( listRegion, 1000u * kGap );
     SW_REQUIRE_EQUAL( listRegion.size(), static_cast<size_t>( 2 ) );
     SW_EXPECT_EQUAL( listRegion[0]._sizeBytes, 32u + kGap );
     SW_EXPECT_EQUAL( listRegion[1]._destinationOffset, 4u * kGap );
@@ -99,12 +111,14 @@ SW_TEST_CASE( RHIStructuredBufferRegionsTest, MostlyDirtyBecomesFullUpload )
     vector<RHIBufferCopyRegion> listRegion{
         RHIBufferCopyRegion{0, 0, 80000}
     };
-    RHIStructuredBuffer::coalesceDirtyRegions( listRegion, 100000u );
+    RHIStructuredBufferTestAccess::coalesceDirtyRegions( listRegion, 100000u );
     SW_REQUIRE_EQUAL( listRegion.size(), static_cast<size_t>( 1 ) );
     SW_EXPECT_EQUAL( listRegion[0]._sizeBytes, 100000u );
 
-    listRegion = { RHIBufferCopyRegion{ 0, 0, 40000 } };
-    RHIStructuredBuffer::coalesceDirtyRegions( listRegion, 100000u );
+    listRegion = {
+        RHIBufferCopyRegion{ 0, 0, 40000 }
+    };
+    RHIStructuredBufferTestAccess::coalesceDirtyRegions( listRegion, 100000u );
     SW_REQUIRE_EQUAL( listRegion.size(), static_cast<size_t>( 1 ) );
     SW_EXPECT_EQUAL( listRegion[0]._sizeBytes, 40000u );
 }
@@ -116,7 +130,7 @@ SW_TEST_CASE( RHIStructuredBufferRegionsTest, DifferentOffsetsAreNeverCoalesced 
         RHIBufferCopyRegion{ 0, 64, 64},
         RHIBufferCopyRegion{80, 96 + 32, 64}
     };
-    RHIStructuredBuffer::coalesceDirtyRegions( listRegion, 192u );
+    RHIStructuredBufferTestAccess::coalesceDirtyRegions( listRegion, 192u );
     SW_REQUIRE_EQUAL( listRegion.size(), static_cast<size_t>( 2 ) );
     SW_EXPECT_EQUAL( listRegion[0]._sizeBytes, 64u );
     SW_EXPECT_EQUAL( listRegion[1]._sourceOffset, 80u );
@@ -138,7 +152,7 @@ SW_TEST_CASE( RHIStructuredBufferRegionsTest, RegionCountAboveCapWidensTheGap )
         listRegion.push_back( RHIBufferCopyRegion{ first, first, 16 } );
         listRegion.push_back( RHIBufferCopyRegion{ first + 2048, first + 2048, 16 } );
     }
-    RHIStructuredBuffer::coalesceDirtyRegions( listRegion, kPairCount * kPairStride );
+    RHIStructuredBufferTestAccess::coalesceDirtyRegions( listRegion, kPairCount * kPairStride );
 
     SW_EXPECT_TRUE( listRegion.size() <= RHIStructuredBuffer::kMaxUploadRegionCount );
     SW_REQUIRE_EQUAL( listRegion.size(), static_cast<size_t>( kPairCount ) );
@@ -158,7 +172,7 @@ SW_TEST_CASE( RHIStructuredBufferRegionsTest, CollectionMergesNearRunsAndThresho
         arrCurrent[index] = 1;
     }
     vector<RHIBufferCopyRegion> listRegion;
-    RHIStructuredBuffer::collectChangedRegions( arrPrevious, 1000, arrCurrent, 1000, sizeof( uint32 ), listRegion );
+    RHIStructuredBufferTestAccess::collectChangedRegions( arrPrevious, 1000, arrCurrent, 1000, sizeof( uint32 ), listRegion );
     SW_REQUIRE_EQUAL( listRegion.size(), static_cast<size_t>( 1 ) );
     SW_EXPECT_EQUAL( listRegion[0]._sizeBytes, 999u * 4u );
 

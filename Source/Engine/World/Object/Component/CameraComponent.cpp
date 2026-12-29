@@ -11,7 +11,6 @@
 
 #include "Engine/Base/IRenderTargetDeclarationSink.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
-#include "Engine/Rendering/Graphics/View/SceneViewQuery.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
@@ -242,10 +241,5 @@ namespace sw
     float4x4 CameraComponent::getViewProjectionMatrix( float32 aspectRatio ) const
     {
         return getViewMatrix() * getProjectionMatrix( aspectRatio );
-    }
-
-    SceneViewQuery CameraComponent::makeViewQuery( float32 aspectRatio ) const
-    {
-        return SceneViewQuery::make( getViewProjectionMatrix( aspectRatio ), getCameraPosition() );
     }
 } // namespace sw

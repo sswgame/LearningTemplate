@@ -14,6 +14,7 @@
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Asset/Cache/SharedAssetRefTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 
 SW_TEST_FILE_BEGIN( TestEconomyService )
@@ -70,7 +71,7 @@ namespace
             settings._policy           = makePolicy();
             settings._pScheduler       = &_scheduler;
             settings._pCurrencyCatalog = &_currencies;
-            settings._pOfferCatalog    = SharedAssetRef<OfferCatalog>::borrow( &_offers );
+            settings._pOfferCatalog    = SharedAssetRefTestAccess::borrow( &_offers );
             settings._refundRecovery   = EconomyRefundRecoveryMode::Debt;
             SW_EXPECT_TRUE( _service.initialize( _rig._server._store, settings ) );
             SW_EXPECT_TRUE( _rig._server._host.registerServerService( &_service ) );

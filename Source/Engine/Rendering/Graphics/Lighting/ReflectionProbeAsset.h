@@ -76,12 +76,16 @@ namespace sw
         /** @brief 한 변 @p resolution 의 텍셀 (@p x, @p y) 중심이 가리키는 방향(길이 1)입니다. */
         static float3 computeTexelDirection( uint32 resolution, uint32 x, uint32 y );
 
+        /** @brief 에셋 경로에서 읽습니다. 못 읽거나 틀리면 그 까닭입니다. */
+        [[nodiscard]] expected<void> loadFromAsset( const AssetID& assetID );
+
+    private:
+        friend struct OctahedralRadianceMapTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 밉 0 을 바이트로 만듭니다(리틀 엔디언). */
         void makeBytes( vector<uint8>& outBytes ) const;
         /** @brief 바이트를 밉 0 으로 읽습니다(밉 사슬은 `buildMips`). 매직, 버전, 길이, 범위가 틀리면 그 까닭이고 앞 값은 그대로다. */
         [[nodiscard]] expected<void> readFromBytes( const uint8* pData, size_t size );
-        /** @brief 에셋 경로에서 읽습니다. 못 읽거나 틀리면 그 까닭입니다. */
-        [[nodiscard]] expected<void> loadFromAsset( const AssetID& assetID );
     };
 
     /** @brief `.reflprobe` 하나의 내용입니다. 파일 머리말을 참고하세요. */
@@ -105,8 +109,6 @@ namespace sw
         uint32         _levelCount{ 0 };   ///< 거칠기 단계 수
         vector<float3> _listTexel;         ///< 선형 RGB 빛, 단계 → 행 → 열(`computeTexelIndex`)
 
-        /** @brief 단계 @p level 의 텍셀 (@p x, @p y) 번호입니다. */
-        uint32 computeTexelIndex( uint32 level, uint32 x, uint32 y ) const { return ( level * _resolution + y ) * _resolution + x; }
         /** @brief 단계 @p level 의 거칠기(0 ~ 1)입니다. */
         float32 computeLevelRoughness( uint32 level ) const;
 
@@ -114,9 +116,6 @@ namespace sw
         void validate( ValidationContext& context ) const;
         /** @brief 비웁니다. */
         void clear();
-
-        /** @brief 단계 @p level 을 방향 @p direction(길이 1)으로 쌍선형 샘플합니다. 사각형 가장자리는 자른다(접힌 이웃을 읽지 않는다 — 셰이더와 같다). */
-        float3 sampleLevel( uint32 level, const float3& direction ) const;
 
         /**
          * @brief 한 변 @p resolution · 단계 @p levelCount 의 텍셀을 0 으로 잡습니다. 범위 밖이면 그 까닭이고 내용을 비웁니다.
@@ -135,16 +134,7 @@ namespace sw
          * @return 크기가 범위 밖이거나 텍셀 수가 맞지 않거나 원본이 비었거나 표본이 0 이면 그 까닭입니다.
          */
         [[nodiscard]] expected<void> filterRoughnessLevels( const OctahedralRadianceMap& source, uint32 sampleCount );
-        /**
-         * @brief 채워 둔 단계 0 을 원본으로 삼아(밉 @p mipCount 개까지 — `OctahedralRadianceMap::buildMips`) 단계 1 부터를 거릅니다.
-         * @return 위의 거르기가 거절하는 입력이거나 @p mipCount 가 0 이면 그 까닭입니다.
-         */
-        [[nodiscard]] expected<void> filterRoughnessLevels( uint32 sampleCount, uint32 mipCount );
 
-        /** @brief 바이트로 만듭니다(리틀 엔디언). */
-        void makeBytes( vector<uint8>& outBytes ) const;
-        /** @brief 바이트를 읽습니다. 매직, 버전, 길이, 범위가 틀리거나 검증(`ValidationContext`)을 지나지 못하면 그 까닭이고 내용은 부르기 전 그대로입니다. */
-        [[nodiscard]] expected<void> readFromBytes( const uint8* pData, size_t size );
         /** @brief 파일로 씁니다. 부모 폴더가 없으면 만듭니다. */
         [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;
         /** @brief 에셋 경로(또는 절대 경로)에서 읽습니다. 못 읽거나 틀리면 그 까닭입니다. */
@@ -166,6 +156,23 @@ namespace sw
          */
         [[nodiscard]] static expected<void> makeFromFaces( const float3& capturePosition, const ReflectionProbeFace* pArrFace, uint32 resolution, uint32 levelCount,
                                                            uint32 sampleCount, uint32 mipCount, ReflectionProbeAsset& outData );
+
+    private:
+        friend struct ReflectionProbeAssetTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 단계 @p level 을 방향 @p direction(길이 1)으로 쌍선형 샘플합니다. 사각형 가장자리는 자른다(접힌 이웃을 읽지 않는다 — 셰이더와 같다). */
+        float3 sampleLevel( uint32 level, const float3& direction ) const;
+        /** @brief 단계 @p level 의 텍셀 (@p x, @p y) 번호입니다. */
+        uint32 computeTexelIndex( uint32 level, uint32 x, uint32 y ) const { return ( level * _resolution + y ) * _resolution + x; }
+        /**
+         * @brief 채워 둔 단계 0 을 원본으로 삼아(밉 @p mipCount 개까지 — `OctahedralRadianceMap::buildMips`) 단계 1 부터를 거릅니다.
+         * @return 위의 거르기가 거절하는 입력이거나 @p mipCount 가 0 이면 그 까닭입니다.
+         */
+        [[nodiscard]] expected<void> filterRoughnessLevels( uint32 sampleCount, uint32 mipCount );
+        /** @brief 바이트로 만듭니다(리틀 엔디언). */
+        void makeBytes( vector<uint8>& outBytes ) const;
+        /** @brief 바이트를 읽습니다. 매직, 버전, 길이, 범위가 틀리거나 검증(`ValidationContext`)을 지나지 못하면 그 까닭이고 내용은 부르기 전 그대로입니다. */
+        [[nodiscard]] expected<void> readFromBytes( const uint8* pData, size_t size );
     };
 
     /**

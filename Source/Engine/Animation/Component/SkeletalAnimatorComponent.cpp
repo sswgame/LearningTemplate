@@ -952,19 +952,6 @@ namespace sw
         return bPlayable;
     }
 
-    void SkeletalAnimatorComponent::setLinkedLayer( string_view slot, string_view graphPath )
-    {
-        AnimationLinkedLayerBinding* pBinding = VectorUtil::findIf( _listLinkedLayer, [slot]( const AnimationLinkedLayerBinding& binding )
-        { return binding._slot == slot; } );
-        if ( pBinding == nullptr )
-        {
-            pBinding        = &_listLinkedLayer.emplace_back();
-            pBinding->_slot = string{ slot };
-        }
-        pBinding->_graphPath = graphPath;
-        refreshLinkedLayers();
-    }
-
     void SkeletalAnimatorComponent::refreshLinkedLayers()
     {
         if ( hasBegunPlay() == false )
@@ -1024,12 +1011,6 @@ namespace sw
             (void)layer._player.play( layer._clip.get(), layer._desc._loopMode, layer._desc._clipName );
             layer._player.setNormalizedTime( phase );
         }
-    }
-
-    void SkeletalAnimatorComponent::setAnimationGraphPath( string_view path )
-    {
-        _animationGraphPath = string{ path };
-        loadGraph();
     }
 
     string SkeletalAnimatorComponent::makeClipPath( const hashed_string& clipName ) const
@@ -1209,26 +1190,6 @@ namespace sw
         _listCodeLayerPlayback.clear();
     }
 
-    bool SkeletalAnimatorComponent::setGraphLayerWeight( const hashed_string& layerName, float32 weight )
-    {
-        for ( LayerState& layer : _listGraphLayer )
-        {
-            if ( layer._pGraphLayer->_name != layerName )
-                continue;
-            if ( layer._pGraphLayer->_weightParameter.empty() == false )
-            {
-                SW_LOG_ERROR_ID( "SkeletalAnimator.AnimationGraphLayerTakes", "Animation graph layer '%#' takes its weight from parameter '%#'; set the parameter instead", layerName.c_str(),
-                                 layer._pGraphLayer->_weightParameter.c_str() );
-                return false;
-            }
-            layer._desc._weight = MathUtil::saturate( weight );
-            capturePlayback();
-            return true;
-        }
-        SW_LOG_ERROR_ID( "SkeletalAnimator.AnimationGraphLayerNot", "Animation graph layer '%#' was not found in '%#'", layerName.c_str(), _animationGraphPath.c_str() );
-        return false;
-    }
-
     Subscription SkeletalAnimatorComponent::openSequencerOverride( uint64& outOverrideID )
     {
         outOverrideID = _sequencerOverrideIDAllocator.allocate();
@@ -1265,12 +1226,6 @@ namespace sw
         { return entry._weight > 0.0f; } );
     }
 
-    void SkeletalAnimatorComponent::setSyncGroup( const hashed_string& groupName, float32 weight )
-    {
-        _syncGroup  = groupName;
-        _syncWeight = weight;
-    }
-
     float32 SkeletalAnimatorComponent::getCurveValue( const hashed_string& curveName ) const
     {
         return _curves.getValue( curveName );
@@ -1294,7 +1249,7 @@ namespace sw
             return false;
         outRequest._pClip             = static_cast<const AnimationClip*>( pPlaying );
         outRequest._time              = player.getCurrentTime();
-        outRequest._playRate          = _playRate * player.getSpeed();
+        outRequest._playRate          = _playRate;
         outRequest._bAnchorRootMotion = _bExtractRootMotion;
         outRequest._pNextClip         = static_cast<const AnimationClip*>( pNext );
         outRequest._nextTime          = pNext != nullptr ? player.getNextTime() : 0.0f;

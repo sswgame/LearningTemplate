@@ -752,12 +752,6 @@ namespace sw
         return pMesh->findMorphTargetIndex( targetName );
     }
 
-    void SkeletalMeshComponent::setMorphWeight( uint32 targetIndex, float32 weight )
-    {
-        if ( targetIndex < _listMorphWeight.size() )
-            _listMorphWeight[targetIndex] = weight;
-    }
-
     void SkeletalMeshComponent::addMorphWeight( uint32 targetIndex, float32 weight )
     {
         if ( targetIndex < _listMorphWeight.size() )

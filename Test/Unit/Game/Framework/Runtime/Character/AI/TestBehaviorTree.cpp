@@ -97,8 +97,6 @@ namespace
             _status = NavMoveStatus::Idle;
         }
         NavMoveStatus getMoveStatus() const override { return _status; }
-        float3        getMoveVelocity() const override { return float3{}; }
-        float3        getMovePosition() const override { return float3{}; }
     };
 } // namespace
 

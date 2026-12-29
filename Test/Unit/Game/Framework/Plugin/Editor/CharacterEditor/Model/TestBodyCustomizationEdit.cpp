@@ -7,6 +7,7 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabase.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Plugin/Editor/CharacterEditor/Model/AppearanceEditModelTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestBodyCustomizationEdit )
 
@@ -38,7 +39,7 @@ namespace
             head._slot   = hashed_string( "Head" );
             head._itemID = hashed_string( "helm" );
             selection._listSlot.push_back( head );
-            _model.setSelection( selection );
+            AppearanceEditModelTestAccess::setSelection( _model, selection );
         }
     };
 } // namespace

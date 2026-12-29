@@ -16,6 +16,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw::editor
+{
+    /** @struct EditorSelectionUpdateQueueTestAccess @brief `EditorSelectionUpdateQueue` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorSelectionUpdateQueueTestAccess
+    {
+        static bool isEmpty( const EditorSelectionUpdateQueue& self ) { return self._listPending.empty(); }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestEditorSelectionUpdateQueue )
 
 /**
@@ -66,14 +75,14 @@ SW_TEST_CASE( EditorSelectionUpdateQueueTest, UndoNotificationsWaitForTheUI )
 
     sw::editor::EditorSelectionUpdateQueue updates;
     updates.push( sw::CommandStack::ObjectEditEvent{ pKept->getObjectID(), sw::ObjectEditType::Modified } );
-    SW_EXPECT_TRUE( updates.isEmpty() );
+    SW_EXPECT_TRUE( sw::editor::EditorSelectionUpdateQueueTestAccess::isEmpty( updates ) );
     updates.push( sw::CommandStack::ObjectEditEvent{ pRemoved->getObjectID(), sw::ObjectEditType::Destroyed } );
-    SW_EXPECT_FALSE( updates.isEmpty() );
+    SW_EXPECT_FALSE( sw::editor::EditorSelectionUpdateQueueTestAccess::isEmpty( updates ) );
     SW_EXPECT_TRUE( selection.hasObject( pRemoved ) ); // 아직 UI 가 입히지 않았다
     SW_EXPECT_EQUAL( size_t{ 2 }, selection.getSelectedObjectCount() );
 
     updates.applyTo( selection );
-    SW_EXPECT_TRUE( updates.isEmpty() );
+    SW_EXPECT_TRUE( sw::editor::EditorSelectionUpdateQueueTestAccess::isEmpty( updates ) );
     SW_EXPECT_FALSE( selection.hasObject( pRemoved ) );
     SW_EXPECT_TRUE( selection.getPrimaryObject() == pKept );
 

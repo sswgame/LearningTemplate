@@ -210,20 +210,11 @@ namespace sw::editor
          */
         static constexpr string_view kImportFolder = "models";
 
-        /** @brief glTF 파일 하나를 메시, 스켈레톤, 부착 메시, 클립으로 읽습니다. 파일은 쓰지 않습니다. 규칙이나 부가 데이터가 잘못되었으면 false 입니다. */
-        [[nodiscard]] static bool readModelAsset( const AbsolutePath& sourcePath, const ModelImportRule& rule, ModelImportResult& outResult, TaskSubsystem* pTaskManager = nullptr );
-
         /**
          * @brief glTF 파일 하나를 @p rule 로 `.mesh` 로 임포트합니다. 스킨드 모델이면 옆 폴더에도 씁니다.
          * @param assetPaths 산출물 경로를 에셋 id 로 바꿀 경로 상태 — 워커에서 불리므로 서비스를 찾지 않고 부른 쪽이 넘긴다.
          */
         [[nodiscard]] static bool importModel( const AssetPaths& assetPaths, const AbsolutePath& sourcePath, const ModelImportRule& rule, const AbsolutePath& outputPath, TaskSubsystem* pTaskManager = nullptr );
-        /**
-         * @brief 규칙의 몸 메시(`body_surface`)에서 스킨 · 체형 모프를 장비 메시 @p inoutMesh 로 옮깁니다(`BodySurfaceTransfer::transfer`).
-         * @param key 모델 임포트의 굽기 단계 목록이 만든 키입니다(판 `BodySurfaceTransfer::kBakeVersion` 을 원본 해시에 섞는 목록).
-         * @return 몸 메시를 읽지 못했거나 몸 표면에서 `body_surface_distance` 보다 먼 정점이 있으면 오류를 남기고 false 입니다(메시는 그대로).
-         */
-        [[nodiscard]] static bool transferBodySurface( const BakeStepKey<BodySurfaceTransfer>& key, string_view sourcePath, const ModelImportRule& rule, MeshAssetData& inoutMesh );
 
         /**
          * @brief 핫 리로드가 넘긴 파일 가운데 모델 원본을 임포트합니다. 원본 트리의 `models/` 아래 원본을 결과 트리 같은 자리의 `.mesh` 로 만듭니다.
@@ -239,11 +230,6 @@ namespace sw::editor
          *          @p assetPaths 는 워커의 임포트가 산출물을 에셋 id 로 바꿀 때 쓴다(부른 스레드가 찾아 넘긴다).
          */
         [[nodiscard]] static AssetImportSummary importAllModels( const AssetPaths& assetPaths, const AbsolutePath& contentRoot, const ModelImportConfig& config, WriteMode mode );
-        /**
-         * @brief 손으로 쓴 애니메이션 셋의 리타깃 줄(`<clip … retarget="…"/>`)이 가리키는 원본 클립을 프로필로 구워 `AnimationSet::makeRetargetedClipPath` 에 둡니다. 검사 모드는 빠진 것만 보고합니다.
-         * @details 구운 클립은 모델 가져오기 산출물(`models/`)이다 — 언리얼 리타깃 배치가 만든 애니메이션 시퀀스와 같은 자리. 원본은 위에서 가져온 클립이다. 원본 클립 둘이 같은 자리에 구우면 문제로 낸다.
-         */
-        static void bakeRetargetedClips( const AssetPaths& assetPaths, const AbsolutePath& contentRoot, WriteMode mode, AssetImportSummary& inoutSummary );
 
         /** @brief 콘텐츠 루트 @p contentRoot 기준 원본 경로의 메시 경로를 만듭니다(`Content/<x>/raw/models/<y>.glb` → `Content/<x>/resource/models/<y>.mesh`). 원본 트리의 `models/` 아래가 아니면 빈 경로입니다. */
         static AbsolutePath makeImportedModelPath( const AbsolutePath& contentRoot, const AbsolutePath& rawModelPath );
@@ -262,12 +248,6 @@ namespace sw::editor
          *          곁에 `.meta` 가 없는 원본은 정체성이 없어 경로로 남는다(`.meta` 가 생기면 원본 해시가 달라져 다시 임포트한다).
          */
         [[nodiscard]] static string recordOutputIdentity( const AssetPaths& assetPaths, const AbsolutePath& outputPath );
-        /**
-         * @brief 옆 폴더와 형식 폴더(클립 · 머티리얼 · 리그)의 파일 가운데 이 모델이 쓴 것을 경로 순으로 모읍니다 — 옆 폴더 아래에 결과를 두는 다른 원본(`<y>.glb` 의 `<y>/` 아래 `<y>/z.glb`)의 결과는 뺍니다.
-         * @details 옆 폴더를 통째로 자기 것으로 보면 `<y>.glb` 만 다시 임포트할 때 `z` 의 결과를 지우고, `z` 를 임포트할 때마다 `<y>` 가 어긋난 것으로 보였다.
-         * @return 옆 폴더나 원본 쪽 자취를 끝까지 훑지 못하면 false 입니다(목록은 읽은 데까지). 부른 쪽은 그 목록으로 지우거나 "다 있다" 고 답하지 않는다.
-         */
-        [[nodiscard]] static bool collectSideFiles( const AbsolutePath& importedMeshPath, vector<AbsolutePath>& outListPath );
         /** @brief 원본 경로에서 부가 데이터 경로를 만듭니다(`<y>.glb` → `<y>.clips.json`). */
         static AbsolutePath makeClipDataPath( const AbsolutePath& sourcePath );
 
@@ -287,5 +267,17 @@ namespace sw::editor
         [[nodiscard]] static bool collectImageMoves( const AbsolutePath& oldSourcePath, const AbsolutePath& newSourcePath, vector<pair<AbsolutePath, AbsolutePath>>& outListMove );
         /** @brief 결과 파일(`.mesh` · `.fracture` · 옆 폴더와 형식 폴더의 파일 · 꺼낸 이미지 원본)을 모읍니다(결과 해시 · DDC 덩어리 · 고아 거두기). */
         static void collectImportedFiles( const AbsolutePath& importedMeshPath, vector<AbsolutePath>& outListPath );
+
+    private:
+        friend struct ModelImporterTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief glTF 파일 하나를 메시, 스켈레톤, 부착 메시, 클립으로 읽습니다. 파일은 쓰지 않습니다. 규칙이나 부가 데이터가 잘못되었으면 false 입니다. */
+        [[nodiscard]] static bool readModelAsset( const AbsolutePath& sourcePath, const ModelImportRule& rule, ModelImportResult& outResult, TaskSubsystem* pTaskManager = nullptr );
+        /**
+         * @brief 옆 폴더와 형식 폴더(클립 · 머티리얼 · 리그)의 파일 가운데 이 모델이 쓴 것을 경로 순으로 모읍니다 — 옆 폴더 아래에 결과를 두는 다른 원본(`<y>.glb` 의 `<y>/` 아래 `<y>/z.glb`)의 결과는 뺍니다.
+         * @details 옆 폴더를 통째로 자기 것으로 보면 `<y>.glb` 만 다시 임포트할 때 `z` 의 결과를 지우고, `z` 를 임포트할 때마다 `<y>` 가 어긋난 것으로 보였다.
+         * @return 옆 폴더나 원본 쪽 자취를 끝까지 훑지 못하면 false 입니다(목록은 읽은 데까지). 부른 쪽은 그 목록으로 지우거나 "다 있다" 고 답하지 않는다.
+         */
+        [[nodiscard]] static bool collectSideFiles( const AbsolutePath& importedMeshPath, vector<AbsolutePath>& outListPath );
     };
 } // namespace sw::editor

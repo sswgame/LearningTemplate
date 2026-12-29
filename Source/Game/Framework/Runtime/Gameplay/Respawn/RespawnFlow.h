@@ -135,8 +135,6 @@ namespace sw
 
         /** @brief 규칙을 두고 살아 있는 상태로 시작합니다. 규칙이 틀리면(`RespawnRules::validate`) 오류를 남기고 false 이며 상태는 그대로입니다. */
         [[nodiscard]] bool initialize( const RespawnRules& rules );
-        /** @brief 살아 있는 상태로 되돌리고 정책 횟수를 비웁니다(판을 처음부터). 규칙은 그대로입니다. */
-        void reset();
 
         /** @brief 죽었음을 알립니다. 살아 있을 때만 받고 대기를 시작합니다(죽은 자리 · 요는 제자리 부활의 기준). 받았으면 true 입니다. */
         bool notifyDied( const float3& position, float32 yaw );
@@ -161,10 +159,9 @@ namespace sw
         RespawnPhase getPhase() const { return _phase; }
         bool         isDead() const { return _phase != RespawnPhase::Alive; }
         /** @brief @p frameTime 을 흘려도 아직 대기(`Waiting`)면 true 입니다. 그런 걸음의 `update` 는 @p context 를 보지 않으므로, 스폰 지점을 모으는 값이 큰 쪽은 모으지 않고 빈 세계로 부른다. */
-        [[nodiscard]] bool  isWaitingAfter( GameSeconds frameTime ) const;
-        float32             getChoiceRemaining() const { return _choice.getRemaining(); }
-        const float3&       getDeathPosition() const { return _deathPosition; }
-        const RespawnRules& getRules() const { return _rules; }
+        [[nodiscard]] bool isWaitingAfter( GameSeconds frameTime ) const;
+        float32            getChoiceRemaining() const { return _choice.getRemaining(); }
+        const float3&      getDeathPosition() const { return _deathPosition; }
         /** @brief 그 정책으로 부활한 횟수입니다(규칙에 없으면 0). */
         int32 getPolicyUses( RespawnPolicyType type ) const;
 
@@ -188,6 +185,8 @@ namespace sw
         /** @brief 고른 자리에 스폰합니다. 비용을 낼 수 없게 됐으면 고른 자리를 버리고 nullopt 입니다. */
         optional<RespawnResult> spawn( const RespawnContext& context );
         bool                    isStateConsistent() const;
+        /** @brief 살아 있는 상태로 되돌리고 정책 횟수를 비웁니다(판을 처음부터). 규칙은 그대로입니다. */
+        void reset();
 
     private:
         PROPERTY( NoSave )

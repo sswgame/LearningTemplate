@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "Core/GlobalVariable/GlobalVariableManager.h"
+#include "Core/Math/VectorMath.h"
 
 #include "Engine/Audio/AudioPublishedState.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
@@ -10,10 +11,35 @@
 #include "Engine/UI/Overlay/UITooltipSubsystem.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/WidgetTree/UIWidgetPath.h"
+#include "Engine/UI/WidgetTree/Widget.h"
+#include "Engine/UI/WidgetTree/WidgetTree.h"
 
 #include "Framework/ScopedGlobalVariableValue.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/UI/WidgetTree/UITestLeaf.h"
+
+namespace sw
+{
+    /** @struct UITooltipSubsystemTestAccess @brief `UITooltipSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct UITooltipSubsystemTestAccess
+    {
+        static float2        computePlacement( const float2& pointer, const float2& tooltipSize, const float2& screenSize ) { return UITooltipSubsystem::computePlacement( pointer, tooltipSize, screenSize ); }
+        static CursorShape   resolveCursorShape( const WidgetTree& tree, const UIWidgetPath& path ) { return UITooltipSubsystem::resolveCursorShape( tree, path ); }
+        static const Widget* findTooltipOwner( const WidgetTree& tree, const UIWidgetPath& path ) { return UITooltipSubsystem::findTooltipOwner( tree, path ); }
+    };
+
+    /** @struct UISubtitleSubsystemTestAccess @brief `UISubtitleSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct UISubtitleSubsystemTestAccess
+    {
+        static uint32   getQueuedLineCount( const UISubtitleSubsystem& self ) { return static_cast<uint32>( self._listQueued.size() ); }
+        static bool     configure( UISubtitleSubsystem& self, const SubtitleSettings& config ) { return self.configure( config ); }
+        static uint32   post( UISubtitleSubsystem& self, string_view speaker, string_view text, Duration durationSeconds = Duration::zero() ) { return self.post( speaker, text, durationSeconds ); }
+        static void     clear( UISubtitleSubsystem& self ) { self.clear(); }
+        static void     update( UISubtitleSubsystem& self, RealSeconds unscaledDeltaTime ) { self.update( unscaledDeltaTime ); }
+        static Duration computeReadingSeconds( const UISubtitleSubsystem& self, string_view text ) { return self.computeReadingSeconds( text ); }
+        static float32  computeSizeScale( const UISubtitleSubsystem& self, int32 sizeSetting ) { return self.computeSizeScale( sizeSetting ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestUIOverlaySubsystems )
 
@@ -72,19 +98,19 @@ SW_TEST_CASE( UIScreenServicesTest, TooltipPlacement )
     constexpr float32 kOffsetX = UITooltipSubsystem::kPointerOffsetX;
     constexpr float32 kOffsetY = UITooltipSubsystem::kPointerOffsetY;
 
-    float2 placed = UITooltipSubsystem::computePlacement( float2{ 10.0f, 10.0f }, size, screen );
+    float2 placed = UITooltipSubsystemTestAccess::computePlacement( float2{ 10.0f, 10.0f }, size, screen );
     SW_EXPECT_NEAR( 10.0f + kOffsetX, placed._x, 1.0e-4f );
     SW_EXPECT_NEAR( 10.0f + kOffsetY, placed._y, 1.0e-4f );
 
-    placed = UITooltipSubsystem::computePlacement( float2{ 790.0f, 10.0f }, size, screen );
+    placed = UITooltipSubsystemTestAccess::computePlacement( float2{ 790.0f, 10.0f }, size, screen );
     SW_EXPECT_NEAR( 790.0f - kOffsetX - 100.0f, placed._x, 1.0e-4f );
     SW_EXPECT_NEAR( 10.0f + kOffsetY, placed._y, 1.0e-4f );
 
-    placed = UITooltipSubsystem::computePlacement( float2{ 10.0f, 590.0f }, size, screen );
+    placed = UITooltipSubsystemTestAccess::computePlacement( float2{ 10.0f, 590.0f }, size, screen );
     SW_EXPECT_NEAR( 10.0f + kOffsetX, placed._x, 1.0e-4f );
     SW_EXPECT_NEAR( 590.0f - kOffsetY - 50.0f, placed._y, 1.0e-4f );
 
-    placed = UITooltipSubsystem::computePlacement( float2{ 400.0f, 300.0f }, float2{ 2000.0f, 2000.0f }, screen );
+    placed = UITooltipSubsystemTestAccess::computePlacement( float2{ 400.0f, 300.0f }, float2{ 2000.0f, 2000.0f }, screen );
     SW_EXPECT_NEAR( 0.0f, placed._x, 1.0e-4f );
     SW_EXPECT_NEAR( 0.0f, placed._y, 1.0e-4f );
 }
@@ -100,24 +126,24 @@ SW_TEST_CASE( UIScreenServicesTest, CursorAndTooltipOwnerTraverseThePath )
     UIWidgetPath path;
     path._listWidget = { root.getID(), panel.getID(), leaf.getID() };
 
-    SW_EXPECT_TRUE( UITooltipSubsystem::resolveCursorShape( tree, path ) == CursorShape::Arrow );
-    SW_EXPECT_TRUE( UITooltipSubsystem::findTooltipOwner( tree, path ) == nullptr );
+    SW_EXPECT_TRUE( UITooltipSubsystemTestAccess::resolveCursorShape( tree, path ) == CursorShape::Arrow );
+    SW_EXPECT_TRUE( UITooltipSubsystemTestAccess::findTooltipOwner( tree, path ) == nullptr );
 
     panel.setCursorShape( CursorShape::Hand );
     panel.setTooltip( "panel" );
-    SW_EXPECT_TRUE( UITooltipSubsystem::resolveCursorShape( tree, path ) == CursorShape::Hand );
-    SW_EXPECT_TRUE( UITooltipSubsystem::findTooltipOwner( tree, path ) == &panel );
+    SW_EXPECT_TRUE( UITooltipSubsystemTestAccess::resolveCursorShape( tree, path ) == CursorShape::Hand );
+    SW_EXPECT_TRUE( UITooltipSubsystemTestAccess::findTooltipOwner( tree, path ) == &panel );
 
     leaf.setCursorShape( CursorShape::TextBeam );
     leaf.setTooltip( "leaf" );
-    SW_EXPECT_TRUE( UITooltipSubsystem::resolveCursorShape( tree, path ) == CursorShape::TextBeam );
-    SW_EXPECT_TRUE( UITooltipSubsystem::findTooltipOwner( tree, path ) == &leaf );
+    SW_EXPECT_TRUE( UITooltipSubsystemTestAccess::resolveCursorShape( tree, path ) == CursorShape::TextBeam );
+    SW_EXPECT_TRUE( UITooltipSubsystemTestAccess::findTooltipOwner( tree, path ) == &leaf );
 
     leaf.setCursorShape( nullopt ); // 다시 부모를 따른다
-    SW_EXPECT_TRUE( UITooltipSubsystem::resolveCursorShape( tree, path ) == CursorShape::Hand );
+    SW_EXPECT_TRUE( UITooltipSubsystemTestAccess::resolveCursorShape( tree, path ) == CursorShape::Hand );
 
     path._listWidget.push_back( kInvalidWidgetID ); // 지난 프레임의 경로에 사라진 위젯이 있어도 건너뛴다
-    SW_EXPECT_TRUE( UITooltipSubsystem::findTooltipOwner( tree, path ) == &leaf );
+    SW_EXPECT_TRUE( UITooltipSubsystemTestAccess::findTooltipOwner( tree, path ) == &leaf );
 }
 
 /** @brief [UIScreenServicesTest] 읽는 시간은 바이트가 아니라 글자 수로 세고 하한이 있다. 크기 설정은 범위 안으로 자른다 */
@@ -125,22 +151,22 @@ SW_TEST_CASE( UIScreenServicesTest, SubtitleReadingTimeAndSize )
 {
     const SubtitleSettings config = makeSubtitleTestConfig();
     UISubtitleSubsystem    service;
-    SW_REQUIRE_TRUE( service.configure( config ) );
-    SW_EXPECT_NEAR( config._minDisplay.toSecondsFloat32(), service.computeReadingSeconds( "" ).toSecondsFloat32(), 1.0e-5f );
+    SW_REQUIRE_TRUE( UISubtitleSubsystemTestAccess::configure( service, config ) );
+    SW_EXPECT_NEAR( config._minDisplay.toSecondsFloat32(), UISubtitleSubsystemTestAccess::computeReadingSeconds( service, "" ).toSecondsFloat32(), 1.0e-5f );
     const string longLatin( 100, 'a' );
-    SW_EXPECT_NEAR( 100.0f * config._readingPerCharacter.toSecondsFloat32(), service.computeReadingSeconds( longLatin ).toSecondsFloat32(), 1.0e-4f );
+    SW_EXPECT_NEAR( 100.0f * config._readingPerCharacter.toSecondsFloat32(), UISubtitleSubsystemTestAccess::computeReadingSeconds( service, longLatin ).toSecondsFloat32(), 1.0e-4f );
 
     string longKorean;
     for ( int32 index = 0; index < 100; ++index )
     {
         longKorean += "가";
     }
-    SW_EXPECT_NEAR( 100.0f * config._readingPerCharacter.toSecondsFloat32(), service.computeReadingSeconds( longKorean ).toSecondsFloat32(), 1.0e-4f );
+    SW_EXPECT_NEAR( 100.0f * config._readingPerCharacter.toSecondsFloat32(), UISubtitleSubsystemTestAccess::computeReadingSeconds( service, longKorean ).toSecondsFloat32(), 1.0e-4f );
 
-    SW_EXPECT_NEAR( service.computeSizeScale( 0 ), service.computeSizeScale( -5 ), 1.0e-5f );
-    SW_EXPECT_NEAR( service.computeSizeScale( 2 ), service.computeSizeScale( 99 ), 1.0e-5f );
-    SW_EXPECT_NEAR( 1.0f, service.computeSizeScale( 1 ), 1.0e-5f );
-    SW_EXPECT_NEAR( 1.3f, service.computeSizeScale( 2 ), 1.0e-5f );
+    SW_EXPECT_NEAR( UISubtitleSubsystemTestAccess::computeSizeScale( service, 0 ), UISubtitleSubsystemTestAccess::computeSizeScale( service, -5 ), 1.0e-5f );
+    SW_EXPECT_NEAR( UISubtitleSubsystemTestAccess::computeSizeScale( service, 2 ), UISubtitleSubsystemTestAccess::computeSizeScale( service, 99 ), 1.0e-5f );
+    SW_EXPECT_NEAR( 1.0f, UISubtitleSubsystemTestAccess::computeSizeScale( service, 1 ), 1.0e-5f );
+    SW_EXPECT_NEAR( 1.3f, UISubtitleSubsystemTestAccess::computeSizeScale( service, 2 ), 1.0e-5f );
 }
 
 /** @brief [UIScreenServicesTest] 자막 규칙이 비었거나 0 이면(설정 파일에 칸이 없다) 받지 않고 알린다 — 코드 값으로 대신하지 않는다 */
@@ -148,11 +174,11 @@ SW_TEST_CASE( UIScreenServicesTest, SubtitleSettingsMustBeComplete )
 {
     SW_EXPECT_LOG( "UISubtitle.InvalidConfig" );
     UISubtitleSubsystem service;
-    SW_EXPECT_FALSE( service.configure( SubtitleSettings{} ) );
+    SW_EXPECT_FALSE( UISubtitleSubsystemTestAccess::configure( service, SubtitleSettings{} ) );
     SubtitleSettings noScale = makeSubtitleTestConfig();
     noScale._arrSizeScale[2] = 0.0f;
-    SW_EXPECT_FALSE( service.configure( noScale ) );
-    SW_EXPECT_TRUE( service.configure( makeSubtitleTestConfig() ) );
+    SW_EXPECT_FALSE( UISubtitleSubsystemTestAccess::configure( service, noScale ) );
+    SW_EXPECT_TRUE( UISubtitleSubsystemTestAccess::configure( service, makeSubtitleTestConfig() ) );
     SW_EXPECT_EQUAL( uint32( 2 ), service.getConfig()._maxVisibleLineCount );
 }
 
@@ -165,17 +191,17 @@ SW_TEST_CASE( UIScreenServicesTest, SubtitleRemoveByLineID )
     SW_REQUIRE_TRUE( subtitlesValue.isApplied() );
     {
         UISubtitleSubsystem service;
-        SW_REQUIRE_TRUE( service.configure( makeSubtitleTestConfig() ) );
+        SW_REQUIRE_TRUE( UISubtitleSubsystemTestAccess::configure( service, makeSubtitleTestConfig() ) );
         ISubtitleSink& sink    = service.getSubtitleSink();
         const uint32   firstID = sink.postSubtitle( "", "first", Duration::fromSeconds( 5.0 ) );
         (void)sink.postSubtitle( "", "second", Duration::fromSeconds( 5.0 ) );
         const uint32 thirdID = sink.postSubtitle( "", "third", Duration::fromSeconds( 5.0 ) );
-        service.update( RealSeconds{ 0.1f } );
+        UISubtitleSubsystemTestAccess::update( service, RealSeconds{ 0.1f } );
         SW_EXPECT_EQUAL( uint32( 2 ), service.getActiveLineCount() );
-        SW_EXPECT_EQUAL( uint32( 1 ), service.getQueuedLineCount() );
+        SW_EXPECT_EQUAL( uint32( 1 ), UISubtitleSubsystemTestAccess::getQueuedLineCount( service ) );
 
         sink.removeSubtitle( thirdID ); // 기다리는 줄
-        SW_EXPECT_EQUAL( uint32( 0 ), service.getQueuedLineCount() );
+        SW_EXPECT_EQUAL( uint32( 0 ), UISubtitleSubsystemTestAccess::getQueuedLineCount( service ) );
         sink.removeSubtitle( firstID ); // 보이는 줄
         SW_EXPECT_EQUAL( uint32( 1 ), service.getActiveLineCount() );
         SW_EXPECT_TRUE( service.getActiveLine( 0 )._text == "second" );
@@ -197,34 +223,34 @@ SW_TEST_CASE( UIScreenServicesTest, SubtitleQueueOrder )
     {
         const SubtitleSettings config = makeSubtitleTestConfig();
         UISubtitleSubsystem    service;
-        SW_REQUIRE_TRUE( service.configure( config ) );
-        const uint32 firstID = service.post( "", "first", Duration::fromSeconds( 1.0 ) );
-        (void)service.post( "", "second", Duration::fromSeconds( 3.0 ) );
-        (void)service.post( "", "third", Duration::fromSeconds( 1.0 ) );
-        SW_EXPECT_EQUAL( uint32( 3 ), service.getQueuedLineCount() );
+        SW_REQUIRE_TRUE( UISubtitleSubsystemTestAccess::configure( service, config ) );
+        const uint32 firstID = UISubtitleSubsystemTestAccess::post( service, "", "first", Duration::fromSeconds( 1.0 ) );
+        (void)UISubtitleSubsystemTestAccess::post( service, "", "second", Duration::fromSeconds( 3.0 ) );
+        (void)UISubtitleSubsystemTestAccess::post( service, "", "third", Duration::fromSeconds( 1.0 ) );
+        SW_EXPECT_EQUAL( uint32( 3 ), UISubtitleSubsystemTestAccess::getQueuedLineCount( service ) );
 
-        service.update( RealSeconds{ 0.1f } );
+        UISubtitleSubsystemTestAccess::update( service, RealSeconds{ 0.1f } );
         SW_EXPECT_EQUAL( config._maxVisibleLineCount, service.getActiveLineCount() );
-        SW_EXPECT_EQUAL( uint32( 1 ), service.getQueuedLineCount() );
+        SW_EXPECT_EQUAL( uint32( 1 ), UISubtitleSubsystemTestAccess::getQueuedLineCount( service ) );
 
-        service.update( RealSeconds{ 1.0f } ); // 첫 줄이 끝났다
+        UISubtitleSubsystemTestAccess::update( service, RealSeconds{ 1.0f } ); // 첫 줄이 끝났다
         SW_EXPECT_EQUAL( uint32( 2 ), service.getActiveLineCount() );
-        SW_EXPECT_EQUAL( uint32( 0 ), service.getQueuedLineCount() );
+        SW_EXPECT_EQUAL( uint32( 0 ), UISubtitleSubsystemTestAccess::getQueuedLineCount( service ) );
 
-        service.update( RealSeconds{ 1.0f } ); // 세 번째 줄은 올라온 뒤로 1 초를 다 썼다
+        UISubtitleSubsystemTestAccess::update( service, RealSeconds{ 1.0f } ); // 세 번째 줄은 올라온 뒤로 1 초를 다 썼다
         SW_EXPECT_EQUAL( uint32( 1 ), service.getActiveLineCount() );
 
-        service.update( RealSeconds{ 2.0f } );
+        UISubtitleSubsystemTestAccess::update( service, RealSeconds{ 2.0f } );
         SW_EXPECT_EQUAL( uint32( 0 ), service.getActiveLineCount() );
 
-        const uint32 nextID = service.post( "", "again", Duration::zero() ); // 0 이면 읽는 시간으로 정한다
+        const uint32 nextID = UISubtitleSubsystemTestAccess::post( service, "", "again", Duration::zero() ); // 0 이면 읽는 시간으로 정한다
         SW_EXPECT_FALSE( nextID == firstID );
-        service.update( RealSeconds{ config._minDisplay.toSecondsFloat32() - 0.5f } );
+        UISubtitleSubsystemTestAccess::update( service, RealSeconds{ config._minDisplay.toSecondsFloat32() - 0.5f } );
         SW_EXPECT_EQUAL( uint32( 1 ), service.getActiveLineCount() );
 
-        service.clear();
+        UISubtitleSubsystemTestAccess::clear( service );
         SW_EXPECT_EQUAL( uint32( 0 ), service.getActiveLineCount() );
-        SW_EXPECT_EQUAL( uint32( 0 ), service.getQueuedLineCount() );
+        SW_EXPECT_EQUAL( uint32( 0 ), UISubtitleSubsystemTestAccess::getQueuedLineCount( service ) );
     }
 }
 
@@ -239,24 +265,24 @@ SW_TEST_CASE( UIScreenServicesTest, SubtitlesStandWhileTheGameIsPaused )
     const test::ScopedGlobalVariableValue subtitlesValue{ *pSubtitles, "false" }; // 화면을 열지 않고 시간만 본다
     SW_REQUIRE_TRUE( subtitlesValue.isApplied() );
     UISubtitleSubsystem service;
-    SW_REQUIRE_TRUE( service.configure( makeSubtitleTestConfig() ) );
-    const uint32 sequenceLine = service.post( "", "sequence", Duration::fromSeconds( 3.0 ) );
-    service.update( RealSeconds{ 0.1f } ); // 보이기 시작한다
+    SW_REQUIRE_TRUE( UISubtitleSubsystemTestAccess::configure( service, makeSubtitleTestConfig() ) );
+    const uint32 sequenceLine = UISubtitleSubsystemTestAccess::post( service, "", "sequence", Duration::fromSeconds( 3.0 ) );
+    UISubtitleSubsystemTestAccess::update( service, RealSeconds{ 0.1f } ); // 보이기 시작한다
     AudioSubtitleCue uiVoice{};
     uiVoice._bPlaysInGamePause = true;
     service.postAudioCues( vector<AudioSubtitleCue>{ uiVoice } ); // 재생 id 가 없어 시간만 따른다
-    service.update( RealSeconds{ 0.1f } );
+    UISubtitleSubsystemTestAccess::update( service, RealSeconds{ 0.1f } );
     SW_REQUIRE_EQUAL( uint32( 2 ), service.getActiveLineCount() );
 
     service.setGamePaused( true );
-    service.update( RealSeconds{ 100.0f } );
+    UISubtitleSubsystemTestAccess::update( service, RealSeconds{ 100.0f } );
     SW_REQUIRE_EQUAL( uint32( 1 ), service.getActiveLineCount() );
     SW_EXPECT_EQUAL( sequenceLine, service.getActiveLine( 0 )._id );
 
     service.setGamePaused( false );
-    service.update( RealSeconds{ 2.0f } );
+    UISubtitleSubsystemTestAccess::update( service, RealSeconds{ 2.0f } );
     SW_EXPECT_EQUAL( uint32( 1 ), service.getActiveLineCount() ); // 2.9 초 가운데 2 초를 썼다
-    service.update( RealSeconds{ 1.0f } );
+    UISubtitleSubsystemTestAccess::update( service, RealSeconds{ 1.0f } );
     SW_EXPECT_EQUAL( uint32( 0 ), service.getActiveLineCount() );
 }
 

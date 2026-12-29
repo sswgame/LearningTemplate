@@ -1,12 +1,27 @@
 // AudioGraphViewModelTest — 문서 편집 알림은 모델이 이름과 함께 낸다(감사 E-16): 연산 한 번 → 그리기 끝(publishEdit)에 알림 한 번, 이름은 모델이 정한다.
 #include "pch.h"
 
+#include "Core/Base/expected.h"
+
 #include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Panels/Asset/Audio/Model/AudioGraphViewModel.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ValidationContextTestAccess.h"
+
+namespace sw::editor
+{
+    /** @struct AudioGraphViewModelTestAccess @brief `AudioGraphViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AudioGraphViewModelTestAccess
+    {
+        static optional<uint32>      findNodeIndexByID( const AudioGraphViewModel& self, uint32 nodeID ) { return self.findNodeIndexByID( nodeID ); }
+        static bool                  connect( AudioGraphDef& inoutDef, uint32 fromIndex, uint32 toIndex ) { return AudioGraphViewModel::connect( inoutDef, fromIndex, toIndex ); }
+        static bool                  addNode( AudioGraphDef& inoutDef, AudioGraphNodeType type, const float2& canvasPosition, uint32& outNodeIndex ) { return AudioGraphViewModel::addNode( inoutDef, type, canvasPosition, outNodeIndex ); }
+        static vector<hashed_string> duplicateNodes( AudioGraphDef& inoutDef, const vector<hashed_string>& listName, const float2& offset ) { return AudioGraphViewModel::duplicateNodes( inoutDef, listName, offset ); }
+        static bool                  layoutIfUnplaced( AudioGraphDef& inoutDef ) { return AudioGraphViewModel::layoutIfUnplaced( inoutDef ); }
+    };
+} // namespace sw::editor
 
 SW_TEST_FILE_BEGIN( TestAudioGraphViewModel )
 
@@ -77,8 +92,8 @@ SW_TEST_CASE( AudioGraphViewModelTest, NodeIDSurvivesRemovalRenameAndRestore )
     SW_REQUIRE_TRUE( model.addNode( AudioGraphNodeType::Sine, float2{ 0.0f, 0.0f } ) );
     SW_REQUIRE_TRUE( model.addNode( AudioGraphNodeType::Sine, float2{ 0.0f, 100.0f } ) );
     SW_REQUIRE_TRUE( model.addNode( AudioGraphNodeType::Gain, float2{ 200.0f, 0.0f } ) );
-    SW_REQUIRE_TRUE( AudioGraphViewModel::connect( model.editGraph(), 0, 2 ) );
-    SW_REQUIRE_TRUE( AudioGraphViewModel::connect( model.editGraph(), 1, 2 ) );
+    SW_REQUIRE_TRUE( AudioGraphViewModelTestAccess::connect( model.editGraph(), 0, 2 ) );
+    SW_REQUIRE_TRUE( AudioGraphViewModelTestAccess::connect( model.editGraph(), 1, 2 ) );
     model.editGraph()._output   = model.getGraph()._listNode[2]._name;
     model.editGraph()._duration = Duration::fromSeconds( 1 );
     const string firstText      = model.captureText();
@@ -92,7 +107,7 @@ SW_TEST_CASE( AudioGraphViewModelTest, NodeIDSurvivesRemovalRenameAndRestore )
     SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), model.getGraph()._listNode.size() );
     SW_EXPECT_EQUAL( secondID, model.makeNodeID( 0 ) );
     SW_EXPECT_EQUAL( gainID, model.makeNodeID( 1 ) );
-    SW_EXPECT_FALSE( model.findNodeIndexByID( firstID ).has_value() );
+    SW_EXPECT_FALSE( AudioGraphViewModelTestAccess::findNodeIndexByID( model, firstID ).has_value() );
 
     model.selectNodeByID( gainID );
     AudioGraphNodeDef* pGain = model.editSelectedNode();
@@ -107,7 +122,7 @@ SW_TEST_CASE( AudioGraphViewModelTest, NodeIDSurvivesRemovalRenameAndRestore )
     SW_REQUIRE_TRUE( model.restore( firstText ) ); // 되돌리기: 지운 노드가 앞 번호로 돌아와 남은 노드의 번호가 밀린다
     SW_REQUIRE_EQUAL( static_cast<size_t>( 3 ), model.getGraph()._listNode.size() );
     SW_EXPECT_EQUAL( secondID, model.makeNodeID( 1 ) );
-    SW_EXPECT_EQUAL( static_cast<uint32>( 1 ), model.findNodeIndexByID( secondID ).value_or( 0 ) );
+    SW_EXPECT_EQUAL( static_cast<uint32>( 1 ), AudioGraphViewModelTestAccess::findNodeIndexByID( model, secondID ).value_or( 0 ) );
 }
 
 /**
@@ -119,15 +134,15 @@ SW_TEST_CASE( AudioGraphViewModelTest, DuplicateKeepsInnerInputsOnly )
     uint32        sineIndex       = 0;
     uint32        secondSineIndex = 0;
     uint32        gainIndex       = 0;
-    SW_REQUIRE_TRUE( AudioGraphViewModel::addNode( def, AudioGraphNodeType::Sine, float2{ 0.0f, 0.0f }, sineIndex ) );
-    SW_REQUIRE_TRUE( AudioGraphViewModel::addNode( def, AudioGraphNodeType::Sine, float2{ 0.0f, 100.0f }, secondSineIndex ) );
-    SW_REQUIRE_TRUE( AudioGraphViewModel::addNode( def, AudioGraphNodeType::Gain, float2{ 200.0f, 0.0f }, gainIndex ) );
-    SW_REQUIRE_TRUE( AudioGraphViewModel::connect( def, sineIndex, gainIndex ) );
-    SW_REQUIRE_TRUE( AudioGraphViewModel::connect( def, secondSineIndex, gainIndex ) );
+    SW_REQUIRE_TRUE( AudioGraphViewModelTestAccess::addNode( def, AudioGraphNodeType::Sine, float2{ 0.0f, 0.0f }, sineIndex ) );
+    SW_REQUIRE_TRUE( AudioGraphViewModelTestAccess::addNode( def, AudioGraphNodeType::Sine, float2{ 0.0f, 100.0f }, secondSineIndex ) );
+    SW_REQUIRE_TRUE( AudioGraphViewModelTestAccess::addNode( def, AudioGraphNodeType::Gain, float2{ 200.0f, 0.0f }, gainIndex ) );
+    SW_REQUIRE_TRUE( AudioGraphViewModelTestAccess::connect( def, sineIndex, gainIndex ) );
+    SW_REQUIRE_TRUE( AudioGraphViewModelTestAccess::connect( def, secondSineIndex, gainIndex ) );
     const hashed_string sineName = def._listNode[sineIndex]._name;
     const hashed_string gainName = def._listNode[gainIndex]._name;
 
-    const vector<hashed_string> listNew = AudioGraphViewModel::duplicateNodes( def, { sineName, gainName }, float2{ 40.0f, 40.0f } );
+    const vector<hashed_string> listNew = AudioGraphViewModelTestAccess::duplicateNodes( def, { sineName, gainName }, float2{ 40.0f, 40.0f } );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), listNew.size() );
     SW_EXPECT_EQUAL( static_cast<size_t>( 5 ), def._listNode.size() );
     const optional<uint32> copyGain = def.findNodeIndex( listNew[1] );
@@ -145,15 +160,15 @@ SW_TEST_CASE( AudioGraphViewModelTest, LayoutKeepsTheFirstNodeAtTheOrigin )
     AudioGraphDef def;
     uint32        sineIndex = 0;
     uint32        gainIndex = 0;
-    SW_REQUIRE_TRUE( AudioGraphViewModel::addNode( def, AudioGraphNodeType::Sine, float2{ 0.0f, 0.0f }, sineIndex ) );
-    SW_REQUIRE_TRUE( AudioGraphViewModel::addNode( def, AudioGraphNodeType::Gain, float2{ 0.0f, 0.0f }, gainIndex ) );
-    SW_REQUIRE_TRUE( AudioGraphViewModel::connect( def, sineIndex, gainIndex ) );
+    SW_REQUIRE_TRUE( AudioGraphViewModelTestAccess::addNode( def, AudioGraphNodeType::Sine, float2{ 0.0f, 0.0f }, sineIndex ) );
+    SW_REQUIRE_TRUE( AudioGraphViewModelTestAccess::addNode( def, AudioGraphNodeType::Gain, float2{ 0.0f, 0.0f }, gainIndex ) );
+    SW_REQUIRE_TRUE( AudioGraphViewModelTestAccess::connect( def, sineIndex, gainIndex ) );
 
-    SW_REQUIRE_TRUE( AudioGraphViewModel::layoutIfUnplaced( def ) );
+    SW_REQUIRE_TRUE( AudioGraphViewModelTestAccess::layoutIfUnplaced( def ) );
     SW_EXPECT_NEAR( 0.0f, def._listNode[sineIndex]._editorPosition._x, 1e-6f );
     SW_EXPECT_NEAR( 0.0f, def._listNode[sineIndex]._editorPosition._y, 1e-6f );
     SW_EXPECT_TRUE( def._listNode[gainIndex]._editorPosition._x > 0.0f );
-    SW_EXPECT_FALSE( AudioGraphViewModel::layoutIfUnplaced( def ) );
+    SW_EXPECT_FALSE( AudioGraphViewModelTestAccess::layoutIfUnplaced( def ) );
 }
 
 /** @brief [AudioGraphViewModelTest] 표식 열거자 `Count` 는 노드 종류가 아니다 — 종류 표를 넘어 읽기 전에 검사가 거절한다 */
@@ -161,7 +176,7 @@ SW_TEST_CASE( AudioGraphViewModelTest, CountIsNotANodeType )
 {
     AudioGraphDef def;
     uint32        sineIndex = 0;
-    SW_REQUIRE_TRUE( AudioGraphViewModel::addNode( def, AudioGraphNodeType::Sine, float2{ 0.0f, 0.0f }, sineIndex ) );
+    SW_REQUIRE_TRUE( AudioGraphViewModelTestAccess::addNode( def, AudioGraphNodeType::Sine, float2{ 0.0f, 0.0f }, sineIndex ) );
     def._output   = def._listNode[sineIndex]._name;
     def._duration = Duration::fromSeconds( 1 );
     ValidationContext validContext;

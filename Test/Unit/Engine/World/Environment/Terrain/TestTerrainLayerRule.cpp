@@ -7,6 +7,8 @@
 #include "Engine/World/Environment/Terrain/TerrainLayerRule.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/World/Environment/Placement/SurfaceLayerWeightsTestAccess.h"
+#include "Unit/Engine/World/Environment/Terrain/TerrainHeightfieldTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestTerrainLayerRule )
 
@@ -78,7 +80,7 @@ SW_TEST_CASE( TerrainLayerRuleTest, CoverageKeepsSumOne )
     SW_EXPECT_NEAR( 0.375f, covered.get( 0 ), 1.0e-6f );
     SW_EXPECT_NEAR( 0.375f, covered.get( 1 ), 1.0e-6f );
     SW_EXPECT_NEAR( 0.25f, covered.get( 6 ), 1.0e-6f );
-    SW_EXPECT_NEAR( 1.0f, covered.getSum(), 1.0e-6f );
+    SW_EXPECT_NEAR( 1.0f, SurfaceLayerWeightsTestAccess::getSum( covered ), 1.0e-6f );
 
     const SurfaceLayerWeights full = weights.computeCovered( 1, 1.0f );
     SW_EXPECT_NEAR( 1.0f, full.get( 1 ), 1.0e-6f );
@@ -113,9 +115,9 @@ SW_TEST_CASE( TerrainLayerRuleTest, HeightfieldWorldQueryAppliesRules )
     SW_EXPECT_NEAR( 0.5f, covered.get( 6 ), 1.0e-5f );
     SW_EXPECT_NEAR( 0.5f, covered.get( 0 ), 1.0e-5f );
     SW_EXPECT_NEAR( 0.0f, covered.get( 2 ), 1.0e-5f ); // 평지라 경사 규칙은 덮지 않는다
-    SW_EXPECT_NEAR( 1.0f, covered.getSum(), 1.0e-5f );
+    SW_EXPECT_NEAR( 1.0f, SurfaceLayerWeightsTestAccess::getSum( covered ), 1.0e-5f );
 
-    const SurfaceLayerWeights painted = field.computeLayerWeightsAtUV( 0.5f, 0.5f );
+    const SurfaceLayerWeights painted = TerrainHeightfieldTestAccess::computeLayerWeightsAtUV( field, 0.5f, 0.5f );
     SW_EXPECT_NEAR( 1.0f, painted.get( 0 ), 1.0e-5f );
 
     field.setLayerRules( vector<TerrainLayerRule>{} );

@@ -15,6 +15,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
 
+namespace sw
+{
+    /** @struct MemoryLeakSpanTestAccess @brief `MemoryLeakSpan` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MemoryLeakSpanTestAccess
+    {
+        static void beginRound( MemoryLeakSpan& self ) { self.beginRound(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestMemoryProfiler )
 
 using namespace sw;
@@ -547,7 +556,7 @@ SW_TEST_CASE( MemoryProfilerTest, LeakWindowFullStacksGroupByStackAndRound )
     profiler.getLeakSpan().open( LeakSpanDetail::FullStacks );
     void* const            pFirstRound = reinterpret_cast<void*>( 0xC000 );
     const AllocationRecord firstBlock  = profiler.recordAllocation( pFirstRound, 128, MemoryTag::Scene );
-    profiler.getLeakSpan().beginRound();
+    MemoryLeakSpanTestAccess::beginRound( profiler.getLeakSpan() );
     void* const            pSecondRound = reinterpret_cast<void*>( 0xD000 );
     void* const            pTemporary   = reinterpret_cast<void*>( 0xE000 );
     const AllocationRecord secondBlock  = profiler.recordAllocation( pSecondRound, 256, MemoryTag::Scene );

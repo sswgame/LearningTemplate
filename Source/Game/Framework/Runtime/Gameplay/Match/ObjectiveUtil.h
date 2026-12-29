@@ -29,14 +29,6 @@ namespace sw
         static constexpr float32  kExtraPusherSpeed = 0.25f; ///< 두 번째부터 한 사람이 더하는 배율
         static constexpr Duration kRollbackDelay    = Duration::fromSeconds( 10 );
 
-        /** @brief 사람 수 @p count 의 속도 배율입니다(0 명이면 0). */
-        static float32 computeCrowdScale( int32 count )
-        {
-            if ( count <= 0 )
-                return 0.0f;
-            return 1.0f + kExtraPusherSpeed * static_cast<float32>( MathUtil::min( count, kMaxPusherCount ) - 1 );
-        }
-
         /**
          * @brief 점령 게이지를 @p deltaSeconds 만큼 흘립니다. 거점이 새 편에게 넘어갔으면 true 입니다.
          * @details 다른 편이 채우던 게이지는 먼저 0 까지 깎은 뒤 내 것을 채운다. 가진 편만 있거나 아무도 없으면 게이지가 준다. 양쪽이 있으면 멈춘다.
@@ -85,6 +77,17 @@ namespace sw
             if ( inoutIdleTime > kRollbackDelay )
                 return -rollbackSpeed * deltaSeconds;
             return 0.0f;
+        }
+
+    private:
+        friend struct ObjectiveUtilTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 사람 수 @p count 의 속도 배율입니다(0 명이면 0). */
+        static float32 computeCrowdScale( int32 count )
+        {
+            if ( count <= 0 )
+                return 0.0f;
+            return 1.0f + kExtraPusherSpeed * static_cast<float32>( MathUtil::min( count, kMaxPusherCount ) - 1 );
         }
     };
 } // namespace sw

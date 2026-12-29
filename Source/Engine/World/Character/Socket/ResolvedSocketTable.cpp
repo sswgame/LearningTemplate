@@ -146,21 +146,6 @@ namespace sw
         }
     }
 
-    void ResolvedSocketTable::applyShapedGeometry( uint32 unitIndex, const AppearanceGeometry& shapedGeometry )
-    {
-        for ( Slot& slot : _listSlot )
-        {
-            const bool bSkipSocketSlot = slot._bActive == SW_FALSE || slot._unit != unitIndex || slot._surfaceBinding._bBound == SW_FALSE;
-            if ( bSkipSocketSlot )
-                continue;
-            if ( slot._surfaceBinding._triangle >= shapedGeometry.getTriangleCount() )
-                continue;
-            const float3 shapedPoint = SurfaceBinding::evaluatePoint( shapedGeometry, slot._surfaceBinding );
-            const float3 delta       = shapedPoint - slot._surfacePointBind;
-            slot._shapeOffsetLocal   = float3::transformVector( delta, slot._bindParentModel.inverse() );
-        }
-    }
-
     SocketID ResolvedSocketTable::findSocket( const hashed_string& fullName ) const
     {
         const auto found = _mapNameToSocket.find( fullName );
@@ -226,40 +211,11 @@ namespace sw
         return pUnit->_sockets.tryComputeSocketTransform( makeCorrectedDef( slot ), unitBones, outUnitTransform );
     }
 
-    bool ResolvedSocketTable::tryComputeLocalTransform( SocketID socketID, float4x4& outLocalTransform ) const
-    {
-        const SocketID target = resolveTarget( socketID );
-        if ( target == kInvalidSocketID )
-            return false;
-        outLocalTransform = makeCorrectedDef( _listSlot[target.getValue()] ).makeLocalTransform();
-        return true;
-    }
-
     SocketDef ResolvedSocketTable::makeCorrectedDef( const Slot& slot )
     {
         // 보정은 부모 본 축의 이동이다(applyShapedGeometry 가 바인드 부모 축으로 옮겨 둔다).
         SocketDef corrected = slot._def;
         corrected._translation += slot._shapeOffsetLocal;
         return corrected;
-    }
-
-    bool ResolvedSocketTable::tryGetSocketTransform( const hashed_string& fullName, const SocketPoseView& pose, float4x4& outWorldTransform ) const
-    {
-        return tryGetSocketTransform( findSocket( fullName ), pose, outWorldTransform );
-    }
-
-    bool ResolvedSocketTable::tryGetSocketTransform( SocketID socketID, const SocketPoseView& pose, float4x4& outWorldTransform ) const
-    {
-        const SocketID target = resolveTarget( socketID );
-        if ( target == kInvalidSocketID )
-            return false;
-        const uint32 unitIndex = _listSlot[target.getValue()]._unit;
-        if ( unitIndex >= pose._listUnitBones.size() || pose._listUnitBones[unitIndex] == nullptr )
-            return false;
-        float4x4 unitTransform;
-        if ( tryComputeUnitTransform( target, *pose._listUnitBones[unitIndex], unitTransform ) == false )
-            return false;
-        outWorldTransform = unitIndex < pose._listUnitWorld.size() ? unitTransform * pose._listUnitWorld[unitIndex] : unitTransform;
-        return true;
     }
 } // namespace sw

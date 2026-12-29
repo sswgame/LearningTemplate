@@ -343,8 +343,6 @@ namespace sw
         [[nodiscard]] SW_API bool loadFromFile( const DiskPath& diskPath );
         /** @brief XML 본문에서 타일맵을 읽습니다(에셋이 아닌 글 — 덮어쓰기 층 · 다시 읽기 기록을 받지 않는다). */
         [[nodiscard]] SW_API bool loadFromDetachedText( string_view xml );
-        /** @brief 읽어 둔 문서(`load` 는 에셋 id 를 싣고 `parseAssetText` 로 읽는다)에서 타일맵을 읽습니다. 실패하면 맵은 부르기 전 그대로입니다(읽기 입구 모두 같다). */
-        [[nodiscard]] SW_API bool loadFromDocument( const XMLDocument& doc );
         /** @brief Resource 상대 또는 절대 경로로 타일맵 XML을 씁니다. */
         [[nodiscard]] SW_API bool save( const AbsolutePath& absPath ) const;
         /**
@@ -354,6 +352,10 @@ namespace sw
          *          경고를 남긴다. 배열 밖을 읽지 않으면서 왕복도 어긋나지 않는 방법이다.
          */
         SW_API string toXML() const;
+
+    private:
+        /** @brief 읽어 둔 문서(`load` 는 에셋 id 를 싣고 `parseAssetText` 로 읽는다)에서 타일맵을 읽습니다. 실패하면 맵은 부르기 전 그대로입니다(읽기 입구 모두 같다). */
+        [[nodiscard]] SW_API bool loadFromDocument( const XMLDocument& doc );
         /** @brief `toXML` 과 같고, @p fieldWrite 가 `WriteAll` 면 기본값과 같은 타일 칸(깃발 · 아틀라스)도 씁니다 — 저장 입구에 넘기는 빼지 않은 짝입니다. */
         SW_API string toXML( AssetFieldWrite fieldWrite ) const;
     };

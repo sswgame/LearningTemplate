@@ -28,9 +28,13 @@ namespace sw
 
         /** @brief 광선(히트스캔)인지 나타냅니다. */
         bool isHitscan() const { return _speed <= 0.0f; }
-        /** @brief 거리 감쇠 배율입니다. `_falloffStart` 까지 1, `_falloffEnd` 에서 `_falloffMinScale`, 그 사이는 선형입니다. */
-        float32 computeFalloffScale( float32 distance ) const;
         /** @brief 한 발의 피해입니다. 기본 × 거리 감쇠 × (머리면 `_headshotMultiplier`) 입니다. */
         float32 computeDamage( float32 distance, bool bHeadshot ) const;
+
+    private:
+        friend struct ResolvedShotTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 거리 감쇠 배율입니다. `_falloffStart` 까지 1, `_falloffEnd` 에서 `_falloffMinScale`, 그 사이는 선형입니다. */
+        float32 computeFalloffScale( float32 distance ) const;
     };
 } // namespace sw

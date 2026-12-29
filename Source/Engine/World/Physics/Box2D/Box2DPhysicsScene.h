@@ -51,7 +51,6 @@ namespace sw
         void                                 endPartialStep() override;
         const vector<PhysicsContactEvent2D>& getContactEvents() const override { return _listContactEvent; }
         void                                 setContactStayListener( uint64 userData, bool bListen ) override { _contactTracker.setStayListener( userData, bListen ); }
-        void                                 setGravity( const float2& gravity ) override;
         float2                               getGravity() const override;
         void                                 setLayerCollision( const CollisionLayers& layers ) override;
         const CollisionLayers&               getLayerCollision() const override { return _layers; }
@@ -82,7 +81,6 @@ namespace sw
         void    addTorque( PhysicsBodyHandle body, const float32& torque ) override;
 
         void    setBodyType( PhysicsBodyHandle body, PhysicsBodyType type ) override;
-        void    setBodyLayer( PhysicsBodyHandle body, uint8 layer ) override;
         void    setGravityFactor( PhysicsBodyHandle body, float32 factor ) override;
         float32 getBodyMass( PhysicsBodyHandle body ) const override;
         bool    isBodySleeping( PhysicsBodyHandle body ) const override;

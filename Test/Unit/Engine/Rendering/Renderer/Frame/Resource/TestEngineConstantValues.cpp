@@ -15,6 +15,24 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct EngineConstantValuesTestAccess @brief `EngineConstantValues` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EngineConstantValuesTestAccess
+    {
+        static void clear( EngineConstantValues& self )
+        {
+            self._listEntry.clear();
+            self._listIndex.clear();
+            ++self._version;
+            for ( uint32& bufferVersion : self._arrBufferVersion )
+            {
+                ++bufferVersion;
+            }
+        }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestEngineConstantValues )
 
 using namespace sw;
@@ -75,7 +93,7 @@ SW_TEST_CASE( EngineConstantValuesTest, FindsEveryNameAcrossGrowthAndRemoval )
         bRestFound = bRestFound && EngineConstantTestUtil::read( values, index ) == index * 3u;
     }
     SW_EXPECT_TRUE( bRestFound );
-    values.clear();
+    EngineConstantValuesTestAccess::clear( values );
     SW_EXPECT_EQUAL( constant::invalid_index::kUint32, EngineConstantTestUtil::read( values, 1 ) );
 }
 

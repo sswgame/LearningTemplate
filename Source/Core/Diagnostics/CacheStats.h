@@ -116,8 +116,6 @@ namespace sw
         {
         }
 
-        /** @brief 칸을 가리키면 true 입니다. */
-        bool isValid() const { return _pCounters != nullptr; }
         /** @brief `CacheStatsCounters::recordHit` 입니다. 빈 핸들이면 아무 일도 하지 않습니다. */
         void recordHit() const
         {
@@ -142,10 +140,10 @@ namespace sw
             if ( _pCounters != nullptr )
                 _pCounters->addItemCount( delta );
         }
-        /** @brief 가리키는 칸입니다(없으면 nullptr). 테스트와 보고가 값을 읽을 때 씁니다. */
-        const CacheStatsCounters* getCounters() const { return _pCounters; }
 
     private:
+        friend struct CacheStatsHandleTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         CacheStatsCounters* _pCounters;
     };
 
@@ -184,6 +182,10 @@ namespace sw
         static void markWindowStart();
         /** @brief 올라 있는 칸 전부를 올린 순서대로 @p outListSnapshot 에 담습니다(비운 뒤 채웁니다). */
         static void collect( vector<CacheStatsSnapshot>& outListSnapshot );
+
+    private:
+        friend struct CacheStatsTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 올라 있는 칸 수입니다. */
         static uint32 getCount();
     };

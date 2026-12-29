@@ -11,6 +11,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
+namespace sw
+{
+    /** @struct ContentRulesScreenComponentTestAccess @brief `ContentRulesScreenComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ContentRulesScreenComponentTestAccess
+    {
+        static void populateRows( ContentRulesScreenComponent& self, vector<PanelRow>& outListRow ) { self.populateRows( outListRow ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestContentRulesScreen )
 
 using namespace sw;
@@ -30,7 +39,7 @@ SW_TEST_CASE( ContentRulesScreenTest, RuleRowsArePressableWithAuthority )
     test::ReflectedFieldRead::edit<vector<ContentRuleDef>>( *pRules, "_listRule" ).push_back( rule );
 
     vector<PanelRow> listRow;
-    pScreen->populateRows( listRow );
+    ContentRulesScreenComponentTestAccess::populateRows( *pScreen, listRow );
     SW_REQUIRE_EQUAL( size_t( 1 ), listRow.size() );
     SW_EXPECT_TRUE( listRow[0]._command == hashed_string( "cycleRule" ) );
     SW_EXPECT_TRUE( listRow[0]._bEnabled );
@@ -56,7 +65,7 @@ SW_TEST_CASE( ContentRulesScreenTest, RuleRowsAreLockedWithoutAuthority )
     manager.getSubsystem<SceneNetContextSubsystem>().markServerWorld();
 
     vector<PanelRow> listRow;
-    pScreen->populateRows( listRow );
+    ContentRulesScreenComponentTestAccess::populateRows( *pScreen, listRow );
     SW_REQUIRE_EQUAL( size_t( 1 ), listRow.size() );
     SW_EXPECT_TRUE( listRow[0]._bEnabled == false );
     const int32 before = pRules->getChosenValue( pRules->getRules()[0] );

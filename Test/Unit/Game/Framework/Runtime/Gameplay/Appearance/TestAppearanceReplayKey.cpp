@@ -38,6 +38,9 @@
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/ImmediateLocalStore.h"
 #include "Unit/Game/Framework/Runtime/Character/Control/ReplayBodyTestUtil.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabaseTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Inventory/Item/PickupComponentTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Instance/GameInstanceTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestAppearanceReplayKey )
 
@@ -90,7 +93,7 @@ namespace
             </CharacterAppearanceCatalog>)",
                                     pPresetChildren );
             SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( presetXML.view(), "test" ) );
-            SW_REQUIRE_TRUE( database.finishLoad( catalog ) );
+            SW_REQUIRE_TRUE( AppearanceDatabaseTestAccess::finishLoad( database, catalog ) );
         }
     };
 
@@ -160,9 +163,9 @@ SW_TEST_CASE( AppearanceReplayKeyTest, ArmedCharacterKeyReplaysExactly )
     SW_REQUIRE_NOT_NULL( manager.resolveGameObject( capturedSword ) );
     SW_REQUIRE_NOT_NULL( manager.resolveGameObject( capturedShield ) );
 
-    MemoryLocalStoreBackend store;
-    AppearanceKeyTestGame   instance{ store };
-    ControlSceneRewindTarget world{ instance.getStateHost(), manager, kStep };
+    MemoryLocalStoreBackend  store;
+    AppearanceKeyTestGame    instance{ store };
+    ControlSceneRewindTarget world{ GameInstanceTestAccess::getStateHost( instance ), manager, kStep };
     ControlSystem::getOrCreate( manager ).setTick( 0 );
     vector<uint8> key;
     SW_REQUIRE_TRUE( world.captureKey( key ) );
@@ -267,9 +270,9 @@ SW_TEST_CASE( AppearanceReplayKeyTest, FallenPartKeyReplaysExactly )
     const GameObjectHandle capturedShield = pAppearance->findPartObject( hashed_string( "Board" ) );
     SW_REQUIRE_NOT_NULL( manager.resolveGameObject( capturedShield ) );
 
-    MemoryLocalStoreBackend store;
-    AppearanceKeyTestGame   instance{ store };
-    ControlSceneRewindTarget world{ instance.getStateHost(), manager, kStep };
+    MemoryLocalStoreBackend  store;
+    AppearanceKeyTestGame    instance{ store };
+    ControlSceneRewindTarget world{ GameInstanceTestAccess::getStateHost( instance ), manager, kStep };
     ControlSystem::getOrCreate( manager ).setTick( 0 );
     vector<uint8> key;
     SW_REQUIRE_TRUE( world.captureKey( key ) );
@@ -508,7 +511,7 @@ SW_TEST_CASE( AppearanceReplayKeyTest, PickUpCommandRefusesItemsOutOfReach )
     InventorySlot potion;
     potion._itemID = hashed_string( "potion" );
     potion._count  = 2;
-    pItem->setItem( potion );
+    PickupComponentTestAccess::setItem( *pItem, potion );
     pSpot->setWorldPosition( float3{ 3.5f, 0.0f, 0.0f } );
     if ( manager.hasBegunPlay() == false )
         manager.beginPlay();

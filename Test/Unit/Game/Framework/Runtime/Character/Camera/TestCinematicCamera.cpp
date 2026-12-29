@@ -3,16 +3,33 @@
 #include "Core/Base/Duration.h"
 
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
+#include "Engine/Gameplay/Sequencer/SequenceTimelineUtil.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
-#include "Engine/Gameplay/Sequencer/SequenceTimelineUtil.h"
 
 #include "Game/Framework/Runtime/Character/Camera/CameraManagerComponent.h"
 #include "Game/Framework/Runtime/Character/Camera/CinematicCameraComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Character/Camera/CameraManagerComponentTestAccess.h"
+
+namespace sw
+{
+    /** @struct CinematicCameraComponentTestAccess @brief `CinematicCameraComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CinematicCameraComponentTestAccess
+    {
+        static void handleCameraSignal( CinematicCameraComponent& self, const SequenceCameraSignal& signal ) { self.handleCameraSignal( signal ); }
+        static bool isCinematicActive( const CinematicCameraComponent& self ) { return self.isCinematicActive(); }
+    };
+
+    /** @struct AnimationSubsystemTestAccess @brief `AnimationSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AnimationSubsystemTestAccess
+    {
+        static bool hasPendingLODView( const AnimationSubsystem& self ) { return self._lodViews._pendingView.has_value(); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestCinematicCamera )
 
@@ -62,19 +79,19 @@ SW_TEST_CASE( CinematicCameraTest, SignalsReachThePlayerCameraManager )
 
     SW_EXPECT_TRUE( CameraManagerComponent::findForPlayer( manager, 0 ) == pCameraManager );
 
-    pCinematic->handleCameraSignal( Util::makeSignal( SequenceCameraSignalType::CutPrewarm, pCut->getHandle(), Duration::zero() ) );
-    SW_EXPECT_TRUE( pCameraManager->hasPendingView() );
+    CinematicCameraComponentTestAccess::handleCameraSignal( *pCinematic, Util::makeSignal( SequenceCameraSignalType::CutPrewarm, pCut->getHandle(), Duration::zero() ) );
+    SW_EXPECT_TRUE( CameraManagerComponentTestAccess::hasPendingView( *pCameraManager ) );
     SW_EXPECT_TRUE( pCameraManager->getPendingView()._camera == pCut->getHandle() );
-    SW_EXPECT_FALSE( pCinematic->isCinematicActive() );
+    SW_EXPECT_FALSE( CinematicCameraComponentTestAccess::isCinematicActive( *pCinematic ) );
 
-    pCinematic->handleCameraSignal( Util::makeSignal( SequenceCameraSignalType::CutBegin, pCut->getHandle(), Duration::zero() ) );
-    SW_EXPECT_FALSE( pCameraManager->hasPendingView() );
-    SW_EXPECT_TRUE( pCinematic->isCinematicActive() );
+    CinematicCameraComponentTestAccess::handleCameraSignal( *pCinematic, Util::makeSignal( SequenceCameraSignalType::CutBegin, pCut->getHandle(), Duration::zero() ) );
+    SW_EXPECT_FALSE( CameraManagerComponentTestAccess::hasPendingView( *pCameraManager ) );
+    SW_EXPECT_TRUE( CinematicCameraComponentTestAccess::isCinematicActive( *pCinematic ) );
     SW_EXPECT_TRUE( pCinematic->getCurrentCutCamera() == pCut->getHandle() );
 
     SW_EXPECT_FALSE( pCameraManager->isBlending() );
-    pCinematic->handleCameraSignal( Util::makeSignal( SequenceCameraSignalType::CinematicEnd, pCut->getHandle(), Duration::fromMilliseconds( 500 ) ) );
-    SW_EXPECT_FALSE( pCinematic->isCinematicActive() );
+    CinematicCameraComponentTestAccess::handleCameraSignal( *pCinematic, Util::makeSignal( SequenceCameraSignalType::CinematicEnd, pCut->getHandle(), Duration::fromMilliseconds( 500 ) ) );
+    SW_EXPECT_FALSE( CinematicCameraComponentTestAccess::isCinematicActive( *pCinematic ) );
     SW_EXPECT_TRUE( pCameraManager->isBlending() );
 }
 
@@ -90,16 +107,16 @@ SW_TEST_CASE( CinematicCameraTest, PlaybackEndReleasesThePendingView )
     GameObject*               pCut       = manager.createGameObject( hashed_string( "Cut" ) );
     CinematicCameraComponent* pCinematic = manager.createGameObject( hashed_string( "Director" ) )->addComponent<CinematicCameraComponent>();
 
-    pCinematic->handleCameraSignal( Util::makeSignal( SequenceCameraSignalType::CutPrewarm, pCut->getHandle(), Duration::zero() ) );
-    SW_REQUIRE_TRUE( pCameraManager->hasPendingView() );
-    pCinematic->handleCameraSignal( Util::makeSignal( SequenceCameraSignalType::PlaybackEnd, GameObjectHandle{}, Duration::zero() ) );
-    SW_EXPECT_FALSE( pCameraManager->hasPendingView() );
+    CinematicCameraComponentTestAccess::handleCameraSignal( *pCinematic, Util::makeSignal( SequenceCameraSignalType::CutPrewarm, pCut->getHandle(), Duration::zero() ) );
+    SW_REQUIRE_TRUE( CameraManagerComponentTestAccess::hasPendingView( *pCameraManager ) );
+    CinematicCameraComponentTestAccess::handleCameraSignal( *pCinematic, Util::makeSignal( SequenceCameraSignalType::PlaybackEnd, GameObjectHandle{}, Duration::zero() ) );
+    SW_EXPECT_FALSE( CameraManagerComponentTestAccess::hasPendingView( *pCameraManager ) );
 
-    pCinematic->handleCameraSignal( Util::makeSignal( SequenceCameraSignalType::CutPrewarm, pCut->getHandle(), Duration::zero() ) );
+    CinematicCameraComponentTestAccess::handleCameraSignal( *pCinematic, Util::makeSignal( SequenceCameraSignalType::CutPrewarm, pCut->getHandle(), Duration::zero() ) );
     CameraPendingView other;
     other._camera                   = pPlayer->getHandle();
     const Subscription otherPending = pCameraManager->setPendingView( other );
-    pCinematic->handleCameraSignal( Util::makeSignal( SequenceCameraSignalType::PlaybackEnd, GameObjectHandle{}, Duration::zero() ) );
+    CinematicCameraComponentTestAccess::handleCameraSignal( *pCinematic, Util::makeSignal( SequenceCameraSignalType::PlaybackEnd, GameObjectHandle{}, Duration::zero() ) );
     SW_EXPECT_TRUE( pCameraManager->getPendingView()._camera == pPlayer->getHandle() );
 }
 
@@ -124,18 +141,18 @@ SW_TEST_CASE( CinematicCameraTest, OtherPlayerKeepsThePendingLODView )
     view._camera                 = pCut->getHandle();
     Subscription      pending    = pFirstManager->setPendingView( view );
     AnimationSubsystem& animation = manager.getSubsystem<AnimationSubsystem>();
-    pFirstManager->updateCamera( 0.0f );
-    SW_REQUIRE_TRUE( animation.hasPendingLODView() );
+    CameraManagerComponentTestAccess::updateCamera( *pFirstManager, 0.0f );
+    SW_REQUIRE_TRUE( AnimationSubsystemTestAccess::hasPendingLODView( animation ) );
     // 뷰 목록의 대기 카메라(스트리밍 원점)도 같은 컷 카메라다. 화면 뷰 수에는 들지 않는다.
     SW_EXPECT_TRUE( manager.getPendingViewCamera() == pCut->getComponent<CameraComponent>() );
     SW_EXPECT_EQUAL( 0u, manager.getFrameViewCount() );
-    pSecondManager->updateCamera( 0.0f );
-    SW_EXPECT_TRUE( animation.hasPendingLODView() );
+    CameraManagerComponentTestAccess::updateCamera( *pSecondManager, 0.0f );
+    SW_EXPECT_TRUE( AnimationSubsystemTestAccess::hasPendingLODView( animation ) );
     SW_EXPECT_NOT_NULL( manager.getPendingViewCamera() );
 
     pending.reset();
-    pFirstManager->updateCamera( 0.0f );
-    SW_EXPECT_FALSE( animation.hasPendingLODView() );
+    CameraManagerComponentTestAccess::updateCamera( *pFirstManager, 0.0f );
+    SW_EXPECT_FALSE( AnimationSubsystemTestAccess::hasPendingLODView( animation ) );
     SW_EXPECT_NULL( manager.getPendingViewCamera() );
 }
 

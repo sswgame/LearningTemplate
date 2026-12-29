@@ -59,10 +59,10 @@ namespace sw::editor
         const vector<AbsolutePath>& loadChildFolders( const AbsolutePath& folderAbs );
         /** @brief 읽어 둔 것을 모두 버립니다. 다음에 물으면 다시 읽습니다. */
         void clear() { _mapChildFolder.clear(); }
-        /** @brief 읽어 둔 폴더 수를 반환합니다. */
-        uint32 getCachedFolderCount() const { return static_cast<uint32>( _mapChildFolder.size() ); }
 
     private:
+        friend struct ContentBrowserFolderCacheTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         unordered_map<string, unique_ptr<vector<AbsolutePath>>> _mapChildFolder; ///< 정규화한 폴더 경로에서 하위 폴더로의 대응이다. 값을 힙에 두므로 테이블이 커져도 참조가 유효하다
         ContentBrowserFolderScanFunction                        _pfnScan;
         string                                                  _keyScratch; ///< 조회 키를 짓는 자리다. 트리가 보이는 노드마다 프레임마다 묻는다 — 용량을 다시 써 물을 때마다 글을 잡지 않는다
@@ -107,10 +107,6 @@ namespace sw::editor
         const ContentBrowserHistoryEntry* stepBack();
         /** @brief 다음 항목으로 옮기고 그 항목을 반환합니다. 나아갈 곳이 없으면 nullptr 입니다. 유효 기간은 `stepBack` 과 같습니다. */
         const ContentBrowserHistoryEntry* stepForward();
-        /** @brief 적어 둔 항목 수를 반환합니다. */
-        uint32 getEntryCount() const { return static_cast<uint32>( _listEntry.size() ); }
-        /** @brief 지금 위치를 반환합니다. 비어 있으면 -1 입니다. */
-        int32 getCurrentIndex() const { return _currentIndex; }
 
     private:
         vector<ContentBrowserHistoryEntry> _listEntry;

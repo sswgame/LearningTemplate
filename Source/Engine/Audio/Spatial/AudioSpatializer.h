@@ -185,6 +185,10 @@ namespace sw
          *          도플러 = 가장 크게 들리는 리스너의 것, 거리 = 가장 가까운 리스너입니다.
          */
         static AudioSpatialResult combineListeners( const AudioSpatialResult* pResult, uint32 count, AudioListenerMixMode mode );
+
+    private:
+        friend struct AudioSpatializerTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief 리스너 → 에미터의 방향입니다. World3D 는 수평면의 (오른쪽, 앞) 단위 방향이고 리스너에 아주 가까우면(@p centerRadius 안) 길이를 줄여 퍼뜨립니다(`Surround`).
          *        Screen2D 는 화면 가로 거리 / 화면 반폭을 오른쪽 성분으로 씁니다(`FrontStereo`). 두 경우 모두 오른쪽 성분이 스테레오 팬 값입니다.

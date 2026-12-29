@@ -6,6 +6,7 @@
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Dev/Engine/System/Console/DevCommandRegistrySubsystemTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestDebugKeyCommands )
 
@@ -19,10 +20,10 @@ SW_TEST_CASE( DebugKeyCommandsTest, WrongArgumentCountIsRejected )
     const DevCommandRegistration*      pReset   = registry.findCommand( "debugkeys.rebind.reset" );
     SW_REQUIRE_NOT_NULL( pRebind );
     SW_REQUIRE_NOT_NULL( pReset );
-    SW_EXPECT_FALSE( DevCommandRegistrySubsystem::run( *pRebind, {} ).has_value() );
-    SW_EXPECT_FALSE( DevCommandRegistrySubsystem::run( *pRebind, { "DevConsoleToggle" } ).has_value() );
-    SW_EXPECT_FALSE( DevCommandRegistrySubsystem::run( *pRebind, { "DevConsoleToggle", "Key.F2", "0", "extra" } ).has_value() );
-    SW_EXPECT_FALSE( DevCommandRegistrySubsystem::run( *pReset, { "DevConsoleToggle", "extra" } ).has_value() );
+    SW_EXPECT_FALSE( DevCommandRegistrySubsystemTestAccess::run( *pRebind, {} ).has_value() );
+    SW_EXPECT_FALSE( DevCommandRegistrySubsystemTestAccess::run( *pRebind, { "DevConsoleToggle" } ).has_value() );
+    SW_EXPECT_FALSE( DevCommandRegistrySubsystemTestAccess::run( *pRebind, { "DevConsoleToggle", "Key.F2", "0", "extra" } ).has_value() );
+    SW_EXPECT_FALSE( DevCommandRegistrySubsystemTestAccess::run( *pReset, { "DevConsoleToggle", "extra" } ).has_value() );
 }
 
 /** @brief [DebugKeyCommandsTest] 모르는 슬롯 · 액션은 까닭을 답한다 — 되돌릴 바인딩이 없다 */
@@ -33,13 +34,13 @@ SW_TEST_CASE( DebugKeyCommandsTest, UnknownNamesAreReported )
     const DevCommandRegistration*      pReset   = registry.findCommand( "debugkeys.rebind.reset" );
     SW_REQUIRE_NOT_NULL( pRebind );
     SW_REQUIRE_NOT_NULL( pReset );
-    const DevCommandResult unknownSlot = DevCommandRegistrySubsystem::run( *pRebind, { "DevConsoleToggle", "NoSuch.Slot" } );
+    const DevCommandResult unknownSlot = DevCommandRegistrySubsystemTestAccess::run( *pRebind, { "DevConsoleToggle", "NoSuch.Slot" } );
     SW_REQUIRE_FALSE( unknownSlot.has_value() );
     SW_EXPECT_FALSE( unknownSlot.error()._reason.empty() );
-    const DevCommandResult unknownAction = DevCommandRegistrySubsystem::run( *pRebind, { "NoSuchDebugAction", "Key.F2" } );
+    const DevCommandResult unknownAction = DevCommandRegistrySubsystemTestAccess::run( *pRebind, { "NoSuchDebugAction", "Key.F2" } );
     SW_REQUIRE_FALSE( unknownAction.has_value() );
     SW_EXPECT_FALSE( unknownAction.error()._reason.empty() );
-    const DevCommandResult unknownReset = DevCommandRegistrySubsystem::run( *pReset, { "NoSuchDebugAction" } );
+    const DevCommandResult unknownReset = DevCommandRegistrySubsystemTestAccess::run( *pReset, { "NoSuchDebugAction" } );
     SW_REQUIRE_FALSE( unknownReset.has_value() );
     SW_EXPECT_FALSE( unknownReset.error()._reason.empty() );
 }

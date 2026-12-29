@@ -48,7 +48,6 @@ namespace sw::editor
         bool        _arrDown[kButtonCount]{};
         bool        _arrPressed[kButtonCount]{};            ///< 이번 프레임에 눌렸다
         bool        _arrReleased[kButtonCount]{};           ///< 이번 프레임에 뗐다
-        bool        _arrDoubleClicked[kButtonCount]{};      ///< 이번 프레임의 누름이 더블클릭이다
         bool        _arrDragging[kButtonCount]{};           ///< 누른 채 끌기 문턱을 넘었다
         bool        _arrClickedWithoutDrag[kButtonCount]{}; ///< 이번 프레임에 문턱 안에서 뗐다(클릭: 메뉴 · 선택)
         float2      _arrDragDelta[kButtonCount]{};          ///< 누른 자리에서 지금까지의 끌기
@@ -56,7 +55,6 @@ namespace sw::editor
         bool isDown( MouseButton button ) const { return _arrDown[static_cast<size_t>( button )]; }
         bool wasPressed( MouseButton button ) const { return _arrPressed[static_cast<size_t>( button )]; }
         bool wasReleased( MouseButton button ) const { return _arrReleased[static_cast<size_t>( button )]; }
-        bool wasDoubleClicked( MouseButton button ) const { return _arrDoubleClicked[static_cast<size_t>( button )]; }
         bool isDragging( MouseButton button ) const { return _arrDragging[static_cast<size_t>( button )]; }
         bool wasClickedWithoutDrag( MouseButton button ) const { return _arrClickedWithoutDrag[static_cast<size_t>( button )]; }
         bool hasModifier( ModifierKey modifierBit ) const { return EnumUtil::hasAnyFlag( _modifierMask, modifierBit ); }
@@ -111,10 +109,7 @@ namespace sw::editor
         void setModeLayerEnabled( string_view layer, bool bEnabled );
 
         /** @brief 에디터 입력 맵입니다(값으로 소유 — 늘 있다). */
-        InputMap&       getInputMap() { return _map; }
-        const InputMap& getInputMap() const { return _map; }
-        /** @brief 지금 켜진 패널 레이어 이름입니다. 포커스 패널에 레이어가 없으면 빈 이름입니다. */
-        const hashed_string& getFocusedPanelLayer() const { return _focusedPanelLayer; }
+        InputMap& getInputMap() { return _map; }
 
         // ------------------------------------------------------------------------------
         // 단축키 글자 · 재배치(단축키 창이 쓴다). 바꾼 것은 곧바로 사용자 재배치 파일에 저장한다
@@ -133,8 +128,6 @@ namespace sw::editor
         bool isShortcutModified( string_view action ) const;
         /** @brief 기본과 다른 액션 수입니다(감시 값 `Editor.ShortcutOverrideCount`). */
         uint32 countModifiedShortcuts() const;
-        /** @brief 사용자 재배치 파일 경로입니다(`State/Editor/editorbindings.xml`). */
-        static AbsolutePath getUserBindingsPath();
 
         /** @brief @p action 의 데이터 이름입니다. */
         static constexpr const utf8* getActionName( EditorInputAction action )
@@ -155,6 +148,8 @@ namespace sw::editor
         }
 
     private:
+        friend struct EditorShortcutMapTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 기본 맵을 다시 읽고, 같은 레이어 겹침을 검사하고, 사용자 재배치를 입힙니다. 실패하면 false 입니다. */
         [[nodiscard]] bool rebuildMap();
         /** @brief 액션의 첫 키보드 바인딩 번호를 찾습니다. 없으면 false 입니다. */
@@ -212,10 +207,9 @@ namespace sw::editor
             }
         }
 
-        /** @brief 누름을 넣고 아직 뗌을 넣지 않은 키입니다. */
-        [[nodiscard]] const vector<Key>& getHeldKeys() const { return _listHeldKey; }
-
     private:
+        friend struct HeldKeyForwarderTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief @p listKey 의 키마다 뗌을 넣습니다. 넣은 키는 두 목록에서 뺀다(큐가 거절한 키는 남는다). */
         template <class Post>
         void releaseKeys( const vector<Key>& listKey, Post& post )

@@ -209,12 +209,6 @@ namespace sw
         startFadeRamp( 1.0f );
     }
 
-    void MeshComponent::beginFadeOut()
-    {
-        _bAwaitingAppearance = SW_FALSE;
-        startFadeRamp( -1.0f );
-    }
-
     void MeshComponent::holdFadeUntilReady()
     {
         _appearance          = 0.0f;
@@ -780,5 +774,4 @@ namespace sw
         owner.forEachComponentOfType<MeshComponent>( [bVisible]( MeshComponent* pMesh )
         { pMesh->setVisible( bVisible ); } );
     }
-
 } // namespace sw

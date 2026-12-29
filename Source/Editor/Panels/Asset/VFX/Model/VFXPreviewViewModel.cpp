@@ -54,6 +54,13 @@ namespace sw::editor
                     row._loopMode             = emitter._loopMode;
                 }
             }
+
+            /** @brief XML 글의 효과입니다(에디터가 저장하지 않은 편집을 미리 본다 — `VFXComponent::setEffect`). 읽기 규칙은 파일과 같고 실패하면 오류를 남기고 nullptr 입니다. */
+            static shared_ptr<const VFXEffectDef> createFromXMLText( string_view xmlText, string_view sourceLabel )
+            {
+                const shared_ptr<VFXEffectDef> pEffect = make_shared<VFXEffectDef>();
+                return pEffect->loadFromDetachedText( xmlText, sourceLabel ) ? pEffect : nullptr;
+            }
         };
     } // namespace
 
@@ -350,7 +357,7 @@ namespace sw::editor
         // 미리보기 씬은 플레이하지 않는다(틱만) — 재생은 이 창이 시작한다.
         if ( bUnsaved && isEditable() )
         {
-            const shared_ptr<const VFXEffectDef> pEdited = VFXEffectDef::createFromXMLText( _items.getDocument().getText(), assetPath );
+            const shared_ptr<const VFXEffectDef> pEdited = VFXPreviewViewModelInternal::createFromXMLText( _items.getDocument().getText(), assetPath );
             if ( pEdited == nullptr )
             {
                 _status = SW_LOCKEY( "EdStatus", "VFXEditedValueInvalid" );

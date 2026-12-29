@@ -93,11 +93,6 @@ namespace sw
          */
         [[nodiscard]] bool updateViewTransients( FrameViewTarget& view, uint32 width, uint32 height, uint32 aliasGeneration, bool bMainView );
         /**
-         * @brief 시간 업스케일의 렌더 해상도 배율입니다(EngineConfig `_render._temporalUpscaleRenderScale`). 출력 공간 첨부를 선언하지 않은 파이프라인은 늘 1 입니다.
-         * @details 값이 없거나 범위 밖이면 멈춘다(폴백 없음). @p width · @p height(출력 공간)에 곱해 렌더 공간 크기가 된다(`TransientAttachmentPool::computeRenderExtent`).
-         */
-        [[nodiscard]] float32 getTemporalUpscaleRenderScale() const;
-        /**
          * @brief 볼륨 구름 첨부(역할 SkyClouds)의 해상도 나눗수를 정합니다(`SkyClouds::_resolutionDivisor` — 품질 값). 볼륨 구름이 있는 프레임에만 부른다.
          * @details 바뀌면 다음 `updateViewTransients` 가 뷰 풀을 다시 만든다(그림자 맵 크기가 바뀐 때와 같다). 낮은 해상도는 구름 기록 · 스카이 패스의 쌍선형이 되살린다.
          */
@@ -155,6 +150,11 @@ namespace sw
         void ensureHZB( FrameViewTarget& view );
         /** @brief 뷰의 디퍼드 조명 타일 수(`FrameViewTarget::_deferredTileCapacity`)를 G버퍼 알베도 크기로 정합니다. 타일 분류를 쓸 수 없는 백엔드 · 파이프라인이면 0 그대로입니다. */
         void updateDeferredTileCapacity( FrameViewTarget& view );
+        /**
+         * @brief 시간 업스케일의 렌더 해상도 배율입니다(EngineConfig `_render._temporalUpscaleRenderScale`). 출력 공간 첨부를 선언하지 않은 파이프라인은 늘 1 입니다.
+         * @details 값이 없거나 범위 밖이면 멈춘다(폴백 없음). @p width · @p height(출력 공간)에 곱해 렌더 공간 크기가 된다(`TransientAttachmentPool::computeRenderExtent`).
+         */
+        [[nodiscard]] float32 getTemporalUpscaleRenderScale() const;
 
     private:
         IRHIDevice* const&         _pDevice; ///< 렌더러의 `_pDevice` 변수를 참조합니다(생성자 참고)

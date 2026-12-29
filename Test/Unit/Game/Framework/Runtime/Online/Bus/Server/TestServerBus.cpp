@@ -16,7 +16,28 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouterTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/CacheStoreTestAccess.h"
+
+namespace sw
+{
+    /** @struct ServerBusTopicFamilyTestAccess @brief `ServerBusTopicFamily` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ServerBusTopicFamilyTestAccess
+    {
+        template <typename Object, typename... Args>
+        static decltype( auto ) matchesTopic( Object& self, Args&&... args )
+        {
+            return self.matchesTopic( std::forward<Args>( args )... );
+        }
+    };
+
+    /** @struct ServerBusMessageTestAccess @brief `ServerBusMessage` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ServerBusMessageTestAccess
+    {
+        static uint64 getSequence( const ServerBusMessage& self ) { return self._sequence; }
+        static int32  getByteCount( const ServerBusMessage& self ) { return static_cast<int32>( self._bytes.size() ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestServerBus )
 
@@ -100,10 +121,10 @@ SW_TEST_CASE( ServerBusTest, LocalHubDeliversToSubscribersWithOriginAndSequence 
     SW_REQUIRE_EQUAL( 2, busB.pollMessages( listMessage ) );
     SW_EXPECT_EQUAL( sw::string( "test.local" ), listMessage[0].getTopic() );
     SW_EXPECT_EQUAL( kServerA, listMessage[0].getOriginServerID() );
-    SW_EXPECT_EQUAL( uint64( 1 ), listMessage[0].getSequence() );
-    SW_EXPECT_EQUAL( 3, listMessage[0].getByteCount() );
-    SW_EXPECT_EQUAL( uint64( 3 ), listMessage[1].getSequence() ); // 받는 이 없는 발행도 순번을 쓴다 — 빠짐 진단은 보낸 쪽 기준이다
-    SW_EXPECT_EQUAL( 0, listMessage[1].getByteCount() );
+    SW_EXPECT_EQUAL( uint64( 1 ), sw::ServerBusMessageTestAccess::getSequence( listMessage[0] ) );
+    SW_EXPECT_EQUAL( 3, sw::ServerBusMessageTestAccess::getByteCount( listMessage[0] ) );
+    SW_EXPECT_EQUAL( uint64( 3 ), sw::ServerBusMessageTestAccess::getSequence( listMessage[1] ) ); // 받는 이 없는 발행도 순번을 쓴다 — 빠짐 진단은 보낸 쪽 기준이다
+    SW_EXPECT_EQUAL( 0, sw::ServerBusMessageTestAccess::getByteCount( listMessage[1] ) );
 
     sw::vector<sw::ServerBusMessage> listSelf;
     SW_EXPECT_EQUAL( 2, busA.pollMessages( listSelf ) ); // 자기가 보낸 것도 온다(`getOriginServerID` 로 거른다)
@@ -135,7 +156,7 @@ SW_TEST_CASE( ServerBusTest, LocalHubStopsDeliveringAfterUnsubscribeOrDestroy )
 
     sw::vector<sw::ServerBusMessage> listMessage;
     SW_REQUIRE_EQUAL( 1, busA.pollMessages( listMessage ) ); // 구독 중에 받은 첫 메시지만 남고, 푼 뒤의 메시지는 오지 않았다
-    SW_EXPECT_EQUAL( 1u, listMessage[0].getSequence() );
+    SW_EXPECT_EQUAL( 1u, sw::ServerBusMessageTestAccess::getSequence( listMessage[0] ) );
 }
 
 /**
@@ -162,7 +183,7 @@ SW_TEST_CASE( ServerBusTest, LocalBusDropsInvalidPublishAndSubscription )
 
     bus.publish( "test.ok", arrPayload, 1 );
     SW_REQUIRE_EQUAL( 1, bus.pollMessages( listMessage ) );
-    SW_EXPECT_EQUAL( uint64( 1 ), listMessage[0].getSequence() ); // 버린 발행은 순번을 쓰지 않았다
+    SW_EXPECT_EQUAL( uint64( 1 ), sw::ServerBusMessageTestAccess::getSequence( listMessage[0] ) ); // 버린 발행은 순번을 쓰지 않았다
 }
 
 /**
@@ -261,10 +282,10 @@ SW_TEST_CASE( ServerBusTest, ReadFromPeerSkipsOwnMessagesAndOtherTopics )
 SW_TEST_CASE( ServerBusTest, TopicFamilyMatchesPrefixWithNonEmptySuffix )
 {
     SW_EXPECT_EQUAL( sw::string( "test.family.room1" ), kTestFamily.makeTopic( "room1" ) );
-    SW_EXPECT_TRUE( kTestFamily.matchesTopic( "test.family.room1" ) );
-    SW_EXPECT_FALSE( kTestFamily.matchesTopic( "test.family." ) ); // 접미사가 비었다
-    SW_EXPECT_FALSE( kTestFamily.matchesTopic( "test.familyx" ) );
-    SW_EXPECT_FALSE( kTestFamily.matchesTopic( "test.bus.sanction" ) );
+    SW_EXPECT_TRUE( sw::ServerBusTopicFamilyTestAccess::matchesTopic( kTestFamily, "test.family.room1" ) );
+    SW_EXPECT_FALSE( sw::ServerBusTopicFamilyTestAccess::matchesTopic( kTestFamily, "test.family." ) ); // 접미사가 비었다
+    SW_EXPECT_FALSE( sw::ServerBusTopicFamilyTestAccess::matchesTopic( kTestFamily, "test.familyx" ) );
+    SW_EXPECT_FALSE( sw::ServerBusTopicFamilyTestAccess::matchesTopic( kTestFamily, "test.bus.sanction" ) );
 
     sw::MetricRegistry    registry;
     sw::ServerBusReadLog  readLog( registry );
@@ -307,7 +328,7 @@ SW_TEST_CASE( ServerBusTest, TopicFamilyPublishRefusesAnInvalidSuffix )
 
     sw::vector<sw::ServerBusMessage> listMessage;
     SW_REQUIRE_EQUAL( 1, transport.pollMessages( listMessage ) );
-    SW_EXPECT_EQUAL( uint64( 1 ), listMessage[0].getSequence() ); // 거절한 발행은 전송에 닿지 않아 순번을 쓰지 않았다
+    SW_EXPECT_EQUAL( uint64( 1 ), sw::ServerBusMessageTestAccess::getSequence( listMessage[0] ) ); // 거절한 발행은 전송에 닿지 않아 순번을 쓰지 않았다
 }
 
 /**
@@ -332,14 +353,14 @@ SW_TEST_CASE( ServerBusTest, CacheBusCarriesEnvelopeAcrossServers )
     sw::ServerBus        bus( busA, readLog );
     SW_REQUIRE_TRUE( sw::ServerBusTopic<sw::ServiceSanctionChanged>( "test.cache" ).publish( bus, makeChanged( 77 ) ) );
     (void)routerA.poll(); // 발행 답(받은 수)은 주인 없이 버린다
-    SW_EXPECT_EQUAL( 0, routerA.getPendingCount() );
+    SW_EXPECT_EQUAL( 0, sw::CacheStoreRouterTestAccess::getPendingCount( routerA ) );
     (void)routerB.poll();
 
     sw::vector<sw::ServerBusMessage> listMessage;
     SW_REQUIRE_EQUAL( 1, busB.pollMessages( listMessage ) );
     SW_EXPECT_EQUAL( sw::string( "test.cache" ), listMessage[0].getTopic() ); // 채널 접두 `bus:` 는 벗긴다
     SW_EXPECT_EQUAL( kServerA, listMessage[0].getOriginServerID() );
-    SW_EXPECT_EQUAL( uint64( 1 ), listMessage[0].getSequence() );
+    SW_EXPECT_EQUAL( uint64( 1 ), sw::ServerBusMessageTestAccess::getSequence( listMessage[0] ) );
     sw::ServiceSanctionChanged read = makeChanged( 0 );
     SW_REQUIRE_TRUE( sw::ServerBusTopic<sw::ServiceSanctionChanged>( "test.cache" ).read( bus, listMessage[0], read ) == sw::ServerBusReadResult::Read );
     SW_EXPECT_EQUAL( uint64( 77 ), read._accountID );
@@ -386,7 +407,7 @@ SW_TEST_CASE( ServerBusTest, CacheBusBindsRouterOnlyBeforeSubscribing )
 
     sw::vector<sw::ServerBusMessage> listMessage;
     SW_REQUIRE_EQUAL( 1, bus.pollMessages( listMessage ) );
-    SW_EXPECT_EQUAL( uint64( 1 ), listMessage[0].getSequence() ); // 라우터 없이 버린 발행은 순번을 쓰지 않았다
+    SW_EXPECT_EQUAL( uint64( 1 ), sw::ServerBusMessageTestAccess::getSequence( listMessage[0] ) ); // 라우터 없이 버린 발행은 순번을 쓰지 않았다
 }
 
 SW_TEST_FILE_END()

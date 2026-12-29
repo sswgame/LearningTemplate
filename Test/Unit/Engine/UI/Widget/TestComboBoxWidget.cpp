@@ -9,8 +9,20 @@
 #include "Engine/UI/Widget/ComboBoxWidget.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Platform/Input/InputSubsystemTestAccess.h"
 #include "Unit/Engine/Platform/Input/InputTestUtil.h"
 #include "Engine/Data/Content/AssetID.h"
+#include "Unit/Engine/UI/UISubsystemTestAccess.h"
+
+namespace sw
+{
+    /** @struct ComboBoxWidgetTestAccess @brief `ComboBoxWidget` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ComboBoxWidgetTestAccess
+    {
+        static UIScreenHandle getPopupScreen( const ComboBoxWidget& self ) { return self.getPopupScreen(); }
+    };
+} // namespace sw
+
 
 SW_TEST_FILE_BEGIN( TestComboBoxWidget )
 
@@ -20,10 +32,10 @@ using namespace sw;
 SW_TEST_CASE( ComboBoxWidgetTest, PopupClosedWithoutChoiceDropsHandle )
 {
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     {
         UISubsystem uiSystem;
-        SW_REQUIRE_TRUE( uiSystem.initialize( input, nullptr, AssetID{} ) );
+        SW_REQUIRE_TRUE( UISubsystemTestAccess::initialize( uiSystem, input, nullptr, AssetID{} ) );
 
         unique_ptr<CanvasPanel>    root   = make_unique<CanvasPanel>();
         ComboBoxWidget* const      pCombo = static_cast<ComboBoxWidget*>( root->addChild( make_unique<ComboBoxWidget>() ) );
@@ -36,21 +48,21 @@ SW_TEST_CASE( ComboBoxWidgetTest, PopupClosedWithoutChoiceDropsHandle )
         UIActionEvent accept{};
         accept._action = hashed_string( UIActionName::kAccept );
         (void)pCombo->onActionEvent( accept, UIRoutePhase::Bubble );
-        const UIScreenHandle firstPopup = pCombo->getPopupScreen();
+        const UIScreenHandle firstPopup = ComboBoxWidgetTestAccess::getPopupScreen( *pCombo );
         SW_REQUIRE_TRUE( firstPopup != kInvalidUIScreenHandle );
 
         UIScreen* const pPopup = uiSystem.findScreen( firstPopup );
         SW_REQUIRE_NOT_NULL( pPopup );
         SW_EXPECT_TRUE( pPopup->onBack() );
-        SW_EXPECT_TRUE( pCombo->getPopupScreen() == kInvalidUIScreenHandle );
+        SW_EXPECT_TRUE( ComboBoxWidgetTestAccess::getPopupScreen( *pCombo ) == kInvalidUIScreenHandle );
 
         (void)pCombo->onActionEvent( accept, UIRoutePhase::Bubble );
-        const UIScreenHandle secondPopup = pCombo->getPopupScreen();
+        const UIScreenHandle secondPopup = ComboBoxWidgetTestAccess::getPopupScreen( *pCombo );
         SW_EXPECT_TRUE( secondPopup != kInvalidUIScreenHandle );
         SW_EXPECT_TRUE( secondPopup != firstPopup );
-        uiSystem.shutdown();
+        UISubsystemTestAccess::shutdown( uiSystem );
     }
-    input.shutdown();
+    InputSubsystemTestAccess::shutdown( input );
 }
 
 SW_TEST_FILE_END()

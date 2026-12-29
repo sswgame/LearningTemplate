@@ -95,9 +95,7 @@ namespace sw
         /** @brief @p state 로 되돌립니다. 재생할 것은 걸어 둔 풀이(`setPlayableSource`)로 다시 찾고, 풀이가 없거나 못 찾은 이름이 있으면 false 이며 그대로입니다. */
         [[nodiscard]] bool restoreState( const AnimationGraphPlayerState& state );
 
-        const hashed_string& getCurrentStateName() const { return _currentStateName; }
-        /** @brief 지금 노드 id 입니다. 그래프 밖이면 0 입니다. */
-        uint32                     getCurrentNodeID() const { return _currentNodeID; }
+        const hashed_string&       getCurrentStateName() const { return _currentStateName; }
         AnimationPlayer&           getPlayer() { return _player; }
         const AnimationPlayer&     getPlayer() const { return _player; }
         const AnimationGraphAsset* getGraph() const { return _pGraph; }

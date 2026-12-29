@@ -130,11 +130,6 @@ namespace sw
     class ServerKitDependencies<ServerKitRequired<TRequired...>, ServerKitOptional<TOptional...>> : public ServerKitResolvedInterfaces<ServerKitRequired<TRequired...>, ServerKitOptional<TOptional...>>
     {
     public:
-        /** @brief 필수 형식 목록의 제공 키트 이름입니다. 같은 이름이 거듭될 수 있습니다. */
-        static span<const utf8* const> getRequiredKits() { return ServerKitInterfaceList::ProviderKitList<TRequired...>::get(); }
-        /** @brief 선택 형식 목록의 제공 키트 이름입니다. */
-        static span<const utf8* const> getOptionalKits() { return ServerKitInterfaceList::ProviderKitList<TOptional...>::get(); }
-
         /**
          * @brief 기동 확인입니다. 조립이 섰는데 필수 인터페이스가 없으면 대상이 그 제공 키트 이름인 오류입니다(게임 서버를 세우지 않는다).
          * @details 조립이 서 있지 않으면(온라인 설정 없음 · 리로드 중) 확인할 것이 없어 성공이다 — 그동안 `resolve` 가 비어 있음을 돌려준다.

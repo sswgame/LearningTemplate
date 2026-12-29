@@ -9,6 +9,7 @@
 #include "Core/Time/TimePoint.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Diagnostics/ScopedTimerTestAccess.h"
 
 #include <limits>
 
@@ -37,7 +38,7 @@ SW_TEST_CASE( TimeTest, ShaderTimeFoldKeepsMillisecondsAfterTenHours )
     SW_EXPECT_TRUE( sw::Duration::fromSeconds( -1 ).wrap( kRollover ) == sw::Duration::fromSeconds( 3599 ) );}
 
 // 결함(ScopedTimer): 경과를 읽을 때마다 프레임 타이머의 기준을 옮겨 두 번째 읽기가 0 이었다. 읽기는 const 라 기준을 옮기는 꼴이 컴파일되지 않는다.
-static_assert( std::is_invocable_v<decltype( &sw::ScopedTimer::getElapsed ), const sw::ScopedTimer&>, "reading a scoped timer must not move its start" );
+static_assert( std::is_invocable_v<decltype( &sw::ScopedTimerTestAccess::getElapsed ), const sw::ScopedTimer&>, "reading a scoped timer must not move its start" );
 
 /**
  * @brief [TimeTest] ScopedTimer — 두 번 읽어도 둘째가 첫째보다 작지 않다(스코프 시작부터의 시간)
@@ -46,8 +47,8 @@ SW_TEST_CASE( TimeTest, ScopedTimerReadTwiceKeepsTheStart )
 {
     sw::ScopedTimer timer( "TestScopedTimer" );
     sw::ThreadUtil::sleep( sw::Duration::fromMilliseconds( 2 ) );
-    const float64 first  = timer.getElapsed().toSeconds();
-    const float64 second = timer.getElapsed().toSeconds();
+    const float64 first  = sw::ScopedTimerTestAccess::getElapsed( timer ).toSeconds();
+    const float64 second = sw::ScopedTimerTestAccess::getElapsed( timer ).toSeconds();
     SW_EXPECT_TRUE( first > 0.0 );
     SW_EXPECT_TRUE( second >= first );
 }

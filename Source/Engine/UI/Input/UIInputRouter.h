@@ -82,8 +82,6 @@ namespace sw
          * @return 방식을 가리키는 이벤트가 있었으면 true 이고 @p outMode 에 그 방식을 넣습니다. 지금 방식과 같을 수 있습니다.
          */
         [[nodiscard]] bool pollInputMode( UIInputMode& outMode );
-        /** @brief 원시 이벤트 하나가 가리키는 입력 방식입니다. 입력 방식과 무관한 이벤트(@p settings 의 `_uiNavigationAxisMagnitude` 아래인 스틱 떨림 포함)면 false 입니다. */
-        [[nodiscard]] static bool tryGetInputMode( const RawInputEvent& rawEvent, const InputSettings& settings, UIInputMode& outMode );
         /**
          * @brief 입력 방식을 바꾸고, 포커스 위젯의 스타일을 다시 맞추게 합니다(`:focus-visible` 은 입력 방식을 따릅니다).
          * @return 바뀌었으면 true 입니다. 탐색으로 바뀌었으면 부르는 쪽이 활성 화면의 포커스를 돌려줍니다.
@@ -91,11 +89,6 @@ namespace sw
         bool setInputMode( UIInputMode mode );
         /** @brief 마우스 상태를 포인터 이벤트로 바꿔 @p listScreen(그리기 순서)으로 보냅니다. 창 픽셀은 @p viewport 의 배율로 UI 단위로 바꿉니다. */
         void processPointer( const vector<unique_ptr<UIScreen>>& listScreen, const UIViewport& viewport );
-        /**
-         * @brief 첫 손가락(터치 장치의 포인터 0)을 UI 포인터로 보냅니다 — 닿음은 Down, 끌기는 Move, 뗌은 Up 이다. 조작을 비켜 짚으면 뷰포트의 터치 타깃 크기만큼 넓혀 고른다.
-         * @details 여러 손가락 몸짓(집기 · 두 손가락 끌기)은 UI 가 받지 않는다 — 게임 입력 맵이 터치 장치를 직접 읽는다. 언리얼 Slate 도 첫 손가락만 커서로 다룬다(기억).
-         */
-        void processTouch( const vector<unique_ptr<UIScreen>>& listScreen, const UIViewport& viewport );
         /** @brief 화면이 없을 때 `UI.Pause` 가 오면 소비하고 true 를 반환합니다(부르는 쪽이 일시정지 메뉴를 엽니다). @p bHasPauseMenu 가 false 면 보지 않습니다. */
         [[nodiscard]] bool pollPauseAction( bool bHasPauseMenu );
         /** @brief UI 액션을 활성 화면 @p pActive 로 보냅니다(탐색, 스틱, 스크롤, 확인, 탭, 지우기, 뒤로). 없거나 액션을 받지 않는 화면이면 스틱 상태만 지웁니다. */
@@ -116,8 +109,6 @@ namespace sw
 
         /** @brief @p inputMap 의 액션 @p action 을 지금 누르는 물리 입력이 모두 UI 에 소비된 것이면 true 입니다. */
         bool isActionConsumed( const InputMap& inputMap, const hashed_string& action ) const;
-        /** @brief @p inputMap 의 액션 @p action 이 지금 쓰는 물리 입력을 소비합니다. */
-        void consumeAction( const InputMap& inputMap, const hashed_string& action );
 
         UIFocusManager&       getFocusManager() { return _focus; }
         const UIFocusManager& getFocusManager() const { return _focus; }
@@ -125,15 +116,16 @@ namespace sw
         /** @brief 이번 프레임(`update` 뒤)에 `processPointer` 가 보낸 포인터 이벤트입니다. 다음 `update` 가 비웁니다. */
         const vector<UIRoutedPointerEvent>& getFramePointerEvents() const { return _listFramePointerEvent; }
         /** @brief 마지막으로 처리한 포인터 위치입니다(UI 단위, 뷰포트 원점 기준). 툴팁이 이 옆에 뜬다. */
-        const float2&             getLastPointerPosition() const { return _lastPointerPosition; }
-        UIInputConsumption&       getConsumption() { return _consumption; }
-        const UIInputConsumption& getConsumption() const { return _consumption; }
-        UIInputMode               getInputMode() const { return _inputMode; }
-        InputSubsystem*           getInputSubsystem() const { return _pInput; }
+        const float2&       getLastPointerPosition() const { return _lastPointerPosition; }
+        UIInputConsumption& getConsumption() { return _consumption; }
+        UIInputMode         getInputMode() const { return _inputMode; }
+        InputSubsystem*     getInputSubsystem() const { return _pInput; }
         /** @brief UI 액션 맵입니다(액션 맵을 지정하지 않았으면 nullptr). */
         InputMap* getUIInputMap() const { return _uiInputMap.get(); }
 
     private:
+        friend struct UIInputRouterTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 탐색 액션 하나를 처리합니다. 포커스 경로에 먼저 보내고, 아무도 소비하지 않으면 포커스를 옮깁니다. 사용했으면 true 입니다. */
         bool handleNavigation( UIScreen& screen, const hashed_string& action, UINavigationDirection direction );
         /** @brief 스틱 탐색을 처리합니다. 크게 기울이면 큰 축 방향으로 한 번 이동하고, 그 뒤 탐색 반복 간격으로 반복합니다. */
@@ -154,6 +146,15 @@ namespace sw
         bool dispatchPointerEvent( const vector<unique_ptr<UIScreen>>& listScreen, const UIPointerEvent& event );
         /** @brief 점 아래의 맨 위 화면을 반환합니다(입력을 막는 화면 아래로는 내려가지 않습니다). 없으면 nullptr 입니다. 찾았으면 @p outPath 가 그 화면 안의 히트 테스트 경로입니다. */
         static UIScreen* findPointerScreen( const vector<unique_ptr<UIScreen>>& listScreen, const float2& point, UIWidgetPath& outPath );
+        /**
+         * @brief 첫 손가락(터치 장치의 포인터 0)을 UI 포인터로 보냅니다 — 닿음은 Down, 끌기는 Move, 뗌은 Up 이다. 조작을 비켜 짚으면 뷰포트의 터치 타깃 크기만큼 넓혀 고른다.
+         * @details 여러 손가락 몸짓(집기 · 두 손가락 끌기)은 UI 가 받지 않는다 — 게임 입력 맵이 터치 장치를 직접 읽는다. 언리얼 Slate 도 첫 손가락만 커서로 다룬다(기억).
+         */
+        void processTouch( const vector<unique_ptr<UIScreen>>& listScreen, const UIViewport& viewport );
+        /** @brief @p inputMap 의 액션 @p action 이 지금 쓰는 물리 입력을 소비합니다. */
+        void consumeAction( const InputMap& inputMap, const hashed_string& action );
+        /** @brief 원시 이벤트 하나가 가리키는 입력 방식입니다. 입력 방식과 무관한 이벤트(@p settings 의 `_uiNavigationAxisMagnitude` 아래인 스틱 떨림 포함)면 false 입니다. */
+        [[nodiscard]] static bool tryGetInputMode( const RawInputEvent& rawEvent, const InputSettings& settings, UIInputMode& outMode );
 
     private:
         UIFocusManager               _focus;

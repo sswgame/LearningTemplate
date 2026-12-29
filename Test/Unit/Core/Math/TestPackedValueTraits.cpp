@@ -4,6 +4,7 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Math/RGB10A2TestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestPackedValueTraits )
 using namespace sw;
@@ -106,7 +107,7 @@ SW_TEST_CASE( PackedValueTraitsTest, ComponentsFollowMemoryOrderAndRestore )
     SW_EXPECT_EQUAL( -1.0f, normalFloats._arrValue[1] );
     SW_EXPECT_TRUE( Test::isRestoredByFloats( normal ) );
 
-    SW_EXPECT_TRUE( Test::isRestoredByFloats( sw::RGB10A2::fromRaw( 1023u, 512u, 3u, 2u ) ) );
+    SW_EXPECT_TRUE( Test::isRestoredByFloats( RGB10A2TestAccess::fromRaw( 1023u, 512u, 3u, 2u ) ) );
     SW_EXPECT_TRUE( Test::isRestoredByFloats( sw::RGB10A2::fromPacked( 0xDEADBEEFu ) ) );
     SW_EXPECT_TRUE( Test::isRestoredByFloats( sw::half4::fromFloat4( sw::float4{ 1.0f, -0.0f, 65504.0f, 6.1e-5f } ) ) );
     SW_EXPECT_TRUE( Test::isRestoredByFloats( sw::snorm16x4::fromFloat4( sw::float4{ 1.0f, -1.0f, 0.3f, -0.7f } ) ) );

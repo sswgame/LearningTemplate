@@ -16,6 +16,25 @@
 
 namespace sw
 {
+    namespace
+    {
+        /** @brief 렌즈(원근 · 직교, 시야각, 높이, 가까운 · 먼 면, 피사계 심도), 후처리 값, 가림 구멍만 씁니다(자리 · 회전은 두지 않는다). */
+        void applyLensToCamera( CameraComponent& camera, const CameraPose& pose )
+        {
+            camera.setOrthographic( pose._bOrthographic == SW_TRUE );
+            // 포즈는 블렌드 · 킥 · 렌즈 초점 길이로 합성한 값이라 카메라가 받는 범위를 넘을 수 있다. 카메라는 범위 밖을 오류로 거절하므로 합성 끝인 여기서 자른다
+            // (언리얼 PlayerCameraManager 가 FOV 를 자르는 자리).
+            camera.setFieldOfViewY( MathUtil::clamp( pose._fieldOfViewY, CameraFieldOfView::kMinRadians, CameraFieldOfView::kMaxRadians ) );
+            camera.setOrthoHeight( pose._orthoHeight );
+            camera.setNearPlane( pose._nearPlane );
+            camera.setFarPlane( pose._farPlane );
+            camera.setPostProcess( pose._postProcess );
+            camera.setDepthOfField( pose._depthOfField );
+            camera.setLensShift( pose._lensShift );
+            camera.setOcclusionHole( pose._occlusionHole );
+        }
+    } // namespace
+
     CameraPose CameraPose::blend( const CameraPose& from, const CameraPose& to, float32 weight )
     {
         CameraPose pose;
@@ -131,21 +150,6 @@ namespace sw
         const float32 width  = static_cast<float32>( pCameras->getViewportWidth() ) * output._screenRect._z;
         const float32 height = static_cast<float32>( pCameras->getViewportHeight() ) * output._screenRect._w;
         return height > 0.0f ? width / height : CameraTarget::kDefaultAspectRatio;
-    }
-
-    void CameraPose::applyLensToCamera( CameraComponent& camera, const CameraPose& pose )
-    {
-        camera.setOrthographic( pose._bOrthographic == SW_TRUE );
-        // 포즈는 블렌드 · 킥 · 렌즈 초점 길이로 합성한 값이라 카메라가 받는 범위를 넘을 수 있다. 카메라는 범위 밖을 오류로 거절하므로 합성 끝인 여기서 자른다
-        // (언리얼 PlayerCameraManager 가 FOV 를 자르는 자리).
-        camera.setFieldOfViewY( MathUtil::clamp( pose._fieldOfViewY, CameraFieldOfView::kMinRadians, CameraFieldOfView::kMaxRadians ) );
-        camera.setOrthoHeight( pose._orthoHeight );
-        camera.setNearPlane( pose._nearPlane );
-        camera.setFarPlane( pose._farPlane );
-        camera.setPostProcess( pose._postProcess );
-        camera.setDepthOfField( pose._depthOfField );
-        camera.setLensShift( pose._lensShift );
-        camera.setOcclusionHole( pose._occlusionHole );
     }
 
     void CameraPose::applyToCameraLocal( CameraComponent& camera, const CameraPose& pose )

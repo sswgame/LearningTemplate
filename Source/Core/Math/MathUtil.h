@@ -10,7 +10,6 @@
 
 namespace sw
 {
-
     // ------------------------------------------------------------------------------
     // 1) MathUtil — 상수 · 각도 · 비교 · min/max/clamp
     //    벡터 · 행렬은 VectorMath · MatrixMath 에 있다
@@ -267,9 +266,6 @@ namespace sw
          */
         [[nodiscard]] static SW_INLINE constexpr bool isFinite( const float32 value ) noexcept { return ( value - value ) == 0.0f; } // NOLINT(misc-redundant-expression): 무한 · NaN 이면 `x - x` 가 NaN 이라 0 과 같지 않다
         [[nodiscard]] static SW_INLINE constexpr bool isFinite( const float64 value ) noexcept { return ( value - value ) == 0.0; }  // NOLINT(misc-redundant-expression): 위와 같다
-
-        /** @brief |@p value| 가 @p epsilon 보다 작으면 true 입니다(언리얼 `FMath::IsNearlyZero`). 엄격한 `<` 라 꼭 @p epsilon 이면 false, NaN 도 false 입니다. */
-        [[nodiscard]] static SW_INLINE bool isNearlyZero( const float32 value, const float32 epsilon = kEpsilon ) noexcept { return abs( value ) < epsilon; }
 
         /** @brief 부호입니다 — 음수 -1, 0 은 0, 양수 1(언리얼 `FMath::Sign`). */
         template <typename T>
@@ -567,26 +563,12 @@ namespace sw
             return x + ( y - x ) * a;
         }
 
-        /** @brief @p value 가 @p from 과 @p to 사이의 어디쯤인지(t, 0.0 ~ 1.0)를 거꾸로 구합니다. 두 값이 거의 같으면 0 입니다. */
-        template <typename T>
-        static SW_INLINE constexpr T inverseLerp( T from, T to, T value, const float32 epsilon = kEpsilon )
-        {
-            static_assert( std::is_arithmetic_v<T>, "T should be arithmetic" );
-            return ( MathUtil::abs( to - from ) < epsilon ) ? T( 0 ) : ( ( value - from ) / ( to - from ) );
-        }
-
         /**
          * @brief @p value 를 [@p inMin, @p inMax] 에서 [@p outMin, @p outMax] 로 옮깁니다(자르지 않음 — 언리얼 `GetMappedRangeValueUnclamped`). 입력 범위가 0 폭이면 @p outMin 입니다.
          */
         [[nodiscard]] static SW_INLINE float32 remap( const float32 value, const float32 inMin, const float32 inMax, const float32 outMin, const float32 outMax ) noexcept
         {
             return lerp( outMin, outMax, inverseLerp( inMin, inMax, value ) );
-        }
-
-        /** @brief `remap` 과 같고 비율을 [0, 1] 로 잘라 결과가 출력 범위 밖으로 나가지 않습니다(언리얼 `GetMappedRangeValueClamped`). */
-        [[nodiscard]] static SW_INLINE float32 remapClamped( const float32 value, const float32 inMin, const float32 inMax, const float32 outMin, const float32 outMax ) noexcept
-        {
-            return lerp( outMin, outMax, saturate( inverseLerp( inMin, inMax, value ) ) );
         }
 
         /** @brief 부드러운 S자 곡선을 그리는 보간을 수행합니다 (Smoothstep). */
@@ -641,15 +623,15 @@ namespace sw
         // 전역 난수(스레드마다 다른 씨앗)는 두지 않는다. 어디서나 부를 수 있으면 시뮬레이션이 읽어 리플레이가 갈린다.
         // 시뮬레이션은 씨앗 난수(`DeterministicRandom32`, 씨앗은 `WorldSeed`), 겹치면 안 되는 식별자는 `SecureRandom` 이다(언리얼 `FRandomStream` · 유니티 Netcode 결정성 지침과 같은 갈래).
 
-        /** @brief 소수 부분만 반환합니다(x - floor(x)). 정수 타입이면 0 입니다. */
+    private:
+        friend struct MathUtilTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief @p value 가 @p from 과 @p to 사이의 어디쯤인지(t, 0.0 ~ 1.0)를 거꾸로 구합니다. 두 값이 거의 같으면 0 입니다. */
         template <typename T>
-        static SW_INLINE constexpr T frac( T x )
+        static SW_INLINE constexpr T inverseLerp( T from, T to, T value, const float32 epsilon = kEpsilon )
         {
             static_assert( std::is_arithmetic_v<T>, "T should be arithmetic" );
-            if constexpr ( std::is_integral_v<T> )
-                return T( 0 );
-            else
-                return x - MathUtil::floor( x );
+            return ( MathUtil::abs( to - from ) < epsilon ) ? T( 0 ) : ( ( value - from ) / ( to - from ) );
         }
     };
 } // namespace sw

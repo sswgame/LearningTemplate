@@ -184,9 +184,6 @@ namespace sw
 
         HousingPartCatalog();
 
-        /** @brief 부품을 더합니다. 겹친 id 는 거절합니다(false). 테스트와 코드로 짓는 쪽이 씁니다. 스냅 지점 검사는 `loadRoot` 가 모두 읽은 뒤에 합니다. */
-        [[nodiscard]] bool addPart( const HousingPartDef& part );
-
         const HousingPartDef* findPart( const hashed_string& partID ) const { return _catalog.find( partID ); }
         /** @brief @p removedID 를 `replaces` 로 이어받은 부품입니다. 없으면 nullptr 입니다. */
         const HousingPartDef* findReplacement( const hashed_string& removedID ) const;
@@ -201,6 +198,10 @@ namespace sw
          * @details 소켓은 부품의 점유 상자 안이라(`validatePart`) 가운데에서 반 대각선보다 멀지 않다. 스냅이 배치마다 부품과 소켓을 훑기 전에 이 거리로 거른다.
          */
         float32 computeSocketReach( float32 radius ) const;
+
+    private:
+        /** @brief 부품을 더합니다. 겹친 id 는 거절합니다(false). 테스트와 코드로 짓는 쪽이 씁니다. 스냅 지점 검사는 `loadRoot` 가 모두 읽은 뒤에 합니다. */
+        [[nodiscard]] bool addPart( const HousingPartDef& part );
 
     private:
         static constexpr const utf8* kXMLRootName = "HousingPartCatalog"; ///< 루트 요소(`XMLCatalog`)

@@ -1,14 +1,29 @@
 #include "pch.h"
 
+#include "Core/Time/TimePointFwd.h"
+
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/Text/Localization/TextFormatter.h"
 
+#include "Game/Framework/Kits/Feature/Online/Admin/Editor/Model/AdminClient.h"
 #include "Game/Framework/Kits/Feature/Online/Admin/Editor/Model/AdminToolSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <limits>
+
+namespace sw::editor
+{
+    /** @struct AdminToolSubsystemTestAccess @brief `AdminToolSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AdminToolSubsystemTestAccess
+    {
+        static void        useFake( AdminToolSubsystem& self ) { self.useFake(); }
+        static void        useServerClient( AdminToolSubsystem& self, AdminClient* pClient ) { self.useServerClient( pClient ); }
+        static bool        tryMakeEnd( UnixMilliseconds now, int64 durationSeconds, UnixMilliseconds& outEnd ) { return AdminToolSubsystem::tryMakeEnd( now, durationSeconds, outEnd ); }
+        static string_view getMethodName( uint16 method ) { return AdminToolSubsystem::getMethodName( method ); }
+    };
+} // namespace sw::editor
 
 SW_TEST_FILE_BEGIN( TestAdminToolSubsystem )
 
@@ -213,14 +228,14 @@ SW_TEST_CASE( AdminToolSubsystemTest, ServerOnlyCommandsReportUnavailable )
 SW_TEST_CASE( AdminToolSubsystemTest, LiveProviderWithoutClientAnswersUnavailable )
 {
     AdminToolSubsystem session;
-    session.useServerClient( nullptr );
+    AdminToolSubsystemTestAccess::useServerClient( session, nullptr );
     SW_EXPECT_TRUE( session.getProvider().isLive() );
     session.requestLookup( AdminToolSubsystemTestUtil::kPlayer );
     SW_EXPECT_TRUE( session.getLastResult().hasError( OnlineError::kUnavailable ) );
     SW_EXPECT_EQUAL( 0, AdminToolSubsystemTestUtil::getPendingCount( session ) );
     SW_EXPECT_TRUE( session.getStatusLine().find( "Unavailable" ) != string::npos ); // 오류 코드를 보인다
 
-    session.useFake();
+    AdminToolSubsystemTestAccess::useFake( session );
     session.requestLookup( AdminToolSubsystemTestUtil::kPlayer );
     SW_EXPECT_TRUE( session.getLastResult() == AdminResult::Ok );
 }
@@ -340,32 +355,32 @@ SW_TEST_CASE( AdminToolSubsystemTest, EndTimeRefusesNegativeAndOverflow )
 {
     constexpr UnixMilliseconds kNow{ 5000 };
     UnixMilliseconds           end{ -1 };
-    SW_REQUIRE_TRUE( AdminToolSubsystem::tryMakeEnd( kNow, 0, end ) );
+    SW_REQUIRE_TRUE( AdminToolSubsystemTestAccess::tryMakeEnd( kNow, 0, end ) );
     SW_EXPECT_EQUAL( int64( 0 ), end.count() ); // 끝 없음
-    SW_REQUIRE_TRUE( AdminToolSubsystem::tryMakeEnd( kNow, 60, end ) );
+    SW_REQUIRE_TRUE( AdminToolSubsystemTestAccess::tryMakeEnd( kNow, 60, end ) );
     SW_EXPECT_EQUAL( int64( 65000 ), end.count() );
 
     end = UnixMilliseconds{ 123 };
-    SW_EXPECT_FALSE( AdminToolSubsystem::tryMakeEnd( kNow, -1, end ) );
-    SW_EXPECT_FALSE( AdminToolSubsystem::tryMakeEnd( kNow, std::numeric_limits<int64>::min(), end ) );
-    SW_EXPECT_FALSE( AdminToolSubsystem::tryMakeEnd( kNow, std::numeric_limits<int64>::max(), end ) );
-    SW_EXPECT_FALSE( AdminToolSubsystem::tryMakeEnd( kNow, std::numeric_limits<int64>::max() / 1000, end ) ); // 곱은 맞아도 더하면 넘친다
+    SW_EXPECT_FALSE( AdminToolSubsystemTestAccess::tryMakeEnd( kNow, -1, end ) );
+    SW_EXPECT_FALSE( AdminToolSubsystemTestAccess::tryMakeEnd( kNow, std::numeric_limits<int64>::min(), end ) );
+    SW_EXPECT_FALSE( AdminToolSubsystemTestAccess::tryMakeEnd( kNow, std::numeric_limits<int64>::max(), end ) );
+    SW_EXPECT_FALSE( AdminToolSubsystemTestAccess::tryMakeEnd( kNow, std::numeric_limits<int64>::max() / 1000, end ) ); // 곱은 맞아도 더하면 넘친다
     SW_EXPECT_EQUAL( int64( 123 ), end.count() );
     const int64 maxSeconds = ( std::numeric_limits<int64>::max() - 5000 ) / 1000;
-    SW_EXPECT_TRUE( AdminToolSubsystem::tryMakeEnd( kNow, maxSeconds, end ) ); // 경계는 들어간다
+    SW_EXPECT_TRUE( AdminToolSubsystemTestAccess::tryMakeEnd( kNow, maxSeconds, end ) ); // 경계는 들어간다
 }
 
 SW_TEST_CASE( AdminToolSubsystemTest, MethodNames )
 {
-    SW_EXPECT_EQUAL( string( "LookupAccount" ), string( AdminToolSubsystem::getMethodName( AdminProtocol::Table::getIDOf<AdminLookupAccountMethod>() ) ) ); // 시나리오가 로그 줄로 센다(`admin_tool.scenario.xml`)
-    SW_EXPECT_EQUAL( string( "AdjustAsset" ), string( AdminToolSubsystem::getMethodName( AdminProtocol::Table::getIDOf<AdminAdjustAssetMethod>() ) ) );
-    SW_EXPECT_EQUAL( string( "SetSanction" ), string( AdminToolSubsystem::getMethodName( AdminProtocol::Table::getIDOf<AdminSetSanctionMethod>() ) ) );
-    SW_EXPECT_EQUAL( string( "ListAudit" ), string( AdminToolSubsystem::getMethodName( AdminProtocol::Table::getIDOf<AdminListAuditMethod>() ) ) );
-    SW_EXPECT_EQUAL( string( "ResolveReport" ), string( AdminToolSubsystem::getMethodName( AdminProtocol::Table::getIDOf<AdminResolveReportMethod>() ) ) ); // 이름은 메서드 열거자 그대로다
-    SW_EXPECT_EQUAL( string( "PostAnnouncement" ), string( AdminToolSubsystem::getMethodName( AdminProtocol::Table::getIDOf<AdminPostAnnouncementMethod>() ) ) );
-    SW_EXPECT_EQUAL( string( "SendMail" ), string( AdminToolSubsystem::getMethodName( AdminProtocol::Table::getIDOf<AdminSendMailMethod>() ) ) );
-    SW_EXPECT_EQUAL( string( "TakeDownContent" ), string( AdminToolSubsystem::getMethodName( AdminProtocol::Table::getIDOf<AdminTakeDownContentMethod>() ) ) );
-    SW_EXPECT_EQUAL( string( "Unknown" ), string( AdminToolSubsystem::getMethodName( 0 ) ) );
+    SW_EXPECT_EQUAL( string( "LookupAccount" ), string( AdminToolSubsystemTestAccess::getMethodName( AdminProtocol::Table::getIDOf<AdminLookupAccountMethod>() ) ) ); // 시나리오가 로그 줄로 센다(`admin_tool.scenario.xml`)
+    SW_EXPECT_EQUAL( string( "AdjustAsset" ), string( AdminToolSubsystemTestAccess::getMethodName( AdminProtocol::Table::getIDOf<AdminAdjustAssetMethod>() ) ) );
+    SW_EXPECT_EQUAL( string( "SetSanction" ), string( AdminToolSubsystemTestAccess::getMethodName( AdminProtocol::Table::getIDOf<AdminSetSanctionMethod>() ) ) );
+    SW_EXPECT_EQUAL( string( "ListAudit" ), string( AdminToolSubsystemTestAccess::getMethodName( AdminProtocol::Table::getIDOf<AdminListAuditMethod>() ) ) );
+    SW_EXPECT_EQUAL( string( "ResolveReport" ), string( AdminToolSubsystemTestAccess::getMethodName( AdminProtocol::Table::getIDOf<AdminResolveReportMethod>() ) ) ); // 이름은 메서드 열거자 그대로다
+    SW_EXPECT_EQUAL( string( "PostAnnouncement" ), string( AdminToolSubsystemTestAccess::getMethodName( AdminProtocol::Table::getIDOf<AdminPostAnnouncementMethod>() ) ) );
+    SW_EXPECT_EQUAL( string( "SendMail" ), string( AdminToolSubsystemTestAccess::getMethodName( AdminProtocol::Table::getIDOf<AdminSendMailMethod>() ) ) );
+    SW_EXPECT_EQUAL( string( "TakeDownContent" ), string( AdminToolSubsystemTestAccess::getMethodName( AdminProtocol::Table::getIDOf<AdminTakeDownContentMethod>() ) ) );
+    SW_EXPECT_EQUAL( string( "Unknown" ), string( AdminToolSubsystemTestAccess::getMethodName( 0 ) ) );
 }
 
 SW_TEST_FILE_END()

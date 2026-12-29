@@ -100,9 +100,6 @@ namespace sw
     {
         static_assert( std::is_same_v<T, bool> || std::is_same_v<T, int32> || std::is_same_v<T, float32>, "UserSettingKey reads bool, int32 or float32" );
 
-    public:
-        const hashed_string& getID() const { return _settingID; }
-
     private:
         friend class UserSettingsSubsystem;
 
@@ -141,10 +138,6 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 1) 수명과 스키마
         // ------------------------------------------------------------------------------
-        /** @brief 대상을 정하고 엔진 핸들러를 올립니다. 스키마는 비어 있습니다. */
-        void initialize( const UserSettingsTargets& targets );
-        /** @brief 값, 스키마, 통보, 핸들러를 모두 비웁니다. */
-        void shutdown();
         /**
          * @brief 키 바인딩 설정의 대상 맵을 더합니다(런타임 UI 의 행동 맵 등). 그 맵에 액션이 있는 키 바인딩 설정의 확정 값을 바로 넣습니다.
          * @details 키 바인딩 설정의 대상은 그 액션을 가진 맵이다 — 게임 맵(`UserSettingsTargets::_pInputMap`)을 먼저 보고, 없으면 더한 맵을 차례로 본다.
@@ -171,49 +164,16 @@ namespace sw
          */
         void addStartupSchema( DataPath EngineDefaultAssets::* pSchemaField ) { _listStartupSchemaPath.push_back( pSchemaField ); }
 
-        /** @brief 스키마 XML 을 덧붙이고 검사합니다. 실패하면 덧붙인 것을 버리고 false 입니다. 새 설정은 기본값으로 시작합니다. */
-        [[nodiscard]] bool loadSchema( const AssetID& assetID );
-        /** @brief 위와 같되 XML 글에서 읽습니다. */
-        [[nodiscard]] bool loadSchemaFromDetachedText( string_view xmlText, string_view sourceName );
-        /**
-         * @brief 팩 설정의 기본값 덮어쓰기(`PackEngineSettings::_mapUserSettingDefault`)를 등록합니다. 아직 바꾸지 않은 값(기본값)도 따라 바뀝니다.
-         * @return 모르는 설정이거나 받을 수 없는 값이면 오류를 알리고 false 입니다.
-         */
-        [[nodiscard]] bool setGameDefault( const hashed_string& settingID, string_view value );
-
         // ------------------------------------------------------------------------------
         // 2) 사용자 파일: 세이브 게임과 별개이며, 버전 번호와 버전 올리기 단계가 있는 플레이어 데이터
         // ------------------------------------------------------------------------------
-        /**
-         * @brief 사용자 파일을 읽어 확정 값으로 씁니다. 파일이 없으면 false 입니다(첫 실행이며 오류가 아닙니다).
-         *        파일이 깨졌으면(읽기 · JSON 실패) 오류를 남기고 `<경로>.corrupt` 로 치운 뒤 false 입니다 — 다음 저장이 새 파일을 만듭니다.
-         *        이 빌드보다 새 판 파일이면 덮지 않고 `<경로>.newer` 로 옮겨 보관한 뒤 기본값으로 시작하고 false 입니다(언리얼 `GameUserSettings` 도 판이 다르면 기본값).
-         * @details 이전 판 파일은 스키마 주인별 `<Upgrade>` 단계로 올린다. 모르는 키 · 주인은 원문 그대로 보관해 다음 저장에 다시 쓰고, 범위 밖 값은 맞춰 넣고(경고),
-         *          형식이 틀린 값은 기본값으로 둔다.
-         */
-        [[nodiscard]] bool loadUserFile( const AbsolutePath& filePath );
-        /** @brief 위와 같되 JSON 글에서 읽습니다. `Read` 가 아니면 상태를 바꾸지 않습니다. */
-        [[nodiscard]] UserSettingsFileReadResult loadUserFromDetachedText( string_view jsonText, string_view sourceName );
-        /** @brief 기본값과 다른 확정 값만 사용자 파일에 씁니다. 확인 대기 중인 설정은 되돌릴 값(옛 값)을 씁니다. */
-        [[nodiscard]] bool saveUserFile( const AbsolutePath& filePath ) const;
-        /** @brief `saveUserFile` 이 쓰는 JSON 글입니다. 값에 잘못된 UTF-8 이 있으면 오류입니다(`UserSettingsFileEntry::makeJSON`). */
-        [[nodiscard]] expected<string> makeUserJSON() const;
         /** @brief `applyPending` 이 저장할 경로입니다. 비면 저장하지 않습니다(테스트와 헤드리스). 초기화 전에 정하면(기동 확장) 초기화가 그 자리를 읽고 쓴다. */
         void                setUserFilePath( const AbsolutePath& filePath ) { _userFilePath = filePath; }
         const AbsolutePath& getUserFilePath() const { return _userFilePath; }
-        /**
-         * @brief 사용자 폴더의 설정 파일 경로입니다. Windows 는 `%LOCALAPPDATA%/SWEngine/<game>/usersettings.json` 이고,
-         *        Linux 는 `$XDG_CONFIG_HOME`(없으면 `~/.config`)`/swengine/<game>/usersettings.json` 입니다. 사용자 폴더를 모르면 `<game>/` 를 씁니다(`UserDataPath::getConfigFolder`).
-         */
-        static AbsolutePath makeDefaultUserFilePath( string_view gameName );
 
         // ------------------------------------------------------------------------------
         // 3) 기동: 품질 자동 선택과 전체 적용
         // ------------------------------------------------------------------------------
-        /** @brief 사양에 맞는 품질 프리셋 이름입니다(첫 품질 번들에서 규칙 순서대로 첫 일치를 고르고, 없으면 `autoDetectFallback`). 번들이 없으면 빈 이름입니다. */
-        hashed_string detectScalabilityPreset( const HardwareDetectionResult& probe ) const;
-        /** @brief 자동 선택한 프리셋을 확정 값으로 씁니다(적용과 저장은 하지 않으며, 이어지는 `reapplyAll` 이 넣습니다). */
-        [[nodiscard]] bool applyAutoDetectedPreset( const HardwareDetectionResult& probe );
         /**
          * @brief 모든 확정 값을 대상에 다시 넣습니다(기동 적용). 게임이 언어 팩과 입력 맵을 만든 뒤에도 부릅니다. 그 대상은 그때 생기기 때문입니다.
          * @details 첫 호출(엔진 기동)은 `NeedsRestart` 설정도 넣는다(이것이 "다음 실행" 의 적용이다). 그 뒤의 호출은 그 설정에 기동 때 값을 다시 넣는다.
@@ -225,15 +185,12 @@ namespace sw
         // ------------------------------------------------------------------------------
         const vector<UserSettingCategoryDef>& getCategories() const { return _schema.getCategories(); }
         /** @brief 카테고리의 설정을 표시 순서로 모읍니다. 이 플랫폼에서 쓸 수 없는 설정은 빠집니다. */
-        void                      collectSettings( const hashed_string& categoryID, vector<const UserSettingDef*>& outListSetting ) const;
-        const UserSettingDef*     findSetting( const hashed_string& settingID ) const { return _schema.findSetting( settingID ); }
-        const UserSettingsSchema& getSchema() const { return _schema; }
+        void                  collectSettings( const hashed_string& categoryID, vector<const UserSettingDef*>& outListSetting ) const;
+        const UserSettingDef* findSetting( const hashed_string& settingID ) const { return _schema.findSetting( settingID ); }
         /** @brief 메뉴가 보일 값입니다. 보류 값이 있으면 그것이고, 없으면 확정 값입니다. 없는 설정은 빈 문자열입니다. */
         string_view getValue( const hashed_string& settingID ) const;
         /** @brief 확정 값(적용 · 저장된 값)입니다. */
         string_view getAppliedValue( const hashed_string& settingID ) const;
-        /** @brief 기본값(게임 프리셋 덮어쓰기 포함)입니다. */
-        string_view getDefaultValue( const hashed_string& settingID ) const;
         /**
          * @brief 형식이 정해진 읽기 핸들을 풉니다. id 가 스키마에 없거나 타입이 @p T 와 다르면 오류를 남기고 비어 있습니다(`UserSettings.KeyUnresolved`).
          * @details bool 은 `Bool`, int32 는 `Int`, float32 는 `Float` 설정만 받는다. 열거형 · 키 바인딩 · 글은 `getValue` 로 읽는다.
@@ -287,12 +244,6 @@ namespace sw
         bool isRestartRequired() const;
 
         /**
-         * @brief 자동화 단계 경계의 기준으로 지금 확정 값을 기억합니다. 무인 실행의 기동이 적용(`reapplyAll`)을 마친 뒤 한 번 부릅니다.
-         * @details 시나리오 체인은 단계마다 새 프로세스처럼 시작해야 한다. 세션은 전역 변수만 되돌리므로(`AutomationSessionSubsystem::startStage`) 핸들러 대상(언어 · 키 바인딩 · 화질 묶음)과
-         *          확정 값 자체는 이 기준이 되돌린다 — 예전에는 시나리오마다 끝에서 손으로 되돌렸고, 지면 다음 단계로 샜다.
-         */
-        void captureScenarioBaseline();
-        /**
          * @brief 기준과 다른 확정 값(보류 · 확인 대기 포함)을 기준으로 되돌려 대상에 다시 넣습니다. 파일에는 쓰지 않습니다. 기준이 없으면 아무 일도 하지 않습니다.
          * @details 자동화 세션이 다음 단계 앞에서 전역 변수와 함께 부른다(`AutomationSessionSubsystem::startStage`). 게임을 다시 시작해도 남는 사용자 설정이라 게임 인스턴스 수명이 아니다. 전역 변수 대상은 기동 적용처럼 넣는다 — 명령줄로 준 변수(`<Launch>`)를 덮지 않는다.
          *          다음 실행에 닿는 설정(`NeedsRestart`)은 확정 값만 되돌린다.
@@ -314,15 +265,15 @@ namespace sw
         // 7) 통보, 레지스트리, 화면 요청
         // ------------------------------------------------------------------------------
         /** @brief 변경 통보 리스너를 붙이고 그 구독을 돌려줍니다. 구독이 사라지면 뗍니다(게임 스레드). */
-        [[nodiscard]] Subscription   registerEventListener( const UserSettingEventListener& listener );
-        UserSettingsHandlerRegistry& getRegistry() { return _registry; }
-        const UserSettingsTargets&   getTargets() const { return _engineHandlers.getTargets(); }
+        [[nodiscard]] Subscription registerEventListener( const UserSettingEventListener& listener );
         /** @brief 화면 설정의 지금 요청입니다(기동 때 창과 스왑체인을 만드는 쪽이 읽습니다). */
         const DisplaySettingsRequest& getDisplayRequest() const { return _engineHandlers.getDisplayRequest(); }
         /** @brief 실행 중에 바뀐 화면 요청을 꺼냅니다(호스트가 프레임 맨 앞에서). */
         bool consumeDisplayRequest( DisplaySettingsRequest& outRequest ) { return _engineHandlers.consumeDisplayRequest( outRequest ); }
 
     private:
+        friend struct UserSettingsSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 키 바인딩 대상 맵의 구독이 풀렸습니다. 맵을 뗍니다(주소로만 찾는다 — 역참조하지 않는다). */
         void releaseKeyBindingInputMap( const InputMap* pInputMap );
 
@@ -380,6 +331,42 @@ namespace sw
         [[nodiscard]] bool saveIfPathSet();
         /** @brief 확인받지 못한 값을 확인 전 값으로 되돌려 적용 · 저장하고 시간 만료 알림을 보냅니다(`update` 의 만료 · `revertChangesNow`). */
         void revertUnconfirmedChanges();
+        /** @brief 스키마 XML 을 덧붙이고 검사합니다. 실패하면 덧붙인 것을 버리고 false 입니다. 새 설정은 기본값으로 시작합니다. */
+        [[nodiscard]] bool loadSchema( const AssetID& assetID );
+        /**
+         * @brief 사용자 파일을 읽어 확정 값으로 씁니다. 파일이 없으면 false 입니다(첫 실행이며 오류가 아닙니다).
+         *        파일이 깨졌으면(읽기 · JSON 실패) 오류를 남기고 `<경로>.corrupt` 로 치운 뒤 false 입니다 — 다음 저장이 새 파일을 만듭니다.
+         *        이 빌드보다 새 판 파일이면 덮지 않고 `<경로>.newer` 로 옮겨 보관한 뒤 기본값으로 시작하고 false 입니다(언리얼 `GameUserSettings` 도 판이 다르면 기본값).
+         * @details 이전 판 파일은 스키마 주인별 `<Upgrade>` 단계로 올린다. 모르는 키 · 주인은 원문 그대로 보관해 다음 저장에 다시 쓰고, 범위 밖 값은 맞춰 넣고(경고),
+         *          형식이 틀린 값은 기본값으로 둔다.
+         */
+        [[nodiscard]] bool loadUserFile( const AbsolutePath& filePath );
+        /** @brief 기본값과 다른 확정 값만 사용자 파일에 씁니다. 확인 대기 중인 설정은 되돌릴 값(옛 값)을 씁니다. */
+        [[nodiscard]] bool saveUserFile( const AbsolutePath& filePath ) const;
+        /** @brief `saveUserFile` 이 쓰는 JSON 글입니다. 값에 잘못된 UTF-8 이 있으면 오류입니다(`UserSettingsFileEntry::makeJSON`). */
+        [[nodiscard]] expected<string> makeUserJSON() const;
+        /** @brief 사양에 맞는 품질 프리셋 이름입니다(첫 품질 번들에서 규칙 순서대로 첫 일치를 고르고, 없으면 `autoDetectFallback`). 번들이 없으면 빈 이름입니다. */
+        hashed_string detectScalabilityPreset( const HardwareDetectionResult& probe ) const;
+        /** @brief 자동 선택한 프리셋을 확정 값으로 씁니다(적용과 저장은 하지 않으며, 이어지는 `reapplyAll` 이 넣습니다). */
+        [[nodiscard]] bool         applyAutoDetectedPreset( const HardwareDetectionResult& probe );
+        const UserSettingsTargets& getTargets() const { return _engineHandlers.getTargets(); }
+        /** @brief 대상을 정하고 엔진 핸들러를 올립니다. 스키마는 비어 있습니다. */
+        void initialize( const UserSettingsTargets& targets );
+        /** @brief 값, 스키마, 통보, 핸들러를 모두 비웁니다. */
+        void shutdown();
+        /**
+         * @brief 팩 설정의 기본값 덮어쓰기(`PackEngineSettings::_mapUserSettingDefault`)를 등록합니다. 아직 바꾸지 않은 값(기본값)도 따라 바뀝니다.
+         * @return 모르는 설정이거나 받을 수 없는 값이면 오류를 알리고 false 입니다.
+         */
+        [[nodiscard]] bool setGameDefault( const hashed_string& settingID, string_view value );
+        /** @brief 위와 같되 JSON 글에서 읽습니다. `Read` 가 아니면 상태를 바꾸지 않습니다. */
+        [[nodiscard]] UserSettingsFileReadResult loadUserFromDetachedText( string_view jsonText, string_view sourceName );
+        /**
+         * @brief 자동화 단계 경계의 기준으로 지금 확정 값을 기억합니다. 무인 실행의 기동이 적용(`reapplyAll`)을 마친 뒤 한 번 부릅니다.
+         * @details 시나리오 체인은 단계마다 새 프로세스처럼 시작해야 한다. 세션은 전역 변수만 되돌리므로(`AutomationSessionSubsystem::startStage`) 핸들러 대상(언어 · 키 바인딩 · 화질 묶음)과
+         *          확정 값 자체는 이 기준이 되돌린다 — 예전에는 시나리오마다 끝에서 손으로 되돌렸고, 지면 다음 단계로 샜다.
+         */
+        void captureScenarioBaseline();
 
     private:
         UserSettingsSchema                      _schema;

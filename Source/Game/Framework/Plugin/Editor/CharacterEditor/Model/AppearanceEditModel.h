@@ -2,8 +2,8 @@
  * @file AppearanceEditModel.h
  * @brief 외형 선택(`AppearanceSelection`) 편집 모델입니다 — 슬롯별 아이템 입히기, 체형 · 얼굴 · 몸 종류, 꾸미기 값(슬라이더 · 색 · 고르기), 시드, 되돌리기, 프리셋 저장소로 내보내기.
  * @details 편집 대상은 "기준 프리셋 + 꾸미기 값 + 장비 구성" 이라는 원본 데이터이다(펼친 결과 `ResolvedAppearance` 가 아니다). 이 모델은 콘텐츠 데이터베이스를 모른다 —
- *          아이템 · 슬롯 이름이 실제로 있는지는 호출하는 쪽(패널)이 슬롯 표와 세트 목록으로 걸러서 넘긴다. 펼친 결과를 보는 일(규칙 설명, 입혀 보기)은
- *          `AppearanceSelection::previewSelection` 이 하며 이 모델 밖이다. ImGui 와 씬을 모릅니다.
+ *          아이템 · 슬롯 이름이 실제로 있는지는 호출하는 쪽(패널)이 슬롯 표와 세트 목록으로 걸러서 넘긴다. 입혀 보기는 넘겨받은
+ *          데이터베이스로 펼쳐 해석만 하고 아무것도 바꾸지 않는다. ImGui 와 씬을 모릅니다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -43,13 +43,9 @@ namespace sw::editor
          */
         explicit AppearanceEditModel( CommandStack& stack, InteractionDelegate readInteraction = {} );
 
-        /** @brief 선택을 통째로 바꿉니다. 기록을 지우고 "저장된 상태" 로 맞춥니다(문서를 열 때). */
-        void                       setSelection( const AppearanceSelection& selection );
         const AppearanceSelection& getSelection() const { return _selection; }
         /** @brief 선택이 바뀔 때마다 오르는 번호입니다. 입혀 보기 결과를 다시 계산할지 가릴 때 씁니다(바뀌었을 수 있는 쪽으로 기웁니다). */
         uint32 getRevision() const { return _revision; }
-        /** @brief 지금 상태를 "저장된 상태" 로 맞춥니다. 저장 뒤에 부릅니다. */
-        void markSaved() { _state.markSaved( _selection ); }
         /** @brief 저장이 끝난 선택 @p saved 를 "저장된 상태" 로 맞춥니다 - 비동기 저장은 맡길 때의 선택과 편집 단계(`getEditStep`)를 넘긴다(그 사이 편집은 미저장으로 남는다). */
         void   markSaved( const AppearanceSelection& saved, uint64 editStep ) { _state.markSavedAt( saved, editStep ); }
         uint64 getEditStep() const { return _state.getEditStep(); }
@@ -75,21 +71,15 @@ namespace sw::editor
         /** @brief 피부 층 하나의 값(색 · 불투명도 · 배치 · 대칭 · 숨김)을 바꿉니다. */
         bool setSkinLayer( uint32 index, const SkinLayerValue& value );
         bool setNumber( const hashed_string& parameter, float32 value );
-        bool setColor( const hashed_string& parameter, const float4& color );
         bool setOption( const hashed_string& parameter, const hashed_string& option );
-        /** @brief @p other 가 @p param 과 같은 대칭 그룹의 다른 매개변수(같은 종류)이면 true 입니다. */
-        static bool isSymmetryPartner( const CustomizationParamDef& param, const CustomizationParamDef& other );
         /** @brief 값을 정하고 대칭 그룹(좌우 귀)의 짝도 같은 값으로 바꿉니다. 짝은 자기 범위로 자릅니다. */
         void setNumberSymmetric( const vector<CustomizationParamDef>& listParameter, const CustomizationParamDef& param, float32 value );
         /** @brief 색을 정하고 대칭 그룹의 짝도 같은 색으로 바꿉니다. */
         void setColorSymmetric( const vector<CustomizationParamDef>& listParameter, const CustomizationParamDef& param, const float4& color );
-        /** @brief 꾸미기 값을 지웁니다(스키마 기본값으로 돌아갑니다). 없으면 false 입니다. */
-        [[nodiscard]] bool removeValue( const hashed_string& parameter );
-        bool               setBodyType( const hashed_string& bodyType );
-        bool               setBodyShape( const hashed_string& bodyShape );
-        bool               setFace( const hashed_string& face );
-        bool               setBasePreset( const hashed_string& basePresetID );
-        bool               setSeed( uint32 seed );
+        bool setBodyType( const hashed_string& bodyType );
+        bool setBodyShape( const hashed_string& bodyShape );
+        bool setFace( const hashed_string& face );
+        bool setBasePreset( const hashed_string& basePresetID );
         /** @brief 쥔 끄는 구간이 있고 위젯 · 기즈모를 놓았으면 한 단계로 올립니다. 창이 그리기마다 부른다. */
         void flushEdit() { _state.flush(); }
 
@@ -119,9 +109,17 @@ namespace sw::editor
         void previewResolved( const AppearanceDatabase& database, ResolvedAppearance& outResolved, AppearanceSelectionReport& outReport ) const;
 
     private:
+        friend struct AppearanceEditModelTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 편집 창구(`DocumentEditRecorder::edit`)로 @p mutate 를 부르고, 바뀌었으면 세대를 올립니다. 이 .cpp 만 쓴다. */
         template <typename TMutate>
         bool commitEdit( string_view label, TMutate&& mutate );
+
+        bool setColor( const hashed_string& parameter, const float4& color );
+        /** @brief 선택을 통째로 바꿉니다. 기록을 지우고 "저장된 상태" 로 맞춥니다(문서를 열 때). */
+        void setSelection( const AppearanceSelection& selection );
+        /** @brief @p other 가 @p param 과 같은 대칭 그룹의 다른 매개변수(같은 종류)이면 true 입니다. */
+        static bool isSymmetryPartner( const CustomizationParamDef& param, const CustomizationParamDef& other );
 
     private:
         using CaptureDelegate = EditorDocumentState<AppearanceSelection, AppearanceSelection>::CaptureDelegate;

@@ -6,6 +6,7 @@
 #include "Foundation/Network/Security/NetPacketSealer.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/Security/FakeNetSecurityProvider.h"
+#include "Unit/Foundation/Network/Security/NetReplayWindowTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestNetReplayWindow )
 
@@ -31,7 +32,7 @@ SW_TEST_CASE( NetReplayWindowTest, AcceptsNewAndReorderedRejectsSeenAndStale )
     // 창 밖의 이 번호가 앉는 칸(975)은 비어 있다 — 칸만 보면 "처음 보는 번호" 로 받아 버린다. 창 너비 검사가 거절한다.
     SW_EXPECT_FALSE( window.isAcceptable( 2000 - NetReplayWindow::kWindowSize - 1 ) );
     SW_EXPECT_TRUE( window.isAcceptable( 2000 - NetReplayWindow::kWindowSize + 1 ) );
-    SW_EXPECT_EQUAL( static_cast<uint64>( 2000 ), window.getHighest() );
+    SW_EXPECT_EQUAL( static_cast<uint64>( 2000 ), NetReplayWindowTestAccess::getHighest( window ) );
 
     // 창 너비보다 크게 뛰면 모두 비운다.
     window.markReceived( 1000000 );
@@ -39,7 +40,7 @@ SW_TEST_CASE( NetReplayWindowTest, AcceptsNewAndReorderedRejectsSeenAndStale )
     SW_EXPECT_FALSE( window.isAcceptable( 1000000 ) );
 
     window.reset();
-    SW_EXPECT_FALSE( window.hasReceived() );
+    SW_EXPECT_FALSE( NetReplayWindowTestAccess::hasReceived( window ) );
     SW_EXPECT_TRUE( window.isAcceptable( 0 ) );
 }
 
@@ -65,7 +66,7 @@ SW_TEST_CASE( NetReplayWindowTest, AdvancingToTheLastNumberTerminatesAndKeepsThe
     window.markReceived( kLast - 1 );
     SW_REQUIRE_TRUE( window.isAcceptable( kLast ) );
     window.markReceived( kLast ); // 고치기 전에는 여기서 끝나지 않았다
-    SW_EXPECT_EQUAL( kLast, window.getHighest() );
+    SW_EXPECT_EQUAL( kLast, NetReplayWindowTestAccess::getHighest( window ) );
     SW_EXPECT_FALSE( window.isAcceptable( kLast ) );     // 중복
     SW_EXPECT_FALSE( window.isAcceptable( kLast - 1 ) ); // 앞서 받은 번호는 그대로 표시돼 있다
     SW_EXPECT_FALSE( window.isAcceptable( kLast - 2 ) );
@@ -81,7 +82,7 @@ SW_TEST_CASE( NetReplayWindowTest, HugeJumpResetsAndSmallJumpShiftsOnlyTheGap )
     window.markReceived( 12 );
     const uint64 jumpedNumber = 12 + ( 1ull << 40 );
     window.markReceived( jumpedNumber );
-    SW_EXPECT_EQUAL( jumpedNumber, window.getHighest() );
+    SW_EXPECT_EQUAL( jumpedNumber, NetReplayWindowTestAccess::getHighest( window ) );
     SW_EXPECT_TRUE( window.isAcceptable( jumpedNumber - 1 ) );
     SW_EXPECT_FALSE( window.isAcceptable( jumpedNumber ) );
     SW_EXPECT_FALSE( window.isAcceptable( 12 ) ); // 창 밖 옛 번호

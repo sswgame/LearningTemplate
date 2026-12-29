@@ -47,13 +47,10 @@ namespace sw
         /** @brief 확인을 기다리는 전송의 결과를 판정합니다. 받았으면(@p bDelivered) 기억만 지우고, 잃었으면 기억한 값을 쌓인 값에 되돌립니다. */
         void resolveSend( uint32 netObjectID, bool bDelivered );
         void remove( uint32 netObjectID );
-        void clear();
-
-        /** @brief 쌓인 우선도를 반환합니다. 없는 복제 객체는 0입니다. */
-        float32 getAccumulated( uint32 netObjectID ) const;
-        int32   getCount() const { return static_cast<int32>( _listEntry.size() ); }
 
     private:
+        friend struct NetPrioritizerTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         struct Entry
         {
             float32 _accumulated{ 0.0f };

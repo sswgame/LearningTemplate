@@ -5,6 +5,7 @@
 
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Serialization/ByteWriterTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestByteReader )
 
@@ -15,7 +16,7 @@ SW_TEST_CASE( ByteStreamTest, WriteThenReadRoundTrips )
     vector<uint8> bytes;
     ByteWriter    writer{ bytes };
     writer.writeUint8( 0x7Fu );
-    writer.writeUint16( 0xBEEFu );
+    ByteWriterTestAccess::writeUint16( writer, 0xBEEFu );
     writer.writeUint32( 0xDEADBEEFu );
     writer.writeUint64( 0x0123456789ABCDEFull );
     writer.writeInt64( -1234567890123ll );
@@ -192,8 +193,8 @@ SW_TEST_CASE( ByteStreamTest, VarIntsStringsPodsRoundTripAndTruncationFails )
     sw::vector<uint8> bytes;
     sw::ByteWriter    writer{ bytes };
     writer.writeUint32( 0 ); // 뒤에 덮어쓸 자리
-    writer.writeVarUint( 300u );
-    writer.writeVarInt( -5 );
+    ByteWriterTestAccess::writeVarUint( writer, 300u );
+    ByteWriterTestAccess::writeVarInt( writer, -5 );
     writer.writeString( "hello" );
     writer.writeByteVector( { 1, 2, 3 } );
     writer.writePod( Header{ 0xABCDu, 2.5f } );

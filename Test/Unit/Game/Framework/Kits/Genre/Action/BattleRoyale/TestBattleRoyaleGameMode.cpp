@@ -22,6 +22,15 @@
 
 #include <limits>
 
+namespace sw
+{
+    /** @struct BattleRoyaleVehicleTestAccess @brief `BattleRoyaleVehicle` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct BattleRoyaleVehicleTestAccess
+    {
+        static int32 countOccupants( const BattleRoyaleVehicle& self ) { return self.countOccupants(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestBattleRoyaleGameMode )
 
 using namespace sw;
@@ -520,7 +529,7 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, MateKeepsTheDriverSeatFreeAndTheZoneWear
     SW_EXPECT_EQUAL( 0, test._pGameMode->getDrivingWatch() );
     SW_REQUIRE_TRUE( test._pGameMode->placePerson( 1, 26.0f, 25.0f ) );
     test._manager.update( GameSeconds{ kBattleRoyaleGameModeFrame * 8.0f } );
-    SW_EXPECT_EQUAL( 1, test._pGameMode->getVehicles().front().countOccupants() );
+    SW_EXPECT_EQUAL( 1, BattleRoyaleVehicleTestAccess::countOccupants( test._pGameMode->getVehicles().front() ) );
 
     SW_REQUIRE_TRUE( test._pGameMode->parkVehicle( 0, -100.0f, -100.0f ) );
     test._manager.update( GameSeconds{ kBattleRoyaleGameModeFrame * 8.0f } );

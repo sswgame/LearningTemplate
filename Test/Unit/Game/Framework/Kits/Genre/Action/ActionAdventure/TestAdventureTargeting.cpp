@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/VectorMath.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -11,6 +12,15 @@
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <limits>
+
+namespace sw
+{
+    /** @struct AdventureTargetingTestAccess @brief `AdventureTargeting` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AdventureTargetingTestAccess
+    {
+        static float3 computeMoveDirection( const AdventureTargeting& self, const float3& position, const float3& cameraForward, const float2& moveInput ) { return self.computeMoveDirection( position, cameraForward, moveInput ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestAdventureTargeting )
 
@@ -301,14 +311,14 @@ SW_TEST_CASE( AdventureTargetingTest, MoveDirectionFollowsCameraOrTarget )
     sw::AdventureTargeting targeting;
     AdventureTargetingTestUtil::setUp( targeting );
 
-    sw::float3 direction = targeting.computeMoveDirection( sw::float3{}, sw::float3{ 0.0f, 5.0f, 2.0f }, sw::float2{ 1.0f, 0.0f } );
+    sw::float3 direction = sw::AdventureTargetingTestAccess::computeMoveDirection( targeting, sw::float3{}, sw::float3{ 0.0f, 5.0f, 2.0f }, sw::float2{ 1.0f, 0.0f } );
     SW_EXPECT_NEAR( 1.0f, direction._x, kHoverTolerance );
     SW_EXPECT_NEAR( 0.0f, direction._y, kHoverTolerance );
     SW_EXPECT_NEAR( 0.0f, direction._z, kHoverTolerance );
-    direction = targeting.computeMoveDirection( sw::float3{}, kForward, sw::float2{ 0.0f, 0.5f } );
+    direction = sw::AdventureTargetingTestAccess::computeMoveDirection( targeting, sw::float3{}, kForward, sw::float2{ 0.0f, 0.5f } );
     SW_EXPECT_NEAR( 0.5f, direction._z, kHoverTolerance );
 
-    direction = targeting.computeMoveDirection( sw::float3{}, sw::float3{ 0.0f, 1.0f, 0.0f }, sw::float2{ 1.0f, 1.0f } ); // 카메라가 바로 위를 본다
+    direction = sw::AdventureTargetingTestAccess::computeMoveDirection( targeting, sw::float3{}, sw::float3{ 0.0f, 1.0f, 0.0f }, sw::float2{ 1.0f, 1.0f } ); // 카메라가 바로 위를 본다
     SW_EXPECT_NEAR( 0.0f, direction.getLength(), kHoverTolerance );
 
     sw::LockOnCandidate east;
@@ -316,12 +326,12 @@ SW_TEST_CASE( AdventureTargetingTest, MoveDirectionFollowsCameraOrTarget )
     east._position = sw::float3{ 10.0f, 3.0f, 0.0f };
     const sw::vector<sw::LockOnCandidate> listEast{ east };
     SW_REQUIRE_TRUE( targeting.press( kEye, sw::float3{ 1.0f, 0.0f, 0.0f }, listEast ) );
-    direction = targeting.computeMoveDirection( sw::float3{}, kForward, sw::float2{ 1.0f, 0.0f } ); // 앞이 +X 면 오른쪽은 -Z
+    direction = sw::AdventureTargetingTestAccess::computeMoveDirection( targeting, sw::float3{}, kForward, sw::float2{ 1.0f, 0.0f } ); // 앞이 +X 면 오른쪽은 -Z
     SW_EXPECT_NEAR( 0.0f, direction._x, kHoverTolerance );
     SW_EXPECT_NEAR( -1.0f, direction._z, kHoverTolerance );
-    direction = targeting.computeMoveDirection( sw::float3{}, kForward, sw::float2{ 0.0f, 1.0f } );
+    direction = sw::AdventureTargetingTestAccess::computeMoveDirection( targeting, sw::float3{}, kForward, sw::float2{ 0.0f, 1.0f } );
     SW_EXPECT_NEAR( 1.0f, direction._x, kHoverTolerance );
-    direction = targeting.computeMoveDirection( sw::float3{ 10.0f, 0.0f, 0.0f }, kForward, sw::float2{ 1.0f, 0.0f } ); // 대상 위에 섰다
+    direction = sw::AdventureTargetingTestAccess::computeMoveDirection( targeting, sw::float3{ 10.0f, 0.0f, 0.0f }, kForward, sw::float2{ 1.0f, 0.0f } ); // 대상 위에 섰다
     SW_EXPECT_NEAR( 0.0f, direction.getLength(), kHoverTolerance );
 }
 

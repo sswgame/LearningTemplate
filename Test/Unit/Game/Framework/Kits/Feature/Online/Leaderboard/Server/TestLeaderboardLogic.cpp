@@ -3,14 +3,15 @@
 // 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
+#include "Core/Base/Duration.h"
 #include "Core/String/fixed_string.h"
 #include "Core/Time/IClock.h"
+#include "Core/Time/TimePointFwd.h"
 
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Runtime/LeaderboardProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Server/LeaderboardKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Server/LeaderboardLogic.h"
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Server/LeaderboardScoreSink.h"
-#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceIdempotency.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStore.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/MemoryCacheStore.h"
@@ -21,9 +22,23 @@
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceIdempotencyTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
+#include "Unit/Game/Framework/Runtime/Online/Store/Server/MemoryServiceDatabaseTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
+
+namespace sw
+{
+    /** @struct LeaderboardLogicTestAccess @brief `LeaderboardLogic` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct LeaderboardLogicTestAccess
+    {
+        static uint64   computePeriodID( const LeaderboardLogic& self, const LeaderboardDef& definition, UnixMilliseconds now ) { return self.computePeriodID( definition, now ); }
+        static string   makeSettlementJobID( const ServiceKeySegment& boardID, uint32 seasonID ) { return LeaderboardLogic::makeSettlementJobID( boardID, seasonID ); }
+        static void     onScheduledRun( LeaderboardLogic& self, const ScheduledRun& run ) { self.onScheduledRun( run ); }
+        static Duration computeRankRetention( const LeaderboardLogic& self, const LeaderboardDef& definition, uint64 periodID, UnixMilliseconds now ) { return self.computeRankRetention( definition, periodID, now ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestLeaderboardLogic )
 
@@ -502,7 +517,7 @@ SW_TEST_CASE( LeaderboardLogicTest, InvalidSubmitsAreRefused )
     LeaderboardFixture& fixture = world._rig;
     fixture.addBoard( "best" );
     fixture.addSeasonBoard( "season", 1 );
-    const uint64 commitsBefore = world._database.getCommitCount();
+    const uint64 commitsBefore = MemoryServiceDatabaseTestAccess::getCommitCount( world._database );
 
     SW_EXPECT_TRUE( fixture.submit( "nope", 1, 1 )._result == LeaderboardResult::UnknownBoard );
     SW_EXPECT_TRUE( fixture.submit( "best", kInvalidAccountID, 1 )._result.hasError( OnlineError::kInvalidRequest ) );
@@ -511,7 +526,7 @@ SW_TEST_CASE( LeaderboardLogicTest, InvalidSubmitsAreRefused )
     const string longName( static_cast<size_t>( OnlineLimit::kMaxDisplayNameSize ) + 1, 'x' );
     SW_EXPECT_TRUE( fixture.submit( "best", 1, 1, kNow, longName )._result.hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_TRUE( fixture.submit( "season", 1, 1, kSeasonEnd )._result == LeaderboardResult::NotRanked ); // 끝 시각은 시즌 밖이다
-    SW_EXPECT_EQUAL( commitsBefore, world._database.getCommitCount() );
+    SW_EXPECT_EQUAL( commitsBefore, MemoryServiceDatabaseTestAccess::getCommitCount( world._database ) );
 
     fixture._service.submitScore( "nope", 1, "", 1, NetIdempotencyKey::create(), kNow, 0 );
     fixture.poll();
@@ -662,7 +677,7 @@ SW_TEST_CASE( LeaderboardLogicTest, RebuildFailureReportsThenRecovers )
 
     LeaderboardFixture restarted{ world._clock, world._database };
     restarted.addBoard( "best" );
-    world._database.armFault( ServiceStoreFault::RejectRead );
+    MemoryServiceDatabaseTestAccess::armFault( world._database, ServiceStoreFault::RejectRead );
     SW_EXPECT_TRUE( restarted.top( "best" )._result.hasError( OnlineError::kUnavailable ) );
     const LeaderboardCompletion recovered = restarted.top( "best" );
     SW_EXPECT_TRUE( recovered._result == LeaderboardResult::Ok );
@@ -675,7 +690,7 @@ SW_TEST_CASE( LeaderboardLogicTest, FailedWriteDoesNotReachRanks )
     LeaderboardWorld    world;
     LeaderboardFixture& fixture = world._rig;
     fixture.addBoard( "best" );
-    world._database.armFault( ServiceStoreFault::RejectCommit );
+    MemoryServiceDatabaseTestAccess::armFault( world._database, ServiceStoreFault::RejectCommit );
     SW_EXPECT_TRUE( fixture.submit( "best", 1, 30 )._result.hasError( OnlineError::kUnavailable ) );
     SW_EXPECT_TRUE( fixture.top( "best" )._listEntry.empty() );
 }
@@ -689,7 +704,7 @@ SW_TEST_CASE( LeaderboardLogicTest, DailyBoardsResetAtTheirMinute )
     const LeaderboardDef* pBoard = fixture._service.findBoard( "daily" );
     SW_REQUIRE_TRUE( pBoard != nullptr );
 
-    const uint64 periodID = fixture._service.computePeriodID( *pBoard, kNow );
+    const uint64 periodID = LeaderboardLogicTestAccess::computePeriodID( fixture._service, *pBoard, kNow );
     SW_EXPECT_TRUE( static_cast<int64>( periodID ) <= kNow.count() && kNow < UnixMilliseconds{ static_cast<int64>( periodID ) } + kDay );
     SW_EXPECT_EQUAL( uint64( 0 ), periodID % static_cast<uint64>( kDay.toMilliseconds() ) ); // 초기화 분이 0 이면 UTC 자정이다
 
@@ -704,13 +719,13 @@ SW_TEST_CASE( LeaderboardLogicTest, DailyBoardsResetAtTheirMinute )
     SW_REQUIRE_EQUAL( size_t( 1 ), tomorrow._listEntry.size() );
     SW_EXPECT_EQUAL( int64( 5 ), tomorrow._listEntry[0]._score );
 
-    SW_EXPECT_EQUAL( ( nextPeriod + kDay - kNow ).toMilliseconds(), fixture._service.computeRankRetention( *pBoard, periodID, kNow ).toMilliseconds() );
-    SW_EXPECT_EQUAL( int64( 1 ), fixture._service.computeRankRetention( *pBoard, periodID, nextPeriod + 2 * kDay ).toMilliseconds() );
+    SW_EXPECT_EQUAL( ( nextPeriod + kDay - kNow ).toMilliseconds(), LeaderboardLogicTestAccess::computeRankRetention( fixture._service, *pBoard, periodID, kNow ).toMilliseconds() );
+    SW_EXPECT_EQUAL( int64( 1 ), LeaderboardLogicTestAccess::computeRankRetention( fixture._service, *pBoard, periodID, nextPeriod + 2 * kDay ).toMilliseconds() );
 
     LeaderboardDef forever;
     forever._boardID = "forever";
-    SW_EXPECT_EQUAL( int64( 0 ), fixture._service.computeRankRetention( forever, 0, kNow ).toMilliseconds() );
-    SW_EXPECT_EQUAL( uint64( 0 ), fixture._service.computePeriodID( forever, kNow ) );
+    SW_EXPECT_EQUAL( int64( 0 ), LeaderboardLogicTestAccess::computeRankRetention( fixture._service, forever, 0, kNow ).toMilliseconds() );
+    SW_EXPECT_EQUAL( uint64( 0 ), LeaderboardLogicTestAccess::computePeriodID( fixture._service, forever, kNow ) );
 }
 
 /** @brief [LeaderboardLogicTest] 통계: 방식대로 바뀌고 연결된 보드에 누적값이 들어가며, 안 바뀌면 보드도 그대로다. 틀린 이름은 Invalid */
@@ -792,7 +807,7 @@ SW_TEST_CASE( LeaderboardLogicTest, AccountStatCacheFollowsConnection )
     fixture._service.releaseStats( 1 );
     SW_EXPECT_TRUE( fixture._service.findStat( 1, "rating", value ) == AccountStatLookupResult::NotLoaded );
 
-    world._database.armFault( ServiceStoreFault::RejectRead );
+    MemoryServiceDatabaseTestAccess::armFault( world._database, ServiceStoreFault::RejectRead );
     fixture._service.retainStats( 1 );
     fixture.poll();
     SW_EXPECT_TRUE( fixture._service.findStat( 1, "rating", value ) == AccountStatLookupResult::NotLoaded );
@@ -841,7 +856,7 @@ SW_TEST_CASE( LeaderboardLogicTest, AchievementRetriesAfterFailedCommit )
     LeaderboardWorld    world;
     LeaderboardFixture& fixture = world._rig;
     fixture.addAchievement( "ten_kills", "kills", 10 );
-    world._database.armFault( ServiceStoreFault::RejectCommit, 1 ); // 통계 쓰기는 지나가고 업적 쓰기가 진다
+    MemoryServiceDatabaseTestAccess::armFault( world._database, ServiceStoreFault::RejectCommit, 1 ); // 통계 쓰기는 지나가고 업적 쓰기가 진다
     (void)fixture.stat( 1, "kills", 10, LeaderboardScoreUpdateMode::Latest );
     SW_EXPECT_EQUAL( 0, world.countMail() );
 
@@ -954,7 +969,7 @@ SW_TEST_CASE( LeaderboardLogicTest, SettlementResumesWithoutDoublePaying )
     {
         (void)fixture.submit( "season", accountID, static_cast<int64>( accountID ), kInSeason );
     }
-    world._database.armFault( ServiceStoreFault::RejectCommit, 1 ); // 둘째 커밋이 진다
+    MemoryServiceDatabaseTestAccess::armFault( world._database, ServiceStoreFault::RejectCommit, 1 ); // 둘째 커밋이 진다
     const SettlementSink failed = fixture.settle( "season", 1 );
     SW_EXPECT_EQUAL( 1, failed._doneCount );
     SW_EXPECT_EQUAL( 0, failed._succeededCount );
@@ -965,9 +980,9 @@ SW_TEST_CASE( LeaderboardLogicTest, SettlementResumesWithoutDoublePaying )
     SW_EXPECT_EQUAL( 1, fixture.settle( "season", 1 )._succeededCount );
     SW_EXPECT_EQUAL( 30, world.countMail() );
 
-    const uint64 hashBefore = world._database.computeContentHash();
+    const uint64 hashBefore = MemoryServiceDatabaseTestAccess::computeContentHash( world._database );
     SW_EXPECT_EQUAL( 1, fixture.settle( "season", 1 )._succeededCount );
-    SW_EXPECT_EQUAL( hashBefore, world._database.computeContentHash() );
+    SW_EXPECT_EQUAL( hashBefore, MemoryServiceDatabaseTestAccess::computeContentHash( world._database ) );
 }
 
 /** @brief [LeaderboardLogicTest] 쪽(600 명)을 넘는 정산도 순위가 이어진다 — 둘째 쪽 첫 사람은 601 등이다. 참가자가 없는 시즌은 할 일 없이 성공한다 */
@@ -997,7 +1012,7 @@ SW_TEST_CASE( LeaderboardLogicTest, SchedulerSettlesEndedSeasonOnce )
 {
     const optional<ServiceKeySegment> boardKey = ServiceKeySegment::tryMake( "season" );
     SW_REQUIRE_TRUE( boardKey.has_value() );
-    SW_EXPECT_EQUAL( string( "lb.settle.season.00000001" ), LeaderboardLogic::makeSettlementJobID( *boardKey, 1 ) );
+    SW_EXPECT_EQUAL( string( "lb.settle.season.00000001" ), LeaderboardLogicTestAccess::makeSettlementJobID( *boardKey, 1 ) );
 
     LeaderboardWorld    world;
     LeaderboardFixture& fixture       = world._rig;
@@ -1015,15 +1030,15 @@ SW_TEST_CASE( LeaderboardLogicTest, SchedulerSettlesEndedSeasonOnce )
     SW_EXPECT_TRUE( fixture.seasonResult( "season", 1, 1 )._result == LeaderboardResult::Ok );
     SW_EXPECT_EQUAL( 1, world.countMail() );
 
-    const uint64 hashBefore = world._database.computeContentHash();
+    const uint64 hashBefore = MemoryServiceDatabaseTestAccess::computeContentHash( world._database );
     scheduler.update( kSeasonEnd + Duration::fromMilliseconds( 2 ) );
     fixture.poll();
-    SW_EXPECT_EQUAL( hashBefore, world._database.computeContentHash() );
+    SW_EXPECT_EQUAL( hashBefore, MemoryServiceDatabaseTestAccess::computeContentHash( world._database ) );
 
     SW_EXPECT_LOG( "ServiceScheduler.CouldNotRecordEnd" ); // 차지한 적 없는 회차라 끝을 적지 못한다
     ScheduledRun brokenRun;
     brokenRun._jobID = "lb.settle.nope.00000001"; // 없는 보드는 정산하지 않고 회차를 실패로 돌려준다
-    fixture._service.onScheduledRun( brokenRun );
+    LeaderboardLogicTestAccess::onScheduledRun( fixture._service, brokenRun );
     fixture.poll();
     SW_EXPECT_EQUAL( 0, fixture._service.getPendingCount() );
 }
@@ -1104,14 +1119,14 @@ SW_TEST_CASE( LeaderboardLogicTest, AccountDeletionErasesWriteIdempotency )
     {
         SW_REQUIRE_TRUE( fixture.submit( "sum", accountID, 10, kNow, "name", NetIdempotencyKey::create() )._result == LeaderboardResult::Ok );
     }
-    SW_REQUIRE_EQUAL( 2, world._database.countRecords( ServiceIdempotency::getTable().getName() ) );
+    SW_REQUIRE_EQUAL( 2, world._database.countRecords( ServiceIdempotencyTestAccess::getTable().getName() ) );
 
     SW_REQUIRE_TRUE( fixture._service.deleteAccount( world._database, 1, kNow ) == ServiceStoreResult::Conflict ); // 캐시 정리를 기다린다
     fixture._service.removeDeletedAccountsFromCache( kNow );
     fixture.poll();
     SW_REQUIRE_TRUE( fixture._service.deleteAccount( world._database, 1, kNow ) == ServiceStoreResult::Ok );
-    SW_EXPECT_EQUAL( 1, world._database.countRecords( ServiceIdempotency::getTable().getName() ) );
-    SW_EXPECT_EQUAL( 1, world._database.countRecords( ServiceIdempotency::getExpiryTable().getName() ) );
+    SW_EXPECT_EQUAL( 1, world._database.countRecords( ServiceIdempotencyTestAccess::getTable().getName() ) );
+    SW_EXPECT_EQUAL( 1, world._database.countRecords( ServiceIdempotencyTestAccess::getExpiryTable().getName() ) );
 }
 
 /**

@@ -2,6 +2,8 @@
 // 쓰는 쪽: 아무 틱 워커(`setMoveVelocity` · `jump` · `addRootMotionDisplacement` …, 칸의 잠금 아래). 읽는 쪽: 게임 스레드의 물리 프레임(`onPhysicsFrameBegin` · `onPrePhysicsStep`).
 #include "pch.h"
 
+#include "Core/Math/VectorMath.h"
+
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Physics/Component/CharacterController2DComponent.h"
@@ -9,6 +11,15 @@
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+
+namespace sw
+{
+    /** @struct CharacterControllerComponentTestAccess @brief `CharacterControllerComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CharacterControllerComponentTestAccess
+    {
+        static float3 getUpDirection( const CharacterControllerComponent& self ) { return self.getUpDirection(); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestCharacterCommandStore )
 
@@ -396,8 +407,8 @@ SW_TEST_CASE( CharacterCommandStoreTest, RadialGravityWalksAroundAPlanet )
     SW_EXPECT_TRUE( pUnder->isGrounded() );
     SW_EXPECT_NEAR( kPlanetRadius, pSide->getSimulatedPosition()._x, 0.2f );
     SW_EXPECT_NEAR( -kPlanetRadius, pUnder->getSimulatedPosition()._y, 0.2f );
-    SW_EXPECT_NEAR( 1.0f, pSide->getUpDirection()._x, 0.02f );
-    SW_EXPECT_NEAR( -1.0f, pUnder->getUpDirection()._y, 0.02f );
+    SW_EXPECT_NEAR( 1.0f, CharacterControllerComponentTestAccess::getUpDirection( *pSide )._x, 0.02f );
+    SW_EXPECT_NEAR( -1.0f, CharacterControllerComponentTestAccess::getUpDirection( *pUnder )._y, 0.02f );
 
     pSide->jump( 5.0f );
     step( 15 );

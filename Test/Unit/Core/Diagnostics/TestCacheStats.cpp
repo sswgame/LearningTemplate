@@ -8,6 +8,16 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
+#include "Unit/Core/Diagnostics/CacheStatsHandleTestAccess.h"
+
+namespace sw
+{
+    /** @struct CacheStatsTestAccess @brief `CacheStats` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CacheStatsTestAccess
+    {
+        static uint32 getCount() { return CacheStats::getCount(); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestCacheStats )
 
@@ -33,7 +43,7 @@ namespace
 SW_TEST_CASE( CacheStatsTest, CountsHitMissClearAndItemsPerName )
 {
     const sw::CacheStatsHandle handle = sw::CacheStats::getOrCreate( "TestCacheStats.Counts" );
-    SW_REQUIRE_TRUE( handle.isValid() );
+    SW_REQUIRE_TRUE( CacheStatsHandleTestAccess::isValid( handle ) );
     sw::vector<sw::CacheStatsSnapshot> listBefore;
     sw::CacheStats::collect( listBefore );
     const sw::CacheStatsSnapshot* pBefore = findSnapshot( listBefore, "TestCacheStats.Counts" );
@@ -65,22 +75,22 @@ SW_TEST_CASE( CacheStatsTest, GetOrCreateReturnsTheSameCountersForTheSameName )
 {
     // 레지스트리는 프로세스에 하나라 반복 실행마다 새 이름이 필요하다. 칸 수는 등록마다 늘고 줄지 않아 접미사로 쓴다.
     utf8 arrName[sw::CacheStatsCounters::kMaxNameLength + 1]{};
-    SW_REQUIRE_TRUE( sw::formatstring( arrName, static_cast<uint32>( sizeof( arrName ) ), "TestCacheStats.Same.%#", sw::CacheStats::getCount() ).isTruncated() == false );
+    SW_REQUIRE_TRUE( sw::formatstring( arrName, static_cast<uint32>( sizeof( arrName ) ), "TestCacheStats.Same.%#", CacheStatsTestAccess::getCount() ).isTruncated() == false );
 
-    const uint32               beforeCount = sw::CacheStats::getCount();
+    const uint32               beforeCount = CacheStatsTestAccess::getCount();
     const sw::CacheStatsHandle first       = sw::CacheStats::getOrCreate( arrName );
-    SW_REQUIRE_TRUE( first.isValid() );
-    SW_EXPECT_EQUAL( beforeCount + 1, sw::CacheStats::getCount() );
+    SW_REQUIRE_TRUE( CacheStatsHandleTestAccess::isValid( first ) );
+    SW_EXPECT_EQUAL( beforeCount + 1, CacheStatsTestAccess::getCount() );
 
     const sw::CacheStatsHandle empty{};
     empty.recordHit(); // 빈 핸들의 기록은 아무 일도 하지 않는다
-    SW_EXPECT_EQUAL( uint64{ 0 }, first.getCounters()->getHitCount() );
+    SW_EXPECT_EQUAL( uint64{ 0 }, CacheStatsHandleTestAccess::getCounters( first )->getHitCount() );
 
     const sw::CacheStatsHandle again = sw::CacheStats::getOrCreate( arrName );
-    SW_EXPECT_TRUE( again.getCounters() == first.getCounters() );
+    SW_EXPECT_TRUE( CacheStatsHandleTestAccess::getCounters( again ) == CacheStatsHandleTestAccess::getCounters( first ) );
     again.recordHit();
-    SW_EXPECT_EQUAL( uint64{ 1 }, first.getCounters()->getHitCount() ); // 같은 칸이다
-    SW_EXPECT_EQUAL( beforeCount + 1, sw::CacheStats::getCount() );
+    SW_EXPECT_EQUAL( uint64{ 1 }, CacheStatsHandleTestAccess::getCounters( first )->getHitCount() ); // 같은 칸이다
+    SW_EXPECT_EQUAL( beforeCount + 1, CacheStatsTestAccess::getCount() );
 }
 
 /**
@@ -89,11 +99,11 @@ SW_TEST_CASE( CacheStatsTest, GetOrCreateReturnsTheSameCountersForTheSameName )
 SW_TEST_CASE( CacheStatsTest, EmptyAndOverlongNamesAreRejected )
 {
     SW_EXPECT_LOG( "CacheStats.BadName" );
-    const uint32 beforeCount = sw::CacheStats::getCount();
-    SW_EXPECT_FALSE( sw::CacheStats::getOrCreate( "" ).isValid() );
+    const uint32 beforeCount = CacheStatsTestAccess::getCount();
+    SW_EXPECT_FALSE( CacheStatsHandleTestAccess::isValid( sw::CacheStats::getOrCreate( "" ) ) );
     const sw::string overlong( sw::CacheStatsCounters::kMaxNameLength + 1, 'x' );
-    SW_EXPECT_FALSE( sw::CacheStats::getOrCreate( overlong ).isValid() );
-    SW_EXPECT_EQUAL( beforeCount, sw::CacheStats::getCount() );
+    SW_EXPECT_FALSE( CacheStatsHandleTestAccess::isValid( sw::CacheStats::getOrCreate( overlong ) ) );
+    SW_EXPECT_EQUAL( beforeCount, CacheStatsTestAccess::getCount() );
 }
 
 /**
@@ -102,7 +112,7 @@ SW_TEST_CASE( CacheStatsTest, EmptyAndOverlongNamesAreRejected )
 SW_TEST_CASE( CacheStatsTest, WindowStartHidesEarlierCountsButKeepsItemCount )
 {
     const sw::CacheStatsHandle handle = sw::CacheStats::getOrCreate( "TestCacheStats.Window" );
-    SW_REQUIRE_TRUE( handle.isValid() );
+    SW_REQUIRE_TRUE( CacheStatsHandleTestAccess::isValid( handle ) );
     handle.recordHit();
     handle.recordMiss();
     handle.recordClear();
@@ -137,8 +147,8 @@ SW_TEST_CASE( CacheStatsTest, ConcurrentRecordsAreAllCounted )
     constexpr uint32 kRecordCount = 10000;
 
     const sw::CacheStatsHandle handle = sw::CacheStats::getOrCreate( "TestCacheStats.Threads" );
-    SW_REQUIRE_TRUE( handle.isValid() );
-    const uint64 hitBefore = handle.getCounters()->getHitCount();
+    SW_REQUIRE_TRUE( CacheStatsHandleTestAccess::isValid( handle ) );
+    const uint64 hitBefore = CacheStatsHandleTestAccess::getCounters( handle )->getHitCount();
 
     sw::vector<sw::thread> listThread;
     for ( uint32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
@@ -155,7 +165,7 @@ SW_TEST_CASE( CacheStatsTest, ConcurrentRecordsAreAllCounted )
     {
         worker.join();
     }
-    SW_EXPECT_EQUAL( hitBefore + uint64{ kThreadCount } * kRecordCount, handle.getCounters()->getHitCount() );
+    SW_EXPECT_EQUAL( hitBefore + uint64{ kThreadCount } * kRecordCount, CacheStatsHandleTestAccess::getCounters( handle )->getHitCount() );
 }
 
 SW_TEST_FILE_END()

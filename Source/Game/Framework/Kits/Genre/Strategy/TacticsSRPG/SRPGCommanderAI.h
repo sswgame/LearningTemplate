@@ -57,15 +57,19 @@ namespace sw
 
         void setSettings( const SRPGCommanderAIRules& settings ) { _settings = settings; }
 
-        /** @brief 계획을 세웁니다. 움직일 수 없는 유닛이면 false 를 반환합니다. */
-        [[nodiscard]] bool tryMakePlan( const SRPGBattlefield& field, int32 unitIndex, SRPGCommanderAIPlan& outPlan ) const;
-        /** @brief 계획대로 움직이고 공격한 뒤 행동을 끝냅니다. @p pOutResult 가 있으면 전투 결과를 담습니다. */
-        [[nodiscard]] bool runUnit( SRPGBattlefield& field, int32 unitIndex, SRPGCombatResult* pOutResult = nullptr ) const;
         /**
          * @brief 지금 페이즈 팀(@p team 일 때만)에서 다음으로 행동할 유닛 하나를 움직입니다. 움직였으면 true, 행동할 유닛이 없으면 false 입니다.
          * @details 게임 모드는 걸음마다 한 번 부른다 — 페이즈를 한 걸음에 다 돌리면 유닛 수 × (설 칸 × 무기 × 표적) 계획이 한 프레임에 몰린다.
          */
         [[nodiscard]] bool runNext( SRPGBattlefield& field, int32 team ) const;
+
+    private:
+        friend struct SRPGCommanderAITestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 계획을 세웁니다. 움직일 수 없는 유닛이면 false 를 반환합니다. */
+        [[nodiscard]] bool tryMakePlan( const SRPGBattlefield& field, int32 unitIndex, SRPGCommanderAIPlan& outPlan ) const;
+        /** @brief 계획대로 움직이고 공격한 뒤 행동을 끝냅니다. @p pOutResult 가 있으면 전투 결과를 담습니다. */
+        [[nodiscard]] bool runUnit( SRPGBattlefield& field, int32 unitIndex, SRPGCombatResult* pOutResult = nullptr ) const;
 
     private:
         SRPGCommanderAIRules _settings;

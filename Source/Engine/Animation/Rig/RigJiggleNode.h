@@ -38,18 +38,22 @@ namespace sw
         void                reset() override { _chain.reset(); }
         void                applyWorldOffset( const float3& delta ) override { _chain.applyWorldOffset( delta ); }
 
-        const hashed_string&  getGroup() const { return _group; }
         const RigSpringChain& getChain() const { return _chain; }
 
+        /** @brief @p instance 의 모든 `Jiggle` 노드가 가리키는 묶음이 몸 입력에 있는지 봅니다. 없는 묶음마다 오류를 남기고 false 입니다(조용히 흔들리지 않게 하지 않는다). */
+        [[nodiscard]] static bool validateGroups( const RigInstance& instance, string_view label );
+        /** @brief 노드를 등록합니다(`RigNodeRegistrySubsystem` 생성자가 부른다). 이름이 겹치면 레지스트리가 알리고 false 입니다. */
+        [[nodiscard]] static bool registerNodes( RigNodeRegistrySubsystem& registry );
+
+    private:
+        friend struct RigJiggleNodeTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        const hashed_string& getGroup() const { return _group; }
         /**
          * @brief 묶음 물성 @p group 과 동작 배율 @p motionScale 로 스프링 값을 만듭니다. 느슨함(1 − 강성)에 배율을 곱한다 — 0 이면 애니메이션 그대로, 2 면 두 배로 느슨하다.
          * @details 순수 함수라 테스트가 직접 부른다.
          */
         static RigSpringSettings makeSettings( const RigJiggleGroupParams& group, float32 motionScale );
-        /** @brief @p instance 의 모든 `Jiggle` 노드가 가리키는 묶음이 몸 입력에 있는지 봅니다. 없는 묶음마다 오류를 남기고 false 입니다(조용히 흔들리지 않게 하지 않는다). */
-        [[nodiscard]] static bool validateGroups( const RigInstance& instance, string_view label );
-        /** @brief 노드를 등록합니다(`RigNodeRegistrySubsystem` 생성자가 부른다). 이름이 겹치면 레지스트리가 알리고 false 입니다. */
-        [[nodiscard]] static bool registerNodes( RigNodeRegistrySubsystem& registry );
 
     private:
         vector<hashed_string> _listBoneName;

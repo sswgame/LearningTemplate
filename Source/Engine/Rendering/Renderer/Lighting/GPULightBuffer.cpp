@@ -46,7 +46,6 @@ namespace sw
 
     namespace
     {
-
         struct GPULightBufferInternal
         {
             /**
@@ -240,6 +239,19 @@ namespace sw
                 element._directionType  = float4{ captured._x, captured._y, captured._z, static_cast<float32>( shaderslot::kLightTypeReflectionProbe ) };
                 element._params         = float4{ static_cast<float32>( data._resolution ), static_cast<float32>( data._levelCount ), static_cast<float32>( firstTexel ), 0.0f };
                 return element;
+            }
+
+            /**
+             * @brief GPU 구간으로 받을 수 있는 슬롯 수를 정합니다. GPU 생산자만 받습니다.
+             * @details GPU 구간은 GPU 에서 채워져 CPU 가 내용을 모른다. CPU 생산자(`LightGrid::populate`)는 CPU 가 가진 목록만 그리드에 넣고, 그리드 없는 경로는
+             *          구간의 죽은 슬롯까지 도므로, 둘 다 GPU 라이트를 제대로 그리지 못한다. 그래서 조용히 생산자를 바꾸지 않고 0 을 돌려준다(`update` 가 오류를 남기고 그리지 않는다).
+             * @param requestedSlotCount 방출기들이 요청한 슬롯의 합(`VFXGPUSimulation::assignLightRanges`, 이미 `kMaxGPULight` 안이다).
+             */
+            static uint32 selectGPULightSlotCount( LightGridProducer producer, uint32 requestedSlotCount )
+            {
+                if ( GPULightBuffer::isComputeProducer( producer ) == false )
+                    return 0;
+                return MathUtil::min( requestedSlotCount, GPULightBuffer::kMaxGPULight );
             }
         };
         static_assert( shaderslot::kLightProbeFloat4Count == SH9Color::kGPUFloat4Count, "셰이더의 프로브 원소 수와 SH9Color 의 GPU 원소 수가 같아야 한다" );
@@ -530,13 +542,6 @@ namespace sw
         pScene->getObjectManager()->collectSubsystemLights( SceneLightPhase::ShadowOccluders, outList );
     }
 
-    uint32 GPULightBuffer::selectGPULightSlotCount( LightGridProducer producer, uint32 requestedSlotCount )
-    {
-        if ( isComputeProducer( producer ) == false )
-            return 0;
-        return MathUtil::min( requestedSlotCount, kMaxGPULight );
-    }
-
     bool GPULightBuffer::isComputeProducer( LightGridProducer producer )
     { return getProducerInfo( producer )._bCompute; }
 
@@ -572,7 +577,7 @@ namespace sw
         _maskVolumeCount   = 0;
 
         // CPU 라이트와 GPU 구간이 프레임 상한을 나눠 쓴다. 넘치면 CPU 라이트를 뷰 컬링 · 중요도로 골라 줄인다(GPU 구간은 방출기가 이미 상한 안에서 요청했다).
-        _gpuLightCount = selectGPULightSlotCount( producer, requestedGPULightSlotCount );
+        _gpuLightCount = GPULightBufferInternal::selectGPULightSlotCount( producer, requestedGPULightSlotCount );
         // 대신 생산자를 GPU 로 바꾸지 않는다 — 생산자는 진단 정책(`RenderDiagnosticsPolicy::_lightGridProducer`)이 정했다. 요청한 방출기의 빛만 그리지 않는다.
         const bool bRefused = requestedGPULightSlotCount > 0 && _gpuLightCount == 0;
         if ( bRefused )

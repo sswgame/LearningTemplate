@@ -132,10 +132,4 @@ namespace sw
         }
         return bValid;
     }
-
-    void FitPartDef::setLayerAndProfile( const hashed_string& layer, const hashed_string& profile )
-    {
-        _layer   = layer;
-        _profile = profile;
-    }
 } // namespace sw

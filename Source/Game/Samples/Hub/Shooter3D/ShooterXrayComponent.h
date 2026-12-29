@@ -50,23 +50,25 @@ namespace sw
         void onEndPlay() override;
         void onTick( TickContext& context ) override;
 
-        /** @brief 탄이 지난 길(@p entry → @p exit)에서 @p radius 안의 뼈(두 점 @p from · @p to)가 부서진 것으로 보이는지입니다. */
-        [[nodiscard]] static bool isBroken( const float3& entry, const float3& exit, const float3& from, const float3& to, float32 radius )
-        {
-            return float3::getDistanceSquaredBetweenSegments( entry, exit, from, to ) <= radius * radius;
-        }
-
         FUNCTION( Watch = "Shooter.XrayBoneCount", Tooltip = "Bones the X-ray view shows now (0 when it is not shown)" )
         int32 getBoneCount() const { return _boneCount; }
         FUNCTION( Watch = "Shooter.XrayBrokenCount", Tooltip = "Bones the bullet broke in the X-ray view shown now" )
         int32 getBrokenCount() const { return _brokenCount; }
 
     private:
+        friend struct ShooterXrayComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 멈춘 명중을 다시 맞춥니다(틱 뒤) — 앞 연출을 걷고 새 명중을 그립니다. */
         void flushView();
         void show( GameObjectManager& manager, const KillcamHit& hit, const float3& direction, Duration lifetime );
         /** @brief 숨긴 몸을 다시 보입니다. */
         void hide( GameObjectManager& manager );
+
+        /** @brief 탄이 지난 길(@p entry → @p exit)에서 @p radius 안의 뼈(두 점 @p from · @p to)가 부서진 것으로 보이는지입니다. */
+        [[nodiscard]] static bool isBroken( const float3& entry, const float3& exit, const float3& from, const float3& to, float32 radius )
+        {
+            return float3::getDistanceSquaredBetweenSegments( entry, exit, from, to ) <= radius * radius;
+        }
 
     private:
         PROPERTY( Category = "X-Ray", DisplayName = "Bone Colour", Tooltip = "Linear HDR colour of the bones" )

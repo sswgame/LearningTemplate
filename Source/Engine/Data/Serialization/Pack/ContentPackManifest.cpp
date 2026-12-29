@@ -50,6 +50,18 @@ namespace sw
             {
                 return ContentPackManifest::makeEntryID( packRoot, entry, entry._guid.and_then( AssetIndex::resolve ) );
             }
+
+            /** @brief 에셋 @p assetID 가 팩 @p packRoot 안(루트 자체는 아님)이면 true 입니다. */
+            static bool isInPack( string_view packRoot, string_view assetID )
+            {
+                return PathUtil::isPathUnderRoot( PathUtil::trimTrailingSlashes( packRoot ), assetID, RootInclusion::ExcludeRoot );
+            }
+
+            /** @brief 두 팩 루트가 같은 팩인지 봅니다(끝 `/` 를 떼고 대소문자를 가리지 않는다). 팩 루트 비교는 모두 이 판정 하나를 쓴다. */
+            static bool isSamePackRoot( string_view left, string_view right )
+            {
+                return StringUtil::equals( PathUtil::trimTrailingSlashes( left ), PathUtil::trimTrailingSlashes( right ), TextCase::IgnoreCase );
+            }
         };
 
         /**
@@ -225,7 +237,7 @@ namespace sw
                         }
                         // GUID 로 바로 가리키는 읽기(게임 설정의 guid: 칸)는 makeEntryID 를 지나지 않는다 — 팩 밖 에셋에는 종류를 주지 않아 그 읽기도 멈추게 한다.
                         const optional<string> assetID = AssetIndex::resolve( *entry._guid );
-                        if ( assetID.has_value() && ContentPackManifest::isInPack( packRoot, *assetID ) == false )
+                        if ( assetID.has_value() && ContentPackManifestInternal::isInPack( packRoot, *assetID ) == false )
                         {
                             SW_LOG_ERROR_ID( "ContentPackTypeSource.AssetOutsidePack", "Pack '%#' lists asset '%#' (type '%#') that lies outside the pack - the line is ignored", packRoot, *assetID, entry._type );
                             continue;
@@ -367,18 +379,13 @@ namespace sw
             error.appendDetail( ", " ).appendDetail( entry._type ).appendDetail( ", " ).appendDetail( entry._guid->toString() );
             return unexpected( error );
         }
-        if ( isInPack( packRoot, *guidAssetID ) == false )
+        if ( ContentPackManifestInternal::isInPack( packRoot, *guidAssetID ) == false )
         {
             Error error{ ErrorType::InvalidArgument, "a <Data> line of the pack manifest names an asset outside its pack - move the asset into the pack or the line to its pack (pack, type, asset)", packRoot };
             error.appendDetail( ", " ).appendDetail( entry._type ).appendDetail( ", " ).appendDetail( *guidAssetID );
             return unexpected( error );
         }
         return std::move( *guidAssetID );
-    }
-
-    bool ContentPackManifest::isInPack( string_view packRoot, string_view assetID )
-    {
-        return PathUtil::isPathUnderRoot( PathUtil::trimTrailingSlashes( packRoot ), assetID, RootInclusion::ExcludeRoot );
     }
 
     const ContentPackEntry* ContentPackManifest::findEntry( string_view type, string_view owner ) const
@@ -394,18 +401,13 @@ namespace sw
     bool ContentPackManifest::hasDependency( string_view packRoot ) const
     {
         return ContainerUtil::containsIf( _listDependency, [packRoot]( const ContentPackDependency& dependency )
-        { return isSamePackRoot( dependency._pack, packRoot ); } );
-    }
-
-    bool ContentPackManifest::isSamePackRoot( string_view left, string_view right )
-    {
-        return StringUtil::equals( PathUtil::trimTrailingSlashes( left ), PathUtil::trimTrailingSlashes( right ), TextCase::IgnoreCase );
+        { return ContentPackManifestInternal::isSamePackRoot( dependency._pack, packRoot ); } );
     }
 
     expected<ContentPackList> ContentPackList::load( string_view gamePackRoot )
     {
         vector<string> listDLCPackRoot;
-        if ( ContentPackManifest::isSamePackRoot( gamePackRoot, constant::path::kGamePack ) )
+        if ( ContentPackManifestInternal::isSamePackRoot( gamePackRoot, constant::path::kGamePack ) )
         {
             vector<string> listContentRoot;
             if ( ContentPackManifest::collectContentPackRoots( listContentRoot ) == false )
@@ -462,7 +464,7 @@ namespace sw
                 const string root = PathUtil::trimTrailingSlashes( dependency._pack );
                 for ( size_t targetIndex = 0; targetIndex < _listPack.size(); ++targetIndex )
                 {
-                    if ( ContentPackManifest::isSamePackRoot( _listPack[targetIndex]._packRoot, root ) == false )
+                    if ( ContentPackManifestInternal::isSamePackRoot( _listPack[targetIndex]._packRoot, root ) == false )
                         continue;
                     if ( listState[targetIndex]._bMissing && dependency._bAutomationOnly == false )
                         return unexpected( Error{ ErrorType::NotFound, "the pack has no readable manifest", root } ); // 다른 줄이 자동화 전용으로 적었어도 이 줄은 그 팩이 꼭 있어야 한다
@@ -511,13 +513,13 @@ namespace sw
     bool ContentPackList::isSharedPack( string_view packRoot )
     {
         return ContainerUtil::containsIf( constant::path::kArrSharedPack, [packRoot]( const utf8* pShared )
-        { return ContentPackManifest::isSamePackRoot( packRoot, pShared ); } );
+        { return ContentPackManifestInternal::isSamePackRoot( packRoot, pShared ); } );
     }
 
     bool ContentPackList::contains( string_view packRoot ) const
     {
         return ContainerUtil::containsIf( _listPack, [packRoot]( const ContentPackListEntry& pack )
-        { return ContentPackManifest::isSamePackRoot( pack._packRoot, packRoot ); } );
+        { return ContentPackManifestInternal::isSamePackRoot( pack._packRoot, packRoot ); } );
     }
 
     expected<ContentPackTypeMatch> ContentPackList::findType( string_view type, string_view owner ) const

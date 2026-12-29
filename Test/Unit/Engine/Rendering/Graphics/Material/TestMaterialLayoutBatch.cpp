@@ -8,6 +8,7 @@
 #include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionData.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/Graphics/Material/MaterialTestAccess.h"
 #include "Unit/Engine/Rendering/Graphics/Shader/Compile/ScopedFakeShaderBytecode.h"
 #include "Unit/Engine/Rendering/Graphics/Texture/FakeBindlessFactory.h"
 
@@ -24,10 +25,10 @@ namespace
         // XML 순서(_color, _roughness)와 스키마 순서(_roughness, _color)가 다르다. 맞추지 않은 바이트는 XML 순서라 맞춘 바이트와 갈린다.
         static constexpr const utf8* kMaterial = R"(<?xml version="1.0" encoding="utf-8"?>
 <MaterialDef formatVersion="0" name="LayoutBatch" shaderPath="engine/shaders/surface/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
-	<_properties>
-		<item name="_color" type="Color" defaultValue="0.25 0.5 0.75 1"/>
-		<item name="_roughness" type="Range" defaultValue="0.125" min="0.0" max="1.0"/>
-	</_properties>
+ <_properties>
+  <item name="_color" type="Color" defaultValue="0.25 0.5 0.75 1"/>
+  <item name="_roughness" type="Range" defaultValue="0.125" min="0.0" max="1.0"/>
+ </_properties>
 </MaterialDef>
 )";
         static constexpr uint32 kSchemaSize = 32;
@@ -74,7 +75,7 @@ namespace
         static shared_ptr<Material> makeMaterial( IRHIDevice* pDevice )
         {
             shared_ptr<Material> material = Material::create();
-            if ( material->loadFromDetachedText( kMaterial ) == false || material->resolveTextureAssets( pDevice ) == false )
+            if ( material->loadFromDetachedText( kMaterial ) == false || MaterialTestAccess::resolveTextureAssets( *material, pDevice ) == false )
                 return nullptr;
             return material;
         }
@@ -99,17 +100,17 @@ SW_TEST_CASE( MaterialLayoutBatchTest, BatchMatchesOneByOne )
     shared_ptr<Material> loose  = Util::makeMaterial( nullptr );
     SW_REQUIRE_TRUE( single != nullptr && first != nullptr && second != nullptr && loose != nullptr );
 
-    SW_REQUIRE_TRUE( single->ensureShaderLayout( backend, inputs ) );
+    SW_REQUIRE_TRUE( MaterialTestAccess::ensureShaderLayout( *single, backend, inputs ) );
     SW_REQUIRE_EQUAL( Util::kSchemaSize, single->getElementStride() );
 
     Material::ensureShaderLayouts( vector<Material*>{ first.get(), nullptr, first.get(), loose.get(), second.get() }, inputs );
     for ( const Material* pBatched : { first.get(), second.get() } )
     {
-        SW_EXPECT_TRUE( pBatched->isShaderLayoutSynced( backend, inputs ) );
+        SW_EXPECT_TRUE( MaterialTestAccess::isShaderLayoutSynced( *pBatched, backend, inputs ) );
         SW_EXPECT_EQUAL( single->getElementStride(), pBatched->getElementStride() );
         SW_EXPECT_TRUE( single->getBuffer() == pBatched->getBuffer() );
     }
-    SW_EXPECT_FALSE( loose->isShaderLayoutSynced( backend, inputs ) );
+    SW_EXPECT_FALSE( MaterialTestAccess::isShaderLayoutSynced( *loose, backend, inputs ) );
     SW_EXPECT_EQUAL( 0u, loose->getElementStride() );
 }
 

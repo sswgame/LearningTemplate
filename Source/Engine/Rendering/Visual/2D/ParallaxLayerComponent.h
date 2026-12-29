@@ -46,6 +46,16 @@ namespace sw
         /** @brief 게임 카메라를 따라 자리를 맞춥니다. */
         void onTick( TickContext& context ) override;
 
+        void setScrollFactor( const float2& scroll ) { _scrollFactor = scroll; }
+
+    private:
+        friend struct ParallaxLayerComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
+         * @brief 저작한 자리를 아직 안 잡았으면 지금 자리로 잡고, 자리를 옮길 장면 컴포넌트를 돌려줍니다. 지금 없으면 nullptr 입니다.
+         * @details 원점을 잡았다는 깃발로 장면 컴포넌트가 있다고 보지 않는다. 잡은 뒤에 장면 컴포넌트가 지워질 수 있어 `_transform` 의 칸이 죽으면 다시 부른다.
+         */
+        SceneComponent* captureOrigin();
         /**
          * @brief 레이어의 X · Y 를 구합니다(순수 함수 — 테스트가 직접 부릅니다).
          * @param origin      저작한 자리(카메라가 기준점에 있을 때의 자리)
@@ -55,26 +65,8 @@ namespace sw
          * @param repeatSize  되풀이 길이(축마다). 0 이하인 축은 감지 않습니다
          */
         static float2 computeLayerPosition( const float2& origin, const float2& camera, const float2& reference, const float2& scroll, const float2& repeatSize );
-
-        /** @brief 배율입니다(축마다). */
-        const float2& getScrollFactor() const { return _scrollFactor; }
-        void          setScrollFactor( const float2& scroll ) { _scrollFactor = scroll; }
-        /** @brief 되풀이 길이입니다(축마다, 0 = 감지 않음). */
-        const float2& getRepeatSize() const { return _repeatSize; }
-        void          setRepeatSize( const float2& repeatSize ) { _repeatSize = repeatSize; }
-        /** @brief 카메라가 이 자리에 있을 때 레이어가 저작한 자리에 있습니다. */
-        const float2& getReferencePoint() const { return _referencePoint; }
-        void          setReferencePoint( const float2& reference ) { _referencePoint = reference; }
-
         /** @brief 카메라 X · Y(월드 원점 0 기준)를 주고 자리를 맞춥니다(틱이 게임 카메라로 부릅니다. 테스트는 직접 부릅니다). 시작 전이면 지금 자리를 저작한 자리로 잡습니다. */
         void applyCamera( const float2& camera );
-
-    private:
-        /**
-         * @brief 저작한 자리를 아직 안 잡았으면 지금 자리로 잡고, 자리를 옮길 장면 컴포넌트를 돌려줍니다. 지금 없으면 nullptr 입니다.
-         * @details 원점을 잡았다는 깃발로 장면 컴포넌트가 있다고 보지 않는다. 잡은 뒤에 장면 컴포넌트가 지워질 수 있어 `_transform` 의 칸이 죽으면 다시 부른다.
-         */
-        SceneComponent* captureOrigin();
 
     private:
         PROPERTY( Category = "Parallax", DisplayName = "Scroll Factor", Tooltip = "Fraction of the camera motion this layer follows on screen; 1 = world, 0 = fixed to the camera" )

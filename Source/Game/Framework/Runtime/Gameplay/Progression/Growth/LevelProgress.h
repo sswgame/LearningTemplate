@@ -88,8 +88,6 @@ namespace sw
         int32 addXP( const ExperienceCurve& curve, int64 amount );
         /** @brief 레벨을 정합니다. 세이브와 치트에 씁니다. 경험치는 0 이 됩니다. */
         void setLevel( const ExperienceCurve& curve, int32 level );
-        /** @brief 이 레벨 안에서 찬 비율(0..1)입니다. 최고 레벨이면 1 이며, 경험치 막대에 씁니다. */
-        float32 computeRatio( const ExperienceCurve& curve ) const;
 
         int32 getLevel() const { return _level; }
         int64 getXP() const { return _xp; }

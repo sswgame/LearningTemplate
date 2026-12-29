@@ -32,10 +32,13 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/ScopedGlobalVariableValue.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/Graphics/Mesh/MeshAssetFormatTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/ImmediateLocalStore.h"
 #include "Unit/Game/Framework/Runtime/Character/Control/ReplayBodyTestUtil.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Survival/InfectedComponentTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Instance/GameInstanceTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestSkeletalDismemberment )
 
@@ -137,7 +140,7 @@ namespace
             data._listSkinVertex = mesh.getSkinVertices();
             data._skinBinding    = mesh.getSkinBinding();
             vector<uint8> bytes;
-            MeshAssetFormat::makeBytes( data, bytes );
+            MeshAssetFormatTestAccess::makeBytes( data, bytes );
             SW_EXPECT_TRUE( FileUtil::writeFile( domain.makeDiskPath( pFileName ), bytes.data(), bytes.size() ).has_value() );
             return test::ScopedScratchDomain::makeID( pFileName ).str();
         }
@@ -363,7 +366,7 @@ SW_TEST_CASE( SkeletalDismembermentTest, SeveredPieceKeyReplaysExactly )
 
     MemoryLocalStoreBackend  database;
     DismembermentKeyTestGame instance{ database };
-    ControlSceneRewindTarget  world{ instance.getStateHost(), manager, kStep };
+    ControlSceneRewindTarget world{ GameInstanceTestAccess::getStateHost( instance ), manager, kStep };
     ControlSystem::getOrCreate( manager ).setTick( 0 );
     vector<uint8> key;
     SW_REQUIRE_TRUE( world.captureKey( key ) );
@@ -433,7 +436,7 @@ SW_TEST_CASE( SkeletalDismembermentTest, ThreatLegBreakSeversUnlessGoreIsOff )
         SW_REQUIRE_TRUE( gore.isApplied() );
         pHidden->getComponent<InfectedComponent>()->damage( manager, 0.0f, 10.0f );
     }
-    SW_EXPECT_TRUE( pHidden->getComponent<InfectedComponent>()->isCrawling() );
+    SW_EXPECT_TRUE( InfectedComponentTestAccess::isCrawling( *pHidden->getComponent<InfectedComponent>() ) );
     SW_EXPECT_EQUAL( 0u, pHidden->getComponent<SkeletalDismembermentComponent>()->getSeveredCount() );
     manager.endPlay();
 }

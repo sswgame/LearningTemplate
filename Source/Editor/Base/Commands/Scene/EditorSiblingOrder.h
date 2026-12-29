@@ -60,17 +60,10 @@ namespace sw::editor
         /** @brief 폴더 오브젝트에 붙는 태그입니다. */
         static constexpr HashedNameLiteral kFolderTagName{ "Editor.Folder" };
 
-        /** @brief 표시 순서에서 @p pLeft 가 @p pRight 보다 앞이면 true 입니다(형제 번호, 같으면 오브젝트 id). */
-        static bool isBefore( const GameObject* pLeft, const GameObject* pRight );
         /** @brief 형제 목록을 표시 순서로 정렬합니다(안정 정렬). */
         static void sortSiblings( vector<GameObject*>& inoutListSibling );
         /** @brief @p parent 의 자식을 표시 순서로 모읍니다(먼저 비운다). */
         static void collectChildrenInOrder( const GameObject& parent, vector<GameObject*>& outListChild );
-        /**
-         * @brief 표시 순서 목록 @p listSibling 의 @p movedPosition 자리에 옮겨 넣은 오브젝트가 그 자리에 서도록 바꿀 키를 정합니다(먼저 비운다). 키는 아직 쓰지 않는다.
-         * @details 이미 앞 · 뒤 키 사이에 있으면 비고, 사이에 틈이 있으면 옮긴 오브젝트 하나, 틈이 없으면(옛 씬의 같은 키 · 다 찬 틈) 형제 전체를 고르게 편 키 중 바뀐 것들이다.
-         */
-        static void planKeys( const vector<GameObject*>& listSibling, size_t movedPosition, vector<SiblingOrderEdit>& outListEdit );
 
         /**
          * @brief @p pDragged 를 @p pTarget 의 @p side 쪽(Previous 면 앞, Next 면 뒤) 형제로 옮깁니다. 부모가 다르면 먼저 재부모(월드 위치 유지)합니다.
@@ -89,5 +82,14 @@ namespace sw::editor
          * @return 만든 폴더입니다. 편집이 막혔으면 nullptr 입니다.
          */
         static GameObject* createFolder( GameObjectManager& manager, GameObject* pParent );
+
+    private:
+        friend struct EditorSiblingOrderTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
+         * @brief 표시 순서 목록 @p listSibling 의 @p movedPosition 자리에 옮겨 넣은 오브젝트가 그 자리에 서도록 바꿀 키를 정합니다(먼저 비운다). 키는 아직 쓰지 않는다.
+         * @details 이미 앞 · 뒤 키 사이에 있으면 비고, 사이에 틈이 있으면 옮긴 오브젝트 하나, 틈이 없으면(옛 씬의 같은 키 · 다 찬 틈) 형제 전체를 고르게 편 키 중 바뀐 것들이다.
+         */
+        static void planKeys( const vector<GameObject*>& listSibling, size_t movedPosition, vector<SiblingOrderEdit>& outListEdit );
     };
 } // namespace sw::editor

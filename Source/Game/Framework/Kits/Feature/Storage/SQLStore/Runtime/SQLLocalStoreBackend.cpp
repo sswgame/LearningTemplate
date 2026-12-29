@@ -24,6 +24,19 @@ namespace sw
 
             /** @brief 슬롯의 쓴 시각입니다 — 파일 백엔드와 같은 파일 시계(1601 기원)라 유닉스 시각이 아니다(마이그레이션 기록은 `WallClock`). */
             static FileTimeMilliseconds makeNow() { return FileUtil::toFileTimeMilliseconds( FileUtil::getCurrentFileWriteTime() ); }
+
+            /** @brief 팩토리가 부르는 생성 함수입니다. 디스크 자리면 `<자리>/localstore.db`, 메모리 자리면 SQLite 메모리 데이터베이스를 엽니다. */
+            static expected<unique_ptr<ILocalStoreBackend>> createForLocation( const LocalStoreLocation& location, string_view gameName )
+            {
+                // 메모리 자리는 SQLite 의 메모리 데이터베이스다 - 그 약속(`:memory:`)은 이 바닥만 안다(예전에는 경로 글로 모든 바닥에 통했다).
+                const bool                       bMemory      = location.getType() == LocalStoreLocation::Type::Memory;
+                const string                     databasePath = bMemory ? string( SQLLocalStoreBackend::kMemoryDatabasePath ) : location.resolveDiskPath( gameName ).join( SQLLocalStoreBackend::kDatabaseFileName ).str();
+                unique_ptr<SQLLocalStoreBackend> storage      = sw::make_unique<SQLLocalStoreBackend>();
+                expected<void>                   initialized  = storage->initialize( databasePath );
+                if ( initialized.has_value() == false )
+                    return unexpected( initialized.error() );
+                return unique_ptr<ILocalStoreBackend>( std::move( storage ) );
+            }
         };
     } // namespace
 
@@ -112,18 +125,6 @@ namespace sw
         return LocalStoreResult::Ok;
     }
 
-    expected<unique_ptr<ILocalStoreBackend>> SQLLocalStoreBackend::createForLocation( const LocalStoreLocation& location, string_view gameName )
-    {
-        // 메모리 자리는 SQLite 의 메모리 데이터베이스다 - 그 약속(`:memory:`)은 이 바닥만 안다(예전에는 경로 글로 모든 바닥에 통했다).
-        const bool                       bMemory      = location.getType() == LocalStoreLocation::Type::Memory;
-        const string                     databasePath = bMemory ? string( kMemoryDatabasePath ) : location.resolveDiskPath( gameName ).join( kDatabaseFileName ).str();
-        unique_ptr<SQLLocalStoreBackend> storage      = sw::make_unique<SQLLocalStoreBackend>();
-        expected<void>                   initialized  = storage->initialize( databasePath );
-        if ( initialized.has_value() == false )
-            return unexpected( initialized.error() );
-        return unique_ptr<ILocalStoreBackend>( std::move( storage ) );
-    }
-
     // 모듈이 로드되면 "sqlite" 바닥을 기반 공장에 올리고, 언로드되면 내린다.
-    const LocalStoreFactoryRegistration s_sqliteLocalStoreFactoryRegistration{ SQLLocalStoreBackend::kBackendName, SQLLocalStoreBackend::createForLocation };
+    const LocalStoreFactoryRegistration s_sqliteLocalStoreFactoryRegistration{ SQLLocalStoreBackend::kBackendName, SQLLocalStoreBackendInternal::createForLocation };
 } // namespace sw

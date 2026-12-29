@@ -566,22 +566,9 @@ namespace sw::editor
         return nullopt;
     }
 
-    int32 SequenceEditModel::findFrameAtRatio( float32 ratio ) const
-    {
-        const float32 clamped = MathUtil::clamp( ratio, 0.0f, 1.0f );
-        return getViewFirstFrame() + MathUtil::roundToInt<int32>( clamped * static_cast<float32>( getViewFrameSpan() ) );
-    }
-
     float32 SequenceEditModel::computeRatioAtFrame( float32 frame ) const
     {
         return ( frame - static_cast<float32>( getViewFirstFrame() ) ) / static_cast<float32>( getViewFrameSpan() );
-    }
-
-    int32 SequenceEditModel::computeFrameDelta( float32 pixelDelta, float32 stripWidth ) const
-    {
-        if ( stripWidth <= 0.0f )
-            return 0;
-        return MathUtil::roundToInt<int32>( pixelDelta / stripWidth * static_cast<float32>( getViewFrameSpan() ) );
     }
 
     int32 SequenceEditModel::getViewFrameSpan() const

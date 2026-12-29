@@ -9,6 +9,7 @@
 #include "Programs/OnlineLoadBot/LoadBotScenario.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Programs/OnlineLoadBot/LoadBotMetricsTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestLoadBotMetrics )
 
@@ -26,7 +27,7 @@ SW_TEST_CASE( LoadBotMetricsTest, ErrorsAreCountedPerAction )
     metrics.recordLatency( LoadBotAction::ChatSend, Duration::fromMicroseconds( 400 ), "refused" );
 
     vector<LoadBotActionSummary> listSummary;
-    metrics.summarize( listSummary );
+    LoadBotMetricsTestAccess::summarize( metrics, listSummary );
     SW_REQUIRE_EQUAL( size_t( 2 ), listSummary.size() ); // 끝난 동작이 없는 Logout 은 요약에 없다
     SW_EXPECT_EQUAL( string( "login" ), listSummary[0]._actionName );
     SW_EXPECT_EQUAL( int64( 1 ), listSummary[0]._errorCount );

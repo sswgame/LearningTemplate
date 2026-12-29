@@ -30,14 +30,16 @@ namespace sw::editor
          *         @p sceneSettings 가 쓸 수 없으면(`SceneSettings::validate` 가 오류를 남긴다) 바꾸지 않고 false 입니다.
          */
         [[nodiscard]] static bool apply( Scene& scene, const SceneSettings& sceneSettings, string_view undoLabel );
-        /** @brief 설정을 단계에 담을 XML 로 씁니다(씬 파일의 `<SceneSettings>` 와 같은 직렬화기). */
-        [[nodiscard]] static string writeSceneSettingsXML( const SceneSettings& sceneSettings );
         /**
          * @brief @p sceneSettingsXML 을 읽어 @p scene 의 설정으로 둡니다. 되돌리기 단계의 몸이다.
          * @return 읽지 못하거나 쓸 수 없는 설정이면 오류를 남기고 바꾸지 않은 채 false 입니다.
          */
         [[nodiscard]] static bool restoreSceneSettingsXML( Scene& scene, string_view sceneSettingsXML );
-        /** @brief 되돌리기 · 다시 하기 단계의 처리기입니다(`SW_UNDO_STEP`). 활성 씬에 @p sceneSettingsXML 을 두고 씬을 dirty 로 표시합니다. */
-        static void restoreActiveSceneSettings( const string& sceneSettingsXML );
+
+    private:
+        friend struct EditorSceneSettingsCommandsTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 설정을 단계에 담을 XML 로 씁니다(씬 파일의 `<SceneSettings>` 와 같은 직렬화기). */
+        [[nodiscard]] static string writeSceneSettingsXML( const SceneSettings& sceneSettings );
     };
 } // namespace sw::editor

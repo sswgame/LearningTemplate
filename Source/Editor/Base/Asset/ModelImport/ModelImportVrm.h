@@ -30,9 +30,6 @@ namespace sw::editor
      */
     struct ModelImportVrm
     {
-        /** @brief cgltf 데이터에서 glTF 번호 → 엔진 이름 테이블을 채웁니다(노드는 `makeNodeName`, 모프 타깃은 `makeMorphTargetName`). */
-        static void populateVrmGltfNames( const cgltf_data& data, VrmGltfNames& outNames );
-
         /**
          * @brief VRM 이면(0.x `extensions.VRM` · 1.0 `extensions.VRMC_vrm`) 아바타 정보를 @p inoutResult 에 읽습니다. VRM 이 아니면 아무것도 하지 않습니다.
          * @return 번호가 범위를 벗어나는 등 잘못된 값이 있으면 오류를 남기고 false 를 반환합니다.
@@ -41,14 +38,6 @@ namespace sw::editor
 
         /** @brief 아바타 정보의 본이 스켈레톤에 있는지 봅니다. 없는 본은 경고합니다(런타임이 그 본을 건너뛴다). */
         static void warnMissingAvatarBones( const ModelImportResult& result, string_view sourcePath );
-
-        /**
-         * @brief 얼굴 리그 파일(`<stem>.facial.xml`)을 쓰는 모델이면 true 입니다. 아바타 파일은 스킨드 모델만 쓰므로(`writeVrmAvatar`) 스킨 없는 모델은 표정이 있어도 false 다.
-         * @details 파일을 쓰는 쪽과 프리팹에서 가리키는 쪽이 이 판정 하나를 본다. 따로 판정하면 스킨 없는 VRM 의 프리팹이 쓰지 않은 파일을 가리킨다.
-         */
-        [[nodiscard]] static bool writesFacialRig( const ModelImportResult& result );
-        /** @brief 후처리 리그 파일(`<stem>.rig.xml`)을 쓰는 모델이면 true 입니다(스킨드이고 스켈레톤에 스프링 본이 있다, `writesFacialRig` 와 같은 까닭). */
-        [[nodiscard]] static bool writesSpringRig( const ModelImportResult& result );
 
         /** @brief 아바타 정보가 있으면 표정 · 스프링 본을 옆 폴더의 얼굴 리그 · 후처리 리그로 쓰고, 무시한 키를 경고로 알립니다. */
         [[nodiscard]] static bool writeVrmAvatar( const ModelImportResult& result, string_view sourcePath, const AbsolutePath& sideFolder, string_view stem );
@@ -66,5 +55,16 @@ namespace sw::editor
 
         /** @brief 원본 바이트에 VRM 확장 이름(`"VRM"` · `VRMC_vrm`)이 있으면 true 입니다. 원본 해시에 아바타 형식 버전을 섞을지 정합니다. */
         static bool containsVrmExtension( const vector<uint8>& bytes );
+
+    private:
+        friend struct ModelImportVrmTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
+         * @brief 얼굴 리그 파일(`<stem>.facial.xml`)을 쓰는 모델이면 true 입니다. 아바타 파일은 스킨드 모델만 쓰므로(`writeVrmAvatar`) 스킨 없는 모델은 표정이 있어도 false 다.
+         * @details 파일을 쓰는 쪽과 프리팹에서 가리키는 쪽이 이 판정 하나를 본다. 따로 판정하면 스킨 없는 VRM 의 프리팹이 쓰지 않은 파일을 가리킨다.
+         */
+        [[nodiscard]] static bool writesFacialRig( const ModelImportResult& result );
+        /** @brief 후처리 리그 파일(`<stem>.rig.xml`)을 쓰는 모델이면 true 입니다(스킨드이고 스켈레톤에 스프링 본이 있다, `writesFacialRig` 와 같은 까닭). */
+        [[nodiscard]] static bool writesSpringRig( const ModelImportResult& result );
     };
 } // namespace sw::editor

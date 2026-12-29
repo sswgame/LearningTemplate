@@ -180,6 +180,19 @@ namespace sw
 
             /** @brief Tracy 출력입니다. 프로세스 수명이다 — 엔진이 내려간 뒤에 닫히는 구간도 이것을 부른다(`ProfilerBackend` 의 활성 칸이 가리킨다). */
             static TracyProfilerBackend s_tracy;
+
+            /**
+             * @brief Tracy 클라이언트 함수 표를 채우고(Windows 는 TracyClient.dll 을 올린다 — 수집 스레드 · 리슨 소켓이 선다), 다 찼으면 true 입니다.
+             * @details 이 출력을 켜기 전에 부릅니다(`start`). 거짓이면 이 출력의 함수를 부르지 않습니다.
+             */
+            static bool loadClient()
+            {
+#if defined( SW_PROFILER_TRACY )
+                return TracyProfilerBackendInternal::getClientAPI()._bLoaded;
+#else
+                return false;
+#endif
+            }
         };
 
         TracyProfilerBackend TracyProfilerBackendInternal::s_tracy{};
@@ -195,7 +208,7 @@ namespace sw
         if ( ProfilerBackend::getActiveBackend() == &TracyProfilerBackendInternal::s_tracy )
             return true;
         // 함수 표를 채우며 TracyClient.dll 을 올린다 — 수집 스레드 · 리슨 소켓이 이때 선다.
-        if ( loadClient() == false )
+        if ( TracyProfilerBackendInternal::loadClient() == false )
         {
             SW_LOG_WARNING_ID( "Profiler.TracyClientLibraryTracyClient", "Tracy client library (TracyClient.dll) could not be loaded or lacks a function this engine calls - Tracy stays off" );
             return false;
@@ -222,15 +235,6 @@ namespace sw
         , _gpuContextCount{ 0 }
         , _nextGPUQueryID{ 0 }
     {
-    }
-
-    bool TracyProfilerBackend::loadClient()
-    {
-#if defined( SW_PROFILER_TRACY )
-        return TracyProfilerBackendInternal::getClientAPI()._bLoaded;
-#else
-        return false;
-#endif
     }
 
     bool TracyProfilerBackend::isCompiled()

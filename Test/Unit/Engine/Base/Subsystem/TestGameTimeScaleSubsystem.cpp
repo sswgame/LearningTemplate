@@ -6,6 +6,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct GameTimeScaleSubsystemTestAccess @brief `GameTimeScaleSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GameTimeScaleSubsystemTestAccess
+    {
+        static void releaseCount( atomic<uint32>& count, const utf8* pWhat ) { GameTimeScaleSubsystem::releaseCount( count, pWhat ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestGameTimeScaleSubsystem )
 
 using namespace sw;
@@ -71,7 +80,7 @@ SW_TEST_CASE( GameTimeScaleTest, StepHandlerAnswersWhileItsOwnerHoldsIt )
 SW_TEST_CHILD_ROLE( GameTimeScaleTest, ReleaseBelowZeroChild )
 {
     atomic<uint32> count{ 0 };
-    GameTimeScaleSubsystem::releaseCount( count, "probe request" );
+    GameTimeScaleSubsystemTestAccess::releaseCount( count, "probe request" );
     SW_EXPECT_TRUE( false ); // 여기까지 오면 멈추지 않은 것이다
 }
 

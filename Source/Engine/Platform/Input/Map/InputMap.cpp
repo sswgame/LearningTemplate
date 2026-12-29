@@ -350,20 +350,6 @@ namespace sw
         return getOrCreateAction( action )._onTriggered.add( callback );
     }
 
-    Subscription InputMap::bindPhaseCallback( const hashed_string& action, ActionPhase phase, const ActionCallbackDelegate& callback )
-    {
-        if ( action.empty() || callback.isBound() == false )
-            return {};
-        return getOrCreateAction( action )._arrOnPhase[phase].add( callback );
-    }
-
-    Subscription InputMap::bindVector2DCallback( const hashed_string& action, const Vector2DCallbackDelegate& callback )
-    {
-        if ( action.empty() || callback.isBound() == false )
-            return {};
-        return getOrCreateAction( action, InputActionValueType::Axis2D )._onVector2D.add( callback );
-    }
-
     void InputMap::registerLayer( const hashed_string& name, int32 priority, bool bEnabled, bool bBlockLower, bool bAlwaysOn )
     {
         ensureLayer( name, priority, bEnabled, bBlockLower, bAlwaysOn );
@@ -448,16 +434,6 @@ namespace sw
         {
             if ( def._bEnabled == SW_TRUE )
                 outListLayer.push_back( def._name );
-        }
-    }
-
-    void InputMap::enableOnlyLayer( const hashed_string& layer )
-    {
-        for ( LayerDef& def : _def._listLayerEntry )
-        {
-            if ( def._bAlwaysOn == SW_TRUE )
-                continue;
-            def._bEnabled = ( def._name == layer ) ? SW_TRUE : SW_FALSE;
         }
     }
 
@@ -1762,37 +1738,6 @@ namespace sw
         return getVector2D( getActionHandle( action ) );
     }
 
-    bool InputMap::isChordDown( const hashed_string& action ) const
-    {
-        return hasActiveChord( action, false );
-    }
-
-    bool InputMap::wasChordTriggered( const hashed_string& action ) const
-    {
-        return hasActiveChord( action, true );
-    }
-
-    bool InputMap::hasActiveChord( const hashed_string& action, bool bTriggerJustPressed ) const
-    {
-        const ActionEntry* pEntry = findAction( action );
-        if ( pEntry == nullptr || _pInput == nullptr )
-            return false;
-
-        for ( const BindingEntry& bindingEntry : pEntry->_listBinding )
-        {
-            const ActionBinding& binding = bindingEntry._binding;
-            if ( binding._type == BindingType::Chord && isBindingLayerActive( binding ) )
-            {
-                const Key  modifierKey = static_cast<Key>( binding._arrSlot[0]._controlIndex );
-                const Key  triggerKey  = static_cast<Key>( binding._arrSlot[1]._controlIndex );
-                const bool bTriggerOk  = bTriggerJustPressed ? wasKeyboardKeyPressed( triggerKey ) : isKeyboardKeyDown( triggerKey );
-                if ( isKeyboardKeyDown( modifierKey ) && bTriggerOk )
-                    return true;
-            }
-        }
-        return false;
-    }
-
     bool InputMap::isActionToggled( const hashed_string& action ) const
     {
         const ActionEntry* pEntry = findAction( action );
@@ -1924,29 +1869,6 @@ namespace sw
     {
         const ActionEntry* pEntry = getActionFromHandle( handle );
         return pEntry != nullptr ? pEntry->_state._currentPhase : ActionPhase::None;
-    }
-
-    void InputMap::getDebugActionStates( vector<DebugActionState>& outListState ) const
-    {
-        outListState.clear();
-        outListState.reserve( _def._mapAction.size() );
-        for ( const hashed_string& actName : _def._listActionName ) // 디버그 표가 프레임마다 같은 순서로 보이게 저장 순서로
-        {
-            const ActionEntry* pEntry = findAction( actName );
-            if ( pEntry == nullptr )
-                continue;
-            const ActionEntry& entry = *pEntry;
-            DebugActionState   state{};
-            state._action      = actName;
-            state._layer       = entry._listBinding.empty() ? hashed_string{} : entry._listBinding[0]._binding._layer;
-            state._valueType   = entry._definition._valueType;
-            state._phase       = entry._state._currentPhase;
-            state._value       = entry._state._currentValue;
-            state._heldSeconds = entry._state._heldSeconds;
-            state._bTriggered  = entry._state._bTriggered == SW_TRUE;
-            state._bDown       = entry._state._bDown == SW_TRUE;
-            outListState.push_back( state );
-        }
     }
 
     void InputMap::update( float32 deltaSeconds )
@@ -2175,15 +2097,6 @@ namespace sw
         if ( _bKeyboardFocusIgnored == SW_TRUE )
             return isToolKeyboardHidden() == false && _pInput->getKeyboard() != nullptr && _pInput->getKeyboard()->isKeyDown( key );
         return _pInput->isKeyDown( key );
-    }
-
-    bool InputMap::wasKeyboardKeyPressed( Key key ) const
-    {
-        if ( _pInput == nullptr || usesKeyboardMouse() == false )
-            return false;
-        if ( _bKeyboardFocusIgnored == SW_TRUE )
-            return isToolKeyboardHidden() == false && _pInput->getKeyboard() != nullptr && _pInput->getKeyboard()->wasKeyPressed( key );
-        return _pInput->wasKeyPressed( key );
     }
 
     bool InputMap::isToolKeyboardHidden() const
@@ -2611,30 +2524,6 @@ namespace sw
         entry._action    = action;
         entry._timestamp = _elapsedSeconds;
         _listCommandHistory.push( entry );
-    }
-
-    void InputActionBuffer::bufferAction( const hashed_string& action, Duration expiration )
-    {
-        if ( action.empty() )
-            return;
-
-        BufferedActionItem item;
-        item._action = action;
-        item._expiry.start( expiration );
-        _listBufferedAction.push( item );
-    }
-
-    bool InputActionBuffer::consumeBufferedAction( const hashed_string& action )
-    {
-        for ( BufferedActionItem& item : _listBufferedAction )
-        {
-            if ( item._action == action && item._expiry.isActive() )
-            {
-                item._expiry.clear();
-                return true;
-            }
-        }
-        return false;
     }
 
     bool InputActionBuffer::wasCommandSequenceTriggered( const vector<hashed_string>& listSequence, Duration maxWindow ) const

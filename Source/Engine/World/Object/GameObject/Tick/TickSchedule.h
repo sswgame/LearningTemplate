@@ -39,16 +39,6 @@ namespace sw
         static constexpr float64 kSlotCenter    = 0.5; ///< 칸의 가운데
 
         /**
-         * @brief @p tickKey(컴포넌트 id + 서브틱 id)의 위상(주기에 대한 비율, 0 과 1 사이)입니다.
-         * @details 잇따른 id 를 황금비로 흩어 어느 개수든 고르게 나뉜다. 칸의 가운데를 쓰므로 프레임 시간이 주기의 정수배여도(고정 스텝) 반올림이 칸 경계를 넘지 않는다.
-         */
-        static constexpr float64 computePhase( uint64 tickKey )
-        {
-            const uint64 slot = ( tickKey * RandomMix::kGoldenRatio64 ) >> ( kKeyBitCount - kPhaseBitCount ); // 피보나치 해싱: 곱의 위 비트가 잇따른 id 를 고르게 흩는다
-            return ( static_cast<float64>( slot ) + kSlotCenter ) / static_cast<float64>( kPhaseCount );
-        }
-
-        /**
          * @brief 프레임 번호로 정하는 차례입니다(시간 예산이 아니라 결정적). 위상 @p phase 를 더해 같은 주기의 것이 한 프레임에 몰리지 않게 합니다.
          *        애니메이션 LOD 의 갱신 주기와 중요도 단계의 주기가 같이 씁니다.
          */
@@ -80,6 +70,17 @@ namespace sw
             const int64 period = interval.toNanoseconds();
             const int64 count  = ( length.toNanoseconds() + period / 2 ) / period; // 정수 나노초라 반올림이 기계마다 같다
             return static_cast<int32>( MathUtil::max<int64>( minCount, MathUtil::min<int64>( count, MathUtil::kMaxInt32 ) ) );
+        }
+
+    private:
+        /**
+         * @brief @p tickKey(컴포넌트 id + 서브틱 id)의 위상(주기에 대한 비율, 0 과 1 사이)입니다.
+         * @details 잇따른 id 를 황금비로 흩어 어느 개수든 고르게 나뉜다. 칸의 가운데를 쓰므로 프레임 시간이 주기의 정수배여도(고정 스텝) 반올림이 칸 경계를 넘지 않는다.
+         */
+        static constexpr float64 computePhase( uint64 tickKey )
+        {
+            const uint64 slot = ( tickKey * RandomMix::kGoldenRatio64 ) >> ( kKeyBitCount - kPhaseBitCount ); // 피보나치 해싱: 곱의 위 비트가 잇따른 id 를 고르게 흩는다
+            return ( static_cast<float64>( slot ) + kSlotCenter ) / static_cast<float64>( kPhaseCount );
         }
     };
 

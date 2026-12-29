@@ -13,6 +13,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponentTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Ability/CombatAttributeTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestArcana )
@@ -104,7 +105,7 @@ SW_TEST_CASE( ArcanaTest, DrinkAppliesTheEffectAndSpendsThePotion )
 
     AbilitySystemComponent* const pAbility = pMage->addComponent<AbilitySystemComponent>();
     pAbility->setCatalog( &abilities );
-    (void)pAbility->addAttributeSet( test::CombatAttributeTestUtil::makeCombatAttributeSet() );
+    (void)AbilitySystemComponentTestAccess::addAttributeSet( *pAbility, test::CombatAttributeTestUtil::makeCombatAttributeSet() );
     (void)pAbility->setAttributeBaseValue( CombatAttributes::mana(), 10.0f );
     SW_EXPECT_TRUE( pArcana->drink( bag, hashed_string( "potion" ) ) );
     SW_EXPECT_EQUAL( bag.getItemCount( hashed_string( "potion" ) ), 0 );

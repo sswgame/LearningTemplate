@@ -85,16 +85,6 @@ namespace sw
             return ( _subgroupSupportedStages & kShaderStageCompute ) != 0 && ( _subgroupSupportedOperations & kWaveOperations ) == kWaveOperations;
         }
 
-        /**
-         * @brief 상수 버퍼 오프셋(링 칸 · 페이지 구간, 모두 `constant::render::kConstantBufferAlignment` 배수)을 동적 오프셋으로 받는 장치인지입니다.
-         * @details 동적 오프셋은 minUniformBufferOffsetAlignment 의 배수여야 한다(VUID-vkCmdBindDescriptorSets-pDynamicOffsets-01971). 명세가 그 값을 256 이하의 2 의 거듭제곱으로 묶지만
-         *          엔진 정렬이 그것을 나누는지는 장치 값으로 본다(GL 의 GL_UNIFORM_BUFFER_OFFSET_ALIGNMENT 검사와 같은 자리).
-         */
-        [[nodiscard]] bool isConstantBufferAlignmentAccepted() const
-        {
-            return _minUniformBufferOffsetAlignment != 0 && constant::render::kConstantBufferAlignment % _minUniformBufferOffsetAlignment == 0;
-        }
-
         /** @brief 필수에 못 미친 첫 항목의 이름입니다(건너뛴 이유로 로그에 싣는다). 모두 넘으면 nullptr 입니다. */
         [[nodiscard]] const utf8* findMissingRequirement() const
         {
@@ -143,6 +133,19 @@ namespace sw
                     return family;
             }
             return kNoQueueFamily;
+        }
+
+    private:
+        friend struct VulkanPhysicalDeviceCapabilitiesTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
+         * @brief 상수 버퍼 오프셋(링 칸 · 페이지 구간, 모두 `constant::render::kConstantBufferAlignment` 배수)을 동적 오프셋으로 받는 장치인지입니다.
+         * @details 동적 오프셋은 minUniformBufferOffsetAlignment 의 배수여야 한다(VUID-vkCmdBindDescriptorSets-pDynamicOffsets-01971). 명세가 그 값을 256 이하의 2 의 거듭제곱으로 묶지만
+         *          엔진 정렬이 그것을 나누는지는 장치 값으로 본다(GL 의 GL_UNIFORM_BUFFER_OFFSET_ALIGNMENT 검사와 같은 자리).
+         */
+        [[nodiscard]] bool isConstantBufferAlignmentAccepted() const
+        {
+            return _minUniformBufferOffsetAlignment != 0 && constant::render::kConstantBufferAlignment % _minUniformBufferOffsetAlignment == 0;
         }
     };
 } // namespace sw

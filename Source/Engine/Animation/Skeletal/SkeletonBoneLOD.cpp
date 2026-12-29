@@ -49,14 +49,16 @@ namespace sw
                 if ( boneIndex.has_value() )
                     inoutMask[*boneIndex] = SW_TRUE;
             }
+
+            /** @brief 상속 규칙입니다(`coreBones` 는 `name` 열쇠 목록, `levels` 는 통째로 바뀐다). 팩 쿠커가 루트 이름으로 찾는다. */
+            static DataInheritanceSchema makeInheritanceSchema()
+            {
+                DataInheritanceSchema schema{ "SkeletonBoneLOD" };
+                schema._listChild.push_back( DataInheritanceSchema::makeKeyedList( "coreBones", "name" ) );
+                return schema; // `levels` 는 규칙에 없어 자식이 적으면 통째로 바뀐다(단계 표는 한 벌로 맞춘다)
+            }
         };
     } // namespace
-
-    bool SkeletonBoneLOD::loadFromDetachedText( string_view xml, string_view sourceLabel )
-    {
-        DataInheritanceAssetSource source;
-        return loadFromDetachedText( xml, sourceLabel, source );
-    }
 
     bool SkeletonBoneLOD::loadFromDetachedText( string_view xml, string_view sourceLabel, DataInheritanceSource& source )
     {
@@ -64,7 +66,7 @@ namespace sw
         if ( DataInheritance::findBasePath( xml ).empty() )
             return parseFlat( xml, sourceLabel );
         string flatText;
-        if ( DataInheritance::flatten( xml, sourceLabel, makeInheritanceSchema(), source, flatText ) == false )
+        if ( DataInheritance::flatten( xml, sourceLabel, SkeletonBoneLODInternal::makeInheritanceSchema(), source, flatText ) == false )
             return false;
         return parseFlat( flatText, sourceLabel );
     }
@@ -89,7 +91,7 @@ namespace sw
         // 에셋 id 로 합친다 — 부모 · 조건에 더해 덮어쓰기 층 · 다시 읽기 기록 · 접속 대조를 받는다(글 입구 `loadFromDetachedText` 는 id 가 없다).
         string flatText;
         bool   bComposed = false;
-        if ( AssetComposer::compose( text, path, AssetComposeContext::forSchema( &SkeletonBoneLOD::makeInheritanceSchema ).withAsset( assetID ), flatText, bComposed ) == false )
+        if ( AssetComposer::compose( text, path, AssetComposeContext::forSchema( &SkeletonBoneLODInternal::makeInheritanceSchema ).withAsset( assetID ), flatText, bComposed ) == false )
             return false;
         return parseFlat( bComposed ? string_view{ flatText } : string_view{ text }, path );
     }
@@ -299,13 +301,6 @@ namespace sw
         return nullptr;
     }
 
-    DataInheritanceSchema SkeletonBoneLOD::makeInheritanceSchema()
-    {
-        DataInheritanceSchema schema{ "SkeletonBoneLOD" };
-        schema._listChild.push_back( DataInheritanceSchema::makeKeyedList( "coreBones", "name" ) );
-        return schema; // `levels` 는 규칙에 없어 자식이 적으면 통째로 바뀐다(단계 표는 한 벌로 맞춘다)
-    }
-
     string SkeletonBoneLOD::makePathForSkeleton( string_view skeletonPath )
     {
         return Skeleton::makeSidePath( skeletonPath, kExtension );
@@ -327,7 +322,7 @@ namespace sw
         outSiblingPath.assign( siblingPath.view() );
     }
 
-    SW_DATA_INHERITANCE_SCHEMA( SkeletonBoneLOD, &SkeletonBoneLOD::makeInheritanceSchema );
+    SW_DATA_INHERITANCE_SCHEMA( SkeletonBoneLOD, &SkeletonBoneLODInternal::makeInheritanceSchema );
 
     SW_SHARED_ASSET_CACHE( SkeletonBoneLOD, SkeletonBoneLOD, SkeletonBoneLOD::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<SkeletonBoneLOD>( MemoryTag::Animation ) ) );
 } // namespace sw

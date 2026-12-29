@@ -24,6 +24,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Ability/AbilityCatalogTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Gimmick/Trigger/NoiseEmitterComponentTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestCueAndNoise )
 
@@ -58,7 +60,7 @@ SW_TEST_CASE( GimmickSignalTest, CuePresentsFromTheCueTableAndSendsTheEvent )
     AbilityCueDef  blastCue;
     blastCue._cueTag = "Explosion"_tag;
     blastCue._offset = float3{ 0.0f, 1.0f, 0.0f };
-    SW_REQUIRE_TRUE( catalog.addCue( blastCue ).has_value() );
+    SW_REQUIRE_TRUE( AbilityCatalogTestAccess::addCue( catalog, blastCue ).has_value() );
     RecordingCueSink         sink;
     EventDispatcherSubsystem dispatcher;
     SubsystemCollection      scope;
@@ -121,15 +123,15 @@ SW_TEST_CASE( GimmickSignalTest, NoiseReachesTheAIStimulusIndex )
     AbilityCatalog     catalog;
     AbilityCueDef      noiseCue;
     noiseCue._cueTag = "Noise"_tag;
-    SW_REQUIRE_TRUE( catalog.addCue( noiseCue ).has_value() );
+    SW_REQUIRE_TRUE( AbilityCatalogTestAccess::addCue( catalog, noiseCue ).has_value() );
     RecordingCueSink    sink;
     SubsystemCollection scope;
     SW_REQUIRE_TRUE( scope.registerBorrowed<const AbilityCatalog>( &catalog ) );
     SW_REQUIRE_TRUE( scope.registerBorrowed<IAbilityCueSink>( &sink ) );
     game::ScopedGameScope scopedScope( scope );
 
-    pEmitter->emit( 8.0f );                   // 틱 밖이라 색인을 바로 고친다
-    SW_EXPECT_EQUAL( 1, sink._presentCount ); // 들리는 소리는 연출 신호 "Noise" 로 큐 표를 지난다
+    NoiseEmitterComponentTestAccess::emit( *pEmitter, 8.0f ); // 틱 밖이라 색인을 바로 고친다
+    SW_EXPECT_EQUAL( 1, sink._presentCount );                 // 들리는 소리는 연출 신호 "Noise" 로 큐 표를 지난다
     SW_EXPECT_NEAR( 15.0f, sink._lastPosition._x, 1e-5f );
     AIStimulusSourceComponent::collectStimuli( manager, 1, float3{}, 10.0f, 1.0f, listStimulus, listKey );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listStimulus.size() );
@@ -161,7 +163,7 @@ SW_TEST_CASE( GimmickSignalTest, OneShotNoiseFromATickReachesAFrameSystemListene
     AbilityCatalog catalog;
     AbilityCueDef  noiseCue;
     noiseCue._cueTag = "Noise"_tag;
-    SW_REQUIRE_TRUE( catalog.addCue( noiseCue ).has_value() );
+    SW_REQUIRE_TRUE( AbilityCatalogTestAccess::addCue( catalog, noiseCue ).has_value() );
     RecordingCueSink         sink;
     EventDispatcherSubsystem dispatcher;
     SubsystemCollection      scope;

@@ -16,6 +16,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Compose/ScopedAssetTags.h"
+#include "Unit/Engine/Text/FontSubsystemTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestHubPixelFonts )
 
@@ -35,7 +36,7 @@ SW_TEST_CASE( HubPixelFontsTest, PixelFamiliesDrawHangul )
     const test::ScopedAssetTags restored{ AssetTagSet{} }; // 층을 되돌린다
     SW_REQUIRE_TRUE( engine::EngineScopeUtil::getSubsystem<AssetComposition>().setLayers( { kPixelFontLayer } ) );
     FontSubsystem fontService;
-    SW_REQUIRE_TRUE( fontService.initialize( AssetID{ engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._fontCatalog.get() } ) );
+    SW_REQUIRE_TRUE( FontSubsystemTestAccess::initialize( fontService, AssetID{ engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._fontCatalog.get() } ) );
     SW_EXPECT_NOT_NULL( fontService.getCatalog().findFamily( "Pretendard" ) );
 
     const FontFallbackChain defaultChain = fontService.getOrCreateFallbackChain( FontDesc{} );

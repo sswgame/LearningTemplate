@@ -23,7 +23,9 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponentTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Ability/CombatAttributeTestUtil.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Gimmick/Combat/TurretComponentTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestTurret )
 
@@ -71,17 +73,17 @@ SW_TEST_CASE( TurretTest, TurretAimLeadsOnlyFlyingShots )
     const float3 velocity{ 6.0f, 0.0f, 0.0f };
     float3       aimPoint{};
     float3       direction{};
-    SW_REQUIRE_TRUE( TurretComponent::tryComputeAim( origin, target, velocity, 0.0f, 0.0f, aimPoint, direction ) );
+    SW_REQUIRE_TRUE( TurretComponentTestAccess::tryComputeAim( origin, target, velocity, 0.0f, 0.0f, aimPoint, direction ) );
     SW_EXPECT_EQUAL( 0.0f, aimPoint._x );
 
-    SW_REQUIRE_TRUE( TurretComponent::tryComputeAim( origin, target, velocity, 25.0f, 0.0f, aimPoint, direction ) );
+    SW_REQUIRE_TRUE( TurretComponentTestAccess::tryComputeAim( origin, target, velocity, 25.0f, 0.0f, aimPoint, direction ) );
     SW_EXPECT_TRUE( aimPoint._x > 0.0f );
     SW_EXPECT_TRUE( direction._x > 0.0f );
 
-    SW_REQUIRE_TRUE( TurretComponent::tryComputeAim( origin, target, velocity, 25.0f, 1.0f, aimPoint, direction ) );
+    SW_REQUIRE_TRUE( TurretComponentTestAccess::tryComputeAim( origin, target, velocity, 25.0f, 1.0f, aimPoint, direction ) );
     SW_EXPECT_TRUE( direction._y > 0.0f ); // 중력이 있으면 위로 쏜다
 
-    SW_EXPECT_FALSE( TurretComponent::tryComputeAim( origin, target, float3{ 0.0f, 0.0f, 30.0f }, 25.0f, 0.0f, aimPoint, direction ) );
+    SW_EXPECT_FALSE( TurretComponentTestAccess::tryComputeAim( origin, target, float3{ 0.0f, 0.0f, 30.0f }, 25.0f, 0.0f, aimPoint, direction ) );
 }
 
 /** @brief [TurretTest] 포탑 탄은 쏜 뒤 사이에 생긴 벽에 맞아 끝난다(발사 순간 시야만 보지 않는다). 벽이 없으면 대상을 맞히고, 대상의 몸은 막지 않는다 */
@@ -168,13 +170,13 @@ SW_TEST_CASE( TurretTest, HiddenTargetIsNotPicked )
     test::ReflectedFieldRead::edit<TagContainer>( *pTurret, "_targetTags" ).addTag( "Player"_tag );
     manager.beginPlay();
 
-    pTurret->stepOnce();
+    TurretComponentTestAccess::stepOnce( *pTurret );
     SW_EXPECT_TRUE( pTurret->getTarget() == pPlayer->getHandle() );
     pPlayer->addTag( TargetFilter::getHiddenTag() );
-    pTurret->stepOnce();
+    TurretComponentTestAccess::stepOnce( *pTurret );
     SW_EXPECT_FALSE( pTurret->getTarget().isValid() );
     pPlayer->removeTag( TargetFilter::getHiddenTag() );
-    pTurret->stepOnce();
+    TurretComponentTestAccess::stepOnce( *pTurret );
     SW_EXPECT_TRUE( pTurret->getTarget() == pPlayer->getHandle() );
 }
 
@@ -191,15 +193,15 @@ SW_TEST_CASE( TurretTest, TargetInAnotherWorldIsDropped )
     test::ReflectedFieldRead::edit<TagContainer>( *pTurret, "_targetTags" ).addTag( "Player"_tag );
     manager.beginPlay();
 
-    pTurret->stepOnce();
+    TurretComponentTestAccess::stepOnce( *pTurret );
     SW_EXPECT_TRUE( pTurret->getTarget() == pPlayer->getHandle() );
     SubLevelMemberComponent::assign( *pPlayer, "Domain_1" );
     manager.mergePendingAdds();
-    pTurret->stepOnce();
+    TurretComponentTestAccess::stepOnce( *pTurret );
     SW_EXPECT_FALSE( pTurret->getTarget().isValid() );
     SW_EXPECT_FALSE( manager.getSubsystem<SceneLinkSubsystem>().areInSameWorld( *pTurretObject, *pPlayer ) );
     SubLevelMemberComponent::assign( *pPlayer, "" );
-    pTurret->stepOnce();
+    TurretComponentTestAccess::stepOnce( *pTurret );
     SW_EXPECT_TRUE( pTurret->getTarget() == pPlayer->getHandle() );
 }
 
@@ -224,7 +226,7 @@ SW_TEST_CASE( TurretTest, TickedHitscanShotPunchesSmoke )
     {
         manager.update( GameSeconds{ 1.0f / 60.0f } );
     }
-    SW_EXPECT_TRUE( pTurret->getShotCount() > 0 );
+    SW_EXPECT_TRUE( TurretComponentTestAccess::getShotCount( *pTurret ) > 0 );
     SW_EXPECT_TRUE( pCloud->getHoleCount() > 0 );
 }
 
@@ -272,24 +274,24 @@ SW_TEST_CASE( TurretTest, DeadTargetIsNotPicked )
     pPlayer->addComponent<SceneComponent>()->setLocalPosition( float3{ 0.0f, 0.0f, 5.0f } );
     pPlayer->addTag( "Player"_tag );
     AbilitySystemComponent* const pStats = pPlayer->addComponent<AbilitySystemComponent>();
-    SW_REQUIRE_NOT_NULL( pStats->addAttributeSet( test::CombatAttributeTestUtil::makeCombatAttributeSet() ) );
+    SW_REQUIRE_NOT_NULL( AbilitySystemComponentTestAccess::addAttributeSet( *pStats, test::CombatAttributeTestUtil::makeCombatAttributeSet() ) );
     SW_REQUIRE_TRUE( pStats->setAttributeBaseValue( CombatAttributes::health(), 10.0f ) );
     TurretComponent* const pTurret = pTurretObject->addComponent<TurretComponent>();
     test::ReflectedFieldRead::edit<TagContainer>( *pTurret, "_targetTags" ).addTag( "Player"_tag );
     manager.beginPlay();
 
-    pTurret->stepOnce();
+    TurretComponentTestAccess::stepOnce( *pTurret );
     SW_EXPECT_TRUE( pTurret->getTarget() == pPlayer->getHandle() );
     GimmickUtil::applyDamage( *pPlayer, nullptr, hashed_string( "Hazard" ), 50.0f );
     SW_REQUIRE_TRUE( pStats->getHealthReading()._bDead == SW_TRUE );
     SW_EXPECT_FALSE( TargetFilter::isSelectable( *pPlayer ) );
-    pTurret->stepOnce();
+    TurretComponentTestAccess::stepOnce( *pTurret );
     SW_EXPECT_FALSE( pTurret->getTarget().isValid() );
     // 다시 세웠다 — 풀 반환처럼 쓰러짐 표시째 걷고 세트를 다시 준다(체력이 차면 쓰러짐 태그를 뗀다)
     SW_REQUIRE_TRUE( pStats->resetToSpawnState() == SpawnStateReset::Reset );
-    SW_REQUIRE_NOT_NULL( pStats->addAttributeSet( test::CombatAttributeTestUtil::makeCombatAttributeSet() ) );
+    SW_REQUIRE_NOT_NULL( AbilitySystemComponentTestAccess::addAttributeSet( *pStats, test::CombatAttributeTestUtil::makeCombatAttributeSet() ) );
     SW_EXPECT_FALSE( pStats->getHealthReading()._bDead == SW_TRUE );
-    pTurret->stepOnce();
+    TurretComponentTestAccess::stepOnce( *pTurret );
     SW_EXPECT_TRUE( pTurret->getTarget() == pPlayer->getHandle() );
 }
 
@@ -305,7 +307,7 @@ SW_TEST_CASE( TurretTest, StateCarriesTrackedTargetWithoutProjectiles )
     TurretComponent* const pTurret = pTurretObject->addComponent<TurretComponent>();
     test::ReflectedFieldRead::edit<TagContainer>( *pTurret, "_targetTags" ).addTag( "Player"_tag );
     manager.beginPlay();
-    pTurret->stepOnce();
+    TurretComponentTestAccess::stepOnce( *pTurret );
 
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( ComponentStateCodec::captureObject( *pTurretObject, bytes ) );

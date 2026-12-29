@@ -56,8 +56,6 @@ namespace sw
         vector<const GameObjectManager*> _listObjectManager{};      ///< 형식별 수 — 올라온 씬마다 하나
         vector<CacheStatsSnapshot>       _listCacheStats{};         ///< 캐시 계수(측정 창은 `CacheStats::markWindowStart` 의 것)
 
-        /** @brief 이 원천에서 스냅숏을 짓습니다. @p label · @p source 는 머리 글입니다. */
-        MemorySnapshot collect( string_view label, string_view source ) const;
         /**
          * @brief 이 프로세스의 엔진 서비스에서 원천을 채웁니다(게임 스레드). 편집 씬 · PIE 씬 · 미리보기 씬이 모두 든다(`SceneSubsystem::collectAllScenes`).
          * @details 엔진 서비스가 없으면(헤드리스 도구) 프로파일러 · 캐시 계수만 있는 원천이다. 반환한 포인터는 다음 프레임까지만 유효하다 — 같은 프레임에 `collect` 한다.
@@ -66,6 +64,12 @@ namespace sw
         /** @brief 이 프로세스의 스냅숏을 지금 시각 머리 글(`MemorySnapshot::makeTimeLabel`) · 출처 "local" 로 찍습니다(게임 스레드). 개발 명령 · 실행 인자 · 에디터 창이 같은 길이다. */
         static MemorySnapshot captureLocal( const MemorySnapshotPolicy& policy );
 
+        /** @brief 캐시마다 한 줄(`MemoryCacheRow`)을 이름 순으로 돌려줍니다. */
+        [[nodiscard]] vector<MemoryCacheRow> collectCacheRows() const;
+
+    private:
+        friend struct MemorySnapshotSourcesTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         void collectTags( MemorySheet& outSheet ) const;
         void collectAllocationSites( MemorySheet& outSheet ) const;
         void collectAssets( MemorySheet& outSheet ) const;
@@ -73,8 +77,8 @@ namespace sw
         uint64 collectGPUResources( MemorySheet& outSheet ) const;
         void   collectTypes( MemorySheet& outSheet ) const;
         void   collectCaches( MemorySheet& outSheet ) const;
-        /** @brief 캐시마다 한 줄(`MemoryCacheRow`)을 이름 순으로 돌려줍니다. */
-        [[nodiscard]] vector<MemoryCacheRow> collectCacheRows() const;
+        /** @brief 이 원천에서 스냅숏을 짓습니다. @p label · @p source 는 머리 글입니다. */
+        MemorySnapshot collect( string_view label, string_view source ) const;
     };
 
     /** @brief 원천 하나를 채우는 함수입니다(게임 스레드, `MemorySnapshotSources::collectEngineSources` 끝에서 등록 순서로). */

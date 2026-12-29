@@ -1,12 +1,23 @@
 // BattleRoyaleTerrainTest — 판이 씬의 정적 바디에 묻는 것: 걷기는 벽에서 멈추고 따라 미끄러지며, 시야는 벽 뒤를 보지 못하고 낮은 엄폐 너머는 보고, 건물 안은 설 자리 · 원 중심이 아니다(nogpu, 에셋 없음).
 #include "pch.h"
 
+#include "Core/Math/VectorMath.h"
+
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleSceneTerrain.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
+
+namespace sw
+{
+    /** @struct BattleRoyaleSceneTerrainTestAccess @brief `BattleRoyaleSceneTerrain` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct BattleRoyaleSceneTerrainTestAccess
+    {
+        static bool isClear( const BattleRoyaleSceneTerrain& self, const float2& position ) { return self.isClear( position ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestBattleRoyaleTerrain )
 
@@ -66,7 +77,7 @@ SW_TEST_CASE( BattleRoyaleTerrainTest, TallBuildingBlocksSightAndLowCoverDoesNot
     }
     const BattleRoyaleTerrainTest low( BattleRoyaleBodyDesc{}._eyeHeight * 0.5f );
     SW_EXPECT_TRUE( low._terrain.hasLineOfSight( left, right ) );
-    SW_EXPECT_FALSE( low._terrain.isClear( float2{ 22.0f, 30.0f } ) );
+    SW_EXPECT_FALSE( BattleRoyaleSceneTerrainTestAccess::isClear( low._terrain, float2{ 22.0f, 30.0f } ) );
 }
 
 /** @brief [BattleRoyaleTerrainTest] 건물 안은 원 중심 · 보급 자리가 아니고, 그리로 내린 사람은 가장 가까운 바깥에 선다 */
@@ -78,7 +89,7 @@ SW_TEST_CASE( BattleRoyaleTerrainTest, InsideTheBuildingIsNotAStandingSpot )
     SW_EXPECT_FALSE( test._terrain.isZoneCenterAllowed( inside ) );
     SW_EXPECT_TRUE( test._terrain.isZoneCenterAllowed( outside ) );
     const float2 spot = test._terrain.findStandingSpot( inside, kBattleRoyaleTerrainMapSize );
-    SW_EXPECT_TRUE( test._terrain.isClear( spot ) );
+    SW_EXPECT_TRUE( BattleRoyaleSceneTerrainTestAccess::isClear( test._terrain, spot ) );
     SW_EXPECT_TRUE( float2::getDistance( inside, spot ) < 2.5f );
     const float2 kept = test._terrain.findStandingSpot( outside, kBattleRoyaleTerrainMapSize );
     SW_EXPECT_EQUAL( outside._x, kept._x );

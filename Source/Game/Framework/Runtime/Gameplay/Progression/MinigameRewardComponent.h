@@ -110,12 +110,6 @@ namespace sw
         /** @brief 구독을 풉니다. */
         void onEndPlay() override;
 
-        /**
-         * @brief 결과 @p result 의 값마다 표의 보상을 줍니다 — 이펙트는 같은 오브젝트의 어빌리티 시스템, 통화 · 평판 · 퀘스트는 플레이어 상태 오브젝트. 흐름의 알림이 부르고 테스트도 부른다. 게임 스레드(틱 밖)에서 부른다.
-         * @return 모든 보상을 주었으면 true 입니다. 어느 표에도 없는 이름, 없는 받는 쪽(어빌리티 시스템 · 지갑 · 열린 평판 · 열린 일지), 카탈로그에 없는 이펙트 · 대상 태그에 막힌 이펙트 · 0 이하의 통화가 있으면
-         *         그것마다 오류를 남기고 false 다(다른 보상은 그대로 준다 — 하나의 오류가 다른 보상을 지우지 않는다). 쌓인 합으로 온 값은 더 줄 것이 없으면 건너뛰고, 하나도 주지 못했으면 다음 결과에서 다시 준다.
-         */
-        [[nodiscard]] bool applyResult( const MinigameResult& result );
         /** @brief 결과 값 이름 → 이펙트 표를 정합니다. 씬 데이터는 PROPERTY `_listReward` 로 적고, 코드로 세우는 캐릭터 · 테스트가 이것을 부른다. */
         void setRewardTable( vector<MinigameRewardEffect> listReward ) { _listReward = std::move( listReward ); }
         /** @brief 결과 값 이름 → 통화 · 평판 · 퀘스트 표와 그것을 받을 플레이어 상태 오브젝트를 정합니다. 씬 데이터는 PROPERTY 로 적고, 코드로 세우는 캐릭터 · 테스트가 이것을 부른다. */
@@ -124,6 +118,8 @@ namespace sw
         const DevCounter& getAppliedCount() const { return _appliedCount; }
 
     private:
+        friend struct MinigameRewardComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 흐름의 결과 알림입니다(`applyResult` 로 넘긴다 — 실패는 그 안에서 알렸다). */
         void onMinigameFinished( const MinigameResult& result );
         /** @brief 이펙트 하나를 같은 오브젝트의 어빌리티 시스템에 겁니다. 걸지 못하면 오류를 남기고 false 입니다. */
@@ -133,6 +129,12 @@ namespace sw
         [[nodiscard]] T* findOnPlayerState( const MinigameResult& result, const MinigameResultValue& value ) const;
         /** @brief 쌓인 합 @p value 의 준 양 칸입니다(없으면 0 으로 만든다). */
         int64& editClaimedAmount( const MinigameResultValue& value );
+        /**
+         * @brief 결과 @p result 의 값마다 표의 보상을 줍니다 — 이펙트는 같은 오브젝트의 어빌리티 시스템, 통화 · 평판 · 퀘스트는 플레이어 상태 오브젝트. 흐름의 알림이 부르고 테스트도 부른다. 게임 스레드(틱 밖)에서 부른다.
+         * @return 모든 보상을 주었으면 true 입니다. 어느 표에도 없는 이름, 없는 받는 쪽(어빌리티 시스템 · 지갑 · 열린 평판 · 열린 일지), 카탈로그에 없는 이펙트 · 대상 태그에 막힌 이펙트 · 0 이하의 통화가 있으면
+         *         그것마다 오류를 남기고 false 다(다른 보상은 그대로 준다 — 하나의 오류가 다른 보상을 지우지 않는다). 쌓인 합으로 온 값은 더 줄 것이 없으면 건너뛰고, 하나도 주지 못했으면 다음 결과에서 다시 준다.
+         */
+        [[nodiscard]] bool applyResult( const MinigameResult& result );
 
     private:
         PROPERTY( Category = "Reward", DisplayName = "Effects", Tooltip = "Result value name to effect on this object; a value missing from every table is an error" )

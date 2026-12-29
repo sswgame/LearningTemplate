@@ -77,13 +77,14 @@ namespace sw
          * @details 같은 위젯과 경로의 트윈이 있으면 그것을 대신한다(지금 값에서 새 끝값으로). 실수 필드가 아니면 끝에서 한 번에 바뀐다.
          * @return 위젯이 없거나 경로나 값을 읽지 못하면 경고하고 false 입니다.
          */
-        bool   tween( const WidgetID& widget, string_view propertyPath, string_view endValue, Duration duration, BlendCurve curve = BlendCurve::EaseOut );
-        uint32 getTweenCount() const { return static_cast<uint32>( _listTween.size() ); }
+        bool tween( const WidgetID& widget, string_view propertyPath, string_view endValue, Duration duration, BlendCurve curve = BlendCurve::EaseOut );
 
         /** @brief 시간을 @p deltaSeconds 만큼 진행해 값을 쓰고 이벤트를 보냅니다. 끝난 애니메이션과 트윈은 끝 값을 쓰고 뺍니다. */
         void update( float32 deltaSeconds );
 
     private:
+        friend struct UIAnimationPlayerTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 해석한 트랙 하나입니다. 위젯 번호, 경로, 읽은 키 값을 가집니다. */
         struct ResolvedTrack
         {

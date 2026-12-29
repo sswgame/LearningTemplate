@@ -16,9 +16,19 @@
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Reflection/ScopedTestModule.h"
+#include "Unit/Engine/Data/Reflection/TypeRegistryTestAccess.h"
 
 #include <memory>
 #include <new>
+
+namespace sw
+{
+    /** @struct CookReflectionDigestTestAccess @brief `CookReflectionDigest` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CookReflectionDigestTestAccess
+    {
+        static uint64 foldFormats( uint64 digest, vector_reference<const FormatDesc> arrFormat ) { return CookReflectionDigest::foldFormats( digest, arrFormat ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestCookReflectionDigest )
 
@@ -59,7 +69,7 @@ namespace
         static uint64 computeWith( const TypeInfo& type )
         {
             TypeRegistry& registry = engine::EngineScopeUtil::getSubsystem<TypeRegistry>();
-            registry.registerClass( type );
+            TypeRegistryTestAccess::registerClass( registry, type );
             return CookReflectionDigest::compute( registry );
         }
     };
@@ -165,16 +175,25 @@ SW_TEST_CASE( CookReflectionDigestTest, BaseTypeChangesTheDigest )
  */
 SW_TEST_CASE( CookReflectionDigestTest, FormatVersionChangesTheCookKey )
 {
-    const FormatDesc arrFormat[]   = { FormatDesc{ "SWSC", 1 }, FormatDesc{ "SWPF" } };
-    const FormatDesc arrRaised[]   = { FormatDesc{ "SWSC", 2 }, FormatDesc{ "SWPF" } };
-    const FormatDesc arrOtherTag[] = { FormatDesc{ "SWSX", 1 }, FormatDesc{ "SWPF" } };
-    const uint64     schemaDigest  = 0x1234u;
-    const uint64     plain         = CookReflectionDigest::foldFormats( schemaDigest, arrFormat );
-    const uint64     raised        = CookReflectionDigest::foldFormats( schemaDigest, arrRaised );
-    SW_EXPECT_EQUAL( plain, CookReflectionDigest::foldFormats( schemaDigest, arrFormat ) );
+    const FormatDesc arrFormat[] = {
+        FormatDesc{ "SWSC", 1 },
+        FormatDesc{ "SWPF" }
+    };
+    const FormatDesc arrRaised[] = {
+        FormatDesc{ "SWSC", 2 },
+        FormatDesc{ "SWPF" }
+    };
+    const FormatDesc arrOtherTag[] = {
+        FormatDesc{ "SWSX", 1 },
+        FormatDesc{ "SWPF" }
+    };
+    const uint64 schemaDigest = 0x1234u;
+    const uint64 plain        = CookReflectionDigestTestAccess::foldFormats( schemaDigest, arrFormat );
+    const uint64 raised       = CookReflectionDigestTestAccess::foldFormats( schemaDigest, arrRaised );
+    SW_EXPECT_EQUAL( plain, CookReflectionDigestTestAccess::foldFormats( schemaDigest, arrFormat ) );
     SW_EXPECT_TRUE( plain != raised );
-    SW_EXPECT_TRUE( plain != CookReflectionDigest::foldFormats( schemaDigest, arrOtherTag ) );
-    SW_EXPECT_TRUE( plain != CookReflectionDigest::foldFormats( schemaDigest + 1, arrFormat ) );
+    SW_EXPECT_TRUE( plain != CookReflectionDigestTestAccess::foldFormats( schemaDigest, arrOtherTag ) );
+    SW_EXPECT_TRUE( plain != CookReflectionDigestTestAccess::foldFormats( schemaDigest + 1, arrFormat ) );
 
     const auto computeSceneKey = []( const uint64 settingsHash )
     { return CookJob::computeKey( CookJobDesc::make( CookerID::Scene, settingsHash ), {} ); };

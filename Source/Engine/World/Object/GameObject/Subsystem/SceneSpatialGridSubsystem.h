@@ -156,10 +156,6 @@ namespace sw
         }
         /** @brief @p layer 에 올랐던 항목의 반 크기 가운데 가장 큰 값(위쪽 한계)입니다 — 항목 크기에 배율을 곱해 찾는 질의가 상자를 넓힌다. 층이 없으면 0 입니다. */
         float32 getMaxExtent( const SpatialGridLayerDesc& layer ) const;
-        /** @brief 3D 월드 자리를 @p layer 의 평면 좌표로 내립니다. */
-        static void projectToPlane( const SpatialGridLayerDesc& layer, const float3& position, float32& outPlaneX, float32& outPlaneY ) { projectToPlane( layer._plane, position, outPlaneX, outPlaneY ); }
-        /** @brief 3D 월드 자리를 평면 @p plane 의 좌표로 내립니다. */
-        static void projectToPlane( WorldPlane plane, const float3& position, float32& outPlaneX, float32& outPlaneY );
 
         /** @brief 뒤 버퍼의 바뀐 항목을 모아 워커에 넘깁니다(`SpatialIndex` 단계 끝). */
         void update( GameSeconds deltaTime ) override;
@@ -179,8 +175,13 @@ namespace sw
          */
         void refreshFrontBuffer();
 
-        /** @brief 지금까지 뒤 버퍼에 고쳐 넣은 항목 수입니다(증분을 보는 테스트 · 진단). */
-        const DevCounter& getAppliedChangeCount() const { return _appliedChangeCount; }
+    private:
+        friend struct SceneSpatialGridSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 3D 월드 자리를 @p layer 의 평면 좌표로 내립니다. */
+        static void projectToPlane( const SpatialGridLayerDesc& layer, const float3& position, float32& outPlaneX, float32& outPlaneY ) { projectToPlane( layer._plane, position, outPlaneX, outPlaneY ); }
+        /** @brief 3D 월드 자리를 평면 @p plane 의 좌표로 내립니다. */
+        static void projectToPlane( WorldPlane plane, const float3& position, float32& outPlaneX, float32& outPlaneY );
 
     private:
         /** @brief 질의 하나가 모으는 핸들입니다. 보통의 결과는 인라인 버퍼에 든다(언리얼 겹침 질의가 결과를 `TInlineAllocator` 배열로 받는 자리). */

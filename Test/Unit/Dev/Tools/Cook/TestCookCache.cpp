@@ -12,7 +12,10 @@
 #include "Engine/Data/Serialization/Compose/AssetTags.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Dev/Tools/Cook/CookCacheTestAccess.h"
+#include "Unit/Engine/Data/Asset/Cook/CookRecordTestAccess.h"
 #include "Unit/Engine/Data/Asset/Cook/DerivedDataCacheTestAccess.h"
+#include "Unit/Engine/Data/Serialization/Compose/AssetTagsTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestCookCache )
 
@@ -88,7 +91,7 @@ SW_TEST_CASE( CookCacheTest, ReusesWhileInputsAreUnchanged )
 
     SW_EXPECT_EQUAL( CookResult::Cooked, fixture.cook( fixture._cookCache, kDesc, "x.bin" ) );
     SW_EXPECT_EQUAL( string( "baked:one" ), fixture.readOutput( "x.bin" ) );
-    SW_EXPECT_TRUE( FileUtil::exists( fixture._cookCache.makeRecordPath( "x.bin" ) ) );
+    SW_EXPECT_TRUE( FileUtil::exists( CookCacheTestAccess::makeRecordPath( fixture._cookCache, "x.bin" ) ) );
 
     const CookCache nextRun = fixture.makeNextRun();
     SW_EXPECT_EQUAL( CookResult::Reused, fixture.cook( nextRun, kDesc, "x.bin" ) );
@@ -96,7 +99,7 @@ SW_TEST_CASE( CookCacheTest, ReusesWhileInputsAreUnchanged )
     SW_EXPECT_EQUAL( CookResult::Reused, fixture.cook( nextRun, kDesc, "x.bin" ) );
     SW_EXPECT_EQUAL( string( "baked:one" ), fixture.readOutput( "x.bin" ) );
     SW_EXPECT_EQUAL( 1, fixture._bakeCount );
-    SW_EXPECT_EQUAL( 2u, nextRun.getStats()._reusedCount );
+    SW_EXPECT_EQUAL( 2u, CookCacheTestAccess::getStats( nextRun )._reusedCount );
 }
 
 /**
@@ -214,9 +217,9 @@ SW_TEST_CASE( CookCacheTest, AlternatingSettingsKeepTheirOwnRecords )
     SW_EXPECT_EQUAL( 2, fixture._bakeCount );
 
     // 기록 루트만 지워져도(판정은 DDC 동작 기록이다) 재사용이 표지를 다시 쓴다 — 표지가 없으면 소스가 사라진 뒤 `removeUnrequestedOutputs` 가 출력을 남긴다.
-    SW_REQUIRE_TRUE( FileUtil::removeFile( fixture._cookCache.makeRecordPath( "x.bin" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::removeFile( CookCacheTestAccess::makeRecordPath( fixture._cookCache, "x.bin" ) ).has_value() );
     SW_EXPECT_EQUAL( CookResult::Reused, fixture.cook( fixture.makeNextRun(), kDesc, "x.bin" ) );
-    SW_EXPECT_TRUE( FileUtil::exists( fixture._cookCache.makeRecordPath( "x.bin" ) ) );
+    SW_EXPECT_TRUE( FileUtil::exists( CookCacheTestAccess::makeRecordPath( fixture._cookCache, "x.bin" ) ) );
     SW_EXPECT_EQUAL( 2, fixture._bakeCount );
 }
 
@@ -231,12 +234,12 @@ SW_TEST_CASE( CookCacheTest, RejectsJobsWithoutInputs )
     const CookResult result = fixture._cookCache.cookFile( kDesc, "none.bin", outputPath, [&]
     { return FileUtil::writeFile( outputPath, "x" ).has_value() ? CookOutputResult::Written : CookOutputResult::Failed; } );
     SW_EXPECT_EQUAL( CookResult::Failed, result );
-    SW_EXPECT_FALSE( FileUtil::exists( fixture._cookCache.makeRecordPath( "none.bin" ) ) );
+    SW_EXPECT_FALSE( FileUtil::exists( CookCacheTestAccess::makeRecordPath( fixture._cookCache, "none.bin" ) ) );
 
     SW_EXPECT_EQUAL( CookResult::Skipped, fixture._cookCache.cookFile( kDesc, "skip.bin", fixture.makeOutputPath( "skip.bin" ), []
     { return CookOutputResult::Skipped; } ) );
-    SW_EXPECT_FALSE( FileUtil::exists( fixture._cookCache.makeRecordPath( "skip.bin" ) ) );
-    SW_EXPECT_EQUAL( 1u, fixture._cookCache.getStats()._failedCount );
+    SW_EXPECT_FALSE( FileUtil::exists( CookCacheTestAccess::makeRecordPath( fixture._cookCache, "skip.bin" ) ) );
+    SW_EXPECT_EQUAL( 1u, CookCacheTestAccess::getStats( fixture._cookCache )._failedCount );
 }
 
 /**
@@ -265,7 +268,7 @@ SW_TEST_CASE( CookCacheTest, RemovesOnlyUnrequestedRecordedOutputs )
     SW_EXPECT_FALSE( FileUtil::exists( fixture.makeOutputPath( "sub/gone.bin" ) ) );
     SW_EXPECT_FALSE( FileUtil::exists( fixture.makeOutputPath( "skipped.bin" ) ) );
     SW_EXPECT_TRUE( FileUtil::exists( fixture.makeOutputPath( "authored.bin" ) ) );
-    SW_EXPECT_TRUE( FileUtil::exists( nextRun.makeRecordPath( "sub/gone.bin" ) ) ); // 기록은 남는다 — 소스가 돌아오면 DDC 로 다시 쓴다
+    SW_EXPECT_TRUE( FileUtil::exists( CookCacheTestAccess::makeRecordPath( nextRun, "sub/gone.bin" ) ) ); // 기록은 남는다 — 소스가 돌아오면 DDC 로 다시 쓴다
 }
 
 /**
@@ -295,7 +298,7 @@ SW_TEST_CASE( CookRecordTest, RoundTripsAndRejectsBrokenRecords )
     SW_EXPECT_LOG( "Cook.RecordInvalid" ); // 같은 판인데 깨진 기록만 경고한다
     const AbsolutePath                       shortHash = root.join( "short.cookrec" );
     StringBuilder<constant::buffer::kMax128> shortHashText;
-    shortHashText.appendFormat( "%#\nkey 0123\noutput 0123456789abcdef\n", CookRecord::makeHeader() );
+    shortHashText.appendFormat( "%#\nkey 0123\noutput 0123456789abcdef\n", CookRecordTestAccess::makeHeader() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( shortHash, shortHashText.view() ).has_value() );
     SW_EXPECT_FALSE( CookRecord::read( shortHash, readBack ) );
     SW_EXPECT_EQUAL( 0ull, readBack._key ); // 거절한 기록은 빈 값으로 돌려준다
@@ -314,7 +317,7 @@ SW_TEST_CASE( CookRecordTest, OtherFormatVersionIsSilentMiss )
     SW_REQUIRE_TRUE( FileUtil::writeFile( oldFormat, "SWCOOKREC 4\nkey 0123456789abcdef\noutput 0123456789abcdef\nresource 0123456789abcdef game/x.xml\n" ).has_value() );
     SW_EXPECT_FALSE( CookRecord::read( oldFormat, readBack ) );
     SW_EXPECT_EQUAL( 0ull, readBack._key );
-    SW_EXPECT_TRUE( CookRecord::makeHeader() != "SWCOOKREC 4" ); // 판을 올렸다(입력 줄 머리가 열거자 이름)
+    SW_EXPECT_TRUE( CookRecordTestAccess::makeHeader() != "SWCOOKREC 4" ); // 판을 올렸다(입력 줄 머리가 열거자 이름)
 }
 
 /** @brief [CookCacheTest] 대상 플랫폼 태그가 다르면 다른 작업이다 — 쿠커가 읽는 글의 조건이 그 값으로 풀리는데 키에 없으면 한 DDC 열쇠에 플랫폼마다 다른 바이트를 번갈아 쓴다 */
@@ -323,7 +326,7 @@ SW_TEST_CASE( CookCacheTest, CookAxisTagsAreInTheJobKey )
     CookFixture fixture;
     SW_REQUIRE_TRUE( FileUtil::writeFile( fixture._inputPath, "one" ).has_value() );
     AssetTags&        tags     = engine::EngineScopeUtil::getSubsystem<AssetTags>();
-    const AssetTagSet previous = tags.exchange( tags.capture() );
+    const AssetTagSet previous = AssetTagsTestAccess::exchange( tags, tags.capture() );
     SW_EXPECT_TRUE( tags.setAxisValue( "platform", "windows" ) );
     SW_EXPECT_EQUAL( CookResult::Cooked, fixture.cook( fixture._cookCache, kDesc, "x.bin" ) );
     SW_EXPECT_EQUAL( CookResult::Reused, fixture.cook( fixture.makeNextRun(), kDesc, "x.bin" ) );
@@ -331,7 +334,7 @@ SW_TEST_CASE( CookCacheTest, CookAxisTagsAreInTheJobKey )
     SW_EXPECT_EQUAL( CookResult::Reused, fixture.cook( fixture.makeNextRun(), kDesc, "x.bin" ) );
     SW_EXPECT_TRUE( tags.setAxisValue( "platform", "android" ) );
     SW_EXPECT_EQUAL( CookResult::Cooked, fixture.cook( fixture.makeNextRun(), kDesc, "x.bin" ) );
-    (void)tags.exchange( previous );
+    (void)AssetTagsTestAccess::exchange( tags, previous );
 }
 
 /**
@@ -344,9 +347,9 @@ SW_TEST_CASE( CookCacheTest, TargetFreeOutputIsCookedOnceForEveryTarget )
     CookFixture fixture;
     SW_REQUIRE_TRUE( FileUtil::writeFile( fixture._inputPath, "<table><entry key=\"a\"/></table>" ).has_value() );
     AssetTags&        tags     = engine::EngineScopeUtil::getSubsystem<AssetTags>();
-    const AssetTagSet previous = tags.exchange( tags.capture() );
+    const AssetTagSet previous = AssetTagsTestAccess::exchange( tags, tags.capture() );
     const ScopeExit   restoreTags{ [&tags, &previous]()
-    { (void)tags.exchange( previous ); } };
+    { (void)AssetTagsTestAccess::exchange( tags, previous ); } };
 
     SW_EXPECT_EQUAL( CookResult::Cooked, fixture.cookForTarget( AssetTags::kClientTarget, kDesc, "text.locres", CookTagUse::InputCondition ) );
     SW_EXPECT_EQUAL( CookResult::Reused, fixture.cookForTarget( AssetTags::kServerTarget, kDesc, "text.locres", CookTagUse::InputCondition ) );
@@ -368,9 +371,9 @@ SW_TEST_CASE( CookCacheTest, TargetDependentInputsKeepTargetKeys )
     constexpr string_view kConditionText = "<table><_when _if=\"target.server\" hidden=\"true\"/></table>";
     CookFixture           fixture;
     AssetTags&            tags     = engine::EngineScopeUtil::getSubsystem<AssetTags>();
-    const AssetTagSet     previous = tags.exchange( tags.capture() );
+    const AssetTagSet     previous = AssetTagsTestAccess::exchange( tags, tags.capture() );
     const ScopeExit       restoreTags{ [&tags, &previous]()
-    { (void)tags.exchange( previous ); } };
+    { (void)AssetTagsTestAccess::exchange( tags, previous ); } };
 
     SW_REQUIRE_TRUE( FileUtil::writeFile( fixture._inputPath, kConditionText ).has_value() );
     SW_EXPECT_EQUAL( CookResult::Cooked, fixture.cookForTarget( AssetTags::kClientTarget, kDesc, "text.locres", CookTagUse::InputCondition ) );

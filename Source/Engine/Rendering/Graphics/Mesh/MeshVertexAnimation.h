@@ -80,22 +80,24 @@ namespace sw
          * @details `_frameCount` · `_vertexCount` 를 먼저 채워야 합니다. 경계는 이 호출이 모든 프레임에서 구합니다. 길이가 맞지 않으면 오류를 남기고 false 를 반환하며 비웁니다.
          */
         [[nodiscard]] bool quantize( const vector<float3>& listPosition, const vector<float3>& listNormal );
-        /** @brief 원소의 위치를 풉니다(셰이더 `VertexAnimation::computePosition` 과 같은 식). */
-        float3 unpackPosition( const MeshVertexAnimationElement& element ) const;
-        /** @brief 원소의 법선을 단위 벡터로 풉니다(셰이더 `VertexAnimation::loadNormal` 과 같은 식). */
-        static float3 unpackNormal( const MeshVertexAnimationElement& element );
         /** @brief 시각 @p time(초)의 정점 위치입니다. 셰이더와 같은 프레임 보간이며 테스트와 디버그에 씁니다. */
         float3 samplePosition( float32 time, uint32 vertexIndex ) const;
 
-        /** @brief 쿠킹본 바이트로 만듭니다. */
-        void makeBytes( vector<uint8>& outBytes ) const;
-        /** @brief 쿠킹본 바이트를 읽습니다. 형식, 버전, 길이가 맞지 않으면 오류를 남기고 false 를 반환하며 표는 부르기 전 그대로입니다. */
-        [[nodiscard]] bool readFromBytes( const uint8* pData, size_t byteCount, string_view sourceLabel );
         /** @brief 파일로 씁니다(부모 폴더를 만듭니다). */
         [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;
         /** @brief 에셋 경로(팩, 느슨한 파일, 절대 경로)의 쿠킹본을 읽습니다. 실패하면 표는 부르기 전 그대로입니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief 메시 경로와 클립 이름에 해당하는 쿠킹본 경로입니다(`a/knight.mesh` + `Idle` → `a/knight.idle.vat`). 메시 경로가 `.mesh` 가 아니면 빈 문자열입니다. */
         static string makeCookedPath( string_view meshPath, const hashed_string& clipName );
+
+    private:
+        friend struct MeshVertexAnimationTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 원소의 위치를 풉니다(셰이더 `VertexAnimation::computePosition` 과 같은 식). */
+        float3 unpackPosition( const MeshVertexAnimationElement& element ) const;
+        /** @brief 쿠킹본 바이트로 만듭니다. */
+        void makeBytes( vector<uint8>& outBytes ) const;
+        /** @brief 쿠킹본 바이트를 읽습니다. 형식, 버전, 길이가 맞지 않으면 오류를 남기고 false 를 반환하며 표는 부르기 전 그대로입니다. */
+        [[nodiscard]] bool readFromBytes( const uint8* pData, size_t byteCount, string_view sourceLabel );
     };
 } // namespace sw

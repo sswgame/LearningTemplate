@@ -63,8 +63,6 @@ namespace sw
         /** @brief 항목이 있으면 true 입니다. */
         bool isInitialized() const { return _batch != nullptr; }
 
-        /** @brief 항목 수입니다. */
-        uint32 getCount() const;
         /**
          * @brief 항목 하나의 월드 행렬 · UV 사각형 (u, v, 폭, 높이) · 색을 적고 보이게 합니다.
          * @details 사각형 메시는 한 변 1 이므로 월드 행렬의 X · Y 스케일이 곧 폭 · 높이입니다(`makeQuadWorld`).
@@ -72,10 +70,6 @@ namespace sw
         void setEntry( uint32 index, const float4x4& world, const float4& uvRect, const float4& tint );
         /** @brief 항목 하나를 숨기거나 다시 보입니다(쓰지 않는 자릿수 · 길이 0 인 구간). */
         void setEntryVisible( uint32 index, bool bVisible );
-        /** @brief 항목 하나가 보이면 true 입니다. */
-        bool isEntryVisible( uint32 index ) const;
-        /** @brief 항목 전체를 숨기거나 다시 보입니다(각 항목의 보임 여부는 그대로입니다). */
-        void setVisible( bool bVisible );
         /**
          * @brief 이 배치를 든 컴포넌트와 그 패스 · 레이어 값입니다(`MeshInstanceBatch::setOwnerComponent`). `initialize` 전에 불러도 됩니다 — 만들 때 넘깁니다.
          * @details 값은 주인이 든다(언리얼 `UPaperTileMapComponent` 도 `UPrimitiveComponent` 라 같은 칸을 갖는다). 값이 바뀌면 항목 모두가 더티가 된다.
@@ -90,13 +84,12 @@ namespace sw
          */
         void setSorting( const hashed_string& layerName, int32 orderInLayer );
 
-        /** @brief 감싼 배치입니다. 테스트와 빌더가 항목을 읽습니다. 없으면 nullptr 입니다. */
-        const MeshInstanceBatch* getBatch() const { return _batch.get(); }
-
         /** @brief 중심 @p center 에 폭 @p width · 높이 @p height 인 사각형의 월드 행렬입니다(회전 없음, XY 평면). */
         static float4x4 makeQuadWorld( const float3& center, float32 width, float32 height );
 
     private:
+        friend struct SpriteInstanceBatchTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         MaterialCache::Handle         _materialHandle; ///< 배치가 그리는 머티리얼. 배치보다 먼저 선언해 배치가 먼저 사라진다
         unique_ptr<MeshInstanceBatch> _batch;
         const Component*              _pOwnerComponent; ///< 든 컴포넌트(빌림). 배치를 다시 만들어도 넘깁니다

@@ -112,8 +112,6 @@ namespace sw
          * @details 이미 걸려 있으면 빈 토큰이다 — 먼저 선 백엔드가 주인이다(기본 백엔드가 둘 만들어져도 첫 것이 받는다). 예전 setter 는 앞 백엔드를 말없이 덮었다.
          */
         [[nodiscard]] static GlobalBackendSubscription registerGlobalBackend( ILogBackend* pBackend );
-        /** @brief 걸린 전역 백엔드를 범위 동안 떼어 둡니다(테스트가 자기 백엔드를 걸거나 백엔드 없는 길을 볼 때). 범위가 끝날 때 칸이 비어 있어야 한다. */
-        [[nodiscard]] static GlobalBackendSuspension suspendGlobalBackend();
         /**
          * @brief 전역 백엔드로 한 줄을 남깁니다. 백엔드가 없으면 줄을 버리지 않고 stderr 에 쓰고 비웁니다(기동이 이르거나 로거가 없는 도구에서도 줄이 남는다).
          */
@@ -140,15 +138,6 @@ namespace sw
         /** @brief 현재 전역 백엔드를 반환합니다. 없으면 nullptr 입니다. */
         static ILogBackend* getGlobalBackend();
 
-        /**
-         * @brief 런타임 상세도를 정합니다. 이 수준보다 덜 심각한 줄은 버려집니다.
-         * @details 컴파일 타임 상한(SW_LOG_COMPILED_VERBOSITY)이 "무엇을 남길 수 있나"를 정하고, 이 값이 "지금 무엇을 남길까"
-         *          를 정합니다. 언리얼의 카테고리 기본 상세도와 같은 역할입니다. 명령줄 인자나 전역 변수로는 바꿀 수
-         *          없고 코드에서 호출합니다.
-         */
-        static void setRuntimeVerbosity( LogLevel level );
-        /** @brief setRuntimeVerbosity 로 정한 값입니다(기본값 Info). */
-        static LogLevel getRuntimeVerbosity();
         /** @brief 이 수준이 지금 기록되는지 확인합니다. 포맷 비용을 치르기 전에 물어봅니다. */
         static bool shouldLog( LogLevel level ) { return static_cast<int32>( level ) <= static_cast<int32>( getRuntimeVerbosity() ); }
 
@@ -174,11 +163,24 @@ namespace sw
         static int32 consumeDiscarded( const TArgs&... args );
 
     private:
+        friend struct LoggerTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief `SW_LOG_ASSERT`(Debug)가 멈추기 전에 식 · 메시지 · 위치를 stderr 에 동기로 쓰고 비웁니다(`reportAssertFailure` 가 부른다).
          * @details 로거는 비동기라 멈추면 큐의 메시지를 잃을 수 있습니다(`SW_ASSERT` 의 `printAssertFailure` 와 같은 이유).
          */
         static void printAssertFailureToStderr( const utf8* pExpression, const utf8* pMessage, source_location location, const utf8* pFunction ) noexcept;
+        /** @brief 걸린 전역 백엔드를 범위 동안 떼어 둡니다(테스트가 자기 백엔드를 걸거나 백엔드 없는 길을 볼 때). 범위가 끝날 때 칸이 비어 있어야 한다. */
+        [[nodiscard]] static GlobalBackendSuspension suspendGlobalBackend();
+        /**
+         * @brief 런타임 상세도를 정합니다. 이 수준보다 덜 심각한 줄은 버려집니다.
+         * @details 컴파일 타임 상한(SW_LOG_COMPILED_VERBOSITY)이 "무엇을 남길 수 있나"를 정하고, 이 값이 "지금 무엇을 남길까"
+         *          를 정합니다. 언리얼의 카테고리 기본 상세도와 같은 역할입니다. 명령줄 인자나 전역 변수로는 바꿀 수
+         *          없고 코드에서 호출합니다.
+         */
+        static void setRuntimeVerbosity( LogLevel level );
+        /** @brief setRuntimeVerbosity 로 정한 값입니다(기본값 Info). */
+        static LogLevel getRuntimeVerbosity();
     };
 
     // ------------------------------------------------------------------------------

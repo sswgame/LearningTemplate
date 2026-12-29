@@ -1,15 +1,25 @@
 // MaterialCacheTest: 머티리얼 캐시의 키가 한 곳(`AssetIndex::toCacheKey`)을 지나는지(nogpu, `acquire` 는 초기화하지 않는다).
 #include "pch.h"
 
-#include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
+#include "Unit/Engine/Rendering/Graphics/Material/MaterialTestAccess.h"
 #include "Unit/Engine/Rendering/Graphics/Texture/FakeBindlessFactory.h"
+
+namespace sw
+{
+    /** @struct MaterialCacheHandleTestAccess @brief `MaterialCache::Handle` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MaterialCacheHandleTestAccess
+    {
+        static const string& getPath( const MaterialCache::Handle& self ) { return self._path; }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestMaterialCache )
 
@@ -62,7 +72,7 @@ SW_TEST_CASE( MaterialCacheTest, DrawLeaseSkipsMissingFileAndReleasesOnDestroy )
 
         const MaterialCache::Handle handle = cache.acquireForDraw( missingPath );
         SW_EXPECT_FALSE( cache.isCached( missingPath ) );
-        SW_EXPECT_TRUE( handle.getPath() != missingPath ); // 빠진 머티리얼 체커이거나(기본 에셋이 있으면) 빈 값이다
+        SW_EXPECT_TRUE( MaterialCacheHandleTestAccess::getPath( handle ) != missingPath ); // 빠진 머티리얼 체커이거나(기본 에셋이 있으면) 빈 값이다
     }
     (void)cache.collectUnused( 0 ); // 누락 체커가 올라와 있으면 놓인 채 남는다
     SW_EXPECT_EQUAL( countBefore, cache.getCachedCount() );
@@ -128,7 +138,7 @@ SW_TEST_CASE( MaterialCacheTest, DeviceChangeRestoresMaterialWithoutItsFile )
     test::FakeBindlessFactory  newDevice;
     const shared_ptr<Material> material = Material::create();
     SW_REQUIRE_TRUE( material->initialize( &device, AssetID{ "engine/test/device_change/deleted.material" }, string{ kText } ) );
-    SW_REQUIRE_TRUE( material->setParameter( hashed_string( "_roughness" ), "0.25" ) );
+    SW_REQUIRE_TRUE( MaterialTestAccess::setParameter( *material, hashed_string( "_roughness" ), "0.25" ) );
 
     material->releaseRHI( &device ); // 장치가 내려간다
     SW_EXPECT_TRUE( material->getInitState() == AsyncLoadState::Idle );
@@ -136,7 +146,7 @@ SW_TEST_CASE( MaterialCacheTest, DeviceChangeRestoresMaterialWithoutItsFile )
     SW_EXPECT_TRUE( material->getInitState() == AsyncLoadState::Ready );
     SW_EXPECT_TRUE( material->findRHIDevice() == &newDevice );
     float32 roughness{ 0.0f };
-    SW_REQUIRE_TRUE( material->tryGetScalarParameter( hashed_string( "_roughness" ), roughness ) );
+    SW_REQUIRE_TRUE( MaterialTestAccess::tryGetScalarParameter( *material, hashed_string( "_roughness" ), roughness ) );
     SW_EXPECT_NEAR( 0.25f, roughness, 1.0e-6f );
     material->releaseRHI( &newDevice );
 }

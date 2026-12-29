@@ -47,8 +47,6 @@ namespace sw
         /** @brief 파도 칸 수입니다. 정본은 binding_slots.hlsli 의 SW_GERSTNER_WAVE_COUNT(셰이더 머티리얼 칸 `_wave0..3` 과 gerstner.hlsli 가 같은 값을 본다). */
         static constexpr uint32 kMaxWaveCount = SW_GERSTNER_WAVE_COUNT;
 
-        /** @brief 수평 원점 (x, z) 의 점이 시간 @p time 에 옮겨 가는 변위(x, y, z)입니다. */
-        static float3 computeDisplacement( const float2& origin, float32 time, float32 gravity, const float4 ( &arrWave )[kMaxWaveCount] );
         /** @brief 수평 원점 (x, z) 의 옮겨 간 점에서의 수면 노멀입니다. */
         static float3 computeNormal( const float2& origin, float32 time, float32 gravity, const float4 ( &arrWave )[kMaxWaveCount] );
         /**
@@ -57,7 +55,11 @@ namespace sw
          */
         static float32 computeSurfaceHeight( const float2& position, float32 time, float32 gravity, const float4 ( &arrWave )[kMaxWaveCount], uint32 iterationCount = 4,
                                              float2* pOutOrigin = nullptr );
-        /** @brief 파도 수(진폭 > 0 인 슬롯)를 반환합니다. 가파름 Q 를 나누는 수입니다. */
-        static uint32 countActiveWaves( const float4 ( &arrWave )[kMaxWaveCount] );
+
+    private:
+        friend struct WaterWaveMathTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 수평 원점 (x, z) 의 점이 시간 @p time 에 옮겨 가는 변위(x, y, z)입니다. */
+        static float3 computeDisplacement( const float2& origin, float32 time, float32 gravity, const float4 ( &arrWave )[kMaxWaveCount] );
     };
 } // namespace sw

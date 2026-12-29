@@ -141,13 +141,6 @@ namespace sw
          */
         static void appendMaterialChangeSlots( const PrimitiveRegistry& primitives, Material* pSceneDefault, const vector<const void*>* pListChangedOwner, vector<uint32>& inoutListSlot );
         /**
-         * @brief 지난 장면 @p painted 를 칠한 격자를 @p scene 으로 바꾸려면 다시 칠할 정적 층의 칸 구간들을 @p outListRange 에 적습니다(바뀐 원천이 덮던 · 덮는 구간).
-         * @details 격자 모양이나 발광 목록(순위)이 다르거나 구간들의 칸 합이 격자보다 많으면 격자 전체 하나다. 바뀐 것이 없으면 빈 목록이다.
-         */
-        static void collectDirtyRanges( const SceneVoxelizeInput& painted, const SceneVoxelizeInput& scene, vector<SceneVoxelGrid::CellRange>& outListRange );
-        /** @brief 움직이는 층의 바뀐 원천이 덮던 · 덮는 구간들을 @p inoutListRange 뒤에 덧붙입니다. 구간의 칸 합이 격자보다 많으면 격자 전체 하나로 바꿉니다. */
-        static void appendMovingRanges( const SceneVoxelizeInput& painted, const SceneVoxelizeInput& scene, vector<SceneVoxelGrid::CellRange>& inoutListRange );
-        /**
          * @brief 월드 상자 @p box 인 메시의 삼각형 하나를 구간 @p range 안에서 몇 토막(스레드)으로 나눠 칠할지입니다.
          * @details 삼각형이 덮는 칸 수는 CPU 가 모른다(정점을 읽지 않는다). 상자에서 잡은 줄 수를 √삼각형 수로 나눈다 — 면을 고르게 나눈 메시에서 삼각형 하나가 덮는 줄 수다. 바닥판처럼
          *          삼각형 둘이 격자를 가로지르면 줄마다 나눠 스레드 하나가 칸 기둥 128² 개를 혼자 도는 일이 없고, 촘촘한 메시는 1 이라 스레드가 늘지 않는다.
@@ -159,5 +152,14 @@ namespace sw
          * @param outPlan 앞 내용을 지우고 채운다(저장소는 다시 쓴다). 장면이 그대로인 프레임(@p listTarget 이 빔)은 비운 채로 둔다 — `isEmpty` 가 참이다.
          */
         static void planVoxelize( const vector<SceneVoxelizeTarget>& listTarget, SceneVoxelizePlan& outPlan );
+
+    private:
+        friend struct SceneVoxelizerTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
+         * @brief 지난 장면 @p painted 를 칠한 격자를 @p scene 으로 바꾸려면 다시 칠할 정적 층의 칸 구간들을 @p outListRange 에 적습니다(바뀐 원천이 덮던 · 덮는 구간).
+         * @details 격자 모양이나 발광 목록(순위)이 다르거나 구간들의 칸 합이 격자보다 많으면 격자 전체 하나다. 바뀐 것이 없으면 빈 목록이다.
+         */
+        static void collectDirtyRanges( const SceneVoxelizeInput& painted, const SceneVoxelizeInput& scene, vector<SceneVoxelGrid::CellRange>& outListRange );
     };
 } // namespace sw

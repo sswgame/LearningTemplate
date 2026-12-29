@@ -70,7 +70,7 @@ namespace sw::editor
                     return DevCommandFailure::make( "no multiplayer session is running" );
                 int32 firstIndex = 0;
                 int32 lastIndex  = 0;
-                if ( EditorNetEmulationParams::tryParseTarget( listArgument[0], pSession->getProcessCount(), firstIndex, lastIndex ) == false )
+                if ( MultiplayerConditionsViewModelInternal::tryParseTarget( listArgument[0], pSession->getProcessCount(), firstIndex, lastIndex ) == false )
                     return DevCommandFailure::makeFormat( "no process '%#' (server, client<N>, clients, all)", listArgument[0] );
                 const string command   = StringUtil::join( span<const string>( listArgument.data() + 1, listArgument.size() - 1 ), " " ); // 첫 낱말은 대상이다
                 int32        sentCount = 0;
@@ -168,6 +168,96 @@ namespace sw::editor
                     return DevCommandReply::okFormat( "%# (resent reached %#)", stats, wantedCount );
                 return DevCommandFailure::makeFormat( "%# (resent stayed below %# for %# s)", stats, wantedCount, seconds );
             }
+
+            /** @brief 조건에서 패널 값을 만듭니다(지연 · 흔들림 · 손실 · 대역폭 — 중복 · 순서 바꿈은 패널에 없다). */
+            static EditorNetEmulationParams makeLinkParams( const NetEmulationConditions& conditions )
+            {
+                EditorNetEmulationParams emulationParams;
+                emulationParams._latencyMilliseconds         = static_cast<float32>( conditions._latency.toSeconds() * constant::time::kMillisecondsPerSecond );
+                emulationParams._jitterMilliseconds          = static_cast<float32>( conditions._jitter.toSeconds() * constant::time::kMillisecondsPerSecond );
+                emulationParams._lossPercent                 = conditions._lossRate * constant::ratio::kPercent<float32>;
+                emulationParams._bandwidthKilobytesPerSecond = conditions._bandwidthBytesPerSecond / static_cast<int32>( constant::memory::kBytesPerKilobyte );
+                return emulationParams;
+            }
+
+            /** @brief 패널 값을 조건으로 바꿉니다. 패널에 없는 칸은 기본값입니다. */
+            static NetEmulationConditions makeConditions( const EditorNetEmulationParams& emulationParams )
+            {
+                NetEmulationConditions conditions;
+                conditions._latency                 = Duration::fromMilliseconds( MathUtil::max( 0.0f, emulationParams._latencyMilliseconds ) );
+                conditions._jitter                  = Duration::fromMilliseconds( MathUtil::max( 0.0f, emulationParams._jitterMilliseconds ) );
+                conditions._lossRate                = MathUtil::clamp( emulationParams._lossPercent, 0.0f, constant::ratio::kPercent<float32> ) / constant::ratio::kPercent<float32>;
+                conditions._bandwidthBytesPerSecond = MathUtil::max( 0, emulationParams._bandwidthKilobytesPerSecond ) * static_cast<int32>( constant::memory::kBytesPerKilobyte );
+                return conditions;
+            }
+
+            /** @brief `net.emulation <up|down|both> latency=… …` — 그 방향을 이 값으로 둡니다(앞 상태와 상관없이). */
+            static string makeLinkCommand( NetEmulationDirection direction, const EditorNetEmulationParams& emulationParams )
+            {
+                StringBuilder<constant::buffer::kMax256> commandBuilder;
+                commandBuilder.appendFormat( "net.emulation %# %#", EnumNameCache::getEnumText( direction ), makeConditions( emulationParams ).makeOverrideText() );
+                return commandBuilder.toString();
+            }
+
+            /** @brief `net.emulation both <프리셋>` — 두 방향을 프리셋으로 둡니다(양쪽이 같은 값이면 왕복이 그 회선이다). */
+            static string makePresetCommand( string_view presetName )
+            {
+                StringBuilder<constant::buffer::kMax256> commandBuilder;
+                commandBuilder.appendFormat( "net.emulation %# %#", EnumNameCache::getEnumText( NetEmulationDirection::Both ), presetName );
+                return commandBuilder.toString();
+            }
+
+            /** @brief `net.emulation spike <초>` — 그동안 보내고 받는 것을 모두 버립니다. */
+            static string makeSpikeCommand( Duration spike )
+            {
+                utf8 arrBuffer[constant::buffer::kMax32];
+                (void)StringUtil::formatNumber( arrBuffer, constant::buffer::kMax32, spike > Duration::zero() ? spike.toSecondsFloat32() : 0.0f );
+                StringBuilder<constant::buffer::kMax256> commandBuilder;
+                commandBuilder.appendFormat( "net.emulation spike %#", arrBuffer );
+                return commandBuilder.toString();
+            }
+
+            /**
+             * @brief 명령 대상 글(`server` · `client<N>` · `clients` · `all` · 프로세스 번호)을 프로세스 번호 구간으로 읽습니다.
+             * @details 0 번이 서버이고 클라이언트 N 은 N 번이다. 구간이 비거나 없는 번호면 false 입니다.
+             */
+            static bool tryParseTarget( string_view text, int32 processCount, int32& outFirstIndex, int32& outLastIndex )
+            {
+                using Internal            = MultiplayerConditionsViewModelInternal;
+                int32      firstIndex     = 0;
+                int32      lastIndex      = constant::invalid_index::kInt32;
+                int32      number         = 0;
+                const bool bClientName    = text.size() > Internal::kClientPrefix.size() && text.substr( 0, Internal::kClientPrefix.size() ) == Internal::kClientPrefix &&
+                                            StringUtil::parseInt( text.substr( Internal::kClientPrefix.size() ), number ) && number >= 1;
+                const bool bProcessNumber = bClientName == false && StringUtil::parseInt( text, number ) && number >= 0;
+                if ( text == "all" )
+                {
+                    lastIndex = processCount - 1;
+                }
+                else if ( text == "server" )
+                {
+                    lastIndex = 0;
+                }
+                else if ( text == "clients" )
+                {
+                    firstIndex = 1;
+                    lastIndex  = processCount - 1;
+                }
+                else if ( bClientName || bProcessNumber )
+                {
+                    firstIndex = number;
+                    lastIndex  = number;
+                }
+                else
+                {
+                    return false;
+                }
+                if ( firstIndex > lastIndex || lastIndex >= processCount )
+                    return false;
+                outFirstIndex = firstIndex;
+                outLastIndex  = lastIndex;
+                return true;
+            }
         };
     } // namespace
 
@@ -190,87 +280,6 @@ namespace sw::editor
     SW_DEV_COMMAND( NetPlayWaitResent, "netplay.waitResent", "netplay.waitResent <count> <seconds>",
                     "Ask the multiplayer session's processes for stats again and again until they resent at least that many reliable messages or the seconds run out",
                     &MultiplayerConditionsViewModelInternal::runWaitResent );
-
-    EditorNetEmulationParams EditorNetEmulationParams::makeLinkParams( const NetEmulationConditions& conditions )
-    {
-        EditorNetEmulationParams emulationParams;
-        emulationParams._latencyMilliseconds         = static_cast<float32>( conditions._latency.toSeconds() * constant::time::kMillisecondsPerSecond );
-        emulationParams._jitterMilliseconds          = static_cast<float32>( conditions._jitter.toSeconds() * constant::time::kMillisecondsPerSecond );
-        emulationParams._lossPercent                 = conditions._lossRate * constant::ratio::kPercent<float32>;
-        emulationParams._bandwidthKilobytesPerSecond = conditions._bandwidthBytesPerSecond / static_cast<int32>( constant::memory::kBytesPerKilobyte );
-        return emulationParams;
-    }
-
-    NetEmulationConditions EditorNetEmulationParams::makeConditions( const EditorNetEmulationParams& emulationParams )
-    {
-        NetEmulationConditions conditions;
-        conditions._latency                 = Duration::fromMilliseconds( MathUtil::max( 0.0f, emulationParams._latencyMilliseconds ) );
-        conditions._jitter                  = Duration::fromMilliseconds( MathUtil::max( 0.0f, emulationParams._jitterMilliseconds ) );
-        conditions._lossRate                = MathUtil::clamp( emulationParams._lossPercent, 0.0f, constant::ratio::kPercent<float32> ) / constant::ratio::kPercent<float32>;
-        conditions._bandwidthBytesPerSecond = MathUtil::max( 0, emulationParams._bandwidthKilobytesPerSecond ) * static_cast<int32>( constant::memory::kBytesPerKilobyte );
-        return conditions;
-    }
-
-    string EditorNetEmulationParams::makeLinkCommand( NetEmulationDirection direction, const EditorNetEmulationParams& emulationParams )
-    {
-        StringBuilder<constant::buffer::kMax256> commandBuilder;
-        commandBuilder.appendFormat( "net.emulation %# %#", EnumNameCache::getEnumText( direction ), makeConditions( emulationParams ).makeOverrideText() );
-        return commandBuilder.toString();
-    }
-
-    string EditorNetEmulationParams::makePresetCommand( string_view presetName )
-    {
-        StringBuilder<constant::buffer::kMax256> commandBuilder;
-        commandBuilder.appendFormat( "net.emulation %# %#", EnumNameCache::getEnumText( NetEmulationDirection::Both ), presetName );
-        return commandBuilder.toString();
-    }
-
-    string EditorNetEmulationParams::makeSpikeCommand( Duration spike )
-    {
-        utf8 arrBuffer[constant::buffer::kMax32];
-        (void)StringUtil::formatNumber( arrBuffer, constant::buffer::kMax32, spike > Duration::zero() ? spike.toSecondsFloat32() : 0.0f );
-        StringBuilder<constant::buffer::kMax256> commandBuilder;
-        commandBuilder.appendFormat( "net.emulation spike %#", arrBuffer );
-        return commandBuilder.toString();
-    }
-
-    bool EditorNetEmulationParams::tryParseTarget( string_view text, int32 processCount, int32& outFirstIndex, int32& outLastIndex )
-    {
-        using Internal            = MultiplayerConditionsViewModelInternal;
-        int32      firstIndex     = 0;
-        int32      lastIndex      = constant::invalid_index::kInt32;
-        int32      number         = 0;
-        const bool bClientName    = text.size() > Internal::kClientPrefix.size() && text.substr( 0, Internal::kClientPrefix.size() ) == Internal::kClientPrefix &&
-                                    StringUtil::parseInt( text.substr( Internal::kClientPrefix.size() ), number ) && number >= 1;
-        const bool bProcessNumber = bClientName == false && StringUtil::parseInt( text, number ) && number >= 0;
-        if ( text == "all" )
-        {
-            lastIndex = processCount - 1;
-        }
-        else if ( text == "server" )
-        {
-            lastIndex = 0;
-        }
-        else if ( text == "clients" )
-        {
-            firstIndex = 1;
-            lastIndex  = processCount - 1;
-        }
-        else if ( bClientName || bProcessNumber )
-        {
-            firstIndex = number;
-            lastIndex  = number;
-        }
-        else
-        {
-            return false;
-        }
-        if ( firstIndex > lastIndex || lastIndex >= processCount )
-            return false;
-        outFirstIndex = firstIndex;
-        outLastIndex  = lastIndex;
-        return true;
-    }
 
     MultiplayerConditionsViewModel::MultiplayerConditionsViewModel()
         : _listLink{}
@@ -336,7 +345,7 @@ namespace sw::editor
         const EditorNetEmulationParams params = direction == NetEmulationDirection::Down ? pLink->_down : pLink->_up;
         if ( bApplyToAll )
             setAllLinks( direction, params );
-        sendToTargets( targetIndex, bApplyToAll, EditorNetEmulationParams::makeLinkCommand( direction, params ) );
+        sendToTargets( targetIndex, bApplyToAll, MultiplayerConditionsViewModelInternal::makeLinkCommand( direction, params ) );
     }
 
     void MultiplayerConditionsViewModel::setAllLinks( NetEmulationDirection direction, const EditorNetEmulationParams& params )
@@ -364,10 +373,10 @@ namespace sw::editor
             ProcessLink* pLink = findLink( processIndex );
             if ( pLink == nullptr )
                 continue;
-            pLink->_up   = EditorNetEmulationParams::makeLinkParams( conditions );
-            pLink->_down = EditorNetEmulationParams::makeLinkParams( conditions );
+            pLink->_up   = MultiplayerConditionsViewModelInternal::makeLinkParams( conditions );
+            pLink->_down = MultiplayerConditionsViewModelInternal::makeLinkParams( conditions );
         }
-        sendToTargets( targetIndex, bApplyToAll, EditorNetEmulationParams::makePresetCommand( preset._name ) );
+        sendToTargets( targetIndex, bApplyToAll, MultiplayerConditionsViewModelInternal::makePresetCommand( preset._name ) );
     }
 
     void MultiplayerConditionsViewModel::disconnect( int32 targetIndex, bool bApplyToAll )
@@ -382,7 +391,7 @@ namespace sw::editor
 
     void MultiplayerConditionsViewModel::spike( Duration duration, int32 targetIndex, bool bApplyToAll )
     {
-        sendToTargets( targetIndex, bApplyToAll, EditorNetEmulationParams::makeSpikeCommand( duration ) );
+        sendToTargets( targetIndex, bApplyToAll, MultiplayerConditionsViewModelInternal::makeSpikeCommand( duration ) );
     }
 
     void MultiplayerConditionsViewModel::refreshStats( int32 targetIndex, bool bApplyToAll )

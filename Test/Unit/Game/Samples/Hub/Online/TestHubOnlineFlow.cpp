@@ -1,9 +1,20 @@
 // HubOnlineFlowTest — 잃은 허브에 다시 붙을지의 판정(nogpu).
 #include "pch.h"
 
+#include "Core/Base/expected.h"
+
 #include "Game/Samples/Hub/Online/HubOnlineFlow.h"
 
 #include "Framework/TestCaseRegistration.h"
+
+namespace sw
+{
+    /** @struct HubOnlineFlowTestAccess @brief `HubOnlineFlow` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct HubOnlineFlowTestAccess
+    {
+        static bool shouldReconnectHub( NetDisconnectReason reason, const optional<NetShutdownNotification>& notification ) { return HubOnlineFlow::shouldReconnectHub( reason, notification ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestHubOnlineFlow )
 
@@ -18,14 +29,14 @@ SW_TEST_CASE( HubOnlineFlowTest, ReconnectsTheHubOnlyWhenTheServerComesBack )
         notification._reason = reason;
         return optional<NetShutdownNotification>{ notification };
     };
-    SW_EXPECT_TRUE( HubOnlineFlow::shouldReconnectHub( NetDisconnectReason::Timeout, nullopt ) );
-    SW_EXPECT_TRUE( HubOnlineFlow::shouldReconnectHub( NetDisconnectReason::ReceiveOverflow, nullopt ) ); // 앱이 멈춘 동안 신뢰 메시지가 넘쳤다
-    SW_EXPECT_TRUE( HubOnlineFlow::shouldReconnectHub( NetDisconnectReason::ReliableOverflow, nullopt ) );
-    SW_EXPECT_TRUE( HubOnlineFlow::shouldReconnectHub( NetDisconnectReason::ReliableTimeout, nullopt ) );
-    SW_EXPECT_TRUE( HubOnlineFlow::shouldReconnectHub( NetDisconnectReason::Remote, makeNotification( NetShutdownReason::ServerRestart ) ) );
-    SW_EXPECT_FALSE( HubOnlineFlow::shouldReconnectHub( NetDisconnectReason::Remote, nullopt ) );
-    SW_EXPECT_FALSE( HubOnlineFlow::shouldReconnectHub( NetDisconnectReason::Timeout, makeNotification( NetShutdownReason::Maintenance ) ) );
-    SW_EXPECT_FALSE( HubOnlineFlow::shouldReconnectHub( NetDisconnectReason::Remote, makeNotification( NetShutdownReason::ServerStopped ) ) );
+    SW_EXPECT_TRUE( HubOnlineFlowTestAccess::shouldReconnectHub( NetDisconnectReason::Timeout, nullopt ) );
+    SW_EXPECT_TRUE( HubOnlineFlowTestAccess::shouldReconnectHub( NetDisconnectReason::ReceiveOverflow, nullopt ) ); // 앱이 멈춘 동안 신뢰 메시지가 넘쳤다
+    SW_EXPECT_TRUE( HubOnlineFlowTestAccess::shouldReconnectHub( NetDisconnectReason::ReliableOverflow, nullopt ) );
+    SW_EXPECT_TRUE( HubOnlineFlowTestAccess::shouldReconnectHub( NetDisconnectReason::ReliableTimeout, nullopt ) );
+    SW_EXPECT_TRUE( HubOnlineFlowTestAccess::shouldReconnectHub( NetDisconnectReason::Remote, makeNotification( NetShutdownReason::ServerRestart ) ) );
+    SW_EXPECT_FALSE( HubOnlineFlowTestAccess::shouldReconnectHub( NetDisconnectReason::Remote, nullopt ) );
+    SW_EXPECT_FALSE( HubOnlineFlowTestAccess::shouldReconnectHub( NetDisconnectReason::Timeout, makeNotification( NetShutdownReason::Maintenance ) ) );
+    SW_EXPECT_FALSE( HubOnlineFlowTestAccess::shouldReconnectHub( NetDisconnectReason::Remote, makeNotification( NetShutdownReason::ServerStopped ) ) );
 }
 
 SW_TEST_FILE_END()

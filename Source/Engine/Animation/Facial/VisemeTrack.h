@@ -101,16 +101,16 @@ namespace sw
         PROPERTY( Tooltip = "Viseme the amplitude drives when there is no track" )
         hashed_string _fallbackViseme;
 
-        /** @brief XML 을 읽고 검사합니다. 틀리면 오류를 남기고 false 이며, 내용은 부르기 전 그대로입니다. */
-        [[nodiscard]] bool loadFromDetachedText( string_view xml, string_view sourceLabel );
         /** @brief 프레임 속도 · RMS 순서 · 대역 순서 · 비즘 수 · 대체 비즘을 봅니다. 어긋나면 @p context 에 오류를 적습니다. */
         void validate( ValidationContext& context ) const;
-        /** @brief 비즘 번호입니다. 없으면 없음입니다. */
-        optional<uint32> findVisemeIndex( const hashed_string& name ) const;
 
     private:
+        friend struct LipSyncSettingsTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 에셋 경로의 표를 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<LipSyncSettings>::load` 로 한 벌을 쥔다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
+        /** @brief 비즘 번호입니다. 없으면 없음입니다. */
+        optional<uint32> findVisemeIndex( const hashed_string& name ) const;
     };
 
     /**
@@ -183,6 +183,8 @@ namespace sw
         static string makePathForAudio( string_view audioPath );
 
     private:
+        friend struct VisemeTrackTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 찾은 루트를 읽습니다. 글 입구(`loadFromDetachedText`)와 에셋 입구(`loadFromAsset`)가 `XMLReadUtil` 의 문서 읽기로 함께 쓴다. */
         [[nodiscard]] bool loadFromRoot( const XMLNode& root, ValidationContext& context );
 
@@ -195,6 +197,8 @@ namespace sw
         static float32 computeRms( const vector<float32>& listSample, uint32 sampleRate, float32 time, Duration windowSeconds );
         /** @brief RMS 를 입 벌림 [0, 1] 로 바꿉니다(무음 아래 0, full 위 1). */
         static float32 computeOpenness( float32 rms, const LipSyncSettings& settings );
+
+    private:
         /**
          * @brief 표본 한 창의 첫째 · 둘째 포먼트(Hz)를 측정합니다 — 선형 예측(LPC) 포락선의 처음 두 봉우리입니다. 봉우리가 둘 없으면 false 입니다.
          * @details 높은 표본율은 약 16 kHz 로 평균 솎아 내고(포먼트는 4 kHz 아래다), 프리엠퍼시스 · 해밍 창 · 자기상관 · Levinson-Durbin 을 거친다(Praat 의 Burg 대신 자기상관법).

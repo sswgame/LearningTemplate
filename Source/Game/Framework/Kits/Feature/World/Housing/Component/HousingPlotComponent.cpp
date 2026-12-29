@@ -392,12 +392,6 @@ namespace sw
         return true;
     }
 
-    float2 HousingPlotComponent::computeLocalPosition( const float3& worldPosition ) const
-    {
-        const float3 origin = getPlotOrigin();
-        return float2{ worldPosition._x - origin._x, worldPosition._z - origin._z };
-    }
-
     // ------------------------------------------------------------------------------
     // 편집
     // ------------------------------------------------------------------------------
@@ -417,13 +411,6 @@ namespace sw
             scheduleFlush();
         }
         return _ghostCheck;
-    }
-
-    void HousingPlotComponent::clearPreview()
-    {
-        _bGhostShown = SW_FALSE;
-        _bGhostDirty = SW_TRUE;
-        scheduleFlush();
     }
 
     HousingPlaceResult HousingPlotComponent::finishEdit( HousingPlaceResult result )

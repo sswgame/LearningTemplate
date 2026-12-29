@@ -218,7 +218,6 @@ namespace sw
         const vector<SeaFighter>&   getBoarders() const { return _listBoarder; }                                                     ///< 건너간 쪽(도착한 갑판의 로컬)
         bool                        isBoarding() const { return _bBoarding == SW_TRUE; }
         bool                        isRaided() const { return _bRaided == SW_TRUE; } ///< 적이 내 배로 넘어왔다
-        bool                        isClosingIn() const;                             ///< 적이 현측전을 그만두고 붙으러 온다
         bool                        isBiting() const { return _fishLine.isOpen(); }
         int32                       getFishCount() const { return _fishCount; }
         const vector<SeaIslandDef>& getIslands() const { return _listIsland; }
@@ -237,19 +236,13 @@ namespace sw
         bool                      isCharted( size_t site ) const { return site < _listCharted.size() && _listCharted[site] != 0; }
         int32                     getChartedCount() const;
         const vector<SeaSiteDef>& getSites() const { return _listSite; }
-        /** @brief 플레이어 배에서 반경의 @p radiusScale 곱 안인 가장 가까운 지점입니다. 없으면 -1 입니다. */
-        int32 findSiteAround( float32 radiusScale ) const;
 
-        /** @brief @p shooter 의 어느 현측(0 우현, 1 좌현)이 @p target 을 겨눕니다. 사거리 밖이거나 각이 안 맞으면 -1 입니다. */
-        static int32 findBearingSide( const SeaPose& shooter, const SeaPose& target, float32 range );
-        /** @brief 조타 AI — 멀면 다가가고 사거리 안이면 현측을 돌립니다. @p outRudder 는 -1..1(+ 오른쪽)입니다. */
-        static void computeHelm( const SeaPose& self, const SeaPose& target, float32 range, float32& outRudder, float32& outThrottle );
         /** @brief 월드(x · z) 자리를 배 로컬 갑판 좌표로 옮깁니다. */
         static float2 toDeck( const SeaPose& pose, const float2& world );
-        /** @brief 선원 @p crew 명에게 일을 나눕니다 — 구멍 막기, 물 푸기, 나머지는 포(승선 중이면 모두 싸운다). */
-        static SeaCrewTasks assignCrew( const SeaShip& ship, int32 crew, bool bBoarding );
 
     private:
+        friend struct SeaVoyageSimulationTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief 얹힌 AI 배의 키 · 추력을 여울에서 나오는 쪽으로 바꿉니다. 뱃머리가 섬을 보면 후진하고, 깊은 쪽을 보면 전진합니다.
          * @param previousThrottle 지난 걸음의 추력. 음수면 후진하던 중이라, 흘수를 막 넘은 자리에서 다시 섬으로 전진하지 않게 여유 수심까지 이어 뺀다.
@@ -264,6 +257,13 @@ namespace sw
         void buyNextUpgrade();
         /** @brief 목록 순서로 산 `_upgradeCount` 개의 강화 값(화력 · 누수 · 선원)을 내 배에 다시 계산합니다. */
         void applyUpgrades();
+        bool isClosingIn() const; ///< 적이 현측전을 그만두고 붙으러 온다
+        /** @brief 플레이어 배에서 반경의 @p radiusScale 곱 안인 가장 가까운 지점입니다. 없으면 -1 입니다. */
+        int32 findSiteAround( float32 radiusScale ) const;
+        /** @brief 조타 AI — 멀면 다가가고 사거리 안이면 현측을 돌립니다. @p outRudder 는 -1..1(+ 오른쪽)입니다. */
+        static void computeHelm( const SeaPose& self, const SeaPose& target, float32 range, float32& outRudder, float32& outThrottle );
+        /** @brief 선원 @p crew 명에게 일을 나눕니다 — 구멍 막기, 물 푸기, 나머지는 포(승선 중이면 모두 싸운다). */
+        static SeaCrewTasks assignCrew( const SeaShip& ship, int32 crew, bool bBoarding );
 
     private:
         PROPERTY( RuntimeState )

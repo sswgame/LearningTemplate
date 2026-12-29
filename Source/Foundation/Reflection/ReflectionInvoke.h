@@ -113,21 +113,12 @@ namespace sw
         /** @brief 타입 사슬에서 이름으로 함수를 찾아 부릅니다. 없으면 `NotBound` 입니다. */
         [[nodiscard]] static ReflectCallResult callByName( const TypeInfo& type, void* pInstance, const hashed_string& functionName, const vector<ReflectedValue>& listArgument,
                                                            ReflectedValue* pOutResult = nullptr );
-        /** @brief 인자를 그 함수의 C++ 타입대로 바꿔 묶습니다(`call` 의 앞 절반). 호출기를 직접 부를 때 씁니다. */
-        [[nodiscard]] static ReflectCallResult makeArguments( const FunctionInfo& function, const vector<ReflectedValue>& listArgument, TaskArgs& outArgs );
 
-        /** @brief 이벤트에 받는 쪽을 붙이고 그 구독을 돌려줍니다(구독이 사라지면 뗀다. 이벤트를 가진 객체가 먼저 사라지면 무효). 표가 없으면 빈 구독입니다. */
-        [[nodiscard]] static Subscription registerEventHandler( const EventInfo& event, void* pInstance, const ReflectEventHandler& handler );
         /** @brief 이벤트를 부릅니다 — 인자는 이벤트 타입대로 바꿉니다. */
         [[nodiscard]] static ReflectCallResult broadcastEvent( const EventInfo& event, void* pInstance, const vector<ReflectedValue>& listArgument );
         /** @brief 붙은 받는 쪽이 하나라도 있으면 true 입니다. */
         static bool isEventBound( const EventInfo& event, const void* pInstance );
 
-        /**
-         * @brief 이벤트 인자를 함수 인자로 넘길 수 있는지 봅니다 — 함수의 인자마다 같은 자리의 이벤트 인자가 있고 바꿀 수 있거나, 기본 인자가 있다.
-         * @details 함수가 이벤트 인자 뒤쪽을 덜 받는 것은 됩니다(앞쪽부터 넘긴다). 타입 판정은 이름이 같거나, 둘 다 숫자 · bool 이거나, 받는 쪽이 글입니다.
-         */
-        static bool canBindEventToFunction( const EventInfo& event, const FunctionInfo& function );
         /**
          * @brief 이벤트가 불리면 @p pTarget 의 함수를 부르게 묶습니다(기믹 배선 · 비주얼 스크립팅). 함수는 부를 때마다 이름으로 찾습니다 —
          *        모듈을 다시 올려도 묶음이 옛 코드를 가리키지 않습니다.
@@ -136,5 +127,16 @@ namespace sw
          */
         [[nodiscard]] static Subscription registerEventFunction( const EventInfo& event, void* pSource, const TypeInfo& targetType, const hashed_string& functionName,
                                                                  void* pTarget );
+
+    private:
+        friend struct ReflectionInvokeTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 이벤트에 받는 쪽을 붙이고 그 구독을 돌려줍니다(구독이 사라지면 뗀다. 이벤트를 가진 객체가 먼저 사라지면 무효). 표가 없으면 빈 구독입니다. */
+        [[nodiscard]] static Subscription registerEventHandler( const EventInfo& event, void* pInstance, const ReflectEventHandler& handler );
+        /**
+         * @brief 이벤트 인자를 함수 인자로 넘길 수 있는지 봅니다 — 함수의 인자마다 같은 자리의 이벤트 인자가 있고 바꿀 수 있거나, 기본 인자가 있다.
+         * @details 함수가 이벤트 인자 뒤쪽을 덜 받는 것은 됩니다(앞쪽부터 넘긴다). 타입 판정은 이름이 같거나, 둘 다 숫자 · bool 이거나, 받는 쪽이 글입니다.
+         */
+        static bool canBindEventToFunction( const EventInfo& event, const FunctionInfo& function );
     };
 } // namespace sw

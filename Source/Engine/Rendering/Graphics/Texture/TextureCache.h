@@ -70,13 +70,6 @@ namespace sw
             _screenSize = _screenSize > other._screenSize ? _screenSize : other._screenSize;
             _priority   = other._priority > _priority ? other._priority : _priority;
         }
-        /**
-         * @brief 다음 프레임(바퀴)의 요구를 받도록 표를 되돌립니다. 지난번에 알림이 있던 열쇠는 남겨(글을 다시 만들지 않는다) 요구만 지우고, 없던 열쇠는 지웁니다.
-         * @details 남은 빈 요구(화면 크기 0)는 `merge` 의 항등원이고, 읽는 쪽은 "알림 없음" 으로 본다.
-         */
-        static void resetTable( unordered_map<string, TextureStreamingDemand>& mapDemand );
-        /** @brief 열쇠 @p cacheKey 의 요구에 @p demand 를 합칩니다. 처음 보는 열쇠만 글을 만듭니다. */
-        static void mergeInto( unordered_map<string, TextureStreamingDemand>& mapDemand, string_view cacheKey, const TextureStreamingDemand& demand );
 
         static constexpr uint32 kRoundFrames           = 4;    ///< 요구 한 바퀴(모든 프리미티브의 화면 크기 재기)를 나누는 프레임 수
         static constexpr uint32 kMaxPrimitivesPerFrame = 2048; ///< 한 프레임에 재는 프리미티브 수의 상한. 넘는 씬은 바퀴가 `kRoundFrames` 보다 길다
@@ -207,10 +200,6 @@ namespace sw
         TextureHandle request( string_view relativePath, TaskExecutionThread placement, TextureStreamingGroup group );
         /** @brief 올릴 디바이스를 붙이거나(엔진이 RHI 를 세울 때) 뗍니다(nullptr, 내릴 때). 붙은 디바이스가 없으면 `request` 는 실패 핸들을 돌려준다. */
         void linkDevice( IRHIDevice* pDevice );
-        /** @brief 붙은 디바이스입니다(`linkDevice`). 없으면 nullptr 입니다. */
-        IRHIDevice* getBoundDevice() const;
-        /** @brief 캐시가 쥔 자리 텍스처 참조를 놓고 자리를 비웁니다(붙은 디바이스에서). 다음 `ensurePlaceholderTextures` 가 다시 올린다. 그 디바이스를 떼기 전에 부른다. */
-        void releasePlaceholderTextures();
         /**
          * @brief 자리 텍스처(로드 중 텍스처 · 누락 체커)를 올려 둡니다. 엔진 서비스가 없으면 아무것도 하지 않는다.
          * @details 동기 `acquire` 로 올리므로 디스크를 읽는다. 엔진은 장치를 묶은 게임 스레드에서 한 번 부른다(`SceneRHISubsystem`). 첫 비동기 요청이 렌더 스레드 패킷(VFX 텍스처)에서
@@ -290,8 +279,6 @@ namespace sw
         [[nodiscard]] uint64 getGeneration() const;
         /** @brief 렌더 텍스처 경로(`rendertarget/...`)이면 true 입니다. */
         static bool isRenderTargetPath( string_view relativePath );
-        /** @brief CPU 텍스처 경로(`cpu/...`)이면 true 입니다. */
-        static bool isCPUTexturePath( string_view relativePath );
         /**
          * @brief CPU 픽셀(RGBA8 밉 하나, 행 사이에 빈틈 없음)을 원본으로 하는 텍스처를 @p relativePath(`cpu/...`)에 만듭니다(게임 스레드). GPU 자원은 첫 `acquire` 가 업로드합니다.
          * @details 언리얼 랜드스케이프 가중치 맵이나 유니티 `TerrainData` 알파맵처럼 한 소유자만 쓰는 텍스처입니다(지형마다의 스플랫). 원본은 캐시가 보관하고
@@ -389,6 +376,8 @@ namespace sw
         void clear() override;
 
     private:
+        friend struct TextureCacheTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 렌더 타깃 크기 수신 능력입니다. 선언 몸통이 여기 있고 캐시의 선언 표(`_mapRenderTargetDeclaration`)를 고칩니다(수명은 캐시와 같다). */
         class RenderTargetDeclarationSink final : public IRenderTargetDeclarationSink
         {
@@ -424,6 +413,10 @@ namespace sw
         void collectStreamingDecisions( const unordered_map<string, TextureStreamingDemand>& mapFrameDemand, const TextureStreamingBudget& budget, unordered_map<string, uint8>& outMapDemotionKey );
         /** @brief `completePendingLoads` · `flushPendingLoads` 의 본체입니다 — 제출한 로드의 끝남 확인(@p asyncWait 가 `Block` 이면 끝날 때까지) 뒤 @p maxCount 개까지 새로 제출합니다. */
         uint32 processPendingLoads( IRHIDevice* pDevice, uint32 maxCount, AsyncWait asyncWait );
+        /** @brief 붙은 디바이스입니다(`linkDevice`). 없으면 nullptr 입니다. */
+        IRHIDevice* getBoundDevice() const;
+        /** @brief 캐시가 쥔 자리 텍스처 참조를 놓고 자리를 비웁니다(붙은 디바이스에서). 다음 `ensurePlaceholderTextures` 가 다시 올린다. 그 디바이스를 떼기 전에 부른다. */
+        void releasePlaceholderTextures();
 
     private:
         shared_ptr<Impl> _impl; ///< 로드 작업이 약한 참조로 가리킨다 — 캐시가 먼저 사라지면 로드 작업은 놓을 것이 없다

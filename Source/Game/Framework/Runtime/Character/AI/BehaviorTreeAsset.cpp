@@ -249,14 +249,6 @@ namespace sw
         return value.has_value();
     }
 
-    bool BehaviorTreeNames::parse( string_view text, BehaviorAbortMode& outValue )
-    {
-        const optional<BehaviorAbortMode> value = EnumNameCache::tryParseEnum<BehaviorAbortMode>( text );
-        if ( value.has_value() )
-            outValue = *value;
-        return value.has_value();
-    }
-
     string BehaviorTreeNames::joinNodeTypeNames()
     {
         string          text;
@@ -315,17 +307,6 @@ namespace sw
             XMLFields::writeProperties( node, data._actionParams.getInstance(), defaultParams.getInstance(), *data._actionParams.getType() );
         }
         XMLFields::writeProperties( node, BehaviorRawActionParams{ data._listRawParam } );
-    }
-
-    void BehaviorTreeXML::selectTask( BehaviorTreeNodeData& inoutData, string_view task )
-    {
-        BehaviorActionParams* const pParams = inoutData._params.find<BehaviorActionParams>();
-        if ( pParams == nullptr )
-            return;
-        pParams->_task = string( task );
-        inoutData._listRawParam.clear();
-        const ActionEntry* const pEntry = ActionRegistry::find( task );
-        inoutData._actionParams         = pEntry != nullptr ? InstancedStruct( *pEntry->_pParamsOps ) : InstancedStruct{};
     }
 
     BehaviorTreeAsset::BehaviorTreeAsset()

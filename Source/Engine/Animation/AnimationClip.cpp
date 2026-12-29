@@ -2,7 +2,6 @@
 
 #include "Engine/Animation/AnimationClip.h"
 
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/Duration.h"
 #include "Core/Base/ReadResult.h"
@@ -124,11 +123,6 @@ namespace sw
         , _codecID{ AnimationCodecID::Raw }
         , _loopMode{ LoopMode::Loop }
     {
-    }
-
-    const AnimationClipCurve* AnimationClip::findCurve( const hashed_string& name ) const
-    {
-        return VectorUtil::findBy<&AnimationClipCurve::_name>( _listCurve, name );
     }
 
     bool AnimationClip::compressFrom( const AnimationRawClip& rawClip, const IAnimationCodec& codec, const AnimationCodecSettings& settings, AnimationCodecStats* pOutStats )

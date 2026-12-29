@@ -23,6 +23,15 @@
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 
+namespace sw
+{
+    /** @struct GhostHuntGameModeComponentTestAccess @brief `GhostHuntGameModeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GhostHuntGameModeComponentTestAccess
+    {
+        static int32 getRemainingGhosts( const GhostHuntGameModeComponent& self ) { return self.getRemainingGhosts(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestGhostHuntGameMode )
 
 using namespace sw;
@@ -120,7 +129,7 @@ SW_TEST_CASE( GhostHuntGameModeTest, HunterLightsEveryRoom )
     manager.beginPlay();
     SW_REQUIRE_TRUE( pDirector->isStarted() );
     SW_EXPECT_EQUAL( 2, pDirector->countRooms() );
-    SW_EXPECT_EQUAL( 1, pDirector->getRemainingGhosts() );
+    SW_EXPECT_EQUAL( 1, GhostHuntGameModeComponentTestAccess::getRemainingGhosts( *pDirector ) );
 
     GhostHuntCommand north;
     north._move = float2{ 0.0f, 1.0f };
@@ -135,7 +144,7 @@ SW_TEST_CASE( GhostHuntGameModeTest, HunterLightsEveryRoom )
     GhostHuntGameModeFixture::hold( manager, *pDirector, north, 1.5f );
     SW_EXPECT_TRUE( pDirector->getPlayerZ() > 8.0f );
     SW_EXPECT_EQUAL( 0, pDirector->getKeyCount() );
-    SW_EXPECT_EQUAL( 1, pDirector->getRemainingGhosts() );
+    SW_EXPECT_EQUAL( 1, GhostHuntGameModeComponentTestAccess::getRemainingGhosts( *pDirector ) );
 
     Archive written;
     pDirector->writeState( written );

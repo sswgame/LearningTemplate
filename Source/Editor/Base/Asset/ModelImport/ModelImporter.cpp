@@ -1099,6 +1099,125 @@ namespace sw::editor
                 }
                 return true;
             }
+
+            /**
+             * @brief 규칙의 몸 메시(`body_surface`)에서 스킨 · 체형 모프를 장비 메시 @p inoutMesh 로 옮깁니다(`BodySurfaceTransfer::transfer`).
+             * @param key 모델 임포트의 굽기 단계 목록이 만든 키입니다(판 `BodySurfaceTransfer::kBakeVersion` 을 원본 해시에 섞는 목록).
+             * @return 몸 메시를 읽지 못했거나 몸 표면에서 `body_surface_distance` 보다 먼 정점이 있으면 오류를 남기고 false 입니다(메시는 그대로).
+             */
+            static bool transferBodySurface( const BakeStepKey<BodySurfaceTransfer>& key, string_view sourcePath, const ModelImportRule& rule, MeshAssetData& inoutMesh )
+            {
+                // 디스크에서 바로 읽는다 — 공유 캐시(`MeshCache`)는 열린 에디터가 쥔 옛 몸일 수 있어, 새 몸의 내용으로 적은 원본 해시와 다른 몸의 가중치가 결과에 남았다.
+                MeshAssetData    bodyData{};
+                shared_ptr<Mesh> body      = Mesh::create( MeshCPUAccess::Keep );
+                const bool       bBodyRead = MeshAssetFormat::loadFromAsset( AssetID{ rule._bodySurface }, bodyData ) && body->setGeometryWithTangents( std::move( bodyData._listVertex ), std::move( bodyData._listIndex ) );
+                if ( bBodyRead == false )
+                {
+                    SW_LOG_ERROR_ID( "ModelImporter.ImportRuleBodyMesh", "Import rule '%#': body mesh '%#' for the surface transfer of %# cannot be read", rule._name.c_str(), rule._bodySurface.c_str(), sourcePath );
+                    return false;
+                }
+                // 몸이 스킨이 아니면 옮길 가중치가 없다 — 진행하면 옷의 스킨 정점에 빈 바인드가 붙는다(D4-09). 몸 규칙이 틀린 것이라 멈춘다.
+                if ( bodyData._skinBinding.getBoneCount() == 0 )
+                {
+                    SW_LOG_ERROR_ID( "ModelImporter.ImportRuleBodyNotSkinned", "Import rule '%#': body mesh '%#' for the surface transfer of %# has no skin - the garment would get no weights", rule._name.c_str(),
+                                     rule._bodySurface.c_str(), sourcePath );
+                    return false;
+                }
+                if ( body->setSkin( std::move( bodyData._listSkinVertex ), std::move( bodyData._skinBinding ) ) == false || body->setMorphTargets( std::move( bodyData._listMorphTarget ) ) == false )
+                    return false; // 메시가 까닭을 남겼다
+                shared_ptr<Mesh> garment = Mesh::create( MeshCPUAccess::Keep );
+                if ( garment->setGeometryWithTangents( vector<MeshVertex>( inoutMesh._listVertex ), vector<uint32>( inoutMesh._listIndex ) ) == false )
+                    return false; // 메시가 까닭을 남겼다(임포트가 만든 번호라 생기지 않아야 한다)
+                // 옷의 뼈 번호가 몸 본 수 밖이면 setSkin 이 거절한다(옷 규칙이 몸과 다른 스켈레톤을 쓴 것이다).
+                if ( garment->setSkin( inoutMesh._listSkinVertex, body->getSkinBinding() ) == false || garment->setMorphTargets( inoutMesh._listMorphTarget ) == false )
+                    return false;
+                const uint32 unboundCount = BodySurfaceTransfer::transfer( key, *body, *garment, rule._bodySurfaceDistance );
+                if ( unboundCount > 0 )
+                {
+                    SW_LOG_ERROR_ID( "ModelImporter.ImportRuleVerticesFarther", "Import rule '%#': %# of %# vertices of %# are farther than %# m from body '%#' - move the garment onto the body or raise body_surface_distance",
+                                     rule._name.c_str(), unboundCount, garment->getVertexCount(), sourcePath, rule._bodySurfaceDistance, rule._bodySurface.c_str() );
+                    return false;
+                }
+                inoutMesh._listSkinVertex  = garment->getSkinVertices();
+                inoutMesh._skinBinding     = garment->getSkinBinding(); // 가중치의 번호가 몸의 본이므로 바인드도 몸의 것이다
+                inoutMesh._listMorphTarget = garment->getMorphTargets();
+                SW_LOG_INFO_ID( "ModelImporter.TransferredSkinMorphTargets", "Transferred skin and %# morph targets of '%#' onto %#", static_cast<uint32>( inoutMesh._listMorphTarget.size() ), rule._bodySurface.c_str(), sourcePath );
+                return true;
+            }
+
+            /**
+             * @brief 손으로 쓴 애니메이션 셋의 리타깃 줄(`<clip … retarget="…"/>`)이 가리키는 원본 클립을 프로필로 구워 `AnimationSet::makeRetargetedClipPath` 에 둡니다. 검사 모드는 빠진 것만 보고합니다.
+             * @details 구운 클립은 모델 가져오기 산출물(`models/`)이다 — 언리얼 리타깃 배치가 만든 애니메이션 시퀀스와 같은 자리. 원본은 위에서 가져온 클립이다. 원본 클립 둘이 같은 자리에 구우면 문제로 낸다.
+             */
+            static void bakeRetargetedClips( const AssetPaths& assetPaths, const AbsolutePath& contentRoot, WriteMode mode, AssetImportSummary& inoutSummary )
+            {
+                // 손으로 쓴 셋의 `<clip … retarget="…"/>` 줄이 대상이다. 임포트 산출물 셋도 훑지만 리타깃 줄이 없어 건너뛴다(폴더 이름으로 거르지 않는다).
+                // 굽기는 클립 몇 개라 가볍다 — 가져올 때마다 다시 구워 원본 · 프로필이 바뀐 것을 놓치지 않는다.
+                vector<AbsolutePath> listSetFile;
+                if ( AssetPaths::collectContentFiles( contentRoot, AnimationSet::kExtension, listSetFile ) == false )
+                {
+                    inoutSummary._listProblem.push_back( "retarget bake: the animation sets under the content root could not be listed" );
+                    return;
+                }
+                unordered_map<string, string> mapClipInput; // 구운 클립 자리 → 그 입력(프로필 · 원본 클립)
+                for ( const AbsolutePath& setFile : listSetFile )
+                {
+                    AnimationSet set;
+                    if ( set.loadCopyFromAsset( AssetID{ assetPaths.toAssetID( setFile ) } ) == false )
+                        continue; // 셋 읽기가 이유를 남겼다 — 셋을 쓰는 쪽이 같은 오류로 멈춘다
+                    for ( const AnimationSetEntry& entry : set.getEntries() )
+                    {
+                        if ( entry._retargetProfile.empty() )
+                            continue;
+                        // 구운 클립은 프로필 폴더 아래 원본 클립의 파일 이름이다. 이름이 같은 다른 원본이면 뒤의 것이 앞의 것을 덮으므로 굽지 않고 알린다.
+                        StringBuilder<constant::buffer::kMax512> inputBuilder;
+                        inputBuilder.appendFormat( "%#|%#", entry._retargetProfile, entry._retargetSourceClip );
+                        const auto owner = mapClipInput.emplace( string( entry._clipPath ), inputBuilder.toString() );
+                        if ( owner.second == false && string_view{ owner.first->second } != inputBuilder.view() )
+                        {
+                            StringBuilder<constant::buffer::kMax512> problemBuilder;
+                            problemBuilder.appendFormat( "retarget bake: '%#' is written by two source clips (%# and %#) - rename one of the clips in its model", entry._clipPath, owner.first->second, inputBuilder.view() );
+                            inoutSummary._listProblem.push_back( problemBuilder.toString() );
+                            continue;
+                        }
+                        const optional<DiskPath> outFile = assetPaths.toDiskPath( entry._clipPath );
+                        if ( outFile.has_value() == false )
+                        {
+                            StringBuilder<constant::buffer::kMax512> problemBuilder;
+                            problemBuilder.appendFormat( "retarget bake: '%#' has no disk place", entry._clipPath );
+                            inoutSummary._listProblem.push_back( problemBuilder.toString() );
+                            continue;
+                        }
+                        const optional<BakeStepList<PoseRetargeter>> stage      = ModelImporterInternal::mixRetargetStage( entry );
+                        const DiskPath                               digestFile = outFile->appendSuffix( ".stamp" );
+                        if ( mode == WriteMode::CheckOnly )
+                        {
+                            // 결과가 있는지만 보면 옛 판 · 옛 원본으로 구운 클립도 지난다. 모델 스탬프와 같이 원본 · 판 · 결과 해시를 대조한다.
+                            string                 digestText;
+                            const optional<string> currentText = stage.has_value() ? ModelImporterInternal::makeRetargetDigestText( *stage, *outFile ) : nullopt;
+                            const bool             bFresh      = currentText.has_value() && FileUtil::readOptionalTextFile( digestFile, digestText ) == ReadResult::Read && digestText == *currentText;
+                            if ( bFresh == false )
+                            {
+                                StringBuilder<constant::buffer::kMax512> problemBuilder;
+                                problemBuilder.appendFormat( "retarget bake: '%#' is missing or stale (source, profile, skeleton or bake version changed) - run App --import-models", entry._clipPath );
+                                inoutSummary._listProblem.push_back( problemBuilder.toString() );
+                            }
+                            continue;
+                        }
+                        AssetWriter            writer{ AssetWriteBaseline::None };
+                        const bool             bBaked    = stage.has_value() && writer.save( *outFile, [&entry, &stage]( const AbsolutePath& writable )
+                        { return PoseRetargeter::bakeClipFile( stage->makeKey<PoseRetargeter>(), AssetID{ entry._retargetProfile },
+                                                               AssetID{ entry._retargetSourceClip }, writable.str() ); } ) == AssetWriteResult::Written;
+                        const optional<string> bakedText = bBaked ? ModelImporterInternal::makeRetargetDigestText( *stage, *outFile ) : nullopt;
+                        if ( bakedText.has_value() == false || writer.writeText( digestFile, *bakedText ) != AssetWriteResult::Written )
+                        {
+                            StringBuilder<constant::buffer::kMax512> problemBuilder;
+                            problemBuilder.appendFormat( "retarget bake: '%#' could not be baked with '%#'", entry._retargetSourceClip, entry._retargetProfile );
+                            inoutSummary._listProblem.push_back( problemBuilder.toString() );
+                        }
+                    }
+                }
+            }
         };
 
         /**
@@ -1196,53 +1315,13 @@ namespace sw::editor
         return Internal::readStaticModel( data, listRoot, listSectionMaterialName, rule, sourcePath, outResult );
     }
 
-    bool ModelImporter::transferBodySurface( const BakeStepKey<BodySurfaceTransfer>& key, string_view sourcePath, const ModelImportRule& rule, MeshAssetData& inoutMesh )
-    {
-        // 디스크에서 바로 읽는다 — 공유 캐시(`MeshCache`)는 열린 에디터가 쥔 옛 몸일 수 있어, 새 몸의 내용으로 적은 원본 해시와 다른 몸의 가중치가 결과에 남았다.
-        MeshAssetData    bodyData{};
-        shared_ptr<Mesh> body      = Mesh::create( MeshCPUAccess::Keep );
-        const bool       bBodyRead = MeshAssetFormat::loadFromAsset( AssetID{ rule._bodySurface }, bodyData ) && body->setGeometryWithTangents( std::move( bodyData._listVertex ), std::move( bodyData._listIndex ) );
-        if ( bBodyRead == false )
-        {
-            SW_LOG_ERROR_ID( "ModelImporter.ImportRuleBodyMesh", "Import rule '%#': body mesh '%#' for the surface transfer of %# cannot be read", rule._name.c_str(), rule._bodySurface.c_str(), sourcePath );
-            return false;
-        }
-        // 몸이 스킨이 아니면 옮길 가중치가 없다 — 진행하면 옷의 스킨 정점에 빈 바인드가 붙는다(D4-09). 몸 규칙이 틀린 것이라 멈춘다.
-        if ( bodyData._skinBinding.getBoneCount() == 0 )
-        {
-            SW_LOG_ERROR_ID( "ModelImporter.ImportRuleBodyNotSkinned", "Import rule '%#': body mesh '%#' for the surface transfer of %# has no skin - the garment would get no weights", rule._name.c_str(),
-                             rule._bodySurface.c_str(), sourcePath );
-            return false;
-        }
-        if ( body->setSkin( std::move( bodyData._listSkinVertex ), std::move( bodyData._skinBinding ) ) == false || body->setMorphTargets( std::move( bodyData._listMorphTarget ) ) == false )
-            return false; // 메시가 까닭을 남겼다
-        shared_ptr<Mesh> garment = Mesh::create( MeshCPUAccess::Keep );
-        if ( garment->setGeometryWithTangents( vector<MeshVertex>( inoutMesh._listVertex ), vector<uint32>( inoutMesh._listIndex ) ) == false )
-            return false; // 메시가 까닭을 남겼다(임포트가 만든 번호라 생기지 않아야 한다)
-        // 옷의 뼈 번호가 몸 본 수 밖이면 setSkin 이 거절한다(옷 규칙이 몸과 다른 스켈레톤을 쓴 것이다).
-        if ( garment->setSkin( inoutMesh._listSkinVertex, body->getSkinBinding() ) == false || garment->setMorphTargets( inoutMesh._listMorphTarget ) == false )
-            return false;
-        const uint32 unboundCount = BodySurfaceTransfer::transfer( key, *body, *garment, rule._bodySurfaceDistance );
-        if ( unboundCount > 0 )
-        {
-            SW_LOG_ERROR_ID( "ModelImporter.ImportRuleVerticesFarther", "Import rule '%#': %# of %# vertices of %# are farther than %# m from body '%#' - move the garment onto the body or raise body_surface_distance",
-                             rule._name.c_str(), unboundCount, garment->getVertexCount(), sourcePath, rule._bodySurfaceDistance, rule._bodySurface.c_str() );
-            return false;
-        }
-        inoutMesh._listSkinVertex  = garment->getSkinVertices();
-        inoutMesh._skinBinding     = garment->getSkinBinding(); // 가중치의 번호가 몸의 본이므로 바인드도 몸의 것이다
-        inoutMesh._listMorphTarget = garment->getMorphTargets();
-        SW_LOG_INFO_ID( "ModelImporter.TransferredSkinMorphTargets", "Transferred skin and %# morph targets of '%#' onto %#", static_cast<uint32>( inoutMesh._listMorphTarget.size() ), rule._bodySurface.c_str(), sourcePath );
-        return true;
-    }
-
     bool ModelImporter::importModel( const AssetPaths& assetPaths, const AbsolutePath& sourcePath, const ModelImportRule& rule, const AbsolutePath& outputPath, TaskSubsystem* pTaskManager )
     {
         ModelImportResult result{};
         if ( readModelAsset( sourcePath, rule, result, pTaskManager ) == false )
             return false;
         // 장비 메시 — 몸의 스킨 · 체형 모프를 옮겨 쓴다(쿠킹 단계 전이, 외형 피팅이 같은 체형을 장비에 베이크한다).
-        if ( rule._bodySurface.empty() == false && transferBodySurface( ModelImporterInternal::hashCombineBakeSteps( rule, 0 ).makeKey<BodySurfaceTransfer>(), sourcePath.str(), rule, result._mesh ) == false )
+        if ( rule._bodySurface.empty() == false && ModelImporterInternal::transferBodySurface( ModelImporterInternal::hashCombineBakeSteps( rule, 0 ).makeKey<BodySurfaceTransfer>(), sourcePath.str(), rule, result._mesh ) == false )
             return false;
 
         // 임포스터는 메시를 쓰기 전에 굽는다 — 서술이 `.mesh` 에 든다(LOD 사슬의 마지막 단계).
@@ -1353,78 +1432,8 @@ namespace sw::editor
             problemBuilder.appendFormat( "ModelImportConfig: rule %# matches no model source - its patterns are dead (a moved folder?)", rule );
             summary._listProblem.push_back( problemBuilder.toString() );
         }
-        bakeRetargetedClips( assetPaths, contentRoot, mode, summary ); // 구울 원본 클립이 위에서 막 가져온 파일이다
+        ModelImporterInternal::bakeRetargetedClips( assetPaths, contentRoot, mode, summary ); // 구울 원본 클립이 위에서 막 가져온 파일이다
         return summary;
-    }
-
-    void ModelImporter::bakeRetargetedClips( const AssetPaths& assetPaths, const AbsolutePath& contentRoot, WriteMode mode, AssetImportSummary& inoutSummary )
-    {
-        // 손으로 쓴 셋의 `<clip … retarget="…"/>` 줄이 대상이다. 임포트 산출물 셋도 훑지만 리타깃 줄이 없어 건너뛴다(폴더 이름으로 거르지 않는다).
-        // 굽기는 클립 몇 개라 가볍다 — 가져올 때마다 다시 구워 원본 · 프로필이 바뀐 것을 놓치지 않는다.
-        vector<AbsolutePath> listSetFile;
-        if ( AssetPaths::collectContentFiles( contentRoot, AnimationSet::kExtension, listSetFile ) == false )
-        {
-            inoutSummary._listProblem.push_back( "retarget bake: the animation sets under the content root could not be listed" );
-            return;
-        }
-        unordered_map<string, string> mapClipInput; // 구운 클립 자리 → 그 입력(프로필 · 원본 클립)
-        for ( const AbsolutePath& setFile : listSetFile )
-        {
-            AnimationSet set;
-            if ( set.loadCopyFromAsset( AssetID{ assetPaths.toAssetID( setFile ) } ) == false )
-                continue; // 셋 읽기가 이유를 남겼다 — 셋을 쓰는 쪽이 같은 오류로 멈춘다
-            for ( const AnimationSetEntry& entry : set.getEntries() )
-            {
-                if ( entry._retargetProfile.empty() )
-                    continue;
-                // 구운 클립은 프로필 폴더 아래 원본 클립의 파일 이름이다. 이름이 같은 다른 원본이면 뒤의 것이 앞의 것을 덮으므로 굽지 않고 알린다.
-                StringBuilder<constant::buffer::kMax512> inputBuilder;
-                inputBuilder.appendFormat( "%#|%#", entry._retargetProfile, entry._retargetSourceClip );
-                const auto owner = mapClipInput.emplace( string( entry._clipPath ), inputBuilder.toString() );
-                if ( owner.second == false && string_view{ owner.first->second } != inputBuilder.view() )
-                {
-                    StringBuilder<constant::buffer::kMax512> problemBuilder;
-                    problemBuilder.appendFormat( "retarget bake: '%#' is written by two source clips (%# and %#) - rename one of the clips in its model", entry._clipPath, owner.first->second, inputBuilder.view() );
-                    inoutSummary._listProblem.push_back( problemBuilder.toString() );
-                    continue;
-                }
-                const optional<DiskPath> outFile = assetPaths.toDiskPath( entry._clipPath );
-                if ( outFile.has_value() == false )
-                {
-                    StringBuilder<constant::buffer::kMax512> problemBuilder;
-                    problemBuilder.appendFormat( "retarget bake: '%#' has no disk place", entry._clipPath );
-                    inoutSummary._listProblem.push_back( problemBuilder.toString() );
-                    continue;
-                }
-                const optional<BakeStepList<PoseRetargeter>> stage      = ModelImporterInternal::mixRetargetStage( entry );
-                const DiskPath                               digestFile = outFile->appendSuffix( ".stamp" );
-                if ( mode == WriteMode::CheckOnly )
-                {
-                    // 결과가 있는지만 보면 옛 판 · 옛 원본으로 구운 클립도 지난다. 모델 스탬프와 같이 원본 · 판 · 결과 해시를 대조한다.
-                    string                 digestText;
-                    const optional<string> currentText = stage.has_value() ? ModelImporterInternal::makeRetargetDigestText( *stage, *outFile ) : nullopt;
-                    const bool             bFresh      = currentText.has_value() && FileUtil::readOptionalTextFile( digestFile, digestText ) == ReadResult::Read && digestText == *currentText;
-                    if ( bFresh == false )
-                    {
-                        StringBuilder<constant::buffer::kMax512> problemBuilder;
-                        problemBuilder.appendFormat( "retarget bake: '%#' is missing or stale (source, profile, skeleton or bake version changed) - run App --import-models", entry._clipPath );
-                        inoutSummary._listProblem.push_back( problemBuilder.toString() );
-                    }
-                    continue;
-                }
-                AssetWriter            writer{ AssetWriteBaseline::None };
-                const bool             bBaked    = stage.has_value() && writer.save( *outFile, [&entry, &stage]( const AbsolutePath& writable )
-                { return PoseRetargeter::bakeClipFile( stage->makeKey<PoseRetargeter>(), AssetID{ entry._retargetProfile },
-                                                       AssetID{ entry._retargetSourceClip }, writable.str() ); } ) == AssetWriteResult::Written;
-                const optional<string> bakedText = bBaked ? ModelImporterInternal::makeRetargetDigestText( *stage, *outFile ) : nullopt;
-                if ( bakedText.has_value() == false || writer.writeText( digestFile, *bakedText ) != AssetWriteResult::Written )
-                {
-                    StringBuilder<constant::buffer::kMax512> problemBuilder;
-                    problemBuilder.appendFormat( "retarget bake: '%#' could not be baked with '%#'", entry._retargetSourceClip, entry._retargetProfile );
-                    inoutSummary._listProblem.push_back( problemBuilder.toString() );
-                }
-            }
-        }
     }
 
     AbsolutePath ModelImporter::makeImportedModelPath( const AbsolutePath& contentRoot, const AbsolutePath& rawModelPath )

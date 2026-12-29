@@ -95,14 +95,15 @@ namespace sw::editor
         /** @brief 확인 대기 중인 화면 방식 · 해상도를 지금 되돌립니다(남은 시간을 한 번에 흘린다). */
         void revertDisplayChangeNow();
 
-        /** @brief 범주 탭에 보일 이름입니다(스키마 `text` 현지화 키, 없으면 id). 자체 테스트가 탭을 이 이름으로 찾는다. */
-        [[nodiscard]] static const utf8* getCategoryLabel( const UserSettingCategoryDef& category );
-
     private:
+        friend struct UserSettingsViewModelTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 사용자 설정 매니저입니다. 에디터가 서 있을 때(그리기 · 명령)만 부른다. 없으면 멈춘다. */
         static UserSettingsSubsystem& getUserSettings();
         /** @brief 보류 결과가 실패면 상태 줄에 적고, 받았으면 상태 줄을 비웁니다. */
         void reportSetResult( const hashed_string& id, UserSettingSetResult result );
+        /** @brief 범주 탭에 보일 이름입니다(스키마 `text` 현지화 키, 없으면 id). 자체 테스트가 탭을 이 이름으로 찾는다. */
+        [[nodiscard]] static const utf8* getCategoryLabel( const UserSettingCategoryDef& category );
 
     private:
         string                        _status;     ///< 마지막 명령의 실패 한 줄(성공하면 빈다)

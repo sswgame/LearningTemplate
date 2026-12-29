@@ -83,10 +83,6 @@ namespace sw
         // 시간 길이 칸(`Duration`): 바깥 글(JSON · XML · 콘솔)의 수는 칸의 `PROPERTY( Units = … )` 로 읽고 쓴다(`PropertyInfo::getDurationKeyUnit`).
         // 언리얼 `FTimespan` 이 틱 하나를 들듯 메모리는 나노초 하나이고, 단위는 선언이 정한다(언리얼 `ForceUnits`). 파서가 시간 단위 없는 칸을 멈추므로 여기서 단위가 없는 칸은 없다.
         // ------------------------------------------------------------------------------
-        /** @brief 칸 하나(컨테이너 아님)가 시간 길이면 true 입니다. */
-        [[nodiscard]] SW_API static bool isKeyUnitDuration( const PropertyInfo& prop );
-        /** @brief 수 글 @p numberText 를 칸의 `Units` 로 읽어 시간 길이 칸에 씁니다. 수가 아니거나 범위 밖이면 false 이고 값은 그대로입니다. */
-        [[nodiscard]] SW_API static bool readKeyUnitDuration( const PropertyInfo& prop, MutableObjectAddress instance, string_view numberText );
         /** @brief 시간 길이 칸의 값을 칸의 `Units` 로 센 수의 글로 씁니다. 정수면 소수점 없이 씁니다(`1500`). 시간 단위가 없으면 빈 글입니다. */
         [[nodiscard]] SW_API static string formatKeyUnitDuration( const PropertyInfo& prop, ObjectAddress instance );
         /** @brief 위 둘의 값 주소 판입니다 — @p value 는 칸의 시간 길이 값(optional 이면 원소) 자체의 주소입니다. 단위는 칸(@p prop)의 `Units` 입니다. */
@@ -198,6 +194,10 @@ namespace sw
 
         /** @brief 저작 파일에 있으면 안 되는 필드(`isForbiddenInFile`)를 타입과 필드 이름으로 오류 로그에 남깁니다. */
         SW_API static void reportForbiddenProperty( const TypeInfo& owner, const PropertyInfo& prop );
+
+    private:
+        /** @brief 수 글 @p numberText 를 칸의 `Units` 로 읽어 시간 길이 칸에 씁니다. 수가 아니거나 범위 밖이면 false 이고 값은 그대로입니다. */
+        [[nodiscard]] SW_API static bool readKeyUnitDuration( const PropertyInfo& prop, MutableObjectAddress instance, string_view numberText );
     };
 
     /**

@@ -49,8 +49,6 @@ namespace sw
         [[nodiscard]] string str() && noexcept { return std::move( _text ); }
         /** @brief 접은 글의 뷰입니다. */
         [[nodiscard]] string_view view() const noexcept { return _text; }
-        /** @brief 널로 끝나는 접은 글입니다. */
-        [[nodiscard]] const utf8* c_str() const noexcept { return _text.c_str(); }
         /** @brief 비었는지 봅니다. */
         [[nodiscard]] bool empty() const noexcept { return _text.empty(); }
         /** @brief 글 길이(바이트)입니다. 구분자만 바꾸고 대소문자만 접으므로 원래 글(디스크 경로는 끝 구분자를 뗀 글)과 길이가 같다. */

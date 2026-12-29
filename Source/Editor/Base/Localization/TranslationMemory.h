@@ -72,8 +72,6 @@ namespace sw
         static constexpr const utf8*   kFolderName     = "tm";
         static constexpr float32       kFuzzyThreshold = 0.75f;
 
-        /** @brief 글을 읽습니다. 틀리면 그 까닭이고 내용은 그대로입니다. */
-        [[nodiscard]] expected<void> loadFromDetachedText( string_view xmlText, string_view sourceName );
         /** @brief 파일을 읽습니다. 못 읽거나 틀리면 그 까닭입니다. */
         [[nodiscard]] expected<void> loadFromFile( const DiskPath& absolutePath );
         string                       saveToString() const;
@@ -86,14 +84,15 @@ namespace sw
         /** @brief 번역이 @p text 인 쌍의 원문을 찾습니다(낡은 번역의 이전 원문이며, PO `#| msgid` 에 씁니다). 없으면 빈 값입니다. */
         string findSourceOfText( string_view text ) const;
 
-        /** @brief 비교용으로 정규화합니다. ASCII 소문자로 바꾸고, 공백 묶음을 하나로 줄이고, 앞뒤 공백과 끝 문장부호(. ! ? : …)를 뗍니다. */
-        static string normalizeSource( string_view source );
+        void setCulture( string_view culture );
+
+    private:
+        friend struct TranslationMemoryTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 0..1 유사도입니다. 1 - 편집 거리 / 긴 쪽 글자 수(UTF-8 글자 단위)로 계산합니다. */
         static float32 computeSimilarity( string_view lhs, string_view rhs );
-
-        const string& getCulture() const { return _culture; }
-        void          setCulture( string_view culture );
-        size_t        getEntryCount() const { return _mapSourceToText.size(); }
+        /** @brief 글을 읽습니다. 틀리면 그 까닭이고 내용은 그대로입니다. */
+        [[nodiscard]] expected<void> loadFromDetachedText( string_view xmlText, string_view sourceName );
 
     private:
         /** @brief 원문 하나의 번역과 그 원문의 정규화 글입니다. 정규화는 넣을 때 한 번 한다 — 퍼지 찾기가 키마다 모든 쌍을 다시 정규화하지 않게. */

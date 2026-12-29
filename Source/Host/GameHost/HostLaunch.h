@@ -85,17 +85,6 @@ namespace sw
          *          도구 프로그램(부하 봇)은 @p pProgram 으로 제 모듈과 의존을 준다. 그 모듈과 의존만 원본으로 올리고, 내리기는 App · Server 와 같은 씬 뒤 훅이 한다.
          */
         [[nodiscard]] bool loadModuleLibraries( uint8 targetMask, HostType hostType, const ProgramModule* pProgram = nullptr );
-        /**
-         * @brief 호스트 서브시스템 하나를 더합니다(세우지 않는다 — `startHostSubsystems` 가 의존 순서로 세운다).
-         * @details 서비스는 호스트가 자기 폴더에 두는 `Subsystem` 이다. 이름 · 의존은 그 형식의 `kSubsystemName` 상수가 가리키고(철자가 틀리면 컴파일 오류),
-         *          몸통은 호스트의 멤버를 쓴다 — 엔진이 호스트의 서비스 목록을 열거형 · 분기로 알지 않는다(언리얼 게임 인스턴스 서브시스템 자리).
-         */
-        template <class TService, class... TArgs>
-        TService& addHostSubsystem( TArgs&&... args )
-        {
-            const ScopedMemoryTag memoryScope{ TService::kSubsystemMemoryTag };
-            return _hostSubsystems.add( make_unique<TService>( std::forward<TArgs>( args )... ) );
-        }
         /** @brief 람다 둘(@p onStart 는 bool 을 돌려준다)로 서는 호스트 서비스(`DelegateSubsystem`) 하나를 더합니다. 세우는 일은 `startHostSubsystems` 가 의존 순서로 한다. */
         template <typename TStart, typename TStop>
         void addDelegateHostSubsystem( const utf8* pName, span<const utf8* const> listDependency, TStart&& onStart, TStop&& onStop )
@@ -121,8 +110,6 @@ namespace sw
          * @return 하나라도 서지 못하면(모르는 의존 포함) 오류를 남기고 false 이고, 선 것은 `stopHostSubsystems` 가 내립니다.
          */
         [[nodiscard]] bool startHostSubsystems();
-        /** @brief 지금 서 있는 호스트 서브시스템을 선 순서대로 `A > B > C` 로 적습니다(기동 로그 · 테스트). */
-        [[nodiscard]] string describeHostSubsystemOrder() const;
         /** @brief 바뀐 모듈 라이브러리를 보고 리로드를 돌립니다(동적 모듈 구성의 개발 계층만 — 그 밖에는 아무것도 하지 않는다). 호스트가 프레임마다 씬 틱 직전에 부릅니다. */
         void updateModuleReload();
 
@@ -156,6 +143,21 @@ namespace sw
          * @return 만들 수 없으면(정적 구성 · 전용 서버의 `-EnableEditor`) nullptr 입니다. 이유는 개발 계층이 남긴다. 기동 실패다.
          */
         [[nodiscard]] unique_ptr<GameHostLoop> makeHostLoop( HostType hostType ) const;
+
+        /**
+         * @brief 호스트 서브시스템 하나를 더합니다(세우지 않는다 — `startHostSubsystems` 가 의존 순서로 세운다).
+         * @details 서비스는 호스트가 자기 폴더에 두는 `Subsystem` 이다. 이름 · 의존은 그 형식의 `kSubsystemName` 상수가 가리키고(철자가 틀리면 컴파일 오류),
+         *          몸통은 호스트의 멤버를 쓴다 — 엔진이 호스트의 서비스 목록을 열거형 · 분기로 알지 않는다(언리얼 게임 인스턴스 서브시스템 자리).
+         */
+        template <class TService, class... TArgs>
+        TService& addHostSubsystem( TArgs&&... args )
+        {
+            const ScopedMemoryTag memoryScope{ TService::kSubsystemMemoryTag };
+            return _hostSubsystems.add( make_unique<TService>( std::forward<TArgs>( args )... ) );
+        }
+
+        /** @brief 지금 서 있는 호스트 서브시스템을 선 순서대로 `A > B > C` 로 적습니다(기동 로그 · 테스트). */
+        [[nodiscard]] string describeHostSubsystemOrder() const;
 
     private:
         /**

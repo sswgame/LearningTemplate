@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Base/AsyncLoadState.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/TagRegistry.h"
@@ -238,7 +239,7 @@ namespace sw
                         layers.append( layers.empty() ? " [" : "," ).append( layer );
                     }
                     layers.append( layers.empty() ? "" : "]" );
-                    reply.appendFormat( "\n  (%#, %#)%# %# %# m %#", entry._cell._x, entry._cell._z, layers, PriorityInfo::getName( entry._priority ), entry._distance, EnumNameCache::getEnumName( entry._state ) );
+                    reply.appendFormat( "\n  (%#, %#)%# %# %# m %#", entry._cell._x, entry._cell._z, layers, SceneDevCommandsInternal::getName( entry._priority ), entry._distance, EnumNameCache::getEnumName( entry._state ) );
                 }
                 AssetManager* pAssets = pScene->getObjectManager()->getSceneEngineSubsystems()._pAssetManager;
                 if ( pAssets == nullptr )
@@ -248,9 +249,17 @@ namespace sw
                 for ( size_t index = 0; index < textures._listWaiting.size() && index < kMaxListedEntries; ++index )
                 {
                     const TextureMipRequest& request = textures._listWaiting[index];
-                    reply.appendFormat( "\n  %# %# mips %#+%#", request._key, PriorityInfo::getName( request._priority ), request._firstMip, request._mipCount );
+                    reply.appendFormat( "\n  %# %# mips %#+%#", request._key, SceneDevCommandsInternal::getName( request._priority ), request._firstMip, request._mipCount );
                 }
                 return reply;
+            }
+
+            /** @brief 열거자 이름입니다. 범위 밖이면 "Unknown" 입니다. */
+            static constexpr const utf8* getName( Priority priority )
+            {
+                constexpr const utf8* kArrName[PriorityInfo::kCount] = { "Lowest", "Low", "Normal", "High", "Highest" };
+                const uint32          index                          = static_cast<uint32>( priority );
+                return index < PriorityInfo::kCount ? kArrName[index] : "Unknown";
             }
         };
     } // namespace

@@ -42,8 +42,9 @@
 #include "Engine/UI/UISubsystem.h"
 
 #include "Framework/TestTags.h"
-
+#include "Unit/Editor/Base/Workspace/Layout/EditorLayoutStoreTestAccess.h"
 #include "Unit/Editor/Shell/GUI/EditorSelfTestUtil.h"
+#include "Unit/Editor/Shell/Input/EditorAutomationInputTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <imgui.h>
@@ -197,7 +198,7 @@ namespace sw::editor
                     if ( context.expect( pDock->saveNamedLayout( kLayoutName, folder ), "could not save the named layout" ) == false )
                         return test::TestStep::Done;
                     string iniText;
-                    (void)FileUtil::readTextFile( EditorLayoutStore::makeImguiINIPath( folder, kLayoutName ), iniText ); // 없으면 아래 단언이 알린다
+                    (void)FileUtil::readTextFile( sw::editor::EditorLayoutStoreTestAccess::makeImguiINIPath( folder, kLayoutName ), iniText ); // 없으면 아래 단언이 알린다
                     (void)context.expect( iniText.find( "[Docking]" ) != string::npos && iniText.find( "[Window][Hierarchy]" ) != string::npos,
                                           "the saved layout has no docking section or no hierarchy window" );
                     (void)editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( kPanelID, false );
@@ -230,7 +231,7 @@ namespace sw::editor
 
                 void finishGizmo( GameObjectManager* pManager ) const
                 {
-                    EditorAutomationInput::moveMouseAway();
+                    sw::editor::EditorAutomationInputTestAccess::moveMouseAway();
                     editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().clearSelection();
                     GameObject* pObject = pManager != nullptr ? pManager->findGameObjectByID( _objectID ) : nullptr;
                     if ( pObject != nullptr )

@@ -111,12 +111,6 @@ namespace sw
         return _location == other._location && _materialPath.empty() == false && _materialPath == other._materialPath;
     }
 
-    bool PostProcessBlendable::hasActive( const vector<PostProcessBlendable>& listBlendable, PostProcessBlendableLocation location )
-    {
-        return ContainerUtil::containsIf( listBlendable, [location]( const PostProcessBlendable& blendable )
-        { return blendable._location == location && blendable.isActive(); } );
-    }
-
     void PostProcessBlendable::blendList( vector<PostProcessBlendable>& inoutList, const vector<PostProcessBlendable>& listTarget, float32 alpha, bool bFadeMissing )
     {
         const float32 clamped = MathUtil::saturate( alpha );

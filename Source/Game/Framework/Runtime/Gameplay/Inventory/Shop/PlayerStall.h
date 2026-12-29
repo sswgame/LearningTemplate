@@ -56,8 +56,6 @@ namespace sw
         PlayerStall( const ItemCatalog& catalog, const StallRules& desc );
 
         MarketResult list( Inventory& bag, int32 bagSlot, int32 count, int64 askPrice, int32* pOutListingID = nullptr );
-        /** @brief 올린 것을 가방으로 되돌립니다. */
-        MarketResult cancel( int32 listingID, Inventory& bag );
         /** @brief 쌓인 판매금을 지갑에 받습니다. */
         MarketResult collect( Wallet& wallet );
         /** @brief 기한이 지난 물건을 가방으로 돌려받습니다. 전부 들어가지 않으면 아무것도 옮기지 않습니다. */
@@ -65,10 +63,8 @@ namespace sw
         /** @brief 하루를 넘깁니다. 손님이 사고, 기한이 지난 것은 돌려받을 목록으로 옮깁니다. */
         void advanceDay();
 
-        const vector<StallListing>&  getListings() const { return _listListing; }
-        const vector<InventorySlot>& getExpired() const { return _listExpired; }
-        int64                        getEarnings() const { return _earnings; }
-        int32                        getSoldCount() const { return _soldCount; }
+        const vector<StallListing>& getListings() const { return _listListing; }
+        int64                       getEarnings() const { return _earnings; }
 
         SW_DECLARE_STATE_IO();
 

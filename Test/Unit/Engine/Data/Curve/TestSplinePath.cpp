@@ -1,10 +1,23 @@
 #include "pch.h"
 
+#include "Core/Math/VectorMath.h"
+
 #include "Engine/Data/Curve/SplinePath.h"
 
 #include "Framework/TestCaseRegistration.h"
 
 #include <limits>
+
+namespace sw
+{
+    /** @struct SplinePathTestAccess @brief `SplinePath` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SplinePathTestAccess
+    {
+        static int32  getSegmentCount( const SplinePath& self ) { return self._segmentCount; }
+        static float3 evaluate( const SplinePath& self, float32 parameter ) { return self.evaluate( parameter ); }
+        static float3 evaluateDerivative( const SplinePath& self, float32 parameter ) { return self.evaluateDerivative( parameter ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestSplinePath )
 
@@ -50,7 +63,7 @@ SW_TEST_CASE( SplinePathTest, RefusesTooFewPointsAndBadSampleCount )
     SW_EXPECT_NEAR( 0.0f, path.getLength(), 0.0f );
     Util::expectPoint( float3{}, path.sampleAtDistance( 5.0f )._position );
     Util::expectPoint( float3{}, path.findClosest( float3{ 1.0f, 1.0f, 1.0f } )._position );
-    Util::expectPoint( float3{}, path.evaluate( 1.0f ) );
+    Util::expectPoint( float3{}, SplinePathTestAccess::evaluate( path, 1.0f ) );
 }
 
 /**
@@ -66,7 +79,7 @@ SW_TEST_CASE( SplinePathTest, RefusesHugeTablesAndNonFiniteInput )
     SW_EXPECT_FALSE( path.initialize( { float3{}, float3{ std::numeric_limits<float32>::quiet_NaN(), 0.0f, 0.0f } }, SplineType::Linear, false, 4 ) );
 
     SW_REQUIRE_TRUE( path.initialize( Util::makeSquare(), SplineType::Linear, false, 4 ) );
-    Util::expectPoint( float3{}, path.evaluate( std::numeric_limits<float32>::quiet_NaN() ) ); // 처음으로 본다
+    Util::expectPoint( float3{}, SplinePathTestAccess::evaluate( path, std::numeric_limits<float32>::quiet_NaN() ) ); // 처음으로 본다
     vector<SplineSample> listSample;
     path.sampleUniform( 1.0e-6f, listSample ); // 30 m ÷ 1 µm 는 상한을 넘는다
     SW_EXPECT_TRUE( listSample.empty() );
@@ -80,7 +93,7 @@ SW_TEST_CASE( SplinePathTest, LinearOpenClampsAndMeasuresTheLength )
 {
     SplinePath path;
     SW_REQUIRE_TRUE( path.initialize( Util::makeSquare(), SplineType::Linear, false, 4 ) );
-    SW_EXPECT_EQUAL( 3, path.getSegmentCount() );
+    SW_EXPECT_EQUAL( 3, SplinePathTestAccess::getSegmentCount( path ) );
     SW_EXPECT_NEAR( 30.0f, path.getLength(), 1.0e-3f );
 
     const SplineSample corner = path.sampleAtDistance( 15.0f );
@@ -97,7 +110,7 @@ SW_TEST_CASE( SplinePathTest, ClosedWrapsAroundIncludingTheClosingSpan )
 {
     SplinePath path;
     SW_REQUIRE_TRUE( path.initialize( Util::makeSquare(), SplineType::Linear, true, 2 ) );
-    SW_EXPECT_EQUAL( 4, path.getSegmentCount() );
+    SW_EXPECT_EQUAL( 4, SplinePathTestAccess::getSegmentCount( path ) );
     SW_EXPECT_TRUE( path.isClosed() );
     SW_EXPECT_NEAR( 40.0f, path.getLength(), 1.0e-3f );
 
@@ -113,11 +126,11 @@ SW_TEST_CASE( SplinePathTest, CatmullRomPassesThroughItsPoints )
 {
     SplinePath path;
     SW_REQUIRE_TRUE( path.initialize( Util::makeSquare(), SplineType::CatmullRom, false, 16 ) );
-    Util::expectPoint( float3{ 0.0f, 0.0f, 0.0f }, path.evaluate( 0.0f ) );
-    Util::expectPoint( float3{ 10.0f, 0.0f, 0.0f }, path.evaluate( 1.0f ) );
-    Util::expectPoint( float3{ 10.0f, 0.0f, 10.0f }, path.evaluate( 2.0f ) );
-    Util::expectPoint( float3{ 0.0f, 0.0f, 10.0f }, path.evaluate( 3.0f ) );
-    Util::expectPoint( float3{ 0.0f, 0.0f, 10.0f }, path.evaluate( 99.0f ) ); // 매개변수는 잘린다
+    Util::expectPoint( float3{ 0.0f, 0.0f, 0.0f }, SplinePathTestAccess::evaluate( path, 0.0f ) );
+    Util::expectPoint( float3{ 10.0f, 0.0f, 0.0f }, SplinePathTestAccess::evaluate( path, 1.0f ) );
+    Util::expectPoint( float3{ 10.0f, 0.0f, 10.0f }, SplinePathTestAccess::evaluate( path, 2.0f ) );
+    Util::expectPoint( float3{ 0.0f, 0.0f, 10.0f }, SplinePathTestAccess::evaluate( path, 3.0f ) );
+    Util::expectPoint( float3{ 0.0f, 0.0f, 10.0f }, SplinePathTestAccess::evaluate( path, 99.0f ) ); // 매개변수는 잘린다
 
     // 곡선이 현보다 길고, 표 샘플을 늘려도 거의 같다
     SW_EXPECT_TRUE( path.getLength() >= 30.0f );
@@ -127,7 +140,7 @@ SW_TEST_CASE( SplinePathTest, CatmullRomPassesThroughItsPoints )
 
     SplinePath closed;
     SW_REQUIRE_TRUE( closed.initialize( Util::makeSquare(), SplineType::CatmullRom, true, 16 ) );
-    Util::expectPoint( closed.evaluate( 0.0f ), closed.evaluate( 4.0f ) ); // 닫힌 곡선은 처음으로 돌아온다
+    Util::expectPoint( SplinePathTestAccess::evaluate( closed, 0.0f ), SplinePathTestAccess::evaluate( closed, 4.0f ) ); // 닫힌 곡선은 처음으로 돌아온다
 }
 
 SW_TEST_CASE( SplinePathTest, BezierStartsAndEndsOnItsEndPoints )
@@ -140,11 +153,11 @@ SW_TEST_CASE( SplinePathTest, BezierStartsAndEndsOnItsEndPoints )
     };
     SplinePath path;
     SW_REQUIRE_TRUE( path.initialize( listPoint, SplineType::Bezier, false, 32 ) );
-    SW_EXPECT_EQUAL( 1, path.getSegmentCount() );
-    Util::expectPoint( listPoint[0], path.evaluate( 0.0f ) );
-    Util::expectPoint( listPoint[3], path.evaluate( 1.0f ) );
-    Util::expectPoint( float3{ 5.0f, 0.0f, 3.75f }, path.evaluate( 0.5f ) );
-    Util::expectPoint( float3{ 0.0f, 0.0f, 15.0f }, path.evaluateDerivative( 0.0f ) ); // 3 * (p1 - p0)
+    SW_EXPECT_EQUAL( 1, SplinePathTestAccess::getSegmentCount( path ) );
+    Util::expectPoint( listPoint[0], SplinePathTestAccess::evaluate( path, 0.0f ) );
+    Util::expectPoint( listPoint[3], SplinePathTestAccess::evaluate( path, 1.0f ) );
+    Util::expectPoint( float3{ 5.0f, 0.0f, 3.75f }, SplinePathTestAccess::evaluate( path, 0.5f ) );
+    Util::expectPoint( float3{ 0.0f, 0.0f, 15.0f }, SplinePathTestAccess::evaluateDerivative( path, 0.0f ) ); // 3 * (p1 - p0)
     Util::expectPoint( float3{ 1.0f, 0.0f, 0.0f }, path.sampleAtFraction( 0.5f )._tangent );
 
     // 닫힌 베지어는 첫 끝점으로 돌아온다(3n 점)
@@ -155,7 +168,7 @@ SW_TEST_CASE( SplinePathTest, BezierStartsAndEndsOnItsEndPoints )
     };
     SplinePath closed;
     SW_REQUIRE_TRUE( closed.initialize( listClosed, SplineType::Bezier, true, 16 ) );
-    Util::expectPoint( listClosed[0], closed.evaluate( 1.0f ) );
+    Util::expectPoint( listClosed[0], SplinePathTestAccess::evaluate( closed, 1.0f ) );
 }
 
 SW_TEST_CASE( SplinePathTest, FindClosestProjectsOntoTheCurve )

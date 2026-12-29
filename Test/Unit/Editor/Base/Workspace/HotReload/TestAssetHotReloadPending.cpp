@@ -6,6 +6,7 @@
 #include "Framework/TestCaseRegistration.h"
 
 #include "Unit/Editor/Base/Workspace/EditorTestWorkspace.h"
+#include "Unit/Editor/Base/Workspace/HotReload/AssetHotReloadSubsystemTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestAssetHotReloadPending )
 
@@ -16,20 +17,20 @@ using namespace sw::editor;
 SW_TEST_CASE( AssetHotReloadPendingTest, PendingPathsRoundTripOnce )
 {
     test::FakeModuleStateTable store;
-    AssetHotReloadSubsystem::storePendingPaths( store, {} );
+    AssetHotReloadSubsystemTestAccess::storePendingPaths( store, {} );
     SW_EXPECT_EQUAL( size_t{ 0 }, store.getStoredCount() );
 
     const vector<string> listPath{ "game/models/hub/a.fbx", "engine/materials/b.material" };
-    AssetHotReloadSubsystem::storePendingPaths( store, listPath );
+    AssetHotReloadSubsystemTestAccess::storePendingPaths( store, listPath );
     vector<string> listTaken;
-    AssetHotReloadSubsystem::takePendingPaths( store, listTaken );
+    AssetHotReloadSubsystemTestAccess::takePendingPaths( store, listTaken );
     SW_EXPECT_TRUE( listTaken == listPath );
-    AssetHotReloadSubsystem::takePendingPaths( store, listTaken );
+    AssetHotReloadSubsystemTestAccess::takePendingPaths( store, listTaken );
     SW_EXPECT_TRUE( listTaken.empty() );
 
     SW_EXPECT_LOG( "AssetHotReloadSubsystem.PendingPathsUnreadable" );
     store.store( "editor.assetHotReload.pending", vector<uint8>{ 0xFF, 0xFF, 0xFF, 0xFF } );
-    AssetHotReloadSubsystem::takePendingPaths( store, listTaken );
+    AssetHotReloadSubsystemTestAccess::takePendingPaths( store, listTaken );
     SW_EXPECT_TRUE( listTaken.empty() );
 }
 
@@ -43,7 +44,7 @@ SW_TEST_CASE( AssetHotReloadPendingTest, OverwriteQuestionsAreHandedOver )
     listQuestion[0]._item._relativePath = "game/models/hub/a.fbx";
     listQuestion[1]._item._relativePath = "game/models/hub/c.fbx";
     vector<string> listPath{ "game/models/hub/a.fbx", "game/textures/hub/b.png" };
-    AssetHotReloadSubsystem::appendQuestionPaths( listQuestion, listPath );
+    AssetHotReloadSubsystemTestAccess::appendQuestionPaths( listQuestion, listPath );
     const vector<string> listExpected{ "game/models/hub/a.fbx", "game/textures/hub/b.png", "game/models/hub/c.fbx" };
     SW_EXPECT_TRUE( listPath == listExpected );
 }

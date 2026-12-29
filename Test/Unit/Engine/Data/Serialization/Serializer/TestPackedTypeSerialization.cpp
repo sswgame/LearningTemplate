@@ -14,6 +14,7 @@
 #include "Foundation/Reflection/ReflectedValue.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Math/EulerAnglesTestAccess.h"
 
 #include <limits>
 
@@ -503,7 +504,7 @@ SW_TEST_CASE( PackedValueSerializationTest, RadiansIsDegreesOutsideAndRadiansIns
     using Test                     = PackedTypeSerializationTestInternal;
 
     Test::expectBinaryRoundTrip( context, "Radians", Radians::fromRadians( 0.123456789f ) );
-    Test::expectBinaryRoundTrip( context, "EulerAngles", EulerAngles::fromRadians( float3{ 0.1f, -0.2f, 0.3f } ) );
+    Test::expectBinaryRoundTrip( context, "EulerAngles", EulerAnglesTestAccess::fromRadians( float3{ 0.1f, -0.2f, 0.3f } ) );
 
     const SerializeContext::TextReadFunction*  pReader = context.findTextReader( hashed_string( "Radians" ) );
     const SerializeContext::TextWriteFunction* pWriter = context.findTextWriter( hashed_string( "Radians" ) );

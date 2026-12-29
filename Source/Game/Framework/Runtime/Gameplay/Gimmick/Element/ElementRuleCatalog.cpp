@@ -29,7 +29,6 @@ namespace sw
 
             static bool isStepRuleElement( const utf8* pName ) { return ElementGrid::findStepRuleOps( pName ) != nullptr; }
         };
-
     } // namespace
 
     /** 격자가 옛 테이블을 가리키므로 제자리에서 바꾸지 않고 떼어 낸다. 스키마 테스트와 카탈로그 편집기도 이 정의로 파일을 읽는다. */
@@ -40,16 +39,6 @@ namespace sw
     {
         const ElementMaterialParam* pParam = VectorUtil::findBy<&ElementMaterialParam::_name>( _listParam, name );
         return pParam != nullptr ? optional<int32>{ pParam->_value } : nullopt;
-    }
-
-    void ElementRuleCatalog::clear()
-    {
-        _listFlag.clear();
-        _listMaterial.clear();
-        _listStatus.clear();
-        _listStimulus.clear();
-        _listStepRule.clear();
-        _stepTime = ElementRuleRootParams::kDefaultStepTime;
     }
 
     optional<int32> ElementRuleCatalog::addFlag( const hashed_string& id )

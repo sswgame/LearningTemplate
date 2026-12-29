@@ -99,12 +99,6 @@ namespace sw
         Component::onUnregister( manager );
     }
 
-    void SplineRoadComponent::setShape( const SplineRoadShape& shape )
-    {
-        _shape = shape;
-        refreshPreview();
-    }
-
     void SplineRoadComponent::refreshPreview()
     {
         if ( _bakedMesh.empty() == false )

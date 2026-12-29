@@ -78,15 +78,6 @@ namespace sw
     {
     }
 
-    void CoasterTrack::clear()
-    {
-        _listPoint.clear();
-        _length    = 0.0f;
-        _maxHeight = 0.0f;
-        _minHeight = 0.0f;
-        _bClosed   = SW_FALSE;
-    }
-
     void CoasterTrack::appendPoint( const float3& position, const float3& up, CoasterSegmentFlag flags )
     {
         const bool bDuplicate = _listPoint.empty() == false &&

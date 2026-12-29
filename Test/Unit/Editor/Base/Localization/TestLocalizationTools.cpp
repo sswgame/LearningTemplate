@@ -13,6 +13,18 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/File/ScopedRefusedWrite.h"
+#include "Unit/Editor/Base/Localization/TextGathererTestAccess.h"
+
+namespace sw
+{
+    /** @struct LocalizationToolsTestAccess @brief `LocalizationTools` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct LocalizationToolsTestAccess
+    {
+        static bool gatherProject( string_view projectPath, const DiskPath& repositoryRoot, WriteMode mode, LocalizationGatherResult& outResult ) { return LocalizationTools::gatherProject( projectPath, repositoryRoot, mode, outResult ); }
+        static bool exportProjectPo( string_view projectPath, vector<LocalizationExchangeResult>& outListResult ) { return LocalizationTools::exportProjectPo( projectPath, outListResult ); }
+        static bool importPo( string_view projectPath, const DiskPath& poPath, LocalizationExchangeResult& outResult ) { return LocalizationTools::importPo( projectPath, poPath, outResult ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestLocalizationTools )
 
@@ -35,7 +47,7 @@ SW_TEST_CASE( LocalizationToolsTest, AnUnwrittenSourceTableIsAGatherError )
     SW_EXPECT_LOG( "File.WriteRefused" );
     SW_EXPECT_LOG( "AssetIdentity.WriteFailed" );
     LocalizationGatherResult result;
-    SW_REQUIRE_TRUE( LocalizationTools::gatherProject( projectPath.str(), folder, WriteMode::Apply, result ) );
+    SW_REQUIRE_TRUE( LocalizationToolsTestAccess::gatherProject( projectPath.str(), folder, WriteMode::Apply, result ) );
     SW_EXPECT_FALSE( result._bWritten );
     SW_EXPECT_TRUE( result._report.hasErrors() ); // `runGatherCommand` 의 종료 코드가 이것을 본다
 
@@ -56,16 +68,16 @@ SW_TEST_CASE( LocalizationToolsTest, GatherRewritesTheExistingPortableObject )
     SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "t.strings.xml" ), "<SourceStringTable culture=\"en\"><entries><entry key=\"a\" source=\"Open\"/></entries></SourceStringTable>" ).has_value() );
 
     LocalizationGatherResult result;
-    SW_REQUIRE_TRUE( LocalizationTools::gatherProject( projectPath.str(), folder, WriteMode::Apply, result ) ); // 원문 표를 수집 꼴로 맞춘다
+    SW_REQUIRE_TRUE( LocalizationToolsTestAccess::gatherProject( projectPath.str(), folder, WriteMode::Apply, result ) ); // 원문 표를 수집 꼴로 맞춘다
     SW_REQUIRE_TRUE( FileUtil::writeFile( poPath, "msgctxt \"a\"\nmsgid \"Old\"\nmsgstr \"\"\n" ).has_value() );
-    SW_REQUIRE_TRUE( LocalizationTools::gatherProject( projectPath.str(), folder, WriteMode::CheckOnly, result ) );
+    SW_REQUIRE_TRUE( LocalizationToolsTestAccess::gatherProject( projectPath.str(), folder, WriteMode::CheckOnly, result ) );
     SW_EXPECT_TRUE( result._bOutOfDate );
 
-    SW_REQUIRE_TRUE( LocalizationTools::gatherProject( projectPath.str(), folder, WriteMode::Apply, result ) );
+    SW_REQUIRE_TRUE( LocalizationToolsTestAccess::gatherProject( projectPath.str(), folder, WriteMode::Apply, result ) );
     string poText;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( poPath, poText ).has_value() );
     SW_EXPECT_TRUE( StringUtil::contains( poText, "msgid \"Open\"" ) );
-    SW_REQUIRE_TRUE( LocalizationTools::gatherProject( projectPath.str(), folder, WriteMode::CheckOnly, result ) );
+    SW_REQUIRE_TRUE( LocalizationToolsTestAccess::gatherProject( projectPath.str(), folder, WriteMode::CheckOnly, result ) );
     SW_EXPECT_FALSE( result._bOutOfDate );
     (void)FileUtil::removeFolder( folder );
 }
@@ -80,7 +92,7 @@ SW_TEST_CASE( LocalizationToolsTest, PortableObjectEditIsKept )
     SW_REQUIRE_TRUE( FileUtil::writeFile( projectPath, "<LocalizationProject name=\"t\" sourceCulture=\"en\"><cultures><item>ko</item></cultures><stringTables><item>t.strings.xml</item></stringTables></LocalizationProject>" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "t.strings.xml" ), "<SourceStringTable culture=\"en\"><entries><entry key=\"a\" source=\"Open\"/></entries></SourceStringTable>" ).has_value() );
     vector<LocalizationExchangeResult> listExported;
-    SW_REQUIRE_TRUE( LocalizationTools::exportProjectPo( projectPath.str(), listExported ) );
+    SW_REQUIRE_TRUE( LocalizationToolsTestAccess::exportProjectPo( projectPath.str(), listExported ) );
     string poText;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( poPath, poText ).has_value() );
     const string edited = StringUtil::replace( poText, "msgid \"Open\"\nmsgstr \"\"", "msgid \"Open\"\nmsgstr \"열기\"" );
@@ -90,15 +102,15 @@ SW_TEST_CASE( LocalizationToolsTest, PortableObjectEditIsKept )
     LocalizationGatherResult gathered;
     {
         SW_EXPECT_LOG( "LocalizationTools.PoNotImported" );
-        SW_EXPECT_FALSE( LocalizationTools::gatherProject( projectPath.str(), folder, WriteMode::Apply, gathered ) );
-        SW_EXPECT_FALSE( LocalizationTools::exportProjectPo( projectPath.str(), listExported ) );
+        SW_EXPECT_FALSE( LocalizationToolsTestAccess::gatherProject( projectPath.str(), folder, WriteMode::Apply, gathered ) );
+        SW_EXPECT_FALSE( LocalizationToolsTestAccess::exportProjectPo( projectPath.str(), listExported ) );
     }
     SW_REQUIRE_TRUE( FileUtil::readTextFile( poPath, poText ).has_value() );
     SW_EXPECT_TRUE( poText == edited );
 
     LocalizationExchangeResult imported;
-    SW_REQUIRE_TRUE( LocalizationTools::importPo( projectPath.str(), poPath, imported ) );
-    SW_REQUIRE_TRUE( LocalizationTools::gatherProject( projectPath.str(), folder, WriteMode::Apply, gathered ) );
+    SW_REQUIRE_TRUE( LocalizationToolsTestAccess::importPo( projectPath.str(), poPath, imported ) );
+    SW_REQUIRE_TRUE( LocalizationToolsTestAccess::gatherProject( projectPath.str(), folder, WriteMode::Apply, gathered ) );
     SW_REQUIRE_TRUE( FileUtil::readTextFile( poPath, poText ).has_value() );
     SW_EXPECT_TRUE( StringUtil::contains( poText, "msgstr \"열기\"" ) );
     (void)FileUtil::removeFolder( folder );
@@ -112,9 +124,9 @@ SW_TEST_CASE( LocalizationToolsTest, DialogueEvidenceTextIsGathered )
     TextGatherer gatherer;
     LocalizationTools::gatherAssetFile( LocalizationProject{}, gatherer, dialogueText, "game/test/court.dialogue.xml" );
 
-    SW_REQUIRE_EQUAL( size_t( 2 ), gatherer.getTexts().size() );
-    SW_EXPECT_EQUAL( string( "Oil receipt" ), gatherer.getTexts()[0]._key );
-    SW_EXPECT_EQUAL( string( "Sold at eleven." ), gatherer.getTexts()[1]._key );
+    SW_REQUIRE_EQUAL( size_t( 2 ), TextGathererTestAccess::getTexts( gatherer ).size() );
+    SW_EXPECT_EQUAL( string( "Oil receipt" ), TextGathererTestAccess::getTexts( gatherer )[0]._key );
+    SW_EXPECT_EQUAL( string( "Sold at eleven." ), TextGathererTestAccess::getTexts( gatherer )[1]._key );
 }
 
 /**
@@ -128,16 +140,16 @@ SW_TEST_CASE( LocalizationToolsTest, CatalogTextWithoutARuleIsAGatherWarning )
     TextGatherer gatherer;
     LocalizationTools::gatherAssetFile( LocalizationProject{}, gatherer, catalogText, "game/test/t.runupgrades.xml" );
 
-    SW_EXPECT_TRUE( gatherer.getTexts().empty() );
-    SW_REQUIRE_EQUAL( size_t( 2 ), gatherer.getIssues().size() ); // name 은 두 원소에 있어도 한 번이다
-    SW_EXPECT_TRUE( gatherer.getIssues()[0]._severity == LogLevel::Warning );
-    SW_EXPECT_TRUE( StringUtil::contains( gatherer.getIssues()[0]._message, "<Upgrade name>" ) );
-    SW_EXPECT_TRUE( StringUtil::contains( gatherer.getIssues()[1]._message, "<Upgrade requires>" ) );
+    SW_EXPECT_TRUE( TextGathererTestAccess::getTexts( gatherer ).empty() );
+    SW_REQUIRE_EQUAL( size_t( 2 ), TextGathererTestAccess::getIssues( gatherer ).size() ); // name 은 두 원소에 있어도 한 번이다
+    SW_EXPECT_TRUE( TextGathererTestAccess::getIssues( gatherer )[0]._severity == LogLevel::Warning );
+    SW_EXPECT_TRUE( StringUtil::contains( TextGathererTestAccess::getIssues( gatherer )[0]._message, "<Upgrade name>" ) );
+    SW_EXPECT_TRUE( StringUtil::contains( TextGathererTestAccess::getIssues( gatherer )[1]._message, "<Upgrade requires>" ) );
 
     // 카탈로그 루트가 아닌 문서는 보지 않는다(원문 표 · 손으로 읽는 설정)
     TextGatherer otherGatherer;
     LocalizationTools::gatherAssetFile( LocalizationProject{}, otherGatherer, "<Notes><Note name=\"Iron Tongue\"/></Notes>", "game/test/t.notes.xml" );
-    SW_EXPECT_TRUE( otherGatherer.getIssues().empty() );
+    SW_EXPECT_TRUE( TextGathererTestAccess::getIssues( otherGatherer ).empty() );
 }
 
 /** @brief [LocalizationToolsTest] 규칙 줄이 있으면 경고 없이 모으고(`Text`), 번역하지 않는 값은 `NotText` 줄이 경고만 끈다 */
@@ -154,9 +166,9 @@ SW_TEST_CASE( LocalizationToolsTest, CatalogRulesGatherTextAndExemptNotText )
     TextGatherer gatherer;
     LocalizationTools::gatherAssetFile( project, gatherer, catalogText, "game/test/t.runupgrades.xml" );
 
-    SW_EXPECT_TRUE( gatherer.getIssues().empty() );
-    SW_REQUIRE_EQUAL( size_t( 1 ), gatherer.getTexts().size() );
-    SW_EXPECT_EQUAL( string( "Iron Tongue" ), gatherer.getTexts()[0]._key );
+    SW_EXPECT_TRUE( TextGathererTestAccess::getIssues( gatherer ).empty() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), TextGathererTestAccess::getTexts( gatherer ).size() );
+    SW_EXPECT_EQUAL( string( "Iron Tongue" ), TextGathererTestAccess::getTexts( gatherer )[0]._key );
 }
 
 /** @brief [LocalizationToolsTest] `TextList` 줄은 쉼표로 이은 화면 글을 낱말마다 모은다(앞뒤 공백 · 빈 칸은 뺀다) — 선택지 목록(`choices`)이 통째로 한 글이 되거나 번역 밖에 남지 않는다 */
@@ -173,9 +185,9 @@ SW_TEST_CASE( LocalizationToolsTest, TextListRuleGathersEachItem )
     TextGatherer gatherer;
     LocalizationTools::gatherAssetFile( project, gatherer, catalogText, "game/test/t.contentrules.xml" );
 
-    SW_EXPECT_TRUE( gatherer.getIssues().empty() );
+    SW_EXPECT_TRUE( TextGathererTestAccess::getIssues( gatherer ).empty() );
     vector<string> listKey;
-    for ( const auto& text : gatherer.getTexts() )
+    for ( const auto& text : TextGathererTestAccess::getTexts( gatherer ) )
     {
         listKey.push_back( text._key );
     }
@@ -196,7 +208,7 @@ SW_TEST_CASE( LocalizationToolsTest, HubProjectGathersRuleChoicesAndRoomKinds )
     LocalizationTools::gatherAssetFile( project, gatherer, "<ActionPlatformer><Room id=\"b\" type=\"Kitchen\"/></ActionPlatformer>", "game/test/t.actionplatformer.xml" );
 
     vector<string> listKey;
-    for ( const auto& text : gatherer.getTexts() )
+    for ( const auto& text : TextGathererTestAccess::getTexts( gatherer ) )
     {
         listKey.push_back( text._key );
     }

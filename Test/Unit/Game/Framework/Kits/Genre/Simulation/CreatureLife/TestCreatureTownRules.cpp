@@ -14,6 +14,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Game/Framework/Kits/Genre/Simulation/CreatureLife/CreatureTownTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestCreatureTownRules )
 
@@ -82,9 +83,9 @@ namespace
 
         void attractSprout()
         {
-            SW_REQUIRE_TRUE( _town.setObject( 0, 0, "tree" ) );
+            SW_REQUIRE_TRUE( sw::CreatureTownTestAccess::setObject( _town, 0, 0, "tree" ) );
             SW_REQUIRE_EQUAL( 1, _town.attractVisitorsAt( 0, 8, sw::DayPhase::Day, "sunny" ) );
-            SW_REQUIRE_NOT_NULL( _town.findCreature( kSprout ) );
+            SW_REQUIRE_NOT_NULL( sw::CreatureTownTestAccess::findCreature( _town, kSprout ) );
         }
     };
 
@@ -173,8 +174,8 @@ SW_TEST_CASE( CreatureTownRulesTest, FullBagRefusesYieldingAbility )
     sw::ReputationState               reputation{ friendship._catalog };
     sw::QuestLog                      questLog{ sw::QuestCatalog::getEmpty() };
     sw::WorldClock                    clock;
-    sw::CreatureTown    town = requireTown( catalog, reputation, questLog, clock );
-    SW_REQUIRE_TRUE( town.setObject( 0, 0, "tree" ) );
+    sw::CreatureTown                  town = requireTown( catalog, reputation, questLog, clock );
+    SW_REQUIRE_TRUE( sw::CreatureTownTestAccess::setObject( town, 0, 0, "tree" ) );
     SW_REQUIRE_EQUAL( 1, town.attractVisitorsAt( 0, 8, sw::DayPhase::Day, "sunny" ) );
 
     sw::ItemCatalog items;
@@ -274,7 +275,7 @@ SW_TEST_CASE( CreatureTownRulesTest, TierLockedRequestOpensAtThatFriendshipTier 
     sw::QuestLog        questLog{ quests };
     sw::WorldClock      clock;
     sw::CreatureTown    town = requireTown( catalog, reputation, questLog, clock );
-    SW_REQUIRE_TRUE( town.setObject( 0, 0, "tree" ) );
+    SW_REQUIRE_TRUE( sw::CreatureTownTestAccess::setObject( town, 0, 0, "tree" ) );
     SW_REQUIRE_EQUAL( 1, town.attractVisitorsAt( 0, 8, sw::DayPhase::Day, "sunny" ) );
 
     SW_EXPECT_TRUE( town.startRequest( kSprout, "keepsake" ) == sw::CreatureRequestResult::Unavailable );
@@ -292,16 +293,16 @@ SW_TEST_CASE_F( CreatureTownRulesTest, PlacementCheckMatchesSetObject )
     land.initialize( kRulesTownSize, kRulesTownSize, 1.0f, sw::AbsolutePosition{} );
     const uint16 farmOwner = land.registerOwner( "Farming" );
     SW_REQUIRE_TRUE( land.claimRect( farmOwner, 1, 1, 1, 1, sw::LandTraversal::Walkable ) );
-    SW_REQUIRE_TRUE( _town.setObject( 0, 0, "tree" ) );
+    SW_REQUIRE_TRUE( sw::CreatureTownTestAccess::setObject( _town, 0, 0, "tree" ) );
     SW_REQUIRE_TRUE( _town.claimLand( land, sw::int2{ 0, 0 } ) );
 
     SW_EXPECT_FALSE( _town.canSetObject( kRulesTownSize, 0, "tree" ) ); // 마을 밖
     SW_EXPECT_FALSE( _town.canSetObject( 1, 1, "tree" ) );              // 다른 키트의 땅
-    SW_EXPECT_FALSE( _town.setObject( 1, 1, "tree" ) );
+    SW_EXPECT_FALSE( sw::CreatureTownTestAccess::setObject( _town, 1, 1, "tree" ) );
     SW_EXPECT_TRUE( _town.canSetObject( 1, 1, {} ) );     // 비우기는 남의 칸을 건드리지 않는다
     SW_EXPECT_TRUE( _town.canSetObject( 0, 0, "tree" ) ); // 이미 놓였다
     SW_EXPECT_TRUE( _town.canSetObject( 2, 2, "tree" ) );
-    SW_REQUIRE_TRUE( _town.setObject( 2, 2, "tree" ) );
+    SW_REQUIRE_TRUE( sw::CreatureTownTestAccess::setObject( _town, 2, 2, "tree" ) );
     SW_EXPECT_TRUE( land.getOwnerName( 2, 2 ) == sw::hashed_string( "CreatureLife" ) );
 }
 
@@ -318,7 +319,7 @@ SW_TEST_CASE_F( CreatureTownRulesTest, TownDeterminism )
         sw::CreatureTown& town = *run._town;
         const int32       hour = stepIndex % 24;
         if ( stepIndex == 0 )
-            (void)town.setObject( 0, 0, "tree" );
+            (void)sw::CreatureTownTestAccess::setObject( town, 0, 0, "tree" );
         (void)town.attractVisitorsAt( stepIndex / 24, hour, hour < 18 ? sw::DayPhase::Day : sw::DayPhase::Night, stepIndex % 5 == 0 ? "rainy" : "sunny" );
         if ( stepIndex % 6 == 2 )
             (void)town.useAbility( kSprout, kPlant, stepIndex % kRulesTownSize, ( stepIndex / kRulesTownSize ) % kRulesTownSize, run._yieldBag );

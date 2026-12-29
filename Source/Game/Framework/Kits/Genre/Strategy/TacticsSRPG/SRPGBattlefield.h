@@ -131,7 +131,6 @@ namespace sw
         /** @brief 크기 · 기본 지형 · 시드로 전장을 엽니다. 규칙 수치는 @p catalog 의 `<Rules>` 에서만 받는다(감사 K-4). */
         SRPGBattlefield( const SRPGCatalog& catalog, int32 width, int32 height, const hashed_string& defaultTerrain, uint32 seed );
 
-        [[nodiscard]] bool setTerrain( const int2& cell, const hashed_string& terrainID );
         /** @brief 사각형(양 끝 포함)을 한 지형으로 칠하고, 칠한 셀 수를 반환합니다. */
         int32 fillTerrain( const int2& fromCell, const int2& toCell, const hashed_string& terrainID );
         /** @brief 유닛을 놓습니다. 모르는 기체나 파일럿이거나, 격자 밖이거나, 이미 유닛이 선 셀이거나, 못 들어가는 지형이면 이유를 돌려줍니다. */
@@ -161,9 +160,6 @@ namespace sw
         /** @brief 개별 행동 순에서 지금 차례인 유닛을 반환합니다(페이즈 방식이면 -1). */
         int32 getActiveUnit() const { return _activeUnit; }
 
-        // --- 이동 ---
-        /** @brief 유닛이 그 셀에 들어가는 비용을 반환합니다(지형, 이동 타입, 적성 반영). 들어갈 수 없으면 -1 이며, 다른 유닛은 고려하지 않습니다. */
-        int32 computeTerrainCost( const SRPGUnit& unit, const int2& cell ) const;
         /** @brief 이동 범위를 구합니다. 적이 선 셀은 막히고, 아군이 선 셀은 지나갈 수 있지만 멈출 수는 없습니다. ZOC 가 켜져 있으면 적과 이웃한 셀에서 더 나아가지 못합니다. */
         void computeMoveRange( int32 unitIndex, GridReachability& outReach ) const;
         /** @brief 유닛을 이동합니다(차례이고, 아직 움직이지 않았고, 범위 안이어야 함). 걸은 셀 수만큼 이동 회피가 쌓입니다. */
@@ -187,14 +183,8 @@ namespace sw
         const SRPGWeaponDef* findWeapon( const SRPGUnit& unit, int32 weaponIndex ) const;
         /** @brief EN, 탄, 기력, 이동 후 사용 조건을 확인합니다(차례와 사거리는 보지 않습니다). */
         SRPGWeaponStatus computeWeaponStatus( const SRPGUnit& unit, int32 weaponIndex, bool bAfterMove ) const;
-        static bool      isInWeaponRange( const SRPGWeaponDef& weapon, const int2& fromCell, const int2& toCell );
         /** @brief EN 과 탄을 소모합니다. */
         void consumeWeapon( int32 unitIndex, int32 weaponIndex );
-        /**
-         * @brief MAP 병기가 덮는 셀을 모읍니다(격자 밖은 뺍니다). `Self` 는 @p aimCell 쪽으로 패턴을 돌리고, `Target` 은 @p aimCell 이 사거리 안이어야 합니다.
-         * @return 겨눌 수 없으면 false 를 반환한다.
-         */
-        [[nodiscard]] bool collectMapCells( int32 unitIndex, int32 weaponIndex, const int2& aimCell, vector<int2>& outListCell ) const;
 
         // --- 상태 변화(전투 계산이 호출한다) ---
         /** @brief 피해를 줍니다. 격파하면 true 를 반환하고, 제 차례에 공격을 건 @p attackerIndex 는 추가 행동을 얻습니다(`SRPGRules::_extraActionLimit`, 반격 · 지원 · 동기 타격과 밀치기 낙하는 얻지 못한다). */
@@ -222,15 +212,10 @@ namespace sw
 
         // --- 조회 ---
         /** @brief @p cell 에서 @p unit 의 가장 가까운 살아 있는 적까지의 거리입니다. 적이 없으면 -1 입니다. */
-        int32                 computeNearestHostileDistance( const SRPGUnit& unit, const int2& cell ) const;
-        bool                  isInside( const int2& cell ) const { return _topology.isInside( cell ); }
-        const SRPGTerrainDef* findTerrainAt( const int2& cell ) const;
+        int32 computeNearestHostileDistance( const SRPGUnit& unit, const int2& cell ) const;
+        bool  isInside( const int2& cell ) const { return _topology.isInside( cell ); }
         /** @brief 그 셀에 선 살아 있는 유닛을 반환합니다. 없으면 비어 있습니다. */
         optional<int32> findUnitAt( const int2& cell ) const;
-        /** @brief 표면 원소 표에서 "불타는 중" 상태의 번호입니다. 표면 격자가 없거나 표에 그 상태가 없으면 없습니다. */
-        optional<int32> findBurningStatus() const;
-        /** @brief 유닛이 그 셀에서 쓰는 적성(%)을 반환합니다. */
-        int32 computeAptitude( const SRPGUnit& unit, const int2& cell ) const;
         /** @brief 그 팀의 살아 있는 유닛 수를 반환합니다. */
         int32 countAlive( int32 team ) const;
         /** @brief 승부가 났으면(살아 있는 유닛이 있는 팀이 하나 이하) true 입니다. 그 뒤로는 페이즈 · 차례 · 턴이 넘어가지 않는다(전멸 즉시 끝 — 파이어 엠블렘 · XCOM 과 같다). */
@@ -261,13 +246,9 @@ namespace sw
         /** @brief 한 번의 타격을 예측합니다(사거리와 차례는 보지 않습니다). @p damagePercent 는 피해 비율입니다. */
         SRPGStrikePreview computeStrike( int32 attackerIndex, const int2& attackerCell, int32 weaponIndex, int32 defenderIndex,
                                          const int2& defenderCell, int32 damagePercent = kFullDamagePercent ) const;
-        /** @brief 지금 위치에서의 예측을 계산합니다. */
-        SRPGWeaponStatus computeForecast( int32 attackerIndex, int32 weaponIndex, int32 defenderIndex, SRPGForecast& outForecast ) const;
         /** @brief @p attackerCell 로 옮겼다고 가정하고 예측합니다(AI 와 이동 전 미리 보기용). */
         SRPGWeaponStatus computeForecastFrom( int32 attackerIndex, const int2& attackerCell, int32 weaponIndex, int32 defenderIndex,
                                               bool bAfterMove, SRPGForecast& outForecast ) const;
-        /** @brief 방어자가 @p attackerCell 의 공격자에게 반격할 무기(기대 피해가 가장 큰 것)를 반환합니다. 없으면 비어 있습니다. */
-        optional<int32> findCounterWeapon( int32 defenderIndex, int32 attackerIndex, const int2& attackerCell ) const;
 
         /** @brief 공격합니다. 실패하면 상태만 담고 아무것도 바꾸지 않습니다. 행동 끝내기(`endUnitAction`)는 호출하는 쪽이 합니다. */
         SRPGWeaponStatus executeAttack( int32 attackerIndex, int32 weaponIndex, int32 defenderIndex, SRPGCombatResult& outResult );
@@ -275,6 +256,8 @@ namespace sw
         SRPGWeaponStatus executeMapAttack( int32 attackerIndex, int32 weaponIndex, const int2& aimCell, bool bFriendlyFire, SRPGCombatResult& outResult );
 
     private:
+        friend struct SRPGBattlefieldTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         void startPhase( int32 team );
         /** @brief 턴이 오를 때 불타는 칸의 유닛에 피해를 주고 원소 격자를 한 스텝 진행합니다. */
         void stepSurfaces();
@@ -289,6 +272,24 @@ namespace sw
         void resetUnitTurn( SRPGUnit& unit );
         void refillUnit( SRPGUnit& unit );
         bool isPhaseFinished() const;
+        // --- 이동 ---
+        /** @brief 유닛이 그 셀에 들어가는 비용을 반환합니다(지형, 이동 타입, 적성 반영). 들어갈 수 없으면 -1 이며, 다른 유닛은 고려하지 않습니다. */
+        int32 computeTerrainCost( const SRPGUnit& unit, const int2& cell ) const;
+        /** @brief 표면 원소 표에서 "불타는 중" 상태의 번호입니다. 표면 격자가 없거나 표에 그 상태가 없으면 없습니다. */
+        optional<int32>    findBurningStatus() const;
+        [[nodiscard]] bool setTerrain( const int2& cell, const hashed_string& terrainID );
+        /**
+         * @brief MAP 병기가 덮는 셀을 모읍니다(격자 밖은 뺍니다). `Self` 는 @p aimCell 쪽으로 패턴을 돌리고, `Target` 은 @p aimCell 이 사거리 안이어야 합니다.
+         * @return 겨눌 수 없으면 false 를 반환한다.
+         */
+        [[nodiscard]] bool    collectMapCells( int32 unitIndex, int32 weaponIndex, const int2& aimCell, vector<int2>& outListCell ) const;
+        const SRPGTerrainDef* findTerrainAt( const int2& cell ) const;
+        /** @brief 유닛이 그 셀에서 쓰는 적성(%)을 반환합니다. */
+        int32 computeAptitude( const SRPGUnit& unit, const int2& cell ) const;
+        /** @brief 지금 위치에서의 예측을 계산합니다. */
+        SRPGWeaponStatus computeForecast( int32 attackerIndex, int32 weaponIndex, int32 defenderIndex, SRPGForecast& outForecast ) const;
+        /** @brief 방어자가 @p attackerCell 의 공격자에게 반격할 무기(기대 피해가 가장 큰 것)를 반환합니다. 없으면 비어 있습니다. */
+        optional<int32> findCounterWeapon( int32 defenderIndex, int32 attackerIndex, const int2& attackerCell ) const;
 
     private:
         PROPERTY( CustomSave )

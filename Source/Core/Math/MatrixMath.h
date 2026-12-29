@@ -10,7 +10,6 @@
 
 namespace sw
 {
-
     // ------------------------------------------------------------------------------
     // 1) quaternion — 축-각 · 오일러 각 · 행렬에서 만들고 곱으로 합성
     // ------------------------------------------------------------------------------
@@ -71,8 +70,6 @@ namespace sw
         static quaternion makeFromYawPitchRoll( float32 yaw, float32 pitch, float32 roll ) noexcept;
         /** @brief 오일러 각(라디안)으로 회전을 만듭니다. `_x` 가 피치, `_y` 가 요, `_z` 가 롤입니다. */
         static quaternion makeFromYawPitchRoll( const float3& angles ) noexcept;
-        /** @brief 회전 행렬의 위 3x3 에서 쿼터니언을 뽑습니다. 스케일이 섞인 행렬이면 decomposeLossy() 를 쓰십시오. */
-        static quaternion makeFromRotationMatrix( const float4x4& matrix ) noexcept;
 
         /** @brief from 에서 to 쪽으로 최대 maxAngle(라디안)만큼 돌린 회전을 구합니다. to 를 지나치지는 않습니다. */
         static quaternion rotateTowards( const quaternion& from, const quaternion& to, float32 maxAngle ) noexcept;
@@ -99,8 +96,6 @@ namespace sw
 
         /** @brief 노름(길이)을 반환합니다. */
         float32 norm() const noexcept;
-        /** @brief 노름의 제곱을 반환합니다. */
-        float32 normSquared() const noexcept;
 
         /**
          * @brief 정규화한 사본을 반환합니다. 길이가 0 이면 단위 쿼터니언입니다.
@@ -123,15 +118,6 @@ namespace sw
         bool isFinite() const noexcept;
         /** @brief 길이가 1 에서 @p tolerance 안이면 true 입니다(언리얼 `FQuat::IsNormalized` — 노름 제곱으로 잰다). */
         bool isNormalized( float32 tolerance = MathUtil::kLooseEpsilon ) const noexcept;
-        /**
-         * @brief 회전축(단위)과 각(라디안, 0 ~ 2π)으로 풉니다(언리얼 `FQuat::ToAxisAndAngle`). 회전이 거의 없으면 축은 +X 입니다.
-         * @details 단위 쿼터니언을 가정한다. `makeFromAxisAngle` 의 역이다(q 와 −q 는 같은 회전이라 각은 2π − θ, 축은 반대로 나올 수 있다).
-         */
-        void toAxisAngle( float3& outAxis, float32& outAngle ) const noexcept;
-        /**
-         * @brief @p other 와 내적이 음수면 부호를 뒤집어 같은 반구에 둡니다(언리얼 `FQuat::EnforceShortestArcWith`). 회전은 그대로이고, 성분별 섞기 · 비교가 짧은 쪽을 갑니다.
-         */
-        void enforceShortestArcWith( const quaternion& other ) noexcept;
         /**
          * @brief 이 회전을 축 @p twistAxis(단위) 둘레의 비틀림과 그 나머지(흔들림)로 나눕니다. *this = outSwing * outTwist 입니다(언리얼 `FQuat::ToSwingTwist`).
          * @details 축에 수직인 180° 회전이면 비틀림이 없어 @p outTwist 는 단위 쿼터니언이고 @p outSwing 은 이 회전 그대로다. 관절 제한(Cone 흔들림 · 비틀림)이 쓴다.
@@ -174,6 +160,10 @@ namespace sw
         quaternion operator+() const noexcept { return *this; }
         /** @brief 모든 성분의 부호를 뒤집습니다(단항 -). 같은 회전을 나타냅니다. */
         quaternion operator-() const noexcept;
+
+    private:
+        /** @brief 노름의 제곱을 반환합니다. */
+        float32 normSquared() const noexcept;
     };
 
     /** @brief 성분별로 더합니다. */

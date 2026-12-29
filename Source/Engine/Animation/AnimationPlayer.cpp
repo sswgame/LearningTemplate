@@ -28,7 +28,6 @@ namespace sw
         : _arrSlot{}
         , _fadeDuration{}
         , _fadeElapsed{ 0.0f }
-        , _speed{ 1.0f }
         , _inertializationHalfLife{}
         , _interruptCount{ 0 }
         , _inertializationCount{ 0 }
@@ -142,7 +141,7 @@ namespace sw
 
     void AnimationPlayer::update( float32 deltaSeconds, vector<AnimationFiredNotify>* pOutListFired )
     {
-        const float32 delta = MathUtil::max( deltaSeconds, 0.0f ) * _speed;
+        const float32 delta = MathUtil::max( deltaSeconds, 0.0f );
         const float32 alpha = getBlendAlpha();
         for ( uint32 slotIndex = 0; slotIndex < 2; ++slotIndex )
         {

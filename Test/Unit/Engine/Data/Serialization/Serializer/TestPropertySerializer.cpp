@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Base/TypeAliases.h"
+#include "Core/Container/vector.h"
 #include "Core/Math/Radians.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/String/Name/hashed_string.h"
@@ -21,6 +23,7 @@
 #include "Engine/Data/Serialization/Serializer/ValueSerializer.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 
+#include "Foundation/Reflection/PropertyInfo.h"
 #include "Foundation/Reflection/ReflectValueBinding.h"
 #include "Foundation/Reflection/ReflectedValue.h"
 #include "Foundation/Reflection/TypeInfo.h"
@@ -29,9 +32,26 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
 #include "Unit/Engine/Data/Reflection/ReflectionTestSamples.h"
+#include "Unit/Engine/Data/Serialization/Format/SerializeWriteParamsTestAccess.h"
+#include "Unit/Engine/Data/Serialization/Serializer/ArchiveTestAccess.h"
 #include "Unit/Engine/Data/Serialization/Serializer/SerializerSample.h"
 
 #include <algorithm>
+
+namespace sw
+{
+    /** @struct SchemaReadUtilTestAccess @brief `SchemaReadUtil` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SchemaReadUtilTestAccess
+    {
+        static void*           createScratchInstance( const TypeInfo& typeInfo, vector<uint8>& listStorage ) { return SchemaReadUtil::createScratchInstance( typeInfo, listStorage ); }
+        static void            destroyScratchInstance( void* pInstance, const TypeInfo& typeInfo ) { SchemaReadUtil::destroyScratchInstance( pInstance, typeInfo ); }
+        static bool            applyPropertyTextCoerced( const PropertyInfo& prop, MutableObjectAddress instance, string_view valueString, const SerializeContext& context ) { return SchemaReadUtil::applyPropertyTextCoerced( prop, instance, valueString, context ); }
+        static bool            finishVersionedRead( uint32 fromVersion, uint32 currentVersion, const TypeInfo& typeInfo, const vector<SchemaOrphanValue>& listOrphan, SchemaOrphanPolicy orphanPolicy ) { return SchemaReadUtil::finishVersionedRead( fromVersion, currentVersion, typeInfo, listOrphan, orphanPolicy ); }
+        static bool            isValueOnlyCoercion( const hashed_string& targetTypeName, const hashed_string& wireTypeName ) { return SchemaReadUtil::isValueOnlyCoercion( targetTypeName, wireTypeName ); }
+        static FieldReadResult tryCoerceBinaryPayload( MutableValueAddress value, const hashed_string& targetTypeName, const uint8* pPayload, size_t payloadSize, const SerializeContext& context, const hashed_string& wireTypeName, BinaryWireVersion wireVersion = kCurrentBinaryWireVersion ) { return SchemaReadUtil::tryCoerceBinaryPayload( value, targetTypeName, pPayload, payloadSize, context, wireTypeName, wireVersion ); }
+        static bool            parseTextValueCoerced( MutableValueAddress value, const hashed_string& typeName, string_view valueString, const SerializeContext& context ) { return SchemaReadUtil::parseTextValueCoerced( value, typeName, valueString, context ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestPropertySerializer )
 
@@ -259,7 +279,7 @@ SW_TEST_CASE( PropertySerializerTest, BitFieldHelpersTouchOnlyTheirOwnBit )
 
     SerializerSample cleared;
     cleared._bSecond = 1;
-    SW_REQUIRE_TRUE( SchemaReadUtil::applyPropertyTextCoerced( first, MutableObjectAddress{ &cleared }, "1", getContext() ) );
+    SW_REQUIRE_TRUE( SchemaReadUtilTestAccess::applyPropertyTextCoerced( first, MutableObjectAddress{ &cleared }, "1", getContext() ) );
     SW_EXPECT_EQUAL( 1, static_cast<int32>( cleared._bFirst ) );
     SW_EXPECT_EQUAL( 1, static_cast<int32>( cleared._bSecond ) );
 }
@@ -409,9 +429,9 @@ SW_TEST_CASE( SchemaMigrateTest, AnotherVersionIsRejectedWithoutMigration )
 {
     const vector<SchemaOrphanValue> listOrphan{ makeTextOrphan( "_oldName" ) };
     SW_EXPECT_LOG( "Schema.VersionMismatch" );
-    SW_EXPECT_FALSE( SchemaReadUtil::finishVersionedRead( 1, 2, getSampleType(), listOrphan, SchemaOrphanPolicy::Ignore ) );
-    SW_EXPECT_FALSE( SchemaReadUtil::finishVersionedRead( 3, 2, getSampleType(), {}, SchemaOrphanPolicy::Ignore ) ); // 앞선 판도 받지 않는다
-    SW_EXPECT_TRUE( SchemaReadUtil::finishVersionedRead( 2, 2, getSampleType(), {}, SchemaOrphanPolicy::Reject ) );
+    SW_EXPECT_FALSE( SchemaReadUtilTestAccess::finishVersionedRead( 1, 2, getSampleType(), listOrphan, SchemaOrphanPolicy::Ignore ) );
+    SW_EXPECT_FALSE( SchemaReadUtilTestAccess::finishVersionedRead( 3, 2, getSampleType(), {}, SchemaOrphanPolicy::Ignore ) ); // 앞선 판도 받지 않는다
+    SW_EXPECT_TRUE( SchemaReadUtilTestAccess::finishVersionedRead( 2, 2, getSampleType(), {}, SchemaOrphanPolicy::Reject ) );
 }
 
 /** @brief [SchemaMigrateTest] 판이 같을 때 orphan 은 정책을 따른다 — 텍스트(Ignore)는 버리고 한 번 알리고, 바이너리(Reject)는 하나라도 있으면 거절한다 */
@@ -420,8 +440,8 @@ SW_TEST_CASE( SchemaMigrateTest, OrphanPolicyDropsWithAWarningOrRejects )
     const vector<SchemaOrphanValue> listOrphan{ makeTextOrphan( "_typo" ), makeTextOrphan( "_typo" ), makeTextOrphan( "_gone" ) };
     SW_EXPECT_LOG( "Schema.FieldsDropped" );
     SW_EXPECT_LOG( "Schema.OrphansRejected" );
-    SW_EXPECT_TRUE( SchemaReadUtil::finishVersionedRead( 0, 0, getSampleType(), listOrphan, SchemaOrphanPolicy::Ignore ) );
-    SW_EXPECT_FALSE( SchemaReadUtil::finishVersionedRead( 0, 0, getSampleType(), listOrphan, SchemaOrphanPolicy::Reject ) );
+    SW_EXPECT_TRUE( SchemaReadUtilTestAccess::finishVersionedRead( 0, 0, getSampleType(), listOrphan, SchemaOrphanPolicy::Ignore ) );
+    SW_EXPECT_FALSE( SchemaReadUtilTestAccess::finishVersionedRead( 0, 0, getSampleType(), listOrphan, SchemaOrphanPolicy::Reject ) );
 }
 
 /**
@@ -438,7 +458,7 @@ SW_TEST_CASE( SchemaMigrateTest, ManyDroppedNamesWarnOnceInBoundedText )
         listOrphan.push_back( SchemaOrphanValue::makeUnknownName( name.view(), nullptr, "1" ) );
     }
     SW_EXPECT_LOG( "Schema.FieldsDropped" );
-    SW_EXPECT_TRUE( SchemaReadUtil::finishVersionedRead( 0, 0, getSampleType(), listOrphan, SchemaOrphanPolicy::Ignore ) );
+    SW_EXPECT_TRUE( SchemaReadUtilTestAccess::finishVersionedRead( 0, 0, getSampleType(), listOrphan, SchemaOrphanPolicy::Ignore ) );
 }
 
 /** @brief [SchemaMigrateTest] JSON 읽기: 모르는 키와 틀린 형식의 값은 넘기고 아는 칸은 읽는다. 틀린 칸은 읽기 전 값으로 남고, 옛 판 문서는 거절한다 */
@@ -514,19 +534,19 @@ SW_TEST_CASE( SchemaMigrateTest, ArchiveVersionedReadLeavesTheTargetOnVersionMis
     source._count = 33;
     source._name  = "bin";
     Archive written;
-    SW_REQUIRE_TRUE( written.serializeObject( &source, getSampleType(), SerializeFormat::Binary, SerializeWriteParams::versioned( 5 ), getContext() ) );
+    SW_REQUIRE_TRUE( ArchiveTestAccess::serializeObject( written, &source, getSampleType(), SerializeFormat::Binary, SerializeWriteParams::versioned( 5 ), getContext() ) );
 
     SerializerSample target;
     target._count = 7;
     target._name  = "kept";
     Archive mismatched( written.getData(), written.getSize() );
     SW_EXPECT_LOG( "Schema.VersionMismatch" );
-    SW_EXPECT_FALSE( mismatched.deserializeObject( &target, getSampleType(), SerializeFormat::Binary, SerializeReadParams::versioned( 6, ReadStrictness::Soft ), getContext() ) );
+    SW_EXPECT_FALSE( ArchiveTestAccess::deserializeObject( mismatched, &target, getSampleType(), SerializeFormat::Binary, SerializeReadParams::versioned( 6, ReadStrictness::Soft ), getContext() ) );
     SW_EXPECT_EQUAL( 7, target._count );
     SW_EXPECT_EQUAL( string( "kept" ), target._name );
 
     Archive matched( written.getData(), written.getSize() );
-    SW_REQUIRE_TRUE( matched.deserializeObject( &target, getSampleType(), SerializeFormat::Binary, SerializeReadParams::versioned( 5, ReadStrictness::Soft ), getContext() ) );
+    SW_REQUIRE_TRUE( ArchiveTestAccess::deserializeObject( matched, &target, getSampleType(), SerializeFormat::Binary, SerializeReadParams::versioned( 5, ReadStrictness::Soft ), getContext() ) );
     SW_EXPECT_EQUAL( 33, target._count );
     SW_EXPECT_EQUAL( string( "bin" ), target._name );
 }
@@ -538,17 +558,17 @@ SW_TEST_CASE( SchemaMigrateTest, ArchiveCompressedObjectReadsWithoutReadOption )
     source._count = 41;
     source._name  = "packed";
     Archive written;
-    SW_REQUIRE_TRUE( written.serializeObject( &source, getSampleType(), SerializeFormat::Binary, SerializeWriteParams{}.withCompression( CompressionCodecType::RLE ), getContext() ) );
+    SW_REQUIRE_TRUE( ArchiveTestAccess::serializeObject( written, &source, getSampleType(), SerializeFormat::Binary, SerializeWriteParamsTestAccess::withCompression( SerializeWriteParams{}, CompressionCodecType::RLE ), getContext() ) );
 
     SerializerSample target;
     Archive          reader( written.getData(), written.getSize() );
-    SW_REQUIRE_TRUE( reader.deserializeObject( &target, getSampleType(), SerializeFormat::Binary, SerializeReadParams{}, getContext() ) );
+    SW_REQUIRE_TRUE( ArchiveTestAccess::deserializeObject( reader, &target, getSampleType(), SerializeFormat::Binary, SerializeReadParams{}, getContext() ) );
     SW_EXPECT_EQUAL( 41, target._count );
     SW_EXPECT_EQUAL( string( "packed" ), target._name );
 
     Archive text;
     SW_EXPECT_LOG( "Archive.TextCompression" );
-    SW_EXPECT_FALSE( text.serializeObject( &source, getSampleType(), SerializeFormat::JSON, SerializeWriteParams{}.withCompression( CompressionCodecType::RLE ), getContext() ) );
+    SW_EXPECT_FALSE( ArchiveTestAccess::serializeObject( text, &source, getSampleType(), SerializeFormat::JSON, SerializeWriteParamsTestAccess::withCompression( SerializeWriteParams{}, CompressionCodecType::RLE ), getContext() ) );
     SW_EXPECT_TRUE( text.isError() );
 }
 
@@ -556,13 +576,13 @@ SW_TEST_CASE( SchemaMigrateTest, ArchiveCompressedObjectReadsWithoutReadOption )
 SW_TEST_CASE( SchemaMigrateTest, ValueOnlyCoercionPairs )
 {
     const hashed_string modeType = getSampleProperty( "_mode" )._typeName;
-    SW_EXPECT_TRUE( SchemaReadUtil::isValueOnlyCoercion( hashed_string( "int32" ), hashed_string( "float32" ) ) );
-    SW_EXPECT_TRUE( SchemaReadUtil::isValueOnlyCoercion( hashed_string( "string" ), hashed_string( "int32" ) ) );
-    SW_EXPECT_TRUE( SchemaReadUtil::isValueOnlyCoercion( hashed_string( "string" ), modeType ) );
-    SW_EXPECT_FALSE( SchemaReadUtil::isValueOnlyCoercion( hashed_string( "int32" ), hashed_string( "int32" ) ) );
-    SW_EXPECT_FALSE( SchemaReadUtil::isValueOnlyCoercion( hashed_string( "int32" ), hashed_string{} ) );
-    SW_EXPECT_FALSE( SchemaReadUtil::isValueOnlyCoercion( hashed_string( "int32" ), hashed_string( "string" ) ) );
-    SW_EXPECT_FALSE( SchemaReadUtil::isValueOnlyCoercion( modeType, modeType ) );
+    SW_EXPECT_TRUE( SchemaReadUtilTestAccess::isValueOnlyCoercion( hashed_string( "int32" ), hashed_string( "float32" ) ) );
+    SW_EXPECT_TRUE( SchemaReadUtilTestAccess::isValueOnlyCoercion( hashed_string( "string" ), hashed_string( "int32" ) ) );
+    SW_EXPECT_TRUE( SchemaReadUtilTestAccess::isValueOnlyCoercion( hashed_string( "string" ), modeType ) );
+    SW_EXPECT_FALSE( SchemaReadUtilTestAccess::isValueOnlyCoercion( hashed_string( "int32" ), hashed_string( "int32" ) ) );
+    SW_EXPECT_FALSE( SchemaReadUtilTestAccess::isValueOnlyCoercion( hashed_string( "int32" ), hashed_string{} ) );
+    SW_EXPECT_FALSE( SchemaReadUtilTestAccess::isValueOnlyCoercion( hashed_string( "int32" ), hashed_string( "string" ) ) );
+    SW_EXPECT_FALSE( SchemaReadUtilTestAccess::isValueOnlyCoercion( modeType, modeType ) );
 }
 
 /** @brief [SchemaMigrateTest] 형식이 바뀐 칸: 수는 값으로 옮기고(비트 재해석 없음), 값이 맞지 않거나 크기가 틀린 페이로드는 실패이며 대상은 그대로다 */
@@ -572,29 +592,29 @@ SW_TEST_CASE( SchemaMigrateTest, CoercedBinaryPayloadMovesTheValue )
 
     const vector<uint8> hundred = toBytes( int32( 100 ) );
     float32             asFloat = 0.0f;
-    SW_REQUIRE_TRUE( SchemaReadUtil::tryCoerceBinaryPayload( MutableValueAddress{ &asFloat }, hashed_string( "float32" ), hundred.data(), hundred.size(), context, hashed_string( "int32" ) ) ==
+    SW_REQUIRE_TRUE( SchemaReadUtilTestAccess::tryCoerceBinaryPayload( MutableValueAddress{ &asFloat }, hashed_string( "float32" ), hundred.data(), hundred.size(), context, hashed_string( "int32" ) ) ==
                      FieldReadResult::Read );
     SW_EXPECT_NEAR( 100.0f, asFloat, 1e-6 );
 
     const vector<uint8> oneAndHalf = toBytes( 1.5f );
     string              asText;
-    SW_REQUIRE_TRUE( SchemaReadUtil::tryCoerceBinaryPayload( MutableValueAddress{ &asText }, hashed_string( "string" ), oneAndHalf.data(), oneAndHalf.size(), context, hashed_string( "float32" ) ) ==
+    SW_REQUIRE_TRUE( SchemaReadUtilTestAccess::tryCoerceBinaryPayload( MutableValueAddress{ &asText }, hashed_string( "string" ), oneAndHalf.data(), oneAndHalf.size(), context, hashed_string( "float32" ) ) ==
                      FieldReadResult::Read );
     float32 reread = 0.0f;
     SW_REQUIRE_TRUE( ValueSerializer::parseTextValue( MutableValueAddress{ &reread }, hashed_string( "float32" ), asText, context ) );
     SW_EXPECT_NEAR( 1.5f, reread, 1e-6 ); // 비트값(1069547520)이 아니라 수
 
     int32 asInt = -9;
-    SW_EXPECT_TRUE( SchemaReadUtil::tryCoerceBinaryPayload( MutableValueAddress{ &asInt }, hashed_string( "int32" ), oneAndHalf.data(), oneAndHalf.size(), context, hashed_string( "float32" ) ) ==
+    SW_EXPECT_TRUE( SchemaReadUtilTestAccess::tryCoerceBinaryPayload( MutableValueAddress{ &asInt }, hashed_string( "int32" ), oneAndHalf.data(), oneAndHalf.size(), context, hashed_string( "float32" ) ) ==
                     FieldReadResult::FieldFailed );
-    SW_EXPECT_TRUE( SchemaReadUtil::tryCoerceBinaryPayload( MutableValueAddress{ &asInt }, hashed_string( "int32" ), hundred.data(), 3, context, hashed_string( "float64" ) ) ==
+    SW_EXPECT_TRUE( SchemaReadUtilTestAccess::tryCoerceBinaryPayload( MutableValueAddress{ &asInt }, hashed_string( "int32" ), hundred.data(), 3, context, hashed_string( "float64" ) ) ==
                     FieldReadResult::FieldFailed ); // 기록 타입과 크기가 맞지 않는 손상
     SW_EXPECT_EQUAL( -9, asInt );
 
     const vector<uint8> textBlob = makeTextBlob( "42" );
-    SW_REQUIRE_TRUE( SchemaReadUtil::tryCoerceBinaryPayload( MutableValueAddress{ &asInt }, hashed_string( "int32" ), textBlob.data(), textBlob.size(), context, hashed_string( "string" ) ) == FieldReadResult::Read );
+    SW_REQUIRE_TRUE( SchemaReadUtilTestAccess::tryCoerceBinaryPayload( MutableValueAddress{ &asInt }, hashed_string( "int32" ), textBlob.data(), textBlob.size(), context, hashed_string( "string" ) ) == FieldReadResult::Read );
     SW_EXPECT_EQUAL( 42, asInt );
-    SW_EXPECT_TRUE( SchemaReadUtil::tryCoerceBinaryPayload( MutableValueAddress{ &asInt }, hashed_string( "int32" ), nullptr, 0, context, hashed_string( "int32" ) ) == FieldReadResult::FieldFailed );
+    SW_EXPECT_TRUE( SchemaReadUtilTestAccess::tryCoerceBinaryPayload( MutableValueAddress{ &asInt }, hashed_string( "int32" ), nullptr, 0, context, hashed_string( "int32" ) ) == FieldReadResult::FieldFailed );
 }
 
 /**
@@ -606,10 +626,10 @@ SW_TEST_CASE( SchemaMigrateTest, UnknownWireTypeIsNotGuessed )
     const SerializeContext& context = getContext();
     const vector<uint8>     hundred = toBytes( int32( 100 ) );
     float32                 asFloat = 2.0f;
-    SW_EXPECT_TRUE( SchemaReadUtil::tryCoerceBinaryPayload( MutableValueAddress{ &asFloat }, hashed_string( "float32" ), hundred.data(), hundred.size(), context, hashed_string{} ) == FieldReadResult::FieldFailed );
+    SW_EXPECT_TRUE( SchemaReadUtilTestAccess::tryCoerceBinaryPayload( MutableValueAddress{ &asFloat }, hashed_string( "float32" ), hundred.data(), hundred.size(), context, hashed_string{} ) == FieldReadResult::FieldFailed );
     SW_EXPECT_NEAR( 2.0f, asFloat, 1e-6 );
     string asText{ "kept" };
-    SW_EXPECT_TRUE( SchemaReadUtil::tryCoerceBinaryPayload( MutableValueAddress{ &asText }, hashed_string( "string" ), hundred.data(), hundred.size(), context, hashed_string{} ) == FieldReadResult::FieldFailed );
+    SW_EXPECT_TRUE( SchemaReadUtilTestAccess::tryCoerceBinaryPayload( MutableValueAddress{ &asText }, hashed_string( "string" ), hundred.data(), hundred.size(), context, hashed_string{} ) == FieldReadResult::FieldFailed );
     SW_EXPECT_EQUAL( string( "kept" ), asText );
 }
 
@@ -637,12 +657,12 @@ SW_TEST_CASE( SchemaMigrateTest, CoercedBitFieldWritesOnlyItsBit )
 SW_TEST_CASE( SchemaMigrateTest, ScratchInstanceStartsDefaultAndIsDestroyed )
 {
     vector<uint8> listStorage;
-    void*         pScratch = SchemaReadUtil::createScratchInstance( getSampleType(), listStorage );
+    void*         pScratch = SchemaReadUtilTestAccess::createScratchInstance( getSampleType(), listStorage );
     SW_REQUIRE_NOT_NULL( pScratch );
     const SerializerSample& scratch = *static_cast<const SerializerSample*>( pScratch );
     SW_EXPECT_TRUE( scratch._name.empty() );
     SW_EXPECT_EQUAL( 0, static_cast<int32>( scratch._bFirst ) );
-    SchemaReadUtil::destroyScratchInstance( pScratch, getSampleType() );
+    SchemaReadUtilTestAccess::destroyScratchInstance( pScratch, getSampleType() );
 }
 
 /**
@@ -655,17 +675,17 @@ SW_TEST_CASE( SchemaMigrateTest, ScratchLifetimeIsPaired )
     paired._destroyInstance         = &XScratchDestroyCounter::destroy;
     XScratchDestroyCounter::s_count = 0;
     vector<uint8> listStorage;
-    void*         pScratch = SchemaReadUtil::createScratchInstance( paired, listStorage );
+    void*         pScratch = SchemaReadUtilTestAccess::createScratchInstance( paired, listStorage );
     SW_REQUIRE_NOT_NULL( pScratch );
-    SchemaReadUtil::destroyScratchInstance( pScratch, paired );
+    SchemaReadUtilTestAccess::destroyScratchInstance( pScratch, paired );
     SW_EXPECT_EQUAL( 1, XScratchDestroyCounter::s_count );
 
     TypeInfo unpaired         = getSampleType();
     unpaired._destroyInstance = nullptr;
-    pScratch                  = SchemaReadUtil::createScratchInstance( unpaired, listStorage );
+    pScratch                  = SchemaReadUtilTestAccess::createScratchInstance( unpaired, listStorage );
     SW_REQUIRE_NOT_NULL( pScratch );
     SW_EXPECT_TRUE( static_cast<const SerializerSample*>( pScratch )->_name.empty() ); // 칸 단위로 세운 글 칸
-    SchemaReadUtil::destroyScratchInstance( pScratch, unpaired );
+    SchemaReadUtilTestAccess::destroyScratchInstance( pScratch, unpaired );
     SW_EXPECT_EQUAL( 1, XScratchDestroyCounter::s_count );
 }
 
@@ -687,11 +707,11 @@ SW_TEST_CASE( SchemaMigrateTest, EnumOfAnotherTypeMovesByEnumeratorName )
     vector<uint8>              payload;
     SW_REQUIRE_TRUE( ValueSerializer::serializeValueBinary( ValueAddress{ &fast }, modeType, payload, getContext() ) );
     string asText;
-    SW_REQUIRE_TRUE( SchemaReadUtil::tryCoerceBinaryPayload( MutableValueAddress{ &asText }, hashed_string( "string" ), payload.data(), payload.size(), getContext(), modeType ) ==
+    SW_REQUIRE_TRUE( SchemaReadUtilTestAccess::tryCoerceBinaryPayload( MutableValueAddress{ &asText }, hashed_string( "string" ), payload.data(), payload.size(), getContext(), modeType ) ==
                      FieldReadResult::Read );
     SW_EXPECT_TRUE( asText.find( "Fast" ) != string::npos );
     int32 asInt = 4;
-    SW_EXPECT_TRUE( SchemaReadUtil::tryCoerceBinaryPayload( MutableValueAddress{ &asInt }, hashed_string( "int32" ), payload.data(), payload.size(), getContext(), modeType ) ==
+    SW_EXPECT_TRUE( SchemaReadUtilTestAccess::tryCoerceBinaryPayload( MutableValueAddress{ &asInt }, hashed_string( "int32" ), payload.data(), payload.size(), getContext(), modeType ) ==
                     FieldReadResult::FieldFailed );
     SW_EXPECT_EQUAL( 4, asInt );
 }
@@ -700,14 +720,14 @@ SW_TEST_CASE( SchemaMigrateTest, EnumOfAnotherTypeMovesByEnumeratorName )
 SW_TEST_CASE( SchemaMigrateTest, TextCoercionStripsQuotesAndRejectsNonNumbers )
 {
     int32 number = 0;
-    SW_REQUIRE_TRUE( SchemaReadUtil::parseTextValueCoerced( MutableValueAddress{ &number }, hashed_string( "int32" ), "\"7\"", getContext() ) );
+    SW_REQUIRE_TRUE( SchemaReadUtilTestAccess::parseTextValueCoerced( MutableValueAddress{ &number }, hashed_string( "int32" ), "\"7\"", getContext() ) );
     SW_EXPECT_EQUAL( 7, number );
-    SW_EXPECT_FALSE( SchemaReadUtil::parseTextValueCoerced( MutableValueAddress{ &number }, hashed_string( "int32" ), "abc", getContext() ) );
+    SW_EXPECT_FALSE( SchemaReadUtilTestAccess::parseTextValueCoerced( MutableValueAddress{ &number }, hashed_string( "int32" ), "abc", getContext() ) );
     SW_EXPECT_EQUAL( 7, number );
     string text;
-    SW_REQUIRE_TRUE( SchemaReadUtil::parseTextValueCoerced( MutableValueAddress{ &text }, hashed_string( "string" ), "123", getContext() ) );
+    SW_REQUIRE_TRUE( SchemaReadUtilTestAccess::parseTextValueCoerced( MutableValueAddress{ &text }, hashed_string( "string" ), "123", getContext() ) );
     SW_EXPECT_EQUAL( string( "123" ), text );
-    SW_EXPECT_FALSE( SchemaReadUtil::parseTextValueCoerced( MutableValueAddress{ nullptr }, hashed_string( "int32" ), "1", getContext() ) );
+    SW_EXPECT_FALSE( SchemaReadUtilTestAccess::parseTextValueCoerced( MutableValueAddress{ nullptr }, hashed_string( "int32" ), "1", getContext() ) );
 }
 
 /** @brief [SchemaMigrateTest] 기록 타입 해시는 등록 타입 · enum 이름으로 바뀌고, 모르는 해시는 빈 이름이다(이관이 칸 실패로 돌려준다) */

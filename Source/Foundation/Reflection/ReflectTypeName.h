@@ -87,9 +87,6 @@ namespace sw
             return pText[_length] == '\0';
         }
 
-        /** @brief 상수가 아닌 함수입니다. 시그니처 모양이 다르거나 이름이 너무 길면 상수 평가가 멈추고 컴파일 오류에 이 이름이 보인다. */
-        static void failMalformedSignature() noexcept {}
-
         /** @brief 형식 @p E 의 정규 이름입니다. 파서 정규 이름 · `swStaticTypeName()` 과 같은 자르기다. */
         template <typename E>
         static hashed_string typeFullyQualifiedName()
@@ -134,6 +131,9 @@ namespace sw
                 failMalformedSignature();
             return index;
         }
+
+        /** @brief 상수가 아닌 함수입니다. 시그니처 모양이 다르거나 이름이 너무 길면 상수 평가가 멈추고 컴파일 오류에 이 이름이 보인다. */
+        static void failMalformedSignature() noexcept {}
     };
 
 } // namespace sw

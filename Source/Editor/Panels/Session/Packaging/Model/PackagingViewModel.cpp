@@ -81,6 +81,45 @@ namespace sw::editor
                 inoutProgress._state    = RunState::Failed;
                 return true;
             }
+
+            // `[package] step k/n <단계>` · `[package] done <폴더> <바이트>` · `[package] FAILED <단계> <이유>` 줄을 읽습니다. 다른 줄은 지나칩니다.
+            /** @brief 줄 하나를 @p inoutProgress 에 반영합니다. 진입점의 줄이면 true 입니다. */
+            static bool parseLine( string_view line, PackagingProgress& inoutProgress )
+            {
+                using Internal            = PackagingViewModelInternal;
+                const string_view trimmed = StringUtil::trim( line );
+                if ( StringUtil::startsWith( trimmed, Internal::kPrefix ) == false )
+                    return false;
+                const string_view body = trimmed.substr( Internal::kPrefix.size() );
+                if ( StringUtil::startsWith( body, Internal::kStepWord ) )
+                    return Internal::parseStep( body.substr( Internal::kStepWord.size() ), inoutProgress );
+                if ( StringUtil::startsWith( body, Internal::kDoneWord ) )
+                    return Internal::parseDone( body.substr( Internal::kDoneWord.size() ), inoutProgress );
+                if ( StringUtil::startsWith( body, Internal::kFailedWord ) )
+                    return Internal::parseFailed( body.substr( Internal::kFailedWord.size() ), inoutProgress );
+                return false;
+            }
+
+            /**
+             * @brief 끝난 실행의 출력 전부를 읽습니다.
+             * @details 끝 줄 없이 끝났으면(파이썬을 못 띄움 · 예외) 종료 코드로 실패를 정하고 이유에 마지막 줄을 둔다. @p exitCode 가 없으면(띄우지 못함 · 기다리지 못함) 0 이 아닌 것과 같다.
+             */
+            static PackagingProgress parseOutput( const vector<string>& listLine, const optional<int32>& exitCode )
+            {
+                PackagingProgress progress{};
+                for ( const string& line : listLine )
+                {
+                    (void)parseLine( line, progress ); // 진입점이 찍지 않은 줄(빌드 · 쿠커 출력)은 지나친다
+                }
+                const bool bFinishedWithoutResult = progress._state == RunState::Idle || progress._state == RunState::Running;
+                const bool bSucceededWithError    = progress._state == RunState::Succeeded && exitCode != 0;
+                if ( bFinishedWithoutResult || bSucceededWithError )
+                {
+                    progress._state   = RunState::Failed;
+                    progress._failure = listLine.empty() ? string{ "the packaging script printed nothing (is Python on PATH?)" } : listLine.back();
+                }
+                return progress;
+            }
         };
     } // namespace
 
@@ -148,7 +187,7 @@ namespace sw::editor
         // 낱말 "error" 가 든 줄이 아니라 도구가 오류로 찍은 줄만이다(감사 E-15) — "0 errors" · "error_log.cpp" 를 빨갛게 칠하지 않는다.
         // 진입점의 실패 줄(`[package] failed`), ninja 의 `FAILED:`, 컴파일러 · 링커 · 파이썬의 `error:` · `: error ` · `error C1234` · `error LNK1234` · `Error:` 꼴이다.
         PackagingProgress progress{};
-        if ( PackagingProgress::parseLine( line, progress ) && progress._state == RunState::Failed )
+        if ( PackagingViewModelInternal::parseLine( line, progress ) && progress._state == RunState::Failed )
             return true;
         const string_view trimmed    = StringUtil::trim( line );
         const bool        bErrorLine = StringUtil::startsWith( trimmed, "FAILED:" ) || StringUtil::startsWith( trimmed, "error:" ) || StringUtil::startsWith( trimmed, "Error:" );
@@ -210,14 +249,14 @@ namespace sw::editor
             _liveLineCount += static_cast<uint32>( _listLine.size() - lineCountBefore );
             for ( size_t lineIndex = lineCountBefore; lineIndex < _listLine.size(); ++lineIndex )
             {
-                (void)PackagingProgress::parseLine( _listLine[lineIndex], _progress ); // 진입점이 찍지 않은 줄(빌드 · 쿠커 출력)은 지나친다
+                (void)PackagingViewModelInternal::parseLine( _listLine[lineIndex], _progress ); // 진입점이 찍지 않은 줄(빌드 · 쿠커 출력)은 지나친다
             }
             if ( _progress._state != RunState::Running )
                 _progress._state = RunState::Running; // 판정(성공 · 실패)은 종료 코드와 함께 끝난 결과가 한다
             return;
         }
         _listLine             = std::move( result._listLine );
-        _progress             = PackagingProgress::parseOutput( _listLine, result._exitCode );
+        _progress             = PackagingViewModelInternal::parseOutput( _listLine, result._exitCode );
         const bool bSucceeded = _progress._state == RunState::Succeeded;
         if ( bSucceeded )
             SW_LOG_INFO_ID( "Packaging.Done", "Packaging done: %# (%# bytes)", _progress._outputFolder, _progress._byteCount );
@@ -238,38 +277,5 @@ namespace sw::editor
             return 0.0f;
         // 시작한 단계는 반쯤 온 것으로 본다 — 단계 안의 진행은 줄로 오지 않는다.
         return ( static_cast<float32>( _stepIndex ) - 0.5f ) / static_cast<float32>( _stepCount );
-    }
-
-    bool PackagingProgress::parseLine( string_view line, PackagingProgress& inoutProgress )
-    {
-        using Internal            = PackagingViewModelInternal;
-        const string_view trimmed = StringUtil::trim( line );
-        if ( StringUtil::startsWith( trimmed, Internal::kPrefix ) == false )
-            return false;
-        const string_view body = trimmed.substr( Internal::kPrefix.size() );
-        if ( StringUtil::startsWith( body, Internal::kStepWord ) )
-            return Internal::parseStep( body.substr( Internal::kStepWord.size() ), inoutProgress );
-        if ( StringUtil::startsWith( body, Internal::kDoneWord ) )
-            return Internal::parseDone( body.substr( Internal::kDoneWord.size() ), inoutProgress );
-        if ( StringUtil::startsWith( body, Internal::kFailedWord ) )
-            return Internal::parseFailed( body.substr( Internal::kFailedWord.size() ), inoutProgress );
-        return false;
-    }
-
-    PackagingProgress PackagingProgress::parseOutput( const vector<string>& listLine, const optional<int32>& exitCode )
-    {
-        PackagingProgress progress{};
-        for ( const string& line : listLine )
-        {
-            (void)parseLine( line, progress ); // 진입점이 찍지 않은 줄(빌드 · 쿠커 출력)은 지나친다
-        }
-        const bool bFinishedWithoutResult = progress._state == RunState::Idle || progress._state == RunState::Running;
-        const bool bSucceededWithError    = progress._state == RunState::Succeeded && exitCode != 0;
-        if ( bFinishedWithoutResult || bSucceededWithError )
-        {
-            progress._state   = RunState::Failed;
-            progress._failure = listLine.empty() ? string{ "the packaging script printed nothing (is Python on PATH?)" } : listLine.back();
-        }
-        return progress;
     }
 } // namespace sw::editor

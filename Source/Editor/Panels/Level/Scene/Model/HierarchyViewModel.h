@@ -156,11 +156,6 @@ namespace sw::editor
 
         HierarchyViewModel();
 
-        /**
-         * @brief @p root 가 자식 없이 활성 게임 카메라 @p pGameCamera 하나만 든 오브젝트면 true 입니다 — 루트가 이것뿐인 씬은 사람이 놓은 것이 없는 씬이다.
-         * @details 씬은 게임 카메라가 없으면 늘 하나를 세운다(`Scene::resolveActiveGameCamera` — 유니티 새 씬의 Main Camera 와 같다). 루트 수 0 만 보면 새 씬도 빈 씬이 아니었다.
-         */
-        static bool isBareGameCamera( const GameObject& root, const CameraComponent* pGameCamera );
         /** @brief 편집 중인 씬이 있으면 true 입니다(창이 툴바를 그리기 전에 묻는다). */
         static bool hasActiveScene();
         /** @brief 커서 높이 @p cursorY 가 행 [@p rowMinY, @p rowMaxY] 의 어느 위치인지 정합니다. 행 높이가 0 이면 Onto 입니다. */
@@ -245,6 +240,8 @@ namespace sw::editor
         uint32 getRebuildCount() const { return _rowModel.getRebuildCount(); }
 
     private:
+        friend struct HierarchyViewModelTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 주 선택이 밖에서 바뀌었으면 그 조상을 펼치고 따라갈 행으로 둡니다. */
         void revealExternalSelection();
         /** @brief 세부를 채울 행 번호를 모읍니다(보이는 범위 · 이름 바꾸는 행 · 스크롤할 행과 그 조상, 정렬 · 겹침 없이). */
@@ -257,6 +254,11 @@ namespace sw::editor
                                           HierarchyRowEntry& outEntry ) const;
         /** @brief 행 [@p firstRow, @p endRow) 를 묶음 하나로 더합니다. 비면 더하지 않는다. */
         void appendSkippedRun( uint32 firstRow, uint32 endRow, vector<HierarchyRowEntry>& inoutListEntry, size_t& inoutEntryCount ) const;
+        /**
+         * @brief @p root 가 자식 없이 활성 게임 카메라 @p pGameCamera 하나만 든 오브젝트면 true 입니다 — 루트가 이것뿐인 씬은 사람이 놓은 것이 없는 씬이다.
+         * @details 씬은 게임 카메라가 없으면 늘 하나를 세운다(`Scene::resolveActiveGameCamera` — 유니티 새 씬의 Main Camera 와 같다). 루트 수 0 만 보면 새 씬도 빈 씬이 아니었다.
+         */
+        static bool isBareGameCamera( const GameObject& root, const CameraComponent* pGameCamera );
 
     private:
         HierarchyRowTree                       _rowModel;
@@ -277,8 +279,6 @@ namespace sw::editor
      */
     struct HierarchyCommands
     {
-        /** @brief 주 선택이 폴더면 그 안에, 아니면 루트에 정리용 폴더를 만듭니다(언리얼 아웃라이너의 새 폴더). */
-        static void createFolder();
         /** @brief 맥락 메뉴의 대상과 같은 선택을 만듭니다(R2 — 선택 밖 행에서 열면 그 행만 고른다). */
         static void selectOnlyObject( uint64 objectID );
         /** @brief 메뉴 대상 오브젝트(누른 행, 빈 곳이면 주 선택)의 id 입니다. 없으면 0 입니다(`EditorGameObjectCommands::findTargetObject`). */

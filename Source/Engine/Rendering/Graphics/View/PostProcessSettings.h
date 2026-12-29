@@ -77,16 +77,18 @@ namespace sw
 
         /** @brief 그려질 수 있는 항목인지(경로가 있고 무게가 0 보다 크고 자리가 있다) 반환합니다. */
         bool isActive() const { return _materialPath.empty() == false && _weight > 0.0f && _location != PostProcessBlendableLocation::None; }
-        /** @brief 같은 머티리얼 · 같은 자리의 항목인지 반환합니다(목록 섞기의 열쇠). */
-        bool isSameSlot( const PostProcessBlendable& other ) const;
-        /** @brief @p location 자리에 그려질 항목이 하나라도 있으면 true 입니다. */
-        static bool hasActive( const vector<PostProcessBlendable>& listBlendable, PostProcessBlendableLocation location );
         /**
          * @brief @p inoutList 를 @p listTarget 쪽으로 @p alpha 만큼 섞습니다 — 같은 (경로, 자리) 의 무게는 직선으로 섞고, @p listTarget 에만 있는 항목은 무게 0 에서 섞여 들어온다.
          * @param bFadeMissing @p listTarget 에 없는 항목의 무게를 1 - @p alpha 배로 줄인다(포즈 블렌드. 다른 카메라로 넘어가면 사라진다). 볼륨은 false 다(언리얼처럼 더하기만 한다).
          * @details 무게가 0 이 된 항목은 지운다(목록이 프레임마다 자라지 않게).
          */
         static void blendList( vector<PostProcessBlendable>& inoutList, const vector<PostProcessBlendable>& listTarget, float32 alpha, bool bFadeMissing );
+
+    private:
+        friend struct PostProcessBlendableTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 같은 머티리얼 · 같은 자리의 항목인지 반환합니다(목록 섞기의 열쇠). */
+        bool isSameSlot( const PostProcessBlendable& other ) const;
     };
 
     /**
@@ -272,6 +274,10 @@ namespace sw
          *          레터박스는 양쪽에 있을 때만 비율을 섞고, 한쪽에만 있으면 절반에서 바꾼다(0 은 없음이라 섞을 비율이 없다).
          */
         static void blendOverrides( PostProcessSettings& inoutValues, const PostProcessSettings& target, const PostProcessOverrides& overrides, float32 weight );
+
+    private:
+        friend struct PostProcessSettingsTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief 지금의 LUT 짝(첫 LUT · 둘째 LUT · 둘째 무게)을 @p target 경로 쪽으로 @p alpha 만큼 섞습니다(빈 경로는 항등 LUT 다).
          * @details 언리얼 CombineLUTs 의 무게 붙은 LUT 목록과 같은 셈을 두 장으로 한다 — 셋째 LUT 가 들어오면 무게가 가장 작은 것을 버리고 둘을 다시 정규화한다.

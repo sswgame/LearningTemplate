@@ -53,10 +53,6 @@ namespace sw
         void setBaked( GameObject& owner, const FractureAsset& asset, const vector<BoneTransform>& listPiecePose, bool bBaked );
         bool isBaked() const { return _bBaked == SW_TRUE; }
 
-        /** @brief 조각마다 루트 본 하나(이름 `piece<번호>`)를 둔 스켈레톤을 만듭니다. */
-        static shared_ptr<Skeleton> createPieceSkeleton( const FractureAsset& asset );
-        /** @brief 슬롯 하나의 삼각형을 조각 본에 가중치 1 로 묶은 스킨드 메시를 만듭니다. 그 슬롯의 삼각형이 없으면 nullptr 를 반환합니다. */
-        static shared_ptr<Mesh> createSkinnedMesh( const FractureAsset& asset, FractureSurfaceSlot slot );
         /**
          * @brief 조각마다 본 로컬 변환(@p listPose, 잎 순)을 정점에 베이크한 정적 메시를 만듭니다. 쉬는 파편을 정적 메시로 합칠 때 씁니다. 배율이 0 인 조각은 뺍니다.
          *        남는 삼각형이 없으면 nullptr 를 반환합니다.
@@ -68,6 +64,12 @@ namespace sw
          * @param offset 오브젝트(메시) 공간의 이동입니다.
          */
         static BoneTransform makeBoneTransform( const float3& centroid, const quaternion& rotation, const float3& offset, float32 scale );
+
+    private:
+        /** @brief 조각마다 루트 본 하나(이름 `piece<번호>`)를 둔 스켈레톤을 만듭니다. */
+        static shared_ptr<Skeleton> createPieceSkeleton( const FractureAsset& asset );
+        /** @brief 슬롯 하나의 삼각형을 조각 본에 가중치 1 로 묶은 스킨드 메시를 만듭니다. 그 슬롯의 삼각형이 없으면 nullptr 를 반환합니다. */
+        static shared_ptr<Mesh> createSkinnedMesh( const FractureAsset& asset, FractureSurfaceSlot slot );
 
     private:
         /** @brief @p owner 의 매니저로 핸들의 컴포넌트를 찾습니다. 사라졌으면 nullptr 입니다(이 .cpp 안에서만 부르므로 정의도 .cpp 에 둔다). */

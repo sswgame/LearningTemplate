@@ -7,6 +7,7 @@
 #include "Engine/World/Scene/Scene.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/Renderer/Lighting/LightProbeElementBuilderTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestSkyLightElements )
 
@@ -55,7 +56,7 @@ SW_TEST_CASE( SkyLightElementsTest, TexelsFollowTheEarlierElementsAndAmbientIsCo
     builder.appendSkyLight( skyLight );
     builder.finish();
 
-    const uint32 firstElement = LightProbeElementBuilder::computeRealtimeElementCount( 2 );
+    const uint32 firstElement = LightProbeElementBuilderTestAccess::computeRealtimeElementCount( 2 );
     SW_EXPECT_EQUAL( 0u, volume._probeBase );
     SW_EXPECT_EQUAL( 2u * shaderslot::kLightProbeFloat4Count, volume._visibilityBase ); // 모먼트는 SH9 원소 바로 뒤
     SW_EXPECT_NEAR( static_cast<float32>( Util::kResolution ), builder.getSkyLight()._location._x, 0.0f );
@@ -94,7 +95,7 @@ SW_TEST_CASE( SkyLightElementsTest, RealtimeVolumeReservesVisibilityMomentsAfter
     const RealtimeProbeSlot second = builder.appendRealtimeVolume( 1 );
     builder.finish();
 
-    const uint32 firstCount = LightProbeElementBuilder::computeRealtimeElementCount( 3 );
+    const uint32 firstCount = LightProbeElementBuilderTestAccess::computeRealtimeElementCount( 3 );
     SW_EXPECT_EQUAL( 0u, firstCount % shaderslot::kLightProbeFloat4Count );
     SW_EXPECT_TRUE( firstCount >= 3u * ( shaderslot::kLightProbeFloat4Count + shaderslot::kProbeVisibilityFloat4Count ) );
     SW_EXPECT_EQUAL( 3u * shaderslot::kLightProbeFloat4Count, first._visibilityBase );
@@ -103,7 +104,7 @@ SW_TEST_CASE( SkyLightElementsTest, RealtimeVolumeReservesVisibilityMomentsAfter
 
     const shared_ptr<const vector<float4>> pListElement = builder.getElements();
     SW_REQUIRE_NOT_NULL( pListElement );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( firstCount + LightProbeElementBuilder::computeRealtimeElementCount( 1 ) ), pListElement->size() );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( firstCount + LightProbeElementBuilderTestAccess::computeRealtimeElementCount( 1 ) ), pListElement->size() );
     SW_EXPECT_NEAR( 0.0f, ( *pListElement )[second._visibilityBase]._y, 0.0f );
 }
 

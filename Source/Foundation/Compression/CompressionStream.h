@@ -82,6 +82,9 @@ namespace sw
                                                     vector<uint8>&                           outBytes,
                                                     const CompressionCodecRegistrySubsystem* pRegistry = nullptr );
 
+    private:
+        friend struct CompressionStreamTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief 압축 스트림을 풀어 크기가 정해진 출력 버퍼에 복원합니다. 헤더의 원본 크기만큼 풀리지 않으면 false 입니다.
          */
@@ -99,10 +102,5 @@ namespace sw
         [[nodiscard]] static bool verifyHeader( const void*        pData,
                                                 size_t             dataSize,
                                                 CompressionHeader& outHeader );
-
-        /**
-         * @brief 버퍼의 FNV-1a 32비트 체크섬을 구합니다.
-         */
-        static uint32 computeChecksum( const void* pData, size_t dataSize );
     };
 } // namespace sw

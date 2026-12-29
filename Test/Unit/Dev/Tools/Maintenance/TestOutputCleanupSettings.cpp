@@ -14,7 +14,7 @@
 #include "Engine/Data/Serialization/Serializer/JSONSerializer.h"
 
 #include "Framework/TestCaseRegistration.h"
-
+#include "Unit/Core/File/FileSessionTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 namespace sw
@@ -157,7 +157,7 @@ SW_TEST_CASE( OutputCleanupTrashTest, EndedSessionTrashIsRemovedOnlyByTheClaimHo
     Access::writePile( ended, endedPile, { endedPile, outsidePile } );
     SW_REQUIRE_TRUE( FileUtil::writeFile( outsidePile.join( "keep.txt" ), "not trash" ).has_value() );
     const AbsolutePath endedFolder = ended.getFolder();
-    ended.close(); // 지우다 끝난 프로세스
+    FileSessionTestAccess::close( ended ); // 지우다 끝난 프로세스
 
     uint32 holdCount = 0;
     FileSession::recoverAbandoned( sessionsRoot, [&]( const AbsolutePath& /*sessionFolder*/ )

@@ -34,12 +34,8 @@ namespace sw
 
         /** @brief `<시나리오> · <백엔드> · step <번호> <단계> · f<프레임>` (벤치면 `bench <인자> · <백엔드> · f<프레임>`). 창 제목 · 로그가 같이 씁니다. */
         [[nodiscard]] static string makeSummary( const AutomationRunTitleInput& input );
-        /** @brief `<기본 제목> — <요약>` 을 `kMaxTitleBytes` 안으로 줄여 씁니다(UTF-8 글자 중간을 자르지 않는다). */
-        [[nodiscard]] static string makeWindowTitle( const AutomationRunTitleInput& input );
         /** @brief 단계 전환 로그 한 줄 `[Scenario] <이름> step <번호> <단계> frame <F>` 을 씁니다. */
         [[nodiscard]] static string makeStepLogLine( string_view scenarioName, uint32 stepNumber, string_view stepType, uint32 frame );
-        /** @brief `gv_stressTest` 로 시작하는 `이름=값` 글만 골라 이름순으로 공백으로 이어 한 줄로 씁니다. */
-        [[nodiscard]] static string makeBenchSummary( vector<string> listPair );
         /**
          * @brief 재현 명령 `<실행 파일 이름> -gv_rhiBackend=<백엔드> [-EnableEditor] "-scenario=<목록>" [-scenario-keep-going] <추가 인자>` 를 씁니다. 시나리오 인자가 없으면 빈 글입니다.
          * @details 공백이나 점이 든 인자는 큰따옴표로 감싼다(PowerShell 은 점이 든 인자를 쪼갠다).

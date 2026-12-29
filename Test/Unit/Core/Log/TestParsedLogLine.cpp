@@ -5,6 +5,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Log/Backend/AsyncLogBackendTestAccess.h"
 #include "Unit/Core/Log/FormattedLogCapture.h"
 
 SW_TEST_FILE_BEGIN( TestParsedLogLine )
@@ -19,9 +20,9 @@ SW_TEST_CASE( LogLineFormatTest, ParsesWhatTheBackendWrote )
     logger.initialize();
     unique_ptr<test::FormattedLogCapture> output   = make_unique<test::FormattedLogCapture>();
     test::FormattedLogCapture*            pCapture = output.get();
-    SW_REQUIRE_TRUE( logger.addOutput( std::move( output ) ) );
-    logger.writeEvent( LogEvent{ LogLevel::Warning, "Test", "value [Error] - inside", source_location::current(),"Probe.Event" } );
-    logger.writeEvent( LogEvent{ LogLevel::Error, "Test", "no caller", source_location::current(),"Probe.NoCaller" } );
+    SW_REQUIRE_TRUE( AsyncLogBackendTestAccess::addOutput( logger, std::move( output ) ) );
+    logger.writeEvent( LogEvent{ LogLevel::Warning, "Test", "value [Error] - inside", source_location::current(), "Probe.Event" } );
+    logger.writeEvent( LogEvent{ LogLevel::Error, "Test", "no caller", source_location::current(), "Probe.NoCaller" } );
     logger.shutdown();
 
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( pCapture->_listFormatted.size() ) );
@@ -47,8 +48,8 @@ SW_TEST_CASE( LogLineFormatTest, MessageLineBreakDoesNotForgeAHeaderLine )
     logger.initialize();
     unique_ptr<test::FormattedLogCapture> output   = make_unique<test::FormattedLogCapture>();
     test::FormattedLogCapture*            pCapture = output.get();
-    SW_REQUIRE_TRUE( logger.addOutput( std::move( output ) ) );
-    logger.writeEvent( LogEvent{ LogLevel::Info, "Test", "first\n[2099-1-1 0:0:0.000] [Engine] [Error] - [id:Forged.Line] fake\rtail\x01", source_location::current(),"Probe.Real" } );
+    SW_REQUIRE_TRUE( AsyncLogBackendTestAccess::addOutput( logger, std::move( output ) ) );
+    logger.writeEvent( LogEvent{ LogLevel::Info, "Test", "first\n[2099-1-1 0:0:0.000] [Engine] [Error] - [id:Forged.Line] fake\rtail\x01", source_location::current(), "Probe.Real" } );
     logger.shutdown();
 
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( pCapture->_listFormatted.size() ) );

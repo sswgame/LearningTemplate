@@ -14,6 +14,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Text/FakeFontRasterizer.h"
 
+namespace sw
+{
+    /** @struct CanvasPainterTestAccess @brief `CanvasPainter` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CanvasPainterTestAccess
+    {
+        static void drawImage( CanvasPainter& self, const float2& position, const float2& size, const CanvasBrush& brush ) { self.drawImage( position, size, brush ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestCanvasDrawList )
 
 namespace
@@ -126,7 +135,7 @@ SW_TEST_CASE( CanvasDrawListTest, NineSliceEmitsNinePiecesAndShrinksMargins )
     sw::CanvasDrawList wide{};
     {
         sw::CanvasPainter painter( wide, 1.0f );
-        painter.drawImage( sw::float2{ 0.0f, 0.0f }, sw::float2{ 100.0f, 40.0f }, brush );
+        sw::CanvasPainterTestAccess::drawImage( painter, sw::float2{ 0.0f, 0.0f }, sw::float2{ 100.0f, 40.0f }, brush );
     }
     SW_REQUIRE_EQUAL( size_t{ 9 }, wide._listQuad.size() );
     const sw::CanvasQuad& center = wide._listQuad[4];
@@ -144,7 +153,7 @@ SW_TEST_CASE( CanvasDrawListTest, NineSliceEmitsNinePiecesAndShrinksMargins )
     sw::CanvasDrawList narrow{};
     {
         sw::CanvasPainter painter( narrow, 1.0f );
-        painter.drawImage( sw::float2{ 0.0f, 0.0f }, sw::float2{ 20.0f, 20.0f }, brush );
+        sw::CanvasPainterTestAccess::drawImage( painter, sw::float2{ 0.0f, 0.0f }, sw::float2{ 20.0f, 20.0f }, brush );
     }
     SW_REQUIRE_EQUAL( size_t{ 4 }, narrow._listQuad.size() );
     SW_EXPECT_NEAR( 10.0f, narrow._listQuad[0]._rect._z, 1e-4f );

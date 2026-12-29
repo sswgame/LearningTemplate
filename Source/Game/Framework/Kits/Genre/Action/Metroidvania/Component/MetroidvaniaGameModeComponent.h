@@ -185,12 +185,6 @@ namespace sw
 
         MetroidvaniaGameState( MetroidvaniaAbilitySet&& abilities, MetroidvaniaMapState&& mapState, MetroidvaniaRespawnState&& deathRest, MetroidvaniaCharmLoadout&& loadout, MetroidvaniaCombatant&& player );
 
-        /**
-         * @brief 카탈로그 둘과 빌려 쓸 방 그래프 · 지갑 · 전리품 표로 다섯 상태를 만듭니다. 적이 전리품 표를 적으면 @p pLoot 가 있어야 한다(없으면 만들지 않는다).
-         * @return 어느 상태든 만들지 못하면(까닭은 그 상태가 오류로 남긴다) 빈 값입니다.
-         */
-        [[nodiscard]] static optional<MetroidvaniaGameState> make( const MetroidvaniaCatalog& catalog, const ItemCatalog& items, AreaGraph& graph, Wallet& wallet, const LootCatalog* pLoot );
-
         /** @brief 능력을 뺀 네 상태를 이 차례로 싣습니다(능력은 플래그에서 되살린다). */
         void serializeState( StateIO& io );
     };
@@ -272,8 +266,6 @@ namespace sw
         /** @brief 개발 명령: 플레이어의 체력을 그만큼 깎습니다(막기 · 배율 없이). 탐험 중이 아니거나 수치가 0 이하면 false 입니다. */
         [[nodiscard]] FUNCTION( DevCommand = "metroidvania.hurt", Tooltip = "Takes health from the player" )
         bool devHurt( float32 damage );
-        /** @brief 얻은 능력 수입니다. 열린 판에서만 부른다(열리지 않았으면 멈춘다). 열기 전에도 읽는 곳은 `findAbilityCount` 다. */
-        int32 getAbilityCount() const { return static_cast<int32>( requireRun()._abilities.getAbilities().size() ); }
         /** @brief 가진 통화입니다. 열린 판에서만 부른다(열리지 않았으면 멈춘다 — 통화 이름이 카탈로그 규칙이다). 열기 전에도 읽는 곳은 `findCurrency` 다. */
         int32 getCurrency() const
         {
@@ -409,6 +401,8 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
 
     private:
+        friend struct MetroidvaniaGameModeComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 열린 판의 규칙 상태입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
         const MetroidvaniaGameState& requireRun() const { return _run.value( SW_FUNCTION_SIGNATURE ); }
         MetroidvaniaGameState&       requireRun() { return _run.value( SW_FUNCTION_SIGNATURE ); }
@@ -485,6 +479,8 @@ namespace sw
         optional<int32> findSiteInReach() const;
         float2          findSitePosition( const hashed_string& siteID ) const;
         void            settle();
+        /** @brief 얻은 능력 수입니다. 열린 판에서만 부른다(열리지 않았으면 멈춘다). 열기 전에도 읽는 곳은 `findAbilityCount` 다. */
+        int32 getAbilityCount() const { return static_cast<int32>( requireRun()._abilities.getAbilities().size() ); }
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Area Data", Tooltip = "Area graph of the rooms, rectangles in tile units (required)" )

@@ -167,16 +167,12 @@ namespace sw
         void collectTrainingPassive( int32 memberIndex, vector<hashed_string>& outListPassive ) const;
         /** @brief 효과가 나는 패시브(낀 장비가 주는 것과 배워 끼운 것) 가운데 @p effect 인 것의 `_value` 합입니다. 같은 패시브는 한 번만 셉니다. */
         float32 sumPassive( int32 memberIndex, JRPGPassiveEffect effect ) const;
-        /** @brief 경험치를 더하고 오른 레벨 수를 반환합니다. 레벨마다 직업 성장치를 더하고 그 레벨의 주문을 배웁니다. */
-        int32 addXP( int32 memberIndex, int64 amount );
         /** @brief 전투 보상을 나눕니다. 살아 있는 멤버가 경험치를 똑같이 나눠 받고(나머지는 버림), 골드는 지갑으로 갑니다. 한 멤버가 받은 경험치를 반환합니다. */
         int64 distributeRewards( int64 exp, int64 gold );
         /** @brief 여관을 씁니다. 살아 있는 멤버 수 × @p pricePerMember 를 내고 HP 와 MP 를 채웁니다. 쓰러진 멤버는 그대로 두며, 돈이 모자라면 false 를 반환합니다. */
         [[nodiscard]] bool restAtInn( int64 pricePerMember );
         /** @brief 교회를 씁니다. 레벨 × @p pricePerLevel 을 내고 쓰러진 멤버를 HP 가득 살립니다. */
         [[nodiscard]] bool reviveAtChurch( int32 memberIndex, int64 pricePerLevel );
-        /** @brief 비급을 익힙니다(숙련 0). 첫 단계가 0이면 그 초식이 열립니다. */
-        void learnSkillBook( int32 memberIndex, const hashed_string& manualID );
         /** @brief 비급 숙련을 더하고 새로 열린 초식을 알립니다. 익히지 않은 비급이거나 0 이하이면 아무것도 하지 않습니다. */
         void addProficiency( int32 memberIndex, const hashed_string& manualID, int32 amount );
         void pollEvents( vector<JRPGPartyEvent>& outListEvent );
@@ -201,11 +197,17 @@ namespace sw
         JRPGMember&       getMember( int32 memberIndex ) { return _listMember[static_cast<size_t>( memberIndex )]; }
 
     private:
+        friend struct JRPGPartyTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         void growOneLevel( int32 memberIndex, const JRPGClassDef& classDef );
         void learnSpellsAtLevel( int32 memberIndex, const JRPGClassDef& classDef, int32 level );
         /** @brief 숙련이 ( @p before , @p after ] 로 지나간 단계의 초식이 열렸음을 알립니다. */
         void pushUnlockedTechniques( int32 memberIndex, const JRPGSkillBookDef& manual, int32 before, int32 after );
         void pushEvent( JRPGPartyEvent::Type type, optional<int32> memberIndex, int32 value, const hashed_string& id = hashed_string{} );
+        /** @brief 경험치를 더하고 오른 레벨 수를 반환합니다. 레벨마다 직업 성장치를 더하고 그 레벨의 주문을 배웁니다. */
+        int32 addXP( int32 memberIndex, int64 amount );
+        /** @brief 비급을 익힙니다(숙련 0). 첫 단계가 0이면 그 초식이 열립니다. */
+        void learnSkillBook( int32 memberIndex, const hashed_string& manualID );
 
     private:
         PROPERTY( RuntimeState )

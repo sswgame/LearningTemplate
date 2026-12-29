@@ -149,11 +149,12 @@ namespace sw
         [[nodiscard]] bool reserve( const ScheduleReserveRequest& request, ScheduleLocation& outLocation, uint32& outReservationID ) override;
         void               release( uint32 reservationID ) override;
 
-        void   fillState( vector<ScheduleReservationSaveState>& outListReservation ) const override;
-        void   restoreState( const vector<ScheduleReservationSaveState>& listReservation ) override;
-        size_t getReservationCount() const { return _reservationList.getCount(); }
+        void fillState( vector<ScheduleReservationSaveState>& outListReservation ) const override;
+        void restoreState( const vector<ScheduleReservationSaveState>& listReservation ) override;
 
     private:
+        friend struct ScheduleSpotSlotProviderTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         const ScheduleCatalog*  _pCatalog;
         ScheduleReservationList _reservationList; ///< 슬롯 열쇠는 (0, 카탈로그 자리 번호)
     };

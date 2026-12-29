@@ -353,16 +353,6 @@ namespace sw
         return pClient != nullptr ? pClient->_input.findOldestTick() : nullopt;
     }
 
-    bool ReplicationServer::popInput( int32 connectionID, uint32 tick, vector<uint8>& outInputBuffer, bool& outbExact )
-    {
-        outbExact                  = false;
-        ClientState* const pClient = _clientTable.find( connectionID );
-        if ( pClient == nullptr || takeInput( *pClient, tick, outbExact ) == false )
-            return false;
-        outInputBuffer = pClient->_lastInput;
-        return true;
-    }
-
     bool ReplicationServer::takeInput( ClientState& client, uint32 tick, bool& outbExact )
     {
         outbExact = false;
@@ -516,11 +506,5 @@ namespace sw
             if ( bNeedsAllIndex )
                 _listAllIndex.push_back( static_cast<uint32>( worldIndex ) );
         }
-    }
-
-    uint32 ReplicationServer::getAckedTick( int32 connectionID ) const
-    {
-        const ClientState* const pClient = _clientTable.find( connectionID );
-        return pClient != nullptr ? pClient->_ackedTick : 0;
     }
 } // namespace sw

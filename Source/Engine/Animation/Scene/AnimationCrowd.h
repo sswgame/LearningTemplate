@@ -96,8 +96,6 @@ namespace sw
         PROPERTY( Name = "vertex_animation_frames_per_second", Required, Min = 0.001 )
         float32 _vertexAnimationFramesPerSecond{ 15.0f }; ///< VAT 를 베이크할 프레임 레이트
 
-        /** @brief XML 을 읽습니다. 모르는 속성이나 범위 밖 값은 오류이고 false 를 반환합니다(값은 부르기 전 그대로입니다). */
-        [[nodiscard]] bool loadFromDetachedText( string_view xml, string_view sourceLabel );
         /** @brief 에셋 경로의 파일을 읽습니다(`ReflectedXMLFile::loadDesc` — LOD 표와 같은 리플렉션 읽기). */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
     };
@@ -159,7 +157,6 @@ namespace sw
         /** @brief 군중 시계로 이번 프레임 시간을 정하고 포즈, 모델 공간, 팔레트를 만듭니다(워커). */
         void evaluate( float64 clock );
 
-        const AnimationCrowdBucketKey& getKey() const { return _key; }
         /** @brief 멤버의 스키닝 방식입니다(열쇠의 일부). 렌더 빌더가 묶음 팔레트를 이 방식으로 싣는다. */
         SkinningMethod getSkinningMethod() const { return _key._skinningMethod; }
         /** @brief 멤버가 그리는 메시(스킨 원본의 사본)입니다. */
@@ -170,14 +167,8 @@ namespace sw
         const Pose&                getLocalPose() const { return _localPose; }
         const vector<float4x4>&    getModelSpaceTransforms() const { return _listModelSpace; }
         const vector<float4x4>&    getSkinPalette() const { return _listSkinPalette; }
-        const Skeleton&            getSkeleton() const { return *_skeleton; }
-        const AnimationClip&       getClip() const { return *_clip; }
-        /** @brief 군중 시계 @p clock 에서 이 묶음의 클립 시간을 반환합니다(섞기 묶음이면 나가는 클립). */
-        float32 computeTime( float64 clock ) const;
         /** @brief 섞기 묶음이면 true 입니다. */
         bool isBlend() const { return _nextClip != nullptr; }
-        /** @brief 섞기 묶음의 들어가는 클립 시간입니다(시작한 시각부터 같은 속도로 흐른다). 섞기 묶음이 아니면 0 입니다. */
-        float32 computeNextTime( float64 clock ) const;
         /** @brief 이번 프레임 멤버 중 보이는 수입니다(나눔, VAT 아님). */
         uint32 getVisibleMemberCount() const { return _visibleMemberCount; }
         /** @brief 이 묶음을 가리키는 유닛 수입니다(0 이고 오래 쉬면 지웁니다). */
@@ -190,6 +181,10 @@ namespace sw
 
         /** @brief 묶음이 그리는 메시의 역 바인드로 팔레트를 구합니다. */
         void refreshSkinPalette();
+        /** @brief 군중 시계 @p clock 에서 이 묶음의 클립 시간을 반환합니다(섞기 묶음이면 나가는 클립). */
+        float32 computeTime( float64 clock ) const;
+        /** @brief 섞기 묶음의 들어가는 클립 시간입니다(시작한 시각부터 같은 속도로 흐른다). 섞기 묶음이 아니면 0 입니다. */
+        float32 computeNextTime( float64 clock ) const;
 
     private:
         AnimationCrowdBucketKey _key;
@@ -230,8 +225,7 @@ namespace sw
         AnimationCrowd& operator=( const AnimationCrowd& ) = delete;
 
         /** @brief 설정을 정합니다. */
-        void                          setSettings( const AnimationCrowdSettings& settings ) { _settings = settings; }
-        const AnimationCrowdSettings& getSettings() const { return _settings; }
+        void setSettings( const AnimationCrowdSettings& settings ) { _settings = settings; }
 
         /** @brief 프레임을 엽니다. 시계를 진행시키고 묶음의 이번 프레임 멤버 수를 비웁니다. */
         void beginFrame( float32 deltaSeconds );
@@ -286,8 +280,6 @@ namespace sw
          * @details 렌더 스냅샷(`GPUSceneSnapshot::_vertexAnimationTime`)과 유닛의 VAT 오프셋(`SkeletalMeshComponent`)이 같은 이 값으로 잰다 — 한쪽만 접으면 둘의 합이 클립 시각이 아니다.
          */
         float32 getShaderClock( Duration rolloverSeconds ) const { return Duration::fromSeconds( _clock ).wrap( rolloverSeconds ).toSecondsFloat32(); }
-        /** @brief 시계를 정합니다(테스트). */
-        void setClock( float64 clock ) { _clock = clock; }
         /** @brief 묶음 목록입니다(렌더 빌더가 멤버 있는 묶음의 팔레트를 싣습니다). */
         const vector<unique_ptr<AnimationCrowdBucket>>& getBuckets() const { return _listBucket; }
         /** @brief 지난 `evaluateBuckets` 가 평가한 묶음 수입니다. */

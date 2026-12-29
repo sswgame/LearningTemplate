@@ -33,11 +33,6 @@ namespace sw
     {
     }
 
-    string SkeletonVariant::toXML() const
-    {
-        return XMLSerializer::serialize( this, *StaticType(), SerializeWriteParams().withoutDefaults() );
-    }
-
     SkeletonClipRule::SkeletonClipRule()
         : _bActive{ SW_FALSE }
         , _reserved{ 0 }

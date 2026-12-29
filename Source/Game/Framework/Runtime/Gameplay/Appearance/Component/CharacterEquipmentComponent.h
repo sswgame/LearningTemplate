@@ -75,11 +75,6 @@ namespace sw
         [[nodiscard]] FUNCTION( Category = "Equipment", DevCommand )
         bool unequipToBag( const hashed_string& slot );
         /**
-         * @brief 세이브에서 읽은 아이템 인스턴스의 꾸미기 값을 그 아이템 스키마의 지금 판으로 올립니다 — 세이브 · 판 올림 길의 입구다(`setEquippedValue` 의 모르는 매개변수 거절을 거치지 않는다).
-         * @details 지금 판에 뜻이 없는 값은 그 값만 빼고 오류 로그를 남긴다(나머지는 읽는다). 더 새 판(다운그레이드)이면 알리고 false 다 — 부르는 쪽은 읽기를 거절하고 세이브는 그대로다.
-         */
-        [[nodiscard]] static bool upgradeSavedItem( const AppearanceDatabase& database, InventorySlot& inoutItem );
-        /**
          * @brief @p manager 에서 이름이 @p objectName 인 오브젝트의 시작한 장비 컴포넌트입니다. 없거나 아직 시작하지 않았으면 nullptr 입니다.
          * @details 부르는 쪽의 매니저에서 찾는다. 활성 씬에서 찾으면 리플레이 · 넷 시뮬 월드의 컴포넌트가 다른 월드의 캐릭터를 잡는다.
          */
@@ -264,9 +259,7 @@ namespace sw
         [[nodiscard]] bool applyBagRules( const InventoryRules& rules, int32 slotCount );
         /** @brief 데이터에 적은 가방 칸 수입니다. */
         int32 getBaseBagSlotCount() const { return _bagSlotCount; }
-        /** @brief 버린 조각을 세울 프리팹입니다(`PickupComponent::spawn`). 비면 버린 조각을 세우지 못한다 — 버리기 화면이 가방에 돌려준다. */
-        const string& getPickupPrefab() const { return _pickupPrefab.path(); }
-        bool          isStarted() const { return _bStarted == SW_TRUE; }
+        bool  isStarted() const { return _bStarted == SW_TRUE; }
         /** @brief `IItemCollector` 포트의 몸통입니다 — 아이템을 모두 넣거나 하나도 넣지 않습니다. 가방이 열리기 전이면 자리가 없습니다(`NoRoom`). */
         [[nodiscard]] ItemGrantResult receiveItem( const hashed_string& item, int32 count ) { return IItemCollector::addItemToBag( findStartedBag(), item, count ); }
         /** @brief `IItemCollector` 포트의 몸통입니다 — 조각을 개체 상태째 모두 넣거나 하나도 넣지 않습니다. */
@@ -308,6 +301,8 @@ namespace sw
         void onRegister( GameObjectManager& manager ) override;
 
     private:
+        friend struct CharacterEquipmentComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 장비가 바뀌었습니다 — 외형을 다시 빌려 주고 효과를 맞춥니다. */
         void handleEquipmentChanged();
         /** @brief 어빌리티 시스템에 걸린 효과를 지금 장비(시작 전 · 끝난 뒤면 없음)에 맞춥니다. 같은 것은 그대로 두고, 새 것을 먼저 건 뒤 남는 것을 거둡니다. */
@@ -341,6 +336,13 @@ namespace sw
         [[nodiscard]] bool addToBag( const InventorySlot& item );
         /** @brief `dyeItem` 의 적용입니다. 칸이 비었거나 스키마가 값을 받지 않으면 false 이고 인스턴스는 그대로입니다. */
         [[nodiscard]] bool setEquippedValue( const hashed_string& slot, const CustomizationValue& value );
+        /** @brief 버린 조각을 세울 프리팹입니다(`PickupComponent::spawn`). 비면 버린 조각을 세우지 못한다 — 버리기 화면이 가방에 돌려준다. */
+        const string& getPickupPrefab() const { return _pickupPrefab.path(); }
+        /**
+         * @brief 세이브에서 읽은 아이템 인스턴스의 꾸미기 값을 그 아이템 스키마의 지금 판으로 올립니다 — 세이브 · 판 올림 길의 입구다(`setEquippedValue` 의 모르는 매개변수 거절을 거치지 않는다).
+         * @details 지금 판에 뜻이 없는 값은 그 값만 빼고 오류 로그를 남긴다(나머지는 읽는다). 더 새 판(다운그레이드)이면 알리고 false 다 — 부르는 쪽은 읽기를 거절하고 세이브는 그대로다.
+         */
+        [[nodiscard]] static bool upgradeSavedItem( const AppearanceDatabase& database, InventorySlot& inoutItem );
 
     private:
         PROPERTY( NoSave )

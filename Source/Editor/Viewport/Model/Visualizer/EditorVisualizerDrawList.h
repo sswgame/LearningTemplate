@@ -165,8 +165,6 @@ namespace sw::editor
         EditorVisualizerRetainedShapes*        _pGatheringRetained{ nullptr };       ///< `gatherOne` 이 모으기 함수를 부르는 동안의 그 칸
         ClockReference                         _clock{ ClockReference::realTime() }; ///< 다시 모으는 창을 재는 시계(테스트가 손 시계로 바꾼다)
 
-        /** @brief 목록을 비웁니다(용량은 남긴다). */
-        void clear();
         /** @brief 선분 하나를 더합니다. */
         void addLine( const EditorVisualizerLine& line ) { _listLine.push_back( line ); }
         /** @brief 상자의 12 모서리를 선분으로 더합니다. @p prototype 의 색 · 굵기 · 역할 · 통계를 모든 모서리에 쓴다. */
@@ -180,8 +178,6 @@ namespace sw::editor
         static bool isDebugTarget( const EditorViewportVisualizerArgs& args, const GameObject& object, const GameObject* pLogicOwner = nullptr );
         /** @brief 비운 뒤 켜진 시각화의 모으기 함수(`EditorVisualizerRegistration::_pGather`)를 차례로 불러 채웁니다(메인 스레드, 씬을 읽는다). */
         void gatherAll( const EditorViewportVisualizerArgs& args, const EditorVisualizerToggles& toggles );
-        /** @brief 등록 순서 @p slot 의 모으기 함수 @p pGather 를 한 번 부릅니다(`gatherAll` 의 한 걸음). 함수가 다시 쓰기를 청했으면(`tryReuseGathered`) 새로 모은 구간을 그 칸에 간직합니다. */
-        void gatherOne( uint32 slot, EditorVisualizerRetainedShapes::GatherFunction pGather, const EditorViewportVisualizerArgs& args );
         /**
          * @brief 한 박자 늦어도 되는 시각화의 모으기 함수가 첫머리에 부릅니다. 지난번에 모은 선 · 글자를 다시 써도 되면 그것을 싣고 true 를 돌려주니, 함수는 모으지 않고 돌아갑니다.
          * @param inputDigest 바뀌면 바로 다시 모아야 하는 입력(씬 · 설정)의 요약입니다. 같을 때만 다시 씁니다.
@@ -190,6 +186,14 @@ namespace sw::editor
          *          `gatherOne` 밖에서(모으기 함수를 바로 부른 테스트) 부르면 간직할 칸이 없어 늘 false 다.
          */
         [[nodiscard]] bool tryReuseGathered( uint64 inputDigest );
+
+    private:
+        friend struct EditorVisualizerDrawListTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 목록을 비웁니다(용량은 남긴다). */
+        void clear();
+        /** @brief 등록 순서 @p slot 의 모으기 함수 @p pGather 를 한 번 부릅니다(`gatherAll` 의 한 걸음). 함수가 다시 쓰기를 청했으면(`tryReuseGathered`) 새로 모은 구간을 그 칸에 간직합니다. */
+        void gatherOne( uint32 slot, EditorVisualizerRetainedShapes::GatherFunction pGather, const EditorViewportVisualizerArgs& args );
     };
 
     /**

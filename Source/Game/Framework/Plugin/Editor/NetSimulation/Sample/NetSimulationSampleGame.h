@@ -101,10 +101,10 @@ namespace sw
         explicit NetSimulationSampleGame( const NetSimulationSampleSettings& settings = {} );
 
         unique_ptr<INetSimulationSession> createSession( NetSimulationWorld& world ) override;
-        /** @brief `NetSimulationGameRegistry` 에 등록할 생성 함수입니다(기본 조정 값 · 키보드 입력). */
-        static unique_ptr<INetSimulationGame> create();
-        /** @brief 입력 초점이 있는 월드에서만 입력 맵 액션 `NetSimulationSample.Move` 를 읽습니다(WASD · 화살표를 처음 읽을 때 묶는다). 초점이 없거나 입력 매니저가 없으면 0 입니다. */
-        static float2 readKeyboardMove( const NetSimulationWorld& world );
+
+    private:
+        friend struct NetSimulationSampleGameTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 월드의 씬에서 복제 객체 @p netObjectID 의 아바타 오브젝트를 찾습니다. 없으면 nullptr 입니다. */
         static GameObject* findAvatar( NetSimulationWorld& world, uint32 netObjectID );
 

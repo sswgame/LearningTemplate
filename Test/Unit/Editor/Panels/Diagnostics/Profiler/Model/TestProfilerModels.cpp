@@ -2,6 +2,7 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/Time/IClock.h"
+#include "Core/Time/TimePointFwd.h"
 
 #include "Editor/Panels/Diagnostics/Profiler/Model/ProfilerCallNode.h"
 #include "Editor/Panels/Diagnostics/Profiler/Model/ProfilerCaptureViewModel.h"
@@ -13,6 +14,33 @@
 #include "Engine/Diagnostics/Profiling/ProfileStatGroup.h"
 
 #include "Framework/TestCaseRegistration.h"
+
+namespace sw
+{
+    /** @struct FrameProfilerToolEnableRequestTestAccess @brief `FrameProfilerToolEnableRequest` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FrameProfilerToolEnableRequestTestAccess
+    {
+        static bool isHeld( const FrameProfilerToolEnableRequest& self ) { return self._request.isHeld(); }
+    };
+} // namespace sw
+
+namespace sw::editor
+{
+    /** @struct ProfilerCaptureViewModelTestAccess @brief `ProfilerCaptureViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ProfilerCaptureViewModelTestAccess
+    {
+        static void update( ProfilerCaptureViewModel& self, FrameProfilerSubsystem& profiler ) { self.update( profiler ); }
+        static void releaseProfiler( ProfilerCaptureViewModel& self, FrameProfilerSubsystem& profiler ) { self.releaseProfiler( profiler ); }
+    };
+
+    /** @struct ProfilerTimelineViewModelTestAccess @brief `ProfilerTimelineViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ProfilerTimelineViewModelTestAccess
+    {
+        static void toggleRecording( ProfilerTimelineViewModel& self, FrameProfilerSubsystem& profiler, ProfilerCaptureViewModel& inoutCapture, ProfilerRecordingView view ) { self.toggleRecording( profiler, inoutCapture, view ); }
+        static void beginCallTreeRecording( ProfilerTimelineViewModel& self, ProfilerTimeline& timeline ) { self.beginCallTreeRecording( timeline ); }
+        static void updateCallTree( ProfilerTimelineViewModel& self, const ProfilerTimeline& timeline, MonotonicNanoseconds now ) { self.updateCallTree( timeline, now ); }
+    };
+} // namespace sw::editor
 
 SW_TEST_FILE_BEGIN( TestProfilerModels )
 
@@ -492,15 +520,15 @@ SW_TEST_CASE( ProfilerCaptureViewModelTest, TickTurnsTheProfilerOnAndCaptures )
 {
     unique_ptr<FrameProfilerSubsystem> pProfiler = make_unique<FrameProfilerSubsystem>();
     ProfilerCaptureViewModel           model;
-    model.update( *pProfiler );
+    ProfilerCaptureViewModelTestAccess::update( model, *pProfiler );
     SW_EXPECT_TRUE( pProfiler->isEnabled() );
     SW_EXPECT_EQUAL( uint64{ 1 }, model.getHistory().getCapturedFrameCount() );
-    model.update( *pProfiler );
+    ProfilerCaptureViewModelTestAccess::update( model, *pProfiler );
     SW_EXPECT_EQUAL( uint64{ 1 }, model.getHistory().getCapturedFrameCount() ); // 새 프레임이 없다
 
     model.setCollect( *pProfiler, false );
     SW_EXPECT_FALSE( pProfiler->isEnabled() );
-    model.update( *pProfiler );
+    ProfilerCaptureViewModelTestAccess::update( model, *pProfiler );
     SW_EXPECT_FALSE( pProfiler->isEnabled() ); // 끈 수집은 다시 켜지 않는다
 }
 
@@ -511,7 +539,7 @@ SW_TEST_CASE( ProfilerCaptureViewModelTest, CollectDoesNotFightOtherProfilerUser
     ProfilerCaptureViewModel           model;
     FrameProfilerEnableRequest         hudRequest;
     hudRequest.set( *pProfiler, true ); // HUD · 콘솔이 켰다
-    model.update( *pProfiler );
+    ProfilerCaptureViewModelTestAccess::update( model, *pProfiler );
     model.setCollect( *pProfiler, false );
     SW_EXPECT_TRUE( pProfiler->isEnabled() );
 
@@ -519,9 +547,9 @@ SW_TEST_CASE( ProfilerCaptureViewModelTest, CollectDoesNotFightOtherProfilerUser
     hudRequest.set( *pProfiler, false ); // 두 번 놓아도 창의 요청은 남는다
     model.setCollect( *pProfiler, true );
     SW_EXPECT_TRUE( pProfiler->isEnabled() ); // 창이 쥐고 있다
-    model.update( *pProfiler );
-    model.releaseProfiler( *pProfiler ); // 창을 닫았다
-    model.releaseProfiler( *pProfiler ); // 두 번 놓아도 한 번이다
+    ProfilerCaptureViewModelTestAccess::update( model, *pProfiler );
+    ProfilerCaptureViewModelTestAccess::releaseProfiler( model, *pProfiler ); // 창을 닫았다
+    ProfilerCaptureViewModelTestAccess::releaseProfiler( model, *pProfiler ); // 두 번 놓아도 한 번이다
     SW_EXPECT_FALSE( pProfiler->isEnabled() );
 }
 
@@ -534,7 +562,7 @@ SW_TEST_CASE( ProfilerCaptureViewModelTest, ToolStateResetReleasesCommandRequest
     pProfiler->getCommandRequests()._timeline.set( true );
     SW_EXPECT_TRUE( pProfiler->isEnabled() );
     pProfiler->resetToolState();
-    SW_EXPECT_FALSE( pProfiler->getCommandRequests()._gpuTimings.isHeld() );
+    SW_EXPECT_FALSE( FrameProfilerToolEnableRequestTestAccess::isHeld( pProfiler->getCommandRequests()._gpuTimings ) );
     SW_EXPECT_FALSE( pProfiler->isEnabled() );
 
     FrameProfilerEnableRequest windowRequest;
@@ -550,17 +578,17 @@ SW_TEST_CASE( ProfilerCaptureViewModelTest, PauseStopsCapturingResumeClearsTheSe
 {
     unique_ptr<FrameProfilerSubsystem> pProfiler = Util::makeProfiler();
     ProfilerCaptureViewModel           model;
-    model.update( *pProfiler );
+    ProfilerCaptureViewModelTestAccess::update( model, *pProfiler );
     model.pause();
     model.selectFrameOffset( 3 );
     pProfiler->endFrame();
-    model.update( *pProfiler );
+    ProfilerCaptureViewModelTestAccess::update( model, *pProfiler );
     SW_EXPECT_EQUAL( uint64{ 1 }, model.getHistory().getCapturedFrameCount() );
 
     model.resume();
     SW_EXPECT_FALSE( model.isPaused() );
     SW_EXPECT_EQUAL( 0u, model.getSelectedFrameOffset() );
-    model.update( *pProfiler );
+    ProfilerCaptureViewModelTestAccess::update( model, *pProfiler );
     SW_EXPECT_EQUAL( uint64{ 2 }, model.getHistory().getCapturedFrameCount() );
 
     model.selectFrameOffset( 1 );
@@ -578,18 +606,18 @@ SW_TEST_CASE( ProfilerCaptureViewModelTest, SpikeOverTheThresholdPausesOnlyWhenA
 
     pProfiler->addSample( slot, uint64{ 20 } * 1000u * 1000u );
     pProfiler->endFrame();
-    model.update( *pProfiler );
+    ProfilerCaptureViewModelTestAccess::update( model, *pProfiler );
     SW_EXPECT_FALSE( model.isPaused() ); // 켜지 않았다
 
     model.setPauseOnSpike( true );
     pProfiler->addSample( slot, 5u * 1000u * 1000u );
     pProfiler->endFrame();
-    model.update( *pProfiler );
+    ProfilerCaptureViewModelTestAccess::update( model, *pProfiler );
     SW_EXPECT_FALSE( model.isPaused() ); // 임계값 아래
 
     pProfiler->addSample( slot, uint64{ 20 } * 1000u * 1000u );
     pProfiler->endFrame();
-    model.update( *pProfiler );
+    ProfilerCaptureViewModelTestAccess::update( model, *pProfiler );
     SW_EXPECT_TRUE( model.isPaused() );
 }
 
@@ -604,7 +632,7 @@ SW_TEST_CASE( ProfilerCaptureViewModelTest, RowsRefreshAtAnIntervalWhileRecordin
     {
         pProfiler->addSample( slot, micro * 1000u );
         pProfiler->endFrame();
-        model.update( *pProfiler );
+        ProfilerCaptureViewModelTestAccess::update( model, *pProfiler );
     };
     const auto lastValue = [&]( string_view filterText )
     {
@@ -698,12 +726,12 @@ SW_TEST_CASE( ProfilerTimelineViewModelTest, ToggleRecordingStartsCollecting )
         ProfilerTimelineViewModel          timeline;
         SW_REQUIRE_FALSE( pProfiler->getTimeline().isRecording() );
 
-        timeline.toggleRecording( *pProfiler, capture, view );
+        ProfilerTimelineViewModelTestAccess::toggleRecording( timeline, *pProfiler, capture, view );
         SW_EXPECT_TRUE( pProfiler->getTimeline().isRecording() );
         SW_EXPECT_TRUE( capture.isCollecting() );
         SW_EXPECT_TRUE( pProfiler->isEnabled() );
 
-        timeline.toggleRecording( *pProfiler, capture, view );
+        ProfilerTimelineViewModelTestAccess::toggleRecording( timeline, *pProfiler, capture, view );
         SW_EXPECT_FALSE( pProfiler->getTimeline().isRecording() );
         SW_EXPECT_TRUE( capture.isCollecting() );
     }
@@ -715,21 +743,21 @@ SW_TEST_CASE( ProfilerTimelineViewModelTest, CallTreeAddsEveryFrameSinceTheLastD
     ProfilerTimeline          timeline;
     ProfilerTimelineViewModel model;
     timeline.setRecording( true );
-    model.beginCallTreeRecording( timeline );
+    ProfilerTimelineViewModelTestAccess::beginCallTreeRecording( model, timeline );
     for ( uint64 frame = 1; frame <= 3; ++frame )
     {
         timeline.recordFrameBegin( frame * 1000 );
         timeline.recordEvent( 5, frame * 1000 + 100, frame * 1000 + 200, 0 );
     }
     timeline.recordFrameBegin( 4000 );
-    model.updateCallTree( timeline, MonotonicNanoseconds{} );
+    ProfilerTimelineViewModelTestAccess::updateCallTree( model, timeline, MonotonicNanoseconds{} );
     SW_EXPECT_EQUAL( 3u, model.getCallTree().getFrameCount() );
 
-    model.updateCallTree( timeline, MonotonicNanoseconds{} ); // 새로 끝난 프레임이 없다
+    ProfilerTimelineViewModelTestAccess::updateCallTree( model, timeline, MonotonicNanoseconds{} ); // 새로 끝난 프레임이 없다
     SW_EXPECT_EQUAL( 3u, model.getCallTree().getFrameCount() );
     timeline.recordEvent( 5, 4100, 4200, 0 );
     timeline.recordFrameBegin( 5000 );
-    model.updateCallTree( timeline, MonotonicNanoseconds{} );
+    ProfilerTimelineViewModelTestAccess::updateCallTree( model, timeline, MonotonicNanoseconds{} );
     SW_EXPECT_EQUAL( 4u, model.getCallTree().getFrameCount() );
 }
 

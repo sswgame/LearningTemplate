@@ -97,12 +97,6 @@ namespace sw
             _pInner->markHandshakeComplete( remote );
     }
 
-    uint64 NetSimulationTrafficCounter::getSentBytesTo( const NetAddress& to ) const
-    {
-        const Destination* pDestination = VectorUtil::findBy<&Destination::_to>( _listDestination, to );
-        return pDestination != nullptr ? pDestination->_sentBytes : 0;
-    }
-
     NetSimulationWorld::NetSimulationWorld( const SceneEngineSubsystems& services, NetPeerRole role, int32 worldIndex, INetTransport* pTransport, INetSimulationSceneSource* pSceneSource,
                                             Scene* pBorrowedScene )
         : _counter{ pTransport }
@@ -417,15 +411,6 @@ namespace sw
         return worldIndex > 0 ? findClient( worldIndex ) : nullptr;
     }
 
-    void NetSimulationHarness::collectClients( vector<NetSimulationWorld*>& outListWorld ) const
-    {
-        outListWorld.clear();
-        for ( const unique_ptr<NetSimulationWorld>& pWorld : _listClient )
-        {
-            outListWorld.push_back( pWorld.get() );
-        }
-    }
-
     void NetSimulationHarness::collectWorldIndices( vector<int32>& outListWorldIndex ) const
     {
         outListWorldIndex.clear();
@@ -434,16 +419,6 @@ namespace sw
         {
             outListWorldIndex.push_back( pWorld->getWorldIndex() );
         }
-    }
-
-    bool NetSimulationHarness::isEveryClientConnected() const
-    {
-        for ( const unique_ptr<NetSimulationWorld>& pWorld : _listClient )
-        {
-            if ( pWorld->isConnected() == false )
-                return false;
-        }
-        return true;
     }
 
     void NetSimulationHarness::step()
@@ -491,18 +466,5 @@ namespace sw
         {
             step();
         }
-    }
-
-    optional<uint32> NetSimulationHarness::stepUntil( bool ( *pPredicate )( const NetSimulationHarness&, void* ), void* pContext, uint32 maxTicks )
-    {
-        SW_ASSERT( pPredicate != nullptr );
-        for ( uint32 index = 0; index <= maxTicks; ++index )
-        {
-            if ( pPredicate( *this, pContext ) )
-                return index;
-            if ( index < maxTicks )
-                step();
-        }
-        return nullopt;
     }
 } // namespace sw

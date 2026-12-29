@@ -86,12 +86,6 @@ namespace sw
         pSnapshot->_bDriven   = true;
     }
 
-    float32 AudioSnapshotMixer::getSnapshotIntensity( const hashed_string& name ) const
-    {
-        const SnapshotState* const pSnapshot = VectorUtil::findBy<&SnapshotState::_name>( _listSnapshot, name );
-        return pSnapshot != nullptr ? pSnapshot->_intensity : 0.0f;
-    }
-
     void AudioSnapshotMixer::setBusUserVolume( AudioMixer& mixer, const hashed_string& bus, float32 volume )
     {
         BusUserState& state = getOrCreateBusUserState( bus );

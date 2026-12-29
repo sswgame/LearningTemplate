@@ -162,8 +162,6 @@ namespace sw
 
         /** @brief 양쪽 파티로 전투를 시작합니다. 앞에서부터 싸울 수 있는 개체가 나섭니다. @p bWild 가 true 면 볼과 도망을 쓸 수 있는 야생전이고, @p slotCount 2 는 2:2 입니다(1 ~ `kMaxSlotCount` 로 자릅니다). */
         void start( const vector<MonsterInstance>& listPlayer, const vector<MonsterInstance>& listFoe, bool bWild, int32 slotCount = 1 );
-        /** @brief 날씨를 설정합니다. @p turns 가 0 이하면 끝없이 지속되며(필드 날씨), id 가 비어 있으면 날씨를 없앱니다. 모르는 id 는 오류를 남기고 지금 날씨를 그대로 둡니다. */
-        void setWeather( const hashed_string& weatherID, int32 turns );
         /** @brief 이번 라운드 행동을 정합니다. 쓸 수 없는 행동(시작 전, 없는 슬롯, 기절한 개체, 트레이너전의 볼)이면 false 를 반환합니다. */
         [[nodiscard]] bool setAction( int32 position, const MonsterAction& action );
         /** @brief 라운드를 처리합니다. 행동을 정하지 않은 쪽은 아무것도 하지 않습니다. `start` 전이거나 끝난 전투이면 아무 일도 없습니다. */
@@ -177,28 +175,18 @@ namespace sw
          */
         SW_DECLARE_STATE_IO();
 
-        /** @brief 피해 공식입니다. 단계마다 내림하고, 상성이 0이 아니면 최소 1 입니다. 수치는 카탈로그의 @p rules(`<Rules>`)다. */
-        static int32 computeDamage( const MonsterBattleRules& rules, const MonsterDamageInput& input );
         /**
          * @brief 3, 4세대 포획 공식입니다. a = ⌊(3M − 2H) × 포획률 × 볼 / 3M⌋ × 상태(수면과 얼음은 2, 마비, 독, 화상은 1.5),
          *        b = ⌊(R − 1) × √√R / √√⌊R × 255 / a⌋⌋ 이고(R = 65536), 0..R−1 을 네 번 굴려 모두 b 미만이면 잡힙니다. 수치는 카탈로그의 @p rules 다(적은 값은 초기값).
          */
         static MonsterCaptureResult computeCapture( const MonsterBattleRules& rules, int32 maxHP, int32 hp, int32 catchRate, float32 ballMultiplier, MonsterStatus status, DeterministicRandom32& random );
-        /** @brief 능력 변화 단계의 배율입니다. +n 은 (2+n)/2, −n 은 2/(2+n) 입니다. */
-        static float32 computeStageMultiplier( const MonsterBattleRules& rules, int32 stage );
-        /** @brief 급소 단계의 확률 분모입니다(`MonsterBattleRules::_listCritDivisor`). 표를 넘는 단계는 1 입니다. */
-        static int32 computeCriticalDivisor( const MonsterBattleRules& rules, int32 critStage );
 
-        /** @brief 공격 타입이 방어 개체에 주는 상성 배율입니다(복합 타입은 곱합니다). */
-        float32 computeTypeMultiplier( const hashed_string& moveType, const MonsterInstance& defender ) const;
         /**
          * @brief 기대 피해(난수 평균, 급소 없음, 명중률 곱)입니다. 트레이너 AI 가 씁니다.
          * @param attackerPosition 능력 변화를 반영할 자리(−1이면 변화 없음, 아직 나오지 않은 개체). @p defenderPosition 도 같다.
          */
         float32 computeExpectedDamage( int32 attackerPosition, const MonsterInstance& attacker, const hashed_string& moveID, int32 defenderPosition,
                                        const MonsterInstance& defender ) const;
-        /** @brief 그 자리에 선 개체의 실효 스피드입니다(능력 변화와 마비 반영). */
-        float32 computeEffectiveSpeed( int32 position ) const;
 
         MatchResult                    getResult() const { return _result; }
         bool                           isWild() const { return _bWild == SW_TRUE; }
@@ -245,6 +233,22 @@ namespace sw
             PROPERTY()
             bool _bNeedsSwitch{ false }; ///< NOLINT(sw-bool-flag): 집합체다(중괄호 · 지정 초기화로 만든다) — C++17 비트필드는 기본값을 둘 수 없어 `T x;` 가 값을 남기지 않는다
         };
+
+    private:
+        friend struct MonsterBattleTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 날씨를 설정합니다. @p turns 가 0 이하면 끝없이 지속되며(필드 날씨), id 가 비어 있으면 날씨를 없앱니다. 모르는 id 는 오류를 남기고 지금 날씨를 그대로 둡니다. */
+        void setWeather( const hashed_string& weatherID, int32 turns );
+        /** @brief 피해 공식입니다. 단계마다 내림하고, 상성이 0이 아니면 최소 1 입니다. 수치는 카탈로그의 @p rules(`<Rules>`)다. */
+        static int32 computeDamage( const MonsterBattleRules& rules, const MonsterDamageInput& input );
+        /** @brief 능력 변화 단계의 배율입니다. +n 은 (2+n)/2, −n 은 2/(2+n) 입니다. */
+        static float32 computeStageMultiplier( const MonsterBattleRules& rules, int32 stage );
+        /** @brief 급소 단계의 확률 분모입니다(`MonsterBattleRules::_listCritDivisor`). 표를 넘는 단계는 1 입니다. */
+        static int32 computeCriticalDivisor( const MonsterBattleRules& rules, int32 critStage );
+        /** @brief 공격 타입이 방어 개체에 주는 상성 배율입니다(복합 타입은 곱합니다). */
+        float32 computeTypeMultiplier( const hashed_string& moveType, const MonsterInstance& defender ) const;
+        /** @brief 그 자리에 선 개체의 실효 스피드입니다(능력 변화와 마비 반영). */
+        float32 computeEffectiveSpeed( int32 position ) const;
 
     private:
         struct ActionOps; ///< 행동 종류(`MonsterActionType`)마다의 사용 조건 · 실행 줄(.cpp)

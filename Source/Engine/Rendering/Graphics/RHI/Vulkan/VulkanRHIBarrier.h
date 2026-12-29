@@ -94,17 +94,6 @@ namespace sw
             {RHITextureState::UnorderedAccess,                                         { VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_UNDEFINED }},
         } );
 
-        /** @brief 레이아웃 @p layout (VkImageLayout) 의 쓰임입니다. 표에 없으면 nullptr 이다(부르는 쪽이 멈춘다). */
-        [[nodiscard]] static const Use* findImageUse( uint32 layout )
-        {
-            for ( const ImageUseRow& row : kArrImageUse )
-            {
-                if ( static_cast<uint32>( row._layout ) == layout )
-                    return &row._use;
-            }
-            return nullptr;
-        }
-
         /** @brief 레이아웃 @p layout 의 쓰임입니다. 표에 없으면 누가 어느 단계에서 만졌는지 모르므로 멈춘다(모든 단계로 덮으면 결함이 숨고 GPU 가 서서 기다린다). */
         static const Use& requireImageUse( uint32 layout )
         {
@@ -196,15 +185,6 @@ namespace sw
             VkPipelineStageFlags _destinationStages;
             VkImageMemoryBarrier _barrier;
         };
-
-        /** @brief release · acquire 가 함께 쓰는 꼴입니다. 둘이 같은 레이아웃 · 패밀리 · 범위(이미지 전체)를 적게 한 곳에서 짓는다. */
-        static QueueTransferBarrier makeQueueTransferBarrier( VkImage image, uint32 oldLayout, uint32 newLayout, uint32 aspect, uint32 sourceFamily, uint32 destinationFamily, const Transition& transition )
-        {
-            QueueTransferBarrier queueTransfer{ transition._sourceStages, transition._destinationStages, makeImageBarrier( image, oldLayout, newLayout, aspect, transition ) };
-            queueTransfer._barrier.srcQueueFamilyIndex = sourceFamily;
-            queueTransfer._barrier.dstQueueFamilyIndex = destinationFamily;
-            return queueTransfer;
-        }
 
         /**
          * @brief 넘기는 패밀리(@p sourceFamily)의 큐에서 낼 release 배리어입니다(이미지 전체). 앞 쓰임(@p oldLayout)의 쓰기를 넘기고 뒤 접근은 0 이다.
@@ -313,6 +293,29 @@ namespace sw
                 ++_count;
             }
 
+        private:
+            friend struct StagePairBatchTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+            struct Entry
+            {
+                const void*          _pResource;
+                uint32               _subresource;
+                VkPipelineStageFlags _sourceStages;
+                VkPipelineStageFlags _destinationStages;
+            };
+
+            [[nodiscard]] bool overlapsPending( const void* pResource, uint32 subresource ) const
+            {
+                for ( uint32 index = 0; index < _count; ++index )
+                {
+                    const Entry& entry                = _arrEntry[index];
+                    const bool   bSubresourceOverlaps = entry._subresource == subresource || entry._subresource == kWholeResource || subresource == kWholeResource;
+                    if ( entry._pResource == pResource && bSubresourceOverlaps )
+                        return true;
+                }
+                return false;
+            }
+
             /** @brief 모은 배리어를 단계 쌍마다 한 번씩 냅니다. */
             void flush()
             {
@@ -336,27 +339,6 @@ namespace sw
             }
 
         private:
-            struct Entry
-            {
-                const void*          _pResource;
-                uint32               _subresource;
-                VkPipelineStageFlags _sourceStages;
-                VkPipelineStageFlags _destinationStages;
-            };
-
-            [[nodiscard]] bool overlapsPending( const void* pResource, uint32 subresource ) const
-            {
-                for ( uint32 index = 0; index < _count; ++index )
-                {
-                    const Entry& entry                = _arrEntry[index];
-                    const bool   bSubresourceOverlaps = entry._subresource == subresource || entry._subresource == kWholeResource || subresource == kWholeResource;
-                    if ( entry._pResource == pResource && bSubresourceOverlaps )
-                        return true;
-                }
-                return false;
-            }
-
-        private:
             Emit     _emit;
             Entry    _arrEntry[kBatchCapacity]{};
             TBarrier _arrBarrier[kBatchCapacity]{};
@@ -369,6 +351,29 @@ namespace sw
         static StagePairBatch<TBarrier, Emit> makeBatch( Emit emit )
         {
             return StagePairBatch<TBarrier, Emit>{ std::move( emit ) };
+        }
+
+    private:
+        friend struct VulkanRHIBarrierTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief release · acquire 가 함께 쓰는 꼴입니다. 둘이 같은 레이아웃 · 패밀리 · 범위(이미지 전체)를 적게 한 곳에서 짓는다. */
+        static QueueTransferBarrier makeQueueTransferBarrier( VkImage image, uint32 oldLayout, uint32 newLayout, uint32 aspect, uint32 sourceFamily, uint32 destinationFamily, const Transition& transition )
+        {
+            QueueTransferBarrier queueTransfer{ transition._sourceStages, transition._destinationStages, makeImageBarrier( image, oldLayout, newLayout, aspect, transition ) };
+            queueTransfer._barrier.srcQueueFamilyIndex = sourceFamily;
+            queueTransfer._barrier.dstQueueFamilyIndex = destinationFamily;
+            return queueTransfer;
+        }
+
+        /** @brief 레이아웃 @p layout (VkImageLayout) 의 쓰임입니다. 표에 없으면 nullptr 이다(부르는 쪽이 멈춘다). */
+        [[nodiscard]] static const Use* findImageUse( uint32 layout )
+        {
+            for ( const ImageUseRow& row : kArrImageUse )
+            {
+                if ( static_cast<uint32>( row._layout ) == layout )
+                    return &row._use;
+            }
+            return nullptr;
         }
     };
 } // namespace sw

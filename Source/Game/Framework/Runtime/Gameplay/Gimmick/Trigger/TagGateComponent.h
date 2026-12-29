@@ -35,8 +35,12 @@ namespace sw
         void onTick( TickContext& context ) override;
         /** @brief 몸의 켜짐은 상태에 싣지 않는다 — 되돌린 상태에서 다시 세웁니다. */
         void onStateApplied( bool bRestored ) override;
-        void stepOnce();
         bool isOpen() const { return _bOpen == SW_TRUE; }
+
+    private:
+        friend struct TagGateComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        void stepOnce();
 
     private:
         PROPERTY( Category = "Gate", DisplayName = "Required Tags", Tooltip = "Ability tags that open the gate" )

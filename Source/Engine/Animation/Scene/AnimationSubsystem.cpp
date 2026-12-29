@@ -404,7 +404,6 @@ namespace sw
         , _crowd{}
         , _listFrameHook{}
         , _pManager{ &manager }
-        , _lodViewPosition{}
         , _frameIndex{ 0 }
         , _updateFrame{ 0 }
         , _nextUpdatePhase{ 0 }
@@ -419,32 +418,12 @@ namespace sw
         , _lodSettingsState{ AsyncLoadState::Idle }
         , _crowdSettingsState{ AsyncLoadState::Idle }
         , _bLODApplied{ SW_FALSE }
-        , _bHasLODViewPosition{ SW_FALSE }
         , _bCrowdInUse{ SW_FALSE }
     {
         AnimationFrameHookRegistry::createAll( _listFrameHook );
     }
 
     AnimationSubsystem::~AnimationSubsystem() = default;
-
-    void AnimationSubsystem::setLODViewPosition( const float3& position )
-    {
-        _lodViewPosition     = position;
-        _bHasLODViewPosition = SW_TRUE;
-    }
-
-    optional<float3> AnimationSubsystem::findLODViewPosition() const
-    {
-        if ( _bHasLODViewPosition == SW_FALSE )
-            return nullopt;
-        return _lodViewPosition;
-    }
-
-    void AnimationSubsystem::setCrowdSettings( const AnimationCrowdSettings& settings )
-    {
-        _crowd.setSettings( settings );
-        _crowdSettingsState = AsyncLoadState::Ready;
-    }
 
     template <typename TSettings>
     AsyncLoadState AnimationSubsystem::loadRequiredTable( TSettings& outSettings, const string& assetPath, const utf8* pWhat )
@@ -506,15 +485,6 @@ namespace sw
     {
         _lodViews._listView = listView;
         _bLODViewsSet       = SW_TRUE;
-        // 주 시점 위치도 함께 기록한다. 뷰를 넣는 쪽이 따로 넣지 않아도 같은 카메라를 본다.
-        if ( listView.empty() == false )
-            setLODViewPosition( listView.front()._position );
-    }
-
-    void AnimationSubsystem::clearLODViews()
-    {
-        _lodViews._listView.clear();
-        _bLODViewsSet = SW_FALSE;
     }
 
     void AnimationSubsystem::setPendingLODView( const LODView& view )
@@ -525,12 +495,6 @@ namespace sw
     void AnimationSubsystem::clearPendingLODView()
     {
         _lodViews._pendingView.reset();
-    }
-
-    void AnimationSubsystem::setLODSettings( const AnimationLODSettings& settings )
-    {
-        _lodSettings      = settings;
-        _lodSettingsState = AsyncLoadState::Ready;
     }
 
     void AnimationSubsystem::collectShadowLights()

@@ -50,10 +50,7 @@ namespace sw
         void setControlPoints( const vector<float3>& listControlPoint, SplineType type, bool bClosed );
         /** @brief 월드 곡선을 옮긴 자리에서 다시 굽습니다(레일 · 강이 읽는다). */
         void onWorldOriginShifted( const float3& delta ) override;
-        /** @brief 지금 소유자의 월드 변환으로 월드 곡선을 다시 굳힙니다. */
-        void bakeWorldPath();
 
-        const vector<float3>& getControlPoints() const { return _listControlPoint; }
         /** @brief 호 길이 표의 구간마다 표본 수입니다(같은 곡선을 다른 좌표계로 다시 세울 때 쓴다). */
         int32 getSamplesPerSegment() const { return _samplesPerSegment; }
         /** @brief 소유자 로컬 곡선입니다. */
@@ -69,6 +66,8 @@ namespace sw
         void rebuildLocalPath();
         /** @brief 굳혀 둔 월드 조절점이 조절점 수와 맞으면 그 점으로 월드 곡선을 세우고 true 입니다. 아니면 false 이고 부르는 쪽이 지금 변환으로 굳힌다. */
         bool restoreBakedWorldPath();
+        /** @brief 지금 소유자의 월드 변환으로 월드 곡선을 다시 굳힙니다. */
+        void bakeWorldPath();
 
     private:
         PROPERTY( Category = "Spline", DisplayName = "Control Points", Tooltip = "Owner-local points; Bezier uses [anchor, handle, handle, anchor, ...]", Units = m, Meta = "Shape=Points,ShapeScale=Transform" )

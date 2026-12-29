@@ -66,7 +66,6 @@ namespace sw
         RhythmClock              getClock() const { return _clock; }
         float32                  getMusicTime() const { return _musicTime; }
         float32                  getMaxLife() const { return _playSettings._maxLife; }
-        int32                    getHoldBreakCount() const { return _holdBreakCount; }
         FUNCTION( Watch = "Rhythm.LastGrade", Tooltip = "Grade of the last judgment (Miss for a missed one)" )
         hashed_string getLastGrade() const { return _lastGrade; }
         FUNCTION( Watch = "Rhythm.State", Tooltip = "MatchResult name of the song" )
@@ -88,6 +87,8 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
 
     private:
+        friend struct RhythmGameModeComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 채보와 판정 칸으로 판을 엽니다. 창이 없거나 수치가 틀렸으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool initializeSession( RhythmPlaySession& outSession ) const;
         /** @brief 판정 이벤트를 로그로 냅니다. */

@@ -6,6 +6,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct LifeSkillComponentTestAccess @brief `LifeSkillComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct LifeSkillComponentTestAccess
+    {
+        static int64 getTotalXP( const LifeSkillComponent& self, LifeSkillType type ) { return self.getTotalXP( type ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestLifeSkill )
 
 using namespace sw;
@@ -51,7 +60,7 @@ SW_TEST_CASE( LifeSkillTest, StateRoundTrip )
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( ComponentStateCodec::captureObject( *pSource, bytes ) );
     ComponentStateCodec::restoreObject( *pTarget, bytes );
-    SW_EXPECT_EQUAL( 45, pTo->getTotalXP( LifeSkillType::Trading ) );
+    SW_EXPECT_EQUAL( 45, LifeSkillComponentTestAccess::getTotalXP( *pTo, LifeSkillType::Trading ) );
     SW_EXPECT_EQUAL( 75, pTo->getEnergy() );
 }
 

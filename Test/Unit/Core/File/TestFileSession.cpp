@@ -5,6 +5,7 @@
 #include "Core/File/ProcessRoots.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/File/FileSessionTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestFileSession )
 
@@ -61,7 +62,7 @@ SW_TEST_CASE( FileSessionTest, EndedSessionRemovesOnlyRecordedTemps )
     SW_REQUIRE_TRUE( FileUtil::writeFile( unrecordedTemp, "kept" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( userFile, "kept" ).has_value() );
     const AbsolutePath sessionFolder = ended.getFolder();
-    ended.close(); // 주인 프로세스가 끝났다(커널이 잠금을 푸는 것과 같다)
+    FileSessionTestAccess::close( ended ); // 주인 프로세스가 끝났다(커널이 잠금을 푸는 것과 같다)
 
     FileSession::recoverAbandoned( root );
     SW_EXPECT_FALSE( FileUtil::exists( existingTemp ) );
@@ -89,7 +90,7 @@ SW_TEST_CASE( FileSessionTest, SessionsOfTheSamePidAreJudgedByTheirLocks )
     const AbsolutePath liveTemp  = Internal::writeRecordedTemp( live, folder.join( "live.bin" ) );
     const AbsolutePath endedTemp   = Internal::writeRecordedTemp( ended, folder.join( "ended.bin" ) );
     const AbsolutePath endedFolder = ended.getFolder();
-    ended.close();
+    FileSessionTestAccess::close( ended );
 
     FileSession::recoverAbandoned( root );
     SW_EXPECT_TRUE( FileUtil::exists( liveTemp ) );
@@ -107,7 +108,7 @@ SW_TEST_CASE( FileSessionTest, RecordsOfAnEndedSessionWaitForTheirOwner )
     SW_REQUIRE_TRUE( ended.open( root ).has_value() );
     const AbsolutePath sessionFolder = ended.getFolder();
     SW_REQUIRE_TRUE( FileUtil::writeFile( sessionFolder.join( "record.txt" ), "undo" ).has_value() );
-    ended.close();
+    FileSessionTestAccess::close( ended );
 
     FileSession::recoverAbandoned( root );
     SW_EXPECT_TRUE( FileUtil::isRegularFile( sessionFolder.join( "record.txt" ) ) );
@@ -173,9 +174,9 @@ SW_TEST_CASE( FileSessionTest, RootFollowsTheStateRoot )
     ProcessRoots roots{};
     roots._state  = test::TestRunner::makeScratchPath( "project/State" );
     roots._bSourceTree = 1;
-    SW_EXPECT_TRUE( FileSession::makeRoot( roots ) == roots._state.join( "Sessions" ) );
+    SW_EXPECT_TRUE( FileSessionTestAccess::makeRoot( roots ) == roots._state.join( "Sessions" ) );
     roots._bSourceTree = 0;
-    SW_EXPECT_TRUE( FileSession::makeRoot( roots ) == roots._state.join( "Sessions" ) );
+    SW_EXPECT_TRUE( FileSessionTestAccess::makeRoot( roots ) == roots._state.join( "Sessions" ) );
 }
 
 /**
@@ -188,7 +189,7 @@ SW_TEST_CASE( FileSessionTest, RecoveryRunsOnlyWhereLocksTellEndedOwners )
     FileSession        ended;
     SW_REQUIRE_TRUE( ended.open( root ).has_value() );
     const AbsolutePath endedFolder = ended.getFolder();
-    ended.close();
+    FileSessionTestAccess::close( ended );
     FileSession::recoverAbandoned( root );
     SW_EXPECT_EQUAL( FileSession::kHasProcessFileLock == false, FileUtil::isFolder( endedFolder ) );
 }

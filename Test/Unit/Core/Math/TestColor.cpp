@@ -5,6 +5,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct ColorTestAccess @brief `Color` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ColorTestAccess
+    {
+        static bool isNearlyEqual( const Color& self, const Color& other, float32 tolerance ) { return self.isNearlyEqual( other, tolerance ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestColor )
 
 using namespace sw;
@@ -16,7 +25,6 @@ SW_TEST_CASE( ColorTest, PackedOrderFollowsTheName )
 {
     const Color color = Color::fromBytes( 0x11, 0x22, 0x33, 0x44 );
     SW_EXPECT_EQUAL( 0x11223344u, color.toRGBA() );
-    SW_EXPECT_EQUAL( 0x44112233u, color.toArgb() );
     SW_EXPECT_EQUAL( 0x44332211u, color.toAbgr() );
 }
 
@@ -28,9 +36,7 @@ SW_TEST_CASE( ColorTest, PackedValuesRoundTrip )
     for ( const uint32 packed : { 0x00000000u, 0xFFFFFFFFu, 0x12345678u, 0x80FF017Fu } )
     {
         SW_EXPECT_EQUAL( packed, Color::fromRGBA( packed ).toRGBA() );
-        SW_EXPECT_EQUAL( packed, Color::fromArgb( packed ).toArgb() );
     }
-    SW_EXPECT_TRUE( Color::fromRGBA( 0xFF8000FFu ) == Color::fromArgb( Color::fromRGBA( 0xFF8000FFu ).toArgb() ) );
 }
 
 /**
@@ -66,16 +72,13 @@ SW_TEST_CASE( ColorTest, HexParsingAcceptsTheFourShapes )
 }
 
 /**
- * @brief [ColorTest] toHex 는 #RRGGBBAA 이고 fromHex 로 되돌아온다
+ * @brief [ColorTest] fromHex 는 #RRGGBBAA 를 읽는다
  */
-SW_TEST_CASE( ColorTest, HexTextRoundTrips )
+SW_TEST_CASE( ColorTest, HexTextReadsRGBA )
 {
     const Color color = Color::fromRGBA( 0x0A1B2C3Du );
-    utf8        text[10]{};
-    color.toHex( text );
-    SW_EXPECT_EQUAL( string_view( "#0A1B2C3D" ), string_view( text ) );
     Color back;
-    SW_EXPECT_TRUE( Color::fromHex( text, back ) );
+    SW_EXPECT_TRUE( Color::fromHex( "#0A1B2C3D", back ) );
     SW_EXPECT_TRUE( back == color );
 }
 
@@ -147,37 +150,24 @@ SW_TEST_CASE( ColorTest, SaturateClampsEveryChannel )
 }
 
 /**
- * @brief [ColorTest] HSV(fromHueSaturationValue) — 색상환의 여섯 꼭짓점이 순수 색이고(색상 1 은 한 바퀴라 빨강), toHueSaturationValue 는 그 역, 무채색은 색상 · 채도 0 이다
+ * @brief [ColorTest] HSV(fromHueSaturationValue) — 색상환의 여섯 꼭짓점이 순수 색이고(색상 1 은 한 바퀴라 빨강)
  */
-SW_TEST_CASE( ColorTest, HueSaturationValueRoundTripsAndHitsPrimaryColors )
+SW_TEST_CASE( ColorTest, HueSaturationValueHitsPrimaryColors )
 {
-    SW_EXPECT_TRUE( Color::fromHueSaturationValue( 0.0f, 1.0f, 1.0f ).isNearlyEqual( Color::kRed, 1e-6f ) );
-    SW_EXPECT_TRUE( Color::fromHueSaturationValue( 1.0f / 3.0f, 1.0f, 1.0f ).isNearlyEqual( Color::kGreen, 1e-5f ) );
-    SW_EXPECT_TRUE( Color::fromHueSaturationValue( 2.0f / 3.0f, 1.0f, 1.0f ).isNearlyEqual( Color::kBlue, 1e-5f ) );
-    SW_EXPECT_TRUE( Color::fromHueSaturationValue( 1.0f / 6.0f, 1.0f, 1.0f ).isNearlyEqual( Color::kYellow, 1e-5f ) );
-    SW_EXPECT_TRUE( Color::fromHueSaturationValue( 1.0f, 1.0f, 1.0f ).isNearlyEqual( Color::kRed, 1e-6f ) );
-    SW_EXPECT_TRUE( Color::fromHueSaturationValue( 0.3f, 0.0f, 0.5f ).isNearlyEqual( Color::kGray, 1e-6f ) );
+    SW_EXPECT_TRUE( ColorTestAccess::isNearlyEqual( Color::fromHueSaturationValue( 0.0f, 1.0f, 1.0f ), Color::kRed, 1e-6f ) );
+    SW_EXPECT_TRUE( ColorTestAccess::isNearlyEqual( Color::fromHueSaturationValue( 1.0f / 3.0f, 1.0f, 1.0f ), Color::kGreen, 1e-5f ) );
+    SW_EXPECT_TRUE( ColorTestAccess::isNearlyEqual( Color::fromHueSaturationValue( 2.0f / 3.0f, 1.0f, 1.0f ), Color::kBlue, 1e-5f ) );
+    SW_EXPECT_TRUE( ColorTestAccess::isNearlyEqual( Color::fromHueSaturationValue( 1.0f / 6.0f, 1.0f, 1.0f ), Color::kYellow, 1e-5f ) );
+    SW_EXPECT_TRUE( ColorTestAccess::isNearlyEqual( Color::fromHueSaturationValue( 1.0f, 1.0f, 1.0f ), Color::kRed, 1e-6f ) );
+    SW_EXPECT_TRUE( ColorTestAccess::isNearlyEqual( Color::fromHueSaturationValue( 0.3f, 0.0f, 0.5f ), Color::kGray, 1e-6f ) );
     SW_EXPECT_NEAR( 0.25f, Color::fromHueSaturationValue( 0.0f, 1.0f, 1.0f, 0.25f )._a, 1e-6f );
-
-    const Color  warm   = Color::fromBytes( 255, 128, 32 );
-    const float3 values = warm.toHueSaturationValue();
-    SW_EXPECT_TRUE( Color::fromHueSaturationValue( values._x, values._y, values._z ).isNearlyEqual( warm, 1e-5f ) );
-    const float3 grayValues = Color::kGray.toHueSaturationValue();
-    SW_EXPECT_EQUAL( 0.0f, grayValues._x );
-    SW_EXPECT_EQUAL( 0.0f, grayValues._y );
-    SW_EXPECT_NEAR( 0.5f, grayValues._z, 1e-6f );
-    const float3 redBlueValues = Color( 1.0f, 0.0f, 0.5f ).toHueSaturationValue(); // 빨강이 가장 크고 파랑이 초록보다 크면 색상이 1 쪽(음수를 감는다)
-    SW_EXPECT_NEAR( 11.0f / 12.0f, redBlueValues._x, 1e-5f );
 }
 
 /**
- * @brief [ColorTest] isNearlyEqual 은 허용치로 비교한다, 패킹은 NaN 채널을 0 으로 담는다(예전에는 clamp 가 NaN 을 넘겨 정수 변환이 정의되지 않았다)
+ * @brief [ColorTest] 패킹은 NaN 채널을 0 으로 담는다(예전에는 clamp 가 NaN 을 넘겨 정수 변환이 정의되지 않았다)
  */
-SW_TEST_CASE( ColorTest, NearEqualAndNanPacking )
+SW_TEST_CASE( ColorTest, NanPacksAsZero )
 {
-    const Color color( 0.2f, 0.4f, 0.6f, 0.5f );
-    SW_EXPECT_TRUE( color.isNearlyEqual( Color( 0.21f, 0.4f, 0.6f, 0.5f ), 0.02f ) );
-    SW_EXPECT_FALSE( color.isNearlyEqual( Color( 0.25f, 0.4f, 0.6f, 0.5f ), 0.02f ) );
     SW_EXPECT_EQUAL( 0x00FF00FFu, Color( std::numeric_limits<float32>::quiet_NaN(), 1.0f, 0.0f, 1.0f ).toRGBA() );
 }
 

@@ -44,27 +44,6 @@ namespace sw
         return true;
     }
 
-    uint32 GPUBreadcrumbs::beginPass( IRHIPassCommandList& commands, string_view passName )
-    {
-        GPUBreadcrumbLogSubsystem* const pLog = engine::EngineScopeUtil::findSubsystem<GPUBreadcrumbLogSubsystem>();
-        // 서비스 범위가 없는 도구 · 테스트는 표지를 남기지 않는다
-        if ( pLog == nullptr || pLog->isEnabled() == false )
-            return 0;
-        const uint32 id = passName.empty() ? 0 : pLog->registerPass( passName );
-        if ( id == 0 )
-            return 0;
-        pLog->recordLastPass( id );
-        commands.writeBreadcrumb( id );
-        return id;
-    }
-
-    void GPUBreadcrumbs::endPass( IRHIPassCommandList& commands, uint32 id )
-    {
-        if ( id == 0 )
-            return;
-        commands.writeBreadcrumb( id | kEndMarkerBit );
-    }
-
     GPUBreadcrumbs::Report GPUBreadcrumbs::parse( const uint32* pMarker, uint32 markerCount )
     {
         Report report;
@@ -105,6 +84,36 @@ namespace sw
             if ( bSetContext )
                 pCrashHandler->setContextValue( key, pName );
         }
+
+        /** @struct GPUBreadcrumbsInternal @brief 이 .cpp 만 쓰는 함수입니다. */
+        struct GPUBreadcrumbsInternal
+        {
+            /**
+             * @brief 패스의 시작 표지를 남깁니다 — 이름을 표에 올리고 CPU 가 마지막으로 기록한 패스로 적은 뒤 GPU 표지(`IRHICommandList::writeBreadcrumb`)를 기록합니다.
+             * @return 짝이 되는 `endPass` 에 넘길 id 입니다. 꺼져 있거나 표가 찼으면 0 이고 아무것도 기록하지 않습니다.
+             */
+            static uint32 beginPass( IRHIPassCommandList& commands, string_view passName )
+            {
+                GPUBreadcrumbLogSubsystem* const pLog = engine::EngineScopeUtil::findSubsystem<GPUBreadcrumbLogSubsystem>();
+                // 서비스 범위가 없는 도구 · 테스트는 표지를 남기지 않는다
+                if ( pLog == nullptr || pLog->isEnabled() == false )
+                    return 0;
+                const uint32 id = passName.empty() ? 0 : pLog->registerPass( passName );
+                if ( id == 0 )
+                    return 0;
+                pLog->recordLastPass( id );
+                commands.writeBreadcrumb( id );
+                return id;
+            }
+
+            /** @brief 패스의 끝 표지(`id | kEndMarkerBit`)를 남깁니다. @p id 가 0 이면 아무것도 하지 않습니다. 소실 뒤 "마지막으로 끝난 패스" 와 "시작했지만 끝나지 않은 패스" 를 가른다. */
+            static void endPass( IRHIPassCommandList& commands, uint32 id )
+            {
+                if ( id == 0 )
+                    return;
+                commands.writeBreadcrumb( id | GPUBreadcrumbs::kEndMarkerBit );
+            }
+        };
     } // namespace
 
     void GPUBreadcrumbs::reportDeviceLost( const utf8* pBackend, const uint32* pGPUID, uint32 gpuCount )
@@ -175,7 +184,7 @@ namespace sw
     {
         if ( passName.empty() )
             return;
-        _breadcrumbID = GPUBreadcrumbs::beginPass( _commands, passName );
+        _breadcrumbID = GPUBreadcrumbsInternal::beginPass( _commands, passName );
         // 이벤트 표지는 끝이 0 인 글을 받는다 — 이름을 고정 칸에 옮긴다(넘으면 UTF-8 글자 경계에서 자른다).
         fixed_string<constant::buffer::kMax64> eventName;
         eventName.assignTruncated( passName );
@@ -192,7 +201,7 @@ namespace sw
             _commands.writeTimestamp( _timestampBeginSlot + 1u );
         if ( _bEventOpen == SW_TRUE )
             _commands.endEventMarker();
-        GPUBreadcrumbs::endPass( _commands, _breadcrumbID );
+        GPUBreadcrumbsInternal::endPass( _commands, _breadcrumbID );
     }
 
     // 디바이스 소실 보고의 패스 이름 표 — 백엔드를 바꿔도 같은 실행의 것이다.

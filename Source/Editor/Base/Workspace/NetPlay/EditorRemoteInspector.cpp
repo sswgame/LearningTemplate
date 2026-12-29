@@ -24,6 +24,29 @@ namespace sw::editor
             static constexpr const utf8* kArrBuiltinName[] = { "get", "help", "pause", "resume", "set", "step" };
             /** @brief `help` 답에서 개발 명령 한 줄의 머리입니다(`  <사용법> - <설명>`). */
             static constexpr string_view kCommandLinePrefix = "  ";
+
+            /** @brief 채널 `help` 답에서 명령 이름(사용법의 첫 낱말)을 뽑아 이름 순으로 담습니다. 서버 루프 명령(`pause` · `resume` · `step`)과 `get` · `set` · `help` 도 넣습니다. */
+            static void parseCommandNames( string_view helpBody, vector<string>& outListName )
+            {
+                outListName.clear();
+                for ( const utf8* pName : EditorRemoteInspectorInternal::kArrBuiltinName )
+                {
+                    outListName.emplace_back( pName );
+                }
+                size_t      cursor = 0;
+                string_view line;
+                while ( StringUtil::takeLine( helpBody, cursor, line ) )
+                {
+                    if ( StringUtil::startsWith( line, EditorRemoteInspectorInternal::kCommandLinePrefix ) == false )
+                        continue;
+                    const string_view usage   = StringUtil::trim( line );
+                    const size_t      nameEnd = usage.find( ' ' );
+                    const string_view name    = usage.substr( 0, nameEnd );
+                    if ( name.empty() == false )
+                        outListName.emplace_back( name );
+                }
+                VectorUtil::sortUnique( outListName );
+            }
         };
     } // namespace
 
@@ -75,7 +98,7 @@ namespace sw::editor
             disconnect();
             return false;
         }
-        parseCommandNames( helpBody, _listCommandName );
+        EditorRemoteInspectorInternal::parseCommandNames( helpBody, _listCommandName );
         ++_revision;
         return true;
     }
@@ -170,27 +193,5 @@ namespace sw::editor
             if ( StringUtil::startsWith( name, prefix, TextCase::IgnoreCase ) )
                 outListName.push_back( name );
         }
-    }
-
-    void EditorRemoteInspector::parseCommandNames( string_view helpBody, vector<string>& outListName )
-    {
-        outListName.clear();
-        for ( const utf8* pName : EditorRemoteInspectorInternal::kArrBuiltinName )
-        {
-            outListName.emplace_back( pName );
-        }
-        size_t      cursor = 0;
-        string_view line;
-        while ( StringUtil::takeLine( helpBody, cursor, line ) )
-        {
-            if ( StringUtil::startsWith( line, EditorRemoteInspectorInternal::kCommandLinePrefix ) == false )
-                continue;
-            const string_view usage   = StringUtil::trim( line );
-            const size_t      nameEnd = usage.find( ' ' );
-            const string_view name    = usage.substr( 0, nameEnd );
-            if ( name.empty() == false )
-                outListName.emplace_back( name );
-        }
-        VectorUtil::sortUnique( outListName );
     }
 } // namespace sw::editor

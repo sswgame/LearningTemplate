@@ -170,12 +170,6 @@ namespace sw
         {
             return RHIBufferHandle{ findDeclaredHandle( handle, slot ) };
         }
-        /** @brief 이 패스가 선언한 텍스처 접근 @p handle 의 뷰 칸 @p slot 텍스처입니다. 규칙은 `getBuffer` 와 같다. */
-        template <RenderGraphAccess kAccess>
-        RHITextureHandle getTexture( RenderGraphHandle<RHIViewableType::Texture, kAccess> handle, uint32 slot = 0 ) const
-        {
-            return RHITextureHandle{ findDeclaredHandle( handle, slot ) };
-        }
         /** @brief 이 패스가 선언한 버퍼 접근 @p handle 의 뷰 칸 @p slot 을 읽는 SRV 번호입니다(패스 안에서 쓰고 나서 읽는 UAV 선언도 받는다). 규칙은 `getBuffer` 와 같고 SRV 없는 버퍼는 무효 번호입니다. */
         template <RenderGraphAccess kAccess>
         RHIBufferSRVIndex getBufferSRV( RenderGraphHandle<RHIViewableType::Buffer, kAccess> handle, uint32 slot = 0 ) const
@@ -448,14 +442,6 @@ namespace sw
          */
         bool addPass( const hashed_string& passName, vector<RenderGraphResourceAccess> listAccess, RenderGraphPassExecuteFunction execute = {},
                       RHIQueueType queue = RHIQueueType::Graphics, uint32 payload = 0 );
-        /**
-         * @brief 그래프 밖에서 사는 자원(GPUScene 컬링 인자 · HZB · 라이트 그리드 · 입자)을 처음 접근 @p initialAccess 로 들입니다 — 언리얼 `RegisterExternalBuffer` 자리.
-         * @details 처음 접근이 곧 끝 접근이다 — 실행이 끝에 다른 접근으로 남은 자원을 되돌린다(언리얼 RDG 외부 자원의 끝 접근 `SetBufferAccessFinal` 자리).
-         *          버퍼는 처음 접근을 추적 상태로 심는다 — 첫 사용이 같은 접근이면 전이가 없고, UAV 로 이어지면 UAV 배리어다. 텍스처는 심지 않는다: 새로 만든 텍스처의 레이아웃은
-         *          백엔드만 안다(DX12 COMMON · Vulkan UNDEFINED) — 첫 사용은 늘 전이를 요구하고 같은 상태면 백엔드가 건너뛴다.
-         *          수명 종류는 선언하지 않았으면 External 로 선언된다(Persistent 로 선언한 자원은 그대로).
-         */
-        void importResource( const hashed_string& name, RHIViewableType type, RenderGraphAccess initialAccess );
         /** @brief 들인 자원을 표 @p table 의 등록으로 바꿉니다(첨부 등록 `RenderGraphImportedResourceTable::registerAttachment` 은 그래프의 것이라 빼고) — 프레임 · 뷰마다 실행 앞에 부른다. */
         void importResources( const RenderGraphImportedResourceTable& table );
 
@@ -487,12 +473,6 @@ namespace sw
         /** @brief `executeOnQueues` · `joinPendingAsync` 가 큐 경계마다 부를 함수입니다(GPU 시계가 제출 조각 사이의 유휴를 빼는 데 쓴다). */
         void setQueueBoundary( const RenderGraphQueueBoundaryFunction& boundary ) { _queueBoundary = boundary; }
 
-        /** @brief 조인하지 않고 남겨 둔 비동기 묶음이 있는지입니다(`RenderGraphFinalJoin::Deferred`). */
-        bool hasPendingAsync() const;
-        /** @brief 남은 비동기 묶음이 자원 @p name 을 쓰거나 읽는지입니다. */
-        bool isPendingResource( const hashed_string& name ) const;
-        /** @brief 접근 @p listAccess 가 남은 비동기 묶음과 부딪치는지입니다(같은 자원이고 둘 다 같은 읽기가 아니면). */
-        bool hasPendingAsyncConflict( const vector<RenderGraphResourceAccess>& listAccess ) const;
         /**
          * @brief 남은 비동기 묶음을 그래픽스 큐가 기다리게 하고, 미뤄 둔 들인 자원의 되돌림 전이를 냅니다. 남은 것이 없으면 아무것도 하지 않습니다.
          * @param pOpenList 지금 기록 중인 그래픽스 리스트입니다(닫아 내고 다시 연다). nullptr 이면 그래프의 리스트로 낸다 — 앞서 기록한 리스트를 모두 `executeCommandList` 한 뒤에 부른다.
@@ -518,8 +498,6 @@ namespace sw
          * @details 컴파일 전에 부릅니다. 순서 추론(간선)은 종류와 무관하다 — 종류는 수명(`getResourceLifetimes`)과 "쓰지 않고 읽는다" 경고만 바꾼다.
          */
         void declareResource( const hashed_string& name, RenderGraphResourceType type ) { _mapResourceType[name] = type; }
-        /** @brief 자원의 선언한 수명 종류입니다. 선언하지 않았으면 Transient 입니다. */
-        RenderGraphResourceType getResourceType( const hashed_string& name ) const;
 
         /**
          * @brief 레벨을 기록하기 직전(직렬 경로에서는 패스마다)에 부를 콜백을 등록합니다. 배리어를 발행하는 용도입니다.
@@ -609,8 +587,6 @@ namespace sw
         vector<hashed_string> getExecutionOrder() const;
         /** @brief 컴파일된 패스 수입니다(`getExecutionOrder().size()` 와 같고 사본을 만들지 않는다). 컴파일 전이면 0 입니다. */
         uint32 getCompiledPassCount() const;
-        /** @brief 컴파일해 둔 순서가 있으면 true 입니다(컴파일하지 않았거나 마지막 컴파일이 실패하면 false). */
-        bool isCompiled() const { return _listCompiledLevel.empty() == false; }
 
         /**
          * @brief 컴파일된 실행 순서를 의존성 레벨 단위로 묶어 반환합니다.
@@ -646,6 +622,28 @@ namespace sw
 
         /** @brief 모든 패스와 컴파일 상태를 초기화합니다. */
         void clear();
+
+    private:
+        friend struct RenderGraphTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 접근 @p listAccess 가 남은 비동기 묶음과 부딪치는지입니다(같은 자원이고 둘 다 같은 읽기가 아니면). */
+        bool hasPendingAsyncConflict( const vector<RenderGraphResourceAccess>& listAccess ) const;
+        /** @brief 컴파일해 둔 순서가 있으면 true 입니다(컴파일하지 않았거나 마지막 컴파일이 실패하면 false). */
+        bool isCompiled() const { return _listCompiledLevel.empty() == false; }
+        /**
+         * @brief 그래프 밖에서 사는 자원(GPUScene 컬링 인자 · HZB · 라이트 그리드 · 입자)을 처음 접근 @p initialAccess 로 들입니다 — 언리얼 `RegisterExternalBuffer` 자리.
+         * @details 처음 접근이 곧 끝 접근이다 — 실행이 끝에 다른 접근으로 남은 자원을 되돌린다(언리얼 RDG 외부 자원의 끝 접근 `SetBufferAccessFinal` 자리).
+         *          버퍼는 처음 접근을 추적 상태로 심는다 — 첫 사용이 같은 접근이면 전이가 없고, UAV 로 이어지면 UAV 배리어다. 텍스처는 심지 않는다: 새로 만든 텍스처의 레이아웃은
+         *          백엔드만 안다(DX12 COMMON · Vulkan UNDEFINED) — 첫 사용은 늘 전이를 요구하고 같은 상태면 백엔드가 건너뛴다.
+         *          수명 종류는 선언하지 않았으면 External 로 선언된다(Persistent 로 선언한 자원은 그대로).
+         */
+        void importResource( const hashed_string& name, RHIViewableType type, RenderGraphAccess initialAccess );
+        /** @brief 조인하지 않고 남겨 둔 비동기 묶음이 있는지입니다(`RenderGraphFinalJoin::Deferred`). */
+        bool hasPendingAsync() const;
+        /** @brief 남은 비동기 묶음이 자원 @p name 을 쓰거나 읽는지입니다. */
+        bool isPendingResource( const hashed_string& name ) const;
+        /** @brief 자원의 선언한 수명 종류입니다. 선언하지 않았으면 Transient 입니다. */
+        RenderGraphResourceType getResourceType( const hashed_string& name ) const;
 
     private:
         /** @brief 병렬 기록이 프레임마다 다시 쓰는 데이터입니다(패스 엔트리 목록과 노드별 커맨드 리스트). 완전한 타입은 cpp 에만 있습니다. */

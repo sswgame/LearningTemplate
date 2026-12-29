@@ -53,10 +53,8 @@ namespace sw
         /** @brief 모두 꺼내 @p outListScrap 뒤에 붙입니다(내려놓을 때와 죽었을 때 씁니다). */
         void takeAll( vector<ScavengerScrap>& outListScrap );
 
-        float32                       computeWeight() const;
         float32                       computeSpeedScale() const;
         int32                         computeValue() const;
-        bool                          isHoldingTwoHanded() const;
         int32                         getCount() const { return static_cast<int32>( _listScrap.size() ); }
         const vector<ScavengerScrap>& getScraps() const { return _listScrap; }
 
@@ -67,6 +65,12 @@ namespace sw
         SW_DECLARE_REFLECTED_STATE_IO()
         /** @brief 칸 사이 검사입니다. 든 수가 `initialize` 가 넣은 슬롯 수를 넘으면 거절합니다. */
         void validateRead( ValidationContext& context ) const;
+
+    private:
+        friend struct ScavengerInventoryTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        float32 computeWeight() const;
+        bool    isHoldingTwoHanded() const;
 
     private:
         PROPERTY( RuntimeState )

@@ -14,9 +14,25 @@
 #include "Foundation/Network/Transport/NetEmulationTransport.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Network/Session/NetBodyTestUtil.h"
+#include "Unit/Foundation/Network/Message/INetMessageHandlerTestAccess.h"
 #include "Unit/Foundation/Network/Message/NetMessageWriterTestAccess.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+
+namespace sw
+{
+    /** @struct RollbackSessionTestAccess @brief `RollbackSession` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RollbackSessionTestAccess
+    {
+        static bool trySampleStateHash( const RollbackSession& self, uint64 hostTick, StateHashSample& outSample ) { return self.trySampleStateHash( hostTick, outSample ); }
+    };
+
+    /** @struct LockstepSessionTestAccess @brief `LockstepSession` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct LockstepSessionTestAccess
+    {
+        static bool isStarted( const LockstepSession& self ) { return self.isStarted(); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestNetLockstep )
 
@@ -175,7 +191,7 @@ namespace
         {
             NetMessageWriter writer;
             SW_EXPECT_TRUE( ( writer.writeMessage<NetLockstepMessage::Table, TKey>( body ) ) );
-            return session.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) );
+            return INetMessageHandlerTestAccess::handleMessage( session, 0, NetMessageWriterTestAccess::getBytes( writer ) );
         }
     };
 } // namespace
@@ -209,7 +225,7 @@ SW_TEST_CASE( NetLockstepTest, LockstepPlayersAdvanceIdenticallyAndDetectDesyncs
             NetChannelType channel      = NetChannelType::Unreliable;
             while ( host.receiveMessage( connectionID, channel, buffer ) )
             {
-                SW_EXPECT_TRUE( NetHandleResult::Handled == listSession[static_cast<size_t>( index )].handleMessage( connectionID, buffer ) );
+                SW_EXPECT_TRUE( NetHandleResult::Handled == INetMessageHandlerTestAccess::handleMessage( listSession[static_cast<size_t>( index )], connectionID, buffer ) );
             }
         }
         if ( frame % 2 != 0 || frame > 60 * 5 )
@@ -260,7 +276,7 @@ SW_TEST_CASE( NetLockstepTest, LockstepPlayersAdvanceIdenticallyAndDetectDesyncs
             NetChannelType channel      = NetChannelType::Unreliable;
             while ( cluster.getEndpoint( index ).receiveMessage( connectionID, channel, buffer ) )
             {
-                (void)listSession[static_cast<size_t>( index )].handleMessage( connectionID, buffer );
+                (void)INetMessageHandlerTestAccess::handleMessage( listSession[static_cast<size_t>( index )], connectionID, buffer );
             }
         }
     }
@@ -301,7 +317,7 @@ SW_TEST_CASE( NetLockstepTest, RollbackPredictsRewindsAndConvergesOnBothSides )
             NetChannelType channel      = NetChannelType::Unreliable;
             while ( cluster.getEndpoint( index ).receiveMessage( connectionID, channel, buffer ) )
             {
-                SW_EXPECT_TRUE( NetHandleResult::Handled == arrSession[index].handleMessage( connectionID, buffer ) );
+                SW_EXPECT_TRUE( NetHandleResult::Handled == INetMessageHandlerTestAccess::handleMessage( arrSession[index], connectionID, buffer ) );
             }
             if ( arrSession[index].advanceFrame( NetLockstepTestInternal::scriptInput( index, arrLocalFrame[index] ) ) )
                 ++arrLocalFrame[index];
@@ -324,12 +340,12 @@ SW_TEST_CASE( NetLockstepTest, RollbackPredictsRewindsAndConvergesOnBothSides )
     for ( int32 index = 0; index < 2; ++index )
     {
         StateHashSample sample;
-        SW_REQUIRE_TRUE( arrSession[index].trySampleStateHash( 0, sample ) );
+        SW_REQUIRE_TRUE( RollbackSessionTestAccess::trySampleStateHash( arrSession[index], 0, sample ) );
         SW_EXPECT_EQUAL( static_cast<uint64>( arrSession[index].getConfirmedFrame() ), sample._tick );
     }
     RollbackSession idleSession;
     StateHashSample idleSample;
-    SW_EXPECT_FALSE( idleSession.trySampleStateHash( 0, idleSample ) );
+    SW_EXPECT_FALSE( RollbackSessionTestAccess::trySampleStateHash( idleSession, 0, idleSample ) );
 
     // 상대가 멈추면(끊긴 것처럼) 최대 예측만큼 가고 멈춘다.
     const int32 before = arrSession[0].getFrame();
@@ -368,7 +384,7 @@ SW_TEST_CASE( NetLockstepTest, RollbackTakesTheHostStateWhenTheClientDiverges )
             NetChannelType channel      = NetChannelType::Unreliable;
             while ( cluster.getEndpoint( index ).receiveMessage( connectionID, channel, buffer ) )
             {
-                SW_EXPECT_TRUE( NetHandleResult::Handled == arrSession[index].handleMessage( connectionID, buffer ) );
+                SW_EXPECT_TRUE( NetHandleResult::Handled == INetMessageHandlerTestAccess::handleMessage( arrSession[index], connectionID, buffer ) );
             }
             if ( arrSession[index].advanceFrame( NetLockstepTestInternal::scriptInput( index, arrLocalFrame[index] ) ) )
                 ++arrLocalFrame[index];
@@ -419,7 +435,7 @@ SW_TEST_CASE( NetLockstepTest, RollbackCorrectsAnInjectedDivergenceOnce )
             NetChannelType channel      = NetChannelType::Unreliable;
             while ( cluster.getEndpoint( index ).receiveMessage( connectionID, channel, buffer ) )
             {
-                SW_EXPECT_TRUE( NetHandleResult::Handled == arrSession[index].handleMessage( connectionID, buffer ) );
+                SW_EXPECT_TRUE( NetHandleResult::Handled == INetMessageHandlerTestAccess::handleMessage( arrSession[index], connectionID, buffer ) );
             }
             if ( arrSession[index].advanceFrame( NetLockstepTestInternal::scriptInput( index, arrLocalFrame[index] ) ) )
                 ++arrLocalFrame[index];
@@ -461,7 +477,7 @@ SW_TEST_CASE( NetLockstepTest, RollbackReportsAStateTooLargeForHostCorrection )
             NetChannelType channel      = NetChannelType::Unreliable;
             while ( cluster.getEndpoint( index ).receiveMessage( connectionID, channel, buffer ) )
             {
-                SW_EXPECT_TRUE( NetHandleResult::Handled == arrSession[index].handleMessage( connectionID, buffer ) );
+                SW_EXPECT_TRUE( NetHandleResult::Handled == INetMessageHandlerTestAccess::handleMessage( arrSession[index], connectionID, buffer ) );
             }
             (void)arrSession[index].advanceFrame( NetLockstepTestInternal::scriptInput( index, frame ) );
         }
@@ -529,17 +545,17 @@ SW_TEST_CASE( NetLockstepTest, LateMessagesOfThePreviousMatchAreIgnored )
     input._player  = 1;
     input._input   = vector<uint8>{ 0x77 };
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetLockstepMessage::Table, NetLockstepInputMessage>( input ) ) );
-    SW_EXPECT_TRUE( NetHandleResult::Handled == session.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
+    SW_EXPECT_TRUE( NetHandleResult::Handled == INetMessageHandlerTestAccess::handleMessage( session, 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
     LockstepLeaveBody leave;
     leave._matchID = 1;
     leave._player  = 1;
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetLockstepMessage::Table, NetLockstepLeaveMessage>( leave ) ) );
-    SW_EXPECT_TRUE( NetHandleResult::Handled == session.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
+    SW_EXPECT_TRUE( NetHandleResult::Handled == INetMessageHandlerTestAccess::handleMessage( session, 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
     LockstepChecksumBody checksum;
     checksum._matchID = 1;
     checksum._player  = 1;
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetLockstepMessage::Table, NetLockstepChecksumMessage>( checksum ) ) );
-    SW_EXPECT_TRUE( NetHandleResult::Handled == session.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
+    SW_EXPECT_TRUE( NetHandleResult::Handled == INetMessageHandlerTestAccess::handleMessage( session, 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
     SW_EXPECT_EQUAL( 0, NetLockstepTestInternal::getQueuedTickCount( session ) );
     SW_EXPECT_EQUAL( 0, NetLockstepTestInternal::getPendingChecksumCount( session ) );
     SW_EXPECT_EQUAL( LockstepSession::kNoLeaveTick, session.getLeaveTick( 1 ) );
@@ -547,7 +563,7 @@ SW_TEST_CASE( NetLockstepTest, LateMessagesOfThePreviousMatchAreIgnored )
     input._matchID = 2;
     input._input   = vector<uint8>{ 0x11 };
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetLockstepMessage::Table, NetLockstepInputMessage>( input ) ) );
-    SW_EXPECT_TRUE( NetHandleResult::Handled == session.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
+    SW_EXPECT_TRUE( NetHandleResult::Handled == INetMessageHandlerTestAccess::handleMessage( session, 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
     SW_REQUIRE_TRUE( session.submitLocalInput( vector<uint8>{ 0x22 } ) );
     vector<vector<uint8>> listInput;
     SW_REQUIRE_TRUE( session.tryAdvance( listInput ) );
@@ -682,7 +698,7 @@ SW_TEST_CASE( NetLockstepTest, LockstepRefusesOutOfRangeSettings )
     SW_EXPECT_LOG( "Lockstep.RefusedToStart" );     // 플레이어 번호가 맞지 않아도 거절한다
     LockstepSession session;
     SW_EXPECT_FALSE( session.initialize( nullptr, 2, 0, LockstepDesc{ LockstepSession::kMaxInputDelay + 1 } ) );
-    SW_EXPECT_FALSE( session.isStarted() );
+    SW_EXPECT_FALSE( LockstepSessionTestAccess::isStarted( session ) );
     SW_EXPECT_FALSE( session.submitLocalInput( vector<uint8>{} ) );
     vector<vector<uint8>> listInput;
     SW_EXPECT_FALSE( session.tryAdvance( listInput ) );
@@ -691,7 +707,7 @@ SW_TEST_CASE( NetLockstepTest, LockstepRefusesOutOfRangeSettings )
     SW_EXPECT_FALSE( session.initialize( nullptr, 2, 2, LockstepDesc{} ) ); // 내 번호가 플레이어 수 밖
     SW_EXPECT_EQUAL( 0u, session.getCurrentTick() );
     SW_EXPECT_TRUE( session.initialize( nullptr, 2, 0, LockstepDesc{ LockstepSession::kMaxInputDelay } ) );
-    SW_EXPECT_TRUE( session.isStarted() );
+    SW_EXPECT_TRUE( LockstepSessionTestAccess::isStarted( session ) );
 }
 
 /**
@@ -710,7 +726,7 @@ SW_TEST_CASE( NetLockstepTest, FarFutureInputIsIgnored )
     {
         input._tick = tick;
         SW_REQUIRE_TRUE( ( writer.writeMessage<NetLockstepMessage::Table, NetLockstepInputMessage>( input ) ) );
-        SW_EXPECT_TRUE( NetHandleResult::Handled == session.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
+        SW_EXPECT_TRUE( NetHandleResult::Handled == INetMessageHandlerTestAccess::handleMessage( session, 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
     }
     SW_EXPECT_EQUAL( queuedBefore, NetLockstepTestInternal::getQueuedTickCount( session ) );
     LockstepChecksumBody checksum;
@@ -718,14 +734,14 @@ SW_TEST_CASE( NetLockstepTest, FarFutureInputIsIgnored )
     checksum._tick     = 1000000;
     checksum._checksum = 7;
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetLockstepMessage::Table, NetLockstepChecksumMessage>( checksum ) ) );
-    SW_EXPECT_TRUE( NetHandleResult::Handled == session.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
+    SW_EXPECT_TRUE( NetHandleResult::Handled == INetMessageHandlerTestAccess::handleMessage( session, 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
     SW_EXPECT_EQUAL( 0, NetLockstepTestInternal::getPendingChecksumCount( session ) );
 
     // 다음 틱(2)은 받는다 — 내 입력과 함께 세 틱을 진행한다.
     input._tick  = 2;
     input._input = vector<uint8>{ 0x11 };
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetLockstepMessage::Table, NetLockstepInputMessage>( input ) ) );
-    SW_EXPECT_TRUE( NetHandleResult::Handled == session.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
+    SW_EXPECT_TRUE( NetHandleResult::Handled == INetMessageHandlerTestAccess::handleMessage( session, 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
     SW_EXPECT_TRUE( session.submitLocalInput( vector<uint8>{ 0x22 } ) );
     // 내 입력은 지금(0) + kMaxInputLead 까지만 예약된다.
     int32 acceptedCount = 0;
@@ -770,9 +786,9 @@ SW_TEST_CASE( NetLockstepTest, OversizeInputIsRefusedOnBothEnds )
     SW_REQUIRE_TRUE( NetLockstepMessage::Table::MessageOf<NetLockstepInputMessage>::writeBody( input, writer ) );
     const vector<uint8> listExact = writer.getBytes();
     writer.writeBits( 0x5A, 8 );
-    SW_EXPECT_TRUE( NetHandleResult::Malformed == session.handleMessage( 0, writer.getBytes() ) );
+    SW_EXPECT_TRUE( NetHandleResult::Malformed == INetMessageHandlerTestAccess::handleMessage( session, 0, writer.getBytes() ) );
     const vector<uint8> listTruncated( listExact.begin(), listExact.begin() + static_cast<std::ptrdiff_t>( listExact.size() / 2 ) );
-    SW_EXPECT_TRUE( NetHandleResult::Malformed == session.handleMessage( 0, listTruncated ) );
+    SW_EXPECT_TRUE( NetHandleResult::Malformed == INetMessageHandlerTestAccess::handleMessage( session, 0, listTruncated ) );
 }
 
 /**
@@ -797,7 +813,7 @@ SW_TEST_CASE( NetLockstepTest, PendingChecksumsExpireOneTickAtATime )
         SW_REQUIRE_TRUE( session.submitLocalInput( listEmpty ) );
         input._tick = tick;
         SW_REQUIRE_TRUE( ( writer.writeMessage<NetLockstepMessage::Table, NetLockstepInputMessage>( input ) ) );
-        SW_REQUIRE_TRUE( NetHandleResult::Handled == session.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
+        SW_REQUIRE_TRUE( NetHandleResult::Handled == INetMessageHandlerTestAccess::handleMessage( session, 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
         SW_REQUIRE_TRUE( session.tryAdvance( listInput ) );
         const uint32 currentTick = session.getCurrentTick();
         const int32  expired     = currentTick > LockstepSession::kChecksumWindow ? static_cast<int32>( currentTick - LockstepSession::kChecksumWindow ) : 0;

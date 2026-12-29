@@ -11,6 +11,7 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Task/TaskSubsystemTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestTaskSubsystemBench )
 using namespace sw;
@@ -134,7 +135,7 @@ namespace
                         innerGroup.addTask( inner );
                         inner.submit();
                     }
-                    pManager->waitTaskGroup( innerGroup );
+                    TaskSubsystemTestAccess::waitTaskGroup( *pManager, innerGroup );
                     pCounter->record( *pManager );
                 } ) );
                 outer.submit();

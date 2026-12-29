@@ -61,6 +61,11 @@ namespace sw::editor
         /** @brief 씬이 열릴 때 레이어가 켜질지 정합니다. 되돌리기 한 단계와 씬 dirty 를 남깁니다(`EditorSceneSettingsCommands::apply`). */
         void setLayerInitiallyActive( const string& name, bool bInitiallyActive );
 
+    private:
+        friend struct DataLayersViewModelTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief @p scene 의 줄을 채웁니다(비우고 채운다). */
+        void collectRows( const Scene& scene, vector<DataLayerRow>& outListRow );
         /**
          * @brief 레이어 @p name 을 감춥니다. @p listObject 와 그 자손을 이 레이어가 덮은 것으로 적고, 그 가운데 보이던 오브젝트만 에디터에서 숨깁니다.
          * @details 하이어라키 눈 토글과 레이어는 같은 렌더 숨김 비트를 쓴다. 레이어가 숨긴 오브젝트를 따로 적어야 레이어를 켤 때 눈으로 숨긴 오브젝트가 되살아나지 않는다
@@ -72,10 +77,6 @@ namespace sw::editor
          * @details 두 레이어에 든 오브젝트는 어느 차례로 켜든 마지막 레이어를 켤 때 보인다(언리얼은 `bHiddenEdLayer` 를 모든 레이어에서 다시 계산한다).
          */
         void showLayerObjects( const string& name, GameObjectManager& manager );
-
-    private:
-        /** @brief @p scene 의 줄을 채웁니다(비우고 채운다). */
-        void collectRows( const Scene& scene, vector<DataLayerRow>& outListRow );
 
     private:
         unordered_map<string, vector<uint64>> _mapLayerCovered;     ///< 편집 중에 감춘 레이어와 그 레이어가 덮는 오브젝트 id(자손 포함)

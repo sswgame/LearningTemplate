@@ -300,8 +300,6 @@ namespace sw
          *          `addArgument` 로 넣어 둔 커스텀 인자는 함께 사라집니다.
          */
         void initialize();
-        /** @brief 파싱 결과는 프로세스가 끝날 때까지 쓰므로 할 일이 없습니다. */
-        void shutdown() {}
 
         /**
          * @brief main 함수가 받은 UTF-8 인자 목록을 파싱합니다(Linux 또는 표준 C++).
@@ -316,9 +314,6 @@ namespace sw
          *          받아서 씁니다. 비면 @p baseFolder 기준입니다(출력 인자를 선언하지 않는 도구 · 단위 테스트).
          */
         void parse( int32 argc, utf8* pPpArgv[], const AbsolutePath& baseFolder, const AbsolutePath& outputFolder = {} );
-
-        /** @brief main 함수가 받은 UTF-16 인자 목록을 파싱합니다(Windows). 나머지는 UTF-8 판과 같습니다. */
-        void parse( int32 argc, utf16* pPpArgv[], const AbsolutePath& baseFolder, const AbsolutePath& outputFolder = {} );
 
         /** @brief 응답 파일 하나를 글로 읽는 함수입니다. 못 읽으면 false 입니다. */
         using ResponseFileReader = bool ( * )( const AbsolutePath& filePath, string& outText );
@@ -498,10 +493,10 @@ namespace sw
          *          재현 명령)이 `find( '=' )` · 하이픈 떼기를 따로 적으면 공백 · 빈 키 처리가 파서와 어긋난다. 등록된 이름인지는 보지 않습니다.
          */
         [[nodiscard]] static string_view getArgumentName( string_view argumentLine );
-        /** @brief 엔진이 서기 전 @p option 이 적힌 첫 줄(앞뒤 공백을 뗀 글)입니다. 없으면 빈 값이다 — `isFlagGivenBeforeParse` · `findValueBeforeParse` 의 찾기 하나. */
-        [[nodiscard]] static optional<string_view> findLineBeforeParse( int32 argc, utf8* pPpArgv[], const CommandLineOption& option );
 
     private:
+        friend struct CommandLineTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 보류표에 담을 키의 접두어입니다. 이것으로 시작하는 미등록 키만 남깁니다. */
         static constexpr const utf8* kGlobalVariablePrefix = "gv_";
         /** @brief 두 `parse` 의 몸통입니다. argv 를 원본 인자(UTF-8)에 더하고 응답 파일을 펼쳐 차례로 파싱한다. */

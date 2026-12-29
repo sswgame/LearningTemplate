@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/PackedValues.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Rendering/Graphics/Mesh/MeshVertexAnimation.h"
@@ -8,6 +9,21 @@
 #include "Framework/TestCaseRegistration.h"
 
 #include <limits>
+
+namespace sw
+{
+    /** @struct MeshVertexAnimationTestAccess @brief `MeshVertexAnimation` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MeshVertexAnimationTestAccess
+    {
+        static float3 unpackNormal( const MeshVertexAnimationElement& element )
+        {
+            return OctahedralNormal::decodeOctant( snorm8::fromRaw( element._normalU ).toFloat(), snorm8::fromRaw( element._normalV ).toFloat() );
+        }
+        static float3 unpackPosition( const MeshVertexAnimation& self, const MeshVertexAnimationElement& element ) { return self.unpackPosition( element ); }
+        static void   makeBytes( const MeshVertexAnimation& self, vector<uint8>& outBytes ) { self.makeBytes( outBytes ); }
+        static bool   readFromBytes( MeshVertexAnimation& self, const uint8* pData, size_t byteCount, string_view sourceLabel ) { return self.readFromBytes( pData, byteCount, sourceLabel ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestMeshVertexAnimation )
 
@@ -57,7 +73,7 @@ namespace
             animation._frameCount  = frameCount;
             animation._vertexCount = vertexCount;
             vector<uint8> bytes;
-            animation.makeBytes( bytes );
+            MeshVertexAnimationTestAccess::makeBytes( animation, bytes );
             return bytes;
         }
 
@@ -85,7 +101,7 @@ SW_TEST_CASE( MeshVertexAnimationTest, QuantizeUsesAllFrameBoundsAndKeepsFlatAxe
         const MeshVertexAnimationElement& element = animation._listFrameVertex[frame];
         SW_EXPECT_EQUAL( 0, static_cast<int32>( element._y ) );
         SW_EXPECT_EQUAL( 0, static_cast<int32>( element._z ) );
-        Util::expectNear( float3{ static_cast<float32>( frame ), 3.0f, -1.0f }, animation.unpackPosition( element ), Util::kPositionTolerance );
+        Util::expectNear( float3{ static_cast<float32>( frame ), 3.0f, -1.0f }, MeshVertexAnimationTestAccess::unpackPosition( animation, element ), Util::kPositionTolerance );
     }
     // 경계의 양 끝은 snorm16 의 양 끝이다(최솟값 -32768 은 만들지 않는다).
     SW_EXPECT_EQUAL( -32767, static_cast<int32>( animation._listFrameVertex[0]._x ) );
@@ -152,7 +168,7 @@ SW_TEST_CASE( MeshVertexAnimationTest, NormalRoundTripsThroughOctahedral )
     {
         float3 expected = arrDirection[index];
         expected        = expected.normalized();
-        Util::expectNear( expected, MeshVertexAnimation::unpackNormal( animation._listFrameVertex[index] ), 0.03f );
+        Util::expectNear( expected, MeshVertexAnimationTestAccess::unpackNormal( animation._listFrameVertex[index] ), 0.03f );
     }
 }
 
@@ -221,13 +237,13 @@ SW_TEST_CASE( MeshVertexAnimationTest, BytesRoundTripEveryField )
     MeshVertexAnimation animation = Util::makeRamp( LoopMode::Once );
     animation._bAnchorRootMotion  = SW_TRUE;
     vector<uint8> bytes;
-    animation.makeBytes( bytes );
+    MeshVertexAnimationTestAccess::makeBytes( animation, bytes );
     SW_REQUIRE_EQUAL( Util::kHeaderSize + 4u * sizeof( MeshVertexAnimationElement ), bytes.size() );
     SW_EXPECT_EQUAL( static_cast<uint32>( 'S' ), static_cast<uint32>( bytes[0] ) );
     SW_EXPECT_EQUAL( static_cast<uint32>( 'A' ), static_cast<uint32>( bytes[3] ) );
 
     MeshVertexAnimation read;
-    SW_REQUIRE_TRUE( read.readFromBytes( bytes.data(), bytes.size(), "test" ) );
+    SW_REQUIRE_TRUE( MeshVertexAnimationTestAccess::readFromBytes( read, bytes.data(), bytes.size(), "test" ) );
     SW_EXPECT_EQUAL( animation._frameCount, read._frameCount );
     SW_EXPECT_EQUAL( animation._vertexCount, read._vertexCount );
     SW_EXPECT_NEAR( animation._framesPerSecond, read._framesPerSecond, 1.0e-6f );
@@ -253,18 +269,18 @@ SW_TEST_CASE( MeshVertexAnimationTest, ReadRejectsNonVertexAnimationBytes )
     using Util                    = MeshVertexAnimationTestUtil;
     MeshVertexAnimation animation = Util::makeRamp( LoopMode::Loop );
     vector<uint8>       bytes;
-    animation.makeBytes( bytes );
+    MeshVertexAnimationTestAccess::makeBytes( animation, bytes );
     const size_t elementCount = animation._listFrameVertex.size();
 
-    SW_EXPECT_FALSE( animation.readFromBytes( nullptr, 0, "null" ) );
+    SW_EXPECT_FALSE( MeshVertexAnimationTestAccess::readFromBytes( animation, nullptr, 0, "null" ) );
     SW_EXPECT_FALSE( animation.isEmpty() );
     SW_EXPECT_EQUAL( elementCount, animation._listFrameVertex.size() );
 
     MeshVertexAnimation read;
-    SW_EXPECT_FALSE( read.readFromBytes( bytes.data(), Util::kHeaderSize - 1, "short" ) );
+    SW_EXPECT_FALSE( MeshVertexAnimationTestAccess::readFromBytes( read, bytes.data(), Util::kHeaderSize - 1, "short" ) );
     vector<uint8> wrongMagic = bytes;
     wrongMagic[0]            = 'X';
-    SW_EXPECT_FALSE( read.readFromBytes( wrongMagic.data(), wrongMagic.size(), "magic" ) );
+    SW_EXPECT_FALSE( MeshVertexAnimationTestAccess::readFromBytes( read, wrongMagic.data(), wrongMagic.size(), "magic" ) );
 }
 
 /**
@@ -275,10 +291,10 @@ SW_TEST_CASE( MeshVertexAnimationTest, ReadRejectsOtherVersion )
     SW_EXPECT_LOG( "Format.HeadRefused" );
     using Util = MeshVertexAnimationTestUtil;
     vector<uint8> bytes;
-    Util::makeRamp( LoopMode::Loop ).makeBytes( bytes );
+    MeshVertexAnimationTestAccess::makeBytes( Util::makeRamp( LoopMode::Loop ), bytes );
     Util::patch( bytes, Util::kOffsetVersion, MeshVertexAnimation::kFormat._version + 1u );
     MeshVertexAnimation read;
-    SW_EXPECT_FALSE( read.readFromBytes( bytes.data(), bytes.size(), "version" ) );
+    SW_EXPECT_FALSE( MeshVertexAnimationTestAccess::readFromBytes( read, bytes.data(), bytes.size(), "version" ) );
     SW_EXPECT_TRUE( read.isEmpty() );
 }
 
@@ -292,17 +308,17 @@ SW_TEST_CASE( MeshVertexAnimationTest, ReadRejectsMismatchedTable )
     MeshVertexAnimation read;
 
     const vector<uint8> noFrames = Util::makeHeaderOnlyBytes( 0, 4 );
-    SW_EXPECT_FALSE( read.readFromBytes( noFrames.data(), noFrames.size(), "frames" ) );
+    SW_EXPECT_FALSE( MeshVertexAnimationTestAccess::readFromBytes( read, noFrames.data(), noFrames.size(), "frames" ) );
     const vector<uint8> noVertices = Util::makeHeaderOnlyBytes( 4, 0 );
-    SW_EXPECT_FALSE( read.readFromBytes( noVertices.data(), noVertices.size(), "vertices" ) );
+    SW_EXPECT_FALSE( MeshVertexAnimationTestAccess::readFromBytes( read, noVertices.data(), noVertices.size(), "vertices" ) );
 
     vector<uint8> bytes;
-    Util::makeRamp( LoopMode::Loop ).makeBytes( bytes );
-    SW_EXPECT_FALSE( read.readFromBytes( bytes.data(), bytes.size() - sizeof( MeshVertexAnimationElement ), "truncated" ) );
-    SW_EXPECT_FALSE( read.readFromBytes( bytes.data(), bytes.size() - 1, "partial element" ) );
+    MeshVertexAnimationTestAccess::makeBytes( Util::makeRamp( LoopMode::Loop ), bytes );
+    SW_EXPECT_FALSE( MeshVertexAnimationTestAccess::readFromBytes( read, bytes.data(), bytes.size() - sizeof( MeshVertexAnimationElement ), "truncated" ) );
+    SW_EXPECT_FALSE( MeshVertexAnimationTestAccess::readFromBytes( read, bytes.data(), bytes.size() - 1, "partial element" ) );
     vector<uint8> longer = bytes;
     longer.resize( bytes.size() + sizeof( MeshVertexAnimationElement ), 0 );
-    SW_EXPECT_FALSE( read.readFromBytes( longer.data(), longer.size(), "longer" ) );
+    SW_EXPECT_FALSE( MeshVertexAnimationTestAccess::readFromBytes( read, longer.data(), longer.size(), "longer" ) );
     SW_EXPECT_TRUE( read.isEmpty() );
 }
 
@@ -317,7 +333,7 @@ SW_TEST_CASE( MeshVertexAnimationTest, ReadRejectsTableLengthOverflow )
     const vector<uint8> bytes = Util::makeHeaderOnlyBytes( 1u << 30, 1u << 31 );
     SW_REQUIRE_EQUAL( Util::kHeaderSize, bytes.size() );
     MeshVertexAnimation read;
-    SW_EXPECT_FALSE( read.readFromBytes( bytes.data(), bytes.size(), "overflow" ) );
+    SW_EXPECT_FALSE( MeshVertexAnimationTestAccess::readFromBytes( read, bytes.data(), bytes.size(), "overflow" ) );
     SW_EXPECT_TRUE( read.isEmpty() );
 }
 
@@ -329,14 +345,14 @@ SW_TEST_CASE( MeshVertexAnimationTest, ReadRejectsBadFrameRate )
     SW_EXPECT_LOG( "MeshVertexAnimation.VertexAnimationMalformedFrames" );
     using Util = MeshVertexAnimationTestUtil;
     vector<uint8> bytes;
-    Util::makeRamp( LoopMode::Loop ).makeBytes( bytes );
+    MeshVertexAnimationTestAccess::makeBytes( Util::makeRamp( LoopMode::Loop ), bytes );
     const float32 arrBadRate[] = { 0.0f, -15.0f, std::numeric_limits<float32>::quiet_NaN(), std::numeric_limits<float32>::infinity() };
     for ( const float32 badRate : arrBadRate )
     {
         vector<uint8> patched = bytes;
         Util::patch( patched, Util::kOffsetFrameRate, badRate );
         MeshVertexAnimation read;
-        SW_EXPECT_FALSE( read.readFromBytes( patched.data(), patched.size(), "rate" ) );
+        SW_EXPECT_FALSE( MeshVertexAnimationTestAccess::readFromBytes( read, patched.data(), patched.size(), "rate" ) );
         SW_EXPECT_TRUE( read.isEmpty() );
     }
 }
@@ -347,11 +363,11 @@ SW_TEST_CASE( MeshVertexAnimationTest, EveryTruncatedLengthAndNonFiniteBoundsAre
     SW_EXPECT_LOG( "Format.HeadRefused" );
     SW_EXPECT_LOG( "MeshVertexAnimation.VertexAnimationMalformedFrames" );
     vector<uint8> bytes;
-    MeshVertexAnimationTestUtil::makeRamp( LoopMode::Once ).makeBytes( bytes );
+    MeshVertexAnimationTestAccess::makeBytes( MeshVertexAnimationTestUtil::makeRamp( LoopMode::Once ), bytes );
     for ( size_t length = 0; length < bytes.size(); ++length )
     {
         MeshVertexAnimation read;
-        SW_EXPECT_FALSE( read.readFromBytes( bytes.data(), length, "truncated" ) );
+        SW_EXPECT_FALSE( MeshVertexAnimationTestAccess::readFromBytes( read, bytes.data(), length, "truncated" ) );
         SW_EXPECT_TRUE( read.isEmpty() );
     }
     // 머리의 경계 중심(28) · 반 크기(40)는 그대로 샘플 위치가 된다.
@@ -360,7 +376,7 @@ SW_TEST_CASE( MeshVertexAnimationTest, EveryTruncatedLengthAndNonFiniteBoundsAre
         vector<uint8> patched = bytes;
         MeshVertexAnimationTestUtil::patch( patched, offset, std::numeric_limits<float32>::quiet_NaN() );
         MeshVertexAnimation read;
-        SW_EXPECT_FALSE( read.readFromBytes( patched.data(), patched.size(), "bounds" ) );
+        SW_EXPECT_FALSE( MeshVertexAnimationTestAccess::readFromBytes( read, patched.data(), patched.size(), "bounds" ) );
         SW_EXPECT_TRUE( read.isEmpty() );
     }
 }

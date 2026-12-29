@@ -51,8 +51,6 @@ namespace sw
         /** @brief 핑 휠을 엽니다. */
         [[nodiscard]] FUNCTION( Category = "Mark", DevCommand )
         bool openMarkWheel();
-        /** @brief 핑 휠의 칸 번호(`PingType` 차례)를 고릅니다. */
-        void selectType( int32 index );
 
         FUNCTION( Watch = "Mark.Spotting", Tooltip = "1 while the spot button is held (binoculars up)" )
         bool isSpotting() const { return _bSpotting == SW_TRUE; }
@@ -92,6 +90,8 @@ namespace sw
         void refreshTeamMarks( GameObjectManager& manager );
         /** @brief 폰이 있으면 그 버튼, 없으면 입력 맵의 같은 이름 액션이 이번 틱에 눌렸는지입니다. */
         [[nodiscard]] bool wasPressed( const hashed_string& action ) const;
+        /** @brief 핑 휠의 칸 번호(`PingType` 차례)를 고릅니다. */
+        void selectType( int32 index );
 
     private:
         PROPERTY( Category = "Mark", DisplayName = "Rules" )

@@ -19,6 +19,7 @@
 
 #include "Foundation/Compression/RLECompressionCodec.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Serialization/ByteWriterTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestSerializationBench )
 using namespace sw;
@@ -106,7 +107,7 @@ SW_TEST_CASE( SerializationBenchTest, ByteStreamThroughput, ._pTags = "bench", .
             const uint32 value = Internal::makeValue( index );
             expectedSum += value;
             if ( bVarInt )
-                writer.writeVarUint( uint64{ value } );
+                ByteWriterTestAccess::writeVarUint( writer, uint64{ value } );
             else
                 writer.writeUint32( value );
         }

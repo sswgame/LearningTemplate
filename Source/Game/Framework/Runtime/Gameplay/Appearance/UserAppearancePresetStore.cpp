@@ -84,31 +84,6 @@ namespace sw
         return AppearanceSelection::decode( string_view( pPreset->_code ), database, outSelection );
     }
 
-    bool UserAppearancePresetStore::removePreset( string_view name )
-    {
-        return VectorUtil::removeSingleBy<&UserAppearancePresetRecord::_name>( _listPreset, name ) > 0;
-    }
-
-    bool UserAppearancePresetStore::renamePreset( string_view fromName, string_view toName )
-    {
-        const string                cleanName     = UserAppearancePresetStoreInternal::sanitizeName( toName );
-        UserAppearancePresetRecord* pPreset       = findMutablePreset( fromName );
-        const bool                  bCannotRename = pPreset == nullptr || cleanName.empty() || findPresetByName( cleanName ) != nullptr;
-        if ( bCannotRename )
-            return false;
-        pPreset->_name = cleanName;
-        return true;
-    }
-
-    bool UserAppearancePresetStore::setFavorite( string_view name, bool bFavorite )
-    {
-        UserAppearancePresetRecord* pPreset = findMutablePreset( name );
-        if ( pPreset == nullptr )
-            return false;
-        pPreset->_bFavorite = bFavorite;
-        return true;
-    }
-
     bool UserAppearancePresetStore::setThumbnailSlot( string_view name, string_view thumbnailSlot )
     {
         UserAppearancePresetRecord* pPreset = findMutablePreset( name );
@@ -116,16 +91,6 @@ namespace sw
             return false;
         pPreset->_thumbnailSlot = string( thumbnailSlot );
         return true;
-    }
-
-    void UserAppearancePresetStore::collectFavorites( vector<const UserAppearancePresetRecord*>& outListPreset ) const
-    {
-        outListPreset.clear();
-        for ( const UserAppearancePresetRecord& preset : _listPreset )
-        {
-            if ( preset._bFavorite )
-                outListPreset.push_back( &preset );
-        }
     }
 
     expected<string> UserAppearancePresetStore::saveToText() const

@@ -7,6 +7,19 @@
 
 #include "shared/post/post_grade_math.hlsli"
 
+namespace sw
+{
+    /** @struct PostGradeConstantsTestAccess @brief `PostGradeConstants` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PostGradeConstantsTestAccess
+    {
+        template <typename... Args>
+        static decltype( auto ) computeWhiteBalance( Args&&... args )
+        {
+            return PostGradeConstants::computeWhiteBalance( std::forward<Args>( args )... );
+        }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestPostGradeConstants )
 
 using namespace sw;
@@ -43,25 +56,25 @@ SW_TEST_CASE( FramePostGradeTest, NeutralValuesTurnGradingOff )
 SW_TEST_CASE( FramePostGradeTest, WhiteBalanceShiftsTowardsTheCompensatingColour )
 {
     float4 arrRow[3];
-    PostGradeConstants::computeWhiteBalance( 6500.0f, 0.0f, arrRow );
+    PostGradeConstantsTestAccess::computeWhiteBalance( 6500.0f, 0.0f, arrRow );
     SW_EXPECT_NEAR( 1.0f, arrRow[0]._x, 1.0e-4f );
     SW_EXPECT_NEAR( 0.0f, arrRow[0]._y, 1.0e-4f );
     SW_EXPECT_NEAR( 1.0f, arrRow[1]._y, 1.0e-4f );
     SW_EXPECT_NEAR( 1.0f, arrRow[2]._z, 1.0e-4f );
 
     // 흰색 (1, 1, 1) 의 결과는 행의 합이다.
-    PostGradeConstants::computeWhiteBalance( 3000.0f, 0.0f, arrRow );
+    PostGradeConstantsTestAccess::computeWhiteBalance( 3000.0f, 0.0f, arrRow );
     const float32 warmRed  = arrRow[0]._x + arrRow[0]._y + arrRow[0]._z;
     const float32 warmBlue = arrRow[2]._x + arrRow[2]._y + arrRow[2]._z;
     SW_EXPECT_TRUE( warmRed < warmBlue );
 
-    PostGradeConstants::computeWhiteBalance( 12000.0f, 0.0f, arrRow );
+    PostGradeConstantsTestAccess::computeWhiteBalance( 12000.0f, 0.0f, arrRow );
     const float32 coolRed  = arrRow[0]._x + arrRow[0]._y + arrRow[0]._z;
     const float32 coolBlue = arrRow[2]._x + arrRow[2]._y + arrRow[2]._z;
     SW_EXPECT_TRUE( coolRed > coolBlue );
 
     // 틴트 양수는 초록을 뺀다.
-    PostGradeConstants::computeWhiteBalance( 6500.0f, 1.0f, arrRow );
+    PostGradeConstantsTestAccess::computeWhiteBalance( 6500.0f, 1.0f, arrRow );
     const float32 tintGreen = arrRow[1]._x + arrRow[1]._y + arrRow[1]._z;
     SW_EXPECT_TRUE( tintGreen < 1.0f );
 }

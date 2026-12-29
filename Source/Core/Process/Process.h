@@ -211,8 +211,6 @@ namespace sw
          * @details POSIX 는 쓰는 동안만 이 스레드에서 SIGPIPE 를 막는다. 처리기를 전역으로 무시로 바꾸면 그 설정이 exec 를 넘어 이후 띄우는 모든 자식에 상속된다.
          */
         [[nodiscard]] bool writeInput( string_view text );
-        /** @brief 자식의 표준 입력을 닫습니다(자식은 EOF 를 받는다). 두 번 불러도 됩니다. */
-        void closeInput();
         /**
          * @brief 자식에게 정상 종료를 요청합니다(강제 종료인 `terminate` 와 다르다). 보냈으면 true 입니다.
          * @details POSIX 는 자식의 프로세스 그룹에 SIGTERM(`launch` 가 자식을 제 그룹의 우두머리로 만든다 — 자식이 띄운 손자까지 닿는다).
@@ -277,12 +275,6 @@ namespace sw
          *          주소는 로그인 흐름에서 서버 · 플랫폼 응답으로 올 수 있다.
          */
         static bool launchURL( string_view url );
-        /**
-         * @brief @p url 이 `http://` · `https://`(대소문자 무시) 뒤에 비지 않은 호스트가 오고, RFC 3986 글자(비예약 · 예약 · `%`) 가운데 따옴표 · `$` 를 뺀 것만 쓰면 true 입니다.
-         * @details 공백 · 따옴표 · 역슬래시 · 백틱 · `$` · 제어 문자를 거절한다. 셸을 거치지는 않지만 `xdg-open` 이 셸 스크립트라 잘못 만든 주소를 입구에서 거른다.
-         *          외부 로그인 주소는 쿼리를 퍼센트 인코딩하므로(`PercentUtil::encode`) 이 규칙에 걸리지 않는다.
-         */
-        [[nodiscard]] static bool isOpenableURL( string_view url );
 
         /**
          * @brief 파일 관리자에서 @p filePath 를 고른 채 엽니다. 기다리지 않습니다. 열었으면 true 입니다.
@@ -355,8 +347,6 @@ namespace sw
         [[nodiscard]] static bool trySetEnvironment( string_view name, string_view value );
         /** @brief 변수 @p name 을 지웁니다(없던 변수도 true). 이름이 비었거나 `=` 를 품었거나 OS 가 거절하면 false 입니다. */
         [[nodiscard]] static bool tryUnsetEnvironment( string_view name );
-        /** @brief 두 OS 가 모두 받는 환경 변수 이름(비지 않고 `=` 가 없다)이면 true 입니다. 읽기 · 정하기 · 지우기와 자식 환경 덮어쓰기(`ProcessParams::_listEnvironment`)가 이것 하나로 본다. */
-        [[nodiscard]] static bool isValidEnvironmentName( string_view name );
 
         /**
          * @brief 이 실행을 다른 실행과 가르는 16 자리 16진수 세션 ID 입니다(언리얼 `FApp::GetSessionId`). 로그 파일 이름 · 크래시 파일 이름 · 텔레메트리가 같은 값을 써서 짝지어집니다.
@@ -374,6 +364,8 @@ namespace sw
         [[nodiscard]] static bool writeStandardOutput( string_view text );
 
     private:
+        friend struct ProcessTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         void shutdown();
         /** @brief 이동 생성 · 이동 대입이 칸을 맞바꾸는 한 곳입니다. 칸을 더하면 여기만 고친다. */
         void swapWith( Process& other ) noexcept;
@@ -385,6 +377,16 @@ namespace sw
         [[nodiscard]] size_t readOutputBytes( utf8* pBuffer, size_t capacity );
         /** @brief (플랫폼) `isOpenableURL` 을 통과한 @p url 을 기본 브라우저로 엽니다. */
         [[nodiscard]] static bool launchURLPlatform( string_view url );
+        /**
+         * @brief @p url 이 `http://` · `https://`(대소문자 무시) 뒤에 비지 않은 호스트가 오고, RFC 3986 글자(비예약 · 예약 · `%`) 가운데 따옴표 · `$` 를 뺀 것만 쓰면 true 입니다.
+         * @details 공백 · 따옴표 · 역슬래시 · 백틱 · `$` · 제어 문자를 거절한다. 셸을 거치지는 않지만 `xdg-open` 이 셸 스크립트라 잘못 만든 주소를 입구에서 거른다.
+         *          외부 로그인 주소는 쿼리를 퍼센트 인코딩하므로(`PercentUtil::encode`) 이 규칙에 걸리지 않는다.
+         */
+        [[nodiscard]] static bool isOpenableURL( string_view url );
+        /** @brief 자식의 표준 입력을 닫습니다(자식은 EOF 를 받는다). 두 번 불러도 됩니다. */
+        void closeInput();
+        /** @brief 두 OS 가 모두 받는 환경 변수 이름(비지 않고 `=` 가 없다)이면 true 입니다. 읽기 · 정하기 · 지우기와 자식 환경 덮어쓰기(`ProcessParams::_listEnvironment`)가 이것 하나로 본다. */
+        [[nodiscard]] static bool isValidEnvironmentName( string_view name );
 
     private:
         void*  _pNativeHandle;

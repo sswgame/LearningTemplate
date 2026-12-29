@@ -1,6 +1,7 @@
 // ContentRulesTest — 콘텐츠 규칙의 선언 범위 · 연령 제한 · 지역 등급 상한(nogpu).
 #include "pch.h"
 
+#include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Time/CalendarDate.h"
 
@@ -16,6 +17,22 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/Security/FakeNetSecurityProvider.h"
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/ImmediateLocalStore.h"
+
+namespace sw
+{
+    /** @struct ContentRatingSubsystemTestAccess @brief `ContentRatingSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ContentRatingSubsystemTestAccess
+    {
+        static bool maskWords( string& inoutText, const vector<ContentProfanityWord>& listWord ) { return ContentRatingSubsystem::maskWords( inoutText, listWord ); }
+    };
+
+    /** @struct ContentAgeProfileTestAccess @brief `ContentAgeProfile` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ContentAgeProfileTestAccess
+    {
+        static int32 computeAge( int32 birthYear, int32 birthMonth, const CalendarDate& today ) { return ContentAgeProfile::computeAge( birthYear, birthMonth, today ); }
+        static int32 findBand( const vector<ContentAgeBand>& listBand, int32 age ) { return ContentAgeProfile::findBand( listBand, age ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestContentRules )
 
@@ -120,18 +137,18 @@ SW_TEST_CASE( ContentRulesTest, AgeAndBand )
     today._year  = 2026;
     today._month = 6;
     today._day   = 1;
-    SW_EXPECT_EQUAL( 11, ContentAgeProfile::computeAge( 2015, 1, today ) );
-    SW_EXPECT_EQUAL( 10, ContentAgeProfile::computeAge( 2015, 7, today ) );
-    SW_EXPECT_EQUAL( ContentAgeProfile::kUnknown, ContentAgeProfile::computeAge( 2027, 1, today ) );
-    SW_EXPECT_EQUAL( ContentAgeProfile::kUnknown, ContentAgeProfile::computeAge( 2000, 13, today ) );
+    SW_EXPECT_EQUAL( 11, ContentAgeProfileTestAccess::computeAge( 2015, 1, today ) );
+    SW_EXPECT_EQUAL( 10, ContentAgeProfileTestAccess::computeAge( 2015, 7, today ) );
+    SW_EXPECT_EQUAL( ContentAgeProfile::kUnknown, ContentAgeProfileTestAccess::computeAge( 2027, 1, today ) );
+    SW_EXPECT_EQUAL( ContentAgeProfile::kUnknown, ContentAgeProfileTestAccess::computeAge( 2000, 13, today ) );
 
     vector<ContentAgeBand> listBand;
     listBand.resize( 3 );
     listBand[0]._minAge = 0;
     listBand[1]._minAge = 7;
     listBand[2]._minAge = 19;
-    SW_EXPECT_EQUAL( 7, ContentAgeProfile::findBand( listBand, 11 ) );
-    SW_EXPECT_EQUAL( 19, ContentAgeProfile::findBand( listBand, 40 ) );
+    SW_EXPECT_EQUAL( 7, ContentAgeProfileTestAccess::findBand( listBand, 11 ) );
+    SW_EXPECT_EQUAL( 19, ContentAgeProfileTestAccess::findBand( listBand, 40 ) );
 
     ContentAgeProfile profile;
     SW_EXPECT_TRUE( profile.submitBirthDate( 2015, 1, today, listBand ) );
@@ -186,15 +203,15 @@ SW_TEST_CASE( ContentRulesTest, MaskWords )
     listWord[1]._word = "젠장";
 
     string text{ "Hello, HELL!" };
-    SW_EXPECT_TRUE( ContentRatingSubsystem::maskWords( text, listWord ) );
+    SW_EXPECT_TRUE( ContentRatingSubsystemTestAccess::maskWords( text, listWord ) );
     SW_EXPECT_TRUE( text == "Hello, ****!" );
 
     string korean{ "젠장맞을 등불" };
-    SW_EXPECT_TRUE( ContentRatingSubsystem::maskWords( korean, listWord ) );
+    SW_EXPECT_TRUE( ContentRatingSubsystemTestAccess::maskWords( korean, listWord ) );
     SW_EXPECT_TRUE( korean == "**맞을 등불" );
 
     string clean{ "shell" };
-    SW_EXPECT_TRUE( ContentRatingSubsystem::maskWords( clean, listWord ) == false );
+    SW_EXPECT_TRUE( ContentRatingSubsystemTestAccess::maskWords( clean, listWord ) == false );
     SW_EXPECT_TRUE( clean == "shell" );
 }
 

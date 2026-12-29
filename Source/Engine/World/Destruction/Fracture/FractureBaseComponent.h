@@ -160,16 +160,8 @@ namespace sw
          *        그러면 갈라진 조각은 받는 쪽의 늦은 자세가 아니라, 보낸 쪽이 갈랐던 위치에서 생성된다.
          */
         void applyDamage( const DestructionDamageEvent& event, const FractureGroupPose& groupPose );
-        /** @brief 월드의 맞은 지점에 피해를 줍니다(무기). @p hitBody 가 이 오브젝트의 떨어진 덩어리면 그 덩어리의 잎만 맞습니다. */
-        void applyPointDamageAtWorld( const float3& worldPoint, const float3& worldDirection, float32 strain, float32 impulse, PhysicsBodyHandle hitBody );
         /** @brief 월드의 폭발 피해를 줍니다. 붙은 구조와 반경 안의 떨어진 덩어리마다 사건을 하나씩 만듭니다. */
         void applyRadialDamageAtWorld( const float3& worldCenter, float32 radius, float32 strain, float32 impulse );
-        /**
-         * @brief 광선이 처음 닿은 파괴 오브젝트의 맞은 지점에 피해를 줍니다(3D). 닿은 것이 파괴 오브젝트가 아니면 false 를 반환합니다.
-         * @param pOutPoint 닿은 지점(월드)을 받습니다(선택).
-         */
-        [[nodiscard]] static bool applyRaycastDamage( GameObjectManager& manager, const float3& origin, const float3& direction, float32 maxDistance, float32 strain, float32 impulse,
-                                                      float3* pOutPoint = nullptr );
 
         /**
          * @brief 월드 구(@p worldCenter, @p radius)가 이 오브젝트의 조각 경계 구에 닿는지 반환합니다. 폭발이 벽 같은 큰 오브젝트의 가장자리만 스쳐도 맞게 하려는 것입니다.
@@ -183,36 +175,26 @@ namespace sw
         bool isLeafInAnchoredGroup( uint32 leaf ) const;
         /** @brief 쪼갤 때의 오브젝트 자세(메시 공간에서 월드로, 선택한 배율 포함)입니다. 붙어 있는 조각의 정적 바디가 이 자세에 놓입니다. */
         float4x4 makeFracturedObjectMatrix() const;
-        /** @brief 쉬는 자세를 정적 메시에 베이크해 스킨드 메시를 숨긴 상태인지 반환합니다. */
-        bool isBaked() const { return _renderUnits.isBaked(); }
         /** @brief 파쇄 데이터를 읽었는지입니다. */
         bool                       hasFractureData() const { return _asset != nullptr; }
         const DestructionState&    getState() const { return _state; }
         const DestructionEventLog& getEventLog() const { return _eventLog; }
         /** @brief 사건 기록과 같은 인덱스의 값입니다. 그 사건이 맞힌 떨어진 그룹의 적용 직전 자세입니다. 앵커 그룹이거나 그룹이 없으면 비어 있습니다. */
         const vector<optional<FractureGroupPose>>& getEventGroupPoses() const { return _listEventGroupPose; }
-        /** @brief 맞은 그룹 @p pHit 의 사건 자세입니다. 그룹이 없거나 앵커 그룹이면 비어 있습니다(그룹 번호 0 으로 대신하지 않는다). */
-        [[nodiscard]] static optional<FractureGroupPose> makeEventGroupPose( const FractureGroupState* pHit, const WorldOrigin& origin );
-        const FractureAsset*                             findAsset() const { return _asset.get(); }
+        const FractureAsset*                       findAsset() const { return _asset.get(); }
         /** @brief 지금 있는 동적 바디 수(떨어진 그룹)입니다. */
         FUNCTION( Watch = "Fracture.DynamicBodies", Tooltip = "Flying piece bodies of the fracture component on target" )
         uint32 getDynamicBodyCount() const;
         /** @brief 지금 있는 정적 조각 바디 수(붙은 조각)입니다. */
         FUNCTION( Watch = "Fracture.StaticBodies", Tooltip = "Static bodies of the pieces still anchored on the fracture component on target" )
         uint32 getStaticBodyCount() const;
-        /** @brief 아직 그려지는 떨어진 그룹 수입니다. */
-        uint32 getDebrisGroupCount() const;
-        /** @brief 바디가 속한 그룹 번호입니다. 무효 바디이거나 이 컴포넌트의 바디가 아니면 비어 있습니다(그룹 번호 0 으로 대신하지 않는다). */
-        [[nodiscard]] optional<uint32> findGroupOfBody( PhysicsBodyHandle body ) const;
         /** @brief 잎마다 지금 본 로컬 변환(오브젝트 메시 공간)입니다. */
         const vector<BoneTransform>& getPiecePoses() const { return _listPiecePose; }
 
         /** @brief 충돌이 사건을 만들지 정하는 권한입니다. 받는 쪽(클라이언트)은 끄고 받은 사건만 적용합니다. */
         void setAuthority( bool bAuthority ) { _bAuthority = bAuthority; }
-        bool hasAuthority() const { return _bAuthority; }
         void setAnchorMode( FractureAnchorMode mode ) { _anchorMode = mode; }
         void setProfilePath( string_view path ) { _profilePath = path; }
-        void setInteriorMaterialPath( string_view path ) { _interiorMaterialPath = path; }
 
         // --- 네트워크(Game_NetClientServer 의 DestructionReplication 이 쓴다) ----------------------------------------------------------
 
@@ -266,6 +248,8 @@ namespace sw
         void onUnregister( GameObjectManager& manager ) override;
 
     private:
+        friend struct FractureBaseComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 데이터, 테이블, 앵커로 상태를 시작합니다. */
         [[nodiscard]] bool initializeState();
         /** @brief 앵커 잎을 오브젝트 자세(@p position · @p rotation · @p scale)로 정합니다(모드와 볼륨). */
@@ -340,6 +324,10 @@ namespace sw
         void recordRecentStateHash();
         /** @brief 피해 · 스냅샷을 쌓습니다. 이번 프레임에 `FractureNetworkSync::kMaxPendingDamage` 개가 찼으면 버리고 한 번 경고합니다. */
         void queuePending( FracturePendingDamage&& pending );
+        /** @brief 맞은 그룹 @p pHit 의 사건 자세입니다. 그룹이 없거나 앵커 그룹이면 비어 있습니다(그룹 번호 0 으로 대신하지 않는다). */
+        [[nodiscard]] static optional<FractureGroupPose> makeEventGroupPose( const FractureGroupState* pHit, const WorldOrigin& origin );
+        /** @brief 바디가 속한 그룹 번호입니다. 무효 바디이거나 이 컴포넌트의 바디가 아니면 비어 있습니다(그룹 번호 0 으로 대신하지 않는다). */
+        [[nodiscard]] optional<uint32> findGroupOfBody( PhysicsBodyHandle body ) const;
 
     private:
         /** @brief 막는 접촉 시작(`GameObjectEvents::_collisionBegin`)의 충격량을 피해 사건으로 쌓습니다. 권한이 있을 때만입니다. */

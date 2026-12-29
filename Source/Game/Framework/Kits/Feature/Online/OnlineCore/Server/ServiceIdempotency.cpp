@@ -34,6 +34,19 @@ namespace sw
             {
                 return ServiceIdempotencyKey{ request._ownerID, request._scope, request._key.getHigh(), request._key.getLow() };
             }
+
+            /** @brief 기록의 쓴 시각을 읽습니다(TTL 쓸기 · 탈퇴 정리). 값이 짧아 시각이 없으면 false 이고 그 기록은 쓸기가 지우지 않습니다. */
+            static bool readWrittenTime( const ServiceRecord& record, UnixMilliseconds& outTime )
+            {
+                using Internal                   = ServiceIdempotencyInternal;
+                const vector<uint8>& storedBytes = ServiceOpaqueTable::getBytes( record ).reveal();
+                if ( storedBytes.size() < Internal::kHeaderSize )
+                    return false;
+                ByteReader reader( storedBytes.data(), storedBytes.size() );
+                const bool bSkipped = reader.skipBytes( Internal::kHashSize );
+                outTime             = UnixMilliseconds{ reader.readInt64() };
+                return bSkipped;
+            }
         };
     } // namespace
 
@@ -101,7 +114,7 @@ namespace sw
             {
                 transaction.erase( getTable(), record._key, record._version );
                 UnixMilliseconds written{};
-                if ( readWrittenTime( record, written ) ) // 시각 없는 깨진 기록은 색인 줄을 모른다. 남은 줄은 쓸기가 기록 없음을 보고 지운다
+                if ( ServiceIdempotencyInternal::readWrittenTime( record, written ) ) // 시각 없는 깨진 기록은 색인 줄을 모른다. 남은 줄은 쓸기가 기록 없음을 보고 지운다
                     transaction.erase( getExpiryTable(), ServiceTTLRule::makeTTLIndexKey( written, record._key ) );
             }
             const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, transaction );
@@ -110,25 +123,13 @@ namespace sw
         }
     }
 
-    bool ServiceIdempotency::readWrittenTime( const ServiceRecord& record, UnixMilliseconds& outTime )
-    {
-        using Internal                   = ServiceIdempotencyInternal;
-        const vector<uint8>& storedBytes = ServiceOpaqueTable::getBytes( record ).reveal();
-        if ( storedBytes.size() < Internal::kHeaderSize )
-            return false;
-        ByteReader reader( storedBytes.data(), storedBytes.size() );
-        const bool bSkipped = reader.skipBytes( Internal::kHashSize );
-        outTime             = UnixMilliseconds{ reader.readInt64() };
-        return bSkipped;
-    }
-
     ServiceTTLRule ServiceIdempotency::makeTTLRule( Duration expireAfter )
     {
         ServiceTTLRule rule;
         rule._table         = getTable();
         rule._ttlIndexTable = getExpiryTable();
         rule._expireAfter   = expireAfter;
-        rule._pfnReadTime   = &readWrittenTime; // 지운 뒤 같은 키로 다시 쓴 기록은 새 시각이라 낡은 색인 줄만 지운다
+        rule._pfnReadTime   = &ServiceIdempotencyInternal::readWrittenTime; // 지운 뒤 같은 키로 다시 쓴 기록은 새 시각이라 낡은 색인 줄만 지운다
         return rule;
     }
 

@@ -84,12 +84,13 @@ namespace sw
          */
         [[nodiscard]] Subscription subscribe( string_view channel, const MessageDelegate& onMessage );
 
-        int32 getPendingCount() const { return _replies.getOpenCount(); }
         /** @brief 주인 몫 @p owner 로 맡겨 답을 기다리는 요청 수입니다. */
         int32        getPendingCount( const Subscription& owner ) const { return _replies.getOpenCountOf( _subscriptions.findIssued( owner ) ); }
         ICacheStore* getStore() const { return _pStore; }
 
     private:
+        friend struct CacheStoreRouterTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         struct ChannelSubscriber
         {
             string          _channel{};

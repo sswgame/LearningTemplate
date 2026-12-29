@@ -36,12 +36,14 @@ namespace sw
         vector<string>         _listHeader{};
         vector<vector<string>> _listRow{};
 
-        /** @brief 칸 하나를 @p outText 뒤에 씁니다. 쉼표 · 따옴표 · 줄바꿈이 있으면 따옴표로 감싸고 안의 따옴표는 두 번 쓴다. */
-        static void appendField( string& outText, string_view field );
-        /** @brief 이 표의 CSV 글(BOM · 머리말 · 줄)입니다. */
-        string writeText() const;
         /** @brief 이 표를 @p path 에 씁니다(원자 쓰기 — `FileUtil::writeFile`). 경로는 UTF-8 이다(한글 폴더 · 이름). */
         [[nodiscard]] bool writeFile( const AbsolutePath& path ) const;
+
+    private:
+        friend struct CSVTableTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 이 표의 CSV 글(BOM · 머리말 · 줄)입니다. */
+        string writeText() const;
     };
 
     /** @brief `Config/Dev/DevConfig.json:_memorySnapshot` 의 칸입니다. 칸이 하나라도 없거나 범위 밖이면 읽기가 오류다(기본값이 없다). */
@@ -88,8 +90,6 @@ namespace sw
         static CSVTable makeSheetTable( const MemorySnapshot& snapshot, MemorySheetType type );
         /** @brief 비교 @p diff 를 CSV 표로 바꿉니다(키 칸 · Before · After · Delta 바이트 + MB · Status). */
         static CSVTable makeDiffTable( const MemorySheetDiff& diff );
-        /** @brief 스냅숏 머리(이름 · 원천 · GPU · 합 · 시트별 줄 수)를 CSV 표로 바꿉니다. */
-        static CSVTable makeSummaryTable( const MemorySnapshot& snapshot );
         /** @brief 바이트를 사람용 MB 글(소수 셋째 자리, 1 MB = 1048576 바이트)로 씁니다. */
         static string formatMegabytes( float64 bytes );
 

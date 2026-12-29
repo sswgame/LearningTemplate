@@ -53,8 +53,6 @@ namespace sw
          * @return `shaders` 칸이 없거나 맨 앞(도메인 없음)이거나 그 뒤에 파일이 없으면 빈 값입니다 — 부르는 쪽이 오류로 멈춘다.
          */
         [[nodiscard]] optional<string_view> getShadersFolder() const;
-        /** @brief `shaders` 폴더 칸 앞의 도메인입니다(`game/Shaders/x.hlsl` → `game`). 빈 값 규칙은 `getShadersFolder` 와 같습니다. */
-        [[nodiscard]] optional<string_view> getDomain() const;
         /** @brief 파일 이름의 스템을 소문자로 반환합니다(쿠킹된 바이너리 이름의 앞부분, `ShaderCooker::computeBinaryFileName` 의 입력). */
         [[nodiscard]] string getStemLower() const;
 
@@ -136,8 +134,6 @@ namespace sw
 
         /** @brief 후보 @p candidate 를 처음이면 디스크에서 읽고, 다음부터는 표에서 줍니다. 없는 파일도 기억합니다. */
         [[nodiscard]] shared_ptr<const File> read( const DiskPath& candidate );
-        /** @brief 후보 하나를 디스크에서 읽어 작업 입력 값과 함께 줍니다(표 없이). 입력 값을 지으므로 쿠킹 작업 안에서만 부른다. */
-        [[nodiscard]] static File readFromDisk( const DiskPath& candidate );
 
     private:
         mutex                                         _mutex;

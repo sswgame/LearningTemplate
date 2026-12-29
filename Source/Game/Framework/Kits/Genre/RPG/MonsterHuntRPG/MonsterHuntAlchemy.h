@@ -73,8 +73,6 @@ namespace sw
         MonsterHuntAlchemy( const MonsterHuntCatalog& catalog, const RecipeCatalog& recipeCatalog, const ItemCatalog& itemCatalog );
         /** @brief 레시피로 물건을 만듭니다(기반 `Crafter::craft`). 결과가 연금술 물건이면 사용 횟수를 가득 채웁니다. */
         CraftResult brew( const hashed_string& recipeID, Inventory& inoutInventory, const hashed_string& station, int32 level );
-        /** @brief 마실 수 있는지 반환합니다(물약, 변이 혼합물). */
-        MonsterHuntUseResult evaluateDrink( const hashed_string& itemID, const Inventory& inventory ) const;
         /** @brief 마십니다. 사용 횟수를 하나 쓰고 독성과 효과를 적용합니다. */
         MonsterHuntUseResult drink( const hashed_string& itemID, const Inventory& inventory );
         /** @brief 칼에 오일을 바릅니다(앞의 오일은 지웁니다). */
@@ -87,12 +85,9 @@ namespace sw
         [[nodiscard]] bool meditate( Inventory& inoutInventory );
         void               update( GameSeconds frameTime );
 
-        float32       getToxicity() const;
-        float32       getMaxToxicity() const;
-        int32         getCharges( const hashed_string& itemID ) const;
-        bool          isEffectActive( const hashed_string& itemID ) const;
-        hashed_string getOilElement() const;
-        int32         getOilHits() const { return _oilHits; }
+        float32 getToxicity() const;
+        bool    isEffectActive( const hashed_string& itemID ) const;
+        int32   getOilHits() const { return _oilHits; }
         /**
          * @brief 제작기, 남은 충전, 도는 효과(남은 시간과 묶인 독성), 바른 오일과 남은 적중 횟수, 떠 있는 독성을 씁니다. 카탈로그와 레시피 카탈로그는 싣지 않습니다.
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 모르는 연금 아이템이거나 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다.
@@ -112,11 +107,18 @@ namespace sw
         };
 
     private:
+        friend struct MonsterHuntAlchemyTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         const MonsterHuntAlchemyFragment* findDef( const hashed_string& itemID ) const;
         ChargeEntry*                      findCharge( const hashed_string& itemID );
         MonsterHuntUseResult              evaluateUse( const hashed_string& itemID, const Inventory& inventory, MonsterHuntAlchemyType type ) const;
         void                              refill( const hashed_string& itemID );
         void                              spendCharge( const hashed_string& itemID );
+        /** @brief 마실 수 있는지 반환합니다(물약, 변이 혼합물). */
+        MonsterHuntUseResult evaluateDrink( const hashed_string& itemID, const Inventory& inventory ) const;
+        float32              getMaxToxicity() const;
+        int32                getCharges( const hashed_string& itemID ) const;
+        hashed_string        getOilElement() const;
 
     private:
         PROPERTY( RuntimeState )

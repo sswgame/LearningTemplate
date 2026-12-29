@@ -12,7 +12,6 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
-#include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
@@ -69,15 +68,8 @@ namespace sw
         /** @brief 저장소의 끝난 일이 생길 때까지(또는 @p deadline 까지) 기다립니다 — 그 뒤 `poll` 이 거둡니다. 저장소가 없으면 false 입니다. */
         [[nodiscard]] bool waitCompletions( const Deadline& deadline ) const;
         /** @brief 맡긴 뒤 아직 거두지 않은 일 수입니다. */
-        int32  getPendingCount() const { return _pendingJobCount; }
-        uint64 getSavedCount() const { return _savedCount; }
-        /** @brief 저장소 바이트와 같아 맡기지 않은 쓰기 수입니다. */
-        uint64 getSkippedSaveCount() const { return _skippedSaveCount; }
-        /** @brief 기억(바이트 · 판)을 든 계정 수입니다(감시 · 테스트). */
-        size_t getKnownAccountCount() const { return _mapAccount.size(); }
+        int32 getPendingCount() const { return _pendingJobCount; }
 
-        /** @brief 계정 id 의 레코드 키입니다(`a` + 16자 16 진수 — 키 규칙 `[0-9a-z_./-]` 안). */
-        static string makeRecordKey( uint64 accountID );
         /** @brief 진행 표(`kTableName`)입니다. */
         static const ServiceRecordTable<HubProfile>& getTable();
         /** @brief 견주기용 바이트입니다 — 표가 싣는 바이트 그대로(같으면 쓰지 않는다). 칸이 선언 범위 밖이면 false 이고 @p outBytes 는 비웁니다. */
@@ -106,6 +98,8 @@ namespace sw
         };
 
     private:
+        friend struct HubProfileStoreTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 계정 하나의 기억입니다. */
         struct AccountState
         {

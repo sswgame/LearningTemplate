@@ -15,6 +15,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkSimulationTestAccess.h"
 #include "Unit/Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkTestRules.h"
 
 SW_TEST_FILE_BEGIN( TestThemeParkReadState )
@@ -134,7 +135,7 @@ SW_TEST_CASE_F( ThemeParkReadStateTest, RealAndCraftedStatesRead )
     SW_REQUIRE_EQUAL( 0, _park.buildRide( ride, 10 ) );
     for ( int32 guestIndex = 0; guestIndex < 6; ++guestIndex )
     {
-        SW_REQUIRE_TRUE( _park.admitGuest( 50, 0.0f, 9.0f, 0.9f ) );
+        SW_REQUIRE_TRUE( sw::ThemeParkSimulationTestAccess::admitGuest( _park, 50, 0.0f, 9.0f, 0.9f ) );
     }
     for ( int32 frame = 0; frame < 40; ++frame )
     {
@@ -168,7 +169,7 @@ SW_TEST_CASE( ThemeParkSimulationTest, BrokenRideStopsBoardingAndCostsRepair )
     wheel._cycleTime = sw::Duration::fromSeconds( 2 );
     wheel._entrance  = sw::float3{ 10.0f, 0.0f, 0.0f };
     SW_REQUIRE_TRUE( run._park.buildRide( wheel, 0 ) == 0 );
-    SW_REQUIRE_TRUE( run._park.admitGuest( 50, 0.0f, 10.0f, 1.0f ) );
+    SW_REQUIRE_TRUE( sw::ThemeParkSimulationTestAccess::admitGuest( run._park, 50, 0.0f, 10.0f, 1.0f ) );
     for ( int32 step = 0; step < 400; ++step )
     {
         run._park.update( sw::GameSeconds{ 0.5f } );
@@ -212,7 +213,7 @@ SW_TEST_CASE( ThemeParkSimulationTest, ParkDeterminism )
             (void)park.buildRide( coaster, 50 );
         }
         if ( stepIndex % 5 == 2 )
-            (void)park.admitGuest( 20 + stepIndex % 40, 0.0f, 3.0f + static_cast<float32>( stepIndex % 6 ), 0.5f );
+            (void)sw::ThemeParkSimulationTestAccess::admitGuest( park, 20 + stepIndex % 40, 0.0f, 3.0f + static_cast<float32>( stepIndex % 6 ), 0.5f );
         if ( stepIndex == 50 )
             park.setRidePrice( 1, 8 );
         if ( stepIndex == 80 )
@@ -413,7 +414,7 @@ SW_TEST_CASE( ThemeParkSimulationTest, StaffCleanLitterAndShortenRepair )
     SW_REQUIRE_TRUE( run._park.buildRide( wheel, 0 ) == 0 );
     SW_REQUIRE_TRUE( run._park.hireStaff( sw::ParkStaffRole::Handyman ) );
     SW_REQUIRE_TRUE( run._park.hireStaff( sw::ParkStaffRole::Mechanic ) );
-    SW_REQUIRE_TRUE( run._park.admitGuest( 50, 0.0f, 10.0f, 1.0f ) );
+    SW_REQUIRE_TRUE( sw::ThemeParkSimulationTestAccess::admitGuest( run._park, 50, 0.0f, 10.0f, 1.0f ) );
     for ( int32 step = 0; step < 200; ++step )
     {
         run._park.update( sw::GameSeconds{ 0.5f } );
@@ -505,7 +506,7 @@ SW_TEST_CASE( ThemeParkSimulationTest, OverdueRideCrashes )
     wheel._id       = "wheel";
     wheel._entrance = sw::float3{ 10.0f, 0.0f, 0.0f };
     SW_REQUIRE_TRUE( run._park.buildRide( wheel, 0 ) == 0 );
-    SW_REQUIRE_TRUE( run._park.admitGuest( 50, 0.0f, 10.0f, 1.0f ) );
+    SW_REQUIRE_TRUE( sw::ThemeParkSimulationTestAccess::admitGuest( run._park, 50, 0.0f, 10.0f, 1.0f ) );
     for ( int32 step = 0; step < 60 && run._park.getAccidentCount() == 0; ++step )
     {
         run._park.update( sw::GameSeconds{ 0.5f } );

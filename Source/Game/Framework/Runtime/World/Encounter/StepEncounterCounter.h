@@ -72,6 +72,9 @@ namespace sw
         /** @brief 저장된 값으로 셈을 바꿉니다. 범위 밖이면 바꾸지 않고 false 입니다. */
         [[nodiscard]] bool restore( int32 stepsSinceEncounter, int32 totalSteps );
 
+    private:
+        friend struct StepEncounterCounterTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief `Period` 의 판정입니다. @p stepCount 는 1 부터 센 걸음입니다. 0 이하는 언제나 false, 1 이상은 언제나 true 입니다. */
         static bool isPeriodicEncounter( float32 rate, uint32 stepCount );
 

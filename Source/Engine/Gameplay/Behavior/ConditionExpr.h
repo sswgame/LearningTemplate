@@ -164,8 +164,7 @@ namespace sw
          */
         [[nodiscard]] expected<void> appendCall( string_view name, const vector<string_view>& listArgument, bool bNegate = false );
 
-        bool          isEmpty() const { return _listInstruction.empty(); }
-        const string& getText() const { return _text; }
+        bool isEmpty() const { return _listInstruction.empty(); }
 
         /**
          * @brief 식이 부르는 조건마다 @p visit( 함수, 인자 ) 를 식의 순서대로 부릅니다. 인자는 그 조건의 칸 구조체입니다.

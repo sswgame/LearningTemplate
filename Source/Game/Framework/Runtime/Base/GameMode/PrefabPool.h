@@ -121,20 +121,16 @@ namespace sw
         }
         /** @brief 쉬는 인스턴스가 @p count 개가 되도록 미리 만들어 꺼 둡니다(상한을 넘지 않는다). 만든 수를 반환합니다. */
         uint32 prewarm( GameObjectManager& manager, uint32 count, const utf8* pInstanceName );
-        /** @brief 쉬는 인스턴스를 모두 지웁니다(꺼낸 것은 그대로). */
-        void clear( GameObjectManager& manager );
         /** @brief 쉬는 인스턴스와 꺼낸 인스턴스를 모두 지웁니다(상태 스냅샷 앞 · 판 끝). */
         void destroyAll( GameObjectManager& manager );
 
         const string& getPrefabPath() const { return _prefabPath; }
-        /** @brief 지금 쉬는(꺼 둔) 인스턴스 수입니다. 지워진 핸들도 셉니다 — 다음 `acquire` 가 걷는다. */
-        uint32 getInactiveCount() const { return static_cast<uint32>( _listIdle.size() ); }
-        /** @brief 지금 꺼낸 인스턴스 수입니다. 지워진 핸들도 셉니다 — 다음 `releaseIf` 가 걷는다. */
-        uint32 getActiveCount() const { return static_cast<uint32>( _busyOrder.size() ); }
         /** @brief 이 풀이 새로 만든 인스턴스 수입니다(재사용은 세지 않는다 — 감시 값 · 테스트만 읽는 개발 전용 칸, 배포는 0). */
         const DevCounter& getCreatedCount() const { return _createdCount; }
 
     private:
+        friend struct PrefabPoolTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 사용량을 매니저의 디버그 통계에 적습니다. 배포에서는 아무것도 하지 않습니다. */
         void recordUsage( GameObjectManager& manager );
         /** @brief 새로 만듭니다(`_spawner` 또는 프리팹). 처음 만든 것으로 풀 계약을 확인하고, 어기면 지우고 풀을 막아 nullptr 입니다. */
@@ -149,6 +145,12 @@ namespace sw
         void trimIdle( GameObjectManager& manager );
         /** @brief 살아 있는 오브젝트입니다. 지워졌거나 지워지는 중이면 nullptr 입니다. */
         static GameObject* findLive( GameObjectManager& manager, GameObjectHandle handle );
+        /** @brief 쉬는 인스턴스를 모두 지웁니다(꺼낸 것은 그대로). */
+        void clear( GameObjectManager& manager );
+        /** @brief 지금 쉬는(꺼 둔) 인스턴스 수입니다. 지워진 핸들도 셉니다 — 다음 `acquire` 가 걷는다. */
+        uint32 getInactiveCount() const { return static_cast<uint32>( _listIdle.size() ); }
+        /** @brief 지금 꺼낸 인스턴스 수입니다. 지워진 핸들도 셉니다 — 다음 `releaseIf` 가 걷는다. */
+        uint32 getActiveCount() const { return static_cast<uint32>( _busyOrder.size() ); }
 
     private:
         string                            _prefabPath;

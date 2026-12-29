@@ -46,11 +46,6 @@ namespace sw
         void onEndPlay() override;
         void onTick( TickContext& context ) override;
 
-        /** @brief @p caster 가 영역 @p defID 를 엽니다(게임 스레드 · 틱 밖). 규칙이 거절하면 까닭을 남기고 false 입니다. 새 세계는 하위 레벨을 다 읽은 뒤에 참가자가 옮겨집니다. */
-        [[nodiscard]] bool declareDomain( const GameObject& caster, const hashed_string& defID );
-        /** @brief 영역 @p serial 과 그 자손을 자식부터 닫습니다(게임 스레드 · 틱 밖). */
-        void closeDomain( uint32 serial );
-
         [[nodiscard]] FUNCTION( DevCommand = "domain.declare", Tooltip = "Let an object declare a domain of the director's catalog" )
         bool declareByName( const hashed_string& casterName, const hashed_string& domainID );
         /** @brief @p casterName 이 연 가장 깊은 영역을 닫습니다. 없으면 false 입니다. */
@@ -63,8 +58,6 @@ namespace sw
         /** @brief @p objectName 이 든 가장 깊은 영역의 깊이입니다(바탕 세계 0). 없는 오브젝트면 값이 없습니다. */
         FUNCTION( Watch = "Domain.Depth", Tooltip = "Nesting depth of the domain the object named key is in (0 outside any domain)" )
         optional<int32> findDepth( const hashed_string& objectName ) const;
-
-        const DomainTree& getTree() const { return _tree; }
 
     private:
         /** @brief 틱 뒤에 영역마다 시전자 · 시한 · 경계 · 읽기를 봅니다. */
@@ -85,6 +78,8 @@ namespace sw
         static void moveTo( GameObjectManager& manager, GameObject& object, const float3& position );
         /** @brief 새 세계의 참가자를 들기 전 자리와 세계로 돌려보냅니다. */
         static void sendBack( GameObjectManager& manager, GameObject& object, const DomainMember& member );
+        /** @brief @p caster 가 영역 @p defID 를 엽니다(게임 스레드 · 틱 밖). 규칙이 거절하면 까닭을 남기고 false 입니다. 새 세계는 하위 레벨을 다 읽은 뒤에 참가자가 옮겨집니다. */
+        [[nodiscard]] bool declareDomain( const GameObject& caster, const hashed_string& defID );
 
     private:
         PROPERTY( Category = "Domain", DisplayName = "Catalog", Tooltip = "Domain catalog (<DomainCatalog>)", Required )

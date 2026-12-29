@@ -53,12 +53,6 @@ namespace sw
             }
             return byteCount * 8;
         }
-        /** @brief `writeBlob` 이 @p byteCount 바이트에 쓰는 비트 수입니다(길이 + 바이트). */
-        static constexpr int32 computeBlobBits( int32 byteCount )
-        {
-            const int32 size = byteCount > 0 ? byteCount : 0;
-            return computeVarUintBits( static_cast<uint64>( size ) ) + size * 8;
-        }
     };
 
     /** @brief 비트를 이어 씁니다. */
@@ -109,8 +103,6 @@ namespace sw
         void               writeFloat( float32 value );
         /** @brief 성분 셋(x, y, z)을 차례로 `writeFloat` 로 씁니다. 받는 쪽은 `readFiniteFloat3` 다. */
         void writeFloat3( const float3& value );
-        /** @brief 성분 넷(x, y, z, w)을 차례로 `writeFloat` 로 씁니다. 받는 쪽은 `readFiniteFloat4` 다. */
-        void writeFloat4( const float4& value );
         /** @brief 작은 수일수록 짧게(7 비트씩) 씁니다. */
         void writeVarUint( uint64 value );
         void writeVarInt( int64 value );
@@ -145,9 +137,10 @@ namespace sw
         const vector<uint8>& getBytes() const { return _buffer; }
         /** @brief 쓴 바이트를 복사 없이 넘겨주고 비웁니다(버퍼째 옮긴다). 비밀 쓰개(`makeSecret`)에는 쓸 수 없습니다. */
         [[nodiscard]] vector<uint8> releaseBytes();
-        bool                        isSecret() const { return _bSecret != 0; }
 
     private:
+        friend struct BitWriterTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 버퍼가 @p byteCount 바이트를 담게 합니다. 비밀 쓰개는 새 블록으로 옮기고 옛 블록을 지운 뒤 놓습니다. */
         void ensureCapacity( size_t byteCount );
         /** @brief 비밀 쓰개면 쓴 바이트를 지웁니다. */
@@ -195,8 +188,6 @@ namespace sw
         [[nodiscard]] float32 readFiniteFloat();
         /** @brief `writeFloat3` 로 쓴 값을 성분마다 `readFiniteFloat` 로 읽습니다. 실패 규칙도 같다(성분 하나라도 깨지면 `hasFailed`). */
         [[nodiscard]] float3 readFiniteFloat3();
-        /** @brief `writeFloat4` 로 쓴 값을 성분마다 `readFiniteFloat` 로 읽습니다. 실패 규칙은 `readFiniteFloat3` 와 같다. */
-        [[nodiscard]] float4 readFiniteFloat4();
         /**
          * @brief `writeFloat` 로 쓴 32 비트를 검사 없이 그대로 읽습니다(NaN · 무한대 포함). 비트가 모자라면 0 이고 `hasFailed` 가 섭니다.
          * @details 쓴 비트와 같은 비트가 필요한 곳(범위 없는 `LayoutSerializer` 필드, 범위를 따로 보는 `LayoutFieldCodec::readBoundedFloat32`)만 씁니다.
@@ -223,26 +214,6 @@ namespace sw
         [[nodiscard]] bool readBlob( vector<uint8>& outBuffer, int32 maxSize );
         /** @brief 같되 비밀(세션 토큰)을 읽습니다. @p outBuffer 의 옛 바이트는 지우고 시작합니다. */
         [[nodiscard]] bool readBlob( SecretBuffer& outBuffer, int32 maxSize );
-        /** @brief `readBlob` 과 같은 검사로 길이 + 바이트를 읽지 않고 넘깁니다(필요 없는 페이로드 — 받을 버퍼를 잡지 않는다). */
-        [[nodiscard]] bool skipBlob( int32 maxSize );
-        void               alignToByte();
-        /**
-         * @brief 열거형 @p E 를 @p bitCount 비트로 읽습니다. `E::Count` 이상이거나 비트가 모자라면 0 번 열거자이고 `hasFailed` 가 섭니다(등록 밖 값은 깨진 데이터다).
-         * @details 손으로 쓰는 넷 본문이 `static_cast<E>( readBits( n ) )` 로 범위 밖 열거자를 들이던 자리입니다.
-         */
-        template <typename E>
-        [[nodiscard]] E readEnum( int32 bitCount )
-        {
-            const uint32 raw = readBits( bitCount );
-            if ( hasFailed() )
-                return E{};
-            if ( raw >= static_cast<uint32>( E::Count ) )
-            {
-                _bOverflow = SW_TRUE;
-                return E{};
-            }
-            return static_cast<E>( raw );
-        }
         /** @brief `writeVarUint` 로 쓴 개수를 읽습니다. @p maxCount 를 넘으면 0 이고 `hasFailed` 가 섭니다(받은 수를 믿고 잡지 않는다). */
         [[nodiscard]] uint32 readCount( uint32 maxCount );
         /**
@@ -256,6 +227,8 @@ namespace sw
         int32 getBitPosition() const { return _bitPosition; }
 
     private:
+        friend struct BitReaderTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 남은 비트에 @p byteCount 바이트가 있는가입니다(음수 · 넘침은 false). */
         bool                hasBytes( int32 byteCount ) const;
         [[nodiscard]] bool  readBlobSize( int32 maxSize, int32& outSize );

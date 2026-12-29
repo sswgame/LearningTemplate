@@ -116,8 +116,6 @@ namespace sw
         static MailboxServiceResult claimAll( IServiceStoreConnection& connection, uint64 accountID, UnixMilliseconds now, Duration claimedRetention, uint64 issueSeed, int32 maxClaimCount,
                                               int32 maxScanCount, const ILedgerPolicy& ledgerPolicy, MailboxClaimReply& outReply );
         static MailboxServiceResult deleteMail( IServiceStoreConnection& connection, uint64 accountID, string_view mailKey );
-        /** @brief 계정의 하루 소포 보내기 수 표입니다. */
-        static const ServiceRecordTable<MailboxParcelQuotaRecord>& getParcelQuotaTable();
         /**
          * @brief 소포 하나를 보냅니다(한 트랜잭션: 이름 · 차단 · 이전 가능 · 하루 상한 확인, 맡김과 요금 이동, 우편).
          * @param outReply 요금 · 도착 시각 · 바뀐 보낸 계정 잔액입니다. 같은 멱등 키의 재전송은 옮기지 않고 Ok 입니다.
@@ -135,5 +133,9 @@ namespace sw
          * @return 다 지웠으면 Ok, 우편이 그사이 바뀌었으면 Conflict(다음 회차), 저장소 문제면 Unavailable 입니다.
          */
         [[nodiscard]] static ServiceStoreResult deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now );
+
+    private:
+        /** @brief 계정의 하루 소포 보내기 수 표입니다. */
+        static const ServiceRecordTable<MailboxParcelQuotaRecord>& getParcelQuotaTable();
     };
 } // namespace sw

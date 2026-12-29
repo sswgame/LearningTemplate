@@ -156,7 +156,6 @@ namespace sw
 
         using AttributeChangedDelegate = Delegate<void( const AttributeChangeData& )>;
         using EffectDelegate           = Delegate<void( const ActiveEffect& )>;
-        using AbilityActivatedDelegate = Delegate<void( const Ability& )>;
         using AbilityEndedDelegate     = Delegate<void( const Ability&, bool )>;
         using AbilityEventDelegate     = Delegate<void( const AbilityEventData& )>;
         using AbilityCueDelegate       = Delegate<void( const AbilityCueEvent& )>;
@@ -197,8 +196,6 @@ namespace sw
         // --------------------------------------------------------------------------
         // 1) 시간, 카탈로그, 세트
         // --------------------------------------------------------------------------
-        /** @brief 시간을 @p deltaTime 만큼 진행합니다. 주기 이펙트 실행, 지속 이펙트 만료, 어빌리티와 작업의 틱을 처리합니다. 0 이하이면 아무것도 하지 않습니다. */
-        void advanceTime( GameSeconds frameTime );
         /**
          * @brief 스트리밍으로 내려가 있던 세계 시간만큼 지속 · 주기 이펙트(쿨다운 포함)를 한 번에 흘립니다(`_bTimeCatchUp` 일 때).
          * @details 저장 상태는 `onBeginPlay` 가 여므로 그 전에 받은 시간은 들고 있다가 연 뒤에 흘립니다.
@@ -215,12 +212,7 @@ namespace sw
         const AbilityCatalog* findCatalog() const;
         /** @brief 클래스 이름으로 어빌리티 · 어트리뷰트 세트를 만들 레지스트리를 정합니다. nullptr 이면 게임 서비스(`GameInstanceSubsystem::findSubsystem<AbilityClassRegistry>()`)를 씁니다. */
         void setClassRegistry( const AbilityClassRegistry* pClassRegistry ) { _pClassRegistry = pClassRegistry; }
-        /** @brief 쓸 클래스 레지스트리입니다. 정해 둔 것이 없으면 게임 서비스를 쓰고, 그것도 없으면 nullptr 입니다. */
-        const AbilityClassRegistry* findClassRegistry() const;
 
-        /** @brief 플레이를 시작할 때 줄 어빌리티 세트의 id 입니다(카탈로그의 `<AbilitySet id="...">`). */
-        void                             setAbilitySetID( const CatalogKey<AbilitySetDef>& setID ) { _abilitySetID = setID; }
-        const CatalogKey<AbilitySetDef>& getAbilitySetID() const { return _abilitySetID; }
         /**
          * @brief 카탈로그의 어빌리티 세트 하나를 지금 줍니다. 어트리뷰트 세트와 기본값, 어빌리티(입력 번호 포함), 시작 이펙트, 태그가 들어 있습니다.
          * @return 세트를 찾아 줬으면 true. 카탈로그나 세트가 없으면 경고를 남기고 false 입니다. 어트리뷰트 세트 하나라도 클래스가 없거나 값이 빠지면 오류를 남기고 아무것도 주지 않은 채 false 입니다.
@@ -237,8 +229,6 @@ namespace sw
         // --------------------------------------------------------------------------
         // 2) 어트리뷰트
         // --------------------------------------------------------------------------
-        /** @brief 어트리뷰트 세트를 붙입니다. 다른 세트와 이름이 겹치는 어트리뷰트는 먼저 붙은 쪽이 우선하고, 경고를 남깁니다. 값이 빠진 세트면 오류를 남기고 nullptr 입니다. */
-        AttributeSet* addAttributeSet( unique_ptr<AttributeSet> pAttributeSet );
         /** @brief T 를 만들어 붙이고 반환합니다. 값을 데이터가 정해야 하는 세트(`AttributeSet::requireAttribute`)면 붙이지 않고 nullptr 입니다 — 값을 정한 세트를 넘긴다. */
         template <typename T>
         T* addAttributeSet()
@@ -249,8 +239,6 @@ namespace sw
         }
         /** @brief 붙은 어트리뷰트 세트 목록입니다(붙인 순서). */
         const vector<unique_ptr<AttributeSet>>& getAttributeSets() const { return _listAttributeSet; }
-        /** @brief 어트리뷰트 @p name 을 가진 세트입니다. 없으면 nullptr 입니다. */
-        AttributeSet* findAttributeSetFor( const hashed_string& name ) const;
         /** @brief 어트리뷰트가 있으면 true 입니다. */
         bool hasAttribute( const hashed_string& name ) const;
         /** @brief current 값입니다. 이 컴포넌트에 없는 어트리뷰트면 비어 있습니다 — 부르는 쪽이 없음을 정한다(0 을 지어내지 않는다). */
@@ -286,14 +274,6 @@ namespace sw
         optional<bool> findOwnsTag( string_view tag ) const;
         /** @brief 지금 적용 중인 즉시 이펙트를 건 쪽입니다. 이펙트 밖(코드가 쓴 값 · 지속 이펙트 해제)이면 빈 핸들입니다. */
         GameObjectHandle getExecutingInstigator() const { return _pExecutingContext != nullptr ? _pExecutingContext->_instigator : GameObjectHandle{}; }
-        /**
-         * @brief 무적 태그("State.Invulnerable")입니다. 주인이 이 태그를 가진 동안 체력 어트리뷰트의 base 는 내려가지 않습니다.
-         * @details 막는 곳은 base 를 쓰는 두 경로(이펙트 모디파이어 `applyModifierToBase`, 직접 쓰기 `setAttributeBaseValue`)가 함께 지나는
-         *          `guardHealthBaseChange` 하나다. `IncomingDamage` 같은 메타 어트리뷰트도 끝내 `setAttributeBaseValue` 로 체력을 쓰므로 함께 막힌다.
-         *          이펙트가 부여 태그로 주면 무적 시간(구르기 · 부활 직후)이고, 치트(`cheat.god`)는 이펙트 없는 태그로 단다(언리얼 Lyra 의
-         *          `Cheat.GodMode`, `Gameplay.DamageImmunity` 에 해당한다).
-         */
-        static TagID getInvulnerableTag();
         /** @brief 주인이 무적 태그를 가졌으면 true 입니다. */
         bool isInvulnerable() const { return _ownedTagCounts.hasMatchingTag( getInvulnerableTag() ); }
         /**
@@ -307,8 +287,6 @@ namespace sw
         // --------------------------------------------------------------------------
         // 4) 게임플레이 이펙트
         // --------------------------------------------------------------------------
-        /** @brief 이 오브젝트를 이펙트의 시전자로 하는 컨텍스트를 만듭니다. */
-        AbilityEffectContext makeEffectContext() const;
         /** @brief 정의로 이 오브젝트가 거는 스펙을 만듭니다. 컨텍스트, 레벨, 어트리뷰트 스냅샷이 채워집니다. */
         AbilityEffectSpec makeOutgoingSpec( const shared_ptr<const AbilityEffectDef>& pDef, int32 level = 1 ) const;
         /** @brief 카탈로그의 이펙트 id 로 스펙을 만듭니다. id 가 없으면 경고를 남기고 빈 스펙을 반환합니다. */
@@ -348,8 +326,6 @@ namespace sw
          * @details 다시 세우는 발동(`Ability::isRestoringActivation`)은 이펙트를 다시 걸지 않고, 상태가 이미 실어 온 자기 이펙트의 핸들을 이것으로 받는다.
          */
         ActiveEffectHandle findActiveEffectFromSource( const hashed_string& effectID, const hashed_string& sourceName ) const;
-        /** @brief 적용된 이펙트를 찾습니다. 즉시 이펙트나 이미 해제된 이펙트는 nullptr 입니다. */
-        const ActiveEffect* findActiveEffect( ActiveEffectHandle handle ) const;
         /** @brief 이펙트가 아직 걸려 있으면 true 입니다. */
         bool isActiveEffect( ActiveEffectHandle handle ) const { return findActiveEffect( handle ) != nullptr; }
         /** @brief 걸려 있는 이펙트 수입니다. */
@@ -371,8 +347,6 @@ namespace sw
         void collectEffectLog( vector<AbilityEffectLogEntry>& outListEntry ) const;
         /** @brief 적용된 이펙트의 남은 시간입니다. 무한 이펙트이거나 이펙트가 없으면 0 입니다. */
         float32 getActiveEffectRemainingTime( ActiveEffectHandle handle ) const;
-        /** @brief 적용된 이펙트의 스택 수입니다. 없으면 0 입니다. */
-        int32 getActiveEffectStackCount( ActiveEffectHandle handle ) const;
         /** @brief 정의 id 가 @p effectID 인 활성 이펙트(`findActiveEffectByID`)의 스택 수입니다. 걸려 있지 않으면 0 입니다. */
         FUNCTION( Watch = "Ability.StackCount", Tooltip = "Stacks of the active effect whose definition id is key on the target (0 when not applied)" )
         int32 countEffectStacks( const hashed_string& effectID ) const { return getActiveEffectStackCount( findActiveEffectByID( effectID ) ); }
@@ -383,21 +357,12 @@ namespace sw
          * @details `Add` 모디파이어만 검사합니다. 없는 어트리뷰트를 깎는 비용은 지불할 수 없으므로 false 입니다.
          */
         bool canApplyAttributeModifiers( const AbilityEffectSpec& spec ) const;
-        /** @brief 이펙트가 적용된 뒤(지속, 무한, 스택 증가) 호출할 델리게이트를 등록합니다. 돌려준 구독이 사라지면 뗍니다. */
-        [[nodiscard]] Subscription registerEffectApplied( const EffectDelegate& delegate );
         /** @brief 이펙트가 해제된 뒤 호출할 델리게이트를 등록합니다. 돌려준 구독이 사라지면 뗍니다. */
         [[nodiscard]] Subscription registerEffectRemoved( const EffectDelegate& delegate );
 
         // --------------------------------------------------------------------------
         // 5) 어빌리티
         // --------------------------------------------------------------------------
-        /**
-         * @brief 어빌리티를 줍니다(언리얼 `GiveAbility`). 설정에 `_bActivateOnGranted` 가 있으면 바로 발동을 시도합니다.
-         * @param inputID `abilityInputPressed` 로 발동할 번호(`AbilitySpecHandle::kNoInputID` 면 입력 없음)
-         */
-        AbilitySpecHandle giveAbility( unique_ptr<Ability> pAbility, int32 level = 1, int32 inputID = AbilitySpecHandle::kNoInputID );
-        /** @brief 카탈로그의 어빌리티 id 로 만들어 줍니다. id 가 없으면 경고를 남기고 무효 핸들을 반환합니다. */
-        AbilitySpecHandle giveAbilityByID( const hashed_string& abilityID, int32 level = 1, int32 inputID = AbilitySpecHandle::kNoInputID );
         /**
          * @brief 배운 어빌리티입니다(스킬 · 아이템 · 대화). 이펙트가 준 것 말고 이미 가졌으면 레벨만 맞추고, 없으면 주고 배운 것으로 표시합니다.
          * @details 배운 어빌리티는 상태 스냅샷에 실려 불러온 뒤에도 남습니다(어빌리티 세트가 주는 것은 세트가 다시 준다). 카탈로그에 없으면 무효 핸들입니다.
@@ -416,10 +381,6 @@ namespace sw
          * @return 그런 이펙트가 없거나 레벨이 1 미만이면 false 입니다.
          */
         bool setActiveEffectLevel( ActiveEffectHandle handle, int32 level );
-        /** @brief 어빌리티를 제거합니다. 실행 중이면 취소한 뒤 제거합니다. */
-        bool clearAbility( AbilitySpecHandle handle );
-        /** @brief 모든 어빌리티를 제거합니다. */
-        void clearAllAbilities();
         /** @brief 조건을 검사한 뒤 발동합니다. 실패한 이유는 반환값에 담습니다. */
         AbilityActivationResult tryActivateAbility( AbilitySpecHandle handle, const AbilityEventData* pTriggerEvent = nullptr );
         /** @brief 발동할 수 있는지만 검사합니다. 상태를 바꾸지 않으므로 UI 버튼의 비활성 표시에 쓸 수 있습니다. */
@@ -434,10 +395,6 @@ namespace sw
         Ability* findAbility( AbilitySpecHandle handle ) const;
         /** @brief 어빌리티가 실행 중이면 true 입니다. */
         bool isAbilityActive( AbilitySpecHandle handle ) const;
-        /** @brief 어빌리티를 취소합니다. */
-        void cancelAbility( AbilitySpecHandle handle );
-        /** @brief 어빌리티 태그가 @p tags 와 일치하는 실행 중 어빌리티를 취소합니다. @p pIgnore 는 취소하지 않습니다. */
-        void cancelAbilitiesWithTags( const TagContainer& tags, const Ability* pIgnore = nullptr );
         /** @brief 실행 중인 어빌리티를 모두 취소합니다. */
         void cancelAllAbilities();
         /** @brief 부여된 어빌리티 수입니다. 제거하는 중인 것은 세지 않습니다. */
@@ -448,8 +405,6 @@ namespace sw
         void abilityInputPressed( int32 inputID );
         /** @brief 입력 @p inputID 를 뗐을 때 부릅니다. */
         void abilityInputReleased( int32 inputID );
-        /** @brief 어빌리티가 발동한 뒤 호출할 델리게이트를 등록합니다. 돌려준 구독이 사라지면 뗍니다. */
-        [[nodiscard]] Subscription registerAbilityActivated( const AbilityActivatedDelegate& delegate );
         /** @brief 어빌리티가 끝난 뒤 호출할 델리게이트를 등록합니다. 두 번째 인자는 취소로 끝났는지 여부입니다. 돌려준 구독이 사라지면 뗍니다. */
         [[nodiscard]] Subscription registerAbilityEnded( const AbilityEndedDelegate& delegate );
 
@@ -473,8 +428,6 @@ namespace sw
         // --------------------------------------------------------------------------
         // 7) 표시 설정
         // --------------------------------------------------------------------------
-        void                 setShowDamageNumbers( bool bShow ) { _bShowDamageNumbers = bShow; }
-        bool                 shouldShowDamageNumbers() const { return _bShowDamageNumbers; }
         void                 setHealthAttributes( const hashed_string& health, const hashed_string& maxHealth );
         const hashed_string& getHealthAttribute() const { return _healthAttribute; }
         const hashed_string& getMaxHealthAttribute() const { return _maxHealthAttribute; }
@@ -486,6 +439,8 @@ namespace sw
         void onUnregister( GameObjectManager& manager ) override;
 
     private:
+        friend struct AbilitySystemComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 부여된 어빌리티 하나입니다(언리얼의 `FGameplayAbilitySpec` 에 해당). 주소가 바뀌지 않도록 `unique_ptr` 로 보관한다. */
         struct AbilitySpec
         {
@@ -639,6 +594,41 @@ namespace sw
         void spawnDamageNumber( float32 amount );
         /** @brief base 를 쓰기 직전에 부릅니다. @p name 이 체력이고 무적이면 내려가는 @p inoutNewBase 를 @p oldBase 로 되돌립니다(`getInvulnerableTag`). */
         void guardHealthBaseChange( const hashed_string& name, float32 oldBase, float32& inoutNewBase );
+        /** @brief 쓸 클래스 레지스트리입니다. 정해 둔 것이 없으면 게임 서비스를 쓰고, 그것도 없으면 nullptr 입니다. */
+        const AbilityClassRegistry* findClassRegistry() const;
+        /** @brief 이 오브젝트를 이펙트의 시전자로 하는 컨텍스트를 만듭니다. */
+        AbilityEffectContext makeEffectContext() const;
+        /** @brief 적용된 이펙트를 찾습니다. 즉시 이펙트나 이미 해제된 이펙트는 nullptr 입니다. */
+        const ActiveEffect* findActiveEffect( ActiveEffectHandle handle ) const;
+        /** @brief 카탈로그의 어빌리티 id 로 만들어 줍니다. id 가 없으면 경고를 남기고 무효 핸들을 반환합니다. */
+        AbilitySpecHandle giveAbilityByID( const hashed_string& abilityID, int32 level = 1, int32 inputID = AbilitySpecHandle::kNoInputID );
+        /** @brief 모든 어빌리티를 제거합니다. */
+        void clearAllAbilities();
+        /** @brief 시간을 @p deltaTime 만큼 진행합니다. 주기 이펙트 실행, 지속 이펙트 만료, 어빌리티와 작업의 틱을 처리합니다. 0 이하이면 아무것도 하지 않습니다. */
+        void advanceTime( GameSeconds frameTime );
+        /** @brief 어트리뷰트 세트를 붙입니다. 다른 세트와 이름이 겹치는 어트리뷰트는 먼저 붙은 쪽이 우선하고, 경고를 남깁니다. 값이 빠진 세트면 오류를 남기고 nullptr 입니다. */
+        AttributeSet* addAttributeSet( unique_ptr<AttributeSet> pAttributeSet );
+        /** @brief 어트리뷰트 @p name 을 가진 세트입니다. 없으면 nullptr 입니다. */
+        AttributeSet* findAttributeSetFor( const hashed_string& name ) const;
+        /**
+         * @brief 무적 태그("State.Invulnerable")입니다. 주인이 이 태그를 가진 동안 체력 어트리뷰트의 base 는 내려가지 않습니다.
+         * @details 막는 곳은 base 를 쓰는 두 경로(이펙트 모디파이어 `applyModifierToBase`, 직접 쓰기 `setAttributeBaseValue`)가 함께 지나는
+         *          `guardHealthBaseChange` 하나다. `IncomingDamage` 같은 메타 어트리뷰트도 끝내 `setAttributeBaseValue` 로 체력을 쓰므로 함께 막힌다.
+         *          이펙트가 부여 태그로 주면 무적 시간(구르기 · 부활 직후)이고, 치트(`cheat.god`)는 이펙트 없는 태그로 단다(언리얼 Lyra 의
+         *          `Cheat.GodMode`, `Gameplay.DamageImmunity` 에 해당한다).
+         */
+        static TagID getInvulnerableTag();
+        /** @brief 적용된 이펙트의 스택 수입니다. 없으면 0 입니다. */
+        int32 getActiveEffectStackCount( ActiveEffectHandle handle ) const;
+        /**
+         * @brief 어빌리티를 줍니다(언리얼 `GiveAbility`). 설정에 `_bActivateOnGranted` 가 있으면 바로 발동을 시도합니다.
+         * @param inputID `abilityInputPressed` 로 발동할 번호(`AbilitySpecHandle::kNoInputID` 면 입력 없음)
+         */
+        AbilitySpecHandle giveAbility( unique_ptr<Ability> pAbility, int32 level = 1, int32 inputID = AbilitySpecHandle::kNoInputID );
+        /** @brief 어빌리티를 제거합니다. 실행 중이면 취소한 뒤 제거합니다. */
+        bool clearAbility( AbilitySpecHandle handle );
+        /** @brief 어빌리티 태그가 @p tags 와 일치하는 실행 중 어빌리티를 취소합니다. @p pIgnore 는 취소하지 않습니다. */
+        void cancelAbilitiesWithTags( const TagContainer& tags, const Ability* pIgnore = nullptr );
 
     private:
         // ---- 런타임 상태(`serializeState` 가 싣는다 — 구독 · 델리게이트 · 기록은 싣지 않는다) ----

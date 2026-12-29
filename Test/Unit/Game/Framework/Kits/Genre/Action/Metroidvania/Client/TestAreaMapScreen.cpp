@@ -1,15 +1,32 @@
 // AreaMapScreenTest: 전체 지도의 방 고르기, 패널 배율, 방 · 표시 위젯 짓기(nogpu, 화면을 열지 않는다).
 #include "pch.h"
 
+#include "Core/Container/map.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/UI/Layout/CanvasPanel.h"
 #include "Engine/UI/Layout/WidgetLayoutSlot.h"
+#include "Engine/UI/WidgetTree/PanelWidget.h"
 
 #include "Game/Framework/Kits/Genre/Action/Metroidvania/Client/AreaMapScreen.h"
 #include "Game/Framework/Runtime/World/Land/AreaGraph.h"
 
 #include "Framework/TestCaseRegistration.h"
+
+namespace sw
+{
+    /** @struct AreaMapDescTestAccess @brief `AreaMapDesc` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AreaMapDescTestAccess
+    {
+        static bool populateMap( const AreaMapDesc& self, PanelWidget& map ) { return self.populateMap( map ); }
+    };
+
+    /** @struct AreaGraphTestAccess @brief `AreaGraph` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AreaGraphTestAccess
+    {
+        static bool discoverArea( AreaGraph& self, const hashed_string& areaID ) { return self.discoverArea( areaID ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestAreaMapScreen )
 
@@ -73,7 +90,7 @@ SW_TEST_CASE( AreaMapScreenTest, CollectsDiscoveredRoomsWithTheirState )
     SW_REQUIRE_TRUE( graph.addArea( Internal::makeArea( "secret", 20.0f, 5.0f, 8.0f ) ) );
     (void)graph.enterArea( hashed_string( "hall" ) );
     (void)graph.enterArea( hashed_string( "kitchen" ) );
-    (void)graph.discoverArea( hashed_string( "cellar" ) );
+    (void)AreaGraphTestAccess::discoverArea( graph, hashed_string( "cellar" ) );
 
     const vector<AreaMapRoom> listRoom = AreaMapRoom::collect(graph, hashed_string( "kitchen" ) );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 3 ), listRoom.size() );
@@ -98,8 +115,8 @@ SW_TEST_CASE( AreaMapScreenTest, PopulatePlacesRoomsThenMarkers )
     marker._label    = "Shop";
     desc._listMarker.push_back( marker );
 
-    SW_REQUIRE_TRUE( desc.populateMap( map ) );
-    SW_REQUIRE_TRUE( desc.populateMap( map ) );
+    SW_REQUIRE_TRUE( AreaMapDescTestAccess::populateMap( desc, map ) );
+    SW_REQUIRE_TRUE( AreaMapDescTestAccess::populateMap( desc, map ) );
     SW_REQUIRE_EQUAL( 2u, map.getChildCount() );
     const Widget& cell = *map.getChild( 0 );
     SW_EXPECT_TRUE( cell.getStyleClass() == "area current" );
@@ -118,7 +135,7 @@ SW_TEST_CASE( AreaMapScreenTest, PopulateRejectsAPanelWithoutFixedSize )
 {
     SW_EXPECT_LOG( "AreaMap.NeedsFixedSize" );
     CanvasPanel map;
-    SW_EXPECT_FALSE( AreaMapDesc{}.populateMap( map ) );
+    SW_EXPECT_FALSE( AreaMapDescTestAccess::populateMap( AreaMapDesc{}, map ) );
 }
 
 SW_TEST_FILE_END()

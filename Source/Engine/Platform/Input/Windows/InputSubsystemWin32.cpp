@@ -62,12 +62,10 @@ namespace sw
         }
 
         /**
-         * @brief 마우스 잠금 영역을 화면 좌표로 구합니다(클라이언트 영역이며, 서브 사각형이 있으면 그 안).
-         * @details `applyMouseLockMode` 의 ClipCursor 와 가운데 고정의 되돌림이 같은 사각형을 봐야 한다. 둘이 따로 계산하면 서브 사각형을
-         *          쓸 때 되돌림이 클립 밖 좌표를 가리킨다.
-         * @param outClientTopLeft 잠금 영역의 왼쪽 위 좌표입니다(클라이언트 좌표).
+         * @brief 마우스 잠금 영역(클라이언트 영역)을 화면 좌표로 구합니다.
+         * @details `applyMouseLockMode` 의 ClipCursor 와 가운데 고정의 되돌림이 같은 사각형을 봐야 한다.
          */
-        bool tryComputeLockRect( const MouseDevice& mouse, HWND pHwnd, RECT& outScreenRect, POINT& outClientTopLeft )
+        bool tryComputeLockRect( HWND pHwnd, RECT& outScreenRect )
         {
             RECT clientRect{};
             if ( GetClientRect( pHwnd, &clientRect ) == FALSE )
@@ -77,18 +75,7 @@ namespace sw
             ClientToScreen( pHwnd, &ptTopLeft );
             ClientToScreen( pHwnd, &ptBottomRight );
 
-            outScreenRect    = RECT{ ptTopLeft.x, ptTopLeft.y, ptBottomRight.x, ptBottomRight.y };
-            outClientTopLeft = POINT{ 0, 0 };
-            if ( mouse.hasClipSubRect() )
-            {
-                int32 subL{ 0 };
-                int32 subT{ 0 };
-                int32 subR{ 0 };
-                int32 subB{ 0 };
-                mouse.tryGetClipSubRect( subL, subT, subR, subB );
-                outScreenRect    = RECT{ ptTopLeft.x + subL, ptTopLeft.y + subT, ptTopLeft.x + subR, ptTopLeft.y + subB };
-                outClientTopLeft = POINT{ subL, subT };
-            }
+            outScreenRect = RECT{ ptTopLeft.x, ptTopLeft.y, ptBottomRight.x, ptBottomRight.y };
             return true;
         }
 
@@ -190,11 +177,6 @@ namespace sw
                 SetCapture( pHwnd );
         }
     } // namespace
-
-    void InputSubsystem::onNativeWindowEvent( const NativeWindowEvent& event )
-    {
-        processNativeEvent( event );
-    }
 
     // 긴 케이스(글자 조합 · IME · 마우스 붙잡기)는 함수로 뺐다. 남은 것은 메시지마다 짧은 switch 디스패처이고,
     // 포인터 · 포커스 훅이 InputSubsystem 의 비공개 멤버라 케이스를 밖으로 더 뺄 수 없어 나누지 않는다.
@@ -301,7 +283,7 @@ namespace sw
                 const int2 position = readMouseEventPosition( event._lParam );
 
                 // 포인터가 창 안으로 들어온 첫 이동이다. 이탈 알림을 요청해 둬야 WM_MOUSELEAVE 가 온다. 요청하지 않으면
-                // `isPointerInside()` 가 늘 false 다.
+                // 나감 이벤트(`RawInputEventType::PointerLeft`)가 나지 않는다.
                 // `_bTrackingPointerLeave` 는 창 메시지 펌프(창을 만든 메인 스레드, `App::run` → `processMessages`)에서만 닿는다. 검사와 표시는 `exchange` 한 번이라
                 // 다른 스레드에서 와도 요청이 겹치지 않는다. 요청이 실패하면 표시를 되돌려 다음 이동에서 다시 요청한다.
                 SW_ASSERT( EngineThreadAccess::isOnPoolWorker() == false );
@@ -395,50 +377,6 @@ namespace sw
         }
     }
 
-    void InputSubsystem::pollPlatform()
-    {
-        if ( _pKeyboard != nullptr )
-        {
-            uint32                          count{ 0 };
-            const InputKeyTable::VkKeyPair* pTable = InputKeyTable::getWin32PollKeyTable( count );
-            for ( uint32 eventIndex = 0; eventIndex < count; ++eventIndex )
-            {
-                _pKeyboard->setKeyDown( pTable[eventIndex]._key, ( GetAsyncKeyState( pTable[eventIndex]._vk ) & kKeyDownStateBit ) != 0 );
-            }
-        }
-
-        if ( _pMouse != nullptr )
-        {
-            // 잠금을 다시 잡느라 삼킨 버튼은 떼어질 때까지 눌리지 않은 것으로 둔다(메시지 경로와 같은 규칙).
-            struct PolledButton
-            {
-                MouseButton _button;
-                int32       _virtualKey;
-            };
-            static constexpr PolledButton kArrPolledButton[]{
-                {  MouseButton::Left,  VK_LBUTTON},
-                { MouseButton::Right,  VK_RBUTTON},
-                {MouseButton::Middle,  VK_MBUTTON},
-                {    MouseButton::X1, VK_XBUTTON1},
-                {    MouseButton::X2, VK_XBUTTON2}
-            };
-            for ( const PolledButton& polled : kArrPolledButton )
-            {
-                const bool bDown = isMouseButtonConsumed( polled._button ) == false && ( GetAsyncKeyState( polled._virtualKey ) & kKeyDownStateBit ) != 0;
-                _pMouse->setButtonDown( polled._button, bDown );
-            }
-
-            POINT cursorPoint{};
-            if ( GetCursorPos( &cursorPoint ) )
-            {
-                HWND pHwnd = findMainWindowHandle();
-                if ( pHwnd != nullptr )
-                    ScreenToClient( pHwnd, &cursorPoint );
-                _pMouse->setPosition( static_cast<int32>( cursorPoint.x ), static_cast<int32>( cursorPoint.y ) );
-            }
-        }
-    }
-
     void InputSubsystem::registerPlatformGamepads()
     {
         // 슬롯 수, 0번 캐시, 연결 콜백은 엔진 정책이라 기반 클래스가 맡는다. 여기서 정하는 것은 XInput 이라는 것과,
@@ -476,9 +414,8 @@ namespace sw
             return;
         }
 
-        RECT  clipRect{};
-        POINT clientTopLeft{};
-        if ( tryComputeLockRect( *_pMouse, pHwnd, clipRect, clientTopLeft ) == false )
+        RECT clipRect{};
+        if ( tryComputeLockRect( pHwnd, clipRect ) == false )
             return;
 
         ClipCursor( &clipRect );
@@ -498,14 +435,13 @@ namespace sw
         if ( pHwnd == nullptr || GetForegroundWindow() != pHwnd )
             return;
 
-        RECT  lockRect{};
-        POINT clientTopLeft{};
-        if ( tryComputeLockRect( *_pMouse, pHwnd, lockRect, clientTopLeft ) == false )
+        RECT lockRect{};
+        if ( tryComputeLockRect( pHwnd, lockRect ) == false )
             return;
 
         const int32 halfWidth  = static_cast<int32>( lockRect.right - lockRect.left ) / 2;
         const int32 halfHeight = static_cast<int32>( lockRect.bottom - lockRect.top ) / 2;
-        const int2  clientCenter{ static_cast<int32>( clientTopLeft.x ) + halfWidth, static_cast<int32>( clientTopLeft.y ) + halfHeight };
+        const int2  clientCenter{ halfWidth, halfHeight };
         if ( _pMouse->getPosition() == clientCenter )
             return;
 

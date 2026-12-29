@@ -38,14 +38,6 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         /** @brief 창 제목을 반환합니다. */
         const utf8* getPanelTitle() const override { return "Global Variables"; }
-        /** @brief 검색·그룹화·리셋·프리셋 툴바를 그립니다. */
-        void drawVariableToolbar();
-        /** @brief "Presets..." 단추의 팝업입니다. 이름을 붙여 저장하고, 저장한 프리셋 목록에서 불러옵니다. */
-        void drawPresetsPopup();
-        /** @brief 핀 고정된 즐겨찾기 변수 섹션을 그립니다. */
-        void drawPinnedSection();
-        /** @brief 모듈별 그룹 또는 평면 모드로 변수 테이블을 그립니다. */
-        void drawVariableTable( const vector<GlobalVariableInfo*>& listFiltered );
         /** @brief 세션 프리셋 문서 하나입니다(`GlobalVariablesViewModel::collectFilesToSave`). */
         void collectFilesToSave( vector<DiskPath>& outListPath ) const override;
         /** @brief 보일 변수 목록을 다시 지은 횟수입니다. 감시 값 `Editor.GlobalVariablesRebuildCount` 가 읽습니다(등록 · 검색 글이 그대로면 늘지 않는다). */
@@ -68,6 +60,14 @@ namespace sw::editor
     private:
         /** @brief 단일 전역 변수의 편집 컨트롤을 그립니다. */
         void drawVariableRow( GlobalVariableInfo& info, bool bShowPin );
+        /** @brief 검색·그룹화·리셋·프리셋 툴바를 그립니다. */
+        void drawVariableToolbar();
+        /** @brief "Presets..." 단추의 팝업입니다. 이름을 붙여 저장하고, 저장한 프리셋 목록에서 불러옵니다. */
+        void drawPresetsPopup();
+        /** @brief 핀 고정된 즐겨찾기 변수 섹션을 그립니다. */
+        void drawPinnedSection();
+        /** @brief 모듈별 그룹 또는 평면 모드로 변수 테이블을 그립니다. */
+        void drawVariableTable( const vector<GlobalVariableInfo*>& listFiltered );
 
     private:
         GlobalVariablesViewModel                _model;

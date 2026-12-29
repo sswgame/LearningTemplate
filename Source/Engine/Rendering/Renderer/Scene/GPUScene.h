@@ -56,8 +56,6 @@ namespace sw
          * @param visibleCount 가시 구간의 합(`GPUSceneSnapshot::getVisibleSlotCount`)
          */
         static constexpr uint32 computeBlockWords( uint32 visibleCount, uint32 batchCount ) { return ( visibleCount >> SW_CULL_COMPACT_BLOCK_SHIFT ) + batchCount; }
-        /** @brief 배치 @p batchIndex 의 첫 블록 칸입니다(gpu_cull.hlsl `computeBlockStart` 와 같은 식). 배치를 64 칸에 맞춰 늘이지 않고 배치 번호만큼 밀어 겹치지 않게 한다. */
-        static constexpr uint32 computeBlockStart( uint32 visibleBase, uint32 batchIndex ) { return ( visibleBase >> SW_CULL_COMPACT_BLOCK_SHIFT ) + batchIndex; }
         /** @brief 슬롯 하나의 가시 목록 칸 수입니다 — 그리는 칸 V, 성긴 칸 V, 블록 개수 W, 블록 시작 W(언리얼 FInstanceCullingContext 의 압축 전 목록 · 블록 표 자리). */
         static constexpr uint32 computeVisiblePerSlot( uint32 visibleCount, uint32 batchCount ) { return 2u * visibleCount + 2u * computeBlockWords( visibleCount, batchCount ); }
         /** @brief 되돌리기 커널(gpu_cull.hlsl `SW_CULL_RESET_ARGS`)의 행마다 스레드 수입니다 — 성긴 칸 · 블록 개수 칸마다 하나. W 가 배치 수를 품어 배치마다의 개수 칸도 덮는다. */
@@ -386,26 +384,8 @@ namespace sw
         const RHIStructuredBuffer& getCPUFilteredInstanceList() const { return _cpuFiltered._listEntry.empty() ? _instanceOrder : _cpuFilteredList; }
         /** @brief `getCPUFilteredInstanceList` 의 원소 수입니다. */
         uint32 getCPUFilteredInstanceListCount() const { return _cpuFiltered._listEntry.empty() ? getInstanceOrderCount() : static_cast<uint32>( _cpuFiltered._listEntry.size() ); }
-        /**
-         * @brief 컬링이 없는 길의 슬롯별 목록을 만듭니다. 슬롯마다 차례 구간 [배치 인스턴스 시작, + 개수) 에서 `GPUCullSlotVisibility::isVisible` 를 통과한 칸만 차례대로 남긴다(투명 순서 그대로).
-         * @details 모든 인스턴스가 함께 가진 비트로 슬롯을 먼저 본다 — 기본 장면(모든 패스 · 레이어 0, 카메라 모든 레이어)은 목록을 만들지 않고 끝난다.
-         *          같은 (패스, 레이어) 슬롯은 목록 하나를 나눠 쓴다. 차례 목록 @p pListOrder 가 없으면 차례가 곧 칸이다.
-         */
-        static void collectCPUFilteredSlotLists( const vector<GPUInstance>& listInstance, const vector<uint32>* pListOrder, uint32 orderCount, vector_reference<const GPUMeshBatch> listBatch,
-                                                 vector_reference<const GPUCullSlotVisibility> listSlot, CPUFilteredSlotLists& outLists );
         /** @brief 배치 테이블 구조 버퍼입니다. SRV 는 컬링 컴퓨트 t1 · 그래픽스 t9 g_SwBatches 가 읽는다. */
         const RHIStructuredBuffer& getBatchInfoBuffer() const { return _batchInfo; }
-        /**
-         * @brief 이어 그리는 배치를 간접 인자 압축 구간으로 나눕니다 — 구간마다 컬링 뒤 살아남은 인자만 앞으로 모아 개수 버퍼로 그린다(gpu_cull.hlsl `SW_CULL_COMPACT_ARGS`).
-         * @details 구간은 어느 패스에서도 함께 그리거나 함께 거르는 배치만 잇는다(같은 정점 버퍼 · 머티리얼 묶음 · 셰이더 변형 · 그림자 정적 여부, 불투명과 투명은 가른다). 패스가 더 잘게 나누면
-         *          (머티리얼 상수 버퍼를 거는 셰이더 · 입자가 끼는 자리) 그 묶음은 원래 인자로 그린다(`isCompactSegmentSpan`) — 그림은 늘 같다.
-         *          `kMaxCompactSegment` 에서 끊는다(커널이 구간을 다 훑는다). `kMinCompactSegment` 보다 짧으면 모아도 얻을 것이 없어 구간이 아니다.
-         *          언리얼 `FInstanceCullingContext` 의 간접 인자 압축, Adria · Niagara 의 compact draw 자리다.
-         * @param opaqueCount 앞쪽 불투명 배치 수입니다(뒤는 투명).
-         * @param outListSegmentCount 배치마다 구간 머리면 배치 수, 아니면 0 입니다.
-         */
-        static void collectCompactSegments( vector_reference<const GPUMeshBatch> listBatch, vector_reference<const GPUMeshBatchBinding> listBinding, uint32 opaqueCount,
-                                            vector<uint32>& outListSegmentCount );
         /** @brief 배치 [@p first, +@p count) 를 압축 구간 여럿으로 빈틈없이 나눌 수 있으면 true 입니다 — 아니면 원래 인자로 그린다. */
         static bool isCompactSegmentSpan( const vector<uint32>& listSegmentCount, uint32 first, uint32 count );
         /** @brief 이번 프레임의 간접 인자가 압축 구간을 가지면(컬링이 개수를 만들고 구간이 하나라도 있다) true 입니다. */
@@ -446,24 +426,6 @@ namespace sw
          *          FrameRenderer 가 매 프레임 실제 컬링 가능 여부를 보고 정한다.
          */
         void setIndirectCountsFilledByGPU( bool bByGPU );
-        /**
-         * @brief GPU 가 개수를 맡지 못하게 된 업로드(컬링 뷰 버퍼를 다 갖추지 못함)에서 인자를 CPU 개수로 다시 올립니다.
-         * @details GPU 가 개수를 맡는 동안의 프레임마다 되돌리기는 CPU 가 하지 않는다 — 컬링 앞의 GPU 커널(`IndirectArgsReset`)이 한다.
-         * @return 올릴 것이 없으면 `Accepted`, 인자 버퍼가 없으면 `Rejected`, 그 밖에는 갱신 결과입니다. `Accepted` 가 아니면 `upload` 가 표를 더티로 남긴다.
-         */
-        [[nodiscard]] RHISubmitResult uploadCPUIndirectCounts( IRHIDevice* pDevice );
-        /**
-         * @brief 컬링이 이 업로드의 버퍼로 모든 슬롯을 돌 수 있는지 확인합니다. 없으면 GPU 개수를 쓰면 안 됩니다.
-         * @details 슬롯 구간(인자 · 가시 목록의 크기와 UAV)과 컬링이 읽는 SRV(인스턴스 · 배치 표 · 차례 목록)를 모두 본다. 하나라도 빠진 채 GPU 개수 길에 들면
-         *          그 프레임 컬링이 돌지 않아 인자에 지난 프레임 개수가 남는다(`FramePassRecorder::collectCullJobs`).
-         */
-        bool hasAllCullViewBuffers() const
-        {
-            return _cullArgs._buffer != nullptr && hasAllVisibleBuffers() && isCullSlotReady( 0u ) && _instances._srv != kInvalidDescriptorIndex &&
-                   _batchInfo._srv != kInvalidDescriptorIndex && _instanceOrder._srv != kInvalidDescriptorIndex;
-        }
-        /** @brief 모든 컬링 슬롯의 가시 목록 구간이 버퍼 안에 있는지 확인합니다. 간접 인자는 이 검사 뒤에 만들어집니다. */
-        bool hasAllVisibleBuffers() const { return _cullVisible._buffer != nullptr && _cullVisible._capacityElements >= _cullLayout.getVisibleCount(); }
         /**
          * @brief 마지막 upload 가 실제로 개수를 컴퓨트에 맡겼는지 반환합니다.
          * @details "원한다" 와 "실제로 된다" 는 다르다. 가시 목록이나 배치 구간 버퍼를 만들지 못했으면
@@ -526,6 +488,8 @@ namespace sw
         }
 
     private:
+        friend struct GPUSceneTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /// @brief 그룹에서 (버퍼, SRV, 원소 수)를 찾는 테이블입니다. 배치 루프가 조회 대신 읽습니다. 프레임마다 다시 채웁니다.
         struct ResolvedGroup
         {
@@ -610,6 +574,46 @@ namespace sw
         [[nodiscard]] RHISubmitResult uploadDirtySlots( const RHIUploadPhase& phase, GPUSceneDirtySlots& dirty, RHIStructuredBuffer& buffer, const void* pData, uint32 stride, uint32 count, uint64 generationBefore );
         /** @brief 배치의 퍼뮤테이션에 화면 왜곡 · 굴절 · 순서 무관 · 외곽선 define 이 있는지 다시 봅니다(CPU 내용이 바뀐 스냅샷을 적용할 때). */
         void refreshScreenEffectBatches();
+        /**
+         * @brief GPU 가 개수를 맡지 못하게 된 업로드(컬링 뷰 버퍼를 다 갖추지 못함)에서 인자를 CPU 개수로 다시 올립니다.
+         * @details GPU 가 개수를 맡는 동안의 프레임마다 되돌리기는 CPU 가 하지 않는다 — 컬링 앞의 GPU 커널(`IndirectArgsReset`)이 한다.
+         * @return 올릴 것이 없으면 `Accepted`, 인자 버퍼가 없으면 `Rejected`, 그 밖에는 갱신 결과입니다. `Accepted` 가 아니면 `upload` 가 표를 더티로 남긴다.
+         */
+        [[nodiscard]] RHISubmitResult uploadCPUIndirectCounts( IRHIDevice* pDevice );
+
+        /**
+         * @brief 컬링이 이 업로드의 버퍼로 모든 슬롯을 돌 수 있는지 확인합니다. 없으면 GPU 개수를 쓰면 안 됩니다.
+         * @details 슬롯 구간(인자 · 가시 목록의 크기와 UAV)과 컬링이 읽는 SRV(인스턴스 · 배치 표 · 차례 목록)를 모두 본다. 하나라도 빠진 채 GPU 개수 길에 들면
+         *          그 프레임 컬링이 돌지 않아 인자에 지난 프레임 개수가 남는다(`FramePassRecorder::collectCullJobs`).
+         */
+        bool hasAllCullViewBuffers() const
+        {
+            return _cullArgs._buffer != nullptr && hasAllVisibleBuffers() && isCullSlotReady( 0u ) && _instances._srv != kInvalidDescriptorIndex &&
+                   _batchInfo._srv != kInvalidDescriptorIndex && _instanceOrder._srv != kInvalidDescriptorIndex;
+        }
+
+        /** @brief 모든 컬링 슬롯의 가시 목록 구간이 버퍼 안에 있는지 확인합니다. 간접 인자는 이 검사 뒤에 만들어집니다. */
+        bool hasAllVisibleBuffers() const { return _cullVisible._buffer != nullptr && _cullVisible._capacityElements >= _cullLayout.getVisibleCount(); }
+
+        /**
+         * @brief 컬링이 없는 길의 슬롯별 목록을 만듭니다. 슬롯마다 차례 구간 [배치 인스턴스 시작, + 개수) 에서 `GPUCullSlotVisibility::isVisible` 를 통과한 칸만 차례대로 남긴다(투명 순서 그대로).
+         * @details 모든 인스턴스가 함께 가진 비트로 슬롯을 먼저 본다 — 기본 장면(모든 패스 · 레이어 0, 카메라 모든 레이어)은 목록을 만들지 않고 끝난다.
+         *          같은 (패스, 레이어) 슬롯은 목록 하나를 나눠 쓴다. 차례 목록 @p pListOrder 가 없으면 차례가 곧 칸이다.
+         */
+        static void collectCPUFilteredSlotLists( const vector<GPUInstance>& listInstance, const vector<uint32>* pListOrder, uint32 orderCount, vector_reference<const GPUMeshBatch> listBatch,
+                                                 vector_reference<const GPUCullSlotVisibility> listSlot, CPUFilteredSlotLists& outLists );
+
+        /**
+         * @brief 이어 그리는 배치를 간접 인자 압축 구간으로 나눕니다 — 구간마다 컬링 뒤 살아남은 인자만 앞으로 모아 개수 버퍼로 그린다(gpu_cull.hlsl `SW_CULL_COMPACT_ARGS`).
+         * @details 구간은 어느 패스에서도 함께 그리거나 함께 거르는 배치만 잇는다(같은 정점 버퍼 · 머티리얼 묶음 · 셰이더 변형 · 그림자 정적 여부, 불투명과 투명은 가른다). 패스가 더 잘게 나누면
+         *          (머티리얼 상수 버퍼를 거는 셰이더 · 입자가 끼는 자리) 그 묶음은 원래 인자로 그린다(`isCompactSegmentSpan`) — 그림은 늘 같다.
+         *          `kMaxCompactSegment` 에서 끊는다(커널이 구간을 다 훑는다). `kMinCompactSegment` 보다 짧으면 모아도 얻을 것이 없어 구간이 아니다.
+         *          언리얼 `FInstanceCullingContext` 의 간접 인자 압축, Adria · Niagara 의 compact draw 자리다.
+         * @param opaqueCount 앞쪽 불투명 배치 수입니다(뒤는 투명).
+         * @param outListSegmentCount 배치마다 구간 머리면 배치 수, 아니면 0 입니다.
+         */
+        static void collectCompactSegments( vector_reference<const GPUMeshBatch> listBatch, vector_reference<const GPUMeshBatchBinding> listBinding, uint32 opaqueCount,
+                                            vector<uint32>& outListSegmentCount );
 
     private:
         /** @brief 패킷에서 받은 스냅샷입니다. 이 안의 것만 GT 가 만든 값입니다. */

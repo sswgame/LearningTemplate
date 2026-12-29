@@ -593,19 +593,6 @@ namespace sw
             pTagComp->removeTag( tag );
     }
 
-    void GameObject::clearTags()
-    {
-        // `removeTag` 와 같이 틱 중이면 틱 뒤로 미룬다. 바로 지우면 병렬 틱의 다른 워커가 `hasTag` 로 같은 컨테이너를 읽는 동안 비워진다
-        // (유니티 DOTS 의 `EntityCommandBuffer` 와 언리얼 Mass 의 명령 버퍼처럼 병렬 구간의 변경은 동기점에서 한다).
-        if ( deferIfMutationFrozen( []( GameObject& self )
-        { self.clearTags(); } ) )
-            return;
-
-        TagComponent* pTagComp = getComponent<TagComponent>();
-        if ( pTagComp != nullptr )
-            pTagComp->clearTags();
-    }
-
     const TagContainer& GameObject::getTags() const
     {
         // 태그 쓰기는 틱 중이면 틱 뒤로 미뤄지므로(`addTag`) 병렬 틱의 남 읽기도 된다 — 병렬 틱 검사 없는 찾기다.

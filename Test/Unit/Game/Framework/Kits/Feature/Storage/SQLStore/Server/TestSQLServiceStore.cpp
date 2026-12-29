@@ -22,6 +22,15 @@
 #include "Unit/Game/Framework/Runtime/Base/SQL/FakeSQLDriver.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
+namespace sw
+{
+    /** @struct ServiceStoreJobTestAccess @brief `ServiceStoreJob` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ServiceStoreJobTestAccess
+    {
+        static bool isCancelled( const ServiceStoreJob& self ) { return self.isCancelled(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestSQLServiceStore )
 
 // SQLServiceStoreTest · ServiceStoreParityTest — SQL 서비스 저장소: 가짜 드라이버로 문장 · 트랜잭션 · 실패 처리를 보고, 실제 SQLite 가 메모리 구현과 같은 시나리오를 같은 결과로 지나는지 본다.
@@ -48,7 +57,7 @@ namespace
         void complete() override
         {
             ++_outCompleteCount;
-            if ( isCancelled() )
+            if ( ServiceStoreJobTestAccess::isCancelled( *this ) )
                 ++_outCancelledCount;
         }
 

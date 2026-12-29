@@ -42,12 +42,8 @@ namespace sw
         bool isValid() const { return _record._range._buffer != nullptr; }
         /** @brief 구간을 준 디바이스입니다(들고 있지 않으면 nullptr). */
         IRHIDevice* getDevice() const { return _pDevice; }
-        /** @brief 버퍼 안의 구간입니다. */
-        const RHIBufferSlice& getRange() const { return _record._range; }
         /** @brief 구간의 bindless 인덱스입니다. */
         RHIBufferSRVIndex getDescriptorIndex() const { return _record._descriptorIndex; }
-        /** @brief 등급 칸입니다(전용 버퍼면 무효). */
-        const ConstantBufferSlot& getSlot() const { return _record._slot; }
 
         /** @brief 살아 있는 디바이스의 풀에 구간을 돌려주고 비웁니다(어느 스레드든 — 칸은 그것을 읽는 프레임이 끝난 뒤에 다시 쓰인다). */
         void reset();
@@ -55,6 +51,7 @@ namespace sw
         void detach();
 
     private:
+        friend struct ConstantBufferPoolSliceTestAccess; ///< 테스트만 비공개 멤버를 본다
         friend class ConstantBufferPagePool;
 
         IRHIDevice*               _pDevice{ nullptr };

@@ -75,16 +75,11 @@ namespace sw
 
         /** @brief @p pawn 을 쥡니다. 이미 쥔 폰은 놓습니다. 빙의하는 순간 시점이 튀지 않도록 조종 회전은 폰의 지금 의도 값에서 이어 갑니다. */
         void possess( PawnComponent& pawn );
-        /** @brief 틱 안에서도 부를 수 있는 `possess` 입니다. @p pawnObject 의 폰을 틱 뒤에 쥡니다. */
-        void requestPossess( const GameObjectHandle& pawnObject );
         /** @brief 쥔 폰을 놓습니다. 놓인 폰의 의도는 0 이 됩니다. */
         void unpossess();
         /** @brief 쥔 폰을 반환합니다. 없거나 지워졌으면 nullptr 입니다. */
         PawnComponent*                         findPawn() const;
         const TComponentHandle<PawnComponent>& getPawn() const { return _pawn; }
-
-        /** @brief 이 조종자의 의도가 오는 네트워크 연결입니다. 0 이면 로컬이며, 쥔 폰의 `getInputPeer` 가 이것을 따라갑니다. 탈것은 운전석 조종자의 연결이 됩니다. */
-        uint32 getInputPeer() const { return _inputPeer; }
 
         float32 getControlYaw() const { return _controlYaw; }
         float32 getControlPitch() const { return _controlPitch; }
@@ -120,6 +115,8 @@ namespace sw
         void onRegister( GameObjectManager& manager ) override;
         /** @brief 쥔 폰을 놓고 레지스트리에서 빠집니다. */
         void onUnregister( GameObjectManager& manager ) override;
+        /** @brief 이 조종자의 의도가 오는 네트워크 연결입니다. 0 이면 로컬이며, 쥔 폰의 `getInputPeer` 가 이것을 따라갑니다. 탈것은 운전석 조종자의 연결이 됩니다. */
+        uint32 getInputPeer() const { return _inputPeer; }
 
     private:
         /** @brief 입력 피어를 바꾸고 쥔 폰에도 옮깁니다. `setInputConnection` 만 부른다 — 바깥은 `RemoteControllerComponent::spawnForConnection` · `transferToConnection` 으로만 연결을 정한다(연결 id + 1 해석이 한 곳). */

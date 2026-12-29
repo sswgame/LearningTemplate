@@ -84,12 +84,6 @@ namespace sw
         return true;
     }
 
-    void TimeClockComponent::setPaused( bool bPaused )
-    {
-        _bPaused = bPaused ? SW_TRUE : SW_FALSE;
-        applyToClock();
-    }
-
     void TimeClockComponent::setPauseOthers( bool bStopOthers )
     {
         _bPauseOthers = bStopOthers ? SW_TRUE : SW_FALSE;

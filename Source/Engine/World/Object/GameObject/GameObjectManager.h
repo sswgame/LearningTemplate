@@ -225,12 +225,6 @@ namespace sw
         template <typename Func>
         void forEachGameObject( const SceneIterationKey& key, Func&& func ) const;
 
-        /** @brief 힙 할당 없이 씬의 모든 유효한 Component 를 순회합니다. 콜백은 매니저의 상수성대로 `Component*` · `const Component*` 를 받는다. */
-        template <typename Func>
-        void forEachComponent( const SceneIterationKey& key, Func&& func );
-        template <typename Func>
-        void forEachComponent( const SceneIterationKey& key, Func&& func ) const;
-
         /**
          * @brief 힙 할당 없이 씬에서 TComponent 와 그 파생 컴포넌트를 순회합니다. 오브젝트를 훑지 않고 타입별 버킷을 돕니다(`GameObjectRegistry::visitComponentsOfType`).
          * @details 비용은 씬의 정확한 타입 수와 맞는 컴포넌트 수의 합입니다. 방문 순서는 약속하지 않습니다 — 순서가 결과에 나오는 곳은 모은 뒤 정렬합니다.
@@ -354,8 +348,6 @@ namespace sw
         /** @brief 이 씬의 시계 트리입니다(정의는 `Tick/SceneTimeClocks.h`). */
         const SceneTimeClocks& getTimeClocks() const;
 
-        /** @brief 이름 붙은 프레임 시스템(`ISceneFrameSystem`)입니다. 없으면 nullptr 입니다. */
-        ISceneFrameSystem* findFrameSystem( const hashed_string& key ) const;
         /**
          * @brief 프레임 시스템을 붙입니다(소유). 같은 이름이 있거나 nullptr 이면 거절하고 false 입니다. 붙인 순서가 `FrameSystems` 단계의 실행 순서입니다.
          * @details 게임 스레드, 틱 밖에서 부릅니다. 단계가 도는 중에 붙인 것은 다음 프레임부터 돕니다.
@@ -363,13 +355,6 @@ namespace sw
          *          종류(`SceneFrameAccess::_reads`)를 새 시스템이 쓰면, 쓰는 쪽이 읽는 쪽 뒤에 서므로 붙이지 않습니다. 거절하면 @p pSystem 은 지워집니다.
          */
         [[nodiscard]] bool addFrameSystem( const hashed_string& key, unique_ptr<ISceneFrameSystem> pSystem );
-        /**
-         * @brief `addFrameSystem` 과 같이 붙이고 붙은 시스템을 돌려줍니다. 거절되면 모든 구성에서 멈춥니다(`FatalFormat::reportFatalError`).
-         * @details 거절된 시스템은 지워지므로 붙기 전에 잡아 둔 포인터를 돌려주면 해제된 객체를 가리킨다. 없으면 만드는 자리(`getOrCreateFrameSystem`)가 쓴다.
-         */
-        ISceneFrameSystem& attachFrameSystem( const hashed_string& key, unique_ptr<ISceneFrameSystem> pSystem );
-        /** @brief 프레임 시스템을 떼어 놓습니다(없으면 할 일이 없다). 단계가 도는 중이면 그 단계가 끝난 뒤 놓습니다 — 도는 시스템이 자신을 떼어도 된다. */
-        void removeFrameSystem( const hashed_string& key );
 
         /**
          * @brief `TSystem::kFrameSystemKey` 로 붙은 시스템입니다. 없으면 nullptr 입니다. 키 하나에는 한 형식만 붙으므로(`getOrCreateFrameSystem`) 찾은 것을 그 형식으로 봅니다.
@@ -456,11 +441,6 @@ namespace sw
         using StructuralChangeDelegate = StructuralChangeBuffer::Callback;
         using PostTickDelegate         = StructuralChangeBuffer::Callback;
 
-        /**
-         * @brief 틱 중의 구조 변경(컴포넌트 추가 · 부착 · 떼기 · 태그 · 활성)을 부른 순서대로 지연 큐에 넣습니다. 틱 직후 가장 먼저 돕니다.
-         * @details 구조 변경은 이 큐 하나다(`StructuralChangeBuffer` 머리말의 주의).
-         */
-        void deferStructuralChange( StructuralChangeDelegate func ) { _structuralChangeBuffer.deferStructuralChange( std::move( func ) ); }
         /** @brief 돌 때 @p target 을 다시 찾아 살아 있으면 @p func 에 넘기는 구조 변경을 넣습니다(`Component::deferIfStructureFrozen`). */
         void deferStructuralChange( ComponentHandle target, DeferredDelegateQueue::ComponentCallback func ) { _structuralChangeBuffer.deferStructuralChange( *this, target, std::move( func ) ); }
         /** @brief 돌 때 오브젝트 @p objectID 를 다시 찾아 살아 있으면 @p func 에 넘기는 구조 변경을 넣습니다(`GameObject::deferOnSelfStructural`). */
@@ -543,9 +523,21 @@ namespace sw
         }
 
     private:
+        friend struct GameObjectManagerTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 컴포넌트 일을 핸들로 다시 찾아 부르는 틱 뒤 작업입니다(위 두 함수가 함께 쓴다). 사라졌거나 삭제 대기면 부르지 않는다. */
         template <typename TComponent, typename TFunc>
         PostTickDelegate makeComponentPostTickTask( const TComponent& self, TFunc func ) const;
+
+        /** @brief 이름 붙은 프레임 시스템(`ISceneFrameSystem`)입니다. 없으면 nullptr 입니다. */
+        ISceneFrameSystem* findFrameSystem( const hashed_string& key ) const;
+        /**
+         * @brief `addFrameSystem` 과 같이 붙이고 붙은 시스템을 돌려줍니다. 거절되면 모든 구성에서 멈춥니다(`FatalFormat::reportFatalError`).
+         * @details 거절된 시스템은 지워지므로 붙기 전에 잡아 둔 포인터를 돌려주면 해제된 객체를 가리킨다. 없으면 만드는 자리(`getOrCreateFrameSystem`)가 쓴다.
+         */
+        ISceneFrameSystem& attachFrameSystem( const hashed_string& key, unique_ptr<ISceneFrameSystem> pSystem );
+        /** @brief 프레임 시스템을 떼어 놓습니다(없으면 할 일이 없다). 단계가 도는 중이면 그 단계가 끝난 뒤 놓습니다 — 도는 시스템이 자신을 떼어도 된다. */
+        void removeFrameSystem( const hashed_string& key );
 
     public:
         /**
@@ -583,8 +575,6 @@ namespace sw
          *          표시된 오브젝트만 다시 훑습니다.
          */
         TickRegistry& getTickRegistry();
-        /** @brief 틱에 참여하는 오브젝트의 레지스트리입니다. */
-        const TickRegistry& getTickRegistry() const;
         /**
          * @brief 고정 스텝 그룹 @p group 을 돕니다(`SceneTickScheduler::tickFixedStepGroup`) — 물리 프레임(`ScenePhysicsSubsystem::step`)이 게임 스레드에서 `freezeComponentDestroy` 구간 안에서 부른다.
          * @return 부른 구성원 수입니다.

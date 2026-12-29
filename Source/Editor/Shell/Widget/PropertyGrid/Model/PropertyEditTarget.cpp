@@ -53,15 +53,6 @@ namespace sw::editor
         _listClosed.clear();
     }
 
-    void PropertyEditTransactionSet::clear()
-    {
-        _held         = PropertyEditTransaction{};
-        _heldKey      = 0;
-        _bHasHeld     = SW_FALSE;
-        _bHeldTouched = SW_FALSE;
-        _listClosed.clear();
-    }
-
     void PropertyEditTransactionSet::closeHeld()
     {
         if ( _bHasHeld == SW_FALSE )
@@ -128,8 +119,8 @@ namespace sw::editor
                 const SceneKey        sceneKey = *span._sceneKey;
                 CommandStack::Command command{};
                 command._label = span._label;
-                command._undo  = SW_UNDO_STEP( PropertyEditTarget::applyPropertyText, sceneKey, path, listTarget, before._listText, before._listIndex );
-                command._redo  = SW_UNDO_STEP( PropertyEditTarget::applyPropertyText, sceneKey, path, listTarget, after._listText, after._listIndex );
+                command._undo  = SW_UNDO_STEP( PropertyEditTargetInternal::applyPropertyText, sceneKey, path, listTarget, before._listText, before._listIndex );
+                command._redo  = SW_UNDO_STEP( PropertyEditTargetInternal::applyPropertyText, sceneKey, path, listTarget, after._listText, after._listIndex );
                 transaction.recordObjectCommand( *pRecordOwner, std::move( command ) );
             }
 
@@ -149,6 +140,30 @@ namespace sw::editor
                 if ( slot._pInstance != nullptr && pType != nullptr )
                     slot._pProp = pType->findProperty( hashed_string( propertyPath ) );
                 return slot;
+            }
+
+            /**
+             * @brief 되돌리기 · 다시 하기가 함께 쓰는 데이터 단계입니다 — 씬 @p sceneKey 의 대상마다 프로퍼티 @p propertyPath 에 값 글(@p listText 의 `listTextIndex[i]` 번째)을 쓰고
+             *        모델의 쓰기 길대로 알립니다(`onPropertyChanged` · 맵 검사).
+             * @details 대상을 못 찾으면 그 대상만 건너뛴다(언리얼 트랜잭션 · `ObjectSnapshot::restore` 와 같다). 단계를 실행하는 스택에 오브젝트 편집을 알린다(선택 · dirty).
+             */
+            static void applyPropertyText( UndoStepContext& context, SceneKey sceneKey, const string& propertyPath, vector<PropertyEditTarget> listTarget, vector<string> listText, vector<uint32> listTextIndex )
+            {
+                if ( listTarget.size() != listTextIndex.size() )
+                {
+                    SW_LOG_WARNING_ID( "PropertyEditStep.CountMismatch", "Undo/redo property step has %# targets and %# values - skipped", listTarget.size(), listTextIndex.size() );
+                    return;
+                }
+                const Scene* pScene = EditorSceneUtil::findSceneByKey( sceneKey );
+                for ( size_t index = 0; index < listTarget.size(); ++index )
+                {
+                    const uint32 textIndex = listTextIndex[index];
+                    GameObject*  pObject   = EditorSceneUtil::findObjectInScene( pScene, listTarget[index]._objectID );
+                    const bool   bApplied  = pObject != nullptr && textIndex < listText.size() && listTarget[index].applyTo( *pObject, propertyPath, listText[textIndex] );
+                    if ( bApplied == false )
+                        continue;
+                    context._stack.notifyObjectEdit( CommandStack::ObjectEditEvent{ pObject->getObjectID(), ObjectEditType::Modified } );
+                }
             }
         };
     } // namespace
@@ -264,26 +279,6 @@ namespace sw::editor
         target._objectID         = owner.getObjectID();
         target._componentLocalID = pComponent != nullptr ? ComponentStableKey::getLocalID( pComponent ) : 0;
         return target;
-    }
-
-    void PropertyEditTarget::applyPropertyText( UndoStepContext& context, SceneKey sceneKey, const string& propertyPath, vector<PropertyEditTarget> listTarget, vector<string> listText,
-                                                vector<uint32> listTextIndex )
-    {
-        if ( listTarget.size() != listTextIndex.size() )
-        {
-            SW_LOG_WARNING_ID( "PropertyEditStep.CountMismatch", "Undo/redo property step has %# targets and %# values - skipped", listTarget.size(), listTextIndex.size() );
-            return;
-        }
-        const Scene* pScene = EditorSceneUtil::findSceneByKey( sceneKey );
-        for ( size_t index = 0; index < listTarget.size(); ++index )
-        {
-            const uint32 textIndex = listTextIndex[index];
-            GameObject*  pObject   = EditorSceneUtil::findObjectInScene( pScene, listTarget[index]._objectID );
-            const bool   bApplied  = pObject != nullptr && textIndex < listText.size() && listTarget[index].applyTo( *pObject, propertyPath, listText[textIndex] );
-            if ( bApplied == false )
-                continue;
-            context._stack.notifyObjectEdit( CommandStack::ObjectEditEvent{ pObject->getObjectID(), ObjectEditType::Modified } );
-        }
     }
 
     bool PropertyEditTarget::applyTo( GameObject& object, string_view propertyPath, string_view valueText ) const

@@ -43,7 +43,6 @@ namespace sw
         , _listScratchWeight{}
         , _pProfile{ nullptr }
         , _pSpawnTable{ nullptr }
-        , _pCustomModel{ nullptr }
         , _seed{ DeterministicRandom32::kDefaultSeed }
     {
     }
@@ -84,20 +83,6 @@ namespace sw
         enterPhase( _pProfile->getStartPhaseIndex().value(), constant::invalid_index::kInt32 ); // 읽은 프로필은 시작 단계가 늘 있다
     }
 
-    IAIDirectorIntensityModel& AIDirector::getModel()
-    {
-        if ( _pCustomModel != nullptr )
-            return *_pCustomModel;
-        return _builtinModel;
-    }
-
-    const IAIDirectorIntensityModel& AIDirector::getIntensityModel() const
-    {
-        if ( _pCustomModel != nullptr )
-            return *_pCustomModel;
-        return _builtinModel;
-    }
-
     hashed_string AIDirector::getPhase() const
     {
         return _pProfile != nullptr && _phaseIndex >= 0 ? _pProfile->getPhases()[static_cast<size_t>( _phaseIndex )]._id : hashed_string{};
@@ -122,11 +107,10 @@ namespace sw
         const bool bCannotUpdate = _pProfile == nullptr || _phaseIndex < 0 || MathUtil::isFinite( deltaTime ) == false || deltaTime < 0.0f;
         if ( bCannotUpdate )
             return;
-        IAIDirectorIntensityModel& model = getModel();
-        model.update( deltaTime );
+        _builtinModel.update( deltaTime );
         _time += deltaTime;
         _phaseTime += deltaTime;
-        _intensity = model.getIntensity();
+        _intensity = _builtinModel.getIntensity();
 
         for ( int32 transition = 0; transition < kMaxTransitionsPerUpdate; ++transition )
         {
@@ -143,7 +127,7 @@ namespace sw
     optional<int32> AIDirector::findSatisfiedExit() const
     {
         const AIDirectorPhaseDef&        phase       = _pProfile->getPhases()[static_cast<size_t>( _phaseIndex )];
-        const optional<float32>          calmSeconds = getIntensityModel().getCalmSeconds();
+        const optional<float32>          calmSeconds = _builtinModel.getCalmSeconds();
         const vector<AIDirectorExitDef>& listExit    = phase._listExit;
         for ( size_t exitIndex = 0; exitIndex < listExit.size(); ++exitIndex )
         {
@@ -300,7 +284,7 @@ namespace sw
         const AIDirectorPhaseDef& phase      = _pProfile->getPhases()[static_cast<size_t>( _phaseIndex )];
         PoolState&                state      = _listPoolState[static_cast<size_t>( poolIndex )];
         const float32             phaseScale = pool._type == AIDirectorPoolType::Reward ? phase._rewardScale : phase._spawnScale;
-        const float32             need       = pool._needSignal.empty() ? 0.0f : getIntensityModel().getSignal( pool._needSignal );
+        const float32             need       = pool._needSignal.empty() ? 0.0f : _builtinModel.getSignal( pool._needSignal );
         const float32             needScale  = MathUtil::max( 0.0f, 1.0f + pool._needScale * need );
         state._budget                        = MathUtil::min( pool._maxBudget, state._budget + pool._perMinute / static_cast<float32>( constant::time::kSecondsPerMinute ) * phaseScale * needScale * deltaTime );
 

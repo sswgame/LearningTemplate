@@ -90,13 +90,6 @@ namespace sw
         /** @brief 문자열 내용을 반환합니다. 문자열이 아니면 스칼라를 dump 한 값(따옴표 없음)을 반환합니다. */
         string asString() const;
         /**
-         * @brief 멤버 @p key 의 글을 중간 사본 없이 @p outSecret 에 옮깁니다. 비어 있지 않은 글이면 true 입니다.
-         * @details 비밀(서비스 계정 키)을 `asString` 으로 꺼내면 지우지 않는 `string` 사본이 남는다. 문서 쪽 원본은 `JSONDocument::secureZero` 로 지운다.
-         */
-        [[nodiscard]] bool readSecret( string_view key, SecretText& outSecret ) const;
-        /** @brief 이 값 자체(배열 원소 · 구조체 칸)의 글을 `readSecret( key, … )` 규칙으로 옮깁니다. 가린 글(`kSecretRedactedText`)은 값이 아니라 false 입니다. */
-        [[nodiscard]] bool readSecret( SecretText& outSecret ) const;
-        /**
          * @brief 칸 형식 @p fieldTypeName 이 `SecretText` 면 이 값을 칸 @p pField 에 `readSecret` 규칙으로 옮기고 그 결과를 돌려줍니다. 비밀 글 칸이 아니면 빈 값입니다.
          * @details 리플렉션 칸을 읽는 길(`JSONFields` · `JSONSerializer`)이 비밀 글 칸을 가르는 곳은 여기 하나다. 글 처리기는 가린 글만 알아 늘 실패하고, `asString` 은 지우지 않는 사본을 남긴다.
          */
@@ -140,12 +133,6 @@ namespace sw
         /** @brief 배열 원소를 반환합니다. 범위 밖이면 무효 핸들을 반환합니다. */
         JSONValue at( size_t index ) const;
         /**
-         * @brief 이 배열의 @p offset 번째부터 숫자 @p count 개를 @p pOutValue 에 읽습니다(벡터 · 점처럼 숫자 N 개를 펼쳐 둔 배열용).
-         * @return 배열이 아니거나 범위를 넘거나 숫자가 아닌 칸이 있으면 false 입니다(0 으로 두지 않는다). 숫자가 아닌 칸은 `read` 처럼 값을 적어 오류를 남기며,
-         *         false 일 때 @p pOutValue 의 내용은 정해지지 않습니다.
-         */
-        [[nodiscard]] bool readFloats( size_t offset, float32* pOutValue, size_t count ) const;
-        /**
          * @brief 이 배열의 @p offset 번째부터 숫자 셋을 `float3` 로 읽습니다(`readFloats` 와 같은 규칙). 실패하면 @p outValue 는 그대로입니다.
          */
         [[nodiscard]] bool readFloat3( size_t offset, float3& outValue ) const;
@@ -171,11 +158,6 @@ namespace sw
             }
             return read != ReadResult::Invalid;
         }
-        /**
-         * @brief 객체 멤버 @p key 를 한 단위가 @p unitNanoseconds 나노초인 수로 읽어 길이로 넣습니다. 없을 때 규칙은 위 판과 같다.
-         * @details 단위는 부르는 쪽이 적는다(키 이름에서 짐작하지 않는다). 수가 int64 나노초를 넘으면 `JSON.DurationOutOfRange` 오류와 false 이고 @p inoutValue 는 그대로입니다.
-         */
-        [[nodiscard]] bool readMember( string_view key, Requirement requirement, int64 unitNanoseconds, Duration& inoutValue ) const;
 
         /**
          * @brief 이 서브트리를 JSON 문자열로 직렬화합니다. indent 가 음수이면 한 줄로 만듭니다.
@@ -220,6 +202,16 @@ namespace sw
         JSONValue appendElement() const;
         /** @brief 이 배열 끝에 @p value 의 숫자 셋을 붙입니다(`readFloat3` 의 짝). */
         void appendFloat3( const float3& value ) const;
+
+    private:
+        /** @brief 이 값 자체(배열 원소 · 구조체 칸)의 글을 `readSecret( key, … )` 규칙으로 옮깁니다. 가린 글(`kSecretRedactedText`)은 값이 아니라 false 입니다. */
+        [[nodiscard]] bool readSecret( SecretText& outSecret ) const;
+        /**
+         * @brief 이 배열의 @p offset 번째부터 숫자 @p count 개를 @p pOutValue 에 읽습니다(벡터 · 점처럼 숫자 N 개를 펼쳐 둔 배열용).
+         * @return 배열이 아니거나 범위를 넘거나 숫자가 아닌 칸이 있으면 false 입니다(0 으로 두지 않는다). 숫자가 아닌 칸은 `read` 처럼 값을 적어 오류를 남기며,
+         *         false 일 때 @p pOutValue 의 내용은 정해지지 않습니다.
+         */
+        [[nodiscard]] bool readFloats( size_t offset, float32* pOutValue, size_t count ) const;
 
     private:
         friend class JSONDocument;
@@ -283,8 +275,6 @@ namespace sw
         /** @brief 문서를 이동 대입합니다. */
         JSONDocument& operator=( JSONDocument&& ) noexcept;
 
-        /** @brief 문서를 null 로 비웁니다. */
-        void clear();
         /** @brief 모든 키 · 글 값의 바이트를 지운 뒤 null 로 비웁니다. 비밀이 든 문서(서비스 계정 JSON)를 놓기 전에 부른다. */
         void secureZero();
 

@@ -3,12 +3,23 @@
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
 
 #include "Core/File/FileUtil.h"
+#include "Core/Math/VectorMath.h"
 
 #include "Editor/Base/Workspace/Undo/CommandStack.h"
 #include "Editor/Panels/Asset/Animation/Model/SpriteLibraryEditModel.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+
+namespace sw::editor
+{
+    /** @struct SpriteLibraryEditModelTestAccess @brief `SpriteLibraryEditModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SpriteLibraryEditModelTestAccess
+    {
+        static optional<uint32> findRow( const SpriteLibraryEditModel& self, string_view category, string_view label ) { return self.findRow( category, label ); }
+        static bool             setLabelRect( SpriteLibraryEditModel& self, uint32 row, const float4& uvRect ) { return self.setLabelRect( row, uvRect ); }
+    };
+} // namespace sw::editor
 
 SW_TEST_FILE_BEGIN( TestSpriteLibraryEditModel )
 
@@ -125,7 +136,7 @@ SW_TEST_CASE( SpriteLibraryEditModelTest, VariantWritesOnlyItsOverrides )
     SW_EXPECT_FALSE( model.getRows()[1]._element.has_value() );
     SW_EXPECT_FALSE( model.findCategoryElement( 1 ).has_value() );
 
-    SW_REQUIRE_TRUE( model.setLabelRect( 1, float4{ 0.5f, 0.0f, 0.5f, 0.5f } ) );
+    SW_REQUIRE_TRUE( SpriteLibraryEditModelTestAccess::setLabelRect( model, 1, float4{ 0.5f, 0.0f, 0.5f, 0.5f } ) );
     SW_REQUIRE_EQUAL( size_t( 2 ), model.getRows().size() );
     SW_EXPECT_FALSE( model.getRows()[0]._element.has_value() );
     SW_REQUIRE_TRUE( model.getRows()[1]._element.has_value() );
@@ -213,7 +224,7 @@ SW_TEST_CASE( SpriteLibraryEditModelTest, RemovedNameCanBeAddedAgain )
     CommandStack           modelStack{ kTestLimit };
     SpriteLibraryEditModel model{ modelStack };
     SW_REQUIRE_TRUE( model.load( variant ) );
-    const optional<uint32> inherited = model.findRow( "Category", "Label" );
+    const optional<uint32> inherited = SpriteLibraryEditModelTestAccess::findRow( model, "Category", "Label" );
     SW_REQUIRE_TRUE( inherited.has_value() );
     SW_REQUIRE_TRUE( model.removeLabel( *inherited ) );
     const optional<uint32> label = model.addLabel( 0 );
@@ -221,7 +232,7 @@ SW_TEST_CASE( SpriteLibraryEditModelTest, RemovedNameCanBeAddedAgain )
     SW_EXPECT_EQUAL( string( "Label" ), model.getLabel( model.getRows()[*label] )._name );
     SW_EXPECT_NEAR( 0.0f, model.getLabel( model.getRows()[*label] )._uvRect._x, kTolerance );
     SW_REQUIRE_TRUE( model.removeLabel( *label ) );
-    SW_EXPECT_FALSE( model.findRow( "Category", "Label" ).has_value() );
+    SW_EXPECT_FALSE( SpriteLibraryEditModelTestAccess::findRow( model, "Category", "Label" ).has_value() );
     SW_EXPECT_EQUAL( size_t( 1 ), model.getRows().size() );
     SW_EXPECT_TRUE( model.getDocument().getText().find( "_uvRect" ) == string::npos ); // 다시 더할 때 되살아날 칸이 남지 않는다
 

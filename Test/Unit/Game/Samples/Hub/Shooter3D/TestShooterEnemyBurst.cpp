@@ -8,6 +8,16 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct ShooterEnemyComponentTestAccess @brief `ShooterEnemyComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ShooterEnemyComponentTestAccess
+    {
+        static bool  isBurstDistance( float32 distance, float32 reach, float32 burstRange ) { return ShooterEnemyComponent::isBurstDistance( distance, reach, burstRange ); }
+        static int32 countBurstShotsDue( GameSeconds elapsed, Duration windup, Duration shotInterval, int32 shotCount ) { return ShooterEnemyComponent::countBurstShotsDue( elapsed, windup, shotInterval, shotCount ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestShooterEnemyBurst )
 
 using namespace sw;
@@ -20,14 +30,14 @@ SW_TEST_CASE( ShooterEnemyBurstTest, BurstBandLiesBetweenTheReachAndTheRange )
 {
     constexpr float32 kReach = 1.35f;
     constexpr float32 kRange = 16.0f;
-    SW_EXPECT_FALSE( ShooterEnemyComponent::isBurstDistance( 1.0f, kReach, kRange ) );
-    SW_EXPECT_TRUE( ShooterEnemyComponent::isBurstDistance( kReach, kReach, kRange ) );
-    SW_EXPECT_TRUE( ShooterEnemyComponent::isBurstDistance( 8.0f, kReach, kRange ) );
-    SW_EXPECT_TRUE( ShooterEnemyComponent::isBurstDistance( kRange, kReach, kRange ) );
-    SW_EXPECT_FALSE( ShooterEnemyComponent::isBurstDistance( 16.5f, kReach, kRange ) );
+    SW_EXPECT_FALSE( ShooterEnemyComponentTestAccess::isBurstDistance( 1.0f, kReach, kRange ) );
+    SW_EXPECT_TRUE( ShooterEnemyComponentTestAccess::isBurstDistance( kReach, kReach, kRange ) );
+    SW_EXPECT_TRUE( ShooterEnemyComponentTestAccess::isBurstDistance( 8.0f, kReach, kRange ) );
+    SW_EXPECT_TRUE( ShooterEnemyComponentTestAccess::isBurstDistance( kRange, kReach, kRange ) );
+    SW_EXPECT_FALSE( ShooterEnemyComponentTestAccess::isBurstDistance( 16.5f, kReach, kRange ) );
     // 연사가 없는 적: 어느 거리도 띠가 아니다.
-    SW_EXPECT_FALSE( ShooterEnemyComponent::isBurstDistance( 8.0f, kReach, 0.0f ) );
-    SW_EXPECT_FALSE( ShooterEnemyComponent::isBurstDistance( 0.0f, 0.0f, 0.0f ) );
+    SW_EXPECT_FALSE( ShooterEnemyComponentTestAccess::isBurstDistance( 8.0f, kReach, 0.0f ) );
+    SW_EXPECT_FALSE( ShooterEnemyComponentTestAccess::isBurstDistance( 0.0f, 0.0f, 0.0f ) );
 }
 
 /**
@@ -40,7 +50,7 @@ SW_TEST_CASE( ShooterEnemyBurstTest, ShotsComeAfterTheWindupAtTheShotInterval )
     const Duration  shotInterval = Duration::fromMilliseconds( 120 );
     constexpr int32 kShotCount   = 5;
     const auto      countDue     = [&]( float32 elapsedSeconds )
-    { return ShooterEnemyComponent::countBurstShotsDue( GameSeconds{ elapsedSeconds }, windup, shotInterval, kShotCount ); };
+    { return ShooterEnemyComponentTestAccess::countBurstShotsDue( GameSeconds{ elapsedSeconds }, windup, shotInterval, kShotCount ); };
 
     SW_EXPECT_EQUAL( 0, countDue( 0.0f ) );
     SW_EXPECT_EQUAL( 0, countDue( 0.69f ) );
@@ -51,8 +61,8 @@ SW_TEST_CASE( ShooterEnemyBurstTest, ShotsComeAfterTheWindupAtTheShotInterval )
     SW_EXPECT_EQUAL( kShotCount, countDue( 1.19f ) );
     SW_EXPECT_EQUAL( kShotCount, countDue( 10.0f ) );
     // 발 수가 0 이하이거나 간격이 0 이면: 쏠 것이 없거나, 예고 뒤 한꺼번에 나간다.
-    SW_EXPECT_EQUAL( 0, ShooterEnemyComponent::countBurstShotsDue( GameSeconds{ 5.0f }, windup, shotInterval, 0 ) );
-    SW_EXPECT_EQUAL( kShotCount, ShooterEnemyComponent::countBurstShotsDue( GameSeconds{ 0.75f }, windup, Duration::zero(), kShotCount ) );
+    SW_EXPECT_EQUAL( 0, ShooterEnemyComponentTestAccess::countBurstShotsDue( GameSeconds{ 5.0f }, windup, shotInterval, 0 ) );
+    SW_EXPECT_EQUAL( kShotCount, ShooterEnemyComponentTestAccess::countBurstShotsDue( GameSeconds{ 0.75f }, windup, Duration::zero(), kShotCount ) );
 }
 
 SW_TEST_FILE_END()

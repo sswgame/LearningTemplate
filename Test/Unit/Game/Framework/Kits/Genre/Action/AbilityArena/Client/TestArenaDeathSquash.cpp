@@ -8,6 +8,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct ArenaSquashOnDeathComponentTestAccess @brief `ArenaSquashOnDeathComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ArenaSquashOnDeathComponentTestAccess
+    {
+        static void squash( ArenaSquashOnDeathComponent& self, float32 remainRatio ) { self.squash( remainRatio ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestArenaDeathSquash )
 
 using namespace sw;
@@ -23,8 +32,8 @@ SW_TEST_CASE( ArenaDeathSquashTest, SquashShrinksFromTheSpawnScaleAndResets )
     SW_REQUIRE_TRUE( pMesh != nullptr && pSquash != nullptr );
     pMesh->setLocalScale( float3{ 2.0f, 2.0f, 2.0f } );
 
-    pSquash->squash( 0.5f );
-    pSquash->squash( 0.25f );
+    ArenaSquashOnDeathComponentTestAccess::squash( *pSquash, 0.5f );
+    ArenaSquashOnDeathComponentTestAccess::squash( *pSquash, 0.25f );
     SW_EXPECT_EQUAL( 2.0f, pMesh->getLocalScale()._x );
     SW_EXPECT_EQUAL( 0.5f, pMesh->getLocalScale()._y );
 

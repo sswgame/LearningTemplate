@@ -13,6 +13,7 @@
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
 #include "Unit/Engine/Rendering/Graphics/Shader/Compile/ScopedFakeShaderBytecode.h"
 #include "Unit/Engine/Rendering/Renderer/Frame/FrameRendererTestAccess.h"
+#include "Unit/Engine/Rendering/Renderer/Frame/Resource/FramePSOManagerTestAccess.h"
 #include "Unit/Engine/Rendering/Renderer/Pipeline/RenderPipelineTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestFrameDisplayEncode )
@@ -154,7 +155,7 @@ SW_TEST_CASE( FrameDisplayEncodeTest, ScreenOutputOfUndrawnSDRFrameHasPSOOfTheCu
 
     SW_EXPECT_FALSE( FrameRendererTestAccess::getDisplayEncode( renderer ).isActive() );
     RHIPipelineStateHandle presentPSO{ 0 };
-    SW_REQUIRE_TRUE( FrameRendererTestAccess::getPSOManager( renderer ).getCache().tryGetOutputPSO( "Present", RHIFormat::B8G8R8A8_UNORM, presentPSO ) );
+    SW_REQUIRE_TRUE( FramePSOManagerTestAccess::getCache( FrameRendererTestAccess::getPSOManager( renderer ) ).tryGetOutputPSO( "Present", RHIFormat::B8G8R8A8_UNORM, presentPSO ) );
     SW_EXPECT_TRUE( findTargetFormat( device, presentPSO ) == RHIFormat::B8G8R8A8_UNORM );
 }
 

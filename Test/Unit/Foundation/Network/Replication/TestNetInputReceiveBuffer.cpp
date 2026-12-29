@@ -3,6 +3,16 @@
 #include "Foundation/Network/Replication/NetInputReceiveBuffer.h"
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct NetInputReceiveBufferTestAccess @brief `NetInputReceiveBuffer` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct NetInputReceiveBufferTestAccess
+    {
+        static uint32               getWindowEnd( const NetInputReceiveBuffer& self ) { return self._windowEnd; }
+        static const NetInputEntry* find( const NetInputReceiveBuffer& self, uint32 tick ) { return self.find( tick ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestNetInputReceiveBuffer )
 
 // 비신뢰 입력 묶음 — 확인 기반 보내는 창(확인된 다음 틱부터 · 틱이 건너뛰거나 줄 때), 받는 버퍼(창 · 빈틈없이 받은 다음 틱 · 가장 새 틱을 따르는 창), 고정 길이.
@@ -48,10 +58,10 @@ SW_TEST_CASE( NetInputWindowTest, SendWindowStartsAfterTheAcknowledgedTick )
     NetInputReceiveBuffer buffer;
     buffer.initialize( 64, NetInputReceiveBufferTestInternal::kBlobFormat, NetInputWindowMode::Manual );
     NetInputReceiveBufferTestInternal::deliver( window, buffer );
-    SW_EXPECT_NULL( buffer.find( 5 ) ); // 확인된 것은 다시 싣지 않는다
+    SW_EXPECT_NULL( NetInputReceiveBufferTestAccess::find( buffer, 5 ) ); // 확인된 것은 다시 싣지 않는다
     for ( uint32 tick = 6; tick < 10; ++tick )
     {
-        const NetInputEntry* pEntry = buffer.find( tick );
+        const NetInputEntry* pEntry = NetInputReceiveBufferTestAccess::find( buffer, tick );
         SW_REQUIRE_NOT_NULL( pEntry );
         SW_EXPECT_EQUAL( static_cast<uint8>( tick ), pEntry->_bytes[0] );
     }
@@ -115,7 +125,7 @@ SW_TEST_CASE( NetInputWindowTest, BurstLossLongerThanRecentRedundancyLeavesNoGap
     SW_EXPECT_EQUAL( 100u, buffer.getFirstMissingTick() );
     for ( uint32 tick = 36; tick < 100; ++tick ) // 고리(64)에 남은 것
     {
-        const NetInputEntry* pEntry = buffer.find( tick );
+        const NetInputEntry* pEntry = NetInputReceiveBufferTestAccess::find( buffer, tick );
         SW_REQUIRE_NOT_NULL( pEntry );
         SW_EXPECT_EQUAL( static_cast<uint8>( tick ), pEntry->_bytes[0] );
     }
@@ -130,7 +140,7 @@ SW_TEST_CASE( NetInputWindowTest, ReceiveWindowRejectsTicksOutsideIt )
     NetInputReceiveBuffer buffer;
     buffer.initialize( 16, NetInputReceiveBufferTestInternal::kButtonFormat, NetInputWindowMode::Manual );
     buffer.setWindow( 10, 1000 );
-    SW_EXPECT_EQUAL( 26u, buffer.getWindowEnd() );
+    SW_EXPECT_EQUAL( 26u, NetInputReceiveBufferTestAccess::getWindowEnd( buffer ) );
     SW_EXPECT_EQUAL( 10u, buffer.getFirstMissingTick() );
     const uint8 value = 1;
     SW_EXPECT_FALSE( buffer.store( 9, &value, 1 ) );

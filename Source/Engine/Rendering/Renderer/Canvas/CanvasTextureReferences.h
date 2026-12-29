@@ -44,12 +44,6 @@ namespace sw
         CanvasTextureReferences();
         ~CanvasTextureReferences();
 
-        /**
-         * @brief 위젯이 준 대상 크기(float 픽셀)를 텍스처 크기로 바꿉니다. 둘 다 1 ~ `constant::texture::kMaxDimension2D` 일 때만 true 이고, 소수는 버립니다.
-         * @details 음수 · NaN · 큰 float 를 정수로 바로 바꾸면 미정의 동작이고, 0 크기 대상은 캐시가 말없이 버린다.
-         */
-        [[nodiscard]] static bool toTargetExtent( float32 width, float32 height, uint32& outWidth, uint32& outHeight );
-
         CanvasTextureReferences( const CanvasTextureReferences& )            = delete;
         CanvasTextureReferences& operator=( const CanvasTextureReferences& ) = delete;
 
@@ -68,6 +62,15 @@ namespace sw
         bool isPathTexturePending( const hashed_string& path ) const { return _pathTextures.isPending( path ); }
         /** @brief 빌린 이미지와 대상을 캐시에 돌려줍니다(다음 `prepareTargets` · `requestPathTextures` 가 다시 빌립니다). */
         void release();
+
+    private:
+        friend struct CanvasTextureReferencesTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
+         * @brief 위젯이 준 대상 크기(float 픽셀)를 텍스처 크기로 바꿉니다. 둘 다 1 ~ `constant::texture::kMaxDimension2D` 일 때만 true 이고, 소수는 버립니다.
+         * @details 음수 · NaN · 큰 float 를 정수로 바로 바꾸면 미정의 동작이고, 0 크기 대상은 캐시가 말없이 버린다.
+         */
+        [[nodiscard]] static bool toTargetExtent( float32 width, float32 height, uint32& outWidth, uint32& outHeight );
 
     private:
         PathTextureSet                _pathTextures; ///< 경로 이미지(HUD 아이콘, 조준선) — 놓지 않고 `release` 까지 쥔다

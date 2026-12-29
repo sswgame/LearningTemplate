@@ -53,9 +53,9 @@ namespace sw
         /** @brief 포커스를 잃었거나 입력기가 닫혔습니다. 조합 중이었으면 조합(빈 글)을 내고 비운다(확정하지 않는다. 데스크톱 입력기의 취소와 같다). */
         void cancelComposition( vector<AndroidTextAction>& outListAction );
 
-        const string& getComposingText() const { return _composingText; }
-
     private:
+        friend struct AndroidInputConnectionStateTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         string _composingText;
     };
 } // namespace sw

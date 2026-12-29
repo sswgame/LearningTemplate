@@ -2,10 +2,10 @@
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchValue.h"
 
+#include "Engine/Gameplay/Sequencer/SequencePlayerComponent.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
-#include "Engine/Gameplay/Sequencer/SequencePlayerComponent.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetSequence/Editor/SequenceNetSimulationGame.h"
 #include "Game/Framework/Kits/Feature/Network/NetSequence/SequenceNetSessionComponent.h"
@@ -15,6 +15,8 @@
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/Message/NetMessageWriter.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Dev/Game/Base/Network/NetSimulationHarnessTestAccess.h"
+#include "Unit/Dev/Game/Base/Network/NetSimulationLinkConditionsTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestSequenceNetSimulation )
@@ -56,7 +58,7 @@ namespace
         static bool isEveryLoopbackClientConnected( const NetSimulationHarness& harness, void* pContext )
         {
             (void)pContext;
-            return harness.isEveryClientConnected();
+            return NetSimulationHarnessTestAccess::isEveryClientConnected( harness );
         }
 
         static bool isPlaying( NetSimulationWorld& world, const utf8* pDirector )
@@ -68,7 +70,7 @@ namespace
         static bool matchesPlaying( const NetSimulationHarness& harness, void* pContext )
         {
             const PlayingQuery& query  = *static_cast<const PlayingQuery*>( pContext );
-            NetSimulationWorld*        pWorld = harness.findClient( query._worldIndex );
+            NetSimulationWorld* pWorld = NetSimulationHarnessTestAccess::findClient( harness, query._worldIndex );
             return pWorld != nullptr && pWorld->isConnected() && isPlaying( *pWorld, query._pDirector ) == ( query._bPlaying == SW_TRUE );
         }
 
@@ -76,7 +78,7 @@ namespace
         static bool isServerIdle( const NetSimulationHarness& harness, void* pContext )
         {
             (void)harness;
-            const SequenceNetSessionComponent* pServerNet = SequenceNetSimulationGame::findNetSession( static_cast<NetSimulationHarness*>( pContext )->getServer() );
+            const SequenceNetSessionComponent* pServerNet = SequenceNetSimulationGame::findNetSession( NetSimulationHarnessTestAccess::getServer( *static_cast<NetSimulationHarness*>( pContext ) ) );
             return pServerNet != nullptr && getActivePlayCount( pServerNet->getServer() ) == 0;
         }
 
@@ -84,7 +86,7 @@ namespace
         static bool hasMeasuredRtt( const NetSimulationHarness& harness, void* pContext )
         {
             const RttQuery&    query  = *static_cast<const RttQuery*>( pContext );
-            NetSimulationWorld*       pWorld = harness.findClient( query._worldIndex );
+            NetSimulationWorld* pWorld = NetSimulationHarnessTestAccess::findClient( harness, query._worldIndex );
             NetConnectionStats stats;
             if ( pWorld == nullptr )
                 return false;
@@ -96,7 +98,7 @@ namespace
         static float64 readServerValue( NetSimulationHarness& harness, string_view key )
         {
             AutomationWatchValue  value{};
-            const INetSimulationSession* pSession   = harness.getServer().getSession();
+            const INetSimulationSession* pSession   = NetSimulationHarnessTestAccess::getServer( harness ).getSession();
             const bool            bValueRead = pSession != nullptr && pSession->readValue( key, value );
             if ( bValueRead == false || value._bText )
                 return -1.0;
@@ -121,14 +123,14 @@ namespace
             SW_EXPECT_TRUE( firstClient.has_value() && secondClient.has_value() );
             _firstClient  = firstClient.value_or( 0 );
             _secondClient = secondClient.value_or( 0 );
-            SW_EXPECT_TRUE( _harness.stepUntil( &SequenceNetSimulationTestUtil::isEveryLoopbackClientConnected, nullptr, kConnectTickLimit ).has_value() );
+            SW_EXPECT_TRUE( NetSimulationHarnessTestAccess::stepUntil( _harness, &SequenceNetSimulationTestUtil::isEveryLoopbackClientConnected, nullptr, kConnectTickLimit ).has_value() );
             _harness.stepTicks( 10 );
         }
 
         [[nodiscard]] bool waitPlaying( int32 worldIndex, const utf8* pDirector, bool bPlaying, uint32 maxTicks )
         {
             PlayingQuery query{ worldIndex, pDirector, static_cast<uint8>( bPlaying ? SW_TRUE : SW_FALSE ) };
-            return _harness.stepUntil( &SequenceNetSimulationTestUtil::matchesPlaying, &query, maxTicks ).has_value();
+            return NetSimulationHarnessTestAccess::stepUntil( _harness, &SequenceNetSimulationTestUtil::matchesPlaying, &query, maxTicks ).has_value();
         }
     };
 } // namespace
@@ -138,13 +140,13 @@ SW_TEST_CASE( SequenceNetSimulationTest, EveryonePlaysForAllAndLateJoinFollowsTh
 {
     SequenceHarnessFixture fixture;
     NetSimulationHarness&         harness = fixture._harness;
-    SW_REQUIRE_TRUE( SequenceNetSimulationGame::activateTrigger( harness.getServer(), SequenceNetSimulationGame::kEveryoneTrigger, 1 ) );
+    SW_REQUIRE_TRUE( SequenceNetSimulationGame::activateTrigger( NetSimulationHarnessTestAccess::getServer( harness ), SequenceNetSimulationGame::kEveryoneTrigger, 1 ) );
     SW_EXPECT_TRUE( fixture.waitPlaying( fixture._firstClient, SequenceNetSimulationGame::kEveryoneDirector, true, 60 ) );
     SW_EXPECT_TRUE( fixture.waitPlaying( fixture._secondClient, SequenceNetSimulationGame::kEveryoneDirector, true, 60 ) );
     SW_EXPECT_EQUAL( 1.0, SequenceNetSimulationTestUtil::readServerValue( harness, "EveryoneSeen" ) ); // 진행은 서버의 판 상태에
 
     // 클라이언트 월드의 진입은 판정하지 않는다(서버 권한) — 그 클라이언트에서도 틀지 않는다.
-    NetSimulationWorld* pFirst = harness.findClient( fixture._firstClient );
+    NetSimulationWorld* pFirst = NetSimulationHarnessTestAccess::findClient( harness, fixture._firstClient );
     SW_REQUIRE_NOT_NULL( pFirst );
     SW_EXPECT_FALSE( SequenceNetSimulationGame::activateTrigger( *pFirst, SequenceNetSimulationGame::kPlayerTrigger, fixture._firstClient ) );
     SW_EXPECT_FALSE( SequenceNetSimulationTestUtil::isPlaying( *pFirst, SequenceNetSimulationGame::kPlayerDirector ) );
@@ -154,7 +156,7 @@ SW_TEST_CASE( SequenceNetSimulationTest, EveryonePlaysForAllAndLateJoinFollowsTh
     const expected<int32> lateClient = harness.addClient( NetSimulationLinkConditions{} );
     SW_REQUIRE_TRUE( lateClient.has_value() );
     SW_EXPECT_TRUE( fixture.waitPlaying( lateClient.value_or( 0 ), SequenceNetSimulationGame::kEveryoneDirector, true, kConnectTickLimit ) );
-    NetSimulationWorld* pLate = harness.findClient( lateClient.value_or( 0 ) );
+    NetSimulationWorld* pLate = NetSimulationHarnessTestAccess::findClient( harness, lateClient.value_or( 0 ) );
     SW_REQUIRE_NOT_NULL( pLate );
     const SequencePlayerComponent* pLatePlayer = SequenceNetSimulationGame::findDirector( *pLate, SequenceNetSimulationGame::kEveryoneDirector );
     SW_REQUIRE_NOT_NULL( pLatePlayer );
@@ -165,7 +167,7 @@ SW_TEST_CASE( SequenceNetSimulationTest, EveryonePlaysForAllAndLateJoinFollowsTh
     SW_EXPECT_TRUE( fixture.waitPlaying( fixture._firstClient, SequenceNetSimulationGame::kEveryoneDirector, false, 700 ) );
     SW_EXPECT_TRUE( fixture.waitPlaying( lateClient.value_or( 0 ), SequenceNetSimulationGame::kEveryoneDirector, false, 30 ) );
     // 클라이언트는 흐른 만큼 따라잡아 서버와 같은 때 끝난다 — 누가 한 틱 먼저 끝나는지는 정하지 않는다.
-    SW_EXPECT_TRUE( harness.stepUntil( &SequenceNetSimulationTestUtil::isServerIdle, &harness, 30 ).has_value() );
+    SW_EXPECT_TRUE( NetSimulationHarnessTestAccess::stepUntil( harness, &SequenceNetSimulationTestUtil::isServerIdle, &harness, 30 ).has_value() );
 }
 
 /** @brief [SequenceNetSimulationTest] 지연이 다른 두 클라이언트도 서버와 같은 프레임을 본다 — 시작이 오는 동안 흐른 만큼 따라잡는다(받은 때부터 틀면 지연만큼 늦다) */
@@ -175,18 +177,18 @@ SW_TEST_CASE( SequenceNetSimulationTest, StartsCatchUpWithTheServerClock, ._time
     NetSimulationHarness&         harness = fixture._harness;
     NetEmulationConditions slow;
     slow._latency = Duration::fromSeconds( 0.2 ); // 30 fps 로 여섯 프레임
-    harness.setLinkConditions( fixture._firstClient, NetSimulationLinkConditions::makeSymmetric( slow ) );
+    NetSimulationHarnessTestAccess::setLinkConditions( harness, fixture._firstClient, NetSimulationLinkConditionsTestAccess::makeSymmetric( slow ) );
     RttQuery rttQuery{ fixture._firstClient, 0.39f }; // 왕복 시간의 평활값이 새 지연(한쪽 0.2 초)에 자리를 잡는다
-    SW_REQUIRE_TRUE( harness.stepUntil( &SequenceNetSimulationTestUtil::hasMeasuredRtt, &rttQuery, 3600 ).has_value() );
-    SW_REQUIRE_TRUE( SequenceNetSimulationGame::activateTrigger( harness.getServer(), SequenceNetSimulationGame::kEveryoneTrigger, 1 ) );
+    SW_REQUIRE_TRUE( NetSimulationHarnessTestAccess::stepUntil( harness, &SequenceNetSimulationTestUtil::hasMeasuredRtt, &rttQuery, 3600 ).has_value() );
+    SW_REQUIRE_TRUE( SequenceNetSimulationGame::activateTrigger( NetSimulationHarnessTestAccess::getServer( harness ), SequenceNetSimulationGame::kEveryoneTrigger, 1 ) );
     SW_EXPECT_TRUE( fixture.waitPlaying( fixture._firstClient, SequenceNetSimulationGame::kEveryoneDirector, true, 60 ) );
     SW_EXPECT_TRUE( fixture.waitPlaying( fixture._secondClient, SequenceNetSimulationGame::kEveryoneDirector, true, 60 ) );
     harness.stepTicks( 30 );
-    const SequencePlayerComponent* pServerPlayer = SequenceNetSimulationGame::findDirector( harness.getServer(), SequenceNetSimulationGame::kEveryoneDirector );
+    const SequencePlayerComponent* pServerPlayer = SequenceNetSimulationGame::findDirector( NetSimulationHarnessTestAccess::getServer( harness ), SequenceNetSimulationGame::kEveryoneDirector );
     SW_REQUIRE_NOT_NULL( pServerPlayer );
     for ( const int32 worldIndex : { fixture._firstClient, fixture._secondClient } )
     {
-        NetSimulationWorld* pWorld = harness.findClient( worldIndex );
+        NetSimulationWorld* pWorld = NetSimulationHarnessTestAccess::findClient( harness, worldIndex );
         SW_REQUIRE_NOT_NULL( pWorld );
         const SequencePlayerComponent* pPlayer = SequenceNetSimulationGame::findDirector( *pWorld, SequenceNetSimulationGame::kEveryoneDirector );
         SW_REQUIRE_NOT_NULL( pPlayer );
@@ -199,10 +201,10 @@ SW_TEST_CASE( SequenceNetSimulationTest, ActivatorPlaysOnlyForThatPlayerAndRecor
 {
     SequenceHarnessFixture fixture;
     NetSimulationHarness&         harness = fixture._harness;
-    SW_REQUIRE_TRUE( SequenceNetSimulationGame::activateTrigger( harness.getServer(), SequenceNetSimulationGame::kPlayerTrigger, 2 ) );
+    SW_REQUIRE_TRUE( SequenceNetSimulationGame::activateTrigger( NetSimulationHarnessTestAccess::getServer( harness ), SequenceNetSimulationGame::kPlayerTrigger, 2 ) );
     SW_EXPECT_TRUE( fixture.waitPlaying( fixture._secondClient, SequenceNetSimulationGame::kPlayerDirector, true, 60 ) );
     harness.stepTicks( 10 ); // 첫 클라이언트에는 오지 않는다(일어나지 않음 — 시간이 내용)
-    NetSimulationWorld* pFirst = harness.findClient( fixture._firstClient );
+    NetSimulationWorld* pFirst = NetSimulationHarnessTestAccess::findClient( harness, fixture._firstClient );
     SW_REQUIRE_NOT_NULL( pFirst );
     const SequencePlayerComponent* pFirstPlayer = SequenceNetSimulationGame::findDirector( *pFirst, SequenceNetSimulationGame::kPlayerDirector );
     SW_REQUIRE_NOT_NULL( pFirstPlayer );
@@ -214,8 +216,8 @@ SW_TEST_CASE( SequenceNetSimulationTest, ActivatorPlaysOnlyForThatPlayerAndRecor
 
     // 끝난 뒤 — 같은 플레이어는 다시 틀지 않고(플레이어별 한 번), 다른 플레이어는 자기 몫으로 한 번 튼다.
     SW_EXPECT_TRUE( fixture.waitPlaying( fixture._secondClient, SequenceNetSimulationGame::kPlayerDirector, false, 200 ) );
-    SW_EXPECT_FALSE( SequenceNetSimulationGame::activateTrigger( harness.getServer(), SequenceNetSimulationGame::kPlayerTrigger, 2 ) );
-    SW_EXPECT_TRUE( SequenceNetSimulationGame::activateTrigger( harness.getServer(), SequenceNetSimulationGame::kPlayerTrigger, 1 ) );
+    SW_EXPECT_FALSE( SequenceNetSimulationGame::activateTrigger( NetSimulationHarnessTestAccess::getServer( harness ), SequenceNetSimulationGame::kPlayerTrigger, 2 ) );
+    SW_EXPECT_TRUE( SequenceNetSimulationGame::activateTrigger( NetSimulationHarnessTestAccess::getServer( harness ), SequenceNetSimulationGame::kPlayerTrigger, 1 ) );
     SW_EXPECT_TRUE( fixture.waitPlaying( fixture._firstClient, SequenceNetSimulationGame::kPlayerDirector, true, 60 ) );
     SW_EXPECT_EQUAL( 1.0, SequenceNetSimulationTestUtil::readServerValue( harness, "PlayerSeen1" ) );
 }
@@ -225,16 +227,16 @@ SW_TEST_CASE( SequenceNetSimulationTest, ActivatorPlaysRunSideBySide, ._timeout 
 {
     SequenceHarnessFixture fixture;
     NetSimulationHarness&         harness = fixture._harness;
-    SW_REQUIRE_TRUE( SequenceNetSimulationGame::activateTrigger( harness.getServer(), SequenceNetSimulationGame::kPlayerTrigger, 1 ) );
-    SW_REQUIRE_TRUE( SequenceNetSimulationGame::activateTrigger( harness.getServer(), SequenceNetSimulationGame::kPlayerTrigger, 2 ) ); // 같은 갱신 — 둘 다 보낸다
-    SW_EXPECT_FALSE( SequenceNetSimulationGame::activateTrigger( harness.getServer(), SequenceNetSimulationGame::kPlayerTrigger, 1 ) ); // 자기 재생 중 재진입
+    SW_REQUIRE_TRUE( SequenceNetSimulationGame::activateTrigger( NetSimulationHarnessTestAccess::getServer( harness ), SequenceNetSimulationGame::kPlayerTrigger, 1 ) );
+    SW_REQUIRE_TRUE( SequenceNetSimulationGame::activateTrigger( NetSimulationHarnessTestAccess::getServer( harness ), SequenceNetSimulationGame::kPlayerTrigger, 2 ) ); // 같은 갱신 — 둘 다 보낸다
+    SW_EXPECT_FALSE( SequenceNetSimulationGame::activateTrigger( NetSimulationHarnessTestAccess::getServer( harness ), SequenceNetSimulationGame::kPlayerTrigger, 1 ) ); // 자기 재생 중 재진입
     SW_EXPECT_TRUE( fixture.waitPlaying( fixture._firstClient, SequenceNetSimulationGame::kPlayerDirector, true, 60 ) );
     SW_EXPECT_TRUE( fixture.waitPlaying( fixture._secondClient, SequenceNetSimulationGame::kPlayerDirector, true, 60 ) );
-    const SequenceNetSessionComponent* pServerNet = SequenceNetSimulationGame::findNetSession( harness.getServer() );
+    const SequenceNetSessionComponent* pServerNet = SequenceNetSimulationGame::findNetSession( NetSimulationHarnessTestAccess::getServer( harness ) );
     SW_REQUIRE_NOT_NULL( pServerNet );
     SW_EXPECT_EQUAL( 2u, SequenceNetSimulationTestUtil::getActivePlayCount( pServerNet->getServer() ) );
 
-    NetSimulationWorld* pSecond = harness.findClient( fixture._secondClient );
+    NetSimulationWorld* pSecond = NetSimulationHarnessTestAccess::findClient( harness, fixture._secondClient );
     SW_REQUIRE_NOT_NULL( pSecond );
     SequencePlayerComponent* pSecondPlayer = SequenceNetSimulationGame::findDirector( *pSecond, SequenceNetSimulationGame::kPlayerDirector );
     SW_REQUIRE_NOT_NULL( pSecondPlayer );
@@ -242,10 +244,10 @@ SW_TEST_CASE( SequenceNetSimulationTest, ActivatorPlaysRunSideBySide, ._timeout 
     SW_EXPECT_TRUE( pSecondPlayer->isPlaying() );
     for ( uint32 tick = 0; tick < 30 && SequenceNetSimulationTestUtil::getActivePlayCount( pServerNet->getServer() ) > 1u; ++tick )
     {
-        harness.step();
+        NetSimulationHarnessTestAccess::step( harness );
     }
     SW_EXPECT_EQUAL( 1u, SequenceNetSimulationTestUtil::getActivePlayCount( pServerNet->getServer() ) ); // 둘째의 재생만 끝났다
-    NetSimulationWorld* pFirst = harness.findClient( fixture._firstClient );
+    NetSimulationWorld* pFirst = NetSimulationHarnessTestAccess::findClient( harness, fixture._firstClient );
     SW_REQUIRE_NOT_NULL( pFirst );
     SW_EXPECT_TRUE( SequenceNetSimulationTestUtil::isPlaying( *pFirst, SequenceNetSimulationGame::kPlayerDirector ) );
 }
@@ -255,11 +257,11 @@ SW_TEST_CASE( SequenceNetSimulationTest, SkipRequestIsCheckedAgainstTheOwningCon
 {
     SequenceHarnessFixture fixture;
     NetSimulationHarness&         harness = fixture._harness;
-    SW_REQUIRE_TRUE( SequenceNetSimulationGame::activateTrigger( harness.getServer(), SequenceNetSimulationGame::kPlayerTrigger, 1 ) );
+    SW_REQUIRE_TRUE( SequenceNetSimulationGame::activateTrigger( NetSimulationHarnessTestAccess::getServer( harness ), SequenceNetSimulationGame::kPlayerTrigger, 1 ) );
     SW_EXPECT_TRUE( fixture.waitPlaying( fixture._firstClient, SequenceNetSimulationGame::kPlayerDirector, true, 60 ) );
 
     // 둘째 클라이언트가 첫 재생의 건너뛰기를 위조한다 — 서버는 버리고 재생을 잇는다.
-    NetSimulationWorld* pSecond = harness.findClient( fixture._secondClient );
+    NetSimulationWorld* pSecond = NetSimulationHarnessTestAccess::findClient( harness, fixture._secondClient );
     SW_REQUIRE_NOT_NULL( pSecond );
     NetMessageWriter           writer;
     SequenceNetSkipRequestBody request;
@@ -267,7 +269,7 @@ SW_TEST_CASE( SequenceNetSimulationTest, SkipRequestIsCheckedAgainstTheOwningCon
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetSequenceMessage::Table, NetSequenceSkipRequestMessage>( request ) ) );
     SW_REQUIRE_TRUE( writer.send( pSecond->getPeers(), NetSendTarget::connection( 0 ) ) );
     // 소유 연결이라도 앞 씬에서 보낸 늦은 요청은 라우터가 거른다 — 번호가 같은 이 씬의 재생에 닿지 않는다.
-    NetSimulationWorld* pFirst = harness.findClient( fixture._firstClient );
+    NetSimulationWorld* pFirst = NetSimulationHarnessTestAccess::findClient( harness, fixture._firstClient );
     SW_REQUIRE_NOT_NULL( pFirst );
     INetPeers&  firstPeers      = pFirst->getPeers();
     const uint8 worldGeneration = firstPeers.getWorldGeneration();
@@ -278,18 +280,18 @@ SW_TEST_CASE( SequenceNetSimulationTest, SkipRequestIsCheckedAgainstTheOwningCon
     firstPeers.setWorldGeneration( worldGeneration );
     harness.stepTicks( 5 );
     SW_EXPECT_EQUAL( 1.0, SequenceNetSimulationTestUtil::readServerValue( harness, "SkipRejected" ) );
-    SW_EXPECT_TRUE( SequenceNetSimulationGame::isTriggerPlaying( harness.getServer(), SequenceNetSimulationGame::kPlayerTrigger ) );
-    SW_EXPECT_FALSE( SequenceNetSimulationTestUtil::isPlaying( harness.getServer(), SequenceNetSimulationGame::kPlayerDirector ) ); // 원격 플레이어만의 재생은 서버의 씬 디렉터를 쓰지 않는다
+    SW_EXPECT_TRUE( SequenceNetSimulationGame::isTriggerPlaying( NetSimulationHarnessTestAccess::getServer( harness ), SequenceNetSimulationGame::kPlayerTrigger ) );
+    SW_EXPECT_FALSE( SequenceNetSimulationTestUtil::isPlaying( NetSimulationHarnessTestAccess::getServer( harness ), SequenceNetSimulationGame::kPlayerDirector ) ); // 원격 플레이어만의 재생은 서버의 씬 디렉터를 쓰지 않는다
 
     // 그 플레이어의 로컬 건너뛰기 — 클라이언트가 요청하고 서버가 소유 연결을 확인해 끝낸다.
     SequencePlayerComponent* pFirstPlayer = SequenceNetSimulationGame::findDirector( *pFirst, SequenceNetSimulationGame::kPlayerDirector );
     SW_REQUIRE_NOT_NULL( pFirstPlayer );
     SW_EXPECT_TRUE( pFirstPlayer->requestSkip() );
-    for ( uint32 tick = 0; tick < 30 && SequenceNetSimulationGame::isTriggerPlaying( harness.getServer(), SequenceNetSimulationGame::kPlayerTrigger ); ++tick )
+    for ( uint32 tick = 0; tick < 30 && SequenceNetSimulationGame::isTriggerPlaying( NetSimulationHarnessTestAccess::getServer( harness ), SequenceNetSimulationGame::kPlayerTrigger ); ++tick )
     {
-        harness.step();
+        NetSimulationHarnessTestAccess::step( harness );
     }
-    SW_EXPECT_FALSE( SequenceNetSimulationGame::isTriggerPlaying( harness.getServer(), SequenceNetSimulationGame::kPlayerTrigger ) );
+    SW_EXPECT_FALSE( SequenceNetSimulationGame::isTriggerPlaying( NetSimulationHarnessTestAccess::getServer( harness ), SequenceNetSimulationGame::kPlayerTrigger ) );
     SW_EXPECT_EQUAL( 1.0, SequenceNetSimulationTestUtil::readServerValue( harness, "SkipAccepted" ) );
     SW_EXPECT_EQUAL( 1.0, SequenceNetSimulationTestUtil::readServerValue( harness, "SkipRejected" ) );
 }

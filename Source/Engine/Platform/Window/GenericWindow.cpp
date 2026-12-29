@@ -20,6 +20,16 @@
 
 namespace sw
 {
+    namespace
+    {
+        /** @brief 현재 플랫폼에 맞는 GenericWindow 인스턴스를 만들어 반환합니다. */
+        unique_ptr<GenericWindow> createPlatformWindow()
+        {
+            const WindowPlatformFactory* const pFactory = WindowPlatform::find();
+            return pFactory != nullptr ? pFactory->_pfnCreateWindow() : nullptr;
+        }
+    } // namespace
+
     GenericWindow::GenericWindow()
         : _arrTitle{}
         , _customHandler{}
@@ -418,11 +428,5 @@ namespace sw
         _bRecreating     = SW_FALSE;
         _restorePosition = nullopt;
         return bOk;
-    }
-
-    unique_ptr<GenericWindow> GenericWindow::createPlatformWindow()
-    {
-        const WindowPlatformFactory* const pFactory = WindowPlatform::find();
-        return pFactory != nullptr ? pFactory->_pfnCreateWindow() : nullptr;
     }
 } // namespace sw

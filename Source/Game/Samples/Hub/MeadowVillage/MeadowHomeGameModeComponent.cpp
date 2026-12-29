@@ -59,8 +59,6 @@ namespace sw
         explicit MeadowHomeGameModeComponent( GameObject& owner );
         ~MeadowHomeGameModeComponent() override;
 
-        int32 getNextStep() const { return _nextStep; }
-
     protected:
         [[nodiscard]] bool startGame() override;
         void               updateGame( GameSeconds frameTime ) override;

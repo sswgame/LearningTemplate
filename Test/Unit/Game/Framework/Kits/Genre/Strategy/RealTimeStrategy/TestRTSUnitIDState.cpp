@@ -17,6 +17,7 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSUnitIDTestAccess.h"
 
 namespace sw
 {
@@ -61,7 +62,7 @@ SW_TEST_CASE( RTSUnitIDStateTest, GeneratedCodeBindsAndRoundTripsTheIDCodec )
 
     // 머리 뒤 본문은 손 본문(`RTSSimulation` 의 유닛 칸)이 쓰던 바이트와 같다
     sw::Archive expected;
-    expected << state._unit.getPacked() << uint32{ 2 } << state._listUnit[0].getPacked() << state._listUnit[1].getPacked();
+    expected << sw::RTSUnitIDTestAccess::getPacked( state._unit ) << uint32{ 2 } << sw::RTSUnitIDTestAccess::getPacked( state._listUnit[0] ) << sw::RTSUnitIDTestAccess::getPacked( state._listUnit[1] );
     SW_REQUIRE_EQUAL( size_t{ sw::StateIO::kReflectedHeaderBytes + expected.getSize() }, size_t{ written.getSize() } );
     const uint8* pBody = static_cast<const uint8*>( written.getData() ) + sw::StateIO::kReflectedHeaderBytes;
     SW_EXPECT_TRUE( sw::Memory::compare( expected.getData(), pBody, expected.getSize() ) == 0 );

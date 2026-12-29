@@ -52,8 +52,6 @@ namespace sw::editor
         static vector<hashed_string> parseNames( string_view text );
         /** @brief 이름 목록을 "a, b" 로 잇습니다. */
         static string joinNames( const vector<hashed_string>& listName );
-        /** @brief 새 사슬 이름으로 쓸 수 있으면 true 입니다. 비었거나 겹친 이름은 다시 읽을 때 오류입니다. */
-        static bool canAddChain( const vector<RetargetChain>& listChain, const hashed_string& name );
         /** @brief 이름과 두 본 목록 글로 새 사슬을 만듭니다. 이름을 쓸 수 없거나 한쪽 본 목록이 비면 비어 있습니다(빈 본 목록은 다시 읽을 때 오류입니다). */
         static optional<RetargetChain> makeChain( const vector<RetargetChain>& listChain, string_view name, string_view sourceText, string_view targetText );
         /** @brief 사슬 이름을 바꿉니다. 범위 밖이거나 쓸 수 없는 이름이면 false 이고 그대로입니다. */
@@ -64,12 +62,16 @@ namespace sw::editor
         static bool canAddBonePair( const vector<RetargetBonePair>& listPair, const hashed_string& source, const hashed_string& target );
 
     private:
+        friend struct RetargetProfileEditModelTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief @p path 의 프로필을 새 값에 읽습니다. 없는 에셋은 새 프로필(`Missing`)이고, 읽지 못하면 `Invalid` 입니다.
          * @details 파일은 런타임과 같은 공유 캐시의 한 벌로 읽고 창은 그 사본을 고친다(저장하면 핫 리로드가 한 벌을 제자리에서 다시 읽는다).
          */
         expected<ReadResult, string> readDocument( string_view path, RetargetProfile& outStaged, string& outStatus ) const override;
         void                         applyDocument( string_view /*path*/, RetargetProfile&& staged, ReadResult /*result*/ ) noexcept override { _profile = std::move( staged ); }
+        /** @brief 새 사슬 이름으로 쓸 수 있으면 true 입니다. 비었거나 겹친 이름은 다시 읽을 때 오류입니다. */
+        static bool canAddChain( const vector<RetargetChain>& listChain, const hashed_string& name );
 
     private:
         RetargetProfile _profile{};

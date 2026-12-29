@@ -48,8 +48,6 @@ namespace sw
     class SW_API SocketTypeTable
     {
     public:
-        /** @brief XML 텍스트에서 읽어 현재 테이블에 추가합니다. 모르는 속성이나 원소, 겹친 이름은 오류이며 false 를 반환합니다. */
-        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName );
         /** @brief 에셋 파일에서 읽습니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /**
@@ -228,8 +226,6 @@ namespace sw
          *          부모는 @p types 로 읽습니다. 언리얼 데이터 에셋 상속 · 유니티 프리팹 변형이 덮어쓴 값만 저장하는 것과 같은 자리다.
          */
         [[nodiscard]] bool saveToFile( const AbsolutePath& absPath, const SocketTypeTable& types ) const;
-        /** @brief 읽은 파일이 가리킨 부모의 에셋 id 입니다. 부모 없이 읽었으면 비어 있습니다. */
-        const string& getBaseID() const { return _baseID; }
 
         /** @brief 항목을 더합니다. 같은 이름이 있으면 바꿉니다. */
         void addSocket( const SocketDef& socket );
@@ -296,6 +292,8 @@ namespace sw
         }
 
     private:
+        friend struct SocketSetTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         void readRoot( const XMLNode& root, const SocketTypeTable& types, CharacterDataReader& reader );
         /** @brief 글 입구와 에셋 입구가 찾은 루트를 읽습니다. 펼치기 전 글 @p text 의 `_base` 를 들고, 뼈 검사(@p pBones 가 있으면)를 읽개에 더한다. */
         void readLoaded( const XMLNode& root, string_view text, const SocketTypeTable& types, const CharacterBoneArray* pBones, CharacterDataReader& reader );

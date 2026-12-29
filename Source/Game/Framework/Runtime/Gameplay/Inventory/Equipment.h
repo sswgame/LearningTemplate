@@ -73,8 +73,6 @@ namespace sw
          * @details 실패하면 아무것도 바뀌지 않는다.
          */
         EquipResult equip( const hashed_string& slot, const InventorySlot& item, vector<InventorySlot>& outListRemoved );
-        /** @brief 슬롯을 비웁니다. 벗은 것과 함께 벗겨진 것이 @p outListRemoved 로 나오고, 벗은 것이 먼저입니다. 실패하면 아무것도 바뀌지 않습니다. */
-        EquipResult unequip( const hashed_string& slot, vector<InventorySlot>& outListRemoved );
         /** @brief 인벤토리 슬롯의 아이템을 낍니다. 빈 장비 슬롯을 자동으로 고르려면 @p slot 을 비웁니다. 벗은 것은 인벤토리로 가며, 공간이 없으면 모두 되돌립니다. */
         EquipResult equipFromInventory( Inventory& inventory, int32 inventorySlot, const hashed_string& slot = hashed_string{} );
         /** @brief 함께 벗겨진 것까지 포함해 벗고 인벤토리에 넣습니다. 공간이 없거나 거부되면 그대로 두고 false 를 반환합니다. */
@@ -122,6 +120,8 @@ namespace sw
         void continueRevisionAfter( uint32 previous ) { _revision = _revision > previous ? _revision : previous + 1; }
 
     private:
+        friend struct EquipmentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         [[nodiscard]] optional<int32> findSlotIndex( const hashed_string& slot ) const;
         /** @brief 능력치를 주는 슬롯의 정의입니다. 비었거나 숨김이거나 모르는 아이템이면 nullptr 입니다(`computeStats` · `sumStat` 이 함께 쓴다). */
         const ItemDef* findStatDef( const EquipmentSlot& slot ) const;
@@ -137,6 +137,8 @@ namespace sw
         EquipResult makeTrialEquip( const optional<int32>& foundSlot, const InventorySlot& item, vector<EquipmentSlot>& outListSlot, vector<InventorySlot>& outListRemoved ) const;
         /** @brief 시험해 본 상태를 실제 상태로 반영하고, 실제로 바뀌었으면 버전을 올립니다. */
         void commitSlots( vector<EquipmentSlot>&& listSlot );
+        /** @brief 슬롯을 비웁니다. 벗은 것과 함께 벗겨진 것이 @p outListRemoved 로 나오고, 벗은 것이 먼저입니다. 실패하면 아무것도 바뀌지 않습니다. */
+        EquipResult unequip( const hashed_string& slot, vector<InventorySlot>& outListRemoved );
 
     private:
         vector<EquipmentSlot>            _listSlot;

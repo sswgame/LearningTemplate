@@ -38,7 +38,7 @@ namespace sw
                 medium._rayleigh            = atmosphere.computeRayleighBeta() * MathUtil::exp( -height / SkyAtmosphere::kRayleighScaleHeightKm );
                 medium._mie                 = atmosphere.computeMieBeta() * MathUtil::exp( -height / SkyAtmosphere::kMieScaleHeightKm );
                 const float32 mieExtinction = medium._mie * SkyAtmosphere::kMieExtinctionRatio;
-                medium._extinction          = medium._rayleigh + float3{ mieExtinction, mieExtinction, mieExtinction } + SkyAtmosphere::computeOzoneAbsorption() * densityOzone;
+                medium._extinction          = medium._rayleigh + float3{ mieExtinction, mieExtinction, mieExtinction } + SkyGradientInternal::computeOzoneAbsorption() * densityOzone;
                 return medium;
             }
 
@@ -130,6 +130,12 @@ namespace sw
                 return float3{ secondOrder._x / MathUtil::max( 1.0f - transfer._x, MathUtil::kLooseEpsilon ), secondOrder._y / MathUtil::max( 1.0f - transfer._y, MathUtil::kLooseEpsilon ),
                                secondOrder._z / MathUtil::max( 1.0f - transfer._z, MathUtil::kLooseEpsilon ) };
             }
+
+            /** @brief 오존 흡수 계수(1/km)입니다 — 오존은 배율이 없다(언리얼 SkyAtmosphere 의 Absorption 기본값 자리). */
+            static float3 computeOzoneAbsorption()
+            {
+                return float3{ SkyAtmosphere::kOzoneAbsorptionRedPerKm, SkyAtmosphere::kOzoneAbsorptionGreenPerKm, SkyAtmosphere::kOzoneAbsorptionBluePerKm };
+            }
         };
     } // namespace
 
@@ -141,11 +147,6 @@ namespace sw
     float32 SkyAtmosphere::computeMieBeta() const
     {
         return kMieBetaPerKm * _mieScale;
-    }
-
-    float3 SkyAtmosphere::computeOzoneAbsorption()
-    {
-        return float3{ kOzoneAbsorptionRedPerKm, kOzoneAbsorptionGreenPerKm, kOzoneAbsorptionBluePerKm };
     }
 
     float3 SkyAtmosphere::computeSunTransmittance( const float3& toSun, float32 heightAboveObserverKm ) const

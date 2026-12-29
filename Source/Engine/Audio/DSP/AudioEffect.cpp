@@ -884,9 +884,4 @@ namespace sw
         }
         return pEffect;
     }
-
-    const AudioEffectTypeInfo& AudioEffectRegistry::getType( uint32 typeIndex )
-    {
-        return AudioEffectInternal::kArrEffectType[typeIndex];
-    }
 } // namespace sw

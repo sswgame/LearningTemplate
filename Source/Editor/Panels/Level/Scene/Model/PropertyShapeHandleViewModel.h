@@ -164,31 +164,33 @@ namespace sw::editor
          */
         static void gather( PropertyShapeHandleSession& session, GameObjectHandle dragged, PropertyShapeHandleViewState& outState );
         /**
-         * @brief 컴포넌트 @p component 에 손잡이 @p handle 을 레이 @p ray 로 끈 값을 편집 요청으로 씁니다(허용 범위로 자르고 `onPropertyChanged` 로 알린다).
-         * @return 값이 바뀌었으면 true 입니다(같은 값 · 풀리지 않는 프로퍼티는 false — 쓰지 않는다).
-         */
-        static bool applyDrag( Component& component, const PropertyShapeHandle& handle, const Ray& ray, const TypeRegistry& registry );
-        /**
          * @brief 인스턴스 @p root(타입 @p type, 컴포넌트가 아닌 에셋 원소도 된다)에 손잡이 @p handle 을 레이 @p ray 로 끈 값을 편집 요청으로 씁니다.
          * @details 원소 필드 손잡이는 (시퀀스, 원소 자리, 필드) 경로로 쓴다. 알림은 부르는 쪽이 `handle.getRootProperty()` 로 한다.
          * @return 값이 바뀌었으면 true 입니다(같은 값 · 풀리지 않는 경로 · 사라진 원소는 false).
          */
         static bool applyDragTo( MutableObjectAddress root, const TypeInfo& type, const PropertyShapeHandle& handle, const Ray& ray, const TypeRegistry& registry );
-        /**
-         * @brief 끌기를 마칠 때 할 일을 고릅니다. @p bCommit 은 놓기 명령의 커밋, @p bChanged 는 잡은 뒤 값이 바뀌었는지, @p bSnapshot 은 시작 전 스냅샷이 있는지,
-         *        @p route 는 지금 씬 편집이 갈 길(`EditorPlaySessionSubsystem::routeSceneEdit`), @p bObjectAlive 는 대상이 살아 있는지다.
-         * @details 기록은 `Record` 길에서만 한다. 손잡이는 정지 상태에서만 나오므로(`gather`) 끝에서 `PlayCopy` 면 끄는 중에 플레이가 시작돼 편집 씬의 바뀐 값이 스냅샷에 들어갔다.
-         */
-        static PropertyShapeDragResult computeDragResult( bool bCommit, bool bChanged, bool bSnapshot, EditorSceneEditRoute route, bool bObjectAlive );
         /** @brief 명령들을 차례로 적용합니다. */
         void apply( const vector<PropertyShapeHandleCommand>& listCommand );
         /** @brief 끌기를 마치고 되돌리기를 남긴 횟수입니다(감시 값 `Editor.PropertyShapeCommitCount`). */
         uint32 getCommitCount() const { return _commitCount; }
 
     private:
+        friend struct PropertyShapeHandleViewModelTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         void capture( const PropertyShapeHandleCommand& command );
         void drag( const PropertyShapeHandleCommand& command );
         void end( bool bCommit );
+        /**
+         * @brief 컴포넌트 @p component 에 손잡이 @p handle 을 레이 @p ray 로 끈 값을 편집 요청으로 씁니다(허용 범위로 자르고 `onPropertyChanged` 로 알린다).
+         * @return 값이 바뀌었으면 true 입니다(같은 값 · 풀리지 않는 프로퍼티는 false — 쓰지 않는다).
+         */
+        static bool applyDrag( Component& component, const PropertyShapeHandle& handle, const Ray& ray, const TypeRegistry& registry );
+        /**
+         * @brief 끌기를 마칠 때 할 일을 고릅니다. @p bCommit 은 놓기 명령의 커밋, @p bChanged 는 잡은 뒤 값이 바뀌었는지, @p bSnapshot 은 시작 전 스냅샷이 있는지,
+         *        @p route 는 지금 씬 편집이 갈 길(`EditorPlaySessionSubsystem::routeSceneEdit`), @p bObjectAlive 는 대상이 살아 있는지다.
+         * @details 기록은 `Record` 길에서만 한다. 손잡이는 정지 상태에서만 나오므로(`gather`) 끝에서 `PlayCopy` 면 끄는 중에 플레이가 시작돼 편집 씬의 바뀐 값이 스냅샷에 들어갔다.
+         */
+        static PropertyShapeDragResult computeDragResult( bool bCommit, bool bChanged, bool bSnapshot, EditorSceneEditRoute route, bool bObjectAlive );
 
     private:
         unique_ptr<expected<ObjectSnapshot>> _pBefore;     ///< 끌기 전 스냅샷 — 형식은 .cpp 만 본다

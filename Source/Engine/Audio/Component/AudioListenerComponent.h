@@ -53,10 +53,6 @@ namespace sw
 
         /** @brief 칸 번호입니다. */
         uint32 getListenerIndex() const { return _listenerIndex; }
-        /** @brief 칸 번호를 정합니다(0..3). */
-        void setListenerIndex( uint32 listenerIndex ) { _listenerIndex = listenerIndex; }
-        /** @brief 모드와 2D 반폭을 정합니다. */
-        void setMode( AudioSpatialMode mode, float32 screenHalfWidth );
 
     protected:
         /** @brief 씬 오디오에 등록합니다. */

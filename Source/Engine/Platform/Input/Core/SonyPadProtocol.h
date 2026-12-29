@@ -84,7 +84,6 @@ namespace sw
 
         uint8  getCalibrationReportID() const;
         uint32 getCalibrationReportSize() const;
-        uint8  getInputReportID() const;
 
         /** @brief 보정 보고(@p report, 첫 바이트가 보고 ID)를 읽습니다. ID · 크기가 다르거나 범위가 0 이면 false 입니다. */
         [[nodiscard]] bool parseCalibration( span<const uint8> report );
@@ -101,15 +100,6 @@ namespace sw
 
         /** @brief `kPairingReportID` 보고에 붙은 패드의 일련번호가 있습니다(여섯 바이트 중 0 아닌 것). 빈 동글은 0 만 준다. */
         static bool hasPairedSerial( span<const uint8> report );
-
-        /**
-         * @brief 블루투스 입력 보고의 CRC32 입니다. HIDP 머리 바이트 0xA1 과 보고 앞 74 바이트를 잇고, 그 뒤 4 바이트(리틀 엔디언)와 견줍니다.
-         * @details @p pReport 는 `kBluetoothReportSize` 바이트 이상입니다.
-         */
-        static uint32 computeInputChecksum( const uint8* pReport );
-
-        /** @brief 적응형 방아쇠가 있는 모델입니다(DualSense · DualSense Edge). */
-        bool supportsTriggerEffect() const { return _model == SonyPadModel::DualSense; }
 
         /** @brief 두 모터 세기 [0, 1] 를 둡니다(@p low 는 왼쪽 저주파, @p high 는 오른쪽 고주파). `takeOutputReport` 가 냅니다. */
         void setVibration( float32 low, float32 high );
@@ -131,5 +121,17 @@ namespace sw
 
         /** @brief 블루투스 출력 보고의 CRC32 입니다. HIDP 머리 바이트 0xA2 와 보고 앞 74 바이트를 잇습니다. @p pReport 는 `kBluetoothReportSize` 바이트 이상입니다. */
         static uint32 computeOutputChecksum( const uint8* pReport );
+
+    private:
+        friend struct SonyPadProtocolTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 적응형 방아쇠가 있는 모델입니다(DualSense · DualSense Edge). */
+        bool  supportsTriggerEffect() const { return _model == SonyPadModel::DualSense; }
+        uint8 getInputReportID() const;
+        /**
+         * @brief 블루투스 입력 보고의 CRC32 입니다. HIDP 머리 바이트 0xA1 과 보고 앞 74 바이트를 잇고, 그 뒤 4 바이트(리틀 엔디언)와 견줍니다.
+         * @details @p pReport 는 `kBluetoothReportSize` 바이트 이상입니다.
+         */
+        static uint32 computeInputChecksum( const uint8* pReport );
     };
 } // namespace sw

@@ -7,7 +7,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/IdentityToken.h"
 #include "Core/Container/vector.h"
-#include "Core/String/Name/hashed_string.h"
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/CharacterAppearanceCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
@@ -40,10 +39,6 @@ namespace sw
         void initialize( const AppearanceDatabase& database, const ExpandedAppearance& spec );
         /** @brief 프리셋을 바꿔 입힙니다. 런타임에 프리셋을 교체하는 것이며, 같은 해석 경로를 씁니다. 지금 사양과 값이 같으면 아무것도 하지 않습니다(다음 `update` 가 다시 해석하지 않는다). */
         void setSpec( const ExpandedAppearance& spec );
-        /** @brief 슬롯의 보이는 외형을 덮어씁니다(형상 변경). 비우면 아이템 자신의 외형을 씁니다. */
-        void setVisibleVisual( const hashed_string& slot, const hashed_string& visualID );
-        /** @brief 슬롯 외형의 상태(뽑음, 꽂음)를 바꿉니다. 다시 스폰하지 않고 부품을 다른 소켓으로 옮기는 해석이 나옵니다. */
-        void setSlotState( const hashed_string& slot, const hashed_string& state );
         /** @brief 캐릭터의 꾸미기 값을 바꿉니다. */
         void setCustomization( const CustomizationValueSet& values );
         /**

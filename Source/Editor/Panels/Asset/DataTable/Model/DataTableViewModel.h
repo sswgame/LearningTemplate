@@ -102,16 +102,8 @@ namespace sw::editor
         bool                  isLocalizationLoaded() const { return _bLocalizationLoaded; }
         const vector<string>& getLocalizationProjects() const { return _listLocalizationProject; }
         int32                 getSelectedProjectIndex() const { return _selectedProjectIndex.get(); }
-        /** @brief 프로젝트 목록을 바꿉니다. 고른 번호가 목록 밖이면 0 번으로 돌아갑니다. */
-        void setLocalizationProjects( vector<string> listProject );
         /** @brief 프로젝트 @p projectIndex 로 바꾸고 다시 읽습니다. 고친 것이 남았으면(잃지 않게) 바꾸지 않습니다. */
         void selectProject( size_t projectIndex );
-        /**
-         * @brief 백그라운드 읽기의 결과 @p sheet 를 받습니다. 받았으면 true 입니다.
-         * @param requestedProjectIndex 그 읽기를 건 때의 프로젝트 번호입니다. 그 사이 다른 프로젝트를 골랐으면 버린다 — 받으면 콤보는 새 프로젝트인데 표는 앞 프로젝트이고, 저장도 앞 프로젝트로 간다.
-         *        고친 것이 남았어도 버린다.
-         */
-        bool acceptLoadedSheet( int32 requestedProjectIndex, LocalizationSheet&& sheet );
         // ------------------------------------------------------------------------------
         // 현지화 되돌리기 — 레코드 하나의 전 · 후가 문서 스택의 한 단계다. 프로젝트를 바꾸거나 다시 읽으면 이 기록의 단계를 뺀다.
         // ------------------------------------------------------------------------------
@@ -133,8 +125,6 @@ namespace sw::editor
             Reload,   ///< 도구가 고친 표 파일을 다시 읽는다
             Conflict, ///< 도구가 표 파일을 고쳤는데 화면 표에도 저장하지 않은 편집이 있다(도는 동안의 되돌리기 · 다시 실행) — 다시 읽지 않고 알린다
         };
-        /** @brief 도구 @p tool 이 끝났을 때 할 일입니다. @p bDirty 는 그때 화면 표에 저장하지 않은 편집이 있는지입니다. */
-        [[nodiscard]] static LocalizationReloadResult computeReloadResult( LocalizationTool tool, bool bDirty );
         /** @brief 도구를 띄웁니다. 도는 중이거나 저장하지 않은 편집이 있거나 프로젝트가 없으면 false 입니다(도구가 파일을 고쳐 편집과 부딪힌다). @p cultureIndex 는 `ImportPo` 만 본다. */
         bool startLocalizationTool( LocalizationTool tool, size_t cultureIndex );
         /** @brief 도구를 띄울 수 있으면 true 입니다. */
@@ -179,8 +169,6 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         /** @brief 게임 데이터 폴더의 XML 파일 목록입니다(패널 목록). 열린 파일과 상관없다 — 어느 파일을 여는지는 패널의 문서 기반이 정한다. */
         const vector<GameDataFileEntry>& getGameDataFiles() const { return _listGameDataFile; }
-        /** @brief 파일 목록을 바꿉니다. 열린 파일과 고친 글은 그대로입니다(경로로 연 파일이라 목록 순서와 무관하다). */
-        void setGameDataFiles( vector<GameDataFileEntry> listFile );
         // 게임 데이터 파일 열기 · 다시 읽기는 기반의 `loadDocument( 에셋 id 또는 절대 경로 )` 다. 고친 글은 버린다(바꾸기 전 확인은 문서 패널이 한다).
         // 읽지 못하면 `Invalid` 이고 열린 파일의 경로 · 글이 그대로다. 앞 파일의 글을 새 경로로 옮겨 들면 저장이 앞 내용을 그 파일에 쓴다.
         /** @brief 목록 항목의 디스크 경로 @p absolutePath 를 문서 열기(워크스페이스 포커스)가 받는 에셋 id 로 바꿉니다. 콘텐츠 트리 밖이면 빈 문자열입니다. */
@@ -193,15 +181,12 @@ namespace sw::editor
          */
         [[nodiscard]] bool saveGameDataFile( AssetWriter& writer );
         /** @brief 다음 `pollBackgroundJobs` 가 파일 목록을 다시 읽게 합니다(Refresh Files 단추). */
-        void          reloadGameDataFiles();
-        const string& getGameDataRawText() const { return _selectedGameDataRawText; }
+        void reloadGameDataFiles();
         /** @brief 원문 글 상자가 직접 고치는 글입니다(프레임마다 복사하지 않고, 길이 상한이 없다). 고쳤으면 `commitGameDataRawEdit` 을 부릅니다. */
         string&                editGameDataRawText() { return _selectedGameDataRawText; }
         const CatalogDocument& getGameDataDocument() const { return _gameDataDocument; }
         /** @brief 표 편집기가 직접 고치는 문서입니다. 고쳤으면 `commitGameDataTableEdit` 을 부릅니다. */
         CatalogDocument& editGameDataDocument() { return _gameDataDocument; }
-        /** @brief 원문 글 상자가 고친 글 @p text 로 문서를 바꾸고 dirty 로 만듭니다. */
-        void replaceGameDataRawText( string_view text );
         /** @brief 글 상자가 `editGameDataRawText` 를 고친 뒤 문서를 그 글로 맞추고 dirty 로 만듭니다. */
         void commitGameDataRawEdit();
         /** @brief 표 편집기가 문서를 고친 뒤 원문을 문서 글로 맞추고 dirty 로 만듭니다. */
@@ -214,10 +199,24 @@ namespace sw::editor
         uint32 getGameDataLoadCount() const { return _gameDataLoadCount; }
 
     private:
+        friend struct DataTableViewModelTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         expected<ReadResult, string> readDocument( string_view path, DataTableGameDataFile& outStaged, string& outStatus ) const override;
         void                         applyDocument( string_view path, DataTableGameDataFile&& staged, ReadResult result ) noexcept override;
         /** @brief 원문 @p text 를 열린 파일의 저장된 내용으로 두고 문서를 다시 엽니다(깨진 원문도 글 상자로 고치게 열린다). */
         void openGameDataText( string&& text );
+        /** @brief 프로젝트 목록을 바꿉니다. 고른 번호가 목록 밖이면 0 번으로 돌아갑니다. */
+        void setLocalizationProjects( vector<string> listProject );
+        /**
+         * @brief 백그라운드 읽기의 결과 @p sheet 를 받습니다. 받았으면 true 입니다.
+         * @param requestedProjectIndex 그 읽기를 건 때의 프로젝트 번호입니다. 그 사이 다른 프로젝트를 골랐으면 버린다 — 받으면 콤보는 새 프로젝트인데 표는 앞 프로젝트이고, 저장도 앞 프로젝트로 간다.
+         *        고친 것이 남았어도 버린다.
+         */
+        bool acceptLoadedSheet( int32 requestedProjectIndex, LocalizationSheet&& sheet );
+        /** @brief 도구 @p tool 이 끝났을 때 할 일입니다. @p bDirty 는 그때 화면 표에 저장하지 않은 편집이 있는지입니다. */
+        [[nodiscard]] static LocalizationReloadResult computeReloadResult( LocalizationTool tool, bool bDirty );
+        /** @brief 파일 목록을 바꿉니다. 열린 파일과 고친 글은 그대로입니다(경로로 연 파일이라 목록 순서와 무관하다). */
+        void setGameDataFiles( vector<GameDataFileEntry> listFile );
 
     private:
         /** @brief 레코드 @p key 의 전(@p before, 없으면 더한 키) · 후(@p after, 없으면 지운 키)를 한 단계로 올립니다. */

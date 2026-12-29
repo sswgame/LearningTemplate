@@ -13,7 +13,6 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
-#include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
@@ -104,9 +103,6 @@ namespace sw
          */
         bool tryComputeAlignmentPoint( float3& outPosition, float32& outYaw ) const;
 
-        void setInteractionID( const hashed_string& id );
-        /** @brief 상호작용 테이블 경로를 바꾸고 정의를 다시 찾습니다. 필수 필드입니다. 비어 있으면 정의를 찾지 않고 오류로 알립니다. */
-        void  setCatalogPath( string_view path );
         void  setEnabled( bool bEnabled ) { _bEnabled = bEnabled; }
         bool  isEnabled() const { return _bEnabled; }
         int32 getPriority() const { return _priority; }
@@ -122,8 +118,6 @@ namespace sw
             else
                 _highlightSources.fetch_and( static_cast<uint8>( ~bit ), std::memory_order_relaxed );
         }
-        /** @brief 요청이 있으면 정의의 강조 방식이고, 없으면 None 입니다. 렌더러와 UI 가 읽습니다. */
-        InstanceHighlightStyle getHighlightRequest() const;
 
         /** @brief 상호작용이 끝났을 때 부릅니다. 쿨다운, 완료 수, 이벤트, 권한 훅을 처리합니다. 게임 스레드에서 부릅니다. */
         void completeInteraction( const GameObject& interactor );
@@ -162,6 +156,8 @@ namespace sw
         void onUnregister( GameObjectManager& manager ) override;
 
     private:
+        friend struct InteractableComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief @p component 와 같은 오브젝트의 상호작용입니다. 없으면 nullptr 입니다. */
         static InteractableComponent* findOnOwner( const Component& component );
         /** @brief 정의를 다시 찾고(`loadDefinition`) 공간 색인 항목의 반 크기를 맞춥니다. */
@@ -176,6 +172,8 @@ namespace sw
          *          대상 자신이 다음 틱에 읽어 옮긴다(한 프레임 늦다).
          */
         void applyHighlightToMeshes();
+        /** @brief 요청이 있으면 정의의 강조 방식이고, 없으면 None 입니다. 렌더러와 UI 가 읽습니다. */
+        InstanceHighlightStyle getHighlightRequest() const;
 
     private:
         PROPERTY( Category = "Interaction", DisplayName = "Interaction", Tooltip = "Interaction type id in the catalog" )

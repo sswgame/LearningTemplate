@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Base/expected.h"
+
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -10,6 +12,18 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
+#include "Unit/Engine/Data/Asset/Cache/SharedAssetRefTestAccess.h"
+
+namespace sw
+{
+    /** @struct LifeCareerComponentTestAccess @brief `LifeCareerComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct LifeCareerComponentTestAccess
+    {
+        static int32           advanceDay( LifeCareerComponent& self, int32 day ) { return self.advanceDay( day ); }
+        static bool            joinCareer( LifeCareerComponent& self, const hashed_string& careerID ) { return self.joinCareer( careerID ); }
+        static optional<int32> takeShift( LifeCareerComponent& self, float32 mood, const LifeSkillComponent* pSkills ) { return self.takeShift( mood, pSkills ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestLifeCareer )
 
@@ -40,7 +54,7 @@ namespace
             career._listLevel.push_back( level );
         }
         life.addCareer( career );
-        life.advanceDay( 0 );
+        LifeCareerComponentTestAccess::advanceDay( life, 0 );
         return life;
     }
 } // namespace
@@ -49,11 +63,11 @@ SW_TEST_CASE( LifeCareerTest, ShiftsBuildPerformanceAndPromote )
 {
     GameObjectManager    manager;
     LifeCareerComponent& life = makeLife( manager );
-    SW_EXPECT_TRUE( life.joinCareer( hashed_string( "cook" ) ) );
-    SW_EXPECT_EQUAL( life.takeShift( 1.0f, nullptr ).value_or( 0 ), 10 );
-    SW_EXPECT_FALSE( life.takeShift( 1.0f, nullptr ).has_value() );
-    life.advanceDay( 1 );
-    SW_EXPECT_EQUAL( life.takeShift( 1.0f, nullptr ).value_or( 0 ), 10 );
+    SW_EXPECT_TRUE( LifeCareerComponentTestAccess::joinCareer( life, hashed_string( "cook" ) ) );
+    SW_EXPECT_EQUAL( LifeCareerComponentTestAccess::takeShift( life, 1.0f, nullptr ).value_or( 0 ), 10 );
+    SW_EXPECT_FALSE( LifeCareerComponentTestAccess::takeShift( life, 1.0f, nullptr ).has_value() );
+    LifeCareerComponentTestAccess::advanceDay( life, 1 );
+    SW_EXPECT_EQUAL( LifeCareerComponentTestAccess::takeShift( life, 1.0f, nullptr ).value_or( 0 ), 10 );
     SW_EXPECT_EQUAL( life.getCareerLevel(), 2 );
     SW_EXPECT_EQUAL( life.getPerformance(), LifeCareerComponent::kStartPerformance );
     SW_EXPECT_EQUAL( life.getEarned(), 20 );
@@ -73,25 +87,25 @@ SW_TEST_CASE( LifeCareerTest, AgingRetiresAndEnds )
 {
     GameObjectManager    manager;
     LifeCareerComponent& life = makeLife( manager );
-    SW_EXPECT_TRUE( life.joinCareer( hashed_string( "cook" ) ) );
-    life.advanceDay( 2 );
+    SW_EXPECT_TRUE( LifeCareerComponentTestAccess::joinCareer( life, hashed_string( "cook" ) ) );
+    LifeCareerComponentTestAccess::advanceDay( life, 2 );
     // 이틀 결근: 50 - 2 * 20
     SW_EXPECT_EQUAL( life.getPerformance(), 10 );
-    life.advanceDay( 3 );
+    LifeCareerComponentTestAccess::advanceDay( life, 3 );
     SW_EXPECT_EQUAL( life.getCareerLevel(), 0 );
-    SW_EXPECT_FALSE( life.joinCareer( hashed_string( "cook" ) ) );
-    life.advanceDay( 5 );
+    SW_EXPECT_FALSE( LifeCareerComponentTestAccess::joinCareer( life, hashed_string( "cook" ) ) );
+    LifeCareerComponentTestAccess::advanceDay( life, 5 );
     // 삶(5 일)이 끝나면 다음 세대가 첫 단계에서 잇고 다시 일할 수 있다.
     SW_EXPECT_EQUAL( life.getGeneration(), 2 );
     SW_EXPECT_EQUAL( life.getAgeDays(), 0 );
-    SW_EXPECT_TRUE( life.joinCareer( hashed_string( "cook" ) ) );
+    SW_EXPECT_TRUE( LifeCareerComponentTestAccess::joinCareer( life, hashed_string( "cook" ) ) );
 }
 
 SW_TEST_CASE( LifeCareerTest, LongJumpCarriesLeftoverDaysAcrossGenerations )
 {
     GameObjectManager    manager;
     LifeCareerComponent& life = makeLife( manager );
-    SW_EXPECT_EQUAL( life.advanceDay( 12 ), 12 );
+    SW_EXPECT_EQUAL( LifeCareerComponentTestAccess::advanceDay( life, 12 ), 12 );
     SW_EXPECT_EQUAL( life.getGeneration(), 3 );
     SW_EXPECT_EQUAL( life.getAgeDays(), 2 );
 }
@@ -106,10 +120,10 @@ SW_TEST_CASE( LifeCareerTest, MoodFollowsTheLowestNeed )
     GameObjectManager    manager;
     LifeCareerComponent& life = makeLife( manager );
     SW_EXPECT_EQUAL( life.getMood(), 1.0f ); // 욕구가 없으면 1
-    life.getOwner().addComponent<NeedsComponent>()->setCatalog( SharedAssetRef<NeedCatalog>::borrow( &needs ) );
+    life.getOwner().addComponent<NeedsComponent>()->setCatalog( SharedAssetRefTestAccess::borrow( &needs ) );
     SW_EXPECT_EQUAL( life.getMood(), 0.5f );
-    SW_EXPECT_TRUE( life.joinCareer( hashed_string( "cook" ) ) );
-    SW_EXPECT_TRUE( life.takeShift( life.getMood(), nullptr ).has_value() );
+    SW_EXPECT_TRUE( LifeCareerComponentTestAccess::joinCareer( life, hashed_string( "cook" ) ) );
+    SW_EXPECT_TRUE( LifeCareerComponentTestAccess::takeShift( life, life.getMood(), nullptr ).has_value() );
     SW_EXPECT_EQUAL( life.getPerformance(), LifeCareerComponent::kStartPerformance + 15 );
 }
 

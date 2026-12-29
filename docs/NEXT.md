@@ -4,7 +4,7 @@
 
 ## 000. 차례
 
-- 새 작업은 사용자 승인을 받고 시작한다(사용자 결정 2026-12-29). 승인한 줄은 preflight 와 같이 돌린다 — 작업자는 워크트리에서 커밋만 하고, preflight 는 공개 함수 감추기 w-public 병합까지를 기다린다(사용자 지시 2026-12-29).
+- 새 작업은 사용자 승인을 받고 시작한다(사용자 결정 2026-12-29). 승인한 줄은 preflight 와 같이 돌린다 — 작업자는 워크트리에서 커밋만 한다.
 - 남은 갈래를 모두 합친다 → `w-integ` 를 빌드 · 검증 · push 한다(사용자 지시 2026-12-28). 이 문서의 나머지 줄은 사용자가 승인한 것만 시작한다. 승인받을 차례: 테스트 틀 개편(5 절, 전체 검증 20 분 — 남은 몫은 5 절의 20 분 줄) · 1 ms 성능(0 절 — 이미 잰 값(`reports/perf-candidates.md` · load 결과)으로 지금 고치고, push 뒤 다시 잰다) → code-simplifier 의 남은 몫(2 절) → 검증 · push → 미니게임(3 절). code-simplifier 동안에는 기능 갈래를 띄우지 않는다.
 - GameFramework 층에서 두기로 한 여섯 건은 소비자가 바뀔 때만 다시 본다(까닭과 형식 이름은 `reports/w-layer4.md` 「남긴 것」): `Runtime` 의 Arcana · Taming · Population · Dispatch(사용자 지시) · 한 장르만 쓰는 `Runtime` · `Client` 헤더 14 개(장르 뜻이 없는 부품) · Feature 키트만 쓰는 온라인 · SQL 형식 8 개와 `GameModuleExports`(엔진 서비스 경계) · `ActionCombatRoom`(쓰는 키트가 하나) · 사본에 읽고 갈아 끼우는 상태 읽기 20 줄(서로 빌리는 데이터라 필요하다) · 배우기 표와 지역 조우 표와 물약 충전(공통 몫이 한두 칸이다).
 - 성능 작업(부하 측정 · load 예산 초과 119 건 · 0 절)은 사용자가 성능 최적화를 지시할 때만 한다. 묶음 검증의 load 단계 · 주기 검증의 부하 · `load-budget fill` 도 그때만 돈다(사용자 결정 2026-12-28).
@@ -56,7 +56,7 @@
 - 설계 8(일부): 온라인 메서드 영역 번호를 키트 `<이름>Protocol.h` 로 옮긴다. 키트 이름 상수와 서버 설정은 그대로(사용자 승인 2026-12-29, 상세 `LT-wt/notes/w-design.md` 의 같은 번호).
 - 설계 4 · 7 은 이름 규칙 방식을 쓰지 않는다(사용자 결정 2026-12-29). 둘 다 보류한다(사용자 결정 2026-12-29). 4 의 검토한 대안: `findSubsystem<T>` 의 `static_assert` 로 View TU 를 컴파일에서 거절(unity 묶음 분리 필요).
 - 아래 층 `.cpp` 에서도 `REFLECT` 가 되게 한다(사용자 지시 2026-12-29, 작업자 자리가 비면 띄운다): `.cpp` 입력의 생성 inl 이 `CodeGenerator.cpp` 346~350 줄에서 `Engine/World/Object/GeneratedCodeIncludes.h` 를 include 해 층 가드에 걸린다. 그 머리를 Foundation 몫과 Engine 몫(Component · GameObject)으로 가르고 형식이 쓰는 것만 넣는다. `.cpp` 의 `ENUM(Flags)` 연산자 제약도 원인을 보고 없앤다. 풀리면 CppStyle.md 의 `.cpp` REFLECT 줄이 드는 예외를 지운다.
-- 공개가 불필요한 공개 함수를 private 으로 내리거나 .cpp 의 Internal 로 감춘다(사용자 지시 2026-12-29, 승인됨. 작업자 자리가 비면 바로 띄운다). 테스트 · 개발 도구만 부르는 함수는 런타임 클래스에 두지 않는다(사용자 지적 2026-12-29): 테스트는 공개 동작으로 확인하고, 안에 든 값을 봐야 하면 Test 쪽에 정의한 friend 접근자를 쓴다. 개발 도구는 `REFLECT( DevOnly )` 나 DevTools 모듈로 옮긴다. 예외는 하나다(사용자 결정 2026-12-29): 게임 기능인데 아직 쓰는 게임이 없어 테스트만 부르는 함수는 남긴다.
+- 개발 도구만 부르는 런타임 공개 함수 1,284 개를 도구로 옮긴다(사용자 지적 2026-12-29: 테스트 · 개발 도구만 부르는 함수는 런타임 클래스에 두지 않는다. `REFLECT( DevOnly )` 나 DevTools 모듈로 옮긴다). w-public 이 옮긴 것은 23 개다. 나머지는 비공개 값을 읽거나 도구 여러 파일이 써서 남겼다(`reports/w-public.md` 「버린 가설」 · 「남긴 것」 2). 게임 기능인데 아직 쓰는 게임이 없어 테스트만 부르는 함수는 남긴다(사용자 결정 2026-12-29).
 - 값을 하나 더할 때 두 곳 이상을 고치는 열거 19 종이 남았다(자리와 까닭은 `reports/w-switch7.md` 「남긴 것」, 판정은 합칠 때 코드를 읽고 정했다). 외부 API 값 대응은 예외다.
   - 런타임 글 메타데이터 칸 하나를 더하려면 세 곳을 적는다: `PredefinedAnnotationField.xxx` 의 줄 · `ParsedPropertyInfo` 멤버 · `PropertyMetadata` 멤버(`reports/w-enums.md` 「남긴 것」). 플래그 칸 · 에디터 칸도 함께 쓰는 애노테이션 표 전체의 구조라 표가 멤버까지 내게 할지부터 정한다(생성기를 빌드할 수 있는 메인 폴더에서).
   - 고치지 않는 1 종: `LayoutValueType` — 값 하나가 새 인코딩이라 형식 분류(`MemberCollector`)와 코드 내기(`LayoutSchemaGenerator`)가 값마다 다른 구현이다. 표로 묶어도 새로 쓸 코드가 줄지 않는다.
@@ -251,6 +251,7 @@
 
 ## 사용자에게 받을 것
 
+- w-public 이 더한 테스트용 friend 994 줄이 Testing.md 의 friend 금지(Core 만 허용)와 어긋남 — 문서를 고칠지, 반사 칸 · DevOnly 함수 길로 옮길지 사용자 결정 대기. 근거 둘이 서로 다르다: Testing.md 는 2026-12-20 결정이고, 2026-12-29 지적은 "안에 든 값을 봐야 하면 Test 쪽에 정의한 friend 접근자를 쓴다" 였다.
 - 가면 릴레이 한국어 번역 21 줄을 훑어본다(`hub/ko.translation.xml`).
 - 손으로 받을 에셋: KayKit itch 전용, 3dmodelscc0 City · Guns · Melee, Avramania, GGBotNet PSX Cars, cgbookcase, 3DTextures.me, TextureCan, 0x72 Dungeon I · II, Ninja Adventure, SunnyLand, LuizMelo, Urizen 1Bit, PlayPug UI, BigSoundBank, Abstraction Music Loop Bundle(`asset_sources.md`).
 - 계정 · 비용: 영수증 · 푸시 · 외부 로그인 키, 인코더 라이선스, 공유 DDC, Git LFS · 이력 다시 쓰기, 원본 저장소, 외부 CI, 서버 호스팅.

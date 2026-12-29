@@ -193,11 +193,6 @@ namespace sw
         _bInitialized = SW_FALSE;
     }
 
-    void FontSubsystem::registerMemoryFontFile( string_view path, vector<uint8> bytes )
-    {
-        _mapMemoryFile[StringUtil::toLower( path )] = std::move( bytes );
-    }
-
     string FontSubsystem::getCurrentLanguage() const
     {
         return _pLocalization != nullptr ? _pLocalization->getCurrentLanguage() : string{};

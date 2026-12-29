@@ -194,12 +194,6 @@ namespace sw
         return outProfile.applyOverrides( _listModuleOverride, sourceName );
     }
 
-    void ZoneVolumeComponent::setIgnoreSpawnInside( bool bIgnore )
-    {
-        _bIgnoreSpawnInside = bIgnore;
-        _tracker.setIgnoreSpawnInside( bIgnore );
-    }
-
     void ZoneVolumeComponent::configure( string_view profilePath, ZoneVolumeShape shape, const float3& halfExtents )
     {
         _zoneProfile = profilePath;

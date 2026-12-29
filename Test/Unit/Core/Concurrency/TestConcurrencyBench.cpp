@@ -24,6 +24,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
+#include "Unit/Core/Task/LockFreeObjectPoolTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestConcurrencyBench )
 using namespace sw;
@@ -116,7 +117,7 @@ SW_TEST_CASE( ConcurrencyBenchTest, ObjectPoolCost, ._pTags = "bench", ._pDisabl
             }
         } );
         SW_EXPECT_EQUAL( 0, missCount.load() );
-        SW_EXPECT_EQUAL( 0u, pool.getActiveCount() );
+        SW_EXPECT_EQUAL( 0u, LockFreeObjectPoolTestAccess::getActiveCount( pool ) );
         SW_LOG_INFO_ID( "ConcurrencyBenchTest.ObjectPoolCost", "%# threads: %# ns per allocate + free", threadCount, nanos / Internal::kTotalCount );
     }
 }

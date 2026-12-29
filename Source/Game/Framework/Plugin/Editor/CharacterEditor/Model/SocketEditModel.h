@@ -58,24 +58,17 @@ namespace sw::editor
             _bIssueFresh  = SW_FALSE;
         }
         void setMirrorRules( const MirrorNameRules& rules ) { _mirrorRules = rules; }
-        void setMirrorAxis( CoordinateAxis axis ) { _mirrorAxis = axis; }
 
         const SocketTypeTable& getTypeTable() const { return _types; }
-        const MirrorNameRules& getMirrorRules() const { return _mirrorRules; }
-        CoordinateAxis         getMirrorAxis() const { return _mirrorAxis; }
 
         // --- 읽기 · 쓰기 ---------------------------------------------------------------------------------------------
 
-        /** @brief XML 텍스트에서 읽어 현재 내용을 바꿉니다. 실패하면 현재 내용을 그대로 두고 false 입니다. 성공하면 기록을 지우고 "저장된 상태" 로 맞춥니다. */
-        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName );
         /** @brief 파일을 이 모델의 종류 표로 @p outSockets 에 읽습니다. 열린 표는 그대로이고, 파일이 없거나 읽지 못하면 false 입니다. */
         [[nodiscard]] bool readFile( const DiskPath& absolutePath, SocketSet& outSockets ) const;
         /** @brief 읽은 표 @p sockets 로 바꿉니다. 기록을 지우고 "저장된 상태" 로 맞춥니다. */
         void applyLoaded( SocketSet&& sockets );
         /** @brief 새 문서로 비웁니다. 기록을 지우고 "저장된 상태" 로 맞춥니다. */
         void clear();
-        /** @brief 현재 내용을 XML 텍스트로 씁니다. */
-        string saveToString() const { return _sockets.saveToString(); }
         /** @brief 파일에 씁니다. 성공하면 "저장된 상태" 로 맞춥니다(되돌리기 기록은 유지). */
         [[nodiscard]] bool saveDocument( AssetWriter& writer, const DiskPath& path );
         /** @brief 편집을 버리고 마지막으로 읽거나 저장한 상태로 돌아갑니다(창의 "Don't Save"). 기록을 지웁니다. 그 글을 다시 읽지 못하면 그대로 두고 false 입니다. */
@@ -117,7 +110,6 @@ namespace sw::editor
         [[nodiscard]] expected<void> setUnitTransform( const hashed_string& name, const float4x4& unitTransform, const float4x4& parentUnitTransform );
         [[nodiscard]] expected<void> setPreviewMesh( const hashed_string& name, string_view previewMesh );
         [[nodiscard]] expected<void> setAnchor( const hashed_string& name, SocketAnchor anchor );
-        [[nodiscard]] expected<void> setFallback( const hashed_string& name, const vector<hashed_string>& listFallback );
         /**
          * @brief 소켓의 반대편 짝을 만들거나(없으면) 맞춥니다(있으면). 이름은 규칙 표로, 부모 본은 같은 규칙으로 반대편 이름이 있으면 그것을(없으면 같은 부모를),
          *        위치 · 회전은 대칭 축으로 뒤집어 씁니다. 종류 · 크기 · 미리보기 · 앵커 · 후보는 그대로 옮기고 후보 이름도 반대편으로 바꿉니다.
@@ -131,6 +123,8 @@ namespace sw::editor
         // 되돌리기는 창 스택의 undo · redo 하나다(Ctrl+Z · History 창 · 단추). 모델에 두면 창 스택 맨 위(다른 파일의 편집일 수 있다)를 되돌린다.
 
     private:
+        friend struct SocketEditModelTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 소켓 @p socket 을 표에 넣는 편집입니다(같은 이름이면 바꾼다). @p label 은 되돌리기 이름입니다. */
         void commitSocket( string_view label, const SocketDef& socket );
         /** @brief 소켓 목록을 통째로 바꾸는 편집입니다(`replaceSockets`). */
@@ -146,6 +140,8 @@ namespace sw::editor
         void replaceSockets( const vector<SocketDef>& listSocket );
         bool isParentAllowed( const hashed_string& parent ) const;
         bool isTypeAllowed( const hashed_string& type ) const;
+        /** @brief XML 텍스트에서 읽어 현재 내용을 바꿉니다. 실패하면 현재 내용을 그대로 두고 false 입니다. 성공하면 기록을 지우고 "저장된 상태" 로 맞춥니다. */
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName );
 
     private:
         using CaptureDelegate = EditorDocumentState<SocketSet>::CaptureDelegate;

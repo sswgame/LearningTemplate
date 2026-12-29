@@ -25,10 +25,10 @@ namespace sw
          * @return 쓴 파일 수. 한 파일이라도 쓰지 못했으면 0 이다(목록이 없는 쪽을 가리킨다)
          */
         static uint32 writeMarkdown( const TypeRegistry& registry, const AbsolutePath& outputDir );
-        /** @brief 타입 한 절(제목 · 부모 · 프로퍼티 표 · 함수 · 이벤트)입니다. */
-        static string makeTypeMarkdown( const TypeInfo& type );
-        /** @brief 열거형 한 절(값 표)입니다. */
-        static string makeEnumMarkdown( const EnumInfo& info );
+
+    private:
+        friend struct ReflectionDocWriterTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 모듈 이름을 파일 이름으로 씁니다(`Engine` → `Engine.md`, 이름이 없으면 `Unknown.md`). */
         static string makeModuleFileName( const hashed_string& moduleName );
     };

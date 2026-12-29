@@ -359,8 +359,6 @@ namespace sw
          * @return 규칙에 맞지 않으면 오류(대상에 틀린 값)이고 테이블을 바꾸지 않습니다. 비어 있으면 모든 길드가 레벨 1 입니다.
          */
         [[nodiscard]] expected<void> setLevelTable( const vector<int64>& listLevelExperience );
-        /** @brief 경험치에 맞는 레벨입니다(1 부터). */
-        int32 computeLevel( int64 experience ) const;
         /** @brief 길드 이벤트를 받을 함수를 겁니다(게임 조립 단계, 비어 있으면 이벤트를 버린다). 칸 주인은 하나다(이미 걸려 있으면 단언) — 구독이 풀리면 빈다. */
         [[nodiscard]] Subscription registerEventDelegate( GuildEventDelegate onEvent ) { return _onEvent.bind( std::move( onEvent ) ); }
         void                       takeCompletions( vector<GuildCompletion>& outListCompletion ) { _completionBuffer.takeAll( outListCompletion ); }
@@ -382,9 +380,13 @@ namespace sw
         [[nodiscard]] static ServiceStoreResult deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now );
 
     private:
+        friend struct GuildLogicTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 저장소 일의 완료입니다. */
         void applyServiceResult( const GuildRequest& request, uint64 requestTag, GuildResult&& result );
         void raiseEvent( AccountID accountID, uint64 guildID, GuildEvent::Type type, UnixMilliseconds now );
+        /** @brief 경험치에 맞는 레벨입니다(1 부터). */
+        int32 computeLevel( int64 experience ) const;
 
     private:
         EventBuffer<GuildCompletion>     _completionBuffer;

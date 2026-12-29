@@ -227,6 +227,14 @@ namespace sw::editor
             uint8                              _bStableForPending : 1; ///< 맡긴 본문 앞의 정지 대기를 마쳤다(`WaitStable` 본문을 두 번 기다리지 않는다)
             uint8                              _bStopping         : 1; ///< 남은 실행을 거두는 중이다(그동안 알려 오는 케이스 판정은 버린다)
         };
+
+        /** @brief 실행이 있으면 실행기가 맡긴 케이스 본문을 이번 프레임에 부릅니다. 끝났으면 결과를 남깁니다. ImGui 프레임 안에서 호출합니다. */
+        void runFrame()
+        {
+            EditorSelfTestSessionSubsystem* pSession = EditorSubsystem::findSubsystem<EditorSelfTestSessionSubsystem>();
+            if ( pSession != nullptr ) // 에디터 범위가 없으면 돌릴 실행도 없다
+                pSession->advanceFrame();
+        }
     } // namespace
 
     SW_EDITOR_SUBSYSTEM( EditorSelfTestSessionSubsystem, 9500 );
@@ -263,13 +271,6 @@ namespace sw::editor
         return pSession != nullptr ? pSession->getResultRevision() : 0u;
     }
 
-    void EditorSelfTestRunner::runFrame()
-    {
-        EditorSelfTestSessionSubsystem* pSession = EditorSubsystem::findSubsystem<EditorSelfTestSessionSubsystem>();
-        if ( pSession != nullptr ) // 에디터 범위가 없으면 돌릴 실행도 없다
-            pSession->advanceFrame();
-    }
-
     // 셸(EditorFrameSteps.cpp)이 자체 테스트를 모르게 이 단계는 자체 테스트 쪽이 등록한다(언리얼 Automation 이 Developer 모듈에서 틱을 거는 자리).
-    SW_EDITOR_FRAME_STEP( SelfTest, "selfTest", EditorFrameStepOrder::kSelfTest, &EditorSelfTestRunner::runFrame );
+    SW_EDITOR_FRAME_STEP( SelfTest, "selfTest", EditorFrameStepOrder::kSelfTest, &runFrame );
 } // namespace sw::editor

@@ -59,8 +59,6 @@ namespace sw
         /** @brief 수치 하나의 비율(0..1)입니다. 표가 없거나 표에 없는 수치면 1(멀쩡함)입니다. */
         FUNCTION( Watch = "Needs.Ratio", Tooltip = "Value of the need (key) as a ratio of its maximum on target (0..1); 1 when the table lacks it" )
         float32 getRatio( const hashed_string& needID ) const;
-        /** @brief 켜진 단계들의 @p name 배율입니다(이동 속도 · 조준 흔들림). 없으면 1 입니다. */
-        float32 computeModifier( const hashed_string& name ) const;
         /** @brief 켜진 단계의 `moveSpeed` 배율을 이동 제약으로 냅니다(이동기가 `IMovementConstraintSource` 포트로 읽는다). */
         [[nodiscard]] MovementConstraint getMovementConstraint() const;
 
@@ -77,6 +75,8 @@ namespace sw
         void refreshStageEffects( const NeedCatalog& catalog );
         /** @brief 표의 `<BodyChannel>` 값을 같은 오브젝트의 `CharacterAppearanceComponent` 에 넘깁니다(없으면 아무것도 하지 않는다). */
         void applyBodyChannels( const NeedCatalog& catalog, TickContext* pContext );
+        /** @brief 켜진 단계들의 @p name 배율입니다(이동 속도 · 조준 흔들림). 없으면 1 입니다. */
+        float32 computeModifier( const hashed_string& name ) const;
 
     private:
         PROPERTY( Category = "Needs", DisplayName = "Catalog", Tooltip = "Need definitions (*.needs.xml)" )

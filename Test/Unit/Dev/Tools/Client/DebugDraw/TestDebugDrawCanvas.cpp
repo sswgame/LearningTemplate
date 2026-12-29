@@ -9,6 +9,7 @@
 #include "Engine/Rendering/Graphics/View/SceneViewQuery.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Dev/Tools/DebugDraw/DebugDrawQueueSubsystemTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestDebugDrawCanvas )
 
@@ -35,9 +36,9 @@ SW_TEST_CASE( DebugDrawCanvasTest, ProjectSegmentMapsClipSpaceToTopLeftPixels )
 SW_TEST_CASE( DebugDrawCanvasTest, PaintAddsOneQuadPerVisibleSegment )
 {
     DebugDrawQueueSubsystem queue;
-    queue.drawLine( float3{ -0.5f, 0.0f, 0.5f }, float3{ 0.5f, 0.0f, 0.5f }, float4{ 1.0f, 0.0f, 0.0f, 1.0f } );
+    DebugDrawQueueSubsystemTestAccess::drawLine( queue, float3{ -0.5f, 0.0f, 0.5f }, float3{ 0.5f, 0.0f, 0.5f }, float4{ 1.0f, 0.0f, 0.0f, 1.0f } );
     queue.drawSphere( float3{ 0.0f, 0.0f, 0.5f }, 0.25f, float4{ 0.0f, 1.0f, 0.0f, 1.0f } );
-    queue.endFrame( GameSeconds{ 1.0f / 60.0f } );
+    DebugDrawQueueSubsystemTestAccess::endFrame( queue, GameSeconds{ 1.0f / 60.0f } );
 
     CanvasDrawList canvas;
     canvas._targetSize = float2{ 256.0f, 256.0f };

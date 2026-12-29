@@ -87,8 +87,6 @@ namespace sw
         size_t countSamples( PluralCategory category ) const;
         /** @brief 보기마다 그 범주를 고르는지 대조합니다. 어긋난 첫 보기를 오류의 대상으로 돌려줍니다. 범주를 모두 읽은 뒤 부른다. */
         [[nodiscard]] expected<void> verifySamples() const;
-        /** @brief 규칙이 하나도 없으면 true 입니다(모든 수가 other). */
-        bool isEmpty() const;
         /** @brief @p operands 의 범주입니다. */
         PluralCategory select( const PluralOperands& operands ) const;
     };

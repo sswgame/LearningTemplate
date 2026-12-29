@@ -11,6 +11,15 @@
 
 #include <limits>
 
+namespace sw
+{
+    /** @struct PropScatterComponentTestAccess @brief `PropScatterComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PropScatterComponentTestAccess
+    {
+        static PropScatterParams makeParams( const PropScatterComponent& self ) { return self.makeParams(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestPropScatter )
 
 // PropScatterTest — 흩뿌릴 모델 검사(구간 머티리얼: 이름 · 머티리얼 필수, 겹침 거절, 컴포넌트 머티리얼과 함께 적으면 거절, 구간 없는 모델은 컴포넌트 머티리얼)와
@@ -136,7 +145,7 @@ SW_TEST_CASE( PropScatterTest, PlacementMaskVolumeEmptiesProps )
     pScatter->setModels( { makeTree( "common/models/tree_a.mesh" ) } );
 
     sw::vector<sw::PropScatterPlacement> listOpen;
-    sw::PropScatterPlacement::computePlacements( pScatter->makeParams(), listOpen );
+    sw::PropScatterPlacement::computePlacements( sw::PropScatterComponentTestAccess::makeParams( *pScatter ), listOpen );
 
     auto addMask = [&manager]( sw::MaskChannel channels )
     {
@@ -153,7 +162,7 @@ SW_TEST_CASE( PropScatterTest, PlacementMaskVolumeEmptiesProps )
     };
     SW_REQUIRE_TRUE( addMask( sw::MaskChannel::Placement ) );
     SW_REQUIRE_TRUE( addMask( sw::MaskChannel::Water ) );
-    const sw::PropScatterParams params = pScatter->makeParams();
+    const sw::PropScatterParams params = sw::PropScatterComponentTestAccess::makeParams( *pScatter );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), params._listMaskShape.size() );
     sw::vector<sw::PropScatterPlacement> listMasked;
     sw::PropScatterPlacement::computePlacements( params, listMasked );

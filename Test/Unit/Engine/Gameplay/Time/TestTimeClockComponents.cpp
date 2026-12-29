@@ -18,6 +18,9 @@
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Gameplay/Time/RewindComponentTestAccess.h"
+#include "Unit/Engine/World/Object/Component/ComponentTestAccess.h"
+#include "Unit/Engine/World/Object/GameObject/Tick/TickRegistryTestAccess.h"
 #include "Unit/Engine/World/Object/GameObject/TickModeMoverTestComponent.h"
 
 SW_TEST_FILE_BEGIN( TestTimeClockComponents )
@@ -61,7 +64,7 @@ SW_TEST_CASE( TimeClockComponentTest, TickReceivesTheCurrentClockAfterHierarchyC
     for ( const bool bBatchPath : { true, false } )
     {
         GameObjectManager manager{ SceneEngineSubsystems::makeFromBoundEngine() };
-        manager.getTickRegistry().setBatchPathEnabled( bBatchPath );
+        TickRegistryTestAccess::setBatchPathEnabled( manager.getTickRegistry(), bBatchPath );
         GameObject*     pParent     = manager.createGameObject( hashed_string( "Parent" ) );
         GameObject*     pChild      = manager.createGameObject( hashed_string( "Child" ) );
         GameObject*     pStaged     = manager.createGameObject( hashed_string( "Staged" ) );
@@ -73,7 +76,7 @@ SW_TEST_CASE( TimeClockComponentTest, TickReceivesTheCurrentClockAfterHierarchyC
         TickOrderBenchTestComponent* pChildTick  = pChild->addComponent<TickOrderBenchTestComponent>();
         TickOrderBenchTestComponent* pStagedTick = pStaged->addComponent<TickOrderBenchTestComponent>();
         manager.beginPlay();
-        SW_REQUIRE_TRUE( pStagedTick->addTickPrerequisite( Component::kMainTickID, pChildTick->getTickHandle(), TickPrerequisiteType::OrderOnly ) );
+        SW_REQUIRE_TRUE( ComponentTestAccess::addTickPrerequisite( *pStagedTick, Component::kMainTickID, ComponentTestAccess::getTickHandle( *pChildTick ), TickPrerequisiteType::OrderOnly ) );
 
         const uint16 half = manager.getTimeClocks().addClock( SceneTimeClocks::kWorldClock );
         SW_REQUIRE_TRUE( manager.getTimeClocks().setScale( half, 0.5f ) );
@@ -207,13 +210,13 @@ SW_TEST_CASE( RewindComponentTest, DestroyedObjectComesBackUntilHistoryExpires )
     manager.destroyGameObject( pObject );
     SW_EXPECT_TRUE( pObject->isDestroyed() );
     manager.update( GameSeconds{ 0.1f } );
-    SW_EXPECT_TRUE( pRewind->isRetired() );
+    SW_EXPECT_TRUE( RewindComponentTestAccess::isRetired( *pRewind ) );
     SW_EXPECT_TRUE( pObject->isDestroyed() );
     SW_EXPECT_TRUE( pRoot->isActiveSelf() == false );
 
     SW_EXPECT_TRUE( pClock->setTimeScale( -1.0f ) );
     manager.update( GameSeconds{ 0.2f } );
-    SW_EXPECT_TRUE( pRewind->isRetired() == false );
+    SW_EXPECT_TRUE( RewindComponentTestAccess::isRetired( *pRewind ) == false );
     SW_EXPECT_TRUE( pObject->isDestroyed() == false );
     SW_EXPECT_TRUE( pRoot->isActiveSelf() );
     SW_EXPECT_NEAR( 0.0f, pRoot->getLocalPosition()._x, 0.001f );
@@ -293,7 +296,7 @@ SW_TEST_CASE( RewindComponentTest, EveryDestroyEntryIsUndoable )
     manager.update( GameSeconds{ 0.1f } );
     for ( int32 index = 0; index < 3; ++index )
     {
-        SW_EXPECT_TRUE( arrRewind[index]->isRetired() );
+        SW_EXPECT_TRUE( RewindComponentTestAccess::isRetired( *arrRewind[index] ) );
     }
     SW_EXPECT_TRUE( manager.findGameObjectByID( arrObjectID[3] ) == nullptr );
 
@@ -336,7 +339,7 @@ SW_TEST_CASE( RewindComponentTest, DestroyRewindRestoresPlainValuesAndAsksTheTra
             SW_EXPECT_EQUAL( bCanTakeBack == false, pObject->isDestroyed() );
         }
         manager.update( GameSeconds{ 0.1f } );
-        SW_REQUIRE_TRUE( pRewind->isRetired() );
+        SW_REQUIRE_TRUE( RewindComponentTestAccess::isRetired( *pRewind ) );
 
         SW_EXPECT_TRUE( pClock->setTimeScale( -1.0f ) );
         manager.update( GameSeconds{ 0.3f } );
@@ -344,7 +347,7 @@ SW_TEST_CASE( RewindComponentTest, DestroyRewindRestoresPlainValuesAndAsksTheTra
         if ( bCanTakeBack )
         {
             SW_REQUIRE_NOT_NULL( manager.resolveGameObject( handle ) );
-            SW_EXPECT_FALSE( pRewind->isRetired() );
+            SW_EXPECT_FALSE( RewindComponentTestAccess::isRetired( *pRewind ) );
             SW_EXPECT_TRUE( pClock->getEffectiveScale() < 0.0f ); // 시계는 프레임에 싣지 않아 되감기가 이어진다
             SW_EXPECT_NEAR( 3.0f, pPart->getLocalPosition()._x, 1.0e-4f );
         }
@@ -381,26 +384,26 @@ SW_TEST_CASE( RewindComponentTest, NotYetUndoKeepsTheObjectRetiredUntilItIsUndon
             return bReverted ? DestroyUndoResult::Undone : DestroyUndoResult::NotYet;
         } ) );
         manager.update( GameSeconds{ 0.1f } );
-        SW_REQUIRE_TRUE( pRewind->isRetired() );
+        SW_REQUIRE_TRUE( RewindComponentTestAccess::isRetired( *pRewind ) );
 
         SW_EXPECT_TRUE( pClock->setTimeScale( -1.0f ) );
         manager.update( GameSeconds{ 0.3f } ); // 파괴한 순간까지 왔다
         manager.update( GameSeconds{ 0.1f } );
         SW_EXPECT_EQUAL( 2, askCount ); // 걸음마다 다시 묻는다
-        SW_EXPECT_TRUE( pRewind->isRetired() );
+        SW_EXPECT_TRUE( RewindComponentTestAccess::isRetired( *pRewind ) );
 
         if ( bUndoneWhileRewinding )
         {
             bReverted = true;
             manager.update( GameSeconds{ 0.1f } );
             SW_EXPECT_EQUAL( 3, askCount );
-            SW_EXPECT_FALSE( pRewind->isRetired() );
+            SW_EXPECT_FALSE( RewindComponentTestAccess::isRetired( *pRewind ) );
             continue;
         }
         SW_EXPECT_TRUE( pClock->setTimeScale( 1.0f ) );
         manager.update( GameSeconds{ 0.1f } ); // 되감기가 멎은 프레임 — 한 번 더 묻는다
         SW_EXPECT_EQUAL( 3, askCount );
-        SW_EXPECT_TRUE( pRewind->isRetired() );
+        SW_EXPECT_TRUE( RewindComponentTestAccess::isRetired( *pRewind ) );
         manager.update( GameSeconds{ 0.1f } ); // 그 뒤로는 묻지 않는다
         SW_EXPECT_EQUAL( 3, askCount );
 
@@ -408,7 +411,7 @@ SW_TEST_CASE( RewindComponentTest, NotYetUndoKeepsTheObjectRetiredUntilItIsUndon
         bReverted = true;
         manager.update( GameSeconds{ 0.3f } ); // 다음 되감기가 파괴한 순간에 다시 닿는다
         SW_EXPECT_EQUAL( 4, askCount );
-        SW_EXPECT_FALSE( pRewind->isRetired() );
+        SW_EXPECT_FALSE( RewindComponentTestAccess::isRetired( *pRewind ) );
     }
 }
 

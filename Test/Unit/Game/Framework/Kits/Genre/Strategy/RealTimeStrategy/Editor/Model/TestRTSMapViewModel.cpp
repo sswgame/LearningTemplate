@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Container/map.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Editor/Base/Workspace/EditorSubsystems.h"
@@ -21,6 +22,15 @@
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSTestWorld.h"
 
+namespace sw::editor
+{
+    /** @struct RTSMapViewModelTestAccess @brief `RTSMapViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RTSMapViewModelTestAccess
+    {
+        static RTSMapEditResult apply( const RTSMapViewModel& self, SkirmishMap& map, const RTSCatalog& catalog, const TileMapData& tileMap, const int2& cell ) { return self.apply( map, catalog, tileMap, cell ); }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestRTSMapViewModel )
 
 /** @brief [RTSMapViewModelTest] 놓기 · 지우기 · 시작 지점 옮기기는 지도를 고치고, 겹침 · 절벽 · 물 · 없는 플레이어는 거절한다. */
@@ -40,21 +50,21 @@ SW_TEST_CASE( RTSMapViewModelTest, PlacesErasesAndMovesStarts )
 
     sw::editor::RTSMapViewModel model;
     model.setUnitID( sw::hashed_string( "hall" ) );
-    SW_EXPECT_TRUE( model.apply( map, catalog, tileMap, sw::int2{ 1, 1 } ) == sw::editor::RTSMapEditResult::Ok );
-    SW_EXPECT_TRUE( model.apply( map, catalog, tileMap, sw::int2{ 2, 2 } ) == sw::editor::RTSMapEditResult::Occupied );
-    SW_EXPECT_TRUE( model.apply( map, catalog, tileMap, sw::int2{ 4, 4 } ) == sw::editor::RTSMapEditResult::Terrain );
-    SW_EXPECT_TRUE( model.apply( map, catalog, tileMap, sw::int2{ 7, 7 } ) == sw::editor::RTSMapEditResult::Outside );
+    SW_EXPECT_TRUE( sw::editor::RTSMapViewModelTestAccess::apply( model, map, catalog, tileMap, sw::int2{ 1, 1 } ) == sw::editor::RTSMapEditResult::Ok );
+    SW_EXPECT_TRUE( sw::editor::RTSMapViewModelTestAccess::apply( model, map, catalog, tileMap, sw::int2{ 2, 2 } ) == sw::editor::RTSMapEditResult::Occupied );
+    SW_EXPECT_TRUE( sw::editor::RTSMapViewModelTestAccess::apply( model, map, catalog, tileMap, sw::int2{ 4, 4 } ) == sw::editor::RTSMapEditResult::Terrain );
+    SW_EXPECT_TRUE( sw::editor::RTSMapViewModelTestAccess::apply( model, map, catalog, tileMap, sw::int2{ 7, 7 } ) == sw::editor::RTSMapEditResult::Outside );
     model.setOwner( 2 );
-    SW_EXPECT_TRUE( model.apply( map, catalog, tileMap, sw::int2{ 6, 1 } ) == sw::editor::RTSMapEditResult::UnknownOwner );
+    SW_EXPECT_TRUE( sw::editor::RTSMapViewModelTestAccess::apply( model, map, catalog, tileMap, sw::int2{ 6, 1 } ) == sw::editor::RTSMapEditResult::UnknownOwner );
     SW_EXPECT_EQUAL( static_cast<int32>( map._listPlacement.size() ), 1 );
 
-    model.setTool( sw::editor::RTSMapTool::Remove);
-    SW_EXPECT_TRUE( model.apply( map, catalog, tileMap, sw::int2{ 2, 2 } ) == sw::editor::RTSMapEditResult::Ok ); // 건물의 어느 칸이든 지운다
+    model.setTool( sw::editor::RTSMapTool::Remove );
+    SW_EXPECT_TRUE( sw::editor::RTSMapViewModelTestAccess::apply( model, map, catalog, tileMap, sw::int2{ 2, 2 } ) == sw::editor::RTSMapEditResult::Ok ); // 건물의 어느 칸이든 지운다
     SW_EXPECT_TRUE( map._listPlacement.empty() );
 
     model.setTool( sw::editor::RTSMapTool::Start );
     model.setOwner( 1 );
-    SW_EXPECT_TRUE( model.apply( map, catalog, tileMap, sw::int2{ 3, 4 } ) == sw::editor::RTSMapEditResult::Ok );
+    SW_EXPECT_TRUE( sw::editor::RTSMapViewModelTestAccess::apply( model, map, catalog, tileMap, sw::int2{ 3, 4 } ) == sw::editor::RTSMapEditResult::Ok );
     SW_EXPECT_TRUE( map._listPlayerStart[1]._position._x == 3.5f && map._listPlayerStart[1]._position._y == 4.5f );
 }
 
@@ -79,17 +89,17 @@ SW_TEST_CASE( RTSMapViewModelTest, FollowsMatchPlacementRules )
 
     sw::editor::RTSMapViewModel model;
     model.setUnitID( sw::hashed_string( "refinery" ) );
-    SW_EXPECT_TRUE( model.apply( map, catalog, tileMap, sw::int2{ 1, 1 } ) == sw::editor::RTSMapEditResult::NoResource );
+    SW_EXPECT_TRUE( sw::editor::RTSMapViewModelTestAccess::apply( model, map, catalog, tileMap, sw::int2{ 1, 1 } ) == sw::editor::RTSMapEditResult::NoResource );
     model.setUnitID( sw::hashed_string( "geyser" ) );
-    SW_EXPECT_TRUE( model.apply( map, catalog, tileMap, sw::int2{ 1, 1 } ) == sw::editor::RTSMapEditResult::Ok );
+    SW_EXPECT_TRUE( sw::editor::RTSMapViewModelTestAccess::apply( model, map, catalog, tileMap, sw::int2{ 1, 1 } ) == sw::editor::RTSMapEditResult::Ok );
     model.setUnitID( sw::hashed_string( "refinery" ) );
-    SW_EXPECT_TRUE( model.apply( map, catalog, tileMap, sw::int2{ 1, 1 } ) == sw::editor::RTSMapEditResult::Ok );
-    SW_EXPECT_TRUE( model.apply( map, catalog, tileMap, sw::int2{ 1, 1 } ) == sw::editor::RTSMapEditResult::Occupied );
+    SW_EXPECT_TRUE( sw::editor::RTSMapViewModelTestAccess::apply( model, map, catalog, tileMap, sw::int2{ 1, 1 } ) == sw::editor::RTSMapEditResult::Ok );
+    SW_EXPECT_TRUE( sw::editor::RTSMapViewModelTestAccess::apply( model, map, catalog, tileMap, sw::int2{ 1, 1 } ) == sw::editor::RTSMapEditResult::Occupied );
     model.setUnitID( sw::hashed_string( "armor" ) );
-    SW_EXPECT_TRUE( model.apply( map, catalog, tileMap, sw::int2{ 3, 3 } ) == sw::editor::RTSMapEditResult::UnknownUnit );
+    SW_EXPECT_TRUE( sw::editor::RTSMapViewModelTestAccess::apply( model, map, catalog, tileMap, sw::int2{ 3, 3 } ) == sw::editor::RTSMapEditResult::UnknownUnit );
     model.setUnitID( sw::hashed_string( "dock" ) );
-    SW_EXPECT_TRUE( model.apply( map, catalog, tileMap, sw::int2{ 4, 4 } ) == sw::editor::RTSMapEditResult::NoCoast );
-    SW_EXPECT_TRUE( model.apply( map, catalog, tileMap, sw::int2{ 5, 1 } ) == sw::editor::RTSMapEditResult::Ok );
+    SW_EXPECT_TRUE( sw::editor::RTSMapViewModelTestAccess::apply( model, map, catalog, tileMap, sw::int2{ 4, 4 } ) == sw::editor::RTSMapEditResult::NoCoast );
+    SW_EXPECT_TRUE( sw::editor::RTSMapViewModelTestAccess::apply( model, map, catalog, tileMap, sw::int2{ 5, 1 } ) == sw::editor::RTSMapEditResult::Ok );
 }
 
 /** @brief [RTSMapViewModelTest] 열린 씬의 지도를 누르면 되돌리기 한 단계가 남고, 되돌리기 · 다시 하기가 배치를 되돌린다. */

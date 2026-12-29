@@ -15,12 +15,16 @@
 
 #include "Foundation/Network/Message/NetRequestClient.h"
 #include "Foundation/Network/Message/StreamMessageEndpoint.h"
+#include "Foundation/Network/Transport/StreamTransportDesc.h"
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Log/LogContextTestAccess.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
+#include "Unit/Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouterTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/CacheStoreTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheFixture.h"
 #include "Unit/Game/Framework/Runtime/Online/Identity/Server/FakeAccountBlockList.h"
+#include "Unit/Game/Framework/Runtime/Online/Service/OnlineServiceClientTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 
 SW_TEST_FILE_BEGIN( TestOnlineServiceHost )
@@ -881,8 +885,8 @@ SW_TEST_CASE( OnlineServiceHostTest, UnbindAccountClosesTheConnectionAndTellsEve
     SW_REQUIRE_EQUAL( size_t( 1 ), fixture._serviceB._listLeftAccount.size() );
     SW_EXPECT_EQUAL( AccountID( 9 ), fixture._serviceB._listLeftAccount[0] );
     fixture.step( 6 );
-    SW_EXPECT_TRUE( client._client.isReady() == false || client._client.getConnection() != connection ); // 닫혔다(다시 걸 수는 있다)
-    SW_EXPECT_EQUAL( size_t( 1 ), fixture._serviceA._listLeftAccount.size() );                               // 닫힘이 또 알리지 않는다
+    SW_EXPECT_TRUE( client._client.isReady() == false || OnlineServiceClientTestAccess::getConnection( client._client ) != connection ); // 닫혔다(다시 걸 수는 있다)
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture._serviceA._listLeftAccount.size() );                                                           // 닫힘이 또 알리지 않는다
 }
 
 SW_TEST_CASE( OnlineServiceHostTest, PushReachesOnlyTheBoundAccountAndPushToAllEveryBoundAccount )
@@ -1005,7 +1009,7 @@ SW_TEST_CASE( OnlineServiceHostTest, CacheRepliesReachOnlyTheSubmittingService )
     SW_REQUIRE_EQUAL( size_t( 1 ), fixture._serviceB._listCacheReply.size() );
     SW_EXPECT_TRUE( sw::CacheStoreTestAccess::getBytes( fixture._serviceA._listCacheReply[0] ) == vector<uint8>{ 1 } );
     SW_EXPECT_TRUE( ( sw::CacheStoreTestAccess::getBytes( fixture._serviceB._listCacheReply[0] ) == vector<uint8>{ 2, 2 } ) );
-    SW_EXPECT_EQUAL( 0, fixture._host.getCacheRouter().getPendingCount() );
+    SW_EXPECT_EQUAL( 0, CacheStoreRouterTestAccess::getPendingCount( fixture._host.getCacheRouter() ) );
     writer.shutdown();
 }
 
@@ -1138,7 +1142,7 @@ SW_TEST_CASE( OnlineServiceHostTest, TraceIDReachesTheServiceLogContextWithTheAc
     SW_EXPECT_TRUE( fixture._serviceA._lastTraceID == caller._traceID );
     SW_EXPECT_TRUE( fixture._serviceA._lastLogContext._traceID == caller._traceID );
     SW_EXPECT_EQUAL( fixture._serviceA._lastLogContext._principalID, uint64( 21 ) );
-    SW_EXPECT_TRUE( LogContext::getCurrent().isEmpty() );
+    SW_EXPECT_TRUE( LogContextTestAccess::isEmpty( LogContext::getCurrent() ) );
 }
 
 /** @brief [OnlineServiceHostTest] 서비스마다 기다리는 호출 상한(저장소 대기 상한, 감사 O-3)이 없으면 기동하지 않는다 — 상한 없는 대기열로 조용히 돌지 않는다 */

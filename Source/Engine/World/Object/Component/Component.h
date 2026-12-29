@@ -23,7 +23,6 @@
 
 namespace sw
 {
-
     struct AnimatedValue;
     struct ComponentPoolEntry;
 
@@ -418,36 +417,7 @@ namespace sw
          *          남의 컴포넌트 상태를 바꾼 컴포넌트가 그것을 되돌린다(절단이 바꾼 몸 메시는 절단이, 래그돌이 끈 컨트롤러는 래그돌이). 재정의는 부모 것을 부르지 않는다.
          */
         [[nodiscard]] virtual SpawnStateReset resetToSpawnState() { return SpawnStateReset::Unsupported; }
-        /**
-         * @brief 리플렉션 값을 직렬화기로 직접 쓴 뒤 부릅니다. 프로퍼티마다 `onPropertyChanged` 를 부르고, 그다음 `onPostLoad` 를 부릅니다(언리얼의
-         *        `PostEditChangeProperty`, 유니티의 `OnValidate` 에 해당).
-         * @details 에디터에서 컴포넌트 값 붙여넣기, 새로 붙여넣기, 프리셋, 오버라이드 되돌리기, 기본값 되돌리기는 `BinarySerializer`,
-         *          `XMLSerializer`, `JSONSerializer` 로 값을 바로 쓰는데, 이 경로는 알림을 부르지 않는다. 이 함수를 빼면 트랜스폼이 더티가 되지 않고
-         *          (값은 바뀌었는데 화면에서 움직이지 않는다) 렌더 에셋(메시, 머티리얼, 텍스처)을 다시 찾지 않는다. 상태를 통째로 읽는 경로
-         *          (`ObjectStateSerializer`)는 컴포넌트를 새로 만들고 `onPostLoad` 를 부르므로 이 함수가 필요 없다.
-         */
-        void notifyStateWritten();
 
-        // 선행 조건 걸기는 공개다 — 무엇이 무엇 뒤에 도는지는 게임 코드가 정한다(언리얼 `AddTickPrerequisiteComponent` 도 공개). 실패는 버리지 않는다(`[[nodiscard]]`).
-        /**
-         * @brief 틱 @p tickID(`kMainTickID` 면 주 틱 `onTick`, 아니면 서브틱)에 선행 조건을 추가합니다. prerequisiteHandle 이 먼저 실행되어야 합니다.
-         * @param type 순서만(`OrderOnly`, 태스크 간선) 또는 선행이 쓴 트랜스폼을 읽음(`ReadsWrites`, 레벨 장벽 · 적용). 같은 핸들을 다시 걸면 종류만 바꾼다.
-         * @details 주 틱과 서브틱은 id 하나로 가른다(언리얼도 `FTickFunction` 마다 `AddPrerequisite` 하나다). 선행 조건이 뒤쪽 그룹에 있으면 이 틱이 그 그룹으로 옮겨 가서 돈다
-         *          (언리얼의 `ActualStartTickGroup`). 체인을 따라 옮긴다. 선행 조건이 있는 틱만 별도 스테이지로 가고, 이 컴포넌트의 다른 틱과 체인 밖 오브젝트는 기본 경로 그대로 돈다.
-         *          `ReadsWrites` 면 앞에서 실행된 선행 조건이 쓴 트랜스폼이 이 틱이 실행되기 전에 적용되어 같은 프레임에 보인다. `OrderOnly` 는 적용을 기다리지 않는다.
-         *          주 틱의 선행 조건은 `_listSubTick` 맨 앞의 id 0 칸에 두며 처음 걸 때 만든다(컴포넌트 크기를 늘리지 않으려고). 주 틱이 꺼져 있으면(`canEverTick`) 순서를 만들지 않는다.
-         *          등록하지 않은 서브틱과 `_objectID` 가 0 인 핸들은 받지 않는다(false). 틱 중이면 인자만 검사하고 틱 직후로 미루며, 이때는 true(접수됨)를 반환한다.
-         */
-        [[nodiscard]] bool addTickPrerequisite( uint32 tickID, const SubTickHandle& prerequisiteHandle, TickPrerequisiteType type ) { return addPrerequisite( tickID, prerequisiteHandle, type ); }
-        /** @brief 틱 @p tickID 의 선행 조건 하나를 제거합니다. 있었으면 true 입니다. 틱 중이면 틱 직후로 미루며 true(접수됨)를 반환합니다. 대상이 바뀌어 선행 조건을 다시 등록할 때 씁니다. */
-        [[nodiscard]] bool removeTickPrerequisite( uint32 tickID, const SubTickHandle& prerequisiteHandle ) { return removePrerequisite( tickID, prerequisiteHandle ); }
-        /**
-         * @brief 이 컴포넌트의 주 틱(`onTick`)을 가리키는 핸들입니다. 다른 컴포넌트의 선행 조건(`addTickPrerequisite`)으로 등록할 때 씁니다.
-         * @details 오브젝트에 붙은 뒤에 얻어야 한다(소유 오브젝트 id 가 핸들에 들어간다). 그 컴포넌트가 틱하지 않거나 꺼져 있으면 순서를 만들지 않는다.
-         */
-        SubTickHandle getTickHandle() const { return makeTickHandle( kMainTickID ); }
-        /** @brief 서브틱의 활성 여부를 설정합니다. 틱 중이면 마스크(1~63)만 바로 바꾸고 목록의 값은 틱 직후로 미룹니다. */
-        void setSubTickActive( uint32 subTickID, bool bActive );
         /** @brief 서브틱이 활성 상태이면 true 입니다(비트마스크로 O(1)). */
         bool isSubTickActive( uint32 subTickID ) const
         {
@@ -460,8 +430,6 @@ namespace sw
 
         /** @brief 컴포넌트를 켜거나 끕니다. */
         void setActive( bool bActive );
-        /** @brief `setActive` 가 `onPropertyChanged` 로 알리는 프로퍼티 이름(`_bActive`)입니다. 파생 컴포넌트가 "켜고 끄기만 바뀌었다" 를 가를 때 이것과 견줍니다. */
-        static const PropertyName& getActivePropertyName();
         /**
          * @brief 주 틱에 참여할지 설정합니다. 생성자에서 끄면(언리얼의 `bCanEverTick = false`) 끈 것이 이깁니다.
          * @details 기본값은 "`onTick` 을 오버라이드했는가" 이다(유니티는 `Update` 가 있으면 부른다). `GameObject::addComponent` 가
@@ -515,8 +483,6 @@ namespace sw
         void recordSpawnedChild( GameObject& derived, SpawnedChildKey key ) const;
         /** @brief 프리팹 @p prefabPath 를 파생으로 스폰하고 이 컴포넌트가 @p key 로 세운 것으로 적습니다(`recordSpawnedChild`). 씬 · 에셋 매니저가 없거나 스폰이 지면 nullptr 입니다. */
         GameObject* spawnChild( string_view prefabPath, SpawnedChildKey key, const utf8* pInstanceName = nullptr ) const;
-        /** @brief 상태 복원이 읽고 아직 입히지 않은 이 컴포넌트의 열쇠 @p key 몸 상태가 있으면 true 입니다. 다시 세우는 쪽이 저장 때 그 몸이 있었는지 묻는다. */
-        [[nodiscard]] bool hasRestoredDerivedState( SpawnedChildKey key ) const;
         /** @brief 소유자 GameObject 의 이름입니다. 로그 · 진단이 "어느 오브젝트" 를 적을 때 씁니다. */
         hashed_string getOwnerName() const;
         /** @brief 소유자 GameObject 의 id 입니다. 물리 바디의 userData 로 "어느 오브젝트의 몸" 인지 적습니다. */
@@ -643,7 +609,32 @@ namespace sw
         FUNCTION( DevOnly )
         bool unregisterSubTick( uint32 subTickID );
 
+        /** @brief `setActive` 가 `onPropertyChanged` 로 알리는 프로퍼티 이름(`_bActive`)입니다. 파생 컴포넌트가 "켜고 끄기만 바뀌었다" 를 가를 때 이것과 견줍니다. */
+        static const PropertyName& getActivePropertyName();
+        /** @brief 상태 복원이 읽고 아직 입히지 않은 이 컴포넌트의 열쇠 @p key 몸 상태가 있으면 true 입니다. 다시 세우는 쪽이 저장 때 그 몸이 있었는지 묻는다. */
+        [[nodiscard]] bool hasRestoredDerivedState( SpawnedChildKey key ) const;
+        // 선행 조건 걸기는 공개다 — 무엇이 무엇 뒤에 도는지는 게임 코드가 정한다(언리얼 `AddTickPrerequisiteComponent` 도 공개). 실패는 버리지 않는다(`[[nodiscard]]`).
+        /**
+         * @brief 틱 @p tickID(`kMainTickID` 면 주 틱 `onTick`, 아니면 서브틱)에 선행 조건을 추가합니다. prerequisiteHandle 이 먼저 실행되어야 합니다.
+         * @param type 순서만(`OrderOnly`, 태스크 간선) 또는 선행이 쓴 트랜스폼을 읽음(`ReadsWrites`, 레벨 장벽 · 적용). 같은 핸들을 다시 걸면 종류만 바꾼다.
+         * @details 주 틱과 서브틱은 id 하나로 가른다(언리얼도 `FTickFunction` 마다 `AddPrerequisite` 하나다). 선행 조건이 뒤쪽 그룹에 있으면 이 틱이 그 그룹으로 옮겨 가서 돈다
+         *          (언리얼의 `ActualStartTickGroup`). 체인을 따라 옮긴다. 선행 조건이 있는 틱만 별도 스테이지로 가고, 이 컴포넌트의 다른 틱과 체인 밖 오브젝트는 기본 경로 그대로 돈다.
+         *          `ReadsWrites` 면 앞에서 실행된 선행 조건이 쓴 트랜스폼이 이 틱이 실행되기 전에 적용되어 같은 프레임에 보인다. `OrderOnly` 는 적용을 기다리지 않는다.
+         *          주 틱의 선행 조건은 `_listSubTick` 맨 앞의 id 0 칸에 두며 처음 걸 때 만든다(컴포넌트 크기를 늘리지 않으려고). 주 틱이 꺼져 있으면(`canEverTick`) 순서를 만들지 않는다.
+         *          등록하지 않은 서브틱과 `_objectID` 가 0 인 핸들은 받지 않는다(false). 틱 중이면 인자만 검사하고 틱 직후로 미루며, 이때는 true(접수됨)를 반환한다.
+         */
+        [[nodiscard]] bool addTickPrerequisite( uint32 tickID, const SubTickHandle& prerequisiteHandle, TickPrerequisiteType type ) { return addPrerequisite( tickID, prerequisiteHandle, type ); }
+        /** @brief 틱 @p tickID 의 선행 조건 하나를 제거합니다. 있었으면 true 입니다. 틱 중이면 틱 직후로 미루며 true(접수됨)를 반환합니다. 대상이 바뀌어 선행 조건을 다시 등록할 때 씁니다. */
+        [[nodiscard]] bool removeTickPrerequisite( uint32 tickID, const SubTickHandle& prerequisiteHandle ) { return removePrerequisite( tickID, prerequisiteHandle ); }
+        /**
+         * @brief 이 컴포넌트의 주 틱(`onTick`)을 가리키는 핸들입니다. 다른 컴포넌트의 선행 조건(`addTickPrerequisite`)으로 등록할 때 씁니다.
+         * @details 오브젝트에 붙은 뒤에 얻어야 한다(소유 오브젝트 id 가 핸들에 들어간다). 그 컴포넌트가 틱하지 않거나 꺼져 있으면 순서를 만들지 않는다.
+         */
+        SubTickHandle getTickHandle() const { return makeTickHandle( kMainTickID ); }
+
     private:
+        friend struct ComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         // 아래는 저장소 · 매니저 · 틱 레지스트리 · 직렬화가 고치는 장부다. 밖에서 고치면 짝이 어긋난다(표시만 하고 파괴 목록에 넣지 않으면 컴포넌트가 사라지지 않는다).
         // 언리얼 `UActorComponent` 도 `RegisterComponent` 의 안쪽(`ExecuteRegisterEvents`)과 소유자 연결은 private 이다.
         /** @brief 버킷 위치(`_poolEntrySlot`)의 "버킷에 없음" 값입니다. */

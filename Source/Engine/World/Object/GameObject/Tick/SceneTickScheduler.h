@@ -79,8 +79,6 @@ namespace sw
 
         /** @brief 틱에 참여하는 오브젝트의 레지스트리입니다. */
         TickRegistry& getTickRegistry() { return _tickRegistry; }
-        /** @brief 틱에 참여하는 오브젝트의 레지스트리입니다. */
-        const TickRegistry& getTickRegistry() const { return _tickRegistry; }
         /**
          * @brief 고정 스텝 그룹(`FixedStepGroup`)의 구성원 · 구간입니다 — 프레임 그룹 레지스트리(`getTickRegistry`)와 나란한 두 번째 주기입니다(`FixedStepTickList.h`).
          * @details 컴포넌트가 등록 자리에서 메서드를 넣고(`FixedStepTickList::add<&T::메서드>`) 해제에서 뺍니다. 게임 스레드에서만.

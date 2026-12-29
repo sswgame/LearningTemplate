@@ -5,6 +5,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct ShopScreenTestAccess @brief `ShopScreen` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ShopScreenTestAccess
+    {
+        static const ShopOffer* findConfirmedOffer( const vector<ShopOffer>& listOffer, const ShopOffer& confirmed ) { return ShopScreen::findConfirmedOffer( listOffer, confirmed ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestShopScreen )
 
 using namespace sw;
@@ -27,7 +36,7 @@ SW_TEST_CASE( ShopScreenTest, ConfirmedOfferIsFoundByIDAfterTheListShifts )
     const ShopOffer   confirmed = tryMakeOffer( "potion", 10 );
     vector<ShopOffer> listOffer{ tryMakeOffer( "sword", 500 ), confirmed, tryMakeOffer( "shield", 300 ) };
     listOffer.erase( listOffer.begin() ); // 확인 창 뒤에 첫 줄이 잠겼다 — 순번 1 은 이제 shield 다
-    const ShopOffer* pFound = ShopScreen::findConfirmedOffer( listOffer, confirmed );
+    const ShopOffer* pFound = ShopScreenTestAccess::findConfirmedOffer( listOffer, confirmed );
     SW_REQUIRE_NOT_NULL( pFound );
     SW_EXPECT_EQUAL( string( "potion" ), pFound->_offerID );
 }
@@ -36,12 +45,12 @@ SW_TEST_CASE( ShopScreenTest, ConfirmedOfferIsFoundByIDAfterTheListShifts )
 SW_TEST_CASE( ShopScreenTest, ChangedOrMissingOfferIsNotBought )
 {
     const ShopOffer confirmed = tryMakeOffer( "potion", 10 );
-    SW_EXPECT_TRUE( ShopScreen::findConfirmedOffer( { tryMakeOffer( "sword", 500 ) }, confirmed ) == nullptr );
-    SW_EXPECT_TRUE( ShopScreen::findConfirmedOffer( { tryMakeOffer( "potion", 12 ) }, confirmed ) == nullptr );
+    SW_EXPECT_TRUE( ShopScreenTestAccess::findConfirmedOffer( { tryMakeOffer( "sword", 500 ) }, confirmed ) == nullptr );
+    SW_EXPECT_TRUE( ShopScreenTestAccess::findConfirmedOffer( { tryMakeOffer( "potion", 12 ) }, confirmed ) == nullptr );
     ShopOffer otherCurrency = confirmed;
     otherCurrency._currency = hashed_string( "gem" );
-    SW_EXPECT_TRUE( ShopScreen::findConfirmedOffer( { otherCurrency }, confirmed ) == nullptr );
-    SW_EXPECT_TRUE( ShopScreen::findConfirmedOffer( {}, confirmed ) == nullptr );
+    SW_EXPECT_TRUE( ShopScreenTestAccess::findConfirmedOffer( { otherCurrency }, confirmed ) == nullptr );
+    SW_EXPECT_TRUE( ShopScreenTestAccess::findConfirmedOffer( {}, confirmed ) == nullptr );
 }
 
 SW_TEST_FILE_END()

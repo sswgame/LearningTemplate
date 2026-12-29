@@ -10,6 +10,7 @@
 #include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionData.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/Graphics/Material/MaterialTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestMaterialPacking )
 
@@ -97,17 +98,17 @@ namespace
 
         static constexpr const utf8* kSchemaMaterial = R"(<?xml version="1.0" encoding="utf-8"?>
 <MaterialDef formatVersion="0" name="Schema" shaderPath="engine/shaders/surface/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
-	<_properties>
-		<item name="_tint" type="Color" defaultValue="1 1 1 1"/>
-		<item name="_albedoMap" type="Texture2D"/>
-		<item name="_pointFilter" type="Bool" defaultValue="false"/>
-	</_properties>
+ <_properties>
+  <item name="_tint" type="Color" defaultValue="1 1 1 1"/>
+  <item name="_albedoMap" type="Texture2D"/>
+  <item name="_pointFilter" type="Bool" defaultValue="false"/>
+ </_properties>
 </MaterialDef>
 )";
 
         static constexpr const utf8* kNoPropertyMaterial = R"(<?xml version="1.0" encoding="utf-8"?>
 <MaterialDef formatVersion="0" name="NoProperty" shaderPath="engine/shaders/surface/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
-	<_properties/>
+ <_properties/>
 </MaterialDef>
 )";
     };
@@ -267,13 +268,13 @@ SW_TEST_CASE( MaterialPackingTest, TextureFieldComesFromDeclaration )
     using Util                    = MaterialPackingTestUtil;
     shared_ptr<Material> material = Material::create();
     SW_REQUIRE_TRUE( material->loadFromDetachedText( Util::kSchemaMaterial ) );
-    SW_EXPECT_TRUE( material->syncPropertiesFromReflection( Util::makeSchema( ShaderScalarType::Uint ) ) );
+    SW_EXPECT_TRUE( MaterialTestAccess::syncPropertiesFromReflection( *material, Util::makeSchema( ShaderScalarType::Uint ) ) );
     SW_EXPECT_EQUAL( 32u, material->getElementStride() );
 
     shared_ptr<Material> floatField = Material::create();
     SW_REQUIRE_TRUE( floatField->loadFromDetachedText( Util::kSchemaMaterial ) );
     SW_EXPECT_LOG( "Material.TextureFieldNotUint" );
-    SW_EXPECT_FALSE( floatField->syncPropertiesFromReflection( Util::makeSchema( ShaderScalarType::Float ) ) );
+    SW_EXPECT_FALSE( MaterialTestAccess::syncPropertiesFromReflection( *floatField, Util::makeSchema( ShaderScalarType::Float ) ) );
     SW_EXPECT_TRUE( floatField->getBuffer().empty() ); // 어긋난 바이트를 올리지 않는다
 }
 
@@ -287,7 +288,7 @@ SW_TEST_CASE( MaterialPackingTest, MaterialWithoutPropertiesIsALayoutError )
     shared_ptr<Material> material = Material::create();
     SW_REQUIRE_TRUE( material->loadFromDetachedText( Util::kNoPropertyMaterial ) );
     SW_EXPECT_LOG( "Material.ShaderFieldNotListed" );
-    SW_EXPECT_FALSE( material->syncPropertiesFromReflection( Util::makeSchema( ShaderScalarType::Uint ) ) );
+    SW_EXPECT_FALSE( MaterialTestAccess::syncPropertiesFromReflection( *material, Util::makeSchema( ShaderScalarType::Uint ) ) );
     SW_EXPECT_TRUE( material->getProperties().empty() );
 }
 

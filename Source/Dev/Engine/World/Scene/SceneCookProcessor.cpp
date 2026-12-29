@@ -66,6 +66,55 @@ namespace sw
                 }
                 return std::move( *state );
             }
+
+            /**
+             * @brief 펼친 프리팹 @p asset 을 실행 때 스폰과 같은 길로 @p scene 에 통째로 짓고(루트 상태, 중첩 노드는 부모 부품의 붙는 자리에 스폰) 부품을 부품 번호 키로 모읍니다.
+             * @details `collectGameObjects` 의 짝이다. 변환(`applyToObjects`)과 곁 출력(`_pWrite`)은 씬과 프리팹이 같은 함수를 쓰고 모으기만 다르다.
+             *          부품끼리의 자리가 실행 때와 같아 한 부품의 변환이 다른 부품을 본다(길이 덮는 지형).
+             * @return 루트를 짓지 못했거나 스폰한 부품 수가 노드 수와 다르면 오류를 남기고 false 입니다.
+             */
+            static bool collectPrefabObjects( Scene& scene, const PrefabAsset& asset, vector<SceneCookObject>& outListObject )
+            {
+                outListObject.clear();
+                GameObjectManager* const pManager = scene.getObjectManager();
+                GameObject* const        pRoot    = pManager != nullptr ? pManager->createGameObject() : nullptr;
+                if ( pRoot == nullptr || asset.applyStateTo( pRoot ) == false )
+                {
+                    SW_LOG_ERROR_ID( "SceneCookProcessor.PrefabRootUnreadable", "Cook transform: the root of prefab '%#' could not be built", asset.getName() );
+                    return false;
+                }
+                // 실행 때 스폰과 같은 길이다. 노드는 부모 부품의 붙는 자리에 붙어 부품끼리의 자리(길이 덮는 지형 …)가 실행 때와 같다.
+                PrefabCache nestedPrefabs;
+                if ( nestedPrefabs.spawnNestedInstances( pRoot, asset, {}, nullptr, 0 ).validateComplete( asset.getName() ) == false )
+                    return false;
+                outListObject.push_back( SceneCookObject{ pRoot, 0 } );
+
+                const vector<PrefabInstanceNode>& listNode = asset.getNestedInstances();
+                unordered_map<string, uint64>     mapKeyByPart;
+                for ( size_t nodeIndex = 0; nodeIndex < listNode.size(); ++nodeIndex )
+                {
+                    mapKeyByPart.emplace( listNode[nodeIndex].makePartKey(), static_cast<uint64>( nodeIndex + 1 ) );
+                }
+                const PrefabInstanceRegistrySubsystem& registry = pManager->getSubsystem<PrefabInstanceRegistrySubsystem>();
+                vector<uint64>                         listPartID;
+                registry.collectNestedPartsOf( pRoot->getObjectID(), listPartID );
+                for ( const uint64 partID : listPartID )
+                {
+                    const PrefabNestedPart* const pPart   = registry.findNestedPart( partID );
+                    const auto                    keyIt   = pPart != nullptr ? mapKeyByPart.find( pPart->_partKey ) : mapKeyByPart.end();
+                    GameObject* const             pObject = pManager->findGameObjectByID( partID );
+                    if ( keyIt == mapKeyByPart.end() || pObject == nullptr )
+                        continue;
+                    outListObject.push_back( SceneCookObject{ pObject, keyIt->second } );
+                }
+                if ( outListObject.size() != listNode.size() + 1 )
+                {
+                    SW_LOG_ERROR_ID( "SceneCookProcessor.PrefabPartsMissing", "Cook transform: prefab '%#' spawned %# of %# parts", asset.getName(), static_cast<uint64>( outListObject.size() ),
+                                     static_cast<uint64>( listNode.size() + 1 ) );
+                    return false;
+                }
+                return true;
+            }
         };
     } // namespace
 
@@ -98,49 +147,6 @@ namespace sw
         }
     }
 
-    bool SceneCookProcessor::collectPrefabObjects( Scene& scene, const PrefabAsset& asset, vector<SceneCookObject>& outListObject )
-    {
-        outListObject.clear();
-        GameObjectManager* const pManager = scene.getObjectManager();
-        GameObject* const        pRoot    = pManager != nullptr ? pManager->createGameObject() : nullptr;
-        if ( pRoot == nullptr || asset.applyStateTo( pRoot ) == false )
-        {
-            SW_LOG_ERROR_ID( "SceneCookProcessor.PrefabRootUnreadable", "Cook transform: the root of prefab '%#' could not be built", asset.getName() );
-            return false;
-        }
-        // 실행 때 스폰과 같은 길이다. 노드는 부모 부품의 붙는 자리에 붙어 부품끼리의 자리(길이 덮는 지형 …)가 실행 때와 같다.
-        PrefabCache nestedPrefabs;
-        if ( nestedPrefabs.spawnNestedInstances( pRoot, asset, {}, nullptr, 0 ).validateComplete( asset.getName() ) == false )
-            return false;
-        outListObject.push_back( SceneCookObject{ pRoot, 0 } );
-
-        const vector<PrefabInstanceNode>& listNode = asset.getNestedInstances();
-        unordered_map<string, uint64>     mapKeyByPart;
-        for ( size_t nodeIndex = 0; nodeIndex < listNode.size(); ++nodeIndex )
-        {
-            mapKeyByPart.emplace( listNode[nodeIndex].makePartKey(), static_cast<uint64>( nodeIndex + 1 ) );
-        }
-        const PrefabInstanceRegistrySubsystem& registry = pManager->getSubsystem<PrefabInstanceRegistrySubsystem>();
-        vector<uint64>                         listPartID;
-        registry.collectNestedPartsOf( pRoot->getObjectID(), listPartID );
-        for ( const uint64 partID : listPartID )
-        {
-            const PrefabNestedPart* const pPart   = registry.findNestedPart( partID );
-            const auto                    keyIt   = pPart != nullptr ? mapKeyByPart.find( pPart->_partKey ) : mapKeyByPart.end();
-            GameObject* const             pObject = pManager->findGameObjectByID( partID );
-            if ( keyIt == mapKeyByPart.end() || pObject == nullptr )
-                continue;
-            outListObject.push_back( SceneCookObject{ pObject, keyIt->second } );
-        }
-        if ( outListObject.size() != listNode.size() + 1 )
-        {
-            SW_LOG_ERROR_ID( "SceneCookProcessor.PrefabPartsMissing", "Cook transform: prefab '%#' spawned %# of %# parts", asset.getName(), static_cast<uint64>( outListObject.size() ),
-                             static_cast<uint64>( listNode.size() + 1 ) );
-            return false;
-        }
-        return true;
-    }
-
     bool SceneCookProcessor::applyToObjects( const vector<SceneCookObject>& listObject, string_view cookedPath )
     {
         for ( const SceneCookProcessor* pTransform : getTransforms() )
@@ -162,7 +168,7 @@ namespace sw
             return true;
         Scene                   scene{ "SceneCookProcessor.Prefab" };
         vector<SceneCookObject> listObject;
-        if ( collectPrefabObjects( scene, inoutAsset, listObject ) == false )
+        if ( SceneCookProcessorInternal::collectPrefabObjects( scene, inoutAsset, listObject ) == false )
             return false;
         // 고치기 전 상태를 적어 두고 고친 뒤와 견준다. 한 부품의 변환이 다른 부품을 고칠 수 있다(길이 덮는 지형).
         vector<string> listBefore( listObject.size() );
@@ -205,7 +211,7 @@ namespace sw
             return CookOutputResult::Skipped;
         Scene                   scene{ "SceneCookProcessor.PrefabOutput" };
         vector<SceneCookObject> listObject;
-        if ( collectPrefabObjects( scene, asset, listObject ) == false )
+        if ( SceneCookProcessorInternal::collectPrefabObjects( scene, asset, listObject ) == false )
             return CookOutputResult::Failed;
         return _pWrite( listObject, outputPath );
     }

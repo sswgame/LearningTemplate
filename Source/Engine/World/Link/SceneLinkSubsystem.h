@@ -42,10 +42,6 @@ namespace sw
         /** @brief 이 매니저의 로드된 씬이 플레이 중이면 `advance` 를 부릅니다. */
         void update( GameSeconds deltaTime ) override;
         void onSceneCleared() override;
-        /** @brief 씬 @p scene 의 링크를 한 프레임 진행합니다(게임 스레드 · 틱 밖). */
-        void advance( Scene& scene );
-        /** @brief 링크가 올려 들고 있는 세계 수입니다. */
-        uint32 getHeldWorldCount() const { return static_cast<uint32>( _listHeld.size() ); }
         /** @brief @p object 가 든 세계(하위 레벨 이름)입니다. 적힌 소속(`SubLevelMemberComponent`)이 없으면 지은 하위 레벨이고, 비면 바탕 씬입니다. */
         string findWorld( const GameObject& object ) const;
         /**
@@ -60,6 +56,8 @@ namespace sw
         void setWorldTimeScale( const string& world, float32 scale );
 
     private:
+        friend struct SceneLinkSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 원천 하나 — 자리와 든 세계입니다. 프레임 안에서만 씁니다. */
         struct Source
         {
@@ -123,6 +121,8 @@ namespace sw
         bool isHeld( string_view name ) const;
         /** @brief `findWorld` 의 복사 없는 판입니다. 하위 레벨이나 소속이 바뀌기 전까지만 씁니다. */
         string_view findWorldName( const GameObject& object ) const;
+        /** @brief 씬 @p scene 의 링크를 한 프레임 진행합니다(게임 스레드 · 틱 밖). */
+        void advance( Scene& scene );
 
     private:
         GameObjectManager&                _manager;

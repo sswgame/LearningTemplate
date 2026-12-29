@@ -13,6 +13,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Foundation/Network/Transport/StreamConnectionState.h"
+#include "Unit/Foundation/Network/Transport/StreamSendQueueTestAccess.h"
 
 namespace sw
 {
@@ -458,7 +459,7 @@ namespace sw
                     const bool bCanDeliver = link._arrPaused[side] == SW_FALSE && queue.isEmpty() == false && budget > 0;
                     if ( bCanDeliver == false )
                         break;
-                    int32 take = queue.getQueuedBytes();
+                    int32 take = sw::StreamSendQueueTestAccess::getQueuedBytes( queue );
                     if ( _conditions._maxChunkBytes > 0 )
                         take = MathUtil::min( take, nextRandomInRangeLocked( _conditions._maxChunkBytes ) );
                     take = MathUtil::min( take, budget );

@@ -63,7 +63,6 @@ namespace sw::editor
         ComponentInspectorSubsystem( const ComponentInspectorSubsystem& )            = delete;
         ComponentInspectorSubsystem& operator=( const ComponentInspectorSubsystem& ) = delete;
 
-        IComponentInspector* find( string_view typeName ) const;
         /**
          * @brief 이 타입과 그 기반 타입들에 등록된 확장을 기반에서 파생 순서로 모읍니다.
          * @details 언리얼의 `IDetailCustomization` 처럼 하위 타입에도 적용된다. 게임이 만든 SceneComponent 파생에도 트랜스폼 항목이 그려진다.
@@ -72,10 +71,15 @@ namespace sw::editor
          *          돌려준 목록은 다음 확장 목록 변경(프레임 앞의 `syncWithRegistry`, 모듈 언로드)까지 유효하다.
          */
         const ComponentInspectorSet& getOrCreateInspectorsForType( const TypeInfo& type );
-        /** @brief `SW_EDITOR_INSPECTOR` 로 등록된 확장을 모두 만들어 둡니다. */
-        void registerDefaults();
         /** @brief 등록 목록과 맞춥니다. 새 항목은 만들고 사라진 항목의 확장은 지웁니다. 세대가 같으면 바로 반환합니다. */
         void syncWithRegistry();
+
+    private:
+        friend struct ComponentInspectorSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        IComponentInspector* find( string_view typeName ) const;
+        /** @brief `SW_EDITOR_INSPECTOR` 로 등록된 확장을 모두 만들어 둡니다. */
+        void registerDefaults();
 
     private:
         /** @brief 아직 등록 목록과 맞춘 적이 없다는 표시입니다. */

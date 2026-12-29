@@ -18,6 +18,7 @@
 
 #include "Foundation/Reflection/HasStaticType.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/UI/Widget/TextWidgetTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
@@ -69,8 +70,8 @@ SW_TEST_CASE( MarkerDocumentTest, ObjectiveMarkerFillsTheEngineDocument )
     SW_EXPECT_EQUAL( Access::getArrowSize( *pMarker )._x, pArrow->getLayoutSlot()._widthOverride );
     SW_EXPECT_EQUAL( Access::getArrowSize( *pMarker )._y, pArrow->getLayoutSlot()._heightOverride );
     SW_EXPECT_EQUAL( string( "Reach the mill" ), pLabel->getText() );
-    SW_EXPECT_TRUE( pLabel->isLocalized() );
-    SW_EXPECT_FALSE( pDistance->isLocalized() );
+    SW_EXPECT_TRUE( TextWidgetTestAccess::isLocalized( *pLabel ) );
+    SW_EXPECT_FALSE( TextWidgetTestAccess::isLocalized( *pDistance ) );
     SW_EXPECT_EQUAL( Access::getFontSize( *pMarker ), pLabel->getTextStyle()._fontSize );
     SW_EXPECT_EQUAL( Access::getFontSize( *pMarker ), pDistance->getTextStyle()._fontSize );
 }

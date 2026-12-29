@@ -19,6 +19,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
 #include "Framework/ThreadTestAccess.h"
+#include "Unit/Core/Diagnostics/DeadlockDetectorTestAccess.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
     #include "Core/Base/PlatformOSHeaders.h"
@@ -166,7 +167,7 @@ SW_TEST_CASE( ThreadTest, JoinWhileHoldingALockTheThreadWaitsForIsADeadlock )
     const mutex::LockObserverSuspension hostObserverSuspension = mutex::suspendLockObserver(); // 위 케이스와 같은 까닭이다
     DeadlockDetector                    detector;
     detector.initialize();
-    SW_REQUIRE_TRUE( mutex::getLockHook() == &detector.getLockHook() );
+    SW_REQUIRE_TRUE( mutex::getLockHook() == &DeadlockDetectorTestAccess::getLockHook( detector ) );
     test::ScopedAssertCapture capture;
 
     void* const  pHeldLock = reinterpret_cast<void*>( 0x4000 );

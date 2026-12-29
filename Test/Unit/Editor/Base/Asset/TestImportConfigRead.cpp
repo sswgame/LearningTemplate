@@ -22,6 +22,23 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/FormatRoundTripTestUtil.h"
 
+namespace sw::editor
+{
+    /** @struct TextureImportConfigTestAccess @brief `TextureImportConfig` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct TextureImportConfigTestAccess
+    {
+        static bool load( TextureImportConfig& self, string_view text ) { return self.load( text ); }
+    };
+
+    /** @struct ModelImportConfigTestAccess @brief `ModelImportConfig` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ModelImportConfigTestAccess
+    {
+        static const vector<ModelImportRule>& getRules( const ModelImportConfig& self ) { return self._listRule; }
+        static bool                           load( ModelImportConfig& self, string_view text ) { return self.load( text ); }
+        static ModelImportRuleMatch           findMatchingRule( const ModelImportConfig& self, string_view relativePath ) { return self.findMatchingRule( relativePath ); }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestImportConfigRead )
 
 namespace
@@ -80,7 +97,7 @@ SW_TEST_CASE( ImportConfigReadTest, TextureTypeSettingsAndMetaOverrides )
 {
     using sw::editor::TextureType;
     sw::editor::TextureImportConfig config;
-    SW_REQUIRE_TRUE( config.load( makeTypesText( R"({ "format": "BC7" })" ) ) );
+    SW_REQUIRE_TRUE( sw::editor::TextureImportConfigTestAccess::load( config, makeTypesText( R"({ "format": "BC7" })" ) ) );
     const sw::editor::TextureImportRule& ui = config.getTypeRule( TextureType::UI );
     SW_EXPECT_TRUE( ui._type == TextureType::UI );
     SW_EXPECT_TRUE( ui._format == sw::editor::TextureImportFormat::B8G8R8A8 );
@@ -107,7 +124,7 @@ SW_TEST_CASE( ImportConfigReadTest, TextureTypeSettingsAndMetaOverrides )
 SW_TEST_CASE( ImportConfigReadTest, TextureWithoutDeclaredTypeIsAnError )
 {
     sw::editor::TextureImportConfig config;
-    SW_REQUIRE_TRUE( config.load( makeTypesText( R"({ "format": "BC7" })" ) ) );
+    SW_REQUIRE_TRUE( sw::editor::TextureImportConfigTestAccess::load( config, makeTypesText( R"({ "format": "BC7" })" ) ) );
     const sw::editor::TextureImportRuleMatch missing = config.resolveRule( "raw/game/textures/brick_normal.png", {} );
     SW_EXPECT_TRUE( missing.hasError() );
     SW_EXPECT_FALSE( missing._bMatched );
@@ -157,13 +174,13 @@ SW_TEST_CASE( ImportConfigReadTest, TextureTypeTableMustBeComplete )
 {
     sw::editor::TextureImportConfig config;
     SW_EXPECT_LOG( "TextureImportConfig.TypeMissing" );
-    SW_EXPECT_FALSE( config.load( R"({ "types": { "Color": { "format": "BC7" } } })" ) );
+    SW_EXPECT_FALSE( sw::editor::TextureImportConfigTestAccess::load( config, R"({ "types": { "Color": { "format": "BC7" } } })" ) );
     SW_EXPECT_LOG( "Serialization.UnknownEnumerator" );
     SW_EXPECT_LOG( "JSONFields.ValueUnreadable" );
-    SW_EXPECT_FALSE( config.load( makeTypesText( R"({ "format": "BC7" })", R"("Albedo": { "format": "BC7" })" ) ) );
+    SW_EXPECT_FALSE( sw::editor::TextureImportConfigTestAccess::load( config, makeTypesText( R"({ "format": "BC7" })", R"("Albedo": { "format": "BC7" })" ) ) );
     SW_EXPECT_LOG( "JSONFields.UnknownField" );
-    SW_EXPECT_FALSE( config.load( R"({ "types": {}, "rules": [] })" ) );
-    SW_EXPECT_FALSE( config.load( makeTypesText( R"({ "normalRoughnessSource": "a_normal.png" })" ) ) );
+    SW_EXPECT_FALSE( sw::editor::TextureImportConfigTestAccess::load( config, R"({ "types": {}, "rules": [] })" ) );
+    SW_EXPECT_FALSE( sw::editor::TextureImportConfigTestAccess::load( config, makeTypesText( R"({ "normalRoughnessSource": "a_normal.png" })" ) ) );
 }
 
 /**
@@ -187,13 +204,13 @@ SW_TEST_CASE( ImportConfigReadTest, UnknownKeysAndNamesFailTheLoad )
 {
     sw::editor::TextureImportConfig config;
     SW_EXPECT_LOG( "JSONFields.UnknownField" );
-    SW_EXPECT_FALSE( config.load( makeTypesText( R"({ "generate_mips": false })" ) ) );
-    SW_EXPECT_FALSE( config.load( makeTypesText( R"({ "filter": { "includePatterns": ["*"] } })" ) ) ); // 경로 조건은 칸이 아니다
+    SW_EXPECT_FALSE( sw::editor::TextureImportConfigTestAccess::load( config, makeTypesText( R"({ "generate_mips": false })" ) ) );
+    SW_EXPECT_FALSE( sw::editor::TextureImportConfigTestAccess::load( config, makeTypesText( R"({ "filter": { "includePatterns": ["*"] } })" ) ) ); // 경로 조건은 칸이 아니다
     SW_EXPECT_LOG( "Serialization.UnknownEnumerator" );
     SW_EXPECT_LOG( "JSONFields.ValueUnreadable" );
-    SW_EXPECT_FALSE( config.load( makeTypesText( R"({ "format": "BC2" })" ) ) );
+    SW_EXPECT_FALSE( sw::editor::TextureImportConfigTestAccess::load( config, makeTypesText( R"({ "format": "BC2" })" ) ) );
     SW_EXPECT_LOG( "JSONFields.RequiredFieldMissing" );
-    SW_EXPECT_FALSE( config.load( "{}" ) );
+    SW_EXPECT_FALSE( sw::editor::TextureImportConfigTestAccess::load( config, "{}" ) );
 }
 
 /**
@@ -214,10 +231,10 @@ SW_TEST_CASE( ImportConfigReadTest, SRGBNeedsAFormatWithAnSRGBPair )
 
     sw::editor::TextureImportConfig config;
     SW_EXPECT_LOG( "TextureImportConfig.SRGBWithoutPair" );
-    SW_EXPECT_FALSE( config.load( makeTypesText( R"({ "format": "BC5" })" ) ) ); // sRGB 기본값은 true
-    SW_EXPECT_FALSE( config.load( makeTypesText( R"({ "format": "BC4", "sRGB": true })" ) ) );
+    SW_EXPECT_FALSE( sw::editor::TextureImportConfigTestAccess::load( config, makeTypesText( R"({ "format": "BC5" })" ) ) ); // sRGB 기본값은 true
+    SW_EXPECT_FALSE( sw::editor::TextureImportConfigTestAccess::load( config, makeTypesText( R"({ "format": "BC4", "sRGB": true })" ) ) );
 
-    SW_REQUIRE_TRUE( config.load( makeTypesText( R"({ "format": "BC7" })" ) ) );
+    SW_REQUIRE_TRUE( sw::editor::TextureImportConfigTestAccess::load( config, makeTypesText( R"({ "format": "BC7" })" ) ) );
     SW_EXPECT_TRUE( config.resolveRule( "raw/game/textures/brick_n.png", { makeOverride( "type", R"("Normal")" ), makeOverride( "sRGB", "true" ) } ).hasError() );
     SW_EXPECT_TRUE( config.resolveRule( "raw/game/textures/brick.png", { makeOverride( "type", R"("Color")" ), makeOverride( "format", R"("BC6H")" ) } ).hasError() );
     SW_EXPECT_FALSE( config.resolveRule( "raw/game/textures/brick.png", { makeOverride( "type", R"("Color")" ), makeOverride( "format", R"("BC1")" ) } ).hasError() );
@@ -230,11 +247,11 @@ SW_TEST_CASE( ImportConfigReadTest, FailedReloadKeepsThePreviousRules )
 {
     using sw::editor::TextureType;
     sw::editor::TextureImportConfig config;
-    SW_REQUIRE_TRUE( config.load( makeTypesText( R"({ "format": "BC7" })" ) ) );
+    SW_REQUIRE_TRUE( sw::editor::TextureImportConfigTestAccess::load( config, makeTypesText( R"({ "format": "BC7" })" ) ) );
     // 앞 쓰임(Color)은 읽힌 뒤 뒤 항목에서 진다 — 반쯤 읽은 새 값이 남지 않아야 한다.
     SW_EXPECT_LOG( "Serialization.UnknownEnumerator" );
     SW_EXPECT_LOG( "JSONFields.ValueUnreadable" );
-    SW_EXPECT_FALSE( config.load( makeTypesText( R"({ "format": "BC1" })", R"("Zzz": {})" ) ) );
+    SW_EXPECT_FALSE( sw::editor::TextureImportConfigTestAccess::load( config, makeTypesText( R"({ "format": "BC1" })", R"("Zzz": {})" ) ) );
     SW_EXPECT_TRUE( config.getTypeRule( TextureType::Color )._format == sw::editor::TextureImportFormat::BC7 );
     SW_EXPECT_TRUE( config.getTypeRule( TextureType::Normal )._format == sw::editor::TextureImportFormat::BC5 );
 }
@@ -245,7 +262,7 @@ SW_TEST_CASE( ImportConfigReadTest, FailedReloadKeepsThePreviousRules )
 SW_TEST_CASE( ImportConfigReadTest, ModelRuleReadsNamedArrayAndNestedProperties )
 {
     sw::editor::ModelImportConfig config;
-    SW_REQUIRE_TRUE( config.load( R"({ "rules": [ {
+    SW_REQUIRE_TRUE( sw::editor::ModelImportConfigTestAccess::load( config, R"({ "rules": [ {
         "name": "A",
         "translation": [-2.0, 0.0, -1.5],
         "clips": ["Idle", "Run"],
@@ -254,8 +271,8 @@ SW_TEST_CASE( ImportConfigReadTest, ModelRuleReadsNamedArrayAndNestedProperties 
         "fracture": { "pattern": "Slices", "volume": "Bounds", "pieces": 24, "levels": [4, 8], "slices": [2, 3, 4], "interiorColor": "0.5, 0.25, 0.75, 1", "impactPoint": "1, 2, 3" },
         "lods": [ { "triangleRatio": 0.5 }, { "triangleRatio": 0.25, "maxError": 0.05 } ]
     } ] })" ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, config.getRules().size() );
-    const sw::editor::ModelImportRule& rule = config.getRules()[0];
+    SW_REQUIRE_EQUAL( size_t{ 1 }, sw::editor::ModelImportConfigTestAccess::getRules( config ).size() );
+    const sw::editor::ModelImportRule& rule = sw::editor::ModelImportConfigTestAccess::getRules( config )[0];
     SW_EXPECT_NEAR( -2.0f, rule._arrTranslation[0], 1e-6 );
     SW_EXPECT_NEAR( -1.5f, rule._arrTranslation[2], 1e-6 );
     SW_EXPECT_EQUAL( size_t{ 2 }, rule._listClipName.size() );
@@ -283,20 +300,20 @@ SW_TEST_CASE( ImportConfigReadTest, ModelRuleRejectsBadValues )
 {
     sw::editor::ModelImportConfig config;
     SW_EXPECT_LOG( "JSONFields.ValueOutOfRange" );
-    SW_EXPECT_FALSE( config.load( R"({ "rules": [ { "animationSampleRate": 0 } ] })" ) );
-    SW_EXPECT_FALSE( config.load( R"({ "rules": [ { "animationSampleRate": 3000 } ] })" ) ); // 30 의 자릿수 오타 — 상한(240) 밖
-    SW_EXPECT_FALSE( config.load( R"({ "rules": [ { "fracture": { "levels": [0] } } ] })" ) );
-    SW_EXPECT_FALSE( config.load( R"({ "rules": [ { "fracture": { "sliceJitter": 0.9 } } ] })" ) );
+    SW_EXPECT_FALSE( sw::editor::ModelImportConfigTestAccess::load( config, R"({ "rules": [ { "animationSampleRate": 0 } ] })" ) );
+    SW_EXPECT_FALSE( sw::editor::ModelImportConfigTestAccess::load( config, R"({ "rules": [ { "animationSampleRate": 3000 } ] })" ) ); // 30 의 자릿수 오타 — 상한(240) 밖
+    SW_EXPECT_FALSE( sw::editor::ModelImportConfigTestAccess::load( config, R"({ "rules": [ { "fracture": { "levels": [0] } } ] })" ) );
+    SW_EXPECT_FALSE( sw::editor::ModelImportConfigTestAccess::load( config, R"({ "rules": [ { "fracture": { "sliceJitter": 0.9 } } ] })" ) );
     SW_EXPECT_LOG( "JSONFields.ValueUnreadable" );
-    SW_EXPECT_FALSE( config.load( R"({ "rules": [ { "translation": [1, 2] } ] })" ) );
+    SW_EXPECT_FALSE( sw::editor::ModelImportConfigTestAccess::load( config, R"({ "rules": [ { "translation": [1, 2] } ] })" ) );
     SW_EXPECT_LOG( "ModelImportConfig.ModelImportConfigRuleUnknownAnimation" );
-    SW_EXPECT_FALSE( config.load( R"({ "rules": [ { "animationCodec": "nope" } ] })" ) );
+    SW_EXPECT_FALSE( sw::editor::ModelImportConfigTestAccess::load( config, R"({ "rules": [ { "animationCodec": "nope" } ] })" ) );
     SW_EXPECT_LOG( "ModelImportConfig.KeyFrameStripNeedsACL" ); // raw 는 키프레임을 빼지 않는다
-    SW_EXPECT_FALSE( config.load( R"({ "rules": [ { "animationCodec": "raw", "animationKeyFrameStripThreshold": 0.001 } ] })" ) );
-    SW_EXPECT_TRUE( config.load( R"({ "rules": [ { "animationCodec": "acl", "animationKeyFrameStripThreshold": 0.001 } ] })" ) );
+    SW_EXPECT_FALSE( sw::editor::ModelImportConfigTestAccess::load( config, R"({ "rules": [ { "animationCodec": "raw", "animationKeyFrameStripThreshold": 0.001 } ] })" ) );
+    SW_EXPECT_TRUE( sw::editor::ModelImportConfigTestAccess::load( config, R"({ "rules": [ { "animationCodec": "acl", "animationKeyFrameStripThreshold": 0.001 } ] })" ) );
     SW_EXPECT_LOG( "ModelImportConfig.EntryNeedsNumbersTriangle" );
-    SW_EXPECT_FALSE( config.load( R"({ "rules": [ { "lods": [ { "triangleRatio": 0.2 }, { "triangleRatio": 0.4 } ] } ] })" ) );
-    SW_EXPECT_TRUE( config.getRules().empty() );
+    SW_EXPECT_FALSE( sw::editor::ModelImportConfigTestAccess::load( config, R"({ "rules": [ { "lods": [ { "triangleRatio": 0.2 }, { "triangleRatio": 0.4 } ] } ] })" ) );
+    SW_EXPECT_TRUE( sw::editor::ModelImportConfigTestAccess::getRules( config ).empty() );
 }
 
 /**
@@ -305,7 +322,7 @@ SW_TEST_CASE( ImportConfigReadTest, ModelRuleRejectsBadValues )
 SW_TEST_CASE( ModelImportConfigTest, MetaOverrideWinsOverRule )
 {
     sw::editor::ModelImportConfig config;
-    SW_REQUIRE_TRUE( config.load( R"({ "rules": [ {
+    SW_REQUIRE_TRUE( sw::editor::ModelImportConfigTestAccess::load( config, R"({ "rules": [ {
         "name": "Kit", "filter": { "includePatterns": ["kit/**"] }, "importMaterials": false, "animationSampleRate": 24,
         "lods": [ { "triangleRatio": 0.5 } ]
     } ] })" ) );
@@ -323,7 +340,7 @@ SW_TEST_CASE( ModelImportConfigTest, MetaOverrideWinsOverRule )
     SW_EXPECT_EQUAL( 20u, match._rule._fracture->_pieceCount );
     SW_EXPECT_FALSE( match._rule._impostor.has_value() );
     // 해석한 규칙이 해시 글에 든다 — 예외를 고치면 그 에셋만 다시 임포트한다.
-    SW_EXPECT_TRUE( match._rule.makeAnimationHashText() != config.findMatchingRule( "kit/skeleton_minion.glb" )._rule.makeAnimationHashText() );
+    SW_EXPECT_TRUE( match._rule.makeAnimationHashText() != sw::editor::ModelImportConfigTestAccess::findMatchingRule( config, "kit/skeleton_minion.glb" )._rule.makeAnimationHashText() );
 
     const sw::editor::ModelImportRuleMatch defaultMatch = config.resolveRule( "other/horse.glb", { makeOverride( "animationCodec", R"("raw")" ) } );
     SW_REQUIRE_FALSE( defaultMatch.hasError() );
@@ -331,7 +348,7 @@ SW_TEST_CASE( ModelImportConfigTest, MetaOverrideWinsOverRule )
     SW_EXPECT_EQUAL( sw::string( "raw" ), defaultMatch._rule._animationCodec );
 
     sw::editor::TextureImportConfig textureConfig;
-    SW_REQUIRE_TRUE( textureConfig.load( makeTypesText( R"({ "format": "BC7" })" ) ) );
+    SW_REQUIRE_TRUE( sw::editor::TextureImportConfigTestAccess::load( textureConfig, makeTypesText( R"({ "format": "BC7" })" ) ) );
     const sw::editor::TextureImportRuleMatch textureMatch =
         textureConfig.resolveRule( "raw/game/textures/blocks.png", { makeOverride( "type", R"("Color")" ), makeOverride( "format", R"("BC1")" ), makeOverride( "generateMips", "false" ) } );
     SW_REQUIRE_FALSE( textureMatch.hasError() );
@@ -345,7 +362,7 @@ SW_TEST_CASE( ModelImportConfigTest, MetaOverrideWinsOverRule )
 SW_TEST_CASE( ModelImportConfigTest, UnknownOverrideKeyIsAnError )
 {
     sw::editor::ModelImportConfig config;
-    SW_REQUIRE_TRUE( config.load( R"({ "rules": [ { "name": "Kit", "filter": { "includePatterns": ["kit/**"] } } ] })" ) );
+    SW_REQUIRE_TRUE( sw::editor::ModelImportConfigTestAccess::load( config, R"({ "rules": [ { "name": "Kit", "filter": { "includePatterns": ["kit/**"] } } ] })" ) );
 
     SW_EXPECT_LOG( "JSONFields.UnknownField" );
     SW_EXPECT_TRUE( config.resolveRule( "kit/a.glb", { makeOverride( "animationCodek", R"("raw")" ) } ).hasError() );
@@ -384,9 +401,9 @@ SW_TEST_CASE( ModelImportConfigTest, SingleFilePatternIsRejected )
 {
     SW_EXPECT_LOG( "AssetImportConfig.SingleFilePattern" );
     sw::editor::ModelImportConfig config;
-    SW_EXPECT_FALSE( config.load( R"({ "rules": [ { "name": "One", "filter": { "includePatterns": ["raw/common/models/kaykit/skeleton/skeleton_minion.glb"] } } ] })" ) );
-    SW_EXPECT_TRUE( config.getRules().empty() );
-    SW_EXPECT_TRUE( config.load( R"({ "rules": [ { "name": "Kit", "filter": { "includePatterns": ["raw/common/models/kaykit/**"], "excludePatterns": ["*/skeleton_minion.glb"] } } ] })" ) );
+    SW_EXPECT_FALSE( sw::editor::ModelImportConfigTestAccess::load( config, R"({ "rules": [ { "name": "One", "filter": { "includePatterns": ["raw/common/models/kaykit/skeleton/skeleton_minion.glb"] } } ] })" ) );
+    SW_EXPECT_TRUE( sw::editor::ModelImportConfigTestAccess::getRules( config ).empty() );
+    SW_EXPECT_TRUE( sw::editor::ModelImportConfigTestAccess::load( config, R"({ "rules": [ { "name": "Kit", "filter": { "includePatterns": ["raw/common/models/kaykit/**"], "excludePatterns": ["*/skeleton_minion.glb"] } } ] })" ) );
 }
 
 /**

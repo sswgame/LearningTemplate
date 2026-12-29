@@ -7,8 +7,6 @@
 #include "Core/Container/string.h"
 #include "Core/CoreFwd.h"
 
-#include "Editor/Base/Workspace/Play/EditorSessionPolicy.h"
-
 namespace sw::editor
 {
     /**
@@ -31,8 +29,6 @@ namespace sw::editor
         [[nodiscard]] static bool tryCreateNewScene();
         /** @brief 포커스된 dirty 도구 문서를 저장하거나 활성 씬을 저장합니다. */
         static void saveFocusedOrScene();
-        /** @brief "저장하지 않은 변경" 확인 창에서 선택한 것을 적용합니다. */
-        static void applyUnsavedSceneChoice( EditorUnsavedChoice choice );
         /** @brief dirty 이면 확인을 띄우고, 아니면 종료를 허용합니다. */
         [[nodiscard]] static bool tryBeginQuit();
         /** @brief 창 닫기를 시도합니다. dirty 이면 확인 모달이 뜹니다. */

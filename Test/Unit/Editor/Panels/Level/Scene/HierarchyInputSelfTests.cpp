@@ -24,8 +24,9 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestTags.h"
-
+#include "Unit/Editor/Panels/Level/Scene/HierarchyPanelTestAccess.h"
 #include "Unit/Editor/Shell/GUI/EditorSelfTestUtil.h"
+#include "Unit/Editor/Shell/Input/EditorAutomationInputTestAccess.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>
@@ -49,12 +50,12 @@ namespace sw::editor
                 {
                     ImGui::ClearActiveID(); // 검색 입력란의 입력 상태를 놓는다. 다음 테스트의 키가 이리 오지 않게 한다
                     if ( pHierarchy != nullptr )
-                        pHierarchy->setFilterText( "" );
+                        sw::editor::HierarchyPanelTestAccess::setFilterText( *pHierarchy, "" );
                     editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().clearSelection();
                     GameObject* pObject = ( pManager != nullptr ) ? pManager->findGameObjectByID( _objectID ) : nullptr;
                     if ( pObject != nullptr )
                         pManager->destroyGameObject( pObject );
-                    EditorAutomationInput::moveMouseAway();
+                    sw::editor::EditorAutomationInputTestAccess::moveMouseAway();
                 }
                 static test::TestStep runHierarchySearchTyping( test::TestStepContext& context )
                 {
@@ -74,7 +75,7 @@ namespace sw::editor
                                 return test::TestStep::Done;
                             pObject->addTag( "SwSelfTest.Typed"_tag );
                             testState._objectID = pObject->getObjectID();
-                            pHierarchy->setFilterText( "" );
+                            sw::editor::HierarchyPanelTestAccess::setFilterText( *pHierarchy, "" );
                             ++testState._phase;
                             return test::TestStep::Continue; // 패널이 한 번 그려져 레이블이 생기게 한다
                         }
@@ -111,7 +112,7 @@ namespace sw::editor
                         case 4:
                         {
                             // 글자 이벤트가 마우스 이벤트와 같은 프레임에 들어오면 ImGui 가 다음 프레임으로 흘려 보낸다(io.ConfigInputTrickleEventQueue). 그래서 몇 프레임 기다린다.
-                            if ( pHierarchy->getFilterText() != "tag:SwSelfTest" && testState._waitFrames < TypingTestState::kMaxWaitFrames )
+                            if ( sw::editor::HierarchyPanelTestAccess::getFilterText( *pHierarchy ) != "tag:SwSelfTest" && testState._waitFrames < TypingTestState::kMaxWaitFrames )
                             {
                                 ++testState._waitFrames;
                                 return test::TestStep::Continue;
@@ -124,14 +125,14 @@ namespace sw::editor
                             what += " | now: ";
                             what += describeInputTarget( "hierarchy.filter" );
                             what += "]";
-                            (void)context.expect( pHierarchy->getFilterText() == "tag:SwSelfTest", what.c_str() );
+                            (void)context.expect( sw::editor::HierarchyPanelTestAccess::getFilterText( *pHierarchy ) == "tag:SwSelfTest", what.c_str() );
                             StringBuilder<constant::buffer::kMax256> rootCountWhatBuilder;
                             rootCountWhatBuilder.appendFormat( "the typed tag filter did not find the probe object (visible roots %#)", pHierarchy->getVisibleRootCount() );
                             const string rootCountWhat{ rootCountWhatBuilder.view() };
                             (void)context.expect( pHierarchy->getVisibleRootCount() == 1, rootCountWhat.c_str() );
                             // 지우고 없는 이름을 입력한다. 입력 중인 입력란은 ImGui 가 가진 텍스트를 쓰므로, 먼저 놓고 지운 뒤 다시 누른다.
                             ImGui::ClearActiveID();
-                            pHierarchy->setFilterText( "" );
+                            sw::editor::HierarchyPanelTestAccess::setFilterText( *pHierarchy, "" );
                             ++testState._phase;
                             return test::TestStep::Continue;
                         }
@@ -143,12 +144,12 @@ namespace sw::editor
                         }
                         default:
                         {
-                            if ( pHierarchy->getFilterText() != "zzSelfTestNoSuchObject" && testState._waitFrames < TypingTestState::kMaxWaitFrames )
+                            if ( sw::editor::HierarchyPanelTestAccess::getFilterText( *pHierarchy ) != "zzSelfTestNoSuchObject" && testState._waitFrames < TypingTestState::kMaxWaitFrames )
                             {
                                 ++testState._waitFrames;
                                 return test::TestStep::Continue;
                             }
-                            (void)context.expect( pHierarchy->getFilterText() == "zzSelfTestNoSuchObject", "the second typing did not reach the search field" );
+                            (void)context.expect( sw::editor::HierarchyPanelTestAccess::getFilterText( *pHierarchy ) == "zzSelfTestNoSuchObject", "the second typing did not reach the search field" );
                             (void)context.expect( pHierarchy->getVisibleRootCount() == 0, "a name that matches nothing still shows roots" );
                             (void)context.expect( EditorWidgets::wasFilteredNoResultHintDrawnRecently(), "zero matches did not draw the no-result hint" );
                             testState.finishTyping( pHierarchy, pManager );
@@ -206,7 +207,7 @@ namespace sw::editor
                     {
                         // 행이 하나는 있어야 토글이 그려진다. 빈 씬에서도 실행되도록 하나 만들고, 앞 테스트가 남긴 검색어를 지운다. 걸러지면 행이 없다.
                         if ( pHierarchy != nullptr )
-                            pHierarchy->setFilterText( "" );
+                            sw::editor::HierarchyPanelTestAccess::setFilterText( *pHierarchy, "" );
                         GameObject* pObject = pManager->createGameObject( hashed_string( "EditorSelfTestToggle" ) );
                         if ( context.expect( pObject != nullptr, "could not create the probe object" ) == false )
                             return test::TestStep::Done;
@@ -267,7 +268,7 @@ namespace sw::editor
                     if ( stepIndex == 0 )
                     {
                         if ( pHierarchy != nullptr )
-                            pHierarchy->setFilterText( "" );
+                            sw::editor::HierarchyPanelTestAccess::setFilterText( *pHierarchy, "" );
                         GameObject* pObject = pManager->createGameObject( hashed_string( kRowTestObjectName ) );
                         if ( context.expect( pObject != nullptr, "could not create the probe object" ) == false )
                             return test::TestStep::Done;

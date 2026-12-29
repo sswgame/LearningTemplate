@@ -302,14 +302,16 @@ namespace sw
         [[nodiscard]] bool isEaseWithinSpan() const { return _easeInFrames <= getMaxEaseFrames() && _easeOutFrames <= getMaxEaseFrames(); }
         /** @brief 구간을 바꾸고 섞임 길이를 새 구간 안으로 자릅니다. 편집기는 구간을 이것으로만 바꾼다(줄인 구간에 긴 섞임이 남으면 저장한 파일이 읽히지 않는다). */
         void setSpan( int32 start, int32 end );
-        /** @brief 칸 @p field 가 차 있는지입니다(바인딩은 0 이 아니면 찼다). */
-        [[nodiscard]] bool hasField( SequenceItemField field ) const;
         /** @brief 칸 @p field 의 글입니다(에셋 칸은 경로). 바인딩이면 빈 글입니다(에디터가 칸을 표에서 그린다). */
         [[nodiscard]] string getFieldText( SequenceItemField field ) const;
         /** @brief 칸 @p field 에 글을 넣습니다. 글 칸이 아니거나(바인딩) 에셋 칸이 받지 않는 글(다른 종류 — `AssetRefBase::assign` 이 알린다)이면 false 이고 값은 그대로입니다. */
         [[nodiscard]] bool setFieldText( SequenceItemField field, string_view text );
-        /** @brief 칸의 PROPERTY 이름(`_spawnPrefab`)입니다. 오류 · 에디터 표식에 씁니다. */
-        static const utf8* getFieldPropertyName( SequenceItemField field );
+
+    private:
+        friend struct SequenceTrackItemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 칸 @p field 가 차 있는지입니다(바인딩은 0 이 아니면 찼다). */
+        [[nodiscard]] bool hasField( SequenceItemField field ) const;
     };
 
     /**
@@ -378,6 +380,8 @@ namespace sw
     REFLECT()
     class SW_API SequenceAsset
     {
+        friend struct SequenceAssetTestAccess; ///< 테스트만 비공개 멤버를 본다
+
     public:
         REFLECT_BODY();
 
@@ -446,8 +450,6 @@ namespace sw
         [[nodiscard]] bool postLoad( string_view sourceLabel );
         /** @brief 종류의 특성 항목을 반환합니다. 표에 없는 값이면 nullptr 입니다. */
         static const SequenceItemTypeInfo* findItemTypeInfo( SequenceItemType type );
-        /** @brief 종류 표의 줄 수입니다(`SequenceItemType::Count` 와 같다). 표를 도는 쪽(에디터 메뉴 · 테스트)이 `findItemTypeInfo` 와 함께 쓴다. */
-        static constexpr uint32 getItemTypeCount() { return static_cast<uint32>( SequenceItemType::Count ); }
         /** @brief 키 트랙 종류의 특성 줄입니다. 표에 없는 값이면 nullptr 입니다. 표를 도는 쪽(에디터의 트랙 더하기 단추)은 0 부터 `SequenceTrackType::Count` 까지 묻는다. */
         static const SequenceTrackTypeInfo* findTrackTypeInfo( SequenceTrackType type );
         /** @brief 그 프레임에 걸쳐 있는 트랙 항목을 채웁니다. */

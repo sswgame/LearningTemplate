@@ -81,8 +81,6 @@ namespace sw
          * @details 범위 밖 설정이거나 지금 값이 새 최대를 넘으면 오류를 남기고 false 이며 설정은 그대로입니다.
          */
         [[nodiscard]] bool replaceSettings( const RegenGaugeRules& settings );
-        /** @brief 지금 설정 그대로 처음 상태(가득 찬, 과열형은 식은)로 되돌립니다. 설정을 새로 받지 않으므로 실패하지 않습니다. */
-        void reset();
 
         /** @brief 한 번에 @p amount 를 씁니다. 구르기, 강공격, 부스트 대시, 한 발에 씁니다. 잠겼거나 모자라면 쓰지 않고 false 를 반환합니다. */
         [[nodiscard]] bool trySpend( float32 amount );
@@ -115,10 +113,8 @@ namespace sw
         /** @brief 최대치 보너스를 둡니다. 스태미나 그릇이나 업그레이드가 씁니다. 보통형은 늘어난 만큼 함께 차고, 줄면 값을 새 최대로 자릅니다. */
         void setMaxBonus( float32 bonus );
 
-        const RegenGaugeRules& getSettings() const { return _settings; }
-        float32                getValue() const { return _value; }
-        float32                getMax() const { return _settings._max + _maxBonus; }
-        float32                getMaxBonus() const { return _maxBonus; }
+        float32 getValue() const { return _value; }
+        float32 getMax() const { return _settings._max + _maxBonus; }
         /** @brief 값을 최대로 나눈 비율입니다. 과열형은 열의 비율입니다. */
         float32 getRatio() const;
         /** @brief 보통형에서 바닥나 잠겼으면 true 입니다. */

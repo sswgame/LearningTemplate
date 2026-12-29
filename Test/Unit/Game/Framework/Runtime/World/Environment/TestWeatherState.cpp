@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/VectorMath.h"
+
 #include "Engine/Audio/Interface/ISoundPlayer.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Rendering/Visual/Component/DirectionalLightComponent.h"
@@ -15,8 +17,30 @@
 #include "Game/Framework/Runtime/World/Environment/WeatherState.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/World/Environment/Sky/SkyComponentTestAccess.h"
 
 #include <limits>
+
+namespace sw
+{
+    /** @struct WeatherMaterialWriterTestAccess @brief `WeatherMaterialWriter` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct WeatherMaterialWriterTestAccess
+    {
+        static float4 computeValue( const WeatherMaterialBinding& binding, const float4& fileValue, const WeatherState* pWeather ) { return WeatherMaterialWriter::computeValue( binding, fileValue, pWeather ); }
+    };
+
+    /** @struct WeatherSceneWriterTestAccess @brief `WeatherSceneWriter` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct WeatherSceneWriterTestAccess
+    {
+        static float32 computeScale( const WeatherCatalog& catalog, const WeatherState& weather, WeatherSceneTarget target ) { return WeatherSceneWriter::computeScale( catalog, weather, target ); }
+    };
+
+    /** @struct WindComponentTestAccess @brief `WindComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct WindComponentTestAccess
+    {
+        static WindSettings makeSettings( const WindComponent& self ) { return self.makeSettings(); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestWeatherState )
 
@@ -292,12 +316,12 @@ SW_TEST_CASE( WeatherStateTest, MaterialBindingsMapWeatherValuesToChannels )
     WeatherState weather;
     weather.initialize( &catalog, 1, WeatherStateTestUtil::kSpring );
     const float4 fileValue{ 0.25f, 0.5f, 0.75f, 18.0f };
-    const float4 rain = WeatherMaterialWriter::computeValue( catalog.getMaterialBindings().front(), fileValue, &weather );
+    const float4 rain = WeatherMaterialWriterTestAccess::computeValue( catalog.getMaterialBindings().front(), fileValue, &weather );
     SW_EXPECT_NEAR( 1.0f, rain._x, 1.0e-6f );
     SW_EXPECT_NEAR( 0.5f, rain._y, 1.0e-6f );
     SW_EXPECT_NEAR( 0.75f, rain._z, 1.0e-6f );
     SW_EXPECT_NEAR( 18.0f, rain._w, 1.0e-6f );
-    const float4 none = WeatherMaterialWriter::computeValue( catalog.getMaterialBindings().front(), fileValue, nullptr );
+    const float4 none = WeatherMaterialWriterTestAccess::computeValue( catalog.getMaterialBindings().front(), fileValue, nullptr );
     SW_EXPECT_NEAR( 0.0f, none._x, 1.0e-6f );
 
     WeatherCatalog broken;
@@ -323,9 +347,9 @@ SW_TEST_CASE( WeatherStateTest, SceneBindingsScaleSceneValues )
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( catalog.getSoundBindings().size() ) );
     WeatherState weather;
     weather.initialize( &catalog, 1, WeatherStateTestUtil::kSpring );
-    SW_EXPECT_NEAR( 0.2f, WeatherSceneWriter::computeScale( catalog, weather, WeatherSceneTarget::SunIntensity ), 1.0e-6f );
-    SW_EXPECT_NEAR( 5.0f, WeatherSceneWriter::computeScale( catalog, weather, WeatherSceneTarget::WindSpeed ), 1.0e-5f );
-    SW_EXPECT_NEAR( 1.0f, WeatherSceneWriter::computeScale( catalog, weather, WeatherSceneTarget::FogDensity ), 1.0e-6f );
+    SW_EXPECT_NEAR( 0.2f, WeatherSceneWriterTestAccess::computeScale( catalog, weather, WeatherSceneTarget::SunIntensity ), 1.0e-6f );
+    SW_EXPECT_NEAR( 5.0f, WeatherSceneWriterTestAccess::computeScale( catalog, weather, WeatherSceneTarget::WindSpeed ), 1.0e-5f );
+    SW_EXPECT_NEAR( 1.0f, WeatherSceneWriterTestAccess::computeScale( catalog, weather, WeatherSceneTarget::FogDensity ), 1.0e-6f );
 }
 
 /** @brief [WeatherStateTest] 쓰개는 씬의 빛 · 바람에 배율을 쓰고, 값이 0 보다 큰 소리를 내며, 닫으면 배율을 1 로 되돌린다 */
@@ -357,11 +381,11 @@ SW_TEST_CASE( WeatherStateTest, SceneWriterScalesAndRestoresTheScene )
         SW_EXPECT_LOG( "AudioEngine.UnknownAudioEvent" ); // 소리를 내려 한다 — 이벤트 라이브러리는 게임이 설 때 싣는다
     writer.apply( manager, weather, 12.0f );
     SW_EXPECT_NEAR( 0.5f, pSun->getIntensity(), 1.0e-6f );
-    SW_EXPECT_NEAR( 12.0f, pWind->makeSettings()._speed, 1.0e-5f );
+    SW_EXPECT_NEAR( 12.0f, WindComponentTestAccess::makeSettings( *pWind )._speed, 1.0e-5f );
     SW_EXPECT_TRUE( writer.isSoundPlaying( hashed_string( "Weather.Rain" ) ) );
     writer.close( &manager );
     SW_EXPECT_NEAR( 2.0f, pSun->getIntensity(), 1.0e-6f );
-    SW_EXPECT_NEAR( 4.0f, pWind->makeSettings()._speed, 1.0e-6f );
+    SW_EXPECT_NEAR( 4.0f, WindComponentTestAccess::makeSettings( *pWind )._speed, 1.0e-6f );
     SW_EXPECT_FALSE( writer.isSoundPlaying( hashed_string( "Weather.Rain" ) ) );
 }
 
@@ -435,7 +459,7 @@ SW_TEST_CASE( WeatherStateTest, SceneWriterTintsAndRestoresTheScene )
     pVolume->setSettings( PostProcessSettings{}, overrides );
     pVolume->setVolume( VolumeShape::makeUnbound(), 0.0f, 1.0f, 0.0f );
     const float3 fogColor = pFog->makeSettings()._color;
-    const float3 zenith   = pSky->makeGradient()._zenithColor;
+    const float3 zenith   = SkyComponentTestAccess::makeGradient( *pSky )._zenithColor;
 
     WeatherSceneWriter writer;
     writer.open( &catalog );
@@ -443,16 +467,16 @@ SW_TEST_CASE( WeatherStateTest, SceneWriterTintsAndRestoresTheScene )
     writer.apply( manager, weather, 9.0f );
     SW_EXPECT_NEAR( fogColor._x, pFog->makeSettings()._color._x, 1.0e-6f );
     SW_EXPECT_NEAR( 0.0f, pFog->makeSettings()._color._z, 1.0e-6f );
-    SW_EXPECT_NEAR( 0.0f, pSky->makeGradient()._zenithColor._x, 1.0e-6f );
-    SW_EXPECT_NEAR( zenith._z, pSky->makeGradient()._zenithColor._z, 1.0e-6f );
-    const PostProcessSettings resolved =PostProcessVolumeComponent::resolveAt( manager.getComponentRegistry(), float3{}, PostProcessSettings{} );
+    SW_EXPECT_NEAR( 0.0f, SkyComponentTestAccess::makeGradient( *pSky )._zenithColor._x, 1.0e-6f );
+    SW_EXPECT_NEAR( zenith._z, SkyComponentTestAccess::makeGradient( *pSky )._zenithColor._z, 1.0e-6f );
+    const PostProcessSettings resolved = PostProcessVolumeComponent::resolveAt( manager.getComponentRegistry(), float3{}, PostProcessSettings{} );
     SW_EXPECT_NEAR( 0.5f, resolved._colorGain._y, 1.0e-6f );
     SW_EXPECT_NEAR( 2.0f, resolved._colorGain._z, 1.0e-6f );
     SW_EXPECT_NEAR( 0.5f, resolved._saturation, 1.0e-6f );
 
     writer.close( &manager );
     SW_EXPECT_NEAR( fogColor._z, pFog->makeSettings()._color._z, 1.0e-6f );
-    SW_EXPECT_NEAR( zenith._x, pSky->makeGradient()._zenithColor._x, 1.0e-6f );
+    SW_EXPECT_NEAR( zenith._x, SkyComponentTestAccess::makeGradient( *pSky )._zenithColor._x, 1.0e-6f );
     SW_EXPECT_NEAR( 1.0f, PostProcessVolumeComponent::resolveAt( manager.getComponentRegistry(), float3{}, PostProcessSettings{} )._saturation, 1.0e-6f );
 }
 

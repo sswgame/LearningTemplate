@@ -15,6 +15,16 @@
 #include "Engine/Rendering/Visual/Component/RectLightComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/Renderer/Lighting/LightProbeElementBuilderTestAccess.h"
+
+namespace sw
+{
+    /** @struct LTCTableTestAccess @brief `LTCTable` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct LTCTableTestAccess
+    {
+        static constexpr uint32 computeCellElement( uint32 column, uint32 row ) { return ( row * LTCTable::kSize + column ) * LTCTable::kFloat4PerCell; }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestRectLight )
 
@@ -64,7 +74,7 @@ SW_TEST_CASE( RectLightTest, TableIsFiniteAndSymmetricAtNormalIncidence )
     {
         for ( uint32 column = 0; column < LTCTable::kSize; ++column )
         {
-            const uint32 element   = LTCTable::computeCellElement( column, row );
+            const uint32 element   = LTCTableTestAccess::computeCellElement( column, row );
             const float4 matrix    = LTCTable::getElement( element );
             const float4 amplitude = LTCTable::getElement( element + 1u );
             SW_EXPECT_TRUE( MathUtil::isFinite( matrix._x ) && MathUtil::isFinite( matrix._y ) && MathUtil::isFinite( matrix._z ) && MathUtil::isFinite( matrix._w ) );
@@ -74,14 +84,14 @@ SW_TEST_CASE( RectLightTest, TableIsFiniteAndSymmetricAtNormalIncidence )
     }
     for ( uint32 column = 0; column < LTCTable::kSize; ++column )
     {
-        const float4 matrix = LTCTable::getElement( LTCTable::computeCellElement( column, 0 ) );
+        const float4 matrix = LTCTable::getElement( LTCTableTestAccess::computeCellElement( column, 0 ) );
         SW_EXPECT_NEAR( 1.0f, matrix._x, 0.02f );
         SW_EXPECT_NEAR( 0.0f, matrix._y, 0.02f * MathUtil::abs( matrix._w ) );
         SW_EXPECT_NEAR( 0.0f, matrix._z, 0.02f * MathUtil::abs( matrix._w ) );
     }
     // 가장 매끈한 칸의 반사율은 1 에 가깝고(거울), 가장 거친 칸은 그보다 작다(스미스 가림).
-    const float4 smooth = LTCTable::getElement( LTCTable::computeCellElement( 0, 0 ) + 1u );
-    const float4 rough  = LTCTable::getElement( LTCTable::computeCellElement( LTCTable::kSize - 1u, 0 ) + 1u );
+    const float4 smooth = LTCTable::getElement( LTCTableTestAccess::computeCellElement( 0, 0 ) + 1u );
+    const float4 rough  = LTCTable::getElement( LTCTableTestAccess::computeCellElement( LTCTable::kSize - 1u, 0 ) + 1u );
     SW_EXPECT_NEAR( 1.0f, smooth._x, 0.02f );
     SW_EXPECT_TRUE( rough._x < smooth._x );
 }
@@ -101,7 +111,7 @@ SW_TEST_CASE( RectLightTest, BuilderAppendsTheTableOnceAndKeepsProbeUnits )
     SW_EXPECT_TRUE( volume._probeBase * shaderslot::kLightProbeFloat4Count >= LTCTable::kFloat4Count );
     const shared_ptr<const vector<float4>> pListElement = builder.getElements();
     SW_REQUIRE_NOT_NULL( pListElement );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( volume._probeBase * shaderslot::kLightProbeFloat4Count + LightProbeElementBuilder::computeRealtimeElementCount( 1 ) ), pListElement->size() );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( volume._probeBase * shaderslot::kLightProbeFloat4Count + LightProbeElementBuilderTestAccess::computeRealtimeElementCount( 1 ) ), pListElement->size() );
     const float4 expected = LTCTable::getElement( LTCTable::kFloat4Count - 1u );
     SW_EXPECT_NEAR( expected._x, ( *pListElement )[LTCTable::kFloat4Count - 1u]._x, 0.0f );
     SW_EXPECT_NEAR( expected._w, ( *pListElement )[LTCTable::kFloat4Count - 1u]._w, 0.0f );

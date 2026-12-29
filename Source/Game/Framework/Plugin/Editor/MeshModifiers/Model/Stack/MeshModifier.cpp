@@ -144,17 +144,28 @@ namespace sw::editor
                     outValue._curve._listKey.push_back( makeLinearKey( 1.0f, def._default._y ) );
                 }
             }
+
+            /** @brief 점 · 벡터를 주축 틀(주축 · 다음 축 · 그다음 축 성분)로 바꿉니다. 셰이더와 함께 쓰는 식(mesh_modifier_math.hlsli)이 받는 꼴이고, 주축이 있는 식은 `MeshModifierContext::toAxisPoint` 를 쓰고 축이 없는 식은 이 함수에 축 0 을 줍니다. */
+            static shadermath::ModifierAxisPoint toAxisPoint( const float3& value, uint32 axisIndex )
+            {
+                return shadermath::MeshModifierMath::makeAxisPoint( MeshModifier::getComponent( value, axisIndex ), MeshModifier::getComponent( value, ( axisIndex + 1 ) % 3 ), MeshModifier::getComponent( value, ( axisIndex + 2 ) % 3 ) );
+            }
+
+            /** @brief 주축 틀의 점을 float3 로 되돌립니다. */
+            static float3 fromAxisPoint( const shadermath::ModifierAxisPoint& point, uint32 axisIndex )
+            {
+                float3 result{ 0.0f, 0.0f, 0.0f };
+                MeshModifier::setComponent( result, axisIndex, point._height );
+                MeshModifier::setComponent( result, ( axisIndex + 1 ) % 3, point._u );
+                MeshModifier::setComponent( result, ( axisIndex + 2 ) % 3, point._v );
+                return result;
+            }
         };
     } // namespace
 
     float3 MeshModifierGizmo::toModifierSpace( const float3& point ) const
     {
         return toModifierDirection( point - _center );
-    }
-
-    float3 MeshModifierGizmo::toBaseSpace( const float3& modifierPoint ) const
-    {
-        return toBaseDirection( modifierPoint ) + _center;
     }
 
     float3 MeshModifierGizmo::toModifierDirection( const float3& direction ) const
@@ -454,19 +465,6 @@ namespace sw::editor
         setParamValue( paramIndex, source );
     }
 
-    void MeshModifier::setCurveKeys( uint32 paramIndex, const vector<float2>& listKey )
-    {
-        if ( MeshModifierParamTypeInfo::find( _listParamDef[paramIndex]._type )._storageType != MeshModifierStorageType::Curve )
-            return;
-        MeshModifierParamValue source{};
-        source._curve._listKey.reserve( listKey.size() );
-        for ( const float2& key : listKey )
-        {
-            source._curve._listKey.push_back( MeshModifierInternal::makeLinearKey( key._x, key._y ) );
-        }
-        setParamValue( paramIndex, source );
-    }
-
     void MeshModifier::setNumberList( uint32 paramIndex, const vector<float32>& listNumber )
     {
         if ( MeshModifierParamTypeInfo::find( _listParamDef[paramIndex]._type )._storageType != MeshModifierStorageType::NumberList )
@@ -603,12 +601,12 @@ namespace sw::editor
 
     shadermath::ModifierAxisPoint MeshModifierContext::toAxisPoint( const float3& value ) const
     {
-        return MeshModifier::toAxisPoint( value, _axisIndex );
+        return MeshModifierInternal::toAxisPoint( value, _axisIndex );
     }
 
     float3 MeshModifierContext::fromAxisPoint( const shadermath::ModifierAxisPoint& point ) const
     {
-        return MeshModifier::fromAxisPoint( point, _axisIndex );
+        return MeshModifierInternal::fromAxisPoint( point, _axisIndex );
     }
 
     float32 MeshModifierContext::getAxisLength() const
@@ -633,28 +631,14 @@ namespace sw::editor
         return MeshModifier::getComponent( _bounds._min, _axisIndex );
     }
 
-    shadermath::ModifierAxisPoint MeshModifier::toAxisPoint( const float3& value, uint32 axisIndex )
-    {
-        return shadermath::MeshModifierMath::makeAxisPoint( getComponent( value, axisIndex ), getComponent( value, ( axisIndex + 1 ) % 3 ), getComponent( value, ( axisIndex + 2 ) % 3 ) );
-    }
-
-    float3 MeshModifier::fromAxisPoint( const shadermath::ModifierAxisPoint& point, uint32 axisIndex )
-    {
-        float3 result{ 0.0f, 0.0f, 0.0f };
-        setComponent( result, axisIndex, point._height );
-        setComponent( result, ( axisIndex + 1 ) % 3, point._u );
-        setComponent( result, ( axisIndex + 2 ) % 3, point._v );
-        return result;
-    }
-
     shadermath::ModifierAxisPoint MeshModifier::toFreePoint( const float3& value )
     {
-        return toAxisPoint( value, 0 );
+        return MeshModifierInternal::toAxisPoint( value, 0 );
     }
 
     float3 MeshModifier::fromFreePoint( const shadermath::ModifierAxisPoint& point )
     {
-        return fromAxisPoint( point, 0 );
+        return MeshModifierInternal::fromAxisPoint( point, 0 );
     }
 
     void MeshModifier::computeFaceNormals( const vector<float3>& listPosition, vector<float3>& inoutListNormal )

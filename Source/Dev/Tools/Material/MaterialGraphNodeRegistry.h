@@ -10,7 +10,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/span.h"
-#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 
@@ -200,8 +199,6 @@ namespace sw
         [[nodiscard]] SW_DEV_TOOLS_API static span<const MaterialGraphVaryingInfo> getVaryingTable();
         /** @brief 등록 순서의 종류 목록을 @p outListType 에 담습니다(편집기 메뉴). */
         SW_DEV_TOOLS_API static void collectTypes( vector<const MaterialGraphNodeType*>& outListType );
-        /** @brief 문법이 틀린 등록을 글로 @p outListProblem 에 더합니다(단위 테스트가 본다). */
-        SW_DEV_TOOLS_API static void collectProblems( vector<string>& outListProblem );
         /** @brief 입력 핀 선언 한 줄(`Name:type`, `!` · `=기본`)을 읽습니다. 글 조각은 @p entry 를 가리킵니다. `Name:type` 꼴이 아니거나 형식을 모르면 false 입니다. */
         [[nodiscard]] SW_DEV_TOOLS_API static bool parseInputInfo( string_view entry, MaterialGraphInputInfo& outPin );
         /** @brief 형식 이름(`float3`)의 형식입니다. 모르면 `Invalid` 입니다. */

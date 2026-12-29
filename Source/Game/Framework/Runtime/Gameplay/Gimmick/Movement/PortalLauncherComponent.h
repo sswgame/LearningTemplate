@@ -36,22 +36,23 @@ namespace sw
 
         /** @brief 요 · 피치(도, 피치는 위가 +)로 @p portal(0 · 1)을 쏩니다. 면에 놓았으면 true 입니다. */
         FUNCTION( DevCommand = "portalgun.shoot", Tooltip = "portal(0|1) yawDegrees pitchDegrees" )
-        bool shoot( int32 portal, float32 yawDegree, float32 pitchDegree );
-        /** @brief 방향 @p direction(단위)으로 @p portal 을 쏩니다. */
-        bool  shootDirection( int32 portal, const float3& direction );
+        bool  shoot( int32 portal, float32 yawDegree, float32 pitchDegree );
         uint8 getPlacedMask() const { return _placedMask; }
         /** @brief 두 포털을 끄고 놓임을 비웁니다(소멸 그릴). 게임 스레드, 틱 밖. */
         void close();
 
+    private:
+        friend struct PortalLauncherComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 폰의 지금 조종 시선으로 @p portal 을 쏩니다(틱 뒤). */
+        void shootAimed( int32 portal );
+        /** @brief 방향 @p direction(단위)으로 @p portal 을 쏩니다. */
+        bool shootDirection( int32 portal, const float3& direction );
         /**
          * @brief 맞은 점 @p point 의 면(@p normal, 단위)에 놓을 자리와 오일러 회전(+Z 가 면 바깥)입니다.
          * @details 바닥 · 천장은 요가 정해지지 않으므로 쏜 방향 @p aimDirection 의 수평 성분을 포털의 위로 둔다.
          */
         static void computePlacement( const float3& point, const float3& normal, float32 offset, const float3& aimDirection, float3& outPosition, float3& outRotation );
-
-    private:
-        /** @brief 폰의 지금 조종 시선으로 @p portal 을 쏩니다(틱 뒤). */
-        void shootAimed( int32 portal );
 
     private:
         PROPERTY( Category = "Portal Gun", DisplayName = "Portal A" )

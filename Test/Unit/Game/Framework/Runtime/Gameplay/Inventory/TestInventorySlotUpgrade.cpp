@@ -2,7 +2,6 @@
 #include "pch.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
-#include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/CustomizationSchemaDef.h"
@@ -11,6 +10,7 @@
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Serialization/Serializer/StateIOTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestInventorySlotUpgrade )
 
@@ -49,8 +49,8 @@ SW_TEST_CASE( InventorySlotUpgradeTest, CurrentRoundTripAndNewerRefused )
 
     Archive future( written.getData(), written.getSize() );
     SW_EXPECT_LOG( "FormatUpgrade.NewerThanSupported" );
-    SW_EXPECT_FALSE( StateIO::upgradeSectionBody( Inventory::kStateFormat, Inventory::kStateFormat._version + 1, future ) );
-    SW_EXPECT_TRUE( StateIO::upgradeSectionBody( Inventory::kStateFormat, Inventory::kStateFormat._version, future ) );
+    SW_EXPECT_FALSE( StateIOTestAccess::upgradeSectionBody( Inventory::kStateFormat, Inventory::kStateFormat._version + 1, future ) );
+    SW_EXPECT_TRUE( StateIOTestAccess::upgradeSectionBody( Inventory::kStateFormat, Inventory::kStateFormat._version, future ) );
 }
 
 /**

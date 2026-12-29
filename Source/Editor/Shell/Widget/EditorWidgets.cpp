@@ -370,6 +370,29 @@ namespace sw::editor
                 }
                 return true;
             }
+
+            /**
+             * @brief Color 색상을 편집할 수 있는 일관된 색상 편집기 위젯을 그립니다.
+             */
+            static bool drawColorEdit( const utf8* pLabel, Color& color )
+            {
+                const ScopedEditorID colorID( pLabel );
+                if ( StringUtil::isNullOrEmpty( pLabel ) == false )
+                    EditorWidgets::drawPropertyRowLabel( pLabel );
+                else
+                    ImGui::SetNextItemWidth( -1.0f );
+                float32 pArrColor[4]{ color._r, color._g, color._b, color._a };
+                bool    bChanged{ false };
+                if ( ImGui::ColorEdit4( "##color", pArrColor, ImGuiColorEditFlags_AlphaBar ) )
+                {
+                    color._r = pArrColor[0];
+                    color._g = pArrColor[1];
+                    color._b = pArrColor[2];
+                    color._a = pArrColor[3];
+                    bChanged = true;
+                }
+                return bChanged;
+            }
         };
 
         /** @brief 단추 모양 하나의 줄입니다. */
@@ -1108,26 +1131,6 @@ namespace sw::editor
         return bChanged;
     }
 
-    bool EditorWidgets::drawColorEdit( const utf8* pLabel, Color& color )
-    {
-        const ScopedEditorID colorID( pLabel );
-        if ( StringUtil::isNullOrEmpty( pLabel ) == false )
-            drawPropertyRowLabel( pLabel );
-        else
-            ImGui::SetNextItemWidth( -1.0f );
-        float32 pArrColor[4]{ color._r, color._g, color._b, color._a };
-        bool    bChanged{ false };
-        if ( ImGui::ColorEdit4( "##color", pArrColor, ImGuiColorEditFlags_AlphaBar ) )
-        {
-            color._r = pArrColor[0];
-            color._g = pArrColor[1];
-            color._b = pArrColor[2];
-            color._a = pArrColor[3];
-            bChanged = true;
-        }
-        return bChanged;
-    }
-
     ScopedEditorStyle EditorWidgets::pushInspectorStyle()
     {
         return ScopedEditorStyle{
@@ -1323,11 +1326,6 @@ namespace sw::editor
     {
         return ImGui::InputText( id.c_str(), text.data(), text.capacity() + 1, flags | ImGuiInputTextFlags_CallbackResize, &EditorWidgetsInternal::resizeStringCallback, &text );
     }
-    bool EditorWidgets::inputTextMultiline( EditorWidgetID id, utf8* pBuffer, size_t bufferSize, const EditorSize& size, int32 flags, InputTextCallback pfnCallback,
-                                            void* pUserData )
-    {
-        return ImGui::InputTextMultiline( id.c_str(), pBuffer, bufferSize, size.toImGui(), flags, pfnCallback, pUserData );
-    }
     bool EditorWidgets::inputTextMultiline( EditorWidgetID id, string& text, const EditorSize& size, int32 flags )
     {
         return ImGui::InputTextMultiline( id.c_str(), text.data(), text.capacity() + 1, size.toImGui(), flags | ImGuiInputTextFlags_CallbackResize,
@@ -1349,7 +1347,7 @@ namespace sw::editor
         if ( bColor )
         {
             Color color{ inoutArrValue[0], inoutArrValue[1], inoutArrValue[2], inoutArrValue[3] };
-            if ( drawColorEdit( pLabel, color ) == false )
+            if ( EditorWidgetsInternal::drawColorEdit( pLabel, color ) == false )
                 return false;
             inoutArrValue[0] = color._r;
             inoutArrValue[1] = color._g;

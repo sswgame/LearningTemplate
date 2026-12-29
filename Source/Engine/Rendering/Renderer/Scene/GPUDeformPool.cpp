@@ -189,12 +189,6 @@ namespace sw
         return kInvalidPoolBase;
     }
 
-    uint32 GPUDeformPool::getSkinResultStartOf( uint32 skinSlot ) const
-    {
-        const bool bResult = skinSlot < _listSkinResultOffset.size() && isSkinDispatchable() && _listSkinResultOffset[skinSlot]._resultStart != kInvalidPoolBase;
-        return bResult ? _listSkinResultOffset[skinSlot]._resultStart + getSkinCurrentShift() : kInvalidPoolBase;
-    }
-
     void GPUDeformPool::advanceSkinHistory()
     {
         // 바꾸기 전 이번 벌이 다음 프레임의 지난 벌이다 — 배치가 그대로이고 그 벌에 디스패치했을 때만 지난 위치로 믿는다.

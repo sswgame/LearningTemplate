@@ -541,13 +541,6 @@ namespace sw::editor
          *          펼침 상태는 ImGui 가 창 · @p pID 별로 기억한다. @p pID 는 한 창 안에서 절을 가리는 이름이다(`"##advanced.network"`).
          */
         [[nodiscard]] static bool beginAdvancedSection( const utf8* pID );
-        /**
-         * @brief 목록 위의 거르개 줄(검색 칸 + 오른쪽 끝 건수)을 그립니다. 검색어가 바뀌었으면 true 입니다.
-         * @details 검색 칸이 건수를 뺀 남은 폭을 채운다. 패널마다 검색 칸 · 건수 · 폭 계산을 손으로 이으면 건수가 창 밖으로 밀리거나 칸 폭이 패널마다 달랐다
-         *          (언리얼 · 유니티 · Godot 모두 목록 패널 맨 위에 같은 모양의 검색 줄을 둔다). 건수 형식은 `drawCountLabel` 과 같다.
-         *          @p pMark 는 검색 칸 자리의 자체 시험 표시다 — 부른 뒤에 `record` 하면 마지막 항목인 건수 글에 찍혀 글자를 허공에 친다.
-         */
-        static bool drawFilterBar( const utf8* pID, utf8* pBuffer, uint32 bufferBytes, const utf8* pHint, uint32 visible, uint32 total, const utf8* pUnit, const utf8* pMark );
         template <uint32 N>
         static bool drawFilterBar( const utf8* pID, fixed_string<N>& str, const utf8* pHint, uint32 visible, uint32 total, const utf8* pUnit, const utf8* pMark )
         {
@@ -684,8 +677,6 @@ namespace sw::editor
         static bool inputText( EditorWidgetID id, utf8* pBuffer, size_t bufferSize, int32 flags = 0, InputTextCallback pfnCallback = nullptr, void* pUserData = nullptr );
         /** @brief @p text 자체를 버퍼로 쓰는 판입니다(크기 변경 콜백 — 길이 상한이 없다). 값을 되쓰는 칸은 이 판을 쓴다(`drawTextField` 의 까닭). */
         static bool inputText( EditorWidgetID id, string& text, int32 flags = 0 );
-        static bool inputTextMultiline( EditorWidgetID id, utf8* pBuffer, size_t bufferSize, const EditorSize& size, int32 flags = 0, InputTextCallback pfnCallback = nullptr,
-                                        void* pUserData = nullptr );
         /** @brief @p text 자체를 버퍼로 쓰는 `inputTextMultiline` 입니다(`inputText( id, string& )` 와 같은 크기 변경 콜백이라 길이 상한이 없다). */
         static bool inputTextMultiline( EditorWidgetID id, string& text, const EditorSize& size, int32 flags = 0 );
         static bool inputTextWithHint( EditorWidgetID id, const utf8* pHint, utf8* pBuffer, size_t bufferSize, int32 flags = 0, InputTextCallback pfnCallback = nullptr,
@@ -846,10 +837,6 @@ namespace sw::editor
         static bool drawAssetSlot( const utf8* pLabel, string& assetPath, const utf8* pExpectedExt = nullptr );
 
         /**
-         * @brief Color 색상을 편집할 수 있는 일관된 색상 편집기 위젯을 그립니다.
-         */
-        static bool drawColorEdit( const utf8* pLabel, Color& color );
-        /**
          * @brief 실수 @p count 개(1..4)를 이름표 @p pLabel 의 끌기 칸 하나로 고칩니다. @p bColor 면 넷을 색 칸으로 고친다(머티리얼 창 · 머티리얼 그래프 창의 값 줄).
          * @param minValue 하나짜리 값의 범위입니다. @p minValue < @p maxValue 면 슬라이더다.
          */
@@ -999,6 +986,13 @@ namespace sw::editor
         static uint32 getAssetTypeIconFrame();
         /** @brief 검색어 @p filter 의 0건 안내 글입니다. 검색어와 글 판이 그대로인 동안 다시 포맷하지 않는다. 다음 호출까지 유효합니다. */
         static const string& findNoSearchResultText( string_view filter );
+        /**
+         * @brief 목록 위의 거르개 줄(검색 칸 + 오른쪽 끝 건수)을 그립니다. 검색어가 바뀌었으면 true 입니다.
+         * @details 검색 칸이 건수를 뺀 남은 폭을 채운다. 패널마다 검색 칸 · 건수 · 폭 계산을 손으로 이으면 건수가 창 밖으로 밀리거나 칸 폭이 패널마다 달랐다
+         *          (언리얼 · 유니티 · Godot 모두 목록 패널 맨 위에 같은 모양의 검색 줄을 둔다). 건수 형식은 `drawCountLabel` 과 같다.
+         *          @p pMark 는 검색 칸 자리의 자체 시험 표시다 — 부른 뒤에 `record` 하면 마지막 항목인 건수 글에 찍혀 글자를 허공에 친다.
+         */
+        static bool drawFilterBar( const utf8* pID, utf8* pBuffer, uint32 bufferBytes, const utf8* pHint, uint32 visible, uint32 total, const utf8* pUnit, const utf8* pMark );
     };
 
     /**
@@ -1090,12 +1084,9 @@ namespace sw::editor
         {
         }
 
-        /** @brief 단위 없는 값(`ImGuiStyleVar_Alpha` · `DisabledAlpha`)입니다. 배율을 곱하지 않는다. */
-        static EditorStyleVar ratio( int32 index, float32 value ) { return EditorStyleVar{ index, value, 0.0f, SW_FALSE }; }
-        /** @brief 단위 없는 두 값(`ImGuiStyleVar_ButtonTextAlign` · `SelectableTextAlign` 같은 정렬)입니다. */
-        static EditorStyleVar ratio( int32 index, float32 x, float32 y ) { return EditorStyleVar{ index, x, y, SW_TRUE }; }
-
     private:
+        friend struct EditorStyleVarTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         EditorStyleVar( int32 index, float32 x, float32 y, uint8 bVec2 )
             : _index{ index }
             , _x{ x }
@@ -1141,8 +1132,6 @@ namespace sw::editor
 
         void push( const EditorStyleColor& color );
         void push( const EditorStyleVar& var );
-        void push( const EditorStyleFont& font );
-        void push( const EditorStyleTextWrap& wrap );
 
         /** @brief `pushDetached` 가 넣은 개수입니다. `popDetached` 에 그대로 넘긴다. */
         struct Pushed
@@ -1158,6 +1147,10 @@ namespace sw::editor
         static void                 popDetached( const Pushed& pushed );
         /** @brief 조건에 따라 `push` 한 범위를 떼어 냅니다. 범위가 사라져도 되돌리지 않고, 돌려받은 개수를 `popDetached` 에 넘긴다. 글꼴 · 줄바꿈을 넣은 범위는 떼지 못한다. */
         [[nodiscard]] Pushed detach();
+
+    private:
+        void push( const EditorStyleFont& font );
+        void push( const EditorStyleTextWrap& wrap );
 
     private:
         uint8 _colorCount = 0;

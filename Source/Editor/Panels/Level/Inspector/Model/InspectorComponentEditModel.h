@@ -57,17 +57,6 @@ namespace sw::editor
         static const TypeInfo* getTagComponentType();
         static const TypeInfo* getSpriteComponentType();
 
-        /** @brief 카메라 컴포넌트 @p component 의 투영 값을 모읍니다. */
-        static void gatherCamera( const Component& component, CameraSectionValues& outValues );
-        /** @brief 고친 투영 값을 넣습니다(직교 높이는 직교일 때만 넣는다). */
-        static void applyCamera( Component& component, const CameraSectionValues& values );
-
-        /** @brief 씬 컴포넌트 @p component 의 트랜스폼 값을 모읍니다. */
-        static void gatherTransform( const Component& component, TransformSectionValues& outValues );
-        static void setLocalPosition( Component& component, const float3& position );
-        static void setLocalRotationDegrees( Component& component, const float3& rotationDegrees );
-        static void setLocalScale( Component& component, const float3& scale );
-
         /** @brief @p tags 의 비지 않은 태그 이름을 모읍니다(@p outListTag 를 비우고 채운다). 오브젝트 태그 · 태그 컴포넌트가 같이 쓴다. */
         static void collectTags( const TagContainer& tags, vector<string>& outListTag );
 
@@ -103,5 +92,17 @@ namespace sw::editor
         [[nodiscard]] static GizmoToolState getGizmoTool();
         /** @brief 툴바에서 고른 기즈모 도구 상태를 워크스페이스에 씁니다. */
         static void setGizmoTool( const GizmoToolState& tool );
+
+    private:
+        friend struct InspectorComponentEditModelTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 카메라 컴포넌트 @p component 의 투영 값을 모읍니다. */
+        static void gatherCamera( const Component& component, CameraSectionValues& outValues );
+        /** @brief 고친 투영 값을 넣습니다(직교 높이는 직교일 때만 넣는다). */
+        static void applyCamera( Component& component, const CameraSectionValues& values );
+        /** @brief 씬 컴포넌트 @p component 의 트랜스폼 값을 모읍니다. */
+        static void gatherTransform( const Component& component, TransformSectionValues& outValues );
+        static void setLocalPosition( Component& component, const float3& position );
+        static void setLocalRotationDegrees( Component& component, const float3& rotationDegrees );
     };
 } // namespace sw::editor

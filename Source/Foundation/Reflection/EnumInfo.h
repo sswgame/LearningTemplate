@@ -78,8 +78,6 @@ namespace sw
          */
         [[nodiscard]] static EnumInfo createFromDesc( const EnumInfoDesc& desc );
 
-        /** @brief 커스텀 메타데이터를 조회합니다. 에디터 메타데이터가 붙지 않았으면(배포) nullptr 입니다. */
-        const string* findCustomMeta( const hashed_string& key ) const noexcept;
         /** @brief 열거자 @p name 의 표시 메타(`ENUMERATOR( … )`)입니다. 적지 않았거나 에디터 메타데이터가 없으면(배포) 기본값입니다. */
         const EnumeratorEditorMetadata& findEnumeratorEditorMetadata( const hashed_string& name ) const noexcept;
 
@@ -170,32 +168,6 @@ namespace sw
         {
             auto iter = _mapValueToName.find( rawValue );
             return iter != _mapValueToName.end() ? iter->second : hashed_string();
-        }
-
-        /** @brief 비트플래그 값의 이름(`A | B`)입니다. 비트플래그가 아니면 `getNameByValue` 와 같다. 글로 쓸 때는 `getFlagsStringByValue` 를 쓴다. */
-        hashed_string getFlagsNameByValue( int64 rawValue ) const
-        {
-            if ( _bIsBitFlag == SW_FALSE )
-                return getNameByValue( rawValue );
-
-            if ( rawValue == 0 )
-            {
-                auto iter = _mapValueToName.find( 0 );
-                return iter != _mapValueToName.end() ? iter->second : hashed_string( constant::reflection::kNone );
-            }
-
-            vector<hashed_string> listName;
-            (void)collectFlagNames( rawValue, listName ); // 이름이 덮지 못한 비트는 텍스트에 적지 않는다
-            string result;
-            result.reserve( kFlagTextReserve );
-            for ( const hashed_string& name : listName )
-            {
-                if ( result.empty() == false )
-                    result += constant::reflection::kFlagSeparator;
-                result += name.toString();
-            }
-
-            return hashed_string( result.c_str() );
         }
 
         /** @brief 값의 표시 글입니다(언리얼 `UEnum::GetNameStringByValue`) — 열거자 `None` 도 "None" 이다. 모르는 값은 빈 글이다. 글은 이름 표의 영구 글이다. */
@@ -389,6 +361,8 @@ namespace sw
         }
 
     private:
+        friend struct EnumInfoTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 선언된 열거자 값을 모두 OR 한 비트입니다(비트플래그의 선언 비트 집합). */
         int64 collectDeclaredBits() const noexcept
         {
@@ -452,6 +426,32 @@ namespace sw
                 return false;
             outValue = result;
             return true;
+        }
+
+        /** @brief 비트플래그 값의 이름(`A | B`)입니다. 비트플래그가 아니면 `getNameByValue` 와 같다. 글로 쓸 때는 `getFlagsStringByValue` 를 쓴다. */
+        hashed_string getFlagsNameByValue( int64 rawValue ) const
+        {
+            if ( _bIsBitFlag == SW_FALSE )
+                return getNameByValue( rawValue );
+
+            if ( rawValue == 0 )
+            {
+                auto iter = _mapValueToName.find( 0 );
+                return iter != _mapValueToName.end() ? iter->second : hashed_string( constant::reflection::kNone );
+            }
+
+            vector<hashed_string> listName;
+            (void)collectFlagNames( rawValue, listName ); // 이름이 덮지 못한 비트는 텍스트에 적지 않는다
+            string result;
+            result.reserve( kFlagTextReserve );
+            for ( const hashed_string& name : listName )
+            {
+                if ( result.empty() == false )
+                    result += constant::reflection::kFlagSeparator;
+                result += name.toString();
+            }
+
+            return hashed_string( result.c_str() );
         }
     };
 } // namespace sw

@@ -17,6 +17,7 @@
 #include "Foundation/AsyncFile/AsyncFileIOSubsystem.h"
 #include "Foundation/AsyncFile/BundledContentFileSource.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/AsyncFile/AsyncFileIOSubsystemTestAccess.h"
 #include "Unit/Foundation/AsyncFile/RootedTestPath.h"
 
 SW_TEST_FILE_BEGIN( TestBundledContentFileSource )
@@ -168,7 +169,7 @@ SW_TEST_CASE( BundledContentFileSourceTest, BundledRangeGoesThroughAsyncFileIO )
         AsyncFileIOSubsystem io;
         AsyncFileIODesc      settings;
         settings._backendType = type;
-        SW_REQUIRE_TRUE( io.initialize( settings ) );
+        SW_REQUIRE_TRUE( AsyncFileIOSubsystemTestAccess::initialize( io, settings ) );
 
         vector<uint8>   bytes;
         uint64          resultOffset{ 0 };
@@ -195,7 +196,7 @@ SW_TEST_CASE( BundledContentFileSourceTest, BundledRangeGoesThroughAsyncFileIO )
         SW_EXPECT_TRUE( wholeRead.getStatus() == AsyncIOStatus::Succeeded );
         SW_EXPECT_TRUE( whole == toBytes( "abc" ) );
 
-        io.shutdown();
+        AsyncFileIOSubsystemTestAccess::shutdown( io );
     }
 }
 
@@ -213,13 +214,13 @@ SW_TEST_CASE( BundledContentFileSourceTest, AsyncReadOpensOffTheCallingThread )
     AsyncFileIOSubsystem           io;
     AsyncFileIODesc                settings;
     settings._backendType = AsyncIOBackendType::ThreadPool;
-    SW_REQUIRE_TRUE( io.initialize( settings ) );
+    SW_REQUIRE_TRUE( AsyncFileIOSubsystemTestAccess::initialize( io, settings ) );
     reader._callerThread = ThreadUtil::getCurrentThreadID();
     AsyncReadHandle read = source.readAsync( io, makeRootedPath( "app/Packs/first.pack" ), ByteRange::whole(), Priority::Normal, {} );
     read.wait();
     SW_EXPECT_TRUE( read.getStatus() == AsyncIOStatus::Succeeded );
     SW_EXPECT_EQUAL( 0, reader._callerOpenCount.load() );
-    io.shutdown();
+    AsyncFileIOSubsystemTestAccess::shutdown( io );
 }
 
 /** @brief [BundledContentFileSourceTest] 묶음 소스의 구간 읽기가 통째 읽기의 같은 자리와 같다. 구간은 묶음 파일 안 위치가 아닌 파일 기준이다(밉 범위 읽기, MR-1). */
@@ -232,7 +233,7 @@ SW_TEST_CASE( BundledContentFileSourceTest, RangeMatchesWholeBundledRead )
     } ) );
     const BundledContentFileSource source( reader, makeRootedPath( "app/Packs" ), "Packs" );
     AsyncFileIOSubsystem           io;
-    SW_REQUIRE_TRUE( io.initialize( AsyncFileIODesc{} ) );
+    SW_REQUIRE_TRUE( AsyncFileIOSubsystemTestAccess::initialize( io, AsyncFileIODesc{} ) );
 
     vector<uint8>   range;
     AsyncReadHandle rangeRead = source.readAsync( io, makeRootedPath( "app/Packs/second.pack" ), ByteRange{ 4, 3 }, Priority::Normal,
@@ -245,7 +246,7 @@ SW_TEST_CASE( BundledContentFileSourceTest, RangeMatchesWholeBundledRead )
     AsyncReadHandle tooFar = source.readAsync( io, makeRootedPath( "app/Packs/second.pack" ), ByteRange{ 9, 2 }, Priority::Normal, {} );
     tooFar.wait();
     SW_EXPECT_TRUE( tooFar.getStatus() == AsyncIOStatus::OutOfRange );
-    io.shutdown();
+    AsyncFileIOSubsystemTestAccess::shutdown( io );
 }
 
 SW_TEST_FILE_END()

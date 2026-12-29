@@ -61,6 +61,10 @@ namespace sw
 
         /** @brief 문서 @p documentPath 로 이 지도의 화면(`AreaMapScreen`)을 엽니다. 열지 못하면 무효 핸들입니다. */
         UIScreenHandle open( UISubsystem& ui, string_view documentPath ) const;
+
+    private:
+        friend struct AreaMapDescTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 패널 @p map 의 자식을 이 지도로 다시 짓습니다. 발견한 방이 없으면 비웁니다. 패널 크기가 고정되지 않았으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool populateMap( PanelWidget& map ) const;
     };

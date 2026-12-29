@@ -13,6 +13,16 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct BeastHuntEncounterTestAccess @brief `BeastHuntEncounter` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct BeastHuntEncounterTestAccess
+    {
+        static int32 getMembers( const BeastHuntEncounter& self ) { return self.getMembers(); }
+        static int32 findSharpnessLevel( const BeastHuntEncounter& self ) { return self.findSharpnessLevel(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestBeastHuntEncounter )
 
 using namespace sw;
@@ -189,7 +199,7 @@ SW_TEST_CASE( BeastHuntEncounterTest, DullBladeBouncesUntilSharpened )
     hunt.run( 10.0f, attack, [&encounter]()
     { return encounter.getBounces() > 0; } );
     SW_REQUIRE_TRUE( encounter.getBounces() > 0 );
-    SW_EXPECT_EQUAL( 1, encounter.findSharpnessLevel() );
+    SW_EXPECT_EQUAL( 1, BeastHuntEncounterTestAccess::findSharpnessLevel( encounter ) );
     SW_EXPECT_EQUAL( 1, encounter.countBrokenParts() );
 
     hunt.wait( 1.0f );
@@ -308,7 +318,7 @@ SW_TEST_CASE( BeastHuntEncounterTest, ArmorSetMealAndPartySizeChangeTheNumbers )
     build._allies  = 3;
     SW_REQUIRE_TRUE( hunt.open( build ) );
     const BeastHuntEncounter& encounter = hunt._encounter;
-    SW_EXPECT_EQUAL( 4, encounter.getMembers() );
+    SW_EXPECT_EQUAL( 4, BeastHuntEncounterTestAccess::getMembers( encounter ) );
     SW_EXPECT_EQUAL( 5000.0f, encounter.getMonsterHealth().getHealth() );
     SW_EXPECT_EQUAL( 125.0f, encounter.getHunterHealth().getHealth() );
     SW_EXPECT_TRUE( encounter.getEffects().get( BeastHuntSkillEffect::Attack ) > 0.19f && encounter.getEffects().get( BeastHuntSkillEffect::Attack ) < 0.21f );

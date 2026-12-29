@@ -125,10 +125,6 @@ namespace sw
          * @return 디코더가 nullptr 이거나 채널이 1 · 2 가 아니거나 덩어리가 0 이면 false 입니다.
          */
         [[nodiscard]] bool openDecoder( unique_ptr<IAudioStreamDecoder> pDecoder, uint16 channelCount, uint32 chunkFrames );
-        /** @brief 디코더를 놓고 창을 비웁니다. */
-        void close();
-        /** @brief 열려 있는지입니다. */
-        bool isOpen() const { return _pDecoder != nullptr; }
 
         /**
          * @brief 클립의 @p frame 번째 프레임을 읽습니다(모노는 두 값이 같고, 3 채널 이상은 다운믹스한 값입니다).
@@ -137,8 +133,12 @@ namespace sw
         [[nodiscard]] bool readFrame( uint32 frame, float32& outLeft, float32& outRight );
 
     private:
+        friend struct AudioStreamWindowTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 창 뒤에 한 덩어리를 더 풉니다. @p retainFrames 만큼은 창 앞에서 남겨 옮깁니다. 하나도 못 풀면 false 입니다. */
         bool refill( uint32 retainFrames );
+        /** @brief 디코더를 놓고 창을 비웁니다. */
+        void close();
 
     private:
         shared_ptr<IAudioStreamDecoder> _pDecoder{};

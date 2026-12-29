@@ -13,6 +13,7 @@
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Diagnostics/CacheStatsHandleTestAccess.h"
 #include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestGameSettings )
@@ -168,7 +169,7 @@ SW_TEST_CASE( GameSettingsTest, PackSettingsAreReadOnceAndCopied )
     sw::GamePack first;
     SW_REQUIRE_TRUE( sw::PropertyTestUtil::applyText( first, "_packRoot", "game" ) );
     SW_REQUIRE_TRUE( first.load() );
-    const sw::CacheStatsCounters* const pStats = sw::CacheStats::getOrCreate( "GameSettingsRead" ).getCounters();
+    const sw::CacheStatsCounters* const pStats = sw::CacheStatsHandleTestAccess::getCounters( sw::CacheStats::getOrCreate( "GameSettingsRead" ) );
     SW_REQUIRE_TRUE( pStats != nullptr );
     const uint64 missCount = pStats->getMissCount();
 

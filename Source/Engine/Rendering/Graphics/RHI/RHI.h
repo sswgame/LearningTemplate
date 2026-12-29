@@ -77,11 +77,6 @@ namespace sw
 
         /** @brief 앱 재시작 없이 현재 디바이스를 파괴하고 백엔드를 다시 만듭니다. */
         [[nodiscard]] bool recreateDevice( RHIBackend backend );
-        /**
-         * @brief 두 백엔드 중 하나라도 창 재생성을 요구하면(WGL 픽셀 포맷은 창에 한 번만 붙습니다) 표면을 다시 만듭니다.
-         * @return 필요 없었거나 다시 만들었으면 true 입니다. 필요했는데 실패했으면 false 이며, 그 창에 새 디바이스를 만들면 안 됩니다.
-         */
-        [[nodiscard]] static bool recreateSurfaceForSwap( IRenderSurface* pSurface, RHIBackend previousBackend, RHIBackend nextBackend );
 
         /** @brief gv_rhiBackend 가 바뀌면 백엔드 교체를 예약합니다. */
         void schedulePendingBackendChange( RHIBackend requested );
@@ -135,11 +130,18 @@ namespace sw
         void applyBindlessIndexValidatorChanges();
 
     private:
+        friend struct RHITestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief @p backend 의 장치를 만들어 표면 · VSync · bindless 검사 칸을 붙이고 초기화합니다. `initialize` 와 `recreateDevice` 가 함께 쓴다.
          * @return 성공이면 Succeeded, 만들지 못했으면 Failed, 초기화가 졌으면 장치가 알린 결과이고 그때 `_device` 는 비었다.
          */
         RHIInitResult initializeDevice( RHIBackend backend );
+        /**
+         * @brief 두 백엔드 중 하나라도 창 재생성을 요구하면(WGL 픽셀 포맷은 창에 한 번만 붙습니다) 표면을 다시 만듭니다.
+         * @return 필요 없었거나 다시 만들었으면 true 입니다. 필요했는데 실패했으면 false 이며, 그 창에 새 디바이스를 만들면 안 됩니다.
+         */
+        [[nodiscard]] static bool recreateSurfaceForSwap( IRenderSurface* pSurface, RHIBackend previousBackend, RHIBackend nextBackend );
 
     private:
         BindlessIndexValidatorBase              _bindlessIndexValidatorBase;

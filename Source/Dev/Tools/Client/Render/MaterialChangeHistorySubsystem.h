@@ -59,12 +59,12 @@ namespace sw
          * @details 심볼 변환은 전역 잠금을 잡고 느려 스택마다 한 번만 풀고 담아 둔다. 보는 쪽(HUD · 명령 · 에디터)만 부른다.
          */
         [[nodiscard]] string findCaller( const CallStack& stack ) const;
-        /** @brief 심볼로 푼 스택 글 @p stackText 에서 머티리얼 세터 밖의 첫 프레임을 골라 줄 번호 표시를 뗀 글입니다. 없으면 빈 글입니다. */
-        [[nodiscard]] static string_view findCallerLine( string_view stackText );
         /** @brief 엔진 창구로 이 기록부를 봅니다. 등록이 이것을 그 칸에 건다. */
         IMaterialChangeListener& getMaterialChangeListener() { return _materialChangeListener; }
 
     private:
+        friend struct MaterialChangeHistorySubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 엔진 창구 구현입니다. 다중 상속 대신 멤버로 건다(`AssetLoadProfilerSubsystem` 과 같은 꼴). */
         class MaterialChangeListener final : public IMaterialChangeListener
         {
@@ -82,6 +82,8 @@ namespace sw
         };
 
         void record( const MaterialChange& change );
+        /** @brief 심볼로 푼 스택 글 @p stackText 에서 머티리얼 세터 밖의 첫 프레임을 골라 줄 번호 표시를 뗀 글입니다. 없으면 빈 글입니다. */
+        [[nodiscard]] static string_view findCallerLine( string_view stackText );
 
     private:
         mutable mutex                                    _mutex;

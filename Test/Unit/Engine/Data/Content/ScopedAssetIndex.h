@@ -6,6 +6,8 @@
 #pragma once
 #include "Engine/Data/Content/AssetIndex.h"
 
+#include "Unit/Engine/Data/Content/AssetIndexTestAccess.h"
+
 namespace sw::test
 {
     /**
@@ -17,16 +19,16 @@ namespace sw::test
     public:
         /** @brief 지금 색인의 사본을 겁니다. 케이스가 적은 줄(`AssetIndex::record`)은 사본에만 남는다. */
         ScopedAssetIndex()
-            : _previous{ AssetIndex::install( AssetIndex{} ) }
+            : _previous{ sw::AssetIndexTestAccess::install( AssetIndex{} ) }
         {
-            (void)AssetIndex::install( _previous );
+            (void)sw::AssetIndexTestAccess::install( _previous );
         }
         /** @brief @p index 를 겁니다. */
         explicit ScopedAssetIndex( AssetIndex index )
-            : _previous{ AssetIndex::install( std::move( index ) ) }
+            : _previous{ sw::AssetIndexTestAccess::install( std::move( index ) ) }
         {
         }
-        ~ScopedAssetIndex() { (void)AssetIndex::install( std::move( _previous ) ); }
+        ~ScopedAssetIndex() { (void)sw::AssetIndexTestAccess::install( std::move( _previous ) ); }
         ScopedAssetIndex( const ScopedAssetIndex& )            = delete;
         ScopedAssetIndex& operator=( const ScopedAssetIndex& ) = delete;
 

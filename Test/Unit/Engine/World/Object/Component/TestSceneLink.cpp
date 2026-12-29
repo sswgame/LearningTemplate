@@ -1,6 +1,7 @@
 // SceneLinkTest — 링크 경계를 넘는 판정 · 입구 → 출구 변환 · 오브젝트를 넘기는 것(nogpu, 헤드리스).
 #include "pch.h"
 
+#include "Core/Base/expected.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -12,6 +13,16 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
+namespace sw
+{
+    /** @struct SceneLinkComponentTestAccess @brief `SceneLinkComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SceneLinkComponentTestAccess
+    {
+        static bool              isCrossingLocal( SceneLinkBoundary boundary, const float3& halfExtents, const float3& previous, const float3& current ) { return SceneLinkComponent::isCrossingLocal( boundary, halfExtents, previous, current ); }
+        static optional<float32> findCrossingLocal( SceneLinkBoundary boundary, const float3& halfExtents, const float3& previous, const float3& current ) { return SceneLinkComponent::findCrossingLocal( boundary, halfExtents, previous, current ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestSceneLink )
 
 using namespace sw;
@@ -22,14 +33,14 @@ SW_TEST_CASE( SceneLinkTest, CrossingDependsOnBoundaryShape )
     const float3 half{ 1.0f, 2.0f, 1.0f };
     const float3 front{ 0.0f, 0.0f, 0.5f };
     const float3 behind{ 0.0f, 0.0f, -0.5f };
-    SW_EXPECT_TRUE( SceneLinkComponent::isCrossingLocal( SceneLinkBoundary::Rectangle, half, front, behind ) );
-    SW_EXPECT_FALSE( SceneLinkComponent::isCrossingLocal( SceneLinkBoundary::Rectangle, half, behind, front ) );
-    SW_EXPECT_FALSE( SceneLinkComponent::isCrossingLocal( SceneLinkBoundary::Rectangle, half, float3{ 3.0f, 0.0f, 0.5f }, float3{ 3.0f, 0.0f, -0.5f } ) );
+    SW_EXPECT_TRUE( SceneLinkComponentTestAccess::isCrossingLocal( SceneLinkBoundary::Rectangle, half, front, behind ) );
+    SW_EXPECT_FALSE( SceneLinkComponentTestAccess::isCrossingLocal( SceneLinkBoundary::Rectangle, half, behind, front ) );
+    SW_EXPECT_FALSE( SceneLinkComponentTestAccess::isCrossingLocal( SceneLinkBoundary::Rectangle, half, float3{ 3.0f, 0.0f, 0.5f }, float3{ 3.0f, 0.0f, -0.5f } ) );
 
     const float3 outside{ 0.0f, 0.0f, 3.0f };
-    SW_EXPECT_TRUE( SceneLinkComponent::isCrossingLocal( SceneLinkBoundary::Box, half, outside, front ) );
-    SW_EXPECT_TRUE( SceneLinkComponent::isCrossingLocal( SceneLinkBoundary::Box, half, front, outside ) );
-    SW_EXPECT_FALSE( SceneLinkComponent::isCrossingLocal( SceneLinkBoundary::Box, half, front, behind ) );
+    SW_EXPECT_TRUE( SceneLinkComponentTestAccess::isCrossingLocal( SceneLinkBoundary::Box, half, outside, front ) );
+    SW_EXPECT_TRUE( SceneLinkComponentTestAccess::isCrossingLocal( SceneLinkBoundary::Box, half, front, outside ) );
+    SW_EXPECT_FALSE( SceneLinkComponentTestAccess::isCrossingLocal( SceneLinkBoundary::Box, half, front, behind ) );
 }
 
 /** @brief [SceneLinkTest] 90도 돌아간 문: 입구 앞으로 들어간 것이 출구 앞으로 나오고 자리 · 방향 · 요가 함께 돈다 */
@@ -91,13 +102,13 @@ SW_TEST_CASE( SceneLinkTest, CrossingFractionFindsTheBoundaryPoint )
     const float3 outside{ 0.0f, 0.0f, 3.0f };
     const float3 inside{ 0.0f, 0.0f, 0.5f };
 
-    const optional<float32> enter = SceneLinkComponent::findCrossingLocal( SceneLinkBoundary::Box, half, outside, inside );
+    const optional<float32> enter = SceneLinkComponentTestAccess::findCrossingLocal( SceneLinkBoundary::Box, half, outside, inside );
     SW_REQUIRE_TRUE( enter.has_value() );
     SW_EXPECT_NEAR( 0.8f, *enter, 1.0e-2f );
-    const optional<float32> leave = SceneLinkComponent::findCrossingLocal( SceneLinkBoundary::Box, half, inside, outside );
+    const optional<float32> leave = SceneLinkComponentTestAccess::findCrossingLocal( SceneLinkBoundary::Box, half, inside, outside );
     SW_REQUIRE_TRUE( leave.has_value() );
     SW_EXPECT_NEAR( 0.2f, *leave, 1.0e-2f );
-    SW_EXPECT_FALSE( SceneLinkComponent::findCrossingLocal( SceneLinkBoundary::Rectangle, half, inside, outside ).has_value() );
+    SW_EXPECT_FALSE( SceneLinkComponentTestAccess::findCrossingLocal( SceneLinkBoundary::Rectangle, half, inside, outside ).has_value() );
 }
 
 /** @brief [SceneLinkTest] 열린 문 너머의 점은 문 너머에 곧게 있는 것처럼 보이고, 문 옆으로는 길이 없다 */

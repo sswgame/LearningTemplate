@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Base/atomic.h"
+#include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/PagedArray.h"
 
@@ -10,6 +11,19 @@
 #include "Framework/TestWait.h"
 #include "Framework/ThreadTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Base/SQL/FakeSQLDriver.h"
+
+namespace sw
+{
+    /** @struct SQLConnectionPoolTestAccess @brief `SQLConnectionPool` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SQLConnectionPoolTestAccess
+    {
+        static int32 getWaiterCount( const SQLConnectionPool& self )
+        {
+            ScopedLock<mutex> lock{ self._mutex };
+            return self._waiterCount;
+        }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestSQLConnectionPool )
 
@@ -373,7 +387,7 @@ SW_TEST_CASE( SQLConnectionPoolTest, RefusedJobWakesAWaitingThread )
         bWoke.store( true );
     } };
     SW_REQUIRE_TRUE( test::TestRunner::waitUntil( [&pool]()
-    { return pool.getWaiterCount() == 1; } ) ); // 잠든 뒤에 맡겨야 알림이 없을 때 진다
+    { return SQLConnectionPoolTestAccess::getWaiterCount( pool ) == 1; } ) ); // 잠든 뒤에 맡겨야 알림이 없을 때 진다
     PoolJobResult refused;
     pool.submit( sw::make_unique<PoolTestJob>( refused ) );
     const bool bWokeBeforeRelease = test::TestRunner::waitUntil( [&bWoke]()

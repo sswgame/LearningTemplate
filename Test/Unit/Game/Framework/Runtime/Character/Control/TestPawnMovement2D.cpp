@@ -6,6 +6,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct CharacterMovement2DComponentTestAccess @brief `CharacterMovement2DComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CharacterMovement2DComponentTestAccess
+    {
+        static float32 computeVelocity( float32 current, float32 moveRight, float32 walkSpeed, float32 acceleration, float32 deceleration, float32 deltaTime ) { return CharacterMovement2DComponent::computeVelocity( current, moveRight, walkSpeed, acceleration, deceleration, deltaTime ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestPawnMovement2D )
 
 // PawnMovement2DTest — 의도에서 수평 속도로 가는 규칙(가감속 · 끝 맞춤). 실제 2D 물리 위의 걷기 · 점프는 시나리오 game.simulation.physics_2d 가 본다(nogpu).
@@ -23,7 +32,7 @@ namespace
 
         static float32 step( float32 current, float32 moveRight )
         {
-            return CharacterMovement2DComponent::computeVelocity( current, moveRight, kWalk, kAcceleration, kDeceleration, kDelta );
+            return CharacterMovement2DComponentTestAccess::computeVelocity( current, moveRight, kWalk, kAcceleration, kDeceleration, kDelta );
         }
     };
     using Util = PawnMovement2DTestUtil;

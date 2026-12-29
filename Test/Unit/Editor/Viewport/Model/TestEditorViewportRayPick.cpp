@@ -20,6 +20,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/Math/RayTestInput.h"
 
+namespace sw::editor
+{
+    /** @struct EditorViewportRayPickTestAccess @brief `EditorViewportRayPick` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorViewportRayPickTestAccess
+    {
+        static uint32 getGroundAxis( ViewDimension dimension ) { return EditorViewportRayPick::getGroundAxis( dimension ); }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestEditorViewportRayPick )
 
 namespace
@@ -166,8 +175,8 @@ SW_TEST_CASE( EditorViewportRayPickTest, GroundFollowsTheViewDimension )
     SW_EXPECT_NEAR( 4.0f, hitPoint._y, 1e-4f );
     SW_EXPECT_EQUAL( 0.0f, hitPoint._z );
     SW_EXPECT_FALSE( sw::editor::EditorViewportRayPick::rayHitsGround( flatRay, sw::ViewDimension::Scene3D, hitPoint ) );
-    SW_EXPECT_EQUAL( 2u, sw::editor::EditorViewportRayPick::getGroundAxis( sw::ViewDimension::Flat2D ) );
-    SW_EXPECT_EQUAL( 1u, sw::editor::EditorViewportRayPick::getGroundAxis( sw::ViewDimension::Scene3D ) );
+    SW_EXPECT_EQUAL( 2u, sw::editor::EditorViewportRayPickTestAccess::getGroundAxis( sw::ViewDimension::Flat2D ) );
+    SW_EXPECT_EQUAL( 1u, sw::editor::EditorViewportRayPickTestAccess::getGroundAxis( sw::ViewDimension::Scene3D ) );
 }
 
 SW_TEST_FILE_END()

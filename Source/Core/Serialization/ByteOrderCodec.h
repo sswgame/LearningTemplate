@@ -159,18 +159,6 @@ namespace sw
             return load<kOrder, uint64>( pData );
         }
 
-        template <ByteOrder kOrder = ByteOrder::Little>
-        [[nodiscard]] static constexpr int16 readInt16( const uint8* pData ) noexcept
-        {
-            return static_cast<int16>( readUint16<kOrder>( pData ) );
-        }
-
-        template <ByteOrder kOrder = ByteOrder::Little>
-        [[nodiscard]] static constexpr int64 readInt64( const uint8* pData ) noexcept
-        {
-            return static_cast<int64>( readUint64<kOrder>( pData ) );
-        }
-
         /** @brief IEEE 754 비트를 uint32 로 읽습니다(NaN 비트도 그대로). */
         template <ByteOrder kOrder = ByteOrder::Little>
         [[nodiscard]] static constexpr float32 readFloat32( const uint8* pData ) noexcept

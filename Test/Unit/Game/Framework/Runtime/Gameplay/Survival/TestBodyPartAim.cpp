@@ -7,6 +7,16 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct BodyPartAimComponentTestAccess @brief `BodyPartAimComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct BodyPartAimComponentTestAccess
+    {
+        static bool toggleAim( BodyPartAimComponent& self ) { return self.toggleAim(); }
+        static void cyclePart( BodyPartAimComponent& self ) { self.cyclePart(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestBodyPartAim )
 
 using namespace sw;
@@ -22,14 +32,14 @@ SW_TEST_CASE( BodyPartAimTest, HeadStrikeScalesDamageAndEndsTheAim )
     SW_EXPECT_FALSE( pAim->consumeAim( 50.0f, body, leg ) );
     SW_EXPECT_NEAR( 50.0f, body, 1.0e-3f );
 
-    SW_EXPECT_TRUE( pAim->toggleAim() );
-    pAim->cyclePart();
+    SW_EXPECT_TRUE( BodyPartAimComponentTestAccess::toggleAim( *pAim ) );
+    BodyPartAimComponentTestAccess::cyclePart( *pAim );
     SW_EXPECT_TRUE( pAim->getPart() == AimPart::Head );
     SW_EXPECT_TRUE( pAim->consumeAim( 50.0f, body, leg ) );
     SW_EXPECT_NEAR( 150.0f, body, 1.0e-3f );
     SW_EXPECT_NEAR( 0.0f, leg, 1.0e-3f );
     SW_EXPECT_FALSE( pAim->isAiming() );
-    SW_EXPECT_FALSE( pAim->toggleAim() ); // 다시 켜기 대기
+    SW_EXPECT_FALSE( BodyPartAimComponentTestAccess::toggleAim( *pAim ) ); // 다시 켜기 대기
 }
 
 SW_TEST_FILE_END()

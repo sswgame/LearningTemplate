@@ -50,6 +50,9 @@ namespace sw
         /** @brief 틱 뒤 큐에 일을 넣기만 한다 — 씬 데이터를 읽거나 쓰지 않는다. */
         SceneFrameAccess getFrameAccess() const override;
 
+    private:
+        friend struct CameraSystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 틱 안에서 미룬 계산을 디렉터 → 매니저 순서로(타입 안은 등록 순서) 풉니다. 게임 스레드, 틱 밖(테스트도 부른다). */
         void runFramePass( GameObjectManager& manager );
 

@@ -44,8 +44,6 @@ namespace sw::editor
 
         const utf8* getPanelTitle() const override { return "Collision Responses"; }
 
-        const CollisionResponseEditModel& getModel() const { return _model; }
-
     protected:
         void               drawDocumentContent() override;
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;

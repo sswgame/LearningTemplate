@@ -17,6 +17,9 @@
 #include "Engine/Text/IFontRasterizer.h"
 #include "Engine/Text/ITextShaper.h"
 
+#include "Unit/Engine/Text/FontSubsystemTestAccess.h"
+#include "Unit/Engine/Text/ITextShaperTestAccess.h"
+
 namespace sw
 {
     class LocalizationSubsystem;
@@ -201,7 +204,7 @@ namespace sw::test
             }
 
         private:
-            unique_ptr<ITextShaper> _simple{ ITextShaper::createSimple() };
+            unique_ptr<ITextShaper> _simple{ sw::ITextShaperTestAccess::createSimple() };
         };
 
         static uint64 makePairKey( uint32 left, uint32 right ) { return ( static_cast<uint64>( left ) << 32 ) | right; }
@@ -247,10 +250,10 @@ namespace sw::test
             {
                 for ( const FontFaceDef& face : family._listFace )
                 {
-                    _fontService->registerMemoryFontFile( face._path, vector<uint8>( 1, static_cast<uint8>( 1 ) ) );
+                    sw::FontSubsystemTestAccess::registerMemoryFontFile( *_fontService, face._path, vector<uint8>( 1, static_cast<uint8>( 1 ) ) );
                 }
             }
-            return _fontService->initializeFromCatalog( catalog );
+            return sw::FontSubsystemTestAccess::initializeFromCatalog( *_fontService, catalog );
         }
 
         /**

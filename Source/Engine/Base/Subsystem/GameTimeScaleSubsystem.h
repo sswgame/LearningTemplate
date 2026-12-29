@@ -83,14 +83,16 @@ namespace sw
         [[nodiscard]] Subscription registerStepHandler( GameStepHandlerDelegate handler ) { return _stepHandler.bind( std::move( handler ) ); }
         /** @brief 배속 프레임의 앞 걸음 하나가 씬 진행까지 끝났습니다(호스트 루프가 걸음마다 부른다). 걸린 처리기의 답이고, 처리기가 없으면 이어 돕니다. */
         [[nodiscard]] GameStepFlow notifyStepEnded() const { return _stepHandler.isBound() ? _stepHandler.get()() : GameStepFlow::Continue; }
-        /** @brief 구독이 풀릴 때 @p count 를 하나 내립니다. 이미 0 이면(건 것보다 많이 풀었다) @p pWhat 과 함께 멈춥니다. */
-        static void releaseCount( atomic<uint32>& count, const utf8* pWhat );
 
     private:
+        friend struct GameTimeScaleSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 정지 요청 하나의 구독이 풀렸습니다(@p reason 은 `GamePauseReason`). */
         void releasePauseRequest( uint64 reason );
         /** @brief 시간을 함께 쓰는 구독이 풀렸습니다. */
         void releaseWorldTimeShare( uint64 unusedID );
+        /** @brief 구독이 풀릴 때 @p count 를 하나 내립니다. 이미 0 이면(건 것보다 많이 풀었다) @p pWhat 과 함께 멈춥니다. */
+        static void releaseCount( atomic<uint32>& count, const utf8* pWhat );
 
     private:
         atomic<uint32> _arrPauseRequestCount[kGamePauseReasonCount]; ///< 까닭마다 걸린 정지 요청 수(`addPauseRequest`)

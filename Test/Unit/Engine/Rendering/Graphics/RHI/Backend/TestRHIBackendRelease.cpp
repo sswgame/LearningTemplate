@@ -4,6 +4,7 @@
  */
 #include "pch.h"
 
+#include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
 #include "Core/Container/SlotHandleTable.h"
 #include "Core/Container/vector.h"
@@ -26,6 +27,16 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
+#include "Unit/Engine/Rendering/Graphics/Shader/Compile/RHIShaderRequestTestAccess.h"
+
+namespace sw
+{
+    /** @struct RHISubresourceRangeTestAccess @brief `RHISubresourceRange` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RHISubresourceRangeTestAccess
+    {
+        static constexpr RHISubresourceRange makeSingle( uint16 mip, uint16 slice ) { return RHISubresourceRange{ mip, 1u, slice, 1u }; }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestRHIBackendRelease )
 
@@ -601,7 +612,7 @@ SW_TEST_CASE( RHIShaderRequestTest, ResolvesEntryPointsDefinesAndDepthOnly )
     desc._listShaderDefine = { "SW_FORWARD=1", "FOO" };
 
     // 1) 기본: 진입점 기본값, define 은 두 스테이지에, RT 1.
-    const RHIGraphicsShaderRequest plain = RHIShaderRequest::resolveGraphics( desc, RHIBackend::DirectX12, RHICapabilities{} );
+    const RHIGraphicsShaderRequest plain = RHIShaderRequestTestAccess::resolveGraphics( desc, RHIBackend::DirectX12, RHICapabilities{} );
     SW_EXPECT_TRUE( plain._bHasPixelShader != SW_FALSE );
     SW_EXPECT_TRUE( plain._bDepthOnly == SW_FALSE );
     SW_EXPECT_EQUAL( 1u, plain._renderTargetCount );
@@ -617,21 +628,21 @@ SW_TEST_CASE( RHIShaderRequestTest, ResolvesEntryPointsDefinesAndDepthOnly )
     // 2) 명시한 진입점은 그대로.
     desc._vertexEntryPoint               = "MyVS";
     desc._pixelEntryPoint                = "MyPS";
-    const RHIGraphicsShaderRequest named = RHIShaderRequest::resolveGraphics( desc, RHIBackend::Vulkan, RHICapabilities{} );
+    const RHIGraphicsShaderRequest named = RHIShaderRequestTestAccess::resolveGraphics( desc, RHIBackend::Vulkan, RHICapabilities{} );
     SW_EXPECT_EQUAL( string( "MyVS" ), named._vertex._entryPoint );
     SW_EXPECT_EQUAL( string( "MyPS" ), named._pixel._entryPoint );
 
     // 3) 뎁스 전용(RT 0 + 뎁스 테스트): RT 0. PS 경로가 있으면 PS 를 둔다(알파 컷오프의 버리기) — 패스 PSO 는 FrameRenderer 가 경로를 비운다.
     desc._renderTargetCount                  = 0;
     desc._renderState._bEnableDepthTest      = SW_TRUE;
-    const RHIGraphicsShaderRequest depthOnly = RHIShaderRequest::resolveGraphics( desc, RHIBackend::DirectX11, RHICapabilities{} );
+    const RHIGraphicsShaderRequest depthOnly = RHIShaderRequestTestAccess::resolveGraphics( desc, RHIBackend::DirectX11, RHICapabilities{} );
     SW_EXPECT_TRUE( depthOnly._bDepthOnly != SW_FALSE );
     SW_EXPECT_TRUE( depthOnly._bHasPixelShader != SW_FALSE );
     SW_EXPECT_EQUAL( 0u, depthOnly._renderTargetCount );
 
     // 4) RT 0 인데 뎁스 테스트가 없으면 뎁스 전용이 아니다 — RT 는 1 로 올리고 PS 는 붙는다.
     desc._renderState._bEnableDepthTest    = SW_FALSE;
-    const RHIGraphicsShaderRequest noDepth = RHIShaderRequest::resolveGraphics( desc, RHIBackend::OpenGL, RHICapabilities{} );
+    const RHIGraphicsShaderRequest noDepth = RHIShaderRequestTestAccess::resolveGraphics( desc, RHIBackend::OpenGL, RHICapabilities{} );
     SW_EXPECT_TRUE( noDepth._bDepthOnly == SW_FALSE );
     SW_EXPECT_TRUE( noDepth._bHasPixelShader != SW_FALSE );
     SW_EXPECT_EQUAL( 1u, noDepth._renderTargetCount );
@@ -639,7 +650,7 @@ SW_TEST_CASE( RHIShaderRequestTest, ResolvesEntryPointsDefinesAndDepthOnly )
     // 5) PS 경로가 비면 PS 없음 (RT 는 그대로).
     desc._renderTargetCount = 2;
     desc._pixelShaderPath.clear();
-    const RHIGraphicsShaderRequest noPs = RHIShaderRequest::resolveGraphics( desc, RHIBackend::DirectX12, RHICapabilities{} );
+    const RHIGraphicsShaderRequest noPs = RHIShaderRequestTestAccess::resolveGraphics( desc, RHIBackend::DirectX12, RHICapabilities{} );
     SW_EXPECT_TRUE( noPs._bHasPixelShader == SW_FALSE );
     SW_EXPECT_EQUAL( 2u, noPs._renderTargetCount );
 }
@@ -819,7 +830,7 @@ SW_TEST_CASE( RHITrackedSubresourceStateTest, PartialTransitionSplitsAndCollapse
     };
 
     // 면 1 의 밉 2 하나 — 서브리소스 2 + 1 * 4 = 6.
-    SW_EXPECT_EQUAL( 1u, state.transitionTo( RHISubresourceRange::makeSingle( 2u, 1u ), 9u, record ) );
+    SW_EXPECT_EQUAL( 1u, state.transitionTo( RHISubresourceRangeTestAccess::makeSingle( 2u, 1u ), 9u, record ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listEmitted.size() );
     SW_EXPECT_EQUAL( 6u, listEmitted[0] );
     SW_EXPECT_EQUAL( 1u, listBefore[0] );
@@ -836,7 +847,7 @@ SW_TEST_CASE( RHITrackedSubresourceStateTest, PartialTransitionSplitsAndCollapse
     SW_EXPECT_EQUAL( 1u, listState[2] );
 
     // 같은 서브리소스를 같은 상태로 — 낼 것이 없다.
-    SW_EXPECT_EQUAL( 0u, state.transitionTo( RHISubresourceRange::makeSingle( 2u, 1u ), 9u, record ) );
+    SW_EXPECT_EQUAL( 0u, state.transitionTo( RHISubresourceRangeTestAccess::makeSingle( 2u, 1u ), 9u, record ) );
 
     // 전체를 옮기면 남은 일곱 칸만 배리어를 내고 값 하나로 접힌다.
     listEmitted.clear();

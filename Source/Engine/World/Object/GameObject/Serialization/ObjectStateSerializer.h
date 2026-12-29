@@ -298,10 +298,10 @@ namespace sw
 
         /** @brief 저장된 id 로 이 배치의 오브젝트를 찾고, 없으면 해석기에 묻습니다. 없으면 nullptr 입니다. */
         GameObject* findBySavedID( uint64 savedID ) const;
-        /** @brief 저장된 이름으로 이 배치의 오브젝트를 찾습니다(id 가 없는 데이터용). 같은 이름이 여럿이면 먼저 기록된 것이고, 없으면 해석기에 묻습니다. */
-        GameObject* findBySavedName( const hashed_string& savedName ) const;
 
     private:
+        friend struct ObjectStateBatchTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         struct Entry
         {
             GameObject*                _pObject{ nullptr };
@@ -335,6 +335,9 @@ namespace sw
          */
         ComponentHandle resolveComponentReference( const Entry& entry, const TypeRegistry& registry, ComponentHandle savedHandle, const PropertyInfo& leafProperty,
                                                    bool& outbInvalid ) const;
+
+        /** @brief 저장된 이름으로 이 배치의 오브젝트를 찾습니다(id 가 없는 데이터용). 같은 이름이 여럿이면 먼저 기록된 것이고, 없으면 해석기에 묻습니다. */
+        GameObject* findBySavedName( const hashed_string& savedName ) const;
 
     private:
         vector<Entry>                        _listEntry;

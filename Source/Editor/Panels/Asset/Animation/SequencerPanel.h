@@ -50,8 +50,6 @@ namespace sw::editor
 
         /** @brief 고른 키 트랙의 키 프레임 수입니다(채널마다 같은 프레임의 키는 하나로 센다). 고른 트랙이 없으면 false 입니다. */
         [[nodiscard]] bool tryGetSelectedTrackKeyFrameCount( uint32& outCount ) const;
-        /** @brief 편집 중인 문서입니다(감시 값 · 테스트가 읽는다). */
-        const SequenceEditModel& getDocument() const { return _document; }
         /** @brief 바인딩 문맥(이 시퀀스를 트는 플레이어)에서 묶이지 않은 바인딩 수입니다. 문맥이 없으면 모든 바인딩입니다. */
         [[nodiscard]] uint32 countUnboundBindings() const;
         /** @brief 문서의 바인딩 수입니다(감시 값 `Editor.SequencerBindingCount`). */

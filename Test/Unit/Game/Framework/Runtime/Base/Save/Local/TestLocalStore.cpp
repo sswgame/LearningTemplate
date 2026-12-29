@@ -14,8 +14,11 @@
 
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/File/LocalStoreLocationTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Base/Save/Local/FileLocalStoreBackendTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/ImmediateLocalStore.h"
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/LocalStoreContract.h"
+#include "Unit/Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackendTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestLocalStore )
 
@@ -101,7 +104,7 @@ SW_TEST_CASE( LocalStoreMemoryTest, WriteInterruptedMidwayLeavesTheOldContent )
 {
     MemoryLocalFixture fixture;
     SW_EXPECT_TRUE( test::LocalStoreContract::write( fixture.getStore(), "save/slot0", test::LocalStoreContract::makeText( "old" ) ) == LocalStoreResult::Ok );
-    fixture._database.failNextWrite(); // 다음 쓰기 도중 꺼짐
+    MemoryLocalStoreBackendTestAccess::failNextWrite( fixture._database ); // 다음 쓰기 도중 꺼짐
     SW_EXPECT_TRUE( test::LocalStoreContract::write( fixture.getStore(), "save/slot0", test::LocalStoreContract::makeText( "new" ) ) == LocalStoreResult::IOError );
     fixture.restart();
     SW_EXPECT_TRUE( test::LocalStoreContract::read( fixture.getStore(), "save/slot0" )._bytes == test::LocalStoreContract::makeText( "old" ) );
@@ -175,12 +178,12 @@ SW_TEST_CASE( LocalStoreFileTest, FactoryBuildsFileAndMemoryAndRefusesUnknownBac
     SW_EXPECT_TRUE( test::LocalStoreContract::write( **fileStore, "cfg/a", test::LocalStoreContract::makeText( "1" ) ) == LocalStoreResult::Ok );
     SW_EXPECT_TRUE( FileUtil::isRegularFile( root.join( "cfg/a.swls" ) ) );
 
-    LocalStoreDesc                    memorySettings{ LocalStoreBackendDesc::kMemoryBackendName, LocalStoreLocation::memory() };
+    LocalStoreDesc                    memorySettings{ LocalStoreBackendDesc::kMemoryBackendName, LocalStoreLocationTestAccess::memory() };
     expected<unique_ptr<ILocalStore>> memoryStore = LocalStoreBackendDesc::createLocalStore( "UnitGame", memorySettings, context );
     SW_REQUIRE_TRUE( memoryStore.has_value() );
     SW_EXPECT_TRUE( test::LocalStoreContract::read( **memoryStore, "cfg/a" )._result == LocalStoreResult::NotFound ); // 따로 사는 메모리
 
-    LocalStoreDesc                          cloudSettings{ "cloud", LocalStoreLocation::memory() };
+    LocalStoreDesc                          cloudSettings{ "cloud", LocalStoreLocationTestAccess::memory() };
     const expected<unique_ptr<ILocalStore>> cloudStore = LocalStoreBackendDesc::createLocalStore( "UnitGame", cloudSettings, context );
     SW_REQUIRE_FALSE( cloudStore.has_value() );
     SW_EXPECT_TRUE( cloudStore.error().detail() == "cloud" );
@@ -219,7 +222,7 @@ SW_TEST_CASE( LocalStoreFileTest, CorruptSlotFallsBackToThePreviousGeneration )
     SW_REQUIRE_TRUE( Contract::write( fixture.getStore(), "save/slot0", Contract::makeText( "second" ) ) == LocalStoreResult::Ok );
     fixture._store.reset(); // 쓰기를 마친 뒤 파일을 직접 고친다
 
-    const AbsolutePath                       slotPath = fixture._directStorage.makeSlotPath( "save/slot0" );
+    const AbsolutePath                       slotPath = FileLocalStoreBackendTestAccess::makeSlotPath( fixture._directStorage, "save/slot0" );
     StringBuilder<constant::buffer::kMax512> previousPath;
     previousPath.appendFormat( "%#%#", slotPath.str(), FileLocalStoreBackend::kPreviousGenerationSuffix );
     SW_REQUIRE_TRUE( FileUtil::isRegularFile( FileUtil::toDiskPath( previousPath.view() ) ) );

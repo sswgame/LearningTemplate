@@ -416,13 +416,6 @@ namespace sw
         return true;
     }
 
-    void SceneStreamingSubsystem::clearExternalSources()
-    {
-        _listExternalSource.clear();
-        _bExternalSources = SW_FALSE;
-        rebuildActiveSources();
-    }
-
     bool SceneStreamingSubsystem::setLinkSources( span<const StreamingSource> listSource )
     {
         const bool bAllValid = VectorUtil::allOf( listSource, []( const StreamingSource& source )

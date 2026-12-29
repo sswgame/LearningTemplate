@@ -10,6 +10,16 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct AutomationFrameStatsTestAccess @brief `AutomationFrameStats` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AutomationFrameStatsTestAccess
+    {
+        static void              recordFrame( AutomationFrameStats& self, float64 milliseconds, const FrameProfilerSubsystem& profiler ) { self.recordFrame( milliseconds, profiler ); }
+        static FrameStatsSummary summarize( vector<float64> listMillisecond ) { return AutomationFrameStats::summarize( std::move( listMillisecond ) ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestAutomationFrameStats )
 
 using namespace sw;
@@ -49,7 +59,7 @@ SW_TEST_CASE( AutomationFrameStatsTest, SummaryUsesNearestRankPercentiles )
         listMillisecond.push_back( static_cast<float64>( index ) ); // 1 … 100 ms, 섞이지 않은 순서로도 정렬해 본다
     }
     std::swap( listMillisecond[0], listMillisecond[99] );
-    const FrameStatsSummary summary = AutomationFrameStats::summarize( listMillisecond );
+    const FrameStatsSummary summary = AutomationFrameStatsTestAccess::summarize( listMillisecond );
     SW_EXPECT_EQUAL( 100u, summary._frameCount );
     SW_EXPECT_NEAR( 50.5, summary._averageMilliseconds, 1e-9 );
     SW_EXPECT_NEAR( 1.0, summary._minMilliseconds, 1e-9 );
@@ -62,7 +72,7 @@ SW_TEST_CASE( AutomationFrameStatsTest, SummaryUsesNearestRankPercentiles )
 
 SW_TEST_CASE( AutomationFrameStatsTest, EmptyRecordingIsAllZero )
 {
-    const FrameStatsSummary summary = AutomationFrameStats::summarize( {} );
+    const FrameStatsSummary summary = AutomationFrameStatsTestAccess::summarize( {} );
     SW_EXPECT_EQUAL( 0u, summary._frameCount );
     SW_EXPECT_NEAR( 0.0, summary._p99Milliseconds, 0.0 );
     SW_REQUIRE_EQUAL( size_t( FrameProfileReport::kWorstFrameCount ), summary._listWorstMilliseconds.size() );
@@ -72,14 +82,14 @@ SW_TEST_CASE( AutomationFrameStatsTest, EmptyRecordingIsAllZero )
 SW_TEST_CASE( AutomationFrameStatsTest, WorstFramesAreLongestFirstAndZeroPadded )
 {
     // 끊김을 몇 번까지 허용하는 판정은 가장 긴 프레임 하나가 아니라 여럿을 센다 — 큰 순으로, 늘 같은 수를 싣는다.
-    const FrameStatsSummary many = AutomationFrameStats::summarize( { 4.0, 60.0, 8.0, 35.0, 5.0, 6.0, 7.0 } );
+    const FrameStatsSummary many = AutomationFrameStatsTestAccess::summarize( { 4.0, 60.0, 8.0, 35.0, 5.0, 6.0, 7.0 } );
     SW_REQUIRE_EQUAL( size_t( FrameProfileReport::kWorstFrameCount ), many._listWorstMilliseconds.size() );
     SW_EXPECT_NEAR( 60.0, many._listWorstMilliseconds[0], 1e-9 );
     SW_EXPECT_NEAR( 35.0, many._listWorstMilliseconds[1], 1e-9 );
     SW_EXPECT_NEAR( 8.0, many._listWorstMilliseconds[2], 1e-9 );
     SW_EXPECT_NEAR( 6.0, many._listWorstMilliseconds[4], 1e-9 );
 
-    const FrameStatsSummary few = AutomationFrameStats::summarize( { 9.0, 12.0 } );
+    const FrameStatsSummary few = AutomationFrameStatsTestAccess::summarize( { 9.0, 12.0 } );
     SW_REQUIRE_EQUAL( size_t( FrameProfileReport::kWorstFrameCount ), few._listWorstMilliseconds.size() );
     SW_EXPECT_NEAR( 12.0, few._listWorstMilliseconds[0], 1e-9 );
     SW_EXPECT_NEAR( 9.0, few._listWorstMilliseconds[1], 1e-9 );
@@ -95,11 +105,11 @@ SW_TEST_CASE( AutomationFrameStatsTest, WorstFrameKeepsItsScopeTable )
     AutomationFrameStats                     stats;
     stats.begin();
     Util::foldFrame( *pProfiler, tickSlot, 1000, 1 );
-    stats.recordFrame( 5.0, *pProfiler );
+    AutomationFrameStatsTestAccess::recordFrame( stats, 5.0, *pProfiler );
     Util::foldFrame( *pProfiler, slowSlot, 26000, 2 );
-    stats.recordFrame( 60.0, *pProfiler );
+    AutomationFrameStatsTestAccess::recordFrame( stats, 60.0, *pProfiler );
     Util::foldFrame( *pProfiler, tickSlot, 3000, 1 );
-    stats.recordFrame( 7.0, *pProfiler );
+    AutomationFrameStatsTestAccess::recordFrame( stats, 7.0, *pProfiler );
 
     FrameStatsSummary summary;
     SW_REQUIRE_TRUE( stats.end( summary ) );
@@ -113,7 +123,7 @@ SW_TEST_CASE( AutomationFrameStatsTest, WorstFrameKeepsItsScopeTable )
     // 다음 구간은 앞 구간의 가장 긴 프레임을 물려받지 않는다.
     stats.begin();
     Util::foldFrame( *pProfiler, tickSlot, 3000, 1 );
-    stats.recordFrame( 7.0, *pProfiler );
+    AutomationFrameStatsTestAccess::recordFrame( stats, 7.0, *pProfiler );
     SW_REQUIRE_TRUE( stats.end( summary ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, summary._listWorstFrameScope.size() );
     SW_EXPECT_EQUAL( string( "Test.Tick" ), string( summary._listWorstFrameScope[0]._pName ) );
@@ -130,7 +140,7 @@ SW_TEST_CASE( AutomationFrameStatsTest, WorstFrameTableIsEmptyWhileProfilerIsOff
 
     AutomationFrameStats stats;
     stats.begin();
-    stats.recordFrame( 60.0, *pProfiler );
+    AutomationFrameStatsTestAccess::recordFrame( stats, 60.0, *pProfiler );
     FrameStatsSummary summary;
     SW_REQUIRE_TRUE( stats.end( summary ) );
     SW_EXPECT_NEAR( 60.0, summary._maxMilliseconds, 1e-9 );

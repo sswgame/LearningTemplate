@@ -19,7 +19,17 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/File/ScopedRefusedWrite.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/World/Environment/Terrain/TerrainComponentTestAccess.h"
 #include "Unit/Engine/World/Environment/Terrain/TerrainTestServices.h"
+
+namespace sw::editor
+{
+    /** @struct TerrainBrushViewModelTestAccess @brief `TerrainBrushViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct TerrainBrushViewModelTestAccess
+    {
+        static bool saveTerrain( AssetWriter& writer, TerrainComponent& terrain ) { return TerrainBrushViewModel::saveTerrain( writer, terrain ); }
+    };
+} // namespace sw::editor
 
 SW_TEST_FILE_BEGIN( TestTerrainSave )
 
@@ -43,7 +53,7 @@ namespace
                 return nullptr;
             pTerrain->setHeightfieldPath( heightfieldID );
             pTerrain->setLayerWeightsPath( weightsID );
-            return pTerrain->reloadTerrain() ? pTerrain : nullptr;
+            return TerrainComponentTestAccess::reloadTerrain( *pTerrain ) ? pTerrain : nullptr;
         }
 
         /** @brief 샘플 하나를 @p delta 만큼 올립니다. */
@@ -111,9 +121,9 @@ SW_TEST_CASE( TerrainSaveTest, OutsideChangeBeforeTheFirstEditIsRefusedOnce )
 
     AssetWriter writer{ AssetWriteBaseline::Captured };
     SW_EXPECT_LOG( "AssetWriter.ChangedOnDisk" );
-    SW_EXPECT_FALSE( TerrainBrushViewModel::saveTerrain( writer, *pTerrain ) );
+    SW_EXPECT_FALSE( TerrainBrushViewModelTestAccess::saveTerrain( writer, *pTerrain ) );
     SW_EXPECT_TRUE( Internal::readBytes( path ) == outside );
-    SW_EXPECT_TRUE( TerrainBrushViewModel::saveTerrain( writer, *pTerrain ) );
+    SW_EXPECT_TRUE( TerrainBrushViewModelTestAccess::saveTerrain( writer, *pTerrain ) );
     SW_EXPECT_FALSE( Internal::readBytes( path ) == outside );
 }
 
@@ -133,12 +143,12 @@ SW_TEST_CASE( TerrainSaveTest, RestoredEditsKeepTheirOwnBaseline )
     const vector<uint8> outside = Internal::replaceHeightfieldFile( path, 1000 );
     Archive             written;
     pTerrain->writeState( written );
-    SW_REQUIRE_TRUE( pTerrain->reloadTerrain() );
+    SW_REQUIRE_TRUE( TerrainComponentTestAccess::reloadTerrain( *pTerrain ) );
     ComponentStateCodec::restoreComponent( *pTerrain, vector<uint8>( written.getData(), written.getData() + written.getSize() ) );
 
     AssetWriter writer{ AssetWriteBaseline::Captured };
     SW_EXPECT_LOG( "AssetWriter.ChangedOnDisk" );
-    SW_EXPECT_FALSE( TerrainBrushViewModel::saveTerrain( writer, *pTerrain ) );
+    SW_EXPECT_FALSE( TerrainBrushViewModelTestAccess::saveTerrain( writer, *pTerrain ) );
     SW_EXPECT_TRUE( Internal::readBytes( path ) == outside );
 }
 
@@ -161,11 +171,11 @@ SW_TEST_CASE( TerrainSaveTest, ChangedWeightsKeepBothFiles )
     const vector<uint8> outside           = Internal::writeWeightsFile( weightsPath, 1 );
     AssetWriter         writer{ AssetWriteBaseline::Captured };
     SW_EXPECT_LOG( "AssetWriter.ChangedOnDisk" );
-    SW_EXPECT_FALSE( TerrainBrushViewModel::saveTerrain( writer, *pTerrain ) );
+    SW_EXPECT_FALSE( TerrainBrushViewModelTestAccess::saveTerrain( writer, *pTerrain ) );
     SW_EXPECT_TRUE( Internal::readBytes( heightfieldPath ) == heightfieldBefore );
     SW_EXPECT_TRUE( Internal::readBytes( weightsPath ) == outside );
 
-    SW_EXPECT_TRUE( TerrainBrushViewModel::saveTerrain( writer, *pTerrain ) );
+    SW_EXPECT_TRUE( TerrainBrushViewModelTestAccess::saveTerrain( writer, *pTerrain ) );
     SW_EXPECT_FALSE( Internal::readBytes( heightfieldPath ) == heightfieldBefore );
     SW_EXPECT_TRUE( Internal::readBytes( weightsPath ) == loadedWeights );
 }
@@ -194,12 +204,12 @@ SW_TEST_CASE( TerrainSaveTest, FailedWeightsWriteRollsBackTheHeightfield )
         SW_EXPECT_LOG( "File.WriteRefused" );
         SW_EXPECT_LOG( "EditorFileTransaction.WriteFailed" );
         SW_EXPECT_LOG( "TerrainBrushTool.TerrainSaveRolledBack" );
-        SW_EXPECT_FALSE( TerrainBrushViewModel::saveTerrain( writer, *pTerrain ) );
+        SW_EXPECT_FALSE( TerrainBrushViewModelTestAccess::saveTerrain( writer, *pTerrain ) );
     }
     SW_EXPECT_TRUE( Internal::readBytes( heightfieldPath ) == heightfieldBefore );
     SW_EXPECT_FALSE( FileUtil::exists( weightsPath ) );
 
-    SW_EXPECT_TRUE( TerrainBrushViewModel::saveTerrain( writer, *pTerrain ) );
+    SW_EXPECT_TRUE( TerrainBrushViewModelTestAccess::saveTerrain( writer, *pTerrain ) );
     SW_EXPECT_FALSE( Internal::readBytes( heightfieldPath ) == heightfieldBefore );
     SW_EXPECT_TRUE( Internal::readBytes( weightsPath ) == loadedWeights );
 }
@@ -217,13 +227,13 @@ SW_TEST_CASE( TerrainSaveTest, OwnSaveBecomesTheBaseline )
 
     AssetWriter writer{ AssetWriteBaseline::Captured };
     SW_REQUIRE_TRUE( Internal::raiseSample( *pTerrain, 4.5f ) );
-    SW_EXPECT_TRUE( TerrainBrushViewModel::saveTerrain( writer, *pTerrain ) );
+    SW_EXPECT_TRUE( TerrainBrushViewModelTestAccess::saveTerrain( writer, *pTerrain ) );
     SW_REQUIRE_TRUE( Internal::raiseSample( *pTerrain, 2.0f ) );
-    SW_EXPECT_TRUE( TerrainBrushViewModel::saveTerrain( writer, *pTerrain ) );
+    SW_EXPECT_TRUE( TerrainBrushViewModelTestAccess::saveTerrain( writer, *pTerrain ) );
 
     AssetWriter reloadedWriter{ AssetWriteBaseline::Captured };
     SW_REQUIRE_TRUE( Internal::raiseSample( *pTerrain, 1.0f ) );
-    SW_EXPECT_TRUE( TerrainBrushViewModel::saveTerrain( reloadedWriter, *pTerrain ) );
+    SW_EXPECT_TRUE( TerrainBrushViewModelTestAccess::saveTerrain( reloadedWriter, *pTerrain ) );
 }
 
 SW_TEST_FILE_END()

@@ -156,8 +156,7 @@ namespace sw
         void shutdown();
 
         /** @brief 동의를 정하고 이미 있는 묶음의 상태에 적용합니다(클래스 설명). */
-        void               setConsent( CrashReportConsent consent );
-        CrashReportConsent getConsent() const { return _consent; }
+        void setConsent( CrashReportConsent consent );
         /** @brief 사용자 설정 `kConsentSettingID` 를 동의로 씁니다 — 지금 값을 읽고, 적용 · 되돌리기 · 로드 통보마다 다시 읽습니다. */
         void linkConsentSetting( UserSettingsSubsystem& settings ) { _consentSettingListener.link( settings ); }
 
@@ -165,10 +164,6 @@ namespace sw
         uint32 collectNewCrashes();
         /** @brief 묶음들의 요약(크래시 시각 순)입니다. */
         void collectReports( vector<CrashReportSummary>& outListReport ) const;
-        /** @brief 답을 기다리던 묶음에 답합니다(보낸다 → 보낼 줄, 아니다 → Declined). 그 상태가 아니면 false 입니다. */
-        bool decide( string_view sessionID, bool bSend );
-        /** @brief 보낼 줄에 있고 시도가 남은 묶음 수입니다. */
-        uint32 countPendingUploads() const;
         /**
          * @brief 보고 프로세스로 띄울 실행 파일입니다(`kReporterArgument` 를 알아듣는 것, App). 비면(기본) 띄우지 않습니다. 테스트 실행 파일 같은
          *        다른 호스트가 자기를 보고 프로세스로 다시 띄우지 않게, 띄울 쪽(Engine)이 정합니다.
@@ -194,9 +189,15 @@ namespace sw
         static const utf8* toString( CrashReportState state );
 
     private:
+        friend struct CrashReportSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         [[nodiscard]] bool createReportFolder( string_view sessionID, const AbsolutePath& contextPath );
         void               applyConsentToExisting();
         void               enforceReportCap();
+        /** @brief 답을 기다리던 묶음에 답합니다(보낸다 → 보낼 줄, 아니다 → Declined). 그 상태가 아니면 false 입니다. */
+        bool decide( string_view sessionID, bool bSend );
+        /** @brief 보낼 줄에 있고 시도가 남은 묶음 수입니다. */
+        uint32 countPendingUploads() const;
 
     private:
         AbsolutePath                               _crashFolder;
@@ -227,6 +228,9 @@ namespace sw
         span<const utf8* const> getSubsystemDependencies() const override;
         /** @brief 동의가 플레이어 설정이라 클라이언트만 선다. */
         SubsystemHostMask getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
+
+    private:
+        friend struct CrashReportStartupSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
 
         /**
          * @brief 클라이언트 시동 본문입니다. @p crashFolder 옆 `constant::path::kCrashesFolder` 을 묶음 폴더로 세우고, 동의를 @p settings 에 묶고,

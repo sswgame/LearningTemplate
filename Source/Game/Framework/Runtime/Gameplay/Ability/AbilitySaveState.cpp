@@ -9,16 +9,20 @@
 
 namespace sw
 {
-    void SavedAttributeValue::collectSorted( const unordered_map<hashed_string, float32>& mapValue, vector<SavedAttributeValue>& outListValue )
+    namespace
     {
-        outListValue.clear();
-        for ( const auto& [name, value] : mapValue )
+        /** @brief 맵 @p mapValue 를 이름 차례의 목록 @p outListValue 로 옮깁니다(비우고 채운다). 해시 맵 순회 순서는 실행마다 달라 같은 상태가 다른 바이트가 된다. */
+        void collectSorted( const unordered_map<hashed_string, float32>& mapValue, vector<SavedAttributeValue>& outListValue )
         {
-            outListValue.push_back( SavedAttributeValue{ name, value } );
+            outListValue.clear();
+            for ( const auto& [name, value] : mapValue )
+            {
+                outListValue.push_back( SavedAttributeValue{ name, value } );
+            }
+            VectorUtil::sort( outListValue, []( const SavedAttributeValue& lhs, const SavedAttributeValue& rhs )
+            { return lhs._attribute.view() < rhs._attribute.view(); } );
         }
-        VectorUtil::sort( outListValue, []( const SavedAttributeValue& lhs, const SavedAttributeValue& rhs )
-        { return lhs._attribute.view() < rhs._attribute.view(); } );
-    }
+    } // namespace
 
     SavedAbilityEffectSpec SavedAbilityEffectSpec::capture( const AbilityEffectSpec& spec )
     {
@@ -26,8 +30,8 @@ namespace sw
         saved._effectID   = spec._pDef != nullptr ? spec._pDef->_id : hashed_string{};
         saved._sourceName = spec._context._sourceName;
         saved._level      = spec._level;
-        SavedAttributeValue::collectSorted( spec._mapSetByCaller, saved._listSetByCaller );
-        SavedAttributeValue::collectSorted( spec._mapSourceAttribute, saved._listSourceAttribute );
+        collectSorted( spec._mapSetByCaller, saved._listSetByCaller );
+        collectSorted( spec._mapSourceAttribute, saved._listSourceAttribute );
         saved._listDynamicGrantedTag = spec._dynamicGrantedTags.getTags();
         return saved;
     }

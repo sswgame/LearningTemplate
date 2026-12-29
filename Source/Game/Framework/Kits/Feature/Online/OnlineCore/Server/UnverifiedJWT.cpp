@@ -292,43 +292,6 @@ namespace sw
         return payload.has_value() && JWTUtil::tryMakeSigned( provider, algorithm, keyID, *payload, privateKeyPEM, outCompact );
     }
 
-    string JWKSKeyCache::writeJWK( const NetPublicKey& publicKey, string_view keyID )
-    {
-        string     jwk;
-        JSONWriter writer{ jwk };
-        writer.beginObject();
-        writer.key( "kid" );
-        writer.valueString( keyID );
-        writer.key( "use" );
-        writer.valueString( "sig" );
-        if ( publicKey._algorithm == NetSignatureAlgorithm::RsaPkcs1SHA256 )
-        {
-            writer.key( "kty" );
-            writer.valueString( "RSA" );
-            writer.key( "alg" );
-            writer.valueString( "RS256" );
-            writer.key( "n" );
-            writer.valueString( Base64Util::encode( publicKey._modulus.data(), publicKey._modulus.size(), Base64Alphabet::URLSafe ) );
-            writer.key( "e" );
-            writer.valueString( Base64Util::encode( publicKey._exponent.data(), publicKey._exponent.size(), Base64Alphabet::URLSafe ) );
-        }
-        else
-        {
-            writer.key( "kty" );
-            writer.valueString( "EC" );
-            writer.key( "alg" );
-            writer.valueString( "ES256" );
-            writer.key( "crv" );
-            writer.valueString( "P-256" );
-            writer.key( "x" );
-            writer.valueString( Base64Util::encode( publicKey._x.data(), publicKey._x.size(), Base64Alphabet::URLSafe ) );
-            writer.key( "y" );
-            writer.valueString( Base64Util::encode( publicKey._y.data(), publicKey._y.size(), Base64Alphabet::URLSafe ) );
-        }
-        writer.endObject();
-        return jwk;
-    }
-
     JWKSKeyCache::JWKSKeyCache()
         : _listEntry{}
         , _fetchedAt{ 0 }

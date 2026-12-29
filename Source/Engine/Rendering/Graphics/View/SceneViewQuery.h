@@ -23,7 +23,7 @@ namespace sw
 
     /**
      * @brief 보기 차원입니다 — 3D 장면인가, 직교 카메라가 XY 평면(Z 축)을 정면으로 보는 2D 인가(언리얼 `ELevelViewportType` 의 원근 · OrthoXY, 유니티 `SceneView.in2DMode`).
-     * @details 에디터 씬 뷰의 2D/3D 고르기(배치 평면 · 피킹 순서 · 격자)와 카메라에서 판정한 값(`SceneViewQuery::computeDimension` — 디버그 구 · 지형 붓)이 같은 형식을 쓴다.
+     * @details 에디터 씬 뷰의 2D/3D 고르기(배치 평면 · 피킹 순서 · 격자)와 카메라에서 판정한 값(디버그 구 · 지형 붓)이 같은 형식을 쓴다.
      */
     ENUM()
     enum class ViewDimension : uint8
@@ -81,7 +81,5 @@ namespace sw
          * @return 상자 전체가 카메라 뒤면 false 입니다.
          */
         [[nodiscard]] static bool projectBoxRect( const float4x4& viewProj, const AABB& box, const float2& screenOrigin, const float2& screenSize, float2& outMin, float2& outMax );
-        /** @brief 카메라의 보기 차원입니다. 직교이고 월드 Z 축이 시선과 나란하면(XY 평면을 정면으로 본다) `Flat2D` 입니다. */
-        [[nodiscard]] static ViewDimension computeDimension( bool bOrthographic, const float4x4& view );
     };
 } // namespace sw

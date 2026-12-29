@@ -74,8 +74,6 @@ namespace sw
 
         /** @brief 시간 정책을 설정합니다. 값은 모두 0 보다 커야 하고 아니면 멈춥니다(설정 로드가 `Min` 으로 이미 본다, 여기서 다른 값으로 바꾸지 않는다). */
         void configure( const FrameClockParams& params );
-        /** @brief 정책을 받았으면 true 입니다. */
-        bool isConfigured() const { return _params._fixedDeltaTime > 0.0f; }
         /** @brief 타이머와 누산기를 0 에서 다시 시작합니다. 루프 진입 직전에 한 번 부릅니다. */
         void start();
 
@@ -86,14 +84,6 @@ namespace sw
          * @param overrideFrameTime 0 보다 크면 벽시계 대신 이 시간을 이번 프레임의 경과로 씁니다(`-gv_fixedFrameDelta` — 결정적 실행).
          */
         FrameTime advance( float32 timeScale = 1.0f, RealSeconds overrideFrameTime = RealSeconds{} );
-        /** @brief 이번 프레임에 걸음이 더 남았으면 true 입니다. */
-        bool hasPendingStep() const { return _pendingStepCount > 0; }
-        /**
-         * @brief 다음 게임 걸음입니다(`hasPendingStep` 일 때만 부릅니다).
-         * @param timeScale 지금 배율. `advance` 때와 다르면(걸음 도중 정지 · 감속 · 배속 변경) 남은 걸음을 버리고 이 걸음이 마지막이다 —
-         *                  1 배속에서 그 변경이 다음 프레임부터 드는 것과 같다.
-         */
-        FrameTime nextStep( float32 timeScale );
         /** @brief 이번 프레임의 걸음이 상한(`_maxGameStepPerFrame`)에 잘렸으면 true 입니다(벽시계 실행). */
         bool isStepCapped() const { return _bStepCapped != SW_FALSE; }
         /**
@@ -121,8 +111,20 @@ namespace sw
         }
 
     private:
+        friend struct FrameClockTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 게임 시간 @p deltaTime 짜리 걸음을 만들고 고정 스텝 수를 셉니다. */
         FrameTime makeStep( GameSeconds deltaTime );
+        /** @brief 정책을 받았으면 true 입니다. */
+        bool isConfigured() const { return _params._fixedDeltaTime > 0.0f; }
+        /** @brief 이번 프레임에 걸음이 더 남았으면 true 입니다. */
+        bool hasPendingStep() const { return _pendingStepCount > 0; }
+        /**
+         * @brief 다음 게임 걸음입니다(`hasPendingStep` 일 때만 부릅니다).
+         * @param timeScale 지금 배율. `advance` 때와 다르면(걸음 도중 정지 · 감속 · 배속 변경) 남은 걸음을 버리고 이 걸음이 마지막이다 —
+         *                  1 배속에서 그 변경이 다음 프레임부터 드는 것과 같다.
+         */
+        FrameTime nextStep( float32 timeScale );
 
     private:
         ClockReference       _clock;        ///< 실제 시간을 읽는 시계

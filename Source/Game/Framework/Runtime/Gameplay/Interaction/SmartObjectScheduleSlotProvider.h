@@ -38,13 +38,6 @@ namespace sw
         /** @brief 슬롯을 찾고 예약한 오브젝트의 정체를 물을 씬 @p scene 입니다(빌린다 — 이 어댑터보다 오래 산다). 씬 없이는 만들 수 없다. */
         explicit SmartObjectScheduleSlotProvider( Scene& scene );
 
-        /** @brief 예약을 모두 지웁니다(점유는 건드리지 않습니다). */
-        void clear();
-        /**
-         * @brief 요청에 지역이 없을 때 돌려주는 위치의 지역입니다. 스마트 오브젝트는 지역을 모르므로, 길찾기가 지역 단위(`AreaGraphSchedulePathing`)라면 게임이 정합니다.
-         */
-        void setDefaultArea( const hashed_string& area ) { _defaultArea = area; }
-
         [[nodiscard]] bool reserve( const ScheduleReserveRequest& request, ScheduleLocation& outLocation, uint32& outReservationID ) override;
         void               release( uint32 reservationID ) override;
 
@@ -61,8 +54,13 @@ namespace sw
          */
         void fillState( vector<ScheduleReservationSaveState>& outListReservation ) const override;
         /** @brief 지운 오브젝트의 예약은 버리고, 내려간 오브젝트(`GameObjectResolveResult::ObjectNotLoaded`)의 예약은 파일 id 로 든 채 둡니다 — 그 오브젝트가 오르면 같은 예약이 이어진다. */
-        void   restoreState( const vector<ScheduleReservationSaveState>& listReservation ) override;
-        size_t getReservationCount() const { return _reservationList.getCount(); }
+        void restoreState( const vector<ScheduleReservationSaveState>& listReservation ) override;
+
+    private:
+        friend struct SmartObjectScheduleSlotProviderTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 예약을 모두 지웁니다(점유는 건드리지 않습니다). */
+        void clear();
 
     private:
         static constexpr int32 kSlotCapacity = 1; ///< 슬롯 하나는 한 번에 한 NPC 다
@@ -88,7 +86,6 @@ namespace sw
     private:
         Scene&                  _scene;
         GameObjectManager&      _manager; ///< `_scene` 의 오브젝트 매니저(씬이 만들 때 늘 지닌다)
-        hashed_string           _defaultArea;
         ScheduleReservationList _reservationList;
     };
 } // namespace sw

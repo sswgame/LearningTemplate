@@ -10,6 +10,7 @@
 #include "Engine/World/Environment/Terrain/TerrainHeightfield.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/World/Environment/Placement/SurfaceLayerWeightsTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestTerrainLayers )
 
@@ -34,19 +35,19 @@ SW_TEST_CASE( SurfaceLayerWeightsTest, GetSetAndNormalize )
     }
     SW_EXPECT_NEAR( 4.0f, weights._low._w, 0.0f );  // 레이어 3 은 낮은 쪽의 끝
     SW_EXPECT_NEAR( 5.0f, weights._high._x, 0.0f ); // 레이어 4 는 높은 쪽의 처음
-    SW_EXPECT_NEAR( 36.0f, weights.getSum(), 1.0e-5f );
+    SW_EXPECT_NEAR( 36.0f, SurfaceLayerWeightsTestAccess::getSum( weights ), 1.0e-5f );
 
     weights.set( SurfaceLayerWeights::kLayerCount, 100.0f ); // 범위 밖은 무시한다
-    SW_EXPECT_NEAR( 36.0f, weights.getSum(), 1.0e-5f );
+    SW_EXPECT_NEAR( 36.0f, SurfaceLayerWeightsTestAccess::getSum( weights ), 1.0e-5f );
     SW_EXPECT_NEAR( 0.0f, weights.get( SurfaceLayerWeights::kLayerCount ), 0.0f );
 
     const SurfaceLayerWeights normalized = weights.computeNormalized();
-    SW_EXPECT_NEAR( 1.0f, normalized.getSum(), 1.0e-5f );
+    SW_EXPECT_NEAR( 1.0f, SurfaceLayerWeightsTestAccess::getSum( normalized ), 1.0e-5f );
     SW_EXPECT_NEAR( 8.0f / 36.0f, normalized.get( 7 ), 1.0e-6f );
 
     const SurfaceLayerWeights empty = SurfaceLayerWeights{ float4{}, float4{} }.computeNormalized();
     SW_EXPECT_NEAR( 1.0f, empty.get( 0 ), 0.0f );
-    SW_EXPECT_NEAR( 1.0f, empty.getSum(), 0.0f );
+    SW_EXPECT_NEAR( 1.0f, SurfaceLayerWeightsTestAccess::getSum( empty ), 0.0f );
 }
 
 /**
@@ -121,7 +122,7 @@ SW_TEST_CASE( TerrainLayersTest, HighLayerWeightsAreReadAndNormalized )
     field.setSplat( 2, 2, layerBytes );
     const SurfaceLayerWeights weight = field.computeLayerWeightsAt( 1.0f, 1.0f );
     SW_EXPECT_NEAR( 1.0f, weight.get( 6 ), 1.0e-5f );
-    SW_EXPECT_NEAR( 1.0f, weight.getSum(), 1.0e-5f );
+    SW_EXPECT_NEAR( 1.0f, SurfaceLayerWeightsTestAccess::getSum( weight ), 1.0e-5f );
     SW_EXPECT_NEAR( 0.0f, weight.get( 0 ), 1.0e-5f );
 }
 

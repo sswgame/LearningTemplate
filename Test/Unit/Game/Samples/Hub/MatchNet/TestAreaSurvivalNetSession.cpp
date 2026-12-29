@@ -9,6 +9,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Network/Session/NetBodyTestUtil.h"
 
+namespace sw
+{
+    /** @struct AreaSurvivalNetTraitsTestAccess @brief `AreaSurvivalNetTraits` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AreaSurvivalNetTraitsTestAccess
+    {
+        static int32 findSeatSurvivor( int32 order, int32 teamCount, int32 teamSize ) { return AreaSurvivalNetTraits::findSeatSurvivor( order, teamCount, teamSize ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestAreaSurvivalNetSession )
 
 /** @brief 팀 둘 · 장비 둘의 카탈로그를 읽습니다(코덱은 장비 id 를 목록 번호로 싣는다). */
@@ -75,12 +84,12 @@ SW_TEST_CASE( AreaSurvivalNetTest, CommandBodyRoundTripAndRejects )
 /** @brief [AreaSurvivalNetTest] 원격 자리는 호스트(0)를 뺀 모두이고, 다른 팀부터 돌아가며 채워 호스트의 동료가 뒤에 온다 */
 SW_TEST_CASE( AreaSurvivalNetTest, SeatsSpreadOverTeams )
 {
-    SW_EXPECT_EQUAL( 2, sw::AreaSurvivalNetTraits::findSeatSurvivor( 0, 4, 2 ) );
-    SW_EXPECT_EQUAL( 4, sw::AreaSurvivalNetTraits::findSeatSurvivor( 1, 4, 2 ) );
-    SW_EXPECT_EQUAL( 1, sw::AreaSurvivalNetTraits::findSeatSurvivor( 3, 4, 2 ) );
-    SW_EXPECT_EQUAL( 7, sw::AreaSurvivalNetTraits::findSeatSurvivor( 6, 4, 2 ) );
-    SW_EXPECT_EQUAL( sw::constant::invalid_index::kInt32, sw::AreaSurvivalNetTraits::findSeatSurvivor( 7, 4, 2 ) );
-    SW_EXPECT_EQUAL( sw::constant::invalid_index::kInt32, sw::AreaSurvivalNetTraits::findSeatSurvivor( -1, 4, 2 ) );
+    SW_EXPECT_EQUAL( 2, sw::AreaSurvivalNetTraitsTestAccess::findSeatSurvivor( 0, 4, 2 ) );
+    SW_EXPECT_EQUAL( 4, sw::AreaSurvivalNetTraitsTestAccess::findSeatSurvivor( 1, 4, 2 ) );
+    SW_EXPECT_EQUAL( 1, sw::AreaSurvivalNetTraitsTestAccess::findSeatSurvivor( 3, 4, 2 ) );
+    SW_EXPECT_EQUAL( 7, sw::AreaSurvivalNetTraitsTestAccess::findSeatSurvivor( 6, 4, 2 ) );
+    SW_EXPECT_EQUAL( sw::constant::invalid_index::kInt32, sw::AreaSurvivalNetTraitsTestAccess::findSeatSurvivor( 7, 4, 2 ) );
+    SW_EXPECT_EQUAL( sw::constant::invalid_index::kInt32, sw::AreaSurvivalNetTraitsTestAccess::findSeatSurvivor( -1, 4, 2 ) );
 }
 
 SW_TEST_FILE_END()

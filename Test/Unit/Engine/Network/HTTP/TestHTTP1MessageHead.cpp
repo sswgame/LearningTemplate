@@ -2,9 +2,29 @@
 // 요청 밀반입(CL+TE · 서로 다른 CL · 접힌 줄 · chunked 가 마지막이 아닌 TE), 머리 줄 문법, 시작 줄, 머리 상한, 구간 크기 줄을 소켓 없이 본다(nogpu).
 #include "pch.h"
 
+#include "Core/Base/CharUtil.h"
+#include "Core/String/StringUtil.h"
+
 #include "Engine/Network/HTTP/HTTP1MessageHead.h"
 
 #include "Framework/TestCaseRegistration.h"
+
+namespace sw
+{
+    /** @struct HTTP1MessageHeadTestAccess @brief `HTTP1MessageHead` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct HTTP1MessageHeadTestAccess
+    {
+        static const HTTP1Field* findField( const HTTP1MessageHead& self, string_view name )
+        {
+            for ( const HTTP1Field& field : self._listHeader )
+            {
+                if ( StringUtil::equals( field._name, name, TextCase::IgnoreCase ) )
+                    return &field;
+            }
+            return nullptr;
+        }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestHTTP1MessageHead )
 
@@ -82,10 +102,10 @@ SW_TEST_CASE( HTTP1MessageHeadTest, FramingFollowsTheHeaders )
     SW_REQUIRE_TRUE( parseResponse( "HTTP/1.1 200 OK\r\nX-Note: \t keep inner  space \t", head ) );
     SW_EXPECT_TRUE( head._framing == HTTPBodyFraming::UntilClose );
     SW_EXPECT_EQUAL( 200, head._statusCode );
-    const HTTP1Field* pNote = head.findField( "x-note" );
+    const HTTP1Field* pNote = HTTP1MessageHeadTestAccess::findField( head, "x-note" );
     SW_REQUIRE_TRUE( pNote != nullptr );
     SW_EXPECT_TRUE( pNote->_value == "keep inner  space" );
-    SW_EXPECT_TRUE( head.findField( "Missing" ) == nullptr );
+    SW_EXPECT_TRUE( HTTP1MessageHeadTestAccess::findField( head, "Missing" ) == nullptr );
 
     // 204 · 304 · 1xx 는 머리가 무엇을 알려도 몸이 없다(RFC 9112 6.3 의 첫 규칙). 길이 모순은 그래도 거절한다.
     for ( const string_view noBody : { string_view{ "HTTP/1.1 204 No Content\r\nContent-Length: 7" }, string_view{ "HTTP/1.1 304 Not Modified" }, string_view{ "HTTP/1.1 100 Continue" } } )

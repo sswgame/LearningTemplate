@@ -116,8 +116,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _rotationDays{ 1 }; ///< 진열을 바꾸는 주기(일)
 
-        const ShopStockDef* findStock( const hashed_string& itemID ) const;
-        bool                isRefusedCategory( const hashed_string& category ) const;
+        bool isRefusedCategory( const hashed_string& category ) const;
     };
 
     /**
@@ -256,14 +255,12 @@ namespace sw
          * @details 재료(`ShopStockDef::_cost`)를 먼저 빼고 산 것을 넣으므로, 재료가 비운 칸에 산 것이 들어갈 수 있다. 같은 아이템의 줄은 합쳐 재고를 본다.
          */
         ShopResult buyCart( const hashed_string& shopID, const vector<ShopCartLine>& listLine, Wallet& wallet, Inventory& inventory, int64* pOutPaid = nullptr );
-        ShopResult evaluateCart( const hashed_string& shopID, const vector<ShopCartLine>& listLine, const Wallet& wallet, const Inventory& inventory ) const;
         /** @brief 값을 받지 않고 재고만 뺍니다(계산하지 않고 들고 나간 물건). 모르는 가게 · 진열에 없음 · 재고 부족이면 아무것도 바꾸지 않고 false 입니다. */
         [[nodiscard]] bool takeStock( const hashed_string& shopID, const ItemStackList& items );
         /** @brief 교체 진열에서 지금 진열 중인지입니다. 가게 id · 회차만으로 정해지므로 저장한 판을 읽어도 같습니다. */
         bool isOnDisplay( const hashed_string& shopID, const hashed_string& itemID ) const;
         /** @brief 삽니다. @p pOutPaid 가 있으면 실제로 낸 금액을 기록합니다. 성공했을 때만 기록합니다. */
         ShopResult buy( const hashed_string& shopID, const hashed_string& itemID, int32 count, Wallet& wallet, Inventory& inventory, int64* pOutPaid = nullptr );
-        ShopResult evaluateSell( const hashed_string& shopID, const hashed_string& itemID, int32 count, const Inventory& inventory ) const;
         /** @brief 팝니다. @p pOutReceived 가 있으면 실제로 받은 금액을 기록합니다. 성공했을 때만 기록합니다. 가게의 `_buybackLimit` 가 있으면 판 조각을 개체 상태째 되사기 목록에 남깁니다. */
         ShopResult sell( const hashed_string& shopID, const hashed_string& itemID, int32 count, Wallet& wallet, Inventory& inventory, int64* pOutReceived = nullptr );
         /**
@@ -282,12 +279,8 @@ namespace sw
 
         /** @brief 사는 단가입니다. 가게가 팔지 않는 아이템이면 없음입니다. */
         optional<int32> computeBuyPrice( const hashed_string& shopID, const hashed_string& itemID ) const;
-        /** @brief @p count 개를 지금 팔면 받는 돈입니다. 시세 하락을 반영합니다. */
-        int64 computeSellTotal( const hashed_string& shopID, const hashed_string& itemID, int32 count ) const;
         /** @brief 남은 재고입니다. 무한이면 -1 이고, 진열에 없으면 0 입니다. */
         int32 getStockCount( const hashed_string& shopID, const hashed_string& itemID ) const;
-        /** @brief 그 아이템의 매입 시세입니다. 1 이면 보통입니다. */
-        float32 getSellFactor( const hashed_string& shopID, const hashed_string& itemID ) const;
         /** @brief 진열 항목이 열려 있으면 true 입니다. 조건이 없거나 조건 평가가 참일 때 열립니다. */
         bool             isUnlocked( const ShopStockDef& stock ) const;
         hashed_string    getCurrency( const hashed_string& shopID ) const;
@@ -300,6 +293,8 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
+        friend struct ShopManagerTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 쓰기용 상태입니다. 공개 `findRuntime` 과 이름을 나눈다 — 같은 이름의 private 비 const 판은 비 const 객체에서 부른 공개 호출을 가로채 clang 이 접근 오류를 냈다. */
         ShopState*                    findRuntimeMutable( const hashed_string& shopID );
         [[nodiscard]] optional<int32> findStockIndex( const ShopDef& shop, const hashed_string& itemID ) const;
@@ -317,6 +312,12 @@ namespace sw
          * @details 카탈로그 읽기는 배율 비만 본다. 진열 고정 단가(`<Stock price>`)와 실행 중 배율은 아이템 값을 아는 여기서만 견줄 수 있다.
          */
         const ShopStockDef* findArbitrageStock( const ShopDef& shop, float32 buyModifier, float32 sellModifier ) const;
+        ShopResult          evaluateCart( const hashed_string& shopID, const vector<ShopCartLine>& listLine, const Wallet& wallet, const Inventory& inventory ) const;
+        ShopResult          evaluateSell( const hashed_string& shopID, const hashed_string& itemID, int32 count, const Inventory& inventory ) const;
+        /** @brief 그 아이템의 매입 시세입니다. 1 이면 보통입니다. */
+        float32 getSellFactor( const hashed_string& shopID, const hashed_string& itemID ) const;
+        /** @brief @p count 개를 지금 팔면 받는 돈입니다. 시세 하락을 반영합니다. */
+        int64 computeSellTotal( const hashed_string& shopID, const hashed_string& itemID, int32 count ) const;
 
     private:
         vector<ShopState>             _listRuntime;

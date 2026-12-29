@@ -435,6 +435,27 @@ namespace sw
                 NestedContainerInfo     _shape;
                 BinaryWireVersion       _wireVersion;
             };
+
+            /**
+             * @brief Alias 로 들어온 이름을 `SerializeContext` 핸들러가 아는 원본 이름(`_name`)으로 바꿉니다.
+             * @details `ValueSerializer` 과 `JSONSerializer` 가 함께 쓰는 핸들러 조회 규칙이다.
+             */
+            static hashed_string resolveHandlerTypeName( const hashed_string& typeName, const SerializeContext& context )
+            {
+                // 등록된 이름 그대로 핸들러가 있으면 그것이 원본이다.
+                if ( context.findBinaryWriter( typeName ) != nullptr || context.findTextWriter( typeName ) != nullptr )
+                    return typeName;
+
+                // 없으면 리플렉션이 아는 원본 이름(`_name`)으로 한 번 더 물어본다. Alias 나 옛 이름으로 들어온 경우다.
+                const TypeRegistry& registry         = context.getTypeRegistry();
+                const TypeInfo*     pTypeInfo        = registry.findType( typeName );
+                const bool          bHasCustomWriter = pTypeInfo != nullptr && pTypeInfo->_name.empty() == false &&
+                                                       ( context.findBinaryWriter( pTypeInfo->_name ) != nullptr || context.findTextWriter( pTypeInfo->_name ) != nullptr );
+                if ( bHasCustomWriter )
+                    return pTypeInfo->_name;
+
+                return typeName;
+            }
         };
     } // namespace
 
@@ -444,23 +465,6 @@ namespace sw
         if ( codecs.findTextWriter( context ) != nullptr || codecs.findEnum( context ) != nullptr )
             return nullptr;
         return codecs.findStructType( context );
-    }
-
-    hashed_string ValueSerializer::resolveHandlerTypeName( const hashed_string& typeName, const SerializeContext& context )
-    {
-        // 등록된 이름 그대로 핸들러가 있으면 그것이 원본이다.
-        if ( context.findBinaryWriter( typeName ) != nullptr || context.findTextWriter( typeName ) != nullptr )
-            return typeName;
-
-        // 없으면 리플렉션이 아는 원본 이름(`_name`)으로 한 번 더 물어본다. Alias 나 옛 이름으로 들어온 경우다.
-        const TypeRegistry& registry         = context.getTypeRegistry();
-        const TypeInfo*     pTypeInfo        = registry.findType( typeName );
-        const bool          bHasCustomWriter = pTypeInfo != nullptr && pTypeInfo->_name.empty() == false &&
-                                               ( context.findBinaryWriter( pTypeInfo->_name ) != nullptr || context.findTextWriter( pTypeInfo->_name ) != nullptr );
-        if ( bHasCustomWriter )
-            return pTypeInfo->_name;
-
-        return typeName;
     }
 
     bool ValueSerializer::isOwnedPointerElementType( const hashed_string& elementTypeName )
@@ -529,8 +533,7 @@ namespace sw
         codecs._typeName     = typeName;
         codecs._builtinIndex = ReflectBuiltinIndex::kNone;
         // 묶음이 있으면 레지스트리 사실은 세대 캐시에서, 내장형 처리기는 문맥의 색인 배열에서 — 이름 해시 조회 · 공유 잠금이 없다.
-        // 묶음은 엔진 레지스트리의 사실이라 레지스트리를 따로 준 문맥은 이름으로 찾는다.
-        if ( pBinding != nullptr && context.hasCustomTypeRegistry() == false )
+        if ( pBinding != nullptr )
         {
             const ReflectValueTypeInfo facts = pBinding->resolve( typeName, context.getTypeRegistry() );
             codecs._pEnum                    = facts._pEnum;
@@ -548,7 +551,7 @@ namespace sw
             codecs._handlerName     = bTypeHandler ? facts._pType->_name : typeName;
             return codecs;
         }
-        codecs._handlerName = ValueSerializer::resolveHandlerTypeName( typeName, context );
+        codecs._handlerName = ValueSerializerInternal::resolveHandlerTypeName( typeName, context );
         codecs._bByName     = true;
         return codecs;
     }

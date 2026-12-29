@@ -24,7 +24,10 @@
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Gameplay/Time/RewindComponentTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Gimmick/Loot/ItemBoxComponentTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Inventory/Item/PickupComponentTestAccess.h"
 
 namespace sw
 {
@@ -112,8 +115,8 @@ SW_TEST_CASE( LootGrantTest, ItemBoxFillsThePlayerBag )
     LootGrantsTestInternal::setSingleChoice( *pBoxB, gem, 3 );
 
     SW_EXPECT_TRUE( pBoxA->open( *pStranger ).empty() ); // 받을 가방이 없으면 열지 않는다 — 아이템을 버리지 않는다
-    SW_EXPECT_TRUE( pBoxA->isAvailable() );
-    SW_EXPECT_EQUAL( 0, pBoxA->getOpenCount() );
+    SW_EXPECT_TRUE( ItemBoxComponentTestAccess::isAvailable( *pBoxA ) );
+    SW_EXPECT_EQUAL( 0, ItemBoxComponentTestAccess::getOpenCount( *pBoxA ) );
 
     SW_EXPECT_TRUE( pBoxB->open( *pPawnObject ) == gem );
     SW_EXPECT_EQUAL( 3, pBag->requireInventory().getItemCount( gem ) );
@@ -142,7 +145,7 @@ SW_TEST_CASE( LootGrantTest, ItemBoxUsesTheItemContract )
     SW_EXPECT_EQUAL( 2, pReceiver->_received );
 
     SW_EXPECT_TRUE( pBoxB->open( *pCart ).empty() ); // 2 개 더는 자리(3)를 넘는다 — 거절, 상자는 닫힌 채
-    SW_EXPECT_TRUE( pBoxB->isAvailable() );
+    SW_EXPECT_TRUE( ItemBoxComponentTestAccess::isAvailable( *pBoxB ) );
     SW_EXPECT_EQUAL( 2, pReceiver->_received );
 }
 
@@ -166,7 +169,7 @@ SW_TEST_CASE( LootGrantTest, ChestOpensOnceForWhoUsesIt )
 
     pInteractable->completeInteraction( *pWho );
     SW_EXPECT_EQUAL( 2, pReceiver->_received );
-    SW_EXPECT_FALSE( pBox->isAvailable() );
+    SW_EXPECT_FALSE( ItemBoxComponentTestAccess::isAvailable( *pBox ) );
     SW_EXPECT_FALSE( pInteractable->isEnabled() );
     SW_EXPECT_TRUE( pInteractable->getLastInteractor() == pWho->getHandle() );
     pInteractable->completeInteraction( *pWho ); // 꺼졌다 — 다시 주지 않는다
@@ -184,7 +187,7 @@ SW_TEST_CASE( LootGrantTest, WorldItemIsPickedUpByUse )
     stack._itemID     = hashed_string( "Ore" );
     stack._count      = 3;
     GameObject* pItem = manager.createGameObject( hashed_string( "Dropped" ) );
-    pItem->addComponent<PickupComponent>()->setItem( stack );
+    PickupComponentTestAccess::setItem( *pItem->addComponent<PickupComponent>(), stack );
     InteractableComponent* pInteractable = pItem->addComponent<InteractableComponent>();
     InteractionDef         def;
     def._id = hashed_string( "pickup" );
@@ -221,10 +224,10 @@ SW_TEST_CASE( LootGrantTest, DepletedTreeFallsAwayFromWhoFelledIt )
     manager.beginPlay();
 
     SW_EXPECT_FALSE( pBox->open( *pWho ).empty() );
-    SW_EXPECT_FALSE( pBox->isAvailable() );
+    SW_EXPECT_FALSE( ItemBoxComponentTestAccess::isAvailable( *pBox ) );
     for ( int32 step = 0; step < 120; ++step )
     {
-        pBox->stepOnce();
+        ItemBoxComponentTestAccess::stepOnce( *pBox );
     }
     const float3 up = float3::transformVector( float3{ 0.0f, 1.0f, 0.0f }, pRoot->getWorldMatrix() );
     SW_EXPECT_NEAR( 1.0f, up._x, 1.0e-2f ); // 벤 쪽(-X)의 반대
@@ -251,11 +254,11 @@ SW_TEST_CASE( LootGrantTest, GatheringRunsOnTheCompletedInteraction )
 
     pInteractable->completeInteraction( *pWho );
     SW_EXPECT_EQUAL( 2, pReceiver->_received );
-    SW_EXPECT_TRUE( pBox->isAvailable() );
+    SW_EXPECT_TRUE( ItemBoxComponentTestAccess::isAvailable( *pBox ) );
     manager.update( GameSeconds{ 1.0f / 60.0f } );
     pInteractable->completeInteraction( *pWho );
     SW_EXPECT_EQUAL( 4, pReceiver->_received );
-    SW_EXPECT_FALSE( pBox->isAvailable() );
+    SW_EXPECT_FALSE( ItemBoxComponentTestAccess::isAvailable( *pBox ) );
     SW_EXPECT_FALSE( pInteractable->isEnabled() );
 }
 
@@ -284,7 +287,7 @@ SW_TEST_CASE( LootGrantTest, SameFrameDoubleCompletionGrantsOnce )
     pInteractable->completeInteraction( *pSecond );
     SW_EXPECT_EQUAL( 2, pFirstReceiver->_received );
     SW_EXPECT_EQUAL( 0, pSecondReceiver->_received );
-    SW_EXPECT_EQUAL( 1, pBox->getOpenCount() );
+    SW_EXPECT_EQUAL( 1, ItemBoxComponentTestAccess::getOpenCount( *pBox ) );
     SW_EXPECT_EQUAL( 1u, pInteractable->getCompletedCount() );
 }
 
@@ -307,7 +310,7 @@ SW_TEST_CASE( LootGrantTest, RewoundPickupMovesTheItemBackOrStaysGone )
         InventorySlot slot;
         slot._itemID = gem;
         slot._count  = 1;
-        pPickup->setItem( slot );
+        PickupComponentTestAccess::setItem( *pPickup, slot );
         const GameObjectHandle handle = pWorldItem->getHandle();
         InventoryDesc          bagDesc;
         bagDesc._slotCount = 2;
@@ -316,7 +319,7 @@ SW_TEST_CASE( LootGrantTest, RewoundPickupMovesTheItemBackOrStaysGone )
         manager.update( GameSeconds{ 0.1f } );
         manager.update( GameSeconds{ 0.1f } );
 
-        SW_REQUIRE_TRUE( pPickup->giveTo( pBag->getOwner() ) );
+        SW_REQUIRE_TRUE( PickupComponentTestAccess::giveTo( *pPickup, pBag->getOwner() ) );
         manager.update( GameSeconds{ 0.1f } );
         SW_EXPECT_EQUAL( 1, pBag->countItem( gem ) );
         if ( bUsedBeforeRewind )
@@ -353,7 +356,7 @@ SW_TEST_CASE( LootGrantTest, DestroyedPickupHeldByRewindCannotBeTaken )
     InventorySlot slot;
     slot._itemID = hashed_string( "gem" );
     slot._count  = 1;
-    pPickup->setItem( slot );
+    PickupComponentTestAccess::setItem( *pPickup, slot );
     InventoryDesc bagDesc;
     bagDesc._slotCount = 2;
     SW_REQUIRE_TRUE( pBag->initialize( items, bagDesc ) == GameStateInitResult::Fresh );
@@ -364,7 +367,7 @@ SW_TEST_CASE( LootGrantTest, DestroyedPickupHeldByRewindCannotBeTaken )
     SW_REQUIRE_TRUE( pWorldItem->isDestroyed() );
     SW_REQUIRE_FALSE( pWorldItem->isPendingDestroy() ); // 되감기가 맡았다
     SW_REQUIRE_FALSE( pPickup->getItem().isEmpty() );
-    SW_EXPECT_FALSE( pPickup->giveTo( pBag->getOwner() ) );
+    SW_EXPECT_FALSE( PickupComponentTestAccess::giveTo( *pPickup, pBag->getOwner() ) );
     SW_EXPECT_TRUE( pPickup->pickUp( pBag->requireInventory(), pBag->getOwner() ) == InventoryCommandResult::EmptySlot );
 
     PickupSearch search;
@@ -397,7 +400,7 @@ SW_TEST_CASE( LootGrantTest, RewoundPickupTakesBackTheInstanceItGave )
         slot._itemID     = sword;
         slot._count      = 1;
         slot._durability = 3.0f; // 닳은 칼
-        pPickup->setItem( slot );
+        PickupComponentTestAccess::setItem( *pPickup, slot );
         const GameObjectHandle handle = pWorldItem->getHandle();
         InventoryDesc          bagDesc;
         bagDesc._slotCount = 2;
@@ -408,7 +411,7 @@ SW_TEST_CASE( LootGrantTest, RewoundPickupTakesBackTheInstanceItGave )
         manager.update( GameSeconds{ 0.1f } );
         manager.update( GameSeconds{ 0.1f } );
 
-        SW_REQUIRE_TRUE( pPickup->giveTo( pBag->getOwner() ) ); // 닳은 칼은 칸 1
+        SW_REQUIRE_TRUE( PickupComponentTestAccess::giveTo( *pPickup, pBag->getOwner() ) ); // 닳은 칼은 칸 1
         manager.update( GameSeconds{ 0.1f } );
         SW_REQUIRE_EQUAL( 2, bag.getItemCount( sword ) );
         if ( bWornAfterPickup )
@@ -464,7 +467,7 @@ SW_TEST_CASE( LootGrantTest, RewoundPickupWaitsForARecordingBag )
         InventorySlot slot;
         slot._itemID = gem;
         slot._count  = 1;
-        pPickup->setItem( slot );
+        PickupComponentTestAccess::setItem( *pPickup, slot );
         const GameObjectHandle handle = pWorldItem->getHandle();
         InventoryDesc          bagDesc;
         bagDesc._slotCount = 2;
@@ -473,12 +476,12 @@ SW_TEST_CASE( LootGrantTest, RewoundPickupWaitsForARecordingBag )
         manager.update( GameSeconds{ 0.1f } );
         manager.update( GameSeconds{ 0.1f } );
 
-        SW_REQUIRE_TRUE( pPickup->giveTo( *pBagObject ) );
+        SW_REQUIRE_TRUE( PickupComponentTestAccess::giveTo( *pPickup, *pBagObject ) );
         for ( int32 index = 0; index < 3; ++index )
         {
             manager.update( GameSeconds{ 0.1f } ); // 가방의 기록에 조각이 실린다
         }
-        SW_REQUIRE_TRUE( pItemRewind->isRetired() );
+        SW_REQUIRE_TRUE( RewindComponentTestAccess::isRetired( *pItemRewind ) );
 
         SW_EXPECT_TRUE( pClock->setTimeScale( -1.0f ) );
         SW_EXPECT_TRUE( pBagClock->setTimeScale( -1.0f ) );
@@ -490,18 +493,18 @@ SW_TEST_CASE( LootGrantTest, RewoundPickupWaitsForARecordingBag )
         if ( bBudgetRunsOut )
         {
             SW_EXPECT_EQUAL( 1, pBag->countItem( gem ) );
-            SW_EXPECT_TRUE( pItemRewind->isRetired() );
+            SW_EXPECT_TRUE( RewindComponentTestAccess::isRetired( *pItemRewind ) );
             // 되감기가 멎어도 답은 같다 — 가방에 조각이 남은 채 월드 아이템이 되살아나지 않는다
             SW_EXPECT_TRUE( pClock->setTimeScale( 1.0f ) );
             SW_EXPECT_TRUE( pBagClock->setTimeScale( 1.0f ) );
             manager.update( GameSeconds{ 0.1f } );
             SW_EXPECT_EQUAL( 1, pBag->countItem( gem ) );
-            SW_EXPECT_TRUE( pItemRewind->isRetired() );
+            SW_EXPECT_TRUE( RewindComponentTestAccess::isRetired( *pItemRewind ) );
         }
         else
         {
             SW_EXPECT_EQUAL( 0, pBag->countItem( gem ) );
-            SW_EXPECT_FALSE( pItemRewind->isRetired() );
+            SW_EXPECT_FALSE( RewindComponentTestAccess::isRetired( *pItemRewind ) );
             SW_EXPECT_EQUAL( 1, pPickup->getItem()._count );
         }
     }

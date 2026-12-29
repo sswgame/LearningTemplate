@@ -226,8 +226,6 @@ namespace sw
         [[nodiscard]] optional<uint8> findLayerIndex( const hashed_string& name ) const;
         /** @brief 충돌 프로필 이름 하나의 질의 층입니다. 없는 이름이면 값이 없다. */
         [[nodiscard]] optional<PhysicsLayerMask> findLayerMask( const hashed_string& name ) const;
-        /** @brief 채널을 찾습니다. 없으면 nullptr 입니다. */
-        const CollisionChannelDef* findChannel( const hashed_string& name ) const;
         /** @brief 프로필 @p profile 이 채널 @p channel 에 주는 응답입니다(적지 않았으면 채널 기본 응답, 모르는 채널이면 무시). */
         CollisionResponse getProfileResponse( const CollisionProfileDef& profile, const hashed_string& channel ) const;
         /**
@@ -236,8 +234,6 @@ namespace sw
          *          프로필을 모두 훑는다. 질의는 `PhysicsSubsystem` 이 설정을 적용할 때 만들어 둔 것을 읽는다(`ScenePhysicsSubsystem::makeTraceFilter`).
          */
         [[nodiscard]] optional<PhysicsLayerMask> makeTraceLayerMask( const hashed_string& traceChannel ) const;
-        /** @brief 재질을 찾습니다. 없으면 nullptr 입니다. */
-        const PhysicsMaterialDef* findMaterial( const hashed_string& name ) const;
         /**
          * @brief 셰이프 · 바디가 쓸 재질입니다. @p name 이 비면 @p fallback, 그것도 비면 `_defaultMaterial` 을 찾습니다.
          * @return 고른 이름이 표에 없으면 오류를 남기고 nullptr 입니다(적은 이름이 틀리면 다른 재질로 만들지 않는다). 2D · 3D 물리 씬이 함께 쓴다.
@@ -247,5 +243,11 @@ namespace sw
         CollisionLayers makeCollisionLayers() const;
         /** @brief 땅 광선의 층 마스크를 만듭니다(`_listGroundQueryLayer`). 질의는 만들어 둔 것(`ScenePhysicsSubsystem::getGroundQueryLayerMask`)을 읽는다. */
         PhysicsLayerMask makeGroundQueryLayerMask() const;
+
+    private:
+        /** @brief 채널을 찾습니다. 없으면 nullptr 입니다. */
+        const CollisionChannelDef* findChannel( const hashed_string& name ) const;
+        /** @brief 재질을 찾습니다. 없으면 nullptr 입니다. */
+        const PhysicsMaterialDef* findMaterial( const hashed_string& name ) const;
     };
 } // namespace sw

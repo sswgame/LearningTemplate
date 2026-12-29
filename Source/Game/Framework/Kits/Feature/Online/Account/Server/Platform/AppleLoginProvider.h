@@ -71,10 +71,9 @@ namespace sw
         uint64 submitRevocation( string_view linkSecret, UnixMilliseconds now ) override;
         int32  pollRevocations( vector<PlatformLoginRevocation>& outListRevocation ) override;
 
-        /** @brief 지금 쓸 client secret(JWT)을 반환합니다. 서명하지 못하면 빈 값입니다. 테스트가 봅니다. @p now 는 `iat` · `exp` 의 유닉스 시각입니다. */
-        SecretText makeClientSecret( UnixMilliseconds now );
-
     private:
+        friend struct AppleLoginProviderTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief ID 토큰 확인이 끝났습니다. 확인됐고 인가 코드가 있으면 교환으로 잇고, 아니면 그대로 끝냅니다. */
         void   onVerified( PlatformLoginVerification verified, const SecretText& code );
         void   submitExchange( PlatformLoginVerification verified, const SecretText& code );
@@ -83,6 +82,8 @@ namespace sw
         uint64 submitForm( const SecureURL& url, const vector<HTTPHeader>& listForm );
         /** @brief 교환 · 철회 · client secret 이 쓰는 client id 입니다(`clientIDs` 의 첫 값). 설정 검사(`isValidSettings`)가 빈 목록을 막는다. */
         const string& getClientID() const;
+        /** @brief 지금 쓸 client secret(JWT)을 반환합니다. 서명하지 못하면 빈 값입니다. 테스트가 봅니다. @p now 는 `iat` · `exp` 의 유닉스 시각입니다. */
+        SecretText makeClientSecret( UnixMilliseconds now );
 
     private:
         PlatformLoginProviderConfig                            _settings;

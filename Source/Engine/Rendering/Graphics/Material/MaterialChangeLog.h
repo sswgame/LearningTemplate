@@ -78,10 +78,10 @@ namespace sw
         void untrack( const void* pOwner );
         /** @brief 지켜보는 주인마다 묻고, 끝난 주인을 @p log 에 적은 뒤 뺍니다. @return 끝난 주인 수. */
         uint32 pollAll( MaterialChangeLog& log );
-        /** @brief 지켜보는 주인 수입니다. */
-        uint32 getTrackedCount() const;
 
     private:
+        friend struct MaterialPendingLoadTrackerTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         struct Entry
         {
             void*        _pOwner{ nullptr };

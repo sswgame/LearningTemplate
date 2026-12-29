@@ -475,23 +475,12 @@ namespace sw
         bool isConnectionSaturated( int32 connectionID ) const SW_EXCLUDES_LOCK( _mutex ) override;
 
         /**
-         * @brief 막 다녀간 살아 있는 슬롯을 다시 볼 시각입니다 — 타임아웃 · 연결 재요청 · 보낼 간격 중 이른 것. 시계 · 잠금이 없는 순수 함수다.
-         * @details 한가하면 유지 간격, 보낼 것 · 확인을 기다리는 신뢰 메시지(재전송)가 있으면 보내기 간격이다. 받은 패킷 · 넣은 메시지는 `NetSlotTable::markDue` 로
-         *          앞당기므로, 그 밖의 길로 보낼 것이 생겨도 늦는 것은 유지 간격까지다.
-         * @param timeout 이 연결의 타임아웃(상대의 디버거 대기를 반영한 값).
-         */
-        static MonotonicNanoseconds computeNextDueTime( MonotonicNanoseconds now, const NetEndpointSlot& slot, const NetEndpointDesc& settings, Duration timeout );
-        /** @brief 지금 @p now 에서 @p nextUpdateTime 까지 잘 시간입니다. 0 과 @p maxWait 사이로 자른다(지난 기한은 0, 기한 없음은 상한). 순수 함수다. */
-        static Duration computeWait( MonotonicNanoseconds now, MonotonicNanoseconds nextUpdateTime, Duration maxWait );
-        /**
          * @brief 받은 패킷의 연결 값 @p token 을 슬롯 @p pSlot 과 견줘 받을지 정합니다. 평문 길(`handlePayloadPacket`)과 봉인 길(`queueSealedPacket`)이 함께 쓰는 판정이다.
          * @details 운영은 봉인 길, 시나리오 테스트는 평문 길을 타므로 판정을 길마다 따로 두면 한쪽만 고쳐져도 테스트가 잡지 못한다.
          *          봉인 패킷(@p bSealed)은 키가 준비된 암호 상태가 있는 슬롯만, 평문 패킷은 암호 상태가 없는 슬롯만 받는다. 시계 · 잠금이 없는 순수 함수다.
          * @param pSlot 주소로 찾은 슬롯(봉인 길의 서버는 연결 값으로 다시 찾은 슬롯). 없으면 nullptr.
          */
         [[nodiscard]] static PayloadTokenResult classifyPayloadToken( NetPeerRole role, PacketType type, const NetEndpointSlot* pSlot, uint32 token, bool bSealed );
-        /** @brief 데이터그램(헤더 포함)의 패킷 종류를 미리 확인합니다. 체크섬은 보지 않으며, 너무 짧거나 모르는 종류 번호면 비어 있습니다(위조 패킷 필터와 진단용). */
-        [[nodiscard]] static optional<PacketType> peekPacketType( const uint8* pData, int32 size );
         /** @brief 패킷 체크섬입니다(헤더 값을 먼저 섞은 FNV-1a). 테스트와 진단 도구가 고친 패킷의 체크섬을 다시 맞출 때 씁니다. */
         static uint32 computePacketChecksum( uint32 headerID, const uint8* pBody, int32 size );
 
@@ -501,6 +490,21 @@ namespace sw
          * @details 보호 구역이다. 입구는 공개 `send` 하나이고, 샤드 묶음(`ShardedNetPeers`)도 샤드마다 `send` 를 불러 인자 검사를 한 번 더 치른다(샤드 수만큼이라 작다).
          */
         int32 sendTo( NetSendTarget target, NetChannelType channel, const uint8* pData, int32 size, NetSendMode mode ) SW_EXCLUDES_LOCK( _mutex ) override;
+
+    private:
+        friend struct NetEndpointTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 데이터그램(헤더 포함)의 패킷 종류를 미리 확인합니다. 체크섬은 보지 않으며, 너무 짧거나 모르는 종류 번호면 비어 있습니다(위조 패킷 필터와 진단용). */
+        [[nodiscard]] static optional<PacketType> peekPacketType( const uint8* pData, int32 size );
+        /**
+         * @brief 막 다녀간 살아 있는 슬롯을 다시 볼 시각입니다 — 타임아웃 · 연결 재요청 · 보낼 간격 중 이른 것. 시계 · 잠금이 없는 순수 함수다.
+         * @details 한가하면 유지 간격, 보낼 것 · 확인을 기다리는 신뢰 메시지(재전송)가 있으면 보내기 간격이다. 받은 패킷 · 넣은 메시지는 `NetSlotTable::markDue` 로
+         *          앞당기므로, 그 밖의 길로 보낼 것이 생겨도 늦는 것은 유지 간격까지다.
+         * @param timeout 이 연결의 타임아웃(상대의 디버거 대기를 반영한 값).
+         */
+        static MonotonicNanoseconds computeNextDueTime( MonotonicNanoseconds now, const NetEndpointSlot& slot, const NetEndpointDesc& settings, Duration timeout );
+        /** @brief 지금 @p now 에서 @p nextUpdateTime 까지 잘 시간입니다. 0 과 @p maxWait 사이로 자른다(지난 기한은 0, 기한 없음은 상한). 순수 함수다. */
+        static Duration computeWait( MonotonicNanoseconds now, MonotonicNanoseconds nextUpdateTime, Duration maxWait );
 
     private:
         /** @brief 보낼 데이터그램 하나입니다. 바이트는 `OutgoingBatch::_bytes` 의 [_offset, _offset + _size) 범위입니다. */

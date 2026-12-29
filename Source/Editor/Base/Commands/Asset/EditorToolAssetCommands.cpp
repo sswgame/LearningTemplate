@@ -223,6 +223,92 @@ namespace sw::editor
             static const ToolDocumentDef& getDocumentDef( const TileSetContent& /*data*/ ) { return kTileSetDocument; }
             static const ToolDocumentDef& getDocumentDef( const SpriteClipAsset& /*data*/ ) { return kSpriteClipDocument; }
             static const ToolDocumentDef& getDocumentDef( const SequenceAsset& /*data*/ ) { return kSequenceDocument; }
+
+            /**
+             * @brief 인스턴스와 프리팹 기본값(CDO)의 컴포넌트 프로퍼티 차이를 모읍니다.
+             * @details 컴포넌트는 안정 키(`타입#n`)로 짝짓고, 값은 `PropertySerializer` 한 벌로 비교하고 기록한다. 타입 이름으로 짝지으면 같은 타입의
+             *          두 번째 컴포넌트가 첫 번째의 원형과 비교되고, 비트필드를 바이트째 비교하면 같은 바이트의 다른 플래그까지 오버라이드로 보이므로 주의한다.
+             */
+            static void collectComponentOverrides( GameObject* pInstance, const GameObject* pCdo, vector<PrefabOverrideItem>& outListOverride )
+            {
+                if ( pInstance == nullptr || pCdo == nullptr )
+                    return;
+                const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
+                for ( Component* pInstanceComponent : pInstance->getComponents() )
+                {
+                    if ( pInstanceComponent == nullptr || pInstanceComponent->getTypeInfo() == nullptr )
+                        continue;
+                    const TypeInfo*  pTypeInfo = pInstanceComponent->getTypeInfo();
+                    const string     key       = ComponentStableKey::makeKey( pInstanceComponent );
+                    const Component* pCdoComp  = ComponentStableKey::findComponent( pCdo, key );
+                    if ( pCdoComp == nullptr || pCdoComp->getTypeInfo() != pTypeInfo )
+                        continue;
+
+                    pTypeInfo->forEachProperty(
+                        [&]( const PropertyInfo& prop )
+                    {
+                        if ( prop._metadata->hasFlag( PropertyMetadataFlag::NoSave ) )
+                            return;
+                        PrefabOverrideItem item{};
+                        item._componentName   = pTypeInfo->getDisplayName();
+                        item._componentKey    = key;
+                        item._propertyName    = prop._name.c_str();
+                        item._propertyLabel   = EditorDisplayNameUtil::chooseLabel( prop._metadata->getEditor()._displayName, prop._name.c_str() );
+                        item._defaultValue    = PropertySerializer::formatPropertyText( prop, ObjectAddress{ pCdoComp }, context );
+                        item._overriddenValue = PropertySerializer::formatPropertyText( prop, ObjectAddress{ pInstanceComponent }, context );
+                        item._bModified       = ( PropertySerializer::isPropertyValueEqual( prop, ObjectAddress{ pCdoComp }, ObjectAddress{ pInstanceComponent }, context ) == false );
+                        outListOverride.push_back( std::move( item ) );
+                    } );
+                }
+            }
+
+            /**
+             * @brief 오버라이드 하나를 원형(CDO)의 값으로 되돌리고 되돌리기 기록을 남깁니다. 값을 옮기지 못하면 false 이고 항목은 그대로입니다.
+             * @details 그 프로퍼티만 옮기고(비트필드는 그 비트만, 컨테이너는 원소째) 컴포넌트에 알린다(`onPropertyChanged`). 알리지 않으면
+             *          되돌린 값이 화면에 반영되지 않는다.
+             */
+            static bool revertComponentOverride( GameObject* pInstance, const GameObject* pCdo, PrefabOverrideItem& item )
+            {
+                EditorTransaction transaction;
+                if ( pInstance == nullptr || pCdo == nullptr )
+                    return false;
+                Component*       pInstanceComponent   = ComponentStableKey::findComponent( pInstance, item._componentKey );
+                const Component* pCdoComp             = ComponentStableKey::findComponent( pCdo, item._componentKey );
+                const bool       bNoMatchingComponent = pInstanceComponent == nullptr || pCdoComp == nullptr || pInstanceComponent->getTypeInfo() == nullptr ||
+                                                        pInstanceComponent->getTypeInfo() != pCdoComp->getTypeInfo();
+                if ( bNoMatchingComponent )
+                {
+                    SW_LOG_WARNING_ID( "EditorToolAssetCommands.PrefabOverrideNoMatching", "Prefab override '%#.%#' has no matching component to revert", item._componentKey.c_str(), item._propertyName.c_str() );
+                    return false;
+                }
+                const PropertyInfo* pProp = pInstanceComponent->getTypeInfo()->findProperty( hashed_string( item._propertyName.c_str() ) );
+                if ( pProp == nullptr )
+                    return false;
+
+                // 값을 옮기지 못했으면 되돌렸다고 표시하지 않고 되돌리기 기록도 남기지 않는다.
+                const bool bReverted = transaction.modify( pInstance, "Revert Prefab Override", [pProp, pCdoComp, pInstanceComponent]
+                {
+                    if ( PropertySerializer::copyPropertyValue( *pProp, ObjectAddress{ pCdoComp }, MutableObjectAddress{ pInstanceComponent }, SerializeContext::getDefault( SerializePurpose::Authoring ) ) == false )
+                        return false;
+                    pInstanceComponent->onPropertyChanged( pProp->getPropertyName() );
+                    return true;
+                } );
+                if ( bReverted == false )
+                {
+                    SW_LOG_WARNING_ID( "EditorToolAssetCommands.PrefabOverrideCouldNot", "Prefab override '%#.%#' could not be reverted", item._componentKey.c_str(), item._propertyName.c_str() );
+                    return false;
+                }
+                item._overriddenValue = item._defaultValue;
+                item._bModified       = false;
+                return true;
+            }
+
+            /** @brief @p pObject 가 인스턴스인 프리팹의 경로입니다(`EditorWorkspaceSubsystem::findPrefabPath`). 프리팹 인스턴스가 아니거나 작업 공간이 없으면 빈 글입니다. */
+            static string findInstancePrefabPath( const sw::GameObject* pObject )
+            {
+                const EditorWorkspaceSubsystem* const pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>();
+                return pObject != nullptr && pWorkspace != nullptr ? string{ pWorkspace->findPrefabPath( pObject ) } : string{};
+            }
         };
     } // namespace
 
@@ -291,19 +377,13 @@ namespace sw::editor
         return SW_LOCKEY( "EdStatus", "NotSavedWriteFailed" );
     }
 
-    string EditorToolAssetCommands::findInstancePrefabPath( const GameObject* pObject )
-    {
-        const EditorWorkspaceSubsystem* const pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>();
-        return pObject != nullptr && pWorkspace != nullptr ? string{ pWorkspace->findPrefabPath( pObject ) } : string{};
-    }
-
     void EditorToolAssetCommands::collectPrefabOverrides( GameObject* pObject, string_view focusedPrefabPath, string& outPrefabPath,
                                                           string& outInstanceName, vector<PrefabOverrideItem>& outListOverride,
                                                           vector<string>& outListNestedPrefab )
     {
         outListOverride.clear();
         outListNestedPrefab.clear();
-        const string      instancePath = findInstancePrefabPath( pObject );
+        const string      instancePath = EditorToolAssetCommandsInternal::findInstancePrefabPath( pObject );
         GameObject* const pInstance    = instancePath.empty() ? nullptr : pObject; // 프리팹 인스턴스가 아닌 오브젝트는 비교할 원형이 없다
         outInstanceName                = pInstance != nullptr ? string{ pInstance->getName().c_str() } : string{};
         outPrefabPath                  = pInstance != nullptr ? instancePath : string{ focusedPrefabPath };
@@ -321,98 +401,29 @@ namespace sw::editor
             return;
 
         // 비교용 원형은 속성 격자의 기본값과 같은 하나다(`EditorDefaultObjectSubsystem` 가 씬 밖에 펼쳐 두고, 프리팹을 다시 읽으면 새로 펼친다).
-        collectComponentOverrides( pInstance, editor::EditorSubsystem::getSubsystem<EditorDefaultObjectSubsystem>().loadPrefabDefaultObject( outPrefabPath ), outListOverride );
-    }
-
-    void EditorToolAssetCommands::collectComponentOverrides( GameObject* pInstance, const GameObject* pCdo, vector<PrefabOverrideItem>& outListOverride )
-    {
-        if ( pInstance == nullptr || pCdo == nullptr )
-            return;
-        const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
-        for ( Component* pInstanceComponent : pInstance->getComponents() )
-        {
-            if ( pInstanceComponent == nullptr || pInstanceComponent->getTypeInfo() == nullptr )
-                continue;
-            const TypeInfo*  pTypeInfo = pInstanceComponent->getTypeInfo();
-            const string     key       = ComponentStableKey::makeKey( pInstanceComponent );
-            const Component* pCdoComp  = ComponentStableKey::findComponent( pCdo, key );
-            if ( pCdoComp == nullptr || pCdoComp->getTypeInfo() != pTypeInfo )
-                continue;
-
-            pTypeInfo->forEachProperty(
-                [&]( const PropertyInfo& prop )
-            {
-                if ( prop._metadata->hasFlag( PropertyMetadataFlag::NoSave ) )
-                    return;
-                PrefabOverrideItem item{};
-                item._componentName   = pTypeInfo->getDisplayName();
-                item._componentKey    = key;
-                item._propertyName    = prop._name.c_str();
-                item._propertyLabel   = EditorDisplayNameUtil::chooseLabel( prop._metadata->getEditor()._displayName, prop._name.c_str() );
-                item._defaultValue    = PropertySerializer::formatPropertyText( prop, ObjectAddress{ pCdoComp }, context );
-                item._overriddenValue = PropertySerializer::formatPropertyText( prop, ObjectAddress{ pInstanceComponent }, context );
-                item._bModified       = ( PropertySerializer::isPropertyValueEqual( prop, ObjectAddress{ pCdoComp }, ObjectAddress{ pInstanceComponent }, context ) == false );
-                outListOverride.push_back( std::move( item ) );
-            } );
-        }
+        EditorToolAssetCommandsInternal::collectComponentOverrides( pInstance, editor::EditorSubsystem::getSubsystem<EditorDefaultObjectSubsystem>().loadPrefabDefaultObject( outPrefabPath ), outListOverride );
     }
 
     bool EditorToolAssetCommands::revertPrefabOverride( GameObject* pInstance, PrefabOverrideItem& item )
     {
-        const string prefabPath = findInstancePrefabPath( pInstance );
+        const string prefabPath = EditorToolAssetCommandsInternal::findInstancePrefabPath( pInstance );
         if ( prefabPath.empty() )
             return false; // 고른 것이 바뀌어 인스턴스가 없다
 
         // 원형은 오버라이드 모으기와 같은 하나다(`EditorDefaultObjectSubsystem::loadPrefabDefaultObject`). 형식은 프리팹이 알고 있어 JSON 프리팹도 같은 길이다.
         const GameObject* pCdo = editor::EditorSubsystem::getSubsystem<EditorDefaultObjectSubsystem>().loadPrefabDefaultObject( prefabPath );
-        return pCdo != nullptr && revertComponentOverride( pInstance, pCdo, item );
-    }
-
-    bool EditorToolAssetCommands::revertComponentOverride( GameObject* pInstance, const GameObject* pCdo, PrefabOverrideItem& item )
-    {
-        EditorTransaction transaction;
-        if ( pInstance == nullptr || pCdo == nullptr )
-            return false;
-        Component*       pInstanceComponent   = ComponentStableKey::findComponent( pInstance, item._componentKey );
-        const Component* pCdoComp             = ComponentStableKey::findComponent( pCdo, item._componentKey );
-        const bool       bNoMatchingComponent = pInstanceComponent == nullptr || pCdoComp == nullptr || pInstanceComponent->getTypeInfo() == nullptr ||
-                                                pInstanceComponent->getTypeInfo() != pCdoComp->getTypeInfo();
-        if ( bNoMatchingComponent )
-        {
-            SW_LOG_WARNING_ID( "EditorToolAssetCommands.PrefabOverrideNoMatching", "Prefab override '%#.%#' has no matching component to revert", item._componentKey.c_str(), item._propertyName.c_str() );
-            return false;
-        }
-        const PropertyInfo* pProp = pInstanceComponent->getTypeInfo()->findProperty( hashed_string( item._propertyName.c_str() ) );
-        if ( pProp == nullptr )
-            return false;
-
-        // 값을 옮기지 못했으면 되돌렸다고 표시하지 않고 되돌리기 기록도 남기지 않는다.
-        const bool bReverted = transaction.modify( pInstance, "Revert Prefab Override", [pProp, pCdoComp, pInstanceComponent]
-        {
-            if ( PropertySerializer::copyPropertyValue( *pProp, ObjectAddress{ pCdoComp }, MutableObjectAddress{ pInstanceComponent }, SerializeContext::getDefault( SerializePurpose::Authoring ) ) == false )
-                return false;
-            pInstanceComponent->onPropertyChanged( pProp->getPropertyName() );
-            return true;
-        } );
-        if ( bReverted == false )
-        {
-            SW_LOG_WARNING_ID( "EditorToolAssetCommands.PrefabOverrideCouldNot", "Prefab override '%#.%#' could not be reverted", item._componentKey.c_str(), item._propertyName.c_str() );
-            return false;
-        }
-        item._overriddenValue = item._defaultValue;
-        item._bModified       = false;
-        return true;
+        return pCdo != nullptr && EditorToolAssetCommandsInternal::revertComponentOverride( pInstance, pCdo, item );
     }
 
     bool EditorToolAssetCommands::applyPrefabOverridesToAsset( GameObject* pInstance )
     {
-        const string prefabPath = findInstancePrefabPath( pInstance );
+        const string prefabPath = EditorToolAssetCommandsInternal::findInstancePrefabPath( pInstance );
         return prefabPath.empty() == false && EditorInspectorCommands::applyToPrefab( pInstance, AssetID{ prefabPath } );
     }
 
     bool EditorToolAssetCommands::revertAllPrefabOverrides( GameObject* pInstance )
     {
-        const string prefabPath = findInstancePrefabPath( pInstance );
+        const string prefabPath = EditorToolAssetCommandsInternal::findInstancePrefabPath( pInstance );
         return prefabPath.empty() == false && EditorInspectorCommands::revertToPrefab( pInstance, prefabPath );
     }
 } // namespace sw::editor

@@ -154,13 +154,6 @@ namespace sw::editor
         uint8& editDrawLinks() { return _bDrawLinks; }
         /** @brief 켠 겹쳐 그리기의 선분을 @p outListLine 에 모읍니다(비우고 채운다). 대상이 없거나 파쇄 에셋을 아직 읽지 못했으면 비어 있습니다. */
         void collectOverlayLines( Scene* pScene, vector<DestructionPreviewLine>& outListLine ) const;
-        /**
-         * @brief 파쇄 에셋 @p asset 의 조각 상자 모서리(@p bPieces)와 연결 선(@p bLinks)을 @p inoutListLine 끝에 더합니다.
-         * @param poses 잎마다의 본 로컬 변환입니다(`FractureBaseComponent::getPiecePoses` — 조각이 날아간 자리). 비면(상태를 시작하기 전) 쪼개기 전 자리다. 사라진 조각(배율 0)은 그리지 않는다.
-         * @param pState 구조 상태입니다. 시작한 상태면 끊긴 연결을 뺀다. nullptr 이면 모든 연결을 그린다.
-         */
-        static void appendOverlayLines( const FractureAsset& asset, vector_reference<const BoneTransform> listPose, const DestructionState* pState, bool bPieces, bool bLinks,
-                                        vector<DestructionPreviewLine>& inoutListLine );
 
         // ------------------------------------------------------------------------------
         // 다시 쪼개기 — `.fracture` 는 모델 임포트의 산출물이라 직접 쓰지 않는다. 원본의 임포트 예외 `fracture` 를 고쳐 그 원본만 다시 임포트한다
@@ -175,13 +168,10 @@ namespace sw::editor
          * @return 원본이 없거나(손으로 둔 메시) 규칙을 읽지 못하거나 임포터의 해석이 값을 거절하면 상태 줄에 까닭을 두고 false 입니다.
          */
         [[nodiscard]] bool rebuildFracture();
-        /**
-         * @brief 쪼개기 설정 @p base 의 조각 수 · 시드를 바꾼 값을 임포트 예외의 글(JSON 객체)로 만듭니다. 모든 칸을 적는다 — 예외는 규칙 값 위에 겹쳐 읽혀 기본값과 같은 칸을 빼면 규칙 값이 남는다.
-         * @return 조각 수 · 시드가 1 보다 작거나 설정의 상한(`FractureSettings::isWithinLimits`)을 넘으면 그 이유입니다.
-         */
-        [[nodiscard]] static expected<string> makeFractureOverrideText( const FractureSettings& base, int32 pieceCount, int32 seed );
 
     private:
+        friend struct DestructionPreviewViewModelTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         expected<ReadResult, string> readDocument( string_view path, string& outStaged, string& outStatus ) const override;
         void                         applyDocument( string_view path, string&& staged, ReadResult result ) noexcept override;
         /** @brief 편집 사본의 깊이별 임계값을 원문의 `<Strain>` 에 쓰고 @p pLabel 로 알립니다(`commitSection` 과 같은 검사). */
@@ -190,6 +180,20 @@ namespace sw::editor
         void acceptEditedText( string text, const utf8* pLabel );
         /** @brief @p pScene 에 놓은 대상의 파괴 컴포넌트입니다. 대상이 없으면 nullptr 입니다(이 호출 안에서만 씁니다). */
         [[nodiscard]] FractureComponent* findSubject( Scene* pScene ) const;
+
+        /**
+         * @brief 파쇄 에셋 @p asset 의 조각 상자 모서리(@p bPieces)와 연결 선(@p bLinks)을 @p inoutListLine 끝에 더합니다.
+         * @param poses 잎마다의 본 로컬 변환입니다(`FractureBaseComponent::getPiecePoses` — 조각이 날아간 자리). 비면(상태를 시작하기 전) 쪼개기 전 자리다. 사라진 조각(배율 0)은 그리지 않는다.
+         * @param pState 구조 상태입니다. 시작한 상태면 끊긴 연결을 뺀다. nullptr 이면 모든 연결을 그린다.
+         */
+        static void appendOverlayLines( const FractureAsset& asset, vector_reference<const BoneTransform> listPose, const DestructionState* pState, bool bPieces, bool bLinks,
+                                        vector<DestructionPreviewLine>& inoutListLine );
+
+        /**
+         * @brief 쪼개기 설정 @p base 의 조각 수 · 시드를 바꾼 값을 임포트 예외의 글(JSON 객체)로 만듭니다. 모든 칸을 적는다 — 예외는 규칙 값 위에 겹쳐 읽혀 기본값과 같은 칸을 빼면 규칙 값이 남는다.
+         * @return 조각 수 · 시드가 1 보다 작거나 설정의 상한(`FractureSettings::isWithinLimits`)을 넘으면 그 이유입니다.
+         */
+        [[nodiscard]] static expected<string> makeFractureOverrideText( const FractureSettings& base, int32 pieceCount, int32 seed );
 
     private:
         unique_ptr<DestructionProfile> _pProfile;            ///< 편집 사본(속성 격자가 제자리에서 고친다). 원문에서 다시 읽은 값이다

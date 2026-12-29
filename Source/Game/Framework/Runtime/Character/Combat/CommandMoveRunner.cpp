@@ -70,11 +70,6 @@ namespace sw
         _heldButtons = 0;
     }
 
-    const CommandMoveDef* CommandMoveRunner::getPlayingMove() const
-    {
-        return _playing == CommandMoveRunnerInternal::kIdle ? nullptr : &_listMove[static_cast<size_t>( _playing )];
-    }
-
     optional<int32> CommandMoveRunner::step( const InputFrame& frame, int32 facing )
     {
         InputFrame held = frame;

@@ -10,7 +10,17 @@
 #include "Engine/Rendering/Visual/MeshInstanceBatch.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/Visual/Component/MeshComponentTestAccess.h"
 #include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
+
+namespace sw
+{
+    /** @struct PrimitiveRegistryTestAccess @brief `PrimitiveRegistry` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PrimitiveRegistryTestAccess
+    {
+        static uint32 getSlotCount( const PrimitiveRegistry& self ) { return self.getSlotCount(); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestPrimitiveRegistry )
 
@@ -69,7 +79,7 @@ namespace
     vector<SlotContent> readAllSlots( const PrimitiveRegistry& registry )
     {
         const uint32        meshRegion = static_cast<uint32>( registry.getAll().size() );
-        vector<SlotContent> listContent( registry.getSlotCount() );
+        vector<SlotContent> listContent( PrimitiveRegistryTestAccess::getSlotCount( registry ) );
         for ( size_t entryIndex = 0; entryIndex < registry.getInstanceEntries().size(); ++entryIndex )
         {
             const PrimitiveInstanceEntry& entry  = registry.getInstanceEntries()[entryIndex];
@@ -118,7 +128,7 @@ namespace
     bool stepRamp( Component& component, GameSeconds deltaTime )
     {
         RampTestItem& testItem = reinterpret_cast<RampTestItem&>( component );
-        return MeshComponent::stepFadeRamp( testItem._appearance, testItem._rate, deltaTime.count() );
+        return MeshComponentTestAccess::stepFadeRamp( testItem._appearance, testItem._rate, deltaTime.count() );
     }
 } // namespace
 
@@ -142,7 +152,7 @@ SW_TEST_CASE( PrimitiveRegistryTest, BulkBatchRemovalMatchesOneByOneRemoval )
         singleRegistry.addInstanceBatch( listSingleBatch.back().get() );
     }
     SW_REQUIRE_TRUE( PrimitiveRegistryTestInternal::isConsistent( bulkRegistry, listBulkBatch ) );
-    const uint32 entryTotal = bulkRegistry.getSlotCount();
+    const uint32 entryTotal = PrimitiveRegistryTestAccess::getSlotCount( bulkRegistry );
     SW_EXPECT_TRUE( 5000u < entryTotal );
 
     vector<PrimitiveBatch*> listBulkRemoved;
@@ -162,7 +172,7 @@ SW_TEST_CASE( PrimitiveRegistryTest, BulkBatchRemovalMatchesOneByOneRemoval )
             singleRegistry.removeInstanceBatch( listSingleBatch[batchIndex].get() );
     }
 
-    SW_EXPECT_EQUAL( singleRegistry.getSlotCount(), bulkRegistry.getSlotCount() );
+    SW_EXPECT_EQUAL( PrimitiveRegistryTestAccess::getSlotCount( singleRegistry ), PrimitiveRegistryTestAccess::getSlotCount( bulkRegistry ) );
     SW_EXPECT_TRUE( PrimitiveRegistryTestInternal::isConsistent( bulkRegistry, listBulkBatch ) );
     SW_EXPECT_TRUE( PrimitiveRegistryTestInternal::isConsistent( singleRegistry, listSingleBatch ) );
     bool bSameLayout = true;
@@ -177,12 +187,12 @@ SW_TEST_CASE( PrimitiveRegistryTest, BulkBatchRemovalMatchesOneByOneRemoval )
     SW_EXPECT_TRUE( bSameLayout );
 
     // 지운 배치는 다시 지워도 아무 일이 없고, 같은 레지스트리에 다시 등록할 수 있다. 다시 등록하면 비워 둔 자리(배치 0 의 옛 자리)를 쓰고 번호 공간은 늘지 않는다.
-    const uint32 slotCount = bulkRegistry.getSlotCount();
+    const uint32 slotCount = PrimitiveRegistryTestAccess::getSlotCount( bulkRegistry );
     bulkRegistry.removeInstanceBatches( listBulkRemoved );
-    SW_EXPECT_EQUAL( slotCount, bulkRegistry.getSlotCount() );
+    SW_EXPECT_EQUAL( slotCount, PrimitiveRegistryTestAccess::getSlotCount( bulkRegistry ) );
     bulkRegistry.addInstanceBatch( listBulkBatch[0].get() );
     SW_EXPECT_TRUE( PrimitiveRegistryTestInternal::isConsistent( bulkRegistry, listBulkBatch ) );
-    SW_EXPECT_EQUAL( slotCount, bulkRegistry.getSlotCount() );
+    SW_EXPECT_EQUAL( slotCount, PrimitiveRegistryTestAccess::getSlotCount( bulkRegistry ) );
     SW_EXPECT_EQUAL( 0u, listBulkBatch[0]->getFirstEntrySlot() );
 }
 
@@ -313,9 +323,9 @@ SW_TEST_CASE( PrimitiveRegistryTest, DirtySlotTrackingMatchesFullReread )
                 registry.removeInstanceBatch( &batch );
                 continue;
             }
-            const uint32 slotCountBefore = registry.getSlotCount();
+            const uint32 slotCountBefore = PrimitiveRegistryTestAccess::getSlotCount( registry );
             registry.addInstanceBatch( &batch );
-            reuseCount += registry.getSlotCount() == slotCountBefore ? 1u : 0u;
+            reuseCount += PrimitiveRegistryTestAccess::getSlotCount( registry ) == slotCountBefore ? 1u : 0u;
         }
 
         registry.consumeDirty( listStateSlot, listTransformSlot );

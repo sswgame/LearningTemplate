@@ -80,19 +80,6 @@ namespace sw
             return *this;
         }
 
-        /**
-         * @brief 뒤에 @p additionalSize 바이트를 더 담을 칸을 잡습니다(모자라면 힙으로 두 배씩 늘립니다).
-         * @details 늘리지 못하면(할당 실패 · 4 GiB 넘음) 멈춘다. 잘린 글을 돌려주면 로그 · 경로 · 키가 조용히 틀린 값이 된다
-         *          (언리얼 `TStringBuilder` 도 자르지 않고 늘리며, 할당 실패는 메모리 부족 크래시다).
-         *          빠른 길(비교 하나)은 인라인이고 늘리는 길만 `growCapacity` 를 부른다. 통째로 인라인하지 않으면 스택 버퍼 안의 append 마다 함수 호출이다.
-         */
-        SW_INLINE void ensureCapacity( size_t additionalSize )
-        {
-            const size_t requiredCapacity = static_cast<size_t>( _length ) + additionalSize + 1;
-            if ( requiredCapacity > _capacity )
-                (void)growCapacity( requiredCapacity ); // 옛 힙 버퍼는 여기서 풀린다
-        }
-
         /** @brief string_view 문자열을 뒤에 이어 붙입니다. */
         SW_INLINE StringBuilder& append( string_view sv )
         {
@@ -309,6 +296,19 @@ namespace sw
             }
             other._length             = 0;
             other._arrStaticBuffer[0] = '\0';
+        }
+
+        /**
+         * @brief 뒤에 @p additionalSize 바이트를 더 담을 칸을 잡습니다(모자라면 힙으로 두 배씩 늘립니다).
+         * @details 늘리지 못하면(할당 실패 · 4 GiB 넘음) 멈춘다. 잘린 글을 돌려주면 로그 · 경로 · 키가 조용히 틀린 값이 된다
+         *          (언리얼 `TStringBuilder` 도 자르지 않고 늘리며, 할당 실패는 메모리 부족 크래시다).
+         *          빠른 길(비교 하나)은 인라인이고 늘리는 길만 `growCapacity` 를 부른다. 통째로 인라인하지 않으면 스택 버퍼 안의 append 마다 함수 호출이다.
+         */
+        SW_INLINE void ensureCapacity( size_t additionalSize )
+        {
+            const size_t requiredCapacity = static_cast<size_t>( _length ) + additionalSize + 1;
+            if ( requiredCapacity > _capacity )
+                (void)growCapacity( requiredCapacity ); // 옛 힙 버퍼는 여기서 풀린다
         }
 
     private:

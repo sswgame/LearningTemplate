@@ -29,24 +29,6 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 1) 정수
         // ------------------------------------------------------------------------------
-        /** @brief @p value 가 [@p minValue, @p maxValue] 안인지 봅니다. 부호 없는 64 비트의 큰 값도 맞게 비교합니다. */
-        template <typename T>
-        static bool isIntegerInRange( const T value, const int64 minValue, const int64 maxValue ) noexcept
-        {
-            if constexpr ( std::is_signed_v<T> )
-            {
-                const int64 signedValue = static_cast<int64>( value ); // NOLINT(bugprone-signed-char-misuse): `int8` 은 글자가 아니라 8 비트 정수다 — 부호 확장이 맞는 변환이다
-                return minValue <= signedValue && signedValue <= maxValue;
-            }
-            else
-            {
-                const uint64 unsignedValue = static_cast<uint64>( value );
-                if ( unsignedValue > static_cast<uint64>( kNoUpperBound ) )
-                    return maxValue == kNoUpperBound;
-                const int64 signedValue = static_cast<int64>( unsignedValue );
-                return minValue <= signedValue && signedValue <= maxValue;
-            }
-        }
 
         /** @brief [@p minValue, @p maxValue] 범위 정수를 범위 비트 수로 씁니다. 범위 밖이면 쓰지 않고 false 입니다. */
         template <typename T>
@@ -166,6 +148,25 @@ namespace sw
                 return static_cast<int64>( std::numeric_limits<T>::min() ) <= value && value <= static_cast<int64>( std::numeric_limits<T>::max() );
             else
                 return 0 <= value && static_cast<uint64>( value ) <= static_cast<uint64>( std::numeric_limits<T>::max() );
+        }
+
+        /** @brief @p value 가 [@p minValue, @p maxValue] 안인지 봅니다. 부호 없는 64 비트의 큰 값도 맞게 비교합니다. */
+        template <typename T>
+        static bool isIntegerInRange( const T value, const int64 minValue, const int64 maxValue ) noexcept
+        {
+            if constexpr ( std::is_signed_v<T> )
+            {
+                const int64 signedValue = static_cast<int64>( value ); // NOLINT(bugprone-signed-char-misuse): `int8` 은 글자가 아니라 8 비트 정수다 — 부호 확장이 맞는 변환이다
+                return minValue <= signedValue && signedValue <= maxValue;
+            }
+            else
+            {
+                const uint64 unsignedValue = static_cast<uint64>( value );
+                if ( unsignedValue > static_cast<uint64>( kNoUpperBound ) )
+                    return maxValue == kNoUpperBound;
+                const int64 signedValue = static_cast<int64>( unsignedValue );
+                return minValue <= signedValue && signedValue <= maxValue;
+            }
         }
     };
 } // namespace sw

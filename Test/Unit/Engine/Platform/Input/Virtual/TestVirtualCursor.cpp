@@ -7,6 +7,7 @@
 #include "Engine/Platform/Input/Virtual/VirtualCursor.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Platform/Input/InputSubsystemTestAccess.h"
 #include "Unit/Engine/Platform/Input/InputTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestVirtualCursor )
@@ -41,11 +42,11 @@ namespace
 SW_TEST_CASE( VirtualCursorTest, StickMovesTheCursorByVelocityTimesFrameTime )
 {
     sw::InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( sw::InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     sw::GamepadDevice* pPad = input.getGamepad( 0 );
     if ( pPad == nullptr )
     {
-        input.shutdown();
+        sw::InputSubsystemTestAccess::shutdown( input );
         return; // 이 플랫폼에는 게임패드 장치가 없다
     }
     pPad->setVirtualSession( true );
@@ -91,7 +92,7 @@ SW_TEST_CASE( VirtualCursorTest, StickMovesTheCursorByVelocityTimesFrameTime )
     SW_EXPECT_TRUE( listEvent.empty() ); // 이미 맨 위라 움직일 곳이 없다
 
     pPad->setVirtualSession( false );
-    input.shutdown();
+    sw::InputSubsystemTestAccess::shutdown( input );
 }
 
 /**
@@ -100,11 +101,11 @@ SW_TEST_CASE( VirtualCursorTest, StickMovesTheCursorByVelocityTimesFrameTime )
 SW_TEST_CASE( VirtualCursorTest, PadButtonsBecomeMouseButtons )
 {
     sw::InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( sw::InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     sw::GamepadDevice* pPad = input.getGamepad( 0 );
     if ( pPad == nullptr )
     {
-        input.shutdown();
+        sw::InputSubsystemTestAccess::shutdown( input );
         return;
     }
     pPad->setVirtualSession( true );
@@ -142,7 +143,7 @@ SW_TEST_CASE( VirtualCursorTest, PadButtonsBecomeMouseButtons )
     SW_EXPECT_TRUE( listEvent.empty() );
 
     pPad->setVirtualSession( false );
-    input.shutdown();
+    sw::InputSubsystemTestAccess::shutdown( input );
 }
 
 /**
@@ -156,12 +157,12 @@ SW_TEST_CASE( VirtualCursorTest, SubsystemCursorTakesEngineInputSettings )
     settings._virtualCursorDeadzone = 0.3f;
     settings._virtualCursorExponent = 1.5f;
     sw::InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize( settings ) );
+    SW_REQUIRE_TRUE( sw::InputSubsystemTestAccess::initialize( input, settings ) );
     const sw::VirtualCursorSettings& cursor = input.getVirtualCursor().getSettings();
     SW_EXPECT_NEAR( 1234.0f, cursor._speed, 0.0001f );
     SW_EXPECT_NEAR( 0.3f, cursor._deadzone, 0.0001f );
     SW_EXPECT_NEAR( 1.5f, cursor._exponent, 0.0001f );
-    input.shutdown();
+    sw::InputSubsystemTestAccess::shutdown( input );
 }
 
 /**
@@ -174,11 +175,11 @@ SW_TEST_CASE( VirtualCursorTest, GamepadTriggerThresholdsComeFromEngineInputSett
     settings._triggerDeadzone       = 0.1f;
     settings._triggerPressThreshold = 0.8f;
     sw::InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize( settings ) );
+    SW_REQUIRE_TRUE( sw::InputSubsystemTestAccess::initialize( input, settings ) );
     sw::GamepadDevice* pPad = input.getGamepad( 0 );
     if ( pPad == nullptr )
     {
-        input.shutdown();
+        sw::InputSubsystemTestAccess::shutdown( input );
         return; // 이 플랫폼에는 게임패드 장치가 없다
     }
     constexpr uint16 kLeftTriggerControl = 100;
@@ -189,7 +190,7 @@ SW_TEST_CASE( VirtualCursorTest, GamepadTriggerThresholdsComeFromEngineInputSett
     SW_EXPECT_FALSE( pPad->isControlDown( kLeftTriggerControl ) );
     pPad->setAxis( sw::GamepadDevice::Axis::LeftTrigger,0.9f );
     SW_EXPECT_TRUE( pPad->isControlDown( kLeftTriggerControl ) );
-    input.shutdown();
+    sw::InputSubsystemTestAccess::shutdown( input );
 }
 
 /**
@@ -198,11 +199,11 @@ SW_TEST_CASE( VirtualCursorTest, GamepadTriggerThresholdsComeFromEngineInputSett
 SW_TEST_CASE( VirtualCursorTest, DistanceDoesNotDependOnFrameRate )
 {
     sw::InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( sw::InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     sw::GamepadDevice* pPad = input.getGamepad( 0 );
     if ( pPad == nullptr )
     {
-        input.shutdown();
+        sw::InputSubsystemTestAccess::shutdown( input );
         return; // 이 플랫폼에는 게임패드 장치가 없다
     }
     pPad->setVirtualSession( true );
@@ -236,7 +237,7 @@ SW_TEST_CASE( VirtualCursorTest, DistanceDoesNotDependOnFrameRate )
     SW_EXPECT_NEAR( 220.0f, arrFinalX[1], 6.0f );
     SW_EXPECT_NEAR( 220.0f, arrFinalX[2], 12.0f );
     pPad->setVirtualSession( false );
-    input.shutdown();
+    sw::InputSubsystemTestAccess::shutdown( input );
 }
 
 SW_TEST_FILE_END()

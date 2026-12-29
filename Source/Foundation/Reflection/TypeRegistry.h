@@ -68,19 +68,6 @@ namespace sw
         // ------------------------------------------------------------------------------
         /** @brief 생성 코드의 서술자로 타입을 등록하고 옛 이름(별칭) · 지운 이름까지 잇습니다. */
         void registerType( const TypeDesc& desc );
-        /** @brief 생성 코드의 서술자로 열거형을 등록하고 옛 이름(별칭)을 잇습니다. */
-        void registerEnum( const EnumInfoDesc& desc );
-        /** @brief TypeInfo를 등록합니다. 값으로 받는다 — 옮겨 넘기면 프로퍼티 목록을 복사하지 않는다. */
-        void registerClass( TypeInfo info );
-        /** @brief EnumInfo를 등록합니다. 값으로 받아 옮겨 담는다(생성 등록은 옮겨 넘겨 열거자 표를 다시 복사하지 않는다, `registerClass` 와 같은 꼴). */
-        void registerEnum( EnumInfo info );
-
-        /**
-         * @brief 지운 타입 이름(`REFLECT( RemovedType = … )`)을 등록합니다. 그 이름의 32 비트 해시는 옛 세이브의 타입 태그에 남아 있어 비워 두지 않는다.
-         * @details 새 타입 · enum 이 그 이름이나 해시를 쓰면 등록이 `Reflection.TypeNameHashClash` 오류를 남기고 들이지 않는다. 해시로 찾으면 빈 이름이라
-         *          옛 태그를 새 타입으로 잘못 옮기지 않는다. 언리얼 CoreRedirects 의 지운 클래스 기록과 같은 자리다(그쪽은 ini 데이터, 여기는 뒤를 이은 타입의 선언).
-         */
-        void registerRetiredTypeName( const utf8* pRetiredName );
 
         // ------------------------------------------------------------------------------
         // 4) 조회: 이름, 정규 이름, 해시로 찾고 별칭도 찾는다
@@ -89,8 +76,6 @@ namespace sw
         const TypeInfo* findType( const hashed_string& nameOrFullyQualifiedName ) const;
         /** @brief 이름이 반사 구조체(내장 값 타입이 아님)면 그 타입입니다(`TypeResolver::findStructType`). 컨테이너 모양처럼 칸의 값 묶음이 없는 곳이 이름으로 찾는다. */
         const TypeInfo* findStructType( const hashed_string& nameOrFullyQualifiedName ) const;
-        /** @brief 이 레지스트리의 `findType` 으로 찾는 해석기입니다. 레지스트리가 살아 있는 동안만 쓴다. */
-        TypeResolver makeResolver() const;
         /**
          * @brief 타입 테이블이 바뀔 때마다 오르는 세대입니다. 기록해 둔 빈 결과(`TypeLookupCache` 의 미등록, 찾지 못한 부모)를
          *        다시 찾을지 이 값으로 정합니다.
@@ -117,22 +102,8 @@ namespace sw
         /** @brief 이 enum 의 등록 내용(모듈, 크기, 부호, 플래그, 열거자별 값)을 사람이 읽을 수 있는 텍스트로 반환합니다(`describeType` 의 짝). */
         string describeEnum( const hashed_string& nameOrFullyQualifiedName ) const;
 
-        /** @brief 템플릿 인자 타입 T의 TypeInfo를 조회합니다. */
-        template <typename T>
-        const TypeInfo* findType() const
-        {
-            return findType( ReflectTypeName::typeFullyQualifiedName<T>() );
-        }
-
         /** @brief 컴파일러가 만든 enum 정규 이름(`ReflectTypeName::typeFullyQualifiedName<E>()`)으로 찾고, 없으면 마지막 이름(leaf)으로 찾습니다. 없으면 nullptr 입니다. */
         const EnumInfo* findEnumByTypeFullyQualifiedName( const hashed_string& fullyQualifiedName ) const;
-
-        /** @brief 템플릿 enum 타입 E의 EnumInfo를 조회합니다. */
-        template <typename E>
-        const EnumInfo* findEnum() const
-        {
-            return findEnumByTypeFullyQualifiedName( ReflectTypeName::typeFullyQualifiedName<E>() );
-        }
 
         /** @brief 지금까지 상속 캐시를 다시 지은 타입 수의 누계입니다(`relinkAffectedLocked`, 계측 — `engine::ModuleRegistrationUtil::registerModuleTypes` 가 모듈마다 차이를 남긴다). */
         uint64 getInheritedCacheInvalidations() const { return _inheritedCacheInvalidations.load( std::memory_order_relaxed ); }
@@ -171,6 +142,31 @@ namespace sw
          * @details 타입과 enum 은 한 해시 공간이다(태그는 어느 쪽인지 적지 않는다). 등록이 같은 해시의 다른 이름을 거절하므로 답은 하나다.
          */
         hashed_string findWireTypeNameByHash( uint32 nameHash ) const;
+
+    private:
+        friend struct TypeRegistryTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 생성 코드의 서술자로 열거형을 등록하고 옛 이름(별칭)을 잇습니다. */
+        void registerEnum( const EnumInfoDesc& desc );
+        /** @brief TypeInfo를 등록합니다. 값으로 받는다 — 옮겨 넘기면 프로퍼티 목록을 복사하지 않는다. */
+        void registerClass( TypeInfo info );
+        /** @brief EnumInfo를 등록합니다. 값으로 받아 옮겨 담는다(생성 등록은 옮겨 넘겨 열거자 표를 다시 복사하지 않는다, `registerClass` 와 같은 꼴). */
+        void registerEnum( EnumInfo info );
+        /**
+         * @brief 지운 타입 이름(`REFLECT( RemovedType = … )`)을 등록합니다. 그 이름의 32 비트 해시는 옛 세이브의 타입 태그에 남아 있어 비워 두지 않는다.
+         * @details 새 타입 · enum 이 그 이름이나 해시를 쓰면 등록이 `Reflection.TypeNameHashClash` 오류를 남기고 들이지 않는다. 해시로 찾으면 빈 이름이라
+         *          옛 태그를 새 타입으로 잘못 옮기지 않는다. 언리얼 CoreRedirects 의 지운 클래스 기록과 같은 자리다(그쪽은 ini 데이터, 여기는 뒤를 이은 타입의 선언).
+         */
+        void registerRetiredTypeName( const utf8* pRetiredName );
+        /** @brief 이 레지스트리의 `findType` 으로 찾는 해석기입니다. 레지스트리가 살아 있는 동안만 쓴다. */
+        TypeResolver makeResolver() const;
+
+        /** @brief 템플릿 인자 타입 T의 TypeInfo를 조회합니다. */
+        template <typename T>
+        const TypeInfo* findType() const
+        {
+            return findType( ReflectTypeName::typeFullyQualifiedName<T>() );
+        }
 
     private:
         // 형식으로 묻는 조회(`EnumNameCache::getEnumName( value )` · `T::StaticType()` · `TypeInfo::getParentType`)는 받는 인자에 문맥이 없어 묶인 표를 스스로 찾는다. 그 형식만 친구이고,

@@ -108,7 +108,6 @@ namespace sw
         {
             return ( lhs > rhs && lhs - rhs <= kHalfRange ) || ( lhs < rhs && rhs - lhs > kHalfRange );
         }
-        static constexpr bool isLess( uint16 lhs, uint16 rhs ) { return isGreater( rhs, lhs ); } // 작다는 크다를 뒤집어 부른 것이다
         /** @brief @p lhs - @p rhs 를 감김을 고려한 부호 있는 차이로 반환합니다. */
         static constexpr int32 computeDifference( uint16 lhs, uint16 rhs )
         {

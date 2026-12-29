@@ -20,6 +20,9 @@
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 
+#include "Unit/Editor/Base/Asset/ModelImport/ModelImportMaterialTestAccess.h"
+#include "Unit/Editor/Base/Asset/ModelImport/ModelMaterialExtractTestAccess.h"
+
 namespace sw::editor
 {
     SW_TEST_FILE_BEGIN( InspectorMaterialRemapSelfTests )
@@ -52,7 +55,7 @@ namespace sw::editor
                     string woodText;
                     (void)FileUtil::readOptionalTextFile( ModelImportMaterial::makeSlotPath( testState._sideFolder, "wood" ), woodText ); // 다시 임포트가 바꿔 쓰는 사이라 못 읽으면 다음에 다시 본다
                     const string wood      = DataInheritance::findBasePath( woodText );
-                    const string woodRemap = DataInheritance::findBasePath( ModelImportMaterial::makeRemapMaterialText( "wood", testState._woodRemap ) ); // 부모 참조는 에셋 id 로 풀려 나온다
+                    const string woodRemap = DataInheritance::findBasePath( sw::editor::ModelImportMaterialTestAccess::makeRemapMaterialText( "wood", testState._woodRemap ) ); // 부모 참조는 에셋 id 로 풀려 나온다
                     if ( testState._phase == Phase::WaitExtracted )
                     {
                         const bool bApplied = wood == woodRemap;
@@ -74,7 +77,7 @@ namespace sw::editor
                     (void)testState._model.refresh( kSourceID );
                     const bool bNoRemap = testState._model.getMaterialSlots().size() == 2 && testState._model.getMaterialSlots()[0]._material.empty() && testState._model.getMaterialSlots()[1]._material.empty();
                     (void)context.expect( bNoRemap, "the material table still shows a remap after Clear All Remaps" );
-                    (void)context.expect( FileUtil::exists( ModelMaterialExtract::makeExtractPath( testState._sourcePath, "wood" ) ), "clearing the remap removed the extracted material" );
+                    (void)context.expect( FileUtil::exists( sw::editor::ModelMaterialExtractTestAccess::makeExtractPath( testState._sourcePath, "wood" ) ), "clearing the remap removed the extracted material" );
                     return testState.finish();
                 }
 
@@ -103,7 +106,7 @@ namespace sw::editor
                         if ( slot._slot == "wood" )
                             _woodRemap = slot._material;
                     }
-                    if ( context.expect( _woodRemap.empty() == false && FileUtil::exists( ModelMaterialExtract::makeExtractPath( _sourcePath, "wood" ) ), "Extract Materials wrote no hand material or remap" ) == false )
+                    if ( context.expect( _woodRemap.empty() == false && FileUtil::exists( sw::editor::ModelMaterialExtractTestAccess::makeExtractPath( _sourcePath, "wood" ) ), "Extract Materials wrote no hand material or remap" ) == false )
                         return finish();
                     _phase     = Phase::WaitExtracted;
                     _phaseStep = context.getStepIndex();

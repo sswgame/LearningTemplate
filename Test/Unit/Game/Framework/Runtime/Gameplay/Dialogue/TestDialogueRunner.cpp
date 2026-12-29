@@ -24,6 +24,8 @@
 #include "Framework/TestFlags.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
+#include "Unit/Game/Framework/Runtime/Base/Trigger/TriggerComponentTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Dialogue/DialogueRunnerComponentTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestDialogueRunner )
 
@@ -539,9 +541,9 @@ SW_TEST_CASE( DialogueRunnerTest, RevealedTextFollowsProgressAndLanguage )
     runner.setGraph( builder._asset );
     SW_REQUIRE_TRUE( runner.startDialogue() );
     SW_EXPECT_EQUAL( string{}, runner.getRevealedText() );
-    runner.update( GameSeconds{ 0.11f } ); // 해설 30 글자/초 — 3 글자
+    DialogueRunnerComponentTestAccess::update( runner, GameSeconds{ 0.11f } ); // 해설 30 글자/초 — 3 글자
     SW_EXPECT_EQUAL( string( "짧은 " ), runner.getRevealedText() );
-    runner.update( GameSeconds{ 100.0f } );
+    DialogueRunnerComponentTestAccess::update( runner, GameSeconds{ 100.0f } );
     SW_EXPECT_EQUAL( string( "짧은 줄" ), runner.getRevealedText() );
     SW_REQUIRE_TRUE( localization.setCurrentLanguage( "en" ) );
     SW_EXPECT_EQUAL( string( "Longer line" ), runner.getRevealedText() );
@@ -597,7 +599,7 @@ SW_TEST_CASE( DialogueRunnerTest, AutoWaitsOnTestimony )
     SW_REQUIRE_TRUE( runner.startDialogue() );
     for ( int32 step = 0; step < 10; ++step )
     {
-        runner.update( GameSeconds{ 100.0f } ); // 한 번에 타자 출력이 끝나거나 자동 지연이 지난다
+        DialogueRunnerComponentTestAccess::update( runner, GameSeconds{ 100.0f } ); // 한 번에 타자 출력이 끝나거나 자동 지연이 지난다
     }
     SW_EXPECT_EQUAL( kFirst, runner.getCurrentNodeID() );
 }
@@ -610,8 +612,8 @@ SW_TEST_CASE( DialogueRunnerTest, OnlyTimedChoiceFallsSilent )
     DialogueGraphAsset      graph = makeConversation();
     runner.setGraph( graph );
     SW_REQUIRE_TRUE( runner.startDialogue( kChoice ) );
-    runner.update( GameSeconds{ 100.0f } );
-    runner.update( GameSeconds{ 100.0f } );
+    DialogueRunnerComponentTestAccess::update( runner, GameSeconds{ 100.0f } );
+    DialogueRunnerComponentTestAccess::update( runner, GameSeconds{ 100.0f } );
     SW_EXPECT_TRUE( runner.getState() == DialogueRunnerState::WaitingForChoice );
     SW_EXPECT_EQUAL( 0, runner.countSilent() );
 
@@ -623,8 +625,8 @@ SW_TEST_CASE( DialogueRunnerTest, OnlyTimedChoiceFallsSilent )
     graph._listLink.push_back( DialogueAssetLink{ 100, DialogueGraphAsset::encodeOutputPin( kChoice ), DialogueGraphAsset::encodeInputPin( kLeft ) } );
     runner.setGraph( graph );
     SW_REQUIRE_TRUE( runner.startDialogue( kChoice ) );
-    runner.update( GameSeconds{ 100.0f } ); // 타자 출력 — 제한 시간은 아직 흐르지 않는다
-    runner.update( GameSeconds{ 100.0f } );
+    DialogueRunnerComponentTestAccess::update( runner, GameSeconds{ 100.0f } ); // 타자 출력 — 제한 시간은 아직 흐르지 않는다
+    DialogueRunnerComponentTestAccess::update( runner, GameSeconds{ 100.0f } );
     SW_EXPECT_EQUAL( kLeft, runner.getCurrentNodeID() );
     SW_EXPECT_EQUAL( 1, runner.countSilent() );
 }
@@ -815,7 +817,7 @@ SW_TEST_CASE( DialogueRunnerTest, StartActionOpensTheNamedDialogue )
     SW_REQUIRE_NOT_NULL( pRunner );
     SW_REQUIRE_NOT_NULL( pSwitch );
     pRunner->setGraph( makeConversation() );
-    pSwitch->setOnce( false );
+    TriggerComponentTestAccess::setOnce( *pSwitch, false );
     SW_REQUIRE_TRUE( pSwitch->setEnterActions( "dialogue.start(Elder)" ) );
     SW_EXPECT_TRUE( pSwitch->activate( pPlayer ) );
     SW_EXPECT_TRUE( pRunner->getState() == DialogueRunnerState::ShowingDialogue );

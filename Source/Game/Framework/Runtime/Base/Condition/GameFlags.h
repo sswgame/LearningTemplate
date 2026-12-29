@@ -84,8 +84,6 @@ namespace sw
 
         /** @brief 세이브용 목록을 이름 순(대소문자 무시 사전순)으로 채웁니다. */
         void fillEntries( vector<GameFlagEntry>& outListEntry ) const;
-        /** @brief 세이브에서 복원합니다. 지금 값은 모두 지웁니다. */
-        void restoreEntries( const vector<GameFlagEntry>& listEntry );
         /**
          * @brief 플래그를 이름 순으로 씁니다. 같은 플래그면 넣은 순서와 상관없이 같은 바이트가 나옵니다.
          *        `writeState` 의 바이트로 모두 바꿉니다. 깨졌으면 false 를 반환하고 상태는 그대로입니다.
@@ -94,6 +92,12 @@ namespace sw
 
         uint32 getRevision() const { return _revision; }
         size_t getCount() const { return _mapFlag.size(); }
+
+    private:
+        friend struct GameFlagsTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 세이브에서 복원합니다. 지금 값은 모두 지웁니다. */
+        void restoreEntries( const vector<GameFlagEntry>& listEntry );
 
     private:
         unordered_map<FlagName, int32> _mapFlag;

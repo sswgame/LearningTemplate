@@ -117,8 +117,6 @@ namespace sw
         /** @brief 그림자 직교 볼륨 크기를 설정합니다. */
         void setShadowExtent( float32 extent );
 
-        /** @brief 그림자 카메라를 원점에서 얼마나 뒤로 뺄지입니다. */
-        float32 getShadowCameraOffset() const { return _shadowDistance; }
         /** @brief 그림자 카메라 거리를 설정합니다. */
         void setShadowDistance( float32 distance );
 
@@ -127,13 +125,9 @@ namespace sw
         /** @brief 캐스케이드 수를 설정합니다(1~4 로 자릅니다). */
         void setShadowCascadeCount( uint32 count );
 
-        /** @brief 그림자 거리 끝에서 옅어지는 몫(0 ~ 1, 0 = 칼로 자른 끝)입니다. 카메라에 맞춘 원근 볼륨만 읽습니다. */
-        float32 getShadowFadeFraction() const { return _shadowFadeFraction; }
         /** @brief 옅어지는 몫을 설정합니다(0 ~ 1 로 자릅니다). */
         void setShadowFadeFraction( float32 fraction );
 
-        /** @brief 이 라이트의 그림자 view-projection 행렬을 만듭니다. */
-        float4x4 computeShadowViewProj() const;
         /** @brief 고정 볼륨(원점 둘레 반경 `_shadowExtent`)의 그림자 투영입니다. `shadowMapResolution` 은 그림자 맵(타일) 한 변의 텍셀 수입니다. */
         DirectionalShadowProjection computeShadowProjection( uint32 shadowMapResolution ) const;
         /**
@@ -155,16 +149,16 @@ namespace sw
         float32 getShadowViewDistance() const { return _shadowViewDistance; }
         /** @brief 그림자 거리를 설정합니다(0 = 고정 볼륨). */
         void setShadowViewDistance( float32 distance );
-        /** @brief 그림자를 받는 높이 띠의 아래 끝입니다. */
-        float32 getShadowReceiverMinHeight() const { return _shadowReceiverMinHeight; }
-        /** @brief 그림자를 받는 높이 띠의 위 끝입니다. */
-        float32 getShadowReceiverMaxHeight() const { return _shadowReceiverMaxHeight; }
         /** @brief 그림자를 받는 높이 띠를 설정합니다. 두 값이 같으면 띠로 자르지 않습니다. */
         void setShadowReceiverHeightRange( float32 minHeight, float32 maxHeight );
 
     protected:
         /** @brief 방향(`_directionType.xyz`)을 씁니다. */
         void writeGPULightTypeProperties( GPULight& outLight ) const override;
+
+    private:
+        /** @brief 이 라이트의 그림자 view-projection 행렬을 만듭니다. */
+        float4x4 computeShadowViewProj() const;
 
     private:
         PROPERTY( Category = "Light", DisplayName = "Ambient", Min = 0.0, Tooltip = "Ambient term" )

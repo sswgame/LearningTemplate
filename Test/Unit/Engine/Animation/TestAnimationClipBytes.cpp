@@ -11,6 +11,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Animation/TestPlayable.h"
 
+namespace sw
+{
+    /** @struct AnimationClipTestAccess @brief `AnimationClip` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AnimationClipTestAccess
+    {
+        static const vector<hashed_string>& getTrackNames( const AnimationClip& self ) { return self._listTrackName; }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestAnimationClipBytes )
 
 using namespace sw;
@@ -112,7 +121,7 @@ SW_TEST_CASE( AnimationClipBytesTest, WellFormedBytesRead )
     SW_EXPECT_TRUE( clip.getDuration() == Duration::fromSeconds( 2 ) );
     SW_EXPECT_TRUE( clip.getName() == hashed_string( "Clip" ) );
     SW_REQUIRE_EQUAL( 2u, clip.getTrackCount() );
-    SW_EXPECT_TRUE( clip.getTrackNames()[1] == hashed_string( "Head" ) );
+    SW_EXPECT_TRUE( AnimationClipTestAccess::getTrackNames( clip )[1] == hashed_string( "Head" ) );
     SW_EXPECT_EQUAL( -1, clip.getRootMotionTrack() );
     SW_REQUIRE_EQUAL( size_t{ 1 }, clip.getCurves().size() );
     SW_REQUIRE_EQUAL( size_t{ 1 }, clip.getCurves()[0]._listKey.size() );

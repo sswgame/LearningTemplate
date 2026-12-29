@@ -22,6 +22,7 @@
 #include "Framework/TestCaseRegistration.h"
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
+#include "Unit/Editor/Base/Workspace/Play/EditorPlaySessionSubsystemTestAccess.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
@@ -73,9 +74,9 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, PendingDestroyKeepsTheOriginalID )
     GameObjectManager* const pObjects = sceneManager.findActiveObjectManager();
 
     PlaySessionData data;
-    SW_REQUIRE_TRUE( EditorPlaySessionSubsystem::captureSnapshot( data ) );
+    SW_REQUIRE_TRUE( EditorPlaySessionSubsystemTestAccess::captureSnapshot( data ) );
     pObjects->destroyGameObject( pCrate ); // 지연 파괴 — 아직 그 id 로 등록돼 있다
-    EditorPlaySessionSubsystem::restoreSnapshot( data );
+    EditorPlaySessionSubsystemTestAccess::restoreSnapshot( data );
 
     GameObject* const pRestored = pObjects->findGameObjectByID( objectID );
     SW_REQUIRE_NOT_NULL( pRestored );
@@ -94,12 +95,12 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, StopCancelsTravelInFlight )
     SW_REQUIRE_TRUE( sceneManager.saveActiveSceneCopy( domain.makeDiskPath( "next.scene.xml" ) ) );
 
     PlaySessionData data;
-    SW_REQUIRE_TRUE( EditorPlaySessionSubsystem::captureSnapshot( data ) );
+    SW_REQUIRE_TRUE( EditorPlaySessionSubsystemTestAccess::captureSnapshot( data ) );
     const uint64            generation = sceneManager.getSceneGeneration();
     TaskFuture<SceneHandle> travel     = sceneManager.loadSceneAsync( test::ScopedScratchDomain::makeID( "next.scene.xml" ).str(), SceneLoadType::Travel );
     SW_REQUIRE_TRUE( travel.isValid() );
     SW_REQUIRE_TRUE( sceneManager.isTransitioning() );
-    EditorPlaySessionSubsystem::restoreSnapshot( data );
+    EditorPlaySessionSubsystemTestAccess::restoreSnapshot( data );
 
     SW_EXPECT_FALSE( sceneManager.isTransitioning() );
     sceneManager.updateTransitions(); // 남은 결과가 있으면 여기서 편집 씬이 바뀐다
@@ -117,15 +118,15 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, PlayWithoutSceneEndsWithoutScene )
     SW_REQUIRE_TRUE( sceneManager.getActiveScene() == nullptr );
 
     PlaySessionData data;
-    SW_REQUIRE_TRUE( EditorPlaySessionSubsystem::captureSnapshot( data ) );
+    SW_REQUIRE_TRUE( EditorPlaySessionSubsystemTestAccess::captureSnapshot( data ) );
     SW_REQUIRE_NOT_NULL( sceneManager.createEmptyActiveScene( "Game" ) );
-    EditorPlaySessionSubsystem::restoreSnapshot( data );
+    EditorPlaySessionSubsystemTestAccess::restoreSnapshot( data );
     SW_EXPECT_TRUE( sceneManager.getActiveScene() == nullptr );
 
     // 편집 씬을 연 채 다시 시작하면 앞 플레이의 "씬 없음" 이 남아 편집 씬을 내리지 않는다.
     SW_REQUIRE_NOT_NULL( EditorPlaySessionRestoreTestInternal::openEditScene( sceneManager ) );
-    SW_REQUIRE_TRUE( EditorPlaySessionSubsystem::captureSnapshot( data ) );
-    EditorPlaySessionSubsystem::restoreSnapshot( data );
+    SW_REQUIRE_TRUE( EditorPlaySessionSubsystemTestAccess::captureSnapshot( data ) );
+    EditorPlaySessionSubsystemTestAccess::restoreSnapshot( data );
     SW_REQUIRE_NOT_NULL( sceneManager.getActiveScene() );
     SW_EXPECT_TRUE( sceneManager.getActiveScene()->getName() == "Edit" );
 }
@@ -142,7 +143,7 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, SnapshotSaveFailureRefusesPlay )
     PlaySessionData data;
     PlaySessionDataTestAccess::setSnapshotSave( data, &EditorPlaySessionRestoreTestInternal::failSnapshotSave );
     SW_EXPECT_LOG( "EditorPlaySessionSubsystem.PlaySnapshotObjectFailed" );
-    SW_EXPECT_FALSE( EditorPlaySessionSubsystem::captureSnapshot( data ) );
+    SW_EXPECT_FALSE( EditorPlaySessionSubsystemTestAccess::captureSnapshot( data ) );
     SW_EXPECT_TRUE( data._snapshot._bHasSnapshot == SW_FALSE );
     SW_EXPECT_TRUE( data._snapshot._listStartObjectID.empty() );
 
@@ -164,13 +165,13 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, StopDestroysOnlyObjectsSpawnedDuring
     GameObjectManager* const pObjects = sceneManager.findActiveObjectManager();
 
     PlaySessionData data;
-    SW_REQUIRE_TRUE( EditorPlaySessionSubsystem::captureSnapshot( data ) );
+    SW_REQUIRE_TRUE( EditorPlaySessionSubsystemTestAccess::captureSnapshot( data ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, data._snapshot._listStartObjectID.size() );
     data._snapshot._listSnapshot.clear(); // 바이트를 잃어도 시작 집합은 남는다
     GameObject* const pSpawned = pObjects->createGameObject( hashed_string( "Spawned" ) );
     SW_REQUIRE_NOT_NULL( pSpawned );
     const uint64 spawnedID = pSpawned->getObjectID();
-    EditorPlaySessionSubsystem::restoreSnapshot( data );
+    EditorPlaySessionSubsystemTestAccess::restoreSnapshot( data );
     pObjects->processDeferredDestruction( ObjectDestructionTestAccess::getKey() );
 
     SW_EXPECT_NOT_NULL( pObjects->findGameObjectByID( crateID ) );
@@ -345,10 +346,10 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, PrefabVersionSurvivesRestore )
     prefabs.registerNestedPart( lidID, crateID, "scratch/lid.prefab.xml", "Lid", 88 );
 
     PlaySessionData data;
-    SW_REQUIRE_TRUE( EditorPlaySessionSubsystem::captureSnapshot( data ) );
+    SW_REQUIRE_TRUE( EditorPlaySessionSubsystemTestAccess::captureSnapshot( data ) );
     pScene->setGameObjectPrefabPath( crateID, "", 0 );
     prefabs.registerNestedPart( lidID, crateID, "scratch/lid.prefab.xml", "Lid", 0 );
-    EditorPlaySessionSubsystem::restoreSnapshot( data );
+    EditorPlaySessionSubsystemTestAccess::restoreSnapshot( data );
 
     const Scene::PlacedPrefab* const pPlaced = pScene->findGameObjectPrefab( crateID );
     const PrefabNestedPart* const    pPart   = prefabs.findNestedPart( lidID );

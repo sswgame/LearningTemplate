@@ -39,6 +39,20 @@ namespace sw::editor
             {  TerrainBrushMode::FillHole,                         { TerrainBrushTarget::Hole, nullptr }},
             {TerrainBrushMode::EraseLayer,                  { TerrainBrushTarget::LayerWeight, nullptr }},
         } );
+
+        /**
+         * @brief 중심에서 @p distance 떨어진 곳의 가중치입니다.
+         * @details 안쪽 반경 = 반경 × (1 − 감쇠) 안은 1, 반경 밖은 0, 그 사이는 smoothstep 으로 줄어든다.
+         */
+        float32 computeFalloffWeight( float32 distance, const TerrainBrushParams& params )
+        {
+            if ( params._radius <= 0.0f || distance >= params._radius )
+                return 0.0f;
+            const float32 inner = params.getInnerRadius();
+            if ( distance <= inner )
+                return 1.0f;
+            return 1.0f - MathUtil::smoothstep( inner, params._radius, distance );
+        }
     } // namespace
 
     TerrainBrushTarget TerrainBrush::getTarget( TerrainBrushMode mode )
@@ -72,16 +86,6 @@ namespace sw::editor
             cell        = holeFlag;
         }
         return bChanged;
-    }
-
-    float32 TerrainBrush::computeFalloffWeight( float32 distance, const TerrainBrushParams& params )
-    {
-        if ( params._radius <= 0.0f || distance >= params._radius )
-            return 0.0f;
-        const float32 inner = params.getInnerRadius();
-        if ( distance <= inner )
-            return 1.0f;
-        return 1.0f - MathUtil::smoothstep( inner, params._radius, distance );
     }
 
     void TerrainBrush::collectSamples( const float2& center, const TerrainBrushGrid& grid, const TerrainBrushParams& params,

@@ -41,10 +41,11 @@ namespace sw
          * @brief 살아 있는 추적자 @p lawmanCount 명을 내보내고 나머지는 거둡니다.
          * @param bSeen 법이 지금 대상을 보면 true 입니다. 나가 있는 추적자에게 @p targetPosition 을 새로 알립니다(못 보면 마지막으로 들은 자리를 뒤진다).
          */
-        void  update( GameObjectManager& manager, int32 lawmanCount, const float3& targetPosition, bool bSeen );
-        int32 getSentCount() const { return _sentCount; }
+        void update( GameObjectManager& manager, int32 lawmanCount, const float3& targetPosition, bool bSeen );
 
     private:
+        friend struct LawPursuitComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         PROPERTY( Category = "Pursuit", DisplayName = "Units", Tooltip = "Names of the inactive pursuer objects, sent in this order" )
         vector<hashed_string> _listUnit{};
         PROPERTY( RuntimeState, Min = 0 )

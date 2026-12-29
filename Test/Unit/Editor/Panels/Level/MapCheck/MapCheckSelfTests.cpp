@@ -3,19 +3,20 @@
 #include "Dev/Engine/World/Object/GameObject/Serialization/SceneValidationIssuesSubsystem.h"
 
 #include "Editor/Base/EditorSelfTestCase.h"
-#include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/Undo/CommandStack.h"
 #include "Editor/Panels/Level/MapCheck/MapCheckPanel.h"
 #include "Editor/Panels/Level/MapCheck/Model/MapCheckViewModel.h"
+#include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
 
+#include "Engine/Rendering/Visual/Component/PointLightComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Serialization/ObjectValidation.h"
-#include "Engine/Rendering/Visual/Component/PointLightComponent.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
+#include "Unit/Editor/Panels/Level/MapCheck/MapCheckPanelTestAccess.h"
 
 namespace sw::editor
 {
@@ -63,9 +64,9 @@ namespace sw::editor
 
                     // 오류가 먼저 나오고 이 테스트의 결과는 오류 하나다. 첫 오류 행들 중에서 이 오브젝트의 행을 누른다.
                     bool bSelected = false;
-                    for ( uint32 rowIndex = 0; rowIndex < pPanel->getRowCount() && bSelected == false; ++rowIndex )
+                    for ( uint32 rowIndex = 0; rowIndex < sw::editor::MapCheckPanelTestAccess::getRowCount( *pPanel ) && bSelected == false; ++rowIndex )
                     {
-                        if ( pPanel->selectRowObject( rowIndex ) == false )
+                        if ( sw::editor::MapCheckPanelTestAccess::selectRowObject( *pPanel, rowIndex ) == false )
                             continue;
                         const GameObject* pPrimary = editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObject();
                         bSelected                  = pPrimary != nullptr && pPrimary->getObjectID() == testState._objectID;

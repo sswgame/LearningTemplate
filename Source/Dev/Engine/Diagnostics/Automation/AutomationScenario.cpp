@@ -46,7 +46,7 @@ namespace sw
             {
                 const optional<DiskPath>                 looseFile = engine::EngineScopeUtil::getSubsystem<AssetPaths>().findLooseFile( path );
                 const string                             loosePath = looseFile.has_value() ? looseFile->str() : string{};
-                const bool                               bPackOnly = engine::EngineScopeUtil::getSubsystem<AssetManager>().getPackManager().allowsLooseFiles() == false;
+                const bool                               bPackOnly = engine::EngineScopeUtil::getSubsystem<AssetManager>().getPackManager().getContentSource() != ContentSource::Source;
                 StringBuilder<constant::buffer::kMax512> reason;
                 reason.appendFormat( "[read] not found (content root '%#', working folder '%#', ", engine::EngineScopeUtil::getSubsystem<AssetPaths>().getRootFolderPath().str(), FileUtil::getCurrentPath().str() );
                 if ( loosePath.empty() )
@@ -927,16 +927,6 @@ namespace sw
                                    .appendDetail( arrFrames ) );
         }
         return {};
-    }
-
-    string AutomationTestParams::makeLaunchArguments() const
-    {
-        StringBuilder<constant::buffer::kMax256> arguments;
-        for ( const NamedText& variable : _listLaunchVariable )
-        {
-            arguments.appendFormat( "%#%#=%#", arguments.size() == 0 ? "-" : " -", variable._name, variable._value );
-        }
-        return arguments.toString();
     }
 
     expected<uint32> AutomationLoad::selectScale( uint32 requestedScale ) const

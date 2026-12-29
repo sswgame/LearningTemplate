@@ -286,8 +286,6 @@ namespace sw
         /** @brief id 오름차순 목록 @p listPlacement 에서 @p placementID 가 들 자리입니다(같은 id 가 있으면 그 자리, 없으면 끼울 자리). */
         [[nodiscard]] static size_t computePlacementInsertIndex( const vector<HousingPlacement>& listPlacement, uint32 placementID );
 
-        bool                            canUndo() const { return _editCursor > 0; }
-        bool                            canRedo() const { return _editCursor < _listEdit.size(); }
         const HousingPlacement*         findPlacement( uint32 placementID ) const;
         const vector<HousingPlacement>& getPlacements() const { return _listPlacement; }
         /** @brief 놓인 부품의 `_decor` 합입니다. 배치에서 셈하므로 따로 저장 · 복제하지 않습니다. */
@@ -316,6 +314,8 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
+        friend struct HousingLayoutTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 이력 한 칸입니다. 놓기는 `_after`, 치우기는 `_before`, 옮기기는 둘 다를 듭니다(있는 쪽이 편집의 종류다). `_amount` 는 낸 값(놓기) · 돌려받은 값(치우기)입니다. */
         struct Edit
         {
@@ -357,6 +357,8 @@ namespace sw
         [[nodiscard]] bool resizeGrid( int32 level );
         /** @brief 읽거나 받은 배치 목록을 봅니다 — id 순서 · 다음 id, 카탈로그(지운 부품은 이어받은 부품으로 바꾼다), 판, 그리고 칸 규칙(`rebuildOccupancy`). */
         [[nodiscard]] bool validatePlacements();
+        bool               canUndo() const { return _editCursor > 0; }
+        bool               canRedo() const { return _editCursor < _listEdit.size(); }
 
     private:
         PROPERTY( CustomSave )

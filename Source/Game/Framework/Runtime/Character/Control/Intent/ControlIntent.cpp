@@ -77,6 +77,9 @@ namespace sw
                 outMove = float2{ computeValue( stepX, ControlIntent::kAxisSteps ), computeValue( stepY, ControlIntent::kAxisSteps ) };
                 return true;
             }
+
+            /** @brief 발동 사건의 번호가 있고 범위 안인지입니다. */
+            static bool isTriggerInRange( optional<int32> buttonIndex ) { return buttonIndex.has_value() && 0 <= *buttonIndex && *buttonIndex < ControlIntent::kTriggerIndexCount; }
         };
     } // namespace
 
@@ -120,7 +123,7 @@ namespace sw
 
     bool ControlIntent::wasTriggered( optional<int32> buttonIndex ) const
     {
-        if ( isTriggerInRange( buttonIndex ) == false )
+        if ( ControlIntentInternal::isTriggerInRange( buttonIndex ) == false )
             return false;
         for ( const ControlTrigger& trigger : _listTrigger )
         {
@@ -133,7 +136,7 @@ namespace sw
     bool ControlIntent::addTrigger( optional<int32> buttonIndex, float32 yaw, float32 pitch, ControlViewTick viewTick )
     {
         const bool bFull = _listTrigger.size() >= static_cast<size_t>( kMaxTriggers );
-        if ( bFull || isTriggerInRange( buttonIndex ) == false )
+        if ( bFull || ControlIntentInternal::isTriggerInRange( buttonIndex ) == false )
             return false;
         _listTrigger.push_back( ControlTrigger{ *buttonIndex, yaw, pitch, viewTick } );
         return true;

@@ -5,7 +5,9 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Diagnostics/Observability/DebugChannel.h"
 
@@ -13,6 +15,85 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        /** @brief 틱 순으로 정렬된 두 목록에서 둘 다 있는 틱 수를 셉니다. */
+        uint32 countCommonTicks( const vector<StateHashSample>& listLeft, const vector<StateHashSample>& listRight )
+        {
+            uint32 count      = 0;
+            size_t leftIndex  = 0;
+            size_t rightIndex = 0;
+            while ( leftIndex < listLeft.size() && rightIndex < listRight.size() )
+            {
+                const uint64 leftTick  = listLeft[leftIndex]._tick;
+                const uint64 rightTick = listRight[rightIndex]._tick;
+                if ( leftTick == rightTick )
+                {
+                    ++count;
+                    ++leftIndex;
+                    ++rightIndex;
+                }
+                else if ( leftTick < rightTick )
+                {
+                    ++leftIndex;
+                }
+                else
+                {
+                    ++rightIndex;
+                }
+            }
+            return count;
+        }
+
+        /** @struct EditorStateHashComparerInternal @brief 이 .cpp 만 쓰는 함수입니다. */
+        struct EditorStateHashComparerInternal
+        {
+            /** @brief `writeReport` 의 글을 되읽습니다. 빈 줄은 건너뛰고, 형식이 다른 줄이 하나라도 있으면 목록을 비우고 false 입니다. */
+            static bool parseReport( string_view text, vector<StateHashSample>& outListSample )
+            {
+                outListSample.clear();
+                for ( const string_view line : StringUtil::split( text, "\n", StringUtil::kSplitTrimDropEmpty ) )
+                {
+                    const size_t    space = line.find( ' ' );
+                    StateHashSample sample;
+                    const bool      bHasTick = space != string_view::npos && StringUtil::parseUint64( line.substr( 0, space ), sample._tick );
+                    const bool      bHasHash = bHasTick && Hash::tryParseText( line.substr( space + 1 ), sample._hash );
+                    // 읽지 못한 줄을 건너뛰면 그 틱이 비교에서 조용히 빠진다 — 다른 글(오류 답 · 다른 파일)을 이력으로 받지 않는다.
+                    if ( bHasHash == false )
+                    {
+                        outListSample.clear();
+                        return false;
+                    }
+                    outListSample.push_back( sample );
+                }
+                return true;
+            }
+
+            /**
+             * @brief 두 이력에서 틱이 같은데 해시가 다른 가장 이른 틱을 찾습니다. 한쪽에만 있는 틱은 건너뜁니다.
+             * @return 찾았으면 true
+             */
+            static bool tryGetFirstDivergence( const vector<StateHashSample>& listLeft, const vector<StateHashSample>& listRight, uint64& outTick )
+            {
+                bool bFound = false;
+                for ( const StateHashSample& left : listLeft )
+                {
+                    for ( const StateHashSample& right : listRight )
+                    {
+                        const bool bDiffers = left._tick == right._tick && left._hash != right._hash;
+                        const bool bEarlier = bFound == false || left._tick < outTick;
+                        if ( bDiffers && bEarlier )
+                        {
+                            outTick = left._tick;
+                            bFound  = true;
+                        }
+                    }
+                }
+                return bFound;
+            }
+        };
+    } // namespace
+
     EditorStateHashComparer::EditorStateHashComparer()
         : _arrSource{}
         , _arrChannel{}
@@ -64,7 +145,7 @@ namespace sw::editor
         if ( validateSourceIndex( sourceIndex ) == false )
             return false;
         vector<StateHashSample> listSample;
-        if ( StateHashHistorySubsystem::parseReport( reportText, listSample ) == false )
+        if ( EditorStateHashComparerInternal::parseReport( reportText, listSample ) == false )
         {
             StringBuilder<constant::buffer::kMax256> errorBuilder;
             errorBuilder.appendFormat( "%# is not a state hash history (<tick> <hex hash> per line)", label );
@@ -186,11 +267,6 @@ namespace sw::editor
         return 0 <= sourceIndex && sourceIndex < kSourceCount ? _arrClientProcess[sourceIndex] : int32{ constant::invalid_index::kInt32 };
     }
 
-    bool EditorStateHashComparer::hasChannelOrigin( int32 sourceIndex ) const
-    {
-        return 0 <= sourceIndex && sourceIndex < kSourceCount && _arrChannel[sourceIndex]._bValid;
-    }
-
     bool EditorStateHashComparer::compareObjects( uint64 leftTick, const vector<GameObjectHash>& listLeft, uint64 rightTick, const vector<GameObjectHash>& listRight )
     {
         if ( leftTick != rightTick )
@@ -256,36 +332,9 @@ namespace sw::editor
         }
         EditorStateHashComparison comparison;
         comparison._commonTickCount = countCommonTicks( listLeft, listRight );
-        comparison._bDiverged       = StateHashHistorySubsystem::tryGetFirstDivergence( listLeft, listRight, comparison._firstDivergentTick );
+        comparison._bDiverged       = EditorStateHashComparerInternal::tryGetFirstDivergence( listLeft, listRight, comparison._firstDivergentTick );
         _comparison                 = comparison;
         _bComparisonCurrent         = SW_TRUE;
         return true;
-    }
-
-    uint32 EditorStateHashComparer::countCommonTicks( const vector<StateHashSample>& listLeft, const vector<StateHashSample>& listRight )
-    {
-        uint32 count      = 0;
-        size_t leftIndex  = 0;
-        size_t rightIndex = 0;
-        while ( leftIndex < listLeft.size() && rightIndex < listRight.size() )
-        {
-            const uint64 leftTick  = listLeft[leftIndex]._tick;
-            const uint64 rightTick = listRight[rightIndex]._tick;
-            if ( leftTick == rightTick )
-            {
-                ++count;
-                ++leftIndex;
-                ++rightIndex;
-            }
-            else if ( leftTick < rightTick )
-            {
-                ++leftIndex;
-            }
-            else
-            {
-                ++rightIndex;
-            }
-        }
-        return count;
     }
 } // namespace sw::editor

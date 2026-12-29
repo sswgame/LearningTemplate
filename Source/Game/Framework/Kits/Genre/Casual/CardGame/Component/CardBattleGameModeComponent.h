@@ -49,8 +49,6 @@ namespace sw
         [[nodiscard]] bool endTurn();
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
-        /** @brief 판이 열렸고 내 턴이며 사람이 하면 true 입니다(자동 플레이면 false). */
-        bool isAwaitingCommand() const;
         bool isAcceptingInput() const override { return isAwaitingCommand(); }
         /** @brief 아래 전투 읽기는 열린 판에서만 부른다(클라이언트 뷰는 열린 판에서만 돈다). 열리지 않았으면 멈춘다(`requireBattle`). 열기 전에도 읽는 곳은 감시 값 `find…` 다. */
         const CardBattle& getBattle() const { return requireBattle(); }
@@ -61,11 +59,8 @@ namespace sw
         MatchResult             getPhase() const { return requireBattle().getPhase(); }
         int32                   getTurn() const { return requireBattle().getTurn(); }
         int32                   getPlayerHP() const { return requireBattle().getPlayerHP(); }
-        int32                   getEnemyHP() const { return requireBattle().getEnemy()._hp; }
         int32                   getHandCount() const { return requireBattle().getHand().getCount(); }
         int32                   getEnergy() const { return requireBattle().getEnergy(); }
-        int32                   getDrawPileCount() const { return requireBattle().getDrawPile().getCount(); }
-        int32                   getExhaustPileCount() const { return requireBattle().getExhaustPile().getCount(); }
         /** @brief 감시 값: 판이 열리기 전이면 빈 값입니다(전투가 아직 없다). */
         FUNCTION( Watch = "CardBattle.Phase", Tooltip = "MatchResult name of the deck battle" )
         optional<MatchResult> findPhase() const { return _battle.transform( &CardBattle::getPhase ); }
@@ -93,6 +88,8 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
 
     private:
+        friend struct CardBattleGameModeComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 열린 판의 전투입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
         const CardBattle& requireBattle() const { return _battle.value( SW_FUNCTION_SIGNATURE ); }
         CardBattle&       requireBattle() { return _battle.value( SW_FUNCTION_SIGNATURE ); }
@@ -105,7 +102,12 @@ namespace sw
         /** @brief 턴을 마치고 상대의 차례 결과의 소리를 쌓습니다. */
         void applyEndTurn();
         /** @brief 승패가 났으면 로그를 남기고 결과 보이기를 시작합니다. */
-        void settle();
+        void  settle();
+        int32 getDrawPileCount() const { return requireBattle().getDrawPile().getCount(); }
+        int32 getExhaustPileCount() const { return requireBattle().getExhaustPile().getCount(); }
+        /** @brief 판이 열렸고 내 턴이며 사람이 하면 true 입니다(자동 플레이면 false). */
+        bool  isAwaitingCommand() const;
+        int32 getEnemyHP() const { return requireBattle().getEnemy()._hp; }
 
     private:
         PROPERTY( Category = "Battle", DisplayName = "Deck", Required, Tooltip = "Deck id in the catalog" )

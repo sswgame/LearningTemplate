@@ -67,10 +67,11 @@ namespace sw
         }
 
         /** @brief 가득 찼는지입니다. 오래 안 쓴 버킷을 지울 때 봅니다(가득 찬 버킷은 새로 만든 것과 같다). */
-        bool  isFull( MonotonicNanoseconds now ) const { return computeTokenCount( now ) >= _capacity; }
-        int32 getCapacity() const { return _capacity; }
+        bool isFull( MonotonicNanoseconds now ) const { return computeTokenCount( now ) >= _capacity; }
 
     private:
+        friend struct TokenBucketTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         int64 computeAddedCount( MonotonicNanoseconds now ) const { return ( now - _lastRefill ).toNanoseconds() / _refillInterval.toNanoseconds(); }
 
         void refill( MonotonicNanoseconds now )

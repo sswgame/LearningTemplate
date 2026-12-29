@@ -58,14 +58,10 @@ namespace sw
 
         /** @brief 엔진의 에미터 id 입니다(컴포넌트 id). */
         AudioEmitterID getEmitterID() const { return AudioEmitterID{ getComponentID() }; }
-        /** @brief 시작할 때 내는 이벤트입니다. */
-        const hashed_string& getEvent() const { return _event; }
         /** @brief 시작할 때 낼 이벤트를 정합니다. */
         void setEvent( const hashed_string& eventName ) { _event = eventName; }
         /** @brief 레이캐스트 가림을 측정하는지입니다. */
         bool usesOcclusion() const { return _bOcclusion; }
-        /** @brief 레이캐스트 가림을 켜고 끕니다. */
-        void setOcclusion( bool bOcclusion ) { _bOcclusion = bOcclusion; }
         /** @brief 시작할 때 낼지 정합니다. */
         void setPlayOnBeginPlay( bool bPlay ) { _bPlayOnBeginPlay = bPlay; }
         /** @brief 마지막 가림 측정에서 링크 너머로 문 쪽에서 들리게 했는지 적습니다. `SceneAudioSubsystem` 만 씁니다. */
@@ -86,8 +82,12 @@ namespace sw
          * @details 유니티 AudioSource 가 GameObject 를 끄면 멈추고 켜면 Play On Awake 로 다시 내는 것과 같다 — 풀에 든 적의 소리가 마지막 자리에서 계속 나지 않게.
          */
         void onOwnerActiveInHierarchyChanged() override;
+        /** @brief 레이캐스트 가림을 켜고 끕니다. */
+        void setOcclusion( bool bOcclusion ) { _bOcclusion = bOcclusion; }
 
     private:
+        friend struct AudioEmitterComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         PROPERTY( Category = "Audio", DisplayName = "Event", Tooltip = "Event posted on begin play" )
         hashed_string _event{};
         PROPERTY( Category = "Audio", DisplayName = "Play On Begin Play", Tooltip = "Post the event when play begins" )

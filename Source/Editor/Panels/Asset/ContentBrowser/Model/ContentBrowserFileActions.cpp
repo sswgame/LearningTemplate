@@ -15,6 +15,28 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        /**
+         * @brief 이름 바꾸기의 대상 경로를 만듭니다. @p newName 에 확장자가 없으면 원래 확장자를 붙입니다.
+         * @return 이름이 비었거나 대상이 원래 경로와 같으면 false 입니다.
+         */
+        bool tryMakeRenameDestination( const AbsolutePath& sourceAbs, string_view newName, AbsolutePath& outDestinationAbs )
+        {
+            if ( newName.empty() )
+                return false;
+            string stem;
+            string suffix;
+            EditorAssetFileCommands::splitAssetName( PathUtil::getFileNamePart( sourceAbs.str() ), stem, suffix );
+            // 확장자는 그대로 둔다. 확장자까지 입력했으면 그것을 쓴다.
+            string fileName = PathUtil::normalizePath( newName ).str();
+            if ( suffix.empty() == false && StringUtil::endsWith( fileName, suffix ) == false )
+                fileName += suffix;
+            outDestinationAbs = sourceAbs.getParent().join( fileName );
+            return outDestinationAbs.isSamePath( sourceAbs ) == false;
+        }
+    } // namespace
+
     ContentBrowserMoveQueue::ContentBrowserMoveQueue()
         : _listMove{}
     {
@@ -144,21 +166,6 @@ namespace sw::editor
             return false;
         outDestinationAbs = std::move( destinationAbs );
         return true;
-    }
-
-    bool ContentBrowserFileActions::tryMakeRenameDestination( const AbsolutePath& sourceAbs, string_view newName, AbsolutePath& outDestinationAbs )
-    {
-        if ( newName.empty() )
-            return false;
-        string stem;
-        string suffix;
-        EditorAssetFileCommands::splitAssetName( PathUtil::getFileNamePart( sourceAbs.str() ), stem, suffix );
-        // 확장자는 그대로 둔다. 확장자까지 입력했으면 그것을 쓴다.
-        string fileName = PathUtil::normalizePath( newName ).str();
-        if ( suffix.empty() == false && StringUtil::endsWith( fileName, suffix ) == false )
-            fileName += suffix;
-        outDestinationAbs = sourceAbs.getParent().join( fileName );
-        return outDestinationAbs.isSamePath( sourceAbs ) == false;
     }
 
     bool ContentBrowserFileActions::confirmDelete()

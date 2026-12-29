@@ -332,6 +332,19 @@ namespace sw
                     }
                 }
             }
+
+            /** @brief 요청 태그 · 종류 · 결과를 채운 완료입니다. 나머지 칸(목록 · 커서 · 기간)은 부르는 쪽이 채운다. */
+            static LeaderboardCompletion make( uint64 requestTag, LeaderboardOperation operation, LeaderboardServiceResult result )
+            {
+                LeaderboardCompletion completion;
+                completion._requestTag = requestTag;
+                completion._operation  = operation;
+                completion._result     = result;
+                return completion;
+            }
+
+            /** @brief 캐시 점수를 구합니다. 오름차순 보드는 부호를 뒤집으며 두 번 부르면 원래 값이 됩니다. */
+            static int64 toCacheScore( LeaderboardSortOrder order, int64 score ) { return order == LeaderboardSortOrder::Ascending ? -score : score; }
         };
 
         /** @brief 순위 규칙 하나입니다. 정렬 방향으로 세우고 같은 점수는 계정 id 오름차순입니다. 다시 돌아도 같은 순위여야 하고, 캐시 순위(`makeRankMember`)도 이 순서입니다. */
@@ -1195,7 +1208,7 @@ namespace sw
     {
         if ( requestTag != 0 )
         {
-            LeaderboardCompletion completion = LeaderboardCompletion::make( requestTag, operation, result );
+            LeaderboardCompletion completion = LeaderboardLogicInternal::make( requestTag, operation, result );
             completion._score                = finalScore;
             completion._periodID             = periodID;
             _completionBuffer.push( std::move( completion ) );
@@ -1229,7 +1242,7 @@ namespace sw
             return;
         const LeaderboardRankKey rankKeyMade{ pBoard->_keyID, periodID };
         const string&            rankKey = rankKeyMade.str();
-        submitCacheScore( rankKey, accountID, toCacheScore( pBoard->_order, finalScore ) );
+        submitCacheScore( rankKey, accountID, LeaderboardLogicInternal::toCacheScore( pBoard->_order, finalScore ) );
         // 기간 보드의 정렬 집합은 기간이 끝나면 캐시가 지우게 한다. 기간마다 이 프로세스에서 한 번만 건다(점수 쓰기마다 요청이 늘지 않게).
         const Duration expireAfter = computeRankRetention( *pBoard, periodID, now );
         if ( expireAfter > Duration::zero() && _uniqueExpiringRankKeys.insert( rankKey ).second )
@@ -1372,7 +1385,7 @@ namespace sw
         const LeaderboardSortOrder order  = pBoard != nullptr ? pBoard->_order : LeaderboardSortOrder::Descending;
         for ( const LeaderboardScoreRow& row : listScore )
         {
-            submitCacheScore( rankKey, row._accountID, toCacheScore( order, row._score ) ); // 기다리던 목록은 위에서 뺐으므로 늦은 쓰기로 다시 쌓이지 않는다
+            submitCacheScore( rankKey, row._accountID, LeaderboardLogicInternal::toCacheScore( order, row._score ) ); // 기다리던 목록은 위에서 뺐으므로 늦은 쓰기로 다시 쌓이지 않는다
         }
         for ( const LeaderboardScoreRow& row : listLateWrite ) // 다시 채우는 동안 쓴 점수이다. 영속 저장소에서 읽은 이전 값을 덮으며 이미 캐시 점수이다
         {
@@ -1431,7 +1444,7 @@ namespace sw
             LeaderboardEntry entry;
             if ( LeaderboardLogicInternal::parseRankMember( reply._listMember[memberIndex]._member, entry._accountID ) == false )
                 continue;
-            entry._score = toCacheScore( order, reply._listMember[memberIndex]._score ); // 같은 함수로 부호를 되돌린다
+            entry._score = LeaderboardLogicInternal::toCacheScore( order, reply._listMember[memberIndex]._score ); // 같은 함수로 부호를 되돌린다
             entry._rank  = query._read._offset + static_cast<int32>( memberIndex ) + 1;
             query._listEntry.push_back( std::move( entry ) );
         }
@@ -1471,7 +1484,7 @@ namespace sw
         const auto queryIt = _mapQuery.find( queryID );
         if ( queryIt == _mapQuery.end() )
             return;
-        LeaderboardCompletion completion = LeaderboardCompletion::make( queryIt->second._read._requestTag, queryIt->second._read._operation, LeaderboardResult::Ok );
+        LeaderboardCompletion completion = LeaderboardLogicInternal::make( queryIt->second._read._requestTag, queryIt->second._read._operation, LeaderboardResult::Ok );
         completion._periodID             = queryIt->second._read._periodID;
         completion._listEntry            = std::move( queryIt->second._listEntry );
         _completionBuffer.push( std::move( completion ) );
@@ -1480,7 +1493,7 @@ namespace sw
 
     void LeaderboardLogic::completeRead( const PendingRead& read, LeaderboardServiceResult result )
     {
-        LeaderboardCompletion completion = LeaderboardCompletion::make( read._requestTag, read._operation, result );
+        LeaderboardCompletion completion = LeaderboardLogicInternal::make( read._requestTag, read._operation, result );
         completion._periodID             = read._periodID;
         _completionBuffer.push( std::move( completion ) );
     }
@@ -1488,7 +1501,7 @@ namespace sw
     void LeaderboardLogic::pushCompletion( uint64 requestTag, LeaderboardOperation operation, LeaderboardServiceResult result )
     {
         if ( requestTag != 0 )
-            _completionBuffer.push( LeaderboardCompletion::make( requestTag, operation, result ) );
+            _completionBuffer.push( LeaderboardLogicInternal::make( requestTag, operation, result ) );
     }
 
     void LeaderboardLogic::readStats( AccountID accountID, string_view cursor, int32 maxCount, uint64 requestTag )
@@ -1503,7 +1516,7 @@ namespace sw
         { return LeaderboardStoreJobs::readStats( connection, accountID, cursorText, pageSize ); },
                        [this, requestTag]( LeaderboardRead<LeaderboardStatsReply>& read )
         {
-            LeaderboardCompletion completion = LeaderboardCompletion::make( requestTag, LeaderboardOperation::Stats, read._result );
+            LeaderboardCompletion completion = LeaderboardLogicInternal::make( requestTag, LeaderboardOperation::Stats, read._result );
             completion._listStat             = std::move( read._value._listStat );
             completion._nextCursor           = std::move( read._value._nextCursor );
             _completionBuffer.push( std::move( completion ) );
@@ -1574,7 +1587,7 @@ namespace sw
         { return LeaderboardStoreJobs::readAchievements( connection, accountID, cursorText, pageSize ); },
                        [this, requestTag]( LeaderboardRead<LeaderboardAchievementsReply>& read )
         {
-            LeaderboardCompletion completion = LeaderboardCompletion::make( requestTag, LeaderboardOperation::Achievements, read._result );
+            LeaderboardCompletion completion = LeaderboardLogicInternal::make( requestTag, LeaderboardOperation::Achievements, read._result );
             completion._listAchievement      = std::move( read._value._listAchievement );
             completion._nextCursor           = std::move( read._value._nextCursor );
             _completionBuffer.push( std::move( completion ) );
@@ -1589,7 +1602,7 @@ namespace sw
         { return LeaderboardStoreJobs::readAchievementProgress( connection, listDefinition, accountID ); },
                        [this, requestTag]( LeaderboardRead<vector<AchievementProgress>>& read )
         {
-            LeaderboardCompletion completion = LeaderboardCompletion::make( requestTag, LeaderboardOperation::AchievementProgress, read._result );
+            LeaderboardCompletion completion = LeaderboardLogicInternal::make( requestTag, LeaderboardOperation::AchievementProgress, read._result );
             completion._listProgress         = std::move( read._value );
             _completionBuffer.push( std::move( completion ) );
         } );
@@ -1615,7 +1628,7 @@ namespace sw
         { return LeaderboardStoreJobs::readScoresOf( connection, board, periodID, listUnique, order ); },
                        [this, requestTag, periodID]( LeaderboardRead<vector<LeaderboardEntry>>& read )
         {
-            LeaderboardCompletion completion = LeaderboardCompletion::make( requestTag, LeaderboardOperation::ScoresOf, read._result );
+            LeaderboardCompletion completion = LeaderboardLogicInternal::make( requestTag, LeaderboardOperation::ScoresOf, read._result );
             completion._periodID             = periodID;
             completion._listEntry            = std::move( read._value );
             _completionBuffer.push( std::move( completion ) );
@@ -1640,7 +1653,7 @@ namespace sw
         { return LeaderboardStoreJobs::readSeasonResult( connection, key.str(), accountID ); },
                        [this, requestTag, seasonID]( const LeaderboardRead<LeaderboardEntry>& read )
         {
-            LeaderboardCompletion completion = LeaderboardCompletion::make( requestTag, LeaderboardOperation::SeasonResult, read._result );
+            LeaderboardCompletion completion = LeaderboardLogicInternal::make( requestTag, LeaderboardOperation::SeasonResult, read._result );
             completion._periodID             = seasonID;
             if ( read._result == LeaderboardResult::Ok )
                 completion._listEntry.push_back( read._value );

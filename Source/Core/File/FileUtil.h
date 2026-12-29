@@ -204,11 +204,6 @@ namespace sw
          *          부모 폴더는 만든다. @p maxAttempt 개를 다 써도 못 잡거나 쓰기 게이트가 막으면 이유를 남기고 빈 경로입니다.
          */
         [[nodiscard]] static AbsolutePath reserveUniquePath( const AbsolutePath& basePath, string_view extension, FileEntryType type, uint32 maxAttempt = kDefaultUniquePathAttempts, string_view numberSeparator = "-" );
-        /**
-         * @brief `reserveUniquePath` 가 지은 두 이름의 차례입니다. @p left 가 앞이면 true 입니다.
-         * @details 숫자 묶음은 수로, 나머지는 글자로 견준다(자연 순서) — 꼬리 번호 `-10` 이 `-9` 뒤이고, 꼬리 없는 이름이 `-2` 앞이다. 0 을 채운 시각 줄기(`yyyyMMdd-HHmmss`)는 글자 순과 같다.
-         */
-        [[nodiscard]] static bool isReservedNameBefore( string_view left, string_view right );
         /** @brief @p root 바로 아래 폴더 가운데 이름이 가장 늦은 것입니다(`isReservedNameBefore`). 폴더가 없거나 훑지 못하면 빈 경로입니다. */
         [[nodiscard]] static AbsolutePath findLatestReservedFolder( const AbsolutePath& root );
         /** @brief 경로에 항목(파일 또는 디렉터리) 이 있는지 반환합니다. 디렉터리인지는 `isFolder` 로 묻습니다. */
@@ -418,15 +413,21 @@ namespace sw
                                                 const StopToken& stopToken = {} );
         /** @brief 디렉터리 아래의 폴더를 모읍니다(경로 규칙 · 반환은 collectFiles 와 같습니다). */
         [[nodiscard]] static bool collectFolders( const AbsolutePath& folder, vector<AbsolutePath>& outListFolder, ScanDepth depth );
-        /** @brief 읽기 경로 아래의 폴더는 읽기 경로입니다. */
-        [[nodiscard]] static bool collectFolders( const DiskPath& folder, vector<DiskPath>& outListFolder, ScanDepth depth );
 
     private:
+        friend struct FileUtilTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         template <typename PathType>
         [[nodiscard]] static bool collectFilesInto( const DiskPath& folder, const string_view* pFilterExtension, size_t filterCount, vector<PathType>& outListFilePath, ScanDepth depth,
                                                     const StopToken& stopToken );
         template <typename PathType>
         [[nodiscard]] static bool collectFoldersInto( const DiskPath& folder, vector<PathType>& outListFolder, ScanDepth depth );
+
+        /**
+         * @brief `reserveUniquePath` 가 지은 두 이름의 차례입니다. @p left 가 앞이면 true 입니다.
+         * @details 숫자 묶음은 수로, 나머지는 글자로 견준다(자연 순서) — 꼬리 번호 `-10` 이 `-9` 뒤이고, 꼬리 없는 이름이 `-2` 앞이다. 0 을 채운 시각 줄기(`yyyyMMdd-HHmmss`)는 글자 순과 같다.
+         */
+        [[nodiscard]] static bool isReservedNameBefore( string_view left, string_view right );
     };
 
     /**
@@ -451,8 +452,6 @@ namespace sw
          * @brief 끝에 0 @p size 바이트를 덧붙입니다 — 쓰지 않고 건너뛰어 성긴 파일의 구멍으로 둔다(`PlatformFileUtil::markSparse`). 큰 빈 구역(슬롯 배치의 앞 빌드 자리 · 2 GiB 넘는 테스트 팩)의 자리다.
          */
         [[nodiscard]] expected<void> appendZeros( uint64 size );
-        /** @brief 쓰는 임시 파일을 성긴 파일로 표시합니다(`PlatformFileUtil::markSparse`). 못 하는 볼륨이면 false — `appendZeros` 가 0 을 실제로 쓴다. */
-        [[nodiscard]] bool markSparse();
         /** @brief 이미 쓴 구간 [@p offset, @p offset + @p size) 를 덮습니다. 쓴 끝을 넘으면 오류입니다. 다음 `append` 는 다시 끝에 붙는다. */
         [[nodiscard]] expected<void> writeAt( uint64 offset, const uint8* pData, size_t size );
         /** @brief 지금까지 쓴 바이트 수입니다(다음 `append` 의 오프셋). */
@@ -464,6 +463,8 @@ namespace sw
         [[nodiscard]] expected<void> commit( FailureLog failureLog = FailureLog::Log );
 
     private:
+        friend struct AtomicFileWriterTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 열린 임시 파일을 닫고 지웁니다(실패 · 소멸의 정리). */
         void discard();
 

@@ -8,6 +8,7 @@
 #include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Gameplay/UserSettings/UserSettingsSubsystemTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestConsentSettingListener )
 
@@ -27,7 +28,7 @@ namespace
 SW_TEST_CASE( ConsentLinkTest, NotifiesAppliedValueOnly )
 {
     UserSettingsSubsystem settings;
-    SW_REQUIRE_TRUE( settings.loadSchemaFromDetachedText( kSchemaXML, "test" ) );
+    SW_REQUIRE_TRUE( UserSettingsSubsystemTestAccess::loadSchemaFromDetachedText( settings, kSchemaXML, "test" ) );
 
     vector<CrashReportConsent>      listConsent;
     ConsentSettingListener<CrashReportConsent> link{ CrashReportSubsystem::kConsentSettingID, &CrashReportSubsystem::parseCrashReportConsent, CrashReportConsent::Local,
@@ -54,7 +55,7 @@ SW_TEST_CASE( ConsentLinkTest, NotifiesAppliedValueOnly )
 SW_TEST_CASE( ConsentLinkTest, UnreadableValueIsNarrowest )
 {
     UserSettingsSubsystem settings;
-    SW_REQUIRE_TRUE( settings.loadSchemaFromDetachedText( kSchemaXML, "test" ) );
+    SW_REQUIRE_TRUE( UserSettingsSubsystemTestAccess::loadSchemaFromDetachedText( settings, kSchemaXML, "test" ) );
     SW_REQUIRE_TRUE( settings.setPendingValue( hashed_string( CrashReportSubsystem::kConsentSettingID ), "send" ) == UserSettingSetResult::Accepted );
     (void)settings.applyPending();
 

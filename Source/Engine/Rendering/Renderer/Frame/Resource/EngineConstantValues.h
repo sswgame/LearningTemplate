@@ -26,18 +26,6 @@ namespace sw
     public:
         static constexpr uint32 kMaxValueBytes = 64; ///< float4x4 하나 크기
 
-        /** @brief 모든 값을 비웁니다. */
-        void clear()
-        {
-            _listEntry.clear();
-            _listIndex.clear();
-            ++_version;
-            for ( uint32& bufferVersion : _arrBufferVersion )
-            {
-                ++bufferVersion;
-            }
-        }
-
         /**
          * @brief 내용이 바뀔 때마다 증가하는 번호입니다.
          * @details 드로우마다 엔진 상수 버퍼를 새로 만들어 업로드할 필요가 있는지 판단하는 데 씁니다. 값이 그대로면
@@ -60,8 +48,6 @@ namespace sw
         void setFloat( const hashed_string& name, float32 value );
         /** @brief uint 값을 이름으로 설정합니다. */
         void setUint( const hashed_string& name, uint32 value );
-        /** @brief 원시 바이트 값을 이름으로 설정합니다. */
-        void setBytes( const hashed_string& name, const void* pData, uint32 byteSize );
 
         /** @brief 이름으로 값을 찾습니다(없으면 nullptr). */
         const uint8* find( const hashed_string& name, uint32& outSize ) const;
@@ -70,6 +56,8 @@ namespace sw
         void remove( const hashed_string& name );
 
     private:
+        friend struct EngineConstantValuesTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         struct Entry
         {
             hashed_string                _name;
@@ -86,6 +74,8 @@ namespace sw
         void insertIndex( uint32 entryIndex );
         /** @brief 표를 @p capacity 칸(2 의 거듭제곱)으로 다시 짓습니다. */
         void rebuildIndex( size_t capacity );
+        /** @brief 원시 바이트 값을 이름으로 설정합니다. */
+        void setBytes( const hashed_string& name, const void* pData, uint32 byteSize );
 
     private:
         vector<Entry>                           _listEntry;

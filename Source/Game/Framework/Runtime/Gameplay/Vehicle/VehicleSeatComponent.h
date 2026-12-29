@@ -121,8 +121,6 @@ namespace sw
         explicit VehicleSeatComponent( GameObject& owner );
         ~VehicleSeatComponent() override = default;
 
-        /** @brief 탈것이 터진 것인지입니다. 터진 탈것은 앉은 쪽을 내리고 새로 태우지 않습니다. */
-        bool isVehicleDestroyed() const;
         /** @brief 되살아난 탑승자가 있으면 첫 틱 뒤에 다시 앉힐 것으로 적습니다. */
         void onBeginPlay() override;
         /** @brief 앉은 쪽이 있으면 좌석 가속도를 재고 탑승 가속감을 냅니다. 비어 있으면 잰 값을 비웁니다. */
@@ -141,27 +139,17 @@ namespace sw
          * @brief 이 좌석을 @p rider 에게만 내줍니다. 무효 핸들이면 아무도 못 앉습니다. 부르지 않은 좌석은 누구나 앉습니다.
          * @details 누가 앉을 수 있는지의 규칙은 이 좌석을 가진 오브젝트의 다른 컴포넌트가 정한다(길들인 생물은 주인만).
          */
-        void                 setReservedRider( const GameObjectHandle& rider ) { _reservedRider = rider; }
-        bool                 allowsRider( const GameObjectHandle& rider ) const { return _reservedRider.has_value() == false || *_reservedRider == rider; }
-        const hashed_string& getSocketName() const { return _socketName; }
-        void                 setSocketName( const hashed_string& socketName ) { _socketName = socketName; }
-        const float3&        getSeatOffset() const { return _seatOffset; }
-        void                 setSeatOffset( const float3& offset ) { _seatOffset = offset; }
-        const float3&        getExitOffset() const { return _exitOffset; }
-        void                 setExitOffset( const float3& offset ) { _exitOffset = offset; }
-        const hashed_string& getRiderPoseParameter() const { return _riderPoseParameter; }
-        float32              getEnterDistance() const { return _enterDistance; }
-        void                 setEnterDistance( float32 distance ) { _enterDistance = distance; }
+        void          setReservedRider( const GameObjectHandle& rider ) { _reservedRider = rider; }
+        void          setSocketName( const hashed_string& socketName ) { _socketName = socketName; }
+        void          setSeatOffset( const float3& offset ) { _seatOffset = offset; }
+        const float3& getExitOffset() const { return _exitOffset; }
+        void          setExitOffset( const float3& offset ) { _exitOffset = offset; }
         /** @brief 핸들 · 발판의 가운데(탈것 기준)와 두 손 · 두 발의 좌우 간격 절반을 정합니다. 간격 0 은 그 쪽이 없는 좌석입니다. */
         void setLimbPoints( const float3& handPoint, float32 handSpread, const float3& footPoint, float32 footSpread );
-        /** @brief 탈것 월드 변환 @p vehicleWorld 에서 앉은 사람의 손 · 발이 닿을 점입니다. */
-        TraversalContacts computeLimbContacts( const float4x4& vehicleWorld ) const;
         /** @brief 매끄럽게 한 좌석 가속도입니다(탈것 기준 — x 오른쪽, y 위, z 앞, m/s²). 비었거나 아직 두 걸음을 재지 않았으면 0 입니다. */
         const float3& getRideAcceleration() const { return _rideAcceleration; }
         /** @brief 지금 탑승자 기울임입니다(x 앞으로 숙임, y 왼쪽 기울임, rad). */
-        const float2&           getRiderLean() const { return _riderLean; }
-        const RideFeelSettings& getRideFeel() const { return _rideFeel; }
-        void                    setRideFeel( const RideFeelSettings& rideFeel ) { _rideFeel = rideFeel; }
+        const float2& getRiderLean() const { return _riderLean; }
 
     protected:
         void onRegister( GameObjectManager& manager ) override;
@@ -171,6 +159,8 @@ namespace sw
         void onStateApplied( bool bRestored ) override;
 
     private:
+        friend struct VehicleSeatComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 카메라 킥 · 충격과 소리 파라미터를 겁니다(오디오 · 카메라 디렉터는 게임 스레드에서만 부른다). */
         void applyRideFeedback();
         /** @brief 이 좌석의 @p riderPawn 을 내립니다(`dismount` 의 몸 — 좌석을 찾지 않는다). 탑승자 오브젝트 · 매니저가 없으면 false 입니다. */
@@ -202,6 +192,15 @@ namespace sw
          * @details 외형(`CharacterAppearanceComponent`)이 없는 탈것(스킨 메시 하나인 말)의 좌석이 쓴다 — 걸음새로 오르내리는 등(안장)을 탑승자가 따라간다.
          */
         [[nodiscard]] bool tryComputePoseSeat( float4x4& outSeatInVehicle ) const;
+        /** @brief 탈것이 터진 것인지입니다. 터진 탈것은 앉은 쪽을 내리고 새로 태우지 않습니다. */
+        bool                 isVehicleDestroyed() const;
+        const hashed_string& getSocketName() const { return _socketName; }
+        const float3&        getSeatOffset() const { return _seatOffset; }
+        const hashed_string& getRiderPoseParameter() const { return _riderPoseParameter; }
+        float32              getEnterDistance() const { return _enterDistance; }
+        bool                 allowsRider( const GameObjectHandle& rider ) const { return _reservedRider.has_value() == false || *_reservedRider == rider; }
+        /** @brief 탈것 월드 변환 @p vehicleWorld 에서 앉은 사람의 손 · 발이 닿을 점입니다. */
+        TraversalContacts computeLimbContacts( const float4x4& vehicleWorld ) const;
 
     private:
         PROPERTY( Category = "Seat", DisplayName = "Socket", Tooltip = "Socket the rider binds to: on the vehicle's appearance, or - without one - in its socket set or skeleton, followed every frame (empty: Seat Offset on the vehicle root)" )

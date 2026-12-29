@@ -145,10 +145,5 @@ namespace sw
         /** @brief 압축하고 오차를 측정합니다(임포트와 테스트용). */
         [[nodiscard]] static bool compressAndMeasure( const IAnimationCodec& codec, const AnimationRawClip& rawClip, const AnimationCodecSettings& settings,
                                                       vector<uint8>& outBytes, AnimationCodecStats& outStats );
-        /**
-         * @brief 원본과 블롭을 같은 시각들(샘플마다, 그리고 샘플 사이 가운데)에서 샘플해, 모델 공간 가상 정점(본 원점과 세 축 방향 shell 거리)의 최대 거리를 측정합니다.
-         * @details 코덱과 무관한 하나의 기준이라 Raw 와 ACL 을 같은 측정값으로 비교한다.
-         */
-        static float32 measureMaxError( const IAnimationCodec& codec, const AnimationRawClip& rawClip, const uint8* pBytes, size_t byteCount, float32 shellDistance );
     };
 } // namespace sw

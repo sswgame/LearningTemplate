@@ -52,12 +52,12 @@ namespace sw
 
         /** @brief 흐른(원천이 아닌) 칸의 수입니다. */
         uint32 getFlowingCellCount() const { return static_cast<uint32>( _mapLevel.size() ); }
-        /** @brief 원천에서의 거리입니다. 원천이거나 유체가 아니면 0 입니다. */
-        uint8 getLevel( const VoxelCoord& coord ) const;
 
         SW_DECLARE_STATE_IO_IN_PLACE();
 
     private:
+        friend struct VoxelFluidTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         static uint64     makeKey( const VoxelCoord& coord );
         static VoxelCoord toCoord( uint64 key );
         void              wake( const VoxelCoord& coord );
@@ -66,6 +66,8 @@ namespace sw
         uint32 stepCell( VoxelWorld& world, const VoxelCoord& coord, bool bLavaStep );
         /** @brief 블록과 단계를 씁니다(단계 0 은 원천 · 유체 아님). */
         uint32 write( VoxelWorld& world, const VoxelCoord& coord, VoxelBlockIndex block, uint8 level );
+        /** @brief 원천에서의 거리입니다. 원천이거나 유체가 아니면 0 입니다. */
+        uint8 getLevel( const VoxelCoord& coord ) const;
 
     private:
         unordered_map<uint64, uint8> _mapLevel;     ///< 흐른 칸 → 원천에서의 거리(1 부터)

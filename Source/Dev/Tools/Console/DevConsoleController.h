@@ -58,8 +58,6 @@ namespace sw
          * @return 그릴 오버레이를 두었으면 true 입니다. 없어도 입력은 받습니다.
          */
         [[nodiscard]] bool initialize( InputSubsystem* pInput, unique_ptr<IDevConsoleView> view );
-        /** @brief 글자 콜백을 해제하고 키보드 포커스를 게임에 돌려준 뒤 오버레이를 닫습니다. `InputSubsystem` 보다 먼저 부릅니다. */
-        void shutdown();
 
         /**
          * @brief 셸 InputMap 의 콘솔 액션과 이번 프레임 글자를 처리하고, 열려 있으면 오버레이에 그립니다. 디버그 키 맵을 갱신한 뒤 프레임마다 부릅니다.
@@ -68,13 +66,9 @@ namespace sw
          */
         void update( InputMap& shellMap );
 
-        bool isOpen() const { return _bOpen == SW_TRUE; }
         /** @brief 열고 닫습니다. 열면 키보드 포커스를 가져오고, 닫으면 게임에 돌려줍니다. */
         void        setOpen( bool bOpen );
         DevConsole& getConsole() { return _console; }
-
-        /** @brief 그릴 줄입니다. 마지막 출력 `kVisibleOutputCount` 줄과 입력 줄(`] 입력_`)로 이루어집니다. */
-        void collectVisibleLines( vector<DevConsoleLine>& outListLine ) const;
 
     private:
         /** @brief 포커스가 콘솔일 때 오는 글자입니다. 프레임 안에서 모았다가 `update` 가 붙이거나 버립니다. */
@@ -85,6 +79,11 @@ namespace sw
         void completeInputLine();
         /** @brief 디버그 키 맵에 콘솔 레이어와 액션이 모두 있으면 true 입니다. 처음 한 번만 검사하고, 빠졌으면 오류를 남깁니다. */
         bool validateConsoleActions( const InputMap& shellMap );
+        /** @brief 글자 콜백을 해제하고 키보드 포커스를 게임에 돌려준 뒤 오버레이를 닫습니다. `InputSubsystem` 보다 먼저 부릅니다. */
+        void shutdown();
+        bool isOpen() const { return _bOpen == SW_TRUE; }
+        /** @brief 그릴 줄입니다. 마지막 출력 `kVisibleOutputCount` 줄과 입력 줄(`] 입력_`)로 이루어집니다. */
+        void collectVisibleLines( vector<DevConsoleLine>& outListLine ) const;
 
     private:
         DevConsole                  _console;

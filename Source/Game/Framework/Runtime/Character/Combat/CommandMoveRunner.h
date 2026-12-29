@@ -54,8 +54,6 @@ namespace sw
 
         /** @brief 기술 목록을 겁니다. 프레임 데이터는 @p moves 에서 베껴 둡니다. 커맨드를 읽지 못하거나 표에 없는 기술이 하나라도 있으면 오류를 남기고 false 이며 비웁니다. */
         [[nodiscard]] bool setMoves( const vector<CommandMoveDef>& listMove, const MoveCatalog& moves );
-        /** @brief 쌓인 입력과 진행 중인 기술을 버립니다(기술 목록은 남는다). */
-        void reset();
         /**
          * @brief 한 걸음(1/60 초) 진행합니다.
          * @return 이번 걸음에 지속 프레임이 시작한 기술의 순번입니다(공격 판정을 낼 때). 없으면 비어 있습니다.
@@ -64,10 +62,14 @@ namespace sw
 
         bool                  hasMoves() const { return _listMove.empty() == false; }
         const CommandMoveDef& getMove( int32 index ) const { return _listMove[static_cast<size_t>( index )]; }
-        /** @brief 지금 진행 중인 기술입니다. 없으면 nullptr 입니다. */
-        const CommandMoveDef* getPlayingMove() const;
         /** @brief 후딜을 캔슬해 끼어든 횟수입니다. */
         int32 getCancelCount() const { return _cancelCount; }
+
+    private:
+        friend struct CommandMoveRunnerTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 쌓인 입력과 진행 중인 기술을 버립니다(기술 목록은 남는다). */
+        void reset();
 
     private:
         vector<CommandMoveDef> _listMove;

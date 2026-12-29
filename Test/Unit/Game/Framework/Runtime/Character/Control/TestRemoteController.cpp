@@ -17,6 +17,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
+namespace sw
+{
+    /** @struct RemoteControllerComponentTestAccess @brief `RemoteControllerComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RemoteControllerComponentTestAccess
+    {
+        static const DevCounter& getMissingTickCount( const RemoteControllerComponent& self ) { return self._missingTickCount; }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestRemoteController )
 
 using namespace sw;
@@ -71,7 +80,7 @@ SW_TEST_CASE( RemoteControllerTest, HoldsTheLastIntentAndTriggersOnce )
     SW_EXPECT_FALSE( fixture._pPawn->wasButtonTriggered( 2 ) );
     SW_EXPECT_NEAR( 1.0f, fixture._pPawn->getIntent()._move._y, 1e-3f );
     SW_EXPECT_NEAR( 0.5f, fixture._pPawn->getIntent()._controlYaw, 1e-3f );
-    SW_EXPECT_EQUAL( 0u, fixture._pRemote->getMissingTickCount().get() ); // 프레임이 네트 틱보다 빠른 것은 빠진 틱이 아니다
+    SW_EXPECT_EQUAL( 0u, RemoteControllerComponentTestAccess::getMissingTickCount( *fixture._pRemote ).get() ); // 프레임이 네트 틱보다 빠른 것은 빠진 틱이 아니다
 }
 
 /** @brief [RemoteControllerTest] uint32 끝 틱까지 받은 의도를 읽어도 끝난다. 고치기 전에는 32 비트 `<=` 반복이 끝 틱 다음 0 으로 감겨 프레임이 끝나지 않았다. */
@@ -141,7 +150,7 @@ SW_TEST_CASE( RemoteControllerTest, DefersTicksBeyondTheTriggerLimit )
     SW_EXPECT_EQUAL( size_t{ 2 }, fixture._pPawn->getIntent()._listTrigger.size() );
     SW_EXPECT_TRUE( fixture._pPawn->wasButtonTriggered( 3 ) );
     SW_EXPECT_EQUAL( 2u, test::ReflectedFieldRead::read<uint32>( *fixture._pRemote, kNextInputTickField ) );
-    SW_EXPECT_EQUAL( 0u, fixture._pRemote->getMissingTickCount().get() );
+    SW_EXPECT_EQUAL( 0u, RemoteControllerComponentTestAccess::getMissingTickCount( *fixture._pRemote ).get() );
 }
 
 /** @brief [RemoteControllerTest] 뒤의 틱이 왔는데 빠진 틱만 센다. 이미 읽은 틱은 버린다. */
@@ -152,7 +161,7 @@ SW_TEST_CASE( RemoteControllerTest, CountsGapsAndDropsOldTicks )
     fixture.update();
     fixture._pRemote->receiveIntent( 3, RemoteControllerTestFixture::makeIntent( 0.5f, 0, false ) );
     fixture.update();
-    SW_EXPECT_EQUAL( 2u, fixture._pRemote->getMissingTickCount().get() );
+    SW_EXPECT_EQUAL( 2u, RemoteControllerComponentTestAccess::getMissingTickCount( *fixture._pRemote ).get() );
     SW_EXPECT_NEAR( 0.5f, fixture._pPawn->getIntent()._move._y, 1e-2f );
 
     fixture._pRemote->receiveIntent( 2, RemoteControllerTestFixture::makeIntent( -1.0f, 0, true ) );

@@ -9,6 +9,19 @@
 
 #include <utility>
 
+namespace sw::editor
+{
+    /** @struct EditSnapshotHistoryTestAccess @brief `EditSnapshotHistory` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditSnapshotHistoryTestAccess
+    {
+        template <typename Object, typename... Args>
+        static decltype( auto ) cancelLast( Object& self, Args&&... args )
+        {
+            return self.cancelLast( std::forward<Args>( args )... );
+        }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestEditorDocumentState )
 
 using namespace sw;
@@ -196,7 +209,7 @@ SW_TEST_CASE( EditorDocumentStateTest, TheHistoryIsTheGivenCommandStack )
     SW_EXPECT_EQUAL( 2, testState._current );
 
     testState.edit( 3 );
-    testState._state.cancelLast(); // 편집을 거절했다
+    EditSnapshotHistoryTestAccess::cancelLast( testState._state ); // 편집을 거절했다
     SW_EXPECT_EQUAL( 2, testState._current );
     SW_EXPECT_FALSE( stack.canRedo() );
     SW_EXPECT_EQUAL( size_t{ 2 }, stack.getCommandCount() );

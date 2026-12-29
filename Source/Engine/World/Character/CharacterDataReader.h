@@ -99,12 +99,6 @@ namespace sw
         }
 
         /**
-         * @brief 문서를 텍스트에서 파싱하고 루트 원소를 찾습니다. 실패하면 오류를 남기고 false 입니다.
-         * @param pRootName 루트 원소 이름입니다(대소문자 무시).
-         */
-        [[nodiscard]] bool parseRoot( XMLDocument& outDocument, string_view xmlText, const utf8* pRootName, XMLNode& outRoot );
-
-        /**
          * @brief 오류 하나를 남깁니다. 원소 이름을 앞에 붙입니다(`ValidationContext::addElementError`). id 없는 형태는 없다 — 오류 종류마다 id 를 정한다.
          * @param pID `"영역.사건"` 꼴의 글자 상수입니다(`SW_LOG_ERROR_ID` 와 같다). 테스트가 문구가 아니라 이것으로 찾는다.
          */
@@ -153,7 +147,6 @@ namespace sw
             const TDef current = inoutDef; // 지금 값을 기본값으로 넘기면 적지 않은 칸이 그대로 남는다
             return readProperties( node, &inoutDef, &current, *TDef::StaticType() );
         }
-        bool readProperties( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo );
         /** @brief 속성이 하나라도 있으면 오류를 남깁니다(속성이 없어야 하는 원소, 예를 들어 루트). */
         void reportUnexpectedAttributes( const XMLNode& node );
         /** @brief 모르는 자식 원소 하나를 오류로 남깁니다. */
@@ -176,6 +169,8 @@ namespace sw
         static string formatNameList( const vector<hashed_string>& listName );
 
     private:
+        friend struct CharacterDataReaderTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief `loadStaged` 의 몸통을 템플릿 밖에 두려고 읽기 함수를 지운 꼴입니다(`XMLDocument` 는 .cpp 에서만 본다). */
         using RootReadFunction = void ( * )( const void* pRead, const XMLNode& root, CharacterDataReader& reader );
         template <typename TReadRoot>
@@ -189,6 +184,12 @@ namespace sw
         [[nodiscard]] bool openRoot( XMLDocument& outDocument, const CharacterDataSource& source, const utf8* pRootName, XMLNode& outRoot );
         /** @brief 루트 찾기 결과가 실패면 이유를 오류로 남깁니다. 찾았으면 true 입니다. */
         bool reportRootStatus( const XMLDocument& document, XMLRootStatus status, const utf8* pRootName );
+        bool readProperties( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo );
+        /**
+         * @brief 문서를 텍스트에서 파싱하고 루트 원소를 찾습니다. 실패하면 오류를 남기고 false 입니다.
+         * @param pRootName 루트 원소 이름입니다(대소문자 무시).
+         */
+        [[nodiscard]] bool parseRoot( XMLDocument& outDocument, string_view xmlText, const utf8* pRootName, XMLNode& outRoot );
 
     private:
         ValidationContext _issues; ///< 모은 오류. 출처 이름(읽는 파일)을 들고 `report` 가 줄마다 붙인다

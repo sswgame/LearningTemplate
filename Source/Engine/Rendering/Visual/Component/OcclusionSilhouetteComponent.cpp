@@ -49,12 +49,6 @@ namespace sw
         applyToMeshes();
     }
 
-    void OcclusionSilhouetteComponent::setColor( const float4& color )
-    {
-        _color = color;
-        applyToMeshes();
-    }
-
     InstanceHighlight OcclusionSilhouetteComponent::makeHighlight() const
     {
         if ( _bEnabled == SW_FALSE )

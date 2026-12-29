@@ -34,7 +34,6 @@ namespace sw
          */
         [[nodiscard]] bool initialize( int32 width, int32 height, float32 cellSize, const float3& origin );
 
-        void setCost( int32 x, int32 y, uint8 cost );
         void setBlocked( int32 x, int32 y, bool bBlocked ) { setCost( x, y, bBlocked ? kNavBlockedCost : kNavDefaultCost ); }
         /** @brief 사각 영역(양 끝 포함)의 값을 한꺼번에 바꿉니다. 건물을 놓을 때 씁니다. 리비전은 한 번만 오릅니다. */
         void setAreaCost( int32 minX, int32 minY, int32 maxX, int32 maxY, uint8 cost );
@@ -70,6 +69,11 @@ namespace sw
         const float3& getOrigin() const { return _origin; }
         uint32        getRevision() const { return _revision; }
         int32         computeIndex( const int2& cell ) const { return _topology.toIndex( cell ); }
+
+    private:
+        friend struct NavGridTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        void setCost( int32 x, int32 y, uint8 cost );
 
     private:
         vector<uint8> _listCost; ///< 행 우선(y × width + x)

@@ -187,12 +187,6 @@ namespace sw
         /** @brief 뷰-투영 행렬을 반환합니다. */
         float4x4 getViewProjectionMatrix( float32 aspectRatio ) const;
 
-        /**
-         * @brief 이 카메라의 질의(절두체 안인가 · 화면 크기 · 월드 ↔ 화면)를 만듭니다. 그린 뷰와 같게 물으려면 @p aspectRatio 에 `getDrawnAspect()` 를 넘깁니다.
-         * @details 언리얼 `FSceneView` · 유니티 `Camera.WorldToScreenPoint` 자리다. 한 프레임 안에서 여러 번 물을 때는 하나를 만들어 다시 쓴다(역행렬을 한 번 구한다).
-         */
-        SceneViewQuery makeViewQuery( float32 aspectRatio ) const;
-
         /** @brief 카메라가 그리는 눈의 월드 위치입니다. 월드 위치에 그리기 전용 오프셋(`setViewOffset`)을 더한 것이며, 뷰 행렬이 이 점을 씁니다. */
         float3 getCameraPosition() const { return getWorldPosition() + _viewOffset; }
         /**
@@ -201,8 +195,6 @@ namespace sw
          *          카메라가 반 픽셀 아래의 움직임을 영영 잃어 멈춘다. 그래서 그리는 눈만 옮긴다(유니티도 렌더 직전에만 붙인다).
          */
         void setViewOffset( const float3& offset ) { _viewOffset = offset; }
-        /** @brief 그리기 전용 눈 위치 오프셋입니다. */
-        const float3& getViewOffset() const { return _viewOffset; }
         /** @brief 카메라가 보는 방향(월드, 정규화)입니다. 로컬 +Z 를 월드 회전으로 돌린 것이며 뷰 행렬과 같은 축입니다. */
         float3 getCameraForward() const;
 

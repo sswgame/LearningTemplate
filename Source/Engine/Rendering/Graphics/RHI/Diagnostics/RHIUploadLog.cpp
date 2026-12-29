@@ -57,13 +57,6 @@ namespace sw
     }
 
     template <typename THandle>
-    bool RHIUploadLog<THandle>::hasEarlierContent( THandle handle ) const
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        return hasEarlierContentLocked( handle );
-    }
-
-    template <typename THandle>
     bool RHIUploadLog<THandle>::isUsedByFrameOnOtherThread( THandle handle ) const
     {
         ScopedLock<mutex> lock{ _mutex };

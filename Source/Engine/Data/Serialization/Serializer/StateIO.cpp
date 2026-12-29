@@ -270,6 +270,32 @@ namespace sw
                 if ( io.isReading() && io.validate( info.isDeclaredValue( stored ) ) ) // 열거자 밖 값은 거절한다(표식만 보는 isValidValue 로는 지나갔다)
                     info.writeValueToMemory( pValue, stored );
             }
+
+            static void readInt2( Archive& archive, int2& outValue )
+            {
+                archive >> outValue._x;
+                archive >> outValue._y;
+            }
+
+            static bool readRandom( Archive& archive, DeterministicRandom32& outRandom )
+            {
+                uint32 state = 0;
+                archive >> state;
+                if ( archive.isError() || state == 0 )
+                    return false;
+                outRandom.setSeed( state ); // 상태는 0 이 아니다 — 씨앗으로 다시 두면 같은 수열이 이어진다
+                return true;
+            }
+
+            static bool readCountdown( Archive& archive, Countdown& outCountdown )
+            {
+                float32 remaining = 0.0f;
+                archive >> remaining; // 유한하지 않은 값은 읽기가 오류로 남긴다(`readFiniteFloats`)
+                if ( archive.isError() )
+                    return false;
+                outCountdown._remaining = remaining;
+                return true;
+            }
         };
     } // namespace
 
@@ -336,7 +362,7 @@ namespace sw
     {
         if ( isReading() )
         {
-            readInt2( *_pArchive, inoutValue );
+            StateIOInternal::readInt2( *_pArchive, inoutValue );
             return;
         }
         writeInt2( *_pArchive, inoutValue );
@@ -362,7 +388,7 @@ namespace sw
     {
         if ( isReading() )
         {
-            validate( readCountdown( *_pArchive, inoutCountdown ) );
+            validate( StateIOInternal::readCountdown( *_pArchive, inoutCountdown ) );
             return;
         }
         writeCountdown( *_pArchive, inoutCountdown );
@@ -392,7 +418,7 @@ namespace sw
     {
         if ( isReading() )
         {
-            validate( readRandom( *_pArchive, inoutRandom ) );
+            validate( StateIOInternal::readRandom( *_pArchive, inoutRandom ) );
             return;
         }
         writeRandom( *_pArchive, inoutRandom );
@@ -591,25 +617,9 @@ namespace sw
         outArchive << value._y;
     }
 
-    void StateIO::readInt2( Archive& archive, int2& outValue )
-    {
-        archive >> outValue._x;
-        archive >> outValue._y;
-    }
-
     void StateIO::writeRandom( Archive& outArchive, const DeterministicRandom32& random )
     {
         outArchive << random.getState();
-    }
-
-    bool StateIO::readRandom( Archive& archive, DeterministicRandom32& outRandom )
-    {
-        uint32 state = 0;
-        archive >> state;
-        if ( archive.isError() || state == 0 )
-            return false;
-        outRandom.setSeed( state ); // 상태는 0 이 아니다 — 씨앗으로 다시 두면 같은 수열이 이어진다
-        return true;
     }
 
     void StateIO::writeStepTimer( Archive& outArchive, const FixedStepTimer& timer )
@@ -627,16 +637,6 @@ namespace sw
     void StateIO::writeCountdown( Archive& outArchive, const Countdown& countdown )
     {
         outArchive << countdown._remaining;
-    }
-
-    bool StateIO::readCountdown( Archive& archive, Countdown& outCountdown )
-    {
-        float32 remaining = 0.0f;
-        archive >> remaining; // 유한하지 않은 값은 읽기가 오류로 남긴다(`readFiniteFloats`)
-        if ( archive.isError() )
-            return false;
-        outCountdown._remaining = remaining;
-        return true;
     }
 
     void StateIO::writeRateAccumulator( Archive& outArchive, const RateAccumulator& accumulator )
@@ -931,7 +931,6 @@ namespace sw
         }
         flushBitRun();
     }
-
 } // namespace sw
 
 #include "StateIO.cpp.gen.inl"

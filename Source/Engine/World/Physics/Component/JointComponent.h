@@ -9,7 +9,6 @@
 #include "Core/Math/Radians.h"
 
 #include "Engine/World/Physics/Component/JointBaseComponent.h"
-#include "Engine/World/Physics/PhysicsBodyType.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -45,8 +44,6 @@ namespace sw
         const RigidBodyComponent* findPulleyLoad( uint32 index ) const;
         /** @brief Pulley 의 @p index 번째(0 = A, 1 = B) 바퀴 점(월드)입니다. 로프 그림이 지나는 점입니다. 배율이 0 이면 false 입니다. */
         [[nodiscard]] bool tryComputePulleyWheelPoint( uint32 index, float3& outPoint ) const;
-        /** @brief 모터를 바꿉니다(Hinge · Slider · Distance). 관절이 있으면 바로 듭니다. */
-        void setMotor( PhysicsMotorMode mode, float32 target, float32 maxForce );
         /** @brief Cone 의 스윙 한계를 바꿉니다. */
         void setSwingLimits( float32 swingLimitNormal, float32 swingLimitPlane );
 

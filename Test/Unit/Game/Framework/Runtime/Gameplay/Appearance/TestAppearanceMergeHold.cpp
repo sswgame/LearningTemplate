@@ -12,6 +12,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterAppearanceComponentTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestAppearanceMergeHold )
 
@@ -28,7 +29,7 @@ namespace
         bool                isAnimationActive() const { return false; }
         AnimationPoseAccess getPoseAccess() const { return AnimationPoseAccess::ReadsOnly; }
         void                runAnimationPhase( AnimationPhase /*phase*/, SkeletalMeshComponent& /*unit*/, const AnimationFrameContext& /*context*/ ) {}
-        bool                pollAnimationAssetsReady() const { return CharacterAppearanceComponent::isMergedMeshAwaited( true, _bMerged, true ) == false; }
+        bool                pollAnimationAssetsReady() const { return CharacterAppearanceComponentTestAccess::isMergedMeshAwaited( true, _bMerged, true ) == false; }
     };
 
     constexpr AnimationPhaseTaskTable kAppearanceMergeHoldTask =
@@ -48,19 +49,19 @@ namespace
 /** @brief [AppearanceMergeHoldTest] 피팅하는 부품은 조립이 도는 동안 베이크를 받기 전까지만 숨는다 — 끝났거나(베이크하지 못해도) 피팅이 없으면 그린다 */
 SW_TEST_CASE( AppearanceMergeHoldTest, FittedPartHidesOnlyWhileItsBakeIsAwaited )
 {
-    SW_EXPECT_TRUE( CharacterAppearanceComponent::isFitAwaited( true, false, true ) );
-    SW_EXPECT_FALSE( CharacterAppearanceComponent::isFitAwaited( true, true, true ) );
-    SW_EXPECT_FALSE( CharacterAppearanceComponent::isFitAwaited( true, false, false ) );
-    SW_EXPECT_FALSE( CharacterAppearanceComponent::isFitAwaited( false, false, true ) );
+    SW_EXPECT_TRUE( CharacterAppearanceComponentTestAccess::isFitAwaited( true, false, true ) );
+    SW_EXPECT_FALSE( CharacterAppearanceComponentTestAccess::isFitAwaited( true, true, true ) );
+    SW_EXPECT_FALSE( CharacterAppearanceComponentTestAccess::isFitAwaited( true, false, false ) );
+    SW_EXPECT_FALSE( CharacterAppearanceComponentTestAccess::isFitAwaited( false, false, true ) );
 }
 
 /** @brief [AppearanceMergeHoldTest] 몸은 합칠 부품이 있고, 아직 합친 메시를 그리지 않으며, 조립이 도는 중일 때만 기다린다 — 다시 조립하는 합친 몸 · 합치지 못하고 끝난 조립은 기다리지 않는다 */
 SW_TEST_CASE( AppearanceMergeHoldTest, AwaitsOnlyTheFirstMerge )
 {
-    SW_EXPECT_TRUE( CharacterAppearanceComponent::isMergedMeshAwaited( true, false, true ) );
-    SW_EXPECT_FALSE( CharacterAppearanceComponent::isMergedMeshAwaited( true, true, true ) );   // 지난 합친 메시(LOD 있음)를 그린다
-    SW_EXPECT_FALSE( CharacterAppearanceComponent::isMergedMeshAwaited( true, false, false ) ); // 합치지 못하고 끝났다 — 원본 몸이 나타난다
-    SW_EXPECT_FALSE( CharacterAppearanceComponent::isMergedMeshAwaited( false, false, true ) ); // 합치지 않는 캐릭터
+    SW_EXPECT_TRUE( CharacterAppearanceComponentTestAccess::isMergedMeshAwaited( true, false, true ) );
+    SW_EXPECT_FALSE( CharacterAppearanceComponentTestAccess::isMergedMeshAwaited( true, true, true ) );   // 지난 합친 메시(LOD 있음)를 그린다
+    SW_EXPECT_FALSE( CharacterAppearanceComponentTestAccess::isMergedMeshAwaited( true, false, false ) ); // 합치지 못하고 끝났다 — 원본 몸이 나타난다
+    SW_EXPECT_FALSE( CharacterAppearanceComponentTestAccess::isMergedMeshAwaited( false, false, true ) ); // 합치지 않는 캐릭터
 }
 
 /** @brief [AppearanceMergeHoldTest] 작업이 합친 메시를 기다리는 동안 몸 유닛의 등장 비율은 0(그리지 않음)이고, 걸리면 나타난다 */

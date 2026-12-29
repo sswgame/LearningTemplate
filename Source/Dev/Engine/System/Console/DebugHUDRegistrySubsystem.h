@@ -212,12 +212,8 @@ namespace sw
         const DebugHUDSectionRegistration* findSection( string_view name ) const;
         /** @brief 섹션 전부(순서 값 → 이름순)의 복사본입니다. 포인터는 이번 호출 안에서만 씁니다(모듈이 내려가면 빠진다). */
         vector<const DebugHUDSectionRegistration*> getSections() const;
-        /** @brief 등록된 섹션 수입니다. */
-        uint32 getCount() const;
         /** @brief 등록 · 해제마다 오르는 번호입니다(목록을 다시 지을 때를 안다). */
         uint64 getRevision() const;
-        /** @brief @p name 이 명령의 예약어라 섹션 이름으로 쓸 수 없으면 true 입니다. */
-        static bool isReservedName( string_view name );
 
         /**
          * @brief 대상을 보는 섹션(npc · movement · sequence · animrewind …)이 볼 오브젝트를 정합니다(무효 핸들은 지운다). 개발 명령 `debug.target` 과 씬 뷰 HUD(선택을 따른다)가 부른다.

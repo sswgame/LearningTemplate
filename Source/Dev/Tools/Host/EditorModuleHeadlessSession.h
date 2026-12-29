@@ -39,8 +39,6 @@ namespace sw
 
         /** @brief 에디터 모듈을 처음 부를 때 올려(정적 등록 · 타입 등록 · ABI 대조) API 표를 받습니다. 인스턴스 경로와 같은 표다. 실패하면 nullptr 이고 다시 올리려 하지 않는다. */
         [[nodiscard]] const EditorAPI* loadEditorAPI( const utf8* pPurpose );
-        /** @brief 켜진 에디터 확장 모듈(`EditorExtension`)을 의존 순서로 올립니다(에디터 모듈 뒤 — 올린 것은 소멸이 거꾸로 내린다). 하나라도 못 올리면 false 입니다. */
-        [[nodiscard]] bool loadExtensions();
 
         /**
          * @brief 에디터 인스턴스 없이 에디터 모듈만 로드해 @p type 원본을 임포트하거나 대조합니다(`App --import-textures`, `--import-models` 와 `--check-*`).
@@ -70,6 +68,10 @@ namespace sw
         [[nodiscard]] bool runUnitTests( const CommandLine& commandLine );
 
     private:
+        /** @brief 켜진 에디터 확장 모듈(`EditorExtension`)을 의존 순서로 올립니다(에디터 모듈 뒤 — 올린 것은 소멸이 거꾸로 내린다). 하나라도 못 올리면 false 입니다. */
+        [[nodiscard]] bool loadExtensions();
+
+    private:
         vector<ModuleLibrary>   _listExtension;      ///< 올린 확장 모듈(올린 순서)
         ModuleLibrary           _editorModule;       ///< 올린 에디터 모듈(없으면 빈 값)
         EditorAPI               _api;                ///< 올린 에디터 모듈이 채운 표(`exportEditorAPI`)
@@ -94,6 +96,10 @@ namespace sw
 
         /** @brief 표에서 청해진 작업을 차례로 돌립니다(세션 하나를 같이 쓴다). 실패한 작업이 없으면 true 입니다. */
         [[nodiscard]] static bool runRequested( const CommandLine& commandLine );
+
+    private:
+        friend struct EditorModuleCommandletTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief @p listTask 에서 청해진 작업을 차례로 돌립니다. 표와 떼어 둔 것은 규칙(청해진 줄만, 실패해도 계속)을 모듈 없이 테스트하기 위해서입니다. */
         [[nodiscard]] static bool runTable( span<const EditorModuleCommandlet> listTask, const CommandLine& commandLine, EditorModuleHeadlessSession& editorModule );
     };

@@ -42,8 +42,6 @@ namespace sw
 
         void onTick( TickContext& context ) override;
 
-        /** @brief 자리를 누가 채웠는지 다시 보고, 모두 채운 시간을 @p deltaTime 만큼 셉니다. 게임 스레드, 틱 밖. */
-        void updateRoles( float32 deltaTime );
         /**
          * @brief 돕는 폰 @p helper 가 갈 자리의 월드 위치입니다. 맡지 않은 폰이 시작해 두었고 빈 자리가 있을 때만 있습니다. 한 번 맡은 자리는 시작한 쪽이 놓을 때까지 그대로다.
          * @details 게임 스레드, 틱 밖(AI 감각).
@@ -69,6 +67,8 @@ namespace sw
         bool isStartedByOther( const GameObjectHandle& excluded ) const;
         /** @brief 채운 폰들에게 보상 효과를 걸고 신호를 넣습니다. */
         void complete();
+        /** @brief 자리를 누가 채웠는지 다시 보고, 모두 채운 시간을 @p deltaTime 만큼 셉니다. 게임 스레드, 틱 밖. */
+        void updateRoles( float32 deltaTime );
 
     private:
         PROPERTY( Category = "Coop", DisplayName = "Role Offsets", Tooltip = "One spot per role, offset from this object in world axes", Units = m )

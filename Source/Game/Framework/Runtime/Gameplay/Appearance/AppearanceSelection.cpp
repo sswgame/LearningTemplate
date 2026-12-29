@@ -12,7 +12,6 @@
 #include "Core/String/StringUtil.h"
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabase.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -509,14 +508,6 @@ namespace sw
             outDef._listSlot.push_back( slot );
         }
         return {};
-    }
-
-    void AppearanceSelection::previewSelection( const AppearanceDatabase& database, const AppearanceSelection& selection, const ExpandedAppearance& current,
-                                                ResolvedAppearance& outResolved, AppearanceSelectionReport& outReport )
-    {
-        ExpandedAppearance previewSpec;
-        applySelection( database, selection, current, previewSpec, outReport );
-        ResolvedAppearance::resolve( database, previewSpec, outResolved );
     }
 
     void AppearanceSelection::writeSelection( BitWriter& writer, const AppearanceSelection& selection, const AppearanceDatabase& database )

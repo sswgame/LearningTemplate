@@ -65,9 +65,6 @@ namespace sw
     public:
         MemoryContentFileSource();
 
-        /** @brief 파일 하나를 담습니다. 같은 경로면 덮어씁니다. */
-        void addFile( const DiskPath& path, vector<uint8> bytes );
-
         AsyncFileHandle open( const DiskPath& path ) const override;
         bool            isFile( const DiskPath& path ) const override;
         bool            isFolder( const DiskPath& path ) const override;
@@ -76,6 +73,8 @@ namespace sw
         AsyncReadHandle readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, AsyncReadCompleteDelegate onComplete ) const override;
 
     private:
+        friend struct MemoryContentFileSourceTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         map<DiskPath, shared_ptr<const vector<uint8>>> _mapFile; ///< 경로 글 순서라 나열이 실행마다 같다
     };
 } // namespace sw

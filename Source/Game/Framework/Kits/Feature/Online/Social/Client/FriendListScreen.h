@@ -35,11 +35,6 @@ namespace sw
         /** @brief 문서 @p documentPath 로 화면을 열고 모델을 연결합니다. 문서를 열지 못하면 무효 핸들입니다. 모델이 한 번도 묻지 않았으면(`Idle`) 목록을 묻습니다. */
         [[nodiscard]] static UIScreenHandle open( UISubsystem& ui, string_view documentPath, FriendList& model );
 
-        /** @brief 줄 위젯(글 하나)을 만듭니다. 목록이 보이는 줄 수만큼 부릅니다. */
-        [[nodiscard]] static unique_ptr<Widget> makeRow();
-        /** @brief 줄 위젯 @p row 가 친구 @p entry 를 보이게 합니다(계정, 접속 상태, 활동). */
-        static void bindRow( Widget& row, const SocialPresence& entry );
-
         /** @brief 화면 명령(`UIScreen::runCommand`)입니다. 모델에 목록을 다시 묻습니다. */
         FUNCTION( Category = "Friend List Command", Tooltip = "Ask the friend list again" )
         void refresh();
@@ -49,6 +44,14 @@ namespace sw
         /** @brief 받은 알림을 모델에 반영합니다. */
         void updateModel() override;
         void rebuild() override;
+
+    private:
+        friend struct FriendListScreenTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 줄 위젯(글 하나)을 만듭니다. 목록이 보이는 줄 수만큼 부릅니다. */
+        [[nodiscard]] static unique_ptr<Widget> makeRow();
+        /** @brief 줄 위젯 @p row 가 친구 @p entry 를 보이게 합니다(계정, 접속 상태, 활동). */
+        static void bindRow( Widget& row, const SocialPresence& entry );
 
     private:
         WeakRef<FriendList> _model; ///< 모델은 게임 쪽이 소유한다 — 먼저 사라지면 화면이 닫힌다

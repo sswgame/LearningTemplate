@@ -316,9 +316,6 @@ namespace sw
          *          단계가 아니라 루트 속성인 이유: 시작 뒤의 단계는 게임의 첫 틱보다 늦다.
          */
         bool _bRequiresForeground{ false };
-
-        /** @brief `_listLaunchVariable` 을 명령줄 인자(`-gv_a=1 -gv_b=x`)로 씁니다. 선언이 없으면 빈 글입니다. 띄우는 쪽(ctest, 손 실행)이 명령줄에 붙이고, 실행기는 시작할 때 값이 같은지 보고 다르면 읽기 오류로 멈춘다. */
-        string makeLaunchArguments() const;
     };
 
     /**
@@ -356,8 +353,6 @@ namespace sw
         AutomationStartCondition      getStartCondition() const { return _startCondition; }
         VirtualInputMode              getInputMode() const { return _inputMode; }
         const vector<AutomationStep>& getSteps() const { return _listStep; }
-        /** @brief 시나리오 프레임 @p frameIndex 가 `<AdvanceSimulation>` 이 흘리는 프레임이면 true 입니다(실행기가 그 프레임을 시뮬레이션 진행으로 돌린다 — `AutomationRunner::advanceSimulation`). */
-        bool isAdvanceSimulationFrame( uint32 frameIndex ) const;
         /** @brief 시나리오 프레임 @p frameIndex 에서 시작하는 `<AdvanceSimulation>` 진행 구간의 프레임 수입니다. 그 프레임에서 시작하는 구간이 없으면 0 입니다. */
         uint32 findAdvanceSimulationFramesStartingAt( uint32 frameIndex ) const;
         /** @brief 시나리오 프레임 @p frameIndex 에서 시작하는 모두 그리는 진행(`<AdvanceSimulation render="true">`)의 프레임 수입니다. 없으면 0 입니다. 재지 않는 부하 실행이 걸음을 묶을 때만 읽는다(`AutomationRunner::advanceSimulation`). */
@@ -368,11 +363,6 @@ namespace sw
          * @details 실행기가 앞 `<Screenshot>` 이 아직 패킷에 실리지 않았을 때 그 프레임을 붙잡을지 정한다 — 그리지 않는 진행이 사진을 밀거나 입력이 사진에 들지 않게.
          */
         bool hasFrameStartJobAt( size_t firstStepIndex, uint32 frameIndex ) const;
-        /**
-         * @brief 단계 순번 @p firstStepIndex 부터의 단계 가운데 그린 결과를 읽는 것(`AutomationWatchRegistration::needsDrawnFrame` 인 감시 값 · 단계, 사진 · 렌더 정착 포함)이 있으면 true 입니다.
-         * @details `render="true"` 읽기 검사가 본다. 진행 구간의 그리는 끝 프레임은 `needsDrawnAdvanceTail` 이 정한다.
-         */
-        [[nodiscard]] bool hasDrawnResultReaderFrom( size_t firstStepIndex ) const;
         /**
          * @brief 시나리오 프레임 @p spanFirstFrame 에서 시작하는 진행 구간이 끝 @p tailFrameCount 프레임을 그려야 하면 true 입니다 — 그 구간 뒤, 끝을 스스로 그리는 다음 구간 앞에 그린 결과를 읽는 단계가 있다.
          * @details 읽는 단계 바로 앞 구간만 끝을 그린다(`AutomationRunner::advanceSimulation`). 그 앞 구간이 끝에 쌓은 렌더 기록(TAA · 노출)은 다음 구간의 그리지 않는 프레임 뒤 첫 그린 프레임이 버려 아무도 읽지 않는다 —
@@ -412,6 +402,8 @@ namespace sw
         static string getScenarioStem( string_view path );
 
     private:
+        friend struct AutomationScenarioTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief `parse` 의 본문입니다. 기본값 시나리오(`StagedRead` 의 새 값)에서 돈다. */
         [[nodiscard]] expected<void> parseDocument( string_view xmlText, string_view sourceName, const AutomationLoadRequest& loadRequest );
         /** @brief @p root 아래 `<Load>` 요소를 읽고 규모를 정합니다(@p loadRequest 는 `loadFromPath` 와 같다). 요소가 둘이거나 모르는 속성 · 틀린 값이면 그 이유입니다. */
@@ -422,6 +414,13 @@ namespace sw
         [[nodiscard]] expected<void> parseChildren( const XMLNode& root );
         /** @brief 단계 요소 하나를 읽습니다(프레임 · 순번은 부르는 쪽이 정한다). */
         [[nodiscard]] expected<AutomationStep> parseStepNode( const XMLNode& stepNode ) const;
+        /** @brief 시나리오 프레임 @p frameIndex 가 `<AdvanceSimulation>` 이 흘리는 프레임이면 true 입니다(실행기가 그 프레임을 시뮬레이션 진행으로 돌린다 — `AutomationRunner::advanceSimulation`). */
+        bool isAdvanceSimulationFrame( uint32 frameIndex ) const;
+        /**
+         * @brief 단계 순번 @p firstStepIndex 부터의 단계 가운데 그린 결과를 읽는 것(`AutomationWatchRegistration::needsDrawnFrame` 인 감시 값 · 단계, 사진 · 렌더 정착 포함)이 있으면 true 입니다.
+         * @details `render="true"` 읽기 검사가 본다. 진행 구간의 그리는 끝 프레임은 `needsDrawnAdvanceTail` 이 정한다.
+         */
+        [[nodiscard]] bool hasDrawnResultReaderFrom( size_t firstStepIndex ) const;
 
     private:
         /** @brief `<AdvanceSimulation>` 하나가 흘리는 프레임 구간입니다([첫 프레임, 첫 프레임 + 수)). */

@@ -58,8 +58,7 @@ namespace sw
         /** @brief 패킷을 낼 수 있는지(기동 단계 `FrameRenderer` 가 섰는지) 반환합니다. */
         bool isInitialized() const;
         /** @brief 주 시점 · 자동 렌더 배율 · 추가 뷰 일정입니다. 감시 값(`RenderView.HiddenCount` 등) · 개발 도구의 고정 값 · 뷰 대상을 버릴 때의 일정 재시작이 여기로 간다. */
-        RenderPacketViewSetup&       getViewSetup() { return _views; }
-        const RenderPacketViewSetup& getViewSetup() const { return _views; }
+        RenderPacketViewSetup& getViewSetup() { return _views; }
         /** @brief 씬 스냅샷 빌더가 머티리얼이 달라도 배치를 합치는지 반환합니다(없으면 false). 백엔드 교체 뒤 로그가 읽습니다. */
         bool shouldMergeBatchesAcrossMaterials() const;
 

@@ -15,7 +15,17 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponentTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Ability/CombatAttributeTestUtil.h"
+
+namespace sw
+{
+    /** @struct TrainingComponentTestAccess @brief `TrainingComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct TrainingComponentTestAccess
+    {
+        static void advanceOffline( TrainingComponent& self, Duration away ) { self.advanceOffline( away ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestTraining )
 
@@ -37,7 +47,7 @@ namespace
             GameObject* const pDummyObject = _manager.createGameObject( hashed_string( "Dummy" ) );
             _pDummyAbility                 = pDummyObject->addComponent<AbilitySystemComponent>();
             _pDummyAbility->setCatalog( &_catalog );
-            (void)_pDummyAbility->addAttributeSet( test::CombatAttributeTestUtil::makeCombatAttributeSet() );
+            (void)AbilitySystemComponentTestAccess::addAttributeSet( *_pDummyAbility, test::CombatAttributeTestUtil::makeCombatAttributeSet() );
             _pDummy = pDummyObject->addComponent<TrainingDummyComponent>();
 
             GameObject* const pHero = _manager.createGameObject( hashed_string( "Hero" ) );
@@ -159,7 +169,7 @@ SW_TEST_CASE( TrainingTest, OfflineTimeFinishesRepeatingDrills )
     fixture.addDrill( "drill", 30, 40 ); // 1 초
     fixture._pTraining->setDrillRepeat( true );
     SW_REQUIRE_TRUE( fixture._pTraining->start( hashed_string( "drill" ) ) == TrainingResult::Started );
-    fixture._pTraining->advanceOffline( Duration::fromSeconds( 100.0f ) );
+    TrainingComponentTestAccess::advanceOffline( *fixture._pTraining, Duration::fromSeconds( 100.0f ) );
     SW_EXPECT_EQUAL( 2, fixture._pTraining->getOfflineCompletedCount() ); // 피로 40 + 40, 셋째는 지친다
     SW_EXPECT_FALSE( fixture._pTraining->isTraining() );
     SW_EXPECT_EQUAL( 40, fixture._pWallet->getWallet().getBalance( fixture._pWallet->getCurrency() ) );
@@ -168,7 +178,7 @@ SW_TEST_CASE( TrainingTest, OfflineTimeFinishesRepeatingDrills )
     fixture.addDrill( "trial", 0, 0 );
     fixture.drillList().back()._trialDummy = hashed_string( "Dummy" );
     SW_REQUIRE_TRUE( fixture._pTraining->start( hashed_string( "trial" ) ) == TrainingResult::Started );
-    fixture._pTraining->advanceOffline( Duration::fromSeconds( 100.0f ) );
+    TrainingComponentTestAccess::advanceOffline( *fixture._pTraining, Duration::fromSeconds( 100.0f ) );
     SW_EXPECT_TRUE( fixture._pTraining->isTraining() );
 }
 

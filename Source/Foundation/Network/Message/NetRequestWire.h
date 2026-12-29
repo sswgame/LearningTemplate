@@ -26,9 +26,6 @@ namespace sw
             outPayloadSize     = bodySize - offset;
         }
 
-        /** @brief 64 비트의 위 · 아래 32 비트를 맞바꿉니다. `writeBits64` 는 아래 32 비트를 먼저 쓰는데 이 와이어는 위 32 비트가 먼저라 바꿔 넘긴다. */
-        static constexpr uint64 swapWords( uint64 value ) { return ( value << kWordBits ) | ( value >> kWordBits ); }
-
         /** @brief 128 비트 값을 32 비트씩 위에서부터 씁니다(와이어 형식 `[32 x 4비트]`). */
         template <typename TTag>
         static void writeID128( BitWriter& writer, const ID128<TTag>& value )
@@ -45,5 +42,9 @@ namespace sw
             const uint64 low  = swapWords( reader.readBits64( kHalfID128Bits ) );
             return TID{ high, low };
         }
+
+    private:
+        /** @brief 64 비트의 위 · 아래 32 비트를 맞바꿉니다. `writeBits64` 는 아래 32 비트를 먼저 쓰는데 이 와이어는 위 32 비트가 먼저라 바꿔 넘긴다. */
+        static constexpr uint64 swapWords( uint64 value ) { return ( value << kWordBits ) | ( value >> kWordBits ); }
     };
 } // namespace sw

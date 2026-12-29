@@ -33,9 +33,6 @@ namespace sw
         }
         ~SubLevelEnvironmentComponent() override = default;
 
-        /** @brief 지금 보는 세계의 환경이라 켜 둔 상태면 true 입니다. */
-        bool isShown() const { return _bShown == SW_TRUE; }
-
     private:
         friend class SceneLinkSubsystem; ///< 켠 상태를 쓴다
 

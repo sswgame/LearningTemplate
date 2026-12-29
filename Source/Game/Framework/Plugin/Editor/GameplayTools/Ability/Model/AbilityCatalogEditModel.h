@@ -100,8 +100,6 @@ namespace sw::editor
         /** @brief 어빌리티가 이펙트 id 로 가리키는 비용 · 쿨다운의 속성 이름입니다(`AbilityParams` 의 칸). 창은 그 런타임 헤더를 include 할 수 없어 여기서 받는다. */
         [[nodiscard]] static string getCostAttributeName();
         [[nodiscard]] static string getCooldownAttributeName();
-        /** @brief 종류와 id 의 항목 번호입니다. 없으면 비어 있습니다. */
-        optional<int32> findEntry( AbilityEntryType type, string_view id ) const;
         /** @brief @p entry 가 쓰는 참조 번호들입니다(먼저 비운다). */
         void collectReferencesFrom( int32 entry, vector<int32>& outListReference ) const;
         /** @brief @p entry 를 가리키는 참조 번호들입니다(쓰이는 곳, 먼저 비운다). */
@@ -131,12 +129,16 @@ namespace sw::editor
         [[nodiscard]] bool removeEntry( int32 entry );
 
     private:
+        friend struct AbilityCatalogEditModelTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         void collectEntries();
         void collectReferences();
         void collectIssues();
         /** @brief 항목의 속성 값입니다. 적지 않았으면 물려받은 값입니다. 둘 다 없으면 false 입니다. */
         [[nodiscard]] bool tryGetValue( int32 element, string_view attribute, string& outValue, bool& outbInherited ) const;
         void               addReference( int32 from, int32 element, string_view attribute, string_view label, AbilityEntryType targetType, bool bRequired );
+        /** @brief 종류와 id 의 항목 번호입니다. 없으면 비어 있습니다. */
+        optional<int32> findEntry( AbilityEntryType type, string_view id ) const;
 
     private:
         CatalogFileSession              _session;

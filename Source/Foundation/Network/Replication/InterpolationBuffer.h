@@ -58,7 +58,6 @@ namespace sw
         /** @brief 두 표본의 순간 이동 번호가 다르면 잇지 않습니다 — 뒤 표본의 시각이 되어야 옮겨진다. */
         void breakAt( uint32 fromTeleportCount, uint32 toTeleportCount ) { _bContinuous = _bContinuous == SW_TRUE && fromTeleportCount == toTeleportCount ? SW_TRUE : SW_FALSE; }
 
-        float32    interpolate( float32 from, float32 to ) const { return MathUtil::lerpDelta( from, to, getBlend() ); }
         float3     interpolate( const float3& from, const float3& to ) const { return float3::lerpDelta( from, to, getBlend() ); }
         quaternion interpolate( const quaternion& from, const quaternion& to ) const { return quaternion::slerp( from, to, getBlend() ); }
         /** @brief 각도(라디안)를 가까운 쪽으로 잇습니다. */
@@ -94,6 +93,8 @@ namespace sw
         }
 
     private:
+        friend struct NetSampleRatioTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         NetSampleRatio( float32 ratio, float32 spanTicks )
             : _ratio{ ratio }
             , _spanTicks{ spanTicks }
@@ -210,7 +211,11 @@ namespace sw
             }
         }
 
-        bool  isEmpty() const { return _listSample.empty(); }
+        bool isEmpty() const { return _listSample.empty(); }
+
+    private:
+        friend struct InterpolationBufferTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         int32 getCount() const { return static_cast<int32>( _listSample.size() ); }
 
     private:

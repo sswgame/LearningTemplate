@@ -56,7 +56,6 @@ namespace sw
         PROPERTY()
         uint64 _fileID{ 0 };
 
-        bool isSet() const { return _targetScene.empty() == false && _fileID != 0; }
         bool operator==( const GameObjectReference& other ) const { return _fileID == other._fileID && _targetScene == other._targetScene; }
 
         /**
@@ -84,5 +83,8 @@ namespace sw
         [[nodiscard]] static GameObjectResolveResult resolveInScene( const Scene& scene, const GameObjectReference& reference, uint64& outObjectID );
         /** @brief @p scene 이 이 참조의 씬인지 봅니다 — GUID 로 견준다(열린 채 옮긴 씬도 같다). 정체성이 없는 씬 파일이면 경로다. 저장한 적 없는 씬이면 false 입니다. */
         [[nodiscard]] bool isTargetScene( const Scene& scene ) const;
+
+    private:
+        bool isSet() const { return _targetScene.empty() == false && _fileID != 0; }
     };
 } // namespace sw

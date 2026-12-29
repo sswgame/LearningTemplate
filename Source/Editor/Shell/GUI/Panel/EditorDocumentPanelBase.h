@@ -113,11 +113,6 @@ namespace sw::editor
         /** @brief 닫기 확인(Save / Don't Save / Cancel)을 기다리는 중이면 true 입니다. */
         bool isCloseConfirmPending() const { return _bConfirmClose; }
         /**
-         * @brief 닫기 확인에서 고른 항목을 적용합니다. 선택이 없으면 아무 일도 하지 않습니다.
-         * @details Save 는 저장에 성공해야 닫는다(실패하면 열어 두어 편집을 지키고 확인도 끝낸다). Don't Save 는 `revertDocument` 로 편집을 버린 뒤 닫고, Cancel 은 열어 둔다.
-         */
-        void applyCloseChoice( EditorUnsavedChoice choice );
-        /**
          * @brief 되돌리기가 이 문서를 그대로 돌리는지 봅니다 — 지금 문서 글을 되돌리기와 같은 길로 다시 적용하고, 다시 직렬화한 글이 같아야 한다.
          * @details 되돌리기 전수 시나리오(`editor/undo_coverage` 의 문서 패널 단계 — `panel.expectUndoRoundTrip`)가 부른다(감사 E-16). 문서 되돌리기는 구간 전 글을
          *          적용해 돌리므로, 적용 → 직렬화가 같은 글이 아니면 Ctrl+Z 가 문서를 다른 상태로 돌린다. 두 기반이 정한다(순수 가상) — 상태 문서는 기록을
@@ -145,6 +140,11 @@ namespace sw::editor
 
         /** @brief 닫힌 채 문서 패널을 만듭니다(문서는 열 때 읽는다). 두 기반(`EditorDocumentPanel` · `EditorStateDocumentPanel`)만 부른다. */
         explicit EditorDocumentPanelBase( EditorPanelSize initialSize );
+        /**
+         * @brief 닫기 확인에서 고른 항목을 적용합니다. 선택이 없으면 아무 일도 하지 않습니다.
+         * @details Save 는 저장에 성공해야 닫는다(실패하면 열어 두어 편집을 지키고 확인도 끝낸다). Don't Save 는 `revertDocument` 로 편집을 버린 뒤 닫고, Cancel 은 열어 둔다.
+         */
+        void applyCloseChoice( EditorUnsavedChoice choice );
 
     protected:
         /**

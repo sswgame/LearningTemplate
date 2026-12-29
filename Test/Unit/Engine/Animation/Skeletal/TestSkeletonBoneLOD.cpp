@@ -14,8 +14,28 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Animation/Skeletal/SkeletonTestAccess.h"
 #include "Unit/Engine/Data/Serialization/Inherit/MapDataInheritanceSource.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+
+namespace sw
+{
+    /** @struct SkeletonBoneLODTestAccess @brief `SkeletonBoneLOD` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SkeletonBoneLODTestAccess
+    {
+        static bool loadFromDetachedText( SkeletonBoneLOD& self, string_view xml, string_view sourceLabel, DataInheritanceSource& source )
+        {
+            return self.loadFromDetachedText( xml, sourceLabel, source );
+        }
+
+        static bool loadFromDetachedText( SkeletonBoneLOD& self, string_view xml, string_view sourceLabel )
+        {
+            DataInheritanceAssetSource source;
+            return self.loadFromDetachedText( xml, sourceLabel, source );
+        }
+        static const vector<hashed_string>& getCoreBones( const SkeletonBoneLOD& self ) { return self._listCoreBone; }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestSkeletonBoneLOD )
 
@@ -138,10 +158,10 @@ SW_TEST_CASE( SkeletonBoneLODTest, CoreBonesSocketsAndTheirParentsAreKept )
     socket._parentBone = hashed_string( "finger" );
     variant._listSocket.push_back( socket );
     Skeleton skeleton;
-    SW_REQUIRE_TRUE( skeleton.applyVariant( variant, base, "test" ) );
+    SW_REQUIRE_TRUE( SkeletonTestAccess::applyVariant( skeleton, variant, base, "test" ) );
 
     SkeletonBoneLOD boneLOD;
-    SW_REQUIRE_TRUE( boneLOD.loadFromDetachedText( R"(<SkeletonBoneLOD><coreBones><bone name="kneeIK"/></coreBones></SkeletonBoneLOD>)", "test" ) );
+    SW_REQUIRE_TRUE( SkeletonBoneLODTestAccess::loadFromDetachedText( boneLOD, R"(<SkeletonBoneLOD><coreBones><bone name="kneeIK"/></coreBones></SkeletonBoneLOD>)", "test" ) );
     SW_EXPECT_EQUAL( 0u, boneLOD.getLevelCount() ); // 단계가 없으면 메시 LOD 에서 짓는다
     vector<uint8> requiredMask;
     SW_REQUIRE_TRUE( SkeletonBoneLOD::tryComputeRequiredMask( skeleton, &boneLOD, {}, requiredMask, "test" ) );
@@ -172,12 +192,12 @@ SW_TEST_CASE( SkeletonBoneLODTest, HandWrittenLevelsMustNotRemoveCoreBones )
     {
         SW_EXPECT_LOG( "SkeletonBoneLOD.CoreBoneRemoved" );
         SkeletonBoneLOD boneLOD;
-        SW_EXPECT_FALSE( boneLOD.loadFromDetachedText(
-            R"(<SkeletonBoneLOD><coreBones><bone name="kneeIK"/></coreBones><levels><level max_screen_size="0.2"><remove><item>kneeIK</item></remove></level></levels></SkeletonBoneLOD>)", "test" ) );
+        SW_EXPECT_FALSE( SkeletonBoneLODTestAccess::loadFromDetachedText( boneLOD,
+                                                                          R"(<SkeletonBoneLOD><coreBones><bone name="kneeIK"/></coreBones><levels><level max_screen_size="0.2"><remove><item>kneeIK</item></remove></level></levels></SkeletonBoneLOD>)", "test" ) );
         SW_EXPECT_EQUAL( 0u, boneLOD.getLevelCount() );
     }
     SkeletonBoneLOD boneLOD;
-    SW_REQUIRE_TRUE( boneLOD.loadFromDetachedText( R"(<SkeletonBoneLOD><levels><level max_screen_size="0.2"><remove><item>hand</item></remove></level></levels></SkeletonBoneLOD>)", "test" ) );
+    SW_REQUIRE_TRUE( SkeletonBoneLODTestAccess::loadFromDetachedText( boneLOD, R"(<SkeletonBoneLOD><levels><level max_screen_size="0.2"><remove><item>hand</item></remove></level></levels></SkeletonBoneLOD>)", "test" ) );
     vector<uint8>         requiredMask;
     vector<vector<uint8>> listMask;
     // 핵심 본이 없으면 손 표 그대로다.
@@ -229,9 +249,9 @@ SW_TEST_CASE( SkeletonBoneLODTest, VariantInheritsParentCoreBones )
     test::MapDataInheritanceSource source;
     source.add( "a/base.bonelod.xml", R"(<SkeletonBoneLOD><coreBones><bone name="kneeIK"/><bone name="head"/></coreBones></SkeletonBoneLOD>)" );
     SkeletonBoneLOD boneLOD;
-    SW_REQUIRE_TRUE( boneLOD.loadFromDetachedText( R"(<SkeletonBoneLOD _base="a/base.bonelod.xml"><coreBones><bone name="cape"/><bone name="head" _op="Remove"/></coreBones></SkeletonBoneLOD>)",
-                                                   "a/variant.bonelod.xml", source ) );
-    const vector<hashed_string>& listCore = boneLOD.getCoreBones();
+    SW_REQUIRE_TRUE( SkeletonBoneLODTestAccess::loadFromDetachedText( boneLOD, R"(<SkeletonBoneLOD _base="a/base.bonelod.xml"><coreBones><bone name="cape"/><bone name="head" _op="Remove"/></coreBones></SkeletonBoneLOD>)",
+                                                                      "a/variant.bonelod.xml", source ) );
+    const vector<hashed_string>& listCore = SkeletonBoneLODTestAccess::getCoreBones( boneLOD );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( listCore.size() ) );
     SW_EXPECT_TRUE( listCore[0] == hashed_string( "kneeIK" ) );
     SW_EXPECT_TRUE( listCore[1] == hashed_string( "cape" ) );
@@ -245,7 +265,7 @@ SW_TEST_CASE( SkeletonBoneLODTest, VariantInheritsParentCoreBones )
     cape._parentBone = hashed_string( "spine" );
     variant._listAddedBone.push_back( cape );
     Skeleton skeleton;
-    SW_REQUIRE_TRUE( skeleton.applyVariant( variant, base, "test" ) );
+    SW_REQUIRE_TRUE( SkeletonTestAccess::applyVariant( skeleton, variant, base, "test" ) );
     vector<uint8> requiredMask;
     SW_REQUIRE_TRUE( SkeletonBoneLOD::tryComputeRequiredMask( skeleton, &boneLOD, {}, requiredMask, "test" ) );
     const optional<uint32> capeBone = skeleton.findBoneIndex( hashed_string( "cape" ) );

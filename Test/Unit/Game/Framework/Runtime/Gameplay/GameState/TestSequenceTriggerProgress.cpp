@@ -16,6 +16,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
 #include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
+#include "Unit/Game/Framework/Runtime/Base/Condition/GameFlagsTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestSequenceTriggerProgress )
 
@@ -112,7 +113,7 @@ SW_TEST_CASE( SequenceTriggerProgressTest, ProgressFlagIsTheOnceRecord )
     fixture._pSession->getFlags().fillEntries( listEntry );
     fixture._pSession->getFlags().clear();
     SW_EXPECT_FALSE( pSecond->hasFired() );
-    fixture._pSession->getFlags().restoreEntries( listEntry );
+    GameFlagsTestAccess::restoreEntries( fixture._pSession->getFlags(), listEntry );
     SW_EXPECT_TRUE( pSecond->hasFired() );
     SW_EXPECT_FALSE( pSecond->activate( fixture._pRider ) );
     SW_EXPECT_EQUAL( 1, fixture.getSeenFlag() );

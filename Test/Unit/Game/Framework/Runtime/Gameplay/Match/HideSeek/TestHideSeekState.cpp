@@ -7,6 +7,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct HideSeekStateTestAccess @brief `HideSeekState` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct HideSeekStateTestAccess
+    {
+        static bool isOver( const HideSeekState& self ) { return self.isOver(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestHideSeekState )
 
 /** @brief [HideSeekTest] 모두 잡히면 술래 편, 시간이 다 되면 숨는 편이 이기고 한 번 정해진 승자는 바뀌지 않는다 */
@@ -20,7 +29,7 @@ SW_TEST_CASE( HideSeekTest, CaughtAllOrTimeUp )
 
     sw::HideSeekState hidden;
     hidden.advance( 10.0f, false, sw::StepSeconds{ 1.0f } );
-    SW_EXPECT_FALSE( hidden.isOver() );
+    SW_EXPECT_FALSE( sw::HideSeekStateTestAccess::isOver( hidden ) );
     hidden.addWrongPick( 9.0f );
     hidden.advance( 10.0f, false, sw::StepSeconds{ 1.0f } );
     SW_EXPECT_EQUAL( sw::HideSeekState::kHiderTeam, hidden._winner );

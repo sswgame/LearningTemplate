@@ -81,12 +81,6 @@ namespace sw
          * @details 누운 자세는 싣지 않는다. 바디 자세는 리플레이 키의 물리 상태가, 섞기 전 애니메이션 포즈는 애니메이터 상태가 되돌린다.
          */
         SW_DECLARE_STATE_IO_IN_PLACE();
-        /**
-         * @brief 머리말 없이 상태 칸만 싣습니다(상태 · 움찔 레이어 번호와 경과 · 바디별 남은 반응 시간 · 가라앉음 · 기상 · 부분 래그돌 · 돌아가기). 읽으면 바로 적용한다.
-         * @details 상태 바이트로 몸을 싣는 감독(사격장 적 — 씬 스냅숏에 없는 파생 오브젝트)도 이것을 부른다. 움찔 레이어 번호는 애니메이터가 코드 레이어를 같은 차례로
-         *          다시 달아 그대로 맞는다(`SkeletalAnimatorComponent::restorePlayback`). 언리얼 리플레이가 래그돌을 바디 상태와 Physical Animation 프로필 가중치로 복제하는 자리다.
-         */
-        void serializeSimulationState( StateIO& io );
 
         /** @brief 물리 에셋 경로를 바꿉니다(바디를 다시 만듭니다). */
         void setPhysicsAssetPath( string_view path );
@@ -114,14 +108,6 @@ namespace sw
         void stopPartialRagdoll();
         /** @brief 바디가 가라앉았는지입니다(래그돌 상태에서 모든 바디가 `_sleepSpeed` 보다 느리게 `_sleep` 동안). */
         bool isSleeping() const { return _bAsleep; }
-        /**
-         * @brief 히트 존 바디를 쥘 상태인지입니다. 깨어 있거나(래그돌 · 부분 · 돌아가기 · 맞음 반응 · 움찔 · 기상 · 줄 충격이 남음) 오브젝트가 중요도의 간이 단계가 아니면 true 입니다.
-         * @details 거짓이면 다음 물리 프레임이 바디를 놓고, 참으로 돌아오면 그 프레임의 포즈에서 다시 세운다 — 쉬는 먼 군중이 바디 상한(`PhysicsSettings::_maxBodyCount`)과
-         *          스텝마다의 키네마틱 이동을 쓰지 않는다. 그 동안의 맞음은 바디 번호 없이 오고(캡슐에 맞는다), 부분 래그돌은 바디가 없어 걸리지 않는다(`startPartialRagdoll` 의 경고).
-         *          단계는 게임 입력만으로 정해져(`SignificanceSubsystem`) 서버 · 클라이언트 · 리플레이가 같은 프레임에 놓고 세운다. `SignificanceComponent` 가 없는 오브젝트는 늘 쥔다.
-         *          언리얼 Mass 가 먼 개체를 액터 대신 충돌 없는 인스턴스 표현으로 내리는 자리다.
-         */
-        bool isHitZoneActive() const;
         /** @brief 치명 사건(`GameObjectEvents::_fatalHitReceived`)에서 래그돌로 넘어가는지입니다. 쓰러짐을 치명 사건으로 넘기는 쪽(체력 원천)이 데이터를 확인할 때 씁니다. */
         bool isRagdollOnFatalHitEnabled() const { return _bRagdollOnFatalHit; }
         /**
@@ -162,6 +148,8 @@ namespace sw
         void onRegister( GameObjectManager& manager ) override;
 
     private:
+        friend struct RagdollComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 맞음 사건을 받습니다. 맞은 바디에 충격을 주고(쓰러진 몸에도), 그 아래에 반응과 가산 움찔을 적용합니다. 한 맞음의 충격은 이 자리에서만 준다. */
         void handleHit( const HitInfo& hit );
         /** @brief 치명 사건을 받습니다. `_bRagdollOnFatalHit` 이면 래그돌로 바꿉니다. 충격은 주지 않는다 — 죽인 맞음은 맞음 사건으로도 온다. */
@@ -198,6 +186,20 @@ namespace sw
         void applyDetachedBones( IPhysicsScene3D& scene );
         /** @brief 래그돌 동안 관절 모터를 섞기 전 애니메이션 포즈로 끌고(`_poweredMaxTorque` > 0), 벗어나면 끕니다. */
         void drivePoweredMotors( IPhysicsScene3D& scene );
+        /**
+         * @brief 머리말 없이 상태 칸만 싣습니다(상태 · 움찔 레이어 번호와 경과 · 바디별 남은 반응 시간 · 가라앉음 · 기상 · 부분 래그돌 · 돌아가기). 읽으면 바로 적용한다.
+         * @details 상태 바이트로 몸을 싣는 감독(사격장 적 — 씬 스냅숏에 없는 파생 오브젝트)도 이것을 부른다. 움찔 레이어 번호는 애니메이터가 코드 레이어를 같은 차례로
+         *          다시 달아 그대로 맞는다(`SkeletalAnimatorComponent::restorePlayback`). 언리얼 리플레이가 래그돌을 바디 상태와 Physical Animation 프로필 가중치로 복제하는 자리다.
+         */
+        void serializeSimulationState( StateIO& io );
+        /**
+         * @brief 히트 존 바디를 쥘 상태인지입니다. 깨어 있거나(래그돌 · 부분 · 돌아가기 · 맞음 반응 · 움찔 · 기상 · 줄 충격이 남음) 오브젝트가 중요도의 간이 단계가 아니면 true 입니다.
+         * @details 거짓이면 다음 물리 프레임이 바디를 놓고, 참으로 돌아오면 그 프레임의 포즈에서 다시 세운다 — 쉬는 먼 군중이 바디 상한(`PhysicsSettings::_maxBodyCount`)과
+         *          스텝마다의 키네마틱 이동을 쓰지 않는다. 그 동안의 맞음은 바디 번호 없이 오고(캡슐에 맞는다), 부분 래그돌은 바디가 없어 걸리지 않는다(`startPartialRagdoll` 의 경고).
+         *          단계는 게임 입력만으로 정해져(`SignificanceSubsystem`) 서버 · 클라이언트 · 리플레이가 같은 프레임에 놓고 세운다. `SignificanceComponent` 가 없는 오브젝트는 늘 쥔다.
+         *          언리얼 Mass 가 먼 개체를 액터 대신 충돌 없는 인스턴스 표현으로 내리는 자리다.
+         */
+        bool isHitZoneActive() const;
 
     private:
         PROPERTY( Category = "Ragdoll", DisplayName = "Physics Asset", Tooltip = "Bodies, joints and hit zones (*.physics.xml)" )

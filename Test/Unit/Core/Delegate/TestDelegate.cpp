@@ -15,6 +15,19 @@
 #include "Framework/TestWait.h"
 #include "Framework/ThreadTestAccess.h"
 
+namespace sw
+{
+    /** @struct MulticastDelegateImplTestAccess @brief `MulticastDelegateImpl` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MulticastDelegateImplTestAccess
+    {
+        template <typename Object, typename... Args>
+        static decltype( auto ) broadcastSnapshot( Object& self, Args&&... args )
+        {
+            return self.broadcastSnapshot( std::forward<Args>( args )... );
+        }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestDelegate )
 
 static int32 s_TestValue{ 0 };
@@ -891,7 +904,7 @@ SW_TEST_CASE( DelegateTest, MulticastCallsSubscribersUnderTheirMemoryTag )
     const ScopedMemoryTag callerTag{ MemoryTag::Scene };
     multiDel.broadcast();
     expectTags();
-    multiDel.broadcastSnapshot();
+    sw::MulticastDelegateImplTestAccess::broadcastSnapshot( multiDel );
     expectTags();
     lockedDel.broadcast();
     expectTags();

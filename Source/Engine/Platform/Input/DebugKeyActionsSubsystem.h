@@ -66,13 +66,6 @@ namespace sw
         void reset();
 
         /**
-         * @brief 디버그 키 액션 맵을 InputMap 에셋 @p assetID 에서 만듭니다.
-         * @details id 가 비었거나 읽지 못하면 오류를 남기고 빈 맵을 돌려줍니다. 손으로 적은 바인딩으로 바꿔 끼우지 않습니다 —
-         *          그 내용은 에셋과 따로 낡고, 실패를 가립니다.
-         */
-        static unique_ptr<InputMap> createInputMap( const AssetID& assetID );
-
-        /**
          * @brief 해당 액션이 이번 프레임에 발동했는지 반환합니다. 맵이 아직 없으면 false 입니다.
          * @details 이름 글 대신 액션 줄(`DebugKeyActionNames` 의 멤버)을 받는다 — 프레임마다 묻는 쪽이 글을 넘기면 묻을 때마다 intern 한다. 다른 액션은 `getInputMap` 으로 묻는다.
          */
@@ -99,6 +92,14 @@ namespace sw
         const string& getUserBindingsPath() const { return _userBindingsPath.str(); }
         /** @brief 디버그 키 맵의 재배치를 사용자 파일에 저장합니다. 경로가 없으면 false 입니다. */
         [[nodiscard]] bool saveUserBindings() const;
+
+    private:
+        /**
+         * @brief 디버그 키 액션 맵을 InputMap 에셋 @p assetID 에서 만듭니다.
+         * @details id 가 비었거나 읽지 못하면 오류를 남기고 빈 맵을 돌려줍니다. 손으로 적은 바인딩으로 바꿔 끼우지 않습니다 —
+         *          그 내용은 에셋과 따로 낡고, 실패를 가립니다.
+         */
+        static unique_ptr<InputMap> createInputMap( const AssetID& assetID );
 
     private:
         using ActionRows = StructRows<DebugKeyActionNames, const utf8*>;

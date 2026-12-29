@@ -281,14 +281,10 @@ namespace sw
         /** @brief "9:30", "24:00", "9" 같은 글을 분으로 읽습니다. 범위(0..1440) 밖이거나 틀린 글이면 false 입니다. */
         [[nodiscard]] static bool parseClockMinutes( string_view text, int32& outMinutes );
 
-        const ScheduleActivityRegistry& getActivityRegistry() const;
-        /** @brief 활동 이름을 검사할 레지스트리를 정합니다. 주지 않으면 기본 종류만 가진 레지스트리를 쓰며, 읽기 전에 정해야 합니다. */
-        void                                  setActivityRegistry( const ScheduleActivityRegistry* pRegistry ) { _pActivityRegistry = pRegistry; }
+        const ScheduleActivityRegistry&       getActivityRegistry() const;
         const ScheduleConditionSchema&        getConditionSchema() const { return _conditionSchema; }
         const SchedulePlaceDef*               findPlace( const hashed_string& id ) const { return _placeCatalog.find( id ); }
         const NPCScheduleDef*                 findNPC( const hashed_string& id ) const { return _npcCatalog.find( id ); }
-        const ScheduleArchetypeDef*           findArchetype( const hashed_string& id ) const { return _archetypeCatalog.find( id ); }
-        const ScheduleAppointmentDef*         findAppointment( const hashed_string& id ) const { return _appointmentCatalog.find( id ); }
         [[nodiscard]] optional<int32>         findAppointmentIndex( const hashed_string& id ) const { return _appointmentCatalog.findIndex( id ); }
         const ScheduleInterruptDef*           findInterrupt( const hashed_string& id ) const { return _interruptCatalog.find( id ); }
         const vector<ScheduleSpotDef>&        getSpots() const { return _spotCatalog.getAll(); }
@@ -297,6 +293,10 @@ namespace sw
         const vector<ScheduleAppointmentDef>& getAppointments() const { return _appointmentCatalog.getAll(); }
         /** @brief NPC @p npc 가 행사 @p event 의 참가자면 true 입니다(NPC · 아키타입이 둘 다 비면 모두 참가). 계획의 후보 모으기와 개발 설명 글이 같은 판정을 읽는다. */
         [[nodiscard]] bool isEventAttendee( const NPCScheduleDef& npc, const ScheduleEventDef& event ) const;
+
+    private:
+        const ScheduleArchetypeDef*   findArchetype( const hashed_string& id ) const { return _archetypeCatalog.find( id ); }
+        const ScheduleAppointmentDef* findAppointment( const hashed_string& id ) const { return _appointmentCatalog.find( id ); }
 
     private:
         /** @brief 아키타입 체인(자기부터 부모 쪽으로)에 @p archetypeID 가 있으면 true 입니다. */
@@ -348,7 +348,6 @@ namespace sw
         GameCatalog<NPCScheduleDef>         _npcCatalog;
         GameCatalog<ScheduleEventDef>       _eventCatalog;
         ScheduleConditionSchema             _conditionSchema;
-        const ScheduleActivityRegistry*     _pActivityRegistry;
         uint8                               _bUnknownIdleActivity : 1; ///< 이번 읽기에서 집 활동이 아닌 `idle` 을 만났다 — 로드 실패다(`loadRoot` 가 지우고 본다)
     };
 

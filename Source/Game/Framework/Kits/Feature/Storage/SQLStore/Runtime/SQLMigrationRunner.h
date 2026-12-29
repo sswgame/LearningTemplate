@@ -68,15 +68,19 @@ namespace sw
          * @return 폴더를 읽지 못하면 false 를 반환합니다.
          */
         [[nodiscard]] static expected<void> collectDialectDriverNames( string_view folder, vector<string>& inoutListName );
-        /** @brief 아직 적용하지 않은 마이그레이션을 적용하고, 적용된 것은 체크섬을 확인합니다. 이 목록에 없는 번호가 적용돼 있으면(더 새 빌드의 스키마) 그중 Breaking 이 있을 때 거절하고, 모두 Backward 면 경고 뒤 돕니다. 실패하면 아무것도 적용하지 않고 false 를 반환합니다. */
-        [[nodiscard]] static expected<void> apply( ISQLConnection& connection, const vector<SQLMigration>& listMigration, UnixMilliseconds now );
         /**
          * @brief @p folder 의 마이그레이션을 @p driver 에 맞게 읽고(`loadMigrations`), 연결을 열고, 적용합니다(`apply`). 적용을 마친 연결을 돌려줍니다.
          * @details 서버 저장소와 로컬 슬롯 저장소가 함께 쓰는 기동 순서다. 하나라도 실패하면 그 이유이고 연결은 닫힌다.
          */
         [[nodiscard]] static expected<unique_ptr<ISQLConnection>> openAndApply( ISQLDriver& driver, string_view folder, string_view connection, string_view secret,
                                                                                 UnixMilliseconds now );
-        static string                                             substituteTokens( string_view sql, const SQLDialect& dialect );
+
+    private:
+        friend struct SQLMigrationRunnerTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 아직 적용하지 않은 마이그레이션을 적용하고, 적용된 것은 체크섬을 확인합니다. 이 목록에 없는 번호가 적용돼 있으면(더 새 빌드의 스키마) 그중 Breaking 이 있을 때 거절하고, 모두 Backward 면 경고 뒤 돕니다. 실패하면 아무것도 적용하지 않고 false 를 반환합니다. */
+        [[nodiscard]] static expected<void> apply( ISQLConnection& connection, const vector<SQLMigration>& listMigration, UnixMilliseconds now );
+        static string                       substituteTokens( string_view sql, const SQLDialect& dialect );
         /** @brief FNV-1a 64비트 해시를 16진 문자열로 반환합니다. 대소문자를 구분합니다. */
         static string computeChecksum( string_view sql );
     };

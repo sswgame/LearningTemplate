@@ -86,7 +86,6 @@ namespace sw
         /** @brief 아드레날린 포인트에 따른 피해 배율을 반환합니다. */
         float32           computeDamageScale() const;
         int32             getAdrenalinePoints() const;
-        float32           getActionCost( MonsterHuntAction action ) const;
         const RegenGauge& getStamina() const { return _stamina; }
         RegenGauge&       getStamina() { return _stamina; }
         /**
@@ -96,7 +95,10 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
+        friend struct MonsterHuntCombatTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         MonsterHuntCombat( const MonsterHuntCatalog& catalog, const RegenGauge& stamina, uint32 seed );
+        float32 getActionCost( MonsterHuntAction action ) const;
 
     private:
         const MonsterHuntCatalog* _pCatalog;

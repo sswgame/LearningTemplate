@@ -110,9 +110,7 @@ namespace sw
         /** @brief 바닥에서 집어 올립니다. 그 방에 없으면 false 를 반환합니다. */
         [[nodiscard]] bool tryTakeScrap( uint32 uid, const hashed_string& areaID, ScavengerScrap& outScrap );
 
-        const AreaGraph& getGraph() const { return _graph; }
-        /** @brief 빌린 플래그를 반환합니다. */
-        const GameFlags&              getFlags() const { return *_pFlags; }
+        const AreaGraph&              getGraph() const { return _graph; }
         const vector<ScavengerScrap>& getGroundScrap() const { return _listGroundScrap; }
         const ScavengerScrap*         findGroundScrap( uint32 uid ) const;
         /** @brief 바닥 고철 가치의 합을 반환합니다(시신은 제외합니다). */
@@ -129,6 +127,10 @@ namespace sw
         void validateRead( ValidationContext& context ) const;
         /** @brief 읽은 뒤 처리기(`SW_SERIALIZE_POST_READ`)입니다. 읽은 위성 · 시드로 그래프와 잠긴 문을 다시 만듭니다(고철 배치는 버리고 읽은 바닥을 쓴다). 실패는 `validateRead` 가 거절한다. */
         static void rebuildLayoutAfterRead( void* pFacility );
+
+    private:
+        /** @brief 빌린 플래그를 반환합니다. */
+        const GameFlags& getFlags() const { return *_pFlags; }
 
     private:
         /** @brief 만든 지도의 잠긴 문 하나입니다. 그래프와 같이 위성 · 시드로 다시 만들므로 저장하지 않는다. */

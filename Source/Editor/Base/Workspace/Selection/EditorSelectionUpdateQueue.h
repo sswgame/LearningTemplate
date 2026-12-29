@@ -30,10 +30,10 @@ namespace sw::editor
          *        되살린 오브젝트가 있으면 그것들만 고릅니다(빼기 한 번 · 고르기 한 번). 이미 사라진 대상은 선택의 죽은 칸을 걷는다(`pruneInvalid`).
          */
         void applyTo( EditorSelectionSubsystem& selection );
-        /** @brief 입힐 알림이 없으면 true 입니다. */
-        bool isEmpty() const { return _listPending.empty(); }
 
     private:
+        friend struct EditorSelectionUpdateQueueTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         vector<CommandStack::ObjectEditEvent> _listPending; ///< 넣은 순서
     };
 } // namespace sw::editor

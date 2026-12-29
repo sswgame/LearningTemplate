@@ -169,8 +169,6 @@ namespace sw
         ScavengerActionResult movePlayer( int32 player, const hashed_string& areaID );
         /** @brief 그 방의 바닥에서 줍습니다. */
         ScavengerPickupResult pickUp( int32 player, uint32 uid );
-        /** @brief 든 것을 지금 방 바닥에 내려놓습니다(우주선 안이면 우주선에 싣습니다). */
-        ScavengerActionResult dropItem( int32 player, uint32 uid );
         /** @brief 우주선 안에서 든 것을 모두 싣고, 실은 수를 반환합니다. */
         int32 depositToShip( int32 player );
         /** @brief 잠긴 문을 엽니다(열쇠와 자물쇠 따개를 쓸지는 게임이 판단합니다). */
@@ -205,8 +203,6 @@ namespace sw
 
         /** @brief 회사에서 우주선 고철을 모두 팔고 받은 크레딧을 반환합니다(회사가 아니면 0 이고 @p outResult 에 사유를 담습니다). */
         int32 sellAllShipScrap( ScavengerActionResult& outResult );
-        /** @brief 지금 팔면 받는 값을 계산합니다. */
-        int32 computeSellValue() const;
         /** @brief 터미널 상점에서 삽니다(우주선 창고로 들어갑니다). */
         ShopResult buyFromTerminal( const hashed_string& itemID, int32 count );
         void       pollEvents( vector<ScavengerEvent>& outListEvent );
@@ -232,16 +228,14 @@ namespace sw
         const ScavengerCrewMember*    findCrewMember( int32 player ) const;
         int32                         getCrewCount() const { return static_cast<int32>( _listCrew.size() ); }
         int32                         countAlive() const;
-        /** @brief 빌린 시계의 날을 반환합니다. 그날의 배치, 위협, 날씨 시드로 씁니다. */
-        int32 getDayIndex() const;
         /** @brief 내린 뒤 흐른 게임 시간(시)을 반환합니다. */
         float32 getHoursOnMoon() const { return _hoursOnMoon; }
-        /** @brief 위협 예산 배율(위성 위험도 x 날씨)을 반환합니다. */
-        float32 computeThreatScale() const;
         /** @brief 날씨 값을 배율로 바꿉니다. 0 이하(그 값을 정하지 않은 날씨)는 1 입니다. 원정과 HUD 가 같은 규칙을 쓴다. */
         static float32 toWeatherScale( float32 value ) { return value > 0.0f ? value : 1.0f; }
 
     private:
+        friend struct ScavengerExpeditionTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         ScavengerExpedition( const ScavengerExpeditionData& data, Wallet& wallet, WorldClock& clock, WeatherState& weather, GameFlags& flags, Inventory& shipStorage, uint32 seed, int32 crewCount );
         /** @brief 할당량이 판 결과를 냈으면(마감을 못 채웠다) true 입니다. 끝난 원정은 궤도에 머물고 이동 · 착륙 · 구매를 거절한다. */
         bool    isMatchEnded() const { return _quota.getResult() != MatchResult::Ongoing; }
@@ -256,6 +250,14 @@ namespace sw
         void resetCrew();
         void collectThreatEvents( SpawnDirector& director, bool bIndoor );
         void pushEvent( ScavengerEvent::Type type, optional<int32> player, int32 value, const hashed_string& id = hashed_string{} );
+        /** @brief 빌린 시계의 날을 반환합니다. 그날의 배치, 위협, 날씨 시드로 씁니다. */
+        int32 getDayIndex() const;
+        /** @brief 위협 예산 배율(위성 위험도 x 날씨)을 반환합니다. */
+        float32 computeThreatScale() const;
+        /** @brief 든 것을 지금 방 바닥에 내려놓습니다(우주선 안이면 우주선에 싣습니다). */
+        ScavengerActionResult dropItem( int32 player, uint32 uid );
+        /** @brief 지금 팔면 받는 값을 계산합니다. */
+        int32 computeSellValue() const;
 
     private:
         PROPERTY( CustomSave )

@@ -94,19 +94,11 @@ namespace sw
          * @return 씬 컴포넌트나 물리 바디(같은 오브젝트의 강체)가 없으면 false 이고 상태는 그대로입니다.
          */
         [[nodiscard]] bool resumeReleasedPhysics( const float4x4& worldTransform );
-        /** @brief 현재 위치에서 기억해 둔 소켓으로 블렌드하며 돌아갑니다(`_returnBlend`). 길이가 0 이면 바로 붙습니다. holder 가 없으면 false 를 반환합니다. */
-        bool returnToSocket();
         /**
          * @brief 다시 스폰하지 않고 주인을 바꿉니다(땅의 줍기 오브젝트, 다른 캐릭터). @p bBlend 면 현재 위치에서 새 소켓으로 블렌드합니다.
          * @return 새 holder 에 붙일 수 없으면 false 를 반환합니다(상태는 그대로입니다).
          */
         bool transferTo( GameObject* pNewHolder, const hashed_string& socketName, const float4x4& socketInHolder, bool bBlend );
-
-        /**
-         * @brief 물리 바디를 정합니다. @p pBodyComponent 는 그 인터페이스를 구현한 같은 단위의 컴포넌트이고, 핸들로 들어 살아 있을 때만 씁니다.
-         * @details 강체 컴포넌트가 붙을 때 자기를 넘깁니다(이 컴포넌트는 강체 타입을 모른다). 널이면 지웁니다.
-         */
-        void setPhysicsBody( Component* pBodyComponent, ISocketPhysicsBody* pBody );
 
         /** @brief 물리 풀림을 끝내고 지금 자리에 남습니다(쓰러진 몸이 부활했다). 물리 풀림이 아니면 아무것도 하지 않습니다. */
         void endPhysics();
@@ -117,14 +109,12 @@ namespace sw
         const hashed_string& getSocketName() const { return _socketName; }
         /** @brief 소켓을 가진 쪽입니다. */
         const GameObjectHandle& getHolder() const { return _holder; }
-        /** @brief 되돌아가기 진행(0..1)입니다. 되돌아가는 중이 아니면 0 입니다. */
-        float32 getReturnProgress() const;
-        /** @brief 되돌아가기 곡선과 길이를 반환합니다. */
-        const BlendCurveDef& getReturnBlend() const { return _returnBlend; }
         /** @brief 되돌아가기 곡선과 길이를 정합니다. */
         void setReturnBlend( const BlendCurveDef& blend ) { _returnBlend = blend; }
 
     private:
+        friend struct SocketAttachmentComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         const GameObject*   resolveHolder() const;
         ISocketPhysicsBody* resolvePhysicsBody() const;
         void                linkOwnerRigidBody();
@@ -132,6 +122,15 @@ namespace sw
         [[nodiscard]] bool  attachToHolder();
         void                endPhysicsIfRunning();
         void                enterState( SocketBindingState state );
+        /** @brief 현재 위치에서 기억해 둔 소켓으로 블렌드하며 돌아갑니다(`_returnBlend`). 길이가 0 이면 바로 붙습니다. holder 가 없으면 false 를 반환합니다. */
+        bool returnToSocket();
+        /**
+         * @brief 물리 바디를 정합니다. @p pBodyComponent 는 그 인터페이스를 구현한 같은 단위의 컴포넌트이고, 핸들로 들어 살아 있을 때만 씁니다.
+         * @details 강체 컴포넌트가 붙을 때 자기를 넘깁니다(이 컴포넌트는 강체 타입을 모른다). 널이면 지웁니다.
+         */
+        void setPhysicsBody( Component* pBodyComponent, ISocketPhysicsBody* pBody );
+        /** @brief 되돌아가기 진행(0..1)입니다. 되돌아가는 중이 아니면 0 입니다. */
+        float32 getReturnProgress() const;
 
     private:
         PROPERTY( Category = "Socket", DisplayName = "Return Blend", Tooltip = "Curve and length of the blend from the released transform back to the socket" )

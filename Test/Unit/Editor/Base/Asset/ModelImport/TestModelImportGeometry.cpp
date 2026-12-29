@@ -11,6 +11,19 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw::editor
+{
+    /** @struct ModelImportGeometryTestAccess @brief `ModelImportGeometry` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ModelImportGeometryTestAccess
+    {
+        template <typename... Args>
+        static decltype( auto ) appendPrimitiveTriangles( Args&&... args )
+        {
+            return ModelImportGeometry::appendPrimitiveTriangles( std::forward<Args>( args )... );
+        }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestModelImportGeometry )
 
 using namespace sw;
@@ -142,13 +155,13 @@ SW_TEST_CASE( ModelImportGeometryTest, OutOfRangeIndexFailsThePrimitive )
 
     ModelImportUtil::ImportMesh mesh;
     mesh._listVertex.resize( 6 );
-    SW_REQUIRE_TRUE( ModelImportGeometry::appendPrimitiveTriangles( primitive, nullptr, arrWorld, 3, 3, mesh ) );
+    SW_REQUIRE_TRUE( ModelImportGeometryTestAccess::appendPrimitiveTriangles( primitive, nullptr, arrWorld, 3, 3, mesh ) );
     SW_EXPECT_EQUAL( size_t{ 3 }, mesh._listIndex.size() );
 
     view.size      = sizeof( arrIndex ) - sizeof( uint32 ) * 3;
     buffer.data    = &arrIndex[3];
     SW_EXPECT_LOG( "ModelImporter.GlTFIndexOutOfRange" );
-    SW_EXPECT_FALSE( ModelImportGeometry::appendPrimitiveTriangles( primitive, nullptr, arrWorld, 3, 3, mesh ) );
+    SW_EXPECT_FALSE( ModelImportGeometryTestAccess::appendPrimitiveTriangles( primitive, nullptr, arrWorld, 3, 3, mesh ) );
     SW_EXPECT_EQUAL( size_t{ 3 }, mesh._listIndex.size() ); // 앞 삼각형만 남고 감긴 삼각형은 더하지 않았다
 }
 

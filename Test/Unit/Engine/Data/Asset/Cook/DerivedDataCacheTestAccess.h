@@ -10,6 +10,7 @@ namespace sw
     /** @struct DerivedDataCacheTestAccess @brief 파일 머리말 참고. */
     struct DerivedDataCacheTestAccess : private PassKeyAccess<DerivedDataCacheConstructKey>
     {
-        static DerivedDataCache make( vector<DerivedDataLayer> listLayer ) { return DerivedDataCache{ std::move( listLayer ), makeKey() }; }
+        static DerivedDataCache      make( vector<DerivedDataLayer> listLayer ) { return DerivedDataCache{ std::move( listLayer ), makeKey() }; }
+        static DerivedDataEntryState validateEntry( const AbsolutePath& path, string_view keyDescription, vector<uint8>& outBytes, uint64& outPayloadHash ) { return DerivedDataCache::validateEntry( path, keyDescription, outBytes, outPayloadHash ); }
     };
 } // namespace sw

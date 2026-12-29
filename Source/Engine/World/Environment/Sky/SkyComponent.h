@@ -39,12 +39,7 @@ namespace sw
         explicit SkyComponent( GameObject& owner );
         ~SkyComponent() override = default;
 
-        /** @brief 지금 값입니다. */
-        SkyGradient makeGradient() const;
-        void        setZenithColor( const SRGBColor& color ) { _zenithColor = color; }
-        void        setHorizonColor( const SRGBColor& color ) { _horizonColor = color; }
-        void        setGroundColor( const SRGBColor& color ) { _groundColor = color; }
-        void        setIntensity( float32 intensity ) { _intensity = intensity; }
+        void setIntensity( float32 intensity ) { _intensity = intensity; }
         /** @brief 적은 세기에 곱할 배율입니다(날씨 — 흐린 하늘). 저장하지 않습니다. 음수는 0 으로 자릅니다. */
         void setIntensityScale( float32 scale ) { _intensityScale = scale > 0.0f ? scale : 0.0f; }
         /**
@@ -62,6 +57,12 @@ namespace sw
 
         /** @brief @p manager 의 켜진 하늘(씬에 하나)입니다. 없거나 둘 이상이면(오류) @p outGradient 를 비우고(세기 0) false 입니다. 읽기만 합니다. */
         [[nodiscard]] static bool tryGetSky( const GameObjectManager& manager, SkyGradient& outGradient );
+
+    private:
+        friend struct SkyComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 지금 값입니다. */
+        SkyGradient makeGradient() const;
 
     private:
         PROPERTY( Category = "Sky", DisplayName = "Zenith Color", Tooltip = "Color straight up (alpha unused)" )

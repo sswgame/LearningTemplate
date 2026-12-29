@@ -18,6 +18,70 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        /** @struct ScheduleDebugViewModelInternal @brief 이 .cpp 만 쓰는 함수입니다. */
+        struct ScheduleDebugViewModelInternal
+        {
+            /** @brief @p minuteOfDay 를 덮는 칸의 번호입니다(시작 포함, 끝 제외). 없으면 비어 있습니다. */
+            static optional<int32> findSegmentAt( const vector<ScheduleSegment>& listSegment, int32 minuteOfDay )
+            {
+                for ( int32 segmentIndex = 0; segmentIndex < static_cast<int32>( listSegment.size() ); ++segmentIndex )
+                {
+                    const ScheduleSegment& segment = listSegment[static_cast<size_t>( segmentIndex )];
+                    if ( segment._startMinute <= minuteOfDay && minuteOfDay < segment._endMinute )
+                        return segmentIndex;
+                }
+                return nullopt;
+            }
+
+            /** @brief @p listSegment 를 행으로 바꿉니다. @p previewMinute 를 덮는 칸이 `_bActive` 입니다. */
+            static void populate( const vector<ScheduleSegment>& listSegment, int32 previewMinute, vector<ScheduleTimelineRow>& outListRow )
+            {
+                outListRow.clear();
+                outListRow.reserve( listSegment.size() );
+                const optional<int32> activeIndex = findSegmentAt( listSegment, previewMinute );
+                for ( int32 segmentIndex = 0; segmentIndex < static_cast<int32>( listSegment.size() ); ++segmentIndex )
+                {
+                    const ScheduleSegment&                  segment = listSegment[static_cast<size_t>( segmentIndex )];
+                    ScheduleTimelineRow                     row;
+                    StringBuilder<constant::buffer::kMax32> time;
+                    time.appendFormat( "%#-%#", ScheduleTimelineRows::formatClock( segment._startMinute ).c_str(), ScheduleTimelineRows::formatClock( segment._endMinute ).c_str() );
+                    row._time = time.toString();
+                    if ( segment._travelMinutes > 0 )
+                    {
+                        StringBuilder<constant::buffer::kMax32> travel;
+                        travel.appendFormat( "%# -> %#", ScheduleTimelineRows::formatClock( segment._departMinute ).c_str(), ScheduleTimelineRows::formatClock( segment.getArriveMinute() ).c_str() );
+                        row._travel = travel.toString();
+                    }
+                    if ( segment._target._area.empty() == false )
+                    {
+                        row._place = string( segment._target._area.c_str() );
+                    }
+                    else
+                    {
+                        StringBuilder<constant::buffer::kMax128> place;
+                        place.appendFormat( "(%#, %#, %#)", segment._target._position._x, segment._target._position._y, segment._target._position._z );
+                        row._place = place.toString();
+                    }
+                    row._activity = string( segment._activity.c_str() );
+                    StringBuilder<constant::buffer::kMax256> source;
+                    if ( segment._sourceID.empty() )
+                        source.append( EnumNameCache::getEnumName( segment._source ) );
+                    else
+                        source.appendFormat( "%# '%#'", EnumNameCache::getEnumName( segment._source ), segment._sourceID.c_str() );
+                    row._source       = source.toString();
+                    row._segmentIndex = segmentIndex;
+                    row._startMinute  = segment._startMinute;
+                    row._endMinute    = segment._endMinute;
+                    row._bActive      = activeIndex == segmentIndex;
+                    row._bPast        = segment._bPast != SW_FALSE;
+                    outListRow.push_back( std::move( row ) );
+                }
+            }
+        };
+    } // namespace
+
     ScheduleDebugViewModel::ScheduleDebugViewModel()
         : _listActiveSystem{}
         , _selectedNPC{}
@@ -79,7 +143,7 @@ namespace sw::editor
             return;
 
         const int32 npcIndex = *outState._selectedNPC;
-        ScheduleTimelineRows::populate( system.getPlan( npcIndex ), _previewMinute, outState._listRow );
+        ScheduleDebugViewModelInternal::populate( system.getPlan( npcIndex ), _previewMinute, outState._listRow );
         _published._timelineRowCount = static_cast<uint32>( outState._listRow.size() );
         // 설명 글은 지금 시각 기준이다 — 슬라이더 미리 보기와 상관없다.
         if ( _bExplanationShown )
@@ -114,60 +178,5 @@ namespace sw::editor
     {
         const ClockText text = formatClock( MathUtil::roundToInt<int32>( minute ) );
         formatstring( pOut, capacity, "%#", text.c_str() );
-    }
-
-    optional<int32> ScheduleTimelineRows::findSegmentAt( const vector<ScheduleSegment>& listSegment, int32 minuteOfDay )
-    {
-        for ( int32 segmentIndex = 0; segmentIndex < static_cast<int32>( listSegment.size() ); ++segmentIndex )
-        {
-            const ScheduleSegment& segment = listSegment[static_cast<size_t>( segmentIndex )];
-            if ( segment._startMinute <= minuteOfDay && minuteOfDay < segment._endMinute )
-                return segmentIndex;
-        }
-        return nullopt;
-    }
-
-    void ScheduleTimelineRows::populate( const vector<ScheduleSegment>& listSegment, int32 previewMinute, vector<ScheduleTimelineRow>& outListRow )
-    {
-        outListRow.clear();
-        outListRow.reserve( listSegment.size() );
-        const optional<int32> activeIndex = findSegmentAt( listSegment, previewMinute );
-        for ( int32 segmentIndex = 0; segmentIndex < static_cast<int32>( listSegment.size() ); ++segmentIndex )
-        {
-            const ScheduleSegment&                  segment = listSegment[static_cast<size_t>( segmentIndex )];
-            ScheduleTimelineRow                     row;
-            StringBuilder<constant::buffer::kMax32> time;
-            time.appendFormat( "%#-%#", formatClock( segment._startMinute ).c_str(), formatClock( segment._endMinute ).c_str() );
-            row._time = time.toString();
-            if ( segment._travelMinutes > 0 )
-            {
-                StringBuilder<constant::buffer::kMax32> travel;
-                travel.appendFormat( "%# -> %#", formatClock( segment._departMinute ).c_str(), formatClock( segment.getArriveMinute() ).c_str() );
-                row._travel = travel.toString();
-            }
-            if ( segment._target._area.empty() == false )
-            {
-                row._place = string( segment._target._area.c_str() );
-            }
-            else
-            {
-                StringBuilder<constant::buffer::kMax128> place;
-                place.appendFormat( "(%#, %#, %#)", segment._target._position._x, segment._target._position._y, segment._target._position._z );
-                row._place = place.toString();
-            }
-            row._activity = string( segment._activity.c_str() );
-            StringBuilder<constant::buffer::kMax256> source;
-            if ( segment._sourceID.empty() )
-                source.append( EnumNameCache::getEnumName( segment._source ) );
-            else
-                source.appendFormat( "%# '%#'", EnumNameCache::getEnumName( segment._source ), segment._sourceID.c_str() );
-            row._source       = source.toString();
-            row._segmentIndex = segmentIndex;
-            row._startMinute  = segment._startMinute;
-            row._endMinute    = segment._endMinute;
-            row._bActive      = activeIndex == segmentIndex;
-            row._bPast        = segment._bPast != SW_FALSE;
-            outListRow.push_back( std::move( row ) );
-        }
     }
 } // namespace sw::editor

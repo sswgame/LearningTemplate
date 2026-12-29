@@ -47,9 +47,6 @@ namespace sw::editor
          */
         bool exitIsolation( bool bSaveToPrefab );
 
-        /** @brief 문서 루트를 (다시) 스폰합니다 — 미리보기 씬이 있어야 하고 문서가 열려 있어야 합니다. 창 테스트가 직접 부릅니다. */
-        bool rebuildDocumentRoot();
-
     protected:
         void               drawDocumentContent() override;
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
@@ -68,6 +65,8 @@ namespace sw::editor
         void syncDocumentRoot();
         void drawIsolationBar();
         void drawChildRows();
+        /** @brief 문서 루트를 (다시) 스폰합니다 — 미리보기 씬이 있어야 하고 문서가 열려 있어야 합니다. 창 테스트가 직접 부릅니다. */
+        bool rebuildDocumentRoot();
 
     private:
         PrefabEditorViewModel _viewModel;

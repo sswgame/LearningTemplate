@@ -13,7 +13,24 @@
 #include "Engine/Platform/Input/Virtual/VirtualInputScript.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Platform/Input/InputSubsystemTestAccess.h"
 #include "Unit/Engine/Platform/Input/InputTestUtil.h"
+
+namespace sw
+{
+    /** @struct SwitchPadProtocolTestAccess @brief `SwitchPadProtocol` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SwitchPadProtocolTestAccess
+    {
+        static void encodeVibration( float32 low, float32 high, uint8* pOutFour ) { SwitchPadProtocol::encodeVibration( low, high, pOutFour ); }
+    };
+
+    /** @struct SonyPadProtocolTestAccess @brief `SonyPadProtocol` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SonyPadProtocolTestAccess
+    {
+        static uint8  getInputReportID( const SonyPadProtocol& self ) { return self.getInputReportID(); }
+        static uint32 computeInputChecksum( const uint8* pReport ) { return SonyPadProtocol::computeInputChecksum( pReport ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestGamepadGyro )
 
@@ -236,7 +253,7 @@ SW_TEST_CASE( GamepadGyroTest, DualShock4ReportsParseOverUsbAndBluetooth )
         uint8        arrInput[SonyPadProtocol::kBluetoothReportSize]{};
         const uint32 size    = bBluetooth ? SonyPadProtocol::kBluetoothReportSize : SonyPadProtocol::kUsbReportSize;
         uint8* const pCommon = arrInput + ( bBluetooth ? 3 : 1 );
-        arrInput[0]          = protocol.getInputReportID();
+        arrInput[0]          = SonyPadProtocolTestAccess::getInputReportID( protocol );
         pCommon[4]           = 0x28; // 해트 놓음 + 가위표
         pCommon[7]           = 255;  // 왼 트리거
         GamepadGyroTestInternal::writeInt16( pCommon + 12 + 2, 100 );
@@ -244,8 +261,8 @@ SW_TEST_CASE( GamepadGyroTest, DualShock4ReportsParseOverUsbAndBluetooth )
         HidPadState state;
         if ( bBluetooth )
         {
-            arrInput[1]       = 0x80; // 상태가 든 보고
-            const uint32 crc  = SonyPadProtocol::computeInputChecksum( arrInput );
+            arrInput[1]        = 0x80; // 상태가 든 보고
+            const uint32 crc   = SonyPadProtocolTestAccess::computeInputChecksum( arrInput );
             uint8* const pTail = arrInput + SonyPadProtocol::kBluetoothReportSize - 4;
             for ( uint32 byteIndex = 0; byteIndex < 4; ++byteIndex )
             {
@@ -270,7 +287,7 @@ SW_TEST_CASE( GamepadGyroTest, SonyBluetoothChecksumMatchesReference )
 {
     uint8 arrInput[SonyPadProtocol::kBluetoothReportSize]{};
     arrInput[0] = 0x11;
-    SW_EXPECT_EQUAL( 0x990118ACu, SonyPadProtocol::computeInputChecksum( arrInput ) ); // zlib.crc32(a1 11 00 x73)
+    SW_EXPECT_EQUAL( 0x990118ACu, SonyPadProtocolTestAccess::computeInputChecksum( arrInput ) ); // zlib.crc32(a1 11 00 x73)
 }
 
 /** @brief [GamepadGyroTest] DualShock 4 동글은 패드가 없으면 상태를 내지 않고, 보정은 블루투스와 같은 순서다 */
@@ -421,12 +438,12 @@ SW_TEST_CASE( GamepadGyroTest, JoyConReadsSidewaysAndMerges )
 SW_TEST_CASE( GamepadGyroTest, SwitchVibrationEncodesAndRefreshes )
 {
     uint8 arrMotor[4]{};
-    SwitchPadProtocol::encodeVibration( 0.0f, 0.0f, arrMotor );
+    SwitchPadProtocolTestAccess::encodeVibration( 0.0f, 0.0f, arrMotor );
     SW_EXPECT_EQUAL( 0x00, arrMotor[0] );
     SW_EXPECT_EQUAL( 0x01, arrMotor[1] );
     SW_EXPECT_EQUAL( 0x40, arrMotor[2] );
     SW_EXPECT_EQUAL( 0x40, arrMotor[3] );
-    SwitchPadProtocol::encodeVibration( 1.0f, 1.0f, arrMotor );
+    SwitchPadProtocolTestAccess::encodeVibration( 1.0f, 1.0f, arrMotor );
     SW_EXPECT_EQUAL( 0x74, arrMotor[0] );
     SW_EXPECT_EQUAL( 0xC8, arrMotor[1] );
     SW_EXPECT_EQUAL( 0x3D, arrMotor[2] );
@@ -718,14 +735,14 @@ SW_TEST_CASE( GamepadGyroTest, PausedPadIsSilentUntilPolledAgain )
 SW_TEST_CASE( GamepadGyroTest, HardwareIsSilentWhilePollingIsSkipped )
 {
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     unique_ptr<RecordingPadBackend> pBackend = make_unique<RecordingPadBackend>();
     RecordingPadBackend* const      pRecord  = pBackend.get();
     unique_ptr<GamepadDevice>       pPad     = make_unique<GamepadDevice>( 0u, std::move( pBackend ) );
     pPad->setTriggerSettings( 0.1f, 0.5f );
     pPad->setHardwareConnected( true );
-    input.unregisterDevice( input.getGamepad( 0 ) ); // 이 컴퓨터에 꽂힌 패드 대신 기록하는 패드를 둔다
-    input.registerDevice( std::move( pPad ) );
+    InputSubsystemTestAccess::unregisterDevice( input, input.getGamepad( 0 ) ); // 이 컴퓨터에 꽂힌 패드 대신 기록하는 패드를 둔다
+    InputSubsystemTestAccess::registerDevice( input, std::move( pPad ) );
     SW_REQUIRE_NOT_NULL( input.getGamepad( 0 ) );
 
     GamepadTriggerEffect weapon;
@@ -753,7 +770,7 @@ SW_TEST_CASE( GamepadGyroTest, HardwareIsSilentWhilePollingIsSkipped )
     SW_EXPECT_EQUAL( 2u, pRecord->_flushCount );
     SW_EXPECT_TRUE( pRecord->_lastEffect == GamepadTriggerEffect{} );
     claim.reset();
-    input.shutdown();
+    InputSubsystemTestAccess::shutdown( input );
 }
 
 /** @brief [GamepadGyroTest] evdev 버튼 · 축은 코드로 옮기고, Sony · 닌텐도는 위 · 왼 얼굴 버튼 코드가 xpad 와 반대다 */
@@ -795,11 +812,11 @@ SW_TEST_CASE( GamepadGyroTest, DeviceRateFollowsScreenRotation )
 SW_TEST_CASE( GamepadGyroTest, ActionFollowsAimButtonAndSetting )
 {
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     GamepadDevice* pPad = input.getGamepad( 0 );
     if ( pPad == nullptr )
     {
-        input.shutdown();
+        InputSubsystemTestAccess::shutdown( input );
         return; // 이 플랫폼에는 게임패드 장치가 없다
     }
     pPad->setVirtualSession( true );
@@ -837,18 +854,18 @@ SW_TEST_CASE( GamepadGyroTest, ActionFollowsAimButtonAndSetting )
     SW_EXPECT_NEAR( 0.0f, map.getVector2D( look )._x, 1e-6f );
 
     pPad->setVirtualSession( false );
-    input.shutdown();
+    InputSubsystemTestAccess::shutdown( input );
 }
 
 /** @brief [GamepadGyroTest] 기기 본체의 자이로는 패드 없이도 돈다. "조준 중" 설정은 화면에 댄 손가락이 조준 액션을 누른다 */
 SW_TEST_CASE( GamepadGyroTest, DeviceGyroDrivesActionWithoutPad )
 {
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     GamepadDevice* pSlot = input.getGamepad( 0 );
     if ( pSlot == nullptr )
     {
-        input.shutdown();
+        InputSubsystemTestAccess::shutdown( input );
         return;
     }
     pSlot->setVirtualSession( true ); // 실제 패드가 붙은 기계에서도 끊긴 칸으로 둔다
@@ -883,7 +900,7 @@ SW_TEST_CASE( GamepadGyroTest, DeviceGyroDrivesActionWithoutPad )
     SW_EXPECT_NEAR( 3.0f, map.getVector2D( look )._x, 1e-4f );
 
     pSlot->setVirtualSession( false );
-    input.shutdown();
+    InputSubsystemTestAccess::shutdown( input );
 }
 
 SW_TEST_FILE_END()

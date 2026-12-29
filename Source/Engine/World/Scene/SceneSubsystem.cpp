@@ -232,12 +232,6 @@ namespace sw
         SW_LOG_INFO_ID( "SceneSubsystem.ShutDown", "Shut down." );
     }
 
-    Scene* SceneSubsystem::createScene( string_view name )
-    {
-        const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
-        return applyScene( sw::make_unique<Scene>( name, _services ), SceneRole::Loaded );
-    }
-
     Scene* SceneSubsystem::createEmptyActiveScene( string_view name )
     {
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
@@ -1137,12 +1131,6 @@ namespace sw
         return Scene::findObjectManager( _pActiveScene );
     }
 
-    GameObject* SceneSubsystem::findActiveObject( const hashed_string& name ) const
-    {
-        GameObjectManager* pManager = findActiveObjectManager();
-        return pManager != nullptr ? pManager->findGameObjectByName( name ) : nullptr;
-    }
-
     bool SceneSubsystem::focusScene( Scene* pScene )
     {
         if ( pScene == nullptr )
@@ -1403,12 +1391,6 @@ namespace sw
         {
             const SceneSubsystem* pSceneManager = EngineScopeUtil::findSubsystem<SceneSubsystem>();
             return pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
-        }
-
-        GameObject* ActiveSceneUtil::findActiveObject( const hashed_string& name )
-        {
-            const SceneSubsystem* pSceneManager = EngineScopeUtil::findSubsystem<SceneSubsystem>();
-            return pSceneManager != nullptr ? pSceneManager->findActiveObject( name ) : nullptr;
         }
     } // namespace engine
 

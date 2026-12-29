@@ -215,19 +215,6 @@ namespace sw
         return pEntry->_status;
     }
 
-    shared_ptr<const AudioClipData> AudioClipCache::loadClip( const hashed_string& path )
-    {
-        {
-            ScopedLock<mutex> lock{ _mutex };
-            const Entry*      pEntry = _mapPathToEntry.touch( path );
-            if ( pEntry != nullptr && pEntry->_status == AsyncLoadState::Ready )
-                return pEntry->_pClip;
-        }
-        shared_ptr<const AudioClipData> pClip = decodeClip( path );
-        storeResult( path, pClip );
-        return pClip;
-    }
-
     void AudioClipCache::requestClip( const hashed_string& path )
     {
         if ( path.empty() )

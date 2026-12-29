@@ -318,31 +318,18 @@ namespace sw
         int32 advance( const KinematicVehicleInput& input, GameSeconds frameTime );
         void  pollEvents( vector<KinematicVehicleEvent>& outListEvent );
 
-        /** @brief 앞 속도 @p speed 에서 조향 1 의 회전 속도(라디안/초)입니다. 조향 반경은 속도를 이 값으로 나눈 것입니다. */
-        float32 computeSteerRate( float32 speed ) const;
         /** @brief 진행 방향 @p yaw 인 차가 @p from 에서 @p aim 을 겨눌 때의 조향(-1..1)입니다. 운전 AI 가 함께 씁니다. */
         [[nodiscard]] static float32 computeSteerToward( const float3& from, float32 yaw, const float3& aim, float32 gain );
-        /** @brief 지금 위치와 부스트로 정해지는 최고 속도입니다. */
-        float32 computeSpeedCap() const;
-        float3  computeForward() const;
-        /** @brief 지금 위치 · 방향의 오르막 사인입니다(+ 오르막). 땅의 앞뒤 높이 차로 잽니다. */
-        float32 computeSlopeSin() const;
+        float3                       computeForward() const;
 
-        const float3& getPosition() const { return _position; }
-        const float3& getVelocity() const { return _velocity; }
-        float32       getYaw() const { return _yaw; }
-        float32       getForwardSpeed() const;
-        float32       getLateralSpeed() const;
-        bool          isDrifting() const { return _driftDirection != 0; }
-        int32         getDriftDirection() const { return _driftDirection; }
-        float32       getDriftCharge() const { return _driftCharge; }
-        int32         getDriftTier() const;
-        float32       getBoostTime() const { return _boost.getRemaining(); }
-        bool          isBoosting() const { return _boost.isActive(); }
-        bool          isAirborne() const { return _bAirborne != SW_FALSE; }
-        /** @brief 다음 니트로까지 찬 몫(0..1)입니다. 니트로가 가득이면 1 입니다. */
-        float32                         getNitroGauge() const;
-        int32                           getNitroCount() const { return _nitroCount; }
+        const float3&                   getPosition() const { return _position; }
+        const float3&                   getVelocity() const { return _velocity; }
+        float32                         getYaw() const { return _yaw; }
+        float32                         getForwardSpeed() const;
+        bool                            isDrifting() const { return _driftDirection != 0; }
+        float32                         getBoostTime() const { return _boost.getRemaining(); }
+        bool                            isBoosting() const { return _boost.isActive(); }
+        bool                            isAirborne() const { return _bAirborne != SW_FALSE; }
         float32                         getRailDistance() const { return _railDistance; }
         const KinematicVehicleSettings& getSettings() const { return _settings; }
 
@@ -355,6 +342,8 @@ namespace sw
         void finishStateRead();
 
     private:
+        friend struct KinematicVehicleMotorTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         float32        sampleHeight( float32 x, float32 z ) const;
         VehicleSurface sampleSurface() const;
         void           updateForwardSpeed( const KinematicVehicleInput& input, float32 deltaTime, float32& inoutForwardSpeed ) const;
@@ -364,6 +353,14 @@ namespace sw
         void           updateHover( float32 deltaTime );
         void           updateRail( const KinematicVehicleInput& input, StepSeconds step );
         void           pushEvent( KinematicVehicleEvent::Type type, int32 value );
+        /** @brief 앞 속도 @p speed 에서 조향 1 의 회전 속도(라디안/초)입니다. 조향 반경은 속도를 이 값으로 나눈 것입니다. */
+        float32 computeSteerRate( float32 speed ) const;
+        /** @brief 지금 위치와 부스트로 정해지는 최고 속도입니다. */
+        float32 computeSpeedCap() const;
+        /** @brief 지금 위치 · 방향의 오르막 사인입니다(+ 오르막). 땅의 앞뒤 높이 차로 잽니다. */
+        float32 computeSlopeSin() const;
+        int32   getDriftTier() const;
+        float32 getLateralSpeed() const;
 
     private:
         PROPERTY( NoSave )

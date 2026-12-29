@@ -50,6 +50,7 @@ namespace sw
         /** @brief 상한 · 계수의 규칙을 봅니다(`NetSendThrottle::validate` — `EngineConfig::validate` 가 부른다). */
         void validate( ValidationContext& context ) const;
 
+    private:
         /** @brief Core 계수로 옮깁니다(상한은 `_maxBytesPerSecond` 로 따로 쓴다). */
         NetSendThrottleDesc makeThrottleConfig() const
         {

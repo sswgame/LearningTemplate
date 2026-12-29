@@ -70,9 +70,6 @@ namespace sw
         /** @brief 두 모터 세기 [0, 1] 입니다(@p low 는 저주파, @p high 는 고주파). `takeCommand` 가 진동 보고로 냅니다. */
         void setVibration( float32 low, float32 high );
 
-        /** @brief 진폭 [0, 1] 둘을 진동 4 바이트(한 쪽)로 씁니다. 0 · 0 은 쉬는 값 `00 01 40 40` 입니다. */
-        static void encodeVibration( float32 low, float32 high, uint8* pOutFour );
-
         /** @brief 좌우 Joy-Con 의 상태를 패드 하나로 합칩니다. 스틱 · 트리거는 제 쪽, 버튼은 합, 자이로는 오른쪽입니다(SDL). */
         static HidPadState mergeJoyConStates( const HidPadState& left, const HidPadState& right );
         /** @brief 전체 입력 보고를 읽을 수 있습니다. */
@@ -98,6 +95,8 @@ namespace sw
         static float3 toSensorGyro( const float3& rawAxes ) { return float3{ -rawAxes._y, rawAxes._z, -rawAxes._x }; }
 
     private:
+        friend struct SwitchPadProtocolTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         ENUM()
         enum class Step : uint8
         {
@@ -135,6 +134,8 @@ namespace sw
         void        readGyroCalibration( const uint8* pData );
         void        readStick( uint32 stickIndex, const uint8* pData );
         void        readUserStickCalibration( const uint8* pData );
+        /** @brief 진폭 [0, 1] 둘을 진동 4 바이트(한 쪽)로 씁니다. 0 · 0 은 쉬는 값 `00 01 40 40` 입니다. */
+        static void encodeVibration( float32 low, float32 high, uint8* pOutFour );
 
     private:
         float3        _gyroOffset;

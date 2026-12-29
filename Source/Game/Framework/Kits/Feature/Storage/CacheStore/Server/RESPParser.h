@@ -62,12 +62,14 @@ namespace sw
         explicit RESPCommand( string_view name );
 
         RESPCommand& addText( string_view text );
-        RESPCommand& addBytes( const uint8* pData, size_t size );
         RESPCommand& addBytes( const vector<uint8>& bytes ) { return addBytes( bytes.data(), bytes.size() ); }
         RESPCommand& addInteger( int64 value );
 
         /** @brief 인자 수를 알리는 헤더 줄(`*N` + CRLF)과 인자들을 @p outBytes 뒤에 붙입니다. */
         void appendTo( SecretBuffer& outBytes ) const;
+
+    private:
+        RESPCommand& addBytes( const uint8* pData, size_t size );
 
     private:
         SecretBuffer _argumentBytes; ///< `AUTH` 의 비밀번호 · 캐시 값이 실린다. 명령이 사라질 때 지운다(명령은 옮기기만 한다)

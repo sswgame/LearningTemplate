@@ -26,6 +26,13 @@ namespace sw
             {{ "AIStimulusSight2", WorldPlane::XZ, 0 }, { "AIStimulusHearing2", WorldPlane::XZ, 0 }},
             {{ "AIStimulusSight3", WorldPlane::XZ, 0 }, { "AIStimulusHearing3", WorldPlane::XZ, 0 }},
         };
+
+        /** @brief 팀 @p team 의 @p type 층입니다. 범위 밖 팀은 단언으로 멈춥니다. */
+        const SpatialGridLayerDesc& getLayer( uint8 team, AIStimulusType type )
+        {
+            SW_ASSERT( team < AIStimulusSourceComponent::kTeamCount && type < AIStimulusType::Count );
+            return kArrStimulusLayer[team < AIStimulusSourceComponent::kTeamCount ? team : 0][static_cast<size_t>( type )];
+        }
     } // namespace
 
     AIStimulusSourceComponent::AIStimulusSourceComponent( GameObject& owner )
@@ -36,12 +43,6 @@ namespace sw
         , _arrEntry{}
     {
         setCanEverTick( false ); // 자리는 색인이 따라간다
-    }
-
-    const SpatialGridLayerDesc& AIStimulusSourceComponent::getLayer( uint8 team, AIStimulusType type )
-    {
-        SW_ASSERT( team < kTeamCount && type < AIStimulusType::Count );
-        return kArrStimulusLayer[team < kTeamCount ? team : 0][static_cast<size_t>( type )];
     }
 
     void AIStimulusSourceComponent::setTeam( uint8 team )

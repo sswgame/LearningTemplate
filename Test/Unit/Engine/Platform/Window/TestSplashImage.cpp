@@ -2,9 +2,8 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Platform/Window/SplashWindow.h"
-
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Platform/Window/SplashWindowTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestSplashImage )
 
@@ -41,7 +40,7 @@ SW_TEST_CASE( SplashImageTest, DownscaleAveragesTheCoveredPixels )
     writeBgraPixel( listSource, 3, 0, 0, 0, 255 );
 
     sw::vector<uint8> listDestination( 1 * 1 * 4, 0xAB );
-    sw::SplashWindow::scaleBgraImage( listSource.data(), 2, 2, listDestination.data(), 1, 1 );
+    sw::SplashWindowTestAccess::scaleBgraImage( listSource.data(), 2, 2, listDestination.data(), 1, 1 );
 
     // (0 + 100 + 200 + 0) / 4 = 75
     SW_EXPECT_EQUAL( 75, static_cast<int32>( listDestination[0] ) );
@@ -66,8 +65,8 @@ SW_TEST_CASE( SplashImageTest, DownscaleFillsEveryDestinationPixel )
     sw::vector<uint8> listSource( static_cast<size_t>( kSourceWidth ) * kSourceHeight * 4, 0xFF );
     sw::vector<uint8> listDestination( static_cast<size_t>( kDestinationWidth ) * kDestinationHeight * 4, 0x00 );
 
-    sw::SplashWindow::scaleBgraImage( listSource.data(), kSourceWidth, kSourceHeight,
-                                      listDestination.data(), kDestinationWidth, kDestinationHeight );
+    sw::SplashWindowTestAccess::scaleBgraImage( listSource.data(), kSourceWidth, kSourceHeight,
+                                                listDestination.data(), kDestinationWidth, kDestinationHeight );
 
     size_t untouchedCount = 0;
     for ( size_t byteIndex = 0; byteIndex < listDestination.size(); ++byteIndex )
@@ -89,7 +88,7 @@ SW_TEST_CASE( SplashImageTest, UpscaleReplicatesSourcePixels )
     writeBgraPixel( listSource, 0, 10, 20, 30, 40 );
 
     sw::vector<uint8> listDestination( 3 * 2 * 4, 0 );
-    sw::SplashWindow::scaleBgraImage( listSource.data(), 1, 1, listDestination.data(), 3, 2 );
+    sw::SplashWindowTestAccess::scaleBgraImage( listSource.data(), 1, 1, listDestination.data(), 3, 2 );
 
     for ( size_t pixelIndex = 0; pixelIndex < size_t{ 3 } * 2; ++pixelIndex )
     {
@@ -110,10 +109,10 @@ SW_TEST_CASE( SplashImageTest, EmptyInputIsLeftAlone )
     sw::vector<uint8>       listDestination( 2 * 2 * 4, 0x7F );
     const sw::vector<uint8> listExpected = listDestination;
 
-    sw::SplashWindow::scaleBgraImage( nullptr, 4, 4, listDestination.data(), 2, 2 );
+    sw::SplashWindowTestAccess::scaleBgraImage( nullptr, 4, 4, listDestination.data(), 2, 2 );
     sw::vector<uint8> listSource( 4 * 4 * 4, 0xFF );
-    sw::SplashWindow::scaleBgraImage( listSource.data(), 0, 4, listDestination.data(), 2, 2 );
-    sw::SplashWindow::scaleBgraImage( listSource.data(), 4, 4, listDestination.data(), 0, 2 );
+    sw::SplashWindowTestAccess::scaleBgraImage( listSource.data(), 0, 4, listDestination.data(), 2, 2 );
+    sw::SplashWindowTestAccess::scaleBgraImage( listSource.data(), 4, 4, listDestination.data(), 0, 2 );
 
     SW_EXPECT_TRUE_MSG( listDestination == listExpected, "빈 입력인데 목적지를 건드렸습니다" );
 }

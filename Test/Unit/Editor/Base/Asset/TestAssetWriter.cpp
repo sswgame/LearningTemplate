@@ -15,6 +15,15 @@
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 
+namespace sw::editor
+{
+    /** @struct AssetFileExpectationTestAccess @brief `AssetFileExpectation` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AssetFileExpectationTestAccess
+    {
+        static AssetFileExpectation absent() { return AssetFileExpectation{ string{}, false }; }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestAssetWriter )
 
 using namespace sw;
@@ -277,8 +286,8 @@ SW_TEST_CASE( AssetWriterTest, UndoWriteDoesNotRecreateAGoneFile )
     SW_EXPECT_TRUE( AssetWriter::replaceText( path, AssetFileExpectation::existingText( "after" ), "before" ) == AssetWriteResult::Refused );
     SW_EXPECT_FALSE( FileUtil::exists( path ) );
 
-    SW_EXPECT_TRUE( AssetWriter::replaceText( path, AssetFileExpectation::absent(), "created" ) == AssetWriteResult::Written );
-    SW_EXPECT_TRUE( AssetWriter::replaceText( path, AssetFileExpectation::absent(), "again" ) == AssetWriteResult::Refused );
+    SW_EXPECT_TRUE( AssetWriter::replaceText( path, AssetFileExpectationTestAccess::absent(), "created" ) == AssetWriteResult::Written );
+    SW_EXPECT_TRUE( AssetWriter::replaceText( path, AssetFileExpectationTestAccess::absent(), "again" ) == AssetWriteResult::Refused );
     SW_EXPECT_EQUAL( readText( path ), string( "created" ) );
 }
 

@@ -78,14 +78,8 @@ namespace sw
         void setRidden( bool bRidden ) { _bRidden = bRidden ? SW_TRUE : SW_FALSE; }
         /** @brief 이번 프레임에 질주합니다. 스태미나가 바닥나면 false 를 반환하며, 질주를 멈춰야 합니다. */
         bool gallop( float32 deltaTime );
-        /** @brief 솔질합니다. 손질 대기 시간이 지났으면 경험치가 붙고 true 를 반환합니다. */
-        bool brush();
-        /** @brief 먹이를 줍니다. 코어와 게이지를 회복하고 유대 경험치를 줍니다. 모르는 먹이면 false 를 반환합니다. */
-        bool feed( const hashed_string& foodID );
         /** @brief 겁을 줍니다(총소리, 뱀, 곰). @p amount 가 1이면 용기 없는 말이 바로 한계를 넘습니다. */
         WesternHorseReaction frighten( float32 amount );
-        /** @brief 달랩니다. 겁을 지우고 유대 경험치를 조금 줍니다. 겁이 없으면 달랠 것이 없어 경험치 없이 false 를 반환합니다. */
-        bool calm();
         /**
          * @brief @p partner 와 교배해 이 말이 새끼가 됩니다. 두 말 모두 유대 단계와 남은 교배 횟수가 있어야 하며, 아니면 false 이고 그대로입니다.
          * @details 새끼는 이 품종이고 유대 0 · 교배 0 회로 시작한다. 세대는 부모의 낮은 세대이고 `upChance` 로 하나 오른다. 상대의 교배 횟수가 하나 는다.
@@ -117,15 +111,10 @@ namespace sw
          */
         WesternHorseReaction takeDamage( float32 amount );
 
-        /** @brief 지금 유대 단계를 반환합니다(카탈로그의 `level`). */
-        int32 getBondLevel() const;
         /** @brief 모은 유대 경험치를 반환합니다(정수 경험치에 아직 1이 안 된 소수를 더한 값). */
-        float32 getBondExperience() const { return static_cast<float32>( _bond._value ) + _bondXPCarry; }
-        bool    hasAbility( const hashed_string& abilityID ) const;
-        float32 getFear() const { return _fear; }
-        /** @brief 체력 · 스태미나 코어(0..`kCoreMax`)입니다. 게이지 회복 배율을 정하고 게임 시간으로 줍니다. */
-        float32           getHealthCore() const;
-        float32           getStaminaCore() const;
+        float32           getBondExperience() const { return static_cast<float32>( _bond._value ) + _bondXPCarry; }
+        bool              hasAbility( const hashed_string& abilityID ) const;
+        float32           getFear() const { return _fear; }
         const RegenGauge& getStamina() const { return _stamina; }
         void              pollEvents( vector<WesternHorseEvent>& outListEvent );
         /**
@@ -135,6 +124,8 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
+        friend struct WesternHorseTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         WesternHorse( const WesternCatalog& catalog, const ItemCatalog& items, const WesternHorseDef& def, NeedCatalog coreNeeds, const RegenGauge& health, const RegenGauge& stamina, uint32 seed );
 
         void    applyBondLevel( int32 level );
@@ -145,6 +136,17 @@ namespace sw
         [[nodiscard]] bool canUseFood( const hashed_string& foodID ) const;
         /** @brief 읽은 능력이 겹치지 않고 모두 지금 유대 단계까지 열린 것인지 반환합니다. 능력 목록은 `applyBondLevel` 만 채웁니다. */
         [[nodiscard]] bool hasUnlockedAbilities() const;
+        /** @brief 솔질합니다. 손질 대기 시간이 지났으면 경험치가 붙고 true 를 반환합니다. */
+        bool brush();
+        /** @brief 먹이를 줍니다. 코어와 게이지를 회복하고 유대 경험치를 줍니다. 모르는 먹이면 false 를 반환합니다. */
+        bool feed( const hashed_string& foodID );
+        /** @brief 달랩니다. 겁을 지우고 유대 경험치를 조금 줍니다. 겁이 없으면 달랠 것이 없어 경험치 없이 false 를 반환합니다. */
+        bool calm();
+        /** @brief 지금 유대 단계를 반환합니다(카탈로그의 `level`). */
+        int32 getBondLevel() const;
+        /** @brief 체력 · 스태미나 코어(0..`kCoreMax`)입니다. 게이지 회복 배율을 정하고 게임 시간으로 줍니다. */
+        float32 getHealthCore() const;
+        float32 getStaminaCore() const;
 
     private:
         PROPERTY( NoSave )

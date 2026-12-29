@@ -6,6 +6,7 @@
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolRegistry.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Online/Service/OnlineProtocolEntryTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestOnlineServiceTable )
 
@@ -92,13 +93,13 @@ SW_TEST_CASE( OnlineServiceTableTest, ServiceResultSeparatesDomainResultAndCommo
 SW_TEST_CASE( OnlineServiceTableTest, NameOrderHashSeesOrderAndListBoundaries )
 {
     using sw::OnlineProtocolEntry;
-    const uint64 base = OnlineProtocolEntry::computeNameOrderHash( { "Lock", "Cancel" }, { "Changed" } );
-    SW_EXPECT_EQUAL( base, OnlineProtocolEntry::computeNameOrderHash( { "Lock", "Cancel" }, { "Changed" } ) );
-    SW_EXPECT_NOT_EQUAL( base, OnlineProtocolEntry::computeNameOrderHash( { "Cancel", "Lock" }, { "Changed" } ) );
-    SW_EXPECT_NOT_EQUAL( base, OnlineProtocolEntry::computeNameOrderHash( { "Lock" }, { "Cancel", "Changed" } ) );
-    SW_EXPECT_NOT_EQUAL( OnlineProtocolEntry::computeNameOrderHash( { "ab", "c" }, {} ), OnlineProtocolEntry::computeNameOrderHash( { "a", "bc" }, {} ) );
-    SW_EXPECT_NOT_EQUAL( OnlineProtocolEntry::computeNameOrderHash( { "a" }, {} ), OnlineProtocolEntry::computeNameOrderHash( {}, { "a" } ) );
-    SW_EXPECT_NOT_EQUAL( OnlineProtocolEntry::computeNameOrderHash( {}, {} ), OnlineProtocolEntry::computeNameOrderHash( { "a" }, {} ) );
+    const uint64 base = sw::OnlineProtocolEntryTestAccess::computeNameOrderHash( { "Lock", "Cancel" }, { "Changed" } );
+    SW_EXPECT_EQUAL( base, sw::OnlineProtocolEntryTestAccess::computeNameOrderHash( { "Lock", "Cancel" }, { "Changed" } ) );
+    SW_EXPECT_NOT_EQUAL( base, sw::OnlineProtocolEntryTestAccess::computeNameOrderHash( { "Cancel", "Lock" }, { "Changed" } ) );
+    SW_EXPECT_NOT_EQUAL( base, sw::OnlineProtocolEntryTestAccess::computeNameOrderHash( { "Lock" }, { "Cancel", "Changed" } ) );
+    SW_EXPECT_NOT_EQUAL( sw::OnlineProtocolEntryTestAccess::computeNameOrderHash( { "ab", "c" }, {} ), sw::OnlineProtocolEntryTestAccess::computeNameOrderHash( { "a", "bc" }, {} ) );
+    SW_EXPECT_NOT_EQUAL( sw::OnlineProtocolEntryTestAccess::computeNameOrderHash( { "a" }, {} ), sw::OnlineProtocolEntryTestAccess::computeNameOrderHash( {}, { "a" } ) );
+    SW_EXPECT_NOT_EQUAL( sw::OnlineProtocolEntryTestAccess::computeNameOrderHash( {}, {} ), sw::OnlineProtocolEntryTestAccess::computeNameOrderHash( { "a" }, {} ) );
 }
 
 /**

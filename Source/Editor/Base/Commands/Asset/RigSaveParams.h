@@ -86,16 +86,6 @@ namespace sw::editor
         vector<string>                     _listAddedNode{};     ///< `<nodes>` 끝에 더할 노드 원소 글(`makeNodeXML`). 노드 순서가 평가 순서라 새 노드는 맨 뒤에 돈다
 
         /**
-         * @brief 리그 파일 글(@p xmlText)에서 노드를 빼고 · 노드 속성을 고치고 · 노드를 더하고, 노드 `weight` · `enabled` 와 대상 `translation` · `rotation` 을
-         *        @p params 의 값으로 바꾼 글을 @p outXMLText 에 씁니다(리그 디버그 창의 "Save to rig" · 노드 저작과 대상 오프셋 기즈모).
-         * @details 다른 속성 · 요소 · 주석은 그대로 둔다 — 쓰는 쪽이 노드 · 대상 종류를 몰라도 된다. `enabled` 는 끈 노드이거나 파일에 이미 있을 때만, `translation` · `rotation` 은
-         *          0 · 단위가 아니거나 파일에 이미 있을 때만 쓴다(적지 않음 = 기본). `rotation` 은 도 단위 [피치, 요, 롤]이다(읽기와 같은 배치).
-         *          변형(`_base`) 파일에서 물려받은 노드를 빼면 `_op="Remove"` 줄을 적는다(같은 이름을 다시 더하면 그 줄 뒤에 온다). 노드 종류는 바꾸지 않는다 — 종류마다 칸이 달라 빼고 새로 더한다
-         *          (유니티 Animation Rigging 의 제약 컴포넌트 · 언리얼 Control Rig 노드도 종류를 바꾸지 못한다).
-         *          이름의 노드 · 대상이 없거나 결과가 리그 규칙에 맞지 않으면(다시 읽어 본다) 오류를 남기고 false 이며 @p outXMLText 는 그대로다.
-         */
-        [[nodiscard]] static bool rewriteRigXML( string_view xmlText, string_view sourceLabel, const RigSaveParams& params, string& outXMLText );
-        /**
          * @brief 종류 @p params._type 의 새 노드 원소 글(`<item type name …>`)을 @p registry 에 등록된 그 종류의 틀(`RigNodeType::_newNodeXML`)로 만듭니다(`_listAddedNode` 에 넣는다).
          * @details 틀은 종류마다 필수 칸을 고른 본과 그 조상 · 고른 대상으로 채운다(2 본 IK 는 고른 본이 끝, 부모가 가운데, 조부모가 뿌리). 선택 칸은 적지 않는다(기본값).
          *          틀 없이 등록한 종류(`NotFound`), 조상이 모자란 본 · 대상이 필요한데 없는 경우(`InvalidArgument`)는 실패다.
@@ -103,11 +93,6 @@ namespace sw::editor
         [[nodiscard]] static expected<string> makeNodeXML( const RigNodeRegistrySubsystem& registry, const RigNodeTemplateParams& params );
         /** @brief 종류 @p type 에 새 노드 틀이 있으면 true 입니다(리그 창의 "더할 종류" 목록이 틀 없는 종류를 뺀다). */
         [[nodiscard]] static bool hasNodeTemplate( const RigNodeRegistrySubsystem& registry, const hashed_string& type );
-        /**
-         * @brief 리그 파일 글 @p xmlText 에 적힌 노드 @p nodeName 의 속성을 @p outListAttribute 에 모읍니다(비우고 채운다). 이름 · 종류 · 가중치 · 켜짐은 뺀다.
-         * @details 본 · 대상을 가리키는 칸인지는 그 종류의 틀이 정한다(틀에 없는 칸은 글). 변형(`_base`) 파일이 물려받기만 한 노드는 파일에 줄이 없어 빈 목록이다.
-         */
-        static void collectNodeAttributes( const RigNodeRegistrySubsystem& registry, string_view xmlText, string_view sourceLabel, const hashed_string& nodeName, vector<RigNodeAttribute>& outListAttribute );
         /** @brief @p modifier 의 리그 파일을 읽어 `collectNodeAttributes` 를 부릅니다. 파일을 읽지 못하면 빈 목록입니다. */
         static void readNodeAttributes( const PoseModifierComponent& modifier, const hashed_string& nodeName, vector<RigNodeAttribute>& outListAttribute );
         /**
@@ -117,8 +102,6 @@ namespace sw::editor
          *          못 묶는 노드는 노드가 까닭을 로그로 남긴다(`Rig.RigUnknownBone` 등).
          */
         [[nodiscard]] static bool bindEditInstance( RigInstance& outInstance, const shared_ptr<const RigAsset>& asset, const Skeleton& skeleton, string_view sourceLabel );
-        /** @brief 리그 글 @p xmlText 의 노드가 모두 @p skeleton 에 묶이는지 봅니다(쓰기 전에 — 못 묶는 리그를 쓰면 다시 읽은 뒤 리그가 선다, `bindEditInstance`). */
-        [[nodiscard]] static bool canBindNodes( string_view xmlText, string_view sourceLabel, const Skeleton& skeleton );
         /** @brief 리그 인스턴스 @p instance 의 모든 노드 가중치 · 켜짐을 되쓰기 값으로 만듭니다("Save to rig"). */
         static RigSaveParams makeFromNodes( const RigInstance& instance );
         /**
@@ -132,5 +115,26 @@ namespace sw::editor
 
         /** @brief `writeToRigFile` 이 성공했을 때의 상태 줄 글입니다. */
         static constexpr const utf8* kSavedStatus = "Saved";
+
+    private:
+        friend struct RigSaveParamsTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
+         * @brief 리그 파일 글(@p xmlText)에서 노드를 빼고 · 노드 속성을 고치고 · 노드를 더하고, 노드 `weight` · `enabled` 와 대상 `translation` · `rotation` 을
+         *        @p params 의 값으로 바꾼 글을 @p outXMLText 에 씁니다(리그 디버그 창의 "Save to rig" · 노드 저작과 대상 오프셋 기즈모).
+         * @details 다른 속성 · 요소 · 주석은 그대로 둔다 — 쓰는 쪽이 노드 · 대상 종류를 몰라도 된다. `enabled` 는 끈 노드이거나 파일에 이미 있을 때만, `translation` · `rotation` 은
+         *          0 · 단위가 아니거나 파일에 이미 있을 때만 쓴다(적지 않음 = 기본). `rotation` 은 도 단위 [피치, 요, 롤]이다(읽기와 같은 배치).
+         *          변형(`_base`) 파일에서 물려받은 노드를 빼면 `_op="Remove"` 줄을 적는다(같은 이름을 다시 더하면 그 줄 뒤에 온다). 노드 종류는 바꾸지 않는다 — 종류마다 칸이 달라 빼고 새로 더한다
+         *          (유니티 Animation Rigging 의 제약 컴포넌트 · 언리얼 Control Rig 노드도 종류를 바꾸지 못한다).
+         *          이름의 노드 · 대상이 없거나 결과가 리그 규칙에 맞지 않으면(다시 읽어 본다) 오류를 남기고 false 이며 @p outXMLText 는 그대로다.
+         */
+        [[nodiscard]] static bool rewriteRigXML( string_view xmlText, string_view sourceLabel, const RigSaveParams& params, string& outXMLText );
+        /**
+         * @brief 리그 파일 글 @p xmlText 에 적힌 노드 @p nodeName 의 속성을 @p outListAttribute 에 모읍니다(비우고 채운다). 이름 · 종류 · 가중치 · 켜짐은 뺀다.
+         * @details 본 · 대상을 가리키는 칸인지는 그 종류의 틀이 정한다(틀에 없는 칸은 글). 변형(`_base`) 파일이 물려받기만 한 노드는 파일에 줄이 없어 빈 목록이다.
+         */
+        static void collectNodeAttributes( const RigNodeRegistrySubsystem& registry, string_view xmlText, string_view sourceLabel, const hashed_string& nodeName, vector<RigNodeAttribute>& outListAttribute );
+        /** @brief 리그 글 @p xmlText 의 노드가 모두 @p skeleton 에 묶이는지 봅니다(쓰기 전에 — 못 묶는 리그를 쓰면 다시 읽은 뒤 리그가 선다, `bindEditInstance`). */
+        [[nodiscard]] static bool canBindNodes( string_view xmlText, string_view sourceLabel, const Skeleton& skeleton );
     };
 } // namespace sw::editor

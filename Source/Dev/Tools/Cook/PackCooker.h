@@ -129,23 +129,6 @@ namespace sw
     struct PackCooker
     {
         /**
-         * @brief 도메인(`engine` · `common` · `game`)의 팩 파일 이름입니다. 도메인은 이름이 아니라 팩 안(마운트 도메인)에 적는다. 놓는 하위 폴더는 `PackFolderLayout` 이다.
-         * @details 기본 청크의 0 번은 `<도메인>.pack`(`engine.pack` · `game.pack` — 배포 스크립트 · 도구가 아는 이름 그대로), 그 뒤 번호는 `<도메인>.<번호>.pack`,
-         *          이름 붙은 청크는 `<도메인>.<청크>.<번호>.pack` 이다(언리얼 IoStore 의 청크 컨테이너 이름 자리).
-         */
-        static string makePackFileName( string_view domain, string_view chunk = {}, uint32 number = 0 );
-        /**
-         * @brief 팩 폴더 @p packOutputDir 에서 이번 쿠킹이 쓰지 않은 팩(@p listWrittenPath 밖의 `.pack`)을 지우고, 파일이 하나도 없는 하위 폴더도 지웁니다.
-         * @details 팩 폴더는 쿠커의 산출 폴더다(언리얼 스테이징이 목록 밖 파일을 지우는 자리). 남는 옛 팩은 셋이다: 지난 쿠킹이 더 잘게 나눈 형제 팩(마운트가 같은 도메인의 겹침으로 거절한다),
-         *          굽지 않게 된 도메인의 팩(지운 게임 · 이 구성이 빼는 자동화 전용 팩 — 런타임이 도메인 폴더의 팩을 모두 읽다 거절한다), 옛 배치의 팩(팩 폴더 바로 아래 — 읽히지 않고 자리만 차지한다).
-         *          팩이 아닌 파일(빌드 기록 · 굽기 기록 · 패치 목록)은 건드리지 않는다. 지우기 전에 둘을 본다.
-         *          - 소유 증거: 지난 쿠킹이 이 폴더에 남긴 빌드 기록(`PackBuildRecord::kFileName`)을 읽는다. 없으면 쿠커가 쓰던 폴더인지 알 수 없어 아무것도 지우지 않는다.
-         *          - 가두기: 지울 자리마다 글과 링크를 푼 실제 자리가 팩 폴더 아래여야 하고(`FileWriteTarget::isUnder`), 판정한 그 값으로 지운다. 밖이면 지우지 않고 실패다.
-         * @param listWrittenPath 이번 쿠킹이 쓰거나 기록에서 다시 쓴 팩(팩 폴더 기준 `<하위 폴더>/<팩>`)입니다. 비면 아무것도 지우지 않습니다.
-         * @return 훑지 못했거나 지우지 못한 것이 있으면 false 입니다.
-         */
-        [[nodiscard]] static bool removeStalePacks( const AbsolutePath& packOutputDir, const vector<string>& listWrittenPath, PackSweepScope scope );
-        /**
          * @brief 도메인 팩의 항목 @p listEntry 를 청크 규칙과 크기 한도(@p split)로 팩 몫들로 나눕니다. 결과는 기본 청크가 먼저이고 기본 청크 0 번은 늘 있다(빈 도메인도 첫 팩이 있다).
          * @details 청크는 규칙 순서대로 처음 맞는 패턴의 것, 아무것도 맞지 않으면 기본이다. 청크 안에서 경로 해시 순으로 놓고 합이 한도를 넘기 전에 다음 번호로 넘긴다 —
          *          같은 입력이면 순서와 상관없이 같은 몫이고, 항목 하나가 한도보다 크면 그 항목만 든 몫이 된다.
@@ -153,13 +136,6 @@ namespace sw
          * @return 청크 이름이 비었거나 파일 이름에 쓸 수 없는 글자(글자 · 숫자 · `_` · `-` 밖)이거나 겹치면(씬 청크와 패턴 청크 포함) 오류입니다.
          */
         [[nodiscard]] static expected<vector<PackPart>> splitIntoParts( const vector<PackSplitEntry>& listEntry, const PackSplitSettings& split, const unordered_map<string, string>& mapAssignedChunk );
-        /**
-         * @brief 원본 @p sizeBytes 바이트 항목(@p relativePath)이 팩에서 차지할 크기의 어림입니다 — 페이로드를 섹터(`kPackSectorAlignment`)로 올리고 FAT 줄 · 블록 표 줄(가장 작은 블록 기준) ·
-         *        경로를 더한다. 압축은 세지 않는다(줄기만 하므로 위로 어림이다). 데이터 상속을 펼친 글은 커질 수 있어 쓰기 끝의 크기 확인(`cookDomainPack`)이 마지막 문이다.
-         */
-        static uint64 estimateEntryPackBytes( string_view relativePath, uint64 sizeBytes );
-        /** @brief 항목과 상관없는 팩 하나의 고정 크기 어림입니다 — 헤더와 FAT 앞의 섹터 정렬 빈자리. 한도에서 먼저 뺀다. */
-        static uint64 estimateFixedPackBytes();
         /** @brief 합친 목록 @p manifest 에서 도메인 @p domain 의 몫(이름이 `<도메인 줄기>.` 로 시작하는 청크와 그 도메인의 씬)만 고른 목록입니다. */
         static PackChunkManifest makeDomainChunkManifest( const PackChunkManifest& manifest, string_view domain );
         /**
@@ -167,12 +143,6 @@ namespace sw
          * @return 서명하지 못하면 이유를 남기고 false 입니다.
          */
         [[nodiscard]] static bool tryMakeChunkManifestBytes( const PackChunkManifest& manifest, const PackPatchSigner* pSigner, vector<uint8>& outBytes, string& outSignatureHex );
-        /**
-         * @brief 팩 하나의 쿠킹 기록 id(`packs/<타깃>/<스테이징 해시>/<팩 이름>`)입니다.
-         * @details 기록 자리(`<프로젝트>/build/Cache/CookRecord`)는 프리셋이 함께 쓰는데 팩의 입력인 스테이징(`--cooked-dir`)은 프리셋마다 다르다 — 스테이징마다 기록을 따로 둔다.
-         *          나눠 쓰면 다른 프리셋의 기록이 새것이라 이 스테이징을 보지 않고 그 팩을 DDC 에서 되살렸다(첫 배포 굽기의 빠진 layer_bake).
-         */
-        static string makeRecordID( string_view target, string_view cookedDir, string_view packName );
         /**
          * @brief 바이너리 @p assetID 를 요청한 출처 묶음(`PackCookParams::_mapRequestedShaderBinary`) 가운데 에셋이 모두 @p uniqueIncluded 에 든 것이 있으면 true 입니다(빈 묶음은 늘 든다).
          * @details 참이면 팩이 그 바이너리를 버릴 때 경고다 — 닿은 파이프라인 · 머티리얼이 쓰는데 원본 셰이더가 리치에서 빠졌다(참조 칸 표의 빈틈).
@@ -221,5 +191,34 @@ namespace sw
          *          `_packOutputDir` · `_cookedDir` · `_mapRequestedShaderBinary` 는 보지 않는다.
          */
         [[nodiscard]] static bool collectReachedAssets( const PackConfig& config, const PackCookParams& params, unordered_set<string>& outUniqueReached );
+
+    private:
+        friend struct PackCookerTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
+         * @brief 도메인(`engine` · `common` · `game`)의 팩 파일 이름입니다. 도메인은 이름이 아니라 팩 안(마운트 도메인)에 적는다. 놓는 하위 폴더는 `PackFolderLayout` 이다.
+         * @details 기본 청크의 0 번은 `<도메인>.pack`(`engine.pack` · `game.pack` — 배포 스크립트 · 도구가 아는 이름 그대로), 그 뒤 번호는 `<도메인>.<번호>.pack`,
+         *          이름 붙은 청크는 `<도메인>.<청크>.<번호>.pack` 이다(언리얼 IoStore 의 청크 컨테이너 이름 자리).
+         */
+        static string makePackFileName( string_view domain, string_view chunk = {}, uint32 number = 0 );
+        /**
+         * @brief 팩 폴더 @p packOutputDir 에서 이번 쿠킹이 쓰지 않은 팩(@p listWrittenPath 밖의 `.pack`)을 지우고, 파일이 하나도 없는 하위 폴더도 지웁니다.
+         * @details 팩 폴더는 쿠커의 산출 폴더다(언리얼 스테이징이 목록 밖 파일을 지우는 자리). 남는 옛 팩은 셋이다: 지난 쿠킹이 더 잘게 나눈 형제 팩(마운트가 같은 도메인의 겹침으로 거절한다),
+         *          굽지 않게 된 도메인의 팩(지운 게임 · 이 구성이 빼는 자동화 전용 팩 — 런타임이 도메인 폴더의 팩을 모두 읽다 거절한다), 옛 배치의 팩(팩 폴더 바로 아래 — 읽히지 않고 자리만 차지한다).
+         *          팩이 아닌 파일(빌드 기록 · 굽기 기록 · 패치 목록)은 건드리지 않는다. 지우기 전에 둘을 본다.
+         *          - 소유 증거: 지난 쿠킹이 이 폴더에 남긴 빌드 기록(`PackBuildRecord::kFileName`)을 읽는다. 없으면 쿠커가 쓰던 폴더인지 알 수 없어 아무것도 지우지 않는다.
+         *          - 가두기: 지울 자리마다 글과 링크를 푼 실제 자리가 팩 폴더 아래여야 하고(`FileWriteTarget::isUnder`), 판정한 그 값으로 지운다. 밖이면 지우지 않고 실패다.
+         * @param listWrittenPath 이번 쿠킹이 쓰거나 기록에서 다시 쓴 팩(팩 폴더 기준 `<하위 폴더>/<팩>`)입니다. 비면 아무것도 지우지 않습니다.
+         * @return 훑지 못했거나 지우지 못한 것이 있으면 false 입니다.
+         */
+        [[nodiscard]] static bool removeStalePacks( const AbsolutePath& packOutputDir, const vector<string>& listWrittenPath, PackSweepScope scope );
+        /** @brief 항목과 상관없는 팩 하나의 고정 크기 어림입니다 — 헤더와 FAT 앞의 섹터 정렬 빈자리. 한도에서 먼저 뺀다. */
+        static uint64 estimateFixedPackBytes();
+        /**
+         * @brief 팩 하나의 쿠킹 기록 id(`packs/<타깃>/<스테이징 해시>/<팩 이름>`)입니다.
+         * @details 기록 자리(`<프로젝트>/build/Cache/CookRecord`)는 프리셋이 함께 쓰는데 팩의 입력인 스테이징(`--cooked-dir`)은 프리셋마다 다르다 — 스테이징마다 기록을 따로 둔다.
+         *          나눠 쓰면 다른 프리셋의 기록이 새것이라 이 스테이징을 보지 않고 그 팩을 DDC 에서 되살렸다(첫 배포 굽기의 빠진 layer_bake).
+         */
+        static string makeRecordID( string_view target, string_view cookedDir, string_view packName );
     };
 } // namespace sw

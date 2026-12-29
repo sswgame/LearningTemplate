@@ -5,6 +5,20 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct PositionWelderTestAccess @brief `PositionWelder` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PositionWelderTestAccess
+    {
+        static void clear( PositionWelder& self )
+        {
+            self._listPoint.clear();
+            self._listNextInCell.clear();
+            self._mapCellToChain.clear();
+        }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestPositionWelder )
 
 // PositionWelder — 허용 오차 안의 위치 합치기, 셀 경계, 대칭 꼭짓점, 같은 입력의 같은 출력(결정성).
@@ -52,7 +66,7 @@ SW_TEST_CASE( PositionWelderTest, WeldsWithinToleranceToFirstSeenPoint )
     SW_EXPECT_EQUAL( 1u, farPoint );
     SW_EXPECT_EQUAL( 2u, welder.getPointCount() );
 
-    welder.clear();
+    sw::PositionWelderTestAccess::clear( welder );
     SW_EXPECT_EQUAL( 0u, welder.getPointCount() );
     SW_EXPECT_EQUAL( 0u, welder.weld( sw::float3{ 9.0f, 9.0f, 9.0f } ) );
 }

@@ -418,15 +418,19 @@ namespace sw
         /** @brief 원본 디스크 경로 @p sourcePath 의 서술 디스크 경로(`<경로>.meta`)입니다 — 글로 잇고 다시 올리지 않는다(`AbsolutePath::appendSuffix`). */
         [[nodiscard]] static AbsolutePath makePath( const AbsolutePath& sourcePath ) { return sourcePath.appendSuffix( kExtension ); }
         [[nodiscard]] static DiskPath     makePath( const DiskPath& sourcePath ) { return sourcePath.appendSuffix( kExtension ); }
+        /** @brief 디스크의 원본 @p sourcePath 곁에 @p guid · @p listOverride · @p listMaterialRemap 의 서술을 씁니다 — 새 서술을 쓰는 곳은 이 함수 하나다. 지면 오류를 남기고 false 입니다. */
+        [[nodiscard]] static bool saveSidecar( const AbsolutePath& sourcePath, const AssetGUID& guid, const vector<AssetImportOverride>& listOverride = {},
+                                               const vector<AssetMaterialRemap>& listMaterialRemap = {} );
+
+    private:
+        friend struct AssetMetaTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief 곁의 원본 @p sourcePath 에 @p guid 를 주는 서술 글입니다. 임포트 예외 @p listOverride · 산출물 표 @p listOutput · 머티리얼 리맵 @p listMaterialRemap 을 함께 든다.
          * @details 복사는 예외 · 리맵을 지키고 표는 비운다 — 복사본의 산출물은 새 원본 GUID 로 다시 임포트한다(같은 GUID 두 벌이 되지 않게). 옮기기는 `renameSource` 다.
          */
         static string makeText( string_view sourcePath, const AssetGUID& guid, const vector<AssetImportOverride>& listOverride = {}, const vector<AssetImportOutput>& listOutput = {},
                                 const vector<AssetMaterialRemap>& listMaterialRemap = {} );
-        /** @brief 디스크의 원본 @p sourcePath 곁에 @p guid · @p listOverride · @p listMaterialRemap 의 서술을 씁니다 — 새 서술을 쓰는 곳은 이 함수 하나다. 지면 오류를 남기고 false 입니다. */
-        [[nodiscard]] static bool saveSidecar( const AbsolutePath& sourcePath, const AssetGUID& guid, const vector<AssetImportOverride>& listOverride = {},
-                                               const vector<AssetMaterialRemap>& listMaterialRemap = {} );
     };
 
     /** @brief 색인을 짓다 만난 결함의 종류입니다. 글(`EnumNameCache::getEnumText`)은 `AssetIdentityIssue::toString` 의 형식 글이고, 둘째 `%#` 는 겹친 GUID 만 씁니다. */
@@ -467,14 +471,6 @@ namespace sw
     {
     public:
         /**
-         * @brief 파일 목록에서 색인을 짓습니다(디스크를 보지 않는다 — 단위 테스트 · 파이썬 도구와 같은 규칙).
-         * @details 결함은 @p outListIssue 에 더한다. 겹친 GUID 는 먼저 온 쪽만 색인에 남고, 결함이 있는 파일은 색인에 들지 않는다.
-         *          원본 `.meta` 산출물 표의 줄은 산출물이 디스크에 없어도 정체성으로 오른다. 곁 `.meta` 가 없는 파일은 원본 `.meta` 가 그 자리를 내면
-         *          산출물이다 — 표에 이름이 없으면 `AssetMeta::findOutputGUID` 의 값(원본 GUID + 이름)으로 오르고, 내는 원본이 없으면 `.meta` 가 빠진 결함이다.
-         *          판정은 파이썬 `asset_guid.evaluate_identities` 와 같다(공통 사례 `Test/Unit/Engine/Data/Asset/AssetIdentityCases.json`).
-         */
-        static AssetDatabase create( const vector<AssetIdentityFile>& listFile, const AssetIdentityRules& rules, vector<AssetIdentityIssue>& outListIssue );
-        /**
          * @brief 콘텐츠 뿌리 @p contentRoot(`Content`)의 모든 도메인(`AssetPaths::collectContentDomains` — 배포 · 원본 · 개발 전용, 있는 것만)을 훑어 색인을 짓습니다. 정체성을 드는 파일만 읽는다.
          * @details 폴더를 훑지 못하면 `Unreadable` 하나를 낸다. @p pCache(판 `kScanPayloadVersion`)를 주면 크기 · 시각이 그대로인 파일은 열지 않고 그 줄을 쓴다.
          */
@@ -482,14 +478,24 @@ namespace sw
         /** @brief 훑기 캐시에 두는 글(`.meta` · 리다이렉트 표)의 판입니다. 남기는 글의 규칙을 바꾸면 올린다. */
         static constexpr uint32 kScanPayloadVersion = 1;
 
+        /** @brief 런타임 색인(`AssetIndex`)에 넘길 층입니다 — 개발 실행(느슨한 소스 트리)의 유일한 층이다. 줄 순서는 정하지 않는다. */
+        [[nodiscard]] AssetIndexLayer makeIndexLayer( string_view sourceName ) const;
+
+    private:
+        friend struct AssetDatabaseTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief @p guid 의 에셋 id 입니다(복사). 없으면 없음입니다. */
         [[nodiscard]] optional<string> findPath( const AssetGUID& guid ) const;
         /** @brief 에셋 id @p assetID 의 GUID 입니다. 없으면 없음입니다. 대소문자는 가리지 않습니다. */
         [[nodiscard]] optional<AssetGUID> findGUID( string_view assetID ) const;
-        /** @brief 색인의 에셋 수입니다. */
-        [[nodiscard]] size_t getCount() const { return _mapGUIDToPath.size(); }
-        /** @brief 런타임 색인(`AssetIndex`)에 넘길 층입니다 — 개발 실행(느슨한 소스 트리)의 유일한 층이다. 줄 순서는 정하지 않는다. */
-        [[nodiscard]] AssetIndexLayer makeIndexLayer( string_view sourceName ) const;
+        /**
+         * @brief 파일 목록에서 색인을 짓습니다(디스크를 보지 않는다 — 단위 테스트 · 파이썬 도구와 같은 규칙).
+         * @details 결함은 @p outListIssue 에 더한다. 겹친 GUID 는 먼저 온 쪽만 색인에 남고, 결함이 있는 파일은 색인에 들지 않는다.
+         *          원본 `.meta` 산출물 표의 줄은 산출물이 디스크에 없어도 정체성으로 오른다. 곁 `.meta` 가 없는 파일은 원본 `.meta` 가 그 자리를 내면
+         *          산출물이다 — 표에 이름이 없으면 `AssetMeta::findOutputGUID` 의 값(원본 GUID + 이름)으로 오르고, 내는 원본이 없으면 `.meta` 가 빠진 결함이다.
+         *          판정은 파이썬 `asset_guid.evaluate_identities` 와 같다(공통 사례 `Test/Unit/Engine/Data/Asset/AssetIdentityCases.json`).
+         */
+        static AssetDatabase create( const vector<AssetIdentityFile>& listFile, const AssetIdentityRules& rules, vector<AssetIdentityIssue>& outListIssue );
 
     private:
         unordered_map<AssetGUID, string>     _mapGUIDToPath;

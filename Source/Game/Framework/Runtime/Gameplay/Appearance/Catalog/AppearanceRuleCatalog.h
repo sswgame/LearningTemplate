@@ -235,15 +235,12 @@ namespace sw
     {
     public:
         [[nodiscard]] bool load( const XMLNode& root, ValidationContext& context, const XMLSourceText& source );
-        void               clear() { _ruleCatalog.clear(); }
 
         const vector<AppearanceRuleDef>& getRules() const { return _ruleCatalog.getAll(); }
-        const AppearanceRuleDef*         findRule( const hashed_string& id ) const { return _ruleCatalog.find( id ); }
-        /** @brief 두 규칙이 함께 맞을 수 없음이 글에서 바로 드러나면 true 입니다. */
-        static bool isExclusive( const AppearanceRuleDef& lhs, const AppearanceRuleDef& rhs );
 
     private:
         void reportConflicts( ValidationContext& context, const XMLSourceText& source ) const;
+        void clear() { _ruleCatalog.clear(); }
 
     private:
         GameCatalog<AppearanceRuleDef> _ruleCatalog{};

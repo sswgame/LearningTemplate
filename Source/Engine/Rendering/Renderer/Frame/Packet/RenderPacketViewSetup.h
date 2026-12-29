@@ -79,11 +79,6 @@ namespace sw
          * @details 렌더러가 뷰 대상을 버리는 때(`EngineRenderer::resetViewTargets` — 사진 앞 렌더 정착) 부른다. 남기면 버린 뷰를 다시 그리는 프레임이 앞 단계에서 흐른 시간에 따라 갈린다.
          */
         void restartViewSchedule();
-        /**
-         * @brief 주 시점과 추가 뷰의 후처리 블렌더블을 머티리얼로 풀어 뷰 설정에 싣고(`PostProcessMaterialManager`), 이번 프레임에 쓰이지 않은 머티리얼 참조를 놓습니다.
-         * @details 뷰 고르기(`populateMainView` · `collectExtraViews`)가 끝난 뒤에 부릅니다 — 블렌더블은 뷰 설정을 만들 때 볼륨을 섞은 값이다.
-         */
-        void resolvePostProcessMaterials( RenderFramePacket& packet );
         /** @brief 마지막 `collectExtraViews` 에서 보임 판정으로 쉰 추가 뷰 수입니다. 진단 읽기입니다(감시 값 `RenderView.HiddenCount` — 게임 스레드). */
         uint32 getLastHiddenViewCount() const { return _lastHiddenViewCount; }
         /** @brief 마지막 프레임 주 시점에 곱한 자동 렌더 배율입니다(감시 값 `Render.AutoRenderScale` — 게임 스레드). */
@@ -105,6 +100,25 @@ namespace sw
         /** @brief 실시간 반사 프로브의 데이터를 갈아 끼운 누계입니다(감시 값 `Render.RealtimeReflectionUpdates` — 게임 스레드). */
         uint32 getRealtimeReflectionUpdateCount() const;
 
+    private:
+        friend struct RenderPacketViewSetupTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
+         * @brief 자동 렌더 배율(`gv_autoRenderScale`)에 렌더러의 GPU 프레임 표본(`GPUFrameTimer`)을 넣고 주 시점 배율에 곱할 값을 돌려줍니다. 꺼져 있으면 1 입니다.
+         * @details 장치에 타임스탬프가 없으면 오류를 한 번 남기고 끕니다(벽시계로 대신하지 않는다).
+         */
+        float32 updateDynamicResolution( const FrameRenderer* pFrameRenderer );
+        /** @brief 조정기 경로(`gv_autoRenderScale`)의 배율입니다. 고정 값(`setForcedDynamicResolutionScale`)이 없을 때 `updateDynamicResolution` 이 부른다. */
+        float32 updateDynamicResolutionScale( const FrameRenderer* pFrameRenderer );
+        /** @brief 조정기에 넣을 열 상태입니다. 고정 값이 있으면 그것, 아니면 `kThermalQueryFrameInterval` 프레임마다 플랫폼에 묻고 그 사이는 지난 답입니다. */
+        ThermalStatus pollThermalStatus();
+        /** @brief 켠 실시간 반사 프로브가 있으면 이번 프레임에 찍을 면을 @p outRequest 에 채우고 true 입니다. */
+        bool updateReflectionCapture( Scene& activeScene, const FrameRenderer* pFrameRenderer, RenderViewRequest& outRequest );
+        /**
+         * @brief 주 시점과 추가 뷰의 후처리 블렌더블을 머티리얼로 풀어 뷰 설정에 싣고(`PostProcessMaterialManager`), 이번 프레임에 쓰이지 않은 머티리얼 참조를 놓습니다.
+         * @details 뷰 고르기(`populateMainView` · `collectExtraViews`)가 끝난 뒤에 부릅니다 — 블렌더블은 뷰 설정을 만들 때 볼륨을 섞은 값이다.
+         */
+        void resolvePostProcessMaterials( RenderFramePacket& packet );
         /**
          * @brief 지난 프레임과 화면이 이어지지 않는 주 시점인지(컷) 답합니다 — 카메라가 바뀌었거나 월드 원점이 옮겨졌습니다.
          * @details 컷 표시(`CameraComponent::markCut`)는 한 카메라 안의 끊김이다. 다른 카메라로 바뀌는 길(시퀀서 컷 · 우선순위 · 씬 전환 · 씬 뷰 ↔ 게임 뷰)은 아무도 표시하지 않아
@@ -117,19 +131,6 @@ namespace sw
          * @details 찍는 뷰는 맨 뒤에 실려, 자리를 남기지 않으면 카메라 뷰가 다 찬 장면에서 반사가 한 번도 갱신되지 않는다. 자리가 하나뿐이면 카메라 뷰가 갖는다.
          */
         static uint32 computeMaxCameraViewCount( uint32 maxExtraViewCount, bool bCaptureView );
-
-    private:
-        /**
-         * @brief 자동 렌더 배율(`gv_autoRenderScale`)에 렌더러의 GPU 프레임 표본(`GPUFrameTimer`)을 넣고 주 시점 배율에 곱할 값을 돌려줍니다. 꺼져 있으면 1 입니다.
-         * @details 장치에 타임스탬프가 없으면 오류를 한 번 남기고 끕니다(벽시계로 대신하지 않는다).
-         */
-        float32 updateDynamicResolution( const FrameRenderer* pFrameRenderer );
-        /** @brief 조정기 경로(`gv_autoRenderScale`)의 배율입니다. 고정 값(`setForcedDynamicResolutionScale`)이 없을 때 `updateDynamicResolution` 이 부른다. */
-        float32 updateDynamicResolutionScale( const FrameRenderer* pFrameRenderer );
-        /** @brief 조정기에 넣을 열 상태입니다. 고정 값이 있으면 그것, 아니면 `kThermalQueryFrameInterval` 프레임마다 플랫폼에 묻고 그 사이는 지난 답입니다. */
-        ThermalStatus pollThermalStatus();
-        /** @brief 켠 실시간 반사 프로브가 있으면 이번 프레임에 찍을 면을 @p outRequest 에 채우고 true 입니다. */
-        bool updateReflectionCapture( Scene& activeScene, const FrameRenderer* pFrameRenderer, RenderViewRequest& outRequest );
 
     private:
         /** @brief 열 상태를 묻는 프레임 간격입니다. 질의가 바인더 IPC(Android)이고 피부 온도 센서는 초 단위로 바뀌어 60 Hz 에서 1 초쯤이면 된다. */

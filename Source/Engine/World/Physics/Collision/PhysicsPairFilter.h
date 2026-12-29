@@ -28,8 +28,6 @@ namespace sw
         bool canCollide( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB ) const;
         /** @brief 사라진 바디들의 쌍을 지웁니다. */
         void removeBodies( span<const PhysicsBodyHandle> listBody );
-        /** @brief 테이블을 비웁니다. */
-        void clear() { _mapBodyToDisabled.clear(); }
         /** @brief 쌍이 하나도 없으면 true 입니다. */
         bool isEmpty() const { return _mapBodyToDisabled.empty(); }
 

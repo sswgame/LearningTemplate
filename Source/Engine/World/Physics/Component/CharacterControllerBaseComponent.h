@@ -35,7 +35,6 @@ namespace sw
         /** @brief 캐릭터 핸들입니다(시작 전이면 무효). */
         PhysicsCharacterHandle getCharacterHandle() const { return _character; }
         float32                getMaxSlopeAngle() const { return _maxSlopeAngle.radians(); }
-        void                   setMaxSlopeAngle( float32 angle );
 
     protected:
         /**

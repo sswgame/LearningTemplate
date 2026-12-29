@@ -93,15 +93,4 @@ namespace sw
         return ContainerUtil::containsIf( _listTag, [tag]( const TagID& parent )
         { return tag.isSubtagOf( parent ); } );
     }
-
-    bool TagContainer::matchesTags( const TagContainer& required, const TagContainer& forbidden ) const
-    {
-        if ( hasAllTags( required ) == false )
-            return false;
-
-        if ( hasAnyTag( forbidden ) )
-            return false;
-
-        return true;
-    }
 } // namespace sw

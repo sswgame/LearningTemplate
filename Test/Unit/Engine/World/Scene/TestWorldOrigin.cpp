@@ -17,6 +17,7 @@
 #include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
+#include "Unit/Engine/World/Scene/SceneDocumentTestAccess.h"
 #include "Unit/Engine/World/Scene/SceneSettingsFixture.h"
 #include "Unit/Engine/World/Scene/SceneTestNode.h"
 
@@ -165,9 +166,9 @@ SW_TEST_CASE( WorldOriginTest, SavedNodesCarryRuntimeState )
     listNode[0]._cookedStateIDScope = 0x1234u;
     listNode[0]._worldOrigin        = double3{ 2048.0, 0.0, -4096.0 };
     vector<uint8> bytes;
-    SW_REQUIRE_TRUE( SceneDocument::writeSavedNodes( listNode, bytes ) );
+    SW_REQUIRE_TRUE( SceneDocumentTestAccess::writeSavedNodes( listNode, bytes ) );
     vector<SceneDocument::GameObjectNode> listRead;
-    SW_REQUIRE_TRUE( SceneDocument::readSavedNodes( bytes.data(), bytes.size(), listRead, "test" ) );
+    SW_REQUIRE_TRUE( SceneDocumentTestAccess::readSavedNodes( bytes.data(), bytes.size(), listRead, "test" ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listRead.size() );
     SW_EXPECT_TRUE( listRead[0]._statePurpose == SerializePurpose::Snapshot );
     SW_EXPECT_EQUAL( uint64{ 0x1234u }, listRead[0]._cookedStateIDScope );
@@ -183,16 +184,16 @@ SW_TEST_CASE( WorldOriginTest, SavedNodesRejectZeroAndDuplicateFileIDs )
 
     vector<SceneDocument::GameObjectNode> listZero;
     listZero.push_back( Util::makeNode( 0, "Crate", "1,2,3" ) );
-    SW_REQUIRE_TRUE( SceneDocument::writeSavedNodes( listZero, bytes ) );
+    SW_REQUIRE_TRUE( SceneDocumentTestAccess::writeSavedNodes( listZero, bytes ) );
     SW_EXPECT_LOG( "SceneDocument.InstanceIDCollision" );
-    SW_EXPECT_FALSE( SceneDocument::readSavedNodes( bytes.data(), bytes.size(), listRead, "test" ) );
+    SW_EXPECT_FALSE( SceneDocumentTestAccess::readSavedNodes( bytes.data(), bytes.size(), listRead, "test" ) );
     SW_EXPECT_TRUE( listRead.empty() );
 
     vector<SceneDocument::GameObjectNode> listDuplicate;
     listDuplicate.push_back( Util::makeNode( 7, "Crate", "1,2,3" ) );
     listDuplicate.push_back( Util::makeNode( 7, "Barrel", "4,5,6" ) );
-    SW_REQUIRE_TRUE( SceneDocument::writeSavedNodes( listDuplicate, bytes ) );
-    SW_EXPECT_FALSE( SceneDocument::readSavedNodes( bytes.data(), bytes.size(), listRead, "test" ) );
+    SW_REQUIRE_TRUE( SceneDocumentTestAccess::writeSavedNodes( listDuplicate, bytes ) );
+    SW_EXPECT_FALSE( SceneDocumentTestAccess::readSavedNodes( bytes.data(), bytes.size(), listRead, "test" ) );
     SW_EXPECT_TRUE( listRead.empty() );
 }
 

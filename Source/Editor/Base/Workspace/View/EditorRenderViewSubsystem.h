@@ -89,19 +89,6 @@ namespace sw::editor
         uint32           _height{ 0 };
         uint32           _requestedWidth{ 0 };
         uint32           _requestedHeight{ 0 };
-
-        /** @brief 타깃의 지금 값을 뜹니다. */
-        static EditorViewTargetState capture( const EditorViewTarget& target )
-        {
-            EditorViewTargetState state;
-            state._pTextureID      = target._pTextureID;
-            state._renderTarget    = target._renderTarget;
-            state._width           = target._width;
-            state._height          = target._height;
-            state._requestedWidth  = target.getRequestedWidth();
-            state._requestedHeight = target.getRequestedHeight();
-            return state;
-        }
     };
 
     /** @brief 미리보기 타깃 하나의 UI 쪽 값입니다(`EditorViewTargetState` 와 id). */
@@ -303,8 +290,6 @@ namespace sw::editor
         void freePreviewTarget( uint32 id );
         /** @brief 게임 스레드 쪽 — 미리보기 타깃의 렌더 타깃을 그 크기로 (다시) 만듭니다. 슬롯이 없으면 만듭니다. 같은 크기이면 아무 일도 하지 않습니다. */
         void ensurePreviewTargetSize( uint32 id, uint32 width, uint32 height );
-        /** @brief 게임 스레드 쪽 — 미리보기 타깃을 찾습니다. 없으면 nullptr 입니다. */
-        const EditorPreviewViewTarget* findPreviewTarget( uint32 id ) const;
         /**
          * @brief 게임 스레드 쪽 — 엔진이 그사이 올린 렌더 텍스처를 받아 바꿔 끼우고(`applyIfReady`) 타깃 값 묶음을 UI 쪽으로 넘깁니다.
          * @details UI 명령을 적용한 뒤 프레임마다 한 번 부른다(`ImGuiEditor::applyUICommands`). 다음 UI 프레임 시작(`clearViewDrawnMarks`)이 받는다.
@@ -327,6 +312,8 @@ namespace sw::editor
         bool isAnimationRequested() const { return _uiFrame._bAnimationRequested == SW_TRUE; }
 
     private:
+        friend struct EditorRenderViewSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 뷰 렌더 타깃 하나를 놓습니다(지금 것과 바꾸는 중인 것 모두). */
         void destroyTarget( EditorViewTarget& view );
         /** @brief 지금 그리는 타깃만 놓습니다(그리기 해제 큐가 이미 낸 프레임들 뒤로 미룬다). */
@@ -341,6 +328,8 @@ namespace sw::editor
         void applyIfReady( EditorViewTarget& view );
         /** @brief 미리보기 타깃을 찾습니다(고칠 수 있게). 없으면 nullptr 입니다. */
         EditorPreviewViewTarget* findPreviewTargetMutable( uint32 id );
+        /** @brief 게임 스레드 쪽 — 미리보기 타깃을 찾습니다. 없으면 nullptr 입니다. */
+        const EditorPreviewViewTarget* findPreviewTarget( uint32 id ) const;
 
     private:
         IDAllocator<uint32>                            _targetSerialAllocator{}; ///< 렌더 텍스처 경로의 번호(타깃 · 크기마다 새 경로)

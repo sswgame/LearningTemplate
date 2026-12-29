@@ -20,6 +20,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Engine/World/TileMap/TileMapComponentTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestOverworldGameMode )
 
@@ -116,7 +117,7 @@ namespace
                 if ( pTiles == nullptr )
                     return false;
                 pTiles->setMaterialPath( "guid:fc92c1367e380a5e52809d5824e9bdbf" );
-                pTiles->setTileMapData( map, std::move( pTileSet ) );
+                TileMapComponentTestAccess::setTileMapData( *pTiles, map, std::move( pTileSet ) );
 
                 GameObject*    pHero = _manager.createGameObject( hashed_string( "Hero" ) );
                 PawnComponent* pPawn = pHero != nullptr ? pHero->addComponent<PawnComponent>() : nullptr;

@@ -69,10 +69,10 @@ namespace sw
         void clearReceived();
         /** @brief 다음에 읽을 상대 틱입니다(연결이 정한 상대 틱 ↔ 이 씬 틱 대응). */
         void setNextInputTick( uint32 tick ) { _nextInputTick = tick; }
-        /** @brief 뒤의 틱이 왔는데 빠져 있던 상대 틱 수입니다. */
-        const DevCounter& getMissingTickCount() const { return _missingTickCount; }
 
     private:
+        friend struct RemoteControllerComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         PROPERTY( NoSave )
         KeyedRingBuffer<ControlIntent> _received; ///< 받은 의도(사본). 읽은 틱은 지운다
         PROPERTY( NoSave )

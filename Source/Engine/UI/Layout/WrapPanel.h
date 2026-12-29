@@ -29,13 +29,8 @@ namespace sw
         WrapPanel();
         ~WrapPanel() override;
 
-        UIOrientation getOrientation() const { return _orientation; }
-        /** @brief 흐름 방향을 바꿉니다(가로면 줄이 아래로 쌓인다). Layout. */
-        void    setOrientation( UIOrientation orientation );
-        float32 getItemSpacing() const { return _itemSpacing; }
         /** @brief 한 줄 안 자식 사이 간격입니다. Layout. */
-        void    setItemSpacing( float32 itemSpacing );
-        float32 getLineSpacing() const { return _lineSpacing; }
+        void setItemSpacing( float32 itemSpacing );
         /** @brief 줄 사이 간격입니다. Layout. */
         void setLineSpacing( float32 lineSpacing );
         bool isChildOrderTopToBottom() const override { return _orientation == UIOrientation::Horizontal && _lineSpacing >= 0.0f; }

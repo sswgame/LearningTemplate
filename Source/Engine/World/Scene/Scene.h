@@ -313,8 +313,6 @@ namespace sw
          */
         bool resolveActiveGameCamera();
 
-        /** @brief 씬 이름을 설정합니다. */
-        void setName( string_view name ) { _name = name; }
         /** @brief 마지막 로드/저장 경로를 설정합니다. */
         void setSourcePath( string_view path ) { _sourcePath = path; }
         /**

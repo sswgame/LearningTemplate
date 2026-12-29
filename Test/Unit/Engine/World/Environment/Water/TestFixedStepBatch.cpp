@@ -13,6 +13,7 @@
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/World/Environment/Water/WaterBodyComponentTestAccess.h"
 #include "Unit/Engine/World/Object/GameObject/FixedStepTickListTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestFixedStepBatch )
@@ -40,7 +41,7 @@ namespace
             pWater->setSize( float2{ 40.0f, 40.0f } );
             pWater->setWaves( {} );
             pWater->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
-            pWater->rebuildSurface();
+            WaterBodyComponentTestAccess::rebuildSurface( *pWater );
 
             vector<RigidBodyComponent*> listBody;
             for ( uint32 index = 0; index < 6; ++index )
@@ -94,14 +95,14 @@ SW_TEST_CASE( FixedStepBatchTest, RegisteredGroupsMatchComponents )
     SW_REQUIRE_NOT_NULL( pFloat );
     SW_REQUIRE_NOT_NULL( pJoint );
     const FixedStepTickList& list = manager.getFixedStepTickList();
-    SW_EXPECT_TRUE( list.isRegistered( *pBody, FixedStepGroup::FrameBegin ) );
-    SW_EXPECT_TRUE( list.isRegistered( *pBody, FixedStepGroup::PreStep ) );
-    SW_EXPECT_FALSE( list.isRegistered( *pBody, FixedStepGroup::PostStep ) );
-    SW_EXPECT_TRUE( list.isRegistered( *pBody, FixedStepGroup::FrameEnd ) );
-    SW_EXPECT_FALSE( list.isRegistered( *pFloat, FixedStepGroup::FrameBegin ) );
-    SW_EXPECT_TRUE( list.isRegistered( *pFloat, FixedStepGroup::PreStep ) );
-    SW_EXPECT_TRUE( list.isRegistered( *pJoint, FixedStepGroup::FrameBegin ) );
-    SW_EXPECT_FALSE( list.isRegistered( *pJoint, FixedStepGroup::PreStep ) );
+    SW_EXPECT_TRUE( FixedStepTickListTestAccess::isRegistered( list, *pBody, FixedStepGroup::FrameBegin ) );
+    SW_EXPECT_TRUE( FixedStepTickListTestAccess::isRegistered( list, *pBody, FixedStepGroup::PreStep ) );
+    SW_EXPECT_FALSE( FixedStepTickListTestAccess::isRegistered( list, *pBody, FixedStepGroup::PostStep ) );
+    SW_EXPECT_TRUE( FixedStepTickListTestAccess::isRegistered( list, *pBody, FixedStepGroup::FrameEnd ) );
+    SW_EXPECT_FALSE( FixedStepTickListTestAccess::isRegistered( list, *pFloat, FixedStepGroup::FrameBegin ) );
+    SW_EXPECT_TRUE( FixedStepTickListTestAccess::isRegistered( list, *pFloat, FixedStepGroup::PreStep ) );
+    SW_EXPECT_TRUE( FixedStepTickListTestAccess::isRegistered( list, *pJoint, FixedStepGroup::FrameBegin ) );
+    SW_EXPECT_FALSE( FixedStepTickListTestAccess::isRegistered( list, *pJoint, FixedStepGroup::PreStep ) );
     SW_EXPECT_EQUAL( 3u, FixedStepTickListTestAccess::getMemberCount( list ) );
 }
 

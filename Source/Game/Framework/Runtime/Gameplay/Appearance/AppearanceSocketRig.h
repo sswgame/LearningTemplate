@@ -122,13 +122,8 @@ namespace sw
 
         /** @brief 해석된 소켓 테이블입니다. */
         const ResolvedSocketTable& getTable() const { return _table; }
-        /** @brief 몸을 포함한 유닛 수입니다. */
-        uint32 getUnitCount() const { return static_cast<uint32>( _listUnitPart.size() ); }
         /** @brief 유닛의 부품 번호입니다. 몸 유닛도 몸 부품 번호이며, 몸 부품이 없거나 유닛이 없으면 비어 있습니다. */
         optional<uint32> getUnitPart( uint32 unitIndex ) const { return unitIndex < _listUnitPart.size() ? _listUnitPart[unitIndex] : nullopt; }
-
-        /** @brief 배치의 로컬 변환입니다. 오프셋과, 도 단위 "피치 요 롤" 회전으로 이루어집니다. */
-        static float4x4 makePlacementTransform( const AppearancePlacement& placement );
 
     private:
         /** @brief 몸 소켓 에셋에 외형의 소켓 덮어쓰기를 적용합니다. 부모 후보 중 몸에 있는 본(또는 이미 있는 소켓의 부모)을 고릅니다. 후보가 하나도 없는 덮어쓰기는 @p outIssues 에 오류로 남기고 false 입니다. */

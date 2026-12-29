@@ -14,6 +14,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
+namespace sw
+{
+    /** @struct RTSBattlefieldViewComponentTestAccess @brief `RTSBattlefieldViewComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RTSBattlefieldViewComponentTestAccess
+    {
+        static bool hasColorForEveryPlayer( const RTSBattlefieldViewComponent& self, int32 playerCount ) { return self.hasColorForEveryPlayer( playerCount ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestRTSPlayerColor )
 
 using namespace sw;
@@ -63,9 +72,9 @@ SW_TEST_CASE( RTSPlayerColorTest, FewerColorsThanPlayersIsRefused )
     SW_REQUIRE_NOT_NULL( pView );
     test::ReflectedFieldRead::edit<vector<SRGBColor>>( *pView, kPlayerColorField ).push_back( SRGBColor{ 0.0f, 0.0f, 1.0f, 1.0f } );
 
-    SW_EXPECT_TRUE( pView->hasColorForEveryPlayer( 1 ) );
+    SW_EXPECT_TRUE( RTSBattlefieldViewComponentTestAccess::hasColorForEveryPlayer( *pView, 1 ) );
     SW_EXPECT_LOG( "RTSBattlefieldView.PlayerColorMissing" );
-    SW_EXPECT_FALSE( pView->hasColorForEveryPlayer( 2 ) );
+    SW_EXPECT_FALSE( RTSBattlefieldViewComponentTestAccess::hasColorForEveryPlayer( *pView, 2 ) );
 }
 
 SW_TEST_FILE_END()

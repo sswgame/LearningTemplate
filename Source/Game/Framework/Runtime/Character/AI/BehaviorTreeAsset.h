@@ -30,7 +30,6 @@ namespace sw
     {
         /** @brief 이름(열거자 철자 그대로)으로 열거자를 찾습니다. 없으면 false 이고 @p outValue 는 그대로입니다. */
         [[nodiscard]] static bool parse( string_view text, BehaviorNodeType& outValue );
-        [[nodiscard]] static bool parse( string_view text, BehaviorAbortMode& outValue );
         /** @brief 모든 이름을 ", " 로 이은 글입니다(모르는 이름 오류에 보인다). */
         static string joinNodeTypeNames();
         /** @brief 중첩 깊이 상한입니다. 손으로 쓴 트리가 이보다 깊을 일이 없다 - 깨진 파일이 스택을 먹지 않게 한다(편집기도 이 깊이까지만 더한다). */
@@ -50,8 +49,6 @@ namespace sw
         [[nodiscard]] static bool readNodeProperties( const XMLNode& node, BehaviorNodeType type, ValidationContext& context, BehaviorTreeNodeData& inoutData );
         /** @brief @p data 의 칸을 @p node 에 속성으로 씁니다(기본값은 생략 — 손으로 쓴 파일과 같은 모양). */
         static void writeNodeProperties( const XMLNode& node, const BehaviorTreeNodeData& data );
-        /** @brief 작업 노드의 동작을 @p task 로 바꿉니다. 칸은 그 동작의 기본값이 됩니다. 등록되지 않은 이름이면 칸이 비어 있습니다. */
-        static void selectTask( BehaviorTreeNodeData& inoutData, string_view task );
     };
 
     /**
@@ -104,11 +101,15 @@ namespace sw
 
         /** @brief 글을 읽습니다. 부모와 하위 파일은 에셋에서 찾습니다. */
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = {} );
-        /** @brief 글을 읽습니다. 부모와 하위 파일을 @p source 에서 찾습니다(테스트 · 도구). */
-        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName, DataInheritanceSource& source );
 
         /** @brief 읽은 트리입니다. 읽기에 실패했거나 읽기 전이면 빈 트리(`isValid` 가 false)입니다. 이 객체보다 오래 쓰려면 복사한다. */
         const BehaviorTree& getTree() const { return _tree; }
+
+    private:
+        friend struct BehaviorTreeAssetTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 글을 읽습니다. 부모와 하위 파일을 @p source 에서 찾습니다(테스트 · 도구). */
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName, DataInheritanceSource& source );
 
     private:
         static constexpr const utf8* kXMLRootName = "BehaviorTree"; ///< 루트 원소(`XMLCatalog`)

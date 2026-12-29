@@ -62,11 +62,6 @@ namespace sw
             pSystem->queuePossess( TComponentHandle<ControllerComponent>{ this }, TComponentHandle<PawnComponent>{} );
     }
 
-    void IntentTrackControllerComponent::play( PawnComponent& pawn, const vector<ControlIntent>& listIntent, bool bReturnWhenDone )
-    {
-        play( pawn, vector<ControlIntent>( listIntent ), bReturnWhenDone );
-    }
-
     void IntentTrackControllerComponent::play( PawnComponent& pawn, vector<ControlIntent>&& listIntent, bool bReturnWhenDone )
     {
         const bool bAlreadyHeld = pawn.getController() == getHandle();
@@ -80,11 +75,6 @@ namespace sw
             pSystem->cancelQueuedPossess( TComponentHandle<ControllerComponent>{ this }, TComponentHandle<PawnComponent>{ &pawn } );
         if ( bAlreadyHeld == false )
             possess( pawn );
-    }
-
-    void IntentTrackControllerComponent::setTrack( const vector<ControlIntent>& listIntent )
-    {
-        setTrack( vector<ControlIntent>( listIntent ) );
     }
 
     void IntentTrackControllerComponent::setTrack( vector<ControlIntent>&& listIntent )

@@ -68,10 +68,13 @@ namespace sw
         static void makeDeck( CardPile& outPile );
         /** @brief 카드 번호의 속성을 반환합니다. 범위 밖이면 빈 속성(월 0)을 반환합니다. */
         static const HwatuCardInfo& getInfo( uint16 cardID );
-        static Card                 makeCard( int32 month, int32 indexInMonth );
-        static uint8                getMonth( const Card& card ) { return getInfo( card._id )._month; }
         /** @brief 덱(`makeDeck`)의 카드인지 반환합니다. 번호, 종류, 월이 덱의 정의와 모두 같아야 합니다. */
         static bool isDeckCard( const Card& card );
+
+    private:
+        friend struct HwatuDeckTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        static Card makeCard( int32 month, int32 indexInMonth );
     };
 
     class Archive;
@@ -122,16 +125,6 @@ namespace sw
 
         /** @brief 맞고 설정입니다(2인, 손패 10장, 바닥 8장, 7점). */
         static MatgoRules makeMatgo() { return MatgoRules{}; }
-        /** @brief 고스톱 설정입니다(3인, 손패 7장, 바닥 6장, 3점). */
-        static MatgoRules makeGoStop()
-        {
-            MatgoRules settings;
-            settings._playerCount = 3;
-            settings._handSize    = 7;
-            settings._floorSize   = 6;
-            settings._goThreshold = 3;
-            return settings;
-        }
     };
 
     /** @brief 먹은 패의 점수 내역입니다. */
@@ -250,15 +243,9 @@ namespace sw
         [[nodiscard]] bool initialize( const MatgoRules& settings, uint32 seed );
         /** @brief `initialize` 와 같되 키를 모르면 순서를 알 수 없게(`CardPile::shuffleSecret`) 섞습니다. 패를 숨기는 온라인 판의 서버가 씁니다. 같은 키와 판 번호(@p dealID)면 같은 판입니다. */
         [[nodiscard]] bool initializeSecret( const MatgoRules& settings, const SipHashKey& shuffleKey, uint64 dealID );
-        /** @brief 정해진 배치로 시작합니다. 설정이 범위 밖이거나 손패 수 · 먹은 패 더미 수(비우면 없음)가 인원과 다르거나 첫 차례가 인원 밖이면 오류를 남기고 false 이며 상태를 바꾸지 않습니다. */
-        [[nodiscard]] bool initializeFromLayout( const MatgoRules& settings, const MatgoLayout& layout );
 
         /** @brief 차례인 @p player 가 손패 @p cardID 를 냅니다. 같은 월 바닥이 두 장이면 @p targetID 를 먹고, 지정하지 않으면 센 것을 먹습니다. */
         [[nodiscard]] bool playCard( int32 player, uint16 cardID, uint16 targetID = Card::kNoCard );
-        /** @brief 고를 선언해 판을 이어 갑니다. 다음에는 점수가 더 올라야 다시 고와 스톱을 고릅니다. */
-        [[nodiscard]] bool declareGo( int32 player );
-        /** @brief 스톱을 선언합니다. @p player 가 이기고 판이 끝납니다. */
-        [[nodiscard]] bool declareStop( int32 player );
         [[nodiscard]] bool applyAction( int32 player, const CardAction& action );
 
         /**
@@ -267,20 +254,13 @@ namespace sw
          */
         SW_DECLARE_STATE_IO();
 
-        /** @brief 먹은 패의 점수를 계산합니다. 상태가 없습니다. */
-        static HwatuScore computeScore( const CardPile& captured, const MatgoRules& settings );
-        /** @brief 이긴 쪽(@p winner, 고 @p goCount 번)이 진 쪽(@p loser)에게 받을 점수를 계산합니다. 1고와 2고는 +1, +2 이고 3고부터는 2배씩 늘며, 박마다 2배입니다. */
-        static MatgoPayout computePayout( const HwatuScore& winner, const HwatuScore& loser, int32 goCount, const MatgoRules& settings );
-
         MatgoPhase getPhase() const { return _phase; }
         int32      getCurrentPlayer() const { return _currentPlayer; }
         /** @brief 이긴 사람을 반환합니다. 아직 정해지지 않았거나 나가리이면 -1 입니다. */
         int32              getWinner() const { return _winner; }
-        int32              getPlayerCount() const { return static_cast<int32>( _listPlayer.size() ); }
         const MatgoPlayer& getPlayer( int32 player ) const { return _listPlayer[static_cast<size_t>( player )]; }
         const CardPile&    getFloor() const { return _floor; }
         HwatuScore         computePlayerScore( int32 player ) const { return computeScore( getPlayer( player )._captured, _settings ); }
-        void               pollEvents( vector<MatgoEvent>& outListEvent );
 
     private:
         void resolveCard( int32 player, const Card& card, uint16 targetID );
@@ -290,6 +270,15 @@ namespace sw
         void finishTurn( int32 player );
         void finishGame( int32 winner );
         bool isEveryHandEmpty() const;
+        /** @brief 정해진 배치로 시작합니다. 설정이 범위 밖이거나 손패 수 · 먹은 패 더미 수(비우면 없음)가 인원과 다르거나 첫 차례가 인원 밖이면 오류를 남기고 false 이며 상태를 바꾸지 않습니다. */
+        [[nodiscard]] bool initializeFromLayout( const MatgoRules& settings, const MatgoLayout& layout );
+        /** @brief 고를 선언해 판을 이어 갑니다. 다음에는 점수가 더 올라야 다시 고와 스톱을 고릅니다. */
+        [[nodiscard]] bool declareGo( int32 player );
+        /** @brief 스톱을 선언합니다. @p player 가 이기고 판이 끝납니다. */
+        [[nodiscard]] bool declareStop( int32 player );
+        /** @brief 먹은 패의 점수를 계산합니다. 상태가 없습니다. */
+        static HwatuScore computeScore( const CardPile& captured, const MatgoRules& settings );
+        int32             getPlayerCount() const { return static_cast<int32>( _listPlayer.size() ); }
 
     private:
         PROPERTY( NoSave )

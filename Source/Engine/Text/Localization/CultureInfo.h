@@ -207,8 +207,6 @@ namespace sw
          * @param currencyCode ISO 4217 코드이며 비우면 이 문화권의 기본 통화입니다. 표에 없는 코드는 기호 자리에 코드를 쓰고 소수 2 자리입니다(ICU 가 모르는 통화를 쓰는 방식).
          */
         string formatCurrency( float64 amount, string_view currencyCode ) const;
-        /** @brief 표의 통화입니다(대소문자 구분). 없으면 nullptr 입니다. */
-        const CurrencyInfo* findCurrency( string_view code ) const;
         /** @brief 날짜와 시각을 CLDR 패턴(`y`, `M`, `d`, `H`, `h`, `m`, `s`, `a`, 작은따옴표 텍스트)으로 씁니다. */
         string formatDateTime( const TextDateTime& value, string_view pattern ) const;
         /** @brief `short`, `medium`, `long` 날짜 패턴입니다. 모르는 이름이면 빈 값입니다. */
@@ -223,6 +221,8 @@ namespace sw
         void appendDigits( string& inoutText, string_view asciiDigits ) const;
         /** @brief ASCII 숫자열을 세 자리마다 이 문화권의 구분 기호로 나누고, 이 문화권의 숫자 글자로 붙입니다. */
         void appendGroupedDigits( string& inoutText, string_view asciiDigits ) const;
+        /** @brief 표의 통화입니다(대소문자 구분). 없으면 nullptr 입니다. */
+        const CurrencyInfo* findCurrency( string_view code ) const;
     };
 
     /**
@@ -262,8 +262,6 @@ namespace sw
         /** @brief 코드의 부모 후보(`ko_kr` → `ko`, `zh_hant_tw` → `zh_hant`)입니다. 없으면 빈 값입니다. */
         static string makeParentCode( string_view normalizedCode );
 
-        /** @brief 테이블을 읽습니다(이미 있는 문화권은 바꿉니다). 실패하면 모든 오류를 한 줄에 하나씩(`원본:줄: 까닭`) 담은 오류이고, 테이블은 그대로 둡니다. */
-        [[nodiscard]] expected<void> loadFromDetachedText( string_view xmlText, string_view sourceName );
         /** @brief 에셋 경로의 테이블을 읽습니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
 
@@ -275,8 +273,12 @@ namespace sw
         void collectCultureCodes( vector<string>& outListCode ) const;
         /** @brief 표의 통화입니다(대소문자 구분). 없으면 nullptr 입니다. */
         const CurrencyInfo* findCurrency( string_view code ) const;
-        /** @brief 비웁니다. */
-        void clear();
+
+    private:
+        friend struct CultureTableTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 테이블을 읽습니다(이미 있는 문화권은 바꿉니다). 실패하면 모든 오류를 한 줄에 하나씩(`원본:줄: 까닭`) 담은 오류이고, 테이블은 그대로 둡니다. */
+        [[nodiscard]] expected<void> loadFromDetachedText( string_view xmlText, string_view sourceName );
 
     private:
         map<string, CultureInfo>               _mapCulture;

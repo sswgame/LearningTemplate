@@ -185,8 +185,6 @@ namespace sw
 
         /** @brief 수치를 더합니다. 이름이 비었거나 겹치거나 값이 범위 밖이면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool addNeed( const NeedDef& def );
-        /** @brief 행동을 더합니다. 규칙은 `addNeed` 와 같습니다. 가리키는 수치가 있어야 합니다. */
-        [[nodiscard]] bool addAction( const NeedActionDef& def );
 
         const NeedDef*                    findNeed( const hashed_string& needID ) const;
         const NeedActionDef*              findAction( const hashed_string& actionID ) const;

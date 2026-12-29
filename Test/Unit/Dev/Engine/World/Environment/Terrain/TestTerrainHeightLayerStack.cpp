@@ -13,7 +13,9 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Dev/Engine/World/Environment/Terrain/TerrainHeightLayerStackTestAccess.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/World/Environment/Terrain/TerrainComponentTestAccess.h"
 #include "Unit/Engine/World/Environment/Terrain/TerrainTestServices.h"
 
 SW_TEST_FILE_BEGIN( TestTerrainHeightLayerStack )
@@ -35,7 +37,7 @@ namespace TerrainHeightLayerTestUtil
         if ( pTerrain == nullptr )
             return nullptr;
         pTerrain->setHeightfieldPath( heightfieldID );
-        return pTerrain->reloadTerrain() ? pTerrain : nullptr;
+        return TerrainComponentTestAccess::reloadTerrain( *pTerrain ) ? pTerrain : nullptr;
     }
 
     /** @brief 샘플 열 @p column 하나를 높이 @p height 로 덮는 레이어입니다(길 한 줄을 흉내 낸다). */
@@ -108,13 +110,13 @@ SW_TEST_CASE( TerrainHeightLayerTest, HeightLayersKeepTheOriginalGround )
     SW_EXPECT_NEAR( ground, pReopened->getHeightfield().getSampleHeight( 4, 3 ), kSavedTolerance );
     SW_EXPECT_NEAR( ground + 1.0f, pReopened->getHeightfield().getSampleHeight( 4, 10 ), kSavedTolerance );
     SW_EXPECT_NEAR( ground + 3.0f, pReopened->getHeightfield().getSampleHeight( 20, 3 ), kSavedTolerance );
-    const TerrainHeightLayerStack* const pStack = Stack::find( *pReopened );
+    const TerrainHeightLayerStack* const pStack = TerrainHeightLayerStackTestAccess::find( *pReopened );
     SW_REQUIRE_NOT_NULL( pStack );
-    SW_EXPECT_EQUAL( size_t( 1 ), pStack->getLayers().size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), TerrainHeightLayerStackTestAccess::getLayers( *pStack ).size() );
 
-    SW_EXPECT_TRUE( Stack::removeLayer( *pReopened, &source ) );
+    SW_EXPECT_TRUE( TerrainHeightLayerStackTestAccess::removeLayer( *pReopened, &source ) );
     SW_EXPECT_NEAR( ground, pReopened->getHeightfield().getSampleHeight( 20, 3 ), kSavedTolerance );
-    SW_EXPECT_FALSE( Stack::removeLayer( *pReopened, &source ) );
+    SW_EXPECT_FALSE( TerrainHeightLayerStackTestAccess::removeLayer( *pReopened, &source ) );
     // 마지막 레이어가 빠지면 덮개도 빠져 원본 사본을 들지 않는다. 원본은 높이장 그 자체다(배포 지형이 높이를 두 벌 들지 않는다).
     SW_EXPECT_TRUE( pReopened->findHeightOverlay() == nullptr );
     SW_EXPECT_TRUE( pReopened->getBaseHeights().data() == pReopened->getHeightfield().getHeightSamples().data() );

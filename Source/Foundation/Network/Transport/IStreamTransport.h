@@ -242,9 +242,10 @@ namespace sw
         [[nodiscard]] StreamReceiveHoldResult accept( const uint8* pData, int32 size, int32 maxHeldBytes );
         /** @brief 멈추지 않았고 든 것이 있으면 그것을 꺼내 돌려줍니다(받은 순서 그대로 이어 붙인 바이트). 아니면 빈 버퍼입니다. */
         [[nodiscard]] SecretBuffer takeReleasable();
-        void                       clear();
 
     private:
+        friend struct StreamReceiveHoldTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         SecretBuffer _heldBytes; ///< 위 층의 StreamFrame(로그인 비밀번호 · 세션 토큰)이 실린다 — 늘고 비우고 사라질 때 지운다
         uint8        _bPaused;
     };

@@ -87,8 +87,6 @@ namespace sw
          * @details shortcut: 기호 글이라 언어와 무관하지만 카드 이름을 말로 보이는 화면은 아니다. 말로 보이게 할 때 문자열 표 키로 올린다.
          */
         [[nodiscard]] static string makeStandardCardText( const Card& card );
-        /** @brief 더미 여럿을 통틀어 같은 번호의 카드가 두 번 나오면 true 입니다. 판 하나의 더미들은 한 덱을 나눠 가지므로 겹치면 카드가 복제된 것입니다. */
-        [[nodiscard]] static bool hasDuplicateID( const vector<const CardPile*>& listPile );
         /**
          * @brief 상태 바이트로 읽은 더미들이 한 판의 더미로 맞는지 반환합니다. 번호가 겹치지 않고 모든 카드가 @p isCardValid 를 지나야 합니다.
          * @details 카드의 뜻(덱 구성)은 게임마다 달라 판정을 받는다. 게임마다 `readState` 끝에서 같은 모양으로 부른다.
@@ -152,6 +150,12 @@ namespace sw
         SW_DECLARE_REFLECTED_STATE_IO()
         /** @brief 읽은 더미에 빈 카드나 겹친 번호가 있으면 오류를 적습니다. 다른 상태 형식의 안쪽 칸으로 실린 더미도 이 검사를 받는다. */
         void validateRead( ValidationContext& context ) const;
+
+    private:
+        friend struct CardPileTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 더미 여럿을 통틀어 같은 번호의 카드가 두 번 나오면 true 입니다. 판 하나의 더미들은 한 덱을 나눠 가지므로 겹치면 카드가 복제된 것입니다. */
+        [[nodiscard]] static bool hasDuplicateID( const vector<const CardPile*>& listPile );
 
     private:
         PROPERTY( RuntimeState )

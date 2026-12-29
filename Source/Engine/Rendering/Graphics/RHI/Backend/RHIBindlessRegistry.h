@@ -48,10 +48,8 @@ namespace sw
         RHIBindlessMutex& operator=( const RHIBindlessMutex& ) = delete;
 
         void lock() SW_ACQUIRE_LOCK();
-        bool try_lock() SW_TRY_ACQUIRE_LOCK( true );
         void unlock() SW_RELEASE_LOCK();
         void lock_shared() SW_ACQUIRE_SHARED_LOCK();
-        bool try_lock_shared() SW_TRY_ACQUIRE_SHARED_LOCK( true );
         void unlock_shared() SW_RELEASE_SHARED_LOCK();
 
     private:
@@ -66,10 +64,6 @@ namespace sw
         SW_PROFILE_SCOPE( kBindlessLockWaitScope );
         _mutex.lock();
     }
-    SW_NO_THREAD_SAFETY_ANALYSIS inline bool RHIBindlessMutex::try_lock()
-    {
-        return _mutex.try_lock();
-    }
     SW_NO_THREAD_SAFETY_ANALYSIS inline void RHIBindlessMutex::unlock()
     {
         _mutex.unlock();
@@ -80,10 +74,6 @@ namespace sw
             return;
         SW_PROFILE_SCOPE( kBindlessLockWaitScope );
         _mutex.lock_shared();
-    }
-    SW_NO_THREAD_SAFETY_ANALYSIS inline bool RHIBindlessMutex::try_lock_shared()
-    {
-        return _mutex.try_lock_shared();
     }
     SW_NO_THREAD_SAFETY_ANALYSIS inline void RHIBindlessMutex::unlock_shared()
     {
@@ -229,8 +219,6 @@ namespace sw
             _freeIndex.clear();
             _nextIndex = firstIndex;
         }
-        /** @brief 번호 상한을 정합니다. */
-        void setCapacity( uint32 capacity ) { _capacity = capacity; }
         /** @brief 번호 하나를 냅니다. 상한에 닿았으면 false 입니다. */
         [[nodiscard]] bool tryAllocate( uint32& outIndex )
         {
@@ -414,16 +402,6 @@ namespace sw
         bool isLive( RHIDescriptorIndex index ) const { return index < _listSlot.size() && ( _listSlot[index]._entry == TEntry{} ) == false; }
         /** @brief 산 칸의 값입니다. 산 칸이 아니면 nullptr 입니다. 고쳐 쓰는 길은 두지 않는다 — 값을 바꾸면 주인 목록과 어긋난다. */
         const TEntry* find( RHIDescriptorIndex index ) const { return isLive( index ) ? &_listSlot[index]._entry : nullptr; }
-        /** @brief 산 칸마다 @p fn( index, const TEntry& ) 를 부릅니다. */
-        template <typename Fn>
-        void forEachLive( Fn&& fn ) const
-        {
-            for ( uint32 index = 0; index < _listSlot.size(); ++index )
-            {
-                if ( isLive( index ) )
-                    fn( static_cast<RHIDescriptorIndex>( index ), _listSlot[index]._entry );
-            }
-        }
         /** @brief 산 칸의 값을 돌려주고, 아니면 빈 값입니다. */
         TEntry get( RHIDescriptorIndex index ) const { return isLive( index ) ? _listSlot[index]._entry : TEntry{}; }
         /** @brief 칸 값이 바뀐 횟수입니다(넣기 · 다시 묶기 · 비우기마다 오른다). 같으면 그 사이 어느 번호도 다른 자원을 가리키게 되지 않았다 — 기록 쪽 메모가 이것으로 다시 풀지 정한다. */

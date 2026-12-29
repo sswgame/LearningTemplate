@@ -11,6 +11,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
+#include "Unit/Engine/Data/Serialization/XML/ReflectedXMLAssetTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestSurfaceTypeCatalog )
 
@@ -242,7 +243,7 @@ SW_TEST_CASE_EACH( SurfaceTypeTest, BrokenTableIsRejectedAtLoad, kArrBrokenSurfa
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, param._pXML ).has_value() );
     SW_EXPECT_LOG( param._pExpectedID );
     SurfaceTypeCatalog table;
-    SW_EXPECT_FALSE_MSG( table.loadFromFile( path ), param._pXML );
+    SW_EXPECT_FALSE_MSG( ReflectedXMLAssetTestAccess::loadFromFile( table, path ), param._pXML );
     SW_EXPECT_TRUE( table._listType.empty() );
 }
 

@@ -12,6 +12,7 @@
 #include "Engine/Rendering/Graphics/Material/MaterialDef.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/Graphics/Material/MaterialTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestMaterialLibrary )
 
@@ -103,12 +104,12 @@ SW_TEST_CASE( MaterialLibraryTest, FeatureCombinationsMatchTheirRenderState )
         if ( MaterialLibraryTestUtil::hasDefine( material, "MATERIAL_FUR_SHELL" ) )
         {
             SW_EXPECT_TRUE_MSG( MaterialLibraryTestUtil::hasDefine( material, "MATERIAL_VERTEX_DEFORM" ), loaded._id.c_str() );
-            SW_EXPECT_TRUE_MSG( material.getAlphaMode() == MaterialAlphaMode::Mask, loaded._id.c_str() );
+            SW_EXPECT_TRUE_MSG( MaterialTestAccess::getAlphaMode( material ) == MaterialAlphaMode::Mask, loaded._id.c_str() );
         }
         if ( MaterialLibraryTestUtil::hasDefine( material, "MATERIAL_PATTERN_NET" ) )
         {
             const bool bUnderlayer = MaterialLibraryTestUtil::hasDefine( material, "MATERIAL_NET_UNDERLAYER" );
-            SW_EXPECT_TRUE_MSG( ( material.getAlphaMode() == MaterialAlphaMode::Mask ) != bUnderlayer, loaded._id.c_str() );
+            SW_EXPECT_TRUE_MSG( ( MaterialTestAccess::getAlphaMode( material ) == MaterialAlphaMode::Mask ) != bUnderlayer, loaded._id.c_str() );
         }
         // 무늬 define 은 하나만 — 둘이면 셰이더의 #elif 가 첫째만 고른다.
         int32 patternCount = 0;
@@ -186,8 +187,8 @@ SW_TEST_CASE( MaterialLibraryTest, UbcAppearanceKeepsTheImportedSurface )
             {
                 float32 value         = -1.0f;
                 float32 importedValue = -2.0f;
-                SW_EXPECT_TRUE_MSG( appearance->tryGetScalarParameter( hashed_string( pName ), value ), pAppearanceName );
-                SW_EXPECT_TRUE_MSG( imported._material->tryGetScalarParameter( hashed_string( pName ), importedValue ), imported._id.c_str() );
+                SW_EXPECT_TRUE_MSG( MaterialTestAccess::tryGetScalarParameter( *appearance, hashed_string( pName ), value ), pAppearanceName );
+                SW_EXPECT_TRUE_MSG( MaterialTestAccess::tryGetScalarParameter( *imported._material, hashed_string( pName ), importedValue ), imported._id.c_str() );
                 SW_EXPECT_TRUE_MSG( value == importedValue, pAppearanceName );
             }
         }
@@ -220,14 +221,14 @@ SW_TEST_CASE( MaterialLibraryTest, LayeredShadingModelMatchesLobeValues )
         if ( bEnvironment == false && material->getShaderPath() != kAppearanceShader )
             continue;
         float32 anisotropy = 0.0f;
-        SW_EXPECT_TRUE_MSG( material->tryGetScalarParameter( hashed_string( "_anisotropy" ), anisotropy ), id.c_str() );
+        SW_EXPECT_TRUE_MSG( MaterialTestAccess::tryGetScalarParameter( *material, hashed_string( "_anisotropy" ), anisotropy ), id.c_str() );
         const bool bAnisotropic = MaterialLibraryTestUtil::hasDefine( *material, "MATERIAL_LOBE_ANISOTROPY" );
         SW_EXPECT_TRUE_MSG( anisotropy == 0.0f || bAnisotropic, id.c_str() );
         anisotropicCount += ( bEnvironment && bAnisotropic ) ? 1u : 0u;
         if ( bEnvironment == false )
             continue;
         float32 coat = 0.0f;
-        SW_EXPECT_TRUE_MSG( material->tryGetScalarParameter( hashed_string( "_clearCoat" ), coat ), id.c_str() );
+        SW_EXPECT_TRUE_MSG( MaterialTestAccess::tryGetScalarParameter( *material, hashed_string( "_clearCoat" ), coat ), id.c_str() );
         const bool bCoat = MaterialLibraryTestUtil::hasDefine( *material, "MATERIAL_LOBE_COAT" );
         SW_EXPECT_TRUE_MSG( coat == 0.0f || bCoat, id.c_str() );
         SW_EXPECT_TRUE_MSG( ( bCoat && bAnisotropic ) == MaterialLibraryTestUtil::hasDefine( *material, "MATERIAL_FORWARD_ONLY" ), id.c_str() );

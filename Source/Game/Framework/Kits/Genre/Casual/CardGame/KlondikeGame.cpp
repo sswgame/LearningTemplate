@@ -64,6 +64,15 @@ namespace sw
                 const bool bRecycleValid = settings.isRecycleCountValid( state._recycleCount );
                 return bRecycleValid && 0 <= state._moveCount && CardPile::isPileSetValid( listPile, &CardPile::isStandardCard );
             }
+
+            /** @brief @p card 를 @p column 위에 놓을 수 있는지 반환합니다. 색이 번갈아야 하고 숫자가 하나 낮아야 하며, 빈 열에는 킹만 놓을 수 있습니다. */
+            static bool canStackOnTableau( const Card& card, const CardPile& column )
+            {
+                if ( column.isEmpty() )
+                    return card._rank == StandardRank::kKing;
+                const Card top = column.getTop();
+                return CardPile::isRedSuit( top._suit ) != CardPile::isRedSuit( card._suit ) && card._rank + 1 == top._rank;
+            }
         };
     } // namespace
 
@@ -142,14 +151,6 @@ namespace sw
         _state._arrFoundation[card._suit].push( card );
     }
 
-    bool KlondikeGame::canStackOnTableau( const Card& card, const CardPile& column )
-    {
-        if ( column.isEmpty() )
-            return card._rank == StandardRank::kKing;
-        const Card top = column.getTop();
-        return CardPile::isRedSuit( top._suit ) != CardPile::isRedSuit( card._suit ) && card._rank + 1 == top._rank;
-    }
-
     bool KlondikeGame::canPlaceOnFoundation( const Card& card ) const
     {
         if ( card._suit >= KlondikeState::kFoundationCount )
@@ -177,7 +178,7 @@ namespace sw
 
     bool KlondikeGame::moveWasteToTableau( int32 column )
     {
-        const bool bInvalidWasteMove = isColumnValid( column ) == false || _state._waste.isEmpty() || canStackOnTableau( _state._waste.getTop(), _state._arrTableau[column] ) == false;
+        const bool bInvalidWasteMove = isColumnValid( column ) == false || _state._waste.isEmpty() || KlondikeGameInternal::canStackOnTableau( _state._waste.getTop(), _state._arrTableau[column] ) == false;
         if ( bInvalidWasteMove )
             return false;
         pushHistory();
@@ -227,7 +228,7 @@ namespace sw
             if ( CardPile::isRedSuit( upper._suit ) == CardPile::isRedSuit( lower._suit ) || upper._rank + 1 != lower._rank )
                 return false;
         }
-        if ( canStackOnTableau( from.getAt( baseIndex ), _state._arrTableau[toColumn] ) == false )
+        if ( KlondikeGameInternal::canStackOnTableau( from.getAt( baseIndex ), _state._arrTableau[toColumn] ) == false )
             return false;
         pushHistory();
         CardPile& source = _state._arrTableau[fromColumn];
@@ -248,7 +249,7 @@ namespace sw
         const bool bInvalidFoundationReturn = isColumnValid( column ) == false || suit < 0 || KlondikeState::kFoundationCount <= suit || _state._arrFoundation[suit].isEmpty();
         if ( bInvalidFoundationReturn )
             return false;
-        if ( canStackOnTableau( _state._arrFoundation[suit].getTop(), _state._arrTableau[column] ) == false )
+        if ( KlondikeGameInternal::canStackOnTableau( _state._arrFoundation[suit].getTop(), _state._arrTableau[column] ) == false )
             return false;
         pushHistory();
         (void)_state._arrFoundation[suit].drawInto( _state._arrTableau[column], 1 );
@@ -331,5 +332,4 @@ namespace sw
         io.list( _listHistory, KlondikeGameInternal::kMinBoardStateBytes, [&]( KlondikeState& history )
         { KlondikeGameInternal::serializeBoard( io, _settings, history ); } );
     }
-
 } // namespace sw

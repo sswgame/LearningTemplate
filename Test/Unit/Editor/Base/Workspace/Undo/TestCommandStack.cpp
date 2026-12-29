@@ -12,6 +12,29 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct CommandStackTestAccess @brief `CommandStack` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CommandStackTestAccess
+    {
+        static bool isInsideTransaction( const CommandStack& self ) { return self._transactionDepth != 0; }
+
+        static const string& peekUndoLabel( const CommandStack& self )
+        {
+            if ( self._history._index == 0 ) // 이름은 열린 편집과 무관하다(메뉴 글이 끌기 동안 깜빡이지 않게)
+                return self._empty;
+            return self._history._listCommand[self._history._index - 1]._label;
+        }
+
+        static const string& peekRedoLabel( const CommandStack& self )
+        {
+            if ( self._history._index >= self._history._listCommand.size() )
+                return self._empty;
+            return self._history._listCommand[self._history._index]._label;
+        }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestCommandStack )
 
 namespace
@@ -100,7 +123,7 @@ SW_TEST_CASE( CommandStackTest, RefusesUndoWhileInteractionOpen )
     SW_EXPECT_FALSE( stack.redo() );
     stack.jumpTo( 0 );
     SW_EXPECT_EQUAL( size_t{ 1 }, stack.getCurrentIndex() ); // 끄는 동안 되돌리면 끝의 단계가 낡은 "전" 으로 다시 하기를 잘랐다
-    SW_EXPECT_TRUE( stack.peekRedoLabel() == "B" );          // 이름은 열린 편집과 무관하다
+    SW_EXPECT_TRUE( sw::CommandStackTestAccess::peekRedoLabel( stack ) == "B" ); // 이름은 열린 편집과 무관하다
 
     interaction.reset();
     SW_EXPECT_TRUE( stack.redo() );
@@ -115,13 +138,13 @@ SW_TEST_CASE( CommandStackTest, RefusesUndoWhileTransactionOpen )
     sw::CommandStack stack{ Internal::kRoomyLimit };
     stack.push( Internal::makeCommand( "A" ) );
 
-    SW_EXPECT_FALSE( stack.isInsideTransaction() );
+    SW_EXPECT_FALSE( sw::CommandStackTestAccess::isInsideTransaction( stack ) );
     stack.beginTransaction( "Open" );
-    SW_EXPECT_TRUE( stack.isInsideTransaction() );
+    SW_EXPECT_TRUE( sw::CommandStackTestAccess::isInsideTransaction( stack ) );
     SW_EXPECT_FALSE( stack.undo() );
     SW_EXPECT_EQUAL( size_t{ 1 }, stack.getCurrentIndex() );
     stack.endTransaction();
-    SW_EXPECT_FALSE( stack.isInsideTransaction() );
+    SW_EXPECT_FALSE( sw::CommandStackTestAccess::isInsideTransaction( stack ) );
     SW_EXPECT_TRUE( stack.undo() );
     SW_EXPECT_EQUAL( size_t{ 0 }, stack.getCurrentIndex() );
 }
@@ -135,14 +158,14 @@ SW_TEST_CASE( CommandStackTest, TransactionStaysOpenUntilTheOutermostCloses )
     stack.beginTransaction( "Outer" );
     stack.beginTransaction( "Inner" );
     stack.endTransaction();
-    SW_EXPECT_TRUE( stack.isInsideTransaction() );
+    SW_EXPECT_TRUE( sw::CommandStackTestAccess::isInsideTransaction( stack ) );
     stack.endTransaction();
-    SW_EXPECT_FALSE( stack.isInsideTransaction() );
+    SW_EXPECT_FALSE( sw::CommandStackTestAccess::isInsideTransaction( stack ) );
 
     stack.beginTransaction( "Outer" );
     stack.beginTransaction( "Inner" );
     stack.cancelTransaction();
-    SW_EXPECT_FALSE( stack.isInsideTransaction() );
+    SW_EXPECT_FALSE( sw::CommandStackTestAccess::isInsideTransaction( stack ) );
 }
 
 /** @brief [CommandStackTest] 쥔 바이트가 한도(설정의 Undo Buffer Size)를 넘으면 가장 오래된 명령부터 버리고 위치를 맞춘다 — 개수 상수만 있던 때는 문서 글을 쥔 단계가 끝없이 쌓였다(감사 E-13) */
@@ -165,7 +188,7 @@ SW_TEST_CASE( CommandStackTest, EvictsByByteBudget )
 
     Internal::pushRecorded( recorder, "Huge", 10000u ); // 혼자 한도보다 크다 — 앞을 모두 버리고 방금 한 편집은 남긴다
     SW_EXPECT_EQUAL( size_t{ 1 }, stack.getCommandCount() );
-    SW_EXPECT_TRUE( stack.peekUndoLabel() == "Huge" );
+    SW_EXPECT_TRUE( sw::CommandStackTestAccess::peekUndoLabel( stack ) == "Huge" );
 }
 
 /** @brief [CommandStackTest] 명령 수가 한도를 넘으면 가장 오래된 것부터 버린다 */
@@ -369,7 +392,7 @@ SW_TEST_CASE( CommandStackTest, AssetEditDuringPlaySurvivesStop )
         SW_EXPECT_EQUAL( size_t{ 3 }, pStack->getCurrentIndex() );
         SW_EXPECT_TRUE( pStack->getCommand( 0 )._label == "Edit" );
         SW_EXPECT_TRUE( pStack->getCommand( 1 )._label == "Asset" );
-        SW_EXPECT_TRUE( pStack->peekUndoLabel() == "Asset 2" );
+        SW_EXPECT_TRUE( sw::CommandStackTestAccess::peekUndoLabel( *pStack ) == "Asset 2" );
         SW_EXPECT_TRUE( pStack->undo() );
     }
     SW_EXPECT_TRUE( stack.isAtSavePoint() ); // 에셋 편집은 씬을 미저장으로 만들지 않는다
@@ -439,7 +462,7 @@ SW_TEST_CASE( CommandStackTest, FailedStepKeepsThePosition )
     SW_EXPECT_FALSE( stack.undo() );
     SW_EXPECT_EQUAL( size_t{ 2 }, stack.getCurrentIndex() ); // 옮기면 다음 되돌리기가 B 를 건너뛴 문서에 A 를 붙인다
     SW_EXPECT_EQUAL( versionAtB, stack.getVersion() );
-    SW_EXPECT_TRUE( stack.peekUndoLabel() == "B" );
+    SW_EXPECT_TRUE( sw::CommandStackTestAccess::peekUndoLabel( stack ) == "B" );
     stack.jumpTo( 0 );
     SW_EXPECT_EQUAL( size_t{ 2 }, stack.getCurrentIndex() ); // 건너뛰기도 진 단계에서 멈춘다
 
@@ -449,7 +472,7 @@ SW_TEST_CASE( CommandStackTest, FailedStepKeepsThePosition )
     bApplies = false;
     SW_EXPECT_FALSE( stack.redo() );
     SW_EXPECT_EQUAL( size_t{ 1 }, stack.getCurrentIndex() );
-    SW_EXPECT_TRUE( stack.peekRedoLabel() == "B" ); // 진 명령은 버리지 않는다 — 고친 뒤 다시 할 수 있다
+    SW_EXPECT_TRUE( sw::CommandStackTestAccess::peekRedoLabel( stack ) == "B" ); // 진 명령은 버리지 않는다 — 고친 뒤 다시 할 수 있다
     SW_EXPECT_EQUAL( 1u, applyCount );
 }
 

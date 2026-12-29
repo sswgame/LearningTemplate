@@ -43,7 +43,6 @@ namespace sw
         AssetStreamingQueueSubsystem();
         ~AssetStreamingQueueSubsystem() override;
 
-        void shutdown();
         /** @brief 이 큐가 낸 태스크(태스크 그룹)가 끝나기를 기다립니다(종료 앞 · 결정적 실행의 프레임 경계 — `AssetManager::finishPendingAssetJobs`). @p owner 는 진단 이름입니다. */
         void waitForOwnTasks( string_view owner );
         /** @brief 이 큐가 낸 태스크 중 끝나지 않은 수입니다. */
@@ -82,22 +81,9 @@ namespace sw
          */
         void clearCompletionRecord();
 
-        /** @brief 아직 워커에서 돌고 있는 요청인지 반환합니다. */
-        bool isStreaming( string_view assetPath ) const;
-
-        /**
-         * @brief 성공적으로 끝난 요청인지 반환합니다. 실패한 적이 있는 경로는 false 입니다.
-         * @details 결과 기록에 경로가 있다는 것과 그 에셋을 읽었다는 것은 다른 말이다. 실패도
-         *          기록되기 때문이다. 키만 보면 없는 파일을 한 번 요청한 뒤로 영원히 "로드됨"이라고 답한다.
-         */
-        bool isLoaded( string_view assetPath ) const;
-
-        size_t getPendingCount() const;
-
-        /** @brief 끝난 요청의 수입니다. 실패한 것도 셉니다(끝나기는 했습니다). */
-        size_t getCompletedCount() const;
-
     private:
+        friend struct AssetStreamingQueueSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 진행 중인 경로에 붙은 요청자 하나입니다. 콜백이 없어도 든다 — 남은 요청자가 있는지가 읽기를 멈출지를 정한다. */
         struct RequestCallback
         {
@@ -148,6 +134,7 @@ namespace sw
         void retainDetachedIOLocked( const AsyncReadHandle& handle ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 경로 하나의 요청을 통째로 거둡니다 — 남은 요청자 모두 실패, 걸린 읽기 멈춤, 세대 올림. 멈출 읽기 핸들을 @p outIOHandle 에 줍니다. */
         void cancelPathLocked( PathState& state, AsyncReadHandle& outIOHandle ) SW_REQUIRES_LOCK( _mutex );
+        void shutdown();
 
     private:
         mutable mutex                             _mutex;

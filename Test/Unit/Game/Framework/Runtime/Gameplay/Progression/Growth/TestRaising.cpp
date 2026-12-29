@@ -15,6 +15,17 @@
 #include "Framework/TestFlags.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponentTestAccess.h"
+
+namespace sw
+{
+    /** @struct RaisingComponentTestAccess @brief `RaisingComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RaisingComponentTestAccess
+    {
+        static void advanceDay( RaisingComponent& self ) { self.advanceDay(); }
+        static void inheritFrom( RaisingComponent& self, const RaisingComponent& partner ) { self.inheritFrom( partner ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestRaising )
 
@@ -75,8 +86,8 @@ SW_TEST_CASE( RaisingTest, ScheduleSlotsAndBranchingForms )
     SW_EXPECT_TRUE( pSubject->isForm( hashed_string( "warrior" ) ) ); // 학자는 처음 형태에서만 갈라진다
     SW_EXPECT_TRUE( pSubject->perform( hashed_string( "study" ) ) == RaisingResult::NoSlot );
 
-    pSubject->advanceDay();
-    pSubject->advanceDay();
+    RaisingComponentTestAccess::advanceDay( *pSubject );
+    RaisingComponentTestAccess::advanceDay( *pSubject );
     SW_REQUIRE_TRUE( pSubject->perform( hashed_string( "lift" ) ) == RaisingResult::Done );
     SW_EXPECT_TRUE( pSubject->isForm( hashed_string( "knight" ) ) );
     SW_EXPECT_EQUAL( 10, pSubject->findStat( hashed_string( "str" ) ) );
@@ -160,13 +171,13 @@ SW_TEST_CASE( RaisingTest, StatsAddToTheAttributeOfTheSameName )
     AbilitySystemComponent* const pAbility = pSubject->getOwner().addComponent<AbilitySystemComponent>();
     unique_ptr<AttributeSet>      pSet     = make_unique<AttributeSet>();
     pSet->defineAttribute( hashed_string( "str" ), 10.0f );
-    SW_REQUIRE_TRUE( pAbility->addAttributeSet( std::move( pSet ) ) != nullptr );
+    SW_REQUIRE_TRUE( AbilitySystemComponentTestAccess::addAttributeSet( *pAbility, std::move( pSet ) ) != nullptr );
     test::ReflectedFieldRead::write( *pSubject, "_inheritSpread", int32{ 0 } );
     manager.beginPlay();
 
     SW_REQUIRE_TRUE( pSubject->perform( hashed_string( "lift" ) ) == RaisingResult::Done );
     SW_EXPECT_TRUE( pAbility->getAttributeBaseValue( hashed_string( "str" ) ) == optional<float32>{ 15.0f } );
-    pSubject->inheritFrom( *pSubject ); // 기른 5 의 두 부모 평균 50% = 2
+    RaisingComponentTestAccess::inheritFrom( *pSubject, *pSubject ); // 기른 5 의 두 부모 평균 50% = 2
     SW_EXPECT_TRUE( pAbility->getAttributeBaseValue( hashed_string( "str" ) ) == optional<float32>{ 12.0f } );
 }
 

@@ -4,6 +4,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct ShaderSourceRecordTestAccess @brief `ShaderSourceRecord` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ShaderSourceRecordTestAccess
+    {
+        static size_t getEntryCount( const ShaderSourceRecord& self ) { return self._mapEntry.size(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestShaderSourceRecord )
 
 using namespace sw;
@@ -29,7 +38,7 @@ SW_TEST_CASE( ShaderSourceRecordTest, RoundTripSharesEqualInputLists )
 
     ShaderSourceRecord loaded;
     SW_REQUIRE_TRUE( loaded.read( bytes ) );
-    SW_EXPECT_EQUAL( size_t( 3 ), loaded.getEntryCount() );
+    SW_EXPECT_EQUAL( size_t( 3 ), ShaderSourceRecordTestAccess::getEntryCount( loaded ) );
     SW_EXPECT_EQUAL( size_t( 2 ), loaded.getInputLists().size() );
     SW_REQUIRE_TRUE( loaded.find( 11 ) != nullptr );
     SW_EXPECT_EQUAL( uint64( 101 ), loaded.find( 11 )->_bytecodeHash );
@@ -86,7 +95,7 @@ SW_TEST_CASE( ShaderSourceRecordTest, WrongHeadIsRefused )
     vector<uint8> otherTag = bytes;
     otherTag[0] ^= 0xFFu;
     SW_EXPECT_FALSE( loaded.read( otherTag ) );
-    SW_EXPECT_EQUAL( size_t( 1 ), loaded.getEntryCount() ); // 진 읽기는 앞에서 읽은 기록을 그대로 둔다(`StagedRead`)
+    SW_EXPECT_EQUAL( size_t( 1 ), ShaderSourceRecordTestAccess::getEntryCount( loaded ) ); // 진 읽기는 앞에서 읽은 기록을 그대로 둔다(`StagedRead`)
     SW_EXPECT_TRUE( loaded.find( 1 ) != nullptr );
 
     vector<uint8> newerVersion = bytes;
@@ -107,7 +116,7 @@ SW_TEST_CASE( ShaderSourceRecordTest, FreshEntriesCarryOver )
     ShaderSourceRecord record;
     record.addFresh( old, { 1, 0 } );
     record.add( 3, 300, { header } );
-    SW_EXPECT_EQUAL( size_t( 2 ), record.getEntryCount() );
+    SW_EXPECT_EQUAL( size_t( 2 ), ShaderSourceRecordTestAccess::getEntryCount( record ) );
     SW_EXPECT_EQUAL( size_t( 1 ), record.getInputLists().size() );
     SW_EXPECT_TRUE( record.find( 1 ) != nullptr && record.find( 2 ) == nullptr && record.find( 3 ) != nullptr );
 

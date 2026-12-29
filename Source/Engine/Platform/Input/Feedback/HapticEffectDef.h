@@ -75,7 +75,7 @@ namespace sw
         /** @brief @p time 초의 두 모터 세기(x 저주파, y 고주파)입니다. `Loop` 는 길이로 감고, `PingPong` 은 끝에서 되짚고, `Once` 는 끝 값을 유지합니다. */
         float2 evaluate( float32 time ) const;
 
-        /** @brief @p length 동안 같은 세기인 효과를 만듭니다(`GamepadDevice::playVibration`). */
+        /** @brief @p length 동안 같은 세기인 효과를 만듭니다(`GamepadDevice::playHaptic` 으로 재생한다). */
         static shared_ptr<const HapticEffectDef> createConstant( float32 lowFrequency, float32 highFrequency, Duration length );
     };
 

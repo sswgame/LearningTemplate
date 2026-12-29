@@ -47,8 +47,6 @@ namespace sw
 
         FUNCTION( Watch = "Traffic.Far", Tooltip = "The traffic car on target only advances along its lane" )
         bool isFar() const { return _bFar == SW_TRUE; }
-        /** @brief 누가 운전석에 앉아 통행을 떠난 차인지 돌려줍니다. */
-        bool isTaken() const { return _bTaken == SW_TRUE; }
 
         /**
          * @brief 차를 @p spot 에 세우고(거리는 차로 길이로 자른다) @p seed(1 이상)로 갈림길 난수를 다시 시작합니다. 실행 중에 만든 차를 도로에 올릴 때 부릅니다(틱 밖).
@@ -59,6 +57,8 @@ namespace sw
         void setStopped( bool bStopped ) { _bStopped = bStopped ? SW_TRUE : SW_FALSE; }
 
     private:
+        friend struct TrafficVehicleComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 차로 · 앞차 · 신호를 읽고 한 프레임 움직입니다(틱 뒤). */
         void drive( GameObjectManager& manager, float32 deltaSeconds );
         /** @brief 차로 · 통행 입력을 놓아 운전석의 의도로 움직이게 합니다. 멀리서 꺼 둔 차체는 지금 자리에서 다시 켭니다. */
@@ -71,6 +71,8 @@ namespace sw
         void updateDetail( GameObjectManager& manager, const SplinePath& path );
         /** @brief 다음 차로를 고릅니다(없으면 빈 핸들). */
         void pickNextLane( const TrafficLaneComponent& lane );
+        /** @brief 누가 운전석에 앉아 통행을 떠난 차인지 돌려줍니다. */
+        bool isTaken() const { return _bTaken == SW_TRUE; }
 
     private:
         PROPERTY( Category = "Traffic", DisplayName = "Lane", Tooltip = "Object with the traffic lane the car starts on" )

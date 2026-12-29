@@ -37,13 +37,6 @@ namespace sw::editor
         drawSectionPopupOnRightClick( "##debugHUDSections" );
     }
 
-    void EditorDebugHUDControls::drawSectionChecklist()
-    {
-        EditorDebugHUDControlsState state;
-        EditorDebugHUDControlsViewModel::gather( state );
-        drawSectionChecklist( state );
-    }
-
     void EditorDebugHUDControls::drawSectionChecklist( const EditorDebugHUDControlsState& state )
     {
         if ( state._bAvailable == false )
@@ -62,13 +55,6 @@ namespace sw::editor
             ImGui::SameLine();
             ImGui::TextDisabled( "%s", section._pName );
         }
-    }
-
-    void EditorDebugHUDControls::drawLayoutParams()
-    {
-        EditorDebugHUDControlsState state;
-        EditorDebugHUDControlsViewModel::gather( state );
-        drawLayoutParams( state );
     }
 
     void EditorDebugHUDControls::drawLayoutParams( const EditorDebugHUDControlsState& state )

@@ -81,17 +81,18 @@ namespace sw
             return *this;
         }
 
+        const CurrencyDef* findCurrency( string_view id ) const;
+        /** @brief 원장에 넘기는 상한 정책입니다(`getBalanceCap` 으로 넘긴다). 이 카탈로그와 수명이 같습니다. 키트 범위에 거는 쪽은 비 const 판을 쓴다(`bind` 가 const 를 떼지 않는다). */
+        ILedgerPolicy&       getLedgerPolicy() { return _ledgerPolicy; }
+        const ILedgerPolicy& getLedgerPolicy() const { return _ledgerPolicy; }
+
+    private:
         /** @brief 정의를 추가합니다. 테스트와 코드로 정의를 만드는 게임이 씁니다. 같은 id 는 교체합니다. */
         void addCurrency( const CurrencyDef& def );
-
-        const CurrencyDef* findCurrency( string_view id ) const;
         /** @brief @p assetID 의 계정 잔액 상한입니다. 정의가 없거나 0이면 0(원장 상한만 적용)입니다. */
         int64 getBalanceCap( string_view assetID ) const;
         /** @brief 계정 사이로 옮겨져도 되는 자산이면 true 입니다. 유료 재화(`_bPaid`)는 아니다 — 맡긴 당사자가 허용한 권한 안에서만 옮긴다(감사 O-10). */
         bool isTransferable( string_view assetID ) const;
-        /** @brief 원장에 넘기는 상한 정책입니다(`getBalanceCap` 으로 넘긴다). 이 카탈로그와 수명이 같습니다. 키트 범위에 거는 쪽은 비 const 판을 쓴다(`bind` 가 const 를 떼지 않는다). */
-        ILedgerPolicy&       getLedgerPolicy() { return _ledgerPolicy; }
-        const ILedgerPolicy& getLedgerPolicy() const { return _ledgerPolicy; }
 
     private:
         /** @brief 카탈로그의 `getBalanceCap` 을 원장의 상한 정책으로 내보입니다. 카탈로그가 멤버로 들어 수명이 같다. */

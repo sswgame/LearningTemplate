@@ -6,6 +6,7 @@
 #include "Engine/World/Physics/Scene/PhysicsOverlapTracker.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/World/Physics/Scene/PhysicsOverlapTrackerTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestPhysicsOverlapTracker )
 
@@ -62,7 +63,7 @@ SW_TEST_CASE( PhysicsOverlapTrackerTest, ManyBodiesEnterAndExitOnce )
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listTransition.size() ) );
     SW_EXPECT_TRUE( listTransition[0]._phase == PhysicsContactPhase::Begin );
     SW_EXPECT_EQUAL( Internal::kTrigger, listTransition[0]._objectA ); // 작은 id 가 A 다
-    SW_EXPECT_EQUAL( 3u, tracker.getBodyPairCount( Internal::kHero, Internal::kTrigger ) );
+    SW_EXPECT_EQUAL( 3u, PhysicsOverlapTrackerTestAccess::getBodyPairCount( tracker, Internal::kHero, Internal::kTrigger ) );
 
     tracker.record( Internal::makeEvent( Internal::kHero, 1, 100, PhysicsContactPhase::End ) );
     tracker.record( Internal::makeEvent( Internal::kHero, 2, 100, PhysicsContactPhase::End ) );
@@ -117,7 +118,7 @@ SW_TEST_CASE( PhysicsOverlapTrackerTest, PassThroughAndRebuildInOneFrame )
     tracker.record( Internal::makeEvent( Internal::kHero, 7, 100, PhysicsContactPhase::Begin ) ); // 새 바디가 같은 자리에서 닿는다
     tracker.flushEvents( listTransition, listStay, false );
     SW_EXPECT_TRUE( listTransition.empty() );
-    SW_EXPECT_EQUAL( 1u, tracker.getBodyPairCount( Internal::kHero, Internal::kTrigger ) );
+    SW_EXPECT_EQUAL( 1u, PhysicsOverlapTrackerTestAccess::getBodyPairCount( tracker, Internal::kHero, Internal::kTrigger ) );
 }
 
 /** @brief [PhysicsOverlapTrackerTest] 상대의 감지 범위(트리거)와 몸은 따로 센다 — 범위가 먼저 들어 있어도 몸이 들면 진입이 온다(받는 쪽이 `_bOtherTrigger` 로 가른다) */
@@ -137,7 +138,7 @@ SW_TEST_CASE( PhysicsOverlapTrackerTest, TriggerAndBodyAreCountedApart )
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listTransition.size() ) );
     SW_EXPECT_FALSE( listTransition[0]._bTriggerB );
     SW_EXPECT_EQUAL( 2u, tracker.getOverlapCount( Internal::kTrigger ) ); // 범위 쌍과 몸 쌍
-    SW_EXPECT_EQUAL( 2u, tracker.getBodyPairCount( Internal::kHero, Internal::kTrigger ) );
+    SW_EXPECT_EQUAL( 2u, PhysicsOverlapTrackerTestAccess::getBodyPairCount( tracker, Internal::kHero, Internal::kTrigger ) );
 }
 
 /** @brief [PhysicsOverlapTrackerTest] 지금 겹친 몸만 작은 id 부터 모은다 — 상대의 감지 범위와 나간 몸은 빠지고, 몸이 여럿이어도 한 번이다 */

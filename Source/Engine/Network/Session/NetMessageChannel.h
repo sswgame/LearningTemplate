@@ -60,21 +60,6 @@ namespace sw
             return addEntry( EntryRole::Message, type.getValue(), LayoutSerializer::getSchemaHash<T>() );
         }
 
-        /**
-         * @brief 씬 오브젝트 타입 @p type 에 타입 @p T 의 복제 스키마(`Replicated` 칸)를 등록합니다. 스키마가 없거나(이유를 로그에), 이미 봉인했거나, 같은 타입 번호가 이미 있으면 false 입니다.
-         */
-        template <typename T>
-        [[nodiscard]] bool registerReplicatedType( NetObjectTypeID type )
-        {
-            const expected<const LayoutSchema*> schema = ReplicatedLayout::findSchema<T>();
-            if ( schema.has_value() == false )
-            {
-                logMissingSchema( ReflectTypeName::typeFullyQualifiedName<T>(), schema.error() );
-                return false;
-            }
-            return addEntry( EntryRole::Replicated, static_cast<uint8>( type.getValue() ), ReplicatedLayout::getSchemaHash<T>() ); // 표가 1 ~ 255 를 지킨다
-        }
-
         /** @brief 표 @p types 의 줄마다 그 번호에 상태 형식을 등록합니다(상태가 void 인 줄은 건너뛴다). 하나라도 실패하면 거기서 멈추고 false 입니다. */
         template <typename... TDesc>
         [[nodiscard]] bool registerReplicatedTypes( NetObjectTypeTable<TDesc...> /*types*/ )
@@ -93,7 +78,6 @@ namespace sw
          * @details 두 번째 봉인과 등록이 하나도 없는 봉인은 오류 로그와 false 입니다(빈 채널은 섞을 것이 없어 버전이 기반과 같아진다 — 채널을 쓰지 않는 것과 구별되지 않는다).
          */
         [[nodiscard]] bool seal( const NetEndpointDesc& baseSettings, NetEndpointDesc& outSettings );
-        bool               isSealed() const { return _bSealed == SW_TRUE; }
 
         /** @brief 종류 바이트와 본문(스키마 해시 머리 없이)을 @p outWriter 에 씁니다. 봉인 전이거나, 그 종류에 @p T 를 등록하지 않았거나, 범위 밖 값이면 false 입니다. */
         template <typename T>
@@ -149,6 +133,8 @@ namespace sw
         }
 
     private:
+        friend struct NetMessageChannelTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 등록 한 줄의 역할입니다. 번호는 역할마다 따로다(메시지 종류 · 씬 오브젝트 타입). */
         ENUM()
         enum class EntryRole : uint8
@@ -180,6 +166,21 @@ namespace sw
         /** @brief 봉인했고 @p role 의 @p type 에 @p schemaHash 를 등록했으면 true 입니다. 아니면 오류 로그를 남깁니다(호출부 결함이다). */
         bool        isRegisteredForUse( EntryRole role, uint8 type, uint64 schemaHash ) const;
         static void logMissingSchema( const hashed_string& typeFullyQualifiedName, const Error& reason );
+
+        /**
+         * @brief 씬 오브젝트 타입 @p type 에 타입 @p T 의 복제 스키마(`Replicated` 칸)를 등록합니다. 스키마가 없거나(이유를 로그에), 이미 봉인했거나, 같은 타입 번호가 이미 있으면 false 입니다.
+         */
+        template <typename T>
+        [[nodiscard]] bool registerReplicatedType( NetObjectTypeID type )
+        {
+            const expected<const LayoutSchema*> schema = ReplicatedLayout::findSchema<T>();
+            if ( schema.has_value() == false )
+            {
+                logMissingSchema( ReflectTypeName::typeFullyQualifiedName<T>(), schema.error() );
+                return false;
+            }
+            return addEntry( EntryRole::Replicated, static_cast<uint8>( type.getValue() ), ReplicatedLayout::getSchemaHash<T>() ); // 표가 1 ~ 255 를 지킨다
+        }
 
     private:
         vector<Entry> _listEntry; ///< 종류 순(봉인이 정렬한다)

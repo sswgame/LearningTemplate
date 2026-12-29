@@ -42,16 +42,17 @@ namespace sw
 
         void onTick( TickContext& context ) override;
 
-        /** @brief 수평 속도 @p current 를 의도 @p moveRight(−1..1) 쪽으로 이번 틱만큼 옮긴 값입니다. 의도가 있으면 @p acceleration, 없으면 @p deceleration 으로 다가갑니다. */
-        static float32 computeVelocity( float32 current, float32 moveRight, float32 walkSpeed, float32 acceleration, float32 deceleration, float32 deltaTime );
-
         float32 getVelocity() const { return _velocity; }
         /** @brief 지난 틱에 오르기 구역에 매달려 있었으면 true 입니다. */
         bool isClimbing() const { return _bClimbing; }
 
     private:
+        friend struct CharacterMovement2DComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 오르기 구역에 있고 매달려야 하면 이번 프레임의 오르기 속도를 컨트롤러에 넘기고 true 를 반환합니다. */
         [[nodiscard]] bool updateClimb( const TickContext& context, const ControlIntent& intent, const MovementConstraint& constraint, CharacterController2DComponent& controller );
+        /** @brief 수평 속도 @p current 를 의도 @p moveRight(−1..1) 쪽으로 이번 틱만큼 옮긴 값입니다. 의도가 있으면 @p acceleration, 없으면 @p deceleration 으로 다가갑니다. */
+        static float32 computeVelocity( float32 current, float32 moveRight, float32 walkSpeed, float32 acceleration, float32 deceleration, float32 deltaTime );
 
     private:
         PROPERTY( Category = "Movement", DisplayName = "Jump Button", Tooltip = "Intent button that jumps when triggered (empty: no jump)" )

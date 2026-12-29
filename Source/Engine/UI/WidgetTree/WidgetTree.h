@@ -77,19 +77,9 @@ namespace sw
         }
         /** @brief 번호로 찾습니다. 떨어졌거나 지워졌으면 nullptr 입니다. */
         Widget* findWidgetByID( const WidgetID& id ) const;
-        uint32  getWidgetCount() const { return static_cast<uint32>( _mapIDToWidget.size() ); }
 
         /** @brief 위젯이 무효화를 알립니다(`Widget::invalidate` 만 부릅니다). */
         void notifyDirty( Widget& widget, WidgetDirty dirtyReason );
-        /** @brief 무효화 뒤 처리할 것(레이아웃, 그리기, 스타일)이 있으면 true 입니다. 없으면 프레임이 트리를 건너뜁니다. */
-        bool hasPendingJobs() const;
-        /** @brief 그림(또는 변환, 불투명도)이 바뀐 위젯 번호입니다. 그리기 순회가 읽고 비웁니다. */
-        const vector<WidgetID>& getPaintDirtyWidgets() const { return _listPaintDirty; }
-        /**
-         * @brief 모든 무효화를 처리한 것으로 표시합니다. 위젯의 더티 비트와 세 목록을 비웁니다.
-         * @details 순회하는 쪽(레이아웃, 스타일, 그리기)이 할 일을 마친 뒤 부른다.
-         */
-        void clearAllDirty();
 
         /** @brief 이 트리를 소유한 화면입니다(화면 밖의 트리, 곧 테스트나 월드 위젯이면 nullptr). 팝업을 여는 위젯이 그 화면의 UI 시스템을 찾는 데 씁니다. */
         UIScreen* getScreen() const { return _pScreen; }
@@ -107,6 +97,7 @@ namespace sw
         uint64 getStructureGeneration() const { return _structureGeneration; }
 
     private:
+        friend struct WidgetTreeTestAccess; ///< 테스트만 비공개 멤버를 본다
         friend class Widget;
         friend class PanelWidget;
         friend class DetachedWidget;
@@ -132,6 +123,11 @@ namespace sw
         void retireWidget( unique_ptr<Widget> widget );
         /** @brief @p widget 을 다시 측정할 루트로 적습니다(이미 적혀 있으면 아무것도 하지 않습니다). */
         void addLayoutRoot( Widget& widget );
+        /**
+         * @brief 모든 무효화를 처리한 것으로 표시합니다. 위젯의 더티 비트와 세 목록을 비웁니다.
+         * @details 순회하는 쪽(레이아웃, 스타일, 그리기)이 할 일을 마친 뒤 부른다.
+         */
+        void clearAllDirty();
 
     private:
         unique_ptr<Widget>                    _root;

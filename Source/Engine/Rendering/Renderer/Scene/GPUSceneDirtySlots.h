@@ -23,8 +23,6 @@ namespace sw
         void mark( uint32 slot );
         /** @brief 올리지 않은 바뀐 칸 수입니다. */
         uint32 getCount() const { return static_cast<uint32>( _listSlot.size() ); }
-        /** @brief 다음 업로드가 전체를 올려야 하면 true 입니다(처음 · 버퍼를 새로 만들었다). */
-        bool isFullUploadPending() const { return _bFullUploadPending != SW_FALSE; }
         /** @brief 다음 업로드가 전체를 올리게 합니다(버퍼를 새로 만들어 GPU 내용을 모른다). */
         void markFullUpload() { _bFullUploadPending = SW_TRUE; }
         /**

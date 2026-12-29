@@ -59,6 +59,8 @@ namespace sw
          *          설치된 팩 폴더 밖의 팩(모드 팩)에서 읽힌 앵커는 AccessDenied 로 거절한다. 모드가 앵커를 바꾸면 서버를 사칭할 수 있다.
          */
         [[nodiscard]] static expected<unique_ptr<ITLSContext>> createClientTLSContextFromAsset( INetSecurityProvider& provider, const DataPath& trustAsset, string_view serverName );
+
+    private:
         /**
          * @brief 개발용 인증서 · 키가 없으면 만듭니다(서버 · 클라이언트가 같은 PC · 같은 폴더를 보는 경우). 쓴 경로를 돌려준다.
          * @details 확장점 `NetSecurityDevExtension` 가 비었으면(DevOnline 단위가 없는 구성 — 배포) 오류다.

@@ -20,20 +20,21 @@ namespace sw
         struct LockpickComponentInternal
         {
             static constexpr Radians kTurnRange = Radians::fromDegrees( 180.0f ); ///< 이 각도만큼 어긋나면 전혀 돌지 않는다
+
+            /** @brief 각도 @p angle 에서 자물쇠가 도는 비율(0 ~ 1)입니다. 1 이면 열립니다. */
+            static float32 computeTurnRatio( Radians angle, Radians sweetAngle, Radians tolerance )
+            {
+                const float32 miss = MathUtil::max( 0.0f, MathUtil::abs( ( angle - sweetAngle ).radians() ) - tolerance.radians() );
+                return MathUtil::clamp( 1.0f - miss / LockpickComponentInternal::kTurnRange.radians(), 0.0f, 1.0f );
+            }
         };
     } // namespace
-
-    float32 LockpickState::computeTurnRatio( Radians angle, Radians sweetAngle, Radians tolerance )
-    {
-        const float32 miss = MathUtil::max( 0.0f, MathUtil::abs( ( angle - sweetAngle ).radians() ) - tolerance.radians() );
-        return MathUtil::clamp( 1.0f - miss / LockpickComponentInternal::kTurnRange.radians(), 0.0f, 1.0f );
-    }
 
     bool LockpickState::attempt( Radians sweetAngle, Radians tolerance, int32 pickDurability )
     {
         if ( _bOpen == SW_TRUE )
             return false;
-        const float32 ratio = computeTurnRatio( _angle, sweetAngle, tolerance );
+        const float32 ratio = LockpickComponentInternal::computeTurnRatio( _angle, sweetAngle, tolerance );
         if ( ratio >= 1.0f )
         {
             _lastRatio = ratio;

@@ -56,14 +56,18 @@ namespace sw
         PROPERTY( Category = "Volumetric", DisplayName = "Anisotropy", Min = -0.95, Max = 0.95, EditCondition = "_bVolumetric", Tooltip = "Phase function: above 0 scatters toward the light, below 0 away" )
         float32 _anisotropy{ 0.3f };
 
+        /** @brief 그 시선의 안개 불투명도입니다: min( `_maxOpacity`, 1 - exp( -광학 두께 ) ). */
+        [[nodiscard]] float32 computeOpacity( const float3& eye, const float3& point ) const;
+        /** @brief 방향광 산란 항의 가중치입니다: pow( saturate( dot( 시선 방향, 해 쪽 방향 ) ), 지수 ). 방향은 단위 벡터여야 한다. */
+        [[nodiscard]] float32 computeInscatterWeight( const float3& viewDirection, const float3& toSunDirection ) const;
+
+    private:
+        friend struct FogSettingsTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief 눈 @p eye 에서 점 @p point 까지 시선 위의 광학 두께(밀도의 선적분)입니다. 안개 셰이더와 같은 파일(fog_height_math.hlsli)의 식을 부른다.
          * @details 시작 거리 안쪽은 뺀다. 높이 감쇠가 0 이거나 시선이 수평에 가까우면(지수 인자가 0 에 가까우면) 길이 × 밀도다.
          */
         [[nodiscard]] float32 computeOpticalDepth( const float3& eye, const float3& point ) const;
-        /** @brief 그 시선의 안개 불투명도입니다: min( `_maxOpacity`, 1 - exp( -광학 두께 ) ). */
-        [[nodiscard]] float32 computeOpacity( const float3& eye, const float3& point ) const;
-        /** @brief 방향광 산란 항의 가중치입니다: pow( saturate( dot( 시선 방향, 해 쪽 방향 ) ), 지수 ). 방향은 단위 벡터여야 한다. */
-        [[nodiscard]] float32 computeInscatterWeight( const float3& viewDirection, const float3& toSunDirection ) const;
     };
 } // namespace sw

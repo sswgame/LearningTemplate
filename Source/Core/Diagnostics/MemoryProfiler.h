@@ -270,8 +270,6 @@ namespace sw
          * @param detail 기본값이 없습니다 — 스택 전수 캡처는 비싸서 창마다 고릅니다(`LeakSpanDetail`).
          */
         void open( LeakSpanDetail detail );
-        /** @brief 열린 창 안에서 다음 회차를 시작합니다. 이 뒤에 태어난 블록은 새 회차로 보고됩니다. `FullStacks` 창만 회차를 가른다(`TagTotals` 에서는 단언). */
-        void beginRound();
         /**
          * @brief 창을 닫고 창 안에서 태어나 아직 살아 있는 블록을 보고합니다. 닫은 뒤의 할당에는 스탬프가 찍히지 않습니다.
          * @details 열린 창이 없으면 오류입니다 — 단언하고 `_bValid` 가 false 인 빈 보고서를 돌려줍니다(받는 쪽이 `_bValid` 를 봐야 한다).
@@ -282,7 +280,8 @@ namespace sw
         bool isOpen() const { return _firstRound.load( std::memory_order_acquire ) != 0; }
 
     private:
-        friend class MemoryProfiler; // 아래 할당 경로 창구는 프로파일러의 `recordAllocation` · `recordFree` 만 부른다
+        friend struct MemoryLeakSpanTestAccess; ///< 테스트만 비공개 멤버를 본다
+        friend class MemoryProfiler;            // 아래 할당 경로 창구는 프로파일러의 `recordAllocation` · `recordFree` 만 부른다
 
         /** @brief 지금 회차의 스탬프입니다(새 할당이 찍는다). 0 이면 창이 닫혀 있어 찍지 않는다. */
         uint32 getAllocationRound() const { return _currentRound.load( std::memory_order_acquire ); }
@@ -298,6 +297,8 @@ namespace sw
         void collectStacks( uint32 firstRound, LeakSpanReport& outReport );
         /** @brief `TagTotals` 창을 닫을 때 태그 합계를 줄로 만듭니다(합계는 비운다). */
         void collectTagTotals( LeakSpanReport& outReport );
+        /** @brief 열린 창 안에서 다음 회차를 시작합니다. 이 뒤에 태어난 블록은 새 회차로 보고됩니다. `FullStacks` 창만 회차를 가른다(`TagTotals` 에서는 단언). */
+        void beginRound();
 
     private:
         ShardArray<MemoryProfilerShard>& _tagShard;       ///< 프로파일러의 스레드 슬롯(태그 합계 칸 `_windowLiveBytes` · `_windowLiveCount`)

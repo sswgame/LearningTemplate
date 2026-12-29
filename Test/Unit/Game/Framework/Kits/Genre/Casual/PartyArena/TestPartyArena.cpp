@@ -16,6 +16,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Kits/Genre/Casual/PartyArena/TrampolineArenaTestAccess.h"
 
 #include <limits>
 
@@ -109,7 +110,7 @@ namespace
         {
             for ( int32 index = 0; index < stepCount; ++index )
             {
-                _arena.step();
+                TrampolineArenaTestAccess::step( _arena );
             }
         }
 
@@ -361,10 +362,10 @@ SW_TEST_CASE_F( PartyArenaRulesTest, ComboStopsAtTheLimit )
 {
     _settings._maxCombo = 1;
     SW_REQUIRE_TRUE( open() );
-    SW_EXPECT_NEAR( 2.0f, _arena.computeBounceHeight( -1 ), kPartyTolerance );
-    SW_EXPECT_NEAR( 2.0f, _arena.computeBounceHeight( 0 ), kPartyTolerance );
-    SW_EXPECT_NEAR( 2.75f, _arena.computeBounceHeight( 1 ), kPartyTolerance );
-    SW_EXPECT_NEAR( 2.75f, _arena.computeBounceHeight( 99 ), kPartyTolerance );
+    SW_EXPECT_NEAR( 2.0f, TrampolineArenaTestAccess::computeBounceHeight( _arena, -1 ), kPartyTolerance );
+    SW_EXPECT_NEAR( 2.0f, TrampolineArenaTestAccess::computeBounceHeight( _arena, 0 ), kPartyTolerance );
+    SW_EXPECT_NEAR( 2.75f, TrampolineArenaTestAccess::computeBounceHeight( _arena, 1 ), kPartyTolerance );
+    SW_EXPECT_NEAR( 2.75f, TrampolineArenaTestAccess::computeBounceHeight( _arena, 99 ), kPartyTolerance );
     SW_REQUIRE_TRUE( bounceOnce( 0, true ) );
     SW_REQUIRE_TRUE( bounceOnce( 0, true ) );
     SW_EXPECT_EQUAL( 1, body( 0 )._combo );
@@ -547,7 +548,7 @@ SW_TEST_CASE_F( PartyArenaRulesTest, RoundEndsAtLimitsAndTimeOnlyRunsWhileInProg
 
     TrampolineArena waiting;
     SW_REQUIRE_TRUE( waiting.initialize( _settings, 2, Duration::zero(), 0, 5u, &_items, &_spawnTable ) );
-    waiting.step();
+    TrampolineArenaTestAccess::step( waiting );
     SW_EXPECT_EQUAL( 1, waiting.update( GameSeconds{ kPartyStep } ) );
     SW_EXPECT_EQUAL( uint64{ 0 }, getStepCount( waiting ).getTicks() );
     SW_EXPECT_NEAR( 0.0f, waiting.findPlayer( 0 )->_position._y, 0.0f );
@@ -654,12 +655,12 @@ SW_TEST_CASE_F( PartyArenaRulesTest, ItemEffectsApply )
     TrampolineArena heavy;
     SW_REQUIRE_TRUE( heavy.initialize( _settings, 2, Duration::zero(), 0, 5u, &_items, &heavyItems ) );
     heavy.start();
-    heavy.step();
+    TrampolineArenaTestAccess::step( heavy );
     SW_EXPECT_NEAR( 0.5f, heavy.findPlayer( 0 )->_knockbackTaken, kPartyTolerance );
     SW_EXPECT_NEAR( 2.0f, heavy.findPlayer( 0 )->_knockbackDealt, kPartyTolerance );
     for ( int32 index = 0; index < 7; ++index )
     {
-        heavy.step();
+        TrampolineArenaTestAccess::step( heavy );
     }
     SW_EXPECT_NEAR( 1.0f, heavy.findPlayer( 0 )->_knockbackTaken, kPartyTolerance );
     SW_EXPECT_NEAR( 1.0f, heavy.findPlayer( 0 )->_knockbackDealt, kPartyTolerance );
@@ -707,7 +708,7 @@ SW_TEST_CASE_F( PartyArenaRulesTest, BrokenItemsAreReported )
         TrampolineArena arena;
         SW_REQUIRE_TRUE( arena.initialize( _settings, 2, Duration::zero(), 0, 5u, &_items, &spawnTable ) );
         arena.start();
-        arena.step();
+        TrampolineArenaTestAccess::step( arena );
         SW_EXPECT_NEAR( 1.0f, arena.findPlayer( 0 )->_knockbackTaken, kPartyTolerance );
         SW_EXPECT_FALSE( arena.findPlayer( 0 )->_heavyTimer.isActive() );
     }
@@ -734,7 +735,7 @@ SW_TEST_CASE_F( PartyArenaRulesTest, StateRoundTripContinuesIdentically )
 
     for ( int32 index = 0; index < 60; ++index )
     {
-        restored.step();
+        TrampolineArenaTestAccess::step( restored );
     }
     step( 60 );
     SW_EXPECT_TRUE( StateBytesTestUtil::computeStateBytes( restored ) == StateBytesTestUtil::computeStateBytes( _arena ) );
@@ -1146,7 +1147,7 @@ SW_TEST_CASE_F( PartyArenaRulesTest, ArenaDeterminism )
             input._bPoundPressed  = stepIndex % 29 == 13 + player ? SW_TRUE : SW_FALSE;
             arena.setInput( player, input );
         }
-        arena.step();
+        TrampolineArenaTestAccess::step( arena );
     };
     SW_EXPECT_TRUE( StateBytesTestUtil::isDeterministic<TrampolineArena>( setup, step, 240 ) );
 }

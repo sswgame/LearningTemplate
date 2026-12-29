@@ -34,9 +34,11 @@ namespace sw
         PROPERTY( Min = 0.0, Max = 0.95 )
         float32 _pierce{ 0.0f };
 
-        /** @brief @p type 타격이 이 겹에서 줄어드는 비율입니다. */
-        float32 getReduction( StrikeType type ) const;
         /** @brief 낀(숨김이 아닌) 겹 가운데 @p part 를 덮는 것을 모두 지난 @p type 타격의 피해 배율입니다. 덮는 겹이 없으면 1 입니다. */
         static float32 computeDamageScale( const Equipment& equipment, const hashed_string& part, StrikeType type );
+
+    private:
+        /** @brief @p type 타격이 이 겹에서 줄어드는 비율입니다. */
+        float32 getReduction( StrikeType type ) const;
     };
 } // namespace sw

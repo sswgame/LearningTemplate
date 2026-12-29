@@ -12,6 +12,13 @@
 
 namespace sw
 {
+    namespace
+    {
+        /** @brief 개별 알림을 잃어 @p folder 전체를 다시 훑으라는 신호입니다(파일 이름이 빈 `Modified`). 만드는 곳은 이것 하나다. */
+        FileChangeEvent makeRescan( string_view folder )
+        { return FileChangeEvent{ FileWatcherAction::Modified, string( folder ), string{} }; }
+    } // namespace
+
     void FileWatcher::pushChange( FileWatcherAction action, string_view folder, string_view filename )
     {
         ScopedLock<mutex> lock{ _eventMutex };
@@ -78,7 +85,7 @@ namespace sw
         if ( _bEventQueueOverflowed || _bWatchLost )
         {
             // 버린 것이 있었거나 워커가 멈추기 전 변경을 잃었을 수 있다. 개별 변경은 이미 잃었으므로 "전부 다시 훑어라" 하나로 알린다.
-            outListEvent.push_back( FileChangeEvent::makeRescan( _folderPath.str() ) );
+            outListEvent.push_back( makeRescan( _folderPath.str() ) );
             ++result._eventCount;
         }
         result._bWatchLost     = _bWatchLost;

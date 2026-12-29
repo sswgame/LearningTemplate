@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Base/expected.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Time/MonotonicClock.h"
@@ -12,6 +13,18 @@
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+
+namespace sw
+{
+    /** @struct FrameProfileSessionSubsystemTestAccess @brief `FrameProfileSessionSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FrameProfileSessionSubsystemTestAccess
+    {
+        static bool                                      isMeasureWindowDone( uint64 frames, uint64 frameTarget, int64 elapsedMicro, int64 secondsTarget ) { return FrameProfileSessionSubsystem::isMeasureWindowDone( frames, frameTarget, elapsedMicro, secondsTarget ); }
+        static optional<uint32>                          findMemoryRound( uint64 frameNumber, uint64 frameTarget ) { return FrameProfileSessionSubsystem::findMemoryRound( frameNumber, frameTarget ); }
+        static uint32                                    findPacingBinIndex( int64 intervalMicro ) { return FrameProfileSessionSubsystem::findPacingBinIndex( intervalMicro ); }
+        static FrameProfileSessionSubsystem::FramePacing computePacing( const uint32* pBins, uint32 binCount ) { return FrameProfileSessionSubsystem::computePacing( pBins, binCount ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestFrameProfileSessionSubsystem )
 
@@ -26,20 +39,20 @@ SW_TEST_CASE( FrameProfileSessionSubsystemTest, MeasureWindowClosesOnTheFirstTar
     constexpr int64 kSecond = 1000000;
 
     // 프레임 목표만
-    SW_EXPECT_FALSE( FrameProfileSessionSubsystem::isMeasureWindowDone( 99, 100, 3600 * kSecond, 0 ) );
-    SW_EXPECT_TRUE( FrameProfileSessionSubsystem::isMeasureWindowDone( 100, 100, 0, 0 ) );
+    SW_EXPECT_FALSE( sw::FrameProfileSessionSubsystemTestAccess::isMeasureWindowDone( 99, 100, 3600 * kSecond, 0 ) );
+    SW_EXPECT_TRUE( sw::FrameProfileSessionSubsystemTestAccess::isMeasureWindowDone( 100, 100, 0, 0 ) );
 
     // 시간 목표만 — 프레임 목표 0 은 "기준 없음" 이다
-    SW_EXPECT_FALSE( FrameProfileSessionSubsystem::isMeasureWindowDone( 1000000, 0, 9 * kSecond, 10 ) );
-    SW_EXPECT_TRUE( FrameProfileSessionSubsystem::isMeasureWindowDone( 1, 0, 10 * kSecond, 10 ) );
+    SW_EXPECT_FALSE( sw::FrameProfileSessionSubsystemTestAccess::isMeasureWindowDone( 1000000, 0, 9 * kSecond, 10 ) );
+    SW_EXPECT_TRUE( sw::FrameProfileSessionSubsystemTestAccess::isMeasureWindowDone( 1, 0, 10 * kSecond, 10 ) );
 
     // 둘 다 — 먼저 닿는 쪽
-    SW_EXPECT_TRUE( FrameProfileSessionSubsystem::isMeasureWindowDone( 100, 100, 1 * kSecond, 600 ) );
-    SW_EXPECT_TRUE( FrameProfileSessionSubsystem::isMeasureWindowDone( 5, 100, 600 * kSecond, 600 ) );
-    SW_EXPECT_FALSE( FrameProfileSessionSubsystem::isMeasureWindowDone( 5, 100, 1 * kSecond, 600 ) );
+    SW_EXPECT_TRUE( sw::FrameProfileSessionSubsystemTestAccess::isMeasureWindowDone( 100, 100, 1 * kSecond, 600 ) );
+    SW_EXPECT_TRUE( sw::FrameProfileSessionSubsystemTestAccess::isMeasureWindowDone( 5, 100, 600 * kSecond, 600 ) );
+    SW_EXPECT_FALSE( sw::FrameProfileSessionSubsystemTestAccess::isMeasureWindowDone( 5, 100, 1 * kSecond, 600 ) );
 
     // 둘 다 없으면 닫지 않는다(그때는 계측 자체가 꺼져 있다)
-    SW_EXPECT_FALSE( FrameProfileSessionSubsystem::isMeasureWindowDone( 1000000, 0, 3600 * kSecond, 0 ) );
+    SW_EXPECT_FALSE( sw::FrameProfileSessionSubsystemTestAccess::isMeasureWindowDone( 1000000, 0, 3600 * kSecond, 0 ) );
 }
 
 /**
@@ -52,7 +65,7 @@ SW_TEST_CASE( FrameProfileSessionSubsystemTest, PacingCountsFramesMissingVsyncPe
     using sw::FrameProfileSessionSubsystem;
     uint32 arrBin[FrameProfileSessionSubsystem::kPacingBinCount]{};
 
-    const FrameProfileSessionSubsystem::FramePacing empty = FrameProfileSessionSubsystem::computePacing( arrBin, FrameProfileSessionSubsystem::kPacingBinCount );
+    const FrameProfileSessionSubsystem::FramePacing empty = sw::FrameProfileSessionSubsystemTestAccess::computePacing( arrBin, FrameProfileSessionSubsystem::kPacingBinCount );
     SW_EXPECT_EQUAL( empty._medianMicro, static_cast<int64>( 0 ) );
     SW_EXPECT_EQUAL( empty._overOneAndHalfMedian, 0u );
     SW_EXPECT_EQUAL( empty._overTwoAndHalfMedian, 0u );
@@ -60,7 +73,7 @@ SW_TEST_CASE( FrameProfileSessionSubsystemTest, PacingCountsFramesMissingVsyncPe
     arrBin[60]                                             = 100; // 6.0 ~ 6.1 ms — 제 주기
     arrBin[121]                                            = 3;   // 12.1 ms — 주기 하나 놓침
     arrBin[182]                                            = 2;   // 18.2 ms — 주기 둘 놓침
-    const FrameProfileSessionSubsystem::FramePacing pacing = FrameProfileSessionSubsystem::computePacing( arrBin, FrameProfileSessionSubsystem::kPacingBinCount );
+    const FrameProfileSessionSubsystem::FramePacing pacing = sw::FrameProfileSessionSubsystemTestAccess::computePacing( arrBin, FrameProfileSessionSubsystem::kPacingBinCount );
     SW_EXPECT_EQUAL( pacing._medianMicro, static_cast<int64>( 6050 ) );
     SW_EXPECT_EQUAL( pacing._overOneAndHalfMedian, 5u );
     SW_EXPECT_EQUAL( pacing._overTwoAndHalfMedian, 2u );
@@ -74,13 +87,13 @@ SW_TEST_CASE( FrameProfileSessionSubsystemTest, PacingP95UsesNearestRank )
 {
     using sw::FrameProfileSessionSubsystem;
     uint32 arrBin[FrameProfileSessionSubsystem::kPacingBinCount]{};
-    SW_EXPECT_EQUAL( FrameProfileSessionSubsystem::computePacing( arrBin, FrameProfileSessionSubsystem::kPacingBinCount )._p95Micro, static_cast<int64>( 0 ) );
+    SW_EXPECT_EQUAL( sw::FrameProfileSessionSubsystemTestAccess::computePacing( arrBin, FrameProfileSessionSubsystem::kPacingBinCount )._p95Micro, static_cast<int64>( 0 ) );
 
     arrBin[60]  = 100; // 6.0 ~ 6.1 ms
     arrBin[121] = 5;   // 12.1 ms
-    SW_EXPECT_EQUAL( FrameProfileSessionSubsystem::computePacing( arrBin, FrameProfileSessionSubsystem::kPacingBinCount )._p95Micro, static_cast<int64>( 6050 ) );
+    SW_EXPECT_EQUAL( sw::FrameProfileSessionSubsystemTestAccess::computePacing( arrBin, FrameProfileSessionSubsystem::kPacingBinCount )._p95Micro, static_cast<int64>( 6050 ) );
     arrBin[121] = 10;
-    SW_EXPECT_EQUAL( FrameProfileSessionSubsystem::computePacing( arrBin, FrameProfileSessionSubsystem::kPacingBinCount )._p95Micro, static_cast<int64>( 12150 ) );
+    SW_EXPECT_EQUAL( sw::FrameProfileSessionSubsystemTestAccess::computePacing( arrBin, FrameProfileSessionSubsystem::kPacingBinCount )._p95Micro, static_cast<int64>( 12150 ) );
 }
 
 /**
@@ -90,23 +103,23 @@ SW_TEST_CASE( FrameProfileSessionSubsystemTest, PacingP95AboveHundredMillisecond
 {
     using sw::FrameProfileSessionSubsystem;
     uint32 arrBin[FrameProfileSessionSubsystem::kPacingBinCount]{};
-    arrBin[FrameProfileSessionSubsystem::findPacingBinIndex( 146000 )] = 10;
-    SW_EXPECT_EQUAL( FrameProfileSessionSubsystem::computePacing( arrBin, FrameProfileSessionSubsystem::kPacingBinCount )._p95Micro, static_cast<int64>( 145000 ) );
-    SW_EXPECT_EQUAL( FrameProfileSessionSubsystem::findPacingBinIndex( 99999 ), FrameProfileSessionSubsystem::kPacingFineBinCount - 1 );
-    SW_EXPECT_EQUAL( FrameProfileSessionSubsystem::findPacingBinIndex( 3600000000LL ), FrameProfileSessionSubsystem::kPacingBinCount - 1 );
+    arrBin[sw::FrameProfileSessionSubsystemTestAccess::findPacingBinIndex( 146000 )] = 10;
+    SW_EXPECT_EQUAL( sw::FrameProfileSessionSubsystemTestAccess::computePacing( arrBin, FrameProfileSessionSubsystem::kPacingBinCount )._p95Micro, static_cast<int64>( 145000 ) );
+    SW_EXPECT_EQUAL( sw::FrameProfileSessionSubsystemTestAccess::findPacingBinIndex( 99999 ), FrameProfileSessionSubsystem::kPacingFineBinCount - 1 );
+    SW_EXPECT_EQUAL( sw::FrameProfileSessionSubsystemTestAccess::findPacingBinIndex( 3600000000LL ), FrameProfileSessionSubsystem::kPacingBinCount - 1 );
 }
 
 /** @brief [FrameProfileSessionSubsystemTest] 메모리 회차는 측정 프레임을 열로 고르게 나눈다. 프레임 목표가 없거나 회차 수보다 적으면 회차가 없다 */
 SW_TEST_CASE( FrameProfileSessionSubsystemTest, MemoryRoundsSplitTheFrameTargetEvenly )
 {
     using sw::FrameProfileSessionSubsystem;
-    SW_EXPECT_EQUAL( 0u, FrameProfileSessionSubsystem::findMemoryRound( 1, 600 ).value_or( 99u ) );
-    SW_EXPECT_EQUAL( 0u, FrameProfileSessionSubsystem::findMemoryRound( 60, 600 ).value_or( 99u ) );
-    SW_EXPECT_EQUAL( 1u, FrameProfileSessionSubsystem::findMemoryRound( 61, 600 ).value_or( 99u ) );
-    SW_EXPECT_EQUAL( 9u, FrameProfileSessionSubsystem::findMemoryRound( 600, 600 ).value_or( 99u ) );
-    SW_EXPECT_EQUAL( 9u, FrameProfileSessionSubsystem::findMemoryRound( 700, 600 ).value_or( 99u ) ); // 창이 닫히는 프레임이 밀려도 끝 회차다
-    SW_EXPECT_FALSE( FrameProfileSessionSubsystem::findMemoryRound( 5, 0 ).has_value() );
-    SW_EXPECT_FALSE( FrameProfileSessionSubsystem::findMemoryRound( 5, 9 ).has_value() );
+    SW_EXPECT_EQUAL( 0u, sw::FrameProfileSessionSubsystemTestAccess::findMemoryRound( 1, 600 ).value_or( 99u ) );
+    SW_EXPECT_EQUAL( 0u, sw::FrameProfileSessionSubsystemTestAccess::findMemoryRound( 60, 600 ).value_or( 99u ) );
+    SW_EXPECT_EQUAL( 1u, sw::FrameProfileSessionSubsystemTestAccess::findMemoryRound( 61, 600 ).value_or( 99u ) );
+    SW_EXPECT_EQUAL( 9u, sw::FrameProfileSessionSubsystemTestAccess::findMemoryRound( 600, 600 ).value_or( 99u ) );
+    SW_EXPECT_EQUAL( 9u, sw::FrameProfileSessionSubsystemTestAccess::findMemoryRound( 700, 600 ).value_or( 99u ) ); // 창이 닫히는 프레임이 밀려도 끝 회차다
+    SW_EXPECT_FALSE( sw::FrameProfileSessionSubsystemTestAccess::findMemoryRound( 5, 0 ).has_value() );
+    SW_EXPECT_FALSE( sw::FrameProfileSessionSubsystemTestAccess::findMemoryRound( 5, 9 ).has_value() );
 }
 
 /**

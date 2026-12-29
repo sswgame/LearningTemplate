@@ -87,7 +87,6 @@ namespace sw
         ITLSContext& operator=( const ITLSContext& ) = delete;
 
         virtual unique_ptr<ITLSSession> createSession() = 0;
-        virtual NetPeerRole             getRole() const = 0;
     };
 
     /**

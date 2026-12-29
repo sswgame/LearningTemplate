@@ -99,9 +99,6 @@ namespace sw
          */
         void release( IRHIDevice* pDevice );
 
-        /** @brief 글리프 아틀라스 텍스처입니다(페이지 수 · 업로드 호출 수 진단). */
-        const CanvasGlyphAtlasTexture& getAtlas() const { return _atlas; }
-
     private:
         /**
          * @brief 일괄 텍스처 하나의 SRV 입니다(직접 텍스처 · 경로 이미지 · 아틀라스 페이지 순). 없으면 kInvalidDescriptorIndex 입니다.

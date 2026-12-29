@@ -7,6 +7,7 @@
 #include "Engine/Platform/Input/InputSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Platform/Input/InputSubsystemTestAccess.h"
 #include "Unit/Engine/Platform/Input/InputTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestViewportInputOverlayState )
@@ -14,11 +15,11 @@ SW_TEST_FILE_BEGIN( TestViewportInputOverlayState )
 SW_TEST_CASE( ViewportInputOverlayStateTest, PadButtonsBecomeOverlayButtonBits )
 {
     sw::InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( sw::InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     sw::GamepadDevice* pPad = input.getGamepad( 0 );
     if ( pPad == nullptr )
     {
-        input.shutdown();
+        sw::InputSubsystemTestAccess::shutdown( input );
         SW_TEST_SKIP( "no gamepad device on this platform" );
     }
     pPad->setVirtualSession( true );
@@ -43,7 +44,7 @@ SW_TEST_CASE( ViewportInputOverlayStateTest, PadButtonsBecomeOverlayButtonBits )
     SW_EXPECT_EQUAL( 0u, static_cast<uint32>( state._faceButtonDownMask ) );
     SW_EXPECT_EQUAL( 0.0f, state._leftTrigger );
     SW_EXPECT_EQUAL( 0.0f, state._leftStick._x );
-    input.shutdown();
+    sw::InputSubsystemTestAccess::shutdown( input );
 }
 
 SW_TEST_FILE_END()

@@ -30,13 +30,6 @@ namespace sw
             return hasExpired( inoutElapsed, lifeTime );
         }
 
-        /** @brief 수명이 있고 흐른 시간이 수명 이상인가입니다. */
-        static constexpr bool hasExpired( float32 elapsed, Duration lifeTime )
-        {
-            const float32 lifeSeconds = lifeTime.toSecondsFloat32();
-            return lifeSeconds > 0.0f && elapsed >= lifeSeconds;
-        }
-
         /** @brief 흐림(1 → 0)입니다. 수명이 없으면 1, 다한 뒤는 0 입니다. */
         static constexpr float32 computeFade( float32 elapsed, Duration lifeTime )
         {
@@ -44,6 +37,16 @@ namespace sw
             if ( lifeSeconds <= 0.0f )
                 return 1.0f;
             return MathUtil::saturate( 1.0f - elapsed / lifeSeconds );
+        }
+
+    private:
+        friend struct LifeSpanUtilTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 수명이 있고 흐른 시간이 수명 이상인가입니다. */
+        static constexpr bool hasExpired( float32 elapsed, Duration lifeTime )
+        {
+            const float32 lifeSeconds = lifeTime.toSecondsFloat32();
+            return lifeSeconds > 0.0f && elapsed >= lifeSeconds;
         }
     };
 } // namespace sw

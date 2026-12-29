@@ -50,16 +50,18 @@ namespace sw
 
         /** @brief 값이 맞는 형태면 true 를 반환합니다(해상도 2 이상, 높이 수, 구멍 수). */
         bool isValid() const;
-        /** @brief 샘플 (x, z) 의 원시 높이입니다. */
-        uint16 getSample( uint32 sampleX, uint32 sampleZ ) const { return _listHeight[static_cast<size_t>( sampleZ ) * _resolution + sampleX]; }
 
-        /** @brief 바이트 배열에서 읽습니다. 형식이 틀리면 이유를 남기고 false 입니다. */
-        [[nodiscard]] bool loadFromMemory( const vector<uint8>& bytes, string_view sourceName );
         /** @brief 에셋 경로(`common/heightfields/x.heightfield`)에서 읽습니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& id );
         /** @brief 형식대로 바이트를 만듭니다. */
         void saveToMemory( vector<uint8>& outBytes ) const;
         /** @brief 절대 경로에 씁니다(임포터와 테스트용). */
         [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;
+
+    private:
+        friend struct HeightfieldAssetTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 바이트 배열에서 읽습니다. 형식이 틀리면 이유를 남기고 false 입니다. */
+        [[nodiscard]] bool loadFromMemory( const vector<uint8>& bytes, string_view sourceName );
     };
 } // namespace sw

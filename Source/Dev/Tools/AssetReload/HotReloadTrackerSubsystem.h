@@ -118,14 +118,10 @@ namespace sw
          */
         void recordBatch( HotReloadType source, const vector<ReloadBatchResult>& listResult );
 
-        /** @brief 경로마다 마지막 상태의 복사본입니다(마지막 차례가 늦은 것부터). */
-        [[nodiscard]] vector<HotReloadTrackerEntry> copyEntries() const;
         /** @brief 지금 이전 값으로 돌고 있는(마지막 시도가 실패한) 경로 수입니다. */
         [[nodiscard]] uint32 countStale() const;
         /** @brief 그 길에서 결과를 적어 둔 경로 수입니다(복사 · 정렬 없이 잠금 안에서 센다 — 감시 값이 기다리는 동안 매 프레임 읽는다). */
         [[nodiscard]] uint32 countPaths( HotReloadType source ) const;
-        /** @brief 그 길의 그 경로가 지금 이전 값으로 돌고 있으면 true 입니다. */
-        [[nodiscard]] bool isStale( HotReloadType source, string_view path ) const;
 
         /** @brief 리로드 한 번(설정 파일 하나 · 에셋 하나 · 셰이더 묶음 하나 · 모듈 연쇄 하나)에 걸린 시간을 적습니다. 감시 값 `Reload.LastMs.<길>` 이 읽는다. */
         void recordElapsed( HotReloadType source, Duration elapsed );
@@ -148,6 +144,14 @@ namespace sw
 
         /** @brief 이 집계를 비웁니다(테스트 · `reload.status clear`). */
         void clear();
+
+    private:
+        friend struct HotReloadTrackerSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 경로마다 마지막 상태의 복사본입니다(마지막 차례가 늦은 것부터). */
+        [[nodiscard]] vector<HotReloadTrackerEntry> copyEntries() const;
+        /** @brief 그 길의 그 경로가 지금 이전 값으로 돌고 있으면 true 입니다. */
+        [[nodiscard]] bool isStale( HotReloadType source, string_view path ) const;
 
     private:
         mutable mutex                            _mutex;

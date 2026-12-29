@@ -1,4 +1,4 @@
-﻿/**
+/**
  * @file TaskFuture.h
  * @brief C++17 에서 쓰는 체이닝 가능한 비동기 TaskFuture<T> · TaskPromise<T> 입니다.
  */
@@ -64,9 +64,6 @@ namespace sw
             {
             }
 
-            /** @brief 값을 받았거나 버려져서 더 기다릴 것이 없는지입니다. */
-            bool isFinished() const { return _bReady.load( std::memory_order_acquire ) || _bAbandoned.load( std::memory_order_acquire ); }
-
             /** @brief 끝날 때까지 기다립니다(값을 받았거나 버려졌다). */
             void wait() const
             {
@@ -97,6 +94,7 @@ namespace sw
                 return _bReady.load( std::memory_order_acquire );
             }
 
+        protected:
             /**
              * @brief 값 없이 끝난 것으로 표시하고 기다리는 쪽을 깨운 뒤, 보관해 둔 후속을 부르지 않고 그 future 들도 같은 식으로 끝냅니다. 이미 끝났으면 아무것도 하지 않습니다.
              * @param listStorage 보관 중인 후속 목록
@@ -170,6 +168,10 @@ namespace sw
                 outListStorage.push_back( std::move( continuation ) );
                 return TContinuation{};
             }
+
+        private:
+            /** @brief 값을 받았거나 버려져서 더 기다릴 것이 없는지입니다. */
+            bool isFinished() const { return _bReady.load( std::memory_order_acquire ) || _bAbandoned.load( std::memory_order_acquire ); }
         };
 
         template <typename T>
@@ -208,15 +210,6 @@ namespace sw
                 { sw_placement_new( &_storage ) T( std::move( value ) ); } ) );
             }
 
-            /** @brief 넘겨받은 후속을 건 차례대로 부릅니다(락 밖). */
-            void callContinuationList( const vector<Continuation>& listContinuation ) const
-            {
-                for ( const Continuation& continuation : listContinuation )
-                {
-                    continuation._call( *reinterpret_cast<const T*>( &_storage ) );
-                }
-            }
-
             /** @brief 완료를 기다린 뒤 값을 반환합니다. 약속이 값 없이 사라진 future 는 줄 값이 없어 멈춥니다(`wait` 뒤 `isReady` 로 가른다). */
             const T& get() const
             {
@@ -240,6 +233,16 @@ namespace sw
 
             /** @brief 값을 받지 못한 채 끝냅니다(`SharedFutureSignal::abandonWithContinuationList`). 마지막 약속 핸들의 소멸과 버려진 원본의 후속이 부릅니다. */
             void abandon() { abandonWithContinuationList( _listContinuation ); }
+
+        private:
+            /** @brief 넘겨받은 후속을 건 차례대로 부릅니다(락 밖). */
+            void callContinuationList( const vector<Continuation>& listContinuation ) const
+            {
+                for ( const Continuation& continuation : listContinuation )
+                {
+                    continuation._call( *reinterpret_cast<const T*>( &_storage ) );
+                }
+            }
         };
 
         template <>
@@ -415,23 +418,6 @@ namespace sw
         bool isValid() const { return _pState != nullptr; }
         bool isReady() const { return _pState != nullptr && _pState->_bReady.load( std::memory_order_acquire ); }
 
-        /**
-         * @brief 여러 TaskFuture 가 모두 완료되면 결과를 벡터로 모아 주는 future 를 반환합니다(Promise.all / WhenAll).
-         * @details 결과 벡터는 입력과 길이가 같고 순서도 그대로입니다. 유효하지 않은 future 슬롯은 기본값으로 남습니다. 그런
-         *          future 는 `then` 이 콜백을 등록해 주지 않으므로 기다릴 수 없기 때문입니다. 목록이 비었거나 모두 유효하지 않으면
-         *          이미 완료된 future 를 반환합니다.
-         *          템플릿인 까닭: std 구성의 `vector` 는 별칭이라 `vector<bool>` 이라고 적기만 해도 원소 검사가 걸린다. 부를 때까지 미뤄 `TaskFuture<bool>` 이 된다.
-         */
-        template <typename U = T>
-        [[nodiscard]] static TaskFuture<vector<U>> whenAll( const vector<TaskFuture<U>>& listFuture );
-
-        /**
-         * @brief 여러 TaskFuture 중 가장 먼저 완료된 것의 결과를 받는 future 를 반환합니다(Promise.race / WhenAny).
-         * @details 유효하지 않은 future 는 후보에서 뺍니다. 후보가 하나도 없으면 유효하지 않은 future(`isValid() == false`)를
-         *          반환합니다. 값을 만들 방법이 없으므로 기다리게 두면 안 되기 때문입니다.
-         */
-        [[nodiscard]] static TaskFuture<T> whenAny( const vector<TaskFuture<T>>& listFuture );
-
         const T& get() const
         {
             return ::sw::internal::LowLevelReportUtil::requireNonNull( _pState.get(), SW_FUNCTION_SIGNATURE ).get();
@@ -467,6 +453,19 @@ namespace sw
         }
 
     private:
+        friend struct TaskFutureTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
+         * @brief 여러 TaskFuture 가 모두 완료되면 결과를 벡터로 모아 주는 future 를 반환합니다(Promise.all / WhenAll).
+         * @details 결과 벡터는 입력과 길이가 같고 순서도 그대로입니다. 유효하지 않은 future 슬롯은 기본값으로 남습니다. 그런
+         *          future 는 `then` 이 콜백을 등록해 주지 않으므로 기다릴 수 없기 때문입니다. 목록이 비었거나 모두 유효하지 않으면
+         *          이미 완료된 future 를 반환합니다.
+         *          템플릿인 까닭: std 구성의 `vector` 는 별칭이라 `vector<bool>` 이라고 적기만 해도 원소 검사가 걸린다. 부를 때까지 미뤄 `TaskFuture<bool>` 이 된다.
+         */
+        template <typename U = T>
+        [[nodiscard]] static TaskFuture<vector<U>> whenAll( const vector<TaskFuture<U>>& listFuture );
+
+    private:
         sw::shared_ptr<internal::SharedFutureState<T>> _pState;
     };
 
@@ -485,7 +484,6 @@ namespace sw
         }
 
         bool isValid() const { return _pState != nullptr; }
-        bool isReady() const { return _pState != nullptr && _pState->_bReady.load( std::memory_order_acquire ); }
 
         void get() const
         {
@@ -642,48 +640,4 @@ namespace sw
 
         return pContext->_promise.getFuture();
     }
-
-    template <typename T>
-    TaskFuture<T> TaskFuture<T>::whenAny( const vector<TaskFuture<T>>& listFuture )
-    {
-        // 이길 후보가 하나도 없으면 값을 만들 방법이 없다. 유효한 future 를 반환하면 아무도 값을 넣어 주지 않아 `wait()` 가
-        // 영원히 멈춘다. `isValid()` 가 false 인 future 를 반환하면 `wait()` 는 바로 돌아오고, 호출하는 쪽이 "결과가 없다" 를
-        // 확인할 수 있다.
-        bool bHasValid = false;
-        for ( const TaskFuture<T>& future : listFuture )
-        {
-            if ( future.isValid() )
-            {
-                bHasValid = true;
-                break;
-            }
-        }
-
-        if ( bHasValid == false )
-            return TaskFuture<T>{};
-
-        struct WhenAnyContext
-        {
-            atomic<bool>   _bTriggered{ false };
-            TaskPromise<T> _promise{};
-        };
-
-        sw::shared_ptr<WhenAnyContext> pContext = sw::make_shared<WhenAnyContext>();
-
-        for ( size_t futureIndex = 0; futureIndex < listFuture.size(); ++futureIndex )
-        {
-            if ( listFuture[futureIndex].isValid() == false )
-                continue;
-
-            listFuture[futureIndex].then( [pContext]( const T& result )
-            {
-                bool bExpected = false;
-                if ( pContext->_bTriggered.compare_exchange_strong( bExpected, true ) )
-                    pContext->_promise.setValue( result );
-            } );
-        }
-
-        return pContext->_promise.getFuture();
-    }
-
 } // namespace sw

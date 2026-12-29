@@ -7,6 +7,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct DebrisBudgetTestAccess @brief `DebrisBudget` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct DebrisBudgetTestAccess
+    {
+        static uint32 getBodyCount( const DebrisBudget& self ) { return self.getBodyCount(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestDebrisBudget )
 
 using namespace sw;
@@ -43,14 +52,14 @@ SW_TEST_CASE( DebrisBudgetTest, GlobalBudgetEvictsOldestAcrossObjects )
 
     budget.removeBody( oldObject, 1 );
     budget.removeBody( youngObject, 7 );
-    SW_EXPECT_EQUAL( 2u, budget.getBodyCount() );
+    SW_EXPECT_EQUAL( 2u, DebrisBudgetTestAccess::getBodyCount( budget ) );
     budget.planRemovals( 2 );
     listOld.clear();
     budget.takeRemovals( oldObject, listOld );
     SW_EXPECT_TRUE( listOld.empty() ); // 상한 안이다
 
     budget.removeOwner( oldObject );
-    SW_EXPECT_EQUAL( 1u, budget.getBodyCount() );
+    SW_EXPECT_EQUAL( 1u, DebrisBudgetTestAccess::getBodyCount( budget ) );
 }
 
 /**
@@ -68,7 +77,7 @@ SW_TEST_CASE( DebrisBudgetTest, LookupIgnoresInsertionOrder )
 
     budget.removeBody( second, 5 );
     budget.removeBody( second, 5 ); // 이미 없는 것은 아무것도 하지 않는다
-    SW_EXPECT_EQUAL( 3u, budget.getBodyCount() );
+    SW_EXPECT_EQUAL( 3u, DebrisBudgetTestAccess::getBodyCount( budget ) );
 
     budget.planRemovals( 0 );
     vector<uint32> listSecond;
@@ -81,9 +90,9 @@ SW_TEST_CASE( DebrisBudgetTest, LookupIgnoresInsertionOrder )
     SW_EXPECT_EQUAL( 3u, listFirst[0] ); // 키(그룹 번호) 순으로 나온다
 
     budget.removeOwner( second );
-    SW_EXPECT_EQUAL( 2u, budget.getBodyCount() );
+    SW_EXPECT_EQUAL( 2u, DebrisBudgetTestAccess::getBodyCount( budget ) );
     budget.removeOwner( first );
-    SW_EXPECT_EQUAL( 0u, budget.getBodyCount() );
+    SW_EXPECT_EQUAL( 0u, DebrisBudgetTestAccess::getBodyCount( budget ) );
 }
 
 SW_TEST_FILE_END()

@@ -74,8 +74,6 @@ namespace sw::editor
         void syncWithRegistry();
         /** @brief 모두 역순으로 종료합니다. 다음 `syncWithRegistry` 가 다시 만듭니다. */
         void releaseAll();
-        /** @brief 지금 살아 있는 기여 서브시스템 수입니다. */
-        uint32 getSubsystemCount() const { return static_cast<uint32>( _listEntry.size() ); }
 
     private:
         /** @brief 기여 서브시스템 하나입니다. */

@@ -38,6 +38,21 @@ namespace sw
                 ear._y1              = MathUtil::abs( output ) < AudioMath::kMinFilterState ? 0.0f : output;
                 return output;
             }
+
+            /** @brief 같은 각의 머리 그림자 필터 계수를 @p outEar 에 적습니다(상태는 그대로). */
+            static void computeShadow( float32 incidenceRadians, AudioBinauralFilter::Ear& outEar )
+            {
+                using Internal      = AudioBinauralFilterInternal;
+                const float32 angle = MathUtil::clamp( incidenceRadians, 0.0f, MathUtil::kPi );
+                const float32 alpha = ( 1.0f + Internal::kMinAlpha * 0.5f ) + ( 1.0f - Internal::kMinAlpha * 0.5f ) * MathUtil::cos( angle / Internal::kMinAlphaAngleRadians * MathUtil::kPi );
+                // H(s) = (β + α·s) / (β + s), β = 2ω₀ = 2c/a 를 쌍선형 변환(s = K(1 − z⁻¹)/(1 + z⁻¹), K = 2·fs)한다.
+                const float32 beta        = 2.0f * AudioSpatializer::kSpeedOfSound / Internal::kHeadRadiusMeters;
+                const float32 bilinear    = 2.0f * static_cast<float32>( AudioBlockView::kSampleRate );
+                const float32 denominator = beta + bilinear;
+                outEar._b0                = ( beta + alpha * bilinear ) / denominator;
+                outEar._b1                = ( beta - alpha * bilinear ) / denominator;
+                outEar._a1                = ( beta - bilinear ) / denominator;
+            }
         };
     } // namespace
 
@@ -54,20 +69,6 @@ namespace sw
         return delaySeconds * static_cast<float32>( AudioBlockView::kSampleRate );
     }
 
-    void AudioBinauralFilter::computeShadow( float32 incidenceRadians, Ear& outEar )
-    {
-        using Internal      = AudioBinauralFilterInternal;
-        const float32 angle = MathUtil::clamp( incidenceRadians, 0.0f, MathUtil::kPi );
-        const float32 alpha = ( 1.0f + Internal::kMinAlpha * 0.5f ) + ( 1.0f - Internal::kMinAlpha * 0.5f ) * MathUtil::cos( angle / Internal::kMinAlphaAngleRadians * MathUtil::kPi );
-        // H(s) = (β + α·s) / (β + s), β = 2ω₀ = 2c/a 를 쌍선형 변환(s = K(1 − z⁻¹)/(1 + z⁻¹), K = 2·fs)한다.
-        const float32 beta        = 2.0f * AudioSpatializer::kSpeedOfSound / Internal::kHeadRadiusMeters;
-        const float32 bilinear    = 2.0f * static_cast<float32>( AudioBlockView::kSampleRate );
-        const float32 denominator = beta + bilinear;
-        outEar._b0                = ( beta + alpha * bilinear ) / denominator;
-        outEar._b1                = ( beta - alpha * bilinear ) / denominator;
-        outEar._a1                = ( beta - bilinear ) / denominator;
-    }
-
     void AudioBinauralFilter::setDirection( const AudioPanDirection& direction )
     {
         // 방위: 앞 0, 오른쪽 +π/2. 오른쪽 귀 축은 +π/2, 왼쪽 귀 축은 −π/2 다. 귀 축에서 잰 각은 0 ~ π 다.
@@ -76,8 +77,8 @@ namespace sw
         const float32 rightAngle  = MathUtil::abs( MathUtil::deltaAngle( MathUtil::kHalfPi, azimuth ) );
         _left._targetDelayFrames  = computeDelayFrames( leftAngle );
         _right._targetDelayFrames = computeDelayFrames( rightAngle );
-        computeShadow( leftAngle, _left );
-        computeShadow( rightAngle, _right );
+        AudioBinauralFilterInternal::computeShadow( leftAngle, _left );
+        AudioBinauralFilterInternal::computeShadow( rightAngle, _right );
         _focus = MathUtil::saturate( MathUtil::sqrt( direction._right * direction._right + direction._front * direction._front ) );
         if ( _bPrimed == SW_FALSE )
         {

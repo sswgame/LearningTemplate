@@ -338,8 +338,6 @@ namespace sw
         // --- 읽기 ---
         /** @brief 심장 소리 세기를 0..1 로 반환합니다(위협 반경 밖은 0, 살인마 위치는 1). */
         float32 computeHeartbeat( int32 survivor ) const;
-        float32 computeSurvivorSpeed( int32 survivor ) const;
-        float32 computeKillerSpeed() const;
         /** @brief 살인마 봇의 `AIPerception::sense` 에 넣을 자극을 모읍니다. 숨지 않은 생존자의 몸(시각)과 이번 걸음에 낸 소리(청각)입니다. */
         void                       collectKillerStimuli( vector<AIStimulus>& outListStimulusEntry ) const;
         const InteractionProgress* findActivityProgress( int32 survivor ) const;
@@ -376,10 +374,11 @@ namespace sw
         float32           getCollapseLeft() const { return _collapseRemaining.getRemaining(); }
         const MatchState& getMatch() const { return _match; }
         bool              isMatchEnded() const { return _match.getPhase() == MatchPhase::Ended; }
-        int32             countStandingSurvivors() const;
         uint32            getTick() const { return _tick; }
 
     private:
+        friend struct AsymmetricHorrorMatchTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         AsymmetricHorrorMatch( const AsymmetricHorrorMatchRules& settings, const AsymmetricHorrorRulesCatalog& catalog, const AsymmetricHorrorKillerDef& killer );
 
         bool isNear( const float3& from, const float3& to, float32 range ) const;
@@ -430,6 +429,9 @@ namespace sw
         [[nodiscard]] bool isStateConsistent() const;
         void               makeNoise( int32 survivor, float32 radius, const float3& position );
         void               pushEvent( AsymmetricHorrorEvent::Type type, optional<int32> subject, optional<int32> target, float32 value, const float3& position );
+        float32            computeSurvivorSpeed( int32 survivor ) const;
+        float32            computeKillerSpeed() const;
+        int32              countStandingSurvivors() const;
 
     private:
         PROPERTY( CustomSave )

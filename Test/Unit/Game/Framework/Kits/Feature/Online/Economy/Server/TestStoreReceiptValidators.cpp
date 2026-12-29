@@ -20,8 +20,19 @@
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Foundation/Network/Transport/StreamTransportDesc.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Network/HTTP/HTTPServerRequestTestAccess.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Economy/Server/AppleJWSTestSigner.h"
+
+namespace sw
+{
+    /** @struct StoreReceiptValidatorTestAccess @brief `StoreReceiptValidator` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct StoreReceiptValidatorTestAccess
+    {
+        static ReceiptResponseType classifyResponse( const HTTPClientResponse& response ) { return StoreReceiptValidator::classifyResponse( response ); }
+        static void                applyOrderInfo( const ReceiptQuery& query, const ReceiptOrderInfo& info, ReceiptValidationResult& inoutResult ) { StoreReceiptValidator::applyOrderInfo( query, info, inoutResult ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestStoreReceiptValidators )
 
@@ -257,7 +268,7 @@ namespace
             {
                 JSONDocument document;
                 int64        startMs = 0;
-                SW_EXPECT_TRUE( document.tryParse( request.getBodyText() ) );
+                SW_EXPECT_TRUE( document.tryParse( HTTPServerRequestTestAccess::getBodyText( request ) ) );
                 SW_EXPECT_TRUE( document.getRoot().readMember( "startDate", Requirement::Optional, startMs ) );
                 _listHistoryStart.push_back( startMs );
                 const HTTPHeader* pToken = request.findQuery( "paginationToken" );
@@ -348,24 +359,24 @@ SW_TEST_CASE( StoreReceiptValidatorTest, ClassifyResponse )
 {
     HTTPClientResponse response;
     response.setTransportFailed( "down" );
-    SW_EXPECT_TRUE( StoreReceiptValidator::classifyResponse( response ) == ReceiptResponseType::Unreachable );
+    SW_EXPECT_TRUE( StoreReceiptValidatorTestAccess::classifyResponse( response ) == ReceiptResponseType::Unreachable );
     for ( int32 status : { 301, 302, 307, 408, 425, 429, 500, 503 } )
     {
         response.setStatusCode( status );
-        SW_EXPECT_TRUE( StoreReceiptValidator::classifyResponse( response ) == ReceiptResponseType::Unreachable );
+        SW_EXPECT_TRUE( StoreReceiptValidatorTestAccess::classifyResponse( response ) == ReceiptResponseType::Unreachable );
     }
     for ( int32 status : { 401, 403 } )
     {
         response.setStatusCode( status );
-        SW_EXPECT_TRUE( StoreReceiptValidator::classifyResponse( response ) == ReceiptResponseType::CredentialRejected );
+        SW_EXPECT_TRUE( StoreReceiptValidatorTestAccess::classifyResponse( response ) == ReceiptResponseType::CredentialRejected );
     }
     for ( int32 status : { 400, 404, 410 } )
     {
         response.setStatusCode( status );
-        SW_EXPECT_TRUE( StoreReceiptValidator::classifyResponse( response ) == ReceiptResponseType::Refused );
+        SW_EXPECT_TRUE( StoreReceiptValidatorTestAccess::classifyResponse( response ) == ReceiptResponseType::Refused );
     }
     response.setStatusCode( 200 );
-    SW_EXPECT_TRUE( StoreReceiptValidator::classifyResponse( response ) == ReceiptResponseType::Answered );
+    SW_EXPECT_TRUE( StoreReceiptValidatorTestAccess::classifyResponse( response ) == ReceiptResponseType::Answered );
 }
 
 /** @brief [StoreReceiptValidatorTest] 요청 대조: 물은 거래 · 키 · 상품과 답이 다르면 Invalid, 거래 id 나 상품이 없으면 Invalid 이고, 답이 상품을 말하지 않으면 물은 상품을 쓴다. 정해지지 않은 답은 대조하지 않는다 */
@@ -375,7 +386,7 @@ SW_TEST_CASE( StoreReceiptValidatorTest, ApplyOrderFactsComparesWithTheAsk )
     {
         ReceiptValidationResult result;
         result._transactionID = query._transactionID;
-        StoreReceiptValidator::applyOrderInfo( query, info, result );
+        StoreReceiptValidatorTestAccess::applyOrderInfo( query, info, result );
         return result;
     };
 

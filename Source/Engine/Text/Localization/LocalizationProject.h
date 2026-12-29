@@ -35,8 +35,6 @@ namespace sw
         // 원문 해시와 키 규칙처럼 저작 파일 세트가 함께 쓰는 유틸리티입니다.
         /** @brief 원문 해시입니다(대소문자 구분 64 비트 FNV-1a). 0 은 "해시 없음" 이라 쓰지 않습니다. 글로는 `HexUtil::encodeUint64` · `Hash::tryParseText` 로 쓰고 읽는다. */
         static uint64 computeSourceHash( string_view sourceText );
-        /** @brief 코드의 키(`SW_LOCTEXT( "Namespace", "Key", … )`)를 표의 키(`Namespace.Key`)로 잇습니다. 이름공간이 비면 키 그대로입니다. */
-        static string makeFullKey( string_view textNamespace, string_view key );
     };
 
     /**
@@ -198,13 +196,15 @@ namespace sw
         [[nodiscard]] expected<void> loadFromDetachedText( string_view xmlText, string_view sourceName );
         /** @brief 파일을 읽습니다. 못 읽거나 틀리면 그 까닭입니다. */
         [[nodiscard]] expected<void> loadFromFile( const DiskPath& absolutePath );
-        string                       saveToString() const;
         [[nodiscard]] bool           saveToFile( const AbsolutePath& absPath ) const;
         /** @brief 문화권 코드를 정규 표기로 적습니다(`CultureTable::normalizeCode`). */
         void setCulture( string_view culture );
 
         /** @brief @p pSource 원문에 대한 @p key 번역의 상태입니다(@p pSource 가 nullptr 이면 원문 테이블에 없는 키입니다). */
         TranslationState computeState( string_view key, const SourceTextEntry* pSource ) const;
+
+    private:
+        string saveToString() const;
     };
 
     /** @brief 에셋 규칙이 모은 속성 값의 뜻입니다(규칙의 `type`, 열거자 이름 그대로). */

@@ -1,8 +1,7 @@
 #include "pch.h"
 
-#include "Engine/Rendering/Visual/Component/MeshComponent.h"
-
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/Visual/Component/MeshComponentTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestMeshAppearanceRamp )
 
@@ -15,12 +14,12 @@ SW_TEST_CASE( MeshAppearanceRampTest, RisingRampFromZeroSurvivesZeroDeltaAndEnds
 {
     float32 appearance = 0.0f;
     float32 rate       = 4.0f; // 0.25 초에 다 나타난다
-    SW_EXPECT_TRUE( sw::MeshComponent::stepFadeRamp( appearance, rate, 0.0f ) );
+    SW_EXPECT_TRUE( sw::MeshComponentTestAccess::stepFadeRamp( appearance, rate, 0.0f ) );
     SW_EXPECT_EQUAL( 0.0f, appearance );
     SW_EXPECT_EQUAL( 4.0f, rate );
-    SW_EXPECT_TRUE( sw::MeshComponent::stepFadeRamp( appearance, rate, 0.125f ) );
+    SW_EXPECT_TRUE( sw::MeshComponentTestAccess::stepFadeRamp( appearance, rate, 0.125f ) );
     SW_EXPECT_NEAR( 0.5f, appearance, 1e-6f );
-    SW_EXPECT_FALSE( sw::MeshComponent::stepFadeRamp( appearance, rate, 0.5f ) );
+    SW_EXPECT_FALSE( sw::MeshComponentTestAccess::stepFadeRamp( appearance, rate, 0.5f ) );
     SW_EXPECT_EQUAL( 1.0f, appearance );
     SW_EXPECT_EQUAL( 0.0f, rate );
 }
@@ -32,14 +31,14 @@ SW_TEST_CASE( MeshAppearanceRampTest, FallingRampEndsAtZeroAndIdleRampDoesNothin
 {
     float32 appearance = 1.0f;
     float32 rate       = -2.0f;
-    SW_EXPECT_TRUE( sw::MeshComponent::stepFadeRamp( appearance, rate, 0.0f ) );
+    SW_EXPECT_TRUE( sw::MeshComponentTestAccess::stepFadeRamp( appearance, rate, 0.0f ) );
     SW_EXPECT_EQUAL( 1.0f, appearance );
-    SW_EXPECT_FALSE( sw::MeshComponent::stepFadeRamp( appearance, rate, 1.0f ) );
+    SW_EXPECT_FALSE( sw::MeshComponentTestAccess::stepFadeRamp( appearance, rate, 1.0f ) );
     SW_EXPECT_EQUAL( 0.0f, appearance );
     SW_EXPECT_EQUAL( 0.0f, rate );
 
     float32 idleRate = 0.0f;
-    SW_EXPECT_FALSE( sw::MeshComponent::stepFadeRamp( appearance, idleRate, 1.0f ) );
+    SW_EXPECT_FALSE( sw::MeshComponentTestAccess::stepFadeRamp( appearance, idleRate, 1.0f ) );
     SW_EXPECT_EQUAL( 0.0f, appearance );
 }
 

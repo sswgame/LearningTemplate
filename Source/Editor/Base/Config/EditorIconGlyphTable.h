@@ -63,9 +63,6 @@ namespace sw::editor
         /** @brief 글꼴에서 읽을 코드포인트 구간입니다. ImGui 글리프 범위 형식(짝마다 처음 · 끝, 0 으로 끝남)입니다. */
         const vector<uint16>& getGlyphRanges() const { return _listGlyphRange; }
 
-        /** @brief `U+XXXX` 를 코드포인트로 읽습니다. 형식이 틀리거나 기본 다국어 평면 밖이면 false 입니다. */
-        [[nodiscard]] static bool parseCodepoint( string_view text, uint16& outCodepoint );
-
         // 아이콘 이름 → 글리프입니다. 표 둘은 셸(`ImGuiEditor`)이 들고 에디터 범위가 자기 범위에 빌려 건다(`ImGuiEditor::initializeEditorScope` — 도구 시드와 같은 길).
         /** @brief 에디터 범위의 컴포넌트 아이콘 표입니다. 에디터 범위가 없으면 멈춘다(그리기는 셸이 선 뒤다). */
         static const EditorComponentIconTable& getComponentIconTable();
@@ -75,6 +72,12 @@ namespace sw::editor
         static const utf8* findGlyphByName( const utf8* pName );
         /** @brief 이름 형으로 찾습니다(`SW_EDITOR_ICON_NAME`). 비었으면 nullptr 입니다. */
         static const utf8* findGlyphByName( EditorIconName name ) { return findGlyphByName( name.c_str() ); }
+
+    private:
+        friend struct EditorIconGlyphTableTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief `U+XXXX` 를 코드포인트로 읽습니다. 형식이 틀리거나 기본 다국어 평면 밖이면 false 입니다. */
+        [[nodiscard]] static bool parseCodepoint( string_view text, uint16& outCodepoint );
 
     private:
         unordered_map<hashed_string, string> _mapGlyph;       ///< 이름 → 글리프(UTF-8, 읽을 때 만든다). 아이콘을 그릴 때마다 찾는다

@@ -81,8 +81,6 @@ namespace sw
          * @param listAnchoredLeaf 잎마다 0 이 아니면 앵커입니다. 비어 있으면 앵커가 없고 통째로 동적입니다.
          */
         void initialize( const FractureGraph& graph, const DestructionProfile& profile, float32 gravity, vector_reference<const uint8> listAnchoredLeaf );
-        /** @brief 처음 상태로 되돌립니다(같은 그래프, 테이블, 앵커). */
-        void reset();
         /** @brief 시작했으면 true 입니다. */
         bool isInitialized() const { return _pGraph != nullptr; }
 
@@ -115,9 +113,7 @@ namespace sw
         bool                      isLeafAnchored( uint32 leaf ) const { return _listLeafAnchored[leaf] != SW_FALSE; }
         float32                   getNodeStrain( uint32 node ) const { return _listNodeStrain[node]; }
         float32                   getLinkStrain( uint32 link ) const { return _listLinkStrain[link]; }
-        const FractureGraph&      getGraph() const { return *_pGraph; }
         const DestructionProfile& getProfile() const { return _profile; }
-        float32                   getGravity() const { return _gravity; }
         /** @brief 그룹의 질량(밀도 × 부피)과 질량 중심(메시 공간)을 반환합니다. */
         float32 computeGroupMass( const DestructionGroup& group, float3& outCenter ) const;
         /** @brief 상태 전체의 해시입니다(변형, 끊김, 그룹). 같은 사건열이면 같은 값입니다. */
@@ -139,6 +135,8 @@ namespace sw
         [[nodiscard]] bool readSnapshot( const uint8* pData, size_t size );
 
     private:
+        friend struct DestructionStateTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 잎의 연결 번호들을 반환합니다. */
         vector_reference<const uint32> getLeafLinks( uint32 leaf ) const;
         /** @brief 노드를 갈라 자식들을 활성으로 둡니다. 그룹은 다시 만들지 않으므로 호출한 쪽이 `regroup` 해야 합니다. */
@@ -175,6 +173,8 @@ namespace sw
         bool hasAnchoredLeaf( uint32 node ) const;
         /** @brief 그룹 번호의 인덱스를 반환합니다. 없으면 비어 있습니다. */
         [[nodiscard]] optional<uint32> findGroupIndex( uint32 groupID ) const;
+        /** @brief 처음 상태로 되돌립니다(같은 그래프, 테이블, 앵커). */
+        void reset();
 
     private:
         const FractureGraph* _pGraph;

@@ -57,10 +57,6 @@ namespace sw
          * @return 읽지 못하거나 지을 수 없으면 nullptr 이며 오류를 로그에 남깁니다.
          */
         unique_ptr<UIScreen> createScreen( string_view documentPath );
-        /** @brief 화면 @p screen 의 트리를 그 문서로 새로 짓습니다(포커스와 스크롤을 이름으로 이어 갑니다). 실패하면 기존 트리를 두고 false 입니다. 스택 밖 화면도 같은 길이다. */
-        bool rebuildScreen( UIScreen& screen );
-        /** @brief 화면 @p screen 의 문서가 조각 연쇄로 @p usedPath 를 쓰는지(자기 자신 포함) 반환합니다. 조각은 그 화면의 변형에서 찾습니다. */
-        bool isDocumentUsing( const UIScreen& screen, string_view usedPath ) const;
         /**
          * @brief 화면 @p screen 의 문서 변형 태그를 @p tagOverride 로 바꿉니다. 바뀌었으면 문서로 다시 짓고 true 입니다.
          * @details 에디터 UI 미리보기가 기기 견본의 `screen` · `orientation` 을 그 화면에만 건다(`UIOffscreenScreensSubsystem::setView`).
@@ -103,6 +99,10 @@ namespace sw
         void onWidgetSkinChanged();
         /** @brief 테마가 바뀌었을 때 모든 화면의 스타일 세트를 다시 짓습니다. */
         void onThemeChanged();
+        /** @brief 화면 @p screen 의 트리를 그 문서로 새로 짓습니다(포커스와 스크롤을 이름으로 이어 갑니다). 실패하면 기존 트리를 두고 false 입니다. 스택 밖 화면도 같은 길이다. */
+        bool rebuildScreen( UIScreen& screen );
+        /** @brief 화면 @p screen 의 문서가 조각 연쇄로 @p usedPath 를 쓰는지(자기 자신 포함) 반환합니다. 조각은 그 화면의 변형에서 찾습니다. */
+        bool isDocumentUsing( const UIScreen& screen, string_view usedPath ) const;
 
     private:
         UISubsystem&              _ui;                             ///< 소유자(입력 라우터 · 레이아웃 컨텍스트를 빌린다)

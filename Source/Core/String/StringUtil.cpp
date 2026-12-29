@@ -69,7 +69,7 @@ namespace sw
              */
             static constexpr UTF8LeadInfo classifyUTF8LeadByte( const uint8 leadByte ) noexcept
             {
-                switch ( StringUtil::getUTF8SequenceLength( leadByte ) ) // 길이 규칙은 StringUtil 하나, 여기는 길이별 초기 비트와 최소 코드 포인트만
+                switch ( StringUtilInternal::getUTF8SequenceLength( leadByte ) ) // 길이 규칙은 StringUtil 하나, 여기는 길이별 초기 비트와 최소 코드 포인트만
                 {
                     case 1:
                         return { 1, leadByte, 0 };
@@ -447,6 +447,24 @@ namespace sw
             static bool hasUTF8Bom( const uint8* pData, size_t size )
             {
                 return pData != nullptr && size >= kUTF8BomSize && pData[0] == kUTF8BomByte0 && pData[1] == kUTF8BomByte1 && pData[2] == kUTF8BomByte2;
+            }
+
+            /**
+             * @brief 선두 바이트가 알리는 UTF-8 시퀀스 길이(1 ~ 4)입니다. 선두가 될 수 없는 바이트(이어지는 바이트 · 0xF8 이상)는 0 입니다.
+             * @details 시퀀스 길이 규칙은 여기 하나다. 값 범위(overlong · 서로게이트 · U+10FFFF 초과)는 이 길이를 쓰는 디코더(`decodeUTF8`)가 판정한다.
+             *          바이트로 자르거나 한 글자 지우는 코드가 연속 바이트 판정을 제각각 쓰면 한 벌만 고쳐지고 나머지가 틀린 채 남는다 — 판정과 물러나기는 이 형식 하나다.
+             */
+            static uint32 getUTF8SequenceLength( uint8 leadByte )
+            {
+                if ( ( leadByte & StringUtil::kUTF8OneByteMask ) == StringUtil::kUTF8OneByteTag )
+                    return 1;
+                if ( ( leadByte & StringUtil::kUTF8TwoByteMask ) == StringUtil::kUTF8TwoByteTag )
+                    return 2;
+                if ( ( leadByte & StringUtil::kUTF8ThreeByteMask ) == StringUtil::kUTF8ThreeByteTag )
+                    return 3;
+                if ( ( leadByte & StringUtil::kUTF8FourByteMask ) == StringUtil::kUTF8FourByteTag )
+                    return CharUtil::kMaxUTF8CharacterBytes;
+                return 0;
             }
         };
 
@@ -1350,15 +1368,6 @@ namespace sw
         return text;
     }
 
-    void StringUtil::skipUTF8Bom( const uint8*& pData, size_t& size )
-    {
-        if ( StringUtilInternal::hasUTF8Bom( pData, size ) )
-        {
-            pData += StringUtilInternal::kUTF8BomSize;
-            size -= StringUtilInternal::kUTF8BomSize;
-        }
-    }
-
     bool StringUtil::isTokenText( string_view text, int32 maxSize, string_view extraCharacters ) noexcept
     {
         const bool bFits = maxSize >= 0 && text.size() <= static_cast<size_t>( maxSize );
@@ -1372,5 +1381,4 @@ namespace sw
         }
         return true;
     }
-
 } // namespace sw

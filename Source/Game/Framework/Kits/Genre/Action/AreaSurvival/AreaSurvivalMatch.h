@@ -137,8 +137,6 @@ namespace sw
         int32 countLiving() const;
         /** @brief 지금까지 금지된 지역 수입니다. */
         int32 countRestricted() const;
-        /** @brief @p position 이 금지 구역이면 true 입니다. 모든 지역이 금지되면 어디나 금지입니다. */
-        bool isRestricted( const float2& position ) const;
         /** @brief 지역 @p area(카탈로그 순서)가 금지됐으면 true 입니다. */
         bool isAreaRestricted( int32 area ) const;
         /** @brief @p position 이 든 지역 번호입니다. 어느 지역도 아니면 `kNoSurvivalIndex` 입니다. */
@@ -163,6 +161,8 @@ namespace sw
         float32            computeRange( const Survivor& survivor ) const;
         SurvivalWeaponType findWeaponType( const Survivor& survivor ) const;
         Duration           computeTime() const;
+        /** @brief @p position 이 금지 구역이면 true 입니다. 모든 지역이 금지되면 어디나 금지입니다. */
+        bool isRestricted( const float2& position ) const;
 
     private:
         vector<Survivor>           _listSurvivor{};

@@ -175,7 +175,6 @@ namespace sw
         BossRaidPhase                 getPhase() const { return _stage; }
         const vector<BossRaidMember>& getMembers() const { return _listMember; }
         const HealthStateMachine&     getBossHealth() const { return _bossHealth; }
-        const StrikeState&            getBossStrike() const { return _bossStrike; }
         const BossRaidGateDef*        findGate() const;
         const float2&                 getBossPosition() const { return _bossPosition; }
         const float2&                 getBossFacing() const { return _bossFacing; }
@@ -193,7 +192,6 @@ namespace sw
 
         /** @brief 차오르는 장판이 있으면 그 패턴입니다. */
         const BossRaidPatternDef* findPattern() const;
-        float32                   getWindupRemaining() const { return _windup.getRemaining(); }
         /** @brief 지금 치면 카운터가 되는 예고 구간이면 true 입니다(보스가 빛난다). */
         bool isCounterWindow() const;
         /** @brief 점 @p point 가 지금 장판 안인지 답합니다(그림도 이 판정을 씁니다). */
@@ -204,7 +202,6 @@ namespace sw
         float32                    getGimmickRemaining() const { return _gimmickTimer.getRemaining(); }
         const float2&              getSafeSpot() const { return _safeSpot; }
         const vector<int32>&       getOrder() const { return _listOrder; }
-        int32                      getOrderStep() const { return _orderStep; }
         static float2              computePillarPosition( int32 index );
         /** @brief 공격대원 @p memberIndex 가 @p position 에서 @p move 로 @p seconds 동안 걸은 자리입니다(전장 끝과 보스 몸에서 막힌다). 규칙과 클라이언트의 자기 몸 예측이 함께 쓴다. */
         float2 computeMove( int32 memberIndex, const float2& position, const float2& move, float32 seconds ) const;

@@ -174,9 +174,8 @@ namespace sw
         /** @brief 이 데이터 종류입니다(등록은 `InteractionCatalog.cpp` 의 줄이 로더를 더한다). 접미사가 없어 타입 있는 참조 `AssetRef<InteractionCatalog>` 는 경로 규칙으로 가른다. */
         static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "interactions", AssetPathRule{ {}, {}, ".interactions.xml" }, {} );
 
-        const InteractionDef*         findInteraction( const hashed_string& id ) const { return _interactionCatalog.find( id ); }
-        const SmartObjectDef*         findSmartObject( const hashed_string& id ) const { return _smartObjectCatalog.find( id ); }
-        const vector<InteractionDef>& getInteractions() const { return _interactionCatalog.getAll(); }
+        const InteractionDef* findInteraction( const hashed_string& id ) const { return _interactionCatalog.find( id ); }
+        const SmartObjectDef* findSmartObject( const hashed_string& id ) const { return _smartObjectCatalog.find( id ); }
 
     private:
         static constexpr const utf8* kXMLRootName = "Interactions"; ///< 루트 원소(`XMLCatalog`)

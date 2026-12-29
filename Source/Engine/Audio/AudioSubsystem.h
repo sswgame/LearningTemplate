@@ -115,14 +115,6 @@ namespace sw
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 소리
 
-        /**
-         * @brief 이 빌드가 담은 플랫폼 장치 백엔드(`AudioBackendAutoRegister` 로 오른 것 — Windows XAudio2 · 리눅스 ALSA · Android AAudio · 웹 AudioWorklet)를 만듭니다.
-         * @details 등록된 백엔드가 없거나 둘 이상이면 기동을 멈춘다(장치 없는 오디오로 몰래 바꾸지 않는다). 장치를 열지 않을 쪽(전용 서버 · 테스트)은 `createNull` 을 부른다.
-         */
-        static unique_ptr<AudioSubsystem> create();
-        /** @brief 장치를 열지 않는 오디오 시스템입니다(전용 서버, 테스트). 소리 요청은 받아서 버리고, 믹서와 음량 상태는 그대로 유지합니다. */
-        static unique_ptr<AudioSubsystem> createNull();
-
         /** @brief @p pCreateDevice 로 출력 장치를 만들어 듭니다. nullptr 이면 장치 없이 선다(`update` 가 오프라인으로 렌더한다). */
         explicit AudioSubsystem( AudioOutputDeviceCreateFunction pCreateDevice );
         /** @brief 출력 장치를 닫고 엔진을 내립니다(장치는 그 뒤에 사라진다). */
@@ -132,16 +124,6 @@ namespace sw
         AudioSubsystem& operator=( const AudioSubsystem& ) = delete;
         AudioSubsystem( AudioSubsystem&& )                 = delete;
         AudioSubsystem& operator=( AudioSubsystem&& )      = delete;
-
-        /**
-         * @brief 출력 장치를 열고, 스피커 모드로 레이아웃을 정해 엔진을 만들고(기본 믹서 그래프 — `EngineDefaultAssets::_audioMixer`), 장치가 엔진을 당기게 합니다.
-         * @details 믹서 그래프를 못 읽거나, 장치가 명시 스피커 모드만큼의 채널을 갖지 않으면 실패입니다. 장치를 열지 못하는 것은 성공이며, 오프라인으로 진행합니다.
-         *          @p config 는 장치를 잃었거나 없이 시작했을 때 다시 열어 보는 간격과 클립 캐시 예산이다(`EngineConfig::_audio`).
-         *          상한이 첫 간격보다 작거나 캐시 예산이 0 이면 실패입니다.
-         */
-        [[nodiscard]] bool initialize( const AudioSettings& config );
-        /** @brief 출력 장치를 닫고 엔진을 내립니다. */
-        void shutdown();
 
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
         SW_SUBSYSTEM_NAME( IEngineAudio::kOwnerSubsystemName, MemoryTag::Audio );
@@ -180,21 +162,6 @@ namespace sw
          * @return 장치가 그 모드만큼의 채널을 갖지 않거나 그래프가 새 레이아웃을 받지 못하면 false 이고 지금 모드와 레이아웃을 그대로 씁니다.
          */
         [[nodiscard]] bool setSpeakerMode( AudioSpeakerMode mode );
-        /** @brief 지금 스피커 모드입니다. */
-        AudioSpeakerMode getSpeakerMode() const { return _speakerMode; }
-        /** @brief 열린 장치의 형식입니다. 장치가 없으면 채널 수 0 입니다. */
-        const AudioOutputDeviceInfo& getOutputDevice() const { return _device; }
-        /**
-         * @brief 스피커 모드와 장치로 출력 레이아웃을 정합니다.
-         * @details `Auto` 는 장치 마스크가 7.1 을 다 가지면 7.1, 5.1(뒤 또는 옆 서라운드)을 가지면 5.1, 아니면 스테레오다(장치 없음도 스테레오).
-         *          명시값은 장치가 없으면 그 레이아웃(오프라인 렌더), 장치가 있으면 채널 수가 모자랄 때 false 다(몰래 낮추지 않는다).
-         */
-        [[nodiscard]] static bool tryResolveLayout( AudioSpeakerMode mode, const AudioOutputDeviceInfo& device, AudioChannelLayout& outLayout );
-
-        /** @brief 게임이 일시정지했는지 받습니다(바뀐 때만 엔진에 넘긴다 — `AudioEngine::setGamePaused`). */
-        void setGamePaused( bool bPaused );
-        /** @brief 프레임마다 부릅니다(`IEngineAudio`). 장치가 없으면 흐른 시간만큼 엔진을 렌더해 재생을 진행합니다. */
-        void update( float32 deltaSeconds );
 
         /**
          * @brief 클립 하나를 비동기로 재생합니다. 디코드는 워커에서 합니다.
@@ -203,12 +170,6 @@ namespace sw
          * @return 재생 번호입니다. 경로가 비었거나 에셋이 없으면 0 을 반환합니다.
          */
         SoundPlayingID play( const AssetID& assetID, const hashed_string& bus = hashed_string{}, AudioEmitterID emitterID = AudioEmitterID{} );
-
-        /**
-         * @brief 소리를 지금 디코드해 캐시에 올립니다. 언리얼의 사운드 프리캐시, 유니티의 `AudioClip.LoadAudioData` 에 해당합니다.
-         * @details 디코드할 수 없는 형식이거나 파일이 없으면 false 를 반환한다.
-         */
-        bool preload( string_view path );
 
         /** @brief 배경음악(BGM)을 `music` 버스에서 루프로 재생합니다. 같은 곡이 재생 중이면 다시 시작하지 않고, 다른 곡이면 짧게 크로스페이드합니다. */
         bool playMusic( const AssetID& assetID );
@@ -224,11 +185,7 @@ namespace sw
         void pauseMusic();
         /** @brief 일시정지된 배경음악을 멈춘 자리에서 재개합니다. */
         void resumeMusic();
-        /** @brief 마지막으로 요청된 배경음악 경로입니다. 재생 중이 아니면 비어 있습니다. 요청 시점에 정해집니다. */
-        string getMusicPath() const { return _musicPath; }
 
-        /** @brief 믹서 그래프를 에셋에서 읽어 교체합니다(게임이 자기 그래프를 쓸 때). 읽기나 검사에 실패하면 false 를 반환하고 현재 그래프를 그대로 씁니다. */
-        [[nodiscard]] bool loadMixer( const AssetID& assetID );
         /** @brief 마지막으로 읽은 믹서 그래프의 에셋 경로입니다. 코드의 기본 그래프를 쓰면 비어 있습니다. */
         const string& getMixerPath() const { return _mixerPath; }
 
@@ -262,16 +219,9 @@ namespace sw
          *          그 값으로 돌아온다.
          */
         void setMute( bool bMute );
-        /** @brief 현재 음소거 상태인지 반환합니다. */
-        bool isMuted() const { return _bMuted; }
-
-        /** @brief master 에 실제로 걸리는 볼륨입니다. 음소거면 0 입니다. */
-        float32 getEffectiveMasterVolume() const;
 
         /** @brief 이름 붙인 버스의 볼륨을 설정합니다. 0~1 밖의 값은 잘립니다. 같은 이름의 믹서 버스에 사용자 볼륨으로 겁니다. */
         void setBusVolume( const hashed_string& bus, float32 volume );
-        /** @brief 버스 볼륨입니다. 설정한 적 없는 버스는 1 입니다. */
-        float32 getBusVolume( const hashed_string& bus ) const;
 
         /**
          * @brief 믹서 창(도구)이 버스 사용자 볼륨 · 음소거 · 솔로를 바꿉니다. 사용자 설정 칸(`setBusVolume` · `setMute`)은 건드리지 않는다.
@@ -283,6 +233,8 @@ namespace sw
         void setToolBusSolo( const hashed_string& bus, bool bSolo );
 
     private:
+        friend struct AudioSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         // 장치 창구 — 장치가 없으면(전용 서버 · 테스트) 열리지 않고 아무것도 하지 않는다.
         [[nodiscard]] bool openDevice( AudioOutputDeviceInfo& outDevice ) { return _pOutputDevice != nullptr && _pOutputDevice->openDevice( outDevice ); }
         [[nodiscard]] bool startOutput( AudioChannelLayout layout ) { return _pOutputDevice != nullptr && _pOutputDevice->startOutput( layout ); }
@@ -314,6 +266,27 @@ namespace sw
         [[nodiscard]] bool tryGetLoadedGraphPath( string_view assetPath, hashed_string& outGraphPath ) const;
         /** @brief 사용자 설정이 정한 볼륨 · 음소거를 엔진 믹서에 겁니다(`initialize`). @p bClearToolState 면 먼저 믹서 창이 건 버스 상태를 지운다(도구 상태를 되돌린 뒤 `update`). */
         void applySettingsMix( bool bClearToolState );
+        /** @brief 출력 장치를 닫고 엔진을 내립니다. */
+        void shutdown();
+        /** @brief 게임이 일시정지했는지 받습니다(바뀐 때만 엔진에 넘긴다 — `AudioEngine::setGamePaused`). */
+        void setGamePaused( bool bPaused );
+        /** @brief 믹서 그래프를 에셋에서 읽어 교체합니다(게임이 자기 그래프를 쓸 때). 읽기나 검사에 실패하면 false 를 반환하고 현재 그래프를 그대로 씁니다. */
+        [[nodiscard]] bool loadMixer( const AssetID& assetID );
+        /**
+         * @brief 출력 장치를 열고, 스피커 모드로 레이아웃을 정해 엔진을 만들고(기본 믹서 그래프 — `EngineDefaultAssets::_audioMixer`), 장치가 엔진을 당기게 합니다.
+         * @details 믹서 그래프를 못 읽거나, 장치가 명시 스피커 모드만큼의 채널을 갖지 않으면 실패입니다. 장치를 열지 못하는 것은 성공이며, 오프라인으로 진행합니다.
+         *          @p config 는 장치를 잃었거나 없이 시작했을 때 다시 열어 보는 간격과 클립 캐시 예산이다(`EngineConfig::_audio`).
+         *          상한이 첫 간격보다 작거나 캐시 예산이 0 이면 실패입니다.
+         */
+        [[nodiscard]] bool initialize( const AudioSettings& config );
+        /**
+         * @brief 스피커 모드와 장치로 출력 레이아웃을 정합니다.
+         * @details `Auto` 는 장치 마스크가 7.1 을 다 가지면 7.1, 5.1(뒤 또는 옆 서라운드)을 가지면 5.1, 아니면 스테레오다(장치 없음도 스테레오).
+         *          명시값은 장치가 없으면 그 레이아웃(오프라인 렌더), 장치가 있으면 채널 수가 모자랄 때 false 다(몰래 낮추지 않는다).
+         */
+        [[nodiscard]] static bool tryResolveLayout( AudioSpeakerMode mode, const AudioOutputDeviceInfo& device, AudioChannelLayout& outLayout );
+        /** @brief 프레임마다 부릅니다(`IEngineAudio`). 장치가 없으면 흐른 시간만큼 엔진을 렌더해 재생을 진행합니다. */
+        void update( float32 deltaSeconds );
 
     private:
         /** @class EngineAudio @brief `IEngineAudio` 를 서비스의 `update` 로 넘깁니다(수명은 서비스와 같다). */

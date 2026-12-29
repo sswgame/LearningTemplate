@@ -22,6 +22,7 @@
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Dev/Tools/Profiling/Memory/MemorySnapshotSourcesTestAccess.h"
 
 #if !defined( SW_SHIPPING )
 
@@ -89,7 +90,7 @@ namespace
             sources._gpuBackendName = "Bench";
 
             const Stopwatch      collectWatch;
-            const MemorySnapshot snapshot      = sources.collect( "bench", "local" );
+            const MemorySnapshot snapshot      = MemorySnapshotSourcesTestAccess::collect( sources, "bench", "local" );
             const int64          collectMicros = collectWatch.getElapsed().toMicroseconds();
 
             StringBuilder<constant::buffer::kMax64> folderName;

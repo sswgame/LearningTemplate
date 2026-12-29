@@ -10,6 +10,15 @@
 #include <limits>
 #include <type_traits>
 
+namespace sw
+{
+    /** @struct HubSimulationTestAccess @brief `HubSimulation` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct HubSimulationTestAccess
+    {
+        static const HubPlacementState* findPlacement( const HubSimulation& self, uint32 placementID ) { return self.findPlacement( placementID ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestHubSimulation )
 
 // 허브 규칙 — 서버가 판정하는 전투(사거리 · 재사용 대기 · 쓰러뜨림 · 다시 나기) · 채집 · 이동 상한 · 성장(단계표) · 파티(초대 · 수락 · 경험 나눔 · 떠남), 진행 바이트.
@@ -81,8 +90,8 @@ SW_TEST_CASE( HubSimulationTest, StrikesFellACreatureAndRewardTheStriker )
     SW_EXPECT_EQUAL( 1, pAvatar->_profile._level );
     SW_EXPECT_TRUE( world.attackCreature( avatarID, kNearCreatureID ) == HubActionResult::TargetGone );
     world.update( 3.1f );
-    SW_EXPECT_EQUAL( 30, world.findPlacement( kNearCreatureID )->_health );
-    SW_EXPECT_TRUE( world.findPlacement( kNearCreatureID )->_bPresent != SW_FALSE );
+    SW_EXPECT_EQUAL( 30, HubSimulationTestAccess::findPlacement( world, kNearCreatureID )->_health );
+    SW_EXPECT_TRUE( HubSimulationTestAccess::findPlacement( world, kNearCreatureID )->_bPresent != SW_FALSE );
 }
 
 /** @brief [HubSimulationTest] 재사용 대기 · 사거리 · 없는 대상 · 갈래가 다른 번호는 서버가 거절한다. */

@@ -276,6 +276,17 @@ namespace sw
         /** @brief 등록 표입니다(`NamedEntryRegistry<OnlineProtocolEntry>` 가 올리고 내린다). 함수 정적이라 정적 초기화 순서와 상관없이 처음 쓸 때 선다. */
         static EntryList& getEntries();
 
+    private:
+        friend struct OnlineProtocolEntryTestAccess; ///< 테스트만 비공개 멤버를 본다
+        friend struct OnlineProtocolRegistry;
+
+        using SchemaHashFunction = uint64 ( * )();
+
+        OnlineProtocolEntry( const utf8* pName, uint16 methodRange, SchemaHashFunction pComputeMethodHash, SchemaHashFunction pComputeMessageHash, source_location site );
+
+        /** @brief 항목을 올리고 그 등록을 소유하는 구독을 돌려줍니다. 이름이 없으면 모든 구성에서 멈춥니다(겹친 이름은 목록 정책이 멈춘다). */
+        [[nodiscard]] static Subscription subscribeOrStop( const OnlineProtocolEntry* pEntry );
+
         /** @brief 표의 메서드와 알림 이름을 줄 순서대로 섞은 해시입니다(`computeNameOrderHash`). */
         template <typename TTable>
         [[nodiscard]] static uint64 computeMethodHash()
@@ -285,16 +296,6 @@ namespace sw
 
         /** @brief 메서드 이름 목록과 알림 이름 목록을 순서대로 섞습니다. 순서가 와이어 번호이므로 두 이름의 위치를 맞바꾸면 값이 바뀝니다. */
         [[nodiscard]] static uint64 computeNameOrderHash( const vector<string>& listMethodName, const vector<string>& listPushName );
-
-    private:
-        friend struct OnlineProtocolRegistry;
-
-        using SchemaHashFunction = uint64 ( * )();
-
-        OnlineProtocolEntry( const utf8* pName, uint16 methodRange, SchemaHashFunction pComputeMethodHash, SchemaHashFunction pComputeMessageHash, source_location site );
-
-        /** @brief 항목을 올리고 그 등록을 소유하는 구독을 돌려줍니다. 이름이 없으면 모든 구성에서 멈춥니다(겹친 이름은 목록 정책이 멈춘다). */
-        [[nodiscard]] static Subscription subscribeOrStop( const OnlineProtocolEntry* pEntry );
 
     private:
         const utf8*                                    _pName;

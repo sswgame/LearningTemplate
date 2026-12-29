@@ -128,7 +128,6 @@ namespace sw
          */
         struct ScopedParallelTask
         {
-
             TaskNode* _pPreviousRunningTask;
             Priority  _previousPriority;
             /** @param priority 본문의 우선순위(그룹의 줄) — 본문 안의 `parallelFor` 이 물려받는다. */
@@ -677,15 +676,6 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 4) 병렬 그룹 — 티켓 · 청크 · 조인
     // ------------------------------------------------------------------------------
-    TaskHandle TaskSubsystem::emplaceParallel( uint32 count, const ParallelTaskDelegate& delegate, TaskThreadAffinity affinity )
-    {
-        return emplaceParallel( "ParallelTask", count, delegate, affinity );
-    }
-
-    TaskHandle TaskSubsystem::emplaceParallel( string_view name, uint32 count, const ParallelTaskDelegate& delegate, TaskThreadAffinity affinity )
-    {
-        return emplaceParallelGroup( name, 0, count, nullptr, &delegate, affinity );
-    }
 
     TaskHandle TaskSubsystem::emplaceParallelBlock( uint32 start, uint32 end, const ParallelBlockDelegate& delegate, TaskThreadAffinity affinity )
     {

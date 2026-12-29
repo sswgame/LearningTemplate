@@ -3,7 +3,6 @@
 #include "Game/Framework/Runtime/Character/Camera/FirstPersonCameraComponent.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/Math/OrientationUtil.h"
 
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
@@ -27,15 +26,6 @@ namespace sw
         /** @brief 눈 자리 · 흔들림 위상을 모든 게임의 상태 스냅샷에 싣는다. */
         const StatefulComponentAutoRegister<FirstPersonCameraComponent> s_firstPersonCameraComponentStateRegistration{ "FirstPersonCameraComponent" };
     } // namespace
-
-    float3 FirstPersonLook::computeViewModelPosition( const float3& eyePosition, const float3& offset ) const
-    {
-        // 롤이 없으니 시점의 오른쪽은 수평이고, 위는 앞 × 오른쪽이다 — 카메라 로컬 축과 같다.
-        const float3 forward = getForward();
-        const float3 right   = getFlatRight();
-        const float3 up      = forward.cross( right );
-        return eyePosition + right * offset._x + up * offset._y + forward * offset._z;
-    }
 
     FirstPersonCameraComponent::FirstPersonCameraComponent( GameObject& owner )
         : Component{ owner }
@@ -130,14 +120,6 @@ namespace sw
         applyToCamera();
     }
 
-    void FirstPersonCameraComponent::setViewModel( const hashed_string& componentName, const float3& offset, float32 yawOffset )
-    {
-        _viewModelName      = componentName;
-        _viewModelOffset    = offset;
-        _viewModelYawOffset = Radians::fromRadians( yawOffset );
-        applyToCamera();
-    }
-
     void FirstPersonCameraComponent::setViewModelKick( float32 kick )
     {
         _viewModelKick = MathUtil::clamp( kick, 0.0f, 1.0f );
@@ -224,11 +206,6 @@ namespace sw
     {
     }
 
-    void FirstPersonLook::addMouseDelta( float32 deltaX, float32 deltaY, float32 sensitivity )
-    {
-        setAngles( _yaw + deltaX * sensitivity, _pitch - deltaY * sensitivity );
-    }
-
     void FirstPersonLook::addRecoil( float32 pitchKick, float32 yawKick )
     {
         setAngles( _yaw + yawKick, _pitch + pitchKick );
@@ -251,17 +228,5 @@ namespace sw
         _maxPitch = maxPitch;
         _pitch    = MathUtil::clamp( _pitch, -_maxPitch, _maxPitch );
         return true;
-    }
-
-    float3 FirstPersonLook::getFlatRight() const
-    {
-        return OrientationUtil::computeRight( _yaw );
-    }
-
-    float3 FirstPersonLook::computeMoveDirection( float32 forwardAxis, float32 rightAxis ) const
-    {
-        const float3  move   = getFlatForward() * forwardAxis + getFlatRight() * rightAxis;
-        const float32 length = move.getLength();
-        return length > 1.0f ? move * ( 1.0f / length ) : move;
     }
 } // namespace sw

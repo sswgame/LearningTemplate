@@ -167,12 +167,6 @@ namespace sw
         void onPeerEnteredWorld( int32 connectionID ) override;
         void onPeerLeftWorld( int32 connectionID ) override;
 
-        /**
-         * @brief 재생 중인 세션의 복제 상태를 만듭니다. 메시지와 롤백 소유 상태(`ReplicationServer::setOwnerState`)가 함께 씁니다.
-         * @details 에셋을 에셋 경로에서 읽지 않았거나, 참가자에게 번호(`NetObjectTableSubsystem`)가 없거나, 재생 중이 아니면 false 이고 앞의 둘은 오류를 남깁니다.
-         */
-        [[nodiscard]] bool tryMakeSessionState( const PairedAnimationSession& session, PairedAnimationNetState& outState ) const;
-
         /** @brief 클라이언트가 참가자를 기다리다 세션을 잇지 못했습니다 — 세고 알린다. */
         void                                   onMessageDeliveryFailed( int32 connectionID, uint8 type, uint64 key, NetDeliveryFailure reason ) override;
         const PairedAnimationReplicationStats& getStats() const { return _stats; }
@@ -189,6 +183,11 @@ namespace sw
         void sendNewSessions( const PairedAnimationSystem& system );
         /** @brief 들어온 연결에 보낼 세션 @p sessionID 의 지금 상태를 씁니다. 재생 중이 아니거나 쓸 수 없으면 false 입니다. */
         [[nodiscard]] bool writeJoinState( const PairedAnimationSystem* pSystem, uint32 sessionID );
+        /**
+         * @brief 재생 중인 세션의 복제 상태를 만듭니다. 메시지와 롤백 소유 상태(`ReplicationServer::setOwnerState`)가 함께 씁니다.
+         * @details 에셋을 에셋 경로에서 읽지 않았거나, 참가자에게 번호(`NetObjectTableSubsystem`)가 없거나, 재생 중이 아니면 false 이고 앞의 둘은 오류를 남깁니다.
+         */
+        [[nodiscard]] bool tryMakeSessionState( const PairedAnimationSession& session, PairedAnimationNetState& outState ) const;
 
     private:
         NetLiveItemList<uint32>         _liveSession;   ///< 상태를 보냈고 아직 끝을 보내지 않은 세션과 늦게 들어온 연결

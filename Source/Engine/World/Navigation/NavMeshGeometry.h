@@ -74,14 +74,6 @@ namespace sw
         const WorldOrigin& getWorldOrigin() const { return _worldOrigin; }
 
         /**
-         * @brief 삼각형을 추가합니다. 점은 @p world(행 벡터, 로컬 × 월드)로 옮기고, 번호는 이 목록의 점 번호입니다.
-         * @details 바깥 입력의 경계다. 번호가 점 수를 넘거나, 옮긴 점이 NaN · 무한이거나, 정점 번호가 uint32 를 넘으면 오류를 남기고 입력 전체를 넣지 않는다(목록 · 높이장 · 링크도 같다).
-         *          더하는 함수는 모두 넣었으면 true, 빈 입력(널 · 점 수 0)이나 위 거절로 아무것도 넣지 않았으면 false 를 돌려준다. 부르는 쪽은 어느 오브젝트의 입력이 빠졌는지 알린다.
-         * @param pFirstPoint 첫 점의 위치입니다. 점은 @p stride 바이트씩 건너 위치(float3)만 읽습니다(메시 정점 구조체를 사본 없이 그대로 넘긴다).
-         * @param area 영역 번호(테이블 순서) 또는 `kNotWalkableArea` 입니다(그 삼각형 위는 걷지 않지만 막기는 합니다. 지붕과 벽이 그렇습니다).
-         */
-        [[nodiscard]] bool addTriangles( const void* pFirstPoint, uint32 pointCount, uint32 stride, const uint32* pIndex, uint32 indexCount, const float4x4& world, uint8 area );
-        /**
          * @brief 메시 정점 @p listVertex 의 위치로 번호 삼각형을 더합니다. 정점 구조체에서 위치만 건너 읽는다(메시마다 위치 사본을 만들지 않는다).
          * @details 첫 위치 주소는 여기서 한 번 구한다 — 부르는 쪽마다 빈 목록을 따로 거르던 식이 갈렸다. 빈 목록은 빈 입력이라 false 다.
          */
@@ -141,6 +133,8 @@ namespace sw
         bool        isEmpty() const { return _listTriangleArea.empty(); }
 
     private:
+        friend struct NavMeshGeometryTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         void expandBounds( const float3& point );
         /**
          * @brief `_listVertex` 의 @p base 뒤에 막 붙인 정점이 모두 유한하면 경계에 넣고 true 입니다. 하나라도 NaN · 무한이면 붙인 정점을 모두 되돌리고 오류(@p pWhat 이름)를 남긴 뒤 false 입니다.
@@ -149,6 +143,14 @@ namespace sw
         [[nodiscard]] bool commitVerticesFrom( size_t base, const utf8* pWhat );
         /** @brief @p pFirstPoint 부터 @p stride 바이트씩 건너 위치(float3) @p pointCount 개를 @p world 로 옮겨 붙이고 `commitVerticesFrom` 으로 맺습니다. 번호 상한을 넘으면 붙이지 않고 false 입니다(삼각형 · 목록이 함께 지난다). */
         [[nodiscard]] bool appendPoints( const void* pFirstPoint, size_t pointCount, uint32 stride, const float4x4& world, const utf8* pWhat );
+        /**
+         * @brief 삼각형을 추가합니다. 점은 @p world(행 벡터, 로컬 × 월드)로 옮기고, 번호는 이 목록의 점 번호입니다.
+         * @details 바깥 입력의 경계다. 번호가 점 수를 넘거나, 옮긴 점이 NaN · 무한이거나, 정점 번호가 uint32 를 넘으면 오류를 남기고 입력 전체를 넣지 않는다(목록 · 높이장 · 링크도 같다).
+         *          더하는 함수는 모두 넣었으면 true, 빈 입력(널 · 점 수 0)이나 위 거절로 아무것도 넣지 않았으면 false 를 돌려준다. 부르는 쪽은 어느 오브젝트의 입력이 빠졌는지 알린다.
+         * @param pFirstPoint 첫 점의 위치입니다. 점은 @p stride 바이트씩 건너 위치(float3)만 읽습니다(메시 정점 구조체를 사본 없이 그대로 넘긴다).
+         * @param area 영역 번호(테이블 순서) 또는 `kNotWalkableArea` 입니다(그 삼각형 위는 걷지 않지만 막기는 합니다. 지붕과 벽이 그렇습니다).
+         */
+        [[nodiscard]] bool addTriangles( const void* pFirstPoint, uint32 pointCount, uint32 stride, const uint32* pIndex, uint32 indexCount, const float4x4& world, uint8 area );
 
     private:
         vector<float3>         _listVertex;

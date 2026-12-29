@@ -128,7 +128,6 @@ namespace sw
 
         NetConnection();
 
-        void reset();
         /**
          * @brief 메시지를 채널에 넣습니다. 채널 상한(`getMaxMessageSize`)을 넘으면 오류 로그와 함께 false 를 반환하고,
          *        신뢰 창이 메시지 전체(조각 모두)를 받을 수 없으면 로그 없이 false 를 반환합니다. 둘 다 아무것도 넣지 않으므로 반쪽 메시지가 생기지 않습니다.
@@ -145,8 +144,6 @@ namespace sw
         [[nodiscard]] bool sendNotifiedMessage( const uint8* pData, int32 size, uint32 tag, NetReliableOrder order = NetReliableOrder::Independent );
         /** @brief 판정이 난 전달 통지를 @p inoutListNotification 뒤에 옮깁니다. 연결 ID 는 -1 로 둡니다(엔드포인트가 채운다). */
         void pollDeliveryNotifications( vector<NetDeliveryNotification>& inoutListNotification );
-        /** @brief 채널 하나의 메시지 상한입니다. 신뢰 순서는 `kMaxReliableMessageSize`, 나머지는 `kMaxSingleMessageSize` 입니다. */
-        static int32 getMaxMessageSize( NetChannelType channel );
         /**
          * @brief @p size 가 채널 상한을 넘으면 오류를 남기고 true 입니다. 부른 쪽의 실수(키트 예산 · 상한 상수)라 조용히 버리면 받는 쪽은 영영 모른다.
          * @details 엔드포인트는 잠금을 잡기 전에 이것을 부른다(잠금 안에서 남기면 잎 잠금 규칙에 어긋난다). @p channel 은 `Count` 가 아니어야 한다.

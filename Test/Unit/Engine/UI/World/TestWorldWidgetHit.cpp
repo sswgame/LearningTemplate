@@ -14,6 +14,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/Math/RayTestInput.h"
 
+namespace sw
+{
+    /** @struct UIWorldPointerRouterTestAccess @brief `UIWorldPointerRouter` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct UIWorldPointerRouterTestAccess
+    {
+        static float2 resolveCapturedPoint( bool bHitPlane, const WorldWidgetHit& hit, const float2& lastPoint ) { return UIWorldPointerRouter::resolveCapturedPoint( bHitPlane, hit, lastPoint ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestWorldWidgetHit )
 
 // WorldWidgetPickTest — 화면 점 → 광선 → World 위젯 사각형의 위젯 좌표(앞면 · 뒷면 · 밖 · 평행 · 뒤). 디바이스 없음(nogpu).
@@ -102,13 +111,13 @@ SW_TEST_CASE( WorldWidgetPickTest, CapturedWidgetKeepsLastPointWhenRayMissesPlan
     sw::WorldWidgetHit hit{};
     const bool         bParallelHit = sw::WorldWidgetHit::intersectQuad( Util::makeQuadWorld(), sw::test::RayTestInput::make( sw::float3{}, sw::float3{ 1.0f, 0.0f, 0.0f } ), textureSize, false, hit );
     SW_REQUIRE_FALSE( bParallelHit );
-    const sw::float2 missed = sw::UIWorldPointerRouter::resolveCapturedPoint( bParallelHit, hit, lastPoint );
+    const sw::float2 missed = sw::UIWorldPointerRouterTestAccess::resolveCapturedPoint( bParallelHit, hit, lastPoint );
     SW_EXPECT_NEAR( lastPoint._x, missed._x, 1e-6f );
     SW_EXPECT_NEAR( lastPoint._y, missed._y, 1e-6f );
 
     const bool bOutsideHit = sw::WorldWidgetHit::intersectQuad( Util::makeQuadWorld(), sw::test::RayTestInput::make( sw::float3{ 1.5f, 0.0f, 0.0f }, sw::float3{ 0.0f, 0.0f, 1.0f } ), textureSize, false, hit );
     SW_REQUIRE_TRUE( bOutsideHit );
-    const sw::float2 dragged = sw::UIWorldPointerRouter::resolveCapturedPoint( bOutsideHit, hit, lastPoint );
+    const sw::float2 dragged = sw::UIWorldPointerRouterTestAccess::resolveCapturedPoint( bOutsideHit, hit, lastPoint );
     SW_EXPECT_NEAR( hit._point._x, dragged._x, 1e-6f );
 }
 

@@ -10,6 +10,7 @@
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
+#include "Unit/Core/Task/LockFreeObjectPoolTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestLockFreeObjectPool )
 
@@ -64,7 +65,7 @@ SW_TEST_CASE( LockFreeObjectPoolTest, CatchesDoubleReleaseWhileOthersAreOut )
         pool.free( pFirst );
         pool.free( pAlias ); // 이중 반납 — 단언 로그를 남기고 거절한다
         SW_EXPECT_NULL( pAlias );
-        SW_EXPECT_EQUAL( 1u, pool.getActiveCount() );
+        SW_EXPECT_EQUAL( 1u, LockFreeObjectPoolTestAccess::getActiveCount( pool ) );
         SW_EXPECT_EQUAL( 1, PoolLifeTestItem::s_liveCount ); // 소멸자는 한 번만
 
         // 남은 셋은 모두 다른 블록이고, 넷째는 없다(같은 블록이 자유 목록에 두 번 들었다면 넷째가 나온다).
@@ -93,25 +94,25 @@ SW_TEST_CASE( LockFreeObjectPoolTest, CatchesDoubleReleaseWhileOthersAreOut )
 SW_TEST_CASE( LockFreeObjectPoolTest, Lifecycle )
 {
     sw::LockFreeObjectPool<PooledTestStruct, 16> pool;
-    SW_EXPECT_EQUAL( 0u, pool.getActiveCount() );
+    SW_EXPECT_EQUAL( 0u, LockFreeObjectPoolTestAccess::getActiveCount( pool ) );
 
     PooledTestStruct* pObject1 = pool.allocate( 42, sw::string( "Hello Pool" ) );
     SW_REQUIRE_NOT_NULL( pObject1 );
     SW_EXPECT_EQUAL( 42, pObject1->_id );
     SW_EXPECT_EQUAL( sw::string( "Hello Pool" ), pObject1->_message );
-    SW_EXPECT_EQUAL( 1u, pool.getActiveCount() );
+    SW_EXPECT_EQUAL( 1u, LockFreeObjectPoolTestAccess::getActiveCount( pool ) );
 
     PooledTestStruct* pObject2 = pool.allocate( 100, sw::string( "Second Object" ) );
     SW_REQUIRE_NOT_NULL( pObject2 );
-    SW_EXPECT_EQUAL( 2u, pool.getActiveCount() );
+    SW_EXPECT_EQUAL( 2u, LockFreeObjectPoolTestAccess::getActiveCount( pool ) );
 
     pool.free( pObject1 );
     SW_EXPECT_NULL( pObject1 );
-    SW_EXPECT_EQUAL( 1u, pool.getActiveCount() );
+    SW_EXPECT_EQUAL( 1u, LockFreeObjectPoolTestAccess::getActiveCount( pool ) );
 
     pool.free( pObject2 );
     SW_EXPECT_NULL( pObject2 );
-    SW_EXPECT_EQUAL( 0u, pool.getActiveCount() );
+    SW_EXPECT_EQUAL( 0u, LockFreeObjectPoolTestAccess::getActiveCount( pool ) );
 }
 
 /**
@@ -130,7 +131,7 @@ SW_TEST_CASE( LockFreeObjectPoolTest, ExhaustionAndReacquire )
         SW_EXPECT_EQUAL( static_cast<int32>( itemIndex * 10 ), *arrItem[itemIndex] );
     }
 
-    SW_EXPECT_EQUAL( kPoolCap, pool.getActiveCount() );
+    SW_EXPECT_EQUAL( kPoolCap, LockFreeObjectPoolTestAccess::getActiveCount( pool ) );
 
     // 용량 초과 시 nullptr 반환 검증
     int32* pOverflow = pool.allocate( 999 );
@@ -139,12 +140,12 @@ SW_TEST_CASE( LockFreeObjectPoolTest, ExhaustionAndReacquire )
     // 하나 반납 후 즉시 재획득 가능 검증
     pool.free( arrItem[1] );
     SW_EXPECT_NULL( arrItem[1] );
-    SW_EXPECT_EQUAL( kPoolCap - 1u, pool.getActiveCount() );
+    SW_EXPECT_EQUAL( kPoolCap - 1u, LockFreeObjectPoolTestAccess::getActiveCount( pool ) );
 
     arrItem[1] = pool.allocate( 777 );
     SW_REQUIRE_NOT_NULL( arrItem[1] );
     SW_EXPECT_EQUAL( 777, *arrItem[1] );
-    SW_EXPECT_EQUAL( kPoolCap, pool.getActiveCount() );
+    SW_EXPECT_EQUAL( kPoolCap, LockFreeObjectPoolTestAccess::getActiveCount( pool ) );
 
     // 전체 반납
     for ( uint32 itemIndex = 0; itemIndex < kPoolCap; ++itemIndex )
@@ -153,7 +154,7 @@ SW_TEST_CASE( LockFreeObjectPoolTest, ExhaustionAndReacquire )
         SW_EXPECT_NULL( arrItem[itemIndex] );
     }
 
-    SW_EXPECT_EQUAL( 0u, pool.getActiveCount() );
+    SW_EXPECT_EQUAL( 0u, LockFreeObjectPoolTestAccess::getActiveCount( pool ) );
 }
 
 /**
@@ -198,7 +199,7 @@ SW_TEST_CASE( LockFreeObjectPoolTest, Concurrent )
     }
 
     SW_EXPECT_TRUE( successfulAcquires.load() > 0 );
-    SW_EXPECT_EQUAL( 0u, pool.getActiveCount() );
+    SW_EXPECT_EQUAL( 0u, LockFreeObjectPoolTestAccess::getActiveCount( pool ) );
 }
 
 /**
@@ -233,7 +234,7 @@ SW_TEST_CASE( LockFreeObjectPoolTest, LosesNoBlockUnderContention )
         worker.join();
     }
 
-    SW_EXPECT_EQUAL( 0u, pool.getActiveCount() );
+    SW_EXPECT_EQUAL( 0u, LockFreeObjectPoolTestAccess::getActiveCount( pool ) );
 
     // 용량만큼 다시 내줄 수 있어야 한다. 블록 하나라도 잃었으면 여기서 널이 나온다.
     sw::vector<int32*> listTaken;
@@ -291,7 +292,7 @@ SW_TEST_CASE( LockFreeObjectPoolTest, ConcurrentReleaseOfEveryBlockKeepsAllBlock
         {
             worker.join();
         }
-        SW_REQUIRE_EQUAL( 0u, pool.getActiveCount() );
+        SW_REQUIRE_EQUAL( 0u, LockFreeObjectPoolTestAccess::getActiveCount( pool ) );
     }
 
     sw::vector<int32*> listAgain;

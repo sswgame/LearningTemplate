@@ -4,6 +4,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
+#include "Unit/Engine/Data/Asset/AssetStreamingQueueSubsystemTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestAssetStreamingQueueSubsystem )
 
@@ -52,7 +53,7 @@ SW_TEST_CASE( AssetStreamingQueueTest, CancelLeavesOtherRequesters )
         queue.update();
         return cancelled._callCount > 0 && kept._callCount > 0;
     } ) );
-    queue.shutdown();
+    sw::AssetStreamingQueueSubsystemTestAccess::shutdown( queue );
 
     SW_EXPECT_EQUAL( 1u, cancelled._callCount );
     SW_EXPECT_FALSE( cancelled._bSuccess );

@@ -16,7 +16,6 @@
 #include "Editor/Shell/GUI/Panel/EditorDockLayout.h"
 #include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Shell/GUI/Panel/Model/EditorPanelTitles.h"
-#include "Editor/Shell/GUI/Popup/QuickSearchPopup.h"
 #include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Shell/Input/Model/EditorSearchItem.h"
 #include "Editor/Shell/Widget/EditorWidgets.h"
@@ -33,6 +32,9 @@
 
 #include "Unit/Editor/Shell/GUI/EditorSelfTestUtil.h"
 #include "Editor/Base/Config/EditorThemeConfig.h"
+#include "Unit/Editor/Shell/GUI/Popup/QuickSearchPopupTestAccess.h"
+#include "Unit/Editor/Shell/GUI/Theme/EditorThemeUtilTestAccess.h"
+#include "Unit/Editor/Shell/Widget/EditorStyleVarTestAccess.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>
@@ -88,13 +90,13 @@ namespace sw::editor
                 const int32         colorDepth   = imguiContext.ColorStack.Size;
 
                 {
-                    const ScopedEditorStyle accentButton = EditorThemeUtil::pushAccentButton();
+                    const ScopedEditorStyle accentButton = sw::editor::EditorThemeUtilTestAccess::pushAccentButton();
                     (void)context.expect( isSameRGB( ImGui::GetStyleColorVec4( ImGuiCol_Button ), SW_THEME_COLOR( "Base", "Accent" ) ), "pushAccentButton does not use the accent colour" );
                 }
                 (void)context.expect( imguiContext.ColorStack.Size == colorDepth, "pushAccentButton scope does not balance" );
 
                 {
-                    const ScopedEditorStyle accentHeader = EditorThemeUtil::pushAccentHeader();
+                    const ScopedEditorStyle accentHeader = sw::editor::EditorThemeUtilTestAccess::pushAccentHeader();
                     (void)context.expect( isSameRGB( ImGui::GetStyleColorVec4( ImGuiCol_Header ), SW_THEME_COLOR( "Base", "Accent" ) ), "pushAccentHeader does not use the accent colour" );
                 }
                 (void)context.expect( imguiContext.ColorStack.Size == colorDepth, "pushAccentHeader scope does not balance" );
@@ -110,7 +112,7 @@ namespace sw::editor
                     const ScopedEditorStyle::Pushed pushed = ScopedEditorStyle::pushDetached( {
                                                                                                 { ImGuiCol_Border, SW_THEME_COLOR( "Base", "Accent" ) }
                     },
-                                                                                            { { ImGuiStyleVar_FrameRounding, EditorPx{ 2.0f } }, EditorStyleVar::ratio( ImGuiStyleVar_Alpha, kHalfAlpha ) } );
+                                                                                              { { ImGuiStyleVar_FrameRounding, EditorPx{ 2.0f } }, sw::editor::EditorStyleVarTestAccess::ratio( ImGuiStyleVar_Alpha, kHalfAlpha ) } );
                     (void)context.expect( EditorSelfTestUtil::isNear( ImGui::GetStyle().Alpha, kHalfAlpha, MathUtil::kLooseEpsilon ), "EditorStyleVar::ratio scales a unitless value" );
                     ScopedEditorStyle::popDetached( pushed );
                 }
@@ -198,8 +200,8 @@ namespace sw::editor
                 }
                 vector<EditorSearchItem> listIndexed;
                 EditorSearchItem::appendAssets( listEntry, listIndexed );
-                const float32 beforeIndex = QuickSearchPopup::measureBadgeColumn( vector<EditorSearchItem>{}, listTail );
-                const float32 afterIndex  = QuickSearchPopup::measureBadgeColumn( listIndexed, listTail );
+                const float32 beforeIndex = sw::editor::QuickSearchPopupTestAccess::measureBadgeColumn( vector<EditorSearchItem>{}, listTail );
+                const float32 afterIndex  = sw::editor::QuickSearchPopupTestAccess::measureBadgeColumn( listIndexed, listTail );
                 (void)context.expect( beforeIndex > 0.0f, "the Quick Open badge column has no width" );
                 (void)context.expect( beforeIndex == afterIndex, "the Quick Open name column moves when the asset index arrives" );
                 return test::TestStep::Done;

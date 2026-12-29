@@ -215,13 +215,10 @@ namespace sw
         void collectPortals( vector<MinigameDef>& outListPortal ) const;
         /** @brief 하위 레벨을 사물 @p anchor 의 변환(위치는 절대, 월드 원점을 더한다)에 얹는 자리입니다. 트리거 · 개발 명령이 쓴다. 장면 컴포넌트가 없으면 nullopt 입니다. */
         static optional<SubLevelPlacement> makeAnchorPlacement( const GameObject& anchor );
-        /**
-         * @brief @p definition 이 지금 인스턴스에서 들어갈 수 있는 방식인지 봅니다 — 넷 세션이 열렸으면(@p bNetSessionActive) 씬 전환은 거절한다(폴백 없음). 씬이 서기 전 첫 진입은 세션을 가르지 않아 열린 것으로 치지 않는다.
-         * @return 거절이면 알리고 false 입니다.
-         */
-        [[nodiscard]] static bool validateEntry( const MinigameDef& definition, bool bNetSessionActive );
 
     private:
+        friend struct MinigameSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 나가며 돌아갈 씬을 기다리는 동안 쥐는 것입니다 — 나간 칸(찍은 씬 · 저장 막기를 복원까지 쥔다)과 넘길 결과. */
         struct PendingReturn
         {
@@ -332,6 +329,11 @@ namespace sw
         [[nodiscard]] static bool pushInputLayers( ScopedGameFeature& scope, const MinigameDef& definition );
         /** @brief 로컬 멀티 미니게임이면 입력 사용자를 열고 끌 때 닫습니다(레이어를 넣은 뒤 — 사용자마다의 맵이 그 레이어를 베낀다). 입력 서비스가 없는 호스트(전용 서버)는 할 일이 없다. */
         [[nodiscard]] static bool openLocalUsers( ScopedGameFeature& scope, const MinigameDef& definition );
+        /**
+         * @brief @p definition 이 지금 인스턴스에서 들어갈 수 있는 방식인지 봅니다 — 넷 세션이 열렸으면(@p bNetSessionActive) 씬 전환은 거절한다(폴백 없음). 씬이 서기 전 첫 진입은 세션을 가르지 않아 열린 것으로 치지 않는다.
+         * @return 거절이면 알리고 false 입니다.
+         */
+        [[nodiscard]] static bool validateEntry( const MinigameDef& definition, bool bNetSessionActive );
 
     private:
         SubsystemCollection&          _gameScope;            ///< 기능이 서비스를 거는 게임 범위

@@ -96,79 +96,90 @@ namespace sw
                 }
                 return score;
             }
+
+            /** @brief 트럼프 숫자(에이스 = 1)를 포커 숫자(에이스 = 14)로 바꿉니다. */
+            static uint8 toPokerRank( uint8 rank ) { return rank == StandardRank::kAce ? PokerHandValue::kAceHigh : rank; }
+
+            /**
+             * @brief 자리별로 낸 금액에서 메인 팟과 사이드 팟을 만듭니다. 폴드한 자리의 칩은 팟에 들어가지만 가져갈 수 없습니다.
+             * @details 가져갈 사람이 같은 이웃 팟은 하나로 합친다. 아무도 가져갈 수 없는 꼭대기(폴드한 사람만 낸 몫)는 아래 팟에 붙는다.
+             */
+            static void makePots( const vector<int32>& listContribution, const vector<uint8>& listFolded, vector<PokerPot>& outListPot )
+            {
+                outListPot.clear();
+                vector<int32> listLevel;
+                for ( const int32 contribution : listContribution )
+                {
+                    if ( contribution > 0 )
+                        VectorUtil::addUnique( listLevel, contribution );
+                }
+                VectorUtil::sort( listLevel );
+
+                int32 previousLevel = 0;
+                for ( const int32 level : listLevel )
+                {
+                    PokerPot pot;
+                    for ( size_t seat = 0; seat < listContribution.size(); ++seat )
+                    {
+                        const int32 contribution = listContribution[seat];
+                        pot._amount += MathUtil::min( contribution, level ) - MathUtil::min( contribution, previousLevel );
+                        const bool bFolded = seat < listFolded.size() && listFolded[seat] != SW_FALSE;
+                        if ( bFolded == false && contribution >= level )
+                            pot._listEligibleSeat.push_back( static_cast<int32>( seat ) );
+                    }
+                    previousLevel = level;
+                    if ( pot._amount <= 0 )
+                        continue;
+                    // 아무도 못 가져가는 몫(폴드한 사람만 낸 꼭대기)과, 가져갈 사람이 같은 이웃 팟은 아래 팟에 붙인다.
+                    const bool bMerge = outListPot.empty() == false &&
+                                        ( pot._listEligibleSeat.empty() || pot._listEligibleSeat == outListPot.back()._listEligibleSeat );
+                    if ( bMerge )
+                        outListPot.back()._amount += pot._amount;
+                    else
+                        outListPot.push_back( pot );
+                }
+            }
+
+            /**
+             * @brief 팟마다 가장 높은 점수(`PokerHandValue::_score`)를 가진 자리들이 나눠 갖습니다. 나눠지지 않는 칩은 @p firstSeat 부터
+             *        자리 순서로 한 개씩 줍니다(버튼 왼쪽부터). @p outListWon 은 자리별로 받은 칩입니다.
+             */
+            static void distributePots( const vector<PokerPot>& listPot, const vector<uint32>& listScore, int32 firstSeat, vector<int32>& outListWon )
+            {
+                const int32 seatCount = static_cast<int32>( listScore.size() );
+                outListWon.clear();
+                outListWon.resize( listScore.size(), 0 );
+                if ( seatCount == 0 )
+                    return;
+                for ( const PokerPot& pot : listPot )
+                {
+                    if ( pot._listEligibleSeat.empty() )
+                        continue;
+                    uint32 bestScore = 0;
+                    for ( const int32 seat : pot._listEligibleSeat )
+                    {
+                        bestScore = MathUtil::max( bestScore, listScore[static_cast<size_t>( seat )] );
+                    }
+                    // 이긴 자리를 버튼 왼쪽부터의 순서로 정렬한다. 나머지 칩이 그 순서로 돌아간다.
+                    vector<int32> listWinner;
+                    for ( int32 offset = 0; offset < seatCount; ++offset )
+                    {
+                        const int32 seat      = ( firstSeat + offset ) % seatCount;
+                        const bool  bEligible = VectorUtil::contains( pot._listEligibleSeat, seat );
+                        if ( bEligible && listScore[static_cast<size_t>( seat )] == bestScore )
+                            listWinner.push_back( seat );
+                    }
+                    const int32 winnerCount = static_cast<int32>( listWinner.size() );
+                    const int32 share       = pot._amount / winnerCount;
+                    const int32 remainder   = pot._amount % winnerCount;
+                    for ( int32 index = 0; index < winnerCount; ++index )
+                    {
+                        outListWon[static_cast<size_t>( listWinner[static_cast<size_t>( index )] )] += share + ( index < remainder ? 1 : 0 );
+                    }
+                }
+            }
         };
     } // namespace
-
-    void PokerPot::makePots( const vector<int32>& listContribution, const vector<uint8>& listFolded, vector<PokerPot>& outListPot )
-    {
-        outListPot.clear();
-        vector<int32> listLevel;
-        for ( const int32 contribution : listContribution )
-        {
-            if ( contribution > 0 )
-                VectorUtil::addUnique( listLevel, contribution );
-        }
-        VectorUtil::sort( listLevel );
-
-        int32 previousLevel = 0;
-        for ( const int32 level : listLevel )
-        {
-            PokerPot pot;
-            for ( size_t seat = 0; seat < listContribution.size(); ++seat )
-            {
-                const int32 contribution = listContribution[seat];
-                pot._amount += MathUtil::min( contribution, level ) - MathUtil::min( contribution, previousLevel );
-                const bool bFolded = seat < listFolded.size() && listFolded[seat] != SW_FALSE;
-                if ( bFolded == false && contribution >= level )
-                    pot._listEligibleSeat.push_back( static_cast<int32>( seat ) );
-            }
-            previousLevel = level;
-            if ( pot._amount <= 0 )
-                continue;
-            // 아무도 못 가져가는 몫(폴드한 사람만 낸 꼭대기)과, 가져갈 사람이 같은 이웃 팟은 아래 팟에 붙인다.
-            const bool bMerge = outListPot.empty() == false &&
-                                ( pot._listEligibleSeat.empty() || pot._listEligibleSeat == outListPot.back()._listEligibleSeat );
-            if ( bMerge )
-                outListPot.back()._amount += pot._amount;
-            else
-                outListPot.push_back( pot );
-        }
-    }
-
-    void PokerPot::distributePots( const vector<PokerPot>& listPot, const vector<uint32>& listScore, int32 firstSeat, vector<int32>& outListWon )
-    {
-        const int32 seatCount = static_cast<int32>( listScore.size() );
-        outListWon.clear();
-        outListWon.resize( listScore.size(), 0 );
-        if ( seatCount == 0 )
-            return;
-        for ( const PokerPot& pot : listPot )
-        {
-            if ( pot._listEligibleSeat.empty() )
-                continue;
-            uint32 bestScore = 0;
-            for ( const int32 seat : pot._listEligibleSeat )
-            {
-                bestScore = MathUtil::max( bestScore, listScore[static_cast<size_t>( seat )] );
-            }
-            // 이긴 자리를 버튼 왼쪽부터의 순서로 정렬한다. 나머지 칩이 그 순서로 돌아간다.
-            vector<int32> listWinner;
-            for ( int32 offset = 0; offset < seatCount; ++offset )
-            {
-                const int32 seat      = ( firstSeat + offset ) % seatCount;
-                const bool  bEligible = VectorUtil::contains( pot._listEligibleSeat, seat );
-                if ( bEligible && listScore[static_cast<size_t>( seat )] == bestScore )
-                    listWinner.push_back( seat );
-            }
-            const int32 winnerCount = static_cast<int32>( listWinner.size() );
-            const int32 share       = pot._amount / winnerCount;
-            const int32 remainder   = pot._amount % winnerCount;
-            for ( int32 index = 0; index < winnerCount; ++index )
-            {
-                outListWon[static_cast<size_t>( listWinner[static_cast<size_t>( index )] )] += share + ( index < remainder ? 1 : 0 );
-            }
-        }
-    }
 
     PokerTable::PokerTable()
         : _eventBuffer{}
@@ -544,9 +555,9 @@ namespace sw
             }
             listScore.push_back( score );
         }
-        PokerPot::makePots( listContribution, listFolded, _listLastPot );
+        PokerTableInternal::makePots( listContribution, listFolded, _listLastPot );
         vector<int32> listWon;
-        PokerPot::distributePots( _listLastPot, listScore, findNextSeat( _button, PokerSeatFilter::InHand ).value(), listWon ); // 쇼다운에는 핸드에 남은 자리가 있다
+        PokerTableInternal::distributePots( _listLastPot, listScore, findNextSeat( _button, PokerSeatFilter::InHand ).value(), listWon ); // 쇼다운에는 핸드에 남은 자리가 있다
         for ( int32 seat = 0; seat < getSeatCount(); ++seat )
         {
             PokerSeat& pokerSeat = _listSeat[static_cast<size_t>( seat )];
@@ -568,18 +579,13 @@ namespace sw
             listContribution.push_back( _listSeat[static_cast<size_t>( seat )]._contributed );
             listFolded.push_back( seat == winnerSeat ? SW_FALSE : SW_TRUE );
         }
-        PokerPot::makePots( listContribution, listFolded, _listLastPot );
+        PokerTableInternal::makePots( listContribution, listFolded, _listLastPot );
         PokerSeat& winner = _listSeat[static_cast<size_t>( winnerSeat )];
         winner._won       = computePotTotal();
         winner._stack += winner._won;
         _eventBuffer.push( PokerEvent{ winnerSeat, winner._won, PokerEvent::Type::Win } );
         _street      = PokerStreet::HandOver;
         _currentSeat = constant::invalid_index::kInt32;
-    }
-
-    void PokerTable::pollEvents( vector<PokerEvent>& outListEvent )
-    {
-        _eventBuffer.takeAll( outListEvent );
     }
 
     void PokerTable::serializeState( StateIO& io )
@@ -631,7 +637,7 @@ namespace sw
         for ( int32 index = 0; index < PokerTableInternal::kHandSize; ++index )
         {
             value._arrBest[index] = pCard[index];
-            arrRank[index]        = toPokerRank( pCard[index]._rank );
+            arrRank[index]        = PokerTableInternal::toPokerRank( pCard[index]._rank );
             if ( pCard[index]._suit != pCard[0]._suit )
                 bFlush = false;
         }

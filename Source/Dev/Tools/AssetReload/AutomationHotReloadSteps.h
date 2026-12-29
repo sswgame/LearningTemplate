@@ -63,8 +63,6 @@ namespace sw
      */
     struct SW_DEV_TOOLS_API AutomationHotReloadSteps
     {
-        /** @brief 비지 않았고, 절대 경로가 아니며, `..` 마디가 없는 상대 경로면 true 입니다(글 연산 — 판 머리 · 설정 파일 경로의 공통 판정). */
-        [[nodiscard]] static bool isPlainRelativePath( string_view path );
         /** @brief `OverwriteConfig configFile` 이 `Config/` 아래 `.json` 상대 경로인지 봅니다(빈 글 · 절대 경로 · `..` · 다른 확장자는 오류). 쓰기 허락은 쓰기 게이트가 따로 본다. */
         [[nodiscard]] static expected<void> validateConfigFile( string_view file );
     };

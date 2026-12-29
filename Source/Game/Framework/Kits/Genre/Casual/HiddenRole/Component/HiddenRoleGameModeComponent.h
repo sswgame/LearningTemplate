@@ -95,8 +95,6 @@ namespace sw
         vector<HiddenRoleCommandEntry> takeCommands();
         /** @brief 내 자리입니다. 혼자 하거나 호스트면 0 입니다. */
         int32 getLocalSeat() const;
-        /** @brief 서버가 따로 있어 판을 스스로 돌리지 않으면 true 입니다. */
-        bool isReplica() const;
 
         // ---- 읽기 ----
         bool                   isAcceptingInput() const override { return isAwaitingPlayerCommand(); }
@@ -167,6 +165,8 @@ namespace sw
         void predictLocalPlayer( GameSeconds frameTime );
         /** @brief 받은 표본 사이를 이은 자리입니다. 표본이 없거나 안 보이는 사람이면 판의 자리입니다. */
         float2 computeTrackedPosition( int32 index ) const;
+        /** @brief 서버가 따로 있어 판을 스스로 돌리지 않으면 true 입니다. */
+        bool isReplica() const;
 
     private:
         PROPERTY( Required, Category = "Round", DisplayName = "Rules" )

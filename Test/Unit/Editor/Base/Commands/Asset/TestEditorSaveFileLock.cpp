@@ -7,6 +7,7 @@
 #include "Editor/Base/Commands/Asset/EditorAssetSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/File/FileSessionTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestEditorSaveFileLock )
 
@@ -86,7 +87,7 @@ SW_TEST_CASE( EditorSaveFileLockTest, LedgerOfAnEndedSessionIsRestored )
     EditorSaveFileLock::releaseStaleLocks();
     SW_EXPECT_TRUE( FileUtil::isReadOnlyFile( path ) ); // 주인이 살아 있다 — 남의 잠금이다
 
-    owner.close();
+    FileSessionTestAccess::close( owner );
     EditorSaveFileLock::releaseStaleLocks();
     SW_EXPECT_FALSE( FileUtil::isReadOnlyFile( path ) );
     SW_EXPECT_FALSE( FileUtil::isFolder( sessionFolder ) );

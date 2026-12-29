@@ -1,7 +1,11 @@
 #include "pch.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
+#include "Core/Base/CharUtil.h"
+#include "Core/Concurrency/ScopedLock.h"
 #include "Core/Delegate/DecoratorChain.h"
 #include "Core/Delegate/DelegateSlot.h"
+#include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Rendering/Graphics/RHI/BindlessIndexValidationLayer.h"
 #include "Dev/Tools/Feature/DevFeatureRegistrySubsystem.h"
@@ -9,6 +13,20 @@
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/IBindlessIndexValidator.h"
 
 #include "Framework/TestCaseRegistration.h"
+
+namespace sw
+{
+    /** @struct DevFeatureRegistrySubsystemTestAccess @brief `DevFeatureRegistrySubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct DevFeatureRegistrySubsystemTestAccess
+    {
+        static bool isAttached( const DevFeatureRegistrySubsystem& self, string_view name )
+        {
+            ScopedLock<mutex> lock{ self._mutex };
+            return ContainerUtil::containsIf( self._listAttached, [name]( const DevFeatureRegistrySubsystem::Attached& attached )
+            { return attached._bSucceeded == SW_TRUE && StringUtil::equals( attached._pRegistration->_pName, name, TextCase::IgnoreCase ); } );
+        }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestDevFeatureRegistry )
 
@@ -76,11 +94,11 @@ SW_TEST_CASE( DevFeatureRegistryTest, AttachesOnRegisterAndReleasesOnUnregister 
     registry.setEngineRunning( true );
     sw::Subscription registration = registry.subscribeEntry( &kOldImage );
     SW_REQUIRE_TRUE( registration.isActive() );
-    SW_EXPECT_TRUE( registry.isAttached( "probe" ) );
+    SW_EXPECT_TRUE( sw::DevFeatureRegistrySubsystemTestAccess::isAttached( registry, "probe" ) );
     SW_EXPECT_TRUE( DevFeatureTestState::s_observerSlot.isBound() );
     SW_EXPECT_EQUAL( size_t{ 2 }, registry.getCleanupCount() );
     registration.reset();
-    SW_EXPECT_FALSE( registry.isAttached( "Probe" ) );
+    SW_EXPECT_FALSE( sw::DevFeatureRegistrySubsystemTestAccess::isAttached( registry, "Probe" ) );
     SW_EXPECT_FALSE( DevFeatureTestState::s_observerSlot.isBound() );
     SW_EXPECT_EQUAL( 1, DevFeatureTestState::s_cleanupCount );
     SW_EXPECT_EQUAL( size_t{ 0 }, registry.getCleanupCount() );
@@ -95,7 +113,7 @@ SW_TEST_CASE( DevFeatureRegistryTest, FailedAttachReleasesAtOnce )
     SW_EXPECT_LOG( "DevFeatureRegistry.AttachFailed" );
     const sw::Subscription registration = registry.subscribeEntry( &kOther );
     SW_REQUIRE_TRUE( registration.isActive() );
-    SW_EXPECT_FALSE( registry.isAttached( "Other" ) );
+    SW_EXPECT_FALSE( sw::DevFeatureRegistrySubsystemTestAccess::isAttached( registry, "Other" ) );
     SW_EXPECT_EQUAL( 1, DevFeatureTestState::s_cleanupCount );
     SW_EXPECT_EQUAL( size_t{ 0 }, registry.getAttachedCount() );
 }
@@ -114,7 +132,7 @@ SW_TEST_CASE( DevFeatureRegistryTest, ReloadReattachesWithTheNewImage )
     SW_EXPECT_FALSE( newRegistration.isActive() );
     SW_EXPECT_EQUAL( 1, DevFeatureTestState::s_lastAttached );
     newRegistration.reset();
-    SW_EXPECT_TRUE( registry.isAttached( "Probe" ) );
+    SW_EXPECT_TRUE( sw::DevFeatureRegistrySubsystemTestAccess::isAttached( registry, "Probe" ) );
     SW_EXPECT_EQUAL( 0, DevFeatureTestState::s_cleanupCount );
 
     oldRegistration.reset();
@@ -156,7 +174,7 @@ SW_TEST_CASE( DevFeatureRegistryTest, AttachesOnlyWhileTheEngineRuns )
     SW_EXPECT_EQUAL( size_t{ 0 }, registry.getAttachedCount() );
 
     registry.setEngineRunning( true );
-    SW_EXPECT_TRUE( registry.isAttached( "Probe" ) );
+    SW_EXPECT_TRUE( sw::DevFeatureRegistrySubsystemTestAccess::isAttached( registry, "Probe" ) );
     SW_EXPECT_EQUAL( uint64{ 1 }, registry.getAttachTotal() );
 
     registry.setEngineRunning( false );
@@ -164,7 +182,7 @@ SW_TEST_CASE( DevFeatureRegistryTest, AttachesOnlyWhileTheEngineRuns )
     SW_EXPECT_EQUAL( 1, DevFeatureTestState::s_cleanupCount );
 
     registry.setEngineRunning( true );
-    SW_EXPECT_TRUE( registry.isAttached( "Probe" ) );
+    SW_EXPECT_TRUE( sw::DevFeatureRegistrySubsystemTestAccess::isAttached( registry, "Probe" ) );
     SW_EXPECT_EQUAL( uint64{ 2 }, registry.getAttachTotal() );
 }
 

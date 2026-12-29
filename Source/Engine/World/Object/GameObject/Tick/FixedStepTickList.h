@@ -72,8 +72,6 @@ namespace sw
          * @return 넣었으면 true. 그 그룹이 이미 있거나, 이미 다른 단계의 구성원이면(오류를 남긴다) false 입니다.
          */
         bool addFunction( Component& component, FixedStepGroup group, TickPhase phase, FixedStepBatchFunction pFunction, FixedStepScope scope = FixedStepScope::OwnerClock );
-        /** @brief @p component 가 그룹 @p group 에 등록했으면 true 입니다(진단 · 테스트). */
-        bool isRegistered( const Component& component, FixedStepGroup group ) const;
         /** @brief @p component 를 모든 그룹에서 뺍니다. 그 단계의 끝 구성원이 그 자리로 옵니다. 없으면 아무것도 하지 않습니다(false). */
         bool remove( const Component& component );
         /** @brief @p component 를 켜거나 끕니다(값 — 파일 머리말). 구성원이 아니면 false 입니다. */
@@ -95,6 +93,8 @@ namespace sw
         };
 
     private:
+        friend struct FixedStepTickListTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 구성원 하나입니다. */
         struct Member
         {

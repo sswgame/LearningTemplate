@@ -87,14 +87,16 @@ namespace sw
 
         /** @brief 이 소유자가 올린 종류를 내리고 @p contentRoot 아래 모든 선언 파일을 다시 읽어 올립니다. 문제가 있는 파일 · 종류는 오류를 남기고 빼며, 하나라도 있으면 false 입니다. */
         [[nodiscard]] bool loadAll( const AbsolutePath& contentRoot );
+
+    private:
         /** @brief 선언 파일 하나(@p assetID)를 읽어 올립니다. */
         [[nodiscard]] bool loadFile( string_view assetID );
         /** @brief 읽은 선언 @p def 를 올립니다. @p sourceID 는 문제 글과 겹침 판정에 쓰는 파일 id 입니다. */
         [[nodiscard]] bool addTypes( const MaterialGraphNodeLibraryDef& def, string_view sourceID );
-        /** @brief 이 소유자가 올린 종류의 수입니다. */
-        [[nodiscard]] size_t getTypeCount() const { return _listEntry.size(); }
 
     private:
+        friend struct MaterialGraphNodeLibraryTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         struct Entry;
         vector<unique_ptr<Entry>> _listEntry;
     };

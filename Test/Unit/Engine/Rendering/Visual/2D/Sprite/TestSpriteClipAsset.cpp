@@ -6,6 +6,17 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct SpriteClipPlayableTestAccess @brief `SpriteClipPlayable` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SpriteClipPlayableTestAccess
+    {
+        static int32   getFirstFrame( const SpriteClipPlayable& self ) { return self._firstFrame; }
+        static int32   getFrameCount( const SpriteClipPlayable& self ) { return self._frameCount; }
+        static float32 computeFrameStart( const SpriteClipPlayable& self, int32 frameInRange ) { return self.computeFrameStart( frameInRange ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestSpriteClipAsset )
 
 using namespace sw;
@@ -207,7 +218,7 @@ SW_TEST_CASE( SpriteClipAssetTest, PlayableMapsTime )
     SW_REQUIRE_TRUE( playable.configure( &clip, 1, 2, LoopMode::Once, 0.5f ) );
     SW_EXPECT_NEAR( 0.4f, playable.getPlayLength(), 1.0e-5f );
     SW_EXPECT_TRUE( playable.getDefaultLoopMode() == LoopMode::Once );
-    SW_EXPECT_NEAR( 0.1f, playable.computeFrameStart( 1 ), 1.0e-5f );
+    SW_EXPECT_NEAR( 0.1f, SpriteClipPlayableTestAccess::computeFrameStart( playable, 1 ), 1.0e-5f );
     SW_EXPECT_EQUAL( 0, playable.findFrameAtTime( 0.05f ) );
     SW_EXPECT_EQUAL( 1, playable.findFrameAtTime( 0.2f ) );
     SW_EXPECT_EQUAL( 1, playable.findFrameAtTime( 9.0f ) );
@@ -232,8 +243,8 @@ SW_TEST_CASE( SpriteClipAssetTest, PlayableRefusesBadRange )
     SW_EXPECT_FALSE( playable.configure( nullptr, -1, 3, LoopMode::Loop, 0.25f ) );
     SW_EXPECT_FALSE( playable.configure( nullptr, 0, 0, LoopMode::Loop, 0.25f ) );
     SW_EXPECT_FALSE( playable.configure( nullptr, 0, 3, LoopMode::Loop, 0.0f ) );
-    SW_EXPECT_EQUAL( 2, playable.getFirstFrame() );
-    SW_EXPECT_EQUAL( 3, playable.getFrameCount() );
+    SW_EXPECT_EQUAL( 2, SpriteClipPlayableTestAccess::getFirstFrame( playable ) );
+    SW_EXPECT_EQUAL( 3, SpriteClipPlayableTestAccess::getFrameCount( playable ) );
 }
 
 SW_TEST_FILE_END()

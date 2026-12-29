@@ -35,17 +35,18 @@ namespace sw
         /** @brief (IAnimationPlayable) 지금 구간의 알림 트랙입니다(클립의 구간 `notifies`). 없으면 nullptr 입니다. */
         const AnimationNotifyTrack* findNotifyTrack() const override { return _notifyTrack.isEmpty() ? nullptr : &_notifyTrack; }
 
-        const SpriteClipAsset* getClip() const { return _pClip; }
-        int32                  getFirstFrame() const { return _firstFrame; }
-        int32                  getFrameCount() const { return _frameCount; }
-        /** @brief 구간 안 프레임 하나가 머무는 시간(초)입니다. */
-        float32 getFrameDuration( int32 frameInRange ) const;
-        /** @brief 구간 안 프레임이 시작하는 재생 시각(초)입니다. */
-        float32 computeFrameStart( int32 frameInRange ) const;
         /** @brief 재생 시각이 구간 안에서 가리키는 프레임을 반환합니다. 길이 이상이면 마지막 프레임입니다. */
         int32 findFrameAtTime( float32 time ) const;
         /** @brief 재생 시각을 클립 타임라인 시각(트랜스폼 키의 시각)으로 옮깁니다. 구간 시작 시각 + 재생 시각(길이로 자름)입니다. */
         float32 computeClipTime( float32 time ) const;
+
+    private:
+        friend struct SpriteClipPlayableTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 구간 안 프레임 하나가 머무는 시간(초)입니다. */
+        float32 getFrameDuration( int32 frameInRange ) const;
+        /** @brief 구간 안 프레임이 시작하는 재생 시각(초)입니다. */
+        float32 computeFrameStart( int32 frameInRange ) const;
 
     private:
         AnimationNotifyTrack   _notifyTrack; ///< 지금 구간의 알림(구간을 정할 때 클립에서 베낀다)

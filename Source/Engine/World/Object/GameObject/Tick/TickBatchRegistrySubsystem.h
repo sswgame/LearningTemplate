@@ -126,18 +126,6 @@ namespace sw
     /** @brief 틱 원소를 돌릴지 보고 돌립니다(일괄 함수 · 가상 일괄 함수 · 칸 길이 함께 쓴다). */
     struct SW_API TickBatchUtil
     {
-        /**
-         * @brief 원소 하나를 틱할지 봅니다 — 기본 경로(`runTickItemIfLive`)와 같은 검사(삭제 대기 · 자기 활성 · 주 틱 참여 또는 서브틱 실행 여부)입니다.
-         * @details 서브틱 등록 · 해제 · 활성 변경은 틱 뒤로 미뤄지고, 실행 여부(원자 마스크 · `_bRunnable`)만 틱 중에 바로 바뀐다 — 그래서 원소마다 본다.
-         *          템플릿인 까닭은 이 헤더가 `Component.h` 를 끌어오지 않게(부르는 쪽이 완전한 타입을 안다)다.
-         */
-        template <typename TComponent>
-        static bool shouldRunTickElement( const TComponent& comp, uint32 subTickID )
-        {
-            if ( comp.isPendingDestroy() || comp.isActiveSelf() == false )
-                return false;
-            return subTickID == 0 ? comp.canEverTick() : comp.isSubTickActive( subTickID );
-        }
 
         /**
          * @brief 원소 하나를 틱합니다 — `TickBatchUtil::shouldRunTickElement` 와 주기 차례를 보고 @p TAccess 의 `tick` · `subTick` 으로 부릅니다. 돌았으면 true 입니다.
@@ -179,6 +167,20 @@ namespace sw
             name.append( "GT.Scene.tickBatch." );
             name.append( pTypeName );
             return name;
+        }
+
+    private:
+        /**
+         * @brief 원소 하나를 틱할지 봅니다 — 기본 경로(`runTickItemIfLive`)와 같은 검사(삭제 대기 · 자기 활성 · 주 틱 참여 또는 서브틱 실행 여부)입니다.
+         * @details 서브틱 등록 · 해제 · 활성 변경은 틱 뒤로 미뤄지고, 실행 여부(원자 마스크 · `_bRunnable`)만 틱 중에 바로 바뀐다 — 그래서 원소마다 본다.
+         *          템플릿인 까닭은 이 헤더가 `Component.h` 를 끌어오지 않게(부르는 쪽이 완전한 타입을 안다)다.
+         */
+        template <typename TComponent>
+        static bool shouldRunTickElement( const TComponent& comp, uint32 subTickID )
+        {
+            if ( comp.isPendingDestroy() || comp.isActiveSelf() == false )
+                return false;
+            return subTickID == 0 ? comp.canEverTick() : comp.isSubTickActive( subTickID );
         }
     };
 

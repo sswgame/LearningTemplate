@@ -3,6 +3,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
 
+namespace sw
+{
+    /** @struct IRHICommandContextTestAccess @brief `IRHICommandContext` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct IRHICommandContextTestAccess
+    {
+        static bool canResumeRenderPass( const RHIRenderPassInfo& open, const RHIRenderPassInfo& next ) { return IRHICommandContext::canResumeRenderPass( open, next ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestRHIRenderPassInterrupt )
 
 // 패스 밖의 일(전이 · 복사 · 디스패치)이 열린 렌더 패스를 닫으면 그 패스의 남은 드로우가 빠진다(G버퍼가 패스를 연 뒤 입력을 걸어 장면이 사라졌다).
@@ -188,22 +197,22 @@ SW_TEST_CASE( RHIRenderPassInterruptTest, SuspendedPassStaysOpenForCommandsTheBa
 SW_TEST_CASE( RHIRenderPassInterruptTest, ResumeNeedsTheSameTargetsAndCompatibleStoreOps )
 {
     const RHIRenderPassInfo open = RHIRenderPassBeginInfo::color( RHITextureHandle{ 5 }, RHIRenderPassLoadOp::Clear ).setDepth( RHITextureHandle{ 6 }, RHIRenderPassLoadOp::Clear ).getInfo();
-    SW_EXPECT_TRUE( IRHICommandContext::canResumeRenderPass(
+    SW_EXPECT_TRUE( IRHICommandContextTestAccess::canResumeRenderPass(
         open, RHIRenderPassBeginInfo::color( RHITextureHandle{ 5 }, RHIRenderPassLoadOp::Load ).setDepth( RHITextureHandle{ 6 }, RHIRenderPassLoadOp::Load ).getInfo() ) );
-    SW_EXPECT_TRUE( IRHICommandContext::canResumeRenderPass(
+    SW_EXPECT_TRUE( IRHICommandContextTestAccess::canResumeRenderPass(
         open, RHIRenderPassBeginInfo::color( RHITextureHandle{ 5 }, RHIRenderPassLoadOp::DontCare ).setDepth( RHITextureHandle{ 6 }, RHIRenderPassLoadOp::Load ).getInfo() ) );
-    SW_EXPECT_FALSE( IRHICommandContext::canResumeRenderPass( open, RHIRenderPassBeginInfo::color( RHITextureHandle{ 5 }, RHIRenderPassLoadOp::Load ).getInfo() ) ); // 깊이가 없다
-    SW_EXPECT_FALSE( IRHICommandContext::canResumeRenderPass(
+    SW_EXPECT_FALSE( IRHICommandContextTestAccess::canResumeRenderPass( open, RHIRenderPassBeginInfo::color( RHITextureHandle{ 5 }, RHIRenderPassLoadOp::Load ).getInfo() ) ); // 깊이가 없다
+    SW_EXPECT_FALSE( IRHICommandContextTestAccess::canResumeRenderPass(
         open, RHIRenderPassBeginInfo::color( RHITextureHandle{ 7 }, RHIRenderPassLoadOp::Load ).setDepth( RHITextureHandle{ 6 }, RHIRenderPassLoadOp::Load ).getInfo() ) ); // 다른 컬러
-    SW_EXPECT_FALSE( IRHICommandContext::canResumeRenderPass(
+    SW_EXPECT_FALSE( IRHICommandContextTestAccess::canResumeRenderPass(
         open, RHIRenderPassBeginInfo::color( RHITextureHandle{ 5 }, RHIRenderPassLoadOp::Load ).setDepth( RHITextureHandle{ 6 }, RHIRenderPassLoadOp::Clear ).getInfo() ) ); // 깊이를 지운다
     const RHIRenderPassInfo discardDepth = RHIRenderPassBeginInfo::color( RHITextureHandle{ 5 }, RHIRenderPassLoadOp::Load )
                                                .setDepth( RHITextureHandle{ 6 }, RHIRenderPassLoadOp::Load, RHIRenderPassStoreOp::DontCare )
                                                .getInfo();
-    const RHIRenderPassInfo keepDepth = RHIRenderPassBeginInfo::color( RHITextureHandle{ 5 }, RHIRenderPassLoadOp::Load ).setDepth( RHITextureHandle{ 6 }, RHIRenderPassLoadOp::Load ).getInfo();
-    SW_EXPECT_TRUE( IRHICommandContext::canResumeRenderPass( open, discardDepth ) );       // 뒤가 버리는 깊이(마지막 오프너의 자동 DontCare)는 앞이 저장해도 된다
-    SW_EXPECT_FALSE( IRHICommandContext::canResumeRenderPass( discardDepth, keepDepth ) ); // 앞이 버리기로 연 깊이를 뒤가 저장할 수는 없다
-    SW_EXPECT_FALSE( IRHICommandContext::canResumeRenderPass(
+    const RHIRenderPassInfo keepDepth    = RHIRenderPassBeginInfo::color( RHITextureHandle{ 5 }, RHIRenderPassLoadOp::Load ).setDepth( RHITextureHandle{ 6 }, RHIRenderPassLoadOp::Load ).getInfo();
+    SW_EXPECT_TRUE( IRHICommandContextTestAccess::canResumeRenderPass( open, discardDepth ) );       // 뒤가 버리는 깊이(마지막 오프너의 자동 DontCare)는 앞이 저장해도 된다
+    SW_EXPECT_FALSE( IRHICommandContextTestAccess::canResumeRenderPass( discardDepth, keepDepth ) ); // 앞이 버리기로 연 깊이를 뒤가 저장할 수는 없다
+    SW_EXPECT_FALSE( IRHICommandContextTestAccess::canResumeRenderPass(
         open, RHIRenderPassBeginInfo::color( RHITextureHandle{ 5 }, RHIRenderPassLoadOp::Load ).setDepth( RHITextureHandle{ 6 }, RHIRenderPassLoadOp::Load ).setExtent( RHIPhysicalExtent{ 16, 16 } ).getInfo() ) ); // 다른 크기
 }
 
@@ -244,7 +253,6 @@ SW_TEST_CASE( RHIRenderPassInterruptTest, BeginInfoFactoriesKeepColorCountAndBin
     const RHIRenderPassBeginInfo one = RHIRenderPassBeginInfo::color( RHITextureHandle{ 3 }, RHIRenderPassLoadOp::Load ).setExtent( RHIPhysicalExtent{ 8, 4 } );
     SW_EXPECT_EQUAL( 1u, one.getInfo()._colorTargetCount );
     SW_EXPECT_TRUE( one.getInfo()._bBindColor == SW_TRUE );
-    SW_EXPECT_EQUAL( 8u, one.getWidth() );
 }
 
 /**

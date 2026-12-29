@@ -204,7 +204,7 @@ namespace sw
             static DevCommandResult runReplay( const vector<string>& listArgument )
             {
                 DevToolsHostSubsystem& host   = ISubsystemLocator::getSubsystemFrom<DevToolsHostSubsystem>( engine::EngineScopeUtil::getEngineSubsystems() );
-                const AbsolutePath     folder = listArgument.empty() ? BugReport::findLatestFolder( BugReport::getRoot() ) : FileUtil::toDiskPath( listArgument[0] );
+                const AbsolutePath     folder = listArgument.empty() ? BugReportInternal::findLatestFolder( BugReport::getRoot() ) : FileUtil::toDiskPath( listArgument[0] );
                 BugReport              recorded;
                 if ( folder.empty() || BugReport::readInfo( folder, recorded ) == false )
                     return DevCommandFailure::make( "bugreport.replay: could not read the report info (see the log)" );
@@ -226,6 +226,36 @@ namespace sw
             static DevCommandResult runBugReportGoto( const vector<string>& listArgument )
             {
                 return BugReport::goTo( engine::EngineScopeUtil::getSubsystem<SceneSubsystem>(), listArgument.empty() ? string_view{} : string_view( listArgument[0] ) );
+            }
+
+            /**
+             * @brief `<root>/<yyyyMMdd-HHmmss>` 폴더를 만들고 경로를 돌려줍니다. 같은 이름이 이미 있으면 `-2`, `-3` … 을 붙입니다.
+             * @return 만든 폴더 경로. 만들지 못하면 빈 문자열입니다.
+             */
+            static AbsolutePath makeUniqueFolder( const AbsolutePath& root, const LocalCalendarTime& localTime )
+            {
+                utf8 arrFileName[LocalCalendarTime::kFileNameTextLength + 1];
+                localTime.writeFileNameText( arrFileName );
+                // 같은 초에 다른 프로세스(병렬 실행)가 같은 이름을 고를 수 있다 — 만들기가 곧 자리 잡기다.
+                return FileUtil::reserveUniquePath( root.join( arrFileName ), {}, FileEntryType::Folder, BugReportInternal::kMaxSameSecondSuffix );
+            }
+
+            /** @brief @p root 아래 BugReport 폴더 가운데 가장 최근(이름 순으로 마지막)의 경로입니다. 없으면 빈 문자열입니다. */
+            static AbsolutePath findLatestFolder( const AbsolutePath& root )
+            {
+                return FileUtil::findLatestReservedFolder( root ); // 이름이 yyyyMMdd-HHmmss(-n) 이라 자연 순서가 시간 순이다(`-10` 이 `-9` 뒤)
+            }
+
+            /** @brief 시선 벡터를 pitch 와 yaw(도, roll 0)로 바꿉니다. */
+            static float3 computeRotationDegrees( const float3& forward )
+            {
+                const float32 length = forward.getLength();
+                if ( length <= 0.0f )
+                    return float3{};
+                const float3  direction = forward / length;
+                const float32 pitch     = MathUtil::asin( MathUtil::clamp( -direction._y, -1.0f, 1.0f ) );
+                const float32 yaw       = OrientationUtil::computeYaw( direction );
+                return float3{ MathUtil::toDegree( pitch ), MathUtil::toDegree( yaw ), 0.0f };
             }
         };
     } // namespace
@@ -289,30 +319,6 @@ namespace sw
             }
         } );
         return true;
-    }
-
-    AbsolutePath BugReport::makeUniqueFolder( const AbsolutePath& root, const LocalCalendarTime& localTime )
-    {
-        utf8 arrFileName[LocalCalendarTime::kFileNameTextLength + 1];
-        localTime.writeFileNameText( arrFileName );
-        // 같은 초에 다른 프로세스(병렬 실행)가 같은 이름을 고를 수 있다 — 만들기가 곧 자리 잡기다.
-        return FileUtil::reserveUniquePath( root.join( arrFileName ), {}, FileEntryType::Folder, BugReportInternal::kMaxSameSecondSuffix );
-    }
-
-    AbsolutePath BugReport::findLatestFolder( const AbsolutePath& root )
-    {
-        return FileUtil::findLatestReservedFolder( root ); // 이름이 yyyyMMdd-HHmmss(-n) 이라 자연 순서가 시간 순이다(`-10` 이 `-9` 뒤)
-    }
-
-    float3 BugReport::computeRotationDegrees( const float3& forward )
-    {
-        const float32 length = forward.getLength();
-        if ( length <= 0.0f )
-            return float3{};
-        const float3  direction = forward / length;
-        const float32 pitch     = MathUtil::asin( MathUtil::clamp( -direction._y, -1.0f, 1.0f ) );
-        const float32 yaw       = OrientationUtil::computeYaw( direction );
-        return float3{ MathUtil::toDegree( pitch ), MathUtil::toDegree( yaw ), 0.0f };
     }
 
     bool BugReport::tryComputeFolderHash( const AbsolutePath& folder, uint64& outHash )
@@ -393,7 +399,7 @@ namespace sw
             if ( pCamera != nullptr )
             {
                 inputs._report._cameraPosition        = pCamera->getCameraPosition();
-                inputs._report._cameraRotationDegrees = computeRotationDegrees( pCamera->getCameraForward() );
+                inputs._report._cameraRotationDegrees = BugReportInternal::computeRotationDegrees( pCamera->getCameraForward() );
             }
         }
         inputs._pFrameProfiler                   = &engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>();
@@ -412,7 +418,7 @@ namespace sw
     bool BugReport::capture( const BugReportInputs& inputs, AbsolutePath& outFolder )
     {
         outFolder                    = {};
-        const AbsolutePath directory = makeUniqueFolder( inputs._root, inputs._localTime );
+        const AbsolutePath directory = BugReportInternal::makeUniqueFolder( inputs._root, inputs._localTime );
         if ( directory.empty() )
         {
             SW_LOG_WARNING_ID( "BugReport.BugreportCouldNotCreate", "bugreport: could not create a folder under '%#'", inputs._root.str() );
@@ -474,7 +480,7 @@ namespace sw
 
     DevCommandResult BugReport::goTo( SceneSubsystem& sceneManager, string_view folderPath )
     {
-        const AbsolutePath folder = folderPath.empty() ? findLatestFolder( BugReport::getRoot() ) : FileUtil::toDiskPath( folderPath );
+        const AbsolutePath folder = folderPath.empty() ? BugReportInternal::findLatestFolder( BugReport::getRoot() ) : FileUtil::toDiskPath( folderPath );
         BugReport          report;
         if ( folder.empty() || readInfo( folder, report ) == false )
             return DevCommandFailure::makeFormat( "bugreport.goto: no BugReport folder at '%#'", folder.str() );

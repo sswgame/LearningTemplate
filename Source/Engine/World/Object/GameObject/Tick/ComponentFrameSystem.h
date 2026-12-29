@@ -31,8 +31,6 @@ namespace sw
     class ComponentFrameSystem : public ISceneMainFrameSystem
     {
     public:
-        /** @brief 매니저에 붙은 시스템입니다. 없으면 nullptr 입니다. */
-        static TSystem* find( const GameObjectManager& manager ) { return manager.findFrameSystem<TSystem>(); }
         /** @brief 매니저의 시스템을 반환합니다. 없으면 붙입니다(게임 스레드, 틱 밖). */
         static TSystem& getOrCreate( GameObjectManager& manager ) { return manager.getOrCreateFrameSystem<TSystem>(); }
         /** @brief @p TComponent 가 하나도 등록되어 있지 않으면 시스템을 뗍니다. */

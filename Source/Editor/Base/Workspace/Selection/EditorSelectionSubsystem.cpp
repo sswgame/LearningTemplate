@@ -278,11 +278,6 @@ namespace sw::editor
             notifyChanged();
     }
 
-    bool EditorSelectionSubsystem::hasAsset( string_view assetPath ) const
-    {
-        return _selectedAsset.contains( assetPath );
-    }
-
     string_view EditorSelectionSubsystem::getPrimaryAsset() const
     {
         if ( _selectedAsset.empty() )
@@ -295,15 +290,6 @@ namespace sw::editor
         if ( _selectedObject.empty() == false )
         {
             _selectedObject.clear();
-            notifyChanged();
-        }
-    }
-
-    void EditorSelectionSubsystem::clearAssetSelection()
-    {
-        if ( _selectedAsset.empty() == false )
-        {
-            _selectedAsset.clear();
             notifyChanged();
         }
     }

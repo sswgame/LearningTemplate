@@ -107,11 +107,6 @@ namespace sw
         _bindingManager->setViewModel( pViewModel );
     }
 
-    UIViewModel* UIScreen::getViewModel() const
-    {
-        return _bindingManager->getViewModel();
-    }
-
     ListViewWidget* UIScreen::findListView( const utf8* pName )
     {
         ListViewWidget* pList = _tree.findWidget<ListViewWidget>( hashed_string( pName ) );

@@ -137,6 +137,9 @@ namespace sw
             pPointer = nullptr; // 호출한 쪽이 실수로 다시 쓰지 못하게 바로 무효화한다
         }
 
+    private:
+        friend struct LockFreeObjectPoolTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 이 풀의 블록 포인터가 몇 번째 슬롯인지입니다(`isOwnerOf` 를 먼저 거친 포인터만). */
         SW_INLINE uint32 getSlotIndex( const T* pPointer ) const
         {

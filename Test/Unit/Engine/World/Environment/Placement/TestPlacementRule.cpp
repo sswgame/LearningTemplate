@@ -2,11 +2,21 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/VectorMath.h"
 
 #include "Engine/World/Environment/Placement/PlacementRule.h"
 #include "Engine/World/Environment/Placement/PlacementTileSurface.h"
 
 #include "Framework/TestCaseRegistration.h"
+
+namespace sw
+{
+    /** @struct PlacementTileSurfaceTestAccess @brief `PlacementTileSurface` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PlacementTileSurfaceTestAccess
+    {
+        static uint8 getTileAt( const PlacementTileSurface& self, const float2& planePosition ) { return self.getTileAt( planePosition ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestPlacementRule )
 
@@ -317,7 +327,7 @@ SW_TEST_CASE( PlacementRuleTest, ScatterOnTwoDimensionalTiles )
     float32 closest  = MathUtil::kMaxFloat;
     for ( size_t first = 0; first < listInstance.size(); ++first )
     {
-        bOnGrass = bOnGrass && surface.getTileAt( listInstance[first]._planePosition ) == 0u && listInstance[first]._height == 0.0f;
+        bOnGrass = bOnGrass && PlacementTileSurfaceTestAccess::getTileAt( surface, listInstance[first]._planePosition ) == 0u && listInstance[first]._height == 0.0f;
         for ( size_t second = first + 1; second < listInstance.size(); ++second )
         {
             closest = MathUtil::min( closest, ( listInstance[first]._planePosition - listInstance[second]._planePosition ).getLength() );

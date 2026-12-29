@@ -137,7 +137,6 @@ namespace sw
         hashed_string    getCurrency() const;
         AbsolutePosition getShippingBinPosition() const { return _shippingBinPosition; }
         AbsolutePosition getShopPosition() const { return _shopPosition; }
-        bool             isNearShippingBin() const;
         bool             isNearShop() const;
         /** @brief 농부 폰을 쥔 조종자의 종류입니다(`ControlSystem::findControllerType`). 폰이 없으면 값이 없다. */
         FUNCTION( Watch = "Farm.FarmerControllerType", Tooltip = "PawnControllerType name of who holds the farmer (AI is the auto farmer AI)" )
@@ -172,6 +171,9 @@ namespace sw
         bool hasPendingSpawn() const override;
         /** @brief 농장 상태(밭, 출하함 구간, 농부, 날씨)를 씁니다. 달력은 월드 상태(`GameStateComponent`), 가방 · 돈은 플레이어 상태(`InventoryComponent` · `WalletComponent`)가 싣습니다. `ComponentStateCodec::captureObject` 가 부릅니다. */
         void serializeGameState( StateIO& io ) override;
+
+    private:
+        bool isNearShippingBin() const;
 
     private:
         /** @brief 도구마다의 버튼 · 기력 · 동작 · 효과입니다(.cpp 의 줄 표). 도구를 더할 때는 `FarmTool` 의 열거 줄과 그 표의 줄 하나를 더합니다. */

@@ -46,10 +46,6 @@ namespace sw
          */
         [[nodiscard]] bool send( string_view channelID, string_view text );
 
-        // 클라이언트의 메시지와 응답이 들어오는 길입니다. 테스트도 같은 길로 값을 넣습니다.
-        void appendMessage( ChatMessage&& message );
-        void onSendReply( const OnlineResult<ChatSendReply>& reply );
-
         const deque<ChatMessage>& getLines() const { return _listLine; }
         /** @brief 마지막 보내기 결과입니다. 공통 범주(로그인 · 장애 · 버전 · 빈 글)는 `_errorCode` 로 온다. */
         const ChatServiceResult& getLastResult() const { return _lastResult; }
@@ -57,6 +53,10 @@ namespace sw
         uint64                   getRevision() const { return _revision; }
         /** @brief 화면이 이 모델을 약하게 빌리는 출처입니다(`WeakRef`) — 모델이 화면보다 먼저 사라져도 화면이 사라진 모델을 부르지 않는다. */
         WeakRefSource& getWeakRefSource() { return _weakRefSource; }
+
+    private:
+        void appendMessage( ChatMessage&& message );
+        void onSendReply( const OnlineResult<ChatSendReply>& reply );
 
     private:
         deque<ChatMessage>  _listLine;

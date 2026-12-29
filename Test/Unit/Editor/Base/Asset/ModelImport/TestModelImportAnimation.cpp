@@ -3,6 +3,7 @@
 
 #define SW_TEST_INTERNAL // 형식 왕복 도우미(`FormatRoundTripTestUtil`)가 엔진 서비스(`TypeRegistry`)를 직접 쓴다
 
+#include "Core/Base/expected.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
 
@@ -16,6 +17,16 @@
 #include "Unit/Engine/Data/Serialization/FormatRoundTripTestUtil.h"
 
 #include <limits>
+
+namespace sw::editor
+{
+    /** @struct ModelImportAnimationTestAccess @brief `ModelImportAnimation` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ModelImportAnimationTestAccess
+    {
+        static optional<uint32> tryCountSampleIntervals( float32 sampleSpan ) { return ModelImportAnimation::tryCountSampleIntervals( sampleSpan ); }
+        static bool             readChannel( const cgltf_animation_sampler& sampler, uint32 componentCount, ModelImportAnimation::ChannelData& outChannel ) { return ModelImportAnimation::readChannel( sampler, componentCount, outChannel ); }
+    };
+} // namespace sw::editor
 
 SW_TEST_FILE_BEGIN( TestModelImportAnimation )
 
@@ -62,7 +73,7 @@ namespace
         sampler.output        = &output._accessor;
         sampler.interpolation = cgltf_interpolation_type_linear;
         ModelImportAnimation::ChannelData channel;
-        return ModelImportAnimation::readChannel( sampler, 3, channel );
+        return ModelImportAnimationTestAccess::readChannel( sampler, 3, channel );
     }
 
     /** @brief 타깃 둘인 메시의 모프 가중치 채널 하나(키 시각 {0, @p lastTime}, 보간 @p interpolation)를 @p listWeight 로 읽습니다. */
@@ -173,13 +184,13 @@ SW_TEST_CASE( ModelImportAnimationTest, ChannelRejectsInvalidKeyTimes )
  */
 SW_TEST_CASE( ModelImportAnimationTest, SampleIntervalsAreBounded )
 {
-    SW_EXPECT_FALSE( ModelImportAnimation::tryCountSampleIntervals( std::numeric_limits<float32>::quiet_NaN() ).has_value() );
-    SW_EXPECT_FALSE( ModelImportAnimation::tryCountSampleIntervals( std::numeric_limits<float32>::infinity() ).has_value() );
-    SW_EXPECT_FALSE( ModelImportAnimation::tryCountSampleIntervals( static_cast<float32>( ModelImportAnimation::kMaxSampleIntervalCount ) * 2.0f ).has_value() );
-    const optional<uint32> rounded = ModelImportAnimation::tryCountSampleIntervals( 2.5f );
+    SW_EXPECT_FALSE( ModelImportAnimationTestAccess::tryCountSampleIntervals( std::numeric_limits<float32>::quiet_NaN() ).has_value() );
+    SW_EXPECT_FALSE( ModelImportAnimationTestAccess::tryCountSampleIntervals( std::numeric_limits<float32>::infinity() ).has_value() );
+    SW_EXPECT_FALSE( ModelImportAnimationTestAccess::tryCountSampleIntervals( static_cast<float32>( ModelImportAnimation::kMaxSampleIntervalCount ) * 2.0f ).has_value() );
+    const optional<uint32> rounded = ModelImportAnimationTestAccess::tryCountSampleIntervals( 2.5f );
     SW_REQUIRE_TRUE( rounded.has_value() );
     SW_EXPECT_EQUAL( 3u, *rounded );
-    const optional<uint32> atLeastOne = ModelImportAnimation::tryCountSampleIntervals( 0.0f );
+    const optional<uint32> atLeastOne = ModelImportAnimationTestAccess::tryCountSampleIntervals( 0.0f );
     SW_REQUIRE_TRUE( atLeastOne.has_value() );
     SW_EXPECT_EQUAL( 1u, *atLeastOne );
 }

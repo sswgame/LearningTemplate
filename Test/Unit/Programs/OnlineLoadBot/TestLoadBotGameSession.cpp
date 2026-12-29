@@ -18,6 +18,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
 #include "Unit/Engine/Network/Session/LoopbackServerConfig.h"
+#include "Unit/Engine/Network/Session/NetSessionSubsystemTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestLoadBotGameSession )
 
@@ -77,7 +78,7 @@ namespace
             ServerConfig config        = test::LoopbackServerConfig::make();
             config._bGameConnectTicket = true;
             NetSessionParams params;
-            if ( _session.tryMakeServerParams( config, params ) == false || _session.initialize( params ) == false )
+            if ( NetSessionSubsystemTestAccess::tryMakeServerParams( _session, config, params ) == false || _session.initialize( params ) == false )
                 return false;
             if ( _session.getConnectSecurity().registerAuthenticator( &_authenticator ) == false )
                 return false;
@@ -101,7 +102,7 @@ namespace
             return true;
         }
 
-        uint32 computeWireVersion() const { return NetSessionSubsystem::combineWireContent( 0, _content ); }
+        uint32 computeWireVersion() const { return NetSessionSubsystemTestAccess::combineWireContent( 0, _content ); }
 
         /** @brief @p bot 이 붙거나 실패할 때까지 양쪽을 돌립니다. */
         AsyncLoadState runUntilResolved( LoadBotGameSession& bot )

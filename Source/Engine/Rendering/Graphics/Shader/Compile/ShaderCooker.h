@@ -146,20 +146,12 @@ namespace sw
         /** @brief 매크로 퍼뮤테이션(문자열 목록)으로 64비트 해시를 계산합니다(퍼뮤테이션이 없으면 0). `makeCompileDefines` 로 푼 뒤 define 판과 같은 해시다(머티리얼 퍼뮤테이션 해시도 이 값에 렌더 칸을 섞는다). */
         static uint64 computePermutationHash( const vector<string>& listPermutation );
 
-        /** @brief 매크로 퍼뮤테이션(ShaderMacroDefine 목록)으로 64비트 해시를 계산합니다(퍼뮤테이션이 없으면 0). */
-        static uint64 computePermutationHash( const vector<ShaderMacroDefine>& listDefine );
-
-        /** @brief 퍼뮤테이션 글 목록을 컴파일러에 넘길 매크로로 풉니다(`ShaderMacroDefine::parse`, 빈 줄은 뺀다). 쿠킹 요청 · 해시 · 정본이 모두 이것을 거친다. */
-        [[nodiscard]] static vector<ShaderMacroDefine> makeCompileDefines( const vector<string>& listPermutation );
-
         /**
          * @brief define 집합의 정본 글 목록입니다. 컴파일러에 넘기는 `NAME=VALUE` 를 그대로 적어 정렬했고 이름 없는 줄은 뺍니다. 받은 차례와 무관합니다.
          * @details 쿠킹 파일 이름(`computePermutationHash`) · 메모리 캐시 키(`ShaderCacheSubsystem`) · 셰이더 DDC 키가 모두 이것으로 define 을 적는다 — 받은 차례로 적으면
          *          같은 조합이 차례만 달라 헛 미스가 나고 DDC 에 두 벌이 쌓인다. 언리얼도 셰이더 컴파일 환경의 정의를 정렬해 DDC 키를 만든다.
          */
         [[nodiscard]] static vector<string> makeCanonicalDefines( const vector<ShaderMacroDefine>& listDefine );
-        /** @brief 글 목록 판 정본입니다(쿠킹 요청의 `_listPermutation`). `makeCompileDefines` 로 푼 뒤 define 판과 같다(`FOO` · `FOO=` 는 `FOO=1`). */
-        [[nodiscard]] static vector<string> makeCanonicalDefines( const vector<string>& listPermutation );
 
         /**
          * @brief 같은 바이너리 이름(경로 · 스테이지 · 진입점 · 퍼뮤테이션 해시 16 자리)에 정본 define 이 다른 요청 짝을 찾습니다. 같은 define 의 중복 요청은 짝이 아니다.
@@ -181,6 +173,16 @@ namespace sw
 
         /** @brief 쿠킹 테이블의 셰이더 폴더 이름(`RHIBackendInfo::_pShaderFolder`)으로 RHIBackend 를 역으로 구합니다. 모르는 이름 · 빈 이름이면 비어 있습니다. */
         [[nodiscard]] static optional<RHIBackend> findFormatForSubfolder( string_view subfolder );
+
+    private:
+        friend struct ShaderCookerTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 매크로 퍼뮤테이션(ShaderMacroDefine 목록)으로 64비트 해시를 계산합니다(퍼뮤테이션이 없으면 0). */
+        static uint64 computePermutationHash( const vector<ShaderMacroDefine>& listDefine );
+        /** @brief 퍼뮤테이션 글 목록을 컴파일러에 넘길 매크로로 풉니다(`ShaderMacroDefine::parse`, 빈 줄은 뺀다). 쿠킹 요청 · 해시 · 정본이 모두 이것을 거친다. */
+        [[nodiscard]] static vector<ShaderMacroDefine> makeCompileDefines( const vector<string>& listPermutation );
+        /** @brief 글 목록 판 정본입니다(쿠킹 요청의 `_listPermutation`). `makeCompileDefines` 로 푼 뒤 define 판과 같다(`FOO` · `FOO=` 는 `FOO=1`). */
+        [[nodiscard]] static vector<string> makeCanonicalDefines( const vector<string>& listPermutation );
     };
     static_assert( ShaderCooker::hasEveryTargetExtension(), "ShaderCooker::kArrAssetSuffix needs every ShaderTargetFormatTable extension" );
 } // namespace sw

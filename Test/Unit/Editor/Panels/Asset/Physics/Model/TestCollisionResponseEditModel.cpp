@@ -9,6 +9,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Editor/Base/Workspace/EditorTestWorkspace.h"
 
+namespace sw::editor
+{
+    /** @struct CollisionResponseEditModelTestAccess @brief `CollisionResponseEditModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CollisionResponseEditModelTestAccess
+    {
+        static const string& getText( const CollisionResponseEditModel& self ) { return self._text; }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestCollisionResponseEditModel )
 
 using namespace sw;
@@ -37,24 +46,24 @@ namespace
         {
             return R"(<!-- 시험 표 -->
 <PhysicsSettings _maxBodyCount="64" _maxBodyPairCount="64" _maxContactCount="64" _tempAllocatorBytes="65536" _maxDebrisBodyCount="8" _streamingFloorProbeDistance="1" _defaultMaterial="Default">
-	<_listChannel>
-		<CollisionChannelDef _name="Solid" _type="Object" _defaultResponse="Block" />
-		<CollisionChannelDef _name="Look" _type="Trace" _defaultResponse="Ignore" />
-	</_listChannel>
-	<_listProfile>
-		<CollisionProfileDef _name="Wall" _objectChannel="Solid" />
-		<CollisionProfileDef _name="Glass" _objectChannel="Solid">
-			<_listResponse>
-				<CollisionResponseDef _channel="Look" _response="Block" />
-			</_listResponse>
-		</CollisionProfileDef>
-	</_listProfile>
-	<_listMaterial>
-		<PhysicsMaterialDef _name="Default" />
-	</_listMaterial>
-	<_listGroundQueryLayer>
-		<item>Wall</item>
-	</_listGroundQueryLayer>
+ <_listChannel>
+  <CollisionChannelDef _name="Solid" _type="Object" _defaultResponse="Block" />
+  <CollisionChannelDef _name="Look" _type="Trace" _defaultResponse="Ignore" />
+ </_listChannel>
+ <_listProfile>
+  <CollisionProfileDef _name="Wall" _objectChannel="Solid" />
+  <CollisionProfileDef _name="Glass" _objectChannel="Solid">
+   <_listResponse>
+    <CollisionResponseDef _channel="Look" _response="Block" />
+   </_listResponse>
+  </CollisionProfileDef>
+ </_listProfile>
+ <_listMaterial>
+  <PhysicsMaterialDef _name="Default" />
+ </_listMaterial>
+ <_listGroundQueryLayer>
+  <item>Wall</item>
+ </_listGroundQueryLayer>
 </PhysicsSettings>
 )";
         }
@@ -75,7 +84,7 @@ SW_TEST_CASE( CollisionResponseEditModelTest, CellEditWritesOnlyNonDefaultLines 
     SW_EXPECT_TRUE( model.getResponse( 0, 0 ) == CollisionResponse::Overlap );
     SW_EXPECT_FALSE( model.isDefaultResponse( 0, 0 ) );
     SW_EXPECT_TRUE( model.getPhysicsSettings().makeCollisionLayers().getResponse( 0, 1 ) == CollisionResponse::Overlap ); // Wall 이 Solid 에 겹침 — Glass 와의 쌍도 약한 쪽
-    SW_EXPECT_TRUE( model.getText().find( "<!-- 시험 표 -->" ) != string::npos );
+    SW_EXPECT_TRUE( CollisionResponseEditModelTestAccess::getText( model ).find( "<!-- 시험 표 -->" ) != string::npos );
 
     SW_EXPECT_FALSE( model.setResponse( 0, 0, CollisionResponse::Overlap ) ); // 같은 값
     SW_REQUIRE_TRUE( model.setResponse( 1, 1, CollisionResponse::Ignore ) );  // 기본으로 — 줄을 뺀다

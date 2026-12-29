@@ -22,8 +22,20 @@
 #include "Unit/Engine/World/Object/Component/ComponentTestAccess.h"
 #include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
 #include "Unit/Engine/World/Object/GameObject/SceneIterationTestAccess.h"
+#include "Unit/Engine/World/Object/GameObject/Tick/TickRegistryTestAccess.h"
 #include "Unit/Engine/World/Object/GameObject/TickModeMoverTestComponent.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+
+namespace sw
+{
+    /** @struct GameObjectManagerTestAccess @brief `GameObjectManager` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GameObjectManagerTestAccess
+    {
+        static ISceneFrameSystem* findFrameSystem( const GameObjectManager& self, const hashed_string& key ) { return self.findFrameSystem( key ); }
+        static ISceneFrameSystem& attachFrameSystem( GameObjectManager& self, const hashed_string& key, unique_ptr<ISceneFrameSystem> pSystem ) { return self.attachFrameSystem( key, std::move( pSystem ) ); }
+        static void               removeFrameSystem( GameObjectManager& self, const hashed_string& key ) { self.removeFrameSystem( key ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestTickModes )
 
@@ -58,7 +70,7 @@ namespace
         TickModeFixture( const SceneEngineSubsystems& services, bool bBatchPath )
             : _manager{ services }
         {
-            _manager.getTickRegistry().setBatchPathEnabled( bBatchPath );
+            TickRegistryTestAccess::setBatchPathEnabled( _manager.getTickRegistry(), bBatchPath );
             SceneComponent* pShared = _manager.createGameObject( hashed_string( "Shared" ) )->addComponent<SceneComponent>();
             for ( uint32 index = 0; index < kMoverCount; ++index )
             {
@@ -274,7 +286,7 @@ namespace
         TickChainFixture( const SceneEngineSubsystems& services, bool bBatchPath )
             : _manager{ services }
         {
-            _manager.getTickRegistry().setBatchPathEnabled( bBatchPath );
+            TickRegistryTestAccess::setBatchPathEnabled( _manager.getTickRegistry(), bBatchPath );
             for ( uint32 index = 0; index < kLinkCount; ++index )
             {
                 TickModeChainTestComponent* pLink = _manager.createGameObject( hashed_string( "Link" ) )->addComponent<TickModeChainTestComponent>();
@@ -290,9 +302,9 @@ namespace
             for ( uint32 index = 1; index < kLinkCount; ++index )
             {
                 const TickPrerequisiteType type = index == kReadsWritesLink ? TickPrerequisiteType::ReadsWrites : TickPrerequisiteType::OrderOnly;
-                SW_EXPECT_TRUE( _listLink[index]->addTickPrerequisite( TickModeChainTestComponent::kChainSubTick, _listLink[index - 1]->_chainHandle, type ) );
+                SW_EXPECT_TRUE( ComponentTestAccess::addTickPrerequisite( *_listLink[index], TickModeChainTestComponent::kChainSubTick, _listLink[index - 1]->_chainHandle, type ) );
             }
-            SW_EXPECT_TRUE( _pSecond->addTickPrerequisite( TickModeChainTestComponent::kChainSubTick, _listLink[3]->_chainHandle, TickPrerequisiteType::OrderOnly ) );
+            SW_EXPECT_TRUE( ComponentTestAccess::addTickPrerequisite( *_pSecond, TickModeChainTestComponent::kChainSubTick, _listLink[3]->_chainHandle, TickPrerequisiteType::OrderOnly ) );
         }
 
         void run( uint32 frameCount )
@@ -342,7 +354,7 @@ namespace
         MainTickChainFixture( const SceneEngineSubsystems& services, bool bBatchPath )
             : _manager{ services }
         {
-            _manager.getTickRegistry().setBatchPathEnabled( bBatchPath );
+            TickRegistryTestAccess::setBatchPathEnabled( _manager.getTickRegistry(), bBatchPath );
             for ( uint32 index = 0; index < kLinkCount; ++index )
             {
                 TickModeMainChainTestComponent* pLink = _manager.createGameObject( hashed_string( "MainLink" ) )->addComponent<TickModeMainChainTestComponent>();
@@ -354,7 +366,7 @@ namespace
             for ( uint32 index = 1; index < kLinkCount; ++index )
             {
                 const TickPrerequisiteType type = index == kReadsWritesLink ? TickPrerequisiteType::ReadsWrites : TickPrerequisiteType::OrderOnly;
-                SW_EXPECT_TRUE( _listLink[index]->addTickPrerequisite( Component::kMainTickID, _listLink[index - 1]->getTickHandle(), type ) );
+                SW_EXPECT_TRUE( ComponentTestAccess::addTickPrerequisite( *_listLink[index], Component::kMainTickID, ComponentTestAccess::getTickHandle( *_listLink[index - 1] ), type ) );
             }
             _manager.beginPlay();
         }
@@ -382,7 +394,7 @@ namespace
         {
             _pLeader   = _manager.createGameObject( hashed_string( "Leader" ) )->addComponent<TickModeProtectedTickTestComponent>();
             _pFollower = _manager.createGameObject( hashed_string( "Follower" ) )->addComponent<TickModeMainChainTestComponent>();
-            SW_EXPECT_TRUE( _pFollower->addTickPrerequisite( Component::kMainTickID, _pLeader->getTickHandle(), type ) );
+            SW_EXPECT_TRUE( ComponentTestAccess::addTickPrerequisite( *_pFollower, Component::kMainTickID, ComponentTestAccess::getTickHandle( *_pLeader ), type ) );
             _manager.beginPlay();
         }
     };
@@ -728,7 +740,7 @@ SW_TEST_CASE( TickModesTest, ParallelFrameSystemRunsThroughJobContext )
     (void)manager.createGameObject( hashed_string( "Anchor" ) );
     manager.beginPlay();
     manager.update( GameSeconds{ 1.0f / 60.0f } );
-    const ParallelTestSystem* pSystem = static_cast<const ParallelTestSystem*>( manager.findFrameSystem( hashed_string( "ParallelTest" ) ) );
+    const ParallelTestSystem* pSystem = static_cast<const ParallelTestSystem*>( GameObjectManagerTestAccess::findFrameSystem( manager, hashed_string( "ParallelTest" ) ) );
     SW_REQUIRE_TRUE( pSystem != nullptr );
     SW_EXPECT_EQUAL( uint32{ 1 }, pSystem->_runCount );
     SW_EXPECT_EQUAL( uint32{ 1 }, pSystem->_deferredCount ); // 같은 프레임의 `ApplyPrePhysics` 가 돌렸다
@@ -834,10 +846,10 @@ SW_TEST_CASE( TickModesTest, DeferInsideDoublyNestedParallelForAsserts )
 SW_TEST_CASE( TickModesTest, AttachFrameSystemReturnsTheAttachedSystem )
 {
     GameObjectManager  manager;
-    ISceneFrameSystem& first  = manager.attachFrameSystem( hashed_string( "AttachFirst" ), make_unique<ParallelTestSystem>( false ) );
-    ISceneFrameSystem& second = manager.attachFrameSystem( hashed_string( "AttachSecond" ), make_unique<ParallelTestSystem>( false ) );
-    SW_EXPECT_TRUE( &first == manager.findFrameSystem( hashed_string( "AttachFirst" ) ) );
-    SW_EXPECT_TRUE( &second == manager.findFrameSystem( hashed_string( "AttachSecond" ) ) );
+    ISceneFrameSystem& first  = GameObjectManagerTestAccess::attachFrameSystem( manager, hashed_string( "AttachFirst" ), make_unique<ParallelTestSystem>( false ) );
+    ISceneFrameSystem& second = GameObjectManagerTestAccess::attachFrameSystem( manager, hashed_string( "AttachSecond" ), make_unique<ParallelTestSystem>( false ) );
+    SW_EXPECT_TRUE( &first == GameObjectManagerTestAccess::findFrameSystem( manager, hashed_string( "AttachFirst" ) ) );
+    SW_EXPECT_TRUE( &second == GameObjectManagerTestAccess::findFrameSystem( manager, hashed_string( "AttachSecond" ) ) );
 }
 
 /**
@@ -852,18 +864,18 @@ SW_TEST_CASE( TickModesTest, FrameSystemPlanFollowsAttachAndRemoveBetweenFrames 
     (void)manager.createGameObject( hashed_string( "Anchor" ) );
     manager.beginPlay();
     const GameSeconds         deltaTime{ 1.0f / 60.0f };
-    const ParallelTestSystem* pSecond = static_cast<const ParallelTestSystem*>( manager.findFrameSystem( hashed_string( "TestSecond" ) ) );
+    const ParallelTestSystem* pSecond = static_cast<const ParallelTestSystem*>( GameObjectManagerTestAccess::findFrameSystem( manager, hashed_string( "TestSecond" ) ) );
     SW_REQUIRE_TRUE( pSecond != nullptr );
     manager.update( deltaTime );
     SW_EXPECT_EQUAL( uint32{ 1 }, pSecond->_runCount );
 
-    manager.removeFrameSystem( hashed_string( "TestFirst" ) );
+    GameObjectManagerTestAccess::removeFrameSystem( manager, hashed_string( "TestFirst" ) );
     manager.update( deltaTime );
     SW_EXPECT_EQUAL( uint32{ 2 }, pSecond->_runCount );
 
     SW_REQUIRE_TRUE( manager.addFrameSystem( hashed_string( "TestThird" ), make_unique<ParallelTestSystem>( false ) ) );
     manager.update( deltaTime );
-    const ParallelTestSystem* pThird = static_cast<const ParallelTestSystem*>( manager.findFrameSystem( hashed_string( "TestThird" ) ) );
+    const ParallelTestSystem* pThird = static_cast<const ParallelTestSystem*>( GameObjectManagerTestAccess::findFrameSystem( manager, hashed_string( "TestThird" ) ) );
     SW_REQUIRE_TRUE( pThird != nullptr );
     SW_EXPECT_EQUAL( uint32{ 3 }, pSecond->_runCount );
     SW_EXPECT_EQUAL( uint32{ 1 }, pThird->_runCount );
@@ -966,7 +978,7 @@ SW_TEST_CASE( TickModesTest, StageSlotsFollowComponentOrder )
         // 선행 조건을 걸면 말단 오브젝트의 항목만 끼운다 — 증분
         for ( TickModeFollowerTestComponent* pFollower : { pFirst, pSecond } )
         {
-            SW_REQUIRE_TRUE( pFollower->addTickPrerequisite( pFollower->_followSubTickID, pLeader->getTickHandle(), TickPrerequisiteType::OrderOnly ) );
+            SW_REQUIRE_TRUE( ComponentTestAccess::addTickPrerequisite( *pFollower, pFollower->_followSubTickID, ComponentTestAccess::getTickHandle( *pLeader ), TickPrerequisiteType::OrderOnly ) );
         }
         manager.update( GameSeconds{ TickModeFixture::kDeltaTime } );
         const TickRegistry& registry = manager.getTickRegistry();
@@ -974,8 +986,8 @@ SW_TEST_CASE( TickModesTest, StageSlotsFollowComponentOrder )
         SW_EXPECT_TRUE( findStageIndex( registry, pFirst ) < findStageIndex( registry, pSecond ) );
 
         // 일괄 경로를 껐다 켜면 처음부터 다시 짓는다 — 전체 재구축
-        manager.getTickRegistry().setBatchPathEnabled( false );
-        manager.getTickRegistry().setBatchPathEnabled( true );
+        TickRegistryTestAccess::setBatchPathEnabled( manager.getTickRegistry(), false );
+        TickRegistryTestAccess::setBatchPathEnabled( manager.getTickRegistry(), true );
         manager.update( GameSeconds{ TickModeFixture::kDeltaTime } );
         SW_EXPECT_TRUE( findStageIndex( registry, pSecond ) < registry.getStages().size() );
         SW_EXPECT_TRUE( findStageIndex( registry, pFirst ) < findStageIndex( registry, pSecond ) );
@@ -1026,10 +1038,10 @@ SW_TEST_CASE( TickModesTest, OrderOnlyPrerequisitesBecomeTaskEdges )
     // 종류를 바꾸면 스테이지가 다시 갈린다 — 모두 쓰기를 보면 고리마다 레벨 하나(간선 없는 스테이지, 2b 는 4 와 같은 레벨).
     for ( uint32 index = 1; index < TickChainFixture::kLinkCount; ++index )
     {
-        SW_REQUIRE_TRUE( batched._listLink[index]->addTickPrerequisite( TickModeChainTestComponent::kChainSubTick, batched._listLink[index - 1]->_chainHandle,
-                                                                     TickPrerequisiteType::ReadsWrites ) );
+        SW_REQUIRE_TRUE( ComponentTestAccess::addTickPrerequisite( *batched._listLink[index], TickModeChainTestComponent::kChainSubTick, batched._listLink[index - 1]->_chainHandle,
+                                                                   TickPrerequisiteType::ReadsWrites ) );
     }
-    SW_REQUIRE_TRUE( batched._pSecond->addTickPrerequisite( TickModeChainTestComponent::kChainSubTick, batched._listLink[3]->_chainHandle, TickPrerequisiteType::ReadsWrites ) );
+    SW_REQUIRE_TRUE( ComponentTestAccess::addTickPrerequisite( *batched._pSecond, TickModeChainTestComponent::kChainSubTick, batched._listLink[3]->_chainHandle, TickPrerequisiteType::ReadsWrites ) );
     batched.run( 2 );
     batched.expectChainValues();
     uint32 maxLevel = 0;
@@ -1083,7 +1095,7 @@ SW_TEST_CASE( TickModesTest, MainTickPrerequisiteRaisesGroupAndIsRemoved )
     const SceneEngineSubsystems     services = SceneEngineSubsystems::makeFromBoundEngine();
     MainTickLeaderFixture           fixture{ services, TickPrerequisiteType::OrderOnly };
     TickModeMainChainTestComponent* pFollower = fixture._pFollower;
-    SW_EXPECT_FALSE( pFollower->addTickPrerequisite( Component::kMainTickID, pFollower->getTickHandle(), TickPrerequisiteType::OrderOnly ) );
+    SW_EXPECT_FALSE( ComponentTestAccess::addTickPrerequisite( *pFollower, Component::kMainTickID, ComponentTestAccess::getTickHandle( *pFollower ), TickPrerequisiteType::OrderOnly ) );
     SW_EXPECT_FALSE( ComponentTestAccess::unregisterSubTick( *pFollower, 0 ) );
     const vector<SubTickPrerequisite>* pListPrerequisite = ComponentTestAccess::findTickPrerequisites( *pFollower, 0 );
     SW_REQUIRE_TRUE( pListPrerequisite != nullptr );
@@ -1097,11 +1109,11 @@ SW_TEST_CASE( TickModesTest, MainTickPrerequisiteRaisesGroupAndIsRemoved )
     SW_EXPECT_EQUAL( uint32{ 1 }, pFollower->_frame );
     SW_EXPECT_EQUAL( uint32{ 1 }, fixture._pLeader->_tickCount );
 
-    SW_EXPECT_TRUE( pFollower->removeTickPrerequisite( Component::kMainTickID, fixture._pLeader->getTickHandle() ) );
-    SW_EXPECT_FALSE( pFollower->removeTickPrerequisite( Component::kMainTickID, fixture._pLeader->getTickHandle() ) ); // 이미 빠졌다
+    SW_EXPECT_TRUE( ComponentTestAccess::removeTickPrerequisite( *pFollower, Component::kMainTickID, ComponentTestAccess::getTickHandle( *fixture._pLeader ) ) );
+    SW_EXPECT_FALSE( ComponentTestAccess::removeTickPrerequisite( *pFollower, Component::kMainTickID, ComponentTestAccess::getTickHandle( *fixture._pLeader ) ) ); // 이미 빠졌다
     fixture._manager.update( GameSeconds{ kMainChainDeltaTime } );
     SW_EXPECT_TRUE( findMainTickStage( registry, pFollower ) == nullptr );
-    SW_EXPECT_FALSE( registry.hasPrerequisites() );
+    SW_EXPECT_FALSE( TickRegistryTestAccess::hasPrerequisites( registry ) );
     SW_EXPECT_EQUAL( uint32{ 2 }, pFollower->_frame ); // 기본 경로로 돌아가 계속 돈다
 }
 
@@ -1139,12 +1151,12 @@ SW_TEST_CASE( TickModesTest, MainTickPrerequisiteAddedDuringTickIsDeferred )
     const TickModeMainChainTestComponent* pLeader = manager.createGameObject( hashed_string( "Leader" ) )->addComponent<TickModeMainChainTestComponent>();
     DeferredSetterTestComponent*          pSetter = manager.createGameObject( hashed_string( "Probe" ) )->addComponent<DeferredSetterTestComponent>();
     SW_REQUIRE_TRUE( pLeader != nullptr && pSetter != nullptr );
-    const SubTickHandle leaderHandle    = pLeader->getTickHandle();
+    const SubTickHandle leaderHandle    = ComponentTestAccess::getTickHandle( *pLeader );
     bool                bAccepted       = false;
     bool                bListDuringTick = true;
     pSetter->_onFirstTick               = Delegate<void( Component& )>( [&]( Component& self )
     {
-        bAccepted       = self.addTickPrerequisite( Component::kMainTickID, leaderHandle, TickPrerequisiteType::OrderOnly );
+        bAccepted       = ComponentTestAccess::addTickPrerequisite( self, Component::kMainTickID, leaderHandle, TickPrerequisiteType::OrderOnly );
         bListDuringTick = ComponentTestAccess::findTickPrerequisites( self, 0 ) != nullptr;
     } );
     manager.beginPlay();
@@ -1171,7 +1183,7 @@ SW_TEST_CASE( TickModesTest, GameThreadSubTickConsumesOnceInObjectOrder )
     for ( const bool bBatchPath : { true, false } )
     {
         GameObjectManager manager{ services };
-        manager.getTickRegistry().setBatchPathEnabled( bBatchPath );
+        TickRegistryTestAccess::setBatchPathEnabled( manager.getTickRegistry(), bBatchPath );
         const GameObjectHandle                       target = manager.createGameObject( hashed_string( "Target" ) )->getHandle();
         vector<uint64>                               listRunOrder;
         vector<TickGameThreadConsumerTestComponent*> listConsumer;

@@ -262,8 +262,6 @@ namespace sw
         void addTag( TagID tag );
         /** @brief 태그를 제거합니다. TagComponent 가 없으면 아무것도 하지 않습니다. */
         void removeTag( TagID tag );
-        /** @brief 태그를 모두 제거합니다. 틱 중이면 `addTag` 처럼 미룹니다. */
-        void clearTags();
         /**
          * @brief TagComponent 의 태그 컨테이너입니다. 없으면 빈 컨테이너입니다. 읽기 전용이며, 쓰기는 `addTag`, `removeTag`, `clearTags` 로만 합니다.
          * @details 질의는 이 컨테이너 하나에 한다(`getTags().hasTag( tag, match )` · `query.matches( getTags() )`). 오브젝트에 같은 뜻의 질의 함수를 따로 두지 않는다.

@@ -49,16 +49,6 @@ namespace sw
         SharedAssetRef( shared_ptr<const T> pAsset, const WeakInternVersion<const T>* pVersion ) { attach( std::move( pAsset ), pVersion ); }
 
         /**
-         * @brief 소유하지 않고 따라가지 않는 참조입니다 — 공유 캐시 밖에서 지은 값(테스트 · 쥔 쪽이 수명을 지키는 지역 값)을 이 형식을 받는 쪽에 넘길 때만 쓴다.
-         * @details @p pAsset 은 이 참조보다 오래 살아야 한다. 공유 캐시가 준 값은 `load` 의 참조를 그대로 넘긴다(빌리면 다시 읽기를 따라가지 않는다).
-         */
-        [[nodiscard]] static SharedAssetRef borrow( const T* pAsset )
-        {
-            SharedAssetRef ref;
-            ref._pForeign = pAsset;
-            return ref;
-        }
-        /**
          * @brief 남이 쥔 산 에셋(@p pLive — 게임 범위에 걸린 카탈로그 칸)을 같이 쥐고 따라가는 참조입니다. 공유 캐시에서 온 객체가 아니면(테스트가 지은 값) 빌린다(`borrow`).
          * @details 날 포인터를 멤버로 들면 건 쪽이 놓은 뒤 끊긴다 — 쥐는 쪽은 이 참조로 받는다. 부르는 동안 @p pLive 는 쥔 쪽이 살려 둔다.
          */
@@ -145,6 +135,19 @@ namespace sw
         friend bool operator!=( std::nullptr_t, const SharedAssetRef& rhs ) { return rhs.get() != nullptr; }
 
     private:
+        friend struct SharedAssetRefTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
+         * @brief 소유하지 않고 따라가지 않는 참조입니다 — 공유 캐시 밖에서 지은 값(테스트 · 쥔 쪽이 수명을 지키는 지역 값)을 `shareLive` 가 받았을 때 쓴다.
+         * @details @p pAsset 은 이 참조보다 오래 살아야 한다. 공유 캐시가 준 값은 `load` 의 참조를 그대로 넘긴다(빌리면 다시 읽기를 따라가지 않는다).
+         */
+        [[nodiscard]] static SharedAssetRef borrow( const T* pAsset )
+        {
+            SharedAssetRef ref;
+            ref._pForeign = pAsset;
+            return ref;
+        }
+
         /** @brief 빈 참조에 @p pAsset 을 쥡니다. 판이 있으면 표의 따라가기 목록에 오른다. */
         void attach( shared_ptr<const T> pAsset, const WeakInternVersion<const T>* pVersion )
         {
@@ -199,8 +202,6 @@ namespace sw
         void bindLive( const T& live ) { bind( SharedAssetRef<T>::shareLive( &live ) ); }
         /** @brief 묶인 판입니다. 묶지 않았으면 nullptr 입니다. */
         [[nodiscard]] const T* findBound() const { return _pBound.get(); }
-        /** @brief 다시 읽혀 묶인 판이 최신 판이 아니면 true 입니다. */
-        [[nodiscard]] bool isStale() const { return _ref.get() != _pBound.get(); }
         /**
          * @brief 낡았으면 @p component 의 @p kRelink 를 틱 뒤로 미룹니다(틱의 `isStale` → `deferPostTickOnComponent` 두 줄). 비공개 함수도 그 클래스 안에서 `&T::함수` 로 넘길 수 있다.
          * @details @p context 는 `TickContext` 다(이 헤더는 틱을 모르므로 템플릿 인자로 받는다). 다시 묶는 몸통(`relink` 의 reopen)은 형식마다 달라 @p kRelink 가 맡는다.
@@ -231,6 +232,10 @@ namespace sw
             _pBound.reset();
             _ref.reset();
         }
+
+    private:
+        /** @brief 다시 읽혀 묶인 판이 최신 판이 아니면 true 입니다. */
+        [[nodiscard]] bool isStale() const { return _ref.get() != _pBound.get(); }
 
     private:
         SharedAssetRef<T>   _ref;    ///< 연 에셋(다시 읽히면 새 판을 가리킨다)

@@ -14,6 +14,15 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        /** @brief 캡처 파일 경로(`Profiler/ProfilerCapture.txt`)입니다. */
+        AbsolutePath getCaptureFilePath()
+        {
+            return ProcessRoots::get()._output.join( "Profiler" ).join( "ProfilerCapture.txt" );
+        }
+    } // namespace
+
     ProfilerCaptureViewModel::ProfilerCaptureViewModel()
         : ProfilerCaptureViewModel{ ClockReference::realTime() }
     {
@@ -93,11 +102,6 @@ namespace sw::editor
         _bRowsStale            = SW_TRUE;
         SW_LOG_INFO_ID( "Profiler.CaptureLoaded", "Profiler capture loaded: %#", path.c_str() );
         return true;
-    }
-
-    AbsolutePath ProfilerCaptureViewModel::getCaptureFilePath()
-    {
-        return ProcessRoots::get()._output.join( "Profiler" ).join( "ProfilerCapture.txt" );
     }
 
     void ProfilerCaptureViewModel::setSort( float64 ProfilerScopeRow::* pSortValue, SortOrder order )

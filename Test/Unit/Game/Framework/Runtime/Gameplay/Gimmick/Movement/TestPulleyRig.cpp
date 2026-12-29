@@ -14,8 +14,19 @@
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/Visual/Component/InstancedMeshComponentTestAccess.h"
+#include "Unit/Engine/World/Physics/Component/JointBaseComponentTestAccess.h"
 #include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+
+namespace sw
+{
+    /** @struct WinchComponentTestAccess @brief `WinchComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct WinchComponentTestAccess
+    {
+        static float32 getRopeLength( const WinchComponent& self ) { return self.getRopeLength(); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestPulleyRig )
 
@@ -71,7 +82,7 @@ SW_TEST_CASE( PulleyRigTest, HeavyLoadLiftsLightLoad )
     manager.beginPlay();
     test::PhysicsTestBodies::runFrames( manager,30 );
 
-    SW_REQUIRE_TRUE( pJoint->getJointHandle().isValid() );
+    SW_REQUIRE_TRUE( JointBaseComponentTestAccess::getJointHandle( *pJoint ).isValid() );
     SW_EXPECT_TRUE( pHeavy->getWorldPosition()._y < 2.8f );
     SW_EXPECT_TRUE( pLight->getWorldPosition()._y > 1.2f );
     SW_EXPECT_NEAR( 6.0f, pJoint->getJointPosition(), 0.1f ); // 2 m + 4 m
@@ -88,8 +99,8 @@ SW_TEST_CASE( PulleyRigTest, ShorterRopeLiftsSingleLoad )
     RigidBodyComponent* pLoad = Internal::addLoad( manager, *pJoint, "Load", float3{ 0.0f, 1.0f, 0.0f }, 10.0f );
     SW_REQUIRE_NOT_NULL( pLoad );
     manager.beginPlay();
-    test::PhysicsTestBodies::runFrames( manager,30 );
-    SW_REQUIRE_TRUE( pJoint->getJointHandle().isValid() );
+    test::PhysicsTestBodies::runFrames( manager, 30 );
+    SW_REQUIRE_TRUE( JointBaseComponentTestAccess::getJointHandle( *pJoint ).isValid() );
     SW_EXPECT_NEAR( 1.0f, pLoad->getWorldPosition()._y, 0.05f ); // 지을 때 길이 4 m 에 매달려 있다
     SW_EXPECT_NEAR( 4.0f, pJoint->getJointPosition(), 0.05f );   // 짐이 하나인 로프도 관절이 길이를 잰다
 
@@ -115,7 +126,7 @@ SW_TEST_CASE( PulleyRigTest, StaticLoadIsRefused )
     manager.beginPlay();
     test::PhysicsTestBodies::runFrames( manager,5 );
 
-    SW_EXPECT_FALSE( pJoint->getJointHandle().isValid() );
+    SW_EXPECT_FALSE( JointBaseComponentTestAccess::getJointHandle( *pJoint ).isValid() );
 }
 
 /** @brief [PulleyRigTest] 윈치 갈고리: 범위 안의 가장 가까운 동적 강체를 걸어 감아 올리고, 다시 부르면 놓는다 */
@@ -139,7 +150,7 @@ SW_TEST_CASE( PulleyRigTest, WinchHooksAndReleasesTheNearestLooseBody )
     SW_EXPECT_TRUE( pWinch->isHooked() );
     SW_EXPECT_TRUE( pNear->getOwner().getParent() == &pWinch->getOwner() );
     SW_EXPECT_TRUE( pFar->getOwner().getParent() == nullptr );
-    SW_EXPECT_NEAR( 4.0f, pWinch->getRopeLength(), 0.01f ); // 바퀴(y 5)에서 짐(y 1)까지
+    SW_EXPECT_NEAR( 4.0f, WinchComponentTestAccess::getRopeLength( *pWinch ), 0.01f ); // 바퀴(y 5)에서 짐(y 1)까지
 
     SW_REQUIRE_TRUE( pWinch->toggleHook() );
     SW_EXPECT_FALSE( pWinch->isHooked() );
@@ -170,9 +181,9 @@ SW_TEST_CASE( PulleyRigTest, ChainTrackFlowsLinks )
     manager.beginPlay();
     test::PhysicsTestBodies::runFrames( manager,15 ); // 1 m/s 로 0.25 초
 
-    SW_REQUIRE_TRUE( pLinks->getInstances().size() == 20 ); // 둘레 10 m ÷ 0.5 m
+    SW_REQUIRE_TRUE( InstancedMeshComponentTestAccess::getInstances( *pLinks ).size() == 20 ); // 둘레 10 m ÷ 0.5 m
     SW_EXPECT_NEAR( 0.25f, *pTravel, 0.02f );
-    SW_EXPECT_NEAR( 0.25f, pLinks->getInstances().front()._position._x, 0.02f );
+    SW_EXPECT_NEAR( 0.25f, InstancedMeshComponentTestAccess::getInstances( *pLinks ).front()._position._x, 0.02f );
 }
 
 /** @brief [PulleyRigTest] XY 평면 밖(눕힌 XZ) 궤도의 링크는 +X 가 접선, +Z 가 옆 축을 따른다 — 예전에는 Z 회전만 줘서 눕힌 궤도의 링크가 돌지 않았다 */
@@ -197,8 +208,8 @@ SW_TEST_CASE( PulleyRigTest, ChainTrackLinksFollowAnyPlane )
     manager.beginPlay();
     test::PhysicsTestBodies::runFrames( manager, 2 );
 
-    SW_REQUIRE_TRUE( pLinks->getInstances().empty() == false );
-    const quaternion rotation = quaternion::makeFromYawPitchRoll( pLinks->getInstances().front()._rotation );
+    SW_REQUIRE_TRUE( InstancedMeshComponentTestAccess::getInstances( *pLinks ).empty() == false );
+    const quaternion rotation = quaternion::makeFromYawPitchRoll( InstancedMeshComponentTestAccess::getInstances( *pLinks ).front()._rotation );
     const float3     along    = float3::transform( float3{ 1.0f, 0.0f, 0.0f }, rotation );
     const float3     side     = float3::transform( float3{ 0.0f, 0.0f, 1.0f }, rotation );
     SW_EXPECT_NEAR( 1.0f, along._z, 1.0e-3f );

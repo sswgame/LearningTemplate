@@ -381,11 +381,6 @@ namespace sw
         return false;
     }
 
-    void SheddingCardGame::pollEvents( vector<SheddingCardEvent>& outListEvent )
-    {
-        _eventBuffer.takeAll( outListEvent );
-    }
-
     void SheddingCardGame::serializeState( StateIO& io )
     {
         const size_t savedHandCount = _listHand.size(); // 사람 수는 설정이 정한다
@@ -411,5 +406,4 @@ namespace sw
         io.validate( SheddingCardGameInternal::isPileSetFromDeck( listPile ) );
         _eventBuffer.clear();
     }
-
 } // namespace sw

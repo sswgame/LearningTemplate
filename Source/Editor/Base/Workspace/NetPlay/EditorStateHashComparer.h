@@ -3,7 +3,7 @@
  * @brief Multiplayer 창 Sync 탭(서버 디버깅 S7)의 틱별 상태 해시 비교입니다 — 두 이력을 모아 처음 어긋난 틱을 찾습니다. ImGui 에 의존하지 않습니다.
  * @details 이력의 원천은 셋이다. 디버그 채널로 붙은 서버의 `state.hashes`(세션이 띄운 전용 서버는 `-gv_stateHashHistory` 를 늘 켠다), 저장한 이력 파일,
  *          그리고 같은 줄 형식의 글(`StateHashHistorySubsystem::writeReport` — `<tick> <16자리 16진 해시>`)이다. 파일은 그 글을 그대로 담으므로 운영 서버가 남긴 이력과도 비교한다.
- *          해시는 씬 트랜스폼(이름 · 활성 · 월드 위치)만 접는다(`GameObjectHash`). 처음 어긋난 틱을 찾는 규칙은 `StateHashHistorySubsystem::tryGetFirstDivergence` 하나다.
+ *          해시는 씬 트랜스폼(이름 · 활성 · 월드 위치)만 접는다(`GameObjectHash`). 처음 어긋난 틱을 찾는 규칙은 이 파일의 .cpp 하나에 있다.
  *          클라이언트(App)는 서버 틱 번호를 모르므로 아직 원천이 아니다 — 같은 입력의 두 서버, 또는 서버와 저장한 이력을 비교한다.
  */
 #pragma once
@@ -73,8 +73,6 @@ namespace sw::editor
         void setClientOrigin( int32 sourceIndex, int32 processIndex );
         /** @brief 칸이 세션 클라이언트에서 읽은 것이면 그 프로세스 번호, 아니면 -1 입니다. */
         int32 getClientOrigin( int32 sourceIndex ) const;
-        /** @brief 칸이 디버그 채널에서 읽은 것이면 true 입니다. */
-        bool hasChannelOrigin( int32 sourceIndex ) const;
         /**
          * @brief 틱을 단 오브젝트 해시 두 목록을 견줘 다른 오브젝트 이름을 채웁니다. 두 틱이 다르면 거절합니다(다른 시각의 해시를 견주지 않는다).
          * @details 채널 칸과 탭의 클라이언트 칸(표준 입력으로 받은 목록)이 같이 쓰는 하나의 규칙이다.
@@ -111,10 +109,9 @@ namespace sw::editor
         bool          isComparisonCurrent() const { return _bComparisonCurrent; }
         const string& getLastError() const { return _lastError; }
 
-        /** @brief 틱 순으로 정렬된 두 목록에서 둘 다 있는 틱 수를 셉니다. */
-        static uint32 countCommonTicks( const vector<StateHashSample>& listLeft, const vector<StateHashSample>& listRight );
-
     private:
+        friend struct EditorStateHashComparerTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 칸을 채널에서 읽었을 때의 주소와 토큰입니다(`compareObjectsFromChannels` 가 같은 서버에 다시 묻는다). */
         struct ChannelOrigin
         {

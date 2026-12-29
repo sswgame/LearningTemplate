@@ -1,11 +1,21 @@
 #include "pch.h"
 
 #include "Game/Framework/Kits/Feature/Online/Admin/Editor/Model/IAdminCommandProvider.h"
+#include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <limits>
+
+namespace sw::editor
+{
+    /** @struct FakeAdminProviderTestAccess @brief `FakeAdminProvider` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FakeAdminProviderTestAccess
+    {
+        static const FakeAdminAccount* findAccount( const FakeAdminProvider& self, AccountID accountID ) { return self.findAccount( accountID ); }
+    };
+} // namespace sw::editor
 
 SW_TEST_FILE_BEGIN( TestFakeAdminProvider )
 
@@ -75,7 +85,7 @@ namespace
 
         static int64 findGold( const FakeAdminProvider& provider )
         {
-            const FakeAdminAccount* pAccount = provider.findAccount( FakeAdminProvider::kSeedPlayerID );
+            const FakeAdminAccount* pAccount = FakeAdminProviderTestAccess::findAccount( provider, FakeAdminProvider::kSeedPlayerID );
             for ( const LedgerBalance& balance : pAccount->_listBalance )
             {
                 if ( balance._assetID.getText() == "cur.gold" )
@@ -183,7 +193,7 @@ SW_TEST_CASE( FakeAdminProviderTest, AssetIDFollowsTheServerRule )
     SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminProtocol::Table::getIDOf<AdminAdjustAssetMethod>(), request ).hasError( OnlineError::kInvalidRequest ) );
     request._assetID = sw::LedgerAssetID::parseOrEmpty( "cur.silver" );
     SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminProtocol::Table::getIDOf<AdminAdjustAssetMethod>(), request ) == AdminResult::Ok ); // 없던 자산의 줄이 생긴다
-    SW_EXPECT_EQUAL( size_t( 2 ), provider.findAccount( FakeAdminProvider::kSeedPlayerID )->_listBalance.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), FakeAdminProviderTestAccess::findAccount( provider, FakeAdminProvider::kSeedPlayerID )->_listBalance.size() );
 }
 
 /** @brief 같은 키로 다시 보내면 처음 답을 돌려주고 다시 적용하지 않는다. 키가 없으면 새로 만들고, 실패한 명령은 기록하지 않아 고쳐 다시 보낼 수 있다. */
@@ -213,7 +223,7 @@ SW_TEST_CASE( FakeAdminProviderTest, SanctionRules )
     FakeAdminProvider provider{ kNow };
     provider.setActingRole( AdminRole::Super );
     SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminProtocol::Table::getIDOf<AdminSetSanctionMethod>(), FakeAdminProviderTestUtil::makeSanction( ServiceSanctionType::Ban, kNow + Duration::fromMilliseconds( 5 ) ) ) == AdminResult::Ok );
-    const FakeAdminAccount* pAccount = provider.findAccount( FakeAdminProvider::kSeedPlayerID );
+    const FakeAdminAccount* pAccount = FakeAdminProviderTestAccess::findAccount( provider, FakeAdminProvider::kSeedPlayerID );
     SW_EXPECT_TRUE( pAccount->_sanction._arrUntilByType[ServiceSanctionType::Ban] == ServiceSanctionState::kPermanent ); // 영구 정지는 길이를 보지 않는다
 
     AdminRequest lift = FakeAdminProviderTestUtil::makeSanction( ServiceSanctionType::Ban, UnixMilliseconds{ 0 } );

@@ -32,6 +32,17 @@
 #include "Framework/TestTags.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Gimmick/Combat/TurretComponentTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Vehicle/VehicleSeatComponentTestAccess.h"
+
+namespace sw
+{
+    /** @struct MountMovementComponentTestAccess @brief `MountMovementComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MountMovementComponentTestAccess
+    {
+        static MountGait computeRequestedGait( float32 moveAmount, bool bSprint ) { return MountMovementComponent::computeRequestedGait( moveAmount, bSprint ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestVehicleSeat )
 
@@ -118,11 +129,11 @@ SW_TEST_CASE( VehicleSeatTest, MountedGunFiresOnlyWithARider )
     pEnemy->addTag( "Objective.TeamB"_tag );
     fixture._manager.mergePendingAdds();
 
-    pGun->stepOnce();
-    SW_EXPECT_EQUAL( 0, pGun->getShotCount() );
+    TurretComponentTestAccess::stepOnce( *pGun );
+    SW_EXPECT_EQUAL( 0, TurretComponentTestAccess::getShotCount( *pGun ) );
     SW_REQUIRE_TRUE( VehicleSeatComponent::mount( *fixture._pRiderPawn, *fixture._pSeat ) == MountResult::Mounted );
-    pGun->stepOnce();
-    SW_EXPECT_EQUAL( 1, pGun->getShotCount() );
+    TurretComponentTestAccess::stepOnce( *pGun );
+    SW_EXPECT_EQUAL( 1, TurretComponentTestAccess::getShotCount( *pGun ) );
 }
 
 SW_TEST_CASE( VehicleSeatTest, DriverTakesTheVehicleAndGivesItBack )
@@ -562,13 +573,13 @@ SW_TEST_CASE( VehicleSeatTest, SeatIndexDropsEntriesWhenVehicleOrRiderIsDestroye
 
 SW_TEST_CASE( MountMovementTest, InputAmountPicksTheGait )
 {
-    SW_EXPECT_TRUE( MountMovementComponent::computeRequestedGait( 0.0f, false ) == MountGait::Idle );
-    SW_EXPECT_TRUE( MountMovementComponent::computeRequestedGait( 0.05f, true ) == MountGait::Idle ); // 스틱 떨림
-    SW_EXPECT_TRUE( MountMovementComponent::computeRequestedGait( 0.3f, false ) == MountGait::Walk );
-    SW_EXPECT_TRUE( MountMovementComponent::computeRequestedGait( 0.3f, true ) == MountGait::Walk ); // 느리면 질주하지 않는다
-    SW_EXPECT_TRUE( MountMovementComponent::computeRequestedGait( 0.7f, false ) == MountGait::Trot );
-    SW_EXPECT_TRUE( MountMovementComponent::computeRequestedGait( 1.0f, false ) == MountGait::Canter );
-    SW_EXPECT_TRUE( MountMovementComponent::computeRequestedGait( 0.7f, true ) == MountGait::Gallop );
+    SW_EXPECT_TRUE( MountMovementComponentTestAccess::computeRequestedGait( 0.0f, false ) == MountGait::Idle );
+    SW_EXPECT_TRUE( MountMovementComponentTestAccess::computeRequestedGait( 0.05f, true ) == MountGait::Idle ); // 스틱 떨림
+    SW_EXPECT_TRUE( MountMovementComponentTestAccess::computeRequestedGait( 0.3f, false ) == MountGait::Walk );
+    SW_EXPECT_TRUE( MountMovementComponentTestAccess::computeRequestedGait( 0.3f, true ) == MountGait::Walk ); // 느리면 질주하지 않는다
+    SW_EXPECT_TRUE( MountMovementComponentTestAccess::computeRequestedGait( 0.7f, false ) == MountGait::Trot );
+    SW_EXPECT_TRUE( MountMovementComponentTestAccess::computeRequestedGait( 1.0f, false ) == MountGait::Canter );
+    SW_EXPECT_TRUE( MountMovementComponentTestAccess::computeRequestedGait( 0.7f, true ) == MountGait::Gallop );
 }
 
 /** @brief [VehicleSeatTest] 탑승 가속감 곡선: 가속도를 거슬러 기운다(급정거 → 앞, 가속 → 뒤, 오른쪽 가속 → 왼쪽), 최대 기울기에서 자른다 */
@@ -676,7 +687,7 @@ SW_TEST_CASE( VehicleSeatTest, LimbPointsFollowTheVehicleAndSpreadZeroTurnsThemO
 {
     VehicleFixture fixture;
     fixture._pSeat->setLimbPoints( float3{ 0.0f, 1.0f, 0.5f }, 0.25f, float3{ 0.0f, 0.1f, 0.6f }, 0.0f );
-    const TraversalContacts contacts = fixture._pSeat->computeLimbContacts( float4x4::makeTranslation( float3{ 10.0f, 0.0f, 0.0f } ) );
+    const TraversalContacts contacts = VehicleSeatComponentTestAccess::computeLimbContacts( *fixture._pSeat, float4x4::makeTranslation( float3{ 10.0f, 0.0f, 0.0f } ) );
     SW_EXPECT_TRUE( contacts._bHands );
     SW_EXPECT_FALSE( contacts._bFeet );
     SW_EXPECT_NEAR( 9.75f, contacts._leftHand._x, 1e-4f );

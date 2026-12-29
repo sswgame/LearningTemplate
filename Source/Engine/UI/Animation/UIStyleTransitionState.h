@@ -43,8 +43,6 @@ namespace sw
 
         /** @brief 텍스트 @p text 를 읽습니다. 모르는 필드, 보간할 수 없는 필드, 읽지 못한 길이, 모르는 곡선이면 그 이유(영어)입니다. */
         [[nodiscard]] static expected<void> parse( string_view text, UIStyleTransition& outTransition );
-        /** @brief 필드 @p field 가 보간되는 필드(실수 성분)이면 true 입니다. */
-        static bool isInterpolable( UIStyleField field );
     };
 
     /**

@@ -24,21 +24,25 @@
 
 namespace sw::editor
 {
-    bool EditorSearchItem::matchesSubsequence( string_view text, string_view pattern )
+    namespace
     {
-        if ( pattern.empty() )
-            return true;
-        size_t patternIndex = 0;
-        for ( const utf8 ch : text )
+        /** @brief 대소문자 없이 @p pattern 의 글자가 @p text 에 순서대로 나오면 true 입니다(흩어진 일치). */
+        bool matchesSubsequence( string_view text, string_view pattern )
         {
-            if ( CharUtil::toLower( ch ) != CharUtil::toLower( pattern[patternIndex] ) )
-                continue;
-            ++patternIndex;
-            if ( patternIndex == pattern.size() )
+            if ( pattern.empty() )
                 return true;
+            size_t patternIndex = 0;
+            for ( const utf8 ch : text )
+            {
+                if ( CharUtil::toLower( ch ) != CharUtil::toLower( pattern[patternIndex] ) )
+                    continue;
+                ++patternIndex;
+                if ( patternIndex == pattern.size() )
+                    return true;
+            }
+            return false;
         }
-        return false;
-    }
+    } // namespace
 
     void EditorSearchItem::appendCommands( vector<EditorSearchItem>& inoutListItem )
     {

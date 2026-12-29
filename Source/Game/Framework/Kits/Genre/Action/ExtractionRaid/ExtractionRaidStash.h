@@ -135,7 +135,6 @@ namespace sw
          */
         [[nodiscard]] ExtractionRaidSettlement settle( bool bExtracted );
 
-        bool isLocked() const { return _bLocked == SW_TRUE; }
         /** @brief 진행 파일에 남기는 계정입니다(디렉터가 `PlayerStatsSubsystem::saveProgress` · `resetProgress` 에 넘긴다). */
         const ExtractionRaidAccount& getAccount() const { return _account; }
         const Wallet&                getWallet() const { return _account._wallet; }
@@ -158,10 +157,13 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
+        friend struct ExtractionRaidStashTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief @p inventory 의 칸마다 든 개수의 합입니다. */
         static int32 computeTotalCount( const Inventory& inventory );
         /** @brief 의뢰 일지가 낸 단계 보상(가게 통화의 돈)을 지갑에 넣습니다. */
         void payRewards();
+        bool isLocked() const { return _bLocked == SW_TRUE; }
 
     private:
         ExtractionRaidAccount _account;

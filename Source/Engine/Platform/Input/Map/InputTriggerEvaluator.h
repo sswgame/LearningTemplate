@@ -87,14 +87,10 @@ namespace sw
 
         const InputSettings& getSettings() const { return _settings; }
 
-        /** @brief 바인딩이 발화하는 데 필요한 누름 횟수입니다. MultiTap 은 `_tapCount`, DoubleTap 은 2, 나머지는 0 입니다. */
-        static uint32 getRequiredTapCount( const ActionBinding& binding );
         /** @brief 바인딩의 트리거가 실제로 쓰는 시간(초)입니다. 바인딩 값이 0 이면 트리거별 맵 값입니다. 시간을 쓰지 않는 트리거는 0 입니다. */
         float32 getEffectiveTriggerTime( const ActionBinding& binding ) const;
         /** @brief 이 바인딩이 "홀드에 닿았다" 를 보는 시간입니다. 홀드 트리거는 바인딩 시간, 나머지는 맵 값입니다. */
         float32 getHoldTime( const ActionBinding& binding ) const;
-        /** @brief 바인딩의 첫 슬롯이 마우스 단추면 true 입니다(끌기 · 더블클릭 거리를 보는 바인딩). */
-        static bool isPointerBinding( const ActionBinding& binding );
 
         /**
          * @brief @p sample 로 @p state 를 한 프레임 진행하고 발화(`_bTriggered`)를 정합니다. 눌림 · 뗌 · 홀드 · 연타 · 끌기 · 펄스 타이머가 모두 여기서 바뀝니다.
@@ -105,11 +101,15 @@ namespace sw
         static void endFrame( InputBindingState& state );
 
     private:
+        friend struct InputTriggerEvaluatorTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         bool evaluateTrigger( const ActionBinding& binding, const InputBindingState& state, float32 deltaSeconds ) const;
         /** @brief 눌림이 시작된 프레임에 연타 횟수를 세어 `_bDoubleClicked` 를 정합니다. */
         void advanceTapStreak( const ActionBinding& binding, InputBindingState& state, uint32 requiredTaps, float32 doubleWindow, const int2& mousePosition ) const;
         /** @brief 눌린 바인딩의 포인터가 이번 누름 위치(`_lastPress`)에서 끌기 문턱을 넘었는지 갱신합니다(`_bDragged` · `_bDragStarted`). */
         void advanceDrag( const ActionBinding& binding, InputBindingState& state, const int2& mousePosition ) const;
+        /** @brief 바인딩이 발화하는 데 필요한 누름 횟수입니다. MultiTap 은 `_tapCount`, DoubleTap 은 2, 나머지는 0 입니다. */
+        static uint32 getRequiredTapCount( const ActionBinding& binding );
 
     private:
         InputSettings _settings;

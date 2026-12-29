@@ -22,6 +22,7 @@
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Platform/Input/InputSubsystemTestAccess.h"
 #include "Unit/Engine/Platform/Input/InputTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/GameModeTestComponent.h"
 
@@ -375,7 +376,7 @@ SW_TEST_CASE( GameModeViewTest, MoreEventActionsThanButtonBitsKeepTheirSlots )
 SW_TEST_CASE( GameModeViewTest, PointerAimUsesTheChosenPlaneAndYieldsToTheGamepad )
 {
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     {
         CursorCommandWorld     world;
         GameObject* const      pCameraObject = world._manager.createGameObject( hashed_string( "Camera" ) );
@@ -405,7 +406,7 @@ SW_TEST_CASE( GameModeViewTest, PointerAimUsesTheChosenPlaneAndYieldsToTheGamepa
         SW_EXPECT_FALSE( pad.tryGetCursorPoint( camera, float3::UnitZ, point ) );
         SW_EXPECT_FALSE( padAnswered._cursorPoint.has_value() ); // 재생도 같은 틱에 포인터가 없다
     }
-    input.shutdown();
+    InputSubsystemTestAccess::shutdown( input );
 }
 
 SW_TEST_FILE_END()

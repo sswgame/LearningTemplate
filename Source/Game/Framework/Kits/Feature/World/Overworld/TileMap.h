@@ -54,8 +54,6 @@ namespace sw
          */
         [[nodiscard]] bool addSolidLayer( const TileMapData& layer, const TileSetAsset& tileSet );
 
-        /** @brief 맵 데이터를 비웁니다. */
-        void clear();
         /** @brief 맵 크기를 변경합니다. */
         void resize( int32 width, int32 height );
 
@@ -70,8 +68,6 @@ namespace sw
         /** @brief 기본 스폰 Y를 반환합니다. */
         int32 getSpawnY() const { return _data._spawnY; }
 
-        /** @brief 그 칸에서 레이어가 켜져 있는지 반환합니다. 맵 밖이면 false 입니다. */
-        bool isFlagSet( TileFlagLayer layer, int32 x, int32 y ) const;
         /** @brief 보행 가능 여부를 반환합니다. `Walkable` 플래그가 켜져 있고 어느 타일 레이어의 단단한 브러시도 칠해지지 않은 칸입니다. */
         bool isWalkable( int32 x, int32 y ) const;
         /** @brief 조우 타일 여부를 반환합니다. */
@@ -84,16 +80,7 @@ namespace sw
         const TileWarp* findWarp( int32 x, int32 y ) const;
         /** @brief 타일 비주얼을 반환합니다. */
         OverworldTileVisual getTileVisual( int32 x, int32 y ) const;
-        /**
-         * @brief 맵 데이터가 정한 정수 데이터 레이어(지형 비용 · 발소리 …)의 번호를 이름으로 찾습니다. 없으면 비어 있습니다.
-         * @details 번호는 맵을 다시 읽을 때까지 그대로다. 틱마다 이름으로 찾지 말고 맵을 읽은 뒤 한 번 찾아 둔다.
-         */
-        optional<uint32> findDataLayer( string_view name ) const { return _data.findDataLayer( name ); }
-        /** @brief 칸의 데이터 값을 읽습니다. 레이어 번호나 좌표가 밖이면 false 입니다(기본값을 대신 돌려주지 않는다). */
-        [[nodiscard]] bool tryGetCellData( int32 layerIndex, int32 x, int32 y, int32& outValue ) const { return _data.tryGetCellData( layerIndex, x, y, outValue ); }
 
-        /** @brief 그 칸의 레이어 값을 설정합니다. 맵 밖이면 무시합니다. */
-        void setFlag( TileFlagLayer layer, int32 x, int32 y, bool bSet );
         /** @brief 보행 가능 여부를 설정합니다. */
         void setWalkable( int32 x, int32 y, bool bWalkable );
         /** @brief 조우 타일 여부를 설정합니다. */
@@ -102,28 +89,34 @@ namespace sw
         void setPassThrough( int32 x, int32 y, bool bPassThrough );
         /** @brief 타일 비주얼을 설정합니다. */
         void setTileVisual( int32 x, int32 y, const OverworldTileVisual& visual );
-        /** @brief 워프를 추가하거나 갱신합니다. */
-        void setOrUpdateWarp( const TileWarp& warp );
         /** @brief 워프를 제거합니다. */
         void removeWarp( int32 x, int32 y );
         /** @brief 맵 가장자리에 워프 프리셋을 칠합니다. edge 는 0이 북, 1이 동, 2가 남, 3이 서쪽입니다. */
         void paintEdgeWarpPreset( int32 edge /*0=N,1=E,2=S,3=W*/, string_view targetMap, int32 tx, int32 ty );
 
+    private:
+        friend struct TileMapTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 맵 데이터가 바뀐 뒤 막힘 표(전부 0)와 워프 색인을 데이터에서 다시 만듭니다. */
+        void rebuildDerived();
+        void rebuildWarpIndex();
+        /** @brief 그 칸에서 레이어가 켜져 있는지 반환합니다. 맵 밖이면 false 입니다. */
+        bool isFlagSet( TileFlagLayer layer, int32 x, int32 y ) const;
+        /** @brief 그 칸의 레이어 값을 설정합니다. 맵 밖이면 무시합니다. */
+        void setFlag( TileFlagLayer layer, int32 x, int32 y, bool bSet );
         /**
          * @brief 맵의 셀 격자(셀 번호 · 경계)를 반환합니다. 크기의 원본은 파일 스키마 `_data` 이고, 이것은 그 값으로 만든 뷰입니다.
          * @details 셀 수는 `TileMapData::kMaxTileCount` 로 막혀 있어 int32 셀 번호가 넘치지 않습니다.
          */
         GridTopology getTopology() const { return GridTopology{ _data._width, _data._height }; }
-
-    private:
-        /** @brief 맵 데이터가 바뀐 뒤 막힘 표(전부 0)와 워프 색인을 데이터에서 다시 만듭니다. */
-        void rebuildDerived();
-        void rebuildWarpIndex();
+        /** @brief 워프를 추가하거나 갱신합니다. */
+        void setOrUpdateWarp( const TileWarp& warp );
+        /** @brief 맵 데이터를 비웁니다. */
+        void clear();
 
     private:
         TileMapData                           _data;          ///< 맵 데이터. 파일 스키마 그대로 보관한다
         vector<uint8>                         _listTileSolid; ///< 셀마다 단단한 브러시가 칠해졌으면 1 이다(`addSolidLayer`). 저장하지 않는다
         mutable unordered_map<uint64, size_t> _mapWarpIndex;
     };
-
 } // namespace sw

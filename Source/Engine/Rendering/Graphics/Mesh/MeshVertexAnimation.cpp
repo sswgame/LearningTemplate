@@ -83,11 +83,6 @@ namespace sw
                        _boundsCenter._z + _boundsHalfExtent._z * snorm16::fromRaw( element._z ).toFloat() };
     }
 
-    float3 MeshVertexAnimation::unpackNormal( const MeshVertexAnimationElement& element )
-    {
-        return OctahedralNormal::decodeOctant( snorm8::fromRaw( element._normalU ).toFloat(), snorm8::fromRaw( element._normalV ).toFloat() );
-    }
-
     float3 MeshVertexAnimation::samplePosition( float32 time, uint32 vertexIndex ) const
     {
         if ( isEmpty() || vertexIndex >= _vertexCount )

@@ -41,8 +41,6 @@ namespace sw
         bool isRunning() const { return _phase != Phase::Idle; }
         /** @brief 프레임마다 한 칸 진행합니다. 끝나면 판정을 로그로 남기고 `TagTotals` 창을 다시 엽니다. */
         void update( SceneSubsystem& manager );
-        /** @brief 마지막으로 끝난 측정의 판정입니다(`_bValid` 가 false 이면 아직 없다). */
-        const LeakCurveResult& getResult() const { return _result; }
 
     private:
         ENUM()

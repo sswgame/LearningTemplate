@@ -176,13 +176,6 @@ namespace sw
             return result;
         }
 
-        /** @brief 스키마와 같은 필드 집합을 선언 순서로 비교합니다. 실수는 비트 패턴으로 봅니다(`LayoutFieldCodec::isBitEqual`). */
-        template <typename T>
-        [[nodiscard]] static bool equals( const T& a, const T& b )
-        {
-            return equalsWithSchema( requireSchema<T>(), &a, &b );
-        }
-
         /**
          * @brief `PROPERTY( Step, Min, Max )` 실수 칸에 @p value 를 실으면 받는 쪽이 읽는 값입니다(범위 밖 값은 경계). 쓰기가 거절하는 값(NaN · 무한대) · 범위면 비어 있습니다.
          * @details 보내는 쪽의 예측이 받는 쪽과 같은 값으로 돌게 하거나, 두 값이 같은 바이트로 실리는지 견줄 때 씁니다. 식은 쓰기 · 읽기와 한 벌이라 손으로 다시 적지 않습니다.
@@ -203,7 +196,6 @@ namespace sw
             return findSchemaWith<T>( &LayoutSerializer::findSchema );
         }
 
-        [[nodiscard]] static expected<const LayoutSchema*> findSchema( const TypeInfo& type );
         /** @brief 형식에서 스키마 하나를 고르는 함수입니다(레이아웃 스키마 `findSchema` · 복제 스키마 `ReplicatedLayout::findSchema`). */
         using SchemaLookupFunction = expected<const LayoutSchema*> ( * )( const TypeInfo& type );
         /** @brief 스키마가 적격이고 의존 스키마가 모두 적격인지 확인합니다(첫 확인 뒤로는 원자 읽기 한 번). `findSchema` 과 복제 스키마(`ReplicatedLayout`)가 씁니다. */
@@ -218,6 +210,8 @@ namespace sw
         [[nodiscard]] static uint64 getSchemaHash( const LayoutSchema& schema );
 
     private:
+        friend struct LayoutSerializerTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief @p T 를 이름으로 찾아 @p find 로 스키마를 고릅니다. 레이아웃 · 복제 스키마가 같은 찾기 규칙을 쓴다. */
         template <typename T>
         [[nodiscard]] static expected<const LayoutSchema*> findSchemaWith( const SchemaLookupFunction find )
@@ -283,6 +277,7 @@ namespace sw
         /** @brief 필드만 읽고 남은 비트는 보지 않습니다 — 복제 상태 뒤에 다른 값이 이어지는 메시지(`ReplicatedLayout::readFull`)가 씁니다. */
         [[nodiscard]] static LayoutReadResult readPropertiesWithSchema( const LayoutSchema& schema, BitReader& reader, void* pObject );
         /** @brief 최상위 필드 @p fieldIndex 하나를 비교합니다(바뀐 칸 비트). */
-        [[nodiscard]] static bool equalsFieldWithSchema( const LayoutSchema& schema, uint32 fieldIndex, const void* pA, const void* pB );
+        [[nodiscard]] static bool                          equalsFieldWithSchema( const LayoutSchema& schema, uint32 fieldIndex, const void* pA, const void* pB );
+        [[nodiscard]] static expected<const LayoutSchema*> findSchema( const TypeInfo& type );
     };
 } // namespace sw

@@ -194,8 +194,6 @@ namespace sw
         using ReadObserverSubscription = ObserverSlot<const FileReadListener>::Subscription;
         /** @brief 걸린 읽기 관찰자를 범위 동안 떼어 두는 범위입니다(테스트가 호스트의 관찰자를 비우고 자기 것을 걸 때). */
         using ReadObserverSuspension = ObserverSlot<const FileReadListener>::Suspension;
-        /** @brief 걸린 읽기 관찰자를 범위 동안 떼어 둡니다. 테스트만 쓴다. */
-        [[nodiscard]] static ReadObserverSuspension suspendReadObserver();
         /**
          * @brief 읽기 관찰자를 겁니다. 관찰자는 하나라 이미 걸려 있으면 이중 등록 단언이고 빈 토큰입니다(`isActive()` 가 false).
          * @param pObserver 돌려준 토큰이 사라질 때까지 살아 있어야 합니다.
@@ -206,8 +204,6 @@ namespace sw
         using WriteObserverSubscription = ObserverSlot<const FileWriteListener>::Subscription;
         /** @brief 걸린 쓰기 관찰자를 범위 동안 떼어 두는 범위입니다(테스트만). */
         using WriteObserverSuspension = ObserverSlot<const FileWriteListener>::Suspension;
-        /** @brief 걸린 쓰기 관찰자를 범위 동안 떼어 둡니다. 테스트만 쓴다. */
-        [[nodiscard]] static WriteObserverSuspension suspendWriteObserver();
 
         /** @brief 이 프로세스가 @p filePath 를 바꾼 뒤 부릅니다. 걸린 쓰기 관찰자(`FileWriteListener::_pRecordFileWritten`)에 알린다. `FileUtil` 의 쓰기 입구가 부릅니다. */
         static void recordFileWritten( const AbsolutePath& filePath );
@@ -262,5 +258,13 @@ namespace sw
 
         /** @brief 프로세스 시작부터 `recordFileOpenedForRead` 가 센 열기 횟수입니다(기동 보고 `startup … ms, … file opens`). */
         [[nodiscard]] static uint64 getFileOpenCount();
+
+    private:
+        friend struct PlatformFileUtilTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 걸린 읽기 관찰자를 범위 동안 떼어 둡니다. 테스트만 쓴다. */
+        [[nodiscard]] static ReadObserverSuspension suspendReadObserver();
+        /** @brief 걸린 쓰기 관찰자를 범위 동안 떼어 둡니다. 테스트만 쓴다. */
+        [[nodiscard]] static WriteObserverSuspension suspendWriteObserver();
     };
 } // namespace sw

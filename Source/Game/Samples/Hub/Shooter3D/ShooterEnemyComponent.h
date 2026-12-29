@@ -168,13 +168,6 @@ namespace sw
         float32 getReach() const { return _reach; }
         /** @brief 공격(휘두르기 · 연사)을 시작하는 거리입니다 — 손 닿는 거리와 연사 사거리 중 큰 쪽. AI 조종자가 이 안에서 `Attack` 을 누르고 있고, 어느 공격인지는 폰의 규칙이 거리로 정합니다. */
         float32 getAttackRange() const { return _burstRange > _reach ? _burstRange : _reach; }
-        /**
-         * @brief 거리 @p distance 의 플레이어를 연사로 쏘는 띠 안이면 true 입니다 — 손 닿는 거리 @p reach 이상, 사거리 @p burstRange 이하. 사거리 0 은 연사가 없는 적입니다.
-         * @details 서버의 시작 판단과 복제 모습의 클립 고르기가 같이 쓴다(공격 종류를 따로 복제하지 않는다).
-         */
-        [[nodiscard]] static bool isBurstDistance( float32 distance, float32 reach, float32 burstRange ) { return burstRange > 0.0f && reach <= distance && distance <= burstRange; }
-        /** @brief 연사를 시작한 지 @p elapsed 에 나갔어야 할 발 수입니다(0 .. @p shotCount). 예고 @p windup 이 지나면 첫 발, 그 뒤 @p shotInterval 마다 한 발입니다. */
-        [[nodiscard]] static int32 countBurstShotsDue( GameSeconds elapsed, Duration windup, Duration shotInterval, int32 shotCount );
         /** @brief 손 닿는 거리의 이 비율 안이면 멈춰 섭니다(내비 에이전트 정지 거리와 AI 조종자가 같이 읽습니다). */
         float32 getStopFraction() const { return _stopFraction; }
         /** @brief 복제 객체 번호입니다(감독이 스폰할 때 매깁니다). 랙 보정 · 맞음 주장이 이 번호로 적을 가리킵니다. */
@@ -186,6 +179,8 @@ namespace sw
         void onRegister( GameObjectManager& manager ) override;
 
     private:
+        friend struct ShooterEnemyComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 휘두름 클립의 맞는 알림(`_attackHitEvent`, `GameObjectEvents::_animationNotify`)을 받습니다(게임 스레드, 애니메이션 평가 뒤). 휘두르는 중이면 다음 틱이 맞힘을 처리합니다. */
         void handleAnimationNotify( const AnimationNotifyInfo& notify );
         /** @brief 체력을 깎고 움찔하거나 쓰러진다(틱 밖 · 게임 스레드). 이번 피해로 쓰러졌으면 true 입니다(이미 쓰러졌으면 false). */
@@ -214,6 +209,13 @@ namespace sw
          * @details 어느 부품을 떨어뜨릴지는 데이터(부품 프리팹에 강체가 있는가)가 정한다. 뗀 부품은 시체와 함께 외형이 걷는다(`despawnParts`).
          */
         void requestDropSocketParts() const;
+        /**
+         * @brief 거리 @p distance 의 플레이어를 연사로 쏘는 띠 안이면 true 입니다 — 손 닿는 거리 @p reach 이상, 사거리 @p burstRange 이하. 사거리 0 은 연사가 없는 적입니다.
+         * @details 서버의 시작 판단과 복제 모습의 클립 고르기가 같이 쓴다(공격 종류를 따로 복제하지 않는다).
+         */
+        [[nodiscard]] static bool isBurstDistance( float32 distance, float32 reach, float32 burstRange ) { return burstRange > 0.0f && reach <= distance && distance <= burstRange; }
+        /** @brief 연사를 시작한 지 @p elapsed 에 나갔어야 할 발 수입니다(0 .. @p shotCount). 예고 @p windup 이 지나면 첫 발, 그 뒤 @p shotInterval 마다 한 발입니다. */
+        [[nodiscard]] static int32 countBurstShotsDue( GameSeconds elapsed, Duration windup, Duration shotInterval, int32 shotCount );
 
     private:
         Subscription _notifySubscription; ///< 애니메이션 알림 사건 구독(`handleAnimationNotify`)

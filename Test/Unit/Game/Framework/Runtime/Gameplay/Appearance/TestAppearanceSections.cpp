@@ -16,6 +16,7 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Appearance/AppearanceTestSlot.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabaseTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Appearance/ItemVisualTestCatalog.h"
 #include "Unit/Foundation/Reflection/ValidationContextTestAccess.h"
 
@@ -63,7 +64,7 @@ namespace
         static void bindNoItems( AppearanceDatabase& database )
         {
             static const ItemCatalog kNoItems;
-            (void)database.finishLoad( kNoItems );
+            (void)AppearanceDatabaseTestAccess::finishLoad( database, kNoItems );
         }
 
         static hashed_string findSectionMaterial( const ResolvedPart& part, const utf8* pSection )
@@ -297,7 +298,7 @@ SW_TEST_CASE( AppearanceSectionsTest, OwnerDriveSectionTagsComeFromOptionVisuals
         </Schema></CustomizationSchemaCatalog>)",
                          bKnown ? "top" : "hem" );
         Util::load( database, schema.c_str() );
-        (void)database.finishLoad( kNoItems );
+        (void)AppearanceDatabaseTestAccess::finishLoad( database, kNoItems );
         SW_EXPECT_EQUAL( ValidationContextTestAccess::countWithLogID( database.getLoadIssues(), "Appearance.SectionTagUnknown" ), bKnown ? uint32{ 0 } : uint32{ 1 } );
     }
 }

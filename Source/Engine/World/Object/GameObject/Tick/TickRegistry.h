@@ -289,25 +289,18 @@ namespace sw
         const vector<TickObjectEntry>& getMainEntries( uint32 group ) const { return _arrListMainEntry[group]; }
         /** @brief 이 그룹의 파도(Batch 모드)입니다. 파도 키 순이며, 디스패치는 파도마다 한 번의 포크-조인(사이가 장벽)으로 돕니다. 빈 파도 · 목록은 `refresh` 가 걷는다. */
         const vector<TickWave>& getWaves( uint32 group ) const { return _arrListWave[group]; }
-        /**
-         * @brief 일괄 경로(파도 · 모드)를 켜고 끕니다. 끄면 모든 오브젝트가 오브젝트 칸(한 오브젝트 = 한 스레드)으로 갑니다 — 동등성 테스트의 기준 길입니다.
-         * @details 바뀌면 다음 `refresh` 가 모두 다시 훑고 스테이지도 다시 짓는다(자리 키가 바뀐다 — `TickStageItem`). 게임 코드는 부르지 않는다(측정 · 테스트).
-         */
-        void setBatchPathEnabled( bool bEnabled );
         /** @brief 일괄 경로가 켜져 있으면 true 입니다(기본). */
         bool isBatchPathEnabled() const { return _bBatchPathEnabled == SW_TRUE; }
-        /** @brief 선행 조건이 등록된 틱(주 틱 · 서브틱)이 하나라도 있으면 true 입니다. */
-        bool hasPrerequisites() const { return _prerequisiteCount > 0; }
         /**
          * @brief 선행 조건을 가진 항목의 스테이지 목록입니다(그룹 순). 매니저가 그룹마다 기본 경로 뒤에 그 그룹의 스테이지를 실행합니다.
          * @note `refresh` 가 끝난 뒤에만 맞습니다. `unregisterObject` 와 `refresh` 사이에는 파괴된 오브젝트의 항목이 남아 있을 수 있어(`getStageItemCount` 도 같다)
          *       틱 디스패치처럼 `refresh` 직후에만 읽습니다.
          */
         const vector<TickStage>& getStages() const;
-        /** @brief 스테이지가 처리하는 항목 수입니다(선행 조건을 가진 켜진 항목). 나머지는 모두 기본 경로입니다. */
-        uint32 getStageItemCount() const;
 
     private:
+        friend struct TickRegistryTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 오브젝트 하나의 항목을 컴포넌트에서 다시 만들고 그룹 멤버십을 맞춘 뒤 스테이지 그래프에 알립니다. */
         void refreshObject( GameObjectManager& manager, GameObject* pObject );
         /** @brief 오브젝트를 모든 그룹의 모드(파도 원소 · 칸)에서 뺍니다. 지금 항목 버퍼(`_listTickItem`)의 위치로 찾으므로 버퍼를 다시 짓기 전에 부릅니다. */
@@ -326,6 +319,13 @@ namespace sw
         TickWave& getOrCreateWave( uint32 group, uint8 orderKey, uint8 ordinal );
         /** @brief 빈 일괄 목록 · 빈 파도를 걷습니다(모듈이 내려간 타입의 함수를 들고 있지 않게). 목록 안의 위치는 바뀌지 않는다. */
         void removeEmptyBatchLists();
+        /**
+         * @brief 일괄 경로(파도 · 모드)를 켜고 끕니다. 끄면 모든 오브젝트가 오브젝트 칸(한 오브젝트 = 한 스레드)으로 갑니다 — 동등성 테스트의 기준 길입니다.
+         * @details 바뀌면 다음 `refresh` 가 모두 다시 훑고 스테이지도 다시 짓는다(자리 키가 바뀐다 — `TickStageItem`). 게임 코드는 부르지 않는다(측정 · 테스트).
+         */
+        void setBatchPathEnabled( bool bEnabled );
+        /** @brief 스테이지가 처리하는 항목 수입니다(선행 조건을 가진 켜진 항목). 나머지는 모두 기본 경로입니다. */
+        uint32 getStageItemCount() const;
 
     private:
         vector<TickObjectEntry>           _arrListEntry[kGroupCount];     ///< 그룹마다 Task 모드 오브젝트 칸이다(일괄 경로를 끄면 모든 오브젝트). 오브젝트를 소유하지 않는다

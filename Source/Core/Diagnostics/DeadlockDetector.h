@@ -53,9 +53,6 @@ namespace sw
         /** @brief 락을 풀 때 보유 목록과 주인 목록에서 뺍니다(독점 · 공유 같다). */
         void recordLockReleased( void* pLock );
 
-        /** @brief `mutex` 에 거는 함수 표입니다(`_pUser` 가 이 검출기). 테스트는 걸린 관찰자가 이 표인지 본다. */
-        const LockHook& getLockHook() const { return _lockHook; }
-
     private:
         friend struct DeadlockDetectorTestAccess; ///< 테스트만 스레드 항목 수를 본다. 공개 API 에 진단 조회를 두지 않는다
 
@@ -90,6 +87,5 @@ namespace sw
         unordered_map<thread::id, ThreadState> _mapThreadState;
         unordered_map<void*, LockOwners>       _mapLockOwner;
     };
-
 } // namespace sw
 #endif

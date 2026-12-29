@@ -6,6 +6,7 @@
 #include "Game/Framework/Runtime/World/Environment/WorldClock.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/World/Environment/WorldClockTestAccess.h"
 
 #include <limits>
 
@@ -56,7 +57,7 @@ SW_TEST_CASE( WorldClockTest, RefusesBadTimeAndNegativeScale )
     SW_EXPECT_LOG( "WorldClock.WorldClockRefusedTimeScale" );
     WorldClock clock;
     SW_REQUIRE_TRUE( clock.initialize( WorldClockTestUtil::makeSettings() ) );
-    SW_EXPECT_FALSE( clock.setTime( 0, 24.0f ) );
+    SW_EXPECT_FALSE( WorldClockTestAccess::setTime( clock, 0, 24.0f ) );
     SW_EXPECT_FALSE( clock.setTimeScale( -1.0f ) );
 }
 
@@ -72,10 +73,10 @@ SW_TEST_CASE( WorldClockTest, RefusesNonFiniteTimeScaleAndStep )
     SW_EXPECT_LOG( "WorldClock.NonFiniteAdvance" );
     WorldClock clock;
     SW_REQUIRE_TRUE( clock.initialize( WorldClockTestUtil::makeSettings() ) );
-    SW_REQUIRE_TRUE( clock.setTime( 0, 5.0f ) );
+    SW_REQUIRE_TRUE( WorldClockTestAccess::setTime( clock, 0, 5.0f ) );
     const float32 kNaN      = std::numeric_limits<float32>::quiet_NaN();
     const float32 kInfinity = std::numeric_limits<float32>::infinity();
-    SW_EXPECT_FALSE( clock.setTime( 0, kNaN ) );
+    SW_EXPECT_FALSE( WorldClockTestAccess::setTime( clock, 0, kNaN ) );
     SW_EXPECT_FALSE( clock.setTimeScale( kInfinity ) );
     SW_EXPECT_FALSE( clock.setTimeScale( kNaN ) );
     clock.update( 1.0f ); // 배율은 1 그대로 — 한 시간
@@ -93,7 +94,7 @@ SW_TEST_CASE( WorldClockTest, RefusesAStepLongerThanTheLimit )
     SW_EXPECT_LOG( "WorldClock.StepTooLong" );
     WorldClock clock;
     SW_REQUIRE_TRUE( clock.initialize( WorldClockTestUtil::makeSettings() ) );
-    SW_REQUIRE_TRUE( clock.setTime( 0, 5.0f ) );
+    SW_REQUIRE_TRUE( WorldClockTestAccess::setTime( clock, 0, 5.0f ) );
     SW_REQUIRE_TRUE( clock.setTimeScale( 1.0e30f ) );
     clock.update( 1.0f );
     SW_EXPECT_NEAR( 5.0f, clock.getHour(), 0.001f );
@@ -116,7 +117,7 @@ SW_TEST_CASE( WorldClockTest, RefusesToRunBeforeInitialize )
     clock.update( 10000.0f );
     clock.advanceMinutes( 60.0f * 48.0f );
     clock.advanceToHour( 5.0f );
-    SW_EXPECT_FALSE( clock.setTime( 3, 6.0f ) );
+    SW_EXPECT_FALSE( WorldClockTestAccess::setTime( clock, 3, 6.0f ) );
     SW_EXPECT_EQUAL( 0, clock.getDay() );
     SW_EXPECT_EQUAL( 0, clock.getSeasonIndex() );
     SW_EXPECT_TRUE( clock.getSeasonName().empty() );
@@ -147,11 +148,11 @@ SW_TEST_CASE( WorldClockTest, DaysRollIntoSeasonsAndYears )
     WorldClock clock;
     SW_REQUIRE_TRUE( clock.initialize( WorldClockTestUtil::makeSettings() ) );
     SW_EXPECT_EQUAL( 0, clock.getSeasonIndex() );
-    SW_REQUIRE_TRUE( clock.setTime( 2, 1.0f ) );
+    SW_REQUIRE_TRUE( WorldClockTestAccess::setTime( clock, 2, 1.0f ) );
     SW_EXPECT_EQUAL( 1, clock.getSeasonIndex() );
     SW_EXPECT_TRUE( clock.getSeasonName() == hashed_string( "Summer" ) );
     const int32 firstYear = clock.getYear();
-    SW_REQUIRE_TRUE( clock.setTime( 4, 1.0f ) );
+    SW_REQUIRE_TRUE( WorldClockTestAccess::setTime( clock, 4, 1.0f ) );
     SW_EXPECT_EQUAL( 0, clock.getSeasonIndex() );
     SW_EXPECT_EQUAL( firstYear + 1, clock.getYear() );
 }
@@ -189,7 +190,7 @@ SW_TEST_CASE( WorldClockTest, AdvanceToAPastHourGoesToTheNextDay )
 {
     WorldClock clock;
     SW_REQUIRE_TRUE( clock.initialize( WorldClockTestUtil::makeSettings() ) );
-    SW_REQUIRE_TRUE( clock.setTime( 0, 10.0f ) );
+    SW_REQUIRE_TRUE( WorldClockTestAccess::setTime( clock, 0, 10.0f ) );
     clock.advanceToHour( 8.0f );
     SW_EXPECT_NEAR( 8.0f, clock.getHour(), 0.01f );
     SW_EXPECT_EQUAL( 1, clock.getDay() );

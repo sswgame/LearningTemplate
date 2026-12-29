@@ -8,13 +8,14 @@
 #include "Dev/Tools/Console/DevConsole.h"
 
 #include "Editor/Base/EditorSelfTestCase.h"
-#include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
-#include "Editor/Shell/GUI/Panel/Model/EditorPanelTitles.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Panels/Diagnostics/OutputLog/OutputLogPanel.h"
+#include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
+#include "Editor/Shell/GUI/Panel/Model/EditorPanelTitles.h"
 
 #include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
 
+#include "Unit/Editor/Panels/Diagnostics/OutputLog/OutputLogPanelTestAccess.h"
 #include "Unit/Editor/Shell/GUI/EditorSelfTestUtil.h"
 
 #include <imgui.h>
@@ -45,21 +46,21 @@ namespace sw::editor
                 {
                     // 스냅숏은 패널을 그릴 때 채운다 — 케이스 순서가 섞이면 앞 케이스가 같은 도크의 다른 탭을 앞에 둘 수 있어 이 패널을 앞으로 띄운다.
                     ImGui::SetWindowFocus( EditorPanelTitles::makeWindowID( pConsole->getPanelTitle() ).c_str() );
-                    pConsole->getTagFilter().setTagVisible( kProbeTag, false );
+                    sw::editor::OutputLogPanelTestAccess::getTagFilter( *pConsole ).setTagVisible( kProbeTag, false );
                     SW_LOG_INFO_ID( "SelfTestDevTools.Probe", "%#", kProbeMessage );
                     return test::TestStep::Continue;
                 }
                 // 로거는 비동기이므로 행이 패널에 도착할 때까지 기다린다.
-                if ( pConsole->isMessageInSnapshot( kProbeMessage ) == false && stepIndex < EditorSelfTestUtil::kMaxWaitFrame )
+                if ( sw::editor::OutputLogPanelTestAccess::isMessageInSnapshot( *pConsole, kProbeMessage ) == false && stepIndex < EditorSelfTestUtil::kMaxWaitFrame )
                     return test::TestStep::Continue;
-                if ( pConsole->getTagFilter().isTagVisible( kProbeTag ) == false )
+                if ( sw::editor::OutputLogPanelTestAccess::getTagFilter( *pConsole ).isTagVisible( kProbeTag ) == false )
                 {
-                    (void)context.expect( pConsole->isMessageInSnapshot( kProbeMessage ), "the probe log line never reached the console" );
-                    (void)context.expect( pConsole->isMessageVisible( kProbeMessage ) == false, "a hidden tag's line is still listed" );
-                    pConsole->getTagFilter().setTagVisible( kProbeTag, true );
+                    (void)context.expect( sw::editor::OutputLogPanelTestAccess::isMessageInSnapshot( *pConsole, kProbeMessage ), "the probe log line never reached the console" );
+                    (void)context.expect( sw::editor::OutputLogPanelTestAccess::isMessageVisible( *pConsole, kProbeMessage ) == false, "a hidden tag's line is still listed" );
+                    sw::editor::OutputLogPanelTestAccess::getTagFilter( *pConsole ).setTagVisible( kProbeTag, true );
                     return test::TestStep::Continue;
                 }
-                (void)context.expect( pConsole->isMessageVisible( kProbeMessage ), "showing the tag again did not bring its line back" );
+                (void)context.expect( sw::editor::OutputLogPanelTestAccess::isMessageVisible( *pConsole, kProbeMessage ), "showing the tag again did not bring its line back" );
                 return test::TestStep::Done;
             }
 
@@ -88,7 +89,7 @@ namespace sw::editor
                     return test::TestStep::Continue;
                 }
                 // 로거는 비동기다. 마지막 줄이 보이는 목록에 들 때까지 그린다.
-                const bool bVisible = pConsole->isMessageVisible( kLastMessage );
+                const bool bVisible = sw::editor::OutputLogPanelTestAccess::isMessageVisible( *pConsole, kLastMessage );
                 if ( bVisible == false && stepIndex < EditorSelfTestUtil::kMaxWaitFrame )
                     return test::TestStep::Continue;
                 (void)context.expect( bVisible, "the burst's last line never reached the console's visible rows" );
@@ -110,14 +111,14 @@ namespace sw::editor
                 {
                     ImGui::SetWindowFocus( EditorPanelTitles::makeWindowID( pConsole->getPanelTitle() ).c_str() ); // 스냅숏은 패널을 그릴 때 채운다
                     (void)context.expect( editor::EditorSubsystem::getSubsystem<DevCommandRegistrySubsystem>().findCommand( "select.tag" ) != nullptr, "the editor module did not register its dev commands" );
-                    (void)context.expect( pConsole->getDevConsole().submit( "timescale 0.75" ) == DevConsoleResult::Ok, "timescale failed in the editor console" );
+                    (void)context.expect( sw::editor::OutputLogPanelTestAccess::getDevConsole( *pConsole ).submit( "timescale 0.75" ) == DevConsoleResult::Ok, "timescale failed in the editor console" );
                     // 정한 배율을 본다 — 멈춘 편집기는 첫 Play 까지 로딩 화면의 정지 요청이 남아 실효 배율(`get`)이 0 이다.
                     (void)context.expect( editor::EditorSubsystem::getSubsystem<GameTimeScaleSubsystem>().getSetting() == 0.75f, "the console command did not change the time scale" );
                     editor::EditorSubsystem::getSubsystem<GameTimeScaleSubsystem>().set( 1.0f );
                     return test::TestStep::Continue;
                 }
                 const bool bPaused = editor::EditorSubsystem::getSubsystem<GameTimeScaleSubsystem>().isPaused(); // 멈춘 편집기에서는 바뀌지 않는다
-                const bool bShown  = pConsole->isMessageInSnapshot( bPaused ? "> timescale 0.75 : time scale = 0.75 (paused)" : "> timescale 0.75 : time scale = 0.75" );
+                const bool bShown  = sw::editor::OutputLogPanelTestAccess::isMessageInSnapshot( *pConsole, bPaused ? "> timescale 0.75 : time scale = 0.75 (paused)" : "> timescale 0.75 : time scale = 0.75" );
                 if ( bShown == false && stepIndex < EditorSelfTestUtil::kMaxWaitFrame )
                     return test::TestStep::Continue;
                 (void)context.expect( bShown, "the console reply never reached the Output Log" );

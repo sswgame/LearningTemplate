@@ -104,8 +104,6 @@ namespace sw
          * @return 새로 쓴 가면입니다(교대 기술은 부르는 쪽이 낸다). 가면이 하나뿐이거나 전환이 거절되면 nullptr 이고 바뀌지 않습니다.
          */
         const ActionMaskDef* swapMask( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades, ActionPlatformerCombatSimulation& combat );
-        /** @brief 쓴 가면입니다. 가면이 없으면 nullptr 입니다. */
-        const ActionMaskDef* findWornMask( const ActionRogueDef& def ) const;
         /** @brief 든 가면이 `kMaskSlotCount` 안이고 겹치지 않으며 모두 @p def 의 가면이고 랭크가 그 `maxRank` 안인지입니다. 상태를 읽은 쪽이 봅니다(이 형식은 판 정의를 들지 않는다). */
         bool isMaskStateValid( const ActionRogueDef& def ) const;
 
@@ -129,7 +127,6 @@ namespace sw
         static void findSpellTargets( const ActionSpellDef& spell, const float2& origin, const float2& aim, float32 width, const vector<float2>& listPosition, vector<int32>& outListIndex );
 
         ActionRoguePhase     getPhase() const { return _phase; }
-        const RunMap&        getMap() const { return _map; }
         const RunBuild&      getBuild() const { return _build; }
         const RunBuild&      getPermanent() const { return _permanent; }
         const hashed_string& getComboID() const { return _comboID; }
@@ -164,6 +161,8 @@ namespace sw
         void wearMask( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades );
         /** @brief 강화 · 가면이 바뀌어 줄어든 최대치에 체력 · 마나를 자릅니다. 최대치가 늘어도 채우지 않습니다(가면을 바꿔 끼워 회복하지 못하게). */
         void clampVitals( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades );
+        /** @brief 쓴 가면입니다. 가면이 없으면 nullptr 입니다. */
+        const ActionMaskDef* findWornMask( const ActionRogueDef& def ) const;
 
     private:
         PROPERTY( RuntimeState )

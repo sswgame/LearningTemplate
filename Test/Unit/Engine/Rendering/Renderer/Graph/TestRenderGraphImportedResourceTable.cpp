@@ -86,9 +86,7 @@ SW_TEST_CASE( RenderGraphImportedResourceTableTest, RegisteredHandlesAreFoundByN
     SW_EXPECT_EQUAL( RHIBufferHandle{ 11 }, table.findBuffer( hzb, 0 ) );
     SW_EXPECT_EQUAL( RHIBufferHandle{ 12 }, table.findBuffer( hzb, 2 ) );
     SW_EXPECT_EQUAL( RHIBufferHandle{ 0 }, table.findBuffer( hzb, 1 ) );     // 등록하지 않은 칸
-    SW_EXPECT_EQUAL( RHITextureHandle{ 0 }, table.findTexture( hzb, 0 ) );   // 종류가 다르다
     SW_EXPECT_EQUAL( RHIBufferHandle{ 0 }, table.findBuffer( history, 0 ) ); // 텍스처를 버퍼로 찾지 않는다
-    SW_EXPECT_EQUAL( RHITextureHandle{ 21 }, table.findTexture( history, 0 ) );
     SW_EXPECT_EQUAL( size_t{ 3 }, table.getEntries().size() );
     // 이름마다 처음 등록 하나, 칸 색인은 등록하지 않은 칸을 무효로 둔다.
     SW_EXPECT_EQUAL( size_t{ 2 }, table.getFirstEntries().size() );
@@ -152,7 +150,6 @@ SW_TEST_CASE( RenderGraphImportedResourceTableTest, PassContextHandsOutOnlyDecla
     SW_EXPECT_EQUAL( RHIBufferHandle{ 31 }, context.getBuffer( RenderGraphBufferSRV{ grid } ) );
     SW_EXPECT_EQUAL( RHIBufferHandle{ 0 }, context.getBuffer( RenderGraphBufferUAV{ grid } ) );                     // SRV 로 선언했다
     SW_EXPECT_EQUAL( RHIBufferHandle{ 0 }, context.getBuffer( RenderGraphBufferSRV{ hashed_string( "Other" ) } ) ); // 선언하지 않았다
-    SW_EXPECT_EQUAL( RHITextureHandle{ 0 }, context.getTexture( RenderGraphTextureUAV{ hzb } ) );                   // 종류가 다르다
     SW_EXPECT_EQUAL( RHIBufferHandle{ 0 }, context.getBuffer( RenderGraphBufferUAV{ hzb }, 3 ) );                   // 등록하지 않은 칸
 
     context.uavBarrier( RenderGraphBufferUAV{ hzb } );

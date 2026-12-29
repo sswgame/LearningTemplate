@@ -132,15 +132,25 @@ namespace sw::editor
         [[nodiscard]] uint32 makeInputPinID( uint32 nodeIndex ) const { return makeNodeID( nodeIndex ) * kPinScale + 1; }
         /** @brief 받는 노드 @p readerIndex 의 입력 자리 @p inputSlot 을 그린 링크 id 입니다. */
         [[nodiscard]] uint32 makeLinkID( uint32 readerIndex, uint32 inputSlot ) const { return makeNodeID( readerIndex ) * kLinkScale + inputSlot; }
+
+        /**
+         * @brief 노드 이름 @p listName 을 복사 버퍼 글로 씁니다. 이름마다 `<바이트 수>:<이름>` 이라 이름에 어떤 글자(`,` · 줄바꿈)가 있어도 다시 읽힌다.
+         * @details 이름은 사용자가 그리드에서 고치는 글이다. 구분자로 이으면 그 글자가 든 이름이 둘로 쪼개져 엉뚱한 노드를 붙인다.
+         */
+        [[nodiscard]] static string writeNodeNames( const vector<hashed_string>& listName );
+        /** @brief `writeNodeNames` 글을 이름 목록으로 읽습니다(비우고 채운다). 꼴이 틀리면 false 이고 @p outListName 은 빈다. */
+        [[nodiscard]] static bool readNodeNames( string_view text, vector<hashed_string>& outListName );
+
+    private:
+        friend struct AudioGraphViewModelTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 캔버스 노드 id 의 노드 번호입니다. 지금 사본에 없는 id 면 비어 있습니다. */
         [[nodiscard]] optional<uint32> findNodeIndexByID( uint32 nodeID ) const { return _nodeIDs.findIndex( nodeID ); }
-
         /**
          * @brief 노드 @p fromIndex 의 출력을 노드 @p toIndex 의 입력에 잇습니다(받는 쪽 `_listInput` 끝에 이름을 더한다).
          * @return 받는 쪽이 소스 · 자기 자신 · 이미 이은 노드이거나 고리가 생기면 false 이고 모델은 그대로입니다.
          */
         [[nodiscard]] static bool connect( AudioGraphDef& inoutDef, uint32 fromIndex, uint32 toIndex );
-
         /**
          * @brief 종류 @p type 의 노드를 @p canvasPosition 에 넣고 번호를 돌려줍니다. 이름은 종류 이름 + 겹치지 않는 번호입니다(`Sine2`).
          * @return 노드 수 상한이면 false 이고 모델은 그대로입니다.
@@ -152,13 +162,6 @@ namespace sw::editor
          * @return 새 노드의 이름입니다(원본 순서).
          */
         static vector<hashed_string> duplicateNodes( AudioGraphDef& inoutDef, const vector<hashed_string>& listName, const float2& offset );
-        /**
-         * @brief 노드 이름 @p listName 을 복사 버퍼 글로 씁니다. 이름마다 `<바이트 수>:<이름>` 이라 이름에 어떤 글자(`,` · 줄바꿈)가 있어도 다시 읽힌다.
-         * @details 이름은 사용자가 그리드에서 고치는 글이다. 구분자로 이으면 그 글자가 든 이름이 둘로 쪼개져 엉뚱한 노드를 붙인다.
-         */
-        [[nodiscard]] static string writeNodeNames( const vector<hashed_string>& listName );
-        /** @brief `writeNodeNames` 글을 이름 목록으로 읽습니다(비우고 채운다). 꼴이 틀리면 false 이고 @p outListName 은 빈다. */
-        [[nodiscard]] static bool readNodeNames( string_view text, vector<hashed_string>& outListName );
         /** @brief 모든 노드의 위치가 원점이면(처음 여는 손으로 쓴 파일) 처리 깊이를 열, 같은 깊이의 순서를 행으로 놓습니다. 놓았으면 true 입니다. 같은 그래프는 늘 같은 자리에 놓는다. */
         static bool layoutIfUnplaced( AudioGraphDef& inoutDef );
 

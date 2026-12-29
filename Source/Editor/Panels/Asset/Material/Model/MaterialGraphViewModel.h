@@ -94,8 +94,6 @@ namespace sw::editor
         [[nodiscard]] uint32 makeNodeID( uint32 nodeIndex ) const { return _nodeIDs.getID( nodeIndex ); }
         [[nodiscard]] uint32 makeInputPinID( uint32 nodeIndex, uint32 slot ) const { return makeNodeID( nodeIndex ) * kPinScale + slot; }
         [[nodiscard]] uint32 makeOutputPinID( uint32 nodeIndex, uint32 slot ) const { return makeNodeID( nodeIndex ) * kPinScale + kOutputPinBase + slot; }
-        /** @brief 캔버스 노드 id 의 노드 번호입니다. 지금 사본에 없는 id 면 비어 있습니다. */
-        [[nodiscard]] optional<uint32> findNodeIndexByID( uint32 nodeID ) const;
         /** @brief 핀 id 를 풉니다. 지금 사본에 없는 핀이면 false 입니다. */
         [[nodiscard]] bool tryDecodePin( uint32 pinID, uint32& outNodeIndex, uint32& outSlot, bool& outbInput ) const;
         /** @brief 노드의 입력 핀들입니다(종류 선언, 하위 그래프는 그 파일). 편집이 바뀔 때만 다시 만든다. */
@@ -154,6 +152,8 @@ namespace sw::editor
         [[nodiscard]] optional<string> findPreviewCompileFailure() const;
 
     private:
+        friend struct MaterialGraphViewModelTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         struct NodePins
         {
             vector<MaterialGraphPinInfo> _listInput;
@@ -179,6 +179,8 @@ namespace sw::editor
         void resetCanvasState();
         /** @brief 노드 @p fromIndex 의 입력을 거슬러 @p targetIndex 에 닿으면 true 입니다(고리 검사). */
         [[nodiscard]] bool usesNode( uint32 fromIndex, uint32 targetIndex, vector<uint8>& inoutListSeen ) const;
+        /** @brief 캔버스 노드 id 의 노드 번호입니다. 지금 사본에 없는 id 면 비어 있습니다. */
+        [[nodiscard]] optional<uint32> findNodeIndexByID( uint32 nodeID ) const;
 
     private:
         MaterialGraphDef                _graph;

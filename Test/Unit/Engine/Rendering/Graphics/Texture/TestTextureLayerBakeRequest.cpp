@@ -5,6 +5,19 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct TextureLayerBakeConstantsTestAccess @brief `TextureLayerBakeConstants` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct TextureLayerBakeConstantsTestAccess
+    {
+        static float32 decodeUnorm16( uint32 step, float32 minValue, float32 maxValue )
+        {
+            return minValue + static_cast<float32>( step & TextureLayerBakeConstants::kUnorm16Max ) / static_cast<float32>( TextureLayerBakeConstants::kUnorm16Max ) * ( maxValue - minValue );
+        }
+        static uint32& at( TextureLayerBakeConstants& self, TextureLayerBakeConstants::RootDword dword ) { return self.at( dword ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestTextureLayerBakeRequest )
 
 // TextureLayerBakeTest — UV 공간 층 굽기의 루트 상수 묶음(layer_bake.hlsl 과 같은 배치)과 결과 · 작업 타깃 번갈기. 디바이스 없음(nogpu).
@@ -31,26 +44,26 @@ SW_TEST_CASE( TextureLayerBakeTest, PacksLayerIntoShaderLayout )
 
     Constants constants{};
     constants.packLayer( layer );
-    const uint32 color = constants.at( Constants::RootDword::Color );
+    const uint32 color = sw::TextureLayerBakeConstantsTestAccess::at( constants, Constants::RootDword::Color );
     SW_EXPECT_EQUAL( 255u, color & 0xFFu );
     SW_EXPECT_EQUAL( 0u, ( color >> 8 ) & 0xFFu );
     SW_EXPECT_EQUAL( 128u, ( color >> 16 ) & 0xFFu );
     SW_EXPECT_EQUAL( 64u, color >> 24 );
-    SW_EXPECT_NEAR( 0.25f, Constants::decodeUnorm16( constants.at( Constants::RootDword::Offset ), 0.0f, 1.0f ), 1e-4f );
-    SW_EXPECT_NEAR( 0.75f, Constants::decodeUnorm16( constants.at( Constants::RootDword::Offset ) >> 16, 0.0f, 1.0f ), 1e-4f );
-    SW_EXPECT_NEAR( 2.0f, Constants::decodeUnorm16( constants.at( Constants::RootDword::Scale ), Constants::kMinScale, Constants::kMaxScale ), 1e-3f );
-    SW_EXPECT_NEAR( Constants::kMinScale, Constants::decodeUnorm16( constants.at( Constants::RootDword::Scale ) >> 16, Constants::kMinScale, Constants::kMaxScale ), 1e-4f );
-    const uint32 rotationFlags = constants.at( Constants::RootDword::RotationFlags );
-    SW_EXPECT_NEAR( 90.0f, Constants::decodeUnorm16( rotationFlags, -Constants::kMaxRotation, Constants::kMaxRotation ), 0.01f );
+    SW_EXPECT_NEAR( 0.25f, sw::TextureLayerBakeConstantsTestAccess::decodeUnorm16( sw::TextureLayerBakeConstantsTestAccess::at( constants, Constants::RootDword::Offset ), 0.0f, 1.0f ), 1e-4f );
+    SW_EXPECT_NEAR( 0.75f, sw::TextureLayerBakeConstantsTestAccess::decodeUnorm16( sw::TextureLayerBakeConstantsTestAccess::at( constants, Constants::RootDword::Offset ) >> 16, 0.0f, 1.0f ), 1e-4f );
+    SW_EXPECT_NEAR( 2.0f, sw::TextureLayerBakeConstantsTestAccess::decodeUnorm16( sw::TextureLayerBakeConstantsTestAccess::at( constants, Constants::RootDword::Scale ), Constants::kMinScale, Constants::kMaxScale ), 1e-3f );
+    SW_EXPECT_NEAR( Constants::kMinScale, sw::TextureLayerBakeConstantsTestAccess::decodeUnorm16( sw::TextureLayerBakeConstantsTestAccess::at( constants, Constants::RootDword::Scale ) >> 16, Constants::kMinScale, Constants::kMaxScale ), 1e-4f );
+    const uint32 rotationFlags = sw::TextureLayerBakeConstantsTestAccess::at( constants, Constants::RootDword::RotationFlags );
+    SW_EXPECT_NEAR( 90.0f, sw::TextureLayerBakeConstantsTestAccess::decodeUnorm16( rotationFlags, -Constants::kMaxRotation, Constants::kMaxRotation ), 0.01f );
     SW_EXPECT_EQUAL( 2u, ( rotationFlags >> Constants::kBlendShift ) & 0x3u );
     SW_EXPECT_TRUE( ( rotationFlags & Constants::kFlagPlaced ) != 0u );
     SW_EXPECT_TRUE( ( rotationFlags & Constants::kFlagMirror ) != 0u );
-    SW_EXPECT_NEAR( 0.5f, Constants::decodeUnorm16( constants.at( Constants::RootDword::RegionMin ), 0.0f, 1.0f ), 1e-4f );
-    SW_EXPECT_NEAR( 0.5f, Constants::decodeUnorm16( constants.at( Constants::RootDword::RegionMax ) >> 16, 0.0f, 1.0f ), 1e-4f );
-    SW_EXPECT_EQUAL( 51u, constants.at( Constants::RootDword::Surface ) & 0xFFu );
-    SW_EXPECT_EQUAL( 255u, ( constants.at( Constants::RootDword::Surface ) >> 8 ) & 0xFFu );
+    SW_EXPECT_NEAR( 0.5f, sw::TextureLayerBakeConstantsTestAccess::decodeUnorm16( sw::TextureLayerBakeConstantsTestAccess::at( constants, Constants::RootDword::RegionMin ), 0.0f, 1.0f ), 1e-4f );
+    SW_EXPECT_NEAR( 0.5f, sw::TextureLayerBakeConstantsTestAccess::decodeUnorm16( sw::TextureLayerBakeConstantsTestAccess::at( constants, Constants::RootDword::RegionMax ) >> 16, 0.0f, 1.0f ), 1e-4f );
+    SW_EXPECT_EQUAL( 51u, sw::TextureLayerBakeConstantsTestAccess::at( constants, Constants::RootDword::Surface ) & 0xFFu );
+    SW_EXPECT_EQUAL( 255u, ( sw::TextureLayerBakeConstantsTestAccess::at( constants, Constants::RootDword::Surface ) >> 8 ) & 0xFFu );
     // 텍스처 칸은 그리는 쪽이 채운다 — 묶음이 건드리지 않는다.
-    SW_EXPECT_EQUAL( 0u, constants.at( Constants::RootDword::Mask ) );
+    SW_EXPECT_EQUAL( 0u, sw::TextureLayerBakeConstantsTestAccess::at( constants, Constants::RootDword::Mask ) );
     SW_EXPECT_TRUE( Constants::kRootDwordCount <= 16u ); // 네 백엔드 공통 루트 상수 한도(shaderslot::kRootConstantDwords)
 }
 
@@ -66,8 +79,8 @@ SW_TEST_CASE( TextureLayerBakeTest, ClampsOutOfRangeValues )
     plain._roughness = 2.0f; // 8 비트 칸도 끝에서 자른다
     Constants constants{};
     constants.packLayer( plain );
-    SW_EXPECT_EQUAL( 255u, constants.at( Constants::RootDword::Surface ) & 0xFFu );
-    SW_EXPECT_EQUAL( 0u, constants.at( Constants::RootDword::RotationFlags ) & ( Constants::kFlagPlaced | Constants::kFlagMirror ) );
+    SW_EXPECT_EQUAL( 255u, sw::TextureLayerBakeConstantsTestAccess::at( constants, Constants::RootDword::Surface ) & 0xFFu );
+    SW_EXPECT_EQUAL( 0u, sw::TextureLayerBakeConstantsTestAccess::at( constants, Constants::RootDword::RotationFlags ) & ( Constants::kFlagPlaced | Constants::kFlagMirror ) );
 }
 
 /**

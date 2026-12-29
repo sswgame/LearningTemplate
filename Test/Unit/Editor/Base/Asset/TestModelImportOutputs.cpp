@@ -26,6 +26,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Editor/Base/Asset/EditorScratchDomain.h"
+#include "Unit/Editor/Base/Asset/ModelImport/ModelImportMaterialTestAccess.h"
+#include "Unit/Editor/Base/Asset/ModelImport/ModelImporterTestAccess.h"
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
 
 SW_TEST_FILE_BEGIN( TestModelImportOutputs )
@@ -39,16 +41,16 @@ namespace
     {
         static constexpr const utf8* kTemplate = R"(<?xml version="1.0" encoding="utf-8"?>
 <MaterialDef formatVersion="0" name="Template" shaderPath="engine/shaders/surface/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
-	<_properties>
-		<item name="_color" type="Color" defaultValue="1 1 1 1" displayName="Base Color" group="Surface" bHdr="0" bSrgb="1"/>
-		<item name="_roughness" type="Range" defaultValue="1" min="0.0" max="1.0" group="Surface"/>
-		<item name="_albedoMap" type="Texture2D" displayName="Albedo" group="Surface" bSrgb="1"/>
-	</_properties>
-	<_permutations quality="High" shaderLOD="300" usage="StaticMesh">
-		<_alwaysDefines>
-			<item>MATERIAL_DOMAIN_SURFACE</item>
-		</_alwaysDefines>
-	</_permutations>
+ <_properties>
+  <item name="_color" type="Color" defaultValue="1 1 1 1" displayName="Base Color" group="Surface" bHdr="0" bSrgb="1"/>
+  <item name="_roughness" type="Range" defaultValue="1" min="0.0" max="1.0" group="Surface"/>
+  <item name="_albedoMap" type="Texture2D" displayName="Albedo" group="Surface" bSrgb="1"/>
+ </_properties>
+ <_permutations quality="High" shaderLOD="300" usage="StaticMesh">
+  <_alwaysDefines>
+   <item>MATERIAL_DOMAIN_SURFACE</item>
+  </_alwaysDefines>
+ </_permutations>
 </MaterialDef>
 )";
 
@@ -148,7 +150,7 @@ SW_TEST_CASE( ModelImportOutputsTest, MaterialKeepsOnlyDifferences )
     using Util          = ModelImportOutputsTestUtil;
     const string parent = "engine/materials/default/pbr_material.material";
     string       text;
-    SW_REQUIRE_TRUE( ModelImportMaterial::tryMakeMaterialDeltaText( Util::makeFull( "mi_trim", "0.5", "common/textures/a.dds" ), Util::kTemplate, parent, "mi_trim", text ) );
+    SW_REQUIRE_TRUE( ModelImportMaterialTestAccess::tryMakeMaterialDeltaText( Util::makeFull( "mi_trim", "0.5", "common/textures/a.dds" ), Util::kTemplate, parent, "mi_trim", text ) );
     SW_EXPECT_TRUE( StringUtil::contains( text, "name=\"mi_trim\"" ) );
     SW_EXPECT_TRUE( StringUtil::contains( text, "defaultValue=\"0.5\"" ) );
     SW_EXPECT_TRUE( StringUtil::contains( text, "assetPath=\"common/textures/a.dds\"" ) );
@@ -169,7 +171,7 @@ SW_TEST_CASE( ModelImportOutputsTest, SlotRoundTripsAndInstanceValuesDoNotMix )
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "template.material" ), Util::kTemplate ).has_value() );
     const string templateID = test::EditorScratchDomain::makeID( "template.material" );
     string       slotText;
-    SW_REQUIRE_TRUE( ModelImportMaterial::tryMakeMaterialDeltaText( Util::makeFull( "slot_a", "0.5", "common/textures/a.dds" ), Util::kTemplate, templateID, "slot_a", slotText ) );
+    SW_REQUIRE_TRUE( ModelImportMaterialTestAccess::tryMakeMaterialDeltaText( Util::makeFull( "slot_a", "0.5", "common/textures/a.dds" ), Util::kTemplate, templateID, "slot_a", slotText ) );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "slot_a.material" ), slotText ).has_value() );
 
     shared_ptr<Material> material = Material::create();
@@ -382,7 +384,7 @@ SW_TEST_CASE( ModelImportOutputsTest, MaterialNameClashFails )
     SW_REQUIRE_TRUE( Util::writeCrate( model._sourcePath, "Bark", "Wood", "wood" ) );
     ModelImportResult result;
     SW_EXPECT_LOG( "ModelImporter.MaterialNameTaken" );
-    SW_EXPECT_FALSE( ModelImporter::readModelAsset( model._sourcePath, ModelImportRule{}, result ) );
+    SW_EXPECT_FALSE( ModelImporterTestAccess::readModelAsset( model._sourcePath, ModelImportRule{}, result ) );
 }
 
 /**
@@ -415,7 +417,7 @@ SW_TEST_CASE( ModelImportOutputsTest, ClipNameClashFails )
     SW_REQUIRE_TRUE( FileUtil::writeFile( model._sourcePath, json ).has_value() );
     ModelImportResult result;
     SW_EXPECT_LOG( "ModelImporter.ClipNameTaken" );
-    SW_EXPECT_FALSE( ModelImporter::readModelAsset( model._sourcePath, ModelImportRule{}, result ) );
+    SW_EXPECT_FALSE( ModelImporterTestAccess::readModelAsset( model._sourcePath, ModelImportRule{}, result ) );
 }
 
 SW_TEST_FILE_END()

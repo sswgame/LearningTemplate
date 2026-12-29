@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "Core/Event/EventDispatcherSubsystem.h"
+#include "Core/String/Name/TagID.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/World/Character/Hit/CharacterHitResult.h"
@@ -22,10 +23,18 @@
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponentTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Ability/CombatAttributeTestUtil.h"
 
 namespace sw
 {
+    /** @struct CombatAttributeSetTestAccess @brief `CombatAttributeSet` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CombatAttributeSetTestAccess
+    {
+        static TagID getDeathEventTag() { return CombatAttributeSet::getDeathEventTag(); }
+        static TagID getHitEventTag() { return CombatAttributeSet::getHitEventTag(); }
+    };
+
     /** @brief 걸어 둔 일을 다음 틱 본문에서 한 번 돌립니다. 틱 워커에서 닿는 길을 틱 표지가 선 채로 부르려고 쓴다. */
     REFLECT( HideInMenu )
     struct TickTestComponent : public Component
@@ -84,16 +93,16 @@ namespace
         CombatFixture()
             : _pAbilities{ _manager.createGameObject( hashed_string( "Fighter" ) )->addComponent<AbilitySystemComponent>() }
         {
-            (void)_pAbilities->addAttributeSet( test::CombatAttributeTestUtil::makeCombatAttributeSet() );
-            _hitSubscription   = _pAbilities->registerGameplayEvent( CombatAttributeSet::getHitEventTag(), SW_DELEGATE_LAMBDA( AbilitySystemComponent::AbilityEventDelegate, [this]( const AbilityEventData& event )
-              {
-                _listEventTag.push_back( CombatAttributeSet::getHitEventTag() );
+            (void)AbilitySystemComponentTestAccess::addAttributeSet( *_pAbilities, test::CombatAttributeTestUtil::makeCombatAttributeSet() );
+            _hitSubscription   = _pAbilities->registerGameplayEvent( CombatAttributeSetTestAccess::getHitEventTag(), SW_DELEGATE_LAMBDA( AbilitySystemComponent::AbilityEventDelegate, [this]( const AbilityEventData& event )
+            {
+                _listEventTag.push_back( CombatAttributeSetTestAccess::getHitEventTag() );
                 _lastHitMagnitude  = event._magnitude;
                 _lastHitInstigator = event._instigator;
                 _lastHitTarget     = event._target;
             } ) );
-            _deathSubscription = _pAbilities->registerGameplayEvent( CombatAttributeSet::getDeathEventTag(), SW_DELEGATE_LAMBDA( AbilitySystemComponent::AbilityEventDelegate, [this]( const AbilityEventData& )
-            { _listEventTag.push_back( CombatAttributeSet::getDeathEventTag() ); } ) );
+            _deathSubscription = _pAbilities->registerGameplayEvent( CombatAttributeSetTestAccess::getDeathEventTag(), SW_DELEGATE_LAMBDA( AbilitySystemComponent::AbilityEventDelegate, [this]( const AbilityEventData& )
+            { _listEventTag.push_back( CombatAttributeSetTestAccess::getDeathEventTag() ); } ) );
         }
 
         float32 current( const hashed_string& name ) const { return _pAbilities->getAttributeValue( name ).value_or( -9999.0f ); }
@@ -264,7 +273,7 @@ SW_TEST_CASE( CombatAttributeSetTest, LethalDamageReportsActualLossThenDies )
     CombatFixture                  fixture;
     unique_ptr<CombatTestAbility> pAbility = make_unique<CombatTestAbility>();
     CombatTestAbility&            ability  = *pAbility;
-    const AbilitySpecHandle        handle   = fixture._pAbilities->giveAbility( std::move( pAbility ) );
+    const AbilitySpecHandle       handle   = AbilitySystemComponentTestAccess::giveAbility( *fixture._pAbilities, std::move( pAbility ) );
     SW_REQUIRE_TRUE( fixture._pAbilities->tryActivateAbility( handle ) == AbilityActivationResult::Activated );
 
     SW_EXPECT_TRUE( fixture._pAbilities->setAttributeBaseValue( CombatAttributes::health(), 20.0f ) );
@@ -275,8 +284,8 @@ SW_TEST_CASE( CombatAttributeSetTest, LethalDamageReportsActualLossThenDies )
     SW_EXPECT_TRUE( fixture.isDead() );
     SW_EXPECT_EQUAL( 1u, ability._cancelledCount );
     SW_REQUIRE_EQUAL( size_t( 2 ), fixture._listEventTag.size() );
-    SW_EXPECT_TRUE( fixture._listEventTag[0] == CombatAttributeSet::getHitEventTag() );
-    SW_EXPECT_TRUE( fixture._listEventTag[1] == CombatAttributeSet::getDeathEventTag() );
+    SW_EXPECT_TRUE( fixture._listEventTag[0] == CombatAttributeSetTestAccess::getHitEventTag() );
+    SW_EXPECT_TRUE( fixture._listEventTag[1] == CombatAttributeSetTestAccess::getDeathEventTag() );
 }
 
 /**
@@ -324,7 +333,7 @@ SW_TEST_CASE( CombatAttributeSetTest, IncomingHealingMovesToHealthUpToMaximum )
 SW_TEST_CASE( CombatAttributeSetTest, InvulnerableOwnerTakesNoHitAndDoesNotDie )
 {
     CombatFixture fixture;
-    fixture._pAbilities->getOwnedTagCounts().updateCount( AbilitySystemComponent::getInvulnerableTag(), 1 );
+    fixture._pAbilities->getOwnedTagCounts().updateCount( AbilitySystemComponentTestAccess::getInvulnerableTag(), 1 );
     fixture.applyInstant( CombatAttributes::incomingDamage(), 500.0f );
     SW_EXPECT_EQUAL( 100.0f, fixture.current( CombatAttributes::health() ) );
     SW_EXPECT_EQUAL( 0.0f, fixture.base( CombatAttributes::incomingDamage() ) );
@@ -343,7 +352,7 @@ SW_TEST_CASE( CombatAttributeSetTest, DirectHealthModifierToZeroRaisesDeath )
         SW_EXPECT_EQUAL( 0.0f, fixture.current( CombatAttributes::health() ) );
         SW_EXPECT_TRUE( fixture.isDead() );
         SW_REQUIRE_EQUAL( size_t( 1 ), fixture._listEventTag.size() );
-        SW_EXPECT_TRUE( fixture._listEventTag[0] == CombatAttributeSet::getDeathEventTag() );
+        SW_EXPECT_TRUE( fixture._listEventTag[0] == CombatAttributeSetTestAccess::getDeathEventTag() );
         fixture.applyInstant( CombatAttributes::health(), -10.0f ); // 이미 쓰러졌다 — 다시 죽지 않는다
         SW_EXPECT_EQUAL( size_t( 1 ), fixture._listEventTag.size() );
     }
@@ -430,7 +439,7 @@ SW_TEST_CASE( CombatAttributeSetTest, LethalHitSendsOneHitAndOneFatalHit )
     SW_EXPECT_EQUAL( 1u, fatalCount );
     SW_EXPECT_EQUAL( 1.0f, fatalDirection._x ); // 치명 사건은 맞힌 자리를 싣는다(래그돌 충격 방향)
     SW_REQUIRE_EQUAL( size_t( 2 ), fixture._listEventTag.size() );
-    SW_EXPECT_TRUE( fixture._listEventTag[1] == CombatAttributeSet::getDeathEventTag() );
+    SW_EXPECT_TRUE( fixture._listEventTag[1] == CombatAttributeSetTestAccess::getDeathEventTag() );
 
     CharacterHitResult::deliverHit( owner, hit ); // 쓰러진 뒤의 맞음 — 다시 죽지 않고 치명 사건도 없다
     SW_EXPECT_EQUAL( 2u, hitCount );
@@ -503,7 +512,7 @@ SW_TEST_CASE( CombatAttributeSetTest, GameplayEventSentDuringAnotherTickArrivesA
     pTickTestComponent->_onTick         = SW_DELEGATE_LAMBDA( Delegate<void()>, [&fixture, &eventCountInTick]()
             {
         AbilityEventData payload;
-        payload._eventTag = CombatAttributeSet::getHitEventTag();
+        payload._eventTag = CombatAttributeSetTestAccess::getHitEventTag();
         AbilitySystemComponent::sendGameplayEventToTarget( fixture._pAbilities, payload._eventTag, payload );
         eventCountInTick = fixture._listEventTag.size();
     } );
@@ -511,7 +520,7 @@ SW_TEST_CASE( CombatAttributeSetTest, GameplayEventSentDuringAnotherTickArrivesA
 
     SW_EXPECT_EQUAL( size_t( 0 ), eventCountInTick );
     SW_REQUIRE_EQUAL( size_t( 1 ), fixture._listEventTag.size() );
-    SW_EXPECT_TRUE( fixture._listEventTag[0] == CombatAttributeSet::getHitEventTag() );
+    SW_EXPECT_TRUE( fixture._listEventTag[0] == CombatAttributeSetTestAccess::getHitEventTag() );
 }
 
 /** @brief [CombatAttributeSetTest] 기본 능력치는 데이터다 — 일곱 값 가운데 하나라도 정하지 않은 세트는 붙지 않고, 데이터가 정한 값이 그대로 선다 */
@@ -528,12 +537,12 @@ SW_TEST_CASE( CombatAttributeSetTest, ValuesComeFromTheData )
             pIncomplete->defineAttribute( name, 1.0f );
     }
     SW_EXPECT_EQUAL( size_t( 1 ), pIncomplete->getUndefinedAttributes().size() );
-    SW_EXPECT_TRUE( pAbilities->addAttributeSet( std::move( pIncomplete ) ) == nullptr );
+    SW_EXPECT_TRUE( AbilitySystemComponentTestAccess::addAttributeSet( *pAbilities, std::move( pIncomplete ) ) == nullptr );
     SW_EXPECT_FALSE( pAbilities->hasAttribute( CombatAttributes::health() ) );
 
     unique_ptr<AttributeSet> pComplete = test::CombatAttributeTestUtil::makeCombatAttributeSet();
     pComplete->defineAttribute( CombatAttributes::attackPower(), 17.0f );
-    SW_REQUIRE_NOT_NULL( pAbilities->addAttributeSet( std::move( pComplete ) ) );
+    SW_REQUIRE_NOT_NULL( AbilitySystemComponentTestAccess::addAttributeSet( *pAbilities, std::move( pComplete ) ) );
     SW_EXPECT_NEAR( 17.0f, pAbilities->getAttributeValue( CombatAttributes::attackPower() ).value(), 1.0e-5f );
 }
 

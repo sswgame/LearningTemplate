@@ -41,17 +41,18 @@ namespace sw
             return true;
         }
 
-        /** @brief @p assetID 가 팩 루트 @p packRoot 아래이면 true 입니다(대소문자 무시 — 에셋 id 는 소문자로 정규화돼 있다). */
-        static bool isUnder( string_view assetID, string_view packRoot )
-        {
-            return assetID.size() > packRoot.size() && assetID[packRoot.size()] == '/' && StringUtil::equals( assetID.substr( 0, packRoot.size() ), packRoot, TextCase::IgnoreCase );
-        }
-
         /** @brief @p assetID 가 @p listPackRoot 가운데 한 팩 아래이면 true 입니다. */
         static bool isUnderAny( string_view assetID, const vector<string>& listPackRoot )
         {
             return ContainerUtil::containsIf( listPackRoot, [assetID]( const string& packRoot )
             { return isUnder( assetID, packRoot ); } );
+        }
+
+    private:
+        /** @brief @p assetID 가 팩 루트 @p packRoot 아래이면 true 입니다(대소문자 무시 — 에셋 id 는 소문자로 정규화돼 있다). */
+        static bool isUnder( string_view assetID, string_view packRoot )
+        {
+            return assetID.size() > packRoot.size() && assetID[packRoot.size()] == '/' && StringUtil::equals( assetID.substr( 0, packRoot.size() ), packRoot, TextCase::IgnoreCase );
         }
     };
 

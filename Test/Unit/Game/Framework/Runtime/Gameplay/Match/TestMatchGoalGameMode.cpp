@@ -13,6 +13,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Runtime/World/Environment/WorldClockTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestMatchGoalGameMode )
 
@@ -82,9 +83,9 @@ SW_TEST_CASE( MatchGoalGameModeTest, DeadlineLosesUnlessTheGoalIsMet )
         GoalWorld world( "money >= 50", "date(fromSeason=Summer, fromDay=1)" );
         SW_REQUIRE_TRUE( world.openGameState() == GameStateInitResult::Fresh );
         world._manager.beginPlay();
-        SW_REQUIRE_TRUE( world._pGameState->getClock().setTime( 9, 6.0f ) ); // 봄 마지막 날
+        SW_REQUIRE_TRUE( WorldClockTestAccess::setTime( world._pGameState->getClock(), 9, 6.0f ) ); // 봄 마지막 날
         SW_EXPECT_TRUE( world.step() == MatchResult::Ongoing );
-        SW_REQUIRE_TRUE( world._pGameState->getClock().setTime( 10, 6.0f ) );
+        SW_REQUIRE_TRUE( WorldClockTestAccess::setTime( world._pGameState->getClock(), 10, 6.0f ) );
         SW_EXPECT_TRUE( world._pWallet->getWallet().add( hashed_string( "Gold" ), bPaid ? 50 : 49 ) );
         SW_EXPECT_TRUE( world.step() == ( bPaid ? MatchResult::Win : MatchResult::Lose ) );
         world._manager.endPlay();

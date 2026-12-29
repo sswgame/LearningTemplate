@@ -7,6 +7,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/Math/RayTestInput.h"
 
+namespace sw
+{
+    /** @struct RayTestAccess @brief `Ray` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RayTestAccess
+    {
+        static bool clipSlab( float32 origin, float32 direction, float32 slabMin, float32 slabMax, float32& inoutNear, float32& inoutFar, bool& outbEnteredMaxFace ) { return Ray::clipSlab( origin, direction, slabMin, slabMax, inoutNear, inoutFar, outbEnteredMaxFace ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestRayMath )
 
 // RayMathTest — 광선 판정(구 · 상자 · 캡슐 · 수평면 · 삼각형: 앞쪽 가장 가까운 거리, 시작점이 안이면 0, 뒤 · 최대 거리 밖은 놓침), 시선 방향, 원뿔 시야(3D · 평면),
@@ -73,12 +82,12 @@ SW_TEST_CASE( RayMathTest, SlabClipReportsTheEnteredFace )
     float32 nearDistance    = 0.0f;
     float32 farDistance     = 100.0f;
     bool    bEnteredMaxFace = false;
-    SW_REQUIRE_TRUE( sw::Ray::clipSlab( 10.0f, -1.0f, 4.0f, 6.0f, nearDistance, farDistance, bEnteredMaxFace ) );
+    SW_REQUIRE_TRUE( sw::RayTestAccess::clipSlab( 10.0f, -1.0f, 4.0f, 6.0f, nearDistance, farDistance, bEnteredMaxFace ) );
     SW_EXPECT_TRUE( bEnteredMaxFace );
     SW_EXPECT_NEAR( 4.0, nearDistance, kTolerance );
     SW_EXPECT_NEAR( 6.0, farDistance, kTolerance );
 
-    SW_REQUIRE_TRUE( sw::Ray::clipSlab( 0.0f, 1.0f, 4.0f, 6.0f, nearDistance, farDistance, bEnteredMaxFace ) );
+    SW_REQUIRE_TRUE( sw::RayTestAccess::clipSlab( 0.0f, 1.0f, 4.0f, 6.0f, nearDistance, farDistance, bEnteredMaxFace ) );
     SW_EXPECT_FALSE( bEnteredMaxFace );
 
     SW_EXPECT_TRUE( sw::Ray::clipSlab( 5.0f, 0.0f, 4.0f, 6.0f, nearDistance, farDistance ) );

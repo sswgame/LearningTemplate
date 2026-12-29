@@ -307,9 +307,4 @@ namespace sw
         _bPaused           = bPaused;
         _bPingPongReversed = bReversed;
     }
-
-    void SequencePlayer::collectActiveItems( vector<const SequenceTrackItem*>& outListItem ) const
-    {
-        _asset.collectActiveItems( getCurrentFrame(), outListItem );
-    }
 } // namespace sw

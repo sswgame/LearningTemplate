@@ -23,11 +23,23 @@
 
 namespace sw
 {
+    namespace
+    {
+        /** @brief 매니저의 켜진 카메라 중 역할이 @p role 인 것들입니다(등록 순서). 용도별 목록을 얻는 함수입니다. */
+        void findCamerasByRole( const GameObjectManager& manager, CameraRole role, vector<CameraComponent*>& outListCamera )
+        {
+            for ( CameraComponent* pCamera : manager.getCameraRegistry().getAll() )
+            {
+                if ( CameraRegistry::isUsableCamera( pCamera ) && pCamera->getRole() == role )
+                    outListCamera.push_back( pCamera );
+            }
+        }
+    } // namespace
+
     CameraManagerComponent::CameraManagerComponent( GameObject& owner )
         : Component{ owner }
         , _previousTarget{}
         , _pendingView{}
-        , _pendingViewMulticast{}
         , _pendingViewID{ 0 }
         , _pendingViewSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &CameraManagerComponent::releasePendingView, this ) }
         , _blender{}
@@ -110,7 +122,6 @@ namespace sw
         _pendingViewSubscriptions.detach( _pendingViewID ); // 앞 예고는 갈음됐다
         ++_pendingViewID;
         _pendingView = view;
-        _pendingViewMulticast.broadcast( _pendingView );
         return _pendingViewSubscriptions.issue( _pendingViewID );
     }
 
@@ -119,7 +130,6 @@ namespace sw
         if ( id != _pendingViewID || hasPendingView() == false )
             return;
         _pendingView = CameraPendingView{};
-        _pendingViewMulticast.broadcast( _pendingView );
     }
 
     string CameraManagerComponent::describePendingCamera() const
@@ -127,11 +137,6 @@ namespace sw
         const GameObjectManager* const pManager = hasPendingView() ? findManager() : nullptr;
         const GameObject* const        pPending = pManager != nullptr ? pManager->resolveGameObject( _pendingView._camera ) : nullptr;
         return pPending != nullptr ? string( pPending->getName().c_str() ) : string( "none" );
-    }
-
-    Subscription CameraManagerComponent::registerPendingViewListener( const OnCameraPendingViewDelegate& delegate )
-    {
-        return _pendingViewMulticast.add( delegate );
     }
 
     GameObjectHandle CameraManagerComponent::cycleViewTarget( CameraRole role )
@@ -154,15 +159,6 @@ namespace sw
         const size_t           nextIndex    = currentIndex.has_value() ? ( *currentIndex + 1 ) % listCandidate.size() : 0;
         setViewTarget( listCandidate[nextIndex] );
         return _viewTarget;
-    }
-
-    void CameraManagerComponent::findCamerasByRole( const GameObjectManager& manager, CameraRole role, vector<CameraComponent*>& outListCamera )
-    {
-        for ( CameraComponent* pCamera : manager.getCameraRegistry().getAll() )
-        {
-            if ( CameraRegistry::isUsableCamera( pCamera ) && pCamera->getRole() == role )
-                outListCamera.push_back( pCamera );
-        }
     }
 
     CameraManagerComponent* CameraManagerComponent::findForPlayer( const GameObjectManager& manager, uint32 playerIndex )

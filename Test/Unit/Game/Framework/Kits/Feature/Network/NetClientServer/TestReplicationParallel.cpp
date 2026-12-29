@@ -11,6 +11,7 @@
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
+#include "Unit/Foundation/Network/Message/INetMessageHandlerTestAccess.h"
 #include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestTypeTable.h"
 #include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestFixture.h"
 
@@ -86,14 +87,14 @@ namespace
                 NetChannelType channel      = NetChannelType::Unreliable;
                 while ( cluster.getServer().receiveMessage( connectionID, channel, buffer ) )
                 {
-                    (void)server.handleMessage( connectionID, buffer ); // 클라이언트의 확인 — 판의 결과는 해시가 본다
+                    (void)INetMessageHandlerTestAccess::handleMessage( server, connectionID, buffer ); // 클라이언트의 확인 — 판의 결과는 해시가 본다
                 }
                 for ( int32 index = 0; index < kClientCount; ++index )
                 {
                     while ( cluster.getClient( index ).receiveMessage( connectionID, channel, buffer ) )
                     {
                         listHash[static_cast<size_t>( index )] = mixBytes( listHash[static_cast<size_t>( index )], buffer );
-                        (void)listReplication[static_cast<size_t>( index )].handleMessage( 0, buffer ); // 받은 스냅샷 — 판의 결과는 해시가 본다
+                        (void)INetMessageHandlerTestAccess::handleMessage( listReplication[static_cast<size_t>( index )], 0, buffer ); // 받은 스냅샷 — 판의 결과는 해시가 본다
                     }
                     listReplication[static_cast<size_t>( index )].onPollFinished();
                 }

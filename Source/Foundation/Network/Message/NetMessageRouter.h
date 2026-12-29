@@ -144,8 +144,6 @@ namespace sw
          *          `poll` 은 그 연결도 끊는다 — 반대 방향 종류는 상대가 프로토콜을 어긴 것이다.
          */
         NetHandleResult dispatch( NetPeerRole role, const NetMessageContext& context, const uint8* pData, int32 size );
-        /** @brief 연결 사건 하나를 모든 처리기에 등록 순서대로 알립니다. */
-        void dispatchEvent( const NetEndpointEvent& event );
         /**
          * @brief @p peers 에 쌓인 연결 사건과 받은 메시지를 모두 꺼내 사건부터 나눠 줍니다. 반환값은 꺼낸 메시지 수입니다.
          * @param pOutUnhandled 처리기가 없는 메시지를 뒤에 붙입니다(nullptr 이면 버립니다).
@@ -161,6 +159,8 @@ namespace sw
         const NetMessageTypeStatsTable& getTypeStats() const { return _typeStats; }
 
     private:
+        friend struct NetMessageRouterTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 처리기의 등록 구독이 풀렸습니다. 그 처리기(같은 처리기가 여럿 올랐으면 먼저 것 하나)를 빼고 종류 표를 다시 짓습니다. */
         void releaseHandler( INetMessageHandler* pHandler );
         void rebuildTypeTable();
@@ -172,6 +172,8 @@ namespace sw
         void sendWireVersions( INetPeers& peers, int32 connectionID );
         /** @brief 상대 @p connectionID 의 판 알림을 읽어 들고 이 쪽과 견줍니다. 깨졌거나 다르면 연결을 끊습니다. */
         void receiveWireVersions( INetPeers& peers, int32 connectionID, const uint8* pData, int32 size );
+        /** @brief 연결 사건 하나를 모든 처리기에 등록 순서대로 알립니다. */
+        void dispatchEvent( const NetEndpointEvent& event );
         /** @brief 메시지의 월드가 이쪽 월드의 앞 · 같음 · 뒤 가운데 어디인지입니다. */
         ENUM()
         enum class WorldOrder : uint8

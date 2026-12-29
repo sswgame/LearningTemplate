@@ -21,6 +21,8 @@
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Dev/Tools/AssetReload/HotReloadTrackerSubsystemTestAccess.h"
+#include "Unit/Dev/Tools/Module/HotReload/ModuleShadowCopyTestAccess.h"
 #include "sw/config/ConfigConstants.h"
 
 SW_TEST_FILE_BEGIN( TestModuleHotReloadCascade )
@@ -58,7 +60,7 @@ namespace
                 _listCopiedDependencyName.push_back( string{ dependency._moduleName } );
             }
             ++inoutSerials._libraryNameGeneration;
-            inoutLibraryName._current = ModuleShadowCopy::makeCopyName( params._moduleName, inoutSerials._libraryNameGeneration );
+            inoutLibraryName._current = ModuleShadowCopyTestAccess::makeCopyName( params._moduleName, inoutSerials._libraryNameGeneration );
             outShadowPath             = _folder.join( "Shadow" ).join( inoutLibraryName._current ).appendSuffix( ".bin" );
             return FileUtil::writeFile( outShadowPath, "shadow" ).has_value();
         }
@@ -230,7 +232,7 @@ SW_TEST_CASE( ModuleHotReloadCascadeTest, DependentsMoveToTheNewImages )
     SW_EXPECT_TRUE( fixture._userClient.getStartedLibrary() == fixture._manager.getModuleHandle( kUserModule ) );
     SW_EXPECT_EQUAL( 1u, fixture._manager.getCompletedReloadCount() );
     SW_EXPECT_EQUAL( 1u, fixture._manager.getFinishedReloadCount() );
-    SW_EXPECT_FALSE( fixture._tracker.isStale( HotReloadType::Module, kBaseModule ) );
+    SW_EXPECT_FALSE( HotReloadTrackerSubsystemTestAccess::isStale( fixture._tracker, HotReloadType::Module, kBaseModule ) );
 }
 
 /**
@@ -271,8 +273,8 @@ SW_TEST_CASE( ModuleHotReloadCascadeTest, AFailedStartRollsTheWholeCascadeBack )
     SW_EXPECT_FALSE( fixture._manager.isGraphBroken() );
     SW_EXPECT_EQUAL( 0u, fixture._manager.getCompletedReloadCount() );
     SW_EXPECT_EQUAL( 1u, fixture._manager.getFinishedReloadCount() ); // 예약한 쪽이 영영 기다리지 않는다
-    SW_REQUIRE_TRUE( fixture._tracker.isStale( HotReloadType::Module, kUserModule ) );
-    for ( const HotReloadTrackerEntry& entry : fixture._tracker.copyEntries() )
+    SW_REQUIRE_TRUE( HotReloadTrackerSubsystemTestAccess::isStale( fixture._tracker, HotReloadType::Module, kUserModule ) );
+    for ( const HotReloadTrackerEntry& entry : HotReloadTrackerSubsystemTestAccess::copyEntries( fixture._tracker ) )
     {
         SW_EXPECT_TRUE( entry._reason.find( "probe refused to start" ) != string::npos );
     }
@@ -284,7 +286,7 @@ SW_TEST_CASE( ModuleHotReloadCascadeTest, AFailedStartRollsTheWholeCascadeBack )
     fixture.finishBuild( true );
     SW_EXPECT_EQUAL( 1u, fixture._manager.getCompletedReloadCount() );
     SW_EXPECT_FALSE( fixture._manager.getModuleHandle( kUserModule ) == oldUser );
-    SW_EXPECT_FALSE( fixture._tracker.isStale( HotReloadType::Module, kUserModule ) );
+    SW_EXPECT_FALSE( HotReloadTrackerSubsystemTestAccess::isStale( fixture._tracker, HotReloadType::Module, kUserModule ) );
 }
 
 /** @brief [ModuleHotReloadCascadeTest] 앞 모듈이 지면 아직 바꾸지 않은 뒤 모듈의 새 이미지는 버리고, 배치 직전에 내린 뒤 모듈도 옛 이미지로 다시 세운다 */
@@ -331,7 +333,7 @@ SW_TEST_CASE( ModuleHotReloadCascadeTest, AFailedRestoreBreaksTheGraphAndLaterCh
     SW_EXPECT_LOG( "ModuleHotReloadManager.ReloadGraphBrokenRestart" );
     fixture.finishBuild( true );
     SW_EXPECT_TRUE( fixture._listEvent.empty() );
-    SW_EXPECT_TRUE( fixture._tracker.isStale( HotReloadType::Module, kBaseModule ) );
+    SW_EXPECT_TRUE( HotReloadTrackerSubsystemTestAccess::isStale( fixture._tracker, HotReloadType::Module, kBaseModule ) );
     SW_EXPECT_EQUAL( 2u, fixture._manager.getFinishedReloadCount() );
     SW_EXPECT_EQUAL( 0u, fixture._manager.getCompletedReloadCount() );
 }
@@ -356,10 +358,10 @@ SW_TEST_CASE( ModuleHotReloadCascadeTest, ASucceedingBuildClearsTheFailedTarget 
     CascadeFixture fixture;
     fixture.startModules();
     fixture.finishBuild( false );
-    SW_EXPECT_TRUE( fixture._tracker.isStale( HotReloadType::Module, kBuildTarget ) );
+    SW_EXPECT_TRUE( HotReloadTrackerSubsystemTestAccess::isStale( fixture._tracker, HotReloadType::Module, kBuildTarget ) );
 
     fixture.finishBuild( true );
-    SW_EXPECT_FALSE( fixture._tracker.isStale( HotReloadType::Module, kBuildTarget ) );
+    SW_EXPECT_FALSE( HotReloadTrackerSubsystemTestAccess::isStale( fixture._tracker, HotReloadType::Module, kBuildTarget ) );
     SW_EXPECT_TRUE( fixture._listEvent.empty() ); // 바뀐 모듈이 없다
     SW_EXPECT_EQUAL( 0u, fixture._manager.getFinishedReloadCount() );
 }

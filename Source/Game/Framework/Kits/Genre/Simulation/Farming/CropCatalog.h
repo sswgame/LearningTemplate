@@ -117,9 +117,6 @@ namespace sw
 
         CropCatalog();
 
-        /** @brief 작물을 더하고 인덱스를 돌려줍니다. 빈 id · 겹친 id 는 더하지 않고 오류입니다(앞 작물을 지킨다). */
-        [[nodiscard]] expected<int32> addCrop( const CropDef& crop );
-
         const CropDef* findCrop( const hashed_string& cropID ) const { return _catalog.find( cropID ); }
         /** @brief 씨앗 아이템으로 작물을 찾습니다(해시 조회 한 번). */
         const CropDef* findCropBySeed( const hashed_string& seedItem ) const;
@@ -137,6 +134,10 @@ namespace sw
 
         /** @brief 작물마다 씨앗과 수확물 아이템을 @p inoutItems 에 더합니다(이미 있으면 그대로 둡니다). 플레이어 가방(`Inventory`)이 겹침 수를 물을 때 씁니다. */
         void fillItemCatalog( ItemCatalog& inoutItems, int32 maxStack ) const;
+
+    private:
+        /** @brief 작물을 더하고 인덱스를 돌려줍니다. 빈 id · 겹친 id 는 더하지 않고 오류입니다(앞 작물을 지킨다). */
+        [[nodiscard]] expected<int32> addCrop( const CropDef& crop );
 
     private:
         static constexpr const utf8* kXMLRootName = "CropCatalog"; ///< XML 루트 원소 이름이다(`XMLCatalog` 이 사용한다)

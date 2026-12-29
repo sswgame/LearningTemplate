@@ -50,11 +50,6 @@ namespace sw
 
         /** @brief 문서 @p documentPath 로 화면을 열고 @p user 의 외형을 겁니다. 문서를 열지 못하거나 `bind` 가 실패하면 무효 핸들입니다. */
         [[nodiscard]] static UIScreenHandle open( UISubsystem& ui, string_view documentPath, WardrobeComponent& wardrobe, GameObjectHandle user );
-        /**
-         * @brief 지금 선택을 취소가 돌아갈 기준으로 잡고 줄을 짓습니다. `open` 이 올리기 전에 부릅니다.
-         * @return 외형이 없거나 아직 조립 전이거나 스키마 · `Rows` 패널이 없으면 false 입니다(이유는 로그).
-         */
-        [[nodiscard]] bool bind( WardrobeComponent& wardrobe, GameObjectHandle user );
 
         // 문서의 단추가 내는 화면 명령이다. 명령 하나는 함수 하나이고 문서의 `_command` 글이 함수 이름이다(`UIScreen::runCommand`) — 명령을 더하면 여기 함수 하나를 더한다.
         FUNCTION( Category = "Customization Command", Tooltip = "Keep the picked values and close" )
@@ -63,6 +58,15 @@ namespace sw
         void cancel();
         /** @brief 적용하지 않고 닫히면 바꾼 선택을 열 때의 값으로 되돌리고, 세이브 막기를 풉니다. */
         void onClosing() override;
+
+    private:
+        friend struct CustomizationScreenTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
+         * @brief 지금 선택을 취소가 돌아갈 기준으로 잡고 줄을 짓습니다. `open` 이 올리기 전에 부릅니다.
+         * @return 외형이 없거나 아직 조립 전이거나 스키마 · `Rows` 패널이 없으면 false 입니다(이유는 로그).
+         */
+        [[nodiscard]] bool bind( WardrobeComponent& wardrobe, GameObjectHandle user );
 
     private:
         /** @brief 색 채널이 아닌 줄의 채널 번호입니다. */

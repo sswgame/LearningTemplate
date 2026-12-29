@@ -27,6 +27,28 @@
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/World/Scene/SceneSettingsFixture.h"
 
+namespace sw
+{
+    /** @struct SceneLinkViewComponentTestAccess @brief `SceneLinkViewComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SceneLinkViewComponentTestAccess
+    {
+        static optional<CameraWindowView> computeView( const SceneLinkComponent& link, const float3& viewerEye, SceneLinkViewFace face = SceneLinkViewFace::Front ) { return SceneLinkViewComponent::computeView( link, viewerEye, face ); }
+    };
+
+    /** @struct SubLevelMemberComponentTestAccess @brief `SubLevelMemberComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SubLevelMemberComponentTestAccess
+    {
+        static void setWorldName( SubLevelMemberComponent& self, string_view worldName ) { self.setWorldName( worldName ); }
+    };
+
+    /** @struct SceneLinkSubsystemTestAccess @brief `SceneLinkSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SceneLinkSubsystemTestAccess
+    {
+        static uint32 getHeldWorldCount( const SceneLinkSubsystem& self ) { return static_cast<uint32>( self._listHeld.size() ); }
+        static void   advance( SceneLinkSubsystem& self, Scene& scene ) { self.advance( scene ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestSceneLinkSubsystem )
 
 using namespace sw;
@@ -96,7 +118,7 @@ namespace
         static void step( Scene& scene )
         {
             GameObjectManager& objects = *scene.getObjectManager();
-            objects.getSubsystem<SceneLinkSubsystem>().advance( scene );
+            SceneLinkSubsystemTestAccess::advance( objects.getSubsystem<SceneLinkSubsystem>(), scene );
             objects.getSubsystem<SceneSubLevelSubsystem>().update( GameSeconds{ 0.0f } );
             objects.mergePendingAdds();
         }
@@ -137,7 +159,7 @@ SW_TEST_CASE( SceneLinkSubsystemTest, WorldFollowsSourceDistanceAndOccupancy )
     // 이력 구간(10 ~ 15)은 올리지 않은 세계를 올리지 않는다
     Util::moveTo( objects, "Viewer", float3{ 12.0f, 0.0f, 0.0f } );
     Util::step( scene );
-    SW_EXPECT_EQUAL( 0u, links.getHeldWorldCount() );
+    SW_EXPECT_EQUAL( 0u, SceneLinkSubsystemTestAccess::getHeldWorldCount( links ) );
     SW_EXPECT_TRUE( pDoor->getState() == SceneLinkState::Closed );
     SW_EXPECT_FALSE( pDoor->canCross() );
 
@@ -145,7 +167,7 @@ SW_TEST_CASE( SceneLinkSubsystemTest, WorldFollowsSourceDistanceAndOccupancy )
     Util::moveTo( objects, "Viewer", float3{ 8.0f, 0.0f, 0.0f } );
     Util::step( scene );
     Util::step( scene );
-    SW_EXPECT_EQUAL( 1u, links.getHeldWorldCount() );
+    SW_EXPECT_EQUAL( 1u, SceneLinkSubsystemTestAccess::getHeldWorldCount( links ) );
     SW_EXPECT_TRUE( subLevels.isBuildHeld( "Annex" ) );
     SW_EXPECT_TRUE( pDoor->getState() == SceneLinkState::Ready );
 
@@ -167,7 +189,7 @@ SW_TEST_CASE( SceneLinkSubsystemTest, WorldFollowsSourceDistanceAndOccupancy )
     SW_EXPECT_TRUE( pMember->getWorldName() == "Annex" );
     Util::step( scene );
     Util::step( scene );
-    SW_EXPECT_EQUAL( 1u, links.getHeldWorldCount() );
+    SW_EXPECT_EQUAL( 1u, SceneLinkSubsystemTestAccess::getHeldWorldCount( links ) );
     SW_EXPECT_EQUAL( 1u, subLevels.getLoadedSubLevelCount() );
 
     // 별관의 돌아오는 문은 바탕 씬의 Home 으로 잇고 늘 열려 있다
@@ -177,12 +199,12 @@ SW_TEST_CASE( SceneLinkSubsystemTest, WorldFollowsSourceDistanceAndOccupancy )
     SW_REQUIRE_TRUE( pBack->traverse( *pViewer ) );
     SW_EXPECT_TRUE( pViewer->getComponent<SubLevelMemberComponent>()->getWorldName().empty() );
     Util::step( scene );
-    SW_EXPECT_EQUAL( 1u, links.getHeldWorldCount() ); // 문 곁(4 m)이라 그대로
+    SW_EXPECT_EQUAL( 1u, SceneLinkSubsystemTestAccess::getHeldWorldCount( links ) ); // 문 곁(4 m)이라 그대로
 
     // 비고 멀면 놓는다
     Util::moveTo( objects, "Viewer", float3{ 100.0f, 0.0f, 0.0f } );
     Util::step( scene );
-    SW_EXPECT_EQUAL( 0u, links.getHeldWorldCount() );
+    SW_EXPECT_EQUAL( 0u, SceneLinkSubsystemTestAccess::getHeldWorldCount( links ) );
     SW_EXPECT_EQUAL( 0u, subLevels.getSubLevelCount() );
     SW_EXPECT_TRUE( pDoor->getState() == SceneLinkState::Closed );
 }
@@ -204,18 +226,18 @@ SW_TEST_CASE( SceneLinkSubsystemTest, PreloadSignalReadsAheadOfDistance )
     SW_REQUIRE_NOT_NULL( pDoor );
 
     Util::step( scene ); // 보는 자는 100 m — 원하지 않는다
-    SW_EXPECT_EQUAL( 0u, links.getHeldWorldCount() );
+    SW_EXPECT_EQUAL( 0u, SceneLinkSubsystemTestAccess::getHeldWorldCount( links ) );
 
     pDoor->setPreloadSignal( true );
     Util::step( scene );
     Util::step( scene );
-    SW_EXPECT_EQUAL( 1u, links.getHeldWorldCount() );
+    SW_EXPECT_EQUAL( 1u, SceneLinkSubsystemTestAccess::getHeldWorldCount( links ) );
     SW_EXPECT_TRUE( subLevels.isBuildHeld( "Annex" ) );
     SW_EXPECT_TRUE( pDoor->getState() == SceneLinkState::Ready );
 
     pDoor->setPreloadSignal( false );
     Util::step( scene );
-    SW_EXPECT_EQUAL( 0u, links.getHeldWorldCount() );
+    SW_EXPECT_EQUAL( 0u, SceneLinkSubsystemTestAccess::getHeldWorldCount( links ) );
 }
 
 /** @brief [SceneLinkSubsystemTest] 열린 링크 너머의 중요도는 문까지 간 거리로 재고, 그 원천은 한 번만 쓴다 */
@@ -344,11 +366,11 @@ SW_TEST_CASE( SceneLinkSubsystemTest, RestoredWorldIsAdopted )
     Util::moveTo( objects, "Viewer", float3{ 12.0f, 0.0f, 0.0f } );
     Util::step( scene );
     Util::step( scene );
-    SW_EXPECT_EQUAL( 1u, links.getHeldWorldCount() );
+    SW_EXPECT_EQUAL( 1u, SceneLinkSubsystemTestAccess::getHeldWorldCount( links ) );
 
     Util::moveTo( objects, "Viewer", float3{ 100.0f, 0.0f, 0.0f } );
     Util::step( scene );
-    SW_EXPECT_EQUAL( 0u, links.getHeldWorldCount() );
+    SW_EXPECT_EQUAL( 0u, SceneLinkSubsystemTestAccess::getHeldWorldCount( links ) );
     SW_EXPECT_EQUAL( 0u, subLevels.getSubLevelCount() );
 }
 
@@ -486,7 +508,7 @@ SW_TEST_CASE( SceneLinkSubsystemTest, LoadingPassageBuildsAfterCrossing )
 
     Util::moveTo( objects, "Viewer", float3{ 0.0f, 0.0f, 1.0f } );
     Util::step( scene );
-    SW_EXPECT_EQUAL( 0u, links.getHeldWorldCount() );
+    SW_EXPECT_EQUAL( 0u, SceneLinkSubsystemTestAccess::getHeldWorldCount( links ) );
     SW_EXPECT_TRUE( pDoor->canCross() );
 
     GameObject* pHome = objects.findGameObjectByName( hashed_string( "Home" ) );
@@ -504,7 +526,7 @@ SW_TEST_CASE( SceneLinkSubsystemTest, LoadingPassageBuildsAfterCrossing )
     SW_EXPECT_NEAR( -1.0f, pViewer->getPrimarySceneComponent()->getWorldPosition()._z, 0.01f ); // 넘은 자리(z 1)에서 옮긴다
     SW_EXPECT_NEAR( -3.0f, pHome->getPrimarySceneComponent()->getWorldPosition()._z, 0.01f );
     Util::step( scene );
-    SW_EXPECT_EQUAL( 1u, links.getHeldWorldCount() );
+    SW_EXPECT_EQUAL( 1u, SceneLinkSubsystemTestAccess::getHeldWorldCount( links ) );
 }
 
 /** @brief [SceneLinkSubsystemTest] 건너편 씬을 읽지 못하면 로딩 전환의 기다림을 버리고 세계 칸을 놓는다 */
@@ -531,7 +553,7 @@ SW_TEST_CASE( SceneLinkSubsystemTest, FailedWorldDropsPendingCrossing )
     {
         Util::step( scene );
     }
-    SW_EXPECT_EQUAL( 0u, links.getHeldWorldCount() );
+    SW_EXPECT_EQUAL( 0u, SceneLinkSubsystemTestAccess::getHeldWorldCount( links ) );
     SW_EXPECT_TRUE( pViewer->getComponent<SubLevelMemberComponent>() == nullptr );
     SW_EXPECT_NEAR( 100.0f, pViewer->getPrimarySceneComponent()->getWorldPosition()._x, 0.01f );
 }
@@ -582,9 +604,9 @@ SW_TEST_CASE( SceneLinkSubsystemTest, NestedWorldKeepsReturnPathClockAndEnvironm
 
     cross( Util::findLink( objects, "Annex/ToDeep" ) );
     stepTwice();
-    SW_EXPECT_EQUAL( 2u, links.getHeldWorldCount() ); // 돌아가는 링크가 별관을 남긴다
-    SW_EXPECT_TRUE( pSun->isActiveSelf() );           // 제 환경이 없는 세계는 바탕의 것
-    SW_EXPECT_NEAR( 0.5f, computeViewerScale(), 0.001f ); // 별관 시계 아래
+    SW_EXPECT_EQUAL( 2u, SceneLinkSubsystemTestAccess::getHeldWorldCount( links ) ); // 돌아가는 링크가 별관을 남긴다
+    SW_EXPECT_TRUE( pSun->isActiveSelf() );                                          // 제 환경이 없는 세계는 바탕의 것
+    SW_EXPECT_NEAR( 0.5f, computeViewerScale(), 0.001f );                            // 별관 시계 아래
 
     cross( Util::findLink( objects, "Deep/Back" ) );
     stepTwice();
@@ -594,7 +616,7 @@ SW_TEST_CASE( SceneLinkSubsystemTest, NestedWorldKeepsReturnPathClockAndEnvironm
     SW_EXPECT_TRUE( pSun->isActiveSelf() );
     Util::moveTo( objects, "Viewer", float3{ 100.0f, 0.0f, 0.0f } );
     stepTwice();
-    SW_EXPECT_EQUAL( 0u, links.getHeldWorldCount() );
+    SW_EXPECT_EQUAL( 0u, SceneLinkSubsystemTestAccess::getHeldWorldCount( links ) );
 }
 
 /** @brief [SceneLinkSubsystemTest] 링크 밖에서 선 세계(세이브 복원)에 든 자도 그 세계의 배속을 따른다 */
@@ -613,7 +635,7 @@ SW_TEST_CASE( SceneLinkSubsystemTest, RestoredWorldKeepsItsTimeScale )
     SW_REQUIRE_TRUE( subLevels.addSubLevel( scene, "Annex", test::ScopedScratchDomain::makeID( "annex.scene.xml" ).str(), placement ) );
     GameObject* pViewer = objects.findGameObjectByName( hashed_string( "Viewer" ) );
     SW_REQUIRE_TRUE( pViewer != nullptr );
-    pViewer->addComponent<SubLevelMemberComponent>()->setWorldName( "Annex" );
+    SubLevelMemberComponentTestAccess::setWorldName( *pViewer->addComponent<SubLevelMemberComponent>(), "Annex" );
     objects.mergePendingAdds();
 
     Util::step( scene );
@@ -649,14 +671,14 @@ SW_TEST_CASE( SceneLinkSubsystemTest, LinkViewShowsWhileOpenAndFitsTheExit )
     SW_EXPECT_TRUE( pScreen->isActiveSelf() );
 
     // 문(반 크기 1 x 1.5, 앞 +Z) 앞 3 m, 가운데에서 0.5 m 옆 — 건너편에서는 출구(x 200) 뒤 3 m 다
-    const optional<CameraWindowView> view = SceneLinkViewComponent::computeView( *pDoor, float3{ 0.5f, 0.0f, 3.0f } );
+    const optional<CameraWindowView> view = SceneLinkViewComponentTestAccess::computeView( *pDoor, float3{ 0.5f, 0.0f, 3.0f } );
     SW_REQUIRE_TRUE( view.has_value() );
     SW_EXPECT_NEAR( 199.5f, view->_eye._x, 0.001f );
     SW_EXPECT_NEAR( -3.0f, view->_eye._z, 0.001f );
     SW_EXPECT_NEAR( 3.0f, view->_planeDistance, 0.001f );
     SW_EXPECT_NEAR( 0.25f, view->_lensShift._x, 0.001f );
     SW_EXPECT_NEAR( 2.0f / 3.0f, view->_aspect, 0.001f );
-    SW_EXPECT_FALSE( SceneLinkViewComponent::computeView( *pDoor, float3{ 0.0f, 0.0f, -3.0f } ).has_value() ); // 문 뒤
+    SW_EXPECT_FALSE( SceneLinkViewComponentTestAccess::computeView( *pDoor, float3{ 0.0f, 0.0f, -3.0f } ).has_value() ); // 문 뒤
 
     Util::moveTo( objects, "Viewer", float3{ 100.0f, 0.0f, 0.0f } );
     Util::step( scene );
@@ -686,13 +708,13 @@ SW_TEST_CASE( SceneLinkSubsystemTest, BoxLinkViewLooksThroughTheFacingSide )
     pLink->setDestination( pExit->getHandle() );
 
     // 출구(0,0,3) 는 상자(0,0,0)를 회전 없이 옮긴다 — 뒷면(-Z, 반 깊이 2) 앞 3 m 의 눈은 (0,0,-2)에 선다
-    const optional<CameraWindowView> back = SceneLinkViewComponent::computeView( *pLink, float3{ 0.0f, 0.0f, -5.0f }, SceneLinkViewFace::Back );
+    const optional<CameraWindowView> back = SceneLinkViewComponentTestAccess::computeView( *pLink, float3{ 0.0f, 0.0f, -5.0f }, SceneLinkViewFace::Back );
     SW_REQUIRE_TRUE( back.has_value() );
     SW_EXPECT_NEAR( -2.0f, back->_eye._z, 0.001f );
     SW_EXPECT_NEAR( 3.0f, back->_planeDistance, 0.001f );
     SW_EXPECT_NEAR( 0.5f, back->_aspect, 0.001f );
-    SW_EXPECT_FALSE( SceneLinkViewComponent::computeView( *pLink, float3{ 0.0f, 0.0f, -5.0f }, SceneLinkViewFace::Front ).has_value() );
-    const optional<CameraWindowView> right = SceneLinkViewComponent::computeView( *pLink, float3{ 2.5f, 0.0f, 0.0f }, SceneLinkViewFace::Right );
+    SW_EXPECT_FALSE( SceneLinkViewComponentTestAccess::computeView( *pLink, float3{ 0.0f, 0.0f, -5.0f }, SceneLinkViewFace::Front ).has_value() );
+    const optional<CameraWindowView> right = SceneLinkViewComponentTestAccess::computeView( *pLink, float3{ 2.5f, 0.0f, 0.0f }, SceneLinkViewFace::Right );
     SW_REQUIRE_TRUE( right.has_value() );
     SW_EXPECT_NEAR( 2.0f, right->_planeDistance, 0.001f );
     SW_EXPECT_NEAR( 2.0f, right->_aspect, 0.001f );

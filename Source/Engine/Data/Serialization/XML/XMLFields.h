@@ -136,16 +136,12 @@ namespace sw
         {
             return findFieldText( node, &def, *TDef::StaticType(), &field );
         }
-        /** @brief `findFieldText` 의 몸통입니다. */
-        [[nodiscard]] static const utf8* findFieldText( const XMLNode& node, const void* pInstance, const TypeInfo& typeInfo, const void* pField );
         /** @brief `findFieldText` 의 짝입니다 — 칸 @p field(@p def 의 멤버) 이름의 속성에 @p text 를 씁니다. 적을지 · 글 꼴을 쓰는 쪽이 정하는 칸이 쓴다(나머지는 `writeProperties`). */
         template <typename TDef, typename TField>
         static void writeFieldText( const XMLNode& node, const TDef& def, const TField& field, string_view text )
         {
             writeFieldText( node, &def, *TDef::StaticType(), &field, text );
         }
-        /** @brief `writeFieldText` 의 몸통입니다. */
-        static void writeFieldText( const XMLNode& node, const void* pInstance, const TypeInfo& typeInfo, const void* pField, string_view text );
         /**
          * @brief 칸 @p field(@p def 의 멤버) 이름의 첫 자식 원소입니다. 없으면 무효 노드입니다.
          * @details 문서를 고쳐 쓰는 가공 코드(에디터의 머티리얼 견본 편집)가 자식 원소 칸의 원소 이름을 글자로 다시 적지 않으려고 쓴다. 로더는 쓰지 않는다(자식 원소는 칸 읽기가 읽는다).
@@ -156,8 +152,6 @@ namespace sw
         {
             return findFieldChild( node, &def, *TDef::StaticType(), &field );
         }
-        /** @brief `findFieldChild` 의 몸통입니다. */
-        [[nodiscard]] static XMLNode findFieldChild( const XMLNode& node, const void* pInstance, const TypeInfo& typeInfo, const void* pField );
         /** @brief `findFieldChild` 의 짝입니다 — 칸 @p field(@p def 의 멤버) 이름의 자식 원소를 @p node 끝에 더합니다. */
         template <typename TNode, typename TDef, typename TField>
         static TNode appendFieldChild( const TNode& node, const TDef& def, const TField& field )
@@ -248,13 +242,6 @@ namespace sw
         {
             return overlayProperties( node, &inoutDef, *TDef::StaticType(), context, pfnOtherSchema );
         }
-        /**
-         * @brief `readProperties` 를 문맥 하나(출처 이름 @p sourceName)로 돌리고 바로 report 합니다.
-         * @details 칸 읽기 하나가 곧 문서 읽기인 입구(설정 원소 하나 · 패치 줄 하나)가 쓴다 — `ValidationContext::validateAndReport` 와 같은 자리다.
-         *          다른 판정과 함께 읽는 자리는 문맥을 만들어 `readProperties` 에 넘기고 읽기를 끝낸 자리에서 report 한다.
-         */
-        [[nodiscard]] static bool readPropertiesAndReport( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, string_view sourceName,
-                                                           AcceptAttributeFunction pfnOtherSchema = nullptr );
         /** @brief `readPropertiesAndReport` 의 타입 지정 버전입니다. 새 `TDef{}` 에 읽어 돌려준다(`readProperties<TDef>` 와 같은 꼴). */
         template <typename TDef>
         [[nodiscard]] static PropertyReadResult<TDef> readPropertiesAndReport( const XMLNode& node, string_view sourceName, AcceptAttributeFunction pfnOtherSchema = nullptr )
@@ -318,5 +305,19 @@ namespace sw
         [[nodiscard]] static bool appendExtraAttribute( const PropertyInfo& prop, void* pInstance, size_t elementIndex, string_view name, string_view value );
         /** @brief 원문을 아는 `readProperties<TDef>` 의 몸통입니다(템플릿이 `ValidationContext` 정의를 끌지 않게 cpp 에 둔다). */
         [[nodiscard]] static bool readSourceProperties( const XMLNode& node, void* pInstance, const TypeInfo& typeInfo, const XMLSourceText& source, ValidationContext& context );
+        /** @brief `findFieldText` 의 몸통입니다. */
+        [[nodiscard]] static const utf8* findFieldText( const XMLNode& node, const void* pInstance, const TypeInfo& typeInfo, const void* pField );
+        /** @brief `writeFieldText` 의 몸통입니다. */
+        static void writeFieldText( const XMLNode& node, const void* pInstance, const TypeInfo& typeInfo, const void* pField, string_view text );
+        /** @brief `findFieldChild` 의 몸통입니다. */
+        [[nodiscard]] static XMLNode findFieldChild( const XMLNode& node, const void* pInstance, const TypeInfo& typeInfo, const void* pField );
+
+        /**
+         * @brief `readProperties` 를 문맥 하나(출처 이름 @p sourceName)로 돌리고 바로 report 합니다.
+         * @details 칸 읽기 하나가 곧 문서 읽기인 입구(설정 원소 하나 · 패치 줄 하나)가 쓴다 — `ValidationContext::validateAndReport` 와 같은 자리다.
+         *          다른 판정과 함께 읽는 자리는 문맥을 만들어 `readProperties` 에 넘기고 읽기를 끝낸 자리에서 report 한다.
+         */
+        [[nodiscard]] static bool readPropertiesAndReport( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, string_view sourceName,
+                                                           AcceptAttributeFunction pfnOtherSchema = nullptr );
     };
 } // namespace sw

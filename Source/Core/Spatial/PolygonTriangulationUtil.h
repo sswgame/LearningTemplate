@@ -25,6 +25,10 @@ namespace sw
         [[nodiscard]] static bool triangulate( vector_reference<const float2> listPoint, const vector<vector<uint32>>& listLoop, vector<uint32>& outListIndex );
         /** @brief 고리의 부호 있는 넓이를 반환합니다(반시계가 +). */
         static float32 computeSignedArea( vector_reference<const float2> listPoint, vector_reference<const uint32> listLoopIndex );
+
+    private:
+        friend struct PolygonTriangulationUtilTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 점이 고리 안에 있는지 반환합니다(짝수-홀수 규칙). */
         static bool isPointInLoop( vector_reference<const float2> listPoint, vector_reference<const uint32> listLoopIndex, const float2& point );
     };

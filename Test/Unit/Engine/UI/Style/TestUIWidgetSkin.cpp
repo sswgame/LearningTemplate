@@ -16,6 +16,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
+namespace sw
+{
+    /** @struct BorderPanelTestAccess @brief `BorderPanel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct BorderPanelTestAccess
+    {
+        static const float4& getContentPadding( const BorderPanel& self ) { return self._contentPadding; }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestUIWidgetSkin )
 
 using namespace sw;
@@ -84,16 +93,16 @@ SW_TEST_CASE( UIWidgetSkinTest, WidgetsFollowTheSheet )
     expected<UIWidgetSkin> skin = Util::create( Util::replaceOnce( text, "0.95,0.75,0.2,1\" _cornerRadius=\"2,2,2,2\"", "0,1,0,1\" _cornerRadius=\"2,2,2,2\"" ) );
     SW_REQUIRE_TRUE( skin.has_value() );
     SW_EXPECT_TRUE( ( skin->_checkBox._mark._color == float4{ 0.0f, 1.0f, 0.0f, 1.0f } ) );
-    const float4 oldPadding = ButtonWidget{}.getContentPadding();
+    const float4 oldPadding = BorderPanelTestAccess::getContentPadding( ButtonWidget{} );
     {
         const UIWidgetSkinTestAccess applied{ std::move( *skin ) };
         const ButtonWidget           button;
         SW_EXPECT_TRUE( ( button.getBackground()._color == float4{ 0.5f, 0.25f, 0.125f, 1.0f } ) );
         SW_EXPECT_TRUE( ( button.getBackground()._cornerRadius == float4{ 2.0f, 2.0f, 2.0f, 2.0f } ) );
-        SW_EXPECT_TRUE( ( button.getContentPadding() == float4{ 1.0f, 2.0f, 3.0f, 4.0f } ) );
-        SW_EXPECT_TRUE( ( CheckBoxWidget{}.getContentPadding() == float4{} ) ); // 버튼의 것을 물려받지 않는다
+        SW_EXPECT_TRUE( ( BorderPanelTestAccess::getContentPadding( button ) == float4{ 1.0f, 2.0f, 3.0f, 4.0f } ) );
+        SW_EXPECT_TRUE( ( BorderPanelTestAccess::getContentPadding( CheckBoxWidget{} ) == float4{} ) ); // 버튼의 것을 물려받지 않는다
     }
-    SW_EXPECT_TRUE( ButtonWidget{}.getContentPadding() == oldPadding );
+    SW_EXPECT_TRUE( BorderPanelTestAccess::getContentPadding( ButtonWidget{} ) == oldPadding );
 }
 
 /** @brief [UIWidgetSkinTest] 상태 규칙이 적지 않은 칸은 바탕 규칙의 것이고, 상태의 배경색은 자기 규칙이 적은 것이다 */

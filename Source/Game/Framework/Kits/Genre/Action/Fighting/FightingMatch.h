@@ -378,14 +378,13 @@ namespace sw
         int32 getMatchWinner() const;
         /** @brief 두 캐릭터 사이의 바닥 거리입니다. */
         float32 computeDistance() const;
-        /** @brief 몸이 벽에서 `_wallNearDistance` 안에 있는지 반환합니다. */
-        bool isNearWall( int32 player ) const;
 
         /** @brief 입력 하나를 1바이트로 만듭니다. 아래 4비트가 버튼이고 위 4비트가 방향입니다. */
-        static uint8      encodeInput( const InputFrame& frame );
-        static InputFrame decodeInput( uint8 byte );
+        static uint8 encodeInput( const InputFrame& frame );
 
     private:
+        friend struct FightingMatchTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 두 몸을 출발 위치로 되돌립니다. 라운드 번호와 시간은 `_series` 가 다시 시작합니다. */
         void startRound();
         void resetFighter( int32 player );
@@ -466,6 +465,9 @@ namespace sw
         void pushEvent( FightingEvent::Type type, optional<int32> player, int32 value, const hashed_string& moveID = hashed_string() );
         /** @brief 읽은 타임라인에 기술 정의를 다시 붙이고 이벤트를 비웁니다. `validateState` 를 통과한 상태에만 부릅니다. */
         void completeLoad();
+        /** @brief 몸이 벽에서 `_wallNearDistance` 안에 있는지 반환합니다. */
+        bool              isNearWall( int32 player ) const;
+        static InputFrame decodeInput( uint8 byte );
 
     private:
         PROPERTY()

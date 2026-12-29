@@ -73,11 +73,6 @@ namespace sw
             return InputKey{ InputDeviceType::Touch, 0, pointerIndex };
         }
 
-        static constexpr InputKey fromCustom( InputDeviceType type, uint16 index, uint8 deviceIndex = 0 ) noexcept
-        {
-            return InputKey{ type, deviceIndex, index };
-        }
-
         bool operator==( const InputKey& other ) const noexcept
         {
             return _deviceType == other._deviceType && _deviceIndex == other._deviceIndex && _controlIndex == other._controlIndex;
@@ -137,7 +132,6 @@ namespace sw
         IInputDevice& operator=( const IInputDevice& ) = delete;
 
         virtual InputDeviceType getDeviceType() const = 0;
-        virtual string_view     getDeviceName() const = 0;
         virtual uint32          getDeviceIndex() const { return 0; }
         virtual bool            isConnected() const { return true; }
 

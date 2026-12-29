@@ -145,8 +145,6 @@ namespace
         }
         [[nodiscard]] unique_ptr<IGameModuleLoader>        createGameModuleLoader( IHostLoop& /*loop*/ ) override { return make_unique<FakeGameModuleLoader>( _loaderCalls ); }
         [[nodiscard]] unique_ptr<IHostModule>              createEditorHostModule( IHostLoop& /*loop*/ ) override { return nullptr; }
-        [[nodiscard]] Subscription                         subscribeBeforeReloadBatch( BeforeReloadBatchDelegate /*onBeforeBatch*/ ) override { return Subscription{}; }
-        void                                               requestReload( const utf8* /*pModuleName*/ ) override {}
         void                                               updateModuleReload() override {}
         [[nodiscard]] bool                                 runEditorModuleCommandlets( const CommandLine& /*commandLine*/ ) override { return true; }
         void                                               attachFrameHooks( Engine& /*engine*/ ) override {}

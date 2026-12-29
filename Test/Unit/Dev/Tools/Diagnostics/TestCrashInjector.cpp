@@ -12,6 +12,19 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct CrashHandlerTestAccess @brief `CrashHandler` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CrashHandlerTestAccess
+    {
+        static void setReportDeadline( CrashHandler& self, uint32 seconds )
+        {
+            const uint32 boundedSeconds = seconds < CrashHandler::kMaxReportDeadlineSeconds ? seconds : CrashHandler::kMaxReportDeadlineSeconds;
+            self._reportDeadlineSeconds.store( ( boundedSeconds != 0 ) ? boundedSeconds : CrashHandler::kDefaultReportDeadlineSeconds );
+        }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestCrashInjector )
 
 using namespace sw;
@@ -99,7 +112,7 @@ SW_TEST_CHILD_ROLE( CrashInjectionTest, ChildCrashesAsRequested )
     {
         uint64 deadlineSeconds = 0;
         SW_REQUIRE_TRUE_MSG( StringUtil::parseUint64( listPart[2], deadlineSeconds ) && deadlineSeconds <= 600, argument );
-        handler.setReportDeadline( static_cast<uint32>( deadlineSeconds ) );
+        CrashHandlerTestAccess::setReportDeadline( handler, static_cast<uint32>( deadlineSeconds ) );
     }
     handler.install();
     #if defined( SW_PLATFORM_WINDOWS )

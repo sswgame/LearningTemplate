@@ -18,7 +18,17 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Runtime/Online/Store/Server/MemoryServiceDatabaseTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
+
+namespace sw
+{
+    /** @struct ServiceTTLRuleTestAccess @brief `ServiceTTLRule` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ServiceTTLRuleTestAccess
+    {
+        static const ServiceRecordTable<ServiceBackfillRecord>& getBackfillTable() { return ServiceTTLRule::getBackfillTable(); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestServiceScheduler )
 
@@ -323,12 +333,12 @@ SW_TEST_CASE( ServiceSchedulerTest, StoreFailureRetriesLater )
     constexpr Duration     kFirstDelay = Duration::fromSeconds( 5 ); // 첫 대기는 [0, 5 초], 둘째는 [2.5 초, 5 초]
     const UnixMilliseconds now{ kNow };
     SchedulerFixture       fixture;
-    fixture._database.armFault( ServiceStoreFault::RejectCommit );
+    MemoryServiceDatabaseTestAccess::armFault( fixture._database, ServiceStoreFault::RejectCommit );
     fixture._first.update( now );
     fixture.poll();
     SW_EXPECT_TRUE( fixture._firstSink._listRun.empty() );
 
-    fixture._database.armFault( ServiceStoreFault::RejectCommit );
+    MemoryServiceDatabaseTestAccess::armFault( fixture._database, ServiceStoreFault::RejectCommit );
     fixture._first.update( now + kFirstDelay );
     SW_EXPECT_EQUAL( 1, ServiceSchedulerTestAccess::getPendingJobCount( fixture._first ) );
     fixture.poll();
@@ -482,7 +492,7 @@ SW_TEST_CASE( ServiceTTLTest, FailedCommitDoesNotSkipRecords )
     fixture.put( "a", kNow - Duration::fromMilliseconds( 2000 ) );
     ServiceTTLRule        rule = fixture.makeRule();
     ServiceTTLSweepReport report;
-    fixture._database.armFault( ServiceStoreFault::RejectCommit );
+    MemoryServiceDatabaseTestAccess::armFault( fixture._database, ServiceStoreFault::RejectCommit );
     SW_EXPECT_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow, 100, 100, report ) == ServiceStoreResult::Unavailable );
     SW_EXPECT_EQUAL( 1, fixture.count() );
 
@@ -610,7 +620,7 @@ SW_TEST_CASE( ServiceTTLTest, IndexBackfillsLegacyRecordsOnce )
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow, 2, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 2, report._backfilledCount ); // 훑기 상한까지만 - 진행은 저장소에 남는다
     SW_EXPECT_EQUAL( 2, report._deletedCount );
-    SW_EXPECT_EQUAL( 1, fixture._database.countRecords( ServiceTTLRule::getBackfillTable() ) );
+    SW_EXPECT_EQUAL( 1, fixture._database.countRecords( ServiceTTLRuleTestAccess::getBackfillTable() ) );
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._backfilledCount ); // 이어서 c 만
     SW_EXPECT_EQUAL( 0, report._deletedCount );
@@ -698,7 +708,7 @@ SW_TEST_CASE( ServiceTTLTest, IndexBackfillLeavesNewerVersionAlone )
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, report._backfilledCount );
     ServiceBackfillRecord progress;
-    SW_REQUIRE_TRUE( ServiceTTLRule::getBackfillTable().read( fixture._database, "ttl_test/", progress ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRuleTestAccess::getBackfillTable().read( fixture._database, "ttl_test/", progress ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( uint32{ 2 }, progress._version );
     SW_EXPECT_FALSE( progress._bDone );
     SW_EXPECT_EQUAL( string( "a" ), progress._cursor );

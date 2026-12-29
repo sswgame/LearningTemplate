@@ -42,9 +42,6 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bRewarded{ SW_FALSE }; ///< 안에 든 보상을 내줬다
 
-        /** @brief 각도 @p angle 에서 자물쇠가 도는 비율(0 ~ 1)입니다. 1 이면 열립니다. */
-        [[nodiscard]] static float32 computeTurnRatio( Radians angle, Radians sweetAngle, Radians tolerance );
-
         /**
          * @brief 한 번 돌려 봅니다. 열리면 `_bOpen`, 아니면 따개가 닳고 다음 각도를 고릅니다(앞 시도보다 덜 돌았으면 방향을 바꾸고 걸음을 반으로).
          * @return 따개가 이번에 부러졌으면 true 입니다(`_wear` 는 0 으로 돌아간다).
@@ -68,9 +65,6 @@ namespace sw
         void onBeginPlay() override;
         void onStateApplied( bool bRestored ) override;
 
-        /** @brief 따개를 가진 @p user 가 한 번 시도합니다. 열렸으면 남은 보상을 건넵니다. 따개가 없거나 할 일이 없으면 false 입니다(게임 스레드, 틱 밖). */
-        bool tryPick( const GameObject& user );
-
         FUNCTION( Watch = "Lock.Open", Tooltip = "1 once the lock is picked" )
         int32 isOpen() const { return _state._bOpen == SW_TRUE ? 1 : 0; }
         FUNCTION( Watch = "Lock.Wear", Tooltip = "Attempts the current pick has taken" )
@@ -81,6 +75,8 @@ namespace sw
         /** @brief 보상을 가방에 넣습니다. 가방이 차 있으면 남겨 다음 E 에 다시 줍니다. */
         void giveReward( const GameObject& user );
         void showState();
+        /** @brief 따개를 가진 @p user 가 한 번 시도합니다. 열렸으면 남은 보상을 건넵니다. 따개가 없거나 할 일이 없으면 false 입니다(게임 스레드, 틱 밖). */
+        bool tryPick( const GameObject& user );
 
     private:
         Subscription _usedSubscription;

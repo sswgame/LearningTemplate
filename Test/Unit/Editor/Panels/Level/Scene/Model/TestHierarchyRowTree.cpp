@@ -13,6 +13,21 @@
 #include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
 #include "Unit/Engine/World/Object/GameObject/SceneTestObject.h"
 
+namespace sw::editor
+{
+    /** @struct HierarchyViewModelTestAccess @brief `HierarchyViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct HierarchyViewModelTestAccess
+    {
+        static bool isBareGameCamera( const GameObject& root, const CameraComponent* pGameCamera ) { return HierarchyViewModel::isBareGameCamera( root, pGameCamera ); }
+    };
+
+    /** @struct HierarchyRowTreeTestAccess @brief `HierarchyRowTree` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct HierarchyRowTreeTestAccess
+    {
+        static float32 computeRowOffset( const HierarchyRowTree& self, uint32 row, const HierarchyRowMetrics& stride ) { return self.computeRowOffset( row, stride ); }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestHierarchyRowTree )
 
 // HierarchyRowTreeTest — 계층 창의 행 트리. 펼침을 ImGui 저장소가 아니라 모델이 들고, 접힌 행의 자식은 행 목록에 없으며, 행 높이 위치와 행 번호가 서로 맞는지 씬 밖의 지역 매니저로 본다.
@@ -81,7 +96,7 @@ SW_TEST_CASE( HierarchyRowTreeTest, RowOffsetAndRowAtOffsetAgree )
     SW_REQUIRE_TRUE( *lastRow >= 2u ); // 부모 · 그 장면 컴포넌트 · 마지막 루트
 
     const sw::editor::HierarchyRowMetrics stride{ 10.0f, 4.0f };
-    const float32                         lastOffset    = rows.computeRowOffset( *lastRow, stride );
+    const float32                         lastOffset    = sw::editor::HierarchyRowTreeTestAccess::computeRowOffset( rows, *lastRow, stride );
     const uint32                          componentRows = *lastRow - rows.countObjectRowsBefore( *lastRow );
     SW_EXPECT_TRUE( componentRows >= 1u );
     SW_EXPECT_TRUE( lastOffset == static_cast<float32>( rows.countObjectRowsBefore( *lastRow ) ) * 10.0f + static_cast<float32>( componentRows ) * 4.0f );
@@ -214,12 +229,12 @@ SW_TEST_CASE( HierarchyRowTreeTest, OnlyABareActiveGameCameraIsAnEmptyScene )
     const sw::CameraComponent* pCamera = pCameraObject->addComponent<sw::CameraComponent>();
     SW_REQUIRE_NOT_NULL( pCamera );
 
-    SW_EXPECT_TRUE( HierarchyViewModel::isBareGameCamera( *pCameraObject, pCamera ) );
-    SW_EXPECT_FALSE( HierarchyViewModel::isBareGameCamera( *pCameraObject, nullptr ) );
-    SW_EXPECT_FALSE( HierarchyViewModel::isBareGameCamera( *pOther, pCamera ) );
+    SW_EXPECT_TRUE( sw::editor::HierarchyViewModelTestAccess::isBareGameCamera( *pCameraObject, pCamera ) );
+    SW_EXPECT_FALSE( sw::editor::HierarchyViewModelTestAccess::isBareGameCamera( *pCameraObject, nullptr ) );
+    SW_EXPECT_FALSE( sw::editor::HierarchyViewModelTestAccess::isBareGameCamera( *pOther, pCamera ) );
 
     SW_REQUIRE_TRUE( pOther->attachToParent( pCameraObject ) );
-    SW_EXPECT_FALSE( HierarchyViewModel::isBareGameCamera( *pCameraObject, pCamera ) );
+    SW_EXPECT_FALSE( sw::editor::HierarchyViewModelTestAccess::isBareGameCamera( *pCameraObject, pCamera ) );
 }
 
 SW_TEST_FILE_END()

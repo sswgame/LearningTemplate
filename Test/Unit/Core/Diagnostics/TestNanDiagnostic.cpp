@@ -5,6 +5,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct NanDiagnosticTestAccess @brief `NanDiagnostic` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct NanDiagnosticTestAccess
+    {
+        static size_t findFirstNonFinite( const float32* pValue, const size_t count ) { return NanDiagnostic::findFirstNonFinite( pValue, count ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestNanDiagnostic )
 
 using namespace sw;
@@ -19,10 +28,10 @@ SW_TEST_CASE( NanDiagnosticTest, FindFirstNonFiniteReturnsIndexOrCount )
     const float32 arrFinite[] = { 0.0f, -1.0f, 3.5f, std::numeric_limits<float32>::max(), -0.0f };
     const float32 arrNan[]    = { 0.0f, 1.0f, nan, 2.0f, infinity };
     const float32 arrNegInf[] = { -infinity };
-    SW_EXPECT_EQUAL( static_cast<size_t>( 5 ), NanDiagnostic::findFirstNonFinite( arrFinite, 5 ) );
-    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), NanDiagnostic::findFirstNonFinite( arrNan, 5 ) );
-    SW_EXPECT_EQUAL( static_cast<size_t>( 0 ), NanDiagnostic::findFirstNonFinite( arrNegInf, 1 ) );
-    SW_EXPECT_EQUAL( static_cast<size_t>( 0 ), NanDiagnostic::findFirstNonFinite( arrFinite, 0 ) );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 5 ), NanDiagnosticTestAccess::findFirstNonFinite( arrFinite, 5 ) );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), NanDiagnosticTestAccess::findFirstNonFinite( arrNan, 5 ) );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 0 ), NanDiagnosticTestAccess::findFirstNonFinite( arrNegInf, 1 ) );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 0 ), NanDiagnosticTestAccess::findFirstNonFinite( arrFinite, 0 ) );
 }
 
 /**

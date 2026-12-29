@@ -80,14 +80,6 @@ namespace sw
         /** @brief 마지막 물리 프레임의 변속 단입니다(0 중립, 음수 후진). */
         FUNCTION( Watch = "Vehicle.Gear", Tooltip = "Gear of the physics car on target (0 neutral, negative reverse)" )
         int32 getGear() const { return _state._gear; }
-        /**
-         * @brief 바퀴의 차체 기준 자세를 구합니다(번호는 `makeVehicleDesc` 의 순서 — 차축 목록 차례, 차축 안에서는 왼쪽 · 오른쪽). 마지막 물리 프레임의 값입니다.
-         * @details 바퀴 메시를 바퀴 자세로 옮기는 쪽(차 모델의 바퀴 자식 오브젝트)이 읽는다. 차가 없거나 번호가 범위 밖이면 false 이고 @p outPose 는 그대로다.
-         *          언리얼 Chaos Vehicle 의 `GetWheelState` · 유니티 `WheelCollider.GetWorldPose` 가 같은 자리다.
-         */
-        [[nodiscard]] bool tryGetVehicleWheelPose( uint32 wheelIndex, RigidTransform& outPose ) const;
-        /** @brief 이 컴포넌트의 수치로 만든 바퀴 차 서술자입니다(테스트 · 도구가 본다). */
-        PhysicsWheeledVehicleDesc makeVehicleDesc() const;
 
     protected:
         /** @brief 쓰는 고정 스텝 그룹마다 메서드를 등록합니다(`registerFixedStep`). */
@@ -96,6 +88,12 @@ namespace sw
         /** @brief 스텝이 끝난 상태(속도 · 기어 · 접지)를 읽어 둡니다. */
         void onPhysicsFrameEnd( const FixedStepContext& context );
         void releasePhysics( ScenePhysicsSubsystem& physics ) override;
+
+    private:
+        friend struct WheeledVehicleComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 이 컴포넌트의 수치로 만든 바퀴 차 서술자입니다(테스트 · 도구가 본다). */
+        PhysicsWheeledVehicleDesc makeVehicleDesc() const;
 
     private:
         PROPERTY( Category = "Wheels", DisplayName = "Wheel Radius", Min = 0.05, Units = m )

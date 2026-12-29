@@ -50,8 +50,6 @@ namespace sw::editor
         PropertyDrawerSubsystem& operator=( const PropertyDrawerSubsystem& ) = delete;
 
         IPropertyDrawer* find( string_view typeName ) const;
-        /** @brief `ReflectBuiltins.xxx` 의 내장 타입마다 위젯을 등록합니다(`PropertyGridWidgetFor<T>` 가 분기를 정합니다). */
-        void registerDefaults();
         /** @brief 그리기 확장 등록 줄(`SW_EDITOR_PROPERTY_DRAWER`)과 맞춥니다. 세대가 같으면 바로 돌아갑니다. */
         void syncWithRegistry();
 
@@ -69,6 +67,8 @@ namespace sw::editor
     private:
         /** @brief 내장 표(`ReflectBuiltins.xxx`)의 위젯을 모두 겁니다(빈 표에 한 번). */
         void registerBuiltins();
+        /** @brief `ReflectBuiltins.xxx` 의 내장 타입마다 위젯을 등록합니다(`PropertyGridWidgetFor<T>` 가 분기를 정합니다). */
+        void registerDefaults();
 
     private:
         RegistrationList<IPropertyDrawer> _registry;               ///< 프로퍼티 타입 이름 → 위젯(목록이 소유). 내장은 구독 없는 값, 확장은 구독 있는 값(풀리면 가렸던 내장으로 돌아간다)

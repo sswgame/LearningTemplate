@@ -33,6 +33,18 @@
 
 namespace sw
 {
+    namespace
+    {
+        /**
+         * @brief 사용자 폴더의 설정 파일 경로입니다. Windows 는 `%LOCALAPPDATA%/SWEngine/<game>/usersettings.json` 이고,
+         *        Linux 는 `$XDG_CONFIG_HOME`(없으면 `~/.config`)`/swengine/<game>/usersettings.json` 입니다. 사용자 폴더를 모르면 `<game>/` 를 씁니다(`UserDataPath::getConfigFolder`).
+         */
+        AbsolutePath makeDefaultUserFilePath( string_view gameName )
+        {
+            return UserDataPath::getConfigFolder( gameName ).join( UserSettingsFileEntry::kFileName );
+        }
+    } // namespace
+
     UserSettingsSubsystem::UserSettingsSubsystem()
         : _schema{}
         , _registry{}
@@ -95,15 +107,6 @@ namespace sw
     {
         ScopedRollback<UserSettingsSchema> rollback{ _schema };
         if ( appendSchema( _schema.loadFromAsset( assetID ) ) == false )
-            return false;
-        rollback.commit();
-        return true;
-    }
-
-    bool UserSettingsSubsystem::loadSchemaFromDetachedText( string_view xmlText, string_view sourceName )
-    {
-        ScopedRollback<UserSettingsSchema> rollback{ _schema };
-        if ( appendSchema( _schema.loadFromDetachedText( xmlText, sourceName ) ) == false )
             return false;
         rollback.commit();
         return true;
@@ -326,11 +329,6 @@ namespace sw
         return true;
     }
 
-    AbsolutePath UserSettingsSubsystem::makeDefaultUserFilePath( string_view gameName )
-    {
-        return UserDataPath::getConfigFolder( gameName ).join( UserSettingsFileEntry::kFileName );
-    }
-
     // ------------------------------------------------------------------------------
     // 3) 기동
     // ------------------------------------------------------------------------------
@@ -404,12 +402,6 @@ namespace sw
     {
         const optional<uint32> settingIndex = findIndex( settingID );
         return settingIndex.has_value() ? string_view( _listState[*settingIndex]._committedValue ) : string_view{};
-    }
-
-    string_view UserSettingsSubsystem::getDefaultValue( const hashed_string& settingID ) const
-    {
-        const optional<uint32> settingIndex = findIndex( settingID );
-        return settingIndex.has_value() ? string_view( _listState[*settingIndex]._defaultValue ) : string_view{};
     }
 
     bool UserSettingsSubsystem::getBoolValue( const UserSettingKey<bool>& key ) const

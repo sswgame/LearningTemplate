@@ -84,8 +84,6 @@ namespace sw
         void submitCall( AccountID adminID, uint16 method, const AdminRequest& request, const NetIdempotencyKey& idempotencyKey, UnixMilliseconds now, const ReplyDelegate& onReply );
         /** @brief 서버 설정의 첫 관리자를 맡깁니다. 레코드가 없을 때만 넣으며 서버 조립 단계가 기동할 때 부릅니다. */
         void seedRole( AccountID accountID, AdminRole role, UnixMilliseconds now );
-        /** @brief 넘긴 키트의 완료를 거두고 대기 호출 수 지표를 냅니다. 서비스 틱이 부른다. */
-        void update();
 
         // 프로토콜 표의 메서드 - 명령마다 요청 형식이 같아 하나로 받고 번호로 가른다(권한 표 · 저장 로직이 번호를 본다)
         template <typename TKey>
@@ -99,14 +97,12 @@ namespace sw
         OnlineServiceExposure getExposure() const override { return OnlineServiceExposure::Admin; }
         void                  onServiceTick( OnlineServiceHost& host, UnixMilliseconds now ) override;
 
-        /** @brief 작업의 `complete` 가 호출합니다. */
-        void  completeCall( uint64 callID, AdminServiceResult serviceResult, AdminReply& inoutReply );
-        void  completeSeed( AdminServiceResult result, ServiceStoreCompletion completion );
-        int32 getPendingCallCount() const { return _calls.getCount() + _localCalls.getCount(); }
         /** @brief 종료 드레인이 기다리는 일 수입니다 — 원격 · 같은 프로세스 호출과 저장소에 맡긴 일. */
         int32 getOpenJobCount() const { return getPendingCallCount() + _store.getOpenCount(); }
 
     private:
+        friend struct AdminServiceTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         void startCall( uint64 callID, AccountID adminID, uint16 method, const AdminRequest& request, const NetIdempotencyKey& idempotencyKey, UnixMilliseconds now );
         /** @brief 호출을 @p reply 로 끝냅니다. 같은 프로세스 호출이면 델리게이트로 `OnlineResult` 를, 호스트 호출이면 표(`finishCall` — 공통 범주 · 보존 · 지표)로 갑니다. */
         void respondCall( uint64 callID, const AdminServiceResult& serviceResult, const AdminReply& reply );
@@ -118,6 +114,12 @@ namespace sw
         int32 pollForwardedCompletions();
         /** @brief 넘긴 명령 하나를 그 결과로 끝냅니다. */
         void finishForwardedCall( uint64 callID, AdminServiceResult result );
+        /** @brief 작업의 `complete` 가 호출합니다. */
+        void completeCall( uint64 callID, AdminServiceResult serviceResult, AdminReply& inoutReply );
+        void completeSeed( AdminServiceResult result, ServiceStoreCompletion completion );
+        /** @brief 넘긴 키트의 완료를 거두고 대기 호출 수 지표를 냅니다. 서비스 틱이 부른다. */
+        void  update();
+        int32 getPendingCallCount() const { return _calls.getCount() + _localCalls.getCount(); }
 
     private:
         LocalCallTable                         _localCalls;

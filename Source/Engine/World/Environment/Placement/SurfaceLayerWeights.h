@@ -40,8 +40,6 @@ namespace sw
             _low                          = float4{ arrValue[0], arrValue[1], arrValue[2], arrValue[3] };
             _high                         = float4{ arrValue[4], arrValue[5], arrValue[6], arrValue[7] };
         }
-        /** @brief 여덟 가중치의 합입니다. */
-        float32 getSum() const { return _low._x + _low._y + _low._z + _low._w + _high._x + _high._y + _high._z + _high._w; }
         /** @brief 합 1 로 나눈 값입니다. 합이 0 이하(거의 0)이면 레이어 0 이 가득입니다. 셰이더 `normalizeWeights`(terrain.hlsl)와 같은 식입니다. */
         SurfaceLayerWeights computeNormalized() const
         {
@@ -67,5 +65,11 @@ namespace sw
             result.set( layer, result.get( layer ) + coverage );
             return result;
         }
+
+    private:
+        friend struct SurfaceLayerWeightsTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 여덟 가중치의 합입니다. */
+        float32 getSum() const { return _low._x + _low._y + _low._z + _low._w + _high._x + _high._y + _high._z + _high._w; }
     };
 } // namespace sw

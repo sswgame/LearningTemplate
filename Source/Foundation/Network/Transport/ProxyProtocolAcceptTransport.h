@@ -41,6 +41,10 @@ namespace sw
 
         /** @brief @p pData 의 앞 @p size 바이트에서 머리를 읽어 @p outHeader 에 둡니다. 부족하면 NeedMore, 틀리면 Failed 입니다. */
         [[nodiscard]] static StreamParseResult parse( const uint8* pData, int32 size, ProxyProtocolHeader& outHeader );
+
+    private:
+        friend struct ProxyProtocolHeaderTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief TCP over IPv4 PROXY 머리를 @p outBytes 뒤에 씁니다(테스트 · 프록시 흉내). */
         static void appendIpv4( vector<uint8>& outBytes, const NetAddress& source, const NetAddress& destination );
     };

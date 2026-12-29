@@ -1,6 +1,8 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/MatrixMath.h"
+#include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
@@ -14,6 +16,17 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
+
+namespace sw
+{
+    /** @struct ClothComponentTestAccess @brief `ClothComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ClothComponentTestAccess
+    {
+        static bool   isSimulatedAtLOD( const ClothComponent& self, uint8 lodGrade ) { return self.isSimulatedAtLOD( lodGrade ); }
+        static uint32 computeLODIterationCount( const ClothComponent& self, uint8 lodGrade ) { return self.computeLODIterationCount( lodGrade ); }
+        static void   makeRestVertices( const ClothComponent& self, const float3& position, const quaternion& rotation, vector<float3>& outListVertex ) { self.makeRestVertices( position, rotation, outListVertex ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestClothLOD )
 
@@ -40,8 +53,8 @@ SW_TEST_CASE( ClothLODTest, NoLODSimulatesEveryGrade )
     ClothComponent cloth{ clothOwner };
     for ( uint8 grade = 0; grade < 8; ++grade )
     {
-        SW_EXPECT_TRUE( cloth.isSimulatedAtLOD( grade ) );
-        SW_EXPECT_EQUAL( 5u, cloth.computeLODIterationCount( grade ) ); // 기본 Iteration Count
+        SW_EXPECT_TRUE( ClothComponentTestAccess::isSimulatedAtLOD( cloth, grade ) );
+        SW_EXPECT_EQUAL( 5u, ClothComponentTestAccess::computeLODIterationCount( cloth, grade ) ); // 기본 Iteration Count
     }
 }
 
@@ -53,17 +66,17 @@ SW_TEST_CASE( ClothLODTest, GradeLowersIterationsThenSuspends )
     GameObject clothOwner;
     ClothComponent cloth{ clothOwner };
     cloth.setLOD( 2, { 3u, 1u } );
-    SW_EXPECT_EQUAL( 5u, cloth.computeLODIterationCount( 0 ) );
-    SW_EXPECT_EQUAL( 3u, cloth.computeLODIterationCount( 1 ) );
-    SW_EXPECT_EQUAL( 1u, cloth.computeLODIterationCount( 2 ) );
-    SW_EXPECT_EQUAL( 1u, cloth.computeLODIterationCount( 7 ) );
-    SW_EXPECT_TRUE( cloth.isSimulatedAtLOD( 2 ) );
-    SW_EXPECT_FALSE( cloth.isSimulatedAtLOD( 3 ) );
+    SW_EXPECT_EQUAL( 5u, ClothComponentTestAccess::computeLODIterationCount( cloth, 0 ) );
+    SW_EXPECT_EQUAL( 3u, ClothComponentTestAccess::computeLODIterationCount( cloth, 1 ) );
+    SW_EXPECT_EQUAL( 1u, ClothComponentTestAccess::computeLODIterationCount( cloth, 2 ) );
+    SW_EXPECT_EQUAL( 1u, ClothComponentTestAccess::computeLODIterationCount( cloth, 7 ) );
+    SW_EXPECT_TRUE( ClothComponentTestAccess::isSimulatedAtLOD( cloth, 2 ) );
+    SW_EXPECT_FALSE( ClothComponentTestAccess::isSimulatedAtLOD( cloth, 3 ) );
 
     cloth.setLOD( -1, { 0u, 99u } );
-    SW_EXPECT_EQUAL( 1u, cloth.computeLODIterationCount( 1 ) );
-    SW_EXPECT_EQUAL( 32u, cloth.computeLODIterationCount( 2 ) );
-    SW_EXPECT_TRUE( cloth.isSimulatedAtLOD( 200 ) );
+    SW_EXPECT_EQUAL( 1u, ClothComponentTestAccess::computeLODIterationCount( cloth, 1 ) );
+    SW_EXPECT_EQUAL( 32u, ClothComponentTestAccess::computeLODIterationCount( cloth, 2 ) );
+    SW_EXPECT_TRUE( ClothComponentTestAccess::isSimulatedAtLOD( cloth, 200 ) );
 }
 
 /**
@@ -75,7 +88,7 @@ SW_TEST_CASE( ClothLODTest, RestGridHangsFromThePinPose )
     GameObject clothOwner;
     ClothComponent cloth{ clothOwner }; // 폭 1 · 높이 1 · 11 × 11
     vector<float3> listVertex;
-    cloth.makeRestVertices( float3{ 1.0f, 2.0f, 3.0f }, quaternion{}, listVertex );
+    ClothComponentTestAccess::makeRestVertices( cloth, float3{ 1.0f, 2.0f, 3.0f }, quaternion{}, listVertex );
     SW_REQUIRE_EQUAL( size_t( 121 ), listVertex.size() );
     SW_EXPECT_TRUE( Util::isNear( float3{ 0.5f, 2.0f, 3.0f }, listVertex[0] ) );   // 윗줄 왼쪽
     SW_EXPECT_TRUE( Util::isNear( float3{ 1.5f, 2.0f, 3.0f }, listVertex[10] ) );  // 윗줄 오른쪽
@@ -104,7 +117,7 @@ SW_TEST_CASE( ClothLODTest, GradeComesFromTheSkeletalMesh )
     pSkeletal->applyAnimationLOD( state );
     pCape->setLOD( 2, {} );
     SW_EXPECT_EQUAL( uint8( 3 ), pCape->readLODGrade() );
-    SW_EXPECT_FALSE( pCape->isSimulatedAtLOD( pCape->readLODGrade() ) );
+    SW_EXPECT_FALSE( ClothComponentTestAccess::isSimulatedAtLOD( *pCape, pCape->readLODGrade() ) );
     SW_EXPECT_EQUAL( uint8( 0 ), pCurtain->readLODGrade() ); // 다른 오브젝트의 등급은 읽지 않는다
 }
 
@@ -122,7 +135,7 @@ SW_TEST_CASE( ClothLODTest, RenderMeshIsCreatedOnce )
     SW_REQUIRE_NOT_NULL( pMesh );
     SW_REQUIRE_NOT_NULL( pCloth );
     vector<float3>& listVertex = test::ReflectedFieldRead::edit<vector<float3>>( *pCloth, "_listVertex" );
-    pCloth->makeRestVertices( float3{}, quaternion{}, listVertex );
+    ClothComponentTestAccess::makeRestVertices( *pCloth, float3{}, quaternion{}, listVertex );
     test::ReflectedMethod<void()>::call( *pCloth, "updateRenderMesh" );
     const Mesh* const pFirst = pMesh->getRawMesh();
     SW_REQUIRE_NOT_NULL( pFirst );
@@ -146,7 +159,7 @@ SW_TEST_CASE( ClothLODTest, RenderMeshIsCreatedOnce )
     SW_EXPECT_TRUE( Util::isNear( centerBefore + float3{ 1.0f, 0.0f, 0.0f }, pFirst->getLocalBoundsCenter() ) );
 
     test::ReflectedFieldRead::edit<uint32>( *pCloth, "_columnCount" ) = 5;
-    pCloth->makeRestVertices( float3{}, quaternion{}, listVertex );
+    ClothComponentTestAccess::makeRestVertices( *pCloth, float3{}, quaternion{}, listVertex );
     test::ReflectedMethod<void()>::call( *pCloth, "updateRenderMesh" );
     SW_EXPECT_TRUE( pMesh->getRawMesh() != pFirst );
 }
@@ -165,7 +178,7 @@ SW_TEST_CASE( ClothLODTest, RenderMeshTangentsMatchTheFullComputation )
     SW_REQUIRE_NOT_NULL( pMesh );
     SW_REQUIRE_NOT_NULL( pCloth );
     vector<float3>& listVertex = test::ReflectedFieldRead::edit<vector<float3>>( *pCloth, "_listVertex" );
-    pCloth->makeRestVertices( float3{}, quaternion{}, listVertex );
+    ClothComponentTestAccess::makeRestVertices( *pCloth, float3{}, quaternion{}, listVertex );
     const vector<float3> listRest = listVertex;
     for ( uint32 frame = 0; frame < 4; ++frame )
     {

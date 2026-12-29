@@ -228,18 +228,6 @@ namespace sw
          */
         const ISequenceContainerWrapper* findStateSequence() const;
 
-        /**
-         * @brief 비트필드의 바이트와 마스크를 이 빌드 구성의 실제 레이아웃에서 찾아 이 프로퍼티를 비트필드로 만듭니다.
-         * @details 0 으로 채운 메모리에서 그 비트만 세우는 함수를 부르고, 바뀐 바이트와 비트를 읽는다. 언리얼의 `FBoolProperty` 가 UHT 가 만든 SetBit 함수로 하는 것과 같은 방식이다.
-         *          파서가 libclang 으로 측정한 바이트는 쓰면 안 된다. 파서는 Debug 정의(`SW_DEBUG`, `_DEBUG`)를 모른 채 크기를 재기 때문이다.
-         *          Debug 에서 커지는 멤버(`sw::string` 의 경쟁 검사 필드나 반복자 디버그) 뒤에 비트필드가 있으면 엉뚱한 바이트를 가리키고,
-         *          씬을 읽을 때마다 그 위치의 다른 필드를 덮어쓴다. 비트필드가 아닌 프로퍼티는 `offsetof` 를 쓴다.
-         * @param ownerSize 이 프로퍼티를 가진 타입의 크기(`sizeof`)
-         * @param pSetBit   그 비트만 세우는 함수
-         * @return 바이트 하나의 비트 하나를 찾았으면 true 입니다. 못 찾으면 오류를 남기고 마스크를 0 으로 둡니다. 서술자로 만드는 생성자는 그때 멈춥니다(조용히 빠지는 칸을 남기지 않는다).
-         */
-        [[nodiscard]] bool resolveBitField( size_t ownerSize, PropertySetBitFunction pSetBit );
-
         /** @brief 인스턴스의 프로퍼티 값을 읽습니다(비트필드 지원). */
         template <typename T, typename ObjectType>
         T getValue( const ObjectType* pInstance ) const
@@ -437,6 +425,21 @@ namespace sw
             byte        = bValue ? static_cast<uint8>( byte | _bitMask ) : static_cast<uint8>( byte & ~_bitMask );
             return true;
         }
+
+    private:
+        friend struct PropertyInfoTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
+         * @brief 비트필드의 바이트와 마스크를 이 빌드 구성의 실제 레이아웃에서 찾아 이 프로퍼티를 비트필드로 만듭니다.
+         * @details 0 으로 채운 메모리에서 그 비트만 세우는 함수를 부르고, 바뀐 바이트와 비트를 읽는다. 언리얼의 `FBoolProperty` 가 UHT 가 만든 SetBit 함수로 하는 것과 같은 방식이다.
+         *          파서가 libclang 으로 측정한 바이트는 쓰면 안 된다. 파서는 Debug 정의(`SW_DEBUG`, `_DEBUG`)를 모른 채 크기를 재기 때문이다.
+         *          Debug 에서 커지는 멤버(`sw::string` 의 경쟁 검사 필드나 반복자 디버그) 뒤에 비트필드가 있으면 엉뚱한 바이트를 가리키고,
+         *          씬을 읽을 때마다 그 위치의 다른 필드를 덮어쓴다. 비트필드가 아닌 프로퍼티는 `offsetof` 를 쓴다.
+         * @param ownerSize 이 프로퍼티를 가진 타입의 크기(`sizeof`)
+         * @param pSetBit   그 비트만 세우는 함수
+         * @return 바이트 하나의 비트 하나를 찾았으면 true 입니다. 못 찾으면 오류를 남기고 마스크를 0 으로 둡니다. 서술자로 만드는 생성자는 그때 멈춥니다(조용히 빠지는 칸을 남기지 않는다).
+         */
+        [[nodiscard]] bool resolveBitField( size_t ownerSize, PropertySetBitFunction pSetBit );
 
     private:
         /**

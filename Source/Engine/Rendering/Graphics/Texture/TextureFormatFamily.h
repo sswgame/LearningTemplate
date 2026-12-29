@@ -44,6 +44,22 @@ namespace sw
         /** @brief @p usage 에 쓸 형식입니다. `Raw` 는 `Unknown` 입니다(임포트 규칙의 형식 그대로). */
         [[nodiscard]] RHIFormat getFormat( TextureFormatUsage usage ) const;
 
+        /**
+         * @brief 엔진 설정의 표로 `tryResolveCookFamilies` 를 합니다. 엔진 설정은 프로세스 전역 칸이라 임포트 워커에서도 부른다.
+         * @return 엔진 서비스가 없거나(도구 · 테스트) 표가 틀리면 오류를 남기고 false 입니다 — 쿠킹이 변형을 빠뜨린 채 지나가지 않는다.
+         */
+        [[nodiscard]] static bool tryResolveEngineCookFamilies( vector<TextureFormatFamily>& outListFamily );
+        /**
+         * @brief 엔진 설정에서 이 빌드 플랫폼의 대상(`findPlatformTarget`)으로 @p device 가 쓸 묶음의 접미사입니다. 엔진 서비스가 없는 도구 · 테스트는 빈 글입니다.
+         * @details 표가 틀렸거나 지원하는 묶음이 없으면 오류를 남기고 빈 글입니다 — 읽기는 임포트한 DDS 로 가고, 장치가 못 쓰는 형식이면 텍스처 생성이 오류로 멈춘다.
+         */
+        [[nodiscard]] static string selectVariantSuffix( const IRHIDevice& device );
+        /** @brief `a/b.dds` + `.astc` → `a/b.astc.dds` 입니다. `.dds` 가 아니면 빈 글입니다. */
+        [[nodiscard]] static string makeVariantPath( string_view ddsPath, string_view suffix );
+
+    private:
+        friend struct TextureFormatFamilyTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         // 파일 머리말 참고.
         /**
          * @brief 표에서 대상 @p targetName 의 묶음을 우선순위대로 @p outListFamily 에 풉니다.
@@ -61,20 +77,8 @@ namespace sw
          * @return 모르는 묶음 · 형식 이름이 있으면 오류를 남기고 false 입니다.
          */
         [[nodiscard]] static bool tryResolveCookFamilies( const TextureFormatSettings& settings, vector<TextureFormatFamily>& outListFamily );
-        /**
-         * @brief 엔진 설정의 표로 `tryResolveCookFamilies` 를 합니다. 엔진 설정은 프로세스 전역 칸이라 임포트 워커에서도 부른다.
-         * @return 엔진 서비스가 없거나(도구 · 테스트) 표가 틀리면 오류를 남기고 false 입니다 — 쿠킹이 변형을 빠뜨린 채 지나가지 않는다.
-         */
-        [[nodiscard]] static bool tryResolveEngineCookFamilies( vector<TextureFormatFamily>& outListFamily );
         /** @brief @p listFamily 가운데 @p device 가 네 용도를 모두 지원하는 첫 묶음입니다. 없으면 nullptr 입니다. */
         [[nodiscard]] static const TextureFormatFamily* selectFamily( const vector<TextureFormatFamily>& listFamily, const IRHIDevice& device );
-        /**
-         * @brief 엔진 설정에서 이 빌드 플랫폼의 대상(`findPlatformTarget`)으로 @p device 가 쓸 묶음의 접미사입니다. 엔진 서비스가 없는 도구 · 테스트는 빈 글입니다.
-         * @details 표가 틀렸거나 지원하는 묶음이 없으면 오류를 남기고 빈 글입니다 — 읽기는 임포트한 DDS 로 가고, 장치가 못 쓰는 형식이면 텍스처 생성이 오류로 멈춘다.
-         */
-        [[nodiscard]] static string selectVariantSuffix( const IRHIDevice& device );
-        /** @brief `a/b.dds` + `.astc` → `a/b.astc.dds` 입니다. `.dds` 가 아니면 빈 글입니다. */
-        [[nodiscard]] static string makeVariantPath( string_view ddsPath, string_view suffix );
     };
 
 } // namespace sw

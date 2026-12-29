@@ -66,26 +66,50 @@ namespace sw
             {
                 outTable._listRow.push_back( vector<string>{ string{ name }, std::move( value ) } );
             }
+
+            /** @brief 칸 하나를 @p outText 뒤에 씁니다. 쉼표 · 따옴표 · 줄바꿈이 있으면 따옴표로 감싸고 안의 따옴표는 두 번 쓴다. */
+            static void appendField( string& outText, string_view field )
+            {
+                const bool bQuote = field.find_first_of( ",\"\r\n" ) != string_view::npos;
+                if ( bQuote == false )
+                {
+                    outText += field;
+                    return;
+                }
+                outText += '"';
+                for ( const utf8 character : field )
+                {
+                    if ( character == '"' )
+                        outText += '"'; // RFC 4180 — 칸 안의 따옴표는 두 번
+                    outText += character;
+                }
+                outText += '"';
+            }
+
+            /** @brief 스냅숏 머리(이름 · 원천 · GPU · 합 · 시트별 줄 수)를 CSV 표로 바꿉니다. */
+            static CSVTable makeSummaryTable( const MemorySnapshot& snapshot )
+            {
+                using Internal = MemorySnapshotExportInternal;
+                CSVTable table{};
+                table._listHeader = { "Field", "Value" };
+                Internal::appendNamedRow( table, "Label", snapshot._label );
+                Internal::appendNamedRow( table, "Source", snapshot._source );
+                Internal::appendNamedRow( table, "GPU", snapshot._gpuDescription );
+                Internal::appendNamedRow( table, "CPU Live (bytes)", to_string( snapshot._cpuLiveBytes ) );
+                Internal::appendNamedRow( table, "CPU Live (MB)", MemorySnapshotExport::formatMegabytes( static_cast<float64>( snapshot._cpuLiveBytes ) ) );
+                Internal::appendNamedRow( table, "GPU Live (bytes)", to_string( snapshot._gpuLiveBytes ) );
+                Internal::appendNamedRow( table, "GPU Live (MB)", MemorySnapshotExport::formatMegabytes( static_cast<float64>( snapshot._gpuLiveBytes ) ) );
+                for ( uint32 sheetIndex = 0; sheetIndex < kEnumCount<MemorySheetType>; ++sheetIndex )
+                {
+                    const MemorySheetType                   type = static_cast<MemorySheetType>( sheetIndex );
+                    fixed_string<constant::buffer::kMax128> name;
+                    formatstring( name, "%# rows", MemorySheetSchema::find( type )._pName );
+                    Internal::appendNamedRow( table, name.view(), to_string( snapshot.getSheet( type )._listRow.size() ) );
+                }
+                return table;
+            }
         };
     } // namespace
-
-    void CSVTable::appendField( string& outText, string_view field )
-    {
-        const bool bQuote = field.find_first_of( ",\"\r\n" ) != string_view::npos;
-        if ( bQuote == false )
-        {
-            outText += field;
-            return;
-        }
-        outText += '"';
-        for ( const utf8 character : field )
-        {
-            if ( character == '"' )
-                outText += '"'; // RFC 4180 — 칸 안의 따옴표는 두 번
-            outText += character;
-        }
-        outText += '"';
-    }
 
     string CSVTable::writeText() const
     {
@@ -96,7 +120,7 @@ namespace sw
             {
                 if ( index > 0 )
                     text += ',';
-                appendField( text, listCell[index] );
+                MemorySnapshotExportInternal::appendField( text, listCell[index] );
             }
             text += "\r\n"; // RFC 4180 의 줄 끝 — 엑셀 · 스프레드시트가 둘 다 읽는다
         };
@@ -189,28 +213,6 @@ namespace sw
         return table;
     }
 
-    CSVTable MemorySnapshotExport::makeSummaryTable( const MemorySnapshot& snapshot )
-    {
-        using Internal = MemorySnapshotExportInternal;
-        CSVTable table{};
-        table._listHeader = { "Field", "Value" };
-        Internal::appendNamedRow( table, "Label", snapshot._label );
-        Internal::appendNamedRow( table, "Source", snapshot._source );
-        Internal::appendNamedRow( table, "GPU", snapshot._gpuDescription );
-        Internal::appendNamedRow( table, "CPU Live (bytes)", to_string( snapshot._cpuLiveBytes ) );
-        Internal::appendNamedRow( table, "CPU Live (MB)", formatMegabytes( static_cast<float64>( snapshot._cpuLiveBytes ) ) );
-        Internal::appendNamedRow( table, "GPU Live (bytes)", to_string( snapshot._gpuLiveBytes ) );
-        Internal::appendNamedRow( table, "GPU Live (MB)", formatMegabytes( static_cast<float64>( snapshot._gpuLiveBytes ) ) );
-        for ( uint32 sheetIndex = 0; sheetIndex < kEnumCount<MemorySheetType>; ++sheetIndex )
-        {
-            const MemorySheetType                   type = static_cast<MemorySheetType>( sheetIndex );
-            fixed_string<constant::buffer::kMax128> name;
-            formatstring( name, "%# rows", MemorySheetSchema::find( type )._pName );
-            Internal::appendNamedRow( table, name.view(), to_string( snapshot.getSheet( type )._listRow.size() ) );
-        }
-        return table;
-    }
-
     AbsolutePath MemorySnapshotExport::getDefaultRoot( const MemorySnapshotPolicy& policy )
     {
         const ProcessRoots& roots = ProcessRoots::get();
@@ -243,7 +245,7 @@ namespace sw
     {
         MemoryExportResult result{};
         result._folder                     = string{ folder.str() };
-        expected<MemoryExportFile> summary = writeTable( makeSummaryTable( snapshot ), folder.join( kSummaryFileName ) );
+        expected<MemoryExportFile> summary = writeTable( MemorySnapshotExportInternal::makeSummaryTable( snapshot ), folder.join( kSummaryFileName ) );
         if ( summary.has_value() == false )
             return unexpected( summary.error() );
         result._listFile.push_back( std::move( *summary ) );

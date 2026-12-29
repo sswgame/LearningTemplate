@@ -106,7 +106,6 @@ namespace sw
                     return true;
             }
         };
-
     } // namespace internal
 
     /**
@@ -203,33 +202,6 @@ namespace sw
         void value( TagID& inoutTag );
         /** @brief 게임 플래그입니다(`declaredName`). 상태 칸의 값 형식 코덱도 이것이다(`findStateValue`). */
         void value( FlagName& inoutFlag );
-        /**
-         * @brief 선언 표의 이름(`TagID` · `FlagName`)입니다. 표 철자를 이름 글로 놓고, 읽을 때 그 표에 없는 이름이면 오류를 남기고 읽기를 거절합니다. 빈 이름은 빈 이름입니다.
-         * @details 언리얼 `FGameplayTag` 의 SaveGame 직렬화처럼 이름으로 싣는다(해시로 실으면 표가 바뀐 뒤 다른 이름으로 읽힌다). 없는 이름을 빈 이름으로 바꿔 읽지 않는다 —
-         *          빠진 태그 · 플래그가 조용히 "없음" 으로 읽히면 저장한 진행이 말없이 사라진다. 형식의 표(`TName::Registry`)는 부르는 TU 가 include 한다.
-         *          칸 하나만 경고하고 버리는 곳은 `GameFlags::serializeState` 의 플래그 칸뿐이다. 플래그 칸은 이름 · 값 쌍이 서로 묶이지 않고 빠진 플래그는 기본값 0 과 같다.
-         *          조건 인자 · 진영 같은 단일 칸은 비우면 뜻이 바뀌고, 태그 집합은 능력 효과 · 태그 개수와 묶여 있어 한 칸만 빼면 서로 어긋난다. 그래서 그 둘은 거절한다.
-         */
-        template <typename TName>
-        void declaredName( TName& inoutName )
-        {
-            hashed_string name = inoutName.isValid() ? hashed_string( inoutName.getString() ) : hashed_string{};
-            value( name );
-            if ( isReading() == false || isOk() == false )
-                return;
-            if ( name.empty() )
-            {
-                inoutName = TName{};
-                return;
-            }
-            const auto found = TName::Registry::find( name.view() );
-            if ( found.has_value() == false )
-            {
-                rejectUndeclaredName( name );
-                return;
-            }
-            inoutName = *found;
-        }
         /**
          * @brief 저장 글 하나로 싣는 값(`T::toText` · `T::assign` — 에셋 참조 · 데이터 경로)입니다. 글 처리기(`SerializeContext::registerTextValue`)와 같은 글을 놓고 같은 풀기로 읽으며, 풀 수 없는 글이면 읽기를 거절합니다.
          * @details 값 형식의 `serializeState( TStateIO& )` 가 이것 하나를 부른다 — 형식 인자로 받아 그 머리가 `StateIO.h` 를 끌지 않는다.
@@ -350,18 +322,6 @@ namespace sw
 
         /** @brief `reflected` 머리(타입 판 uint32 + 칸 배치 해시 uint64)의 바이트 수입니다. 바이트를 고쳐 읽는 테스트가 칸 자리를 셀 때 씁니다. */
         static constexpr size_t kReflectedHeaderBytes = sizeof( uint32 ) + sizeof( uint64 );
-        /** @brief `reflected` 가 싣는 칸 배치(이름 · 형식 · 순서, 구조체 칸은 안쪽까지)의 해시입니다. `LayoutSerializer::computeSchemaHash` 와 같은 FNV-1a 64 입니다. */
-        [[nodiscard]] static uint64 computeReflectedLayoutHash( const TypeInfo& type );
-        /**
-         * @brief @p type 의 상태 칸 중 `reflected` 가 실을 수 없는 칸(안쪽 구조체 칸 포함)마다 오류(`StateIO.UnsupportedStateField`, 글 `형식::칸 (칸 형식)`)를 @p context 에 적습니다. 멈추지 않습니다.
-         * @details 저장하는 순간 멈출 칸을 미리 찾는 검증기다. 결과는 검증 공용 형식(`ValidationContext`)에 적어 테스트 · 개발 도구가 같은 문맥으로 받는다(언리얼 `IsDataValid` 자리).
-         *          판정은 배치 해시와 같은 걷기라 두 벌로 갈라지지 않는다. 걷기가 런타임 코드라 배포 구성에서 이 입구만 빼지 않는다. 판정은 상태 바이트로 오는 형식에만 맞다.
-         *          컴포넌트의 PROPERTY 는 오브젝트 상태(`ObjectStateSerializer`, 핸들은 저장 id 로 적고 읽은 뒤 되찾는다)가 싣고 상태 해시(`Component::hashCombineState`)가 접는다.
-         *          그래서 컴포넌트의 핸들 상태 칸이 여기 걸려도 결함이 아니다(언리얼 SaveGame 칸의 오브젝트 참조가 아카이브 재매핑을 타는 자리). 상태 바이트로 오는 컴포넌트는
-         *          `Component::kStateBytesRoot` 를 켠 형식뿐이고(컴파일이 막는다) 형식 정보의 `TypeDescFlag::StateBytesRoot` 로 보인다. 테스트는 컴포넌트가 아닌 형식과
-         *          그 표시가 있는 컴포넌트를 본다(`StateIOReflectedTest.EveryRuntimeStateFieldIsCarried` · `GameModeTest.EveryRuntimeStateFieldIsCarried`).
-         */
-        static void validateStateLayout( const TypeInfo& type, ValidationContext& context );
         /**
          * @brief 칸 배치의 정규 글입니다. `computeReflectedLayoutHash` 가 해시하는 글과 같은 걷기다(칸마다 `이름:형식;`, 시퀀스 `[원소]` · `[fixed 원소]`, 구조체 `{안쪽}`).
          * @details @p bStateRoleOnly 가 참이면 최상위는 상태 칸만(상태 바이트), 거짓이면 NoSave 가 아닌 칸 전부다(영속 레코드). 실을 수 없는 칸 · 너무 깊은 구조체는
@@ -507,16 +467,9 @@ namespace sw
         void end() { validate( _nestedDepth != 0 || _pArchive->getRemainingBytes() == 0 ); }
         /** @brief 지금 읽기 · 쓰기를 실패로 남깁니다. */
         void fail() { _pArchive->setError(); }
-        /** @brief 읽은 이름 @p name 이 선언 표에 없다고 알리고(`StateIO.UndeclaredName`) 읽기를 거절합니다(`declaredName`). */
-        void rejectUndeclaredName( const hashed_string& name );
 
         /** @brief 개수 하나입니다. 읽을 때 원소마다 적어도 @p minBytesPerElement 바이트라 남은 바이트로 담을 수 없는 개수를 거절합니다. @p inoutCount 는 쓸 값을 넣어 부릅니다. */
         void serializeCount( uint32 minBytesPerElement, uint32& inoutCount );
-        /**
-         * @brief 목록의 개수입니다. 쓸 때는 @p writtenCount(목록 크기)를 uint32 로 좁혀 쓰고, 담기지 않으면 쓰지 않고 실패로 남깁니다. 읽을 때는 `serializeCount` 와 같이 거릅니다.
-         * @return 쓴 · 읽은 개수입니다. 실패면 0 입니다.
-         */
-        [[nodiscard]] uint32 listCount( uint32 minBytesPerElement, size_t writtenCount );
 
         /**
          * @brief 개수 + 원소들입니다. 읽을 때 목록을 비우고 기본값 원소를 하나 더할 때마다 @p element 를 부릅니다. 거절되면 그 자리에서 멈춥니다.
@@ -714,60 +667,18 @@ namespace sw
             return false;
         }
 
-        // 아래는 바이트 약속의 낮은 층이다. `serializeState` 는 위의 칸 함수를 쓰고, 이것은 입구 자신과 일부러 꾸민 바이트를 만드는 테스트, 섹션을 표로 갈라 읽는 쪽이 쓴다.
-        /**
-         * @brief 구간 하나를 씁니다. 표, 버전, 본문 길이(uint32), 본문 순입니다. 읽는 쪽은 모르는 표를 길이로 건너뜁니다.
-         * @details 상태 하나에 키트와 기반 상태 여럿을 실을 때 쓴다(키트 여럿을 든 디렉터).
-         *          한 구간의 형식이 바뀌어도 다른 구간은 그대로 읽히고, 빠진 구간은 읽는 쪽이 새 판으로 둔다.
-         *          @p body 는 쓰기 모드로 다 쓴 아카이브이다.
-         */
-        static void writeSection( Archive& outArchive, const StateFormatDesc& format, const Archive& body );
         /**
          * @brief `writeSection` 이 쓴 구간 하나의 머리를 읽고 본문을 자릅니다. 본문은 읽기 전용 보기이며 @p archive 의 바이트를 가리킵니다.
          * @return 머리가 잘렸거나 길이가 남은 바이트를 넘으면 없음이며, @p archive 에 오류를 남긴다. 값으로 돌려줘 실패한 읽기가 부르는 쪽의 칸을 덮지 않는다.
          */
         [[nodiscard]] static optional<Section> readSection( Archive& archive );
-        /**
-         * @brief 형식 @p format 의 구간 하나를 읽어 본문을 @p outBody 로 자릅니다. 다른 표이거나 올릴 수 없는 판이면 false 입니다.
-         * @details 자리가 정해진 구간(디렉터가 든 키트 상태)은 이것으로 읽는다 — 표와 버전을 부르는 쪽이 따로 견주면 하나를 빼먹는다(버전을 안 봐 옛 판을 새 판으로 읽었다).
-         *          옛 판 구간은 `upgradeSectionBody` 로 올린 본문(@p outBody 가 소유)을 돌려준다.
-         */
-        [[nodiscard]] static bool readExpectedSection( Archive& archive, const StateFormatDesc& format, Archive& outBody );
-        /**
-         * @brief 형식 @p format 의 판 @p fromVersion 구간 본문 @p inoutBody 를 지금 판까지 올립니다(`header` 와 같은 단계). 같은 판이면 그대로 true 입니다.
-         * @details 올리면 @p inoutBody 는 올린 바이트를 소유한 읽기 아카이브가 된다. 새 판이거나 단계가 실패하면 오류를 남기고 false 이며 @p inoutBody 는 그대로다.
-         *          구간에 실린 상태의 단계는 구간 머리 뒤 바이트(그 상태가 쓴 바이트 전부 — 안쪽 머리가 있으면 그것까지)를 받는다.
-         */
-        [[nodiscard]] static bool upgradeSectionBody( const StateFormatDesc& format, uint32 fromVersion, Archive& inoutBody );
 
         static void               writeName( Archive& outArchive, const hashed_string& name );
         [[nodiscard]] static bool readName( Archive& archive, hashed_string& outName );
 
-        /** @brief `reflected` 가 @p T 의 칸 앞에 놓는 머리(타입 판 + 칸 배치 해시)를 씁니다. 리플렉션 상태 칸을 든 형식의 바이트를 일부러 꾸미는 테스트가 씁니다. */
-        template <typename T>
-        static void writeReflectedHeader( Archive& outArchive )
-        {
-            const TypeInfo& type = requireReflectedType( internal::StateTypeUtil::getTypeFullyQualifiedName<T>() );
-            writeReflectedHeader( type, findReflectedLayoutHash( type ), outArchive );
-        }
-        /** @brief 타입 정보로 머리를 씁니다. `reflected` 의 쓰기도 이것을 부른다 — 머리 모양이 한 곳에서 나온다. */
-        static void writeReflectedHeader( const TypeInfo& type, uint64 layoutHash, Archive& outArchive );
-
-        static void writeInt2( Archive& outArchive, const int2& value );
-        static void readInt2( Archive& archive, int2& outValue );
-
-        static void               writeRandom( Archive& outArchive, const DeterministicRandom32& random );
-        [[nodiscard]] static bool readRandom( Archive& archive, DeterministicRandom32& outRandom );
-
-        static void               writeStepTimer( Archive& outArchive, const FixedStepTimer& timer );
-        [[nodiscard]] static bool readStepTimer( Archive& archive, FixedStepTimer& inoutTimer );
-
-        static void               writeCountdown( Archive& outArchive, const Countdown& countdown );
-        [[nodiscard]] static bool readCountdown( Archive& archive, Countdown& outCountdown );
-        static void               writeRateAccumulator( Archive& outArchive, const RateAccumulator& accumulator );
-        [[nodiscard]] static bool readRateAccumulator( Archive& archive, RateAccumulator& outAccumulator );
-
     private:
+        friend struct StateIOTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief @p type 의 칸 배치 해시를 타입마다 한 번 셈해 둔 값입니다 — 롤백 · 스냅숏 프레임 경로가 호출마다 칸 배치 글을 짜지 않게 한다.
          * @details 타입 표 세대(`TypeRegistry::getGeneration`)가 오르면(핫 리로드 · 모듈 해제) 다시 센다. 캐시는 스레드마다라 잠그지 않는다(롤백 워커가 함께 부른다).
@@ -800,6 +711,83 @@ namespace sw
         [[nodiscard]] static Archive makeOwnedReadArchive( const vector<uint8>& bytes );
         /** @brief 판을 올린 @p bytes 를 이 입구가 소유하고 거기서 이어 읽습니다(`header` · `reflectedObject`). */
         void continueFromBytes( const vector<uint8>& bytes );
+
+        /**
+         * @brief 선언 표의 이름(`TagID` · `FlagName`)입니다. 표 철자를 이름 글로 놓고, 읽을 때 그 표에 없는 이름이면 오류를 남기고 읽기를 거절합니다. 빈 이름은 빈 이름입니다.
+         * @details 언리얼 `FGameplayTag` 의 SaveGame 직렬화처럼 이름으로 싣는다(해시로 실으면 표가 바뀐 뒤 다른 이름으로 읽힌다). 없는 이름을 빈 이름으로 바꿔 읽지 않는다 —
+         *          빠진 태그 · 플래그가 조용히 "없음" 으로 읽히면 저장한 진행이 말없이 사라진다. 형식의 표(`TName::Registry`)는 부르는 TU 가 include 한다.
+         *          칸 하나만 경고하고 버리는 곳은 `GameFlags::serializeState` 의 플래그 칸뿐이다. 플래그 칸은 이름 · 값 쌍이 서로 묶이지 않고 빠진 플래그는 기본값 0 과 같다.
+         *          조건 인자 · 진영 같은 단일 칸은 비우면 뜻이 바뀌고, 태그 집합은 능력 효과 · 태그 개수와 묶여 있어 한 칸만 빼면 서로 어긋난다. 그래서 그 둘은 거절한다.
+         */
+        template <typename TName>
+        void declaredName( TName& inoutName )
+        {
+            hashed_string name = inoutName.isValid() ? hashed_string( inoutName.getString() ) : hashed_string{};
+            value( name );
+            if ( isReading() == false || isOk() == false )
+                return;
+            if ( name.empty() )
+            {
+                inoutName = TName{};
+                return;
+            }
+            const auto found = TName::Registry::find( name.view() );
+            if ( found.has_value() == false )
+            {
+                rejectUndeclaredName( name );
+                return;
+            }
+            inoutName = *found;
+        }
+
+        /** @brief 읽은 이름 @p name 이 선언 표에 없다고 알리고(`StateIO.UndeclaredName`) 읽기를 거절합니다(`declaredName`). */
+        void rejectUndeclaredName( const hashed_string& name );
+        /**
+         * @brief 목록의 개수입니다. 쓸 때는 @p writtenCount(목록 크기)를 uint32 로 좁혀 쓰고, 담기지 않으면 쓰지 않고 실패로 남깁니다. 읽을 때는 `serializeCount` 와 같이 거릅니다.
+         * @return 쓴 · 읽은 개수입니다. 실패면 0 입니다.
+         */
+        [[nodiscard]] uint32 listCount( uint32 minBytesPerElement, size_t writtenCount );
+        /** @brief 타입 정보로 머리를 씁니다. `reflected` 의 쓰기도 이것을 부른다 — 머리 모양이 한 곳에서 나온다. */
+        static void writeReflectedHeader( const TypeInfo& type, uint64 layoutHash, Archive& outArchive );
+        /**
+         * @brief @p type 의 상태 칸 중 `reflected` 가 실을 수 없는 칸(안쪽 구조체 칸 포함)마다 오류(`StateIO.UnsupportedStateField`, 글 `형식::칸 (칸 형식)`)를 @p context 에 적습니다. 멈추지 않습니다.
+         * @details 저장하는 순간 멈출 칸을 미리 찾는 검증기다. 결과는 검증 공용 형식(`ValidationContext`)에 적어 테스트 · 개발 도구가 같은 문맥으로 받는다(언리얼 `IsDataValid` 자리).
+         *          판정은 배치 해시와 같은 걷기라 두 벌로 갈라지지 않는다. 걷기가 런타임 코드라 배포 구성에서 이 입구만 빼지 않는다. 판정은 상태 바이트로 오는 형식에만 맞다.
+         *          컴포넌트의 PROPERTY 는 오브젝트 상태(`ObjectStateSerializer`, 핸들은 저장 id 로 적고 읽은 뒤 되찾는다)가 싣고 상태 해시(`Component::hashCombineState`)가 접는다.
+         *          그래서 컴포넌트의 핸들 상태 칸이 여기 걸려도 결함이 아니다(언리얼 SaveGame 칸의 오브젝트 참조가 아카이브 재매핑을 타는 자리). 상태 바이트로 오는 컴포넌트는
+         *          `Component::kStateBytesRoot` 를 켠 형식뿐이고(컴파일이 막는다) 형식 정보의 `TypeDescFlag::StateBytesRoot` 로 보인다. 테스트는 컴포넌트가 아닌 형식과
+         *          그 표시가 있는 컴포넌트를 본다(`StateIOReflectedTest.EveryRuntimeStateFieldIsCarried` · `GameModeTest.EveryRuntimeStateFieldIsCarried`).
+         */
+        static void validateStateLayout( const TypeInfo& type, ValidationContext& context );
+        /** @brief `reflected` 가 싣는 칸 배치(이름 · 형식 · 순서, 구조체 칸은 안쪽까지)의 해시입니다. `LayoutSerializer::computeSchemaHash` 와 같은 FNV-1a 64 입니다. */
+        [[nodiscard]] static uint64 computeReflectedLayoutHash( const TypeInfo& type );
+        // 아래는 바이트 약속의 낮은 층이다. `serializeState` 는 위의 칸 함수를 쓰고, 이것은 입구 자신과 일부러 꾸민 바이트를 만드는 테스트, 섹션을 표로 갈라 읽는 쪽이 쓴다.
+        /**
+         * @brief 구간 하나를 씁니다. 표, 버전, 본문 길이(uint32), 본문 순입니다. 읽는 쪽은 모르는 표를 길이로 건너뜁니다.
+         * @details 상태 하나에 키트와 기반 상태 여럿을 실을 때 쓴다(키트 여럿을 든 디렉터).
+         *          한 구간의 형식이 바뀌어도 다른 구간은 그대로 읽히고, 빠진 구간은 읽는 쪽이 새 판으로 둔다.
+         *          @p body 는 쓰기 모드로 다 쓴 아카이브이다.
+         */
+        static void writeSection( Archive& outArchive, const StateFormatDesc& format, const Archive& body );
+        /**
+         * @brief 형식 @p format 의 구간 하나를 읽어 본문을 @p outBody 로 자릅니다. 다른 표이거나 올릴 수 없는 판이면 false 입니다.
+         * @details 자리가 정해진 구간(디렉터가 든 키트 상태)은 이것으로 읽는다 — 표와 버전을 부르는 쪽이 따로 견주면 하나를 빼먹는다(버전을 안 봐 옛 판을 새 판으로 읽었다).
+         *          옛 판 구간은 `upgradeSectionBody` 로 올린 본문(@p outBody 가 소유)을 돌려준다.
+         */
+        [[nodiscard]] static bool readExpectedSection( Archive& archive, const StateFormatDesc& format, Archive& outBody );
+        /**
+         * @brief 형식 @p format 의 판 @p fromVersion 구간 본문 @p inoutBody 를 지금 판까지 올립니다(`header` 와 같은 단계). 같은 판이면 그대로 true 입니다.
+         * @details 올리면 @p inoutBody 는 올린 바이트를 소유한 읽기 아카이브가 된다. 새 판이거나 단계가 실패하면 오류를 남기고 false 이며 @p inoutBody 는 그대로다.
+         *          구간에 실린 상태의 단계는 구간 머리 뒤 바이트(그 상태가 쓴 바이트 전부 — 안쪽 머리가 있으면 그것까지)를 받는다.
+         */
+        [[nodiscard]] static bool upgradeSectionBody( const StateFormatDesc& format, uint32 fromVersion, Archive& inoutBody );
+        static void               writeInt2( Archive& outArchive, const int2& value );
+        static void               writeRandom( Archive& outArchive, const DeterministicRandom32& random );
+        static void               writeStepTimer( Archive& outArchive, const FixedStepTimer& timer );
+        [[nodiscard]] static bool readStepTimer( Archive& archive, FixedStepTimer& inoutTimer );
+        static void               writeCountdown( Archive& outArchive, const Countdown& countdown );
+        static void               writeRateAccumulator( Archive& outArchive, const RateAccumulator& accumulator );
+        [[nodiscard]] static bool readRateAccumulator( Archive& archive, RateAccumulator& outAccumulator );
 
     private:
         Archive*            _pArchive;         ///< 지금 읽고 쓰는 아카이브 — 처음엔 받은 것, 판을 올리면 `_pUpgradedArchive`

@@ -39,8 +39,6 @@ namespace sw
 
         /** @brief 원 중심 · 보급 상자를 건물 위에 두지 않습니다. 바디가 서기 전(판을 여는 순간)에 뽑는 첫 원은 모두 허락된다 — 다음 원의 반지름이 커서 중심 자리가 판을 막지 않는다. */
         bool isZoneCenterAllowed( const float2& position ) const override { return isClear( position ); }
-        /** @brief 몸이 @p position 에 서도 건물과 겹치지 않으면 true 입니다. */
-        bool isClear( const float2& position ) const;
         /** @brief @p from 에서 @p delta 만큼 걸어 닿는 자리입니다. 막히면 남은 걸음을 벽을 따라 미끄러진다. */
         float2 walk( const float2& from, const float2& delta ) const;
         /** @brief 두 자리의 눈높이 사이를 막는 것이 없으면 true 입니다. */
@@ -51,8 +49,12 @@ namespace sw
         void findRoute( const float2& from, const float2& to, vector<float2>& outListPoint ) const;
 
     private:
+        friend struct BattleRoyaleSceneTerrainTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 판 좌표를 땅 위 @p height 의 씬(로컬) 자리로 옮깁니다. */
         float3 toLocal( const float2& position, float32 height ) const;
+        /** @brief 몸이 @p position 에 서도 건물과 겹치지 않으면 true 입니다. */
+        bool isClear( const float2& position ) const;
 
     private:
         const GameObjectManager* _pManager;

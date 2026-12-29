@@ -17,6 +17,7 @@
 #include "Framework/TestCaseRegistration.h"
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
+#include "Unit/Core/Diagnostics/CacheStatsHandleTestAccess.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 
 SW_TEST_FILE_BEGIN( TestInputMapSourceList )
@@ -139,7 +140,7 @@ SW_TEST_CASE( InputMapSourceListTest, UnchangedSourceListIsCopiedAndChangedSourc
     const vector<AssetID>           listAsset{ test::ScopedScratchDomain::makeID( "reload.input.xml" ) };
     const hashed_string             use( "Use" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( filePath, kMapWithE ).has_value() );
-    const CacheStatsCounters* const pStats = CacheStats::getOrCreate( InputMap::kSourceListCacheName ).getCounters();
+    const CacheStatsCounters* const pStats = CacheStatsHandleTestAccess::getCounters( CacheStats::getOrCreate( InputMap::kSourceListCacheName ) );
     SW_REQUIRE_TRUE( pStats != nullptr );
     const uint64 hitCount  = pStats->getHitCount();
     const uint64 missCount = pStats->getMissCount();

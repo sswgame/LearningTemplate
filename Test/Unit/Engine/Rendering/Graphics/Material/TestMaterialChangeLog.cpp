@@ -2,10 +2,24 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Concurrency/ScopedLock.h"
 
 #include "Engine/Rendering/Graphics/Material/MaterialChangeLog.h"
 
 #include "Framework/TestCaseRegistration.h"
+
+namespace sw
+{
+    /** @struct MaterialPendingLoadTrackerTestAccess @brief `MaterialPendingLoadTracker` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MaterialPendingLoadTrackerTestAccess
+    {
+        static uint32 getTrackedCount( const MaterialPendingLoadTracker& self )
+        {
+            ScopedLock<SpinLock> guard( self._lock );
+            return static_cast<uint32>( self._listEntry.size() );
+        }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestMaterialChangeLog )
 
@@ -91,7 +105,7 @@ namespace
         static MaterialPendingLoadTracker::PollResult poll( void* pOwner )
         {
             NestedWatchOwner* const pSelf = static_cast<NestedWatchOwner*>( pOwner );
-            pSelf->_seenWatchCount                = pSelf->_pWatch->getTrackedCount();
+            pSelf->_seenWatchCount        = MaterialPendingLoadTrackerTestAccess::getTrackedCount( *pSelf->_pWatch );
             pSelf->_pWatch->track( pSelf->_pLateOwner, &CompletionTestOwner::poll );
             return MaterialPendingLoadTracker::PollResult::Complete;
         }
@@ -112,7 +126,7 @@ SW_TEST_CASE( MaterialChangeLogTest, CompletedLoadRecordsItsOwnerOnce )
     watch.track( &owner, &CompletionTestOwner::poll );
     watch.track( &owner, &CompletionTestOwner::poll ); // 같은 주인은 한 번만 지켜본다
     watch.track( &other, &CompletionTestOwner::poll );
-    SW_EXPECT_EQUAL( 2u, watch.getTrackedCount() );
+    SW_EXPECT_EQUAL( 2u, MaterialPendingLoadTrackerTestAccess::getTrackedCount( watch ) );
 
     const uint64 start = log.getGeneration();
     SW_EXPECT_EQUAL( 0u, watch.pollAll( log ) );
@@ -124,7 +138,7 @@ SW_TEST_CASE( MaterialChangeLogTest, CompletedLoadRecordsItsOwnerOnce )
     SW_REQUIRE_TRUE( log.collectChangedOwners( start, log.getGeneration(), listOwner ) );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listOwner.size() );
     SW_EXPECT_TRUE( listOwner[0] == static_cast<const void*>( &owner ) );
-    SW_EXPECT_EQUAL( 1u, watch.getTrackedCount() );
+    SW_EXPECT_EQUAL( 1u, MaterialPendingLoadTrackerTestAccess::getTrackedCount( watch ) );
 
     // 끝난 주인은 다시 적지 않고, 사라지는 주인(소멸자)은 끝나기 전에 빠진다.
     const uint64 afterComplete = log.getGeneration();
@@ -132,7 +146,7 @@ SW_TEST_CASE( MaterialChangeLogTest, CompletedLoadRecordsItsOwnerOnce )
     other._bDone = true;
     SW_EXPECT_EQUAL( 0u, watch.pollAll( log ) );
     SW_EXPECT_EQUAL( afterComplete, log.getGeneration() );
-    SW_EXPECT_EQUAL( 0u, watch.getTrackedCount() );
+    SW_EXPECT_EQUAL( 0u, MaterialPendingLoadTrackerTestAccess::getTrackedCount( watch ) );
 }
 
 /**
@@ -148,11 +162,11 @@ SW_TEST_CASE( MaterialChangeLogTest, PollCallbackRunsOutsideTheWatchLock )
 
     SW_EXPECT_EQUAL( 1u, watch.pollAll( log ) );
     SW_EXPECT_EQUAL( 1u, owner._seenWatchCount );
-    SW_EXPECT_EQUAL( 1u, watch.getTrackedCount() ); // 콜백이 더한 주인만 남는다
+    SW_EXPECT_EQUAL( 1u, MaterialPendingLoadTrackerTestAccess::getTrackedCount( watch ) ); // 콜백이 더한 주인만 남는다
 
     lateOwner._bDone = true;
     SW_EXPECT_EQUAL( 1u, watch.pollAll( log ) );
-    SW_EXPECT_EQUAL( 0u, watch.getTrackedCount() );
+    SW_EXPECT_EQUAL( 0u, MaterialPendingLoadTrackerTestAccess::getTrackedCount( watch ) );
 }
 
 SW_TEST_FILE_END()

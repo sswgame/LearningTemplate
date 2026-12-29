@@ -35,6 +35,11 @@ namespace sw::editor
                 InspectorComponentEditModel::requestComponentEdit( target, SW_DELEGATE_LAMBDA( InspectorComponentEditModel::ComponentEditDelegate, [edit]( Component& component, EditorTransaction& /*transaction*/ )
                 { edit( component ); } ) );
             }
+
+            static void setLocalScale( Component& component, const float3& scale )
+            {
+                static_cast<SceneComponent&>( component ).setLocalScale( scale );
+            }
         };
     } // namespace
 
@@ -103,11 +108,6 @@ namespace sw::editor
     void InspectorComponentEditModel::setLocalRotationDegrees( Component& component, const float3& rotationDegrees )
     {
         static_cast<SceneComponent&>( component ).setLocalRotation( rotationDegrees * MathUtil::kDegreeToRadian );
-    }
-
-    void InspectorComponentEditModel::setLocalScale( Component& component, const float3& scale )
-    {
-        static_cast<SceneComponent&>( component ).setLocalScale( scale );
     }
 
     void InspectorComponentEditModel::collectTags( const TagContainer& tags, vector<string>& outListTag )
@@ -183,7 +183,7 @@ namespace sw::editor
     void InspectorComponentEditModel::setLocalScale( const EditorPropertyGridTarget& target, const float3& scale )
     {
         InspectorComponentEditModelInternal::requestComponentWrite( target, [scale]( Component& component )
-        { setLocalScale( component, scale ); } );
+        { InspectorComponentEditModelInternal::setLocalScale( component, scale ); } );
     }
 
     void InspectorComponentEditModel::collectTags( const EditorPropertyGridTarget& target, vector<string>& outListTag )

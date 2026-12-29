@@ -113,11 +113,6 @@ namespace sw
         }
     }
 
-    const DeliveryParcel* ParcelTracker::findParcel( int32 parcelID ) const
-    {
-        return VectorUtil::findBy<&DeliveryParcel::_id>( _listParcel, parcelID );
-    }
-
     void ParcelTracker::serializeState( StateIO& io )
     {
         io.header( kStateFormat );

@@ -226,11 +226,6 @@ namespace sw
         };
     } // namespace
 
-    bool LipSyncSettings::loadFromDetachedText( string_view xml, string_view sourceLabel )
-    {
-        return ReflectedXMLFile::loadAssetFromDetachedText( xml, sourceLabel, *this );
-    }
-
     bool LipSyncSettings::loadFromAsset( const AssetID& assetID )
     {
         return ReflectedXMLFile::loadAsset( assetID, *this );

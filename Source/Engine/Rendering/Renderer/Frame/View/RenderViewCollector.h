@@ -50,8 +50,6 @@ namespace sw
         static float32 computeAspect( const RenderViewSettings& settings, uint32 outputWidth, uint32 outputHeight );
         /** @brief 렌더 텍스처 뷰의 한 프레임 예산입니다(`-gv_renderViewBudget` 뷰 수, `-gv_renderViewMegapixelBudget` 픽셀 합). */
         static RenderViewBudget getDefaultBudget();
-        /** @brief @p count 가 추가 뷰 자리 수로 쓸 수 있는 값인지(1 ~ `kExtraRenderViewCapacity`) 봅니다. */
-        static bool isValidMaxExtraViewCount( uint32 count ) { return 1 <= count && count <= kExtraRenderViewCapacity; }
         /** @brief 추가 뷰 자리 수입니다(`EngineConfig::_render._maxExtraViewCount`). 범위 밖이면 멈춘다(폴백 없음). 게임 스레드(수집)와 렌더 스레드(뷰 자원)가 같은 값을 쓴다. */
         static uint32 getMaxExtraViewCount();
         /**
@@ -77,5 +75,11 @@ namespace sw
          * @param viewMode 이 뷰의 보기 모드(씬 뷰 툴바, `FrameRenderer::getSceneViewMode`).
          */
         static void appendViewportView( CameraComponent& camera, const ViewportTarget& target, RenderViewMode viewMode, uint32 maxExtraViewCount, vector<RenderViewRequest>& inoutListView );
+
+    private:
+        friend struct RenderViewCollectorTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief @p count 가 추가 뷰 자리 수로 쓸 수 있는 값인지(1 ~ `kExtraRenderViewCapacity`) 봅니다. */
+        static bool isValidMaxExtraViewCount( uint32 count ) { return 1 <= count && count <= kExtraRenderViewCapacity; }
     };
 } // namespace sw

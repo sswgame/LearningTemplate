@@ -15,6 +15,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
+#include "Unit/Engine/Data/Asset/Cache/SharedAssetRefTestAccess.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
@@ -183,7 +184,7 @@ SW_TEST_CASE( NeedSetTest, BodyChannelFollowsTheNeedInSteps )
     GameObject*                   pObject     = manager.createGameObject( hashed_string( "Villager" ) );
     CharacterAppearanceComponent* pAppearance = pObject->addComponent<CharacterAppearanceComponent>();
     NeedsComponent*               pNeeds      = pObject->addComponent<NeedsComponent>();
-    pNeeds->setCatalog( SharedAssetRef<NeedCatalog>::borrow( &needs ) );
+    pNeeds->setCatalog( SharedAssetRefTestAccess::borrow( &needs ) );
     SW_EXPECT_FALSE( pAppearance->findRuntimeBodyChannel( "Body.Weight" ).has_value() );
     SW_REQUIRE_TRUE( pNeeds->setNeedRatio( hashed_string( "weight" ), 1.0f ) );
     SW_REQUIRE_TRUE( pAppearance->findRuntimeBodyChannel( "Body.Weight" ).has_value() );
@@ -219,7 +220,7 @@ SW_TEST_CASE( NeedsComponentTest, StageEffectFollowsTheValue )
     AbilitySystemComponent* pAbilities = pObject->addComponent<AbilitySystemComponent>();
     NeedsComponent*         pNeeds     = pObject->addComponent<NeedsComponent>();
     pAbilities->setCatalog( &effects );
-    pNeeds->setCatalog( SharedAssetRef<NeedCatalog>::borrow( &needs ) );
+    pNeeds->setCatalog( SharedAssetRefTestAccess::borrow( &needs ) );
 
     TickContext context{ *pObject, GameSeconds{ 480.0f } }; // 기본 60 초가 한 단위라 8 단위다: 허기 50 - 32 = 18
     pNeeds->onTick( context );
@@ -242,7 +243,7 @@ SW_TEST_CASE( NeedsComponentTest, CatchUpAdvancesOnlyWhenTheDataAsksForIt )
     GameObjectManager manager;
     GameObject*       pObject = manager.createGameObject( hashed_string( "Villager" ) );
     NeedsComponent*   pNeeds  = pObject->addComponent<NeedsComponent>();
-    pNeeds->setCatalog( SharedAssetRef<NeedCatalog>::borrow( &needs ) );
+    pNeeds->setCatalog( SharedAssetRefTestAccess::borrow( &needs ) );
     const hashed_string needID( "hunger" );
 
     pNeeds->catchUpTime( GameSeconds{ 480.0f } );
@@ -265,7 +266,7 @@ SW_TEST_CASE( NeedsComponentTest, AutonomousActionTakesItsDuration )
     GameObjectManager manager;
     GameObject*       pObject = manager.createGameObject( hashed_string( "Villager" ) );
     NeedsComponent*   pNeeds  = pObject->addComponent<NeedsComponent>();
-    pNeeds->setCatalog( SharedAssetRef<NeedCatalog>::borrow( &needs ) );
+    pNeeds->setCatalog( SharedAssetRefTestAccess::borrow( &needs ) );
     test::ReflectedFieldRead::write( *pNeeds, "_bAutonomy", uint8{ SW_TRUE } );
     test::ReflectedFieldRead::write( *pNeeds, "_secondsPerUnit", 1.0f );
     manager.beginPlay();

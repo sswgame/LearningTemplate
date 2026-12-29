@@ -121,8 +121,6 @@ namespace sw
         [[nodiscard]] bool setChannelLayout( AudioChannelLayout layout );
         /** @brief 보이스와 그래프를 해제합니다. 장치가 `render` 를 더 호출하지 않게 한 뒤에 호출해야 합니다. */
         void shutdown();
-        /** @brief 초기화되었는지입니다. */
-        bool isInitialized() const { return _bInitialized.load( std::memory_order_acquire ); }
 
         // --- 게임 스레드: 데이터 ----------------------------------------------------------------------------------------
 
@@ -138,8 +136,6 @@ namespace sw
         [[nodiscard]] bool loadEventLibrary( const hashed_string& libraryName, const AudioEventLibrary& library );
         /** @brief 라이브러리를 언로드합니다. 재생 중인 인스턴스는 끝까지 재생합니다. */
         void unloadEventLibrary( const hashed_string& libraryName );
-        /** @brief 로드한 라이브러리에 그 이벤트가 있는지 반환합니다. */
-        bool hasEvent( const hashed_string& eventName ) const;
         /**
          * @brief 그 이름(보통 에셋 경로)으로 로드한 라이브러리를 찾아 로드할 때의 이름을 @p outLibraryName 에 돌려줍니다. 구분자와 대소문자를 무시하고, 이름을 intern 하지 않습니다.
          * @details 핫 리로드가 바뀐 파일마다 묻는 길이라 모르는 경로로 `hashed_string` 을 만들지 않는다. 돌려준 이름으로 다시 로드해야 같은 라이브러리를 바꾼다.
@@ -149,8 +145,6 @@ namespace sw
         AudioClipCache& getClipStore() { return _clipStore; }
         /** @brief 클립 캐시입니다(읽기 전용 — 감시 값). */
         const AudioClipCache& getClipStore() const { return _clipStore; }
-        /** @brief 컨테이너와 범위가 쓰는 난수의 시드를 정합니다. 테스트에서 결정성을 얻으려고 씁니다. 다음 블록부터 적용됩니다. */
-        void setRandomSeed( uint64 seed );
         /**
          * @brief (게임 스레드) 워커가 쌓은 요청을 순서 그대로 명령 큐에 넣고, 오디오 스레드가 돌려보낸 객체(믹서 · 라이브러리 · 음악)를 놓습니다.
          * @details 서비스가 프레임마다 부른다(`AudioSubsystem::update`). 게임 스레드의 요청은 쌓는 자리에서 바로 들어가므로 이것을 기다리지 않는다.
@@ -215,10 +209,6 @@ namespace sw
         void setParameter( const hashed_string& name, float32 value );
         /** @brief 에미터 하나에만 적용되는 파라미터 값을 정합니다. 전역 값보다 우선합니다. */
         void setEmitterParameter( AudioEmitterID emitterID, const hashed_string& name, float32 value );
-        /** @brief 스냅샷을 켭니다. `_fadeIn` 동안 세기를 1 로 올립니다. 이미 켜져 있으면 가장 나중에 켠 것으로 순서만 바꿉니다. */
-        void startSnapshot( const hashed_string& name );
-        /** @brief 스냅샷을 끕니다. `_fadeOut` 동안 세기를 0 으로 내립니다. */
-        void stopSnapshot( const hashed_string& name );
         /** @brief 스냅샷 세기를 직접 정합니다(0..1, 페이드 없음). 리버브 존 경계 블렌드처럼 게임 값이 곧 세기일 때 씁니다. */
         void setSnapshotIntensity( const hashed_string& name, float32 intensity );
 
@@ -282,6 +272,10 @@ namespace sw
         float32 getParameterValue( const hashed_string& name ) const;
         /** @brief 반납 큐가 차서 오디오 스레드가 직접 놓은 명령 수입니다(감시 값 — 개발 전용 칸, 배포는 0). 0 이 아니면 큐 크기(`kRetireQueueCapacity`)를 키운다. */
         const DevCounter& getRetireOverflowCount() const { return _retireOverflowCount; }
+
+    private:
+        /** @brief 초기화되었는지입니다. */
+        bool isInitialized() const { return _bInitialized.load( std::memory_order_acquire ); }
 
     private:
         // AudioEngine.cpp: 음악 플레이어에게만 내주는 보이스 풀의 창 — 플레이어는 보이스 슬롯의 생김새를 모른다.

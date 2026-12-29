@@ -31,10 +31,12 @@
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Diagnostics/CacheStatsHandleTestAccess.h"
 #include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
 #include "Unit/Engine/Data/Content/ScopedContentSource.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/World/Navigation/NavTestSettings.h"
+#include "Unit/Engine/World/Navigation/Scene/SceneNavigationSubsystemTestAccess.h"
 #include "Unit/Engine/World/Scene/SceneTestNode.h"
 
 SW_TEST_FILE_BEGIN( TestSceneNavigationBake )
@@ -95,7 +97,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, RebakeOnFloorSceneBuildsNavMesh )
     const Subscription        floorSubscription = navigation.registerGeometrySource( &floor );
     navigation.setSettings( settings );
 
-    const INavMesh* pFirst = navigation.ensureNavMesh( agentName );
+    const INavMesh* pFirst = SceneNavigationSubsystemTestAccess::ensureNavMesh( navigation, agentName );
     SW_REQUIRE_NOT_NULL( pFirst );
     SW_EXPECT_TRUE( pFirst->getPolygonCount() > 0 );
 
@@ -117,9 +119,9 @@ SW_TEST_CASE( SceneNavigationBakeTest, RebakeOnFloorSceneBuildsNavMesh )
  */
 SW_TEST_CASE( SceneNavigationBakeTest, SameSceneInputReusesBakedTiles )
 {
-    const NavMeshSettings             settings  = test::NavTestSettings::makeSingleAgent();
-    const hashed_string               agentName = settings._listAgentType[0]._name;
-    const CacheStatsCounters* const   pStats    = CacheStats::getOrCreate( "NavMeshBake" ).getCounters();
+    const NavMeshSettings           settings  = test::NavTestSettings::makeSingleAgent();
+    const hashed_string             agentName = settings._listAgentType[0]._name;
+    const CacheStatsCounters* const pStats    = CacheStatsHandleTestAccess::getCounters( CacheStats::getOrCreate( "NavMeshBake" ) );
     SW_REQUIRE_NOT_NULL( pStats );
     const uint64 hitCount  = pStats->getHitCount();
     const uint64 missCount = pStats->getMissCount();
@@ -133,11 +135,15 @@ SW_TEST_CASE( SceneNavigationBakeTest, SameSceneInputReusesBakedTiles )
         SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument() ) );
         GameObjectManager&        objects    = *scene.getObjectManager();
         SceneNavigationSubsystem& navigation = objects.getSubsystem<SceneNavigationSubsystem>();
-        navigation.setSourcePath( "test/navbake_reuse.scene.xml" );
-        FloorGeometrySource floor{ objects.findGameObjectByName( hashed_string{ "Ground" } ), float3{}, float3{ arrHalfWidth[runIndex], 0.5f, 8.0f } };
-        const Subscription  floorSubscription = navigation.registerGeometrySource( &floor );
+        SceneNavigationSubsystemTestAccess::setSourcePath( navigation, "test/navbake_reuse.scene.xml" );
+        FloorGeometrySource floor{
+            objects.findGameObjectByName( hashed_string{ "Ground" }
+             ), float3{},
+             float3{ arrHalfWidth[runIndex], 0.5f, 8.0f }
+        };
+        const Subscription floorSubscription = navigation.registerGeometrySource( &floor );
         navigation.setSettings( settings );
-        const INavMesh* pNavMesh = navigation.ensureNavMesh( agentName );
+        const INavMesh* pNavMesh = SceneNavigationSubsystemTestAccess::ensureNavMesh( navigation, agentName );
         SW_REQUIRE_NOT_NULL( pNavMesh );
         arrPolygonCount[runIndex] = pNavMesh->getPolygonCount();
         NavPath path;
@@ -178,7 +184,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, StaleCookedNavMeshIsRefusedInCookedConten
         navigation.setSettings( settings );
         navigation.setCookedAsset( pStale );
         const test::ScopedContentSource contentSource{ *pPacks, source };
-        const INavMesh*           pNavMesh = navigation.ensureNavMesh( agentName );
+        const INavMesh*                 pNavMesh = SceneNavigationSubsystemTestAccess::ensureNavMesh( navigation, agentName );
         if ( source == ContentSource::Cooked )
             SW_EXPECT_NULL( pNavMesh );
         else
@@ -216,7 +222,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, CookedNavMeshWithOtherInputIsRefusedInCoo
         navigation.setSettings( settings );
         navigation.setCookedAsset( pStale );
         const test::ScopedContentSource contentSource{ *pPacks, source };
-        const INavMesh*                 pNavMesh = navigation.ensureNavMesh( agentName );
+        const INavMesh*                 pNavMesh = SceneNavigationSubsystemTestAccess::ensureNavMesh( navigation, agentName );
         if ( source == ContentSource::Cooked )
             SW_EXPECT_NULL( pNavMesh );
         else
@@ -247,7 +253,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, SceneWithoutSurfaceHasNoNavMeshInEitherRu
         navigation.setSettings( settings );
         navigation.setCookedAsset( make_shared<NavMeshAsset>() ); // 쿠커는 표면 없는 씬의 종류를 굽지 않는다
         const test::ScopedContentSource contentSource{ *pPacks, source };
-        SW_EXPECT_NULL( navigation.ensureNavMesh( agentName ) );
+        SW_EXPECT_NULL( SceneNavigationSubsystemTestAccess::ensureNavMesh( navigation, agentName ) );
     }
 }
 
@@ -270,12 +276,12 @@ SW_TEST_CASE( SceneNavigationBakeTest, SurfaceAddedLaterBuildsTheFailedAgentType
     FloorGeometrySource floor{ pGround };
     const Subscription  floorSubscription = navigation.registerGeometrySource( &floor );
     navigation.setSettings( settings );
-    SW_EXPECT_NULL( navigation.ensureNavMesh( agentName ) );
+    SW_EXPECT_NULL( SceneNavigationSubsystemTestAccess::ensureNavMesh( navigation, agentName ) );
 
     NavMeshSurfaceComponent* pSurface = pGround->addComponent<NavMeshSurfaceComponent>();
     SW_REQUIRE_NOT_NULL( pSurface );
     pSurface->setGeometrySource( NavGeometrySource::Both );
-    const INavMesh* pNavMesh = navigation.ensureNavMesh( agentName );
+    const INavMesh* pNavMesh = SceneNavigationSubsystemTestAccess::ensureNavMesh( navigation, agentName );
     SW_REQUIRE_NOT_NULL( pNavMesh );
     SW_EXPECT_TRUE( pNavMesh->getPolygonCount() > 0 );
 }
@@ -306,7 +312,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, DataLayerGeometryRebakesOnlyTheTilesItTou
     FloorGeometrySource       floor{ objects.findGameObjectByName( hashed_string{ "Ground" } ) };
     const Subscription        floorSubscription = navigation.registerGeometrySource( &floor );
     navigation.setSettings( settings );
-    const INavMesh* pNavMesh = navigation.ensureNavMesh( agentName );
+    const INavMesh* pNavMesh = SceneNavigationSubsystemTestAccess::ensureNavMesh( navigation, agentName );
     SW_REQUIRE_NOT_NULL( pNavMesh );
     const uint64 tileCount = static_cast<uint64>( pNavMesh->getTileGrid().getTileCount() );
     SW_REQUIRE_EQUAL( uint64{ 4 }, tileCount );
@@ -316,7 +322,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, DataLayerGeometryRebakesOnlyTheTilesItTou
     SW_REQUIRE_TRUE( navigation.findPath( agentName, west, east, open ) == NavPathStatus::Complete );
     navigation.update( GameSeconds{ 0.0f } ); // 오르내린 묶음이 없다 — 굽지 않는다
     navigation.flushTileBakes();
-    SW_EXPECT_EQUAL( uint64{ 0 }, navigation.getRebakedTileCount().get() );
+    SW_EXPECT_EQUAL( uint64{ 0 }, SceneNavigationSubsystemTestAccess::getRebakedTileCount( navigation ).get() );
 
     SW_REQUIRE_TRUE( layers.setLayerActive( "Night", true ) );
     layers.update( GameSeconds{ 0.0f } ); // `DestroyPost` 자리 — 묶음을 짓는다
@@ -329,7 +335,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, DataLayerGeometryRebakesOnlyTheTilesItTou
         const Subscription  wallSubscription = navigation.registerGeometrySource( &wallSource );
         navigation.update( GameSeconds{ 0.0f } );
         navigation.flushTileBakes();
-        rebakedWithWall = navigation.getRebakedTileCount().get();
+        rebakedWithWall = SceneNavigationSubsystemTestAccess::getRebakedTileCount( navigation ).get();
         SW_EXPECT_TRUE( rebakedWithWall > 0 );
         SW_EXPECT_TRUE( rebakedWithWall < tileCount ); // 벽이 닿지 않은 동쪽 타일 열은 굽지 않는다
         NavPath blocked;
@@ -340,7 +346,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, DataLayerGeometryRebakesOnlyTheTilesItTou
     layers.update( GameSeconds{ 0.0f } );
     navigation.update( GameSeconds{ 0.0f } );
     navigation.flushTileBakes();
-    SW_EXPECT_TRUE( navigation.getRebakedTileCount().get() > rebakedWithWall );
+    SW_EXPECT_TRUE( SceneNavigationSubsystemTestAccess::getRebakedTileCount( navigation ).get() > rebakedWithWall );
     NavPath reopened;
     SW_EXPECT_TRUE( navigation.findPath( agentName, west, east, reopened ) == NavPathStatus::Complete );
 }
@@ -394,11 +400,11 @@ SW_TEST_CASE( SceneNavigationBakeTest, CookedNavMeshWithOtherLayersRebakesOnlyTh
     navigation.setSettings( settings );
     navigation.setCookedAsset( pCooked );
     const test::ScopedContentSource contentSource{ *pPacks, ContentSource::Cooked };
-    const INavMesh*                 pNavMesh = navigation.ensureNavMesh( agentName );
+    const INavMesh*                 pNavMesh = SceneNavigationSubsystemTestAccess::ensureNavMesh( navigation, agentName );
     SW_REQUIRE_NOT_NULL( pNavMesh );
     navigation.flushTileBakes();
-    SW_EXPECT_TRUE( navigation.getRebakedTileCount().get() > 0 );
-    SW_EXPECT_TRUE( navigation.getRebakedTileCount().get() < static_cast<uint64>( pNavMesh->getTileGrid().getTileCount() ) );
+    SW_EXPECT_TRUE( SceneNavigationSubsystemTestAccess::getRebakedTileCount( navigation ).get() > 0 );
+    SW_EXPECT_TRUE( SceneNavigationSubsystemTestAccess::getRebakedTileCount( navigation ).get() < static_cast<uint64>( pNavMesh->getTileGrid().getTileCount() ) );
     NavPath blocked;
     SW_EXPECT_TRUE( navigation.findPath( agentName, float3{ -6.0f, 0.5f, 0.0f }, float3{ 6.0f, 0.5f, 0.0f }, blocked ) != NavPathStatus::Complete );
 }
@@ -429,7 +435,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, SubLevelGeometryRebakesTheTilesItTouches 
     FloorGeometrySource       floor{ objects.findGameObjectByName( hashed_string{ "Ground" } ) };
     const Subscription        floorSubscription = navigation.registerGeometrySource( &floor );
     navigation.setSettings( settings );
-    SW_REQUIRE_NOT_NULL( navigation.ensureNavMesh( agentName ) );
+    SW_REQUIRE_NOT_NULL( SceneNavigationSubsystemTestAccess::ensureNavMesh( navigation, agentName ) );
     const float3 west{ -6.0f, 0.5f, 0.0f };
     const float3 east{ 6.0f, 0.5f, 0.0f };
 
@@ -444,7 +450,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, SubLevelGeometryRebakesTheTilesItTouches 
         const Subscription  wallSubscription = navigation.registerGeometrySource( &wallSource );
         navigation.update( GameSeconds{ 0.0f } );
         navigation.flushTileBakes();
-        rebakedWithWall = navigation.getRebakedTileCount().get();
+        rebakedWithWall = SceneNavigationSubsystemTestAccess::getRebakedTileCount( navigation ).get();
         SW_EXPECT_TRUE( rebakedWithWall > 0 );
         NavPath blocked;
         SW_EXPECT_TRUE( navigation.findPath( agentName, west, east, blocked ) != NavPathStatus::Complete );
@@ -454,7 +460,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, SubLevelGeometryRebakesTheTilesItTouches 
     subLevels.update( GameSeconds{ 0.0f } );
     navigation.update( GameSeconds{ 0.0f } );
     navigation.flushTileBakes();
-    SW_EXPECT_TRUE( navigation.getRebakedTileCount().get() > rebakedWithWall );
+    SW_EXPECT_TRUE( SceneNavigationSubsystemTestAccess::getRebakedTileCount( navigation ).get() > rebakedWithWall );
     NavPath reopened;
     SW_EXPECT_TRUE( navigation.findPath( agentName, west, east, reopened ) == NavPathStatus::Complete );
 }
@@ -491,7 +497,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, ModifierWithUnknownAreaIsLeftOut )
             poolSubscription = navigation.registerGeometrySource( pPoolSource.get() );
         }
         navigation.setSettings( settings );
-        const INavMesh* pNavMesh = navigation.ensureNavMesh( agentName );
+        const INavMesh* pNavMesh = SceneNavigationSubsystemTestAccess::ensureNavMesh( navigation, agentName );
         SW_REQUIRE_NOT_NULL( pNavMesh );
         arrPolygonCount[caseIndex] = pNavMesh->getPolygonCount();
     }
@@ -521,7 +527,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, MovedLinkStaysDisabled )
     NavMeshLinkComponent* pLink = pDoor->addComponent<NavMeshLinkComponent>();
     SW_REQUIRE_NOT_NULL( pLink );
     pLink->setLinkEnabled( false );
-    const INavMesh* pNavMesh = navigation.ensureNavMesh( agentName );
+    const INavMesh* pNavMesh = SceneNavigationSubsystemTestAccess::ensureNavMesh( navigation, agentName );
     SW_REQUIRE_NOT_NULL( pNavMesh );
     navigation.update( GameSeconds{ 0.0f } );
     SW_EXPECT_FALSE( pNavMesh->isOffMeshLinkEnabled( pLink->computeCurrentLinkID() ) );
@@ -551,8 +557,8 @@ SW_TEST_CASE( SceneNavigationBakeTest, ChangedAgentTypeMovesTheAgentToItsCrowd )
     FloorGeometrySource floor{ pGround };
     const Subscription  floorSubscription = navigation.registerGeometrySource( &floor );
     navigation.setSettings( settings );
-    SW_REQUIRE_NOT_NULL( navigation.ensureNavMesh( oldType ) );
-    SW_REQUIRE_NOT_NULL( navigation.ensureNavMesh( runner ) );
+    SW_REQUIRE_NOT_NULL( SceneNavigationSubsystemTestAccess::ensureNavMesh( navigation, oldType ) );
+    SW_REQUIRE_NOT_NULL( SceneNavigationSubsystemTestAccess::ensureNavMesh( navigation, runner ) );
 
     GameObject* pObject = objects.createGameObject( hashed_string{ "Walker0" } );
     SW_REQUIRE_NOT_NULL( pObject );
@@ -567,14 +573,14 @@ SW_TEST_CASE( SceneNavigationBakeTest, ChangedAgentTypeMovesTheAgentToItsCrowd )
         navigation.completeFrameJob();
     };
     step();
-    SW_REQUIRE_NOT_NULL( navigation.findCrowd( oldType ) );
-    SW_REQUIRE_NOT_NULL( navigation.findCrowd( runner ) );
-    SW_REQUIRE_EQUAL( 1u, navigation.findCrowd( oldType )->getActiveAgentCount() );
+    SW_REQUIRE_NOT_NULL( SceneNavigationSubsystemTestAccess::findCrowd( navigation, oldType ) );
+    SW_REQUIRE_NOT_NULL( SceneNavigationSubsystemTestAccess::findCrowd( navigation, runner ) );
+    SW_REQUIRE_EQUAL( 1u, SceneNavigationSubsystemTestAccess::findCrowd( navigation, oldType )->getActiveAgentCount() );
 
     pAgent->setAgentType( runner );
     step();
-    SW_EXPECT_EQUAL( 0u, navigation.findCrowd( oldType )->getActiveAgentCount() );
-    SW_EXPECT_EQUAL( 1u, navigation.findCrowd( runner )->getActiveAgentCount() );
+    SW_EXPECT_EQUAL( 0u, SceneNavigationSubsystemTestAccess::findCrowd( navigation, oldType )->getActiveAgentCount() );
+    SW_EXPECT_EQUAL( 1u, SceneNavigationSubsystemTestAccess::findCrowd( navigation, runner )->getActiveAgentCount() );
     SW_EXPECT_TRUE( pAgent->getMoveStatus() == NavMoveStatus::Moving );
 }
 
@@ -605,7 +611,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, ModifierOnParentRebakesTheChildTiles )
     FloorGeometrySource childFloor{ pChild, childCenter };
     const Subscription  childSubscription = navigation.registerGeometrySource( &childFloor );
     navigation.setSettings( settings );
-    SW_REQUIRE_NOT_NULL( navigation.ensureNavMesh( agentName ) );
+    SW_REQUIRE_NOT_NULL( SceneNavigationSubsystemTestAccess::ensureNavMesh( navigation, agentName ) );
     AABB box{};
     SW_REQUIRE_FALSE( pParent->tryGetWorldBox( box ) ); // 부모에 상자가 있으면 이 테스트는 결함 자리를 지나지 않는다
     SW_REQUIRE_TRUE( pChild->tryGetWorldBox( box ) );

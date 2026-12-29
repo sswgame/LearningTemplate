@@ -5,6 +5,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct GameInputViewTestAccess @brief `GameInputView` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GameInputViewTestAccess
+    {
+        static bool isActionBlocked( const GameInputView& self, const hashed_string& action ) { return self.isActionBlocked( action ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestGameInputView )
 
 using namespace sw;
@@ -35,17 +44,17 @@ SW_TEST_CASE( GameInputViewTest, BlocksOnlyWhatTheCaptureQueryReports )
 {
     const InputMap      inputMap;
     const hashed_string action( "Jump" );
-    SW_EXPECT_FALSE( GameInputView( inputMap, nullptr ).isActionBlocked( action ) );
+    SW_EXPECT_FALSE( GameInputViewTestAccess::isActionBlocked( GameInputView( inputMap, nullptr ), action ) );
 
     GameInputViewTestUtil capture;
-    SW_EXPECT_FALSE( GameInputView( inputMap, &capture ).isActionBlocked( action ) );
+    SW_EXPECT_FALSE( GameInputViewTestAccess::isActionBlocked( GameInputView( inputMap, &capture ), action ) );
 
     capture._bActionCaptured = true;
-    SW_EXPECT_TRUE( GameInputView( inputMap, &capture ).isActionBlocked( action ) );
+    SW_EXPECT_TRUE( GameInputViewTestAccess::isActionBlocked( GameInputView( inputMap, &capture ), action ) );
 
     capture._bActionCaptured    = false;
     capture._bGameInputCaptured = true;
-    SW_EXPECT_TRUE( GameInputView( inputMap, &capture ).isActionBlocked( action ) );
+    SW_EXPECT_TRUE( GameInputViewTestAccess::isActionBlocked( GameInputView( inputMap, &capture ), action ) );
 }
 
 SW_TEST_FILE_END()

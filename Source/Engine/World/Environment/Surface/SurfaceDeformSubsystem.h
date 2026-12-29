@@ -97,9 +97,6 @@ namespace sw
         /** @brief 높이 격자입니다(감시 값 · 테스트가 읽는다). */
         const SurfaceDeformGrid& getGrid() const { return _grid; }
 
-        /** @brief 엔진 상수 `g_SurfaceDeformParams` 값입니다 — (창 최소 x, 창 최소 z, 1 / 창 너비, 깊이 범위). 격자가 없으면 0 이다. */
-        float4 makeShaderParams() const;
-
     private:
         /** @brief 붙잡은 도장 하나입니다. */
         struct PersistentStamp
@@ -120,6 +117,8 @@ namespace sw
         void uploadTexture();
         /** @brief 텍스처를 놓습니다. */
         void releaseTexture();
+        /** @brief 엔진 상수 `g_SurfaceDeformParams` 값입니다 — (창 최소 x, 창 최소 z, 1 / 창 너비, 깊이 범위). 격자가 없으면 0 이다. */
+        float4 makeShaderParams() const;
 
     private:
         GameObjectManager*                                        _pManager;

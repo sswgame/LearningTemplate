@@ -182,8 +182,6 @@ namespace sw::editor
         string captureText( string_view path ) const;
         /** @brief 되돌리기가 준 글로 맵을 다시 읽습니다. 미저장 판정은 문서 패널이 글로 한다. 읽지 못하면 맵을 그대로 두고 false 입니다. */
         [[nodiscard]] bool applyText( string_view path, string_view text );
-        /** @brief 묶음의 되돌리기 글(`captureText`)을 파일마다 나눕니다. 틀이 깨졌거나 비었으면 false 입니다. */
-        [[nodiscard]] static bool parseSourceListText( string_view text, vector<InputMapSourceText>& outListSource );
 
         EditableAssetPath& editReplayFilePath() { return _replayFilePath; }
 
@@ -231,8 +229,6 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         /** @brief 호스트 입력 매니저의 장치 값을 @p outState 에 담습니다. 에디터가 서 있을 때(그리기)만 부른다. */
         static void gatherDeviceState( InputMapDeviceState& outState );
-        /** @brief @p input 의 장치 값을 @p outState 에 담습니다(위의 몸 — 테스트가 지역 입력 매니저로 부른다). */
-        static void gatherDeviceState( const InputSubsystem& input, InputMapDeviceState& outState );
         /** @brief 가상 키 누름 · 뗌을 호스트 입력에 넣습니다(다음 입력 프레임에 적용된다). 큐가 차서 못 넣으면 경고합니다. */
         static void postKey( Key key, bool bDown );
         /** @brief 0 번 패드의 왼쪽 스틱 축(0 · 1)을 @p stick 으로 둡니다. 패드가 없으면 아무것도 하지 않습니다. */
@@ -276,8 +272,6 @@ namespace sw::editor
          * @details 키 감지와 버튼 격자가 모두 이 함수를 거친다. 다른 액션과 겹치면 되돌리지는 않고 경고한다. 덮어쓰기를 원할 수 있고, 충돌 칸이 고칠 길을 준다.
          */
         bool finishKeyCapture( Key newKey, ModifierKey modifierMask = ModifierKey::None );
-        /** @brief 잡은 슬롯(패드 버튼)으로 끝냅니다. 단일 바인딩과 새 바인딩만 받습니다. 받지 않으면 잡기를 이어 가고 false 입니다. */
-        bool finishSlotCapture( const InputKey& slot );
         /** @brief 키 잡기 중 0 번 패드에서 새로 눌린 버튼이 있으면 그것으로 끝냅니다. 패널이 키 잡기 창을 그리는 동안 프레임마다 부릅니다. */
         void pollGamepadCapture();
 
@@ -331,6 +325,8 @@ namespace sw::editor
         void loadReplay();
 
     private:
+        friend struct InputMapViewModelTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 호스트의 입력 매니저입니다. 에디터가 서 있을 때만 부른다 — 없으면 멈춘다. 모델 안에서만 쓴다(패널은 쥐지 않는다). */
         static InputSubsystem& getInputSubsystem();
         /** @brief 이번 프레임의 스틱 · 트리거 · 마우스 변화량을 그래프 고리 버퍼에 담습니다. */
@@ -353,6 +349,12 @@ namespace sw::editor
         bool rebindCapturedKey( const hashed_string& action, uint32 bindIndex, Key key, ModifierKey modifierMask );
         /** @brief 잡기로 바뀐 바인딩의 겹침을 알리고 저장하지 않은 표시를 켭니다. */
         bool recordCapturedBinding( const hashed_string& action, uint32 bindIndex );
+        /** @brief 묶음의 되돌리기 글(`captureText`)을 파일마다 나눕니다. 틀이 깨졌거나 비었으면 false 입니다. */
+        [[nodiscard]] static bool parseSourceListText( string_view text, vector<InputMapSourceText>& outListSource );
+        /** @brief @p input 의 장치 값을 @p outState 에 담습니다(위의 몸 — 테스트가 지역 입력 매니저로 부른다). */
+        static void gatherDeviceState( const InputSubsystem& input, InputMapDeviceState& outState );
+        /** @brief 잡은 슬롯(패드 버튼)으로 끝냅니다. 단일 바인딩과 새 바인딩만 받습니다. 받지 않으면 잡기를 이어 가고 false 입니다. */
+        bool finishSlotCapture( const InputKey& slot );
 
     private:
         const DocumentEditRecorder*     _pRecorder;      ///< 편집 알림 창구(문서 패널이 쥔다)

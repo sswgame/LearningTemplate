@@ -181,7 +181,6 @@ namespace sw
 
     struct OnlineServiceClientDesc
     {
-
         OnlineClientSecurity _security;
         OnlineRetryPolicy    _retryPolicy;
         StreamTransportDesc  _transportSettings{}; ///< 자기 엔드포인트 모드. `_ioThreadCount == 0` 이면 `update` 가 전송을 처리한다
@@ -227,11 +226,6 @@ namespace sw
          * @details 키트 기반 소멸자가 부른다. 스키마 해시는 빌드의 항목 전부에서 나오므로 언로드해도 바뀌지 않는다.
          */
         void unregisterClientService( OnlineClientService* pService );
-        /**
-         * @brief 영역 @p methodRange 의 대기 요청과 보낸 요청에서 응답 델리게이트를 부르지 않고 버립니다.
-         * @details 델리게이트 주인(키트 클라이언트)이 먼저 사라질 때 쓴다. 보낸 요청의 응답이 나중에 와도 버려진다.
-         */
-        void cancelRequests( uint16 methodRange );
 
         /** @brief 자기 엔드포인트 모드로 시작합니다. 전송(빌려 쓴다)을 띄우고 서버에 연결을 겁니다. */
         [[nodiscard]] expected<void> initialize( IStreamTransport* pTransport, const OnlineServiceClientDesc& settings );
@@ -267,10 +261,9 @@ namespace sw
         void handleClosed( StreamCloseReason reason );
 
         /** @brief `initialize` · `initializeOnSharedEndpoint` 뒤 `shutdown` 전이면 true 입니다(연결이 끊겨 다시 거는 중에도). */
-        bool                   isInitialized() const { return _bInitialized == SW_TRUE; }
-        bool                   isReady() const { return _state == OnlineClientState::Ready; }
-        OnlineClientState      getState() const { return _state; }
-        StreamConnectionHandle getConnection() const { return _connection; }
+        bool              isInitialized() const { return _bInitialized == SW_TRUE; }
+        bool              isReady() const { return _state == OnlineClientState::Ready; }
+        OnlineClientState getState() const { return _state; }
 
         // IStreamEndpointListener 구현이다. 자기 엔드포인트 모드의 `update` 안에서 불린다.
         void onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override;
@@ -278,6 +271,8 @@ namespace sw
         void onEndpointClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override;
 
     private:
+        friend struct OnlineServiceClientTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         struct QueuedCall
         {
             SecretBuffer           _bodyBytes{}; ///< 보낸 그대로의 몸(로그인 비밀번호 · 티켓이 실린다). 요청은 옮기기만 한다
@@ -316,6 +311,11 @@ namespace sw
         static void deliverFailure( const OnlineResponseDelegate& onResponse, uint64 requestID, NetRequestStatus status, uint16 errorCode );
         void        dispatchPush( const uint8* pBody, int32 bodySize );
         void        notifyServices( void ( OnlineClientService::*pNotify )( OnlineServiceClient& ) );
+        /**
+         * @brief 영역 @p methodRange 의 대기 요청과 보낸 요청에서 응답 델리게이트를 부르지 않고 버립니다.
+         * @details 델리게이트 주인(키트 클라이언트)이 먼저 사라질 때 쓴다. 보낸 요청의 응답이 나중에 와도 버려진다.
+         */
+        void cancelRequests( uint16 methodRange );
 
     private:
         OnlineServiceClientDesc           _settings; ///< `initialize` 전에는 자리표시(공유 엔드포인트 값)다

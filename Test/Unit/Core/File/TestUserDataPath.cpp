@@ -6,6 +6,7 @@
 
 #include "Framework/ScopedEnvironmentVariable.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/File/LocalStoreLocationTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestUserDataPath )
 
@@ -44,7 +45,7 @@ SW_TEST_CASE( UserDataPathTest, LocalStoreLocationKeepsTheChosenType )
     const LocalStoreLocation absolute     = LocalStoreLocation::absolute( absolutePath );
     SW_EXPECT_TRUE( absolute.getType() == LocalStoreLocation::Type::Absolute );
     SW_EXPECT_TRUE( absolute.resolveDiskPath( "Hub" ) == absolutePath );
-    SW_EXPECT_TRUE( LocalStoreLocation::memory().getType() == LocalStoreLocation::Type::Memory );
+    SW_EXPECT_TRUE( LocalStoreLocationTestAccess::memory().getType() == LocalStoreLocation::Type::Memory );
 }
 
 /**

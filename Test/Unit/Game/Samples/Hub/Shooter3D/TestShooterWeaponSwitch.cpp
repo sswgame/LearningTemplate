@@ -11,6 +11,7 @@
 #include "Game/Samples/Hub/Shooter3D/ShooterPlayerComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Samples/Hub/Shooter3D/ShooterPlayerComponentTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestShooterWeaponSwitch )
 
@@ -48,7 +49,7 @@ namespace
             intent._arrAnalog[0] = switchAxis;
             _pRemote->receiveIntent( _tick++, intent );
             _manager.update( GameSeconds{ 1.0f / 60.0f } );
-            return ShooterPlayerComponent::chooseWeaponSlot( *_pPawn, _pPawn->getIntent(), currentSlot );
+            return ShooterPlayerComponentTestAccess::chooseWeaponSlot( *_pPawn, _pPawn->getIntent(), currentSlot );
         }
     };
 } // namespace
@@ -80,7 +81,7 @@ SW_TEST_CASE( ShooterWeaponSwitchTest, NothingHappensWithoutATrigger )
     SW_EXPECT_EQUAL( 1, fixture.choose( 1, -1, 1.0f ) );
     SW_EXPECT_EQUAL( 2, fixture.choose( 1, ShooterWeaponSwitchTestFixture::kSwitchButton, 1.0f ) );
     fixture._manager.update( GameSeconds{ 1.0f / 60.0f } ); // 마지막 의도를 잇되 발동은 지났다
-    SW_EXPECT_EQUAL( 1, ShooterPlayerComponent::chooseWeaponSlot( *fixture._pPawn, fixture._pPawn->getIntent(), 1 ) );
+    SW_EXPECT_EQUAL( 1, ShooterPlayerComponentTestAccess::chooseWeaponSlot( *fixture._pPawn, fixture._pPawn->getIntent(), 1 ) );
 
     fixture._pPawn->setButtonNames( { hashed_string( "Fire" ) } );
     SW_EXPECT_EQUAL( 1, fixture.choose( 1, 0, 1.0f ) );

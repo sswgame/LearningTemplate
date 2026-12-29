@@ -31,11 +31,6 @@ namespace sw
 
         void onBeginPlay() override;
 
-        /** @brief 형태를 다각형(오브젝트 로컬 XY, 반시계)으로 정합니다. 비어 있으면 `_size` 상자를 씁니다. 시작 전에 호출합니다. */
-        void setBorder( const vector<float2>& listBorder ) { _listBorder = listBorder; }
-        void setSize( const float2& size ) { _size = size; }
-        void setPieceCount( uint32 pieceCount ) { _pieceCount = pieceCount; }
-        void setFractureSeed( uint32 seed ) { _fractureSeed = seed; }
         /** @brief 쪼개기에 쓰는 형태입니다. 상자면 바닥 가운데가 원점인 사각형입니다. */
         void makeBorder( vector<float2>& outListBorder ) const;
 

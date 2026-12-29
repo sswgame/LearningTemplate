@@ -58,20 +58,23 @@ namespace sw
         [[nodiscard]] bool end( FrameStatsSummary& outSummary );
         /** @brief 실행기가 프레임 끝마다 부릅니다 — 기록 중이면 앞 프레임 끝에서 지금까지의 시간을 쌓는다(`recordFrame`). 엔진 루프가 @p profiler 의 이 프레임을 접은 뒤다. */
         void onFrameEnd( const FrameProfilerSubsystem& profiler );
-        /**
-         * @brief 길이 @p milliseconds 인 프레임 하나를 쌓습니다. 지금까지 가장 긴 프레임이면 @p profiler 가 마지막으로 접은 프레임의 스코프 값을 그 프레임의 표로 잡아 둔다.
-         * @details 꺼진 프로파일러는 프레임을 접지 않아 앞서 켜져 있던 때의 값이 남아 있다 — 그때는 표를 비운다.
-         */
-        void recordFrame( float64 milliseconds, const FrameProfilerSubsystem& profiler );
-        bool isRecording() const { return _bRecording; }
 
-        /** @brief 프레임 시간(밀리초) 목록을 요약합니다(백분위는 가장 가까운 순위 — 정렬한 목록의 ceil(p × n) 번째). 빈 목록이면 모두 0 입니다. 스코프 표는 `end` 가 채운다. */
-        static FrameStatsSummary summarize( vector<float64> listMillisecond );
         /**
          * @brief 요약을 JSON 글로 씁니다(보고 · 비교 도구가 읽는다).
          * @details `worstFrameScopes` 의 줄은 창 전체 보고의 스코프 줄(`FrameProfileScopeSummary`)과 같은 칸이다. 프레임 하나의 값이라 시간 칸 다섯이 모두 그 프레임의 시간이다.
          */
         static string toJSON( const FrameStatsSummary& summary, string_view scenarioName );
+
+    private:
+        friend struct AutomationFrameStatsTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
+         * @brief 길이 @p milliseconds 인 프레임 하나를 쌓습니다. 지금까지 가장 긴 프레임이면 @p profiler 가 마지막으로 접은 프레임의 스코프 값을 그 프레임의 표로 잡아 둔다.
+         * @details 꺼진 프로파일러는 프레임을 접지 않아 앞서 켜져 있던 때의 값이 남아 있다 — 그때는 표를 비운다.
+         */
+        void recordFrame( float64 milliseconds, const FrameProfilerSubsystem& profiler );
+        /** @brief 프레임 시간(밀리초) 목록을 요약합니다(백분위는 가장 가까운 순위 — 정렬한 목록의 ceil(p × n) 번째). 빈 목록이면 모두 0 입니다. 스코프 표는 `end` 가 채운다. */
+        static FrameStatsSummary summarize( vector<float64> listMillisecond );
 
     private:
         vector<float64>               _listFrameMilliseconds;

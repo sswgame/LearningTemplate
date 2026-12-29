@@ -8,6 +8,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct KeyRebindScreenTestAccess @brief `KeyRebindScreen` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct KeyRebindScreenTestAccess
+    {
+        static bool validateWidgets( const KeyRebindScreen& self ) { return self.validateWidgets(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestKeyRebindScreen )
 
 using namespace sw;
@@ -38,7 +47,7 @@ namespace
 SW_TEST_CASE( KeyRebindScreenTest, CompleteDocumentIsAccepted )
 {
     const KeyRebindScreen screen{ UIScreenDef{}, KeyRebindScreenTestUtil::makeRoot( {} ) };
-    SW_EXPECT_TRUE( screen.validateWidgets() );
+    SW_EXPECT_TRUE( KeyRebindScreenTestAccess::validateWidgets( screen ) );
 }
 
 /** @brief [KeyRebindScreenTest] 겹침 안내 줄이 없는 문서는 조용히 건너뛰지 않고 오류로 거절한다 */
@@ -46,7 +55,7 @@ SW_TEST_CASE( KeyRebindScreenTest, MissingConflictRowIsAnError )
 {
     SW_EXPECT_LOG( "KeyRebindScreen.DocumentWidgetMissing" );
     const KeyRebindScreen screen{ UIScreenDef{}, KeyRebindScreenTestUtil::makeRoot( KeyRebindScreen::kConflictRowName ) };
-    SW_EXPECT_FALSE( screen.validateWidgets() );
+    SW_EXPECT_FALSE( KeyRebindScreenTestAccess::validateWidgets( screen ) );
 }
 
 SW_TEST_FILE_END()

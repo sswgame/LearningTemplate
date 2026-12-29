@@ -59,13 +59,6 @@ namespace sw
         /** @brief 마지막으로 측정한 수평 속도(월드, m/s)입니다. */
         const float3& getMeasuredVelocity() const { return _measuredVelocity; }
         /**
-         * @brief 이번 프레임 후처리가 뼈를 돌릴지 반환합니다(방향 보정이 켜졌고 각이 0 이 아니며 뼈가 있다). 포즈 접근 선언과 `applyOrientation` 이 같은 판정을 쓴다.
-         * @details 각은 지난 프레임의 마무리(`finishAnimationFrame`)에서 정해져 이번 프레임 안에서는 바뀌지 않으므로 군중 공유가 시간 단계 뒤에 읽어도 후처리와 같다.
-         */
-        bool isOrientingPose() const { return _bOrientationWarping && _orientationAngle != 0.0f && _listOrientationBone.empty() == false; }
-        /** @brief 뼈 목록을 정합니다(코드 · 테스트). */
-        void setOrientationBones( const vector<LocomotionOrientationBone>& listBone ) { _listOrientationBone = listBone; }
-        /**
          * @brief 재생 속도를 다른 쪽이 쥐었는지 정합니다(게임 스레드). 쥔 동안 보폭 보정은 재생 속도를 쓰지 않고 보폭 배율은 1 입니다.
          * @details 페어드 애니메이션 세션(`PairedAnimationSession`)이 역할에 들어올 때 쥐고 나갈 때 놓는다 — 세션 시계는 모든 역할의 속도가 1 이라는
          *          데에 기대므로, 여기서 속도를 바꾸면 세션이 어긋남으로 보고 중단한다. 세션은 위 층(Character)라 이쪽이 세션을 묻지 않고 세션이 알려 준다.
@@ -85,6 +78,11 @@ namespace sw
         /** @brief 후처리 — 방향 각만큼 뼈를 돌립니다(워커). */
         void applyOrientation( SkeletalMeshComponent& skeletalMesh ) const;
         void linkToUnit();
+        /**
+         * @brief 이번 프레임 후처리가 뼈를 돌릴지 반환합니다(방향 보정이 켜졌고 각이 0 이 아니며 뼈가 있다). 포즈 접근 선언과 `applyOrientation` 이 같은 판정을 쓴다.
+         * @details 각은 지난 프레임의 마무리(`finishAnimationFrame`)에서 정해져 이번 프레임 안에서는 바뀌지 않으므로 군중 공유가 시간 단계 뒤에 읽어도 후처리와 같다.
+         */
+        bool isOrientingPose() const { return _bOrientationWarping && _orientationAngle != 0.0f && _listOrientationBone.empty() == false; }
 
     private:
         PROPERTY( Required, Category = "Stride", DisplayName = "Speed Curve", Tooltip = "Clip curve holding the authored movement speed (m/s)" )

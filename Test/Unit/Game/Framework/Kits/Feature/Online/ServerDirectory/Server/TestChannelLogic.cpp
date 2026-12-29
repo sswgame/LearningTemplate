@@ -3,12 +3,22 @@
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IStaffDirectory.h"
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ServerDirectoryClient.h"
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Server/ChannelLogic.h"
+#include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
 #include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanctionStore.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineServiceClient.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/OnlineCore/Server/FakeLiveEventQuery.h"
+
+namespace sw
+{
+    /** @struct ChannelLogicTestAccess @brief `ChannelLogic` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ChannelLogicTestAccess
+    {
+        static uint32 getQueuedChannel( const ChannelLogic& self, AccountID accountID ) { return self.getQueuedChannel( accountID ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestChannelLogic )
 
@@ -210,9 +220,9 @@ SW_TEST_CASE( ChannelLogicTest, FullChannelQueuesInOrder )
     logic.leave( 1 );
     logic.update( kNow );
     SW_EXPECT_EQUAL( 1u, logic.getChannelOf( 3 ) );
-    SW_EXPECT_EQUAL( 1u, logic.getQueuedChannel( 4 ) );
+    SW_EXPECT_EQUAL( 1u, sw::ChannelLogicTestAccess::getQueuedChannel( logic, 4 ) );
     logic.update( kNow + sw::Duration::fromMilliseconds( 1000 ) );
-    SW_EXPECT_EQUAL( 0u, logic.getQueuedChannel( 4 ) ); // 대기 시한
+    SW_EXPECT_EQUAL( 0u, sw::ChannelLogicTestAccess::getQueuedChannel( logic, 4 ) ); // 대기 시한
 }
 
 /** @brief [ChannelLogicTest] 자동 배정이 묻는 지금 자리는 대기 중인 채널(순번까지)이 앉은 채널보다 먼저다. 채널 밖이면 비어 있어 배정이 이어진다 */
@@ -258,7 +268,7 @@ SW_TEST_CASE( ChannelLogicTest, QueuesAreSeparatePerChannel )
     logic.update( kNow );
     SW_EXPECT_EQUAL( 0u, logic.getChannelOf( 7 ) );
     SW_EXPECT_EQUAL( 2u, logic.getChannelOf( 8 ) );
-    SW_EXPECT_EQUAL( 0u, logic.getQueuedChannel( 8 ) );
+    SW_EXPECT_EQUAL( 0u, sw::ChannelLogicTestAccess::getQueuedChannel( logic, 8 ) );
 
     logic.leave( 6 ); // 남은 5 가 앉고, 7 은 자리가 없어 앞에 선다
     logic.update( kNow );
@@ -267,11 +277,11 @@ SW_TEST_CASE( ChannelLogicTest, QueuesAreSeparatePerChannel )
     SW_EXPECT_EQUAL( 1, logic.makeReply( 7, sw::ChannelResult::Queued )._queuePosition );
     SW_EXPECT_TRUE( logic.enter( { 9, 10 }, 1, kNow ) == sw::ChannelResult::Queued ); // 떠난 6 · 앉은 5 몫이 비어 상한 4 안이다
     SW_EXPECT_TRUE( logic.enter( { 9, 10 }, 2, kNow ) == sw::ChannelResult::Queued ); // 채널을 바꾸면 앞 대기열에서 빠진다
-    SW_EXPECT_EQUAL( 2u, logic.getQueuedChannel( 9 ) );
+    SW_EXPECT_EQUAL( 2u, sw::ChannelLogicTestAccess::getQueuedChannel( logic, 9 ) );
 
     logic.setClosed( 1, true, kNow );
-    SW_EXPECT_EQUAL( 0u, logic.getQueuedChannel( 7 ) ); // 닫은 채널의 대기만 버린다
-    SW_EXPECT_EQUAL( 2u, logic.getQueuedChannel( 10 ) );
+    SW_EXPECT_EQUAL( 0u, sw::ChannelLogicTestAccess::getQueuedChannel( logic, 7 ) ); // 닫은 채널의 대기만 버린다
+    SW_EXPECT_EQUAL( 2u, sw::ChannelLogicTestAccess::getQueuedChannel( logic, 10 ) );
 }
 
 /** @brief [ChannelLogicTest] 채널 경험치 이벤트는 열린 동안에만 그 채널의 배율을 곱한다. 배율 없는 이벤트 설정은 거절한다 */

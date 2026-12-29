@@ -9,6 +9,19 @@
 #include <cmath>
 #include <limits>
 
+namespace sw
+{
+    /** @struct DeterministicRandom32TestAccess @brief `DeterministicRandom32` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct DeterministicRandom32TestAccess
+    {
+        template <typename... Args>
+        static decltype( auto ) findWeightedIndex( Args&&... args )
+        {
+            return DeterministicRandom32::findWeightedIndex( std::forward<Args>( args )... );
+        }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestDeterministicRandom32 )
 
 // DeterministicRandom32Test — 결정적 난수의 도우미: 가중치 고르기(가중치 형식이 정수 · 실수 계산을 고름, 0 · 음수 가중치는 고르지 않음, 합 0 은 비어 있음, 비율,
@@ -68,10 +81,10 @@ SW_TEST_CASE( DeterministicRandom32Test, WeightedPickConsumesExactlyOneDraw )
 
     sw::DeterministicRandom32 picked( 99u );
     sw::DeterministicRandom32 manual( 99u );
-    SW_EXPECT_TRUE( picked.pickWeightedIndex( listItem, getWeight ) == sw::DeterministicRandom32::findWeightedIndex( listItem, getWeight, manual.nextInt( 0, 7 ) ) );
+    SW_EXPECT_TRUE( picked.pickWeightedIndex( listItem, getWeight ) == sw::DeterministicRandom32TestAccess::findWeightedIndex( listItem, getWeight, manual.nextInt( 0, 7 ) ) );
     SW_EXPECT_EQUAL( manual.getState(), picked.getState() );
 
-    SW_EXPECT_TRUE( picked.pickWeightedIndex( listItem, getFloatWeight ) == sw::DeterministicRandom32::findWeightedIndex( listItem, getFloatWeight, manual.nextFloat() * 8.0f ) );
+    SW_EXPECT_TRUE( picked.pickWeightedIndex( listItem, getFloatWeight ) == sw::DeterministicRandom32TestAccess::findWeightedIndex( listItem, getFloatWeight, manual.nextFloat() * 8.0f ) );
     SW_EXPECT_EQUAL( manual.getState(), picked.getState() );
 
     const uint32                   stateBefore = picked.getState();
@@ -131,11 +144,11 @@ SW_TEST_CASE( DeterministicRandom32Test, NoneWeightLeavesTheTailEmpty )
 SW_TEST_CASE( DeterministicRandom32Test, FindWeightedIndexUsesHalfOpenRanges )
 {
     const sw::vector<WeightedItem> listItem = { { 3 }, { 0 }, { 2 } };
-    SW_EXPECT_TRUE( sw::DeterministicRandom32::findWeightedIndex( listItem, getWeight, 0 ) == 0 );
-    SW_EXPECT_TRUE( sw::DeterministicRandom32::findWeightedIndex( listItem, getWeight, 2 ) == 0 );
-    SW_EXPECT_TRUE( sw::DeterministicRandom32::findWeightedIndex( listItem, getWeight, 3 ) == 2 );
-    SW_EXPECT_TRUE( sw::DeterministicRandom32::findWeightedIndex( listItem, getWeight, 4 ) == 2 );
-    SW_EXPECT_FALSE( sw::DeterministicRandom32::findWeightedIndex( listItem, getWeight, 5 ).has_value() );
+    SW_EXPECT_TRUE( sw::DeterministicRandom32TestAccess::findWeightedIndex( listItem, getWeight, 0 ) == 0 );
+    SW_EXPECT_TRUE( sw::DeterministicRandom32TestAccess::findWeightedIndex( listItem, getWeight, 2 ) == 0 );
+    SW_EXPECT_TRUE( sw::DeterministicRandom32TestAccess::findWeightedIndex( listItem, getWeight, 3 ) == 2 );
+    SW_EXPECT_TRUE( sw::DeterministicRandom32TestAccess::findWeightedIndex( listItem, getWeight, 4 ) == 2 );
+    SW_EXPECT_FALSE( sw::DeterministicRandom32TestAccess::findWeightedIndex( listItem, getWeight, 5 ).has_value() );
     SW_EXPECT_EQUAL( 5, sw::DeterministicRandom32::sumWeights( listItem, getWeight ) );
 }
 

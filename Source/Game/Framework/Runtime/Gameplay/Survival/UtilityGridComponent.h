@@ -50,9 +50,6 @@ namespace sw
         /** @brief 날이 바뀌었으면 대상의 상호작용과 빛을 지금 공급에 맞춥니다(프레임 시스템이 부른다, 게임 스레드 · 틱 밖). */
         void applyOutages( GameObjectManager& manager );
 
-        /** @brief [`_minDay`, `_maxDay`] 안에서 씨앗 @p seed 와 줄 번호 @p index 가 정하는 끊는 날입니다. */
-        [[nodiscard]] static int32 computeShutoffDay( uint32 seed, uint32 index, const UtilityDef& def );
-
         FUNCTION( Watch = "Utility.Day", Tooltip = "World clock day the utility grid reads (0 without a clock)" )
         int32 getDay() const;
         /** @brief 공급 @p id 가 살아 있으면 1 입니다. 모르는 이름은 0 입니다. */
@@ -62,6 +59,12 @@ namespace sw
     protected:
         void onRegister( GameObjectManager& manager ) override;
         void onUnregister( GameObjectManager& manager ) override;
+
+    private:
+        friend struct UtilityGridComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief [`_minDay`, `_maxDay`] 안에서 씨앗 @p seed 와 줄 번호 @p index 가 정하는 끊는 날입니다. */
+        [[nodiscard]] static int32 computeShutoffDay( uint32 seed, uint32 index, const UtilityDef& def );
 
     private:
         PROPERTY( Category = "Utility", DisplayName = "Utilities" )

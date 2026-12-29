@@ -58,13 +58,44 @@ namespace sw
         bool add( const ShaderCompileDesc& desc, uint64 dependencyKey );
         /** @brief 모은 요청 수입니다. */
         [[nodiscard]] size_t size() const { return _mapLine.size(); }
-        /** @brief 파일 글입니다(머리 줄 + 정렬한 줄, 요청의 의존 키마다 한 줄). */
-        [[nodiscard]] string makeText() const;
         /**
          * @brief 요청 하나를 기록 파일에 덧붙일 글입니다(머리 줄 + 요청의 줄).
          * @details 실행이 만난 자리에서 바로 적어 크래시로 끝나도 남긴다. 덧붙일 때마다 머리 줄을 함께 쓴다 — 도는 사이 굽기가 파일을 합치고 지워도 다음 덧붙임이 온전한 파일이다.
          */
         [[nodiscard]] static string makeAppendText( const ShaderCompileDesc& desc, uint64 dependencyKey );
+
+        /** @brief 실행이 기록을 남기는 폴더(`build/Cache/ShaderRequests`)입니다. 빌드 구성이 함께 쓴다 — Debug 실행이 만난 요청도 다음 굽기가 굽는다. */
+        [[nodiscard]] static AbsolutePath getFolderPath();
+        /**
+         * @brief @p inoutList 에서 소스를 풀 수 없는 요청을 빼고 그 소스를 @p outListMissing 에 적습니다(중복 없이).
+         * @details 기록은 지난 실행의 것이라 그 뒤에 소스가 지워지거나 옮겨졌을 수 있다 — 없는 소스는 기록의 성질이지 결함이 아니어서 빼고 넘어간다(폴백이 아니다: 대신 고르는 값이 없다).
+         */
+        static void removeMissingSources( vector<ShaderCompileDesc>& inoutList, const ShaderSourceResolver& resolver, vector<string>& outListMissing );
+        /**
+         * @brief 폴더 @p folder 의 기록을 합쳐(`readFolder`) 엔진 설정에서 뜬 사본으로 컴파일하고(`compileAll`) 수를 한 줄로 남깁니다 — `App --cook-shaders -shader-request-dir=<폴더>`.
+         * @details 게임 · 기동 스레드에서 부른다(엔진 설정 사본을 뜬다). 기록이 없으면 할 일이 없다고 남기고 true 다. 기록을 읽지 못했거나 `_failedCount` 가 0 이 아니면 false 입니다.
+         *          의존 입력이 그대로인데 지는 컴파일은 지금 환경의 오류다(시나리오보다 먼저 드러난다). 낡은 요청으로는 지지 않는다.
+         *          통과하면 읽은 파일을 하나(`baked.shaderrequests`)로 합쳐 쓰고 나머지를 지운다 — 실행마다 늘던 파일이 쌓이지 않고, 소스를 고친 뒤의 굽기도 같은 요청을 다시 굽는다.
+         */
+        [[nodiscard]] static bool warmFromFolder( const AbsolutePath& folder );
+
+    private:
+        friend struct ShaderRequestLogTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 요청 하나의 줄입니다. */
+        [[nodiscard]] static string makeLine( const ShaderCompileDesc& desc );
+        /** @brief 줄 하나를 요청으로 읽습니다. */
+        [[nodiscard]] static expected<ShaderCompileDesc> parseLine( string_view line );
+        /**
+         * @brief 기록의 요청을 모든 검증 백엔드로 엔진 설정 사본 @p enginePolicy 로 병렬 컴파일합니다 — 결과는 버리고 셰이더 DDC(`ShaderCompiler::compileBatch`)가 채워지는 것이 목적이다.
+         *        컴파일이 이긴 기록의 요청은 새 의존 키로 @p outKept 에 더한다(소스가 없거나 낡아 진 요청은 빠진다).
+         * @details 소스가 없는 요청은 경고하고 건너뛴다(`removeMissingSources`). 요청은 줄 글이 달라 서로 다르다 — 컴파일러의 "같은 변형을 동시에 넣지 않는다" 계약을 지킨다.
+         *          진 요청은 기록 뒤에 의존 입력이 바뀌었으면 낡은 요청(경고, `_staleCount`), 그대로면 실패(오류, `_failedCount`)이고, 둘 다 요청(소스 · 진입점 · 형식)을 로그에 적는다.
+         *          바뀐 소스도 컴파일한다. 데우기의 쓸모가 고친 셰이더의 캐시 미스를 시간 재는 실행 앞에서 치우는 데 있어서다(언리얼 PSO 캐시도 지금 셰이더와 맞지 않는 항목만 건너뛴다).
+         */
+        [[nodiscard]] ShaderWarmSummary compileAll( const ShaderEnginePolicy& enginePolicy, ShaderRequestLog& outKept ) const;
+        /** @brief 파일 글입니다(머리 줄 + 정렬한 줄, 요청의 의존 키마다 한 줄). */
+        [[nodiscard]] string makeText() const;
         /**
          * @brief 파일 글 @p text 를 읽어 더합니다(같은 요청은 하나로, 의존 키는 모두 모은다). 머리 줄이 다르거나 줄 모양이 틀리면 그 줄이 대상인 오류이고 아무것도 더하지 않습니다.
          * @details 같은 요청을 여러 파일이 다른 의존 키로 적었으면 키를 모두 든다. 그 가운데 하나라도 지금 입력과 같으면 그 요청은 낡지 않았다.
@@ -72,19 +103,11 @@ namespace sw
         [[nodiscard]] expected<void> mergeText( string_view text );
         /** @brief 모은 요청입니다(줄 순서). `_enginePolicy` 는 비어 있다 — 컴파일하는 쪽이 싣는다. */
         [[nodiscard]] vector<ShaderCompileDesc> collectDescs() const;
-
-        /** @brief 실행이 기록을 남기는 폴더(`build/Cache/ShaderRequests`)입니다. 빌드 구성이 함께 쓴다 — Debug 실행이 만난 요청도 다음 굽기가 굽는다. */
-        [[nodiscard]] static AbsolutePath getFolderPath();
         /**
          * @brief 폴더 @p folder 바로 아래의 기록 파일(`kFileExtension`)을 모두 읽어 하나로 합칩니다. 실행마다 파일이 따로라 읽을 때 합친다. @p pOutListFile 이 있으면 읽은 파일을 적는다.
          * @details 폴더가 없거나 기록이 없으면 빈 기록이다(첫 실행 — 데울 것이 없다). 읽지 못한 파일 · 틀린 글은 오류다.
          */
         [[nodiscard]] static expected<ShaderRequestLog> readFolder( const AbsolutePath& folder, vector<AbsolutePath>* pOutListFile = nullptr );
-        /**
-         * @brief @p inoutList 에서 소스를 풀 수 없는 요청을 빼고 그 소스를 @p outListMissing 에 적습니다(중복 없이).
-         * @details 기록은 지난 실행의 것이라 그 뒤에 소스가 지워지거나 옮겨졌을 수 있다 — 없는 소스는 기록의 성질이지 결함이 아니어서 빼고 넘어간다(폴백이 아니다: 대신 고르는 값이 없다).
-         */
-        static void removeMissingSources( vector<ShaderCompileDesc>& inoutList, const ShaderSourceResolver& resolver, vector<string>& outListMissing );
         /**
          * @brief 기록의 요청 @p desc 가 기록 뒤에 의존 입력이 바뀌어 졌으면 true 입니다. @p currentDependencyKey 는 진 컴파일 결과의 `CookRecord::_key` 다.
          * @details 기록한 의존 키 가운데 지금 키와 같은 것이 없으면 낡았다. 기록한 키를 모르면(0, 옛 형식) 같은 것이 없다고 본다.
@@ -96,27 +119,6 @@ namespace sw
          * @details 실행은 한 백엔드에서만 진 요청을 적는다. 같은 변형은 다른 백엔드도 쓰므로 함께 구워 백엔드마다 한 번씩 지지 않게 한다.
          */
         void appendOtherBackends( vector<ShaderCompileDesc>& inoutList ) const;
-        /**
-         * @brief 기록의 요청을 모든 검증 백엔드로 엔진 설정 사본 @p enginePolicy 로 병렬 컴파일합니다 — 결과는 버리고 셰이더 DDC(`ShaderCompiler::compileBatch`)가 채워지는 것이 목적이다.
-         *        컴파일이 이긴 기록의 요청은 새 의존 키로 @p outKept 에 더한다(소스가 없거나 낡아 진 요청은 빠진다).
-         * @details 소스가 없는 요청은 경고하고 건너뛴다(`removeMissingSources`). 요청은 줄 글이 달라 서로 다르다 — 컴파일러의 "같은 변형을 동시에 넣지 않는다" 계약을 지킨다.
-         *          진 요청은 기록 뒤에 의존 입력이 바뀌었으면 낡은 요청(경고, `_staleCount`), 그대로면 실패(오류, `_failedCount`)이고, 둘 다 요청(소스 · 진입점 · 형식)을 로그에 적는다.
-         *          바뀐 소스도 컴파일한다. 데우기의 쓸모가 고친 셰이더의 캐시 미스를 시간 재는 실행 앞에서 치우는 데 있어서다(언리얼 PSO 캐시도 지금 셰이더와 맞지 않는 항목만 건너뛴다).
-         */
-        [[nodiscard]] ShaderWarmSummary compileAll( const ShaderEnginePolicy& enginePolicy, ShaderRequestLog& outKept ) const;
-        /**
-         * @brief 폴더 @p folder 의 기록을 합쳐(`readFolder`) 엔진 설정에서 뜬 사본으로 컴파일하고(`compileAll`) 수를 한 줄로 남깁니다 — `App --cook-shaders -shader-request-dir=<폴더>`.
-         * @details 게임 · 기동 스레드에서 부른다(엔진 설정 사본을 뜬다). 기록이 없으면 할 일이 없다고 남기고 true 다. 기록을 읽지 못했거나 `_failedCount` 가 0 이 아니면 false 입니다.
-         *          의존 입력이 그대로인데 지는 컴파일은 지금 환경의 오류다(시나리오보다 먼저 드러난다). 낡은 요청으로는 지지 않는다.
-         *          통과하면 읽은 파일을 하나(`baked.shaderrequests`)로 합쳐 쓰고 나머지를 지운다 — 실행마다 늘던 파일이 쌓이지 않고, 소스를 고친 뒤의 굽기도 같은 요청을 다시 굽는다.
-         */
-        [[nodiscard]] static bool warmFromFolder( const AbsolutePath& folder );
-
-    private:
-        /** @brief 요청 하나의 줄입니다. */
-        [[nodiscard]] static string makeLine( const ShaderCompileDesc& desc );
-        /** @brief 줄 하나를 요청으로 읽습니다. */
-        [[nodiscard]] static expected<ShaderCompileDesc> parseLine( string_view line );
 
     private:
         map<string, vector<uint64>> _mapLine; ///< 요청 줄(정렬 — 파일 글이 결정적이다) → 그 요청이 성공했을 때의 의존 키들(모르면 0)

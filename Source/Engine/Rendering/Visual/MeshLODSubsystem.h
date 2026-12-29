@@ -111,7 +111,6 @@ namespace sw
         /** @brief 곧 볼 시점(대기 뷰)을 넣습니다. 풀 때까지 그 시점의 화면 크기도 본다. */
         void setPendingView( const LODView& view );
         void clearPendingView();
-        bool hasPendingView() const { return _views._pendingView.has_value(); }
         /**
          * @brief 이번 프레임의 단계를 GPU 컬링이 아니라 CPU(`update`)가 골라야 하면 true 입니다 — 단계를 고정했거나(`setForcedLOD`), 대기 뷰(컷 준비)가 있거나, 뷰가 없다.
          * @details GPU 인스턴스 LOD(`GPUSceneBuilder` 의 LOD 그룹)는 렌더가 그린 뷰의 화면 오차로만 고른다. 고정 단계 · 대기 뷰 · 뷰 없음은 그 뷰들이 모르는 입력이라 CPU 선택이 맡는다.
@@ -141,29 +140,14 @@ namespace sw
         void selectForViewCut();
         /** @brief `selectForViewCut` 을 부른 횟수입니다. 이 값이 바뀌면 화면 크기를 나눠 재는 쪽(텍스처 스트리밍)이 바퀴를 처음부터 다시 돕니다. */
         uint32 getViewCutSerial() const { return _viewCutSerial; }
-        /** @brief 컴포넌트의 경계 구를 모든 뷰(대기 뷰 포함)에서 본 가장 큰 화면 크기입니다. 어느 뷰에도 없으면 0 입니다. */
-        float32 computeScreenSize( const MeshComponent& component ) const;
         /** @brief 지금 쥔 뷰 묶음입니다(게임 스레드). */
         const LODViewSet& getViews() const { return _views; }
-        /**
-         * @brief 컴포넌트 메시가 모든 뷰(대기 뷰 포함)에서 허용 픽셀 안에 드는 가장 큰 단계 오차(메시 공간 단위)입니다. 가장 엄한 뷰가 정한다.
-         * @details 월드 허용(`LODView::computeAllowedError`)을 월드 최대 축 스케일로 나눈다. 뷰가 있는데 어느 뷰의 절두체에도 없으면 `MathUtil::kMaxFloat`(가장 거친 단계)입니다.
-         *          뷰가 없으면(`hasViews` 거짓 — 빈 뷰 목록) 값이 없다. 그때 무한으로 답하면 부르는 쪽이 가장 거친 단계를 고른다(지난 단계를 둬야 한다).
-         */
-        [[nodiscard]] optional<float32> computeAllowedError( const MeshComponent& component ) const;
         /**
          * @brief 이 씬의 모든 메시를 화면 오차와 상관없이 단계 @p lodIndex 로 그립니다(`kPickByScreenError` 면 화면 오차로 고른다). 메시 미리보기 창 · 개발 도구(`-gv_meshLodForce`)가 단계를 고정해 비교한다.
          * @details 메시의 단계 수를 넘는 값은 가장 낮은 단계로 그려진다(`MeshComponent::setLODIndex`).
          */
         void  setForcedLOD( int32 lodIndex ) { _forcedLOD = lodIndex; }
         int32 getForcedLOD() const { return _forcedLOD; }
-
-        /**
-         * @brief 허용 오차 @p allowedError(`computeAllowedError`)에서 지금 단계 @p currentLOD 다음에 그릴 단계입니다. 거친 쪽은 바로, 고운 쪽은 여유 @p refineHysteresis(`MeshLODSettings::_refineHysteresis`.
-         *        문턱에서 카메라가 흔들려 단계가 프레임마다 오가지 않게)를 두고 바꾼다.
-         * @details 메시 하나의 판정이라 테스트가 뷰 없이 직접 부른다.
-         */
-        static uint32 selectNextLOD( const MeshLODTable& levels, float32 allowedError, uint32 currentLOD, float32 refineHysteresis );
 
         /** @brief 스킨 변형 풀 예산 맞추기(`fitSkinDeformBudget`)의 후보 하나입니다. 스킨 칸으로 그리고 CPU 가 화면 오차로 단계를 고른 컴포넌트입니다. */
         struct SkinBudgetCandidate
@@ -176,6 +160,32 @@ namespace sw
             uint32 _primitiveIndex{ 0 };
         };
         /**
+         * @brief 컴포넌트 하나의 LOD 판정을 한 줄로 설명합니다(LOD 판정 확인 — 개발 명령 `lod.explain`).
+         * @details `LOD <지금>/<단계 수> screen <화면 크기> allowed error <허용 오차> errors [<단계별 오차>] by <고른 쪽>`. 고른 쪽은 forced(고정 단계) · no-views(뷰 없음, 지난 단계) ·
+         *          gpu(GPU 컬링이 인스턴스마다 고른다. 컴포넌트 단계는 쓰지 않는다) · cpu(화면 오차 + 고운 쪽 여유) · section(주 메시를 따른다) · single(단계가 하나)다.
+         *          보기 모드 LODLevel 이 색으로 보이는 것을 숫자로 확인한다.
+         */
+        string explainLOD( const MeshComponent& component ) const;
+
+    private:
+        friend struct MeshLODSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        bool hasPendingView() const { return _views._pendingView.has_value(); }
+        /** @brief 컴포넌트의 경계 구를 모든 뷰(대기 뷰 포함)에서 본 가장 큰 화면 크기입니다. 어느 뷰에도 없으면 0 입니다. */
+        float32 computeScreenSize( const MeshComponent& component ) const;
+        /**
+         * @brief 컴포넌트 메시가 모든 뷰(대기 뷰 포함)에서 허용 픽셀 안에 드는 가장 큰 단계 오차(메시 공간 단위)입니다. 가장 엄한 뷰가 정한다.
+         * @details 월드 허용(`LODView::computeAllowedError`)을 월드 최대 축 스케일로 나눈다. 뷰가 있는데 어느 뷰의 절두체에도 없으면 `MathUtil::kMaxFloat`(가장 거친 단계)입니다.
+         *          뷰가 없으면(`hasViews` 거짓 — 빈 뷰 목록) 값이 없다. 그때 무한으로 답하면 부르는 쪽이 가장 거친 단계를 고른다(지난 단계를 둬야 한다).
+         */
+        [[nodiscard]] optional<float32> computeAllowedError( const MeshComponent& component ) const;
+        /**
+         * @brief 허용 오차 @p allowedError(`computeAllowedError`)에서 지금 단계 @p currentLOD 다음에 그릴 단계입니다. 거친 쪽은 바로, 고운 쪽은 여유 @p refineHysteresis(`MeshLODSettings::_refineHysteresis`.
+         *        문턱에서 카메라가 흔들려 단계가 프레임마다 오가지 않게)를 두고 바꾼다.
+         * @details 메시 하나의 판정이라 테스트가 뷰 없이 직접 부른다.
+         */
+        static uint32 selectNextLOD( const MeshLODTable& levels, float32 allowedError, uint32 currentLOD, float32 refineHysteresis );
+        /**
          * @brief 후보들의 스킨 결과 정점 합(`GPUDeformPool` 은 칸마다 그 단계 정점만큼 쓴다)이 @p budgetVertices 를 넘으면 모든 후보의 허용 오차에 같은 배율을 곱해 합을 예산 안에 넣습니다.
          * @return 맞춘 뒤의 정점 합입니다. 모두 가장 거친 단계여도 넘으면 예산보다 크다(그때는 풀이 넘친 캐릭터를 빼고 오류를 남긴다).
          * @details 배율은 "다음 단계로 내렸을 때의 오차 / 허용" 이 작은 캐릭터부터 한 단계씩 내려 합이 예산에 닿을 때까지 키운다. 먼 캐릭터일수록 허용이 커 먼저 내려간다
@@ -184,13 +194,6 @@ namespace sw
          *          예산이 남으면 아무것도 바꾸지 않는다. 메시와 수만 보므로 테스트가 뷰 없이 부른다.
          */
         static uint64 fitSkinDeformBudget( vector<SkinBudgetCandidate>& inoutListCandidate, uint64 budgetVertices, float32 refineHysteresis );
-        /**
-         * @brief 컴포넌트 하나의 LOD 판정을 한 줄로 설명합니다(LOD 판정 확인 — 개발 명령 `lod.explain`).
-         * @details `LOD <지금>/<단계 수> screen <화면 크기> allowed error <허용 오차> errors [<단계별 오차>] by <고른 쪽>`. 고른 쪽은 forced(고정 단계) · no-views(뷰 없음, 지난 단계) ·
-         *          gpu(GPU 컬링이 인스턴스마다 고른다. 컴포넌트 단계는 쓰지 않는다) · cpu(화면 오차 + 고운 쪽 여유) · section(주 메시를 따른다) · single(단계가 하나)다.
-         *          보기 모드 LODLevel 이 색으로 보이는 것을 숫자로 확인한다.
-         */
-        string explainLOD( const MeshComponent& component ) const;
 
     private:
         /** @brief 임포스터 카드 · 머티리얼 한 벌입니다. (메시, 색)마다 하나를 나눠 써 같은 유닛이 한 배치로 묶인다. */

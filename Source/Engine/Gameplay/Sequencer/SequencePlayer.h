@@ -5,7 +5,6 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/vector.h"
 #include "Core/Time/Countdown.h"
 #include "Core/Time/PlaybackSegment.h"
 
@@ -99,16 +98,13 @@ namespace sw
         [[nodiscard]] bool setPlayRate( float32 playRate );
         float32            getPlayRate() const { return _playRate; }
         /** @brief 지금 거꾸로 진행하는지입니다(튼 방향과 왕복이 뒤집은 방향을 함께 본다). */
-        bool     isReversed() const;
-        void     setLoopMode( LoopMode loopMode ) { _loopMode = loopMode; }
-        LoopMode getLoopMode() const { return _loopMode; }
+        bool isReversed() const;
+        void setLoopMode( LoopMode loopMode ) { _loopMode = loopMode; }
         /**
          * @brief 재생 범위를 정합니다(언리얼 `SetFrameRange`). 에셋의 `[_frameMin, _frameMax]` 안이고 @p startFrame < @p endFrame 이어야 한다 — 아니면 오류를 남기고 거절한다(false).
          * @details 위치가 범위 밖이면 범위 안으로 옮긴다. 에셋을 바꾸면 전체 범위로 돌아간다.
          */
         [[nodiscard]] bool setPlaybackRange( int32 startFrame, int32 endFrame );
-        int32              getPlaybackStart() const { return _rangeStart; }
-        int32              getPlaybackEnd() const { return _rangeEnd; }
         /** @brief @p frame 으로 점프합니다(범위로 자른다). 재생 상태는 그대로이고 이벤트를 쏘지 않는다. */
         void  seekToFrame( int32 frame );
         int32 getCurrentFrame() const { return toFrame( _positionTicks ); }
@@ -121,10 +117,11 @@ namespace sw
          */
         void serializeState( StateIO& io );
 
-        void                 collectActiveItems( vector<const SequenceTrackItem*>& outListItem ) const;
         const SequenceAsset& getAsset() const { return _asset; }
 
     private:
+        friend struct SequencePlayerTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 재생 범위를 에셋 전체로 되돌리고 멈춥니다. */
         void resetToAsset();
         /** @brief 틱 위치 @p ticks 의 프레임입니다(내림). */

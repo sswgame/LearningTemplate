@@ -3,9 +3,11 @@
 // 애플 주소 · 폼 이름은 애플 문서(Sign in with Apple REST API — Generate and validate tokens, Revoke tokens, 2026-11-07 대조)와 같게 비교한다. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
+#include "Core/Encoding/Base64Util.h"
 #include "Core/Serialization/JSONWriter.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/IClock.h"
+#include "Core/Time/TimePointFwd.h"
 
 #include "Engine/Network/HTTP/HTTPServer.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
@@ -20,8 +22,65 @@
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Foundation/Network/Transport/StreamTransportDesc.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Network/HTTP/HTTPServerRequestTestAccess.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+
+namespace sw
+{
+    /** @struct ProfileAPILoginProviderTestAccess @brief `ProfileAPILoginProvider` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ProfileAPILoginProviderTestAccess
+    {
+        static string makeRequestURL( const ProfileAPILoginProvider& self, string_view ticket ) { return self.makeRequestURL( ticket ); }
+    };
+
+    /** @struct AppleLoginProviderTestAccess @brief `AppleLoginProvider` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AppleLoginProviderTestAccess
+    {
+        static SecretText makeClientSecret( AppleLoginProvider& self, UnixMilliseconds now ) { return self.makeClientSecret( now ); }
+    };
+
+    /** @struct JWKSKeyCacheTestAccess @brief `JWKSKeyCache` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct JWKSKeyCacheTestAccess
+    {
+        static string writeJWK( const NetPublicKey& publicKey, string_view keyID )
+        {
+            string     jwk;
+            JSONWriter writer{ jwk };
+            writer.beginObject();
+            writer.key( "kid" );
+            writer.valueString( keyID );
+            writer.key( "use" );
+            writer.valueString( "sig" );
+            if ( publicKey._algorithm == NetSignatureAlgorithm::RsaPkcs1SHA256 )
+            {
+                writer.key( "kty" );
+                writer.valueString( "RSA" );
+                writer.key( "alg" );
+                writer.valueString( "RS256" );
+                writer.key( "n" );
+                writer.valueString( Base64Util::encode( publicKey._modulus.data(), publicKey._modulus.size(), Base64Alphabet::URLSafe ) );
+                writer.key( "e" );
+                writer.valueString( Base64Util::encode( publicKey._exponent.data(), publicKey._exponent.size(), Base64Alphabet::URLSafe ) );
+            }
+            else
+            {
+                writer.key( "kty" );
+                writer.valueString( "EC" );
+                writer.key( "alg" );
+                writer.valueString( "ES256" );
+                writer.key( "crv" );
+                writer.valueString( "P-256" );
+                writer.key( "x" );
+                writer.valueString( Base64Util::encode( publicKey._x.data(), publicKey._x.size(), Base64Alphabet::URLSafe ) );
+                writer.key( "y" );
+                writer.valueString( Base64Util::encode( publicKey._y.data(), publicKey._y.size(), Base64Alphabet::URLSafe ) );
+            }
+            writer.endObject();
+            return jwk;
+        }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestPlatformLoginProviders )
 
@@ -72,7 +131,7 @@ namespace
             _baseURL = baseURL.toString();
             SW_EXPECT_TRUE( _security.tryMakeSigningKeyPair( NetSignatureAlgorithm::RsaPkcs1SHA256, _issuerKeyPEM, _issuerKey ) );
             StringBuilder<constant::buffer::kMax2048> jwks;
-            jwks.appendFormat( "{\"keys\":[%#]}", JWKSKeyCache::writeJWK( _issuerKey, "kid-1" ) );
+            jwks.appendFormat( "{\"keys\":[%#]}", JWKSKeyCacheTestAccess::writeJWK( _issuerKey, "kid-1" ) );
             _jwksBody = jwks.toString();
         }
 
@@ -222,7 +281,7 @@ namespace
         static string findForm( const HTTPServerRequest& request, string_view name )
         {
             vector<HTTPHeader> listPair;
-            if ( HTTPHeader::decodeForm( request.getBodyText(), listPair ) == false )
+            if ( HTTPHeader::decodeForm( HTTPServerRequestTestAccess::getBodyText( request ), listPair ) == false )
                 return {};
             for ( const HTTPHeader& pair : listPair )
             {
@@ -480,7 +539,7 @@ SW_TEST_CASE( ProfileAPILoginProviderTest, TicketQuerySendsKeyAndTicketAndReadsT
     ProfileAPILoginProvider                  provider( settings, &fixture._client, "SECRETKEY" );
     StringBuilder<constant::buffer::kMax256> expectedURL;
     expectedURL.appendFormat( "%#/ISteamUserAuth/AuthenticateUserTicket/v1/?appid=480&key=SECRETKEY&ticket=AB12&identity=swlogin", fixture._baseURL );
-    SW_EXPECT_EQUAL( expectedURL.toString(), provider.makeRequestURL( "AB12" ) );
+    SW_EXPECT_EQUAL( expectedURL.toString(), ProfileAPILoginProviderTestAccess::makeRequestURL( provider, "AB12" ) );
 
     fixture._profileBody                             = R"({"response":{"params":{"result":"OK","steamid":"76561197960287930"}}})";
     const PlatformLoginVerification verification = fixture.verify( provider, "AB12" );
@@ -611,7 +670,7 @@ SW_TEST_CASE( AppleLoginProviderTest, ReportsTheServerNonceForOneTimeUse )
 SW_TEST_CASE( AppleLoginProviderTest, ClientSecretCarriesTheDocumentedClaims )
 {
     AppleFixture     fixture;
-    const SecretText secret = fixture._pProvider->makeClientSecret( kNow );
+    const SecretText secret = AppleLoginProviderTestAccess::makeClientSecret( *fixture._pProvider, kNow );
     SW_REQUIRE_FALSE( secret.empty() );
     UnverifiedJWT token;
     SW_REQUIRE_TRUE( token.parse( secret.reveal() ) );
@@ -635,13 +694,13 @@ SW_TEST_CASE( AppleLoginProviderTest, ClientSecretCarriesTheDocumentedClaims )
     SW_EXPECT_TRUE( root.get( "exp" ).read<int64>() == kNow.toSeconds() + constant::time::kSecondsPerDay );
 
     constexpr Duration kHour = Duration::fromSeconds( constant::time::kSecondsPerHour );
-    SW_EXPECT_TRUE( secret.isEqual( fixture._pProvider->makeClientSecret( kNow + 22 * kHour ).reveal() ) ); // 아직 23 시간 전이다
-    SW_EXPECT_FALSE( secret.isEqual( fixture._pProvider->makeClientSecret( kNow + 23 * kHour ).reveal() ) );
+    SW_EXPECT_TRUE( secret.isEqual( AppleLoginProviderTestAccess::makeClientSecret( *fixture._pProvider, kNow + 22 * kHour ).reveal() ) ); // 아직 23 시간 전이다
+    SW_EXPECT_FALSE( secret.isEqual( AppleLoginProviderTestAccess::makeClientSecret( *fixture._pProvider, kNow + 23 * kHour ).reveal() ) );
 
     SW_EXPECT_LOG( "OpenSSLNetSecurity.CouldNotSign" );
     SW_EXPECT_LOG( "AppleLoginProvider.CouldNotSignClient" );
     AppleLoginProvider unreadableKey( fixture._settings, SecretText( "not a PEM key" ), &fixture._http._security, &fixture._http._client, &fixture._http._appleClient );
-    SW_EXPECT_TRUE( unreadableKey.makeClientSecret( kNow ).empty() );
+    SW_EXPECT_TRUE( AppleLoginProviderTestAccess::makeClientSecret( unreadableKey, kNow ).empty() );
 }
 
 /** @brief [AppleLoginProviderTest] ID 토큰을 확인한 뒤 인가 코드를 `POST /auth/token`(grant_type=authorization_code)으로 바꿔 refresh token 을 연동 비밀로 싣는다 */
@@ -663,7 +722,7 @@ SW_TEST_CASE( AppleLoginProviderTest, ExchangesTheCodeForALinkSecret )
     SW_EXPECT_EQUAL( string( "com.example.game" ), TestUtil::findForm( *pExchange, "client_id" ) );
     SW_EXPECT_EQUAL( string( "code-9" ), TestUtil::findForm( *pExchange, "code" ) );
     SW_EXPECT_EQUAL( string( "authorization_code" ), TestUtil::findForm( *pExchange, "grant_type" ) );
-    SW_EXPECT_TRUE( fixture._pProvider->makeClientSecret( kNow ).isEqual( TestUtil::findForm( *pExchange, "client_secret" ) ) );
+    SW_EXPECT_TRUE( AppleLoginProviderTestAccess::makeClientSecret( *fixture._pProvider, kNow ).isEqual( TestUtil::findForm( *pExchange, "client_secret" ) ) );
 }
 
 /** @brief [AppleLoginProviderTest] 교환이 실패해도 로그인은 성공이고 연동 비밀만 없다. 인가 코드가 없으면 교환하지 않고, ID 토큰이 틀리면 교환하지 않고 거절이다 */

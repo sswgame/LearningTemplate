@@ -23,11 +23,6 @@ namespace sw
         return getSceneJointPosition<PhysicsDimension3D>();
     }
 
-    void JointComponent::setMotor( PhysicsMotorMode mode, float32 target, float32 maxForce )
-    {
-        applyMotor<PhysicsDimension3D>( mode, target, maxForce );
-    }
-
     void JointComponent::setSwingLimits( float32 swingLimitNormal, float32 swingLimitPlane )
     {
         _swingLimitNormal = Radians::fromRadians( swingLimitNormal );

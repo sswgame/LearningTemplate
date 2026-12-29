@@ -25,10 +25,5 @@ namespace sw
 
         /** @brief 메시지 패턴 @p pattern 을 @p mode 로 바꿉니다. `None` 이면 그대로입니다. */
         static string transform( string_view pattern, PseudoLocaleMode mode );
-        /**
-         * @brief 텍스트 조각 하나를 변환합니다. ASCII 글자는 악센트 글자로 바꾸고, 모음은 한 번 더 써서 길이를 약 40 % 늘립니다. 구문 문자(`{` `}` `'` `#`)는 그대로 둡니다.
-         * @details 리치 텍스트 표기(`[b]`, `[color=…]`, `[[`. `MarkupToken` 참고)도 그대로 둔다.
-         */
-        static string accentLiteral( string_view literalText );
     };
 } // namespace sw

@@ -30,7 +30,6 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
-#include "Core/Task/TaskFuture.h"
 #include "Core/Task/TaskHandle.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
@@ -208,27 +207,10 @@ namespace sw
         /** @brief 복사 대입을 금지합니다. */
         AsyncFileIOSubsystem& operator=( const AsyncFileIOSubsystem& ) = delete;
 
-        /**
-         * @brief 백엔드를 골라 IO 스레드를 띄웁니다. 다른 스레드가 요청하기 전에, 인스턴스마다 한 번 부릅니다.
-         * @return 시작했으면 true. 명시한 백엔드(`Iocp` · `IOUring`)를 이 플랫폼 · 커널에서 쓸 수 없으면 폴백하지 않고 false 입니다.
-         *         두 번째 호출은 설정과 상관없이(내린 뒤 포함) 오류를 남기고 false 입니다.
-         */
-        [[nodiscard]] bool initialize( const AsyncFileIODesc& settings );
-        /**
-         * @brief 큐에 남은 요청을 `Canceled` 로 끝내고, OS 에 걸린 요청과 완료 콜백이 모두 끝나기를 기다린 뒤 IO 스레드를 내립니다.
-         * @details 큐는 소멸자까지 남아 그 뒤 요청을 `ShutDown` 으로 끝낸다. 다른 스레드가 내리는 동안 요청해도 된다.
-         * @note 완료 콜백을 태스크로 싣는 설정이면 그 `TaskSubsystem` 가 아직 돌고 있어야 합니다(엔진 공장이 태스크 매니저를 받아 의존이 적히므로 Task 가 FileIO 보다 늦게 내려간다).
-         */
-        void shutdown();
         /** @brief 기동 순서가 `initialize` 에 넘길 설정입니다(완료 콜백을 싣는 태스크 매니저). 기동 전에 호스트가 정한다. */
         void                setSubsystemSettings( const AsyncFileIODesc& settings ) { _subsystemSettings = settings; }
         SubsystemInitResult initializeSubsystem() override;
         void                shutdownSubsystem() override;
-
-        /** @brief 시작했고 요청을 받으면 true 입니다(내렸거나 백엔드가 죽었으면 false). */
-        bool isInitialized() const;
-        /** @brief 실제로 고른 백엔드입니다(`Auto` 가 무엇이 됐는지). 시작 전이면 `Auto`, 내린 뒤에는 쓰던 백엔드입니다. */
-        AsyncIOBackendType getBackendType() const;
 
         /**
          * @brief 파일의 @p range 를 읽습니다(전체는 `ByteRange::whole()`).
@@ -242,8 +224,6 @@ namespace sw
          * @details 큐의 우선순위 · 취소 · 완료 계약은 다른 읽기와 같다. 큐에서 취소되면 열지 않는다. @p onOpen 은 요청이 끝날 때까지 살아 있는 것만 붙든다.
          */
         AsyncReadHandle openAndRead( AsyncFileOpenDelegate onOpen, const DiskPath& filePath, ByteRange range, Priority priority, AsyncReadCompleteDelegate onComplete = {} );
-        /** @brief 파일의 @p range 를 읽어 결과를 `TaskFuture` 로 돌려줍니다(`then` 으로 이어 붙인다). */
-        TaskFuture<AsyncReadResult> readFuture( const DiskPath& filePath, ByteRange range, Priority priority );
 
         /** @brief 아직 완료 콜백까지 끝나지 않은 요청 수입니다(큐 · 진행 · 전달 중 모두). */
         uint32 getOutstandingCount() const;
@@ -254,8 +234,26 @@ namespace sw
         static Priority toTaskPriority( Priority priority );
 
     private:
+        friend struct AsyncFileIOSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 요청을 큐에 넣고 핸들을 돌려줍니다. 시작 전 · 내리는 중이면 `ShutDown` 으로 바로 끝냅니다. */
         AsyncReadHandle submit( const shared_ptr<AsyncReadRequest>& pRequest );
+        /** @brief 시작했고 요청을 받으면 true 입니다(내렸거나 백엔드가 죽었으면 false). */
+        bool isInitialized() const;
+        /** @brief 실제로 고른 백엔드입니다(`Auto` 가 무엇이 됐는지). 시작 전이면 `Auto`, 내린 뒤에는 쓰던 백엔드입니다. */
+        AsyncIOBackendType getBackendType() const;
+        /**
+         * @brief 백엔드를 골라 IO 스레드를 띄웁니다. 다른 스레드가 요청하기 전에, 인스턴스마다 한 번 부릅니다.
+         * @return 시작했으면 true. 명시한 백엔드(`Iocp` · `IOUring`)를 이 플랫폼 · 커널에서 쓸 수 없으면 폴백하지 않고 false 입니다.
+         *         두 번째 호출은 설정과 상관없이(내린 뒤 포함) 오류를 남기고 false 입니다.
+         */
+        [[nodiscard]] bool initialize( const AsyncFileIODesc& settings );
+        /**
+         * @brief 큐에 남은 요청을 `Canceled` 로 끝내고, OS 에 걸린 요청과 완료 콜백이 모두 끝나기를 기다린 뒤 IO 스레드를 내립니다.
+         * @details 큐는 소멸자까지 남아 그 뒤 요청을 `ShutDown` 으로 끝낸다. 다른 스레드가 내리는 동안 요청해도 된다.
+         * @note 완료 콜백을 태스크로 싣는 설정이면 그 `TaskSubsystem` 가 아직 돌고 있어야 합니다(엔진 공장이 태스크 매니저를 받아 의존이 적히므로 Task 가 FileIO 보다 늦게 내려간다).
+         */
+        void shutdown();
 
     private:
         // 큐 · 백엔드는 `initialize` 가 한 번 넣고 소멸자까지 지우지 않는다. 다른 스레드의 요청이 잠금 없이 읽는다.

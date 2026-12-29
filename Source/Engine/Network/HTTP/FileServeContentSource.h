@@ -63,10 +63,9 @@ namespace sw
         bool            readFile( const DiskPath& path, ByteRange range, vector<uint8>& outBytes ) const override;
         AsyncReadHandle readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, AsyncReadCompleteDelegate onComplete ) const override;
 
-        /** @brief 이 소스가 받은 구간 수입니다(진단 · 테스트 — 도장이 맞으면 늘지 않는다). */
-        const DevCounter& getReceivedChunkCount() const { return _receivedChunkCount; }
-
     private:
+        friend struct FileServeContentSourceTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief `/stat` 의 답입니다. */
         struct RemoteStat
         {
@@ -122,10 +121,12 @@ namespace sw
 
         /** @brief 걸린 창구입니다. 배포는 EngineDev 가 없어 nullptr 이고, 개발 구성에서 창구가 없으면 멈춘다(`-fileserve` 를 조용히 무시하지 않는다). */
         [[nodiscard]] static const IFileServeMount* find();
-        /** @brief 창구를 걸고 그 걸기를 소유하는 구독을 돌려줍니다(정적 등록자가 든다). 이미 다른 창구가 걸려 있으면 공용 거절 로그를 남기고 빈 구독입니다. */
-        [[nodiscard]] static Subscription subscribe( const IFileServeMount* pMount );
 
         /** @struct AutoRegister @brief EngineDev 가 정적 객체로 창구를 겁니다(이미지에 하나). */
         SW_DEFINE_STATIC_AUTO_REGISTER( AutoRegister, const IFileServeMount*, &IFileServeMount::subscribe );
+
+    private:
+        /** @brief 창구를 걸고 그 걸기를 소유하는 구독을 돌려줍니다(정적 등록자가 든다). 이미 다른 창구가 걸려 있으면 공용 거절 로그를 남기고 빈 구독입니다. */
+        [[nodiscard]] static Subscription subscribe( const IFileServeMount* pMount );
     };
 } // namespace sw

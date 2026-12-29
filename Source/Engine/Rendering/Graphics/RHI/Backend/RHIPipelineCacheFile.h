@@ -42,15 +42,6 @@ namespace sw
         /** @brief `ProcessRoots::_cache` 아래의 상대 경로입니다(`ShaderCacheSubsystem/<prefix>_<vendor>_<device>_<driver>.bin`, 16 진). 드라이버 판은 64 비트다(D3D12 UMD 판). */
         static string makeRelativePath( string_view prefix, uint32 vendorID, uint32 deviceID, uint64 driverVersion );
 
-        /**
-         * @brief 주기 저장을 할 때인지 봅니다. 지난 저장(@p lastSave) 뒤로 주기(@p interval)가 지났고, 캐시 크기가 지난 저장 때와 다르면 true 입니다.
-         * @details 크기만 묻는 것은 싸다. 새 파이프라인이 없으면 크기가 같아 디스크를 건드리지 않는다 — 쓰는 길은 바이트를 비교한다.
-         */
-        static constexpr bool isPeriodicSaveDue( MonotonicNanoseconds now, MonotonicNanoseconds lastSave, Duration interval, uint64 cacheBytes, uint64 lastSavedBytes )
-        {
-            return interval > Duration::zero() && now - lastSave >= interval && cacheBytes != lastSavedBytes;
-        }
-
         RHIPipelineCacheFile();
         RHIPipelineCacheFile( const RHIPipelineCacheFile& )            = delete;
         RHIPipelineCacheFile& operator=( const RHIPipelineCacheFile& ) = delete;
@@ -61,8 +52,6 @@ namespace sw
          * @param serialize 캐시를 바이트로 내는 함수입니다. `saveAndClose` 가 끝날 때까지 부를 수 있어야 한다.
          */
         void open( const AbsolutePath& path, Duration saveInterval, RHIPipelineCacheSerializeDelegate serialize, vector<uint8>& outBytes );
-        /** @brief 파일을 열었으면 true 입니다. */
-        bool isOpen() const { return _serialize.isBound(); }
         /** @brief 지난 저장 뒤로 주기가 지났으면 true 입니다 — 이때만 캐시 크기를 묻습니다(`saveIfDue`). */
         bool isIntervalPassed() const;
         /**
@@ -74,8 +63,21 @@ namespace sw
         void saveAndClose();
 
     private:
+        friend struct RHIPipelineCacheFileTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 캐시를 디스크에 씁니다. 디스크의 바이트와 같으면 쓰지 않습니다. */
         void write();
+        /** @brief 파일을 열었으면 true 입니다. */
+        bool isOpen() const { return _serialize.isBound(); }
+
+        /**
+         * @brief 주기 저장을 할 때인지 봅니다. 지난 저장(@p lastSave) 뒤로 주기(@p interval)가 지났고, 캐시 크기가 지난 저장 때와 다르면 true 입니다.
+         * @details 크기만 묻는 것은 싸다. 새 파이프라인이 없으면 크기가 같아 디스크를 건드리지 않는다 — 쓰는 길은 바이트를 비교한다.
+         */
+        static constexpr bool isPeriodicSaveDue( MonotonicNanoseconds now, MonotonicNanoseconds lastSave, Duration interval, uint64 cacheBytes, uint64 lastSavedBytes )
+        {
+            return interval > Duration::zero() && now - lastSave >= interval && cacheBytes != lastSavedBytes;
+        }
 
     private:
         AbsolutePath                      _path;

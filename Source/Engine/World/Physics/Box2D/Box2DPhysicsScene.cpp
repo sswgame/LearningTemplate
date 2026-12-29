@@ -495,11 +495,6 @@ namespace sw
         return _pStepFilter->isPairStepped( pRecordA->_userData, pRecordA->_type, pRecordB->_userData, pRecordB->_type );
     }
 
-    void Box2DPhysicsScene::setGravity( const float2& gravity )
-    {
-        b2World_SetGravity( _worldID, Box2DUtil::toBox2D( gravity ) );
-    }
-
     float2 Box2DPhysicsScene::getGravity() const
     {
         return Box2DUtil::toEngine( b2World_GetGravity( _worldID ) );
@@ -1082,15 +1077,6 @@ namespace sw
         b2Body_SetType( pRecord->_bodyID, Box2DPhysicsSceneInternal::toBodyType( type ) );
         pRecord->_type = type;
         Box2DPhysicsSceneInternal::overrideMass( pRecord->_bodyID, type, pRecord->_mass ); // Box2D 가 셰이프로 다시 셌다
-    }
-
-    void Box2DPhysicsScene::setBodyLayer( PhysicsBodyHandle body, uint8 layer )
-    {
-        BodyRecord* pRecord = findBody( body );
-        if ( pRecord == nullptr || layer >= CollisionLayers::kLayerCount )
-            return;
-        pRecord->_layer = layer;
-        applyFilter( *pRecord );
     }
 
     void Box2DPhysicsScene::setGravityFactor( PhysicsBodyHandle body, float32 factor )

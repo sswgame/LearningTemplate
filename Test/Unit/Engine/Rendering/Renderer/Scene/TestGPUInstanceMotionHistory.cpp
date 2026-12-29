@@ -13,6 +13,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Renderer/Scene/GPUTestInstance.h"
 
+namespace sw
+{
+    /** @struct GPUInstanceMotionHistoryTestAccess @brief `GPUInstanceMotionHistory` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GPUInstanceMotionHistoryTestAccess
+    {
+        static bool isNoHistory( const float4x4& previousWorld ) { return previousWorld._44 == 0.0f; }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestGPUInstanceMotionHistory )
 
 using namespace sw;
@@ -52,11 +61,11 @@ SW_TEST_CASE( GPUInstanceMotionHistoryTest, FirstFrameHasNoHistoryThenFollows )
 
     SW_EXPECT_FALSE( Util::update( history, slots, listInstance ) ); // 처음 — 비교할 것이 없다
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listPrevious.size() ) );
-    SW_EXPECT_TRUE( GPUInstanceMotionHistory::isNoHistory( listPrevious[0] ) );
+    SW_EXPECT_TRUE( GPUInstanceMotionHistoryTestAccess::isNoHistory( listPrevious[0] ) );
 
     listInstance[0]._world._41 = 3.0f; // 움직였다
     SW_EXPECT_TRUE( Util::update( history, slots, listInstance ) );
-    SW_EXPECT_FALSE( GPUInstanceMotionHistory::isNoHistory( listPrevious[0] ) );
+    SW_EXPECT_FALSE( GPUInstanceMotionHistoryTestAccess::isNoHistory( listPrevious[0] ) );
     SW_EXPECT_NEAR( 1.0f, listPrevious[0]._41, 1.0e-6f );
 
     // 멈췄다 — 지난 것(3)이 이번 것과 같아 움직임이 없다. 게임 스레드가 다시 싣지 않은 같은 배열이어도 기록은 나아간다.
@@ -97,10 +106,10 @@ SW_TEST_CASE( GPUInstanceMotionHistoryTest, TeleportResetsHistory )
     (void)Util::update( history, slots, listInstance );
     listInstance[0] = Util::makeInstance( ( 9u << 16 ) | 1u, 500.0f ); // 같은 컴포넌트, 다음 차례
     SW_EXPECT_FALSE( Util::update( history, slots, listInstance ) );
-    SW_EXPECT_TRUE( GPUInstanceMotionHistory::isNoHistory( listPrevious[0] ) );
+    SW_EXPECT_TRUE( GPUInstanceMotionHistoryTestAccess::isNoHistory( listPrevious[0] ) );
     listInstance[0] = Util::makeInstance( ( 9u << 16 ) | 0u, 1.0f ); // 옛 차례로 돌아와도 그리지 않은 프레임이 있었다 — 기록이 없다
     (void)Util::update( history, slots, listInstance );
-    SW_EXPECT_TRUE( GPUInstanceMotionHistory::isNoHistory( listPrevious[0] ) );
+    SW_EXPECT_TRUE( GPUInstanceMotionHistoryTestAccess::isNoHistory( listPrevious[0] ) );
 }
 
 /** @brief [GPUInstanceMotionHistoryTest] 열쇠 0(인스턴스 배치 항목) · GPU 회전 인스턴스는 늘 기록이 없고, 그리지 않은 프레임 뒤에 다시 보인 물체도 기록이 없다 */
@@ -117,16 +126,16 @@ SW_TEST_CASE( GPUInstanceMotionHistoryTest, UntrackedAndReappearingInstancesHave
     listInstance[0]._world._41 = 1.0f;
     listInstance[1]._world._41 = 1.0f;
     SW_EXPECT_FALSE( Util::update( history, slots, listInstance ) ); // 기록 있는 셋째는 멈춰 있다
-    SW_EXPECT_TRUE( GPUInstanceMotionHistory::isNoHistory( listPrevious[0] ) );
-    SW_EXPECT_TRUE( GPUInstanceMotionHistory::isNoHistory( listPrevious[1] ) );
-    SW_EXPECT_FALSE( GPUInstanceMotionHistory::isNoHistory( listPrevious[2] ) );
+    SW_EXPECT_TRUE( GPUInstanceMotionHistoryTestAccess::isNoHistory( listPrevious[0] ) );
+    SW_EXPECT_TRUE( GPUInstanceMotionHistoryTestAccess::isNoHistory( listPrevious[1] ) );
+    SW_EXPECT_FALSE( GPUInstanceMotionHistoryTestAccess::isNoHistory( listPrevious[2] ) );
 
     // 셋째를 한 프레임 그리지 않았다가 다른 자리에 다시 그린다 — 오래된 행렬로 긴 속도를 내지 않는다.
     vector<GPUInstance> listWithout{ listInstance[0], listInstance[1] };
     (void)Util::update( history, slots, listWithout );
     listInstance[2]._world._41 = 100.0f;
     (void)Util::update( history, slots, listInstance );
-    SW_EXPECT_TRUE( GPUInstanceMotionHistory::isNoHistory( listPrevious[2] ) );
+    SW_EXPECT_TRUE( GPUInstanceMotionHistoryTestAccess::isNoHistory( listPrevious[2] ) );
 
     history.reset();
     SW_EXPECT_TRUE( history.getPreviousWorlds().empty() );
@@ -185,7 +194,7 @@ SW_TEST_CASE( GPUInstanceMotionHistoryTest, ReusedSlotDoesNotInheritHistory )
     listSlot[1]            = Util::makeInstance( 8u << 16, 51.0f ); // 칸 1 은 지우고 다른 물체가 받았다
     SW_EXPECT_TRUE( Util::update( history, slots, listSlot ) );
     SW_EXPECT_NEAR( 0.0f, listPrevious[0]._41, 1.0e-6f );
-    SW_EXPECT_TRUE( GPUInstanceMotionHistory::isNoHistory( listPrevious[1] ) );
+    SW_EXPECT_TRUE( GPUInstanceMotionHistoryTestAccess::isNoHistory( listPrevious[1] ) );
 }
 
 /**
@@ -281,7 +290,7 @@ SW_TEST_CASE( GPUInstanceMotionHistoryTest, ParallelSizedFramesMatchPerKeyRefere
             const auto   found = key != 0u ? mapDrawn.find( key ) : mapDrawn.end();
             if ( found == mapDrawn.end() )
             {
-                wrongCount += GPUInstanceMotionHistory::isNoHistory( listPrevious[index] ) ? 0u : 1u;
+                wrongCount += GPUInstanceMotionHistoryTestAccess::isNoHistory( listPrevious[index] ) ? 0u : 1u;
                 continue;
             }
             wrongCount += Memory::compare( &found->second, &listPrevious[index], sizeof( float4x4 ) ) == 0 ? 0u : 1u;

@@ -11,6 +11,18 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Editor/Base/Workspace/EditorTestWorkspace.h"
 
+namespace sw::editor
+{
+    /** @struct TileMapViewModelTestAccess @brief `TileMapViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct TileMapViewModelTestAccess
+    {
+        static int32  getDataLayerIndex( const TileMapViewModel& self ) { return self._dataLayerIndex; }
+        static uint32 getStrokeSerial( const TileMapViewModel& self ) { return self._strokeSerial; }
+        static void   collectRectCells( const int2& cornerA, const int2& cornerB, int32 width, int32 height, vector<int2>& outListCell ) { TileMapViewModel::collectRectCells( cornerA, cornerB, width, height, outListCell ); }
+        static void   collectFloodFillCells( const vector<uint64>& listCellValue, int32 width, int32 height, const int2& start, vector<int2>& outListCell ) { TileMapViewModel::collectFloodFillCells( listCellValue, width, height, start, outListCell ); }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestTileMapViewModel )
 
 using namespace sw;
@@ -72,11 +84,11 @@ SW_TEST_CASE( TileMapViewModelCellTest, LineVisitsEveryCellBetweenTheEnds )
 SW_TEST_CASE( TileMapViewModelCellTest, RectIsClippedToTheMapAndAcceptsAnyCorners )
 {
     vector<int2> listCell;
-    TileMapViewModel::collectRectCells( int2{ 2, 2 }, int2{ 1, 1 }, 8, 8, listCell );
+    TileMapViewModelTestAccess::collectRectCells( int2{ 2, 2 }, int2{ 1, 1 }, 8, 8, listCell );
     SW_EXPECT_EQUAL( size_t{ 4 }, listCell.size() );
-    TileMapViewModel::collectRectCells( int2{ -5, -5 }, int2{ 100, 0 }, 3, 3, listCell );
+    TileMapViewModelTestAccess::collectRectCells( int2{ -5, -5 }, int2{ 100, 0 }, 3, 3, listCell );
     SW_EXPECT_EQUAL( size_t{ 3 }, listCell.size() );
-    TileMapViewModel::collectRectCells( int2{ 9, 9 }, int2{ 10, 10 }, 3, 3, listCell );
+    TileMapViewModelTestAccess::collectRectCells( int2{ 9, 9 }, int2{ 10, 10 }, 3, 3, listCell );
     SW_EXPECT_TRUE( listCell.empty() );
 }
 
@@ -87,13 +99,13 @@ SW_TEST_CASE( TileMapViewModelCellTest, FloodFillStopsAtOtherValuesAndEdges )
     // 1 0 0   왼쪽 아래 1 은 대각선이라 이어지지 않는다
     const vector<uint64> listValue = { 1, 1, 0, 0, 1, 0, 1, 0, 0 };
     vector<int2>         listCell;
-    TileMapViewModel::collectFloodFillCells( listValue, 3, 3, int2{ 0, 0 }, listCell );
+    TileMapViewModelTestAccess::collectFloodFillCells( listValue, 3, 3, int2{ 0, 0 }, listCell );
     SW_EXPECT_EQUAL( size_t{ 3 }, listCell.size() );
-    TileMapViewModel::collectFloodFillCells( listValue, 3, 3, int2{ 2, 2 }, listCell );
+    TileMapViewModelTestAccess::collectFloodFillCells( listValue, 3, 3, int2{ 2, 2 }, listCell );
     SW_EXPECT_EQUAL( size_t{ 4 }, listCell.size() );
-    TileMapViewModel::collectFloodFillCells( listValue, 3, 3, int2{ 3, 0 }, listCell );
+    TileMapViewModelTestAccess::collectFloodFillCells( listValue, 3, 3, int2{ 3, 0 }, listCell );
     SW_EXPECT_TRUE( listCell.empty() );
-    TileMapViewModel::collectFloodFillCells( listValue, 4, 3, int2{ 0, 0 }, listCell ); // 크기가 맞지 않는 값 목록
+    TileMapViewModelTestAccess::collectFloodFillCells( listValue, 4, 3, int2{ 0, 0 }, listCell ); // 크기가 맞지 않는 값 목록
     SW_EXPECT_TRUE( listCell.empty() );
 }
 
@@ -358,13 +370,13 @@ SW_TEST_CASE( TileMapViewModelTest, EveryPressStartsANewStroke )
 {
     TileMapViewModel document;
     document.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
-    const uint32 first = document.getStrokeSerial();
+    const uint32 first = TileMapViewModelTestAccess::getStrokeSerial( document );
     (void)document.applyToolInput( Util::makeBrushInput( 0, 0 ) ); // 끌기만 해서는 그대로다
-    SW_EXPECT_EQUAL( first, document.getStrokeSerial() );
+    SW_EXPECT_EQUAL( first, TileMapViewModelTestAccess::getStrokeSerial( document ) );
     TileMapToolInput press = Util::makeBrushInput( 1, 0 );
     press._bClicked        = true;
     (void)document.applyToolInput( press );
-    SW_EXPECT_EQUAL( first + 1u, document.getStrokeSerial() );
+    SW_EXPECT_EQUAL( first + 1u, TileMapViewModelTestAccess::getStrokeSerial( document ) );
 }
 
 SW_TEST_CASE( TileMapViewModelTest, FillChangesTheConnectedRegionOnly )
@@ -608,7 +620,7 @@ SW_TEST_CASE( TileMapViewModelTest, RemovingDataLayersFallsBackToFlags )
     SW_REQUIRE_TRUE( document.addDataLayer( "B", 0 ) );
     SW_EXPECT_TRUE( document.removeSelectedDataLayer() );
     SW_EXPECT_TRUE( document.getPaintLayer() == TileMapViewModel::PaintLayer::Data );
-    SW_EXPECT_EQUAL( 0, document.getDataLayerIndex() );
+    SW_EXPECT_EQUAL( 0, TileMapViewModelTestAccess::getDataLayerIndex( document ) );
     SW_EXPECT_TRUE( document.removeSelectedDataLayer() );
     SW_EXPECT_TRUE( document.getPaintLayer() == TileMapViewModel::PaintLayer::Flag );
     SW_EXPECT_TRUE( document.getMap()._listDataLayer.empty() );

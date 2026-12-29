@@ -5,6 +5,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct HubReplyStateTestAccess @brief `HubReplyState` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct HubReplyStateTestAccess
+    {
+        static void recordRefreshRefusal( HubReplyState& self, string_view errorName ) { self.recordRefreshRefusal( errorName ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestHubReplyState )
 
 using namespace sw;
@@ -22,7 +31,7 @@ SW_TEST_CASE( HubReplyStateTest, RefreshRefusalShowsUntilTheNextRefreshOrRequest
     SW_EXPECT_TRUE( state.getShownResult() == "InsufficientFunds" );
     SW_EXPECT_EQUAL( 1u, state._replyCount );
 
-    state.recordRefreshRefusal( "RateLimited" );
+    HubReplyStateTestAccess::recordRefreshRefusal( state, "RateLimited" );
     SW_EXPECT_TRUE( state.getShownResult() == "RateLimited" );
     SW_EXPECT_TRUE( state._lastResult == "InsufficientFunds" ); // 감시 값 `Hub.CashShopLastReply` 는 마지막 결과 그대로다
     SW_EXPECT_EQUAL( 2u, state._replyCount );                   // 화면이 줄을 다시 만든다
@@ -30,7 +39,7 @@ SW_TEST_CASE( HubReplyStateTest, RefreshRefusalShowsUntilTheNextRefreshOrRequest
     state.beginRefresh();
     SW_EXPECT_TRUE( state.getShownResult() == "InsufficientFunds" );
 
-    state.recordRefreshRefusal( "Unavailable" );
+    HubReplyStateTestAccess::recordRefreshRefusal( state, "Unavailable" );
     state.recordResult( "Ok" );
     SW_EXPECT_TRUE( state.getShownResult() == "Ok" );
 }

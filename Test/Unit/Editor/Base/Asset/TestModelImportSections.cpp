@@ -16,6 +16,17 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Editor/Base/Asset/EditorScratchDomain.h"
+#include "Unit/Editor/Base/Asset/ModelImport/ModelImporterTestAccess.h"
+
+namespace sw::editor
+{
+    /** @struct ModelImportVrmTestAccess @brief `ModelImportVrm` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ModelImportVrmTestAccess
+    {
+        static bool writesFacialRig( const ModelImportResult& result ) { return ModelImportVrm::writesFacialRig( result ); }
+        static bool writesSpringRig( const ModelImportResult& result ) { return ModelImportVrm::writesSpringRig( result ); }
+    };
+} // namespace sw::editor
 
 SW_TEST_FILE_BEGIN( TestModelImportSections )
 
@@ -68,7 +79,7 @@ SW_TEST_CASE( ModelImportSectionsTest, TexturedMultiMaterialGltfSplitsIntoSectio
     SW_REQUIRE_TRUE( writeTwoMaterialGltf( root.join( "Content/engine/raw" ), true, sourcePath ) );
 
     ModelImportResult result;
-    SW_REQUIRE_TRUE( ModelImporter::readModelAsset( sourcePath, ModelImportRule{}, result ) );
+    SW_REQUIRE_TRUE( ModelImporterTestAccess::readModelAsset( sourcePath, ModelImportRule{}, result ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, result._listPBRMaterial.size() );
     SW_EXPECT_EQUAL( string( "wood" ), result._listPBRMaterial[0]._name );
     SW_EXPECT_EQUAL( string( "wood_albedo" ), result._listPBRMaterial[0]._arrTexture[PBRTextureSlot::Albedo]._fileStem );
@@ -119,7 +130,7 @@ SW_TEST_CASE( ModelImportSectionsTest, NonJointNodeBetweenJointsKeepsTheBonePlac
     SW_REQUIRE_TRUE( FileUtil::writeFile( sourcePath, json ).has_value() );
 
     ModelImportResult result;
-    SW_REQUIRE_TRUE( ModelImporter::readModelAsset( sourcePath, ModelImportRule{}, result ) );
+    SW_REQUIRE_TRUE( ModelImporterTestAccess::readModelAsset( sourcePath, ModelImportRule{}, result ) );
     const optional<uint32> spine = result._skeleton.findBoneIndex( hashed_string( "Spine" ) );
     SW_REQUIRE_TRUE( spine.has_value() );
     SW_EXPECT_EQUAL( 0, result._skeleton.getBone( *spine )._parentIndex );
@@ -168,7 +179,7 @@ SW_TEST_CASE( ModelImportSectionsTest, FailedImportKeepsThePreviousResult )
     SW_EXPECT_TRUE( meshText == "previous mesh" );
     SW_EXPECT_TRUE( sideText == "previous clip" );
     vector<AbsolutePath> listSide;
-    SW_REQUIRE_TRUE( ModelImporter::collectSideFiles( meshPath, listSide ) );
+    SW_REQUIRE_TRUE( ModelImporterTestAccess::collectSideFiles( meshPath, listSide ) );
     SW_EXPECT_EQUAL( size_t{ 1 }, listSide.size() );
 }
 
@@ -208,7 +219,7 @@ SW_TEST_CASE( ModelImportSectionsTest, UntexturedMultiMaterialGltfStaysOneMesh )
     SW_REQUIRE_TRUE( writeTwoMaterialGltf( root.join( "Content/engine/raw" ), false, sourcePath ) );
 
     ModelImportResult result;
-    SW_REQUIRE_TRUE( ModelImporter::readModelAsset( sourcePath, ModelImportRule{}, result ) );
+    SW_REQUIRE_TRUE( ModelImporterTestAccess::readModelAsset( sourcePath, ModelImportRule{}, result ) );
     SW_EXPECT_TRUE( result._listPBRMaterial.empty() );
     SW_EXPECT_TRUE( result._listSection.empty() );
     SW_EXPECT_TRUE( result._mesh._listSection.empty() );
@@ -234,7 +245,7 @@ SW_TEST_CASE( ModelImportSectionsTest, SideFolderKeepsNestedSourceResults )
 
     const AbsolutePath   heroMesh = root.join( "models/hero.mesh" );
     vector<AbsolutePath> listSide;
-    SW_REQUIRE_TRUE( ModelImporter::collectSideFiles( heroMesh, listSide ) );
+    SW_REQUIRE_TRUE( ModelImporterTestAccess::collectSideFiles( heroMesh, listSide ) );
     SW_REQUIRE_EQUAL( size_t{ 3 }, listSide.size() );
     SW_EXPECT_TRUE( listSide[0].str().find( "animation/hero/idle.animclip" ) != string::npos );
     SW_EXPECT_TRUE( listSide[1].str().find( "hero/hero.animset.xml" ) != string::npos );
@@ -260,10 +271,10 @@ SW_TEST_CASE( ModelImportSectionsTest, UnskinnedVrmHasNoFacialRig )
     ModelImportResult result{};
     result._avatar._listExpression.emplace_back();
     result._bSkinned = SW_FALSE;
-    SW_EXPECT_FALSE( ModelImportVrm::writesFacialRig( result ) );
-    SW_EXPECT_FALSE( ModelImportVrm::writesSpringRig( result ) );
+    SW_EXPECT_FALSE( ModelImportVrmTestAccess::writesFacialRig( result ) );
+    SW_EXPECT_FALSE( ModelImportVrmTestAccess::writesSpringRig( result ) );
     result._bSkinned = SW_TRUE;
-    SW_EXPECT_TRUE( ModelImportVrm::writesFacialRig( result ) );
+    SW_EXPECT_TRUE( ModelImportVrmTestAccess::writesFacialRig( result ) );
 }
 
 SW_TEST_FILE_END()

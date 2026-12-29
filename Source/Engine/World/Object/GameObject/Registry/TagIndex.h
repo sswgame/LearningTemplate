@@ -40,7 +40,7 @@ namespace sw
      * @class TagIndex
      * @brief 씬 하나의 태그 → 오브젝트 색인입니다. `GameObjectManager` 가 소유하고 `TagComponent` 만 고칩니다.
      * @note 쓰기는 태그 컴포넌트의 등록(`onRegister`) · 해제(`onUnregister`) · 태그 쓰기(`addTag` · `removeTag` · `clearTags` · `onPropertyChanged` ·
-     *       `onPostLoad`)뿐이다. 직렬화기가 PROPERTY 를 직접 쓰는 길도 뒤의 두 알림을 부르므로 색인이 어긋나지 않는다(`Component::notifyStateWritten`).
+     *       `onPostLoad`)뿐이다. 직렬화기가 PROPERTY 를 직접 쓰는 길도 뒤의 두 알림을 부르므로 색인이 어긋나지 않는다(에디터의 값 붙여넣기 · 프리셋 — `EditorTransformCommands`).
      */
     class SW_API TagIndex
     {

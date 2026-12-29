@@ -92,8 +92,6 @@ namespace sw
         const AttributeData* findAttribute( const hashed_string& name ) const;
         /** @brief 추가한 순서대로 나열한 어트리뷰트 이름입니다. UI 와 로그가 같은 순서로 보여 줍니다. */
         const vector<hashed_string>& getAttributeNames() const { return _listAttributeName; }
-        /** @brief 이 세트가 붙은 컴포넌트입니다. 붙기 전이면 nullptr 입니다. */
-        AbilitySystemComponent* getOwningAbilitySystem() const { return _pOwningAbilitySystem; }
 
         /**
          * @brief current 값이 바뀌기 직전에 불립니다. @p inoutNewValue 를 고쳐 클램프합니다(언리얼의 `PreAttributeChange` 에 해당).
@@ -121,6 +119,8 @@ namespace sw
     protected:
         /** @brief 세트가 늘 가지지만 값은 데이터가 정해야 하는 어트리뷰트를 추가합니다(0 으로 두고 `defineAttribute` 를 기다린다 — 코드에 기본 능력치가 없다). 파생의 생성자가 부른다. */
         void requireAttribute( const hashed_string& name );
+        /** @brief 이 세트가 붙은 컴포넌트입니다. 붙기 전이면 nullptr 입니다. */
+        AbilitySystemComponent* getOwningAbilitySystem() const { return _pOwningAbilitySystem; }
 
     private:
         /** @brief 쓸 수 있는 값을 찾습니다. 없으면 nullptr 입니다. 값을 쓰는 쪽은 `AbilitySystemComponent` 뿐입니다. */

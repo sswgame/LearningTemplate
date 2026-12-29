@@ -54,13 +54,6 @@ namespace sw
         /** @brief 이 씬의 서버 틱 자리로 옮깁니다(`kApplySubTickID`). 서버 틱을 알리는 틱이 바뀌었으면 선행 조건을 바꿉니다. */
         void onSubTick( uint32 subTickID, TickContext& context ) override;
 
-        /**
-         * @brief 시작 자리 기준 오프셋입니다. 0 초에 시작 자리(오프셋 0)에서 경유점을 차례로 `segmentSeconds` 씩 지납니다. @p loopMode 가 Loop 이면 끝에서 시작 자리로 돌아오고(고리),
-         *        PingPong 이면 끝에서 되돌아가고, Once 이면 마지막 경유점에 머뭅니다. 경유점이 없거나 구간 시간이 0 이하이면 0 입니다.
-         */
-        static float3 computeOffset( const vector<float3>& listWaypoint, Duration segmentSeconds, LoopMode loopMode, float64 seconds );
-        /** @brief @p seconds 동안 돈 요(라디안, 한 바퀴 안)입니다. */
-        static float32 computeTurn( Radians turnRate, float64 seconds );
         /** @brief 경로를 정합니다 — 코드로 바닥을 세우는 쪽(테스트 · 키트)이 플레이 시작 전에 부릅니다. 데이터로 세우는 씬은 속성을 씁니다. */
         void setPath( const vector<float3>& listWaypoint, Duration segment, LoopMode loopMode );
         /** @brief 바닥 시각 @p seconds(서버 틱 × `NetClock::kTickStep`, 두 틱 사이면 그리기)의 자세로 트랜스폼을 옮깁니다. */
@@ -72,6 +65,17 @@ namespace sw
         /** @brief 회전 빠르기(요, 라디안/초)를 정합니다 — 코드로 세우는 쪽이 플레이 시작 전에 부릅니다. */
         void    setTurnRate( Radians turnRate ) { _turnRate = turnRate; }
         Radians getTurnRate() const { return _turnRate; }
+
+    private:
+        friend struct InterpToMovementComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
+         * @brief 시작 자리 기준 오프셋입니다. 0 초에 시작 자리(오프셋 0)에서 경유점을 차례로 `segmentSeconds` 씩 지납니다. @p loopMode 가 Loop 이면 끝에서 시작 자리로 돌아오고(고리),
+         *        PingPong 이면 끝에서 되돌아가고, Once 이면 마지막 경유점에 머뭅니다. 경유점이 없거나 구간 시간이 0 이하이면 0 입니다.
+         */
+        static float3 computeOffset( const vector<float3>& listWaypoint, Duration segmentSeconds, LoopMode loopMode, float64 seconds );
+        /** @brief @p seconds 동안 돈 요(라디안, 한 바퀴 안)입니다. */
+        static float32 computeTurn( Radians turnRate, float64 seconds );
 
     private:
         PROPERTY( Category = "Path", DisplayName = "Waypoints", Tooltip = "Offsets from the start position, visited in order", Units = m, Meta = "Shape=Points,ShapeAxes=World" )

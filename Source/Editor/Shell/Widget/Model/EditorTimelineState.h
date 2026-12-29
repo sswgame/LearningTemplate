@@ -79,16 +79,6 @@ namespace sw::editor
         {
         }
 
-        /** @brief 눈금자에서 고른 구간입니다. 없으면 false 입니다. */
-        [[nodiscard]] bool tryGetSelection( float64& outBegin, float64& outEnd ) const
-        {
-            if ( _bHasSelection == SW_FALSE )
-                return false;
-            outBegin = _selectionBegin;
-            outEnd   = _selectionEnd;
-            return true;
-        }
-
         /** @brief 고른 키를 끄는 중이면 true 입니다. */
         [[nodiscard]] bool isDraggingKeys() const { return _dragItemID != 0 && _dragTarget == EditorTimelineDragTarget::Keys; }
 

@@ -91,8 +91,6 @@ namespace sw::editor
         static void setParameterDefault( AnimationGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, const hashed_string& name, float32 value );
         /** @brief 파라미터를 지웁니다("Remove Animation Parameter"). 쓰는 칸이 있으면 지우지 않고 경고만 남깁니다(유니티는 그 조건을 함께 지우지만, 여기서는 칸을 먼저 다른 이름으로 고르게 한다). */
         static void removeParameter( AnimationGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, const hashed_string& name );
-        /** @brief 이름 @p name 을 쓰는 칸 수입니다. */
-        [[nodiscard]] static uint32 countParameterUses( const AnimationGraphAsset& graph, const hashed_string& name );
         /** @brief 이름마다 쓰는 칸 수를 한 번 훑어 @p outMapCount 에 채웁니다(비어 있는 이름은 세지 않는다). 파라미터 줄마다 `countParameterUses` 로 그래프를 다시 훑지 않는 표 그리기용입니다. */
         static void collectParameterUseCounts( const AnimationGraphAsset& graph, unordered_map<hashed_string, uint32>& outMapCount );
         /** @brief 선언에 없거나 종류가 맞지 않는 이름을 쓰는 칸 수입니다. 0 이 아니면 저장한 글이 로드 오류다. */
@@ -114,5 +112,11 @@ namespace sw::editor
         [[nodiscard]] static bool tryMakeDefaultPoseNode( const hashed_string& typeName, AnimationGraphPoseNodeDef& outDef );
         /** @brief 종류 @p typeName 의 계약입니다. 모르는 종류면 nullptr 입니다. */
         [[nodiscard]] static const AnimationPoseNodeType* findPoseNodeType( const hashed_string& typeName );
+
+    private:
+        friend struct AnimationGraphEditModelTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 이름 @p name 을 쓰는 칸 수입니다. */
+        [[nodiscard]] static uint32 countParameterUses( const AnimationGraphAsset& graph, const hashed_string& name );
     };
 } // namespace sw::editor

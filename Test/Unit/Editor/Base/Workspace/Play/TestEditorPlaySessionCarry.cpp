@@ -8,6 +8,7 @@
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Editor/Base/Workspace/Play/EditorPlaySessionSubsystemTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestEditorPlaySessionCarry )
 
@@ -59,14 +60,14 @@ SW_TEST_CASE( EditorPlaySessionCarryTest, CarryOutThenInRoundTrips )
     using Internal              = EditorPlaySessionCarryTestInternal;
     PlaySessionData oldInstance = Internal::makePlayingSession();
 
-    unique_ptr<ScenePlaySnapshot> held = EditorPlaySessionSubsystem::saveSessionState( oldInstance );
+    unique_ptr<ScenePlaySnapshot> held = EditorPlaySessionSubsystemTestAccess::saveSessionState( oldInstance );
     SW_REQUIRE_TRUE( held != nullptr );
     SW_EXPECT_FALSE( held->_carriedSessionState.empty() );
     SW_EXPECT_TRUE( oldInstance._state == PlaySessionState::Stopped ); // 옛 인스턴스는 빈 세션으로 남는다
     SW_EXPECT_TRUE( oldInstance._snapshot._listSnapshot.empty() );
 
     PlaySessionData newInstance;
-    SW_EXPECT_TRUE( EditorPlaySessionSubsystem::restoreSessionState( newInstance, std::move( held ) ) );
+    SW_EXPECT_TRUE( EditorPlaySessionSubsystemTestAccess::restoreSessionState( newInstance, std::move( held ) ) );
     SW_EXPECT_TRUE( newInstance._state == PlaySessionState::Paused );
     SW_EXPECT_TRUE( newInstance._queuedState == PlaySessionState::Playing );
     SW_EXPECT_EQUAL( newInstance._pendingStepCount, 3u );
@@ -99,7 +100,7 @@ SW_TEST_CASE( EditorPlaySessionCarryTest, CarryOutThenInRoundTrips )
 SW_TEST_CASE( EditorPlaySessionCarryTest, NothingHeldStartsStopped )
 {
     PlaySessionData data;
-    SW_EXPECT_FALSE( EditorPlaySessionSubsystem::restoreSessionState( data, nullptr ) );
+    SW_EXPECT_FALSE( EditorPlaySessionSubsystemTestAccess::restoreSessionState( data, nullptr ) );
     SW_EXPECT_TRUE( data._state == PlaySessionState::Stopped );
     SW_EXPECT_TRUE( data._snapshot._bHasSnapshot == SW_FALSE );
 }
@@ -113,7 +114,7 @@ SW_TEST_CASE( EditorPlaySessionCarryTest, UnreadableStateStartsStopped )
     unique_ptr<ScenePlaySnapshot> held = make_unique<ScenePlaySnapshot>();
     held->_carriedSessionState         = vector<uint8>{ 0xFF, 0xFF, 0xFF, 0xFF };
     PlaySessionData data;
-    SW_EXPECT_FALSE( EditorPlaySessionSubsystem::restoreSessionState( data, std::move( held ) ) );
+    SW_EXPECT_FALSE( EditorPlaySessionSubsystemTestAccess::restoreSessionState( data, std::move( held ) ) );
     SW_EXPECT_TRUE( data._state == PlaySessionState::Stopped );
 }
 

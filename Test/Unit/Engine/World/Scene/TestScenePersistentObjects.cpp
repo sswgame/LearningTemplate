@@ -15,6 +15,15 @@
 #include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
 #include "Unit/Engine/World/Scene/SceneTestNode.h"
 
+namespace sw
+{
+    /** @struct SceneSubsystemTestAccess @brief `SceneSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SceneSubsystemTestAccess
+    {
+        static bool isPersistent( const SceneSubsystem& self, const GameObject* pObject ) { return self.isPersistent( pObject ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestScenePersistentObjects )
 
 using namespace sw;
@@ -124,7 +133,7 @@ SW_TEST_CASE( ScenePersistentObjectsTest, EndedGameInstanceForgetsTheMarks )
     GameObject* const pRoot = pFrom->getObjectManager()->createGameObject( hashed_string( "Keeper" ) );
     sceneManager.setScenePlaying( true );
     sceneManager.markPersistent( pRoot );
-    SW_EXPECT_TRUE( sceneManager.isPersistent( pRoot ) );
+    SW_EXPECT_TRUE( SceneSubsystemTestAccess::isPersistent( sceneManager, pRoot ) );
     const uint64 rootID = pRoot->getObjectID();
 
     sceneManager.resetGameInstanceState( GameInstanceBoundary::Ended );

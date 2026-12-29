@@ -66,8 +66,6 @@ namespace sw
          *          `__fastfail` 로 예외 필터를 건너뛰고 프로세스를 끝내는 길이라, 훅이 없으면 abort 로 끝날 때 덤프도 스택도 남지 않습니다. 이미 설치돼 있으면 아무것도 하지 않습니다.
          */
         void install();
-        /** @brief 설치를 풉니다. 마지막 처리기가 풀리면 OS 훅을 떼고 이전 처리기를 되돌립니다. 설치돼 있지 않으면 아무것도 하지 않습니다. */
-        void uninstall();
 
         /**
          * @brief 크래시 리포트에 함께 적을 키-값을 등록합니다(같은 키는 덮어쓴다). 키는 닫힌 집합(`CrashContextKey`)이라 칸이 모자라 빠지는 일이 없다.
@@ -135,21 +133,14 @@ namespace sw
         void setReportFolder( string_view folderPath );
         /** @brief 덤프 · 리포트를 쓸 폴더입니다(정하지 않았으면 빈 경로이고, 그때 크래시 경로는 작업 폴더에 쓴다). */
         AbsolutePath getReportFolder() const;
-        /**
-         * @brief 크래시 보고가 진척 없이 버틸 수 있는 시간(초)입니다. 그동안 한 걸음도 나아가지 않으면 보고를 버리고 곧장 끝냅니다. 0 이면 기본값(20 초),
-         *        `kMaxReportDeadlineSeconds` 를 넘으면 그 값으로 자른다(Windows 폴트 스레드가 밀리초 `DWORD` 로 바꾼다).
-         * @details 보고는 죽어 가는 프로세스 안에서 돈다. 크래시가 남긴 락(힙 손상으로 abort 한 malloc 의 락 · 막힌 stdio · 로더)을
-         *          보고가 기다리면 영영 끝나지 않고, 크래시 난 게임이 창을 띄운 채 서 있다. 시한은 전체 길이가 아니라 진척이 멈춘 시간이라
-         *          바쁜 기계에서 길어진 덤프 · 심볼 변환은 끝까지 쓰고 멈춘 보고만 끊는다(`recordProgress`).
-         *          Windows 는 폴트 스레드가 시한마다 진척을 보고, POSIX 는 `alarm` 시그널이 진척을 보고 다시 건다.
-         */
-        void setReportDeadline( uint32 seconds );
         /** @brief 진척 없이 버틸 시간(초)입니다(`setReportDeadline`). */
         uint32 getReportDeadlineSeconds() const { return _reportDeadlineSeconds.load(); }
         /** @brief 지금까지의 진척 수입니다. 기다리는 쪽(폴트 스레드 · 시한 시그널)이 시한마다 앞의 값과 비교합니다. */
         uint32 getProgress() const { return _reportProgress.load(); }
 
     private:
+        friend struct CrashHandlerTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 빵부스러기를 `crash_<세션>.breadcrumbs.txt` 로 씁니다. 비어 있으면 쓰지 않습니다. 할당하지 않습니다. */
         void writeBreadcrumbFile() const;
         /** @brief 심볼 변환한 콜 스택을 파일로 남깁니다(배포 환경에서는 아무도 stderr 를 보지 않는다 — 파일이어야 보내 줄 수 있다). */
@@ -157,6 +148,8 @@ namespace sw
 
         /** @brief 설치 · 해제가 처리기 사슬(`_pOuter`)을 바꿀 때 잡는 잠금입니다. 크래시 경로는 잡지 않는다(원자 포인터만 읽는다). */
         static mutex& getChainMutex();
+        /** @brief 설치를 풉니다. 마지막 처리기가 풀리면 OS 훅을 떼고 이전 처리기를 되돌립니다. 설치돼 있지 않으면 아무것도 하지 않습니다. */
+        void uninstall();
 
         /** @brief OS 훅(플랫폼 파일)은 가장 안쪽 처리기(`_s_pInstalled`)를 읽는다. */
         friend struct CrashHandlerProcessHook;

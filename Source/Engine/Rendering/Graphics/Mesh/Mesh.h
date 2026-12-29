@@ -62,8 +62,6 @@ namespace sw
         bool hasSkinFor( size_t skinVertexCount, size_t vertexCount ) const { return getBoneCount() > 0 && skinVertexCount == vertexCount; }
         /** @brief 단위 역 바인드 @p boneCount 개짜리 묶음입니다(정점이 이미 각 본의 공간에 있는 메시). */
         static MeshSkinBinding makeIdentity( uint32 boneCount ) { return MeshSkinBinding{ vector<float4x4>( boneCount, float4x4::Identity ), kAnyLayout }; }
-        /** @brief 한 팔레트로 함께 그릴 수 있으면 true 입니다 — 본 수와 역 바인드가 허용 오차 안이고 본 배치가 같습니다(`kAnyLayout` 은 어느 배치와도 맞습니다). */
-        bool matches( const MeshSkinBinding& other ) const;
         /**
          * @brief @p listSkin 정점을 이 묶음의 팔레트로 그려도 같은 그림이면 true 입니다 — 본 수와 배치가 같고 정점이 쓰는 본의 역 바인드가 허용 오차 안입니다.
          * @details 쓰지 않는 본의 차이는 그림에 닿지 않는다. 부품 파일마다 저작 때 안 쓰는 본의 자세가 다른 캐릭터 팩(머리카락과 몸)이 있다.
@@ -84,8 +82,12 @@ namespace sw
         static void skinVertex( const vector<float4x4>& listMatrix, const MeshSkinVertex& skin, MeshVertex& inoutVertex );
 
     private:
+        friend struct MeshSkinBindingTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 본 하나의 역 바인드가 허용 오차 안이면 true 입니다. 본 수가 같아야 합니다. */
         bool hasSameBone( const MeshSkinBinding& other, size_t boneIndex ) const;
+        /** @brief 한 팔레트로 함께 그릴 수 있으면 true 입니다 — 본 수와 역 바인드가 허용 오차 안이고 본 배치가 같습니다(`kAnyLayout` 은 어느 배치와도 맞습니다). */
+        bool matches( const MeshSkinBinding& other ) const;
     };
 
     /**
@@ -221,22 +223,14 @@ namespace sw
 
         /** @brief 칸이 위 범위(짝수 프레임 수 · 2 의 거듭제곱 해상도 · 아틀라스 상한 · 양의 반지름) 안이면 true 입니다. */
         [[nodiscard]] bool isValid() const;
-        /** @brief 아틀라스 한 변 텍셀 수입니다. */
-        uint32 getAtlasSize() const { return _framesPerAxis * _frameResolution; }
-        /** @brief 아틀라스 밉 수입니다(프레임 한 변이 `kMinMipFrameResolution` 이 될 때까지). */
-        uint32 getMipCount() const;
 
         /** @brief 방향(@p direction, y 가 위, 아래 반구는 수평으로 누른다)을 위쪽 반구 팔면체 사상으로 [0, 1]² 에 폅니다. */
         [[nodiscard]] static float2 encodeHemisphereOctahedral( const float3& direction );
-        /** @brief `encodeHemisphereOctahedral` 의 역입니다(단위 벡터). */
-        [[nodiscard]] static float3 decodeHemisphereOctahedral( const float2& uv );
         /**
          * @brief 프레임 방향(물체에서 카메라 쪽)의 그림 축입니다. 오른쪽 = normalize( (0, 1, 0) × 방향 ), 위 = 방향 × 오른쪽. 방향이 거의 수직이면 오른쪽은 +X 다.
          * @details 굽기의 픽셀 (x, y) 는 중심 + 오른쪽 × sx × 반지름 + 위 × sy × 반지름(sx · sy 는 [-1, 1], y 는 위가 +)이고, 셰이더가 같은 축으로 UV 를 낸다.
          */
         static void makeFrameBasis( const float3& direction, float3& outRight, float3& outUp );
-        /** @brief 프레임 (@p frameX, @p frameY) 의 방향입니다(격자 꼭짓점 uv = 번호 / (N - 1)). */
-        [[nodiscard]] float3 computeFrameDirection( uint32 frameX, uint32 frameY ) const;
 
         /** @brief 시선에 가까운 세 프레임과 무게입니다(무게 합 1). */
         struct FrameBlend
@@ -288,6 +282,18 @@ namespace sw
          *          화면 밖에서 바꾸면 그림자만 모양이 바뀐다. @p threshold 가 0 이하면 끈 것이다.
          */
         [[nodiscard]] static bool selectByScreenSize( bool bShowingImpostor, float32 screenSize, float32 threshold, float32 hysteresis );
+
+    private:
+        friend struct MeshImpostorTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 아틀라스 한 변 텍셀 수입니다. */
+        uint32 getAtlasSize() const { return _framesPerAxis * _frameResolution; }
+        /** @brief 아틀라스 밉 수입니다(프레임 한 변이 `kMinMipFrameResolution` 이 될 때까지). */
+        uint32 getMipCount() const;
+        /** @brief 프레임 (@p frameX, @p frameY) 의 방향입니다(격자 꼭짓점 uv = 번호 / (N - 1)). */
+        [[nodiscard]] float3 computeFrameDirection( uint32 frameX, uint32 frameY ) const;
+        /** @brief `encodeHemisphereOctahedral` 의 역입니다(단위 벡터). */
+        [[nodiscard]] static float3 decodeHemisphereOctahedral( const float2& uv );
     };
 
     /**
@@ -411,8 +417,6 @@ namespace sw
          * @param cpuAccess CPU 정점을 업로드 뒤에도 쥐는가입니다. 되읽을 파일이 없는 메시라 `Keep` 만 된다(assert) — 놓을 수 있는 것은 `createForAsset` 의 파일 메시다
          */
         static shared_ptr<Mesh> create( MeshCPUAccess cpuAccess );
-        /** @brief `.mesh` 파일 @p sourceAsset 에서 읽어 채울 빈 메시를 만듭니다. `ReleaseAfterUpload` 면 GPU 에 올린 뒤 CPU 정점을 놓고 필요할 때 이 파일을 다시 읽는다(메시 캐시가 부른다). */
-        static shared_ptr<Mesh> createForAsset( const AssetID& sourceAsset, MeshCPUAccess cpuAccess );
         /**
          * @brief 읽은 `.mesh` 내용 @p data 로 채운 메시를 만듭니다(`createForAsset` + 정점 · 스킨 · 모프 · 구간 · LOD · 임포스터). 구간 · LOD 가 정점과 맞지 않으면 nullptr 입니다.
          * @details 메시 캐시의 로드가 쓰고, 캐시를 거치지 않고 디스크의 지금 바이트를 읽어야 하는 쪽(임포트 워커의 굽기 — 캐시의 살아 있는 메시는 방금 다시 임포트한 파일보다 낡을 수 있다)도 쓴다.
@@ -442,25 +446,11 @@ namespace sw
          * @details 정점 수가 바뀌면 스킨 · 모프 타깃을, 인덱스 수가 바뀌면 구간을 뗀다(옛 번호 · 범위가 새 기하 밖을 가리킨다). 실패로 비운 메시도 같다.
          */
         [[nodiscard]] bool setGeometryWithTangents( vector<MeshVertex>&& listVertex, vector<uint32>&& listIndex );
-        /**
-         * @brief 삼각형 목록 정점(정점 셋이 삼각형 하나, 공유 정점 없음)을 설정합니다 — 인덱스는 0..n-1 입니다. 탄젠트는 `computeTangents` 로 다시 구합니다.
-         * @details 탄젠트는 위치 · 노멀 · UV 에서 나오는 값이라(경계 반지름처럼) 메시가 정한다. 정점을 만드는 쪽(도형 · 지형 · 물 · 잘린 조각 · 테스트)은
-         *          탄젠트를 채우지 않아도 되고, 채우지 않은 정점이 0 탄젠트로 그려지는 일이 없다. 이미 구한 탄젠트(`.mesh`)는 `setGeometryWithTangents` 로 넣는다
-         *          (임포트가 `computeTangents` 로 구해 파일에 실은 값이라 런타임이 로드마다 다시 구하지 않는다 — 언리얼 · 유니티가 임포트 때 MikkTSpace 를 베이크하는 것과 같다).
-         */
-        void setVertices( const vector<MeshVertex>& listVertex );
-        void setVertices( vector<MeshVertex>&& listVertex );
+        void               setVertices( vector<MeshVertex>&& listVertex );
         /** @brief 게임 코드의 정점(`MeshBuildVertex`)으로 `setVertices` 와 같이 설정합니다 — GPU 정점 칸으로 옮기는 일은 여기 하나다. */
         void setBuildVertices( const vector<MeshBuildVertex>& listVertex );
         /**
-         * @brief 인덱스 삼각형의 탄젠트(`MeshVertex::_arrTangent`)를 위치 · 노멀 · UV 로 구합니다. 기준은 이 함수 하나입니다(런타임 · 임포트 · `.mesh` 쓰기).
-         * @details MikkTSpace 와 같은 규약이다 — 면마다 UV 기울기에서 탄젠트 · 바이탄젠트를 구해 모서리 각도로 가중하고, 위치 · 노멀 · UV 가 비트까지 같은 정점끼리
-         *          (손잡이가 같은 면끼리만) 모아 더한 뒤 노멀에 직교화한다. W 는 바이탄젠트 부호(cross( N, T ) 와 면의 바이탄젠트가 같은 쪽이면 +1)다.
-         *          UV 가 퇴화해(면적 0) 기울기가 없는 정점은 노멀에 수직이고 +X 에 가장 가까운 방향을 받는다(노멀이 X 축이면 +Z). 셰이더의 노멀 맵은 평평한 맵에서 노멀을 그대로 낸다.
-         */
-        static void computeTangents( vector<MeshVertex>& inoutListVertex, const vector<uint32>& listIndex );
-        /**
-         * @brief `computeTangents` 가 표시한 이음매 정점에 변 묶음을 적어 이음매 변과 안쪽 변을 두 끝점만으로 가르게 합니다(`MeshVertex::isSeamEdge`).
+         * @brief `computeTangents` 가 표시한 이음매 정점에 변 묶음을 적어 이음매 변과 안쪽 변을 두 끝점만으로 가르게 합니다(`MeshVertex::getSeamEdgeMask`).
          * @details 헐 셰이더는 이웃 삼각형을 모른다 — 변을 가르려면 두 끝점의 값뿐이다. 이음매 변마다 두 끝이 비트 하나를 나눠 갖고, 이음매가 아닌 변으로 이어진 정점과는 비트를 나누지 않는다
          *          (그래프 색칠, 비트 6 개). 끝점 하나만 갈린 이음매 변(다트의 끝)의 다른 끝도 이음매 정점이 된다. 정렬이 들어 임포트(`.mesh` 쓰기) · 내장 도형만 부른다 — 런타임에 짓는 메시는
          *          모든 비트(두 끝이 이음매면 이음매 변)로 둔다.
@@ -575,8 +565,8 @@ namespace sw
         const MeshSkinBinding& getSkinBinding() const { return _skinBinding; }
         /**
          * @brief 모프 타깃(블렌드 셰이프)을 설정합니다. 내용 번호가 바뀝니다. 정점 번호가 범위 밖인 차이가 있거나 CPU 정점을 이미 놓았으면 오류를 남기고 타깃을 비운 채 false 입니다.
-         * @details 타깃은 GPU 스키닝 컴퓨트가 스키닝 앞에 가중치만큼 더한다(모프 풀의 원본 데이터이며 사본은 공유한다). 가중치는 메시가 아니라 그리는 유닛이 낸다
-         *          (`SkeletalMeshComponent::setMorphWeight`). 그래서 모프 타깃이 있는 메시는 스킨 구간으로 간다(스킨이 없으면 임포트가 고정 본 하나를 준다).
+         * @details 타깃은 GPU 스키닝 컴퓨트가 스키닝 앞에 가중치만큼 더한다(모프 풀의 원본 데이터이며 사본은 공유한다). 가중치는 메시가 아니라 그리는 유닛이 낸다.
+         *          그래서 모프 타깃이 있는 메시는 스킨 구간으로 간다(스킨이 없으면 임포트가 고정 본 하나를 준다).
          */
         [[nodiscard]] bool setMorphTargets( vector<MeshMorphTarget> listTarget );
         /**
@@ -610,11 +600,6 @@ namespace sw
         uint32 getDrawVertexCount() const { return _vertexCount + _lodVertexCount; }
         /** @brief 그릴 인덱스 흐름의 길이입니다(LOD 0 + 낮은 단계). */
         uint32 getDrawIndexCount() const { return static_cast<uint32>( _listIndex.size() + _listLODIndex.size() ); }
-        /**
-         * @brief LOD 사슬의 마지막 단계인 팔면체 임포스터를 겁니다(`.mesh` 의 `IMPO` 덩어리, 메시 캐시가 건다). 프레임 수 0 은 떼기이고, 칸이 틀렸으면(`MeshImpostor::isValid`) 오류를 남기고 뗀다.
-         * @details 그리는 쪽은 식생이다(`FoliageComponent` 가 먼 셀을 임포스터 쿼드로 바꿔 그린다 — 언리얼 HLOD · SpeedTree 빌보드 단계 자리). 정점 · 내용 번호는 그대로다.
-         */
-        void setImpostor( const MeshImpostor& impostor );
         /** @brief 임포스터 서술입니다. `hasImpostor` 가 거짓이면 빈 값입니다. */
         const MeshImpostor& getImpostor() const { return _impostor; }
         /** @brief 임포스터가 있으면 true 입니다. */
@@ -649,17 +634,11 @@ namespace sw
          *          경계 반지름처럼 정점에서 바로 구한다 — 파일 · 내장 도형 · 절차 메시 · 조각 모두 같은 한 함수(`computeUVDensity`)를 거친다.
          */
         float32 getUVDensity() const { return _uvDensity; }
-        /** @brief 삼각형 @p listIndex 의 메시 공간 면적 합과 UV 면적 합으로 UV 밀도를 구합니다(`getUVDensity`). UV 면적이 0 이면 0 입니다. */
-        [[nodiscard]] static float32 computeUVDensity( const vector<MeshVertex>& listVertex, const vector<uint32>& listIndex );
         /**
          * @brief 평균 변 길이(메시 공간) — 평균 넓이 정삼각형의 변입니다. `setVertices` 가 UV 밀도와 함께 구합니다. 삼각형이 없으면 0 입니다.
          * @details 머티리얼 변위가 원래 꼭짓점의 높이 밉을 고를 때 쓴다 — 꼭짓점을 나누는 패치마다 변이 달라, 메시 하나에 같은 값이어야 틈이 없다(material_displacement.hlsli `Displacement::computeVertexHeightMipLevel`).
          */
         float32 getMeanEdgeLength() const { return _meanEdgeLength; }
-        /** @brief 삼각형 @p listIndex 의 메시 공간 면적 합과 수로 평균 변 길이를 구합니다(`getMeanEdgeLength`). */
-        [[nodiscard]] static float32 computeMeanEdgeLength( const vector<MeshVertex>& listVertex, const vector<uint32>& listIndex );
-        /** @brief 정점의 축 정렬 경계 상자입니다(`getLocalBoundsMin` · `getLocalBoundsMax`). 정점이 없으면 원점 한 점입니다. 임포스터 굽기도 같은 정의를 쓴다. */
-        [[nodiscard]] static AABB computeLocalBounds( const vector<MeshVertex>& listVertex );
         /** @brief @p center 에서 가장 먼 정점까지의 거리입니다. 상자 중심을 넘기면 `getBoundingRadius` 와 같은 구입니다(언리얼 `FBoxSphereBounds` 의 구). */
         [[nodiscard]] static float32 computeBoundingRadius( const vector<MeshVertex>& listVertex, const float3& center );
         /** @brief 메시 공간 경계 상자의 중심입니다(경계 구의 중심). 정점이 없으면 원점입니다. */
@@ -689,6 +668,8 @@ namespace sw
         MeshRenderData& getRenderData() const { return *_renderData; }
 
     private:
+        friend struct MeshTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 강체 스킨 원본 한 벌을 새로 짓습니다(`getOrCreateRigidSkinSource` 의 캐시가 없을 때 부른다). */
         static shared_ptr<Mesh> createRigidSkinSource( const Mesh& source );
         /** @brief 정점에서 경계 반지름을 다시 구합니다. */
@@ -707,6 +688,20 @@ namespace sw
         void releaseCPUVertices();
         /** @brief 원본 파일에서 CPU 정점을 다시 채웁니다(잠금 `_cpuVertexMutex` 안에서 부른다). */
         [[nodiscard]] bool reloadCPUVertices();
+        /**
+         * @brief 인덱스 삼각형의 탄젠트(`MeshVertex::_arrTangent`)를 위치 · 노멀 · UV 로 구합니다. 기준은 이 함수 하나입니다(런타임 · 임포트 · `.mesh` 쓰기).
+         * @details MikkTSpace 와 같은 규약이다 — 면마다 UV 기울기에서 탄젠트 · 바이탄젠트를 구해 모서리 각도로 가중하고, 위치 · 노멀 · UV 가 비트까지 같은 정점끼리
+         *          (손잡이가 같은 면끼리만) 모아 더한 뒤 노멀에 직교화한다. W 는 바이탄젠트 부호(cross( N, T ) 와 면의 바이탄젠트가 같은 쪽이면 +1)다.
+         *          UV 가 퇴화해(면적 0) 기울기가 없는 정점은 노멀에 수직이고 +X 에 가장 가까운 방향을 받는다(노멀이 X 축이면 +Z). 셰이더의 노멀 맵은 평평한 맵에서 노멀을 그대로 낸다.
+         */
+        static void computeTangents( vector<MeshVertex>& inoutListVertex, const vector<uint32>& listIndex );
+        /**
+         * @brief LOD 사슬의 마지막 단계인 팔면체 임포스터를 겁니다(`.mesh` 의 `IMPO` 덩어리, 메시 캐시가 건다). 프레임 수 0 은 떼기이고, 칸이 틀렸으면(`MeshImpostor::isValid`) 오류를 남기고 뗀다.
+         * @details 그리는 쪽은 식생이다(`FoliageComponent` 가 먼 셀을 임포스터 쿼드로 바꿔 그린다 — 언리얼 HLOD · SpeedTree 빌보드 단계 자리). 정점 · 내용 번호는 그대로다.
+         */
+        void setImpostor( const MeshImpostor& impostor );
+        /** @brief `.mesh` 파일 @p sourceAsset 에서 읽어 채울 빈 메시를 만듭니다. `ReleaseAfterUpload` 면 GPU 에 올린 뒤 CPU 정점을 놓고 필요할 때 이 파일을 다시 읽는다(메시 캐시가 부른다). */
+        static shared_ptr<Mesh> createForAsset( const AssetID& sourceAsset, MeshCPUAccess cpuAccess );
 
     private:
         friend class MeshCPUView;    // CPU 정점은 토큰으로만 읽는다

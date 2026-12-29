@@ -54,8 +54,6 @@ namespace sw::editor
 
         /** @brief 평면 점의 화면 자리입니다. */
         float2 toScreen( const float2& point ) const;
-        /** @brief 격자 걸음(평면 단위)입니다. 손잡이는 이 걸음의 `kSnapDivisions` 분의 1 에 맞춰 놓인다. */
-        float32 getGridStep() const { return _gridStep; }
         /** @brief 격자선을 그리고, 자동화가 켜져 있으면 격자점마다 표식 `<pMarkPrefix>.grid.<가로 번호>_<세로 번호>`(번호 = 좌표 / 걸음)를 남깁니다. */
         void drawGrid( const utf8* pMarkPrefix ) const;
         void drawLine( const float2& from, const float2& to, uint32 color, float32 thickness ) const;

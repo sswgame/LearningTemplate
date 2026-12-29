@@ -6,6 +6,7 @@
 
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Subsystem/SubsystemSimulationStateTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestSubsystemCollectionLookup )
 
@@ -585,9 +586,9 @@ SW_TEST_CASE( SubsystemCollectionLookupTest, AddStampsSimulationStateDeclaration
     const Subsystem&    process  = collection.emplaceSubsystem<ScopeTestSubsystem>( nullptr );
     const Subsystem&    instance = collection.emplaceSubsystem<ScopeInstanceSubsystem>();
     const Subsystem&    derived  = collection.emplaceSubsystem<ScopeDeclaredDerivedSubsystem>();
-    SW_EXPECT_TRUE( process.getSimulationState().getType() == SubsystemSimulationStateType::Process );
-    SW_EXPECT_TRUE( instance.getSimulationState().getType() == SubsystemSimulationStateType::Presentation );
-    SW_EXPECT_TRUE( derived.getSimulationState().getType() == SubsystemSimulationStateType::Derived );
+    SW_EXPECT_TRUE( SubsystemSimulationStateTestAccess::getType( process.getSimulationState() ) == SubsystemSimulationStateType::Process );
+    SW_EXPECT_TRUE( SubsystemSimulationStateTestAccess::getType( instance.getSimulationState() ) == SubsystemSimulationStateType::Presentation );
+    SW_EXPECT_TRUE( SubsystemSimulationStateTestAccess::getType( derived.getSimulationState() ) == SubsystemSimulationStateType::Derived );
 }
 
 SW_TEST_FILE_END()

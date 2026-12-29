@@ -8,6 +8,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Audio/OfflineAudioEngine.h"
+#include "Unit/Engine/Audio/Scene/SceneAudioSubsystemTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestAudioEmitterActivation )
 
@@ -21,7 +22,7 @@ SW_TEST_CASE( AudioEmitterActivationTest, OwnerDeactivationStopsAndReactivationR
 {
     test::OfflineAudioEngine offline;
     GameObjectManager        manager;
-    manager.getSubsystem<SceneAudioSubsystem>().setAudioEngine( &offline.getEngine() );
+    SceneAudioSubsystemTestAccess::setAudioEngine( manager.getSubsystem<SceneAudioSubsystem>(), &offline.getEngine() );
     GameObject* pObject = manager.createGameObject( hashed_string( "PooledEnemy" ) );
     SW_REQUIRE_NOT_NULL( pObject );
     AudioEmitterComponent* pEmitter = pObject->addComponent<AudioEmitterComponent>();
@@ -44,7 +45,7 @@ SW_TEST_CASE( AudioEmitterActivationTest, OwnerDeactivationStopsAndReactivationR
     offline.renderBlocks( 4 );
     SW_EXPECT_EQUAL( 1u, offline.getInstanceCount() ); // 다시 켜면 다시 낸다
 
-    manager.getSubsystem<SceneAudioSubsystem>().setAudioEngine( nullptr );
+    SceneAudioSubsystemTestAccess::setAudioEngine( manager.getSubsystem<SceneAudioSubsystem>(), nullptr );
 }
 
 SW_TEST_FILE_END()

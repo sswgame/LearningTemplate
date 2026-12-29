@@ -673,8 +673,6 @@ namespace sw
          * @details 톤맵하는 패스와, 톤맵 없이 퍼뮤테이션 `kPostDisplayEncodeDefine` 으로 표시 부호화만 하는 Tonemap(2D · 툰) · Present 다.
          */
         [[nodiscard]] bool supportsScreenBufferView() const;
-        /** @brief 퍼뮤테이션 목록에 @p define 이 켜져 있는지입니다("이름" 또는 "이름=값"의 이름 부분을 견준다 — 셰이더는 `defined()` 로 본다). */
-        [[nodiscard]] bool hasPermutationDefine( string_view define ) const;
         /**
          * @brief 이 패스의 컴퓨트 구현(`_implementation="Compute"`)이 컴파일할 셰이더 경로와 define 입니다. 픽셀 구현과 같은 파일 · define 에 `kPassComputeImplementationDefine` 을 더한다.
          * @details 런타임 PSO(`FramePSOManager`)와 쿠커가 함께 부른다. 진입점은 컴퓨트 스테이지 기본값(`CSMain`)이다.
@@ -685,5 +683,9 @@ namespace sw
          * @details 런타임 PSO(`FramePSOManager` 의 타일 PSO)와 쿠커가 함께 부른다. 정점 진입점은 `kDeferredTileVertexEntryPoint` 다.
          */
         [[nodiscard]] RenderPassShaderSelection selectDeferredTileShader( uint32 tileClass, const EngineDefaultAssets& engineDefaultAssets ) const;
+
+    private:
+        /** @brief 퍼뮤테이션 목록에 @p define 이 켜져 있는지입니다("이름" 또는 "이름=값"의 이름 부분을 견준다 — 셰이더는 `defined()` 로 본다). */
+        [[nodiscard]] bool hasPermutationDefine( string_view define ) const;
     };
 } // namespace sw

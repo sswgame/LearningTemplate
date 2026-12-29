@@ -4,6 +4,18 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct ScreenshotRequestQueueSubsystemTestAccess @brief `ScreenshotRequestQueueSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ScreenshotRequestQueueSubsystemTestAccess
+    {
+        static uint32                requestFile( ScreenshotRequestQueueSubsystem& self, const AbsolutePath& filePath, RHITextureHandle sourceTexture, RHIFormat sourceFormat ) { return self.requestFile( filePath, sourceTexture, sourceFormat ); }
+        static uint32                requestPNGBytes( ScreenshotRequestQueueSubsystem& self, string_view requestName, RHITextureHandle sourceTexture, RHIFormat sourceFormat ) { return self.requestPNGBytes( requestName, sourceTexture, sourceFormat ); }
+        static ScreenshotTicketState findResult( const ScreenshotRequestQueueSubsystem& self, uint32 ticket ) { return self.findResult( ticket ); }
+        static bool                  takePNGBytes( ScreenshotRequestQueueSubsystem& self, uint32 ticket, vector<uint8>& outPNGBytes ) { return self.takePNGBytes( ticket, outPNGBytes ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestScreenshotRequestQueueSubsystem )
 
 // ScreenshotRequestQueueTest — 스크린샷 우편함: 요청은 받은 차례의 줄이고 표마다 제 결과를 읽는다. 처리하면 끝나지 않은 요청이 없다. 패킷 칸은 하나다.
@@ -27,26 +39,26 @@ SW_TEST_CASE( ScreenshotRequestQueueTest, EachTicketReadsItsOwnResult )
     SW_EXPECT_FALSE( queue.hasUnfinishedRequest() );
     const AbsolutePath first   = makeShotPath( "a.png" );
     const AbsolutePath second  = makeShotPath( "b.png" );
-    const uint32       ticketA = queue.requestFile( first, RHITextureHandle{}, RHIFormat::R8G8B8A8_UNORM );
-    const uint32       ticketB = queue.requestFile( second, RHITextureHandle{}, RHIFormat::R8G8B8A8_UNORM );
+    const uint32       ticketA = ScreenshotRequestQueueSubsystemTestAccess::requestFile( queue, first, RHITextureHandle{}, RHIFormat::R8G8B8A8_UNORM );
+    const uint32       ticketB = ScreenshotRequestQueueSubsystemTestAccess::requestFile( queue, second, RHITextureHandle{}, RHIFormat::R8G8B8A8_UNORM );
     SW_EXPECT_NOT_EQUAL( ticketA, ticketB );
     SW_EXPECT_TRUE( queue.hasUnfinishedRequest() );
-    SW_EXPECT_TRUE( queue.findResult( ticketA ) == ScreenshotTicketState::Pending );
+    SW_EXPECT_TRUE( ScreenshotRequestQueueSubsystemTestAccess::findResult( queue, ticketA ) == ScreenshotTicketState::Pending );
 
     ScreenshotRequest request;
     SW_REQUIRE_TRUE( queue.take( request ) );
     SW_EXPECT_TRUE( first == request._path ); // 덮어쓰지 않고 받은 차례다
     SW_EXPECT_EQUAL( ticketA, request._ticket );
     queue.reportCompleted( request._ticket, false );
-    SW_EXPECT_TRUE( queue.findResult( ticketA ) == ScreenshotTicketState::Failed );
-    SW_EXPECT_TRUE( queue.findResult( ticketB ) == ScreenshotTicketState::Pending );
+    SW_EXPECT_TRUE( ScreenshotRequestQueueSubsystemTestAccess::findResult( queue, ticketA ) == ScreenshotTicketState::Failed );
+    SW_EXPECT_TRUE( ScreenshotRequestQueueSubsystemTestAccess::findResult( queue, ticketB ) == ScreenshotTicketState::Pending );
 
     SW_REQUIRE_TRUE( queue.take( request ) );
     queue.reportCompleted( ticketB, true );
-    SW_EXPECT_TRUE( queue.findResult( ticketB ) == ScreenshotTicketState::Written );
+    SW_EXPECT_TRUE( ScreenshotRequestQueueSubsystemTestAccess::findResult( queue, ticketB ) == ScreenshotTicketState::Written );
     SW_EXPECT_FALSE( queue.hasUnfinishedRequest() );
-    SW_EXPECT_TRUE( queue.findResult( 0 ) == ScreenshotTicketState::Unknown );
-    SW_EXPECT_TRUE( queue.findResult( ticketB + 1 ) == ScreenshotTicketState::Unknown ); // 내준 적 없는 표
+    SW_EXPECT_TRUE( ScreenshotRequestQueueSubsystemTestAccess::findResult( queue, 0 ) == ScreenshotTicketState::Unknown );
+    SW_EXPECT_TRUE( ScreenshotRequestQueueSubsystemTestAccess::findResult( queue, ticketB + 1 ) == ScreenshotTicketState::Unknown ); // 내준 적 없는 표
 }
 
 /** @brief [ScreenshotRequestQueueTest] 줄이 차면 새 요청은 받지 않고 그 표는 곧바로 실패다 */
@@ -57,10 +69,10 @@ SW_TEST_CASE( ScreenshotRequestQueueTest, FullQueueFailsTheNewTicket )
     const AbsolutePath              path = makeShotPath( "full.png" );
     for ( uint32 index = 0; index < ScreenshotRequestQueueSubsystem::kMaxPendingCount; ++index )
     {
-        (void)queue.requestFile( path, RHITextureHandle{}, RHIFormat::R8G8B8A8_UNORM );
+        (void)ScreenshotRequestQueueSubsystemTestAccess::requestFile( queue, path, RHITextureHandle{}, RHIFormat::R8G8B8A8_UNORM );
     }
-    const uint32 overflow = queue.requestFile( path, RHITextureHandle{}, RHIFormat::R8G8B8A8_UNORM );
-    SW_EXPECT_TRUE( queue.findResult( overflow ) == ScreenshotTicketState::Failed );
+    const uint32 overflow = ScreenshotRequestQueueSubsystemTestAccess::requestFile( queue, path, RHITextureHandle{}, RHIFormat::R8G8B8A8_UNORM );
+    SW_EXPECT_TRUE( ScreenshotRequestQueueSubsystemTestAccess::findResult( queue, overflow ) == ScreenshotTicketState::Failed );
 }
 
 /** @brief [ScreenshotRequestQueueTest] 빈 경로는 요청 경로 형식(`AbsolutePath`)이 되지 못한다 — 우편함에 "요청 없음" 과 같은 빈 요청이 들어갈 길이 없다 */
@@ -123,15 +135,15 @@ SW_TEST_CASE( ScreenshotRequestQueueTest, PacketClaimReportsOnEveryExit )
 SW_TEST_CASE( ScreenshotRequestQueueTest, EarlierTicketSurvivesLaterResults )
 {
     ScreenshotRequestQueueSubsystem queue;
-    const uint32                    editorTicket  = queue.requestFile( makeShotPath( "editor.png" ), RHITextureHandle{}, RHIFormat::R8G8B8A8_UNORM );
-    const uint32                    startupTicket = queue.requestFile( makeShotPath( "startup.png" ), RHITextureHandle{}, RHIFormat::R8G8B8A8_UNORM );
+    const uint32                    editorTicket  = ScreenshotRequestQueueSubsystemTestAccess::requestFile( queue, makeShotPath( "editor.png" ), RHITextureHandle{}, RHIFormat::R8G8B8A8_UNORM );
+    const uint32                    startupTicket = ScreenshotRequestQueueSubsystemTestAccess::requestFile( queue, makeShotPath( "startup.png" ), RHITextureHandle{}, RHIFormat::R8G8B8A8_UNORM );
     ScreenshotRequest               request;
     SW_REQUIRE_TRUE( queue.take( request ) );
     queue.reportCompleted( request._ticket, true );
     SW_REQUIRE_TRUE( queue.take( request ) );
     queue.reportCompleted( request._ticket, false ); // 뒤 요청은 실패했다
-    SW_EXPECT_TRUE( queue.findResult( editorTicket ) == ScreenshotTicketState::Written );
-    SW_EXPECT_TRUE( queue.findResult( startupTicket ) == ScreenshotTicketState::Failed );
+    SW_EXPECT_TRUE( ScreenshotRequestQueueSubsystemTestAccess::findResult( queue, editorTicket ) == ScreenshotTicketState::Written );
+    SW_EXPECT_TRUE( ScreenshotRequestQueueSubsystemTestAccess::findResult( queue, startupTicket ) == ScreenshotTicketState::Failed );
 }
 
 /** @brief [ScreenshotRequestQueueTest] 바이트 요청은 이름이 있어야 하고, 결과는 제 표로 한 번만 받는다 — 뒤에 끝난 다른 요청(파일 · 바이트)이 앞 표의 결과를 덮지 않는다 */
@@ -139,12 +151,12 @@ SW_TEST_CASE( ScreenshotRequestQueueTest, PNGBytesAreTakenOnceByTicket )
 {
     ScreenshotRequestQueueSubsystem queue;
     SW_EXPECT_LOG( "ScreenshotRequestQueueSubsystem.EmptyByteRequestName" ); // 이름 없는 요청은 오류로 거절한다
-    SW_EXPECT_EQUAL( 0u, queue.requestPNGBytes( "", RHITextureHandle{ 7 }, RHIFormat::R8G8B8A8_UNORM ) );
+    SW_EXPECT_EQUAL( 0u, ScreenshotRequestQueueSubsystemTestAccess::requestPNGBytes( queue, "", RHITextureHandle{ 7 }, RHIFormat::R8G8B8A8_UNORM ) );
     SW_EXPECT_FALSE( queue.hasUnfinishedRequest() );
 
-    const uint32 ticketA = queue.requestPNGBytes( "thumb.a", RHITextureHandle{ 7 }, RHIFormat::R8G8B8A8_UNORM );
-    const uint32 ticketB = queue.requestPNGBytes( "thumb.b", RHITextureHandle{ 7 }, RHIFormat::R8G8B8A8_UNORM );
-    const uint32 ticketC = queue.requestFile( makeShotPath( "c.png" ), RHITextureHandle{}, RHIFormat::R8G8B8A8_UNORM );
+    const uint32 ticketA = ScreenshotRequestQueueSubsystemTestAccess::requestPNGBytes( queue, "thumb.a", RHITextureHandle{ 7 }, RHIFormat::R8G8B8A8_UNORM );
+    const uint32 ticketB = ScreenshotRequestQueueSubsystemTestAccess::requestPNGBytes( queue, "thumb.b", RHITextureHandle{ 7 }, RHIFormat::R8G8B8A8_UNORM );
+    const uint32 ticketC = ScreenshotRequestQueueSubsystemTestAccess::requestFile( queue, makeShotPath( "c.png" ), RHITextureHandle{}, RHIFormat::R8G8B8A8_UNORM );
     SW_REQUIRE_TRUE( ticketA != 0 && ticketB != 0 );
     ScreenshotRequest request;
     SW_REQUIRE_TRUE( queue.take( request ) );
@@ -160,13 +172,13 @@ SW_TEST_CASE( ScreenshotRequestQueueTest, PNGBytesAreTakenOnceByTicket )
     queue.reportCompleted( request._ticket, true );
 
     vector<uint8> bytes;
-    SW_EXPECT_FALSE( queue.takePNGBytes( ticketC, bytes ) ); // 파일 요청 표에는 바이트가 없다
-    SW_REQUIRE_TRUE( queue.takePNGBytes( ticketA, bytes ) ); // 뒤 요청이 끝났어도 제 표로 받는다
+    SW_EXPECT_FALSE( ScreenshotRequestQueueSubsystemTestAccess::takePNGBytes( queue, ticketC, bytes ) ); // 파일 요청 표에는 바이트가 없다
+    SW_REQUIRE_TRUE( ScreenshotRequestQueueSubsystemTestAccess::takePNGBytes( queue, ticketA, bytes ) ); // 뒤 요청이 끝났어도 제 표로 받는다
     SW_EXPECT_TRUE( bytes.size() == 3 );
-    SW_EXPECT_FALSE( queue.takePNGBytes( ticketA, bytes ) ); // 한 번만
-    SW_REQUIRE_TRUE( queue.takePNGBytes( ticketB, bytes ) );
+    SW_EXPECT_FALSE( ScreenshotRequestQueueSubsystemTestAccess::takePNGBytes( queue, ticketA, bytes ) ); // 한 번만
+    SW_REQUIRE_TRUE( ScreenshotRequestQueueSubsystemTestAccess::takePNGBytes( queue, ticketB, bytes ) );
     SW_EXPECT_TRUE( bytes.size() == 1 );
-    SW_EXPECT_TRUE( queue.findResult( ticketA ) == ScreenshotTicketState::Written );
+    SW_EXPECT_TRUE( ScreenshotRequestQueueSubsystemTestAccess::findResult( queue, ticketA ) == ScreenshotTicketState::Written );
 }
 
 SW_TEST_FILE_END()

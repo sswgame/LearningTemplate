@@ -162,7 +162,7 @@ namespace sw
                         return false;
                     if ( def._selector.empty() )
                         return fail( context, element, "Rule needs _selector" );
-                    const expected<void> selector = UIStyleSelector::parse( def._selector, rule._selector );
+                    const expected<void> selector = UIStyleSheetAssetInternal::parse( def._selector, rule._selector );
                     if ( selector.has_value() == false )
                         return failFormat( context, element, "%#", selector.error() );
 
@@ -280,24 +280,25 @@ namespace sw
                 } );
                 return bFound;
             }
+
+            /** @brief 선택자 문자열을 읽습니다. 모르는 문법이나 상태 이름이면 그 이유입니다. */
+            static expected<void> parse( string_view text, UIStyleSelector& outSelector )
+            {
+                outSelector = UIStyleSelector{};
+                for ( const string_view token : StringUtil::split( text, " ", StringUtil::kSplitDropEmpty ) )
+                {
+                    UIStyleSelectorPart part{};
+                    expected<void>      parsed = UIStyleSheetAssetInternal::parsePart( token, part, outSelector._specificity );
+                    if ( parsed.has_value() == false )
+                        return parsed;
+                    outSelector._listPart.push_back( std::move( part ) );
+                }
+                if ( outSelector._listPart.empty() )
+                    return unexpected( Error{ ErrorType::InvalidArgument, "selector is empty" } );
+                return {};
+            }
         };
     } // namespace
-
-    expected<void> UIStyleSelector::parse( string_view text, UIStyleSelector& outSelector )
-    {
-        outSelector = UIStyleSelector{};
-        for ( const string_view token : StringUtil::split( text, " ", StringUtil::kSplitDropEmpty ) )
-        {
-            UIStyleSelectorPart part{};
-            expected<void>      parsed = UIStyleSheetAssetInternal::parsePart( token, part, outSelector._specificity );
-            if ( parsed.has_value() == false )
-                return parsed;
-            outSelector._listPart.push_back( std::move( part ) );
-        }
-        if ( outSelector._listPart.empty() )
-            return unexpected( Error{ ErrorType::InvalidArgument, "selector is empty" } );
-        return {};
-    }
 
     bool UIStyleSelector::matchesPart( const UIStyleSelectorPart& part, const Widget& widget, bool bNavigationMode )
     {

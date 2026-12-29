@@ -149,7 +149,6 @@ namespace sw
         bool canSee( const float3& eyePosition, const float3& forward, const float3& target, const NavGrid* pGrid, bool bAlreadySeen ) const;
 
         const vector<AIPerceivedTarget>& getTargets() const { return _listTarget; }
-        const AIPerceivedTarget*         findTarget( uint64 id ) const;
         /** @brief 지금 보이는 대상 중 @p origin 에 가장 가까운 것입니다. 없으면 nullptr 입니다. */
         const AIPerceivedTarget* findNearestSeen( const float3& origin ) const;
         void                     clearAll() { _listTarget.clear(); }
@@ -159,10 +158,13 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
+        friend struct AIPerceptionTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 격자 가림 선입니다(격자가 없으면 true). */
         bool hasGridLineOfSight( const float3& eyePosition, const float3& target, const NavGrid* pGrid ) const;
         /** @brief 열린 링크의 출구 둘레에서 원천을 더 골라, 링크 너머에서 닿는 후보를 겉보기 자리로 바꿉니다. */
-        void reachThroughLinks( const GameObjectManager& manager, uint8 ownTeam, const float3& eyePosition, float32 range );
+        void                     reachThroughLinks( const GameObjectManager& manager, uint8 ownTeam, const float3& eyePosition, float32 range );
+        const AIPerceivedTarget* findTarget( uint64 id ) const;
 
     private:
         AIPerceptionSettings      _settings;

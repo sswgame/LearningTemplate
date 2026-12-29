@@ -154,8 +154,7 @@ namespace sw::editor
 
         const utf8* getPanelTitle() const override { return "Retarget Profile"; }
 
-        const RetargetProfile& getProfile() const { return _model.getProfile(); }
-        const WatchValues&     getPublished() const { return _published; }
+        const WatchValues& getPublished() const { return _published; }
 
     protected:
         void               drawDocumentContent() override;

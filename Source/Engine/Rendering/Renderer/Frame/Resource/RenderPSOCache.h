@@ -105,12 +105,6 @@ namespace sw
         [[nodiscard]] bool tryGetDesc( RHIPipelineStateHandle pso, RHIPipelineStateDesc& outDesc ) const;
         /** @brief PSO 의 깊이 형식만 돌려줍니다(모르는 PSO · 깊이 없는 PSO 는 `Unknown`). 프레임마다 묻는 자리가 서술 전체(글 여럿)를 복사하지 않게 한다. */
         RHIFormat findDepthStencilFormat( RHIPipelineStateHandle pso ) const;
-        /** @brief 레이아웃 없이 desc 만 핸들에 적습니다 — 어느 셰이더로 만들었는지 `invalidatePSOsUsingShader` 가 알게 한다(레이아웃이 필요 없는 테스트 장치). 0 핸들은 무시합니다. */
-        void registerDesc( RHIPipelineStateHandle pso, const RHIPipelineStateDesc& desc );
-        /**
-         * @brief 컴퓨트 PSO 의 @p slot(@p bUAV 면 u 슬롯, 아니면 t 슬롯)이 선언한 구조 버퍼 슬롯입니다. 모르는 PSO · 구조 버퍼가 아닌 슬롯이면 nullptr 입니다(버퍼 보기가 원소 형식을 읽는다).
-         */
-        const ShaderBindingSlot* findComputeBufferSlot( RHIPipelineStateHandle pso, uint32 slot, bool bUAV ) const;
 
         // ------------------------------------------------------------------------------
         // 2) 엔진 패스 PSO 와 출력 포맷별 PSO. Present 와 Canvas 처럼 주 출력에 그리는 패스는 대상 포맷마다 PSO 가 다르다
@@ -180,8 +174,6 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 3) 머티리얼 퍼뮤테이션 변형: 키는 `MaterialPSOKey`(패스 PSO, 퍼뮤테이션 해시, 뷰 모드, 정점 형식, 컬 반전)
         // ------------------------------------------------------------------------------
-        /** @brief 그 키의 항목이 어떤 상태로든(`Pending` · `Ready` · `Failed`) 이미 있는지 반환합니다. */
-        bool hasMaterialPSO( const MaterialPSOKey& key ) const;
         /**
          * @brief 그 키가 처음이면 `Pending` 항목을 올리고 true 를 반환합니다. 이미 있으면(만드는 중이든 끝났든) 아무것도 하지 않고 false 입니다.
          * @details 만드는 쪽이 "내가 만든다" 를 한 번에 정하는 자리다 — `hasMaterialPSO` 로 묻고 `setMaterialPSO` 로 넣는 두 걸음은 만드는 스레드가 둘이 되면 같은 키를 두 번 만든다.
@@ -224,8 +216,6 @@ namespace sw
          * @return 이번에 `Ready` 로 합친 항목 수입니다. 저장소를 함께 쓰는 다른 렌더러의 호출이 먼저 합쳤으면 0 일 수 있다.
          */
         uint32 pollMaterialPSOBuilds( IRHIDevice* pDevice, TaskExecutionThread placement, uint32 budgetMicroseconds );
-        /** @brief 빌더 줄에 있거나 만드는 중인 작업 수입니다(계측). */
-        [[nodiscard]] uint32 getPendingMaterialPSOBuilds() const;
 
         // ------------------------------------------------------------------------------
         // 4) 수명
@@ -236,8 +226,6 @@ namespace sw
          *          `_owned` 가 빈 변형은 패스 PSO 를 그대로 가리킬 뿐이라 놓을 것이 없습니다.
          */
         void releaseAll( IRHIDevice* pDevice );
-        /** @brief 디바이스가 이미 사라졌을 때 부릅니다. 핸들만 잊습니다. */
-        void clearAll();
         /**
          * @brief 셰이더 핫 리로드: 그 셰이더로 만든 PSO 만 칸에서 빼 맡아 둡니다(레이아웃 캐시는 그 셰이더 것만 버린다). 빈 자리는 `FramePSOManager::createPassPSOs` · 지연 생성이 다시 채웁니다.
          * @details 언리얼 셰이더 핫 리로드처럼 바뀐 셰이더를 쓰는 PSO 만 다시 만든다 — 패스 자원(상수 버퍼 · 풀 · 그리기 캐시)은 그대로다.
@@ -253,6 +241,18 @@ namespace sw
          * @return 파괴한 PSO 수입니다.
          */
         uint32 releaseMaterialPSOs( IRHIDevice* pDevice );
+
+    private:
+        friend struct RenderPSOCacheTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 그 키의 항목이 어떤 상태로든(`Pending` · `Ready` · `Failed`) 이미 있는지 반환합니다. */
+        bool hasMaterialPSO( const MaterialPSOKey& key ) const;
+        /** @brief 디바이스가 이미 사라졌을 때 부릅니다. 핸들만 잊습니다. */
+        void clearAll();
+        /** @brief 레이아웃 없이 desc 만 핸들에 적습니다 — 어느 셰이더로 만들었는지 `invalidatePSOsUsingShader` 가 알게 한다(레이아웃이 필요 없는 테스트 장치). 0 핸들은 무시합니다. */
+        void registerDesc( RHIPipelineStateHandle pso, const RHIPipelineStateDesc& desc );
+        /** @brief 빌더 줄에 있거나 만드는 중인 작업 수입니다(계측). */
+        [[nodiscard]] uint32 getPendingMaterialPSOBuilds() const;
 
     private:
         struct Impl;

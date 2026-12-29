@@ -209,12 +209,6 @@ namespace sw
         return AbsolutePath::tryMake( folder.c_str() ).value_or( AbsolutePath{} );
     }
 
-    void CrashHandler::setReportDeadline( uint32 seconds )
-    {
-        const uint32 boundedSeconds = seconds < kMaxReportDeadlineSeconds ? seconds : kMaxReportDeadlineSeconds;
-        _reportDeadlineSeconds.store( ( boundedSeconds != 0 ) ? boundedSeconds : kDefaultReportDeadlineSeconds );
-    }
-
     void CrashHandler::makeReportPath( utf8* pOutPath, uint32 outSize, const utf8* pExtension ) const
     {
         if ( pOutPath == nullptr || outSize == 0 )
@@ -335,5 +329,4 @@ namespace sw
         // 언리얼이 크래시 때 GLog->Panic 으로 동기 비우기를 하는 것과 같은 역할이다.
         Logger::flushGlobalForCrash();
     }
-
 } // namespace sw

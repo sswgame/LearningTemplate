@@ -53,8 +53,6 @@ namespace sw
         GridPathResult buildPath( const NavGrid& grid, const GridPathQuery& query, vector<int2>& outListCell );
         /** @brief 셀 경로를 셀 가운데의 월드 위치로 바꿉니다. */
         static void makeWorldPath( const NavGrid& grid, const vector<int2>& listCell, vector<float3>& outListPoint );
-        /** @brief 셀 경로의 길이(월드 단위)입니다. */
-        static float32 computePathLength( const NavGrid& grid, const vector<int2>& listCell );
 
     private:
         /** @brief 열린 목록 항목입니다. f(`_cost`)가 작은 것이 위에 옵니다(최소 힙). */

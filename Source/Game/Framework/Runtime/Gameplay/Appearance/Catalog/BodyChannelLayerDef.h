@@ -50,12 +50,14 @@ namespace sw
         PROPERTY()
         BodyChannelBlend _blend{ BodyChannelBlend::Override };
 
-        /** @brief 값 @p below 위에 이 층을 얹은 값입니다. */
-        float32 applyTo( float32 below ) const;
         /**
          * @brief @p listLayer 를 우선순위 오름차순(같으면 적힌 순서)으로 @p inoutListValue 에 얹습니다. 값이 없는 채널은 0(중립) 위에 얹어 새로 만든다.
          * @details @p inoutListValue 의 처음 값은 꾸미기 슬라이더(체형 축 드라이브)다 — 장비 층이 슬라이더 위에 놓인다.
          */
         static void blendLayers( span<const BodyChannelLayerDef> listLayer, vector<BodyChannelValue>& inoutListValue );
+
+    private:
+        /** @brief 값 @p below 위에 이 층을 얹은 값입니다. */
+        float32 applyTo( float32 below ) const;
     };
 } // namespace sw

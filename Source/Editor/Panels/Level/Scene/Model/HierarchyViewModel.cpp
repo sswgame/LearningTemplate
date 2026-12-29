@@ -106,7 +106,7 @@ namespace sw::editor
             // 단축키는 대상이 없다 — 빈 대상은 주 선택을 옮긴다
             static void runMoveUp( EditorTransaction& /*transaction*/ ) { EditorGameObjectCommands::moveTargetStep( EditorCommandTarget{}, StepDirection::Previous ); }
             static void runMoveDown( EditorTransaction& /*transaction*/ ) { EditorGameObjectCommands::moveTargetStep( EditorCommandTarget{}, StepDirection::Next ); }
-            static void runCreateFolder( EditorTransaction& /*transaction*/ ) { HierarchyCommands::createFolder(); }
+            static void runCreateFolder( EditorTransaction& /*transaction*/ ) { HierarchyViewModelInternal::createFolder(); }
 
             /** @brief 이름 바꾸기를 요청합니다(맥락 메뉴 · F2). 계층 창이 다음 프레임에 그 행의 입력 칸을 엽니다. */
             static void runRename( const EditorCommandTarget& target )
@@ -117,6 +117,20 @@ namespace sw::editor
             }
 
             static void runToggleIsolateSelection( const EditorCommandTarget& /*target*/ ) { HierarchyViewModel::toggleIsolateSelection(); }
+
+            /** @brief 주 선택이 폴더면 그 안에, 아니면 루트에 정리용 폴더를 만듭니다(언리얼 아웃라이너의 새 폴더). */
+            static void createFolder()
+            {
+                GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
+                if ( pManager == nullptr )
+                    return;
+                GameObject* pSelected = editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObject();
+                GameObject* pParent   = pSelected != nullptr && EditorSiblingOrder::isFolder( *pSelected ) ? pSelected : nullptr;
+                (void)EditorSiblingOrder::createFolder( *pManager, pParent ); // 편집이 막혔으면 nullptr 이고 아무것도 바뀌지 않는다
+            }
+
+            /** @brief 범위 모드(`Extend` · `ExtendAdd`)이면 true 입니다. */
+            static constexpr bool isRange( SelectionMode mode ) { return mode == SelectionMode::Extend || mode == SelectionMode::ExtendAdd; }
         };
     } // namespace
 
@@ -460,7 +474,7 @@ namespace sw::editor
             return;
         EditorWorkspaceSubsystem& workspace = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
         _bClickedThisFrame                  = SW_TRUE;
-        if ( SelectionModeInfo::isRange( mode ) == false || _anchorObjectID == 0 )
+        if ( HierarchyViewModelInternal::isRange( mode ) == false || _anchorObjectID == 0 )
         {
             // 기준 행이 없으면 범위도 없다 — Extend 는 그 행만, ExtendAdd 는 더하기다.
             SelectionMode singleMode = mode;
@@ -666,16 +680,6 @@ namespace sw::editor
         if ( pObject == nullptr )
             return nullopt;
         return _rowModel.findObjectRowIndex( pObject->getObjectID() );
-    }
-
-    void HierarchyCommands::createFolder()
-    {
-        GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
-        if ( pManager == nullptr )
-            return;
-        GameObject* pSelected = editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObject();
-        GameObject* pParent   = pSelected != nullptr && EditorSiblingOrder::isFolder( *pSelected ) ? pSelected : nullptr;
-        (void)EditorSiblingOrder::createFolder( *pManager, pParent ); // 편집이 막혔으면 nullptr 이고 아무것도 바뀌지 않는다
     }
 
     void HierarchyCommands::selectOnlyObject( uint64 objectID )

@@ -50,10 +50,10 @@ namespace sw
          * @details 값(행렬 · 바운드 · 색)은 부르는 쪽이 이번 칸마다 쓴다.
          */
         void update( MeshInstanceBatch& batch, const vector<uint32>& listSlot );
-        /** @brief 지금 보이는 칸입니다(마지막 `update` 의 목록). */
-        const vector<uint32>& getVisibleSlots() const { return _listVisibleSlot; }
 
     private:
+        friend struct VFXMeshSlotVisibilityTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         vector<uint32> _listVisibleSlot; ///< 지난번 보인 칸
         vector<uint8>  _listSlotMark;    ///< 칸마다 이번에 보이면 1(배치 항목 수 길이, 지난 · 이번 칸만 고쳐 쓴다)
     };
@@ -113,10 +113,6 @@ namespace sw
         void setEffectPath( string_view path );
         /** @brief 파일이 아닌 효과 @p pEffect 를 겁니다(언리얼 `UNiagaraComponent::SetAsset` 자리 — 코드 · 에디터가 지은 효과). 효과 파일 칸은 비고 재생은 멈춥니다. nullptr 이면 효과를 뗍니다. */
         void setEffect( shared_ptr<const VFXEffectDef> pEffect );
-        /** @brief 씨앗을 바꿉니다. 효과를 다시 만들고 재생은 멈춥니다. */
-        void setSeed( uint32 seed );
-        /** @brief 방출기 씨앗의 바탕입니다. */
-        uint32 getSeed() const { return _seed; }
         /**
          * @brief 사용자 파라미터(`VFXUserParameterDef`)의 값을 덮습니다. 재생은 끊기지 않고 살아 있는 입자까지 따릅니다(언리얼 `UNiagaraComponent::SetVariable` 자리).
          * @return 효과에 없는 이름이면 오류를 남기고 false 이고 값을 남기지 않습니다.
@@ -132,8 +128,6 @@ namespace sw
          * @details 효과를 다시 읽으면(`setEffectPath` · 핫 리로드) 모두 켜진다. 에디터 미리보기의 방출기 격리(solo)도 이 길이다. 범위 밖이면 false 입니다.
          */
         bool setEmitterEnabled( uint32 emitterIndex, bool bEnabled );
-        /** @brief 되풀이하는 방출기가 하나라도 있으면 true 입니다 — 저절로 끝나지 않는 효과다. */
-        [[nodiscard]] bool isLooping() const;
         /** @brief 방출기 @p emitterIndex 가 켜져 있으면 true 입니다. 범위 밖이면 false 입니다. */
         bool isEmitterEnabled( uint32 emitterIndex ) const;
 
@@ -163,8 +157,6 @@ namespace sw
         float32 getEmitterMeshRadius( uint32 emitterIndex ) const;
         /** @brief 모든 방출기(빌보드 · 띠 · 메시, CPU · GPU)의 패스 · 레이어 값입니다. */
         const PrimitiveRenderFlags& getRenderFlags() const { return _renderFlags; }
-        /** @brief 패스 · 레이어 값을 바꿉니다. 메시 입자 배치에는 바로 싣고, 빌보드 · 띠는 다음 수집(`SceneVFXProviderSubsystem::contributeParticles`)이 읽는다. */
-        void setRenderFlags( const PrimitiveRenderFlags& renderFlags );
 
         /**
          * @brief 파티클 라이트(`VFXLightDef`)를 @p outList 끝에 점광으로 붙입니다(마지막 틱에 낸 입자로). 꺼져 있거나 입자가 없으면 붙이지 않습니다.
@@ -178,6 +170,8 @@ namespace sw
         void onUnregister( GameObjectManager& manager ) override;
 
     private:
+        friend struct VFXComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 방출기 하나의 시뮬레이션입니다. 대상(`ProcessorType`)마다 하나뿐이다 — 둘을 함께 들 수 없다. */
         using EmitterSimulation = std::variant<VFXCPUSimulation, VFXGPUEmitter>;
 
@@ -228,6 +222,10 @@ namespace sw
          * @details @p pListParticle 이 nullptr 이면 모두 숨깁니다. 아니면 시뮬레이션의 지금 입자와 같은 배열이어야 합니다(낸 직후 · 배치를 다시 만들 때).
          */
         void writeMeshEntries( uint32 emitterIndex, const vector<GPUParticle>* pListParticle );
+        /** @brief 되풀이하는 방출기가 하나라도 있으면 true 입니다 — 저절로 끝나지 않는 효과다. */
+        [[nodiscard]] bool isLooping() const;
+        /** @brief 패스 · 레이어 값을 바꿉니다. 메시 입자 배치에는 바로 싣고, 빌보드 · 띠는 다음 수집(`SceneVFXProviderSubsystem::contributeParticles`)이 읽는다. */
+        void setRenderFlags( const PrimitiveRenderFlags& renderFlags );
 
     private:
         PROPERTY( Category = "VFX", DisplayName = "Effect", Tooltip = "Particle effect (.vfx.xml)" )

@@ -113,7 +113,5 @@ namespace sw::editor
         void requestStop();
         /** @brief 서버 표준 입력에 한 줄을 보냅니다(`pause` · `step N` · `resume`). 답은 서버 로그 줄로 온다. 보냈으면 true 입니다. */
         bool sendServerCommand( string_view command );
-        /** @brief 프로세스 @p processIndex 의 표준 입력에 한 줄을 보냅니다. 끝났거나 번호가 없으면 false 입니다. */
-        bool sendProcessCommand( int32 processIndex, string_view command );
     };
 } // namespace sw::editor

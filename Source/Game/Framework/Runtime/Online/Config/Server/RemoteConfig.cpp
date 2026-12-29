@@ -135,15 +135,6 @@ namespace sw
         return true;
     }
 
-    bool RemoteConfig::tryGetReal( string_view key, float64& outValue ) const
-    {
-        const Entry* pEntry = findEntry( key, RemoteConfigValueType::Real );
-        if ( pEntry == nullptr )
-            return false;
-        outValue = pEntry->_value._real;
-        return true;
-    }
-
     bool RemoteConfig::tryGetText( string_view key, string& outValue ) const
     {
         const Entry* pEntry = findEntry( key, RemoteConfigValueType::Text );

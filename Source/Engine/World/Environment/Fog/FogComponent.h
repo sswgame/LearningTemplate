@@ -44,7 +44,6 @@ namespace sw
         void    setSightScale( float32 scale ) { _sightScale = scale < 0.0f ? 0.0f : ( scale > 1.0f ? 1.0f : scale ); }
         float32 getSightScale() const { return _sightScale; }
         void    setHeightFalloff( float32 heightFalloff ) { _settings._heightFalloff = heightFalloff; }
-        void    setColor( const SRGBColor& color ) { _color = color; }
         void    setVolumetric( bool bVolumetric ) { _settings._bVolumetric = bVolumetric; }
 
         /**

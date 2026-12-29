@@ -1,11 +1,21 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/VectorMath.h"
 
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/BoatHelmComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+
+namespace sw
+{
+    /** @struct BoatHelmComponentTestAccess @brief `BoatHelmComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct BoatHelmComponentTestAccess
+    {
+        static BoatHelmInput toHelmInput( const ControlIntent& intent, const float3& boatForward ) { return BoatHelmComponent::toHelmInput( intent, boatForward ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestBoatHelm )
 
@@ -18,16 +28,16 @@ SW_TEST_CASE( BoatHelmTest, IntentBecomesThrottleAndRudderAlongTheBow )
 {
     ControlIntent intent;
     intent._move        = float2{ 0.6f, 0.8f };
-    BoatHelmInput input = BoatHelmComponent::toHelmInput( intent, float3{ 0.0f, 0.0f, 1.0f } );
+    BoatHelmInput input = BoatHelmComponentTestAccess::toHelmInput( intent, float3{ 0.0f, 0.0f, 1.0f } );
     SW_EXPECT_NEAR( 0.8f, input._throttle, 1.0e-4f );
     SW_EXPECT_NEAR( 0.6f, input._rudder, 1.0e-4f );
 
     intent._move = float2{ 0.0f, -1.0f };
-    input        = BoatHelmComponent::toHelmInput( intent, float3{ 0.0f, 0.0f, 1.0f } );
+    input        = BoatHelmComponentTestAccess::toHelmInput( intent, float3{ 0.0f, 0.0f, 1.0f } );
     SW_EXPECT_NEAR( -1.0f, input._throttle, 1.0e-4f );
 
     intent._move = float2{ 0.0f, 1.0f };
-    input        = BoatHelmComponent::toHelmInput( intent, float3{ 1.0f, 0.3f, 0.0f } ); // 기운 선체 — 수평 성분만 본다
+    input        = BoatHelmComponentTestAccess::toHelmInput( intent, float3{ 1.0f, 0.3f, 0.0f } ); // 기운 선체 — 수평 성분만 본다
     SW_EXPECT_NEAR( 0.0f, input._throttle, 1.0e-4f );
     SW_EXPECT_NEAR( -1.0f, input._rudder, 1.0e-4f );
 }

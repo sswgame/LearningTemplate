@@ -96,10 +96,10 @@ namespace sw
         expected<shared_ptr<const void>> loadAsset( string_view path, const AssetTagSet& tagOverride );
         /** @brief 파일 대신 읽을 텍스트를 경로에 등록합니다. 이미 읽어 둔 그 경로의 에셋은 버립니다. */
         void registerMemoryText( string_view path, string_view text );
-        /** @brief 텍스트를 읽어 파싱한 횟수입니다. */
-        const DevCounter& getParseCount() const { return _parseCount; }
 
     private:
+        friend struct UITextAssetCacheTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 읽어 둔 에셋 하나입니다(엔진 판이거나 변형). */
         struct Entry
         {

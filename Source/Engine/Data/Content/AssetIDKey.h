@@ -32,9 +32,6 @@ namespace sw
         {
         }
 
-        [[nodiscard]] bool          isEmpty() const { return _folded.empty(); }
-        [[nodiscard]] const string& str() const { return _folded; }
-        [[nodiscard]] string_view   view() const { return _folded; }
         /** @brief 해시 열쇠(`DefaultHash`)입니다. 접힌 글의 해시다. */
         [[nodiscard]] uint64 computeHash() const { return static_cast<uint64>( DefaultHash<string>{}( _folded ) ); }
 

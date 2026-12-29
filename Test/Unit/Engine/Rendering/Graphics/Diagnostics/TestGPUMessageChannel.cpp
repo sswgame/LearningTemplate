@@ -14,6 +14,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
 
+namespace sw
+{
+    /** @struct GPUMessageRecordTestAccess @brief `GPUMessageRecord` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GPUMessageRecordTestAccess
+    {
+        static bool isPixel( const GPUMessageRecord& self ) { return self.isPixel(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestGPUMessageChannel )
 
 using namespace sw;
@@ -50,10 +59,10 @@ SW_TEST_CASE( GPUMessageTest, RingReadsNewRecordsInOrder )
     SW_EXPECT_EQUAL( 1u, first._dropped );
     SW_EXPECT_EQUAL( 2u, static_cast<uint32>( first._listRecord.size() ) );
     SW_EXPECT_EQUAL( 1000u, first._listRecord[0]._id );
-    SW_EXPECT_TRUE( first._listRecord[0].isPixel() );
+    SW_EXPECT_TRUE( GPUMessageRecordTestAccess::isPixel( first._listRecord[0] ) );
     SW_EXPECT_EQUAL( 20u, first._listRecord[0]._y );
     SW_EXPECT_EQUAL( 5u, first._listRecord[1]._id );
-    SW_EXPECT_FALSE( first._listRecord[1].isPixel() );
+    SW_EXPECT_FALSE( GPUMessageRecordTestAccess::isPixel( first._listRecord[1] ) );
     SW_EXPECT_EQUAL( 37u, first._listRecord[1]._x );
 
     // 같은 카운터를 다시 읽으면 새 기록이 없다.

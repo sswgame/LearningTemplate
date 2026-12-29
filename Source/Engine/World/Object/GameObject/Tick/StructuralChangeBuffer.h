@@ -243,8 +243,6 @@ namespace sw
         /** @brief 동결 구간(종류 무관) 안이면 true 입니다. 이때 컴포넌트 제거 · 비우기는 지연 파괴로 가고, 즉시 해체는 할 수 없습니다. */
         bool isComponentDestroyDeferred() const { return _freezeDepth.load( std::memory_order_acquire ) != 0; }
 
-        /** @brief 틱 중의 구조 변경을 넣습니다(같은 오브젝트의 것은 부른 순서대로 돈다). `drain` 이 가장 먼저 돌립니다. 아무 스레드에서나 부를 수 있습니다. */
-        void deferStructuralChange( Callback func );
         /** @brief 돌 때 @p target 을 다시 찾아 @p func 에 넘기는 구조 변경을 넣습니다(`DeferredDelegateQueue::push` 의 대상 판). */
         void deferStructuralChange( GameObjectManager& manager, ComponentHandle target, DeferredDelegateQueue::ComponentCallback func ) { _structuralQueue.push( manager, target, std::move( func ) ); }
         /** @brief 돌 때 오브젝트 @p objectID 를 다시 찾아 @p func 에 넘기는 구조 변경을 넣습니다. */

@@ -19,6 +19,16 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
 
+namespace sw
+{
+    /** @struct ConstantBufferPoolSliceTestAccess @brief `ConstantBufferPoolSlice` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ConstantBufferPoolSliceTestAccess
+    {
+        static const RHIBufferSlice&     getRange( const ConstantBufferPoolSlice& self ) { return self._record._range; }
+        static const ConstantBufferSlot& getSlot( const ConstantBufferPoolSlice& self ) { return self._record._slot; }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestConstantBufferPagePool )
 
 using namespace sw;
@@ -168,18 +178,18 @@ SW_TEST_CASE( ConstantBufferPagePoolTest, EachWriteGetsItsOwnRangeUntilTheGPUIsD
                                            {'P', kPageBytes},
                                            {'R',          1}
     } ) );
-    SW_EXPECT_EQUAL( 0u, slice.getRange()._offset );
-    SW_EXPECT_EQUAL( 256u, slice.getRange()._size );
+    SW_EXPECT_EQUAL( 0u, ConstantBufferPoolSliceTestAccess::getRange( slice )._offset );
+    SW_EXPECT_EQUAL( 256u, ConstantBufferPoolSliceTestAccess::getRange( slice )._size );
     SW_EXPECT_TRUE( slice.getDevice() == &device );
 
     SW_REQUIRE_TRUE( writeZeros( pool, device, 200, slice ) ); // 같은 프레임의 다른 값
-    SW_EXPECT_EQUAL( 256u, slice.getRange()._offset );
+    SW_EXPECT_EQUAL( 256u, ConstantBufferPoolSliceTestAccess::getRange( slice )._offset );
     SW_EXPECT_EQUAL( RHIBufferSRVIndex{ 2 }, slice.getDescriptorIndex() );
 
     ConstantBufferPoolSlice other;
     slice.reset();
     SW_REQUIRE_TRUE( writeZeros( pool, device, 200, other ) ); // 방금 놓은 칸을 받지 않는다
-    SW_EXPECT_EQUAL( 512u, other.getRange()._offset );
+    SW_EXPECT_EQUAL( 512u, ConstantBufferPoolSliceTestAccess::getRange( other )._offset );
     SW_EXPECT_EQUAL( 1u, pool.getOpenPageCount() );
     device.endFrame();
 
@@ -191,7 +201,7 @@ SW_TEST_CASE( ConstantBufferPagePoolTest, EachWriteGetsItsOwnRangeUntilTheGPUIsD
                                            {'U', 2},
                                            {'R', 4}
     } ) );
-    SW_EXPECT_TRUE( slice.getRange()._offset < 512u );
+    SW_EXPECT_TRUE( ConstantBufferPoolSliceTestAccess::getRange( slice )._offset < 512u );
     SW_EXPECT_EQUAL( static_cast<size_t>( 4 ), device._listWritten.size() );
     slice.reset();
     other.reset();
@@ -212,7 +222,7 @@ SW_TEST_CASE( ConstantBufferPagePoolTest, RetiredRangeStaysUntilItsFrameComplete
     ConstantBufferPoolSlice slice;
     SW_REQUIRE_TRUE( writeZeros( pool, device, 200, neighbor ) );
     SW_REQUIRE_TRUE( writeZeros( pool, device, 200, slice ) );
-    const uint32 retiredOffset = slice.getRange()._offset;
+    const uint32 retiredOffset = ConstantBufferPoolSliceTestAccess::getRange( slice )._offset;
     const uint64 retiredSerial = device._frameFenceRing.getRecordingSerial();
     slice.reset();
     device.endFrame();
@@ -222,13 +232,13 @@ SW_TEST_CASE( ConstantBufferPagePoolTest, RetiredRangeStaysUntilItsFrameComplete
         device.beginFrame();
         ConstantBufferPoolSlice probe;
         SW_REQUIRE_TRUE( writeZeros( pool, device, 200, probe ) );
-        SW_EXPECT_TRUE( probe.getRange()._offset != retiredOffset );
+        SW_EXPECT_TRUE( ConstantBufferPoolSliceTestAccess::getRange( probe )._offset != retiredOffset );
         device.endFrame();
     }
     device._frameFenceRing.markCompleted( retiredSerial );
     device.beginFrame();
     SW_REQUIRE_TRUE( writeZeros( pool, device, 200, slice ) );
-    SW_EXPECT_EQUAL( retiredOffset, slice.getRange()._offset );
+    SW_EXPECT_EQUAL( retiredOffset, ConstantBufferPoolSliceTestAccess::getRange( slice )._offset );
     device.endFrame();
     slice.reset();
     neighbor.reset();
@@ -268,8 +278,8 @@ SW_TEST_CASE( ConstantBufferPagePoolTest, FailuresReturnTheSlot )
 
     device._bFailRegister = false;
     SW_REQUIRE_TRUE( writeZeros( pool, device, 200, slice ) ); // 실패 뒤에도 같은 칸 번호를 다시 쓴다
-    SW_EXPECT_EQUAL( 0u, slice.getSlot()._pageIndex );
-    SW_EXPECT_EQUAL( 0u, slice.getSlot()._offset );
+    SW_EXPECT_EQUAL( 0u, ConstantBufferPoolSliceTestAccess::getSlot( slice )._pageIndex );
+    SW_EXPECT_EQUAL( 0u, ConstantBufferPoolSliceTestAccess::getSlot( slice )._offset );
 
     SW_EXPECT_FALSE( pool.write( device, nullptr, 16, slice ) );
     SW_EXPECT_TRUE( slice.isValid() );
@@ -292,8 +302,8 @@ SW_TEST_CASE( ConstantBufferPagePoolTest, MovesBetweenDedicatedAndClassSlots )
                                            {'P', 5120},
                                            {'R',    1}
     } ) ); // 256 B 로 올린 크기
-    SW_EXPECT_FALSE( slice.getSlot().isValid() );
-    SW_EXPECT_EQUAL( 0u, slice.getRange()._offset );
+    SW_EXPECT_FALSE( ConstantBufferPoolSliceTestAccess::getSlot( slice ).isValid() );
+    SW_EXPECT_EQUAL( 0u, ConstantBufferPoolSliceTestAccess::getRange( slice )._offset );
     SW_EXPECT_EQUAL( 5120u, device._lastRegistered._size );
     SW_EXPECT_EQUAL( 0u, pool.getOpenPageCount() );
 
@@ -303,7 +313,7 @@ SW_TEST_CASE( ConstantBufferPagePoolTest, MovesBetweenDedicatedAndClassSlots )
                                            {'P', kPageBytes},
                                            {'R',          2}
     } ) );
-    SW_EXPECT_TRUE( slice.getSlot().isValid() );
+    SW_EXPECT_TRUE( ConstantBufferPoolSliceTestAccess::getSlot( slice ).isValid() );
 
     device._listEvent.clear();
     passReuseDelay( device );
@@ -343,7 +353,7 @@ SW_TEST_CASE( ConstantBufferPagePoolTest, ReleaseAllPagesReturnsOpenPages )
     SW_REQUIRE_TRUE( writeZeros( pool, device, 200, first ) );
     SW_REQUIRE_TRUE( writeZeros( pool, device, 200, second ) );
     SW_EXPECT_EQUAL( 1u, pool.getOpenPageCount() );
-    SW_EXPECT_EQUAL( 256u, second.getRange()._offset );
+    SW_EXPECT_EQUAL( 256u, ConstantBufferPoolSliceTestAccess::getRange( second )._offset );
 
     device._listEvent.clear();
     first.reset();
@@ -372,7 +382,7 @@ SW_TEST_CASE( ConstantBufferPagePoolTest, BaseFakeDeviceKeepsWrittenBytesAtTheSl
     ConstantBufferPoolSlice second;
     SW_REQUIRE_TRUE( writeZeros( pool, device, 200, first ) );
     SW_REQUIRE_TRUE( pool.write( device, arrValue, sizeof( arrValue ), second ) );
-    const RHIBufferSlice                           range = second.getRange();
+    const RHIBufferSlice                           range = ConstantBufferPoolSliceTestAccess::getRange( second );
     const test::FakeRHIDevice::FakeConstantBuffer* pPage = device.findConstantBuffer( range._buffer );
     SW_REQUIRE_TRUE( pPage != nullptr );
     SW_EXPECT_EQUAL( 256u, range._offset );

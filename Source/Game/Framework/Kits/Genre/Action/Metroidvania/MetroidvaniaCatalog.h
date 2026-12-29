@@ -349,7 +349,6 @@ namespace sw
         const MetroidvaniaPickupDef*    findPickup( const hashed_string& id ) const { return _pickupCatalog.find( id ); }
         const MetroidvaniaEnemyDef*     findEnemy( const hashed_string& id ) const { return _enemyCatalog.find( id ); }
 
-        const MetroidvaniaCrestDef* findCrest( const hashed_string& id ) const { return _crestCatalog.find( id ); }
         const MetroidvaniaToolDef*  findTool( const hashed_string& id ) const { return _toolCatalog.find( id ); }
         const MetroidvaniaQuestDef* findQuest( const hashed_string& id ) const { return _questCatalog.find( id ); }
         const MetroidvaniaRushDef*  findRush( const hashed_string& id ) const { return _rushCatalog.find( id ); }

@@ -108,8 +108,6 @@ namespace sw::editor
         void rejectPendingNested();
         /** @brief 요청한 중첩 프리팹이 있으면 격리합니다. 쌓지 못하면 상태 줄에 남깁니다. 패널이 그리기마다 부릅니다. */
         void enterPendingNested( Scene* pScene, EditorSelectionSubsystem& selection );
-        /** @brief 중첩 프리팹 @p prefabPath 를 격리합니다. 지금 단계 아래에서 그 인스턴스를 찾고 없으면 스폰합니다. 쌓았으면 true 입니다. */
-        bool enterNested( Scene* pScene, EditorSelectionSubsystem& selection, string_view prefabPath );
         /**
          * @brief 지금 단계를 나갑니다. @p bSaveToPrefab 이면 먼저 지금 단계의 루트를 프리팹 파일에 씁니다. 쓰지 못하면 나가지 않습니다.
          * @details 중첩 단계면 한 단계 내려가고(저장하지 않고 나가면 이 단계가 스폰한 루트를 지운다) 아래 단계 루트를 고른다. 문서 단계면 스택을 두고 `DocumentStep` 을 돌려준다.
@@ -128,6 +126,8 @@ namespace sw::editor
         expected<ReadResult, string> readDocument( string_view path, shared_ptr<const PrefabAsset>& outStaged, string& outStatus ) const override;
         /** @brief 다음 그리기가 문서 루트를 다시 스폰하게 합니다(`needsRebuild`). */
         void applyDocument( string_view /*path*/, shared_ptr<const PrefabAsset>&& /*staged*/, ReadResult /*result*/ ) noexcept override { _bRootSpawned = SW_FALSE; }
+        /** @brief 중첩 프리팹 @p prefabPath 를 격리합니다. 지금 단계 아래에서 그 인스턴스를 찾고 없으면 스폰합니다. 쌓았으면 true 입니다. */
+        bool enterNested( Scene* pScene, EditorSelectionSubsystem& selection, string_view prefabPath );
 
     private:
         unique_ptr<EditorPrefabIsolation> _pIsolation; ///< 격리 스택 — 명령 헤더라 앞 선언만 보고 .cpp 가 만든다

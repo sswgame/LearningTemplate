@@ -39,8 +39,19 @@
 #include "Unit/Engine/Network/Session/NetBodyTestUtil.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
 #include "Unit/Engine/World/Object/GameObject/SceneIterationTestAccess.h"
+#include "Unit/Foundation/Network/Message/INetMessageHandlerTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Inventory/Item/PickupComponentTestAccess.h"
+
+namespace sw
+{
+    /** @struct CoopGroupComponentTestAccess @brief `CoopGroupComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CoopGroupComponentTestAccess
+    {
+        static GameObjectHandle findPlayerHandle( const CoopGroupComponent& self, uint32 seat ) { return self.findPlayerHandle( seat ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestCoopGroupComponent )
 
@@ -144,7 +155,7 @@ namespace
             {
                 listTarget.push_back( sent._connectionID );
                 if ( sent._connectionID == _clientID )
-                    SW_EXPECT_TRUE( _client.handleMessage( 0, sent._bytes.data(), static_cast<int32>( sent._bytes.size() ), NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
+                    SW_EXPECT_TRUE( INetMessageHandlerTestAccess::handleMessage( _client, 0, sent._bytes.data(), static_cast<int32>( sent._bytes.size() ), NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
             }
             _client.update( *_clientSeats._pGroup );
             return listTarget;
@@ -155,7 +166,7 @@ namespace
         {
             for ( const test::FakeNetPeers::Sent& sent : _clientPeers.takeSent() )
             {
-                (void)_server.handleMessage( connectionID, sent._bytes.data(), static_cast<int32>( sent._bytes.size() ), NetChannelType::ReliableOrdered );
+                (void)INetMessageHandlerTestAccess::handleMessage( _server, connectionID, sent._bytes.data(), static_cast<int32>( sent._bytes.size() ), NetChannelType::ReliableOrdered );
             }
         }
 
@@ -231,7 +242,7 @@ namespace
             return bLogRefused == false && bBagRefused == false;
         }
 
-        GameObject* findPlayer( uint32 seat ) const { return _pManager->resolveGameObject( _pGroup->findPlayerHandle( seat ) ); }
+        GameObject* findPlayer( uint32 seat ) const { return _pManager->resolveGameObject( CoopGroupComponentTestAccess::findPlayerHandle( *_pGroup, seat ) ); }
 
         /** @brief 세이브하고 다른 실행의 것처럼 되살립니다. 오브젝트는 새로 서므로 다시 찾습니다. */
         [[nodiscard]] bool saveAndLoadAsAnotherRun()
@@ -655,15 +666,15 @@ SW_TEST_CASE( CoopGroupComponentTest, QuestAndPickupGoThroughComponents )
         InventorySlot          item;
         item._itemID = gem;
         item._count  = 1;
-        pPickup->setItem( item );
+        PickupComponentTestAccess::setItem( *pPickup, item );
         return pPickup;
     };
     const GameObject& collector = seats._arrPawn[1]->getOwner();
-    SW_EXPECT_TRUE( spawnPickup( "GemA" )->giveTo( collector ) );
+    SW_EXPECT_TRUE( PickupComponentTestAccess::giveTo( *spawnPickup( "GemA" ), collector ) );
     SW_EXPECT_TRUE( arrBag[0]->countItem( gem ) == 1 && arrBag[1]->countItem( gem ) == 0 );
-    SW_EXPECT_TRUE( spawnPickup( "GemB" )->giveTo( collector ) );
+    SW_EXPECT_TRUE( PickupComponentTestAccess::giveTo( *spawnPickup( "GemB" ), collector ) );
     SW_EXPECT_TRUE( arrBag[1]->countItem( gem ) == 1 );
-    SW_EXPECT_FALSE( spawnPickup( "GemC" )->giveTo( collector ) ); // 첫 자리 차례인데 가방이 가득 찼다
+    SW_EXPECT_FALSE( PickupComponentTestAccess::giveTo( *spawnPickup( "GemC" ), collector ) ); // 첫 자리 차례인데 가방이 가득 찼다
     SW_EXPECT_TRUE( seats._pGroup->chooseLootRecipient( collector ) == seats._arrPlayer[0] );
 
     // 가방 명령(PickUp)으로 주워도 같은 규칙이다 — 둘째가 주워도 첫 자리 차례면 첫 가방에 들어가고 차례가 넘어간다
@@ -683,19 +694,19 @@ SW_TEST_CASE( CoopGroupComponentTest, QuestAndPickupGoThroughComponents )
     InventoryComponent* const pOtherBag = manager.createGameObject( hashed_string( "Visitor" ) )->addComponent<InventoryComponent>();
     SW_REQUIRE_TRUE( pOtherBag->initialize( items, bagDesc ) == GameStateInitResult::Fresh );
     SW_REQUIRE_TRUE( seats._pGroup->chooseLootRecipient( collector ) == seats._arrPlayer[0] );
-    SW_EXPECT_TRUE( spawnPickup( "GemH" )->giveTo( pOtherBag->getOwner() ) );
+    SW_EXPECT_TRUE( PickupComponentTestAccess::giveTo( *spawnPickup( "GemH" ), pOtherBag->getOwner() ) );
     SW_EXPECT_EQUAL( 1, pOtherBag->countItem( gem ) );
     SW_EXPECT_TRUE( seats._pGroup->chooseLootRecipient( collector ) == seats._arrPlayer[0] );
 
     const SceneNetLinkTestBinding clientLink{ manager, NetPeerRole::Client };
-    SW_EXPECT_FALSE( spawnPickup( "GemD" )->giveTo( collector ) ); // 서버가 아닌 월드는 받는 사람을 정하지 않는다
+    SW_EXPECT_FALSE( PickupComponentTestAccess::giveTo( *spawnPickup( "GemD" ), collector ) ); // 서버가 아닌 월드는 받는 사람을 정하지 않는다
 
     // 주운 사람이 갖는 규칙이어도, 가방에 자리가 있어도 클라이언트는 줍지 않는다 — 서버의 것이 남아 두 번 줍는다
     test::ReflectedFieldRead::write( *seats._pGroup, "_lootRule", CoopLootRule::Collector );
     Inventory& bag = arrBag[1]->requireInventory();
     SW_REQUIRE_TRUE( bag.consumeItem( gem, 1 ) );
     PickupComponent* const pReplica = spawnPickup( "GemE" );
-    SW_EXPECT_FALSE( pReplica->giveTo( collector ) );
+    SW_EXPECT_FALSE( PickupComponentTestAccess::giveTo( *pReplica, collector ) );
     SW_EXPECT_TRUE( pReplica->pickUp( bag, *seats._arrPlayer[1] ) == InventoryCommandResult::NotUsable );
     SW_EXPECT_TRUE( bag.getItemCount( gem ) == 0 && pReplica->getItem().isEmpty() == false );
 }

@@ -31,8 +31,6 @@ namespace sw::editor
     public:
         explicit KartItemTableEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction = {} );
 
-        /** @brief 런타임 로더가 읽은 표입니다. `getRankRows` 가 비었으면(읽지 못한 문서) 보지 않는다. */
-        const KartItemCatalog&          getCatalog() const { return _runtime; }
         const vector<KartRankTableRow>& getRankRows() const { return _listRank; }
         /** @brief 구간 @p rank 의 범위입니다(반사 칸 줄이 읽는 값). 없는 번호는 정의의 기본값입니다. */
         KartRankRangeDef makeRange( uint32 rank ) const;

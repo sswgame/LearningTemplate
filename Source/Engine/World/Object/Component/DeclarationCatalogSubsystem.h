@@ -35,8 +35,6 @@ namespace sw
     {
         vector<TagID>    _listTag; ///< 이름은 `SW_DECLARATION_TABLE_LIST` 의 `_list<이름>` 꼴이다(읽는 매크로가 붙여 만든다)
         vector<FlagName> _listFlag;
-
-        bool isEmpty() const { return _listTag.empty() && _listFlag.empty(); }
     };
 
     /**

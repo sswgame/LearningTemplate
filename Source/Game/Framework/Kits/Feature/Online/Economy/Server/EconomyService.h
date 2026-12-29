@@ -235,8 +235,6 @@ namespace sw
 
         /** @brief 요청 하나를 맡깁니다. 서비스 스레드에서 부릅니다. @p onReply 는 정확히 한 번 불리며, 규칙 위반 거절은 바로, 나머지는 저장소 완료에서 불립니다. */
         void submitCall( const EconomyCall& call, const ReplyDelegate& onReply );
-        /** @brief 영수증 결과를 회수해 지급 작업을 맡기고 지표를 갱신합니다. 호스트가 있으면 `onServiceTick` 이 부릅니다. */
-        void update( UnixMilliseconds now );
 
         // 프로토콜 표의 메서드 - 저장소 작업을 맡기고 완료에서 응답한다. 로그인 · 본문 · 멱등 키는 기반이 먼저 걸렀다.
         void handleCall( OnlineServerCall<EconomyGetWalletMethod> call, const OnlineCallContext& context, const OnlineNoBody& request );
@@ -259,38 +257,9 @@ namespace sw
         // IOnlineServerService
         void onServiceTick( OnlineServiceHost& host, UnixMilliseconds now ) override;
         void onHostShutdown( OnlineServiceHost& host ) override;
-        /** @brief 잔액 변경을 계정에 알립니다. 이 서버에 붙은 계정이면 바로, 다른 서버에 붙었으면 접속 상태를 찾아 중계한다. `getBalanceListener` 가 이 함수로 넘깁니다. */
-        void notifyBalancesChanged( AccountID accountID, const vector<LedgerBalance>& listBalance );
         /** @brief 다른 키트(GM · 우편함)에 거는 잔액 변경 알림 창구입니다. 이 서비스와 수명이 같습니다. */
         IBalanceChangedListener& getBalanceListener() { return _balanceNotification; }
-        // 예약 작업 — 보존 검사 회차를 차지했다
-        void onScheduledRun( const ScheduledRun& run );
 
-        /** @brief 요청 하나를 결과 @p outcome 과 응답 @p reply 로 끝냅니다. 저장 일의 완료와 영수증 거절이 부릅니다. 응답과 지표를 처리합니다. */
-        template <typename TReply>
-        void completeCall( uint64 callID, const EconomyServiceResult& serviceResult, const TReply& reply )
-        {
-            if ( serviceResult.isFailed() )
-            {
-                failCallByID( callID, serviceResult._errorCode );
-                return;
-            }
-            if ( LocalCallTable::isLocal( callID ) )
-            {
-                OnlineResult<EconomyCallReply> local; // 원격 클라이언트가 받는 것과 같은 모양이다
-                local._reply.assign( reply );
-                (void)_localCalls.finish( callID, local );
-            }
-            else if ( finishCall( callID, serviceResult, reply ) == false ) // 스토어 대기는 `OnlineResultRetry<EconomyResult>` 가 정한다
-            {
-                _calls.warnUnknownCall( callID );
-            }
-        }
-        /** @brief 호출을 공통 범주 @p errorCode 로 끝냅니다. 원격이면 공통 오류, 같은 프로세스면 `OnlineResult::_errorCode` 입니다. 공통 범주는 기억하지 않는다. */
-        void failCallByID( uint64 callID, uint16 errorCode );
-        /** @brief 호출을 `kRateLimited` 로 끝내며 기다릴 시간 @p retryAfter 를 싣습니다. 같은 프로세스 호출도 원격과 같은 몸(`OnlineResult::_errorDetail`, `OnlineError::readRetryAfter` 로 읽는다)을 받습니다. */
-        void  failRateLimitedByID( uint64 callID, Duration retryAfter );
-        int32 getPendingCallCount() const { return _calls.getCount() + _localCalls.getCount(); }
         /** @brief 종료 드레인이 기다리는 일 수입니다 — 원격 · 같은 프로세스 호출(영수증 창 셈을 기다리는 호출도 열려 있다)과 저장소에 맡긴 일. */
         int32 getOpenJobCount() const { return getPendingCallCount() + _store.getOpenCount(); }
 
@@ -299,6 +268,8 @@ namespace sw
         uint16 validateRequest( OnlineServiceHost& host, const OnlineCallContext& context ) override;
 
     private:
+        friend struct EconomyServiceTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 보존 검사 한 번을 맡깁니다. 예약 회차가 부릅니다. 이미 도는 중이면 무시합니다. 테스트는 개발 메서드로 예약 회차를 기다리지 않고 부른다. */
         FUNCTION( DevOnly )
         void requestLedgerAudit();
@@ -360,6 +331,39 @@ namespace sw
          * @details 기동 검사(`OfferCatalog::findUndefinedAsset`)만 두면 핫 리로드한 판이 그 검사를 건너뛰고 저장소 일감에 들어간다.
          */
         [[nodiscard]] shared_ptr<const OfferCatalog> refreshCheckedOffers();
+        /** @brief 잔액 변경을 계정에 알립니다. 이 서버에 붙은 계정이면 바로, 다른 서버에 붙었으면 접속 상태를 찾아 중계한다. `getBalanceListener` 가 이 함수로 넘깁니다. */
+        void notifyBalancesChanged( AccountID accountID, const vector<LedgerBalance>& listBalance );
+        // 예약 작업 — 보존 검사 회차를 차지했다
+        void onScheduledRun( const ScheduledRun& run );
+
+        /** @brief 요청 하나를 결과 @p outcome 과 응답 @p reply 로 끝냅니다. 저장 일의 완료와 영수증 거절이 부릅니다. 응답과 지표를 처리합니다. */
+        template <typename TReply>
+        void completeCall( uint64 callID, const EconomyServiceResult& serviceResult, const TReply& reply )
+        {
+            if ( serviceResult.isFailed() )
+            {
+                failCallByID( callID, serviceResult._errorCode );
+                return;
+            }
+            if ( LocalCallTable::isLocal( callID ) )
+            {
+                OnlineResult<EconomyCallReply> local; // 원격 클라이언트가 받는 것과 같은 모양이다
+                local._reply.assign( reply );
+                (void)_localCalls.finish( callID, local );
+            }
+            else if ( finishCall( callID, serviceResult, reply ) == false ) // 스토어 대기는 `OnlineResultRetry<EconomyResult>` 가 정한다
+            {
+                _calls.warnUnknownCall( callID );
+            }
+        }
+
+        /** @brief 호출을 공통 범주 @p errorCode 로 끝냅니다. 원격이면 공통 오류, 같은 프로세스면 `OnlineResult::_errorCode` 입니다. 공통 범주는 기억하지 않는다. */
+        void failCallByID( uint64 callID, uint16 errorCode );
+        /** @brief 호출을 `kRateLimited` 로 끝내며 기다릴 시간 @p retryAfter 를 싣습니다. 같은 프로세스 호출도 원격과 같은 몸(`OnlineResult::_errorDetail`, `OnlineError::readRetryAfter` 로 읽는다)을 받습니다. */
+        void  failRateLimitedByID( uint64 callID, Duration retryAfter );
+        int32 getPendingCallCount() const { return _calls.getCount() + _localCalls.getCount(); }
+        /** @brief 영수증 결과를 회수해 지급 작업을 맡기고 지표를 갱신합니다. 호스트가 있으면 `onServiceTick` 이 부릅니다. */
+        void update( UnixMilliseconds now );
 
     private:
         LocalCallTable                            _localCalls;

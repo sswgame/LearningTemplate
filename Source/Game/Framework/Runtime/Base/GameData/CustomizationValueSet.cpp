@@ -53,11 +53,6 @@ namespace sw
         setValue( entry );
     }
 
-    bool CustomizationValueSet::removeValue( const hashed_string& parameter )
-    {
-        return VectorUtil::removeSingleBy<&CustomizationValue::_parameter>( _listValue, parameter ) != 0;
-    }
-
     void CustomizationValueSet::overlay( const CustomizationValueSet& other )
     {
         if ( _listValue.empty() )

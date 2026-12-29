@@ -67,8 +67,6 @@ namespace sw
         uint64 lock( uint64 tradeID, const NetIdempotencyKey& key = NetIdempotencyKey{} );
         /** @brief 지금 비추는 스냅샷의 (내 버전, 상대 버전)으로 확정합니다. */
         uint64 confirm( uint64 tradeID, const NetIdempotencyKey& key = NetIdempotencyKey{} );
-        /** @brief 버전을 직접 지정해 확정합니다. 재시도할 때 처음 본 버전 그대로 씁니다. */
-        uint64 confirmSeen( uint64 tradeID, uint32 seenOwnRevision, uint32 seenPeerRevision, const NetIdempotencyKey& key );
         uint64 cancel( uint64 tradeID, const NetIdempotencyKey& key = NetIdempotencyKey{} );
 
         int32 pollReplies( vector<TradeClientReply>& outListReply );
@@ -102,6 +100,8 @@ namespace sw
         void   onReply( const OnlineResult<TradeReply>& result );
         void   recordUpdate( uint16 type, const TradeNotification& body );
         void   observe( const TradeSnapshot& snapshot );
+        /** @brief 버전을 직접 지정해 확정합니다. 재시도할 때 처음 본 버전 그대로 씁니다. */
+        uint64 confirmSeen( uint64 tradeID, uint32 seenOwnRevision, uint32 seenPeerRevision, const NetIdempotencyKey& key );
 
     private:
         EventBuffer<TradeClientReply>         _replyBuffer;  ///< 보낸 요청의 응답이라 버리지 않는다

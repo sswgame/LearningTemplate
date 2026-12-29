@@ -11,6 +11,8 @@
 
 #include "Foundation/AsyncFile/IContentFileSource.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Dev/Tools/Cook/PackPatchBuilderTestAccess.h"
+#include "Unit/Engine/Data/Content/Pack/PackManagerTestAccess.h"
 #include "Unit/Engine/Data/Content/Pack/PackTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestPackPatchBuilder )
@@ -57,8 +59,8 @@ SW_TEST_CASE( PackPatchBuilderTest, BuildNameIsFileNameSafe )
     SW_EXPECT_FALSE( PackPatchBuilder::isValidBuildName( "../up" ) );
     SW_EXPECT_FALSE( PackPatchBuilder::isValidBuildName( "a b" ) );
     SW_EXPECT_FALSE( PackPatchBuilder::isValidBuildName( "a\\b" ) );
-    SW_EXPECT_EQUAL( string( "patch_7.pack" ), PackPatchBuilder::makePatchPackFileName( "7" ) );
-    SW_EXPECT_EQUAL( string( "patch_7.packpatch" ), PackPatchBuilder::makeManifestFileName( "7" ) );
+    SW_EXPECT_EQUAL( string( "patch_7.pack" ), PackPatchBuilderTestAccess::makePatchPackFileName( "7" ) );
+    SW_EXPECT_EQUAL( string( "patch_7.packpatch" ), PackPatchBuilderTestAccess::makeManifestFileName( "7" ) );
 }
 
 /** @brief [PackPatchBuilderTest] 내용 목록은 전체 가상 경로 사전순이고 내용 해시를 담는다 */
@@ -74,7 +76,7 @@ SW_TEST_CASE( PackPatchBuilderTest, CollectsFullPathsInOrder )
     } ) );
 
     vector<PackContentEntry> listEntry;
-    SW_REQUIRE_TRUE( PackPatchBuilder::collectBuildEntries( folder, listEntry ) );
+    SW_REQUIRE_TRUE( PackPatchBuilderTestAccess::collectBuildEntries( folder, listEntry ) );
     SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( listEntry.size() ) );
     SW_EXPECT_EQUAL( string( "engine/b.txt" ), listEntry[0]._path );
     SW_EXPECT_EQUAL( string( "game/a.txt" ), listEntry[1]._path );
@@ -98,7 +100,7 @@ SW_TEST_CASE( PackPatchBuilderTest, DLCPacksStayOutOfTheBuild )
                                                                        { "a.txt", "1" }
     } ) );
     vector<PackContentEntry> listEntry;
-    SW_REQUIRE_TRUE( PackPatchBuilder::collectBuildEntries( folder, listEntry ) );
+    SW_REQUIRE_TRUE( PackPatchBuilderTestAccess::collectBuildEntries( folder, listEntry ) );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listEntry.size() ) );
     SW_EXPECT_EQUAL( string( "game/a.txt" ), listEntry[0]._path );
 }
@@ -114,7 +116,7 @@ SW_TEST_CASE( PackPatchBuilderTest, DLCPackWithoutAnAppIDStopsTheBuild )
                                                                                    { "a.txt", "d" }
     } ) );
     vector<PackContentEntry> listEntry;
-    SW_EXPECT_FALSE( PackPatchBuilder::collectBuildEntries( folder, listEntry ) );
+    SW_EXPECT_FALSE( PackPatchBuilderTestAccess::collectBuildEntries( folder, listEntry ) );
 }
 
 /** @brief [PackPatchBuilderTest] 같은 전체 경로가 두 팩에 있으면 어느 쪽이 배포되는지 정할 수 없어 오류다 */
@@ -129,7 +131,7 @@ SW_TEST_CASE( PackPatchBuilderTest, SamePathInTwoPacksIsRejected )
                                                                       { "a.txt", "2" }
     } ) );
     vector<PackContentEntry> listEntry;
-    SW_EXPECT_FALSE( PackPatchBuilder::collectBuildEntries( folder, listEntry ) );
+    SW_EXPECT_FALSE( PackPatchBuilderTestAccess::collectBuildEntries( folder, listEntry ) );
 }
 
 /** @brief [PackPatchBuilderTest] 없는 폴더 · 패치 목록이 있는 폴더(이미 패치된 설치본)에서는 만들지 않는다 */
@@ -138,14 +140,14 @@ SW_TEST_CASE( PackPatchBuilderTest, RefusesFoldersThatAreNotABaseBuild )
     SW_EXPECT_LOG( "PackPatchBuilder.PackFolderDoesNot" );
     SW_EXPECT_LOG( "PackPatchBuilder.PackFolderHoldsPatch" );
     vector<PackContentEntry> listEntry;
-    SW_EXPECT_FALSE( PackPatchBuilder::collectBuildEntries( test::TestRunner::makeScratchPath( "NoSuchFolder" ), listEntry ) );
+    SW_EXPECT_FALSE( PackPatchBuilderTestAccess::collectBuildEntries( test::TestRunner::makeScratchPath( "NoSuchFolder" ), listEntry ) );
 
     const AbsolutePath folder = test::TestRunner::makeScratchPath( "Patched" );
     SW_REQUIRE_TRUE( Util::writePack( folder, "game.pack", "game", {
                                                                        { "a.txt", "1" }
     } ) );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( PackPatchBuilder::makeManifestFileName( "2" ) ), "x" ).has_value() );
-    SW_EXPECT_FALSE( PackPatchBuilder::collectBuildEntries( folder, listEntry ) );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( PackPatchBuilderTestAccess::makeManifestFileName( "2" ) ), "x" ).has_value() );
+    SW_EXPECT_FALSE( PackPatchBuilderTestAccess::collectBuildEntries( folder, listEntry ) );
 }
 
 /** @brief [PackPatchBuilderTest] 두 빌드의 차이가 패치가 되고, 기본 팩에 얹으면 새 빌드의 내용이 보인다 */
@@ -171,7 +173,7 @@ SW_TEST_CASE( PackPatchBuilderTest, PatchTurnsTheOldBuildIntoTheNewOne )
     SW_REQUIRE_TRUE( PackPatchBuilder::makePatch( Util::makeParams( newFolder, recordPath, output, "2" ) ) );
 
     vector<uint8> manifestBytes;
-    SW_REQUIRE_TRUE( FileUtil::readFile( output.join( PackPatchBuilder::makeManifestFileName( "2" ) ), manifestBytes ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::readFile( output.join( PackPatchBuilderTestAccess::makeManifestFileName( "2" ) ), manifestBytes ).has_value() );
     PackPatchManifest manifest;
     SW_REQUIRE_TRUE( manifest.readFromBytes( manifestBytes.data(), manifestBytes.size(), "manifest" ) );
     SW_EXPECT_EQUAL( string( "1" ), manifest._fromBuild );
@@ -182,7 +184,7 @@ SW_TEST_CASE( PackPatchBuilderTest, PatchTurnsTheOldBuildIntoTheNewOne )
 
     const DiskContentFileSource diskSource;
     PackManager                 packs{ diskSource };
-    SW_REQUIRE_TRUE( packs.mountPack( oldFolder.join( "game" ).join( "game.pack" ), 1 ) );
+    SW_REQUIRE_TRUE( PackManagerTestAccess::mountPack( packs, oldFolder.join( "game" ).join( "game.pack" ), 1 ) );
     SW_REQUIRE_TRUE( packs.mountPatchPack( output.join( manifest._packFileName ), 100, manifest._listRemovedPath ) );
     SW_EXPECT_EQUAL( string( "same" ), Util::read( packs, "game/keep.txt" ) );
     SW_EXPECT_EQUAL( string( "new" ), Util::read( packs, "game/edit.txt" ) );
@@ -216,10 +218,10 @@ SW_TEST_CASE( PackPatchBuilderTest, FailedListWriteRemovesThePatchPack )
     } ) );
     SW_REQUIRE_TRUE( PackPatchBuilder::writeBuildRecord( oldFolder, "1", recordPath ) );
     // 목록 자리에 폴더를 두어 목록 쓰기만 실패하게 한다(팩 쓰기는 끝난 뒤다).
-    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( output.join( PackPatchBuilder::makeManifestFileName( "2" ) ).join( "child" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( output.join( PackPatchBuilderTestAccess::makeManifestFileName( "2" ) ).join( "child" ) ).has_value() );
 
     SW_EXPECT_FALSE( PackPatchBuilder::makePatch( Util::makeParams( newFolder, recordPath, output, "2" ) ) );
-    SW_EXPECT_FALSE( FileUtil::exists( output.join( PackPatchBuilder::makePatchPackFileName( "2" ) ) ) );
+    SW_EXPECT_FALSE( FileUtil::exists( output.join( PackPatchBuilderTestAccess::makePatchPackFileName( "2" ) ) ) );
     SW_EXPECT_FALSE( FileUtil::exists( output.join( "2.packbuild" ) ) );
 }
 

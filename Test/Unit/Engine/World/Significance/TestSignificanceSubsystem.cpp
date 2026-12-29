@@ -13,6 +13,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct SignificanceComponentTestAccess @brief `SignificanceComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SignificanceComponentTestAccess
+    {
+        static uint32 getFramePeriod( const SignificanceComponent& self ) { return self.getFramePeriod(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestSignificanceSubsystem )
 
 using namespace sw;
@@ -222,7 +231,7 @@ SW_TEST_CASE( SignificanceTest, PolicyScoresAndUnscoredObjectsRunEveryFrame )
 
     SignificanceSubsystemTestInternal::step( manager );
     SW_EXPECT_EQUAL( 0u, pTarget->getTier() );
-    SW_EXPECT_EQUAL( 1u, pTarget->getFramePeriod() );
+    SW_EXPECT_EQUAL( 1u, SignificanceComponentTestAccess::getFramePeriod( *pTarget ) );
 
     SignificanceSubsystemTestInternal::createSource( manager );
     SignificanceSubsystemTestInternal::step( manager );
@@ -233,7 +242,7 @@ SW_TEST_CASE( SignificanceTest, PolicyScoresAndUnscoredObjectsRunEveryFrame )
     subscription.reset();
     SignificanceSubsystemTestInternal::step( manager );
     SW_EXPECT_EQUAL( 0u, pTarget->getTier() );
-    SW_EXPECT_EQUAL( 1u, pTarget->getFramePeriod() );
+    SW_EXPECT_EQUAL( 1u, SignificanceComponentTestAccess::getFramePeriod( *pTarget ) );
     SW_EXPECT_EQUAL( 2u, assignedCount );
 }
 

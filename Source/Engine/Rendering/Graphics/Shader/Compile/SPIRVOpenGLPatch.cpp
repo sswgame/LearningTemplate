@@ -22,36 +22,44 @@ namespace sw
                                                     SPIRVOp::ExecutionMode, SPIRVOp::Capability, SPIRVOp::ModuleProcessed, SPIRVOp::ExecutionModeID };
                 return VectorUtil::contains( arrPreamble, opcode );
             }
+
+            /**
+             * @brief Vulkan 전용 내장 변수를 GL 것으로 바꿉니다(InstanceIndex→InstanceId, VertexIndex→VertexId).
+             * @details DXC 는 SV_InstanceID/SV_VertexID 를 Vulkan 의 InstanceIndex/VertexIndex 로 냅니다. ARB_gl_spirv 는 그 둘을
+             *          지원하지 않아 바꾸지 않으면 드라이버가 조용히 0 을 반환합니다(인스턴스드 드로우가 모두 원소 0 을 읽어 한
+             *          자리에 겹칩니다). 지금 셰이더는 인스턴스 자리를 정점 스트림(`SW_INSTANCESLOT`)으로 받아 SV_InstanceID 를 쓰지
+             *          않습니다 — 다시 쓰게 되면 gl_InstanceID 는 startInstance 를 빼고 센다는 점(Vulkan InstanceIndex 와 다르다)에
+             *          주의하십시오. OpDecorate(71) / OpMemberDecorate(72) 의 BuiltIn(11) 만 손댑니다.
+             */
+            static void patchBuiltins( vector<uint8>& inoutBytecode )
+            {
+                uint32* const pWord = reinterpret_cast<uint32*>( inoutBytecode.data() );
+                (void)ShaderReflectionUtil::forEachSPIRVInstruction( pWord, ShaderReflectionUtil::getValidSPIRVWordCount( inoutBytecode ), []( uint32* pInst, uint32 length, SPIRVOp opcode )
+                {
+                    uint32*    pValue             = nullptr;
+                    const bool bMemberBuiltIn     = opcode == SPIRVOp::MemberDecorate && length >= 5 && static_cast<SPIRVDecoration>( pInst[3] ) == SPIRVDecoration::BuiltIn;
+                    const bool bBuiltInDecoration = opcode == SPIRVOp::Decorate && length >= 4 && static_cast<SPIRVDecoration>( pInst[2] ) == SPIRVDecoration::BuiltIn;
+                    if ( bBuiltInDecoration )
+                        pValue = &pInst[3];
+                    else if ( bMemberBuiltIn )
+                        pValue = &pInst[4];
+                    if ( pValue == nullptr )
+                        return;
+                    const SPIRVBuiltIn builtIn = static_cast<SPIRVBuiltIn>( *pValue );
+                    if ( builtIn == SPIRVBuiltIn::InstanceIndex )
+                        *pValue = static_cast<uint32>( SPIRVBuiltIn::InstanceID );
+                    else if ( builtIn == SPIRVBuiltIn::VertexIndex )
+                        *pValue = static_cast<uint32>( SPIRVBuiltIn::VertexID );
+                } );
+            }
         };
     } // namespace
 
     void SPIRVOpenGLPatch::apply( vector<uint8>& inoutBytecode )
     {
-        patchBuiltins( inoutBytecode );
+        SPIRVOpenGLPatchInternal::patchBuiltins( inoutBytecode );
         nameStructMembers( inoutBytecode );
         patchFragmentOriginLowerLeft( inoutBytecode );
-    }
-
-    void SPIRVOpenGLPatch::patchBuiltins( vector<uint8>& inoutBytecode )
-    {
-        uint32* const pWord = reinterpret_cast<uint32*>( inoutBytecode.data() );
-        (void)ShaderReflectionUtil::forEachSPIRVInstruction( pWord, ShaderReflectionUtil::getValidSPIRVWordCount( inoutBytecode ), []( uint32* pInst, uint32 length, SPIRVOp opcode )
-        {
-            uint32*    pValue             = nullptr;
-            const bool bMemberBuiltIn     = opcode == SPIRVOp::MemberDecorate && length >= 5 && static_cast<SPIRVDecoration>( pInst[3] ) == SPIRVDecoration::BuiltIn;
-            const bool bBuiltInDecoration = opcode == SPIRVOp::Decorate && length >= 4 && static_cast<SPIRVDecoration>( pInst[2] ) == SPIRVDecoration::BuiltIn;
-            if ( bBuiltInDecoration )
-                pValue = &pInst[3];
-            else if ( bMemberBuiltIn )
-                pValue = &pInst[4];
-            if ( pValue == nullptr )
-                return;
-            const SPIRVBuiltIn builtIn = static_cast<SPIRVBuiltIn>( *pValue );
-            if ( builtIn == SPIRVBuiltIn::InstanceIndex )
-                *pValue = static_cast<uint32>( SPIRVBuiltIn::InstanceID );
-            else if ( builtIn == SPIRVBuiltIn::VertexIndex )
-                *pValue = static_cast<uint32>( SPIRVBuiltIn::VertexID );
-        } );
     }
 
     void SPIRVOpenGLPatch::patchFragmentOriginLowerLeft( vector<uint8>& inoutBytecode )

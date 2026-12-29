@@ -40,14 +40,17 @@ namespace sw
         FUNCTION( Category = "Chat Command", Tooltip = "Send the input line to the channel" )
         void send();
 
-        /** @brief 보내기 결과를 상태 글로 바꿉니다. */
-        [[nodiscard]] static string makeStatusText( const ChatServiceResult& result, Duration retryAfter );
-
     protected:
         optional<uint64> findModelRevision() const override;
         /** @brief 받은 메시지를 모델에 반영합니다. */
         void updateModel() override;
         void rebuild() override;
+
+    private:
+        friend struct ChatScreenTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 보내기 결과를 상태 글로 바꿉니다. */
+        [[nodiscard]] static string makeStatusText( const ChatServiceResult& result, Duration retryAfter );
 
     private:
         string           _channelID;

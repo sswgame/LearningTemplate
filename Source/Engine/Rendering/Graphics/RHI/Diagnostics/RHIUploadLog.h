@@ -127,8 +127,6 @@ namespace sw
 
         /** @brief 열린 프레임이 @p handle 의 쓰임을 기록했으면 true 입니다(어느 스레드가 묻든). */
         [[nodiscard]] bool hasRecordedUse( THandle handle ) const;
-        /** @brief 프레임이 열려 있고 @p handle 의 첫 내용이 그 프레임보다 먼저 올라갔으면 true 입니다 — 그 프레임이 읽을 수 있다. */
-        [[nodiscard]] bool hasEarlierContent( THandle handle ) const;
         /** @brief 다른 스레드가 지금 기록하는 프레임이 @p handle 을 쓰면 true 입니다(위 두 사실). 프레임을 기록하는 스레드 자신이면 false 입니다. */
         [[nodiscard]] bool isUsedByFrameOnOtherThread( THandle handle ) const;
 

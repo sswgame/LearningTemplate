@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
 
@@ -31,6 +32,21 @@
 
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Data/Content/ScopedScratchPack.h"
+
+namespace sw
+{
+    /** @struct MinigamePortalSpawnerComponentTestAccess @brief `MinigamePortalSpawnerComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MinigamePortalSpawnerComponentTestAccess
+    {
+        static float3 computeSlotPosition( const MinigamePortalSpawnerComponent& self, int32 slot ) { return self.computeSlotPosition( slot ); }
+    };
+
+    /** @struct MinigameSubsystemTestAccess @brief `MinigameSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MinigameSubsystemTestAccess
+    {
+        static bool validateEntry( const MinigameDef& definition, bool bNetSessionActive ) { return MinigameSubsystem::validateEntry( definition, bNetSessionActive ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestMinigame )
 
@@ -222,8 +238,8 @@ SW_TEST_CASE( MinigameTest, PortalSlotsAreOrdered )
     // 자리: 열(기본 8)을 넘으면 다음 줄(Z)이다.
     GameObject                           spawnerOwner;
     const MinigamePortalSpawnerComponent spawner{ spawnerOwner };
-    const float3                         firstPosition  = spawner.computeSlotPosition( listPortal[0]._portalSlot );
-    const float3                         secondPosition = spawner.computeSlotPosition( listPortal[1]._portalSlot );
+    const float3                         firstPosition  = MinigamePortalSpawnerComponentTestAccess::computeSlotPosition( spawner, listPortal[0]._portalSlot );
+    const float3                         secondPosition = MinigamePortalSpawnerComponentTestAccess::computeSlotPosition( spawner, listPortal[1]._portalSlot );
     SW_EXPECT_EQUAL( 0.0f, firstPosition._x );
     SW_EXPECT_EQUAL( 7.0f, secondPosition._x );
     SW_EXPECT_EQUAL( 7.0f, secondPosition._z );
@@ -593,9 +609,9 @@ SW_TEST_CASE( MinigameTest, BaseGameObjectIsOutsideTheSubLevelMinigame )
 SW_TEST_CASE( MinigameTest, SceneSwitchIsRefusedInANetSession )
 {
     SW_EXPECT_LOG( "MinigameSubsystem.SceneSwitchInNetSession" );
-    SW_EXPECT_FALSE( MinigameSubsystem::validateEntry( makeMinigame( "arcade", MinigameEntry::SceneSwitch ), true ) );
-    SW_EXPECT_TRUE( MinigameSubsystem::validateEntry( makeMinigame( "cardtable", MinigameEntry::SubLevel ), true ) );
-    SW_EXPECT_TRUE( MinigameSubsystem::validateEntry( makeMinigame( "arcade", MinigameEntry::SceneSwitch ), false ) );
+    SW_EXPECT_FALSE( MinigameSubsystemTestAccess::validateEntry( makeMinigame( "arcade", MinigameEntry::SceneSwitch ), true ) );
+    SW_EXPECT_TRUE( MinigameSubsystemTestAccess::validateEntry( makeMinigame( "cardtable", MinigameEntry::SubLevel ), true ) );
+    SW_EXPECT_TRUE( MinigameSubsystemTestAccess::validateEntry( makeMinigame( "arcade", MinigameEntry::SceneSwitch ), false ) );
 }
 
 /** @brief [MinigameTest] 하위 레벨을 얹는 자리는 절대 자리다 — 원점을 옮긴 월드에서도 입구 사물의 절대 자리에 선다(하위 레벨 서비스가 지금 원점을 뺀다) */

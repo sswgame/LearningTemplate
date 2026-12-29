@@ -23,6 +23,14 @@
 
 namespace sw
 {
+    /** @struct BindlessIndexValidationLayerTestAccess @brief `BindlessIndexValidationLayer` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct BindlessIndexValidationLayerTestAccess
+    {
+        static uint32 getReportCount( const BindlessIndexValidationLayer& self ) { return self.getReportCount(); }
+        static uint32 getAbsentNoteCount( const BindlessIndexValidationLayer& self ) { return self.getAbsentNoteCount(); }
+        static uint32 getStrideReportCount( const BindlessIndexValidationLayer& self ) { return self.getStrideReportCount(); }
+    };
+
     SW_EXTERN_TEST_GLOBAL_VARIABLE( BindlessIndexCheck, gv_validateBindlessIndex ); // `RenderDiagnosticsVariables.cpp` 가 정의한다
 } // namespace sw
 
@@ -87,12 +95,12 @@ SW_TEST_CASE_F( BindlessIndexValidationLayerTest, OnlyDeadIndicesFail )
     SW_EXPECT_TRUE( site.validate( RHITextureSRVIndex{}, shadowField ) );
     SW_EXPECT_TRUE( site.validate( RHITextureSRVIndex{ 3 }, shadowField ) );
     SW_EXPECT_TRUE( site.validate( RHIBufferSRVIndex{ 7 }, lightField ) );
-    SW_EXPECT_EQUAL( 0u, pLayer->getReportCount() );
+    SW_EXPECT_EQUAL( 0u, BindlessIndexValidationLayerTestAccess::getReportCount( *pLayer ) );
 
     // 해제된(목록에 없는) 번호, 그리고 버퍼 번호를 텍스처 자리에 넣은 것.
     SW_EXPECT_FALSE( site.validate( RHITextureSRVIndex{ 4 }, shadowField ) );
     SW_EXPECT_FALSE( site.validate( RHITextureSRVIndex{ 7 }, lightField ) );
-    SW_EXPECT_EQUAL( 2u, pLayer->getReportCount() );
+    SW_EXPECT_EQUAL( 2u, BindlessIndexValidationLayerTestAccess::getReportCount( *pLayer ) );
     device.setBindlessIndexValidatorSlot( nullptr );
 }
 
@@ -106,7 +114,7 @@ SW_TEST_CASE_F( BindlessIndexValidationLayerTest, OffLevelSkipsTheCheck )
     test::FakeRHIDevice device;
     SW_EXPECT_FALSE( _layer.isEnabled() );
     SW_EXPECT_TRUE( _layer.validateIndex( device, RHIViewableType::Texture, RHIDescriptorIndex{ 9 }, hashed_string( "ForwardOpaque" ), hashed_string( "MaterialTexture" ), 0 ) );
-    SW_EXPECT_EQUAL( 0u, _layer.getReportCount() );
+    SW_EXPECT_EQUAL( 0u, BindlessIndexValidationLayerTestAccess::getReportCount( _layer ) );
 }
 
 /**
@@ -123,12 +131,12 @@ SW_TEST_CASE_F( BindlessIndexValidationLayerTest, ReportsEachSiteOnce )
 
     SW_EXPECT_FALSE( _layer.validateIndex( device, RHIViewableType::Texture, RHIDescriptorIndex{ 9 }, passName, field, 0 ) );
     SW_EXPECT_FALSE( _layer.validateIndex( device, RHIViewableType::Texture, RHIDescriptorIndex{ 9 }, passName, field, 0 ) );
-    SW_EXPECT_EQUAL( 1u, _layer.getReportCount() );
+    SW_EXPECT_EQUAL( 1u, BindlessIndexValidationLayerTestAccess::getReportCount( _layer ) );
     SW_EXPECT_FALSE( _layer.validateIndex( device, RHIViewableType::Texture, RHIDescriptorIndex{ 10 }, passName, field, 0 ) );
-    SW_EXPECT_TRUE_MSG( _layer.getReportCount() == 1u, "a different value at the same site must not log again" );
+    SW_EXPECT_TRUE_MSG( BindlessIndexValidationLayerTestAccess::getReportCount( _layer ) == 1u, "a different value at the same site must not log again" );
     SW_EXPECT_FALSE( _layer.validateIndex( device, RHIViewableType::Texture, RHIDescriptorIndex{ 9 }, passName, field, 1 ) );
     SW_EXPECT_FALSE( _layer.validateIndex( device, RHIViewableType::Texture, RHIDescriptorIndex{ 9 }, otherPass, field, 0 ) );
-    SW_EXPECT_EQUAL( 3u, _layer.getReportCount() );
+    SW_EXPECT_EQUAL( 3u, BindlessIndexValidationLayerTestAccess::getReportCount( _layer ) );
 }
 
 /**
@@ -140,13 +148,13 @@ SW_TEST_CASE_F( BindlessIndexValidationLayerTest, AbsentNotesAreCountedApart )
     const hashed_string material{ "GlassMaterial" };
     const hashed_string field{ "_albedoMap" };
     _layer.recordAbsent( material, field, 0 );
-    SW_EXPECT_EQUAL( 0u, _layer.getAbsentNoteCount() );
+    SW_EXPECT_EQUAL( 0u, BindlessIndexValidationLayerTestAccess::getAbsentNoteCount( _layer ) );
 
     setLevel( BindlessIndexCheck::TraceAbsent );
     _layer.recordAbsent( material, field, 0 );
     _layer.recordAbsent( material, field, 0 );
-    SW_EXPECT_EQUAL( 1u, _layer.getAbsentNoteCount() );
-    SW_EXPECT_EQUAL( 0u, _layer.getReportCount() );
+    SW_EXPECT_EQUAL( 1u, BindlessIndexValidationLayerTestAccess::getAbsentNoteCount( _layer ) );
+    SW_EXPECT_EQUAL( 0u, BindlessIndexValidationLayerTestAccess::getReportCount( _layer ) );
 }
 
 /**
@@ -168,8 +176,8 @@ SW_TEST_CASE_F( BindlessIndexValidationLayerTest, StrideMismatchReportsEachSiteO
     SW_EXPECT_TRUE( _layer.validateStride( device, passName, field, 80, RHIBufferSRVIndex{ 9 } ) ); // 적지 않은 번호
     SW_EXPECT_FALSE( _layer.validateStride( device, passName, field, 80, RHIBufferSRVIndex{ 6 } ) );
     SW_EXPECT_FALSE( _layer.validateStride( device, passName, field, 80, RHIBufferSRVIndex{ 6 } ) );
-    SW_EXPECT_EQUAL( 1u, _layer.getStrideReportCount() );
-    SW_EXPECT_EQUAL( 0u, _layer.getReportCount() );
+    SW_EXPECT_EQUAL( 1u, BindlessIndexValidationLayerTestAccess::getStrideReportCount( _layer ) );
+    SW_EXPECT_EQUAL( 0u, BindlessIndexValidationLayerTestAccess::getReportCount( _layer ) );
 }
 
 /**
@@ -202,7 +210,7 @@ SW_TEST_CASE_F( BindlessIndexValidationLayerTest, ConcurrentReportsLogOnce )
     }
 
     SW_EXPECT_EQUAL( kThreadCount * 64u, failCount.load() );
-    SW_EXPECT_EQUAL( 1u, _layer.getReportCount() );
+    SW_EXPECT_EQUAL( 1u, BindlessIndexValidationLayerTestAccess::getReportCount( _layer ) );
 }
 
 SW_TEST_FILE_END()

@@ -116,14 +116,18 @@ namespace sw
         /** @brief 기둥의 지면 높이(맨 위 블록의 y)입니다. 월드를 쓰지 않으므로 미리보기와 스폰 위치에도 씁니다. */
         static int32 computeSurfaceHeight( int32 x, int32 z, const VoxelTerrainRules& settings );
         /** @brief 기둥의 바이옴입니다. `_biomeScale` 이 0 이면 평원입니다. */
-        static VoxelBiome computeBiome( int32 x, int32 z, const VoxelTerrainRules& settings );
-        /** @brief (@p x, @p y, @p z) 가 동굴 굴 안이면 true 입니다. 지면 `kCaveDepth` 칸 아래와 y = 1 위에서만 팝니다. */
-        static bool            isCaveCell( int32 x, int32 y, int32 z, int32 surfaceHeight, const VoxelTerrainRules& settings );
+        static VoxelBiome      computeBiome( int32 x, int32 z, const VoxelTerrainRules& settings );
         static constexpr int32 kCaveDepth = 10; ///< 동굴 천장과 지면 사이의 최소 두께. 시작 자리 아래를 파는 시나리오가 굴에 빠지지 않는다
-        /** @brief 청크 (@p chunkX, @p chunkZ) 의 블록을 @p outListBlock(`kVoxelChunkVolume` 칸, 공기로 받는다)에 채웁니다. 월드는 크기와 카탈로그만 읽습니다. 블록을 풀지 못하면(`resolvePalette`) 공기 그대로다. */
-        static VoxelTerrainReport fillChunk( const VoxelWorld& world, const VoxelTerrainRules& settings, int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outListBlock );
         /** @brief @p settings 사본으로 `fillChunk` 를 부르는 생성 훅입니다. */
         static VoxelChunkGenerator makeChunkGenerator( const VoxelTerrainRules& settings );
+
+    private:
+        friend struct VoxelTerrainRulesTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief (@p x, @p y, @p z) 가 동굴 굴 안이면 true 입니다. 지면 `kCaveDepth` 칸 아래와 y = 1 위에서만 팝니다. */
+        static bool isCaveCell( int32 x, int32 y, int32 z, int32 surfaceHeight, const VoxelTerrainRules& settings );
+        /** @brief 청크 (@p chunkX, @p chunkZ) 의 블록을 @p outListBlock(`kVoxelChunkVolume` 칸, 공기로 받는다)에 채웁니다. 월드는 크기와 카탈로그만 읽습니다. 블록을 풀지 못하면(`resolvePalette`) 공기 그대로다. */
+        static VoxelTerrainReport fillChunk( const VoxelWorld& world, const VoxelTerrainRules& settings, int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outListBlock );
     };
 
     /** @brief 청크 하나의 생성 결과입니다. 테스트와 로그에 씁니다. */

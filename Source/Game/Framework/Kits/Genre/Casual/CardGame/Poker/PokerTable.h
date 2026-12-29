@@ -52,14 +52,16 @@ namespace sw
 
         static constexpr uint8 kAceHigh = 14;
 
-        /** @brief 트럼프 숫자(에이스 = 1)를 포커 숫자(에이스 = 14)로 바꿉니다. */
-        static uint8 toPokerRank( uint8 rank ) { return rank == StandardRank::kAce ? kAceHigh : rank; }
-        /** @brief 정확히 5장의 족보를 판정합니다. */
-        static PokerHandValue evaluateFive( const Card* pCard );
         /** @brief @p count 장(5..7) 중 가장 센 5장을 판정합니다. 5장보다 적으면 점수 0 인 빈 결과를 반환합니다. */
         static PokerHandValue evaluateBest( const Card* pCard, int32 count );
         /** @brief 음수이면 @p lhs 가 약하고, 0 이면 무승부이고, 양수이면 @p lhs 가 센 것입니다. */
         static int32 compareHands( const PokerHandValue& lhs, const PokerHandValue& rhs );
+
+    private:
+        friend struct PokerHandValueTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 정확히 5장의 족보를 판정합니다. */
+        static PokerHandValue evaluateFive( const Card* pCard );
     };
 
     class Archive;
@@ -137,17 +139,6 @@ namespace sw
         vector<int32> _listEligibleSeat{}; ///< 이 팟을 가져갈 수 있는 자리이다(폴드하지 않았고 이만큼 냈다)
         PROPERTY( Min = 0 )
         int32 _amount{ 0 };
-
-        /**
-         * @brief 자리별로 낸 금액에서 메인 팟과 사이드 팟을 만듭니다. 폴드한 자리의 칩은 팟에 들어가지만 가져갈 수 없습니다.
-         * @details 가져갈 사람이 같은 이웃 팟은 하나로 합친다. 아무도 가져갈 수 없는 꼭대기(폴드한 사람만 낸 몫)는 아래 팟에 붙는다.
-         */
-        static void makePots( const vector<int32>& listContribution, const vector<uint8>& listFolded, vector<PokerPot>& outListPot );
-        /**
-         * @brief 팟마다 가장 높은 점수(`PokerHandValue::_score`)를 가진 자리들이 나눠 갖습니다. 나눠지지 않는 칩은 @p firstSeat 부터
-         *        자리 순서로 한 개씩 줍니다(버튼 왼쪽부터). @p outListWon 은 자리별로 받은 칩입니다.
-         */
-        static void distributePots( const vector<PokerPot>& listPot, const vector<uint32>& listScore, int32 firstSeat, vector<int32>& outListWon );
     };
 
     /** @brief 테이블에서 일어난 일을 알리는 이벤트입니다. */
@@ -207,8 +198,6 @@ namespace sw
         /** @brief 주어진 덱(맨 위부터 나눕니다)으로 판을 엽니다. 테스트와 리플레이용입니다. 홀과 보드를 다 깔 장수가 없는 덱도 거절합니다. */
         [[nodiscard]] bool startHandWithDeck( const CardPile& deck );
 
-        /** @brief 차례인 @p seat 의 행동을 처리합니다. 규칙에 어긋나면(차례가 아님, 체크 불가, 최소 레이즈 미달, 다시 열리지 않은 레이즈, 칩 부족) false 를 반환하고 아무것도 바꾸지 않습니다. */
-        [[nodiscard]] bool act( int32 seat, PokerActionType type, int32 amount = 0 );
         /** @brief 중계로 받은 행동을 적용합니다(`_type` 는 PokerActionType 이고 `_amount` 를 함께 씁니다). */
         [[nodiscard]] bool applyAction( int32 seat, const CardAction& action );
 
@@ -223,14 +212,13 @@ namespace sw
         PokerStreet      getStreet() const { return _street; }
         int32            getCurrentSeat() const { return _currentSeat; }
         /** @brief 지금 레이즈하려면 최소한 이만큼(레이즈 투)을 걸어야 합니다. */
-        int32 getMinRaiseTo() const { return _currentBet + _lastRaiseSize; }
-        /** @brief @p seat 에게 레이즈가 열려 있으면 true 입니다. 이미 행동했고 온전한 레이즈보다 적게 맞춰야 하면(모자란 올인) 닫혀 있습니다. */
-        bool            canRaise( int32 seat ) const;
+        int32           getMinRaiseTo() const { return _currentBet + _lastRaiseSize; }
         int32           computePotTotal() const;
         const CardPile& getBoard() const { return _board; }
-        void            pollEvents( vector<PokerEvent>& outListEvent );
 
     private:
+        friend struct PokerTableTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         [[nodiscard]] bool openHand();
         /** @brief @p fromSeat 다음(시계 방향)의 @p filter 에 맞는 자리입니다. 없으면 비어 있습니다. */
         optional<int32> findNextSeat( int32 fromSeat, PokerSeatFilter filter ) const;
@@ -242,6 +230,10 @@ namespace sw
         void            dealBoard( int32 count );
         void            finishShowdown();
         void            finishUncontested( int32 winnerSeat );
+        /** @brief 차례인 @p seat 의 행동을 처리합니다. 규칙에 어긋나면(차례가 아님, 체크 불가, 최소 레이즈 미달, 다시 열리지 않은 레이즈, 칩 부족) false 를 반환하고 아무것도 바꾸지 않습니다. */
+        [[nodiscard]] bool act( int32 seat, PokerActionType type, int32 amount = 0 );
+        /** @brief @p seat 에게 레이즈가 열려 있으면 true 입니다. 이미 행동했고 온전한 레이즈보다 적게 맞춰야 하면(모자란 올인) 닫혀 있습니다. */
+        bool canRaise( int32 seat ) const;
 
     private:
         PROPERTY( RuntimeState )

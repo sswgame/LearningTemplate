@@ -9,6 +9,7 @@
 
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Task/TaskSubsystemTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestScopedDisallowDiskIO )
 
@@ -77,7 +78,7 @@ SW_TEST_CASE( DiskIOScopeTest, HelpedTasksMayUseTheDisk )
         taskManager.addToTaskGroup( stage, task, "DiskIOScopeTest" );
         task.submit();
     }
-    taskManager.waitTaskGroup( stage );
+    TaskSubsystemTestAccess::waitTaskGroup( taskManager, stage );
     SW_EXPECT_EQUAL( 0u, forbiddenCount.load() );
     SW_EXPECT_TRUE( ScopedDisallowDiskIO::isActive() );
     taskManager.shutdown();

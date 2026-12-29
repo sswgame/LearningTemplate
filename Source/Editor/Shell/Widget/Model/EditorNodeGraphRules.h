@@ -182,8 +182,6 @@ namespace sw::editor
                 return;
             policy.insertFragment( std::move( fragment ), EditorGraphEditCommand::Duplicate, float2{ kDuplicateOffset, kDuplicateOffset } );
         }
-        /** @brief 점들의 왼쪽 위(가장 작은 x, y)입니다. @p listPosition 은 비어 있지 않아야 합니다. */
-        static float2 findTopLeft( const vector<float2>& listPosition );
 
         /**
          * @brief 검색어 @p filter 에 맞는 종류를 그룹 순서(처음 나온 그룹 순서)로, 그룹 안에서는 목록 순서로 고릅니다. 먼저 출력 목록을 비웁니다.
@@ -222,5 +220,9 @@ namespace sw::editor
         static optional<uint32> findNearestNode( const vector<EditorGraphNodeRect>& listRect, const float2& canvasPoint );
         /** @brief 에셋 @p assetPath 를 놓으면 만들 노드 종류이며 확장자가 맞는 첫 줄. 맞는 줄이 없으면 비어 있습니다(그 캔버스는 놓을 자리를 열지 않는다, EditorUI R11). */
         static optional<uint32> findAssetNodeType( const vector<EditorGraphAssetNodeRule>& listRule, string_view assetPath );
+
+    private:
+        /** @brief 점들의 왼쪽 위(가장 작은 x, y)입니다. @p listPosition 은 비어 있지 않아야 합니다. */
+        static float2 findTopLeft( const vector<float2>& listPosition );
     };
 } // namespace sw::editor

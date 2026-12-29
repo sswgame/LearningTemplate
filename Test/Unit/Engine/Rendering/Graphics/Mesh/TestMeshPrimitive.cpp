@@ -266,24 +266,10 @@ SW_TEST_CASE( MeshPrimitiveTest, PrimitiveTangentsAreOrthonormalToNormals )
     }
     const sw::shared_ptr<sw::Mesh>    cube           = sw::PrimitiveMeshBuilder::createPrimitive( "Cube" );
     const sw::vector<sw::MeshVertex>& listCubeVertex = cube->getCPUView().getVertices();
-    const sw::vector<uint32>&         listCubeIndex  = cube->getIndices();
     for ( const sw::MeshVertex& vertex : listCubeVertex )
     {
         SW_EXPECT_TRUE( vertex.isOnSeam() );
     }
-    // 이음매 변: 큐브의 모서리(길이 1)만 이음매다 — 면의 대각선은 두 끝이 이음매여도 아니다.
-    uint32 wrongEdgeCount = 0;
-    for ( size_t corner = 0; corner < listCubeIndex.size(); ++corner )
-    {
-        const size_t          next = corner % 3 == 2 ? corner - 2 : corner + 1;
-        const sw::MeshVertex& from = listCubeVertex[listCubeIndex[corner]];
-        const sw::MeshVertex& to   = listCubeVertex[listCubeIndex[next]];
-        const sw::float3      edge      = to.getPosition() - from.getPosition();
-        const bool            bCubeEdge = edge.getLength() < 1.2f;
-        if ( sw::MeshVertex::isSeamEdge( from, to ) != bCubeEdge )
-            ++wrongEdgeCount;
-    }
-    SW_EXPECT_EQUAL( 0u, wrongEdgeCount );
 
     // 평면(XZ, 노멀 +Y): 탄젠트가 위치의 u 기울기 방향이고, 바이탄젠트가 v 가 줄어드는 쪽이다.
     sw::shared_ptr<sw::Mesh> plane = sw::PrimitiveMeshBuilder::createPrimitive( "Plane" );

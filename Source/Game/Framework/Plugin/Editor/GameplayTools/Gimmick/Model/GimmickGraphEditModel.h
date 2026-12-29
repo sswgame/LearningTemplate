@@ -124,23 +124,13 @@ namespace sw::editor
         vector<GraphCommentBox>&        getMutableComments() { return _listComment; }       ///< 캔버스가 주석 상자를 더하고 옮기고 지운다(고치면 패널이 편집으로 남긴다)
         [[nodiscard]] optional<uint32>  findNodeIndex( uint32 graphID ) const;              ///< 없으면 비어 있습니다
         [[nodiscard]] optional<uint32>  findNodeIndexByID( const hashed_string& id ) const; ///< 없으면 비어 있습니다
-        [[nodiscard]] optional<uint32>  findWireIndex( uint32 wireGraphID ) const;          ///< 없으면 비어 있습니다
         /** @brief 배선 @p wire 양 끝 노드의 목록 자리를 채웁니다. 노드를 지울 때 배선도 지우므로 두 끝은 늘 있다. */
         void                   findWireEnds( const GimmickGraphWire& wire, uint32& outFromIndex, uint32& outToIndex ) const;
         const GimmickNodeType* findType( const GimmickGraphNode& node ) const;
         const GimmickNodeType* findTypeByGraphID( uint32 graphID ) const; ///< 노드가 없거나 종류를 모르면 nullptr 입니다
         /** @brief 매개변수 @p paramInfo 의 보일 값입니다. 적혀 있지 않으면 빈 문자열입니다. 에셋 매개변수는 `guid:` 를 지금 경로로 풀어 보이고, 풀 수 없으면 적힌 글 그대로입니다(문제는 `validate` 가 알린다). */
         static string readParam( string_view params, const GimmickParamInfo& paramInfo );
-        /** @brief "a=1; b=2" 를 이름과 값 쌍으로 나눕니다. 이름 없는 조각은 건너뜁니다. */
-        static void parseParams( string_view params, vector<string>& outListName, vector<string>& outListValue );
-        /** @brief 이름과 값 쌍을 "a=1; b=2" 로 잇습니다. */
-        static string formatParams( const vector<string>& listName, const vector<string>& listValue );
 
-        // 회로 검증 문제: 컴포넌트가 로드할 때 쓰는 검증(`Gimmick::validate`)과 가리키는 노드가 없는 배선. 노드 번호는 그래프 번호(`_graphID`)다.
-        /**
-         * @brief 문제를 @p context 에 적습니다. 결과의 출처 id(`_sourceID`)는 문제가 난 노드 번호이고, 회로 전체의 문제면 0 입니다(노드 번호는 1 부터).
-         */
-        void validate( ValidationContext& context ) const;
         /** @brief `validate` 의 결과를 그래프 위젯 꼴로 옮깁니다(노드 번호 0 은 회로 전체의). 패널 뷰는 리플렉션 헤더를 보지 않으므로 이 꼴만 받는다. */
         void collectNodeIssues( vector<EditorGraphNodeIssue>& outListIssue ) const;
 
@@ -150,8 +140,14 @@ namespace sw::editor
         /** @brief 지금 노드들의 이름입니다. */
         unordered_set<hashed_string> collectNodeIDs() const;
         /** @brief @p uniqueUsed 에 없는 `<종류>_<n>` 이름입니다. */
-        hashed_string makeUniqueID( const hashed_string& type, const unordered_set<hashed_string>& uniqueUsed ) const;
-        string        makePortReference( const GimmickGraphNode& node, string_view port ) const;
+        hashed_string                  makeUniqueID( const hashed_string& type, const unordered_set<hashed_string>& uniqueUsed ) const;
+        string                         makePortReference( const GimmickGraphNode& node, string_view port ) const;
+        [[nodiscard]] optional<uint32> findWireIndex( uint32 wireGraphID ) const; ///< 없으면 비어 있습니다
+        // 회로 검증 문제: 컴포넌트가 로드할 때 쓰는 검증(`Gimmick::validate`)과 가리키는 노드가 없는 배선. 노드 번호는 그래프 번호(`_graphID`)다.
+        /**
+         * @brief 문제를 @p context 에 적습니다. 결과의 출처 id(`_sourceID`)는 문제가 난 노드 번호이고, 회로 전체의 문제면 0 입니다(노드 번호는 1 부터).
+         */
+        void validate( ValidationContext& context ) const;
 
     private:
         const GimmickNodeRegistry* _pRegistry;

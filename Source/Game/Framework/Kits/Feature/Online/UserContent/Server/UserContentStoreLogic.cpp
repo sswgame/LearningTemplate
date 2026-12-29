@@ -141,6 +141,16 @@ namespace sw
                         return committed;
                 }
             }
+
+            /** @brief 신고한 시각을 읽습니다. 값이 깨졌으면 false 입니다. */
+            static bool readReportedTime( const ServiceRecord& record, UnixMilliseconds& outTime )
+            {
+                UserContentReportedRecord reported;
+                if ( UserContentStoreLogic::getReportedTable().decode( record, reported ) == false )
+                    return false;
+                outTime = reported._created;
+                return true;
+            }
         };
 
         static_assert( UserContentStoreLogicInternal::kDeletePageSize * UserContentStoreLogicInternal::kWritesPerContent <= ServiceTransaction::kMaxWriteCount,
@@ -434,17 +444,8 @@ namespace sw
         rule._table         = getReportedTable();
         rule._ttlIndexTable = getReportedExpiryTable();
         rule._expireAfter   = expireAfter;
-        rule._pfnReadTime   = &readReportedTime; // 지운 뒤 다시 신고한 표식은 새 시각이라 낡은 색인 줄만 지운다
+        rule._pfnReadTime   = &UserContentStoreLogicInternal::readReportedTime; // 지운 뒤 다시 신고한 표식은 새 시각이라 낡은 색인 줄만 지운다
         return rule;
-    }
-
-    bool UserContentStoreLogic::readReportedTime( const ServiceRecord& record, UnixMilliseconds& outTime )
-    {
-        UserContentReportedRecord reported;
-        if ( getReportedTable().decode( record, reported ) == false )
-            return false;
-        outTime = reported._created;
-        return true;
     }
 
     ServiceStoreResult UserContentStoreLogic::deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds /*now*/ )
@@ -456,7 +457,7 @@ namespace sw
                                                  []( const ServiceRecord& stored, ServiceTransaction& inoutTransaction )
         {
             UnixMilliseconds reported{};
-            if ( readReportedTime( stored, reported ) ) // 시각을 못 읽은 표식의 색인 줄은 쓸기가 표식 없음을 보고 지운다
+            if ( UserContentStoreLogicInternal::readReportedTime( stored, reported ) ) // 시각을 못 읽은 표식의 색인 줄은 쓸기가 표식 없음을 보고 지운다
                 inoutTransaction.erase( getReportedExpiryTable(), ServiceTTLRule::makeTTLIndexKey( reported, stored._key ) );
         } );
     }

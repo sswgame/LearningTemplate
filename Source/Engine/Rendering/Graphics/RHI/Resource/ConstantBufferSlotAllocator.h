@@ -51,6 +51,10 @@ namespace sw
         [[nodiscard]] bool release( const ConstantBufferSlot& slot );
         /** @brief 열린 페이지 수입니다(백엔드 할당 수 — 측정 · 테스트). */
         uint32 getOpenPageCount() const;
+
+    private:
+        friend struct ConstantBufferSlotAllocatorTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief @p sizeBytes 를 담는 등급의 칸 크기입니다. 등급보다 크면 0 입니다. */
         static uint32 findSlotBytes( uint32 sizeBytes );
 

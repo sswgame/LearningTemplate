@@ -3,6 +3,15 @@
 #include "Foundation/Network/Replication/NetInterestGrid.h"
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct NetInterestGridTestAccess @brief `NetInterestGrid` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct NetInterestGridTestAccess
+    {
+        static float32 getLeaveRadius( const NetInterestGrid& self ) { return self._leaveRadius; }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestNetInterestGrid )
 
 using namespace sw;
@@ -42,11 +51,11 @@ SW_TEST_CASE( NetInterestGridTest, ALeaveRadiusBelowTheEnterRadiusIsRefused )
     SW_REQUIRE_FALSE( narrower.has_value() );
     SW_EXPECT_TRUE( narrower.error().type() == ErrorType::InvalidArgument );
     SW_EXPECT_FALSE( grid.initialize( 0.0f, 10.0f, 15.0f ).has_value() );
-    SW_EXPECT_EQUAL( 15.0f, grid.getLeaveRadius() );
+    SW_EXPECT_EQUAL( 15.0f, NetInterestGridTestAccess::getLeaveRadius( grid ) );
     // NaN 은 모든 비교가 거짓이라 `<= 0` 을 지났다(고치기 전에는 NaN 칸 크기가 받아졌다). 무한 반경도 거절한다.
     SW_EXPECT_FALSE( grid.initialize( std::numeric_limits<float32>::quiet_NaN(), 10.0f, 15.0f ).has_value() );
     SW_EXPECT_FALSE( grid.initialize( 8.0f, 10.0f, std::numeric_limits<float32>::infinity() ).has_value() );
-    SW_EXPECT_EQUAL( 15.0f, grid.getLeaveRadius() );
+    SW_EXPECT_EQUAL( 15.0f, NetInterestGridTestAccess::getLeaveRadius( grid ) );
 }
 
 /** @brief [NetInterestGridTest] 우선도는 거리 0 에서 중요도 그대로이고 거리 10 에서 반이 되며, 멀어질수록 줄기만 한다 */

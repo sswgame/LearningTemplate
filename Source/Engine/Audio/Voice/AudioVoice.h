@@ -66,8 +66,6 @@ namespace sw
         void silenceTarget();
         /** @brief 보이스 로우패스 컷오프(Hz)입니다. 가림, 공기 흡수, 파라미터가 정합니다. `AudioMath::kFilterOpenHz` 이상이면 거르지 않습니다. */
         void setLowPass( float32 cutoffHz );
-        /** @brief 지금 로우패스 컷오프입니다. */
-        float32 getLowPassHz() const { return _lowPassHz; }
         /** @brief 재생 위치(클립 프레임)를 옮깁니다. 루프면 감고, 아니면 끝을 넘을 때 끝냅니다. */
         void setPosition( float64 clipFrame );
         /** @brief 재생 속도 비입니다(클립 샘플레이트 / 출력 샘플레이트 × 피치). */
@@ -82,8 +80,6 @@ namespace sw
         /** @brief 소리 그래프의 게임 파라미터 @p inputIndex(`AudioGraph::getParameterNames` 의 번호)에 이번 블록 값을 넣습니다. 그래프 클립이 아니면 어서션입니다. */
         void setGraphParameter( uint32 inputIndex, float32 value );
 
-        /** @brief 클립이 있고 끝나지 않았는지입니다. */
-        bool isActive() const { return _pClip != nullptr && _bFinished == SW_FALSE; }
         /** @brief 재생이 끝났는지입니다. */
         bool isFinished() const { return _bFinished == SW_TRUE; }
         /** @brief 일시정지 중인지입니다. */
@@ -92,12 +88,12 @@ namespace sw
         float64 getPosition() const { return _position; }
         /** @brief 페이드가 향하는 목표 게인입니다. 들림 판정에 쓰며, 페이드인 첫 블록도 들리는 것으로 봅니다. */
         float32 getFadeTarget() const { return _fadeTarget; }
-        /** @brief 현재 적용 중인 페이드 게인입니다. */
-        float32 getFadeGain() const { return _fadeGain; }
         /** @brief 클립입니다. */
         const AudioClipData* getClip() const { return _pClip.get(); }
 
     private:
+        friend struct AudioVoiceTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 지연과 페이드를 한 프레임 진행합니다. 페이드가 끝나 보이스를 멈춰야 하면 false 를 반환합니다. */
         bool stepFade();
         /**
@@ -110,6 +106,8 @@ namespace sw
         void advancePosition( uint32 frameCount );
         /** @brief 클립 길이를 넘은 위치를 감거나(루프) 끝냅니다(한 번). `setPosition` · `advancePosition` 이 같이 쓴다. 클립이 있어야 한다. */
         void wrapPosition();
+        /** @brief 클립이 있고 끝나지 않았는지입니다. */
+        bool isActive() const { return _pClip != nullptr && _bFinished == SW_FALSE; }
 
     private:
         shared_ptr<const AudioClipData> _pClip;    /**< 재생하는 클립입니다. */

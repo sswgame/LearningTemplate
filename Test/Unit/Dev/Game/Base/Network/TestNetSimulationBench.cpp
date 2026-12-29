@@ -19,6 +19,7 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Dev/Game/Base/Network/NetSimulationHarnessTestAccess.h"
 #include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
 
 SW_TEST_FILE_BEGIN( TestNetSimulationBench )
@@ -51,7 +52,7 @@ namespace
         static constexpr uint32 kConnectTickLimit = 600;
         static constexpr uint32 kStepCount        = 600;
 
-        static bool isEveryClientConnected( const NetSimulationHarness& harness, void* /*pContext*/ ) { return harness.isEveryClientConnected(); }
+        static bool isEveryClientConnected( const NetSimulationHarness& harness, void* /*pContext*/ ) { return NetSimulationHarnessTestAccess::isEveryClientConnected( harness ); }
 
         /** @brief 클라이언트 월드 @p clientCount 개가 모두 붙은 뒤 600 스텝의 시간을 로그로 남깁니다. 모두 붙었고 끝까지 붙어 있으면 true 입니다. */
         static bool measureSteps( uint32 clientCount )
@@ -68,14 +69,14 @@ namespace
                 if ( harness.addClient( NetSimulationLinkConditions{} ).has_value() == false )
                     return false;
             }
-            if ( harness.stepUntil( &isEveryClientConnected, nullptr, kConnectTickLimit ).has_value() == false )
+            if ( NetSimulationHarnessTestAccess::stepUntil( harness, &isEveryClientConnected, nullptr, kConnectTickLimit ).has_value() == false )
                 return false;
 
             const MonotonicNanoseconds start = SystemMonotonicClock{}.now(); // 게임 층은 OS 시계 헤더(`Stopwatch`)를 보지 않는다 — 측정은 운영 시계를 이름으로 고른다
             harness.stepTicks( kStepCount );
             const int64 totalMicros = ( SystemMonotonicClock{}.now() - start ).toMicroseconds();
             SW_LOG_INFO_ID( "NetSimulationBenchTest.StepCost", "%# client world(s): %# steps %# us (%# us per step)", clientCount, kStepCount, totalMicros, totalMicros / kStepCount );
-            return harness.getClientCount() == static_cast<int32>( clientCount ) && harness.isEveryClientConnected();
+            return harness.getClientCount() == static_cast<int32>( clientCount ) && NetSimulationHarnessTestAccess::isEveryClientConnected( harness );
         }
     };
 } // namespace

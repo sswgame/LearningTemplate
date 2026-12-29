@@ -118,14 +118,6 @@ namespace sw
     RigAsset::RigAsset( RigAsset&& ) noexcept            = default;
     RigAsset& RigAsset::operator=( RigAsset&& ) noexcept = default;
 
-    void RigAsset::clear()
-    {
-        _listTarget.clear();
-        _listNode.clear();
-        _contentID.reset();
-        _bPlanar = SW_FALSE;
-    }
-
     optional<uint32> RigAsset::findTargetIndex( const hashed_string& name ) const
     {
         return VectorUtil::findIndexBy<&RigTargetDef::_name, uint32>( _listTarget, name );

@@ -22,13 +22,21 @@ namespace sw
      */
     struct SW_API MonotonicClock
     {
-        /** @brief OS 카운터의 현재 값입니다(단위는 `getCountsPerSecond`). */
-        static int64 readCounter() noexcept;
         /** @brief 카운터가 1 초에 몇 번 오르는지입니다(프로세스에서 한 번 읽어 둡니다). */
         static int64 getCountsPerSecond() noexcept;
 
         /** @brief 지금 시각입니다. 두 시각의 차이는 `Duration` 이다(정수 나노초를 돌려주면 단위가 이름에만 남아 밀리초와 섞어 빼도 컴파일된다). */
         static MonotonicNanoseconds now() noexcept;
+        /**
+         * @brief @p deadline 까지 이 스레드를 재웁니다(이미 지났으면 바로 돌아온다). 고정 틱 루프의 잠자기입니다. 지금부터 길이만큼 자는 것은 `SystemMonotonicClock::sleep` 이다.
+         * @details Windows 는 고해상도 대기 타이머(`CREATE_WAITABLE_TIMER_HIGH_RESOLUTION` — 없으면 `Sleep` 밀리초)로 1 ms 해상도 한계를 피하고,
+         *          리눅스는 `clock_nanosleep` 상대 대기입니다. 일찍 깨거나 신호에 깨면 남은 시간을 다시 측정해서 마감까지 다시 잡니다.
+         */
+        static void sleepUntil( MonotonicNanoseconds deadline ) noexcept;
+
+    private:
+        friend struct MonotonicClockTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief 카운터 값을 나노초로 바꿉니다. `counts * 1e9` 를 그대로 곱하면 며칠 가동 만에 int64 를 넘으므로 초와 나머지로 나눠 곱합니다.
          */
@@ -38,12 +46,6 @@ namespace sw
                 return counts;
             return ( counts / countsPerSecond ) * constant::time::kNanosecondsPerSecond + ( counts % countsPerSecond ) * constant::time::kNanosecondsPerSecond / countsPerSecond;
         }
-        /**
-         * @brief @p deadline 까지 이 스레드를 재웁니다(이미 지났으면 바로 돌아온다). 고정 틱 루프의 잠자기입니다. 지금부터 길이만큼 자는 것은 `SystemMonotonicClock::sleep` 이다.
-         * @details Windows 는 고해상도 대기 타이머(`CREATE_WAITABLE_TIMER_HIGH_RESOLUTION` — 없으면 `Sleep` 밀리초)로 1 ms 해상도 한계를 피하고,
-         *          리눅스는 `clock_nanosleep` 상대 대기입니다. 일찍 깨거나 신호에 깨면 남은 시간을 다시 측정해서 마감까지 다시 잡니다.
-         */
-        static void sleepUntil( MonotonicNanoseconds deadline ) noexcept;
     };
 
     /**

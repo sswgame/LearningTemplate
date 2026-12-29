@@ -7,6 +7,20 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterSurfaceBinding.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/World/Character/Fit/SurfaceChannelTableTestAccess.h"
+
+namespace sw
+{
+    /** @struct CharacterSurfaceBindingTestAccess @brief `CharacterSurfaceBinding` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CharacterSurfaceBindingTestAccess
+    {
+        template <typename... Args>
+        static decltype( auto ) makeMaskPixels( Args&&... args )
+        {
+            return CharacterSurfaceBinding::makeMaskPixels( std::forward<Args>( args )... );
+        }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestCharacterSurfaceBinding )
 
@@ -20,11 +34,11 @@ namespace
         static SurfaceChannelTable makeTable()
         {
             SurfaceChannelTable table;
-            const bool          bRead = table.loadFromDetachedText( R"(<SurfaceChannels>
+            const bool          bRead = SurfaceChannelTableTestAccess::loadFromDetachedText( table, R"(<SurfaceChannels>
                 <Channel name="Dirt" maskResolution="8"/>
                 <Channel name="Blood" maskResolution="8" maskSlot="1"/>
             </SurfaceChannels>)",
-                                                                    "test.surfacechannels.xml" );
+                                                                                             "test.surfacechannels.xml" );
             SW_EXPECT_TRUE( bRead );
             return table;
         }
@@ -54,7 +68,7 @@ SW_TEST_CASE( CharacterSurfaceBindingTest, MaskPixelsPackSlotsOverFloor )
     arrSlot[0] = { state.findMask( 0, "Dirt" ), 1.0f, state.computeFloorValue( "Dirt" ) };
     arrSlot[1] = { state.findMask( 0, "Blood" ), 1.0f, state.computeFloorValue( "Blood" ) };
     vector<uint8> listPixel;
-    CharacterSurfaceBinding::makeMaskPixels( arrSlot, 8, int2{}, int2{ 8, 8 }, listPixel );
+    CharacterSurfaceBindingTestAccess::makeMaskPixels( arrSlot, 8, int2{}, int2{ 8, 8 }, listPixel );
 
     SW_REQUIRE_EQUAL( size_t{ 256 }, listPixel.size() );
     const size_t center = ( 4 * 8 + 4 ) * 4;

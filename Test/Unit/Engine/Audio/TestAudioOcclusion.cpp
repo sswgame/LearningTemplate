@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/VectorMath.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Audio/Component/AudioEmitterComponent.h"
@@ -18,8 +19,19 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Audio/OfflineAudioEngine.h"
+#include "Unit/Engine/Audio/Scene/SceneAudioSubsystemTestAccess.h"
 #include "Unit/Engine/World/Physics/Scene/FakePhysicsScene.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+
+namespace sw
+{
+    /** @struct AudioRoomGraphTestAccess @brief `AudioRoomGraph` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AudioRoomGraphTestAccess
+    {
+        static uint32 getRoomCount( const AudioRoomGraph& self ) { return static_cast<uint32>( self._listRoom.size() ); }
+        static uint32 findRoom( const AudioRoomGraph& self, const float3& point ) { return self.findRoom( point ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestAudioOcclusion )
 
@@ -101,9 +113,9 @@ SW_TEST_CASE( AudioOcclusionTest, RoomGraphUsesPortalOpenness )
     const sw::float3 inA( 2.0f, 0.0f, 0.0f );
     const sw::float3 inA2( 8.0f, 0.0f, 0.0f );
     const sw::float3 inB( 18.0f, 0.0f, 0.0f );
-    SW_EXPECT_EQUAL( roomA, graph.findRoom( inA ) );
-    SW_EXPECT_EQUAL( roomB, graph.findRoom( inB ) );
-    SW_EXPECT_EQUAL( sw::AudioRoomGraph::kOutside, graph.findRoom( sw::float3( 50.0f, 0.0f, 0.0f ) ) );
+    SW_EXPECT_EQUAL( roomA, sw::AudioRoomGraphTestAccess::findRoom( graph, inA ) );
+    SW_EXPECT_EQUAL( roomB, sw::AudioRoomGraphTestAccess::findRoom( graph, inB ) );
+    SW_EXPECT_EQUAL( sw::AudioRoomGraph::kOutside, sw::AudioRoomGraphTestAccess::findRoom( graph, sw::float3( 50.0f, 0.0f, 0.0f ) ) );
 
     SW_EXPECT_NEAR( 0.0f, graph.computePropagation( inA, inA2 )._occlusion, 1e-6f );
     SW_EXPECT_NEAR( 0.15f, graph.computePropagation( inA, inB )._occlusion, 1e-5f );
@@ -190,14 +202,14 @@ SW_TEST_CASE( AudioOcclusionTest, NestedRoomsPreferTheSmallest )
 
     const uint32 hall   = graph.addRoom( sw::float3( 0.0f, 0.0f, 0.0f ), sw::float3( 20.0f, 5.0f, 20.0f ) );
     const uint32 closet = graph.addRoom( sw::float3( 0.0f, 0.0f, 0.0f ), sw::float3( 2.0f, 2.0f, 2.0f ) );
-    SW_EXPECT_EQUAL( closet, graph.findRoom( sw::float3( 1.0f, 0.0f, 0.0f ) ) );
-    SW_EXPECT_EQUAL( hall, graph.findRoom( sw::float3( 10.0f, 0.0f, 0.0f ) ) );
+    SW_EXPECT_EQUAL( closet, sw::AudioRoomGraphTestAccess::findRoom( graph, sw::float3( 1.0f, 0.0f, 0.0f ) ) );
+    SW_EXPECT_EQUAL( hall, sw::AudioRoomGraphTestAccess::findRoom( graph, sw::float3( 10.0f, 0.0f, 0.0f ) ) );
 
     SW_EXPECT_NEAR( 1.0f, graph.computePropagation( sw::float3( 1.0f, 0.0f, 0.0f ), sw::float3( 10.0f, 0.0f, 0.0f ) )._occlusion, 1e-6f ); // 이어 주는 문이 없다
     SW_EXPECT_TRUE( graph.addPortal( hall, closet, sw::float3( 2.0f, 0.0f, 0.0f ), 1.0f ) != sw::constant::invalid_index::kUint32 );
     SW_EXPECT_NEAR( 0.15f, graph.computePropagation( sw::float3( 1.0f, 0.0f, 0.0f ), sw::float3( 10.0f, 0.0f, 0.0f ) )._occlusion, 1e-5f );
     graph.clear();
-    SW_EXPECT_EQUAL( uint32( 0 ), graph.getRoomCount() );
+    SW_EXPECT_EQUAL( uint32( 0 ), sw::AudioRoomGraphTestAccess::getRoomCount( graph ) );
 }
 
 /**
@@ -216,7 +228,7 @@ SW_TEST_CASE( AudioOcclusionTest, SceneRaysSkipCharactersAndHitWalls )
     sw::test::OfflineAudioEngine offline;
     sw::GameObjectManager        manager{ services };
     sw::SceneAudioSubsystem&     sceneAudio = manager.getSubsystem<sw::SceneAudioSubsystem>();
-    sceneAudio.setAudioEngine( &offline.getEngine() );
+    sw::SceneAudioSubsystemTestAccess::setAudioEngine( sceneAudio, &offline.getEngine() );
 
     SW_REQUIRE_NOT_NULL( manager.createGameObject( sw::hashed_string( "Listener" ) )->addComponent<sw::AudioListenerComponent>() );
     sw::AudioEmitterComponent* pEmitter = manager.createGameObject( sw::hashed_string( "Emitter" ) )->addComponent<sw::AudioEmitterComponent>();
@@ -253,7 +265,7 @@ SW_TEST_CASE( AudioOcclusionTest, SceneRaysSkipCharactersAndHitWalls )
     offline.renderBlocks( 1 );
     SW_EXPECT_NEAR( 1.0f, readOcclusionTarget(), 1e-6f );
 
-    sceneAudio.setAudioEngine( nullptr );
+    sw::SceneAudioSubsystemTestAccess::setAudioEngine( sceneAudio, nullptr );
 }
 
 SW_TEST_FILE_END()

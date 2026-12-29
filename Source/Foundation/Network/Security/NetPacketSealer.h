@@ -44,10 +44,9 @@ namespace sw
         void markReceived( uint64 packetNumber );
         void reset();
 
-        uint64 getHighest() const { return _highest; }
-        bool   hasReceived() const { return _bHasReceived == SW_TRUE; }
-
     private:
+        friend struct NetReplayWindowTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         static constexpr uint64 kBitsPerWord = 64; ///< `_arrBit` 한 칸의 비트 수
         static constexpr int32  kWordCount   = static_cast<int32>( kWindowSize / kBitsPerWord );
 

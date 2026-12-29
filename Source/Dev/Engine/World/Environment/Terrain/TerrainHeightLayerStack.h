@@ -54,18 +54,12 @@ namespace sw
         TerrainHeightLayerStack();
 
         const vector<float32>& compose( const vector<float32>& listBase, uint32 resolution, const TerrainSampleRect& rect ) override;
-        /** @brief 높이 레이어들입니다(덮는 순서). */
-        const vector<TerrainHeightLayer>& getLayers() const { return _listLayer; }
 
-        /** @brief @p terrain 의 레이어 스택입니다. 레이어가 없으면 nullptr 입니다. */
-        static const TerrainHeightLayerStack* find( const TerrainComponent& terrain );
         /**
          * @brief @p terrain 에 높이 레이어를 넣거나(같은 `_pSource` 면 바꾼다) 다시 합칩니다. 옛 사각형과 새 사각형을 합친 자리만 다시 합치고 그 청크만 낡힌다.
          * @return 지형이 없거나 레이어 크기가 높이장과 맞지 않으면 오류를 남기고 false 이며 아무것도 바꾸지 않습니다. 틱 밖에서만 부른다.
          */
         [[nodiscard]] static bool setLayer( TerrainComponent& terrain, TerrainHeightLayer layer );
-        /** @brief @p terrain 에서 @p pSource 의 레이어를 빼고 그 자리를 다시 합칩니다. 마지막 레이어면 덮개도 뺀다. 없으면 false 입니다. 틱 밖에서만 부른다. */
-        static bool removeLayer( TerrainComponent& terrain, const void* pSource );
         /**
          * @brief @p manager 의 지형 가운데 @p pKeep 이 아닌 모든 지형에서 @p pSource 의 높이 레이어를 뺍니다. 뺀 지형 수를 돌려줍니다. 틱 밖에서만 부른다.
          * @details 레이어를 낸 쪽이 넣은 지형 포인터를 들고 있지 않게 한다. 지형이 먼저 사라져도 레지스트리를 돌아 살아 있는 지형만 본다.
@@ -75,6 +69,12 @@ namespace sw
         static void makeBaseHeightfieldAsset( const TerrainComponent& terrain, HeightfieldAsset& outData );
 
     private:
+        /** @brief @p terrain 에서 @p pSource 의 레이어를 빼고 그 자리를 다시 합칩니다. 마지막 레이어면 덮개도 뺀다. 없으면 false 입니다. 틱 밖에서만 부른다. */
+        static bool removeLayer( TerrainComponent& terrain, const void* pSource );
+
+    private:
+        friend struct TerrainHeightLayerStackTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         static TerrainHeightLayerStack* findMutable( const TerrainComponent& terrain );
 
         vector<TerrainHeightLayer> _listLayer;

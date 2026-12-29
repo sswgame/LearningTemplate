@@ -29,7 +29,6 @@ namespace sw
 
     GamepadDevice::GamepadDevice( uint32 deviceIndex, unique_ptr<IGamepadBackend> pBackend )
         : _pBackend{ std::move( pBackend ) }
-        , _onConnectionChanged{}
         , _deviceIndex{ deviceIndex }
         , _buttonMask{ 0 }
         , _previousButtonMask{ 0 }
@@ -161,8 +160,6 @@ namespace sw
         const bool bNewlyConnected = bConnected && bWasConnected == false;
         if ( bNewlyConnected )
             sendHeldOutput( false ); // 패드는 꺼졌다 켜지면 진동 · 방아쇠 효과를 잊는다
-        if ( bWasConnected != bConnected && _onConnectionChanged.isBound() )
-            _onConnectionChanged( _deviceIndex, bConnected );
     }
 
     void GamepadDevice::setVirtualSession( bool bVirtual )
@@ -179,16 +176,6 @@ namespace sw
         _previousRightTrigger = _rightTrigger;
 
         _hapticPlayback.advance( deltaTime, _feedbackOutput );
-    }
-
-    bool GamepadDevice::playVibration( float32 leftMotor, float32 rightMotor, Duration length )
-    {
-        if ( length <= Duration::zero() )
-        {
-            stopVibration();
-            return true;
-        }
-        return playHaptic( HapticEffectDef::createConstant( leftMotor, rightMotor, length ) );
     }
 
     bool GamepadDevice::playHaptic( shared_ptr<const HapticEffectDef> pEffect, float32 scale )

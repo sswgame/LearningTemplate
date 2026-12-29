@@ -69,7 +69,6 @@ namespace sw
 
         int32                getLevel( const hashed_string& jobID ) const { return NamedCount::get( _listLevel, jobID ); }
         const hashed_string& getMainJob() const { return _main; }
-        const hashed_string& getSecondaryJob() const { return _sub; }
 
     private:
         bool canTake( const JobTreeRules& rules, const hashed_string& jobID ) const;

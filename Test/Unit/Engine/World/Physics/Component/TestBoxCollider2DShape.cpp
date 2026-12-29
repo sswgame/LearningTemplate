@@ -3,6 +3,7 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -10,6 +11,15 @@
 #include "Engine/World/Physics/Component/BoxCollider2DComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+
+namespace sw
+{
+    /** @struct BoxCollider2DComponentTestAccess @brief `BoxCollider2DComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct BoxCollider2DComponentTestAccess
+    {
+        static void getBounds( const BoxCollider2DComponent& self, float2& outMin, float2& outMax ) { self.getBounds( outMin, outMax ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestBoxCollider2DShape )
 
@@ -51,7 +61,7 @@ SW_TEST_CASE( BoxCollider2DShapeTest, UnrotatedHalfExtentsMatchTheFormerFullSize
 
     float2 minB{};
     float2 maxB{};
-    pCollider->getBounds( minB, maxB );
+    BoxCollider2DComponentTestAccess::getBounds( *pCollider, minB, maxB );
     // 중심 x 2 + 1 × 2 = 4, 반 크기 (1 × 2, 0.5) — 예전 식 (온 크기 2 × 0.5 × 배율)과 같다.
     SW_EXPECT_NEAR( 2.0f, minB._x, Internal::kTolerance );
     SW_EXPECT_NEAR( 6.0f, maxB._x, Internal::kTolerance );
@@ -83,7 +93,7 @@ SW_TEST_CASE( BoxCollider2DShapeTest, RotatedBoxFollowsTheOwnerRotation )
     SW_EXPECT_TRUE( bAlongPlus != bAlongMinus );
     float2 minB{};
     float2 maxB{};
-    pBar->getBounds( minB, maxB );
+    BoxCollider2DComponentTestAccess::getBounds( *pBar, minB, maxB );
     SW_EXPECT_TRUE( maxB._x > 1.2f && minB._y < -1.2f ); // 두 점 모두 덮는 축 정렬 상자 안이다
 
     const float2            offAxis = bAlongPlus ? float2{ 1.2f, -1.2f } : float2{ 1.2f, 1.2f };

@@ -10,6 +10,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
+namespace sw
+{
+    /** @struct RaisingScreenComponentTestAccess @brief `RaisingScreenComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RaisingScreenComponentTestAccess
+    {
+        static void populateRows( RaisingScreenComponent& self, vector<PanelRow>& outListRow ) { self.populateRows( outListRow ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestRaisingScreen )
 
 using namespace sw;
@@ -29,14 +38,14 @@ SW_TEST_CASE( RaisingScreenTest, RowsSpendSlotsOfTheSubject )
     manager.beginPlay();
 
     vector<PanelRow> listRow;
-    pScreen->populateRows( listRow );
+    RaisingScreenComponentTestAccess::populateRows( *pScreen, listRow );
     const optional<int32> open = RowPanelScreen::findNthRow( listRow, hashed_string( "performActivity" ), 0 );
     SW_REQUIRE_TRUE( open.has_value() );
     SW_REQUIRE_TRUE( pScreen->pickRow( *open ) );
     SW_EXPECT_EQUAL( 5, pSubject->findStat( hashed_string( "str" ) ) );
     SW_EXPECT_EQUAL( 0, pSubject->getSlotsLeft() );
 
-    pScreen->populateRows( listRow );
+    RaisingScreenComponentTestAccess::populateRows( *pScreen, listRow );
     const optional<int32> spent = RowPanelScreen::findNthRow( listRow, hashed_string( "performActivity" ), 0 );
     SW_REQUIRE_TRUE( spent.has_value() );
     SW_EXPECT_FALSE( listRow[static_cast<size_t>( *spent )]._bEnabled );

@@ -22,9 +22,20 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Engine/Data/Serialization/Serializer/StateIOTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Inventory/GridInventoryTestAccess.h"
 
 #include <utility>
+
+namespace sw
+{
+    /** @struct SurvivalHorrorSessionTestAccess @brief `SurvivalHorrorSession` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SurvivalHorrorSessionTestAccess
+    {
+        static void addClue( SurvivalHorrorSession& self, const hashed_string& clueID ) { self.addClue( clueID ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestSurvivalHorrorRules )
 
@@ -319,7 +330,7 @@ namespace
             written << static_cast<int32>( 0 );
             written << static_cast<int64>( state ); // 리플렉션 열거는 int64 로 놓인다
             const DeterministicRandom32 random;
-            StateIO::writeRandom( written, random );
+            StateIOTestAccess::writeRandom( written, random );
             sw::StateBytesTestUtil::appendBody( written, order ); // 차례는 리플렉션 칸의 끝이고, 안쪽 반사 구조체라 머리 없이 실린다
             StateIO::writeName( written, monsterID );
             return sw::StateBytesTestUtil::readFrom( written, inoutEncounter );
@@ -649,7 +660,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, InitializeFillsAndResets )
     SW_EXPECT_EQUAL( 4, _grid.getWidth() );
 
     _session->applyDamage( 40.0f );
-    _session->addClue( "knife" );
+    SurvivalHorrorSessionTestAccess::addClue( *_session, "knife" );
     (void)_session->trySave( makeWriteSave( true ) );
     SW_REQUIRE_TRUE( open() );
     SW_EXPECT_NEAR( 100.0f, _session->getHealth(), kHorrorTolerance );
@@ -856,7 +867,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, CombiningItems )
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, CombineRollsBackWhenOutputDoesNotFit )
 {
     // 4 x 2 격자의 (1, 1) 에 열쇠가 있어 3 x 2 결과가 들어갈 자리가 없다.
-    SW_REQUIRE_TRUE( _grid.placeItem( "keyRed", 1, 1, 1, false ).has_value() );
+    SW_REQUIRE_TRUE( GridInventoryTestAccess::placeItem( _grid, "keyRed", 1, 1, 1, false ).has_value() );
     const uint32 ammo = give( "ammo" );
     const uint32 calm = give( "calm" );
     SW_EXPECT_FALSE( _session->combineItems( ammo, calm ) );
@@ -871,9 +882,9 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, CombineRollsBackWhenOutputDoesNotFit )
  */
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, RolledBackCombineKeepsEveryItemInPlace )
 {
-    const optional<uint32> wide = _grid.placeItem( "board", 1, 0, 0, false );
-    const optional<uint32> calm = _grid.placeItem( "calm", 1, 3, 1, false );
-    SW_REQUIRE_TRUE( wide.has_value() && calm.has_value() && _grid.placeItem( "keyRed", 1, 2, 0, false ).has_value() );
+    const optional<uint32> wide = GridInventoryTestAccess::placeItem( _grid, "board", 1, 0, 0, false );
+    const optional<uint32> calm = GridInventoryTestAccess::placeItem( _grid, "calm", 1, 3, 1, false );
+    SW_REQUIRE_TRUE( wide.has_value() && calm.has_value() && GridInventoryTestAccess::placeItem( _grid, "keyRed", 1, 2, 0, false ).has_value() );
     SW_EXPECT_FALSE( _session->combineItems( *calm, *wide ) ); // (2, 0) 의 열쇠 때문에 3 x 2 결과가 들어갈 자리가 없다
     SW_EXPECT_EQUAL( 1, _grid.getItemCount( "board" ) );
     SW_EXPECT_EQUAL( 1, _grid.getItemCount( "calm" ) );
@@ -1047,7 +1058,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, DocumentsGiveClues )
     SW_EXPECT_EQUAL( 2, countEvents( SurvivalHorrorEvent::Type::ClueGained ) );
     SW_EXPECT_FALSE( _session->readDocument( "diary" ) );
     SW_EXPECT_EQUAL( 1, countEvents( SurvivalHorrorEvent::Type::DocumentRead ) );
-    _session->addClue( hashed_string{} ); // 빈 단서는 없다
+    SurvivalHorrorSessionTestAccess::addClue( *_session, hashed_string{} ); // 빈 단서는 없다
     SW_EXPECT_EQUAL( 2, countEvents( SurvivalHorrorEvent::Type::ClueGained ) );
 }
 
@@ -1580,7 +1591,7 @@ SW_TEST_CASE( SurvivalHorrorTest, TurnOrderReadRefusesCraftedBytes )
             written << combatantID;
         }
         const DeterministicRandom32 random; // 칸 차례: 목록 · 대기열 · 난수 · 라운드 · 방식
-        StateIO::writeRandom( written, random );
+        StateIOTestAccess::writeRandom( written, random );
         written << round;
         written << static_cast<int64>( TurnOrderMode::Rounds ); // 리플렉션 열거는 int64 로 놓인다
         Archive   reading( written.getData(), written.getSize() );

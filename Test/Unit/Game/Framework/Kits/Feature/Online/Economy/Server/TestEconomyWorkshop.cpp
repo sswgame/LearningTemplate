@@ -5,14 +5,15 @@
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/CurrencyCatalog.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyStoreLogic.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyWorkshopJob.h"
-#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceIdempotency.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceIdempotencyTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
+#include "Unit/Game/Framework/Runtime/Online/Store/Server/MemoryServiceDatabaseTestAccess.h"
 
 #include <limits>
 
@@ -135,12 +136,12 @@ SW_TEST_CASE( EconomyWorkshopTest, EnhanceChargesOnce )
     SW_EXPECT_EQUAL( int64( 90 ), fixture.getBalanceOf( "cur.gold" ) );
     SW_EXPECT_EQUAL( int64( 2 ), fixture.getBalanceOf( "item.shard" ) );
 
-    const uint64 hashAfterFirst = fixture._database.computeContentHash();
+    const uint64 hashAfterFirst = MemoryServiceDatabaseTestAccess::computeContentHash( fixture._database );
     SW_REQUIRE_TRUE( fixture.run( WorkshopFixture::makeInput( EconomyWorkshopAction::Enhance, kCap, 1, 99 ) ) == EconomyResult::Ok );
     SW_EXPECT_TRUE( fixture._reply._bReplayed == SW_TRUE );
     SW_EXPECT_EQUAL( int32( 1 ), fixture._reply._item._state._enhanceLevel );
     SW_EXPECT_TRUE( fixture.run( WorkshopFixture::makeInput( EconomyWorkshopAction::Enhance, kCap, 2 ) ) == EconomyResult::ActionNotAllowed );
-    SW_EXPECT_EQUAL( hashAfterFirst, fixture._database.computeContentHash() );
+    SW_EXPECT_EQUAL( hashAfterFirst, MemoryServiceDatabaseTestAccess::computeContentHash( fixture._database ) );
 }
 
 /**
@@ -153,13 +154,13 @@ SW_TEST_CASE( EconomyWorkshopTest, RetryNeverRollsAgain )
     fixture.mint( kCoin, {} );
     SW_REQUIRE_TRUE( fixture.run( WorkshopFixture::makeInput( EconomyWorkshopAction::Enhance, kCoin, 1, 1 ) ) == EconomyResult::Ok );
     const EnhanceResult first          = fixture._reply._enhance;
-    const uint64        hashAfterFirst = fixture._database.computeContentHash();
+    const uint64        hashAfterFirst = MemoryServiceDatabaseTestAccess::computeContentHash( fixture._database );
     for ( uint64 roll = 2; roll < 34; ++roll )
     {
         SW_REQUIRE_TRUE( fixture.run( WorkshopFixture::makeInput( EconomyWorkshopAction::Enhance, kCoin, 1, roll ) ) == EconomyResult::Ok );
         SW_EXPECT_TRUE( fixture._reply._enhance == first );
     }
-    SW_EXPECT_EQUAL( hashAfterFirst, fixture._database.computeContentHash() );
+    SW_EXPECT_EQUAL( hashAfterFirst, MemoryServiceDatabaseTestAccess::computeContentHash( fixture._database ) );
     SW_EXPECT_EQUAL( int64( 99 ), fixture.getBalanceOf( "cur.gold" ) );
 }
 
@@ -169,7 +170,7 @@ SW_TEST_CASE( EconomyWorkshopTest, ForgedRequestsChangeNothing )
     WorkshopFixture fixture;
     fixture.mint( kCap, WorkshopFixture::makeState( 40.0f ) );
     fixture.mint( kGlass, {}, kStranger );
-    const uint64 hashBefore = fixture._database.computeContentHash();
+    const uint64 hashBefore = MemoryServiceDatabaseTestAccess::computeContentHash( fixture._database );
 
     SW_EXPECT_TRUE( fixture.run( WorkshopFixture::makeInput( EconomyWorkshopAction::Enhance, kGlass, 1 ) ) == EconomyResult::ItemNotOwned );
     SW_EXPECT_TRUE( fixture.run( WorkshopFixture::makeInput( EconomyWorkshopAction::Enhance, "item.cap-00000000000000ff", 2 ) ) == EconomyResult::ItemNotOwned );
@@ -191,7 +192,7 @@ SW_TEST_CASE( EconomyWorkshopTest, ForgedRequestsChangeNothing )
     EconomyWorkshopJob noRandom = WorkshopFixture::makeInput( EconomyWorkshopAction::Enhance, kCap, 12 );
     noRandom._bRandomReady        = SW_FALSE;
     SW_EXPECT_TRUE( fixture.run( noRandom ).hasError( OnlineError::kUnavailable ) );
-    SW_EXPECT_EQUAL( hashBefore, fixture._database.computeContentHash() );
+    SW_EXPECT_EQUAL( hashBefore, MemoryServiceDatabaseTestAccess::computeContentHash( fixture._database ) );
 }
 
 /** @brief [EconomyWorkshopTest] 끝난 요청의 키를 다른 내용에 다시 쓰면 거절한다 — 앞 답을 돌려주지도 새 일을 하지도 않는다 */
@@ -200,11 +201,11 @@ SW_TEST_CASE( EconomyWorkshopTest, KeyReusedForAnotherRequestIsRefused )
     WorkshopFixture fixture;
     fixture.mint( kCap, WorkshopFixture::makeState( 40.0f ) );
     SW_REQUIRE_TRUE( fixture.wear( kCap, 5.0f, 1 ) == EconomyResult::Ok );
-    const uint64 hashAfterFirst = fixture._database.computeContentHash();
+    const uint64 hashAfterFirst = MemoryServiceDatabaseTestAccess::computeContentHash( fixture._database );
     SW_EXPECT_TRUE( fixture.wear( kCap, 6.0f, 1 ).hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_TRUE( fixture.run( WorkshopFixture::makeInput( EconomyWorkshopAction::Repair, kCap, 1 ) ).hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_TRUE( fixture._reply._item._assetID.isEmpty() );
-    SW_EXPECT_EQUAL( hashAfterFirst, fixture._database.computeContentHash() );
+    SW_EXPECT_EQUAL( hashAfterFirst, MemoryServiceDatabaseTestAccess::computeContentHash( fixture._database ) );
 }
 
 /** @brief [EconomyWorkshopTest] 마모는 내구도를 줄이기만 하고 0 에서 멈춘다. 수리는 모자란 만큼 값을 받고, 온전하거나 닳지 않는 장비 · 모자란 골드는 거절한다 */
@@ -227,9 +228,9 @@ SW_TEST_CASE( EconomyWorkshopTest, WearLowersAndRepairIsPaid )
     }
     SW_EXPECT_NEAR( 0.0f, fixture.readState( kCap )._durability, 1.0e-6f );
     test::LedgerTestUtil::spend( fixture._database, kSmith, "cur.gold", 45, "test/spend/gold" ); // 39 남는다 — 수리는 40
-    const uint64 hashBefore = fixture._database.computeContentHash();
+    const uint64 hashBefore = MemoryServiceDatabaseTestAccess::computeContentHash( fixture._database );
     SW_EXPECT_TRUE( fixture.run( WorkshopFixture::makeInput( EconomyWorkshopAction::Repair, kCap, 20 ) ).hasError( OnlineError::kInsufficientFunds ) );
-    SW_EXPECT_EQUAL( hashBefore, fixture._database.computeContentHash() );
+    SW_EXPECT_EQUAL( hashBefore, MemoryServiceDatabaseTestAccess::computeContentHash( fixture._database ) );
 }
 
 /** @brief [EconomyWorkshopTest] 부서진 장비는 소각되고 끼운 것은 돌아온다. 재시도는 같은 답이고 새 키로는 더 할 장비가 없다 */
@@ -244,11 +245,11 @@ SW_TEST_CASE( EconomyWorkshopTest, DestroyedItemIsBurnedOnce )
     SW_EXPECT_TRUE( fixture._reply._item._assetID.isEmpty() );
     SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kGlass ) );
     SW_EXPECT_EQUAL( int64( 1 ), fixture.getBalanceOf( "item.gem" ) );
-    const uint64 hashAfterFirst = fixture._database.computeContentHash();
+    const uint64 hashAfterFirst = MemoryServiceDatabaseTestAccess::computeContentHash( fixture._database );
     SW_EXPECT_TRUE( fixture.run( WorkshopFixture::makeInput( EconomyWorkshopAction::Enhance, kGlass, 1, 9 ) ) == EconomyResult::Ok );
     SW_EXPECT_TRUE( fixture._reply._enhance == EnhanceResult::Destroyed );
     SW_EXPECT_TRUE( fixture.run( WorkshopFixture::makeInput( EconomyWorkshopAction::Enhance, kGlass, 2 ) ) == EconomyResult::ItemNotOwned );
-    SW_EXPECT_EQUAL( hashAfterFirst, fixture._database.computeContentHash() );
+    SW_EXPECT_EQUAL( hashAfterFirst, MemoryServiceDatabaseTestAccess::computeContentHash( fixture._database ) );
 }
 
 /**
@@ -280,10 +281,10 @@ SW_TEST_CASE( EconomyWorkshopTest, EvolutionKeepsTheNarrowerTransferRule )
     SW_EXPECT_EQUAL( evolvedID, trace._currentID.getText() );
     SW_EXPECT_TRUE( trace._bModified == SW_TRUE );
 
-    const uint64 hashAfterFirst = fixture._database.computeContentHash();
+    const uint64 hashAfterFirst = MemoryServiceDatabaseTestAccess::computeContentHash( fixture._database );
     SW_REQUIRE_TRUE( fixture.evolve( kCap, "item.cap_elite", 1, 6 ) == EconomyResult::Ok );
     SW_EXPECT_EQUAL( evolvedID, fixture._reply._item._assetID.getText() ); // 재시도의 새 난수로 둘째 개체를 내지 않는다
-    SW_EXPECT_EQUAL( hashAfterFirst, fixture._database.computeContentHash() );
+    SW_EXPECT_EQUAL( hashAfterFirst, MemoryServiceDatabaseTestAccess::computeContentHash( fixture._database ) );
 
     SW_REQUIRE_TRUE( fixture.run( WorkshopFixture::makeInput( EconomyWorkshopAction::Devolve, evolvedID, 2, 7 ) ) == EconomyResult::Ok );
     const string          revertedID = fixture._reply._item._assetID.getText();
@@ -328,11 +329,11 @@ SW_TEST_CASE( EconomyWorkshopTest, ClosedWorkshopAndAccountDeletion )
     WorkshopFixture fixture;
     fixture.mint( kCap, WorkshopFixture::makeState( 40.0f ) );
     SW_REQUIRE_TRUE( fixture.wear( kCap, 5.0f, 1 ) == EconomyResult::Ok );
-    SW_EXPECT_EQUAL( 1, fixture._database.countRecords( ServiceIdempotency::getTable().getName() ) );
+    SW_EXPECT_EQUAL( 1, fixture._database.countRecords( ServiceIdempotencyTestAccess::getTable().getName() ) );
     fixture._policy = EconomyWorkshopSettings{};
     SW_EXPECT_TRUE( fixture.wear( kCap, 5.0f, 2 ) == EconomyResult::WorkshopClosed );
     SW_REQUIRE_TRUE( EconomyStoreLogic::deleteAccount( fixture._database, kSmith, kNow ) == ServiceStoreResult::Ok );
-    SW_EXPECT_EQUAL( 0, fixture._database.countRecords( ServiceIdempotency::getTable().getName() ) );
+    SW_EXPECT_EQUAL( 0, fixture._database.countRecords( ServiceIdempotencyTestAccess::getTable().getName() ) );
 }
 
 SW_TEST_FILE_END()

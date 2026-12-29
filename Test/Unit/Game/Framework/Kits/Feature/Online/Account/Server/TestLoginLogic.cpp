@@ -23,6 +23,7 @@
 #include "Unit/Game/Framework/Kits/Feature/Online/Account/Server/FakePlatformLoginProvider.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheFixture.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
+#include "Unit/Game/Framework/Runtime/Online/Store/Server/MemoryServiceDatabaseTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestLoginLogic )
@@ -176,14 +177,14 @@ SW_TEST_CASE( LoginLogicTest, AttemptsAreLimitedPerClientIncludingRegister )
 
     SW_EXPECT_TRUE( fixture.registerAccount( "alice" ) == LoginResult::Ok );
     SW_EXPECT_TRUE( fixture.login( "alice" )._result == LoginResult::Ok );
-    const uint64 commitsBefore = database.getCommitCount();
+    const uint64 commitsBefore = MemoryServiceDatabaseTestAccess::getCommitCount( database );
 
     const uint64 tag = 90;
     fixture._service.registerAccount( LoginCredential{ "bob", "password123" }, kClientKey, kNow, tag );
     const LoginCompletion limited = fixture.take( tag );
     SW_EXPECT_TRUE( limited._result.hasError( OnlineError::kRateLimited ) );
     SW_EXPECT_TRUE( limited._grant._retryAfter > sw::Duration::zero() );
-    SW_EXPECT_EQUAL( commitsBefore, database.getCommitCount() ); // 비싼 해시도 저장도 돌지 않았다
+    SW_EXPECT_EQUAL( commitsBefore, MemoryServiceDatabaseTestAccess::getCommitCount( database ) ); // 비싼 해시도 저장도 돌지 않았다
 
     SW_EXPECT_TRUE( fixture.login( "alice" )._result.hasError( OnlineError::kRateLimited ) );
     SW_EXPECT_TRUE( fixture.registerAccount( "bob", kClientKey + 1 ) == LoginResult::Ok );
@@ -789,7 +790,7 @@ SW_TEST_CASE( LoginLogicTest, StoreFailureAndProviderRegistration )
     MemoryServiceDatabase database;
     LoginFixture          fixture( database );
     SW_EXPECT_TRUE( fixture.registerAccount( "alice" ) == LoginResult::Ok );
-    database.armFault( ServiceStoreFault::RejectRead );
+    MemoryServiceDatabaseTestAccess::armFault( database, ServiceStoreFault::RejectRead );
     SW_EXPECT_TRUE( fixture.login( "alice" )._result.hasError( OnlineError::kUnavailable ) );
     SW_EXPECT_EQUAL( 0, LoginLogicTestAccess::getOnlineCount( fixture._service ) );
 
@@ -989,14 +990,14 @@ SW_TEST_CASE( LoginLogicTest, AttemptsAreRefusedWhenTheCacheCannotCount )
     MemoryServiceDatabase database;
     LoginFixture          fixture( database );
     SW_REQUIRE_TRUE( fixture.registerAccount( "alice" ) == LoginResult::Ok );
-    const uint64 commitsBefore = database.getCommitCount();
+    const uint64 commitsBefore = MemoryServiceDatabaseTestAccess::getCommitCount( database );
     fixture._cache.shutdown(); // 이 뒤의 셈은 모두 Unavailable 로 돌아온다
 
     SW_EXPECT_TRUE( fixture.login( "alice" )._result.hasError( OnlineError::kUnavailable ) );
     SW_EXPECT_TRUE( fixture.registerAccount( "bob" ).hasError( OnlineError::kUnavailable ) );
     fixture._service.issueLoginNonce( kClientKey, 60 );
     SW_EXPECT_TRUE( fixture.take( 60 )._result.hasError( OnlineError::kUnavailable ) );
-    SW_EXPECT_EQUAL( commitsBefore, database.getCommitCount() );
+    SW_EXPECT_EQUAL( commitsBefore, MemoryServiceDatabaseTestAccess::getCommitCount( database ) );
 }
 
 /**

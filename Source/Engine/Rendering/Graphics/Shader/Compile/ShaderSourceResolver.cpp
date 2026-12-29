@@ -100,6 +100,22 @@ namespace sw
                 }
                 return bClean;
             }
+
+            /** @brief 후보 하나를 디스크에서 읽어 작업 입력 값과 함께 줍니다(표 없이). 입력 값을 지으므로 쿠킹 작업 안에서만 부른다. */
+            static ShaderIncludeCache::File readFromDisk( const DiskPath& candidate )
+            {
+                ShaderIncludeCache::File file;
+                if ( FileUtil::isRegularFile( candidate ) == false )
+                {
+                    file._input = CookJob::makeDiskInput( candidate, nullopt );
+                }
+                else if ( FileUtil::readFile( candidate, file._bytes ).has_value() ) // 실패 로그는 readFile 이 남긴다
+                {
+                    file._input     = CookJob::makeDiskInput( candidate, ContentHash::computeBytesHash( file._bytes ) );
+                    file._bReadable = file._input.has_value() ? SW_TRUE : SW_FALSE;
+                }
+                return file;
+            }
         };
     } // namespace
 
@@ -121,15 +137,6 @@ namespace sw
             begin = componentEnd;
         }
         return nullopt;
-    }
-
-    optional<string_view> ShaderSourceID::getDomain() const
-    {
-        const optional<string_view> shadersFolder = getShadersFolder();
-        if ( shadersFolder.has_value() == false )
-            return nullopt;
-        // 끝 칸은 `shaders` 와 길이가 같다(대소문자만 다를 수 있다) - 그 칸과 앞 `/` 를 뗀다.
-        return shadersFolder->substr( 0, shadersFolder->size() - string_view( constant::path::kShaderFolder ).size() - 1 );
     }
 
     string ShaderSourceID::getStemLower() const
@@ -191,24 +198,9 @@ namespace sw
                 return iter->second;
         }
         // 디스크는 잠금 밖에서 읽는다 — 두 워커가 함께 읽어도 먼저 넣은 것을 둘 다 쓴다.
-        sw::shared_ptr<File> pFile = sw::make_shared<File>( readFromDisk( candidate ) );
+        sw::shared_ptr<File> pFile = sw::make_shared<File>( ShaderSourceResolverInternal::readFromDisk( candidate ) );
         ScopedLock<mutex>    lock{ _mutex };
         return _mapFile.emplace( candidate.str(), std::move( pFile ) ).first->second;
-    }
-
-    ShaderIncludeCache::File ShaderIncludeCache::readFromDisk( const DiskPath& candidate )
-    {
-        File file;
-        if ( FileUtil::isRegularFile( candidate ) == false )
-        {
-            file._input = CookJob::makeDiskInput( candidate, nullopt );
-        }
-        else if ( FileUtil::readFile( candidate, file._bytes ).has_value() ) // 실패 로그는 readFile 이 남긴다
-        {
-            file._input     = CookJob::makeDiskInput( candidate, ContentHash::computeBytesHash( file._bytes ) );
-            file._bReadable = file._input.has_value() ? SW_TRUE : SW_FALSE;
-        }
-        return file;
     }
 
     ShaderIncludeResolver::ShaderIncludeResolver( vector<ShaderIncludeRootDomain> listRootDomain, shared_ptr<ShaderIncludeCache> pCache )
@@ -242,7 +234,7 @@ namespace sw
             return CookJob::recordDiskReadInput( candidate, outBytes.data(), outBytes.size() ) ? optional<DiskPath>{ candidate } : nullopt;
         }
         const shared_ptr<const ShaderIncludeCache::File> pFile = _pCache != nullptr ? _pCache->read( candidate )
-                                                                                    : shared_ptr<const ShaderIncludeCache::File>( sw::make_shared<ShaderIncludeCache::File>( ShaderIncludeCache::readFromDisk( candidate ) ) );
+                                                                                    : shared_ptr<const ShaderIncludeCache::File>( sw::make_shared<ShaderIncludeCache::File>( ShaderSourceResolverInternal::readFromDisk( candidate ) ) );
         if ( pFile->_input.has_value() )
             CookJob::replayInputs( span<const CookInput>( &*pFile->_input, 1 ) );
         if ( pFile->_bReadable == SW_FALSE )

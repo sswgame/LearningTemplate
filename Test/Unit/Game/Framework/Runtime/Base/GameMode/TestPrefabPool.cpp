@@ -25,6 +25,16 @@
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/PrefabPoolComponentSpawner.h"
 
+namespace sw
+{
+    /** @struct PrefabPoolTestAccess @brief `PrefabPool` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PrefabPoolTestAccess
+    {
+        static uint32 getInactiveCount( const PrefabPool& self ) { return self.getInactiveCount(); }
+        static uint32 getActiveCount( const PrefabPool& self ) { return self.getActiveCount(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestPrefabPool )
 
 // PrefabPoolTest — 재사용 · 상한 · 미리 만들기 · 다시 내주기 · 조건 돌려받기 · 모두 지우기 · 풀 계약(되돌리기). 인스턴스는 대개 프리팹 대신 코드로 만든 오브젝트다(nogpu). 표시 검사 둘만 프리팹 파일을 읽는다.
@@ -53,14 +63,14 @@ SW_TEST_CASE( PrefabPoolTest, ReleasedInstanceIsReusedInsteadOfCreated )
     GameObject*       pObject = pool.acquire( manager, "Shot" );
     SW_REQUIRE_TRUE( pObject != nullptr );
     const GameObjectHandle handle = pObject->getHandle();
-    SW_EXPECT_EQUAL( 1u, pool.getActiveCount() );
+    SW_EXPECT_EQUAL( 1u, PrefabPoolTestAccess::getActiveCount( pool ) );
 
     pool.release( manager, handle );
-    SW_EXPECT_EQUAL( 0u, pool.getActiveCount() );
-    SW_EXPECT_EQUAL( 1u, pool.getInactiveCount() );
+    SW_EXPECT_EQUAL( 0u, PrefabPoolTestAccess::getActiveCount( pool ) );
+    SW_EXPECT_EQUAL( 1u, PrefabPoolTestAccess::getInactiveCount( pool ) );
     SW_EXPECT_FALSE( pObject->isActiveInHierarchy() );
     pool.release( manager, handle ); // 같은 생을 두 번 돌려줘도 두 번 쉬지 않는다
-    SW_EXPECT_EQUAL( 1u, pool.getInactiveCount() );
+    SW_EXPECT_EQUAL( 1u, PrefabPoolTestAccess::getInactiveCount( pool ) );
 
     GameObject* pAgain = pool.acquire( manager, "Shot" );
     SW_EXPECT_TRUE( pAgain == pObject );
@@ -108,7 +118,7 @@ SW_TEST_CASE( PrefabPoolTest, ReleaseBeyondTheIdleLimitDestroys )
     const GameObjectHandle otherHandle = pOther->getHandle();
     pool.release( manager, pFirst->getHandle() );
     pool.release( manager, otherHandle );
-    SW_EXPECT_EQUAL( 1u, pool.getInactiveCount() );
+    SW_EXPECT_EQUAL( 1u, PrefabPoolTestAccess::getInactiveCount( pool ) );
     SW_EXPECT_TRUE( Util::isGone( manager, otherHandle ) );
 }
 
@@ -118,7 +128,7 @@ SW_TEST_CASE( PrefabPoolTest, PrewarmFillsUpToTheLimit )
     GameObjectManager manager;
     PrefabPool        pool = PrefabPoolComponentSpawner<>::makePool( 3 );
     SW_EXPECT_EQUAL( 3u, pool.prewarm( manager, 5, "Shot" ) );
-    SW_EXPECT_EQUAL( 3u, pool.getInactiveCount() );
+    SW_EXPECT_EQUAL( 3u, PrefabPoolTestAccess::getInactiveCount( pool ) );
     SW_REQUIRE_TRUE( pool.acquire( manager, "Shot" ) != nullptr );
     SW_EXPECT_EQUAL( uint64{ 3 }, pool.getCreatedCount().get() );
 }
@@ -134,7 +144,7 @@ SW_TEST_CASE( PrefabPoolTest, RecyclingHandsBackTheOldestWhenFull )
     SW_EXPECT_TRUE( pool.acquireRecycling( manager, 2, "Shot" ) == pFirst );
     SW_EXPECT_TRUE( pool.acquireRecycling( manager, 2, "Shot" ) == pOther );
     SW_EXPECT_EQUAL( uint64{ 2 }, pool.getCreatedCount().get() );
-    SW_EXPECT_EQUAL( 2u, pool.getActiveCount() );
+    SW_EXPECT_EQUAL( 2u, PrefabPoolTestAccess::getActiveCount( pool ) );
 }
 
 /** @brief [PrefabPoolTest] 결함: 다시 내주기가 되돌리기를 건너뛰어 앞 생에 붙은 태그(쓰러짐 표시)가 다음 생에 남았다 */
@@ -170,7 +180,7 @@ SW_TEST_CASE( PrefabPoolTest, HandleOfAnEarlierLifeDoesNotSeeTheNext )
 
     SW_REQUIRE_TRUE( pool.acquireRecycling( manager, 1, "Enemy" ) == pEnemy ); // 쓰던 것을 빼앗아 다시 내준다
     SW_EXPECT_TRUE( manager.resolveGameObject( secondLife ) == nullptr );
-    SW_EXPECT_EQUAL( 1u, pool.getActiveCount() );
+    SW_EXPECT_EQUAL( 1u, PrefabPoolTestAccess::getActiveCount( pool ) );
     pool.destroyAll( manager );
     SW_EXPECT_TRUE( manager.resolveGameObject( pEnemy->getHandle() ) == nullptr );
 }
@@ -187,12 +197,12 @@ SW_TEST_CASE( PrefabPoolTest, ReleaseBusyIfAndDestroyAll )
     const GameObjectHandle otherHandle = pOther->getHandle();
     pool.releaseIf( manager, [firstHandle]( const GameObject& object )
     { return object.getHandle() == firstHandle; } );
-    SW_EXPECT_EQUAL( 1u, pool.getInactiveCount() );
-    SW_EXPECT_EQUAL( 1u, pool.getActiveCount() );
+    SW_EXPECT_EQUAL( 1u, PrefabPoolTestAccess::getInactiveCount( pool ) );
+    SW_EXPECT_EQUAL( 1u, PrefabPoolTestAccess::getActiveCount( pool ) );
 
     pool.destroyAll( manager );
-    SW_EXPECT_EQUAL( 0u, pool.getInactiveCount() );
-    SW_EXPECT_EQUAL( 0u, pool.getActiveCount() );
+    SW_EXPECT_EQUAL( 0u, PrefabPoolTestAccess::getInactiveCount( pool ) );
+    SW_EXPECT_EQUAL( 0u, PrefabPoolTestAccess::getActiveCount( pool ) );
     SW_EXPECT_TRUE( Util::isGone( manager, firstHandle ) );
     SW_EXPECT_TRUE( Util::isGone( manager, otherHandle ) );
 }
@@ -212,8 +222,8 @@ SW_TEST_CASE( PrefabPoolTest, ReleaseBusyIfKeepsTheLatestWhenOverTheIdleLimit )
         (void)object;
         return true;
     } );
-    SW_EXPECT_EQUAL( 2u, pool.getInactiveCount() );
-    SW_EXPECT_EQUAL( 0u, pool.getActiveCount() );
+    SW_EXPECT_EQUAL( 2u, PrefabPoolTestAccess::getInactiveCount( pool ) );
+    SW_EXPECT_EQUAL( 0u, PrefabPoolTestAccess::getActiveCount( pool ) );
     SW_EXPECT_TRUE( Util::isGone( manager, oldestHandle ) );
     SW_EXPECT_TRUE( pool.acquire( manager, "Middle" ) == pMiddle ); // 쉬는 목록 [Newest, Middle] 의 끝
     SW_EXPECT_TRUE( pool.acquire( manager, "Newest" ) == pNewest );
@@ -228,7 +238,7 @@ SW_TEST_CASE( PrefabPoolTest, ComponentWithoutSpawnStateResetRefusesThePool )
     SW_EXPECT_TRUE( pool.acquire( manager, "Bare" ) == nullptr );
     SW_EXPECT_TRUE( pool.acquire( manager, "Bare" ) == nullptr );
     SW_EXPECT_EQUAL( uint64{ 0 }, pool.getCreatedCount().get() );
-    SW_EXPECT_EQUAL( 0u, pool.getActiveCount() );
+    SW_EXPECT_EQUAL( 0u, PrefabPoolTestAccess::getActiveCount( pool ) );
     SW_EXPECT_EQUAL( 0u, pool.prewarm( manager, 2, "Bare" ) );
 }
 

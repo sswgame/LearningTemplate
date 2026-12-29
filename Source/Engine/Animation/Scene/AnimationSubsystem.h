@@ -689,9 +689,6 @@ namespace sw
         /** @brief 의존이나 리더가 바뀌었음을 알립니다. 다음 평가가 성분을 다시 만듭니다. */
         void markOrderDirty() { _bOrderDirty = SW_TRUE; }
 
-        /** @brief 한 프레임을 평가합니다(게임 스레드, 틱 뒤). LOD 판정 다음에 단계들을 순서대로 처리합니다. */
-        void evaluate( float32 deltaSeconds );
-
         // --- LOD (AnimationLOD.h) ---
         /** @brief LOD 판정을 받을 대상을 등록하고 그 구독을 돌려줍니다(유닛, 스프라이트 애니메이터). 구독이 사라지면 빠집니다. nullptr · 이미 등록했으면 빈 구독입니다. */
         [[nodiscard]] Subscription registerLODClient( IAnimationLODClient* pClient );
@@ -701,18 +698,12 @@ namespace sw
          *        넣었는데 목록이 비면(카메라를 지운 프레임 · 대기 뷰도 없음) 그 프레임은 판정하지 않고 지난 등급을 둔다(`LODViewSet::hasViewToMeasure`).
          */
         void setLODViews( const vector<LODView>& listView );
-        /** @brief 뷰를 지워 LOD 를 끕니다. */
-        void clearLODViews();
         /**
          * @brief 곧 넘어갈 시점(대기 뷰 — 컷 프리롤)을 LOD 판정에 더합니다. 유닛의 화면 크기는 뷰들과 이 뷰 중 큰 쪽이라, 그 시점에서 보일 유닛이 컷 전부터 포즈를 만든다.
          * @details 게임(카메라 관리자의 `setPendingView`)이 프레임마다 그 카메라의 뷰-투영으로 넣고, 컷이 끝나면 지운다. 뷰 목록(`setLODViews`)을 넣지 않은 실행에서는 LOD 가 꺼져 있어 쓰이지 않는다.
          */
         void setPendingLODView( const LODView& view );
         void clearPendingLODView();
-        bool hasPendingLODView() const { return _lodViews._pendingView.has_value(); }
-        /** @brief LOD 테이블을 정합니다(테스트, 게임). 정하지 않으면 처음 판정할 때 `EngineDefaultAssets::_animationLODSettings` 를 읽습니다. */
-        void                        setLODSettings( const AnimationLODSettings& settings );
-        const AnimationLODSettings& getLODSettings() const { return _lodSettings; }
         /** @brief 지난 판정에서 예산 배분 뒤의 예상 비용(마이크로초)입니다. */
         float32 getExpectedEvaluationMicroseconds() const { return _expectedEvaluationMicroseconds; }
         /** @brief 지난 평가에서 실제로 포즈를 만든 유닛 수입니다. */
@@ -724,8 +715,6 @@ namespace sw
         /** @brief 군중(묶음, VAT 캐시, 시계)을 반환합니다. */
         AnimationCrowd&       getCrowd() { return _crowd; }
         const AnimationCrowd& getCrowd() const { return _crowd; }
-        /** @brief 군중 테이블을 정합니다(테스트, 게임). 정하지 않으면 처음 쓸 때 `EngineDefaultAssets::_animationCrowdSettings` 를 읽습니다. */
-        void setCrowdSettings( const AnimationCrowdSettings& settings );
         /** @brief 지난 프레임에 일한 유닛 가운데 군중 방식이 @p mode 인 유닛 수입니다(프로파일 카운터 `GT.Animation.crowd*Units` 와 같은 값, 자동화 감시 값 `Animation.Crowd*Units`). */
         uint32 getCrowdModeCount( AnimationCrowdMode mode ) const { return _arrCrowdModeCount[static_cast<uint32>( mode )]; }
 
@@ -752,17 +741,10 @@ namespace sw
         [[nodiscard]] bool isEvaluationReplaced() const;
         /** @brief 이 시스템이 붙은 매니저입니다. 관찰자(개발 도구)가 같은 씬의 컴포넌트(스프라이트 애니메이터)를 직접 돌 때 씁니다. */
         [[nodiscard]] GameObjectManager& getObjectManager() const { return *_pManager; }
-        /**
-         * @brief 주 시점 위치(보통 카메라 월드 위치)를 정합니다. `setLODViews` 가 첫 뷰로 채우고, 뷰를 넣지 않는 벤치는 직접 넣습니다.
-         * @details 리그 · 그래프 노드의 LOD 는 이 위치가 아니라 유닛의 LOD 등급(`AnimationLODState::_lodGrade` — 화면 크기와 예산)으로 판정한다(노드 키 `max_lod`).
-         */
-        void setLODViewPosition( const float3& position );
-        /** @brief 주 시점 위치를 지웁니다. */
-        void clearLODViewPosition() { _bHasLODViewPosition = SW_FALSE; }
-        /** @brief 주 시점 위치를 찾습니다. 정하지 않았으면 비어 있습니다. */
-        [[nodiscard]] optional<float3> findLODViewPosition() const;
 
     private:
+        friend struct AnimationSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief LOD 판정(가시성, 화면 크기, 주기, 본 LOD, 예산)을 하고 클라이언트에 알립니다. */
         void updateLOD();
         /** @brief 빛이 닿는 구가 어느 뷰에든 걸리는 그림자 점광 · 스포트를 `_listScratchShadowLight` 에 모읍니다(게임 스레드). */
@@ -819,6 +801,9 @@ namespace sw
         template <typename TSettings>
         static AsyncLoadState loadRequiredTable( TSettings& outSettings, const string& assetPath, const utf8* pWhat );
 
+        /** @brief 한 프레임을 평가합니다(게임 스레드, 틱 뒤). LOD 판정 다음에 단계들을 순서대로 처리합니다. */
+        void evaluate( float32 deltaSeconds );
+
     private:
         AnimationMeshList                           _skeletalMeshList;
         unordered_set<const SkeletalMeshComponent*> _uniqueSingletonRemoval;     ///< 성분 목록에서 뺄 외톨이 유닛이다(`unregisterMesh` 이 모으고 `flushSingletonRemoval` 이 비운다)
@@ -846,7 +831,6 @@ namespace sw
         AnimationCrowd                              _crowd;
         vector<unique_ptr<IAnimationFrameHook>>     _listFrameHook; ///< 등록된 프레임 관찰자마다 하나(만들 때 `AnimationFrameHookRegistry::createAll`, 이름 순)
         GameObjectManager*                          _pManager;      ///< 의존 핸들을 해석할 매니저다(이 서비스를 소유한다)
-        float3                                      _lodViewPosition;
         uint64                                      _frameIndex;
         uint64                                      _updateFrame;     ///< 시간이 흐른 프레임 수(`getUpdateFrame`)
         uint32                                      _nextUpdatePhase; ///< `takeUpdatePhase` 가 다음에 낼 값
@@ -857,12 +841,11 @@ namespace sw
         uint32                                      _poseEvaluatedBoneCount; ///< 지난 평가에서 포즈를 만든 유닛이 풀어 낸 본 수의 합(본 LOD 마스크를 뺀 것)
         uint32                                      _arrCrowdModeCount[4];   ///< 지난 프레임에 일한 유닛의 군중 방식(`AnimationCrowdMode`)별 수
         uint8                                       _bOrderDirty;
-        uint8                                       _bLODViewsSet;        ///< 뷰를 한 번이라도 받았다(받지 않으면 LOD 꺼짐)
-        AsyncLoadState                              _lodSettingsState;    ///< 처음 쓸 때 한 번 읽는다. 못 읽었으면(`Failed`) LOD 를 판정하지 않는다(코드 기본 표로 대신하지 않는다)
-        AsyncLoadState                              _crowdSettingsState;  ///< 처음 쓸 때 한 번 읽는다. 못 읽었으면(`Failed`) 군중을 묶지 않는다
-        uint8                                       _bLODApplied;         ///< 지난 프레임에 판정을 적용했다. 꺼질 때 한 번 되돌린다
-        uint8                                       _bHasLODViewPosition; ///< 거리 LOD 기준점을 정했다
-        uint8                                       _bCrowdInUse;         ///< 이번 프레임의 일하는 유닛 중 군중을 켰거나 쓰는 것이 있다(`collectActiveMeshes`)
+        uint8                                       _bLODViewsSet;       ///< 뷰를 한 번이라도 받았다(받지 않으면 LOD 꺼짐)
+        AsyncLoadState                              _lodSettingsState;   ///< 처음 쓸 때 한 번 읽는다. 못 읽었으면(`Failed`) LOD 를 판정하지 않는다(코드 기본 표로 대신하지 않는다)
+        AsyncLoadState                              _crowdSettingsState; ///< 처음 쓸 때 한 번 읽는다. 못 읽었으면(`Failed`) 군중을 묶지 않는다
+        uint8                                       _bLODApplied;        ///< 지난 프레임에 판정을 적용했다. 꺼질 때 한 번 되돌린다
+        uint8                                       _bCrowdInUse;        ///< 이번 프레임의 일하는 유닛 중 군중을 켰거나 쓰는 것이 있다(`collectActiveMeshes`)
 
     private:
         /** @brief LOD 클라이언트 등록의 구독입니다(목록이 O(1) 순서 보존 목록이라 `RegistrationList::subscribe` 가 아니다). 풀리면 `releaseLODClient` 가 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */

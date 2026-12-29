@@ -13,6 +13,21 @@
 #include "Unit/Engine/Text/FakeFontRasterizer.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
+namespace sw
+{
+    /** @struct TextMeasureCacheTestAccess @brief `TextMeasureCache` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct TextMeasureCacheTestAccess
+    {
+        static void clear( TextMeasureCache& self )
+        {
+            self._stats.addItemCount( -static_cast<int64>( self.getCount() ) );
+            self._map = LRUCache<uint64, TextMeasureCache::Entry>{};
+            self._stats.recordClear();
+        }
+        static size_t getCount( const TextMeasureCache& self ) { return self.getCount(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestTextMeasureCache )
 
 namespace
@@ -78,10 +93,10 @@ SW_TEST_CASE( TextMeasureCacheTest, FullCacheEvictsOnlyTheOldestEntry )
     {
         cache.insert( TextMeasureCacheTestInternal::makeKey( key ).get(), TextMeasureCacheTestInternal::makeSize( key ) );
     }
-    SW_EXPECT_EQUAL( static_cast<size_t>( 8 ), cache.getCount() );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 8 ), sw::TextMeasureCacheTestAccess::getCount( cache ) );
 
     cache.insert( TextMeasureCacheTestInternal::makeKey( 8 ).get(), TextMeasureCacheTestInternal::makeSize( 8 ) ); // 가득 — 0 하나만 버린다
-    SW_EXPECT_EQUAL( static_cast<size_t>( 8 ), cache.getCount() );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 8 ), sw::TextMeasureCacheTestAccess::getCount( cache ) );
     SW_EXPECT_NULL( cache.find( TextMeasureCacheTestInternal::makeKey( 0 ).get() ) );
     for ( uint64 key = 1; key <= 8; ++key )
     {
@@ -126,7 +141,7 @@ SW_TEST_CASE( TextMeasureCacheTest, FindKeepsAnEntryFromEviction )
     SW_EXPECT_NOT_NULL( cache.find( TextMeasureCacheTestInternal::makeKey( 0 ).get() ) ); // 순서 {1, 2, 3, 0}
 
     cache.insert( TextMeasureCacheTestInternal::makeKey( 4 ).get(), TextMeasureCacheTestInternal::makeSize( 4 ) ); // 1 을 버린다
-    SW_EXPECT_EQUAL( static_cast<size_t>( 4 ), cache.getCount() );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 4 ), sw::TextMeasureCacheTestAccess::getCount( cache ) );
     SW_EXPECT_NULL( cache.find( TextMeasureCacheTestInternal::makeKey( 1 ).get() ) );
     SW_EXPECT_NOT_NULL( cache.find( TextMeasureCacheTestInternal::makeKey( 0 ).get() ) );
 }
@@ -145,7 +160,7 @@ SW_TEST_CASE( TextMeasureCacheTest, HotEntrySurvivesAColdStreamAndCountStaysBoun
     for ( uint64 cold = 0; cold < kColdCount; ++cold )
     {
         cache.insert( TextMeasureCacheTestInternal::makeKey( cold ).get(), TextMeasureCacheTestInternal::makeSize( cold ) );
-        SW_REQUIRE_TRUE( cache.getCount() <= kCapacity );
+        SW_REQUIRE_TRUE( sw::TextMeasureCacheTestAccess::getCount( cache ) <= kCapacity );
         if ( cold % 4 == 0 )
         {
             const sw::float2* pHot = cache.find( TextMeasureCacheTestInternal::makeKey( kHotKey ).get() );
@@ -178,13 +193,13 @@ SW_TEST_CASE( TextMeasureCacheTest, StatsCountLookupsClearsAndItems )
         SW_EXPECT_EQUAL( before._hitCount + 2, during._hitCount );
         SW_EXPECT_EQUAL( before._missCount + 2, during._missCount );
         SW_EXPECT_EQUAL( before._clearCount, during._clearCount );
-        SW_EXPECT_EQUAL( before._itemCount + static_cast<int64>( cache.getCount() ), during._itemCount ); // 칸의 항목 수가 캐시의 실제 수와 같다
+        SW_EXPECT_EQUAL( before._itemCount + static_cast<int64>( sw::TextMeasureCacheTestAccess::getCount( cache ) ), during._itemCount ); // 칸의 항목 수가 캐시의 실제 수와 같다
 
-        cache.clear();
+        sw::TextMeasureCacheTestAccess::clear( cache );
         const sw::CacheStatsSnapshot cleared = TextMeasureCacheTestInternal::readSnapshot( kName );
         SW_EXPECT_EQUAL( before._clearCount + 1, cleared._clearCount );
         SW_EXPECT_EQUAL( before._itemCount, cleared._itemCount );
-        SW_EXPECT_EQUAL( static_cast<size_t>( 0 ), cache.getCount() );
+        SW_EXPECT_EQUAL( static_cast<size_t>( 0 ), sw::TextMeasureCacheTestAccess::getCount( cache ) );
 
         cache.insert( TextMeasureCacheTestInternal::makeKey( 7 ).get(), TextMeasureCacheTestInternal::makeSize( 7 ) ); // 남겨 두고 소멸자가 몫을 빼는지 본다
     }
@@ -218,7 +233,7 @@ SW_TEST_CASE( TextMeasureCacheTest, CollidingHashWithDifferentTextIsAMiss )
     SW_EXPECT_EQUAL( before._missCount + 2, afterMiss._missCount );
 
     cache.insert( TextMeasureKeyTestAccess::makeWithHash( kSharedHash, "beta", 7 ), sizeB ); // 같은 해시의 칸을 덮어쓴다
-    SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), cache.getCount() );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), sw::TextMeasureCacheTestAccess::getCount( cache ) );
     SW_EXPECT_NULL( cache.find( TextMeasureKeyTestAccess::makeWithHash( kSharedHash, "alpha", 7 ) ) );
     const sw::float2* pBeta = cache.find( TextMeasureKeyTestAccess::makeWithHash( kSharedHash, "beta", 7 ) );
     SW_REQUIRE_NOT_NULL( pBeta );

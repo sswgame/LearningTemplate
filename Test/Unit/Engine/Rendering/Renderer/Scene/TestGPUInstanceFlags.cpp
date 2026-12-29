@@ -17,6 +17,16 @@
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/File/EngineShaderText.h"
+#include "Unit/Engine/Rendering/Renderer/Scene/GPUSceneTestAccess.h"
+
+namespace sw
+{
+    /** @struct SpriteInstanceBatchTestAccess @brief `SpriteInstanceBatch` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SpriteInstanceBatchTestAccess
+    {
+        static const MeshInstanceBatch* getBatch( const SpriteInstanceBatch& self ) { return self._batch.get(); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestGPUInstanceFlags )
 
@@ -143,13 +153,13 @@ SW_TEST_CASE( GPUInstanceFlagsTest, SpriteBatchCarriesOwnerRenderFlags )
     SpriteInstanceBatch sprites;
     sprites.setOwnerComponent( nullptr, layer2 );
     SW_REQUIRE_TRUE( sprites.initialize( manager, {}, 2u, "guid:2d6b17dccbd87a37e0f38e354af67a31" ) ); // 에셋 매니저가 없어 잡지 않는다 — 빈 값만 아니면 된다
-    SW_REQUIRE_NOT_NULL( sprites.getBatch() );
-    SW_EXPECT_TRUE( sprites.getBatch()->getRenderFlags() == layer2 );
+    SW_REQUIRE_NOT_NULL( SpriteInstanceBatchTestAccess::getBatch( sprites ) );
+    SW_EXPECT_TRUE( SpriteInstanceBatchTestAccess::getBatch( sprites )->getRenderFlags() == layer2 );
 
     PrimitiveRenderFlags noCapture{};
     noCapture._bRenderInCapture = false;
     sprites.setOwnerComponent( nullptr, noCapture );
-    SW_EXPECT_TRUE( sprites.getBatch()->getRenderFlags() == noCapture );
+    SW_EXPECT_TRUE( SpriteInstanceBatchTestAccess::getBatch( sprites )->getRenderFlags() == noCapture );
     sprites.shutdown();
 }
 
@@ -290,7 +300,7 @@ SW_TEST_CASE( GPUInstanceFlagsTest, CPUFilteredSlotListsMatchTheCullPredicate )
         GPUCullSlotVisibility::makeView( GPUInstance::Flag::MainPass, 1u << 3 ),
         GPUCullSlotVisibility::makeShadow( 1u ) };
     CPUFilteredSlotLists lists;
-    GPUScene::collectCPUFilteredSlotLists( listInstance, &listOrder, static_cast<uint32>( listOrder.size() ), listBatch, listSlot, lists );
+    GPUSceneTestAccess::collectCPUFilteredSlotLists( listInstance, &listOrder, static_cast<uint32>( listOrder.size() ), listBatch, listSlot, lists );
     SW_REQUIRE_EQUAL( listSlot.size(), lists._listSlotKey.size() );
     SW_REQUIRE_FALSE( lists._listEntry.empty() );
     SW_EXPECT_EQUAL( lists._listSlotKey[1], lists._listSlotKey[3] ); // 같은 (패스, 레이어) 는 목록 하나
@@ -335,7 +345,7 @@ SW_TEST_CASE( GPUInstanceFlagsTest, DefaultSceneBuildsNoCPUFilteredList )
         GPUCullSlotVisibility::makeShadow( ShadowTileDraw{}._lightingChannels ),
         GPUCullSlotVisibility::makeView( GPUInstance::Flag::Capture, GPUInstance::kAllLayers ) };
     CPUFilteredSlotLists lists;
-    GPUScene::collectCPUFilteredSlotLists( listInstance, nullptr, 3u, listBatch, listSlot, lists );
+    GPUSceneTestAccess::collectCPUFilteredSlotLists( listInstance, nullptr, 3u, listBatch, listSlot, lists );
     SW_EXPECT_TRUE( lists._listEntry.empty() );
     for ( const uint32 key : lists._listSlotKey )
     {
@@ -388,7 +398,7 @@ SW_TEST_CASE( GPUInstanceFlagsTest, FailedCPUFilteredUploadDrawsNothingInFiltere
         GPUCullSlotVisibility::makeView( GPUInstance::Flag::MainPass, GPUInstance::kAllLayers ),
         GPUCullSlotVisibility::makeShadow( 1u ) };
     CPUFilteredSlotLists lists;
-    GPUScene::collectCPUFilteredSlotLists( listInstance, nullptr, 2u, listBatch, listSlot, lists );
+    GPUSceneTestAccess::collectCPUFilteredSlotLists( listInstance, nullptr, 2u, listBatch, listSlot, lists );
     SW_REQUIRE_FALSE( lists._listEntry.empty() );
     SW_REQUIRE_TRUE( lists._listSlotKey[1] != CPUFilteredSlotLists::kUnfiltered );
 

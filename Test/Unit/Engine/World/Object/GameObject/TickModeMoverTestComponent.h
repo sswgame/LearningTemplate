@@ -17,6 +17,7 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
+#include "Unit/Engine/World/Object/Component/ComponentTestAccess.h"
 
 namespace sw
 {
@@ -158,7 +159,7 @@ namespace sw
             Component::onBeginPlay();
             (void)registerSubTick( TickGroup::DuringPhysics, _followSubTickID );
             if ( _pLeader != nullptr )
-                (void)addTickPrerequisite( _followSubTickID, _pLeader->getTickHandle(), TickPrerequisiteType::ReadsWrites ); // 리더가 옮긴 자리를 읽는다
+                (void)sw::ComponentTestAccess::addTickPrerequisite( *this, _followSubTickID, sw::ComponentTestAccess::getTickHandle( *_pLeader ), TickPrerequisiteType::ReadsWrites ); // 리더가 옮긴 자리를 읽는다
         }
 
         void onSubTick( uint32 subTickID, TickContext& context ) override
@@ -343,7 +344,7 @@ namespace sw
         {
             Component::onBeginPlay();
             if ( _pLeader != nullptr )
-                (void)addTickPrerequisite( kMainTickID, _pLeader->getTickHandle(), TickPrerequisiteType::ReadsWrites );
+                (void)sw::ComponentTestAccess::addTickPrerequisite( *this, kMainTickID, sw::ComponentTestAccess::getTickHandle( *_pLeader ), TickPrerequisiteType::ReadsWrites );
         }
 
         void onTick( TickContext& context ) override

@@ -4,7 +4,6 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
-#include "Core/Container/string.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/UI/Layout/OverlayPanel.h"
@@ -28,9 +27,6 @@ namespace sw
 
         UserWidget();
         ~UserWidget() override;
-
-        /** @brief 끼운 조각 문서 경로입니다. */
-        const string& getDocument() const { return _document.path(); }
 
     private:
         PROPERTY( DisplayName = "Document", Tooltip = "UI document inserted as this widget's content" )

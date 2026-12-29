@@ -78,22 +78,6 @@ namespace sw::editor
         AssetHotReloadSubsystem& operator=( const AssetHotReloadSubsystem& ) = delete;
 
         /**
-         * @brief 파일 감시를 시작하고 `Content/`(임포트 원본도 그 아래다) · 작업 도메인 워치를 등록합니다.
-         * @return 감시자를 만들었으면 true 입니다. 콘텐츠 루트가 없으면(팩만 있는 실행) false 입니다.
-         */
-        [[nodiscard]] bool initialize();
-
-        /** @brief 워치를 해제하고 감시 스레드를 멈춥니다. 끝나지 않은 임포트 · 미룬 파일 · 미룬 연쇄 · 답을 기다리는 덮어쓰기 질문의 원본은 다음 인스턴스에 맡긴다(`storePendingPaths`). */
-        void shutdown();
-        /**
-         * @brief 아직 반영하지 못한 바뀐 파일(@p listPath)을 호스트의 맡김 칸에 맡깁니다. 빈 목록이면 맡기지 않습니다.
-         * @details 감시 사건은 한 번만 온다 — 에디터 모듈 리로드 · 백엔드 교체가 줄에 선 원본 임포트를 버리면, 그 원본이 다시 바뀔 때까지 낡은 결과로 돈다.
-         */
-        static void storePendingPaths( IModuleStateTable& store, const vector<string>& listPath );
-        /** @brief 앞선 인스턴스가 맡긴 바뀐 파일을 꺼냅니다(한 번). 맡긴 것이 없거나 읽을 수 없으면 빈 목록입니다. */
-        static void takePendingPaths( IModuleStateTable& store, vector<string>& outListPath );
-
-        /**
          * @brief 에디터 프레임마다 호출해 변경 이벤트를 꺼내고, 끝난 임포트 잡의 결과를 가져와 다음 잡을 시작합니다. 에디터 스레드에서만 부릅니다.
          * @details 캐시 리로드와 씬 알림은 모두 이 함수 안(감시 대리자와 잡 결과 처리)에서 에디터 스레드가 한다. 워커는 원본을 임포트해 파일을 쓸 뿐이다.
          */
@@ -151,15 +135,6 @@ namespace sw::editor
         [[nodiscard]] bool pollContentWatchFence();
 
         /**
-         * @brief 바뀐 에셋 하나를 다시 읽습니다. 에디터 스레드 임포터(있으면), 엔진 캐시의 `reload`, 활성 씬의 `notifyAssetUsers` 순서로 처리합니다. 게임 스레드에서 틱 밖에서 호출합니다.
-         * @details 워커 임포터를 가진 원본(`AssetReloadRoute::_pfnImportBatch`: 모델 · 텍스처 · 높이장 원본)은 여기서 임포트하지 않습니다 — 긴 일은 에디터 스레드에서 동기로 돌지 않는다.
-         *          그런 원본은 감시 이벤트가 임포트 잡(`EditorAssetImportJob`)으로 보내고, 임포트가 쓴 결과 파일의 사건이 이 함수로 와서 캐시 리로드 · 씬 알림을 한다.
-         * @return 처리했으면 `Reloaded`, 핫 리로드 대상이 아니거나 아무 캐시도 들지 않은 파일이면(워커 임포터의 원본 포함) `NotTracked`,
-         *         경로표가 가리키는 캐시가 등록되지 않았으면(오류를 남겼다) `Failed` 입니다.
-         */
-        [[nodiscard]] static ReloadResult reloadChangedAsset( const AssetID& assetID );
-
-        /**
          * @brief 임포트 잡이 도는 중이거나 기다리는 원본이 있으면 true 입니다. 이 동안 임포트 결과를 읽는 쪽(캐시 리로드 · 검증)은 미뤄진다.
          * @details 자동화 시나리오가 "임포트 끝" 을 알 수 있도록 감시 값 `Editor.AssetImportBusy` 로도 나간다. 감시 울타리(`pollContentWatchFence`)도 이 값이 거짓이 될 때까지 기다린다.
          */
@@ -170,14 +145,6 @@ namespace sw::editor
         [[nodiscard]] size_t getQueuedImportCount() const { return _queuedImport.size(); }
         /** @brief 끝난(성공 · 실패 · 건너뜀 포함) 원본 임포트의 누적 수입니다. 시나리오가 `WaitUntil` 로 기다리는 값이다. */
         [[nodiscard]] uint64 getFinishedImportCount() const { return _finishedImportCount; }
-
-        /**
-         * @brief 원본 하나의 임포트를 잡에 올립니다. 에디터 스레드에서만 부릅니다(감시 이벤트가 부르며, 테스트가 직접 넣는다).
-         * @details 같은 원본이 이미 기다리면 합친다. 같은 원본을 지금 임포트하는 중이면 잡을 취소해(다음 원본 전에 멈춘다) 앞 잡의 남은 일을 버리고, 이 원본을 다시 올린다.
-         *          한 번에 잡 하나만 돌고 다음 잡은 `update` 가 시작한다.
-         * @param pfnImport 워커에서 부를 임포터입니다(`AssetReloadRoute::_pfnImportBatch`). nullptr 이면 원본이 아닌 바뀐 입력이고, 잡은 그 파일을 입력으로 적은 원본만 찾아 돌려준다.
-         */
-        void requestSourceImport( string_view relativePath, AssetSourceBatchImporterFunction pfnImport );
 
         /** @brief 임포트가 제 산출물이 아닌 파일을 덮게 되어 멈춘 원본 하나입니다(`AssetImportSummary::_listOverwriteRefused` 의 에디터 쪽 — 다시 올릴 임포터를 함께 든다). */
         struct OverwriteQuestion
@@ -194,50 +161,10 @@ namespace sw::editor
          * @details @p bOverwrite 면 그 파일과 곁 `.meta` 를 지우고(`AssetImportPipeline::removeOverwriteTargets`) 원본을 다시 임포트에 올린다. 아니면 파일을 그대로 두고 질문을 닫는다.
          */
         void answerOverwrite( bool bOverwrite );
-        /**
-         * @brief 다음 인스턴스에 맡길 원본 목록 @p inoutListPath 에 답을 기다리는 덮어쓰기 질문의 원본을 더합니다(겹치면 하나).
-         * @details 질문은 이 인스턴스의 값이라 모듈 리로드와 함께 사라진다. 원본을 맡기면 다음 인스턴스가 다시 임포트하고, 임포트가 다시 거절해 다시 묻는다.
-         */
-        static void appendQuestionPaths( const vector<OverwriteQuestion>& listQuestion, vector<string>& inoutListPath );
-
-        /**
-         * @brief @p assetManager 의 레지스트리에서 그 경로를 가진 캐시(`AssetCacheBase::isCached`)마다 `reload` 를 호출합니다. 이름을 모르는 모듈 캐시를 처리하는 경로입니다.
-         * @return 하나라도 실패하면 Failed, 하나라도 다시 읽었으면 Reloaded, 그 경로를 든 캐시가 없으면 NotTracked 입니다.
-         */
-        [[nodiscard]] static ReloadResult reloadInCachesHolding( AssetManager& assetManager, const AssetID& assetID );
-        /**
-         * @brief `reloadCaches` 의 본문 — 캐시를 다시 읽기만 하고 적지 않습니다. 결과를 집계(`HotReloadTrackerSubsystem`)에 적는 곳은 `reloadCaches` 한 곳이다.
-         * @param outReason 실패면 까닭 한 줄(정적 글)을 받습니다.
-         */
-        [[nodiscard]] static ReloadResult reloadCacheEntries( const AssetReloadRoute& route, const AssetID& assetID, const utf8*& outReason );
-
-        /**
-         * @brief @p objects 에서 그 에셋을 쓰는 컴포넌트를 찾아, 인스펙터에서 그 프로퍼티를 고쳤을 때처럼 `onPropertyChanged` 를 호출합니다. 언리얼의 PostEditChange 에 해당합니다.
-         * @details 찾는 기준은 리플렉션이다. 값이 그 경로인 에셋 경로 프로퍼티(`AssetRef<T>` · `DataPath`)를 찾는다.
-         *          컴포넌트에는 리로드 전용 코드가 필요 없다. 에셋에서 계산한 상태는 `onPropertyChanged` 가 값이 같아도 다시 맞춰야 한다.
-         * @return `onPropertyChanged` 를 호출한 프로퍼티 수입니다.
-         */
-        static uint32 notifyAssetUsers( GameObjectManager& objects, string_view relativePath );
-
-        /**
-         * @brief `Content/` 아래의 변경 묶음마다 변경 번호를 올리고 바뀐 파일을 기억하며, 정체성 읽기를 워커에 줄 세웁니다(`getContentChangeSerial` · `takeChangedPaths`). 감시 대리자가 부른다.
-         * @details 울타리 표지 파일(`pollContentWatchFence`)은 번호만 올리고 바뀐 파일로 세지 않는다. 이 함수는 파일을 열지 않는다 — 정체성 · 참조는 워커가 읽고 `update` 가 결과를 넣는다.
-         *          정체성: 소스 실행의 런타임 GUID 색인(`AssetIndex`)은 기동 때 한 번 훑은 것이다. 바깥 편집기 · git 이 만들거나 옮긴 에셋을 다음 기동 전에도 GUID 참조가 풀게 한다.
-         *          지운 파일의 줄은 남는다 — 그 GUID 의 참조는 없는 파일을 읽어 로드 오류다.
-         */
-        void onAssetTreeChanged( const vector<FileChangeEvent>& listEvent );
-
-        /**
-         * @brief 바뀐 파일 묶음을 처리합니다. 수정 이벤트만 다룹니다. 감시 대리자가 부른다. 에디터 스레드에서만 부릅니다.
-         * @details 워커 임포터의 원본이면 임포트 잡에 올리고, 그 밖의 파일은 `handleChangedFile` 로 보냅니다(로드된 에셋만 다시 읽는다).
-         *          임포트가 도는 동안은 그 밖의 파일의 처리를 미룬다(`_deferredFile`, 임포트가 모두 끝난 `update` 에서 처리) — 임포트 결과는 여러 파일이고(`.mesh` · 옆 폴더 · DDS)
-         *          쓰는 도중의 파일을 읽으면 안 된다. DDS 는 원자적이지 않게 쓰이고, 모델은 옆 폴더를 지우고 다시 쓴다. 동기 임포트에서는 임포트가 끝난 뒤에야 사건이 와서 생기지 않던 일이다.
-         */
-        void onAssetFileChanged( const vector<FileChangeEvent>& listEvent );
-        /** @brief 트리 표기 @p relativePath 의 바뀐 파일을 처리합니다(`onAssetFileChanged` · 앞선 인스턴스가 맡긴 파일의 공통 입구). */
-        void routeChangedFile( string relativePath );
 
     private:
+        friend struct AssetHotReloadSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 바뀐 파일을 반영합니다(`applyChangedFile`). 에디터가 저장하며 이미 반영한 그 내용이면(`applySavedAsset` 의 내용 해시) 건너뛴다. */
         void handleChangedFile( const string& relativePath );
         /** @brief 바뀐 파일의 캐시를 다시 읽고(`reloadChangedAsset`) 그것을 펼쳐 넣은 로드된 에셋을 연쇄로 다시 읽습니다(`reloadDependents`). */
@@ -275,6 +202,56 @@ namespace sw::editor
          * @param bFlush 종료 길이면 true — 도는 잡을 기다리고 줄 선 읽기는 이 스레드에서 읽는다(다음 인스턴스가 이어받지 않는다).
          */
         void pollIdentityJob( bool bFlush );
+        /**
+         * @brief 파일 감시를 시작하고 `Content/`(임포트 원본도 그 아래다) · 작업 도메인 워치를 등록합니다.
+         * @return 감시자를 만들었으면 true 입니다. 콘텐츠 루트가 없으면(팩만 있는 실행) false 입니다.
+         */
+        [[nodiscard]] bool initialize();
+        /**
+         * @brief 바뀐 에셋 하나를 다시 읽습니다. 에디터 스레드 임포터(있으면), 엔진 캐시의 `reload`, 활성 씬의 `notifyAssetUsers` 순서로 처리합니다. 게임 스레드에서 틱 밖에서 호출합니다.
+         * @details 워커 임포터를 가진 원본(`AssetReloadRoute::_pfnImportBatch`: 모델 · 텍스처 · 높이장 원본)은 여기서 임포트하지 않습니다 — 긴 일은 에디터 스레드에서 동기로 돌지 않는다.
+         *          그런 원본은 감시 이벤트가 임포트 잡(`EditorAssetImportJob`)으로 보내고, 임포트가 쓴 결과 파일의 사건이 이 함수로 와서 캐시 리로드 · 씬 알림을 한다.
+         * @return 처리했으면 `Reloaded`, 핫 리로드 대상이 아니거나 아무 캐시도 들지 않은 파일이면(워커 임포터의 원본 포함) `NotTracked`,
+         *         경로표가 가리키는 캐시가 등록되지 않았으면(오류를 남겼다) `Failed` 입니다.
+         */
+        [[nodiscard]] static ReloadResult reloadChangedAsset( const AssetID& assetID );
+        /**
+         * @brief `Content/` 아래의 변경 묶음마다 변경 번호를 올리고 바뀐 파일을 기억하며, 정체성 읽기를 워커에 줄 세웁니다(`getContentChangeSerial` · `takeChangedPaths`). 감시 대리자가 부른다.
+         * @details 울타리 표지 파일(`pollContentWatchFence`)은 번호만 올리고 바뀐 파일로 세지 않는다. 이 함수는 파일을 열지 않는다 — 정체성 · 참조는 워커가 읽고 `update` 가 결과를 넣는다.
+         *          정체성: 소스 실행의 런타임 GUID 색인(`AssetIndex`)은 기동 때 한 번 훑은 것이다. 바깥 편집기 · git 이 만들거나 옮긴 에셋을 다음 기동 전에도 GUID 참조가 풀게 한다.
+         *          지운 파일의 줄은 남는다 — 그 GUID 의 참조는 없는 파일을 읽어 로드 오류다.
+         */
+        void onAssetTreeChanged( const vector<FileChangeEvent>& listEvent );
+        /**
+         * @brief 바뀐 파일 묶음을 처리합니다. 수정 이벤트만 다룹니다. 감시 대리자가 부른다. 에디터 스레드에서만 부릅니다.
+         * @details 워커 임포터의 원본이면 임포트 잡에 올리고, 그 밖의 파일은 `handleChangedFile` 로 보냅니다(로드된 에셋만 다시 읽는다).
+         *          임포트가 도는 동안은 그 밖의 파일의 처리를 미룬다(`_deferredFile`, 임포트가 모두 끝난 `update` 에서 처리) — 임포트 결과는 여러 파일이고(`.mesh` · 옆 폴더 · DDS)
+         *          쓰는 도중의 파일을 읽으면 안 된다. DDS 는 원자적이지 않게 쓰이고, 모델은 옆 폴더를 지우고 다시 쓴다. 동기 임포트에서는 임포트가 끝난 뒤에야 사건이 와서 생기지 않던 일이다.
+         */
+        void onAssetFileChanged( const vector<FileChangeEvent>& listEvent );
+        /** @brief 트리 표기 @p relativePath 의 바뀐 파일을 처리합니다(`onAssetFileChanged` · 앞선 인스턴스가 맡긴 파일의 공통 입구). */
+        void routeChangedFile( string relativePath );
+        /** @brief 워치를 해제하고 감시 스레드를 멈춥니다. 끝나지 않은 임포트 · 미룬 파일 · 미룬 연쇄 · 답을 기다리는 덮어쓰기 질문의 원본은 다음 인스턴스에 맡긴다(`storePendingPaths`). */
+        void shutdown();
+        /**
+         * @brief 아직 반영하지 못한 바뀐 파일(@p listPath)을 호스트의 맡김 칸에 맡깁니다. 빈 목록이면 맡기지 않습니다.
+         * @details 감시 사건은 한 번만 온다 — 에디터 모듈 리로드 · 백엔드 교체가 줄에 선 원본 임포트를 버리면, 그 원본이 다시 바뀔 때까지 낡은 결과로 돈다.
+         */
+        static void storePendingPaths( IModuleStateTable& store, const vector<string>& listPath );
+        /** @brief 앞선 인스턴스가 맡긴 바뀐 파일을 꺼냅니다(한 번). 맡긴 것이 없거나 읽을 수 없으면 빈 목록입니다. */
+        static void takePendingPaths( IModuleStateTable& store, vector<string>& outListPath );
+        /**
+         * @brief 원본 하나의 임포트를 잡에 올립니다. 에디터 스레드에서만 부릅니다(감시 이벤트가 부르며, 테스트가 직접 넣는다).
+         * @details 같은 원본이 이미 기다리면 합친다. 같은 원본을 지금 임포트하는 중이면 잡을 취소해(다음 원본 전에 멈춘다) 앞 잡의 남은 일을 버리고, 이 원본을 다시 올린다.
+         *          한 번에 잡 하나만 돌고 다음 잡은 `update` 가 시작한다.
+         * @param pfnImport 워커에서 부를 임포터입니다(`AssetReloadRoute::_pfnImportBatch`). nullptr 이면 원본이 아닌 바뀐 입력이고, 잡은 그 파일을 입력으로 적은 원본만 찾아 돌려준다.
+         */
+        void requestSourceImport( string_view relativePath, AssetSourceBatchImporterFunction pfnImport );
+        /**
+         * @brief 다음 인스턴스에 맡길 원본 목록 @p inoutListPath 에 답을 기다리는 덮어쓰기 질문의 원본을 더합니다(겹치면 하나).
+         * @details 질문은 이 인스턴스의 값이라 모듈 리로드와 함께 사라진다. 원본을 맡기면 다음 인스턴스가 다시 임포트하고, 임포트가 다시 거절해 다시 묻는다.
+         */
+        static void appendQuestionPaths( const vector<OverwriteQuestion>& listQuestion, vector<string>& inoutListPath );
 
     private:
         unique_ptr<AssetReferenceTracker>                                                _pReferenceTracker;     ///< 에디터 전역의 참조 역색인(연쇄 리로드 · 콘텐츠 브라우저)

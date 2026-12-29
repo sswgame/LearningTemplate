@@ -14,8 +14,32 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Editor/Base/Workspace/EditorTestWorkspace.h"
+#include "Unit/Engine/Gameplay/Sequencer/SequenceAssetTestAccess.h"
 
 #include <initializer_list>
+
+namespace sw::editor
+{
+    /** @struct SequenceEditModelTestAccess @brief `SequenceEditModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SequenceEditModelTestAccess
+    {
+        static int32 findFrameAtRatio( const SequenceEditModel& self, float32 ratio )
+        {
+            const float32 clamped = MathUtil::clamp( ratio, 0.0f, 1.0f );
+            return self.getViewFirstFrame() + MathUtil::roundToInt<int32>( clamped * static_cast<float32>( self.getViewFrameSpan() ) );
+        }
+
+        static int32 computeFrameDelta( const SequenceEditModel& self, float32 pixelDelta, float32 stripWidth )
+        {
+            if ( stripWidth <= 0.0f )
+                return 0;
+            return MathUtil::roundToInt<int32>( pixelDelta / stripWidth * static_cast<float32>( self.getViewFrameSpan() ) );
+        }
+        static void              resetSelection( SequenceEditModel& self ) { self.resetSelection(); }
+        static SequenceKeyTrack* findSelectedTrack( SequenceEditModel& self ) { return self.findSelectedTrack(); }
+        static bool              setChannelDisplayValue( SequenceKeyTrack& track, uint32 channelIndex, float32 frame, float32 displayValue ) { return SequenceEditModel::setChannelDisplayValue( track, channelIndex, frame, displayValue ); }
+    };
+} // namespace sw::editor
 
 SW_TEST_FILE_BEGIN( TestSequenceEditModel )
 
@@ -116,7 +140,7 @@ SW_TEST_CASE( SequenceEditModelTest, RestoreClampsTheSelection )
     document.restoreAsset( SequenceAsset{} );
     SW_EXPECT_EQUAL( -1, document.getSelectedItem() );
     SW_EXPECT_EQUAL( -1, document.getSelectedTrack() );
-    SW_EXPECT_TRUE( document.findSelectedTrack() == nullptr );
+    SW_EXPECT_TRUE( SequenceEditModelTestAccess::findSelectedTrack( document ) == nullptr );
 }
 
 // 칸이 고친 섞임 길이는 항목에 들어가고, 구간보다 길면 거절하며, 구간을 줄이면 함께 잘린다(안 자르면 저장한 파일이 읽히지 않는다).
@@ -153,7 +177,7 @@ SW_TEST_CASE( SequenceEditModelTest, ResetSelectionPicksTheFirstTrack )
     (void)document.addTrack( SequenceTrackType::Property );
     document.selectItem( 3 );
     document._curveTrack = 1;
-    document.resetSelection();
+    SequenceEditModelTestAccess::resetSelection( document );
     SW_EXPECT_EQUAL( -1, document.getSelectedItem() );
     SW_EXPECT_EQUAL( 0, document.getSelectedTrack() );
     SW_EXPECT_EQUAL( -1, document._curveTrack );
@@ -164,7 +188,7 @@ SW_TEST_CASE( SequenceEditModelTest, EveryTypeCanBeCreatedAndSurvivesSaveAndLoad
 {
     SequenceEditModel document     = SequenceEditModelTestUtil::makeDocument();
     const uint32      spawnBinding = document._asset.addBinding( "Prop" ); // 스폰은 바인딩 하나를 혼자 채운다
-    for ( uint32 typeIndex = 0; typeIndex < SequenceAsset::getItemTypeCount(); ++typeIndex )
+    for ( uint32 typeIndex = 0; typeIndex < SequenceAssetTestAccess::getItemTypeCount(); ++typeIndex )
     {
         const SequenceItemType type = static_cast<SequenceItemType>( typeIndex );
         if ( document.addItem( type, "Type" ).has_value() )
@@ -173,7 +197,7 @@ SW_TEST_CASE( SequenceEditModelTest, EveryTypeCanBeCreatedAndSurvivesSaveAndLoad
         SequenceEditModelTestUtil::fillRequiredProperties( document._itemEdit, spawnBinding );
         SW_EXPECT_TRUE( document.commitItemDraft().has_value() );
     }
-    SW_REQUIRE_EQUAL( size_t{ SequenceAsset::getItemTypeCount() }, document._asset._listItem.size() );
+    SW_REQUIRE_EQUAL( size_t{ SequenceAssetTestAccess::getItemTypeCount() }, document._asset._listItem.size() );
     SequenceAsset readBack;
     SW_REQUIRE_TRUE( readBack.loadFromDetachedText( document._asset.toXML() ) );
     const SequenceTrackItem& spawn = readBack._listItem[static_cast<size_t>( SequenceItemType::Spawn )];
@@ -244,7 +268,7 @@ SW_TEST_CASE( SequenceEditModelTest, DraftClosesOnCancelPlainAddAndNewDocument )
     SW_EXPECT_FALSE( document.isDraftingItem() );
 
     SW_EXPECT_FALSE( document.addItem( SequenceItemType::Audio, "Audio" ).has_value() );
-    document.resetSelection();
+    SequenceEditModelTestAccess::resetSelection( document );
     SW_EXPECT_FALSE( document.isDraftingItem() );
 }
 
@@ -487,18 +511,18 @@ SW_TEST_CASE( SequenceEditModelTest, RatioAndFrameAreInverse )
     SequenceEditModel document = SequenceEditModelTestUtil::makeDocument();
     document._asset._frameMin  = 10;
     document._asset._frameMax  = 30;
-    SW_EXPECT_EQUAL( 10, document.findFrameAtRatio( 0.0f ) );
-    SW_EXPECT_EQUAL( 20, document.findFrameAtRatio( 0.5f ) );
-    SW_EXPECT_EQUAL( 30, document.findFrameAtRatio( 1.0f ) );
-    SW_EXPECT_EQUAL( 10, document.findFrameAtRatio( -3.0f ) );
-    SW_EXPECT_EQUAL( 30, document.findFrameAtRatio( 3.0f ) );
+    SW_EXPECT_EQUAL( 10, SequenceEditModelTestAccess::findFrameAtRatio( document, 0.0f ) );
+    SW_EXPECT_EQUAL( 20, SequenceEditModelTestAccess::findFrameAtRatio( document, 0.5f ) );
+    SW_EXPECT_EQUAL( 30, SequenceEditModelTestAccess::findFrameAtRatio( document, 1.0f ) );
+    SW_EXPECT_EQUAL( 10, SequenceEditModelTestAccess::findFrameAtRatio( document, -3.0f ) );
+    SW_EXPECT_EQUAL( 30, SequenceEditModelTestAccess::findFrameAtRatio( document, 3.0f ) );
     SW_EXPECT_NEAR( 0.25f, document.computeRatioAtFrame( 15.0f ), 1e-5f );
     SW_EXPECT_NEAR( 1.5f, document.computeRatioAtFrame( 40.0f ), 1e-5f );
 
     // 빈 타임라인도 0 으로 나누지 않는다.
     document._asset._frameMax = 10;
     SW_EXPECT_NEAR( 0.0f, document.computeRatioAtFrame( 10.0f ), 1e-5f );
-    SW_EXPECT_EQUAL( 10, document.findFrameAtRatio( 0.0f ) );
+    SW_EXPECT_EQUAL( 10, SequenceEditModelTestAccess::findFrameAtRatio( document, 0.0f ) );
 }
 
 SW_TEST_CASE( SequenceEditModelTest, RotationChannelsShowDegreesAndStoreRadians )
@@ -511,16 +535,16 @@ SW_TEST_CASE( SequenceEditModelTest, RotationChannelsShowDegreesAndStoreRadians 
     SW_EXPECT_TRUE( SequenceEditModel::isRotationChannel( track, 5 ) );
     SW_EXPECT_FALSE( SequenceEditModel::isRotationChannel( track, 6 ) );
 
-    SW_EXPECT_TRUE( SequenceEditModel::setChannelDisplayValue( track, 3, 4.0f, 90.0f ) );
+    SW_EXPECT_TRUE( SequenceEditModelTestAccess::setChannelDisplayValue( track, 3, 4.0f, 90.0f ) );
     SW_EXPECT_NEAR( MathUtil::toRadian( 90.0f ), track.evaluateChannel( 3, 4.0f ).value(), 1e-4f );
     SW_EXPECT_NEAR( 90.0f, SequenceEditModel::computeChannelDisplayValue( track, 3, 4.0f, 0.0f ), 1e-3f );
-    SW_EXPECT_TRUE( SequenceEditModel::setChannelDisplayValue( track, 0, 4.0f, 90.0f ) );
+    SW_EXPECT_TRUE( SequenceEditModelTestAccess::setChannelDisplayValue( track, 0, 4.0f, 90.0f ) );
     SW_EXPECT_NEAR( 90.0f, track.evaluateChannel( 0, 4.0f ).value(), 1e-4f );
 
     // 키가 없는 채널은 대상의 지금 값을 보인다.
     SW_EXPECT_NEAR( 7.0f, SequenceEditModel::computeChannelDisplayValue( track, 1, 4.0f, 7.0f ), 1e-5f );
     SW_EXPECT_NEAR( 180.0f, SequenceEditModel::computeChannelDisplayValue( track, 4, 4.0f, MathUtil::kPi ), 1e-3f );
-    SW_EXPECT_FALSE( SequenceEditModel::setChannelDisplayValue( track, kSequenceTransformChannelCount, 4.0f, 1.0f ) );
+    SW_EXPECT_FALSE( SequenceEditModelTestAccess::setChannelDisplayValue( track, kSequenceTransformChannelCount, 4.0f, 1.0f ) );
 
     // 프로퍼티 트랙의 채널 3 은 없고, 있어도 회전이 아니다.
     SequenceKeyTrack propertyTrack{};
@@ -697,7 +721,7 @@ SW_TEST_CASE( SequenceEditModelTest, MoveSelectedKeysKeepsEveryKey )
 
     SW_EXPECT_FALSE( document.moveSelectedKeys( 90 ) ); // 30 + 90 은 타임라인 밖이다
     SW_EXPECT_TRUE( first.hasKeyAt( 30.0f ) );
-    SW_EXPECT_EQUAL( 2, document.computeFrameDelta( 20.0f, 1000.0f ) ); // 1000 px 에 100 프레임 — 20 px 는 2 프레임
+    SW_EXPECT_EQUAL( 2, SequenceEditModelTestAccess::computeFrameDelta( document, 20.0f, 1000.0f ) ); // 1000 px 에 100 프레임 — 20 px 는 2 프레임
 
     SW_EXPECT_EQUAL( 3u, document.removeSelectedKeys() );
     SW_EXPECT_TRUE( first._listChannel[0]._listKey.empty() );
@@ -712,7 +736,7 @@ SW_TEST_CASE( SequenceEditModelTest, LensFieldOfViewShowsDegrees )
     lens.fitChannelsToType();
     SW_EXPECT_TRUE( SequenceEditModel::isRotationChannel( lens, 0 ) );
     SW_EXPECT_FALSE( SequenceEditModel::isRotationChannel( lens, 1 ) );
-    SW_EXPECT_TRUE( SequenceEditModel::setChannelDisplayValue( lens, 0, 0.0f, 45.0f ) );
+    SW_EXPECT_TRUE( SequenceEditModelTestAccess::setChannelDisplayValue( lens, 0, 0.0f, 45.0f ) );
     SW_EXPECT_NEAR( MathUtil::toRadian( 45.0f ), lens.evaluateChannel( 0, 0.0f ).value(), 1e-4f );
 }
 
@@ -808,9 +832,9 @@ SW_TEST_CASE( SequenceEditModelTest, ZoomKeepsTheAnchorFrameAndStaysInside )
     SW_EXPECT_FALSE( document.isViewFitted() );
     SW_EXPECT_EQUAL( 50, document.getViewFrameSpan() );
     SW_EXPECT_EQUAL( 25, document.getViewFirstFrame() );
-    SW_EXPECT_EQUAL( 50, document.findFrameAtRatio( 0.5f ) ); // 가운데 프레임이 그대로
+    SW_EXPECT_EQUAL( 50, SequenceEditModelTestAccess::findFrameAtRatio( document, 0.5f ) ); // 가운데 프레임이 그대로
     SW_EXPECT_NEAR( 0.5f, document.computeRatioAtFrame( 50.0f ), 1e-5f );
-    SW_EXPECT_EQUAL( 1, document.computeFrameDelta( 10.0f, 500.0f ) ); // 500 px 에 50 프레임
+    SW_EXPECT_EQUAL( 1, SequenceEditModelTestAccess::computeFrameDelta( document, 10.0f, 500.0f ) ); // 500 px 에 50 프레임
 
     document.scrollView( 1000 );
     SW_EXPECT_EQUAL( 50, document.getViewFirstFrame() ); // 끝에서 멈춘다

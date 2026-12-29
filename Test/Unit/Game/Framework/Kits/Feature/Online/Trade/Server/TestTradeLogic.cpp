@@ -17,6 +17,7 @@
 #include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Server/OnlineRuntimeFixture.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
+#include "Unit/Game/Framework/Runtime/Online/Store/Server/MemoryServiceDatabaseTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestTradeLogic )
@@ -271,13 +272,13 @@ SW_TEST_CASE( TradeLogicTest, SettlementRefusesNonTransferableAsset )
     TradeFixture&       before = world._rig; // 모든 자산이 이전 가능인 정책으로 잠갔다
     const TradeSnapshot locked = before.makeLockedTrade( 40, 20 );
     const TradeSnapshot first  = before.confirm( kAlice, locked )._snapshot;
-    const uint64        hash   = world._database.computeContentHash();
+    const uint64        hash   = MemoryServiceDatabaseTestAccess::computeContentHash( world._database );
 
     const PaidGemPolicy   paidGem;
     TradeFixture          after{ world._database, paidGem };
     const TradeCompletion refused = after.confirm( kBob, first );
     SW_EXPECT_TRUE( refused._result == TradeResult::NotTradable );
-    SW_EXPECT_EQUAL( world._database.computeContentHash(), hash );
+    SW_EXPECT_EQUAL( MemoryServiceDatabaseTestAccess::computeContentHash( world._database ), hash );
     SW_EXPECT_EQUAL( int64( 100 ), world.getBalanceOf( kAlice, "cur.gold" ) );
     SW_EXPECT_EQUAL( int64( 0 ), world.getBalanceOf( kAlice, "cur.gem" ) );
     SW_EXPECT_EQUAL( int64( 50 ), world.getBalanceOf( kBob, "cur.gem" ) );
@@ -298,7 +299,7 @@ SW_TEST_CASE( TradeLogicTest, LostSettlementReplyMovesOnce )
     const TradeSnapshot locked = fixture.makeLockedTrade( 40, 20 );
     const TradeSnapshot first  = fixture.confirm( kAlice, locked )._snapshot;
 
-    world._database.armFault( ServiceStoreFault::LoseCommitReply );
+    MemoryServiceDatabaseTestAccess::armFault( world._database, ServiceStoreFault::LoseCommitReply );
     const TradeCompletion settled = fixture.confirm( kBob, first );
     SW_EXPECT_TRUE( settled._result == TradeResult::Ok );
     SW_EXPECT_TRUE( settled._snapshot._state == TradeState::Settled );
@@ -446,7 +447,7 @@ SW_TEST_CASE( TradeLogicTest, ExpiryRetriesAfterStoreFailure )
     (void)fixture.takeUpdates();
     const UnixMilliseconds deadline = kNow + fixture._settings._inviteTimeout;
 
-    world._database.armFault( ServiceStoreFault::RejectRead );
+    MemoryServiceDatabaseTestAccess::armFault( world._database, ServiceStoreFault::RejectRead );
     fixture._service.update( deadline );
     SW_EXPECT_TRUE( fixture.takeUpdates().empty() );
 
@@ -526,7 +527,7 @@ SW_TEST_CASE( TradeLogicTest, StoreFailureLeavesTradeIntact )
     TradeWorld    world;
     TradeFixture& fixture     = world._rig;
     const uint64  tradeID = fixture.invite( kAlice, kBob )._snapshot._tradeID;
-    world._database.armFault( ServiceStoreFault::RejectCommit );
+    MemoryServiceDatabaseTestAccess::armFault( world._database, ServiceStoreFault::RejectCommit );
     SW_EXPECT_TRUE( fixture.respond( kBob, tradeID )._result.hasError( OnlineError::kUnavailable ) );
     SW_EXPECT_TRUE( fixture.respond( kBob, tradeID )._result == TradeResult::Ok );
 }
@@ -618,7 +619,7 @@ SW_TEST_CASE( TradeLogicTest, FailedRecoveryRunsAgainFromUpdate )
     TradeWorld world;
     SW_REQUIRE_TRUE( world._rig.invite( kAlice, kBob )._result == TradeResult::Ok );
     TradeFixture restarted( world._database );
-    world._database.armFault( ServiceStoreFault::RejectCommit );
+    MemoryServiceDatabaseTestAccess::armFault( world._database, ServiceStoreFault::RejectCommit );
     restarted._service.recoverOwnedTrades( kNow );
     SW_EXPECT_TRUE( restarted.takeUpdates().empty() );
     restarted._service.update( kNow - Duration::fromMilliseconds( 1 ) + TradeConstant::kExpiryRetry );

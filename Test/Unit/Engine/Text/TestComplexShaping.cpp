@@ -12,7 +12,9 @@
 #include "Engine/Text/TextLayoutEngine.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Serialization/ByteWriterTestAccess.h"
 #include "Unit/Engine/Text/FakeFontRasterizer.h"
+#include "Unit/Engine/Text/FontSubsystemTestAccess.h"
 #include "Unit/Engine/Text/ShapingTestFontBytes.h"
 
 SW_TEST_FILE_BEGIN( TestComplexShaping )
@@ -61,7 +63,7 @@ namespace
             sw::ByteReader          reader( font.data(), font.size() );
             writer.writeUint32<ByteOrder::Big>( reader.readUint32<ByteOrder::Big>() ); // sfnt 판
             const uint16 tableCount = reader.readUint16<ByteOrder::Big>();
-            writer.writeUint16<ByteOrder::Big>( tableCount );
+            sw::ByteWriterTestAccess::writeUint16<ByteOrder::Big>( writer, tableCount );
             writer.writeBytes( reader.readView( kSearchFieldSize ), kSearchFieldSize );
             for ( uint16 table = 0; table < tableCount; ++table )
             {
@@ -184,10 +186,10 @@ SW_TEST_CASE( ComplexShapingTest, LayoutPlacesShapedFormsInVisualOrder )
 {
     using Util = ComplexShapingTestUtil;
     sw::FontSubsystem fontService( sw::IFontRasterizer::createDefault() );
-    fontService.registerMemoryFontFile( Util::kFontVirtualPath, Util::makeFontBytes() );
+    sw::FontSubsystemTestAccess::registerMemoryFontFile( fontService, Util::kFontVirtualPath, Util::makeFontBytes() );
     sw::FontCatalogDef catalog = sw::test::FakeFontSubsystemFixture::makeCatalog( "Shaping" );
     sw::test::FakeFontSubsystemFixture::addFamily( catalog, "Shaping", Util::kFontVirtualPath );
-    SW_REQUIRE_TRUE( fontService.initializeFromCatalog( catalog ) );
+    SW_REQUIRE_TRUE( sw::FontSubsystemTestAccess::initializeFromCatalog( fontService, catalog ) );
 
     sw::TextLayoutEngine layout{ fontService };
     sw::TextLayoutStyle  style{};

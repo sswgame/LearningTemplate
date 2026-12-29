@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Base/expected.h"
+
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/Currency/BankAccount.h"
@@ -17,6 +19,15 @@
 #include "Game/Framework/Runtime/Gameplay/Quest/PlayerConditions.h"
 
 #include "Framework/TestCaseRegistration.h"
+
+namespace sw
+{
+    /** @struct ParcelTrackerTestAccess @brief `ParcelTracker` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ParcelTrackerTestAccess
+    {
+        static optional<int64> computeFee( const ParcelTracker& self, int32 distance, bool bLinked ) { return self.computeFee( distance, bLinked ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestCommerce )
 
@@ -396,9 +407,9 @@ SW_TEST_CASE( CommerceTest, ParcelFeeTravelAndReturn )
     const auto town   = CommerceFixture::name( "Town" );
     const auto harbor = CommerceFixture::name( "Harbor" );
 
-    SW_EXPECT_EQUAL( 7, board.computeFee( 2, true ).value() );
-    SW_EXPECT_EQUAL( 21, board.computeFee( 2, false ).value() );
-    SW_EXPECT_FALSE( board.computeFee( -1, true ).has_value() );
+    SW_EXPECT_EQUAL( 7, sw::ParcelTrackerTestAccess::computeFee( board, 2, true ).value() );
+    SW_EXPECT_EQUAL( 21, sw::ParcelTrackerTestAccess::computeFee( board, 2, false ).value() );
+    SW_EXPECT_FALSE( sw::ParcelTrackerTestAccess::computeFee( board, -1, true ).has_value() );
     int32 parcelID = 0;
     SW_EXPECT_TRUE( board.send( bag, 0, 1, town, harbor, 2, true, true, fixture._wallet, &parcelID ) == sw::DeliveryResult::Ok );
     SW_EXPECT_EQUAL( 100, fixture._wallet.getBalance( CommerceFixture::gold() ) ); // 착불

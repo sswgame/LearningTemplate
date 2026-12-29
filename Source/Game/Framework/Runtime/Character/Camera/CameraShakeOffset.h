@@ -64,6 +64,8 @@ namespace sw
         bool isFinished() const { return _elapsed >= _def._duration.toSecondsFloat32(); }
         /** @brief 지금 시간에 충격을 받는 위치(@p listenerPosition)에서의 흔들림입니다. 다 끝났으면 0 입니다. */
         CameraShakeOffset computeOffset( const float3& listenerPosition ) const;
+
+    private:
         /** @brief 거리 감쇠와 시간 감쇠를 뺀 지금의 크기 비율(0..1)입니다. */
         float32 computeEnvelope() const;
     };
@@ -135,12 +137,14 @@ namespace sw
         void addKick( const CameraFieldOfViewKickDef& def );
         /** @brief 시간을 흘리고 끝난 것을 뺍니다. */
         void step( float32 deltaTime );
-        /** @brief 지금 배율(1 + 킥들의 합)입니다. 너무 좁아지지 않게 `kMinScale` 아래로 내려가지 않습니다. */
-        float32 computeScale() const;
         /** @brief 포즈의 시야각과 직교 높이에 지금 배율을 곱합니다. */
         CameraPose applyToPose( const CameraPose& pose ) const;
         bool       isActive() const { return _listKick.empty() == false; }
         void       clear() { _listKick.clear(); }
+
+    private:
+        /** @brief 지금 배율(1 + 킥들의 합)입니다. 너무 좁아지지 않게 `kMinScale` 아래로 내려가지 않습니다. */
+        float32 computeScale() const;
 
     private:
         vector<CameraFieldOfViewKick> _listKick;

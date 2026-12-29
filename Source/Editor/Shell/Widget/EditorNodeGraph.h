@@ -97,11 +97,6 @@ namespace sw::editor
         bool beginCanvas( const utf8* pCanvasID, const utf8* pStateFileName, const utf8* pMarkScope );
         /** @brief 노드 편집기 컨텍스트가 있는지 확인합니다. `beginCanvas` 가 false 일 때 실패인지, 아직 그릴 영역이 없는 것인지 구분하는 데 씁니다. */
         bool hasContext() const { return _pEditor != nullptr; }
-        /**
-         * @brief beginCanvas() 와 짝입니다. 캔버스를 닫기 전에 보기 요청(맞춤 · 정렬 · 미니맵 이동)을 반영하고, 닫은 뒤 캔버스 위에 보기 막대와 미니맵을 얹습니다.
-         * @details 막대와 미니맵은 캔버스를 연 창의 자식 창이다 — 캔버스는 자기 자식 영역(`EditorChrome::beginSection`)에 두어야 한다(뒤에 오는 항목이 없어야 커서를 되돌리지 않아도 된다).
-         */
-        void endCanvas();
         /** @brief 캔버스 프레임의 끝을 한 번에 합니다: 보기 맞춤(`applyContentFitIfNeeded`) → 노드 수 기록(`EditorGraphDrawnRecord::_nodeCount`) → `endCanvas`. */
         void finishCanvas( uint32 drawnNodeCount );
 
@@ -124,11 +119,6 @@ namespace sw::editor
         static bool removeComments( vector<GraphCommentBox>& listComment, const vector<uint32>& listCommentID );
         /** @brief 보기 막대의 주석 단추가 낸 요청이면 새 상자를 @p listComment 에 더하고 true 입니다(id 는 가장 큰 id + 1). 새 상자는 요청한 자리로 캔버스에 넣는다. */
         bool addRequestedComment( vector<GraphCommentBox>& listComment );
-        /**
-         * @brief 캔버스에 자리를 넣은 주석 id @p inoutUniqueSeeded 에서 @p listComment 에 없는 id 를 뺍니다. `drawComments` 가 그리기 전에 부른다.
-         * @details 지운 상자(지우기 · 되돌리기)의 id 가 남으면 가장 큰 id 를 지운 뒤 더한 새 상자가 같은 id 를 받아 "이미 넣었다" 로 보이고, 지운 상자의 캔버스 자리에 그려졌다.
-         */
-        static void pruneSeededComments( unordered_set<uint32>& inoutUniqueSeeded, const vector<GraphCommentBox>& listComment );
 
         /** @brief 노드를 엽니다(`ed::BeginNode`). 캔버스가 이번 프레임의 노드와 그 핀을 기억합니다 — 핀을 끌어 만든 노드에 링크를 잇는 데 씁니다. */
         void beginNode( uint32 nodeID );
@@ -227,14 +217,9 @@ namespace sw::editor
             if ( tryGetSelectedNode( selectedNodeID ) )
                 model.selectNodeByID( selectedNodeID );
         }
-        /** @brief 보기 막대의 주석 단추가 낸 요청입니다. 고른 노드를 감싸는 자리(없으면 보이는 가운데)를 돌려주고 요청을 지웁니다. */
-        bool takeCommentRequest( float2& outPosition, float2& outSize );
 
         /** @brief 노드 위치를 그래프가 스스로 정하면(행동 트리의 자동 배치) true 로 둡니다. 보기 막대가 정렬 메뉴를 감춥니다 — 맞춘 위치가 다음 배치에 사라진다. */
         void setAutoLayout( bool bAutoLayout ) { _bAutoLayout = bAutoLayout; }
-
-        /** @brief 노드 편집기 컨텍스트를 반환합니다. 확장 모듈이 자기 imgui-node-editor 사본에 바인딩할 때 씁니다. 없으면 nullptr 입니다. */
-        ax::NodeEditor::EditorContext* getContext() const { return _pEditor; }
 
         /**
          * @brief 빈 곳을 오른쪽 클릭하면 노드 검색 팝업을 엽니다. 캔버스 안(`beginCanvas` 에서 `endCanvas` 사이)에서 프레임마다 호출합니다.
@@ -261,8 +246,6 @@ namespace sw::editor
         bool queryNewLink( const Delegate<bool( uint32, EditorGraphPinInfo& )>& findPin, uint32& outFromPin, uint32& outToPin );
         /** @brief 핀 타입 색 테이블을 설정합니다. 핀 타입 번호가 인덱스이며, 테이블 밖의 타입은 글자색을 씁니다. */
         void setPinTypeColors( const vector<Color>& listColor ) { _listPinTypeColor = listColor; }
-        /** @brief 핀 타입의 색입니다. */
-        Color getPinTypeColor( uint32 pinType ) const;
         /** @brief 핀 위치에 타입 색 원을 그립니다. 연결되었으면 채웁니다. `ed::BeginPin` 에서 `EndPin` 사이에서 호출합니다. */
         void drawPinIcon( uint32 pinType, bool bConnected ) const;
         /** @brief 이번 프레임의 문제 노드입니다. 패널이 검증한 결과를 넘깁니다. */
@@ -280,15 +263,10 @@ namespace sw::editor
          *          사각형으로 맞춘다. 그렇게 맞추면 Dialogue Graph 캔버스가 패널 일부만 덮고 링크가 패널 밖에 그려진다.
          */
         void applyContentFitIfNeeded();
-        /** @brief 캔버스를 열어도 되는 크기인지 확인합니다. 한 변이라도 `kMinCanvasExtent` 보다 작으면 false 입니다. */
-        static bool isCanvasRegionUsable( const float2& available ) { return available._x >= kMinCanvasExtent && available._y >= kMinCanvasExtent; }
-        /** @brief 뷰 맞추기를 해도 되는 크기인지 확인합니다. 0 이 아니고 앞 프레임과 같아야 합니다. */
-        static bool isCanvasSizeStable( const float2& previousSize, const float2& currentSize )
-        {
-            return currentSize._x > 0.0f && currentSize._y > 0.0f && previousSize._x == currentSize._x && previousSize._y == currentSize._y;
-        }
 
     private:
+        friend struct EditorNodeGraphTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 이번 프레임에 연 핀 하나와 그 노드입니다. */
         struct FramePin
         {
@@ -331,6 +309,20 @@ namespace sw::editor
         bool takeAutoLink( const Delegate<bool( uint32, EditorGraphPinInfo& )>& findPin, uint32& outFromPin, uint32& outToPin );
 
         void ensureContext( const utf8* pStateFileName );
+        /**
+         * @brief beginCanvas() 와 짝입니다. 캔버스를 닫기 전에 보기 요청(맞춤 · 정렬 · 미니맵 이동)을 반영하고, 닫은 뒤 캔버스 위에 보기 막대와 미니맵을 얹습니다.
+         * @details 막대와 미니맵은 캔버스를 연 창의 자식 창이다 — 캔버스는 자기 자식 영역(`EditorChrome::beginSection`)에 두어야 한다(뒤에 오는 항목이 없어야 커서를 되돌리지 않아도 된다).
+         */
+        void endCanvas();
+        /** @brief 보기 막대의 주석 단추가 낸 요청입니다. 고른 노드를 감싸는 자리(없으면 보이는 가운데)를 돌려주고 요청을 지웁니다. */
+        bool takeCommentRequest( float2& outPosition, float2& outSize );
+        /** @brief 핀 타입의 색입니다. */
+        Color getPinTypeColor( uint32 pinType ) const;
+        /**
+         * @brief 캔버스에 자리를 넣은 주석 id @p inoutUniqueSeeded 에서 @p listComment 에 없는 id 를 뺍니다. `drawComments` 가 그리기 전에 부른다.
+         * @details 지운 상자(지우기 · 되돌리기)의 id 가 남으면 가장 큰 id 를 지운 뒤 더한 새 상자가 같은 id 를 받아 "이미 넣었다" 로 보이고, 지운 상자의 캔버스 자리에 그려졌다.
+         */
+        static void pruneSeededComments( unordered_set<uint32>& inoutUniqueSeeded, const vector<GraphCommentBox>& listComment );
 
     private:
         struct MinimapScratch; // .cpp 에서 정의한다

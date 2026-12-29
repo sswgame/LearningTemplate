@@ -4,6 +4,9 @@
 
 #include "Core/File/FileUtil.h"
 
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Platform/Input/Device/KeyboardDevice.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
@@ -12,9 +15,6 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
-#include "Engine/Data/Serialization/Serializer/Archive.h"
-#include "Engine/Data/Serialization/Serializer/StateIO.h"
-#include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraManagerComponent.h"
@@ -24,9 +24,22 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
-#include "Unit/Engine/World/Object/GameObject/GameObjectTestAccess.h"
+#include "Unit/Engine/Platform/Input/InputSubsystemTestAccess.h"
 #include "Unit/Engine/Platform/Input/InputTestUtil.h"
+#include "Unit/Engine/World/Object/GameObject/GameObjectTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Runtime/Character/Camera/CameraDirectorComponentTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Character/Camera/CameraManagerComponentTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Character/Control/ControlSystemTestAccess.h"
+
+namespace sw
+{
+    /** @struct CameraSystemTestAccess @brief `CameraSystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CameraSystemTestAccess
+    {
+        static void runFramePass( CameraSystem& self, GameObjectManager& manager ) { self.runFramePass( manager ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestCameraSystem )
 
@@ -58,15 +71,15 @@ SW_TEST_CASE( CameraSystemTest, SystemRunsRegisteredCameraComponents )
     CameraManagerComponent* pCameraManager = pPlayer->addComponent<CameraManagerComponent>();
     SW_REQUIRE_NOT_NULL( pCameraManager );
     // 매니저는 컴포넌트 레지스트리에 오른다 — 예전에는 오르지 않아 `isViewTarget` 이 늘 false 였다.
-    pCameraManager->setViewTarget( pRig->getHandle() );
+    CameraManagerComponentTestAccess::setViewTarget( *pCameraManager, pRig->getHandle() );
     SW_EXPECT_TRUE( CameraManagerComponent::isViewTarget( manager, pRig->getHandle() ) );
 
     // 틱 밖의 갱신은 바로 푼다 — 시스템에 남길 것이 없다.
-    pDirector->updateCamera( 0.0f );
-    pCameraManager->updateCamera( 0.0f );
+    CameraDirectorComponentTestAccess::updateCamera( *pDirector, 0.0f );
+    CameraManagerComponentTestAccess::updateCamera( *pCameraManager, 0.0f );
     SW_EXPECT_FALSE( test::ReflectedFieldRead::read<bool>( *pDirector, kResolvePendingField ) );
     SW_EXPECT_FALSE( test::ReflectedFieldRead::read<bool>( *pCameraManager, kResolvePendingField ) );
-    CameraSystem::find( manager )->runFramePass( manager ); // 미룬 것이 없으면 아무것도 하지 않고 지난다
+    CameraSystemTestAccess::runFramePass( *CameraSystem::find( manager ), manager ); // 미룬 것이 없으면 아무것도 하지 않고 지난다
     SW_EXPECT_FALSE( test::ReflectedFieldRead::read<bool>( *pCameraManager, kResolvePendingField ) );
 }
 
@@ -101,7 +114,7 @@ SW_TEST_CASE( CameraSystemTest, ViewDirectorIsUnique )
     pPlayer->addComponent<CameraComponent>()->setRole( CameraRole::Game );
     CameraManagerComponent* pCameraManager = pPlayer->addComponent<CameraManagerComponent>();
     SW_REQUIRE_NOT_NULL( pCameraManager );
-    pCameraManager->setViewTarget( pSecondRig->getHandle() );
+    CameraManagerComponentTestAccess::setViewTarget( *pCameraManager, pSecondRig->getHandle() );
     SW_EXPECT_TRUE( CameraDirectorComponent::findViewDirector( manager ) == pSecondRig->getComponent<CameraDirectorComponent>() );
     SW_EXPECT_NULL( CameraDirectorComponent::findViewDirector( manager, 1 ) );
 }
@@ -121,7 +134,7 @@ SW_TEST_CASE( CameraSystemTest, DirectorAloneHearsTheShakeChannel )
         float3{},
         1.0f, 100.0f
     } ); // 켠 시점이 있어야 디렉터가 푼다 — 틱 없이 부르는 동안 요청이 이어진다
-    pDirector->updateCamera( 0.0f );
+    CameraDirectorComponentTestAccess::updateCamera( *pDirector, 0.0f );
     const float3 restPosition = CameraPose::makePoseFromCamera( *pCamera )._position;
 
     CameraShakeRequest request;
@@ -130,21 +143,21 @@ SW_TEST_CASE( CameraSystemTest, DirectorAloneHearsTheShakeChannel )
     request._duration  = Duration::fromSeconds( 1 );
     request._frequency = 30.0f;
     manager.getCameraRegistry().getShakeChannel().broadcast( request );
-    pDirector->updateCamera( 0.05f );
+    CameraDirectorComponentTestAccess::updateCamera( *pDirector, 0.05f );
     SW_EXPECT_TRUE( ( CameraPose::makePoseFromCamera( *pCamera )._position - restPosition ).getLength() > 0.1f );
 
     GameObject* pPlayer = manager.createGameObject( hashed_string( "Player" ) );
     (void)pPlayer->addComponent<CameraComponent>();
     CameraManagerComponent* pCameraManager = pPlayer->addComponent<CameraManagerComponent>();
     SW_REQUIRE_NOT_NULL( pCameraManager );
-    pCameraManager->setViewTarget( pRig->getHandle() );
-    pDirector->updateCamera( 0.0f );
+    CameraManagerComponentTestAccess::setViewTarget( *pCameraManager, pRig->getHandle() );
+    CameraDirectorComponentTestAccess::updateCamera( *pDirector, 0.0f );
     SW_EXPECT_NEAR( 0.0f, ( CameraPose::makePoseFromCamera( *pCamera )._position - restPosition ).getLength(), 1.0e-4f ); // 매니저가 자기 몫으로 더한다
 
-    pCameraManager->setViewTarget( GameObjectHandle{} );
+    CameraManagerComponentTestAccess::setViewTarget( *pCameraManager, GameObjectHandle{} );
     GameObjectTestAccess::endPlay( *pRig );
     manager.getCameraRegistry().getShakeChannel().broadcast( request );
-    pDirector->updateCamera( 0.05f );
+    CameraDirectorComponentTestAccess::updateCamera( *pDirector, 0.05f );
     SW_EXPECT_NEAR( 0.0f, ( CameraPose::makePoseFromCamera( *pCamera )._position - restPosition ).getLength(), 1.0e-4f );
 }
 
@@ -209,7 +222,7 @@ SW_TEST_CASE( CameraSystemTest, PlaybackIgnoresLiveInput )
     StringBuilder<constant::buffer::kMax512> text;
     text.appendFormat( "<CameraDirectorComponent _catalogPath=\"%#\" _initialPreset=\"orbit\"/>", test::ScopedScratchDomain::makeID( "aim.cameras.xml" ).str() );
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     input.getInputMap().bind( hashed_string( "Aim" ), Key::F, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
 
     GameObjectManager manager;
@@ -218,13 +231,13 @@ SW_TEST_CASE( CameraSystemTest, PlaybackIgnoresLiveInput )
     CameraDirectorComponent* pDirector = pRig->addComponent<CameraDirectorComponent>();
     SW_REQUIRE_TRUE( XMLSerializer::deserialize( pDirector, *CameraDirectorComponent::StaticType(), text.view() ).isRead() );
     ControlSystem& control = ControlSystem::getOrCreate( manager );
-    control.setInputSubsystem( &input );
+    ControlSystemTestAccess::setInputSubsystem( control, &input );
     manager.beginPlay();
     const auto runFrame = [&]( bool bAimHeld )
     {
         input.getKeyboard()->setKeyDown( Key::F, bAimHeld );
         input.beginFrame( RealSeconds{ 1.0f / 60.0f } );
-        pDirector->updateCamera( 1.0f / 60.0f );
+        CameraDirectorComponentTestAccess::updateCamera( *pDirector, 1.0f / 60.0f );
         input.endFrame();
     };
 
@@ -241,8 +254,8 @@ SW_TEST_CASE( CameraSystemTest, PlaybackIgnoresLiveInput )
     SW_EXPECT_TRUE( pDirector->getActivePresetID() == hashed_string( "orbit_aim" ) );
 
     manager.endPlay();
-    control.setInputSubsystem( nullptr );
-    input.shutdown();
+    ControlSystemTestAccess::setInputSubsystem( control, nullptr );
+    InputSubsystemTestAccess::shutdown( input );
 }
 
 SW_TEST_FILE_END()

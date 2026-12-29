@@ -62,7 +62,6 @@ namespace sw
         TextArgumentList& addDecimal( string_view name, float64 value );
         /** @brief 소수 자리를 @p fractionDigits 로 고정한 소수 인자를 넣습니다(`%.2f` 판독 — 값 · 단위 표시가 자리 수를 정한다). 반올림 · 구분자는 문화권을 따른다. */
         TextArgumentList& addDecimal( string_view name, float64 value, uint32 fractionDigits );
-        TextArgumentList& addDateTime( string_view name, const TextDateTime& value );
         /**
          * @brief UTC 유닉스 시각(밀리초)을 @p zone 시간대의 날짜 · 시각 인자로 넣습니다(`WallClock::nowUnixMilliseconds()` 를 그대로 받는다).
          * @details 시간대는 부르는 쪽이 표에서 찾는다(`LocalizationSubsystem::tryGetTimeZone`) — 없는 이름을 UTC 로 바꿔 쓰지 않는다.
@@ -71,11 +70,10 @@ namespace sw
 
         /** @brief 그 이름의 인자입니다(없으면 nullptr). */
         const TextArgument* findArgument( string_view name ) const;
-        /** @brief 인자 수입니다. */
-        size_t getCount() const { return _listArgument.size(); }
 
     private:
-        TextArgument& getOrCreateArgument( string_view name );
+        TextArgument&     getOrCreateArgument( string_view name );
+        TextArgumentList& addDateTime( string_view name, const TextDateTime& value );
 
     private:
         vector<TextArgument> _listArgument;

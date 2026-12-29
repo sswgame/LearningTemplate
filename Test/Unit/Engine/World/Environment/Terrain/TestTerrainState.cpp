@@ -13,6 +13,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/World/Environment/Terrain/TerrainComponentTestAccess.h"
 #include "Unit/Engine/World/Environment/Terrain/TerrainTestServices.h"
 #include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
 
@@ -35,7 +36,7 @@ namespace TerrainStateTestUtil
         if ( pTerrain == nullptr )
             return nullptr;
         pTerrain->setHeightfieldPath( heightfieldID );
-        return pTerrain->reloadTerrain() ? pTerrain : nullptr;
+        return TerrainComponentTestAccess::reloadTerrain( *pTerrain ) ? pTerrain : nullptr;
     }
 } // namespace TerrainStateTestUtil
 

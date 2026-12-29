@@ -21,7 +21,11 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Ability/AbilityClassRegistryTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponentTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Ability/AbilityTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Ability/CombatAttributeTestUtil.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabaseTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestEquipmentEffects )
 
@@ -36,11 +40,11 @@ namespace
         void activateAbility( const AbilityEventData* pTriggerEvent ) override
         {
             (void)pTriggerEvent;
-            (void)waitDelay( Duration::fromSeconds( 10.0f ), SW_DELEGATE_METHOD( Delegate<void()>, &HoldAbility::handleDelayFinished, this ) );
+            (void)AbilityTestAccess::waitDelay( *this, Duration::fromSeconds( 10.0f ), SW_DELEGATE_METHOD( Delegate<void()>, &HoldAbility::handleDelayFinished, this ) );
         }
 
     private:
-        void handleDelayFinished() { endAbility(); }
+        void handleDelayFinished() { AbilityTestAccess::endAbility( *this ); }
     };
 
     /** @brief 아이템 · 어빌리티 카탈로그와 게임 서비스를 세우고 장비 · 어빌리티 시스템을 가진 캐릭터를 만듭니다. */
@@ -63,10 +67,10 @@ namespace
   <Item id="gem" socketType="Gem" wornEffects="GE_Gem"/>
   <StatAttribute id="armor" attribute="Armor"/>
 </ItemCatalog>)",
-                                                        "EquipmentEffectsTest" );
-            bLoaded      = bLoaded && _database.loadSectionFromDetachedText( R"(<SlotCatalog><Slot name="Head"/></SlotCatalog>)", "EquipmentEffectsTest" );
-            bLoaded      = bLoaded && _database.finishLoad( _items );
-            bLoaded      = bLoaded && _abilities.loadFromDetachedText( R"(<AbilityCatalog>
+                                                                  "EquipmentEffectsTest" );
+            bLoaded                = bLoaded && _database.loadSectionFromDetachedText( R"(<SlotCatalog><Slot name="Head"/></SlotCatalog>)", "EquipmentEffectsTest" );
+            bLoaded                = bLoaded && AppearanceDatabaseTestAccess::finishLoad( _database, _items );
+            bLoaded                = bLoaded && _abilities.loadFromDetachedText( R"(<AbilityCatalog>
   <AbilityEffect id="GE_EquipmentStats" durationPolicy="Infinite"/>
   <AbilityEffect id="GE_HeroStats" durationPolicy="Infinite"/>
   <AbilityEffect id="GE_Vigor" durationPolicy="Infinite"><Modifier attribute="MaxHealth" op="Add" magnitude="10"/></AbilityEffect>
@@ -74,9 +78,9 @@ namespace
   <AbilityEffect id="GE_Oath" durationPolicy="Infinite"><Modifier attribute="MaxHealth" op="Add" magnitude="20"/><GrantAbility id="GA_Hold"/></AbilityEffect>
   <Ability id="GA_Hold" class="Hold"/>
 </AbilityCatalog>)",
-                                                                      "EquipmentEffectsTest" );
-            _holdClass   = _classes.registerAbilityClass( hashed_string( "Hold" ), []() -> unique_ptr<Ability>
-              { return make_unique<HoldAbility>(); } );
+                                                                                 "EquipmentEffectsTest" );
+            _holdClass             = AbilityClassRegistryTestAccess::registerAbilityClass( _classes, hashed_string( "Hold" ), []() -> unique_ptr<Ability>
+            { return make_unique<HoldAbility>(); } );
             const bool bRegistered = _holdClass.isActive() && _scope.registerBorrowed( &_database );
             _bReady                = bLoaded && bRegistered ? SW_TRUE : SW_FALSE;
         }
@@ -88,7 +92,7 @@ namespace
             pOutAbility                                    = pHero->addComponent<AbilitySystemComponent>();
             pOutAbility->setCatalog( &_abilities );
             pOutAbility->setClassRegistry( &_classes );
-            (void)pOutAbility->addAttributeSet( test::CombatAttributeTestUtil::makeCombatAttributeSet() );
+            (void)AbilitySystemComponentTestAccess::addAttributeSet( *pOutAbility, test::CombatAttributeTestUtil::makeCombatAttributeSet() );
             return pEquipment;
         }
 

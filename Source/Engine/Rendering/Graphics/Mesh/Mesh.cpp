@@ -626,6 +626,19 @@ namespace sw
                     return {};
                 return bAlbedo ? MeshImpostor::makeAlbedoPath( assetID ) : MeshImpostor::makeNormalDepthPath( assetID );
             }
+
+            /** @brief 정점의 축 정렬 경계 상자입니다(`getLocalBoundsMin` · `getLocalBoundsMax`). 정점이 없으면 원점 한 점입니다. 임포스터 굽기도 같은 정의를 쓴다. */
+            static AABB computeLocalBounds( const vector<MeshVertex>& listVertex )
+            {
+                if ( listVertex.empty() )
+                    return AABB{};
+                AABB bounds = AABB::empty();
+                for ( const MeshVertex& vertex : listVertex )
+                {
+                    bounds = bounds.unionWith( vertex.getPosition() );
+                }
+                return bounds;
+            }
         };
 
         /** @brief `Mesh::computeTangents` 의 몸통입니다. @p listOrder 는 `MeshInternal::makeWeldOrder` 가 같은 정점들로 세운 순서입니다(탄젠트는 키 밖이라 이 계산 뒤에도 유효해 `refineSeamEdges` 와 나눠 쓴다). */
@@ -1062,12 +1075,6 @@ namespace sw
         return rigid;
     }
 
-    void Mesh::setVertices( const vector<MeshVertex>& listVertex )
-    {
-        vector<MeshVertex> listCopy = listVertex;
-        setVertices( std::move( listCopy ) );
-    }
-
     void Mesh::setBuildVertices( const vector<MeshBuildVertex>& listVertex )
     {
         vector<MeshVertex> listConvertedVertex;
@@ -1116,7 +1123,7 @@ namespace sw
         {
             computeDynamicTangents( listVertex );
             pVertices->_listVertex = std::move( listVertex );
-            const AABB bounds      = computeLocalBounds( pVertices->_listVertex );
+            const AABB bounds      = MeshInternal::computeLocalBounds( pVertices->_listVertex );
             _localBoundsMin        = bounds._min;
             _localBoundsMax        = bounds._max;
             _localBoundsCenter     = bounds.getCenter();
@@ -1584,28 +1591,6 @@ namespace sw
         return _deformProgram;
     }
 
-    float32 Mesh::computeUVDensity( const vector<MeshVertex>& listVertex, const vector<uint32>& listIndex )
-    {
-        return MeshInternal::TriangleAreaSum::compute( listVertex, listIndex ).toUVDensity();
-    }
-
-    float32 Mesh::computeMeanEdgeLength( const vector<MeshVertex>& listVertex, const vector<uint32>& listIndex )
-    {
-        return MeshInternal::TriangleAreaSum::compute( listVertex, listIndex ).toMeanEdgeLength();
-    }
-
-    AABB Mesh::computeLocalBounds( const vector<MeshVertex>& listVertex )
-    {
-        if ( listVertex.empty() )
-            return AABB{};
-        AABB bounds = AABB::empty();
-        for ( const MeshVertex& vertex : listVertex )
-        {
-            bounds = bounds.unionWith( vertex.getPosition() );
-        }
-        return bounds;
-    }
-
     float32 Mesh::computeBoundingRadius( const vector<MeshVertex>& listVertex, const float3& center )
     {
         float32 maxLengthSquared = 0.0f;
@@ -1618,7 +1603,7 @@ namespace sw
 
     void Mesh::refreshBoundingRadius()
     {
-        const AABB bounds  = computeLocalBounds( _listVertex );
+        const AABB bounds  = MeshInternal::computeLocalBounds( _listVertex );
         _localBoundsMin    = bounds._min;
         _localBoundsMax    = bounds._max;
         _localBoundsCenter = bounds.getCenter();
@@ -1710,7 +1695,7 @@ namespace sw
         MeshImpostor impostor{};
         impostor._framesPerAxis   = framesPerAxis;
         impostor._frameResolution = frameResolution;
-        impostor._center          = Mesh::computeLocalBounds( data._listVertex ).getCenter();
+        impostor._center          = MeshInternal::computeLocalBounds( data._listVertex ).getCenter();
         impostor._radius          = Mesh::computeBoundingRadius( data._listVertex, impostor._center );
         if ( impostor.isValid() == false )
         {

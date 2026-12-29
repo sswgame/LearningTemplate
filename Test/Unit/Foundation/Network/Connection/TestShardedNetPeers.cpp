@@ -10,6 +10,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/NetTestUtil.h"
 
+namespace sw
+{
+    /** @struct ShardedNetPeersTestAccess @brief `ShardedNetPeers` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ShardedNetPeersTestAccess
+    {
+        static int32 getShardCount( const ShardedNetPeers& self ) { return self.getShardCount(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestShardedNetPeers )
 
 using namespace sw;
@@ -84,7 +93,7 @@ SW_TEST_CASE( ShardedNetPeersTest, ConnectionIDsFoldTheShardIndex )
 {
     ShardedNetPeersFixture fixture;
     fixture.start();
-    SW_EXPECT_EQUAL( 2, fixture._peers.getShardCount() );
+    SW_EXPECT_EQUAL( 2, ShardedNetPeersTestAccess::getShardCount( fixture._peers ) );
     SW_EXPECT_TRUE( fixture._peers.isServer() );
     SW_EXPECT_EQUAL( fixture._settings._maxConnections, fixture._peers.makeConnectionID( 1, 0 ) );
     SW_EXPECT_TRUE( fixture._peers.findShardIndex( 0 ) == optional<int32>{ 0 } );
@@ -183,7 +192,7 @@ SW_TEST_CASE( ShardedNetPeersTest, InvalidShardListsAreRejected )
     SW_EXPECT_FALSE( peers.initialize( listShard, MathUtil::kMaxInt32 ) );
     SW_REQUIRE_TRUE( peers.initialize( listShard, 1 ) );
     SW_EXPECT_FALSE( peers.initialize( { &first, nullptr }, 1 ) ); // 앞에 세운 묶음도 비운다
-    SW_EXPECT_EQUAL( 0, peers.getShardCount() );
+    SW_EXPECT_EQUAL( 0, ShardedNetPeersTestAccess::getShardCount( peers ) );
     SW_EXPECT_FALSE( peers.findShardIndex( 0 ).has_value() );
 }
 

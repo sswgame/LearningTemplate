@@ -43,9 +43,6 @@ namespace sw
         int32 _pityCount{ 0 }; ///< 이 횟수째에는 최고 등급이 나온다(0 은 천장 없음)
         PROPERTY( Min = 0 )
         int32 _maxLimitBreak{ 6 };
-
-        /** @brief 천장을 빼고 한 번에 @p id 가 나올 확률(0..1)입니다. 게임이 그대로 보여 줍니다. */
-        float32 computeChance( const hashed_string& id ) const;
     };
 
     /** @brief 한 계정의 뽑기 상태입니다. */
@@ -61,7 +58,6 @@ namespace sw
         /** @brief 중복 획득으로 오른 돌파 단계입니다(첫 획득은 0). */
         int32 getLimitBreakLevel( const DrawBannerDef& banner, const hashed_string& id ) const;
         int32 getOwnedCount( const hashed_string& id ) const { return NamedCount::get( _listOwned, id ); }
-        int32 getPityProgress() const { return _sinceTop; }
 
     private:
         PROPERTY( RuntimeState )

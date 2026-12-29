@@ -61,13 +61,6 @@ namespace sw
         SceneAudioSubsystem& operator=( const SceneAudioSubsystem& ) = delete;
 
         /**
-         * @brief 프레임 하나를 진행합니다 — 리스너 · 에미터 자리와 속도 · 가림 · 리버브 존 세기를 엔진에 넣습니다.
-         * @param pCamera 리스너 컴포넌트가 없고 매니저의 화면 뷰 목록이 비었을 때 리스너가 되는 카메라입니다(nullptr 이면 리스너 0 을 끕니다).
-         * @param pScene3D 가림 레이캐스트를 쏠 3D 물리 씬입니다.
-         * @param pScene2D 3D 물리 씬이 없을 때 가림 레이캐스트를 쏠 2D 물리 씬입니다(월드 XY 평면). 둘 다 nullptr 이면 가림을 측정하지 않습니다 — 0 으로 둡니다.
-         */
-        void update( float32 deltaSeconds, const CameraComponent* pCamera, const IPhysicsScene3D* pScene3D, const IPhysicsScene2D* pScene2D = nullptr );
-        /**
          * @brief 단계 목록이 부르는 진행입니다(`FlushEnd` — 틱이 옮긴 자리로). 카메라는 매니저의 이번 프레임 게임 카메라(`findFrameCamera`),
          *        가림은 같은 씬의 물리 서비스로 잰다. 미리보기 정책이 끈 씬은 넣지 않는다.
          */
@@ -79,14 +72,10 @@ namespace sw
         /** @brief 리스너의 지난 자리와 엔진이 든 자리(리스너 · 에미터 — 끝까지 나는 한 번짜리 소리 포함)를 옮깁니다. */
         void onWorldOriginShifted( const float3& delta ) override;
 
-        /** @brief 쓸 엔진을 정합니다(테스트). nullptr 이면 생성자로 받은 오디오 서비스의 엔진입니다. */
-        void setAudioEngine( AudioEngine* pEngine ) { _pEngineOverride = pEngine; }
         /** @brief 쓸 엔진입니다. 받은 서비스가 없거나 오디오가 내려가 있으면 nullptr 입니다. */
         AudioEngine* findAudioEngine() const;
         /** @brief 생성자로 받은 오디오 서비스입니다(빌림). 없으면 nullptr 입니다. 씬 안의 코드(애니메이션 알림)가 소리를 낼 때 씁니다. */
         AudioSubsystem* findAudioSubsystem() const { return _pAudioSubsystem; }
-        /** @brief 가림 질의를 바꿉니다(테스트 · 게임의 다른 기하). nullptr 이면 물리 씬의 레이캐스트입니다. */
-        void setOcclusionQuery( const IAudioOcclusionQuery* pQuery ) { _pOcclusionOverride = pQuery; }
         /** @brief 마지막 프레임의 첫 리스너 자리입니다(앰비언트 가장 가까운 점 · 리버브 존 판정). */
         const float3& getPrimaryListenerPosition() const { return _primaryListenerPosition; }
         /** @brief 지난 프레임에 켠 리스너 수입니다(리스너 컴포넌트, 없으면 화면 뷰마다 하나). */
@@ -106,6 +95,8 @@ namespace sw
         [[nodiscard]] Subscription addEmitter( AudioEmitterComponent* pEmitter );
 
     private:
+        friend struct SceneAudioSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief 이 씬이 엔진에 걸어 둔 리스너 칸을 끄고 리버브 존 스냅샷을 0 으로 내립니다.
          * @details 엔진은 프로세스에 하나라 씬보다 오래 산다 — 내리지 않으면 동굴을 떠난 다음 씬에도 동굴 리버브가 남고, 화면 분할 리스너 칸이 옛 자리에 남아 소리가 그 자리에서도 들린다.
@@ -155,6 +146,13 @@ namespace sw
         void updateOcclusion( AudioEngine& audioEngine, const IPhysicsScene3D* pScene3D, const IPhysicsScene2D* pScene2D );
         /** @brief 리버브 존 — 리스너 자리에서 존들을 우선순위 순으로 섞은 스냅샷 세기를 프레임마다 넣고, 이번에 거는 존이 없는 스냅샷은 0 으로 내린다. */
         void updateReverbZones( AudioEngine& audioEngine ) SW_REQUIRES_LOCK( _mutex );
+        /**
+         * @brief 프레임 하나를 진행합니다 — 리스너 · 에미터 자리와 속도 · 가림 · 리버브 존 세기를 엔진에 넣습니다.
+         * @param pCamera 리스너 컴포넌트가 없고 매니저의 화면 뷰 목록이 비었을 때 리스너가 되는 카메라입니다(nullptr 이면 리스너 0 을 끕니다).
+         * @param pScene3D 가림 레이캐스트를 쏠 3D 물리 씬입니다.
+         * @param pScene2D 3D 물리 씬이 없을 때 가림 레이캐스트를 쏠 2D 물리 씬입니다(월드 XY 평면). 둘 다 nullptr 이면 가림을 측정하지 않습니다 — 0 으로 둡니다.
+         */
+        void update( float32 deltaSeconds, const CameraComponent* pCamera, const IPhysicsScene3D* pScene3D, const IPhysicsScene2D* pScene2D = nullptr );
 
     private:
         RegistrationList<AudioListenerComponent> _listener SW_GUARDED_BY( _mutex );  /**< 리스너 컴포넌트입니다(구독으로 올린다). 화면 분할 칸마다 하나라 많아야 한 자릿수이므로 선형 등록 목록으로 충분하다. */

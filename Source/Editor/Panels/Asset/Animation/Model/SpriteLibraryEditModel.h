@@ -44,8 +44,6 @@ namespace sw::editor
         const vector<SpriteLibraryRow>& getRows() const { return _listRow; }
         const SpriteLibraryCategory&    getCategory( const SpriteLibraryRow& row ) const { return _runtime._listCategory[row._category]; }
         const SpriteLibraryLabel&       getLabel( const SpriteLibraryRow& row ) const { return getCategory( row )._listLabel[row._label]; }
-        /** @brief 분류 @p category 의 라벨 @p label 의 행 번호입니다. 없으면 비어 있습니다. */
-        [[nodiscard]] optional<uint32> findRow( string_view category, string_view label ) const;
         /** @brief 이 파일이 적은 행 @p row 의 분류 원소 번호입니다. 물려받은 행이면 비어 있습니다. */
         [[nodiscard]] optional<int32> findCategoryElement( uint32 row ) const;
 
@@ -58,12 +56,12 @@ namespace sw::editor
          * @details 뺀 이름으로 다시 더한 라벨을 빼면 부모의 라벨이 되살아나지 않는다. 비게 되는 분류까지 뺀다 — 라벨이 없는 분류는 행이 없어 창에서 다시 고를 수 없다. 그 분류가 부모의 것이면 분류를 뺀 표시를 적는다.
          */
         [[nodiscard]] bool removeLabel( uint32 row );
-        /** @brief 행 @p row 의 프레임을 @p uvRect(u, v, 폭, 높이)로 정합니다. 물려받은 행이면 덮어쓴 라벨을 이 파일에 적는다. */
-        [[nodiscard]] bool setLabelRect( uint32 row, const float4& uvRect );
         /** @brief 열 · 행으로 나눈 아틀라스에서 위치 (@p u, @p v)의 칸을 행 @p row 의 프레임으로 정합니다. 아틀라스 밖이면 false 입니다. */
         [[nodiscard]] bool pickCell( uint32 row, float32 u, float32 v, int32 columnCount, int32 rowCount );
 
     private:
+        friend struct SpriteLibraryEditModelTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         void rebuildRows() override;
         /** @brief 이 파일의 분류 @p category 끝에 라벨 하나를 더한 원문입니다. 분류 · 목록 원소가 없으면 함께 더한다. */
         [[nodiscard]] expected<string> makeTextWithLabel( string_view category, string_view label, const float4& uvRect ) const;
@@ -73,6 +71,10 @@ namespace sw::editor
         [[nodiscard]] static expected<string> makeTextWithoutInheritedCategory( string text, string_view category );
         /** @brief 프레임 사각형을 문서에 적는 글(`u,v,폭,높이`)입니다. */
         [[nodiscard]] static string makeRectText( const float4& uvRect );
+        /** @brief 분류 @p category 의 라벨 @p label 의 행 번호입니다. 없으면 비어 있습니다. */
+        [[nodiscard]] optional<uint32> findRow( string_view category, string_view label ) const;
+        /** @brief 행 @p row 의 프레임을 @p uvRect(u, v, 폭, 높이)로 정합니다. 물려받은 행이면 덮어쓴 라벨을 이 파일에 적는다. */
+        [[nodiscard]] bool setLabelRect( uint32 row, const float4& uvRect );
 
     private:
         vector<SpriteLibraryRow> _listRow;

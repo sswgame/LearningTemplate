@@ -32,7 +32,6 @@ namespace sw
         // 1) IInputDevice 수명 주기
         // ------------------------------------------------------------------------------
         InputDeviceType getDeviceType() const override { return InputDeviceType::Keyboard; }
-        string_view     getDeviceName() const override { return "Keyboard"; }
         bool            isConnected() const override { return true; }
 
         void poll( float32 deltaTime ) override;
@@ -51,7 +50,6 @@ namespace sw
         // ------------------------------------------------------------------------------
         bool isKeyDown( Key key ) const;
         bool wasKeyPressed( Key key ) const;
-        bool wasKeyReleased( Key key ) const;
         bool wasAnyKeyPressed() const { return _keys.wasAnyPressed(); }
 
         void setKeyDown( Key key, bool bDown ) { _keys.setDown( static_cast<size_t>( key ), bDown ); }

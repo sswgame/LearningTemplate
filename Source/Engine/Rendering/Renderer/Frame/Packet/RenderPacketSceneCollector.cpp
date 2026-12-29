@@ -87,6 +87,27 @@ namespace sw
                 const bool               bHasFog  = pObjects != nullptr && pObjects->getSubsystem<SceneEnvironmentSubsystem>().tryGetFog( viewPosition, packet._fog );
                 packet._bHasFog                   = bHasFog ? SW_TRUE : SW_FALSE;
             }
+
+            /**
+             * @brief 씬의 키라이트를 패킷의 주 광원(방향 · 세기 · 색 · 앰비언트)으로 싣고 고른 방향광 둘을 돌려줍니다. 주 패킷과 미리보기 패킷이 같은 규칙으로 부릅니다.
+             * @details 주광은 씬이 갖고, 렌더 스레드는 패킷으로만 받는다(렌더 스레드에서 씬을 조회할 수 없다).
+             */
+            static RenderPacketKeyLights writeKeyLight( RenderFramePacket& packet, Scene& scene )
+            {
+                // 그림자 행렬은 그림자 맵을 가져가는 빛(`DirectionalLightComponent::findShadowCasting`)에서 — 라이트 목록의 그림자 플래그와 같은 빛이다.
+                RenderPacketKeyLights lights;
+                lights._pLight       = DirectionalLightComponent::findActive( scene.getObjectManager() );
+                lights._pShadowLight = DirectionalLightComponent::findShadowCasting( scene.getObjectManager() );
+                if ( lights._pLight != nullptr )
+                {
+                    const float3 dir          = lights._pLight->getLightDirection();
+                    const float3 color        = lights._pLight->getLinearColor();
+                    packet._lightDirIntensity = float4{ dir._x, dir._y, dir._z, lights._pLight->getIntensity() };
+                    packet._lightColorAmbient = float4{ color._x, color._y, color._z, lights._pLight->getAmbient() };
+                    packet._bHasLight         = SW_TRUE;
+                }
+                return lights;
+            }
         };
     } // namespace
 
@@ -132,28 +153,11 @@ namespace sw
         return _gpuSceneBuilder != nullptr && _gpuSceneBuilder->shouldMergeBatchesAcrossMaterials();
     }
 
-    RenderPacketKeyLights RenderPacketSceneCollector::writeKeyLight( RenderFramePacket& packet, Scene& scene )
-    {
-        // 그림자 행렬은 그림자 맵을 가져가는 빛(`DirectionalLightComponent::findShadowCasting`)에서 — 라이트 목록의 그림자 플래그와 같은 빛이다.
-        RenderPacketKeyLights lights;
-        lights._pLight       = DirectionalLightComponent::findActive( scene.getObjectManager() );
-        lights._pShadowLight = DirectionalLightComponent::findShadowCasting( scene.getObjectManager() );
-        if ( lights._pLight != nullptr )
-        {
-            const float3 dir          = lights._pLight->getLightDirection();
-            const float3 color        = lights._pLight->getLinearColor();
-            packet._lightDirIntensity = float4{ dir._x, dir._y, dir._z, lights._pLight->getIntensity() };
-            packet._lightColorAmbient = float4{ color._x, color._y, color._z, lights._pLight->getAmbient() };
-            packet._bHasLight         = SW_TRUE;
-        }
-        return lights;
-    }
-
     RenderPacketKeyLights RenderPacketSceneCollector::collectLights( RenderFramePacket& packet, Scene& activeScene )
     {
         // 주광은 씬이 갖고, 렌더 스레드는 패킷으로만 받는다. executePacket 은 _pScene 을
         // null 로 두므로 렌더 스레드에서 씬을 조회할 수 없다.
-        const RenderPacketKeyLights lights = writeKeyLight( packet, activeScene );
+        const RenderPacketKeyLights lights = RenderPacketSceneCollectorInternal::writeKeyLight( packet, activeScene );
 
         // 하늘도 씬이 갖는다. 없으면 스카이 패스가 그리지 않는다(배경은 SceneColor 클리어 색).
         GameObjectManager*         pActiveObjects = activeScene.getObjectManager();

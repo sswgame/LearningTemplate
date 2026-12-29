@@ -42,13 +42,6 @@ namespace sw::editor
 
         /** @brief 컴포넌트 @p pComponent(nullptr 이면 오브젝트 자신)의 대상입니다. */
         static PropertyEditTarget make( const GameObject& owner, const Component* pComponent );
-        /**
-         * @brief 되돌리기 · 다시 하기가 함께 쓰는 데이터 단계입니다 — 씬 @p sceneKey 의 대상마다 프로퍼티 @p propertyPath 에 값 글(@p listText 의 `listTextIndex[i]` 번째)을 쓰고
-         *        모델의 쓰기 길대로 알립니다(`onPropertyChanged` · 맵 검사).
-         * @details 대상을 못 찾으면 그 대상만 건너뛴다(언리얼 트랜잭션 · `ObjectSnapshot::restore` 와 같다). 단계를 실행하는 스택에 오브젝트 편집을 알린다(선택 · dirty).
-         */
-        static void applyPropertyText( UndoStepContext& context, SceneKey sceneKey, const string& propertyPath, vector<PropertyEditTarget> listTarget, vector<string> listText,
-                                       vector<uint32> listTextIndex );
         /** @brief @p object 가 사는 씬의 열쇠입니다(`SceneSubsystem::findSceneKeyOf`). 씬 관리자가 없거나 활성 씬도 미리보기 씬도 아니면 nullopt 입니다. */
         [[nodiscard]] static optional<SceneKey> findSceneKey( const GameObject& object );
         /** @brief 열쇠 @p sceneKey 의 씬에서 이 대상의 오브젝트입니다. 열쇠가 없거나(nullopt) 그 사이 사라졌으면 nullptr 입니다. */
@@ -117,8 +110,6 @@ namespace sw::editor
         bool isHeld( uint64 key ) const { return _bHasHeld != SW_FALSE && _heldKey == key; }
         /** @brief 프레임 끝: 이번 프레임에 활성이 아니었던 구간을 닫아 닫힌 구간 전부를 @p outListClosed 에 옮깁니다. */
         void collectClosed( vector<PropertyEditTransaction>& outListClosed );
-        /** @brief 모든 구간을 버립니다. */
-        void clear();
 
     private:
         /** @brief 묶인 구간을 닫힌 목록으로 옮깁니다. */

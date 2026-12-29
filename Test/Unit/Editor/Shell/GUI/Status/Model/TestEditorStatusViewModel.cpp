@@ -5,6 +5,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw::editor
+{
+    /** @struct EditorStatusViewModelTestAccess @brief `EditorStatusViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorStatusViewModelTestAccess
+    {
+        static string_view clipToastError( string_view errorMessage ) { return EditorStatusViewModel::clipToastError( errorMessage ); }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestEditorStatusViewModel )
 
 using namespace sw;
@@ -35,13 +44,13 @@ SW_TEST_CASE( EditorStatusViewModelTest, ToastErrorIsClippedOnACharacterBoundary
     {
         message += "\xEA\xB0\x80"; // U+AC00 '가'
     }
-    const string_view clipped = EditorStatusViewModel::clipToastError( message );
+    const string_view clipped = EditorStatusViewModelTestAccess::clipToastError( message );
     SW_EXPECT_TRUE( clipped.size() <= EditorStatusViewModel::kMaxToastErrorBytes );
     SW_EXPECT_TRUE( clipped.size() + 3 > EditorStatusViewModel::kMaxToastErrorBytes ); // 한 글자보다 더 버리지 않는다
     SW_EXPECT_EQUAL( size_t{ 1 }, clipped.size() % 3 ); // 'a' 뒤로 온전한 3 바이트 글자만 남는다
 
     const string_view shortMessage = "error X3000";
-    SW_EXPECT_TRUE( EditorStatusViewModel::clipToastError( shortMessage ) == shortMessage );
+    SW_EXPECT_TRUE( EditorStatusViewModelTestAccess::clipToastError( shortMessage ) == shortMessage );
 }
 
 SW_TEST_FILE_END()

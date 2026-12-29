@@ -39,6 +39,16 @@ namespace sw
             static constexpr utf8 kGlyphName[]               = "Glyph";
             static constexpr utf8 kTabClass[]                = "tab";
             static constexpr utf8 kSelectedTabClass[]        = "tab selected";
+
+            /**
+             * @brief 설정 @p setting 의 형식에 맞는 행 템플릿 문서 경로입니다(@p documents 의 `_uiOptionsRow*`).
+             * @details 열거형 행은 입력 방식 @p mode 가 탐색(패드 · 키보드)이면 좌우로 고르는 `RotatorWidget` 견본(`_uiOptionsRowEnumPad`)이고, 포인터이면 펼치는 콤보 상자 견본이다.
+             *          행은 탭을 고를 때 짓는다 — 행을 지은 뒤에 입력 방식이 바뀌어도 그 행은 그대로 쓸 수 있고(콤보는 `UI.Accept` 로, 로테이터는 클릭으로), 다음 탭 전환 때 바뀐다.
+             */
+            static const string& findRowDocument( const EngineDefaultAssets& documents, const UserSettingDef& setting, UIInputMode mode )
+            {
+                return UserSettingsSchema::getTypeTraits( setting._type )._pGetRowDocument( documents, mode == UIInputMode::Navigation ).get();
+            }
         };
     } // namespace
 
@@ -75,11 +85,6 @@ namespace sw
         pScreen->_settingsSubscription = pSettings->registerEventListener( SW_DELEGATE_METHOD( UserSettingEventListener, &OptionsMenuScreen::onSettingEvent, pScreen ) );
         pScreen->rebuild();
         return handle;
-    }
-
-    const string& OptionsMenuScreen::findRowDocument( const EngineDefaultAssets& documents, const UserSettingDef& setting, UIInputMode mode )
-    {
-        return UserSettingsSchema::getTypeTraits( setting._type )._pGetRowDocument( documents, mode == UIInputMode::Navigation ).get();
     }
 
     void OptionsMenuScreen::revert()
@@ -272,7 +277,7 @@ namespace sw
         UISubsystem* pUI = getUISubsystem();
         if ( pUI == nullptr )
             return;
-        const string&                documentPath = findRowDocument( pUI->getEngineDefaultAssets(), setting, pUI->getInputRouter().getInputMode() );
+        const string&                documentPath = OptionsMenuScreenInternal::findRowDocument( pUI->getEngineDefaultAssets(), setting, pUI->getInputRouter().getInputMode() );
         const string                 prefix( setting._id.c_str() );
         vector<UIBindingDef>         listBinding;
         expected<unique_ptr<Widget>> built = engine::EngineScopeUtil::getSubsystem<UIDocumentCacheSubsystem>().instantiateFragment( documentPath, rows.computeTreeDepth(), prefix, listBinding );

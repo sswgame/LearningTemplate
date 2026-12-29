@@ -96,6 +96,18 @@ namespace sw::editor
                     return DevCommandFailure::make( "source control does not track changes (no git)" );
                 return DevCommandReply::okFormat( "reading history of %#", listArgument[0] );
             }
+
+            /** @brief 절대 경로를 저장소 기준의 `/` 경로로 바꿉니다. 저장소 밖이면 빈 문자열입니다. */
+            static string makeRepositoryPath( string_view repositoryRoot, string_view absolutePath )
+            {
+                if ( repositoryRoot.empty() || absolutePath.empty() )
+                    return {};
+                // 비교는 OS 대소문자 규칙으로, 돌려주는 경로는 원래 철자로 — git 은 리눅스에서 대소문자를 가린다.
+                string relative;
+                if ( PathUtil::tryMakePathUnderRoot( repositoryRoot, absolutePath, relative ) == false )
+                    return {};
+                return relative;
+            }
         };
     } // namespace
 
@@ -228,12 +240,12 @@ namespace sw::editor
 
     bool EditorSourceControlSubsystem::requestLock( const AbsolutePath& absolutePath )
     {
-        return enqueueIfSupported( _pProvider->canLock(), SourceControlOperation::Lock, makeRepositoryPath( _repositoryRoot, absolutePath.str() ) );
+        return enqueueIfSupported( _pProvider->canLock(), SourceControlOperation::Lock, EditorSourceControlSubsystemInternal::makeRepositoryPath( _repositoryRoot, absolutePath.str() ) );
     }
 
     bool EditorSourceControlSubsystem::requestUnlock( const AbsolutePath& absolutePath )
     {
-        return enqueueIfSupported( _pProvider->canLock(), SourceControlOperation::Unlock, makeRepositoryPath( _repositoryRoot, absolutePath.str() ) );
+        return enqueueIfSupported( _pProvider->canLock(), SourceControlOperation::Unlock, EditorSourceControlSubsystemInternal::makeRepositoryPath( _repositoryRoot, absolutePath.str() ) );
     }
 
     struct EditorSourceControlSubsystem::FinishedTool
@@ -421,7 +433,7 @@ namespace sw::editor
     {
         if ( _listLock.empty() )
             return nullptr; // 잠금이 없으면 저장소 경로 · 비교 키를 짓지 않는다
-        const string repositoryPath = makeRepositoryPath( _repositoryRoot, absolutePath.str() );
+        const string repositoryPath = EditorSourceControlSubsystemInternal::makeRepositoryPath( _repositoryRoot, absolutePath.str() );
         if ( repositoryPath.empty() )
             return nullptr;
         // 저장소 안 경로도 디스크 규칙이다 — 늘 대소문자를 무시하면 Linux 에서 대소문자만 다른 파일의 잠금을 이 파일 것으로 본다. 파일 행마다 프레임마다 부르므로 색인으로 찾는다.
@@ -437,16 +449,5 @@ namespace sw::editor
         if ( bReadOnly )
             return string{ _pProvider->canLock() ? SW_LOCKEY( "EdStatus", "SourceControlReadOnlyCheckOut" ) : SW_LOCKEY( "EdStatus", "SourceControlReadOnly" ) };
         return {};
-    }
-
-    string EditorSourceControlSubsystem::makeRepositoryPath( string_view repositoryRoot, string_view absolutePath )
-    {
-        if ( repositoryRoot.empty() || absolutePath.empty() )
-            return {};
-        // 비교는 OS 대소문자 규칙으로, 돌려주는 경로는 원래 철자로 — git 은 리눅스에서 대소문자를 가린다.
-        string relative;
-        if ( PathUtil::tryMakePathUnderRoot( repositoryRoot, absolutePath, relative ) == false )
-            return {};
-        return relative;
     }
 } // namespace sw::editor

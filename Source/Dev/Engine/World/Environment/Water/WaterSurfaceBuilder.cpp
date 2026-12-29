@@ -284,6 +284,80 @@ namespace sw
                 object.forEachComponentOfType<WaterBodyComponent>( [&]( WaterBodyComponent* pWater )
                 { function( *pWater, index++ ); } );
             }
+
+            /** @brief 쿠킹 변환의 오브젝트 고치기입니다. 물마다 구운 수면 @p outputID 와 구간을 적습니다. 물이 없으면 `Unchanged` 입니다. */
+            static ChangeResult bakeObject( GameObject& object, uint64 key, string_view outputID )
+            {
+                using Internal      = WaterSurfaceBuilderInternal;
+                ChangeResult result = ChangeResult::Unchanged;
+                Internal::forEachWater( object, [&]( WaterBodyComponent& water, uint32 index )
+                {
+                    if ( result == ChangeResult::Failed )
+                        return;
+                    const hashed_string section = WaterSurfaceBuilder::makeBakedSectionName( key, index );
+                    if ( PropertySerializer::applyPropertyText( water, hashed_string( "_bakedSurface" ), outputID ) == false || PropertySerializer::applyPropertyText( water, hashed_string( "_bakedSection" ), section.view() ) == false )
+                    {
+                        SW_LOG_ERROR_ID( "WaterSurfaceBuilder.WaterNotTransformed", "Water surface cook: the baked fields of the water on '%#' could not be written", object.getName().c_str() );
+                        result = ChangeResult::Failed;
+                        return;
+                    }
+                    result = ChangeResult::Changed;
+                } );
+                return result;
+            }
+
+            /** @brief 쿠킹 변환의 곁 출력입니다. 대상 오브젝트의 물을 모두 지어 파일 하나에 씁니다. 물이 없으면 건너뛰고, 지을 수 없는 물이 있으면 오류다. */
+            static CookOutputResult writeBakedSurface( const vector<SceneCookObject>& listObject, const AbsolutePath& outputPath )
+            {
+                using Internal = WaterSurfaceBuilderInternal;
+                MeshAssetData baked{};
+                baked._colorEncoding = MeshVertexColorEncoding::Float32; // 구간마다 `buildSurface` 의 정점이라 색 칸도 같다
+                bool bFailed         = false;
+                for ( const SceneCookObject& object : listObject )
+                {
+                    const GameObjectManager* const pManager = object._pObject->getManager();
+                    Internal::forEachWater( *object._pObject, [&]( WaterBodyComponent& water, uint32 index )
+                    {
+                        // 미리보기와 같은 원점 · 지형으로 짓는다 — 구운 수면 = 미리보기 수면.
+                        const float3            origin   = water.getWorldPosition();
+                        const TerrainComponent* pTerrain = pManager != nullptr ? TerrainComponent::findTerrainAt( *pManager, origin._x, origin._z ) : nullptr;
+                        MeshAssetData           surface{};
+                        if ( bFailed || WaterSurfaceBuilder::buildSurface( water, origin, pTerrain != nullptr ? &pTerrain->getHeightfield() : nullptr, surface ) == false )
+                        {
+                            if ( bFailed == false )
+                            {
+                                SW_LOG_ERROR_ID( "WaterSurfaceBuilder.WaterNotBaked", "Water surface cook: the water on '%#' for '%#' has no surface (a river needs two points) - not baked", object._pObject->getName().c_str(),
+                                                 outputPath.str() );
+                            }
+                            bFailed = true;
+                            return;
+                        }
+                        const uint32 vertexBase = static_cast<uint32>( baked._listVertex.size() );
+                        MeshSection  section;
+                        section._name       = WaterSurfaceBuilder::makeBakedSectionName( object._key, index );
+                        section._firstIndex = static_cast<uint32>( baked._listIndex.size() );
+                        section._indexCount = static_cast<uint32>( surface._listIndex.size() );
+                        baked._listSection.push_back( section );
+                        baked._listVertex.insert( baked._listVertex.end(), surface._listVertex.begin(), surface._listVertex.end() );
+                        for ( const uint32 vertexIndex : surface._listIndex )
+                        {
+                            baked._listIndex.push_back( vertexBase + vertexIndex );
+                        }
+                    } );
+                    if ( bFailed )
+                        return CookOutputResult::Failed;
+                }
+                if ( baked._listSection.empty() )
+                    return CookOutputResult::Skipped;
+                if ( MeshAssetFormat::saveToFile( outputPath, baked ) == false )
+                {
+                    SW_LOG_ERROR_ID( "WaterSurfaceBuilder.MeshNotWritten", "Water surface cook failed to write '%#'", outputPath.str() );
+                    return CookOutputResult::Failed;
+                }
+                SW_LOG_INFO_ID( "WaterSurfaceBuilder.Baked", "Cooked water surfaces '%#' (%# sections, %# triangles)", outputPath.str(), static_cast<uint32>( baked._listSection.size() ),
+                                static_cast<uint32>( baked._listIndex.size() / 3 ) );
+                return CookOutputResult::Written;
+            }
         };
 
         /** @class WaterSurfacePreview @brief 구운 수면이 없는 물을 그 자리에서 짓는 개발 구현입니다(`IWaterSurfacePreview`). 상태가 없다. */
@@ -299,7 +373,7 @@ namespace sw
         WaterSurfacePreview                      s_waterSurfacePreview;
         const IWaterSurfacePreview::AutoRegister s_waterSurfacePreviewAutoRegister{ &s_waterSurfacePreview };
         const SceneCookProcessorAutoRegister     s_waterSurfaceCookAutoRegister{ WaterSurfaceBuilder::kCookTransform, WaterSurfaceBuilder::kBakedMeshSuffix, "WaterBodyComponent",
-                                                                                 &WaterSurfaceBuilder::bakeObject, &WaterSurfaceBuilder::writeBakedSurface };
+                                                                                 &WaterSurfaceBuilderInternal::bakeObject, &WaterSurfaceBuilderInternal::writeBakedSurface };
     } // namespace
 
     bool WaterSurfaceBuilder::buildSurface( const WaterBodyComponent& water, const float3& origin, const TerrainHeightfield* pTerrain, MeshAssetData& outData )
@@ -329,77 +403,5 @@ namespace sw
         StringBuilder<constant::buffer::kMax64> builder;
         builder.appendFormat( "water%#_%#", key, index );
         return hashed_string( builder.view() );
-    }
-
-    ChangeResult WaterSurfaceBuilder::bakeObject( GameObject& object, uint64 key, string_view outputID )
-    {
-        using Internal      = WaterSurfaceBuilderInternal;
-        ChangeResult result = ChangeResult::Unchanged;
-        Internal::forEachWater( object, [&]( WaterBodyComponent& water, uint32 index )
-        {
-            if ( result == ChangeResult::Failed )
-                return;
-            const hashed_string section = makeBakedSectionName( key, index );
-            if ( PropertySerializer::applyPropertyText( water, hashed_string( "_bakedSurface" ), outputID ) == false || PropertySerializer::applyPropertyText( water, hashed_string( "_bakedSection" ), section.view() ) == false )
-            {
-                SW_LOG_ERROR_ID( "WaterSurfaceBuilder.WaterNotTransformed", "Water surface cook: the baked fields of the water on '%#' could not be written", object.getName().c_str() );
-                result = ChangeResult::Failed;
-                return;
-            }
-            result = ChangeResult::Changed;
-        } );
-        return result;
-    }
-
-    CookOutputResult WaterSurfaceBuilder::writeBakedSurface( const vector<SceneCookObject>& listObject, const AbsolutePath& outputPath )
-    {
-        using Internal = WaterSurfaceBuilderInternal;
-        MeshAssetData baked{};
-        baked._colorEncoding = MeshVertexColorEncoding::Float32; // 구간마다 `buildSurface` 의 정점이라 색 칸도 같다
-        bool bFailed         = false;
-        for ( const SceneCookObject& object : listObject )
-        {
-            const GameObjectManager* const pManager = object._pObject->getManager();
-            Internal::forEachWater( *object._pObject, [&]( WaterBodyComponent& water, uint32 index )
-            {
-                // 미리보기와 같은 원점 · 지형으로 짓는다 — 구운 수면 = 미리보기 수면.
-                const float3            origin   = water.getWorldPosition();
-                const TerrainComponent* pTerrain = pManager != nullptr ? TerrainComponent::findTerrainAt( *pManager, origin._x, origin._z ) : nullptr;
-                MeshAssetData           surface{};
-                if ( bFailed || buildSurface( water, origin, pTerrain != nullptr ? &pTerrain->getHeightfield() : nullptr, surface ) == false )
-                {
-                    if ( bFailed == false )
-                    {
-                        SW_LOG_ERROR_ID( "WaterSurfaceBuilder.WaterNotBaked", "Water surface cook: the water on '%#' for '%#' has no surface (a river needs two points) - not baked", object._pObject->getName().c_str(),
-                                         outputPath.str() );
-                    }
-                    bFailed = true;
-                    return;
-                }
-                const uint32 vertexBase = static_cast<uint32>( baked._listVertex.size() );
-                MeshSection  section;
-                section._name       = makeBakedSectionName( object._key, index );
-                section._firstIndex = static_cast<uint32>( baked._listIndex.size() );
-                section._indexCount = static_cast<uint32>( surface._listIndex.size() );
-                baked._listSection.push_back( section );
-                baked._listVertex.insert( baked._listVertex.end(), surface._listVertex.begin(), surface._listVertex.end() );
-                for ( const uint32 vertexIndex : surface._listIndex )
-                {
-                    baked._listIndex.push_back( vertexBase + vertexIndex );
-                }
-            } );
-            if ( bFailed )
-                return CookOutputResult::Failed;
-        }
-        if ( baked._listSection.empty() )
-            return CookOutputResult::Skipped;
-        if ( MeshAssetFormat::saveToFile( outputPath, baked ) == false )
-        {
-            SW_LOG_ERROR_ID( "WaterSurfaceBuilder.MeshNotWritten", "Water surface cook failed to write '%#'", outputPath.str() );
-            return CookOutputResult::Failed;
-        }
-        SW_LOG_INFO_ID( "WaterSurfaceBuilder.Baked", "Cooked water surfaces '%#' (%# sections, %# triangles)", outputPath.str(), static_cast<uint32>( baked._listSection.size() ),
-                        static_cast<uint32>( baked._listIndex.size() / 3 ) );
-        return CookOutputResult::Written;
     }
 } // namespace sw

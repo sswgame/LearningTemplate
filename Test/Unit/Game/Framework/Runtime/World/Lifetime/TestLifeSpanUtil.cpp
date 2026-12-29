@@ -5,6 +5,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct LifeSpanUtilTestAccess @brief `LifeSpanUtil` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct LifeSpanUtilTestAccess
+    {
+        static constexpr bool hasExpired( float32 elapsed, Duration lifeTime ) { return LifeSpanUtil::hasExpired( elapsed, lifeTime ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestLifeSpanUtil )
 
 using namespace sw;
@@ -25,7 +34,7 @@ SW_TEST_CASE( LifeSpanUtilTest, NoLifeTimeNeverExpires )
     float32 elapsed = 0.0f;
     SW_EXPECT_FALSE( LifeSpanUtil::advance( elapsed, Duration::zero(), 100.0f ) );
     SW_EXPECT_NEAR( 100.0f, elapsed, 1.0e-6f );
-    SW_EXPECT_FALSE( LifeSpanUtil::hasExpired( elapsed, Duration::fromSeconds( -1 ) ) );
+    SW_EXPECT_FALSE( LifeSpanUtilTestAccess::hasExpired( elapsed, Duration::fromSeconds( -1 ) ) );
     SW_EXPECT_NEAR( 1.0f, LifeSpanUtil::computeFade( elapsed, Duration::zero() ), 1.0e-6f );
 }
 

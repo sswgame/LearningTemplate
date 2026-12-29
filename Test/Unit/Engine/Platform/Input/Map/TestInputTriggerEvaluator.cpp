@@ -12,6 +12,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Platform/Input/InputTestUtil.h"
 
+namespace sw
+{
+    /** @struct InputTriggerEvaluatorTestAccess @brief `InputTriggerEvaluator` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct InputTriggerEvaluatorTestAccess
+    {
+        static uint32 getRequiredTapCount( const ActionBinding& binding ) { return InputTriggerEvaluator::getRequiredTapCount( binding ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestInputTriggerEvaluator )
 
 using namespace sw;
@@ -181,11 +190,11 @@ SW_TEST_CASE( InputTriggerRulesTest, DoubleTapCountsPressesInsideTheWindow )
 SW_TEST_CASE( InputTriggerRulesTest, MultiTapFiresAtItsCountAndRestarts )
 {
     const InputTriggerEvaluator rules{ InputTestUtil::makeSettings() };
-    ActionBinding           binding = Util::makeBinding( ActionTrigger::MultiTap, 0.3f );
-    binding._tapCount               = 1;
-    SW_EXPECT_EQUAL( 2u, InputTriggerEvaluator::getRequiredTapCount( binding ) );
+    ActionBinding               binding = Util::makeBinding( ActionTrigger::MultiTap, 0.3f );
+    binding._tapCount                   = 1;
+    SW_EXPECT_EQUAL( 2u, InputTriggerEvaluatorTestAccess::getRequiredTapCount( binding ) );
     binding._tapCount = 3;
-    SW_EXPECT_EQUAL( 3u, InputTriggerEvaluator::getRequiredTapCount( binding ) );
+    SW_EXPECT_EQUAL( 3u, InputTriggerEvaluatorTestAccess::getRequiredTapCount( binding ) );
 
     InputBindingState state{};
     uint32            fired{ 0 };

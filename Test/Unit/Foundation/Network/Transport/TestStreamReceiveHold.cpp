@@ -6,6 +6,19 @@
 #include "Foundation/Network/Transport/IStreamTransport.h"
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct StreamReceiveHoldTestAccess @brief `StreamReceiveHold` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct StreamReceiveHoldTestAccess
+    {
+        static void clear( StreamReceiveHold& self )
+        {
+            self._heldBytes.secureZero();
+            self._bPaused = SW_FALSE;
+        }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestStreamReceiveHold )
 
 // 브라우저 WebSocket 의 받는 쪽 배압 — 멈춘 동안은 들고, 다시 열면 받은 순서대로 넘기고, 상한을 넘으면 Overflow 다.
@@ -49,7 +62,7 @@ SW_TEST_CASE( StreamReceiveHoldTest, OverflowBeyondLimitKeepsHeldBytes )
 
     hold.setPaused( true );
     SW_EXPECT_TRUE( hold.accept( arrBytes, 4, 6 ) == StreamReceiveHoldResult::Held );
-    hold.clear();
+    StreamReceiveHoldTestAccess::clear( hold );
     SW_EXPECT_TRUE( hold.accept( arrBytes, 4, 6 ) == StreamReceiveHoldResult::Deliver ); // 멈춤도 든 것도 풀렸다
 }
 

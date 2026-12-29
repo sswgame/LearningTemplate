@@ -5,6 +5,24 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct DebugOverlaySubsystemTestAccess @brief `DebugOverlaySubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct DebugOverlaySubsystemTestAccess
+    {
+        static void setString( DebugOverlaySubsystem& self, const hashed_string& key, string_view value )
+        {
+            self._mapString[key] = string( value );
+        }
+
+        static void remove( DebugOverlaySubsystem& self, const hashed_string& key )
+        {
+            self._mapFloat.erase( key );
+            self._mapString.erase( key );
+        }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestDebugOverlaySubsystem )
 
 using namespace sw;
@@ -17,9 +35,9 @@ SW_TEST_CASE( DebugOverlayStateTest, RowsAreSortedAndFormatted )
 {
     DebugOverlaySubsystem overlay;
     overlay.setFloat( "hud.fade", 0.5f );
-    overlay.setString( "hud.dialogue", "Hello" );
+    DebugOverlaySubsystemTestAccess::setString( overlay, "hud.dialogue", "Hello" );
     overlay.setFloat( "arena.wave", 3.0f );
-    overlay.setString( "empty", "" );
+    DebugOverlaySubsystemTestAccess::setString( overlay, "empty", "" );
 
     vector<DebugOverlayRow> listRow;
     overlay.collectRows( listRow );
@@ -31,8 +49,8 @@ SW_TEST_CASE( DebugOverlayStateTest, RowsAreSortedAndFormatted )
     SW_EXPECT_EQUAL( string( "hud.fade" ), listRow[2]._key );
     SW_EXPECT_EQUAL( string( "0.50" ), listRow[2]._value );
 
-    overlay.remove( "hud.fade" );
-    overlay.remove( "hud.dialogue" );
+    DebugOverlaySubsystemTestAccess::remove( overlay, "hud.fade" );
+    DebugOverlaySubsystemTestAccess::remove( overlay, "hud.dialogue" );
     overlay.collectRows( listRow );
     SW_REQUIRE_EQUAL( size_t( 1 ), listRow.size() );
     SW_EXPECT_EQUAL( string( "arena.wave" ), listRow[0]._key );

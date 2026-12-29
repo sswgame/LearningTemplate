@@ -12,6 +12,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct RigJiggleNodeTestAccess @brief `RigJiggleNode` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RigJiggleNodeTestAccess
+    {
+        static RigSpringSettings makeSettings( const RigJiggleGroupParams& group, float32 motionScale ) { return RigJiggleNode::makeSettings( group, motionScale ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestRigJiggle )
 
 // RigJiggleTest — 지글: 동작 배율이 느슨함에 곱해진다, 충격이 끝 입자를 밀었다 돌아온다, 최대 벌어짐 각이 흔들림을 자른다, 충격은 준비 단계에서 프레임 값이 된다(nogpu).
@@ -57,10 +66,10 @@ SW_TEST_CASE( RigJiggleTest, MotionScaleMultipliesLooseness )
 {
     sw::RigJiggleGroupParams group;
     group._stiffness = 0.6f;
-    SW_EXPECT_NEAR( 1.0f, sw::RigJiggleNode::makeSettings( group, 0.0f )._stiffness, 1e-6f );
-    SW_EXPECT_NEAR( 0.6f, sw::RigJiggleNode::makeSettings( group, 1.0f )._stiffness, 1e-6f );
-    SW_EXPECT_NEAR( 0.2f, sw::RigJiggleNode::makeSettings( group, 2.0f )._stiffness, 1e-6f );
-    SW_EXPECT_NEAR( 0.0f, sw::RigJiggleNode::makeSettings( group, 0.0f )._gravityScale, 1e-6f );
+    SW_EXPECT_NEAR( 1.0f, sw::RigJiggleNodeTestAccess::makeSettings( group, 0.0f )._stiffness, 1e-6f );
+    SW_EXPECT_NEAR( 0.6f, sw::RigJiggleNodeTestAccess::makeSettings( group, 1.0f )._stiffness, 1e-6f );
+    SW_EXPECT_NEAR( 0.2f, sw::RigJiggleNodeTestAccess::makeSettings( group, 2.0f )._stiffness, 1e-6f );
+    SW_EXPECT_NEAR( 0.0f, sw::RigJiggleNodeTestAccess::makeSettings( group, 0.0f )._gravityScale, 1e-6f );
 }
 
 /**
@@ -71,12 +80,12 @@ SW_TEST_CASE( RigJiggleTest, ImpulseDisplacesThenSettles )
     sw::RigPoseBuffer buffer;
     makeBustPose( buffer );
     sw::RigJiggleGroupParams group;
-    group._gravityScale                   = 0.0f;
-    group._maxSwing                       = sw::Radians{};
-    const sw::RigSpringSettings settings  = sw::RigJiggleNode::makeSettings( group, 1.0f );
-    const uint32                arrBone[] = { 0, 1 };
-    sw::RigSpringChain          chain;
-    sw::RigSolveSpace           space;
+    group._gravityScale                    = 0.0f;
+    group._maxSwing                        = sw::Radians{};
+    const sw::RigSpringSettings  settings  = sw::RigJiggleNodeTestAccess::makeSettings( group, 1.0f );
+    const uint32                 arrBone[] = { 0, 1 };
+    sw::RigSpringChain           chain;
+    sw::RigSolveSpace            space;
     const sw::RigEvaluateContext context = makeContext( buffer, space, 1.0f / 60.0f );
     chain.simulate( arrBone, settings, {}, context );
     chain.addVelocity( sw::float3{ 0.0f, 3.0f, 0.0f }, settings._fixedStep.toSecondsFloat32() );
@@ -105,12 +114,12 @@ SW_TEST_CASE( RigJiggleTest, MaxSwingClampsDisplacement )
     sw::RigPoseBuffer buffer;
     makeBustPose( buffer );
     sw::RigJiggleGroupParams group;
-    group._gravityScale                   = 0.0f;
-    group._maxSwing                       = sw::Radians::fromDegrees( 10.0f );
-    const sw::RigSpringSettings settings  = sw::RigJiggleNode::makeSettings( group, 2.0f );
-    const uint32                arrBone[] = { 0, 1 };
-    sw::RigSpringChain          chain;
-    sw::RigSolveSpace           space;
+    group._gravityScale                    = 0.0f;
+    group._maxSwing                        = sw::Radians::fromDegrees( 10.0f );
+    const sw::RigSpringSettings  settings  = sw::RigJiggleNodeTestAccess::makeSettings( group, 2.0f );
+    const uint32                 arrBone[] = { 0, 1 };
+    sw::RigSpringChain           chain;
+    sw::RigSolveSpace            space;
     const sw::RigEvaluateContext context = makeContext( buffer, space, 1.0f / 60.0f );
     chain.simulate( arrBone, settings, {}, context );
     chain.addVelocity( sw::float3{ 0.0f, 50.0f, 0.0f }, settings._fixedStep.toSecondsFloat32() );

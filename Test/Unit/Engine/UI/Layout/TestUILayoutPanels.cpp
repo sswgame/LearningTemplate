@@ -8,6 +8,7 @@
 #include "Engine/UI/Layout/SafeZonePanel.h"
 #include "Engine/UI/Layout/ScrollPanel.h"
 #include "Engine/UI/Layout/UILayoutPass.h"
+#include "Engine/UI/Layout/WidgetLayoutSlot.h"
 #include "Engine/UI/Layout/WrapPanel.h"
 #include "Engine/UI/Style/UIStylePass.h"
 #include "Engine/UI/Style/UIStyleResolver.h"
@@ -15,8 +16,20 @@
 #include "Engine/UI/WidgetTree/UIPointerState.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/UI/WidgetTree/UIPointerStateTestAccess.h"
 #include "Unit/Engine/UI/WidgetTree/UITestLeaf.h"
+#include "Unit/Engine/UI/WidgetTree/WidgetTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+
+namespace sw
+{
+    /** @struct ScrollPanelTestAccess @brief `ScrollPanel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ScrollPanelTestAccess
+    {
+        static float2 getMaxScrollOffset( const ScrollPanel& self ) { return self.getMaxScrollOffset(); }
+        static bool   tryComputeScrollBar( const ScrollPanel& self, UIOrientation axis, ScrollPanel::ScrollBarLayout& outLayout ) { return self.tryComputeScrollBar( axis, outLayout ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestUILayoutPanels )
 
@@ -425,7 +438,7 @@ SW_TEST_CASE( UILayoutPanelsTest, ScrollOffsetIsClampedToTheOverflow )
     ScrollPanel& scroll = UITestUtil::setRoot<ScrollPanel>( tree );
     UITestLeaf&  leaf   = UITestUtil::addLeaf( scroll, float2{ 50.0f, 300.0f } );
     (void)UITestUtil::layout( tree, float2{ 100.0f, 100.0f } );
-    SW_EXPECT_EQUAL( 200.0f, scroll.getMaxScrollOffset()._y );
+    SW_EXPECT_EQUAL( 200.0f, ScrollPanelTestAccess::getMaxScrollOffset( scroll )._y );
     SW_EXPECT_EQUAL( 100.0f, scroll.getDesiredSize()._y );
 
     scroll.setScrollOffset( float2{ 30.0f, 500.0f } );
@@ -484,8 +497,8 @@ SW_TEST_CASE( UILayoutPanelsTest, ScrollBarThumbReflectsTheOffset )
     (void)UITestUtil::layout( tree, float2{ 100.0f, 100.0f } );
     scroll.setScrollOffset( float2{ 0.0f, 100.0f } );
     ScrollPanel::ScrollBarLayout bar{};
-    SW_EXPECT_FALSE( scroll.tryComputeScrollBar( UIOrientation::Horizontal, bar ) );
-    SW_REQUIRE_TRUE( scroll.tryComputeScrollBar( UIOrientation::Vertical, bar ) );
+    SW_EXPECT_FALSE( ScrollPanelTestAccess::tryComputeScrollBar( scroll, UIOrientation::Horizontal, bar ) );
+    SW_REQUIRE_TRUE( ScrollPanelTestAccess::tryComputeScrollBar( scroll, UIOrientation::Vertical, bar ) );
     SW_EXPECT_NEAR( 100.0f / 3.0f, bar._thumbSize._y, 1e-3f );
     SW_EXPECT_NEAR( 100.0f / 3.0f, bar._thumbPosition._y, 1e-3f );
 }
@@ -505,15 +518,15 @@ SW_TEST_CASE( UILayoutPanelsTest, ScrollBarDragAndTrackPress )
     press._type     = UIPointerEventType::Down;
     press._position = float2{ 97.0f, 80.0f };
     SW_EXPECT_TRUE( pointer.process( tree, press )._bHandled == SW_TRUE );
-    SW_EXPECT_FALSE( scroll.hasPointerCapture() );
+    SW_EXPECT_FALSE( WidgetTestAccess::hasPointerCapture( scroll ) );
     SW_EXPECT_EQUAL( 100.0f, scroll.getScrollOffset()._y );
 
     // 엄지를 끌면 잡고, 빈 트랙 길이에 비례해 옮긴다.
     scroll.setScrollOffset( float2{} );
     press._position = float2{ 97.0f, 10.0f };
     (void)pointer.process( tree, press );
-    SW_EXPECT_TRUE( scroll.hasPointerCapture() );
-    SW_EXPECT_TRUE( pointer.getCapturedWidget() == scroll.getID() );
+    SW_EXPECT_TRUE( WidgetTestAccess::hasPointerCapture( scroll ) );
+    SW_EXPECT_TRUE( UIPointerStateTestAccess::getCapturedWidget( pointer ) == scroll.getID() );
     UIPointerEvent move;
     move._type     = UIPointerEventType::Move;
     move._position = float2{ 97.0f, 10.0f + 100.0f / 3.0f };
@@ -523,7 +536,7 @@ SW_TEST_CASE( UILayoutPanelsTest, ScrollBarDragAndTrackPress )
     release._type     = UIPointerEventType::Up;
     release._position = move._position;
     (void)pointer.process( tree, release );
-    SW_EXPECT_FALSE( scroll.hasPointerCapture() );
+    SW_EXPECT_FALSE( WidgetTestAccess::hasPointerCapture( scroll ) );
     SW_EXPECT_FALSE( scroll.onPointerEvent( move, UIRoutePhase::Tunnel ).isHandled() ); // 잡지 않은 이동은 막대를 끌지 않는다
 }
 

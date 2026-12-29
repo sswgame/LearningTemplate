@@ -93,8 +93,6 @@ namespace sw
          *          어긋난다(언리얼 `ULevelSequencePlayer` 복제가 서버 시각 + 왕복 지연으로 자리를 맞추는 것). 시각을 모르거나 링크가 비었으면 0 입니다.
          */
         [[nodiscard]] float32 computeSecondsSince( uint32 serverTick ) const;
-        /** @brief 이 월드의 세대입니다(서버가 정한다). 월드 범위 메시지에 저절로 실리고 라우터가 가른다(`NetWorldMessageTable`). 링크가 비었으면 0 입니다. */
-        [[nodiscard]] uint8 getWorldGeneration() const;
         /**
          * @brief 이 월드가 게임 상태를 정하는 쪽이면 true 입니다. 혼자 하는 월드나 서버다. 클라이언트 월드는 서버가 정한 결과를 복제로 받는다(언리얼 `HasAuthority`).
          * @details 세션이 닫혀 링크가 비어도 서버의 월드(`isServerWorld`)는 권한이 없다. 남의 세계를 비춘 사본이 스스로 판정하면 서버 없이 진입 · 결과를 낸다.

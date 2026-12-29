@@ -86,7 +86,6 @@ namespace sw
          */
         void selectRealVoices( float32 inaudible, uint32 maxRealCount );
 
-        uint32 getCount() const { return static_cast<uint32>( _listSlot.size() ); }
         /** @brief 지금까지 새 보이스에 자리를 주려고 뺏은 보이스 수입니다. */
         uint64 getStolenCount() const { return _stolenCount; }
         /** @brief 뺏은 보이스 가운데 여분 슬롯이 없어 페이드 없이 바로 끊은 수입니다(클릭 가능 — 0 이 아니면 믹서의 `_maxStealFadeVoiceCount` 를 늘린다). */

@@ -97,13 +97,6 @@ namespace sw
         _boundSourceSkeletonID.reset();
     }
 
-    void PoseRetargetComponent::setTargetReferencePose( const Pose& referencePose )
-    {
-        _targetReference    = referencePose;
-        _bReferenceOverride = SW_TRUE;
-        _boundSourceSkeletonID.reset();
-    }
-
     SkeletalMeshComponent* PoseRetargetComponent::findSource() const
     {
         GameObjectManager* pManager = _source.isValid() ? findMutableManager() : nullptr;

@@ -8,6 +8,19 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct CommandLineTestAccess @brief `CommandLine` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CommandLineTestAccess
+    {
+        static void parse( CommandLine& self, int32 argc, utf16* pPpArgv[], const AbsolutePath& baseFolder, const AbsolutePath& outputFolder = {} )
+        {
+            self._outputFolder = outputFolder;
+            self.parseArgv( argc, pPpArgv, baseFolder );
+        }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestCommandLine )
 
 // 층이 올리는 인자의 견본이다. Core 는 개발 도구의 인자를 모르므로(`-scenario` · `-EnableEditor` 같은 철자는 읽는 층의 표에 있다) 이 파일이 제 인자를 선언해 등록한다.
@@ -260,7 +273,7 @@ SW_TEST_CASE( CommandLineTest, StringKeyAndUTF16Parse )
         const_cast<utf16*>( L"TestApp.exe" ),
         const_cast<utf16*>( L"W=2560" ),
     };
-    commandManager.parse( 2, wargv, sw::test::TestRunner::makeScratchPath( "base" ) );
+    sw::CommandLineTestAccess::parse( commandManager, 2, wargv, sw::test::TestRunner::makeScratchPath( "base" ) );
 
     int32 width{ 0 };
     bool  bHasWidth = commandManager.tryGetArgument( sw::string_view( "W" ), width );

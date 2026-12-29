@@ -3,13 +3,14 @@
 
 #include "Core/Base/atomic.h"
 
+#include "Engine/Diagnostics/Automation/AutomationReadiness.h"
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewTarget.h"
 #include "Engine/Rendering/Renderer/Frame/View/RenderConvergenceSample.h"
 #include "Engine/Rendering/Renderer/Frame/View/TemporalJitterSequence.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
-#include "Engine/Diagnostics/Automation/AutomationReadiness.h"
+#include "Unit/Engine/Diagnostics/Automation/AutomationReadinessTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestRenderConvergence )
 
@@ -60,13 +61,13 @@ SW_TEST_CASE( RenderConvergenceTest, TemporalAccumulationLooksAtTheCameraOnly )
 {
     RenderConvergenceSample sample{};
     sample._bTemporalAccumulation = SW_FALSE;
-    SW_EXPECT_TRUE( sample.evaluateTemporalAccumulation( 16 ).isNotApplicable() );
+    SW_EXPECT_TRUE( AutomationReadinessTestAccess::isNotApplicable( sample.evaluateTemporalAccumulation( 16 ) ) );
     sample._bTemporalAccumulation   = SW_TRUE;
     sample._stillFrameCount         = 0; // 캐릭터가 숨 쉰다
     sample._cameraStillFrameCount   = 16;
     const AutomationReadiness ready = sample.evaluateTemporalAccumulation( 16 );
     SW_EXPECT_FALSE( ready.isWaiting() );
-    SW_EXPECT_FALSE( ready.isNotApplicable() );
+    SW_EXPECT_FALSE( AutomationReadinessTestAccess::isNotApplicable( ready ) );
     sample._cameraStillFrameCount     = 5;
     const AutomationReadiness waiting = sample.evaluateTemporalAccumulation( 16 );
     SW_EXPECT_TRUE( waiting.isWaiting() );
@@ -130,7 +131,7 @@ SW_TEST_CASE( RenderConvergenceTest, RealtimeGIWaitsForTheHistory )
 {
     RenderConvergenceSample sample{};
     sample._giError = 0.5f;
-    SW_EXPECT_TRUE( sample.evaluateRealtimeGI( 0.0002f ).isNotApplicable() );
+    SW_EXPECT_TRUE( AutomationReadinessTestAccess::isNotApplicable( sample.evaluateRealtimeGI( 0.0002f ) ) );
     sample._bRealtimeGI             = SW_TRUE;
     sample._giAccumulatedFrames     = 8;
     const AutomationReadiness early = sample.evaluateRealtimeGI( 0.0002f );
@@ -167,7 +168,7 @@ SW_TEST_CASE( RenderConvergenceTest, HistoryConvergenceWaitsForTheSlowestFixedWe
     SW_EXPECT_NEAR( 1.0f, undeclared.computeFirstSampleShare(), 1e-6f );
 
     RenderConvergenceSample sample{};
-    SW_EXPECT_TRUE( sample.evaluateHistoryConvergence( 0.002f ).isNotApplicable() );
+    SW_EXPECT_TRUE( AutomationReadinessTestAccess::isNotApplicable( sample.evaluateHistoryConvergence( 0.002f ) ) );
     sample.addFixedWeightHistory( clouds._accumulatedFrames, clouds.computeFirstSampleShare() );
     sample.addFixedWeightHistory( fog._accumulatedFrames, fog.computeFirstSampleShare() );
     const AutomationReadiness waiting = sample.evaluateHistoryConvergence( 0.002f );
@@ -188,7 +189,7 @@ SW_TEST_CASE( RenderConvergenceTest, AutoExposureWaitsForTheErrorBound )
 {
     RenderConvergenceSample sample{};
     sample._exposureErrorEv = 8.0f;
-    SW_EXPECT_TRUE( sample.evaluateAutoExposure( 0.05f ).isNotApplicable() );
+    SW_EXPECT_TRUE( AutomationReadinessTestAccess::isNotApplicable( sample.evaluateAutoExposure( 0.05f ) ) );
     sample._bAutoExposure                  = SW_TRUE;
     const AutomationReadiness wideError    = sample.evaluateAutoExposure( 0.05f );
     sample._exposureErrorEv                = 4.0f;

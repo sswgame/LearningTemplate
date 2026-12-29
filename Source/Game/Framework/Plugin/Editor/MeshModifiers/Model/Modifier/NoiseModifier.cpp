@@ -5,6 +5,7 @@
 #include "pch.h"
 
 #include "Core/Math/Noise.h"
+#include "Core/Math/VectorMath.h"
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
@@ -14,6 +15,15 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        /** @brief 축마다 다른 3D 값 노이즈 셋(각 -1..1)입니다. y · z 성분은 표본 점을 정해진 거리만큼 옮겨 x 성분과 상관이 없게 한다. */
+        float3 sampleVector3D( const float3& point, uint32 seed )
+        {
+            return float3{ Noise::sampleValue3D( point, seed ), Noise::sampleValue3D( point + float3{ Noise::kVectorOffsetY, 0.0f, 0.0f }, seed ), Noise::sampleValue3D( point + float3{ 0.0f, 0.0f, Noise::kVectorOffsetZ }, seed ) };
+        }
+    } // namespace
+
     // GPU 판과 CPU 판(`Noise::sampleVector3D`)이 같은 표본 점을 써야 미리보기와 굽기가 같은 모양이다. Core 는 셰이더 헤더를 보지 못해 둘을 보는 이 TU 에서 견준다.
     static_assert( shadermath::kValueNoiseVectorOffsetY == Noise::kVectorOffsetY && shadermath::kValueNoiseVectorOffsetZ == Noise::kVectorOffsetZ,
                    "hash.hlsli 의 값 노이즈 축 이동이 Noise 와 다르다" );
@@ -43,7 +53,7 @@ namespace sw::editor
             const uint32  seed   = static_cast<uint32>( getInt( _seedParam ) );
             const float32 drift  = getFloat( _speedParam ) * context.getTime();
             const float3  sample = point._position * getFloat( _frequencyParam ) + float3{ drift, drift, drift };
-            return MeshModifier::fromFreePoint( shadermath::MeshModifierMath::applyNoise( MeshModifier::toFreePoint( point._position ), MeshModifier::toFreePoint( Noise::sampleVector3D( sample, seed ) ),
+            return MeshModifier::fromFreePoint( shadermath::MeshModifierMath::applyNoise( MeshModifier::toFreePoint( point._position ), MeshModifier::toFreePoint( sampleVector3D( sample, seed ) ),
                                                                                           MeshModifier::toFreePoint( getVector3( _strengthParam ) ), getFloat( _amplitudeParam ) ) );
         }
 
@@ -171,7 +181,7 @@ namespace sw::editor
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& /*context*/ ) const override
         {
             const uint32 seed        = static_cast<uint32>( getInt( _seedParam ) );
-            const float3 noiseVector = Noise::sampleVector3D( point._position * getFloat( _frequencyParam ), seed );
+            const float3 noiseVector = sampleVector3D( point._position * getFloat( _frequencyParam ), seed );
             return MeshModifier::fromFreePoint( shadermath::MeshModifierMath::applyCrumple( MeshModifier::toFreePoint( point._position ), MeshModifier::toFreePoint( point._normal ),
                                                                                             MeshModifier::toFreePoint( noiseVector ), noiseVector._x, getFloat( _amplitudeParam ),
                                                                                             getFloat( _normalBlendParam ) ) );

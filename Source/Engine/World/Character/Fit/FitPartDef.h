@@ -145,10 +145,6 @@ namespace sw
         /** @brief 보정 조각들입니다. */
         const vector<FitCorrectiveDef>& getCorrectives() const { return _listCorrective; }
 
-        /** @brief 겹과 프로필을 정합니다(코드로 지을 때). */
-        void setLayerAndProfile( const hashed_string& layer, const hashed_string& profile );
-        /** @brief 숨길 영역을 더합니다. */
-        void addHiddenRegion( const hashed_string& region ) { _listHiddenRegion.push_back( region ); }
         /** @brief 조임 고리를 더합니다. */
         void addRing( const FitRingDef& ring ) { _listRing.push_back( ring ); }
 

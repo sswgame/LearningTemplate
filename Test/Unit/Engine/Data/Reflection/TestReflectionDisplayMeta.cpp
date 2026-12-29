@@ -13,33 +13,33 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Reflection/ReflectionTestSamples.h"
 
+namespace sw
+{
+    /** @struct ReflectUnitTestAccess @brief `ReflectUnit` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ReflectUnitTestAccess
+    {
+        static bool convert( const float64 value, const string_view fromUnit, const string_view toUnit, float64& outValue ) { return ReflectUnit::convert( value, fromUnit, toUnit, outValue ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestReflectionDisplayMeta )
 
 // ReflectionDisplayMetaTest — 표시 메타(단위 · 슬라이더 범위 · HDR 색 · 여러 줄 · 파일 필터)와 C 고정 배열 프로퍼티. 편집 조건 판정은 편집기 쪽(Test/Unit/Editor/Panels/Level/Inspector/Model)이 본다.
 
 /**
- * @brief [ReflectionDisplayMetaTest] 단위는 같은 차원끼리 바뀌고, `"150 cm"` 같은 글을 저장 단위로 읽는다
+ * @brief [ReflectionDisplayMetaTest] 단위는 같은 차원끼리만 바뀐다
  */
 SW_TEST_CASE( ReflectionDisplayMetaTest, UnitsConvertWithinADimension )
 {
     float64 value{ 0.0 };
-    SW_REQUIRE_TRUE( sw::ReflectUnit::convert( 150.0, "cm", "m", value ) );
+    SW_REQUIRE_TRUE( sw::ReflectUnitTestAccess::convert( 150.0, "cm", "m", value ) );
     SW_EXPECT_NEAR( 1.5, value, 1e-9 );
-    SW_REQUIRE_TRUE( sw::ReflectUnit::convert( 180.0, "deg", "rad", value ) );
+    SW_REQUIRE_TRUE( sw::ReflectUnitTestAccess::convert( 180.0, "deg", "rad", value ) );
     SW_EXPECT_NEAR( 3.14159265358979, value, 1e-9 );
-    SW_REQUIRE_TRUE( sw::ReflectUnit::convert( 36.0, "km/h", "m/s", value ) );
+    SW_REQUIRE_TRUE( sw::ReflectUnitTestAccess::convert( 36.0, "km/h", "m/s", value ) );
     SW_EXPECT_NEAR( 10.0, value, 1e-9 );
-    SW_EXPECT_FALSE( sw::ReflectUnit::convert( 1.0, "m", "s", value ) ); // 차원이 다르다
-    SW_EXPECT_FALSE( sw::ReflectUnit::convert( 1.0, "furlong", "m", value ) );
-
-    SW_REQUIRE_TRUE( sw::ReflectUnit::parseValueInUnit( "2 km", "cm", value ) );
-    SW_EXPECT_NEAR( 200000.0, value, 1e-6 );
-    SW_REQUIRE_TRUE( sw::ReflectUnit::parseValueInUnit( "1.5e1m/s2", "m/s2", value ) );
-    SW_EXPECT_NEAR( 15.0, value, 1e-9 );
-    SW_REQUIRE_TRUE( sw::ReflectUnit::parseValueInUnit( " 42 ", "ms", value ) ); // 단위를 적지 않으면 이미 저장 단위다
-    SW_EXPECT_NEAR( 42.0, value, 1e-9 );
-    SW_EXPECT_FALSE( sw::ReflectUnit::parseValueInUnit( "3 s", "m", value ) );
-    SW_EXPECT_FALSE( sw::ReflectUnit::parseValueInUnit( "cm", "m", value ) );
+    SW_EXPECT_FALSE( sw::ReflectUnitTestAccess::convert( 1.0, "m", "s", value ) ); // 차원이 다르다
+    SW_EXPECT_FALSE( sw::ReflectUnitTestAccess::convert( 1.0, "furlong", "m", value ) );
 }
 
 /**

@@ -29,7 +29,6 @@ namespace sw
 
 namespace sw::editor
 {
-
     class EditorSelectionSubsystem;
 
     /**
@@ -134,9 +133,6 @@ namespace sw::editor
          * @details 에디터가 여러 프레임에 걸쳐 보관하는 참조(선택, 기즈모 대상, 인스펙터 되돌리기)는 모두 핸들이다. 쓸 때마다 이 함수로 대상을 찾는다.
          */
         static GameObject* findGameObject( GameObjectHandle handle );
-
-        /** @brief 지금 편집 중인 씬에서 핸들이 가리키는 컴포넌트를 찾습니다. 씬이 없거나 대상이 사라졌으면 nullptr 입니다. */
-        static Component* findComponent( ComponentHandle handle );
     };
 
     /** @brief 포커스 창의 씬 · Undo 스택 · 선택과 씬마다의 선택을 고릅니다. */
@@ -205,5 +201,4 @@ namespace sw::editor
          */
         [[nodiscard]] static Subscription registerPreviewSelection( EditorSelectionSubsystem& selection );
     };
-
 } // namespace sw::editor

@@ -124,12 +124,9 @@ namespace sw
         /** @brief 이 계정에 지금 열린 이벤트를 반환합니다. @p bClientOnly 이면 클라이언트에 보이는 것만 반환합니다. */
         void computeActiveEvents( AccountID accountID, string_view region, uint32 buildVersion, UnixMilliseconds now, bool bClientOnly, vector<LiveEventState>& outListEvent ) const;
         bool isEventActive( string_view eventID, AccountID accountID, string_view region, uint32 buildVersion, UnixMilliseconds now ) const;
-        /** @brief 매개변수 값을 반환합니다. 원격 설정까지 해석한 값이며 이벤트나 키가 없으면 false 를 반환합니다. */
-        [[nodiscard]] bool tryGetParameter( string_view eventID, string_view key, string& outValue ) const;
 
         // 운영 함수들이다. Game_Admin 은 서버 조립 문맥의 `ILiveEventControl` 로 부르고 완료를 `pollControlCompletions` 로 받는다.
         // 같은 프로세스의 코드와 테스트는 직접 부르고 `takeCompletions` 로 받는다. 한 서비스의 완료를 두 쪽이 함께 거두지 않는다. @p instigatorID 는 감사 기록의 GM 계정이며 0이면 system 이다.
-        void setEvent( const LiveEventDef& definition, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag );
         void removeEvent( string_view eventID, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag ) override;
         // ILiveEventControl
         void  setEventJSON( string_view definitionJSON, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag ) override;
@@ -138,10 +135,9 @@ namespace sw
         void  takeCompletions( vector<LiveOpsCompletion>& outListCompletion ) { _writeQueue.takeCompletions( outListCompletion ); }
         int32 getPendingCount() const { return _store.getOpenCount(); }
 
-        /** @brief 저장소 작업의 `complete` 가 호출합니다. 키트 안에서만 씁니다. */
-        void applyReload( vector<LiveEventDef>&& listEvent, bool bReadOk, UnixMilliseconds now );
-
     private:
+        friend struct LiveOpsLogicTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 지난번에 열려 있던 이벤트 창 하나입니다. 이벤트 id 는 해시로 둔다 — 매 틱 이 목록을 새로 쌓으므로 글을 복사하지 않는다(64 비트 해시, 이벤트는 256 개 이하). */
         struct OpenEventSpan
         {
@@ -157,6 +153,11 @@ namespace sw
         bool                isKillSwitchOff() const;
         const LiveEventDef* findEvent( string_view eventID ) const;
         void                submitWrite( ServiceAuditedWrite&& job, uint64 requestTag );
+        /** @brief 저장소 작업의 `complete` 가 호출합니다. 키트 안에서만 씁니다. */
+        void applyReload( vector<LiveEventDef>&& listEvent, bool bReadOk, UnixMilliseconds now );
+        /** @brief 매개변수 값을 반환합니다. 원격 설정까지 해석한 값이며 이벤트나 키가 없으면 false 를 반환합니다. */
+        [[nodiscard]] bool tryGetParameter( string_view eventID, string_view key, string& outValue ) const;
+        void               setEvent( const LiveEventDef& definition, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag );
 
     private:
         vector<LiveEventDef>                    _listEvent;

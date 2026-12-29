@@ -5,6 +5,24 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw::editor
+{
+    /** @struct MultiplayerSyncClientQueryTestAccess @brief `MultiplayerSyncClientQuery` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MultiplayerSyncClientQueryTestAccess
+    {
+        static bool isWaitingForObjects( const MultiplayerSyncClientQuery& self ) { return self._bObjectRequest != SW_FALSE; }
+    };
+
+    /** @struct EditorStateHashComparerTestAccess @brief `EditorStateHashComparer` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorStateHashComparerTestAccess
+    {
+        static bool hasChannelOrigin( const EditorStateHashComparer& self, int32 sourceIndex )
+        {
+            return 0 <= sourceIndex && sourceIndex < EditorStateHashComparer::kSourceCount && self._arrChannel[sourceIndex]._bValid;
+        }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestMultiplayerSyncClientQuery )
 
 using namespace sw;
@@ -178,21 +196,21 @@ SW_TEST_CASE_F( MultiplayerSyncClientQueryTest, EmptyHistoryIsNotTaken )
 SW_TEST_CASE_F( MultiplayerSyncClientQueryTest, ObjectCompareWaitsForBothClients )
 {
     loadBothClients();
-    SW_EXPECT_FALSE( _compare.hasChannelOrigin( 0 ) );                                    // 클라이언트 칸은 디버그 채널에서 읽은 것이 아니다
-    SW_EXPECT_FALSE( _compare.hasChannelOrigin( EditorStateHashComparer::kSourceCount ) ); // 칸 밖
+    SW_EXPECT_FALSE( EditorStateHashComparerTestAccess::hasChannelOrigin( _compare, 0 ) );                                     // 클라이언트 칸은 디버그 채널에서 읽은 것이 아니다
+    SW_EXPECT_FALSE( EditorStateHashComparerTestAccess::hasChannelOrigin( _compare, EditorStateHashComparer::kSourceCount ) ); // 칸 밖
     _model.startObjectCompare( _processes, _compare, kLongTimeout );
-    SW_EXPECT_TRUE( _model.isWaitingForObjects() );
+    SW_EXPECT_TRUE( MultiplayerSyncClientQueryTestAccess::isWaitingForObjects( _model ) );
     SW_REQUIRE_EQUAL( _processes._listObjectRequestTick.size(), size_t{ 2 } );
     SW_EXPECT_EQUAL( _processes._listObjectRequestTick[0], uint64{ 0 } ); // 채널 칸이 없으니 틱 하한이 없다
 
     answerObjects( 1, 50, 1 );
     _model.poll( _processes, _compare, kLongTimeout );
-    SW_EXPECT_TRUE( _model.isWaitingForObjects() );
+    SW_EXPECT_TRUE( MultiplayerSyncClientQueryTestAccess::isWaitingForObjects( _model ) );
     SW_EXPECT_FALSE( _compare.hasObjectComparison() );
 
     answerObjects( 2, 50, 2 );
     _model.poll( _processes, _compare, kLongTimeout );
-    SW_EXPECT_FALSE( _model.isWaitingForObjects() );
+    SW_EXPECT_FALSE( MultiplayerSyncClientQueryTestAccess::isWaitingForObjects( _model ) );
     SW_REQUIRE_TRUE( _compare.hasObjectComparison() );
     SW_EXPECT_EQUAL( _compare.getObjectTick(), uint64{ 50 } );
     SW_REQUIRE_EQUAL( _compare.getDifferingObjects().size(), size_t{ 1 } );
@@ -208,7 +226,7 @@ SW_TEST_CASE_F( MultiplayerSyncClientQueryTest, ObjectAnswersAtDifferentTicksAre
     answerObjects( 1, 50, 1 );
     answerObjects( 2, 51, 1 );
     _model.poll( _processes, _compare, kLongTimeout );
-    SW_EXPECT_FALSE( _model.isWaitingForObjects() );
+    SW_EXPECT_FALSE( MultiplayerSyncClientQueryTestAccess::isWaitingForObjects( _model ) );
     SW_EXPECT_FALSE( _compare.hasObjectComparison() );
 }
 
@@ -217,7 +235,7 @@ SW_TEST_CASE_F( MultiplayerSyncClientQueryTest, ObjectCompareTimesOut )
     SW_EXPECT_LOG( "MultiplayerSync.Sync" );
     loadBothClients();
     _model.startObjectCompare( _processes, _compare, Duration::zero() ); // 시작하면서 한 번 본다 - 답이 없으니 바로 시한이다
-    SW_EXPECT_FALSE( _model.isWaitingForObjects() );
+    SW_EXPECT_FALSE( MultiplayerSyncClientQueryTestAccess::isWaitingForObjects( _model ) );
     SW_EXPECT_TRUE( _model.getError().find( "object hashes" ) != string::npos );
 }
 
@@ -228,19 +246,19 @@ SW_TEST_CASE_F( MultiplayerSyncClientQueryTest, ObjectCompareHandlesAGoneSession
     _model.startObjectCompare( _processes, _compare, kLongTimeout );
     _processes._bRunning = SW_FALSE;
     _model.poll( _processes, _compare, kLongTimeout );
-    SW_EXPECT_FALSE( _model.isWaitingForObjects() );
+    SW_EXPECT_FALSE( MultiplayerSyncClientQueryTestAccess::isWaitingForObjects( _model ) );
     SW_EXPECT_FALSE( _compare.hasObjectComparison() );
 
     SW_EXPECT_LOG( "MultiplayerSync.SyncCouldNotAsk2" );
     _model.startObjectCompare( _processes, _compare, kLongTimeout );
-    SW_EXPECT_FALSE( _model.isWaitingForObjects() );
+    SW_EXPECT_FALSE( MultiplayerSyncClientQueryTestAccess::isWaitingForObjects( _model ) );
 }
 
 SW_TEST_CASE_F( MultiplayerSyncClientQueryTest, ObjectCompareWithoutASourceReportsTheChannelError )
 {
     SW_EXPECT_LOG( "MultiplayerSync.SyncCouldNotCompare" );
     _model.startObjectCompare( _processes, _compare, kLongTimeout );
-    SW_EXPECT_FALSE( _model.isWaitingForObjects() );
+    SW_EXPECT_FALSE( MultiplayerSyncClientQueryTestAccess::isWaitingForObjects( _model ) );
     SW_EXPECT_FALSE( _compare.hasObjectComparison() );
 }
 

@@ -77,8 +77,6 @@ namespace sw
          *          부르는 쪽은 nullptr 이면 조각을 가방에 돌려준다(잃지 않는다).
          */
         [[nodiscard]] static GameObject* spawn( GameObjectManager& manager, string_view prefabPath, const InventorySlot& item, const float3& position );
-        /** @brief 든 조각을 정합니다. 시작 전에 부릅니다(`spawn` · 테스트). */
-        void setItem( const InventorySlot& item );
 
         /**
          * @brief 가방 @p bag(캐릭터의 것 — 명령 `CharacterEquipmentComponent::pickUpItem` 이 입구를 지난 뒤 넘긴다)에 이 조각을 모두 넣고 오브젝트를 없앱니다.
@@ -86,11 +84,6 @@ namespace sw
          *          협동 클라이언트(`CoopGroupComponent::canGrantLoot`)면 `NotUsable` 이고 아무것도 바꾸지 않는다. 협동 파티의 서버에서는 `giveTo` 와 같이 전리품 규칙이 고른 사람의 가방에 들어간다.
          */
         [[nodiscard]] InventoryCommandResult pickUp( Inventory& bag, const GameObject& bagObject );
-        /**
-         * @brief @p target 이 받을 가방(`IItemCollector::findForTarget`)에 이 조각을 모두 넣고 오브젝트를 없앱니다. 받을 가방이 없거나 차면 경고를 남기고 그대로 둡니다(false).
-         * @details 게임 스레드(틱 밖)에서 부른다 — 가방은 다른 오브젝트의 상태다.
-         */
-        [[nodiscard]] bool giveTo( const GameObject& target );
         /** @brief 개발 명령 `pickup.give <object> <target>` — 이름 @p targetName 의 오브젝트가 이 조각을 줍습니다(`giveTo`). 시나리오가 입력 없이 줍기를 만든다. */
         FUNCTION( DevCommand = "pickup.give", Tooltip = "Make the named object pick this world item up" )
         bool giveToNamed( const hashed_string& targetName );
@@ -107,6 +100,8 @@ namespace sw
         [[nodiscard]] bool onVolumeActivated( const GameObject& activator ) override;
 
     private:
+        friend struct PickupComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 상호작용을 끝낸 쪽이 줍습니다. */
         void handleUsed( const GameObject& user );
         /** @brief 조각을 비우고 오브젝트를 없앱니다. 가방 주인 @p bagObject 와 넘긴 조각을 적어 두어 파괴를 되감을 때 도로 거둡니다(`undoPickUp`). */
@@ -117,6 +112,13 @@ namespace sw
          *          조각이 남으므로 `NotYet` 으로 답해 이 오브젝트가 되살아나지 않는다(조각이 둘이 되지 않는다).
          */
         DestroyUndoResult undoPickUp( GameObjectManager& manager, const ObjectRemovalKey& key );
+        /** @brief 든 조각을 정합니다. 시작 전에 부릅니다(`spawn` · 테스트). */
+        void setItem( const InventorySlot& item );
+        /**
+         * @brief @p target 이 받을 가방(`IItemCollector::findForTarget`)에 이 조각을 모두 넣고 오브젝트를 없앱니다. 받을 가방이 없거나 차면 경고를 남기고 그대로 둡니다(false).
+         * @details 게임 스레드(틱 밖)에서 부른다 — 가방은 다른 오브젝트의 상태다.
+         */
+        [[nodiscard]] bool giveTo( const GameObject& target );
 
     private:
         Subscription _usedSubscription; ///< 같은 오브젝트의 상호작용 완료 구독

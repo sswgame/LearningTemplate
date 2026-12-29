@@ -18,6 +18,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
+#include "Unit/Game/Framework/Runtime/Online/Store/Server/MemoryServiceDatabaseTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestEconomyPurchase )
@@ -271,13 +272,13 @@ SW_TEST_CASE( EconomyPurchaseTest, RetryIsIdempotentAndLimitHolds )
 {
     Fixture fixture;
     SW_REQUIRE_TRUE( buy( fixture.database, fixture.currencies, fixture.offers, "starter_pack", 1 ) == EconomyResult::Ok );
-    const uint64 hashAfterFirst = fixture.database.computeContentHash();
+    const uint64 hashAfterFirst = MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database );
     SW_EXPECT_TRUE( buy( fixture.database, fixture.currencies, fixture.offers, "starter_pack", 1 ) == EconomyResult::Ok ); // 지난 결과를 돌려준다
-    SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashAfterFirst );
+    SW_EXPECT_EQUAL( MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database ), hashAfterFirst );
     grant( fixture.database, "cur.gem_paid", 1000 ); // 잔액 부족이 아니라 한도에 걸리는지 본다
-    const uint64 hashWithFunds = fixture.database.computeContentHash();
+    const uint64 hashWithFunds = MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database );
     SW_EXPECT_TRUE( buy( fixture.database, fixture.currencies, fixture.offers, "starter_pack", 2 ) == EconomyResult::LimitReached );
-    SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashWithFunds );
+    SW_EXPECT_EQUAL( MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database ), hashWithFunds );
 }
 
 /** @brief [EconomyPurchaseTest] 응답을 잃은 재시도는 그사이 상품이 카탈로그에서 빠졌어도 지난 결과(Ok)를 받는다. 상품 · 판매 기간을 먼저 보면 이미 결제한 구매가 거절로 답한다 */
@@ -285,7 +286,7 @@ SW_TEST_CASE( EconomyPurchaseTest, ReplayComesBeforeOfferChecks )
 {
     Fixture fixture;
     SW_REQUIRE_TRUE( buy( fixture.database, fixture.currencies, fixture.offers, "starter_pack", 1 ) == EconomyResult::Ok );
-    const uint64 hashAfterFirst = fixture.database.computeContentHash();
+    const uint64 hashAfterFirst = MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database );
     OfferCatalog withoutOffer;
     SW_REQUIRE_TRUE( withoutOffer.loadFromDetachedText( R"(<OfferCatalog><Offer id="other"><Price asset="cur.gold" amount="1"/><Grant asset="item.hat" amount="1"/></Offer></OfferCatalog>)", "test" ) );
     EconomyPurchaseInput input;
@@ -296,7 +297,7 @@ SW_TEST_CASE( EconomyPurchaseTest, ReplayComesBeforeOfferChecks )
     EconomyPurchaseReply reply;
     SW_EXPECT_TRUE( EconomyStoreLogic::purchase( fixture.database, fixture.currencies, withoutOffer, input, reply ) == EconomyResult::Ok );
     SW_EXPECT_TRUE( reply._bReplayed == SW_TRUE );
-    SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashAfterFirst );
+    SW_EXPECT_EQUAL( MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database ), hashAfterFirst );
 }
 
 /** @brief [EconomyPurchaseTest] 영수증을 받는 서버의 원장 분개 보존이 환불 창보다 짧으면 기동 검사가 거절한다. 늦게 온 환불이 지워진 지급 분개를 찾지 못해 재화를 못 거둔다 */
@@ -321,20 +322,20 @@ SW_TEST_CASE( EconomyPurchaseTest, UnreadablePurchaseCountRefusesPurchase )
     ServiceTransaction broken;
     ServiceStoreTestAccess::putBytes( broken, EconomyStoreLogic::getPurchaseCountTable(), listCount[0]._key, vector<uint8>{ uint8( 0xFF ) } ); // 끝나지 않은 가변 정수
     SW_REQUIRE_TRUE( fixture.database.commit( broken ) == ServiceStoreResult::Ok );
-    const uint64 hashBroken = fixture.database.computeContentHash();
+    const uint64 hashBroken = MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database );
     SW_EXPECT_FALSE( buy( fixture.database, fixture.currencies, fixture.offers, "starter_pack", 2 ) == EconomyResult::Ok );
-    SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashBroken );
+    SW_EXPECT_EQUAL( MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database ), hashBroken );
 }
 
 /** @brief [EconomyPurchaseTest] 잔액이 모자라거나 판매 기간 밖이거나 모르는 상품이면 아무것도 바꾸지 않는다 */
 SW_TEST_CASE( EconomyPurchaseTest, RefusalsChangeNothing )
 {
     Fixture      fixture;
-    const uint64 hashBefore = fixture.database.computeContentHash();
+    const uint64 hashBefore = MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database );
     SW_EXPECT_TRUE( buy( fixture.database, fixture.currencies, fixture.offers, "castle", 3 ).hasError( OnlineError::kInsufficientFunds ) );
     SW_EXPECT_TRUE( buy( fixture.database, fixture.currencies, fixture.offers, "expired", 4 ) == EconomyResult::NotOnSale );
     SW_EXPECT_TRUE( buy( fixture.database, fixture.currencies, fixture.offers, "no_such_offer", 5 ) == EconomyResult::UnknownOffer );
-    SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashBefore );
+    SW_EXPECT_EQUAL( MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database ), hashBefore );
 }
 
 /** @brief [EconomyPurchaseTest] 장비 개체 id 를 지급에 적은 상품은 읽는 자리에서 거절한다. 개체는 상태를 적는 발행으로만 생긴다 */
@@ -439,12 +440,12 @@ SW_TEST_CASE( EconomyPurchaseTest, StashMovesOnceAndNeverDuplicates )
     SW_REQUIRE_EQUAL( size_t( 1 ), reply._listStash.size() );
     SW_EXPECT_EQUAL( reply._listStash[0]._amount, int64( 50 ) );
 
-    const uint64 hashDeposited = fixture.database.computeContentHash();
+    const uint64 hashDeposited = MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database );
     SW_EXPECT_TRUE( moveStash( fixture, kBuyer, "cur.gold", 50, true, 1, reply ) == EconomyResult::Ok );
     SW_EXPECT_TRUE( reply._bReplayed == SW_TRUE );
     SW_EXPECT_TRUE( moveStash( fixture, kBuyer, "cur.gold", 50, true, 2, reply ).hasError( OnlineError::kInsufficientFunds ) );
     SW_EXPECT_TRUE( moveStash( fixture, kBuyer, "cur.gold", 51, false, 3, reply ).hasError( OnlineError::kInsufficientFunds ) );
-    SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashDeposited );
+    SW_EXPECT_EQUAL( MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database ), hashDeposited );
 
     SW_REQUIRE_TRUE( moveStash( fixture, kBuyer, "cur.gold", 50, false, 4, reply ) == EconomyResult::Ok );
     SW_EXPECT_EQUAL( getBalanceOf( fixture.database, "cur.gold" ), int64( 50 ) );
@@ -458,13 +459,13 @@ SW_TEST_CASE( EconomyPurchaseTest, StashRefusesOtherAccountsAndPaidCurrency )
     grant( fixture.database, "cur.gold", 50 );
     EconomyStashReply reply;
     SW_REQUIRE_TRUE( moveStash( fixture, kBuyer, "cur.gold", 50, true, 1, reply ) == EconomyResult::Ok );
-    const uint64 hashDeposited = fixture.database.computeContentHash();
+    const uint64 hashDeposited = MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database );
 
     SW_EXPECT_TRUE( EconomyStoreLogic::readStash( fixture.database, makeStashPolicy(), kOtherAccount, reply ) == EconomyResult::Ok );
     SW_EXPECT_TRUE( reply._listStash.empty() );
     SW_EXPECT_TRUE( moveStash( fixture, kOtherAccount, "cur.gold", 50, false, 2, reply ).hasError( OnlineError::kInsufficientFunds ) );
     SW_EXPECT_TRUE( moveStash( fixture, kBuyer, "cur.gem_paid", 10, true, 3, reply ) == EconomyResult::NotTransferable );
-    SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashDeposited );
+    SW_EXPECT_EQUAL( MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database ), hashDeposited );
 }
 
 /** @brief [EconomyPurchaseTest] 귀속 장비는 본인 창고에는 맡기고 되찾지만 다른 계정으로는 옮기지 못한다. 지갑은 가진 장비의 상태를 함께 싣는다 */
@@ -633,11 +634,10 @@ SW_TEST_CASE( EconomyPurchaseTest, PurchaseIssuesEquipmentInstance )
     SW_REQUIRE_EQUAL( size_t( 1 ), state._listRoll.size() );
     SW_EXPECT_EQUAL( int32( 7 ), state._listRoll[0]._value );
 
-    const uint64 hashAfterFirst = fixture.database.computeContentHash();
+    const uint64 hashAfterFirst = MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database );
     input._randomRoll           = 0x5678; // 재시도는 새 난수를 뽑는다
     SW_EXPECT_TRUE( EconomyStoreLogic::purchase( fixture.database, fixture.currencies, offers, input, reply ) == EconomyResult::Ok );
-    SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashAfterFirst );
-
+    SW_EXPECT_EQUAL( MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database ), hashAfterFirst );
 }
 
 /** @brief [EconomyPurchaseTest] 장비 상품은 선물 · 환불 · 결제 상품이어도 기동 검사를 지난다. 한 번에 발행할 개체 수나 분개의 다리 수를 넘는 상품은 거절한다 */
@@ -689,10 +689,10 @@ SW_TEST_CASE( EconomyPurchaseTest, StashSlotsAndExpansion )
     SW_REQUIRE_TRUE( expandStash( fixture, 2, reply ) == EconomyResult::Ok );
     SW_EXPECT_EQUAL( reply._slotCount, 2 );
     SW_EXPECT_EQUAL( getBalanceOf( fixture.database, "cur.gold" ), int64( 248 ) );
-    const uint64 hashExpanded = fixture.database.computeContentHash();
+    const uint64 hashExpanded = MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database );
     SW_EXPECT_TRUE( expandStash( fixture, 2, reply ) == EconomyResult::Ok ); // 재시도
     SW_EXPECT_TRUE( expandStash( fixture, 3, reply ) == EconomyResult::ExpansionLimit );
-    SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashExpanded );
+    SW_EXPECT_EQUAL( MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database ), hashExpanded );
     SW_EXPECT_TRUE( moveStash( fixture, kBuyer, "item.hat", 1, true, 4, reply ) == EconomyResult::Ok );
 }
 
@@ -748,9 +748,9 @@ SW_TEST_CASE( EconomyPurchaseTest, RandomOfferRollsOnceAndDisclosesTheSameTable 
     input._accountID  = kBuyer;
     input._now        = kNow;
     EconomyPurchaseReply reply;
-    const uint64         hashBefore = fixture.database.computeContentHash();
+    const uint64         hashBefore = MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database );
     SW_EXPECT_TRUE( EconomyStoreLogic::purchase( fixture.database, fixture.currencies, offers, input, reply ) != EconomyResult::Ok );
-    SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashBefore );
+    SW_EXPECT_EQUAL( MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database ), hashBefore );
 
     input._randomRoll   = 9; // 가중치 누적 0..8 은 common, 9 는 rare
     input._bRandomReady = SW_TRUE;
@@ -790,21 +790,21 @@ SW_TEST_CASE( EconomyPurchaseTest, RefundReversesOnceWithinTheWindow )
     ShopFixture fixture;
     SW_REQUIRE_TRUE( buy( fixture.database, fixture.currencies, fixture.shop, "hat", 1 ) == EconomyResult::Ok );
     SW_REQUIRE_TRUE( buy( fixture.database, fixture.currencies, fixture.shop, "kept", 2 ) == EconomyResult::Ok );
-    const string         hatKey   = LedgerJournalKey::makeFromIdempotency( LedgerJournalKey::makeAccountScope( kBuyer ), 7, 1 );
-    const string         keptKey  = LedgerJournalKey::makeFromIdempotency( LedgerJournalKey::makeAccountScope( kBuyer ), 7, 2 );
-    const uint64         hashSold = fixture.database.computeContentHash();
-    const UnixMilliseconds tooLate = kNow + Duration::fromDays( 8 );
+    const string           hatKey   = LedgerJournalKey::makeFromIdempotency( LedgerJournalKey::makeAccountScope( kBuyer ), 7, 1 );
+    const string           keptKey  = LedgerJournalKey::makeFromIdempotency( LedgerJournalKey::makeAccountScope( kBuyer ), 7, 2 );
+    const uint64           hashSold = MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database );
+    const UnixMilliseconds tooLate  = kNow + Duration::fromDays( 8 );
     SW_EXPECT_TRUE( refund( fixture, kBuyer, hatKey, tooLate ) == EconomyResult::RefundExpired );
     SW_EXPECT_TRUE( refund( fixture, kBuyer, keptKey, kNow ) == EconomyResult::NotRefundable );
     SW_EXPECT_TRUE( refund( fixture, kOtherAccount, hatKey, kNow ).hasError( OnlineError::kInvalidRequest ) );
-    SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashSold );
+    SW_EXPECT_EQUAL( MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database ), hashSold );
 
     SW_REQUIRE_TRUE( refund( fixture, kBuyer, hatKey, kNow ) == EconomyResult::Ok );
     SW_EXPECT_EQUAL( getBalanceOf( fixture.database, "cur.gold" ), int64( 99 ) );
     SW_EXPECT_EQUAL( getBalanceOf( fixture.database, "item.hat" ), int64( 0 ) );
-    const uint64 hashRefunded = fixture.database.computeContentHash();
+    const uint64 hashRefunded = MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database );
     SW_EXPECT_TRUE( refund( fixture, kBuyer, hatKey, tooLate ) == EconomyResult::Ok ); // 재시도는 기한이 지나도 지난 결과다
-    SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashRefunded );
+    SW_EXPECT_EQUAL( MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database ), hashRefunded );
 }
 
 /**
@@ -846,12 +846,12 @@ SW_TEST_CASE( EconomyPurchaseTest, OnlyUntouchedEquipmentIsRefunded )
     SW_REQUIRE_TRUE( handOver( kBuyer, kOtherAccount, "test/hand/1" ) == LedgerResult::Ok );
     SW_REQUIRE_TRUE( handOver( kOtherAccount, kBuyer, "test/hand/2" ) == LedgerResult::Ok );
 
-    const uint64 hashUsed = fixture.database.computeContentHash();
+    const uint64 hashUsed = MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database );
     for ( uint64 idempotencyLow = 2; idempotencyLow <= 4; ++idempotencyLow )
     {
         SW_EXPECT_TRUE( refund( fixture, kBuyer, makeKey( kBuyer, idempotencyLow ), kNow ) == EconomyResult::ItemUsed );
     }
-    SW_EXPECT_EQUAL( hashUsed, fixture.database.computeContentHash() );
+    SW_EXPECT_EQUAL( hashUsed, MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database ) );
 
     SW_REQUIRE_TRUE( moveStash( fixture, kBuyer, stored.getText(), 1, false, 2, stash ) == EconomyResult::Ok );
     SW_EXPECT_TRUE( refund( fixture, kBuyer, makeKey( kBuyer, 3 ), kNow ) == EconomyResult::Ok ); // 본인 창고 왕복은 쓴 것이 아니다
@@ -881,18 +881,18 @@ SW_TEST_CASE( EconomyPurchaseTest, PurchaseUseListsOnlyTheCurrentPeriod )
 SW_TEST_CASE( EconomyPurchaseTest, GiftPaysOnceAndRefusesBadRecipients )
 {
     ShopFixture  fixture;
-    const uint64 hashBefore = fixture.database.computeContentHash();
+    const uint64 hashBefore = MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database );
     SW_EXPECT_TRUE( gift( fixture, "hat", 0, 1 ) == EconomyResult::RecipientNotFound );
     SW_EXPECT_TRUE( gift( fixture, "hat", kBuyer, 1 ) == EconomyResult::NotGiftable );
     SW_EXPECT_TRUE( gift( fixture, "kept", kOtherAccount, 1 ) == EconomyResult::NotGiftable );
-    SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashBefore );
+    SW_EXPECT_EQUAL( MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database ), hashBefore );
 
     SW_REQUIRE_TRUE( gift( fixture, "hat", kOtherAccount, 1 ) == EconomyResult::Ok );
     SW_EXPECT_EQUAL( getBalanceOf( fixture.database, "cur.gold" ), int64( 70 ) );
     SW_EXPECT_EQUAL( getBalanceOf( fixture.database, "item.hat" ), int64( 0 ) );
-    const uint64 hashSent = fixture.database.computeContentHash();
+    const uint64 hashSent = MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database );
     SW_EXPECT_TRUE( gift( fixture, "hat", kOtherAccount, 1 ) == EconomyResult::Ok );
-    SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashSent );
+    SW_EXPECT_EQUAL( MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database ), hashSent );
 }
 
 /** @brief [EconomyPurchaseTest] 거래소: 올린 자산은 지갑에서 빠지고, 팔리면 수수료를 뺀 값이 판 사람에게 간다. 같은 키의 재시도는 한 번이고, 다른 사람의 두 번째 구매는 사라진 등록이다 */
@@ -911,10 +911,10 @@ SW_TEST_CASE( EconomyPurchaseTest, MarketSellsOnceAndPaysTheSellerLessTheFee )
     SW_EXPECT_EQUAL( getBalanceOf( fixture.database, "cur.gold" ), int64( 138 ) ); // 100 + 40 - 2
     SW_EXPECT_EQUAL( test::LedgerTestUtil::readAccountBalance( fixture.database, kOtherAccount, "cur.gold" ), int64( 60 ) );
     SW_EXPECT_EQUAL( test::LedgerTestUtil::readAccountBalance( fixture.database, kOtherAccount, "item.hat" ), int64( 1 ) );
-    const uint64 hashBought = fixture.database.computeContentHash();
+    const uint64 hashBought = MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database );
     SW_EXPECT_TRUE( buyListing( fixture, policy, kOtherAccount, "l1", 1 ) == EconomyResult::Ok );
     SW_EXPECT_TRUE( buyListing( fixture, policy, kOtherAccount, "l1", 2 ) == EconomyResult::ListingGone );
-    SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashBought );
+    SW_EXPECT_EQUAL( MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database ), hashBought );
 }
 
 /** @brief [EconomyPurchaseTest] 판매처 범위(채널 · 서버 · 통합)가 다르면 등록이 보이지도 사지지도 않는다. 통합 범위는 월드 이름과 무관하다 */
@@ -979,9 +979,9 @@ SW_TEST_CASE( EconomyPurchaseTest, MarketDeletionKeepsMalformedListingKey )
     ServiceTransaction broken;
     broken.put( EconomyMarketLogic::getSellerTable(), ServiceKeyUtil::makeHex64( kBuyer ), seller, ServiceRecord::kAbsentVersion );
     SW_REQUIRE_TRUE( fixture.database.commit( broken ) == ServiceStoreResult::Ok );
-    const uint64 hashBroken = fixture.database.computeContentHash();
+    const uint64 hashBroken = MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database );
     SW_EXPECT_TRUE( EconomyMarketLogic::deleteAccount( fixture.database, kBuyer, kNow ) == ServiceStoreResult::Corrupt );
-    SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashBroken );
+    SW_EXPECT_EQUAL( MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database ), hashBroken );
 }
 
 /** @brief [EconomyPurchaseTest] 기간이 끝난 등록은 정리가 판 사람에게 한 번만 돌려주고 등록 상한을 푼다. 끝나기 전에는 건드리지 않고, 다시 돌려도 바뀌지 않는다 */
@@ -992,9 +992,9 @@ SW_TEST_CASE( EconomyPurchaseTest, MarketExpiryReturnsTheAssetOnce )
     const UnixMilliseconds      expires = kNow + policy._listingDuration;
     grant( fixture.database, "item.hat", 1 );
     SW_REQUIRE_TRUE( sellHat( fixture, policy, "l1", 10, 1 ) == EconomyResult::Ok );
-    const uint64 hashListed = fixture.database.computeContentHash();
+    const uint64 hashListed = MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database );
     SW_EXPECT_EQUAL( sweepListings( fixture, expires - Duration::fromMilliseconds( 1 ) )._returnedCount, 0 );
-    SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashListed );
+    SW_EXPECT_EQUAL( MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database ), hashListed );
 
     const EconomyMarketSweepStats stats = sweepListings( fixture, expires );
     SW_EXPECT_EQUAL( stats._returnedCount, 1 );
@@ -1004,9 +1004,9 @@ SW_TEST_CASE( EconomyPurchaseTest, MarketExpiryReturnsTheAssetOnce )
     SW_EXPECT_EQUAL( getBalanceOf( fixture.database, "item.hat" ), int64( 1 ) );
     SW_EXPECT_EQUAL( countListings( fixture, policy, kOtherAccount ), size_t( 0 ) );
     SW_EXPECT_EQUAL( countExpiryRows( fixture ), 0 );
-    const uint64 hashReturned = fixture.database.computeContentHash();
+    const uint64 hashReturned = MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database );
     SW_EXPECT_EQUAL( sweepListings( fixture, expires )._returnedCount, 0 );
-    SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashReturned );
+    SW_EXPECT_EQUAL( MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database ), hashReturned );
     SW_EXPECT_TRUE( sellHat( fixture, policy, "l2", 10, 2 ) == EconomyResult::Ok ); // 등록 상한(1)이 풀렸다
 }
 
@@ -1144,7 +1144,7 @@ SW_TEST_CASE( EconomyPurchaseTest, MarketMineFailsWhenAListingCannotBeRead )
     EconomyMarketReply reply;
     SW_REQUIRE_TRUE( EconomyMarketLogic::browse( fixture.database, policy, kBuyer, request, kNow, reply ) == EconomyResult::Ok );
     SW_EXPECT_EQUAL( reply._listListing.size(), size_t( 1 ) );
-    fixture.database.armFault( ServiceStoreFault::RejectRead, 1 ); // 판 사람 레코드는 읽고 등록에서 진다
+    MemoryServiceDatabaseTestAccess::armFault( fixture.database, ServiceStoreFault::RejectRead, 1 ); // 판 사람 레코드는 읽고 등록에서 진다
     SW_EXPECT_TRUE( EconomyMarketLogic::browse( fixture.database, policy, kBuyer, request, kNow, reply ).hasError( OnlineError::kUnavailable ) );
     SW_EXPECT_TRUE( reply._listListing.empty() );
 }

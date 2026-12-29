@@ -36,9 +36,6 @@ namespace sw
             return layout;
         }
 
-        /** @brief @p index 번째가 서는 행입니다(첫 행이 0). */
-        uint32 computeRow( uint32 index ) const { return index / _columns; }
-
         /** @brief @p index 번째의 바닥 위치입니다. */
         float3 computePosition( uint32 index ) const
         {
@@ -51,6 +48,10 @@ namespace sw
 
         /** @brief 한 행의 반폭입니다. @p minimum 보다 작아지지 않습니다(하나만 세워도 화면에 여유가 남게). */
         float32 computeHalfExtent( float32 minimum ) const { return MathUtil::max( minimum, 0.5f * static_cast<float32>( _columns ) * _spacing ); }
+
+    private:
+        /** @brief @p index 번째가 서는 행입니다(첫 행이 0). */
+        uint32 computeRow( uint32 index ) const { return index / _columns; }
     };
 
     /**

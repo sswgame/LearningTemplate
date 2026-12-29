@@ -9,6 +9,7 @@
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolRegistry.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Online/Service/OnlineProtocolEntryTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestOnlineProtocolTable )
 
@@ -96,7 +97,7 @@ SW_TEST_CASE( OnlineProtocolTableTest, NamesAndNumbersFollowRowOrder )
     SW_EXPECT_TRUE( TestTable::findMethodName( TestTable::getIDOf<TestLoginMethod>() ) == "Login" );
     SW_EXPECT_TRUE( TestTable::findMethodName( TestTable::getPushTypeOf<TestChangedPush>() ).empty() );
     SW_EXPECT_EQUAL( TestTable::getIDOf<TestReadMethod>(), ReorderTable::getIDOf<TestWriteMethod>() );
-    SW_EXPECT_NOT_EQUAL( OnlineProtocolEntry::computeMethodHash<TestTable>(), OnlineProtocolEntry::computeMethodHash<ReorderTable>() );
+    SW_EXPECT_NOT_EQUAL( OnlineProtocolEntryTestAccess::computeMethodHash<TestTable>(), OnlineProtocolEntryTestAccess::computeMethodHash<ReorderTable>() );
 }
 
 /** @brief [OnlineProtocolTableTest] 해시는 메서드와 타입의 짝과 호출 규칙을 본다 - 같은 타입 집합이어도 짝을 맞바꾸거나 멱등 규칙을 빼면 값이 다르다 */

@@ -15,6 +15,7 @@
 #include "Engine/World/Object/GameObject/Subsystem/SubsystemSimulationChunks.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Subsystem/SubsystemSimulationStateTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestSubsystemSimulationState )
 
@@ -119,8 +120,8 @@ namespace
     };
 
     // 등록 매크로가 거는 형식 검사: 선언이 있어야 하고, 재정의했으면 `carried`, 아니면 다른 둘만 고를 수 있다.
-    static_assert( SubsystemSimulationState::isDeclaredBy<StateTestSubsystem>(), "a subsystem overriding the simulation state hooks is detected" );
-    static_assert( SubsystemSimulationState::isDeclaredBy<QuietTestSubsystem>() == false, "a subsystem without the hooks is not detected" );
+    static_assert( SubsystemSimulationStateTestAccess::isDeclaredBy<StateTestSubsystem>(), "a subsystem overriding the simulation state hooks is detected" );
+    static_assert( SubsystemSimulationStateTestAccess::isDeclaredBy<QuietTestSubsystem>() == false, "a subsystem without the hooks is not detected" );
     static_assert( kSceneSubsystemSimulationStateMatches<StateTestSubsystem> );
     static_assert( kSceneSubsystemSimulationStateMatches<StateTestV1Subsystem> );
     static_assert( kSceneSubsystemSimulationStateMatches<QuietTestSubsystem> );

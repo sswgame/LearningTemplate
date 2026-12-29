@@ -134,11 +134,6 @@ namespace sw
     {
     }
 
-    LocalStoreLocation LocalStoreLocation::memory()
-    {
-        return LocalStoreLocation( Type::Memory, string{} );
-    }
-
     optional<LocalStoreLocation> LocalStoreLocation::tryUnderUserData( string_view relativePath )
     {
         // 느슨한 판정(`isAbsolutePath`)으로 거른다 - 드라이브 상대 · 드라이브 없는 루트도 데이터 폴더 아래 상대 경로가 아니다.

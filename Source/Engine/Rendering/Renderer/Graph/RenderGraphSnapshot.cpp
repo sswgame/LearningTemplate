@@ -96,14 +96,4 @@ namespace sw
         }
         return snapshot;
     }
-
-    optional<uint32> RenderGraphSnapshot::findResource( string_view name ) const
-    {
-        for ( uint32 index = 0; index < static_cast<uint32>( _listResource.size() ); ++index )
-        {
-            if ( string_view{ _listResource[index]._name } == name )
-                return index;
-        }
-        return nullopt;
-    }
 } // namespace sw

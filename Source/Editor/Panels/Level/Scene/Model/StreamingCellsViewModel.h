@@ -107,9 +107,6 @@ namespace sw::editor
         /** @brief 늘 올라 있는 씬 오브젝트를 고릅니다. */
         void selectAlwaysLoadedObjects();
 
-        /** @brief 게임 카메라 @p pCamera 에서 본 셀 @p cell 의 상태입니다. 카메라가 없으면 `NoCamera` 입니다. */
-        static StreamingCellPreviewState computeState( const StreamingCellGrid& grid, const SceneSettings& sceneSettings, const StreamingCellCoord& cell, const CameraComponent* pCamera );
-
     private:
         /** @brief @p listObjectID 의 오브젝트를 활성 씬에서 찾아 고릅니다. 없는 id(0 · 지운 것)는 건너뜁니다. */
         static void selectObjects( const vector<uint64>& listObjectID );

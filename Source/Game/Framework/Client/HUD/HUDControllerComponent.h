@@ -52,25 +52,11 @@ namespace sw
         /** @brief HUD 화면을 닫습니다. */
         void onEndPlay() override;
 
-        /** @brief 쓸 UI 시스템을 바꿉니다. 이전 UI 시스템의 화면을 닫고 새 쪽에 열며, nullptr 이면 닫기만 합니다. 테스트는 자기 것을 넘깁니다. */
-        void         linkUISystem( UISubsystem* pUISystem );
-        UISubsystem* getUISubsystem() const { return _pUISubsystem; }
-
-        const string& getDocumentPath() const { return _documentPath.path(); }
-        /** @brief 문서를 바꿉니다. 화면이 떠 있으면 새 문서로 다시 엽니다. */
-        void setDocumentPath( string_view documentPath );
-
         /**
          * @brief 게임이 든 뷰모델 @p pViewModel 을 겁니다(nullptr 이면 뗍니다). 화면이 떠 있으면 바로 바인딩합니다(`IHUDViewModelBinder`).
          * @details 다른 뷰모델이 이미 걸려 있으면(한 HUD 를 두 게임 컴포넌트가 다른 뷰모델로 쓰려 함) 오류를 남기고 false 입니다. 한쪽 값을 조용히 버리지 않습니다.
          */
         bool attachViewModel( UIViewModel* pViewModel );
-        /** @brief 걸린 뷰모델입니다. 게임이 아직 걸지 않았으면 nullptr 입니다. */
-        UIViewModel* findViewModel() const { return _pViewModel; }
-        /** @brief 띄운 HUD 화면을 반환합니다. 없으면 nullptr 입니다. */
-        UIScreen* getScreen() const;
-        /** @brief HUD 화면에서 이름의 위젯을 반환합니다. 없으면 nullptr 입니다. */
-        Widget* findWidget( const hashed_string& name ) const;
         /** @brief HUD 화면에서 이름의 위젯을 @p WidgetType 으로 찾습니다. 이름이 없거나 타입이 다르면 nullptr 입니다. */
         template <typename WidgetType>
         WidgetType* findWidget( const hashed_string& name ) const
@@ -88,6 +74,12 @@ namespace sw
         void closeScreen();
         /** @brief 화면이 떠 있으면 지금 뷰모델을 겁니다. */
         void applyViewModelToScreen();
+        /** @brief 쓸 UI 시스템을 바꿉니다. 이전 UI 시스템의 화면을 닫고 새 쪽에 열며, nullptr 이면 닫기만 합니다. 테스트는 자기 것을 넘깁니다. */
+        void linkUISystem( UISubsystem* pUISystem );
+        /** @brief 띄운 HUD 화면을 반환합니다. 없으면 nullptr 입니다. */
+        UIScreen* getScreen() const;
+        /** @brief HUD 화면에서 이름의 위젯을 반환합니다. 없으면 nullptr 입니다. */
+        Widget* findWidget( const hashed_string& name ) const;
 
         /** @struct ViewModelWatch @brief 걸린 뷰모델이 먼저 지워지는지 봅니다(컴포넌트는 리플렉션 클래스라 기반을 더하지 않고 멤버로 둔다). */
         struct ViewModelWatch final : public IUIViewModelListener

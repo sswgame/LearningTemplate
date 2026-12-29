@@ -90,9 +90,6 @@ namespace sw
         PlatformLoginProviderType _type{ PlatformLoginProviderType::OIDC };
         uint8                     _bRequireNonce{ SW_FALSE }; ///< OIDC 에서 티켓에 `|<nonce>` 가 있고 토큰의 `nonce` 와 같아야 한다
 
-        // 설정에서 제공자를 만들고 설정 목록을 읽는 팩토리입니다.
-        /** @brief 설정으로 공통 구현을 만듭니다. @p pHTTPClient 는 빌려 쓰며 이 제공자만 응답을 회수합니다. 응답을 다른 쪽과 나누지 않습니다. 설정이 틀리면 nullptr 을 반환합니다. */
-        static unique_ptr<IPlatformLoginProvider> create( const PlatformLoginProviderConfig& settings, INetSecurityProvider* pProvider, HTTPClient* pHTTPClient );
         /**
          * @brief 제공자 파일(`OnlineProviderFile::read`)의 항목 하나 `{"name","type":"OIDC|AccessTokenProfile|TicketQuery|AppleSignIn","issuer","jwksUrl","clientIds":[…],"requireNonce","profileUrl",
          *        "subjectPath","displayNamePath","audiencePath","ticketParam","keyParam","keySecretEnvironment","identityParam","identity","resultPath","resultValue","teamId","signingKeyId","tokenUrl","revokeUrl"}` 를 읽습니다.
@@ -105,9 +102,16 @@ namespace sw
          * @return 설정이 틀리면 빈 포인터이고 그룹이 오류로 바꿉니다.
          */
         [[nodiscard]] static expected<unique_ptr<IPlatformLoginProvider>> createProvider( const PlatformLoginProviderConfig& settings, string_view trustFile, OnlineProviderClients& clients );
-        /** @brief 설정을 쓸 수 있으면 true 입니다. 이름 규칙과 방식별 필수 항목을 검사합니다. */
-        static bool isValidSettings( const PlatformLoginProviderConfig& settings );
 
         [[nodiscard]] string_view getProviderName() const { return _name; }
+
+    private:
+        friend struct PlatformLoginProviderConfigTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        // 설정에서 제공자를 만들고 설정 목록을 읽는 팩토리입니다.
+        /** @brief 설정으로 공통 구현을 만듭니다. @p pHTTPClient 는 빌려 쓰며 이 제공자만 응답을 회수합니다. 응답을 다른 쪽과 나누지 않습니다. 설정이 틀리면 nullptr 을 반환합니다. */
+        static unique_ptr<IPlatformLoginProvider> create( const PlatformLoginProviderConfig& settings, INetSecurityProvider* pProvider, HTTPClient* pHTTPClient );
+        /** @brief 설정을 쓸 수 있으면 true 입니다. 이름 규칙과 방식별 필수 항목을 검사합니다. */
+        static bool isValidSettings( const PlatformLoginProviderConfig& settings );
     };
 } // namespace sw

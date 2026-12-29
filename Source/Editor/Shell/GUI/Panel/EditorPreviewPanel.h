@@ -59,19 +59,14 @@ namespace sw::editor
 
         void shutdown() override;
 
-        /** @brief 미리보기 씬입니다. 아직 그린 적이 없으면 nullptr 입니다. */
-        Scene* getPreviewScene() const { return _viewport.getScene(); }
         /** @brief 카메라와 렌더 타깃을 가진 미리보기 뷰포트입니다. */
         EditorPreviewViewport&       getPreviewViewport() { return _viewport; }
         const EditorPreviewViewport& getPreviewViewport() const { return _viewport; }
         /** @brief 미리보기 뷰포트가 렌더러에 그려 달라고 알린 프레임 수입니다. 미리보기 패널마다 있는 감시 값 `Editor.<패널>SceneFrames` 가 읽는다. */
         uint32 getPreviewSceneFrameCount() const { return _viewport.getSubmittedFrameCount(); }
         /** @brief 미리보기 씬과 창의 스택에 묶인 창 범위 선택입니다. 씬을 만들기 전에는 묶이지 않은 빈 선택입니다. */
-        EditorSelectionSubsystem&       getPreviewSelection() { return *_pSelection; }
-        const EditorSelectionSubsystem& getPreviewSelection() const { return *_pSelection; }
+        EditorSelectionSubsystem& getPreviewSelection() { return *_pSelection; }
 
-        /** @brief 지금 연 문서가 @p assetPath(에셋 id)이고 읽기에 성공했으면 true 입니다. 읽지 못했으면 편집 사본은 앞 문서의 값이다. */
-        bool hasDocument( string_view assetPath ) const { return getLoadedAssetPath() == assetPath && isDocumentLoaded() && isDocumentLoadFailed() == false; }
         /**
          * @brief 감시 값 본문 — 지금 연 문서가 `gv_editorWatchAsset`(`guid:` 참조나 에셋 id)이면 @p outValue 를 1, 아니면 0 으로 하고 true 를 돌려줍니다.
          *        `guid:` 를 풀지 못하면 false 입니다(값 없음, `EditorWatchUtil::findWatchedAssetPath`).
@@ -114,8 +109,6 @@ namespace sw::editor
          *          오가며 렌더 타깃을 다시 만들었다). 미리보기 패널마다 같은 세 줄을 따로 적던 것을 이 한 곳으로 모았다.
          */
         float2 computeViewportFillSize() const;
-        /** @brief 미리보기 재생이 멈췄으면 true 입니다(재생 막대의 멈춤). 시간을 스스로 정하는 창이 따라 멈출 때 읽습니다. */
-        bool isPreviewPaused() const { return _bPreviewPaused; }
         /** @brief 모듈 리로드로 맡아 둔 미리보기 상태가 남아 있으면 저장 앞에 되돌립니다 — 컴포넌트가 빠진 씬을 저장하지 않는다. */
         [[nodiscard]] bool prepareDocumentForSave() override;
 
@@ -124,6 +117,8 @@ namespace sw::editor
          * @details 언리얼은 에셋 편집기를 닫으면 `FPreviewScene` 을 파괴한다 — 닫힌 창의 씬 · 타깃이 세션 끝까지 남지 않게 같은 수명을 따른다(감사 E-14).
          */
         void onPanelClosed() override { releasePreview(); }
+        /** @brief 미리보기 씬입니다. 아직 그린 적이 없으면 nullptr 입니다. */
+        Scene* getPreviewScene() const { return _viewport.getScene(); }
 
     private:
         /**
@@ -161,6 +156,8 @@ namespace sw::editor
         void onModuleUnloading( string_view moduleName );
         /** @brief 맡아 둔 상태를 같은 오브젝트(같은 id)에 되돌립니다. 새 이미지가 오른 뒤의 첫 그리기나 저장이 부른다. 맡은 것이 없으면 아무것도 하지 않습니다. */
         void restoreModuleState();
+        /** @brief 지금 연 문서가 @p assetPath(에셋 id)이고 읽기에 성공했으면 true 입니다. 읽지 못했으면 편집 사본은 앞 문서의 값이다. */
+        bool hasDocument( string_view assetPath ) const { return getLoadedAssetPath() == assetPath && isDocumentLoaded() && isDocumentLoadFailed() == false; }
 
     private:
         EditorPreviewViewport                _viewport;

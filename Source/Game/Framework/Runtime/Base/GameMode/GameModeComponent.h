@@ -115,10 +115,6 @@ namespace sw
          * @details 네트 세션에 묶인 씬은 접지 않는다 — 클라이언트의 디렉터는 판을 돌리지 않아 서버와 바이트가 다르다.
          */
         void hashCombineState( Hasher& inoutBuilder ) const override;
-        /** @brief 다른 오브젝트의 디렉터 뒤에 규칙을 돌게 합니다. 플레이를 시작하기 전에 불러야 하며, 씬 데이터는 PROPERTY `_tickAfter` 로 적습니다. */
-        void setTickAfter( GameObjectHandle gameMode ) { _tickAfter = gameMode; }
-        /** @brief 이 디렉터의 규칙이 도는 틱입니다. `_tickAfter` 를 걸었으면 규칙 서브틱이고, 아니면 주 틱입니다. 다른 디렉터가 선행 조건으로 겁니다. */
-        SubTickHandle getRuleTickHandle() const;
 
         /**
          * @brief 디렉터 상태의 입구입니다 — 리플렉션 상태 칸(`PROPERTY( RuntimeState )`, 동적 형식 기준 `StateIO::reflectedAs`)을 먼저 놓고 파생의 `serializeGameState` 를 잇습니다.
@@ -130,8 +126,6 @@ namespace sw
         SW_DEFERRED_STATE_RESTORE( _restore );
         /** @brief 복원했으면 로그를 남기고, 결과를 파생에 알리고(`onStateRestored`), 뷰 오브젝트를 다시 세웁니다. */
         void onStateApplied( bool bRestored ) override;
-        /** @brief 스폰한 런타임 오브젝트를 모두 지웁니다. 판은 그대로이고 다음 플러시가 그 상태대로 다시 스폰합니다(상태 저장은 걷지 않는다 — 세운 것은 파생이다). */
-        void despawnViews();
 
         /** @brief 판의 지금 상태를 로그로 남깁니다. 씬 칸 `_statusLogInterval` 의 주기마다 불리고, 입력 뷰도 현황 키로 부릅니다(`ParkViewComponent` · `CityBuildInputComponent`). */
         virtual void logStatus() const {}
@@ -156,8 +150,6 @@ namespace sw
          * @details 뷰는 마지막으로 맞춘 번호를 들고 다를 때만 다시 짓는다(`GameModeViewComponent::consumeViewRevision`). 규칙 객체가 내는 내용 정체성(`IdentityToken`)과 달리 걸음마다 오를 수 있어 셈 하나다.
          */
         uint32 getViewRevision() const { return _viewRevision; }
-        /** @brief 개발 명령 `gamemode.holdbots` 가 컴퓨터 쪽(봇 · 적)을 세워 두었으면 true 입니다. 규칙을 도는 디렉터가 걸음마다 읽어 컴퓨터 쪽의 판단 · 공격을 건너뛴다. */
-        bool isBotHeld() const { return _bBotsHeld == SW_TRUE; }
         /** @brief 컴퓨터 쪽을 세워 두거나(@p held 1) 다시 돌립니다(0). 시나리오가 봇의 난수 · 피해 없이 사람 쪽 규칙만 볼 때 쓴다. 판을 다시 열어도 그대로다(키트마다 명령 · 깃발을 따로 두지 않는다). */
         FUNCTION( DevCommand = "gamemode.holdbots", Tooltip = "1 keeps the computer players and enemies of this game mode still and harmless, 0 lets them act again" )
         void setBotsHeld( int32 held ) { _bBotsHeld = held != 0 ? SW_TRUE : SW_FALSE; }
@@ -318,8 +310,12 @@ namespace sw
          * @return 판이 시작됐고 씬이 있으면 true 입니다. 디렉터마다 원점 바꾸기를 다시 적지 않는다.
          */
         [[nodiscard]] bool tryMakeCameraFocus( const float3& absoluteFocus, GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
+        /** @brief 개발 명령 `gamemode.holdbots` 가 컴퓨터 쪽(봇 · 적)을 세워 두었으면 true 입니다. 규칙을 도는 디렉터가 걸음마다 읽어 컴퓨터 쪽의 판단 · 공격을 건너뛴다. */
+        bool isBotHeld() const { return _bBotsHeld == SW_TRUE; }
 
     private:
+        friend struct GameModeComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief 판이 도는 동안 @p interval 마다 `logStatus` 를 부르게 합니다(서브틱 주기). 판을 열 때 씬 칸 `_statusLogInterval` 이 0 보다 크면 베이스가 겁니다 — 디렉터마다 칸 · 거는 줄을 적지 않는다.
          * @details 멈춘 씬(델타 0)에서는 주기가 차지 않는다. 틱 뒤 게임 스레드에서 부르므로 남의 오브젝트를 읽어도 된다(규칙과 같은 자리).
@@ -363,6 +359,10 @@ namespace sw
         void compactSpawned( const GameObjectManager& manager );
         /** @brief 프리팹 경로 @p prefabPath 의 풀입니다. 그 경로로 풀 스폰한 적이 없으면 nullptr 입니다. */
         PrefabPool* findPool( string_view prefabPath );
+        /** @brief 이 디렉터의 규칙이 도는 틱입니다. `_tickAfter` 를 걸었으면 규칙 서브틱이고, 아니면 주 틱입니다. 다른 디렉터가 선행 조건으로 겁니다. */
+        SubTickHandle getRuleTickHandle() const;
+        /** @brief 스폰한 런타임 오브젝트를 모두 지웁니다. 판은 그대로이고 다음 플러시가 그 상태대로 다시 스폰합니다(상태 저장은 걷지 않는다 — 세운 것은 파생이다). */
+        void despawnViews();
 
     private:
         PROPERTY( Category = "Game Mode", DisplayName = "Tick After",

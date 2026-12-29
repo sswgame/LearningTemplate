@@ -38,7 +38,6 @@ namespace sw
     public:
         explicit TelemetryEvent( const hashed_string& eventID );
 
-        TelemetryEvent& setBool( const hashed_string& name, bool bValue );
         TelemetryEvent& setInt( const hashed_string& name, int64 value );
         TelemetryEvent& setFloat( const hashed_string& name, float64 value );
         TelemetryEvent& setString( const hashed_string& name, string_view value );

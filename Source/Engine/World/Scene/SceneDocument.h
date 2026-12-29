@@ -301,19 +301,6 @@ namespace sw
          * @return 구간이 씬 오브젝트 목록으로 읽히지 않으면(잘림 · 손상) 오류를 남기고 false 입니다. @p sourcePath 는 로그용입니다.
          */
         [[nodiscard]] SW_API static bool readStreamingCellContent( const uint8* pData, uint64 size, vector<GameObjectNode>& outListNode, string_view sourcePath );
-        /** @brief 씬 오브젝트 목록을 셀 내용 형식으로 씁니다(`readStreamingCellContent` 의 짝 — 비우고 채운다). 읽을 목적(`_statePurpose`)은 쓰지 않습니다. 한도를 넘으면 오류를 남기고 false 이며 @p outBytes 는 비어 있습니다. */
-        [[nodiscard]] SW_API static bool writeStreamingCellContent( const vector<GameObjectNode>& listNode, vector<uint8>& outBytes );
-        /**
-         * @brief 세이브에 싣는 씬 오브젝트 목록을 씁니다(비우고 채운다) — 셀 내용 형식에 씬 오브젝트마다 런타임 칸(읽을 목적 `_statePurpose` · 쿠킹 상태 범위 · 월드 원점 · 컴포넌트 상태)을 더한다. 떠 둔 상태(스냅숏)와 문서 내용(저작)이 섞여도 제 목적으로 읽힌다.
-         * @details 스트리밍 셀(`SceneStreamingSubsystem::captureSaveState`)과 데이터 레이어 묶음(`SceneDataLayerSubsystem::captureSaveState`)이 같은 형식을 쓴다.
-         * @return 상태를 잃은 노드(`_bStateLost`)가 있거나 길이 한도를 넘어 아카이브가 오류면 오류를 남기고 false 이며 @p outBytes 는 비어 있다 — 잘린 목록 · 상태가 빠진 노드를 세이브에 싣지 않는다.
-         */
-        [[nodiscard]] SW_API static bool writeSavedNodes( const vector<GameObjectNode>& listNode, vector<uint8>& outBytes );
-        /**
-         * @brief `writeSavedNodes` 의 짝입니다. 잘렸거나 목적 수 · 값이 틀리면 오류를 남기고 false 입니다(@p sourcePath 는 로그용).
-         * @param wideFileID 파일 id 상한(`kMaxLocalFileID`)을 보지 않는 넓은 id 하나입니다 — 하위 레벨 세이브의 앵커(`SceneSubLevelSubsystem::computeAnchorFileID`). 0 이면 없다.
-         */
-        [[nodiscard]] SW_API static bool readSavedNodes( const uint8* pData, uint64 size, vector<GameObjectNode>& outListNode, string_view sourcePath, uint64 wideFileID = 0 );
         /**
          * @brief 세이브 씬 오브젝트 목록을 길이가 붙은 구간 하나로 씁니다 · 읽습니다(`writeSavedNodes` · `readSavedNodes`). 세이브 몫의 `serializeState` 가 칸 하나로 부른다.
          * @details 읽다 어긋나거나 쓰지 못하면(`writeSavedNodes` 가 false) @p io 를 실패로 남긴다. 인자는 `readSavedNodes` 와 같다.
@@ -325,6 +312,8 @@ namespace sw
         SW_API size_t computeTotalGameObjectCount() const;
 
     private:
+        friend struct SceneDocumentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief XML 읽기 입구 둘(`load` · `loadFromFile`)이 읽은 문서를 풉니다.
          * @details 에셋 id 와 디스크 경로는 입구가 형식으로 갈라 읽는다 — 안쪽이 열거형으로 고르면 같은 글이 어느 쪽으로도 흘러간다. 기본값 문서(`StagedRead` 의 새 값)에서 돈다.
@@ -345,6 +334,19 @@ namespace sw
          * @param fieldWrite `OmitDefaults` 면 월드 설정과 씬 오브젝트 상태에서 형식 기본값과 같은 칸을 뺍니다. 부모와 견주는 글은 `WriteAll` 입니다.
          */
         [[nodiscard]] bool writeXMLDocument( XMLDocument& outDoc, AssetFieldWrite fieldWrite ) const;
+        /** @brief 씬 오브젝트 목록을 셀 내용 형식으로 씁니다(`readStreamingCellContent` 의 짝 — 비우고 채운다). 읽을 목적(`_statePurpose`)은 쓰지 않습니다. 한도를 넘으면 오류를 남기고 false 이며 @p outBytes 는 비어 있습니다. */
+        [[nodiscard]] SW_API static bool writeStreamingCellContent( const vector<GameObjectNode>& listNode, vector<uint8>& outBytes );
+        /**
+         * @brief 세이브에 싣는 씬 오브젝트 목록을 씁니다(비우고 채운다) — 셀 내용 형식에 씬 오브젝트마다 런타임 칸(읽을 목적 `_statePurpose` · 쿠킹 상태 범위 · 월드 원점 · 컴포넌트 상태)을 더한다. 떠 둔 상태(스냅숏)와 문서 내용(저작)이 섞여도 제 목적으로 읽힌다.
+         * @details 스트리밍 셀(`SceneStreamingSubsystem::captureSaveState`)과 데이터 레이어 묶음(`SceneDataLayerSubsystem::captureSaveState`)이 같은 형식을 쓴다.
+         * @return 상태를 잃은 노드(`_bStateLost`)가 있거나 길이 한도를 넘어 아카이브가 오류면 오류를 남기고 false 이며 @p outBytes 는 비어 있다 — 잘린 목록 · 상태가 빠진 노드를 세이브에 싣지 않는다.
+         */
+        [[nodiscard]] SW_API static bool writeSavedNodes( const vector<GameObjectNode>& listNode, vector<uint8>& outBytes );
+        /**
+         * @brief `writeSavedNodes` 의 짝입니다. 잘렸거나 목적 수 · 값이 틀리면 오류를 남기고 false 입니다(@p sourcePath 는 로그용).
+         * @param wideFileID 파일 id 상한(`kMaxLocalFileID`)을 보지 않는 넓은 id 하나입니다 — 하위 레벨 세이브의 앵커(`SceneSubLevelSubsystem::computeAnchorFileID`). 0 이면 없다.
+         */
+        [[nodiscard]] SW_API static bool readSavedNodes( const uint8* pData, uint64 size, vector<GameObjectNode>& outListNode, string_view sourcePath, uint64 wideFileID = 0 );
     };
 
 } // namespace sw

@@ -16,6 +16,15 @@
 
 #include "Core/Container/EnumArray.h"
 
+namespace sw
+{
+    /** @struct PoseAfterimageComponentTestAccess @brief `PoseAfterimageComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PoseAfterimageComponentTestAccess
+    {
+        static float32 computeOpacity( const FloatCurve& opacityOverLife, float32 ageRatio, float32 baseAlpha ) { return PoseAfterimageComponent::computeOpacity( opacityOverLife, ageRatio, baseAlpha ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestPoseAfterimage )
 
 using namespace sw;
@@ -50,11 +59,11 @@ SW_TEST_CASE( PoseAfterimageTest, OpacityFollowsTheCurve )
     FloatCurve curve;
     (void)curve.addKey( 0.0f, 1.0f );
     (void)curve.addKey( 1.0f, 0.0f );
-    SW_EXPECT_NEAR( 0.6f, PoseAfterimageComponent::computeOpacity( curve, 0.0f, 0.6f ), 1e-5f );
-    SW_EXPECT_NEAR( 0.3f, PoseAfterimageComponent::computeOpacity( curve, 0.5f, 0.6f ), 1e-4f );
-    SW_EXPECT_NEAR( 0.0f, PoseAfterimageComponent::computeOpacity( curve, 2.0f, 0.6f ), 1e-5f ); // 비율은 1 에서 자른다
-    SW_EXPECT_NEAR( 1.0f, PoseAfterimageComponent::computeOpacity( curve, 0.0f, 3.0f ), 1e-5f ); // 결과는 1 에서 자른다
-    SW_EXPECT_NEAR( 0.0f, PoseAfterimageComponent::computeOpacity( FloatCurve{}, 0.0f, 1.0f ), 1e-5f );
+    SW_EXPECT_NEAR( 0.6f, PoseAfterimageComponentTestAccess::computeOpacity( curve, 0.0f, 0.6f ), 1e-5f );
+    SW_EXPECT_NEAR( 0.3f, PoseAfterimageComponentTestAccess::computeOpacity( curve, 0.5f, 0.6f ), 1e-4f );
+    SW_EXPECT_NEAR( 0.0f, PoseAfterimageComponentTestAccess::computeOpacity( curve, 2.0f, 0.6f ), 1e-5f ); // 비율은 1 에서 자른다
+    SW_EXPECT_NEAR( 1.0f, PoseAfterimageComponentTestAccess::computeOpacity( curve, 0.0f, 3.0f ), 1e-5f ); // 결과는 1 에서 자른다
+    SW_EXPECT_NEAR( 0.0f, PoseAfterimageComponentTestAccess::computeOpacity( FloatCurve{}, 0.0f, 1.0f ), 1e-5f );
 }
 
 /** @brief [PoseAfterimageTest] 시작할 때 사본 풀을 꺼 둔 채 만들고, 스킨 메시를 아직 입지 않은 원본은 잔상을 남기지 않으며, 끝나면 남기기를 멈춘다 */

@@ -573,7 +573,6 @@ namespace sw
         static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "camerapresets", AssetPathRule{ {}, {}, ".cameras.xml" }, {} );
         CameraPresetCatalog();
 
-        void addBlendRule( const CameraBlendRule& rule );
         void clear();
 
         /**
@@ -582,8 +581,6 @@ namespace sw
          *          Cinemachine 의 Custom Blends 와 같은 순서이다.
          */
         const BlendCurveDef& getBlend( const hashed_string& from, const hashed_string& to ) const;
-        const BlendCurveDef& getDefaultBlend() const { return _defaultBlend; }
-        void                 setDefaultBlend( const BlendCurveDef& blend ) { _defaultBlend = blend; }
 
         /** @brief 상황 표입니다(적은 순서). */
         const vector<CameraContextDef>& getContextList() const { return _listContext; }
@@ -599,6 +596,9 @@ namespace sw
 
         /** @brief 지수 감쇠의 이번 스텝 비율(1 - e^(-dt/τ))입니다. 시간 상수가 0 이하면 1(바로 따라붙음)이고, 시간이 0 이하면 0 입니다. */
         static float32 computeDampingAlpha( Duration timeConstant, float32 deltaTime );
+
+    private:
+        void addBlendRule( const CameraBlendRule& rule );
 
     private:
         static constexpr const utf8* kXMLRootName = "CameraPresetCatalog"; ///< 루트 원소(`XMLCatalog`)

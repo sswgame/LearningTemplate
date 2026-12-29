@@ -111,8 +111,6 @@ namespace sw
         /** @brief 씬들입니다(id 순, 같은 id 없음). */
         const SceneSet& getScenes() const { return _uniqueScene; }
 
-        /** @brief 도메인(`game/dlc_winter`)의 줄기(`game_dlc_winter` — 팩 파일 이름과 같은 납작한 이름)입니다. */
-        static string makeDomainStem( string_view domain );
         /**
          * @brief 다른 도메인의 목록 @p other 를 정렬 병합합니다.
          * @return 같은 청크 이름 · 같은 씬이 두 목록에 있으면(같은 도메인을 두 파일이 적었다) 오류를 남기고 false 이며 이 목록은 그대로다.

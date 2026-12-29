@@ -11,6 +11,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSTestWorld.h"
 
+namespace sw
+{
+    /** @struct SkirmishMatchTestAccess @brief `SkirmishMatch` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SkirmishMatchTestAccess
+    {
+        static bool isMatchEnded( const SkirmishMatch& self ) { return self.isMatchEnded(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestSkirmishMatch )
 
 using namespace sw;
@@ -157,7 +166,7 @@ SW_TEST_CASE( SkirmishMatchTest, MatchOpensFromTheMapData )
     SW_EXPECT_TRUE( match.getWorld().isTerrainBlocked( 18, 16 ) );
     SW_EXPECT_FALSE( match.getWorld().isTerrainBlocked( -1, 0 ) );
     SW_EXPECT_FALSE( match.getWorld().isTerrainBlocked( kMapWidth, 0 ) );
-    SW_EXPECT_FALSE( match.isMatchEnded() );
+    SW_EXPECT_FALSE( SkirmishMatchTestAccess::isMatchEnded( match ) );
 }
 
 /**
@@ -348,7 +357,7 @@ SW_TEST_CASE( SkirmishMatchTest, MissionTriggersFireOnceAndDeclareTheWinner )
     SkirmishMatch won;
     SW_REQUIRE_TRUE( map.open( won, catalog, kBothHuman, makeSettings() ) );
     run( won, 2 );
-    SW_REQUIRE_TRUE( won.isMatchEnded() );
+    SW_REQUIRE_TRUE( SkirmishMatchTestAccess::isMatchEnded( won ) );
     SW_EXPECT_TRUE( won.getWorld().getWinningTeam() == optional<int32>( 0 ) );
 }
 

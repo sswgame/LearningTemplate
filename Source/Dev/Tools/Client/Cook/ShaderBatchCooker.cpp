@@ -53,6 +53,7 @@
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderBackendRunResult.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
+#include "Engine/Rendering/Graphics/Shader/Compile/ShaderSourceResolver.h"
 #include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionData.h"
 #include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionLibrary.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassInputSignature.h"
@@ -848,6 +849,24 @@ namespace sw
                 return failedCount == 0;
             }
         };
+
+        /** @brief 쿠킹을 시작하지 못한 요약입니다(실패 하나로 센다 — `App --cook-shaders` 가 실패로 끝난다). */
+        ShaderCookSummary makeFailed()
+        {
+            ShaderCookSummary summary{};
+            summary._failedCount = 1;
+            return summary;
+        }
+
+        /** @brief `shaders` 폴더 칸 앞의 도메인입니다(`game/Shaders/x.hlsl` → `game`). 빈 값 규칙은 `getShadersFolder` 와 같습니다. */
+        optional<string_view> getDomain( const ShaderSourceID& self )
+        {
+            const optional<string_view> shadersFolder = self.getShadersFolder();
+            if ( shadersFolder.has_value() == false )
+                return nullopt;
+            // 끝 칸은 `shaders` 와 길이가 같다(대소문자만 다를 수 있다) - 그 칸과 앞 `/` 를 뗀다.
+            return shadersFolder->substr( 0, shadersFolder->size() - string_view( constant::path::kShaderFolder ).size() - 1 );
+        }
     } // namespace
 
     void ShaderBatchCooker::collectBakeVariants( const vector<ShaderCookRequest>& listRequest, const vector<RHIBackend>& listBackend, vector<ShaderCompileDesc>& outListDesc )
@@ -901,14 +920,14 @@ namespace sw
                     SW_LOG_ERROR_ID( "ShaderCooker.SampleRuleInvalid", "%#", rule.error() );
                 else
                     SW_LOG_ERROR_ID( "ShaderCooker.SampleNeedsEmptyStaging", "A sample cook needs an empty cooked folder (it would remove the binaries it does not cook): '%#'", cookedDir.str() );
-                return ShaderCookSummary::makeFailed();
+                return makeFailed();
             }
             listSampleAxis = rule->_listCoverAxis;
         }
 
         vector<ShaderCookRequest> listRequest;
         if ( ShaderBatchCookerInternal::collectRequests( contentRoot, listRequest ) == false )
-            return ShaderCookSummary::makeFailed();
+            return makeFailed();
         if ( scope == ShaderCookScope::Sample )
         {
             const size_t requestCount = listRequest.size();
@@ -1007,7 +1026,7 @@ namespace sw
         for ( const ShaderCookRequest& request : listRequest )
         {
             const ShaderSourceID        source{ request._shaderPath }; // 도메인 값은 이 객체의 글을 가리킨다
-            const optional<string_view> sourceDomain = source.getDomain();
+            const optional<string_view> sourceDomain = getDomain( source );
             if ( sourceDomain.has_value() == false )
                 continue;
             string domain{ *sourceDomain };
@@ -1170,13 +1189,13 @@ namespace sw
         if ( cookedDir.empty() )
         {
             SW_LOG_ERROR_ID( "ShaderCooker.ShaderCookNeedsCooked", "Shader cook needs -cooked-dir=<folder> (the staging folder of cooked shaders, scenes and prefabs)" );
-            return ShaderCookSummary::makeFailed();
+            return makeFailed();
         }
         state._resolver = ShaderSourceResolver::make( engine::EngineScopeUtil::getSubsystem<AssetPaths>() );
         if ( state._resolver.has_value() == false )
         {
             SW_LOG_ERROR_ID( "ShaderCooker.ShaderCookCannotResolve", "Shader cook cannot resolve the shader include roots (see the error above)" );
-            return ShaderCookSummary::makeFailed();
+            return makeFailed();
         }
         state._cookedDir = cookedDir;
 

@@ -59,7 +59,6 @@ namespace sw
         explicit SerializeContext( SerializePurpose purpose ) noexcept
             : _mapHandler{}
             , _pBuiltinHandlers{}
-            , _pTypeRegistry{ nullptr }
             , _pOuterInstance{ nullptr }
             , _pOwnedPointerCreateFn{ nullptr }
             , _pRuntimeTypeInfoFn{ nullptr }
@@ -79,22 +78,6 @@ namespace sw
         void registerBinaryHandler( const hashed_string& typeName, BinaryWriteFunction writeFn, BinaryReadFunction readFn );
         /** @brief 텍스트 읽기/쓰기 커스텀 핸들러를 등록합니다. @p equalFn 은 비교를 글 없이 하는 값 형식만 주며, 다시 등록하면 writer 와 함께 바뀝니다. */
         void registerTextHandler( const hashed_string& typeName, TextWriteFunction writeFn, TextReadFunction readFn, TextEqualFunction equalFn = {} );
-        /**
-         * @brief 저장 글 하나로 읽고 쓰는 값 형식 @p T 의 텍스트 핸들러를 `T::kTypeName` 으로 등록합니다. 쓰기는 `T::toText`, 읽기는 `bool T::assign( string_view )`,
-         *        비교는 `bool T::hasSameText( const T& ) const`(두 값의 `toText` 가 같은지)다.
-         * @details 에셋 참조 · 데이터 경로 · 카탈로그 키 · 에셋 태그가 쓴다. 상태 코덱(`StateIO::textValue`)도 같은 두 함수라 데이터 글과 상태 글이 갈리지 않는다.
-         */
-        template <typename T>
-        void registerTextValue()
-        {
-            registerTextHandler(
-                hashed_string( T::kTypeName ), []( const void* pValuePointer )
-            { return static_cast<const T*>( pValuePointer )->toText(); },
-                []( void* pValuePointer, string_view valueString )
-            { return static_cast<T*>( pValuePointer )->assign( valueString ); },
-                []( const void* pValuePointerA, const void* pValuePointerB )
-            { return static_cast<const T*>( pValuePointerA )->hasSameText( *static_cast<const T*>( pValuePointerB ) ); } );
-        }
 
         /**
          * @brief 바이너리 엄격 읽기가 타입에 없는 이름의 필드를 건너뛰고 계속할지 설정합니다. 켜면 (타입, 이름)마다 한 번 경고하고, 끄면(기본) 읽기가 실패합니다.
@@ -173,8 +156,6 @@ namespace sw
         const BinaryReadFunction*  findBinaryReader( ReflectBuiltinIndex builtinIndex ) const;
         const TextWriteFunction*   findTextWriter( ReflectBuiltinIndex builtinIndex ) const;
         const TextReadFunction*    findTextReader( ReflectBuiltinIndex builtinIndex ) const;
-        /** @brief 레지스트리를 따로 준 문맥이면 true 입니다 — 프로퍼티에 묶은 사실은 엔진 레지스트리의 것이라 이 문맥은 이름으로 찾는다. */
-        bool hasCustomTypeRegistry() const noexcept { return _pTypeRegistry != nullptr; }
         /** @brief 타입에 없는 이름의 필드를 건너뛰고 계속하는지(`setSkipUnknownProperties`) 반환합니다. */
         bool shouldSkipUnknownProperties() const { return _bSkipUnknownProperties == SW_TRUE; }
         /** @brief 타입에 있는데 값을 읽지 못한 필드를 건너뛰고 계속하는지(`setSkipUnreadableProperties`) 반환합니다. */
@@ -188,17 +169,6 @@ namespace sw
          * @details 목적이 쓰지 않는 필드는 읽을 때도 지금 값 그대로다(기본값을 채우지 않는다). 세이브는 옵트인 타입의 나머지 필드를, 저작 읽기는 `RuntimeState` 를 덮지 않는다.
          */
         SerializePurpose getPurpose() const { return _purpose; }
-
-        /**
-         * @brief 타입 · enum 을 찾을 레지스트리를 정합니다. nullptr 이면 엔진 전역 레지스트리입니다(기본).
-         * @details 직렬화의 깊은 경로(`ValueSerializer`)는 전역을 직접 부르지 않고 이 컨텍스트에게 묻는다. 테스트는 자기 레지스트리를
-         *          넣어 전역 등록 상태와 떨어진 채로 직렬화를 돌린다. 레지스트리는 이 컨텍스트로 직렬화하는 동안 살아 있어야 한다.
-         */
-        SerializeContext& setTypeRegistry( const TypeRegistry* pTypeRegistry )
-        {
-            _pTypeRegistry = pTypeRegistry;
-            return *this;
-        }
 
         /** @brief 이 컨텍스트가 타입 · enum 을 찾는 레지스트리입니다(`setTypeRegistry`, 없으면 엔진 전역). */
         const TypeRegistry& getTypeRegistry() const;
@@ -273,6 +243,24 @@ namespace sw
         static SerializeContext deriveFromDefault( SerializePurpose purpose );
 
     private:
+        /**
+         * @brief 저장 글 하나로 읽고 쓰는 값 형식 @p T 의 텍스트 핸들러를 `T::kTypeName` 으로 등록합니다. 쓰기는 `T::toText`, 읽기는 `bool T::assign( string_view )`,
+         *        비교는 `bool T::hasSameText( const T& ) const`(두 값의 `toText` 가 같은지)다.
+         * @details 에셋 참조 · 데이터 경로 · 카탈로그 키 · 에셋 태그가 쓴다. 상태 코덱(`StateIO::textValue`)도 같은 두 함수라 데이터 글과 상태 글이 갈리지 않는다.
+         */
+        template <typename T>
+        void registerTextValue()
+        {
+            registerTextHandler(
+                hashed_string( T::kTypeName ), []( const void* pValuePointer )
+            { return static_cast<const T*>( pValuePointer )->toText(); },
+                []( void* pValuePointer, string_view valueString )
+            { return static_cast<T*>( pValuePointer )->assign( valueString ); },
+                []( const void* pValuePointerA, const void* pValuePointerB )
+            { return static_cast<const T*>( pValuePointerA )->hasSameText( *static_cast<const T*>( pValuePointerB ) ); } );
+        }
+
+    private:
         /** @brief 내장 핸들러를 모두 등록한 표 문맥입니다. 프로그램에 한 벌이고 목적별 기본 문맥(`getDefault`)이 빌린다 — 처리기는 목적을 보지 않는다. */
         static const SerializeContext& getBuiltinContext();
 
@@ -305,9 +293,7 @@ namespace sw
         unordered_map<hashed_string, HandlerSlot> _mapHandler; ///< 내장형이 아닌 이름의 처리기
         shared_ptr<BuiltinHandlerTable>           _pBuiltinHandlers;
         /** @brief 자기 표에 없을 때 물어볼 곳입니다. 전역 내장 처리기 표(`getBuiltinContext`)라 수명은 프로그램 전체입니다. */
-        const SerializeContext* _pHandlerFallback{ nullptr };
-        /** @brief 타입 · enum 을 찾을 곳입니다. nullptr 이면 엔진 전역 레지스트리입니다. */
-        const TypeRegistry*         _pTypeRegistry;
+        const SerializeContext*     _pHandlerFallback{ nullptr };
         void*                       _pOuterInstance;
         OwnedPointerCreateFunction  _pOwnedPointerCreateFn;
         RuntimeTypeInfoFunction     _pRuntimeTypeInfoFn;
@@ -320,5 +306,4 @@ namespace sw
         uint8                       _bSchemaLayout             : 1;
         [[maybe_unused]] uint8      _reservedFlags             : 4;
     };
-
 } // namespace sw

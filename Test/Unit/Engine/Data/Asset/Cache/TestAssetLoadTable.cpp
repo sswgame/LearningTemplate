@@ -11,6 +11,20 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
+#include "Unit/Engine/Data/Asset/Cache/SharedAssetRefTestAccess.h"
+
+namespace sw
+{
+    /** @struct AssetLoadTableTestAccess @brief `AssetLoadTable` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AssetLoadTableTestAccess
+    {
+        template <typename Object, typename... Args>
+        static decltype( auto ) countVersions( Object& self, Args&&... args )
+        {
+            return self.countVersions( std::forward<Args>( args )... );
+        }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestAssetLoadTable )
 
@@ -270,11 +284,11 @@ SW_TEST_CASE( AssetLoadTableTest, ReloadsCollapseToOneVersion )
         SW_EXPECT_EQUAL( 2 + i, ref->_generation );
     }
     SW_EXPECT_FALSE( weakFirst.expired() ); // 옮기며 놓은 옛 판은 프레임 경계 두 번까지 남는다
-    SW_EXPECT_TRUE( table.countVersions() > size_t( 1 ) );
+    SW_EXPECT_TRUE( sw::AssetLoadTableTestAccess::countVersions( table ) > size_t( 1 ) );
     (void)table.collectRetired();
     (void)table.collectRetired();
     SW_EXPECT_TRUE( weakFirst.expired() );
-    SW_EXPECT_EQUAL( size_t( 1 ), table.countVersions() );
+    SW_EXPECT_EQUAL( size_t( 1 ), sw::AssetLoadTableTestAccess::countVersions( table ) );
     SW_EXPECT_EQUAL( 6, ref->_generation );
     SW_EXPECT_EQUAL( 6, copy->_generation );
     SW_EXPECT_EQUAL( uint32( 0 ), table.followRefs() ); // 이미 최신이다
@@ -296,10 +310,10 @@ SW_TEST_CASE( AssetLoadTableTest, RefReleaseAndBorrow )
     (void)table.collectRetired();
     (void)table.collectRetired();
     SW_EXPECT_EQUAL( size_t( 0 ), table.countLive() );
-    SW_EXPECT_EQUAL( size_t( 0 ), table.countVersions() );
+    SW_EXPECT_EQUAL( size_t( 0 ), sw::AssetLoadTableTestAccess::countVersions( table ) );
 
     const FakeAsset                     local{ 42 };
-    const sw::SharedAssetRef<FakeAsset> borrowed = sw::SharedAssetRef<FakeAsset>::borrow( &local );
+    const sw::SharedAssetRef<FakeAsset> borrowed = sw::SharedAssetRefTestAccess::borrow( &local );
     SW_EXPECT_TRUE( borrowed.get() == &local );
     SW_EXPECT_TRUE( borrowed.snapshot().get() == &local );  // 스냅숏을 쥐는 쪽(워커 일감)도 빌린 값을 읽는다
     SW_EXPECT_EQUAL( 0L, borrowed.snapshot().use_count() ); // 소유하지 않는다 — 수명은 빌려준 쪽이 지킨다

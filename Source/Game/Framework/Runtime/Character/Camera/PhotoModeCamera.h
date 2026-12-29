@@ -86,18 +86,9 @@ namespace sw
         /** @brief @p base 를 바탕으로 위치, 방향, 시야각이나 화면 높이를 덮고 노출 보정을 더한 포즈입니다. 꺼 있으면 @p base 그대로입니다. */
         CameraPose makePose( const CameraPose& base ) const;
 
-        void                     setSettings( const PhotoModeSettings& settings ) { _settings = settings; }
-        const PhotoModeSettings& getSettings() const { return _settings; }
-        const float3&            getPosition() const { return _position; }
+        void setSettings( const PhotoModeSettings& settings ) { _settings = settings; }
         /** @brief 자리를 @p delta 만큼 옮깁니다(월드 원점 이동). */
-        void              applyWorldOffset( const float3& delta ) { _position += delta; }
-        float32           getYaw() const { return _yaw; }
-        float32           getPitch() const { return _pitch; }
-        float32           getRoll() const { return _roll; }
-        const quaternion& getRotation() const { return _rotation; }
-        float32           getFieldOfViewY() const { return _fieldOfViewY; }
-        float32           getOrthoHeight() const { return _orthoHeight; }
-        float32           getExposureOffset() const { return _exposureOffset; }
+        void applyWorldOffset( const float3& delta ) { _position += delta; }
 
     private:
         PhotoModeSettings _settings;

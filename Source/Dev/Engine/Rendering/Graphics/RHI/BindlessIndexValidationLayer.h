@@ -32,15 +32,18 @@ namespace sw
         void recordAbsent( const hashed_string& passName, const hashed_string& fieldName, uint32 element ) override;
         bool validateStride( const IRHIDevice& device, const hashed_string& passName, const hashed_string& fieldName, uint32 shaderStride, RHIBufferSRVIndex buffer ) override;
 
+        /** @brief 남긴 자리의 저장소입니다(.cpp 에 정의 — 잠금 · 해시 집합이 헤더로 새지 않게). */
+        struct State;
+
+    private:
+        friend struct BindlessIndexValidationLayerTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 지금까지 오류 로그를 남긴(죽은 번호) 자리 수입니다(테스트 · 개발 명령). */
         uint32 getReportCount() const;
         /** @brief 지금까지 "없음" 정보 로그를 남긴 자리 수입니다. */
         uint32 getAbsentNoteCount() const;
         /** @brief 지금까지 원소 크기 어긋남을 남긴 자리 수입니다. */
         uint32 getStrideReportCount() const;
-
-        /** @brief 남긴 자리의 저장소입니다(.cpp 에 정의 — 잠금 · 해시 집합이 헤더로 새지 않게). */
-        struct State;
 
     private:
         IBindlessIndexValidator* _pInner;

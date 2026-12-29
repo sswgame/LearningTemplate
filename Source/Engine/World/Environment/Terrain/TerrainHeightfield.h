@@ -114,8 +114,6 @@ namespace sw
          * @return 해상도가 2 보다 작거나 원본 크기가 맞지 않으면 false 입니다.
          */
         [[nodiscard]] static bool resampleHoles( const vector<uint8>& listSource, uint32 sourceResolution, uint32 targetResolution, vector<uint8>& outListHole );
-        /** @brief 지금 높이를 원시 높이장으로 되돌립니다(높이 = `heightMin` + 원시 / 65535 × 범위의 역변환). 구멍 마스크는 그대로 담습니다. */
-        void makeHeightfieldAsset( float32 heightMin, float32 heightMax, HeightfieldAsset& outData ) const { makeHeightfieldAsset( _listHeight, heightMin, heightMax, outData ); }
         /** @brief 이 높이장과 같은 배치의 높이 @p listHeight(지형의 원본 높이 — 높이 레이어를 덮기 전)를 원시 높이장으로 되돌립니다. 원점 · 구멍은 이 높이장의 것입니다. */
         void makeHeightfieldAsset( const vector<float32>& listHeight, float32 heightMin, float32 heightMax, HeightfieldAsset& outData ) const;
 
@@ -158,16 +156,18 @@ namespace sw
          * @details 구멍 자리는 규칙이 볼 땅(높이)이 없어 칠한 값 그대로다.
          */
         SurfaceLayerWeights computeLayerWeightsAt( float32 worldX, float32 worldZ ) const;
-        /** @brief 지형의 정규 좌표 (u, v) ∈ [0, 1]² 의 칠한 가중치(합 1, 자동 규칙 없음 — 브러시가 고치는 값)입니다. */
-        SurfaceLayerWeights computeLayerWeightsAtUV( float32 terrainU, float32 terrainV ) const;
 
     private:
+        friend struct TerrainHeightfieldTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 월드 (x, z) 를 샘플 공간 연속 좌표로 옮깁니다. 지형 밖이면 false 입니다. */
         bool toSampleSpace( float32 worldX, float32 worldZ, float32& outSampleX, float32& outSampleZ ) const;
         /** @brief 칠한 가중치 @p painted 에 월드 (x, z) 의 경사 · 높이로 레이어 자동 규칙을 레이어 순서대로 덮습니다. 켠 규칙이 없거나 구멍이면 그대로입니다. */
         SurfaceLayerWeights applyLayerRules( const SurfaceLayerWeights& painted, float32 worldX, float32 worldZ ) const;
         /** @brief 스플랫 텍셀 (x, z) 의 첫 레이어 바이트 위치입니다. 텍셀은 스플랫 안이어야 합니다. */
         size_t toSplatByteOffset( uint32 texelX, uint32 texelZ ) const { return _splatGrid.toOffset( static_cast<int32>( texelX ), static_cast<int32>( texelZ ) ) * SurfaceLayerWeights::kLayerCount; }
+        /** @brief 지형의 정규 좌표 (u, v) ∈ [0, 1]² 의 칠한 가중치(합 1, 자동 규칙 없음 — 브러시가 고치는 값)입니다. */
+        SurfaceLayerWeights computeLayerWeightsAtUV( float32 terrainU, float32 terrainV ) const;
 
     private:
         vector<float32>  _listHeight;

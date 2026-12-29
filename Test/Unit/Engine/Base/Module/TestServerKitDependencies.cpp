@@ -56,13 +56,13 @@ namespace
 /** @brief [ServerKitDependenciesTest] 의존 키트 이름은 형식 목록의 제공 키트 상수에서만 나온다 */
 SW_TEST_CASE( ServerKitDependenciesTest, ProviderKitNamesComeFromTheTypeList )
 {
-    const span<const utf8* const> listRequired = TestServerKits::getRequiredKits();
+    const span<const utf8* const> listRequired = ServerKitInterfaceList::ProviderKitList<ITestStore>::get();
     SW_REQUIRE_EQUAL( listRequired.size(), size_t( 1 ) );
     SW_EXPECT_EQUAL( string_view( listRequired[0] ), string_view( "test.base" ) );
-    const span<const utf8* const> listOptional = TestServerKits::getOptionalKits();
+    const span<const utf8* const> listOptional = ServerKitInterfaceList::ProviderKitList<ITestBackfill>::get();
     SW_REQUIRE_EQUAL( listOptional.size(), size_t( 1 ) );
     SW_EXPECT_EQUAL( string_view( listOptional[0] ), string_view( "test.matchmaking" ) );
-    SW_EXPECT_EQUAL( ( ServerKitDependencies<ServerKitRequired<>, ServerKitOptional<>>::getRequiredKits().size() ), size_t( 0 ) );
+    SW_EXPECT_EQUAL( ServerKitInterfaceList::ProviderKitList<>::get().size(), size_t( 0 ) );
 }
 
 /** @brief [ServerKitDependenciesTest] 조립이 섰는데 필수 인터페이스가 없으면 기동 확인이 제공 키트 이름으로 거절하고 묶음도 비며, 조립이 없으면 확인할 것이 없다 */

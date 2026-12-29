@@ -60,10 +60,9 @@ namespace sw
         /** @brief 멈추고 합류합니다 — 자는 스레드를 깨운다(깨울 수단이 없는 전송이면 최대 `_maxWait` 남짓). 돌고 있지 않으면 아무것도 하지 않는다. */
         void stop();
 
-        /** @brief `start` 뒤 `stop` 전입니다(소유 스레드에서 묻는다 — 띄우고 합류하는 스레드와 같다). */
-        bool isRunning() const { return _thread.joinable(); }
-
     private:
+        friend struct NetEndpointThreadTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 스레드 본문입니다. @p stopToken 이 정지를 받을 때까지 엔드포인트를 갱신합니다. */
         void run( const StopToken& stopToken );
 

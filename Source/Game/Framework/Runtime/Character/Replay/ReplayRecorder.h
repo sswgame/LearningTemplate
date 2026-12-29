@@ -97,8 +97,6 @@ namespace sw
          *        기록 세션(`ReplaySubsystem`)이 프레임 앞에서 거둬 다음에 돌 틱에 적는다. 재생은 그 틱까지 도착을 붙잡고 그 틱에 내놓는다(NEXT 0.5 P9).
          */
         void recordArrival( uint64 arrivalID );
-        /** @brief 지금 틱에서 키 틱 @p keyTick 으로 되돌아간다는 표시입니다. 되돌리기 전에 부른다. */
-        void recordRestore( uint32 keyTick );
         /**
          * @brief 지금 틱의 키를 찍고 그 키로 돌아온다는 표시(`Restore`)를 더합니다. 찍은 키 바이트를 @p outKeyBytes 로 냅니다.
          * @details 로컬 킬캠이 기록 밖에서 장면을 돌린 뒤 이 자리로 돌아올 때 쓴다(`ReplaySubsystem::startKillcam`). 재생기도 이 틱에 같은 키로 되돌리므로(`ReplayPlayer`)
@@ -126,6 +124,8 @@ namespace sw
         [[nodiscard]] ReplayFile takeFile() { return std::move( _file ); }
 
     private:
+        friend struct ReplayRecorderTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         // 연결(`_pControlSystem`)은 두 쪽이 함께 맺고 끊는다. 조종 시스템만 이 칸을 쓴다.
         friend class ControlSystem;
 
@@ -151,6 +151,8 @@ namespace sw
         [[nodiscard]] static bool appendIntents( ReplayFile& inoutFile, vector<NamedTrack>& inoutListTrack, uint32 tick, const ControlIntentHistory& history, int32 nameThroughTrackCount );
         /** @brief 세계의 지금 틱에 @p track 덩이로 @p bytes 를 더합니다. */
         void addChunkNow( ReplayTrack track, vector<uint8>&& bytes );
+        /** @brief 지금 틱에서 키 틱 @p keyTick 으로 되돌아간다는 표시입니다. 되돌리기 전에 부른다. */
+        void recordRestore( uint32 keyTick );
 
     private:
         ReplayFile           _file;

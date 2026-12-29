@@ -34,11 +34,6 @@ namespace sw
          */
         static void resolveLevels( const vector<uint32>& listCodepoint, TextDirection paragraphDirection, vector<uint8>& outListLevel );
         /**
-         * @brief 단순 버전의 수준입니다(위 머리말의 지원 범위). 복합 문자 빌드(`SW_ENABLE_COMPLEX_TEXT`)가 아니면 `resolveLevels` 가 이것입니다.
-         * @details 복합 문자 빌드는 `Text/Backend/ComplexBidiUtil` 의 전체 UAX #9 가 수준을 정한다. 재배열(`reorderVisually`) · 거울 문자는 두 빌드가 같은 코드다.
-         */
-        static void resolveSimpleLevels( const vector<uint32>& listCodepoint, TextDirection paragraphDirection, vector<uint8>& outListLevel );
-        /**
          * @brief 한 줄의 수준 열 @p listLevel 을 눈에 보이는 순서(왼쪽 → 오른쪽)로 바꾼 논리 번호 열을 @p outListIndex 에 채웁니다(L2).
          * @details 가장 높은 수준부터 가장 낮은 홀수 수준까지, 그 수준 이상이 이어진 구간을 차례로 뒤집습니다.
          */

@@ -725,7 +725,7 @@ namespace sw
 
     const TypeRegistry& SerializeContext::getTypeRegistry() const
     {
-        return ( _pTypeRegistry != nullptr ) ? *_pTypeRegistry : engine::EngineScopeUtil::getSubsystem<TypeRegistry>();
+        return engine::EngineScopeUtil::getSubsystem<TypeRegistry>();
     }
 
     void* SerializeContext::createOwnedPointer( string_view writtenName, const TypeInfo*& pOutType ) const

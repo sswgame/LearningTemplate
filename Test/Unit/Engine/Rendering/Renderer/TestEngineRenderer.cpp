@@ -5,12 +5,23 @@
  */
 #include "pch.h"
 
+#include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/Rendering/Graphics/RHI/RHI.h"
 #include "Engine/Rendering/Renderer/EngineRenderer.h"
+#include "Engine/System/Config/RHIBackend.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
+
+namespace sw
+{
+    /** @struct EngineRendererTestAccess @brief `EngineRenderer` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EngineRendererTestAccess
+    {
+        static optional<RHIDeviceLostPolicy> decideDeviceLostResponse( const IRHIDevice& device, RHIBackend backend, RHIDeviceLostPolicy policy ) { return EngineRenderer::decideDeviceLostResponse( device, backend, policy ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestEngineRenderer )
 
@@ -24,11 +35,11 @@ SW_TEST_CASE( EngineRendererTest, LostDeviceQuitsWithDeviceLostCode )
 {
     test::FakeRHIDevice device;
     SW_EXPECT_FALSE( device.isDeviceLost() );
-    SW_EXPECT_FALSE_MSG( EngineRenderer::decideDeviceLostResponse( device, RHIBackend::DirectX12, RHIDeviceLostPolicy::Quit ).has_value(), "a live device must not end the loop" );
+    SW_EXPECT_FALSE_MSG( EngineRendererTestAccess::decideDeviceLostResponse( device, RHIBackend::DirectX12, RHIDeviceLostPolicy::Quit ).has_value(), "a live device must not end the loop" );
 
     SW_EXPECT_TRUE( device.debugRemoveDevice() );
     SW_EXPECT_TRUE_MSG( device.isDeviceLost(), "IRHIDevice::isDeviceLost must read the backend's transfer-serial loss mark" );
-    const optional<RHIDeviceLostPolicy> response = EngineRenderer::decideDeviceLostResponse( device, RHIBackend::DirectX12, RHIDeviceLostPolicy::Quit );
+    const optional<RHIDeviceLostPolicy> response = EngineRendererTestAccess::decideDeviceLostResponse( device, RHIBackend::DirectX12, RHIDeviceLostPolicy::Quit );
     SW_EXPECT_TRUE_MSG( response.has_value() && *response == RHIDeviceLostPolicy::Quit, "the Quit policy must quit (ProcessExitCode::DeviceLost)" );
 }
 
@@ -43,14 +54,14 @@ SW_TEST_CASE( EngineRendererTest, RecreatePolicyQuitsOnBackendsThatCannotRecreat
     const RHIBackend arrRecreatable[] = { RHIBackend::DirectX11, RHIBackend::DirectX12, RHIBackend::Vulkan };
     for ( const RHIBackend backend : arrRecreatable )
     {
-        const optional<RHIDeviceLostPolicy> response = EngineRenderer::decideDeviceLostResponse( device, backend, RHIDeviceLostPolicy::Recreate );
+        const optional<RHIDeviceLostPolicy> response = EngineRendererTestAccess::decideDeviceLostResponse( device, backend, RHIDeviceLostPolicy::Recreate );
         SW_EXPECT_TRUE_MSG( response.has_value() && *response == RHIDeviceLostPolicy::Recreate, RHI::getBackendTypeName( backend ) );
     }
     const RHIBackend arrQuitOnly[] = { RHIBackend::OpenGL, RHIBackend::WebGPU };
     for ( const RHIBackend backend : arrQuitOnly )
     {
         SW_EXPECT_FALSE_MSG( RHI::canRecreateAfterDeviceLost( backend ), RHI::getBackendTypeName( backend ) );
-        const optional<RHIDeviceLostPolicy> response = EngineRenderer::decideDeviceLostResponse( device, backend, RHIDeviceLostPolicy::Recreate );
+        const optional<RHIDeviceLostPolicy> response = EngineRendererTestAccess::decideDeviceLostResponse( device, backend, RHIDeviceLostPolicy::Recreate );
         SW_EXPECT_TRUE_MSG( response.has_value() && *response == RHIDeviceLostPolicy::Quit, RHI::getBackendTypeName( backend ) );
     }
 }

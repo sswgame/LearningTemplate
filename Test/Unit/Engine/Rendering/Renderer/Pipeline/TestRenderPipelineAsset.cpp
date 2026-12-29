@@ -25,7 +25,6 @@
 #include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionData.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRendererUtil.h"
-#include "Engine/Rendering/Renderer/Frame/Resource/FramePSOManager.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassInputSignature.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfo.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPipelineAsset.h"
@@ -35,7 +34,11 @@
 #include "Engine/World/Environment/Sky/SkyGradient.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Content/AssetTypeRegistryTestAccess.h"
 #include "Unit/Engine/Data/Serialization/Inherit/MapDataInheritanceSource.h"
+#include "Unit/Engine/Rendering/Renderer/Frame/FrameRendererTestAccess.h"
+#include "Unit/Engine/Rendering/Renderer/Frame/Resource/FramePSOManagerTestAccess.h"
+#include "Unit/Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfoTestAccess.h"
 #include "Unit/Engine/Rendering/Renderer/Pipeline/RenderPipelineTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestRenderPipelineAsset )
@@ -49,7 +52,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, XMLStateReachesThePSO )
     RenderPipelineAsset asset;
     SW_REQUIRE_TRUE( RenderPipelineTestUtil::loadMeshState( asset, "_bEnableDepthTest=\"true\" _bEnableDepthWrite=\"false\" _blendPreset=\"Transparent\" _cullMode=\"None\"" ) );
     RHIPipelineStateDesc desc{};
-    FramePSOManager::applyPassRenderState( desc, "ForwardOpaque", &asset.getDesc()._listPass[0] );
+    FramePSOManagerTestAccess::applyPassRenderState( desc, "ForwardOpaque", &asset.getDesc()._listPass[0] );
     SW_EXPECT_EQUAL( 1, static_cast<int32>( desc._renderState._bEnableDepthTest ) );
     SW_EXPECT_EQUAL( 0, static_cast<int32>( desc._renderState._bEnableDepthWrite ) );              // 표는 깊이를 쓴다
     SW_EXPECT_TRUE( desc._renderState._arrBlendTarget[0] == BlendTargetState::makeStraightAlpha() ); // 표는 섞지 않는다
@@ -58,7 +61,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, XMLStateReachesThePSO )
 
     RenderPipelineAsset noDepth;
     SW_REQUIRE_TRUE( RenderPipelineTestUtil::loadMeshState( noDepth, "_bEnableDepthTest=\"false\" _bEnableDepthWrite=\"false\" _cullMode=\"Front\"", "ForwardOpaque", false ) );
-    FramePSOManager::applyPassRenderState( desc, "ForwardOpaque", &noDepth.getDesc()._listPass[0] );
+    FramePSOManagerTestAccess::applyPassRenderState( desc, "ForwardOpaque", &noDepth.getDesc()._listPass[0] );
     SW_EXPECT_EQUAL( 0, static_cast<int32>( desc._renderState._bEnableDepthTest ) );
     SW_EXPECT_TRUE( desc._depthStencilFormat == RHIFormat::Unknown );
     SW_EXPECT_TRUE( desc._renderState._cullMode == CullMode::Front );
@@ -68,12 +71,12 @@ SW_TEST_CASE( RenderPipelineAssetTest, XMLStateReachesThePSO )
 SW_TEST_CASE( RenderPipelineAssetTest, InternalSlotsUseTheTable )
 {
     RHIPipelineStateDesc desc{};
-    FramePSOManager::applyPassRenderState( desc, "ForwardOpaqueNoDepthWrite", nullptr );
+    FramePSOManagerTestAccess::applyPassRenderState( desc, "ForwardOpaqueNoDepthWrite", nullptr );
     SW_EXPECT_EQUAL( 1, static_cast<int32>( desc._renderState._bEnableDepthTest ) );
     SW_EXPECT_EQUAL( 0, static_cast<int32>( desc._renderState._bEnableDepthWrite ) );
     SW_EXPECT_TRUE( desc._renderState._cullMode == CullMode::Back );
 
-    FramePSOManager::applyPassRenderState( desc, "Canvas", nullptr );
+    FramePSOManagerTestAccess::applyPassRenderState( desc, "Canvas", nullptr );
     SW_EXPECT_EQUAL( 0, static_cast<int32>( desc._renderState._bEnableDepthTest ) );
     SW_EXPECT_TRUE( desc._renderState._arrBlendTarget[0] == BlendTargetState::makePremultipliedAlpha() );
     SW_EXPECT_TRUE( desc._renderState._cullMode == CullMode::None );
@@ -996,7 +999,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, PipelineChoiceTakesTheFirstFamilyFileWith
     SW_EXPECT_TRUE( engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render._defaultRenderPipeline.isSet() );
 
     vector<const AssetTypeDesc*> listType;
-    AssetTypeRegistry::collectPathMatches( "engine/pipelines/forward/forward_pipeline.xml", listType );
+    AssetTypeRegistryTestAccess::collectPathMatches( "engine/pipelines/forward/forward_pipeline.xml", listType );
     SW_REQUIRE_EQUAL( size_t( 1 ), listType.size() );
     SW_EXPECT_EQUAL( RenderPipelineAsset::kAssetType._name, listType[0]->_name );
     const shared_ptr<const RenderPipelineAsset> pCached = SharedAssetCache<RenderPipelineAsset>::load( "engine/pipelines/forward/forward_pipeline.xml" ).snapshot();
@@ -1728,7 +1731,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, StencilNeedsTheDepthAttachment )
     RenderPipelineAsset asset;
     SW_REQUIRE_TRUE( RenderPipelineTestUtil::loadMeshState( asset, "_bEnableStencil=\"true\" _stencilRef=\"7\" _stencilFrontCompare=\"Equal\" _stencilFrontPass=\"Replace\"" ) );
     RHIPipelineStateDesc desc{};
-    FramePSOManager::applyPassRenderState( desc, "ForwardOpaque", &asset.getDesc()._listPass[0] );
+    FramePSOManagerTestAccess::applyPassRenderState( desc, "ForwardOpaque", &asset.getDesc()._listPass[0] );
     SW_EXPECT_EQUAL( 7, static_cast<int32>( desc._renderState._stencilRef ) );
     SW_EXPECT_TRUE( desc._renderState._stencilFrontCompare == CompareOp::Equal );
     SW_EXPECT_TRUE( desc._renderState._stencilFrontPass == StencilOp::Replace );
@@ -1768,10 +1771,10 @@ SW_TEST_CASE( RenderPipelineAssetTest, VelocityOutputIsDeclaredByThePipeline )
     RenderPipelineAsset asset;
     SW_REQUIRE_TRUE( RenderPipelineTestUtil::load( asset, VelocityTestUtil::makeXML( "ForwardOpaque", "<item>SceneColor</item><item>SceneVelocity</item><item>SceneDepth</item>" ) ) );
     const RenderGraphPassDesc& pass = asset.getDesc()._listPass[0];
-    SW_EXPECT_TRUE( RenderPassTypeInfo::writesVelocityTo( "ForwardOpaque", &pass ) );
-    SW_EXPECT_TRUE( RenderPassTypeInfo::writesVelocityTo( "ForwardOpaqueNoDepthWrite", &pass ) ); // 대신 그리는 슬롯은 ForwardOpaque 의 서술을 받는다
-    SW_EXPECT_FALSE( RenderPassTypeInfo::writesVelocityTo( "Transparent", &pass ) );              // 반투명은 속도를 쓰지 않는다
-    SW_EXPECT_FALSE( RenderPassTypeInfo::writesVelocityTo( "ForwardOpaque", nullptr ) );
+    SW_EXPECT_TRUE( RenderPassTypeInfoTestAccess::writesVelocityTo( "ForwardOpaque", &pass ) );
+    SW_EXPECT_TRUE( RenderPassTypeInfoTestAccess::writesVelocityTo( "ForwardOpaqueNoDepthWrite", &pass ) ); // 대신 그리는 슬롯은 ForwardOpaque 의 서술을 받는다
+    SW_EXPECT_FALSE( RenderPassTypeInfoTestAccess::writesVelocityTo( "Transparent", &pass ) );              // 반투명은 속도를 쓰지 않는다
+    SW_EXPECT_FALSE( RenderPassTypeInfoTestAccess::writesVelocityTo( "ForwardOpaque", nullptr ) );
     const EngineDefaultAssets& assets = engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>();
     SW_EXPECT_TRUE( VectorUtil::contains( RenderPassTypeInfo::selectShader( "ForwardOpaque", &pass, assets )._listDefine, kVelocityDefine ) );
     SW_EXPECT_TRUE( VectorUtil::contains( RenderPassTypeInfo::selectShader( "ForwardOpaqueNoDepthWrite", &pass, assets )._listDefine, kVelocityDefine ) );
@@ -1780,7 +1783,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, VelocityOutputIsDeclaredByThePipeline )
     // 속도를 선언하지 않은 파이프라인은 첨부도 define 도 없다.
     RenderPipelineAsset withoutVelocity;
     SW_REQUIRE_TRUE( RenderPipelineTestUtil::load( withoutVelocity, VelocityTestUtil::makeXML( "ForwardOpaque", "<item>SceneColor</item><item>SceneDepth</item>" ) ) );
-    SW_EXPECT_FALSE( RenderPassTypeInfo::writesVelocityTo( "ForwardOpaque", &withoutVelocity.getDesc()._listPass[0] ) );
+    SW_EXPECT_FALSE( RenderPassTypeInfoTestAccess::writesVelocityTo( "ForwardOpaque", &withoutVelocity.getDesc()._listPass[0] ) );
 }
 
 /**
@@ -1794,9 +1797,9 @@ SW_TEST_CASE( RenderPipelineAssetTest, GBufferWritesVelocityWithoutTheVelocityDe
     SW_REQUIRE_TRUE( asset.load( AssetID{ string_view( "engine/pipelines/deferred/deferred_pipeline.xml" ) }, SerializeFormat::XML ) );
     const RenderGraphPassDesc* const pPass = asset.findUniquePass( "GBuffer" );
     SW_REQUIRE_NOT_NULL( pPass );
-    SW_EXPECT_TRUE( RenderPassTypeInfo::writesVelocityTo( "GBuffer", pPass ) );
+    SW_EXPECT_TRUE( RenderPassTypeInfoTestAccess::writesVelocityTo( "GBuffer", pPass ) );
     const vector<string> listDefine = RenderPassTypeInfo::selectShader( "GBuffer", pPass, engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>() )._listDefine;
-    SW_EXPECT_TRUE( VectorUtil::contains( listDefine, RenderPassTypeInfo::find( "GBuffer" ).getPassDefine() ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( listDefine, RenderPassTypeInfoTestAccess::getPassDefine( RenderPassTypeInfo::find( "GBuffer" ) ) ) );
     SW_EXPECT_FALSE( VectorUtil::contains( listDefine, string( kPassVelocityDefine ) ) );
 }
 
@@ -1840,7 +1843,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, ShippedPipelinesWireVelocity )
         bool bAnyWriter = false;
         for ( const RenderGraphPassDesc& pass : asset.getDesc()._listPass )
         {
-            bAnyWriter         = bAnyWriter || RenderPassTypeInfo::writesVelocityTo( pass._type, &pass );
+            bAnyWriter         = bAnyWriter || RenderPassTypeInfoTestAccess::writesVelocityTo( pass._type, &pass );
             const bool bReader = pass._type == "TAA" || pass._type == "MotionBlur";
             if ( bReader == false )
                 continue;
@@ -2892,7 +2895,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, FailedRendererKeepsRequestedPipeline )
     request._asset = make_shared<const RenderPipelineAsset>();
     FrameRenderer renderer;
     SW_EXPECT_FALSE( renderer.initialize( nullptr, nullptr, RenderFrameSettings{}, request, OcclusionCullingSettings{} ) ); // 장치가 없다
-    SW_EXPECT_TRUE( renderer.getStatus() == FrameRendererStatus::Failed );
+    SW_EXPECT_TRUE( FrameRendererTestAccess::getStatus( renderer ) == FrameRendererStatus::Failed );
     SW_EXPECT_TRUE( renderer.getPipeline().isSameAs( request ) );
 }
 

@@ -5,6 +5,7 @@
 #include "Foundation/Process/ShutdownSignal.h"
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Process/ShutdownSignalTestAccess.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
     #include "Core/Base/PlatformOSHeaders.h"
@@ -20,7 +21,7 @@ using namespace sw;
 
 SW_TEST_CASE( ShutdownSignalTest, FirstRequestWins, ._timeout = Duration::fromSeconds( 60 ), ._bIsolated = true )
 {
-    SW_EXPECT_FALSE( ShutdownSignal::isRequested() );
+    SW_EXPECT_FALSE( ShutdownSignalTestAccess::isRequested() );
     ShutdownSignal::request( ShutdownCause::Terminate );
     ShutdownSignal::request( ShutdownCause::ConsoleCommand );
     SW_EXPECT_TRUE( ShutdownSignal::getRequestedCause() == ShutdownCause::Terminate );

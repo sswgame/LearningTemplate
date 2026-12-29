@@ -13,6 +13,22 @@
 #include "Engine/Audio/AudioSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Audio/AudioSubsystemTestAccess.h"
+
+namespace sw
+{
+    /** @struct AudioPCMTestAccess @brief `AudioPCM` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AudioPCMTestAccess
+    {
+        static bool decodeWAV( const uint8* pBytes, size_t byteCount, AudioPCM& outPCM ) { return AudioPCM::decodeWAV( pBytes, byteCount, outPCM ); }
+    };
+
+    /** @struct AudioBinauralFilterTestAccess @brief `AudioBinauralFilter` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AudioBinauralFilterTestAccess
+    {
+        static float32 computeDelayFrames( float32 incidenceRadians ) { return AudioBinauralFilter::computeDelayFrames( incidenceRadians ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestAudioSurround )
 
@@ -182,7 +198,7 @@ SW_TEST_CASE( AudioSurroundTest, MultichannelClipKeepsTheCenterChannel )
     sw::AudioPCM::encodeWAVFloat32( listSample.data(), kFrameCount, 6, sw::AudioChannelLayoutInfo::getChannelMask( sw::AudioChannelLayout::Surround51 ),
                                     sw::AudioBlockView::kSampleRate, bytes );
     sw::AudioPCM pcm;
-    SW_REQUIRE_TRUE( sw::AudioPCM::decodeWAV( bytes.data(), bytes.size(), pcm ) );
+    SW_REQUIRE_TRUE( sw::AudioPCMTestAccess::decodeWAV( bytes.data(), bytes.size(), pcm ) );
     SW_EXPECT_EQUAL( 6u, static_cast<uint32>( pcm._channelCount ) );
     sw::AudioClipData clip;
     SW_REQUIRE_TRUE( sw::AudioClipData::convertPCM( pcm, clip ) );
@@ -208,13 +224,13 @@ SW_TEST_CASE( AudioSurroundTest, SpeakerModeResolvesAgainstTheDevice )
     full71._channelMask  = sw::AudioChannelLayoutInfo::getChannelMask( sw::AudioChannelLayout::Surround71 );
 
     sw::AudioChannelLayout layout{ sw::AudioChannelLayout::Stereo };
-    SW_EXPECT_TRUE( sw::AudioSubsystem::tryResolveLayout( sw::AudioSpeakerMode::Auto, none, layout ) && layout == sw::AudioChannelLayout::Stereo );
-    SW_EXPECT_TRUE( sw::AudioSubsystem::tryResolveLayout( sw::AudioSpeakerMode::Auto, side51, layout ) && layout == sw::AudioChannelLayout::Surround51 );
-    SW_EXPECT_TRUE( sw::AudioSubsystem::tryResolveLayout( sw::AudioSpeakerMode::Auto, full71, layout ) && layout == sw::AudioChannelLayout::Surround71 );
-    SW_EXPECT_TRUE( sw::AudioSubsystem::tryResolveLayout( sw::AudioSpeakerMode::Surround51, full71, layout ) && layout == sw::AudioChannelLayout::Surround51 );
-    SW_EXPECT_TRUE( sw::AudioSubsystem::tryResolveLayout( sw::AudioSpeakerMode::Surround71, none, layout ) && layout == sw::AudioChannelLayout::Surround71 );
-    SW_EXPECT_FALSE( sw::AudioSubsystem::tryResolveLayout( sw::AudioSpeakerMode::Surround51, stereo, layout ) );
-    SW_EXPECT_TRUE( sw::AudioSubsystem::tryResolveLayout( sw::AudioSpeakerMode::Headphones, stereo, layout ) && layout == sw::AudioChannelLayout::Binaural );
+    SW_EXPECT_TRUE( sw::AudioSubsystemTestAccess::tryResolveLayout( sw::AudioSpeakerMode::Auto, none, layout ) && layout == sw::AudioChannelLayout::Stereo );
+    SW_EXPECT_TRUE( sw::AudioSubsystemTestAccess::tryResolveLayout( sw::AudioSpeakerMode::Auto, side51, layout ) && layout == sw::AudioChannelLayout::Surround51 );
+    SW_EXPECT_TRUE( sw::AudioSubsystemTestAccess::tryResolveLayout( sw::AudioSpeakerMode::Auto, full71, layout ) && layout == sw::AudioChannelLayout::Surround71 );
+    SW_EXPECT_TRUE( sw::AudioSubsystemTestAccess::tryResolveLayout( sw::AudioSpeakerMode::Surround51, full71, layout ) && layout == sw::AudioChannelLayout::Surround51 );
+    SW_EXPECT_TRUE( sw::AudioSubsystemTestAccess::tryResolveLayout( sw::AudioSpeakerMode::Surround71, none, layout ) && layout == sw::AudioChannelLayout::Surround71 );
+    SW_EXPECT_FALSE( sw::AudioSubsystemTestAccess::tryResolveLayout( sw::AudioSpeakerMode::Surround51, stereo, layout ) );
+    SW_EXPECT_TRUE( sw::AudioSubsystemTestAccess::tryResolveLayout( sw::AudioSpeakerMode::Headphones, stereo, layout ) && layout == sw::AudioChannelLayout::Binaural );
 
     sw::AudioSpeakerMode mode{ sw::AudioSpeakerMode::Auto };
     SW_EXPECT_TRUE( sw::AudioSubsystem::tryParseSpeakerMode( "surround71", mode ) && mode == sw::AudioSpeakerMode::Surround71 );
@@ -245,7 +261,7 @@ SW_TEST_CASE( AudioSurroundTest, BinauralDelaysAndShadowsTheFarEar )
     SW_EXPECT_EQUAL( 0u, rightPeak );
     SW_EXPECT_TRUE( 30u <= leftPeak && leftPeak <= 33u );
     SW_EXPECT_TRUE( sw::MathUtil::abs( arrLeft[leftPeak] ) < sw::MathUtil::abs( arrRight[rightPeak] ) ); // 그림자 쪽 귀는 순간 응답이 작다
-    SW_EXPECT_NEAR( sw::AudioBinauralFilter::computeDelayFrames( sw::MathUtil::kPi ), 0.0875f / 343.0f * ( 1.0f + sw::MathUtil::kHalfPi ) * 48000.0f, 1e-3f );
+    SW_EXPECT_NEAR( sw::AudioBinauralFilterTestAccess::computeDelayFrames( sw::MathUtil::kPi ), 0.0875f / 343.0f * ( 1.0f + sw::MathUtil::kHalfPi ) * 48000.0f, 1e-3f );
 
     sw::AudioBinauralFilter front;
     front.setDirection( AudioSurroundTestInternal::makeAzimuth( 0.0f ) );

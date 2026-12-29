@@ -55,14 +55,16 @@ namespace sw
 
         /** @brief 쿼리에 그대로 실을 수 있는 글(영숫자 · `-` · `_` · `.`)이면 true 입니다. `TicketQuery` 의 키 · 티켓 · 서비스 이름을 검사합니다. */
         static bool isQuerySafe( string_view text );
-        /** @brief `TicketQuery` 의 확인 요청 주소입니다(설정 주소에 키 · 티켓 · 서비스 이름 인자를 덧붙인다). 테스트가 봅니다. */
-        string makeRequestURL( string_view ticket ) const;
 
     private:
+        friend struct ProfileAPILoginProviderTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 확인 번호 @p verificationID 의 빈 결과를 완료 버퍼에 더하고 그 참조를 돌려줍니다(호출자가 거절 · 쓸 수 없음 · 주체를 채운다). */
         PlatformLoginVerification& pushVerification( uint64 verificationID );
         /** @brief 응답 하나를 확인 결과로 바꿉니다. `TicketQuery` 는 결과 경로의 글이 성공 값이어야 주체를 읽습니다. */
         void readVerification( const HTTPClientResponse& response, PlatformLoginVerification& outVerification ) const;
+        /** @brief `TicketQuery` 의 확인 요청 주소입니다(설정 주소에 키 · 티켓 · 서비스 이름 인자를 덧붙인다). 테스트가 봅니다. */
+        string makeRequestURL( string_view ticket ) const;
 
     private:
         PlatformLoginProviderConfig            _settings;

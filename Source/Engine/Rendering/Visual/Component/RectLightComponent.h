@@ -36,28 +36,24 @@ namespace sw
         /** @brief 기본 소멸자입니다. */
         ~RectLightComponent() override = default;
 
-        /** @brief 사각형 너비(로컬 X, m)입니다. */
-        float32 getSourceWidth() const { return _sourceWidth; }
         /** @brief 사각형 너비를 설정합니다. `kMinSourceSize` 아래는 자릅니다. */
         void setSourceWidth( float32 width );
-        /** @brief 사각형 높이(로컬 Y, m)입니다. */
-        float32 getSourceHeight() const { return _sourceHeight; }
         /** @brief 사각형 높이를 설정합니다. `kMinSourceSize` 아래는 자릅니다. */
         void setSourceHeight( float32 height );
 
-        /** @brief 빛이 닿는 반경(m, 사각형에서 잰 거리)입니다. 이 밖은 0 입니다. */
-        float32 getRadius() const { return _radius; }
         /** @brief 반경을 설정합니다. */
         void setRadius( float32 radius );
 
-        /** @brief 앞뒤 두 면이 모두 빛을 내면 true 입니다. 거짓이면 로컬 앞(+Z) 쪽만 비춘다. */
-        bool isTwoSided() const { return _bTwoSided == SW_TRUE; }
         /** @brief 양면 여부를 설정합니다. */
         void setTwoSided( bool bTwoSided );
 
     protected:
         /** @brief 중심 · 경계 구 반경 · 노멀 · 너비 축 · 반 크기 · 양면 여부를 씁니다(binding_slots.hlsli 8 절의 SW_LIGHT_TYPE_RECT 배치). LTC 표 자리(`_params.w`)는 모으는 쪽이 채운다. */
         void writeGPULightTypeProperties( GPULight& outLight ) const override;
+
+    private:
+        /** @brief 앞뒤 두 면이 모두 빛을 내면 true 입니다. 거짓이면 로컬 앞(+Z) 쪽만 비춘다. */
+        bool isTwoSided() const { return _bTwoSided == SW_TRUE; }
 
     private:
         PROPERTY( Category = "Light", DisplayName = "Source Width", Min = 0.01, Tooltip = "Width of the emitting rectangle along local X", Units = m, Meta = "Shape=Rect, ShapeRange=_sourceHeight" )

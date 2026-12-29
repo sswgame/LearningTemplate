@@ -7,29 +7,39 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct SocialResponseComponentTestAccess @brief `SocialResponseComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SocialResponseComponentTestAccess
+    {
+        static int32      computeMood( int32 mood, SocialVerb verb, int32 change ) { return SocialResponseComponent::computeMood( mood, verb, change ); }
+        static SocialMood computeState( int32 mood ) { return SocialResponseComponent::computeState( mood ); }
+        static bool       isRememberedOn( int32 rememberEnd, int32 day ) { return SocialResponseComponent::isRememberedOn( rememberEnd, day ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestSocialResponse )
 
 // SocialResponseTest — 말 걸기 행동이 기분을 바꾸는 규칙과 반응 단계(nogpu).
 
 SW_TEST_CASE( SocialResponseTest, ProvokingAngersAndCalmingOnlyLiftsABadMood )
 {
-    using Component = sw::SocialResponseComponent;
-    int32 mood = Component::computeMood( 0, sw::SocialVerb::Provoke, -40 );
-    SW_EXPECT_TRUE( Component::computeState( mood ) == sw::SocialMood::Annoyed );
-    mood = Component::computeMood( mood, sw::SocialVerb::Provoke, -40 );
-    SW_EXPECT_TRUE( Component::computeState( mood ) == sw::SocialMood::Angry );
-    mood = Component::computeMood( mood, sw::SocialVerb::Calm, 30 );
+    int32 mood = sw::SocialResponseComponentTestAccess::computeMood( 0, sw::SocialVerb::Provoke, -40 );
+    SW_EXPECT_TRUE( sw::SocialResponseComponentTestAccess::computeState( mood ) == sw::SocialMood::Annoyed );
+    mood = sw::SocialResponseComponentTestAccess::computeMood( mood, sw::SocialVerb::Provoke, -40 );
+    SW_EXPECT_TRUE( sw::SocialResponseComponentTestAccess::computeState( mood ) == sw::SocialMood::Angry );
+    mood = sw::SocialResponseComponentTestAccess::computeMood( mood, sw::SocialVerb::Calm, 30 );
     SW_EXPECT_EQUAL( mood, -50 );
-    SW_EXPECT_EQUAL( Component::computeMood( -10, sw::SocialVerb::Calm, 30 ), 0 );
-    SW_EXPECT_EQUAL( Component::computeMood( 25, sw::SocialVerb::Calm, 30 ), 25 );
+    SW_EXPECT_EQUAL( sw::SocialResponseComponentTestAccess::computeMood( -10, sw::SocialVerb::Calm, 30 ), 0 );
+    SW_EXPECT_EQUAL( sw::SocialResponseComponentTestAccess::computeMood( 25, sw::SocialVerb::Calm, 30 ), 25 );
 }
 
 SW_TEST_CASE( SocialResponseTest, GreetingPleasesOnlyThoseNotUpsetAndMoodStaysInRange )
 {
     using Component = sw::SocialResponseComponent;
-    SW_EXPECT_EQUAL( Component::computeMood( -25, sw::SocialVerb::Greet, 25 ), -25 );
-    SW_EXPECT_TRUE( Component::computeState( Component::computeMood( 0, sw::SocialVerb::Greet, 25 ) ) == sw::SocialMood::Friendly );
-    SW_EXPECT_EQUAL( Component::computeMood( -90, sw::SocialVerb::Taunt, -25 ), -Component::kMaxMood );
+    SW_EXPECT_EQUAL( sw::SocialResponseComponentTestAccess::computeMood( -25, sw::SocialVerb::Greet, 25 ), -25 );
+    SW_EXPECT_TRUE( sw::SocialResponseComponentTestAccess::computeState( sw::SocialResponseComponentTestAccess::computeMood( 0, sw::SocialVerb::Greet, 25 ) ) == sw::SocialMood::Friendly );
+    SW_EXPECT_EQUAL( sw::SocialResponseComponentTestAccess::computeMood( -90, sw::SocialVerb::Taunt, -25 ), -Component::kMaxMood );
 }
 
 /** @brief [SocialResponseTest] 때 · 피가 차림새 점수를 깎아 반응을 바꾸고, 점수를 더한 말솜씨가 난이도를 넘어야 설득한다 */
@@ -57,9 +67,9 @@ SW_TEST_CASE( SocialResponseTest, FilthSoursTheImpressionAndPersuasion )
 SW_TEST_CASE( SocialResponseTest, MockeryIsRememberedForDays )
 {
     using Component = sw::SocialResponseComponent;
-    SW_EXPECT_FALSE( Component::isRememberedOn( 0, 0 ) );
-    SW_EXPECT_TRUE( Component::isRememberedOn( 4, 2 ) );
-    SW_EXPECT_FALSE( Component::isRememberedOn( 4, 3 ) );
+    SW_EXPECT_FALSE( sw::SocialResponseComponentTestAccess::isRememberedOn( 0, 0 ) );
+    SW_EXPECT_TRUE( sw::SocialResponseComponentTestAccess::isRememberedOn( 4, 2 ) );
+    SW_EXPECT_FALSE( sw::SocialResponseComponentTestAccess::isRememberedOn( 4, 3 ) );
 
     sw::GameObjectManager manager;
     Component*            pPerson = manager.createGameObject( sw::hashed_string( "Person" ) )->addComponent<Component>();

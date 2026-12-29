@@ -27,7 +27,6 @@ namespace sw::editor
      */
     struct MeshModifierRegistration final : ModuleObjectAutoRegister
     {
-
         const utf8*                _pID;          ///< 저장 문서의 종류 키입니다(바꾸면 옛 문서를 못 읽는다)
         const utf8*                _pDisplayName; ///< 패널 추가 메뉴의 이름(영문)
         const utf8*                _pCategory;    ///< 패널 추가 메뉴의 묶음(영문)
@@ -50,8 +49,6 @@ namespace sw::editor
     {
         /** @brief 지금 올라 있는 등록을 (카테고리, 표시 이름) 순으로 채웁니다. */
         static void getRegistrations( vector<const MeshModifierRegistration*>& outListRegistration );
-        /** @brief id 의 등록을 찾습니다. 없으면 nullptr 입니다. */
-        static const MeshModifierRegistration* findRegistration( string_view id );
         /** @brief id 로 기본값 모디파이어를 만들고 id · 이름(표시 이름)을 채웁니다. 모르는 id 면 nullptr 입니다. */
         static unique_ptr<MeshModifier> create( string_view id );
     };

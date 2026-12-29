@@ -45,6 +45,13 @@ namespace ed = ax::NodeEditor;
 
 namespace sw::editor
 {
+    namespace
+    {
+        /** @brief Branch 노드의 참 · 거짓 핀 번호입니다. 담기지 않으면 0 입니다. */
+        uint32 encodeBranchPin( uint32 nodeID, bool bTrue )
+        { return DialogueGraphAsset::encodePin( nodeID, bTrue ? DialogueGraphAsset::kPinOffsetTrue : DialogueGraphAsset::kPinOffsetFalse ); }
+    } // namespace
+
     /** @brief imgui-node-editor 로 만든 대화 · 퀘스트 노드 그래프 편집 패널입니다. */
     class DialogueGraphPanel : public EditorGraphDocumentPanel<DialogueGraphAsset>
     {
@@ -568,11 +575,11 @@ namespace sw::editor
                     ImGui::TextDisabled( "d20 + %s >= %d", node._checkStat.isValid() ? node._checkStat.getName().c_str() : "0", node._checkDifficulty );
                 else
                     ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "If", TextArgumentList().addText( "condition", node._condition.c_str() ) ).c_str() );
-                _nodeGraph.beginPin( DialogueGraphAsset::encodeBranchPin( node._id, true ), EditorPinType::Output );
+                _nodeGraph.beginPin( encodeBranchPin( node._id, true ), EditorPinType::Output );
                 ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Success" ) ), "True ->" );
                 _nodeGraph.endPin();
                 ImGui::SameLine();
-                _nodeGraph.beginPin( DialogueGraphAsset::encodeBranchPin( node._id, false ), EditorPinType::Output );
+                _nodeGraph.beginPin( encodeBranchPin( node._id, false ), EditorPinType::Output );
                 ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "False ->" );
                 _nodeGraph.endPin();
                 return;

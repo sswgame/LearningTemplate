@@ -112,8 +112,6 @@ namespace sw::editor
          * @details 에셋을 읽지 못했으면 부르는 쪽이 부르지 않는다. 실패해도 같은 경로로 매 프레임 다시 놓지 않는다(경로를 고치고 Spawn 을 다시 누른다).
          */
         void syncBody( Scene* pScene, string_view assetPath );
-        /** @brief @p pScene 에 놓은 몸의 래그돌입니다. 몸이 없으면 nullptr 입니다(이 호출 안에서만 씁니다). */
-        [[nodiscard]] RagdollComponent* findRagdoll( Scene* pScene ) const;
         /** @brief @p pScene 의 몸 래그돌 상태를 모읍니다(@p outState 를 비우고 채운다). 몸이 없으면 `_bHasRagdoll` 이 거짓입니다. */
         void gatherRagdoll( Scene* pScene, RagdollPreviewState& outState ) const;
 
@@ -186,6 +184,8 @@ namespace sw::editor
         void refreshBodyRows();
         /** @brief 고른 바디의 본이 지금 놓인 월드 자세입니다. 몸 · 본이 없으면 false 입니다. */
         [[nodiscard]] bool tryGetSelectedBodyPose( Scene* pScene, float3& outPosition, quaternion& outRotation );
+        /** @brief @p pScene 에 놓은 몸의 래그돌입니다. 몸이 없으면 nullptr 입니다(이 호출 안에서만 씁니다). */
+        [[nodiscard]] RagdollComponent* findRagdoll( Scene* pScene ) const;
 
     private:
         DiskPath                      _loadedDiskPath; ///< 읽은 에셋의 디스크 경로. 풀지 못했으면 비어 있다

@@ -30,7 +30,39 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Compose/ScopedAssetTags.h"
+#include "Unit/Engine/UI/Document/UIDocumentCacheSubsystemTestAccess.h"
+#include "Unit/Engine/UI/Screen/UIScreenTestAccess.h"
+#include "Unit/Engine/UI/Widget/TextWidgetTestAccess.h"
+#include "Unit/Engine/UI/WidgetTree/WidgetTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+
+namespace sw
+{
+    /** @struct ChoiceButtonWidgetTestAccess @brief `ChoiceButtonWidget` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ChoiceButtonWidgetTestAccess
+    {
+        static uint32 getSelectedIndex( const ChoiceButtonWidget& self ) { return self.getSelectedIndex(); }
+    };
+
+    /** @struct TextInputWidgetTestAccess @brief `TextInputWidget` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct TextInputWidgetTestAccess
+    {
+        static uint32 getCaretByte( const TextInputWidget& self ) { return self._caretByte; }
+        static void   setCaretByte( TextInputWidget& self, uint32 byte, bool bExtendSelection = false ) { self.setCaretByte( byte, bExtendSelection ); }
+    };
+
+    /** @struct UIBindingManagerTestAccess @brief `UIBindingManager` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct UIBindingManagerTestAccess
+    {
+        static const vector<string>& getErrors( const UIBindingManager& self ) { return self._listError; }
+    };
+
+    /** @struct UITextAssetCacheTestAccess @brief `UITextAssetCache` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct UITextAssetCacheTestAccess
+    {
+        static const DevCounter& getParseCount( const UITextAssetCache& self ) { return self._parseCount; }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestUIDocumentAsset )
 
@@ -163,7 +195,7 @@ SW_TEST_CASE( UIDocumentTest, SelectedOptionShowsItsText )
     SW_REQUIRE_TRUE( pComboLabel != nullptr && pRotatorLabel != nullptr );
     SW_EXPECT_EQUAL( string( "High" ), pComboLabel->getText() );
     SW_EXPECT_EQUAL( string( "Near" ), pRotatorLabel->getText() );
-    SW_EXPECT_EQUAL( constant::invalid_index::kUint32, pOutOfRange->getSelectedIndex() );
+    SW_EXPECT_EQUAL( constant::invalid_index::kUint32, ChoiceButtonWidgetTestAccess::getSelectedIndex( *pOutOfRange ) );
 }
 
 /** @brief [UIDocumentTest] 문서에 적은 슬라이더 값은 세터와 같은 범위로 제한되고, 칸이 선언한 범위 밖의 값(음수 걸음 · 1 넘는 진행 비율 · 불투명도 · 0 줄 높이)은 읽기가 거절한다 */
@@ -202,15 +234,15 @@ SW_TEST_CASE( UIDocumentTest, TextInputShowsItsTextOrHint )
     SW_REQUIRE_TRUE( pEmptyText != nullptr && pFilledText != nullptr );
     SW_EXPECT_EQUAL( string( "Player name" ), pEmptyText->getText() );
     SW_EXPECT_EQUAL( string( "Ann" ), pFilledText->getText() );
-    SW_EXPECT_FALSE( pFilledText->isLocalized() );
-    SW_EXPECT_EQUAL( 3u, pFilled->getCaretByte() );
+    SW_EXPECT_FALSE( TextWidgetTestAccess::isLocalized( *pFilledText ) );
+    SW_EXPECT_EQUAL( 3u, TextInputWidgetTestAccess::getCaretByte( *pFilled ) );
 
     // 글이 있는 칸에 다른 글이 쓰이면 커서는 자리를 지키고 글 안으로만 물린다.
     const PropertyInfo* pTextProperty = TextInputWidget::StaticType()->findProperty( hashed_string( "_text" ) );
     SW_REQUIRE_NOT_NULL( pTextProperty );
-    pFilled->setCaretByte( 2, false );
+    TextInputWidgetTestAccess::setCaretByte( *pFilled, 2, false );
     pFilled->notifyPropertyWritten( *pTextProperty );
-    SW_EXPECT_EQUAL( 2u, pFilled->getCaretByte() );
+    SW_EXPECT_EQUAL( 2u, TextInputWidgetTestAccess::getCaretByte( *pFilled ) );
 }
 
 /** @brief [UIDocumentTest] 필드 하나를 쓴 뒤의 알림이 파생 상태와 무효화를 함께 한다 — 체크는 스타일(:checked)까지 다시 맞춘다 */
@@ -226,9 +258,9 @@ SW_TEST_CASE( UIDocumentTest, WritingOnePropertySynchronizesAndInvalidates )
     UIStyleResolver styleResolver;
     (void)UIStylePass::update( document._tree, styleResolver, false );
     (void)UILayoutPass::update( document._tree, context );
-    SW_REQUIRE_TRUE( EnumUtil::hasAnyFlag( pCheck->getDirtyFlags(), WidgetDirty::Style ) == false );
+    SW_REQUIRE_TRUE( EnumUtil::hasAnyFlag( WidgetTestAccess::getDirtyFlags( *pCheck ), WidgetDirty::Style ) == false );
     pCheck->notifyPropertyWritten( *pChecked );
-    SW_EXPECT_TRUE( EnumUtil::hasAnyFlag( pCheck->getDirtyFlags(), WidgetDirty::Style ) );
+    SW_EXPECT_TRUE( EnumUtil::hasAnyFlag( WidgetTestAccess::getDirtyFlags( *pCheck ), WidgetDirty::Style ) );
 }
 
 /** @brief [UIDocumentTest] 편집기가 리플렉션으로 이름을 쓴 뒤의 알림은 이름 표를 옮긴다 — 옛 이름으로는 찾히지 않는다 */
@@ -265,8 +297,8 @@ SW_TEST_CASE( UIDocumentTest, HintFollowsItsLocalizedSwitch )
     const TextInputWidget* pKey   = document.find<TextInputWidget>( "Key" );
     const TextInputWidget* pPlain = document.find<TextInputWidget>( "Plain" );
     SW_REQUIRE_TRUE( pKey != nullptr && pPlain != nullptr );
-    SW_EXPECT_TRUE( TypeCastUtil::castTo<TextWidget>( pKey->getChild( 0 ) )->isLocalized() );
-    SW_EXPECT_FALSE( TypeCastUtil::castTo<TextWidget>( pPlain->getChild( 0 ) )->isLocalized() );
+    SW_EXPECT_TRUE( TextWidgetTestAccess::isLocalized( *TypeCastUtil::castTo<TextWidget>( pKey->getChild( 0 ) ) ) );
+    SW_EXPECT_FALSE( TextWidgetTestAccess::isLocalized( *TypeCastUtil::castTo<TextWidget>( pPlain->getChild( 0 ) ) ) );
 }
 
 /** @brief [UIDocumentTest] 뷰모델 글 칸에 묶은 글 위젯은 문서가 현지화를 꺼도 풀고(메시지의 구분 문자를 그리지 않는다), 묶지 않은 위젯은 문서대로다 */
@@ -285,7 +317,7 @@ SW_TEST_CASE( UIDocumentTest, ViewModelTextIsAlwaysResolved )
     UIScreen          screen( asset._screenDesc, std::move( root ) );
     for ( const UIBindingDef& binding : listBinding )
     {
-        screen.addBinding( binding );
+        UIScreenTestAccess::addBinding( screen, binding );
     }
     screen.setViewModel( &model );
     model.setStatus( LocalizedMessage( "Test.Status" ).addInteger( "count", 3 ).str() );
@@ -294,10 +326,10 @@ SW_TEST_CASE( UIDocumentTest, ViewModelTextIsAlwaysResolved )
     const TextWidget* pBound = screen.getTree().findWidget<TextWidget>( hashed_string( "Bound" ) );
     const TextWidget* pPlain = screen.getTree().findWidget<TextWidget>( hashed_string( "Plain" ) );
     SW_REQUIRE_TRUE( pBound != nullptr && pPlain != nullptr );
-    SW_EXPECT_TRUE( screen.getBindingManager().getErrors().empty() );
+    SW_EXPECT_TRUE( UIBindingManagerTestAccess::getErrors( screen.getBindingManager() ).empty() );
     SW_EXPECT_TRUE( LocalizedMessage::isMessage( pBound->getText() ) );
-    SW_EXPECT_TRUE( pBound->isLocalized() );
-    SW_EXPECT_FALSE( pPlain->isLocalized() );
+    SW_EXPECT_TRUE( TextWidgetTestAccess::isLocalized( *pBound ) );
+    SW_EXPECT_FALSE( TextWidgetTestAccess::isLocalized( *pPlain ) );
     screen.setViewModel( nullptr );
 }
 
@@ -398,15 +430,15 @@ SW_TEST_CASE( UIDocumentTest, TagOverrideVariantsAreCachedApart )
 {
     UIDocumentCacheSubsystem cache;
     constexpr const utf8*    kPath = "engine/ui/adaptive.ui.xml";
-    cache.registerMemoryDocument( kPath, makeDocument( "<TextWidget _name=\"Title\" _text=\"Wide\"><_when _if=\"screen.compact\" _text=\"Narrow\"/></TextWidget>" ) );
+    UIDocumentCacheSubsystemTestAccess::registerMemoryDocument( cache, kPath, makeDocument( "<TextWidget _name=\"Title\" _text=\"Wide\"><_when _if=\"screen.compact\" _text=\"Narrow\"/></TextWidget>" ) );
     AssetTagSet tagOverride;
     tagOverride.add( "screen.compact" );
     AssetTagSet engineTags = engine::EngineScopeUtil::getSubsystem<AssetTags>().capture();
     engineTags.removeAxis( "screen" );
     const test::ScopedAssetTags scope{ engineTags }; // 엔진 판은 screen 축이 없다 — compact 가 아니다
 
-    const auto                                        readParseCount = [&cache]() // `PROPERTY( NoSave )` 개발 구성 칸
-    { return test::ReflectedFieldRead::readReference<UITextAssetCache>( cache, "_documents" ).getParseCount().get(); };
+    const auto readParseCount = [&cache]() // `PROPERTY( NoSave )` 개발 구성 칸
+    { return UITextAssetCacheTestAccess::getParseCount( test::ReflectedFieldRead::readReference<UITextAssetCache>( cache, "_documents" ) ).get(); };
     const uint64                                      parseCount = readParseCount();
     const expected<shared_ptr<const UIDocumentAsset>> engineDoc  = cache.loadDocument( kPath );
     const expected<shared_ptr<const UIDocumentAsset>> variantDoc = cache.loadDocument( kPath, tagOverride );
@@ -429,8 +461,8 @@ SW_TEST_CASE( UIDocumentTest, TagOverrideVariantsAreCachedApart )
 SW_TEST_CASE( UIDocumentTest, FragmentsWrapNamesAndRefuseCycles )
 {
     UIDocumentCacheSubsystem cache;
-    cache.registerMemoryDocument( "engine/ui/row.ui.xml", makeDocument( "<BoxPanel _name=\"Box\"><TextWidget _name=\"Label\"/></BoxPanel>" ) );
-    cache.registerMemoryDocument( "engine/ui/self.ui.xml", makeDocument( "<UserWidget _document=\"engine/ui/self.ui.xml\"/>" ) );
+    UIDocumentCacheSubsystemTestAccess::registerMemoryDocument( cache, "engine/ui/row.ui.xml", makeDocument( "<BoxPanel _name=\"Box\"><TextWidget _name=\"Label\"/></BoxPanel>" ) );
+    UIDocumentCacheSubsystemTestAccess::registerMemoryDocument( cache, "engine/ui/self.ui.xml", makeDocument( "<UserWidget _document=\"engine/ui/self.ui.xml\"/>" ) );
 
     UIDocumentAsset asset;
     string          error;
@@ -484,7 +516,7 @@ SW_TEST_CASE( UIDocumentTest, RefusesTreesDeeperThanTheLimitAcrossFragments )
     constexpr uint32 kHalf = Widget::kTreeLimits._maxDepth / 2 + 1; // 둘을 이으면 상한을 넘고, 하나씩은 상한 안이다
 
     UIDocumentCacheSubsystem cache;
-    cache.registerMemoryDocument( "engine/ui/deep.ui.xml", makeNested( kHalf, "" ) );
+    UIDocumentCacheSubsystemTestAccess::registerMemoryDocument( cache, "engine/ui/deep.ui.xml", makeNested( kHalf, "" ) );
     UIDocumentAsset asset;
     SW_REQUIRE_TRUE( UIDocumentAsset::parse( makeNested( kHalf, "<UserWidget _document=\"engine/ui/deep.ui.xml\"/>" ), "engine/ui/outer.ui.xml", AssetComposeContext::forDocument(), asset ).has_value() );
     vector<UIBindingDef> listBinding;

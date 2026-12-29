@@ -70,29 +70,6 @@ namespace sw
         void pressSummon() { _command._bSummon = true; }
 
         // ---- 여러 사람(호스트의 판이 정본, `BossRaidSnapshot.h`) ----
-        /** @brief 호스트: 지금 판을 @p outSnapshot 의 상태 바이트로 씁니다. 판이 열리지 않았거나 바이트가 상한을 넘으면 false 입니다. */
-        [[nodiscard]] bool tryMakeHostSnapshot( BossRaidSnapshot& outSnapshot );
-        /** @brief 호스트: 공격대원마다 그 자리가 치른 예측 틱(`NetInputAck::computeTick`)입니다. 0 은 원격 입력을 받지 않은 자리입니다. */
-        vector<uint32> makeInputAcks() const;
-        /**
-         * @brief 클라이언트: 호스트의 판 @p snapshot 을 이 판에 덮고, 넘어간 단계의 소리 · 결과 · 이번 주 보상을 이쪽에서 치릅니다.
-         * @details 데이터와 맞지 않는 판은 버리고 false 입니다. 받아들인 뒤로 이 판은 호스트를 따른다 — 준비 화면 조작(`moveRow` · `changeRow` · `confirm`)을 받지 않는다.
-         *          들어왔을 때 이미 끝나 있던 판은 결과만 보이고 보상을 치르지 않는다(끝나는 걸음을 함께 본 사람만 받는다). 자리를 못 받아 구경하는 사람도 받지 않는다.
-         *          규칙 상태는 받은 그대로이고, 공격대 · 보스의 자리는 표본으로 모아 이어 그린다(`followServerClock`). @p sendInterval 은 호스트가 보내는 간격이다.
-         */
-        [[nodiscard]] bool applyHostSnapshot( const BossRaidSnapshot& snapshot, Duration sendInterval );
-        /** @brief 클라이언트: 그리는 시각을 월드 서버 시계에 맞춥니다. 새 판이 오지 않은 프레임에도 부릅니다. */
-        void followServerClock();
-        /** @brief 클라이언트: 호스트에 마지막으로 보낸 조작 @p sent 를 내 공격대원의 그리는 자리에 바로 적용합니다. 보낸 뒤 프레임마다 부릅니다. 규칙 상태는 받은 판 그대로입니다. */
-        void predictLocalMember( GameSeconds frameTime, const BossRaidMemberInput& sent );
-        /** @brief 호스트: 원격 사람의 조작 @p input 을 공격대원 @p memberIndex 에 겁니다. 자동 플레이면 동료 판단에 돌려줍니다. 0 번과 범위 밖은 받지 않습니다. */
-        void applyMemberInput( int32 memberIndex, const BossRaidMemberInput& input );
-        /** @brief 호스트: 원격 사람이 떠난 공격대원을 동료 판단에 돌려줍니다. */
-        void releaseMember( int32 memberIndex );
-        /** @brief 클라이언트: 지금까지 모인 이쪽 조작입니다. 누름은 남아 있으므로 보낸 뒤 `clearMemberPresses` 로 비웁니다. */
-        BossRaidMemberInput makeMemberInput() const;
-        /** @brief 클라이언트: 호스트에 보낸 누름을 비웁니다(이동은 다음 입력까지 남는다). */
-        void clearMemberPresses() { _command.clearPresses(); }
 
         // ---- 읽기 ----
         const BossRaidEncounter& getEncounter() const { return _encounter; }
@@ -181,6 +158,29 @@ namespace sw
         [[nodiscard]] bool startEncounter() override;
         void               updateEncounter( GameSeconds frameTime ) override;
         void               serializeGameState( StateIO& io ) override;
+        /** @brief 호스트: 지금 판을 @p outSnapshot 의 상태 바이트로 씁니다. 판이 열리지 않았거나 바이트가 상한을 넘으면 false 입니다. */
+        [[nodiscard]] bool tryMakeHostSnapshot( BossRaidSnapshot& outSnapshot );
+        /** @brief 호스트: 공격대원마다 그 자리가 치른 예측 틱(`NetInputAck::computeTick`)입니다. 0 은 원격 입력을 받지 않은 자리입니다. */
+        vector<uint32> makeInputAcks() const;
+        /**
+         * @brief 클라이언트: 호스트의 판 @p snapshot 을 이 판에 덮고, 넘어간 단계의 소리 · 결과 · 이번 주 보상을 이쪽에서 치릅니다.
+         * @details 데이터와 맞지 않는 판은 버리고 false 입니다. 받아들인 뒤로 이 판은 호스트를 따른다 — 준비 화면 조작(`moveRow` · `changeRow` · `confirm`)을 받지 않는다.
+         *          들어왔을 때 이미 끝나 있던 판은 결과만 보이고 보상을 치르지 않는다(끝나는 걸음을 함께 본 사람만 받는다). 자리를 못 받아 구경하는 사람도 받지 않는다.
+         *          규칙 상태는 받은 그대로이고, 공격대 · 보스의 자리는 표본으로 모아 이어 그린다(`followServerClock`). @p sendInterval 은 호스트가 보내는 간격이다.
+         */
+        [[nodiscard]] bool applyHostSnapshot( const BossRaidSnapshot& snapshot, Duration sendInterval );
+        /** @brief 클라이언트: 그리는 시각을 월드 서버 시계에 맞춥니다. 새 판이 오지 않은 프레임에도 부릅니다. */
+        void followServerClock();
+        /** @brief 클라이언트: 호스트에 마지막으로 보낸 조작 @p sent 를 내 공격대원의 그리는 자리에 바로 적용합니다. 보낸 뒤 프레임마다 부릅니다. 규칙 상태는 받은 판 그대로입니다. */
+        void predictLocalMember( GameSeconds frameTime, const BossRaidMemberInput& sent );
+        /** @brief 호스트: 원격 사람의 조작 @p input 을 공격대원 @p memberIndex 에 겁니다. 자동 플레이면 동료 판단에 돌려줍니다. 0 번과 범위 밖은 받지 않습니다. */
+        void applyMemberInput( int32 memberIndex, const BossRaidMemberInput& input );
+        /** @brief 호스트: 원격 사람이 떠난 공격대원을 동료 판단에 돌려줍니다. */
+        void releaseMember( int32 memberIndex );
+        /** @brief 클라이언트: 지금까지 모인 이쪽 조작입니다. 누름은 남아 있으므로 보낸 뒤 `clearMemberPresses` 로 비웁니다. */
+        BossRaidMemberInput makeMemberInput() const;
+        /** @brief 클라이언트: 호스트에 보낸 누름을 비웁니다(이동은 다음 입력까지 남는다). */
+        void clearMemberPresses() { _command.clearPresses(); }
 
     private:
         struct RowOps; ///< 칸 종류마다의 글 · 넘기기 줄(.cpp)

@@ -9,6 +9,15 @@
 
 #include <limits>
 
+namespace sw
+{
+    /** @struct CanvasTextureReferencesTestAccess @brief `CanvasTextureReferences` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CanvasTextureReferencesTestAccess
+    {
+        static bool toTargetExtent( float32 width, float32 height, uint32& outWidth, uint32& outHeight ) { return CanvasTextureReferences::toTargetExtent( width, height, outWidth, outHeight ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestCanvasTextureReferences )
 
 /**
@@ -19,7 +28,7 @@ SW_TEST_CASE( CanvasTextureLeasesTest, TargetExtentRejectsInvalidFloatSizes )
 {
     uint32 width  = 0;
     uint32 height = 0;
-    SW_REQUIRE_TRUE( sw::CanvasTextureReferences::toTargetExtent( 256.75f, 128.0f, width, height ) );
+    SW_REQUIRE_TRUE( sw::CanvasTextureReferencesTestAccess::toTargetExtent( 256.75f, 128.0f, width, height ) );
     SW_EXPECT_EQUAL( 256u, width );
     SW_EXPECT_EQUAL( 128u, height );
 
@@ -27,10 +36,10 @@ SW_TEST_CASE( CanvasTextureLeasesTest, TargetExtentRejectsInvalidFloatSizes )
     const float32 arrInvalid[]  = { -1.0f, 0.0f, 0.5f, kMax + 1.0f, std::numeric_limits<float32>::quiet_NaN(), std::numeric_limits<float32>::infinity() };
     for ( const float32 size : arrInvalid )
     {
-        SW_EXPECT_FALSE( sw::CanvasTextureReferences::toTargetExtent( size, 64.0f, width, height ) );
-        SW_EXPECT_FALSE( sw::CanvasTextureReferences::toTargetExtent( 64.0f, size, width, height ) );
+        SW_EXPECT_FALSE( sw::CanvasTextureReferencesTestAccess::toTargetExtent( size, 64.0f, width, height ) );
+        SW_EXPECT_FALSE( sw::CanvasTextureReferencesTestAccess::toTargetExtent( 64.0f, size, width, height ) );
     }
-    SW_EXPECT_TRUE( sw::CanvasTextureReferences::toTargetExtent( kMax, kMax, width, height ) );
+    SW_EXPECT_TRUE( sw::CanvasTextureReferencesTestAccess::toTargetExtent( kMax, kMax, width, height ) );
 }
 
 SW_TEST_FILE_END()

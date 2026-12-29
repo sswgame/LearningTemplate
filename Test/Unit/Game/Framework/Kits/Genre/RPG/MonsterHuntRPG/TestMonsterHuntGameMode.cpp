@@ -19,7 +19,18 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Kits/Genre/RPG/MonsterHuntRPG/MonsterHuntMutagensTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
+
+namespace sw
+{
+    /** @struct MonsterHuntGameModeComponentTestAccess @brief `MonsterHuntGameModeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MonsterHuntGameModeComponentTestAccess
+    {
+        static int32                      getKnowledge( const MonsterHuntGameModeComponent& self ) { return self.getKnowledge(); }
+        static const MonsterHuntMutagens& getMutagens( const MonsterHuntGameModeComponent& self ) { return self.getMutagens(); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestMonsterHuntGameMode )
 
@@ -228,7 +239,7 @@ SW_TEST_CASE( MonsterHuntGameModeTest, HaggleInvestigateAndHuntToVictory )
     SW_REQUIRE_TRUE( fixture._pGameMode->submitInvestigate() );
     SW_REQUIRE_EQUAL( MonsterHuntPhase::Hunt, fixture._pGameMode->getPhase() );
     SW_EXPECT_EQUAL( 2, fixture._pGameMode->getFoundClueCount() );
-    SW_EXPECT_EQUAL( 1, fixture._pGameMode->getKnowledge() );
+    SW_EXPECT_EQUAL( 1, MonsterHuntGameModeComponentTestAccess::getKnowledge( *fixture._pGameMode ) );
     SW_EXPECT_TRUE( fixture._pGameMode->isWeaknessKnown() );
 
     SW_REQUIRE_TRUE( fixture._pGameMode->submitSign( false ) );
@@ -514,10 +525,10 @@ SW_TEST_CASE( MonsterHuntGameModeTest, OnlySlottedSkillsGiveStatsAndTrainingOpen
     SW_EXPECT_EQUAL( 30, fixture._pGameMode->getSignIntensity() );
     SW_EXPECT_EQUAL( 1, fixture._pGameMode->getLearnedSkillCount() );
     SW_EXPECT_EQUAL( 1, fixture._pGameMode->getHunterLevel() );
-    SW_EXPECT_FALSE( fixture._pGameMode->getMutagens().isGroupOpen( 1 ) );
+    SW_EXPECT_FALSE( MonsterHuntMutagensTestAccess::isGroupOpen( MonsterHuntGameModeComponentTestAccess::getMutagens( *fixture._pGameMode ), 1 ) );
     SW_REQUIRE_TRUE( fixture._pGameMode->submitLevelUp() );
     SW_EXPECT_EQUAL( 5, fixture._pGameMode->getHunterLevel() );
-    SW_EXPECT_TRUE( fixture._pGameMode->getMutagens().isGroupOpen( 1 ) );
+    SW_EXPECT_TRUE( MonsterHuntMutagensTestAccess::isGroupOpen( MonsterHuntGameModeComponentTestAccess::getMutagens( *fixture._pGameMode ), 1 ) );
     SW_EXPECT_FALSE( fixture._pGameMode->submitLevelUp() ); // 한 판에 한 번이다
     fixture._manager.endPlay();
 }

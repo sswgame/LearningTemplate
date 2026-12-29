@@ -109,13 +109,6 @@ namespace sw
 
         /** @brief 프리셋을 카탈로그의 블렌드로 켭니다. 없는 id 면 false 입니다. */
         [[nodiscard]] bool activatePreset( const hashed_string& id );
-        /** @brief 프리셋을 @p blend 로 켭니다. 블렌드 표는 무시합니다. */
-        [[nodiscard]] bool activatePreset( const hashed_string& id, const BlendCurveDef& blend );
-        /**
-         * @brief 선택 프리셋을 카탈로그 순서로 다음 것(상황 프리셋은 건너뛴다)으로 바꾸고, 켜진 상황을 적용한 프리셋을 켭니다. 마지막 다음은 처음입니다.
-         * @return 새 선택 프리셋 id 입니다. 고를 프리셋이 없으면 빈 id 입니다.
-         */
-        hashed_string activateNextPreset();
         /**
          * @brief 상황 @p name 을 켜거나 끕니다. 보일 프리셋이 바뀌면 블렌드 표로 넘어갑니다. 켠 채 다시 켜거나 끈 채 다시 꺼도 같습니다.
          * @return 카탈로그에 그 상황이 없으면 오류를 남기고 false 입니다(게임 코드와 데이터의 이름이 어긋났다).
@@ -159,11 +152,6 @@ namespace sw
         /** @brief 활성 씬에서 화면 시점을 모는 디렉터(`findViewDirector`)가 포토 모드인지입니다. 씬이나 그 디렉터가 없으면 값이 없다. 대상 없이 읽는 감시 값이라 정적이다. */
         FUNCTION( Watch = "PhotoMode.Active", Tooltip = "1 while the camera director that drives the view is in photo mode, else 0" )
         static optional<bool> findViewDirectorPhotoMode();
-        /** @brief 포토 모드 자유 카메라입니다. 조절 값을 바꾸거나 테스트가 읽습니다. */
-        PhotoModeCamera&       getPhotoMode() { return _photoMode; }
-        const PhotoModeCamera& getPhotoMode() const { return _photoMode; }
-        /** @brief 덮어쓰기에 들어가고 나오는 블렌드입니다. */
-        void setOverrideBlend( const BlendCurveDef& blend ) { _overrideBlend = blend; }
         /**
          * @brief 화면 점 아래의 땅(y 가 @p groundHeight) 점을 구합니다. 지금 낸 포즈(블렌드 중이면 섞인 포즈)와 카메라 화면 비율로 광선을 쏩니다.
          * @details 디렉터는 PostPhysics 틱 뒤에 포즈를 쓰므로, 앞 그룹(PrePhysics)에서 부르면 지난 프레임의 시점이다. 땅과 만나지 않으면 false 입니다.
@@ -199,8 +187,7 @@ namespace sw
          * @brief 대상 오브젝트가 없을 때의 초점(월드)을 정하고, 이동 키가 옮긴 팬을 비웁니다. 그러면 화면 가운데가 @p point 가 됩니다.
          * @details 직교 시점 게임의 디렉터가 앞 그룹(PrePhysics)에서 부른다(선택한 유닛으로 가기, 농부 따라가기). 디렉터는 PostPhysics 틱 뒤에 읽는다.
          */
-        void          setFocusPoint( const float3& point );
-        const float3& getFocusPoint() const { return _focusPoint; }
+        void setFocusPoint( const float3& point );
         /** @brief 초점을 미는 입력 맵 액션(2D 벡터)을 바꿉니다. 같은 게임에서 모드마다 다른 키로 밀 때 씁니다(관전은 WASD 도 받는다). */
         void setPanAction( const hashed_string& action ) { _panAction = action; }
         /**
@@ -209,8 +196,6 @@ namespace sw
          *          시작 전에는 카탈로그가 없어 id 를 대어 보지 못하고, 시작할 때 없는 id 면 알린다(`onBeginPlay`).
          */
         void startWithPreset( const hashed_string& id );
-        /** @brief 다음 프리셋으로 돌리는 입력 맵 액션입니다. 비우면 키로만 돌립니다. */
-        void setCycleAction( const hashed_string& action ) { _cycleAction = action; }
         /** @brief 화면에 함께 담을 오브젝트 그룹입니다. 프레이밍의 그룹 맞추기에 쓰며, 비어 있지 않으면 대상(`_target`) 대신 그룹을 따라갑니다. */
         void setGroupTargets( const vector<GameObjectHandle>& listTarget ) { _listGroupTarget = listTarget; }
         /** @brief 암 충돌 질의를 정합니다. 수명은 부르는 쪽이 쥐며, nullptr 이면 씬의 물리(`SceneCameraProbe`)를 씁니다. */
@@ -225,7 +210,6 @@ namespace sw
         void setPostProcessOverlay( const ComponentHandle& source, const PostProcessSettings& values, float32 weight ) { _director.setPostProcessOverlay( source, values, weight ); }
 
         const hashed_string& getActivePresetID() const { return _director.getActivePresetID(); }
-        bool                 isBlending() const { return _director.isBlending(); }
         /** @brief 보이는 프리셋 id 의 글입니다(없으면 `none`). */
         FUNCTION( Watch = "CameraDirector.ActivePreset", Tooltip = "Preset the target's camera director shows (selected preset with contexts applied); none without one" )
         string describeActivePreset() const;
@@ -234,13 +218,10 @@ namespace sw
         string describeSelectedPreset() const;
         /** @brief 맨 위 층(보이는 프리셋)의 블렌드 가중치입니다(`CameraDirector::getBlendWeight`). 블렌드 중이 아니면 1 입니다. */
         FUNCTION( Watch = "CameraDirector.BlendWeight", Tooltip = "Blend weight of the target's camera director toward its active preset (1 when not blending)" )
-        float32           getBlendWeight() const { return _director.getBlendWeight(); }
-        const CameraPose& getPose() const { return _director.getPose(); }
+        float32 getBlendWeight() const { return _director.getBlendWeight(); }
         /** @brief 지금 포즈(블렌드 중이면 섞인 포즈)의 세로 시야각(도)입니다. */
         FUNCTION( Watch = "CameraDirector.FieldOfView", Tooltip = "Vertical field of view of the target's camera director pose in degrees (blended)" )
         float32 getFieldOfViewDegrees() const;
-        /** @brief 켠 프리셋의 모드 상태입니다. 입력이 돌린 각, 줌, 팬, 암 길이를 담으며 테스트와 진단이 씁니다. */
-        const CameraModeState& getModeState() const { return _director.getModeState(); }
         /** @brief 가림 페이드 상태입니다. 지금 흐린 물체와 그 불투명도를 테스트가 읽습니다. */
         const CameraOcclusionFader& getOcclusionFader() const { return _occlusionFader; }
         /** @brief 지금 흐린(불투명도 1 미만) 가린 물체 수입니다. 자식 계층은 세지 않는다(가림 질의에 닿은 물체만). */
@@ -258,8 +239,6 @@ namespace sw
         /** @brief 프리셋 카탈로그입니다(공유 캐시의 한 벌, 경로가 없거나 읽지 못했으면 빈 표). */
         const CameraPresetCatalog& getCatalog() const { return *_pCatalog; }
 
-        /** @brief 시간을 흘려 포즈를 구하고 같은 오브젝트의 카메라에 씁니다. 틱 안이면 카메라 시스템(`CameraSystem`)이 늦은 틱 뒤에 한 번 쓰고, 틱 밖이면 바로 보입니다. */
-        void updateCamera( float32 deltaTime );
         /** @brief 틱 안에서 미룬 포즈 계산이 있으면 합니다(`CameraSystem` 이 늦은 틱 뒤 게임 스레드에서 부른다, 테스트도 부른다). */
         void resolvePendingCamera();
 
@@ -269,6 +248,8 @@ namespace sw
         void onUnregister( GameObjectManager& manager ) override;
 
     private:
+        friend struct CameraDirectorComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 시점 요청을 켭니다. 처음이면 섞어 들어가고, 덮어쓰는 동안이면 값만 바꿉니다. */
         void applyViewOverride( const CameraViewOverride& view );
         /** @brief 덮어쓴 시점을 풀고, 덮어쓰기 전에 켜 있던 프리셋으로 `_overrideBlend` 를 따라 돌아갑니다. 덮지 않았으면 아무 일도 하지 않습니다. */
@@ -311,6 +292,14 @@ namespace sw
         hashed_string resolveStartPreset() const;
         /** @brief 대상에게 1인칭(머리를 주 화면에서 감춤)을 알립니다. 앞 대상에게는 되돌립니다. 빈 핸들이면 되돌리기만 합니다. 틱 밖에서만 부릅니다. */
         void setHeadHiddenTarget( const GameObjectHandle& target );
+        /**
+         * @brief 선택 프리셋을 카탈로그 순서로 다음 것(상황 프리셋은 건너뛴다)으로 바꾸고, 켜진 상황을 적용한 프리셋을 켭니다. 마지막 다음은 처음입니다.
+         * @return 새 선택 프리셋 id 입니다. 고를 프리셋이 없으면 빈 id 입니다.
+         */
+        hashed_string     activateNextPreset();
+        const CameraPose& getPose() const { return _director.getPose(); }
+        /** @brief 시간을 흘려 포즈를 구하고 같은 오브젝트의 카메라에 씁니다. 틱 안이면 카메라 시스템(`CameraSystem`)이 늦은 틱 뒤에 한 번 쓰고, 틱 밖이면 바로 보입니다. */
+        void updateCamera( float32 deltaTime );
 
     private:
         PROPERTY( Category = "Camera", DisplayName = "Presets", Tooltip = "Camera preset XML (<CameraPresetCatalog>)" )

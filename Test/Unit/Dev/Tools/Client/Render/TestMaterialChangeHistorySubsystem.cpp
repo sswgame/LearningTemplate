@@ -16,6 +16,16 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/Graphics/Material/MaterialTestAccess.h"
+
+namespace sw
+{
+    /** @struct MaterialChangeHistorySubsystemTestAccess @brief `MaterialChangeHistorySubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MaterialChangeHistorySubsystemTestAccess
+    {
+        static string_view findCallerLine( string_view stackText ) { return MaterialChangeHistorySubsystem::findCallerLine( stackText ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestMaterialChangeHistorySubsystem )
 
@@ -27,14 +37,14 @@ namespace
     {
         static constexpr const utf8* kMaterial = R"(<?xml version="1.0" encoding="utf-8"?>
 <MaterialDef formatVersion="0" name="Tracked" shaderPath="engine/shaders/surface/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
-	<_properties>
-		<item name="_roughness" type="Range" defaultValue="1" min="0.0" max="1.0"/>
-	</_properties>
-	<_permutations quality="High" shaderLOD="300" usage="StaticMesh">
-		<_staticSwitches>
-			<item name="Detail" keyword="MATERIAL_DETAIL" keywordOff="MATERIAL_PLAIN" bEnabled="0" bShaderFeature="0"/>
-		</_staticSwitches>
-	</_permutations>
+ <_properties>
+  <item name="_roughness" type="Range" defaultValue="1" min="0.0" max="1.0"/>
+ </_properties>
+ <_permutations quality="High" shaderLOD="300" usage="StaticMesh">
+  <_staticSwitches>
+   <item name="Detail" keyword="MATERIAL_DETAIL" keywordOff="MATERIAL_PLAIN" bEnabled="0" bShaderFeature="0"/>
+  </_staticSwitches>
+ </_permutations>
 </MaterialDef>
 )";
 
@@ -136,9 +146,9 @@ SW_TEST_CASE( MaterialChangeHistoryTest, CallerIsTheFirstFrameOutsideTheSetters 
                                   "  [2] sw::MaterialInstance::setParameter (MaterialInstance.cpp:480)\n"
                                   "  [3] sw::HitFlashComponent::onTick (HitFlashComponent.cpp:41)\n"
                                   "  [4] sw::World::tick (World.cpp:9)\n";
-    SW_EXPECT_EQUAL( string( "sw::HitFlashComponent::onTick (HitFlashComponent.cpp:41)" ), string( MaterialChangeHistorySubsystem::findCallerLine( stackText ) ) );
-    SW_EXPECT_TRUE( MaterialChangeHistorySubsystem::findCallerLine( "[Empty CallStack]" ).empty() );
-    SW_EXPECT_TRUE( MaterialChangeHistorySubsystem::findCallerLine( "  [0] 0x1234 (symbols busy)\n" ).empty() );
+    SW_EXPECT_EQUAL( string( "sw::HitFlashComponent::onTick (HitFlashComponent.cpp:41)" ), string( MaterialChangeHistorySubsystemTestAccess::findCallerLine( stackText ) ) );
+    SW_EXPECT_TRUE( MaterialChangeHistorySubsystemTestAccess::findCallerLine( "[Empty CallStack]" ).empty() );
+    SW_EXPECT_TRUE( MaterialChangeHistorySubsystemTestAccess::findCallerLine( "  [0] 0x1234 (symbols busy)\n" ).empty() );
 }
 
 /**
@@ -172,7 +182,7 @@ SW_TEST_CASE( MaterialChangeHistoryTest, SettersReportPreviousAndNewValue )
     SW_EXPECT_EQUAL( string( "off" ), record._previous );
     SW_EXPECT_EQUAL( string( "on" ), record._current );
 
-    SW_EXPECT_TRUE( material->setParameter( roughness, "0.25" ) );
+    SW_EXPECT_TRUE( MaterialTestAccess::setParameter( *material, roughness, "0.25" ) );
     record = Util::takeLatest( *pHistory );
     SW_EXPECT_EQUAL( string( "1" ), record._previous );
     SW_EXPECT_EQUAL( string( "0.25" ), record._current );

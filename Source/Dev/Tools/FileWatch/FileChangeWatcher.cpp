@@ -459,12 +459,6 @@ namespace sw
         }
     }
 
-    void FileChangeWatcher::waitForScan()
-    {
-        if ( _scanTaskGroup.isValid() )
-            engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().waitTaskGroup( _scanTaskGroup, "FileChangeWatcher::waitForScan" );
-    }
-
     void FileChangeWatcher::collectEvents( Root& root, MonotonicNanoseconds now )
     {
         if ( root._pWatcher == nullptr )

@@ -33,12 +33,6 @@ namespace sw
 
         /** @brief (게임 스레드) @p pManager 씬의 남은 일 수입니다 — 메시 대기 · 내비메시 대기 · 텍스처 읽기 · 올리기. @p pManager 가 nullptr 이면 텍스처만 센다. */
         [[nodiscard]] static uint32 countPendingSceneJobs( const GameObjectManager* pManager );
-        /**
-         * @brief (게임 스레드) 씬 키 @p sceneKey(활성 씬 = 주 화면, 미리보기 씬)를 그린 렌더러가 지난 프레임에 빠뜨린 배치 수입니다(`RenderThread::findSceneReadiness`).
-         * @details 지난 프레임에 그 씬을 그리지 않았으면 1 이다(아직 그려진 그림이 없다). 렌더 스레드가 없는 호스트(전용 서버)는 0 이다.
-         *          주 화면은 그리지 않고 진행한 프레임(`FrameSkipSubsystem`) 뒤 따라잡기가 남았으면 1 을 더한다.
-         */
-        [[nodiscard]] static uint32 countPendingRenderJobs( SceneKey sceneKey );
         /** @brief (게임 스레드) 씬 키 @p sceneKey 를 그린 렌더러가 지난 프레임에 그리지 못하고 버린 배치 수입니다. 0 이 아니면 기다려도 대상이 빠진 그림이다. 지난 프레임에 그리지 않았으면 0 이다. */
         [[nodiscard]] static uint32 countFailedBatches( SceneKey sceneKey );
         /** @brief (게임 스레드) 씬 키 @p sceneKey 를 지난 프레임에 그렸고 머티리얼 PSO 를 만드는 중인 배치가 있으면 true 입니다(직전 변형으로 대신 그린 것도 센다 — 굳히면 옛 모습이다). 셰이더를 컴파일하는 중이라 `kReadyWait` 를 다시 센다. */
@@ -54,5 +48,13 @@ namespace sw
         }
         /** @brief (렌더 스레드) @p renderer 가 지난 프레임을 빠짐없이 그렸는지입니다. 화면 밖 캡처는 자기 하위 렌더러로 묻는다. */
         [[nodiscard]] static bool isFrameComplete( const FrameRenderer& renderer );
+
+    private:
+        /**
+         * @brief (게임 스레드) 씬 키 @p sceneKey(활성 씬 = 주 화면, 미리보기 씬)를 그린 렌더러가 지난 프레임에 빠뜨린 배치 수입니다(`RenderThread::findSceneReadiness`).
+         * @details 지난 프레임에 그 씬을 그리지 않았으면 1 이다(아직 그려진 그림이 없다). 렌더 스레드가 없는 호스트(전용 서버)는 0 이다.
+         *          주 화면은 그리지 않고 진행한 프레임(`FrameSkipSubsystem`) 뒤 따라잡기가 남았으면 1 을 더한다.
+         */
+        [[nodiscard]] static uint32 countPendingRenderJobs( SceneKey sceneKey );
     };
 } // namespace sw

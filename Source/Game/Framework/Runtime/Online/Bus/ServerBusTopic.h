@@ -147,20 +147,13 @@ namespace sw
         {
         }
 
-        const utf8* getPrefix() const { return _pPrefix; }
-        string      makeTopic( string_view suffix ) const
+        string makeTopic( string_view suffix ) const
         {
             StringBuilder<constant::buffer::kMax128> topic;
             topic.appendFormat( "%#%#", _pPrefix, suffix );
             return topic.toString();
         }
 
-        /** @brief @p topic 이 이 가족의 주제(접두사 + 빈 아닌 접미사)이면 true 입니다. */
-        bool matchesTopic( string_view topic ) const
-        {
-            const string_view prefix( _pPrefix );
-            return topic.size() > prefix.size() && StringUtil::startsWith( topic, prefix );
-        }
         bool matches( const ServerBusMessage& message ) const { return matchesTopic( message._topic ); }
 
         /** @brief 이 가족의 메시지이면 접미사, 아니면 빈 글입니다. */
@@ -180,6 +173,16 @@ namespace sw
             if ( matches( message ) == false )
                 return ServerBusReadResult::OtherTopic;
             return ServerBusTopic<T>::decode( bus, message, outMessage );
+        }
+
+    private:
+        friend struct ServerBusTopicFamilyTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief @p topic 이 이 가족의 주제(접두사 + 빈 아닌 접미사)이면 true 입니다. */
+        bool matchesTopic( string_view topic ) const
+        {
+            const string_view prefix( _pPrefix );
+            return topic.size() > prefix.size() && StringUtil::startsWith( topic, prefix );
         }
 
     private:

@@ -29,15 +29,6 @@ namespace sw
     {
         /** @brief 영역 벡터 하나에 묶는 채널 수입니다(float4). */
         static constexpr uint32 kChannelsPerVector = 4;
-
-        /** @brief 채널 스칼라(모든 영역의 최댓값) 이름 `_surface<채널>` 입니다. */
-        static hashed_string makeChannel( const hashed_string& channel );
-        /** @brief 마스크 텍스처 파라미터 이름 `_surfaceMask<장>` 입니다. */
-        static hashed_string makeMaskPack( uint32 pack );
-        /** @brief 영역 벡터 이름 `_surfaceRegion<영역>Chunk<덩어리>` 입니다. */
-        static hashed_string makeRegion( uint32 region, uint32 chunk );
-        /** @brief 마스크 텍스처 경로의 앞부분(`surface/<주인>/<부위>/mask<장>_`)입니다.번호는 텍스처 캐시가 붙인다(`TextureCache::makeUniqueCPUTexturePath` — 놓인 경로를 다시 쓰지 않는다). 주인 id 만으로 지으면 id 를 다시 쓰는 범위(엔진 없이 선 매니저 · 다음 체인 단계)에서 앞 텍스처와 경로가 겹쳤다. */
-        static string makeMaskTextureStem( uint64 ownerKey, uint32 part, uint32 pack );
     };
 
     /**
@@ -68,13 +59,12 @@ namespace sw
             float32            _floor{ 0.0f }; ///< 몸 전체에 걸린 값
         };
 
-        /** @brief 사각형 [@p rectMin, @p rectMax) 의 칸마다 값(도장과 바닥 가운데 큰 것, 최댓값 → 255)을 둔 RGBA8 픽셀을 만듭니다(비우고 채움, 행 우선). */
-        static void makeMaskPixels( const MaskSlot ( &arrSlot )[SurfaceChannelDef::kMaskSlotsPerTexture], uint32 resolution, const int2& rectMin, const int2& rectMax,
-                                    vector<uint8>& outListPixel );
         /** @brief 쥔 마스크 텍스처를 모두 놓습니다. */
         void releaseTextures();
 
     private:
+        friend struct CharacterSurfaceBindingTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 만들어 둔 마스크 텍스처 하나입니다. */
         struct MaskTexture
         {
@@ -88,6 +78,10 @@ namespace sw
 
         /** @brief 파라미터 이름 표(`_listChannelName` · `_listRegionName`)를 채널 · 영역 · 덩어리 수에 맞춥니다. 같으면 아무것도 하지 않는다. */
         void populateParameterNames( const vector<SurfaceChannelDef>& listChannel, uint32 regionCount, uint32 chunkCount );
+
+        /** @brief 사각형 [@p rectMin, @p rectMax) 의 칸마다 값(도장과 바닥 가운데 큰 것, 최댓값 → 255)을 둔 RGBA8 픽셀을 만듭니다(비우고 채움, 행 우선). */
+        static void makeMaskPixels( const MaskSlot ( &arrSlot )[SurfaceChannelDef::kMaskSlotsPerTexture], uint32 resolution, const int2& rectMin, const int2& rectMax,
+                                    vector<uint8>& outListPixel );
 
     private:
         vector<MaskTexture>   _listMaskTexture;

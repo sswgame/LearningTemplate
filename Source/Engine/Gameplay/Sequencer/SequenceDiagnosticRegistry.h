@@ -61,20 +61,16 @@ namespace sw
 
         /** @brief 줄을 더합니다(배포본은 아무것도 하지 않는다). */
         void record( SequenceHistoryType type, int32 frame, uint32 bindingID, string_view name, uint8 detail = 0 );
-        /** @brief 모두 지웁니다(셈은 이어 간다 — 디버거가 새 줄을 알아본다). */
-        void clear();
         /** @brief 지금 담긴 줄 수입니다(최대 `kCapacity`). */
         uint32 getCount() const { return _listEntry.size(); }
-        /** @brief 지금까지 더한 줄의 누적 수입니다(덮인 줄 포함). */
-        uint64 getRecordedCount() const { return _recordedCount; }
         /** @brief 담긴 줄 @p index 입니다(0 이 가장 오래된 줄). 범위 밖이면 멈춘다(부르는 쪽이 `getCount` 로 돈다). */
         const SequenceHistoryEntry& getEntry( uint32 index ) const;
-        /** @brief 가장 최근 줄입니다. 없으면 nullptr 입니다. */
-        const SequenceHistoryEntry* findLatest() const;
         /** @brief 담긴 줄 가운데 종류가 @p type 인 줄 수입니다(감시 값 · 테스트). */
         uint32 countOfType( SequenceHistoryType type ) const;
 
     private:
+        friend struct SequencePlaybackHistoryTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         RingBuffer<SequenceHistoryEntry, kCapacity> _listEntry;
         uint64                                      _recordedCount;
     };

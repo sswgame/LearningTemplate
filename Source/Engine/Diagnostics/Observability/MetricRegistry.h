@@ -65,10 +65,11 @@ namespace sw
         float64 getUpperBound( int32 bucketIndex ) const { return _listUpperBound[static_cast<size_t>( bucketIndex )]; }
         /** @brief 칸 하나의 개수(누적 아님)입니다. 마지막 칸 다음(= `getBucketCount()`)은 넘침 칸입니다. */
         uint64  getBucketValue( int32 bucketIndex ) const;
-        uint64  getCount() const { return _count.load( std::memory_order_relaxed ); }
         float64 getSum() const;
 
     private:
+        friend struct MetricHistogramTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         vector<float64>              _listUpperBound;
         unique_ptr<atomic<uint64>[]> _arrBucketValue; ///< 칸 수 + 1(넘침)
         atomic<uint64>               _count;
@@ -95,13 +96,14 @@ namespace sw
         MetricHistogram* registerHistogram( string_view name, string_view help, const vector<float64>& listUpperBound, const vector<MetricLabel>& listLabel = {} );
 
         /** @brief 모든 지표를 Prometheus 텍스트(0.0.4)로 @p outText 뒤에 붙입니다. 이름 순, 한 이름 안은 등록 순입니다. */
-        void  writePrometheusText( string& outText ) const;
-        int32 getSeriesCount() const;
+        void writePrometheusText( string& outText ) const;
 
         /** @brief 요청 지연용 칸(초): 0.001 · 0.0025 · 0.005 · 0.01 · 0.025 · 0.05 · 0.1 · 0.25 · 0.5 · 1 · 2.5 · 5 · 10. */
         static vector<float64> makeLatencyBounds();
 
     private:
+        friend struct MetricRegistryTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief 지표 종류 하나의 줄입니다 — Prometheus 종류 이름, 시리즈의 값 만들기, 샘플 줄 쓰기(`MetricRegistry.cpp`).
          * @details 종류를 가르는 열거가 없다. 줄은 그 종류의 등록 함수(`registerCounter` …)가 들고 가족(`Family::_pType`)이 줄의 주소를 든다 — 종류를 더할 때 고치는 곳은 등록 함수 하나다.

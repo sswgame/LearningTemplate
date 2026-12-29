@@ -32,7 +32,6 @@ namespace sw
          */
         [[nodiscard]] bool open( uint16 port, bool bLoopbackOnly, UDPPortSharing sharing = UDPPortSharing::Exclusive, NetAddressFamily family = NetAddressFamily::Ipv4 );
         void               close();
-        bool               isOpen() const;
 
         [[nodiscard]] bool send( const NetAddress& to, const uint8* pData, int32 size ) override;
         [[nodiscard]] bool receive( NetAddress& outFrom, SecretBuffer& outBuffer ) override;
@@ -47,6 +46,7 @@ namespace sw
     private:
         /** @brief 이 소켓의 주소군에 맞춘 받는 쪽 주소입니다 — IPv6 소켓이면 IPv4 상대를 IPv4 사상 주소로 바꾼다. */
         NetAddress toSocketAddress( const NetAddress& to ) const { return _localAddress.isIpv6() ? to.toIpv4Mapped() : to; }
+        bool       isOpen() const;
 
     private:
         NetAddress _localAddress;

@@ -6,6 +6,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw::editor
+{
+    /** @struct EditorVisualizerTogglesTestAccess @brief `EditorVisualizerToggles` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorVisualizerTogglesTestAccess
+    {
+        static uint32 getOverrideCount( const EditorVisualizerToggles& self ) { return static_cast<uint32>( self._listToggle.size() ); }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestEditorVisualizerToggles )
 
 using sw::editor::EditorVisualizerRegistration;
@@ -39,16 +48,16 @@ SW_TEST_CASE( EditorVisualizerTogglesTest, OnlyOverridesOfTheDefaultAreKept )
     SW_EXPECT_TRUE( toggles.isOn( onByDefault ) );
 
     toggles.setOn( onByDefault, true ); // 기본값과 같다 — 남길 것이 없다
-    SW_EXPECT_EQUAL( toggles.getOverrideCount(), 0u );
+    SW_EXPECT_EQUAL( sw::editor::EditorVisualizerTogglesTestAccess::getOverrideCount( toggles ), 0u );
 
     toggles.setOn( offByDefault, true );
     toggles.setOn( onByDefault, false );
-    SW_EXPECT_EQUAL( toggles.getOverrideCount(), 2u );
+    SW_EXPECT_EQUAL( sw::editor::EditorVisualizerTogglesTestAccess::getOverrideCount( toggles ), 2u );
     SW_EXPECT_TRUE( toggles.isOn( offByDefault ) );
     SW_EXPECT_FALSE( toggles.isOn( onByDefault ) );
 
     toggles.setOn( offByDefault, false );
-    SW_EXPECT_EQUAL( toggles.getOverrideCount(), 1u );
+    SW_EXPECT_EQUAL( sw::editor::EditorVisualizerTogglesTestAccess::getOverrideCount( toggles ), 1u );
     SW_EXPECT_FALSE( toggles.isOn( offByDefault ) );
     SW_EXPECT_FALSE( toggles.isOn( onByDefault ) ); // 다른 id 의 기록은 그대로다
 }

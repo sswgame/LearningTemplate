@@ -157,10 +157,6 @@ namespace sw
 
         /** @brief 1~20 자리 십진 숫자(uint64 가 담는 자릿수)면 true 입니다. 스토어 거래 id · 주문 번호 · 앱 id 를 주소 · 쿼리에 그대로 싣기 전의 검사다(부호 · 공백 · 구분 글자를 받지 않는다). */
         [[nodiscard]] static bool isNumericID( string_view text );
-        /** @brief 응답을 분류합니다. */
-        static ReceiptResponseType classifyResponse( const HTTPClientResponse& response );
-        /** @brief 답의 사실을 물은 것과 대조해 결과를 채웁니다. @p inoutResult 의 표 · 계정 · 물은 값은 이미 있습니다. */
-        static void applyOrderInfo( const ReceiptQuery& query, const ReceiptOrderInfo& info, ReceiptValidationResult& inoutResult );
 
         const ReceiptBuyerRule& getBuyerRule() const final { return _buyerRule; }
         void                    submitValidation( const ReceiptValidationRequest& request, UnixMilliseconds now ) final;
@@ -215,6 +211,14 @@ namespace sw
         /** @brief 환불 하나를 알립니다(스토어 이름은 `ReceiptRefundNotification::make*` 에 `getStoreName()` 으로 준다). 겹친 조회의 같은 환불(거래 id + 환불 id)은 한 번만 알리고, 처리할 수 없는 알림(`isValid`)은 버립니다. */
         void                   addRefund( ReceiptRefundNotification notification );
         const ReceiptPollSpan& getRefundPollSpan() const { return _refundPollSpan; }
+
+    private:
+        friend struct StoreReceiptValidatorTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 응답을 분류합니다. */
+        static ReceiptResponseType classifyResponse( const HTTPClientResponse& response );
+        /** @brief 답의 사실을 물은 것과 대조해 결과를 채웁니다. @p inoutResult 의 표 · 계정 · 물은 값은 이미 있습니다. */
+        static void applyOrderInfo( const ReceiptQuery& query, const ReceiptOrderInfo& info, ReceiptValidationResult& inoutResult );
 
     private:
         void                    dispatch( ReceiptCall call, UnixMilliseconds now );

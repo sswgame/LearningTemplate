@@ -101,6 +101,32 @@ namespace sw
                 }
                 return request;
             }
+
+            /** @brief 영수증 `<상품 id>|<구매 토큰>` 을 나눕니다. 두 부분이 `[A-Za-z0-9._-]`(토큰은 `_` · `-` 포함, 1~512 자)가 아니면 false 입니다. */
+            static bool splitPayload( string_view payload, string& outProductID, string& outPurchaseToken )
+            {
+                string_view product;
+                string_view token;
+                if ( StringUtil::trySplitOnce( payload, '|', product, token ) == false )
+                    return false;
+                if ( GoogleReceiptValidatorInternal::isFieldText( product ) == false || GoogleReceiptValidatorInternal::isFieldText( token ) == false )
+                    return false;
+                outProductID     = string( product );
+                outPurchaseToken = string( token );
+                return true;
+            }
+
+            /** @brief `purchaseState` 를 영수증 상태로 바꿉니다. */
+            static ReceiptStatus mapPurchaseState( int32 purchaseState )
+            {
+                if ( purchaseState == 0 )
+                    return ReceiptStatus::Valid;
+                if ( purchaseState == 1 )
+                    return ReceiptStatus::Refunded;
+                if ( purchaseState == 2 )
+                    return ReceiptStatus::Retry;
+                return ReceiptStatus::Invalid;
+            }
         };
     } // namespace
 
@@ -115,30 +141,6 @@ namespace sw
     }
 
     GoogleReceiptValidator::~GoogleReceiptValidator() = default;
-
-    bool GoogleReceiptValidator::splitPayload( string_view payload, string& outProductID, string& outPurchaseToken )
-    {
-        string_view product;
-        string_view token;
-        if ( StringUtil::trySplitOnce( payload, '|', product, token ) == false )
-            return false;
-        if ( GoogleReceiptValidatorInternal::isFieldText( product ) == false || GoogleReceiptValidatorInternal::isFieldText( token ) == false )
-            return false;
-        outProductID     = string( product );
-        outPurchaseToken = string( token );
-        return true;
-    }
-
-    ReceiptStatus GoogleReceiptValidator::mapPurchaseState( int32 purchaseState )
-    {
-        if ( purchaseState == 0 )
-            return ReceiptStatus::Valid;
-        if ( purchaseState == 1 )
-            return ReceiptStatus::Refunded;
-        if ( purchaseState == 2 )
-            return ReceiptStatus::Retry;
-        return ReceiptStatus::Invalid;
-    }
 
     string GoogleReceiptValidator::makeProductURL( string_view productID, string_view purchaseToken ) const
     {
@@ -167,7 +169,7 @@ namespace sw
 
     expected<void> GoogleReceiptValidator::readPayload( string_view payload, ReceiptQuery& outQuery ) const
     {
-        if ( splitPayload( payload, outQuery._productID, outQuery._queryKey ) == false )
+        if ( GoogleReceiptValidatorInternal::splitPayload( payload, outQuery._productID, outQuery._queryKey ) == false )
             return unexpected( Error{ ErrorType::InvalidArgument, "google receipt must be <product id>|<purchase token>" } );
         return {};
     }
@@ -239,7 +241,7 @@ namespace sw
         if ( purchase._purchaseTime > 0 )
             outInfo._purchaseTime = UnixMilliseconds{ purchase._purchaseTime };
         outInfo._listItem.push_back( ReceiptLineItem{ purchase._productID, purchase._quantity } );
-        outInfo._status   = mapPurchaseState( purchase._purchaseState );
+        outInfo._status   = GoogleReceiptValidatorInternal::mapPurchaseState( purchase._purchaseState );
         outInfo._bSandbox = purchase._purchaseType == 0 ? SW_TRUE : SW_FALSE; // 라이선스 테스트 구매
         if ( outInfo._status != ReceiptStatus::Valid )
         {

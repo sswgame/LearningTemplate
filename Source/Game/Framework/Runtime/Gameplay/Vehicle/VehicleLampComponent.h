@@ -38,7 +38,6 @@ namespace sw
         bool isLit() const { return _bLit == SW_TRUE; }
         /** @brief 램프를 깨거나 고칩니다. */
         void setBroken( bool bBroken ) { _bBroken = bBroken ? SW_TRUE : SW_FALSE; }
-        bool isBroken() const { return _bBroken == SW_TRUE; }
 
     private:
         /** @brief 부모 차의 깃발을 읽어 자기 오브젝트의 메시 · 빛에 적용합니다(틱 뒤). */

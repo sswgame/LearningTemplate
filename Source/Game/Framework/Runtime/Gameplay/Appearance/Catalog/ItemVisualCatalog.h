@@ -94,12 +94,14 @@ namespace sw
     public:
         /** @brief @p source 는 그 파일의 경로와 원문이다(`SlotCatalog::load`). */
         [[nodiscard]] bool load( const XMLNode& root, ValidationContext& context, const XMLSourceText& source );
-        void               clear() { _visualCatalog.clear(); }
 
         const ItemVisualDef* findVisual( const hashed_string& id ) const { return _visualCatalog.find( id ); }
         /** @brief @p id 를 몸 외형 @p bodyVisual 이 입는 외형입니다 — 그 몸의 `<ForBody>` 가 있으면 그 외형, 없으면 @p id 자신. 없는 id 면 nullptr 입니다. */
         const ItemVisualDef*         findVisualForBody( const hashed_string& id, const hashed_string& bodyVisual ) const;
         const vector<ItemVisualDef>& getVisuals() const { return _visualCatalog.getAll(); }
+
+    private:
+        void clear() { _visualCatalog.clear(); }
 
     private:
         GameCatalog<ItemVisualDef> _visualCatalog{};

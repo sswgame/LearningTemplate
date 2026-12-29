@@ -79,8 +79,6 @@ namespace sw
     {
         float3     _position{};
         NavPolyRef _poly{ NavPolyRef::Invalid };
-
-        bool isValid() const { return _poly != NavPolyRef::Invalid; }
     };
 
     /** @brief 경로가 오프 메시 링크를 건너는 곳입니다. 점 `_pointIndex` 에서 링크에 올라 다음 점에서 내립니다. */

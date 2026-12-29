@@ -8,6 +8,8 @@
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Network/Session/NetBodyTestUtil.h"
+#include "Unit/Foundation/Network/Message/INetMessageHandlerTestAccess.h"
+#include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationServerTestAccess.h"
 #include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestFixture.h"
 
 #include <type_traits>
@@ -56,10 +58,10 @@ namespace
         {
             _receivedBytes = 0;
             _cluster.deliver( [this]( int32 connectionID, const SecretBuffer& buffer, NetChannelType )
-            { (void)_server.handleMessage( connectionID, buffer ); }, [this]( const SecretBuffer& buffer, NetChannelType )
+            { (void)INetMessageHandlerTestAccess::handleMessage( _server, connectionID, buffer ); }, [this]( const SecretBuffer& buffer, NetChannelType )
             {
                 _receivedBytes += buffer.size();
-                (void)_client.handleMessage( 0, buffer );
+                (void)INetMessageHandlerTestAccess::handleMessage( _client, 0, buffer );
             }, 8 );
         }
 
@@ -121,9 +123,9 @@ namespace
             _cluster.deliver( [this, bAcksReachServer]( int32 connectionID, const SecretBuffer& buffer, NetChannelType )
             {
                 if ( bAcksReachServer )
-                    (void)_server.handleMessage( connectionID, buffer );
+                    (void)INetMessageHandlerTestAccess::handleMessage( _server, connectionID, buffer );
             }, [this]( const SecretBuffer& buffer, NetChannelType )
-            { (void)_client.handleMessage( 0, buffer ); }, 8 );
+            { (void)INetMessageHandlerTestAccess::handleMessage( _client, 0, buffer ); }, 8 );
         }
 
         /**
@@ -449,7 +451,7 @@ SW_TEST_CASE( NetSnapshotRevisionTest, AckedBaselineCarriesOnlyChangedNetObject 
     vector<int32> listConnection;
     fixture._cluster.getServer().collectConnected( listConnection );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listConnection.size() );
-    SW_EXPECT_EQUAL( uint32{ 1 }, fixture._server.getAckedTick( listConnection.front() ) );
+    SW_EXPECT_EQUAL( uint32{ 1 }, ReplicationServerTestAccess::getAckedTick( fixture._server, listConnection.front() ) );
 
     fixture.sendTick( 2, 4, 200 ); // 복제 객체 4 만 바뀐다
     const size_t changedBytes = fixture._receivedBytes;
@@ -580,7 +582,7 @@ SW_TEST_CASE( NetSnapshotRevisionTest, AckOutageLongerThanTheSentHistoryKeepsEve
     SW_REQUIRE_EQUAL( size_t{ NetSnapshotOutageTestFixture::kNetObjectCount }, fixture._table.getCount() );
 
     // 확인이 끊긴다. 객체는 틱마다 모두 바뀐다. 기록(4 틱)이 밀려난 뒤로는 서버가 기준 없이 예산만큼만 싣는다.
-    const uint32 ackedBeforeOutage = fixture._server.getAckedTick( fixture._connectionID );
+    const uint32 ackedBeforeOutage = ReplicationServerTestAccess::getAckedTick( fixture._server, fixture._connectionID );
     uint32       carriedTickCount  = 0;
     for ( int32 outageTick = 0; outageTick < NetSnapshotOutageTestFixture::kHistorySize + 6; ++outageTick )
     {
@@ -593,8 +595,8 @@ SW_TEST_CASE( NetSnapshotRevisionTest, AckOutageLongerThanTheSentHistoryKeepsEve
         carriedTickCount += fixture.countCarried() > 0 ? 1u : 0u;
         fixture.syncRemoteTable();
     }
-    SW_EXPECT_EQUAL( ackedBeforeOutage, fixture._server.getAckedTick( fixture._connectionID ) ); // 서버는 그동안 확인을 받지 못했다
-    SW_EXPECT_TRUE( carriedTickCount > 0 );                                              // 일부만 실린 기준 없는 본문이 실제로 왔다
+    SW_EXPECT_EQUAL( ackedBeforeOutage, ReplicationServerTestAccess::getAckedTick( fixture._server, fixture._connectionID ) ); // 서버는 그동안 확인을 받지 못했다
+    SW_EXPECT_TRUE( carriedTickCount > 0 );                                                                                    // 일부만 실린 기준 없는 본문이 실제로 왔다
     SW_EXPECT_EQUAL( 0u, fixture._destroyedCount );
 
     // 확인이 돌아온다. 값이 멈추면 몇 틱 안에 열 개가 모두 서버의 값이 되고 이어 둔 표시가 내려간다.
@@ -615,7 +617,7 @@ SW_TEST_CASE( NetSnapshotRevisionTest, AckOutageLongerThanTheSentHistoryKeepsEve
         fixture.syncRemoteTable();
     }
     SW_EXPECT_TRUE( hasFinalValues() );
-    SW_EXPECT_TRUE( fixture._server.getAckedTick( fixture._connectionID ) > ackedBeforeOutage );
+    SW_EXPECT_TRUE( ReplicationServerTestAccess::getAckedTick( fixture._server, fixture._connectionID ) > ackedBeforeOutage );
     SW_EXPECT_EQUAL( 0u, fixture._destroyedCount ); // 끊겼다 돌아오는 내내 하나도 거두지 않았다
     SW_REQUIRE_EQUAL( size_t{ NetSnapshotOutageTestFixture::kNetObjectCount }, fixture._table.getCount() );
     for ( const OutageRemote& remote : fixture._table.getEntries() )

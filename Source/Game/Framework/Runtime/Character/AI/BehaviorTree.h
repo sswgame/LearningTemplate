@@ -228,7 +228,6 @@ namespace sw
         [[nodiscard]] expected<int32> addAction( optional<int32> parent, const utf8* pName, BehaviorTaskFunction function );
         /** @brief 등록된 동작을 부르는 작업입니다. */
         [[nodiscard]] expected<int32> addAction( optional<int32> parent, const utf8* pName, const GameActionCall& action );
-        [[nodiscard]] expected<int32> addCondition( optional<int32> parent, const utf8* pName, BehaviorTaskFunction function );
         /** @brief 식을 평가하는 조건 잎입니다. */
         [[nodiscard]] expected<int32> addCondition( optional<int32> parent, const utf8* pName, const ConditionExpr& condition );
         /** @brief 쓰는 쪽이 채우는 하위 트리 자리입니다(`BehaviorTreeRunner::setSlotTree`). 비어 있으면 실패합니다. */
@@ -341,7 +340,6 @@ namespace sw
          */
         const utf8* getActiveLeafName() const;
         bool        isNodeActive( int32 index ) const;
-        float32     getElapsedTime() const { return _elapsedTime; }
 
     private:
         /** @brief 노드 하나를 한 틱 돌립니다. 노드 종류마다 짧은 분기이고, 자식을 여럿 도는 합성 노드는 아래 함수로 나눴습니다. */

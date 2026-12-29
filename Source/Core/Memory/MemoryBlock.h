@@ -5,7 +5,6 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Memory/MemoryTag.h"
 
 namespace sw
 {
@@ -60,9 +59,6 @@ namespace sw
 
         /** @brief 현재 태그로 @p size 바이트를 잡습니다. 못 잡으면 멈춥니다. */
         [[nodiscard]] static MemoryBlock allocate( size_t size ) { return requireAllocated( Memory::allocate( size ), size ); }
-
-        /** @brief 명시한 태그로 @p size 바이트를 잡습니다. 못 잡으면 멈춥니다. */
-        [[nodiscard]] static MemoryBlock allocate( size_t size, MemoryTag tag ) { return requireAllocated( Memory::allocate( size, tag ), size ); }
 
         /** @brief @p alignment 로 정렬해 @p size 바이트를 잡습니다. 못 잡으면 멈춥니다. */
         [[nodiscard]] static MemoryBlock allocateAligned( size_t size, size_t alignment ) { return requireAllocated( Memory::allocateAligned( size, alignment ), size ); }

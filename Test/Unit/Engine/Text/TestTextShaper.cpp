@@ -9,6 +9,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Text/FakeFontRasterizer.h"
+#include "Unit/Engine/Text/ITextShaperTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestTextShaper )
 
@@ -54,7 +55,7 @@ SW_TEST_CASE( TextShaperTest, ClustersAreByteOffsets )
     SW_REQUIRE_TRUE( TextShaperTestUtil::initializeAllCoverage( fixture ) );
     const sw::FontFallbackChain chain = fixture._fontService->getOrCreateFallbackChain( sw::FontDesc{} );
 
-    const sw::unique_ptr<sw::ITextShaper> shaper = sw::ITextShaper::createSimple();
+    const sw::unique_ptr<sw::ITextShaper> shaper = sw::ITextShaperTestAccess::createSimple();
     sw::vector<sw::ShapedGlyph>           listGlyph;
     sw::ShapingRun                        run{};
     run._text = "A\xEA\xB0\x80"
@@ -91,7 +92,7 @@ SW_TEST_CASE( TextShaperTest, DefaultShaperIsChosenByTheBuild )
     sw::vector<sw::ShapedGlyph> listDefault;
     sw::vector<sw::ShapedGlyph> listSimple;
     pShaper->shape( fixture._fontService->getRasterizer(), run, listDefault );
-    sw::ITextShaper::createSimple()->shape( fixture._fontService->getRasterizer(), run, listSimple );
+    sw::ITextShaperTestAccess::createSimple()->shape( fixture._fontService->getRasterizer(), run, listSimple );
     SW_REQUIRE_EQUAL( listSimple.size(), listDefault.size() );
     SW_EXPECT_EQUAL( listSimple[1]._glyphIndex, listDefault[1]._glyphIndex );
 #endif
@@ -105,7 +106,7 @@ SW_TEST_CASE( TextShaperTest, KerningAddsToPreviousAdvance )
     fixture._pRasterizer->setKerning( 'A', 'V', -0.1f );
     const sw::FontFallbackChain chain = fixture._fontService->getOrCreateFallbackChain( sw::FontDesc{} );
 
-    const sw::unique_ptr<sw::ITextShaper> shaper = sw::ITextShaper::createSimple();
+    const sw::unique_ptr<sw::ITextShaper> shaper = sw::ITextShaperTestAccess::createSimple();
     sw::vector<sw::ShapedGlyph>           listGlyph;
     sw::ShapingRun                        run{};
     run._text = "AV\xCC\x81"; // "AV" + U+0301(결합 예음)
@@ -124,7 +125,7 @@ SW_TEST_CASE( TextShaperTest, RightToLeftRunKernsVisualPair )
     fixture._pRasterizer->setKerning( 0x05D1u, 0x05D0u, -0.1f ); // 눈에 보이는 (ב, א)
     const sw::FontFallbackChain chain = fixture._fontService->getOrCreateFallbackChain( sw::FontDesc{} );
 
-    const sw::unique_ptr<sw::ITextShaper> shaper = sw::ITextShaper::createSimple();
+    const sw::unique_ptr<sw::ITextShaper> shaper = sw::ITextShaperTestAccess::createSimple();
     sw::vector<sw::ShapedGlyph>           listGlyph;
     sw::ShapingRun                        run{};
     run._text      = "\xD7\x90\xD7\x91"; // 논리 "אב" — 눈에는 "בא"

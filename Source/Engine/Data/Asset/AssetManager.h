@@ -56,31 +56,6 @@ namespace sw
         AssetManager& operator=( const AssetManager& ) = delete;
 
         /**
-         * @brief 서비스를 준비합니다. 팩 마운트는 `mountContent` 가 합니다.
-         * @return 경로 상태(`AssetPaths`)가 프로젝트 루트를 찾았으면 true 입니다(찾는 일은 코어 범위의 `ContentRootSubsystem` 이 한다).
-         */
-        [[nodiscard]] bool initialize();
-
-        /**
-         * @brief 콘텐츠를 로드합니다. 검색 우선순위 적용, 시작 팩 마운트 순서로 진행합니다.
-         * @param listSearchPriority 검색 우선순위 토큰 목록. 비우면 지금 설정된 것을 그대로 씁니다.
-         * @param source 콘텐츠 정책. 팩 매니저에 걸어 모든 읽기가 본다(`AssetIO::getContentSource`). 소스(`ContentSource::Source`: 개발 실행 · 쿠킹)면 팩을
-         *               마운트하지 않고 느슨한 소스 파일만 읽습니다. 쿠킹의 입력은 소스이고 팩은 그 산출물이라, 팩을 올리면 지난 빌드의 결과(엔진 데이터,
-         *               프리팹)를 다시 읽거나 소스와 어긋난 것을 읽습니다.
-         * @return 팩을 하나라도 마운트했으면 true 입니다(느슨한 `Content/` 트리만 있으면 false).
-         *
-         * @details 호스트 게임 프리셋(`ConfigSubsystem` 가 `GameConfig` 를 읽은 뒤)에 불러야 한다. "game" 토큰은 `GameConfig._packRoot`
-         *          로 풀리므로, 그 전에 부르면 게임 도메인이 통째로 빠진 채
-         *          engine 과 common 팩만 로드된다.
-         *
-         *          `initialize()` 와 나눈 이유가 그것이다. "설정이 먼저"라는 전제가 부르는 쪽에 드러나고,
-         *          우선순위 적용과 마운트가 한 호출로 묶여 사이가 벌어지지 않는다.
-         */
-        [[nodiscard]] bool mountContent( const vector<string>& listSearchPriority, ContentSource source );
-
-        /** @brief 마운트된 팩을 언마운트하고, 등록된 에셋 캐시를 비웁니다. */
-        void shutdown();
-        /**
          * @brief 기동 순서의 자리: 콘텐츠 루트를 잡고 활성 엔진 설정의 우선순위로 콘텐츠를 마운트합니다(개발 실행 · 쿠킹은 소스 트리, 배포 구성 · `-cooked-content` 는 팩, `ContentSource`).
          * @details 팩 루트는 GameConfig, 팩 스트림은 코덱이다. 종료(`shutdown`)가 에셋 캐시를 비운다 — 에셋을 드는 서브시스템이 모두 이 뒤에 서므로,
          *          역순 해제에서 그들의 소멸자가 에셋을 놓은 뒤다.
@@ -93,14 +68,6 @@ namespace sw
          * @details 게임 인스턴스가 끝날 때 게임 인스턴스 수명의 짝 서브시스템이 부른다. 이 서브시스템은 프로세스 수명이라 경계 함수를 재정의할 수 없다(`kSubsystemLifetimeMatches`).
          */
         size_t resetGameInstanceValues();
-
-        /**
-         * @brief 팩 폴더(`ProcessRoots::_packs`, 실행 파일 기준)의 팩을 모두 마운트합니다.
-         * @details 보통은 `mountContent` 가 부른다. 전역 VFS 를 건드리는 테스트가 시작 시점 상태로
-         *          되돌릴 때도 이 함수를 쓴다.
-         * @return 하나라도 마운트했으면 true 입니다.
-         */
-        [[nodiscard]] bool mountStartupPacks();
 
         /** @brief 스트리밍 큐의 완료 기록을 비웁니다(씬을 내린 뒤). 놓인 에셋은 `collectUnusedAssets` 가 거둡니다. */
         void clearStreamingCompletionRecord();
@@ -160,11 +127,6 @@ namespace sw
         {
             return static_cast<TCache&>( getBuiltInAssetCache( TCache::kAssetTypeName ) );
         }
-        template <typename TCache>
-        const TCache& getAssetCache() const
-        {
-            return static_cast<const TCache&>( getBuiltInAssetCache( TCache::kAssetTypeName ) );
-        }
         /**
          * @brief 없을 수 있는 매니저의 내장 캐시입니다. @p pManager 가 nullptr 이면(바인딩 전 · 종료 뒤) nullptr 입니다.
          * @details 매니저는 부르는 층의 찾기(`EngineScopeUtil` · `GameInstanceSubsystem` · `EditorSubsystem` 의 `findSubsystem`)로 받는다. 층마다 범위가 달라(테스트 범위 · 게임 범위) 찾기를 여기 두지 않는다.
@@ -184,12 +146,6 @@ namespace sw
          * @details `shutdown` 이 이 함수를 쓴다. 종료 경로가 캐시 이름을 직접 나열하면 하나가 빠져 재초기화 뒤에도 이전 내용이 남는다.
          */
         void clearAssetCaches();
-        /**
-         * @brief 모듈이 등록해 두고 제거하지 않은 캐시를 이름으로 경고합니다. 종료 때 부릅니다.
-         * @details 포인터는 이미 죽었을 수 있어 역참조하지 않는다. 등록할 때 복사해 둔
-         *          이름만 쓴다. 조용히 지나가면 다음 실행에서 같은 일이 또 일어난다.
-         */
-        void warnAboutRemainingModuleCaches() const;
 
         /**
          * @brief 지금 마운트한 콘텐츠로 GUID 색인을 다시 지어 겁니다(`installAssetIndex` — 콘텐츠 정책은 팩 매니저의 것). 런타임에 팩을 붙이거나 뗀 뒤(모드 · 패치) 부른다.
@@ -206,8 +162,7 @@ namespace sw
         [[nodiscard]] AsyncLoadState prepareSceneChunks( string_view sceneID );
 
         /** @brief VFS 에 팩을 마운트하는 팩 매니저를 반환합니다. */
-        PackManager&       getPackManager();
-        const PackManager& getPackManager() const;
+        PackManager& getPackManager();
 
         /** @brief 워커에서 도는 에셋 로드 태스크를 로드 단계에 넣습니다. 제출 전에 부른다(`AssetLoadOperation::startLoad`) — 프레임 경계의 대기가 놓치지 않는다. */
         void addLoadTask( const TaskHandle& task );
@@ -260,6 +215,49 @@ namespace sw
         void onConfigReloaded( const hashed_string& configTypeName );
         /** @brief 디스크 도메인 떼기 알림입니다(`AssetPaths::onDiskDomainUnmounted`). 등록된 캐시마다 그 도메인 칸을 뗀다(`AssetCacheBase::evictDomain`). */
         void onDiskDomainUnmounted( string_view domain );
+        /**
+         * @brief 서비스를 준비합니다. 팩 마운트는 `mountContent` 가 합니다.
+         * @return 경로 상태(`AssetPaths`)가 프로젝트 루트를 찾았으면 true 입니다(찾는 일은 코어 범위의 `ContentRootSubsystem` 이 한다).
+         */
+        [[nodiscard]] bool initialize();
+        /**
+         * @brief 콘텐츠를 로드합니다. 검색 우선순위 적용, 시작 팩 마운트 순서로 진행합니다.
+         * @param listSearchPriority 검색 우선순위 토큰 목록. 비우면 지금 설정된 것을 그대로 씁니다.
+         * @param source 콘텐츠 정책. 팩 매니저에 걸어 모든 읽기가 본다(`AssetIO::getContentSource`). 소스(`ContentSource::Source`: 개발 실행 · 쿠킹)면 팩을
+         *               마운트하지 않고 느슨한 소스 파일만 읽습니다. 쿠킹의 입력은 소스이고 팩은 그 산출물이라, 팩을 올리면 지난 빌드의 결과(엔진 데이터,
+         *               프리팹)를 다시 읽거나 소스와 어긋난 것을 읽습니다.
+         * @return 팩을 하나라도 마운트했으면 true 입니다(느슨한 `Content/` 트리만 있으면 false).
+         *
+         * @details 호스트 게임 프리셋(`ConfigSubsystem` 가 `GameConfig` 를 읽은 뒤)에 불러야 한다. "game" 토큰은 `GameConfig._packRoot`
+         *          로 풀리므로, 그 전에 부르면 게임 도메인이 통째로 빠진 채
+         *          engine 과 common 팩만 로드된다.
+         *
+         *          `initialize()` 와 나눈 이유가 그것이다. "설정이 먼저"라는 전제가 부르는 쪽에 드러나고,
+         *          우선순위 적용과 마운트가 한 호출로 묶여 사이가 벌어지지 않는다.
+         */
+        [[nodiscard]] bool mountContent( const vector<string>& listSearchPriority, ContentSource source );
+        /** @brief 마운트된 팩을 언마운트하고, 등록된 에셋 캐시를 비웁니다. */
+        void shutdown();
+        /**
+         * @brief 팩 폴더(`ProcessRoots::_packs`, 실행 파일 기준)의 팩을 모두 마운트합니다.
+         * @details 보통은 `mountContent` 가 부른다. 전역 VFS 를 건드리는 테스트가 시작 시점 상태로
+         *          되돌릴 때도 이 함수를 쓴다.
+         * @return 하나라도 마운트했으면 true 입니다.
+         */
+        [[nodiscard]] bool mountStartupPacks();
+
+        template <typename TCache>
+        const TCache& getAssetCache() const
+        {
+            return static_cast<const TCache&>( getBuiltInAssetCache( TCache::kAssetTypeName ) );
+        }
+
+        /**
+         * @brief 모듈이 등록해 두고 제거하지 않은 캐시를 이름으로 경고합니다. 종료 때 부릅니다.
+         * @details 포인터는 이미 죽었을 수 있어 역참조하지 않는다. 등록할 때 복사해 둔
+         *          이름만 쓴다. 조용히 지나가면 다음 실행에서 같은 일이 또 일어난다.
+         */
+        void warnAboutRemainingModuleCaches() const;
 
     private:
         mutable mutex                      _loadTaskGroupMutex;

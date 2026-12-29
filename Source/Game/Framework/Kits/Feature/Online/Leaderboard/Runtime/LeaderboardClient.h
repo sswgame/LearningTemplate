@@ -24,9 +24,6 @@ namespace sw
     public:
         LeaderboardClient();
 
-        /** @brief 쌓인 업적 달성 알림을 꺼내는 창구입니다. 표는 클라이언트마다 한 곳만 받을 수 있습니다. */
-        NotificationPoller<UnlockedAchievement> makeUnlockPoller() { return NotificationPoller<UnlockedAchievement>{ _unlockBuffer }; }
-
         // OnlineProtocolClient 의 훅
         void onPush( NetMessageKey<LeaderboardAchievementPush>, const UnlockedAchievement& body ) { _unlockBuffer.push( body ); }
         // OnlineClientService

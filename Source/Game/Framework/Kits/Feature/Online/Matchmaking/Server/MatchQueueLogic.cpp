@@ -27,6 +27,20 @@ namespace sw
     namespace
     {
         constexpr int32 kMatchQueueIDShift = 32; ///< 티켓 · 경기 id 의 위 32 비트가 낸 서버 id 이다
+
+        /** @struct MatchQueueLogicInternal @brief 이 .cpp 만 쓰는 함수입니다. */
+        struct MatchQueueLogicInternal
+        {
+            static string makeResultTopic( uint64 serverID )
+            {
+                return MatchQueueBus::kResultTopic.makeTopic( ServiceKeyUtil::makeHex64( serverID ) );
+            }
+
+            static string makeOriginCancelTopic( uint64 serverID )
+            {
+                return MatchQueueBus::kOriginCancelTopic.makeTopic( ServiceKeyUtil::makeHex64( serverID ) );
+            }
+        };
     } // namespace
 
     MatchQueueLogic::MatchQueueLogic()
@@ -55,16 +69,6 @@ namespace sw
     MatchQueueLogic::~MatchQueueLogic()
     {
         shutdown();
-    }
-
-    string MatchQueueLogic::makeResultTopic( uint64 serverID )
-    {
-        return MatchQueueBus::kResultTopic.makeTopic( ServiceKeyUtil::makeHex64( serverID ) );
-    }
-
-    string MatchQueueLogic::makeOriginCancelTopic( uint64 serverID )
-    {
-        return MatchQueueBus::kOriginCancelTopic.makeTopic( ServiceKeyUtil::makeHex64( serverID ) );
     }
 
     string MatchQueueLogic::makeAssignTopic( uint64 serverID )
@@ -209,8 +213,8 @@ namespace sw
         }
         if ( dependencies._pBus != nullptr )
         {
-            _topicBuffer.push( ServerBusTopicChange{ makeResultTopic( dependencies._serverID ), SW_TRUE } );
-            _topicBuffer.push( ServerBusTopicChange{ makeOriginCancelTopic( dependencies._serverID ), SW_TRUE } );
+            _topicBuffer.push( ServerBusTopicChange{ MatchQueueLogicInternal::makeResultTopic( dependencies._serverID ), SW_TRUE } );
+            _topicBuffer.push( ServerBusTopicChange{ MatchQueueLogicInternal::makeOriginCancelTopic( dependencies._serverID ), SW_TRUE } );
         }
         return true;
     }
@@ -302,12 +306,6 @@ namespace sw
     {
         const ModeState* const pState = findModeState( modeID );
         return pState != nullptr && pState->_bAuthority != SW_FALSE;
-    }
-
-    int32 MatchQueueLogic::getQueuedTicketCount( string_view modeID ) const
-    {
-        const ModeState* const pState = findModeState( modeID );
-        return pState != nullptr ? pState->_maker.getTicketCount() : 0;
     }
 
     bool MatchQueueLogic::tryGetRating( AccountID accountID, const MatchModeDef& mode, int32& outRating ) const
@@ -1062,14 +1060,14 @@ namespace sw
                 (void)submitBackfill( request ); // 거절은 로그에 남겼다. 권한을 잃은 사이에 왔으면 다시 보내지 않고 게임 서버의 재요청을 기다린다
             return;
         }
-        if ( message.getTopic() == makeOriginCancelTopic( _dependencies._serverID ) )
+        if ( message.getTopic() == MatchQueueLogicInternal::makeOriginCancelTopic( _dependencies._serverID ) )
         {
             MatchTicketCancel cancel;
             if ( MatchQueueBus::kOriginCancelTopic.read( bus, message, cancel ) == ServerBusReadResult::Read )
                 (void)cancelOwnTicket( cancel._ticketID ); // 이미 끝난 티켓이면 할 일이 없다
             return;
         }
-        if ( message.getTopic() == makeResultTopic( _dependencies._serverID ) )
+        if ( message.getTopic() == MatchQueueLogicInternal::makeResultTopic( _dependencies._serverID ) )
         {
             MatchAssignment assignment;
             if ( MatchQueueBus::kResultTopic.read( bus, message, assignment ) == ServerBusReadResult::Read )

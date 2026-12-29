@@ -76,16 +76,17 @@ namespace sw
         /** @brief 틱 뒤 큐에 일을 넣기만 한다 — 씬 데이터를 읽거나 쓰지 않는다. */
         SceneFrameAccess getFrameAccess() const override;
 
+    private:
+        friend struct ZoneSystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        // 템플릿 판의 몸통이다(다른 프레임 시스템의 getOrCreate · releaseIfUnused 와 같은 약속). 형식 검사(`static_assert`)를 건너뛰지 못하게 private 이다.
+        static ZoneSystem& getOrCreate( GameObjectManager& manager );
+        static void        releaseIfUnused( GameObjectManager& manager );
         /**
          * @brief 이번 프레임의 지역 일을 등록 순서로 합니다 — 볼륨(`updateZone`) → 접촉(`updateContacts`) → 점프 탈출(`updateRemoveStacksOnJump`) → 화면(`updateScreen`). 게임 스레드, 틱 밖(테스트도 부른다).
          * @details 볼륨과 접촉은 흐른 시간이 없으면(일시정지) 돌지 않는다 — 예전 틱이 `deltaTime <= 0` 에서 미루지 않던 규칙이다. 점프 탈출 · 화면은 시간과 무관하게 돈다(화면은 흐른 시간만큼 가중치를 옮긴다).
          */
         void runFramePass( GameObjectManager& manager, GameSeconds deltaTime );
-
-    private:
-        // 템플릿 판의 몸통이다(다른 프레임 시스템의 getOrCreate · releaseIfUnused 와 같은 약속). 형식 검사(`static_assert`)를 건너뛰지 못하게 private 이다.
-        static ZoneSystem& getOrCreate( GameObjectManager& manager );
-        static void        releaseIfUnused( GameObjectManager& manager );
 
     private:
         vector<ComponentHandle> _listHandleScratch; ///< 타입 하나를 도는 동안의 핸들 사본(재사용 버퍼)

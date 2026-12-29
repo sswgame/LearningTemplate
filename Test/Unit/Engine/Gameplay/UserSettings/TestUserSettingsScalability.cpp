@@ -15,6 +15,7 @@
 #include "sw/config/ShippingHostDefaults.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Gameplay/UserSettings/UserSettingsSubsystemTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestUserSettingsScalability )
 
@@ -67,16 +68,16 @@ SW_TEST_CASE( UserSettingsScalabilityTest, MissingBundledSettingFollowsSavedPres
 {
     {
         sw::UserSettingsSubsystem manager;
-        SW_REQUIRE_TRUE( manager.loadSchemaFromDetachedText( kSchemaXML, "test" ) );
-        SW_REQUIRE_TRUE( manager.loadUserFromDetachedText( R"({ "versions": { "engine": 1 }, "values": { "graphics.quality": "low", "graphics.shadowQuality": "low" } })", "old" ) ==
+        SW_REQUIRE_TRUE( UserSettingsSubsystemTestAccess::loadSchemaFromDetachedText( manager, kSchemaXML, "test" ) );
+        SW_REQUIRE_TRUE( UserSettingsSubsystemTestAccess::loadUserFromDetachedText( manager, R"({ "versions": { "engine": 1 }, "values": { "graphics.quality": "low", "graphics.shadowQuality": "low" } })", "old" ) ==
                          sw::UserSettingsFileReadResult::Read );
         SW_EXPECT_TRUE( manager.getValue( sw::hashed_string( "graphics.renderQuality" ) ) == "low" );
         SW_EXPECT_TRUE( manager.getValue( sw::hashed_string( "graphics.quality" ) ) == "low" );
     }
     {
         sw::UserSettingsSubsystem manager;
-        SW_REQUIRE_TRUE( manager.loadSchemaFromDetachedText( kSchemaXML, "test" ) );
-        SW_REQUIRE_TRUE( manager.loadUserFromDetachedText( R"({ "versions": { "engine": 1 }, "values": { "graphics.quality": "custom", "graphics.shadowQuality": "low" } })", "custom" ) ==
+        SW_REQUIRE_TRUE( UserSettingsSubsystemTestAccess::loadSchemaFromDetachedText( manager, kSchemaXML, "test" ) );
+        SW_REQUIRE_TRUE( UserSettingsSubsystemTestAccess::loadUserFromDetachedText( manager, R"({ "versions": { "engine": 1 }, "values": { "graphics.quality": "custom", "graphics.shadowQuality": "low" } })", "custom" ) ==
                          sw::UserSettingsFileReadResult::Read );
         SW_EXPECT_TRUE( manager.getValue( sw::hashed_string( "graphics.renderQuality" ) ) == "high" );
         SW_EXPECT_TRUE( manager.getValue( sw::hashed_string( "graphics.quality" ) ) == "custom" );
@@ -90,11 +91,11 @@ SW_TEST_CASE( UserSettingsScalabilityTest, MissingBundledSettingFollowsSavedPres
 SW_TEST_CASE( UserSettingsScalabilityTest, GameDefaultPresetMovesBundledDefaults )
 {
     sw::UserSettingsSubsystem manager;
-    SW_REQUIRE_TRUE( manager.loadSchemaFromDetachedText( kSchemaXML, "test" ) );
-    SW_EXPECT_TRUE( manager.getDefaultValue( sw::hashed_string( "graphics.shadowQuality" ) ) == "high" );
-    SW_REQUIRE_TRUE( manager.setGameDefault( sw::hashed_string( "graphics.quality" ), "low" ) );
-    SW_EXPECT_TRUE( manager.getDefaultValue( sw::hashed_string( "graphics.shadowQuality" ) ) == "low" );
-    SW_EXPECT_TRUE( manager.getDefaultValue( sw::hashed_string( "graphics.renderQuality" ) ) == "low" );
+    SW_REQUIRE_TRUE( UserSettingsSubsystemTestAccess::loadSchemaFromDetachedText( manager, kSchemaXML, "test" ) );
+    SW_EXPECT_TRUE( UserSettingsSubsystemTestAccess::getDefaultValue( manager, sw::hashed_string( "graphics.shadowQuality" ) ) == "high" );
+    SW_REQUIRE_TRUE( UserSettingsSubsystemTestAccess::setGameDefault( manager, sw::hashed_string( "graphics.quality" ), "low" ) );
+    SW_EXPECT_TRUE( UserSettingsSubsystemTestAccess::getDefaultValue( manager, sw::hashed_string( "graphics.shadowQuality" ) ) == "low" );
+    SW_EXPECT_TRUE( UserSettingsSubsystemTestAccess::getDefaultValue( manager, sw::hashed_string( "graphics.renderQuality" ) ) == "low" );
     SW_EXPECT_TRUE( manager.getValue( sw::hashed_string( "graphics.shadowQuality" ) ) == "low" );
     SW_EXPECT_TRUE( manager.getValue( sw::hashed_string( "graphics.quality" ) ) == "low" );
 }

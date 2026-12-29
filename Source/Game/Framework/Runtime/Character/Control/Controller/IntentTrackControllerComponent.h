@@ -42,24 +42,15 @@ namespace sw
 
         void produceIntent( const ControlFrameContext& context, const PawnComponent& pawn, ControlIntent& outIntent ) final;
 
-        /**
-         * @brief @p pawn 을 쥐고 @p listIntent 를 다음 틱부터 냅니다. @p bReturnWhenDone 이면 끝난 뒤 지금 쥔 조종자에게 돌려줍니다
-         *        (이미 이 조종자가 쥔 폰이면 처음 돌려줄 조종자를 그대로 둔다).
-         */
-        void play( PawnComponent& pawn, const vector<ControlIntent>& listIntent, bool bReturnWhenDone );
         /** @brief 목록을 옮겨 받는 `play` 입니다(트랙은 기록 길이만큼 커서 사본을 한 번 줄인다). */
         void play( PawnComponent& pawn, vector<ControlIntent>&& listIntent, bool bReturnWhenDone );
-        /** @brief 목록만 바꿉니다(처음부터). */
-        void setTrack( const vector<ControlIntent>& listIntent );
+        /** @brief 아직 낼 의도가 남았는가입니다. */
+        bool isPlaying() const { return _cursor < _listIntent.size(); }
+
+    private:
         void setTrack( vector<ControlIntent>&& listIntent );
         /** @brief @p history 에서 폰 이름 @p pawnName 의 트랙을 싣습니다(처음부터). 없거나 빈 틱이 있으면 false 이고 목록은 빕니다. */
         [[nodiscard]] bool loadTrack( const ControlIntentHistory& history, const hashed_string& pawnName );
-        /** @brief 아직 낼 의도가 남았는가입니다. */
-        bool   isPlaying() const { return _cursor < _listIntent.size(); }
-        uint32 getPlayedCount() const { return static_cast<uint32>( _cursor ); }
-        uint32 getTrackLength() const { return static_cast<uint32>( _listIntent.size() ); }
-        bool   isReleaseWhenDone() const { return _bReleaseWhenDone; }
-        void   setReleaseWhenDone( bool bReleaseWhenDone ) { _bReleaseWhenDone = bReleaseWhenDone; }
 
     private:
         PROPERTY( Category = "Track", DisplayName = "Track File", Tooltip = "Intent recording (.swreplay) to play when play starts; empty: a script or scenario fills the track" )

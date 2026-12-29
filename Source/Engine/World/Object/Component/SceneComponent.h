@@ -168,8 +168,6 @@ namespace sw
         uint16 getTeleportSerial() const { return _teleportSerial.load( std::memory_order_relaxed ); }
         /** @brief 그 가운데 운동까지 지운(`TeleportType::ResetPhysics`) 횟수입니다(감긴다). */
         uint16 getMotionResetSerial() const { return _motionResetSerial.load( std::memory_order_relaxed ); }
-        /** @brief 월드 원점 이동으로 좌표만 바뀐 횟수입니다(감긴다). */
-        uint16 getOriginShiftSerial() const { return _originShiftSerial.load( std::memory_order_relaxed ); }
         /**
          * @brief 월드 트랜스폼(행렬)을 정합니다. 부모 기준으로 분해해 로컬 위치, 회전, 스케일을 씁니다(언리얼의 `SetWorldTransform`).
          * @details 회전은 이 엔진의 오일러 규칙(`quaternion::getEulerAngles` 이며 `makeFromYawPitchRoll` 의 역)으로 기록한다. ImGuizmo 의 XYZ
@@ -178,21 +176,10 @@ namespace sw
          */
         void setWorldTransform( const float4x4& worldMatrix );
         /**
-         * @brief 계층의 로컬 배율 곱입니다(언리얼 `GetComponentScale`, 거울 부호 포함). 월드 행렬의 축 길이(`float4x4::getAxisLengths`)는 회전하면 몇 ulp 흔들리지만 이 값은 흔들리지 않는다.
-         * @details 회전한 자식과 고르지 않은 부모 배율이 만든 기울임은 나타내지 못한다. 그 경우까지 맞는 값은 `decomposeWorldMatrix` 가 준다.
-         */
-        float3 getWorldScale() const;
-        /**
          * @brief 월드 행렬을 위치 · 회전 · 배율로 풉니다. 상태 · 셰이프 · 해시에 닿는 값은 행렬의 `decomposeLossy` 대신 이것으로 읽는다.
          * @details 배율 크기는 반올림 차이 안이면 `getWorldScale` 로 맞추고(부호는 행렬 쪽), 기울임으로 정말 다르면 행렬 값을 둔다. 배율 축이 0 이면 false 입니다.
          */
         [[nodiscard]] bool decomposeWorldMatrix( float3& outPosition, quaternion& outRotation, float3& outScale ) const;
-
-        /**
-         * @brief 계층의 위치를 double 로 누적한 월드 좌표(LWC)입니다.
-         * @details 로컬 포즈는 float3 이며, 부모 LWC 에 로컬 오프셋을 double 로 더한다.
-         */
-        double3 getWorldPositionLWC() const;
 
         /**
          * @brief 계층 TRS 를 합성한 4x4 월드 행렬(캐시)입니다.
@@ -205,13 +192,6 @@ namespace sw
          *          (병렬 틱 중에는 캐시의 번호). 같은 칸을 쓰는 동안만 비교할 수 있다 — 다른 컴포넌트의 번호와는 견주지 않는다.
          */
         uint32 getWorldTransformVersion() const;
-
-        /**
-         * @brief 카메라 기준 상대 위치와 계층 월드 회전, 스케일로 만든 행렬입니다.
-         * @param cameraWorldPosition 카메라 월드 위치(LWC)
-         * @details 위치는 (worldLWC - camera)를 float 로 변환한 값이고, 회전과 스케일은 계층 월드 포즈를 쓴다.
-         */
-        float4x4 getCameraRelativeWorldMatrix( const double3& cameraWorldPosition ) const;
 
         /**
          * @brief 이 컴포넌트가 차지하는 월드 공간의 경계 구입니다. 경계가 없는 컴포넌트(빈 트랜스폼, 라이트, 카메라)는 false 를 반환합니다.
@@ -266,9 +246,6 @@ namespace sw
         /** @brief 자식 SceneComponent 목록을 반환합니다. */
         const vector<SceneComponent*>& getChildren() const { return _listChild; }
 
-        /** @brief 트랜스폼이 바뀌었을 때 행렬 캐시를 다시 계산하도록 더티로 표시합니다. */
-        void markTransformDirty();
-
         /** @brief 트랜스폼 저장소의 슬롯 번호입니다. 컴포넌트가 살아 있는 동안 바뀌지 않습니다. */
         uint32 getTransformSlot() const { return _transformSlot; }
 
@@ -302,8 +279,12 @@ namespace sw
         void setWorldTransformNotify( bool bNotify );
         /** @brief 슬롯에 렌더 프리미티브 번호를 기록합니다(`PrimitiveRegistry` 가 준 번호이며, 없으면 `SceneTransformPage::kNoPrimitive`). */
         void setTransformPrimitiveIndex( uint32 primitiveIndex );
+        /** @brief 월드 원점 이동으로 좌표만 바뀐 횟수입니다(감긴다). */
+        uint16 getOriginShiftSerial() const { return _originShiftSerial.load( std::memory_order_relaxed ); }
 
     private:
+        friend struct SceneComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief 매니저를 잡고, 부모가 없으면 루트 SceneComponent 캐시에 자기를 넣습니다. 붙는 순간(`GameObject::attachCreatedComponent`) 부른다 — 미루지 않는다, 장부는 객체 데이터다.
          * @details 언리얼의 `AttachParent` · 상대 트랜스폼이 로드 때 채워지고 `OnRegister` 가 나중에 월드에 넣는 것과 같은 나눔이다.
@@ -372,6 +353,13 @@ namespace sw
          * @details 틱 뒤 적용과 배치 쓰기의 뒤처리(`SceneTransformHierarchy::applyLocalChange`)가 계층이 있는 슬롯에 대해 부른다.
          */
         void markHierarchyDirtyParallel();
+        /** @brief 트랜스폼이 바뀌었을 때 행렬 캐시를 다시 계산하도록 더티로 표시합니다. */
+        void markTransformDirty();
+        /**
+         * @brief 계층의 로컬 배율 곱입니다(언리얼 `GetComponentScale`, 거울 부호 포함). 월드 행렬의 축 길이(`float4x4::getAxisLengths`)는 회전하면 몇 ulp 흔들리지만 이 값은 흔들리지 않는다.
+         * @details 회전한 자식과 고르지 않은 부모 배율이 만든 기울임은 나타내지 못한다. 그 경우까지 맞는 값은 `decomposeWorldMatrix` 가 준다.
+         */
+        float3 getWorldScale() const;
 
     private:
         /** @brief 로컬 위치 값이 있는 슬롯의 참조입니다. 리플렉션은 이 함수로 `_localPosition` 을 찾습니다. */

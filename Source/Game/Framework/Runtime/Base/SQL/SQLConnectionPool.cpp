@@ -205,12 +205,6 @@ namespace sw
         return _pendingCount;
     }
 
-    int32 SQLConnectionPool::getWaiterCount() const
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        return _waiterCount;
-    }
-
     void SQLConnectionPool::runWorker( int32 workerIndex )
     {
         unique_ptr<ISQLConnection>           connection;

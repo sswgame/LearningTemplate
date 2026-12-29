@@ -14,6 +14,7 @@
 #include "Engine/Platform/Input/Virtual/VirtualInputScript.h"
 
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Platform/Input/InputSubsystemTestAccess.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
     #include "Core/Base/PlatformOSHeaders.h"
@@ -83,7 +84,7 @@ SW_TEST_CASE( InputUsersTest, EachUserReadsOnlyTheirDevices )
                                           "<InputMap><layers><layer name=\"Game\"/></layers><action name=\"Jump\" layer=\"Game\"><bind source=\"Keyboard\" code=\"Space\"/><bind source=\"Gamepad\" code=\"A\"/></action></InputMap>" )
                          .has_value() );
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     SW_REQUIRE_TRUE( input.getInputMap().loadSources( vector<AssetID>{ test::ScopedScratchDomain::makeID( "users.input.xml" ) } ) );
     SW_EXPECT_NULL( input.findUserMap( 1 ) );
     SW_EXPECT_LOG( "InputSubsystem.LocalUsersRefused" );
@@ -120,7 +121,7 @@ SW_TEST_CASE( InputUsersTest, EachUserReadsOnlyTheirDevices )
     input.closeLocalUsers();
     SW_EXPECT_EQUAL( 1u, input.getLocalUserCount() );
     SW_EXPECT_NULL( input.findUserMap( 1 ) );
-    input.shutdown();
+    InputSubsystemTestAccess::shutdown( input );
 }
 
 /** @brief [InputUsersTest] 패드가 없거나 끊긴 사용자는 연결되지 않은 것으로 답하고 다시 꽂으면 돌아온다. 사용자 0 은 키보드가 있어 늘 연결돼 있다 */
@@ -129,7 +130,7 @@ SW_TEST_CASE( InputUsersTest, UnpluggedPadLeavesItsUserDisconnected )
     const test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "unplug.input.xml" ), "<InputMap><layers><layer name=\"Game\"/></layers></InputMap>" ).has_value() );
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     SW_REQUIRE_TRUE( input.getInputMap().loadSources( vector<AssetID>{ test::ScopedScratchDomain::makeID( "unplug.input.xml" ) } ) );
     VirtualInputScript script;
     script.addGamepadConnection( 1, 1 );
@@ -147,7 +148,7 @@ SW_TEST_CASE( InputUsersTest, UnpluggedPadLeavesItsUserDisconnected )
     SW_EXPECT_FALSE( input.isLocalUserConnected( 2 ) ); // 열지 않은 사용자다
     attachment.reset();
     input.closeLocalUsers();
-    input.shutdown();
+    InputSubsystemTestAccess::shutdown( input );
 }
 
 /** @brief [InputUsersTest] 로컬 멀티가 열린 동안 바꾼 플레이어 설정은 다른 사용자의 맵에도 바로 듣는다 */
@@ -156,14 +157,14 @@ SW_TEST_CASE( InputUsersTest, SettingsChangedWhileOpenReachEveryUser )
     const test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "settings.input.xml" ), "<InputMap><layers><layer name=\"Game\"/></layers></InputMap>" ).has_value() );
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     SW_REQUIRE_TRUE( input.getInputMap().loadSources( vector<AssetID>{ test::ScopedScratchDomain::makeID( "settings.input.xml" ) } ) );
     SW_REQUIRE_TRUE( input.openLocalUsers( 2 ) );
     input.getInputMap().getMutableAccessibilitySettings()._bInvertY = SW_TRUE;
     SW_REQUIRE_NOT_NULL( input.findUserMap( 1 ) );
     SW_EXPECT_TRUE( input.findUserMap( 1 )->getAccessibilitySettings()._bInvertY == SW_TRUE );
     input.closeLocalUsers();
-    input.shutdown();
+    InputSubsystemTestAccess::shutdown( input );
 }
 
 /**
@@ -173,7 +174,7 @@ SW_TEST_CASE( InputUsersTest, SettingsChangedWhileOpenReachEveryUser )
 SW_TEST_CASE( InputUsersTest, TriggerEffectsLastWhileClaimed )
 {
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     GamepadTriggerEffect weapon;
     weapon._mode     = GamepadTriggerEffectMode::Weapon;
     weapon._start    = 0.25f;
@@ -205,7 +206,7 @@ SW_TEST_CASE( InputUsersTest, TriggerEffectsLastWhileClaimed )
         SW_EXPECT_TRUE( input.getGamepad( padIndex )->getTriggerEffect( GamepadTrigger::Left ) == off );
         SW_EXPECT_TRUE( input.getGamepad( padIndex )->getTriggerEffect( GamepadTrigger::Right ) == off );
     }
-    input.shutdown();
+    InputSubsystemTestAccess::shutdown( input );
 }
 
 /** @brief [InputUsersTest] 로컬 멀티에서는 방아쇠 효과가 건 사용자와 짝지은 패드에만 걸린다. 짝이 나중에 지어져도 따라가고, 다른 사람의 패드에는 걸리지 않는다 */
@@ -216,7 +217,7 @@ SW_TEST_CASE( InputUsersTest, TriggerEffectsGoToTheUsersPad )
                                           "<InputMap><layers><layer name=\"Game\"/></layers><action name=\"Jump\" layer=\"Game\"><bind source=\"Keyboard\" code=\"Space\"/><bind source=\"Gamepad\" code=\"A\"/></action></InputMap>" )
                          .has_value() );
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     SW_REQUIRE_TRUE( input.getInputMap().loadSources( vector<AssetID>{ test::ScopedScratchDomain::makeID( "users.input.xml" ) } ) );
     SW_REQUIRE_TRUE( input.openLocalUsers( 2 ) );
     GamepadTriggerEffect weapon;
@@ -239,7 +240,7 @@ SW_TEST_CASE( InputUsersTest, TriggerEffectsGoToTheUsersPad )
     SW_EXPECT_TRUE( input.getGamepad( 1 )->getTriggerEffect( GamepadTrigger::Right ) == GamepadTriggerEffect{} );
     attachment.reset();
     input.closeLocalUsers();
-    input.shutdown();
+    InputSubsystemTestAccess::shutdown( input );
 }
 
 /**
@@ -250,7 +251,7 @@ SW_TEST_CASE( InputUsersTest, TriggerEffectsRestWhileUIOwnsInput )
 {
     ScopedInputCapture capture;
     InputSubsystem     input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     GamepadTriggerEffect weapon;
     weapon._mode       = GamepadTriggerEffectMode::Weapon;
     weapon._strength   = 1.0f;
@@ -281,7 +282,7 @@ SW_TEST_CASE( InputUsersTest, TriggerEffectsRestWhileUIOwnsInput )
     SW_EXPECT_TRUE( input.getGamepad( 0 )->getTriggerEffect( GamepadTrigger::Right ) == weapon );
     input.endFrame();
     claim.reset();
-    input.shutdown();
+    InputSubsystemTestAccess::shutdown( input );
 }
 
 #if defined( SW_PLATFORM_WINDOWS )
@@ -292,7 +293,7 @@ SW_TEST_CASE( InputUsersTest, TriggerEffectsRestWhileUIOwnsInput )
 SW_TEST_CASE( InputUsersTest, TriggerEffectsFollowFocusUnlessInputIsVirtual )
 {
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     GamepadTriggerEffect weapon;
     weapon._mode       = GamepadTriggerEffectMode::Weapon;
     weapon._strength   = 1.0f;
@@ -318,7 +319,7 @@ SW_TEST_CASE( InputUsersTest, TriggerEffectsFollowFocusUnlessInputIsVirtual )
     SW_EXPECT_TRUE( input.getGamepad( 0 )->getTriggerEffect( GamepadTrigger::Right ) == GamepadTriggerEffect{} );
     input.endFrame();
     claim.reset();
-    input.shutdown();
+    InputSubsystemTestAccess::shutdown( input );
 }
 #endif
 
@@ -333,7 +334,7 @@ SW_TEST_CASE( InputUsersTest, TriggerBindsAsButtonByAxisName )
                                           "<InputMap><layers><layer name=\"Game\"/></layers><action name=\"Fire\" layer=\"Game\" trigger=\"Down\"><bind source=\"Gamepad\" code=\"RightTrigger\"/></action></InputMap>" )
                          .has_value() );
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     SW_REQUIRE_TRUE( input.getInputMap().loadSources( vector<AssetID>{ test::ScopedScratchDomain::makeID( "trigger.input.xml" ) } ) );
     const hashed_string fire( "Fire" );
 
@@ -357,7 +358,7 @@ SW_TEST_CASE( InputUsersTest, TriggerBindsAsButtonByAxisName )
     SW_EXPECT_EQUAL( GamepadDevice::kRightTriggerControl, slot._controlIndex );
     SW_EXPECT_TRUE( InputKey::toText( slot ) == "Gamepad.RightTrigger" );
     SW_EXPECT_FALSE( InputKey::tryParse( "Gamepad.RightX", slot ) ); // 방아쇠가 아닌 축은 버튼으로 읽지 않는다
-    input.shutdown();
+    InputSubsystemTestAccess::shutdown( input );
 }
 
 SW_TEST_FILE_END()

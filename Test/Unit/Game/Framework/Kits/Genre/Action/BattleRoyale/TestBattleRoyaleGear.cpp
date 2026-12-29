@@ -20,6 +20,15 @@
 
 #include <limits>
 
+namespace sw
+{
+    /** @struct BattleRoyaleLoadoutTestAccess @brief `BattleRoyaleLoadout` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct BattleRoyaleLoadoutTestAccess
+    {
+        static float32 computeCarryLimit( const BattleRoyaleLoadout& self, const hashed_string& backpackID ) { return self.computeCarryLimit( backpackID ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestBattleRoyaleGear )
 
 // BattleRoyaleLoadoutTest — 장비: 부위별 방어구 감소와 내구도, 부서지는 한 방, 가방 무게 한도와 교체 거절, 탄약 재장전, 왕복. 결함: 내구도 0 인 방어구를 입혀 공짜로 막고 세이브를 깼다.
@@ -178,7 +187,7 @@ SW_TEST_CASE( BattleRoyaleLoadoutTest, BackpackControlsCarryLimit )
     SW_REQUIRE_TRUE( catalogs.load() );
     sw::BattleRoyaleLoadout loadout = catalogs.makeLoadout();
     SW_EXPECT_NEAR( 20.0f, loadout.computeCarryLimit(), kGearTolerance );
-    SW_EXPECT_NEAR( 50.0f, loadout.computeCarryLimit( kBag ), kGearTolerance );
+    SW_EXPECT_NEAR( 50.0f, sw::BattleRoyaleLoadoutTestAccess::computeCarryLimit( loadout, kBag ), kGearTolerance );
 
     sw::Inventory inventory{ catalogs._items, 4, loadout.computeCarryLimit() };
     SW_EXPECT_EQUAL( 1, inventory.addItem( kRock, 2 ) ); // 무게 15 하나만 든다

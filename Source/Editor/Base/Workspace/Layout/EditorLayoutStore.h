@@ -36,10 +36,6 @@ namespace sw::editor
         [[nodiscard]] static bool sanitizeName( string_view name, string& outName );
         /** @brief 기본 레이아웃 폴더(`State/Editor/Layouts`)입니다. 에디터 상태 폴더를 찾지 못하면 빈 문자열입니다. */
         static AbsolutePath getDefaultFolder();
-        /** @brief 레이아웃의 도킹 배치 파일 경로입니다. */
-        static AbsolutePath makeImguiINIPath( const AbsolutePath& folder, string_view name );
-        /** @brief 레이아웃의 패널 가시성 파일 경로입니다. */
-        static AbsolutePath makeVisibilityPath( const AbsolutePath& folder, string_view name );
         /** @brief 폴더의 레이아웃 이름을 사전순으로 채웁니다(도킹 배치 파일이 있는 것만). */
         static void collectNames( const AbsolutePath& folder, vector<string>& outListName );
         /** @brief 레이아웃 파일 둘을 씁니다. 폴더가 없으면 만듭니다. */
@@ -48,5 +44,11 @@ namespace sw::editor
         [[nodiscard]] static bool load( const AbsolutePath& folder, string_view name, string& outImguiINIText, EditorPanelVisibility& outPanelVisibility );
         /** @brief 레이아웃 파일 둘을 지웁니다. */
         [[nodiscard]] static bool remove( const AbsolutePath& folder, string_view name );
+
+    private:
+        friend struct EditorLayoutStoreTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 레이아웃의 도킹 배치 파일 경로입니다. */
+        static AbsolutePath makeImguiINIPath( const AbsolutePath& folder, string_view name );
     };
 } // namespace sw::editor

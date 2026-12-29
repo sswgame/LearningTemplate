@@ -221,20 +221,15 @@ namespace sw
         void initialize( const SpawnTable* pTable, uint32 seed );
         /** @brief 이 태그 중 하나를 가진 항목과 태그 없는 항목만 냅니다. 비우면 모두 냅니다. */
         void setAllowedTags( const vector<TagID>& listTag );
-        /** @brief 죽은 개체의 비용을 예산으로 돌려줄지 정합니다. 테이블 기본값을 덮어씁니다. */
-        void setRefundOnDespawn( bool bRefund ) { _bRefundOnDespawn = bRefund ? SW_TRUE : SW_FALSE; }
         /**
          * @brief 쌓이는 예산에 곱할 배율입니다. 기본값은 1 이며 페이싱(`AIDirector`)이 단계마다 바꿉니다.
          * @details 0 이하이면 예산이 쌓이지도 쓰이지도 않는다. 쉬는 단계에서 모아 둔 예산으로 내지 않게 하려는 것이다.
          */
-        void    setBudgetScale( float32 scale ) { _budgetScale = scale; }
-        float32 getBudgetScale() const { return _budgetScale; }
+        void setBudgetScale( float32 scale ) { _budgetScale = scale; }
         /** @brief 시간을 흘리고 낼 수 있는 만큼 내며, 이번에 낸 수를 반환합니다. */
         int32 update( float32 deltaTime );
         /** @brief 게임 쪽 개체가 사라졌음을 알립니다. 모르는 id 이거나 이미 알린 id 면 false 입니다. */
         bool notifyDespawned( uint32 spawnID );
-        /** @brief 쌓인 이벤트를 @p outListEvent 뒤에 붙이고 비웁니다. */
-        void pollEvents( vector<SpawnEvent>& outListEvent );
         /** @brief 쌓인 알림을 꺼내 돌려줍니다. 다음 `takeEvents` 까지 유효합니다(`EventBuffer::takeAll`). */
         [[nodiscard]] const vector<SpawnEvent>& takeEvents() { return _eventBuffer.takeAll(); }
         /** @brief 쌓인 알림을 꺼내지 않고 버립니다. */

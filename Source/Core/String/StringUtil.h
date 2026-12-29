@@ -133,24 +133,6 @@ namespace sw
         [[nodiscard]] static uint32 countCodepoints( string_view text );
 
         /**
-         * @brief 선두 바이트가 알리는 UTF-8 시퀀스 길이(1 ~ 4)입니다. 선두가 될 수 없는 바이트(이어지는 바이트 · 0xF8 이상)는 0 입니다.
-         * @details 시퀀스 길이 규칙은 여기 하나다. 값 범위(overlong · 서로게이트 · U+10FFFF 초과)는 이 길이를 쓰는 디코더(`decodeUTF8`)가 판정한다.
-         *          바이트로 자르거나 한 글자 지우는 코드가 연속 바이트 판정을 제각각 쓰면 한 벌만 고쳐지고 나머지가 틀린 채 남는다 — 판정과 물러나기는 이 형식 하나다.
-         */
-        [[nodiscard]] static constexpr uint32 getUTF8SequenceLength( uint8 leadByte )
-        {
-            if ( ( leadByte & kUTF8OneByteMask ) == kUTF8OneByteTag )
-                return 1;
-            if ( ( leadByte & kUTF8TwoByteMask ) == kUTF8TwoByteTag )
-                return 2;
-            if ( ( leadByte & kUTF8ThreeByteMask ) == kUTF8ThreeByteTag )
-                return 3;
-            if ( ( leadByte & kUTF8FourByteMask ) == kUTF8FourByteTag )
-                return CharUtil::kMaxUTF8CharacterBytes;
-            return 0;
-        }
-
-        /**
          * @brief @p text 를 바이트 @p cut 에서 자를 때 글자 한가운데가 아닌 가장 가까운 앞 경계(글자 시작)를 돌려줍니다.
          * @details @p cut 이 @p text 길이 이상이면 길이를 돌려준다. UTF-8 글자는 최대 4 바이트라 이어지는 바이트(10xxxxxx)를 세 번까지만 물린다(잘못된 UTF-8 을 끝없이 거슬러 가지 않는다).
          */
@@ -271,8 +253,6 @@ namespace sw
         static bool startsWith( string_view str, string_view prefix, TextCase textCase = TextCase::Exact ) noexcept;
         /** @brief 문자열이 UTF-8 BOM(0xEF, 0xBB, 0xBF)으로 시작하면 그것을 건너뛴 string_view 를 반환합니다. */
         static string_view skipUTF8Bom( string_view text );
-        /** @brief 버퍼가 UTF-8 BOM(0xEF, 0xBB, 0xBF)으로 시작하면 포인터와 크기를 3바이트 건너뛰도록 고칩니다. */
-        static void skipUTF8Bom( const uint8*& pData, size_t& size );
         /**
          * @brief 키 · 토픽 · 코드 · 이름에 쓰는 토큰 글인지 봅니다 — 길이 1..@p maxSize, 글자는 모두 `[0-9a-z]` 이거나 @p extraCharacters 에 든 것(`"_."` 처럼).
          * @details 허용 목록 검사다(그 밖의 바이트인 대문자 · 공백 · 널 · 비 ASCII 는 모두 거절). 대문자를 받지 않는 것은 같은 값이 두 키가 되지 않게 하려는 것이다.
@@ -301,9 +281,6 @@ namespace sw
         [[nodiscard]] static bool matchesPathPattern( string_view pattern, string_view path );
         /** @brief @p listPattern 가운데 하나라도 @p path 에 맞으면 true 입니다(`matchesPathPattern`). 빈 목록은 아무것에도 맞지 않는다. */
         [[nodiscard]] static bool matchesAnyPathPattern( const vector<string>& listPattern, string_view path );
-
-        /** @brief string_view 의 앞 공백을 제거한 뷰를 반환합니다. */
-        static string_view trimStart( string_view input );
 
         /** @brief string_view 의 뒤 공백을 제거한 뷰를 반환합니다. */
         static string_view trimEnd( string_view input );
@@ -440,17 +417,6 @@ namespace sw
         static uint32 strlen( const utf8* pStr );
         /** @brief 문자열 길이(문자 수)를 반환합니다. */
         static uint32 strlen( const utf16* pStr );
-
-        /**
-         * @brief 원본을 목적지에 복사합니다. 항상 NUL 로 끝나고, 들어가지 않으면 자릅니다.
-         * @param length 목적지 버퍼의 크기(문자 수)입니다. 종료 문자 몫을 포함합니다.
-         * @details 플랫폼 함수에 맡기지 않습니다 — Windows 의 `strncpy_s( dst, length, src, length )` 는 원본이 종료 문자까지
-         *          들어가지 않으면 목적지를 빈 문자열로 만들고 잘못된 매개변수 핸들러를 부르고, `::strncpy` 는 `length` 글자를
-         *          복사하고 종료 문자를 붙이지 않습니다. 잘라 낼 때도 반드시 끝을 맺는 하나의 규칙으로 맞춥니다.
-         */
-        static void strncpy( utf8* pOutDestination, const utf8* pSource, uint32 length );
-        /** @brief 위와 같습니다. 항상 NUL 로 끝나고, 들어가지 않으면 자릅니다. */
-        static void strncpy( utf16* pOutDestination, const utf16* pSource, uint32 length );
 
         /** @brief 부분 문자열이 처음 나오는 위치를 반환합니다. */
         static const utf8* strstr( const utf8* pStr, const utf8* pSubstr );
@@ -676,6 +642,8 @@ namespace sw
         }
 
     private:
+        friend struct StringUtilTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief @p tokenStart 부터 토큰이 끝나는 자리(구분자 자리, 없으면 글 끝)입니다. 따옴표 · 괄호 안의 구분자는 건너뜁니다. */
         [[nodiscard]] static constexpr size_t findTokenEnd( string_view text, size_t tokenStart, string_view separators, const StringSplitParams& params )
         {
@@ -713,5 +681,18 @@ namespace sw
             }
             return text.size();
         }
+
+        /**
+         * @brief 원본을 목적지에 복사합니다. 항상 NUL 로 끝나고, 들어가지 않으면 자릅니다.
+         * @param length 목적지 버퍼의 크기(문자 수)입니다. 종료 문자 몫을 포함합니다.
+         * @details 플랫폼 함수에 맡기지 않습니다 — Windows 의 `strncpy_s( dst, length, src, length )` 는 원본이 종료 문자까지
+         *          들어가지 않으면 목적지를 빈 문자열로 만들고 잘못된 매개변수 핸들러를 부르고, `::strncpy` 는 `length` 글자를
+         *          복사하고 종료 문자를 붙이지 않습니다. 잘라 낼 때도 반드시 끝을 맺는 하나의 규칙으로 맞춥니다.
+         */
+        static void strncpy( utf8* pOutDestination, const utf8* pSource, uint32 length );
+        /** @brief 위와 같습니다. 항상 NUL 로 끝나고, 들어가지 않으면 자릅니다. */
+        static void strncpy( utf16* pOutDestination, const utf16* pSource, uint32 length );
+        /** @brief string_view 의 앞 공백을 제거한 뷰를 반환합니다. */
+        static string_view trimStart( string_view input );
     };
 } // namespace sw

@@ -4,7 +4,6 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/vector.h"
 
 namespace sw
 {
@@ -47,8 +46,5 @@ namespace sw::editor
         static void applyDialogueLine( string_view graphPath, uint32 speakerID, string_view text );
         /** @brief 선택 메시/스프라이트에 머티리얼을 붙이고 캐시를 갱신합니다. */
         static void applyMaterial( sw::Material* pMaterial, string_view assetPath );
-
-        /** @brief @p type 과 기반 타입에서 `EditorPreview` 메타가 @p previewType 인 메서드를 찾습니다. 없으면 nullptr 입니다. */
-        static const FunctionInfo* findPreviewMethod( const TypeInfo& type, string_view previewType );
     };
 } // namespace sw::editor

@@ -42,6 +42,13 @@ namespace sw::editor
                     SW_LOG_ERROR_ID( "AssetSourceLocator.StoredSourceNotFound", "Source '%#': %#", sourcePath.str(), contentPath.error() );
                 return nullopt;
             }
+
+            /** @brief 저장소 안의 파일 자리입니다(`<뿌리>/<앞 두 자>/<다음 두 자>/<SHA-256>`). */
+            static AbsolutePath makeStorePath( const AbsolutePath& storeRoot, const AssetSourceAddress& address )
+            {
+                const string_view hash = address._contentHash;
+                return storeRoot.join( hash.substr( 0, 2 ) ).join( hash.substr( 2, 2 ) ).join( hash );
+            }
         };
     } // namespace
 
@@ -62,7 +69,7 @@ namespace sw::editor
         const optional<AssetSourceAddress> address = AssetSourceLocatorInternal::findStoredAddress( sourcePath );
         if ( address.has_value() == false )
             return unexpected( Error{ ErrorType::NotFound, "the source file is missing and its .meta names no stored source", sourcePath.str() } );
-        AbsolutePath storePath = makeStorePath( storeRoot, *address );
+        AbsolutePath storePath = AssetSourceLocatorInternal::makeStorePath( storeRoot, *address );
         if ( FileUtil::isRegularFile( storePath ) )
             return storePath;
         return unexpected( Error{ ErrorType::NotFound, "the source is not in the local source store - fetch it first", storePath.str() } );
@@ -103,12 +110,6 @@ namespace sw::editor
             if ( AssetSourceLocatorInternal::findStoredAddress( sourcePath ).has_value() )
                 inoutListSourcePath.push_back( sourcePath );
         }
-    }
-
-    AbsolutePath AssetSourceLocator::makeStorePath( const AbsolutePath& storeRoot, const AssetSourceAddress& address )
-    {
-        const string_view hash = address._contentHash;
-        return storeRoot.join( hash.substr( 0, 2 ) ).join( hash.substr( 2, 2 ) ).join( hash );
     }
 
     expected<AbsolutePath> AssetSourceLocator::loadStoreRoot()

@@ -168,25 +168,6 @@ namespace sw
         TaskHandle emplaceTask( string_view name, const TaskArgsDelegate& delegate, TaskArgs args, TaskThreadAffinity affinity = TaskThreadAffinity::Any );
 
         /**
-         * @brief count 번으로 나눠 여러 워커 스레드에서 병렬로 처리하는 태스크 그룹을 만듭니다.
-         * @param count 반복 횟수(각 실행에 0 ~ count-1 인덱스를 넘깁니다)
-         * @param delegate 인덱스마다 실행할 델리게이트
-         * @param affinity 실행할 스레드
-         * @return 만든 부모 병렬 태스크의 핸들
-         */
-        TaskHandle emplaceParallel( uint32 count, const ParallelTaskDelegate& delegate, TaskThreadAffinity affinity = TaskThreadAffinity::Any );
-
-        /**
-         * @brief 디버깅용 이름을 가진 병렬 태스크 그룹을 만듭니다.
-         * @param name 태스크 이름
-         * @param count 반복 횟수
-         * @param delegate 인덱스마다 실행할 델리게이트
-         * @param affinity 실행할 스레드
-         * @return 만든 부모 병렬 태스크의 핸들
-         */
-        TaskHandle emplaceParallel( string_view name, uint32 count, const ParallelTaskDelegate& delegate, TaskThreadAffinity affinity = TaskThreadAffinity::Any );
-
-        /**
          * @brief 범위를 여러 청크 블록([start, end))으로 나눠 병렬 처리하는 블록 태스크를 만듭니다.
          * @param start 시작 인덱스(포함)
          * @param end 끝 인덱스(제외)
@@ -303,15 +284,16 @@ namespace sw
                 { ( *_pBody )( start, end, sliceOutput( listOutput, start, end )... ); }, _listOutput );
             }
 
+            /** @brief 출력이 모두 @p count 길이이거나 비었는지입니다. 길이가 다른 출력을 자르면 남의 칸을 쓴다 — 부르는 쪽 잘못이라 단언으로 멈춘다. */
+            static bool hasItemCount( uint32 count, const span<Ts>&... listOutput ) { return ( ( listOutput.empty() || listOutput.size() == count ) && ... ); }
+
+        private:
             /** @brief @p output 의 [start, end) 입니다. 빈 출력은 빈 채로 둡니다. */
             template <typename T>
             static span<T> sliceOutput( const span<T>& output, uint32 start, uint32 end )
             {
                 return output.empty() ? output : output.subspan( start, end - start );
             }
-
-            /** @brief 출력이 모두 @p count 길이이거나 비었는지입니다. 길이가 다른 출력을 자르면 남의 칸을 쓴다 — 부르는 쪽 잘못이라 단언으로 멈춘다. */
-            static bool hasItemCount( uint32 count, const span<Ts>&... listOutput ) { return ( ( listOutput.empty() || listOutput.size() == count ) && ... ); }
         };
 
         /**
@@ -374,8 +356,6 @@ namespace sw
          */
         TaskGroupHandle createTaskGroup( string_view debugName = {} );
 
-        /** @brief 태스크 그룹에 속한 모든 태스크가 끝날 때까지 호출 스레드를 막고 기다립니다(기다리는 동안 다른 일을 돕습니다). */
-        void waitTaskGroup( const TaskGroupHandle& taskGroup );
         /**
          * @brief 태스크 그룹이 끝날 때까지 기다립니다. 오래 걸리면 진행 정보를 남깁니다.
          * @param owner 진단 로그에 표시할 작업 이름입니다.
@@ -447,11 +427,6 @@ namespace sw
             uint32         _submittedCount;
         };
 
-        /**
-         * @brief 부른 순간 잠들어 있던 워커를 모두 깨웁니다(정지 · 진단). 태스크를 넣는 쪽은 `submit` · `SubmitBatch` 가 깨운다.
-         * @details 부른 뒤에 잠드는 워커는 깨우지 않습니다. 그 워커는 잠들기 전에 큐를 한 번 더 보므로 넣은 작업을 놓치지 않습니다.
-         */
-        void wakeSleepingWorkers();
         /** @brief 만들어졌지만 아직 끝나지 않은 태스크 수입니다. `waitTaskGroup` · `waitAll` 이 돌아온 직후에는 그 태스크가 빠져 있어야 합니다(테스트용). */
         uint32 getActiveTaskCount() const { return _activeTaskCount.load( std::memory_order_acquire ); }
 
@@ -470,29 +445,6 @@ namespace sw
 
         /** @brief 아직 끝나지 않은 태스크 하나의 이름입니다(없으면 빈 문자열, Shipping 은 이름이 없다). `waitAll` 이 시간 초과일 때 원인을 로그에 적는 진단용입니다. */
         [[nodiscard]] string describeUnfinishedTask();
-
-        /** @brief 내부 큐와 태스크 그룹 상태를 강제로 정리합니다. 아무것도 돌고 있지 않을 때만 부르십시오. */
-        void clear();
-
-        /**
-         * @brief 넘긴 태스크가 모두 끝나면 실행될 후속 태스크(continuation)를 만듭니다.
-         * @param listTask 먼저 끝나야 하는 태스크 핸들들(vector · array · C 배열 무엇이든)
-         * @param continuation 모두 끝나면 실행할 델리게이트
-         * @param affinity 실행할 스레드
-         * @return 만든 후속 태스크의 핸들
-         * @note 후속은 새로 만든 노드라 사이클이 될 수 없습니다. 선행 중 취소된 것도 끝난 것으로 세어 후속이 돕니다(`TaskHandle::cancel`).
-         */
-        TaskHandle whenAll( vector_reference<const TaskHandle> listTask, const TaskDelegate& continuation, TaskThreadAffinity affinity = TaskThreadAffinity::Any );
-
-        /**
-         * @brief 넘긴 태스크 중 하나라도 먼저 끝나면 바로 실행되는 후속 태스크를 만듭니다.
-         * @param listTask 지켜볼 태스크 핸들들(vector · array · C 배열 무엇이든)
-         * @param continuation 처음으로 끝난 태스크가 나오면 실행할 델리게이트
-         * @param affinity 실행할 스레드
-         * @return 만든 후속 태스크의 핸들
-         * @note 반환된 후속을 입력의 선행으로 거는 간선(`후속.runBefore( 태스크 )`)은 사이클로 거부됩니다(트리거의 숨은 후속을 검사가 따라간다, `TaskHandle::runBefore`).
-         */
-        TaskHandle whenAny( vector_reference<const TaskHandle> listTask, const TaskDelegate& continuation, TaskThreadAffinity affinity = TaskThreadAffinity::Any );
 
         /**
          * @brief 메인 스레드 전용(`MainThread`)으로 등록된 태스크를 한꺼번에 실행합니다.
@@ -701,6 +653,33 @@ namespace sw
         [[nodiscard]] bool tryTakeItem( int32 workerID, bool bTakeLowQueue, uintptr_t& outItem );
         /** @brief 이 스레드가 가져올 수 있는 항목 하나를 가져와 실행합니다. 기다리는 동안 다른 일을 돕는 곳입니다. */
         [[nodiscard]] bool tryHelpAndExecute( bool bHelpLowQueue );
+        /** @brief 태스크 그룹에 속한 모든 태스크가 끝날 때까지 호출 스레드를 막고 기다립니다(기다리는 동안 다른 일을 돕습니다). */
+        void waitTaskGroup( const TaskGroupHandle& taskGroup );
+        /**
+         * @brief 넘긴 태스크가 모두 끝나면 실행될 후속 태스크(continuation)를 만듭니다.
+         * @param listTask 먼저 끝나야 하는 태스크 핸들들(vector · array · C 배열 무엇이든)
+         * @param continuation 모두 끝나면 실행할 델리게이트
+         * @param affinity 실행할 스레드
+         * @return 만든 후속 태스크의 핸들
+         * @note 후속은 새로 만든 노드라 사이클이 될 수 없습니다. 선행 중 취소된 것도 끝난 것으로 세어 후속이 돕니다(`TaskHandle::cancel`).
+         */
+        TaskHandle whenAll( vector_reference<const TaskHandle> listTask, const TaskDelegate& continuation, TaskThreadAffinity affinity = TaskThreadAffinity::Any );
+        /**
+         * @brief 넘긴 태스크 중 하나라도 먼저 끝나면 바로 실행되는 후속 태스크를 만듭니다.
+         * @param listTask 지켜볼 태스크 핸들들(vector · array · C 배열 무엇이든)
+         * @param continuation 처음으로 끝난 태스크가 나오면 실행할 델리게이트
+         * @param affinity 실행할 스레드
+         * @return 만든 후속 태스크의 핸들
+         * @note 반환된 후속을 입력의 선행으로 거는 간선(`후속.runBefore( 태스크 )`)은 사이클로 거부됩니다(트리거의 숨은 후속을 검사가 따라간다, `TaskHandle::runBefore`).
+         */
+        TaskHandle whenAny( vector_reference<const TaskHandle> listTask, const TaskDelegate& continuation, TaskThreadAffinity affinity = TaskThreadAffinity::Any );
+        /**
+         * @brief 부른 순간 잠들어 있던 워커를 모두 깨웁니다(정지 · 진단). 태스크를 넣는 쪽은 `submit` · `SubmitBatch` 가 깨운다.
+         * @details 부른 뒤에 잠드는 워커는 깨우지 않습니다. 그 워커는 잠들기 전에 큐를 한 번 더 보므로 넣은 작업을 놓치지 않습니다.
+         */
+        void wakeSleepingWorkers();
+        /** @brief 내부 큐와 태스크 그룹 상태를 강제로 정리합니다. 아무것도 돌고 있지 않을 때만 부르십시오. */
+        void clear();
 
     private:
         /**

@@ -5,6 +5,26 @@
 #include "Foundation/Network/Replication/NetPrioritizer.h"
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct NetPrioritizerTestAccess @brief `NetPrioritizer` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct NetPrioritizerTestAccess
+    {
+        static void clear( NetPrioritizer& self )
+        {
+            self._listEntry.clear();
+            self._listRankScratch.clear();
+        }
+
+        static float32 getAccumulated( const NetPrioritizer& self, uint32 netObjectID )
+        {
+            const NetPrioritizer::Entry* pEntry = self.findEntry( netObjectID );
+            return pEntry != nullptr ? pEntry->_accumulated : 0.0f;
+        }
+        static int32 getCount( const NetPrioritizer& self ) { return static_cast<int32>( self._listEntry.size() ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestNetPrioritizer )
 
 // 누적 우선도 — 늘 같은 순서, 보낸 것만 0 으로, 잃은 비신뢰 몫은 되돌린다.
@@ -36,12 +56,12 @@ SW_TEST_CASE( NetPrioritizerTest, PrioritizerOrderIsDeterministic )
     prioritizer.accumulate( 20, 4.0f, 1.0f );
     prioritizer.accumulate( 10, 1.0f, 1.0f );
     prioritizer.removeUntouched();
-    SW_EXPECT_EQUAL( 2, prioritizer.getCount() );
-    SW_EXPECT_NEAR( 8.0f, prioritizer.getAccumulated( 20 ), 1.0e-6f );
-    SW_EXPECT_NEAR( 0.0f, prioritizer.getAccumulated( 5 ), 1.0e-6f );
+    SW_EXPECT_EQUAL( 2, NetPrioritizerTestAccess::getCount( prioritizer ) );
+    SW_EXPECT_NEAR( 8.0f, NetPrioritizerTestAccess::getAccumulated( prioritizer, 20 ), 1.0e-6f );
+    SW_EXPECT_NEAR( 0.0f, NetPrioritizerTestAccess::getAccumulated( prioritizer, 5 ), 1.0e-6f );
 
     // 한 번에 둘만 보낼 수 있고 우선도 10 둘이 늘 있다 — 우선도 1 은 쌓여서 열 번째쯤 차례가 온다.
-    prioritizer.clear();
+    NetPrioritizerTestAccess::clear( prioritizer );
     int32 firstLowRound = -1;
     for ( int32 round = 0; round < 30 && firstLowRound < 0; ++round )
     {
@@ -60,7 +80,7 @@ SW_TEST_CASE( NetPrioritizerTest, PrioritizerOrderIsDeterministic )
     }
     SW_EXPECT_TRUE( 8 <= firstLowRound && firstLowRound <= 12 );
     prioritizer.remove( 3 );
-    SW_EXPECT_EQUAL( 2, prioritizer.getCount() );
+    SW_EXPECT_EQUAL( 2, NetPrioritizerTestAccess::getCount( prioritizer ) );
 }
 
 /**
@@ -78,7 +98,7 @@ SW_TEST_CASE( NetPrioritizerTest, PrioritizerRestoresAnUnconfirmedSendThatWasLos
     uint32 sentTick = 0;
     SW_REQUIRE_TRUE( prioritizer.tryGetUnconfirmedSendTick( 1, sentTick ) );
     SW_EXPECT_EQUAL( 10u, sentTick );
-    SW_EXPECT_NEAR( 0.0f, prioritizer.getAccumulated( 1 ), 1.0e-6f );
+    SW_EXPECT_NEAR( 0.0f, NetPrioritizerTestAccess::getAccumulated( prioritizer, 1 ), 1.0e-6f );
 
     // 확인 전에 또 실었다 — 몫은 더해지고 틱은 새 것.
     prioritizer.beginAccumulate();
@@ -91,11 +111,11 @@ SW_TEST_CASE( NetPrioritizerTest, PrioritizerRestoresAnUnconfirmedSendThatWasLos
 
     prioritizer.resolveSend( 1, false ); // 잃었다 — 3 + 3 이 돌아온다
     prioritizer.resolveSend( 2, true );  // 받았다 — 이번 틱에 쌓인 5 만
-    SW_EXPECT_NEAR( 6.0f, prioritizer.getAccumulated( 1 ), 1.0e-6f );
-    SW_EXPECT_NEAR( 5.0f, prioritizer.getAccumulated( 2 ), 1.0e-6f );
+    SW_EXPECT_NEAR( 6.0f, NetPrioritizerTestAccess::getAccumulated( prioritizer, 1 ), 1.0e-6f );
+    SW_EXPECT_NEAR( 5.0f, NetPrioritizerTestAccess::getAccumulated( prioritizer, 2 ), 1.0e-6f );
     SW_EXPECT_FALSE( prioritizer.tryGetUnconfirmedSendTick( 1, sentTick ) );
     prioritizer.resolveSend( 1, false ); // 기다리는 것이 없으면 아무것도 하지 않는다
-    SW_EXPECT_NEAR( 6.0f, prioritizer.getAccumulated( 1 ), 1.0e-6f );
+    SW_EXPECT_NEAR( 6.0f, NetPrioritizerTestAccess::getAccumulated( prioritizer, 1 ), 1.0e-6f );
 
     // 받는 쪽이 이미 지금 상태 — 기억도 지운다.
     prioritizer.markSentUnconfirmed( 2, 12 );
@@ -115,9 +135,9 @@ SW_TEST_CASE( NetPrioritizerTest, NonFinitePriorityIsNotAccumulated )
     prioritizer.accumulate( 2, std::numeric_limits<float32>::infinity(), 1.0f );
     prioritizer.accumulate( 3, 2.0f, 1.0f );
     prioritizer.removeUntouched();
-    SW_EXPECT_EQUAL( 3, prioritizer.getCount() ); // 쌓지는 않아도 이번 틱에 관련 있는 것이다
-    SW_EXPECT_EQUAL( 0.0f, prioritizer.getAccumulated( 1 ) );
-    SW_EXPECT_EQUAL( 0.0f, prioritizer.getAccumulated( 2 ) );
+    SW_EXPECT_EQUAL( 3, NetPrioritizerTestAccess::getCount( prioritizer ) ); // 쌓지는 않아도 이번 틱에 관련 있는 것이다
+    SW_EXPECT_EQUAL( 0.0f, NetPrioritizerTestAccess::getAccumulated( prioritizer, 1 ) );
+    SW_EXPECT_EQUAL( 0.0f, NetPrioritizerTestAccess::getAccumulated( prioritizer, 2 ) );
     prioritizer.collectOrder( listOrder );
     SW_REQUIRE_EQUAL( size_t{ 3 }, listOrder.size() );
     SW_EXPECT_EQUAL( 3u, listOrder[0] );

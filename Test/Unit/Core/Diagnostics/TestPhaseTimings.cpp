@@ -5,6 +5,7 @@
 #include "Core/Diagnostics/ScopedTimer.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Diagnostics/ScopedTimerTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestPhaseTimings )
 
@@ -38,8 +39,8 @@ SW_TEST_CASE( PhaseTimingsTest, SameNameMerges )
 SW_TEST_CASE( PhaseTimingsTest, ScopedTimerReadsFromItsStart )
 {
     const ScopedTimer timer( "PhaseTimingsTest" );
-    const float64     first  = timer.getElapsed().toSeconds();
-    const float64     second = timer.getElapsed().toSeconds();
+    const float64     first  = ScopedTimerTestAccess::getElapsed( timer ).toSeconds();
+    const float64     second = ScopedTimerTestAccess::getElapsed( timer ).toSeconds();
     SW_EXPECT_TRUE( first >= 0.0 && second >= first );
 }
 

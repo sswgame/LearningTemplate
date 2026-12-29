@@ -12,6 +12,20 @@
 #include "Unit/Foundation/Network/Message/NetMessageWriterTestAccess.h"
 #include "Unit/Engine/Data/Reflection/ReflectionTestSamples.h"
 #include "Unit/Engine/Data/Serialization/Layout/LayoutSample.h"
+#include "Unit/Engine/Network/Session/NetSessionSubsystemTestAccess.h"
+
+namespace sw
+{
+    /** @struct NetMessageChannelTestAccess @brief `NetMessageChannel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct NetMessageChannelTestAccess
+    {
+        template <typename T, typename Object, typename... Args>
+        static decltype( auto ) registerReplicatedType( Object& self, Args&&... args )
+        {
+            return self.template registerReplicatedType<T>( std::forward<Args>( args )... );
+        }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestNetMessageChannel )
 
@@ -28,8 +42,6 @@ namespace
         NetReplicatedTypeDesc<struct PawnTestNetType, 1, ReplicatedLayoutSample, NetMessageChannelTestReceiver::Snapshot>,
         NetReplicatedTypeDesc<struct EnemyTestNetType, 2, PropertyRoleSubject, NetMessageChannelTestReceiver::OwnerState>,
         NetReplicatedTypeDesc<struct GimmickTestNetType, 255, void, NetMessageChannelTestReceiver::Snapshot>>;
-    using NetMessageChannelOtherTypes   = NetObjectTypeTable<NetIDDesc<struct OtherTestNetType, 3>>;
-    using NetMessageChannelOverlapTypes = NetObjectTypeTable<NetIDDesc<OtherTestNetType, 3>, NetIDDesc<EnemyTestNetType, 2>>;
 
     constexpr NetObjectTypeID kPawnTypeForTest = NetMessageChannelTestTypes::get<PawnTestNetType>();
 
@@ -42,8 +54,6 @@ namespace
     static_assert( NetObjectTypeID::isValidTable( kArrDuplicate ) == false );
     static_assert( NetObjectTypeID::isValidTable( kArrZero ) == false );
     static_assert( NetObjectTypeID::isValidTable( kArrTooLarge ) == false );
-    static_assert( NetMessageChannelTestTypes::isDisjointWith<NetMessageChannelOtherTypes>() );
-    static_assert( NetMessageChannelTestTypes::isDisjointWith<NetMessageChannelOverlapTypes>() == false );
     static_assert( NetMessageChannelTestTypes::contains( 3u ) == false );
     static_assert( kPawnTypeForTest.getValue() == 1u && kPawnTypeForTest.getValue() != 2u );
 
@@ -169,9 +179,9 @@ SW_TEST_CASE( NetMessageChannelTest, ReplicatedSchemaMismatchIsRefusedAtHandshak
     NetMessageChannel current;
     NetMessageChannel same;
     NetMessageChannel other;
-    SW_REQUIRE_TRUE( current.registerReplicatedType<ReplicatedLayoutSample>( kPawnTypeForTest ) );
-    SW_REQUIRE_TRUE( same.registerReplicatedType<ReplicatedLayoutSample>( kPawnTypeForTest ) );
-    SW_REQUIRE_TRUE( other.registerReplicatedType<PropertyRoleSubject>( kPawnTypeForTest ) ); // 같은 번호, 다른 칸
+    SW_REQUIRE_TRUE( NetMessageChannelTestAccess::registerReplicatedType<ReplicatedLayoutSample>( current, kPawnTypeForTest ) );
+    SW_REQUIRE_TRUE( NetMessageChannelTestAccess::registerReplicatedType<ReplicatedLayoutSample>( same, kPawnTypeForTest ) );
+    SW_REQUIRE_TRUE( NetMessageChannelTestAccess::registerReplicatedType<PropertyRoleSubject>( other, kPawnTypeForTest ) ); // 같은 번호, 다른 칸
     SW_EXPECT_EQUAL( current.computeSchemaHash(), same.computeSchemaHash() );
     SW_EXPECT_TRUE( current.computeSchemaHash() != other.computeSchemaHash() );
     SW_EXPECT_EQUAL( NetMessageChannel{}.computeSchemaHash(), uint64{ 0 } ); // 등록이 없으면 와이어 버전이 바뀌지 않는다
@@ -180,8 +190,8 @@ SW_TEST_CASE( NetMessageChannelTest, ReplicatedSchemaMismatchIsRefusedAtHandshak
     currentContent._replicatedSchemaHash = current.computeSchemaHash();
     NetSessionWireContent otherContent;
     otherContent._replicatedSchemaHash = other.computeSchemaHash();
-    SW_EXPECT_TRUE( NetSessionSubsystem::combineWireContent( 7u, currentContent ) != NetSessionSubsystem::combineWireContent( 7u, otherContent ) );
-    SW_EXPECT_EQUAL( NetSessionSubsystem::combineWireContent( 7u, NetSessionWireContent{} ), 7u );
+    SW_EXPECT_TRUE( NetSessionSubsystemTestAccess::combineWireContent( 7u, currentContent ) != NetSessionSubsystemTestAccess::combineWireContent( 7u, otherContent ) );
+    SW_EXPECT_EQUAL( NetSessionSubsystemTestAccess::combineWireContent( 7u, NetSessionWireContent{} ), 7u );
 
     NetEndpointDesc baseSettings;
     NetEndpointDesc serverSettings;
@@ -243,9 +253,9 @@ SW_TEST_CASE( NetMessageChannelTest, TypeTableRegistersEveryStateRow )
     NetMessageChannel table;
     NetMessageChannel single;
     SW_REQUIRE_TRUE( table.registerReplicatedTypes( NetMessageChannelTestTypes{} ) );
-    SW_REQUIRE_TRUE( single.registerReplicatedType<PropertyRoleSubject>( NetMessageChannelTestTypes::get<EnemyTestNetType>() ) );
+    SW_REQUIRE_TRUE( NetMessageChannelTestAccess::registerReplicatedType<PropertyRoleSubject>( single, NetMessageChannelTestTypes::get<EnemyTestNetType>() ) );
     SW_EXPECT_TRUE( table.computeSchemaHash() != single.computeSchemaHash() );
-    SW_REQUIRE_TRUE( single.registerReplicatedType<ReplicatedLayoutSample>( kPawnTypeForTest ) );
+    SW_REQUIRE_TRUE( NetMessageChannelTestAccess::registerReplicatedType<ReplicatedLayoutSample>( single, kPawnTypeForTest ) );
     SW_EXPECT_EQUAL( table.computeSchemaHash(), single.computeSchemaHash() );
 }
 
@@ -255,7 +265,7 @@ SW_TEST_CASE( NetMessageChannelTest, TypeTableRegistersEveryStateRow )
 SW_TEST_CASE( NetMessageChannelTest, ReplicatedReadCallsRepNotifyOfChangedProperties )
 {
     NetMessageChannel channel;
-    SW_REQUIRE_TRUE( channel.registerReplicatedType<PropertyRoleSubject>( kPawnTypeForTest ) );
+    SW_REQUIRE_TRUE( NetMessageChannelTestAccess::registerReplicatedType<PropertyRoleSubject>( channel, kPawnTypeForTest ) );
     NetEndpointDesc sealedSettings;
     SW_REQUIRE_TRUE( channel.seal( NetEndpointDesc{}, sealedSettings ) );
 

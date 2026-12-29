@@ -29,14 +29,6 @@ namespace sw
         PhysicsSubsystem( const PhysicsSubsystem& )            = delete;
         PhysicsSubsystem& operator=( const PhysicsSubsystem& ) = delete;
 
-        /**
-         * @brief 설정 테이블을 읽고 백엔드를 초기화합니다. 테이블이 없거나 틀리면(모르는 이름, 빈 레이어 · 재질 표 등) 오류를 남기고 false 를 반환하며,
-         *        백엔드를 초기화하지 못해도 false 를 반환합니다. 코드의 기본 표로 대신하지 않습니다.
-         */
-        [[nodiscard]] bool initialize( const AssetID& assetID );
-        /** @brief 백엔드를 내립니다. 이 서비스로 만든 씬은 먼저 모두 사라져 있어야 합니다. */
-        void shutdown();
-
         // Subsystem — 기동 단계 `Physics`. 엔진 기본 에셋 표의 설정(`EngineDefaultAssets::_physicsSettings`)으로 선다.
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
         SW_SUBSYSTEM_NAME( "Physics", MemoryTag::Physics );
@@ -54,12 +46,8 @@ namespace sw
 
         /** @brief 지금 설정으로 3D 씬을 만듭니다. 올라와 있지 않으면 nullptr 입니다. */
         unique_ptr<IPhysicsScene3D> createScene3D() const;
-        /** @brief 주어진 설정으로 3D 씬을 만듭니다(테스트와 미리보기 월드에 씁니다). 설정이 검사(`PhysicsSettings::validate`)에 지면 nullptr 입니다. */
-        unique_ptr<IPhysicsScene3D> createScene3D( const PhysicsSettings& settings ) const;
         /** @brief 지금 설정으로 2D 씬을 만듭니다. */
         unique_ptr<IPhysicsScene2D> createScene2D() const;
-        /** @brief 주어진 설정으로 2D 씬을 만듭니다. 설정이 검사에 지면 nullptr 입니다. */
-        unique_ptr<IPhysicsScene2D> createScene2D( const PhysicsSettings& settings ) const;
 
         /** @brief 읽은 설정 표입니다. */
         const PhysicsSettings& getSettings() const { return _settings; }
@@ -80,6 +68,8 @@ namespace sw
         [[nodiscard]] optional<PhysicsLayerMask> findTraceLayerMask( const hashed_string& traceChannel ) const;
 
     private:
+        friend struct PhysicsSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 트레이스 채널 하나와 그 채널을 막는 층입니다. */
         struct TraceLayerMask
         {
@@ -91,6 +81,17 @@ namespace sw
         void applySettings( const PhysicsSettings& settings );
         /** @brief 씬을 만들 수 있는지 봅니다(초기화 · 설정 검사). 아니면 @p pCaller 이름으로 알리고 false 입니다. */
         [[nodiscard]] bool canCreateScene( const PhysicsSettings& settings, const utf8* pCaller ) const;
+        /**
+         * @brief 설정 테이블을 읽고 백엔드를 초기화합니다. 테이블이 없거나 틀리면(모르는 이름, 빈 레이어 · 재질 표 등) 오류를 남기고 false 를 반환하며,
+         *        백엔드를 초기화하지 못해도 false 를 반환합니다. 코드의 기본 표로 대신하지 않습니다.
+         */
+        [[nodiscard]] bool initialize( const AssetID& assetID );
+        /** @brief 백엔드를 내립니다. 이 서비스로 만든 씬은 먼저 모두 사라져 있어야 합니다. */
+        void shutdown();
+        /** @brief 주어진 설정으로 3D 씬을 만듭니다(테스트와 미리보기 월드에 씁니다). 설정이 검사(`PhysicsSettings::validate`)에 지면 nullptr 입니다. */
+        unique_ptr<IPhysicsScene3D> createScene3D( const PhysicsSettings& settings ) const;
+        /** @brief 주어진 설정으로 2D 씬을 만듭니다. 설정이 검사에 지면 nullptr 입니다. */
+        unique_ptr<IPhysicsScene2D> createScene2D( const PhysicsSettings& settings ) const;
 
     private:
         PhysicsSettings        _settings;

@@ -87,8 +87,6 @@ namespace sw
     /** @brief 팩 헤더 바이트와 `PackEncryptionType` 를 오가는 정본입니다(`CompressionCodecTypeInfo` 와 같은 꼴). 읽은 바이트를 열거로 바로 캐스팅하지 않는다. */
     struct PackEncryptionTypeInfo
     {
-        static constexpr uint8 toByte( PackEncryptionType type ) { return static_cast<uint8>( type ); }
-
         /** @brief @p value 가 열거자 하나면 @p outType 에 담고 true, 아니면 false 입니다. */
         [[nodiscard]] static constexpr bool tryFromByte( uint8 value, PackEncryptionType& outType )
         {
@@ -150,7 +148,6 @@ namespace sw
      */
     struct PackHeader
     {
-
         /** @brief 블록 크기가 형식 한도 안의 2 의 거듭제곱이면 true 입니다. 쓰는 쪽(`PackStreamWriter::open`)과 읽는 쪽(`PackReader`)이 같은 판정을 쓴다. */
         [[nodiscard]] static constexpr bool isBlockSizeValid( const uint32 blockSize )
         {
@@ -272,5 +269,4 @@ namespace sw
         PackEntryStorage _storage{ PackEntryStorage::Blocks };
         string           _relativePath; ///< 스트링 풀에서 읽은 팩 안 경로(해시가 `_pathHash` 와 맞는 것을 열 때 확인했다)
     };
-
 } // namespace sw

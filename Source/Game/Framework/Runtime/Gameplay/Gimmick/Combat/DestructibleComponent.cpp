@@ -40,8 +40,7 @@ namespace sw
         void onStateApplied( bool bRestored ) override;
         void stepOnce();
 
-        int32 getStage() const { return _stage; }
-        bool  isDestroyed() const { return _stage >= static_cast<int32>( _listStageThreshold.size() ) && _listStageThreshold.empty() == false; }
+        bool isDestroyed() const { return _stage >= static_cast<int32>( _listStageThreshold.size() ) && _listStageThreshold.empty() == false; }
 
     private:
         PROPERTY( Category = "Destructible", DisplayName = "Stage Thresholds", Tooltip = "Total damage at which each stage begins; the last destroys" )

@@ -187,6 +187,17 @@ namespace sw
                     evaluateCandidate( *_pRule, _pSurface, *_pListExclusion, position, candidateIndex, outCandidate );
                 }
             };
+
+            /** @brief 비중대로 고른 항목 번호입니다. @p unit 은 [0, 1) 입니다. 비중 합이 0 이면 비어 있습니다. */
+            static optional<int32> pickEntry( const vector<float32>& listEntryWeight, float32 unit )
+            {
+                if ( listEntryWeight.empty() )
+                    return 0;
+                return DeterministicRandom32::pickWeightedIndexWithRoll( listEntryWeight, []( float32 weight )
+                { return weight; }, 0.0f,
+                                                                         [unit]( float32 total )
+                { return unit * total; } );
+            }
         };
     } // namespace
 
@@ -213,16 +224,6 @@ namespace sw
     {
         return ContainerUtil::containsIf( listExclusion, [&position]( const PlacedVolumeShape& exclusion )
         { return exclusion.contains( position ); } );
-    }
-
-    optional<int32> PlacementScatter::pickEntry( const vector<float32>& listEntryWeight, float32 unit )
-    {
-        if ( listEntryWeight.empty() )
-            return 0;
-        return DeterministicRandom32::pickWeightedIndexWithRoll( listEntryWeight, []( float32 weight )
-        { return weight; }, 0.0f,
-                                                                 [unit]( float32 total )
-        { return unit * total; } );
     }
 
     void PlacementScatter::scatter( const PlacementRule& rule, const AABB2D& region, const IPlacementSurface* pSurface,
@@ -293,7 +294,7 @@ namespace sw
             if ( bPoisson && grid.isTooClose( position ) )
                 continue;
 
-            const optional<int32> entryIndex = pickEntry( listEntryWeight, toUnit( hashCandidate( rule._seed, candidateIndex, Internal::kStreamEntry ) ) );
+            const optional<int32> entryIndex = PlacementRuleInternal::pickEntry( listEntryWeight, toUnit( hashCandidate( rule._seed, candidateIndex, Internal::kStreamEntry ) ) );
             if ( entryIndex.has_value() == false )
                 return; // 비중 합이 0 이면 놓을 것이 없다.
 

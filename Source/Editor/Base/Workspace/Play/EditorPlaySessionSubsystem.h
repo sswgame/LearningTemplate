@@ -195,9 +195,9 @@ namespace sw::editor
 
         /** @brief 쥐고 있으면 막기를 풉니다. 이미 놓았으면 아무것도 하지 않습니다. */
         void release();
-        bool isHeld() const { return _bHeld == SW_TRUE; }
 
     private:
+        friend struct ScopedSceneEditLockTestAccess; ///< 테스트만 비공개 멤버를 본다
         friend class EditorPlaySessionSubsystem;
         explicit ScopedSceneEditLock( bool bHeld )
             : _bHeld{ static_cast<uint8>( bHeld ? SW_TRUE : SW_FALSE ) }
@@ -267,13 +267,6 @@ namespace sw::editor
         [[nodiscard]] static bool validateSceneEdit( const utf8* pAction );
         /** @brief 지금 세션에서 씬 편집 @p pAction 이 갈 길입니다(`chooseSceneEditRoute`). 거절이면 `validateSceneEdit` 와 같이 이유를 남긴다. 확장 모듈의 인스펙터(`PropertyGridObjectEdit` 인라인)가 부르므로 내보낸다. */
         [[nodiscard]] SW_EDITOR_API static EditorSceneEditRoute routeSceneEdit( const utf8* pAction );
-        /** @brief `routeSceneEdit` 의 본체입니다. 플레이 중이면 잠금과 상관없이 사본 편집이다(Stop 이 되돌린다). */
-        static EditorSceneEditRoute chooseSceneEditRoute( bool bPlayStopped, bool bEditsHeld )
-        {
-            if ( bPlayStopped == false )
-                return EditorSceneEditRoute::PlayCopy;
-            return bEditsHeld ? EditorSceneEditRoute::Refused : EditorSceneEditRoute::Record;
-        }
         /** @brief 끝에서 길을 물은 편집(인스펙터 끌기 · 모양 손잡이)이 길 @p route 때문에 기록되지 않았을 때 잃은 편집 오류에 적는 까닭입니다. `Record` 는 길 탓이 아니라 빈 글이다. */
         static const utf8* describeUnrecordedRoute( EditorSceneEditRoute route )
         {
@@ -295,8 +288,6 @@ namespace sw::editor
         static uint32 getHeldSceneEditCount();
         /** @brief 이번 프레임에 Step 이 예약되어 있으면 true 입니다. */
         static bool hasPendingStep();
-        /** @brief F8 로 조종을 놓은(Eject) 세션이면 true 입니다. 정지하면 false 로 돌아간다. UI 의 플레이 배치(`EditorPlayCommands::update`)가 읽는다. */
-        static bool isEjected();
         /** @brief Simulate(월드만 실행하는 세션)이면 true 입니다. 정지 상태이면 false 입니다. */
         static bool isSimulating();
         /**
@@ -304,8 +295,6 @@ namespace sw::editor
          * @details 플레이 중(또는 Step 대기)이고 Simulate 가 아닐 때 true 이다. Simulate 는 씬만 틱하므로 false 이다.
          */
         static bool isPlayerActive();
-        /** @brief 씬을 여는 중이라 시작이 미뤄져 있으면 true 입니다. 로드가 끝나면 `update` 가 시작합니다. */
-        static bool isPlayQueued();
 
         /** @brief 플레이 세션 상태를 바꿉니다. 이때 스냅샷 캡처와 롤백 복구도 처리합니다. */
         SW_EDITOR_API static void setState( const EditorPlaySessionWriteKey& key, PlaySessionState state );
@@ -318,26 +307,18 @@ namespace sw::editor
         SW_EDITOR_API static void setState( PlaySessionData& data, PlaySessionState state );
         /** @brief 매 에디터 프레임에 부릅니다. 미룬 시작이 있고 씬 로드가 끝났으면 시작합니다. */
         static void update( const EditorPlaySessionWriteKey& key );
-        /** @brief `update` 의 본체입니다. 상태를 인자로 받습니다. */
-        static void update( PlaySessionData& data );
         /** @brief 플레이어가 조종하는 플레이를 시작합니다. Simulate 중이면 플레이어 모드로 바꿉니다. */
         static void play( const EditorPlaySessionWriteKey& key );
         /** @brief 월드만 실행하는 Simulate 를 시작합니다. 플레이 중이면 Simulate 로 바꿉니다. */
         static void simulate( const EditorPlaySessionWriteKey& key );
-        /** @brief `play` 와 `simulate` 의 본체입니다. @p bSimulate 가 세션 종류를 정하고 상태를 플레이로 바꿉니다. */
-        static void startSession( PlaySessionData& data, bool bSimulate );
         /** @brief 시뮬레이션을 일시정지합니다. */
         static void pause( const EditorPlaySessionWriteKey& key ) { setState( key, PlaySessionState::Paused ); }
         /** @brief 시뮬레이션을 정지하고 씬을 롤백합니다. */
         static void stop( const EditorPlaySessionWriteKey& key ) { setState( key, PlaySessionState::Stopped ); }
         /** @brief @p frameCount 프레임을 진행한 뒤 일시정지합니다. 정지 상태이면 플레이를 시작합니다. */
         static void stepFrames( const EditorPlaySessionWriteKey& key, uint32 frameCount );
-        /** @brief `stepFrames` 의 본체입니다. 0 은 무시하고 `kMaxStepFrameCount` 로 자릅니다. */
-        static void stepFrames( PlaySessionData& data, uint32 frameCount );
         /** @brief 예약된 Step 한 프레임을 소비하고, 다 소비하면 일시정지로 되돌립니다. */
         static void consumePendingStep( const EditorPlaySessionWriteKey& key );
-        /** @brief `consumePendingStep` 의 본체입니다. */
-        static void consumePendingStep( PlaySessionData& data );
 
         /**
          * @brief 다음 Play 를 @p position 에서 시작하게 합니다("카메라 위치에서 시작"). Simulate 에는 쓰지 않습니다.
@@ -349,11 +330,24 @@ namespace sw::editor
         static void clearStartPosition( PlaySessionData& data );
         /** @brief 현재 세션의 상태를 고칠 수 있게 반환합니다(게임 스레드 — 시작 위치 · Eject · 남길 변경 · 플레이 옵션). 컨텍스트가 없으면 nullptr 입니다. */
         static PlaySessionData* findData( const EditorPlaySessionWriteKey& key );
+
         /**
-         * @brief 시작 위치로 옮길 오브젝트를 고릅니다. `kPlayerStartTag` 태그를 가진 오브젝트를 먼저 찾고, 없으면 게임 카메라를 가진 오브젝트의 최상위 조상을 고릅니다.
-         * @return 찾은 오브젝트입니다. 없으면 nullptr 입니다.
+         * @brief @p pObject 의 현재(플레이 중) 상태를 Stop 이후에도 남도록 저장합니다. 같은 오브젝트를 다시 저장하면 새 상태로 바꿉니다. 정지 상태이면 false 입니다.
+         * @details Stop 은 스냅샷으로 씬을 되돌린 뒤 저장한 상태를 그 오브젝트(같은 id)에 적용하고, 되돌리기 한 번("Keep Simulation Changes")으로 기록한다.
+         *          플레이 중에 생긴 오브젝트는 되돌리기가 지우므로 남지 않는다.
          */
-        static GameObject* findStartObject( GameObjectManager& manager, CameraComponent* pGameCamera );
+        static bool keepObjectState( PlaySessionData& data, const GameObject* pObject );
+
+    private:
+        friend struct EditorPlaySessionSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief `routeSceneEdit` 의 본체입니다. 플레이 중이면 잠금과 상관없이 사본 편집이다(Stop 이 되돌린다). */
+        static EditorSceneEditRoute chooseSceneEditRoute( bool bPlayStopped, bool bEditsHeld )
+        {
+            if ( bPlayStopped == false )
+                return EditorSceneEditRoute::PlayCopy;
+            return bEditsHeld ? EditorSceneEditRoute::Refused : EditorSceneEditRoute::Record;
+        }
 
         /**
          * @brief Play 를 시작할 때 활성 씬을 스냅샷으로 찍습니다. 활성 씬의 세대, 이름, 소스 경로와 오브젝트의 프리팹 연결도 함께 저장합니다.
@@ -369,13 +363,6 @@ namespace sw::editor
          */
         static void restoreSnapshot( PlaySessionData& data );
         /**
-         * @brief @p pObject 의 현재(플레이 중) 상태를 Stop 이후에도 남도록 저장합니다. 같은 오브젝트를 다시 저장하면 새 상태로 바꿉니다. 정지 상태이면 false 입니다.
-         * @details Stop 은 스냅샷으로 씬을 되돌린 뒤 저장한 상태를 그 오브젝트(같은 id)에 적용하고, 되돌리기 한 번("Keep Simulation Changes")으로 기록한다.
-         *          플레이 중에 생긴 오브젝트는 되돌리기가 지우므로 남지 않는다.
-         */
-        static bool keepObjectState( PlaySessionData& data, const GameObject* pObject );
-
-        /**
          * @brief 인스턴스가 내려갈 때 세션을 하나의 값으로 맡깁니다. 롤백 스냅샷에 상태 · 플래그 · Step · 시작 위치를 바이트로 함께 담아 돌려준다(부르는 쪽이 씬 관리자에 맡긴다).
          * @details 스냅샷의 조립 기록은 바이트로 옮기기에 커서 엔진 형 그대로 넘긴다(`ScenePlaySnapshot.h`). 상태와 스냅샷이 한 값이라 하나만 넘어가는 경우가 없다.
          *          편집 막기 수 · 거절 기록은 맡기지 않는다(막기를 쥔 작업은 옛 인스턴스와 함께 사라진다). @p data 는 정지 상태의 빈 세션으로 남는다.
@@ -386,6 +373,8 @@ namespace sw::editor
          * @details 상태를 바로 적는다. `setState` 를 거치면 스냅샷을 다시 찍고 월드를 다시 켠다(월드는 리로드 동안 계속 돌았다).
          */
         [[nodiscard]] static bool restoreSessionState( PlaySessionData& data, unique_ptr<ScenePlaySnapshot> snapshot );
+        /** @brief `update` 의 본체입니다. 상태를 인자로 받습니다. */
+        static void update( PlaySessionData& data );
 
     private:
         /** @brief 읽기 · 세션 안의 기록(거절 로그 · 편집 막기)용 조회입니다. 밖으로는 열쇠를 받는 `findData` 만 상태를 고칠 수 있게 내준다. */

@@ -81,12 +81,12 @@ namespace sw
         void releaseAll( vector<SurfaceReactionRequest>& outListRequest );
         /** @brief 지금 잡은 반복 소리 수입니다. */
         uint32 getLoopCount() const { return static_cast<uint32>( _mapLoop.size() ); }
-        /** @brief 반복 억제를 위해 기억하는 짝 수입니다(억제 시간 안에 충돌한 짝만 남는다). */
-        uint32 getImpactMemoryCount() const { return static_cast<uint32>( _mapLastImpact.size() ); }
         /** @brief 정책 값입니다. */
         const RigidBodyReactionSettings& getConfig() const { return _config; }
 
     private:
+        friend struct RigidBodyReactionResolverTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 억제 시간이 지난 충돌 기억을 지웁니다(`resolve` 머리에서 시각 @p now 로). */
         void removeExpiredImpacts( float64 now );
         /** @brief 두 `resolve` 의 몸통입니다. 사건 형식(`PhysicsContactEvent3D` · `2D`)만 다르고, 정의는 그 둘만 만드는 `.cpp` 에 있다. */
@@ -163,11 +163,6 @@ namespace sw
          * @return 세운 데칼입니다. 세우지 않았으면 nullptr 입니다.
          */
         GameObject* spawnDecal( const string& prefabPath, const float4x4& world );
-        /**
-         * @brief 데칼 @p decal 을 @p inoutListDecal(오래된 것부터) 끝에 넣습니다. 스스로 사라진(수명 · 비) 핸들을 먼저 빼고, @p maxCount 에 닿아 있으면 가장 오래된 것부터 지운다.
-         * @details 상한 규칙의 한 곳이다. 씬 상태 없이 목록과 상한만 받아 테스트가 바로 본다.
-         */
-        static void addDecalWithLimit( GameObjectManager& manager, vector<GameObjectHandle>& inoutListDecal, GameObjectHandle decal, uint32 maxCount );
         /** @brief 지금 잡은 반복 소리 수입니다(감시 값 · 테스트). */
         uint32 getLoopCount() const { return _pResolver != nullptr ? _pResolver->getLoopCount() : 0; }
         /** @brief 이 씬에서 세운 반응 데칼(탄흔 · 충돌 자국) 수입니다(누적 — 감시 값 `Decal.HitSpawned`). */
@@ -180,6 +175,8 @@ namespace sw
         const hashed_string& getLastReactionSound() const { return _lastReactionSound; }
 
     private:
+        friend struct SurfaceReactionSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 잡은 반복 소리 하나입니다. */
         struct LoopVoice
         {
@@ -189,6 +186,11 @@ namespace sw
 
         /** @brief 해석기가 낸 일 하나를 소리 · 효과 · 데칼로 옮깁니다. */
         void apply( const SurfaceReactionRequest& request );
+        /**
+         * @brief 데칼 @p decal 을 @p inoutListDecal(오래된 것부터) 끝에 넣습니다. 스스로 사라진(수명 · 비) 핸들을 먼저 빼고, @p maxCount 에 닿아 있으면 가장 오래된 것부터 지운다.
+         * @details 상한 규칙의 한 곳이다. 씬 상태 없이 목록과 상한만 받아 테스트가 바로 본다.
+         */
+        static void addDecalWithLimit( GameObjectManager& manager, vector<GameObjectHandle>& inoutListDecal, GameObjectHandle decal, uint32 maxCount );
 
     private:
         GameObjectManager&                           _manager;

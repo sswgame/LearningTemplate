@@ -45,18 +45,22 @@ namespace sw
         int32 applyAction( const hashed_string& actionID );
         /** @brief 범죄의 명예 변화를 반영합니다(목격 여부와 상관없이 적용합니다. 양심의 문제이기 때문입니다). */
         int32 applyCrime( const hashed_string& crimeID );
-        int32 changeValue( int32 delta );
 
         int32         getValue() const;
         hashed_string getTierName() const;
-        /** @brief 지금 단계의 효과를 반환합니다. 단계가 없으면 nullptr 을 반환합니다. */
-        const WesternHonorTierDef* findTier() const;
         /** @brief 상점 값에 곱할 배율을 반환합니다(1 − 할인). */
         float32 computePriceScale() const;
         /**
          * @brief 단계마다의 대사 플래그를 @p inoutFlags 에 둡니다. 지금 단계의 플래그는 1로 켜고 다른 단계의 플래그는 지웁니다(대화 조건식이 읽습니다).
          */
         void applyDialogueFlags( GameFlags& inoutFlags ) const;
+
+    private:
+        friend struct WesternHonorTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 지금 단계의 효과를 반환합니다. 단계가 없으면 nullptr 을 반환합니다. */
+        const WesternHonorTierDef* findTier() const;
+        int32                      changeValue( int32 delta );
 
     private:
         ReputationState*      _pReputation; ///< 빌려 온 평판
@@ -206,7 +210,6 @@ namespace sw
         void setStartingProtagonist( const hashed_string& id ) { _protagonist = id; }
         /** @brief 주인공을 바꿉니다(GTA V 의 전환). 같은 사람 · 빈 이름 · 수배 중 · 갇힘 · 데드아이 중이면 false 입니다. 지갑 · 명예 · 사업은 함께 씁니다. */
         [[nodiscard]] bool     switchProtagonist( const hashed_string& id );
-        float32                computeAirTemperature() const;
         const WesternSurvival& getSurvival() const { return _survival; }
         /** @brief 지난 `update` 에서 시계가 흐른 게임 시간(시)입니다. 디렉터가 말들에 넘겨 말도 같은 시계로 먹고 솔질이 식는다. */
         float32 getFrameGameHours() const { return _frameGameHours; }
@@ -244,7 +247,8 @@ namespace sw
         /**@brief 센트로 센 값에 명예 웃돈을 얹어 달러로 지갑에 넣고 남은 센트는 다음 판매로 넘깁니다(가죽 · 사체 판매가 함께 쓴다). */
         void payCents( int32 cents );
         /** @brief 법 쪽에서 생긴 일을 한 줄 로그로 남기고 `pollLawEvents` 가 꺼낼 곳에 둡니다. */
-        void logLawEvents();
+        void    logLawEvents();
+        float32 computeAirTemperature() const;
 
     private:
         /** @brief 구금 기록에서 플레이어의 열쇠입니다. 씬 오브젝트 id 가 아니라 `remapObjectIDs` 를 부르지 않습니다. */

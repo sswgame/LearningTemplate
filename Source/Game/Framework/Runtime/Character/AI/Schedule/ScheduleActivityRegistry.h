@@ -57,12 +57,12 @@ namespace sw
         /** @brief 기본 종류만 가진 레지스트리입니다. 게임이 레지스트리를 주지 않은 카탈로그가 씁니다. */
         static const ScheduleActivityRegistry& getBuiltin();
 
-        /** @brief 종류를 더합니다. 이름이 비었거나 이미 있으면 false 입니다. */
-        [[nodiscard]] bool         registerActivity( const ScheduleActivityDef& def );
         const ScheduleActivityDef* findActivity( const hashed_string& name ) const;
 
     private:
         void registerBuiltinActivities();
+        /** @brief 종류를 더합니다. 이름이 비었거나 이미 있으면 false 입니다. */
+        [[nodiscard]] bool registerActivity( const ScheduleActivityDef& def );
 
     private:
         RegistrationList<ScheduleActivityDef> _registry; ///< 활동 이름 → 종류(목록이 소유, 대소문자 무시)

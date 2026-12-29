@@ -52,16 +52,9 @@ namespace sw
         /** @brief GPU 자원을 해제합니다(디바이스가 없으면 핸들만 잊습니다). 미러는 남겨 다음 `uploadPages` 가 텍스처를 다시 만들고 전체를 올립니다. */
         void release( IRHIDevice* pDevice );
 
-        /** @brief 지금 보관 중인 아틀라스 페이지 수입니다(미러 기준). */
-        uint32 getPageCount() const { return static_cast<uint32>( _listPage.size() ); }
-
-        /**
-         * @brief 한 페이지의 구간 목록이 @p maxRegionCount 를 넘으면 그 경계 상자 하나로 바꿉니다(순수 함수이며 테스트가 직접 부릅니다).
-         * @details 구간이 적으면 그대로 둡니다. 작은 구간 여럿을 따로 업로드하는 것이 경계 상자 하나를 업로드하는 것보다 바이트가 적고, 넘으면 호출 수가 더 비쌉니다.
-         */
-        static void mergeUploadRegions( vector<GlyphAtlasRect>& inoutListRegion, uint32 maxRegionCount );
-
     private:
+        friend struct CanvasGlyphAtlasTextureTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief 아틀라스 페이지 하나입니다. CPU 미러(SDF 는 R8, MSDF 는 RGBA8, 페이지 크기²)와 그 텍스처, SRV, 아직 올리지 못한 구간을 담습니다.
          * @details 상태는 셋입니다: 첫 업로드 중(`_registerTicket` 유효, SRV 없음, 그리지 않는다), 그릴 수 있음(SRV 있음), 멈춤(`_bFailed`, 그리지도 올리지도 않는다).
@@ -100,6 +93,11 @@ namespace sw
         void retirePageTexture( AtlasPage& page );
         /** @brief 물러난 텍스처를 놓습니다(디바이스가 있는 `uploadPages` · `release` 가 부른다 — 백엔드가 GPU 해제를 쓰는 프레임 뒤로 미룬다). */
         void destroyRetiredTextures( IRHIDevice* pDevice );
+        /**
+         * @brief 한 페이지의 구간 목록이 @p maxRegionCount 를 넘으면 그 경계 상자 하나로 바꿉니다(순수 함수이며 테스트가 직접 부릅니다).
+         * @details 구간이 적으면 그대로 둡니다. 작은 구간 여럿을 따로 업로드하는 것이 경계 상자 하나를 업로드하는 것보다 바이트가 적고, 넘으면 호출 수가 더 비쌉니다.
+         */
+        static void mergeUploadRegions( vector<GlyphAtlasRect>& inoutListRegion, uint32 maxRegionCount );
 
     private:
         vector<AtlasPage>          _listPage;

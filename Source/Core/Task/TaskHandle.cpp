@@ -72,11 +72,6 @@ namespace sw
         return *this;
     }
 
-    Priority TaskHandle::getPriority() const
-    {
-        return _pNode != nullptr ? _pNode->_priority : Priority::Normal;
-    }
-
     namespace
     {
         /** @brief 노드가 본문과 자식까지 모두 끝났는지입니다(`TaskHandle::isCompleted` 와 같은 기준). 끝난 노드는 더 기다리게 만들 수 없습니다. */
@@ -217,11 +212,6 @@ namespace sw
             return true;
         }
         return false;
-    }
-
-    bool TaskHandle::isCancelled() const
-    {
-        return _pNode != nullptr && _pNode->_bCancelled.load( std::memory_order_acquire );
     }
 
     bool TaskHandle::isCompleted() const

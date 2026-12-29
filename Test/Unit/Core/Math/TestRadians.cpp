@@ -5,6 +5,7 @@
 #include "Core/Math/Radians.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Math/EulerAnglesTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestRadians )
 using namespace sw;
@@ -90,8 +91,8 @@ SW_TEST_CASE( RadiansTest, EulerAnglesAreThreeDegreeComponents )
     SW_EXPECT_EQUAL( -25.0f, Traits::toFloats( angles )._arrValue[1] );
     SW_EXPECT_EQUAL( 2.5f, Traits::toFloats( angles )._arrValue[2] );
 
-    sw::EulerAngles sum = sw::EulerAngles::fromRadians( sw::float3{ 0.5f, 0.0f, 0.0f } );
-    sum += sw::EulerAngles::fromRadians( sw::float3{ 1.0f, 0.25f, 0.0f } ) * 0.5f;
+    sw::EulerAngles sum = EulerAnglesTestAccess::fromRadians( sw::float3{ 0.5f, 0.0f, 0.0f } );
+    sum += EulerAnglesTestAccess::fromRadians( sw::float3{ 1.0f, 0.25f, 0.0f } ) * 0.5f;
     SW_EXPECT_NEAR( 1.0f, sum.radians()._x, 1e-6f );
     SW_EXPECT_NEAR( 0.125f, sum.radians()._y, 1e-6f );
     SW_EXPECT_TRUE( sum != angles && angles == Traits::fromFloats( Traits::toFloats( angles ) ) );

@@ -86,7 +86,6 @@ namespace sw
         /** @brief 지금 부활 지점입니다. 켠 것이 없으면 nullptr 입니다. */
         const CheckpointRecord*         getCurrent() const;
         const vector<CheckpointRecord>& getActivated() const { return _listActivated; }
-        int32                           getCurrentIndex() const { return _currentIndex; }
 
         /** @brief 칸 사이 규칙(지금 자리가 목록 안 · 켠 것이 있으면 지금 자리가 있음 · id 가 비지 않고 겹치지 않음 · 앞으로만이면 순번이 오르고 지금 자리가 마지막)을 지키면 true 입니다. */
         bool isConsistent() const;

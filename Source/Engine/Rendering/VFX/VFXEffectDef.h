@@ -477,10 +477,14 @@ namespace sw
          * @details GPU 방출기가 입자 수를 모른 채 "끝났다" 를 일정에서 구하는 근거다(`VFXGPUEmitter::isFinished`). 모듈 표의 줄이 선언한다.
          */
         [[nodiscard]] bool isLifetimeBoundedByMax() const;
-        /** @brief 모듈 표에 @p fieldName 칸의 줄이 있으면 true 입니다(테스트가 리플렉션 칸 목록과 맞춘다). */
-        [[nodiscard]] static bool hasModuleRow( string_view fieldName );
         /** @brief 칸 하나하나의 값을 봅니다. 틀린 곳마다 방출기 이름을 붙여 @p context 에 오류를 적습니다. */
         void validate( ValidationContext& context ) const;
+
+    private:
+        friend struct VFXEmitterDefTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 모듈 표에 @p fieldName 칸의 줄이 있으면 true 입니다(테스트가 리플렉션 칸 목록과 맞춘다). */
+        [[nodiscard]] static bool hasModuleRow( string_view fieldName );
     };
 
     /**
@@ -520,8 +524,6 @@ namespace sw
         PROPERTY( Tooltip = "User parameters the emitters bind by name and the component overrides at run time" )
         vector<VFXUserParameterDef> _listUserParameter{};
 
-        /** @brief XML 글의 효과입니다(에디터가 저장하지 않은 편집을 미리 본다 — `VFXComponent::setEffect`). 읽기 규칙은 파일과 같고 실패하면 오류를 남기고 nullptr 입니다. */
-        [[nodiscard]] static shared_ptr<const VFXEffectDef> createFromXMLText( string_view xmlText, string_view sourceLabel );
         /** @brief 사용자 파라미터입니다. 없으면 nullptr 입니다. */
         [[nodiscard]] const VFXUserParameterDef* findUserParameter( string_view name ) const;
         /** @brief 방출기가 하나 이상이고 이름이 겹치지 않으며 방출기마다 `VFXEmitterDef::validate` 를 통과하고, 사용자 파라미터 이름이 겹치지 않고 방출기의 묶음이 있는 이름인지 봅니다. */

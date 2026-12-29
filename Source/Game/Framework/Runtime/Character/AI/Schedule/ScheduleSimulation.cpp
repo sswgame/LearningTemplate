@@ -263,12 +263,6 @@ namespace sw
         _bConditionsDirty = SW_TRUE;
     }
 
-    void ScheduleSimulation::setWorldTags( const TagContainer* pTags )
-    {
-        _services._pWorldTags = pTags;
-        _bConditionsDirty     = SW_TRUE;
-    }
-
     void ScheduleSimulation::setWeather( const hashed_string& weatherID )
     {
         if ( _weather.isEqual( weatherID, TextCase::Exact ) )
@@ -355,28 +349,6 @@ namespace sw
         }
     }
 
-    ScheduleLOD ScheduleSimulation::getNPCLOD( int32 npcIndex ) const
-    {
-        return VectorUtil::isValidIndex( _listNPC, npcIndex ) ? _listNPC[static_cast<size_t>( npcIndex )]._lod : ScheduleLOD::Far;
-    }
-
-    void ScheduleSimulation::addNPCTag( int32 npcIndex, const TagID& tag )
-    {
-        const bool bHasTag = VectorUtil::isValidIndex( _listNPC, npcIndex ) && _listNPC[static_cast<size_t>( npcIndex )]._tags.hasTag( tag, TagMatch::Exact );
-        if ( VectorUtil::isValidIndex( _listNPC, npcIndex ) == false || bHasTag )
-            return;
-        _listNPC[static_cast<size_t>( npcIndex )]._tags.addTag( tag );
-        _listNPC[static_cast<size_t>( npcIndex )]._bTagsDirty = SW_TRUE;
-    }
-
-    void ScheduleSimulation::removeNPCTag( int32 npcIndex, const TagID& tag )
-    {
-        if ( VectorUtil::isValidIndex( _listNPC, npcIndex ) == false || _listNPC[static_cast<size_t>( npcIndex )]._tags.hasTag( tag, TagMatch::Exact ) == false )
-            return; // 없는 NPC · 없는 태그
-        _listNPC[static_cast<size_t>( npcIndex )]._tags.removeTag( tag );
-        _listNPC[static_cast<size_t>( npcIndex )]._bTagsDirty = SW_TRUE;
-    }
-
     void ScheduleSimulation::setNPCAffinity( int32 npcIndex, int32 affinity )
     {
         if ( VectorUtil::isValidIndex( _listNPC, npcIndex ) == false || _listNPC[static_cast<size_t>( npcIndex )]._affinity == affinity )
@@ -450,13 +422,6 @@ namespace sw
         else
             npc._wakeMinute = computeWakeMinute( npcIndex );
         return true;
-    }
-
-    void ScheduleSimulation::reportInterruptedLocation( int32 npcIndex, const ScheduleLocation& location )
-    {
-        if ( VectorUtil::isValidIndex( _listNPC, npcIndex ) == false || _listNPC[static_cast<size_t>( npcIndex )]._listInterruption.empty() )
-            return;
-        _listNPC[static_cast<size_t>( npcIndex )]._held = location;
     }
 
     optional<int32> ScheduleSimulation::findNPCIndex( const hashed_string& npcID ) const

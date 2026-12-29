@@ -11,7 +11,6 @@
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Math/DeterministicRandom32.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
@@ -28,6 +27,7 @@
 
 namespace sw
 {
+    class DeterministicRandom32;
     class XMLNode;
 
     /** @brief 선택지의 종류입니다. */
@@ -135,7 +135,6 @@ namespace sw
 
         /** @brief @p deathCount 번째 죽음(1 부터)의 대사입니다. 대사가 없거나 죽은 적이 없으면 nullptr 입니다. */
         const RunDialogueLine* findDeathDialogue( int32 deathCount ) const;
-        size_t                 getDeathDialogueCount() const { return _listDeathLine.size(); }
         /** @brief 태그 개수 효과입니다(적은 순서). */
         const vector<RunTagSetDef>& getTagSets() const { return _listTagSet; }
         /** @brief 선택지의 능력치 이름이 모두 판이 읽는 @p listName 안인지 봅니다. 아닌 것마다 오류 로그를 남기고 false 입니다(판을 열지 않는다). */
@@ -174,15 +173,8 @@ namespace sw
         vector<SkillRank> _listCurse{}; ///< 아직 저주인 선택지와 남은 방 수(`_rank`)
 
         int32 getRank( const hashed_string& id ) const;
-        /** @brief 저주가 남은 방 수입니다(저주가 아니면 0). */
-        int32 getCurseRooms( const hashed_string& id ) const;
         /** @brief 방 하나를 지났습니다. 남은 방이 0 이 된 저주는 축복이 됩니다. */
         void clearRoom();
-        /**
-         * @brief 최대 랭크 아래이고, 선행을 채웠고, 배타 선택지가 없고, 제외하지 않았으면 true 입니다.
-         * @param pPermanent 판을 넘는 영구 강화의 벌입니다. 선행의 랭크는 이 벌과 @p pPermanent 의 합으로 본다(영구 강화를 선행으로 건 축복). 없으면 그런 선택지는 나오지 않는다.
-         */
-        bool isAvailable( const RunUpgradeDef& def, const RunBuild* pPermanent = nullptr ) const;
         /**
          * @brief 가능한 선택지 중 @p typeMask(`1 << RunUpgradeType`)에 든 것을 가중치로 겹치지 않게 @p count 개까지 뽑아 @p outListID 에 담습니다(다시 뽑기는 다시 부른다).
          * @details 이미 가진 태그의 선택지는 가중치에 그 `<TagSet heldWeight>` 를 곱한다(태그가 여럿이면 모두 곱한다). @p pPermanent 는 `isAvailable` 의 것이다.
@@ -200,8 +192,6 @@ namespace sw
         void banish( const hashed_string& id );
         /** @brief 고른 모든 선택지의 값과 채운 태그 개수 효과를 더합니다. */
         void computeStats( const RunUpgradeCatalog& catalog, StatBlock& outStats ) const;
-        /** @brief 태그 @p tag 를 단 고른 선택지 수에 고른 선택지의 덧수(`tagBonus`)를 더한 수입니다. 랭크는 세지 않고, 아직 저주인 선택지도 센다(고르는 순간 단계가 보인다). */
-        int32 countTag( const RunUpgradeCatalog& catalog, const hashed_string& tag ) const;
         /** @brief 채운 태그 개수 단계 수입니다(모든 태그의 합). */
         int32 countTagBonuses( const RunUpgradeCatalog& catalog ) const;
         /** @brief 고른 난이도 조건의 열기 합입니다. */
@@ -210,5 +200,18 @@ namespace sw
 
         /** @brief `roll` 의 종류 비트입니다. */
         static constexpr uint32 makeMask( RunUpgradeType type ) { return 1u << static_cast<uint32>( type ); }
+
+    private:
+        friend struct RunBuildTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
+         * @brief 최대 랭크 아래이고, 선행을 채웠고, 배타 선택지가 없고, 제외하지 않았으면 true 입니다.
+         * @param pPermanent 판을 넘는 영구 강화의 벌입니다. 선행의 랭크는 이 벌과 @p pPermanent 의 합으로 본다(영구 강화를 선행으로 건 축복). 없으면 그런 선택지는 나오지 않는다.
+         */
+        bool isAvailable( const RunUpgradeDef& def, const RunBuild* pPermanent = nullptr ) const;
+        /** @brief 저주가 남은 방 수입니다(저주가 아니면 0). */
+        int32 getCurseRooms( const hashed_string& id ) const;
+        /** @brief 태그 @p tag 를 단 고른 선택지 수에 고른 선택지의 덧수(`tagBonus`)를 더한 수입니다. 랭크는 세지 않고, 아직 저주인 선택지도 센다(고르는 순간 단계가 보인다). */
+        int32 countTag( const RunUpgradeCatalog& catalog, const hashed_string& tag ) const;
     };
 } // namespace sw

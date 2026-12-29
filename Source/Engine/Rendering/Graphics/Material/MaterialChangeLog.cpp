@@ -114,10 +114,4 @@ namespace sw
         }
         return completeCount;
     }
-
-    uint32 MaterialPendingLoadTracker::getTrackedCount() const
-    {
-        ScopedLock<SpinLock> guard( _lock );
-        return static_cast<uint32>( _listEntry.size() );
-    }
 } // namespace sw

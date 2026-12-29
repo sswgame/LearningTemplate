@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/VectorMath.h"
 
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/World/Environment/Fog/FogComponent.h"
@@ -14,6 +15,22 @@
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfo.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/World/Environment/Water/WaterBodyComponentTestAccess.h"
+
+namespace sw
+{
+    /** @struct FogSettingsTestAccess @brief `FogSettings` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FogSettingsTestAccess
+    {
+        static float32 computeOpticalDepth( const FogSettings& self, const float3& eye, const float3& point ) { return self.computeOpticalDepth( eye, point ); }
+    };
+
+    /** @struct FrameFogTestAccess @brief `FrameFog` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FrameFogTestAccess
+    {
+        static bool needsVolume( const FrameFog& self ) { return self.needsVolume(); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestFog )
 
@@ -57,12 +74,12 @@ SW_TEST_CASE( FogTest, UniformFogOpticalDepthIsDensityTimesLength )
     fog._maxOpacity    = 0.8f;
     const float3 eye{ 0.0f, 2.0f, 0.0f };
     const float3 point{ 6.0f, 2.0f, 8.0f }; // 길이 10 - 불투명도(약 0.39)가 최대 불투명도 0.8 아래라 잘리지 않는다
-    SW_EXPECT_NEAR( 0.05f * 10.0f, fog.computeOpticalDepth( eye, point ), 1.0e-4f );
+    SW_EXPECT_NEAR( 0.05f * 10.0f, FogSettingsTestAccess::computeOpticalDepth( fog, eye, point ), 1.0e-4f );
     SW_EXPECT_NEAR( 1.0f - MathUtil::exp( -0.5f ), fog.computeOpacity( eye, point ), 1.0e-4f );
     // 아주 먼 점은 최대 불투명도에서 멈춘다.
     SW_EXPECT_NEAR( 0.8f, fog.computeOpacity( eye, float3{ 0.0f, 2.0f, 5000.0f } ), 1.0e-6f );
     // 눈과 같은 점은 두께가 없다.
-    SW_EXPECT_NEAR( 0.0f, fog.computeOpticalDepth( eye, eye ), 1.0e-7f );
+    SW_EXPECT_NEAR( 0.0f, FogSettingsTestAccess::computeOpticalDepth( fog, eye, eye ), 1.0e-7f );
 }
 
 /**
@@ -85,10 +102,10 @@ SW_TEST_CASE( FogTest, HeightFogClosedFormMatchesNumericIntegration )
     for ( const float3& point : arrPoint )
     {
         const float32 expected = FogTestUtil::integrateNumerically( fog, eye, point );
-        SW_EXPECT_NEAR( expected, fog.computeOpticalDepth( eye, point ), expected * 2.0e-3f + 1.0e-5f );
+        SW_EXPECT_NEAR( expected, FogSettingsTestAccess::computeOpticalDepth( fog, eye, point ), expected * 2.0e-3f + 1.0e-5f );
     }
     // 시작 거리 안쪽의 점은 안개가 없다.
-    SW_EXPECT_NEAR( 0.0f, fog.computeOpticalDepth( eye, float3{ 1.0f, 4.0f, 1.0f } ), 1.0e-7f );
+    SW_EXPECT_NEAR( 0.0f, FogSettingsTestAccess::computeOpticalDepth( fog, eye, float3{ 1.0f, 4.0f, 1.0f } ), 1.0e-7f );
 }
 
 /**
@@ -101,7 +118,7 @@ SW_TEST_CASE( FogTest, SteepDescentStaysFinite )
     fog._heightFalloff = 0.5f;
     fog._baseHeight    = 0.0f;
     const float3  eye{ 0.0f, 1000.0f, 0.0f };
-    const float32 depth   = fog.computeOpticalDepth( eye, float3{ 0.0f, -5000.0f, 0.0f } );
+    const float32 depth   = FogSettingsTestAccess::computeOpticalDepth( fog, eye, float3{ 0.0f, -5000.0f, 0.0f } );
     const float32 opacity = fog.computeOpacity( eye, float3{ 0.0f, -5000.0f, 0.0f } );
     SW_EXPECT_TRUE( depth >= 0.0f );
     SW_EXPECT_TRUE( 0.0f <= opacity && opacity <= 1.0f );
@@ -153,7 +170,7 @@ SW_TEST_CASE( FogTest, ComponentAndUnderwaterOverride )
     pWater->setLocalPosition( float3{ 0.0f, 3.0f, 0.0f } );
     pWater->setSize( float2{ 40.0f, 40.0f } );
     pWater->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
-    pWater->rebuildSurface();
+    WaterBodyComponentTestAccess::rebuildSurface( *pWater );
     SW_REQUIRE_TRUE( FogComponent::tryGetFog( manager, float3{ 1.0f, 0.0f, 1.0f }, settings ) );
     SW_EXPECT_TRUE( settings._bUnderwater );
     SW_EXPECT_NEAR( 0.0f, settings._heightFalloff, 1.0e-7f ); // 균일
@@ -231,7 +248,7 @@ SW_TEST_CASE( FogTest, VolumeOffInConfigIsDisabledWithoutError )
     fog.applyFrameFog( true, settings );
     fog.prepareVolumetricFog( true, false, config ); // 파이프라인이 없어도 오류 로그(FrameFog.VolumetricFogPass)를 남기지 않는다
     SW_EXPECT_TRUE( fog.getVolumeState() == FogVolumeState::Disabled );
-    SW_EXPECT_TRUE( fog.needsVolume() ); // 안개 쪽 요구는 그대로이고 끈 것은 설정 층이다
+    SW_EXPECT_TRUE( FrameFogTestAccess::needsVolume( fog ) ); // 안개 쪽 요구는 그대로이고 끈 것은 설정 층이다
 }
 
 /**

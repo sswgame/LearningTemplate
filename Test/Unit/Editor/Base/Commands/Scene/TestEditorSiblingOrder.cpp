@@ -7,6 +7,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw::editor
+{
+    /** @struct EditorSiblingOrderTestAccess @brief `EditorSiblingOrder` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorSiblingOrderTestAccess
+    {
+        static void planKeys( const vector<GameObject*>& listSibling, size_t movedPosition, vector<EditorSiblingOrder::SiblingOrderEdit>& outListEdit ) { EditorSiblingOrder::planKeys( listSibling, movedPosition, outListEdit ); }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestEditorSiblingOrder )
 
 // EditorSiblingOrderTest — 형제 옮기기가 정하는 키(분수 색인, 설계 E-6). 씬 밖의 지역 매니저로 키 계획만 본다(기록 · 되돌리기는 editor/hierarchy_order 시나리오).
@@ -59,7 +68,7 @@ SW_TEST_CASE( EditorSiblingOrderTest, MoveRecordsOneObject )
     Internal::moveInList( listSibling, pMoved, 1 ); // D 를 A 뒤로
 
     sw::vector<Order::SiblingOrderEdit> listEdit;
-    Order::planKeys( listSibling, 1, listEdit );
+    sw::editor::EditorSiblingOrderTestAccess::planKeys( listSibling, 1, listEdit );
     SW_REQUIRE_EQUAL( static_cast<uint32>( listEdit.size() ), 1u );
     SW_EXPECT_TRUE( listEdit[0]._pObject == pMoved );
     Internal::applyEdits( listEdit );
@@ -68,7 +77,7 @@ SW_TEST_CASE( EditorSiblingOrderTest, MoveRecordsOneObject )
     Order::sortSiblings( listSorted );
     SW_EXPECT_TRUE( listSorted == listSibling ); // 키 순서가 끌어 놓은 순서다
 
-    Order::planKeys( listSibling, 1, listEdit ); // 이미 그 자리면 바꿀 것이 없다
+    sw::editor::EditorSiblingOrderTestAccess::planKeys( listSibling, 1, listEdit ); // 이미 그 자리면 바꿀 것이 없다
     SW_EXPECT_TRUE( listEdit.empty() );
 }
 
@@ -94,7 +103,7 @@ SW_TEST_CASE( EditorSiblingOrderTest, TiesKeepObjectIDOrder )
     sw::GameObject* pMoved = listSibling[2];
     Internal::moveInList( listSibling, pMoved, 0 ); // C 를 맨 앞으로
     sw::vector<Order::SiblingOrderEdit> listEdit;
-    Order::planKeys( listSibling, 0, listEdit );
+    sw::editor::EditorSiblingOrderTestAccess::planKeys( listSibling, 0, listEdit );
     SW_EXPECT_EQUAL( static_cast<uint32>( listEdit.size() ), 3u ); // 같은 키 사이에는 틈이 없다 — 다시 편다
     Internal::applyEdits( listEdit );
     listSorted = listSibling;

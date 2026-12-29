@@ -29,9 +29,13 @@ namespace sw
         static void appendLimitReached( string& inoutText );
         /** @brief 이 줄을 붙입니다(끝에 줄바꿈). */
         void appendLine( string& inoutText ) const;
-        /** @brief 오브젝트 줄 하나를 읽습니다. 형식이 틀리면 없음입니다. */
-        [[nodiscard]] static optional<SceneTreeRow> tryParseLine( string_view line );
         /** @brief 답 전체를 읽습니다. 머리 줄 · 끝 줄 · 빈 줄은 건너뛰고, 형식이 틀린 오브젝트 줄이 하나라도 있으면 없음입니다. */
         [[nodiscard]] static optional<vector<SceneTreeRow>> tryParseReply( string_view replyText );
+
+    private:
+        friend struct SceneTreeRowTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 오브젝트 줄 하나를 읽습니다. 형식이 틀리면 없음입니다. */
+        [[nodiscard]] static optional<SceneTreeRow> tryParseLine( string_view line );
     };
 } // namespace sw

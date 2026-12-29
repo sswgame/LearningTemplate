@@ -201,10 +201,4 @@ namespace sw
         completeWhere( [now]( const Pending& pending )
         { return pending._deadline <= now; }, NetRequestStatus::DeadlineExceeded );
     }
-
-    int32 NetRequestClient::getPendingCount() const
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        return static_cast<int32>( _mapPending.size() );
-    }
 } // namespace sw

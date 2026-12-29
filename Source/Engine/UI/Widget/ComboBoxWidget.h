@@ -32,11 +32,6 @@ namespace sw
         ComboBoxWidget();
         ~ComboBoxWidget() override;
 
-        /**
-         * @brief 팝업이 열려 있으면 그 화면 핸들입니다(없거나 닫는 중이면 무효).
-         * @details 팝업은 밖 클릭 · `UI.Back` 으로 스스로 닫혀 이 위젯이 모르므로 화면 스택에서 그때그때 판정한다.
-         */
-        UIScreenHandle getPopupScreen() const;
         /** @brief 팝업이 고른 항목을 받습니다(값 반영, 알림). 팝업 화면이 부릅니다. */
         void choosePopupOption( uint32 index );
 
@@ -45,8 +40,15 @@ namespace sw
         void paintOverChildren( CanvasPainter& painter, const UIPaintContext& context ) const override;
 
     private:
+        friend struct ComboBoxWidgetTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 이 위젯이 속한 화면의 UI 시스템에 팝업을 올립니다. */
         void openPopup();
+        /**
+         * @brief 팝업이 열려 있으면 그 화면 핸들입니다(없거나 닫는 중이면 무효).
+         * @details 팝업은 밖 클릭 · `UI.Back` 으로 스스로 닫혀 이 위젯이 모르므로 화면 스택에서 그때그때 판정한다.
+         */
+        UIScreenHandle getPopupScreen() const;
 
     private:
         UIScreenHandle _popupScreen; ///< 마지막으로 연 팝업입니다(화면 핸들은 다시 쓰이지 않는다). 열려 있는지는 `getPopupScreen` 이 본다.

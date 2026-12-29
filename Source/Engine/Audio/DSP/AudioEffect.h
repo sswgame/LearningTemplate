@@ -56,6 +56,8 @@ namespace sw
      */
     class SW_API AudioEffect
     {
+        friend struct AudioEffectTestAccess; ///< 테스트만 비공개 멤버를 본다
+
     public:
         AudioEffect( const AudioEffectTypeInfo& typeInfo, AudioChannelLayout layout );
         virtual ~AudioEffect() = default;
@@ -74,10 +76,6 @@ namespace sw
         [[nodiscard]] optional<uint32> findParameterIndex( const hashed_string& name ) const;
         /** @brief 파라미터를 정합니다(서술의 범위로 묶습니다). 바뀌었으면 계수를 다시 셉니다. */
         void setParameter( uint32 parameterIndex, float32 value );
-        /** @brief 파라미터 값입니다. */
-        float32 getParameter( uint32 parameterIndex ) const { return _listParameter[parameterIndex]; }
-        /** @brief 만들 때 받은 레이아웃입니다. */
-        AudioChannelLayout getChannelLayout() const { return _layout; }
 
     protected:
         /** @brief 파라미터가 바뀐 뒤 불립니다(만들 때도 한 번). */
@@ -103,7 +101,5 @@ namespace sw
          * @return 모르는 종류 · 모르는 파라미터 · 지원하지 않는 레이아웃 · 읽지 못한 자원(컨볼루션 리버브의 임펄스 응답)이면 오류를 남기고 nullptr 입니다.
          */
         static unique_ptr<AudioEffect> createEffect( const AudioEffectDef& desc, AudioChannelLayout layout );
-        /** @brief 번호의 종류입니다. */
-        static const AudioEffectTypeInfo& getType( uint32 typeIndex );
     };
 } // namespace sw

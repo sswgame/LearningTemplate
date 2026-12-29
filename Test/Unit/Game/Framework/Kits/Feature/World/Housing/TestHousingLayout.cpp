@@ -17,6 +17,16 @@
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Engine/Base/WorldOrigin.h"
 
+namespace sw
+{
+    /** @struct HousingLayoutTestAccess @brief `HousingLayout` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct HousingLayoutTestAccess
+    {
+        static bool canUndo( const HousingLayout& self ) { return self.canUndo(); }
+        static bool canRedo( const HousingLayout& self ) { return self.canRedo(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestHousingLayout )
 
 using namespace sw;
@@ -398,9 +408,9 @@ SW_TEST_CASE( HousingLayoutTest, UndoRedoRestoresPlacementsAndFunds )
     SW_EXPECT_TRUE( fixture._layout.undo() == HousingPlaceResult::Ok ); // 치우기 — 돌려받은 값을 다시 낸다
     SW_EXPECT_EQUAL( 995, static_cast<int32>( fixture.getFunds() ) );
     SW_EXPECT_TRUE( fixture._layout.findPlacement( floorID ) != nullptr );
-    SW_EXPECT_TRUE( fixture._layout.canRedo() );
+    SW_EXPECT_TRUE( HousingLayoutTestAccess::canRedo( fixture._layout ) );
     SW_EXPECT_TRUE( fixture.place( "floor", 3.5f, 3.5f ) == HousingPlaceResult::Ok );
-    SW_EXPECT_FALSE( fixture._layout.canRedo() );
+    SW_EXPECT_FALSE( HousingLayoutTestAccess::canRedo( fixture._layout ) );
     SW_EXPECT_EQUAL( 2u, fixture._layout.getPlacements().back()._placementID ); // id 는 다시 쓰지 않는다
 }
 
@@ -421,7 +431,7 @@ SW_TEST_CASE( HousingLayoutTest, SaveLoadRoundTripsStableIDs )
     SW_EXPECT_EQUAL( fixture._layout.getPlacements().size(), loaded._layout.getPlacements().size() );
     SW_EXPECT_EQUAL( fixture._layout.getNextPlacementID(), loaded._layout.getNextPlacementID() );
     SW_EXPECT_TRUE( loaded._layout.findPlacement( 5 ) == nullptr );
-    SW_EXPECT_FALSE( loaded._layout.canUndo() ); // 이력은 싣지 않는다
+    SW_EXPECT_FALSE( HousingLayoutTestAccess::canUndo( loaded._layout ) ); // 이력은 싣지 않는다
     SW_EXPECT_TRUE( HousingFixture::save( loaded._layout ) == bytes );
     SW_EXPECT_TRUE( loaded.place( "floor", 0.5f, 0.5f ) == HousingPlaceResult::Overlap ); // 다시 채운 칸 점유
 }

@@ -31,11 +31,15 @@ namespace sw
     {
         /** @brief @p listItem 을 놓습니다. 크기 0 인 항목은 오프셋 0 · 크기 없이 둔다(부르는 쪽이 놓지 않는다). */
         static RenderGraphMemoryPlan make( const vector<RenderGraphMemoryItem>& listItem );
-        /** @brief 두 항목의 수명(레벨 구간, 양끝 포함)이 겹치면 true 입니다 — 같은 레벨은 GPU 에서 겹칠 수 있다. */
-        static bool overlapsInTime( const RenderGraphMemoryItem& left, const RenderGraphMemoryItem& right );
 
         vector<uint64> _listOffset; ///< `listItem` 과 같은 차례의 바이트 오프셋
         uint64         _heapBytes{ 0 };
         uint64         _sumBytes{ 0 }; ///< 겹치지 않고 놓았다면의 합(절약을 재는 값)
+
+    private:
+        friend struct RenderGraphMemoryPlanTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 두 항목의 수명(레벨 구간, 양끝 포함)이 겹치면 true 입니다 — 같은 레벨은 GPU 에서 겹칠 수 있다. */
+        static bool overlapsInTime( const RenderGraphMemoryItem& left, const RenderGraphMemoryItem& right );
     };
 } // namespace sw

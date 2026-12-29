@@ -45,8 +45,6 @@ namespace sw
          *          읽은 비밀 글은 바로 지운다. 실패하면 그 까닭입니다.
          */
         [[nodiscard]] static expected<void> readMasterKey( const string& environment, uint8 ( &outArrKey )[kMasterKeySize] );
-        /** @brief 16 진수 64 자를 32 바이트로 읽습니다(앞이 높은 자리). 형식이 틀리면 false 입니다. */
-        [[nodiscard]] static bool parseMasterKeyHex( string_view text, uint8 ( &outArrKey )[kMasterKeySize] );
 
         LoginTicketAuthority();
 
@@ -58,8 +56,12 @@ namespace sw
         [[nodiscard]] bool verifyTicket( const uint8* pToken, int32 tokenSize, const hashed_string& serverID, UnixMilliseconds now, NetGameTicketClaim& outClaim ) const;
 
     private:
+        friend struct LoginTicketAuthorityTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         [[nodiscard]] bool tryComputeTag( const uint8* pBody, uint8 ( &outTag )[NetGameTicket::kTagSize] ) const;
         [[nodiscard]] bool tryComputeSecret( const uint8* pBody, uint8 ( &outSecret )[NetGameTicket::kSecretSize] ) const;
+        /** @brief 16 진수 64 자를 32 바이트로 읽습니다(앞이 높은 자리). 형식이 틀리면 false 입니다. */
+        [[nodiscard]] static bool parseMasterKeyHex( string_view text, uint8 ( &outArrKey )[kMasterKeySize] );
 
     private:
         ILoginCrypto* _pCrypto;

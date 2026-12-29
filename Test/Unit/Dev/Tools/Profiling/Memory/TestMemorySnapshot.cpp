@@ -18,6 +18,22 @@
 #include "Engine/Rendering/Graphics/RHI/Resource/RHITextureDesc.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Dev/Tools/Profiling/Memory/MemorySnapshotSourcesTestAccess.h"
+
+namespace sw
+{
+    /** @struct CSVTableTestAccess @brief `CSVTable` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CSVTableTestAccess
+    {
+        static string writeText( const CSVTable& self ) { return self.writeText(); }
+    };
+
+    /** @struct FileUtilTestAccess @brief `FileUtil` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FileUtilTestAccess
+    {
+        static bool isReservedNameBefore( string_view left, string_view right ) { return FileUtil::isReservedNameBefore( left, right ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestMemorySnapshot )
 
@@ -99,7 +115,7 @@ SW_TEST_CASE( MemorySnapshotTest, CollectReadsCacheEntriesAndTrackerResources )
     stats._hitCount = 7;
     sources._listCacheStats.push_back( stats );
 
-    const MemorySnapshot snapshot = sources.collect( "label", "local" );
+    const MemorySnapshot snapshot = MemorySnapshotSourcesTestAccess::collect( sources, "label", "local" );
     SW_EXPECT_TRUE( snapshot.getSheet( MemorySheetType::Tags )._listRow.empty() );
     SW_EXPECT_TRUE( snapshot.getSheet( MemorySheetType::Types )._listRow.empty() );
 
@@ -138,7 +154,7 @@ SW_TEST_CASE( MemorySnapshotTest, UncountedAssetCacheStillHasCacheRow )
     SW_EXPECT_FALSE( listRow[0]._bCounted );
     SW_EXPECT_EQUAL( string( "test cache without lookups" ), listRow[0]._uncountedReason );
 
-    const MemorySnapshot snapshot = sources.collect( "label", "local" ); // 임시의 시트를 참조로 쥐면 줄이 끝나며 사라진다
+    const MemorySnapshot snapshot = MemorySnapshotSourcesTestAccess::collect( sources, "label", "local" ); // 임시의 시트를 참조로 쥐면 줄이 끝나며 사라진다
     const MemorySheet&   caches   = snapshot.getSheet( MemorySheetType::Caches );
     SW_REQUIRE_EQUAL( size_t{ 1 }, caches._listRow.size() );
     SW_EXPECT_EQUAL( 2ull, caches._listRow[0]._listCell[1]._value );
@@ -187,7 +203,7 @@ SW_TEST_CASE( MemorySnapshotTest, CSVEscapesCellsAndStartsWithBOM )
     table._listHeader = { "Name", "Note" };
     table._listRow.push_back( vector<string>{ "plain", "a,b" } );
     table._listRow.push_back( vector<string>{ "say \"hi\"", "line1\nline2" } );
-    const string text = table.writeText();
+    const string text = CSVTableTestAccess::writeText( table );
     SW_EXPECT_TRUE( StringUtil::startsWith( text, CSVTable::kByteOrderMark ) );
     SW_EXPECT_EQUAL( string( "\xEF\xBB\xBFName,Note\r\nplain,\"a,b\"\r\n\"say \"\"hi\"\"\",\"line1\nline2\"\r\n" ), text );
 }
@@ -200,7 +216,7 @@ SW_TEST_CASE( MemorySnapshotTest, SheetTableSplitsBytesAndWritesUnderKoreanFolde
     FakeMemoryAssetCache  cache;
     MemorySnapshotSources sources{};
     sources._listAssetCache.push_back( &cache );
-    const MemorySnapshot snapshot = sources.collect( "label", "local" );
+    const MemorySnapshot snapshot = MemorySnapshotSourcesTestAccess::collect( sources, "label", "local" );
 
     const CSVTable table = MemorySnapshotExport::makeSheetTable( snapshot, MemorySheetType::Assets );
     // Type · Path · Total(bytes · MB) · CPU(bytes · MB) · GPU(bytes · MB) · References
@@ -239,7 +255,7 @@ SW_TEST_CASE( MemorySnapshotTest, TextRoundTripsAndRejectsBadRows )
     FakeMemoryAssetCache  cache;
     MemorySnapshotSources sources{};
     sources._listAssetCache.push_back( &cache );
-    MemorySnapshot snapshot = sources.collect( "tab\there", "remote\\host\nline" );
+    MemorySnapshot snapshot = MemorySnapshotSourcesTestAccess::collect( sources, "tab\there", "remote\\host\nline" );
     addTagRow( snapshot, "Mesh", 123456789012ull );
 
     MemorySnapshot read;
@@ -292,8 +308,8 @@ SW_TEST_CASE( MemorySnapshotTest, LatestFolderComparesSuffixNumbers )
     SW_EXPECT_EQUAL( string( "20261216-101010-10" ), string( PathUtil::getFileNamePart( MemorySnapshotExport::findLatestFolder( root ).str() ) ) );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( "20261216-101011" ) ).has_value() );
     SW_EXPECT_EQUAL( string( "20261216-101011" ), string( PathUtil::getFileNamePart( MemorySnapshotExport::findLatestFolder( root ).str() ) ) );
-    SW_EXPECT_TRUE( FileUtil::isReservedNameBefore( "20261216-101010", "20261216-101010-2" ) );
-    SW_EXPECT_FALSE( FileUtil::isReservedNameBefore( "20261216-101010-10", "20261216-101010-9" ) );
+    SW_EXPECT_TRUE( FileUtilTestAccess::isReservedNameBefore( "20261216-101010", "20261216-101010-2" ) );
+    SW_EXPECT_FALSE( FileUtilTestAccess::isReservedNameBefore( "20261216-101010-10", "20261216-101010-9" ) );
 }
 
 SW_TEST_FILE_END()

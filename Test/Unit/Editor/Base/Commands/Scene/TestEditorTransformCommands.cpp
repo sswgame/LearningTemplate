@@ -4,11 +4,21 @@
 #include "Editor/Base/Asset/AssetWriter.h"
 #include "Editor/Base/Commands/Scene/EditorTransformCommands.h"
 
+#include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestCaseRegistration.h"
+
+namespace sw::editor
+{
+    /** @struct EditorTransformCommandsTestAccess @brief `EditorTransformCommands` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorTransformCommandsTestAccess
+    {
+        static string makeComponentPresetFileName( const Component* pComp, string_view presetName ) { return EditorTransformCommands::makeComponentPresetFileName( pComp, presetName ); }
+    };
+} // namespace sw::editor
 
 SW_TEST_FILE_BEGIN( TestEditorTransformCommands )
 
@@ -26,10 +36,10 @@ SW_TEST_CASE( EditorTransformCommandsTest, PresetNameWithPathCharacterIsRejected
     const SceneComponent* pComp = pObject->addComponent<SceneComponent>();
     SW_REQUIRE_NOT_NULL( pComp );
 
-    SW_EXPECT_FALSE( EditorTransformCommands::makeComponentPresetFileName( pComp, "fast" ).empty() );
+    SW_EXPECT_FALSE( EditorTransformCommandsTestAccess::makeComponentPresetFileName( pComp, "fast" ).empty() );
     for ( const string_view name : { string_view{ "../outside" }, string_view{ "sub\\inside" }, string_view{ "C:rooted" }, string_view{ ".." }, string_view{} } )
     {
-        SW_EXPECT_TRUE( EditorTransformCommands::makeComponentPresetFileName( pComp, name ).empty() );
+        SW_EXPECT_TRUE( EditorTransformCommandsTestAccess::makeComponentPresetFileName( pComp, name ).empty() );
     }
 
     SW_EXPECT_LOG( "EditorTransformCommands.PresetNameNotFileName" );

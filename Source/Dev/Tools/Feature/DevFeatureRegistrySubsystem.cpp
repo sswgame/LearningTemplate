@@ -5,7 +5,6 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Log/ScopedDeferredLog.h"
-#include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
@@ -133,13 +132,6 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _mutex };
         return _attachTotal;
-    }
-
-    bool DevFeatureRegistrySubsystem::isAttached( string_view name ) const
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        return ContainerUtil::containsIf( _listAttached, [name]( const Attached& attached )
-        { return attached._bSucceeded == SW_TRUE && StringUtil::equals( attached._pRegistration->_pName, name, TextCase::IgnoreCase ); } );
     }
 
     size_t DevFeatureRegistrySubsystem::getAttachedCount() const

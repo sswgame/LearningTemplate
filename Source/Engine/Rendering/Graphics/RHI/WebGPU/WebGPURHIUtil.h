@@ -206,11 +206,6 @@ namespace sw
             return dimension == RHITextureDimension::Texture2DArray ? WGPUTextureViewDimension_2DArray : WGPUTextureViewDimension_2D;
         }
 
-        static void addRef( WGPUBindGroupLayout handle ) { wgpuBindGroupLayoutAddRef( handle ); }
-        static void addRef( WGPUBuffer handle ) { wgpuBufferAddRef( handle ); }
-        static void addRef( WGPUSampler handle ) { wgpuSamplerAddRef( handle ); }
-        static void addRef( WGPUTextureView handle ) { wgpuTextureViewAddRef( handle ); }
-
         /** @brief @p handle 의 참조를 하나 더 쥔 소유 핸들입니다(캐시가 키 핸들을 붙든다). 널이면 빈 소유 핸들입니다. */
         template <typename THandle>
         [[nodiscard]] static WebGPUOwned<THandle> share( THandle handle )
@@ -219,5 +214,11 @@ namespace sw
                 addRef( handle );
             return WebGPUOwned<THandle>{ handle };
         }
+
+    private:
+        static void addRef( WGPUBindGroupLayout handle ) { wgpuBindGroupLayoutAddRef( handle ); }
+        static void addRef( WGPUBuffer handle ) { wgpuBufferAddRef( handle ); }
+        static void addRef( WGPUSampler handle ) { wgpuSamplerAddRef( handle ); }
+        static void addRef( WGPUTextureView handle ) { wgpuTextureViewAddRef( handle ); }
     };
 } // namespace sw

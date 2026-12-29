@@ -25,6 +25,7 @@
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Serialization/Inherit/DataCatalogReferenceRulesTestAccess.h"
 
 namespace sw
 {
@@ -127,7 +128,7 @@ namespace
                 _catalogKeys.collectKeyUses( root, listUse );
                 for ( const DataCatalogKeyUse& use : listUse )
                 {
-                    const string name = use._bCatalogElement ? DataCatalogReferenceRules::findElementAttribute( *use._pField ) : use._pField->_field;
+                    const string name = use._bCatalogElement ? DataCatalogReferenceRulesTestAccess::findElementAttribute( *use._pField ) : use._pField->_field;
                     _uniqueKeyField.insert( makeOwnerKey( use._ownerOffset, name ) );
                 }
             }

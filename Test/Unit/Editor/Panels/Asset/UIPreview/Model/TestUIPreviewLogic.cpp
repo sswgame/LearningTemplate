@@ -14,9 +14,28 @@
 #include "Engine/UI/Layout/OverlayPanel.h"
 #include "Engine/UI/Layout/UILayoutPass.h"
 #include "Engine/UI/Layout/UIScaleSettings.h"
+#include "Engine/UI/WidgetTree/PanelWidget.h"
+#include "Engine/UI/WidgetTree/Widget.h"
+#include "Engine/UI/WidgetTree/WidgetTree.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/UI/WidgetTree/UITestLeaf.h"
+
+namespace sw::editor
+{
+    /** @struct UIPreviewLogicTestAccess @brief `UIPreviewLogic` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct UIPreviewLogicTestAccess
+    {
+        static bool                  isVisibleInTree( const Widget& widget ) { return UIPreviewLogic::isVisibleInTree( widget ); }
+        static PanelWidget*          findPanelByOrdinal( WidgetTree& tree, uint32 ordinal ) { return UIPreviewLogic::findPanelByOrdinal( tree, ordinal ); }
+        static UIPreviewAnchorValues getAnchorPreset( UIPreviewAnchorPreset preset ) { return UIPreviewLogic::getAnchorPreset( preset ); }
+        static uint32                findBoxInsertIndex( const vector<float32>& listChildCenter, float32 point ) { return UIPreviewLogic::findBoxInsertIndex( listChildCenter, point ); }
+        static uint32                findReorderIndex( uint32 fromIndex, uint32 insertIndex ) { return UIPreviewLogic::findReorderIndex( fromIndex, insertIndex ); }
+        static uint32                findGridTrack( const vector<float32>& listTrackStart, float32 trackEnd, float32 point ) { return UIPreviewLogic::findGridTrack( listTrackStart, trackEnd, point ); }
+        static void                  makeGridTrackStarts( const vector<float32>& listTrackSize, float32 spacing, vector<float32>& outListTrackStart, float32& outTrackEnd ) { UIPreviewLogic::makeGridTrackStarts( listTrackSize, spacing, outListTrackStart, outTrackEnd ); }
+        static bool                  tryGetGridCell( const GridPanel& grid, const float2& screenPoint, uint32& outRow, uint32& outColumn ) { return UIPreviewLogic::tryGetGridCell( grid, screenPoint, outRow, outColumn ); }
+    };
+} // namespace sw::editor
 
 SW_TEST_FILE_BEGIN( TestUIPreviewLogic )
 
@@ -119,8 +138,8 @@ SW_TEST_CASE( UIPreviewLogicTest, RowsAndOrdinalsFollowTheDocumentOrder )
     SW_EXPECT_TRUE( UIPreviewLogic::findWidgetOrdinal( tree, kInvalidWidgetID ).has_value() == false );
     SW_EXPECT_TRUE( UIPreviewLogic::findWidgetByOrdinal( tree, 2 ) == leaf.getID() );
     SW_EXPECT_TRUE( UIPreviewLogic::findWidgetByOrdinal( tree, 3 ) == kInvalidWidgetID );
-    SW_EXPECT_TRUE( UIPreviewLogic::findPanelByOrdinal( tree, 1 ) == &box );
-    SW_EXPECT_TRUE( UIPreviewLogic::findPanelByOrdinal( tree, 2 ) == nullptr ); // 패널이 아니다
+    SW_EXPECT_TRUE( UIPreviewLogicTestAccess::findPanelByOrdinal( tree, 1 ) == &box );
+    SW_EXPECT_TRUE( UIPreviewLogicTestAccess::findPanelByOrdinal( tree, 2 ) == nullptr ); // 패널이 아니다
 }
 
 // 위에 그린 쪽(문서의 뒤)이 먼저이고, 접힌 조상 아래의 지난 기하는 고르지 않는다.
@@ -273,8 +292,7 @@ SW_TEST_CASE( UIPreviewLogicTest, AnchorPresetReportsWhetherItChanged )
     SW_EXPECT_TRUE( UIPreviewLogic::applyAnchorPreset( slot, UIPreviewAnchorPreset::StretchAll, local, float2{ 100.0f, 100.0f } ) );
     SW_EXPECT_EQUAL( 1.0f, slot._anchorMax._x );
     SW_EXPECT_EQUAL( -90.0f, slot._offsetMax._x );
-    SW_EXPECT_TRUE( string_view( UIPreviewLogic::getAnchorPresetMark( UIPreviewAnchorPreset::Center ) ) == "center" );
-    const UIPreviewAnchorValues outOfRange = UIPreviewLogic::getAnchorPreset( UIPreviewAnchorPreset::Count ); // 범위 밖은 좌상이다
+    const UIPreviewAnchorValues outOfRange = UIPreviewLogicTestAccess::getAnchorPreset( UIPreviewAnchorPreset::Count ); // 범위 밖은 좌상이다
     SW_EXPECT_EQUAL( 0.0f, outOfRange._anchorMax._x );
 }
 
@@ -282,33 +300,33 @@ SW_TEST_CASE( UIPreviewLogicTest, AnchorPresetReportsWhetherItChanged )
 
 SW_TEST_CASE( UIPreviewLogicTest, BoxInsertIndexReadsTheDirectionFromTheLayout )
 {
-    SW_EXPECT_EQUAL( 0u, UIPreviewLogic::findBoxInsertIndex( {}, 5.0f ) );
-    SW_EXPECT_EQUAL( 1u, UIPreviewLogic::findBoxInsertIndex( { 10.0f, 30.0f, 50.0f }, 20.0f ) );
-    SW_EXPECT_EQUAL( 3u, UIPreviewLogic::findBoxInsertIndex( { 10.0f, 30.0f, 50.0f }, 90.0f ) );
-    SW_EXPECT_EQUAL( 1u, UIPreviewLogic::findBoxInsertIndex( { 50.0f, 30.0f, 10.0f }, 40.0f ) ); // 오른쪽에서 왼쪽
+    SW_EXPECT_EQUAL( 0u, UIPreviewLogicTestAccess::findBoxInsertIndex( {}, 5.0f ) );
+    SW_EXPECT_EQUAL( 1u, UIPreviewLogicTestAccess::findBoxInsertIndex( { 10.0f, 30.0f, 50.0f }, 20.0f ) );
+    SW_EXPECT_EQUAL( 3u, UIPreviewLogicTestAccess::findBoxInsertIndex( { 10.0f, 30.0f, 50.0f }, 90.0f ) );
+    SW_EXPECT_EQUAL( 1u, UIPreviewLogicTestAccess::findBoxInsertIndex( { 50.0f, 30.0f, 10.0f }, 40.0f ) ); // 오른쪽에서 왼쪽
 }
 
 SW_TEST_CASE( UIPreviewLogicTest, ReorderIndexAccountsForTheRemovedChild )
 {
-    SW_EXPECT_EQUAL( 2u, UIPreviewLogic::findReorderIndex( 0, 3 ) );
-    SW_EXPECT_EQUAL( 0u, UIPreviewLogic::findReorderIndex( 2, 0 ) );
-    SW_EXPECT_EQUAL( 2u, UIPreviewLogic::findReorderIndex( 2, 2 ) );
+    SW_EXPECT_EQUAL( 2u, UIPreviewLogicTestAccess::findReorderIndex( 0, 3 ) );
+    SW_EXPECT_EQUAL( 0u, UIPreviewLogicTestAccess::findReorderIndex( 2, 0 ) );
+    SW_EXPECT_EQUAL( 2u, UIPreviewLogicTestAccess::findReorderIndex( 2, 2 ) );
 }
 
 SW_TEST_CASE( UIPreviewLogicTest, GridTracksAreFoundFromTheirStarts )
 {
     vector<float32> listStart;
     float32         end = 0.0f;
-    UIPreviewLogic::makeGridTrackStarts( { 10.0f, 20.0f }, 5.0f, listStart, end );
+    UIPreviewLogicTestAccess::makeGridTrackStarts( { 10.0f, 20.0f }, 5.0f, listStart, end );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listStart.size() );
     SW_EXPECT_EQUAL( 15.0f, listStart[1] );
     SW_EXPECT_EQUAL( 35.0f, end );
 
-    SW_EXPECT_EQUAL( 0u, UIPreviewLogic::findGridTrack( listStart, end, -3.0f ) );
-    SW_EXPECT_EQUAL( 0u, UIPreviewLogic::findGridTrack( listStart, end, 12.0f ) ); // 사이 간격은 앞 트랙이다
-    SW_EXPECT_EQUAL( 1u, UIPreviewLogic::findGridTrack( listStart, end, 15.0f ) );
-    SW_EXPECT_EQUAL( 2u, UIPreviewLogic::findGridTrack( listStart, end, 35.0f ) ); // 끝 너머는 새 트랙이다
-    SW_EXPECT_EQUAL( 0u, UIPreviewLogic::findGridTrack( {}, 0.0f, 5.0f ) );
+    SW_EXPECT_EQUAL( 0u, UIPreviewLogicTestAccess::findGridTrack( listStart, end, -3.0f ) );
+    SW_EXPECT_EQUAL( 0u, UIPreviewLogicTestAccess::findGridTrack( listStart, end, 12.0f ) ); // 사이 간격은 앞 트랙이다
+    SW_EXPECT_EQUAL( 1u, UIPreviewLogicTestAccess::findGridTrack( listStart, end, 15.0f ) );
+    SW_EXPECT_EQUAL( 2u, UIPreviewLogicTestAccess::findGridTrack( listStart, end, 35.0f ) ); // 끝 너머는 새 트랙이다
+    SW_EXPECT_EQUAL( 0u, UIPreviewLogicTestAccess::findGridTrack( {}, 0.0f, 5.0f ) );
 }
 
 SW_TEST_CASE( UIPreviewLogicTest, GridCellFollowsMirroredLayout )
@@ -326,14 +344,14 @@ SW_TEST_CASE( UIPreviewLogicTest, GridCellFollowsMirroredLayout )
     (void)UITestUtil::layout( tree, float2{ 100.0f, 100.0f } );
     uint32 row    = 99;
     uint32 column = 99;
-    SW_REQUIRE_TRUE( UIPreviewLogic::tryGetGridCell( grid, float2{ 40.0f, 50.0f }, row, column ) );
+    SW_REQUIRE_TRUE( UIPreviewLogicTestAccess::tryGetGridCell( grid, float2{ 40.0f, 50.0f }, row, column ) );
     SW_EXPECT_EQUAL( 1u, row );
     SW_EXPECT_EQUAL( 1u, column );
 
     UILayoutContext context   = UITestUtil::makeContext( float2{ 100.0f, 100.0f } );
     context._cultureDirection = TextDirection::RightToLeft;
     (void)UILayoutPass::update( tree, context );
-    SW_REQUIRE_TRUE( UIPreviewLogic::tryGetGridCell( grid, float2{ 90.0f, 5.0f }, row, column ) );
+    SW_REQUIRE_TRUE( UIPreviewLogicTestAccess::tryGetGridCell( grid, float2{ 90.0f, 5.0f }, row, column ) );
     SW_EXPECT_EQUAL( 0u, row );
     SW_EXPECT_EQUAL( 0u, column ); // 거울이라 오른쪽 끝이 첫 열이다
 }
@@ -423,7 +441,7 @@ SW_TEST_CASE( UIPreviewLogicTest, LayoutRectsSkipWidgetsUnderACollapsedAncestor 
 
     group.setVisibility( WidgetVisibility::Collapsed );
     SW_EXPECT_TRUE( leaf.isVisible() );
-    SW_EXPECT_FALSE( UIPreviewLogic::isVisibleInTree( leaf ) );
+    SW_EXPECT_FALSE( UIPreviewLogicTestAccess::isVisibleInTree( leaf ) );
     UIPreviewLogic::collectVisibleBounds( tree, listBounds );
     SW_EXPECT_EQUAL( size_t{ 1 }, listBounds.size() );
 }

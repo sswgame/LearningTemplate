@@ -16,6 +16,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
 #include "Framework/ThreadTestAccess.h"
+#include "Unit/Core/Process/ProcessTestAccess.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
     #include "Core/Base/PlatformOSHeaders.h"
@@ -32,6 +33,16 @@
 #else
     #error "Unsupported platform"
 #endif
+
+namespace sw
+{
+    /** @struct StandardInputReaderTestAccess @brief `StandardInputReader` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct StandardInputReaderTestAccess
+    {
+        static void stop( StandardInputReader& self ) { self.stop(); }
+    };
+
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestProcess )
 
@@ -316,7 +327,7 @@ SW_TEST_CASE( ProcessTest, StandardInputPipeReachesTheChild )
     #error "Unsupported platform"
 #endif
     SW_REQUIRE_TRUE( process.writeInput( "axb\nccc\n" ) );
-    process.closeInput();
+    sw::ProcessTestAccess::closeInput( process );
     sw::string line;
     sw::string output;
     while ( process.readOutputLine( line ) )
@@ -351,12 +362,12 @@ SW_TEST_CASE( ProcessTest, WaitForAnyExitReturnsWhenAChildEnds )
     const sw::vector<const sw::Process*> listProcess{ &running, &ending };
     SW_EXPECT_FALSE( sw::Process::waitForAnyExit( listProcess, sw::Duration::zero() ) ); // 둘 다 입력을 기다린다
 
-    ending.closeInput(); // EOF 를 받은 자식만 끝난다
+    sw::ProcessTestAccess::closeInput( ending ); // EOF 를 받은 자식만 끝난다
     SW_EXPECT_TRUE( sw::Process::waitForAnyExit( listProcess, sw::Duration::fromSeconds( 20 ) ) );
     SW_EXPECT_TRUE( running.isRunning() );
     SW_EXPECT_TRUE( ending.waitForExit().has_value() ); // 대기가 거두지 않았다
 
-    running.closeInput();
+    sw::ProcessTestAccess::closeInput( running );
     SW_EXPECT_TRUE( running.waitForExit().has_value() );
     SW_EXPECT_TRUE( sw::Process::waitForAnyExit( listProcess, sw::Duration::zero() ) ); // 거둔 자식은 끝난 것이다
 }
@@ -561,23 +572,23 @@ SW_TEST_CASE( ProcessTest, SearchPathSkipsEmptyAndRelativeEntries )
  */
 SW_TEST_CASE( ProcessTest, LaunchURLRefusesAnythingButPlainHTTP )
 {
-    SW_EXPECT_TRUE( sw::Process::isOpenableURL( "https://accounts.example.com/auth?client_id=a%20b&state=x" ) );
-    SW_EXPECT_TRUE( sw::Process::isOpenableURL( "HTTP://127.0.0.1:8080/callback" ) );
-    SW_EXPECT_FALSE( sw::Process::isOpenableURL( "" ) );
-    SW_EXPECT_FALSE( sw::Process::isOpenableURL( "https://" ) );
-    SW_EXPECT_FALSE( sw::Process::isOpenableURL( "https:///etc/passwd" ) );
-    SW_EXPECT_FALSE( sw::Process::isOpenableURL( "file:///etc/passwd" ) );
-    SW_EXPECT_FALSE( sw::Process::isOpenableURL( "javascript:alert(1)" ) );
-    SW_EXPECT_FALSE( sw::Process::isOpenableURL( "ms-msdt:/id PCWDiagnostic" ) );
-    SW_EXPECT_FALSE( sw::Process::isOpenableURL( "https://example.com/\"quoted\"" ) );
-    SW_EXPECT_FALSE( sw::Process::isOpenableURL( "https://example.com/$(whoami)" ) );
-    SW_EXPECT_FALSE( sw::Process::isOpenableURL( "https://example.com/a b" ) );
+    SW_EXPECT_TRUE( sw::ProcessTestAccess::isOpenableURL( "https://accounts.example.com/auth?client_id=a%20b&state=x" ) );
+    SW_EXPECT_TRUE( sw::ProcessTestAccess::isOpenableURL( "HTTP://127.0.0.1:8080/callback" ) );
+    SW_EXPECT_FALSE( sw::ProcessTestAccess::isOpenableURL( "" ) );
+    SW_EXPECT_FALSE( sw::ProcessTestAccess::isOpenableURL( "https://" ) );
+    SW_EXPECT_FALSE( sw::ProcessTestAccess::isOpenableURL( "https:///etc/passwd" ) );
+    SW_EXPECT_FALSE( sw::ProcessTestAccess::isOpenableURL( "file:///etc/passwd" ) );
+    SW_EXPECT_FALSE( sw::ProcessTestAccess::isOpenableURL( "javascript:alert(1)" ) );
+    SW_EXPECT_FALSE( sw::ProcessTestAccess::isOpenableURL( "ms-msdt:/id PCWDiagnostic" ) );
+    SW_EXPECT_FALSE( sw::ProcessTestAccess::isOpenableURL( "https://example.com/\"quoted\"" ) );
+    SW_EXPECT_FALSE( sw::ProcessTestAccess::isOpenableURL( "https://example.com/$(whoami)" ) );
+    SW_EXPECT_FALSE( sw::ProcessTestAccess::isOpenableURL( "https://example.com/a b" ) );
     sw::string longURL{ "https://example.com/" };
     for ( int32 index = 0; index < 9000; ++index )
     {
         longURL.push_back( 'a' );
     }
-    SW_EXPECT_FALSE( sw::Process::isOpenableURL( longURL ) );
+    SW_EXPECT_FALSE( sw::ProcessTestAccess::isOpenableURL( longURL ) );
 
     SW_EXPECT_LOG( "Process.RefusedURL" );
     SW_EXPECT_FALSE( sw::Process::launchURL( "file:///etc/passwd" ) ); // 처리기에 닿기 전에 진다 — 아무것도 뜨지 않는다
@@ -775,7 +786,7 @@ SW_TEST_CASE( StandardInputReaderTest, LinesArriveInOrderIncludingTheUnterminate
         return listLine.size() >= 2;
     } );
     SW_REQUIRE_TRUE_MSG( bReceived, "표준 입력의 두 줄이 오지 않았다" );
-    reader.stop();
+    sw::StandardInputReaderTestAccess::stop( reader );
     reader.pollLines( listLine );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), listLine.size() );
     SW_EXPECT_EQUAL( sw::string( "a" ), listLine[0] );
@@ -800,7 +811,7 @@ SW_TEST_CASE( StandardInputReaderTest, StopReturnsWhileTheInputStaysOpen, ._time
         return listLine.empty() == false;
     } );
     SW_REQUIRE_TRUE_MSG( bReceived, "표준 입력의 첫 줄이 오지 않았다" );
-    reader.stop(); // 쓰는 끝이 열려 있어 다음 읽기는 막혀 있다
+    sw::StandardInputReaderTestAccess::stop( reader ); // 쓰는 끝이 열려 있어 다음 읽기는 막혀 있다
     SW_REQUIRE_TRUE( input.write( "late\n" ) );
     reader.pollLines( listLine );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listLine.size() ); // 멈춘 뒤 쓴 줄은 읽지 않는다

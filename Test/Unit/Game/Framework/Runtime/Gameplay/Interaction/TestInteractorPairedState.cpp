@@ -17,6 +17,8 @@
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractorComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Animation/Component/SkeletalAnimatorComponentTestAccess.h"
+#include "Unit/Engine/World/Character/PairedAnimation/PairedAnimationSessionTestAccess.h"
 #include "Unit/Engine/World/Character/PairedAnimation/PairedAnimationTestFixture.h"
 
 SW_TEST_FILE_BEGIN( TestInteractorPairedState )
@@ -73,7 +75,7 @@ namespace
             frame._holdProgress = interactor.getSession().getStepProgress();
             frame._attackerTime = attacker.getGraphPlayer().getPlayer().getCurrentTime();
             frame._victimTime   = victim.getGraphPlayer().getPlayer().getCurrentTime();
-            frame._anchorTime   = pSession != nullptr ? pSession->getTime() : -1.0f;
+            frame._anchorTime   = pSession != nullptr ? PairedAnimationSessionTestAccess::getTime( *pSession ) : -1.0f;
             return frame;
         }
     };
@@ -116,8 +118,8 @@ SW_TEST_CASE( InteractorPairedStateTest, SavedStateMidPairedInteractionContinues
     def._listStep.push_back( step );
     pChest->addComponent<InteractableComponent>()->setDefinition( def );
     manager.beginPlay();
-    pAttacker->waitForAnimationAssets();
-    pVictim->waitForAnimationAssets();
+    SkeletalAnimatorComponentTestAccess::waitForAnimationAssets( *pAttacker );
+    SkeletalAnimatorComponentTestAccess::waitForAnimationAssets( *pVictim );
 
     for ( int32 tickIndex = 0; tickIndex < 6; ++tickIndex )
     {

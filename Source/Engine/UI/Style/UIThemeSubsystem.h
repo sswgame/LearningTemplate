@@ -81,11 +81,6 @@ namespace sw
         span<const utf8* const> getSubsystemDependencies() const override;
         SubsystemHostMask       getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
 
-        /**
-         * @brief 테마 목록을 바꿉니다. 사용자 설정 `gv_uiTheme`(accessibility.uiTheme)의 테마가 목록에 있으면 그 테마로, 없으면 목록의 기본 테마로 바꿉니다.
-         * @details 그 뒤 설정이 바뀌면 `syncSetting` 이 따라간다(모르는 이름이면 경고하고 지금 테마를 유지한다).
-         */
-        void                  setCatalog( const UIThemeCatalog& catalog );
         const UIThemeCatalog& getCatalog() const { return _catalog; }
         /** @brief 지금 테마입니다(없으면 빈 이름이며 문서 시트만 씁니다). */
         const hashed_string& getThemeName() const { return _themeName; }
@@ -98,12 +93,12 @@ namespace sw
         void syncSetting();
         /** @brief 지금 테마가 바뀔 때마다 부르는 칸입니다(`add` 가 돌려준 구독을 든다). */
         UIThemeChangedEvent& onThemeChanged() { return _onThemeChanged; }
-        /** @brief 테마 @p themeName(빈 이름이면 지금 테마)의 서술입니다. 둘 다 비었거나 목록에 없으면 nullptr 입니다. */
-        const UIThemeDef* findTheme( const hashed_string& themeName ) const;
-        /** @brief 화면의 스타일 시트를 화면의 테마(`UIScreen::getThemeOverride`, 빈 이름이면 지금 테마) 시트, 화면 시트 순서로 다시 적용하고 트리 전체를 다시 맞추게 합니다. */
+        /** @brief 화면의 스타일 시트를 화면의 테마(빈 이름이면 지금 테마) 시트, 화면 시트 순서로 다시 적용하고 트리 전체를 다시 맞추게 합니다. */
         void rebuildStyleResolver( UIScreen& screen ) const;
 
     private:
+        friend struct UIThemeSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief 테마 @p name 을 지금 테마로 하고 `onThemeChanged` 로 알립니다(화면마다 테마 시트, 문서 시트 순서로 다시 적용한다). 목록에 없으면 경고하고 false 이며 지금 테마를 유지합니다.
          * @details 읽지 못한 시트는 오류를 남기고 제외한다(나머지 시트로 그린다). 고르는 차례(`findEffectiveTheme`)를 보지 않으므로 바깥에 열지 않는다 — 게임 내용은 `setGameTheme` 으로 건다.
@@ -113,6 +108,13 @@ namespace sw
         hashed_string findSettingTheme() const;
         /** @brief 지금 보여야 할 테마입니다: 기본이 아닌 설정 테마 → 게임 테마 → 기본 테마(목록에 없는 게임 테마는 건너뛴다). */
         hashed_string findEffectiveTheme() const;
+        /** @brief 테마 @p themeName(빈 이름이면 지금 테마)의 서술입니다. 둘 다 비었거나 목록에 없으면 nullptr 입니다. */
+        const UIThemeDef* findTheme( const hashed_string& themeName ) const;
+        /**
+         * @brief 테마 목록을 바꿉니다. 사용자 설정 `gv_uiTheme`(accessibility.uiTheme)의 테마가 목록에 있으면 그 테마로, 없으면 목록의 기본 테마로 바꿉니다.
+         * @details 그 뒤 설정이 바뀌면 `syncSetting` 이 따라간다(모르는 이름이면 경고하고 지금 테마를 유지한다).
+         */
+        void setCatalog( const UIThemeCatalog& catalog );
 
     private:
         UIThemeCatalog            _catalog;

@@ -64,8 +64,6 @@ namespace sw
         void collectRelevantNetObjects( int32 connectionID, const vector<NetObjectState>& listWorldNetObject, const vector<uint32>& listCandidate,
                                         vector<NetRelevantObject>& outList ) const override;
 
-        int32 getVisibleCount( int32 connectionID ) const;
-
     private:
         struct Observer
         {

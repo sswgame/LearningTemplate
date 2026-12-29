@@ -50,8 +50,6 @@ namespace sw
         /** @brief 순찰 시작점과 마지막으로 감지한 자리를 원점 이동만큼 옮깁니다(감각 기억은 `AIPerception::sense` 가 옮긴다). */
         void onWorldOriginShifted( const float3& delta ) override;
 
-        /** @brief 끕니다(카메라 해킹 · 차단기 · 제압). 끄면 감각 기억과 단계를 잊습니다. */
-        void                  disable();
         const AwarenessState& getAwareness() const { return _awareness; }
         /** @brief 꺼진 눈입니다. 범죄의 목격자(`LawWitnessComponent`)도 되지 못합니다. */
         bool isDisabled() const { return _bDisabled != SW_FALSE; }
@@ -65,6 +63,8 @@ namespace sw
         SW_DECLARE_STATE_IO_IN_PLACE();
 
     private:
+        friend struct StealthObserverComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 한 걸음입니다(틱 뒤 — 남의 오브젝트를 읽고 고친다). */
         FUNCTION( DevOnly )
         void observe( GameObjectManager& manager );
@@ -80,6 +80,8 @@ namespace sw
         void showStage();
         /** @brief 같은 오브젝트의 상호작용(해킹 · 차단기)이 끝났습니다. */
         void handleUsed( const GameObject& user );
+        /** @brief 끕니다(카메라 해킹 · 차단기 · 제압). 끄면 감각 기억과 단계를 잊습니다. */
+        void disable();
 
     private:
         PROPERTY( Category = "Stealth", DisplayName = "Team", Min = 0, Max = 3, Tooltip = "Stimulus sources of this team are ignored" )

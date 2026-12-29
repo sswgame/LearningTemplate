@@ -50,22 +50,11 @@ namespace sw
          *        문서를 만들지 못하면 오류를 남기고 무효 핸들을 반환합니다.
          */
         static UIScreenHandle open( UISubsystem& ui );
-        /**
-         * @brief 설정 @p setting 의 형식에 맞는 행 템플릿 문서 경로입니다(@p documents 의 `_uiOptionsRow*`).
-         * @details 열거형 행은 입력 방식 @p mode 가 탐색(패드 · 키보드)이면 좌우로 고르는 `RotatorWidget` 견본(`_uiOptionsRowEnumPad`)이고, 포인터이면 펼치는 콤보 상자 견본이다.
-         *          행은 탭을 고를 때 짓는다 — 행을 지은 뒤에 입력 방식이 바뀌어도 그 행은 그대로 쓸 수 있고(콤보는 `UI.Accept` 로, 로테이터는 클릭으로), 다음 탭 전환 때 바뀐다.
-         */
-        static const string& findRowDocument( const EngineDefaultAssets& documents, const UserSettingDef& setting, UIInputMode mode );
 
         bool onBack() override;
         bool onUnhandledAction( const hashed_string& action ) override;
         void onTick( float32 deltaSeconds ) override;
         void onTreeRebuilt() override;
-
-        uint32 getTabCount() const { return static_cast<uint32>( _listCategory.size() ); }
-        /** @brief 탭 @p index 를 선택합니다. 행을 다시 만들고(탐색 방식이면 첫 행에 포커스) 탭 버튼의 `selected` 클래스를 옮깁니다. */
-        void   selectTab( uint32 index );
-        uint32 getRowCount() const { return static_cast<uint32>( _listRow.size() ); }
 
         // 문서와 코드가 다는 단추가 내는 화면 명령이다(`UIScreen::runCommand`) — 명령을 더하면 여기 함수 하나를 더한다.
         /** @brief 보류 값을 적용합니다(확인 대기면 카운트다운 창). */
@@ -109,7 +98,10 @@ namespace sw
         /** @brief 확인 창을 엽니다(이미 열려 있으면 그대로 둡니다). 무효 핸들이면 열지 못한 것입니다. */
         void openUnsavedPrompt();
         /** @brief 이 메뉴가 연 확인 창이 아직 떠 있으면 true 입니다. */
-        bool isPromptOpen() const;
+        bool   isPromptOpen() const;
+        uint32 getTabCount() const { return static_cast<uint32>( _listCategory.size() ); }
+        /** @brief 탭 @p index 를 선택합니다. 행을 다시 만들고(탐색 방식이면 첫 행에 포커스) 탭 버튼의 `selected` 클래스를 옮깁니다. */
+        void selectTab( uint32 index );
 
     private:
         vector<hashed_string>  _listCategory;         ///< 탭 순서의 카테고리 id 입니다.

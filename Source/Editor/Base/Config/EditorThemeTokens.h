@@ -69,11 +69,13 @@ namespace sw::editor
         [[nodiscard]] static expected<EditorThemeConfig> loadTheme( string_view name );
         /** @brief 에셋 id(`editor/theme/dark.tokens.json`)의 벌을 읽고 해석합니다(에셋 데이터 종류 `editortheme` 의 로더). */
         [[nodiscard]] static bool loadThemeAsset( const AssetID& id, EditorThemeConfig& outConfig );
-        /** @brief 파일 하나를 바탕(`_base`) 사슬까지 합쳐 읽어 해석합니다(테스트 · 핫 리로드). `_name` 이 파일 이름과 다르면 오류입니다. */
-        [[nodiscard]] static expected<EditorThemeConfig> loadThemeFile( const DiskPath& absolutePath );
-        /** @brief 읽은 토큰을 실행 값으로 해석합니다. 키가 `Namespace.Key` 모양이 아니거나 색 글자가 형식에 맞지 않거나 필수 수치가 양수가 아니면 그 키가 대상인 오류입니다. */
-        [[nodiscard]] static expected<EditorThemeConfig> resolve( const EditorThemeDef& def );
         /** @brief 두 벌의 키 묶음이 다르면 true 와 한쪽에만 있는 키 하나입니다(모든 벌은 같은 키를 가져야 한다). */
         [[nodiscard]] static bool tryGetKeyMismatch( const EditorThemeConfig& reference, const EditorThemeConfig& other, string& outKey );
+
+    private:
+        friend struct EditorThemeTokensTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 파일 하나를 바탕(`_base`) 사슬까지 합쳐 읽어 해석합니다(테스트 · 핫 리로드). `_name` 이 파일 이름과 다르면 오류입니다. */
+        [[nodiscard]] static expected<EditorThemeConfig> loadThemeFile( const DiskPath& absolutePath );
     };
 } // namespace sw::editor

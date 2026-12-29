@@ -651,13 +651,6 @@ namespace sw
         return VectorUtil::findBy<&CurrencyInfo::_code>( *_pListCurrency, code );
     }
 
-    void CultureTable::clear()
-    {
-        _mapCulture.clear();
-        _mapNumberingSystem.clear();
-        _pListCurrency.reset();
-    }
-
     void CultureTable::collectCultureCodes( vector<string>& outListCode ) const
     {
         outListCode.clear();

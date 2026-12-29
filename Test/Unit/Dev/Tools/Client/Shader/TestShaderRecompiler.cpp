@@ -11,6 +11,16 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Engine/Rendering/Graphics/RHI/Pipeline/RHIPipelineStateDesc.h"
 
+namespace sw
+{
+    /** @struct ShaderRecompilerTestAccess @brief `ShaderRecompiler` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ShaderRecompilerTestAccess
+    {
+        static void                        removeRetriedPipelines( vector<ShaderReloadFailure>& inoutListFailure, const vector<string>& listChangedPath ) { ShaderRecompiler::removeRetriedPipelines( inoutListFailure, listChangedPath ); }
+        static vector<ShaderReloadFailure> mergeBatchFailures( vector<ShaderReloadFailure> listCompileFailure, vector<ShaderReloadFailure> listPrevious ) { return ShaderRecompiler::mergeBatchFailures( std::move( listCompileFailure ), std::move( listPrevious ) ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestShaderRecompiler )
 
 using namespace sw;
@@ -58,7 +68,7 @@ SW_TEST_CASE( ShaderRecompilerTest, KeptPipelineIsListedOncePerFile )
     SW_REQUIRE_TRUE( listFailure.size() == 1 );
     SW_EXPECT_TRUE( listFailure[0]._errorMessage.find( "BloomMesh" ) == string::npos );
     SW_EXPECT_EQUAL( serialAtStart + 1, recompiler.getFailureSerial() );
-    ShaderRecompiler::removeRetriedPipelines( listFailure, vector<string>{ "engine:shaders/mesh_vs.hlsl" } );
+    ShaderRecompilerTestAccess::removeRetriedPipelines( listFailure, vector<string>{ "engine:shaders/mesh_vs.hlsl" } );
     SW_EXPECT_TRUE( listFailure.empty() );
 
     // 컴퓨트 PSO 는 컴퓨트 셰이더가 줄의 파일이다. 셰이더가 없는 서술은 싣지 않는다.
@@ -87,7 +97,7 @@ SW_TEST_CASE( ShaderRecompilerTest, BatchDropsOnlyThePipelinesItRetried )
     SW_REQUIRE_TRUE( listFailure.size() == 3 );
 
     // 함께 쓰는 정점 셰이더가 바뀌었다 — 그것을 쓰는 두 PSO 를 다시 만들어 보므로 두 줄을 지운다. 다른 PSO 의 줄은 남는다.
-    ShaderRecompiler::removeRetriedPipelines( listFailure, vector<string>{ "shaders/fullscreen_vs.hlsl" } );
+    ShaderRecompilerTestAccess::removeRetriedPipelines( listFailure, vector<string>{ "shaders/fullscreen_vs.hlsl" } );
     SW_REQUIRE_TRUE( listFailure.size() == 1 );
     SW_EXPECT_TRUE( listFailure[0]._path == "shaders/surface/toon.hlsl" );
 
@@ -96,7 +106,7 @@ SW_TEST_CASE( ShaderRecompilerTest, BatchDropsOnlyThePipelinesItRetried )
     listPrevious.push_back( makeCompileFailure( "shaders/fixed.hlsl" ) );
     vector<ShaderReloadFailure> listCompileFailure;
     listCompileFailure.push_back( makeCompileFailure( "shaders/broken.hlsl" ) );
-    listFailure = ShaderRecompiler::mergeBatchFailures( listCompileFailure, listPrevious );
+    listFailure = ShaderRecompilerTestAccess::mergeBatchFailures( listCompileFailure, listPrevious );
     SW_REQUIRE_TRUE( listFailure.size() == 2 );
     SW_EXPECT_TRUE( listFailure[0]._path == "shaders/broken.hlsl" );
     SW_EXPECT_TRUE( listFailure[1]._path == "shaders/surface/toon.hlsl" );
@@ -104,7 +114,7 @@ SW_TEST_CASE( ShaderRecompilerTest, BatchDropsOnlyThePipelinesItRetried )
     // 같은 파일이 이번에는 컴파일에서 졌다 — 컴파일러 오류 한 줄만 남는다(알림은 파일마다 하나다).
     listCompileFailure.clear();
     listCompileFailure.push_back( makeCompileFailure( "engine:shaders/surface/toon.hlsl" ) );
-    listFailure = ShaderRecompiler::mergeBatchFailures( listCompileFailure, listPrevious );
+    listFailure = ShaderRecompilerTestAccess::mergeBatchFailures( listCompileFailure, listPrevious );
     SW_REQUIRE_TRUE( listFailure.size() == 1 );
     SW_EXPECT_TRUE( listFailure[0]._listPipelineShader.empty() );
 }

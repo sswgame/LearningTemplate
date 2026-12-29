@@ -381,8 +381,6 @@ namespace sw
         [[nodiscard]] SW_API static const RenderPassTypeInfo& find( RenderPassTypeKey type );
         /** @brief 이름 열쇠의 줄입니다. 표에 없으면 nullptr 입니다 — 로드 검증이 데이터의 철자를 거절할 때 쓴다(`RenderPipelineAsset::validate`). */
         [[nodiscard]] SW_API static const RenderPassTypeInfo* tryGet( RenderPassTypeKey type );
-        /** @brief 표에 없는 종류 이름(코드의 오타 · 검증을 지나지 않은 데이터)을 오류로 남기고 멈춥니다. 조용히 Invalid 줄로 물러나면 그 패스가 아무것도 안 하는 채로 지나간다. */
-        [[noreturn]] SW_API static void reportUnknownType( NameHash nameHash );
 
         /**
          * @brief 패스 PSO 의 셰이더 경로와 define 을 정합니다. 런타임 PSO 생성과 셰이더 쿠커가 함께 부릅니다.
@@ -393,12 +391,6 @@ namespace sw
          * @param pPassDesc 파이프라인의 패스 서술입니다. nullptr 이면 표의 기본값만 씁니다. 대신 그리는 슬롯(`getTargetSourceType`)은 대신 그리는 패스의 서술을 받습니다.
          */
         SW_API static RenderPassShaderSelection selectShader( const hashed_string& type, const RenderGraphPassDesc* pPassDesc, const EngineDefaultAssets& engineDefaultAssets );
-
-        /**
-         * @brief 패스가 화면 속도를 쓰는지 반환합니다. 패스 종류가 `WritesVelocity` 이고 @p pPassDesc 의 컬러 출력에 Velocity 역할이 있어야 한다.
-         * @param pPassDesc 컬러 타깃을 정하는 서술입니다(대신 그리는 슬롯은 대신 그리는 패스의 서술). nullptr 이면 false 입니다.
-         */
-        SW_API static bool writesVelocityTo( const hashed_string& type, const RenderGraphPassDesc* pPassDesc );
 
         /**
          * @brief 패스 하나가 컴파일하는 셰이더 스테이지(경로 · 진입점 · define)를 정합니다. 런타임 PSO 생성(`FramePSOManager`)과 셰이더 쿠커(`ShaderCookRequestCollector`)가 이 답 하나로 돈다.
@@ -426,8 +418,6 @@ namespace sw
          * @details 이름과 칸의 짝은 리플렉션이 든다(칸의 `PROPERTY` 가 곧 등록이다). 이름이 그 형식의 경로 칸인지는 표 검사가 로드 때 본다.
          */
         [[nodiscard]] SW_API const DataPath* findDefaultShader( const EngineDefaultAssets& engineDefaultAssets ) const;
-        /** @brief 패스가 셰이더에 더하는 define 입니다(XML 의 `_listPermutation` 뒤에 붙는다). 빈 글이면 없습니다. */
-        const string& getPassDefine() const { return _passDefine; }
         /** @brief 고정 컬러 포맷(`getColorTargetCount` 개)입니다. nullptr 이면 패스가 선언한 출력의 포맷을 쓴다. */
         const RHIFormat* getColorFormats() const { return _listColorFormat.empty() ? nullptr : _listColorFormat.data(); }
         /** @brief PSO 기본 블렌드입니다(패스 서술이 있으면 그 값이 우선한다). */
@@ -741,6 +731,7 @@ namespace sw
         }
 
     private:
+        friend struct RenderPassTypeInfoTestAccess; ///< 테스트만 비공개 멤버를 본다
         friend struct RenderPassTypeTable;
 
         /** @brief 깃발 @p flag 가운데 하나라도 켜져 있는지 확인합니다(표 검사 · 위 질의만 쓴다). */
@@ -756,6 +747,14 @@ namespace sw
                 mask |= EnumUtil::bit<uint64>( historyRole );
             return mask;
         }
+
+        /**
+         * @brief 패스가 화면 속도를 쓰는지 반환합니다. 패스 종류가 `WritesVelocity` 이고 @p pPassDesc 의 컬러 출력에 Velocity 역할이 있어야 한다.
+         * @param pPassDesc 컬러 타깃을 정하는 서술입니다(대신 그리는 슬롯은 대신 그리는 패스의 서술). nullptr 이면 false 입니다.
+         */
+        SW_API static bool writesVelocityTo( const hashed_string& type, const RenderGraphPassDesc* pPassDesc );
+        /** @brief 패스가 셰이더에 더하는 define 입니다(XML 의 `_listPermutation` 뒤에 붙는다). 빈 글이면 없습니다. */
+        const string& getPassDefine() const { return _passDefine; }
 
     private:
         // 표 XML 의 칸이다. 칸의 뜻은 같은 이름의 getter · 질의와 표 파일 머리말에 적는다.

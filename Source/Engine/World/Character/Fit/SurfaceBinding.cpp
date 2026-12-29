@@ -51,17 +51,6 @@ namespace sw
         }
     }
 
-    float3 SurfaceBinding::evaluatePoint( const AppearanceGeometry& source, const SurfaceBinding& binding )
-    {
-        const uint32 indexA = source.getCornerVertexIndex( binding._triangle, 0 );
-        const uint32 indexB = source.getCornerVertexIndex( binding._triangle, 1 );
-        const uint32 indexC = source.getCornerVertexIndex( binding._triangle, 2 );
-        const float3 surfacePoint =
-            CharacterGeometryUtil::interpolateBarycentric( source._listPosition[indexA], source._listPosition[indexB], source._listPosition[indexC], binding._baryU, binding._baryV );
-        const float3 normal = SurfaceBindingInternal::computeInterpolatedNormal( source, indexA, indexB, indexC, binding._baryU, binding._baryV );
-        return surfacePoint + normal * binding._normalOffset;
-    }
-
     void SurfaceBinding::transferMorphs( const AppearanceGeometry& source, vector_reference<const SurfaceBinding> listBinding, AppearanceGeometry& inoutTarget )
     {
         const uint32 targetVertexCount = inoutTarget.getVertexCount();

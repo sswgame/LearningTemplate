@@ -5,7 +5,17 @@
 #include "Engine/Platform/Input/RawInputEvent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Platform/Input/InputSubsystemTestAccess.h"
 #include "Unit/Engine/Platform/Input/InputTestUtil.h"
+
+namespace sw
+{
+    /** @struct MouseDeviceTestAccess @brief `MouseDevice` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MouseDeviceTestAccess
+    {
+        static bool isRawMotionConfirmed( const MouseDevice& self ) { return self.isRawMotionConfirmed(); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestMouseDevice )
 
@@ -34,7 +44,7 @@ SW_TEST_CASE( MouseDeviceTest, RawSourceNeedsAReportBeforeIgnoringPositionDelta 
     mouse.setPosition( 100, 100 );
     mouse.setRawMotionSource( true );
     SW_EXPECT_TRUE( mouse.isRawMotionSource() );
-    SW_EXPECT_FALSE( mouse.isRawMotionConfirmed() );
+    SW_EXPECT_FALSE( MouseDeviceTestAccess::isRawMotionConfirmed( mouse ) );
 
     mouse.onFrameBegin( 0.016f );
     mouse.setPosition( 140, 100 ); // 등록했지만 원시 보고가 없는 환경 — 커서 이동이 시선이다
@@ -43,7 +53,7 @@ SW_TEST_CASE( MouseDeviceTest, RawSourceNeedsAReportBeforeIgnoringPositionDelta 
     mouse.onFrameBegin( 0.016f );
     mouse.addRawDelta( 3.0f, -2.0f );
     mouse.addRawDelta( 4.0f, 1.0f );
-    SW_EXPECT_TRUE( mouse.isRawMotionConfirmed() );
+    SW_EXPECT_TRUE( MouseDeviceTestAccess::isRawMotionConfirmed( mouse ) );
     SW_EXPECT_NEAR( 7.0f, mouse.getMovementDelta()._x, 0.0001f );
     SW_EXPECT_NEAR( -1.0f, mouse.getMovementDelta()._y, 0.0001f );
 
@@ -52,9 +62,9 @@ SW_TEST_CASE( MouseDeviceTest, RawSourceNeedsAReportBeforeIgnoringPositionDelta 
     SW_EXPECT_NEAR( 0.0f, mouse.getMovementDelta()._x, 0.0001f );
 
     mouse.resetState(); // 포커스 리셋은 등록 상태를 지우지 않는다 — 등록은 잠금 해제(`releaseMouseLockMode`)가 푼다
-    SW_EXPECT_TRUE( mouse.isRawMotionConfirmed() );
+    SW_EXPECT_TRUE( MouseDeviceTestAccess::isRawMotionConfirmed( mouse ) );
     mouse.setRawMotionSource( false );
-    SW_EXPECT_FALSE( mouse.isRawMotionConfirmed() );
+    SW_EXPECT_FALSE( MouseDeviceTestAccess::isRawMotionConfirmed( mouse ) );
     mouse.onFrameBegin( 0.016f );
     mouse.setPosition( 160, 100 );
     SW_EXPECT_NEAR( 10.0f, mouse.getMovementDelta()._x, 0.0001f );
@@ -85,7 +95,7 @@ SW_TEST_CASE( MouseDeviceTest, RawEventFrameWithZeroSumStaysRaw )
 SW_TEST_CASE( MouseDeviceTest, QueuedRawEventsAccumulate )
 {
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     SW_REQUIRE_NOT_NULL( input.getMouse() );
 
     SW_REQUIRE_TRUE( input.postRawEvent( RawInputEvent::makeMouseRawDelta( 1.0f, 2.0f ) ) );
@@ -97,7 +107,7 @@ SW_TEST_CASE( MouseDeviceTest, QueuedRawEventsAccumulate )
     SW_EXPECT_NEAR( 3.5f, input.getFrameLookDelta()._x, 0.0001f );
     SW_EXPECT_NEAR( 5.0f, input.getFrameLookDelta()._y, 0.0001f );
     input.endFrame();
-    input.shutdown();
+    InputSubsystemTestAccess::shutdown( input );
 }
 
 SW_TEST_FILE_END()

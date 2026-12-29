@@ -84,12 +84,6 @@ namespace sw
         {
             return isDigit( ch ) || ( CharT( 'a' ) <= ch && ch <= CharT( 'f' ) ) || ( CharT( 'A' ) <= ch && ch <= CharT( 'F' ) );
         }
-        /** @brief 소문자 16진 글자(`0`~`9` · `a`~`f`)인지입니다. 대문자를 받지 않는 저장 형식(GUID · 다이제스트 글)에 쓴다. */
-        template <typename CharT>
-        [[nodiscard]] static constexpr bool isLowerHexDigit( const CharT ch ) noexcept
-        {
-            return isDigit( ch ) || ( CharT( 'a' ) <= ch && ch <= CharT( 'f' ) );
-        }
         /** @brief @p text 의 글자가 모두 소문자 16진이면 true 입니다(빈 글도 true — 길이는 부르는 쪽이 본다). */
         [[nodiscard]] static constexpr bool isLowerHexText( string_view text ) noexcept
         {
@@ -293,6 +287,14 @@ namespace sw
                 pOut[byteIndex] = static_cast<uint8>( ( high << kBitsPerHexDigit ) | low );
             }
             return true;
+        }
+
+    private:
+        /** @brief 소문자 16진 글자(`0`~`9` · `a`~`f`)인지입니다. 대문자를 받지 않는 저장 형식(GUID · 다이제스트 글)에 쓴다. */
+        template <typename CharT>
+        [[nodiscard]] static constexpr bool isLowerHexDigit( const CharT ch ) noexcept
+        {
+            return isDigit( ch ) || ( CharT( 'a' ) <= ch && ch <= CharT( 'f' ) );
         }
     };
 

@@ -65,10 +65,6 @@ namespace sw::editor
         const string&           getLoadError() const { return _loadError; }
         const ModuleCatalog&    getCatalog() const { return _catalog; }
         const ModuleResolution& getResolution() const { return _resolution; }
-        /** @brief 해석에서 꺼진 까닭입니다. 켜져 있으면 비어 있습니다. */
-        string findInactiveReason( const string& name ) const;
-        /** @brief 카탈로그의 모듈마다 한 줄입니다(매니페스트 순서). */
-        const vector<ModuleRow>& getRows() const { return _listRow; }
 
         // ------------------------------------------------------------------------------
         // 2) 필터 · 고름
@@ -80,15 +76,11 @@ namespace sw::editor
         void              setStateFilter( ModuleStateFilter stateFilter ) { _stateFilter = stateFilter; }
         /** @brief 종류 필터에 맞으면 true 입니다. */
         bool isTypeVisible( ModuleType type ) const { return _typeFilter < 0 || static_cast<int32>( type ) == _typeFilter; }
-        /** @brief 켜짐 @p bActive 가 켜짐 필터에 맞으면 true 입니다. */
-        bool matchesStateFilter( bool bActive ) const;
         /**
          * @brief `kArrTypeOrder[typeIndex]` 종류에서 검색 글 @p filterText 와 켜짐 필터에 맞는 줄입니다. 패널이 그리기마다 부릅니다.
          * @details 검색 글 · 켜짐 필터 · 줄(`applyModuleTable`)이 바뀐 때에만 종류 모두를 다시 거릅니다.
          */
         const vector<const ModuleRow*>& syncShownRows( uint32 typeIndex, string_view filterText );
-        /** @brief 거른 줄을 다시 지은 횟수입니다. */
-        uint32 getShownRebuildCount() const { return _shownRebuildCount; }
 
         const string& getSelectedModule() const { return _selectedModule; }
         void          selectModule( const string& name ) { _selectedModule = name; }
@@ -105,12 +97,8 @@ namespace sw::editor
 
         /** @brief @p moduleName 을 @p bEnabled 로 바꿀 때 함께 바뀌는 모듈을 미리 봅니다. 그래프가 깨지면 로그를 남기고 false(묻지 않는다)입니다. */
         [[nodiscard]] bool requestToggle( const string& moduleName, bool bEnabled );
-        /** @brief 바꾼 뒤의 카탈로그 @p after 와 지금 해석을 견줘 미리보기를 엽니다(`requestToggle` 이 생성기 출력으로 부른다). */
-        void showPreview( const string& moduleName, bool bEnabled, const ModuleCatalog& after );
         /** @brief 미리보기 중인 바꿈을 프로젝트 매니페스트에 씁니다. 성공하면 "다시 빌드" 띠가 켜진다. 성공 여부와 관계없이 미리보기를 닫는다. */
         void applyPending();
-        /** @brief `applyPending` 과 같되 프로젝트 매니페스트 경로 @p path 를 받습니다(테스트가 소스 트리의 매니페스트를 고치지 않게 한다). */
-        void applyPendingTo( const AbsolutePath& path );
         /** @brief 미리보기를 닫습니다(바꾸지 않는다). */
         void cancelPending() { _pendingModule.clear(); }
 
@@ -123,7 +111,17 @@ namespace sw::editor
         bool hasChangedSinceStart() const { return _bChangedSinceStart; }
 
     private:
+        friend struct ModulesViewModelTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         [[nodiscard]] bool writeProjectOverride( const AbsolutePath& path );
+        /** @brief 해석에서 꺼진 까닭입니다. 켜져 있으면 비어 있습니다. */
+        string findInactiveReason( const string& name ) const;
+        /** @brief 켜짐 @p bActive 가 켜짐 필터에 맞으면 true 입니다. */
+        bool matchesStateFilter( bool bActive ) const;
+        /** @brief 바꾼 뒤의 카탈로그 @p after 와 지금 해석을 견줘 미리보기를 엽니다(`requestToggle` 이 생성기 출력으로 부른다). */
+        void showPreview( const string& moduleName, bool bEnabled, const ModuleCatalog& after );
+        /** @brief `applyPending` 과 같되 프로젝트 매니페스트 경로 @p path 를 받습니다(테스트가 소스 트리의 매니페스트를 고치지 않게 한다). */
+        void applyPendingTo( const AbsolutePath& path );
 
     private:
         ModuleCatalog               _catalog;

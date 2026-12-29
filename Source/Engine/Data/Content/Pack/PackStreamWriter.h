@@ -122,9 +122,6 @@ namespace sw
         /** @brief 남은 항목과 색인 구역 · 헤더를 쓰고 대상 파일과 바꿔 끼웁니다. 성공이든 실패든 이 쓰기는 닫힌다. */
         [[nodiscard]] expected<PackWriteResult> close();
 
-        /** @brief 지금까지 받은 항목 수입니다. */
-        uint32 getEntryCount() const { return _entryCount; }
-
     private:
         /** @brief 쓰기의 단계입니다. */
         ENUM()

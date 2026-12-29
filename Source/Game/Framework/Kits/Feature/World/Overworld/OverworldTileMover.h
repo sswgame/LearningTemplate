@@ -63,11 +63,6 @@ namespace sw
         /** @brief 충돌과 워프 조회에 쓸 타일맵을 설정합니다. */
         void setTileMap( TileMap* pTileMap ) { _pTileMap = pTileMap; }
         void setSettings( const OverworldTileMoverRules& settings ) { _settings = settings; }
-        /**
-         * @brief 이동 설정이 정하는 조우 규칙입니다(기반 `StepEncounterRule`). 오버월드는 난수 없는 주기 판정, 유예 0 입니다.
-         * @details 확률 + 유예 판정(클래식 JRPG · 몬스터 수집)은 장르 키트가 지역 표와 자기 난수로 같은 `StepEncounterCounter` 를 돌린다.
-         */
-        static StepEncounterRule makeEncounterRule( const OverworldTileMoverRules& settings );
         /** @brief 타일 좌표를 설정합니다. */
         void setPosition( int32 x, int32 y );
         /** @brief 입력 허용 여부를 설정합니다. */

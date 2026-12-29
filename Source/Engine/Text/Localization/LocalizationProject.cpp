@@ -185,16 +185,6 @@ namespace sw
         return hash == 0 ? 1u : hash;
     }
 
-    string SourceTextEntry::makeFullKey( string_view textNamespace, string_view key )
-    {
-        if ( textNamespace.empty() )
-            return string( key );
-        string fullKey( textNamespace );
-        fullKey.push_back( '.' );
-        fullKey.append( key );
-        return fullKey;
-    }
-
     // ------------------------------------------------------------------------------
     // SourceStringTable
     // ------------------------------------------------------------------------------

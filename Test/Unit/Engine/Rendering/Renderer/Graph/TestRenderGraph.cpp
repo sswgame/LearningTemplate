@@ -15,6 +15,16 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
+#include "Unit/Engine/Rendering/Renderer/Graph/RenderGraphTestAccess.h"
+
+namespace sw
+{
+    /** @struct RenderGraphImportedResourceTableTestAccess @brief `RenderGraphImportedResourceTable` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RenderGraphImportedResourceTableTestAccess
+    {
+        static const RenderGraphImportedResourceTable::Entry* findEntry( const RenderGraphImportedResourceTable& self, const hashed_string& name, uint32 slot ) { return self.findEntry( name, slot ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestRenderGraph )
 
@@ -80,7 +90,7 @@ namespace
     {
         return SW_DELEGATE_LAMBDA( RenderGraphPassExecuteFunction, [&producer, &outbPending]( const RenderGraphPassContext& )
         {
-            outbPending = producer.hasPendingAsync();
+            outbPending = RenderGraphTestAccess::hasPendingAsync( producer );
         } );
     }
 
@@ -539,7 +549,7 @@ SW_TEST_CASE( RenderGraphTest, PersistentAndExternalResourcesLiveForTheWholeGrap
 
     // 선언은 clear 와 함께 잊는다 — 다음 파이프라인의 같은 이름은 다시 선언해야 한다.
     graph.clear();
-    SW_EXPECT_TRUE( graph.getResourceType( history ) == RenderGraphResourceType::Transient );
+    SW_EXPECT_TRUE( RenderGraphTestAccess::getResourceType( graph, history ) == RenderGraphResourceType::Transient );
 }
 
 /**
@@ -682,7 +692,7 @@ SW_TEST_CASE( RenderGraphTest, ReadsAfterGraphKeepThePlanOnGraphics )
         }
         SW_REQUIRE_TRUE( graph.executeOnQueues( context, device, *pGraphics, nullptr, RenderGraphFinalJoin::Deferred ) );
         SW_EXPECT_TRUE( device._listQueueEvent.empty() );
-        SW_EXPECT_FALSE( graph.hasPendingAsync() );
+        SW_EXPECT_FALSE( RenderGraphTestAccess::hasPendingAsync( graph ) );
 
         graph.setReadsAfterGraph( { arrName[2] } ); // 비동기 패스가 선언하지 않은 자원은 겹침을 막지 않는다
         graph.selectPlanForRegistered( table );
@@ -794,7 +804,7 @@ SW_TEST_CASE( RenderGraphTest, DeferredJoinWaitsForTheFirstConsumer )
     const hashed_string lightGrid( "LightGrid" );
     atomic<int32>       callCount{ 0 };
     RenderGraph         frame;
-    frame.importResource( lightGrid, RHIViewableType::Buffer, RenderGraphAccess::ShaderRead );
+    RenderGraphTestAccess::importResource( frame, lightGrid, RHIViewableType::Buffer, RenderGraphAccess::ShaderRead );
     frame.addPass( hashed_string( "Light" ), { RenderGraphBufferUAV{ lightGrid } }, makeCountingPass( callCount ), RHIQueueType::AsyncCompute );
     frame.setAsyncComputeSupported( true );
     vector<RenderGraphAccess> listLightGridAccess;
@@ -825,8 +835,8 @@ SW_TEST_CASE( RenderGraphTest, DeferredJoinWaitsForTheFirstConsumer )
     pGraphics->beginCommandList();
     SW_REQUIRE_TRUE( frame.executeOnQueues( frameContext, device, *pGraphics, pAsync.get(), RenderGraphFinalJoin::Deferred ) );
     SW_EXPECT_EQUAL( string( "GF" ), joinQueueTypes( device ) );
-    SW_EXPECT_TRUE( frame.hasPendingAsync() );
-    SW_EXPECT_TRUE( frame.isPendingResource( lightGrid ) );
+    SW_EXPECT_TRUE( RenderGraphTestAccess::hasPendingAsync( frame ) );
+    SW_EXPECT_TRUE( RenderGraphTestAccess::isPendingResource( frame, lightGrid ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), listLightGridAccess.size() ); // UAV 로 옮긴 것만
     SW_EXPECT_TRUE( listLightGridAccess[0] == RenderGraphAccess::UnorderedAccess );
 
@@ -912,7 +922,7 @@ SW_TEST_CASE( RenderGraphTest, SkippedConsumerKeepsTheAsyncPassOnTheComputeQueue
     pGraphics->beginCommandList();
     SW_REQUIRE_TRUE( graph.executeOnQueues( context, device, *pGraphics, pAsync.get(), RenderGraphFinalJoin::Deferred ) );
     SW_EXPECT_EQUAL( string( "GF" ), joinQueueTypes( device ) );
-    SW_EXPECT_TRUE( graph.hasPendingAsync() );
+    SW_EXPECT_TRUE( RenderGraphTestAccess::hasPendingAsync( graph ) );
     graph.joinPendingAsync( pGraphics.get() );
     SW_EXPECT_EQUAL( string( "GFGJ" ), joinQueueTypes( device ) );
 
@@ -923,7 +933,7 @@ SW_TEST_CASE( RenderGraphTest, SkippedConsumerKeepsTheAsyncPassOnTheComputeQueue
     SW_REQUIRE_TRUE( graph.executeOnQueues( context, device, *pGraphics, pAsync.get(), RenderGraphFinalJoin::Deferred ) );
     SW_EXPECT_EQUAL( 3, callCount.load() );
     SW_EXPECT_EQUAL( string( "GFGJ" ), joinQueueTypes( device ) );
-    SW_EXPECT_FALSE( graph.hasPendingAsync() );
+    SW_EXPECT_FALSE( RenderGraphTestAccess::hasPendingAsync( graph ) );
 }
 
 /**
@@ -990,9 +1000,9 @@ SW_TEST_CASE( RenderGraphTest, ImportedResourceStartsInItsInitialAccess )
     RenderGraph         graph;
     const hashed_string grid( "LightGrid" );
     const hashed_string args( "CullArgs" );
-    graph.importResource( grid, RHIViewableType::Buffer, RenderGraphAccess::ShaderRead );
-    graph.importResource( args, RHIViewableType::Buffer, RenderGraphAccess::ShaderRead );
-    SW_EXPECT_TRUE( graph.getResourceType( grid ) == RenderGraphResourceType::External );
+    RenderGraphTestAccess::importResource( graph, grid, RHIViewableType::Buffer, RenderGraphAccess::ShaderRead );
+    RenderGraphTestAccess::importResource( graph, args, RHIViewableType::Buffer, RenderGraphAccess::ShaderRead );
+    SW_EXPECT_TRUE( RenderGraphTestAccess::getResourceType( graph, grid ) == RenderGraphResourceType::External );
     SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Lighting" ), { RenderGraphBufferSRV{ grid }, RenderGraphIndirectArgs{ args } } ) );
     SW_REQUIRE_TRUE( graph.compile() );
 
@@ -1025,8 +1035,8 @@ SW_TEST_CASE( RenderGraphTest, ImportedTextureAlwaysTransitionsAndBufferChainsUA
     RenderGraph         graph;
     const hashed_string history( "AutoExposureHistory" );
     const hashed_string orders( "OccludedOrders" );
-    graph.importResource( history, RHIViewableType::Texture, RenderGraphAccess::ShaderRead );
-    graph.importResource( orders, RHIViewableType::Buffer, RenderGraphAccess::UnorderedAccess );
+    RenderGraphTestAccess::importResource( graph, history, RHIViewableType::Texture, RenderGraphAccess::ShaderRead );
+    RenderGraphTestAccess::importResource( graph, orders, RHIViewableType::Buffer, RenderGraphAccess::UnorderedAccess );
     SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Tonemap" ), { RenderGraphTextureSRV{ history }, RenderGraphBufferUAV{ orders } } ) );
     SW_REQUIRE_TRUE( graph.compile() );
 
@@ -1324,8 +1334,8 @@ SW_TEST_CASE( RenderGraphTest, DisabledReflectionLeftoverStateIsRetransitionedBy
 
     // 다음 프레임의 프레임 그래프 — 등록 접근을 새로 심는다(남은 UAV · 렌더 타깃을 믿지 않는다). 깊이 사본 패스 · 짓기 · 컴퓨트 읽기가 각자 전이를 받는다.
     RenderGraph frameGraph;
-    frameGraph.importResource( hzb, RHIViewableType::Buffer, RenderGraphAccess::ShaderRead );
-    frameGraph.importResource( history, RHIViewableType::Texture, RenderGraphAccess::UnorderedAccess );
+    RenderGraphTestAccess::importResource( frameGraph, hzb, RHIViewableType::Buffer, RenderGraphAccess::ShaderRead );
+    RenderGraphTestAccess::importResource( frameGraph, history, RHIViewableType::Texture, RenderGraphAccess::UnorderedAccess );
     SW_REQUIRE_TRUE( frameGraph.addPass( hashed_string( "DepthHistory" ), { RenderGraphRenderTarget{ history } } ) );
     SW_REQUIRE_TRUE( frameGraph.addPass( hashed_string( "HZBBuild" ), { RenderGraphTextureUAVRead{ history }, RenderGraphBufferUAV{ hzb } } ) );
     SW_REQUIRE_TRUE( frameGraph.addPass( hashed_string( "GPUCull" ), { RenderGraphBufferSRV{ hzb } } ) );
@@ -1540,7 +1550,7 @@ SW_TEST_CASE( RenderGraphTest, CreatedBuffersShareOneBufferWhenLevelsDoNotOverla
         SW_EXPECT_EQUAL( 2u, device._structuredCreateCount ); // 칸 둘 — 둘째 실행도 새로 만들지 않는다
         SW_EXPECT_TRUE( table.findBuffer( bufferA, 0 ) == table.findBuffer( bufferC, 0 ) );
         SW_EXPECT_TRUE( table.findBuffer( bufferA, 0 ) != table.findBuffer( bufferB, 0 ) );
-        SW_EXPECT_TRUE( table.findEntry( hashed_string( "NoPassDeclaresIt" ), 0 ) == nullptr );
+        SW_EXPECT_TRUE( RenderGraphImportedResourceTableTestAccess::findEntry( table, hashed_string( "NoPassDeclaresIt" ), 0 ) == nullptr );
         if ( run == 1 )
             SW_EXPECT_TRUE( table.findBuffer( bufferA, 0 ) == firstRunA );
         firstRunA = table.findBuffer( bufferA, 0 );

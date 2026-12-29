@@ -18,8 +18,11 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Diagnostics/CacheStatsHandleTestAccess.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Foundation/Reflection/ValidationContextTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Appearance/AppearanceSelectionTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabaseTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestAppearanceSelection )
 
@@ -75,7 +78,7 @@ namespace
                 </CharacterAppearance>
                 <CharacterAppearance id="Other" schema="Human" bodyType="Female" bodyShape="Slim" body="body_visual"/>
             </CharacterAppearanceCatalog>)" );
-            SW_REQUIRE_TRUE( database.finishLoad( _catalog ) );
+            SW_REQUIRE_TRUE( AppearanceDatabaseTestAccess::finishLoad( database, _catalog ) );
         }
 
         static void loadSection( AppearanceDatabase& database, const string& xml ) { SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( xml.c_str(), "test" ) ); }
@@ -118,7 +121,7 @@ SW_TEST_CASE( AppearanceSelectionTest, VisualIDHashClashIsALoadError )
         <ItemVisual id="visual_1279192"><Part name="Shell" type="SocketPrefab" prefab="b.prefab" socket="Head"/></ItemVisual>
     </ItemVisualCatalog>)",
                                                            "test" ) );
-    SW_EXPECT_FALSE( database.finishLoad( catalog ) );
+    SW_EXPECT_FALSE( AppearanceDatabaseTestAccess::finishLoad( database, catalog ) );
     (void)database.getLoadIssues().report();
 }
 
@@ -162,7 +165,7 @@ SW_TEST_CASE( AppearanceSelectionTest, RetainedFolderIsCopiedUntilAFileChanges )
     const AbsolutePath slotsPath = domain.makeDiskPath( "appearance/appearance.slots.xml" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( slotsPath, string_view( R"(<SlotCatalog><Slot name="Head"/></SlotCatalog>)" ) ).has_value() );
     ItemCatalog                     catalog;
-    const CacheStatsCounters* const pStats = CacheStats::getOrCreate( SharedAssetCache<AppearanceFolderRead>::kAssetTypeName ).getCounters();
+    const CacheStatsCounters* const pStats = CacheStatsHandleTestAccess::getCounters( CacheStats::getOrCreate( SharedAssetCache<AppearanceFolderRead>::kAssetTypeName ) );
     SW_REQUIRE_TRUE( pStats != nullptr );
 
     AppearanceDatabase first;
@@ -191,7 +194,7 @@ SW_TEST_CASE_F( AppearanceSelectionTest, CaptureThenApplyIsClean )
 {
     _current._customization.setNumber( hashed_string( "Height" ), 1.5f );
     const AppearanceSelection selection = capture();
-    SW_EXPECT_FALSE( selection.isPartial() );
+    SW_EXPECT_FALSE( AppearanceSelectionTestAccess::isPartial( selection ) );
     SW_EXPECT_TRUE( selection._basePresetID == hashed_string( "Base" ) );
     SW_EXPECT_TRUE( selection._bodyType == hashed_string( "Male" ) );
 
@@ -212,7 +215,7 @@ SW_TEST_CASE_F( AppearanceSelectionTest, PartialTouchesOnlyItsCategory )
 
     AppearanceSelection partial;
     AppearanceSelection::makePartial( capture(), _database, { hashed_string( "Hair" ) }, partial );
-    SW_EXPECT_TRUE( partial.isPartial() );
+    SW_EXPECT_TRUE( AppearanceSelectionTestAccess::isPartial( partial ) );
     SW_EXPECT_TRUE( partial.includesCategory( hashed_string( "Hair" ) ) );
     SW_EXPECT_FALSE( partial.includesCategory( hashed_string( "Body" ) ) );
     SW_EXPECT_EQUAL( size_t( 1 ), partial._customization.getValues().size() );
@@ -413,12 +416,12 @@ SW_TEST_CASE_F( AppearanceSelectionTest, CodecRoundTripsAndKeepsUnknownNames )
     selection._listSlot.push_back( makeSlot( "Tail", "gone_item" ) );
 
     BitWriter writer;
-    AppearanceSelection::writeSelection( writer, selection, _database );
+    AppearanceSelectionTestAccess::writeSelection( writer, selection, _database );
     const vector<uint8> bytes = writer.releaseBytes();
 
     BitReader           reader( bytes.data(), static_cast<int32>( bytes.size() ) );
     AppearanceSelection decoded;
-    SW_REQUIRE_TRUE( AppearanceSelection::readSelection( reader, _database, decoded ) );
+    SW_REQUIRE_TRUE( AppearanceSelectionTestAccess::readSelection( reader, _database, decoded ) );
     SW_EXPECT_EQUAL( uint32( 77 ), decoded._seed );
     SW_EXPECT_TRUE( decoded._basePresetID == hashed_string( "Base" ) );
     SW_EXPECT_TRUE( decoded._schema == hashed_string( "Human" ) );
@@ -442,7 +445,7 @@ SW_TEST_CASE_F( AppearanceSelectionTest, CodecRoundTripsAndKeepsUnknownNames )
     SW_EXPECT_TRUE( decoded._listSlot[1]._itemID.c_str()[0] == '#' );
     // 임시 이름은 원래 해시로 다시 써진다 — 읽고 다시 저장해도 잠시 없던 콘텐츠가 돌아오면 찾는다
     BitWriter again;
-    AppearanceSelection::writeSelection( again, decoded, _database );
+    AppearanceSelectionTestAccess::writeSelection( again, decoded, _database );
     SW_EXPECT_TRUE( again.releaseBytes() == bytes );
 }
 
@@ -450,13 +453,13 @@ SW_TEST_CASE_F( AppearanceSelectionTest, CodecRoundTripsAndKeepsUnknownNames )
 SW_TEST_CASE_F( AppearanceSelectionTest, CodecRejectsBadInput )
 {
     BitWriter writer;
-    AppearanceSelection::writeSelection( writer, capture(), _database );
+    AppearanceSelectionTestAccess::writeSelection( writer, capture(), _database );
     const vector<uint8> bytes = writer.releaseBytes();
     AppearanceSelection decoded;
     for ( const size_t cut : { size_t( 1 ), bytes.size() / 2, bytes.size() - 1 } )
     {
         BitReader reader( bytes.data(), static_cast<int32>( cut ) );
-        SW_EXPECT_FALSE( AppearanceSelection::readSelection( reader, _database, decoded ) );
+        SW_EXPECT_FALSE( AppearanceSelectionTestAccess::readSelection( reader, _database, decoded ) );
     }
 
     BitWriter huge;
@@ -469,7 +472,7 @@ SW_TEST_CASE_F( AppearanceSelectionTest, CodecRejectsBadInput )
     huge.writeVarUint( 1025u ); // 카테고리 수 - 상한을 넘는다
     const vector<uint8> hugeBytes = huge.releaseBytes();
     BitReader           hugeReader( hugeBytes.data(), static_cast<int32>( hugeBytes.size() ) );
-    SW_EXPECT_FALSE( AppearanceSelection::readSelection( hugeReader, _database, decoded ) );
+    SW_EXPECT_FALSE( AppearanceSelectionTestAccess::readSelection( hugeReader, _database, decoded ) );
 }
 
 /** @brief [AppearanceSelectionTest] 공유 코드: 되돌아오고 앞뒤 공백은 무시한다. 망가진 글자 · 체크섬 · 빈 글은 이유와 함께 거절한다 */

@@ -322,7 +322,6 @@ namespace sw
         RuinTrialCatalog();
 
         const RuinTrialRules&             getRules() const { return _rules; }
-        const vector<RuinTrialLoadDef>&   getLoads() const { return _listLoad; }
         const vector<RuinTrialGearDef>&   getGear() const { return _catalogGear.getAll(); }
         const vector<RuinTrialStanceDef>& getStances() const { return _catalogStance.getAll(); }
         const vector<RuinTrialFoeDef>&    getFoes() const { return _catalogFoe.getAll(); }

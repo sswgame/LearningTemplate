@@ -223,21 +223,6 @@ namespace sw
         }
     }
 
-    void AssetLoadProfilerSubsystem::reset()
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        // 프레임 프로파일러 구간 번호는 그대로 둔다(같은 이름은 같은 번호다) — 누적만 비운다.
-        for ( TypeEntry& entry : _listType )
-        {
-            const hashed_string type = entry._summary._type;
-            entry._summary           = AssetLoadTypeSummary{};
-            entry._summary._type     = type;
-        }
-        _listSlowest.clear();
-        _syncLoadTotal = SyncLoadTotal{};
-        _uniqueSyncLoadPath.clear();
-    }
-
     // 기록은 개발 도구가 들고, 엔진 창구 칸(`IAssetLoadListener` — 정의는 ScopedAssetLoad.cpp)에 엔진이 보는 면을 건다. 배포 구성은 이 줄이 없어 칸이 빈다.
     SW_ENGINE_SUBSYSTEM_SLOT( AssetLoadProfilerSubsystem );
     SW_ENGINE_SUBSYSTEM( AssetLoadProfilerSubsystem, Shared, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )

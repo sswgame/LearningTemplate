@@ -85,13 +85,6 @@ namespace sw
         PackManager& operator=( PackManager&& ) = delete;
 
         /**
-         * @brief .pack 파일을 VFS 에 마운트합니다.
-         * @param packFilePath .pack 파일의 실제 경로
-         * @param priority 우선순위 가중치(높을수록 먼저 찾습니다). 0 이하면 팩 헤더의 마운트 우선순위(쿠커가 설정의 검색 차례로 적는다 — `AssetSearchOrder`)입니다. 파일 이름 · 도메인 이름은 보지 않는다
-         * @return 마운트에 성공하면 true 입니다(DLC 를 소유하지 않았으면 false).
-         */
-        [[nodiscard]] bool mountPack( const DiskPath& packFilePath, int32 priority = 0 );
-        /**
          * @brief 패치 팩(팩 단위 차분 배포)을 마운트합니다. 팩이 담은 바뀐 파일이 아래 팩을 덮고, @p listRemovedPath 의 경로는 아래 팩에 있어도 없는 것으로 봅니다.
          * @details 지움 목록은 패치 목록 파일(`PackPatchManifest::_listRemovedPath`)에서 온다. 지운 경로는 전체 가상 경로이며 도메인 팩의 도메인을 뗀 항목도 가린다.
          *          낱개 파일(`setContentSource`)은 가리지 않는다 — 패치는 배포 구성(팩만 읽음)의 일이다.
@@ -183,11 +176,6 @@ namespace sw
         /** @brief 콘텐츠 정책입니다. */
         ContentSource getContentSource() const;
 
-        /** @brief 낱개 파일(소스 트리)을 읽는지 반환합니다(`ContentSource::Source`). */
-        bool allowsLooseFiles() const { return getContentSource() == ContentSource::Source; }
-
-        /** @brief 현재 마운트된 팩 개수를 반환합니다. */
-        size_t getMountedPackCount() const;
         /**
          * @brief 마운트된 도메인 팩의 도메인(`engine` · `common` · `game`)을 낮은 우선순위부터 겹침 없이 돌려줍니다. 패치 팩(도메인 없음)은 빠진다.
          * @details 런타임 에셋 색인(`AssetIndex`)이 도메인마다 `<도메인>/assetindex.xml` 을 이 순서로 읽어 합친다 — 뒤(높은 우선순위)의 줄이 이긴다.
@@ -240,6 +228,8 @@ namespace sw
         [[nodiscard]] bool setPatchTrust( const PackPatchTrust& trust );
 
     private:
+        friend struct PackManagerTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief 사슬 순서 @p listOrder 의 패치 목록마다 서명을 확인하고 마운트할 신뢰(@p outListTrust, 순서대로)를 줍니다. 신뢰 설정이 없으면 빈 목록으로 true 입니다.
          * @details 팩 바이트는 읽지 않는다 — 리더가 여는 핸들로 색인 요약을 견주고 읽을 때 블록마다 견준다(확인한 핸들이 곧 읽는 핸들이라 틈이 없다).
@@ -284,6 +274,13 @@ namespace sw
         shared_ptr<PackReader> findReaderWithFile( string_view relativePath, uint64& outPathHash, string& outPathInPack ) const;
         /** @brief 목록이 바뀐 뒤 패치 팩 수(`_patchPackCount`)를 다시 셉니다. 목록을 바꾸는 곳마다 잠금 안에서 부른다. */
         void refreshPatchPackCount() SW_REQUIRES_LOCK( _vfsMutex );
+        /**
+         * @brief .pack 파일을 VFS 에 마운트합니다.
+         * @param packFilePath .pack 파일의 실제 경로
+         * @param priority 우선순위 가중치(높을수록 먼저 찾습니다). 0 이하면 팩 헤더의 마운트 우선순위(쿠커가 설정의 검색 차례로 적는다 — `AssetSearchOrder`)입니다. 파일 이름 · 도메인 이름은 보지 않는다
+         * @return 마운트에 성공하면 true 입니다(DLC 를 소유하지 않았으면 false).
+         */
+        [[nodiscard]] bool mountPack( const DiskPath& packFilePath, int32 priority = 0 );
 
     private:
         const IContentFileSource&            _fileSource; ///< 팩 파일을 여는 소스(호스트 · 테스트가 소유한다)
@@ -306,5 +303,4 @@ namespace sw
 
         SW_SUBSYSTEM_SLOT( PackManager, Optional, HostOnly );
     };
-
 } // namespace sw

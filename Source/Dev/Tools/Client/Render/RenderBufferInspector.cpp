@@ -26,7 +26,7 @@ namespace sw
                 {
                     const RHIDescriptorIndex                      index   = bUAV ? RHIDescriptorIndex{ entry._uav } : RHIDescriptorIndex{ entry._srv };
                     const optional<RHIComputeBindingLog::Binding> binding = index != kInvalidDescriptorIndex ? device.getComputeBindingLog().find( index, bUAV ) : nullopt;
-                    const ShaderBindingSlot*                      pSlot   = binding.has_value() ? psoCache.findComputeBufferSlot( binding->_pso, binding->_slot, bUAV ) : nullptr;
+                    const ShaderBindingSlot*                      pSlot   = binding.has_value() ? RenderBufferInspectorInternal::findComputeBufferSlot( psoCache, binding->_pso, binding->_slot, bUAV ) : nullptr;
                     // 크기가 다르면 셰이더가 다른 형식으로 읽는다(RAW 로 건 자리) — 틀린 이름을 붙이지 않는다.
                     if ( pSlot == nullptr || pSlot->_elementStride != entry._elementSize )
                         continue;
@@ -37,6 +37,23 @@ namespace sw
                     break;
                 }
                 return result;
+            }
+
+            /**
+             * @brief 컴퓨트 PSO 의 @p slot(@p bUAV 면 u 슬롯, 아니면 t 슬롯)이 선언한 구조 버퍼 슬롯입니다. 모르는 PSO · 구조 버퍼가 아닌 슬롯이면 nullptr 입니다(버퍼 보기가 원소 형식을 읽는다).
+             */
+            static const ShaderBindingSlot* findComputeBufferSlot( const RenderPSOCache& self, RHIPipelineStateHandle pso, uint32 slot, bool bUAV )
+            {
+                const ShaderBindingLayout* pLayout = self.findLayout( pso );
+                if ( pLayout == nullptr )
+                    return nullptr;
+                const ShaderBindingType type = bUAV ? ShaderBindingType::RwStructuredBuffer : ShaderBindingType::StructuredBuffer;
+                for ( const ShaderBindingSlot& candidate : pLayout->getSlots() )
+                {
+                    if ( candidate._type == type && candidate._registerIndex == slot )
+                        return &candidate;
+                }
+                return nullptr;
             }
         };
     } // namespace

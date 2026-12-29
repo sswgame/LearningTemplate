@@ -42,8 +42,6 @@ namespace sw
         /** @brief 쓸 바인딩이 있는지입니다. */
         bool isOpen() const { return _pCatalog != nullptr; }
 
-        /** @brief 날씨 @p weather 에서 대상 @p target 의 배율입니다 — 그 대상의 바인딩을 모두 곱한 것(없으면 1)입니다. */
-        static float32 computeScale( const WeatherCatalog& catalog, const WeatherState& weather, WeatherSceneTarget target );
         /** @brief 시각 @p hour 와 날씨 @p weather 의 색조입니다 — 이웃한 두 키를 시각으로(자정을 넘어) 섞고, 날씨가 넘어가는 중이면 이전 날씨의 색에서 섞는다. 키가 없으면 흰색 · 1 입니다. */
         static WeatherColorKey computeColor( const WeatherCatalog& catalog, const WeatherState& weather, float32 hour );
         /** @brief 이벤트 @p event 를 지금 내고 있는지입니다(소리 창구가 없어도 낼 차례면 true). */
@@ -52,6 +50,8 @@ namespace sw
         float32 getSkyOpenness() const { return _skyOpenness; }
 
     private:
+        friend struct WeatherSceneWriterTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 소리 바인딩 하나의 상태입니다. */
         struct SoundState
         {
@@ -66,6 +66,8 @@ namespace sw
         static void writeColor( GameObjectManager& manager, const WeatherColorKey& color );
         /** @brief 소리 바인딩마다 내기 · 멈추기 · 파라미터를 맞춥니다. */
         void updateAudio( GameObjectManager& manager, const WeatherState& weather );
+        /** @brief 날씨 @p weather 에서 대상 @p target 의 배율입니다 — 그 대상의 바인딩을 모두 곱한 것(없으면 1)입니다. */
+        static float32 computeScale( const WeatherCatalog& catalog, const WeatherState& weather, WeatherSceneTarget target );
 
     private:
         const WeatherCatalog* _pCatalog;       ///< 연 카탈로그(판 상태가 쥔 판 — 판 상태가 이 쓰개보다 오래 산다)
@@ -109,6 +111,9 @@ namespace sw
         void close();
         /** @brief 쓸 묶음을 쥐고 있는지입니다. */
         bool isOpen() const { return _pCollection != nullptr; }
+
+    private:
+        friend struct WeatherMaterialWriterTestAccess; ///< 테스트만 비공개 멤버를 본다
 
         /** @brief 칸 @p binding 의 새 값입니다 — 이름이 적힌 채널은 날씨 @p pWeather 의 그 값(날씨가 없으면 0)이고 빈 채널은 @p fileValue 의 그 채널입니다. */
         static float4 computeValue( const WeatherMaterialBinding& binding, const float4& fileValue, const WeatherState* pWeather );

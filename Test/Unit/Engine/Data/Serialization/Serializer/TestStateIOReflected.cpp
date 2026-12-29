@@ -21,6 +21,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateIOReflectedTestState.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Engine/Data/Serialization/Serializer/StateIOTestAccess.h"
 
 #include <limits>
 #include "Unit/Foundation/Reflection/ValidationContextTestAccess.h"
@@ -60,7 +61,7 @@ namespace
     {
         const TypeInfo* pType = TypeLookupCache{}.find( ReflectTypeName::typeFullyQualifiedName<T>() );
         SW_ASSERT( pType != nullptr );
-        return StateIO::computeReflectedLayoutHash( *pType );
+        return StateIOTestAccess::computeReflectedLayoutHash( *pType );
     }
 } // namespace
 
@@ -261,7 +262,7 @@ SW_TEST_CASE( StateIOReflectedTest, Int2BytesMatchTheHandWriter )
     state.writeState( written );
 
     sw::Archive expected;
-    sw::StateIO::writeInt2( expected, state._cell );
+    StateIOTestAccess::writeInt2( expected, state._cell );
     // 머리(판 · 배치 해시) 뒤의 본문이 손 함수의 바이트와 같다.
     SW_REQUIRE_TRUE( written.getSize() == sizeof( uint32 ) + sizeof( uint64 ) + expected.getSize() );
     const uint8* pBody = static_cast<const uint8*>( written.getData() ) + written.getSize() - expected.getSize();
@@ -322,12 +323,12 @@ SW_TEST_CASE( StateIOReflectedTest, ValueTypesCarryTheirOwnStateCodec )
 
     // 머리 뒤 본문은 손 함수가 쓰는 바이트와 같다
     sw::Archive expected;
-    sw::StateIO::writeCountdown( expected, state._cooldown );
-    sw::StateIO::writeRateAccumulator( expected, state._arrival );
-    sw::StateIO::writeRandom( expected, state._random );
+    StateIOTestAccess::writeCountdown( expected, state._cooldown );
+    StateIOTestAccess::writeRateAccumulator( expected, state._arrival );
+    StateIOTestAccess::writeRandom( expected, state._random );
     expected << uint32{ 8 } << uint32{ 2 };
-    sw::StateIO::writeCountdown( expected, state._listCooldown[0] );
-    sw::StateIO::writeCountdown( expected, state._listCooldown[1] );
+    StateIOTestAccess::writeCountdown( expected, state._listCooldown[0] );
+    StateIOTestAccess::writeCountdown( expected, state._listCooldown[1] );
     SW_REQUIRE_EQUAL( size_t{ sw::StateIO::kReflectedHeaderBytes + expected.getSize() }, size_t{ written.getSize() } );
     const uint8* pBody = static_cast<const uint8*>( written.getData() ) + sw::StateIO::kReflectedHeaderBytes;
     SW_EXPECT_TRUE( Memory::compare( expected.getData(), pBody, expected.getSize() ) == 0 );
@@ -441,7 +442,7 @@ SW_TEST_CASE( StateIOReflectedTest, EveryRuntimeStateFieldIsCarried )
     {
         const bool bStateBytes = type.isDerivedFrom( pComponent ) == false || type.hasFlag( TypeDescFlag::StateBytesRoot );
         if ( bStateBytes && type._fullyQualifiedName != refusedFixture )
-            sw::StateIO::validateStateLayout( type, context );
+            StateIOTestAccess::validateStateLayout( type, context );
     } );
     for ( const sw::ValidationIssue& issue : context.getIssues() )
     {
@@ -453,7 +454,7 @@ SW_TEST_CASE( StateIOReflectedTest, EveryRuntimeStateFieldIsCarried )
     const sw::TypeInfo* pRefused = registry.findType( refusedFixture );
     SW_REQUIRE_NOT_NULL( pRefused );
     sw::ValidationContext refused;
-    sw::StateIO::validateStateLayout( *pRefused, refused );
+    StateIOTestAccess::validateStateLayout( *pRefused, refused );
     SW_EXPECT_EQUAL( 1u, ValidationContextTestAccess::countWithLogID( refused, "StateIO.UnsupportedStateField" ) );
     SW_EXPECT_TRUE_MSG( sw::StringUtil::contains( refused.joinMessages(), "StateIOReflectedTestHandle::_target" ), refused.joinMessages().c_str() );
 }

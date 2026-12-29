@@ -63,8 +63,6 @@ namespace sw
         /** @brief 콘텐츠 폴더 감시 창구입니다 — 호스트가 범위에 `IDirectoryWatcher` 로 건다(기능 · 게임의 데이터 다시 읽기가 찾는다). */
         ContentFolderWatcher& getContentFolderWatcher() { return *_pContentFolderWatcher; }
 
-        /** @brief 기동 확장 — 엔진이 기동 단계 범위를 채운 뒤 · 초기화 전에 부른다(`makeStartupExtension`). */
-        void addStartupSubsystems( SubsystemCollection& startup );
         /** @brief 엔진 초기화에 넘길 기동 확장입니다(`Engine::setStartupExtension`). */
         EngineStartupExtensionDelegate makeStartupExtension();
         /** @brief 엔진이 선 뒤 붙일 프레임 훅(프레임 앞 · 씬 틱 뒤 · 프레임 끝)입니다(`EngineFrameHookList::add`). */
@@ -103,6 +101,8 @@ namespace sw
         EngineFrameExit onFrameEnd( const EngineFrameContext& context );
         /** @brief 루프가 끝났습니다 — `-memory-export` 스냅숏을 씁니다(`MemoryExportSubsystem::exportOnLoopEnd`). 종료 코드는 정하지 않는다. */
         EngineFrameExit onWindowClosed( const EngineFrameContext& context );
+        /** @brief 기동 확장 — 엔진이 기동 단계 범위를 채운 뒤 · 초기화 전에 부른다(`makeStartupExtension`). */
+        void addStartupSubsystems( SubsystemCollection& startup );
 
     private:
         FileChangeWatcher&                                  _fileWatch;

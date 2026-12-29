@@ -50,7 +50,6 @@
 
 namespace sw
 {
-
     namespace
     {
         /** @brief 패스 서술이 없는 PSO(`pPassDesc` 없음)의 깊이 · 블렌드 · 컬을 표에서 정합니다. 파이프라인 패스와 대신 그리는 슬롯은 XML 값이 그대로 들어간다(`applyPassRenderState`). */
@@ -827,11 +826,6 @@ namespace sw
         _impl->_variants.warmPinnedMaterialPSOs( pinnedMaterials, viewModeMask );
     }
 
-    bool FramePSOManager::usesAsyncMaterialPSOBuilder() const
-    {
-        return _impl->_variants.usesAsyncMaterialPSOBuilder();
-    }
-
     void FramePSOManager::pollMaterialPSOBuilds()
     {
         _impl->_variants.pollMaterialPSOBuilds();
@@ -847,5 +841,4 @@ namespace sw
     {
         return _impl->_variants.tryGetBatchPSORow( passPSO, bTransparentBatch, viewMode, pOutPSO, outListVariant );
     }
-
 } // namespace sw

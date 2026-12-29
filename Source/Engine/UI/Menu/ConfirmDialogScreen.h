@@ -84,9 +84,6 @@ namespace sw
         /** @brief 뒤로 가기는 취소입니다. */
         bool onBack() override;
 
-        /** @brief 답을 이미 냈는지입니다(닫기 애니메이션 동안 true). */
-        bool hasFinished() const { return _bFinished == SW_TRUE; }
-
     protected:
         /** @brief 처음 한 번만 답합니다(`answer`). */
         void finish( ConfirmDialogResult result );
@@ -103,7 +100,12 @@ namespace sw
                 onResult( args... );
         }
 
+        /** @brief 답을 이미 냈는지입니다(닫기 애니메이션 동안 true). */
+        bool hasFinished() const { return _bFinished == SW_TRUE; }
+
     private:
+        friend struct ModalDialogScreenTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         uint8 _bFinished;
     };
 
@@ -127,12 +129,15 @@ namespace sw
          */
         [[nodiscard]] static UIScreenHandle open( UISubsystem& ui, const ConfirmDialogDesc& desc, const ResultDelegate& onResult );
 
-        /** @brief 이 창에 글 @p desc 와 답을 받을 @p onResult 를 겁니다(`open` 이 문서 화면을 만든 뒤 부른다). 이미 답을 냈으면 아무것도 하지 않습니다. */
-        void present( const ConfirmDialogDesc& desc, const ResultDelegate& onResult );
-
     protected:
         /** @brief 닫고 답을 알립니다. */
         void answer( ConfirmDialogResult result ) override;
+
+    private:
+        friend struct ConfirmDialogScreenTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 이 창에 글 @p desc 와 답을 받을 @p onResult 를 겁니다(`open` 이 문서 화면을 만든 뒤 부른다). 이미 답을 냈으면 아무것도 하지 않습니다. */
+        void present( const ConfirmDialogDesc& desc, const ResultDelegate& onResult );
 
     private:
         ConfirmDialogViewModel _viewModel;

@@ -8,7 +8,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 #include "Core/Time/Countdown.h"
@@ -72,21 +71,11 @@ namespace sw
 
         /** @brief 알림을 올립니다(보일 자리가 있으면 다음 `update` 에 보이고, 없으면 기다립니다). */
         void post( const UINotificationDef& desc );
-        /** @brief 게임 코드의 알림을 올립니다(`IPlayerNotificationSink`). 힌트는 종류 Hint · 우선순위 1 로 쌓인 알림보다 먼저 보인다. */
-        void postNotification( const string& text, Duration duration, UINotificationType type );
         /** @brief 게임 코드의 알림을 받는 자리(`IPlayerNotificationSink`)입니다. 기동이 이 멤버를 그 타입으로 건다(`SubsystemCollection::exposeMember`). */
         IPlayerNotificationSink& getPlayerNotificationSink() { return _notificationSink; }
-        /** @brief 보이는 알림의 시간을 재고, 끝난 것을 내리고, 기다리는 것을 올립니다(UI 갱신의 화면 틱 뒤 칸이 부른다). */
-        void update( RealSeconds unscaledDeltaTime );
-        /** @brief 모두 버리고 화면을 닫습니다. */
-        void clear();
 
-        uint32 getVisibleCount() const { return static_cast<uint32>( _listVisible.size() ); }
-        uint32 getQueuedCount() const { return static_cast<uint32>( _listQueued.size() ); }
         /** @brief 알림 화면입니다(보일 것이 없으면 무효). */
         UIScreenHandle getScreen() const { return _screen.getHandle(); }
-        /** @brief 올린 차례가 @p order 인 항목의 위젯 이름입니다. @p part 가 비면 항목 루트(`<번호>`), 아니면 `<번호>.<part>`(`Message`, `Count`)입니다. */
-        static hashed_string getEntryWidgetName( uint64 order, string_view part = string_view{} );
 
     private:
         /** @struct Entry @brief 알림 하나의 상태입니다. 서술, 센 횟수, 보인 시간, 위젯을 가집니다. */
@@ -119,6 +108,12 @@ namespace sw
         void startFadeOut( const Entry& entry );
         /** @brief 항목 위젯을 트리에서 떼어 지웁니다. */
         void removeEntryWidget( const WidgetID& widget );
+        /** @brief 게임 코드의 알림을 올립니다(`IPlayerNotificationSink`). 힌트는 종류 Hint · 우선순위 1 로 쌓인 알림보다 먼저 보인다. */
+        void postNotification( const string& text, Duration duration, UINotificationType type );
+        /** @brief 보이는 알림의 시간을 재고, 끝난 것을 내리고, 기다리는 것을 올립니다(UI 갱신의 화면 틱 뒤 칸이 부른다). */
+        void update( RealSeconds unscaledDeltaTime );
+        /** @brief 모두 버리고 화면을 닫습니다. */
+        void clear();
 
     private:
         /** @class NotificationSink @brief `postNotification` 로 넘기는 `IPlayerNotificationSink` 입니다. 서비스가 그 인터페이스를 상속하지 않고 이 멤버를 건다(수명은 서비스와 같다). */

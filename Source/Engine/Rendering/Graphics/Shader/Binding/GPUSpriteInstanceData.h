@@ -34,6 +34,24 @@ namespace sw
         // 칸(_uvStart · _uvEnd · _tint · _pixelSnap)은 물려받는다. 픽셀 스냅 단위는 픽셀 퍼펙트 카메라(`PixelPerfectCameraComponent`)가 정하고
         // 메시 컴포넌트가 보관한다(`InstanceSpriteFrame::_pixelSnap`, 유니티 Pixel Perfect Camera 의 Pixel Snapping).
 
+        /** @brief 담기 전 값 하나(프레임 · 색 · 스냅 단위)를 담습니다(렌더러의 인스턴스 수집이 부른다). */
+        static GPUSpriteInstanceData make( const InstanceSpriteFrame& frame )
+        {
+            GPUSpriteInstanceData data = make( frame._uvRect, frame._tint );
+            data._pixelSnap            = frame._pixelSnap;
+            return data;
+        }
+
+        /** @brief 필드가 모두 같으면 true 입니다(스냅 단위는 비트로 비교합니다). */
+        bool operator==( const GPUSpriteInstanceData& other ) const
+        {
+            return _uvStart == other._uvStart && _uvEnd == other._uvEnd && _tint == other._tint &&
+                   Memory::compare( &_pixelSnap, &other._pixelSnap, sizeof( _pixelSnap ) ) == 0;
+        }
+        /** @brief operator== 의 부정입니다. */
+        bool operator!=( const GPUSpriteInstanceData& other ) const { return ( *this == other ) == false; }
+
+    private:
         /**
          * @brief (u, v, 폭, 높이) 사각형과 색으로 만듭니다. 머티리얼 uvRect 와 같은 형식입니다.
          * @details 꼭짓점 (u, v) 와 (u + 폭, v + 높이) 를 [0, 1] 로 제한해 담고, 색은 [0, 1] 로 제한해 8비트로 담습니다.
@@ -46,34 +64,6 @@ namespace sw
             data._tint    = PackUtil::packUnorm8x4( tint );
             return data;
         }
-
-        /** @brief 담기 전 값 하나(프레임 · 색 · 스냅 단위)를 담습니다(렌더러의 인스턴스 수집이 부른다). */
-        static GPUSpriteInstanceData make( const InstanceSpriteFrame& frame )
-        {
-            GPUSpriteInstanceData data = make( frame._uvRect, frame._tint );
-            data._pixelSnap            = frame._pixelSnap;
-            return data;
-        }
-
-        /** @brief 담긴 UV 사각형 (u, v, 폭, 높이) 입니다. 셰이더 `InstanceData::computeUVRect` 와 같은 값입니다(양자화 뒤). */
-        float4 getUVRect() const
-        {
-            const float2 start = PackUtil::unpackUnorm16x2( _uvStart );
-            const float2 end   = PackUtil::unpackUnorm16x2( _uvEnd );
-            return float4{ start._x, start._y, end._x - start._x, end._y - start._y };
-        }
-
-        /** @brief 담긴 색입니다. 셰이더 `InstanceData::computeTint` 와 같은 값입니다(양자화 뒤). */
-        float4 getTint() const { return PackUtil::unpackUnorm8x4( _tint ); }
-
-        /** @brief 필드가 모두 같으면 true 입니다(스냅 단위는 비트로 비교합니다). */
-        bool operator==( const GPUSpriteInstanceData& other ) const
-        {
-            return _uvStart == other._uvStart && _uvEnd == other._uvEnd && _tint == other._tint &&
-                   Memory::compare( &_pixelSnap, &other._pixelSnap, sizeof( _pixelSnap ) ) == 0;
-        }
-        /** @brief operator== 의 부정입니다. */
-        bool operator!=( const GPUSpriteInstanceData& other ) const { return ( *this == other ) == false; }
     };
     static_assert( sizeof( GPUSpriteInstanceData ) == sizeof( shadermath::SpriteInstanceData ), "GPUSpriteInstanceData must not add fields to the shared SpriteInstanceData" );
 } // namespace sw

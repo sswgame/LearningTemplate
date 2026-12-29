@@ -39,6 +39,7 @@ namespace sw
             return pManager != nullptr && pManager->makeTypedHandle( handle, outHandle ) == TypedHandleResult::Success;
         }
 
+    private:
         /** @brief @p self 의 씬 매니저입니다. 오너나 매니저가 없으면 오류를 남기고 nullptr 입니다. */
         static const GameObjectManager* findManager( const Component& self, string_view functionName );
     };

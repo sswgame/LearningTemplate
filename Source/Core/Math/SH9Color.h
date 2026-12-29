@@ -30,15 +30,6 @@ namespace sw
 
         float32 _arrCoefficient[kCoefficientCount]{};
 
-        /** @brief 방향 @p direction(단위 벡터)의 기저 값 아홉 개입니다. */
-        static void computeBasis( const float3& direction, float32 ( &outArrBasis )[kBasisCount] );
-        /** @brief 모든 방향에서 같은 복사휘도 @p radiance 의 계수입니다(해석해 — 하늘이 한 색일 때). */
-        static SH9Color makeConstant( const float3& radiance );
-        /**
-         * @brief 한 방향 @p toLight 에서만 오는 빛(방향광, 델타 분포)의 계수입니다. @p irradiance 는 그 빛에 수직인 면이 받는 조도입니다.
-         * @details 델타 분포의 투영은 그 방향의 기저 값 × 세기다. 조도 평가(`evaluateIrradiance`)가 그 방향에서 가장 크다.
-         */
-        static SH9Color makeDirectional( const float3& toLight, const float3& irradiance );
         /**
          * @brief 결정적 균일 구 방향 하나를 냅니다(난수 둘을 꺼낸다). 같은 씨앗이면 어느 플랫폼에서도 같은 수열입니다(투영의 샘플).
          */
@@ -46,8 +37,6 @@ namespace sw
 
         /** @brief 방향 @p direction 에서 온 복사휘도 @p radiance 를 가중치 @p weight 로 투영해 더합니다. 균일 구 샘플 N 개면 가중치는 4π / N 입니다. */
         void addSample( const float3& direction, const float3& radiance, float32 weight );
-        /** @brief 다른 계수를 더합니다(회전 없음 — 같은 좌표계의 빛을 합친다). */
-        void add( const SH9Color& other );
         /** @brief 모든 계수에 @p factor 를 곱합니다. */
         void scale( float32 factor );
 
@@ -61,5 +50,18 @@ namespace sw
          * @details [0..2] 채널 r g b 의 (L1 x, L1 y, L1 z, L0) · [3..5] 채널마다 L2 의 xy · yz · zz · xz 항 · [6] L2 의 x² − y² 항 rgb, w 0.
          */
         void makeGPUElement( float4 ( &outArrElement )[kGPUFloat4Count] ) const;
+
+    private:
+        friend struct SH9ColorTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 모든 방향에서 같은 복사휘도 @p radiance 의 계수입니다(해석해 — 하늘이 한 색일 때). */
+        static SH9Color makeConstant( const float3& radiance );
+        /**
+         * @brief 한 방향 @p toLight 에서만 오는 빛(방향광, 델타 분포)의 계수입니다. @p irradiance 는 그 빛에 수직인 면이 받는 조도입니다.
+         * @details 델타 분포의 투영은 그 방향의 기저 값 × 세기다. 조도 평가(`evaluateIrradiance`)가 그 방향에서 가장 크다.
+         */
+        static SH9Color makeDirectional( const float3& toLight, const float3& irradiance );
+        /** @brief 방향 @p direction(단위 벡터)의 기저 값 아홉 개입니다. */
+        static void computeBasis( const float3& direction, float32 ( &outArrBasis )[kBasisCount] );
     };
 } // namespace sw

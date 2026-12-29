@@ -58,9 +58,10 @@ namespace sw
         /** @brief 모노 @p pSource 의 @p frameCount 프레임을 두 귀 신호로 씁니다. */
         void process( const float32* pSource, uint32 frameCount, float32* pOutLeft, float32* pOutRight );
 
+    private:
+        friend struct AudioBinauralFilterTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 귀 축과 소리 방향 사이 각(라디안, 0 ~ π)의 지연(프레임)입니다. */
         static float32 computeDelayFrames( float32 incidenceRadians );
-        /** @brief 같은 각의 머리 그림자 필터 계수를 @p outEar 에 적습니다(상태는 그대로). */
-        static void computeShadow( float32 incidenceRadians, Ear& outEar );
     };
 } // namespace sw

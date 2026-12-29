@@ -96,6 +96,7 @@ namespace sw
         /** @brief 벤치 큐브를 움직입니다. 비어 있으면 아무것도 하지 않습니다. */
         void update( GameSeconds deltaTime );
 
+    private:
         /** @brief 벤치가 씬을 만들어 두었으면 true 를 반환합니다. */
         bool isActive() const;
 
@@ -188,7 +189,7 @@ namespace sw
          *        무기 손잡이 왼손 IK, 망토 스프링 본을 확인합니다. 무기와 망토는 각자 유닛(자식 오브젝트)이고 리그가 몸의 본을 따릅니다.
          */
         void spawnRigCharacters( uint32 characterCount );
-        /** @brief 리그 데모의 프레임 갱신입니다. 시선 목표를 돌리고, 몸을 좌우로 돌려 망토가 흔들리게 하며, 거리 LOD 기준점(카메라)을 넘깁니다. */
+        /** @brief 리그 데모의 프레임 갱신입니다. 시선 목표를 돌리고, 몸을 좌우로 돌려 망토가 흔들리게 합니다. */
         void updateRigCharacters( GameObjectManager* pObjects );
         /** @brief 리그 데모 카메라를 맞춥니다. 기사 한 명이면 상반신 가까이, 여럿이면 줄 전체를 봅니다. */
         void frameRigCameras( Scene* pScene );

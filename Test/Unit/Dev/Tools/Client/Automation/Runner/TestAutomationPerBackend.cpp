@@ -12,6 +12,7 @@
 #include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Dev/Tools/Client/Automation/Runner/AutomationPerBackendTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestAutomationPerBackend )
 
@@ -172,7 +173,7 @@ SW_TEST_CASE( AutomationPerBackendTest, IndependentSplitKeepsRendererWatchesOnEv
     params._scenarioPath                      = "dev/engine/automation/engine/isolation.scenario.xml,dev/engine/automation/engine/window_present.scenario.xml";
     params._split                             = sw::AutomationBackendSplit::Independent;
     params._splitOffset                       = 1;
-    const sw::vector<sw::string> listAssigned = sw::AutomationPerBackend::assignScenarios( params, sw::AutomationPerBackend::loadScenarios( params._scenarioPath ) );
+    const sw::vector<sw::string> listAssigned = sw::AutomationPerBackendTestAccess::assignScenarios( params, sw::AutomationPerBackendTestAccess::loadScenarios( params._scenarioPath ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listAssigned.size() );
     SW_EXPECT_EQUAL( sw::string( "dev/engine/automation/engine/window_present.scenario.xml" ), listAssigned[0] );
     SW_EXPECT_EQUAL( params._scenarioPath, listAssigned[1] );
@@ -199,7 +200,7 @@ SW_TEST_CASE( AutomationPerBackendTest, StableWaitDoesNotPutAScenarioOnEveryBack
     params._scenarioPath                      = "wait.scenario.xml,expect.scenario.xml";
     params._split                             = sw::AutomationBackendSplit::Independent;
     params._splitOffset                       = 0;
-    const sw::vector<sw::string> listAssigned = sw::AutomationPerBackend::assignScenarios( params, table );
+    const sw::vector<sw::string> listAssigned = sw::AutomationPerBackendTestAccess::assignScenarios( params, table );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listAssigned.size() );
     SW_EXPECT_EQUAL( params._scenarioPath, listAssigned[0] );
     SW_EXPECT_EQUAL( sw::string( "expect.scenario.xml" ), listAssigned[1] );
@@ -228,19 +229,19 @@ SW_TEST_CASE( AutomationPerBackendTest, SplitPartsTogetherMakeTheIndependentAssi
     params._scenarioPath                         = "log.scenario.xml,render.scenario.xml,rule.scenario.xml";
     params._splitOffset                          = 0;
     params._split                                = sw::AutomationBackendSplit::Independent;
-    const sw::vector<sw::string> listIndependent = sw::AutomationPerBackend::assignScenarios( params, table );
+    const sw::vector<sw::string> listIndependent = sw::AutomationPerBackendTestAccess::assignScenarios( params, table );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listIndependent.size() );
     SW_EXPECT_EQUAL( sw::string( "log.scenario.xml,render.scenario.xml" ), listIndependent[0] );
     SW_EXPECT_EQUAL( sw::string( "render.scenario.xml,rule.scenario.xml" ), listIndependent[1] );
 
     params._split                                 = sw::AutomationBackendSplit::EveryBackendPart;
-    const sw::vector<sw::string> listEveryBackend = sw::AutomationPerBackend::assignScenarios( params, table );
+    const sw::vector<sw::string> listEveryBackend = sw::AutomationPerBackendTestAccess::assignScenarios( params, table );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listEveryBackend.size() );
     SW_EXPECT_EQUAL( sw::string( "render.scenario.xml" ), listEveryBackend[0] );
     SW_EXPECT_EQUAL( sw::string( "render.scenario.xml" ), listEveryBackend[1] );
 
     params._split                               = sw::AutomationBackendSplit::OneBackendPart;
-    const sw::vector<sw::string> listOneBackend = sw::AutomationPerBackend::assignScenarios( params, table );
+    const sw::vector<sw::string> listOneBackend = sw::AutomationPerBackendTestAccess::assignScenarios( params, table );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listOneBackend.size() );
     SW_EXPECT_EQUAL( sw::string( "log.scenario.xml" ), listOneBackend[0] );
     SW_EXPECT_EQUAL( sw::string( "rule.scenario.xml" ), listOneBackend[1] );
@@ -267,7 +268,7 @@ SW_TEST_CASE( AutomationPerBackendTest, DrawnFrameRegistrationOverridesTheNameGr
     params._scenarioPath                      = "cpu.scenario.xml,gpu.scenario.xml";
     params._split                             = sw::AutomationBackendSplit::Independent;
     params._splitOffset                       = 0;
-    const sw::vector<sw::string> listAssigned = sw::AutomationPerBackend::assignScenarios( params, table );
+    const sw::vector<sw::string> listAssigned = sw::AutomationPerBackendTestAccess::assignScenarios( params, table );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listAssigned.size() );
     SW_EXPECT_EQUAL( params._scenarioPath, listAssigned[0] );
     SW_EXPECT_EQUAL( sw::string( "gpu.scenario.xml" ), listAssigned[1] );
@@ -289,7 +290,7 @@ SW_TEST_CASE( AutomationPerBackendTest, BackendEvaluationComesFromTheStepNotATyp
     params._scenarioPath                      = "dev/editor/automation/engine/editor/self_tests.scenario.xml";
     params._split                             = sw::AutomationBackendSplit::Independent;
     params._splitOffset                       = 0;
-    const sw::vector<sw::string> listAssigned = sw::AutomationPerBackend::assignScenarios( params, sw::AutomationPerBackend::loadScenarios( params._scenarioPath ) );
+    const sw::vector<sw::string> listAssigned = sw::AutomationPerBackendTestAccess::assignScenarios( params, sw::AutomationPerBackendTestAccess::loadScenarios( params._scenarioPath ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listAssigned.size() );
     SW_EXPECT_EQUAL( params._scenarioPath, listAssigned[0] );
     SW_EXPECT_EQUAL( params._scenarioPath, listAssigned[1] );
@@ -301,16 +302,16 @@ SW_TEST_CASE( AutomationPerBackendTest, BackendEvaluationComesFromTheStepNotATyp
 SW_TEST_CASE( AutomationPerBackendTest, EachChildStartsWithItsOwnFirstScenario )
 {
     const sw::vector<sw::string>      listNone;
-    const sw::AutomationScenarioTable table = sw::AutomationPerBackend::loadScenarios(
+    const sw::AutomationScenarioTable table = sw::AutomationPerBackendTestAccess::loadScenarios(
         "dev/engine/automation/engine/render/hdr_output.scenario.xml,dev/engine/automation/engine/runner.scenario.xml,dev/engine/automation/engine/isolation.scenario.xml" );
-    const sw::vector<sw::string> listFirst = sw::AutomationPerBackend::makeLaunchArguments( "dev/engine/automation/engine/render/hdr_output.scenario.xml,dev/engine/automation/engine/runner.scenario.xml", table, listNone );
+    const sw::vector<sw::string> listFirst = sw::AutomationPerBackendTestAccess::makeLaunchArguments( "dev/engine/automation/engine/render/hdr_output.scenario.xml,dev/engine/automation/engine/runner.scenario.xml", table, listNone );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listFirst.size() );
     SW_EXPECT_EQUAL( sw::string( "-gv_displayOutput=HDR10ST2084" ), listFirst[1] );
-    const sw::vector<sw::string> listSecond = sw::AutomationPerBackend::makeLaunchArguments( "dev/engine/automation/engine/runner.scenario.xml", table, listNone );
+    const sw::vector<sw::string> listSecond = sw::AutomationPerBackendTestAccess::makeLaunchArguments( "dev/engine/automation/engine/runner.scenario.xml", table, listNone );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listSecond.size() );
     SW_EXPECT_TRUE( listSecond[0].find( "-gv_firstScene=" ) == 0 );
-    SW_EXPECT_TRUE( sw::AutomationPerBackend::makeLaunchArguments( "dev/engine/automation/engine/runner.scenario.xml", table, { "-gv_firstScene=x" } ).empty() );
-    SW_EXPECT_TRUE( sw::AutomationPerBackend::makeLaunchArguments( "dev/engine/automation/engine/isolation.scenario.xml", table, listNone ).empty() );
+    SW_EXPECT_TRUE( sw::AutomationPerBackendTestAccess::makeLaunchArguments( "dev/engine/automation/engine/runner.scenario.xml", table, { "-gv_firstScene=x" } ).empty() );
+    SW_EXPECT_TRUE( sw::AutomationPerBackendTestAccess::makeLaunchArguments( "dev/engine/automation/engine/isolation.scenario.xml", table, listNone ).empty() );
 }
 
 /**
@@ -320,10 +321,10 @@ SW_TEST_CASE( AutomationPerBackendTest, EachChildStartsWithItsOwnFirstScenario )
 SW_TEST_CASE( AutomationPerBackendTest, KillTimeoutFollowsEachChildsOwnStages )
 {
     const sw::string                  chainList = "dev/engine/automation/engine/isolation.scenario.xml,dev/engine/automation/engine/window_present.scenario.xml";
-    const sw::AutomationScenarioTable table     = sw::AutomationPerBackend::loadScenarios( chainList );
-    const sw::Duration                isolation = sw::AutomationPerBackend::computeProcessKillTimeout( "dev/engine/automation/engine/isolation.scenario.xml", table );
-    const sw::Duration                present   = sw::AutomationPerBackend::computeProcessKillTimeout( "dev/engine/automation/engine/window_present.scenario.xml", table );
-    const sw::Duration                chain     = sw::AutomationPerBackend::computeProcessKillTimeout( chainList, table );
+    const sw::AutomationScenarioTable table     = sw::AutomationPerBackendTestAccess::loadScenarios( chainList );
+    const sw::Duration                isolation = sw::AutomationPerBackendTestAccess::computeProcessKillTimeout( "dev/engine/automation/engine/isolation.scenario.xml", table );
+    const sw::Duration                present   = sw::AutomationPerBackendTestAccess::computeProcessKillTimeout( "dev/engine/automation/engine/window_present.scenario.xml", table );
+    const sw::Duration                chain     = sw::AutomationPerBackendTestAccess::computeProcessKillTimeout( chainList, table );
     SW_EXPECT_TRUE( isolation > sw::Duration::zero() );
     SW_EXPECT_TRUE( isolation < chain );
     SW_EXPECT_TRUE( chain == isolation + present );

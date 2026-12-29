@@ -59,8 +59,6 @@ namespace sw::editor
          *         `Invalid` 일 때도 가능하면 기본값 인스턴스를 보관하고 있어, 창이 오류를 보이며 Reset 으로 고칠 수 있습니다.
          */
         [[nodiscard]] ReadResult open( const TypeInfo& type, const DiskPath& absolutePath, string_view elementName = {} );
-        /** @brief 인스턴스를 해제합니다. */
-        void shutdown();
 
         /** @brief 파일을 다시 읽어 현재 값을 덮습니다(편집을 버린다). 결과는 `open` 과 같습니다. */
         [[nodiscard]] ReadResult revert();
@@ -94,8 +92,6 @@ namespace sw::editor
 
         /** @brief 지금 값에서 기본값과 다른 말단 키의 수입니다(구조체 필드는 안으로 들어가 센다). */
         [[nodiscard]] uint32 countNonDefaultKeys() const;
-        /** @brief 파일에 쓸 글 — 기본값과 다른 키만 가진 JSON(들여쓰기 4)이고, 요소 모드는 그 요소의 XML 입니다. 열려 있지 않으면 빈 글입니다. */
-        [[nodiscard]] string makeDifferenceText() const;
         /**
          * @brief `makeDifferenceText` 와 같은 글을 만들되 못 만들면 그 이유를 돌려줍니다. 파일에 쓰는 길은 이것만 씁니다 — 빈 글을 "성공한 빈 설정" 으로 쓰면
          *        설정 파일이 비워집니다.
@@ -103,24 +99,16 @@ namespace sw::editor
         [[nodiscard]] expected<string> tryMakeDifferenceText() const;
         /** @brief `tryMakeDifferenceText` 의 글 @p differenceText 를 저장하지 않은 값으로 입힙니다(자동 저장 사본 복원). 읽지 못하면 false 이고 값은 그대로입니다. */
         [[nodiscard]] bool restoreDifferenceText( string_view differenceText );
-        /** @brief 요소 모드(XML 파일 안의 설정 요소 하나)면 true 입니다. */
-        [[nodiscard]] bool isElementMode() const { return _elementName.empty() == false; }
-        /** @brief 타입이 바탕 층(`REFLECT( Meta = "ConfigBaseLayer" )` — 값이 파일에만 있다)이면 true 입니다. 그때 저장은 모든 키를 쓰고 되돌리기는 파일 값입니다. */
-        [[nodiscard]] bool isBaseLayer() const;
-
-        /** @brief 되돌리기 단계가 쥘 지금 값 전체의 글입니다(차이 글이 아니다 — 필수 칸이 기본값인 중간 상태도 그대로 담는다). 열려 있지 않으면 빈 글입니다. */
-        [[nodiscard]] string captureText() const;
-        /** @brief `captureText` 의 글 @p text 를 현재 값으로 둡니다. 읽지 못하면 현재 값을 두고 false 입니다. 기록하지 않는다. 편집으로 남기려면 `applyEdit` 안에서 부른다. */
-        [[nodiscard]] bool applyText( string_view text );
 
         static constexpr const utf8* kBaseLayerMeta = "ConfigBaseLayer"; ///< 바탕 층 표시 메타
 
         /** @brief 편집할 현재 값입니다. 그리드가 `applyEdit` 안에서 고친다. 열려 있지 않으면 nullptr 입니다. */
         void*           getInstance() { return _current.get(); }
         const TypeInfo* getType() const { return _pType; }
-        const string&   getPath() const { return _path.str(); }
 
     private:
+        friend struct ProjectSettingsDocumentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 파일 글 @p fileText 를 @p pInstance 에 엄격하게 읽습니다(JSON 은 파일 전체, 요소 모드는 그 요소). 요소가 없으면 `Missing` 입니다. */
         [[nodiscard]] ReadResult readInto( void* pInstance, string_view fileText ) const;
         /** @brief 차이 글 @p text(`tryMakeDifferenceText` 의 글)의 말단 키 수입니다. 읽지 못하면 0 입니다. */
@@ -133,6 +121,18 @@ namespace sw::editor
         void replaceWithDefault();
         /** @brief 문서를 새로 읽었습니다 — 되돌리기 기록을 비우고 지금이 저장 지점이다. */
         void resetEditState();
+        /** @brief 인스턴스를 해제합니다. */
+        void shutdown();
+        /** @brief 요소 모드(XML 파일 안의 설정 요소 하나)면 true 입니다. */
+        [[nodiscard]] bool isElementMode() const { return _elementName.empty() == false; }
+        /** @brief 타입이 바탕 층(`REFLECT( Meta = "ConfigBaseLayer" )` — 값이 파일에만 있다)이면 true 입니다. 그때 저장은 모든 키를 쓰고 되돌리기는 파일 값입니다. */
+        [[nodiscard]] bool isBaseLayer() const;
+        /** @brief 파일에 쓸 글 — 기본값과 다른 키만 가진 JSON(들여쓰기 4)이고, 요소 모드는 그 요소의 XML 입니다. 열려 있지 않으면 빈 글입니다. */
+        [[nodiscard]] string makeDifferenceText() const;
+        /** @brief 되돌리기 단계가 쥘 지금 값 전체의 글입니다(차이 글이 아니다 — 필수 칸이 기본값인 중간 상태도 그대로 담는다). 열려 있지 않으면 빈 글입니다. */
+        [[nodiscard]] string captureText() const;
+        /** @brief `captureText` 의 글 @p text 를 현재 값으로 둡니다. 읽지 못하면 현재 값을 두고 false 입니다. 기록하지 않는다. 편집으로 남기려면 `applyEdit` 안에서 부른다. */
+        [[nodiscard]] bool applyText( string_view text );
 
     private:
         const TypeInfo*   _pType;

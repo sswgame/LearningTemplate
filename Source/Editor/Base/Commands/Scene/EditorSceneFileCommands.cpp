@@ -62,7 +62,7 @@ namespace sw::editor
 
                 notifyScene( SW_LOCKEY( "EdCommon", "NotifySaved" ), NotificationType::Success );
                 if ( editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().getPendingSceneAction() != EditorPendingSceneAction::None )
-                    EditorSceneFileCommands::applyUnsavedSceneChoice( EditorUnsavedChoice::Discard );
+                    EditorSceneFileCommandsInternal::applyUnsavedSceneChoice( EditorUnsavedChoice::Discard );
             }
 
             /** @brief 플레이 중이면 알리고 false 입니다 — 활성 씬은 플레이 중인 사본이라 바꿔 끼우거나 파일에 쓰지 않는다(유니티도 플레이 중 씬 저장을 막는다). */
@@ -151,11 +151,51 @@ namespace sw::editor
                             // 저장 · 버리기 · 이어지는 동작(열기 · 새 씬 · 종료)은 모두 편집 씬의 일이다 — 플레이 중(창을 띄운 뒤의 Play, 플레이 중 종료)이면 먼저 멈춰 되돌린다.
                             if ( EditorSessionPolicy::shouldProceedWithAction( request._choice ) )
                                 EditorPlaySessionSubsystem::stop( key );
-                            EditorSceneFileCommands::applyUnsavedSceneChoice( request._choice );
+                            EditorSceneFileCommandsInternal::applyUnsavedSceneChoice( request._choice );
                             break;
                         }
                     }
                 }
+            }
+
+            /** @brief "저장하지 않은 변경" 확인 창에서 선택한 것을 적용합니다. */
+            static void applyUnsavedSceneChoice( EditorUnsavedChoice choice )
+            {
+                EditorWorkspaceSubsystem& ws = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>(); // 필수
+                if ( ws.getPendingSceneAction() == EditorPendingSceneAction::None )
+                    return;
+
+                // 저장하지 못했으면(실패 · 저장 대화상자로 넘김) 동작을 남겨 둔다. 대화상자가 고른 자리에 쓰면 `saveSceneAsRequested` 가 이어 한다.
+                const auto save = [&ws]
+                {
+                    if ( editor::EditorSubsystem::getSubsystem<IEditorPanelSubsystem>().saveDirtyDocuments( EditorDocumentSaveScope::All ) == EditorDocumentSaveResult::SomeFailed )
+                    {
+                        editor::EditorSubsystem::getSubsystem<EditorNotificationSubsystem>().push(
+                            { SW_LOCKEY( "EdCommon", "NotifyEditorTitle" ), SW_LOCKEY( "EdCommon", "NotifyDocumentSaveFailed" ), NotificationType::Error } );
+                        return false;
+                    }
+                    if ( ws.isSceneUnsaved() == false )
+                        return true;
+                    const Scene* pScene = editor::EditorSceneUtil::getActiveScene();
+                    if ( pScene == nullptr || pScene->getSourcePath().empty() )
+                    {
+                        EditorSceneFileCommands::saveActiveSceneOrPrompt();
+                        return false;
+                    }
+                    if ( EditorSceneFileCommands::saveActiveScene() )
+                        return true;
+                    EditorSceneFileCommandsInternal::notifyScene( SW_LOCKEY( "EdCommon", "NotifySaveFailed" ), NotificationType::Error );
+                    return false;
+                };
+                const auto discard = [&ws]
+                {
+                    ws.markSceneSaved();
+                    editor::EditorSubsystem::getSubsystem<IEditorPanelSubsystem>().discardAllDirtyDocuments();
+                };
+                const bool bActionRun = EditorSessionPolicy::applyUnsavedChoice( choice, save, discard, []
+                { EditorSceneFileCommandsInternal::runPendingSceneAction(); } );
+                if ( bActionRun == false && choice == EditorUnsavedChoice::Cancel )
+                    ws.clearPendingSceneAction();
             }
         };
     } // namespace
@@ -232,45 +272,6 @@ namespace sw::editor
         if ( editor::EditorSubsystem::getSubsystem<IEditorPanelSubsystem>().saveDirtyDocuments( EditorDocumentSaveScope::Focused ) == EditorDocumentSaveResult::AllSaved )
             return; // 포커스 문서를 저장하지 못했거나 없으면 씬을 저장한다
         saveActiveSceneOrPrompt();
-    }
-
-    void EditorSceneFileCommands::applyUnsavedSceneChoice( EditorUnsavedChoice choice )
-    {
-        EditorWorkspaceSubsystem& ws = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>(); // 필수
-        if ( ws.getPendingSceneAction() == EditorPendingSceneAction::None )
-            return;
-
-        // 저장하지 못했으면(실패 · 저장 대화상자로 넘김) 동작을 남겨 둔다. 대화상자가 고른 자리에 쓰면 `saveSceneAsRequested` 가 이어 한다.
-        const auto save = [&ws]
-        {
-            if ( editor::EditorSubsystem::getSubsystem<IEditorPanelSubsystem>().saveDirtyDocuments( EditorDocumentSaveScope::All ) == EditorDocumentSaveResult::SomeFailed )
-            {
-                editor::EditorSubsystem::getSubsystem<EditorNotificationSubsystem>().push(
-                    { SW_LOCKEY( "EdCommon", "NotifyEditorTitle" ), SW_LOCKEY( "EdCommon", "NotifyDocumentSaveFailed" ), NotificationType::Error } );
-                return false;
-            }
-            if ( ws.isSceneUnsaved() == false )
-                return true;
-            const Scene* pScene = editor::EditorSceneUtil::getActiveScene();
-            if ( pScene == nullptr || pScene->getSourcePath().empty() )
-            {
-                saveActiveSceneOrPrompt();
-                return false;
-            }
-            if ( saveActiveScene() )
-                return true;
-            EditorSceneFileCommandsInternal::notifyScene( SW_LOCKEY( "EdCommon", "NotifySaveFailed" ), NotificationType::Error );
-            return false;
-        };
-        const auto discard = [&ws]
-        {
-            ws.markSceneSaved();
-            editor::EditorSubsystem::getSubsystem<IEditorPanelSubsystem>().discardAllDirtyDocuments();
-        };
-        const bool bActionRun = EditorSessionPolicy::applyUnsavedChoice( choice, save, discard, []
-        { EditorSceneFileCommandsInternal::runPendingSceneAction(); } );
-        if ( bActionRun == false && choice == EditorUnsavedChoice::Cancel )
-            ws.clearPendingSceneAction();
     }
 
     void EditorSceneFileCommands::syncAfterSceneGenerationChange()

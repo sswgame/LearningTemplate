@@ -12,6 +12,7 @@
 #include "Engine/Data/Content/AssetIndex.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Content/AssetIndexTestAccess.h"
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
 
 SW_TEST_FILE_BEGIN( TestEditorDocumentAutosave )
@@ -157,7 +158,7 @@ SW_TEST_CASE( EditorDocumentAutosaveTest, CopyFollowsTheMovedDocument )
     }
 
     // 지운 문서(색인에 없다)의 사본은 다른 문서에 얹지 않는다.
-    (void)sw::AssetIndex::install( sw::AssetIndex{} );
+    (void)sw::AssetIndexTestAccess::install( sw::AssetIndex{} );
     sw::editor::EditorDocumentAutosaveEntry::scan( listSession, projectRoot.str(), &Internal::computeKeptSourceHash, listEntry );
     SW_EXPECT_EQUAL( size_t{ 1 }, listEntry.size() );
     if ( listEntry.empty() == false )

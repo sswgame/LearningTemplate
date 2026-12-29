@@ -18,6 +18,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Runtime/Character/AI/AIPerceptionTestAccess.h"
 
 #include <limits>
 
@@ -98,7 +99,7 @@ SW_TEST_CASE( AIPerceptionTest, SharedQueryFindsRegisteredSources )
 
     AIPerception perception;
     perception.sense( manager, 1, float3{}, float3{ 1.0f, 0.0f, 0.0f }, nullptr, 0.1f );
-    const AIPerceivedTarget* pTarget = perception.findTarget( pNear->getOwner().getObjectID() );
+    const AIPerceivedTarget* pTarget = AIPerceptionTestAccess::findTarget( perception, pNear->getOwner().getObjectID() );
     SW_REQUIRE_NOT_NULL( pTarget );
     SW_EXPECT_TRUE( pTarget->_bSeen != SW_FALSE );
 
@@ -107,7 +108,7 @@ SW_TEST_CASE( AIPerceptionTest, SharedQueryFindsRegisteredSources )
     AIStimulusSourceComponent::collectStimuli( manager, 1, float3{}, 10.0f, 1.0f, listStimulus, listKey );
     SW_EXPECT_TRUE( listStimulus.empty() );
     perception.sense( manager, 1, float3{}, float3{ 1.0f, 0.0f, 0.0f }, nullptr, 0.1f );
-    pTarget = perception.findTarget( nearID );
+    pTarget = AIPerceptionTestAccess::findTarget( perception, nearID );
     SW_REQUIRE_NOT_NULL( pTarget ); // 기억은 남는다
     SW_EXPECT_TRUE( pTarget->_bSeen == SW_FALSE );
 }
@@ -150,12 +151,12 @@ SW_TEST_CASE( AIPerceptionTest, SeesSourcesThroughAnOpenLink )
 
     AIPerception closed;
     closed.sense( manager, 1, eye, forward, nullptr, 0.1f );
-    SW_EXPECT_NULL( closed.findTarget( id ) );
+    SW_EXPECT_NULL( AIPerceptionTestAccess::findTarget( closed, id ) );
 
     test::ReflectedFieldRead::write( *pLink, "_state", SceneLinkState::Open );
     AIPerception open;
     open.sense( manager, 1, eye, forward, nullptr, 0.1f );
-    const AIPerceivedTarget* pTarget = open.findTarget( id );
+    const AIPerceivedTarget* pTarget = AIPerceptionTestAccess::findTarget( open, id );
     SW_REQUIRE_NOT_NULL( pTarget );
     SW_EXPECT_TRUE( pTarget->_bSeen != SW_FALSE );
     SW_EXPECT_NEAR( -3.0f, pTarget->_lastKnownPosition._z, 1.0e-3f );
@@ -174,12 +175,12 @@ SW_TEST_CASE( AIPerceptionTest, FogSightScaleShortensSight )
     pFog->setSightScale( 0.25f ); // 시야 12 m → 3 m
     AIPerception inFog;
     inFog.sense( manager, 1, float3{}, float3{ 1.0f, 0.0f, 0.0f }, nullptr, 0.1f );
-    SW_EXPECT_NULL( inFog.findTarget( id ) );
+    SW_EXPECT_NULL( AIPerceptionTestAccess::findTarget( inFog, id ) );
 
     pFog->setSightScale( 1.0f );
     AIPerception inClearAir;
     inClearAir.sense( manager, 1, float3{}, float3{ 1.0f, 0.0f, 0.0f }, nullptr, 0.1f );
-    SW_EXPECT_NOT_NULL( inClearAir.findTarget( id ) );
+    SW_EXPECT_NOT_NULL( AIPerceptionTestAccess::findTarget( inClearAir, id ) );
 }
 
 /** @brief [AIPerceptionTest] 숨은 대상(`State.Hidden`)은 보이지 않고 소리는 들린다. 나오면 다시 보인다 */
@@ -234,13 +235,13 @@ SW_TEST_CASE( AIPerceptionTest, RememberedPositionFollowsTheWorldOrigin )
 
     AIPerception perception;
     perception.sense( manager, 1, float3{}, float3{ 1.0f, 0.0f, 0.0f }, nullptr, 0.1f );
-    SW_REQUIRE_NOT_NULL( perception.findTarget( id ) );
-    SW_EXPECT_NEAR( 3.0f, perception.findTarget( id )->_lastKnownPosition._x, 1e-4f );
+    SW_REQUIRE_NOT_NULL( AIPerceptionTestAccess::findTarget( perception, id ) );
+    SW_EXPECT_NEAR( 3.0f, AIPerceptionTestAccess::findTarget( perception, id )->_lastKnownPosition._x, 1e-4f );
 
     SW_REQUIRE_TRUE( pSource->getOwner().removeComponent( pSource ) ); // 대상이 사라졌다 — 기억만 남는다
     manager.setWorldOrigin( double3{ 1500.0, 0.0, 500.0 } );
     perception.sense( manager, 1, float3{ -1000.0f, 0.0f, -500.0f }, float3{ 1.0f, 0.0f, 0.0f }, nullptr, 0.1f );
-    const AIPerceivedTarget* pTarget = perception.findTarget( id );
+    const AIPerceivedTarget* pTarget = AIPerceptionTestAccess::findTarget( perception, id );
     SW_REQUIRE_NOT_NULL( pTarget );
     SW_EXPECT_NEAR( -997.0f, pTarget->_lastKnownPosition._x, 1e-3f );
     SW_EXPECT_NEAR( -496.0f, pTarget->_lastKnownPosition._z, 1e-3f );
@@ -304,20 +305,20 @@ SW_TEST_CASE( AIPerceptionTest, SoundIsHeardNotSeen )
     const float3 ahead{ 3.0f, 0.0f, 0.0f };
     AIPerception perception;
     perception.sense( eye, forward, vector<AIStimulus>{ AIStimulus::makeHearing( ahead, 7, 8.0f ) }, nullptr, 0.1f );
-    const AIPerceivedTarget* pTarget = perception.findTarget( 7 );
+    const AIPerceivedTarget* pTarget = AIPerceptionTestAccess::findTarget( perception, 7 );
     SW_REQUIRE_NOT_NULL( pTarget );
     SW_EXPECT_TRUE( pTarget->_bHeard == SW_TRUE );
     SW_EXPECT_TRUE( pTarget->_bSeen == SW_FALSE );
     SW_EXPECT_NULL( perception.findNearestSeen( eye ) );
 
     perception.sense( eye, forward, vector<AIStimulus>{ AIStimulus::makeSight( ahead, 7 ) }, nullptr, 0.1f );
-    pTarget = perception.findTarget( 7 );
+    pTarget = AIPerceptionTestAccess::findTarget( perception, 7 );
     SW_REQUIRE_NOT_NULL( pTarget );
     SW_EXPECT_TRUE( pTarget->_bSeen == SW_TRUE );
     SW_EXPECT_TRUE( pTarget->_bHeard == SW_FALSE );
 
     perception.sense( eye, forward, vector<AIStimulus>{ AIStimulus::makeHearing( ahead, 7, 8.0f ) }, nullptr, 0.1f );
-    pTarget = perception.findTarget( 7 );
+    pTarget = AIPerceptionTestAccess::findTarget( perception, 7 );
     SW_REQUIRE_NOT_NULL( pTarget );
     SW_EXPECT_TRUE( pTarget->_bSeen == SW_FALSE );
     SW_EXPECT_TRUE( pTarget->_bHeard == SW_TRUE );
@@ -343,12 +344,12 @@ SW_TEST_CASE( AIPerceptionTest, MemorySurvivesRestore )
     restored.setSettings( settings );
     Archive reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
-    const AIPerceivedTarget* pTarget = restored.findTarget( 7u );
+    const AIPerceivedTarget* pTarget = AIPerceptionTestAccess::findTarget( restored, 7u );
     SW_REQUIRE_NOT_NULL( pTarget );
     SW_EXPECT_TRUE( ( pTarget->_lastKnownPosition == float3{ 3.0f, 0.0f, 2.0f } ) );
-    SW_EXPECT_TRUE( pTarget->_age == perception.findTarget( 7u )->_age );
+    SW_EXPECT_TRUE( pTarget->_age == AIPerceptionTestAccess::findTarget( perception, 7u )->_age );
     restored.sense( eye, forward, {}, nullptr, 1.5f );
-    SW_EXPECT_NULL( restored.findTarget( 7u ) );
+    SW_EXPECT_NULL( AIPerceptionTestAccess::findTarget( restored, 7u ) );
 }
 
 /** @brief [AIPerceptionTest] 기억한 자리가 유한하지 않은 상태는 읽기가 거절한다 — 그 자리가 블랙보드를 지나 이동 목적지가 된다 */
@@ -379,7 +380,7 @@ SW_TEST_CASE( AIPerceptionTest, RestoreRefusesANonFiniteRememberedPosition )
     AIPerception restored;
     Archive      patchedReading( listByte.data(), listByte.size() );
     SW_EXPECT_FALSE( restored.readState( patchedReading ) );
-    SW_EXPECT_NULL( restored.findTarget( 7u ) );
+    SW_EXPECT_NULL( AIPerceptionTestAccess::findTarget( restored, 7u ) );
 }
 
 SW_TEST_FILE_END()

@@ -46,7 +46,6 @@ namespace sw
         /** @brief 운전석 ↔ 승객석을 바꿉니다. 운전석이 차 있는데 승객이 가려 하면 false 입니다. */
         [[nodiscard]] bool switchSeat( int32 person );
         bool               isOccupant( int32 person ) const;
-        int32              countOccupants() const { return static_cast<int32>( _listPassenger.size() ) + ( _driver >= 0 ? 1 : 0 ); }
 
         /** @brief 지금 낼 수 있는 속도입니다. 연료가 없거나 엔진이 부서졌으면 0 입니다. */
         float32 computeSpeed( const BattleRoyaleVehicleDef& def ) const;
@@ -57,5 +56,10 @@ namespace sw
         /** @brief 안전 구역 밖에서 시간이 지난 만큼 연료가 새고 부품이 상합니다. */
         void  applyZoneDamage( const BattleRoyaleVehicleDef& def, float32 deltaTime, DeterministicRandom32& random );
         int32 countBrokenTires( const BattleRoyaleVehicleDef& def ) const;
+
+    private:
+        friend struct BattleRoyaleVehicleTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        int32 countOccupants() const { return static_cast<int32>( _listPassenger.size() ) + ( _driver >= 0 ? 1 : 0 ); }
     };
 } // namespace sw

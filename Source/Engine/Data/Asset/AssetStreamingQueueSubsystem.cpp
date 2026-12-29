@@ -2,7 +2,6 @@
 
 #include "Engine/Data/Asset/AssetStreamingQueueSubsystem.h"
 
-#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
@@ -334,34 +333,6 @@ namespace sw
             itState->second._bHasResult = false;
             itState                     = itState->second._bActive ? std::next( itState ) : _mapPath.erase( itState );
         }
-    }
-
-    bool AssetStreamingQueueSubsystem::isStreaming( string_view assetPath ) const
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        const auto        itState = ContainerUtil::find( _mapPath, assetPath );
-        return itState != _mapPath.end() && itState->second._bActive;
-    }
-
-    bool AssetStreamingQueueSubsystem::isLoaded( string_view assetPath ) const
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        const auto        itState = ContainerUtil::find( _mapPath, assetPath );
-        return itState != _mapPath.end() && itState->second._bHasResult && itState->second._bSucceeded;
-    }
-
-    size_t AssetStreamingQueueSubsystem::getPendingCount() const
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        return static_cast<size_t>( ContainerUtil::countIf( _mapPath, []( const auto& entry )
-        { return entry.second._bActive; } ) );
-    }
-
-    size_t AssetStreamingQueueSubsystem::getCompletedCount() const
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        return static_cast<size_t>( ContainerUtil::countIf( _mapPath, []( const auto& entry )
-        { return entry.second._bHasResult; } ) );
     }
 
     void AssetStreamingQueueSubsystem::update( const FrameCountLimit maxCompletions )

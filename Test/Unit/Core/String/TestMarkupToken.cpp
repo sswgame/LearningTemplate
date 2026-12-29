@@ -5,6 +5,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct MarkupTokenTestAccess @brief `MarkupToken` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MarkupTokenTestAccess
+    {
+        static void collectTagSequence( string_view markup, vector<string>& outListTag ) { MarkupToken::collectTagSequence( markup, outListTag ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestMarkupToken )
 
 using namespace sw;
@@ -34,7 +43,7 @@ SW_TEST_CASE( MarkupTokenTest, ReadsTokensInOrder )
 SW_TEST_CASE( MarkupTokenTest, ComparesTagSequences )
 {
     vector<string> listTag;
-    MarkupToken::collectTagSequence( "[b]x[/b][color=red]y[/color]", listTag );
+    MarkupTokenTestAccess::collectTagSequence( "[b]x[/b][color=red]y[/color]", listTag );
     SW_REQUIRE_EQUAL( 4u, static_cast<uint32>( listTag.size() ) );
     SW_EXPECT_EQUAL( string( "b" ), listTag[0] );
     SW_EXPECT_EQUAL( string( "/b" ), listTag[1] );

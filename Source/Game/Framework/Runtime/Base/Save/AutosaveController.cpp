@@ -2,7 +2,6 @@
 
 #include "Game/Framework/Runtime/Base/Save/AutosaveController.h"
 
-#include "Core/Algorithm/CompareUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
@@ -281,17 +280,6 @@ namespace sw
         resetProgress();
         _restoringCheckpointID = hashed_string{};
         _restoringSlot.clear();
-    }
-
-    void AutosaveController::collectSlots( vector<AutosaveSlotRecord>& outListSlot ) const
-    {
-        outListSlot.clear();
-        for ( const AutosaveSlotRecord& slot : _listSlot )
-        {
-            if ( slot._sequence != 0 )
-                outListSlot.push_back( slot );
-        }
-        VectorUtil::sort( outListSlot, Descending<&AutosaveSlotRecord::_sequence>{} );
     }
 
     const AutosaveSlotRecord* AutosaveController::findLatestSlot( optional<AutosaveTrigger> trigger ) const

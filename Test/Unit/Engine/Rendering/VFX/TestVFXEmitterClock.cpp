@@ -8,7 +8,17 @@
 #include "Engine/Rendering/VFX/VFXEmitterClock.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/VFX/VFXCPUSimulationTestAccess.h"
 #include "Unit/Engine/Rendering/VFX/VFXTestCurve.h"
+
+namespace sw
+{
+    /** @struct VFXEmitterClockTestAccess @brief `VFXEmitterClock` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct VFXEmitterClockTestAccess
+    {
+        static uint64 getLifetimeWindowSteps( const VFXEmitterDef& def, float32 stepSeconds ) { return VFXEmitterClock::getLifetimeWindowSteps( def, stepSeconds ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestVFXEmitterClock )
 
@@ -44,7 +54,7 @@ SW_TEST_CASE( VFXEmitterClockTest, SkipExpiredStepsKeepsScheduleWithinLifetimeWi
 {
     const float32                         step   = constant::time::kDefaultFixedStepSeconds;
     const shared_ptr<const VFXEmitterDef> pDef   = VFXEmitterClockTestUtil::makeLoopingDef();
-    const uint64                          window = VFXEmitterClock::getLifetimeWindowSteps( *pDef, step );
+    const uint64                          window = VFXEmitterClockTestAccess::getLifetimeWindowSteps( *pDef, step );
     constexpr uint64                      kTarget{ 3600 };
     SW_REQUIRE_TRUE( window < kTarget );
 
@@ -75,11 +85,11 @@ SW_TEST_CASE( VFXEmitterClockTest, RewoundSimulationMatchesTheForwardRun )
     VFXCPUSimulation                      rewound{ pDef, 7u, 1.0f };
     for ( int32 index = 0; index < 90; ++index )
     {
-        forward.step( step, nullptr );
+        VFXCPUSimulationTestAccess::step( forward, step, nullptr );
     }
     for ( int32 index = 0; index < 200; ++index )
     {
-        rewound.step( step, nullptr );
+        VFXCPUSimulationTestAccess::step( rewound, step, nullptr );
     }
     rewound.rewind( Duration::fromSeconds( step * 110.5f ), nullptr );
     SW_EXPECT_EQUAL( rewound.getStepCount(), forward.getStepCount() );
@@ -106,7 +116,7 @@ SW_TEST_CASE( VFXEmitterClockTest, SkipExpiredStepsKeepsStepsInsideWindow )
 {
     const float32                         step   = constant::time::kDefaultFixedStepSeconds;
     const shared_ptr<const VFXEmitterDef> pDef   = VFXEmitterClockTestUtil::makeLoopingDef();
-    const uint64                          window = VFXEmitterClock::getLifetimeWindowSteps( *pDef, step );
+    const uint64                          window = VFXEmitterClockTestAccess::getLifetimeWindowSteps( *pDef, step );
     VFXEmitterClock                       clock{ pDef, 1.0f };
     SW_EXPECT_EQUAL( clock.skipExpiredSteps( 0u, window, step ), 0u );
     SW_EXPECT_EQUAL( clock.skipExpiredSteps( 100u, 100u + window, step ), 0u );

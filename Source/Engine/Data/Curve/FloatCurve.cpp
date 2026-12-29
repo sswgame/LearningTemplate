@@ -17,6 +17,9 @@ namespace sw
         {
             /** @brief 자동 접선의 한도 — 양옆 구간 기울기의 이 배수를 넘으면 단조 구간의 에르미트가 키 값 밖으로 넘친다(Fritsch-Carlson 의 α · β ≤ 3). */
             static constexpr float32 kAutoTangentSlopeLimit = 3.0f;
+
+            /** @brief 키 시간 순서입니다. */
+            static bool isBefore( const FloatCurveKey& left, const FloatCurveKey& right ) { return left._time < right._time; }
         };
     } // namespace
 
@@ -57,7 +60,7 @@ namespace sw
 
     bool FloatCurve::isSorted() const
     {
-        return std::is_sorted( _listKey.begin(), _listKey.end(), &FloatCurveKey::isBefore );
+        return std::is_sorted( _listKey.begin(), _listKey.end(), &FloatCurveInternal::isBefore );
     }
 
     uint32 FloatCurve::addKey( float32 time, float32 value, CurveInterpolation interpolation )
@@ -78,7 +81,7 @@ namespace sw
 
     void FloatCurve::sortAndComputeAutoTangents()
     {
-        VectorUtil::sort<SortStability::Stable>( _listKey, &FloatCurveKey::isBefore );
+        VectorUtil::sort<SortStability::Stable>( _listKey, &FloatCurveInternal::isBefore );
         const size_t keyCount = _listKey.size();
         for ( size_t index = 0; index < keyCount; ++index )
         {

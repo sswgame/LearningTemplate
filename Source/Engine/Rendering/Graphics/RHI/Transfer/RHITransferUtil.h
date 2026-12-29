@@ -37,31 +37,6 @@ namespace sw
         static constexpr Duration kSleep = Duration::fromMicroseconds( 200 );
 
         /**
-         * @brief 폴링 함수 `poll()`(`AsyncLoadState` 를 돌려주는 호출 가능한 것)가 `Pending` 을 벗어날 때까지 되풀이합니다.
-         * @details 템플릿인 까닭은 가짜 폴링으로 시간 초과와 `Failed` 경로를 디바이스 없이 테스트하기 위해서다. 실제 호출은 장치를 받는 오버로드가 한다.
-         * @return `Ready`, `Failed`, 또는 시간이 다 되면 오류를 남기고 `TimedOut` 입니다.
-         */
-        template <typename PollFunction>
-        [[nodiscard]] static RHIWaitResult waitWhilePending( PollFunction&& poll, Duration timeout = kWaitTimeout )
-        {
-            const Deadline deadline = Deadline::after( ClockReference::realTime(), timeout );
-            for ( uint32 iteration = 0;; ++iteration )
-            {
-                const AsyncLoadState status = poll();
-                if ( status == AsyncLoadState::Ready )
-                    return RHIWaitResult::Completed;
-                if ( status == AsyncLoadState::Failed )
-                    return RHIWaitResult::Failed;
-                if ( deadline.isExpired() )
-                {
-                    reportTimeout( timeout );
-                    return RHIWaitResult::TimedOut;
-                }
-                backoff( iteration );
-            }
-        }
-
-        /**
          * @brief 제출 함수 `submit()`(`RHITransferSubmit` 을 돌려주는 호출 가능한 것)을 `Busy` 가 아닐 때까지 되풀이합니다.
          * @details 스테이징이 모자라 `Busy` 이면 GPU 가 진행해 구간을 회수하기를 기다린다. `Busy` 는 다시 시도하면 될 수 있을 때만 쓰는 값이라 이 되풀이가 끝난다.
          * @param outSubmit 마지막 제출의 결과입니다(`Accepted`, `Rejected`, 시간 초과면 마지막 `Busy`).
@@ -85,9 +60,6 @@ namespace sw
 
         /** @brief `submitTextureUpload` 를 제출하고 끝날 때까지 기다립니다. 거절, 실패, 시간 초과면 false 입니다. */
         [[nodiscard]] static bool uploadTexture2DAndWait( IRHIDevice& device, RHITextureHandle texture, const RHITextureUploadDesc& desc );
-
-        /** @brief `submitTextureRegionUpload` 를 제출하고 끝날 때까지 기다립니다. 거절, 실패, 시간 초과면 false 입니다. */
-        [[nodiscard]] static bool uploadTexture2DRegionAndWait( IRHIDevice& device, RHITextureHandle texture, const RHITextureRegionUploadDesc& desc );
 
         /**
          * @brief `submitTextureReadback` 을 제출하고 끝날 때까지 기다린 뒤 결과를 가져옵니다. 거절, 실패, 시간 초과면 false 입니다.
@@ -164,9 +136,6 @@ namespace sw
                 return *this;
             }
 
-            /** @brief 티켓을 들고 있으면 true 입니다. */
-            [[nodiscard]] bool isValid() const noexcept { return _pDevice != nullptr && _ticket.isValid(); }
-
             /** @brief 진행 상태를 묻습니다. 비어 있으면 `Failed` 입니다. */
             [[nodiscard]] AsyncLoadState poll() const
             {
@@ -185,6 +154,17 @@ namespace sw
                 return true;
             }
 
+        private:
+            friend struct PendingReadbackTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+            /** @brief 티켓 · 계수 칸을 놓지 않고 비웁니다(옮겨 간 쪽 · 이미 놓은 쪽). */
+            void clear() noexcept
+            {
+                _pDevice   = nullptr;
+                _ticket    = RHITransferTicket{};
+                _pHeldSlot = nullptr;
+            }
+
             /** @brief 결과를 버립니다. 비어 있으면 아무 일도 하지 않습니다. */
             void discard() noexcept
             {
@@ -194,14 +174,8 @@ namespace sw
                 clear();
             }
 
-        private:
-            /** @brief 티켓 · 계수 칸을 놓지 않고 비웁니다(옮겨 간 쪽 · 이미 놓은 쪽). */
-            void clear() noexcept
-            {
-                _pDevice   = nullptr;
-                _ticket    = RHITransferTicket{};
-                _pHeldSlot = nullptr;
-            }
+            /** @brief 티켓을 들고 있으면 true 입니다. */
+            [[nodiscard]] bool isValid() const noexcept { return _pDevice != nullptr && _ticket.isValid(); }
 
         private:
             IRHIDevice*       _pDevice;
@@ -210,6 +184,8 @@ namespace sw
         };
 
     private:
+        friend struct RHITransferUtilTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 시간 초과 오류를 로그로 남깁니다(템플릿 본문이 로그 매크로를 헤더에 들이지 않게 cpp 에 둡니다). */
         static void reportTimeout( Duration timeout );
         /** @brief 기다리는 `iteration` 번째 걸음입니다. 처음 `kYieldCountBeforeSleep` 번은 다른 스레드에 양보하고, 그 뒤로는 `kSleep` 만큼 잡니다. */
@@ -225,5 +201,30 @@ namespace sw
         static void* acquireHeldSlot() noexcept;
         /** @brief `acquireHeldSlot` 의 칸을 놓습니다. 다른 스레드에서 놓으면 단언이 걸리고 아무것도 하지 않습니다. nullptr 이면 아무 일도 하지 않습니다. */
         static void releaseHeldSlot( void* pSlot ) noexcept;
+
+        /**
+         * @brief 폴링 함수 `poll()`(`AsyncLoadState` 를 돌려주는 호출 가능한 것)가 `Pending` 을 벗어날 때까지 되풀이합니다.
+         * @details 템플릿인 까닭은 가짜 폴링으로 시간 초과와 `Failed` 경로를 디바이스 없이 테스트하기 위해서다. 실제 호출은 장치를 받는 오버로드가 한다.
+         * @return `Ready`, `Failed`, 또는 시간이 다 되면 오류를 남기고 `TimedOut` 입니다.
+         */
+        template <typename PollFunction>
+        [[nodiscard]] static RHIWaitResult waitWhilePending( PollFunction&& poll, Duration timeout = kWaitTimeout )
+        {
+            const Deadline deadline = Deadline::after( ClockReference::realTime(), timeout );
+            for ( uint32 iteration = 0;; ++iteration )
+            {
+                const AsyncLoadState status = poll();
+                if ( status == AsyncLoadState::Ready )
+                    return RHIWaitResult::Completed;
+                if ( status == AsyncLoadState::Failed )
+                    return RHIWaitResult::Failed;
+                if ( deadline.isExpired() )
+                {
+                    reportTimeout( timeout );
+                    return RHIWaitResult::TimedOut;
+                }
+                backoff( iteration );
+            }
+        }
     };
 } // namespace sw

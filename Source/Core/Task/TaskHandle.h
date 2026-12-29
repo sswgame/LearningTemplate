@@ -65,9 +65,6 @@ namespace sw
         /** @brief 태스크의 우선순위를 정합니다. 태스크 큐는 High · Normal · Low 세 줄이라 Highest 는 High 로, Lowest 는 Low 로 접어 둔다. */
         TaskHandle& setPriority( Priority priority );
 
-        /** @brief 태스크의 우선순위를 반환합니다(High · Normal · Low 가운데 하나). */
-        Priority getPriority() const;
-
         /**
          * @brief 이 태스크가 targetTask 보다 반드시 먼저 끝나도록 DAG 선후 의존성을 겁니다.
          * @param targetTask 이 태스크가 끝난 뒤 실행될 후속 태스크
@@ -95,15 +92,6 @@ namespace sw
         [[nodiscard]] bool runAfter( const TaskHandle& dependencyTask ) const;
 
         /**
-         * @brief 이 태스크가 끝나면 자동으로 실행될 후속 태스크(continuation)를 만들어 연결합니다.
-         * @param nextTaskDelegate 이어서 실행할 델리게이트
-         * @param affinity 후속 태스크를 실행할 스레드
-         * @return 새로 만든 후속 태스크의 핸들. 매니저가 멈추는 중이면 빈 핸들입니다. 후속은 새로 만든 노드라 사이클이 될 수 없습니다.
-         * @note 후속 본문은 선행이 취소돼도 돕니다(`cancel` 참고). 선행이 취소됐는지는 후속이 `isCancelled` 로 물어야 합니다.
-         */
-        TaskHandle then( const TaskDelegate& nextTaskDelegate, TaskThreadAffinity affinity = TaskThreadAffinity::Any );
-
-        /**
          * @brief 태스크를 취소합니다. 아직 실행 중이 아니면 본문을 건너뜁니다.
          * @details 취소는 전파되지 않습니다. 취소된 태스크도 실행 차례가 오면 본문만 건너뛰고 평소처럼 끝난 것으로 처리되어
          *          후속(`runBefore` · `then` · `whenAll`)의 선행 하나가 풀립니다. 그래서 취소가 후속의 `waitAll` 을 영영 막지
@@ -113,9 +101,6 @@ namespace sw
          *          태스크 본문에서 예외를 던지면 안 됩니다 — 잡는 곳이 없고 실패는 반환값 · 로그로 다룹니다.
          */
         bool cancel();
-
-        /** @brief 태스크가 취소됐는지 반환합니다. 후속 본문이 선행의 취소를 알려면 선행 핸들로 이것을 부릅니다(핸들이 노드를 붙들어 둡니다). */
-        bool isCancelled() const;
 
         /**
          * @brief 태스크의 본문과, 본문 안에서 만든 자식 태스크가 모두 끝났는지 반환합니다. 기다리지 않고 묻기만 합니다.
@@ -129,8 +114,18 @@ namespace sw
         void submit();
 
     private:
+        friend struct TaskHandleTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 노드의 참조 하나를 넘겨받아 핸들을 만듭니다(참조 수를 올리지 않는다, 매니저 전용). */
         explicit TaskHandle( TaskNode* pNode );
+        /**
+         * @brief 이 태스크가 끝나면 자동으로 실행될 후속 태스크(continuation)를 만들어 연결합니다.
+         * @param nextTaskDelegate 이어서 실행할 델리게이트
+         * @param affinity 후속 태스크를 실행할 스레드
+         * @return 새로 만든 후속 태스크의 핸들. 매니저가 멈추는 중이면 빈 핸들입니다. 후속은 새로 만든 노드라 사이클이 될 수 없습니다.
+         * @note 후속 본문은 선행이 취소돼도 돕니다(`cancel` 참고). 선행이 취소됐는지는 후속이 `isCancelled` 로 물어야 합니다.
+         */
+        TaskHandle then( const TaskDelegate& nextTaskDelegate, TaskThreadAffinity affinity = TaskThreadAffinity::Any );
 
     private:
         TaskNode* _pNode{ nullptr };

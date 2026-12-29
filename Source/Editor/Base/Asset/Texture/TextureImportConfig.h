@@ -203,9 +203,6 @@ namespace sw::editor
         /** @brief 파일에서 설정을 로드합니다. 규칙 파일은 필수다 — 없거나 읽지 못하면 오류를 남기고 false 입니다(기본 규칙으로 임포트하면 결과가 말없이 바뀐다). */
         [[nodiscard]] bool loadFromFile( const AbsolutePath& configPath );
 
-        /** @brief 글에서 설정을 파싱합니다. 글은 JSON 입니다. 틀리면 false 이고 설정은 부르기 전 그대로입니다(핫 리로드가 틀린 규칙 파일 때문에 쓰던 규칙을 잃지 않는다). */
-        [[nodiscard]] bool load( string_view text );
-
         /**
          * @brief 원본 @p relativePath 서술의 임포트 예외 @p listOverride 가 선언한 쓰임(`type`)의 설정 위에 나머지 예외를 마지막 층으로 읽습니다. 우선순위는 쓰임 < 서술이다.
          * @details 규칙 파일과 같은 파서(`JSONFields`)다. `type` 가 없거나 모르는 쓰임이면 고를 수 있는 쓰임을 적은 `_error` 다(이름으로 짐작해 제안하지 않는다).
@@ -220,8 +217,12 @@ namespace sw::editor
         [[nodiscard]] const TextureImportRule& getTypeRule( TextureType type ) const;
 
     private:
+        friend struct TextureImportConfigTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 빈 설정에 @p text 를 읽습니다. `load` 가 새 값에 부르므로 진 읽기의 반쯤 읽은 표는 버려진다. */
         [[nodiscard]] bool readText( string_view text );
+        /** @brief 글에서 설정을 파싱합니다. 글은 JSON 입니다. 틀리면 false 이고 설정은 부르기 전 그대로입니다(핫 리로드가 틀린 규칙 파일 때문에 쓰던 규칙을 잃지 않는다). */
+        [[nodiscard]] bool load( string_view text );
 
     private:
         vector<TextureImportRule> _listTypeRule; ///< 쓰임 값(`TextureType`)마다 한 줄

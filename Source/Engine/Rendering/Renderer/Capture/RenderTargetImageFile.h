@@ -24,8 +24,6 @@ namespace sw
     struct SW_API RenderTargetImageFile
     {
 
-        /** @brief @p localTime 의 스크린샷 기본 경로 `Screenshots/<yyyyMMdd-HHmmss>.png` 입니다(언리얼 HighResShot, 유니티 Game view 스크린샷과 같은 PNG). */
-        static AbsolutePath makeScreenshotPath( const LocalCalendarTime& localTime );
         /** @brief 지금 지역 시각의 스크린샷 기본 경로를 빈 파일로 잡아 돌려줍니다(같은 초면 `-2` …). 잡지 못하면 빈 글입니다(이유는 로그). */
         static AbsolutePath reserveScreenshotPath();
 
@@ -46,5 +44,11 @@ namespace sw
          * @details 픽셀을 먼저 들여다보는 쪽(편집기 UI 캡처의 마젠타 비율)이 푼 결과를 그대로 넘긴다 - 예전에는 `writeImageFile` 이 같은 그림을 한 번 더 풀었다.
          */
         [[nodiscard]] static bool writeRGBA8File( const vector<uint8>& rgbaBytes, uint32 width, uint32 height, const AbsolutePath& outFilePath );
+
+    private:
+        friend struct RenderTargetImageFileTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief @p localTime 의 스크린샷 기본 경로 `Screenshots/<yyyyMMdd-HHmmss>.png` 입니다(언리얼 HighResShot, 유니티 Game view 스크린샷과 같은 PNG). */
+        static AbsolutePath makeScreenshotPath( const LocalCalendarTime& localTime );
     };
 } // namespace sw

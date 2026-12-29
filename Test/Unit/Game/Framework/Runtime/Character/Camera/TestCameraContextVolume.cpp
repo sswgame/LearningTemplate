@@ -23,6 +23,8 @@
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
 #include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
+#include "Unit/Game/Framework/Runtime/Base/Trigger/TriggerComponentTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Character/Camera/CameraManagerComponentTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestCameraContextVolume )
 
@@ -223,7 +225,7 @@ SW_TEST_CASE( CameraContextVolumeTest, OnceVolumeStillReleasesTheMeasuredActivat
 {
     CameraVolumeScene                   scene;
     CameraContextVolumeComponent* const pVolume = scene.addMeasuredVolume( "Cave" );
-    pVolume->setOnce( true );
+    TriggerComponentTestAccess::setOnce( *pVolume, true );
     scene._manager.beginPlay();
 
     for ( uint32 visit = 0; visit < 2; ++visit )
@@ -249,13 +251,13 @@ SW_TEST_CASE( CameraContextVolumeTest, MovedViewTargetReleasesOverlappingVolumes
     CameraManagerComponent* const pCameraManager = pPlayerView->addComponent<CameraManagerComponent>();
     GameObject* const             pOtherCamera   = scene._manager.createGameObject( hashed_string( "OtherCamera" ) );
     (void)pOtherCamera->addComponent<CameraComponent>();
-    pCameraManager->setViewTarget( scene._pDirector->getOwner().getHandle() );
+    CameraManagerComponentTestAccess::setViewTarget( *pCameraManager, scene._pDirector->getOwner().getHandle() );
     scene._manager.beginPlay();
 
     scene.overlap( *pHall, true, *scene._pTarget );
     scene.overlap( *pRoom, true, *scene._pTarget );
     SW_REQUIRE_TRUE( scene.isIndoor() );
-    pCameraManager->setViewTarget( pOtherCamera->getHandle() );
+    CameraManagerComponentTestAccess::setViewTarget( *pCameraManager, pOtherCamera->getHandle() );
     scene.tick();
     SW_EXPECT_FALSE( scene.isIndoor() );
     scene.overlap( *pHall, false, *scene._pTarget );
@@ -348,7 +350,7 @@ SW_TEST_CASE( CameraContextVolumeTest, ContextActionDrivesTheCameraThatFollowsTh
     CameraVolumeScene       scene;
     TriggerComponent* const pSwitch   = scene._manager.createGameObject( hashed_string( "Switch" ) )->addComponent<TriggerComponent>();
     GameObject* const       pStranger = scene._manager.createGameObject( hashed_string( "Stranger" ) );
-    pSwitch->setOnce( false );
+    TriggerComponentTestAccess::setOnce( *pSwitch, false );
     scene._manager.beginPlay();
 
     SW_REQUIRE_TRUE( pSwitch->setEnterActions( "camera.context(Indoor)" ) );

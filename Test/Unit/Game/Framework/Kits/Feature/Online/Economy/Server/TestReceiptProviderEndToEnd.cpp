@@ -30,7 +30,9 @@
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Network/HTTP/HTTPServerRequestTestAccess.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Economy/Server/AppleJWSTestSigner.h"
+#include "Unit/Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderGroupTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Server/OnlineRuntimeFixture.h"
 #include "Unit/Game/Framework/Runtime/Online/Server/ProviderEndpointTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
@@ -103,7 +105,7 @@ namespace
             if ( request._path == "/token" )
             {
                 ++_tokenRequestCount;
-                SW_EXPECT_TRUE( request.getBodyText().find( "assertion=" ) != string_view::npos );
+                SW_EXPECT_TRUE( HTTPServerRequestTestAccess::getBodyText( request ).find( "assertion=" ) != string_view::npos );
                 body = R"({"access_token":"google-token","expires_in":3600})";
             }
             else if ( request._path.find( "QueryTxn" ) != string::npos )
@@ -223,7 +225,7 @@ namespace
             const optional<AbsolutePath> trustFile     = AbsolutePath::tryMake( _endpoint._trustFile );
             HTTP2ConnectionDesc          http2Settings;
             http2Settings._maxControlRepliesPerSecond = 32; // 온라인 서버 설정 파일의 값
-            expected<void> providers                  = _providers.initialize( providersFile, trustFile, _clock, http2Settings );
+            expected<void> providers                  = OnlineProviderGroupTestAccess::initialize( _providers, providersFile, trustFile, _clock, http2Settings );
             if ( providers.has_value() == false )
                 return providers;
             for ( int32 index = 0; index < _providers.getProviderCount(); ++index )

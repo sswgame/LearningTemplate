@@ -77,8 +77,6 @@ namespace sw
          * @return 이번에 읽은 프레임(프로파일러가 이어 씁니다), 읽지 못했으면 nullptr 입니다. 다음 `readBack` 까지 유효합니다.
          */
         const RHITimestampFrame* readBack( IRHIDevice* pDevice, bool bProfilerRecording );
-        /** @brief 이미 읽은 프레임에서 표본을 냅니다. 시작 · 끝 슬롯이 기록되지 않았으면(음수 · 거꾸로) 표본을 내지 않고 false 입니다. GPU 없이 테스트합니다. */
-        bool publishFrame( const RHITimestampFrame& frame );
 
         /** @brief 디바이스를 잊습니다(백엔드 교체). 새 디바이스의 슬롯이 열렸는지 다시 볼 때까지 타임스탬프를 쓰지 않습니다. 표본 순번은 이어 갑니다. */
         void clearDevice();
@@ -89,7 +87,11 @@ namespace sw
         [[nodiscard]] GPUFrameSample getLatest() const;
 
     private:
+        friend struct GPUFrameTimerTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         void setState( GPUFrameTimerState state );
+        /** @brief 이미 읽은 프레임에서 표본을 냅니다. 시작 · 끝 슬롯이 기록되지 않았으면(음수 · 거꾸로) 표본을 내지 않고 false 입니다. GPU 없이 테스트합니다. */
+        bool publishFrame( const RHITimestampFrame& frame );
 
     private:
         /// @brief 마지막으로 읽은 프레임입니다(렌더 스레드). `readBack` 이 돌려주는 포인터가 가리킨다.

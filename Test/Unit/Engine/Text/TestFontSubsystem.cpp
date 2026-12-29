@@ -14,21 +14,15 @@
 #include "Engine/Text/TextLayoutEngine.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Memory/MemoryTestAccess.h"
 #include "Unit/Engine/Text/FakeFontRasterizer.h"
+#include "Unit/Engine/Text/FontSubsystemTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestFontSubsystem )
 
 namespace
 {
-    /** @brief 폰트 서비스의 경고 기록을 `PROPERTY( NoSave )` 개발 구성 칸으로 읽습니다. */
-    struct FontSubsystemTestAccess
-    {
-        static constexpr const utf8* kWarnedOnceField = "_warnedOnce";
-
-        static uint32 getWarnedOnceCount( const sw::FontSubsystem& service ) { return static_cast<uint32>( sw::test::ReflectedFieldRead::readReference<sw::OnceKeySet>( service, kWarnedOnceField ).getCount() ); }
-    };
-
     struct FontSubsystemTestUtil
     {
         static constexpr const utf8* kLatinPath  = "test/fonts/latin.ttf";
@@ -63,11 +57,11 @@ SW_TEST_CASE( FontSubsystemTest, RasterizerLibraryUsesTheEngineAllocator )
         constexpr uint64          kMinLibraryBlocks = 8; // 엔진 쪽 할당은 래스터라이저 객체 하나다
         const sw::ScopedMemoryTag memoryScope{ sw::MemoryTag::UI };
         const int64               beforeBytes = sw::Memory::getThreadLiveBytes( sw::MemoryTag::UI );
-        const uint64              beforeCount = sw::Memory::getThreadAllocationCount();
+        const uint64              beforeCount = sw::MemoryTestAccess::getThreadAllocationCount();
         {
             const sw::unique_ptr<sw::IFontRasterizer> pRasterizer = sw::IFontRasterizer::createDefault();
             SW_REQUIRE_NOT_NULL( pRasterizer.get() );
-            SW_EXPECT_TRUE( sw::Memory::getThreadAllocationCount() - beforeCount > kMinLibraryBlocks );
+            SW_EXPECT_TRUE( sw::MemoryTestAccess::getThreadAllocationCount() - beforeCount > kMinLibraryBlocks );
         }
         SW_EXPECT_EQUAL( beforeBytes, sw::Memory::getThreadLiveBytes( sw::MemoryTag::UI ) );
     }
@@ -77,7 +71,7 @@ SW_TEST_CASE( FontSubsystemTest, RasterizerLibraryUsesTheEngineAllocator )
 SW_TEST_CASE( FontSubsystemTest, CatalogDefaultFamilyOpens )
 {
     sw::FontSubsystem fontService;
-    SW_REQUIRE_TRUE( fontService.initialize( sw::AssetID{ sw::engine::EngineScopeUtil::getSubsystem<sw::EngineDefaultAssets>()._fontCatalog.get() } ) );
+    SW_REQUIRE_TRUE( sw::FontSubsystemTestAccess::initialize( fontService, sw::AssetID{ sw::engine::EngineScopeUtil::getSubsystem<sw::EngineDefaultAssets>()._fontCatalog.get() } ) );
     SW_EXPECT_TRUE( fontService.isInitialized() );
     const sw::FontFallbackChain chain = fontService.getOrCreateFallbackChain( sw::FontDesc{} );
     SW_REQUIRE_TRUE( chain._faceCount >= 1 );
@@ -91,7 +85,7 @@ SW_TEST_CASE( FontSubsystemTest, CatalogDefaultFamilyOpens )
 SW_TEST_CASE( FontSubsystemTest, RepeatedGlyphLookupsReturnTheSameValues )
 {
     sw::FontSubsystem fontService;
-    SW_REQUIRE_TRUE( fontService.initialize( sw::AssetID{ sw::engine::EngineScopeUtil::getSubsystem<sw::EngineDefaultAssets>()._fontCatalog.get() } ) );
+    SW_REQUIRE_TRUE( sw::FontSubsystemTestAccess::initialize( fontService, sw::AssetID{ sw::engine::EngineScopeUtil::getSubsystem<sw::EngineDefaultAssets>()._fontCatalog.get() } ) );
     const sw::FontFallbackChain chain      = fontService.getOrCreateFallbackChain( sw::FontDesc{} );
     uint32                  glyphIndex = 0;
     const sw::FontFaceID    face       = fontService.findFaceForCodepoint( chain, 'A', glyphIndex );
@@ -176,20 +170,20 @@ SW_TEST_CASE( FontSubsystemTest, MissingFamilyWarnsOnceAndIsSkipped )
     desc._family                  = "No Such Family";
     const sw::FontFallbackChain chain = fixture._fontService->getOrCreateFallbackChain( desc );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( chain._faceCount ) ); // 기본 가족만
-    SW_EXPECT_EQUAL( 1u, FontSubsystemTestAccess::getWarnedOnceCount( *fixture._fontService ) );
+    SW_EXPECT_EQUAL( 1u, sw::FontSubsystemTestAccess::getWarnedOnceCount( *fixture._fontService ) );
 
     desc._weight = sw::FontWeight::Bold;
     (void)fixture._fontService->getOrCreateFallbackChain( desc );
     fixture._fontService->invalidateFallbackChains();
     (void)fixture._fontService->getOrCreateFallbackChain( desc );
-    SW_EXPECT_EQUAL( 1u, FontSubsystemTestAccess::getWarnedOnceCount( *fixture._fontService ) );
+    SW_EXPECT_EQUAL( 1u, sw::FontSubsystemTestAccess::getWarnedOnceCount( *fixture._fontService ) );
 
     uint32               glyphIndex = 7;
     const sw::FontFaceID face       = fixture._fontService->findFaceForCodepoint( chain, 0x0627u, glyphIndex ); // 아랍 알리프 — 어느 면에도 없다
     SW_EXPECT_EQUAL( chain._arrFace[0], face );
     SW_EXPECT_EQUAL( 0u, glyphIndex );
     (void)fixture._fontService->findFaceForCodepoint( chain, 0x0627u, glyphIndex ); // 면을 미리 열거나 경고 횟수만 본다(위 설명)
-    SW_EXPECT_EQUAL( 2u, FontSubsystemTestAccess::getWarnedOnceCount( *fixture._fontService ) );
+    SW_EXPECT_EQUAL( 2u, sw::FontSubsystemTestAccess::getWarnedOnceCount( *fixture._fontService ) );
 }
 
 /**
@@ -338,7 +332,7 @@ SW_TEST_CASE( FontSubsystemTest, LayoutShapesWithTheCurrentCultureLanguage )
     const sw::FontCatalogDef catalog = FontSubsystemTestUtil::makeLatinHangulCatalog();
     SW_EXPECT_LOG( "Text.FontFamilyMissing" ); // 테스트 카탈로그에 없는 문화권 대체 가족이 한 번씩 경고한다
     SW_REQUIRE_TRUE( fixture.initialize( catalog ) );
-    SW_EXPECT_EQUAL( sw::string( "ja" ), fixture._fontService->getCurrentLanguage() );
+    SW_EXPECT_EQUAL( sw::string( "ja" ), sw::FontSubsystemTestAccess::getCurrentLanguage( *fixture._fontService ) );
 
     sw::TextLayoutEngine layout( *fixture._fontService );
     sw::TextLayoutStyle  style{};
@@ -409,7 +403,7 @@ SW_TEST_CASE( FontSubsystemTest, FormatControlsAreNotMissingGlyphs )
     const sw::FontFallbackChain chain = fixture._fontService->getOrCreateFallbackChain( desc );
     uint32                  glyphIndex{ 0 };
     (void)fixture._fontService->findFaceForCodepoint( chain, 0x202Eu, glyphIndex );
-    SW_EXPECT_EQUAL( 0u, FontSubsystemTestAccess::getWarnedOnceCount( *fixture._fontService ) );
+    SW_EXPECT_EQUAL( 0u, sw::FontSubsystemTestAccess::getWarnedOnceCount( *fixture._fontService ) );
 }
 
 SW_TEST_FILE_END()

@@ -35,11 +35,6 @@ namespace sw
         int32  _playSeconds{ 0 };
         int32  _extraMinutes{ 0 }; ///< 오늘 PIN 으로 늘린 분
 
-        /** @brief 생년 · 생월의 만 나이입니다. 날짜가 아니거나 미래 · 150 세 넘음이면 `kUnknown` 입니다. */
-        static int32 computeAge( int32 birthYear, int32 birthMonth, const CalendarDate& today );
-        /** @brief @p age 이하에서 가장 큰 구간 시작 나이입니다. 구간 표가 비면 `kUnknown` 입니다. */
-        static int32 findBand( const vector<ContentAgeBand>& listBand, int32 age );
-
         /** @brief 구간과 상한 가운데 작은 쪽입니다. 둘 다 없으면 `kUnknown` 입니다. */
         int32 getPlayerAge() const;
         bool  hasPin() const { return _pinHash.empty() == false; }
@@ -55,5 +50,13 @@ namespace sw
         string serialize() const;
         /** @brief `serialize` 의 글을 읽습니다. 모르는 키 · 틀린 수가 있으면 false 이고 값은 기본값입니다. */
         [[nodiscard]] bool deserialize( string_view text );
+
+    private:
+        friend struct ContentAgeProfileTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 생년 · 생월의 만 나이입니다. 날짜가 아니거나 미래 · 150 세 넘음이면 `kUnknown` 입니다. */
+        static int32 computeAge( int32 birthYear, int32 birthMonth, const CalendarDate& today );
+        /** @brief @p age 이하에서 가장 큰 구간 시작 나이입니다. 구간 표가 비면 `kUnknown` 입니다. */
+        static int32 findBand( const vector<ContentAgeBand>& listBand, int32 age );
     };
 } // namespace sw

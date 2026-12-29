@@ -54,10 +54,10 @@ namespace sw
         void commitChange() { _current = std::move( _pending ); }
         /** @brief 바꾸지 못했다 — 새 예약만 돌려주고 옛 예약(실제 크기)은 그대로 둔다. */
         void abandonChange() { _pending = TextureStreamingReservation{}; }
-        /** @brief 지금 텍스처 크기로 쥔 바이트입니다. */
-        uint64 getBytes() const { return _current.getBytes(); }
 
     private:
+        friend struct TextureStreamingReservationSlotTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         TextureStreamingReservation _current;
         TextureStreamingReservation _pending;
     };

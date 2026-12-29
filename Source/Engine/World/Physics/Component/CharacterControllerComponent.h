@@ -132,11 +132,6 @@ namespace sw
          */
         void launch( const float3& velocity );
         /**
-         * @brief 이어받은 운동을 다음 스텝에 모두 지웁니다 — 수직 속도 · 걷는 속도 · 필드 속도 · 공중 관성, 그리고 그 전에 쌓인 점프 · 발사 · 루트 모션 대기(언리얼 CharacterMovement `StopMovementImmediately`).
-         * @details 요청 속도(`setMoveVelocity`)는 조종 입력이라 남긴다. 순간이동(`teleportTo`)과 함께 부르면 "그 자리에 멈춰 놓기" 다(언리얼 `ETeleportType::ResetPhysics`). 아무 스레드에서 불러도 됩니다.
-         */
-        void stopMovementImmediately();
-        /**
          * @brief 돌려준 구독을 쥔 동안 캐릭터를 시뮬레이션에서 뺍니다(탑승 · 래그돌 · 연출). 쥔 쪽이 여럿이면 마지막 하나가 놓을 때 돌아옵니다.
          * @details 멈춘 동안 들어온 충격(점프 · 발사 · 루트 모션 · 필드)은 쌓지 않고 버린다 — 돌아온 첫 걸음에 몰아 나가지 않는다(언리얼 `MOVE_None` 이 대기 충격 · 루트 모션을 비우는 것과 같다).
          *          `setActive` 로 끄고 켜면 먼저 끈 쪽의 뜻을 나중에 켠 쪽이 지운다(래그돌이 일어나며 좌석에 앉은 몸의 캡슐을 켰다) — 까닭마다 자기 구독을 쥔다. 게임 스레드, 틱 밖에서 부른다.
@@ -168,8 +163,6 @@ namespace sw
         const PhysicsFieldSample& getPhysicsField() const { return _frameField; }
         /** @brief 위가 +Y 인 중력 좌표를 월드로 옮기는 회전입니다. 지역 필드의 `_gravityUp` 을 따라 돌고, 그런 지역을 만난 적이 없으면 항등입니다. */
         const quaternion& getGravityFrame() const { return _gravityFrame; }
-        /** @brief 지금 몸의 위 방향(월드 단위 벡터)입니다. */
-        float3 getUpDirection() const { return float3::transform( float3{ 0.0f, 1.0f, 0.0f }, _gravityFrame ); }
         /** @brief 위 방향의 Y 성분입니다(감시 값 — 평지 1, 행성 아랫면 -1). */
         FUNCTION( Watch = "Gravity.UpY", Tooltip = "Y of the character's up direction: 1 on flat ground, -1 on the underside of a planet" )
         float32 getUpY() const { return getUpDirection()._y; }
@@ -214,9 +207,7 @@ namespace sw
         float32 getRadius() const { return _radius; }
         void    setRadius( float32 radius );
         float32 getHalfHeight() const { return _halfHeight; }
-        void    setHalfHeight( float32 halfHeight );
         float32 getStepHeight() const { return _stepHeight; }
-        void    setStepHeight( float32 stepHeight );
 
         /**
          * @brief 이 캐릭터의 걸음을 물리 고정 스텝 대신 부른 쪽이 `simulateMotion` 으로 돌립니다(유니티 `Physics.simulationMode = Script`, Godot 의 손 `move_and_slide` 자리). 게임 스레드, 틱 밖에서 부릅니다.
@@ -290,6 +281,8 @@ namespace sw
         void serializeInputState( StateIO& io ) override;
 
     private:
+        friend struct CharacterControllerComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief 한 걸음의 속도를 정합니다 — 요청 @p command 와 이번 프레임의 면 속도 · 루트 모션 · 필드 · 오르기(`_frame*`), 이동 계수 @p moveScale 을 이어받은 운동에 얹는다. 백엔드에 넘길 속도를 돌려준다.
          * @details 물리 고정 스텝(`onPrePhysicsStep`)과 손으로 돌리는 걸음(`simulateMotion`)이 함께 쓴다.
@@ -306,6 +299,13 @@ namespace sw
         float3 toGravityWorld( const float3& local ) const { return _gravityFrame == quaternion{} ? local : float3::transform( local, _gravityFrame ); }
         /** @brief 트랜스폼에서 읽은 회전이 지난번에 쓴 중력 좌표를 얹은 것이면 벗깁니다(두 번 얹히지 않게). */
         void stripGravityFrame( quaternion& inoutRotation ) const;
+        /**
+         * @brief 이어받은 운동을 다음 스텝에 모두 지웁니다 — 수직 속도 · 걷는 속도 · 필드 속도 · 공중 관성, 그리고 그 전에 쌓인 점프 · 발사 · 루트 모션 대기(언리얼 CharacterMovement `StopMovementImmediately`).
+         * @details 요청 속도(`setMoveVelocity`)는 조종 입력이라 남긴다. 순간이동(`teleportTo`)과 함께 부르면 "그 자리에 멈춰 놓기" 다(언리얼 `ETeleportType::ResetPhysics`). 아무 스레드에서 불러도 됩니다.
+         */
+        void stopMovementImmediately();
+        /** @brief 지금 몸의 위 방향(월드 단위 벡터)입니다. */
+        float3 getUpDirection() const { return float3::transform( float3{ 0.0f, 1.0f, 0.0f }, _gravityFrame ); }
 
     private:
         /** @brief `isSpotFree` 의 몸통입니다. 겹침 결과를 받는 그릇 @p listScratch 를 부르는 쪽이 쥐어 `findFreeSpot` 의 고리 탐색이 자리마다 할당하지 않는다. */

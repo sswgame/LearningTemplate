@@ -11,6 +11,7 @@
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Serialization/Reference/AssetDatabaseTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestAssetIdentityProjectRules )
 
@@ -77,7 +78,7 @@ SW_TEST_CASE( AssetIdentityProjectRulesTest, SharedCasesMatchThePythonTool )
         }
 
         vector<AssetIdentityIssue> listIssue;
-        const AssetDatabase        database = AssetDatabase::create( listFile, rules, listIssue );
+        const AssetDatabase        database = AssetDatabaseTestAccess::create( listFile, rules, listIssue );
         vector<string>             listActual;
         for ( const AssetIdentityIssue& issue : listIssue )
         {
@@ -95,12 +96,12 @@ SW_TEST_CASE( AssetIdentityProjectRulesTest, SharedCasesMatchThePythonTool )
         SW_EXPECT_TRUE_MSG( listActual == listExpected, caseName.c_str() );
 
         const JSONValue map = testCase.get( "_mapGUID" );
-        SW_EXPECT_TRUE_MSG( database.getCount() == map.size(), caseName.c_str() );
+        SW_EXPECT_TRUE_MSG( AssetDatabaseTestAccess::getCount( database ) == map.size(), caseName.c_str() );
         for ( const string& guidText : map.getMemberNames() )
         {
             const optional<AssetGUID> guid = AssetGUID::tryParse( guidText );
             SW_REQUIRE_TRUE( guid.has_value() );
-            SW_EXPECT_TRUE_MSG( StringUtil::equals( database.findPath( *guid ).value_or( string{} ), map.get( guidText ).asString(), TextCase::IgnoreCase ), caseName.c_str() );
+            SW_EXPECT_TRUE_MSG( StringUtil::equals( AssetDatabaseTestAccess::findPath( database, *guid ).value_or( string{} ), map.get( guidText ).asString(), TextCase::IgnoreCase ), caseName.c_str() );
         }
     }
 }

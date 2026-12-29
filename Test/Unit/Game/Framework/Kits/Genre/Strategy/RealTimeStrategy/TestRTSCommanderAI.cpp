@@ -3,7 +3,6 @@
 
 #include "Engine/Gameplay/Behavior/ActionRegistry.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
-#include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSCatalog.h"
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSCommanderAI.h"
@@ -15,7 +14,9 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Engine/Data/Serialization/Serializer/StateIOTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSSimulationTestAccess.h"
 #include "Unit/Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSTestWorld.h"
 
 #include <limits>
@@ -154,7 +155,7 @@ namespace
         {
             Archive written;
             // 리플렉션 머리 뒤 칸은 선언 차례(생각 타이머, 공격 횟수)다. 무한대 · NaN 타이머를 꾸미려고 Countdown 을 거치지 않고 실수를 바로 쓴다
-            StateIO::writeReflectedHeader<RTSCommanderAI>( written );
+            StateIOTestAccess::writeReflectedHeader<RTSCommanderAI>( written );
             written << thinkTimer;
             written << attackWaveCount;
             return sw::StateBytesTestUtil::readFrom( written, inoutAI );
@@ -399,7 +400,7 @@ SW_TEST_CASE( RTSCommanderAITest, ConstructionPrefersIdleWorkerAndSkipsBusyOnes 
     SW_REQUIRE_TRUE( busy.setUp() );
     SW_REQUIRE_TRUE( busy.spawnDepot().isValid() );
     const RTSUnitID movingID = busy.spawnWorker();
-    SW_REQUIRE_TRUE( busy._world->issueMove( movingID, float3{ 30.5f, 0.0f, 30.5f } ) == RTSCommandResult::Ok );
+    SW_REQUIRE_TRUE( RTSSimulationTestAccess::issueMove( *busy._world, movingID, float3{ 30.5f, 0.0f, 30.5f } ) == RTSCommandResult::Ok );
     busy._settings._workerTarget = 2;
     busy.start( "rts.buildProduction" );
     busy.think();
@@ -533,7 +534,7 @@ SW_TEST_CASE( RTSCommanderAITest, ReadStateRefusesCorruptBytes )
     SW_EXPECT_FALSE( RTSCommanderAITestUtil::readFixture( fixture._ai, std::numeric_limits<float32>::quiet_NaN(), 5 ) );
 
     Archive written;
-    StateIO::writeReflectedHeader<RTSCommanderAI>( written );
+    StateIOTestAccess::writeReflectedHeader<RTSCommanderAI>( written );
     written << 0.25f; // 공격 횟수가 없다(잘린 데이터) — 먼저 읽힌 타이머도 되돌아가야 한다
     Archive reading( written.getData(), written.getSize() );
     SW_EXPECT_FALSE( fixture._ai.readState( reading ) );

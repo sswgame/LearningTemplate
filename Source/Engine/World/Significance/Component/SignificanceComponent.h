@@ -74,8 +74,6 @@ namespace sw
         uint32 getTier() const { return _tier; }
         /** @brief 표의 마지막 단계(둘 이상일 때)면 true 입니다 — 소비자가 간이 처리로 내려갑니다. */
         bool isSimplified() const { return _bSimplified == SW_TRUE; }
-        /** @brief 이번 단계의 갱신 주기(프레임)입니다. */
-        uint32 getFramePeriod() const { return _framePeriod; }
         /** @brief 이번 프레임이 차례면 지난 차례 뒤로 모인 시간, 아니면 0 입니다. */
         Duration getScheduledDuration() const { return _turnDuration; }
         /** @brief @p object 의 갱신 주기입니다. 컴포넌트가 없으면 1 입니다. */
@@ -96,6 +94,12 @@ namespace sw
          * @brief 이번 프레임의 단계 · 주기 · 흐른 시간을 적용합니다. 차례는 프레임 번호 @p frameIndex 로 정하고, 단계가 올라간 프레임은 바로 차례입니다.
          */
         void advance( uint32 tier, uint32 framePeriod, bool bSimplified, Duration delta, uint64 frameIndex );
+
+    private:
+        friend struct SignificanceComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 이번 단계의 갱신 주기(프레임)입니다. */
+        uint32 getFramePeriod() const { return _framePeriod; }
 
     private:
         PROPERTY( Category = "Significance", Tooltip = "Objects sharing a tag share the game's score function, tier table and per-tier limits" )

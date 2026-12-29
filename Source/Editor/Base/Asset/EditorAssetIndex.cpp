@@ -201,7 +201,7 @@ namespace sw::editor
                 const bool bMetaRead = readMetaText( absPath, metaText );
                 const bool bRead     = bTextAsset ? FileUtil::readOptionalTextFile( absPath, text ) == ReadResult::Read : bMetaRead;
                 if ( bRead )
-                    outContent = EditorAssetIndex::makeContent( bTextAsset ? &text : nullptr, bMetaRead ? &metaText : nullptr );
+                    outContent = EditorAssetIndexInternal::makeContent( bTextAsset ? &text : nullptr, bMetaRead ? &metaText : nullptr );
                 return bRead;
             }
 
@@ -341,6 +341,20 @@ namespace sw::editor
                 }
                 return content;
             }
+
+            /**
+             * @brief 파일의 글에서 줄의 내용을 뽑습니다. @p pText 는 텍스트 에셋의 글, @p pMetaText 는 원본 곁 `.meta` 의 글이고, 없으면 nullptr 입니다. 아무 스레드에서나 부른다.
+             * @details 정체성은 곁의 `.meta` 에서 읽는다(`.meta` 는 목록의 파일이 아니다 — `EditorContentScan::isListedFile`).
+             */
+            static EditorAssetContent makeContent( const string* pText, const string* pMetaText, const vector<string>& listMountedDomain = {} )
+            {
+                EditorAssetContent content;
+                if ( pText != nullptr )
+                    EditorAssetIndex::extractLinks( *pText, content._listLink, listMountedDomain );
+                if ( pMetaText != nullptr )
+                    content._guid = AssetMeta::findGUID( *pMetaText ); // 엄격한 읽기 · 결함 알림은 `asset-ids` · `AssetDatabase` 가 한다
+                return content;
+            }
         };
     } // namespace
 
@@ -442,16 +456,6 @@ namespace sw::editor
                 inoutData._mapGUIDToPath.erase( itPath );
         }
         inoutData._mapPathToGUID.erase( itGUID );
-    }
-
-    EditorAssetContent EditorAssetIndex::makeContent( const string* pText, const string* pMetaText, const vector<string>& listMountedDomain )
-    {
-        EditorAssetContent content;
-        if ( pText != nullptr )
-            extractLinks( *pText, content._listLink, listMountedDomain );
-        if ( pMetaText != nullptr )
-            content._guid = AssetMeta::findGUID( *pMetaText ); // 엄격한 읽기 · 결함 알림은 `asset-ids` · `AssetDatabase` 가 한다
-        return content;
     }
 
     void EditorAssetIndex::insertEntry( EditorAssetIndexData& inoutData, string_view displayPath, const FileStat& fileStat, EditorAssetContent&& content )
@@ -666,7 +670,7 @@ namespace sw::editor
         // 붙인 디스크 도메인(테스트 · 도구)의 글도 넣으므로 그 도메인 이름을 참조 앞머리로 함께 본다 — 이 함수는 에디터 스레드에서만 부른다.
         vector<string> listMountedDomain;
         editor::EditorSubsystem::getSubsystem<AssetPaths>().collectMountedDiskDomains( listMountedDomain );
-        EditorAssetContent content = makeContent( isTextAsset( displayPath ) ? &copy : nullptr, nullptr, listMountedDomain );
+        EditorAssetContent content = EditorAssetIndexInternal::makeContent( isTextAsset( displayPath ) ? &copy : nullptr, nullptr, listMountedDomain );
         content._guid              = findGUID( displayPath ); // 글만 바뀐다 — 정체성은 곁 `.meta` 의 것이라 있던 값을 지킨다
         insertEntry( _data, displayPath, fileStat, std::move( content ) );
     }

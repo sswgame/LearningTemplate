@@ -156,6 +156,125 @@ namespace sw::editor
                     inoutData._listHoleCell.clear();
                 return true;
             }
+
+            /** @brief 원본(+ 곁 구멍 마스크)을 읽어 높이장으로 만듭니다. */
+            static bool readHeightfield( const AbsolutePath& sourcePath, HeightfieldAsset& outData )
+            {
+                using Internal = HeightfieldImporterInternal;
+                outData        = HeightfieldAsset{};
+                vector<uint8> bytes;
+                if ( AssetSourceLocator::readBytes( sourcePath, bytes ) == false )
+                {
+                    SW_LOG_ERROR_ID( "HeightfieldImporter.FailedReadHeightfieldSource", "Failed to read heightfield source '%#'", sourcePath.str() );
+                    return false;
+                }
+                if ( PathUtil::hasExtension( sourcePath.str(), HeightfieldImporter::kRaw16SourceExtension ) )
+                {
+                    if ( Internal::readRaw16( bytes, sourcePath.str(), outData ) == false )
+                        return false;
+                }
+                else
+                {
+                    int32 width{ 0 };
+                    int32 height{ 0 };
+                    if ( RawImageData::loadGray16FromMemory( bytes.data(), bytes.size(), outData._listHeight, width, height ) == false )
+                        return false;
+                    if ( width != height || width < 2 )
+                    {
+                        SW_LOG_ERROR_ID( "HeightfieldImporter.HeightfieldXMustSquare", "Heightfield '%#' is %#x%# - it must be square and at least 2x2", sourcePath.str(), width, height );
+                        outData = HeightfieldAsset{};
+                        return false;
+                    }
+                    outData._resolution = static_cast<uint32>( width );
+                }
+                if ( outData._resolution > HeightfieldAsset::kMaxResolution )
+                {
+                    SW_LOG_ERROR_ID( "HeightfieldImporter.HeightfieldResolutionMost", "Heightfield '%#' has resolution %# - at most %#", sourcePath.str(), outData._resolution, HeightfieldAsset::kMaxResolution );
+                    return false;
+                }
+                return Internal::readHoles( sourcePath, outData );
+            }
+
+            /** @brief 원본 하나를 임포트해 @p outputPath 에 씁니다. */
+            static bool importHeightfield( const AbsolutePath& sourcePath, const AbsolutePath& outputPath )
+            {
+                HeightfieldAsset data;
+                if ( readHeightfield( sourcePath, data ) == false )
+                    return false;
+                return data.saveToFile( outputPath );
+            }
+
+            /** @brief 콘텐츠 루트 @p contentRoot 기준 원본 경로의 결과 경로입니다(`Content/…/raw/heightfields/x.png` → `Content/…/resource/heightfields/x.heightfield`). */
+            static AbsolutePath makeImportedHeightfieldPath( const AbsolutePath& contentRoot, const AbsolutePath& rawPath )
+            {
+                return AssetImportPipeline::makeImportedPath( contentRoot, rawPath, HeightfieldImporter::kImportFolder, HeightfieldAsset::kExtension );
+            }
+
+            /** @brief 원본 파일이면 true 입니다(곁 파일 `_holes` 와 스플랫 원본 `_splat` 은 아닙니다). */
+            static bool isSourceHeightfield( string_view path )
+            {
+                using Internal = HeightfieldImporterInternal;
+                if ( ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules().isImportSource( HeightfieldImporter::kImportFolder, path ) == false )
+                    return false;
+                const string stem{ PathUtil::removeExtension( path ) };
+                return StringUtil::endsWith( stem, Internal::kHoleSuffix, TextCase::IgnoreCase ) == false && StringUtil::endsWith( stem, Internal::kSplatSuffix, TextCase::IgnoreCase ) == false &&
+                       StringUtil::endsWith( stem, Internal::kSplatHighSuffix, TextCase::IgnoreCase ) == false;
+            }
+
+            /** @brief 스플랫 원본(`<이름>_splat.png`)이면 true 입니다. */
+            static bool isSourceLayerWeights( string_view path )
+            {
+                using Internal = HeightfieldImporterInternal;
+                return PathUtil::hasExtension( path, HeightfieldImporter::kImageSourceExtension ) && StringUtil::endsWith( PathUtil::removeExtension( path ), Internal::kSplatSuffix, TextCase::IgnoreCase );
+            }
+
+            /** @brief 스플랫 원본(RGBA PNG)을 읽어 레이어 가중치로 만듭니다. 알파가 없거나 크기가 범위 밖이면 이유를 남기고 false 를 반환합니다. */
+            static bool readLayerWeights( const AbsolutePath& sourcePath, LayerWeightsAsset& outData )
+            {
+                using Internal = HeightfieldImporterInternal;
+                outData        = LayerWeightsAsset{};
+                // 레이어 0..3 은 `x_splat.png`, 레이어 4..7 은 곁 파일 `x_splat1.png`(없으면 0)다. 둘은 같은 크기여야 한다.
+                RawImageData lowImage;
+                if ( Internal::readSplatImage( sourcePath, lowImage ) == false )
+                    return false;
+                RawImageData       highImage;
+                const AbsolutePath highPath = Internal::makeHighSplatPath( sourcePath );
+                const bool         bHasHigh = FileUtil::exists( highPath );
+                if ( bHasHigh )
+                {
+                    if ( Internal::readSplatImage( highPath, highImage ) == false )
+                        return false;
+                    if ( highImage._width != lowImage._width || highImage._height != lowImage._height )
+                    {
+                        SW_LOG_ERROR_ID( "HeightfieldImporter.SplatSourceXBut", "Splat source '%#' is %#x%# but '%#' is %#x%# - both layer groups must have the same size", sourcePath.str(), lowImage._width, lowImage._height,
+                                         highPath.c_str(), highImage._width, highImage._height );
+                        return false;
+                    }
+                }
+                outData._width          = static_cast<uint32>( lowImage._width );
+                outData._height         = static_cast<uint32>( lowImage._height );
+                const size_t texelCount = static_cast<size_t>( outData._width ) * outData._height;
+                outData._bytes.assign( texelCount * SurfaceLayerWeights::kLayerCount, 0u );
+                for ( size_t texel = 0; texel < texelCount; ++texel )
+                {
+                    Memory::copy( outData._bytes.data() + texel * SurfaceLayerWeights::kLayerCount, lowImage._bytes.data() + texel * 4, 4 );
+                    if ( bHasHigh )
+                        Memory::copy( outData._bytes.data() + texel * SurfaceLayerWeights::kLayerCount + 4, highImage._bytes.data() + texel * 4, 4 );
+                }
+                SW_ASSERT( outData.isValid() ); // 크기는 `readSplatImage` 가 1..kMaxResolution 로 거른 이미지의 것이다
+                return true;
+            }
+
+            /** @brief 스플랫 원본의 결과 경로입니다(`Content/…/raw/heightfields/x_splat.png` → `Content/…/resource/heightfields/x.layerweights`). */
+            static AbsolutePath makeImportedLayerWeightsPath( const AbsolutePath& contentRoot, const AbsolutePath& rawPath )
+            {
+                using Internal = HeightfieldImporterInternal;
+                if ( isSourceLayerWeights( rawPath.str() ) == false )
+                    return {};
+                // `x_splat.png` 의 결과는 높이장과 같은 이름 `x.layerweights` 다. 접미사를 제거하고 같은 경로로 바꾼다.
+                return AssetImportPipeline::makeImportedPath( contentRoot, rawPath.getParent().join( Internal::getSplatBaseName( rawPath ) ).appendSuffix( HeightfieldImporter::kImageSourceExtension ), HeightfieldImporter::kImportFolder,
+                                                              LayerWeightsAsset::kExtension );
+            }
         };
 
         /**
@@ -171,13 +290,13 @@ namespace sw::editor
             uint64      findCodeDigest() const override { return CookCodeDigest::find( CookerID::HeightfieldImport ); }
             bool        isSourceFile( string_view path ) const override
             {
-                return HeightfieldImporter::isSourceHeightfield( path ) || HeightfieldImporter::isSourceLayerWeights( path );
+                return HeightfieldImporterInternal::isSourceHeightfield( path ) || HeightfieldImporterInternal::isSourceLayerWeights( path );
             }
             AbsolutePath makeImportedPath( const AbsolutePath& contentRoot, const AbsolutePath& sourcePath ) const override
             {
-                if ( HeightfieldImporter::isSourceLayerWeights( sourcePath.str() ) )
-                    return HeightfieldImporter::makeImportedLayerWeightsPath( contentRoot, sourcePath );
-                return HeightfieldImporter::makeImportedHeightfieldPath( contentRoot, sourcePath );
+                if ( HeightfieldImporterInternal::isSourceLayerWeights( sourcePath.str() ) )
+                    return HeightfieldImporterInternal::makeImportedLayerWeightsPath( contentRoot, sourcePath );
+                return HeightfieldImporterInternal::makeImportedHeightfieldPath( contentRoot, sourcePath );
             }
             uint64 computeSourceHash( const AbsolutePath& sourcePath, string_view /*assetPath*/, AssetImportInputList& outInput ) const override
             {
@@ -185,79 +304,17 @@ namespace sw::editor
             }
             [[nodiscard]] bool importSource( const AbsolutePath& sourcePath, const AbsolutePath& importedPath, string_view /*assetPath*/ ) const override
             {
-                if ( HeightfieldImporter::isSourceLayerWeights( sourcePath.str() ) )
+                if ( HeightfieldImporterInternal::isSourceLayerWeights( sourcePath.str() ) )
                 {
                     LayerWeightsAsset data;
-                    if ( HeightfieldImporter::readLayerWeights( sourcePath, data ) == false )
+                    if ( HeightfieldImporterInternal::readLayerWeights( sourcePath, data ) == false )
                         return false;
                     return data.saveToFile( importedPath );
                 }
-                return HeightfieldImporter::importHeightfield( sourcePath, importedPath );
+                return HeightfieldImporterInternal::importHeightfield( sourcePath, importedPath );
             }
         };
     } // namespace
-
-    bool HeightfieldImporter::isSourceHeightfield( string_view path )
-    {
-        using Internal = HeightfieldImporterInternal;
-        if ( ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules().isImportSource( kImportFolder, path ) == false )
-            return false;
-        const string stem{ PathUtil::removeExtension( path ) };
-        return StringUtil::endsWith( stem, Internal::kHoleSuffix, TextCase::IgnoreCase ) == false && StringUtil::endsWith( stem, Internal::kSplatSuffix, TextCase::IgnoreCase ) == false &&
-               StringUtil::endsWith( stem, Internal::kSplatHighSuffix, TextCase::IgnoreCase ) == false;
-    }
-
-    bool HeightfieldImporter::isSourceLayerWeights( string_view path )
-    {
-        using Internal = HeightfieldImporterInternal;
-        return PathUtil::hasExtension( path, HeightfieldImporter::kImageSourceExtension ) && StringUtil::endsWith( PathUtil::removeExtension( path ), Internal::kSplatSuffix, TextCase::IgnoreCase );
-    }
-
-    AbsolutePath HeightfieldImporter::makeImportedLayerWeightsPath( const AbsolutePath& contentRoot, const AbsolutePath& rawPath )
-    {
-        using Internal = HeightfieldImporterInternal;
-        if ( isSourceLayerWeights( rawPath.str() ) == false )
-            return {};
-        // `x_splat.png` 의 결과는 높이장과 같은 이름 `x.layerweights` 다. 접미사를 제거하고 같은 경로로 바꾼다.
-        return AssetImportPipeline::makeImportedPath( contentRoot, rawPath.getParent().join( Internal::getSplatBaseName( rawPath ) ).appendSuffix( kImageSourceExtension ), kImportFolder,
-                                                      LayerWeightsAsset::kExtension );
-    }
-
-    bool HeightfieldImporter::readLayerWeights( const AbsolutePath& sourcePath, LayerWeightsAsset& outData )
-    {
-        using Internal = HeightfieldImporterInternal;
-        outData        = LayerWeightsAsset{};
-        // 레이어 0..3 은 `x_splat.png`, 레이어 4..7 은 곁 파일 `x_splat1.png`(없으면 0)다. 둘은 같은 크기여야 한다.
-        RawImageData lowImage;
-        if ( Internal::readSplatImage( sourcePath, lowImage ) == false )
-            return false;
-        RawImageData       highImage;
-        const AbsolutePath highPath = Internal::makeHighSplatPath( sourcePath );
-        const bool         bHasHigh = FileUtil::exists( highPath );
-        if ( bHasHigh )
-        {
-            if ( Internal::readSplatImage( highPath, highImage ) == false )
-                return false;
-            if ( highImage._width != lowImage._width || highImage._height != lowImage._height )
-            {
-                SW_LOG_ERROR_ID( "HeightfieldImporter.SplatSourceXBut", "Splat source '%#' is %#x%# but '%#' is %#x%# - both layer groups must have the same size", sourcePath.str(), lowImage._width, lowImage._height,
-                                 highPath.c_str(), highImage._width, highImage._height );
-                return false;
-            }
-        }
-        outData._width          = static_cast<uint32>( lowImage._width );
-        outData._height         = static_cast<uint32>( lowImage._height );
-        const size_t texelCount = static_cast<size_t>( outData._width ) * outData._height;
-        outData._bytes.assign( texelCount * SurfaceLayerWeights::kLayerCount, 0u );
-        for ( size_t texel = 0; texel < texelCount; ++texel )
-        {
-            Memory::copy( outData._bytes.data() + texel * SurfaceLayerWeights::kLayerCount, lowImage._bytes.data() + texel * 4, 4 );
-            if ( bHasHigh )
-                Memory::copy( outData._bytes.data() + texel * SurfaceLayerWeights::kLayerCount + 4, highImage._bytes.data() + texel * 4, 4 );
-        }
-        SW_ASSERT( outData.isValid() ); // 크기는 `readSplatImage` 가 1..kMaxResolution 로 거른 이미지의 것이다
-        return true;
-    }
 
     bool HeightfieldImporter::isRawHeightfieldPath( string_view path )
     {
@@ -273,18 +330,13 @@ namespace sw::editor
         AssetImportPipeline::importChangedSources( batch, listEntry, importer );
     }
 
-    AbsolutePath HeightfieldImporter::makeImportedHeightfieldPath( const AbsolutePath& contentRoot, const AbsolutePath& rawPath )
-    {
-        return AssetImportPipeline::makeImportedPath( contentRoot, rawPath, kImportFolder, HeightfieldAsset::kExtension );
-    }
-
     uint64 HeightfieldImporter::computeSourceHash( const AbsolutePath& sourcePath, vector<AbsolutePath>& outListInput )
     {
         using Internal          = HeightfieldImporterInternal;
         const uint64 sourceHash = AssetSourceLocator::computeHash( sourcePath );
         if ( sourceHash == 0 )
             return 0;
-        const bool                              bSplat = isSourceLayerWeights( sourcePath.str() );
+        const bool                              bSplat = HeightfieldImporterInternal::isSourceLayerWeights( sourcePath.str() );
         StringBuilder<constant::buffer::kMax64> versionText;
         if ( bSplat )
             versionText.appendFormat( "splat=%#;format=%#", Internal::kSplatImporterVersion, LayerWeightsAsset::kVersion );
@@ -304,51 +356,6 @@ namespace sw::editor
         hasher.add( static_cast<uint64>( sideSize ) );
         hasher.add( sideBytes.data(), sideSize );
         return hasher.finish();
-    }
-
-    bool HeightfieldImporter::readHeightfield( const AbsolutePath& sourcePath, HeightfieldAsset& outData )
-    {
-        using Internal = HeightfieldImporterInternal;
-        outData        = HeightfieldAsset{};
-        vector<uint8> bytes;
-        if ( AssetSourceLocator::readBytes( sourcePath, bytes ) == false )
-        {
-            SW_LOG_ERROR_ID( "HeightfieldImporter.FailedReadHeightfieldSource", "Failed to read heightfield source '%#'", sourcePath.str() );
-            return false;
-        }
-        if ( PathUtil::hasExtension( sourcePath.str(), HeightfieldImporter::kRaw16SourceExtension ) )
-        {
-            if ( Internal::readRaw16( bytes, sourcePath.str(), outData ) == false )
-                return false;
-        }
-        else
-        {
-            int32 width{ 0 };
-            int32 height{ 0 };
-            if ( RawImageData::loadGray16FromMemory( bytes.data(), bytes.size(), outData._listHeight, width, height ) == false )
-                return false;
-            if ( width != height || width < 2 )
-            {
-                SW_LOG_ERROR_ID( "HeightfieldImporter.HeightfieldXMustSquare", "Heightfield '%#' is %#x%# - it must be square and at least 2x2", sourcePath.str(), width, height );
-                outData = HeightfieldAsset{};
-                return false;
-            }
-            outData._resolution = static_cast<uint32>( width );
-        }
-        if ( outData._resolution > HeightfieldAsset::kMaxResolution )
-        {
-            SW_LOG_ERROR_ID( "HeightfieldImporter.HeightfieldResolutionMost", "Heightfield '%#' has resolution %# - at most %#", sourcePath.str(), outData._resolution, HeightfieldAsset::kMaxResolution );
-            return false;
-        }
-        return Internal::readHoles( sourcePath, outData );
-    }
-
-    bool HeightfieldImporter::importHeightfield( const AbsolutePath& sourcePath, const AbsolutePath& outputPath )
-    {
-        HeightfieldAsset data;
-        if ( readHeightfield( sourcePath, data ) == false )
-            return false;
-        return data.saveToFile( outputPath );
     }
 
     AssetImportSummary HeightfieldImporter::importAllHeightfields( const AbsolutePath& contentRoot, WriteMode mode )

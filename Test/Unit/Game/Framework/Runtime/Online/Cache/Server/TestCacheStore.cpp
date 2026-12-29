@@ -10,6 +10,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouterTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/CacheStoreTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheFixture.h"
 
@@ -516,19 +517,19 @@ SW_TEST_CASE( CacheStoreTest, RouterDispatchesRepliesToLiveOwnersOnly )
         ++callCount;
         listGotValue = sw::CacheStoreTestAccess::getBytes( reply );
     } );
-    SW_EXPECT_EQUAL( 2, router.getPendingCount() );
+    SW_EXPECT_EQUAL( 2, sw::CacheStoreRouterTestAccess::getPendingCount( router ) );
     SW_EXPECT_EQUAL( 2, router.getPendingCount( owner ) );
     SW_EXPECT_EQUAL( 2, router.poll() );
     SW_EXPECT_EQUAL( 2, callCount );
     SW_EXPECT_TRUE( listGotValue == makeBytes( "v" ) );
-    SW_EXPECT_EQUAL( 0, router.getPendingCount() );
+    SW_EXPECT_EQUAL( 0, sw::CacheStoreRouterTestAccess::getPendingCount( router ) );
     SW_EXPECT_EQUAL( 0, router.poll() ); // 같은 답이 두 번 오지 않는다
 
     // 주인이 몫을 놓으면 맡긴 답은 버린다(요청 자체는 이미 실행됐다)
     router.submit( sw::CacheRequest::makeSet( "k", makeValue( "w" ), sw::Duration::zero() ), owner, [&callCount]( const sw::CacheReply& )
     { ++callCount; } );
     owner.reset();
-    SW_EXPECT_EQUAL( 0, router.getPendingCount() );
+    SW_EXPECT_EQUAL( 0, sw::CacheStoreRouterTestAccess::getPendingCount( router ) );
     SW_EXPECT_EQUAL( 0, router.poll() );
     SW_EXPECT_EQUAL( 2, callCount );
     SW_EXPECT_TRUE( sw::CacheStoreTestAccess::getBytes( fixture.run( sw::CacheRequest::makeGet( "k" ) ) ) == makeBytes( "w" ) );
@@ -559,7 +560,7 @@ SW_TEST_CASE( CacheStoreTest, RouterRefusesDeadOwnerEmptyDelegateAndEarlySubscri
     SW_EXPECT_EQUAL( 2, unavailableCount );
     SW_EXPECT_FALSE( router.subscribe( "chan", sw::CacheStoreRouter::MessageDelegate{} ).isActive() );
     SW_EXPECT_EQUAL( 0, fixture._store.getPendingCount() ); // 앞에 아무것도 맡기지 않았다
-    SW_EXPECT_EQUAL( 0, router.getPendingCount() );
+    SW_EXPECT_EQUAL( 0, sw::CacheStoreRouterTestAccess::getPendingCount( router ) );
 }
 
 /**
@@ -631,7 +632,7 @@ SW_TEST_CASE( CacheStoreTest, RouterShutdownAnswersPendingExactlyOnce )
     router.shutdown();
     SW_EXPECT_EQUAL( 3, unavailableCount );
     SW_EXPECT_EQUAL( 0, otherCount );
-    SW_EXPECT_EQUAL( 0, router.getPendingCount() );
+    SW_EXPECT_EQUAL( 0, sw::CacheStoreRouterTestAccess::getPendingCount( router ) );
     SW_EXPECT_NULL( router.getStore() );
     SW_EXPECT_FALSE( channel.isActive() );
     SW_EXPECT_FALSE( owner.isActive() );

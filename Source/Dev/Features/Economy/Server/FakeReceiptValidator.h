@@ -28,11 +28,10 @@ namespace sw
         void update( UnixMilliseconds /*now*/ ) override {}
         void pollCompletions( vector<ReceiptValidationResult>& outListResult ) override;
         void pollRefunds( vector<ReceiptRefundNotification>& outListNotification ) override;
-        /** @brief 다음 `pollRefunds` 에 환불 알림 하나를 냅니다(테스트와 개발 서버). */
-        void  pushRefund( string_view transactionID, UnixMilliseconds refunded );
-        int32 getPendingCount() const { return static_cast<int32>( _completionBuffer.getCount() ); }
 
     private:
+        friend struct FakeReceiptValidatorTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         ReceiptBuyerRule                       _buyerRule;
         EventBuffer<ReceiptValidationResult>   _completionBuffer; ///< 맡길 때 정해진 결과 — `pollCompletions` 가 가져간다
         EventBuffer<ReceiptRefundNotification> _refundBuffer;     ///< `pushRefund` 가 쌓은 환불 알림 — `pollRefunds`

@@ -61,16 +61,6 @@ namespace sw
         virtual void resolveRenderAssets();
         /** @brief 읽은 메시 id 와 머티리얼 참조를 리소스로 해석합니다(`resolveRenderAssets`). 편집 중 되돌리기나 프리팹 드래그로 다시 만든 메시가 그려지게 합니다. */
         void onPostLoad() override { resolveRenderAssets(); }
-        /**
-         * @brief `_meshID` 를 메시로 해석합니다. `.mesh` 경로이면 메시 캐시에 로드를 요청하고(`MeshCache::request`), 아니면 내장 도형을 씁니다.
-         * @details 현재 메시가 현재 id 로 잡은 것이면 그대로 둔다(`_resolvedMeshID`. 머티리얼의 `_requestedMaterialPath` 와 같은 규칙이다).
-         *          "메시가 있으면 그대로"로 판정하면 id 를 바꿔도(인스펙터, 붙여넣기, 되돌리기) 이전 메시를 그린다. 비어 있으면 타입의
-         *          기본(`getDefaultMeshID`)을 쓴다. 메시는 단위 큐브, 스프라이트는 사각형이다.
-         *
-         *          에셋이 아직 읽는 중이면 메시 없이 둔다(그리지 않는다 — 기본 메시로 대신 그리지 않는다). 도착하면 씬 프레임의 `AssetArrival` 단계가
-         *          메시를 넣고 렌더 에셋을 다시 해석한다(`resolveRenderAssets` — 파생 타입의 스킨 사본도 그때 만든다). 읽지 못한 에셋은 메시 없이 남는다.
-         */
-        void resolveRuntimeMesh();
         /** @brief 메시 에셋을 아직 읽는 중이면 true 입니다(그때 `getMesh()` 는 nullptr 이다). */
         bool isMeshLoading() const { return _meshLoad.isLoading(); }
         /** @brief 저장되는 메시 id 를 바꾸고 곧바로 해석합니다(프리미티브 이름 또는 `.mesh` 에셋 경로). */
@@ -103,14 +93,6 @@ namespace sw
         void setMaterialPath( string_view path );
         /** @brief 저장되는 머티리얼 에셋 경로입니다. 비어 있으면 씬 기본 머티리얼입니다. */
         hashed_string getMaterialPath() const { return _materialPath.empty() ? hashed_string{} : hashed_string( _materialPath.c_str() ); }
-        /**
-         * @brief `_materialPath` 의 머티리얼을 캐시에서 잡아 등록합니다. 이미 그 경로를 잡았으면 아무것도 하지 않습니다.
-         * @details 로드는 값만 채우므로 시작(`onBeginPlay`), 씬 초기화, 프로퍼티 편집, 세터가 이 함수를 부른다(`resolveRuntimeMesh` 와 같은 역할이다).
-         *          컴포넌트는 디바이스를 모르므로 디바이스 없이 잡고 GPU 업로드를 캐시에 맡긴다(`MaterialCache::requestInitialize`).
-         *          새 것을 등록한 뒤에 이전 것을 해제한다. 해제하는 순간 캐시가 지울 수 있기 때문이다. 경로가 비면 런타임 지정(`setMaterial`)은 건드리지
-         *          않는다(잡아 둔 것이 있을 때만 해제하고 비운다).
-         */
-        void resolveMaterialAsset();
 
         /** @brief 머티리얼 인스턴스를 설정합니다. */
         void setMaterialInstance( shared_ptr<MaterialInstance> instance );
@@ -148,11 +130,6 @@ namespace sw
         void setGPUSpinSeed( uint32 seed );
         /** @brief setGPUSpinSeed 로 정한 값입니다(0 이면 GPU 회전 없음). */
         uint32 getGPUSpinSeed() const { return _gpuSpinSeed; }
-        /**
-         * @brief 정점 애니메이션(VAT) 시간 오프셋(초)을 정합니다. 메시에 VAT 가 걸려 있을 때만 셰이더가 읽습니다(`GPUInstance::_vertexAnimationPhase`).
-         * @details 셰이더는 VAT 시계에 이 값을 더한 시점의 프레임을 그린다. 군중 시스템이 VAT 로 넘길 때 한 번 기록한다(저장하지 않는 런타임 값이다).
-         */
-        void setVertexAnimationPhase( float32 phaseSeconds );
         /** @brief setVertexAnimationPhase 로 정한 값입니다. */
         float32 getVertexAnimationPhase() const { return _vertexAnimationPhase; }
         /**
@@ -186,12 +163,6 @@ namespace sw
          */
         void setPixelSnapUnit( float32 unit );
 
-        /**
-         * @brief 투명 큐의 정렬 키입니다(`Render2DSettings::makeSortKey`: 정렬 레이어와 레이어 안 순서). 0 은 `Default` 레이어, 순서 0 입니다.
-         * @details 투명 물체는 이 키가 작은 것부터 그려지고, 키가 같을 때만 깊이로 구분한다(유니티의 `Renderer.sortingLayerID` 와 `sortingOrder`).
-         *          저장하지 않는다. 저장되는 이름과 순서는 파생 타입(`SpriteComponent`)이 가지고 있다가 여기로 변환해 넣는다. 불투명은 이 키를 보지 않는다.
-         */
-        void setSortKey( uint32 sortKey );
         /** @brief 투명 큐의 정렬 키를 반환합니다. 0 은 기본(`Default` 레이어, 순서 0)입니다. */
         uint32 getSortKey() const { return _sortKey; }
 
@@ -304,27 +275,11 @@ namespace sw
          *          (`pollReadyToAppear`). 바로 보이는 메시(내장 도형, 이미 읽은 에셋)는 1 그대로다.
          */
         float32 getFadeAlpha() const { return _appearance; }
-        /** @brief 0 에서(진행 중이면 지금 값에서) `_appear` 동안 서서히 나타납니다 — 텔레포트처럼 그 자리에 새로 나타나는 경우에 부릅니다. */
-        void beginFadeIn();
-        /** @brief 지금 값에서 `_appear` 동안 서서히 사라집니다. 0 이 되면 그리지 않습니다 — 지우기 전에 부르고 `isFadedOut` 뒤에 지웁니다. */
-        void beginFadeOut();
         /**
          * @brief 순간이동(`SceneComponent::teleportTo`)했을 때 `_bAppearOnTeleport` 면 새 자리에서 다시 나타납니다. 틱 중(워커)에도 불리므로 표시만 하고, 씬 프레임의
          *        도착 단계가 등장을 시작한다.
          */
-        void onTeleported( TeleportType type ) override;
-        /** @brief 사라지기가 끝났으면(등장 비율 0, 진행 없음) true 입니다. */
-        bool isFadedOut() const { return _appearance <= 0.0f && _appearanceRate == 0.0f && _bAwaitingAppearance == SW_FALSE; }
-        /**
-         * @brief 등장 램프를 한 걸음 나아갑니다(비율 0 ~ 1, 속도는 초당). 램프 방향의 끝(오르면 1, 내리면 0)에 닿으면 속도를 0 으로 두고 false, 아직이면 true 입니다.
-         * @details 시간 0 인 걸음은 아무 것도 끝내지 않는다 — 텔레포트 직후 · 멈춘 프레임에 0 에서 오르기 시작한 램프가 끝난 것으로 굳으면 메시가 영영 보이지 않는다.
-         */
-        static bool stepFadeRamp( float32& inoutAppearance, float32& inoutRate, float32 deltaSeconds );
-        /**
-         * @brief 카메라 가림 값을 정합니다(카메라 디렉터가 가린 물체에 프레임마다 준다). 값이 바뀔 때만 렌더 상태를 더티로 표시합니다.
-         * @details 등장 비율과 따로 든다. 등장 디더는 그림자도 함께 버리지만 가림 디더는 카메라 뷰에서만 버려 벽의 그림자가 남는다(binding.hlsli 8-1 절).
-         */
-        void                      setCameraFade( const InstanceCameraFade& fade );
+        void                      onTeleported( TeleportType type ) override;
         const InstanceCameraFade& getCameraFade() const { return _cameraFade; }
         /** @brief 오브젝트의 모든 메시 컴포넌트에 카메라 가림 값을 정합니다. */
         static void setCameraFadeOnObject( const GameObject& owner, const InstanceCameraFade& fade );
@@ -389,8 +344,29 @@ namespace sw
         void onUnregister( GameObjectManager& manager ) override;
         /** @brief 소유 오브젝트가 켜지거나 꺼지면 렌더 상태를 더티로 표시합니다(스냅샷 포함 여부가 바뀝니다). */
         void onOwnerActiveInHierarchyChanged() override;
+        /**
+         * @brief `_materialPath` 의 머티리얼을 캐시에서 잡아 등록합니다. 이미 그 경로를 잡았으면 아무것도 하지 않습니다.
+         * @details 로드는 값만 채우므로 시작(`onBeginPlay`), 씬 초기화, 프로퍼티 편집, 세터가 이 함수를 부른다(`resolveRuntimeMesh` 와 같은 역할이다).
+         *          컴포넌트는 디바이스를 모르므로 디바이스 없이 잡고 GPU 업로드를 캐시에 맡긴다(`MaterialCache::requestInitialize`).
+         *          새 것을 등록한 뒤에 이전 것을 해제한다. 해제하는 순간 캐시가 지울 수 있기 때문이다. 경로가 비면 런타임 지정(`setMaterial`)은 건드리지
+         *          않는다(잡아 둔 것이 있을 때만 해제하고 비운다).
+         */
+        void resolveMaterialAsset();
+        /**
+         * @brief 정점 애니메이션(VAT) 시간 오프셋(초)을 정합니다. 메시에 VAT 가 걸려 있을 때만 셰이더가 읽습니다(`GPUInstance::_vertexAnimationPhase`).
+         * @details 셰이더는 VAT 시계에 이 값을 더한 시점의 프레임을 그린다. 군중 시스템이 VAT 로 넘길 때 한 번 기록한다(저장하지 않는 런타임 값이다).
+         */
+        void setVertexAnimationPhase( float32 phaseSeconds );
+        /**
+         * @brief 투명 큐의 정렬 키입니다(`Render2DSettings::makeSortKey`: 정렬 레이어와 레이어 안 순서). 0 은 `Default` 레이어, 순서 0 입니다.
+         * @details 투명 물체는 이 키가 작은 것부터 그려지고, 키가 같을 때만 깊이로 구분한다(유니티의 `Renderer.sortingLayerID` 와 `sortingOrder`).
+         *          저장하지 않는다. 저장되는 이름과 순서는 파생 타입(`SpriteComponent`)이 가지고 있다가 여기로 변환해 넣는다. 불투명은 이 키를 보지 않는다.
+         */
+        void setSortKey( uint32 sortKey );
 
     private:
+        friend struct MeshComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 메시 로드 · 등장 대기 · 등장 진행 동안 씬 프레임마다 불립니다(`PrimitiveRegistry::addAssetWaiter`). 아직 할 일이 있으면 true 입니다. */
         static bool updateLoadCompletion( Component& component, GameSeconds deltaTime );
         /** @brief 끝난 메시 로드의 결과를 메시로 삼고 핸들을 놓습니다. 실패면 메시 없이 둔다. */
@@ -399,6 +375,28 @@ namespace sw
         void startFadeRamp( float32 direction );
         /** @brief 등장 대기와 진행을 한 프레임 나아갑니다. 아직 할 일이 있으면 true 입니다. */
         bool advanceFade( GameSeconds deltaTime );
+        /**
+         * @brief `_meshID` 를 메시로 해석합니다. `.mesh` 경로이면 메시 캐시에 로드를 요청하고(`MeshCache::request`), 아니면 내장 도형을 씁니다.
+         * @details 현재 메시가 현재 id 로 잡은 것이면 그대로 둔다(`_resolvedMeshID`. 머티리얼의 `_requestedMaterialPath` 와 같은 규칙이다).
+         *          "메시가 있으면 그대로"로 판정하면 id 를 바꿔도(인스펙터, 붙여넣기, 되돌리기) 이전 메시를 그린다. 비어 있으면 타입의
+         *          기본(`getDefaultMeshID`)을 쓴다. 메시는 단위 큐브, 스프라이트는 사각형이다.
+         *
+         *          에셋이 아직 읽는 중이면 메시 없이 둔다(그리지 않는다 — 기본 메시로 대신 그리지 않는다). 도착하면 씬 프레임의 `AssetArrival` 단계가
+         *          메시를 넣고 렌더 에셋을 다시 해석한다(`resolveRenderAssets` — 파생 타입의 스킨 사본도 그때 만든다). 읽지 못한 에셋은 메시 없이 남는다.
+         */
+        void resolveRuntimeMesh();
+        /** @brief 0 에서(진행 중이면 지금 값에서) `_appear` 동안 서서히 나타납니다 — 텔레포트처럼 그 자리에 새로 나타나는 경우에 부릅니다. */
+        void beginFadeIn();
+        /**
+         * @brief 카메라 가림 값을 정합니다(카메라 디렉터가 가린 물체에 프레임마다 준다). 값이 바뀔 때만 렌더 상태를 더티로 표시합니다.
+         * @details 등장 비율과 따로 든다. 등장 디더는 그림자도 함께 버리지만 가림 디더는 카메라 뷰에서만 버려 벽의 그림자가 남는다(binding.hlsli 8-1 절).
+         */
+        void setCameraFade( const InstanceCameraFade& fade );
+        /**
+         * @brief 등장 램프를 한 걸음 나아갑니다(비율 0 ~ 1, 속도는 초당). 램프 방향의 끝(오르면 1, 내리면 0)에 닿으면 속도를 0 으로 두고 false, 아직이면 true 입니다.
+         * @details 시간 0 인 걸음은 아무 것도 끝내지 않는다 — 텔레포트 직후 · 멈춘 프레임에 0 에서 오르기 시작한 램프가 끝난 것으로 굳으면 메시가 영영 보이지 않는다.
+         */
+        static bool stepFadeRamp( float32& inoutAppearance, float32& inoutRate, float32 deltaSeconds );
 
     private:
         PROPERTY( NoSave )

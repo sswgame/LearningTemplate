@@ -14,6 +14,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestStepContext.h"
+#include "Unit/Editor/Shell/Input/EditorAutomationInputTestAccess.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>
@@ -95,7 +96,7 @@ namespace sw::editor
         }
         if ( hit != EditorTagHit::Reachable )
         {
-            EditorAutomationInput::moveMouseAway();
+            sw::editor::EditorAutomationInputTestAccess::moveMouseAway();
             fixed_string<constant::buffer::kMax256> what;
             if ( hit == EditorTagHit::Missing )
                 formatstring( what, "could not press '%#': it left no mark", pKey );

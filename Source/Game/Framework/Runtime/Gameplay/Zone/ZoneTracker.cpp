@@ -167,14 +167,6 @@ namespace sw
         return VectorUtil::findBy<&OccupantRecord::_target>( _listOccupancy, target );
     }
 
-    void ZoneTracker::collectEventLog( vector<ZoneLogEntry>& outListEntry ) const
-    {
-        for ( const ZoneLogEntry& entry : _listLog )
-        {
-            outListEntry.push_back( entry );
-        }
-    }
-
     void ZoneTracker::appendLog( const ActionSource& source, const OccupantRecord& occupancy, ZoneEvent event )
     {
         ZoneLogEntry entry;

@@ -54,6 +54,12 @@ namespace sw
 
             /** @brief @p size 바이트 신뢰 메시지가 나뉘는 조각 수입니다(빈 메시지도 조각 하나). 조각 하나가 신뢰 ID 하나다. */
             static int32 computeFragmentCount( int32 size ) { return MathUtil::max( 1, ( size + NetConnection::kMaxSingleMessageSize - 1 ) / NetConnection::kMaxSingleMessageSize ); }
+
+            /** @brief 채널 하나의 메시지 상한입니다. 신뢰 순서는 `kMaxReliableMessageSize`, 나머지는 `kMaxSingleMessageSize` 입니다. */
+            static int32 getMaxMessageSize( NetChannelType channel )
+            {
+                return channel == NetChannelType::ReliableOrdered ? NetConnection::kMaxReliableMessageSize : NetConnection::kMaxSingleMessageSize;
+            }
         };
     } // namespace
 
@@ -91,46 +97,6 @@ namespace sw
         , _bUnreliableFirst{ SW_FALSE }
         , _bReceiveOverflowed{ SW_FALSE }
     {
-    }
-
-    void NetConnection::reset()
-    {
-        _sentPackets.reset();
-        _receivedPackets.reset();
-        // 링의 `reset` 은 키만 잊고 칸의 버퍼를 남긴다 — 확인 · 전달되지 않은 평문까지 지우도록 새 링으로 바꾼다(드문 길이라 할당을 아끼지 않는다).
-        _outgoingReliable = decltype( _outgoingReliable ){};
-        _incomingReliable = decltype( _incomingReliable ){};
-        for ( IncomingQueue& queue : _arrIncoming )
-        {
-            queue._listMessage.clear();
-            queue._byteCount = 0;
-        }
-        _listOutgoingSequenced.clear();
-        _listOutgoingUnreliable.clear();
-        _listHeldUnreliable.clear(); // `SecretBuffer` 가 사라지며 지운다
-        _heldByteCount = 0;
-        _listSequencedReceive.clear();
-        _listSequencedSend.clear();
-        _listReliableAssembly.secureZero(); // 끊긴 연결의 반쪽 메시지가 같은 슬롯의 새 연결 메시지 앞에 붙지 않게 한다.
-        _listDeliveryNotification.clear();  // 끊긴 연결의 판정은 내지 않는다 — 처리기는 연결 닫힘(`onConnectionClosed`)으로 그 연결의 상태를 지운다.
-        _stats                   = NetConnectionStats{};
-        _lastStatsTime           = MonotonicNanoseconds{};
-        _lastAckRequestTime      = MonotonicNanoseconds::min();
-        _orderedSentCount        = 0;
-        _orderedReceivedCount    = 0;
-        _flowToken               = 0; // 끊긴 연결의 신원으로 새 연결의 흐름을 찍지 않는다
-        _bFlowIdentity           = SW_FALSE;
-        _flowLocalRole           = NetPeerRole::Client;
-        _nextPacketSequence      = 0;
-        _nextReliableSendID      = 0;
-        _oldestUnackedReliableID = 0;
-        _nextReliableReceiveID   = 0;
-        _heldReleaseReliableID   = 0;
-        _barrierEndID.reset();
-        _bAckPending         = SW_FALSE;
-        _bDiscardingAssembly = SW_FALSE;
-        _bUnreliableFirst    = SW_FALSE;
-        _bReceiveOverflowed  = SW_FALSE;
     }
 
     int32 NetConnection::getPendingReliableCount() const
@@ -238,16 +204,11 @@ namespace sw
         }
     }
 
-    int32 NetConnection::getMaxMessageSize( NetChannelType channel )
-    {
-        return channel == NetChannelType::ReliableOrdered ? kMaxReliableMessageSize : kMaxSingleMessageSize;
-    }
-
     bool NetConnection::reportOversizeMessage( NetChannelType channel, int32 size )
     {
-        if ( size <= getMaxMessageSize( channel ) )
+        if ( size <= NetConnectionInternal::getMaxMessageSize( channel ) )
             return false;
-        SW_LOG_ERROR_ID( "Net.MessageTooLarge", "NetConnection: a %# byte message exceeds the %# byte limit of channel %# - not sent", size, getMaxMessageSize( channel ),
+        SW_LOG_ERROR_ID( "Net.MessageTooLarge", "NetConnection: a %# byte message exceeds the %# byte limit of channel %# - not sent", size, NetConnectionInternal::getMaxMessageSize( channel ),
                          static_cast<int32>( channel ) );
         return true;
     }

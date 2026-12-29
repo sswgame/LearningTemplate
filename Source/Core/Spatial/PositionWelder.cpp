@@ -103,11 +103,4 @@ namespace sw
             outListRemap[index] = weld( listPosition[index] );
         }
     }
-
-    void PositionWelder::clear()
-    {
-        _listPoint.clear();
-        _listNextInCell.clear();
-        _mapCellToChain.clear();
-    }
 } // namespace sw

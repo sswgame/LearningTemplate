@@ -38,8 +38,6 @@ namespace sw
 
         /** @brief 모양을 정합니다(점은 반지름 0 의 구). */
         void setVolume( const VolumeShape& volume );
-        /** @brief 모양입니다. */
-        const VolumeShape& getVolume() const { return _volume; }
 
     private:
         PROPERTY( Category = "Ambience", DisplayName = "Shape", Tooltip = "Box, sphere (radius 0 is a point) or unbound area the ambience sounds from" )

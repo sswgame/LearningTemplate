@@ -33,8 +33,6 @@ namespace sw::editor
      */
     struct SW_EDITOR_API EditorSelfTestRunner
     {
-        /** @brief 실행이 있으면 실행기가 맡긴 케이스 본문을 이번 프레임에 부릅니다. 끝났으면 결과를 남깁니다. ImGui 프레임 안에서 호출합니다. */
-        static void runFrame();
         /** @brief 거르개 @p filter(`TestRunner` 거르개 문법)에 맞는 케이스를 다음 프레임부터 돌립니다. 이미 도는 실행이 있거나 에디터 범위가 없으면 false 입니다. */
         [[nodiscard]] static bool requestRun( string_view filter );
         /** @brief 실행이 진행 중이면 true 입니다. */

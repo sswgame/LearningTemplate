@@ -219,7 +219,6 @@ namespace sw
         [[nodiscard]] bool resize( int32 slotCount );
         /** @brief 게임이 데이터로 켜고 끈 규칙(칸 제한 · 무게 제한 · 내구도 · 과적 허용치)을 겁니다. 설정이라 세이브에 싣지 않습니다. 넘침 목록에 남은 것은 자리가 나면 돌려받습니다. */
         void applyRules( const InventoryRules& rules );
-        bool isSlotLimited() const { return _bSlotLimit == SW_TRUE; }
         /** @brief 칸 @p slot 의 꾸미기 값을 바꿉니다(읽은 세이브의 값을 지금 스키마 판으로 올린 것). 칸이 없거나 비었거나 판을 찍지 않은 값이면 false 입니다. */
         [[nodiscard]] bool setSlotCustomization( int32 slot, const CustomizationValueSet& values );
         /** @brief 찬 칸 @p slot 의 개체 상태만 @p item 의 것으로 바꿉니다(`InventorySlot::copyInstanceState` — 끼우기 · 강화). 빈 칸이면 false 입니다. */

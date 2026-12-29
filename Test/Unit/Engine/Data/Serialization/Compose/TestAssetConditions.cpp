@@ -21,6 +21,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Data/Serialization/Compose/AssetCompositionTestAccess.h"
+#include "Unit/Engine/Data/Serialization/Compose/AssetRemapTestAccess.h"
 #include "Unit/Engine/Data/Serialization/Compose/ScopedAssetTags.h"
 #include "Unit/Engine/Data/Serialization/Inherit/MapDataInheritanceSource.h"
 
@@ -341,7 +343,7 @@ SW_TEST_CASE( AssetRemapTest, ReadsTheFirstMatchingTarget )
                         "<Remap id=\"%#\" when=\"locale.ko\" to=\"%#\" />"
                         "</AssetRemap>",
                         logo.str(), logo.str(), logo.str(), logoKo.str() );
-    SW_REQUIRE_TRUE( AssetRemap::loadFromDetachedText( table.view(), "test" ) );
+    SW_REQUIRE_TRUE( AssetRemapTestAccess::loadFromDetachedText( table.view(), "test" ) );
 
     string text;
     SW_REQUIRE_TRUE( AssetIO::readTextAsset( logo, text ) );
@@ -362,16 +364,16 @@ SW_TEST_CASE( AssetRemapTest, ReadsTheFirstMatchingTarget )
 SW_TEST_CASE( AssetRemapTest, MalformedTablesAreRejected )
 {
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
-    SW_EXPECT_FALSE( AssetRemap::loadFromDetachedText( R"(<AssetRemap><Remap id="a" to="b" /></AssetRemap>)", "test" ) );
+    SW_EXPECT_FALSE( AssetRemapTestAccess::loadFromDetachedText( R"(<AssetRemap><Remap id="a" to="b" /></AssetRemap>)", "test" ) );
     SW_EXPECT_LOG( "AssetRemap.MissingField" );
-    SW_EXPECT_FALSE( AssetRemap::loadFromDetachedText( R"(<AssetRemap><Remap id="a" when="locale.ko" to="" /></AssetRemap>)", "test" ) );
+    SW_EXPECT_FALSE( AssetRemapTestAccess::loadFromDetachedText( R"(<AssetRemap><Remap id="a" when="locale.ko" to="" /></AssetRemap>)", "test" ) );
     SW_EXPECT_LOG( "AssetRemap.SelfRemap" );
-    SW_EXPECT_FALSE( AssetRemap::loadFromDetachedText( R"(<AssetRemap><Remap id="a" when="locale.ko" to="a" /></AssetRemap>)", "test" ) );
+    SW_EXPECT_FALSE( AssetRemapTestAccess::loadFromDetachedText( R"(<AssetRemap><Remap id="a" when="locale.ko" to="a" /></AssetRemap>)", "test" ) );
     SW_EXPECT_LOG( "AssetRemap.Chained" );
-    SW_EXPECT_FALSE( AssetRemap::loadFromDetachedText( R"(<AssetRemap><Remap id="a" when="locale.ko" to="b" /><Remap id="b" when="locale.ko" to="c" /></AssetRemap>)", "test" ) );
+    SW_EXPECT_FALSE( AssetRemapTestAccess::loadFromDetachedText( R"(<AssetRemap><Remap id="a" when="locale.ko" to="b" /><Remap id="b" when="locale.ko" to="c" /></AssetRemap>)", "test" ) );
     SW_EXPECT_LOG( "AssetCondition.Invalid2" );
     SW_EXPECT_LOG( "AssetTags.InvalidTag" );
-    SW_EXPECT_FALSE( AssetRemap::loadFromDetachedText( R"(<AssetRemap><Remap id="a" when="colour.red" to="b" /></AssetRemap>)", "test" ) );
+    SW_EXPECT_FALSE( AssetRemapTestAccess::loadFromDetachedText( R"(<AssetRemap><Remap id="a" when="colour.red" to="b" /></AssetRemap>)", "test" ) );
     string remapped;
     SW_EXPECT_FALSE( AssetRemap::tryResolve( "a", remapped ) );
 }
@@ -583,7 +585,7 @@ SW_TEST_CASE( AssetCompositionTest, ChangeDuringReadMarksTheReadStale )
     SW_EXPECT_TRUE( VectorUtil::contains( listReload, string( "ui/logo.dds" ) ) );
 
     const AssetReadGeneration layerRead = composition.beginRead();
-    composition.notifyLayersChanged( vector<string>{} );
+    AssetCompositionTestAccess::notifyLayersChanged( composition, vector<string>{} );
     composition.record( layerRead, "data/layer.xml", vector<string>{}, false, "<Doc />" );
     composition.takePendingReload( listReload );
     SW_EXPECT_TRUE( VectorUtil::contains( listReload, string( "data/layer.xml" ) ) );
@@ -602,7 +604,7 @@ SW_TEST_CASE( AssetRemapTest, ChangingTheTableReloadsItsIDs )
     const test::ScopedAssetTags scope{ XTestUtil::makeTags( { "locale.ko" } ) };
     vector<string>              listPending;
     engine::EngineScopeUtil::getSubsystem<AssetComposition>().takePendingReload( listPending );
-    SW_REQUIRE_TRUE( AssetRemap::loadFromDetachedText( R"(<AssetRemap><Remap id="testproject/ui/a.dds" when="locale.ko" to="testproject/ui/a_ko.dds" /></AssetRemap>)", "test" ) );
+    SW_REQUIRE_TRUE( AssetRemapTestAccess::loadFromDetachedText( R"(<AssetRemap><Remap id="testproject/ui/a.dds" when="locale.ko" to="testproject/ui/a_ko.dds" /></AssetRemap>)", "test" ) );
     engine::EngineScopeUtil::getSubsystem<AssetComposition>().takePendingReload( listPending );
     SW_EXPECT_TRUE( VectorUtil::contains( listPending, string( "testproject/ui/a.dds" ) ) );
 

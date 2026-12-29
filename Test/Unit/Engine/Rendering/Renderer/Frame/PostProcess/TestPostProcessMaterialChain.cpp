@@ -6,6 +6,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct FramePostProcessMaterialsTestAccess @brief `FramePostProcessMaterials` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FramePostProcessMaterialsTestAccess
+    {
+        static bool isChainedDraw( const vector<FrameViewTarget::PostProcessMaterialPass>& listDraw, size_t drawIndex ) { return FramePostProcessMaterials::isChainedDraw( listDraw, drawIndex ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestPostProcessMaterialChain )
 
 // 같은 자리 후처리 머티리얼의 이어 읽기 — 둘째부터 앞 결과를 읽는다(언리얼 블렌더블의 PostProcessInput0). 톤맵 대체 자리 · PSO 없는 그리기는 잇지 않는다.
@@ -36,10 +45,10 @@ SW_TEST_CASE( PostProcessMaterialChainTest, LaterDrawsAtTheSameLocationReadThePr
         Util::makeDraw( PostProcessBlendableLocation::BeforeTonemap, RHIPipelineStateHandle{ 13 } ),
         Util::makeDraw( PostProcessBlendableLocation::BeforeTonemap, RHIPipelineStateHandle{ 14 } ),
     };
-    SW_EXPECT_FALSE( FramePostProcessMaterials::isChainedDraw( listDraw, 0 ) );
-    SW_EXPECT_FALSE( FramePostProcessMaterials::isChainedDraw( listDraw, 1 ) );
-    SW_EXPECT_TRUE( FramePostProcessMaterials::isChainedDraw( listDraw, 2 ) );
-    SW_EXPECT_TRUE( FramePostProcessMaterials::isChainedDraw( listDraw, 3 ) );
+    SW_EXPECT_FALSE( FramePostProcessMaterialsTestAccess::isChainedDraw( listDraw, 0 ) );
+    SW_EXPECT_FALSE( FramePostProcessMaterialsTestAccess::isChainedDraw( listDraw, 1 ) );
+    SW_EXPECT_TRUE( FramePostProcessMaterialsTestAccess::isChainedDraw( listDraw, 2 ) );
+    SW_EXPECT_TRUE( FramePostProcessMaterialsTestAccess::isChainedDraw( listDraw, 3 ) );
 }
 
 /** @brief [PostProcessMaterialChainTest] 앞 그리기가 PSO 를 못 만들었으면(그리지 않는다) 다음 그리기는 원본을 읽고, 톤맵 대체 자리는 잇지 않는다 */
@@ -52,8 +61,8 @@ SW_TEST_CASE( PostProcessMaterialChainTest, SkippedDrawsAndReplacingTonemapDoNot
         Util::makeDraw( PostProcessBlendableLocation::ReplacingTonemap, RHIPipelineStateHandle{ 22 } ),
         Util::makeDraw( PostProcessBlendableLocation::ReplacingTonemap, RHIPipelineStateHandle{ 23 } ),
     };
-    SW_EXPECT_FALSE( FramePostProcessMaterials::isChainedDraw( listDraw, 1 ) );
-    SW_EXPECT_FALSE( FramePostProcessMaterials::isChainedDraw( listDraw, 3 ) );
+    SW_EXPECT_FALSE( FramePostProcessMaterialsTestAccess::isChainedDraw( listDraw, 1 ) );
+    SW_EXPECT_FALSE( FramePostProcessMaterialsTestAccess::isChainedDraw( listDraw, 3 ) );
 }
 
 SW_TEST_FILE_END()

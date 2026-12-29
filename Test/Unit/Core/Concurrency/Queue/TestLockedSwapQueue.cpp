@@ -77,10 +77,8 @@ SW_TEST_CASE( LockedSwapQueueTest, ClearDropsWhatIsPending )
 SW_TEST_CASE( BoundedLockedSwapQueueTest, PushStopsAtTheCapacity )
 {
     BoundedLockedSwapQueue<int32> queue{ 2 };
-    SW_EXPECT_EQUAL( size_t{ 2 }, queue.getCapacity() );
     SW_EXPECT_TRUE( queue.push( 1 ) );
-    const int32 two = 2;
-    SW_EXPECT_TRUE( queue.push( two ) );
+    SW_EXPECT_TRUE( queue.push( 2 ) );
     SW_EXPECT_FALSE( queue.push( 3 ) );
     vector<int32> listTaken;
     SW_REQUIRE_TRUE( queue.takeAll( listTaken ) );

@@ -12,6 +12,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
+#include "Unit/Game/Framework/Runtime/Online/Mail/Server/ServiceMailStoreTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestServiceMailStore )
@@ -182,19 +183,19 @@ SW_TEST_CASE( ServiceMailTest, PlayerAttachmentsGoToEscrow )
  */
 SW_TEST_CASE( ServiceMailTest, RejectsInvalidMessages )
 {
-    SW_EXPECT_TRUE( sw::ServiceMailStore::isValidMessage( makeReward( "ok.1", 1 ) ) );
-    SW_EXPECT_FALSE( sw::ServiceMailStore::isValidMessage( makeReward( "", 1 ) ) );
-    SW_EXPECT_FALSE( sw::ServiceMailStore::isValidMessage( makeReward( "ok.2", 0 ) ) );
+    SW_EXPECT_TRUE( sw::ServiceMailStoreTestAccess::isValidMessage( makeReward( "ok.1", 1 ) ) );
+    SW_EXPECT_FALSE( sw::ServiceMailStoreTestAccess::isValidMessage( makeReward( "", 1 ) ) );
+    SW_EXPECT_FALSE( sw::ServiceMailStoreTestAccess::isValidMessage( makeReward( "ok.2", 0 ) ) );
     sw::ServiceMailMessage crowded = makeReward( "ok.3", 1 );
     crowded._listAttachment.resize( static_cast<size_t>( sw::ServiceMailConstant::kMaxAttachmentCount ) + 1, sw::LedgerAssetAmount{ *sw::LedgerAssetID::tryParse( "gold" ), 1 } );
-    SW_EXPECT_FALSE( sw::ServiceMailStore::isValidMessage( crowded ) );
+    SW_EXPECT_FALSE( sw::ServiceMailStoreTestAccess::isValidMessage( crowded ) );
 
     // 장비 개체는 상태 없이 발행할 수 없어 발행 우편에 못 싣고, 플레이어가 가진 것을 맡기는 우편에는 싣는다
     sw::ServiceMailMessage equipment = makeReward( "ok.4", 1 );
     equipment._listAttachment[0]     = sw::LedgerAssetAmount{ *sw::LedgerAssetID::tryParse( "item.blade_rune-0000000000000001" ), 1 };
-    SW_EXPECT_FALSE( sw::ServiceMailStore::isValidMessage( equipment ) );
+    SW_EXPECT_FALSE( sw::ServiceMailStoreTestAccess::isValidMessage( equipment ) );
     equipment._fundingHolder = sw::LedgerHolder::makeAccount( kSender );
-    SW_EXPECT_TRUE( sw::ServiceMailStore::isValidMessage( equipment ) );
+    SW_EXPECT_TRUE( sw::ServiceMailStoreTestAccess::isValidMessage( equipment ) );
 }
 
 /**
@@ -212,7 +213,7 @@ SW_TEST_CASE( ServiceMailTest, SentRecordExpiresByRetentionRule )
     sw::ServiceRecord sent;
     SW_REQUIRE_TRUE( database.readRecord( sw::ServiceMailStore::getSentTable(), "0000000000000016/reward.sent.ttl", sent ) == sw::ServiceStoreResult::Ok );
     sw::UnixMilliseconds sentTime{};
-    SW_EXPECT_TRUE( sw::ServiceMailStore::readSentTimeMs( sent, sentTime ) );
+    SW_EXPECT_TRUE( sw::ServiceMailStoreTestAccess::readSentTimeMs( sent, sentTime ) );
     SW_EXPECT_EQUAL( kNow.count(), sentTime.count() );
 
     SW_EXPECT_LOG( "ServiceRecordUtil.DurableRecordVersionBytes" ); // 쓸기가 깨진 기록을 읽을 때 표가 남기는 손상 오류다

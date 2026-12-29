@@ -113,17 +113,6 @@ namespace sw
         return build( grid, listGoal );
     }
 
-    bool FlowField::isReachable( const int2& cell ) const
-    {
-        return getDistance( cell ) >= 0.0f;
-    }
-
-    float32 FlowField::getDistance( const int2& cell ) const
-    {
-        const optional<size_t> cellIndex = _topology.findOffset( cell );
-        return cellIndex.has_value() ? _listDistance[*cellIndex] : FlowFieldInternal::kUnreached;
-    }
-
     int8 FlowField::getDirectionIndex( const int2& cell ) const
     {
         const optional<size_t> cellIndex = _topology.findOffset( cell );

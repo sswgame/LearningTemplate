@@ -6,6 +6,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Core/Container/EnumArray.h"
 
+namespace sw
+{
+    /** @struct LightTypeTableTestAccess @brief `LightTypeTable` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct LightTypeTableTestAccess
+    {
+        static constexpr uint32 makeFeatureBit( LightFeatureFlags ability ) { return LightTypeTable::makeFeatureBit( ability ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestLightTypeTable )
 
 // LightTypeTableTest — 빛 종류마다의 처리 표(LightTypeTable)가 종류 수와 맞고, 표로 옮기기 전 손으로 적었던 거르기(`<= SPOT` · 점광 · 스폿 목록)와 같은 답을 낸다.
@@ -98,7 +107,7 @@ SW_TEST_CASE( LightTypeTableTest, ExtensionElementLayoutAndTypes )
  */
 SW_TEST_CASE( LightTypeTableTest, RectLightIsLitWithItsLTCTableOnly )
 {
-    SW_EXPECT_EQUAL( LightTypeTable::makeFeatureBit( LightFeatureFlags::Lit ) | LightTypeTable::makeFeatureBit( LightFeatureFlags::AreaLTC ) | LightTypeTable::makeFeatureBit( LightFeatureFlags::Extension ), LightTypeTable::kArrFeatureBits[LightType::Rect] );
+    SW_EXPECT_EQUAL( LightTypeTableTestAccess::makeFeatureBit( LightFeatureFlags::Lit ) | LightTypeTableTestAccess::makeFeatureBit( LightFeatureFlags::AreaLTC ) | LightTypeTableTestAccess::makeFeatureBit( LightFeatureFlags::Extension ), LightTypeTable::kArrFeatureBits[LightType::Rect] );
     SW_EXPECT_FALSE( LightTypeTable::hasFeature( shaderslot::kLightTypePoint, LightFeatureFlags::AreaLTC ) );
     SW_EXPECT_FALSE( LightTypeTable::hasFeature( shaderslot::kLightTypeSpot, LightFeatureFlags::AreaLTC ) );
     SW_EXPECT_FALSE( LightTypeTable::hasFeature( LightType::Rect, LightFeatureFlags::Punctual ) );

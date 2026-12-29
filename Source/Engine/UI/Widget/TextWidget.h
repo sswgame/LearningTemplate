@@ -71,20 +71,13 @@ namespace sw
         const string& getDisplayText() const { return _displayText; }
         /** @brief 텍스트를 현지화 키로 해석할지 정합니다(기본 true). 바뀌면 Layout 입니다. */
         void setLocalized( bool bLocalized );
-        bool isLocalized() const { return _bLocalized; }
         void onTextRevisionChanged() override;
         void onInputGlyphsChanged() override;
         /** @brief 배치 스타일을 바꿉니다. 바뀌면 Layout 입니다. */
         void                   setTextStyle( const TextLayoutStyle& style );
         const TextLayoutStyle& getTextStyle() const { return _style; }
         /** @brief 텍스트 색(직선 RGBA)을 바꿉니다. 바뀌면 Paint 만 합니다. */
-        void          setColor( const float4& color );
-        const float4& getColor() const { return _color; }
-        /** @brief 외곽선(색, 두께는 UI 단위)을 바꿉니다. Paint 만 합니다. */
-        void setOutline( const float4& color, float32 width );
-        /** @brief 리치 텍스트 표기를 읽을지 바꿉니다. Layout 입니다. */
-        void setRichText( bool bRichText );
-        bool isRichText() const { return _bRichText; }
+        void setColor( const float4& color );
 
         bool usesGlyphAtlas() const override { return true; }
         /** @brief 글(리치 텍스트 표기를 벗긴 보이는 글)을 이름으로 내보입니다. `accessibleName` 이 있으면 그것을 읽습니다. 글이 비거나 아이콘 글자(사용자 정의 영역)뿐이면 역할 `None` 입니다. */
@@ -119,6 +112,8 @@ namespace sw
         void   paint( CanvasPainter& painter, const UIPaintContext& context ) const override;
 
     private:
+        friend struct TextWidgetTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 칸마다 할 무효화 표입니다. 비공개 칸 이름을 `SW_PROPERTY_NAME_TEXT` 로 적어야 해 클래스의 멤버이고 `.cpp` 에서 정의합니다. */
         struct BoundProperty;
 

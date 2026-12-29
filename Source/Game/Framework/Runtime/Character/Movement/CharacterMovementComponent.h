@@ -120,16 +120,12 @@ namespace sw
         /** @brief 잡은 고정점 · 난간을 원점 이동만큼 옮깁니다. */
         void onWorldOriginShifted( const float3& delta ) override;
 
-        float32        getWalkSpeed() const { return _walkSpeed; }
-        void           setWalkSpeed( float32 speed ) { _walkSpeed = speed; }
-        float32        getJumpSpeed() const { return _jumpSpeed; }
-        void           setJumpSpeed( float32 speed ) { _jumpSpeed = speed; }
-        float32        getSprintSpeed() const { return _sprintSpeed; }
-        void           setSprintSpeed( float32 speed ) { _sprintSpeed = speed; }
-        void           setAcceleration( float32 acceleration ) { _acceleration = acceleration; }
-        void           setDeceleration( float32 deceleration ) { _deceleration = deceleration; }
-        PawnFacingMode getFacingMode() const { return _facingMode; }
-        void           setFacingMode( PawnFacingMode facingMode ) { _facingMode = facingMode; }
+        float32 getWalkSpeed() const { return _walkSpeed; }
+        void    setWalkSpeed( float32 speed ) { _walkSpeed = speed; }
+        float32 getJumpSpeed() const { return _jumpSpeed; }
+        void    setJumpSpeed( float32 speed ) { _jumpSpeed = speed; }
+        float32 getSprintSpeed() const { return _sprintSpeed; }
+        void    setSprintSpeed( float32 speed ) { _sprintSpeed = speed; }
 
         /** @brief 고정 넷 틱이 이 몸을 움직이는가입니다. 컨트롤러도 함께 손으로 돌린다(`CharacterControllerComponent::setManualSimulation`). 게임 스레드, 틱 밖에서 부릅니다. */
         void setNetDriven( bool bNetDriven );

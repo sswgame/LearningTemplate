@@ -72,19 +72,6 @@ namespace sw
         return stats;
     }
 
-    void DialogueRecord::clear()
-    {
-        _listBacklog.clear();
-        _listSeenNode.clear();
-        _listChoice.clear();
-        _listCheck.clear();
-        _evidence.clear();
-        _lostTrust         = 0;
-        _pressCount        = 0;
-        _wrongPresentCount = 0;
-        _markedStatement   = 0;
-    }
-
     bool DialogueRecord::isConsistent() const
     {
         const bool bNegativeCount = _lostTrust < 0 || _pressCount < 0 || _wrongPresentCount < 0;

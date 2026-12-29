@@ -31,19 +31,20 @@ namespace sw
          * @param shadowPath 라이브러리의 섀도 복사본 경로입니다. 언로드할 때 지웁니다.
          */
         void deferUnload( string_view moduleName, DynamicLibrary library, const AbsolutePath& shadowPath );
+        /** @brief 남은 배치를 오래된 것부터 모두 언로드합니다. 살아 있는 모듈을 언로드하기 전에 부릅니다. */
+        void unloadAll();
+
+    private:
         /**
          * @brief 가장 오래된 배치 하나를 언로드합니다. 배치 안에서는 나중에 넣은 것(의존하는 쪽)부터 언로드합니다.
          * @details 언로드를 미룬 라이브러리는 같은 배치의 미룬 라이브러리나 지금 살아 있는 라이브러리에만 바인딩돼 있다(의존이 바뀌면 의존하는
          *          모듈도 같은 연쇄로 바뀐다). 그래서 오래된 배치부터 언로드해도 아직 쓰이는 라이브러리를 먼저 언로드하는 일이 없다.
          */
         void unloadOldestBatch();
-        /** @brief 남은 배치를 오래된 것부터 모두 언로드합니다. 살아 있는 모듈을 언로드하기 전에 부릅니다. */
-        void unloadAll();
-
-        /** @brief 아직 언로드하지 않은 옛 라이브러리 수입니다. */
-        uint32 getLibraryCount() const { return static_cast<uint32>( _listLibrary.size() ); }
 
     private:
+        friend struct DeferredLibraryUnloadQueueTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 교체되어 내려갈 차례를 기다리는 옛 라이브러리입니다. */
         struct DeferredLibrary
         {

@@ -40,15 +40,6 @@ namespace sw
         return summary.toString();
     }
 
-    string AutomationRunTitleInput::makeWindowTitle( const AutomationRunTitleInput& input )
-    {
-        StringBuilder<constant::buffer::kMax256> title;
-        if ( input._baseTitle.empty() == false )
-            title.appendFormat( "%# \xE2\x80\x94 ", input._baseTitle ); // " — "
-        title.append( string_view{ makeSummary( input ) } );
-        return StringUtil::truncateWithEllipsis( title.view(), kMaxTitleBytes );
-    }
-
     string AutomationRunTitleInput::makeStepLogLine( string_view scenarioName, uint32 stepNumber, string_view stepType, uint32 frame )
     {
         StringBuilder<constant::buffer::kMax256> line;
@@ -118,6 +109,30 @@ namespace sw
                         return true;
                 }
                 return false;
+            }
+        };
+
+        /** @struct AutomationRunTitleTrackerInternal @brief 이 .cpp 만 쓰는 함수입니다. */
+        struct AutomationRunTitleTrackerInternal
+        {
+            /** @brief `<기본 제목> — <요약>` 을 `kMaxTitleBytes` 안으로 줄여 씁니다(UTF-8 글자 중간을 자르지 않는다). */
+            static string makeWindowTitle( const AutomationRunTitleInput& input )
+            {
+                StringBuilder<constant::buffer::kMax256> title;
+                if ( input._baseTitle.empty() == false )
+                    title.appendFormat( "%# \xE2\x80\x94 ", input._baseTitle ); // " — "
+                title.append( string_view{ AutomationRunTitleInput::makeSummary( input ) } );
+                return StringUtil::truncateWithEllipsis( title.view(), AutomationRunTitleInput::kMaxTitleBytes );
+            }
+
+            /** @brief `gv_stressTest` 로 시작하는 `이름=값` 글만 골라 이름순으로 공백으로 이어 한 줄로 씁니다. */
+            static string makeBenchSummary( vector<string> listPair )
+            {
+                static constexpr string_view kPrefix = "gv_stressTest";
+                (void)VectorUtil::removeIf( listPair, []( const string& pair )
+                { return string_view{ pair }.substr( 0, kPrefix.size() ) != kPrefix; } ); // 지운 개수는 쓰지 않는다 — 요약에는 남은 쌍만 든다
+                VectorUtil::sort( listPair );
+                return StringUtil::join( listPair, " " );
             }
         };
     } // namespace
@@ -192,15 +207,6 @@ namespace sw
         return command;
     }
 
-    string AutomationRunTitleInput::makeBenchSummary( vector<string> listPair )
-    {
-        static constexpr string_view kPrefix = "gv_stressTest";
-        (void)VectorUtil::removeIf( listPair, []( const string& pair )
-        { return string_view{ pair }.substr( 0, kPrefix.size() ) != kPrefix; } ); // 지운 개수는 쓰지 않는다 — 요약에는 남은 쌍만 든다
-        VectorUtil::sort( listPair );
-        return StringUtil::join( listPair, " " );
-    }
-
     AutomationRunTitleTracker::AutomationRunTitleTracker()
         : _initialTitle{}
         , _lastBase{}
@@ -245,7 +251,7 @@ namespace sw
                         continue;
                     StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( listPair, "%#=%#", name, value );
                 }
-                _benchSummary = AutomationRunTitleInput::makeBenchSummary( std::move( listPair ) );
+                _benchSummary = AutomationRunTitleTrackerInternal::makeBenchSummary( std::move( listPair ) );
             }
             if ( _benchSummary.empty() == false )
                 SW_LOG_INFO_ID( "Automation.BackendArgs", "[Bench] backend %# args %#", string{ backendName }.c_str(), _benchSummary.c_str() );
@@ -294,6 +300,6 @@ namespace sw
         _lastStepNumber     = stepNumber;
         _lastStepType       = stepType;
         _bRunShown          = SW_TRUE;
-        pTitleTarget->applyWindowTitle( AutomationRunTitleInput::makeWindowTitle( input ).c_str() );
+        pTitleTarget->applyWindowTitle( AutomationRunTitleTrackerInternal::makeWindowTitle( input ).c_str() );
     }
 } // namespace sw

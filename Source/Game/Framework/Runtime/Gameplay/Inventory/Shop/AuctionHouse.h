@@ -89,7 +89,6 @@ namespace sw
         MarketResult claim( const hashed_string& owner, Wallet& wallet, Inventory& bag );
 
         const vector<AuctionListing>& getListings() const { return _listListing; }
-        const vector<AuctionSale>&    getHistory() const { return _listSale; }
         int32                         countMail( const hashed_string& owner ) const;
         /** @brief 그 아이템의 가장 싼 즉시 구매가입니다. 없으면 0 입니다(검색 · 시세 비교). */
         int64 findCheapestBuyout( const hashed_string& itemID ) const;

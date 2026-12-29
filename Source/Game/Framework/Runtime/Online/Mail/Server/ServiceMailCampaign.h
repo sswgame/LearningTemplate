@@ -71,10 +71,8 @@ namespace sw
         bool isActive( UnixMilliseconds now ) const { return _start <= now && now < _end; }
 
         // 캠페인 레코드 · 수령 표식입니다(저장소 스레드).
-        static const ServiceRecordTable<ServiceMailCampaign>& getCampaignTable();       ///< "mail_campaign"
-        static const ServiceIndexTable&                       getClaimTable();          ///< "mail_campaign_claim"
-        static const ServiceIndexTable&                       getCampaignExpiryTable(); ///< "mail_campaign_expiry" — 캠페인의 TTL 색인(`<끝>/<id>`)
-        static const ServiceIndexTable&                       getClaimExpiryTable();    ///< "mail_campaign_claim_expiry" — 수령 표식 묶음의 TTL 색인(`<끝>/<id>/`)
+        static const ServiceRecordTable<ServiceMailCampaign>& getCampaignTable(); ///< "mail_campaign"
+        static const ServiceIndexTable&                       getClaimTable();    ///< "mail_campaign_claim"
         /** @brief 캠페인 레코드의 끝 시각을 읽습니다(TTL 쓸기 · 백필). */
         [[nodiscard]] static bool readEndTimeMs( const ServiceRecord& record, UnixMilliseconds& outTime );
         /** @brief 끝난 캠페인 레코드의 TTL 규칙입니다. 서비스가 주기마다 전부 읽는 표라 끝난 캠페인이 쌓이면 읽기도 커진다. */
@@ -88,5 +86,9 @@ namespace sw
         [[nodiscard]] static ServiceStoreResult listCampaigns( IServiceStoreConnection& connection, vector<ServiceMailCampaign>& outListCampaign );
         /** @brief 받은 캠페인 레코드를 읽습니다. 깨졌으면(표가 오류 로그를 남긴다) false 입니다. */
         [[nodiscard]] static bool decode( const ServiceRecord& raw, ServiceMailCampaign& outCampaign );
+
+    private:
+        static const ServiceIndexTable& getCampaignExpiryTable(); ///< "mail_campaign_expiry" — 캠페인의 TTL 색인(`<끝>/<id>`)
+        static const ServiceIndexTable& getClaimExpiryTable();    ///< "mail_campaign_claim_expiry" — 수령 표식 묶음의 TTL 색인(`<끝>/<id>/`)
     };
 } // namespace sw

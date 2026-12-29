@@ -13,6 +13,15 @@
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
+namespace sw
+{
+    /** @struct MechArenaSimulationTestAccess @brief `MechArenaSimulation` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MechArenaSimulationTestAccess
+    {
+        static float32 computeModifier( const MechArenaSimulation& self, int32 pilot, const hashed_string& name ) { return self.computeModifier( pilot, name ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestMechArenaSimulation )
 
 // 기체 대전 키트의 규칙: 사격 · 탄창 · 유도탄 · 근접 콤보 · 다운과 기상 · 부스트 과열 · 점프와 부유 · 변형 · 스킬 · 팀 게이지와 리스폰 · 기체 교체 · 승패 · 스냅샷 · 상태 왕복 · 카탈로그.
@@ -578,26 +587,26 @@ SW_TEST_CASE_F( MechArenaRulesTest, ManualSkillAppliesThenEndsAndCoolsDown )
     SW_REQUIRE_TRUE( addPilot( 0, float3{}, { hashed_string( "gunner" ) }, { hashed_string( "iron" ) } ) == 0 );
     SW_REQUIRE_TRUE( addPilot( 1, float3{ 0.0f, 0.0f, 100.0f }, { hashed_string( "gunner" ) } ) == 1 );
     _world->start();
-    SW_EXPECT_NEAR( 1.0f, _world->computeModifier( 0, defense ), kMechTolerance );
+    SW_EXPECT_NEAR( 1.0f, MechArenaSimulationTestAccess::computeModifier( *_world, 0, defense ), kMechTolerance );
 
     MechInput useSkill;
     useSkill._skillSlot = 0;
     _world->setInput( 0, useSkill );
     step( 1 );
     SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Type::SkillStarted ) );
-    SW_EXPECT_NEAR( 2.0f, _world->computeModifier( 0, defense ), kMechTolerance );
+    SW_EXPECT_NEAR( 2.0f, MechArenaSimulationTestAccess::computeModifier( *_world, 0, defense ), kMechTolerance );
     _world->applyDamage( 1, 0, 10.0f, 0.0f, sw::Duration::zero() );
     SW_EXPECT_NEAR( 95.0f, pilot( 0 )._healthStateMachine.getHealth(), kMechTolerance );
 
     _world->setInput( 0, MechInput{} );
     step( 21 );
     SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Type::SkillEnded ) );
-    SW_EXPECT_NEAR( 1.0f, _world->computeModifier( 0, defense ), kMechTolerance );
+    SW_EXPECT_NEAR( 1.0f, MechArenaSimulationTestAccess::computeModifier( *_world, 0, defense ), kMechTolerance );
 
     _world->setInput( 0, useSkill );
     step( 1 );
-    SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Type::SkillStarted ) );       // 쿨다운 중
-    SW_EXPECT_NEAR( 1.0f, _world->computeModifier( 99, defense ), kMechTolerance ); // 없는 조종사는 보정이 없다
+    SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Type::SkillStarted ) );                                        // 쿨다운 중
+    SW_EXPECT_NEAR( 1.0f, MechArenaSimulationTestAccess::computeModifier( *_world, 99, defense ), kMechTolerance ); // 없는 조종사는 보정이 없다
 }
 
 /**
@@ -615,17 +624,17 @@ SW_TEST_CASE_F( MechArenaRulesTest, TriggeredSkillsAndSlotLimit )
     SW_EXPECT_EQUAL( 0, countEvents( MechArenaEvent::Type::SkillStarted ) ); // 아직 문턱 위(0.6)
     _world->applyDamage( 1, 0, 20.0f, 0.0f, sw::Duration::zero() );
     SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Type::SkillStarted ) );
-    SW_EXPECT_NEAR( 2.0f, _world->computeModifier( 0, hashed_string( "attack" ) ), kMechTolerance );
+    SW_EXPECT_NEAR( 2.0f, MechArenaSimulationTestAccess::computeModifier( *_world, 0, hashed_string( "attack" ) ), kMechTolerance );
     _world->applyDamage( 0, 1, 10.0f, 0.0f, sw::Duration::zero() );
     SW_EXPECT_NEAR( 80.0f, pilot( 1 )._healthStateMachine.getHealth(), kMechTolerance ); // 10 x 2
 
     _world->applyDamage( 1, 0, 1.0f, 100.0f, sw::Duration::zero() );
     SW_EXPECT_EQUAL( 2, countEvents( MechArenaEvent::Type::SkillStarted ) ); // 다운 스킬
-    SW_EXPECT_NEAR( 2.0f, _world->computeModifier( 0, hashed_string( "speed" ) ), kMechTolerance );
+    SW_EXPECT_NEAR( 2.0f, MechArenaSimulationTestAccess::computeModifier( *_world, 0, hashed_string( "speed" ) ), kMechTolerance );
 
     // 비행기는 슬롯이 하나라 둘째 스킬은 없는 것과 같다.
     _world->applyDamage( 0, 2, 40.0f, 0.0f, sw::Duration::zero() );
-    SW_EXPECT_NEAR( 1.0f, _world->computeModifier( 2, hashed_string( "attack" ) ), kMechTolerance );
+    SW_EXPECT_NEAR( 1.0f, MechArenaSimulationTestAccess::computeModifier( *_world, 2, hashed_string( "attack" ) ), kMechTolerance );
 }
 
 /**

@@ -304,12 +304,6 @@ namespace sw
             context.addError( "VFX.NoSimulationTargetForEmitter", "emitter '%#' uses %# (no CPU simulation) and %# (no GPU simulation) - no simulation target runs both", _name, findModuleExcluding( ProcessorType::CPU ), findModuleExcluding( ProcessorType::GPU ) );
     }
 
-    shared_ptr<const VFXEffectDef> VFXEffectDef::createFromXMLText( string_view xmlText, string_view sourceLabel )
-    {
-        const shared_ptr<VFXEffectDef> pEffect = make_shared<VFXEffectDef>();
-        return pEffect->loadFromDetachedText( xmlText, sourceLabel ) ? pEffect : nullptr;
-    }
-
     bool VFXEffectDef::postLoad( string_view sourceLabel )
     {
         // 검사는 키 시각의 범위만 보므로 정렬이 검사 뒤에 와도 결과가 같다.

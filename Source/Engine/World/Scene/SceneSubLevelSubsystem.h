@@ -144,13 +144,6 @@ namespace sw
         /** @brief 멤버 @p objectID 를 하위 레벨의 목록에서 뺍니다 — 하위 레벨을 내려도 남습니다(`Scene::releaseFromParts`). 든 적이 없으면 할 일이 없습니다. */
         void releaseObject( uint64 objectID );
 
-        /** @brief 이름 @p name 의 하위 레벨 앵커의 파일 id 입니다 — 넓은 값이라 씬 파일의 작은 id 와 겹치지 않고, 프로세스가 달라도 같다. */
-        [[nodiscard]] static uint64 computeAnchorFileID( string_view name );
-        /**
-         * @brief 씬 문서 @p doc 의 씬 오브젝트를 앵커 @p anchorFileID 아래의 멤버로 옮깁니다(파일 id · 글 상태 범위 · 쿠킹 상태 범위 · 앵커 · 이름). 문서를 다시 쓰지 않고 @p outListNode 를 채운다.
-         * @details 파일 안 씬 인스턴스를 펼치는 규칙(`SceneDocument::expandSceneInstances`)과 같다 — 앵커 없는 멤버는 이 앵커에, 안쪽 인스턴스의 멤버는 안쪽 앵커에 붙는다.
-         */
-        static void makeMemberNodes( const SceneDocument& doc, string_view name, uint64 anchorFileID, vector<SceneDocument::GameObjectNode>& outListNode );
         /** @brief 노드 목록을 그 자리에서 멤버로 옮깁니다(`makeMemberNodes` · 셀 내용이 같은 규칙). */
         static void rebaseMembers( vector<SceneDocument::GameObjectNode>& inoutListNode, string_view name, uint64 anchorFileID );
 
@@ -196,6 +189,8 @@ namespace sw
         void restoreState( Scene& scene, State state );
 
     private:
+        friend struct SceneSubLevelSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 워커와 나누는 읽기 결과입니다. 워커가 노드를 채운 뒤 단계를 올리고, 게임 스레드는 단계를 본 뒤에만 가져간다. */
         struct DocumentContent
         {
@@ -284,6 +279,13 @@ namespace sw
         void rebuildObjectMap();
         /** @brief 오브젝트(또는 그 조상)가 든 하위 레벨의 앵커 오브젝트 id 입니다. 하위 레벨에 들지 않았으면 nullopt 입니다. */
         optional<uint64> findAnchorObjectID( uint64 objectID ) const;
+        /** @brief 이름 @p name 의 하위 레벨 앵커의 파일 id 입니다 — 넓은 값이라 씬 파일의 작은 id 와 겹치지 않고, 프로세스가 달라도 같다. */
+        [[nodiscard]] static uint64 computeAnchorFileID( string_view name );
+        /**
+         * @brief 씬 문서 @p doc 의 씬 오브젝트를 앵커 @p anchorFileID 아래의 멤버로 옮깁니다(파일 id · 글 상태 범위 · 쿠킹 상태 범위 · 앵커 · 이름). 문서를 다시 쓰지 않고 @p outListNode 를 채운다.
+         * @details 파일 안 씬 인스턴스를 펼치는 규칙(`SceneDocument::expandSceneInstances`)과 같다 — 앵커 없는 멤버는 이 앵커에, 안쪽 인스턴스의 멤버는 안쪽 앵커에 붙는다.
+         */
+        static void makeMemberNodes( const SceneDocument& doc, string_view name, uint64 anchorFileID, vector<SceneDocument::GameObjectNode>& outListNode );
 
     private:
         Scene*                       _pScene;        ///< 하위 레벨을 받은 씬(빌림). 첫 더하기 · 복원이 정하고 `endScene` 이 놓는다

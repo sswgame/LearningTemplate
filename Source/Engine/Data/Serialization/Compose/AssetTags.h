@@ -205,12 +205,8 @@ namespace sw
         AssetTags( const AssetTags& )            = delete;
         AssetTags& operator=( const AssetTags& ) = delete;
 
-        /** @brief 이름이 @p axisName 인 축입니다. 없으면 nullptr 입니다. */
-        [[nodiscard]] static const AssetTagAxis* findAxis( string_view axisName );
         /** @brief 태그 @p tag(`축.값`)의 축입니다. 모양이 틀렸거나 모르는 축이면 nullptr 입니다. */
         [[nodiscard]] static const AssetTagAxis* findAxisOfTag( string_view tag );
-        /** @brief 축 이름을 표 순서대로 뒤에 붙입니다(오류 문장 · 편집기 목록). */
-        static void collectAxisNames( vector<string>& outListName );
         /** @brief 태그 글 @p tag(`축.값`)를 태그 칸 값으로 풉니다. 모양이 틀렸거나 모르는 축 · 닫힌 목록 밖의 값이면 그 까닭입니다. */
         [[nodiscard]] static expected<AssetTagName> resolveTag( string_view tag );
 
@@ -219,8 +215,6 @@ namespace sw
          * @return 모르는 축 · 여러 값 축 · 닫힌 목록에 없는 값이면 오류를 남기고 false 입니다(값을 바꾸지 않는다).
          */
         [[nodiscard]] bool setAxisValue( string_view axisName, string_view value );
-        /** @brief 여러 값 축 @p axisName 의 값을 @p listValue 로 바꿉니다. 틀리면 `setAxisValue` 처럼 false 입니다. */
-        [[nodiscard]] bool setAxisValues( string_view axisName, const vector<string>& listValue );
         /**
          * @brief 여러 값 축 @p axisName 에 값 @p listValue 를 더합니다. 돌려준 구독을 든 동안 켜지고, 구독이 사라지면 그 몫만 꺼집니다.
          * @details 주인이 여럿인 축(씬마다의 데이터 레이어)의 길이다 — 켜진 태그는 넣어 둔 값과 살아 있는 몫의 합집합이라, 한 주인이 사라져도 남의 몫이 꺼지지 않는다.
@@ -239,8 +233,6 @@ namespace sw
         [[nodiscard]] AssetTagSet capture() const;
         /** @brief 지금 켜진 태그에 @p overrideTags 의 축을 바꿔 끼운 사본입니다(`AssetTagSet::overrideAxes`). 엔진 값은 그대로입니다. */
         [[nodiscard]] AssetTagSet captureWith( const AssetTagSet& overrideTags ) const;
-        /** @brief 태그 집합을 통째로 바꾸고 앞의 것을 돌려줍니다. 테스트가 문맥을 세우고 되돌릴 때 씁니다 — 바뀐 태그를 쓴 에셋은 다시 읽을 목록에 오른다. */
-        AssetTagSet exchange( const AssetTagSet& tags );
 
         /**
          * @brief `_if` 글을 컴파일합니다. 그냥 이름은 태그이고, 태그 조건 말고 다른 조건(`flag` · `chance`)을 부르거나 모르는 축 · 닫힌 목록 밖의 값을 쓰면 오류입니다.
@@ -251,6 +243,8 @@ namespace sw
         [[nodiscard]] static bool compileTest( string_view text, string_view sourceName, AssetTagTest& outTest );
 
     private:
+        friend struct AssetTagsTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 더한 값 하나입니다(`addAxisValues` 의 구독이 소유한다). */
         struct Contribution
         {
@@ -268,6 +262,8 @@ namespace sw
         void mutateStored( const TMutate& mutate );
         /** @brief 켜진 태그(`_tags`)를 넣어 둔 태그와 더한 몫의 합집합으로 다시 만들고 바뀐 태그를 돌려줍니다. */
         [[nodiscard]] vector<string> rebuildTags() SW_REQUIRES_LOCK( _mutex );
+        /** @brief 태그 집합을 통째로 바꾸고 앞의 것을 돌려줍니다. 테스트가 문맥을 세우고 되돌릴 때 씁니다 — 바뀐 태그를 쓴 에셋은 다시 읽을 목록에 오른다. */
+        AssetTagSet exchange( const AssetTagSet& tags );
 
     private:
         AssetComposition&                                              _composition;

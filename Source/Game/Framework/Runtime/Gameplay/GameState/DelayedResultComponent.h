@@ -60,6 +60,9 @@ namespace sw
         void onBeginPlay() override;
         void onTick( TickContext& context ) override;
 
+    private:
+        friend struct DelayedResultComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 선택 플래그 값 @p trigger 와 일정 플래그 값 @p state 로 @p day 에 할 일을 정합니다. */
         static ResultStep decide( int32 trigger, int32 state, int32 day );
 

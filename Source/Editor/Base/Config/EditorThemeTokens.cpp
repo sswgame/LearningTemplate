@@ -48,6 +48,38 @@ namespace sw::editor
                     static_cast<vector<string>*>( pContext )->emplace_back( fileName.substr( 0, fileName.size() - extension.size() ) );
                 return true;
             }
+
+            /** @brief 읽은 토큰을 실행 값으로 해석합니다. 키가 `Namespace.Key` 모양이 아니거나 색 글자가 형식에 맞지 않거나 필수 수치가 양수가 아니면 그 키가 대상인 오류입니다. */
+            static expected<EditorThemeConfig> resolve( const EditorThemeDef& def )
+            {
+                if ( def._name.empty() )
+                    return unexpected( Error{ ErrorType::InvalidArgument, "_name is empty" } );
+                if ( def._color.empty() || def._metric.empty() )
+                    return unexpected( Error{ ErrorType::InvalidArgument, "_color and _metric must not be empty" } );
+                EditorThemeConfig resolved{};
+                for ( const auto& [key, text] : def._color )
+                {
+                    Color color{};
+                    if ( EditorThemeTokensInternal::isValidKey( key ) == false || Color::fromHex( text, color ) == false )
+                        return unexpected( Error{ ErrorType::InvalidArgument, "a _color key needs a Namespace.Key name and #RRGGBB or #RRGGBBAA", key }.appendDetail( " = " ).appendDetail( text ) );
+                    resolved._mapColor[hashed_string( string_view( key ) )] = color;
+                }
+                for ( const auto& [key, value] : def._metric )
+                {
+                    if ( EditorThemeTokensInternal::isValidKey( key ) == false || value < 0.0f )
+                        return unexpected( Error{ ErrorType::InvalidArgument, "a _metric key needs a Namespace.Key name and a value of 0 or more", key } );
+                    resolved._mapMetric[hashed_string( string_view( key ) )] = value;
+                }
+                for ( const EditorThemeMetricKey key : EditorThemeTokensInternal::kArrPositiveMetric )
+                {
+                    const float32* pValue = resolved.findMetric( key.getInterned() );
+                    if ( pValue == nullptr || *pValue <= 0.0f )
+                        return unexpected( Error{ ErrorType::InvalidArgument, "the _metric must be present and positive", key.c_str() } );
+                }
+                resolved._name        = def._name;
+                resolved._displayName = def._displayName.empty() ? def._name : def._displayName;
+                return resolved;
+            }
         };
     } // namespace
 
@@ -125,7 +157,7 @@ namespace sw::editor
         const string_view extension{ kExtension };
         if ( StringUtil::endsWith( fileName, extension, TextCase::IgnoreCase ) == false || fileName.substr( 0, fileName.size() - extension.size() ) != string_view( def._name ) )
             return unexpected( Error{ ErrorType::InvalidArgument, "_name must be the file name without the extension", absolutePath.str() }.appendDetail( " _name = " ).appendDetail( def._name ) );
-        expected<EditorThemeConfig> config = resolve( def );
+        expected<EditorThemeConfig> config = EditorThemeTokensInternal::resolve( def );
         if ( config.has_value() == false )
         {
             Error error = config.error();
@@ -133,37 +165,6 @@ namespace sw::editor
             return unexpected( error );
         }
         return config;
-    }
-
-    expected<EditorThemeConfig> EditorThemeTokens::resolve( const EditorThemeDef& def )
-    {
-        if ( def._name.empty() )
-            return unexpected( Error{ ErrorType::InvalidArgument, "_name is empty" } );
-        if ( def._color.empty() || def._metric.empty() )
-            return unexpected( Error{ ErrorType::InvalidArgument, "_color and _metric must not be empty" } );
-        EditorThemeConfig resolved{};
-        for ( const auto& [key, text] : def._color )
-        {
-            Color color{};
-            if ( EditorThemeTokensInternal::isValidKey( key ) == false || Color::fromHex( text, color ) == false )
-                return unexpected( Error{ ErrorType::InvalidArgument, "a _color key needs a Namespace.Key name and #RRGGBB or #RRGGBBAA", key }.appendDetail( " = " ).appendDetail( text ) );
-            resolved._mapColor[hashed_string( string_view( key ) )] = color;
-        }
-        for ( const auto& [key, value] : def._metric )
-        {
-            if ( EditorThemeTokensInternal::isValidKey( key ) == false || value < 0.0f )
-                return unexpected( Error{ ErrorType::InvalidArgument, "a _metric key needs a Namespace.Key name and a value of 0 or more", key } );
-            resolved._mapMetric[hashed_string( string_view( key ) )] = value;
-        }
-        for ( const EditorThemeMetricKey key : EditorThemeTokensInternal::kArrPositiveMetric )
-        {
-            const float32* pValue = resolved.findMetric( key.getInterned() );
-            if ( pValue == nullptr || *pValue <= 0.0f )
-                return unexpected( Error{ ErrorType::InvalidArgument, "the _metric must be present and positive", key.c_str() } );
-        }
-        resolved._name        = def._name;
-        resolved._displayName = def._displayName.empty() ? def._name : def._displayName;
-        return resolved;
     }
 
     bool EditorThemeTokens::tryGetKeyMismatch( const EditorThemeConfig& reference, const EditorThemeConfig& other, string& outKey )

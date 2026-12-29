@@ -56,7 +56,7 @@ namespace sw
         KillcamShot();
 
         /** @brief 새 발을 시작합니다(앞 기록은 지운다). @p direction 은 단위 벡터로 맞춘다. */
-        void begin( const float3& origin, const float3& direction, float64 time );
+        void begin( const float3& origin, const float3& direction );
         /** @brief 명중 하나를 거리 순 자리에 넣습니다. 상한을 넘으면 false 입니다(넣지 않는다). */
         bool addHit( const KillcamHit& hit );
         /** @brief 날아가는 탄의 맞음 사건 하나를 명중으로 붙입니다(맞음이 아닌 사건은 무시하고 false). 쓰러짐 · 대상은 쓰는 쪽이 안다. */
@@ -69,14 +69,12 @@ namespace sw
         const float3&             getOrigin() const { return _origin; }
         const float3&             getDirection() const { return _direction; }
         const float3&             getEnd() const { return _end; }
-        float64                   getTime() const { return _time; }
         const vector<KillcamHit>& getHits() const { return _listHit; }
         /** @brief 쓰러뜨린 명중이 하나라도 있으면 true 입니다. */
         bool hasKill() const;
 
     private:
         vector<KillcamHit> _listHit;
-        float64            _time;
         float3             _origin;
         float3             _direction;
         float3             _end;
@@ -132,5 +130,4 @@ namespace sw
         int32        _hitIndex{}; ///< 멈춘(또는 다음) 명중 번호. 자세를 만들 때 채운다(`KillcamShot::sample`)
         KillcamPhase _phase{ KillcamPhase::Follow };
     };
-
 } // namespace sw

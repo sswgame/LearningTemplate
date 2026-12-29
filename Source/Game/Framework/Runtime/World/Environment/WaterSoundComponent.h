@@ -35,10 +35,6 @@ namespace sw
 
         void onTick( TickContext& context ) override;
 
-        /** @brief 마지막 틱이 건 거친 정도(0..1)입니다. */
-        float32 getTurbulence() const { return _turbulence; }
-        void    setParameterName( const hashed_string& name ) { _parameter = name; }
-
     private:
         /** @brief 게임 스레드에서 에미터에 값을 겁니다. */
         void applyParameter() const;

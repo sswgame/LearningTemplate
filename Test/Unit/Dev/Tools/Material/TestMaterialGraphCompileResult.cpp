@@ -19,8 +19,38 @@
 #include "Engine/Rendering/Graphics/Material/Material.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Dev/Tools/Material/MaterialGraphCookerTestAccess.h"
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Rendering/Graphics/Material/MaterialTestAccess.h"
+
+namespace sw
+{
+    /** @struct MaterialGraphNodeLibraryTestAccess @brief `MaterialGraphNodeLibrary` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MaterialGraphNodeLibraryTestAccess
+    {
+        static size_t getTypeCount( const MaterialGraphNodeLibrary& self ) { return self._listEntry.size(); }
+        static bool   loadFile( MaterialGraphNodeLibrary& self, string_view assetID ) { return self.loadFile( assetID ); }
+        static bool   addTypes( MaterialGraphNodeLibrary& self, const MaterialGraphNodeLibraryDef& def, string_view sourceID ) { return self.addTypes( def, sourceID ); }
+    };
+
+    /** @struct MaterialGraphNodeRegistryTestAccess @brief `MaterialGraphNodeRegistry` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MaterialGraphNodeRegistryTestAccess
+    {
+        static void collectProblems( vector<string>& outListProblem )
+        {
+            for ( const MaterialGraphNodeType* pType : MaterialGraphNodeType::getEntries().getItems() )
+            {
+                if ( pType->findProblem() != nullptr )
+                {
+                    string problem{ pType->getName() };
+                    problem.append( ": " ).append( pType->findProblem() );
+                    outListProblem.push_back( std::move( problem ) );
+                }
+            }
+        }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestMaterialGraphCompileResult )
 
@@ -168,7 +198,7 @@ namespace
 SW_TEST_CASE( MaterialGraphCompilerTest, EveryRegisteredTypeParses )
 {
     vector<string> listProblem;
-    MaterialGraphNodeRegistry::collectProblems( listProblem );
+    MaterialGraphNodeRegistryTestAccess::collectProblems( listProblem );
     for ( const string& problem : listProblem )
     {
         SW_EXPECT_EQUAL( string{}, problem );
@@ -421,7 +451,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, ParameterBecomesMaterialField )
     SW_REQUIRE_TRUE( pTint != nullptr );
     SW_EXPECT_TRUE( pTint->_type == MaterialPropertyType::Color );
     float32 rough = 0.0f;
-    SW_EXPECT_TRUE( material->tryGetScalarParameter( hashed_string( "_rough" ), rough ) );
+    SW_EXPECT_TRUE( MaterialTestAccess::tryGetScalarParameter( *material, hashed_string( "_rough" ), rough ) );
     SW_EXPECT_NEAR( 0.25f, rough, 1e-5f );
 }
 
@@ -813,9 +843,9 @@ SW_TEST_CASE( MaterialGraphCompilerTest, OverlappingStemsAreRejected )
     SW_REQUIRE_TRUE( MaterialGraphCooker::tryMakeGeneratedPaths( "game/x/materials/a/b.matgraph.xml", nested ) );
     SW_REQUIRE_TRUE( MaterialGraphCooker::tryMakeGeneratedPaths( "game/x/materials/a_b.matgraph.xml", flat ) );
     unordered_map<string, string> mapStemOwner;
-    SW_EXPECT_TRUE( MaterialGraphCooker::claimStem( mapStemOwner, nested, "game/x/materials/a/b.matgraph.xml" ) );
-    SW_EXPECT_TRUE( MaterialGraphCooker::claimStem( mapStemOwner, nested, "game/x/materials/a/b.matgraph.xml" ) );
-    SW_EXPECT_FALSE( MaterialGraphCooker::claimStem( mapStemOwner, flat, "game/x/materials/a_b.matgraph.xml" ) );
+    SW_EXPECT_TRUE( MaterialGraphCookerTestAccess::claimStem( mapStemOwner, nested, "game/x/materials/a/b.matgraph.xml" ) );
+    SW_EXPECT_TRUE( MaterialGraphCookerTestAccess::claimStem( mapStemOwner, nested, "game/x/materials/a/b.matgraph.xml" ) );
+    SW_EXPECT_FALSE( MaterialGraphCookerTestAccess::claimStem( mapStemOwner, flat, "game/x/materials/a_b.matgraph.xml" ) );
 }
 
 /** @brief [MaterialGraphCompilerTest] 미리보기 자리는 그래프마다 다르다 — scratch 폴더 하나를 같이 써서, 줄기가 같으면 한쪽 미리보기가 다른 쪽 셰이더를 지운다 */
@@ -842,7 +872,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, SampleGeneratedAssetsAreCurrent )
 {
     // 하위 그래프 견본(rim_glow), 층 견본(layered_stone), 손으로 쓴 HLSL 견본(custom_nodes — 팩 노드 종류를 쓴다)
     MaterialGraphNodeLibrary packTypes;
-    SW_REQUIRE_TRUE( packTypes.loadFile( MaterialGraphTestUtil::kSamplePackTypes ) );
+    SW_REQUIRE_TRUE( MaterialGraphNodeLibraryTestAccess::loadFile( packTypes, MaterialGraphTestUtil::kSamplePackTypes ) );
     for ( const utf8* const pGraphID : { "dev/engine/materials/matgraph/rim_glow.matgraph.xml", "dev/engine/materials/matgraph/layered_stone.matgraph.xml", MaterialGraphTestUtil::kCustomSample } )
     {
         MaterialGraphDef graph;
@@ -891,7 +921,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, LayerBlendsOverOutput )
     const shared_ptr<Material> material = Material::create();
     SW_REQUIRE_TRUE( material->loadFromDetachedText( text ) );
     float32 weight = 0.0f;
-    SW_EXPECT_TRUE( material->tryGetScalarParameter( hashed_string( "_DirtWeight" ), weight ) );
+    SW_EXPECT_TRUE( MaterialTestAccess::tryGetScalarParameter( *material, hashed_string( "_DirtWeight" ), weight ) );
     SW_EXPECT_NEAR( 0.75f, weight, 1e-5f );
 }
 
@@ -1141,8 +1171,8 @@ SW_TEST_CASE( MaterialGraphCompilerTest, PackTypesComeFromLibraryData )
         MaterialGraphNodeLibraryDef def;
         SW_REQUIRE_TRUE( readDef( "<MaterialGraphNodeTypeDef _name=\"TestPackTriple\" _category=\"Test\" _inputs=\"In:any!\" _outputs=\"Out:any=$In * 3.0f\" />", def ) );
         MaterialGraphNodeLibrary library;
-        SW_REQUIRE_TRUE( library.addTypes( def, "test.matnodes.xml" ) );
-        SW_EXPECT_EQUAL( size_t{ 1 }, library.getTypeCount() );
+        SW_REQUIRE_TRUE( MaterialGraphNodeLibraryTestAccess::addTypes( library, def, "test.matnodes.xml" ) );
+        SW_EXPECT_EQUAL( size_t{ 1 }, MaterialGraphNodeLibraryTestAccess::getTypeCount( library ) );
         string nodes = MaterialGraphTestUtil::makeNode( "K", "Constant", {}, "Value=2" );
         nodes.append( MaterialGraphTestUtil::makeNode( "T", "TestPackTriple", "In=K.Out" ) );
         nodes.append( MaterialGraphTestUtil::makeNode( "Out", "Output", "BaseColor=T.Out" ) );
@@ -1159,8 +1189,8 @@ SW_TEST_CASE( MaterialGraphCompilerTest, PackTypesComeFromLibraryData )
                               "<MaterialGraphNodeTypeDef _name=\"TestPackLeak\" _inputs=\"A:float!\" _outputs=\"Out:float=$A; } float leak() { return 0\" />",
                               rejected ) );
     MaterialGraphNodeLibrary library;
-    SW_EXPECT_FALSE( library.addTypes( rejected, "test.matnodes.xml" ) );
-    SW_EXPECT_EQUAL( size_t{ 0 }, library.getTypeCount() );
+    SW_EXPECT_FALSE( MaterialGraphNodeLibraryTestAccess::addTypes( library, rejected, "test.matnodes.xml" ) );
+    SW_EXPECT_EQUAL( size_t{ 0 }, MaterialGraphNodeLibraryTestAccess::getTypeCount( library ) );
     SW_EXPECT_TRUE( MaterialGraphNodeRegistry::find( "TestPackLeak" ) == nullptr );
     SW_EXPECT_TRUE( MaterialGraphNodeRegistry::find( "Add" )->getSourceFile().empty() ); // 엔진 등록은 그대로다
 }
@@ -1179,7 +1209,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, PackTypeFileIsAValidatedCatalog )
 SW_TEST_CASE( MaterialGraphCompilerTest, CustomSampleCompiles )
 {
     MaterialGraphNodeLibrary packTypes;
-    SW_REQUIRE_TRUE( packTypes.loadFile( MaterialGraphTestUtil::kSamplePackTypes ) );
+    SW_REQUIRE_TRUE( MaterialGraphNodeLibraryTestAccess::loadFile( packTypes, MaterialGraphTestUtil::kSamplePackTypes ) );
     MaterialGraphDef graph;
     SW_REQUIRE_TRUE( graph.loadFromAsset( AssetID{ MaterialGraphTestUtil::kCustomSample } ) );
     MaterialGraphCompileResult result;
@@ -1228,7 +1258,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, SavedBodyEditRegeneratesTheShader )
             return {};
         unordered_map<string, string> mapStemOwner;
         uint32                        writtenCount = 0;
-        if ( MaterialGraphCooker::cookGraph( assetPaths, graphID, WriteMode::Apply, mapStemOwner, &writtenCount ) == false || writtenCount == 0 )
+        if ( MaterialGraphCookerTestAccess::cookGraph( assetPaths, graphID, WriteMode::Apply, mapStemOwner, &writtenCount ) == false || writtenCount == 0 )
             return {};
         MaterialGraphDef           graph;
         MaterialGraphCompileResult result;

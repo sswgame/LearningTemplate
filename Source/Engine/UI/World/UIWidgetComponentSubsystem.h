@@ -44,17 +44,19 @@ namespace sw
          * @return 위젯이 이벤트를 처리했으면 true 입니다(부르는 쪽이 그 마우스 버튼을 소비한다).
          */
         bool route( const vector<WidgetComponent*>& listComponent, const Ray& ray, UIPointerEvent event );
+        /** @brief 호버를 모두 풉니다(포인터가 화면 위젯 위로 올라갔거나 잠겼다). 잡은 위젯은 유지한다. */
+        void releaseHover();
+        /** @brief @p component 를 더 쓰지 않습니다(컴포넌트가 끝나거나 UI 시스템이 내려간다). 호버와 잡기를 알림 없이 버린다. */
+        void untrackComponent( const WidgetComponent& component );
+
+    private:
+        friend struct UIWorldPointerRouterTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief 포인터를 잡은 위젯이 받을 자리입니다. 광선이 평면을 맞혔으면(@p bHitPlane) 그 점, 빗나갔으면(평행 · 뒤 · 가림) @p lastPoint 입니다.
          * @details 잡기 중에는 빗나가도 이벤트를 그 위젯에 보낸다. 안 보내면 Up 이 어디에도 가지 않아 잡기가 풀리지 않는다(언리얼 Slate 의 마우스 캡처도 커서 위치와 무관하게 잡은 위젯이 받는다).
          */
         static float2 resolveCapturedPoint( bool bHitPlane, const WorldWidgetHit& hit, const float2& lastPoint );
-        /** @brief 호버를 모두 풉니다(포인터가 화면 위젯 위로 올라갔거나 잠겼다). 잡은 위젯은 유지한다. */
-        void releaseHover();
-        /** @brief @p component 를 더 쓰지 않습니다(컴포넌트가 끝나거나 UI 시스템이 내려간다). 호버와 잡기를 알림 없이 버린다. */
-        void untrackComponent( const WidgetComponent& component );
-        /** @brief 지금 호버 중인 위젯입니다(없으면 nullptr). */
-        const WidgetComponent* findHoveredComponent() const { return _pHovered; }
 
     private:
         WidgetComponent* _pHovered;  ///< 마지막 광선이 맞힌 위젯입니다.
@@ -104,9 +106,8 @@ namespace sw
 
         // --- 등록 ------------------------------------------------------------------
         /** @brief 위젯 컴포넌트를 등록합니다. 컴포넌트가 시작할 때 부르며, UI 갱신이 레이아웃 앞에서 화면 마커 위치를 갱신합니다. 이미 있으면 아무것도 하지 않습니다. */
-        void   registerComponent( WidgetComponent& component );
-        void   unregisterComponent( WidgetComponent& component );
-        uint32 getComponentCount() const { return static_cast<uint32>( _listComponent.size() ); }
+        void registerComponent( WidgetComponent& component );
+        void unregisterComponent( WidgetComponent& component );
 
         // --- 화면 마커(WidgetComponent Screen) -------------------------------------------
         /**
@@ -124,16 +125,9 @@ namespace sw
          *        렌더 패킷이 낸 앵커(`getCanvasAnchors`)와 GPU 입력(`getGPUMarkers` · `getGPUMarkerView`)을 싣습니다.
          * @details 마커 화면 핸들과 앵커 번호 발급은 이 서비스의 일이다(`addScreenMarker` · `removeScreenMarker`) — 표를 받는 쪽은 그 둘을 부르지 않는다.
          */
-        UIScreenMarkers&       getMarkers() { return _markers; }
-        const UIScreenMarkers& getMarkers() const { return _markers; }
+        UIScreenMarkers& getMarkers() { return _markers; }
 
         // --- World 위젯 --------------------------------------------------------------
-        /**
-         * @brief 광선 @p ray 가 맞힌 가장 가까운 World 위젯(입력을 켠 `WidgetComponent`)에 포인터 이벤트 @p event 를 보냅니다(위치 · 변화량은 위젯 좌표로 채워진다).
-         * @details 마우스는 UI 입력 처리의 포인터 뒤 칸이 스스로 한다. 마우스를 잠근 1인칭의 크로스헤어나 패드 같은 다른 출처는 게임 코드가 자기 광선과 `Down` · `Up` · `Move` · `Wheel` 로 부른다.
-         * @return 위젯이 처리했으면 true 입니다.
-         */
-        bool routeWorldPointer( const Ray& ray, const UIPointerEvent& event );
         /** @brief World 위젯 컴포넌트의 렌더 텍스처 목록을 덧붙입니다. 렌더 패킷이 캔버스의 대상 목록에 넣으며, 렌더러가 장면 앞에서 그립니다. */
         void appendWorldCanvases( vector<CanvasTargetDrawList>& inoutListTarget ) const;
 

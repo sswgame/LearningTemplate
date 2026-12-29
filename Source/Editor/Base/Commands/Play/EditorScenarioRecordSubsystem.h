@@ -51,12 +51,6 @@ namespace sw::editor
         bool          isRecording() const;
         const string& getOutputPath() const { return _outputPath; }
 
-        /**
-         * @brief 메뉴 커맨드가 쓰는 출력 경로 `Automation/Recorded/recorded-<번호>.scenario.xml` 입니다. 번호는 아직 파일이 없는 가장 작은 것이다.
-         * @details 고정 이름이면 앞 녹화를 덮었다. 언리얼 스크린숏(`ScreenShot00000`)처럼 번호를 붙인다. 번호가 다 찼으면 빈 글이다.
-         */
-        [[nodiscard]] static string makeDefaultOutputPath();
-
     private:
         void finishOnExit();
 

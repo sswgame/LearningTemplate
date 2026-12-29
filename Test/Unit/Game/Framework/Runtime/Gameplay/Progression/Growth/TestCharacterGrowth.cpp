@@ -24,6 +24,9 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Ability/AbilityClassRegistryTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponentTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Ability/AbilityTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Ability/CombatAttributeTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestCharacterGrowth )
@@ -59,13 +62,13 @@ namespace
         void activateAbility( const AbilityEventData* pTriggerEvent ) override
         {
             (void)pTriggerEvent;
-            (void)waitDelay( Duration::fromSeconds( 0.5f ), SW_DELEGATE_METHOD( Delegate<void()>, &WaitTestAbility::handleDelayFinished, this ) );
+            (void)AbilityTestAccess::waitDelay( *this, Duration::fromSeconds( 0.5f ), SW_DELEGATE_METHOD( Delegate<void()>, &WaitTestAbility::handleDelayFinished, this ) );
         }
 
         static unique_ptr<Ability> create() { return unique_ptr<Ability>( make_unique<WaitTestAbility>() ); }
 
     private:
-        void handleDelayFinished() { endAbility(); }
+        void handleDelayFinished() { AbilityTestAccess::endAbility( *this ); }
     };
 
     /** @brief 같은 카탈로그를 쓰는 캐릭터를 만드는 무대입니다. */
@@ -78,7 +81,7 @@ namespace
         Subscription         _waitClass;
 
         GrowthFixture()
-            : _waitClass{ _registry.registerAbilityClass( hashed_string( "WaitTest" ), &WaitTestAbility::create ) }
+            : _waitClass{ AbilityClassRegistryTestAccess::registerAbilityClass( _registry, hashed_string( "WaitTest" ), &WaitTestAbility::create ) }
         {
             (void)_catalog.loadFromDetachedText( kAbilityXML, "growth test abilities" ); // 지면 오류 로그가 테스트를 깬다
             (void)_skills.loadFromDetachedText( kSkillXML, "growth test skills" ); // 위와 같다
@@ -89,7 +92,7 @@ namespace
             AbilitySystemComponent* const pAbility = _manager.createGameObject( hashed_string( pName ) )->addComponent<AbilitySystemComponent>();
             pAbility->setCatalog( &_catalog );
             pAbility->setClassRegistry( &_registry );
-            (void)pAbility->addAttributeSet( test::CombatAttributeTestUtil::makeCombatAttributeSet() );
+            (void)AbilitySystemComponentTestAccess::addAttributeSet( *pAbility, test::CombatAttributeTestUtil::makeCombatAttributeSet() );
             return pAbility;
         }
 
@@ -273,12 +276,12 @@ SW_TEST_CASE( AbilityLevelTest, RunningLearnedAbilityResumesAfterLoad )
     AbilitySystemComponent* const pTarget = fixture.makeHero( "Target" );
     const AbilitySpecHandle       handle  = pSource->learnAbility( hashed_string( "GA_Wait" ) );
     SW_REQUIRE_TRUE( pSource->tryActivateAbility( handle ) == AbilityActivationResult::Activated );
-    pSource->advanceTime( GameSeconds{ 0.2f } );
+    AbilitySystemComponentTestAccess::advanceTime( *pSource, GameSeconds{ 0.2f } );
 
     SW_REQUIRE_TRUE( GrowthFixture::read( GrowthFixture::write( *pSource ), *pTarget ) );
     const AbilitySpecHandle targetHandle = pTarget->findAbilitySpecHandle( hashed_string( "GA_Wait" ) );
     SW_EXPECT_TRUE( pTarget->isAbilityActive( targetHandle ) );
-    pTarget->advanceTime( GameSeconds{ 0.4f } );
+    AbilitySystemComponentTestAccess::advanceTime( *pTarget, GameSeconds{ 0.4f } );
     SW_EXPECT_FALSE( pTarget->isAbilityActive( targetHandle ) );
 }
 
@@ -336,7 +339,7 @@ SW_TEST_CASE( CharacterGrowthTest, UsingAbilityRaisesItsProficiencyLevel )
 
     const AbilitySpecHandle handle = pHero->findAbilitySpecHandle( hashed_string( "GA_Wait" ) );
     SW_REQUIRE_TRUE( pHero->tryActivateAbility( handle ) == AbilityActivationResult::Activated );
-    pHero->advanceTime( GameSeconds{ 0.6f } );
+    AbilitySystemComponentTestAccess::advanceTime( *pHero, GameSeconds{ 0.6f } );
     SW_EXPECT_EQUAL( 2, pGrowth->findProficiencyLevel( hashed_string( "GA_Wait" ) ) );
     SW_EXPECT_EQUAL( 2, pHero->findAbilityLevel( hashed_string( "GA_Wait" ) ) ); // 랭크 1 + 숙련 2 - 1
 

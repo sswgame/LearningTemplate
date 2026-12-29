@@ -12,7 +12,6 @@
 #include "Core/CoreFwd.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/SubscriptionList.h"
-#include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 #include "Core/Task/TaskFuture.h"
@@ -155,8 +154,6 @@ namespace sw
         const utf8*             findGameInstanceStateName() const override;
         span<const utf8* const> getSubsystemDependencies() const override;
 
-        /** @brief 새 씬을 만들고, 활성 씬이 없으면 활성으로 정합니다. */
-        Scene* createScene( string_view name );
         /** @brief 빈 씬을 만들어 활성으로 바꾸고 이전 활성 씬을 언로드합니다. */
         Scene* createEmptyActiveScene( string_view name );
         /** @brief 도는 로드 · 미리 읽기를 거두고 연 씬(덧붙인 것까지, 미리보기 씬은 뺀다)을 모두 내려 활성 씬이 없는 상태(프로세스 기동과 같은 자리)로 둡니다. 게임 재시작(`IHostLoop::restartGame`)이 부릅니다. */
@@ -237,8 +234,6 @@ namespace sw
         [[nodiscard]] Scene* findScene( SceneKey key ) const;
         /** @brief 키로 미리보기 씬을 찾습니다. 없거나 활성 씬 키면 nullptr 입니다(호스트가 넘긴 뷰 요청이 활성 씬을 미리보기 타깃에 그리지 않게). */
         Scene* findPreviewScene( SceneKey key ) const;
-        /** @brief 미리보기 씬의 정책을 바꿉니다. 미리보기 씬이 아니면 false 입니다. 오디오 · 물리 · 플레이 설정은 바로 적용됩니다. */
-        bool setPreviewPolicy( Scene* pScene, const ScenePreviewPolicy& policy );
         /** @brief 미리보기 씬의 정책입니다. 미리보기 씬이 아니면 nullptr 입니다. */
         const ScenePreviewPolicy* findPreviewPolicy( const Scene* pScene ) const;
         /** @brief 미리보기 씬 목록입니다(만든 순서). */
@@ -268,8 +263,6 @@ namespace sw
          *          "활성 씬 → 오브젝트 매니저" 를 파일마다 다시 쓰지 않는다.
          */
         GameObjectManager* findActiveObjectManager() const;
-        /** @brief 활성 씬에서 이름이 @p name 인 오브젝트입니다. 활성 씬이 없거나 그 이름이 없으면 nullptr 입니다. */
-        GameObject* findActiveObject( const hashed_string& name ) const;
         /**
          * @brief 월드가 플레이 중인지 정합니다. 바뀌면 활성 씬의 오브젝트 매니저에 `beginPlay` · `endPlay` 를 부릅니다.
          * @details 플레이 중에 활성 씬이 바뀌면 나가는 씬은 끝나고 들어오는 씬이 시작합니다. 에디터가 없으면 App 이 켜고(`GameHostLoop`),
@@ -346,8 +339,6 @@ namespace sw
          *          (되돌리기 · 핫 리로드와 같은 계약). 루트가 아니거나 플레이 중이 아니면 경고하고 무시합니다(유니티도 루트만 · 플레이 모드에서만 받는다). 플레이를 멈추면 표시를 잊습니다.
          */
         void markPersistent( GameObject* pRoot );
-        /** @brief 씬 전환 너머로 가져갈 오브젝트로 표시되어 있으면 true 입니다. */
-        bool isPersistent( const GameObject* pObject ) const;
 
         /**
          * @brief 이전 씬의 오브젝트가 무효가 될 때(활성 씬 교체 · `shutdown`) 알리는 델리게이트입니다. 알림은 이전 씬을 언로드하기 전에 갑니다.
@@ -365,6 +356,8 @@ namespace sw
         SceneLoadRequestedDelegate& onSceneLoadRequested() { return _onSceneLoadRequested; }
 
     private:
+        friend struct SceneSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         // 프레임 틱은 엔진 루프만 부른다(`Engine::Frame::updateScenes`) — 게임 모듈이 한 프레임에 두 번 틱하는 길이 없다.
         friend class Engine;
         /** @brief 열기 전에 미리 읽는 씬 하나입니다. */
@@ -442,6 +435,10 @@ namespace sw
         void beginScenePreload( string_view path );
         /** @brief 프리로드 세트를 한 프레임 진행하고, 로드가 끝난 뒤 붙든 프레임이 차면 놓습니다(`updateTransitions` 가 부른다). */
         void updateScenePreload();
+        /** @brief 미리보기 씬의 정책을 바꿉니다. 미리보기 씬이 아니면 false 입니다. 오디오 · 물리 · 플레이 설정은 바로 적용됩니다. */
+        bool setPreviewPolicy( Scene* pScene, const ScenePreviewPolicy& policy );
+        /** @brief 씬 전환 너머로 가져갈 오브젝트로 표시되어 있으면 true 입니다. */
+        bool isPersistent( const GameObject* pObject ) const;
 
     private:
         vector<unique_ptr<Scene>> _listLoadedScene;
@@ -509,10 +506,6 @@ namespace sw
 
             /** @brief 엔진 범위 씬 매니저의 활성 씬입니다. 엔진 서비스 바인딩 전이거나 활성 씬이 없으면 nullptr 입니다. */
             static Scene* findActiveScene();
-
-            /** @brief 엔진 범위 활성 씬에서 이름이 @p name 인 오브젝트입니다. 바인딩 전 · 활성 씬 없음 · 그 이름 없음이면 nullptr 입니다. */
-            static GameObject* findActiveObject( const hashed_string& name );
         };
-
     } // namespace engine
 } // namespace sw

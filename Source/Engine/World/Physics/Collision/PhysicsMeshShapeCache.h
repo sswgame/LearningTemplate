@@ -55,17 +55,10 @@ namespace sw
     {
     public:
         /**
-         * @brief 경로의 기하를 나눠 받습니다. @p section 이 있으면 그 구간의 삼각형만입니다. 처음이면 읽어 합치고, 읽을 수 없거나 구간이 없으면 nullptr 입니다(경로 · 구간마다 오류 한 번).
-         * @details 표는 강한 참조라 `clear` 전까지 남는다(셰이프는 메시가 바뀔 때까지 같은 기하를 쓴다). 둘이 같은 경로를 동시에 읽으면 먼저 넣은 쪽이 남는다.
-         */
-        static shared_ptr<const PhysicsMeshShapeData> load( string_view path, const hashed_string& section );
-        /**
          * @brief 셰이프의 점과 인덱스를 받습니다. `_meshPath` 가 있고 점을 직접 적지 않았으면 메시에서, 아니면 서술자 자신의 것입니다.
          * @details 서술자 자신의 것이면 잠그지 않는다. 메시를 읽지 못했으면 빈 창이다.
          */
         static PhysicsShapeGeometry loadGeometry( const PhysicsShapeDesc3D& shape );
-        /** @brief 메시 정점 위치(@p listPosition)와 인덱스(셋씩)에서 허용 오차 안 위치를 합쳐(`PositionWelder`) 점과 인덱스로 만듭니다. 셋으로 나누어떨어지지 않는 끝 · 퇴화 삼각형은 버립니다. */
-        static void makeShapeData( span<const float3> listPosition, span<const uint32> listIndex, PhysicsMeshShapeData& outData );
     };
 
     /**
@@ -92,6 +85,8 @@ namespace sw
 
         /** @brief `PhysicsMeshShapeCache::load` 의 본문입니다. */
         shared_ptr<const PhysicsMeshShapeData> load( string_view path, const hashed_string& section ) SW_EXCLUDES_LOCK( _mutex );
+
+    private:
         /** @brief 표와 실패 기억을 비웁니다. 다음 요청은 파일을 새로 읽습니다(이미 만든 바디는 옛 기하 그대로). */
         void clear() SW_EXCLUDES_LOCK( _mutex );
 

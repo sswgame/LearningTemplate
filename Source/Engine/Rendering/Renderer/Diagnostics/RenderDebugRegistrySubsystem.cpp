@@ -53,6 +53,25 @@ namespace sw
                     outList.emplace_back( line.view() );
                 }
             }
+
+            /** @brief PSO 바인딩 레이아웃을 한 줄씩 글로 옮깁니다(`FrameDebugDrawEvent::_pListBinding`). */
+            static void describeBindings( const ShaderBindingLayout& layout, vector<string>& outList )
+            {
+                for ( const ShaderBindingSlot& slot : layout.getSlots() )
+                {
+                    StringBuilder<constant::buffer::kMax256> line;
+                    line.appendFormat( "%#%# space%# %# %#", RenderDebugRegistrySubsystemInternal::getRegisterLetter( slot._type ), slot._registerIndex, slot._space, slot._name.c_str(),
+                                       EnumNameCache::getEnumName( slot._type ) );
+                    if ( slot._type == ShaderBindingType::ConstantBuffer )
+                        line.appendFormat( " %# B", slot._cbTotalSize );
+                    else if ( slot._elementStride > 0 )
+                        line.appendFormat( " stride %#", slot._elementStride );
+                    if ( slot._arrayCount > 1 )
+                        line.appendFormat( " [%#]", slot._arrayCount );
+                    outList.emplace_back( line.view() );
+                    RenderDebugRegistrySubsystemInternal::appendMembers( slot._type == ShaderBindingType::ConstantBuffer ? slot._listCbMember : slot._listElementMember, outList );
+                }
+            }
         };
     } // namespace
 
@@ -170,7 +189,7 @@ namespace sw
             if ( it == _mapPSOBinding.end() )
             {
                 vector<string> listBinding;
-                describeBindings( *pLayout, listBinding );
+                RenderDebugRegistrySubsystemInternal::describeBindings( *pLayout, listBinding );
                 it = _mapPSOBinding.emplace( pso, sw::make_shared<const vector<string>>( std::move( listBinding ) ) ).first;
             }
             event._pListBinding = it->second;
@@ -296,24 +315,6 @@ namespace sw
         next._stopDraw             = listEvent[static_cast<size_t>( index )]._drawIndex;
         next._bEnabled             = SW_TRUE;
         return next;
-    }
-
-    void RenderDebugRegistrySubsystem::describeBindings( const ShaderBindingLayout& layout, vector<string>& outList )
-    {
-        for ( const ShaderBindingSlot& slot : layout.getSlots() )
-        {
-            StringBuilder<constant::buffer::kMax256> line;
-            line.appendFormat( "%#%# space%# %# %#", RenderDebugRegistrySubsystemInternal::getRegisterLetter( slot._type ), slot._registerIndex, slot._space, slot._name.c_str(),
-                               EnumNameCache::getEnumName( slot._type ) );
-            if ( slot._type == ShaderBindingType::ConstantBuffer )
-                line.appendFormat( " %# B", slot._cbTotalSize );
-            else if ( slot._elementStride > 0 )
-                line.appendFormat( " stride %#", slot._elementStride );
-            if ( slot._arrayCount > 1 )
-                line.appendFormat( " [%#]", slot._arrayCount );
-            outList.emplace_back( line.view() );
-            RenderDebugRegistrySubsystemInternal::appendMembers( slot._type == ShaderBindingType::ConstantBuffer ? slot._listCbMember : slot._listElementMember, outList );
-        }
     }
 
     void RenderDebugRegistrySubsystem::publishBufferList( vector<RenderBufferEntry> listEntry )

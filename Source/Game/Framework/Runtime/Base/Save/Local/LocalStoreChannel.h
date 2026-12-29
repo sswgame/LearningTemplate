@@ -63,10 +63,6 @@ namespace sw
         [[nodiscard]] Subscription submitErase( string_view slot, const CompletionFunction& onComplete );
         /** @brief 끝난 요청의 콜백을 요청 순서대로 부릅니다. 콜백 안에서 새 요청을 맡겨도 된다(다음 `update` 에 끝난다). */
         void update();
-        /** @brief 맡겼지만 아직 콜백을 부르지 않은 요청이 있으면 true 입니다. */
-        bool hasPendingRequest() const { return _listPendingRequest.empty() == false; }
-        /** @brief 저장소가 아직 끝내지 않은 일이 있거나 넘기지 않은 완료가 있으면 true 입니다(구독을 놓은 쓰기도 끝까지 하므로 저장소의 수를 함께 본다). */
-        bool isBusy() const { return hasPendingRequest() || ( _store != nullptr && _store->getPendingCount() > 0 ); }
         /**
          * @brief 살아 있는 채널 중 하나라도 일이 남았으면 true 입니다(게임 스레드).
          * @details 자동화의 끝 차단(`LocalStoreRequests`)이 쓴다 — 저장 · 썸네일 쓰기가 끝나기 전에 시나리오가 그 결과를 보거나 끝나지 않게. 채널은 만들어질 때 목록에 걸리고
@@ -87,6 +83,10 @@ namespace sw
 
         void linkLive();
         void unlinkLive();
+        /** @brief 맡겼지만 아직 콜백을 부르지 않은 요청이 있으면 true 입니다. */
+        bool hasPendingRequest() const { return _listPendingRequest.empty() == false; }
+        /** @brief 저장소가 아직 끝내지 않은 일이 있거나 넘기지 않은 완료가 있으면 true 입니다(구독을 놓은 쓰기도 끝까지 하므로 저장소의 수를 함께 본다). */
+        bool isBusy() const { return hasPendingRequest() || ( _store != nullptr && _store->getPendingCount() > 0 ); }
 
     private:
         unique_ptr<LocalDeviceKeyProvider> _keyProvider; ///< 봉인 키(장치 키). 저장소보다 먼저 서고 늦게 진다

@@ -6,10 +6,26 @@
  */
 #include "pch.h"
 
+#include "Core/Concurrency/ScopedLock.h"
+
 #include "Editor/Shell/Backend/Model/EditorDrawReleaseQueue.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
+#include "Unit/Engine/Rendering/Graphics/RHI/IRHIDeviceTestAccess.h"
+
+namespace sw::editor
+{
+    /** @struct EditorDrawReleaseQueueTestAccess @brief `EditorDrawReleaseQueue` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorDrawReleaseQueueTestAccess
+    {
+        static uint32 getPendingCount( const EditorDrawReleaseQueue& self )
+        {
+            ScopedLock<mutex> lock{ self._mutex };
+            return static_cast<uint32>( self._listEntry.size() );
+        }
+    };
+} // namespace sw::editor
 
 SW_TEST_FILE_BEGIN( TestEditorDrawReleaseQueue )
 
@@ -44,16 +60,16 @@ SW_TEST_CASE( EditorDrawReleaseQueueTest, ReleaseWaitsForTheFirstSnapshotPublish
     // 스냅샷 1 은 놓기 전에 냈으니 그 자원을 그릴 수 있다. 몇 번을 다시 그려도 넘기지 않는다.
     SW_EXPECT_EQUAL( 0u, queue.handOverToDevice( device, 1 ) );
     SW_EXPECT_EQUAL( 0u, queue.handOverToDevice( device, 1 ) );
-    SW_EXPECT_EQUAL( 0u, device.getPendingReleaseCount() );
+    SW_EXPECT_EQUAL( 0u, IRHIDeviceTestAccess::getPendingReleaseCount( device ) );
 
     queue.markSnapshotPublished( 2 );
     SW_EXPECT_EQUAL( 0u, queue.handOverToDevice( device, 1 ) );
-    SW_EXPECT_EQUAL( 1u, queue.getPendingCount() );
+    SW_EXPECT_EQUAL( 1u, EditorDrawReleaseQueueTestAccess::getPendingCount( queue ) );
 
     // 스냅샷 2 를 그리는 프레임에서 넘긴다. 부르는 것은 디바이스(그 프레임의 GPU 완료 뒤)다.
     SW_EXPECT_EQUAL( 1u, queue.handOverToDevice( device, 2 ) );
-    SW_EXPECT_EQUAL( 0u, queue.getPendingCount() );
-    SW_EXPECT_EQUAL( 1u, device.getPendingReleaseCount() );
+    SW_EXPECT_EQUAL( 0u, EditorDrawReleaseQueueTestAccess::getPendingCount( queue ) );
+    SW_EXPECT_EQUAL( 1u, IRHIDeviceTestAccess::getPendingReleaseCount( device ) );
     SW_EXPECT_EQUAL( 0u, callCount );
 
     device.completeGPUFrames();
@@ -115,11 +131,11 @@ SW_TEST_CASE( EditorDrawReleaseQueueTest, FlushAllRunsWhatWasNotHandedOver )
     queue.markSnapshotPublished( 1 );
     queue.enqueue( makeCountingRelease( callCount ) );
     queue.enqueue( makeCountingRelease( callCount ) );
-    SW_EXPECT_EQUAL( 2u, queue.getPendingCount() );
+    SW_EXPECT_EQUAL( 2u, EditorDrawReleaseQueueTestAccess::getPendingCount( queue ) );
 
     queue.flushAll();
     SW_EXPECT_EQUAL( 2u, callCount );
-    SW_EXPECT_EQUAL( 0u, queue.getPendingCount() );
+    SW_EXPECT_EQUAL( 0u, EditorDrawReleaseQueueTestAccess::getPendingCount( queue ) );
 }
 
 SW_TEST_FILE_END()

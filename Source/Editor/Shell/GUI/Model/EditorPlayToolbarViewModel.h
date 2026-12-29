@@ -93,10 +93,11 @@ namespace sw::editor
         void startNetPlay();
         void stopNetPlay();
 
-        EditorPlayToolbarUIState&       editUIState() { return _uiState; }
-        const EditorPlayToolbarUIState& getUIState() const { return _uiState; }
+        EditorPlayToolbarUIState& editUIState() { return _uiState; }
 
     private:
+        friend struct EditorPlayToolbarViewModelTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         EditorPlayToolbarUIState   _uiState{};
         EditorPlayToolbarViewState _viewState{};
     };

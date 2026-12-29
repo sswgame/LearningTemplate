@@ -17,6 +17,7 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Layout/LayoutSample.h"
+#include "Unit/Engine/Data/Serialization/Layout/LayoutSerializerTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestLayoutSerializer )
 
@@ -187,16 +188,16 @@ SW_TEST_CASE( LayoutSerializerTest, DescriptorCodecRoundTripsAndCompares )
 
     LayoutSample expected = sample;
     expected._quantized   = 3.5f;
-    SW_EXPECT_TRUE( LayoutSerializer::equals( expected, read ) );
+    SW_EXPECT_TRUE( LayoutSerializerTestAccess::equals( expected, read ) );
 
     read._bSecond = 1;
-    SW_EXPECT_FALSE( LayoutSerializer::equals( expected, read ) ); // 비트필드 한 칸
+    SW_EXPECT_FALSE( LayoutSerializerTestAccess::equals( expected, read ) ); // 비트필드 한 칸
     read._bSecond             = 0;
     read._listStat[1]._health = 999;
-    SW_EXPECT_FALSE( LayoutSerializer::equals( expected, read ) ); // 다른 스키마의 칸
+    SW_EXPECT_FALSE( LayoutSerializerTestAccess::equals( expected, read ) ); // 다른 스키마의 칸
     read._listStat[1]._health = 1000;
     read._id                  = 1;
-    SW_EXPECT_FALSE( LayoutSerializer::equals( expected, read ) ); // 기반 클래스의 칸
+    SW_EXPECT_FALSE( LayoutSerializerTestAccess::equals( expected, read ) ); // 기반 클래스의 칸
 }
 
 /** @brief [LayoutSerializerTest] 네트워크 · 세이브에서 온 범위 밖 바이트는 하나씩 거절되고, 거절된 읽기는 대상을 바꾸지 않는다 */
@@ -296,7 +297,7 @@ SW_TEST_CASE( LayoutSerializerTest, EnumArrayMatchesStaticArrayBytes )
     SW_REQUIRE_TRUE( LayoutSerializer::read( bytes.data(), static_cast<int32>( bytes.size() ), read ) == LayoutReadResult::Ok );
     SW_EXPECT_EQUAL( -7, read._arrValue[LayoutSampleMode::Idle] );
     SW_EXPECT_EQUAL( 300000, read._arrValue[LayoutSampleMode::Run] );
-    SW_EXPECT_TRUE( LayoutSerializer::equals( byMode, read ) );
+    SW_EXPECT_TRUE( LayoutSerializerTestAccess::equals( byMode, read ) );
 }
 
 /**

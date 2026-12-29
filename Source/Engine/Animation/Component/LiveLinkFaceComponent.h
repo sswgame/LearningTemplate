@@ -42,14 +42,8 @@ namespace sw
         /** @brief 쌓인 패킷을 읽어 마지막 것을 표정 값으로 옮깁니다. */
         void onTick( TickContext& context ) override;
 
-        void setMappingPath( string_view path ) { _mappingPath = path; }
-        /** @brief 받을 포트입니다(0 이면 운영체제가 고른다 — 테스트). 시작 전에 정합니다. */
-        void setPort( int32 port ) { _port = port; }
-        /** @brief 이 기계(127.0.0.1)에서 온 패킷만 받습니다. 기본은 켜짐이고, 휴대폰 앱에서 받으려면 끈다(모든 네트워크 카드에서 연다). 시작 전에 정합니다. */
-        void setLoopbackOnly( bool bLoopbackOnly ) { _bLoopbackOnly = bLoopbackOnly ? SW_TRUE : SW_FALSE; }
         /** @brief 실제로 연 포트입니다. 열지 못했으면 0 입니다. */
-        uint16                    getBoundPort() const;
-        const LiveLinkFaceSource& getSource() const { return _source; }
+        uint16 getBoundPort() const;
 
     private:
         PROPERTY( Category = "Live Link Face", DisplayName = "Mapping", Tooltip = "Channel to expression mapping of this head (*.livelinkface.xml)" )

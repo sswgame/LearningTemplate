@@ -8,7 +8,6 @@
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
-#include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/World/Character/CharacterDataReader.h"
 
 namespace sw::editor
@@ -70,25 +69,9 @@ namespace sw::editor
         };
     } // namespace
 
-    bool MirrorNameRules::loadFromDetachedText( string_view xmlText, string_view sourceName )
-    {
-        return CharacterDataReader::loadStaged( CharacterDataSource::loadFromDetachedText( xmlText, sourceName ), "MirrorNames", *this, &MirrorNameRulesInternal::readRoot );
-    }
-
     bool MirrorNameRules::loadFromAsset( const AssetID& assetID )
     {
         return CharacterDataReader::loadStaged( CharacterDataSource::loadFromAsset( assetID ), "MirrorNames", *this, &MirrorNameRulesInternal::readRoot );
-    }
-
-    string MirrorNameRules::saveToString() const
-    {
-        XMLDocument document;
-        XMLNode     root = document.appendRoot( "MirrorNames" );
-        for ( const MirrorTokenPair& pair : _listPair )
-        {
-            XMLFields::writeProperties( root.appendChild( "Pair" ), pair );
-        }
-        return document.saveToString();
     }
 
     bool MirrorNameRules::addPair( string_view first, string_view second )

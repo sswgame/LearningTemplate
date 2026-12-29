@@ -16,15 +16,8 @@ namespace sw
         /** @brief 아래 셋을 차례로 겁니다. */
         static void apply( vector<uint8>& inoutBytecode );
 
-        /**
-         * @brief Vulkan 전용 내장 변수를 GL 것으로 바꿉니다(InstanceIndex→InstanceId, VertexIndex→VertexId).
-         * @details DXC 는 SV_InstanceID/SV_VertexID 를 Vulkan 의 InstanceIndex/VertexIndex 로 냅니다. ARB_gl_spirv 는 그 둘을
-         *          지원하지 않아 바꾸지 않으면 드라이버가 조용히 0 을 반환합니다(인스턴스드 드로우가 모두 원소 0 을 읽어 한
-         *          자리에 겹칩니다). 지금 셰이더는 인스턴스 자리를 정점 스트림(`SW_INSTANCESLOT`)으로 받아 SV_InstanceID 를 쓰지
-         *          않습니다 — 다시 쓰게 되면 gl_InstanceID 는 startInstance 를 빼고 센다는 점(Vulkan InstanceIndex 와 다르다)에
-         *          주의하십시오. OpDecorate(71) / OpMemberDecorate(72) 의 BuiltIn(11) 만 손댑니다.
-         */
-        static void patchBuiltins( vector<uint8>& inoutBytecode );
+    private:
+        friend struct SPIRVOpenGLPatchTestAccess; ///< 테스트만 비공개 멤버를 본다
 
         /**
          * @brief 이름(OpMemberName)이 없는 구조체 멤버에 `_m<번호>` 를 붙입니다.
@@ -33,7 +26,6 @@ namespace sw
          *          (AMD 는 넘겨 숨어 있었다). 이름은 타입 안의 번호라 단계와 상관없이 같다. 새 명령은 디버그 이름 절 끝(첫 장식 · 타입 명령 앞)에 넣는다 — SPIR-V 의 절 순서다.
          */
         static void nameStructMembers( vector<uint8>& inoutBytecode );
-
         /**
          * @brief 조각 셰이더의 좌표 원점을 `OriginLowerLeft` 로 바꿉니다(DXC 는 Vulkan 규칙대로 `OriginUpperLeft` 를 낸다).
          * @details GL 의 오프스크린 대상은 클립 원점을 GL_UPPER_LEFT 로 걸어 메모리 행 순서를 DX 와 맞춘다(OpenGLRHICommandContext). ARB_clip_control 은 `gl_FragCoord` 를 바꾸지 않으므로

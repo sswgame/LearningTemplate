@@ -171,23 +171,265 @@ namespace sw::editor
                 rewrittenBytes.insert( rewrittenBytes.end(), bytes.begin() + static_cast<ptrdiff_t>( tailOffset ), bytes.end() );
                 return rewrittenBytes;
             }
+
+            /** @brief 열 우선 4x4(glTF) 행렬로 점을 변환합니다. */
+            static float3 transformPoint( const float32 ( &arrMatrix )[ModelImportUtil::kMatrixFloatCount], const float3& point )
+            {
+                return float3{ arrMatrix[0] * point._x + arrMatrix[4] * point._y + arrMatrix[8] * point._z + arrMatrix[ModelImportGeometryInternal::kTranslationX],
+                               arrMatrix[1] * point._x + arrMatrix[5] * point._y + arrMatrix[9] * point._z + arrMatrix[ModelImportGeometryInternal::kTranslationY],
+                               arrMatrix[2] * point._x + arrMatrix[6] * point._y + arrMatrix[ModelImportGeometryInternal::kColumn2Z] * point._z + arrMatrix[ModelImportGeometryInternal::kTranslationZ] };
+            }
+
+            /** @brief 열 우선 4x4 행렬의 왼쪽 위 3x3 행렬식을 구합니다. 음수면 노드가 거울상이므로 삼각형 감김이 뒤집힙니다. */
+            static float32 computeDeterminant3( const float32 ( &arrMatrix )[ModelImportUtil::kMatrixFloatCount] )
+            {
+                const float3 column0{ arrMatrix[0], arrMatrix[1], arrMatrix[2] };
+                const float3 column1{ arrMatrix[4], arrMatrix[5], arrMatrix[6] };
+                const float3 column2{ arrMatrix[8], arrMatrix[9], arrMatrix[ModelImportGeometryInternal::kColumn2Z] };
+                return column0.dot( column1.cross( column2 ) );
+            }
+
+            /** @brief 방향(차이 벡터)을 변환합니다. 3x3 만 곱하고 정규화하지 않습니다. 모프 위치 차이에 씁니다. */
+            static float3 transformDirection( const float32 ( &arrMatrix )[ModelImportUtil::kMatrixFloatCount], const float3& direction )
+            {
+                return float3{ arrMatrix[0] * direction._x + arrMatrix[4] * direction._y + arrMatrix[8] * direction._z,
+                               arrMatrix[1] * direction._x + arrMatrix[5] * direction._y + arrMatrix[9] * direction._z,
+                               arrMatrix[2] * direction._x + arrMatrix[6] * direction._y + arrMatrix[ModelImportGeometryInternal::kColumn2Z] * direction._z };
+            }
+
+            /**
+             * @brief 프리미티브의 모프 타깃(POSITION, NORMAL 차이)을 @p inoutMesh 의 같은 이름 타깃에 더합니다. 모든 타깃 배열은 현재 정점 수에 맞춥니다(없는 정점은 0).
+             * @details 차이는 방향이므로 노드 변환의 3x3 만 곱하고 엔진 공간(X 뒤집기)으로 옮긴다. 타깃이 적은 접근자를 읽지 못하면 false 입니다.
+             */
+            static bool appendMorphTargets( const cgltf_primitive& primitive, const cgltf_mesh* pSourceMesh, const float32 ( &arrWorld )[ModelImportUtil::kMatrixFloatCount], uint32 baseVertex, cgltf_size vertexCount, ModelImportUtil::ImportMesh& inoutMesh )
+            {
+                const size_t totalCount = inoutMesh._listVertex.size();
+                // 이름 → 번호를 한 번 색인한다 — 모프마다 이름 목록을 훑지 않는다(모프 수의 제곱). 새 이름은 목록 끝에 붙는다(순서 그대로).
+                unordered_map<hashed_string, size_t> mapMorphIndex;
+                for ( size_t morphIndex = 0; morphIndex < inoutMesh._listMorphName.size(); ++morphIndex )
+                {
+                    mapMorphIndex.emplace( inoutMesh._listMorphName[morphIndex], morphIndex );
+                }
+                for ( cgltf_size targetIndex = 0; targetIndex < primitive.targets_count; ++targetIndex )
+                {
+                    const hashed_string name       = ModelImportUtil::makeMorphTargetName( pSourceMesh, targetIndex );
+                    const auto          foundIter  = mapMorphIndex.find( name );
+                    const bool          bFound     = foundIter != mapMorphIndex.end();
+                    const size_t        getIndexOf = bFound ? foundIter->second : inoutMesh._listMorphName.size();
+                    if ( bFound == false )
+                    {
+                        mapMorphIndex.emplace( name, getIndexOf );
+                        inoutMesh._listMorphName.push_back( name );
+                        inoutMesh._listMorphPosition.emplace_back( totalCount, float3{} );
+                        inoutMesh._listMorphNormal.emplace_back( totalCount, float3{} );
+                    }
+                    const cgltf_morph_target& target    = primitive.targets[targetIndex];
+                    const cgltf_accessor*     pPosition = nullptr;
+                    const cgltf_accessor*     pNormal   = nullptr;
+                    for ( cgltf_size attributeIndex = 0; attributeIndex < target.attributes_count; ++attributeIndex )
+                    {
+                        if ( target.attributes[attributeIndex].type == cgltf_attribute_type_position )
+                            pPosition = target.attributes[attributeIndex].data;
+                        else if ( target.attributes[attributeIndex].type == cgltf_attribute_type_normal )
+                            pNormal = target.attributes[attributeIndex].data;
+                    }
+                    // 타깃이 적지 않은 속성(노멀 없는 타깃)은 차이 0 이다(glTF 규약). 적은 접근자는 통째로 읽고, 못 읽으면 임포트가 실패한다.
+                    vector<float32> listPositionValue;
+                    vector<float32> listNormalValue;
+                    if ( unpackOptionalFloats( pPosition, 3, vertexCount, listPositionValue ) == false || unpackOptionalFloats( pNormal, 3, vertexCount, listNormalValue ) == false )
+                        return false;
+                    vector<float3>& listPosition = inoutMesh._listMorphPosition[getIndexOf];
+                    vector<float3>& listNormal   = inoutMesh._listMorphNormal[getIndexOf];
+                    listPosition.resize( totalCount );
+                    listNormal.resize( totalCount );
+                    for ( cgltf_size vertexIndex = 0; vertexIndex < vertexCount; ++vertexIndex )
+                    {
+                        if ( listPositionValue.empty() == false )
+                            listPosition[baseVertex + vertexIndex] = ModelImportUtil::convertToEngineSpace( transformDirection( arrWorld, float3{ &listPositionValue[vertexIndex * 3] } ) );
+                        if ( listNormalValue.empty() == false )
+                            listNormal[baseVertex + vertexIndex] = ModelImportUtil::convertToEngineSpace( ModelImportGeometry::transformNormal( arrWorld, float3{ &listNormalValue[vertexIndex * 3] }, ModelImportGeometry::NormalVector::Delta ) );
+                    }
+                }
+                // 이 프리미티브에 없는 타깃도 정점 수를 맞춘다(차이 0).
+                for ( size_t targetIndex = 0; targetIndex < inoutMesh._listMorphName.size(); ++targetIndex )
+                {
+                    inoutMesh._listMorphPosition[targetIndex].resize( totalCount );
+                    inoutMesh._listMorphNormal[targetIndex].resize( totalCount );
+                }
+                return true;
+            }
+
+            /** @brief `unpackFloats` 의 선택 속성판입니다. 접근자가 없으면 빈 배열로 true(부르는 쪽이 뜻을 정한다), 원소가 @p elementCount 보다 적으면 오류입니다. */
+            static bool unpackOptionalFloats( const cgltf_accessor* pAccessor, cgltf_size componentCount, cgltf_size elementCount, vector<float32>& outListValue )
+            {
+                outListValue.clear();
+                if ( pAccessor == nullptr )
+                    return true; // 원본이 적지 않은 선택 속성이다 — 부르는 쪽이 그 뜻(노멀 계산 · 흰색 · 차이 0)을 정한다
+                if ( ModelImportUtil::unpackFloats( pAccessor, componentCount, outListValue ) == false )
+                    return false;
+                if ( pAccessor->count < elementCount )
+                {
+                    SW_LOG_ERROR_ID( "ModelImporter.GlTFAccessorElementsPrimitive", "glTF accessor has %# elements, the primitive has %# vertices", static_cast<uint32>( pAccessor->count ), static_cast<uint32>( elementCount ) );
+                    outListValue.clear();
+                    return false;
+                }
+                return true;
+            }
+
+            /** @brief 프리미티브의 속성 접근자를 종류별로 찾습니다. */
+            static ModelImportGeometry::PrimitiveAccessors findPrimitiveAccessors( const cgltf_primitive& primitive )
+            {
+                ModelImportGeometry::PrimitiveAccessors accessors{};
+                for ( cgltf_size attributeIndex = 0; attributeIndex < primitive.attributes_count; ++attributeIndex )
+                {
+                    const cgltf_attribute& attribute = primitive.attributes[attributeIndex];
+                    if ( attribute.type == cgltf_attribute_type_position )
+                        accessors._pPosition = attribute.data;
+                    else if ( attribute.type == cgltf_attribute_type_normal )
+                        accessors._pNormal = attribute.data;
+                    else if ( attribute.type == cgltf_attribute_type_texcoord && attribute.index == 0 )
+                        accessors._pUV = attribute.data;
+                    else if ( attribute.type == cgltf_attribute_type_color && attribute.index == 0 )
+                        accessors._pColor = attribute.data;
+                    else if ( attribute.type == cgltf_attribute_type_joints && attribute.index == 0 )
+                        accessors._pJoint = attribute.data;
+                    else if ( attribute.type == cgltf_attribute_type_weights && attribute.index == 0 )
+                        accessors._pWeight = attribute.data;
+                }
+                return accessors;
+            }
+
+            /** @brief 프리미티브 머티리얼의 기본색(색 굽기가 켜졌을 때)을 읽습니다. 기본색 텍스처의 이름이 처음 보이면 @p inoutMesh 에 적습니다. */
+            static float4 readPrimitiveBaseColor( const cgltf_primitive& primitive, ModelImportUtil::ImportMesh& inoutMesh )
+            {
+                float4 baseColor{ 1.0f, 1.0f, 1.0f, 1.0f };
+                if ( primitive.material != nullptr && primitive.material->has_pbr_metallic_roughness != 0 )
+                {
+                    const cgltf_pbr_metallic_roughness& pbr = primitive.material->pbr_metallic_roughness;
+                    if ( inoutMesh._bBakeMaterialColor )
+                        baseColor = float4{ pbr.base_color_factor[0], pbr.base_color_factor[1], pbr.base_color_factor[2], pbr.base_color_factor[3] };
+                    const cgltf_texture* pTexture  = pbr.base_color_texture.texture;
+                    const bool           bHasImage = pTexture != nullptr && pTexture->image != nullptr;
+                    if ( bHasImage && inoutMesh._baseColorTextureURI.empty() )
+                    {
+                        const utf8* pUri               = pTexture->image->uri != nullptr ? pTexture->image->uri : pTexture->image->name;
+                        inoutMesh._baseColorTextureURI = pUri != nullptr ? pUri : "(embedded image)";
+                    }
+                }
+                return baseColor;
+            }
+
+            /** @brief 프리미티브의 정점을 속성 접근자 단위로 통째로 읽어 월드 · 좌표계 변환을 적용해 @p inoutMesh 에 더합니다. 못 읽은 접근자가 있으면 오류를 남기고 false 입니다. */
+            static bool appendPrimitiveVertices( const cgltf_primitive& primitive, const ModelImportGeometry::PrimitiveAccessors& accessors, const float32 ( &arrWorld )[ModelImportUtil::kMatrixFloatCount], const ModelImportUtil::SkinBinding* pSkin, ModelImportUtil::ImportMesh& inoutMesh )
+            {
+                // 정점 속성은 접근자 단위로 통째로 읽는다 — 정점 하나씩 읽다 실패한 칸을 0 · 흰색으로 남기지 않는다(못 읽으면 임포트가 실패한다).
+                const cgltf_size vertexCount = accessors._pPosition->count;
+                vector<float32>  listPosition;
+                vector<float32>  listNormal;
+                vector<float32>  listUV;
+                vector<float32>  listColor;
+                vector<float32>  listWeight;
+                const cgltf_size colorComponentCount = accessors._pColor != nullptr ? cgltf_num_components( accessors._pColor->type ) : 0;
+                const bool       bSkinnedPrimitive   = pSkin != nullptr && accessors._pJoint != nullptr && accessors._pWeight != nullptr;
+                const bool       bAttributesRead     = ModelImportUtil::unpackFloats( accessors._pPosition, 3, listPosition ) && unpackOptionalFloats( accessors._pNormal, 3, vertexCount, listNormal ) &&
+                                                       unpackOptionalFloats( accessors._pUV, 2, vertexCount, listUV ) &&
+                                                       unpackOptionalFloats( accessors._pColor, colorComponentCount, vertexCount, listColor ) &&
+                                                       ( bSkinnedPrimitive == false || unpackOptionalFloats( accessors._pWeight, ModelImportUtil::kInfluenceCount, vertexCount, listWeight ) );
+                if ( bAttributesRead == false )
+                    return false;
+
+                const float4 baseColor = readPrimitiveBaseColor( primitive, inoutMesh );
+                for ( cgltf_size vertexIndex = 0; vertexIndex < vertexCount; ++vertexIndex )
+                {
+                    ModelImportUtil::ImportVertex vertex;
+                    vertex._position = ModelImportUtil::convertToEngineSpace( transformPoint( arrWorld, float3{ &listPosition[vertexIndex * 3] } ) );
+
+                    // 노멀이 없는 원본은 아래에서 면 노멀로 채운다(`_bHasNormal`).
+                    if ( listNormal.empty() == false )
+                    {
+                        vertex._normal     = ModelImportUtil::convertToEngineSpace( ModelImportGeometry::transformNormal( arrWorld, float3{ &listNormal[vertexIndex * 3] }, ModelImportGeometry::NormalVector::Unit ) );
+                        vertex._bHasNormal = vertex._normal.getLength() > MathUtil::kEpsilon;
+                    }
+
+                    if ( listUV.empty() == false )
+                        vertex._uv = float2{ listUV[vertexIndex * 2], listUV[vertexIndex * 2 + 1] };
+
+                    // COLOR_0 는 vec3 이거나 vec4 다. vec3 이면 알파는 1 이고, 색이 없는 원본은 흰색(곱의 항등원)이다.
+                    float32 arrColor[4]{ 1.0f, 1.0f, 1.0f, 1.0f };
+                    for ( cgltf_size component = 0; component < colorComponentCount; ++component )
+                    {
+                        arrColor[component] = listColor[vertexIndex * colorComponentCount + component];
+                    }
+                    vertex._color = float4{ baseColor._x * arrColor[0], baseColor._y * arrColor[1], baseColor._z * arrColor[2], baseColor._w * arrColor[3] };
+
+                    if ( bSkinnedPrimitive )
+                    {
+                        if ( readSkinInfluence( *pSkin, accessors._pJoint, &listWeight[vertexIndex * ModelImportUtil::kInfluenceCount], vertexIndex, vertex ) == false )
+                            return false;
+                    }
+                    else if ( pSkin != nullptr )
+                    {
+                        vertex._arrJoint[0] = pSkin->_rigidBone;
+                    }
+                    inoutMesh._listVertex.push_back( vertex );
+                }
+                return true;
+            }
+
+            /** @brief 정점 하나의 JOINTS_0 과 미리 읽은 WEIGHTS_0(@p pWeight, `kInfluenceCount` 개)를 본 번호와 합이 1 인 가중치로 바꿉니다. 관절 번호를 읽지 못하면 false 입니다. */
+            static bool readSkinInfluence( const ModelImportUtil::SkinBinding& skin, const cgltf_accessor* pJoint, const float32* pWeight, cgltf_size vertexIndex, ModelImportUtil::ImportVertex& inoutVertex )
+            {
+                // 관절 번호는 정수 접근자라 정점마다 읽는다. 못 읽으면 가중치 0 으로 두지 않고 임포트가 실패한다.
+                cgltf_uint arrJoint[ModelImportUtil::kInfluenceCount]{};
+                if ( cgltf_accessor_read_uint( pJoint, vertexIndex, arrJoint, ModelImportUtil::kInfluenceCount ) == 0 )
+                {
+                    SW_LOG_ERROR_ID( "ModelImporter.GlTFJOINTSVertexCould", "glTF JOINTS_0 of vertex %# could not be read", static_cast<uint32>( vertexIndex ) );
+                    return false;
+                }
+                float32 weightSum = 0.0f;
+                for ( uint32 influence = 0; influence < ModelImportUtil::kInfluenceCount; ++influence )
+                {
+                    const bool bValid                 = arrJoint[influence] < skin._listJointToBone.size() && skin._listJointToBone[arrJoint[influence]] >= 0;
+                    inoutVertex._arrJoint[influence]  = bValid ? static_cast<uint16>( skin._listJointToBone[arrJoint[influence]] ) : 0u;
+                    inoutVertex._arrWeight[influence] = bValid ? MathUtil::max( pWeight[influence], 0.0f ) : 0.0f;
+                    weightSum += inoutVertex._arrWeight[influence];
+                }
+                if ( weightSum <= MathUtil::kEpsilon )
+                {
+                    inoutVertex._arrJoint[0]  = skin._rigidBone;
+                    inoutVertex._arrWeight[0] = 1.0f;
+                    for ( uint32 influence = 1; influence < ModelImportUtil::kInfluenceCount; ++influence )
+                    {
+                        inoutVertex._arrWeight[influence] = 0.0f;
+                    }
+                    return true;
+                }
+                for ( float32& weight : inoutVertex._arrWeight )
+                {
+                    weight /= weightSum;
+                }
+                return true;
+            }
+
+            /** @brief 임포트 정점을 RHI 정점으로 바꿉니다. 노멀이 없던 정점은 @p faceNormal 을 받습니다. */
+            static MeshVertex makeMeshVertex( const ModelImportUtil::ImportVertex& source, const float3& faceNormal )
+            {
+                return MeshVertex::make( source._position, source._bHasNormal ? source._normal : faceNormal, source._uv, source._color );
+            }
+
+            /** @brief 정점의 본 영향을 메시 스킨 정점으로 바꿉니다. */
+            static MeshSkinVertex makeSkinVertex( const ModelImportUtil::ImportVertex& source )
+            {
+                MeshSkinVertex skin{};
+                for ( uint32 influence = 0; influence < ModelImportUtil::kInfluenceCount; ++influence )
+                {
+                    skin._arrJoint[influence]  = source._arrJoint[influence];
+                    skin._arrWeight[influence] = source._arrWeight[influence];
+                }
+                return skin;
+            }
         };
     } // namespace
-
-    float3 ModelImportGeometry::transformPoint( const float32 ( &arrMatrix )[ModelImportUtil::kMatrixFloatCount], const float3& point )
-    {
-        return float3{ arrMatrix[0] * point._x + arrMatrix[4] * point._y + arrMatrix[8] * point._z + arrMatrix[ModelImportGeometryInternal::kTranslationX],
-                       arrMatrix[1] * point._x + arrMatrix[5] * point._y + arrMatrix[9] * point._z + arrMatrix[ModelImportGeometryInternal::kTranslationY],
-                       arrMatrix[2] * point._x + arrMatrix[6] * point._y + arrMatrix[ModelImportGeometryInternal::kColumn2Z] * point._z + arrMatrix[ModelImportGeometryInternal::kTranslationZ] };
-    }
-
-    float32 ModelImportGeometry::computeDeterminant3( const float32 ( &arrMatrix )[ModelImportUtil::kMatrixFloatCount] )
-    {
-        const float3 column0{ arrMatrix[0], arrMatrix[1], arrMatrix[2] };
-        const float3 column1{ arrMatrix[4], arrMatrix[5], arrMatrix[6] };
-        const float3 column2{ arrMatrix[8], arrMatrix[9], arrMatrix[ModelImportGeometryInternal::kColumn2Z] };
-        return column0.dot( column1.cross( column2 ) );
-    }
 
     float3 ModelImportGeometry::transformNormal( const float32 ( &arrMatrix )[ModelImportUtil::kMatrixFloatCount], const float3& normal, NormalVector type )
     {
@@ -218,186 +460,6 @@ namespace sw::editor
         return transformed;
     }
 
-    float3 ModelImportGeometry::transformDirection( const float32 ( &arrMatrix )[ModelImportUtil::kMatrixFloatCount], const float3& direction )
-    {
-        return float3{ arrMatrix[0] * direction._x + arrMatrix[4] * direction._y + arrMatrix[8] * direction._z,
-                       arrMatrix[1] * direction._x + arrMatrix[5] * direction._y + arrMatrix[9] * direction._z,
-                       arrMatrix[2] * direction._x + arrMatrix[6] * direction._y + arrMatrix[ModelImportGeometryInternal::kColumn2Z] * direction._z };
-    }
-
-    bool ModelImportGeometry::appendMorphTargets( const cgltf_primitive& primitive, const cgltf_mesh* pSourceMesh, const float32 ( &arrWorld )[ModelImportUtil::kMatrixFloatCount], uint32 baseVertex,
-                                                  cgltf_size vertexCount, ModelImportUtil::ImportMesh& inoutMesh )
-    {
-        const size_t totalCount = inoutMesh._listVertex.size();
-        // 이름 → 번호를 한 번 색인한다 — 모프마다 이름 목록을 훑지 않는다(모프 수의 제곱). 새 이름은 목록 끝에 붙는다(순서 그대로).
-        unordered_map<hashed_string, size_t> mapMorphIndex;
-        for ( size_t morphIndex = 0; morphIndex < inoutMesh._listMorphName.size(); ++morphIndex )
-        {
-            mapMorphIndex.emplace( inoutMesh._listMorphName[morphIndex], morphIndex );
-        }
-        for ( cgltf_size targetIndex = 0; targetIndex < primitive.targets_count; ++targetIndex )
-        {
-            const hashed_string name       = ModelImportUtil::makeMorphTargetName( pSourceMesh, targetIndex );
-            const auto          foundIter  = mapMorphIndex.find( name );
-            const bool          bFound     = foundIter != mapMorphIndex.end();
-            const size_t        getIndexOf = bFound ? foundIter->second : inoutMesh._listMorphName.size();
-            if ( bFound == false )
-            {
-                mapMorphIndex.emplace( name, getIndexOf );
-                inoutMesh._listMorphName.push_back( name );
-                inoutMesh._listMorphPosition.emplace_back( totalCount, float3{} );
-                inoutMesh._listMorphNormal.emplace_back( totalCount, float3{} );
-            }
-            const cgltf_morph_target& target    = primitive.targets[targetIndex];
-            const cgltf_accessor*     pPosition = nullptr;
-            const cgltf_accessor*     pNormal   = nullptr;
-            for ( cgltf_size attributeIndex = 0; attributeIndex < target.attributes_count; ++attributeIndex )
-            {
-                if ( target.attributes[attributeIndex].type == cgltf_attribute_type_position )
-                    pPosition = target.attributes[attributeIndex].data;
-                else if ( target.attributes[attributeIndex].type == cgltf_attribute_type_normal )
-                    pNormal = target.attributes[attributeIndex].data;
-            }
-            // 타깃이 적지 않은 속성(노멀 없는 타깃)은 차이 0 이다(glTF 규약). 적은 접근자는 통째로 읽고, 못 읽으면 임포트가 실패한다.
-            vector<float32> listPositionValue;
-            vector<float32> listNormalValue;
-            if ( unpackOptionalFloats( pPosition, 3, vertexCount, listPositionValue ) == false || unpackOptionalFloats( pNormal, 3, vertexCount, listNormalValue ) == false )
-                return false;
-            vector<float3>& listPosition = inoutMesh._listMorphPosition[getIndexOf];
-            vector<float3>& listNormal   = inoutMesh._listMorphNormal[getIndexOf];
-            listPosition.resize( totalCount );
-            listNormal.resize( totalCount );
-            for ( cgltf_size vertexIndex = 0; vertexIndex < vertexCount; ++vertexIndex )
-            {
-                if ( listPositionValue.empty() == false )
-                    listPosition[baseVertex + vertexIndex] = ModelImportUtil::convertToEngineSpace( transformDirection( arrWorld, float3{ &listPositionValue[vertexIndex * 3] } ) );
-                if ( listNormalValue.empty() == false )
-                    listNormal[baseVertex + vertexIndex] = ModelImportUtil::convertToEngineSpace( transformNormal( arrWorld, float3{ &listNormalValue[vertexIndex * 3] }, NormalVector::Delta ) );
-            }
-        }
-        // 이 프리미티브에 없는 타깃도 정점 수를 맞춘다(차이 0).
-        for ( size_t targetIndex = 0; targetIndex < inoutMesh._listMorphName.size(); ++targetIndex )
-        {
-            inoutMesh._listMorphPosition[targetIndex].resize( totalCount );
-            inoutMesh._listMorphNormal[targetIndex].resize( totalCount );
-        }
-        return true;
-    }
-
-    bool ModelImportGeometry::unpackOptionalFloats( const cgltf_accessor* pAccessor, cgltf_size componentCount, cgltf_size elementCount, vector<float32>& outListValue )
-    {
-        outListValue.clear();
-        if ( pAccessor == nullptr )
-            return true; // 원본이 적지 않은 선택 속성이다 — 부르는 쪽이 그 뜻(노멀 계산 · 흰색 · 차이 0)을 정한다
-        if ( ModelImportUtil::unpackFloats( pAccessor, componentCount, outListValue ) == false )
-            return false;
-        if ( pAccessor->count < elementCount )
-        {
-            SW_LOG_ERROR_ID( "ModelImporter.GlTFAccessorElementsPrimitive", "glTF accessor has %# elements, the primitive has %# vertices", static_cast<uint32>( pAccessor->count ), static_cast<uint32>( elementCount ) );
-            outListValue.clear();
-            return false;
-        }
-        return true;
-    }
-
-    ModelImportGeometry::PrimitiveAccessors ModelImportGeometry::findPrimitiveAccessors( const cgltf_primitive& primitive )
-    {
-        PrimitiveAccessors accessors{};
-        for ( cgltf_size attributeIndex = 0; attributeIndex < primitive.attributes_count; ++attributeIndex )
-        {
-            const cgltf_attribute& attribute = primitive.attributes[attributeIndex];
-            if ( attribute.type == cgltf_attribute_type_position )
-                accessors._pPosition = attribute.data;
-            else if ( attribute.type == cgltf_attribute_type_normal )
-                accessors._pNormal = attribute.data;
-            else if ( attribute.type == cgltf_attribute_type_texcoord && attribute.index == 0 )
-                accessors._pUV = attribute.data;
-            else if ( attribute.type == cgltf_attribute_type_color && attribute.index == 0 )
-                accessors._pColor = attribute.data;
-            else if ( attribute.type == cgltf_attribute_type_joints && attribute.index == 0 )
-                accessors._pJoint = attribute.data;
-            else if ( attribute.type == cgltf_attribute_type_weights && attribute.index == 0 )
-                accessors._pWeight = attribute.data;
-        }
-        return accessors;
-    }
-
-    float4 ModelImportGeometry::readPrimitiveBaseColor( const cgltf_primitive& primitive, ModelImportUtil::ImportMesh& inoutMesh )
-    {
-        float4 baseColor{ 1.0f, 1.0f, 1.0f, 1.0f };
-        if ( primitive.material != nullptr && primitive.material->has_pbr_metallic_roughness != 0 )
-        {
-            const cgltf_pbr_metallic_roughness& pbr = primitive.material->pbr_metallic_roughness;
-            if ( inoutMesh._bBakeMaterialColor )
-                baseColor = float4{ pbr.base_color_factor[0], pbr.base_color_factor[1], pbr.base_color_factor[2], pbr.base_color_factor[3] };
-            const cgltf_texture* pTexture  = pbr.base_color_texture.texture;
-            const bool           bHasImage = pTexture != nullptr && pTexture->image != nullptr;
-            if ( bHasImage && inoutMesh._baseColorTextureURI.empty() )
-            {
-                const utf8* pUri               = pTexture->image->uri != nullptr ? pTexture->image->uri : pTexture->image->name;
-                inoutMesh._baseColorTextureURI = pUri != nullptr ? pUri : "(embedded image)";
-            }
-        }
-        return baseColor;
-    }
-
-    bool ModelImportGeometry::appendPrimitiveVertices( const cgltf_primitive& primitive, const PrimitiveAccessors& accessors, const float32 ( &arrWorld )[ModelImportUtil::kMatrixFloatCount], const ModelImportUtil::SkinBinding* pSkin,
-                                                       ModelImportUtil::ImportMesh& inoutMesh )
-    {
-        // 정점 속성은 접근자 단위로 통째로 읽는다 — 정점 하나씩 읽다 실패한 칸을 0 · 흰색으로 남기지 않는다(못 읽으면 임포트가 실패한다).
-        const cgltf_size vertexCount = accessors._pPosition->count;
-        vector<float32>  listPosition;
-        vector<float32>  listNormal;
-        vector<float32>  listUV;
-        vector<float32>  listColor;
-        vector<float32>  listWeight;
-        const cgltf_size colorComponentCount = accessors._pColor != nullptr ? cgltf_num_components( accessors._pColor->type ) : 0;
-        const bool       bSkinnedPrimitive   = pSkin != nullptr && accessors._pJoint != nullptr && accessors._pWeight != nullptr;
-        const bool       bAttributesRead     = ModelImportUtil::unpackFloats( accessors._pPosition, 3, listPosition ) && unpackOptionalFloats( accessors._pNormal, 3, vertexCount, listNormal ) &&
-                                               unpackOptionalFloats( accessors._pUV, 2, vertexCount, listUV ) &&
-                                               unpackOptionalFloats( accessors._pColor, colorComponentCount, vertexCount, listColor ) &&
-                                               ( bSkinnedPrimitive == false || unpackOptionalFloats( accessors._pWeight, ModelImportUtil::kInfluenceCount, vertexCount, listWeight ) );
-        if ( bAttributesRead == false )
-            return false;
-
-        const float4 baseColor = readPrimitiveBaseColor( primitive, inoutMesh );
-        for ( cgltf_size vertexIndex = 0; vertexIndex < vertexCount; ++vertexIndex )
-        {
-            ModelImportUtil::ImportVertex vertex;
-            vertex._position = ModelImportUtil::convertToEngineSpace( transformPoint( arrWorld, float3{ &listPosition[vertexIndex * 3] } ) );
-
-            // 노멀이 없는 원본은 아래에서 면 노멀로 채운다(`_bHasNormal`).
-            if ( listNormal.empty() == false )
-            {
-                vertex._normal     = ModelImportUtil::convertToEngineSpace( transformNormal( arrWorld, float3{ &listNormal[vertexIndex * 3] }, NormalVector::Unit ) );
-                vertex._bHasNormal = vertex._normal.getLength() > MathUtil::kEpsilon;
-            }
-
-            if ( listUV.empty() == false )
-                vertex._uv = float2{ listUV[vertexIndex * 2], listUV[vertexIndex * 2 + 1] };
-
-            // COLOR_0 는 vec3 이거나 vec4 다. vec3 이면 알파는 1 이고, 색이 없는 원본은 흰색(곱의 항등원)이다.
-            float32 arrColor[4]{ 1.0f, 1.0f, 1.0f, 1.0f };
-            for ( cgltf_size component = 0; component < colorComponentCount; ++component )
-            {
-                arrColor[component] = listColor[vertexIndex * colorComponentCount + component];
-            }
-            vertex._color = float4{ baseColor._x * arrColor[0], baseColor._y * arrColor[1], baseColor._z * arrColor[2], baseColor._w * arrColor[3] };
-
-            if ( bSkinnedPrimitive )
-            {
-                if ( readSkinInfluence( *pSkin, accessors._pJoint, &listWeight[vertexIndex * ModelImportUtil::kInfluenceCount], vertexIndex, vertex ) == false )
-                    return false;
-            }
-            else if ( pSkin != nullptr )
-            {
-                vertex._arrJoint[0] = pSkin->_rigidBone;
-            }
-            inoutMesh._listVertex.push_back( vertex );
-        }
-        return true;
-    }
-
     bool ModelImportGeometry::appendPrimitive( const cgltf_primitive& primitive, const cgltf_mesh* pSourceMesh, const float32 ( &arrWorld )[ModelImportUtil::kMatrixFloatCount], const ModelImportUtil::SkinBinding* pSkin,
                                                ModelImportUtil::ImportMesh& inoutMesh )
     {
@@ -408,7 +470,7 @@ namespace sw::editor
             return true;
         }
 
-        const PrimitiveAccessors accessors = findPrimitiveAccessors( primitive );
+        const PrimitiveAccessors accessors = ModelImportGeometryInternal::findPrimitiveAccessors( primitive );
         if ( accessors._pPosition == nullptr || accessors._pPosition->count == 0 )
         {
             SW_LOG_WARNING_ID( "ModelImporter.SkippingPrimitiveWithoutPositions", "Skipping a primitive without positions" );
@@ -417,9 +479,9 @@ namespace sw::editor
         }
         const uint32     baseVertex  = static_cast<uint32>( inoutMesh._listVertex.size() );
         const cgltf_size vertexCount = accessors._pPosition->count;
-        if ( appendPrimitiveVertices( primitive, accessors, arrWorld, pSkin, inoutMesh ) == false )
+        if ( ModelImportGeometryInternal::appendPrimitiveVertices( primitive, accessors, arrWorld, pSkin, inoutMesh ) == false )
             return false;
-        if ( appendMorphTargets( primitive, pSourceMesh, arrWorld, baseVertex, vertexCount, inoutMesh ) == false )
+        if ( ModelImportGeometryInternal::appendMorphTargets( primitive, pSourceMesh, arrWorld, baseVertex, vertexCount, inoutMesh ) == false )
             return false;
         return appendPrimitiveTriangles( primitive, pSourceMesh, arrWorld, baseVertex, vertexCount, inoutMesh );
     }
@@ -428,7 +490,7 @@ namespace sw::editor
                                                         cgltf_size vertexCount, ModelImportUtil::ImportMesh& inoutMesh )
     {
         const cgltf_size indexCount   = primitive.indices != nullptr ? primitive.indices->count : vertexCount;
-        const bool       bSwapWinding = computeDeterminant3( arrWorld ) >= 0.0f;
+        const bool       bSwapWinding = ModelImportGeometryInternal::computeDeterminant3( arrWorld ) >= 0.0f;
         uint32           brokenCount  = 0;
         for ( cgltf_size triangleStart = 0; triangleStart + 2 < indexCount; triangleStart += 3 )
         {
@@ -457,40 +519,6 @@ namespace sw::editor
         SW_LOG_ERROR_ID( "ModelImporter.GlTFIndexOutOfRange", "glTF 메시 '%#' 의 삼각형 %# 개가 프리미티브 정점 %# 개 밖을 가리킵니다", pSourceMesh != nullptr && pSourceMesh->name != nullptr ? pSourceMesh->name : "",
                          brokenCount, static_cast<uint32>( vertexCount ) );
         return false;
-    }
-
-    bool ModelImportGeometry::readSkinInfluence( const ModelImportUtil::SkinBinding& skin, const cgltf_accessor* pJoint, const float32* pWeight, cgltf_size vertexIndex, ModelImportUtil::ImportVertex& inoutVertex )
-    {
-        // 관절 번호는 정수 접근자라 정점마다 읽는다. 못 읽으면 가중치 0 으로 두지 않고 임포트가 실패한다.
-        cgltf_uint arrJoint[ModelImportUtil::kInfluenceCount]{};
-        if ( cgltf_accessor_read_uint( pJoint, vertexIndex, arrJoint, ModelImportUtil::kInfluenceCount ) == 0 )
-        {
-            SW_LOG_ERROR_ID( "ModelImporter.GlTFJOINTSVertexCould", "glTF JOINTS_0 of vertex %# could not be read", static_cast<uint32>( vertexIndex ) );
-            return false;
-        }
-        float32 weightSum = 0.0f;
-        for ( uint32 influence = 0; influence < ModelImportUtil::kInfluenceCount; ++influence )
-        {
-            const bool bValid                 = arrJoint[influence] < skin._listJointToBone.size() && skin._listJointToBone[arrJoint[influence]] >= 0;
-            inoutVertex._arrJoint[influence]  = bValid ? static_cast<uint16>( skin._listJointToBone[arrJoint[influence]] ) : 0u;
-            inoutVertex._arrWeight[influence] = bValid ? MathUtil::max( pWeight[influence], 0.0f ) : 0.0f;
-            weightSum += inoutVertex._arrWeight[influence];
-        }
-        if ( weightSum <= MathUtil::kEpsilon )
-        {
-            inoutVertex._arrJoint[0]  = skin._rigidBone;
-            inoutVertex._arrWeight[0] = 1.0f;
-            for ( uint32 influence = 1; influence < ModelImportUtil::kInfluenceCount; ++influence )
-            {
-                inoutVertex._arrWeight[influence] = 0.0f;
-            }
-            return true;
-        }
-        for ( float32& weight : inoutVertex._arrWeight )
-        {
-            weight /= weightSum;
-        }
-        return true;
     }
 
     uint32 ModelImportGeometry::promoteSceneRootsToTopAncestor( vector<uint8>& inoutBytes )
@@ -620,22 +648,6 @@ namespace sw::editor
         }
     }
 
-    MeshVertex ModelImportGeometry::makeMeshVertex( const ModelImportUtil::ImportVertex& source, const float3& faceNormal )
-    {
-        return MeshVertex::make( source._position, source._bHasNormal ? source._normal : faceNormal, source._uv, source._color );
-    }
-
-    MeshSkinVertex ModelImportGeometry::makeSkinVertex( const ModelImportUtil::ImportVertex& source )
-    {
-        MeshSkinVertex skin{};
-        for ( uint32 influence = 0; influence < ModelImportUtil::kInfluenceCount; ++influence )
-        {
-            skin._arrJoint[influence]  = source._arrJoint[influence];
-            skin._arrWeight[influence] = source._arrWeight[influence];
-        }
-        return skin;
-    }
-
     void ModelImportGeometry::optimizeTriangleRange( ModelImportUtil::ImportMesh& inoutMesh, size_t begin, size_t end )
     {
         if ( end <= begin || inoutMesh._listVertex.empty() )
@@ -688,10 +700,10 @@ namespace sw::editor
                 if ( bShared )
                     listSourceToOutput[source] = output;
                 outData._listIndex.push_back( output );
-                outData._listVertex.push_back( makeMeshVertex( *arrCorner[corner], faceNormal ) );
+                outData._listVertex.push_back( ModelImportGeometryInternal::makeMeshVertex( *arrCorner[corner], faceNormal ) );
                 listOutputSource.push_back( source );
                 if ( skinBoneCount > 0 )
-                    outData._listSkinVertex.push_back( makeSkinVertex( *arrCorner[corner] ) );
+                    outData._listSkinVertex.push_back( ModelImportGeometryInternal::makeSkinVertex( *arrCorner[corner] ) );
             }
         }
 

@@ -23,12 +23,6 @@ namespace sw
         /** @brief RHIFormat 을 DXGI_FORMAT 으로 변환합니다. 범위 밖 값이면 assert 뒤 DXGI_FORMAT_UNKNOWN 을 반환합니다. */
         [[nodiscard]] static DXGI_FORMAT toNative( RHIFormat format );
 
-        /**
-         * @brief DXGI_FORMAT 을 RHIFormat 으로 되돌립니다. 대응이 없으면(typeless 등) Unknown 입니다.
-         * @details 같은 표를 거꾸로 훑습니다. 텍스처 업로드 · 되읽기 때만 불러 표 스물몇 줄이면 충분합니다.
-         */
-        [[nodiscard]] static RHIFormat fromNative( DXGI_FORMAT format );
-
         /** @brief 정점 속성 하나가 쓸 DXGI 형식입니다(`kArrDXGIVertexFormat`). */
         [[nodiscard]] static DXGI_FORMAT toDXGIVertexFormat( const RHIVertexAttribute& attribute );
 
@@ -94,13 +88,6 @@ namespace sw
             element.InstanceDataStepRate        = bInstance ? 1u : 0u;
         }
         return elementCount;
-    }
-
-    inline RHIFormat DXGIFormatRow::fromNative( DXGI_FORMAT format )
-    {
-        if ( format == DXGI_FORMAT_UNKNOWN )
-            return RHIFormat::Unknown; // D3D 에 없는 형식(ASTC · ETC2 · EAC)의 칸도 UNKNOWN 이다
-        return RHIFormatInfo::findOfNative( kArrDXGIFormatRow, &DXGIFormatRow::_dxgiFormat, format ).value_or( RHIFormat::Unknown );
     }
 } // namespace sw
 

@@ -214,8 +214,6 @@ namespace sw::editor
         static bool matches( const EditorAssetType& type, string_view path );
         /** @brief 경로가 nullptr 이면 false 입니다. */
         static bool matches( const EditorAssetType& type, const utf8* pPath );
-        /** @brief 등록된 종류 중 하나라도 해당하면 true 입니다. */
-        static bool matchesAny( string_view path );
         /** @brief 브라우저의 Other 필터 조건입니다. 전용 종류에 해당하지 않으면 true 입니다. */
         static bool matchesOther( string_view path );
 

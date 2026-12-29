@@ -77,17 +77,10 @@ namespace sw
          */
         static void collectProjectPaths( vector<string>& outListProjectPath, bool bAllGames = false );
         /**
-         * @brief 프로젝트 하나를 수집합니다. @p mode 가 Apply 면 바뀐 원문 테이블 · 번역 테이블과 있는 PO 를 쓰고, CheckOnly 면 다르다는 것만 기록합니다(`_bOutOfDate`).
-         * @return 프로젝트나 테이블을 읽지 못했으면 false 입니다. 수집 오류는 결과의 보고에 있습니다.
-         */
-        [[nodiscard]] static bool gatherProject( string_view projectPath, const DiskPath& repositoryRoot, WriteMode mode, LocalizationGatherResult& outResult );
-        /**
          * @brief 에셋 파일 하나를 프로젝트 규칙으로 스캔합니다. 대화, 규칙 XML, 리플렉션 XML 이 대상입니다.
          * @details 카탈로그 파일(쿠킹 루트 표의 루트)은 규칙 줄(`assetRules`)이 없는 속성 값이 사람이 읽는 글로 보이면 경고한다 — 확인 모드가 져서 새 카탈로그의 화면 글이 번역 표 밖에 남지 않는다.
          */
         static void gatherAssetFile( const LocalizationProject& project, TextGatherer& gatherer, string_view fileText, string_view origin );
-        /** @brief 결과를 로그로 남깁니다. 사람이 읽는 보고입니다. */
-        static void logGatherResult( const LocalizationGatherResult& result );
         /**
          * @brief `--gather-text`(Apply) 와 `--check-text`(CheckOnly) 의 본문입니다. @p projectArgument 가 비어 있으면 기본 대상을 모두 처리합니다.
          * @return 오류가 없고 모든 프로젝트를 읽었으면 true 입니다. 프로세스 종료 코드가 됩니다.
@@ -96,11 +89,7 @@ namespace sw
          *          새 키를 번역 없이 넣거나 수집을 다시 돌리지 않은 변경은 여기서 걸린다. 목록 밖 문화권(번역가에게 PO 만 낸 것)은 개수만 보고한다.
          */
         static bool runGatherCommand( WriteMode mode, string_view projectArgument );
-        /** @brief 확인 모드의 통과 조건입니다. 테이블이 최신이고, 문제(경고 포함)가 없고, 출시 문화권의 번역이 모두 최신이면 true 입니다. 실패 이유는 오류로 남깁니다. */
-        static bool isCheckClean( const LocalizationGatherResult& result );
 
-        /** @brief 프로젝트의 문화권마다 `po/<culture>.po` 를 씁니다. 원문, 맥락, 설명, 최대 길이, 자리 표시자, 번역, 번역가 메모, fuzzy, 이전 원문을 담습니다. */
-        [[nodiscard]] static bool exportProjectPo( string_view projectPath, vector<LocalizationExchangeResult>& outListResult );
         /** @brief 문화권의 PO 자리(`<프로젝트 폴더>/po/<culture>.po`)입니다. */
         static DiskPath makePortableObjectPath( const DiskPath& projectPath, string_view culture );
         /**
@@ -116,14 +105,25 @@ namespace sw
          * @return 표 · 번역 메모리를 못 읽었거나 PO 를 못 썼으면 false 입니다(까닭은 로그).
          */
         [[nodiscard]] static bool refreshProjectPo( string_view projectPath, string_view culture, WriteMode mode, bool& outbDiffers );
+        /** @brief `--export-po` 의 본문입니다. */
+        static bool runExportCommand( string_view projectArgument );
+        /** @brief `--import-po=<파일>` 의 본문입니다. 프로젝트는 `-loc-project` 로 고르고, 없으면 PO 헤더의 `X-Localization-Project` 이름으로 고릅니다. */
+        static bool runImportCommand( const DiskPath& poPath, string_view projectArgument );
+
+    private:
+        friend struct LocalizationToolsTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
+         * @brief 프로젝트 하나를 수집합니다. @p mode 가 Apply 면 바뀐 원문 테이블 · 번역 테이블과 있는 PO 를 쓰고, CheckOnly 면 다르다는 것만 기록합니다(`_bOutOfDate`).
+         * @return 프로젝트나 테이블을 읽지 못했으면 false 입니다. 수집 오류는 결과의 보고에 있습니다.
+         */
+        [[nodiscard]] static bool gatherProject( string_view projectPath, const DiskPath& repositoryRoot, WriteMode mode, LocalizationGatherResult& outResult );
+        /** @brief 프로젝트의 문화권마다 `po/<culture>.po` 를 씁니다. 원문, 맥락, 설명, 최대 길이, 자리 표시자, 번역, 번역가 메모, fuzzy, 이전 원문을 담습니다. */
+        [[nodiscard]] static bool exportProjectPo( string_view projectPath, vector<LocalizationExchangeResult>& outListResult );
         /**
          * @brief PO 하나를 프로젝트의 번역 테이블로 가져옵니다. 문화권은 PO 헤더의 `Language` 이고, 번역의 해시는 그 msgid(번역가가 본 원문)의 해시입니다.
          *        그 사이 원문이 바뀌었으면 가져온 번역은 오래된 것으로 남습니다. `#, fuzzy` 는 검토 표시이고, `# ` 줄은 번역가 메모입니다.
          */
         [[nodiscard]] static bool importPo( string_view projectPath, const DiskPath& poPath, LocalizationExchangeResult& outResult );
-        /** @brief `--export-po` 의 본문입니다. */
-        static bool runExportCommand( string_view projectArgument );
-        /** @brief `--import-po=<파일>` 의 본문입니다. 프로젝트는 `-loc-project` 로 고르고, 없으면 PO 헤더의 `X-Localization-Project` 이름으로 고릅니다. */
-        static bool runImportCommand( const DiskPath& poPath, string_view projectArgument );
     };
 } // namespace sw

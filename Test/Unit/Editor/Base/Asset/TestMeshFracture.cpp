@@ -9,6 +9,26 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw::editor
+{
+    /** @struct MeshFractureUtilTestAccess @brief `MeshFractureUtil` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MeshFractureUtilTestAccess
+    {
+        static bool isClosedMesh( vector_reference<const MeshVertex> listVertex ) { return MeshFractureUtil::isClosedMesh( listVertex ); }
+        static bool isClosedWithinTolerance( vector_reference<const MeshVertex> listVertex ) { return MeshFractureUtil::isClosedWithinTolerance( listVertex ); }
+    };
+} // namespace sw::editor
+
+namespace sw
+{
+    /** @struct FractureAssetTestAccess @brief `FractureAsset` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FractureAssetTestAccess
+    {
+        static void makeBytes( const FractureAsset& self, vector<uint8>& outBytes ) { self.makeBytes( outBytes ); }
+        static bool readFromBytes( FractureAsset& self, const uint8* pData, size_t size ) { return self.readFromBytes( pData, size ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestMeshFracture )
 
 using namespace sw;
@@ -116,23 +136,23 @@ namespace
 SW_TEST_CASE( MeshFractureTest, ClosedChecks )
 {
     vector<MeshVertex> listVertex = Util::makeBoxVertices();
-    SW_EXPECT_TRUE( MeshFractureUtil::isClosedMesh( listVertex ) );
-    SW_EXPECT_TRUE( MeshFractureUtil::isClosedWithinTolerance( listVertex ) );
+    SW_EXPECT_TRUE( MeshFractureUtilTestAccess::isClosedMesh( listVertex ) );
+    SW_EXPECT_TRUE( MeshFractureUtilTestAccess::isClosedWithinTolerance( listVertex ) );
 
     vector<MeshVertex> listOpen( listVertex.begin(), listVertex.end() - 3 );
-    SW_EXPECT_FALSE( MeshFractureUtil::isClosedMesh( listOpen ) );
-    SW_EXPECT_FALSE( MeshFractureUtil::isClosedWithinTolerance( listOpen ) );
+    SW_EXPECT_FALSE( MeshFractureUtilTestAccess::isClosedMesh( listOpen ) );
+    SW_EXPECT_FALSE( MeshFractureUtilTestAccess::isClosedWithinTolerance( listOpen ) );
 
     vector<MeshVertex> listShifted = listVertex;
     listShifted[0]._arrPosition[0] += 1.0e-6f; // 비트 검사는 열렸다고 보고, 허용 오차 검사는 닫혔다고 본다
-    SW_EXPECT_FALSE( MeshFractureUtil::isClosedMesh( listShifted ) );
-    SW_EXPECT_TRUE( MeshFractureUtil::isClosedWithinTolerance( listShifted ) );
+    SW_EXPECT_FALSE( MeshFractureUtilTestAccess::isClosedMesh( listShifted ) );
+    SW_EXPECT_TRUE( MeshFractureUtilTestAccess::isClosedWithinTolerance( listShifted ) );
 
     const MeshVertex         point = Util::makeVertex( float3{} );
     const vector<MeshVertex> listDegenerate{ point, point, point };
-    SW_EXPECT_FALSE( MeshFractureUtil::isClosedMesh( listDegenerate ) );
-    SW_EXPECT_FALSE( MeshFractureUtil::isClosedMesh( vector<MeshVertex>{} ) );
-    SW_EXPECT_FALSE( MeshFractureUtil::isClosedWithinTolerance( vector<MeshVertex>{} ) );
+    SW_EXPECT_FALSE( MeshFractureUtilTestAccess::isClosedMesh( listDegenerate ) );
+    SW_EXPECT_FALSE( MeshFractureUtilTestAccess::isClosedMesh( vector<MeshVertex>{} ) );
+    SW_EXPECT_FALSE( MeshFractureUtilTestAccess::isClosedWithinTolerance( vector<MeshVertex>{} ) );
 }
 
 // 부피와 무게 중심: 위치와 감은 방향에 흔들리지 않는다. 부피가 없으면 0 과 정점 평균이다.
@@ -168,7 +188,7 @@ SW_TEST_CASE( MeshFractureTest, ConvexHullDropsInnerPoints )
     vector<MeshVertex> listHull;
     MeshFractureUtil::makeConvexHull( listVertex, listHull );
     SW_REQUIRE_FALSE( listHull.empty() );
-    SW_EXPECT_TRUE( MeshFractureUtil::isClosedMesh( listHull ) );
+    SW_EXPECT_TRUE( MeshFractureUtilTestAccess::isClosedMesh( listHull ) );
     float3 centroid{};
     SW_EXPECT_NEAR( MeshFractureUtil::computeVolume( listHull, centroid ), 8.0f, 1.0e-3f );
     for ( const MeshVertex& vertex : listHull )
@@ -219,7 +239,7 @@ SW_TEST_CASE( MeshFractureTest, UniformPiecesPartitionTheVolume )
     for ( uint32 piece = 0; piece < asset.getPieceCount(); ++piece )
     {
         const vector_reference<const MeshVertex> listVertex = asset.getPieceVertices( piece );
-        SW_EXPECT_TRUE( MeshFractureUtil::isClosedMesh( listVertex ) );
+        SW_EXPECT_TRUE( MeshFractureUtilTestAccess::isClosedMesh( listVertex ) );
         float3        centroid{};
         const float32 volume = MeshFractureUtil::computeVolume( listVertex, centroid );
         SW_EXPECT_TRUE( volume > 0.0f );
@@ -237,12 +257,12 @@ SW_TEST_CASE( MeshFractureTest, SeedDecidesTheResult )
     fractureSettings._seed       = 11;
     vector<uint8> first;
     vector<uint8> second;
-    Util::fractureBox( fractureSettings ).makeBytes( first );
-    Util::fractureBox( fractureSettings ).makeBytes( second );
+    FractureAssetTestAccess::makeBytes( Util::fractureBox( fractureSettings ), first );
+    FractureAssetTestAccess::makeBytes( Util::fractureBox( fractureSettings ), second );
     SW_EXPECT_TRUE( first == second );
 
     fractureSettings._seed = 12;
-    Util::fractureBox( fractureSettings ).makeBytes( second );
+    FractureAssetTestAccess::makeBytes( Util::fractureBox( fractureSettings ), second );
     SW_EXPECT_FALSE( first == second );
 }
 
@@ -400,16 +420,16 @@ SW_TEST_CASE( FractureAssetTest, BytesRoundTrip )
     const FractureAsset asset        = Util::fractureBox( fractureSettings );
 
     vector<uint8> bytes;
-    asset.makeBytes( bytes );
+    FractureAssetTestAccess::makeBytes( asset, bytes );
     FractureAsset read;
-    SW_REQUIRE_TRUE( read.readFromBytes( bytes.data(), bytes.size() ) );
+    SW_REQUIRE_TRUE( FractureAssetTestAccess::readFromBytes( read, bytes.data(), bytes.size() ) );
     SW_EXPECT_EQUAL( read.getPieceCount(), asset.getPieceCount() );
     SW_EXPECT_EQUAL( read._seed, asset._seed );
     SW_EXPECT_EQUAL( read._graph._listLink.size(), asset._graph._listLink.size() );
     SW_EXPECT_EQUAL( read.countTriangles( FractureSurfaceSlot::Interior ), asset.countTriangles( FractureSurfaceSlot::Interior ) );
 
     vector<uint8> again;
-    read.makeBytes( again );
+    FractureAssetTestAccess::makeBytes( read, again );
     SW_EXPECT_TRUE( again == bytes );
 }
 
@@ -418,8 +438,8 @@ SW_TEST_CASE( FractureAssetTest, RefusesBadMagic )
     SW_EXPECT_LOG( "Format.HeadRefused" );
     FractureAsset asset;
     const uint8   arrBytes[16] = {};
-    SW_EXPECT_FALSE( asset.readFromBytes( arrBytes, sizeof( arrBytes ) ) );
-    SW_EXPECT_FALSE( asset.readFromBytes( nullptr, 0 ) );
+    SW_EXPECT_FALSE( FractureAssetTestAccess::readFromBytes( asset, arrBytes, sizeof( arrBytes ) ) );
+    SW_EXPECT_FALSE( FractureAssetTestAccess::readFromBytes( asset, nullptr, 0 ) );
 }
 
 SW_TEST_CASE( FractureAssetTest, RefusesOtherVersionAndTruncation )
@@ -427,23 +447,23 @@ SW_TEST_CASE( FractureAssetTest, RefusesOtherVersionAndTruncation )
     FractureSettings fractureSettings;
     fractureSettings._pieceCount = 2;
     vector<uint8> bytes;
-    Util::fractureBox( fractureSettings ).makeBytes( bytes );
+    FractureAssetTestAccess::makeBytes( Util::fractureBox( fractureSettings ), bytes );
 
     SW_EXPECT_LOG( "Format.HeadRefused" );
     vector<uint8> wrongVersion = bytes;
     wrongVersion[4] ^= 0xFF;
     FractureAsset asset;
-    SW_EXPECT_FALSE( asset.readFromBytes( wrongVersion.data(), wrongVersion.size() ) );
+    SW_EXPECT_FALSE( FractureAssetTestAccess::readFromBytes( asset, wrongVersion.data(), wrongVersion.size() ) );
 
     SW_EXPECT_LOG( "FractureAsset.FractureAssetTruncated" );
-    SW_EXPECT_FALSE( asset.readFromBytes( bytes.data(), 40 ) );
+    SW_EXPECT_FALSE( FractureAssetTestAccess::readFromBytes( asset, bytes.data(), 40 ) );
     SW_EXPECT_EQUAL( asset.getPieceCount(), 0u );
 
     SW_EXPECT_LOG( "FractureAsset.FractureAssetMalformed" );
-    SW_EXPECT_FALSE( asset.readFromBytes( bytes.data(), bytes.size() - 1 ) );
+    SW_EXPECT_FALSE( FractureAssetTestAccess::readFromBytes( asset, bytes.data(), bytes.size() - 1 ) );
     vector<uint8> longer = bytes;
     longer.push_back( 0 );
-    SW_EXPECT_FALSE( asset.readFromBytes( longer.data(), longer.size() ) );
+    SW_EXPECT_FALSE( FractureAssetTestAccess::readFromBytes( asset, longer.data(), longer.size() ) );
     SW_EXPECT_EQUAL( asset.getPieceCount(), 0u );
 }
 
@@ -456,12 +476,12 @@ SW_TEST_CASE( FractureAssetTest, EveryTruncatedLengthIsRefused )
     FractureSettings fractureSettings;
     fractureSettings._pieceCount = 2;
     vector<uint8> bytes;
-    Util::fractureBox( fractureSettings ).makeBytes( bytes );
+    FractureAssetTestAccess::makeBytes( Util::fractureBox( fractureSettings ), bytes );
 
     for ( size_t length = 0; length < bytes.size(); ++length )
     {
         FractureAsset asset;
-        SW_EXPECT_FALSE( asset.readFromBytes( bytes.data(), length ) );
+        SW_EXPECT_FALSE( FractureAssetTestAccess::readFromBytes( asset, bytes.data(), length ) );
         SW_EXPECT_EQUAL( asset.getPieceCount(), 0u );
     }
 }
@@ -474,7 +494,7 @@ SW_TEST_CASE( FractureAssetTest, CraftedCountsAndNonFiniteValuesAreRefused )
     FractureSettings fractureSettings;
     fractureSettings._pieceCount = 2;
     vector<uint8> bytes;
-    Util::fractureBox( fractureSettings ).makeBytes( bytes );
+    FractureAssetTestAccess::makeBytes( Util::fractureBox( fractureSettings ), bytes );
 
     // 바이트 자리: 매직(0) · 버전(4) · 잎 · 노드 · 자식 · 연결 · 정점 · 껍질(8 ~ 28) · 씨앗(32) · 경계(40 ~ 64) · 노드.
     for ( size_t offset = 8; offset <= 28; offset += sizeof( uint32 ) )
@@ -483,7 +503,7 @@ SW_TEST_CASE( FractureAssetTest, CraftedCountsAndNonFiniteValuesAreRefused )
         constexpr uint32 kHuge   = 0xFFFFFFFFu;
         Memory::copy( crafted.data() + offset, &kHuge, sizeof( kHuge ) );
         FractureAsset asset;
-        SW_EXPECT_FALSE( asset.readFromBytes( crafted.data(), crafted.size() ) );
+        SW_EXPECT_FALSE( FractureAssetTestAccess::readFromBytes( asset, crafted.data(), crafted.size() ) );
         SW_EXPECT_EQUAL( asset.getPieceCount(), 0u );
     }
     const uint32 nanBits = 0x7FC00000u;
@@ -492,7 +512,7 @@ SW_TEST_CASE( FractureAssetTest, CraftedCountsAndNonFiniteValuesAreRefused )
         vector<uint8> crafted = bytes;
         Memory::copy( crafted.data() + offset, &nanBits, sizeof( nanBits ) );
         FractureAsset asset;
-        SW_EXPECT_FALSE( asset.readFromBytes( crafted.data(), crafted.size() ) );
+        SW_EXPECT_FALSE( FractureAssetTestAccess::readFromBytes( asset, crafted.data(), crafted.size() ) );
     }
 }
 

@@ -290,8 +290,6 @@ namespace sw
 
         SubsystemInitResult initializeSubsystem() override { return _bEngineTypesRegistered == SW_TRUE ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed; }
 
-        /** @brief 종류를 등록합니다. 이름이나 생성 함수가 없거나 같은 이름이 이미 있으면 오류를 남기고 false 입니다(먼저 것을 둔다). */
-        [[nodiscard]] bool registerType( const hashed_string& typeName, const AnimationPoseNodeType& type );
         /** @brief 이름의 종류입니다. 모르는 이름이면 nullptr 입니다. */
         const AnimationPoseNodeType* findType( const hashed_string& typeName ) const;
         /** @brief 등록된 종류 이름들을 등록 순서로 반환합니다(진단과 에디터용). */
@@ -303,6 +301,10 @@ namespace sw
          * @return 모르는 종류면 오류를 남기고 false 입니다.
          */
         [[nodiscard]] bool tryMakeDefaultDef( const hashed_string& typeName, AnimationGraphPoseNodeDef& outDef ) const;
+
+    private:
+        /** @brief 종류를 등록합니다. 이름이나 생성 함수가 없거나 같은 이름이 이미 있으면 오류를 남기고 false 입니다(먼저 것을 둔다). */
+        [[nodiscard]] bool registerType( const hashed_string& typeName, const AnimationPoseNodeType& type );
 
     private:
         RegistrationList<AnimationPoseNodeType> _registry;               ///< 종류 이름 → 계약(등록 순서, 목록이 소유)
@@ -336,10 +338,10 @@ namespace sw
         const IAnimationPoseNode* findNode( const hashed_string& name ) const;
         /** @brief 노드를 모두 놓습니다(입력으로 빌린 클립 · 상태를 먼저 놓아야 할 때). */
         void clear();
-        /** @brief 만든 포즈 노드 수입니다. */
-        uint32 getNodeCount() const { return static_cast<uint32>( _listEntry.size() ); }
 
     private:
+        friend struct AnimationPoseNodeSetTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 노드 정의 하나로 포즈 노드를 만듭니다. 입력은 이미 지은 포즈 노드나 클립 풀이에서 찾고, 못 찾으면 오류를 남기고 nullptr 입니다. */
         unique_ptr<IAnimationPoseNode> createNode( const AnimationGraphNode& node ) const;
 

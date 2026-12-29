@@ -80,8 +80,6 @@ namespace sw
             _liveCount = _visitedLiveCount;
         }
 
-        bool hasPending() const { return _listPending.empty() == false; }
-
         /**
          * @brief 틱 뒤(게임 스레드): 보일 id 가 있는데 오브젝트가 없는 슬롯(스폰이 실패했거나 다른 쪽이 지웠다)을 다시 세울 목록에 쌓습니다.
          * @details @p manager 는 `GameObjectManager` 다(`destroyAll` 과 같은 까닭으로 템플릿). 매 프레임 부르지 않고 쓰는 쪽이 다시 맞출 때만 부른다.
@@ -149,6 +147,11 @@ namespace sw
         }
 
         const vector<Slot>& getSlots() const { return _listSlot; }
+
+    private:
+        friend struct SimulationViewSyncTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        bool hasPending() const { return _listPending.empty() == false; }
 
     private:
         vector<Slot>   _listSlot;

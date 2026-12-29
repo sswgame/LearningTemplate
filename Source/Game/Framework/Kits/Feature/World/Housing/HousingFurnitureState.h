@@ -42,8 +42,8 @@ namespace sw
 
         void clear();
         /**
-         * @brief 가구를 씁니다 — 조명은 켜고 끄고, 좌석은 앉거나 일어나고, 침대는 @p today 부터 쉬고, 보관함 · 작업대는 연 가구로 남깁니다.
-         * @details shortcut: 연 보관함 · 작업대를 보여 주는 화면이 없어 넣기 · 꺼내기 · 제작은 부지 API 를 직접 부른다. 하우징 UI 를 만들 때 `getOpenPlacement` 를 읽는다.
+         * @brief 가구를 씁니다 — 조명은 켜고 끄고, 좌석은 앉거나 일어나고, 침대는 @p today 부터 쉬고, 보관함 · 작업대는 쓸 수 있다고만 답합니다.
+         * @details shortcut: 연 보관함 · 작업대를 보여 주는 화면이 없어 넣기 · 꺼내기 · 제작은 부지 API 를 직접 부른다. 하우징 UI 를 만들 때 연 가구를 여기에 기억한다.
          */
         HousingUseResult use( HousingLayout& layout, uint32 placementID, int32 today );
         /** @brief 가방의 @p itemID @p count 개를 보관함에 넣습니다(한 가방 칸에 든 만큼까지). */
@@ -52,14 +52,13 @@ namespace sw
         HousingUseResult withdraw( HousingLayout& layout, uint32 placementID, Inventory& bag, const hashed_string& itemID, int32 count );
 
         uint32 getSeatPlacement() const { return _seatPlacementID; }
-        uint32 getOpenPlacement() const { return _openPlacementID; }
         /** @brief 휴식 버프가 @p today 부터 남은 날 수입니다(없으면 0). */
         int32 getRestedDays( int32 today ) const { return _restedUntilDay > today ? _restedUntilDay - today : 0; }
         /** @brief 모든 보관함에 든 물건 수입니다. */
         int32 getStoredItemCount() const;
 
         /**
-         * @brief 휴식 날짜와 내용 있는 보관함을 싣습니다(좌석 · 연 가구는 싣지 않는다). @p layout 은 먼저 읽혀 있어야 합니다.
+         * @brief 휴식 날짜와 내용 있는 보관함을 싣습니다(좌석은 싣지 않는다). @p layout 은 먼저 읽혀 있어야 합니다.
          * @param pItems 보관함을 다시 지을 아이템 표입니다. 보관함이 있는데 없으면 실패입니다.
          */
         void serializeFurniture( StateIO& io, HousingLayout& layout, const ItemCatalog* pItems );
@@ -81,7 +80,6 @@ namespace sw
     private:
         vector<Chest> _listChest;
         uint32        _seatPlacementID;
-        uint32        _openPlacementID;
         int32         _restedUntilDay;
     };
 } // namespace sw

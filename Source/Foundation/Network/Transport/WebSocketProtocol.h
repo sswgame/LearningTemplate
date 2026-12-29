@@ -39,8 +39,6 @@ namespace sw
         static constexpr const utf8* kRequestPrefix     = "GET ";     ///< 업그레이드 요청의 첫 네 바이트 — 수락 쪽이 원시 스트림과 가르는 표시
         static constexpr const utf8* kHeaderTerminator  = "\r\n\r\n"; ///< HTTP 머리의 끝
 
-        /** @brief `Sec-WebSocket-Accept` 값 — base64( SHA-1( 키 + RFC 6455 GUID ) )입니다. */
-        static string makeAcceptKey( string_view clientKey );
         /**
          * @brief 업그레이드 요청 머리(@p request — 끝 빈 줄까지)를 읽어 `Sec-WebSocket-Key` 를 꺼냅니다.
          * @return `GET` · 빈 값이 아닌 `Host` 한 줄 · `Upgrade: websocket` · `Connection` 에 `Upgrade` · `Sec-WebSocket-Version: 13` · 키(16 바이트의 base64)가 다 있을 때만 true 입니다.
@@ -53,6 +51,12 @@ namespace sw
         static string makeRejectResponse();
         /** @brief 서버 프레임 하나(FIN, 가리개 없음 — 서버는 가리지 않는다, RFC 6455 5.1)를 @p outBytes 뒤에 붙입니다. 몸에 토큰이 실리므로 지우는 버퍼에만 쓴다. */
         static void appendFrame( SecretBuffer& outBytes, WebSocketFrameType type, const uint8* pData, int32 size );
+
+    private:
+        friend struct WebSocketProtocolTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief `Sec-WebSocket-Accept` 값 — base64( SHA-1( 키 + RFC 6455 GUID ) )입니다. */
+        static string makeAcceptKey( string_view clientKey );
     };
 
     /** @brief 읽은 클라이언트 프레임 하나 — 몸은 해독기 버퍼(가리개를 벗긴 것)를 가리키며 다음 `append` 전까지 유효합니다. */

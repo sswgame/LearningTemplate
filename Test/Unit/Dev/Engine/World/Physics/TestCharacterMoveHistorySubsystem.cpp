@@ -1,14 +1,27 @@
 // CharacterMoveHistoryTest — 캐릭터 이동 디버거의 스텝 기록(nogpu): 캐릭터마다 최근 스텝만 남고, 캐릭터가 오브젝트에서 떨어지면 그 기록을 놓는다.
 #include "pch.h"
 
+#include "Core/Math/VectorMath.h"
+
 #include "Dev/Engine/World/Physics/CharacterMoveHistorySubsystem.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Physics/Component/CharacterControllerComponent.h"
+#include "Engine/World/Physics/PhysicsBodyDesc.h"
 
 #include "Framework/TestCaseRegistration.h"
+
+namespace sw
+{
+    /** @struct CharacterMoveHistorySubsystemTestAccess @brief `CharacterMoveHistorySubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CharacterMoveHistorySubsystemTestAccess
+    {
+        static void removeCharacter( CharacterMoveHistorySubsystem& self, const CharacterControllerComponent& character ) { self.removeCharacter( character ); }
+        static void record( CharacterMoveHistorySubsystem& self, const CharacterControllerComponent& character, const float3& stepVelocity, const PhysicsCharacterState3D& result ) { self.record( character, stepVelocity, result ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestCharacterMoveHistorySubsystem )
 
@@ -19,7 +32,7 @@ namespace
     /** @brief X 속도가 @p stepNumber 인 스텝 하나를 @p history 에 적습니다(순서를 X 로 읽는다). */
     void recordStep( CharacterMoveHistorySubsystem& history, const CharacterControllerComponent& character, uint32 stepNumber )
     {
-        history.record( character, float3{ static_cast<float32>( stepNumber ), 0.0f, 0.0f }, PhysicsCharacterState3D{} );
+        CharacterMoveHistorySubsystemTestAccess::record( history, character, float3{ static_cast<float32>( stepNumber ), 0.0f, 0.0f }, PhysicsCharacterState3D{} );
     }
 } // namespace
 
@@ -54,10 +67,10 @@ SW_TEST_CASE( CharacterMoveHistoryTest, KeepsTheLatestStepsPerCharacter )
     history.collect( *pSecondCharacter, listRecord ); // 적은 적 없는 캐릭터는 다른 캐릭터의 기록을 받지 않는다
     SW_EXPECT_TRUE( listRecord.empty() );
 
-    history.removeCharacter( *pSecondCharacter ); // 기록이 없는 캐릭터를 놓아도 남의 기록은 그대로다
+    CharacterMoveHistorySubsystemTestAccess::removeCharacter( history, *pSecondCharacter ); // 기록이 없는 캐릭터를 놓아도 남의 기록은 그대로다
     history.collect( *pFirstCharacter, listRecord );
     SW_EXPECT_EQUAL( static_cast<size_t>( CharacterMoveHistorySubsystem::kCapacity ), listRecord.size() );
-    history.removeCharacter( *pFirstCharacter );
+    CharacterMoveHistorySubsystemTestAccess::removeCharacter( history, *pFirstCharacter );
     history.collect( *pFirstCharacter, listRecord );
     SW_EXPECT_TRUE( listRecord.empty() );
 

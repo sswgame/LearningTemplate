@@ -21,7 +21,5 @@ namespace sw::editor
      */
     struct SW_EDITOR_API TerrainBrushTool
     {
-        /** @brief 브러시 원 · 설정 창을 그리고 드래그를 처리합니다. 시각화 토글이 켜져 있으면 프레임마다 부릅니다. */
-        static void process( const EditorViewportVisualizerArgs& args );
     };
 } // namespace sw::editor

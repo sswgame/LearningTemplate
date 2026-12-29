@@ -157,6 +157,16 @@ namespace sw
                 (void)inoutResult.hideTriangles( vector_reference<const uint8>( listTriangleHidden.data(), listTriangleHidden.size() ) );
                 return bValid;
             }
+
+            /** @brief 부품의 구간 이름입니다 — 몸(주인이 빈 것)은 부품 이름, 다른 부품은 `주인.부품` 이다(차림 안에서 겹치지 않는다). */
+            static hashed_string makeSectionName( const ResolvedPart& part )
+            {
+                if ( part._owner.empty() )
+                    return part._partName;
+                StringBuilder<constant::buffer::kMax256> name;
+                name.appendFormat( "%#.%#", part._owner.c_str(), part._partName.c_str() );
+                return hashed_string( name.view() );
+            }
         };
 
         /**
@@ -350,18 +360,9 @@ namespace sw
         return true;
     }
 
-    hashed_string AppearanceMeshPart::makeSectionName( const ResolvedPart& part )
-    {
-        if ( part._owner.empty() )
-            return part._partName;
-        StringBuilder<constant::buffer::kMax256> name;
-        name.appendFormat( "%#.%#", part._owner.c_str(), part._partName.c_str() );
-        return hashed_string( name.view() );
-    }
-
     MeshMergePart AppearanceMeshPart::makeMergePart( const ResolvedPart& part, const Mesh& mesh, bool bBody )
     {
-        MeshMergePart merge{ makeSectionName( part ), part._material, &mesh };
+        MeshMergePart merge{ AppearanceMeshPartInternal::makeSectionName( part ), part._material, &mesh };
         // 이름 없는 구간은 메시 전체다(구간을 나누지 않은 메시) — 고를 구간 없이 그 머티리얼로 부품을 통째로 합친다.
         if ( part._listSection.size() == 1 && part._listSection.front()._name.empty() )
         {

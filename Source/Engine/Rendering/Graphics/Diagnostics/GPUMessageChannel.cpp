@@ -85,7 +85,6 @@ namespace sw
         , _listPollWord{}
         , _frameSerial{ 0 }
         , _processedCounter{ 0 }
-        , _droppedCount{ 0 }
         , _mapText{}
         , _listPending{}
         , _pfnRingBarrier{ nullptr }
@@ -250,7 +249,6 @@ namespace sw
         }
         if ( dropped > 0 )
         {
-            _droppedCount += dropped;
             SW_LOG_WARNING_ID( "GPUMessage.RingDropped", "GPU message ring dropped %# records (frame %#) - the ring holds %# records between reads", dropped, frame,
                                static_cast<uint32>( SW_GPU_MESSAGE_RING_CAPACITY ) );
         }

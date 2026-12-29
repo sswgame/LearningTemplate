@@ -57,19 +57,20 @@ namespace sw
 
         /** @brief 지금 칼날(밑동 @p base → 끝 @p tip, 월드)을 표본으로 더합니다. 가득 차면 가장 오래된 것을 버립니다. */
         void addSample( const float3& base, const float3& tip );
+
+    private:
+        friend struct WeaponTrailComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        uint32 computeMaxSampleCount() const;
+        /** @brief 띠 오브젝트의 메시를 지금 표본으로 다시 씁니다(틱 뒤 게임 스레드). */
+        void rebuildMesh();
         /** @brief 표본을 @p deltaSeconds 만큼 늙히고 수명이 다한 것을 버립니다. */
-        void                             advanceSamples( float32 deltaSeconds );
-        const vector<WeaponTrailSample>& getSamples() const { return _listSample; }
+        void advanceSamples( float32 deltaSeconds );
         /**
          * @brief 표본 띠를 삼각형 목록(양면, 정점 `(maxSampleCount - 1) * kVerticesPerSegment` 개)으로 만듭니다. 표본이 모자란 칸은 마지막 끝점에 접습니다.
          * @return 표본이 둘 미만이면 false 입니다(그릴 띠가 없다).
          */
         [[nodiscard]] static bool rebuildVertices( const vector<WeaponTrailSample>& listSample, uint32 maxSampleCount, float32 lifetime, vector<MeshVertex>& outListVertex );
-
-    private:
-        uint32 computeMaxSampleCount() const;
-        /** @brief 띠 오브젝트의 메시를 지금 표본으로 다시 씁니다(틱 뒤 게임 스레드). */
-        void rebuildMesh();
 
     private:
         PROPERTY( Category = "Trail", DisplayName = "Material", Required, Tooltip = "Translucent material that reads instance custom data 0 as its colour" )

@@ -148,7 +148,6 @@ namespace sw
         int32 getHeartCount() const { return _heartCount; }
         /** @brief 남은 체력(4분의 1 하트 단위)입니다. */
         int32 computeHealthQuarters() const;
-        int32 getMaxHealthQuarters() const { return _heartCount * kQuartersPerHeart; }
 
         /**
          * @brief 하트 수, 조각 수, 두 배 마법, 체력(`HealthStateMachine`), 마력과 지구력(`NeedSet`)을 씁니다. 설정은 `initialize` 에서 받은 것이라 싣지 않습니다. 체력 최대값은 하트 수로 다시 계산합니다.
@@ -162,6 +161,11 @@ namespace sw
          * @details 하트 수가 설정 밖이거나 체력이 새 최대를 넘으면 설정을 두고, 읽기 검사가 거절한다(처리기는 읽기 검사보다 먼저 돈다).
          */
         void finishStateRead();
+
+    private:
+        friend struct AdventureVitalsTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        int32 getMaxHealthQuarters() const { return _heartCount * kQuartersPerHeart; }
 
     private:
         PROPERTY( NoSave )

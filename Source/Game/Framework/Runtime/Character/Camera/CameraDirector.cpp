@@ -264,11 +264,6 @@ namespace sw
         return _listLayer.empty() ? _emptyState : _listLayer.back()._state;
     }
 
-    const CameraModeState& CameraDirector::getModeState() const
-    {
-        return _listLayer.empty() ? _emptyState : _listLayer.back()._state;
-    }
-
     void CameraDirector::applyWorldOffset( const float3& delta )
     {
         for ( Layer& layer : _listLayer )
@@ -410,5 +405,4 @@ namespace sw
         _impulseListener.clear();
         _fieldOfViewKickListener.clear();
     }
-
 } // namespace sw

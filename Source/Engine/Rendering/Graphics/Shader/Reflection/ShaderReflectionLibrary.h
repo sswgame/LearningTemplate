@@ -47,7 +47,7 @@ namespace sw
         /** @brief 매니페스트 파일 이름입니다(RHI 폴더 안에 놓입니다). */
         static const utf8* getManifestFileName();
         /**
-         * @brief DLC @p dlcStem(`PackChunkManifest::makeDomainStem` 의 납작한 이름)이 본편 도메인의 RHI 폴더에 더하는 매니페스트의 파일 이름입니다(`reflection.<줄기>.manifest`).
+         * @brief DLC @p dlcStem(팩 파일 이름과 같은 납작한 이름)이 본편 도메인의 RHI 폴더에 더하는 매니페스트의 파일 이름입니다(`reflection.<줄기>.manifest`).
          * @details 본편 셰이더의 변형을 DLC 만 쓰면 그 바이너리와 리플렉션은 DLC 팩이 싣는다(`PackCooker::findShaderVariantDLCs`). 본편 팩의 매니페스트는 그 항목 없이 DLC 가 없을 때와 같고,
          *          DLC 팩이 같은 폴더의 전체 경로로 이 파일을 싣는다. 런타임은 폴더의 매니페스트를 처음 읽을 때 붙은 팩의 이 파일들을 함께 합친다(`ShaderReflectionManifestCache::tryGet`).
          *          언리얼이 플러그인 · DLC 마다 셰이더 라이브러리를 따로 열어 함께 조회하는 자리다(기억에 의존).

@@ -17,6 +17,16 @@
 
 #include "Unit/Engine/World/Object/GameObject/SceneIterationTestAccess.h"
 
+namespace sw
+{
+    /** @struct DebugHUDSectionLinesTestAccess @brief `DebugHUDSectionLines` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct DebugHUDSectionLinesTestAccess
+    {
+        static bool isPlainFileName( string_view fileName ) { return DebugHUDSectionLines::isPlainFileName( fileName ); }
+        static void applyBudgets( DebugHUDRegistrySubsystem& registry, const DebugHUDBudgetPolicy& policy ) { DebugHUDSectionLines::applyBudgets( registry, policy ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestDebugHUDSectionLines )
 
 using namespace sw;
@@ -26,10 +36,10 @@ SW_TEST_CASE( DebugHUDSectionLinesTest, FilterAndFileName )
     SW_EXPECT_TRUE( DebugHUDSectionLines::matchesFilter( "sublevels total", "" ) );
     SW_EXPECT_TRUE( DebugHUDSectionLines::matchesFilter( "sublevels total", "LEVEL" ) );
     SW_EXPECT_FALSE( DebugHUDSectionLines::matchesFilter( "objects", "level" ) );
-    SW_EXPECT_TRUE( DebugHUDSectionLines::isPlainFileName( "levels.csv" ) );
-    SW_EXPECT_FALSE( DebugHUDSectionLines::isPlainFileName( "../levels.csv" ) );
-    SW_EXPECT_FALSE( DebugHUDSectionLines::isPlainFileName( "a/b.csv" ) );
-    SW_EXPECT_FALSE( DebugHUDSectionLines::isPlainFileName( "C:x.csv" ) );
+    SW_EXPECT_TRUE( DebugHUDSectionLinesTestAccess::isPlainFileName( "levels.csv" ) );
+    SW_EXPECT_FALSE( DebugHUDSectionLinesTestAccess::isPlainFileName( "../levels.csv" ) );
+    SW_EXPECT_FALSE( DebugHUDSectionLinesTestAccess::isPlainFileName( "a/b.csv" ) );
+    SW_EXPECT_FALSE( DebugHUDSectionLinesTestAccess::isPlainFileName( "C:x.csv" ) );
 }
 
 SW_TEST_CASE( DebugHUDSectionLinesTest, TableKeepsFilteredLinesAndWarning )
@@ -97,7 +107,7 @@ SW_TEST_CASE( DebugHUDSectionLinesTest, DataBudgetsApply )
         sw::ConfigSubsystem::parseConfig<sw::DebugHUDBudgetPolicy>( R"({ "_listBudget": [ { "_section": "world", "_label": "lights", "_maxValue": 4 } ] })", "test" );
     SW_REQUIRE_TRUE( policy.has_value() );
     sw::DebugHUDRegistrySubsystem registry;
-    sw::DebugHUDSectionLines::applyBudgets( registry, *policy );
+    DebugHUDSectionLinesTestAccess::applyBudgets( registry, *policy );
     SW_EXPECT_TRUE( registry.isOverBudget( "world", "lights", "5" ) );
     SW_EXPECT_FALSE( registry.isOverBudget( "world", "lights", "4" ) );
     SW_EXPECT_LOG( "Serialization.RequiredMissing" );

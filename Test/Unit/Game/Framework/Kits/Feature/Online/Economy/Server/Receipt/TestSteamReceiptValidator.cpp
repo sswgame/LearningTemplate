@@ -4,9 +4,11 @@
 
 #include "Core/String/StringUtil.h"
 #include "Core/Time/IClock.h"
+#include "Core/Time/TimePointFwd.h"
 
 #include "Engine/Network/HTTP/HTTPServer.h"
 
+#include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/IReceiptValidator.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/SteamReceiptValidator.h"
 #include "Engine/Network/HTTP/HTTPClient.h"
 
@@ -14,6 +16,21 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 #include "Unit/Engine/Network/HTTP/HTTPClientTestAccess.h"
+
+namespace sw
+{
+    /** @struct SteamReceiptValidatorTestAccess @brief `SteamReceiptValidator` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SteamReceiptValidatorTestAccess
+    {
+        static ReceiptStatus mapOrderStatus( string_view status ) { return SteamReceiptValidator::mapOrderStatus( status ); }
+        static bool          isRefundStatus( string_view status ) { return SteamReceiptValidator::isRefundStatus( status ); }
+        static bool          isPartialRefundStatus( string_view status ) { return SteamReceiptValidator::isPartialRefundStatus( status ); }
+        static bool          parseTime( string_view text, UnixMilliseconds& outTime ) { return SteamReceiptValidator::parseTime( text, outTime ); }
+        static string        formatTime( UnixMilliseconds time ) { return SteamReceiptValidator::formatTime( time ); }
+        static string        makeQueryURL( const SteamReceiptValidator& self, string_view orderID ) { return self.makeQueryURL( orderID ); }
+        static string        makeReportURL( const SteamReceiptValidator& self, UnixMilliseconds since ) { return self.makeReportURL( since ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestSteamReceiptValidator )
 
@@ -177,25 +194,25 @@ SW_TEST_CASE( SteamReceiptValidatorTest, OrderIDIsOneToTwentyDecimalDigits )
 /** @brief [SteamReceiptValidatorTest] 상태 표: 성공과 부분 환불은 Valid(돌려준 품목은 환불 보고가 거둔다), 주문 전체 환불류는 Refunded, 마무리 전은 Retry, 그 밖과 대소문자가 다른 값 · 빈 값은 Invalid 다 */
 SW_TEST_CASE( SteamReceiptValidatorTest, StatusTable )
 {
-    SW_EXPECT_TRUE( SteamReceiptValidator::mapOrderStatus( "Succeeded" ) == ReceiptStatus::Valid );
+    SW_EXPECT_TRUE( SteamReceiptValidatorTestAccess::mapOrderStatus( "Succeeded" ) == ReceiptStatus::Valid );
     for ( const utf8* pStatus : { "Refunded", "Chargedback", "RefundedSuspected", "RefundedFraudulent" } )
     {
-        SW_EXPECT_TRUE( SteamReceiptValidator::isRefundStatus( pStatus ) );
-        SW_EXPECT_FALSE( SteamReceiptValidator::isPartialRefundStatus( pStatus ) );
-        SW_EXPECT_TRUE( SteamReceiptValidator::mapOrderStatus( pStatus ) == ReceiptStatus::Refunded );
+        SW_EXPECT_TRUE( SteamReceiptValidatorTestAccess::isRefundStatus( pStatus ) );
+        SW_EXPECT_FALSE( SteamReceiptValidatorTestAccess::isPartialRefundStatus( pStatus ) );
+        SW_EXPECT_TRUE( SteamReceiptValidatorTestAccess::mapOrderStatus( pStatus ) == ReceiptStatus::Refunded );
     }
     for ( const utf8* pStatus : { "PartialRefund", "PartialRefundSuspected" } )
     {
-        SW_EXPECT_FALSE( SteamReceiptValidator::isRefundStatus( pStatus ) );
-        SW_EXPECT_TRUE( SteamReceiptValidator::isPartialRefundStatus( pStatus ) );
-        SW_EXPECT_TRUE( SteamReceiptValidator::mapOrderStatus( pStatus ) == ReceiptStatus::Valid );
+        SW_EXPECT_FALSE( SteamReceiptValidatorTestAccess::isRefundStatus( pStatus ) );
+        SW_EXPECT_TRUE( SteamReceiptValidatorTestAccess::isPartialRefundStatus( pStatus ) );
+        SW_EXPECT_TRUE( SteamReceiptValidatorTestAccess::mapOrderStatus( pStatus ) == ReceiptStatus::Valid );
     }
-    SW_EXPECT_TRUE( SteamReceiptValidator::mapOrderStatus( "Init" ) == ReceiptStatus::Retry );
-    SW_EXPECT_TRUE( SteamReceiptValidator::mapOrderStatus( "Approved" ) == ReceiptStatus::Retry );
+    SW_EXPECT_TRUE( SteamReceiptValidatorTestAccess::mapOrderStatus( "Init" ) == ReceiptStatus::Retry );
+    SW_EXPECT_TRUE( SteamReceiptValidatorTestAccess::mapOrderStatus( "Approved" ) == ReceiptStatus::Retry );
     for ( const utf8* pStatus : { "Failed", "succeeded", "", "Succeeded " } )
     {
-        SW_EXPECT_FALSE( SteamReceiptValidator::isRefundStatus( pStatus ) );
-        SW_EXPECT_TRUE( SteamReceiptValidator::mapOrderStatus( pStatus ) == ReceiptStatus::Invalid );
+        SW_EXPECT_FALSE( SteamReceiptValidatorTestAccess::isRefundStatus( pStatus ) );
+        SW_EXPECT_TRUE( SteamReceiptValidatorTestAccess::mapOrderStatus( pStatus ) == ReceiptStatus::Invalid );
     }
 }
 
@@ -203,16 +220,16 @@ SW_TEST_CASE( SteamReceiptValidatorTest, StatusTable )
 SW_TEST_CASE( SteamReceiptValidatorTest, ParseTimeAcceptsTheFormat )
 {
     UnixMilliseconds parsed{};
-    SW_EXPECT_TRUE( SteamReceiptValidator::parseTime( "2023-11-14T22:13:20Z", parsed ) );
+    SW_EXPECT_TRUE( SteamReceiptValidatorTestAccess::parseTime( "2023-11-14T22:13:20Z", parsed ) );
     SW_EXPECT_TRUE( kNow == parsed );
-    SW_EXPECT_TRUE( SteamReceiptValidator::parseTime( "2023-11-14T22:13:20", parsed ) );
+    SW_EXPECT_TRUE( SteamReceiptValidatorTestAccess::parseTime( "2023-11-14T22:13:20", parsed ) );
     SW_EXPECT_TRUE( kNow == parsed );
-    SW_EXPECT_TRUE( SteamReceiptValidator::parseTime( "1970-01-01T00:00:00", parsed ) );
+    SW_EXPECT_TRUE( SteamReceiptValidatorTestAccess::parseTime( "1970-01-01T00:00:00", parsed ) );
     SW_EXPECT_TRUE( UnixMilliseconds{} == parsed );
-    SW_EXPECT_TRUE( SteamReceiptValidator::parseTime( "2024-02-29T00:00:00", parsed ) );
-    SW_EXPECT_TRUE( SteamReceiptValidator::parseTime( "2023-12-31T23:59:60", parsed ) );
+    SW_EXPECT_TRUE( SteamReceiptValidatorTestAccess::parseTime( "2024-02-29T00:00:00", parsed ) );
+    SW_EXPECT_TRUE( SteamReceiptValidatorTestAccess::parseTime( "2023-12-31T23:59:60", parsed ) );
 
-    SW_EXPECT_TRUE( SteamReceiptValidator::parseTime( SteamReceiptValidator::formatTime( kNow ), parsed ) );
+    SW_EXPECT_TRUE( SteamReceiptValidatorTestAccess::parseTime( SteamReceiptValidatorTestAccess::formatTime( kNow ), parsed ) );
     SW_EXPECT_TRUE( kNow == parsed );
 }
 
@@ -249,7 +266,7 @@ SW_TEST_CASE( SteamReceiptValidatorTest, ParseTimeRejectsBadValues )
           } )
     {
         UnixMilliseconds parsed = kUntouched;
-        SW_EXPECT_FALSE_MSG( SteamReceiptValidator::parseTime( pText, parsed ), pText );
+        SW_EXPECT_FALSE_MSG( SteamReceiptValidatorTestAccess::parseTime( pText, parsed ), pText );
         SW_EXPECT_TRUE( kUntouched == parsed );
     }
 }
@@ -257,11 +274,11 @@ SW_TEST_CASE( SteamReceiptValidatorTest, ParseTimeRejectsBadValues )
 /** @brief [SteamReceiptValidatorTest] 시각 쓰기: 초 단위 UTC 이고 1970 이전(보고서 구간이 뒤로 갈 때)도 날짜가 무너지지 않는다 */
 SW_TEST_CASE( SteamReceiptValidatorTest, FormatTime )
 {
-    SW_EXPECT_EQUAL( string( "2023-11-14T22:13:20" ), SteamReceiptValidator::formatTime( kNow ) );
-    SW_EXPECT_EQUAL( string( "1970-01-01T00:00:00" ), SteamReceiptValidator::formatTime( UnixMilliseconds{ 0 } ) );
-    SW_EXPECT_EQUAL( string( "1970-01-01T00:00:00" ), SteamReceiptValidator::formatTime( UnixMilliseconds{ 999 } ) );
-    SW_EXPECT_EQUAL( string( "1969-12-31T23:59:59" ), SteamReceiptValidator::formatTime( UnixMilliseconds{ -1000 } ) );
-    SW_EXPECT_EQUAL( string( "2024-02-29T00:00:00" ), SteamReceiptValidator::formatTime( UnixMilliseconds{ 1709164800000ll } ) );
+    SW_EXPECT_EQUAL( string( "2023-11-14T22:13:20" ), SteamReceiptValidatorTestAccess::formatTime( kNow ) );
+    SW_EXPECT_EQUAL( string( "1970-01-01T00:00:00" ), SteamReceiptValidatorTestAccess::formatTime( UnixMilliseconds{ 0 } ) );
+    SW_EXPECT_EQUAL( string( "1970-01-01T00:00:00" ), SteamReceiptValidatorTestAccess::formatTime( UnixMilliseconds{ 999 } ) );
+    SW_EXPECT_EQUAL( string( "1969-12-31T23:59:59" ), SteamReceiptValidatorTestAccess::formatTime( UnixMilliseconds{ -1000 } ) );
+    SW_EXPECT_EQUAL( string( "2024-02-29T00:00:00" ), SteamReceiptValidatorTestAccess::formatTime( UnixMilliseconds{ 1709164800000ll } ) );
 }
 
 /** @brief [SteamReceiptValidatorTest] 주소: 설정이 샌드박스면 샌드박스 인터페이스를 부른다 */
@@ -274,12 +291,12 @@ SW_TEST_CASE( SteamReceiptValidatorTest, URLsPickTheInterface )
     settings._baseURL = SecureURL::parse( "https://steam" ).value();
     {
         const SteamReceiptValidator validator( settings, pNoClient );
-        SW_EXPECT_EQUAL( string( "https://steam/ISteamMicroTxn/QueryTxn/v3/?key=KEY&appid=480&orderid=1234" ), validator.makeQueryURL( kOrder ) );
-        SW_EXPECT_EQUAL( string( "https://steam/ISteamMicroTxn/GetReport/v4/?key=KEY&appid=480&type=STANDARD&time=2023-11-14T22:13:20&maxresults=1000" ), validator.makeReportURL( kNow ) );
+        SW_EXPECT_EQUAL( string( "https://steam/ISteamMicroTxn/QueryTxn/v3/?key=KEY&appid=480&orderid=1234" ), SteamReceiptValidatorTestAccess::makeQueryURL( validator, kOrder ) );
+        SW_EXPECT_EQUAL( string( "https://steam/ISteamMicroTxn/GetReport/v4/?key=KEY&appid=480&type=STANDARD&time=2023-11-14T22:13:20&maxresults=1000" ), SteamReceiptValidatorTestAccess::makeReportURL( validator, kNow ) );
     }
     settings._bSandbox = SW_TRUE;
     const SteamReceiptValidator sandbox( settings, pNoClient );
-    SW_EXPECT_EQUAL( string( "https://steam/ISteamMicroTxnSandbox/QueryTxn/v3/?key=KEY&appid=480&orderid=1234" ), sandbox.makeQueryURL( kOrder ) );
+    SW_EXPECT_EQUAL( string( "https://steam/ISteamMicroTxnSandbox/QueryTxn/v3/?key=KEY&appid=480&orderid=1234" ), SteamReceiptValidatorTestAccess::makeQueryURL( sandbox, kOrder ) );
 }
 
 /** @brief [SteamReceiptValidatorTest] 쿼리에 싣지 못하는 영수증은 스팀에 묻지 않고 Invalid 로 끝난다(다른 인자를 끼워 넣는 길) */
@@ -525,7 +542,7 @@ SW_TEST_CASE( SteamReceiptValidatorTest, FailedReportKeepsTheWindow )
     SteamFixture fixture;
     fixture.poll(); // 첫 조회는 지금에서 겹침만큼 앞이다
     SW_REQUIRE_EQUAL( size_t( 1 ), fixture._listReportTime.size() );
-    SW_EXPECT_EQUAL( SteamReceiptValidator::formatTime( kNow - kLookback ), fixture._listReportTime[0] );
+    SW_EXPECT_EQUAL( SteamReceiptValidatorTestAccess::formatTime( kNow - kLookback ), fixture._listReportTime[0] );
 
     // 실패 셋 — 다음 조회의 시작점이 그대로다.
     fixture._reportBody = kFailureReport;
@@ -544,7 +561,7 @@ SW_TEST_CASE( SteamReceiptValidatorTest, FailedReportKeepsTheWindow )
     SW_REQUIRE_EQUAL( size_t( 5 ), fixture._listReportTime.size() );
     for ( size_t index = 1; index < fixture._listReportTime.size(); ++index )
     {
-        SW_EXPECT_EQUAL( SteamReceiptValidator::formatTime( kNow - kLookback ), fixture._listReportTime[index] );
+        SW_EXPECT_EQUAL( SteamReceiptValidatorTestAccess::formatTime( kNow - kLookback ), fixture._listReportTime[index] );
     }
 
     // 다섯째의 성공이 시작점을 옮긴다.
@@ -552,7 +569,7 @@ SW_TEST_CASE( SteamReceiptValidatorTest, FailedReportKeepsTheWindow )
     fixture._now += kPoll;
     fixture.poll();
     SW_REQUIRE_EQUAL( size_t( 6 ), fixture._listReportTime.size() );
-    SW_EXPECT_EQUAL( SteamReceiptValidator::formatTime( succeeded - kLookback ), fixture._listReportTime[5] );
+    SW_EXPECT_EQUAL( SteamReceiptValidatorTestAccess::formatTime( succeeded - kLookback ), fixture._listReportTime[5] );
 }
 
 /** @brief [SteamReceiptValidatorTest] 조회 주기: 주기 전에는 묻지 않고, 앞 요청이 끝나기 전에는 주기가 지나도 겹쳐 보내지 않는다 */
@@ -603,13 +620,13 @@ SW_TEST_CASE( SteamReceiptValidatorTest, FullReportContinuesFromTheLastTime )
         fixture._server.update();
     }
     SW_REQUIRE_EQUAL( size_t( 2 ), fixture._listReportTime.size() );
-    SW_EXPECT_EQUAL( SteamReceiptValidator::formatTime( kNow - kLookback ), fixture._listReportTime[0] );
-    SW_EXPECT_EQUAL( SteamReceiptValidator::formatTime( kNow ), fixture._listReportTime[1] ); // 겹침 없이 그 시각부터
+    SW_EXPECT_EQUAL( SteamReceiptValidatorTestAccess::formatTime( kNow - kLookback ), fixture._listReportTime[0] );
+    SW_EXPECT_EQUAL( SteamReceiptValidatorTestAccess::formatTime( kNow ), fixture._listReportTime[1] ); // 겹침 없이 그 시각부터
 
     fixture._now += kPoll;
     fixture.poll();
     SW_REQUIRE_EQUAL( size_t( 3 ), fixture._listReportTime.size() );
-    SW_EXPECT_EQUAL( SteamReceiptValidator::formatTime( kNow - kLookback ), fixture._listReportTime[2] ); // 구간의 기준은 첫 조회의 시작 시각이다
+    SW_EXPECT_EQUAL( SteamReceiptValidatorTestAccess::formatTime( kNow - kLookback ), fixture._listReportTime[2] ); // 구간의 기준은 첫 조회의 시작 시각이다
 }
 
 /** @brief [SteamReceiptValidatorTest] 회수하지 못한 환불을 잊으면 겹친 조회가 다시 알린다 — 겹침 거름이 회수할 기회를 없애지 않게 한다 */

@@ -63,7 +63,7 @@ namespace sw::editor
             static void runToggle()
             {
                 EditorScenarioRecordSubsystem& recorder = editor::EditorSubsystem::getSubsystem<EditorScenarioRecordSubsystem>();
-                const DevCommandResult         result   = recorder.isRecording() ? recorder.stop() : start( recorder, EditorScenarioRecordSubsystem::makeDefaultOutputPath() );
+                const DevCommandResult         result   = recorder.isRecording() ? recorder.stop() : start( recorder, EditorScenarioRecordSubsystemInternal::makeDefaultOutputPath() );
                 if ( result.has_value() )
                     SW_LOG_INFO_ID( "EditorScenarioRecord.Reply", "%#", *result );
                 else
@@ -94,6 +94,22 @@ namespace sw::editor
                     return false;
                 outValue = static_cast<float64>( scenario.getSteps().size() );
                 return true;
+            }
+
+            /**
+             * @brief 메뉴 커맨드가 쓰는 출력 경로 `Automation/Recorded/recorded-<번호>.scenario.xml` 입니다. 번호는 아직 파일이 없는 가장 작은 것이다.
+             * @details 고정 이름이면 앞 녹화를 덮었다. 언리얼 스크린숏(`ScreenShot00000`)처럼 번호를 붙인다. 번호가 다 찼으면 빈 글이다.
+             */
+            static string makeDefaultOutputPath()
+            {
+                for ( uint32 number = 0; number < EditorScenarioRecordSubsystemInternal::kDefaultOutputNumberCount; ++number )
+                {
+                    StringBuilder<constant::buffer::kMax256> pathBuilder;
+                    pathBuilder.appendFormat( "%#/Recorded/recorded-%#%#", kAutomationOutputFolder, number, AutomationScenario::kExtension );
+                    if ( FileUtil::exists( ScenarioRecorder::makeOutputDiskPath( pathBuilder.view() ) ) == false )
+                        return pathBuilder.toString();
+                }
+                return {};
             }
         };
     } // namespace
@@ -168,17 +184,5 @@ namespace sw::editor
             SW_LOG_INFO_ID( "EditorScenarioRecord.SavedOnExit", "Recording ended with the editor - %#", *written );
         else
             SW_LOG_WARNING_ID( "EditorScenarioRecord.LostOnExit", "Recording ended with the editor and could not be written: %#", written.error()._reason );
-    }
-
-    string EditorScenarioRecordSubsystem::makeDefaultOutputPath()
-    {
-        for ( uint32 number = 0; number < EditorScenarioRecordSubsystemInternal::kDefaultOutputNumberCount; ++number )
-        {
-            StringBuilder<constant::buffer::kMax256> pathBuilder;
-            pathBuilder.appendFormat( "%#/Recorded/recorded-%#%#", kAutomationOutputFolder, number, AutomationScenario::kExtension );
-            if ( FileUtil::exists( ScenarioRecorder::makeOutputDiskPath( pathBuilder.view() ) ) == false )
-                return pathBuilder.toString();
-        }
-        return {};
     }
 } // namespace sw::editor

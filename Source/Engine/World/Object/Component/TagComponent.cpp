@@ -35,13 +35,6 @@ namespace sw
         syncTagIndex();
     }
 
-    void TagComponent::clearTags()
-    {
-        captureSpawnTags();
-        _tags.clear();
-        syncTagIndex();
-    }
-
     void TagComponent::captureSpawnTags()
     {
         if ( _spawnTags.has_value() == false )

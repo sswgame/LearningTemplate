@@ -181,16 +181,12 @@ namespace sw::editor
         /** @brief 레이어 콤보에 보일 이름 목록입니다(순번은 `getPaintLayerIndex` 와 같다). */
         void collectPaintLayerNames( vector<const utf8*>& outListName ) const;
 
-        PaintLayer    getPaintLayer() const { return _layer; }
-        TileFlagLayer getFlagLayer() const { return _flagLayer; }
-        int32         getDataLayerIndex() const { return _dataLayerIndex; }
-        PaintTool     getTool() const { return _tool; }
+        PaintLayer getPaintLayer() const { return _layer; }
+        PaintTool  getTool() const { return _tool; }
         /** @brief 도구를 바꿉니다. 끌던 획은 버립니다 — 남겨 두면 돌아왔을 때 옛 칸에서 이어 칠하거나 미리보기가 남습니다. */
         void setTool( PaintTool tool );
         /** @brief Rect · Line 도구로 누른 채 끌고 있으면 그 시작 셀을 채우고 true 입니다. */
         bool tryGetDragStart( int2& outCell ) const;
-        /** @brief 지금 획의 번호입니다. 캔버스를 누를 때마다 늘어납니다 — 패널이 되돌리기 묶음 키로 써서 획 하나가 기록 하나가 됩니다. */
-        uint32 getStrokeSerial() const { return _strokeSerial; }
 
         void            setErase( bool bErase ) { _bErase = bErase ? SW_TRUE : SW_FALSE; }
         bool            isErase() const { return _bErase == SW_TRUE; }
@@ -225,8 +221,6 @@ namespace sw::editor
         /** @brief 마지막 `refreshBrushIndices` 의 셀별 브러시 번호 + 1 입니다. */
         const vector<uint16>& getBrushIndices() const { return _listBrushIndex; }
 
-        /** @brief 칸 (@p x, @p y) 의 워프입니다(같은 칸이 둘이면 앞 것). 없으면 nullptr 이고, 반환값은 다음 편집까지만 유효합니다. */
-        const TileMapData::Warp* findWarpAt( int32 x, int32 y ) const;
         /** @brief 칸의 지금 레이어 값을 한 줄로 만듭니다(캔버스 머리의 커서 정보). 맵 밖이면 빈 글입니다. */
         string describeCell( int32 x, int32 y ) const;
         /** @brief 맵 안 칸 (@p x, @p y) 를 현재 레이어로 볼 때 채울 색입니다(Tile 레이어의 그림은 창이 덧그린다). */
@@ -248,6 +242,19 @@ namespace sw::editor
         // 지난 프레임에 칠한 셀에서 이번 셀까지 선분으로 연결한다(유니티 Tile Palette · 그리기 도구의 획과 같다).
         /** @brief @p from 에서 @p to 까지(두 끝 포함) 브레젠험 선분의 셀을 @p outListCell 에 채웁니다. 이웃한 셀은 x · y 가 1 이하로 다릅니다. */
         static void collectLineCells( const int2& from, const int2& to, vector<int2>& outListCell );
+        /** @brief 격자 원점에서 측정한 화면 위치(@p localX, @p localY)가 놓인 셀입니다. 음수 쪽도 내림이라 원점 왼쪽 · 위는 -1 셀입니다. */
+        static int2 findCellAt( float32 localX, float32 localY, float32 cellSize );
+        /**
+         * @brief 격자 원점이 캔버스에서 @p pan 만큼 떨어져 있을 때 @p canvasSize 안에 보이는 칸의 범위입니다(맵 안으로 자른다).
+         * @details 맵은 2048 x 2048 까지 된다. 칸마다 사각형 둘을 프레임마다 그리면 드로 리스트가 넘치므로 보이는 칸만 그린다(유니티 씬 뷰 · Godot 타일맵 편집기와 같다).
+         */
+        static TileCellRange computeVisibleCells( const float2& pan, const float2& canvasSize, float32 cellSize, int32 width, int32 height );
+
+    private:
+        friend struct TileMapViewModelTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 칸 (@p x, @p y) 의 워프입니다(같은 칸이 둘이면 앞 것). 없으면 nullptr 이고, 반환값은 다음 편집까지만 유효합니다. */
+        const TileMapData::Warp* findWarpAt( int32 x, int32 y ) const;
         /** @brief @p cornerA 와 @p cornerB 를 마주 보는 모서리로 한 사각형(두 끝 포함)의 셀 가운데 맵 안의 것을 행 우선으로 채웁니다. */
         static void collectRectCells( const int2& cornerA, const int2& cornerB, int32 width, int32 height, vector<int2>& outListCell );
         /**
@@ -256,13 +263,6 @@ namespace sw::editor
          * @details @p start 가 맵 밖이면 비웁니다. 재귀하지 않으므로 큰 맵에서도 스택이 넘치지 않는다.
          */
         static void collectFloodFillCells( const vector<uint64>& listCellValue, int32 width, int32 height, const int2& start, vector<int2>& outListCell );
-        /** @brief 격자 원점에서 측정한 화면 위치(@p localX, @p localY)가 놓인 셀입니다. 음수 쪽도 내림이라 원점 왼쪽 · 위는 -1 셀입니다. */
-        static int2 findCellAt( float32 localX, float32 localY, float32 cellSize );
-        /**
-         * @brief 격자 원점이 캔버스에서 @p pan 만큼 떨어져 있을 때 @p canvasSize 안에 보이는 칸의 범위입니다(맵 안으로 자른다).
-         * @details 맵은 2048 x 2048 까지 된다. 칸마다 사각형 둘을 프레임마다 그리면 드로 리스트가 넘치므로 보이는 칸만 그린다(유니티 씬 뷰 · Godot 타일맵 편집기와 같다).
-         */
-        static TileCellRange computeVisibleCells( const float2& pan, const float2& canvasSize, float32 cellSize, int32 width, int32 height );
 
     private:
         /** @brief 레이어마다의 칠하기 · 읽기 줄 표입니다(`.cpp`). */

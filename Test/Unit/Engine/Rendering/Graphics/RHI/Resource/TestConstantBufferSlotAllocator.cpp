@@ -6,6 +6,15 @@
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct ConstantBufferSlotAllocatorTestAccess @brief `ConstantBufferSlotAllocator` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ConstantBufferSlotAllocatorTestAccess
+    {
+        static uint32 findSlotBytes( uint32 sizeBytes ) { return ConstantBufferSlotAllocator::findSlotBytes( sizeBytes ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestConstantBufferSlotAllocator )
 
 using namespace sw;
@@ -15,12 +24,12 @@ using namespace sw;
  */
 SW_TEST_CASE( ConstantBufferSlotAllocatorTest, SizeClassIsTheSmallestFittingPowerOfTwo )
 {
-    SW_EXPECT_EQUAL( 256u, ConstantBufferSlotAllocator::findSlotBytes( 1 ) );
-    SW_EXPECT_EQUAL( 256u, ConstantBufferSlotAllocator::findSlotBytes( 256 ) );
-    SW_EXPECT_EQUAL( 512u, ConstantBufferSlotAllocator::findSlotBytes( 257 ) );
-    SW_EXPECT_EQUAL( 4096u, ConstantBufferSlotAllocator::findSlotBytes( 4096 ) );
-    SW_EXPECT_EQUAL( 0u, ConstantBufferSlotAllocator::findSlotBytes( 4097 ) );
-    SW_EXPECT_EQUAL( 0u, ConstantBufferSlotAllocator::findSlotBytes( 0 ) );
+    SW_EXPECT_EQUAL( 256u, ConstantBufferSlotAllocatorTestAccess::findSlotBytes( 1 ) );
+    SW_EXPECT_EQUAL( 256u, ConstantBufferSlotAllocatorTestAccess::findSlotBytes( 256 ) );
+    SW_EXPECT_EQUAL( 512u, ConstantBufferSlotAllocatorTestAccess::findSlotBytes( 257 ) );
+    SW_EXPECT_EQUAL( 4096u, ConstantBufferSlotAllocatorTestAccess::findSlotBytes( 4096 ) );
+    SW_EXPECT_EQUAL( 0u, ConstantBufferSlotAllocatorTestAccess::findSlotBytes( 4097 ) );
+    SW_EXPECT_EQUAL( 0u, ConstantBufferSlotAllocatorTestAccess::findSlotBytes( 0 ) );
 
     ConstantBufferSlotAllocator allocator;
     bool                        bNewPage = false;

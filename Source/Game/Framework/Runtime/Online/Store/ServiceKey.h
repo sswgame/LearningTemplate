@@ -72,49 +72,6 @@ namespace sw
         static constexpr bool kIsPart = std::disjunction_v<std::is_same<std::decay_t<T>, UnixMilliseconds>, std::is_same<std::decay_t<T>, ServiceKeySegment>, IsUnsignedPart<std::decay_t<T>>,
                                                            std::is_convertible<const std::decay_t<T>&, string_view>>;
 
-        template <typename T>
-        static constexpr Type getType()
-        {
-            using U = std::decay_t<T>;
-            if constexpr ( std::is_same_v<U, UnixMilliseconds> )
-            {
-                return Type::Time;
-            }
-            else if constexpr ( std::is_same_v<U, ServiceKeySegment> )
-            {
-                return Type::Segment;
-            }
-            else if constexpr ( IsUnsignedPart<U>::value )
-            {
-                return sizeof( U ) <= sizeof( uint32 ) ? Type::Hex32 : Type::Hex;
-            }
-            else
-            {
-                // 부호 있는 정수는 받지 않는다. 음수가 16진 끝 값이 되어 키 순서가 뒤집히므로 시각은 UnixMilliseconds 로, 수는 부호 없이 넘긴다.
-                static_assert( std::is_convertible_v<const U&, string_view>, "a service key part is an unsigned integer, a UnixMilliseconds or text" );
-                return Type::Text;
-            }
-        }
-
-        /** @brief 칸 표시 글자 @p mark 가 값 종류 @p type 를 받으면 true 입니다. */
-        static constexpr bool canHold( utf8 mark, Type type )
-        {
-            switch ( mark )
-            {
-                case 'x':
-                    return type == Type::Hex || type == Type::Hex32;
-                case 'h':
-                    return type == Type::Hex32;
-                case 't':
-                    return type == Type::Time;
-                case 's':
-                case 'p':
-                    return type == Type::Text || type == Type::Segment;
-                default:
-                    return false;
-            }
-        }
-
         /**
          * @brief 모양 글 @p pLayout 의 칸 표시가 인자 @p TArgs 의 수 · 종류와 같으면 true 입니다(컴파일 때 본다).
          * @param bWhole false 면 앞 칸만 맞춘다(`makePrefix`). 인자 뒤에 칸이 더 있어도 된다.
@@ -182,23 +139,6 @@ namespace sw
             return true;
         }
 
-        /** @brief @p pLayout 부터 끝까지의 글자 수입니다. 칸은 정해진 폭으로 센다(경로 칸 뒤라 글 칸은 없다). */
-        static size_t getFixedWidth( const utf8* pLayout )
-        {
-            size_t width = 0;
-            for ( ; *pLayout != '\0'; ++pLayout )
-            {
-                if ( *pLayout != '%' )
-                {
-                    ++width;
-                    continue;
-                }
-                ++pLayout;
-                width += static_cast<size_t>( *pLayout == 'h' ? ServiceKeyUtil::kHex32Width : ServiceKeyUtil::kHexWidth );
-            }
-            return width;
-        }
-
         /** @brief 다음 칸 표시 앞까지의 글자를 붙입니다. 표시가 없으면 끝까지 붙입니다. */
         static void appendLiteral( string& outKey, const utf8*& inoutLayout )
         {
@@ -206,14 +146,6 @@ namespace sw
             {
                 outKey.push_back( *inoutLayout );
             }
-        }
-
-        /** @brief 칸 표시 "%?" 를 지나고 그 표시 글자를 돌려줍니다. */
-        static utf8 takeMark( const utf8*& inoutLayout )
-        {
-            const utf8 mark = inoutLayout[1];
-            inoutLayout += 2;
-            return mark;
         }
 
         /** @brief 칸 하나를 붙입니다. 글 칸 값이 뒤따르는 구분 글자를 담았는지는 `isWithinPart` 가 본다. */
@@ -321,6 +253,75 @@ namespace sw
                 }
                 return true;
             }
+        }
+
+    private:
+        template <typename T>
+        static constexpr Type getType()
+        {
+            using U = std::decay_t<T>;
+            if constexpr ( std::is_same_v<U, UnixMilliseconds> )
+            {
+                return Type::Time;
+            }
+            else if constexpr ( std::is_same_v<U, ServiceKeySegment> )
+            {
+                return Type::Segment;
+            }
+            else if constexpr ( IsUnsignedPart<U>::value )
+            {
+                return sizeof( U ) <= sizeof( uint32 ) ? Type::Hex32 : Type::Hex;
+            }
+            else
+            {
+                // 부호 있는 정수는 받지 않는다. 음수가 16진 끝 값이 되어 키 순서가 뒤집히므로 시각은 UnixMilliseconds 로, 수는 부호 없이 넘긴다.
+                static_assert( std::is_convertible_v<const U&, string_view>, "a service key part is an unsigned integer, a UnixMilliseconds or text" );
+                return Type::Text;
+            }
+        }
+
+        /** @brief 칸 표시 글자 @p mark 가 값 종류 @p type 를 받으면 true 입니다. */
+        static constexpr bool canHold( utf8 mark, Type type )
+        {
+            switch ( mark )
+            {
+                case 'x':
+                    return type == Type::Hex || type == Type::Hex32;
+                case 'h':
+                    return type == Type::Hex32;
+                case 't':
+                    return type == Type::Time;
+                case 's':
+                case 'p':
+                    return type == Type::Text || type == Type::Segment;
+                default:
+                    return false;
+            }
+        }
+
+        /** @brief @p pLayout 부터 끝까지의 글자 수입니다. 칸은 정해진 폭으로 센다(경로 칸 뒤라 글 칸은 없다). */
+        static size_t getFixedWidth( const utf8* pLayout )
+        {
+            size_t width = 0;
+            for ( ; *pLayout != '\0'; ++pLayout )
+            {
+                if ( *pLayout != '%' )
+                {
+                    ++width;
+                    continue;
+                }
+                ++pLayout;
+                width += static_cast<size_t>( *pLayout == 'h' ? ServiceKeyUtil::kHex32Width : ServiceKeyUtil::kHexWidth );
+            }
+            return width;
+        }
+
+        /** @brief 칸 표시 "%?" 를 지나고 그 표시 글자를 돌려줍니다. */
+        static utf8 takeMark( const utf8*& inoutLayout )
+        {
+            const utf8 mark = inoutLayout[1];
+            inoutLayout += 2;
+            return mark;
         }
     };
 

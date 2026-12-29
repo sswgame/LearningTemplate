@@ -45,8 +45,6 @@ namespace sw::editor
         /** @brief @p name 을 지우고 파일을 씁니다. 고른 프리셋이었으면 고른 것도 비웁니다. 없는 이름이거나 쓰지 못하면 false 입니다. */
         [[nodiscard]] bool removePreset( string_view name );
 
-        /** @brief 이름으로 찾습니다. 없으면 nullptr 입니다. */
-        const EditorNetPlayParams* findPreset( string_view name ) const;
         /** @brief 고른 프리셋의 구성입니다. 고른 것이 없으면 nullptr 입니다. */
         const EditorNetPlayParams*         findSelectedPreset() const { return findPreset( _file._selectedPresetName ); }
         const vector<EditorNetPlayPreset>& getPresets() const { return _file._listPreset; }
@@ -62,6 +60,8 @@ namespace sw::editor
         [[nodiscard]] optional<uint32> findPresetIndex( string_view name ) const;
         /** @brief @p file 을 `_filePath` 에 쓰고, 썼을 때만 지금 목록으로 들입니다 — 쓰지 못한 변경이 메모리에만 남아 파일과 어긋나지 않게 합니다. */
         [[nodiscard]] bool commitFile( EditorNetPlayPresetFile&& file );
+        /** @brief 이름으로 찾습니다. 없으면 nullptr 입니다. */
+        const EditorNetPlayParams* findPreset( string_view name ) const;
 
     private:
         EditorNetPlayPresetFile _file;

@@ -12,6 +12,7 @@
 #include "Foundation/Process/ShutdownSignal.h"
 #include "Framework/ScopedGlobalVariableValue.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Process/ShutdownSignalTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestServerDebugControl )
 
@@ -115,7 +116,7 @@ SW_TEST_CASE( ServerDebugControlTest, TickLimitRequestsShutdownAfterTheLastTick,
 
     ControlFixture fixture;
     fixture.finishTick();
-    SW_EXPECT_FALSE( ShutdownSignal::isRequested() );
+    SW_EXPECT_FALSE( ShutdownSignalTestAccess::isRequested() );
     fixture.finishTick();
     SW_EXPECT_TRUE( ShutdownSignal::getRequestedCause() == ShutdownCause::TickLimit );
 }

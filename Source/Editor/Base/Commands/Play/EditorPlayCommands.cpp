@@ -79,7 +79,7 @@ namespace sw::editor
             }
 
             // 씬은 Stop 이 남긴 상태를 적용할 때 바뀐다(`applyKeptStates` 도 거래를 받는다). 이 호출은 상태를 모으라고 보낼 뿐이지만 같은 형식을 따른다.
-            static void runKeepChanges( EditorTransaction& /*transaction*/ ) { EditorPlayCommands::keepSelectedChanges(); }
+            static void runKeepChanges( EditorTransaction& /*transaction*/ ) { EditorPlayCommandsInternal::keepSelectedChanges(); }
 
             /** @brief 감시 값 `Editor.StandaloneGameRunning` 입니다. 새 창 플레이를 띄운 적이 없으면 값이 없습니다. */
             [[nodiscard]] static bool tryGetStandaloneGameRunning( const GameObjectManager* /*pManager*/, float64& outValue )
@@ -91,11 +91,68 @@ namespace sw::editor
                 return true;
             }
 
-            static void runLaunchStandalone() { (void)EditorPlayCommands::launchStandalone(); } // 실패는 알림 · 로그가 알린다
+            static void runLaunchStandalone() { (void)EditorPlayCommandsInternal::launchStandalone(); } // 실패는 알림 · 로그가 알린다
+
+            /**
+             * @brief F8: Eject/Possess 를 UI 명령으로 보냅니다(`EditorUICommandType::ToggleEject`). 이 UI 프레임 뒤 게임 틱 시작에 적용됩니다. 플레이어 조종 중이면 Simulate 로 바꾸고
+             *        씬 뷰를 앞으로(Eject), Eject 한 세션이면 다시 조종하고 게임 뷰를 앞으로 둡니다(Possess).
+             * @details UI(메뉴 · 단축키 · 게임 뷰 툴바)는 세션을 바로 바꾸지 않는다 — UI 출력 계약(`EditorUICommandQueueSubsystem`).
+             */
+            static void toggleEject()
+            {
+                EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::make( EditorUICommandType::ToggleEject ) );
+            }
+
+            /** @brief 고른 오브젝트의 지금 상태를 Stop 뒤에도 남기게 적으라고 UI 명령으로 보냅니다(`EditorUICommandType::KeepSelectedChanges` — 적으면 알림이 뜬다). */
+            static void keepSelectedChanges()
+            {
+                EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::make( EditorUICommandType::KeepSelectedChanges ) );
+            }
+
+            /** @brief 저장된 활성 씬을 새 창(엔진을 따로 띄운 프로세스)에서 엽니다(언리얼 Standalone Game). 띄웠으면 true 입니다. */
+            static bool launchStandalone()
+            {
+                const Scene* pScene         = editor::EditorSceneUtil::getActiveScene();
+                const bool   bSceneNotSaved = pScene == nullptr || pScene->getSourcePath().empty();
+                if ( bSceneNotSaved )
+                {
+                    editor::EditorSubsystem::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowTitle" ), SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowSaveFirst" ), NotificationType::Warning } );
+                    return false;
+                }
+                // 새 창은 디스크의 씬을 연다(언리얼 Standalone 처럼) — 저장하지 않은 편집은 들어가지 않는다고 알린다.
+                if ( editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().isSceneUnsaved() )
+                    editor::EditorSubsystem::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowTitle" ), SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowUnsaved" ), NotificationType::Warning } );
+                const ProcessCommand              command = makeStandaloneCommand( editor::EditorSubsystem::getSubsystem<CommandLine>(), FileUtil::getExecutablePath(), pScene->getSourcePath(),
+                                                                                   EditorSubsystem::getInEditorScope<EditorPreferencesFile>().get<EditorPlayPreferences>()._standaloneArguments );
+                const optional<DetachedProcessID> process = Process::launchDetached( command );
+                if ( process.has_value() == false )
+                {
+                    SW_LOG_WARNING_ID( "EditorPlay.FailedLaunchStandaloneGame", "Failed to launch the standalone game: %#", command.toCommandLine() );
+                    return false;
+                }
+                editor::EditorSubsystem::getSubsystem<EditorPlayLayoutSubsystem>()._standaloneProcess = process;
+                SW_LOG_INFO_ID( "EditorPlay.StandaloneGameLaunched", "Standalone game launched: %#", command.toCommandLine() );
+                return true;
+            }
+
+            /**
+             * @brief 새 창 플레이의 명령입니다 — 실행 파일, `-gv_firstScene=<씬>`, 환경설정의 덧붙일 인자(`StringUtil::splitQuotedTokens` 으로 나눈다) 순서입니다.
+             *        엔진 자식이라 @p parent 가 자동화 실행이면 `-unattended` 가 붙는다(`ProcessCommand::forEngineChild`).
+             */
+            static ProcessCommand makeStandaloneCommand( const CommandLine& parent, const AbsolutePath& executablePath, string_view scenePath, string_view extraArguments )
+            {
+                StringBuilder<constant::buffer::kMax256> sceneArgument;
+                sceneArgument.appendFormat( "-%#=%#", SW_GLOBAL_VARIABLE_NAME( gv_firstScene ), scenePath );
+                vector<string>       listArgument{ sceneArgument.toString() };
+                const vector<string> listExtraArgument = StringUtil::splitQuotedTokens( extraArguments );
+                listArgument.insert( listArgument.end(), listExtraArgument.begin(), listExtraArgument.end() );
+                // 자동화 실행이 띄운 새 창은 사람의 설정 · 세이브를 건드리지 않는다. 경로가 절대 경로가 아니면 빈 명령 - 띄우기가 실패로 알린다
+                return ProcessCommand::forEngineChild( parent, executablePath, std::move( listArgument ) );
+            }
         };
     } // namespace
 
-    SW_EDITOR_COMMAND( PlayEject, "play.eject", &EditorPlayCommands::toggleEject, &EditorPlayCommandsInternal::isSessionRunning, NoScene, nullptr );
+    SW_EDITOR_COMMAND( PlayEject, "play.eject", &EditorPlayCommandsInternal::toggleEject, &EditorPlayCommandsInternal::isSessionRunning, NoScene, nullptr );
     SW_EDITOR_COMMAND( PlayKeepChanges, "play.keepChanges", &EditorPlayCommandsInternal::runKeepChanges, &EditorPlayCommandsInternal::canKeepChanges, SceneDuringPlay, nullptr );
     SW_EDITOR_COMMAND( PlayStandalone, "play.standalone", &EditorPlayCommandsInternal::runLaunchStandalone, nullptr, NoScene, nullptr );
     SW_AUTOMATION_WALL_WATCH( editorStandaloneGameRunning, "Editor.StandaloneGameRunning", "1 while the game Play in New Window started last runs (fails before the first)",
@@ -147,52 +204,6 @@ namespace sw::editor
             return;
         }
         (void)panels.focusPanel( editorpanel::kGameView ); // 패널이 없으면 세션만 바뀐다
-    }
-
-    void EditorPlayCommands::toggleEject()
-    {
-        EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::make( EditorUICommandType::ToggleEject ) );
-    }
-
-    void EditorPlayCommands::keepSelectedChanges()
-    {
-        EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::make( EditorUICommandType::KeepSelectedChanges ) );
-    }
-
-    bool EditorPlayCommands::launchStandalone()
-    {
-        const Scene* pScene         = editor::EditorSceneUtil::getActiveScene();
-        const bool   bSceneNotSaved = pScene == nullptr || pScene->getSourcePath().empty();
-        if ( bSceneNotSaved )
-        {
-            editor::EditorSubsystem::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowTitle" ), SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowSaveFirst" ), NotificationType::Warning } );
-            return false;
-        }
-        // 새 창은 디스크의 씬을 연다(언리얼 Standalone 처럼) — 저장하지 않은 편집은 들어가지 않는다고 알린다.
-        if ( editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().isSceneUnsaved() )
-            editor::EditorSubsystem::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowTitle" ), SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowUnsaved" ), NotificationType::Warning } );
-        const ProcessCommand              command = makeStandaloneCommand( editor::EditorSubsystem::getSubsystem<CommandLine>(), FileUtil::getExecutablePath(), pScene->getSourcePath(),
-                                                                           EditorSubsystem::getInEditorScope<EditorPreferencesFile>().get<EditorPlayPreferences>()._standaloneArguments );
-        const optional<DetachedProcessID> process = Process::launchDetached( command );
-        if ( process.has_value() == false )
-        {
-            SW_LOG_WARNING_ID( "EditorPlay.FailedLaunchStandaloneGame", "Failed to launch the standalone game: %#", command.toCommandLine() );
-            return false;
-        }
-        editor::EditorSubsystem::getSubsystem<EditorPlayLayoutSubsystem>()._standaloneProcess = process;
-        SW_LOG_INFO_ID( "EditorPlay.StandaloneGameLaunched", "Standalone game launched: %#", command.toCommandLine() );
-        return true;
-    }
-
-    ProcessCommand EditorPlayCommands::makeStandaloneCommand( const CommandLine& parent, const AbsolutePath& executablePath, string_view scenePath, string_view extraArguments )
-    {
-        StringBuilder<constant::buffer::kMax256> sceneArgument;
-        sceneArgument.appendFormat( "-%#=%#", SW_GLOBAL_VARIABLE_NAME( gv_firstScene ), scenePath );
-        vector<string>       listArgument{ sceneArgument.toString() };
-        const vector<string> listExtraArgument = StringUtil::splitQuotedTokens( extraArguments );
-        listArgument.insert( listArgument.end(), listExtraArgument.begin(), listExtraArgument.end() );
-        // 자동화 실행이 띄운 새 창은 사람의 설정 · 세이브를 건드리지 않는다. 경로가 절대 경로가 아니면 빈 명령 - 띄우기가 실패로 알린다
-        return ProcessCommand::forEngineChild( parent, executablePath, std::move( listArgument ) );
     }
 
     // 콘솔 명령 — 시나리오 · 콘솔 입력 줄이 부른다(`DevCommandRegistrySubsystem`). 그 기능 옆에 둔다(언리얼 Exec 명령이 그 시스템 파일에 있는 것과 같다).

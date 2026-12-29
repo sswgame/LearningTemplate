@@ -18,6 +18,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Text/Localization/LocalizationSubsystemTestAccess.h"
 #include "Unit/Engine/Text/Localization/LocalizationTestUtil.h"
 #include "Unit/Engine/Data/Reflection/ReflectionTestSamples.h"
 
@@ -65,15 +66,15 @@ namespace
         LocalizationManagerEngineTest()
             : _loc{ sw::engine::EngineScopeUtil::getSubsystem<sw::LocalizationSubsystem>() }
             , _previousLanguage{ _loc.getCurrentLanguage() }
-            , _previousFallback{ _loc.getFallbackLanguage() }
+            , _previousFallback{ sw::LocalizationSubsystemTestAccess::getFallbackLanguage( _loc ) }
         {
         }
         ~LocalizationManagerEngineTest()
         {
             _loc.unmountProjects( sw::LocalizationScope::Game );
             _loc.unloadLanguage( "qa" );
-            _loc.clearMissingKeys();
-            _loc.setFallbackLanguage( _previousFallback );
+            sw::LocalizationSubsystemTestAccess::clearMissingKeys( _loc );
+            sw::LocalizationSubsystemTestAccess::setFallbackLanguage( _loc, _previousFallback );
             (void)_loc.setCurrentLanguage( _previousLanguage ); // 앞 언어는 이미 쓰던 것이다
         }
         LocalizationManagerEngineTest( const LocalizationManagerEngineTest& )            = delete;
@@ -100,13 +101,13 @@ SW_TEST_CASE( LocalizationManagerTest, ModuleProjectsFollowTheirRegistration )
         const sw::LocalizationModuleProjectAutoRegister autoRegister{ &project };
         SW_REQUIRE_TRUE( loc.syncModuleProjects() );
         SW_EXPECT_EQUAL( linkedCount + 1, loc.getMountedProjectNames().size() );
-        SW_EXPECT_EQUAL( sw::string( "Mystery Island" ), Internal::text( loc.findString( sw::hashed_string( "ui.title" ) ) ) );
+        SW_EXPECT_EQUAL( sw::string( "Mystery Island" ), Internal::text( sw::LocalizationSubsystemTestAccess::findString( loc, sw::hashed_string( "ui.title" ) ) ) );
         SW_REQUIRE_TRUE( loc.syncModuleProjects() ); // 이미 올린 등록은 다시 올리지 않는다
         SW_EXPECT_EQUAL( linkedCount + 1, loc.getMountedProjectNames().size() );
     }
     SW_REQUIRE_TRUE( loc.syncModuleProjects() );
     SW_EXPECT_EQUAL( linkedCount, loc.getMountedProjectNames().size() );
-    SW_EXPECT_NULL( loc.findString( sw::hashed_string( "ui.title" ) ) );
+    SW_EXPECT_NULL( sw::LocalizationSubsystemTestAccess::findString( loc, sw::hashed_string( "ui.title" ) ) );
 }
 
 /**
@@ -144,8 +145,8 @@ SW_TEST_CASE( LocalizationManagerTest, ModuleProjectsAreMountedInOneBatch )
     const sw::LocalizationModuleProjectAutoRegister registerSecond{ &second };
     SW_REQUIRE_TRUE( loc.syncModuleProjects() );
     SW_EXPECT_EQUAL( uint32( 1 ), notifiedCount );
-    SW_EXPECT_EQUAL( sw::string( "first" ), Internal::text( loc.findString( sw::hashed_string( "first.key" ) ) ) );
-    SW_EXPECT_EQUAL( sw::string( "second" ), Internal::text( loc.findString( sw::hashed_string( "second.key" ) ) ) );
+    SW_EXPECT_EQUAL( sw::string( "first" ), Internal::text( sw::LocalizationSubsystemTestAccess::findString( loc, sw::hashed_string( "first.key" ) ) ) );
+    SW_EXPECT_EQUAL( sw::string( "second" ), Internal::text( sw::LocalizationSubsystemTestAccess::findString( loc, sw::hashed_string( "second.key" ) ) ) );
 }
 
 /**
@@ -192,7 +193,7 @@ SW_TEST_CASE( LocalizationManagerTest, ProjectCultureChainSkipsStaleAndReviewTra
     SW_EXPECT_EQUAL( sw::string( "en" ), loc.getCurrentLanguage() ); // 처음 올린 프로젝트의 원문 문화권
 
     SW_REQUIRE_TRUE( loc.setCurrentLanguage( "ko-KR" ) );
-    const sw::vector<sw::string> listChain = loc.getLookupChain();
+    const sw::vector<sw::string> listChain = sw::LocalizationSubsystemTestAccess::getLookupChain( loc );
     SW_REQUIRE_TRUE( listChain.size() >= 3u );
     SW_EXPECT_EQUAL( sw::string( "ko_kr" ), listChain[0] );
     SW_EXPECT_EQUAL( sw::string( "ko" ), listChain[1] );
@@ -225,7 +226,7 @@ SW_TEST_CASE( LocalizationManagerTest, MissingKeysAreReportedOnce )
     SW_EXPECT_EQUAL( sw::string( "ui.unknown" ), listMissing[0] );
 
     // 없음을 스스로 다루는 길(`findString`)과 키가 아닐 수도 있는 글로 묻는 길(대사 원문)은 기록하지 않는다.
-    SW_EXPECT_NULL( loc.findString( sw::hashed_string( "ui.unknown2" ) ) );
+    SW_EXPECT_NULL( sw::LocalizationSubsystemTestAccess::findString( loc, sw::hashed_string( "ui.unknown2" ) ) );
     SW_EXPECT_NULL( loc.findStringByText( "Hello traveler" ) );
     SW_EXPECT_EQUAL( size_t( 1 ), loc.getMissingKeys().size() );
 }
@@ -372,7 +373,7 @@ SW_TEST_CASE( LocalizationManagerTest, UnmountingGameProjectsKeepsEngineStrings 
 
     loc.unmountProjects( sw::LocalizationScope::Game );
     SW_EXPECT_EQUAL( sw::string( "Engine" ), Internal::text( loc.getString( sw::hashed_string( "e.key" ) ) ) );
-    SW_EXPECT_TRUE( loc.findString( sw::hashed_string( "g.key" ) ) == nullptr );
+    SW_EXPECT_TRUE( sw::LocalizationSubsystemTestAccess::findString( loc, sw::hashed_string( "g.key" ) ) == nullptr );
     SW_EXPECT_EQUAL( size_t( 1 ), loc.getMountedProjectNames().size() );
 }
 
@@ -421,7 +422,7 @@ SW_TEST_CASE_F( LocalizationManagerEngineTest, InitializeMountsTheGameProject )
 
     SW_REQUIRE_TRUE( _loc.initialize( ScopedScratchDomain::toID( sw::FileUtil::toDiskPath( projectPath ) ), "ko_KR", "en_US" ) );
     SW_EXPECT_EQUAL( sw::string( "ko_kr" ), _loc.getCurrentLanguage() );
-    SW_EXPECT_EQUAL( sw::string( "en_us" ), _loc.getFallbackLanguage() );
+    SW_EXPECT_EQUAL( sw::string( "en_us" ), sw::LocalizationSubsystemTestAccess::getFallbackLanguage( _loc ) );
     SW_EXPECT_EQUAL( sw::string( "신비의 섬" ), Internal::text( _loc.getString( sw::hashed_string( "ui.title" ) ) ) );
     SW_EXPECT_EQUAL( sw::string( "종료(한국)" ), Internal::text( _loc.getString( sw::hashed_string( "ui.quit" ) ) ) );
     SW_EXPECT_TRUE( _loc.hasLanguage( "ja" ) );
@@ -435,7 +436,7 @@ SW_TEST_CASE_F( LocalizationManagerEngineTest, InitializeMountsTheGameProject )
     subscription.reset();
 
     _loc.unmountProjects( sw::LocalizationScope::Game );
-    SW_EXPECT_TRUE( _loc.findString( sw::hashed_string( "ui.title" ) ) == nullptr );
+    SW_EXPECT_TRUE( sw::LocalizationSubsystemTestAccess::findString( _loc, sw::hashed_string( "ui.title" ) ) == nullptr );
 }
 
 /**
@@ -498,13 +499,13 @@ SW_TEST_CASE( LocalizationManagerTest, LanguageCodeIsReturnedByValue )
     sw::LocalizationSubsystem loc;
     loc.setString( "ko_KR", sw::hashed_string( "K" ), "값" );
     (void)loc.setCurrentLanguage( "ko_KR" );
-    loc.setFallbackLanguage( "en_US" );
+    sw::LocalizationSubsystemTestAccess::setFallbackLanguage( loc, "en_US" );
 
     const sw::string& heldCurrent  = loc.getCurrentLanguage();
-    const sw::string& heldFallback = loc.getFallbackLanguage();
+    const sw::string& heldFallback = sw::LocalizationSubsystemTestAccess::getFallbackLanguage( loc );
 
     (void)loc.setCurrentLanguage( sw::string( 4096, 'a' ) );
-    loc.setFallbackLanguage( sw::string( 4096, 'b' ) );
+    sw::LocalizationSubsystemTestAccess::setFallbackLanguage( loc, sw::string( 4096, 'b' ) );
 
     SW_EXPECT_EQUAL( sw::string( "ko_kr" ), sw::string( heldCurrent ) );
     SW_EXPECT_EQUAL( sw::string( "en_us" ), sw::string( heldFallback ) );
@@ -649,7 +650,6 @@ SW_TEST_CASE_F( LocalizationManagerEngineTest, EnumeratorDisplayTextUsesEnumKey 
 /** @brief [LocalizedMessageTest] 화면이 든 열거값 키는 그릴 때의 표로 풀린다(배포는 메타 없이 이 길만 쓴다) */
 SW_TEST_CASE( LocalizedMessageTest, EnumeratorKeyResolvesInTheLanguageOfTheMoment )
 {
-
     LocalizationSubsystem localization;
     localization.setString( "ko", hashed_string( "Enum.TestMetaEnum.First" ), "첫째" );
     SW_REQUIRE_TRUE( localization.setCurrentLanguage( "ko" ) );

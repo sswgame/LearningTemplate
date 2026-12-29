@@ -78,8 +78,6 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 프로세스 표 — 에셋 매니저가 콘텐츠를 마운트할 때 건다(엔진 서비스 서브시스템이 든다). 엔진이 서기 전에는 비었다.
         // ------------------------------------------------------------------------------
-        /** @brief @p index 를 프로세스 표로 걸고 있던 표를 돌려줍니다 — 테스트가 잠시 바꾼 표를 되돌린다. 비우려면 빈 색인(`AssetIndex{}`)을 건다. */
-        static AssetIndex install( AssetIndex index );
         /**
          * @brief 다시 지은 색인 @p index 를 걸되, 지금 표가 건 뒤 받은 `record` · `move` 줄을 같은 차례로 그 위에 다시 적습니다. 있던 표를 돌려줍니다.
          * @details 에셋 매니저가 모드 적용 · 해제마다 층을 다시 합친다(`AssetManager::rebuildAssetIndex`). 소스 바닥 층은 기동 스캔을 다시 쓰고 쿠킹 층은 팩 색인이라
@@ -143,16 +141,18 @@ namespace sw
          */
         [[nodiscard]] static string toCacheKey( string_view path );
 
-        /** @brief 한 줄을 적습니다 — 같은 GUID 의 옛 자리와 같은 자리의 다른 GUID 를 비운다(`merge` · `record` · `move` 가 함께 쓴다). */
-        void assign( const AssetGUID& guid, string_view assetID );
-
     private:
+        friend struct AssetIndexTestAccess; ///< 테스트만 비공개 멤버를 본다
         friend class AssetIndexSubsystem;
 
         /** @brief 건 뒤의 편집 한 줄을 적고 편집 기록에 남깁니다. 이미 그 줄이면 기록하지 않는다(파일 감시가 같은 줄을 거듭 적는다). */
         void assignAndRecord( const AssetGUID& guid, string_view assetID );
         /** @brief @p previous 의 편집 기록을 같은 차례로 이 색인에 다시 적고 그 기록을 넘겨받습니다(`installRebuilt`). */
         void replayRecords( AssetIndex& previous );
+        /** @brief @p index 를 프로세스 표로 걸고 있던 표를 돌려줍니다 — 테스트가 잠시 바꾼 표를 되돌린다. 비우려면 빈 색인(`AssetIndex{}`)을 건다. */
+        static AssetIndex install( AssetIndex index );
+        /** @brief 한 줄을 적습니다 — 같은 GUID 의 옛 자리와 같은 자리의 다른 GUID 를 비운다(`merge` · `record` · `move` 가 함께 쓴다). */
+        void assign( const AssetGUID& guid, string_view assetID );
 
     private:
         unordered_map<AssetGUID, string>     _mapGUIDToPath;

@@ -71,7 +71,6 @@ namespace sw
         /** @brief 입은 옷을 통째로 바꿉니다. 모르는 옷이 있으면 바꾸지 않고 false 를 반환합니다. */
         [[nodiscard]] bool setClothing( const vector<hashed_string>& listClothing );
         float32            computeWarmth() const;
-        float32            computeFeltTemperature( float32 airTemperature ) const { return airTemperature + computeWarmth(); }
         /** @brief 입은 옷 가운데 복면(`WesternClothingFragment::_bMask`)이 있으면 true 입니다. */
         bool isMasked() const;
 
@@ -94,8 +93,6 @@ namespace sw
 
         float32               getCore( WesternCore core ) const;
         void                  setCore( WesternCore core, float32 value );
-        RegenGauge&           getGauge( WesternCore core ) { return _arrGauge[static_cast<size_t>( core )]; }
-        const RegenGauge&     getGauge( WesternCore core ) const { return _arrGauge[static_cast<size_t>( core )]; }
         const vector<uint64>& getMarks() const { return _listMark; }
         /** @brief 표시한 오브젝트 id 를 아카이브의 표로 옮깁니다. 리플렉션 코덱은 id 를 모르므로 상태를 싣는 쪽이 뒤에 부릅니다. */
         void remapObjectIDs( const StateIO& io );
@@ -106,7 +103,11 @@ namespace sw
         SW_DECLARE_REFLECTED_STATE_IO()
 
     private:
+        friend struct WesternSurvivalTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         WesternSurvival( const WesternCatalog& catalog, const ItemCatalog& items, NeedCatalog coreNeeds, const RegenGauge& health, const RegenGauge& stamina, const RegenGauge& slowAim );
+        float32     computeFeltTemperature( float32 airTemperature ) const { return airTemperature + computeWarmth(); }
+        RegenGauge& getGauge( WesternCore core ) { return _arrGauge[static_cast<size_t>( core )]; }
 
     private:
         static constexpr size_t kCoreCount = kEnumCount<WesternCore>;

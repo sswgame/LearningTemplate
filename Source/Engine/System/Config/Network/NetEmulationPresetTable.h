@@ -71,11 +71,15 @@ namespace sw
          * @details 엔진 팩의 표 경로는 엔진 기본 에셋 표(`EngineDefaultAssets::_netEmulationPresets`)가 기준이다. 코드에 경로를 두지 않는다.
          */
         void validate( ValidationContext& context ) const;
-        /** @brief 이름(대소문자 무시)으로 프리셋을 찾습니다. 없으면 nullptr 입니다. */
-        const NetEmulationPresetDef* findPreset( string_view name ) const;
         /** @brief 이름으로 조건을 만듭니다. 없는 이름이면 false 이고 @p outConditions 는 그대로입니다. */
         [[nodiscard]] bool tryGetConditions( string_view name, NetEmulationConditions& outConditions ) const;
         /** @brief 프리셋 이름을 쉼표로 이은 글입니다(도움말 · 오류 문구). */
         string makePresetNames() const;
+
+    private:
+        friend struct NetEmulationPresetTableTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 이름(대소문자 무시)으로 프리셋을 찾습니다. 없으면 nullptr 입니다. */
+        const NetEmulationPresetDef* findPreset( string_view name ) const;
     };
 } // namespace sw

@@ -12,6 +12,15 @@
 #include "Framework/ScopedAllocationCount.h"
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw::editor
+{
+    /** @struct ContentBrowserFolderCacheTestAccess @brief `ContentBrowserFolderCache` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ContentBrowserFolderCacheTestAccess
+    {
+        static uint32 getCachedFolderCount( const ContentBrowserFolderCache& self ) { return static_cast<uint32>( self._mapChildFolder.size() ); }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestContentBrowserBreadcrumb )
 
 using namespace sw;
@@ -165,7 +174,7 @@ SW_TEST_CASE( ContentBrowserFolderCacheTest, ScansOncePerFolderAndSortsChildren 
 
     (void)cache.loadChildFolders( Util::withTrailingSlash( Util::makePath( "a" ) ) ); // 같은 폴더다
     SW_EXPECT_EQUAL( 1u, Util::s_scanCount );
-    SW_EXPECT_EQUAL( 1u, cache.getCachedFolderCount() );
+    SW_EXPECT_EQUAL( 1u, ContentBrowserFolderCacheTestAccess::getCachedFolderCount( cache ) );
 
     const vector<AbsolutePath>& listOther = cache.loadChildFolders( Util::makePath( "b" ) );
     SW_EXPECT_EQUAL( 2u, Util::s_scanCount );

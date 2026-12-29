@@ -7,6 +7,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw::editor
+{
+    /** @struct EditorDockLayoutTestAccess @brief `EditorDockLayout` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorDockLayoutTestAccess
+    {
+        static optional<EditorDefaultDockSplit> computeDefaultDockSplit( const float2& dockspaceSize, const float2& textCellSize ) { return EditorDockLayout::computeDefaultDockSplit( dockspaceSize, textCellSize ); }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestEditorDockLayout )
 
 using namespace sw;
@@ -27,9 +36,9 @@ namespace
  */
 SW_TEST_CASE( EditorDockLayoutTest, ATinyDockspaceIsNotSplit )
 {
-    SW_EXPECT_FALSE( EditorDockLayout::computeDefaultDockSplit( float2{ 0.0f, 0.0f }, kTextCell ).has_value() );
-    SW_EXPECT_FALSE( EditorDockLayout::computeDefaultDockSplit( float2{ 1920.0f, 0.0f }, kTextCell ).has_value() );
-    SW_EXPECT_FALSE( EditorDockLayout::computeDefaultDockSplit( float2{ 0.0f, 1080.0f }, kTextCell ).has_value() );
+    SW_EXPECT_FALSE( EditorDockLayoutTestAccess::computeDefaultDockSplit( float2{ 0.0f, 0.0f }, kTextCell ).has_value() );
+    SW_EXPECT_FALSE( EditorDockLayoutTestAccess::computeDefaultDockSplit( float2{ 1920.0f, 0.0f }, kTextCell ).has_value() );
+    SW_EXPECT_FALSE( EditorDockLayoutTestAccess::computeDefaultDockSplit( float2{ 0.0f, 1080.0f }, kTextCell ).has_value() );
 }
 
 /**
@@ -39,7 +48,7 @@ SW_TEST_CASE( EditorDockLayoutTest, SplitRatiosStayInsideTheDockspace )
 {
     for ( const float32 width : { 200.0f, 800.0f, 1920.0f, 3840.0f } )
     {
-        const optional<EditorDefaultDockSplit> split = EditorDockLayout::computeDefaultDockSplit( float2{ width, 600.0f }, kTextCell );
+        const optional<EditorDefaultDockSplit> split = EditorDockLayoutTestAccess::computeDefaultDockSplit( float2{ width, 600.0f }, kTextCell );
         SW_REQUIRE_TRUE( split.has_value() );
         SW_EXPECT_TRUE( isUnitRatio( split->_leftRatio ) );
         SW_EXPECT_TRUE( isUnitRatio( split->_rightRatio ) );

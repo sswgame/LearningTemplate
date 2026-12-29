@@ -35,9 +35,6 @@ namespace sw
         /** @brief 첫 틱에 한 번 선속도를 겁니다. 그 뒤로는 할 일이 없습니다. */
         void onTick( TickContext& context ) override;
 
-        /** @brief 이미 날렸으면 true 입니다(테스트와 진단). */
-        bool hasLaunched() const { return _bLaunched; }
-
     private:
         /** @brief 날린 뒤 `_alignGain` 이 0 보다 크면 앞 방향(`_localDirection`)을 속도 쪽으로 돌리는 각속도를 건다. */
         void steerTowardVelocity();

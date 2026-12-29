@@ -9,6 +9,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
+#include "Unit/Engine/Rendering/Graphics/RHI/IRHIDeviceTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestRHIDeviceRelease )
 
@@ -44,7 +45,7 @@ SW_TEST_CASE( RHIDeviceReleaseTest, TrackerFollowsCreationAndTheGPURelease )
 
     buffer.release( &device );
     SW_EXPECT_EQUAL( 1u, getLiveCount( device, RHIMemoryType::Buffer ) );
-    SW_EXPECT_EQUAL( 1u, device.getPendingReleaseCount() );
+    SW_EXPECT_EQUAL( 1u, IRHIDeviceTestAccess::getPendingReleaseCount( device ) );
     device.completeGPUFrames();
     SW_EXPECT_EQUAL( 0u, getLiveCount( device, RHIMemoryType::Buffer ) );
     SW_EXPECT_EQUAL( uint64( 0 ), device.getMemoryTracker().getTrackedBytes() );
@@ -70,7 +71,7 @@ SW_TEST_CASE( RHIDeviceReleaseTest, TextureWaitsForItsTransferThenForAFrame )
     device._transferSerials.advanceWatermark( serial );
     device.completeTransfers();
     SW_EXPECT_EQUAL( 0u, releasedCount );
-    SW_EXPECT_EQUAL( 1u, device.getPendingReleaseCount() );
+    SW_EXPECT_EQUAL( 1u, IRHIDeviceTestAccess::getPendingReleaseCount( device ) );
     device.completeGPUFrames();
     SW_EXPECT_EQUAL( 1u, releasedCount );
 }
@@ -95,7 +96,7 @@ SW_TEST_CASE( RHIDeviceReleaseTest, UnconfirmedIdleAbandonsCompletions )
         SW_REQUIRE_EQUAL( listResult.size(), static_cast<size_t>( 1 ) );
         SW_EXPECT_TRUE( listResult[0] == ( bIdle != SW_FALSE ? RHIFrameCompletion::Completed : RHIFrameCompletion::Abandoned ) );
         SW_EXPECT_EQUAL( 1u, releasedCount );
-        SW_EXPECT_EQUAL( 0u, device.getPendingReleaseCount() );
+        SW_EXPECT_EQUAL( 0u, IRHIDeviceTestAccess::getPendingReleaseCount( device ) );
     }
 }
 

@@ -56,8 +56,6 @@ namespace sw::editor
         [[nodiscard]] bool isSet() const { return _active != kNone; }
         /** @brief 지금 항목(마지막으로 고른 번호)입니다. 없으면 `kNone` 입니다. 단일 선택 모델은 이 값만 씁니다. */
         [[nodiscard]] int32 get() const { return _active; }
-        /** @brief 범위 기준 번호입니다. 없으면 `kNone` 입니다. */
-        [[nodiscard]] int32 getAnchor() const { return _anchor; }
         /** @brief 지금 항목이 길이 @p count 인 목록 안이면 true 입니다. */
         [[nodiscard]] bool isActiveInRange( size_t count ) const { return 0 <= _active && static_cast<size_t>( _active ) < count; }
         /** @brief @p index 를 골랐으면 true 입니다. */
@@ -90,6 +88,8 @@ namespace sw::editor
         }
 
     private:
+        friend struct ListSelectionTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 살아 있는 구간을 낱개 번호 목록에 넣고 구간을 끕니다(Ctrl 고르기가 구간 위에 쌓일 때). */
         void commitRange();
         /** @brief 지금 항목이 고른 번호가 아니면 남은 선택 가운데 하나로 옮깁니다. 남은 것이 없으면 `kNone` 입니다. */

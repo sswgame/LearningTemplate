@@ -7,6 +7,8 @@
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Math/SH9ColorTestAccess.h"
+#include "Unit/Engine/Rendering/Graphics/Lighting/ReflectionProbeAssetTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestSkyLightCache )
 
@@ -98,15 +100,15 @@ SW_TEST_CASE( SkyLightTest, GradientSkyIsFilteredByRoughnessAndProjectedToAmbien
     const float3 side{ 1.0f, 0.0f, 0.0f };
     // 단계 0 의 텍셀은 그 텍셀 방향의 하늘빛이다.
     const float3 texelDirection = data._reflection.computeTexelDirection( 5, 9 );
-    SW_EXPECT_NEAR( sky.evaluateRadiance( texelDirection )._x, data._reflection._listTexel[data._reflection.computeTexelIndex( 0, 5, 9 )]._x, 1.0e-5f );
+    SW_EXPECT_NEAR( sky.evaluateRadiance( texelDirection )._x, data._reflection._listTexel[ReflectionProbeAssetTestAccess::computeTexelIndex( data._reflection, 0, 5, 9 )]._x, 1.0e-5f );
     // 매끈한 면은 위에서 천정 색에 가깝고, 가장 거친 단계는 반구를 섞어 위가 어두워지고 아래가 밝아진다.
     const uint32  roughLevel = data._reflection._levelCount - 1u;
-    const float32 sharpUp    = data._reflection.sampleLevel( 0, up )._x;
-    const float32 roughUp    = data._reflection.sampleLevel( roughLevel, up )._x;
-    const float32 roughDown  = data._reflection.sampleLevel( roughLevel, down )._x;
+    const float32 sharpUp    = ReflectionProbeAssetTestAccess::sampleLevel( data._reflection, 0, up )._x;
+    const float32 roughUp    = ReflectionProbeAssetTestAccess::sampleLevel( data._reflection, roughLevel, up )._x;
+    const float32 roughDown  = ReflectionProbeAssetTestAccess::sampleLevel( data._reflection, roughLevel, down )._x;
     SW_EXPECT_TRUE( sharpUp > 0.9f );
     SW_EXPECT_TRUE( roughUp < sharpUp );
-    SW_EXPECT_TRUE( roughDown > data._reflection.sampleLevel( 0, down )._x );
+    SW_EXPECT_TRUE( roughDown > ReflectionProbeAssetTestAccess::sampleLevel( data._reflection, 0, down )._x );
     SW_EXPECT_TRUE( roughUp > roughDown );
 
     // 확산 — 해석값(균일 구 적분)은 위 0.83 · 옆 0.50 · 아래 0.17 이다.
@@ -193,7 +195,7 @@ SW_TEST_CASE( SkyLightTest, ChangingSkyIsRecapturedOncePerInterval )
     const SkyLightData* const pAfter = cache.update( &sky, config );
     SW_REQUIRE_NOT_NULL( pAfter );
     SW_EXPECT_EQUAL( 5u, cache.getRevision() );
-    SW_EXPECT_TRUE( pAfter->_reflection.sampleLevel( 0, float3{ 0.0f, 1.0f, 0.0f } )._x > 2.5f );
+    SW_EXPECT_TRUE( ReflectionProbeAssetTestAccess::sampleLevel( pAfter->_reflection, 0, float3{ 0.0f, 1.0f, 0.0f } )._x > 2.5f );
 }
 
 /** @brief [SkyLightTest] 해만 문턱 각보다 덜 움직인 하늘은 간격이 차도 다시 거르지 않고, 문턱을 넘으면 거른다 — 대기 하늘의 캡처 비용을 해의 작은 움직임에 쓰지 않는다 */
@@ -231,7 +233,7 @@ SW_TEST_CASE( SkyLightTest, ADifferentSkyOrConfigIsCapturedAtOnce )
     const SkyLightData* const pNight = cache.update( &night, config );
     SW_REQUIRE_NOT_NULL( pNight );
     SW_EXPECT_EQUAL( 2u, cache.getRevision() );
-    SW_EXPECT_TRUE( pNight->_reflection.sampleLevel( 0, float3{ 0.0f, 1.0f, 0.0f } )._x < 0.2f );
+    SW_EXPECT_TRUE( ReflectionProbeAssetTestAccess::sampleLevel( pNight->_reflection, 0, float3{ 0.0f, 1.0f, 0.0f } )._x < 0.2f );
 
     config._resolution               = 8;
     const SkyLightData* const pSmall = cache.update( &night, config );
@@ -264,7 +266,7 @@ SW_TEST_CASE( SkyLightTest, HdriSkyFiltersTheRadianceMap )
     SkyGradient sky;
     sky._mode        = SkyMode::Hdri;
     sky._intensity   = 2.0f;
-    sky._hdriAmbient = SH9Color::makeConstant( float3{ 1.0f, 1.0f, 1.0f } );
+    sky._hdriAmbient = SH9ColorTestAccess::makeConstant( float3{ 1.0f, 1.0f, 1.0f } );
     SkyLightData data;
     SW_EXPECT_FALSE( SkyLightData::make( sky, nullptr, Util::makeConfig(), data ) );
     SW_EXPECT_TRUE( data._reflection._listTexel.empty() );
@@ -273,22 +275,22 @@ SW_TEST_CASE( SkyLightTest, HdriSkyFiltersTheRadianceMap )
     const float3 front{ 0.0f, 0.0f, 1.0f };
     const float3 back{ 0.0f, 0.0f, -1.0f };
     // 매끈한 단계는 원본 × 세기(앞 8 · 뒤 0.2), 거친 단계는 앞이 어두워지고 옆이 밝아진다.
-    SW_EXPECT_NEAR( 8.0f, data._reflection.sampleLevel( 0, front )._x, 0.05f );
-    SW_EXPECT_NEAR( 0.2f, data._reflection.sampleLevel( 0, back )._x, 0.05f );
+    SW_EXPECT_NEAR( 8.0f, ReflectionProbeAssetTestAccess::sampleLevel( data._reflection, 0, front )._x, 0.05f );
+    SW_EXPECT_NEAR( 0.2f, ReflectionProbeAssetTestAccess::sampleLevel( data._reflection, 0, back )._x, 0.05f );
     const uint32 roughLevel = data._reflection._levelCount - 1u;
-    SW_EXPECT_TRUE( data._reflection.sampleLevel( roughLevel, front )._x < 8.0f );
+    SW_EXPECT_TRUE( ReflectionProbeAssetTestAccess::sampleLevel( data._reflection, roughLevel, front )._x < 8.0f );
     // 반사 로브는 노멀의 반구만 모은다 — 정면으로 등진 쪽은 거칠어도 그대로고, 밝은 쪽을 반쯤 보는 옆은 밝아진다.
     const float3 side = float3{ 0.95f, 0.0f, 0.31f }.normalizedOr( front, 1e-6f );
-    SW_EXPECT_NEAR( 0.2f, data._reflection.sampleLevel( 0, side )._x, 0.05f );
-    SW_EXPECT_TRUE( data._reflection.sampleLevel( roughLevel, side )._x > 0.4f );
+    SW_EXPECT_NEAR( 0.2f, ReflectionProbeAssetTestAccess::sampleLevel( data._reflection, 0, side )._x, 0.05f );
+    SW_EXPECT_TRUE( ReflectionProbeAssetTestAccess::sampleLevel( data._reflection, roughLevel, side )._x > 0.4f );
     // 확산도 원본에서 투영한다 — 앞을 보는 면이 뒤보다 밝다(SH9 계수 한 색이면 같았을 것이다).
     SW_EXPECT_TRUE( Util::evaluateDiffuse( data, front ) > Util::evaluateDiffuse( data, back ) * 2.0f );
 
     // 반 바퀴 돌리면 밝은 쪽이 뒤로 간다.
     sky._hdriRotation = MathUtil::kPi;
     SW_REQUIRE_TRUE( SkyLightData::make( sky, &radiance, Util::makeConfig(), data ) );
-    SW_EXPECT_NEAR( 8.0f, data._reflection.sampleLevel( 0, back )._x, 0.05f );
-    SW_EXPECT_NEAR( 0.2f, data._reflection.sampleLevel( 0, front )._x, 0.05f );
+    SW_EXPECT_NEAR( 8.0f, ReflectionProbeAssetTestAccess::sampleLevel( data._reflection, 0, back )._x, 0.05f );
+    SW_EXPECT_NEAR( 0.2f, ReflectionProbeAssetTestAccess::sampleLevel( data._reflection, 0, front )._x, 0.05f );
 
     // 원본 경로가 없는 HDRI 하늘 — 캐시는 SH9 로 메우지 않고 오류를 남기며 스카이 라이트가 없다.
     SkyLightCache cache;

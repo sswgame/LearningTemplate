@@ -24,6 +24,7 @@
 #include "Engine/System/Config/Pack/PackConfig.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Dev/Tools/Cook/CookCacheTestAccess.h"
 #include "Unit/Engine/Data/Asset/Cook/DerivedDataCacheTestAccess.h"
 #include "Unit/Engine/Data/Content/Pack/PackTestUtil.h"
 
@@ -143,7 +144,7 @@ namespace
             const Stopwatch nextWatch;
             const uint32    nextDone = cookAll( nextRun );
             SW_LOG_INFO_ID( "CookBenchTest.UnchangedCookCost", "%# outputs: first cook %# us / unchanged cook %# us (reused %#)", outputCount, firstMicros, nextWatch.getElapsed().toMicroseconds(),
-                            nextRun.getStats()._reusedCount );
+                            CookCacheTestAccess::getStats( nextRun )._reusedCount );
             return firstDone == outputCount && nextDone == outputCount && firstBakes == outputCount && bakeCount == firstBakes;
         }
 

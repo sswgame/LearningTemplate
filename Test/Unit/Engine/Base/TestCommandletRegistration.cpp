@@ -7,6 +7,16 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct CommandletRegistrationTestAccess @brief `CommandletRegistration` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CommandletRegistrationTestAccess
+    {
+        static CommandletSelection selectAndRun( span<const CommandletRegistration* const> listRegistration, CommandletContext& context, CommandletLeakBaseline leakBaseline ) { return CommandletRegistration::selectAndRun( listRegistration, context, leakBaseline ); }
+        static CommandletContent   findRequiredContent( span<const CommandletRegistration* const> listRegistration, const CommandLine& commandLine ) { return CommandletRegistration::findRequiredContent( listRegistration, commandLine ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestCommandletRegistration )
 
 using namespace sw;
@@ -58,7 +68,7 @@ SW_TEST_CASE( CommandletTest, OnlyTheFirstRequestedTaskRuns )
     Util::reset( true, true );
     CommandletState   bothState;
     CommandletContext bothContext{ commandLine, bothState, EngineSubsystemHost::kClient };
-    SW_EXPECT_TRUE( CommandletRegistration::selectAndRun( arrTask, bothContext, CommandletLeakBaseline::Keep ) == CommandletSelection::Ran );
+    SW_EXPECT_TRUE( CommandletRegistrationTestAccess::selectAndRun( arrTask, bothContext, CommandletLeakBaseline::Keep ) == CommandletSelection::Ran );
     SW_EXPECT_EQUAL( 1u, Util::s_firstRunCount );
     SW_EXPECT_EQUAL( 0u, Util::s_secondRunCount );
     SW_EXPECT_TRUE( bothState.isHeadless() );
@@ -67,14 +77,14 @@ SW_TEST_CASE( CommandletTest, OnlyTheFirstRequestedTaskRuns )
     Util::reset( false, true );
     CommandletState   secondState;
     CommandletContext secondContext{ commandLine, secondState, EngineSubsystemHost::kClient };
-    SW_EXPECT_TRUE( CommandletRegistration::selectAndRun( arrTask, secondContext, CommandletLeakBaseline::Keep ) == CommandletSelection::Ran );
+    SW_EXPECT_TRUE( CommandletRegistrationTestAccess::selectAndRun( arrTask, secondContext, CommandletLeakBaseline::Keep ) == CommandletSelection::Ran );
     SW_EXPECT_EQUAL( 1u, Util::s_secondRunCount );
     SW_EXPECT_TRUE( secondState._bFailed );
 
     Util::reset( false, false );
     CommandletState   noneState;
     CommandletContext noneContext{ commandLine, noneState, EngineSubsystemHost::kClient };
-    SW_EXPECT_TRUE( CommandletRegistration::selectAndRun( arrTask, noneContext, CommandletLeakBaseline::Keep ) == CommandletSelection::NotRequested );
+    SW_EXPECT_TRUE( CommandletRegistrationTestAccess::selectAndRun( arrTask, noneContext, CommandletLeakBaseline::Keep ) == CommandletSelection::NotRequested );
     SW_EXPECT_FALSE( noneState.isHeadless() );
 }
 
@@ -94,7 +104,7 @@ SW_TEST_CASE( CommandletTest, WrongHostTaskRejectsTheWholeRequest )
     CommandletState   serverState;
     CommandletContext serverContext{ commandLine, serverState, EngineSubsystemHost::kServer };
     SW_EXPECT_LOG( "Headless.CommandletWrongHost" );
-    SW_EXPECT_TRUE( CommandletRegistration::selectAndRun( arrTask, serverContext, CommandletLeakBaseline::Keep ) == CommandletSelection::Rejected );
+    SW_EXPECT_TRUE( CommandletRegistrationTestAccess::selectAndRun( arrTask, serverContext, CommandletLeakBaseline::Keep ) == CommandletSelection::Rejected );
     SW_EXPECT_EQUAL( 0u, Util::s_firstRunCount );
     SW_EXPECT_EQUAL( 0u, Util::s_secondRunCount );
     SW_EXPECT_TRUE( serverState._bFailed );
@@ -103,7 +113,7 @@ SW_TEST_CASE( CommandletTest, WrongHostTaskRejectsTheWholeRequest )
     Util::reset( true, true );
     CommandletState   clientState;
     CommandletContext clientContext{ commandLine, clientState, EngineSubsystemHost::kClient };
-    SW_EXPECT_TRUE( CommandletRegistration::selectAndRun( arrTask, clientContext, CommandletLeakBaseline::Keep ) == CommandletSelection::Ran );
+    SW_EXPECT_TRUE( CommandletRegistrationTestAccess::selectAndRun( arrTask, clientContext, CommandletLeakBaseline::Keep ) == CommandletSelection::Ran );
     SW_EXPECT_EQUAL( 1u, Util::s_firstRunCount );
 }
 
@@ -120,11 +130,11 @@ SW_TEST_CASE( CommandletTest, AnyRequestedSourceTaskRequiresSourceContent )
     CommandLine                         commandLine;
 
     Util::reset( true, true );
-    SW_EXPECT_TRUE( CommandletRegistration::findRequiredContent( arrTask, commandLine ) == CommandletContent::Source );
+    SW_EXPECT_TRUE( CommandletRegistrationTestAccess::findRequiredContent( arrTask, commandLine ) == CommandletContent::Source );
     Util::reset( true, false );
-    SW_EXPECT_TRUE( CommandletRegistration::findRequiredContent( arrTask, commandLine ) == CommandletContent::Any );
+    SW_EXPECT_TRUE( CommandletRegistrationTestAccess::findRequiredContent( arrTask, commandLine ) == CommandletContent::Any );
     Util::reset( false, false );
-    SW_EXPECT_TRUE( CommandletRegistration::findRequiredContent( arrTask, commandLine ) == CommandletContent::Any );
+    SW_EXPECT_TRUE( CommandletRegistrationTestAccess::findRequiredContent( arrTask, commandLine ) == CommandletContent::Any );
 }
 
 SW_TEST_FILE_END()

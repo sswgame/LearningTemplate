@@ -11,7 +11,6 @@
 
 #include "Editor/Base/Asset/ModelImport/ModelImportUtil.h"
 #include "Editor/Base/Asset/ModelImport/ToonMaterialDef.h"
-#include "Editor/Base/Asset/ModelImport/VrmAvatarDef.h"
 #include "Editor/Base/Asset/Texture/TextureImportConfig.h"
 
 #include <cgltf.h>
@@ -59,12 +58,6 @@ namespace sw::editor
          */
         [[nodiscard]] static bool populateMaterialSections( ModelImportUtil::ImportMesh& inoutBody, const cgltf_data& data, const vector<string>& listMaterialName, string_view sourcePath, ModelImportResult& inoutResult );
 
-        /** @brief glTF 메시의 VRM 1인칭 가시성을 찾습니다. 적지 않은 메시(와 nullptr)는 Auto 입니다. 이름은 `ModelImportUtil::makeMeshName` 입니다. */
-        [[nodiscard]] static optional<MeshViewVisibility> findFirstPersonMode( const cgltf_data& data, const VrmAvatarDef& avatar, const cgltf_mesh* pMesh );
-
-        /** @brief 삼각형의 꼭짓점 중 머리 아래 본(`listHeadBone[본] == SW_TRUE`)에 가중치가 있는 것이 하나라도 있는지 알려 줍니다. */
-        [[nodiscard]] static bool triangleTouchesHead( const ModelImportUtil::ImportMesh& body, const vector<uint8>& listHeadBone, size_t triangle );
-
         /**
          * @brief 구간 머티리얼이 쓰는 텍스처의 원본 이미지 바이트를 모읍니다. glTF 텍스처 번호로 찾으며, 파일 이름은 이미지 이름입니다(겹치면 `writeEmbeddedImage` 가 바이트를 견준다).
          * @details 내장 이미지(bufferView)는 바이트 그대로, data URI 이미지(`data:image/…;base64,`)는 풀어서 가져오고, 바깥 파일(uri)은 원본 트리 안에서 읽는다(`readImageBytes`).
@@ -96,27 +89,7 @@ namespace sw::editor
          * @details 텍스처의 쓰임은 glTF 머티리얼 칸이 정한다(기본색 · 발광 → Color, 노멀 → Normal, 금속도 거칠기 → ORM). 머티리얼은 엔진 PBR 견본(`EngineDefaultAssets::_pbrMaterialTemplate`)을 부모로 다른 칸만 적는다.
          */
         [[nodiscard]] static bool writePBRMaterial( const ModelImportResult& result, const AbsolutePath& sourcePath, const AbsolutePath& sideFolder );
-        /** @brief glTF 머티리얼 하나를 PBR 머티리얼 값으로 읽습니다(@p rawName 이 머티리얼 파일 이름의 바탕이다. 텍스처는 glTF 이미지 이름이고, 이름이 없으면 머티리얼 이름에 칸 이름을 붙인다). 바깥 이미지 파일을 못 읽으면 false 입니다. */
-        [[nodiscard]] static bool readPBRMaterialValues( const cgltf_material& material, const string& rawName, const AbsolutePath& sourcePath, ModelImportPBRMaterial& outPBR );
-        /**
-         * @brief PBR 머티리얼 견본(`EngineDefaultAssets::_pbrMaterialTemplate`)의 글과 경로를 읽습니다. 모델마다 한 번 읽어 머티리얼마다 넘긴다(머티리얼마다 기본 에셋 표 · 견본을 다시 읽지 않는다).
-         * @return 읽지 못하면 오류를 남기고 false 입니다.
-         */
-        [[nodiscard]] static bool readPBRTemplate( const AbsolutePath& sourcePath, string& outTemplateText, string& outTemplatePath );
-        /** @brief PBR 머티리얼 하나의 텍스처 원본과 머티리얼(`writeSlotMaterial`)을 씁니다(`writePBRMaterial` 의 몸). 견본은 `readPBRTemplate`, 원본 서술은 `AssetImportPathFilter::readSourceMeta` 가 읽은 것이다. */
-        [[nodiscard]] static bool writePBRMaterialFile( const ModelImportPBRMaterial& pbr, string_view fileStem, string_view templateText, string_view templatePath,
-                                                        const AssetMeta& sourceMeta, const AbsolutePath& sourcePath, const AbsolutePath& sideFolder );
-        /** @brief glTF 이미지 하나의 원본 바이트를 읽습니다(내장은 그대로, 바깥 파일은 원본 옆에서). 바깥 파일을 못 읽으면 오류를 남기고 false 입니다. */
-        [[nodiscard]] static bool readImageBytes( const cgltf_image& image, const AbsolutePath& sourcePath, ModelImportTexture& outTexture );
 
-        /**
-         * @brief 견본 @p templateText(경로 @p templatePath)에 값을 채운 @p fullText 를 견본과 다른 칸만 남긴 머티리얼 글로 줄입니다. 이름은 @p fileStem 입니다.
-         * @details 두 글은 같은 견본을 읽어 고친 것이라 안 고친 속성의 글자가 같다. 칸 형식은 적지 않는다 — 셰이더 리플렉션이 정한다.
-         * @return 글을 읽지 못하면 false 입니다.
-         */
-        [[nodiscard]] static bool tryMakeMaterialDeltaText( string_view fullText, string_view templateText, string_view templatePath, string_view fileStem, string& outText );
-        /** @brief 리맵한 슬롯의 글입니다 — 손 머티리얼 @p materialReference(GUID 참조)를 부모로 가리키고 차이가 없다. */
-        [[nodiscard]] static string makeRemapMaterialText( string_view fileStem, string_view materialReference );
         /**
          * @brief 모델의 슬롯 머티리얼 하나(`makeSlotPath`)를 씁니다. 값은 견본과 다른 칸만 적는다(`tryMakeMaterialDeltaText`). 쓰지 못하면 false 입니다.
          * @details 원본 서술 @p sourceMeta 의 머티리얼 리맵(`_listMaterialRemap`)에 슬롯 @p fileStem 이 있으면 슬롯이 그 손 머티리얼을 가리키고 만든 값은 쓰지 않는다(유니티 externalObjects).
@@ -138,5 +111,17 @@ namespace sw::editor
          * @brief 원본 경로에서 원본 텍스처 폴더를 구합니다(`Content/<x>/raw/models/<y>.vrm` → `Content/<x>/raw/textures/<y>`, 작업 도메인 사본도 같다). 원본 트리의 `models/` 아래가 아니면 빈 경로입니다.
          */
         static AbsolutePath makeRawTextureFolder( const AbsolutePath& sourcePath );
+
+    private:
+        friend struct ModelImportMaterialTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
+         * @brief 견본 @p templateText(경로 @p templatePath)에 값을 채운 @p fullText 를 견본과 다른 칸만 남긴 머티리얼 글로 줄입니다. 이름은 @p fileStem 입니다.
+         * @details 두 글은 같은 견본을 읽어 고친 것이라 안 고친 속성의 글자가 같다. 칸 형식은 적지 않는다 — 셰이더 리플렉션이 정한다.
+         * @return 글을 읽지 못하면 false 입니다.
+         */
+        [[nodiscard]] static bool tryMakeMaterialDeltaText( string_view fullText, string_view templateText, string_view templatePath, string_view fileStem, string& outText );
+        /** @brief 리맵한 슬롯의 글입니다 — 손 머티리얼 @p materialReference(GUID 참조)를 부모로 가리키고 차이가 없다. */
+        [[nodiscard]] static string makeRemapMaterialText( string_view fileStem, string_view materialReference );
     };
 } // namespace sw::editor

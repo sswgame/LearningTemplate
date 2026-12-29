@@ -64,21 +64,12 @@ namespace sw
         [[nodiscard]] static FileSession& get();
         /** @brief 이 프로세스의 세션 폴더 뿌리입니다(`makeRoot( ProcessRoots::get() )`). */
         [[nodiscard]] static AbsolutePath getDefaultRoot();
-        /**
-         * @brief @p roots 의 세션 폴더 뿌리 `<_state>/Sessions` 입니다. 소스 트리(에디터 · 개발 실행)는 빌드 구성 · 실행 파일이 함께 쓰고 콘텐츠와 같은 볼륨이다 — 복구 기록(저널 · 자동 저장)은
-         *        지우면 잃는 상태라 파생물이 아니고, 프리셋 폴더를 지워도 남으며 구성끼리 서로의 끝난 세션을 거둔다.
-         *        배포본은 `_state` 가 그 게임의 사용자 데이터 폴더 쪽이라(`ProcessRoots::findInstalledDataFolder`) 읽기 전용 설치(Program Files)에서도 쓸 수 있다.
-         * @details 쓰기 자리는 ProcessRoots 한 곳이 정한다. 세션은 프로세스 것이고 기록은 절대 경로다.
-         */
-        [[nodiscard]] static AbsolutePath makeRoot( const ProcessRoots& roots );
 
         /**
          * @brief @p root 아래에 새 세션 폴더를 만들고 잠금을 쥡니다. 이미 열었으면 오류입니다.
          * @details 잠금 파일을 잠근 뒤 id 를 적는다. 회수는 빈 잠금 파일을 만드는 중으로 보고 건드리지 않는다(POSIX 는 만들기와 잠그기가 두 호출이다).
          */
         [[nodiscard]] expected<void> open( const AbsolutePath& root );
-        /** @brief 잠금 · 기록 핸들을 닫습니다. 폴더는 그대로 둔다 — 다음 회수가 끝난 세션으로 거둔다(테스트가 주인의 끝을 이것으로 흉내 낸다). */
-        void close();
         /** @brief 열려 있으면 true 입니다. */
         [[nodiscard]] bool isOpen() const;
         /** @brief 세션 id 입니다(16 진 16 자). 만들 때 정하고 `open` 이 새로 정한다. 열지 않은 세션도 임시 이름에 쓴다. */
@@ -120,10 +111,21 @@ namespace sw
         }
 
     private:
+        friend struct FileSessionTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 기록 주인 함수입니다(`recoverAbandoned` 의 함수 객체를 문맥 포인터로 넘긴다 — `FileUtil::forEachFolderEntry` 와 같은 꼴). */
         using RecordRecoverFunction = void ( * )( void* pContext, const AbsolutePath& sessionFolder );
 
         static void recoverAbandonedWith( const AbsolutePath& root, RecordRecoverFunction recoverRecords, void* pContext );
+        /**
+         * @brief @p roots 의 세션 폴더 뿌리 `<_state>/Sessions` 입니다. 소스 트리(에디터 · 개발 실행)는 빌드 구성 · 실행 파일이 함께 쓰고 콘텐츠와 같은 볼륨이다 — 복구 기록(저널 · 자동 저장)은
+         *        지우면 잃는 상태라 파생물이 아니고, 프리셋 폴더를 지워도 남으며 구성끼리 서로의 끝난 세션을 거둔다.
+         *        배포본은 `_state` 가 그 게임의 사용자 데이터 폴더 쪽이라(`ProcessRoots::findInstalledDataFolder`) 읽기 전용 설치(Program Files)에서도 쓸 수 있다.
+         * @details 쓰기 자리는 ProcessRoots 한 곳이 정한다. 세션은 프로세스 것이고 기록은 절대 경로다.
+         */
+        [[nodiscard]] static AbsolutePath makeRoot( const ProcessRoots& roots );
+        /** @brief 잠금 · 기록 핸들을 닫습니다. 폴더는 그대로 둔다 — 다음 회수가 끝난 세션으로 거둔다(테스트가 주인의 끝을 이것으로 흉내 낸다). */
+        void close();
 
     private:
         mutable mutex                      _mutex;

@@ -1024,6 +1024,17 @@ namespace sw
                 return pCreateInstance;
             }
 #endif
+
+            /** @brief 지문 계산의 본체입니다. 입력만으로 정해집니다(테스트가 상수만으로 같은 값이 나오는지 확인합니다). */
+            static uint64 makeToolchainDigest( uint64 compilerCodeDigest, uint32 vulkanTargetVersion, string_view compilerVersion )
+            {
+                // 칸마다 길이를 앞에 둔다. 십진 글을 이어 붙이기만 하면 "12" + "34" 와 "1" + "234" 가 같은 값이 된다.
+                Hasher hasher;
+                hasher.add( compilerCodeDigest );
+                hasher.add( vulkanTargetVersion );
+                hasher.add( compilerVersion, TextCase::Exact );
+                return hasher.finish();
+            }
         };
     } // namespace
 
@@ -1102,7 +1113,7 @@ namespace sw
             // WebGPU 의 바인딩 시프트는 DXC 인자인데 코드 지문이 보는 파일 밖(ShaderBindingSlots.h)에 있어 따로 섞는다. Vulkan · GL 의 시프트는 binding_slots.hlsli 라 소스 해시가 본다.
             namespace wgpu      = shaderslot::wgpu;
             const uint64 digest = Hasher{}
-                                      .add( makeToolchainDigest( CookCodeDigest::find( CookerID::Shader ), kVulkanTargetVersion, CookCodeDigest::getShaderCompilerVersion() ) )
+                                      .add( ShaderCompilerInternal::makeToolchainDigest( CookCodeDigest::find( CookerID::Shader ), kVulkanTargetVersion, CookCodeDigest::getShaderCompilerVersion() ) )
                                       .add( wgpu::kTShift )
                                       .add( wgpu::kSShift )
                                       .add( wgpu::kUShift )
@@ -1156,16 +1167,6 @@ namespace sw
                 return;
             }
         }
-    }
-
-    uint64 ShaderCompiler::makeToolchainDigest( uint64 compilerCodeDigest, uint32 vulkanTargetVersion, string_view compilerVersion )
-    {
-        // 칸마다 길이를 앞에 둔다. 십진 글을 이어 붙이기만 하면 "12" + "34" 와 "1" + "234" 가 같은 값이 된다.
-        Hasher hasher;
-        hasher.add( compilerCodeDigest );
-        hasher.add( vulkanTargetVersion );
-        hasher.add( compilerVersion, TextCase::Exact );
-        return hasher.finish();
     }
 
     vector<optional<uint64>> ShaderCompiler::findCurrentBytecodeHashes( const vector<ShaderCompileDesc>& listDesc )

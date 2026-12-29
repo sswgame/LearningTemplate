@@ -10,7 +10,6 @@
 
 namespace sw
 {
-
     struct IMapContainerWrapper;
     struct ISequenceContainerWrapper;
 
@@ -739,15 +738,6 @@ namespace sw
         /** @brief 상태 직렬화 · 상태 해시가 원소 차례대로 실을 수 있는지입니다 — 제자리에서 원소를 쓰는 시퀀스(집합 · 맵은 아니다). 표의 State 역할과 같아야 한다. */
         static constexpr bool kStateCarried = kCategory == ContainerCategory::Sequence && TWrapper::kInPlaceElementWrite;
 
-        /**
-         * @brief `ReflectBuiltins.xxx` CONTAINER 줄의 종류 · 역할이 이 래퍼 형식과 같은지입니다. 생성 코드가 컨테이너 칸마다 `getChecked` 로 본다.
-         * @details 표가 래퍼와 다르면(종류를 Map 이라 적고 시퀀스 래퍼를 가리킴, State 를 집합에 담 …) 그 칸을 쓴 생성 코드가 컴파일되지 않는다.
-         */
-        static constexpr bool matchesTable( const ContainerCategory category, const bool bState, const bool bFixed )
-        {
-            return category == kCategory && bState == kStateCarried && bFixed == TWrapper::kFixedSize;
-        }
-
         /** @brief 표의 종류 · 역할과 대조한 정적 래퍼의 주소입니다 — 생성 코드의 컨테이너 표가 이것으로 싣는다(어긋나면 그 칸의 생성 코드가 컴파일되지 않는다). */
         template <ContainerCategory category, bool bState, bool bFixed>
         static constexpr const IContainerWrapper* getChecked() noexcept
@@ -755,12 +745,17 @@ namespace sw
             static_assert( matchesTable( category, bState, bFixed ), "ReflectBuiltins.xxx: CONTAINER row (category, State, Fixed) disagrees with the container wrapper type" );
             return &kInstance;
         }
-        /** @brief 표 밖 컨테이너(`REFLECT_CONTAINER( Type, Stem )`)의 정적 래퍼 주소입니다 — 역할 칸이 없어 종류만 대조한다. */
-        template <ContainerCategory category>
-        static constexpr const IContainerWrapper* getOfCategory() noexcept
+
+    private:
+        friend struct ContainerWrapperOfTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
+         * @brief `ReflectBuiltins.xxx` CONTAINER 줄의 종류 · 역할이 이 래퍼 형식과 같은지입니다. 생성 코드가 컨테이너 칸마다 `getChecked` 로 본다.
+         * @details 표가 래퍼와 다르면(종류를 Map 이라 적고 시퀀스 래퍼를 가리킴, State 를 집합에 담 …) 그 칸을 쓴 생성 코드가 컴파일되지 않는다.
+         */
+        static constexpr bool matchesTable( const ContainerCategory category, const bool bState, const bool bFixed )
         {
-            static_assert( category == kCategory, "REFLECT_CONTAINER category disagrees with the container wrapper type" );
-            return &kInstance;
+            return category == kCategory && bState == kStateCarried && bFixed == TWrapper::kFixedSize;
         }
     };
 } // namespace sw

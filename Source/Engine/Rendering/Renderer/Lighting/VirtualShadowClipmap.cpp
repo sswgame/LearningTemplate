@@ -45,6 +45,13 @@ namespace sw
                 const float4 column = viewProj.getColumn( columnIndex );
                 return float3{ column._x, column._y, column._z }.normalized();
             }
+
+            /** @brief 레벨 @p level 의 페이지 한 변(월드 단위, 테두리 제외)입니다. */
+            static float32 computePageWorldSize( uint32 level, float32 shadowDistance )
+            {
+                const float32 requestDistance = shadowDistance / static_cast<float32>( 1u << ( VirtualShadowClipmap::kLevelCount - 1u - level ) );
+                return requestDistance * VirtualShadowClipmapInternal::kWindowDistanceRatio / static_cast<float32>( VirtualShadowClipmap::kWindowPages );
+            }
         };
     } // namespace
 
@@ -66,12 +73,6 @@ namespace sw
         , _depthFar{ 0.0f }
         , _bActive{ SW_FALSE }
     {
-    }
-
-    float32 VirtualShadowClipmap::computePageWorldSize( uint32 level, float32 shadowDistance )
-    {
-        const float32 requestDistance = shadowDistance / static_cast<float32>( 1u << ( kLevelCount - 1u - level ) );
-        return requestDistance * VirtualShadowClipmapInternal::kWindowDistanceRatio / static_cast<float32>( kWindowPages );
     }
 
     uint64 VirtualShadowClipmap::makeKey( uint32 level, int32 pageX, int32 pageY )
@@ -185,7 +186,7 @@ namespace sw
         {
             const uint32  level           = kLevelCount - 1u - step;
             const float32 requestDistance = _shadowDistance / static_cast<float32>( 1u << step );
-            const float32 pageSize        = computePageWorldSize( level, _shadowDistance );
+            const float32 pageSize        = VirtualShadowClipmapInternal::computePageWorldSize( level, _shadowDistance );
             Level&        window          = _arrLevel[level];
             window._pageSize              = pageSize;
             window._originX               = Internal::toPage( cameraLightX, pageSize ) - static_cast<int32>( kWindowPages / 2u );

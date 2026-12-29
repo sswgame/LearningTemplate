@@ -74,11 +74,11 @@ namespace sw
         /** @brief 주기 점검이 부릅니다. 지난 점검부터 줄이 내내 비어 있었으면 다시 쓰려고 든 빈 덩이를 놓습니다. */
         void releaseIdleBuffers();
 
-        int32 getQueuedBytes() const { return _queuedBytes; }
-        bool  isEmpty() const { return _queuedBytes == 0; }
-        bool  isAboveHighWatermark() const { return _bAboveHighWatermark == SW_TRUE; }
+        bool isEmpty() const { return _queuedBytes == 0; }
 
     private:
+        friend struct StreamSendQueueTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 덩이 하나입니다. 위 층의 StreamFrame(로그인 비밀번호 · 세션 토큰)이 실리므로 지우는 버퍼다 — 돌려놓기 · 놓기 · 비우기가 쓴 바이트를 지운다. */
         struct Chunk
         {
@@ -194,8 +194,6 @@ namespace sw
 
         /** @brief 받기를 걸거나 읽을 수 있는 상태입니다(열림 · 우아한 종료 중이고 상대의 FIN 을 아직 받지 않았다). 받기 쉼은 따로 본다. */
         bool canReceiveLocked() const SW_REQUIRES_LOCK( _mutex ) { return ( _phase == StreamConnectionPhase::Open || _phase == StreamConnectionPhase::Closing ) && _bRemoteFinished == SW_FALSE; }
-        /** @brief 보내기를 걸 수 있는 상태입니다(열림 · 우아한 종료 중). */
-        bool canSendLocked() const SW_REQUIRES_LOCK( _mutex ) { return _phase == StreamConnectionPhase::Open || _phase == StreamConnectionPhase::Closing; }
         bool isReceivePausedLocked() const SW_REQUIRES_LOCK( _mutex ) { return _bReceivePaused == SW_TRUE; }
 
         /** @brief 받은 바이트가 왔음을 적습니다(받기 쉼 시한의 기준). */
@@ -258,45 +256,6 @@ namespace sw
             return findExpiredCloseLocked( now, idleTimeout );
         }
 
-        /**
-         * @brief 받기 쉼 · 보내기 멈춤 · 연결 시한 · 우아한 종료 상한을 넘었으면 닫을 사유를 돌려줍니다(주기 점검). 닫지 않을 때는 빈 값이다.
-         */
-        optional<StreamCloseReason> findExpiredCloseLocked( MonotonicNanoseconds now, Duration idleTimeout ) const SW_REQUIRES_LOCK( _mutex )
-        {
-            switch ( _phase )
-            {
-                case StreamConnectionPhase::Open:
-                {
-                    if ( _bAwaitingHandshake == SW_TRUE && now > _deadline )
-                        return StreamCloseReason::HandshakeTimeout;
-                    if ( idleTimeout > Duration::zero() && now - _lastReceive > idleTimeout )
-                        return StreamCloseReason::IdleTimeout;
-                    if ( _sendQueue.isStalled( now ) )
-                        return StreamCloseReason::SendStalled;
-                    break;
-                }
-                case StreamConnectionPhase::Connecting:
-                {
-                    if ( now > _deadline )
-                        return StreamCloseReason::ConnectFailed;
-                    break;
-                }
-                case StreamConnectionPhase::Closing:
-                {
-                    if ( now > _deadline )
-                        return _closeReason;
-                    break;
-                }
-                case StreamConnectionPhase::Free:
-                case StreamConnectionPhase::Closed:
-                case StreamConnectionPhase::Retiring:
-                {
-                    break;
-                }
-            }
-            return nullopt;
-        }
-
         /** @brief 보낼 바이트를 받아들일 연결인지입니다(살아 있는 열림 · 연결 중). 연결 중에 넣은 바이트는 열린 뒤에 나간다. */
         bool canQueueSendLocked( StreamConnectionHandle handle ) const SW_REQUIRES_LOCK( _mutex )
         {
@@ -323,17 +282,6 @@ namespace sw
             if ( isLiveLocked( handle ) == false || _phase == StreamConnectionPhase::Closing )
                 return false;
             _bReceivePaused = bPaused ? SW_TRUE : SW_FALSE;
-            return true;
-        }
-
-        /** @brief 닫혔고(플랫폼이 더 기다릴 것이 없다) 닫힘을 낼 차례면 정리 상태로 바꾸고 핸들 · 사유를 담아 true 입니다. 부르는 쪽이 잠금을 푼 뒤 알리고 `freeLocked` 한다. */
-        bool takeRetireLocked( uint32 index, StreamConnectionHandle& outHandle, StreamCloseReason& outReason ) SW_REQUIRES_LOCK( _mutex )
-        {
-            if ( _phase != StreamConnectionPhase::Closed )
-                return false;
-            _phase    = StreamConnectionPhase::Retiring;
-            outHandle = makeHandle( index );
-            outReason = _closeReason;
             return true;
         }
 
@@ -393,13 +341,67 @@ namespace sw
         }
 
         StreamCloseReason getCloseReasonLocked() const SW_REQUIRES_LOCK( _mutex ) { return _closeReason; }
+        /** @brief 보내기를 걸 수 있는 상태입니다(열림 · 우아한 종료 중). */
+        bool canSendLocked() const SW_REQUIRES_LOCK( _mutex ) { return _phase == StreamConnectionPhase::Open || _phase == StreamConnectionPhase::Closing; }
+
+        /** @brief 닫혔고(플랫폼이 더 기다릴 것이 없다) 닫힘을 낼 차례면 정리 상태로 바꾸고 핸들 · 사유를 담아 true 입니다. 부르는 쪽이 잠금을 푼 뒤 알리고 `freeLocked` 한다. */
+        bool takeRetireLocked( uint32 index, StreamConnectionHandle& outHandle, StreamCloseReason& outReason ) SW_REQUIRES_LOCK( _mutex )
+        {
+            if ( _phase != StreamConnectionPhase::Closed )
+                return false;
+            _phase    = StreamConnectionPhase::Retiring;
+            outHandle = makeHandle( index );
+            outReason = _closeReason;
+            return true;
+        }
 
     private:
+        friend struct StreamConnectionStateTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         void beginGracefulCloseLocked( StreamCloseReason reason, Duration closeLinger ) SW_REQUIRES_LOCK( _mutex )
         {
             _phase       = StreamConnectionPhase::Closing;
             _closeReason = reason;
             _deadline    = MonotonicClock::now() + closeLinger;
+        }
+
+        /**
+         * @brief 받기 쉼 · 보내기 멈춤 · 연결 시한 · 우아한 종료 상한을 넘었으면 닫을 사유를 돌려줍니다(주기 점검). 닫지 않을 때는 빈 값이다.
+         */
+        optional<StreamCloseReason> findExpiredCloseLocked( MonotonicNanoseconds now, Duration idleTimeout ) const SW_REQUIRES_LOCK( _mutex )
+        {
+            switch ( _phase )
+            {
+                case StreamConnectionPhase::Open:
+                {
+                    if ( _bAwaitingHandshake == SW_TRUE && now > _deadline )
+                        return StreamCloseReason::HandshakeTimeout;
+                    if ( idleTimeout > Duration::zero() && now - _lastReceive > idleTimeout )
+                        return StreamCloseReason::IdleTimeout;
+                    if ( _sendQueue.isStalled( now ) )
+                        return StreamCloseReason::SendStalled;
+                    break;
+                }
+                case StreamConnectionPhase::Connecting:
+                {
+                    if ( now > _deadline )
+                        return StreamCloseReason::ConnectFailed;
+                    break;
+                }
+                case StreamConnectionPhase::Closing:
+                {
+                    if ( now > _deadline )
+                        return _closeReason;
+                    break;
+                }
+                case StreamConnectionPhase::Free:
+                case StreamConnectionPhase::Closed:
+                case StreamConnectionPhase::Retiring:
+                {
+                    break;
+                }
+            }
+            return nullopt;
         }
 
     protected:

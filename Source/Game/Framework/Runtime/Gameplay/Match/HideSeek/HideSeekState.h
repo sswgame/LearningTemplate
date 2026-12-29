@@ -23,8 +23,6 @@ namespace sw
         int32   _wrongPickCount{ 0 };
         int32   _winner{ kNoTeam };
 
-        bool isOver() const { return _winner != kNoTeam; }
-
         /** @brief 잘못 찍은 한 번입니다. @p penalty 만큼 찾는 시간이 줄어듭니다. */
         void addWrongPick( float32 penalty )
         {
@@ -69,5 +67,10 @@ namespace sw
             if ( quietLimit > 0.0f && inoutQuiet >= quietLimit )
                 startReveal( revealTime, inoutQuiet, inoutRevealLeft );
         }
+
+    private:
+        friend struct HideSeekStateTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        bool isOver() const { return _winner != kNoTeam; }
     };
 } // namespace sw

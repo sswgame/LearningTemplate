@@ -245,8 +245,6 @@ namespace sw
         const string& getAtlasPath() const { return _content._atlasPath; }
         /** @brief 아틀라스와 같은 셀 배치의 노멀 맵 경로입니다(빛을 받는 타일). 비어 있으면 없습니다. */
         const string& getNormalAtlasPath() const { return _content._normalAtlasPath; }
-        int32         getColumnCount() const { return _content._columnCount; }
-        int32         getRowCount() const { return _content._rowCount; }
         /** @brief 타일 한 셀의 월드 크기입니다. */
         float32 getTileSize() const { return _content._tileSize; }
         /** @brief 아틀라스 셀의 UV 사각형 (u, v, 폭, 높이) 입니다. */

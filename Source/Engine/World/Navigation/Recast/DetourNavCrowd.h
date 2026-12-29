@@ -54,7 +54,6 @@ namespace sw
 
         /** @brief @p navMesh 위에 에이전트 @p maxAgentCount 개까지 자라는 군중을 만듭니다. */
         [[nodiscard]] bool initialize( RecastNavMesh& navMesh, uint32 maxAgentCount, float32 maxAgentRadius );
-        void               shutdown();
 
         NavCrowdAgentID    addAgent( const float3& position, const NavCrowdAgentParams& params, NavCrowdAgentID slot ) override;
         void               removeAgent( NavCrowdAgentID agentID ) override;
@@ -73,6 +72,9 @@ namespace sw
         uint32             getActiveAgentCount() const override { return _activeAgentCount; }
         uint32             getMaxAgentCount() const override { return _maxAgentCount; }
         void               drawDebug( IPhysicsDebugRenderer& renderer, bool bPath, bool bVelocity ) const override;
+
+    private:
+        void shutdown();
 
     private:
         /** @brief 에이전트 하나가 건너는(또는 곧 건널) 오프 메시 링크입니다. */

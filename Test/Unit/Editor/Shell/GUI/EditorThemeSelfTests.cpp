@@ -9,16 +9,17 @@
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Base/Config/EditorPreferencesStore.h"
+#include "Editor/Base/Config/EditorThemeConfig.h"
 #include "Editor/Base/EditorSelfTestCase.h"
 #include "Editor/Shell/GUI/EditorMenuBar.h"
 #include "Editor/Shell/GUI/Model/EditorMainFrameSubsystem.h"
 #include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Shell/Input/EditorAutomationInput.h"
 
 #include "sw/config/ConfigConstants.h"
 
 #include "Unit/Editor/Shell/GUI/EditorSelfTestUtil.h"
-#include "Editor/Base/Config/EditorThemeConfig.h"
+#include "Unit/Editor/Shell/GUI/Theme/EditorThemeUtilTestAccess.h"
+#include "Unit/Editor/Shell/Input/EditorAutomationInputTestAccess.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>
@@ -118,13 +119,13 @@ namespace sw::editor
                     SwatchTestState& testState = context.getTestState<SwatchTestState>();
                     EditorSubsystem::getInEditorScope<EditorMainFrameSubsystem>().getMenuBarState()._bShowThemePreferences = false;
                     EditorThemeUtil::applyTheme( testState._theme );
-                    EditorThemeUtil::saveToConfig();
+                    sw::editor::EditorThemeUtilTestAccess::saveToConfig();
                     if ( testState._bConfigExisted && FileUtil::writeFile( EditorPreferencesStore::getDefaultFilePath(), testState._configBytes.data(), testState._configBytes.size() ).has_value() == false )
                         (void)context.expect( false, "could not restore the editor config file" );
                     // 원래 없던 파일은 지운다. 지우지 못하면 테스트 테마가 사용자 설정에 남으므로 위의 쓰기 실패처럼 테스트 실패로 알린다.
                     if ( testState._bConfigExisted == false && FileUtil::removeFile( EditorPreferencesStore::getDefaultFilePath() ).has_value() == false )
                         (void)context.expect( false, "could not remove the editor config file the test created" );
-                    EditorAutomationInput::moveMouseAway();
+                    sw::editor::EditorAutomationInputTestAccess::moveMouseAway();
                     return test::TestStep::Done;
                 }
 

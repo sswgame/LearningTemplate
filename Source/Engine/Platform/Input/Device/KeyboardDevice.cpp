@@ -59,9 +59,4 @@ namespace sw
     {
         return _keys.wasPressed( static_cast<size_t>( key ) );
     }
-
-    bool KeyboardDevice::wasKeyReleased( Key key ) const
-    {
-        return _keys.wasReleased( static_cast<size_t>( key ) );
-    }
 } // namespace sw

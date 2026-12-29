@@ -9,7 +9,18 @@
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationServerTestAccess.h"
 #include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestFixture.h"
+
+namespace sw
+{
+    /** @struct ReplicationClientTestAccess @brief `ReplicationClient` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ReplicationClientTestAccess
+    {
+        static bool    sendInput( ReplicationClient& self, uint32 tick, span<const uint8> inputs ) { return self.sendInput( tick, inputs ); }
+        static float64 getRenderTick( const ReplicationClient& self ) { return self.getRenderTick(); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestReplicationIntent )
 
@@ -64,7 +75,7 @@ SW_TEST_CASE( ReplicationIntentTest, IntentAndClaimsRoundTrip )
     ControlIntent         received;
     bool                  bExact = false;
     vector<MeleeHitClaim> listClaim;
-    SW_REQUIRE_TRUE( fixture._server.popIntent( fixture._connectionID, 1, received, bExact, listClaim ) );
+    SW_REQUIRE_TRUE( ReplicationServerTestAccess::popIntent( fixture._server, fixture._connectionID, 1, received, bExact, listClaim ) );
     ControlIntent expected = sent;
     expected.quantize();
     expected.clampViewTicks( 10.0, 10.0 ); // 지금을 보던 의도다 — 서버 틱 10 이 지금이다
@@ -84,11 +95,11 @@ SW_TEST_CASE( ReplicationIntentTest, PopBeforeFirstInputKeepsTheWindow )
     ControlIntent         received;
     bool                  bExact = false;
     vector<MeleeHitClaim> listClaim;
-    SW_EXPECT_FALSE( fixture._server.popIntent( fixture._connectionID, 1, received, bExact, listClaim ) );
+    SW_EXPECT_FALSE( ReplicationServerTestAccess::popIntent( fixture._server, fixture._connectionID, 1, received, bExact, listClaim ) );
 
     SW_REQUIRE_TRUE( fixture._client.sendIntent( 1, ReplicationIntentTestFixture::makeIntent(), {} ) );
     fixture.pollUntilDelivered();
-    SW_REQUIRE_TRUE( fixture._server.popIntent( fixture._connectionID, 1, received, bExact, listClaim ) );
+    SW_REQUIRE_TRUE( ReplicationServerTestAccess::popIntent( fixture._server, fixture._connectionID, 1, received, bExact, listClaim ) );
     SW_EXPECT_TRUE( bExact );
     SW_EXPECT_TRUE( received.wasTriggered( 2 ) );
 }
@@ -97,10 +108,10 @@ SW_TEST_CASE( ReplicationIntentTest, PopBeforeFirstInputKeepsTheWindow )
 SW_TEST_CASE( ReplicationIntentTest, OldestInputTickFollowsTheFirstReceived )
 {
     ReplicationIntentTestFixture fixture;
-    SW_EXPECT_FALSE( fixture._server.findOldestInputTick( fixture._connectionID ).has_value() );
+    SW_EXPECT_FALSE( ReplicationServerTestAccess::findOldestInputTick( fixture._server, fixture._connectionID ).has_value() );
     SW_REQUIRE_TRUE( fixture._client.sendIntent( 40, ReplicationIntentTestFixture::makeIntent(), {} ) );
     fixture.pollUntilDelivered();
-    const sw::optional<uint32> oldestTick = fixture._server.findOldestInputTick( fixture._connectionID );
+    const sw::optional<uint32> oldestTick = ReplicationServerTestAccess::findOldestInputTick( fixture._server, fixture._connectionID );
     SW_REQUIRE_TRUE( oldestTick.has_value() );
     SW_EXPECT_EQUAL( 40u, *oldestTick );
 }
@@ -117,9 +128,9 @@ SW_TEST_CASE( ReplicationIntentTest, RepeatedInputClearsTriggersAndClaims )
     ControlIntent         received;
     bool                  bExact = false;
     vector<MeleeHitClaim> listClaim;
-    SW_REQUIRE_TRUE( fixture._server.popIntent( fixture._connectionID, 1, received, bExact, listClaim ) );
+    SW_REQUIRE_TRUE( ReplicationServerTestAccess::popIntent( fixture._server, fixture._connectionID, 1, received, bExact, listClaim ) );
 
-    SW_REQUIRE_TRUE( fixture._server.popIntent( fixture._connectionID, 2, received, bExact, listClaim ) );
+    SW_REQUIRE_TRUE( ReplicationServerTestAccess::popIntent( fixture._server, fixture._connectionID, 2, received, bExact, listClaim ) );
     SW_EXPECT_FALSE( bExact );
     SW_EXPECT_TRUE( received.isDown( 2 ) );
     SW_EXPECT_FALSE( received.wasTriggered( 2 ) );
@@ -145,7 +156,7 @@ SW_TEST_CASE( ReplicationIntentTest, ViewTickIsClampedOnTheServerClock )
     fixture.sendSnapshot( 500 );
     fixture._client.onPollFinished();
     SW_REQUIRE_TRUE( test::ReplicationTestAccess::hasSnapshot( fixture._client ) );
-    const float64 renderTick = fixture._client.getRenderTick();
+    const float64 renderTick = ReplicationClientTestAccess::getRenderTick( fixture._client );
     SW_REQUIRE_TRUE( renderTick > 400.0f ); // 보간 지연만큼 500 의 과거다
 
     const vector<MeleeHitClaim> listNoClaim;
@@ -159,12 +170,12 @@ SW_TEST_CASE( ReplicationIntentTest, ViewTickIsClampedOnTheServerClock )
     ControlIntent         received;
     bool                  bExact = false;
     vector<MeleeHitClaim> listClaim;
-    SW_REQUIRE_TRUE( fixture._server.popIntent( fixture._connectionID, 1, received, bExact, listClaim ) );
+    SW_REQUIRE_TRUE( ReplicationServerTestAccess::popIntent( fixture._server, fixture._connectionID, 1, received, bExact, listClaim ) );
     SW_EXPECT_NEAR( renderTick, received._viewTick.getServerTick( 0.0 ), 0.01 );
 
     // 한도보다 오래된 시점은 한도까지만 되감는다(기본 32 틱).
     fixture._server.beginTick( 1000 );
-    SW_REQUIRE_TRUE( fixture._server.popIntent( fixture._connectionID, 2, received, bExact, listClaim ) );
+    SW_REQUIRE_TRUE( ReplicationServerTestAccess::popIntent( fixture._server, fixture._connectionID, 2, received, bExact, listClaim ) );
     SW_EXPECT_NEAR( 968.0, received._viewTick.getServerTick( 0.0 ), 0.01 );
 }
 
@@ -191,10 +202,10 @@ SW_TEST_CASE( ReplicationIntentTest, TriggersKeepTheTickTheySawAndForgedOnesAreC
     ControlIntent         received;
     bool                  bExact = false;
     vector<MeleeHitClaim> listClaim;
-    SW_REQUIRE_TRUE( fixture._server.popIntent( fixture._connectionID, 1, received, bExact, listClaim ) );
+    SW_REQUIRE_TRUE( ReplicationServerTestAccess::popIntent( fixture._server, fixture._connectionID, 1, received, bExact, listClaim ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, received._listTrigger.size() );
     SW_EXPECT_NEAR( 489.0, received._listTrigger[0].getViewTick().getServerTick( 0.0 ), 1e-6 );
-    SW_REQUIRE_TRUE( fixture._server.popIntent( fixture._connectionID, 2, received, bExact, listClaim ) );
+    SW_REQUIRE_TRUE( ReplicationServerTestAccess::popIntent( fixture._server, fixture._connectionID, 2, received, bExact, listClaim ) );
     SW_REQUIRE_EQUAL( size_t{ 3 }, received._listTrigger.size() );
     SW_EXPECT_NEAR( 491.0, received._listTrigger[0].getViewTick().getServerTick( 0.0 ), 1e-6 );
     SW_EXPECT_NEAR( 490.0, received._listTrigger[1].getViewTick().getServerTick( 0.0 ), 1e-6 );
@@ -207,11 +218,11 @@ SW_TEST_CASE( ReplicationIntentTest, RenderTickMovesOnlyBetweenFrames )
     ReplicationIntentTestFixture fixture;
     fixture.sendSnapshot( 100 );
     fixture._client.onPollFinished();
-    const float64 renderTick = fixture._client.getRenderTick();
+    const float64 renderTick = ReplicationClientTestAccess::getRenderTick( fixture._client );
     fixture._worldClock.advance( GameSeconds{ 1.0f / 30.0f } );
-    SW_EXPECT_NEAR( renderTick, fixture._client.getRenderTick(), 1e-9 );
+    SW_EXPECT_NEAR( renderTick, ReplicationClientTestAccess::getRenderTick( fixture._client ), 1e-9 );
     fixture._client.onPollFinished();
-    SW_EXPECT_NEAR( renderTick + 1.0, fixture._client.getRenderTick(), 1e-3 );
+    SW_EXPECT_NEAR( renderTick + 1.0, ReplicationClientTestAccess::getRenderTick( fixture._client ), 1e-3 );
 }
 
 /** @brief [ReplicationIntentTest] 의도를 낸 폰의 복제 객체 id 가 함께 온다 — 빙의가 바뀌는 사이의 의도를 다른 폰의 버튼으로 읽지 않게. */
@@ -255,7 +266,7 @@ SW_TEST_CASE( ReplicationIntentTest, InputBudgetBoundsTheStepRate )
         ++popCount;
     }
     SW_EXPECT_EQUAL( 4, popCount );
-    SW_EXPECT_EQUAL( 5u, *fixture._server.findOldestInputTick( fixture._connectionID ) ); // 남은 입력은 버리지 않고 다음 몫을 기다린다
+    SW_EXPECT_EQUAL( 5u, *ReplicationServerTestAccess::findOldestInputTick( fixture._server, fixture._connectionID ) ); // 남은 입력은 버리지 않고 다음 몫을 기다린다
 
     fixture._server.accumulateInputBudget( 100.0f ); // 오래 멈췄다 와도 몫은 상한까지다
     popCount = 0;
@@ -307,13 +318,13 @@ SW_TEST_CASE( ReplicationIntentTest, RepeatedMalformedIntentsDisconnect )
     SW_EXPECT_LOG( "ReplicationServer.MalformedIntentDisconnect" );
     for ( uint32 tick = 1; tick <= ReplicationServer::kMaxMalformedIntentCount; ++tick )
     {
-        SW_REQUIRE_TRUE( fixture._client.sendInput( tick, span<const uint8>{ arrGarbage, sizeof( arrGarbage ) } ) );
+        SW_REQUIRE_TRUE( ReplicationClientTestAccess::sendInput( fixture._client, tick, span<const uint8>{ arrGarbage, sizeof( arrGarbage ) } ) );
         fixture.pollUntilDelivered();
-        SW_EXPECT_FALSE( fixture._server.popIntent( fixture._connectionID, tick, received, bExact, listClaim ) );
+        SW_EXPECT_FALSE( ReplicationServerTestAccess::popIntent( fixture._server, fixture._connectionID, tick, received, bExact, listClaim ) );
         if ( tick == 1 )
         {
             // 새 입력이 없는 다음 틱은 깨진 바이트를 되풀이하지 않는다(받은 입력이 없는 것과 같다).
-            SW_EXPECT_FALSE( fixture._server.popIntent( fixture._connectionID, tick, received, bExact, listClaim ) );
+            SW_EXPECT_FALSE( ReplicationServerTestAccess::popIntent( fixture._server, fixture._connectionID, tick, received, bExact, listClaim ) );
         }
     }
     SW_EXPECT_TRUE( fixture._cluster.getServer().getConnectionState( fixture._connectionID ) != NetConnectionState::Connected );
@@ -336,10 +347,10 @@ SW_TEST_CASE( ReplicationIntentTest, ClaimListStorageIsReusedAcrossPops )
     ControlIntent         received;
     bool                  bExact = false;
     vector<MeleeHitClaim> listClaim;
-    SW_REQUIRE_TRUE( fixture._server.popIntent( fixture._connectionID, 1, received, bExact, listClaim ) );
+    SW_REQUIRE_TRUE( ReplicationServerTestAccess::popIntent( fixture._server, fixture._connectionID, 1, received, bExact, listClaim ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listClaim.size() );
     const MeleeHitClaim* const pStorage = listClaim.data();
-    SW_REQUIRE_TRUE( fixture._server.popIntent( fixture._connectionID, 2, received, bExact, listClaim ) );
+    SW_REQUIRE_TRUE( ReplicationServerTestAccess::popIntent( fixture._server, fixture._connectionID, 2, received, bExact, listClaim ) );
     SW_EXPECT_TRUE( bExact );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listClaim.size() );
     SW_EXPECT_TRUE( listClaim.data() == pStorage );
@@ -353,7 +364,7 @@ SW_TEST_CASE( ReplicationIntentTest, TruncatedClaimsLeaveNoPartialClaims )
     SW_REQUIRE_TRUE( ReplicationIntentTestFixture::makeIntent().write( writer ) );
     writer.writeVarUint( 2u ); // 둘이라 적고 하나만 싣는다
     MeleeHitClaim{ 1, 7 }.write( writer );
-    SW_REQUIRE_TRUE( fixture._client.sendInput( 1, span<const uint8>{ writer.getBytes().data(), static_cast<size_t>( writer.getByteCount() ) } ) );
+    SW_REQUIRE_TRUE( ReplicationClientTestAccess::sendInput( fixture._client, 1, span<const uint8>{ writer.getBytes().data(), static_cast<size_t>( writer.getByteCount() ) } ) );
     fixture.pollUntilDelivered();
     fixture._server.beginTick( 10 );
     ControlIntent         received;
@@ -361,7 +372,7 @@ SW_TEST_CASE( ReplicationIntentTest, TruncatedClaimsLeaveNoPartialClaims )
     vector<MeleeHitClaim> listClaim;
     listClaim.push_back( MeleeHitClaim{ 3, 11 } ); // 지난 틱에 꺼낸 주장
     SW_EXPECT_LOG( "ReplicationServer.ReplicationServerConnectionSentMalformedClaims" );
-    SW_EXPECT_FALSE( fixture._server.popIntent( fixture._connectionID, 1, received, bExact, listClaim ) );
+    SW_EXPECT_FALSE( ReplicationServerTestAccess::popIntent( fixture._server, fixture._connectionID, 1, received, bExact, listClaim ) );
     SW_EXPECT_TRUE( listClaim.empty() );
 }
 

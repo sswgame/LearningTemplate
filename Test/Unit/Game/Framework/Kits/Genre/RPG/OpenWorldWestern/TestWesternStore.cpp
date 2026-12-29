@@ -10,6 +10,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct WesternStoreTestAccess @brief `WesternStore` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct WesternStoreTestAccess
+    {
+        static int32 getShelfCount( const WesternStore& self, const hashed_string& itemID ) { return self.getShelfCount( itemID ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestWesternStore )
 
 // WesternStoreTest — 집기 · 걸쳐 보기 · 계산 · 말에 싣기 · 값 안 치르고 나가기 · 재입고(nogpu).
@@ -66,20 +75,20 @@ SW_TEST_CASE( WesternStoreTest, PickedGoodsLeaveTheShelfAndCheckoutPaysForThem )
 
     SW_EXPECT_TRUE( store.performInteraction( sw::WesternInteractionType::PickGoods, fixture.name( "jerky" ) ) );
     SW_EXPECT_TRUE( store.performInteraction( sw::WesternInteractionType::PickGoods, fixture.name( "jerky" ) ) );
-    SW_EXPECT_EQUAL( store.getShelfCount( fixture.name( "jerky" ) ), 2 );
+    SW_EXPECT_EQUAL( sw::WesternStoreTestAccess::getShelfCount( store, fixture.name( "jerky" ) ), 2 );
     SW_EXPECT_EQUAL( fixture.money(), 20 );
 
     SW_EXPECT_TRUE( store.performInteraction( sw::WesternInteractionType::Checkout, sw::hashed_string{} ) );
     SW_EXPECT_EQUAL( fixture.money(), 16 );
     SW_EXPECT_EQUAL( bag.getItemCount( fixture.name( "jerky" ) ), 2 );
-    SW_EXPECT_EQUAL( store.getShelfCount( fixture.name( "jerky" ) ), 2 );
+    SW_EXPECT_EQUAL( sw::WesternStoreTestAccess::getShelfCount( store, fixture.name( "jerky" ) ), 2 );
 
     sw::ItemStackList worn;
     store.computeWorn( worn );
     SW_EXPECT_EQUAL( worn.getItemCount( fixture.name( "burlap_sack" ) ), 1 ); // 봉투는 규칙이 고른 것이다
 
     store.advanceDay();
-    SW_EXPECT_EQUAL( store.getShelfCount( fixture.name( "jerky" ) ), 4 );
+    SW_EXPECT_EQUAL( sw::WesternStoreTestAccess::getShelfCount( store, fixture.name( "jerky" ) ), 4 );
 }
 
 SW_TEST_CASE( WesternStoreTest, CheckoutWithoutMoneyKeepsTheBasket )
@@ -93,7 +102,7 @@ SW_TEST_CASE( WesternStoreTest, CheckoutWithoutMoneyKeepsTheBasket )
     SW_EXPECT_TRUE( store.getLastResult() == sw::ShopResult::NotEnoughMoney );
     SW_EXPECT_EQUAL( store.getBasketItems().getTotalCount(), 2 );
     SW_EXPECT_TRUE( store.performInteraction( sw::WesternInteractionType::ReturnGoods, sw::hashed_string{} ) );
-    SW_EXPECT_EQUAL( store.getShelfCount( fixture.name( "rifle" ) ), 2 );
+    SW_EXPECT_EQUAL( sw::WesternStoreTestAccess::getShelfCount( store, fixture.name( "rifle" ) ), 2 );
 }
 
 SW_TEST_CASE( WesternStoreTest, TryingOnReplacesTheSameStyleAndWalkingOutRevertsIt )
@@ -138,7 +147,7 @@ SW_TEST_CASE( WesternStoreTest, UnpaidGoodsLeaveStockAndLoadOntoTheHorse )
     SW_EXPECT_TRUE( store.performInteraction( sw::WesternInteractionType::PickGoods, fixture.name( "jerky" ) ) );
     SW_EXPECT_TRUE( store.takeUnpaid() );
     SW_EXPECT_EQUAL( fixture.money(), 20 );
-    SW_EXPECT_EQUAL( store.getShelfCount( fixture.name( "jerky" ) ), 3 );
+    SW_EXPECT_EQUAL( sw::WesternStoreTestAccess::getShelfCount( store, fixture.name( "jerky" ) ), 3 );
 
     SW_EXPECT_TRUE( store.performInteraction( sw::WesternInteractionType::Cargo, sw::hashed_string{} ) );
     SW_EXPECT_EQUAL( store.getLoadedItems().getItemCount( fixture.name( "jerky" ) ), 1 );

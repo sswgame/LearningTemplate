@@ -230,21 +230,6 @@ namespace sw
         finish( false, StringUtil::toString( error ) );
     }
 
-    bool AssetReadySet::isComplete() const
-    {
-        return countState( AsyncLoadState::Pending ) == 0;
-    }
-
-    bool AssetReadySet::isReady() const
-    {
-        return countState( AsyncLoadState::Ready ) == _listOperation.size();
-    }
-
-    bool AssetReadySet::hasFailed() const
-    {
-        return countState( AsyncLoadState::Failed ) != 0;
-    }
-
     size_t AssetReadySet::countState( const AsyncLoadState state ) const
     {
         size_t count = 0;
@@ -254,17 +239,5 @@ namespace sw
                 ++count;
         }
         return count;
-    }
-
-    void AssetReadySet::appendFailures( vector<string>& outListError ) const
-    {
-        for ( const shared_ptr<AssetLoadOperation>& pOperation : _listOperation )
-        {
-            if ( pOperation->getState() != AsyncLoadState::Failed )
-                continue;
-            utf8 arrBuffer[constant::buffer::kMax1024];
-            formatstring( arrBuffer, constant::buffer::kMax1024, "%# %#: %#", pOperation->getTypeName(), pOperation->getPath().c_str(), pOperation->getError().c_str() );
-            outListError.emplace_back( arrBuffer );
-        }
     }
 } // namespace sw

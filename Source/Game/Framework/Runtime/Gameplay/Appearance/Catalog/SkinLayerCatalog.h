@@ -208,10 +208,14 @@ namespace sw
         float32 _roughness{ 0.5f };
         float32 _metallic{ 0.0f };
 
-        /** @brief 섞기 한 번입니다. 결과 = lerp(아래, 섞은 색, 덮임). */
-        static float3 blend( const float3& below, const float3& layer, float32 coverage, SkinLayerBlend mode );
         /** @brief 이 값 위에 층들을 차례로(앞이 아래) 합친 값입니다. */
         SkinSurfaceSample composite( span<const SkinLayerSample> listLayer ) const;
+
+    private:
+        friend struct SkinSurfaceSampleTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 섞기 한 번입니다. 결과 = lerp(아래, 섞은 색, 덮임). */
+        static float3 blend( const float3& below, const float3& layer, float32 coverage, SkinLayerBlend mode );
     };
 
     /** @class SkinLayerCatalog @brief `<SkinLayerCatalog><SkinLayer …/></SkinLayerCatalog>`(`*.skinlayers.xml`)를 읽습니다. */
@@ -219,10 +223,12 @@ namespace sw
     {
     public:
         [[nodiscard]] bool load( const XMLNode& root, ValidationContext& context, const XMLSourceText& source );
-        void               clear() { _layerCatalog.clear(); }
 
         const SkinLayerDef*         findLayer( const hashed_string& id ) const { return _layerCatalog.find( id ); }
         const vector<SkinLayerDef>& getLayers() const { return _layerCatalog.getAll(); }
+
+    private:
+        void clear() { _layerCatalog.clear(); }
 
     private:
         GameCatalog<SkinLayerDef> _layerCatalog{};

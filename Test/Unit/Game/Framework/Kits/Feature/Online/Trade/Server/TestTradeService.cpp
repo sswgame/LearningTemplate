@@ -21,6 +21,7 @@
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
+#include "Unit/Game/Framework/Runtime/Online/Store/Server/MemoryServiceDatabaseTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestTradeService )
 
@@ -642,7 +643,7 @@ SW_TEST_CASE( TradeServiceTest, StoreFailureIsUnavailable )
 {
     TradeServiceFixture fixture;
     const uint64        tradeID = fixture.invite( kAliceSlot, "bob" )._snapshot._tradeID;
-    fixture._pRig->_database.armFault( ServiceStoreFault::RejectCommit );
+    MemoryServiceDatabaseTestAccess::armFault( fixture._pRig->_database, ServiceStoreFault::RejectCommit );
     TradeRespondRequest request;
     request._tradeID = tradeID;
     request._bAccept = SW_TRUE;

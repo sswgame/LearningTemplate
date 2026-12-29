@@ -42,7 +42,6 @@ namespace sw
         ~TriggerWeightOverrideComponent() override = default;
 
         float32 getWeight() const { return _weight; }
-        void    setWeight( float32 weight ) { _weight = weight; }
 
     private:
         PROPERTY( Category = "Gimmick", DisplayName = "Weight", Min = 0.0, Units = kg )
@@ -89,12 +88,6 @@ namespace sw
         /** @brief 아직 회로가 읽지 않은 피해와 사용 수입니다. 둘 다 없으면 쓰는 것이 없습니다. */
         SW_DECLARE_STATE_IO_IN_PLACE();
 
-        /** @brief 겹친 것으로 인정할 오브젝트인지 판정합니다. 필요한 태그를 모두 가지고 있으면 true 이고, 필요한 태그가 없으면 모든 오브젝트를 인정합니다. */
-        bool canAcceptOccupant( const GameObject& object ) const;
-        /** @brief 바깥(테스트나 게임 규칙)이 겹친 것을 직접 추가하거나 뺍니다. 겹침 사건과 같은 목록 · 겹침 색인을 씁니다(`_listOccupant` 를 바꾸는 유일한 길). */
-        void addOccupant( const GameObject& object );
-        void removeOccupant( GameObjectHandle handle );
-
         int32 getOccupantCount() const { return static_cast<int32>( _listOccupant.size() ); }
         /** @brief 겹친 것들의 무게 합입니다. `TriggerWeightOverrideComponent`, 강체 질량, 기본 무게 순으로 찾아서 씁니다. 사라진 것은 세지 않습니다. */
         FUNCTION( Watch = "Gimmick.OccupantWeight", Tooltip = "Weight of what overlaps the target's gimmick trigger (kg, the pressure plate's reading)" )
@@ -123,6 +116,8 @@ namespace sw
         void onUnregister( GameObjectManager& manager ) override;
 
     private:
+        friend struct GimmickTriggerComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 겹치기 시작한 것(`GameObjectEvents::_overlapBegin`)을 거름에 맞으면 겹친 것 목록에 넣습니다. */
         void handleOverlapBegin( const OverlapInfo& overlap );
         /** @brief 겹침이 끝난 것(`GameObjectEvents::_overlapEnd`)을 목록에서 뺍니다. 몸과 트리거를 함께 세면 둘 다 나가야 뺍니다. 상대가 사라졌으면 살아 있지 않은 핸들을 모두 뺍니다. */
@@ -130,6 +125,11 @@ namespace sw
 
         /** @brief 겹침 색인입니다(등록된 동안 있다). `_listOccupant` 는 `addOccupant` · `removeOccupant` 로만 바꿔 색인과 같이 간다. */
         OccupantIndex* findOccupantIndex() const;
+        /** @brief 겹친 것으로 인정할 오브젝트인지 판정합니다. 필요한 태그를 모두 가지고 있으면 true 이고, 필요한 태그가 없으면 모든 오브젝트를 인정합니다. */
+        bool canAcceptOccupant( const GameObject& object ) const;
+        /** @brief 바깥(테스트나 게임 규칙)이 겹친 것을 직접 추가하거나 뺍니다. 겹침 사건과 같은 목록 · 겹침 색인을 씁니다(`_listOccupant` 를 바꾸는 유일한 길). */
+        void addOccupant( const GameObject& object );
+        void removeOccupant( GameObjectHandle handle );
 
     private:
         PROPERTY( Interface = IOverlapOccupantSource )

@@ -212,11 +212,6 @@ namespace sw::editor
         return matches( type, string_view{ pPath } );
     }
 
-    bool EditorAssetTypeRegistry::matchesAny( string_view path )
-    {
-        return findTypeInfoForPath( path ) != nullptr;
-    }
-
     bool EditorAssetTypeRegistry::matchesOther( string_view path )
     {
         if ( path.empty() )
@@ -389,7 +384,6 @@ namespace sw::editor
 
     string_view EditorAssetTypeRegistry::matchingFocusedPath( const EditorAssetType& type )
     {
-
         const string& focused = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().getFocusedAssetPath();
         if ( matches( type, focused ) == false )
             return {};

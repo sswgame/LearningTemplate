@@ -275,91 +275,6 @@ namespace sw
             detachHost();
         }
 
-        /** @brief 키트 응답 @p reply 로 끝냅니다. 저장소 완료가 부릅니다. */
-        template <typename TKey>
-        bool respond( OnlineServerCall<TKey> call, const typename MethodOf<TKey>::Reply& reply )
-        {
-            return completeCall( call._callID, reply );
-        }
-
-        /**
-         * @brief 호출 번호 @p callID 를 키트 응답 @p reply 로 끝냅니다. 로직의 완료 큐처럼 메서드를 모르는 자리가 씁니다(메서드마다 응답 형식이 같은 키트).
-         * @details 표에 없는 번호(내부 작업의 태그, 이미 끝난 호출)는 조용히 false 입니다.
-         */
-        template <typename TReply>
-        bool completeCall( uint64 callID, const TReply& reply )
-        {
-            if ( _calls.isOpen( callID ) == false )
-                return false;
-            return _calls.template respond<typename TProtocol::MessageTypes>( callID, reply, getResultIndex( reply ) );
-        }
-
-        /** @brief 호출 번호 @p callID 를 공통 범주 @p errorCode 로 끝냅니다. 완료 큐처럼 메서드를 모르는 자리가 씁니다. 표에 없는 번호는 조용히 false 입니다. */
-        bool failCall( uint64 callID, uint16 errorCode )
-        {
-            if ( _calls.isOpen( callID ) == false )
-                return false;
-            return _calls.fail( callID, errorCode );
-        }
-
-        /**
-         * @brief 호출 번호 @p callID 를 `kRateLimited` 로 끝내며 몸에 기다릴 시간 @p retryAfter 를 싣습니다. 표에 없는 번호는 조용히 false 입니다.
-         * @details 몸 없는 `kRateLimited` 는 클라이언트의 재시도가 창이 열리기 전에 다시 옵니다. 창으로 거절하는 키트는 `failCall` 이 아니라 이것을 씁니다.
-         */
-        bool failRateLimited( uint64 callID, Duration retryAfter )
-        {
-            if ( _calls.isOpen( callID ) == false )
-                return false;
-            BitWriter detail;
-            OnlineError::writeRetryAfter( detail, retryAfter );
-            return _calls.fail( callID, OnlineError::kRateLimited, &detail );
-        }
-
-        /**
-         * @brief 호출 번호 @p callID 를 저장 함수의 결과 @p outcome 으로 끝냅니다. 공통 범주면 `failCall`, 아니면 @p reply 입니다. 완료 큐로 답하는 키트가 씁니다.
-         * @details 키트 결과 열거형에 공통 범주를 두지 않는다 — 실패는 이 길로만 나가므로 보존 · 지표가 형식에서 나온다.
-         */
-        template <typename TResult, typename TReply>
-        bool finishCall( uint64 callID, const OnlineServiceResult<TResult>& result, const TReply& reply )
-        {
-            return result.isFailed() ? failCall( callID, result._errorCode ) : completeCall( callID, reply );
-        }
-
-        /**
-         * @brief 로직의 완료 @p completion 으로 호출 @p callID 를 끝냅니다. 응답 타입은 그 호출의 메서드(표지)에서 나옵니다.
-         * @details 완료가 메서드를 모르는 로직(친구 · 길드처럼 완료 형식 하나로 답하는 키트)이 씁니다. 파생은 응답 타입마다 공개 `fillReply( XxxReply&, TCompletion& )` 를 두고,
-         *          완료의 `_result` 는 `OnlineServiceResult` 이어야 합니다(공통 범주면 `failCall`). 그 메서드의 응답 타입에 맞는 `fillReply` 가 없으면 조립 실수이므로
-         *          어서션을 내고 `kInternal` 로 끝냅니다. 표에 없는 번호(내부 작업 · 끝난 호출)는 조용히 false 입니다.
-         */
-        template <typename TCompletion>
-        bool completeByMethod( uint64 callID, TCompletion& completion )
-        {
-            const optional<int32> foundMethod = _calls.findMethodIndex( callID );
-            if ( foundMethod.has_value() == false )
-                return false;
-            const int32 methodIndex = *foundMethod;
-            if ( completion._result.isFailed() )
-                return failCall( callID, completion._result._errorCode );
-            CompletionVisitor<TCompletion> visitor{ *this, completion, callID, SW_FALSE };
-            (void)TProtocol::Table::visitMethod( TProtocol::Table::toMethodID( methodIndex ), visitor );
-            return visitor._bDone == SW_TRUE;
-        }
-
-        /**
-         * @brief 로직이 쌓은 완료를 @p inoutListScratch 로 꺼내 호출마다 `completeByMethod` 로 끝냅니다. 완료는 요청 태그(`_requestTag`)와 `_result` 를 가져야 하고, 로직은 `takeCompletions( vector<TCompletion>& )` 를 냅니다.
-         * @details 요청 태그가 0 이거나 연결이 그사이 닫혔으면 버립니다(`completeByMethod` 가 조용히 false). 목록은 틱 사이에 용량을 쓰도록 호출하는 쪽이 든다.
-         */
-        template <typename TLogic, typename TCompletion>
-        void completeAllByMethod( TLogic& logic, vector<TCompletion>& inoutListScratch )
-        {
-            inoutListScratch.clear();
-            logic.takeCompletions( inoutListScratch );
-            for ( TCompletion& completion : inoutListScratch )
-            {
-                (void)completeByMethod( completion._requestTag, completion );
-            }
-        }
-
         /** @brief 열린 호출이 없고 저장소에 맡긴 일도 없으면 true 입니다. 종료 대기(`flushUntilIdle`)가 이것을 본다. */
         bool isIdle() const { return _calls.isEmpty() && _store.isIdle(); }
         /**
@@ -373,13 +288,6 @@ namespace sw
         bool fail( OnlineServerCall<TKey> call, uint16 errorCode )
         {
             return _calls.fail( call._callID, errorCode );
-        }
-
-        /** @brief 저장 함수의 결과로 끝냅니다. 공통 범주면 `fail`, 아니면 `respond` 입니다. */
-        template <typename TKey, typename TResult>
-        bool finish( OnlineServerCall<TKey> call, const OnlineServiceResult<TResult>& result, const typename MethodOf<TKey>::Reply& reply )
-        {
-            return result.isFailed() ? fail( call, result._errorCode ) : respond( call, reply );
         }
 
     protected:
@@ -476,6 +384,86 @@ namespace sw
             }
         }
 
+        /** @brief 키트 응답 @p reply 로 끝냅니다. 저장소 완료가 부릅니다. */
+        template <typename TKey>
+        bool respond( OnlineServerCall<TKey> call, const typename MethodOf<TKey>::Reply& reply )
+        {
+            return completeCall( call._callID, reply );
+        }
+
+        /** @brief 호출 번호 @p callID 를 공통 범주 @p errorCode 로 끝냅니다. 완료 큐처럼 메서드를 모르는 자리가 씁니다. 표에 없는 번호는 조용히 false 입니다. */
+        bool failCall( uint64 callID, uint16 errorCode )
+        {
+            if ( _calls.isOpen( callID ) == false )
+                return false;
+            return _calls.fail( callID, errorCode );
+        }
+
+        /**
+         * @brief 호출 번호 @p callID 를 `kRateLimited` 로 끝내며 몸에 기다릴 시간 @p retryAfter 를 싣습니다. 표에 없는 번호는 조용히 false 입니다.
+         * @details 몸 없는 `kRateLimited` 는 클라이언트의 재시도가 창이 열리기 전에 다시 옵니다. 창으로 거절하는 키트는 `failCall` 이 아니라 이것을 씁니다.
+         */
+        bool failRateLimited( uint64 callID, Duration retryAfter )
+        {
+            if ( _calls.isOpen( callID ) == false )
+                return false;
+            BitWriter detail;
+            OnlineError::writeRetryAfter( detail, retryAfter );
+            return _calls.fail( callID, OnlineError::kRateLimited, &detail );
+        }
+
+        /**
+         * @brief 호출 번호 @p callID 를 저장 함수의 결과 @p outcome 으로 끝냅니다. 공통 범주면 `failCall`, 아니면 @p reply 입니다. 완료 큐로 답하는 키트가 씁니다.
+         * @details 키트 결과 열거형에 공통 범주를 두지 않는다 — 실패는 이 길로만 나가므로 보존 · 지표가 형식에서 나온다.
+         */
+        template <typename TResult, typename TReply>
+        bool finishCall( uint64 callID, const OnlineServiceResult<TResult>& result, const TReply& reply )
+        {
+            return result.isFailed() ? failCall( callID, result._errorCode ) : completeCall( callID, reply );
+        }
+
+        /**
+         * @brief 로직의 완료 @p completion 으로 호출 @p callID 를 끝냅니다. 응답 타입은 그 호출의 메서드(표지)에서 나옵니다.
+         * @details 완료가 메서드를 모르는 로직(친구 · 길드처럼 완료 형식 하나로 답하는 키트)이 씁니다. 파생은 응답 타입마다 공개 `fillReply( XxxReply&, TCompletion& )` 를 두고,
+         *          완료의 `_result` 는 `OnlineServiceResult` 이어야 합니다(공통 범주면 `failCall`). 그 메서드의 응답 타입에 맞는 `fillReply` 가 없으면 조립 실수이므로
+         *          어서션을 내고 `kInternal` 로 끝냅니다. 표에 없는 번호(내부 작업 · 끝난 호출)는 조용히 false 입니다.
+         */
+        template <typename TCompletion>
+        bool completeByMethod( uint64 callID, TCompletion& completion )
+        {
+            const optional<int32> foundMethod = _calls.findMethodIndex( callID );
+            if ( foundMethod.has_value() == false )
+                return false;
+            const int32 methodIndex = *foundMethod;
+            if ( completion._result.isFailed() )
+                return failCall( callID, completion._result._errorCode );
+            CompletionVisitor<TCompletion> visitor{ *this, completion, callID, SW_FALSE };
+            (void)TProtocol::Table::visitMethod( TProtocol::Table::toMethodID( methodIndex ), visitor );
+            return visitor._bDone == SW_TRUE;
+        }
+
+        /**
+         * @brief 로직이 쌓은 완료를 @p inoutListScratch 로 꺼내 호출마다 `completeByMethod` 로 끝냅니다. 완료는 요청 태그(`_requestTag`)와 `_result` 를 가져야 하고, 로직은 `takeCompletions( vector<TCompletion>& )` 를 냅니다.
+         * @details 요청 태그가 0 이거나 연결이 그사이 닫혔으면 버립니다(`completeByMethod` 가 조용히 false). 목록은 틱 사이에 용량을 쓰도록 호출하는 쪽이 든다.
+         */
+        template <typename TLogic, typename TCompletion>
+        void completeAllByMethod( TLogic& logic, vector<TCompletion>& inoutListScratch )
+        {
+            inoutListScratch.clear();
+            logic.takeCompletions( inoutListScratch );
+            for ( TCompletion& completion : inoutListScratch )
+            {
+                (void)completeByMethod( completion._requestTag, completion );
+            }
+        }
+
+        /** @brief 저장 함수의 결과로 끝냅니다. 공통 범주면 `fail`, 아니면 `respond` 입니다. */
+        template <typename TKey, typename TResult>
+        bool finish( OnlineServerCall<TKey> call, const OnlineServiceResult<TResult>& result, const typename MethodOf<TKey>::Reply& reply )
+        {
+            return result.isFailed() ? fail( call, result._errorCode ) : respond( call, reply );
+        }
+
     private:
         struct RequestVisitor
         {
@@ -557,6 +545,18 @@ namespace sw
                 return static_cast<int32>( reply._result );
             else
                 return 0;
+        }
+
+        /**
+         * @brief 호출 번호 @p callID 를 키트 응답 @p reply 로 끝냅니다. 로직의 완료 큐처럼 메서드를 모르는 자리가 씁니다(메서드마다 응답 형식이 같은 키트).
+         * @details 표에 없는 번호(내부 작업의 태그, 이미 끝난 호출)는 조용히 false 입니다.
+         */
+        template <typename TReply>
+        bool completeCall( uint64 callID, const TReply& reply )
+        {
+            if ( _calls.isOpen( callID ) == false )
+                return false;
+            return _calls.template respond<typename TProtocol::MessageTypes>( callID, reply, getResultIndex( reply ) );
         }
 
     protected:

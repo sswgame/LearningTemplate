@@ -75,6 +75,19 @@ namespace sw
                     return RHIFormat::B8G8R8A8_UNORM;
                 return RHIFormat::Unknown;
             }
+
+            /** @brief 항목 목록의 해시입니다(레이아웃 포함). 장치 없이 돌아 단위 테스트가 본다. */
+            static uint64 makeKeyHash( WGPUBindGroupLayout layout, const vector<WGPUBindGroupEntry>& listEntry )
+            {
+                // 프로세스 안 컨테이너 키라 핸들 주소를 그대로 섞는다(`Local` 은 포인터를 키 해시로 접는다). 칸 나열은 `tieEntryKey` 한 곳이다.
+                uint64 hash = Hash::compute<HashAlgorithm::Local>( layout );
+                for ( const WGPUBindGroupEntry& entry : listEntry )
+                {
+                    std::apply( [&hash]( const auto&... field )
+                    { ( ( hash = Hash::compute<HashAlgorithm::Local>( hash, field ) ), ... ); }, WebGPURHIDeviceInternal::tieEntryKey( entry ) );
+                }
+                return hash;
+            }
         };
     } // namespace
 
@@ -111,18 +124,6 @@ namespace sw
     {
     }
 
-    uint64 WebGPUBindGroupCache::makeKeyHash( WGPUBindGroupLayout layout, const vector<WGPUBindGroupEntry>& listEntry )
-    {
-        // 프로세스 안 컨테이너 키라 핸들 주소를 그대로 섞는다(`Local` 은 포인터를 키 해시로 접는다). 칸 나열은 `tieEntryKey` 한 곳이다.
-        uint64 hash = Hash::compute<HashAlgorithm::Local>( layout );
-        for ( const WGPUBindGroupEntry& entry : listEntry )
-        {
-            std::apply( [&hash]( const auto&... field )
-            { ( ( hash = Hash::compute<HashAlgorithm::Local>( hash, field ) ), ... ); }, WebGPURHIDeviceInternal::tieEntryKey( entry ) );
-        }
-        return hash;
-    }
-
     bool WebGPUBindGroupCache::isSameEntryList( const vector<WGPUBindGroupEntry>& listA, const vector<WGPUBindGroupEntry>& listB )
     {
         if ( listA.size() != listB.size() )
@@ -137,7 +138,7 @@ namespace sw
 
     WGPUBindGroup WebGPUBindGroupCache::getOrCreate( WGPUDevice device, WGPUBindGroupLayout layout, const vector<WGPUBindGroupEntry>& listEntry )
     {
-        vector<CachedGroup>& listBucket = _mapGroup[makeKeyHash( layout, listEntry )];
+        vector<CachedGroup>& listBucket = _mapGroup[WebGPURHIDeviceInternal::makeKeyHash( layout, listEntry )];
         for ( CachedGroup& cached : listBucket )
         {
             if ( cached._layout.get() == layout && isSameEntryList( cached._listEntry, listEntry ) )
@@ -1134,18 +1135,6 @@ namespace sw
         if ( _bImmediateSubmit != SW_FALSE )
             submitPending();
         openFrameEncoder();
-    }
-
-    void WebGPURHIDevice::executeCommandListImmediateInternal( IRHICommandList* pCmdList )
-    {
-        WebGPURHICommandContext* const pList = static_cast<WebGPURHICommandContext*>( pCmdList );
-        if ( pList == nullptr )
-            return;
-        WebGPUOwned<WGPUCommandBuffer> commands = pList->takeFinishedCommandBuffer();
-        if ( commands == nullptr )
-            return;
-        _listPendingCommandBuffer.push_back( std::move( commands ) );
-        submitPending();
     }
 
     void WebGPURHIDevice::allocateConstantSlice( const void* pData, uint32 size, uint64 bindBytes, WGPUBuffer& outBuffer, uint64& outOffset )

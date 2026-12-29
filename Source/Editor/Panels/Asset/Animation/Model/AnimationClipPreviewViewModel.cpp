@@ -21,6 +21,15 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        /** @brief @p animator 가 읽은 클립 @p clipPath 입니다. 아직 읽지 않았거나 읽지 못했으면 nullptr 입니다. */
+        const AnimationClip* findOpenClip( const SkeletalAnimatorComponent& animator, string_view clipPath )
+        {
+            return animator.findClip( hashed_string( PathUtil::removeExtension( clipPath ) ) ); // `playClip` 이 이 열쇠로 파일을 읽어 두었다(`preloadClipFile`)
+        }
+    } // namespace
+
     AnimationClipPreviewViewModel::AnimationClipPreviewViewModel()
         : _body{}
         , _playedClipPath{}
@@ -65,11 +74,6 @@ namespace sw::editor
     {
         GameObject* pBody = EditorSceneUtil::findObjectInScene( pScene, _body.getObject() );
         return pBody != nullptr ? pBody->getComponent<SkeletalAnimatorComponent>() : nullptr;
-    }
-
-    const AnimationClip* AnimationClipPreviewViewModel::findOpenClip( const SkeletalAnimatorComponent& animator, string_view clipPath )
-    {
-        return animator.findClip( hashed_string( PathUtil::removeExtension( clipPath ) ) ); // `playClip` 이 이 열쇠로 파일을 읽어 두었다(`preloadClipFile`)
     }
 
     void AnimationClipPreviewViewModel::syncBody( Scene* pScene, string_view clipPath )

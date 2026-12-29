@@ -36,8 +36,6 @@ namespace sw
 
         void onTick( TickContext& context ) override;
 
-        /** @brief 입었으면 벗고, 아니면 입습니다(게임 스레드, 틱 밖). 가방에 강화복이 없거나, 동력도 코어도 없으면 false 입니다. */
-        bool toggleWorn();
         /** @brief 입었고 동력이 있으면 물기를 받고 동력을 줄입니다. 받지 않았으면 false 입니다. */
         bool absorbBite();
         /** @brief 입은 동안의 이동 배율입니다. 동력이 없으면 `_emptySpeedScale` 입니다. */
@@ -47,6 +45,10 @@ namespace sw
         bool isWorn() const { return _bWorn != SW_FALSE; }
         FUNCTION( Watch = "Suit.Charge", Tooltip = "Power left in the suit in seconds" )
         float32 getCharge() const { return _charge; }
+
+    private:
+        /** @brief 입었으면 벗고, 아니면 입습니다(게임 스레드, 틱 밖). 가방에 강화복이 없거나, 동력도 코어도 없으면 false 입니다. */
+        bool toggleWorn();
 
     private:
         PROPERTY( Category = "Suit", DisplayName = "Wear Button", Tooltip = "Pawn button that puts the suit on and takes it off" )

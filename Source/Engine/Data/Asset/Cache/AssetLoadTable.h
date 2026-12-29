@@ -210,8 +210,6 @@ namespace sw
         uint32 followRefs() { return _table.followRefs(); }
         /** @brief 프레임 경계(게임 스레드, 틱 밖)에서 정리가 남긴 옛 판을 놓습니다. 다시 읽은 뒤 두 번째 경계에서 놓인다. */
         size_t collectRetired() { return _table.collectRetired(); }
-        /** @brief 살아 있는 판 수입니다(옛 판 포함). */
-        size_t countVersions() const { return _table.countVersions(); }
 
         /** @brief 그 경로를 지금 쥔 값입니다. 없으면 nullptr 입니다. */
         shared_ptr<ValueType> findLive( string_view path ) const { return _table.findLive( TPolicy::makeKey( path ) ); }
@@ -405,6 +403,8 @@ namespace sw
         }
 
     private:
+        friend struct AssetLoadTableTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 표가 쥔 값 하나입니다. */
         struct HeldValue
         {
@@ -432,6 +432,9 @@ namespace sw
                 }
             }
         }
+
+        /** @brief 살아 있는 판 수입니다(옛 판 포함). */
+        size_t countVersions() const { return _table.countVersions(); }
 
     private:
         WeakInternTable<string, ValueType>                              _table;

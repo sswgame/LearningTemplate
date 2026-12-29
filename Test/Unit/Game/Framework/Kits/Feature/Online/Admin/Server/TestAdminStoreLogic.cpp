@@ -4,7 +4,6 @@
 
 #include "Game/Framework/Kits/Feature/Online/Admin/Server/AdminStoreLogic.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IUserContentModeration.h"
-#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceIdempotency.h"
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountNameIndex.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
@@ -16,8 +15,10 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Admin/Server/AdminTestAudit.h"
+#include "Unit/Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceIdempotencyTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
+#include "Unit/Game/Framework/Runtime/Online/Store/Server/MemoryServiceDatabaseTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestAdminStoreLogic )
@@ -238,9 +239,9 @@ SW_TEST_CASE( AdminStoreLogicTest, AdjustIsIdempotent )
     Fixture    fixture;
     AdminReply reply;
     SW_REQUIRE_TRUE( AdminStoreLogic::execute( fixture.database, makeAdjust( kOperator, 100, 3 ), reply ) == AdminResult::Ok );
-    const uint64 hashAfterFirst = fixture.database.computeContentHash();
+    const uint64 hashAfterFirst = MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database );
     SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeAdjust( kOperator, 100, 3 ), reply ) == AdminResult::Ok );
-    SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashAfterFirst );
+    SW_EXPECT_EQUAL( MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database ), hashAfterFirst );
     SW_EXPECT_EQUAL( getGoldOf( fixture.database ), int64( 100 ) );
 }
 
@@ -260,7 +261,7 @@ SW_TEST_CASE( AdminStoreLogicTest, RevokeCannotGoNegative )
 SW_TEST_CASE( AdminStoreLogicTest, MutationsNeedMemoAndKey )
 {
     Fixture      fixture;
-    const uint64 hashBefore = fixture.database.computeContentHash();
+    const uint64 hashBefore = MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database );
     AdminReply   reply;
     AdminCommand noMemo = makeAdjust( kOperator, 10, 7 );
     noMemo._request._memo.clear();
@@ -268,7 +269,7 @@ SW_TEST_CASE( AdminStoreLogicTest, MutationsNeedMemoAndKey )
     AdminCommand noKey = makeAdjust( kOperator, 10, 0 );
     noKey._keyHigh     = 0;
     SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, noKey, reply ).hasError( OnlineError::kInvalidRequest ) );
-    SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashBefore );
+    SW_EXPECT_EQUAL( MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database ), hashBefore );
 }
 
 /** @brief [AdminStoreLogicTest] 계정 삭제 → GM 키트에 그 계정의 레코드 0: 등급(`admin_role`)이 지워지고 다른 계정의 등급은 남는다(감사 P0-7) */
@@ -293,17 +294,17 @@ SW_TEST_CASE( AdminStoreLogicTest, AccountDeletionErasesCommandIdempotency )
     AdminReply reply;
     SW_REQUIRE_TRUE( AdminStoreLogic::execute( fixture.database, makeAdjust( kOperator, 100, 11 ), reply ) == AdminResult::Ok );
     SW_REQUIRE_TRUE( AdminStoreLogic::execute( fixture.database, makeAdjust( kSuper, 100, 12 ), reply ) == AdminResult::Ok );
-    SW_REQUIRE_EQUAL( 2, fixture.database.countRecords( ServiceIdempotency::getTable().getName() ) );
+    SW_REQUIRE_EQUAL( 2, fixture.database.countRecords( ServiceIdempotencyTestAccess::getTable().getName() ) );
     SW_REQUIRE_TRUE( AdminStoreLogic::deleteAccount( fixture.database, kOperator, kNow ) == ServiceStoreResult::Ok );
-    SW_EXPECT_EQUAL( 1, fixture.database.countRecords( ServiceIdempotency::getTable().getName() ) ); // 다른 운영자의 기록은 남는다
-    SW_EXPECT_EQUAL( 1, fixture.database.countRecords( ServiceIdempotency::getExpiryTable().getName() ) );
+    SW_EXPECT_EQUAL( 1, fixture.database.countRecords( ServiceIdempotencyTestAccess::getTable().getName() ) ); // 다른 운영자의 기록은 남는다
+    SW_EXPECT_EQUAL( 1, fixture.database.countRecords( ServiceIdempotencyTestAccess::getExpiryTable().getName() ) );
 }
 
 /** @brief [AdminStoreLogicTest] 없는 계정에 지급하면 UnknownAccount 이고 아무것도 쓰지 않는다. 계정 색인이 없으면 확인할 수 없어 Unavailable 이다(감사 O-16) */
 SW_TEST_CASE( AdminStoreLogicTest, AdjustToUnknownAccountIsRefused )
 {
     Fixture      fixture;
-    const uint64 hashBefore = fixture.database.computeContentHash();
+    const uint64 hashBefore = MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database );
     AdminReply   reply;
     AdminCommand typo        = makeAdjust( kOperator, 100, 8 );
     typo._request._accountID = kPlayer + 1;
@@ -311,7 +312,7 @@ SW_TEST_CASE( AdminStoreLogicTest, AdjustToUnknownAccountIsRefused )
     AdminCommand noIndex = makeAdjust( kOperator, 100, 9 );
     noIndex._pNameIndex  = nullptr;
     SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, noIndex, reply ).hasError( OnlineError::kUnavailable ) );
-    SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashBefore );
+    SW_EXPECT_EQUAL( MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database ), hashBefore );
 }
 
 /** @brief [AdminStoreLogicTest] 등급을 읽은 뒤 커밋 전에 강등된 운영자의 지급은 들어가지 않는다 — 등급 읽기가 커밋 조건이라 다시 읽고 Forbidden 이다(감사 "다음 할 일" 5 번) */
@@ -507,13 +508,13 @@ SW_TEST_CASE( AdminStoreLogicTest, RollbackRevertsOnce )
     SW_EXPECT_TRUE( LedgerStore::findJournal( fixture.database, preview._listRollback[0]._journalKey, original ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( LedgerStore::findJournal( fixture.database, LedgerStore::makeRevertKey( original._journalKey ), original ) == ServiceStoreResult::Ok );
 
-    const uint64 hashAfterFirst = fixture.database.computeContentHash();
+    const uint64 hashAfterFirst = MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database );
     AdminReply   again;
     SW_REQUIRE_TRUE( AdminStoreLogic::execute( fixture.database, makeRollback( kSecondSuper, AdminProtocol::Table::getIDOf<AdminApplyRollbackMethod>(), 44, preview._previewDigest ), again ) == AdminResult::Ok );
     SW_REQUIRE_EQUAL( 2, static_cast<int32>( again._listRollback.size() ) );
     SW_EXPECT_TRUE( again._listRollback[0]._status == AdminRollbackStatus::AlreadyReverted );
     SW_EXPECT_TRUE( again._listRollback[1]._status == AdminRollbackStatus::AlreadyReverted );
-    SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashAfterFirst );
+    SW_EXPECT_EQUAL( MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database ), hashAfterFirst );
 }
 
 /** @brief [AdminStoreLogicTest] 롤백 등급 아래(Operator)이거나 설정이 비면 Forbidden 이고 원장은 그대로다 */
@@ -538,11 +539,11 @@ SW_TEST_CASE( AdminStoreLogicTest, TakeDownContentIsAuditedOnce )
     AdminReply                  reply;
     SW_REQUIRE_TRUE( AdminStoreLogic::execute( fixture.database, makeTakeDown( kOperator, moderation, 70 ), reply ) == AdminResult::Ok );
     SW_EXPECT_EQUAL( 1, countTakeDownAudit( fixture.database ) );
-    const uint64 hashAfterFirst = fixture.database.computeContentHash();
+    const uint64 hashAfterFirst = MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database );
     SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeTakeDown( kOperator, moderation, 70 ), reply ) == AdminResult::Ok );
     SW_EXPECT_EQUAL( SW_TRUE, reply._bReplayed );
     SW_EXPECT_EQUAL( 1, moderation._callCount );
-    SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashAfterFirst );
+    SW_EXPECT_EQUAL( MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database ), hashAfterFirst );
 }
 
 /** @brief [AdminStoreLogicTest] 콘텐츠 내리기: 등급이 모자라거나 설정이 비면 Forbidden 이고 콘텐츠 키트를 부르지 않는다 */
@@ -673,9 +674,9 @@ SW_TEST_CASE( AdminStoreLogicTest, EquipmentGrantIssuesInstancesOnce )
     AdminReply reply;
     SW_REQUIRE_TRUE( AdminStoreLogic::execute( fixture.database, makeEquipmentGrant( kOperator, RoleLimit::kOperatorMaxEquipment, 70, 5 ), reply ) == AdminResult::Ok );
     SW_EXPECT_EQUAL( static_cast<int32>( RoleLimit::kOperatorMaxEquipment ), test::LedgerTestUtil::countAccountItems( fixture.database, kPlayer ) );
-    const uint64 hashAfterFirst = fixture.database.computeContentHash();
+    const uint64 hashAfterFirst = MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database );
     SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeEquipmentGrant( kOperator, RoleLimit::kOperatorMaxEquipment, 70, 6 ), reply ) == AdminResult::Ok );
-    SW_EXPECT_EQUAL( hashAfterFirst, fixture.database.computeContentHash() );
+    SW_EXPECT_EQUAL( hashAfterFirst, MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database ) );
 }
 
 /** @brief [AdminStoreLogicTest] 장비 지급의 거절: 권한 없는 등급 · 등급의 장비 상한을 넘는 수량은 Forbidden, 난수 없는 명령은 InvalidRequest 이고 개체가 생기지 않는다 */

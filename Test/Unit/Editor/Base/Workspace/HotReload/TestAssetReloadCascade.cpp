@@ -18,6 +18,7 @@
 #include "Engine/Rendering/Graphics/Material/Material.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Editor/Base/Asset/EditorAssetIndexTestAccess.h"
 #include "Unit/Editor/Base/Asset/EditorScratchDomain.h"
 #include "Engine/Data/Content/AssetID.h"
 
@@ -57,7 +58,7 @@ namespace
         outIndex.assign( EditorAssetIndexData{} );
         for ( const auto& [assetID, text] : mapText )
         {
-            outIndex.applyText( assetID, text );
+            sw::editor::EditorAssetIndexTestAccess::applyText( outIndex, assetID, text );
         }
     }
 

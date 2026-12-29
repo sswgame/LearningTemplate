@@ -399,16 +399,6 @@ namespace sw
         return {};
     }
 
-    bool PluralRuleSet::isEmpty() const
-    {
-        for ( const Rule& rule : _arrRule )
-        {
-            if ( rule.empty() == false )
-                return false;
-        }
-        return true;
-    }
-
     PluralCategory PluralRuleSet::select( const PluralOperands& operands ) const
     {
         for ( size_t index = 0; index < SW_COUNT_OF( _arrRule ); ++index )

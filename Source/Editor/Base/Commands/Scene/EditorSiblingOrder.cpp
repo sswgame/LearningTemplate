@@ -79,19 +79,20 @@ namespace sw::editor
                     transaction.recordSiblingOrder( edit._pObject, beforeKey, edit._key, kUndoLabel );
                 }
             }
+
+            /** @brief 표시 순서에서 @p pLeft 가 @p pRight 보다 앞이면 true 입니다(형제 번호, 같으면 오브젝트 id). */
+            static bool isBefore( const GameObject* pLeft, const GameObject* pRight )
+            {
+                if ( pLeft->getSiblingOrder() != pRight->getSiblingOrder() )
+                    return pLeft->getSiblingOrder() < pRight->getSiblingOrder();
+                return pLeft->getObjectID() < pRight->getObjectID();
+            }
         };
     } // namespace
 
-    bool EditorSiblingOrder::isBefore( const GameObject* pLeft, const GameObject* pRight )
-    {
-        if ( pLeft->getSiblingOrder() != pRight->getSiblingOrder() )
-            return pLeft->getSiblingOrder() < pRight->getSiblingOrder();
-        return pLeft->getObjectID() < pRight->getObjectID();
-    }
-
     void EditorSiblingOrder::sortSiblings( vector<GameObject*>& inoutListSibling )
     {
-        VectorUtil::sort<SortStability::Stable>( inoutListSibling, &EditorSiblingOrder::isBefore );
+        VectorUtil::sort<SortStability::Stable>( inoutListSibling, &EditorSiblingOrderInternal::isBefore );
     }
 
     void EditorSiblingOrder::collectChildrenInOrder( const GameObject& parent, vector<GameObject*>& outListChild )

@@ -221,38 +221,4 @@ namespace sw
         const uint32  slice         = MathUtil::min( static_cast<uint32>( MathUtil::max( slicePosition, 0.0f ) ), shaderslot::lightgrid::kDimZ - 1u );
         return ( slice * shaderslot::lightgrid::kDimY + tileY ) * shaderslot::lightgrid::kDimX + tileX;
     }
-
-    uint32 LightGrid::getGlobalLightCount() const
-    {
-        return _listWord.empty() ? 0u : _listWord[shaderslot::lightgrid::kWordGlobalCount];
-    }
-
-    uint32 LightGrid::getClusterLightCount( uint32 clusterIndex ) const
-    {
-        namespace grid = shaderslot::lightgrid;
-        if ( _listWord.empty() || clusterIndex >= shaderslot::lightgrid::kClusterCount )
-            return 0u;
-        return _listWord[_listWord[grid::kWordClusterBase] + clusterIndex * grid::kWordsPerCluster + 1u];
-    }
-
-    void LightGrid::collectLights( const float3& worldPosition, vector<uint32>& outListLightIndex ) const
-    {
-        namespace grid = shaderslot::lightgrid;
-        outListLightIndex.clear();
-        if ( _listWord.empty() )
-            return;
-        const uint32 indexBase   = _listWord[grid::kWordIndexBase];
-        const uint32 globalCount = _listWord[grid::kWordGlobalCount];
-        for ( uint32 entry = 0; entry < globalCount; ++entry )
-        {
-            outListLightIndex.push_back( _listWord[indexBase + entry] );
-        }
-        const uint32 clusterWord = _listWord[grid::kWordClusterBase] + computeClusterIndex( worldPosition ) * grid::kWordsPerCluster;
-        const uint32 first       = _listWord[clusterWord];
-        const uint32 count       = _listWord[clusterWord + 1u];
-        for ( uint32 entry = 0; entry < count; ++entry )
-        {
-            outListLightIndex.push_back( _listWord[indexBase + first + entry] );
-        }
-    }
 } // namespace sw

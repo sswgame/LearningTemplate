@@ -16,7 +16,35 @@
 #include "Game/Framework/Runtime/Gameplay/Survival/VisionConeComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Asset/Cache/SharedAssetRefTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+
+namespace sw
+{
+    /** @struct UtilityGridComponentTestAccess @brief `UtilityGridComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct UtilityGridComponentTestAccess
+    {
+        static int32 computeShutoffDay( uint32 seed, uint32 index, const UtilityDef& def ) { return UtilityGridComponent::computeShutoffDay( seed, index, def ); }
+    };
+
+    /** @struct CombatBuildComponentTestAccess @brief `CombatBuildComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CombatBuildComponentTestAccess
+    {
+        static bool buildNearest( CombatBuildComponent& self, GameObjectManager& manager ) { return self.buildNearest( manager ); }
+    };
+
+    /** @struct ClueSenseComponentTestAccess @brief `ClueSenseComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ClueSenseComponentTestAccess
+    {
+        static void setSenseActive( ClueSenseComponent& self, GameObjectManager& manager, bool bActive ) { self.setSenseActive( manager, bActive ); }
+    };
+
+    /** @struct InteractableComponentTestAccess @brief `InteractableComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct InteractableComponentTestAccess
+    {
+        static InstanceHighlightStyle getHighlightRequest( const InteractableComponent& self ) { return self.getHighlightRequest(); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestSurvivalOutage )
 
@@ -66,9 +94,9 @@ SW_TEST_CASE( SurvivalOutageTest, UtilityShutoffDayIsSeededInsideItsRange )
     UtilityDef def;
     def._minDay       = 1;
     def._maxDay       = 30;
-    const int32 first = UtilityGridComponent::computeShutoffDay( 11, 0, def );
+    const int32 first = UtilityGridComponentTestAccess::computeShutoffDay( 11, 0, def );
     SW_EXPECT_TRUE( 1 <= first && first <= 30 );
-    SW_EXPECT_EQUAL( first, UtilityGridComponent::computeShutoffDay( 11, 0, def ) );
+    SW_EXPECT_EQUAL( first, UtilityGridComponentTestAccess::computeShutoffDay( 11, 0, def ) );
 }
 
 /** @brief [SurvivalOutageTest] 기분 단계의 `moveSpeed` 수치가 이동 제약 창구를 지나 이동 컴포넌트에 닿습니다. */
@@ -79,7 +107,7 @@ SW_TEST_CASE( SurvivalOutageTest, DepressedMoodSlowsMovement )
     GameObjectManager manager;
     GameObject*       pObject = manager.createGameObject( hashed_string( "Survivor" ) );
     NeedsComponent*   pNeeds  = pObject->addComponent<NeedsComponent>();
-    pNeeds->setCatalog( SharedAssetRef<NeedCatalog>::borrow( &needs ) );
+    pNeeds->setCatalog( SharedAssetRefTestAccess::borrow( &needs ) );
     SW_EXPECT_NEAR( 1.0f, MovementConstraint::read( *pObject )._speedScale, 1.0e-3f );
 
     SW_REQUIRE_TRUE( pNeeds->setNeedRatio( hashed_string( "mood" ), 0.1f ) );
@@ -98,9 +126,9 @@ SW_TEST_CASE( SurvivalOutageTest, CombatBuildRaisesTheNearestSiteOnce )
     BarricadeComponent* pBarricade = pWall->addComponent<BarricadeComponent>();
     test::ReflectedFieldRead::write( *pBarricade, "_bStartsAsSite", uint8{ SW_TRUE } );
 
-    SW_EXPECT_TRUE( pBuild->buildNearest( manager ) );
+    SW_EXPECT_TRUE( CombatBuildComponentTestAccess::buildNearest( *pBuild, manager ) );
     SW_EXPECT_TRUE( pBarricade->isStanding() );
-    SW_EXPECT_FALSE( pBuild->buildNearest( manager ) );
+    SW_EXPECT_FALSE( CombatBuildComponentTestAccess::buildNearest( *pBuild, manager ) );
     SW_EXPECT_EQUAL( 1, pBuild->getBuildCount() );
 }
 
@@ -116,15 +144,15 @@ SW_TEST_CASE( SurvivalOutageTest, ClueSenseMarksOnlyWhatIsNear )
     InteractableComponent* pInteractable = pClue->addComponent<InteractableComponent>();
     pInteractable->setDefinition( InteractionDef{} );
 
-    pSense->setSenseActive( manager, true );
+    ClueSenseComponentTestAccess::setSenseActive( *pSense, manager, true );
     SW_EXPECT_EQUAL( 1, pSense->getMarkedCount() );
     // 고른 대상의 요청이 켜졌다 꺼져도 감각의 강조는 남는다
     pInteractable->setHighlightRequested( InteractionHighlightSource::Focus, true );
     pInteractable->setHighlightRequested( InteractionHighlightSource::Focus, false );
-    SW_EXPECT_TRUE( pInteractable->getHighlightRequest() == InstanceHighlightStyle::Outline );
-    pSense->setSenseActive( manager, false );
+    SW_EXPECT_TRUE( InteractableComponentTestAccess::getHighlightRequest( *pInteractable ) == InstanceHighlightStyle::Outline );
+    ClueSenseComponentTestAccess::setSenseActive( *pSense, manager, false );
     SW_EXPECT_EQUAL( 0, pSense->getMarkedCount() );
-    SW_EXPECT_TRUE( pInteractable->getHighlightRequest() == InstanceHighlightStyle::None );
+    SW_EXPECT_TRUE( InteractableComponentTestAccess::getHighlightRequest( *pInteractable ) == InstanceHighlightStyle::None );
 }
 
 SW_TEST_FILE_END()

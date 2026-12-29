@@ -17,19 +17,6 @@ namespace sw
         int32  _squad{ 0 };
         bool   _bAlive{ true };
 
-        /** @brief @p member 의 수평 @p radius 안에 살아 있는 적이 있으면 교전 중입니다. */
-        static bool isEngaged( const vector<SquadSpawnMember>& listSoldier, const SquadSpawnMember& member, float32 radius )
-        {
-            for ( const SquadSpawnMember& other : listSoldier )
-            {
-                if ( other._team == member._team || other._bAlive == false )
-                    continue;
-                if ( float3::getHorizontalDistance( member._position, other._position ) <= radius )
-                    return true;
-            }
-            return false;
-        }
-
         /** @brief @p self 가 부활할 수 있는 분대원의 첨자를 @p outListIndex 에 담습니다. */
         static void collectSpawnCandidates( const vector<SquadSpawnMember>& listSoldier, int32 self, float32 engagedRadius, vector<int32>& outListIndex )
         {
@@ -44,6 +31,20 @@ namespace sw
                 if ( bCandidate && isEngaged( listSoldier, other, engagedRadius ) == false )
                     outListIndex.push_back( index );
             }
+        }
+
+    private:
+        /** @brief @p member 의 수평 @p radius 안에 살아 있는 적이 있으면 교전 중입니다. */
+        static bool isEngaged( const vector<SquadSpawnMember>& listSoldier, const SquadSpawnMember& member, float32 radius )
+        {
+            for ( const SquadSpawnMember& other : listSoldier )
+            {
+                if ( other._team == member._team || other._bAlive == false )
+                    continue;
+                if ( float3::getHorizontalDistance( member._position, other._position ) <= radius )
+                    return true;
+            }
+            return false;
         }
     };
 } // namespace sw

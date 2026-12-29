@@ -11,6 +11,7 @@
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/Graphics/Mesh/MeshSkinBindingTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestMeshMerge )
 
@@ -140,7 +141,7 @@ SW_TEST_CASE( MeshMergeTest, PartsWithAnotherBindPoseMoveToTheFirstPose )
 
     const expected<MeshMergeResult> result = CharacterMeshUtil::mergeMeshes( listPart, nullptr );
     SW_REQUIRE_TRUE( result.has_value() );
-    SW_EXPECT_TRUE( result->_mesh->getSkinBinding().matches( body->getSkinBinding() ) );
+    SW_EXPECT_TRUE( MeshSkinBindingTestAccess::matches( result->_mesh->getSkinBinding(), body->getSkinBinding() ) );
     const vector<MeshVertex>& listVertex = result->_mesh->getCPUView().getVertices();
     SW_REQUIRE_TRUE( listVertex.size() == 8u );
     SW_EXPECT_NEAR( 0.0f, listVertex[1]._arrPosition[2], 1e-4f ); // 몸은 그대로다

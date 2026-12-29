@@ -4,10 +4,11 @@
 
 #include "Engine/Base/Frame/EngineFrameHooks.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
-#include "Engine/Network/Session/NetSessionSubsystem.h"
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
+#include "Engine/Network/Session/NetSessionSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Network/Session/NetSessionSubsystemTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestNetSessionFrameHooks )
 
@@ -81,21 +82,21 @@ SW_TEST_CASE( NetSessionFrameHooksTest, FinishedServerTickIsTheSessionTick )
     NetSessionSubsystem session{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
     session.setRunWireContent( NetSessionWireContent{} );
     uint64 tick = 0;
-    SW_EXPECT_FALSE( session.tryGetServerTick( tick ) );
+    SW_EXPECT_FALSE( NetSessionSubsystemTestAccess::tryGetServerTick( session, tick ) );
 
     session.finishServerTick( 7 ); // 세션을 열지 않은 서버
-    SW_REQUIRE_TRUE( session.tryGetServerTick( tick ) );
+    SW_REQUIRE_TRUE( NetSessionSubsystemTestAccess::tryGetServerTick( session, tick ) );
     SW_EXPECT_EQUAL( static_cast<uint64>( 7 ), tick );
 
     NetSessionParams params;
     params._role = NetSessionRole::Server; // 포트 0: 운영체제가 고른다
     SW_REQUIRE_TRUE( session.initialize( params ) );
     session.finishServerTick( 8 );
-    SW_REQUIRE_TRUE( session.tryGetServerTick( tick ) );
+    SW_REQUIRE_TRUE( NetSessionSubsystemTestAccess::tryGetServerTick( session, tick ) );
     SW_EXPECT_EQUAL( static_cast<uint64>( 8 ), tick );
 
     session.shutdown();
-    SW_EXPECT_FALSE( session.tryGetServerTick( tick ) );
+    SW_EXPECT_FALSE( NetSessionSubsystemTestAccess::tryGetServerTick( session, tick ) );
 }
 
 /** @brief [NetSessionFrameHooksTest] 결함: 클라이언트 세션을 닫거나 서버로 다시 연 뒤에도 `getServerAddress` 가 옛 서버 주소를 줬다(감사 NW-05) */

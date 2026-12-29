@@ -31,12 +31,6 @@ namespace sw
         return _listValue.back();
     }
 
-    TelemetryEvent& TelemetryEvent::setBool( const hashed_string& name, bool bValue )
-    {
-        emplaceValue( name, TelemetryFieldType::Bool )._bValue = bValue ? SW_TRUE : SW_FALSE;
-        return *this;
-    }
-
     TelemetryEvent& TelemetryEvent::setInt( const hashed_string& name, int64 value )
     {
         emplaceValue( name, TelemetryFieldType::Int )._integer = value;

@@ -22,7 +22,6 @@ namespace sw
     SmartObjectScheduleSlotProvider::SmartObjectScheduleSlotProvider( Scene& scene )
         : _scene{ scene }
         , _manager{ *scene.getObjectManager() }
-        , _defaultArea{}
         , _reservationList{}
     {
     }
@@ -90,7 +89,7 @@ namespace sw
 
     bool SmartObjectScheduleSlotProvider::reserve( const ScheduleReserveRequest& request, ScheduleLocation& outLocation, uint32& outReservationID )
     {
-        const hashed_string area = request._area.empty() ? _defaultArea : request._area;
+        const hashed_string area = request._area;
 
         // 멱등 — 같은 NPC · 종류 · 날의 겹치는 창이면 이미 가진 예약이다. 오브젝트가 사라졌으면 그 예약은 버리고 새로 고른다.
         // 내려간 오브젝트(스트리밍 셀 · 데이터 레이어)의 예약은 그대로 둔다 — 예약할 때의 자리로 답하고, 다시 오르면 같은 열쇠(파일 id)로 이어진다.

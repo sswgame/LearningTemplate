@@ -67,12 +67,9 @@ namespace sw
         void onPropertyChanged( PropertyName propertyName ) override;
 
         /** @brief 얼굴 리그 경로를 바꾸고 읽습니다. */
-        void          setFacialRigPath( string_view path );
-        const string& getFacialRigPath() const { return _facialRigPath.path(); }
+        void setFacialRigPath( string_view path );
         /** @brief 리그를 런타임에 정합니다(테스트 · 절차 생성). nullptr 이면 리그 없음(움직이지 않는다)입니다. */
         void setFacialRig( shared_ptr<const FacialRig> pRig );
-        /** @brief 쥔 리그입니다. 없으면 빈 리그(표정 · 비즘 · 깜빡임 · 시선 없음)입니다. */
-        const FacialRig& getFacialRig() const;
 
         /** @brief 표정 가중치를 정합니다(리그에 없는 이름이면 false). 애니메이터의 같은 이름 커브와 더해집니다. */
         bool setExpressionWeight( const hashed_string& expressionName, float32 weight );
@@ -84,8 +81,6 @@ namespace sw
         [[nodiscard]] Subscription registerLiveSource( const LiveLinkFaceSource* pSource );
         /** @brief 시선 목표(월드)를 정합니다. */
         void setLookAtTarget( const float3& worldPosition );
-        /** @brief 시선을 놓습니다(눈은 애니메이션 그대로). */
-        void clearLookAtTarget();
         /**
          * @brief 음성을 말합니다 — 비즘 트랙이 있으면 그것, 없으면 PCM 진폭으로 입을 엽니다. 오디오가 있으면 소리도 냅니다.
          * @details PCM 은 워커가 푼다. 그 동안 말하는 중이고, 다 풀린 프레임부터 지난 시간 자리에서 입이 움직인다. 디코드가 실패하면 그때 오류를 남기고 멈춘다.
@@ -94,14 +89,10 @@ namespace sw
         bool speak( const AssetID& assetID );
         /** @brief 비즘 트랙을 직접 말합니다(테스트 · 절차 생성 — 소리는 내지 않는다). */
         void speakTrack( const VisemeTrack& track );
-        /** @brief 진폭 표본(모노 float)을 직접 말합니다(테스트 — 소리는 내지 않는다). */
-        void speakSamples( vector<float32> listSample, uint32 sampleRate );
         /** @brief 말하기를 멈춥니다. */
         void stopSpeaking();
         /** @brief 말하는 중이면 true 입니다(트랙 · 표본이 끝나거나 `stopSpeaking` 이면 false). */
         bool isSpeaking() const { return _bSpeaking == SW_TRUE; }
-        /** @brief 립싱크 표를 정합니다(테스트). 정하지 않으면 첫 말하기가 `EngineDefaultAssets::_lipSyncSettings` 를 공유 캐시에서 받습니다. */
-        void setLipSyncSettings( shared_ptr<const LipSyncSettings> pSettings );
 
         /** @brief 저절로 깜빡일지입니다. */
         void setAutoBlink( bool bBlink ) { _bBlink = bBlink ? SW_TRUE : SW_FALSE; }
@@ -113,13 +104,10 @@ namespace sw
          * @details 후처리 단계(워커)가 표정 가중치로 마스크 가중치를 구하고, 프레임 끝(게임 스레드)에 유닛의 머티리얼 인스턴스 매개변수(`WrinkleMap::kMaskAParameter` · `kMaskBParameter`)로 넣는다.
          */
         void setWrinkleMap( shared_ptr<const WrinkleMap> pMap );
-        // 유닛 단계 작업의 훅(`AnimationPhaseTaskTable`, `linkToUnit` 이 표를 짓는다). 단계 훅은 테스트가 직접 부르므로 공개한다.
-        bool isAnimationActive() const;
-        /** @brief 이번 프레임에 모프 가중치나 눈 본을 쓸 일이 있을 때(`isDrivingFace`)만 포즈를 쓴다. 표정 · 말하기 · 깜빡임 · 시선이 모두 쉬는 얼굴은 읽기만 한다. */
-        AnimationPoseAccess getPoseAccess() const;
-        void                runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context );
 
     private:
+        friend struct FacialAnimationComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         void prepareAnimationFrame( SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context );
         void finishAnimationFrame( SkeletalMeshComponent& skeletalMesh );
         void onAnimationMeshDetached( SkeletalMeshComponent& skeletalMesh );
@@ -161,6 +149,16 @@ namespace sw
         void applyWrinkles( SkeletalMeshComponent& skeletalMesh );
         /** @brief 지금 입력이 @p pSource 이면 뗍니다(입력 구독이 풀릴 때 — 교체된 옛 구독이면 할 일이 없다). */
         void unregisterLiveSource( const LiveLinkFaceSource* pSource );
+        /** @brief 진폭 표본(모노 float)을 직접 말합니다(테스트 — 소리는 내지 않는다). */
+        void speakSamples( vector<float32> listSample, uint32 sampleRate );
+        // 유닛 단계 작업의 훅(`AnimationPhaseTaskTable`, `linkToUnit` 이 표를 짓는다). 단계 훅은 테스트가 직접 부르므로 공개한다.
+        bool isAnimationActive() const;
+        /** @brief 이번 프레임에 모프 가중치나 눈 본을 쓸 일이 있을 때(`isDrivingFace`)만 포즈를 쓴다. 표정 · 말하기 · 깜빡임 · 시선이 모두 쉬는 얼굴은 읽기만 한다. */
+        AnimationPoseAccess getPoseAccess() const;
+        const string&       getFacialRigPath() const { return _facialRigPath.path(); }
+        /** @brief 쥔 리그입니다. 없으면 빈 리그(표정 · 비즘 · 깜빡임 · 시선 없음)입니다. */
+        const FacialRig& getFacialRig() const;
+        void             runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context );
 
     private:
         PROPERTY( Category = "Facial", DisplayName = "Facial Rig", Tooltip = "Facial rig (.facial.xml): expressions, visemes, blink, gaze" )

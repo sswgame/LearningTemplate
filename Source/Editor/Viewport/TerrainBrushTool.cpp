@@ -162,57 +162,58 @@ namespace sw::editor
                 outValue = EditorWidgets::isCurrentOrPreviousFrame( pTools->getTerrainBrush().getLastActiveFrame() ) ? 1.0 : 0.0;
                 return true;
             }
+
+            /** @brief 브러시 원 · 설정 창을 그리고 드래그를 처리합니다. 시각화 토글이 켜져 있으면 프레임마다 부릅니다. */
+            /** @brief 모으기(Model) → 원 그리기 · 마우스 양보 → 붓질 명령 → 설정 창 → 적용(Model). */
+            static void process( const EditorViewportVisualizerArgs& args )
+            {
+                TerrainBrushViewModel& viewModel = args._pTools->getTerrainBrush();
+                viewModel.markActive( ImGui::GetFrameCount() );
+                vector<TerrainBrushCommand> listCommand;
+                TerrainBrushViewState       state{};
+                const bool                  bUsable = args._pObjectManager != nullptr && args._pViewProj != nullptr && args._cameraDimension == ViewDimension::Scene3D;
+                Ray                         ray{};
+                const bool                  bRay = bUsable && EditorViewportProjectionUtil::tryMakeMouseRay( args._pViewProj->inverse(), args._canvasPosition, args._canvasSize, ray );
+                viewModel.gather( bRay ? &ray : nullptr, state );
+
+                TerrainBrushStrokeInput input{};
+                input._bUsable   = bUsable;
+                input._bStroking = state._bStroking;
+                if ( bUsable == false )
+                {
+                    TerrainBrushViewModel::stepStroke( input, listCommand );
+                    viewModel.apply( listCommand );
+                    return;
+                }
+
+                if ( state._bHit )
+                {
+                    EditorProjectedLineRenderer renderer{ args._pDrawList, *args._pViewProj, args._canvasPosition, args._canvasSize };
+                    const float4                color = SW_THEME_COLOR( "Base", "Highlight" ).toFloat4();
+                    TerrainBrushToolInternal::drawCircle( renderer, state._listCircle, color );
+                    TerrainBrushToolInternal::drawCircle( renderer, state._listInnerCircle, float4{ color._x, color._y, color._z, TerrainBrushToolInternal::kInnerCircleAlpha } );
+                }
+
+                // 지형 위에 있거나 칠하는 중이면 마우스를 가져간다 — 클릭 선택과 기즈모가 물러난다.
+                const ImVec2 mouse        = ImGui::GetMousePos();
+                const bool   bMouseInside = EditorViewportProjection::isInsideCanvas( float2{ mouse.x, mouse.y }, args._canvasPosition, args._canvasSize ) && ImGui::IsWindowHovered();
+                const bool   bClaim       = state._bEditable && ( state._bStroking || ( bMouseInside && state._bHit && args._bGizmoDragging == false ) );
+                if ( bClaim )
+                    args._pTools->getMouseCapture().acquire( &TerrainBrushToolInternal::kClaimOwner );
+                else
+                    args._pTools->getMouseCapture().release( &TerrainBrushToolInternal::kClaimOwner );
+
+                input._hit        = state._hit;
+                input._bHit       = state._bHit;
+                input._bStillDown = ImGui::IsMouseDown( ImGuiMouseButton_Left ) && state._bEditable && state._bStrokeTargetAlive;
+                input._bPressed   = bClaim && EditorInputGUI::getPointerState().wasPressed( MouseButton::Left );
+                TerrainBrushViewModel::stepStroke( input, listCommand );
+
+                TerrainBrushToolInternal::drawParamsWindow( args, state, listCommand );
+                viewModel.apply( listCommand );
+            }
         };
     } // namespace
-
-    /** @brief 모으기(Model) → 원 그리기 · 마우스 양보 → 붓질 명령 → 설정 창 → 적용(Model). */
-    void TerrainBrushTool::process( const EditorViewportVisualizerArgs& args )
-    {
-        TerrainBrushViewModel& viewModel = args._pTools->getTerrainBrush();
-        viewModel.markActive( ImGui::GetFrameCount() );
-        vector<TerrainBrushCommand> listCommand;
-        TerrainBrushViewState       state{};
-        const bool                  bUsable = args._pObjectManager != nullptr && args._pViewProj != nullptr && args._cameraDimension == ViewDimension::Scene3D;
-        Ray                         ray{};
-        const bool                  bRay = bUsable && EditorViewportProjectionUtil::tryMakeMouseRay( args._pViewProj->inverse(), args._canvasPosition, args._canvasSize, ray );
-        viewModel.gather( bRay ? &ray : nullptr, state );
-
-        TerrainBrushStrokeInput input{};
-        input._bUsable   = bUsable;
-        input._bStroking = state._bStroking;
-        if ( bUsable == false )
-        {
-            TerrainBrushViewModel::stepStroke( input, listCommand );
-            viewModel.apply( listCommand );
-            return;
-        }
-
-        if ( state._bHit )
-        {
-            EditorProjectedLineRenderer renderer{ args._pDrawList, *args._pViewProj, args._canvasPosition, args._canvasSize };
-            const float4                color = SW_THEME_COLOR( "Base", "Highlight" ).toFloat4();
-            TerrainBrushToolInternal::drawCircle( renderer, state._listCircle, color );
-            TerrainBrushToolInternal::drawCircle( renderer, state._listInnerCircle, float4{ color._x, color._y, color._z, TerrainBrushToolInternal::kInnerCircleAlpha } );
-        }
-
-        // 지형 위에 있거나 칠하는 중이면 마우스를 가져간다 — 클릭 선택과 기즈모가 물러난다.
-        const ImVec2 mouse        = ImGui::GetMousePos();
-        const bool   bMouseInside = EditorViewportProjection::isInsideCanvas( float2{ mouse.x, mouse.y }, args._canvasPosition, args._canvasSize ) && ImGui::IsWindowHovered();
-        const bool   bClaim       = state._bEditable && ( state._bStroking || ( bMouseInside && state._bHit && args._bGizmoDragging == false ) );
-        if ( bClaim )
-            args._pTools->getMouseCapture().acquire( &TerrainBrushToolInternal::kClaimOwner );
-        else
-            args._pTools->getMouseCapture().release( &TerrainBrushToolInternal::kClaimOwner );
-
-        input._hit        = state._hit;
-        input._bHit       = state._bHit;
-        input._bStillDown = ImGui::IsMouseDown( ImGuiMouseButton_Left ) && state._bEditable && state._bStrokeTargetAlive;
-        input._bPressed   = bClaim && EditorInputGUI::getPointerState().wasPressed( MouseButton::Left );
-        TerrainBrushViewModel::stepStroke( input, listCommand );
-
-        TerrainBrushToolInternal::drawParamsWindow( args, state, listCommand );
-        viewModel.apply( listCommand );
-    }
 
     SW_AUTOMATION_WATCH( editorTerrainBrushToolActive, "Editor.TerrainBrushToolActive", "1 when the terrain tool (scene view Terrain toggle) ran this or the last frame",
                          &TerrainBrushToolInternal::tryGetToolActive, Simulation );
@@ -220,5 +221,5 @@ namespace sw::editor
     /** @brief 지형 칠하기 도구 모드("Terrain") 토글입니다. 켜면 `process` 가 브러시 원 · 설정 창을 그리고 드래그로 높이 · 레이어 가중치를 고칩니다. */
     SW_EDITOR_VISUALIZER_TOOL( TerrainBrush, "terrainbrush", 140, SW_EDITOR_ICON_NAME( "Heightfield" ), SW_LOCKEYREF( "EdVisualizer", "TerrainBrushLabel" ),
                                SW_LOCKEYREF( "EdVisualizer", "TerrainBrushTip" ), false,
-                               &TerrainBrushTool::process, nullptr );
+                               &TerrainBrushToolInternal::process, nullptr );
 } // namespace sw::editor

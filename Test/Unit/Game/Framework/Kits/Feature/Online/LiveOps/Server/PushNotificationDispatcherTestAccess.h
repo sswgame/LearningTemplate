@@ -5,8 +5,11 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/unordered_map.h"
+#include "Core/Time/TimePointFwd.h"
 
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/PushNotificationDispatcher.h"
+#include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
+#include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
@@ -34,5 +37,7 @@ namespace sw
         {
             return test::ReflectedFieldRead::readReference<ServiceStoreTracker>( dispatcher, kStoreField ).getOpenCount() + test::ReflectedFieldRead::readReference<SharedWindowCounter>( dispatcher, kAccountWindowField ).getPendingCount();
         }
+        static int32              notifyTopic( PushNotificationDispatcher& self, string_view topic, const PushNotificationMessage& message, UnixMilliseconds now ) { return self.notifyTopic( topic, message, now ); }
+        static ServiceStoreResult deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now ) { return PushNotificationDispatcher::deleteAccount( connection, accountID, now ); }
     };
 } // namespace sw

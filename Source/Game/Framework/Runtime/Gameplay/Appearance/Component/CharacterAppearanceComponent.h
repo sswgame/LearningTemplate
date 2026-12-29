@@ -113,25 +113,6 @@ namespace sw
          */
         void onTick( TickContext& context ) override;
 
-        /**
-         * @brief 합칠 부품이 있는데(@p bHasMergedParts) 몸 유닛이 아직 합친 메시를 그리지 않고(@p bMeshMerged 거짓) 그 조립이 읽거나 짓거나 걸기를 기다리는 중이면(@p bAssemblyInFlight) true 입니다.
-         * @details 그동안 몸 유닛은 나타나지 않는다(소켓 작업의 `pollAnimationAssetsReady` 가 거짓 — 렌더 후보 · 스킨 변형에서 빠진다). 예전에는 합친 메시가 걸리기 전 한 프레임에
-         *          원본 몸을 LOD 없이 그려, 같은 메시 캐릭터를 수백 명 한꺼번에 스폰하면 스킨 변형 풀이 넘쳤다(locomotion_2d 494 명에서 `MeshDeformPoolLimit`).
-         *          에디터 숨김 · 사진 모드의 `GameObject::setRenderHidden` 과 섞지 않고 스폰의 "준비된 뒤 나타난다" 길(`MeshComponent::holdFadeUntilReady`)을 쓴다.
-         *          이미 합친 몸을 다시 조립하는 동안은 지난 합친 메시(LOD 있음)를 그대로 그린다. 조립이 합치지 못하고 끝나면(오류) 기다림이 풀려 원본 몸이 나타난다.
-         *          언리얼 Mutable 은 생성 전 자리 메시(참조 메시 · 없음)를 고르게 하는데, 여기는 "없음" 하나다 — 원본 몸은 부품 없는 맨몸이라 자리 메시로 쓸 수 없다.
-         */
-        [[nodiscard]] static bool isMergedMeshAwaited( bool bHasMergedParts, bool bMeshMerged, bool bAssemblyInFlight )
-        {
-            return bHasMergedParts && bMeshMerged == false && bAssemblyInFlight;
-        }
-        /**
-         * @brief 부품을 베이크가 걸릴 때까지 숨길지입니다 — 피팅하는 스킨드 부품이 아직 베이크한 메시를 받지 않았고 조립이 도는 중입니다.
-         * @details 피팅 전의 옷은 몸을 뚫고 나온다. 보임을 정하는 자리(`applyVisibility`)가 함께 묻는다 — 조립을 거는 자리에서만 숨기면 기다리는 동안 보임을
-         *          바꾼 쪽(1인칭 · 슬롯 숨김)이 피팅 전의 옷을 드러낸다.
-         */
-        [[nodiscard]] static bool isFitAwaited( bool bFittedPart, bool bBaked, bool bAssemblyInFlight ) { return bFittedPart && bBaked == false && bAssemblyInFlight; }
-
         /** @brief 프리셋과 시드를 바꾸고 다시 조립합니다. 슬롯 덮어쓰기는 그대로 둡니다. 선택으로 입히던 것(`applySelection` · `previewSelection`)은 풀고 프리셋 길로 돌아갑니다. */
         FUNCTION( Category = "Appearance", DevCommand )
         void setPreset( const hashed_string& presetID, uint32 seed = 0 );
@@ -206,21 +187,9 @@ namespace sw
         [[nodiscard]] bool tryComputeSpec( ExpandedAppearance& outSpec );
         /** @brief 몸과 부품을 보이거나 숨깁니다. 1인칭에서 몸을 숨길 때 씁니다. */
         void setPartsVisible( bool bVisible );
-        bool isPartsVisible() const { return _bPartsVisible; }
-        /**
-         * @brief 이 칸(부품 주인 — 슬롯 또는 꾸미기 매개변수)들의 부품을 숨깁니다. 몸과 다른 칸은 `setPartsVisible` 을 따릅니다. 빈 목록이면 숨기는 칸이 없습니다.
-         * @details 1인칭에서 몸은 보이고 머리 칸 · 손 무기 칸만 숨길 때 쓴다. 다시 조립해도(장비 바꿈) 목록을 지킨다.
-         */
-        void setHiddenSlots( const vector<hashed_string>& listSlot );
         /** @brief 칸 하나를 숨기거나 다시 보입니다(`setHiddenSlots` 목록의 한 칸만 바꾼다). */
         FUNCTION( Category = "Appearance", DevCommand )
-        void                         setSlotHidden( const hashed_string& slot, bool bHidden );
-        const vector<hashed_string>& getHiddenSlots() const { return _listHiddenSlot; }
-        /**
-         * @brief 1인칭으로 보이는 동안 `_listFirstPersonHiddenSlot` 주인의 부품(투구 · 머리카락 · 얼굴 장식)을 주 화면에서만 감춥니다 — 그림자 · 캡처에는 남습니다. `_listViewModelSlot` 주인(손 무기)은 그림자도 뺍니다.
-         * @details 카메라 모드가 `MeshComponent::setFirstPersonViewOnObject` 로 알리고 `GameObjectEvents::_firstPersonViewChanged` 로 받는다. 다시 조립한 부품도 지금 시점을 따른다.
-         */
-        void handleFirstPersonViewChanged( const bool& bFirstPerson );
+        void setSlotHidden( const hashed_string& slot, bool bHidden );
         /** @brief 주 화면에서 감춘 부품 수입니다(1인칭의 머리 부품). 진단과 감시 값에 씁니다. */
         FUNCTION( Watch = "Appearance.FirstPersonHiddenParts", Tooltip = "Parts hidden from the main view while the object is seen in first person" )
         uint32 countPartsHiddenFromMainView() const;
@@ -252,8 +221,6 @@ namespace sw
         /** @brief 마지막으로 조립한 프리셋 id 입니다(`getPresetID` 는 입히려는 값이라 조립 전에도 바뀐다). 조립 전이면 빈 글입니다. */
         FUNCTION( Watch = "Appearance.Preset", Tooltip = "Preset id the object's CharacterAppearanceComponent last assembled" )
         string getAssembledPresetID() const;
-        /** @brief 소켓 테이블입니다. */
-        const AppearanceSocketRig& getSocketRig() const { return _rig; }
         /**
          * @brief 몸 표면 상태입니다(젖음 · 흙 · 피 · 찢김). 게임플레이가 영역 값을 정하고 맞은 위치에 스탬프를 찍는다(`CharacterSurfaceState`) — 틱이 감쇠시키고 바뀐 프레임에 머티리얼로 올린다.
          *        `_surfaceChannelsPath` 가 비어 있으면 채널이 없는 빈 상태입니다(`hasSurfaceState` 가 false).
@@ -272,8 +239,6 @@ namespace sw
          * @param bClothing 참이면 옷(살이 아니고 머티리얼이 찢김 칸 `_surfaceTear` 를 가진 구간 — 옷 · 신발, 머리카락은 빠진다)만, 거짓이면 살(몸 부품과 살 머티리얼 구간 — 옷에 딸린 드러난 팔 · 손)만 봅니다. 옷을 뚫은 탄은 두 번 찾아 옷과 살에 따로 찍는다.
          */
         [[nodiscard]] optional<SurfaceSpot> traceSurface( const float3& origin, const float3& direction, float32 maxDistance, bool bClothing );
-        /** @brief 살을 그리는 머티리얼(산란 엽, 눈 · 그물 아래층 제외)이면 true 입니다. 스타킹은 살 위의 옷이다. */
-        [[nodiscard]] static bool isSkinMaterial( const Material& material );
         /** @brief 표면 상태가 채널을 가지고 있으면 true 입니다. */
         bool hasSurfaceState() const { return _surface.getChannels().empty() == false; }
         /** @brief 몸 표면 채널 @p channel 의 모든 영역 가운데 가장 큰 값입니다(머티리얼 스칼라와 같은 값). 표면 상태가 꺼졌거나 모르는 채널이면 값이 없다. */
@@ -343,10 +308,43 @@ namespace sw
         void onUnregister( GameObjectManager& manager ) override;
 
     private:
-        friend class AppearanceReloadSystem; // 핫 리로드 대조(`updateReloadedAssets`)를 부른다
+        friend struct CharacterAppearanceComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+        friend class AppearanceReloadSystem;                  // 핫 리로드 대조(`updateReloadedAssets`)를 부른다
 
         /** @brief 꾸미기 값 하나를 스키마에 맞춰 지금 선택에 넣고 입힙니다. 매개변수의 값 꼴이 @p valueType 가 아니면 알리고 false 입니다. */
         [[nodiscard]] bool applyCustomization( const CustomizationValue& value, CustomizationValueType valueType );
+        /**
+         * @brief 이 칸(부품 주인 — 슬롯 또는 꾸미기 매개변수)들의 부품을 숨깁니다. 몸과 다른 칸은 `setPartsVisible` 을 따릅니다. 빈 목록이면 숨기는 칸이 없습니다.
+         * @details 1인칭에서 몸은 보이고 머리 칸 · 손 무기 칸만 숨길 때 쓴다. 다시 조립해도(장비 바꿈) 목록을 지킨다.
+         */
+        void setHiddenSlots( const vector<hashed_string>& listSlot );
+        /**
+         * @brief 1인칭으로 보이는 동안 `_listFirstPersonHiddenSlot` 주인의 부품(투구 · 머리카락 · 얼굴 장식)을 주 화면에서만 감춥니다 — 그림자 · 캡처에는 남습니다. `_listViewModelSlot` 주인(손 무기)은 그림자도 뺍니다.
+         * @details 카메라 모드가 `MeshComponent::setFirstPersonViewOnObject` 로 알리고 `GameObjectEvents::_firstPersonViewChanged` 로 받는다. 다시 조립한 부품도 지금 시점을 따른다.
+         */
+        void handleFirstPersonViewChanged( const bool& bFirstPerson );
+
+        /**
+         * @brief 합칠 부품이 있는데(@p bHasMergedParts) 몸 유닛이 아직 합친 메시를 그리지 않고(@p bMeshMerged 거짓) 그 조립이 읽거나 짓거나 걸기를 기다리는 중이면(@p bAssemblyInFlight) true 입니다.
+         * @details 그동안 몸 유닛은 나타나지 않는다(소켓 작업의 `pollAnimationAssetsReady` 가 거짓 — 렌더 후보 · 스킨 변형에서 빠진다). 예전에는 합친 메시가 걸리기 전 한 프레임에
+         *          원본 몸을 LOD 없이 그려, 같은 메시 캐릭터를 수백 명 한꺼번에 스폰하면 스킨 변형 풀이 넘쳤다(locomotion_2d 494 명에서 `MeshDeformPoolLimit`).
+         *          에디터 숨김 · 사진 모드의 `GameObject::setRenderHidden` 과 섞지 않고 스폰의 "준비된 뒤 나타난다" 길(`MeshComponent::holdFadeUntilReady`)을 쓴다.
+         *          이미 합친 몸을 다시 조립하는 동안은 지난 합친 메시(LOD 있음)를 그대로 그린다. 조립이 합치지 못하고 끝나면(오류) 기다림이 풀려 원본 몸이 나타난다.
+         *          언리얼 Mutable 은 생성 전 자리 메시(참조 메시 · 없음)를 고르게 하는데, 여기는 "없음" 하나다 — 원본 몸은 부품 없는 맨몸이라 자리 메시로 쓸 수 없다.
+         */
+        [[nodiscard]] static bool isMergedMeshAwaited( bool bHasMergedParts, bool bMeshMerged, bool bAssemblyInFlight )
+        {
+            return bHasMergedParts && bMeshMerged == false && bAssemblyInFlight;
+        }
+
+        /**
+         * @brief 부품을 베이크가 걸릴 때까지 숨길지입니다 — 피팅하는 스킨드 부품이 아직 베이크한 메시를 받지 않았고 조립이 도는 중입니다.
+         * @details 피팅 전의 옷은 몸을 뚫고 나온다. 보임을 정하는 자리(`applyVisibility`)가 함께 묻는다 — 조립을 거는 자리에서만 숨기면 기다리는 동안 보임을
+         *          바꾼 쪽(1인칭 · 슬롯 숨김)이 피팅 전의 옷을 드러낸다.
+         */
+        [[nodiscard]] static bool isFitAwaited( bool bFittedPart, bool bBaked, bool bAssemblyInFlight ) { return bFittedPart && bBaked == false && bAssemblyInFlight; }
+        /** @brief 살을 그리는 머티리얼(산란 엽, 눈 · 그물 아래층 제외)이면 true 입니다. 스타킹은 살 위의 옷이다. */
+        [[nodiscard]] static bool isSkinMaterial( const Material& material );
 
     private:
         /** @brief 스폰한 부품 하나입니다. */

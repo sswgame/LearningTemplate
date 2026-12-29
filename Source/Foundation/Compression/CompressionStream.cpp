@@ -63,7 +63,7 @@ namespace sw
                     return false;
                 }
 
-                const uint32 calculatedChecksum = CompressionStream::computeChecksum( pDestination, outUncompressedSize );
+                const uint32 calculatedChecksum = CompressionStreamInternal::computeChecksum( pDestination, outUncompressedSize );
                 if ( calculatedChecksum != header._checksum )
                 {
                     SW_LOG_ERROR_ID( "Compression.ChecksumMismatch", "Checksum mismatch: expected %x, got %x", header._checksum, calculatedChecksum );
@@ -71,17 +71,20 @@ namespace sw
                 }
                 return true;
             }
+
+            /**
+             * @brief 버퍼의 FNV-1a 32비트 체크섬을 구합니다.
+             */
+            static uint32 computeChecksum( const void* pData, size_t dataSize )
+            {
+                if ( pData == nullptr || dataSize == 0 )
+                    return 0;
+
+                const uint8* const pBytes = static_cast<const uint8*>( pData );
+                return Hash::compute<HashAlgorithm::FNV1a32>( pBytes, dataSize );
+            }
         };
     } // namespace
-
-    uint32 CompressionStream::computeChecksum( const void* pData, size_t dataSize )
-    {
-        if ( pData == nullptr || dataSize == 0 )
-            return 0;
-
-        const uint8* const pBytes = static_cast<const uint8*>( pData );
-        return Hash::compute<HashAlgorithm::FNV1a32>( pBytes, dataSize );
-    }
 
     bool CompressionStream::verifyHeader( const void* pData, size_t dataSize, CompressionHeader& outHeader )
     {
@@ -158,7 +161,7 @@ namespace sw
         pHeader->_codecType              = codecType;
         pHeader->_flags                  = CompressionHeader::kFlagChecksum;
         pHeader->_uncompressedSize       = static_cast<uint64>( sourceSize );
-        pHeader->_checksum               = computeChecksum( pSource, sourceSize );
+        pHeader->_checksum               = CompressionStreamInternal::computeChecksum( pSource, sourceSize );
 
         uint8* const pDestinationPayload = outBytes.data() + sizeof( CompressionHeader );
         size_t       compressedSize      = 0;

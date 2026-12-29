@@ -105,10 +105,9 @@ namespace sw
             { return sw::make_shared<FractureLeafShapeManager>( scene, asset, scale, shrink, material ); } );
         }
 
-        /** @brief 지금 누군가 쥔 묶음 수입니다. */
-        size_t countLive() const { return _table.countLive(); }
-
     private:
+        friend struct FractureLeafShapeCacheSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 묶음의 조건입니다. 에셋은 묶음이 쥐고 있어 주소가 다른 에셋에 다시 쓰이지 않는다(새로 읽은 에셋은 다른 주소 = 다른 묶음). */
         struct Key
         {

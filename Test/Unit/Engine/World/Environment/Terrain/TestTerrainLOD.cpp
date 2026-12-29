@@ -13,30 +13,13 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/World/Environment/Terrain/TerrainComponentTestAccess.h"
 #include "Unit/Engine/World/Environment/Terrain/TerrainTestServices.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestTerrainLOD )
 
 using namespace sw;
-
-namespace
-{
-    /** @brief 지형의 청크 목록 · 메시 만든 수를 `PROPERTY( NoSave )` 칸으로 읽습니다. */
-    struct TerrainComponentTestAccess
-    {
-        static constexpr const utf8* kChunkListField      = "_listChunk";
-        static constexpr const utf8* kMeshBuildCountField = "_chunkMeshBuildCount";
-
-        static uint32 getChunkVertexCount( const TerrainComponent& terrain, uint32 chunkX, uint32 chunkZ )
-        {
-            const vector<TerrainComponent::Chunk>& listChunk = test::ReflectedFieldRead::readReference<vector<TerrainComponent::Chunk>>( terrain, kChunkListField );
-            return listChunk[static_cast<size_t>( chunkZ ) * terrain.getChunkLayout()._chunkCountX + chunkX]._vertexCount;
-        }
-        /** @brief 지금까지 CPU 로 새로 만든 청크 메시 수입니다(들고 있던 메시를 꺼낸 것은 세지 않는다). */
-        static uint64 getChunkMeshBuildCount( const TerrainComponent& terrain ) { return test::ReflectedFieldRead::readReference<DevCounter>( terrain, kMeshBuildCountField ).get(); }
-    };
-} // namespace
 
 namespace TerrainLODTestUtil
 {
@@ -60,7 +43,7 @@ SW_TEST_CASE( TerrainLODTest, ReturningLODsReuseCachedChunkMeshes )
     SW_REQUIRE_NOT_NULL( pTerrain );
     pTerrain->setLODDistance( 20.0f );
     pTerrain->setHeightfieldPath( heightfieldID );
-    SW_REQUIRE_TRUE( pTerrain->reloadTerrain() );
+    SW_REQUIRE_TRUE( TerrainComponentTestAccess::reloadTerrain( *pTerrain ) );
     const uint32 chunkCount = pTerrain->getChunkLayout().getChunkCount();
     SW_REQUIRE_EQUAL( 16u, chunkCount );
 
@@ -68,13 +51,13 @@ SW_TEST_CASE( TerrainLODTest, ReturningLODsReuseCachedChunkMeshes )
     const float3 farPosition{ 100000.0f, 2.0f, 100000.0f };
     SW_REQUIRE_TRUE( pTerrain->updateLODs( nearPosition ) > 0 ); // 먼 청크가 거칠어진다
     SW_REQUIRE_TRUE( pTerrain->updateLODs( farPosition ) > 0 );  // 모두 가장 거칠게
-    const uint32 nearCornerFarLOD  = pTerrain->getChunkLOD( 0, 0 );
+    const uint32 nearCornerFarLOD  = TerrainComponentTestAccess::getChunkLOD( *pTerrain, 0, 0 );
     const uint64 builtBeforeReturn = TerrainComponentTestAccess::getChunkMeshBuildCount( *pTerrain );
 
     // 같은 자리로 돌아오면 LOD · 이웃이 처음과 같다 — 모두 들고 있던 메시다.
     SW_EXPECT_TRUE( pTerrain->updateLODs( nearPosition ) > 0 );
     SW_EXPECT_EQUAL( builtBeforeReturn, TerrainComponentTestAccess::getChunkMeshBuildCount( *pTerrain ) );
-    SW_EXPECT_TRUE( pTerrain->getChunkLOD( 0, 0 ) < nearCornerFarLOD );
+    SW_EXPECT_TRUE( TerrainComponentTestAccess::getChunkLOD( *pTerrain, 0, 0 ) < nearCornerFarLOD );
     SW_EXPECT_TRUE( TerrainComponentTestAccess::getChunkVertexCount( *pTerrain, 0, 0 ) > TerrainComponentTestAccess::getChunkVertexCount( *pTerrain, 3, 3 ) ); // 꺼낸 메시의 정점 수도 그 LOD 의 것이다
 
     // 높이를 쓴 청크는 들고 있던 메시를 버린다 — 멀리 가면 그 청크만 새로 만든다(나머지는 들고 있던 먼 메시다).
@@ -83,7 +66,7 @@ SW_TEST_CASE( TerrainLODTest, ReturningLODsReuseCachedChunkMeshes )
     editedRect.include( 5, 5 );
     listHeight[static_cast<size_t>( 5 ) * Util::kResolution + 5] = 3.0f;
     SW_REQUIRE_TRUE( pTerrain->writeHeights( listHeight, editedRect ) );
-    SW_REQUIRE_EQUAL( 0u, pTerrain->getStaleChunkCount() );
+    SW_REQUIRE_EQUAL( 0u, TerrainComponentTestAccess::getStaleChunkCount( *pTerrain ) );
     const uint64 builtBeforeFar = TerrainComponentTestAccess::getChunkMeshBuildCount( *pTerrain );
     (void)pTerrain->updateLODs( farPosition );
     const uint64 builtByFar = TerrainComponentTestAccess::getChunkMeshBuildCount( *pTerrain ) - builtBeforeFar;
@@ -107,7 +90,7 @@ SW_TEST_CASE( TerrainLODTest, ViewCutIgnoresHysteresis )
     SW_REQUIRE_NOT_NULL( pTerrain );
     pTerrain->setLODDistance( 20.0f );
     pTerrain->setHeightfieldPath( heightfieldID );
-    SW_REQUIRE_TRUE( pTerrain->reloadTerrain() );
+    SW_REQUIRE_TRUE( TerrainComponentTestAccess::reloadTerrain( *pTerrain ) );
 
     (void)pTerrain->updateLODs( float3{ 1.0f, 2.0f, 1.0f }, false );
     float3 position{ 1.0f, 2.0f, 1.0f };
@@ -146,7 +129,7 @@ SW_TEST_CASE( TerrainLODTest, CrossingBench, ._pTags = "bench", ._pDisabledReaso
     pTerrain->setSize( float2{ 2048.0f, 2048.0f } ); // 2 km
     pTerrain->setLODDistance( 64.0f );
     pTerrain->setHeightfieldPath( test::ScopedScratchDomain::makeID( "bench.heightfield" ).str() );
-    SW_REQUIRE_TRUE( pTerrain->reloadTerrain() );
+    SW_REQUIRE_TRUE( TerrainComponentTestAccess::reloadTerrain( *pTerrain ) );
 
     constexpr float32 kSpeed     = 20.0f;
     constexpr float32 kDeltaTime = 1.0f / 60.0f;

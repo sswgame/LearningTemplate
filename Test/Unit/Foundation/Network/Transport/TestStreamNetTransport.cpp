@@ -13,6 +13,19 @@
 #include "Framework/TestWait.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 
+namespace sw
+{
+    /** @struct StreamNetTransportTestAccess @brief `StreamNetTransport` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct StreamNetTransportTestAccess
+    {
+        static int32 pollIO( StreamNetTransport& self, int32 timeoutMilli )
+        {
+            return self._pStream != nullptr ? self._pStream->pollIO( timeoutMilli ) : 0;
+        }
+        static void close( StreamNetTransport& self ) { self.close(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestStreamNetTransport )
 
 // 스트림 위의 데이터그램 전송(브라우저 게임 세션의 길). 루프백 스트림 망(I/O 스레드 없이 pollIO 라 결정적)에서 서버는 운영과 같은 WebSocketAcceptTransport 로 감싼다.
@@ -63,8 +76,8 @@ namespace
         {
             for ( int32 round = 0; round < 64; ++round )
             {
-                (void)_server->pollIO( 0 );
-                (void)_client->pollIO( 0 );
+                (void)StreamNetTransportTestAccess::pollIO( *_server, 0 );
+                (void)StreamNetTransportTestAccess::pollIO( *_client, 0 );
             }
         }
     };
@@ -119,9 +132,9 @@ SW_TEST_CASE( StreamNetTransportTest, OneConnectionCannotFillTheInbox )
     {
         for ( int32 round = 0; round < 64; ++round )
         {
-            (void)fixture._server->pollIO( 0 );
-            (void)fixture._client->pollIO( 0 );
-            (void)quiet->pollIO( 0 );
+            (void)StreamNetTransportTestAccess::pollIO( *fixture._server, 0 );
+            (void)StreamNetTransportTestAccess::pollIO( *fixture._client, 0 );
+            (void)StreamNetTransportTestAccess::pollIO( *quiet, 0 );
         }
     };
     const uint8 arrByte[] = { 1 };
@@ -205,8 +218,8 @@ SW_TEST_CASE( StreamNetTransportTest, MalformedStreamClosesAndClientReconnects )
 
     // 서버가 내려갔다 다시 뜬다 — 끊긴 클라이언트의 첫 보내기는 버려지고(다시 건다) 열린 뒤의 보내기가 닿는다.
     const uint16 port = fixture._serverAddress._port;
-    fixture._server->close();
-    (void)fixture._client->pollIO( 0 );
+    StreamNetTransportTestAccess::close( *fixture._server );
+    (void)StreamNetTransportTestAccess::pollIO( *fixture._client, 0 );
     fixture._server = make_unique<StreamNetTransport>( make_unique<WebSocketAcceptTransport>( fixture._network->createTransport() ) );
     SW_REQUIRE_TRUE( fixture._server->listen( NetAddress::makeLoopback( port ), StreamNetFixture::makeConfig() ) );
     const uint8 arrByte[] = { 9 };
@@ -281,11 +294,11 @@ SW_TEST_CASE( StreamNetTransportTest, PlatformHalfOpenConnectionClosesAtHandshak
     const auto                 stepOnce = [&]()
     {
         clientHost.update( clock.now() );
-        (void)client.pollIO( 0 );
-        (void)server.pollIO( 0 );
+        (void)StreamNetTransportTestAccess::pollIO( client, 0 );
+        (void)StreamNetTransportTestAccess::pollIO( server, 0 );
         serverHost.update( clock.now() );
-        (void)server.pollIO( 0 );
-        (void)client.pollIO( 0 );
+        (void)StreamNetTransportTestAccess::pollIO( server, 0 );
+        (void)StreamNetTransportTestAccess::pollIO( client, 0 );
     };
     auto runUntil = [&]( auto&& predicate )
     {

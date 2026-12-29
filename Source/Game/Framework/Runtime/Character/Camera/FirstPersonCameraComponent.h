@@ -37,8 +37,6 @@ namespace sw
 
         FirstPersonLook();
 
-        /** @brief 마우스 이동(픽셀)을 감도(라디안/픽셀)로 돌립니다. 화면 아래(+y)로 끌면 아래를 본다. */
-        void addMouseDelta( float32 deltaX, float32 deltaY, float32 sensitivity );
         /** @brief 반동을 줍니다. 피치를 올리고(위로 튄다) 요를 조금 흔듭니다(라디안). */
         void addRecoil( float32 pitchKick, float32 yawKick );
         void setAngles( float32 yaw, float32 pitch );
@@ -51,19 +49,6 @@ namespace sw
         float32 getYaw() const { return _yaw; }
         float32 getPitch() const { return _pitch; }
         float3  getForward() const { return OrientationUtil::computeLookDirection( _yaw, _pitch ); }
-        /** @brief 수평 앞(이동용, 피치 없음)입니다. */
-        float3 getFlatForward() const { return OrientationUtil::computeLookDirection( _yaw, 0.0f ); }
-        /** @brief 수평 오른쪽입니다. */
-        float3 getFlatRight() const;
-        /** @brief 카메라와 무기에 넣을 엔진 오일러(피치, 요, 롤 0)입니다. */
-        float3 computeCameraEuler() const { return float3{ -_pitch, _yaw, 0.0f }; }
-        /**
-         * @brief 눈 @p eyePosition 기준 오프셋(@p offset)에 둔 뷰 모델의 월드 위치입니다. 오프셋은 오른쪽(수평), 위(시점의 위), 앞(시점) 순입니다. 씬 없이 테스트할 수 있습니다.
-         * @details 시점은 피치가 위로 +이고, 엔진 오일러(`SceneComponent::setLocalRotation`)는 피치가 아래로 +이다.
-         */
-        float3 computeViewModelPosition( const float3& eyePosition, const float3& offset ) const;
-        /** @brief 앞 · 오른쪽 축 입력(-1..1)을 수평 이동 방향으로 바꿉니다(길이 1 이하). */
-        float3 computeMoveDirection( float32 forwardAxis, float32 rightAxis ) const;
 
     private:
         float32 _yaw;
@@ -122,8 +107,6 @@ namespace sw
         /** @brief 반동을 줍니다. 피치를 올리고 요를 흔들며 단위는 라디안입니다. 폰이 있으면 같은 양을 조종 회전 오프셋으로 쌓습니다. */
         void                   addRecoil( float32 pitchKick, float32 yawKick );
         const FirstPersonLook& getLook() const { return _look; }
-        /** @brief 뷰 모델(같은 오브젝트의 메시 컴포넌트 이름)과 눈 기준 오프셋(오른쪽, 위, 앞), 앞을 맞추는 요를 정합니다. */
-        void setViewModel( const hashed_string& componentName, const float3& offset, float32 yawOffset );
         /**
          * @brief 뷰 모델이 반동으로 밀린 정도(0 = 제자리, 1 = `_viewModelKickOffset` · `_viewModelKickPitch` 만큼)를 정합니다. 다음 `applyToCamera`(`setEyePosition`)가 뷰 모델을 그만큼 옮깁니다.
          * @details 뷰 모델을 잡은 손은 리그의 손 IK 가 뷰 모델의 소켓을 따라와 함께 밀린다(언리얼 1인칭 팔의 절차 반동 자리 — 여기는 총이 앞서고 손이 IK 로 따른다).
@@ -136,19 +119,20 @@ namespace sw
          *          도로 길어지므로 여기는 대상(뷰 모델)을 당긴다.
          */
         void setViewModelReach( float32 reach );
-        /** @brief 뷰 모델의 카메라 로컬 자리입니다 — 팔 길이 비 @p reach 를 곱한 오프셋 @p offset 에 반동 @p kick(0 ~ 1)만큼의 @p kickOffset 을 더합니다. */
-        [[nodiscard]] static float3 computeViewModelLocalPosition( const float3& offset, float32 reach, const float3& kickOffset, float32 kick );
-        /** @brief 지금 값으로 같은 오브젝트의 카메라와 뷰 모델을 둡니다. 틱 밖에서 부르면 바로 보입니다. */
-        void applyToCamera();
         /** @brief 화면 확대 배율(1 = 그대로, 쌍안경 · 조준경)입니다. 1 보다 크면 뷰 모델을 숨기고 카메라를 바로 다시 둡니다. */
-        void    setMagnification( float32 magnification );
-        float32 getMagnification() const { return _magnification; }
-        /** @brief 세로 화각 @p fieldOfView 를 @p magnification 배로 본 화각입니다(화면 높이의 탄젠트가 1/배율). */
-        [[nodiscard]] static Radians computeMagnifiedFieldOfView( Radians fieldOfView, float32 magnification );
+        void setMagnification( float32 magnification );
 
     private:
+        friend struct FirstPersonCameraComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         PawnComponent* findPawn() const;
         MeshComponent* findViewModel() const;
+        /** @brief 지금 값으로 같은 오브젝트의 카메라와 뷰 모델을 둡니다. 틱 밖에서 부르면 바로 보입니다. */
+        void applyToCamera();
+        /** @brief 뷰 모델의 카메라 로컬 자리입니다 — 팔 길이 비 @p reach 를 곱한 오프셋 @p offset 에 반동 @p kick(0 ~ 1)만큼의 @p kickOffset 을 더합니다. */
+        [[nodiscard]] static float3 computeViewModelLocalPosition( const float3& offset, float32 reach, const float3& kickOffset, float32 kick );
+        /** @brief 세로 화각 @p fieldOfView 를 @p magnification 배로 본 화각입니다(화면 높이의 탄젠트가 1/배율). */
+        [[nodiscard]] static Radians computeMagnifiedFieldOfView( Radians fieldOfView, float32 magnification );
 
     private:
         PROPERTY( Category = "Look", DisplayName = "Yaw", Tooltip = "Starting yaw from +Z towards +X" )

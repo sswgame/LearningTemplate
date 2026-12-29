@@ -23,6 +23,8 @@
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Reflection/ReflectionTestSamples.h"
+#include "Unit/Engine/Data/Reflection/TypeRegistryTestAccess.h"
+#include "Unit/Engine/Data/Serialization/JSON/JSONFieldsTestAccess.h"
 #include "Unit/Foundation/Reflection/ValidationContextTestAccess.h"
 
 // 접근자 프로퍼티 샘플의 바깥 저장소(헤더의 inline 정의는 모듈마다 사본이 생긴다 — 정의는 여기 한 곳). `sw` 의 정의라 감싸개 밖이다.
@@ -442,7 +444,7 @@ SW_TEST_CASE( ReflectionInnerTypesTest, InnerStructSerializationRoundtrip )
  */
 SW_TEST_CASE( ReflectionBitfieldTest, BitfieldPropertyMetadata )
 {
-    const sw::TypeInfo* pType = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findType<sw::BitfieldTestSubject>();
+    const sw::TypeInfo* pType = sw::TypeRegistryTestAccess::findType<sw::BitfieldTestSubject>( sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>() );
     SW_REQUIRE_NOT_NULL( pType );
 
     const sw::PropertyInfo* pPropActive = pType->findProperty( sw::hashed_string( "_bActive" ) );
@@ -471,7 +473,7 @@ SW_TEST_CASE( ReflectionBitfieldTest, BitfieldPropertyMetadata )
  */
 SW_TEST_CASE( ReflectionBitfieldTest, BitfieldGetSetValue )
 {
-    const sw::TypeInfo* pType = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findType<sw::BitfieldTestSubject>();
+    const sw::TypeInfo* pType = sw::TypeRegistryTestAccess::findType<sw::BitfieldTestSubject>( sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>() );
     SW_REQUIRE_NOT_NULL( pType );
 
     const sw::PropertyInfo* pPropActive  = pType->findProperty( sw::hashed_string( "_bActive" ) );
@@ -516,7 +518,7 @@ SW_TEST_CASE( ReflectionBitfieldTest, BitfieldGetSetValue )
  */
 SW_TEST_CASE( ReflectionBitfieldTest, BitfieldReadsAsObjectNumber )
 {
-    const sw::TypeInfo* pType = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findType<sw::BitfieldTestSubject>();
+    const sw::TypeInfo* pType = sw::TypeRegistryTestAccess::findType<sw::BitfieldTestSubject>( sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>() );
     SW_REQUIRE_NOT_NULL( pType );
     const sw::PropertyInfo* pPropCanJump = pType->findProperty( sw::hashed_string( "_bCanJump" ) );
     const sw::PropertyInfo* pPropScore   = pType->findProperty( sw::hashed_string( "_score" ) );
@@ -543,7 +545,7 @@ SW_TEST_CASE( ReflectionBitfieldTest, BitfieldReadsAsObjectNumber )
  */
 SW_TEST_CASE( ReflectionBitfieldTest, BitfieldWritesAsObjectNumber )
 {
-    const sw::TypeInfo* pType = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findType<sw::BitfieldTestSubject>();
+    const sw::TypeInfo* pType = sw::TypeRegistryTestAccess::findType<sw::BitfieldTestSubject>( sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>() );
     SW_REQUIRE_NOT_NULL( pType );
     const sw::PropertyInfo* pPropCanJump = pType->findProperty( sw::hashed_string( "_bCanJump" ) );
     const sw::PropertyInfo* pPropScore   = pType->findProperty( sw::hashed_string( "_score" ) );
@@ -572,7 +574,7 @@ SW_TEST_CASE( ReflectionBitfieldTest, BitfieldWritesAsObjectNumber )
  */
 SW_TEST_CASE( ReflectionBitfieldTest, BitfieldSerializationRoundtrip )
 {
-    const sw::TypeInfo* pType = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findType<sw::BitfieldTestSubject>();
+    const sw::TypeInfo* pType = sw::TypeRegistryTestAccess::findType<sw::BitfieldTestSubject>( sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>() );
     SW_REQUIRE_NOT_NULL( pType );
 
     sw::BitfieldTestSubject source;
@@ -618,7 +620,7 @@ SW_TEST_CASE( ReflectionBitfieldTest, BitfieldSerializationRoundtrip )
  */
 SW_TEST_CASE( ReflectionBitfieldTest, WideBitfieldGetSetValue )
 {
-    const sw::TypeInfo* pType = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findType<sw::WideBitfieldTestSubject>();
+    const sw::TypeInfo* pType = sw::TypeRegistryTestAccess::findType<sw::WideBitfieldTestSubject>( sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>() );
     SW_REQUIRE_NOT_NULL( pType );
 
     const sw::PropertyInfo* pProp16A = pType->findProperty( sw::hashed_string( "_bFlag16_A" ) );
@@ -683,7 +685,7 @@ SW_TEST_CASE( ReflectionBitfieldTest, WideBitfieldGetSetValue )
  */
 SW_TEST_CASE( ReflectionBitfieldTest, WideBitfieldSerializationRoundtrip )
 {
-    const sw::TypeInfo* pType = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findType<sw::WideBitfieldTestSubject>();
+    const sw::TypeInfo* pType = sw::TypeRegistryTestAccess::findType<sw::WideBitfieldTestSubject>( sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>() );
     SW_REQUIRE_NOT_NULL( pType );
 
     sw::WideBitfieldTestSubject source;
@@ -1498,7 +1500,7 @@ SW_TEST_CASE( ReflectionContainersTest, JSONStructMapAndOptionalFollowTheKeyRule
     SW_EXPECT_EQUAL( size_t{ 2 }, overlay._mapState.size() );
     const sw::StructMapSubject defaults{};
     sw::StructMapSubject       replaced = read;
-    SW_REQUIRE_TRUE( sw::JSONFields::readProperties( document.getRoot(), &replaced, &defaults, *sw::StructMapSubject::StaticType(), "Row" ) );
+    SW_REQUIRE_TRUE( sw::JSONFieldsTestAccess::readProperties( document.getRoot(), &replaced, &defaults, *sw::StructMapSubject::StaticType(), "Row" ) );
     SW_REQUIRE_TRUE( replaced._choice.has_value() );
     SW_EXPECT_EQUAL( sw::string( "none" ), replaced._choice->_label );
     SW_EXPECT_TRUE( replaced._mapState.empty() );
@@ -1657,7 +1659,7 @@ SW_TEST_CASE( ReflectionContainersTest, JSONKeyReadRestoresUnwrittenValuesAndOve
     const sw::OptionalFieldSubject defaults{};
     const sw::TypeInfo&            typeInfo = *sw::OptionalFieldSubject::StaticType();
     sw::OptionalFieldSubject       reread   = makeDirty();
-    SW_REQUIRE_TRUE( sw::JSONFields::readProperties( root, &reread, &defaults, typeInfo, "Row" ) );
+    SW_REQUIRE_TRUE( sw::JSONFieldsTestAccess::readProperties( root, &reread, &defaults, typeInfo, "Row" ) );
     SW_EXPECT_TRUE( reread._pick == sw::TestTrailingCountEnum::Beta );
     SW_EXPECT_FALSE( reread._delay.has_value() );
     SW_EXPECT_EQUAL( 0, reread._after );

@@ -14,8 +14,28 @@
 
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Math/NoiseTestAccess.h"
 
 #include <limits>
+
+namespace sw
+{
+    /** @struct AABBTestAccess @brief `AABB` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AABBTestAccess
+    {
+        static float3 getClosestPoint( const AABB& self, const float3& point ) { return self.getClosestPoint( point ); }
+    };
+
+    /** @struct MathUtilTestAccess @brief `MathUtil` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MathUtilTestAccess
+    {
+        template <typename... Args>
+        static decltype( auto ) inverseLerp( Args&&... args )
+        {
+            return MathUtil::inverseLerp( std::forward<Args>( args )... );
+        }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestMath )
 
@@ -74,7 +94,7 @@ SW_TEST_CASE( MathTest, FloorToIntClampedSaturatesBeforeConverting )
     SW_EXPECT_EQUAL( 0u, MathUtil::floorToIntClamped<uint32>( -0.5f, 0u, 7u ) );
 
     // 값 노이즈는 NaN · 큰 좌표에서도 정해진 값을 낸다(정수 변환이 정의되지 않은 동작이던 자리)
-    const float32 nanValue = Noise::sampleValue( std::numeric_limits<float32>::quiet_NaN(), 0.0f, 7u );
+    const float32 nanValue = NoiseTestAccess::sampleValue( std::numeric_limits<float32>::quiet_NaN(), 0.0f, 7u );
     SW_EXPECT_TRUE( MathUtil::isNan( nanValue ) || ( -1.0f <= nanValue && nanValue <= 1.0f ) );
     SW_EXPECT_TRUE( MathUtil::isFinite( Noise::sampleValue3D( float3{ 1.0e20f, -1.0e20f, 0.5f }, 7u ) ) );
 }
@@ -118,7 +138,6 @@ SW_TEST_CASE( MathTest, NormalizeOrFallsBackForShortOrNonFiniteVectors )
  */
 SW_TEST_CASE( MathTest, Float2FullTest )
 {
-
     sw::float2 v0;
     SW_EXPECT_NEAR( 0.0f, v0._x, 1e-4f );
     SW_EXPECT_NEAR( 0.0f, v0._y, 1e-4f );
@@ -229,7 +248,6 @@ SW_TEST_CASE( MathTest, Float2FullTest )
  */
 SW_TEST_CASE( MathTest, Float3FullTest )
 {
-
     SW_EXPECT_NEAR( 0.0f, sw::float3::Zero._x, 1e-4f );
     SW_EXPECT_NEAR( 1.0f, sw::float3::UnitX._x, 1e-4f );
     SW_EXPECT_NEAR( 1.0f, sw::float3::UnitY._y, 1e-4f );
@@ -335,7 +353,6 @@ SW_TEST_CASE( MathTest, Float4FullTest )
  */
 SW_TEST_CASE( MathTest, Float4x4FullTest )
 {
-
     sw::float4x4 identity = sw::float4x4::Identity;
     SW_EXPECT_NEAR( 1.0f, identity._11, 1e-4f );
     SW_EXPECT_NEAR( 0.0f, identity._12, 1e-4f );
@@ -375,7 +392,6 @@ SW_TEST_CASE( MathTest, Float4x4FullTest )
  */
 SW_TEST_CASE( MathTest, QuaternionFullTest )
 {
-
     sw::quaternion identity = sw::quaternion::Identity;
     SW_EXPECT_NEAR( 0.0f, identity._x, 1e-4f );
     SW_EXPECT_NEAR( 0.0f, identity._y, 1e-4f );
@@ -445,7 +461,7 @@ SW_TEST_CASE( MathTest, MathUtilFunctionsFull )
     SW_EXPECT_NEAR( 10.0f, sw::MathUtil::lerpKeys( listKey, 2.0f ), 1e-4f );
     SW_EXPECT_EQUAL( 0.0f, sw::MathUtil::lerpKeys( listKey, 5.0f ) );
 
-    float32 invLerp = sw::MathUtil::inverseLerp( 10.0f, 20.0f, 15.0f );
+    float32 invLerp = MathUtilTestAccess::inverseLerp( 10.0f, 20.0f, 15.0f );
     SW_EXPECT_NEAR( 0.5f, invLerp, 1e-4f );
 
     float32 smoothstepValue = sw::MathUtil::smoothstep( 0.0f, 10.0f, 5.0f );
@@ -453,9 +469,6 @@ SW_TEST_CASE( MathTest, MathUtilFunctionsFull )
 
     float32 sq = sw::MathUtil::square( 4.0f );
     SW_EXPECT_NEAR( 16.0f, sq, 1e-4f );
-
-    float32 fractional = sw::MathUtil::frac( 3.75f );
-    SW_EXPECT_NEAR( 0.75f, fractional, 1e-4f );
 
     uint32 aligned = sw::MathUtil::align( 13u, 8u );
     SW_EXPECT_EQUAL( 16u, aligned );
@@ -479,7 +492,6 @@ SW_TEST_CASE( MathTest, MathUtilComparisonEdges )
     SW_EXPECT_TRUE( sw::MathUtil::isNearlyEqual( 1.0f, 1.25f, 0.5f ) );
     SW_EXPECT_FALSE( sw::MathUtil::isNearlyEqual( 1.0f, 1.0f, 0.0f ) );
     SW_EXPECT_FALSE( sw::MathUtil::isNearlyEqual( nan, nan ) );
-    SW_EXPECT_FALSE( sw::MathUtil::isNearlyZero( 0.5f, 0.5f ) );
 }
 
 /**
@@ -1076,26 +1088,20 @@ SW_TEST_CASE( MathTest, EulerRoundTripSurvivesGimbalLock )
     }
 }
 
-/** @brief [MathTest] remap 은 입력 범위의 비율을 출력 범위로 옮기고(밖은 그대로 이어감), remapClamped 는 출력 범위에 머문다. 입력 범위 폭이 0 이면 출력 시작값이다 */
-SW_TEST_CASE( MathTest, RemapMapsRangesAndClampedStaysInside )
+/** @brief [MathTest] remap 은 입력 범위의 비율을 출력 범위로 옮기고(밖은 그대로 이어감). 입력 범위 폭이 0 이면 출력 시작값이다 */
+SW_TEST_CASE( MathTest, RemapMapsRanges )
 {
     SW_EXPECT_NEAR( 50.0f, MathUtil::remap( 5.0f, 0.0f, 10.0f, 0.0f, 100.0f ), 1e-4 );
     SW_EXPECT_NEAR( 150.0f, MathUtil::remap( 15.0f, 0.0f, 10.0f, 0.0f, 100.0f ), 1e-4 );
-    SW_EXPECT_NEAR( 100.0f, MathUtil::remapClamped( 15.0f, 0.0f, 10.0f, 0.0f, 100.0f ), 1e-4 );
-    SW_EXPECT_NEAR( 1.0f, MathUtil::remapClamped( -3.0f, 0.0f, 10.0f, 1.0f, 0.0f ), 1e-6 ); // 출력이 거꾸로여도 된다
     SW_EXPECT_EQUAL( 7.0f, MathUtil::remap( 3.0f, 2.0f, 2.0f, 7.0f, 9.0f ) );
 }
 
-/** @brief [MathTest] sign 은 −1 · 0 · 1, isNearlyZero 는 허용치 안, divideAndRoundUp 은 올림 나눗셈이다 */
-SW_TEST_CASE( MathTest, SignNearZeroAndDivideAndRoundUp )
+/** @brief [MathTest] sign 은 −1 · 0 · 1, divideAndRoundUp 은 올림 나눗셈이다 */
+SW_TEST_CASE( MathTest, SignAndDivideAndRoundUp )
 {
     SW_EXPECT_EQUAL( -1.0f, MathUtil::sign( -2.5f ) );
     SW_EXPECT_EQUAL( 0.0f, MathUtil::sign( 0.0f ) );
     SW_EXPECT_EQUAL( 1, MathUtil::sign( 7 ) );
-    SW_EXPECT_TRUE( MathUtil::isNearlyZero( 1e-7f ) );
-    SW_EXPECT_FALSE( MathUtil::isNearlyZero( 1e-3f ) );
-    SW_EXPECT_TRUE( MathUtil::isNearlyZero( 1e-3f, 1e-2f ) );
-    SW_EXPECT_FALSE( MathUtil::isNearlyZero( std::numeric_limits<float32>::quiet_NaN() ) );
     SW_EXPECT_EQUAL( 3u, MathUtil::divideAndRoundUp( 9u, 4u ) );
     SW_EXPECT_EQUAL( 2u, MathUtil::divideAndRoundUp( 8u, 4u ) );
     SW_EXPECT_EQUAL( 0u, MathUtil::divideAndRoundUp( 0u, 4u ) );
@@ -1182,24 +1188,6 @@ SW_TEST_CASE( MathTest, QuaternionAxisAngleRoundTripAndShortestArc )
     SW_EXPECT_FALSE( quaternion( 0.0f, std::numeric_limits<float32>::quiet_NaN(), 0.0f, 1.0f ).isFinite() );
     SW_EXPECT_TRUE( quaternion::Identity.isNormalized() );
     SW_EXPECT_FALSE( quaternion( 0.0f, 0.0f, 0.0f, 2.0f ).isNormalized() );
-
-    const float3     axis = float3( 1.0f, 2.0f, -2.0f ).normalized();
-    const quaternion q    = quaternion::makeFromAxisAngle( axis, 1.2f );
-    float3           outAxis{};
-    float32          outAngle = 0.0f;
-    q.toAxisAngle( outAxis, outAngle );
-    SW_EXPECT_NEAR( 1.2f, outAngle, 1e-5 );
-    SW_EXPECT_TRUE( outAxis.isNearlyEqual( axis, 1e-5f ) );
-    quaternion::Identity.toAxisAngle( outAxis, outAngle );
-    SW_EXPECT_NEAR( 0.0f, outAngle, 1e-6 );
-    SW_EXPECT_TRUE( outAxis == float3::UnitX );
-
-    quaternion flipped = -q;
-    flipped.enforceShortestArcWith( q );
-    SW_EXPECT_TRUE( flipped == q );
-    quaternion same = q;
-    same.enforceShortestArcWith( q );
-    SW_EXPECT_TRUE( same == q );
 }
 
 /**
@@ -1272,9 +1260,7 @@ SW_TEST_CASE( MathTest, AABBEmptyTransformAndPointQueries )
     SW_EXPECT_TRUE( box.getSize() == float3( 2.0f, 2.0f, 2.0f ) );
     SW_EXPECT_TRUE( AABB::empty().getSize() == float3::Zero );
     SW_EXPECT_TRUE( box.expandBy( 0.5f )._max == float3( 1.5f, 2.5f, 1.5f ) );
-    SW_EXPECT_TRUE( box.getClosestPoint( float3( 3.0f, 1.0f, 0.0f ) ) == float3( 1.0f, 1.0f, 0.0f ) );
-    SW_EXPECT_EQUAL( 0.0f, box.getDistanceSquared( float3( 0.0f, 1.0f, 0.0f ) ) );
-    SW_EXPECT_NEAR( 4.0f, box.getDistanceSquared( float3( 3.0f, 1.0f, 0.0f ) ), 1e-6 );
+    SW_EXPECT_TRUE( AABBTestAccess::getClosestPoint( box, float3( 3.0f, 1.0f, 0.0f ) ) == float3( 1.0f, 1.0f, 0.0f ) );
 }
 
 /** @brief [MathTest] Ray::getPoint 는 시작점에서 방향으로 거리만큼 간 점이다 */

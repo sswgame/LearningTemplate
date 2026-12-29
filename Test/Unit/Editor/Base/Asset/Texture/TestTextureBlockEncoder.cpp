@@ -22,6 +22,7 @@
 #include "Engine/Rendering/Graphics/Texture/TextureFormatFamily.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/Graphics/Mesh/MeshImpostorTestAccess.h"
 
 #include <astcenc/astcenc.h>
 #include <etcpak/Decode.hpp>
@@ -346,12 +347,12 @@ SW_TEST_CASE( TextureBlockEncoderTest, ImpostorAtlasVariantKeepsTheFrameMipChain
     impostor._frameResolution = 16;
     impostor._radius          = 1.0f;
     MeshImpostorAtlas atlas{};
-    atlas._size = impostor.getAtlasSize();
+    atlas._size = MeshImpostorTestAccess::getAtlasSize( impostor );
     atlas._listAlbedo.assign( static_cast<size_t>( atlas._size ) * atlas._size * 4, 0x80 );
     atlas._listNormalDepth = atlas._listAlbedo;
 
     const vector<vector<uint8>> listMipBytes = impostor.makeAtlasMipChain( atlas, true );
-    SW_REQUIRE_EQUAL( impostor.getMipCount(), static_cast<uint32>( listMipBytes.size() ) );
+    SW_REQUIRE_EQUAL( MeshImpostorTestAccess::getMipCount( impostor ), static_cast<uint32>( listMipBytes.size() ) );
     SW_EXPECT_EQUAL( static_cast<size_t>( 16 * 16 * 4 ), listMipBytes.back().size() ); // 64 → 32 → 16, 프레임 한 변 4
     vector<const uint8*> listMip;
     for ( const vector<uint8>& level : listMipBytes )
@@ -379,7 +380,7 @@ SW_TEST_CASE( TextureBlockEncoderTest, ImpostorAtlasVariantKeepsTheFrameMipChain
     SW_EXPECT_EQUAL( DDSFormat::kEngineDXGIETC2RGBA8SRGB, loaded._dxgiFormat ); // 알베도는 BC 본(R8G8B8A8_UNORM_SRGB)처럼 sRGB 다
     SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( loaded._dxgiFormat ) == RHIFormat::ETC2_RGBA8_UNORM_SRGB );
     SW_EXPECT_EQUAL( 64u, loaded._width );
-    SW_EXPECT_EQUAL( impostor.getMipCount(), loaded._mipCount );
+    SW_EXPECT_EQUAL( MeshImpostorTestAccess::getMipCount( impostor ), loaded._mipCount );
     SW_EXPECT_LOG( "TextureImporter.VariantNoEncoder" );
     SW_EXPECT_FALSE( TextureImporter::writeVariantMipChain( listMip, atlas._size, atlas._size, family, TextureFormatUsage::HDR, false, sourcePath, outputPath ) ); // HDR 은 선형이다
     SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );

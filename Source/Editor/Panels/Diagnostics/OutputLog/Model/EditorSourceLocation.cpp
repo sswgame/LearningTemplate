@@ -71,39 +71,60 @@ namespace sw::editor
                 result = path;
                 return result;
             }
+
+            /**
+             * @brief 문자열 안에서 첫 소스 위치를 찾습니다. `경로(줄)` 와 `경로(줄,열)`(MSVC, clang-cl), `경로:줄` 과 `경로:줄:열`(clang, gcc) 형식을 읽습니다.
+             * @details 경로는 확장자(`.cpp`, `.hlsl`, `.xml` 등)로 끝나야 한다. 드라이브 문자(`D:\`)의 콜론은 숫자가 뒤따르지 않으므로 위치로 보지 않는다.
+             * @return 찾으면 true 입니다.
+             */
+            static bool parseSourceLocation( string_view text, EditorSourceLocation& outLocation )
+            {
+                for ( size_t index = 0; index < text.size(); ++index )
+                {
+                    const utf8 ch = text[index];
+                    if ( ch != '(' && ch != ':' )
+                        continue;
+
+                    uint32 line = 0;
+                    size_t end  = 0;
+                    if ( EditorSourceLocationInternal::readNumber( text, index + 1, line, end ) == false || line == 0 )
+                        continue;
+                    // `경로(줄)` 은 닫는 괄호나 열 번호(`,`)가 뒤따라야 한다.
+                    const bool bLineClosed = end < text.size() && ( text[end] == ')' || text[end] == ',' );
+                    if ( ch == '(' && bLineClosed == false )
+                        continue;
+
+                    const string_view path = EditorSourceLocationInternal::readPathBefore( text, index );
+                    if ( path.empty() )
+                        continue;
+                    outLocation._file = string( path );
+                    outLocation._line = line;
+                    return true;
+                }
+                return false;
+            }
+
+            /**
+             * @brief 쓸 IDE 명령 템플릿을 반환합니다. 환경설정 General 의 `_ideOpenCommand` 이고, 비어 있으면 플랫폼 기본값(VS Code)입니다.
+             * @details Windows 의 `code` 는 `code.cmd` 이므로 `CreateProcess` 가 바로 실행하지 못한다. 그래서 `cmd /c` 를 붙인다.
+             */
+            static string getOpenCommandTemplate()
+            {
+                const string& configured = EditorSubsystem::getInEditorScope<EditorPreferencesFile>().get<EditorGeneralPreferences>()._ideOpenCommand;
+                if ( configured.empty() == false )
+                    return configured;
+#if defined( SW_PLATFORM_WINDOWS )
+                return "cmd /c code -g \"{file}:{line}\"";
+#else
+                return "code -g \"{file}:{line}\"";
+#endif
+            }
         };
     } // namespace
 
-    bool EditorSourceLocation::parseSourceLocation( string_view text, EditorSourceLocation& outLocation )
-    {
-        for ( size_t index = 0; index < text.size(); ++index )
-        {
-            const utf8 ch = text[index];
-            if ( ch != '(' && ch != ':' )
-                continue;
-
-            uint32 line = 0;
-            size_t end  = 0;
-            if ( EditorSourceLocationInternal::readNumber( text, index + 1, line, end ) == false || line == 0 )
-                continue;
-            // `경로(줄)` 은 닫는 괄호나 열 번호(`,`)가 뒤따라야 한다.
-            const bool bLineClosed = end < text.size() && ( text[end] == ')' || text[end] == ',' );
-            if ( ch == '(' && bLineClosed == false )
-                continue;
-
-            const string_view path = EditorSourceLocationInternal::readPathBefore( text, index );
-            if ( path.empty() )
-                continue;
-            outLocation._file = string( path );
-            outLocation._line = line;
-            return true;
-        }
-        return false;
-    }
-
     bool EditorSourceLocation::tryGetLogEntryLocation( string_view message, string_view entryFile, int32 entryLine, EditorSourceLocation& outLocation )
     {
-        if ( parseSourceLocation( message, outLocation ) )
+        if ( EditorSourceLocationInternal::parseSourceLocation( message, outLocation ) )
             return true;
         if ( entryFile.empty() )
             return false;
@@ -134,18 +155,6 @@ namespace sw::editor
         return ProcessCommand::fromSearchPath( executable, std::move( listToken ) );
     }
 
-    string EditorSourceLocation::getOpenCommandTemplate()
-    {
-        const string& configured = EditorSubsystem::getInEditorScope<EditorPreferencesFile>().get<EditorGeneralPreferences>()._ideOpenCommand;
-        if ( configured.empty() == false )
-            return configured;
-#if defined( SW_PLATFORM_WINDOWS )
-        return "cmd /c code -g \"{file}:{line}\"";
-#else
-        return "code -g \"{file}:{line}\"";
-#endif
-    }
-
     bool EditorSourceLocation::openInIDE( const EditorSourceLocation& location )
     {
         // 로그를 쓴 위치(`source_location::file_name()`)는 저장소 루트 기준 상대 경로라 IDE 에 넘기기 전에 루트 아래로 푼다(에디터의 작업 폴더에 기대지 않는다).
@@ -154,7 +163,7 @@ namespace sw::editor
         if ( filePath.has_value() )
             resolved._file = filePath->str();
 
-        const expected<ProcessCommand> command = makeOpenCommand( getOpenCommandTemplate(), resolved );
+        const expected<ProcessCommand> command = makeOpenCommand( EditorSourceLocationInternal::getOpenCommandTemplate(), resolved );
         if ( command.has_value() == false )
         {
             SW_LOG_WARNING_ID( "EditorLog.OpenIDENoCommand", "Open in IDE: %#", command.error() );

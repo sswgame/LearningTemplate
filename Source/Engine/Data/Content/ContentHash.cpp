@@ -43,9 +43,15 @@ namespace sw
             /** @brief 로컬 캐시 파일을 싣습니다. 못 읽으면 경고합니다. */
             static void loadLocalCache()
             {
-                const expected<void> loaded = engine::EngineScopeUtil::getSubsystem<ContentHashCacheSubsystem>().load( ContentHashCacheSubsystem::makeLocalCachePath() );
+                const expected<void> loaded = engine::EngineScopeUtil::getSubsystem<ContentHashCacheSubsystem>().load( ContentHashInternal::makeLocalCachePath() );
                 if ( loaded.has_value() == false )
                     SW_LOG_WARNING_ID( "ContentHashCacheSubsystem.LocalCacheDropped", "Content hash cache dropped - every file is hashed again: %#", loaded.error() );
+            }
+
+            /** @brief 로컬 영속 캐시 파일(`<프로젝트>/build/Cache/ContentHashCacheSubsystem.bin`)입니다. */
+            static AbsolutePath makeLocalCachePath()
+            {
+                return ProcessRoots::get()._cache.join( "ContentHashCacheSubsystem.bin" );
             }
         };
     } // namespace
@@ -185,11 +191,6 @@ namespace sw
             _mapEntry[key] = Entry{ fileStat, 0, _writeSerial }; // 해시는 다음 조회가 읽어 채운다(쓰는 길에서 해시하지 않는다 — 수십 MB 팩도 이 길로 쓴다)
         else
             _mapEntry.erase( key ); // 지웠거나 폴더다
-    }
-
-    AbsolutePath ContentHashCacheSubsystem::makeLocalCachePath()
-    {
-        return ProcessRoots::get()._cache.join( "ContentHashCacheSubsystem.bin" );
     }
 
     expected<void> ContentHashCacheSubsystem::load( const AbsolutePath& cachePath )

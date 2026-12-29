@@ -127,8 +127,6 @@ namespace sw
         const vector<float4x4>& getSkinPalette() const { return _pCrowdBucket != nullptr ? _pCrowdBucket->getSkinPalette() : _listSkinPalette; }
         /** @brief 스키닝 방식(PROPERTY)입니다. 군중 묶음도 같은 방식의 유닛끼리만 나눈다(묶음 열쇠의 일부 — `AnimationCrowdBucketKey`). */
         SkinningMethod getSkinningMethod() const { return _skinningMethod; }
-        /** @brief 스키닝 방식을 바꿉니다. 다음 스냅샷부터 적용된다. */
-        void setSkinningMethod( SkinningMethod method ) { _skinningMethod = method; }
         /** @brief 이름이 일치하는 본의 모델 공간 행렬을 반환합니다. 없으면 false 입니다. */
         [[nodiscard]] bool tryGetBoneModelTransform( const hashed_string& boneName, float4x4& outTransform ) const;
         /** @brief 스켈레톤이 정한 소켓(변형이 더한 자리)의 모델 공간 행렬을 반환합니다. 없으면 false 입니다. */
@@ -151,8 +149,6 @@ namespace sw
 
         /** @brief 리더를 정합니다(nullptr 이면 해제합니다). 리더는 의존이 됩니다. */
         void setLeaderPose( SkeletalMeshComponent* pLeader );
-        /** @brief 리더입니다. 없거나 사라졌으면 nullptr 입니다. */
-        SkeletalMeshComponent* findLeaderPose() const;
 
         /** @brief 이 유닛이 @p pUpstream 다음에 평가되게 합니다(교차 유닛 참조, 부착). 고리가 생기면 평가가 오류를 알립니다. */
         void addAnimationDependency( SkeletalMeshComponent* pUpstream );
@@ -178,17 +174,9 @@ namespace sw
          */
         void markAnimationAssetsPending() { holdFadeUntilReady(); }
 
-        /** @brief 포즈를 만드는 주기(프레임 수)입니다. 1 이면 매 프레임입니다. */
-        void   setUpdateRateDivisor( uint32 divisor );
-        uint32 getUpdateRateDivisor() const { return _updateRateDivisor; }
-        /** @brief 화면에 보이는지 알려 주는 훅입니다(가시성 판정 쪽이 부르며, 기본은 보임입니다). */
-        void setVisibleHint( bool bVisible ) { _bVisibleHint = bVisible ? SW_TRUE : SW_FALSE; }
-        bool isVisibleHint() const { return _bVisibleHint == SW_TRUE; }
         /** @brief 화면에 보이지 않을 때 무엇을 계속 도는지 정합니다(`VisibilityBasedAnimationTickOption`). 시간 · 알림 · 루트 모션은 어느 값이든 돈다. */
         void                               setVisibilityBasedTickOption( VisibilityBasedAnimationTickOption option ) { _visibilityBasedTickOption = option; }
         VisibilityBasedAnimationTickOption getVisibilityBasedTickOption() const { return _visibilityBasedTickOption; }
-        /** @brief 화면 밖에서도 본을 갱신하는지입니다(`AlwaysTickPoseAndRefreshBones`). */
-        bool shouldUpdateBonesWhenNotRendered() const { return _visibilityBasedTickOption == VisibilityBasedAnimationTickOption::AlwaysTickPoseAndRefreshBones; }
         /** @brief 이번 프레임에 포즈를 만들면 true 입니다(`beginAnimationFrame` 뒤에 의미가 있습니다). */
         bool isPoseNeededThisFrame() const { return _frameContext._bPoseNeeded == SW_TRUE; }
 
@@ -201,8 +189,6 @@ namespace sw
         uint32 getUpdatePhase() const { return _updatePhase; }
         /** @brief 주기 위상을 리플레이 키의 값으로 되돌립니다(`AnimationSubsystem::restoreSimulationState`). 복원 뒤 다시 등록한 차례가 기록과 달라도 포즈를 만드는 프레임이 같다. */
         void restoreUpdatePhase( uint32 phase ) { _updatePhase = phase; }
-        /** @brief 본 LOD 테이블을 런타임에 정합니다(테스트용이며, 보통은 스켈레톤 옆 파일에서 읽습니다). */
-        void setBoneLOD( shared_ptr<const SkeletonBoneLOD> boneLOD );
         /** @brief 본 LOD 테이블을 반환합니다(없으면 nullptr). */
         const SkeletonBoneLOD* findBoneLOD() const { return _boneLOD.get(); }
         /**
@@ -244,12 +230,8 @@ namespace sw
         uint32 getMorphTargetCount() const;
         /** @brief 이름이 일치하는 모프 타깃 번호를 반환합니다(그리는 메시 기준). 메시나 타깃이 없으면 없음입니다. */
         optional<uint32> findMorphTargetIndex( const hashed_string& targetName ) const;
-        /** @brief 가중치를 정합니다(범위 밖 번호는 무시합니다). 단계 함수 안(워커)에서 자기 유닛에만 씁니다. */
-        void setMorphWeight( uint32 targetIndex, float32 weight );
         /** @brief 가중치를 더합니다(여러 작업이 한 타깃을 움직일 때 쓰며, 그릴 때 [0, 1] 로 제한합니다). */
         void addMorphWeight( uint32 targetIndex, float32 weight );
-        /** @brief 0 이 아닌 가중치가 있으면 true 입니다. */
-        bool hasActiveMorphWeights() const;
 
         // --- 군중 공유 (AnimationCrowd.h) ---
         /**
@@ -390,6 +372,18 @@ namespace sw
         [[nodiscard]] Subscription addAnimationPhaseTask( const AnimationPhaseTaskTable& table, void* pOwner );
         /** @brief 등록 번호 @p registrationID 의 작업을 뗍니다. 그 작업의 해제 훅을 부릅니다(작업 구독이 풀릴 때). */
         void unregisterAnimationPhaseTask( uint64 registrationID );
+        /** @brief 리더입니다. 없거나 사라졌으면 nullptr 입니다. */
+        SkeletalMeshComponent* findLeaderPose() const;
+        /** @brief 포즈를 만드는 주기(프레임 수)입니다. 1 이면 매 프레임입니다. */
+        void setUpdateRateDivisor( uint32 divisor );
+        /** @brief 화면에 보이는지 알려 주는 훅입니다(가시성 판정 쪽이 부르며, 기본은 보임입니다). */
+        void setVisibleHint( bool bVisible ) { _bVisibleHint = bVisible ? SW_TRUE : SW_FALSE; }
+        /** @brief 화면 밖에서도 본을 갱신하는지입니다(`AlwaysTickPoseAndRefreshBones`). */
+        bool shouldUpdateBonesWhenNotRendered() const { return _visibilityBasedTickOption == VisibilityBasedAnimationTickOption::AlwaysTickPoseAndRefreshBones; }
+        /** @brief 본 LOD 테이블을 런타임에 정합니다(테스트용이며, 보통은 스켈레톤 옆 파일에서 읽습니다). */
+        void setBoneLOD( shared_ptr<const SkeletonBoneLOD> boneLOD );
+        /** @brief 0 이 아닌 가중치가 있으면 true 입니다. */
+        bool hasActiveMorphWeights() const;
 
         /** @brief 사용처 하나가 알린 핵심 본입니다(`requireBones`). */
         struct BoneRequirement

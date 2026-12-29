@@ -57,7 +57,7 @@ namespace sw
             {
                 for ( uint32 index = 0; index < def._suffixCount; ++index )
                 {
-                    if ( startsWithDot( def._pSuffix[index] ) == false || AssetTypeRegistry::isSuffixFormatAllowed( def._pSuffix[index] ) == false )
+                    if ( startsWithDot( def._pSuffix[index] ) == false || AssetTypeRegistryInternal::isSuffixFormatAllowed( def._pSuffix[index] ) == false )
                         return &def._pSuffix[index];
                 }
                 return nullptr;
@@ -150,6 +150,12 @@ namespace sw
                 sb.appendFormat( "%#: '%#' and '%#'", what, first, second );
                 return string( sb.c_str(), sb.size() );
             }
+
+            /** @brief 에셋 접미사의 형식이 허용되는지입니다. `.json` 으로 끝나는 접미사는 쿠킹 입력(`CookSource`)일 때만 true 입니다. */
+            static bool isSuffixFormatAllowed( const AssetSuffix& suffix )
+            {
+                return suffix._role == AssetSuffixRole::CookSource || StringUtil::endsWith( suffix._text, ".json", TextCase::IgnoreCase ) == false;
+            }
         };
     } // namespace
 
@@ -162,11 +168,6 @@ namespace sw
         if ( _contains.empty() == false && StringUtil::contains( assetID, _contains, TextCase::IgnoreCase ) == false )
             return false;
         return _suffix.empty() || StringUtil::endsWith( assetID, _suffix, TextCase::IgnoreCase );
-    }
-
-    bool AssetTypeRegistry::isSuffixFormatAllowed( const AssetSuffix& suffix )
-    {
-        return suffix._role == AssetSuffixRole::CookSource || StringUtil::endsWith( suffix._text, ".json", TextCase::IgnoreCase ) == false;
     }
 
     const AssetTypeDesc* AssetTypeRegistry::findType( string_view name )

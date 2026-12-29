@@ -68,8 +68,6 @@ namespace sw
          * @param pCollision 충돌 질의(물리 씬이 없으면 nullptr). 방출기의 충돌이 꺼져 있으면 보지 않는다.
          */
         void update( float32 deltaSeconds, const IVFXCollisionScene* pCollision );
-        /** @brief 단계 하나: 생성, 적분(충돌), 수명 제거. @p stepSeconds 는 0 보다 커야 합니다. */
-        void step( float32 stepSeconds, const IVFXCollisionScene* pCollision );
         /**
          * @brief 앞으로 태어나는 입자의 위치 · 속도를 시뮬레이션 공간으로 옮기는 행렬입니다(처음은 단위). 살아 있는 입자는 그대로다.
          * @details 로컬 공간은 단위 그대로이고, 월드 공간(`VFXSimulationSpace::World`)은 방출기 행렬 × 기준 틀의 역이다(`VFXComponent`) — 방출기가 옮겨도 태어난 입자는 제자리다.
@@ -115,6 +113,8 @@ namespace sw
         void writeInstanceSlots( vector<uint32>& outListSlot ) const;
 
     private:
+        friend struct VFXCPUSimulationTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 살아 있는 입자 하나의 상태입니다. */
         struct Particle
         {
@@ -139,6 +139,8 @@ namespace sw
         [[nodiscard]] bool resolveCollision( Particle& particle, const float3& from, const IVFXCollisionScene& collision ) const;
         /** @brief 바람 · 힘장을 이 입자의 속도에 먹입니다(vfx_simulate.hlsl `applyForceEnvironment` 와 같은 차례 · 식). */
         void applyForceEnvironment( Particle& particle, float32 stepSeconds ) const;
+        /** @brief 단계 하나: 생성, 적분(충돌), 수명 제거. @p stepSeconds 는 0 보다 커야 합니다. */
+        void step( float32 stepSeconds, const IVFXCollisionScene* pCollision );
 
     private:
         VFXEmitterClock                      _clock;

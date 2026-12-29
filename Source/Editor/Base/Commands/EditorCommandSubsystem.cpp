@@ -89,6 +89,15 @@ namespace sw::editor
 
             /** @brief 게임 단계 — UI 가 넘긴 씬 편집 명령을 실행합니다(거래 · 되돌리기 기록은 게임 스레드가 연다). */
             static void run( const EditorPlaySessionWriteKey& /*key*/ ) { editor::EditorSubsystem::getSubsystem<EditorCommandSubsystem>().runRequestedSceneCommands(); }
+
+            /** @brief @p edit 명령이 편집 허용 답(플레이 중 · 베이크 중이면 꺼짐)을 물으면 true 입니다. */
+            static bool isBlockedByEditLock( EditorCommandEdit edit )
+            {
+                return edit == EditorCommandEdit::Scene || edit == EditorCommandEdit::SceneUnrecorded || edit == EditorCommandEdit::History;
+            }
+
+            /** @brief @p edit 명령을 UI 입구(`EditorCommandSubsystem::request`)가 게임 단계로 넘기면 true 입니다 — 씬을 바꾸는 거래 명령과 되돌리기 스택 움직임. */
+            static bool isDeferredToGameStep( EditorCommandEdit edit ) { return EditorCommandSubsystem::isTransacted( edit ) || edit == EditorCommandEdit::History; }
         };
     } // namespace
 
@@ -194,7 +203,7 @@ namespace sw::editor
     bool EditorCommandSubsystem::isEnabledWithSceneEdits( const EditorCommandDesc& desc, const EditorCommandTarget& target, bool bSceneEditsAllowed )
     {
         // 씬을 바꾸는 커맨드는 편집 허용 답을 먼저 본다 — 플레이 중 · 편집을 막는 작업(베이크) 중이면 꺼진다.
-        if ( EditorCommandSubsystem::isBlockedByEditLock( desc._edit ) && bSceneEditsAllowed == false )
+        if ( EditorCommandSubsystemInternal::isBlockedByEditLock( desc._edit ) && bSceneEditsAllowed == false )
             return false;
         if ( desc._enabledPredicate.isBound() == false )
             return true;
@@ -296,7 +305,7 @@ namespace sw::editor
         const EditorCommandDesc* pDesc = find( commandID );
         if ( pDesc == nullptr || isEnabled( *pDesc, target ) == false )
             return false;
-        if ( EditorCommandSubsystem::isDeferredToGameStep( pDesc->_edit ) == false )
+        if ( EditorCommandSubsystemInternal::isDeferredToGameStep( pDesc->_edit ) == false )
             return executeDesc( *pDesc, target ); // 씬을 바꾸지 않는 명령(창 · 저장 · 플레이 요청)은 UI 쪽에서 바로 — 씬은 명령 안에서 다시 명령으로 넘긴다
         _requestedQueue.push( RequestedCommand{ string( commandID ), target, {}, {} } );
         return true;

@@ -134,8 +134,6 @@ namespace sw
         void addComponent( Component& component );
         /** @brief `addComponent` 의 반대입니다. 남은 것의 순서는 그대로입니다. 멱등입니다. `Component::dispatchUnregister` 가 부른다. */
         void removeComponent( const Component& component );
-        /** @brief 항목 컴포넌트의 인터페이스 @p pInterface 포트입니다(`Component::findInterfacePort` — 이 헤더는 `Component` 를 전방 선언만 한다). */
-        static void* findPort( const Entry& entry, const TypeInfo* pInterface );
         /** @brief 인터페이스 I 를 내보내는 컴포넌트들의 포트(등록 순서)입니다. 없으면 빈 창입니다. */
         template <typename I>
         InterfaceView<I> getAllInterfaces() const
@@ -195,9 +193,6 @@ namespace sw
             return containsHandle( computeTypeKey( T::StaticType() ), channel, handle );
         }
 
-        /** @brief 레지스트리의 키입니다 — 타입의 정규 이름 해시입니다. nullptr 이면 0 입니다. */
-        static uint32 computeTypeKey( const TypeInfo* pType );
-
     private:
         /** @brief 한 (타입, 칸) 의 목록입니다. */
         struct Bucket
@@ -216,6 +211,10 @@ namespace sw
         static uint64 makeBucketKey( uint32 typeKey, uint32 channel ) { return ( static_cast<uint64>( typeKey ) << 32 ) | channel; }
         /** @brief `findUnique` 가 둘째를 만났을 때의 오류입니다(타입마다 한 번 — 프레임마다 도는 길이 쏟아내지 않는다). */
         static void reportDuplicateUnique( const TypeInfo* pType, const Component& first, const Component& second );
+        /** @brief 항목 컴포넌트의 인터페이스 @p pInterface 포트입니다(`Component::findInterfacePort` — 이 헤더는 `Component` 를 전방 선언만 한다). */
+        static void* findPort( const Entry& entry, const TypeInfo* pInterface );
+        /** @brief 레지스트리의 키입니다 — 타입의 정규 이름 해시입니다. nullptr 이면 0 입니다. */
+        static uint32 computeTypeKey( const TypeInfo* pType );
 
     private:
         /** @brief (타입, 칸) 마다 하나입니다(키 = `makeBucketKey`). 주소가 움직이지 않게 따로 잡습니다 — 받아 간 창이 다른 칸의 등록으로 무너지지 않는다. */

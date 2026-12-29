@@ -17,33 +17,44 @@
 
 namespace sw
 {
-    hashed_string SurfaceParameterNames::makeChannel( const hashed_string& channel )
+    namespace
     {
-        StringBuilder<constant::buffer::kMax128> name;
-        name.appendFormat( "_surface%#", channel.c_str() );
-        return hashed_string( name.view() );
-    }
+        /** @struct CharacterSurfaceBindingInternal @brief 이 .cpp 만 쓰는 함수입니다. */
+        struct CharacterSurfaceBindingInternal
+        {
+            /** @brief 채널 스칼라(모든 영역의 최댓값) 이름 `_surface<채널>` 입니다. */
+            static hashed_string makeChannel( const hashed_string& channel )
+            {
+                StringBuilder<constant::buffer::kMax128> name;
+                name.appendFormat( "_surface%#", channel.c_str() );
+                return hashed_string( name.view() );
+            }
 
-    hashed_string SurfaceParameterNames::makeMaskPack( uint32 pack )
-    {
-        StringBuilder<constant::buffer::kMax128> name;
-        name.appendFormat( "_surfaceMask%#", pack );
-        return hashed_string( name.view() );
-    }
+            /** @brief 마스크 텍스처 파라미터 이름 `_surfaceMask<장>` 입니다. */
+            static hashed_string makeMaskPack( uint32 pack )
+            {
+                StringBuilder<constant::buffer::kMax128> name;
+                name.appendFormat( "_surfaceMask%#", pack );
+                return hashed_string( name.view() );
+            }
 
-    hashed_string SurfaceParameterNames::makeRegion( uint32 region, uint32 chunk )
-    {
-        fixed_string<constant::buffer::kMax256> text;
-        formatstring( text, "_surfaceRegion%#Chunk%#", region, chunk );
-        return hashed_string( text.c_str() );
-    }
+            /** @brief 영역 벡터 이름 `_surfaceRegion<영역>Chunk<덩어리>` 입니다. */
+            static hashed_string makeRegion( uint32 region, uint32 chunk )
+            {
+                fixed_string<constant::buffer::kMax256> text;
+                formatstring( text, "_surfaceRegion%#Chunk%#", region, chunk );
+                return hashed_string( text.c_str() );
+            }
 
-    string SurfaceParameterNames::makeMaskTextureStem( uint64 ownerKey, uint32 part, uint32 pack )
-    {
-        StringBuilder<constant::buffer::kMax256> resultBuilder;
-        resultBuilder.appendFormat( "surface/%#/%#/mask%#_", ownerKey, part, pack );
-        return resultBuilder.toString();
-    }
+            /** @brief 마스크 텍스처 경로의 앞부분(`surface/<주인>/<부위>/mask<장>_`)입니다.번호는 텍스처 캐시가 붙인다(`TextureCache::makeUniqueCPUTexturePath` — 놓인 경로를 다시 쓰지 않는다). 주인 id 만으로 지으면 id 를 다시 쓰는 범위(엔진 없이 선 매니저 · 다음 체인 단계)에서 앞 텍스처와 경로가 겹쳤다. */
+            static string makeMaskTextureStem( uint64 ownerKey, uint32 part, uint32 pack )
+            {
+                StringBuilder<constant::buffer::kMax256> resultBuilder;
+                resultBuilder.appendFormat( "surface/%#/%#/mask%#_", ownerKey, part, pack );
+                return resultBuilder.toString();
+            }
+        };
+    } // namespace
 
     CharacterSurfaceBinding::~CharacterSurfaceBinding()
     {
@@ -64,7 +75,7 @@ namespace sw
             for ( const SurfaceChannelDef& channel : listChannel )
             {
                 _listChannelSource.push_back( channel._name );
-                _listChannelName.push_back( SurfaceParameterNames::makeChannel( channel._name ) );
+                _listChannelName.push_back( CharacterSurfaceBindingInternal::makeChannel( channel._name ) );
             }
         }
         if ( _regionChunkCount == chunkCount && _listRegionName.size() == static_cast<size_t>( regionCount ) * chunkCount )
@@ -75,7 +86,7 @@ namespace sw
         {
             for ( uint32 chunk = 0; chunk < chunkCount; ++chunk )
             {
-                _listRegionName.push_back( SurfaceParameterNames::makeRegion( region, chunk ) );
+                _listRegionName.push_back( CharacterSurfaceBindingInternal::makeRegion( region, chunk ) );
             }
         }
     }
@@ -180,8 +191,8 @@ namespace sw
                 if ( bUsed == false )
                     continue;
                 MaskTexture created;
-                created._path      = pCache->makeUniqueCPUTexturePath( SurfaceParameterNames::makeMaskTextureStem( ownerKey, part, pack ) );
-                created._parameter = SurfaceParameterNames::makeMaskPack( pack );
+                created._path      = pCache->makeUniqueCPUTexturePath( CharacterSurfaceBindingInternal::makeMaskTextureStem( ownerKey, part, pack ) );
+                created._parameter = CharacterSurfaceBindingInternal::makeMaskPack( pack );
                 created._part      = part;
                 created._pack      = pack;
                 created._revision  = revision;

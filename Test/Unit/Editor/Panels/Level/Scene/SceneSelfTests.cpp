@@ -25,7 +25,7 @@
 #include "Engine/Platform/Window/MainWindowSubsystem.h"
 
 #include "Framework/TestTags.h"
-
+#include "Unit/Editor/Panels/Level/Scene/HierarchyPanelTestAccess.h"
 #include "Unit/Editor/Shell/GUI/EditorSelfTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
@@ -38,13 +38,6 @@ namespace sw::editor
 
     namespace
     {
-        /** @brief 화면 밖 행 건너뛰기를 칸으로 껐다 켭니다(`PROPERTY( NoSave )` 개발 구성 칸). 위치가 같은지 본다. */
-        struct HierarchyPanelTestAccess
-        {
-            static constexpr const utf8* kSkipOffscreenRowsField = "_bSkipOffscreenRows";
-
-            static void setOffscreenRowSkip( HierarchyPanel& panel, bool bEnabled ) { test::ReflectedFieldRead::write<bool>( panel, kSkipOffscreenRowsField, bEnabled ); }
-        };
 
         struct SceneSelfTestsInternal
         {
@@ -240,11 +233,11 @@ namespace sw::editor
 
                     if ( stepIndex < kCaseCount )
                     {
-                        pHierarchy->setFilterText( kArrFilterCase[stepIndex]._pFilter );
+                        sw::editor::HierarchyPanelTestAccess::setFilterText( *pHierarchy, kArrFilterCase[stepIndex]._pFilter );
                         return test::TestStep::Continue;
                     }
 
-                    pHierarchy->setFilterText( "" );
+                    sw::editor::HierarchyPanelTestAccess::setFilterText( *pHierarchy, "" );
                     EditorSelfTestUtil::destroyProbeObject( testState._objectID );
                     return test::TestStep::Done;
                 }
@@ -276,7 +269,7 @@ namespace sw::editor
                     {
                         case 0:
                         {
-                            pHierarchy->setFilterText( "" );
+                            sw::editor::HierarchyPanelTestAccess::setFilterText( *pHierarchy, "" );
                             for ( uint32 rowIndex = 0; rowIndex < kRootCount; ++rowIndex )
                             {
                                 GameObject* pObject = pManager->createGameObject( hashed_string( "EditorSelfTestRow" ) );
@@ -297,7 +290,7 @@ namespace sw::editor
                                 bDone = true;
                                 break;
                             }
-                            (void)context.expect( pHierarchy->getDrawnRootCount() < pHierarchy->getVisibleRootCount(), "offscreen roots were drawn anyway" );
+                            (void)context.expect( sw::editor::HierarchyPanelTestAccess::getDrawnRootCount( *pHierarchy ) < pHierarchy->getVisibleRootCount(), "offscreen roots were drawn anyway" );
                             testState._scrollMaxWithSkip = pTree->ScrollMax.y;
                             HierarchyPanelTestAccess::setOffscreenRowSkip( *pHierarchy, false );
                             return test::TestStep::Continue;
@@ -322,9 +315,9 @@ namespace sw::editor
                         }
                         default:
                         {
-                            (void)context.expect( testState._listObjectID.empty() == false && pHierarchy->getLastDrawnRootID() == testState._listObjectID.back(),
+                            (void)context.expect( testState._listObjectID.empty() == false && sw::editor::HierarchyPanelTestAccess::getLastDrawnRootID( *pHierarchy ) == testState._listObjectID.back(),
                                                   "scrolled to the bottom, the last root was not drawn" );
-                            (void)context.expect( pHierarchy->getDrawnRootCount() < pHierarchy->getVisibleRootCount(), "offscreen roots were drawn at the bottom" );
+                            (void)context.expect( sw::editor::HierarchyPanelTestAccess::getDrawnRootCount( *pHierarchy ) < pHierarchy->getVisibleRootCount(), "offscreen roots were drawn at the bottom" );
                             bDone = true;
                             break;
                         }

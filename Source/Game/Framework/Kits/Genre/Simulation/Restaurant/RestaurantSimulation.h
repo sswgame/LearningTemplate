@@ -311,20 +311,12 @@ namespace sw
          */
         SW_DECLARE_STATE_IO();
 
-        /** @brief 지금 주문할 수 있는 요리인지 반환합니다(메뉴, 레시피, 스테이션, 레벨, 재료를 확인합니다). */
-        bool  canServe( const hashed_string& dishID ) const;
         int64 getMenuPrice( const hashed_string& dishID ) const;
         /** @brief 요리가 메뉴에 올라 있는지 반환합니다(메뉴에 없는 요리 id 이면 false). */
         bool isDishOnMenu( const hashed_string& dishID ) const;
         /** @brief 일하는(내보내지 않은) 직원 가운데 @p role 인 수를 반환합니다. */
         int32 countHiredStaff( StaffRole role ) const;
-        /** @brief 지금 가격이 손님 도착에 주는 배율을 반환합니다(메뉴 평균 가격의 비율로 계산합니다). */
-        float32 computePriceDemandScale() const;
-        /** @brief 지금의 손님 도착률(시간당)을 반환합니다. */
-        float32 computeArrivalRate() const;
-        /** @brief 최근 N 손님의 별점(1..5)을 반환합니다. 아직 손님이 없으면 0 입니다. */
-        float32 computeRating() const;
-        int32   getReputation() const;
+        int32 getReputation() const;
         /** @brief 조리 중인 주문 수를 반환합니다. */
         int32 countCooking() const;
         /** @brief 지금 시각(시)입니다. 여는 시각에 지난 분을 시로 더합니다. */
@@ -382,6 +374,14 @@ namespace sw
         const MenuEntry*              findMenuEntry( const hashed_string& dishID ) const;
         const RecipeDef*              findRecipe( const DishDef& dish ) const;
         float32                       computeDishDemand( const DishDef& dish, int64 price ) const;
+        /** @brief 지금 주문할 수 있는 요리인지 반환합니다(메뉴, 레시피, 스테이션, 레벨, 재료를 확인합니다). */
+        bool canServe( const hashed_string& dishID ) const;
+        /** @brief 지금 가격이 손님 도착에 주는 배율을 반환합니다(메뉴 평균 가격의 비율로 계산합니다). */
+        float32 computePriceDemandScale() const;
+        /** @brief 지금의 손님 도착률(시간당)을 반환합니다. */
+        float32 computeArrivalRate() const;
+        /** @brief 최근 N 손님의 별점(1..5)을 반환합니다. 아직 손님이 없으면 0 입니다. */
+        float32 computeRating() const;
 
     private:
         PROPERTY( RuntimeState )

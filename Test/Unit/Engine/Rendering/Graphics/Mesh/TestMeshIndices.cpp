@@ -7,6 +7,7 @@
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/Graphics/Mesh/MeshAssetFormatTestAccess.h"
 #include "Unit/Engine/Rendering/Graphics/Mesh/MeshTestShapes.h"
 
 SW_TEST_FILE_BEGIN( TestMeshIndices )
@@ -125,10 +126,10 @@ SW_TEST_CASE( MeshIndicesTest, AssetRoundTripKeepsIndicesAndSections )
     data._listSection.push_back( sw::MeshSection{ sw::hashed_string( "Left" ), 0, 3, sw::MeshViewVisibility::Both } );
     data._listSection.push_back( sw::MeshSection{ sw::hashed_string( "Right" ), 3, 3, sw::MeshViewVisibility::ThirdPersonOnly } );
     sw::vector<uint8> bytes;
-    sw::MeshAssetFormat::makeBytes( data, bytes );
+    sw::MeshAssetFormatTestAccess::makeBytes( data, bytes );
 
     sw::MeshAssetData read{};
-    SW_REQUIRE_TRUE( sw::MeshAssetFormat::readFromBytes( bytes.data(), bytes.size(), read ) );
+    SW_REQUIRE_TRUE( sw::MeshAssetFormatTestAccess::readFromBytes( bytes.data(), bytes.size(), read ) );
     SW_EXPECT_EQUAL( 4u, static_cast<uint32>( read._listVertex.size() ) );
     SW_EXPECT_TRUE( read._listIndex == makeQuadIndices() );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( read._listSection.size() ) );
@@ -139,7 +140,7 @@ SW_TEST_CASE( MeshIndicesTest, AssetRoundTripKeepsIndicesAndSections )
     const size_t lastIndexOffset = sw::MeshAssetFormat::kHeaderSize + 4u * sw::MeshAssetFormat::kVertexSize + 5u * sw::MeshAssetFormat::getIndexBytes( 4u );
     bytes[lastIndexOffset]       = 9;
     SW_EXPECT_LOG( "MeshAssetFormat.MeshAssetIndexOutOfRange" );
-    SW_EXPECT_FALSE( sw::MeshAssetFormat::readFromBytes( bytes.data(), bytes.size(), read ) );
+    SW_EXPECT_FALSE( sw::MeshAssetFormatTestAccess::readFromBytes( bytes.data(), bytes.size(), read ) );
 }
 
 /**
@@ -156,7 +157,7 @@ SW_TEST_CASE( MeshIndicesTest, IndexWidthFollowsVertexCount )
     data._listVertex = sw::test::MeshTestShapes::makeQuadVertices();
     data._listIndex  = makeQuadIndices();
     sw::vector<uint8> bytes;
-    sw::MeshAssetFormat::makeBytes( data, bytes );
+    sw::MeshAssetFormatTestAccess::makeBytes( data, bytes );
     SW_EXPECT_EQUAL( static_cast<size_t>( sw::MeshAssetFormat::kHeaderSize + 4u * sw::MeshAssetFormat::kVertexSize + 6u * sizeof( uint16 ) ), bytes.size() );
 }
 

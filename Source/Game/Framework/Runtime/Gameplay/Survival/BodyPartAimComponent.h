@@ -47,10 +47,6 @@ namespace sw
 
         void onTick( TickContext& context ) override;
 
-        /** @brief 겨누기를 켜거나 끕니다. 켤 때 다시 켜기 대기 중이면 false 입니다. */
-        bool toggleAim();
-        /** @brief 겨누는 중이면 다음 부위로 돌립니다(몸통 → 머리 → 다리). */
-        void cyclePart();
         /**
          * @brief 겨누는 중이면 @p damage 를 고른 부위에 싣고 겨누기를 끝냅니다. 겨누지 않으면 false 이고 값은 그대로입니다.
          */
@@ -67,8 +63,14 @@ namespace sw
         AimPart getPart() const { return _part; }
 
     private:
+        friend struct BodyPartAimComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 겨누기를 끝내고 다시 켜기 대기를 겁니다. */
         void endAim();
+        /** @brief 겨누기를 켜거나 끕니다. 켤 때 다시 켜기 대기 중이면 false 입니다. */
+        bool toggleAim();
+        /** @brief 겨누는 중이면 다음 부위로 돌립니다(몸통 → 머리 → 다리). */
+        void cyclePart();
 
     private:
         PROPERTY( Category = "Aim", DisplayName = "Focus Button" )

@@ -103,14 +103,8 @@ namespace sw
         RHIBufferHandle getVertexBuffer() const { return _vertexBuffer._buffer; }
         /** @brief 풀 정점 버퍼에서 속성 구간이 시작하는 바이트입니다(용량 × 12 B). 슬롯 2 를 여기서 건다. */
         uint32 getAttributeOffset() const;
-        /** @brief 이 풀이 담는 정점 형식입니다. */
-        MeshVertexFormat getFormat() const { return _format; }
         /** @brief 풀 인덱스 버퍼(uint32)를 반환합니다. 정점 버퍼와 함께 만들고 함께 놓습니다. */
         RHIBufferHandle getIndexBuffer() const { return _indexBuffer._buffer; }
-        /** @brief 풀에 든(구간을 받은) 메시의 정점 수 합을 반환합니다. */
-        uint32 getVertexCount() const { return _liveVertexCount; }
-        /** @brief 풀 정점 버퍼의 용량(정점 수)을 반환합니다. */
-        uint32 getCapacity() const { return _spans.getAllocator( kVertexSpan ).getCapacity(); }
 
         /** @brief 버퍼를 놓습니다. 디바이스가 바뀌거나 내려갈 때 부릅니다. */
         void release( IRHIDevice* pDevice );
@@ -134,6 +128,12 @@ namespace sw
         };
 
     private:
+        /** @brief 풀 정점 버퍼의 용량(정점 수)을 반환합니다. */
+        uint32 getCapacity() const { return _spans.getAllocator( kVertexSpan ).getCapacity(); }
+
+    private:
+        friend struct GPUMeshVertexPoolTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         static constexpr uint32 kVertexSpan = 0u; ///< 정점 구간(`Mesh::getDrawVertexCount` 칸)
         static constexpr uint32 kIndexSpan  = 1u; ///< 인덱스 구간(`Mesh::getDrawIndexCount` 칸)
         /** @brief 구간 풀 정책입니다. 메시 내용 토큰마다 정점 · 인덱스 구간 하나씩, 할당기도 하나씩입니다. */

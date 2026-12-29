@@ -130,33 +130,6 @@ namespace sw
         }
     }
 
-    void PreloadJob::cancel( AssetStreamingQueueSubsystem& queue )
-    {
-        State& state      = *_state;
-        state._bCancelled = SW_TRUE;
-        if ( state._pPins != nullptr )
-            state._pPins->clear();
-        // 로드를 기다리던 고정은 큐의 취소처럼 실패로 센다. 로드 자체는 캐시가 끝까지 한다(다른 쪽이 같은 로드를 받을 수 있다).
-        for ( const PendingPin& pending : _listPendingPin )
-        {
-            --state._inFlightCount;
-            ++state._completedCount;
-            state._listFailed.push_back( pending._path );
-        }
-        _listPendingPin.clear();
-        // 이 세트가 낸 요청만 거둔다 — 같은 경로를 기다리는 다른 쪽(다른 세트 · 로더)의 요청은 그대로 받는다. 끝난 요청의 취소는 아무것도 하지 않는다.
-        for ( const StreamingRequest& request : _listRequest )
-        {
-            queue.cancelRequest( request );
-        }
-    }
-
-    void PreloadJob::touch( string_view path )
-    {
-        if ( _state->_pPins != nullptr )
-            _state->_pPins->touch( path );
-    }
-
     float32 PreloadJob::getProgress() const
     {
         if ( _listAssetPath.empty() )
@@ -167,11 +140,6 @@ namespace sw
     bool PreloadJob::isComplete() const
     {
         return _state->_completedCount >= _listAssetPath.size();
-    }
-
-    const vector<string>& PreloadJob::getFailedAssets() const
-    {
-        return _state->_listFailed;
     }
 
     AssetPinSet::AssetPinSet( uint64 budgetBytes )
@@ -223,11 +191,6 @@ namespace sw
     {
         _mapEntry.clear();
         _pinnedBytes = 0;
-    }
-
-    bool AssetPinSet::contains( string_view path ) const
-    {
-        return _mapEntry.find( PathUtil::normalizePath( path ).str() ) != nullptr;
     }
 
     void AssetPinSet::evictOverBudget()

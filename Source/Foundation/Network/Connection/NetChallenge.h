@@ -43,11 +43,12 @@ namespace sw
         /** @brief @p token 이 이번 윈도우나 바로 앞 윈도우에서 만든 값인지 봅니다. */
         [[nodiscard]] bool isTokenValid( const NetAddress& address, uint64 clientSalt, uint64 token, MonotonicNanoseconds now ) const;
 
+    private:
+        friend struct NetChallengeTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        uint64 makeTokenForTimeStep( const NetAddress& address, uint64 clientSalt, int64 timeStep ) const;
         /** @brief @p now 가 속한 윈도우 번호입니다(`kTimeStep` 로 내림 나눗셈). */
         static int64 computeTimeStep( MonotonicNanoseconds now );
-
-    private:
-        uint64 makeTokenForTimeStep( const NetAddress& address, uint64 clientSalt, int64 timeStep ) const;
 
     private:
         SipHashKey _saltKey;   ///< 솔트 PRF 의 비밀 키. 솔트는 (키, 순번) 의 SipHash 라 받은 솔트에서 다음 솔트를 맞힐 수 없다

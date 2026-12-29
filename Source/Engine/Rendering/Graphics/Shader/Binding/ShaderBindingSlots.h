@@ -744,8 +744,6 @@ namespace sw
             [[nodiscard]] static constexpr const GPUStructSize* find( const utf8* pName ) { return find( nullptr, pName ); }
             /** @brief 셰이더 @p pShader 의 줄 @p pName 입니다. @p pShader 가 nullptr 이면 셰이더를 가리지 않는 줄만 봅니다. 없으면 nullptr 입니다. */
             [[nodiscard]] static constexpr const GPUStructSize* find( const utf8* pShader, const utf8* pName );
-            /** @brief 줄 @p pName 의 바이트 수입니다. 줄이 없거나 리플렉션 배치면 0 이라 어떤 sizeof 와도 맞지 않는다(C++ 형식의 static_assert 가 쓴다). */
-            [[nodiscard]] static constexpr uint32 findBytes( const utf8* pName ) { return findBytes( nullptr, pName ); }
             /** @brief 셰이더 @p pShader 의 줄 @p pName 의 바이트 수입니다(루트 상수 구조체의 static_assert 가 쓴다). 줄이 없으면 0 입니다. */
             [[nodiscard]] static constexpr uint32 findBytes( const utf8* pShader, const utf8* pName )
             {
@@ -754,6 +752,8 @@ namespace sw
             }
 
         private:
+            friend struct GPUStructSizeTestAccess; ///< 테스트만 비공개 멤버를 본다
+
             [[nodiscard]] static constexpr bool isSameText( const utf8* pLhs, const utf8* pRhs )
             {
                 if ( pLhs == nullptr || pRhs == nullptr )
@@ -865,16 +865,6 @@ namespace sw
         /** @brief SRV 띠(`kInstanceBuffer` 부터 `kSRVSlotCount` 앞까지)를 엔진 구조 버퍼의 칸(`kArrEngineStructuredBufferSlot`)이 빈틈없이 채우는지 컴파일 때 봅니다. */
         struct SRVBandCheck
         {
-            /** @brief 엔진 구조 버퍼 가운데 칸 @p slot 을 쓰는 것이 있으면 true 입니다. */
-            [[nodiscard]] static constexpr bool isUsed( uint32 slot )
-            {
-                for ( const uint32 bufferSlot : kArrEngineStructuredBufferSlot )
-                {
-                    if ( bufferSlot == slot )
-                        return true;
-                }
-                return false;
-            }
             /** @brief 띠의 칸마다 쓰는 버퍼가 있고 띠 밖 칸을 쓰는 버퍼가 없으면 true 입니다. */
             [[nodiscard]] static constexpr bool isFilled()
             {
@@ -889,6 +879,18 @@ namespace sw
                         return false;
                 }
                 return true;
+            }
+
+        private:
+            /** @brief 엔진 구조 버퍼 가운데 칸 @p slot 을 쓰는 것이 있으면 true 입니다. */
+            [[nodiscard]] static constexpr bool isUsed( uint32 slot )
+            {
+                for ( const uint32 bufferSlot : kArrEngineStructuredBufferSlot )
+                {
+                    if ( bufferSlot == slot )
+                        return true;
+                }
+                return false;
             }
         };
         static_assert( SRVBandCheck::isFilled(), "엔진 구조 버퍼의 칸(engine_structured_buffers.hlsli)은 SRV 띠 t4.. 를 빈틈없이 채우고 띠 끝(SW_SRV_SLOT_COUNT)을 넘지 않는다" );

@@ -53,8 +53,6 @@ namespace sw
         static bool isRuleOn( const GameObjectManager* pManager, const hashed_string& id );
         /** @brief 혈흔(`content.blood`)을 그려도 되는지입니다. 피 데칼 · 몸의 피 칠 · 절단면의 피가 읽습니다. */
         static bool isBloodShown( const GameObjectManager* pManager );
-        /** @brief 마이크(`content.microphone`)를 써도 되는 연령인지입니다. 녹음이라 선언하지 않은 게임은 안 됩니다. 플레이어 동의(`MicrophoneDevice::hasConsent`)는 따로 봅니다. */
-        static bool isMicrophoneAllowed( const GameObjectManager* pManager );
         /** @brief 플레이어 동의(`privacy.microphone`)와 연령 규칙(`isMicrophoneAllowed`)이 모두 허용하면 true 입니다. 마이크를 여는 쪽은 이것만 본다. */
         static bool canUseMicrophone( const GameObjectManager* pManager );
         /** @brief 규칙 `difficulty` 의 값으로 @p listScale 에서 고른 배율입니다(범위 밖 값은 끝 항목). 선언이 없거나 표가 비면 1 입니다. */
@@ -65,8 +63,7 @@ namespace sw
         /** @brief 방 설정 초안입니다. 이 세계의 규칙이 아니라 로비에 보낼 값이라 `readRule` · 플래그 반영에서 빠지고 클라이언트도 바꿉니다. */
         bool isRoomDraft() const { return _bRoomDraft == SW_TRUE; }
         /** @brief 고른 값을 모두 선언 기본값으로 되돌립니다. 권한 있는 월드만 바꿉니다. */
-        void                  resetRules();
-        const ContentRuleDef* findRule( const hashed_string& id ) const;
+        void resetRules();
         /** @brief 고른 값(없으면 선언 기본값)입니다. 나이 제한 전입니다. */
         int32 getChosenValue( const ContentRuleDef& rule ) const;
         /** @brief 나이 제한을 건 적용 값입니다. */
@@ -89,6 +86,10 @@ namespace sw
     private:
         FUNCTION( DevOnly )
         void mirrorFlags();
+
+        /** @brief 마이크(`content.microphone`)를 써도 되는 연령인지입니다. 녹음이라 선언하지 않은 게임은 안 됩니다. 플레이어 동의(`MicrophoneDevice::hasConsent`)는 따로 봅니다. */
+        static bool           isMicrophoneAllowed( const GameObjectManager* pManager );
+        const ContentRuleDef* findRule( const hashed_string& id ) const;
 
     private:
         PROPERTY( Category = "Rules", DisplayName = "Rules" )

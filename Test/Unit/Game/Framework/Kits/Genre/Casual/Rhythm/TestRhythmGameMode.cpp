@@ -21,6 +21,15 @@
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 
+namespace sw
+{
+    /** @struct RhythmGameModeComponentTestAccess @brief `RhythmGameModeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RhythmGameModeComponentTestAccess
+    {
+        static int32 getHoldBreakCount( const RhythmGameModeComponent& self ) { return self._holdBreakCount; }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestRhythmGameMode )
 
 using namespace sw;
@@ -148,7 +157,7 @@ SW_TEST_CASE_F( RhythmGameModeTest, EarlyReleaseBreaksTheHold )
     SW_EXPECT_TRUE( _pGameMode->submitMusicTime( 2.8f ) );
     SW_EXPECT_TRUE( _pGameMode->releaseLane( 0 ) );
     advance( 1 );
-    SW_EXPECT_EQUAL( 1, _pGameMode->getHoldBreakCount() );
+    SW_EXPECT_EQUAL( 1, RhythmGameModeComponentTestAccess::getHoldBreakCount( *_pGameMode ) );
     SW_EXPECT_EQUAL( 1, _pGameMode->getMissed() );
     SW_EXPECT_EQUAL( hashed_string( "Miss" ), _pGameMode->getLastGrade() );
     _manager.endPlay();

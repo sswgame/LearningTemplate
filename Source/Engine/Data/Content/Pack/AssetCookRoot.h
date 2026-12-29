@@ -11,8 +11,6 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/string.h"
-#include "Core/Container/vector.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 
 namespace sw
@@ -30,11 +28,6 @@ namespace sw
         string_view getEntryName() const { return _assetID; }
         /** @brief 등록 목록입니다(등록 순서, 이름은 경로). 정적 초기화와 쿠킹에서만 만진다. */
         static RegistrationList<const AssetCookRoot>& getEntries();
-
-        /** @brief 등록된 뿌리를 @p outListAssetID 끝에 더합니다(등록 순서). */
-        static void appendRoots( vector<string>& outListAssetID );
-        /** @brief @p assetID 가 등록돼 있으면 true 입니다(테스트). */
-        static bool hasRoot( string_view assetID ) { return NamedEntryRegistry<AssetCookRoot>::find( assetID ) != nullptr; }
     };
 
     /** @brief `SW_ASSET_COOK_ROOT` 가 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */

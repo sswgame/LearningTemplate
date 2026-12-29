@@ -6,6 +6,7 @@
 #include "Engine/Platform/Window/Windows/Win32SplashBackend.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Platform/Window/SplashWindowTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestWin32SplashBackend )
 
@@ -48,8 +49,8 @@ namespace
 SW_TEST_CASE( Win32SplashBackendTest, WindowAnswersWithoutTheCallerPumping )
 {
     SplashWindow splash{ make_unique<Win32SplashBackend>() };
-    SW_REQUIRE_TRUE( splash.initialize( "SplashTest", "Testing", 160, 90 ) );
-    SW_EXPECT_TRUE( splash.isOpen() );
+    SW_REQUIRE_TRUE( SplashWindowTestAccess::initialize( splash, "SplashTest", "Testing", 160, 90 ) );
+    SW_EXPECT_TRUE( SplashWindowTestAccess::isOpen( splash ) );
     const HWND hWnd = Win32SplashBackendTestUtil::findSplashWindow();
     SW_REQUIRE_TRUE( hWnd != nullptr );
     SW_EXPECT_TRUE( GetWindowThreadProcessId( hWnd, nullptr ) != GetCurrentThreadId() );
@@ -60,7 +61,7 @@ SW_TEST_CASE( Win32SplashBackendTest, WindowAnswersWithoutTheCallerPumping )
 
     splash.dismiss();
     SW_EXPECT_FALSE( IsWindow( hWnd ) != FALSE );
-    SW_EXPECT_FALSE( splash.isOpen() );
+    SW_EXPECT_FALSE( SplashWindowTestAccess::isOpen( splash ) );
 }
 
 SW_TEST_FILE_END()

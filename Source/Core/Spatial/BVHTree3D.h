@@ -42,7 +42,6 @@ namespace sw
 
         /** @brief @p handle 의 잎을 넣습니다(있으면 옮깁니다). 무효 핸들은 부르는 쪽의 잘못이다. */
         void insert( SlotHandle handle, const AABB& bounds );
-        void remove( SlotHandle handle );
         void clear();
         /**
          * @brief 기존 잎을 모두 버리고 @p listItem 의 잎으로 트리를 한 번에 짓습니다(가장 긴 축의 중간값 분할, 높이 차 1 이하).
@@ -52,11 +51,6 @@ namespace sw
         void build( vector<BVHBuildItem> listItem );
 
         /**
-         * @brief 상자에 겹치는 핸들을 찾습니다.
-         * @param outListHandle 결과입니다. 부르기 전 내용은 지워집니다.
-         */
-        void queryAABB( const AABB& queryBox, vector<SlotHandle>& outListHandle ) const;
-        /**
          * @brief 광선에 걸리는 핸들을 찾습니다. `outListHandle` 의 기존 내용은 지워집니다.
          * @param direction 방향입니다. 단위 길이가 아니어도 됩니다. 안에서 맞춥니다.
          * @param maxDist 월드 단위 사거리입니다(방향 벡터의 배수가 아닙니다).
@@ -65,12 +59,9 @@ namespace sw
         /** @brief 구에 겹치는 핸들을 찾습니다. `outListHandle` 의 기존 내용은 지워집니다. */
         void querySphere( const float3& center, float32 radius, vector<SlotHandle>& outListHandle ) const;
 
-        size_t getHandleCount() const;
-        size_t getNodeCount() const;
-        /** @brief 뿌리의 높이입니다(Box2D `b2DynamicTree_GetHeight`). 균형 회전이 도는지 밖에서 볼 수 있는 값이 이것뿐이다. */
-        int32 getTreeHeight() const;
-
     private:
+        friend struct BVHTree3DTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         int32 allocateNode();
         void  freeNode( int32 nodeIndex );
         void  insertLeaf( int32 leafIndex );
@@ -91,6 +82,12 @@ namespace sw
 
         static AABB    combineAABB( const AABB& a, const AABB& b );
         static float32 getSurfaceArea( const AABB& box );
+        /**
+         * @brief 상자에 겹치는 핸들을 찾습니다.
+         * @param outListHandle 결과입니다. 부르기 전 내용은 지워집니다.
+         */
+        void queryAABB( const AABB& queryBox, vector<SlotHandle>& outListHandle ) const;
+        void remove( SlotHandle handle );
 
     private:
         vector<BVHNode3D>                    _listNode;

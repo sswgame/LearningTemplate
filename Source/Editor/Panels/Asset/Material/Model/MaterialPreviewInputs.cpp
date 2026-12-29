@@ -8,6 +8,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Rendering/Graphics/Material/MaterialDef.h"
+#include "Engine/Rendering/Graphics/Material/MaterialPacking.h"
 #include "Engine/Rendering/Graphics/Material/MaterialStandardProperty.h"
 
 namespace sw::editor
@@ -48,7 +49,7 @@ namespace sw::editor
             static void parseLinearColor( const MaterialProperty& prop, float3& outColor )
             {
                 float32 arrValue[4]{};
-                if ( MaterialPreviewInputs::parseColor( prop.getValueText(), arrValue ) == false )
+                if ( MaterialPreviewInputsInternal::parseColor( prop.getValueText(), arrValue ) == false )
                     return;
                 if ( prop._bSRGB == SW_FALSE )
                     outColor = float3{ arrValue[0], arrValue[1], arrValue[2] };
@@ -60,31 +61,48 @@ namespace sw::editor
             static void parseUnitScalar( const MaterialProperty& prop, float32& outValue )
             {
                 float32 arrValue[1]{};
-                if ( MaterialPreviewInputs::parseFloats( prop.getValueText(), arrValue ) == false )
+                if ( MaterialPreviewInputsInternal::parseFloats( prop.getValueText(), arrValue ) == false )
                     return;
                 outValue = MathUtil::clamp( arrValue[0], 0.0f, 1.0f );
+            }
+
+            // 머티리얼 패널의 구 미리보기를 셈합니다.
+            // GPU 미리보기 창(로드맵 9 의 다중 월드 툴 창)이 오기 전까지 임시로 쓰는 것입니다. 셰이더 코드는 보지 않고 관례 이름의 값만 읽어
+            /**
+             * @brief 글(`"1 0 0 1"` · `"1,0,0,1"`)에서 실수를 정확히 @p N 개 읽습니다. 개수는 배열 형식이 정한다.
+             * @details 모자라거나 남거나 숫자가 아닌 토큰이 있으면 false 이고 @p outArrValue 은 그대로다 — 빠진 칸을 0 으로 메우지 않는다.
+             *          값을 못 읽은 행은 패널이 원문 칸으로 보여 사용자가 고치게 한다.
+             */
+            template <uint32 N>
+            static bool parseFloats( string_view text, float32 ( &outArrValue )[N] )
+            {
+                return StringUtil::parseExactFloats( text, MaterialPacking::kValueSeparators, outArrValue, N );
+            }
+
+            /**
+             * @brief 색 값(RGB 또는 RGBA)을 읽습니다. 알파를 적지 않은 글은 알파 1 이다 — 엔진이 색을 묶는 규칙(`MaterialPacking`)과 같은 형식이다.
+             * @details 셋도 넷도 아니거나 숫자가 아닌 토큰이 있으면 false 이고 @p outArrValue 은 그대로다.
+             */
+            static bool parseColor( string_view text, float32 ( &outArrValue )[4] )
+            {
+                if ( parseFloats( text, outArrValue ) )
+                    return true;
+                float32 arrRGB[3]{};
+                if ( parseFloats( text, arrRGB ) == false )
+                    return false;
+                outArrValue[0] = arrRGB[0];
+                outArrValue[1] = arrRGB[1];
+                outArrValue[2] = arrRGB[2];
+                outArrValue[3] = 1.0f; // 알파를 적지 않은 색 — 엔진 묶기(MaterialPacking::writeNumericValue)와 같은 규칙
+                return true;
             }
         };
     } // namespace
 
-    bool MaterialPreviewInputs::parseColor( string_view text, float32 ( &outArrValue )[4] )
-    {
-        if ( parseFloats( text, outArrValue ) )
-            return true;
-        float32 arrRGB[3]{};
-        if ( parseFloats( text, arrRGB ) == false )
-            return false;
-        outArrValue[0] = arrRGB[0];
-        outArrValue[1] = arrRGB[1];
-        outArrValue[2] = arrRGB[2];
-        outArrValue[3] = 1.0f; // 알파를 적지 않은 색 — 엔진 묶기(MaterialPacking::writeNumericValue)와 같은 규칙
-        return true;
-    }
-
     bool MaterialPreviewInputs::parseValue( string_view text, uint32 count, bool bColor, float32 ( &outArrValue )[4] )
     {
         if ( bColor )
-            return parseColor( text, outArrValue );
+            return MaterialPreviewInputsInternal::parseColor( text, outArrValue );
         return count <= 4 && StringUtil::parseExactFloats( text, MaterialPacking::kValueSeparators, outArrValue, count );
     }
 

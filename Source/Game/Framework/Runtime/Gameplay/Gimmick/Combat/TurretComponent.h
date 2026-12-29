@@ -115,14 +115,6 @@ namespace sw
         void onWorldOriginShifted( const float3& delta ) override;
         /** @brief 날아가는 탄과 지난 대상의 자리입니다(대상 · 쿨다운 · 쏜 수는 상태 칸). 탄도 지난 대상도 없으면 쓰는 것이 없다. */
         SW_DECLARE_STATE_IO_IN_PLACE();
-        void stepOnce();
-
-        /**
-         * @brief 대상을 맞힐 겨눌 곳과 발사 방향을 구합니다. @p projectileSpeed 가 0 이면(히트스캔) 대상 그 자리, 아니면 앞을 겨눈 자리이고, @p gravityScale 이 0 보다 크면 낮은 포물선입니다.
-         * @return 맞힐 수 있으면 true 입니다. 따라잡지 못하거나 포물선이 닿지 않으면 false 입니다.
-         */
-        [[nodiscard]] static bool tryComputeAim( const float3& origin, const float3& targetPosition, const float3& targetVelocity, float32 projectileSpeed, float32 gravityScale,
-                                                 float3& outAimPoint, float3& outDirection );
 
         /** @brief @p center 에서 @p radius 안의 날아가는 탄을 많아야 @p maxCount 개 빼서 @p outListProjectile 에 담습니다(붙잡기). 뺀 수를 돌려줍니다. */
         uint32 takeProjectiles( const float3& center, float32 radius, uint32 maxCount, vector<ProjectileState>& outListProjectile )
@@ -132,11 +124,10 @@ namespace sw
 
         const TagContainer& getShotTags() const { return _shotTags; }
         GameObjectHandle    getTarget() const { return _target; }
-        int32               getShotCount() const { return _shotCount; }
-        /** @brief 대상에 닿은 수입니다. 히트스캔은 쏜 수와 같고, 날아가는 탄은 닿은 것만 셉니다. */
-        int32 getHitCount() const { return _hitCount; }
 
     private:
+        friend struct TurretComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 날아가는 탄을 한 걸음 옮기고 닿은 대상에 피해를 줍니다. `_listTagged` 를 이번 스텝의 대상 목록으로 씁니다. */
         void stepProjectiles( GameObject& owner );
         /** @brief 탄 사건 하나를 피해 · 셈 · 표면 반응으로 옮깁니다. */
@@ -147,6 +138,14 @@ namespace sw
         void fireAt( GameObject& owner, const GameObject& victim, const float3& origin, const float3& direction );
         /** @brief 날아가는 탄 한 발을 @p direction 으로 띄웁니다. */
         void launchShot( const float3& origin, const float3& direction );
+        void stepOnce();
+
+        /**
+         * @brief 대상을 맞힐 겨눌 곳과 발사 방향을 구합니다. @p projectileSpeed 가 0 이면(히트스캔) 대상 그 자리, 아니면 앞을 겨눈 자리이고, @p gravityScale 이 0 보다 크면 낮은 포물선입니다.
+         * @return 맞힐 수 있으면 true 입니다. 따라잡지 못하거나 포물선이 닿지 않으면 false 입니다.
+         */
+        [[nodiscard]] static bool tryComputeAim( const float3& origin, const float3& targetPosition, const float3& targetVelocity, float32 projectileSpeed, float32 gravityScale,
+                                                 float3& outAimPoint, float3& outDirection );
 
     private:
         PROPERTY( Category = "Turret", DisplayName = "Target Tags" )

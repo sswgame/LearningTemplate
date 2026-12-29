@@ -3,6 +3,7 @@
 #include "Engine/Data/Content/AssetIndex.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Content/AssetIndexTestAccess.h"
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
 
 SW_TEST_FILE_BEGIN( TestAssetIndex )
@@ -106,7 +107,7 @@ SW_TEST_CASE( AssetIndexTest, InstalledTableResolvesBothWays )
     const test::ScopedAssetIndex scope{ std::move( *registry ) }; // 기동이 건 표는 끝에 되돌린다
     SW_EXPECT_EQUAL( string( "common/data/x.xml" ), AssetIndex::resolve( guid ).value_or( string{} ) );
     SW_EXPECT_TRUE( AssetIndex::resolveGUID( "common/data/x.xml" ) == guid );
-    (void)AssetIndex::install( AssetIndex{} );
+    (void)AssetIndexTestAccess::install( AssetIndex{} );
     SW_EXPECT_FALSE( AssetIndex::resolve( guid ).has_value() );
 }
 

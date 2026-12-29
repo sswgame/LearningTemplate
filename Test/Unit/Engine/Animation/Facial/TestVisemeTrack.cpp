@@ -10,6 +10,21 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct VisemeTrackTestAccess @brief `VisemeTrack` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct VisemeTrackTestAccess
+    {
+        static bool tryComputeFormants( const float32* pSample, size_t sampleCount, uint32 sampleRate, float2& outFormantHz ) { return VisemeTrack::tryComputeFormants( pSample, sampleCount, sampleRate, outFormantHz ); }
+    };
+
+    /** @struct LipSyncSettingsTestAccess @brief `LipSyncSettings` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct LipSyncSettingsTestAccess
+    {
+        static optional<uint32> findVisemeIndex( const LipSyncSettings& self, const hashed_string& name ) { return self.findVisemeIndex( name ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestVisemeTrack )
 
 using namespace sw;
@@ -109,8 +124,8 @@ namespace
 SW_TEST_CASE( LipSyncTest, SettingsValidateAcceptsAWellFormedTable )
 {
     SW_EXPECT_TRUE( ValidationContext::validateAndReport( LipSyncTestUtil::makeSettings(), "test" ) );
-    SW_EXPECT_TRUE( LipSyncTestUtil::makeSettings().findVisemeIndex( hashed_string( "pp" ) ) == 2u );
-    SW_EXPECT_FALSE( LipSyncTestUtil::makeSettings().findVisemeIndex( hashed_string( "nope" ) ).has_value() );
+    SW_EXPECT_TRUE( LipSyncSettingsTestAccess::findVisemeIndex( LipSyncTestUtil::makeSettings(), hashed_string( "pp" ) ) == 2u );
+    SW_EXPECT_FALSE( LipSyncSettingsTestAccess::findVisemeIndex( LipSyncTestUtil::makeSettings(), hashed_string( "nope" ) ).has_value() );
 }
 
 SW_TEST_CASE( LipSyncTest, SettingsValidateRefusesEachBrokenField )
@@ -275,13 +290,13 @@ SW_TEST_CASE( LipSyncTest, FormantsOfASyntheticVowelAreFound )
 {
     float2                formantHz;
     const vector<float32> listSample = LipSyncTestUtil::makeVowel( LipSyncTestUtil::kSampleRate, 700.0f, 1800.0f, 1024 );
-    SW_REQUIRE_TRUE( VisemeTrack::tryComputeFormants( listSample.data(), listSample.size(), LipSyncTestUtil::kSampleRate, formantHz ) );
+    SW_REQUIRE_TRUE( VisemeTrackTestAccess::tryComputeFormants( listSample.data(), listSample.size(), LipSyncTestUtil::kSampleRate, formantHz ) );
     SW_EXPECT_NEAR( formantHz._x, 700.0f, 100.0f );
     SW_EXPECT_NEAR( formantHz._y, 1800.0f, 150.0f );
 
     // 높은 표본율은 솎아서 같은 답을 낸다.
     const vector<float32> listHighRate = LipSyncTestUtil::makeVowel( 48000, 700.0f, 1800.0f, 3072 );
-    SW_REQUIRE_TRUE( VisemeTrack::tryComputeFormants( listHighRate.data(), listHighRate.size(), 48000, formantHz ) );
+    SW_REQUIRE_TRUE( VisemeTrackTestAccess::tryComputeFormants( listHighRate.data(), listHighRate.size(), 48000, formantHz ) );
     SW_EXPECT_NEAR( formantHz._x, 700.0f, 100.0f );
     SW_EXPECT_NEAR( formantHz._y, 1800.0f, 150.0f );
 }
@@ -290,11 +305,11 @@ SW_TEST_CASE( LipSyncTest, FormantsNeedEnoughSamples )
 {
     float2                formantHz;
     const vector<float32> listSample( 16, 0.5f );
-    SW_EXPECT_FALSE( VisemeTrack::tryComputeFormants( listSample.data(), listSample.size(), LipSyncTestUtil::kSampleRate, formantHz ) ); // 차수보다 짧다
-    SW_EXPECT_FALSE( VisemeTrack::tryComputeFormants( nullptr, 1024, LipSyncTestUtil::kSampleRate, formantHz ) );
-    SW_EXPECT_FALSE( VisemeTrack::tryComputeFormants( listSample.data(), listSample.size(), 0, formantHz ) );
+    SW_EXPECT_FALSE( VisemeTrackTestAccess::tryComputeFormants( listSample.data(), listSample.size(), LipSyncTestUtil::kSampleRate, formantHz ) ); // 차수보다 짧다
+    SW_EXPECT_FALSE( VisemeTrackTestAccess::tryComputeFormants( nullptr, 1024, LipSyncTestUtil::kSampleRate, formantHz ) );
+    SW_EXPECT_FALSE( VisemeTrackTestAccess::tryComputeFormants( listSample.data(), listSample.size(), 0, formantHz ) );
     const vector<float32> listSilence( 1024, 0.0f );
-    SW_EXPECT_FALSE( VisemeTrack::tryComputeFormants( listSilence.data(), listSilence.size(), LipSyncTestUtil::kSampleRate, formantHz ) ); // 자기상관이 0 이다
+    SW_EXPECT_FALSE( VisemeTrackTestAccess::tryComputeFormants( listSilence.data(), listSilence.size(), LipSyncTestUtil::kSampleRate, formantHz ) ); // 자기상관이 0 이다
 }
 
 SW_TEST_CASE( LipSyncTest, AnalyzeWithNothingKeepsTheNamesAndNoFrames )

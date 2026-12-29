@@ -42,8 +42,6 @@ namespace sw
         /** @brief 문제를 한 줄로 적습니다(오류 값으로 옮기는 쪽). 문제가 없으면 빈 글입니다. */
         [[nodiscard]] string describe() const;
 
-        [[nodiscard]] SerializeReadResult getResult() const noexcept { return _result; }
-
     private:
         const TypeInfo*           _pTypeInfo;
         vector<SchemaOrphanValue> _listOrphan;

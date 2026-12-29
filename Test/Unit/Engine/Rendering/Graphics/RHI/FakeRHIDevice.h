@@ -28,6 +28,7 @@
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHIUploadPhase.h"
 #include "Engine/System/Config/RHIBackend.h"
 
+#include "Unit/Engine/Rendering/Graphics/RHI/IRHIDeviceTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
@@ -307,7 +308,7 @@ namespace sw::test
         IRHICommandContext* getFrameStreamContext() override { return _pFrameStreamContext; }
         RHIBackend          getBackendType() const override { return RHIBackend::DirectX12; }
         const utf8*         getBackendName() const override { return "Fake"; }
-        uint32              getTimestampSlotCount() const override { return isTimestampEnabled() ? _timestampSlotCount : 0u; }
+        uint32              getTimestampSlotCount() const override { return sw::IRHIDeviceTestAccess::isTimestampEnabled( *this ) ? _timestampSlotCount : 0u; }
         RHIFormat           getBackBufferFormat() const override { return RHISwapChainDesc::getFormatFor( _colorSpace, _sdrBackBufferFormatForTest ); }
         RHIColorSpace       getBackBufferColorSpace() const override { return _colorSpace; }
         [[nodiscard]] bool  setBackBufferColorSpaceInternal( RHIColorSpace colorSpace, const RHIDisplayMetadata& ) override

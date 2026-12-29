@@ -34,12 +34,6 @@ namespace sw
         return true;
     }
 
-    void GridInventory::clear()
-    {
-        _listItem.clear();
-        _listCell.assign( _listCell.size(), kNoInstance );
-    }
-
     bool GridInventory::resize( int32 width, int32 height )
     {
         const bool bSizeValid = 1 <= width && width <= kMaxSide && 1 <= height && height <= kMaxSide;
@@ -222,22 +216,6 @@ namespace sw
         return taken;
     }
 
-    bool GridInventory::moveItem( uint32 instanceID, int32 x, int32 y, bool bRotated )
-    {
-        const optional<int32> itemIndex = findItemIndex( instanceID );
-        if ( itemIndex.has_value() == false )
-            return false;
-        GridItem& item = _listItem[static_cast<size_t>( *itemIndex )];
-        if ( canPlace( item._itemID, x, y, bRotated, instanceID ) == false )
-            return false;
-        fillItemCells( item, kNoInstance );
-        item._x        = x;
-        item._y        = y;
-        item._bRotated = bRotated ? SW_TRUE : SW_FALSE;
-        fillItemCells( item, instanceID );
-        return true;
-    }
-
     optional<uint32> GridInventory::findInstanceAt( int32 x, int32 y ) const
     {
         const optional<size_t> cellIndex = _topology.findOffset( x, y );
@@ -331,5 +309,4 @@ namespace sw
             fillItemCells( item, item._instanceID );
         }
     }
-
 } // namespace sw

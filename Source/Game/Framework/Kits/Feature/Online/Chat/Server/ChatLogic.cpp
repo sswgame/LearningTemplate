@@ -2,7 +2,6 @@
 
 #include "Game/Framework/Kits/Feature/Online/Chat/Server/ChatLogic.h"
 
-#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Hash/Hash.h"
@@ -545,12 +544,6 @@ namespace sw
         _participantBackfill.shutdown();
         _dependencies = ChatLogicDependencies{};
         _store.linkStore( nullptr );
-    }
-
-    int32 ChatLogic::getLocalMemberCount( string_view channelID ) const
-    {
-        const auto channelIt = ContainerUtil::find( _mapChannelToMember, channelID );
-        return channelIt != _mapChannelToMember.end() ? static_cast<int32>( channelIt->second.size() ) : 0;
     }
 
     ChatLogic::Member* ChatLogic::ensureMember( AccountID accountID, UnixMilliseconds now )

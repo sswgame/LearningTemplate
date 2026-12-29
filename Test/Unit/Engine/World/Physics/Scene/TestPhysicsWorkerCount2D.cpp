@@ -11,6 +11,7 @@
 #include "Engine/World/Physics/PhysicsSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/World/Physics/PhysicsSubsystemTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestPhysicsWorkerCount2D )
 
@@ -58,7 +59,7 @@ namespace
                 return {};
             settings._workerCount2D                  = workerCount;
             const uint8                       layer  = settings.findLayerIndex( hashed_string( "Solid" ) ).value_or( uint8{ 0 } );
-            const unique_ptr<IPhysicsScene2D> pScene = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>().createScene2D( settings );
+            const unique_ptr<IPhysicsScene2D> pScene = PhysicsSubsystemTestAccess::createScene2D( engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>(), settings );
             if ( pScene == nullptr )
             {
                 SW_EXPECT_NOT_NULL( pScene.get() );

@@ -42,9 +42,6 @@ namespace sw
     class SW_API FramePSOManager
     {
     public:
-        /** @brief 패스의 렌더 상태를 @p desc 에 정합니다. 서술(@p pPassDesc)이 있으면 XML 값 그대로이고(대신 그리는 슬롯은 깊이를 쓰지 않고 LessEqual 로 견준다), 없으면 표의 값입니다. */
-        static void applyPassRenderState( RHIPipelineStateDesc& desc, const hashed_string& passType, const RenderGraphPassDesc* pPassDesc );
-
         /**
          * @brief 렌더러의 디바이스 변수 · 파이프라인 에셋 · GPUScene 을 읽는 관리자를 만듭니다. 셋은 이 관리자보다 오래 산다(렌더러의 멤버).
          * @details 디바이스는 렌더러의 `_pDevice` 변수를 참조한다(`FrameRecorder` 와 같다) — 렌더러가 디바이스를 바꿀 때 따로 알릴 일이 없다.
@@ -62,8 +59,7 @@ namespace sw
         /** @brief 이 관리자가 저장소를 소유하면 true 입니다(빌려 쓰면 false). */
         bool hasOwnCache() const;
         /** @brief 지금 쓰는 저장소입니다(소유하거나 빌린 것). 캔버스 렌더러가 출력 PSO 를 찾을 때 씁니다. */
-        RenderPSOCache&       getCache();
-        const RenderPSOCache& getCache() const;
+        RenderPSOCache& getCache();
 
         /**
          * @brief 엔진 슬롯 PSO(패스 종류 표를 enum 순서로), 파이프라인 패스 PSO(패스 이름이 열쇠), 출력 패스의 포맷별 변형을 셋업에서 만듭니다. 저장소에 이미 있는 것은 그대로 둡니다.
@@ -131,11 +127,6 @@ namespace sw
          * @details 아직 씬에 없는 머티리얼(다음 레벨 · 컷에 나올 것)만 이 길로 데운다 — 그 머티리얼이 씬에 들어오는 프레임에 DX12 PSO 생성 히치가 없게.
          */
         void warmPinnedMaterialPSOs( MaterialCache& pinnedMaterials, uint32 viewModeMask );
-        /**
-         * @brief 머티리얼 변형을 빌더 스레드가 만들게 하는지 반환합니다(`-gv_psoAsync` 가 켜져 있고 백엔드가 `_bThreadSafeResourceCreation` 이면 true).
-         * @details 결정적 실행(`DeterministicRunPolicy::shouldFinishAssetJobsEachFrame`)은 빌더 스레드를 쓰지 않는다. false 이면 렌더 스레드가 같은 줄을 셋업 구간에서 직접 만든다.
-         */
-        [[nodiscard]] bool usesAsyncMaterialPSOBuilder() const;
         /** @brief 빌더가 끝낸 머티리얼 변형을 저장소에 합칩니다(스레드를 쓰지 않으면 이 자리에서 만든다). 셋업 구간에서만 부릅니다. */
         void pollMaterialPSOBuilds();
         /** @brief 이번 프레임의 (배치 변형 조건, 패스 PSO, 보기 모드) → PSO 표를 짓습니다. `ensureMaterialPSOs` 와 마지막 `pollMaterialPSOBuilds` 뒤, 기록 전에 한 번 부릅니다. */
@@ -146,6 +137,13 @@ namespace sw
          */
         [[nodiscard]] bool tryGetBatchPSORow( RHIPipelineStateHandle passPSO, bool bTransparentBatch, RenderViewMode viewMode, const GPUMeshBatchPSO*& pOutPSO,
                                               span<const uint32>& outListVariant ) const;
+
+    private:
+        friend struct FramePSOManagerTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        const RenderPSOCache& getCache() const;
+        /** @brief 패스의 렌더 상태를 @p desc 에 정합니다. 서술(@p pPassDesc)이 있으면 XML 값 그대로이고(대신 그리는 슬롯은 깊이를 쓰지 않고 LessEqual 로 견준다), 없으면 표의 값입니다. */
+        static void applyPassRenderState( RHIPipelineStateDesc& desc, const hashed_string& passType, const RenderGraphPassDesc* pPassDesc );
 
     private:
         struct Impl;

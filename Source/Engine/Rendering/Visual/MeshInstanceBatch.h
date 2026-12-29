@@ -79,8 +79,6 @@ namespace sw
          * @details 머티리얼 인스턴스가 아니라 항목에 싣습니다 — 항목마다 프레임 · 색이 달라도 배치는 하나입니다(`InstanceSpriteFrame`).
          */
         void setSprite( uint32 index, const InstanceSpriteFrame& sprite );
-        /** @brief 항목의 사용자 값을 바꿉니다(`InstanceCustomData`). 항목마다 값이 달라도 배치는 하나입니다. */
-        void setCustomData( uint32 index, const InstanceCustomData& customData );
         /**
          * @brief 항목 하나를 보이거나 숨깁니다. 값이 그대로면 아무것도 하지 않습니다.
          * @details 항목 수는 만들 때 정해지므로(언리얼 ISM 도 추가 · 제거가 재구성입니다) 쓰지 않는 자리는 숨깁니다 — 데미지 숫자의 남는 자릿수,

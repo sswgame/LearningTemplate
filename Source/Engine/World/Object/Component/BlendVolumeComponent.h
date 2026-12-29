@@ -33,12 +33,8 @@ namespace sw
         /** @brief 기본 소멸자입니다. */
         ~BlendVolumeComponent() override = default;
 
-        /** @brief @p position 에서의 무게(0..1)입니다. 모양 안 1, 블렌드 반경 동안 1 → 0, 그 밖 0 에 블렌드 무게를 곱한다. */
-        float32 computeWeight( const float3& position ) const;
         /** @brief 셀 나누기가 묻는 덮는 월드 상자입니다(블렌드 반경 포함). 무한 볼륨은 덮는 자리가 없어 false 입니다. */
         bool tryComputeStreamingBounds( AABB& outBox ) const override;
-        /** @brief 우선순위입니다. 큰 것이 나중에 섞여 이긴다. */
-        float32 getPriority() const { return _priority; }
         /** @brief 모양입니다. */
         const VolumeShape& getVolume() const { return _volume; }
         /** @brief 모양 · 블렌드 반경 · 무게 · 우선순위를 정합니다. 음수 반경은 0, 무게는 0..1 로 자른다. */
@@ -56,6 +52,8 @@ namespace sw
         explicit BlendVolumeComponent( GameObject& owner );
 
     private:
+        friend struct BlendVolumeComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 한 자리에 닿는 볼륨 하나입니다(섞는 차례를 정하려고 모은다). */
         struct Contribution
         {
@@ -69,6 +67,8 @@ namespace sw
         float32 computeActiveWeight( const float3& position ) const;
         /** @brief 우선순위 오름차순으로 안정 정렬합니다. */
         static void sortByPriority( ContributionList& inoutList );
+        /** @brief @p position 에서의 무게(0..1)입니다. 모양 안 1, 블렌드 반경 동안 1 → 0, 그 밖 0 에 블렌드 무게를 곱한다. */
+        float32 computeWeight( const float3& position ) const;
 
     private:
         PROPERTY( Category = "Volume", DisplayName = "Shape", Tooltip = "Box, sphere or unbound (everywhere) shape of the volume" )

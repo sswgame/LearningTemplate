@@ -158,18 +158,6 @@ namespace sw
         requestRebuild();
     }
 
-    void CharacterControllerComponent::setHalfHeight( float32 halfHeight )
-    {
-        _halfHeight = halfHeight;
-        requestRebuild();
-    }
-
-    void CharacterControllerComponent::setStepHeight( float32 stepHeight )
-    {
-        _stepHeight = stepHeight;
-        requestRebuild();
-    }
-
     void CharacterControllerComponent::hashCombineState( Hasher& inoutBuilder ) const
     {
         PhysicsComponent::hashCombineState( inoutBuilder );

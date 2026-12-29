@@ -62,20 +62,11 @@ namespace sw
         SW_DECLARE_STATE_IO_IN_PLACE();
         SW_DEFERRED_STATE_RESTORE( _restore );
 
-        /**
-         * @brief 의도를 모터 입력으로 바꿉니다. 의도의 월드 이동을 차 방향(@p vehicleYaw)으로 투영해서, 앞 성분은 가속(음수이면 브레이크나 후진), 옆 성분은 조향으로 씁니다.
-         * @param driftIndex 폰 스키마의 드리프트 버튼 인덱스입니다. 없으면 비어 있습니다.
-         * @param boostIndex 폰 스키마의 부스트 버튼 인덱스입니다. 없으면 비어 있습니다.
-         * @param jumpIndex 폰 스키마의 점프 버튼 인덱스입니다. 없으면 비어 있습니다.
-         */
-        static KinematicVehicleInput toVehicleInput( const ControlIntent& intent, float32 vehicleYaw, optional<int32> driftIndex, optional<int32> boostIndex, optional<int32> jumpIndex );
-
         /** @brief 바닥이 실어 나른 거리를 모터 자리에 더합니다(컨베이어). 자리는 모터의 것이라 루트만 옮기면 다음 틱이 되돌린다. 속도는 그대로입니다. */
         void carryBy( const float3& offset );
 
-        const KinematicVehicleMotor&         getMotor() const { return _motor; }
-        KinematicVehicleMotor&               getMotor() { return _motor; }
-        const vector<KinematicVehicleEvent>& getFrameEvents() const { return _listFrameEvent; }
+        const KinematicVehicleMotor& getMotor() const { return _motor; }
+        KinematicVehicleMotor&       getMotor() { return _motor; }
         /** @brief 이번 틱에 모터에 넣은 운전 입력입니다(램프가 읽는다). */
         const KinematicVehicleInput& getLastInput() const { return _lastInput; }
         /** @brief 조종 의도 대신 이 운전 입력으로 몹니다(통행 AI). 다음에 부를 때까지 유지합니다. */
@@ -88,6 +79,8 @@ namespace sw
         float32 getRailDistance() const { return _motor.getRailDistance(); }
 
     private:
+        friend struct KinematicVehicleComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 씬 물리의 아래 방향 광선으로 높이를, 표면 질의로 표면 종류를 답하는 땅입니다. 광선이 맞지 않으면 시작 높이의 평면(표면 없음)입니다. */
         class PhysicsGround final : public IVehicleGround
         {
@@ -112,6 +105,13 @@ namespace sw
          * @details 레일 오브젝트가 사라졌으면 오류를 남기고 멈춘다(`_bReady` 를 끈다) — 모터가 지운 오브젝트의 곡선을 읽지 않게 한다.
          */
         [[nodiscard]] bool rebindRail();
+        /**
+         * @brief 의도를 모터 입력으로 바꿉니다. 의도의 월드 이동을 차 방향(@p vehicleYaw)으로 투영해서, 앞 성분은 가속(음수이면 브레이크나 후진), 옆 성분은 조향으로 씁니다.
+         * @param driftIndex 폰 스키마의 드리프트 버튼 인덱스입니다. 없으면 비어 있습니다.
+         * @param boostIndex 폰 스키마의 부스트 버튼 인덱스입니다. 없으면 비어 있습니다.
+         * @param jumpIndex 폰 스키마의 점프 버튼 인덱스입니다. 없으면 비어 있습니다.
+         */
+        static KinematicVehicleInput toVehicleInput( const ControlIntent& intent, float32 vehicleYaw, optional<int32> driftIndex, optional<int32> boostIndex, optional<int32> jumpIndex );
 
     private:
         PROPERTY( Category = "Vehicle", DisplayName = "Tuning", Required, Tooltip = "Vehicle tuning data (*.vehicle.xml): mass, drive, resistances, handling modules" )

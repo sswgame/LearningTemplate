@@ -438,19 +438,6 @@ namespace sw
         return {};
     }
 
-    expected<void> ReplaySubsystem::setFreeCameraPose( const float3& position, const float3& rotation )
-    {
-        if ( _pPlayback == nullptr || _pPlayback->_bFreeCamera == SW_FALSE )
-            return unexpected( Error{ ErrorType::NotFound, "the free camera is off" } );
-        Playback&  playback = *_pPlayback;
-        CameraPose pose     = playback._freeCameraMotion.makePose( playback._freeCameraBase );
-        pose._position      = position;
-        pose._rotation      = quaternion::makeFromYawPitchRoll( rotation._y, rotation._x, rotation._z ); // 회전 칸은 `getEulerAngles` 차례(피치 · 요 · 롤)다
-        playback._freeCameraMotion.begin( pose );
-        applyFreeCameraPose();
-        return {};
-    }
-
     void ReplaySubsystem::applyFreeCameraPose()
     {
         Playback&              playback = *_pPlayback;
@@ -599,11 +586,6 @@ namespace sw
             endPlayback( ReplayPlaybackEnd::Finished );
             finishLaunchPlayback( true );
         }
-    }
-
-    uint32 ReplaySubsystem::getRecordingStartTick() const
-    {
-        return _pRecording != nullptr ? _pRecording->_pRecorder->getStartTick() : 0;
     }
 
     uint32 ReplaySubsystem::getRecordedTickCount() const

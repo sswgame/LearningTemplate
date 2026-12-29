@@ -17,6 +17,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Ability/AbilityCatalogTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestInteractorEffect )
 
@@ -30,7 +31,7 @@ SW_TEST_CASE( InteractorEffectTest, StartEffectEndsWhenTheTargetIsDestroyed )
     AbilityEffectDef  lock;
     lock._id             = hashed_string( "GE_Test_ChannelLock" );
     lock._durationPolicy = EffectDurationPolicy::Infinite;
-    SW_REQUIRE_TRUE( catalog.addEffect( lock ) );
+    SW_REQUIRE_TRUE( AbilityCatalogTestAccess::addEffect( catalog, lock ) );
 
     GameObject& hero = *manager.createGameObject( hashed_string( "Hero" ) );
     (void)hero.addComponent<SceneComponent>();

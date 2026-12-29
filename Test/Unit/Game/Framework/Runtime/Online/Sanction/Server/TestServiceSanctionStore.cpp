@@ -12,6 +12,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
+namespace sw
+{
+    /** @struct ServiceSanctionStoreTestAccess @brief `ServiceSanctionStore` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ServiceSanctionStoreTestAccess
+    {
+        static const ServiceRecordTable<ServiceSanctionState>& getTable() { return ServiceSanctionStore::getTable(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestServiceSanctionStore )
 
 // ServiceSanctionTest — 제재 레코드의 왕복과 로그인 차단(정지 · 영구 정지는 막고 채팅 금지는 막지 않는다), 상한 그대로인 사유,
@@ -86,7 +95,7 @@ SW_TEST_CASE( ServiceSanctionTest, CorruptRecordIsNotReadAsNoSanction )
     auto                      readWith = [&]( sw::vector<uint8> bytes )
     {
         sw::ServiceTransaction transaction;
-        sw::ServiceStoreTestAccess::putBytes( transaction, sw::ServiceSanctionStore::getTable(), key, std::move( bytes ) );
+        sw::ServiceStoreTestAccess::putBytes( transaction, sw::ServiceSanctionStoreTestAccess::getTable(), key, std::move( bytes ) );
         SW_EXPECT_TRUE( database.commit( transaction ) == sw::ServiceStoreResult::Ok );
         sw::ServiceSanctionState read;
         return sw::ServiceSanctionStore::readState( database, kAccount, read );
@@ -122,7 +131,7 @@ SW_TEST_CASE( ServiceSanctionTest, LiftingEverythingErasesTheRecord )
     sw::ServiceTransaction lift;
     sw::ServiceSanctionStore::stageWrite( lift, kAccount, read );
     SW_REQUIRE_TRUE( database.commit( lift ) == sw::ServiceStoreResult::Ok );
-    SW_EXPECT_EQUAL( 0, database.countRecords( sw::ServiceSanctionStore::getTable() ) );
+    SW_EXPECT_EQUAL( 0, database.countRecords( sw::ServiceSanctionStoreTestAccess::getTable() ) );
 
     sw::ServiceTransaction nothing;
     sw::ServiceSanctionStore::stageWrite( nothing, kOther, sw::ServiceSanctionState{} );

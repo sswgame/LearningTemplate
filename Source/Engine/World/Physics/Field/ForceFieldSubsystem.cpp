@@ -304,21 +304,4 @@ namespace sw
         }
         return sample;
     }
-
-    uint32 ForceFieldSubsystem::getFieldCount() const
-    {
-        ScopedLock<SpinLock> lock{ _lock };
-        size_t               count = 0;
-        for ( const auto& [ownerID, listOwnerForce] : _mapPublished )
-        {
-            count += listOwnerForce.size();
-        }
-        return static_cast<uint32>( count );
-    }
-
-    uint32 ForceFieldSubsystem::getImpulseCount() const
-    {
-        ScopedLock<SpinLock> lock{ _lock };
-        return static_cast<uint32>( _listImpulse.size() + _listPendingImpulse.size() );
-    }
 } // namespace sw
