@@ -17,6 +17,7 @@
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Serialization/ObjectValidation.h"
 #include "Engine/World/Object/GameObject/SpawnedChildKey.h"
+#include "Engine/World/Object/GameObject/Tick/TickRegistry.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 
 #include "sw/config/ScriptReadMembers/Component.gen.h" // 스크립트가 쓰는 멤버 이름을 바꾸면 여기서 컴파일이 멈춘다
@@ -557,12 +558,14 @@ namespace sw
 
     void Component::markOwnerTickOrderDirty() const
     {
-        _owner.markTickOrderDirty();
+        GameObjectManager* const pManager = findOwnerManagerUnchecked();
+        if ( pManager != nullptr )
+            pManager->getTickRegistry().markObjectDirty( &_owner );
     }
 
     GameObjectManager* Component::findOwnerManagerUnchecked() const
     {
-        return _owner._pOwnerManager;
+        return _owner.getMutableManager( GameObject::UncheckedManagerKey{} );
     }
 
     bool Component::deferIfStructureFrozen( Delegate<void( Component& )> func )

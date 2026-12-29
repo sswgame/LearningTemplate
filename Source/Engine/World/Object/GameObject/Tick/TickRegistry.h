@@ -36,7 +36,7 @@
  * - Task — 오브젝트 칸: 그 오브젝트의 항목을 한 태스크가 순서대로 돕니다(`_arrListEntry`). 파도 장벽에 묶이지 않습니다(언리얼 TickFunction · Godot
  *   `process_thread_group`). 일괄 경로를 끈 레지스트리(`setBatchPathEnabled( false )` — 동등성 테스트의 기준 길)는 모든 오브젝트가 여기로 갑니다.
  * - Main(메인 칸): 게임 스레드에서 차례로 돕니다(`_arrListMainEntry`, 입력 · UI · 렌더 큐를 만지는 틱. 언리얼 기본 틱 · 유니티 `Update`).
- * 오브젝트의 그룹 항목 중 하나라도 Main 이면 Main, Task 면 Task 입니다(오브젝트 안 순서를 한 스레드가 지키게). 칸 목록의 위치는 `_arrTickIndex` 가 듭니다.
+ * 오브젝트의 그룹 항목 중 하나라도 Main 이면 Main, Task 면 Task 입니다(오브젝트 안 순서를 한 스레드가 지키게). 칸 목록의 위치는 `GameObject::TickState::_arrEntryIndex` 가 듭니다.
  *
  * 파도의 일괄 목록은 (타입 등록 번호, 컴포넌트 풀 블록 번호) 순입니다 — 워커가 컴포넌트 메모리를 앞으로만 읽고, 빠졌다 다시 드는 오브젝트가 끝으로 가지 않습니다.
  * 항목은 위치 대신 이 키(`_batchKey`)를 들고, `refresh` 안의 빼기는 자리만 비우고 더하기는 따로 모았다가 끝에 목록마다 한 번 병합합니다.
@@ -303,7 +303,7 @@ namespace sw
 
         /** @brief 오브젝트 하나의 항목을 컴포넌트에서 다시 만들고 그룹 멤버십을 맞춘 뒤 스테이지 그래프에 알립니다. */
         void refreshObject( GameObjectManager& manager, GameObject* pObject );
-        /** @brief 오브젝트를 모든 그룹의 모드(파도 원소 · 칸)에서 뺍니다. 지금 항목 버퍼(`_listTickItem`)의 위치로 찾으므로 버퍼를 다시 짓기 전에 부릅니다. */
+        /** @brief 오브젝트를 모든 그룹의 모드(파도 원소 · 칸)에서 뺍니다. 지금 항목 버퍼(`GameObject::TickState::_listItem`)의 위치로 찾으므로 버퍼를 다시 짓기 전에 부릅니다. */
         void removeMembership( GameObject* pObject );
         /** @brief 오브젝트의 이 그룹 항목 [@p begin, @p end) 를 그 모드(파도 · Task 칸 · Main 칸)에 넣습니다. 계층에서 켜진 오브젝트만 부릅니다. */
         void addMembership( TickBatchRegistrySubsystem* pBatchRegistry, GameObject* pObject, uint32 group, uint32 begin, uint32 end );

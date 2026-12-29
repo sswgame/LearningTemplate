@@ -647,11 +647,7 @@ namespace sw
         // 자식을 떼기까지. 그래서 계층 활성은 값이 그대로면 멈출 수 있다. primary 가 아닌 컴포넌트면 오브젝트의 부모가 그대로라 O(1) 로 끝난다.
         GameObject& owner = getOwner();
         if ( owner.isPendingDestroy() == false )
-        {
-            owner.refreshActiveInHierarchy();
-            if ( owner.getTimeClock() != clockBefore )
-                owner.markTimeClockDirty();
-        }
+            owner.notifyParentChanged( GameObject::ParentChangeKey{}, clockBefore );
         // 부모가 바뀌는 길이 모두 여기를 지나므로 구조 세대도 여기 한 곳에서 올린다(`GameObjectManager::getStructureGeneration`).
         if ( _pManager != nullptr )
             _pManager->notifyStructureChanged();

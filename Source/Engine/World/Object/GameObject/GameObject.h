@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/BuildConfig.h"
 #include "Core/Base/Macros.h"
+#include "Core/Base/PassKey.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
@@ -27,7 +28,6 @@ namespace sw
     struct float3;
     struct GameObjectEvents;
     struct ObjectIdentity;
-    struct ObjectSaveParams;
     struct TagID;
 
     class GameObjectManager;
@@ -35,6 +35,8 @@ namespace sw
     class PoolAllocator;
     class SceneComponent;
     class TagContainer;
+    class TickContext;
+    class TickRegistry;
 
     /**
      * @brief 오브젝트의 컴포넌트 목록입니다(인라인 슬롯 4개). 보통의 오브젝트(씬 컴포넌트, 메시, 로직 한두 개)는 힙을 쓰지 않습니다.
@@ -52,17 +54,67 @@ namespace sw
     REFLECT()
     class SW_API GameObject final // 동작은 컴포넌트로 더한다 — 파생이 없어 가상 함수(가상 표 포인터 8 B)를 두지 않는다
     {
-        friend class GameObjectManager;
-        friend class GameObjectRegistry; ///< 만들 때 id, 소유 매니저, 목록 인덱스를 기록한다
-        friend class ObjectStateSerializer;
-        friend class SceneComponent; ///< 붙이고 뗄 때 소유 오브젝트의 계층 활성을 다시 맞춘다
-        friend class TickRegistry;   ///< 틱 항목과 그룹 인덱스를 만들고 지운다
-        friend class TickStageGraph; ///< 선행 조건 스테이지를 지을 때 틱 항목을 읽는다
-        friend class TickContext;    ///< 틱 디스패치가 컨텍스트를 세울 때 매니저를 잡는다(`getMutableManager` 의 틱 단언을 지나지 않는다)
-        friend class Component;      ///< 구조 변경 미루기(`Component::deferIfStructureFrozen`)는 틱 중에도 매니저 큐에 건다
+        friend class GameObjectRegistry; ///< 오브젝트를 만들고 지우는 저장소다. id · 매니저 · 목록 인덱스 · 유일한 이름을 적고 시작 · 끝 · 삭제 표시를 부른다. 나머지는 아래 열쇠로 함수 하나씩만 연다
 
     public:
         REFLECT_BODY();
+
+        using TickStateKey    = OwnerKey<TickRegistry>;          ///< 틱 장부를 고친다(`getTickState`)
+        using StateLoadKey    = OwnerKey<ObjectStateSerializer>; ///< 상태를 되돌리는 로드가 컴포넌트를 비우고 원래 id 로 다시 붙인다
+        using ParentChangeKey = OwnerKey<SceneComponent>;        ///< primary 를 붙이고 뗀 뒤 계층 값을 다시 맞춘다(`notifyParentChanged`)
+
+        /** @class UncheckedManagerKey @brief 틱 단언을 지나지 않고 쓰기 가능한 매니저를 꺼내는 열쇠입니다. 틱 중에도 매니저의 큐에 거는 두 형식만 만든다. */
+        class UncheckedManagerKey final : public PassKey
+        {
+            friend class Component;   ///< 구조 변경 미루기(`Component::deferIfStructureFrozen`)
+            friend class TickContext; ///< 틱 디스패치가 컨텍스트를 세울 때
+            explicit UncheckedManagerKey() = default;
+        };
+
+        /**
+         * @struct TickState
+         * @brief 오브젝트 하나의 틱 장부입니다. `TickRegistry` 가 `getTickState` 로 받아 만들고 지웁니다. 시계 번호만 오브젝트(`setTimeClock`)가 정합니다.
+         * @details 저장하지 않는다. 시계 번호가 여기 있는 것은 더티 표시 뒤의 빈 자리를 쓰기 때문이다(밖에 두면 오브젝트가 8 B 커진다).
+         */
+        struct TickState
+        {
+            TickItemList  _listItem;                                               ///< 그룹과 순서 키 순의 틱 항목이다. 틱할 것이 없는 오브젝트는 비어 있다
+            uint32        _arrEntryIndex[static_cast<uint32>( TickGroup::Count )]; ///< 레지스트리의 그룹 목록에서 자기가 있는 인덱스다. 없으면 `TickRegistry::kNotInList`
+            uint32        _prerequisiteCount;                                      ///< 이 오브젝트의 틱에 등록된 선행 조건 수다. 레지스트리가 총수를 유지하는 데 쓴다
+            atomic<uint8> _bDirty;                                                 ///< 레지스트리의 더티 목록에 올라 있는지 나타낸다. 워커에서 표시하므로 원자값이다
+            uint16        _clock;                                                  ///< 자기 시계다(`setTimeClock`). 시계를 만든 컴포넌트(`TimeClockComponent`)가 다시 정한다
+
+            TickState();
+
+            /** @brief 그룹 @p group 에서 틱하는 항목이 있으면 true 입니다. */
+            bool hasItemInGroup( uint8 group ) const;
+        };
+
+        /**
+         * @class ScopedComponentIDRestore
+         * @brief 이 구간 동안 대상 오브젝트에 새로 붙는 컴포넌트가 `ObjectIdentity` 에 적힌 원래 ID 를 받게 합니다.
+         * @details `ObjectStateSerializer` 가 상태를 되돌리는 로드를 이 클래스로 감싼다. 로드는 컴포넌트를 모두 지우고 팩토리로
+         *          다시 만들기 때문에, 감싸지 않으면 속성 하나를 되돌려도 컴포넌트마다 새 ID 가 나가 `ComponentHandle` 이 끊긴다.
+         *          ID 는 등록(`onRegister`)보다 먼저 들어가므로 서브틱 등록도 원래 ID 로 이뤄진다. 스레드 로컬이라 다른
+         *          스레드의 생성과 섞이지 않고, 대상이 아닌 오브젝트에 붙는 컴포넌트는 건드리지 않는다.
+         *          ID 목록과 타입이 맞는 것만 차례로 가져간다. 목록에 없는 컴포넌트는 새 ID 를 받는다.
+         */
+        class ScopedComponentIDRestore
+        {
+        public:
+            /** @brief @p pIdentity 가 nullptr 이면 아무것도 하지 않습니다(새 ID 를 발급합니다). */
+            ScopedComponentIDRestore( const StateLoadKey& key, const GameObject* pTarget, const ObjectIdentity* pIdentity );
+            /** @brief 구간에 들어오기 전 상태로 되돌립니다. */
+            ~ScopedComponentIDRestore();
+
+            ScopedComponentIDRestore( const ScopedComponentIDRestore& )            = delete;
+            ScopedComponentIDRestore& operator=( const ScopedComponentIDRestore& ) = delete;
+
+        private:
+            const GameObject*     _pPreviousTarget;   ///< 바깥 구간의 대상(보통 nullptr)
+            const ObjectIdentity* _pPreviousIdentity; ///< 바깥 구간의 ID 목록
+            size_t                _previousCursor;    ///< 바깥 구간이 어디까지 가져갔는지
+        };
 
         /** @brief 이름 없이 만든 게임 오브젝트의 이름입니다. 생성, 에디터의 "새 오브젝트", 상태 복원이 같은 이름을 씁니다. */
         static constexpr string_view kDefaultName = "GameObject";
@@ -99,7 +151,7 @@ namespace sw
         /** @brief 자기 시계를 정합니다(`SceneTimeClocks::kInheritClock` 이면 물려받습니다). 게임 스레드, 틱 밖에서 부릅니다. */
         void setTimeClock( uint16 clock );
         /** @brief `setTimeClock` 으로 정한 자기 시계입니다(정하지 않았으면 `kInheritClock`) — 남의 것을 덮지 않으려는 쪽이 본다. */
-        uint16 getOwnTimeClock() const { return _timeClock; }
+        uint16 getOwnTimeClock() const { return _tickState._clock; }
         /** @brief 세계 시계에 대한 이 오브젝트의 배속입니다(멈춘 · 되감는 시계면 0). */
         float32 computeTimeScale() const;
         /** @brief 고정 스텝 하나에 곱할 배속(0 ~ 1)입니다. 느린 것은 속도를 줄이고, 1 을 넘는 배속은 그 오브젝트의 스텝 수가 냅니다(`ScenePhysicsSubsystem`). */
@@ -132,6 +184,21 @@ namespace sw
          *          틱에서 일을 거는 길은 const 매니저의 명령 버퍼(`GameObjectManager::executeOrDeferPostTickOnComponent`)와 `TickContext` 다.
          */
         GameObjectManager* getMutableManager() const;
+        /** @brief 틱 단언 없이 소유 매니저를 쓰기 가능하게 반환합니다. 매니저의 큐에 거는 형식만 부릅니다(`UncheckedManagerKey`). */
+        GameObjectManager* getMutableManager( const UncheckedManagerKey& /*key*/ ) const { return _pOwnerManager; }
+
+        /** @brief 틱 레지스트리가 만든 이 오브젝트의 틱 항목입니다. 그룹과 순서 키 순이며, 틱할 것이 없으면 비어 있습니다. */
+        const TickItemList& getTickItems() const { return _tickState._listItem; }
+        /** @brief 이 오브젝트의 틱 장부입니다. 틱 레지스트리만 부릅니다. */
+        TickState& getTickState( const TickStateKey& /*key*/ ) { return _tickState; }
+        /**
+         * @brief 병렬 틱 안에서 남의 오브젝트(이 스레드가 틱하는 오브젝트가 아닌 이 오브젝트)의 컴포넌트를 찾으면 단언으로 멈춥니다.
+         * @details 찾기(`getComponent` · `findComponentByTypeName` · `GameObjectManager::resolveComponent`)가 검사 구성(SW_DO_CHECKS)에서만 부른다 — 배포본은 0 비용이다.
+         *          그 컴포넌트는 다른 워커가 같은 순간 틱하며 쓰고 있을 수 있다. 남 읽기는 틱 중에 바뀌지 않는 형식(`Component::kTickReadSafe`)만 받는
+         *          `getTickSafeComponent` · `TickContext::readOther` 로 하고, 그 밖은 틱 뒤 작업(`TickContext::deferPostTickOnComponent`)에서 읽는다.
+         *          유니티 잡 안전 시스템 · 언리얼 Mass 의 접근 요구 검증처럼 형식(const)이 막지 못하는 읽기를 실행에서 잡는다. Main 모드(게임 스레드에서 차례로)는 남 읽기를 허용한다.
+         */
+        void assertParallelTickRead() const;
 
         /**
          * @brief 이 오브젝트의 사건 델리게이트(`GameObjectEvents`)입니다. 아무도 구독하지 않았으면 nullptr 입니다 — 사건을 내는 쪽은 `GameObjectEvents::broadcast` 를 씁니다.
@@ -216,6 +283,11 @@ namespace sw
 
         /** @brief 부모에서 분리합니다. */
         void detachFromParent( AttachRule rule = AttachRule::KeepRelative );
+        /**
+         * @brief primary SceneComponent 의 부모가 바뀐 뒤 계층 활성과 시계를 다시 맞춥니다. `SceneComponent` 의 붙이기 · 떼기만 부릅니다.
+         * @param clockBefore 부모가 바뀌기 전의 시계(`getTimeClock`)입니다. 달라졌으면 틱 항목을 다시 짓는다.
+         */
+        void notifyParentChanged( const ParentChangeKey& key, uint16 clockBefore );
 
         /** @brief 부모 GameObject 입니다. primary SceneComponent 의 부모를 소유한 오브젝트를 반환합니다. */
         GameObject* getParent() const;
@@ -296,11 +368,7 @@ namespace sw
         template <typename Func>
         void forEachComponent( Func&& func ) const
         {
-            for ( Component* pComp : _listComponent )
-            {
-                if ( pComp != nullptr && pComp->isPendingDestroy() == false )
-                    func( pComp );
-            }
+            ComponentStore::forEachLive( _listComponent, std::forward<Func>( func ) );
         }
 
         /** @brief 힙 할당 없이 타입 TComponent 와 그 파생 컴포넌트를 방문합니다. */
@@ -318,15 +386,12 @@ namespace sw
         template <typename TComponent, typename Func>
         void forEachComponentOfType( const TypeInfo* pToType, Func&& func ) const
         {
-            for ( Component* pComp : _listComponent )
+            ComponentStore::forEachLive( _listComponent, [pToType, &func]( Component* pComp )
             {
-                if ( pComp != nullptr && pComp->isPendingDestroy() == false )
-                {
-                    TComponent* pTyped = TypeCastUtil::castTo<TComponent>( pComp, pToType );
-                    if ( pTyped != nullptr )
-                        func( pTyped );
-                }
-            }
+                TComponent* pTyped = TypeCastUtil::castTo<TComponent>( pComp, pToType );
+                if ( pTyped != nullptr )
+                    func( pTyped );
+            } );
         }
 
         /**
@@ -415,13 +480,11 @@ namespace sw
 #endif
             static_assert( HasStaticType_v<I>, "I must be a REFLECT( Interface ) type with REFLECT_BODY()" );
             const TypeInfo* pInterface = TypeCastUtil::findStaticType<I>();
-            for ( Component* pComp : _listComponent )
+            ComponentStore::forEachLive( _listComponent, [pInterface, &outListInterface]( Component* pComp )
             {
-                if ( pComp == nullptr || pComp->isPendingDestroy() )
-                    continue;
                 if ( void* pPort = pComp->findInterfacePort( pInterface ) )
                     outListInterface.push_back( static_cast<I*>( pPort ) );
-            }
+            } );
         }
 
     private:
@@ -431,14 +494,8 @@ namespace sw
         {
             static_assert( HasStaticType_v<I>, "I must be a REFLECT( Interface ) type with REFLECT_BODY()" );
             const TypeInfo* pInterface = TypeCastUtil::findStaticType<I>();
-            for ( Component* pComp : _listComponent )
-            {
-                if ( pComp == nullptr || pComp->isPendingDestroy() )
-                    continue;
-                if ( void* pPort = pComp->findInterfacePort( pInterface ) )
-                    return static_cast<I*>( pPort );
-            }
-            return nullptr;
+            return ComponentStore::findFirstLive<I>( _listComponent, [pInterface]( Component* pComp )
+            { return static_cast<I*>( pComp->findInterfacePort( pInterface ) ); } );
         }
 
         /** @brief `getComponent` · `getTickSafeComponent` 의 공통 찾기입니다(병렬 틱 검사 없음). */
@@ -453,15 +510,8 @@ namespace sw
                 countComponentLookup();
             // T 의 TypeInfo 는 루프 밖에서 한 번 구한다. 컴포넌트마다 캐시 조회를 치르지 않는다.
             const TypeInfo* pToType = TypeCastUtil::findStaticType<T>();
-            for ( Component* pComp : _listComponent )
-            {
-                if ( pComp == nullptr || pComp->isPendingDestroy() )
-                    continue;
-                T* pCast = TypeCastUtil::castTo<T>( pComp, pToType );
-                if ( pCast != nullptr )
-                    return pCast;
-            }
-            return nullptr;
+            return ComponentStore::findFirstLive<T>( _listComponent, [pToType]( Component* pComp )
+            { return TypeCastUtil::castTo<T>( pComp, pToType ); } );
         }
 
     public:
@@ -482,12 +532,103 @@ namespace sw
 
         /** @brief componentID 로 소유 컴포넌트를 찾습니다. */
         Component* findComponentByID( uint64 componentID, bool bIncludePendingDestroy = false ) const;
+        /** @brief 상태를 되돌리는 로드가 컴포넌트를 모두 해제합니다. 컴포넌트 틱 중이면 `removeComponent` 처럼 틱 뒤로 미룹니다. */
+        void clearComponents( const StateLoadKey& /*key*/ ) { clearComponents(); }
 
         /** @brief 게임 오브젝트를 해제합니다. */
         ~GameObject();
 
     private:
-        // 아래는 저장소 · 매니저 · 틱 레지스트리 · 직렬화가 부르는 장부 · 단계다. 게임 코드는 `addComponent` · `removeComponent` 로만 바꾸고 지우기는 매니저가 한다(`GameObjectManager::destroyGameObject`)
+        /**
+         * @class ComponentStore
+         * @brief 컴포넌트 목록을 훑고 바꾸는 곳입니다. primary 캐시를 들고 슬롯 잡기 · 붙이기 · 빼기 · 해체를 맡습니다.
+         * @details 목록은 부르는 쪽이 넘긴다. 목록이 GameObject 의 PROPERTY 로 남은 까닭은 저장 바이트다: 바이너리 스트림과 배치 해시가 칸의 형식 이름을 담아(`BinarySerializer` ·
+         *          `TypeInfo::getSchemaLayoutHash`) 목록을 이 형식의 칸으로 옮기면 XML 은 같아도 세이브 · 쿠킹본이 달라진다.
+         *          주인의 비공개 멤버는 보지 않는다. 미루기, 활성 전파, 틱 표시처럼 주인의 다른 상태와 맞추는 차례는 GameObject 가 정한다.
+         */
+        class ComponentStore
+        {
+        public:
+            /** @brief 컴포넌트 하나를 지을 자리입니다. 타입 항목 풀의 블록이거나(항목 포인터 있음) 힙입니다. */
+            struct Slot
+            {
+                void*               _pMemory{ nullptr };
+                ComponentPoolEntry* _pPoolEntry{ nullptr };
+            };
+
+            /** @brief 붙일 컴포넌트의 형식이 컴파일 시간에 정한 값과 그 자리입니다. */
+            struct AttachParams
+            {
+                const TypeInfo*     _pTypeInfo{ nullptr };
+                ComponentPoolEntry* _pPoolEntry{ nullptr };
+                TickGroup           _tickGroup{};             ///< 주 틱의 그룹(`T::kTickGroup`)
+                Duration            _tickInterval{};          ///< 주 틱의 주기(`T::kTickInterval`)
+                bool                _bOverridesTick{ false }; ///< `onTick` 을 오버라이드했는지(`HasOnTickOverride_v`). 아니면 실행할 것이 없으므로 주 틱을 끈다
+                bool                _bFreezeLocalID{ false }; ///< 붙인 뒤 이름 · 순번에서 정한 지역 id 를 적는지(`addComponentWithLocalID`)
+            };
+
+            ComponentStore();
+
+            /** @brief 목록의 살아 있는 컴포넌트마다 @p func 를 부릅니다. */
+            template <typename TFunc>
+            static void forEachLive( const ComponentList& listComponent, TFunc&& func )
+            {
+                for ( Component* pComp : listComponent )
+                {
+                    if ( pComp != nullptr && pComp->isPendingDestroy() == false )
+                        func( pComp );
+                }
+            }
+
+            /** @brief 살아 있는 컴포넌트를 차례로 @p convert 에 넘겨 처음 받은 유효한 `T*` 를 반환합니다. 없으면 nullptr 입니다. */
+            template <typename T, typename TConvert>
+            static T* findFirstLive( const ComponentList& listComponent, TConvert&& convert )
+            {
+                for ( Component* pComp : listComponent )
+                {
+                    if ( pComp == nullptr || pComp->isPendingDestroy() )
+                        continue;
+                    T* pFound = convert( pComp );
+                    if ( pFound != nullptr )
+                        return pFound;
+                }
+                return nullptr;
+            }
+
+            /** @brief 살아 있는 첫 씬 컴포넌트입니다. 캐시가 비었거나 죽었으면 목록에서 다시 찾아 기록합니다(`getPrimarySceneComponent`). */
+            SceneComponent* findPrimaryScene( const ComponentList& listComponent ) const;
+
+            /** @brief 타입 `pTypeInfo` 의 풀(없으면 만듭니다)에서, 풀을 만들 수 없으면 힙에서 @p typeSize 바이트를 잡습니다. 풀과 힙 모두 @p alignment 를 지킨다. */
+            static Slot allocateSlot( GameObjectManager& manager, const TypeInfo* pTypeInfo, size_t typeSize, size_t alignment );
+            /**
+             * @brief 막 만든 컴포넌트를 @p owner 에 붙입니다. id, 풀, 이름, 기본값, 목록, primary 캐시, 등록을 처리합니다. 틱 표시는 부르는 쪽이 합니다.
+             * @details @p owner 가 삭제 예정이면 컴포넌트를 삭제 예정으로 시작한다(목록과 버킷에 넣기 전에). 오브젝트와 함께 파괴되며, 순회에 보이지 않는다
+             *          (유니티에서 `Destroy` 를 부른 같은 프레임의 `AddComponent` 와 같다). `isPendingDestroy` 의 불변식이 이것으로 성립한다.
+             */
+            void attach( GameObject& owner, GameObjectManager& manager, ComponentList& inoutListComponent, Component* pComp, const AttachParams& params );
+            /** @brief 목록에서 순서를 지키며 빼고 primary 캐시를 맞춥니다. 목록에 없으면 false 입니다. 해체는 하지 않습니다. */
+            [[nodiscard]] bool remove( ComponentList& inoutListComponent, const Component* pComp );
+            /** @brief 목록을 비우고 있던 것을 반환합니다. 해체는 하지 않습니다. */
+            [[nodiscard]] ComponentList takeAll( ComponentList& inoutListComponent );
+            /** @brief 이웃과 자리를 바꿉니다(`moveComponent`). 목록에 없거나 끝이거나 둘 중 하나가 primary 면 false 입니다. */
+            [[nodiscard]] bool swapWithNeighbor( ComponentList& inoutListComponent, const Component* pComp, int32 direction ) const;
+            /**
+             * @brief 목록에서 이미 뺀 컴포넌트를 해체합니다. 매니저가 있으면 `GameObjectManager::destroyComponentInstance` 가 모두 처리합니다.
+             * @details 해제 콜백은 여기서 부르지 않는다. 매니저가 `onUnregister` 를 정확히 한 번 부른다.
+             */
+            static void destroy( GameObjectManager* pManager, Component* pComp );
+
+        private:
+            /**
+             * @brief primary SceneComponent 캐시입니다. 없거나 모르면 nullptr 이고, 다음 호출이 목록에서 찾아 기록합니다.
+             * @details 원자값으로 둔 이유는, 틱 중 워커들이 읽고 죽은 것을 발견한 워커가 다시 찾아 기록하기 때문이다(같은 값을 겹쳐 쓴다).
+             *          `Component*` 로 보관하는 이유는, 이 헤더가 SceneComponent 를 모르기 때문이다. 씬 컴포넌트인지는 플래그 비트로 안다.
+             */
+            mutable atomic<Component*> _pPrimaryScene;
+        };
+
+    private:
+        // 아래는 저장소와 이 클래스가 부르는 장부 · 단계다. 게임 코드는 `addComponent` · `removeComponent` 로만 바꾸고 지우기는 매니저가 한다(`GameObjectManager::destroyGameObject`)
         // (언리얼 `AActor::DispatchBeginPlay` 는 public 이지만 `UWorld` 만 부르는 약속이라, 약속 대신 접근 제어로 막는다).
         /** @brief 게임플레이가 시작될 때 한 번 초기화합니다. 저장소(`GameObjectRegistry::beginPlay`)가 부른다. */
         void beginPlay();
@@ -501,33 +642,8 @@ namespace sw
          * @details 정의는 모든 구성에서 컴파일된다. 부르는 자리(`getComponent`)는 `build::kVerboseProfileCounters`(BuildConfig.h, 리플렉션 파서도 읽는다)로 가르고, 다른 구성은 함수 호출도 없다.
          */
         static void countComponentLookup();
-        /**
-         * @brief 병렬 틱 안에서 남의 오브젝트(이 스레드가 틱하는 오브젝트가 아닌 이 오브젝트)의 컴포넌트를 찾으면 단언으로 멈춥니다.
-         * @details 찾기(`getComponent` · `findComponentByTypeName` · `GameObjectManager::resolveComponent`)가 검사 구성(SW_DO_CHECKS)에서만 부른다 — 배포본은 0 비용이다.
-         *          그 컴포넌트는 다른 워커가 같은 순간 틱하며 쓰고 있을 수 있다. 남 읽기는 틱 중에 바뀌지 않는 형식(`Component::kTickReadSafe`)만 받는
-         *          `getTickSafeComponent` · `TickContext::readOther` 로 하고, 그 밖은 틱 뒤 작업(`TickContext::deferPostTickOnComponent`)에서 읽는다.
-         *          유니티 잡 안전 시스템 · 언리얼 Mass 의 접근 요구 검증처럼 형식(const)이 막지 못하는 읽기를 실행에서 잡는다. Main 모드(게임 스레드에서 차례로)는 남 읽기를 허용한다.
-         */
-        void assertParallelTickRead() const;
         /** @brief 이 오브젝트의 틱 멤버십이 바뀌었다고 레지스트리에 알립니다. 다음 틱 전에 항목을 다시 만듭니다. */
         void markTickOrderDirty();
-        /**
-         * @brief 틱 레지스트리의 항목 목록입니다. 그룹과 순서 키 순으로 정렬되어 있습니다. `TickRegistry` 가 만들고, 디스패치는 레지스트리의 슬롯(`TickObjectEntry`)으로 읽습니다.
-         * @details 레지스트리 TU 의 지역 도우미는 `ReflectAccess<GameObjectTickAccessTag>` 로 읽는다.
-         */
-        const TickItemList& getTickItems() const { return _listTickItem; }
-        /**
-         * @brief 직렬화 직전에 SceneComponent 의 부착 필드를 `_pParent` 에서 채웁니다.
-         * @details 읽은 부착 필드로 계층을 연결하는 곳은 `ObjectStateBatch::finish` 하나다.
-         */
-        void prepareSerialize( const ObjectSaveParams& params ) const;
-        /** @brief `addComponent` 가 받는 저장소 슬롯 하나입니다. 타입 항목 풀의 블록이거나(항목 포인터 있음) 힙입니다. */
-        struct ComponentStorage
-        {
-            void*               _pMemory{ nullptr };
-            ComponentPoolEntry* _pPoolEntry{ nullptr };
-        };
-
         /**
          * @brief 삭제 예정 표시를 이 호출이 처음으로 했는지 반환합니다. 표시하기 전에 모든 컴포넌트를 삭제 예정으로 표시합니다.
          * @details `isPendingDestroy()` 로 확인한 뒤 표시하는 두 단계는 원자적이지 않다. 두 스레드가 그 사이를 동시에 통과하면 파괴 목록에 같은
@@ -546,22 +662,15 @@ namespace sw
         /** @brief 동결 구간(틱 · 콜백) 안이라 컴포넌트를 바로 해체할 수 없으면 true 를 반환합니다(`GameObjectManager::isComponentDestroyDeferred`). */
         bool isComponentDestroyDeferred() const;
         /**
-         * @brief 타입 `pTypeInfo` 의 풀(없으면 만듭니다)에서 슬롯 하나를, 풀을 만들 수 없으면 힙에서 `typeSize` 바이트를 잡습니다. 실패하면 빈 슬롯을 반환합니다.
-         * @details 해체 중인 오브젝트(소멸자 안)에는 잡지 않는다. 오류를 남기고 빈 슬롯을 돌려 `addComponent` 가 nullptr 를 반환한다. 해체가 부르는
+         * @brief 새 컴포넌트를 지을 자리를 잡습니다(`ComponentStore::allocateSlot`). 실패하면 빈 자리를 반환합니다.
+         * @details 해체 중인 오브젝트(소멸자 안)에는 잡지 않는다. 오류를 남기고 빈 자리를 돌려 `addComponent` 가 nullptr 를 반환한다. 해체가 부르는
          *          `onEndPlay` · `onUnregister` · `onDestroy` 에서 붙인 컴포넌트는 이미 비운 목록에 남아 파괴되지 않고, 버킷에 해제된 소유자를 가리킨 채
          *          남는다(유니티 "game object is being destroyed" 와 같은 거절). 모든 붙이기(`addComponent`, 이름으로 붙이는 `addComponentForReflection`)가 생성 전에
-         *          이 함수를 지나므로 여기 하나에서 막는다. 풀과 힙 모두 @p alignment(`alignof( T )`)를 지킨다.
+         *          이 함수를 지나므로 여기 하나에서 막는다.
          */
-        ComponentStorage allocateComponentStorage( const TypeInfo* pTypeInfo, size_t typeSize, size_t alignment );
-        /**
-         * @brief 막 만든 컴포넌트를 이 오브젝트에 붙입니다. 소유자, 풀, 이름, 기본값, 목록, primary 캐시, 등록, 틱 표시를 처리합니다.
-         * @details 이 오브젝트가 삭제 예정이면 컴포넌트를 삭제 예정으로 시작한다(목록과 버킷에 넣기 전에). 오브젝트와 함께 파괴되며, 순회에 보이지 않는다
-         *          (유니티에서 `Destroy` 를 부른 같은 프레임의 `AddComponent` 와 같다). `isPendingDestroy` 의 불변식이 이것으로 성립한다.
-         * @param bOverridesTick 타입이 `onTick` 을 오버라이드했는지 나타냅니다(`HasOnTickOverride_v`). 아니면 실행할 것이 없으므로 주 틱을 끕니다.
-         * @param tickGroup 타입이 선언한 주 틱의 그룹(`T::kTickGroup`)입니다.
-         * @param tickInterval 타입이 선언한 주 틱의 주기(`T::kTickInterval`)입니다.
-         */
-        void attachCreatedComponent( Component* pComp, const TypeInfo* pTypeInfo, ComponentPoolEntry* pPoolEntry, bool bOverridesTick, TickGroup tickGroup, Duration tickInterval );
+        ComponentStore::Slot allocateComponentStorage( const TypeInfo* pTypeInfo, size_t typeSize, size_t alignment );
+        /** @brief 막 만든 컴포넌트를 이 오브젝트에 붙이고(`ComponentStore::attach`) 틱에 참여하면 틱 항목을 다시 만들게 합니다. */
+        void attachCreatedComponent( Component* pComp, const ComponentStore::AttachParams& params );
         /**
          * @brief `addComponent` 의 본체입니다. @p bFreezeLocalID 면 붙인 뒤 이름 · 순번에서 정한 지역 id 를 적는다(게임 코드가 붙인 컴포넌트, 세이브가 그 id 로 가리킨다).
          * @details 이름으로 만드는 길(`addComponentForReflection`: 직렬화 · 에디터)은 적지 않는다. 곧 읽을 상태의 id 가 맞고, 로드 중에 굳히면 뒤 형제의 적힌 id 와 겹칠 수 있다.
@@ -582,13 +691,6 @@ namespace sw
                 return nullptr;
             return static_cast<Component*>( static_cast<GameObject*>( pOwner )->addComponentWithLocalID<T>( false ) );
         }
-        /** @brief 막 붙인 @p pComp 의 지역 id 를 적습니다(`ComponentStableKey::freezeLocalID`). */
-        static void freezeAddedLocalID( Component* pComp );
-        /**
-         * @brief 목록에서 이미 뺀 컴포넌트를 해체합니다. 매니저가 있으면 `GameObjectManager::destroyComponentInstance` 가 모두 처리합니다.
-         * @details 해제 콜백은 여기서 부르지 않는다. 매니저가 `onUnregister` 를 정확히 한 번 부른다.
-         */
-        void destroyOwnedComponent( Component* pComp );
         /**
          * @brief 틱이 끝난 뒤 이 오브젝트에 @p func 를 실행합니다(그때까지 살아 있으면). id 로 다시 찾습니다.
          * @details 구조 변경 큐(`GameObjectManager::deferStructuralChange`)에 들어간다. 붙이기와 떼기와 같은 큐라 부른 순서대로 적용된다.
@@ -620,32 +722,6 @@ namespace sw
          */
         void markTimeClockDirty();
 
-        /**
-         * @class ScopedComponentIDRestore
-         * @brief 이 구간 동안 대상 오브젝트에 새로 붙는 컴포넌트가 `ObjectIdentity` 에 적힌 원래 ID 를 받게 합니다.
-         * @details `ObjectStateSerializer` 가 상태를 되돌리는 로드를 이 클래스로 감싼다. 로드는 컴포넌트를 모두 지우고 팩토리로
-         *          다시 만들기 때문에, 감싸지 않으면 속성 하나를 되돌려도 컴포넌트마다 새 ID 가 나가 `ComponentHandle` 이 끊긴다.
-         *          ID 는 등록(`onRegister`)보다 먼저 들어가므로 서브틱 등록도 원래 ID 로 이뤄진다. 스레드 로컬이라 다른
-         *          스레드의 생성과 섞이지 않고, 대상이 아닌 오브젝트에 붙는 컴포넌트는 건드리지 않는다.
-         *          ID 목록과 타입이 맞는 것만 차례로 가져간다. 목록에 없는 컴포넌트는 새 ID 를 받는다.
-         */
-        class ScopedComponentIDRestore
-        {
-        public:
-            /** @brief @p pIdentity 가 nullptr 이면 아무것도 하지 않습니다(새 ID 를 발급합니다). */
-            ScopedComponentIDRestore( const GameObject* pTarget, const ObjectIdentity* pIdentity );
-            /** @brief 구간에 들어오기 전 상태로 되돌립니다. */
-            ~ScopedComponentIDRestore();
-
-            ScopedComponentIDRestore( const ScopedComponentIDRestore& )            = delete;
-            ScopedComponentIDRestore& operator=( const ScopedComponentIDRestore& ) = delete;
-
-        private:
-            const GameObject*     _pPreviousTarget;   ///< 바깥 구간의 대상(보통 nullptr)
-            const ObjectIdentity* _pPreviousIdentity; ///< 바깥 구간의 ID 목록
-            size_t                _previousCursor;    ///< 바깥 구간이 어디까지 가져갔는지
-        };
-
     private:
         uint64 _objectID; ///< 오브젝트 고유 일련번호다. 매니저가 만들 때 발급하며, 매니저 없이 만든 임시 오브젝트는 0(무효 핸들)이다
         PROPERTY()
@@ -657,27 +733,15 @@ namespace sw
         atomic<bool>           _bIsPendingDestroy;    ///< 삭제 예정(묘비) 표시
         atomic<bool>           _bRenderHidden;        ///< `setRenderHidden` — 저장하지 않는다
         uint32                 _managerIndex;         ///< 저장소(`GameObjectRegistry`)의 `_listGameObject` 안 인덱스다. 플래그 뒤의 패딩 공간을 쓰며, 끝에 두면 객체 크기가 8 B 늘어난다
-        /// @brief 이 액터가 소유한 컴포넌트입니다(= `ComponentList`, 인라인 슬롯 4개). 별칭으로 적으면 리플렉션 파서가 컨테이너로 인식하지 못합니다.
+        /// @brief 이 액터가 소유한 컴포넌트입니다(= `ComponentList`, 인라인 슬롯 4개). 별칭으로 적으면 리플렉션 파서가 컨테이너로 인식하지 못합니다. 바꾸기는 `_componentStore` 로만 합니다.
         PROPERTY()
         small_vector<Component*, 4> _listComponent{};
-        /**
-         * @brief primary SceneComponent 캐시입니다(`getPrimarySceneComponent`). 없거나 모르면 nullptr 이고, 다음 호출이 목록에서 찾아 기록합니다.
-         * @details 원자값으로 둔 이유는, 틱 중 워커들이 읽고 죽은 것을 발견한 워커가 다시 찾아 기록하기 때문이다(같은 값을 겹쳐 쓴다).
-         *          `Component*` 로 보관하는 이유는, 이 헤더가 SceneComponent 를 모르기 때문이다. 씬 컴포넌트인지는 플래그 비트로 안다.
-         */
-        mutable atomic<Component*> _pPrimaryScene;
+        /** @brief `_listComponent` 를 훑고 바꾸는 곳과 그 primary 캐시입니다. */
+        ComponentStore _componentStore;
         /** @brief 사건 델리게이트 묶음입니다(`findEvents`). 첫 구독 때 만든다 — 듣는 쪽이 없는 오브젝트는 포인터 하나만 든다. */
         unique_ptr<GameObjectEvents> _pEvents;
-        /** @brief 틱 레지스트리의 항목 목록입니다. 그룹과 순서 키 순이며, `TickRegistry` 만 만듭니다. 틱할 것이 없는 오브젝트는 비어 있습니다. */
-        TickItemList _listTickItem;
-        /** @brief 레지스트리의 그룹 목록에서 자기가 있는 인덱스입니다. 없으면 `TickRegistry::kNotInList` 입니다. */
-        uint32 _arrTickIndex[static_cast<uint32>( TickGroup::Count )];
-        /** @brief 이 오브젝트의 서브틱에 등록된 선행 조건 수입니다. 레지스트리가 총수를 유지하는 데 씁니다. */
-        uint32 _tickPrerequisiteCount;
-        /** @brief 틱 멤버십이 바뀌어 레지스트리의 더티 목록에 올라 있는지 나타냅니다. 워커에서 표시하므로 원자값입니다. */
-        atomic<uint8> _bTickDirty;
-        /** @brief 이 오브젝트가 읽는 시계입니다(`setTimeClock`). 저장하지 않는다 — 시계를 만든 컴포넌트(`TimeClockComponent`)가 다시 정한다. `_bTickDirty` 뒤의 빈 자리다. */
-        uint16 _timeClock;
+        /** @brief 틱 레지스트리가 쓰는 장부와 이 오브젝트의 시계입니다. */
+        TickState _tickState;
         /**
          * @brief 형제 사이의 정렬 키입니다(`getSiblingOrder`). 클래스 끝에 두어 꼬리 패딩을 먼저 쓴다 — `uint16` 자리에서 넓혀 크기가 늘 수 있다(설계 E-6 이 8 바이트까지 받아들였다).
          */
@@ -736,28 +800,15 @@ namespace sw
         if constexpr ( HasStaticType_v<T> )
             pTypeInfo = T::StaticType();
 
-        const ComponentStorage storage = allocateComponentStorage( pTypeInfo, sizeof( T ), alignof( T ) );
-        if ( storage._pMemory == nullptr )
+        const ComponentStore::Slot slot = allocateComponentStorage( pTypeInfo, sizeof( T ), alignof( T ) );
+        if ( slot._pMemory == nullptr )
             return nullptr;
 
-        T* pComp = sw_placement_new( storage._pMemory ) T( *this, std::forward<Args>( args )... );
+        T* pComp = sw_placement_new( slot._pMemory ) T( *this, std::forward<Args>( args )... );
         // 반사 호출 · 칸 캐스트는 `Component*` 를 그대로 `void*` 로 넘긴다 — 기반이 객체 맨 앞이어야 맞다(`SubsystemCollection::add` 와 같은 검사, RTTI 가 없다)
         if ( static_cast<const void*>( static_cast<Component*>( pComp ) ) != static_cast<const void*>( pComp ) )
             ::sw::internal::LowLevelReportUtil::reportFatal( "GameObject::addComponent: the Component base is not at the start of the object (multiple inheritance) - keep one base chain" );
-        attachCreatedComponent( pComp, pTypeInfo, storage._pPoolEntry, HasOnTickOverride_v<T>, T::kTickGroup, T::kTickInterval );
-        if ( bFreezeLocalID )
-            freezeAddedLocalID( pComp );
+        attachCreatedComponent( pComp, ComponentStore::AttachParams{ pTypeInfo, slot._pPoolEntry, T::kTickGroup, T::kTickInterval, HasOnTickOverride_v<T>, bFreezeLocalID } );
         return pComp;
     }
-
-    /** @brief 틱 레지스트리 TU 의 지역 도우미가 오브젝트의 틱 장부를 읽는 통로의 태그입니다(`ReflectAccess<GameObjectTickAccessTag>`). */
-    struct GameObjectTickAccessTag;
-
-    /** @brief 익명 이름공간의 도우미는 친구로 적을 수 없어 `REFLECT_BODY()` 가 여는 이 자리로 private 장부를 읽는다(`ReflectAccess<ComponentTickAccessTag>` 와 같은 길). */
-    template <>
-    struct ReflectAccess<GameObjectTickAccessTag>
-    {
-        /** @brief 오브젝트의 틱 항목 목록입니다(`GameObject::getTickItems`). */
-        static const TickItemList& getTickItems( const GameObject& object ) { return object.getTickItems(); }
-    };
 } // namespace sw

@@ -176,9 +176,9 @@ namespace sw
     }
 
     TickContext::TickContext( GameObject& self, GameSeconds deltaTime )
-        : SceneJobContext{ *self._pOwnerManager, self._pOwnerManager->_structuralChangeBuffer, deltaTime } // 디스패치 안이라 getMutableManager(틱 단언)를 지나지 않는다
+        : SceneJobContext{ *self.getMutableManager( GameObject::UncheckedManagerKey{} ), self.getMutableManager( GameObject::UncheckedManagerKey{} )->_structuralChangeBuffer, deltaTime } // 디스패치 안이라 틱 단언을 지나지 않는다
         , _pSelf{ &self }
-        , _pSceneManager{ self._pOwnerManager }
+        , _pSceneManager{ self.getMutableManager( GameObject::UncheckedManagerKey{} ) }
         , _intervalCount{ 1 }
     {
     }
@@ -1478,7 +1478,7 @@ namespace sw
         // 드러난 컴포넌트로 틱 항목을 다시 만든다 — 숨어 있는 동안 만든 항목에는 빠져 있다.
         for ( GameObject* pTarget : listUnstaged )
         {
-            pTarget->markTickOrderDirty();
+            getTickRegistry().markObjectDirty( pTarget );
         }
     }
 

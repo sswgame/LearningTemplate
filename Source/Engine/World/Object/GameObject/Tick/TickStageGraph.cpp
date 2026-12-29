@@ -97,7 +97,7 @@ namespace sw
                 const bool  bInactiveObject = pObject == nullptr || pObject->isPendingDestroy() || pObject->isActiveInHierarchy() == false;
                 if ( bInactiveObject )
                     return nullopt;
-                for ( const TickItem& item : ReflectAccess<GameObjectTickAccessTag>::getTickItems( *pObject ) )
+                for ( const TickItem& item : pObject->getTickItems() )
                 {
                     const bool bMatchingTickItem = item._pComponent != nullptr && item._pComponent->getComponentID() == handle._componentID && item._subTickID == handle._subTickID &&
                                                    item._pComponent->isPendingDestroy() == false;
