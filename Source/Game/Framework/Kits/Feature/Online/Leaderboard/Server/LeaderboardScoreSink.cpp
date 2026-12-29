@@ -4,7 +4,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Server/LeaderboardLogic.h"
 
-#include "Foundation/Network/Message/NetRequestClient.h"
+#include "Foundation/Network/Request/NetRequestClient.h"
 
 namespace sw
 {

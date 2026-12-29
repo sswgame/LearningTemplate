@@ -12,11 +12,12 @@
 #include "Foundation/Network/Connection/NetFlowLog.h"
 #include "Foundation/Network/Connection/NetSlotTable.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
-#include "Foundation/Network/Transport/INetTransport.h"
-#include "Foundation/Network/Transport/NetEmulationTransport.h"
+#include "Foundation/Network/Transport/Datagram/INetTransport.h"
+#include "Foundation/Network/Transport/Datagram/NetEmulationTransport.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/Connection/NetEndpointTestAccess.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
+#include "Unit/Foundation/Network/NetInboundReader.h"
 #include "Unit/Foundation/Network/NetTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestNetEndpoint )
@@ -101,7 +102,7 @@ SW_TEST_CASE( NetEndpointTest, HostsHandshakeExchangeAndSurviveBadNetworks )
     SW_EXPECT_EQUAL( 1, pair.getServer().getConnectedCount() );
     SW_EXPECT_EQUAL( 0, pair.getClient( 0 ).getClientIndex().value() );
     vector<NetEndpointEvent> listEvent;
-    pair.getServer().pollEvents( listEvent );
+    test::NetInboundReader{ pair.getServer() }.takeEvents( listEvent );
     SW_EXPECT_TRUE( listEvent.size() == 1 && listEvent[0]._type == NetEndpointEvent::Type::Connected );
 
     // 나쁜 망 — 두 엔드포인트의 보내는 쪽 흉내에 지연 80 ms ± 30, 손실 20 %, 중복 10 %, 깨짐 5 %. 신뢰 메시지 200 개가 순서대로 한 번씩.
@@ -124,7 +125,8 @@ SW_TEST_CASE( NetEndpointTest, HostsHandshakeExchangeAndSurviveBadNetworks )
         int32          connectionID = -1;
         NetChannelType channel      = NetChannelType::Unreliable;
         SecretBuffer   buffer;
-        while ( pair.getServer().receiveMessage( connectionID, channel, buffer ) )
+        test::NetInboundReader serverReader{ pair.getServer() };
+        while ( serverReader.tryReadMessage( connectionID, channel, buffer ) )
         {
             SW_EXPECT_EQUAL( 0, connectionID );
             listReceived.push_back( NetTestUtil::readMessageValue( buffer ) );
@@ -157,7 +159,7 @@ SW_TEST_CASE( NetEndpointTest, HostsHandshakeExchangeAndSurviveBadNetworks )
     int32          connectionID = -1;
     NetChannelType channel      = NetChannelType::Unreliable;
     SecretBuffer   buffer;
-    SW_REQUIRE_TRUE( pair.getClient( 0 ).receiveMessage( connectionID, channel, buffer ) );
+    SW_REQUIRE_TRUE( test::NetInboundReader{ pair.getClient( 0 ) }.tryReadMessage( connectionID, channel, buffer ) );
     SW_EXPECT_EQUAL( 4242, NetTestUtil::readMessageValue( buffer ) );
     SW_EXPECT_TRUE( channel == NetChannelType::ReliableOrdered );
 }
@@ -222,7 +224,8 @@ SW_TEST_CASE( NetEndpointTest, EveryChannelPairsItsSendAndReceiveFlows )
         int32          connectionID = -1;
         NetChannelType channel      = NetChannelType::Unreliable;
         SecretBuffer   buffer;
-        while ( pair.getClient( 0 ).receiveMessage( connectionID, channel, buffer ) )
+        test::NetInboundReader clientReader{ pair.getClient( 0 ) };
+        while ( clientReader.tryReadMessage( connectionID, channel, buffer ) )
         {
             ++clientReceived;
         }
@@ -296,12 +299,12 @@ SW_TEST_CASE( NetEndpointTest, HostsRejectFullServersForeignProtocolsAndDetectDi
     SW_EXPECT_LOG( "Net.ServerRefused" );     // 클라이언트가 거절을 받으며 남긴다
     runAll( 0.5, true, true );
     vector<NetEndpointEvent> listEvent;
-    second.pollEvents( listEvent );
+    test::NetInboundReader{ second }.takeEvents( listEvent );
     SW_REQUIRE_TRUE( listEvent.size() == 1 );
     SW_EXPECT_TRUE( listEvent[0]._reason == NetDisconnectReason::ServerFull );
     // 다른 게임의 요청은 이유를 붙여 거절한다(타임아웃을 기다리지 않는다). 그 게임의 다른 패킷은 체크섬부터 틀린다.
     listEvent.clear();
-    foreign.pollEvents( listEvent );
+    test::NetInboundReader{ foreign }.takeEvents( listEvent );
     SW_EXPECT_TRUE( listEvent.size() == 1 && listEvent[0]._reason == NetDisconnectReason::Rejected );
     SW_EXPECT_TRUE( foreign.getConnectionState( 0 ) == NetConnectionState::Disconnected );
     SW_EXPECT_EQUAL( 1, server.getConnectedCount() );
@@ -313,7 +316,7 @@ SW_TEST_CASE( NetEndpointTest, HostsRejectFullServersForeignProtocolsAndDetectDi
     SW_EXPECT_EQUAL( 0, server.getConnectedCount() );
     SW_EXPECT_EQUAL( 1, server.getCounters()._occupiedCount );
     listEvent.clear();
-    server.pollEvents( listEvent );
+    test::NetInboundReader{ server }.takeEvents( listEvent );
     SW_REQUIRE_TRUE( listEvent.empty() == false );
     SW_EXPECT_TRUE( listEvent.back()._type == NetEndpointEvent::Type::Disconnected && listEvent.back()._reason == NetDisconnectReason::Remote );
     SW_EXPECT_EQUAL( 0, server.getCounters()._occupiedCount );
@@ -322,10 +325,10 @@ SW_TEST_CASE( NetEndpointTest, HostsRejectFullServersForeignProtocolsAndDetectDi
     SW_REQUIRE_TRUE( first.connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     runAll( 0.3, true, true );
     SW_REQUIRE_TRUE( first.getConnectionState( 0 ) == NetConnectionState::Connected );
-    first.pollEvents( listEvent );
+    test::NetInboundReader{ first }.takeEvents( listEvent );
     listEvent.clear();
     runAll( 1.5, false, true );
-    first.pollEvents( listEvent );
+    test::NetInboundReader{ first }.takeEvents( listEvent );
     SW_REQUIRE_TRUE( listEvent.empty() == false );
     SW_EXPECT_TRUE( listEvent.back()._reason == NetDisconnectReason::Timeout );
 }
@@ -363,7 +366,7 @@ SW_TEST_CASE( NetEndpointTest, ClosedSlotIsNotReusedBeforeTheGameThreadSeesTheDi
     };
     runAll( 0.3 );
     vector<NetEndpointEvent> listEvent;
-    server.pollEvents( listEvent );
+    test::NetInboundReader{ server }.takeEvents( listEvent );
     SW_REQUIRE_EQUAL( 1, server.getConnectedCount() );
 
     first.disconnect( 0, NetLinger::none() );
@@ -375,7 +378,7 @@ SW_TEST_CASE( NetEndpointTest, ClosedSlotIsNotReusedBeforeTheGameThreadSeesTheDi
     SW_EXPECT_FALSE( server.send( NetSendTarget::connection( 0 ), NetChannelType::ReliableOrdered, payload, static_cast<int32>( sizeof( payload ) ) ) ); // A 의 번호는 비었다 — B 에게 가지 않는다
 
     listEvent.clear();
-    server.pollEvents( listEvent ); // 게임 스레드가 A 의 끊김을 본다 — 이제 번호를 다시 준다
+    test::NetInboundReader{ server }.takeEvents( listEvent ); // 게임 스레드가 A 의 끊김을 본다 — 이제 번호를 다시 준다
     SW_REQUIRE_TRUE( listEvent.empty() == false && listEvent.back()._type == NetEndpointEvent::Type::Disconnected );
     SW_REQUIRE_TRUE( second.connect( NetConnectDesc{ NetAddress::makeLoopback( 4100 ) } ) );
     runAll( 0.5 );
@@ -440,17 +443,17 @@ SW_TEST_CASE( NetEndpointTest, DebugHoldKeepsTheConnectionThroughABreakpoint )
     int32          connectionID = -1;
     NetChannelType channel      = NetChannelType::Unreliable;
     SecretBuffer   buffer;
-    SW_REQUIRE_TRUE( server.receiveMessage( connectionID, channel, buffer ) );
+    SW_REQUIRE_TRUE( test::NetInboundReader{ server }.tryReadMessage( connectionID, channel, buffer ) );
     SW_EXPECT_EQUAL( 77, NetTestUtil::readMessageValue( buffer ) );
 
     // 대기 시한(10 초)을 넘긴 멈춤은 끊긴다 — 9 초에는 살아 있고 12 초에는 끊겼다.
     vector<NetEndpointEvent> listEvent;
-    client.pollEvents( listEvent );
+    test::NetInboundReader{ client }.takeEvents( listEvent );
     listEvent.clear();
     runForSeconds( 9.0, false, true );
     SW_EXPECT_TRUE( client.getConnectionState( 0 ) == NetConnectionState::Connected );
     runForSeconds( 3.0, false, true );
-    client.pollEvents( listEvent );
+    test::NetInboundReader{ client }.takeEvents( listEvent );
     SW_REQUIRE_TRUE( listEvent.empty() == false );
     SW_EXPECT_TRUE( listEvent.back()._reason == NetDisconnectReason::Timeout );
 }
@@ -477,7 +480,7 @@ SW_TEST_CASE( NetEndpointTest, WireVersionMismatchIsRefusedWithReason )
     SW_REQUIRE_TRUE( server.initialize( network.createEndpoint( 4000 ), serverSettings ) );
     SW_REQUIRE_TRUE( current.initialize( network.createEndpoint( 5001 ), serverSettings ) );
     SW_REQUIRE_TRUE( outdated.initialize( network.createEndpoint( 5002 ), oldSettings ) );
-    SW_EXPECT_TRUE( current.getProtocolID() != outdated.getProtocolID() );
+    SW_EXPECT_TRUE( NetProtocol::makeProtocolID( serverSettings._gameID, serverSettings._wireVersion ) != NetProtocol::makeProtocolID( oldSettings._gameID, oldSettings._wireVersion ) );
     SW_REQUIRE_TRUE( server.listen() );
     SW_REQUIRE_TRUE( current.connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     SW_REQUIRE_TRUE( outdated.connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
@@ -493,7 +496,7 @@ SW_TEST_CASE( NetEndpointTest, WireVersionMismatchIsRefusedWithReason )
     }
     SW_EXPECT_TRUE( current.getConnectionState( 0 ) == NetConnectionState::Connected );
     vector<NetEndpointEvent> listEvent;
-    outdated.pollEvents( listEvent );
+    test::NetInboundReader{ outdated }.takeEvents( listEvent );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listEvent.size() );
     SW_EXPECT_TRUE( listEvent[0]._type == NetEndpointEvent::Type::Disconnected );
     SW_EXPECT_TRUE( listEvent[0]._reason == NetDisconnectReason::VersionMismatch );
@@ -549,7 +552,7 @@ SW_TEST_CASE( NetEndpointTest, LostAcceptedStillReportsClientIndex )
     int32          connectionID = -1;
     NetChannelType channel      = NetChannelType::Unreliable;
     SecretBuffer   buffer;
-    SW_REQUIRE_TRUE( second.receiveMessage( connectionID, channel, buffer ) );
+    SW_REQUIRE_TRUE( test::NetInboundReader{ second }.tryReadMessage( connectionID, channel, buffer ) );
     SW_EXPECT_EQUAL( 4321, NetTestUtil::readMessageValue( buffer ) );
 }
 
@@ -631,7 +634,7 @@ SW_TEST_CASE( NetEndpointTest, IdleConnectionsSendKeepAlivesInsteadOfEveryInterv
     int32          connectionID = -1;
     NetChannelType channel      = NetChannelType::Unreliable;
     SecretBuffer   buffer;
-    SW_REQUIRE_TRUE( pair.getServer().receiveMessage( connectionID, channel, buffer ) );
+    SW_REQUIRE_TRUE( test::NetInboundReader{ pair.getServer() }.tryReadMessage( connectionID, channel, buffer ) );
     SW_EXPECT_EQUAL( NetConnection::kMaxSingleMessageSize, static_cast<int32>( buffer.size() ) );
     SW_EXPECT_EQUAL( 777, NetTestUtil::readMessageValue( buffer ) );
 }
@@ -687,7 +690,7 @@ SW_TEST_CASE( NetEndpointTest, UpdateVisitsOnlyDueConnectionsNotEverySlot )
     bool           bArrived = false;
     for ( NetEndpoint& client : arrClient )
     {
-        bArrived = bArrived || ( client.receiveMessage( connectionID, channel, buffer ) && NetTestUtil::readMessageValue( buffer ) == 33 );
+        bArrived = bArrived || ( test::NetInboundReader{ client }.tryReadMessage( connectionID, channel, buffer ) && NetTestUtil::readMessageValue( buffer ) == 33 );
     }
     SW_EXPECT_TRUE( bArrived );
 }
@@ -733,7 +736,8 @@ SW_TEST_CASE( NetEndpointTest, ServerTellsManyClientsApartByAddress )
     NetChannelType channel      = NetChannelType::Unreliable;
     SecretBuffer   buffer;
     int32          receivedCount = 0;
-    while ( server.receiveMessage( connectionID, channel, buffer ) )
+    test::NetInboundReader serverReader{ server };
+    while ( serverReader.tryReadMessage( connectionID, channel, buffer ) )
     {
         const int32 clientIndex = NetTestUtil::readMessageValue( buffer );
         SW_EXPECT_EQUAL( static_cast<int32>( 6000 + clientIndex ), static_cast<int32>( server.getConnectionAddress( connectionID )._port ) );
@@ -750,7 +754,7 @@ SW_TEST_CASE( NetEndpointTest, ServerTellsManyClientsApartByAddress )
     SW_REQUIRE_EQUAL( kClientCount, server.getConnectedCount() );
     SW_REQUIRE_TRUE( arrClient[7].send( NetSendTarget::connection( 0 ), NetChannelType::ReliableOrdered, NetTestUtil::makeMessage( 7 ) ) );
     runAll( 0.2 );
-    SW_REQUIRE_TRUE( server.receiveMessage( connectionID, channel, buffer ) );
+    SW_REQUIRE_TRUE( test::NetInboundReader{ server }.tryReadMessage( connectionID, channel, buffer ) );
     SW_EXPECT_EQUAL( 6007, static_cast<int32>( server.getConnectionAddress( connectionID )._port ) );
 }
 
@@ -917,7 +921,7 @@ SW_TEST_CASE( NetEndpointTest, FullReliableWindowClosesInsteadOfDroppingMessages
         client.update( time );
     }
     vector<NetEndpointEvent> listEvent;
-    server.pollEvents( listEvent );
+    test::NetInboundReader{ server }.takeEvents( listEvent );
     SW_REQUIRE_EQUAL( 1, server.getConnectedCount() );
 
     // 클라이언트가 멈췄다(확인이 오지 않는다) — 창이 찰 때까지 넣는다
@@ -939,7 +943,7 @@ SW_TEST_CASE( NetEndpointTest, FullReliableWindowClosesInsteadOfDroppingMessages
     SW_EXPECT_LOG( "Net.ReliableOverflow" );
     SW_EXPECT_FALSE( server.send( NetSendTarget::connection( 0 ), NetChannelType::ReliableOrdered, payload, static_cast<int32>( sizeof( payload ) ) ) );
     listEvent.clear();
-    server.pollEvents( listEvent );
+    test::NetInboundReader{ server }.takeEvents( listEvent );
     SW_REQUIRE_TRUE( listEvent.empty() == false );
     SW_EXPECT_TRUE( listEvent.back()._type == NetEndpointEvent::Type::Disconnected );
     SW_EXPECT_TRUE( listEvent.back()._reason == NetDisconnectReason::ReliableOverflow );
@@ -1044,14 +1048,14 @@ SW_TEST_CASE( NetEndpointTest, ReconnectWaitsForHeldSlotInsteadOfServerFull )
     NetTestUtil::addServerAndClient( cluster, settings );
     SW_REQUIRE_TRUE( cluster.connectClients( 30 ) );
     vector<NetEndpointEvent> listEvent;
-    cluster.getServer().pollEvents( listEvent );
+    test::NetInboundReader{ cluster.getServer() }.takeEvents( listEvent );
 
     cluster.getClient( 0 ).disconnect( 0, NetLinger::none() );
     SW_REQUIRE_TRUE( cluster.getClient( 0 ).connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     cluster.run( 0.5 ); // 서버는 끊김을 받았지만 사건을 아직 꺼내지 않았다 — 슬롯 0 은 붙잡혀 있다
     SW_EXPECT_TRUE( cluster.getClient( 0 ).getConnectionState( 0 ) == NetConnectionState::Connecting );
     listEvent.clear();
-    cluster.getServer().pollEvents( listEvent ); // 놓는다
+    test::NetInboundReader{ cluster.getServer() }.takeEvents( listEvent ); // 놓는다
     SW_EXPECT_TRUE( listEvent.empty() == false && listEvent.back()._type == NetEndpointEvent::Type::Disconnected );
     cluster.run( 0.5 );
     SW_EXPECT_TRUE( cluster.getClient( 0 ).getConnectionState( 0 ) == NetConnectionState::Connected );
@@ -1075,7 +1079,7 @@ SW_TEST_CASE( NetEndpointTest, LostDisconnectIsSentAgainToAPeerStillTalking )
     cluster.run( 2.0 );
     SW_EXPECT_TRUE( cluster.getClient( 0 ).getConnectionState( 0 ) == NetConnectionState::Disconnected );
     vector<NetEndpointEvent> listEvent;
-    cluster.getClient( 0 ).pollEvents( listEvent );
+    test::NetInboundReader{ cluster.getClient( 0 ) }.takeEvents( listEvent );
     SW_REQUIRE_TRUE( listEvent.empty() == false );
     SW_EXPECT_TRUE( listEvent.back()._reason == NetDisconnectReason::Remote );
 }
@@ -1099,7 +1103,7 @@ SW_TEST_CASE( NetEndpointTest, UnconfirmedAddressNeverGetsMoreThanItSent )
     NetEndpoint              server;
     SW_REQUIRE_TRUE( server.initialize( &serverTransport, settings ) );
     SW_REQUIRE_TRUE( server.listen() );
-    const uint32        protocolID = server.getProtocolID();
+    const uint32        protocolID = NetProtocol::makeProtocolID( settings._gameID, settings._wireVersion );
     const uint64        identity   = ( static_cast<uint64>( settings._gameID ) << 32 ) | protocolID;
     const vector<uint8> request    = NetTestUtil::makeControlPacket( NetProtocol::kHandshakeID, PacketType::ConnectRequest, 11u, identity );
     NetTestUtil::sendRaw( *pRequest, request, 20 );
@@ -1168,7 +1172,7 @@ SW_TEST_CASE( NetEndpointTest, FullServerAndClosedConnectionDoNotAmplify )
 
     // 가득 찬 서버의 거절과, 연결된 주소가 되풀이한 요청(답하지 않는다) · 응답(수락 하나씩).
     serverTransport.clear();
-    const uint64 identity = ( static_cast<uint64>( settings._gameID ) << 32 ) | server.getProtocolID();
+    const uint64 identity = ( static_cast<uint64>( settings._gameID ) << 32 ) | NetProtocol::makeProtocolID( settings._gameID, settings._wireVersion );
     NetTestUtil::sendRaw( *pLate, NetTestUtil::makeControlPacket( NetProtocol::kHandshakeID, PacketType::ConnectRequest, 21u, identity ), 10 );
     NetTestUtil::sendRaw( *pClient, request, 10 );
     NetTestUtil::sendRaw( *pClient, response, 3 );
@@ -1184,7 +1188,7 @@ SW_TEST_CASE( NetEndpointTest, FullServerAndClosedConnectionDoNotAmplify )
     // 닫힌 연결에 1 초 동안 쏟는다(클라이언트는 더 돌지 않는다 — 가로챈 패킷을 위조한 주소로 다시 보내는 것과 같다).
     server.disconnect( 0, NetLinger::none() );
     vector<NetEndpointEvent> listEvent;
-    server.pollEvents( listEvent );
+    test::NetInboundReader{ server }.takeEvents( listEvent );
     serverTransport.clear();
     for ( int32 frame = 0; frame < 60; ++frame )
     {
@@ -1236,13 +1240,13 @@ SW_TEST_CASE( NetEndpointTest, LingerDeliversReliableMessagesBeforeClosing )
         cluster.step( 1.0 / 60.0 );
         int32          connectionID = -1;
         NetChannelType channel      = NetChannelType::Unreliable;
-        bReceived                   = cluster.getClient( 0 ).receiveMessage( connectionID, channel, received );
+        bReceived                   = test::NetInboundReader{ cluster.getClient( 0 ) }.tryReadMessage( connectionID, channel, received );
     }
     SW_EXPECT_TRUE( bReceived );
     SW_EXPECT_TRUE( NetTestUtil::copyBytes( received ) == bytes );
     cluster.run( 3.0 );
     vector<NetEndpointEvent> listEvent;
-    cluster.getServer().pollEvents( listEvent );
+    test::NetInboundReader{ cluster.getServer() }.takeEvents( listEvent );
     SW_REQUIRE_TRUE( listEvent.empty() == false );
     SW_EXPECT_TRUE( listEvent.back()._type == NetEndpointEvent::Type::Disconnected );
     SW_EXPECT_TRUE( listEvent.back()._reason == NetDisconnectReason::Requested );
@@ -1273,7 +1277,7 @@ SW_TEST_CASE( NetEndpointTest, MessagesReceivedBeforeARemoteCloseSurviveUntilPol
     settings._debugHold = NetDebugHold::Off;
     const vector<uint8> bytes( 3000, uint8{ 0x5A } ); // 조각 셋
 
-    // 한 번에 꺼내는 길(`pollInbound`): 메시지가 먼저 나오고, 끊김 사건은 다음 꺼내기로 미룬다(사건을 메시지보다 먼저 처리하는 쪽이 끊긴 연결의 메시지로 읽지 않게).
+    // 메시지가 먼저 나오고, 끊김 사건은 다음 꺼내기로 미룬다(사건을 메시지보다 먼저 처리하는 쪽이 끊긴 연결의 메시지로 읽지 않게).
     {
         test::LoopbackCluster cluster( 93u );
         NetTestUtil::addServerAndClient( cluster, settings );
@@ -1301,28 +1305,6 @@ SW_TEST_CASE( NetEndpointTest, MessagesReceivedBeforeARemoteCloseSurviveUntilPol
         SW_EXPECT_TRUE( inbound._listEvent[0]._reason == NetDisconnectReason::Remote );
         cluster.getClient( 0 ).pollInbound( inbound ); // 미룬 사건은 한 번만 나온다
         SW_EXPECT_TRUE( inbound._listEvent.empty() );
-    }
-
-    // 하나씩 꺼내는 길: 끊김 사건을 꺼내기 전에는 남긴 메시지를 받을 수 있다.
-    {
-        test::LoopbackCluster cluster( 94u );
-        NetTestUtil::addServerAndClient( cluster, settings );
-        SW_REQUIRE_TRUE( cluster.connectClients( 30 ) );
-        SW_REQUIRE_TRUE( cluster.getServer().send( NetSendTarget::connection( 0 ), NetChannelType::ReliableOrdered, bytes ) );
-        cluster.getServer().disconnect( 0, NetLinger::waitUpTo( Duration::fromSeconds( 10 ) ) );
-        cluster.run( 3.0 );
-        SecretBuffer   received;
-        int32          connectionID = -1;
-        NetChannelType channel      = NetChannelType::Unreliable;
-        SW_REQUIRE_TRUE( cluster.getClient( 0 ).receiveMessage( connectionID, channel, received ) );
-        SW_EXPECT_EQUAL( 0, connectionID );
-        SW_EXPECT_TRUE( NetTestUtil::copyBytes( received ) == bytes );
-        SW_EXPECT_FALSE( cluster.getClient( 0 ).receiveMessage( connectionID, channel, received ) );
-        vector<NetEndpointEvent> listEvent;
-        cluster.getClient( 0 ).pollEvents( listEvent );
-        SW_REQUIRE_TRUE( listEvent.empty() == false );
-        SW_EXPECT_TRUE( listEvent.back()._type == NetEndpointEvent::Type::Disconnected );
-        SW_EXPECT_TRUE( listEvent.back()._reason == NetDisconnectReason::Remote );
     }
 
     // 게임이 스스로 끊은 연결: 받아 두고 꺼내지 않은 메시지는 넘기지 않고, 끊김 사건이 바로 나온다.
@@ -1373,7 +1355,7 @@ SW_TEST_CASE( NetEndpointTest, ReplayedChallengeResponseNeitherKeepsNorReopensAS
     const vector<uint8> response = clientTransport.findLastSent( PacketType::ChallengeResponse );
     SW_REQUIRE_TRUE( response.empty() == false );
     vector<NetEndpointEvent> listEvent;
-    server.pollEvents( listEvent );
+    test::NetInboundReader{ server }.takeEvents( listEvent );
 
     // 클라이언트는 멈췄다. 챌린지 값이 유효한 10 초를 넘도록 엿본 응답만 되풀이한다.
     serverTransport.clear();
@@ -1384,7 +1366,7 @@ SW_TEST_CASE( NetEndpointTest, ReplayedChallengeResponseNeitherKeepsNorReopensAS
         NetTestUtil::sendRaw( *pClient, response, 1 );
         server.update( time );
         listEvent.clear();
-        server.pollEvents( listEvent );
+        test::NetInboundReader{ server }.takeEvents( listEvent );
         for ( const NetEndpointEvent& event : listEvent )
         {
             reopenedCount += event._type == NetEndpointEvent::Type::Connected ? 1 : 0;
@@ -1443,7 +1425,7 @@ SW_TEST_CASE( NetEndpointTest, UnacknowledgedReliableMessageClosesTheConnection 
     runForSeconds( 0.3 );
     SW_REQUIRE_TRUE( client.getConnectionState( 0 ) == NetConnectionState::Connected );
     vector<NetEndpointEvent> listEvent;
-    client.pollEvents( listEvent );
+    test::NetInboundReader{ client }.takeEvents( listEvent );
     listEvent.clear();
 
     NetEmulationConditions conditions;
@@ -1452,7 +1434,7 @@ SW_TEST_CASE( NetEndpointTest, UnacknowledgedReliableMessageClosesTheConnection 
     const vector<uint8> message = NetTestUtil::makeMessage( 1 );
     SW_REQUIRE_TRUE( client.send( NetSendTarget::connection( 0 ), NetChannelType::ReliableOrdered, message ) );
     runForSeconds( 2.0 );
-    client.pollEvents( listEvent );
+    test::NetInboundReader{ client }.takeEvents( listEvent );
     SW_REQUIRE_TRUE( listEvent.empty() == false );
     SW_EXPECT_TRUE( listEvent.back()._reason == NetDisconnectReason::ReliableTimeout );
 }

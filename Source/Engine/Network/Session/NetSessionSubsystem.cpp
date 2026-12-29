@@ -8,6 +8,7 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Registry/DevOnlineExtension.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Time/IClock.h"
@@ -32,15 +33,14 @@
 
 #include "Foundation/Network/Connection/NetConnection.h"
 #include "Foundation/Network/Connection/NetEndpointThread.h"
-#include "Foundation/Network/DevOnlineExtension.h"
 #include "Foundation/Network/Message/NetStatsReport.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
-#include "Foundation/Network/Transport/NetEmulationTransport.h"
+#include "Foundation/Network/Transport/Datagram/NetEmulationTransport.h"
+#include "Foundation/Network/Transport/Datagram/StreamNetTransport.h"
+#include "Foundation/Network/Transport/Datagram/UDPNetTransport.h"
 #include "Foundation/Network/Transport/PlatformSocketUtil.h"
-#include "Foundation/Network/Transport/ProxyProtocolAcceptTransport.h"
-#include "Foundation/Network/Transport/StreamNetTransport.h"
-#include "Foundation/Network/Transport/UDPNetTransport.h"
-#include "Foundation/Network/Transport/WebSocketAcceptTransport.h"
+#include "Foundation/Network/Transport/Stream/ProxyProtocolAcceptTransport.h"
+#include "Foundation/Network/Transport/Stream/WebSocketAcceptTransport.h"
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
@@ -154,8 +154,6 @@ namespace sw
             static constexpr int32 kStreamConnectionsPerSlot = 2;
             /** @brief 초당 킬로비트(`NetConnectionStats::_sentBandwidth`)를 초당 바이트로 바꾸는 배수입니다(1000 / 8). */
             static constexpr float32 kBytesPerKilobit = 125.0f;
-            /** @brief 와이어 버전(32 비트)을 적는 16 진 자릿수입니다. */
-
             /** @brief 붙은 연결들의 수치를 합칩니다(수 · 바이트는 합, 손실 · RTT 는 가장 큰 값). `net.stats` 와 `net.emulation stats` 가 같은 합을 쓴다. */
             static NetStatsReport sumConnectionStats( const ShardedNetPeers& peers )
             {
@@ -690,16 +688,12 @@ namespace sw
         if ( _state._role != NetSessionRole::None )
         {
             _listEventScratch.clear();
-            vector<NetEndpointEvent> listShardEvent;
-            for ( int32 shardIndex = 0; shardIndex < getShardCount(); ++shardIndex )
+            // 받은 메시지를 남긴 연결의 끊김 사건은 다음 꺼내기에 온다(`NetEndpoint::pollInbound`). 스레드가 멈춰 더 쌓이지 않으므로 두 번이면 모두 나온다. 메시지는 버린다.
+            NetInbound inbound;
+            for ( int32 pollIndex = 0; pollIndex < 2; ++pollIndex )
             {
-                listShardEvent.clear();
-                _listShard[static_cast<size_t>( shardIndex )]->_host.pollEvents( listShardEvent );
-                for ( NetEndpointEvent event : listShardEvent )
-                {
-                    event._connectionID = _peers.makeConnectionID( shardIndex, event._connectionID );
-                    _listEventScratch.push_back( event );
-                }
+                _peers.pollInbound( inbound );
+                _listEventScratch.insert( _listEventScratch.end(), inbound._listEvent.begin(), inbound._listEvent.end() );
             }
             logEvents( EventPhase::Closing );
             recordMetrics();

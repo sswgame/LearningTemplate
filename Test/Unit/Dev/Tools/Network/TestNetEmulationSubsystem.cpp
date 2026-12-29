@@ -10,7 +10,7 @@
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
 #include "Engine/Network/Session/NetSessionSubsystem.h"
 
-#include "Foundation/Network/Transport/NetEmulationTransport.h"
+#include "Foundation/Network/Transport/Datagram/NetEmulationTransport.h"
 #include "Framework/ScopedGlobalVariableValue.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Network/Session/LoopbackServerConfig.h"

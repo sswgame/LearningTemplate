@@ -1,18 +1,23 @@
 /**
  * @file NetTestUtil.h
- * @brief 네트워크 단위 테스트가 함께 쓰는 도우미 — 주소마다 오간 바이트를 세는 전송, 손으로 만든 패킷, 번호를 담은 메시지, 자리마다 다른 바이트 덩어리, 서버가 받은 메시지 꺼내기. 조건 대기는 `test::TestRunner::waitUntil`(Framework/TestWait.h).
+ * @brief 네트워크 단위 테스트가 함께 쓰는 도우미 — 주소마다 오간 바이트를 세는 전송, 손으로 만든 패킷, 번호를 담은 메시지, 자리마다 다른 바이트 덩어리, 서버가 받은 메시지 꺼내기, 처리기에 메시지 하나 넘기기. 조건 대기는 `test::TestRunner::waitUntil`(Framework/TestWait.h).
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/SecretBuffer.h"
 #include "Core/Container/vector.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Serialization/ByteReader.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
-#include "Foundation/Network/Transport/INetTransport.h"
+#include "Foundation/Network/Message/INetMessageHandler.h"
+#include "Foundation/Network/Message/NetMessageRouter.h"
+#include "Foundation/Network/Transport/Datagram/INetTransport.h"
 #include "Unit/Foundation/Network/Connection/NetEndpointTestAccess.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
+#include "Unit/Foundation/Network/NetInboundReader.h"
 
 namespace sw::test
 {
@@ -135,6 +140,20 @@ namespace sw::test
             return packet;
         }
 
+        /** @brief PROXY protocol v2 머리(PROXY 명령, TCP over IPv4)를 @p outBytes 뒤에 붙입니다. 로드 밸런서가 연결 맨 앞에 보내는 것이다. */
+        static void appendProxyProtocolIpv4( vector<uint8>& outBytes, const NetAddress& source, const NetAddress& destination )
+        {
+            const uint8 arrHead[] = { 0x0D, 0x0A, 0x0D, 0x0A, 0x00, 0x0D, 0x0A, 0x51, 0x55, 0x49, 0x54, 0x0A, // 서명
+                                      0x21,                                                                   // 판 2 · PROXY 명령
+                                      0x11 };                                                                 // IPv4 · 스트림
+            outBytes.insert( outBytes.end(), std::begin( arrHead ), std::end( arrHead ) );
+            ByteOrderCodec::appendUint16<ByteOrder::Big>( outBytes, 12 ); // 주소 둘(4 바이트씩)과 포트 둘(2 바이트씩)
+            ByteOrderCodec::appendUint32<ByteOrder::Big>( outBytes, source.getIpv4() );
+            ByteOrderCodec::appendUint32<ByteOrder::Big>( outBytes, destination.getIpv4() );
+            ByteOrderCodec::appendUint16<ByteOrder::Big>( outBytes, source._port );
+            ByteOrderCodec::appendUint16<ByteOrder::Big>( outBytes, destination._port );
+        }
+
         /** @brief @p packet 을 @p from 의 주소에서 포트 4000 의 서버로 @p count 번 보냅니다. */
         static void sendRaw( INetTransport& from, const vector<uint8>& packet, int32 count )
         {
@@ -195,10 +214,36 @@ namespace sw::test
             int32          connectionID = -1;
             NetChannelType channel      = NetChannelType::Unreliable;
             SecretBuffer   buffer;
-            while ( cluster.getServer().receiveMessage( connectionID, channel, buffer ) )
+            NetInboundReader reader{ cluster.getServer() };
+            while ( reader.tryReadMessage( connectionID, channel, buffer ) )
             {
                 outListMessage.push_back( copyBytes( buffer ) );
             }
+        }
+
+        /** @brief 연결 @p connection 이 @p channel 로 받은 메시지 하나를 @p outBuffer 에 담습니다. 없으면 false 이고 @p outBuffer 는 빕니다. */
+        [[nodiscard]] static bool tryReadMessage( NetConnection& connection, NetChannelType channel, SecretBuffer& outBuffer )
+        {
+            outBuffer.secureZero();
+            return connection.receiveMessageAppend( channel, outBuffer );
+        }
+
+        /**
+         * @brief 메시지 하나(첫 바이트가 종류)를 @p handler 만 단 라우터로 넘깁니다. 맡은 종류가 아니면 `NotMine` 입니다.
+         * @details 받는 쪽 역할은 그 종류가 갈 수 있는 쪽이다 — 방향 검사는 라우터 테스트가 따로 본다. 연결 사건은 부르는 쪽이 `onConnectionOpened` · `onConnectionClosed` 로 넘긴다.
+         */
+        static NetHandleResult dispatchTo( INetMessageHandler& handler, int32 connectionID, vector_reference<const uint8> bytes, NetChannelType channel = NetChannelType::ReliableOrdered )
+        {
+            NetMessageRouter   router;
+            const Subscription subscription = router.registerHandler( &handler );
+            SW_ASSERT( subscription.isActive() );
+            NetMessageContext context;
+            context._connectionID       = connectionID;
+            context._channel            = channel;
+            const int32       offset    = bytes.empty() ? 0 : static_cast<int32>( bytes[0] ) - static_cast<int32>( handler.getMessageRangeBase() );
+            const bool        bToServer = 0 <= offset && offset < NetMessageRange::kSize && ( ( handler.getMessageDirectionMask()._toServerMask >> offset ) & 1u ) != 0;
+            const NetPeerRole role      = bToServer ? NetPeerRole::Server : NetPeerRole::Client;
+            return router.dispatch( role, context, bytes.data(), static_cast<int32>( bytes.size() ) );
         }
     };
 } // namespace sw::test

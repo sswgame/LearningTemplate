@@ -9,7 +9,7 @@
 
 #include "Programs/OnlineLoadBot/LoadBot.h"
 
-#include "Foundation/Network/Transport/IStreamTransport.h"
+#include "Foundation/Network/Transport/Stream/IStreamTransport.h"
 
 #include <algorithm>
 
@@ -58,8 +58,8 @@ namespace sw
         transportSettings._ioThreadCount  = 0;
         transportSettings._maxConnections = MathUtil::max( transportSettings._maxConnections, _scenario._botCount + kSpareConnectionCount );
         StreamEndpointDesc endpointSettings;
-        endpointSettings._security._pTLSContext = settings._pTLSContext;
-        const bool bTransportSetupFailed        = pTransport == nullptr || _endpoint.initialize( pTransport, endpointSettings ) == false || pTransport->initialize( &_endpoint, transportSettings ) == false;
+        endpointSettings._pTLSContext    = settings._pTLSContext;
+        const bool bTransportSetupFailed = pTransport == nullptr || _endpoint.initialize( pTransport, endpointSettings ) == false || pTransport->initialize( &_endpoint, transportSettings ) == false;
         if ( bTransportSetupFailed )
             return unexpected( Error{ ErrorType::ExternalFailure, "load bot runner could not start its stream transport" } );
         _pTransport = pTransport;

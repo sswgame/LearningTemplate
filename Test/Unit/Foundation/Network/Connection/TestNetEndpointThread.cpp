@@ -7,11 +7,12 @@
 #include "Foundation/Network/Connection/NetConnection.h"
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/Connection/NetEndpointThread.h"
-#include "Foundation/Network/Transport/UDPNetTransport.h"
+#include "Foundation/Network/Transport/Datagram/UDPNetTransport.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
 #include "Framework/ThreadTestAccess.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
+#include "Unit/Foundation/Network/NetInboundReader.h"
 #include "Unit/Foundation/Network/NetTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
@@ -120,12 +121,14 @@ SW_TEST_CASE( NetEndpointThreadTest, ThreadedHostsConnectAsyncAndExchangeWithout
     SecretBuffer   buffer;
     const bool     bAllReceived = test::TestRunner::waitUntil( [&]()
     {
-        while ( client.receiveMessage( connectionID, channel, buffer ) )
+        test::NetInboundReader clientReader{ client };
+        while ( clientReader.tryReadMessage( connectionID, channel, buffer ) )
         {
             if ( NetEndpointThreadTestInternal::readInt( buffer, 0 ) == 1 && NetEndpointThreadTestInternal::readInt( buffer, 4 ) == clientReceived )
                 ++clientReceived;
         }
-        while ( cluster.getServer().receiveMessage( connectionID, channel, buffer ) )
+        test::NetInboundReader serverReader{ cluster.getServer() };
+        while ( serverReader.tryReadMessage( connectionID, channel, buffer ) )
         {
             if ( NetEndpointThreadTestInternal::readInt( buffer, 0 ) == 2 && NetEndpointThreadTestInternal::readInt( buffer, 4 ) == serverReceived )
                 ++serverReceived;
@@ -196,9 +199,10 @@ SW_TEST_CASE( NetEndpointThreadTest, GameThreadsSendAndReceiveConcurrently )
             int32          connectionID = -1;
             NetChannelType channel      = NetChannelType::Unreliable;
             SecretBuffer   buffer;
+            test::NetInboundReader reader{ server };
             while ( bStop.load() == false )
             {
-                if ( server.receiveMessage( connectionID, channel, buffer ) == false )
+                if ( reader.tryReadMessage( connectionID, channel, buffer ) == false )
                 {
                     MonotonicClock::sleep( Duration::fromMicroseconds( 100 ) );
                     continue;
@@ -390,7 +394,7 @@ SW_TEST_CASE( NetEndpointThreadTest, ConnectionsSurviveStalledGameThread )
     SW_EXPECT_EQUAL( 1, cluster.getServer().getConnectedCount() );
     SW_EXPECT_TRUE( cluster.getClient( 0 ).getConnectionState( 0 ) == NetConnectionState::Connected );
     vector<NetEndpointEvent> listEvent;
-    cluster.getClient( 0 ).pollEvents( listEvent );
+    test::NetInboundReader{ cluster.getClient( 0 ) }.takeEvents( listEvent );
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( listEvent.size() ) ); // Connected 하나뿐 — 끊김이 없었다
     SW_EXPECT_TRUE( listEvent[0]._type == NetEndpointEvent::Type::Connected );
     NetConnectionStats stats;
@@ -404,7 +408,8 @@ SW_TEST_CASE( NetEndpointThreadTest, ConnectionsSurviveStalledGameThread )
     SecretBuffer   buffer;
     SW_EXPECT_TRUE( test::TestRunner::waitUntil( [&]()
     {
-        while ( cluster.getServer().receiveMessage( connectionID, channel, buffer ) )
+        test::NetInboundReader serverReader{ cluster.getServer() };
+        while ( serverReader.tryReadMessage( connectionID, channel, buffer ) )
         {
             received += NetEndpointThreadTestInternal::readInt( buffer, 4 ) == received ? 1 : 0;
         }
@@ -448,7 +453,8 @@ SW_TEST_CASE( NetEndpointThreadTest, UDPHostsRunOnThreadsOverLocalhost )
     SecretBuffer   buffer;
     SW_EXPECT_TRUE( test::TestRunner::waitUntil( [&]()
     {
-        while ( server.receiveMessage( connectionID, channel, buffer ) )
+        test::NetInboundReader serverReader{ server };
+        while ( serverReader.tryReadMessage( connectionID, channel, buffer ) )
         {
             received += NetEndpointThreadTestInternal::readInt( buffer, 4 ) == received ? 1 : 0;
         }
@@ -496,7 +502,8 @@ SW_TEST_CASE( NetEndpointThreadTest, LargeReliableMessagesCrossHostThreads )
     SecretBuffer          buffer;
     const bool            bAllReceived = test::TestRunner::waitUntil( [&]()
     {
-        while ( cluster.getServer().receiveMessage( connectionID, channel, buffer ) )
+        test::NetInboundReader serverReader{ cluster.getServer() };
+        while ( serverReader.tryReadMessage( connectionID, channel, buffer ) )
         {
             listReceived.push_back( NetTestUtil::copyBytes( buffer ) );
         }
@@ -531,7 +538,7 @@ SW_TEST_CASE( NetEndpointThreadTest, SendRateCapHoldsOnHostThreads )
     NetChannelType channel      = NetChannelType::Unreliable;
     SecretBuffer   buffer;
     SW_REQUIRE_TRUE( test::TestRunner::waitUntil( [&]()
-    { return cluster.getServer().receiveMessage( connectionID, channel, buffer ); }, Duration::fromSeconds( 5 ) ) );
+    { return test::NetInboundReader{ cluster.getServer() }.tryReadMessage( connectionID, channel, buffer ); }, Duration::fromSeconds( 5 ) ) );
     const int64 milliseconds = stopwatch.getElapsed().toMilliseconds();
     SW_EXPECT_TRUE( NetTestUtil::copyBytes( buffer ) == message );
     SW_EXPECT_TRUE_MSG( milliseconds >= 200, "the host thread does not send faster than the cap" );

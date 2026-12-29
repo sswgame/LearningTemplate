@@ -3,7 +3,7 @@
 #include "Foundation/Network/Connection/NetConnection.h"
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/Connection/NetSendThrottle.h"
-#include "Foundation/Network/Transport/NetEmulationTransport.h"
+#include "Foundation/Network/Transport/Datagram/NetEmulationTransport.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
 #include "Unit/Foundation/Network/NetTestUtil.h"

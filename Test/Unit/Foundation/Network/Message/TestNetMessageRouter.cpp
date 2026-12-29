@@ -10,14 +10,14 @@
 #include "Foundation/Network/Message/NetMessageTable.h"
 #include "Foundation/Network/Message/NetMessageWriter.h"
 #include "Foundation/Network/Message/NetStatsReport.h"
-#include "Foundation/Network/Transport/INetTransport.h"
+#include "Foundation/Network/Transport/Datagram/INetTransport.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
-#include "Unit/Foundation/Network/Message/INetMessageHandlerTestAccess.h"
 #include "Unit/Foundation/Network/Message/NetMessageRouterTestAccess.h"
 #include "Unit/Foundation/Network/Message/NetMessageWriterTestAccess.h"
 #include "Unit/Foundation/Network/Message/NetNumberBody.h"
+#include "Unit/Foundation/Network/NetInboundReader.h"
 #include "Unit/Foundation/Network/NetTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
@@ -578,7 +578,7 @@ SW_TEST_CASE( NetMessageRouterTest, SendToPeersAndRelayReachEveryOtherPeer )
     int32          connectionID = -1;
     NetChannelType channel      = NetChannelType::ReliableOrdered;
     SecretBuffer   buffer;
-    SW_REQUIRE_TRUE( server.receiveMessage( connectionID, channel, buffer ) );
+    SW_REQUIRE_TRUE( test::NetInboundReader{ server }.tryReadMessage( connectionID, channel, buffer ) );
     SW_EXPECT_TRUE( channel == NetChannelType::Unreliable );
 
     // 서버의 중계 — 보낸 클라이언트 0 말고 1 만, 같은 채널로.
@@ -591,8 +591,8 @@ SW_TEST_CASE( NetMessageRouterTest, SendToPeersAndRelayReachEveryOtherPeer )
     SW_EXPECT_EQUAL( 1, NetMessageRouter::relayToOtherPeers( server, context ) );
     SW_EXPECT_EQUAL( 0, NetMessageRouter::relayToOtherPeers( arrClient[0], context ) ); // 클라이언트는 중계하지 않는다
     runAll( 0.2 );
-    SW_EXPECT_FALSE( arrClient[0].receiveMessage( connectionID, channel, buffer ) );
-    SW_REQUIRE_TRUE( arrClient[1].receiveMessage( connectionID, channel, buffer ) );
+    SW_EXPECT_FALSE( test::NetInboundReader{ arrClient[0] }.tryReadMessage( connectionID, channel, buffer ) );
+    SW_REQUIRE_TRUE( test::NetInboundReader{ arrClient[1] }.tryReadMessage( connectionID, channel, buffer ) );
     SW_EXPECT_TRUE( channel == NetChannelType::Unreliable );
 
     // 서버 → 모두.
@@ -601,7 +601,7 @@ SW_TEST_CASE( NetMessageRouterTest, SendToPeersAndRelayReachEveryOtherPeer )
     runAll( 0.2 );
     for ( NetEndpoint& client : arrClient )
     {
-        SW_EXPECT_TRUE( client.receiveMessage( connectionID, channel, buffer ) );
+        SW_EXPECT_TRUE( test::NetInboundReader{ client }.tryReadMessage( connectionID, channel, buffer ) );
     }
 }
 
@@ -755,7 +755,6 @@ SW_TEST_CASE( NetMessageRouterTest, ServerTypeWithoutLimitIsRefused )
     SW_EXPECT_TRUE( downSubscription.isActive() );
     const uint8 arrDown[] = { NetMessageRouterTestInternal::kGameType2, 0x01 };
     SW_EXPECT_TRUE( NetHandleResult::Malformed == router.dispatch( NetPeerRole::Client, NetMessageContext{}, arrDown, static_cast<int32>( sizeof( arrDown ) ) ) );
-    SW_EXPECT_TRUE( NetHandleResult::Malformed == INetMessageHandlerTestAccess::handleMessage( down, -1, arrDown ) );
     SW_EXPECT_EQUAL( 0, down.getHandledCount() );
 }
 
@@ -894,7 +893,7 @@ SW_TEST_CASE( NetMessageRouterTest, WriterSendsTypedMessagesOnlyOnTheirDescripto
     int32          connectionID = -1;
     NetChannelType channel      = NetChannelType::ReliableOrdered;
     SecretBuffer   buffer;
-    SW_REQUIRE_TRUE( pair.getServer().receiveMessage( connectionID, channel, buffer ) );
+    SW_REQUIRE_TRUE( test::NetInboundReader{ pair.getServer() }.tryReadMessage( connectionID, channel, buffer ) );
     SW_EXPECT_TRUE( channel == NetChannelType::Unreliable );
 }
 
@@ -927,7 +926,8 @@ SW_TEST_CASE( NetMessageRouterTest, TableMessagesTakeTheirChannelFromTheDescript
     NetChannelType channel      = NetChannelType::Unreliable;
     SecretBuffer   buffer;
     int32          receivedCount = 0;
-    while ( pair.getServer().receiveMessage( connectionID, channel, buffer ) )
+    test::NetInboundReader serverReader{ pair.getServer() };
+    while ( serverReader.tryReadMessage( connectionID, channel, buffer ) )
     {
         ++receivedCount;
         if ( buffer.data()[0] == Table::getTypeOf<FixedMessage>() )

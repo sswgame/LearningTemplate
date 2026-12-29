@@ -44,7 +44,7 @@
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/Message/NetMessageRouter.h"
-#include "Foundation/Network/Message/NetRequestClient.h"
+#include "Foundation/Network/Request/NetRequestClient.h"
 
 #include <algorithm>
 

@@ -87,14 +87,12 @@
 #include "Foundation/Network/Connection/NetSecurityDesc.h"
 #include "Foundation/Network/Connection/NetSendThrottle.h"
 #include "Foundation/Network/Connection/NetSlotTable.h"
-#include "Foundation/Network/Message/INetMessageHandler.h"
-#include "Foundation/Network/Message/NetStatsReport.h"
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/NetConnectionState.h"
 #include "Foundation/Network/NetProtocol.h"
 #include "Foundation/Network/Security/NetPacketSealer.h"
 #include "Foundation/Network/TokenBucket.h"
-#include "Foundation/Network/Transport/INetTransport.h"
+#include "Foundation/Network/Transport/Datagram/INetTransport.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -208,7 +206,7 @@ namespace sw
     {
         vector<NetEndpointEvent>        _listEvent{};
         vector<NetInboundMessage>       _listMessage{};
-        vector<NetDeliveryNotification> _listDeliveryNotification{}; ///< 판정이 난 전달 통지(`NetSendMode::Type::Notified`). 연결 ID 가 채워져 있다
+        vector<NetDeliveryNotification> _listDeliveryNotification{}; ///< 판정이 난 전달 통지(`NetSendMode::Mode::Notified`). 연결 ID 가 채워져 있다
         SecretBuffer                    _bytes{};                    ///< 복호한 메시지(로그인 토큰이 실린 것도)가 지나간다 — 다시 쓸 때 · 늘 때 · 사라질 때 지운다
 
         void clear()
@@ -218,6 +216,47 @@ namespace sw
             _listDeliveryNotification.clear();
             _bytes.secureZero();
         }
+    };
+
+    /** @brief 메시지 종류 하나 몫 누적 셈입니다(받은 쪽은 라우터, 보낸 쪽은 엔드포인트가 센다). 개발 명령 `net.stats` 의 메시지 종류별 비중이 이 값입니다. */
+    struct NetMessageTypeStats
+    {
+        uint64 _messageCount{ 0 };
+        uint64 _byteCount{ 0 }; ///< 종류 바이트를 포함한 메시지 크기의 합(패킷 헤더 · 확인 응답은 빠진다)
+    };
+
+    /**
+     * @class NetMessageTypeStatsTable
+     * @brief 메시지 종류(첫 바이트) 256 개의 누적 셈 표입니다. 받은 쪽(`NetMessageRouter::poll`)과 보낸 쪽(`NetEndpoint::send`)이 같은 표를 써서
+     *        `NetStatsReport` 가 두 방향을 같은 규칙으로 싣습니다. 스레드 보호는 들고 있는 쪽이 합니다.
+     */
+    class NetMessageTypeStatsTable
+    {
+    public:
+        static constexpr int32 kTypeCount = 256;
+
+        /** @brief 메시지 하나를 셉니다. 빈 메시지(종류가 없다)는 세지 않습니다. */
+        void add( const uint8* pData, int32 size )
+        {
+            if ( size <= 0 )
+                return;
+            NetMessageTypeStats& stats = _arrStats[pData[0]];
+            ++stats._messageCount;
+            stats._byteCount += static_cast<uint64>( size );
+        }
+        /** @brief 다른 표의 셈을 종류마다 더합니다(포트 샤드마다의 보낸 쪽 셈을 하나로 모을 때). */
+        void addTable( const NetMessageTypeStatsTable& other )
+        {
+            for ( int32 type = 0; type < kTypeCount; ++type )
+            {
+                _arrStats[type]._messageCount += other._arrStats[type]._messageCount;
+                _arrStats[type]._byteCount += other._arrStats[type]._byteCount;
+            }
+        }
+        const NetMessageTypeStats& get( uint8 type ) const { return _arrStats[type]; }
+
+    private:
+        NetMessageTypeStats _arrStats[kTypeCount]{};
     };
 
     /**
@@ -356,7 +395,7 @@ namespace sw
      *     if ( host.initialize( &transport, settings ) == false ) return false;
      *     (void)host.listen();
      *     host.update( MonotonicClock::now() );                         // 또는 netThread.start( &host ) — 그러면 update 를 부르지 않는다
-     *     while ( host.receiveMessage( connectionID, channel, buffer ) ) { ... }
+     *     host.pollInbound( inbound );                                  // 사건(_listEvent) 다음에 메시지(_listMessage). 보통은 `NetMessageRouter::poll` 이 부른다
      *
      *     TaskFuture<NetConnectResult> future = client.connectAsync( NetConnectDesc{ serverAddress } );
      *     future.then( []( const NetConnectResult& result ) { ... } ); // 결과는 update 를 돈 스레드에서 — 잠금 밖
@@ -437,19 +476,15 @@ namespace sw
          * @details 큐에 넣은 것을 센다. 대역폭에 막혀 늦게 나가거나 다시 보낸 바이트는 연결 통계(`NetConnectionStats`)의 몫이다. 잠금을 잡고 표 하나(4 KiB)를 더한다 — `net.stats` 처럼 느리게 묻는 쪽이 쓴다.
          */
         void addSentTypeStats( NetMessageTypeStatsTable& outTable ) const SW_EXCLUDES_LOCK( _mutex ) override;
-        /** @brief 받은 메시지 하나를 꺼냅니다. 연결 순서대로, 채널은 신뢰 순서, 신뢰 순서 없음, 순서만, 비신뢰 순(채널 값 순)으로 확인합니다. */
-        [[nodiscard]] bool receiveMessage( int32& outConnectionID, NetChannelType& outChannel, SecretBuffer& outBuffer ) SW_EXCLUDES_LOCK( _mutex );
-        void               disconnect( int32 connectionID, NetLinger linger ) SW_EXCLUDES_LOCK( _mutex ) override;
+        void disconnect( int32 connectionID, NetLinger linger ) SW_EXCLUDES_LOCK( _mutex ) override;
         /** @brief 모든 연결을 비우지 않고 바로 닫습니다 — 엔드포인트를 없애기 직전이라 비울 `update` 가 더 돌지 않는다. */
         void disconnectAll() SW_EXCLUDES_LOCK( _mutex );
-        /** @brief 쌓인 연결 사건을 꺼냅니다. 끊김 사건을 꺼내면 그 연결이 남긴 받은 메시지는 버린다 — 받을 것은 먼저 `receiveMessage` 로 비운다. */
-        void pollEvents( vector<NetEndpointEvent>& outListEvent ) SW_EXCLUDES_LOCK( _mutex );
         /**
          * @brief 쌓인 연결 사건과 받은 메시지를 잠금 한 번에 모두 꺼냅니다. @p outInbound 를 비운 뒤 채우며, 사건이 메시지보다 앞에 옵니다.
-         * @details 꺼낸 메시지는 모두 게임 스레드가 아직 끊김을 모르는 연결의 것이다. 게임이 스스로 끊은 연결의 받은 메시지는 닫을 때 지우고,
+         * @details 메시지는 연결 번호 순이고, 한 연결 안에서는 채널 값 순(신뢰 순서, 신뢰 순서 없음, 순서만, 비신뢰)이다.
+         *          꺼낸 메시지는 모두 게임 스레드가 아직 끊김을 모르는 연결의 것이다. 게임이 스스로 끊은 연결의 받은 메시지는 닫을 때 지우고,
          *          상대 · 회선이 끝낸 연결이 남긴 메시지는 먼저 넘긴 뒤 그 끊김 사건을 다음 꺼내기로 미룬다(슬롯 번호는 그때까지 붙잡혀 있다).
          *          그래서 사건을 먼저 처리해도 끊긴 연결의 메시지나, 같은 슬롯에 새로 연결된 클라이언트의 메시지를 옛 연결의 상태로 읽지 않는다.
-         *          `receiveMessage` 나 `pollEvents` 와 섞어 쓰지 않는다(`NetMessageRouter::poll` 가 이 함수를 쓴다).
          */
         void pollInbound( NetInbound& outInbound ) SW_EXCLUDES_LOCK( _mutex ) override;
 
@@ -466,8 +501,6 @@ namespace sw
         uint64 getConnectionPrincipal( int32 connectionID ) const SW_EXCLUDES_LOCK( _mutex ) override;
         /** @brief 운영 셈 한 벌(버린 패킷 · 인증 실패 · 재전송 거절 · 연결 수)을 잠금 한 번에 읽습니다(서버 지표가 틱마다 샤드마다 읽는다 — `NetSessionSubsystem`). */
         NetEndpointCounters getCounters() const SW_EXCLUDES_LOCK( _mutex );
-        /** @brief 이 엔드포인트의 프로토콜 ID(`NetProtocol::makeProtocolID( 게임 ID, 와이어 버전 )`)입니다. */
-        uint32 getProtocolID() const SW_EXCLUDES_LOCK( _mutex );
         /**
          * @brief 이 연결이 포화됐는가입니다. 대역폭 토큰을 다 썼거나 앞 패킷이 비신뢰 메시지를 다 싣지 못했으면 true 입니다. 연결돼 있지 않으면 false 입니다.
          * @details 키트는 포화된 연결에 이번 틱의 비신뢰 복제(위치 · 효과)를 건너뛴다. 쌓아 두면 늦은 것이 몰려 나간다. 언리얼 `UNetConnection::IsNetReady` 가 거짓인 자리이다.
@@ -481,7 +514,7 @@ namespace sw
          * @param pSlot 주소로 찾은 슬롯(봉인 길의 서버는 연결 값으로 다시 찾은 슬롯). 없으면 nullptr.
          */
         [[nodiscard]] static PayloadTokenResult classifyPayloadToken( NetPeerRole role, PacketType type, const NetEndpointSlot* pSlot, uint32 token, bool bSealed );
-        /** @brief 패킷 체크섬입니다(헤더 값을 먼저 섞은 FNV-1a). 테스트와 진단 도구가 고친 패킷의 체크섬을 다시 맞출 때 씁니다. */
+        /** @brief 패킷 체크섬입니다(헤더 값을 먼저 섞은 `Hasher` 값의 아래 32 비트). 테스트와 진단 도구가 고친 패킷의 체크섬을 다시 맞출 때 씁니다. */
         static uint32 computePacketChecksum( uint32 headerID, const uint8* pBody, int32 size );
 
     protected:
@@ -492,9 +525,6 @@ namespace sw
         int32 sendTo( NetSendTarget target, NetChannelType channel, const uint8* pData, int32 size, NetSendMode mode ) SW_EXCLUDES_LOCK( _mutex ) override;
 
     private:
-        /** @brief 데이터그램(헤더 포함)의 패킷 종류를 미리 확인합니다. 체크섬은 보지 않으며, 너무 짧거나 모르는 종류 번호면 비어 있습니다(위조 패킷 필터와 진단용). */
-        [[nodiscard]] FUNCTION( TestCallable )
-        static optional<PacketType> peekPacketType( const uint8* pData, int32 size );
         /**
          * @brief 막 다녀간 살아 있는 슬롯을 다시 볼 시각입니다 — 타임아웃 · 연결 재요청 · 보낼 간격 중 이른 것. 시계 · 잠금이 없는 순수 함수다.
          * @details 한가하면 유지 간격, 보낼 것 · 확인을 기다리는 신뢰 메시지(재전송)가 있으면 보내기 간격이다. 받은 패킷 · 넣은 메시지는 `NetSlotTable::markDue` 로
@@ -825,7 +855,6 @@ namespace sw
         atomic<uint32>                             _updateDepth;            ///< `update` 를 두 스레드가 동시에 부르는 실수를 잡는다.
         atomic<uint32>                             _idleWake;               ///< 전송이 없을 때 `waitForReceive` 가 잠드는 워드 — `wake` 가 1 로 올리고 깨운다.
         optional<int32> _clientIndex               SW_GUARDED_BY( _mutex ); ///< 서버가 준 자기 번호. 연결됐을 때만 있다
-        int32 _receiveCursor                       SW_GUARDED_BY( _mutex ); ///< 연결마다 받기를 고르게 돌리기 위한 시작 위치.
         NetPeerRole _role                          SW_GUARDED_BY( _mutex );
         uint8 _bConnectPending                     SW_GUARDED_BY( _mutex );
         uint8 _bHasCredentials                     SW_GUARDED_BY( _mutex ); ///< 클라이언트 전용. 자격을 제시하는 연결이다(토큰 결속).

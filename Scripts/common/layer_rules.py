@@ -26,6 +26,7 @@ from common.project_paths import CODE_ROOTS, DEV_FOLDER, EDITOR_FOLDER, SOURCE_R
 # (언리얼 UBT 가 `ModuleRules` 한 모델로 검사와 생성을 함께 내는 자리).
 #
 # - Engine · GameFramework(`Runtime`) · Core: 키는 모듈 폴더 아래 경로 접두어(폴더 또는 파일)이고 가장 긴 키가 이긴다.
+# - Foundation: 키는 Engine 과 같다. CMake 는 부분 하나로 지어 층 목록을 받지 않고(생성기는 표의 빠진 파일 · 낡은 줄만 본다), 단위 테스트는 그 한 부분이 지어 층이 없다.
 # - Core 는 `[layer]` 와 `[sublayer]` 를 한 표로 읽고, `Source/Core` 바로 아래 .cpp 는 맨 위 층이다. 바로 아래 헤더는 층이 없다. 단위 테스트는 `Test/` 에 있어 표가 다루지 않는다(Core CMake 가 맨 위 부분으로 짓는다).
 #   Core 의 CMake 는 이 판정을 다시 짓지 않고 생성기가 낸 `CoreLayers.cmake` 를 읽는다.
 # - Editor: 층 이름은 묶음 폴더(`EDITOR_GROUP_FOLDERS`)의 `<묶음>/<하위>`(묶음 바로 아래 파일은 `<묶음>`), 그 밖의 최상위 폴더, `Source/Editor` 바로 아래 파일은 `<root>` 이다.
@@ -38,9 +39,9 @@ EDITOR_GROUP_FOLDERS = ("Base", "Shell")
 #: 표마다 있어야 하는 절. 빈 절도 표에 적는다(쓰는 쪽이 `.get(절, {})` 로 빠진 절을 삼키지 않게).
 REQUIRED_SECTIONS = {"Core": ("layer", "sublayer"), "Editor": ("layer", "prelude")}
 #: 표마다 층을 매기는 모듈 폴더(`Source/` 기준). 린트 `layers` · 가드 생성기 · `move-source` 가 함께 쓴다.
-MODULE_ROOT_FOLDER = {"Core": "Core", "Engine": "Engine", "GameFramework": "Game/Framework/Runtime", "Editor": "Editor"}
+MODULE_ROOT_FOLDER = {"Core": "Core", "Foundation": "Foundation", "Engine": "Engine", "GameFramework": "Game/Framework/Runtime", "Editor": "Editor"}
 #: 키가 모듈 폴더 기준 경로인 절. 다른 절의 경로는 `Source/` 기준이다(Engine `[folderGuard]` 의 값, Editor `[prelude]` · `[panelViewAllowed]` 의 키).
-MODULE_RELATIVE_SECTIONS = {"Core": ("layer", "sublayer"), "Engine": ("layer", "folderGuard"), "GameFramework": ("layer", "folderGuard"),
+MODULE_RELATIVE_SECTIONS = {"Core": ("layer", "sublayer"), "Foundation": ("layer",), "Engine": ("layer", "folderGuard"), "GameFramework": ("layer", "folderGuard"),
                             "Editor": ("layer", "panelViewExempt", "modelLayer", "modelViewExempt")}
 
 
@@ -178,10 +179,10 @@ def find_runtime_dev_roots(grid: LayerGrid, dev_folders: Mapping) -> list[str]:
 
 
 # ------------------------------------------------------------------------------
-# 층 · 폴더 · 에디터 View 경계 — 파일마다 include 하면 안 되는 헤더를 층 표(`Config/Build/Layers/{Core,Engine,GameFramework,Editor}Layers.toml`)로 낸다.
+# 층 · 폴더 · 에디터 View 경계 — 파일마다 include 하면 안 되는 헤더를 층 표(`Config/Build/Layers/{Core,Foundation,Engine,GameFramework,Editor}Layers.toml`)로 낸다.
 # 린트 `layers` 의 `targets` 갈래가 타깃 가드(`layer_rules`)와 합쳐 include 그래프를 끝까지 따라간다(헤더를 거친 include 도 닿으면 진다).
 #
-# - 층: 층 N 의 파일은 같은 모듈의 N 보다 위 층 헤더를 보지 못한다. 에디터 `[prelude]` 잎 헤더는 어느 층에서나 본다. 단위 테스트 짝(`Test/Unit/<모듈 경로>`)은 모듈의 층을 따른다.
+# - 층: 층 N 의 파일은 같은 모듈의 N 보다 위 층 헤더를 보지 못한다. 에디터 `[prelude]` 잎 헤더는 어느 층에서나 본다. 단위 테스트 짝(`Test/Unit/<모듈 경로>`)은 모듈의 층을 따른다(Core · Foundation 테스트는 층이 없다).
 # - `[folderGuard]`: 폴더의 .cpp 가 적힌 헤더를 보지 못한다(같은 층 안에서 물리가 OS 시계를 읽는 것을 막는다).
 # - 에디터 Model(모델 층 · `Model` 폴더의 .cpp): View 헤더(`Model` 밖, `[modelViewExempt]` · `[modelLayer]` 아닌 층)를 보지 못한다. 확장 모듈의 Model 은 자기 모듈의 `Model` 밖 헤더도. 바깥 ImGui 계열 헤더(`IMGUI_HEADER_NODE`)도 보지 못한다.
 # - 에디터 View(뷰 층의 `Model` 밖 .cpp): `[panelViewGuard]` 에 맞는 모델 · 씬 헤더를 보지 못한다. `[panelViewExempt]` · `[extensionViewExempt]` 와 테스트는 빠진다.
@@ -189,6 +190,8 @@ def find_runtime_dev_roots(grid: LayerGrid, dev_folders: Mapping) -> list[str]:
 # 파일 목록은 호출자가 준다(린트는 git 목록, 커밋 훅에서는 스테이지 기준).
 # ------------------------------------------------------------------------------
 COMPILED_SUFFIXES = (".cpp", ".c")
+#: 단위 테스트가 층 부분으로 나뉘지 않는 모듈 — Core 는 맨 위 층 부분이, Foundation 은 하나뿐인 부분이 테스트를 모두 짓는다. 위 층 픽스처(루프백 클러스터)를 아래 폴더의 테스트도 쓴다.
+SINGLE_PART_TEST_MODULES = ("Core", "Foundation")
 FOLDER_GUARD_SECTION = "folderGuard"
 FOLDER_GUARD_MODULES = ("Engine", "GameFramework")
 EDITOR_MODEL_VIEW = "EditorLayers.modelView"
@@ -232,14 +235,16 @@ class LayerBoundaryRules:
     list_extension: list[str]                           # 확장 모듈 폴더(`Source/` 기준)
 
     def find_module_layer(self, path: str) -> tuple[str, str, int] | None:
-        """(모듈, 모듈 폴더 아래 경로, 층). 층이 없는 파일(표 밖 모듈 · Core 바로 아래 헤더 · Core 테스트)은 None."""
+        """(모듈, 모듈 폴더 아래 경로, 층). 층이 없는 파일(표 밖 모듈 · Core 바로 아래 헤더 · Core · Foundation 테스트)은 None."""
         relative = to_source_form(path).removeprefix(SOURCE_ROOT)
         for module, root in MODULE_ROOT_FOLDER.items():
             if not relative.startswith(root + "/"):
                 continue
             inside = relative[len(root) + 1:]
-            if module == "Core":   # Core 테스트는 맨 위 층 부분이 짓는다 — 위 층이 없다
-                layer = None if is_test_path(path) else find_core_layer(self.map_core_layer, inside, path.endswith(COMPILED_SUFFIXES))
+            if module in SINGLE_PART_TEST_MODULES and is_test_path(path):
+                layer = None
+            elif module == "Core":
+                layer = find_core_layer(self.map_core_layer, inside, path.endswith(COMPILED_SUFFIXES))
             elif module == "Editor":
                 layer = self.map_table[module]["layer"].get(get_editor_layer_name(inside))
             else:

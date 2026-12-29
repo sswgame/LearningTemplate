@@ -38,7 +38,7 @@
 #include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStoreTracker.h"
 
-#include "Foundation/Network/Message/NetRequestClient.h"
+#include "Foundation/Network/Request/NetRequestClient.h"
 
 #include <initializer_list>
 

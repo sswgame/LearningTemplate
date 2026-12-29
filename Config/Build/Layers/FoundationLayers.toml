@@ -1,0 +1,20 @@
+# Foundation 폴더 층 표 — include 방향은 린트 `layers` 가 include 그래프를 끝까지 따라가 판정한다(헤더를 거쳐 닿는 전이 include 도 진다).
+# CMake 는 Foundation 을 부분 하나로 짓는다(Source/Foundation/CMakeLists.txt). configure 생성기(Scripts/generators/cmake_tables.py)는 이 표에서 층 목록을 내지 않고 빠진 파일 · 낡은 줄만 본다.
+#
+# 키는 `Source/Foundation/` 아래 경로 접두어(폴더 또는 파일)이고 가장 긴 것이 이긴다. 숫자가 큰 쪽이 위다. 같은 층끼리는 한 방향으로만 include 한다(두 키가 서로 include 하면 린트가 멈춘다).
+# 단위 테스트(Test/Unit/Foundation)는 층을 보지 않는다 — 부분 하나가 모두 짓고, 루프백 클러스터 같은 위 층 픽스처를 아래 폴더의 테스트도 쓴다.
+[layer]
+"pch.h" = 0                          # 뿌리에는 PCH 진입 파일만 둔다
+Base = 0                             # 핸들 값 형식 · 스레드 역할 접근
+Reflection = 1                       # 반사 몸통(형식 · 열거 정보, 등록)
+AsyncFile = 2                        # 비동기 파일 읽기와 콘텐츠 파일 원천
+Compression = 2                      # 압축 코덱 · 음성 대화 코덱
+Network = 2                          # 네트워크 값 형식: 주소 · 연결 상태 · 프로토콜 번호. 하위 폴더는 아래 줄이 정한다
+"Network/Security" = 3               # 암호 제공자 창구 · 패킷 봉인
+"Network/Transport" = 3              # 두 전송이 함께 쓰는 소켓 공통만
+"Network/Replication" = 3            # 복제 부품(시계 · 보간 · 관심 영역 · 우선도) — 연결을 모르고 값만 다룬다
+"Network/Transport/Stream" = 4       # TCP · 웹소켓 바이트 흐름과 그 위의 프레임 자르기
+"Network/Transport/Datagram" = 5     # UDP · 루프백 · 나쁜 회선 흉내. 스트림 위에 데이터그램을 싣는 StreamNetTransport 가 Stream 을 쓴다
+"Network/Request" = 5                # 스트림 위 요청 · 응답(온라인 서비스). 데이터그램 연결 · 메시지 라우터를 모른다
+"Network/Connection" = 6             # 데이터그램 위 연결 · 신뢰성 · 엔드포인트. 받은 바이트의 종류를 해석하지 않는다
+"Network/Message" = 7                # 메시지 표 · 라우터 · 처리기

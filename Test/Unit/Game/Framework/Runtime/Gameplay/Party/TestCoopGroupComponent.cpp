@@ -38,8 +38,8 @@
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Network/Session/NetBodyTestUtil.h"
 #include "Unit/Engine/World/Object/GameObject/SceneIterationTestAccess.h"
-#include "Unit/Foundation/Network/Message/INetMessageHandlerTestAccess.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
+#include "Unit/Foundation/Network/NetTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Inventory/Item/PickupComponentTestAccess.h"
@@ -156,7 +156,7 @@ namespace
             {
                 listTarget.push_back( sent._connectionID );
                 if ( sent._connectionID == _clientID )
-                    SW_EXPECT_TRUE( INetMessageHandlerTestAccess::handleMessage( _client, 0, sent._bytes, NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
+                    SW_EXPECT_TRUE( test::NetTestUtil::dispatchTo( _client, 0, sent._bytes, NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
             }
             _client.update( *_clientSeats._pGroup );
             return listTarget;
@@ -167,7 +167,7 @@ namespace
         {
             for ( const test::FakeNetPeers::Sent& sent : _clientPeers.takeSent() )
             {
-                (void)INetMessageHandlerTestAccess::handleMessage( _server, connectionID, sent._bytes, NetChannelType::ReliableOrdered );
+                (void)test::NetTestUtil::dispatchTo( _server, connectionID, sent._bytes, NetChannelType::ReliableOrdered );
             }
         }
 

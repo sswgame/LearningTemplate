@@ -23,7 +23,7 @@
 #include "Unit/Foundation/Network/Message/NetMessageWriterTestAccess.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
-#include "Unit/Foundation/Network/Message/INetMessageHandlerTestAccess.h"
+#include "Unit/Foundation/Network/NetTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
@@ -313,8 +313,8 @@ namespace
         void pollUntilDelivered()
         {
             _cluster.deliver( [this]( int32 connectionID, const SecretBuffer& buffer, NetChannelType channel )
-            { (void)INetMessageHandlerTestAccess::handleMessage( _server, connectionID, buffer, channel ); }, [this]( const SecretBuffer& buffer, NetChannelType channel )
-            { (void)INetMessageHandlerTestAccess::handleMessage( _client, 0, buffer, channel ); }, 8 );
+            { (void)test::NetTestUtil::dispatchTo( _server, connectionID, buffer, channel ); }, [this]( const SecretBuffer& buffer, NetChannelType channel )
+            { (void)test::NetTestUtil::dispatchTo( _client, 0, buffer, channel ); }, 8 );
         }
 
         /** @brief 클라이언트를 거치지 않고 손으로 짠 호출을 서버에 넘깁니다(조작한 클라이언트의 흉내). */
@@ -343,7 +343,7 @@ namespace
             NetMessageWriter messageWriter;
             if ( messageWriter.writeMessage<NetRemoteCallMessage::Table, NetRemoteCallInvokeMessage>( body, channel ) == false )
                 return NetHandleResult::NotMine; // 실을 수 없는 본문이다 — 서버에 닿지 않았다
-            return INetMessageHandlerTestAccess::handleMessage( _server, _connectionID, NetMessageWriterTestAccess::getBytes( messageWriter ), channel );
+            return test::NetTestUtil::dispatchTo( _server, _connectionID, NetMessageWriterTestAccess::getBytes( messageWriter ), channel );
         }
     };
 } // namespace
@@ -780,14 +780,14 @@ SW_TEST_CASE( RemoteCallTest, ReliableCallWaitsForItsTarget )
     };
     SW_REQUIRE_TRUE( writeCall( 0 ) );
     const vector_reference<const uint8> bytes = NetMessageWriterTestAccess::getBytes( messageWriter );
-    SW_EXPECT_TRUE( NetHandleResult::NotReady == INetMessageHandlerTestAccess::handleMessage( fixture._client, 0, bytes, NetChannelType::ReliableOrdered ) );
+    SW_EXPECT_TRUE( NetHandleResult::NotReady == test::NetTestUtil::dispatchTo( fixture._client, 0, bytes, NetChannelType::ReliableOrdered ) );
     SW_EXPECT_LOG( "RemoteCall.ClientCallDropped" );
-    SW_EXPECT_TRUE( NetHandleResult::Handled == INetMessageHandlerTestAccess::handleMessage( fixture._client, 0, bytes, NetChannelType::Unreliable ) );
+    SW_EXPECT_TRUE( NetHandleResult::Handled == test::NetTestUtil::dispatchTo( fixture._client, 0, bytes, NetChannelType::Unreliable ) );
     SW_REQUIRE_TRUE( fixture.hold( fixture._client.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &fixture._clientAvatar ) ) );
-    SW_EXPECT_TRUE( NetHandleResult::Handled == INetMessageHandlerTestAccess::handleMessage( fixture._client, 0, bytes, NetChannelType::ReliableOrdered ) );
+    SW_EXPECT_TRUE( NetHandleResult::Handled == test::NetTestUtil::dispatchTo( fixture._client, 0, bytes, NetChannelType::ReliableOrdered ) );
     SW_EXPECT_EQUAL( 42, fixture._clientAvatar._shownHealth );
     SW_REQUIRE_TRUE( writeCall( 7 ) ); // 뒤 월드의 호출이다 — 그 씬이 설 때까지 기다린다
-    SW_EXPECT_TRUE( NetHandleResult::NotReady == INetMessageHandlerTestAccess::handleMessage( fixture._client, 0, NetMessageWriterTestAccess::getBytes( messageWriter ), NetChannelType::ReliableOrdered ) );
+    SW_EXPECT_TRUE( NetHandleResult::NotReady == test::NetTestUtil::dispatchTo( fixture._client, 0, NetMessageWriterTestAccess::getBytes( messageWriter ), NetChannelType::ReliableOrdered ) );
 }
 
 /**
@@ -800,9 +800,9 @@ SW_TEST_CASE( RemoteCallTest, RejectedBodyRefusesOldLayoutAndTruncation )
     BitWriter&       oldLayout = writer.begin( NetRemoteCallMessage::Table::getTypeOf<NetRemoteCallRejectedMessage>() );
     oldLayout.writeVarUint( 3u );
     oldLayout.writeBits( 0xFFu, 8 ); // 까닭은 열거자 범위 비트(4 개 — 2 비트)다. 남는 6 비트가 0 이 아니다
-    SW_EXPECT_TRUE( NetHandleResult::Malformed == INetMessageHandlerTestAccess::handleMessage( client, 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
+    SW_EXPECT_TRUE( NetHandleResult::Malformed == test::NetTestUtil::dispatchTo( client, 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
     const uint8 arrTruncated[] = { NetRemoteCallMessage::Table::getTypeOf<NetRemoteCallRejectedMessage>() };
-    SW_EXPECT_TRUE( NetHandleResult::Malformed == INetMessageHandlerTestAccess::handleMessage( client, 0, arrTruncated ) );
+    SW_EXPECT_TRUE( NetHandleResult::Malformed == test::NetTestUtil::dispatchTo( client, 0, arrTruncated ) );
     vector<RemoteCallRejectedBody> listNotification;
     client.pollRejections( listNotification );
     SW_EXPECT_TRUE( listNotification.empty() );
@@ -811,7 +811,7 @@ SW_TEST_CASE( RemoteCallTest, RejectedBodyRefusesOldLayoutAndTruncation )
     rejected._sequence = 3;
     rejected._error    = RemoteCallError::RateLimited;
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetRemoteCallMessage::Table, NetRemoteCallRejectedMessage>( rejected ) ) );
-    SW_EXPECT_TRUE( NetHandleResult::Handled == INetMessageHandlerTestAccess::handleMessage( client, 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
+    SW_EXPECT_TRUE( NetHandleResult::Handled == test::NetTestUtil::dispatchTo( client, 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
     client.pollRejections( listNotification );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listNotification.size() );
     SW_EXPECT_TRUE( listNotification[0]._error == RemoteCallError::RateLimited );

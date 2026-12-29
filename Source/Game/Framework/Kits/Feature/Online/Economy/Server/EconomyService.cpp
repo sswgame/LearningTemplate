@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyService.h"
 
+#include "Core/Registry/DevOnlineExtension.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Time/TimePoint.h"
 
@@ -26,7 +27,6 @@
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
-#include "Foundation/Network/DevOnlineExtension.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 
 namespace sw

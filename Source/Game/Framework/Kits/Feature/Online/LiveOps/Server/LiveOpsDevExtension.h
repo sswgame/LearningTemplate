@@ -8,9 +8,8 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Registry/DevOnlineExtension.h"
 #include "Core/Registry/RegistrationSlotFwd.h"
-
-#include "Foundation/Network/DevOnlineExtension.h"
 
 namespace sw
 {

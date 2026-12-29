@@ -28,8 +28,8 @@
 #include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 
-#include "Foundation/Network/Message/NetRequestClient.h"
-#include "Foundation/Network/Message/StreamMessageEndpoint.h"
+#include "Foundation/Network/Request/NetRequestClient.h"
+#include "Foundation/Network/Request/StreamMessageEndpoint.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 

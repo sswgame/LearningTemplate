@@ -8,7 +8,7 @@
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Network/Session/NetBodyTestUtil.h"
-#include "Unit/Foundation/Network/Message/INetMessageHandlerTestAccess.h"
+#include "Unit/Foundation/Network/NetTestUtil.h"
 #include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationServerTestAccess.h"
 #include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestFixture.h"
 
@@ -58,10 +58,10 @@ namespace
         {
             _receivedBytes = 0;
             _cluster.deliver( [this]( int32 connectionID, const SecretBuffer& buffer, NetChannelType )
-            { (void)INetMessageHandlerTestAccess::handleMessage( _server, connectionID, buffer ); }, [this]( const SecretBuffer& buffer, NetChannelType )
+            { (void)test::NetTestUtil::dispatchTo( _server, connectionID, buffer ); }, [this]( const SecretBuffer& buffer, NetChannelType )
             {
                 _receivedBytes += buffer.size();
-                (void)INetMessageHandlerTestAccess::handleMessage( _client, 0, buffer );
+                (void)test::NetTestUtil::dispatchTo( _client, 0, buffer );
             }, 8 );
         }
 
@@ -123,9 +123,9 @@ namespace
             _cluster.deliver( [this, bAcksReachServer]( int32 connectionID, const SecretBuffer& buffer, NetChannelType )
             {
                 if ( bAcksReachServer )
-                    (void)INetMessageHandlerTestAccess::handleMessage( _server, connectionID, buffer );
+                    (void)test::NetTestUtil::dispatchTo( _server, connectionID, buffer );
             }, [this]( const SecretBuffer& buffer, NetChannelType )
-            { (void)INetMessageHandlerTestAccess::handleMessage( _client, 0, buffer ); }, 8 );
+            { (void)test::NetTestUtil::dispatchTo( _client, 0, buffer ); }, 8 );
         }
 
         /**

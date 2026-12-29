@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Registry/DevOnlineExtension.h"
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Server/AccountDevExtension.h"
@@ -20,8 +21,6 @@
 #include "Game/Framework/Runtime/Online/Server/OnlineServerKit.h"
 #include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
-
-#include "Foundation/Network/DevOnlineExtension.h"
 
 // 계정 키트의 서버 조립 — 로그인 서비스 · 바인딩을 만들고 신원(디렉터리) · 접속 상태 · 세션 끊기 · 이름 찾기 · 외부 로그인 연동 조회를 문맥에 내놓는다.
 // 설정은 `AccountKitConfig` 이고, 개발 설정의 값(가벼운 해시 · 개발 티켓 키)은 확장점 `AccountDevExtension`(개발 기능 DLL `DevFeature_Server_Account` 가 올린다)가 준다.

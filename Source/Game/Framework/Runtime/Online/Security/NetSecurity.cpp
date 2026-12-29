@@ -6,6 +6,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Log/Logger.h"
+#include "Core/Registry/DevOnlineExtension.h"
 #include "Core/Registry/RegistrationSlotFwd.h"
 #include "Core/String/StringUtil.h"
 
@@ -19,7 +20,6 @@
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
-#include "Foundation/Network/DevOnlineExtension.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 
 namespace sw

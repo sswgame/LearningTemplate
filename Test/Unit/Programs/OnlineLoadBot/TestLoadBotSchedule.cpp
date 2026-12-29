@@ -12,9 +12,9 @@
 #include "Programs/OnlineLoadBot/LoadBotRunner.h"
 #include "Programs/OnlineLoadBot/LoadBotScenario.h"
 
-#include "Foundation/Network/Message/StreamMessageEndpoint.h"
+#include "Foundation/Network/Request/StreamMessageEndpoint.h"
 #include "Foundation/Network/NetAddress.h"
-#include "Foundation/Network/Transport/IStreamTransport.h"
+#include "Foundation/Network/Transport/Stream/IStreamTransport.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/FormatRoundTripTestUtil.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"

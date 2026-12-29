@@ -8,7 +8,7 @@
 
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/Transport/PlatformSocketUtil.h"
-#include "Foundation/Network/Transport/ProxyProtocolAcceptTransport.h"
+#include "Foundation/Network/Transport/Stream/ProxyProtocolAcceptTransport.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw

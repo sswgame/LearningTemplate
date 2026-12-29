@@ -14,7 +14,7 @@
 
 #include "Editor/Base/Workspace/NetPlay/EditorNetPlayParams.h"
 
-#include "Foundation/Network/Transport/NetEmulationTransport.h"
+#include "Foundation/Network/Transport/Datagram/NetEmulationTransport.h"
 
 #include <type_traits>
 

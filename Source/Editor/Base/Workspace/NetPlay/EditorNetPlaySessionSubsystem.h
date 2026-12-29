@@ -52,7 +52,7 @@
 #include "Engine/World/Scene/GameObjectHash.h"
 
 #include "Foundation/Network/Message/NetStatsReport.h"
-#include "Foundation/Network/Transport/NetEmulationTransport.h"
+#include "Foundation/Network/Transport/Datagram/NetEmulationTransport.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw::editor

@@ -39,8 +39,8 @@
 #include "Foundation/Network/Message/INetMessageHandler.h"
 #include "Foundation/Network/Message/NetMessageRouter.h"
 #include "Foundation/Network/NetAddress.h"
-#include "Foundation/Network/Transport/INetTransport.h"
-#include "Foundation/Network/Transport/NetEmulationTransport.h"
+#include "Foundation/Network/Transport/Datagram/INetTransport.h"
+#include "Foundation/Network/Transport/Datagram/NetEmulationTransport.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

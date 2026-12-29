@@ -7,12 +7,13 @@
 #include "Engine/Network/Session/NetSessionSubsystem.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
-#include "Foundation/Network/Transport/INetTransport.h"
+#include "Foundation/Network/Transport/Datagram/INetTransport.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/Message/NetMessageWriterTestAccess.h"
 #include "Unit/Engine/Data/Reflection/ReflectionTestSamples.h"
 #include "Unit/Engine/Data/Serialization/Layout/LayoutSample.h"
 #include "Unit/Engine/Network/Session/NetSessionSubsystemTestAccess.h"
+#include "Unit/Foundation/Network/NetInboundReader.h"
 
 namespace sw
 {
@@ -225,7 +226,7 @@ SW_TEST_CASE( NetMessageChannelTest, ReplicatedSchemaMismatchIsRefusedAtHandshak
     }
     SW_EXPECT_TRUE( sameClient.getConnectionState( 0 ) == NetConnectionState::Connected );
     vector<NetEndpointEvent> listEvent;
-    otherClient.pollEvents( listEvent );
+    test::NetInboundReader{ otherClient }.takeEvents( listEvent );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listEvent.size() );
     SW_EXPECT_TRUE( listEvent[0]._reason == NetDisconnectReason::VersionMismatch );
 

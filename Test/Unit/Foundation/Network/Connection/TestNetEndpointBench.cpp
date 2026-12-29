@@ -23,7 +23,7 @@
 #include "Foundation/Network/Message/INetMessageHandler.h"
 #include "Foundation/Network/Message/NetMessageRouter.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
-#include "Foundation/Network/Transport/INetTransport.h"
+#include "Foundation/Network/Transport/Datagram/INetTransport.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
 
@@ -121,7 +121,7 @@ namespace
 
 /**
  * @brief [NetEndpointBenchTest] 연결 10 · 100 · 1000 의 서버 갱신 하나와 받기를 잽니다. 정원을 연결 수와 같게, 그리고 4096 으로 둔 값을 견줍니다.
- * @details 정원이 커도 값이 같아야 한다. 받기는 한꺼번에 꺼내기(`pollInbound`)와 하나씩 꺼내기(`receiveMessage`)를 따로 잰다.
+ * @details 정원이 커도 값이 같아야 한다. 받기는 `pollInbound` 다.
  */
 SW_TEST_CASE( NetEndpointBenchTest, StepCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
@@ -149,26 +149,9 @@ SW_TEST_CASE( NetEndpointBenchTest, StepCost, ._pTags = "bench", ._pDisabledReas
                 pollCount += static_cast<int64>( inbound._listMessage.size() );
             }
 
-            int64          receiveNanos = 0;
-            int64          receiveCount = 0;
-            int32          connectionID = -1;
-            NetChannelType channel      = NetChannelType::Unreliable;
-            SecretBuffer   buffer;
-            for ( int32 frame = 0; frame < Internal::kStepCount; ++frame )
-            {
-                if ( frame % 2 == 0 )
-                    fixture.sendFromEveryClient();
-                fixture.step();
-                const Stopwatch watch;
-                while ( fixture._server.receiveMessage( connectionID, channel, buffer ) )
-                {
-                    ++receiveCount;
-                }
-                receiveNanos += watch.getElapsed().toNanoseconds();
-            }
-            SW_REQUIRE_TRUE( pollCount > 0 && receiveCount > 0 );
-            SW_LOG_INFO_ID( "NetEndpointBenchTest.StepCost", "%# connections of %#: update %# ns per step, pollInbound %# ns per step (%# messages), receiveMessage %# ns per message (%# messages)",
-                            connectionCount, capacity, fixture._updateNanos / ( 2 * Internal::kStepCount ), pollNanos / Internal::kStepCount, pollCount, receiveNanos / receiveCount, receiveCount );
+            SW_REQUIRE_TRUE( pollCount > 0 );
+            SW_LOG_INFO_ID( "NetEndpointBenchTest.StepCost", "%# connections of %#: update %# ns per step, pollInbound %# ns per step (%# messages)",
+                            connectionCount, capacity, fixture._updateNanos / Internal::kStepCount, pollNanos / Internal::kStepCount, pollCount );
         }
     }
 }

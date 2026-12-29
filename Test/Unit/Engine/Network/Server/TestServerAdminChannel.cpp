@@ -13,7 +13,7 @@
 #include "Engine/System/Config/Network/ServerConfig.h"
 
 #include "Foundation/Network/NetAddress.h"
-#include "Foundation/Network/Transport/IStreamTransport.h"
+#include "Foundation/Network/Transport/Stream/IStreamTransport.h"
 #include "Engine/Network/Server/ShutdownSignal.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"

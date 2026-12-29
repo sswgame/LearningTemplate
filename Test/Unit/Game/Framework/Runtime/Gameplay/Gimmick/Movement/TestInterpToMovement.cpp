@@ -2,6 +2,7 @@
 
 #include "Core/Base/Constants.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/Subsystem/SubsystemSimulationRestoreContext.h"
 
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/SceneComponent.h"

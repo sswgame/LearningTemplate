@@ -23,7 +23,7 @@
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServicePeriodicJob.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 
-#include "Foundation/Network/Message/NetRequestClient.h"
+#include "Foundation/Network/Request/NetRequestClient.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

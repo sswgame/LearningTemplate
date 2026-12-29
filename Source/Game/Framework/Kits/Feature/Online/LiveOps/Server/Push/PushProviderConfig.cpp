@@ -4,6 +4,7 @@
 
 #include "Core/Base/Constants.h"
 #include "Core/Base/ReadResult.h"
+#include "Core/Registry/DevOnlineExtension.h"
 
 #include "Engine/System/Config/Server/ServerSecret.h"
 
@@ -15,7 +16,6 @@
 #include "Game/Framework/Runtime/Online/HTTP/OwnedHTTPClient.h"
 #include "Game/Framework/Runtime/Online/Security/NetSecurity.h"
 
-#include "Foundation/Network/DevOnlineExtension.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 
 namespace sw

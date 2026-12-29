@@ -33,10 +33,10 @@ from lint.lint_rule import Baseline, LintRule, RulePart, SourceFile
 
 
 # ------------------------------------------------------------------------------
-# 층 표(`Config/Build/Layers/{Core,Engine,GameFramework,Editor}Layers.toml`)와 타깃 표(`TargetLayers.toml`)로 include 의 방향을 본다. 갈래는 같은 include 글을 읽는다.
+# 층 표(`Config/Build/Layers/{Core,Foundation,Engine,GameFramework,Editor}Layers.toml`)와 타깃 표(`TargetLayers.toml`)로 include 의 방향을 본다. 갈래는 같은 include 글을 읽는다.
 #
 # 1. 폴더 기준 include(`includes`): Source 의 파일이 같은 폴더 기준으로 풀리는 include(`"Foo.h"`)를 쓴다. 다른 갈래는 `Source` 기준 글로 헤더를 찾는다.
-# 2. 같은 층 순환(`cycles`): 엔진 층 표의 같은 층 두 폴더(표의 키)가 서로 include 한다. 같은 층은 한 부분이라 가드가 없다 — 폴더마다 부분을 나누면 층이 수십 개가
+# 2. 같은 층 순환(`cycles`): 엔진 · Foundation 층 표의 같은 층 두 폴더(표의 키)가 서로 include 한다. 같은 층은 한 부분이라 가드가 없다 — 폴더마다 부분을 나누면 층이 수십 개가
 #    되고 층 번호가 폴더 순서를 흉내 낼 뿐이다. 한 방향 include 는 두고 두 방향만 막는다. 아직 순환이 남은 층은 표의 `[sameLayerCycle]`("층 번호" = "까닭")에 적는다.
 #    순환은 두 방향이 모두 있어야 보이므로 저장소 전체 색인(`repo_index` — 바뀐 파일만 다시 뽑는다)으로 판정한다.
 # 3. 층 격자(`grid`, `Scripts/common/LayerGrid.toml`): Source 의 C++ 파일이 높이(Core → Foundation → Engine → Game → Host)나 종류(Runtime → Dev → Editor)가
@@ -141,13 +141,16 @@ class SameLayerCyclePart(RulePart):
     key = "cycles"
 
     def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
-        """커밋 훅은 Engine C++ 이 바뀌었을 때만 돈다."""
-        if not scope.whole_repo and not scope.touches(("Source/Engine",), CPP_LAYERED_SUFFIXES):
-            return []
-        table = read_layer_table("Engine", self.root)
-        map_layer: dict[str, int] = table["layer"]
-        set_allowed_layer = {int(layer) for layer in table.get("sameLayerCycle", {})}
-        return _find_cycles(map_layer, _read_pairs(self.root, "Engine", map_layer), set_allowed_layer)
+        """커밋 훅은 그 모듈의 C++ 이 바뀌었을 때만 돈다."""
+        list_problem: list[str] = []
+        for module in ("Foundation", "Engine"):
+            if not scope.whole_repo and not scope.touches((f"Source/{module}",), CPP_LAYERED_SUFFIXES):
+                continue
+            table = read_layer_table(module, self.root)
+            map_layer: dict[str, int] = table["layer"]
+            set_allowed_layer = {int(layer) for layer in table.get("sameLayerCycle", {})}
+            list_problem += [f"{module} {problem}" for problem in _find_cycles(map_layer, _read_pairs(self.root, module, map_layer), set_allowed_layer)]
+        return list_problem
 
     def self_check(self) -> None:
         map_layer = {"A": 6, "B": 6, "C": 7, "A/Low": 5}
@@ -366,7 +369,7 @@ class LayerGridPart(RulePart):
 class LayersRule(LintRule):
     id = "layers"
     group = "경계"
-    blocks = ("아래 층 파일이 위 층 헤더에 include 를 따라 닿음(Core · Engine · GameFramework · Editor 층 표) · 에디터 Model ↔ View 경계 · [folderGuard] · 폴더 기준 include · 같은 엔진 층의 폴더끼리 서로 include(층 안 순환) · "
+    blocks = ("아래 층 파일이 위 층 헤더에 include 를 따라 닿음(Core · Foundation · Engine · GameFramework · Editor 층 표) · 에디터 Model ↔ View 경계 · [folderGuard] · 폴더 기준 include · 같은 Engine · Foundation 층의 폴더끼리 서로 include(층 안 순환) · "
               "타깃 · 모듈 의존(_listDependency) · 개발 전용 · 서버 / 클라이언트 구성이 볼 수 없는 헤더에 include 를 따라 닿음(타깃 가드 표) · "
               "Core · Engine · GameFramework 런타임 · DevTools · Editor 가 위 타깃 클래스를 friend · 전방 선언으로 받음(타깃 가드 표) · "
               "높이(Core → Foundation → Engine → Game → Host)나 종류(Runtime → Dev → Editor)가 더 높은 격자 칸의 헤더를 include 함(지금 어긋남은 기준선)")
@@ -376,7 +379,7 @@ class LayersRule(LintRule):
     exceptions = "Config/Build/Layers/EngineLayers.toml [sameLayerCycle]"
     tables = ("Baseline",)
     # 읽는 표만 적는다. 폴더(`Config/Build/Layers/`)로 적으면 읽지 않는 표가 바뀌어도 저장소 전체를 돈다.
-    inputs = tuple(f"Config/Build/Layers/{module}Layers.toml" for module in ("Core", "Engine", "GameFramework", "Editor")) + (TARGET_LAYERS_FILE, TARGET_FOLDER_FILE, GRID_FILE, DEV_FOLDERS_FILE)
+    inputs = tuple(f"Config/Build/Layers/{module}Layers.toml" for module in layer_rules.MODULE_ROOT_FOLDER) + (TARGET_LAYERS_FILE, TARGET_FOLDER_FILE, GRID_FILE, DEV_FOLDERS_FILE)
     parts = (RelativeIncludePart, SameLayerCyclePart, UpwardNamePart, TargetIncludePart, LayerGridPart)
     caches_inspect = True
     baseline_comment = ("층 격자 기준선(layers 의 grid) — 파일 → 격자를 어긴 include → 수. 고친 줄은 `py -3 -m Scripts lint layers --ratchet` 이 뺀다. "

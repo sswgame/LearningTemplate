@@ -12,7 +12,7 @@
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/SteamReceiptValidator.h"
 #include "Engine/Network/HTTP/HTTPClient.h"
 
-#include "Foundation/Network/Transport/StreamTransportDesc.h"
+#include "Foundation/Network/Transport/Stream/StreamTransportDesc.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 #include "Unit/Engine/Network/HTTP/HTTPClientTestAccess.h"

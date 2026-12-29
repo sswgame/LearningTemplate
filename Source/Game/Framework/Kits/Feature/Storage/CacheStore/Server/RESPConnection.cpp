@@ -2,7 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/Storage/CacheStore/Server/RESPConnection.h"
 
-#include "Foundation/Network/Transport/IStreamTransport.h"
+#include "Foundation/Network/Transport/Stream/IStreamTransport.h"
 #include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw

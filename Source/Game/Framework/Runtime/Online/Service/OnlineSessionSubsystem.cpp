@@ -18,8 +18,8 @@
 
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
-#include "Foundation/Network/Transport/IStreamTransport.h"
 #include "Foundation/Network/Transport/PlatformSocketUtil.h"
+#include "Foundation/Network/Transport/Stream/IStreamTransport.h"
 
 namespace sw
 {

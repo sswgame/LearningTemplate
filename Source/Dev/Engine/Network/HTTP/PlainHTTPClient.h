@@ -17,7 +17,7 @@
 #include "Engine/Network/HTTP/IHTTPClient.h"
 #include "Engine/System/Config/EngineConfig.h"
 
-#include "Foundation/Network/StreamParseResult.h"
+#include "Foundation/Network/Transport/Stream/StreamParseResult.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

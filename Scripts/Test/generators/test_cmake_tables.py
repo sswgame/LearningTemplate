@@ -318,7 +318,7 @@ class EditorLayersExtensionViewExemptTest(unittest.TestCase):
 # ------------------------------------------------------------------------------
 # 모듈 층 표 회귀 검사 — 실제 `Config/Build/Layers/EngineLayers.toml` 로 층을 매긴다. 포괄 키가 없는 `Engine/Diagnostics/Automation` 뿌리에 더한 파일은
 # 표에 없는 파일이라 configure 오류이고(기능의 감시 값 · 조건은 주인 폴더에서 등록한다), 가장 긴 키가 이긴다.
-# 없는 파일을 가리키는 [layer] 줄도 configure 오류다(옮긴 파일의 줄이 남아 통합 구성이 선 자리). 실제 표 셋(Engine · GameFramework · Editor)을
+# 없는 파일을 가리키는 [layer] 줄도 configure 오류다(옮긴 파일의 줄이 남아 통합 구성이 선 자리). 실제 표(Core · Foundation · Engine · GameFramework · Editor)를
 # configure 와 같은 생성기로 돌려 지금 저장소에서 서는지도 본다.
 # ------------------------------------------------------------------------------
 class EngineLayerTableTest(unittest.TestCase):

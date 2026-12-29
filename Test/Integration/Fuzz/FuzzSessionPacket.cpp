@@ -9,7 +9,7 @@
 
 #include "Foundation/Network/Connection/NetConnection.h"
 #include "Foundation/Network/Connection/NetEndpoint.h"
-#include "Foundation/Network/Transport/INetTransport.h"
+#include "Foundation/Network/Transport/Datagram/INetTransport.h"
 
 namespace
 {
@@ -37,7 +37,7 @@ namespace
                 sw::SecretBuffer message;
                 for ( const sw::NetChannelType channel : sw::EnumRange<sw::NetChannelType>{} )
                 {
-                    while ( connection.receiveMessage( channel, message ) )
+                    while ( connection.receiveMessageAppend( channel, message ) )
                     {
                     }
                 }
@@ -60,7 +60,7 @@ namespace
             const bool      bReady = pServerTransport != nullptr && pAttacker != nullptr && server.initialize( pServerTransport, settings ) && server.listen();
             if ( bReady == false )
                 std::abort(); // 서버가 서지 못하면 퍼징이 아무것도 보지 않는다
-            const uint32      headerID = bHandshakeHeader ? sw::NetProtocol::kHandshakeID : server.getProtocolID();
+            const uint32      headerID = bHandshakeHeader ? sw::NetProtocol::kHandshakeID : sw::NetProtocol::makeProtocolID( settings._gameID, settings._wireVersion );
             sw::vector<uint8> datagram;
             sw::ByteWriter    writer( datagram );
             writer.writeUint32( headerID );

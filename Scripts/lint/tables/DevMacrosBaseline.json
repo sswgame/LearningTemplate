@@ -49,7 +49,7 @@
     "Source/Engine/World/Object/GameObject/Serialization/ObjectValidation.h": {"k-shipping": 1},
     "Source/Foundation/Network/Connection/NetConnection.cpp": {"if-shipping": 1},
     "Source/Foundation/Network/Connection/NetFlowLog.cpp": {"if-shipping": 1},
-    "Source/Foundation/Network/DevOnlineExtension.h": {"if-shipping": 1},
+    "Source/Core/Registry/DevOnlineExtension.h": {"if-shipping": 1},
     "Source/Foundation/Reflection/ReflectionValidation.cpp": {"k-shipping": 1},
     "Source/Foundation/Reflection/ReflectionValidation.h": {"if-shipping": 1},
     "Source/Game/Framework/Kits/Feature/Content/ModSupport/ModSession.cpp": {"k-shipping": 1},

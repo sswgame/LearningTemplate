@@ -12,10 +12,10 @@
 #include "Engine/Network/HTTP/HTTPClient.h"
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
-#include "Foundation/Network/Transport/StreamTransportDesc.h"
+#include "Foundation/Network/Transport/Stream/StreamTransportDesc.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
-#include "Unit/Foundation/Network/Transport/StreamTransportPair.h"
+#include "Unit/Foundation/Network/Transport/Stream/StreamTransportPair.h"
 #include "Unit/Engine/Network/HTTP/HTTPClientTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestHTTPClient )

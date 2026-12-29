@@ -4,7 +4,7 @@
 # @details
 # 언리얼 Core → CoreUObject → Engine 의 CoreUObject 자리다. Core 층 부분처럼 한 번만 컴파일해 Engine 이 오브젝트를 가져가 Engine.dll(SW_API)로 내보낸다.
 # ReflectionParser 는 링크하지 않는다(파서는 Core STATIC 만 링크한다). 그래서 반사 몸통이 Core 대신 여기에 선다.
-# include 방향: Foundation 은 Core 만 본다(타깃 가드 `foundation`). Core 는 Foundation 을 보지 않는다(가드 `core`, Config/Build/Layers/TargetLayers.toml).
+# include 방향: Foundation 은 Core 만 본다(타깃 가드 `foundation`). 안쪽 폴더의 방향은 층 표(Config/Build/Layers/FoundationLayers.toml)를 린트 `layers` 가 본다. Core 는 Foundation 을 보지 않는다(가드 `core`, Config/Build/Layers/TargetLayers.toml).
 # ==============================================================================
 
 # 소스 — 폴더의 .cpp 전부와 단위 테스트 짝(`Test/Unit/Foundation/`). 플랫폼 폴더는 구성의 표가 거른다(Core 와 같다).
@@ -14,7 +14,7 @@ if(NOT list_foundation_source)
 	sw_log(Module FATAL_ERROR "Foundation: Source/Foundation 에 짓는 .cpp 가 없다")
 endif()
 
-# shortcut: 층 부분 하나로 짓는다(Core 처럼 층마다 나누지 않는다). Network 가 Compression 을 쓰는 방향은 아직 가드가 없다. 거꾸로 include 가 생기면 층 표를 두고 Core 처럼 가른다.
+# 부분 하나로 짓는다(Core 처럼 층마다 나누지 않는다). 폴더 사이 include 방향은 층 표로 린트가 막으므로 부분을 나눌 까닭이 없다.
 add_library(Foundation_objects OBJECT ${list_foundation_source})
 set_target_properties(Foundation_objects PROPERTIES
 	POSITION_INDEPENDENT_CODE ON

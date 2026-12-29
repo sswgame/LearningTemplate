@@ -2,9 +2,9 @@
 
 #include "Dev/Features/LiveOps/Server/FakePushProvider.h"
 
-#include "Game/Framework/Kits/Feature/Online/LiveOps/Server/LiveOpsDevExtension.h"
+#include "Core/Registry/DevOnlineExtension.h"
 
-#include "Foundation/Network/DevOnlineExtension.h"
+#include "Game/Framework/Kits/Feature/Online/LiveOps/Server/LiveOpsDevExtension.h"
 
 namespace sw
 {

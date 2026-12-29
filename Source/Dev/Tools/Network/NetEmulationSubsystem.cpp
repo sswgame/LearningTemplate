@@ -18,7 +18,7 @@
 #include "Engine/System/Config/Network/NetEmulationDirection.h"
 #include "Engine/System/Config/Network/NetEmulationPresetTable.h"
 
-#include "Foundation/Network/Transport/NetEmulationTransport.h"
+#include "Foundation/Network/Transport/Datagram/NetEmulationTransport.h"
 #include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw

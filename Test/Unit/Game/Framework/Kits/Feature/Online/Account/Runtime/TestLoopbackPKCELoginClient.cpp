@@ -12,7 +12,7 @@
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/LoopbackPKCELoginClient.h"
 #include "Engine/Network/HTTP/HTTPClient.h"
 
-#include "Foundation/Network/Transport/StreamTransportDesc.h"
+#include "Foundation/Network/Transport/Stream/StreamTransportDesc.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Network/HTTP/HTTPServerRequestTestAccess.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"

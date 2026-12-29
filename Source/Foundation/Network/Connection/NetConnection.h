@@ -45,7 +45,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Foundation/Network/Message/INetMessageHandler.h"
 #include "Foundation/Network/NetConnectionState.h"
 #include "Foundation/Network/NetProtocol.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
@@ -81,10 +80,30 @@ namespace sw
         Barrier,         ///< 뒤에 넣는 `AfterReliable` 메시지가 앞지르지 못하는 신뢰 메시지(신뢰 채널만)
     };
 
+    /** @brief 전달 통지를 단 비신뢰 메시지(`NetSendMode::notified`)의 판정입니다. 메시지마다 정확히 한 번 납니다. */
+    ENUM()
+    enum class NetDeliveryResult : uint8
+    {
+        Delivered = 0, ///< 실린 패킷을 상대가 확인했다.
+        Lost,          ///< 실린 패킷을 잃은 것으로 판정했거나(빠른 재전송 간격 · 패킷 창 밖), 싣지 못하고 줄에서 나이 상한을 넘겼다.
+    };
+
+    /**
+     * @brief 전달 통지 하나입니다(언리얼 `PacketNotify` 의 ACK · NAK 자리). 패킷 확인을 메시지 단위로 돌려준다 — 키트가 확인 메시지를 따로 주고받지 않는다.
+     * @details 종류(`_type`)는 메시지 첫 바이트다. 라우터가 그 종류를 보내는 처리기(`INetMessageHandler::getNotifiedTypeMask`)에게 넘긴다.
+     */
+    struct NetDeliveryNotification
+    {
+        uint32            _tag{ 0 };                                       ///< 보낼 때 단 값(키트가 정한다 — MMO 는 서버 틱).
+        int32             _connectionID{ constant::InvalidIndex::kInt32 }; ///< 보낸 연결. 연결 하나(`NetConnection`)는 모르므로 엔드포인트가 채운다.
+        uint8             _type{ 0 };
+        NetDeliveryResult _result{ NetDeliveryResult::Delivered };
+    };
+
     /**
      * @class NetConnection
      * @brief 보낼 메시지를 채널에 쌓고(`sendMessage`), 매 송신마다 `writePacket` 이 시퀀스, 확인, 메시지를 한 패킷에 담습니다.
-     *        받은 패킷은 `readPacket` 이 읽어 채널별 수신 큐에 넣고, 게임은 `receiveMessage` 로 꺼냅니다.
+     *        받은 패킷은 `readPacket` 이 읽어 채널별 수신 큐에 넣고, 엔드포인트가 `receiveMessageAppend` 로 꺼냅니다.
      */
     class SW_API NetConnection
     {
@@ -96,7 +115,7 @@ namespace sw
         static constexpr int32    kMaxReliablePerPacket      = 64;  ///< 패킷 하나에 싣는 신뢰 메시지 상한(보낸 패킷 기록이 힙을 쓰지 않게 한다).
         static constexpr int32    kMaxNotifiedPerPacket      = 8;   ///< 패킷 하나에 싣는 전달 통지 메시지 상한(넘는 것은 다음 패킷에 싣는다).
         static constexpr int32    kReliableWindow            = 256; ///< 확인되지 않은 신뢰 메시지의 상한. 넘으면 `sendMessage` 가 거절한다(막힘). 2 의 거듭제곱(`KeyedRingBuffer`).
-        static constexpr int32    kReliableBulkWindow        = 128; ///< `NetSendMode::Type::FailOnFull` 보내기가 쓰는 신뢰 창의 몫. 나머지는 닫는 보내기(`CloseOnFull`)의 것이다 — 큰 상태를 나눠 보내는 쪽이 창을 다 채우면 그 뒤의 작은 메시지 하나가 연결을 닫는다
+        static constexpr int32    kReliableBulkWindow        = 128; ///< `NetSendMode::Mode::FailOnFull` 보내기가 쓰는 신뢰 창의 몫. 나머지는 닫는 보내기(`CloseOnFull`)의 것이다 — 큰 상태를 나눠 보내는 쪽이 창을 다 채우면 그 뒤의 작은 메시지 하나가 연결을 닫는다
         static constexpr uint32   kPacketWindow              = 256; ///< 보낸 · 받은 패킷을 기억하는 슬롯 수. 2 의 거듭제곱(`KeyedRingBuffer`).
         static constexpr int32    kPacketHeaderBits          = 16 + 16 + 32;
         static constexpr int32    kFastResendGap             = 3;                                 ///< 이만큼 뒤의 패킷이 확인됐는데 확인이 없으면 잃은 것으로 본다.
@@ -149,12 +168,7 @@ namespace sw
          * @details 엔드포인트는 잠금을 잡기 전에 이것을 부른다(잠금 안에서 남기면 잎 잠금 규칙에 어긋난다). @p channel 은 `Count` 가 아니어야 한다.
          */
         [[nodiscard]] static bool reportOversizeMessage( NetChannelType channel, int32 size );
-        /**
-         * @brief @p outBuffer 를 비운 뒤 받은 메시지 하나를 꺼내 담습니다(`receiveMessageAppend`). 없으면 false 이고 @p outBuffer 는 비어 있습니다.
-         * @details 연결 안의 사본은 지운다. 테스트 · 진단이 쓰고, 키트는 `NetInbound`(`receiveMessageAppend`)로 받는다.
-         */
-        [[nodiscard]] bool receiveMessage( NetChannelType channel, SecretBuffer& outBuffer );
-        /** @brief 받은 메시지 하나를 꺼내 @p inoutBytes 뒤에 덧붙입니다. 여러 메시지를 아레나 하나에 모을 때 중간 버퍼 복사가 없습니다. 없으면 false 이고 그대로 둡니다. */
+        /** @brief 받은 메시지 하나를 꺼내 @p inoutBytes 뒤에 덧붙입니다. 여러 메시지를 아레나 하나에 모을 때 중간 버퍼 복사가 없습니다. 없으면 false 이고 그대로 둡니다. 연결 안의 사본은 지웁니다. */
         [[nodiscard]] bool receiveMessageAppend( NetChannelType channel, SecretBuffer& inoutBytes );
 
         /**

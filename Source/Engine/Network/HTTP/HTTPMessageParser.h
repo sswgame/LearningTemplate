@@ -22,7 +22,7 @@
 #include "Engine/Network/HTTP/HTTP1MessageHead.h"
 #include "Engine/Network/HTTP/SecureURL.h"
 
-#include "Foundation/Network/StreamParseResult.h"
+#include "Foundation/Network/Transport/Stream/StreamParseResult.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 

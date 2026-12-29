@@ -7,7 +7,7 @@
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/System/Config/Network/NetEmulationPresetTable.h"
 
-#include "Foundation/Network/Transport/NetEmulationTransport.h"
+#include "Foundation/Network/Transport/Datagram/NetEmulationTransport.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/XML/ReflectedXMLAssetTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"

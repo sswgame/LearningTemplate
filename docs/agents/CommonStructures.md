@@ -342,9 +342,9 @@
 | 밖 저장소 연결의 전송 보안 · 이 기계 판정 | `TransportSecurity`(`isLocalHost` · `validate`), `NetAddress::isLoopback` | Foundation/Network/NetAddress.h | `"localhost"` 글자 비교 |
 | 푸시 배달 결과 쌓기 · 요청 id → 배달 id | `PushDeliveryQueue`(기반 `IPushNotificationProvider`), 응답 판정 `PushPayloadUtil::mapDeliveryStatus` · `computeRetryAfter`. 죽은 토큰 신호는 제공자 몫. `complete` · `trackRequest` · `takeDelivery` · `pollResults`(`PushDeliveryResult`) | Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/IPushNotificationProvider.h | 제공자마다 버퍼 · 맵 |
 | 감사 붙은 운영 쓰기를 태그로 맡기고 완료 받기 | `ServiceAuditedWriteQueue<TResult>`(`rejectInvalid` · `submit` · `takeCompletions`). 다시 읽기 · 버스 알림은 `onCommitted` 로 잇고 `pollControlCompletions` | Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceAuditedWriteQueue.h | 서비스마다 완료 버퍼 · `applyWrite`, `ServiceControlCompletion` 으로 손 옮기기, `submitWrite` 람다 |
-| 비공개 함수로 스트림 콜백 넘기기 | `StreamHandlerRelay<TOwner>`(주인이 `friend` 로 `handleOpened` · `handleReceived` · `handleWritable` · `handleClosed` 를 연다) | Foundation/Network/Transport/IStreamTransport.h | 중첩 `IStreamHandler` |
-| 되쓰는 임시 버퍼 비우기(커진 용량 놓기) | `StreamLimit::releaseScratch` | Foundation/Network/Transport/StreamTransportDesc.h | 손 `clear` + `shrink_to_fit` |
-| 스트림 위 길이 접두 프레임 | `StreamFrameDecoder`(`append` · `next`) · `StreamFrameView::appendFrame`(길이 상한을 몸을 받기 전에 본다) | Foundation/Network/Message/StreamFrameDecoder.h | 손 길이 읽기 · 버퍼 잡기 |
+| 비공개 함수로 스트림 콜백 넘기기 | `StreamHandlerRelay<TOwner>`(주인이 `friend` 로 `handleOpened` · `handleReceived` · `handleWritable` · `handleClosed` 를 연다) | Foundation/Network/Transport/Stream/IStreamTransport.h | 중첩 `IStreamHandler` |
+| 되쓰는 임시 버퍼 비우기(커진 용량 놓기) | `StreamLimit::releaseScratch` | Foundation/Network/Transport/Stream/StreamTransportDesc.h | 손 `clear` + `shrink_to_fit` |
+| 스트림 위 길이 접두 프레임 | `StreamFrameDecoder`(`append` · `next`) · `StreamFrameView::appendFrame`(길이 상한을 몸을 받기 전에 본다) | Foundation/Network/Transport/Stream/StreamFrameDecoder.h | 손 길이 읽기 · 버퍼 잡기 |
 | 감기는 16 비트 시퀀스 비교 | `NetSequence::isGreater` · `isLess` · `computeDifference` | Foundation/Network/NetProtocol.h | 맨 `<` · `>` |
 | 살아 있는 것을 늦게 들어온 연결에 알리기 · 연결마다 상태 | `NetLiveItemList` · `NetJoiningPeers` · `NetPeerBarrier` · `NetConnectionTable` | Foundation/Network/Message/NetLiveItemList.h | 키트마다 참가 목록 · 끝과 시작 차례 |
 | 관심 영역 · 복제 우선도 · 연결마다 병렬 | `NetInterestGrid` · `NetPrioritizer` · `NetParallelFor` + `NetParallelScratch<T>` | Foundation/Network/Replication | 키트마다 거리 거르기 · 누적기 |
@@ -372,7 +372,7 @@
 | 내가 모는 몸을 입력 프레임에 그리기(평면 걷기, 드문 송신) | `NetSelfPose`(`reconcile` · `update` · `computeShown`), 호스트 `NetInputAck`. 권위 폰은 `ClientPawnPrediction`, 물리 폰은 `SeatPawnReplicationClient` | Game/Framework/Runtime/Base/Network/NetSelfPose.h | 내 몸도 `NetPoseTrack`, `ClientPrediction` + `PredictionSmoother` 묶음 |
 | 호스트가 간격 두고 보낸 여러 몸 이어 그리기 | `NetPoseTrack`(`beginSample` · `observe` · `follow` · `findPose` · `getSecondsSinceSample`) | Game/Framework/Runtime/Base/Network/NetPoseTrack.h | 받은 자리 그대로, `InterpolationBuffer` + `NetRenderClock` |
 | 플레이어 제작 콘텐츠 온라인 공유(올리기 · 받기 · 신고 · 내리기) | `UserContentClient` · `UserContentProtocol`, 설정 `UserContentKitConfig` · `usercontent._listType`. 서버는 바이트를 안 읽으므로 받은 쪽이 그 종류 읽기로 검사(`applyIslandBytes`). 제재 계정은 지우지 않고 숨긴다. GM 은 `AdminTakeDownContentMethod` · `IUserContentModeration`. 예 `VoxelGameModeComponent`, 종류 글 `voxel_island` | Game/Framework/Kits/Feature/Online/UserContent | 종류마다 새 키트, 검사 없이 적용, 자유 글 제목(금칙어 필터를 지나지 않는다) |
-| 스트림에서 조각 하나를 읽은 결과(프레임 · 프록시 머리 · HTTP 머리와 응답 · RESP) | `StreamParseResult`(`Complete` · `NeedMore` · `Failed`) | Foundation/Network/StreamParseResult.h | 프로토콜마다 `Incomplete` · `Malformed` · `Invalid` 열거 |
+| 스트림에서 조각 하나를 읽은 결과(프레임 · 프록시 머리 · HTTP 머리와 응답 · RESP) | `StreamParseResult`(`Complete` · `NeedMore` · `Failed`) | Foundation/Network/Transport/Stream/StreamParseResult.h | 프로토콜마다 `Incomplete` · `Malformed` · `Invalid` 열거 |
 
 ## 렌더 · RHI
 

@@ -4,6 +4,7 @@
 
 #include "Core/Base/ReadResult.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Registry/DevOnlineExtension.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -17,8 +18,6 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Online/HTTP/OwnedHTTPClient.h"
 #include "Game/Framework/Runtime/Online/Security/NetSecurity.h"
-
-#include "Foundation/Network/DevOnlineExtension.h"
 
 namespace sw
 {

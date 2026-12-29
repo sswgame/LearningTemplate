@@ -7,10 +7,10 @@
 
 #include "Dev/Tools/Diagnostics/FrameBarrierClient.h"
 
-#include "Foundation/Network/Transport/IStreamTransport.h"
+#include "Foundation/Network/Transport/Stream/IStreamTransport.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
-#include "Unit/Foundation/Network/Transport/StreamTransportPair.h"
+#include "Unit/Foundation/Network/Transport/Stream/StreamTransportPair.h"
 
 SW_TEST_FILE_BEGIN( TestFrameBarrierClient )
 

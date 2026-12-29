@@ -6,6 +6,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
 #include "Core/Path/AbsolutePath.h"
+#include "Core/Registry/DevOnlineExtension.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/Duration.h"
 
@@ -37,7 +38,6 @@
 #include "Game/Framework/Runtime/Character/Replay/ReplayRecorder.h"
 
 #include "Foundation/Base/GameObjectHandle.h"
-#include "Foundation/Network/DevOnlineExtension.h"
 
 namespace sw
 {

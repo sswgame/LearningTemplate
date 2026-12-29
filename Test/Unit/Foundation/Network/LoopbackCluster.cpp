@@ -73,14 +73,14 @@ namespace sw::test
         }
     }
 
-    bool LoopbackCluster::startThreads( const NetEndpointThreadDesc& settings )
+    bool LoopbackCluster::startThreads()
     {
         SW_ASSERT( _listThread.empty() && "LoopbackCluster::startThreads called twice" );
         bool bStarted = true;
         for ( NetEndpoint& endpoint : _listEndpoint )
         {
             _listThread.emplace_back();
-            bStarted = _listThread.back().start( &endpoint, settings ) && bStarted;
+            bStarted = _listThread.back().start( &endpoint ) && bStarted;
         }
         return bStarted;
     }
