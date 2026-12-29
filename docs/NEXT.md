@@ -5,15 +5,13 @@
 ## 000. 차례
 
 - 차례(사용자 지시 2026-12-29): 1) 지금 범위의 작업과 그 후속 작업을 모두 끝낸다(병합 · 검증 · push 까지) → 2) 성능 최적화(0 절 · 부하) → 3) 시나리오 · 검증 시간 최적화(빌드 제외 20 분) → 4) 리팩토링. 2 ~ 4 는 앞 단계가 끝난 뒤 시작한다. 리팩토링은 성능 최적화에서 잰 값보다 나빠지지 않아야 끝이다.
-- 지금 범위: 정말 불가능한 것과 사용자 승인 · 결정이 필요한 것을 빼고 남은 줄 모두(사용자 지시 2026-12-29). Linux(7 절) · 웹도 넣는다. 이번 세션에서는 이 지시가 승인을 대신하고, 범위 밖의 새 작업은 승인을 받고 시작한다.
+- 지금 범위: 정말 불가능한 것과 사용자 승인 · 결정이 필요한 것을 빼고 남은 줄 모두(사용자 지시 2026-12-29). Linux(7 절) · 웹과 가상 기기(Android 에뮬레이터, ARM64 는 QEMU)로 되는 확인도 넣고, 실장치 GPU 는 뺀다. 이번 세션에서는 이 지시가 승인을 대신하고, 범위 밖의 새 작업은 승인을 받고 시작한다.
 - 남은 갈래를 모두 합친다 → `w-integ` 를 빌드 · 검증 · push 한다(사용자 지시 2026-12-28).
-- GameFramework 층에서 두기로 한 여섯 건은 소비자가 바뀔 때만 다시 본다(까닭과 형식 이름은 `reports/w-layer4.md` 「남긴 것」): `Runtime` 의 Arcana · Taming · Population · Dispatch(사용자 지시) · 한 장르만 쓰는 `Runtime` · `Client` 헤더 14 개(장르 뜻이 없는 부품) · Feature 키트만 쓰는 온라인 · SQL 형식 8 개와 `GameModuleExports`(엔진 서비스 경계) · `ActionCombatRoom`(쓰는 키트가 하나) · 사본에 읽고 갈아 끼우는 상태 읽기 20 줄(서로 빌리는 데이터라 필요하다) · 배우기 표와 지역 조우 표와 물약 충전(공통 몫이 한두 칸이다).
 - 묶음 검증의 load 단계 · 주기 검증의 부하 · `load-budget fill` 은 차례 2 에서만 돈다(사용자 결정 2026-12-28).
 
 ## 00. 진행 중인 물결
 
 - 이 세션만 작업자 상한 12(병합 · 검증 담당 포함, 사용자 지시 2026-12-29). 세션이 끝나면 이 줄을 지운다.
-- 병합할 때 갈래 커밋 본문 · 보고의 남긴 것은 고치거나 이 문서의 줄로 옮긴다.
 - WGSL 표본을 굽는 단계를 둔다(`reports/w-left10.md` 남긴 것 7).
 - 쿠킹본(씬 · 프리팹) 바이트 골든 해시 테스트를 둔다(커밋 남긴 일 59): 고정 XML 입력을 `writeBinary` · `writeCookedBinary` 로 쓴 해시를 한 번 실행해 얻어 적는다. 같은 줄의 50 은 확인만 남았다: RenderDoc 을 붙인 무인 시나리오에서 `renderdoc.capture` 가 `.rdc` 를 만드는지 본다(`reports/w-left13.md`).
 
@@ -24,11 +22,10 @@
 ## 2. 개명 · 구조 정리
 
 - Source(Test 제외)의 지나치게 나뉜 .h · .cpp · .inl 을 추적 · 관리할 수 있는 수준으로 합친다(사용자 지시 2026-12-29). 대상 조사 `reports/w-filemerge.md`, 합치기는 지금 갈래들이 합쳐진 뒤. 중점은 파일 개수가 아니라 단일화 · 공통화를 통한 유지보수다: 중복을 정본 하나로 모으는 것이 먼저이고, 성격이 다른 것을 개수 때문에 한 파일에 붙이지 않는다.
-- 파일 · 형식 · 함수 · 변수 이름과 폴더 배치의 일관성을 전체에서 맞추고 린트로 올린다(조사는 세션 보고 `reports/consistency-*.md`). 기준은 `NamingCpp.md` 에 적힌 사용자 컨벤션이고 업계 기준은 그 문서가 정하지 않은 것에만 쓴다(사용자 결정 2026-12-29). 규칙은 사용자 승인 없이 바꾸지 않는다. Kind → Type · 함수와 변수 이름 개명 뒤 남은 몫:
-  - 옛 낱말 `kind` 를 막는 범위(`NamingWords.json` 의 `_scopedWords`)를 `Scripts` · `cmake` · `Tools` 와 문자열로 넓힐지 정한다(지금은 `Source` · `Test` 식별자만 본다). 그대로 두는 것: 일반 영어 "other kind" 5 곳(`AnimationSet.cpp` · `AnimationGraphAsset.cpp` · `XMLSerializer.cpp` · `RHIDrawDiagnostics.cpp` · `IRHIDevice.cpp`)과 외부 철자(VS Code API · clangd AST · LSP · `.vscode/tasks.json` · libclang) — `reports/w-kind.md` 남긴 것 2 ~ 4.
+- 파일 · 형식 · 함수 · 변수 이름과 폴더 배치의 일관성을 전체에서 맞추고 린트로 올린다. 기준은 `NamingCpp.md` 다. 남은 몫:
   - NEXT 가 적지 않았던 나머지 `…Type` 열거를 Type(무엇인지) · Mode(어떻게 도는지)로 다시 판정한다(기준은 NamingCpp, `reports/w-verbs.md` 남긴 것 2).
   - 금지 동사 가운데 업계 용어 자리가 있어 린트가 막지 못하는 것(`setup` · `startup` · `build` · `construct` · `generate` · `tick` · `push`)을 린트로 볼지 정한다. `startup` 은 생성자 초기화 목록의 `_startupExtension( … )` 을 함수로 읽는 오탐부터 고친다(`reports/w-verbs.md` 남긴 것 1).
-- code-simplifier 의 남은 몫. 연관된 것끼리 나눈 열셋 묶음은 끝나 합쳤다. 새 헤더 · 파일 분리는 하지 않는다. 묶음마다 덮은 범위와 두기로 한 까닭은 `git log -S'덮은 묶음' -- docs/NEXT.md` 와 묶음의 병합 커밋에서 찾는다.
+- code-simplifier 의 남은 몫. 연관된 것끼리 나눈 열셋 묶음은 끝나 합쳤다. 새 헤더 · 파일 분리는 하지 않는다. 다시 보지 않는 것과 두기로 한 까닭 · 묶음마다 덮은 범위는 `git log -S'덮은 묶음' -- docs/NEXT.md` 와 묶음의 병합 커밋에서 찾는다.
   - 데이터 · XML 읽기(`reports/w-simplread.md`): (1) 읽기 실패를 따로 남기는 14 곳과 형식별 손 루트 판정 18 형식(목록은 보고 「남긴 것」 1 · 2)을 하나씩 보고 `readTextAssetOrLog` · `loadAssetDocument` 로 옮길 수 있는 것을 옮긴다. (2) `AnimationSet::parseChained` 가 손으로 합치고 파싱하는 곳을 문서 입구로 옮긴다(재귀와 판 올리기가 있다). (3) SRPG 의 모르는 기본 지형은 오류를 남기고도 막힌 칸으로 계속 간다 — 설정 함수가 실패를 돌려주게 한다. (4) 상속 로더 셋(`RigAsset` · `RetargetProfile` · `AnimationGraphAsset`)이 합친 글을 `parseData` 로 한 번 더 합치는 비용을 잰다.
   - 렌더 데이터 · 셰이더에 남은 같은 묶음(`reports/w-simplpass.md` 남긴 것 1 ~ 4): (1) `forward_pipeline.xml` 과 `deferred_pipeline.xml` 에 같은 패스가 아직 있다(109 · 74 · 51 · 50 줄: 블룸 피라미드, 피사계 심도 ~ 모션 블러, 사본 · 왜곡, 볼륨 안개 근처). 공통 뼈대를 `scene_view.pipelinebase.xml` 에 두고 고유 패스를 `_before` 로 끼우면 고치는 곳이 1 이 된다. 먼저 장면 색 첨부 이름 `LitColor` · `SceneColor` 를 하나로 해야 하고, `LitColor` 는 C++ 6 파일과 셰이더가 안다. 골든을 돌릴 수 있는 갈래에서 한다. (2) 반투명 누적 · 합성 패스 29 줄이 `forward_order_independent` 와 `deferred_order_independent` 에 있다(부모가 하나뿐이고 renderfeature 는 뷰 패스를 싣지 않는다 — 실을 수 있게 하면 모인다). (3) `lighting.hlsli` 와 `shading_model.hlsli` 의 `SurfaceBRDF` 선언 · 초기화 27 줄. (4) 빛 커서 고리(`hair_shading.hlsli` · `toon.hlsl`) · 에뮬 바인딩 `switch`(`binding_texture.hlsli`) · 머티리얼 칸 구조체 · DBuffer 첨부 3 줄의 반복. (3) · (4)는 셰이더마다 몸통이나 칸 순서가 달라 모을 수 있는지부터 본다.
   - 열셋 묶음이 줄 단위로 보지 않은 곳을 같은 기준(단일화 / 공통화 · 과설계 · 과분할 · 이름 · 컨벤션 · 헤더와 cpp 합치기 · 어긋난 주석)으로 본다:
@@ -37,34 +34,23 @@
     - 시나리오: hub 밖 시나리오(editor · testbed · engine)의 단계 본문.
     - 입력 · 에셋 참조 헤더에서 읽고 남긴 두 가지(`reports/w-simplwatch.md` 남긴 것 1 · 2): `InputMapParams.h` 의 Bind · Axis1D · Chord 인자 구조체가 `_layer` · `_time` · `_bNegate` · `_taps` 를 따로 적는다 — 기반 구조체로 올릴 수 있는지 리플렉션 상속부터 본다. `AssetRefBase.h` · `CatalogKey.h` 의 쓰지 않는 전방 선언 `class SerializeContext;` 2 곳은 여기에 기대는 파일이 없는지 전체 빌드로 보고 지운다.
   - 풀이 없는 약칭 번호(`G1` · `P9` · `S5` · `(R2)` 등, 지운 계획 문서의 번호)를 주석에서 뜻으로 풀거나 지운다(`reports/w-simpldata.md` 남긴 것 5): hub 시나리오 XML 만 43 파일이고 Source · Scripts 주석에도 있다. 표기가 갈리지 않게 한 갈래에서 모두 고친다.
-  - 읽고 두기로 해 다시 보지 않는 것:
-    - 에셋 · 저장 · 데이터: 자동 저장 읽기 · `AssetReferenceFields` · `EditorAssetIndex::findDependencies` · 상태 저장의 씬 참조 셋 · 테스트의 바이트 복사 54 곳 · `ScenePhysicsSubsystem` 의 부분 구간과 `StateIO.cpp` 의 이어 붙이기 · 씬 서브시스템 셋의 `readSaveState` · `Material::loadComposed` · `InputMap::loadDefinition` 의 파일 없음 경고 · `loadRootOrWarn` 을 쓰는 곳 · 없어도 되는 사용자 파일의 기본값 · 값을 돌려주는 바이트 복사 4 곳(`AssetHotReloadSubsystem` · `ObjectClipboardSubsystem` · `EditorUndoHistorySubsystem` · `ImGuiEditor`) · `collectHashes` 의 안정 정렬과 `std::unique`(같은 틱의 처음 것을 남긴다) · `UserAppearancePresetStore` 와 캐릭터 에디터 프리셋의 읽기 콜백.
-    - 틱 · 에디터 · RHI: 태스크 만들기 → 그룹 → 제출의 반복 17 곳 · `TestNetEndpointThread.cpp` 의 재시도 고리 4 곳 · 테스트의 `ThreadUtil::yield` 46 곳 · 키트의 경과 시간 누적 · 틱 뒤에 비우는 시간 칸 13 파일 · `SceneNavigationSubsystem` 의 태스크 서비스 nullptr · `EditorDocumentPanel.cpp` 의 작업 공간 없음 3 곳 · `ClipTrackEditModel` 과 `PairedAnimationEditModel` 의 고른 번호 · D3D12 `registerBindless*Native` 머리 5 곳 · DX12 와 Vulkan 의 전송 작업 배관 · bindless 조회의 한 줄 override 10 곳 · 플레이 사본 편집을 허용하는 `InspectorViewModel::renameObject` · `InspectorImportEditModel::setOverride` 의 루프 · 앞단 판정이 다른 `loadDocument` 셋(MaterialGraph · Sequencer · PairedAnimation) · `AdminToolConnection` 의 실패 반환 5 곳 · `AdminToolSubsystem` 의 요청 조립 · `RHITextureTransferUtil` 의 `releaseTakenReadback` · GL 그래픽스 · 컴퓨트의 링크와 저장 반복 · 템플릿 인자 이름 `FnRetire` · `IsDoneFn` · D3D12 루트 시그니처 실패의 덧로그 · 장치마다 긴 `initializeInternal` · `RHIDiagnosticSwitches.h` 의 구성 셋을 고르는 상수(삼항을 없애면 즉시 호출 람다가 된다).
-    - 렌더 · 진단 · 도우미: `applyInternalPassRenderState` · `formatMaterialColor` · 표본의 최소 · 최대 · 평균 3 곳 · `WaterBodyComponent.cpp` 강 선분 비율 · `CharacterGeometryUtil::makeUnitOr` · `PixelPerfect` 와 `BattleRoyale` 의 `floor( x + 0.5 )` · 한 영역만 쓰는 도우미 · 테스트의 손 기대값 · 글 도우미(`indentLines` · `escapeCell` · `joinFrom` · `makeUniqueKey` 류) · 제곱한 반경을 미리 셈해 견주는 거리 판정 17 줄 · Engine 층의 파괴 변형 감쇠 2 곳 · `MSDFShape` 의 double 벡터(쓰는 파일이 하나) · `ProfilerViewModel.cpp` 의 객체 · 컴포넌트 세기(루트 수와 타입 표를 한 번에 센다) · 단위가 열 이름인 HUD 줄과 전송률 · 로그 · 카운터의 KB 나눗셈.
-    - 게임 · UI · 몸: Fighting · LaneBattle 의 `int32` 승자 판정 · 장르별 상태 효과 열거 · 입력 액션 선언만 보는 2 곳(RTS · 도시 건설)과 `MetroidvaniaViewComponent` 의 지도 닫기 · 월드 앞 방향 `transformVector( float3{ 0, 0, 1 }, world )` 약 25 줄 · `CharacterMovementComponent::findButton` 과 `PawnComponent::findOwnerButton` · 2D / 3D 컨트롤러 · 캡슐 끝점 2 곳 · 움직이는 바닥의 yaw 2 곳(`HubPawnReplication` · `ShooterFloorStep`) · 테스트의 바닥 · 골격 도우미 · `PhysicsSettings.cpp` 의 "foot IK" 영어 문구 · `GameModeViewComponent::ensureHUDViewModel`(디렉터가 고른 형식을 담는다) · 부르는 곳이 하나씩인 `UIOwnedScreen( ui, X::open(…) )` 5 곳(옷장 · Metroidvania 지도 · 가방 · 상점 · 로딩 확인 창) · Engine UI 의 `Widget` · `WidgetTree` · `Layout` · `Style` 과 메뉴 화면에 남은 2 곳 이하의 중복 · 키트별 HUD 뷰모델의 `setPhase`(열거형이 다르다) · `FriendListScreen` 과 `ServerBrowserScreen` 의 `rebuild` 틀 · `CustomizationScreen` · `AreaMapScreen` · `ChatScreen` · `InventoryShopDemoComponent` 의 시연 흐름 · 테스트만 넣는 `NetSimulationSampleSettings::_pfnMoveSource` · 입력 초점을 `sendMove` 와 `readKeyboardMove` 에서 두 번 보는 `NetSimulationSampleGame`(테스트가 넣는 입력 원천은 초점을 검사하지 않는다).
-    - 온라인 · 스레드: `PartyLobbyLogic::submitStep` 의 라우터 없음(종료 뒤에만 닿는다) · `EconomyOnlineServerKit` 의 초기화 실패 길 · 소유자를 정하지 않는 오디오 스레드 역할 · Shipping 에서도 묻는 스레드 id 원자값(`EventDispatcher` · `AudioEngine::_gameThreadID` · `TaskSubsystem` · D3D12 `_frameThreadID` · `IRHIDevice` · GL 컨텍스트 소유자) · `SeqlockWriterCheck` · `AdminService` 의 GM 지시자 두 벌 · `MatchQueueLogic` 의 완료 만들기 · `EconomyStoreLogic` 의 `probe` 반복 · 밖에서 볼 수 없어 회귀 테스트가 없는 `LoginLogic::_abandonedTagSet` 정리.
-    - 시나리오 · 스크립트: `WaitUntil` 바로 뒤의 같은 조건 `Expect` 52 줄(`Expect` 는 다음 프레임에 돌아 지우면 뒤 단계의 프레임이 밀린다) · `shooter_3d_enemy_death` 와 같은 `shooter_3d_slice` 의 앞부분(합치면 골든 기준선이 바뀐다) · `setup.py` 의 post-checkout 덮어쓰기(WSL 클론까지 setup 을 다시 돌린 뒤에는 지운다) · `FrameProfileReport::_allocationsPerFrameX10` 의 고정소수점(보고 데이터 칸이다) · Scripts 의 `_MASK64` 와 `DIGEST_MASK` · `DEV_CONFIG_PATH` · 한 줄 정규식 · `WORD_PATTERN` · `source_domain` 과 `development_domain` · `_CacheField` · `resolve_modules` 와 `serialized_rename` 의 닮은 코드 · `tool_install` 의 LLVM 최소 풀기.
 - 코딩 컨벤션 위반에서 남은 것을 고친다(`reports/w-convention.md` 남긴 것 3 ~ 6. 나머지 항목은 고치고 린트로 올렸다):
   - TU 도우미의 꼴이 CppStyle "Internal 규칙" 과 다르다: 상수만 든 `XxxInternal` 구조체 약 229 는 익명 네임스페이스의 맨 `constexpr` 로, 함수 하나짜리 약 377 은 자유 함수로 바꾼다. 기계 작업이라 다른 갈래가 적을 때 한 번에 한다.
-  - 사용자 승인 필요 — 셰이더에서 낱말 표에 없는 낱말 378 줄(iris · brdf · scanline · footprint · lane · `g_SwBindlessTex2D` 의 tex 등). 정할 것은 낱말마다 표(`Scripts/lint/tables/NamingWords*.json`)에 올릴지 이름을 풀어 쓸지다. 권고: 그래픽스 용어(iris · brdf · scanline · footprint · lane)는 올리고 줄임말(tex)은 `Texture` 로 푼다.
-  - 사용자 승인 필요 — 린트 `naming-words` 의 범위를 넓힐지. 지금은 구조화 바인딩(`auto& [ key, value ]`)의 이름과 `Tools/DCC` 의 모듈 파일 이름을 보지 않는다. 권고: 둘 다 넓힌다(이미 있는 규칙을 그 자리에도 대는 것이라 규칙 문서는 그대로다).
+  - 셰이더에서 낱말 표에 없는 낱말 378 줄을 고친다: 업계 용어(iris · brdf · scanline · footprint · lane)는 `Scripts/lint/tables/NamingWords*.json` 에 올리고 줄임말 tex 는 `Texture` 로 푼다(사용자 결정 2026-12-29).
+  - 린트 `naming-words` 를 구조화 바인딩(`auto& [ key, value ]`)의 이름과 `Tools/DCC` 의 모듈 파일 이름까지 넓힌다(사용자 결정 2026-12-29).
 - 하나를 더할 때 고치는 곳이 2 이상인 확장 지점의 남은 몫을 줄인다(형식 이름과 건별 까닭은 `reports/w-extpoints6.md` 「남긴 것」, 손 표 `Source` 154 줄 · `Test` 7 줄): (1) 저장 · 데이터 글에 쓰여 열거로 남는 종류 약 60 형식 — 생성기가 열거자 옆의 구조체 값을 실어야 1 이 된다. 이것을 만들지부터 정한다(생성기를 빌드할 수 있는 메인 폴더에서). (2) 이름은 헤더, 줄은 `.cpp` 의 함수를 드는 14 형식과 `switch` · 여러 표가 함께 쓰는 10 형식 — 지금 꼴로는 줄 포인터로 바꿔도 2 다. (3) 다른 층 · 모듈의 열거에 제 값을 주는 표 24. (4) 엔진 서비스 없이 도는 글 표 7. (5) 카탈로그의 손 줄: 손 읽기가 섞인 `readChildrenInto` 46 줄(22 파일), 비대칭 공포 규칙의 칸 안의 칸 7 줄, Game 편집 모델의 원소 이름 상수 31 개. (6) `Test/` 의 손 표 3. (7) 온라인 서비스에서 표의 줄 밖에 또 적는 둘(`reports/w-onlinetable.md` 「남긴 것」): 다른 서버로 중계하는 알림의 `OnlinePushRelayEntry` 11 줄(빠지면 받는 서버가 실행 중에 오류를 남긴다)과 메서드를 묶어 다르게 다루는 판정 5 개(`AdminProtocol` 의 셋, `EconomyService.cpp` 의 `isShopTrade` · `needsIdempotencyKey`). RHI 백엔드 · 플랫폼 OS · 서드파티 값 대응은 예외다(CommonStructures).
 - Core · Foundation 밖의 겹친 공개 함수를 합친다(사용자 지시 2026-12-29, 조사 표 `LT-wt/notes/w-overload-engine.md` · `w-overload-rest.md`). 기준은 Core · Foundation 과 같다: 기본 인자를 늘리지 않는다(사용자 지적). 호출처가 적으면 기본값 없이 필수 인자로 합치고, 많으면 오버로드를 남긴다. 끝난 Core · Foundation 의 판정은 `reports/w-overcore.md` 에 있다.
-- 구조체 · 클래스 가운데 합칠 수 있는 것은 합치고 .cpp 로 넘길 수 있는 것은 넘긴다(사용자 지시 2026-12-29, 조사 표 `LT-wt/notes/w-types.md`, 작업자 자리가 비면 띄운다).
+- 아래 층 .cpp 의 REFLECT 제약 때문에 헤더에 남긴 형식 27 곳(`AssetPackIndexEntryDef` · `InputMap…Params` · `ContentPackParams` · `CultureCurrencyDef` 등, 목록은 `reports/w-types.md` 남긴 것 1)을 그 .cpp 로 옮긴다. 제약은 풀렸다(`54cde3e01b7`).
 - 한 클래스에만 딸린 형식은 그 클래스의 내부 형식으로 바꾼다(사용자 지시 2026-12-29, 조사 표 `LT-wt/notes/w-nested.md`, 형식 정리와 함께). 예외: 헤더에 include 문제(앞 선언 불가 · 순환 · 층)가 생기는 것. `.cpp` 만 달라지는 것은 예외가 아니다. 자기 `.h`/`.cpp` 를 가진 클래스 117 개도 넣는다: 주인 헤더에는 앞 선언만 두고 정의는 따로 둔 헤더와 .cpp 로 나눈다(형식마다 파일을 만들지 않고 주인마다 한 쌍으로 묶는다. 작으면 주인 파일에 그대로 둔다 — 사용자 지시 2026-12-29)(사용자 지적 2026-12-29). include 때문에 뺀 것은 주인만 쓰면 `unique_ptr` 과 앞 선언으로 푼다(값 형식 · 매 프레임 많은 것은 CppStyle pimpl 기준대로 둔다).
 - **일이 많은 클래스는 책임별 내부 형식으로 쪼갠다**(사용자 지시 2026-12-29, 예: GameObject). 차례는 단일화가 먼저다. 모은 결과가 비대해져 관리가 어려우면 주인은 하나로 둔 채 내부 클래스로 다시 나눈다. 나누느라 다시 흩어지지 않는다(사용자 설명 2026-12-29). 함께 바뀌는 상태 · 불변식 단위로 옮기고(줄 수 기준 아님), GameObject 는 컴포넌트 저장 · 틱 관리를 내부 클래스로 옮기되 기존 공개 함수는 넘겨주는 래퍼로 남겨도 된다. 호출처는 바꾸지 않는다(사용자 결정 2026-12-29). 바깥이 알 필요 없는 상태 · 함수는 내부 클래스만 갖고, friend 도 주인 전체가 아니라 해당 내부 클래스에만 연다. 바깥 코드가 실제로 부르는 것만 주인에 남긴다(사용자 지적 2026-12-29). 내부 클래스는 바깥 클래스를 가급적 friend 로 선언하지 않는다. 바깥은 내부 클래스의 public 만 쓰고, 내부도 바깥의 private 을 뒤지지 않고 필요한 값을 인자로 받는다. 피할 수 없는 자리는 이유를 적는다(사용자 결정 2026-12-29). 조사 `LT-wt/notes/w-split.md` 뒤에 위 내부 형식 줄과 같은 파일 규칙으로 옮긴다. GameObject 첫 후보: 틱 장부(`_listTickItem` · `_arrTickIndex` · `_tickPrerequisiteCount` · `_bTickDirty` 와 `ReflectAccess<GameObjectTickAccessTag>`), 컴포넌트 저장소(목록 · 풀 슬롯 · `ScopedComponentIDRestore`). 저장 목록(`_listComponent`)까지 옮긴다 — 저장소를 `REFLECT_CONTAINER` 형식으로 만들고 멤버 이름 `_components` 를 지키면 XML 이 그대로일 수 있다 — 먼저 확인하고, 안 되면 데이터 · `kComponentListKey` 코드 · 세이브를 함께 바꾼다(사용자 의견 2026-12-29). 조사 결과 쪼갤 클래스 24.
 - 설계 1: 카탈로그 참조 표를 C++ `CatalogKey<Tag>` 선언에서 생성한다. `file` · `defaultAttribute` 삭제 줄 뒤(사용자 승인 2026-12-29, 상세 `LT-wt/notes/w-design.md` 의 같은 번호).
 - 미니게임 등록에서 남은 것(`reports/w-minigame.md`): (1) 입력 맵 줄은 설정 파일에 남았다. 미니게임 줄로 옮기려면 쿠커 · 편집기 입력 맵 패널이 읽는 목록을 엔진이 등록받는 구조가 먼저 필요하다. (2) `shooter_3d/` 바로 아래 시나리오 8 개는 `chain` 없이 게임 체인에서 돈다: leaking_pane · lens_blood · lens_water 는 게임 체인의 시한에 닿는지 본 뒤 정하고, aim_assist · device_gyro · dressing_mirror · gyro_aim · swap_cancel 은 `shooter3d` 에 넣을지 정한다.
-- 개발 도구만 부르는 런타임 공개 함수 1,284 개를 도구로 옮긴다(사용자 지적 2026-12-29: 테스트 · 개발 도구만 부르는 함수는 런타임 클래스에 두지 않는다. `REFLECT( DevOnly )` 나 DevTools 모듈로 옮긴다). w-public 이 옮긴 것은 23 개다. 나머지는 비공개 값을 읽거나 도구 여러 파일이 써서 남겼다(`reports/w-public.md` 「버린 가설」 · 「남긴 것」 2). 게임 기능인데 아직 쓰는 게임이 없어 테스트만 부르는 함수는 남긴다(사용자 결정 2026-12-29).
+- 개발 도구만 부르는 런타임 공개 함수 1,284 개를 도구로 옮긴다(사용자 지적 2026-12-29: 테스트 · 개발 도구만 부르는 함수는 런타임 클래스에 두지 않는다. `REFLECT( DevReflect )` 나 DevTools 모듈로 옮긴다). w-public 이 옮긴 것은 23 개다. 나머지는 비공개 값을 읽거나 도구 여러 파일이 써서 남겼다(`reports/w-public.md` 「버린 가설」 · 「남긴 것」 2). 게임 기능인데 아직 쓰는 게임이 없어 테스트만 부르는 함수는 남긴다(사용자 결정 2026-12-29).
 - 값을 하나 더할 때 두 곳 이상을 고치는 열거 19 종이 남았다(자리와 까닭은 `reports/w-switch7.md` 「남긴 것」, 판정은 합칠 때 코드를 읽고 정했다). 외부 API 값 대응은 예외다.
   - 런타임 글 메타데이터 칸 하나를 더하려면 세 곳을 적는다: `PredefinedAnnotationField.xxx` 의 줄 · `ParsedPropertyInfo` 멤버 · `PropertyMetadata` 멤버(`reports/w-enums.md` 「남긴 것」). 플래그 칸 · 에디터 칸도 함께 쓰는 애노테이션 표 전체의 구조라 표가 멤버까지 내게 할지부터 정한다(생성기를 빌드할 수 있는 메인 폴더에서).
-  - 고치지 않는 1 종: `LayoutValueType` — 값 하나가 새 인코딩이라 형식 분류(`MemberCollector`)와 코드 내기(`LayoutSchemaGenerator`)가 값마다 다른 구현이다. 표로 묶어도 새로 쓸 코드가 줄지 않는다.
-  - 층이나 주인마다 구현 코드가 다른 18 종(`SerializeFormat` · `PropertyFieldCategory` · `CacheOperation` · `KartItemType` 등)은 한 줄에 담으면 층을 거스른다. 같은 주인 안에서 두 번 나열하는 자리가 새로 보일 때만 고친다.
 - 금지 이름 표를 줄인다: 병합 안 된 갈래가 없을 때 개명 이력 줄을 비우고 `CLAUDE.md` · `NamingCpp.md` · `preflight` 문장을 고친다.
-- 게임 프리셋의 `_packRoot` 칸을 지울지 통합 빌드에서 정한다.
 - 빌드 폴더의 옛 산출물(`ImportLibraryStage`, 옛 `generated` · `Lib` · `Bin/Packs` · `LocalState` · `DerivedData`, `CookedPacks.txt`)을 지우고 다시 쿠킹한다.
-- `REFLECT_CONTAINER` 삭제 여부(보류).
-- 허브 현지화 키 101 개의 ja 번역 여부와 데이터의 한글 원문 157 줄(`Content/game/hub/resource`)의 원문 언어를 함께 정한다(영어 원문 + ko 번역으로 바꿀지. 허브 프로젝트의 문화권이 ko 뿐이다).
+- 허브 데이터의 한글 원문 157 줄(`Content/game/hub/resource`)을 영어 원문으로 바꾸고 한국어는 번역으로 둔다(사용자 결정 2026-12-29).
 - 인스펙터의 Unparent 단추를 누르는 회귀 테스트를 만든다(`reports/w-simpleditor.md`): 돌리고 옮긴 부모 아래의 오브젝트를 떼도 월드 위치가 그대로이고, 플레이 중에는 거절하고, 되돌리기 하나로 돌아온다. `EditorSceneCommands::unparent` 를 부르는 테스트가 지금 없다.
 - 저장 코드에서 같은 것을 여러 번 적는 자리 셋을 고친다(`reports/w-simplsave.md` 남긴 것 3 · 9 · 10): (1) `uint8` 깃발을 `StateIO::value` 로 읽으면 0 · 1 밖의 바이트를 받아들이는데 형식이 막지 못한다 — 저장되는 `uint8` 깃발 칸을 `bool` 이나 깃발 형식으로 바꿔 `value` 하나로 거절되게 한다. (2) 새 에셋 글의 `formatVersion="0"` 4 곳(머티리얼 그래프 · 프리팹 · 씬 템플릿, `MaterialGraphCompileResult.cpp`)을 그 종류의 지금 판에서 만들어, 판을 올릴 때 고칠 곳을 하나로 줄인다. (3) 바이트를 글 뷰로 보는 `reinterpret_cast<const utf8*>( x.data() ), x.size()` 45 줄(40 파일)을 `StringUtil` 의 뷰 함수 하나로 모은다.
 - 기술 데이터의 남은 몫(`reports/w-onesource.md` 「남긴 것」. 격투 기술과 출격의 총 · 탄 · 방어구 · 치료는 한 줄로 모았다):
@@ -173,12 +159,10 @@
 ## 1. 통합 빌드에서 할 일(메인 폴더, 시나리오는 `dev/automation` 아래)
 
 - w-devname 합친 뒤 검증: 투사체(`ProjectileSimulation`) · 상점(`ShopManager`) · 게임 플래그(`GameFlags`)의 저장 칸 10 개가 개발 구성과 배포 구성에서 똑같이 저장되는지 실행으로 확인한다(개발 구성에서만 빠지던 결함을 `0e9091fbfa6` 에서 고쳤고 실행 확인은 안 됨).
-- 서비스 창구를 자유 함수에서 정적 함수로 옮긴 뒤(`EngineScopeUtil` · `EngineThreadAccess` · `EditorSubsystem` · `GameInstanceSubsystem`) 처음 빌드 · 링크한다: Engine · GameFramework · Editor · SWGame DLL 의 내보내기가 맞는지와 `linkGameSubsystems` · `linkEditorSubsystems` 를 부르는 모듈 기동을 본다.
 - 서식 몸통이 헤더 템플릿에서 `FormatString.cpp` 로 간 뒤 `StringBenchTest` 가 10 % 넘게 느려지지 않았는지 잰다(`reports/w-freefnowner.md`, 성능 작업이라 사용자가 지시할 때만. 빌드 · 링크 · 단위 테스트는 통과했다).
-- 뜻이 같은 열거를 정본 하나로 합친 뒤(`reports/w-enum.md`) 감시 값 이름이 바뀐 시나리오 가운데 묶음 범위 밖이라 돌지 않은 것을 돌린다: `party_arena` · `party_items_attack` · `paired_warp` · `bow_shoot` · `shooter_3d_ward` · `beast_hunt_board_battle` · `hero_shooter` · `hub_server_rules` · `hub_server_slice` · `nile_city_gamepad_cursor`(단위 테스트와 두 프로세스 시나리오는 통과했다. 주기 검증이 돈다).
 - `-scenario-backends=all -rhi-validation` 으로 시나리오 전체를 돌려 장치 소실 · `RHI.AllocationLeak` 0 을 본다(묶음 검증의 로그에서 `Serialization.*` · `XMLFields.DefaultUnrestored` · `Xml.ElementReadFailed` 는 일부러 틀린 입력을 넣는 테스트의 것뿐이다).
 - 결정성 비교에서 다시 진 네 건의 원인을 고친다(dx12 · `d10942ed239`, 견준 19 건 가운데 15 통과. 명령: `py -3 -m Scripts scenario-bisect <체인> <단계> --determinism --backend dx12 --preset Ninja-Release`, 값은 `reports/verify11.md`): (1) `auto_exposure` — 혼자와 두 번 이어가 `exposure_first` 6,221 · `exposure_adapted` 21,317 화소에서 1 다르고 `exposure_settled` 는 같다. 두 실행의 걸음 · 기다린 프레임 수는 같으니 프레임 수 탓이 아니다. `camera.cut` 바로 뒤의 `<WaitUntil watch="Render.ExposureAdaptation" atMost="0.01">` 가 한 번도 재지 않은 값 0 을 보고 바로 참이 돼 어두운 벽에 적응하기를 기다리지 않는다 — 기록을 새로 시작하면 재기 전까지 참이 될 수 없는 값을 두고 다시 견준다. (2) `shooter_3d_enemy_death` · `shooter_3d_slice` — 먼 적 둘레(x 331 ~ 367 · y 77 ~ 96)의 3 ~ 38 화소가 1 ~ 2 다르다. 뷰 기록 시작 프레임을 고친 뒤에도 남았으니 원인이 그것만은 아니다. (3) `character_surface` — `clean` 의 머리카락 가장자리 한 화소(1049, 235)가 1 다르다. 함께 고칠 것: 견줄 사진 단계가 없는 `ui_capture` 를 손으로 `--determinism` 으로 부르면 "앞 단계에 따라 다르다" 로 진다 — 주기 검증처럼 `takes_compared_photo` 로 먼저 가린다. `shooter_3d_slice` 는 묶음 검증에서도 한 번 졌다(`672ef563f1e`, dx12 의 `death_e` 가 골든과 1.2014 % 다름, 한도 1 %). 쓰러지는 적의 자세만 달랐고, 앞 단계 22 개를 붙여 다시 돌리면 통과했다.
-- 골든이 바뀌었는지 남은 7 개 시나리오에서 본다: `kaykit_characters` · `kaykit_rig` · `extension_pass` · `scan_props` · `bow_shoot` · `customize_head_hidden` · `shooter_3d_autoplay`. 골든 파일이 있는 나머지 115 개는 `9e1b9735ec2` 의 묶음 검증에서 네 백엔드가 다르지 않았다(백엔드가 기능을 받지 않아 건너뛴 두 건은 뺀다). 앞의 일곱은 묶음 범위 밖이라 주기 검증이 돈다.
+- 골든이 바뀌었는지 남은 3 개 시나리오를 네 백엔드에서 본다: `bow_shoot` · `customize_head_hidden` · `shooter_3d_autoplay`(주기 검증이 돈다).
 - `kaykit_combat` 의 `kaykit_combat_down` 이 골든과 다른 까닭을 찾는다(`9e1b9735ec2` 의 주기 검증, 네 백엔드가 똑같이 1.5208 % 다름, 한도 1 %): 서 있는 사진은 같고 쓰러진 래그돌의 자세만 다르다. 골든을 뜬 `cf15e889b5b` 뒤의 변화다. 에셋 대기 뒤 게임 시각이 앞당겨진 탓인지부터 보고, 맞으면 다시 기록한다.
 - 겹친 미니게임에서 돌아온 바로 다음 프레임의 누름이 발동으로 잡히지 않는 까닭을 찾는다(`card_room` 이 두 걸음을 지나 누르게 피해 갔다 — 입력 맵 다시 읽기 · `resetFrameState` · 게임 레이어 켜고 끄기는 그 구간에 없고, 4 프레임을 눌러도 잡히지 않는다. 가상 입력이 그 프레임에 장치 상태를 비우는지부터 본다).
 - 저장소 밖에 둔 서버 설정에 새 필수 칸 넷을 적는다(`reports/w-onlineleft.md`, 없으면 서버가 뜨지 않는다): 경제 `_policy` 의 `_maxPendingReceiptPerAccount` · `_maxPendingReceiptCount`, 라이브 운영의 `_eventReloadPeriod` · `_eventStartGrace`.
@@ -191,15 +175,14 @@
 - 가라앉은 사원의 늑대 몸을 화면으로 본다(`reports/w-temple.md`): 방향(+Z 를 앞으로 보았다) · 크기 · 걷기 섞임. `sunken_shrine_slice` 에는 사진 단계가 없다.
 - Blender 애드온을 Blender 안에서 한 번 돌린다(`reports/w-convention.md`): 모듈 파일과 이름이 snake_case 로 바뀐 뒤 bpy 를 쓰지 않는 모듈만 불러 봤다.
 - Linux · Android · 웹만 짓는 코드를 처음 컴파일한다(이 묶음의 개명 · 상수화 뒤 한 번도 짓지 않았다): `GL/Linux` · `Backend/Linux` · `Device/Web` · `WebWindow.cpp`, `InputSubsystemX11.cpp` · `WaylandTextPainter.cpp` · `WaylandShmBuffer.cpp` · `WaylandSplashBackend.cpp`(뒤는 구문 검사도 하지 못했다) · `LinuxGamepadBackend.cpp` · `ATSPIAccessibilityBridge.cpp` · `ScopedAndroidJNI.cpp` · `PlatformInputSubsystem.cpp` 의 Android 갈래, `X11Window.cpp` · `TestFilePosix.cpp` · `TestServiceManagerChannelSocket.cpp`(`w-internal` 의 개명), GCC · emcc · NDK 의 `StructRows` 단언 · `RHIPlatformBackendTable` · `getEnumText`, Linux 의 libEngine.so 링크(`undefined reference to inflate` 류) · Vulkan 백엔드의 `VulkanRHIBarrier.h` 와 `VulkanRHISwapChain.cpp` 의 Linux 갈래, 끝에서 `<이름>.cpp.gen.inl` 을 include 하는 Linux 전용 `.cpp`. `w-folders` 가 옮긴 폴더도 이 구성들에서 처음 짓는다. 서비스 창구 이름을 바꾼 넷도 본다: `XTestInputInjectorSubsystem.cpp` · `WebPackChunkSource.cpp` · `ATSPIAccessibilityBridge.cpp` · `TestAndroidAssetFileReader.cpp`. 자유 함수를 옮긴 플랫폼 파일도 처음 짓는다: `LinuxWindowBackend.cpp` · `WaylandWindow.cpp` · `LinuxFileWatcher.cpp` · `PosixCrashHandlerProcessHook.cpp` · `PosixCallStackCapture.cpp` · `WebGPURHIDevice.cpp` · `WebSocketStreamTransport.cpp` · `AndroidMain.cpp`. 이름을 접두어와 단수로 되돌린 뒤의 이 구성 파일 전부와 `FuzzEngineScope.cpp` 도 구문 검사를 하지 못했다(`reports/w-container.md`).
-- 리그 · 임포트를 다시 한다: `knight` · `ubc_player_body` 리그에 `LookAt` 눈 오프셋과 `bend_direction` · `soft_ratio` 를 적고 골든을 다시 뜬다, 얼굴 클립 규칙에 허용 오차를 주고 다시 임포트한다, 계단 모프 가중치 원본을 다시 임포트한다, MToon 노멀 · 림 · 마스크 텍스처 임포트 뒤 골든을 본다.
+- `knight` · `ubc_player_body` 리그에 `LookAt` 눈 오프셋과 `bend_direction` · `soft_ratio` 를 적고 골든을 다시 뜬다. 얼굴 클립 임포트 규칙에 허용 오차(`animationCurveTolerance`)를 주고 다시 임포트한다.
 - `AnimationGraphParameterEditor.cpp` 의 탭 글을 현지화 키로 옮기고 `App --gather-text` 로 표를 다시 짓는다.
-- 묶음 검증을 빌드 시간을 빼고 20 분 안으로 줄이는 남은 몫(build 값은 목표에 넣지 않는다, `reports/w-fastverify.md`). 잰 값(넓은 헤더를 바꾼 큰 묶음): `813ba6f8094` build 54분 44초(앞 20 여 분은 전체 clang-tidy 와 CPU 를 나눠 썼다) · cpu 49 초 · gpu-release 32분 27초(236 항목), `424cf7545c3` build 34분 55초(다른 작업자의 구문 검사와 CPU 를 나눠 썼다) · changed 2분 12초 · cpu 43 초 · gpu-release 17분 58초(221 항목), 일곱째 묶음(바뀐 파일 1270) build 33분 10초(`b864bbbfe01`, 셰이더 굽기 14분 45초가 가장 길다) · `7c4ef6d227c` 에서 changed 3분 48초 · cpu 41 초 · gpu-release 24분 26초(222 항목). 고침 몇 개를 얹은 재실행(`5cc65fdff9c`): build 3분 11초 · changed 1분 32초 · cpu 3 초 · gpu-release 1분 11초, `bdeebe2ae70`: build 2분 39초 · changed 1분 15초 · cpu 42 초 · gpu-release 2분 19초. 여덟째 묶음(바뀐 파일 381): `63cd4e4a8b1` build 32분 09초 · changed 1분 36초 · cpu 42 초 · gpu-release 11분 00초(210 항목), 고침을 얹은 재실행 `4dc7822f9a6` build 8분 33초 · changed 2분 07초 · cpu 1분 02초 · gpu-release 4분 33초(29 항목), `66713151bc2` build 7분 56초 · changed 1분 48초 · cpu 41 초 · gpu-release 2분 11초(12 항목). 아홉째 묶음(바뀐 파일 613): `fb05d706213` build 25분 03초 · changed 3분 14초 · cpu 41 초 · gpu-release 19분 45초(229 항목), 고침을 얹은 재실행 `d10942ed239` build 2분 28초 · changed 1 초 · cpu 48 초 · gpu-release 29 초(5 항목). 열째 묶음(바뀐 파일 4148): `96e8d7cc2f9` build 16분 16초(앞 실행이 지은 것을 이어 짓는다 — 처음 build 는 29분 56초) · changed 6분 46초 · gpu-release 25분 42초(238 항목), 고침을 얹은 재실행 `9e1b9735ec2` build 2분 18초 · changed 1 초 · cpu 39 초 · gpu-release 29 초(6 항목). 줄일 곳은 build 를 CPU 를 나눠 쓰지 않고 다시 재는 것과 가장 긴 줄 `Scenario.hub.onebackend` 를 나누는 것이다.
+- 묶음 검증을 빌드 시간을 빼고 20 분 안으로 줄인다(`reports/w-fastverify.md`, 구간별 값은 `git log -S'묶음 검증을 빌드 시간을 빼고' -- docs/NEXT.md`). 큰 묶음의 지난 값은 gpu-release 18 ~ 32 분 · changed 1 ~ 7 분 · cpu 1 분이다. 줄일 곳은 가장 긴 줄 `Scenario.hub.onebackend` 를 나누는 것이다.
 - 하나씩 도는 체인을 본다: 범위 실행에서 건너뜀(13)으로 끝나는 체인 항목의 단계 표시, `scenario-bisect --chain` · `golden-review` 를 `.onebackend` 이름으로 돌려 본다.
-- `reports/w-left7.md` 의 빌드 · 장비가 필요한 9 건을 본다.
-- tidy 단계(`w-tidy` · `w-tidystage`)를 본다: `.clang-tidy` 가 바뀌어 `TidyCache` 가 모두 무효다(첫 전체 tidy 의 캐시 적중 0), tidy 가 `%TEMP%/sw-pinned-tree` 의 고정 트리에서 돈다(만들기 136 초 — git-lfs 가 PATH 에 없으면 `FAILED 고정한 트리를 만들지 못했다`), 시작 줄 `[tidy] 진단 N 건 가운데 K 건은 <sha> 뒤 바뀐 파일의 것이라 가린다` 와 `STALE` 결과.
+- `SW_ENABLE_COMPLEX_TEXT=ON` 으로 한 번 짓는다(기본이 꺼져 있어 그 구성의 8 파일이 컴파일되지 않는다).
+- 전체 tidy 를 끝까지 돌려 결과를 본다: 시작 줄 `[tidy] 진단 N 건 가운데 K 건은 <sha> 뒤 바뀐 파일의 것이라 가린다` 와 `STALE` 결과.
 - 장부 고침(`w-left10`)의 남은 확인: 인벤토리 상태 바이트의 칸 차례가 바뀐 옛 세이브(판 0 그대로 — 검증 · 개발 기계의 옛 세이브 · 진행 파일을 지운다), LaneBattle HUD 를 눈으로 본다.
 - 게임의 작은 다섯 줄(`w-gamesmall`)의 남은 확인: 서버를 띄운 채널 창구의 거절 줄(`HubKiosk.ChannelRefused`) — 이 로그를 내는 시나리오가 없다.
-- 범위 선택 · tidy 고정 트리(`w-scope`)의 남은 확인: 묶음 검증이 도는 중의 `merge-branch` 가 거절되는지.
 - 저장소 밖 운영 도구가 제재 조회 글을 읽으면 맞춘다: `mute=` · `match=` 가 `chat_mute=` · `match_ban=` 으로 바뀌었다(`w-switch5`, 저장소 안에서 옛 글을 읽는 곳은 0).
 - 게임 기능의 남은 건(`w-gamefeat2`)에 시나리오 판정을 넣는다(`reports/w-gamefeat2.md`, 단위 테스트 · `debug_stats` · `monster_collector_slice` 는 통과): 허브의 방 창구(`LobbyDesk`) · 초원 마을의 육성 판(`SproutBoard`) · 전장의 전투기 총과 파괴.
 - 체형 마디 비율(`w-body`)의 남은 확인(단위 테스트 · `shooter_3d_body_shape_hands` · 슈터 골든은 통과): 시나리오가 보지 않는 화면 — `Body.Weight` 양 극값의 몸통 · 넓적다리 · 정강이, 짧은 팔 · 어깨 폭 양 극값의 3인칭 두 손 견착, 3인칭에서 체형을 바꾸고 1인칭으로 돌아온 첫 프레임의 시점 총 자리.
@@ -207,12 +190,11 @@
 - 저장소 밖 서버 설정을 옮긴다: Trade 의 `_inviteTimeout` · `_idleTimeout` 이 `_session` 아래로, `admin` 이 `_roleLimit` 꼴로 갔다(`Hub.online.json` · `LoadBot.online.json` 은 옮겼다). Matchmaking 의 `_partyLobby` 에 필수 칸 `_inviteSentBurst` · `_inviteSentRefill` · `_inviteReceivedBurst` · `_inviteReceivedRefill` 을 더한다(없으면 기동 오류다).
 - 게임 기능(`w-feat7`)의 남은 확인: 적 상태 바이트의 SENM 칸 셋(호환), 에디터 UI PSO 의 다시 만들기 · 되돌리기(`imgui.hlsl` 을 고쳐 Ctrl+F8 한 번).
 - 슈터의 엄폐 · 명중 표시 · 때맞춘 장전에 시나리오 판정을 넣는다(`reports/w-gamefeat.md`): 한 번 돌려 값을 얻은 뒤 적는다.
-- 대시 · 자기 몸 예측 · `imported` 제거 재임포트를 확인한다(시나리오 이름으로 통과 줄을 찾지 못했다).
+- 자기 몸 예측을 화면으로 본다(단위 테스트만 있고 시나리오 판정이 없다).
 - 그림을 본다: camera_shake · mesh_modifiers · rig_debug_panel · kaykit_rig · taa_line_grid · sky_clouds · pixel_town_slice · water_wake · content_thumbnails · wild_west 동물 · TAA 앨리어싱 제외.
-- 비어 있는 시나리오 값을 채운다: 화면 분할 이탈 · 슈터 · JRPG · 사냥 흥정 · 서부 · 서식지 상실 · 틸트 시프트.
-- `pixel_gallery` 타일 텍스처를 `import-assets --textures` 로 만들어 커밋한다.
-- dev_feature_reload 와 웹 · Android 정적 링크의 `DevFeature.Attached` 를 본다.
-- 모듈 관리: `Fuzz.SaveHeader.Smoke`, Server 개발 콘솔, `module.reload SWGame`.
+- 비어 있는 시나리오 값을 채운다: 화면 분할 둘째 사용자 이탈 · 슈터(과열 · 엄폐와 근접 · 망토) · JRPG(패배 · 부활 · 살펴보기) · 사냥 흥정 결렬 · 서부(휘파람 · 날씨 · 명예 가격 · 상점) · 서식지 상실.
+- 웹 · Android 정적 링크의 `DevFeature.Attached` 를 본다.
+- 서버 개발 콘솔을 돌려 본다. Linux-Fuzz 에서 `Fuzz.SaveHeader.Smoke` 를 돌린다.
 - `Web-Release` · `Android-Release` 링크를 본다.
 - Dawn 시나리오 체인과 `web-package-check` 를 돌린다.
 - `server-image` 를 돌린다.
@@ -223,7 +205,7 @@
 
 - Windows 에서 기록한 `.swreplay` 를 WSL 에서 재생해 본다.
 
-## 7. Linux(사용자가 요청할 때)
+## 7. Linux
 
 - `linux-verify` 를 돌려 진 것을 고친다(TestNetTransport · include 대소문자 · dzn · 시퀀서 · 에디터 입력 초점 · theme_park · lavapipe blend · screen_rect_view · 오디오 3 TU · Debug 긴 테스트 시한).
 - `.linux` 골든을 다시 뜨고 editor.flowterrain GL 크래시를 본다.
@@ -231,11 +213,9 @@
 - `RHI/GL/Linux/GLXPlatformContext.cpp` 가 컴파일되는지 본다: 매크로 상수를 `constexpr` 로, 함수 형식을 `using` 으로 바꾸고 실패한 컨텍스트의 해제 조건을 한 겹으로 줄였다(Windows 에서는 검사할 수 없다).
 - UI · 입력 정리(`w-simplwidget`)가 고친 Linux 전용 파일 넷이 컴파일되는지 본다: `InputSubsystemX11.cpp` · `LinuxGamepadBackend.cpp`(진동 지우기를 `stopVibration` 하나로) · `X11PlatformClipboard.cpp` · `ATSPIAccessibilityBridge.cpp`(`-DSW_ENABLE_ATSPI=ON`). `PlatformInputSubsystem.cpp` 와 `MicrophoneDevice.cpp` 의 Linux 구간도 함께 보고, 두 파일의 웹 · Android 구간은 8 절의 웹 · Android 빌드에서 본다. 넷에 남긴 `EngineSubsystems.h` include 가 아직 쓰이는지도 본다.
 - 이름 계약을 맞추며 고친 Linux · 웹 전용 파일 다섯이 컴파일되는지 본다(`reports/w-contracts.md` 남긴 것 2, Windows 에서는 검사할 수 없다): `PosixPlatformFileSystem` · `ImGuiX11PlatformBackend` · `WaylandTextPainter` · `ATSPIAccessibilityBridge` · `WebSocketStreamTransport`(이것만 웹 빌드).
-- 스킬 `linux-verify` 의 "머리 상수" 자리가 지금 파일과 맞는지 본다.
 
 ## 8. 플랫폼 · 실기기
 
-- 실기기 대신 가상 기기(Android 에뮬레이터, ARM64 는 QEMU)로 되는 확인은 이번 범위에 넣는다. 실장치 GPU(AMD 브레드크럼 등)는 뺀다(사용자 지시 2026-12-29).
 - Web-Shipping 의 `web-package-check` 와 `web/dominput` 시나리오.
 - 웹에서 물 픽셀 단계의 텍스처 칸 수를 재고 물결을 읽게 한다(지금 웹은 물결을 읽지 않는다).
 - `wss://` 세션을 실제 브라우저 · 서버로 돌린다.
@@ -243,11 +223,3 @@
 - 실장치에서 Vulkan AMD 브레드크럼 · 타임스탬프 슬롯을 본다.
 - PostgreSQL · RESP 로 `OnlineLoadBot ledger_mix` 를 돌린다.
 - Linux ARM64 전용 서버를 실기에서 확인한다.
-
-## 사용자에게 받을 것
-
-- 가면 릴레이 한국어 번역 21 줄을 훑어본다(`hub/ko.translation.xml`).
-- 손으로 받을 에셋: KayKit itch 전용, 3dmodelscc0 City · Guns · Melee, Avramania, GGBotNet PSX Cars, cgbookcase, 3DTextures.me, TextureCan, 0x72 Dungeon I · II, Ninja Adventure, SunnyLand, LuizMelo, Urizen 1Bit, PlayPug UI, BigSoundBank, Abstraction Music Loop Bundle(`asset_sources.md`).
-- 계정 · 비용: 영수증 · 푸시 · 외부 로그인 키, 인코더 라이선스, 공유 DDC, Git LFS · 이력 다시 쓰기, 원본 저장소, 외부 CI, 서버 호스팅.
-- 연령 정보를 서버에 모을지 정한다(확률 상품 검사).
-- 캐시 상점의 실제 결제 연동 여부.
