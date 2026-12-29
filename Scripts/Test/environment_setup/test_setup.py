@@ -29,7 +29,7 @@ from common.script_command import find_cmake  # noqa: E402
 from environment_setup import tool_install, toolchain_detect  # noqa: E402
 from environment_setup.commit_message import find_problems  # noqa: E402
 from environment_setup.setup import install_pre_commit_hook  # noqa: E402
-from environment_setup.tool_install import is_vcpkg_executable_current, resolve_vcpkg_commit  # noqa: E402
+from environment_setup.tool_install import is_vcpkg_executable_current, is_vcpkg_root_current, resolve_vcpkg_commit # noqa: E402
 from environment_setup.toolchain_detect import expand_search_root_globs  # noqa: E402
 
 
@@ -294,6 +294,20 @@ class VcpkgCommitTest(unittest.TestCase):
                 result = ProcessResult(return_code=0, stdout=f"vcpkg package management program version {version}\n", stderr="")
                 with mock.patch.object(tool_install, "run_process", return_value=result):
                     self.assertEqual(is_current, is_vcpkg_executable_current(root), version)
+
+    def test_cached_project_kit_must_be_at_the_baseline(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            self.assertFalse(is_vcpkg_root_current(str(root)))   # vcpkg 트리가 아니다
+            write_fixture_file(root / "scripts/buildsystems/vcpkg.cmake")
+            run_fixture_git(root, "init", "-q")
+            run_fixture_git(root, "add", ".")
+            run_fixture_git(root, "commit", "-q", "-m", "tree")
+            head = run_fixture_git(root, "rev-parse", "HEAD").strip()
+            for tools_dir, baseline, is_current in ((root, head, True), (root, "a" * 40, False), (root / "other", "a" * 40, True)):
+                with mock.patch.object(tool_install, "resolve_tools_subdir", return_value=tools_dir), \
+                        mock.patch.object(tool_install, "resolve_vcpkg_commit", return_value=baseline):
+                    self.assertEqual(is_current, is_vcpkg_root_current(str(root)), (tools_dir, baseline))
 
 
 # ------------------------------------------------------------------------------
