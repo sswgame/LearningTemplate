@@ -852,9 +852,10 @@ namespace sw
         _watchValues._strandHairStrands.store( _state._strandHairRenderer.computeSimulatedStrandCount() );
         _watchValues._strandHairShadowDraws.store( _state._strandHairRenderer.getShadowDrawCount() );
         _watchValues._waterRippleSources.store( _state._waterRipple.getSourceCount() );
-        _lastPendingPSOBatchCount  = _passExecutor.getPendingPSOBatchCount() + _psoManager.takePendingGlobalPSOCount() + static_cast<uint32>( _listPassPSOChange.size() );
-        _lastBuildingPSOBatchCount = _passExecutor.getBuildingPSOBatchCount();
-        _lastFailedBatchCount      = _passExecutor.getFailedBatchCount();
+        const uint32 pendingCodePSOs = _psoManager.takePendingGlobalPSOCount() + static_cast<uint32>( _listPassPSOChange.size() ); // 코드 PSO 와 패스 PSO 도 만드는 중이다
+        _lastPendingPSOBatchCount    = _passExecutor.getPendingPSOBatchCount() + pendingCodePSOs;
+        _lastBuildingPSOBatchCount   = _passExecutor.getBuildingPSOBatchCount() + pendingCodePSOs;
+        _lastFailedBatchCount        = _passExecutor.getFailedBatchCount();
         // 물체가 빠진 면이 반사에 들어가지 않게 한다(다른 캡처의 `CaptureReadiness::isFrameComplete` 와 같은 까닭). 만드는 중인 배치만 세므로 끝나면 0 이다.
         if ( _lastPendingPSOBatchCount != 0 )
             _viewResources.getViewCapture().discardDrawn();

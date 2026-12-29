@@ -63,7 +63,7 @@ namespace sw
         {
             SceneKey _sceneKey{};
             uint32   _pendingCount{ 0 };  ///< 머티리얼 PSO 를 아직 만드는 중이라 빠뜨렸다 — 기다리면 그려진다
-            uint32   _buildingCount{ 0 }; ///< 머티리얼 PSO 를 아직 만드는 중이다 — `_pendingCount` 에 직전 변형으로 대신 그린 것을 더했다
+            uint32   _buildingCount{ 0 }; ///< PSO 를 아직 만드는 중이다(`FrameRenderer::getLastBuildingPSOBatchCount`) — 직전 변형으로 대신 그린 것도 센다
             uint32   _failedCount{ 0 };   ///< 만들지 못해 버렸다 — 기다려도 그려지지 않는다. 렌더러가 프레임을 그리지 못했으면 1 이다
         };
 

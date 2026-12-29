@@ -39,7 +39,7 @@ namespace sw
      * @details 게임 인스턴스 서브시스템이다(`GameInstanceSubsystem::findSubsystem<LoadingScreenSubsystem>()`). `GameInstance` 가 매 프레임 `update` 한다.
      *          초기화(`onInitialize` 앞)에서 gamesettings 의 `_loadingScreen` 문서와 UI 시스템을 묶어, 첫 씬 요청이 로딩 화면을 띄울 수 있다.
      *          - 로딩 화면: `beginLoading` 이 Loading 층 화면(문서 `_documentPath`)을 연다. 이 화면은 입력을 막고 Back 으로 닫히지 않는다.
-     *            `update` 는 로드가 끝났고 최소 표시 시간이 지났으면 화면을 닫고 페이드 인을 시작한다.
+     *            `update` 는 로드가 끝났고 최소 표시 시간이 지났고 새 씬이 쓰는 PSO 가 다 섰으면 화면을 닫고 페이드 인을 시작한다.
      *            닫기 애니메이션 역할이며, 검은 화면에서 씬이 드러난다. 페이드는 입력을 막지 않는다.
      *            문서에 `Spinner` 가 있으면 돌리고, `Tip` 이 있으면 팁 하나를 넣는다. 팁 키는 `findStringByText` 로 문자열을 찾는다(없으면 원문 그대로).
      *            진행률은 부르는 쪽이 넘긴다(`update` 의 `loadProgress` — 씬 매니저의 프리로드 진행 `SceneSubsystem::tryGetLoadProgress`). 문서에 `Progress` 슬라이더가 있으면
@@ -177,6 +177,7 @@ namespace sw
         UIOwnedScreen          _loadFailureDialog;
         UIOwnedScreen          _saveFailureDialog;
         float32                _shownSeconds;
+        uint32                 _loadedFrameCount; ///< 로드가 끝난 뒤 지난 프레임 수 — 새 씬을 그린 프레임의 PSO 상태가 올 때까지 화면을 닫지 않는다
         float32                _spinnerAngle;
         Subscription           _sceneLoadSubscription;
         Subscription           _saveSavedSubscription;
