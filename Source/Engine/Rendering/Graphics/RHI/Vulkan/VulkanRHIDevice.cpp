@@ -62,6 +62,479 @@
 
 namespace sw
 {
+    VulkanBreadcrumbs::VulkanBreadcrumbs()
+        : _mode{ VulkanBreadcrumbMode::None }
+        , _pCmdSetCheckpoint{ nullptr }
+        , _pGetCheckpointData{ nullptr }
+        , _pCmdWriteBufferMarker{ nullptr }
+        , _buffer{ VK_NULL_HANDLE }
+        , _memory{}
+        , _pMapped{ nullptr }
+    {
+    }
+
+    void VulkanBreadcrumbs::initialize( VkDevice device, VulkanMemoryAllocator& allocator )
+    {
+        switch ( _mode )
+        {
+            case VulkanBreadcrumbMode::None:
+            {
+                return;
+            }
+            case VulkanBreadcrumbMode::NVCheckpoints:
+            {
+                _pCmdSetCheckpoint  = reinterpret_cast<void*>( vkGetDeviceProcAddr( device, "vkCmdSetCheckpointNV" ) );
+                _pGetCheckpointData = reinterpret_cast<void*>( vkGetDeviceProcAddr( device, "vkGetQueueCheckpointDataNV" ) );
+                if ( _pCmdSetCheckpoint == nullptr || _pGetCheckpointData == nullptr )
+                {
+                    SW_LOG_WARNING_ID( "Vulkan.VKNVDeviceDiagnostic", "VK_NV_device_diagnostic_checkpoints is enabled but its functions did not load - GPU breadcrumbs are off" );
+                    _mode = VulkanBreadcrumbMode::None;
+                    return;
+                }
+                SW_LOG_INFO_ID( "Vulkan.VulkanGPUBreadcrumbsEnabled", "Vulkan GPU breadcrumbs enabled (VK_NV_device_diagnostic_checkpoints)" );
+                return;
+            }
+            case VulkanBreadcrumbMode::AMDBufferMarker:
+            {
+                _pCmdWriteBufferMarker = reinterpret_cast<void*>( vkGetDeviceProcAddr( device, "vkCmdWriteBufferMarkerAMD" ) );
+                if ( _pCmdWriteBufferMarker == nullptr || createBuffer( allocator ) == false )
+                {
+                    SW_LOG_WARNING_ID( "Vulkan.AMDBufferMarkerUnavailable", "VK_AMD_buffer_marker is enabled but its function or marker buffer is missing - GPU breadcrumbs are off" );
+                    destroyBuffer( allocator );
+                    _mode = VulkanBreadcrumbMode::None;
+                    return;
+                }
+                SW_LOG_INFO_ID( "Vulkan.VulkanGPUBreadcrumbsAMD", "Vulkan GPU breadcrumbs enabled (VK_AMD_buffer_marker)" );
+                return;
+            }
+        }
+    }
+
+    void VulkanBreadcrumbs::destroyBuffer( VulkanMemoryAllocator& allocator )
+    {
+        _pMapped = nullptr;
+        allocator.destroyBuffer( _buffer, _memory );
+        _buffer = VK_NULL_HANDLE;
+        _memory = VulkanAllocation{};
+    }
+
+    void VulkanBreadcrumbs::write( VkCommandBuffer cmd, uint32 slotBase, uint32 markerID ) const
+    {
+        switch ( _mode )
+        {
+            case VulkanBreadcrumbMode::None:
+            {
+                return;
+            }
+            case VulkanBreadcrumbMode::NVCheckpoints:
+            {
+                // 체크포인트의 값은 포인터 크기 자리다 - 패스 id 를 그대로 싣는다(소실 뒤 vkGetQueueCheckpointDataNV 가 같은 값을 돌려준다).
+                reinterpret_cast<PFN_vkCmdSetCheckpointNV>( _pCmdSetCheckpoint )( cmd, reinterpret_cast<const void*>( static_cast<uintptr_t>( markerID ) ) );
+                return;
+            }
+            case VulkanBreadcrumbMode::AMDBufferMarker:
+            {
+                // 시작 표지는 [0] 칸에 TOP_OF_PIPE(앞 명령이 파이프라인에 들어간 뒤), 끝 표지는 [1] 칸에 BOTTOM_OF_PIPE(앞 명령이 모두 끝난 뒤) — DX12 MARKER_IN · MARKER_OUT 과 같은 뜻.
+                // 렌더 패스 안팎 어디서나 기록할 수 있다(명세의 Render Pass Scope: Both).
+                const bool                    bEnd  = GPUBreadcrumbs::isEndMarker( markerID );
+                const VkPipelineStageFlagBits stage = bEnd ? VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT : VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
+                reinterpret_cast<PFN_vkCmdWriteBufferMarkerAMD>( _pCmdWriteBufferMarker )( cmd, stage, _buffer,
+                                                                                           ( slotBase + ( bEnd ? 1u : 0u ) ) * sizeof( uint32 ), markerID );
+                return;
+            }
+        }
+    }
+
+    uint32 VulkanBreadcrumbs::readLast( VkQueue graphicsQueue, uint32* pOutID, uint32 capacity ) const
+    {
+        if ( pOutID == nullptr || capacity == 0 )
+            return 0;
+        if ( _mode == VulkanBreadcrumbMode::AMDBufferMarker )
+        {
+            // 큐마다 [시작 · 끝] — 그래픽스 다음 컴퓨트. 푸는 일은 GPUBreadcrumbs::parse.
+            return _pMapped != nullptr ? GPUBreadcrumbs::appendFilledMarkers( _pMapped, kSlotCount, pOutID, 0, capacity ) : 0;
+        }
+        if ( _mode != VulkanBreadcrumbMode::NVCheckpoints || graphicsQueue == VK_NULL_HANDLE )
+            return 0;
+        uint32                               dataCount            = 0;
+        const PFN_vkGetQueueCheckpointDataNV pfnGetCheckpointData = reinterpret_cast<PFN_vkGetQueueCheckpointDataNV>( _pGetCheckpointData );
+        pfnGetCheckpointData( graphicsQueue, &dataCount, nullptr );
+        if ( dataCount == 0 )
+            return 0;
+        vector<VkCheckpointDataNV> listData( dataCount );
+        for ( VkCheckpointDataNV& data : listData )
+        {
+            data.sType = VK_STRUCTURE_TYPE_CHECKPOINT_DATA_NV;
+        }
+        pfnGetCheckpointData( graphicsQueue, &dataCount, listData.data() );
+        // 파이프라인 단계마다 그 단계가 마지막으로 지난 체크포인트가 온다 - 같은 id 는 한 번만 싣는다.
+        uint32 filled = 0;
+        for ( uint32 index = 0; index < dataCount && filled < capacity; ++index )
+        {
+            const uint32 markerID = static_cast<uint32>( reinterpret_cast<uintptr_t>( listData[index].pCheckpointMarker ) );
+            bool         bKnown   = markerID == 0;
+            for ( uint32 knownIndex = 0; knownIndex < filled; ++knownIndex )
+            {
+                if ( pOutID[knownIndex] == markerID )
+                    bKnown = true;
+            }
+            if ( bKnown == false )
+                pOutID[filled++] = markerID;
+        }
+        return filled;
+    }
+
+    bool VulkanBreadcrumbs::createBuffer( VulkanMemoryAllocator& allocator )
+    {
+        VkBufferCreateInfo bufferInfo{};
+        bufferInfo.sType       = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
+        bufferInfo.size        = kSlotCount * sizeof( uint32 );
+        bufferInfo.usage       = VK_BUFFER_USAGE_TRANSFER_DST_BIT; // vkCmdWriteBufferMarkerAMD 의 도착지 조건
+        bufferInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+        // 소실 뒤에도 CPU 가 매핑으로 읽어야 하므로 호스트 일관 메모리다(flush · invalidate 없이 GPU 의 마지막 쓰기가 보인다).
+        if ( allocator.createBuffer( bufferInfo, VulkanBufferMemory::HostCoherent, "Breadcrumbs", _buffer, _memory ) == false )
+            return false;
+        // 0 은 표지가 아니다 — 아직 쓰지 않은 칸을 소실 보고에 싣지 않는다.
+        uint32* const pSlot = reinterpret_cast<uint32*>( _memory._pMapped );
+        for ( uint32 slot = 0; slot < kSlotCount; ++slot )
+        {
+            pSlot[slot] = 0;
+        }
+        _pMapped = pSlot;
+        return true;
+    }
+
+    VulkanStagedUploads::VulkanStagedUploads( VulkanMemoryAllocator& allocator, RHIMemoryTracker& memoryTracker )
+        : _allocator{ allocator }
+        , _memoryTracker{ memoryTracker }
+        , _mutex{}
+        , _device{ VK_NULL_HANDLE }
+        , _pool{}
+        , _openCommandBuffer{ VK_NULL_HANDLE }
+        , _openBlock{}
+        , _listUsedBlock{}
+        , _listFreeBlock{}
+        , _blockBytes{ 0 }
+        , _idleFrames{ 0 }
+    {
+    }
+
+    void VulkanStagedUploads::configure( uint64 blockBytes, uint32 idleFrames )
+    {
+        _blockBytes = blockBytes;
+        _idleFrames = idleFrames;
+    }
+
+    void VulkanStagedUploads::attachPool( VkDevice device, VkCommandPool pool )
+    {
+        ScopedLock<mutex> lock{ _mutex };
+        _device = device;
+        _pool.attach( device, pool );
+    }
+
+    bool VulkanStagedUploads::record( const void* pData, uint64 sizeBytes, VkBuffer destination, uint64 destinationOffset )
+    {
+        constexpr uint64        kCopyAlignment = 4;
+        const ScopedDeferredLog deferredLog;
+        ScopedLock<mutex>       lock{ _mutex };
+        if ( openBuffer() == false )
+            return false;
+        const uint64 alignedSize = MathUtil::align( sizeBytes, kCopyAlignment );
+        Block* const pBlock      = reserveBlock( sizeBytes, alignedSize );
+        if ( pBlock == nullptr )
+        {
+            SW_LOG_ERROR_ID( "Vulkan.UploadStagingFailed", "Failed to get %# bytes of upload staging", sizeBytes );
+            return false;
+        }
+        const uint64 stagingOffset = pBlock->_offset;
+        Memory::copy( pBlock->_memory._pMapped + stagingOffset, pData, static_cast<size_t>( sizeBytes ) );
+        _allocator.flush( pBlock->_memory, stagingOffset, sizeBytes );
+        pBlock->_offset += alignedSize;
+        const VkBufferCopy region{ stagingOffset, destinationOffset, sizeBytes };
+        recordCopyWithBarriers( _openCommandBuffer, pBlock->_buffer, destination, &region, 1 );
+        return true;
+    }
+
+    VulkanStagedUploads::Batch VulkanStagedUploads::take()
+    {
+        Batch                   batch;
+        const ScopedDeferredLog deferredLog;
+        ScopedLock<mutex>       lock{ _mutex };
+        if ( _openCommandBuffer == VK_NULL_HANDLE )
+            return batch;
+        // 이 버퍼의 복사가 읽는 블록은 모두 GPU 가 끝날 때까지 산다 — 열린 블록도 함께 넘긴다(남은 자리는 버린다; 다음 버퍼는 새 블록을 연다).
+        batch._listBlock.swap( _listUsedBlock );
+        if ( _openBlock._buffer != VK_NULL_HANDLE )
+            batch._listBlock.push_back( _openBlock );
+        _openBlock             = Block{};
+        VkCommandBuffer buffer = _openCommandBuffer;
+        _openCommandBuffer     = VK_NULL_HANDLE;
+        if ( VulkanRHIUtil::isVkSuccess( vkEndCommandBuffer( buffer ), "vkEndCommandBuffer (upload)" ) == false )
+        {
+            vkFreeCommandBuffers( _device, _pool.get(), 1, &buffer );
+            return batch; // 낸 적 없다 — 부르는 쪽의 retire 가 블록을 바로 돌려받는다
+        }
+        batch._buffer = buffer;
+        return batch;
+    }
+
+    void VulkanStagedUploads::retire( const Batch& batch, uint64 recordingSerial )
+    {
+        ScopedLock<mutex> lock{ _mutex };
+        if ( batch._buffer != VK_NULL_HANDLE && _pool.isValid() )
+            vkFreeCommandBuffers( _device, _pool.get(), 1, &batch._buffer );
+        for ( Block block : batch._listBlock )
+        {
+            if ( block._bDedicated != SW_FALSE )
+            {
+                destroyBlock( block ); // GPU 가 끝났다 — 해제 큐를 다시 거치지 않고 바로 놓는다
+                continue;
+            }
+            block._offset        = 0;
+            block._retiredSerial = recordingSerial;
+            _listFreeBlock.push_back( block );
+        }
+    }
+
+    void VulkanStagedUploads::trimIdleBlocks( uint64 recordingSerial )
+    {
+        ScopedLock<mutex> lock{ _mutex };
+        // 재사용은 뒤에서 꺼내므로 앞쪽이 가장 오래 쉰 블록이다. 하나는 남겨 다음 업로드가 새로 만들지 않게 한다.
+        size_t trimCount = 0;
+        while ( _listFreeBlock.size() - trimCount > 1 && recordingSerial - _listFreeBlock[trimCount]._retiredSerial > _idleFrames )
+        {
+            destroyBlock( _listFreeBlock[trimCount] );
+            ++trimCount;
+        }
+        if ( trimCount > 0 )
+            _listFreeBlock.erase( _listFreeBlock.begin(), _listFreeBlock.begin() + static_cast<std::ptrdiff_t>( trimCount ) );
+    }
+
+    void VulkanStagedUploads::shutdown()
+    {
+        ScopedLock<mutex> lock{ _mutex };
+        // 풀을 놓으면 그 커맨드버퍼도 놓인다. GPU 는 쉬고 있으므로 열린 · 쓴 · 자유 블록 모두 지금 놓는다.
+        // 풀은 여기서 먼저 놓는다 — 이 뒤에 도는 `retire` 가 빈 풀을 보고 커맨드버퍼를 다시 놓지 않는다.
+        _pool.reset();
+        _openCommandBuffer = VK_NULL_HANDLE;
+        destroyBlock( _openBlock );
+        _openBlock = Block{};
+        for ( const Block& block : _listUsedBlock )
+        {
+            destroyBlock( block );
+        }
+        for ( const Block& block : _listFreeBlock )
+        {
+            destroyBlock( block );
+        }
+        _listUsedBlock.clear();
+        _listFreeBlock.clear();
+    }
+
+    void VulkanStagedUploads::recordCopyWithBarriers( VkCommandBuffer cmd, VkBuffer source, VkBuffer target, const VkBufferCopy* pRegion, uint32 count )
+    {
+        // 앞 프레임의 읽기가 끝난 뒤 쓰고, 쓴 뒤에 읽는다. 상태를 추적하지 않는 복사라 앞 · 뒤 쓰임은 버퍼가 놓일 수 있는 모든 상태의 합이다(정점 입력 · 셰이더 · 간접 인자 · 풀 복사의 원본).
+        constexpr VulkanRHIBarrier::Use        kAnyUse     = VulkanRHIBarrier::makeAnyBufferUse();
+        constexpr VulkanRHIBarrier::Transition kBeforeCopy = VulkanRHIBarrier::Transition::make( kAnyUse, VulkanRHIBarrier::kArrBufferUse[RHIBufferState::CopyDestination] );
+        constexpr VulkanRHIBarrier::Transition kAfterCopy  = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::kArrBufferUse[RHIBufferState::CopyDestination], kAnyUse );
+        const VkBufferMemoryBarrier            beforeCopy  = VulkanRHIBarrier::makeBufferBarrier( target, kBeforeCopy );
+        vkCmdPipelineBarrier( cmd, kBeforeCopy._sourceStages, kBeforeCopy._destinationStages, 0, 0, nullptr, 1, &beforeCopy, 0, nullptr );
+        vkCmdCopyBuffer( cmd, source, target, count, pRegion );
+        const VkBufferMemoryBarrier afterCopy = VulkanRHIBarrier::makeBufferBarrier( target, kAfterCopy );
+        vkCmdPipelineBarrier( cmd, kAfterCopy._sourceStages, kAfterCopy._destinationStages, 0, 0, nullptr, 1, &afterCopy, 0, nullptr );
+    }
+
+    bool VulkanStagedUploads::openBuffer()
+    {
+        if ( _pool.isValid() == false )
+            return false; // 종료가 풀을 놓았다
+        if ( _openCommandBuffer != VK_NULL_HANDLE )
+            return true;
+        const VkCommandBufferAllocateInfo allocInfo = VulkanRHIUtil::makePrimaryCommandBufferAllocateInfo( _pool.get() );
+        if ( VulkanRHIUtil::isVkSuccess( vkAllocateCommandBuffers( _device, &allocInfo, &_openCommandBuffer ), "vkAllocateCommandBuffers (upload)" ) == false )
+        {
+            _openCommandBuffer = VK_NULL_HANDLE;
+            return false;
+        }
+        VkCommandBufferBeginInfo beginInfo{};
+        beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
+        beginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+        if ( VulkanRHIUtil::isVkSuccess( vkBeginCommandBuffer( _openCommandBuffer, &beginInfo ), "vkBeginCommandBuffer (upload)" ) )
+            return true;
+        vkFreeCommandBuffers( _device, _pool.get(), 1, &_openCommandBuffer );
+        _openCommandBuffer = VK_NULL_HANDLE;
+        return false;
+    }
+
+    VulkanStagedUploads::Block* VulkanStagedUploads::reserveBlock( uint64 sizeBytes, uint64 alignedSize )
+    {
+        if ( alignedSize > _blockBytes )
+        {
+            // 만들지 못한 블록은 다 쓴 목록에 넣지 않는다(그 목록은 제출 뒤 반납할 실제 버퍼만 든다).
+            const Block dedicatedBlock = createBlock( sizeBytes, true );
+            if ( dedicatedBlock._buffer == VK_NULL_HANDLE )
+                return nullptr;
+            _listUsedBlock.push_back( dedicatedBlock );
+            return &_listUsedBlock.back();
+        }
+        // 열린 블록에 자리가 없으면 다 쓴 블록으로 넘기고 새(또는 돌려받은) 블록을 연다.
+        if ( _openBlock._buffer != VK_NULL_HANDLE && _openBlock._offset + alignedSize > _openBlock._capacity )
+        {
+            _listUsedBlock.push_back( _openBlock );
+            _openBlock = Block{};
+        }
+        if ( _openBlock._buffer == VK_NULL_HANDLE && _listFreeBlock.empty() == false )
+        {
+            _openBlock = _listFreeBlock.back();
+            _listFreeBlock.pop_back();
+        }
+        if ( _openBlock._buffer == VK_NULL_HANDLE )
+            _openBlock = createBlock( _blockBytes, false );
+        return _openBlock._buffer != VK_NULL_HANDLE ? &_openBlock : nullptr;
+    }
+
+    VulkanStagedUploads::Block VulkanStagedUploads::createBlock( uint64 capacity, bool bDedicated )
+    {
+        VkBufferCreateInfo bufferInfo{};
+        bufferInfo.sType       = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
+        bufferInfo.size        = capacity;
+        bufferInfo.usage       = VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
+        bufferInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE; // 그래픽스 큐만 읽는다
+        Block block{};
+        if ( _allocator.createBuffer( bufferInfo, VulkanBufferMemory::HostWrite, "UploadStagingBlock", block._buffer, block._memory ) == false )
+            return Block{};
+        block._capacity   = capacity;
+        block._bDedicated = bDedicated ? SW_TRUE : SW_FALSE;
+        _memoryTracker.recordAllocation( RHIMemoryKey::makeDeviceObject( block._memory._allocation ), RHIMemoryType::Staging, block._memory._sizeBytes );
+        return block;
+    }
+
+    void VulkanStagedUploads::destroyBlock( const Block& block )
+    {
+        if ( block._buffer == VK_NULL_HANDLE )
+            return;
+        _memoryTracker.recordFree( RHIMemoryKey::makeDeviceObject( block._memory._allocation ) ); // 할당을 놓으면 같은 주소가 다시 나갈 수 있다 — 추적기에서 먼저 내린다
+        _allocator.destroyBuffer( block._buffer, block._memory );
+    }
+
+    VulkanFrameSubmitQueue::VulkanFrameSubmitQueue()
+        : _listBuffer{}
+        , _arrSegment{}
+        , _listAcquireWait{}
+        , _listComputeWait{}
+        , _listWait{}
+        , _listWaitStage{}
+        , _listSignal{}
+        , _listAsyncSignal{}
+        , _listAsyncSignalWaited{}
+        , _arrSemaphorePool{}
+        , _semaphoreCursor{ 0 }
+        , _segmentCursor{ 0 }
+    {
+    }
+
+    void VulkanFrameSubmitQueue::beginFrame()
+    {
+        clearSubmitted();
+        // 이 슬롯의 지난 프레임이 끝났다 — 그 프레임이 빌린 비동기 컴퓨트 세마포어는 모두 신호되고 기다려졌다(`waitForRemainingAsync`).
+        _semaphoreCursor = 0;
+        _listAsyncSignal.clear();
+        _listAsyncSignalWaited.clear();
+        _segmentCursor = 0;
+    }
+
+    void VulkanFrameSubmitQueue::fillSubmitInfo( VkSubmitInfo& outInfo )
+    {
+        // acquire 대기는 색 출력 단계에서(스왑체인 이미지의 첫 쓰임), 비동기 컴퓨트 대기는 모르는 쓰임의 단계에서 기다린다(컴퓨트 결과를 어느 단계가 먼저 읽을지 이 자리는 모른다).
+        _listWait.assign( _listAcquireWait.begin(), _listAcquireWait.end() );
+        _listWaitStage.assign( _listAcquireWait.size(), VulkanRHIBarrier::kColorAttachment._stages );
+        _listWait.insert( _listWait.end(), _listComputeWait.begin(), _listComputeWait.end() );
+        _listWaitStage.insert( _listWaitStage.end(), _listComputeWait.size(), VulkanRHIBarrier::kUnknownUse._stages );
+        outInfo                      = VkSubmitInfo{};
+        outInfo.sType                = VK_STRUCTURE_TYPE_SUBMIT_INFO;
+        outInfo.waitSemaphoreCount   = static_cast<uint32>( _listWait.size() );
+        outInfo.pWaitSemaphores      = _listWait.data();
+        outInfo.pWaitDstStageMask    = _listWaitStage.data();
+        outInfo.commandBufferCount   = static_cast<uint32>( _listBuffer.size() );
+        outInfo.pCommandBuffers      = _listBuffer.data();
+        outInfo.signalSemaphoreCount = static_cast<uint32>( _listSignal.size() );
+        outInfo.pSignalSemaphores    = _listSignal.data();
+    }
+
+    void VulkanFrameSubmitQueue::clearSubmitted()
+    {
+        _listBuffer.clear();
+        _listAcquireWait.clear();
+        _listComputeWait.clear();
+        _listSignal.clear();
+    }
+
+    VkSemaphore VulkanFrameSubmitQueue::allocateAsyncSemaphore( VkDevice device, uint32 frameSlot )
+    {
+        vector<VulkanOwned<VkSemaphore>>& listPool = _arrSemaphorePool[frameSlot];
+        if ( _semaphoreCursor < listPool.size() )
+            return listPool[_semaphoreCursor++].get();
+        VkSemaphoreCreateInfo createInfo{};
+        createInfo.sType      = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
+        VkSemaphore semaphore = VK_NULL_HANDLE;
+        VulkanRHIUtil::requireVk( vkCreateSemaphore( device, &createInfo, nullptr, &semaphore ), "vkCreateSemaphore (async compute)" );
+        listPool.emplace_back().attach( device, semaphore );
+        ++_semaphoreCursor;
+        return semaphore;
+    }
+
+    uint64 VulkanFrameSubmitQueue::addAsyncSignal( VkSemaphore semaphore )
+    {
+        _listAsyncSignal.push_back( semaphore );
+        _listAsyncSignalWaited.push_back( SW_FALSE );
+        return static_cast<uint64>( _listAsyncSignal.size() );
+    }
+
+    VkSemaphore VulkanFrameSubmitQueue::takeAsyncSignal( uint64 point )
+    {
+        const bool bKnown = point != 0 && point <= _listAsyncSignal.size();
+        if ( bKnown == false )
+            return VK_NULL_HANDLE;
+        const size_t signalIndex = static_cast<size_t>( point - 1 );
+        if ( _listAsyncSignalWaited[signalIndex] != SW_FALSE )
+            return VK_NULL_HANDLE;
+        _listAsyncSignalWaited[signalIndex] = SW_TRUE;
+        return _listAsyncSignal[signalIndex];
+    }
+
+    void VulkanFrameSubmitQueue::waitForRemainingAsync()
+    {
+        for ( uint64 point = 1; point <= _listAsyncSignal.size(); ++point )
+        {
+            const VkSemaphore semaphore = takeAsyncSignal( point );
+            if ( semaphore != VK_NULL_HANDLE )
+                addComputeWait( semaphore );
+        }
+    }
+
+    VkCommandBuffer VulkanFrameSubmitQueue::beginNextSegment( VkDevice device, VkCommandPool pool, uint32 frameSlot )
+    {
+        vector<VkCommandBuffer>& listSegment = _arrSegment[frameSlot];
+        if ( _segmentCursor >= listSegment.size() )
+        {
+            const VkCommandBufferAllocateInfo allocInfo = VulkanRHIUtil::makePrimaryCommandBufferAllocateInfo( pool );
+            VkCommandBuffer                   created{ VK_NULL_HANDLE };
+            // 프레임 도중이라 버릴 수 없다(`IRHIDevice::requireFrameSegment`) — 슬롯 디스크립터 풀과 같이 멈춘다.
+            VulkanRHIUtil::requireVk( vkAllocateCommandBuffers( device, &allocInfo, &created ), "frame segment: vkAllocateCommandBuffers" );
+            listSegment.push_back( created );
+        }
+
+        VkCommandBuffer segment = listSegment[_segmentCursor];
+        ++_segmentCursor;
+
+        // 이 프레임 슬롯의 펜스를 beginFrame 에서 이미 기다렸으므로 곧바로 Reset 해도 안전하다.
+        VulkanRHIUtil::requireVk( vkResetCommandBuffer( segment, 0 ), "frame segment: vkResetCommandBuffer" );
+        VkCommandBufferBeginInfo beginInfo{};
+        beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
+        VulkanRHIUtil::requireVk( vkBeginCommandBuffer( segment, &beginInfo ), "frame segment: vkBeginCommandBuffer" );
+        return segment;
+    }
+
     VulkanRHIDevice::VulkanRHIDevice( uint32 deviceGeneration )
         : IRHIDevice{ deviceGeneration }
         , _instance{}
@@ -74,23 +547,16 @@ namespace sw
         , _swapChain{}
         , _objects{}
         , _oneShotMutex{}
+        , _stagedUploads{ _memoryAllocator, getMemoryTracker() }
         , _queueMutex{}
         , _liveCommandLists{}
-        , _frameSegmentCursor{ 0 }
+        , _frameSubmitQueue{}
         , _timestampPeriod{ 0.0f }
         , _activeFrameBuffer{ nullptr }
         , _timestampPool{}
         , _listCommandBuffer{}
         , _listInFlightFence{}
         , _windowSwapChains{}
-        , _listPendingAcquireWait{}
-        , _listPendingComputeWait{}
-        , _listSubmitWaitSemaphore{}
-        , _listSubmitWaitStage{}
-        , _listSubmitSignalSemaphore{}
-        , _listAsyncSignal{}
-        , _listAsyncSignalWaited{}
-        , _asyncSemaphoreCursor{ 0 }
         , _pHWnd{ nullptr }
         , _pDisplayHandle{ nullptr }
         , _surfaceType{ NativeSurfaceType::Win32 }
@@ -125,19 +591,13 @@ namespace sw
         , _bWriteAllRingSetsNow{ SW_FALSE }
         , _bFrameStarted{ SW_FALSE }
         , _bSwapChainRecreateFailing{ SW_FALSE }
-        , _breadcrumbMode{ VulkanBreadcrumbMode::None }
-        , _pCmdSetCheckpoint{ nullptr }
-        , _pGetCheckpointData{ nullptr }
-        , _pCmdWriteBufferMarker{ nullptr }
+        , _breadcrumbs{}
         , _pSetHDRMetadata{ nullptr }
         , _pCmdBeginDebugLabel{ nullptr }
         , _pCmdEndDebugLabel{ nullptr }
         , _pSetDebugObjectName{ nullptr }
         , _pCmdDrawIndirectCount{ nullptr }
         , _pCmdDrawIndexedIndirectCount{ nullptr }
-        , _breadcrumbBuffer{ VK_NULL_HANDLE }
-        , _breadcrumbMemory{}
-        , _pBreadcrumbMapped{ nullptr }
         , _gpuBuffers{ _frameFenceRing }
         , _constantBufferMirror{}
         , _bindless{ kBindlessTextureCount, kBindlessBufferCapacity, kBindlessBufferCapacity, kBindlessStorageImageCount }
@@ -211,13 +671,12 @@ namespace sw
             SW_LOG_ERROR_ID( "Vulkan.UploadStagingMissing", "EngineConfig _rhi._uploadStagingMegabytes must be > 0 - the Vulkan backend does not start" );
             return false;
         }
-        _uploadStagingBytes = deviceDesc._uploadStagingBytes;
         if ( deviceDesc._uploadStagingIdleFrames == 0 )
         {
             SW_LOG_ERROR_ID( "Vulkan.UploadStagingIdleFramesMissing", "EngineConfig _rhi._uploadStagingIdleFrames must be > 0 - the Vulkan backend does not start" );
             return false;
         }
-        _uploadStagingIdleFrames = deviceDesc._uploadStagingIdleFrames;
+        _stagedUploads.configure( deviceDesc._uploadStagingBytes, deviceDesc._uploadStagingIdleFrames );
         if ( deviceDesc._pipelineCacheSaveInterval <= Duration::zero() )
         {
             SW_LOG_ERROR_ID( "Vulkan.PipelineCacheSaveIntervalMissing", "EngineConfig _rhi._pipelineCacheSaveInterval must be > 0 - the Vulkan backend does not start" );
@@ -399,7 +858,7 @@ namespace sw
             // 이 뒤로는 해제 큐에 넣지 않는다 — 레코드와 캐시가 든 핸들은 표를 비울 때 바로 놓인다(GPU 는 종료 2 단계 waitIdle 에서 쉬었다). 넣으면 `IRHIDevice::shutdown` 이 단언한다.
             shutdownTransfers();
             _asyncComputeQueue = VK_NULL_HANDLE;
-            shutdownUploads();
+            _stagedUploads.shutdown();
             logShutdownPhase( "transfers" );
 
             _gpuBuffers.forEach( [this]( VulkanBufferRecord& record )
@@ -502,11 +961,12 @@ namespace sw
             if ( _objects._descriptorPool.isValid() )
                 getMemoryTracker().recordFree( RHIMemoryKey::makeDeviceObject( _objects._descriptorPool.get() ) );
             // 장치 수명 객체를 한 번에 놓는다. 더미 이미지는 그 뷰가 놓인 뒤다.
+            VulkanHandleRelease::destroyMembers( _frameSubmitQueue );
             VulkanHandleRelease::destroyMembers( _objects );
             _memoryAllocator.destroyImage( _bindlessDummyImage, _bindlessDummyMemory );
             _bindlessDummyImage  = nullptr;
             _bindlessDummyMemory = VulkanAllocation{};
-            destroyBreadcrumbBuffer();
+            _breadcrumbs.destroyBuffer( _memoryAllocator );
             // 쌍의 풀 · 작업의 펜스는 소유 형식이라, 해제 큐 · 펜스 줄에 남으면 장치를 놓은 뒤 그 소멸에서 놓인다(VUID-vkDestroyDevice-device-05137).
             // 기반의 종료 단언(`IRHIDevice::shutdown`)은 장치를 놓은 뒤에 서므로, 장치를 놓기 전에 여기서 먼저 멈춘다.
             SW_LOG_ASSERT( getPendingReleaseCount() == 0 && _transferFenceQueue.getPendingCount() == 0,
@@ -1524,16 +1984,16 @@ namespace sw
             if ( bFamilySupports )
             {
                 listDeviceExtension.push_back( VK_NV_DEVICE_DIAGNOSTIC_CHECKPOINTS_EXTENSION_NAME );
-                _breadcrumbMode = VulkanBreadcrumbMode::NVCheckpoints;
+                _breadcrumbs.selectMode( VulkanBreadcrumbMode::NVCheckpoints );
             }
         }
         // VK_AMD_buffer_marker(진단 전용): NV 체크포인트가 없는 드라이버(AMD · 인텔 Mesa)의 GPU 브레드크럼 — 패스 id 를 호스트 보임 버퍼에 쓰고 소실 뒤 매핑으로 읽는다.
         // https://registry.khronos.org/vulkan/specs/latest/man/html/vkCmdWriteBufferMarkerAMD.html (dstOffset 은 4 의 배수, 버퍼는 TRANSFER_DST 용도)
-        const bool bBreadcrumbModeOpen = isGPUBreadcrumbsEnabled() && _breadcrumbMode == VulkanBreadcrumbMode::None;
+        const bool bBreadcrumbModeOpen = isGPUBreadcrumbsEnabled() && _breadcrumbs.isEnabled() == false;
         if ( bBreadcrumbModeOpen && VulkanRHIUtil::hasExtension( listAvailableExt, VK_AMD_BUFFER_MARKER_EXTENSION_NAME ) )
         {
             listDeviceExtension.push_back( VK_AMD_BUFFER_MARKER_EXTENSION_NAME );
-            _breadcrumbMode = VulkanBreadcrumbMode::AMDBufferMarker;
+            _breadcrumbs.selectMode( VulkanBreadcrumbMode::AMDBufferMarker );
         }
         createInfo.enabledExtensionCount   = static_cast<uint32>( listDeviceExtension.size() );
         createInfo.ppEnabledExtensionNames = listDeviceExtension.data();
@@ -1572,75 +2032,8 @@ namespace sw
             vkGetDeviceQueue( _device.get(), copyFamily, 0, &_copyQueue );
         else
             SW_LOG_INFO_ID( "Vulkan.CopyQueueUnavailable", "No transfer-only queue family with timeline semaphores - texture uploads go to the graphics queue" );
-        _objects._listAsyncSemaphorePool.clear();
-        _objects._listAsyncSemaphorePool.resize( constant::render::kMaxFrameCountInFlight );
-        initializeBreadcrumbs();
+        _breadcrumbs.initialize( _device.get(), _memoryAllocator );
         return true;
-    }
-
-    void VulkanRHIDevice::initializeBreadcrumbs()
-    {
-        switch ( _breadcrumbMode )
-        {
-            case VulkanBreadcrumbMode::None:
-            {
-                return;
-            }
-            case VulkanBreadcrumbMode::NVCheckpoints:
-            {
-                _pCmdSetCheckpoint  = reinterpret_cast<void*>( vkGetDeviceProcAddr( _device.get(), "vkCmdSetCheckpointNV" ) );
-                _pGetCheckpointData = reinterpret_cast<void*>( vkGetDeviceProcAddr( _device.get(), "vkGetQueueCheckpointDataNV" ) );
-                if ( _pCmdSetCheckpoint == nullptr || _pGetCheckpointData == nullptr )
-                {
-                    SW_LOG_WARNING_ID( "Vulkan.VKNVDeviceDiagnostic", "VK_NV_device_diagnostic_checkpoints is enabled but its functions did not load - GPU breadcrumbs are off" );
-                    _breadcrumbMode = VulkanBreadcrumbMode::None;
-                    return;
-                }
-                SW_LOG_INFO_ID( "Vulkan.VulkanGPUBreadcrumbsEnabled", "Vulkan GPU breadcrumbs enabled (VK_NV_device_diagnostic_checkpoints)" );
-                return;
-            }
-            case VulkanBreadcrumbMode::AMDBufferMarker:
-            {
-                _pCmdWriteBufferMarker = reinterpret_cast<void*>( vkGetDeviceProcAddr( _device.get(), "vkCmdWriteBufferMarkerAMD" ) );
-                if ( _pCmdWriteBufferMarker == nullptr || createBreadcrumbBuffer() == false )
-                {
-                    SW_LOG_WARNING_ID( "Vulkan.AMDBufferMarkerUnavailable", "VK_AMD_buffer_marker is enabled but its function or marker buffer is missing - GPU breadcrumbs are off" );
-                    destroyBreadcrumbBuffer();
-                    _breadcrumbMode = VulkanBreadcrumbMode::None;
-                    return;
-                }
-                SW_LOG_INFO_ID( "Vulkan.VulkanGPUBreadcrumbsAMD", "Vulkan GPU breadcrumbs enabled (VK_AMD_buffer_marker)" );
-                return;
-            }
-        }
-    }
-
-    bool VulkanRHIDevice::createBreadcrumbBuffer()
-    {
-        VkBufferCreateInfo bufferInfo{};
-        bufferInfo.sType       = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
-        bufferInfo.size        = kBreadcrumbSlotCount * sizeof( uint32 );
-        bufferInfo.usage       = VK_BUFFER_USAGE_TRANSFER_DST_BIT; // vkCmdWriteBufferMarkerAMD 의 도착지 조건
-        bufferInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
-        // 소실 뒤에도 CPU 가 매핑으로 읽어야 하므로 호스트 일관 메모리다(flush · invalidate 없이 GPU 의 마지막 쓰기가 보인다).
-        if ( _memoryAllocator.createBuffer( bufferInfo, VulkanBufferMemory::HostCoherent, "Breadcrumbs", _breadcrumbBuffer, _breadcrumbMemory ) == false )
-            return false;
-        // 0 은 표지가 아니다 — 아직 쓰지 않은 칸을 소실 보고에 싣지 않는다.
-        uint32* const pSlot = reinterpret_cast<uint32*>( _breadcrumbMemory._pMapped );
-        for ( uint32 slot = 0; slot < kBreadcrumbSlotCount; ++slot )
-        {
-            pSlot[slot] = 0;
-        }
-        _pBreadcrumbMapped = pSlot;
-        return true;
-    }
-
-    void VulkanRHIDevice::destroyBreadcrumbBuffer()
-    {
-        _pBreadcrumbMapped = nullptr;
-        _memoryAllocator.destroyBuffer( _breadcrumbBuffer, _breadcrumbMemory );
-        _breadcrumbBuffer = VK_NULL_HANDLE;
-        _breadcrumbMemory = VulkanAllocation{};
     }
 
     bool VulkanRHIDevice::createCommandPool()
@@ -1661,11 +2054,10 @@ namespace sw
             ScopedLock<mutex> lock{ _oneShotMutex };
             _oneShotCommandPool.attach( _device.get(), pool );
         }
-        // 업로드 커맨드버퍼 전용 풀(아무 스레드나 `_uploadMutex` 아래 기록한다) — 프레임 펜스 뒤에 하나씩 놓으므로 TRANSIENT 다.
+        // 업로드 커맨드버퍼 전용 풀(아무 스레드나 기록한다 — `VulkanStagedUploads`) — 프레임 펜스 뒤에 하나씩 놓으므로 TRANSIENT 다.
         if ( VulkanRHIUtil::isVkSuccess( vkCreateCommandPool( _device.get(), &poolInfo, nullptr, &pool ), "vkCreateCommandPool" ) == false )
             return false;
-        ScopedLock<mutex> lock{ _uploadMutex };
-        _uploadCommandPool.attach( _device.get(), pool );
+        _stagedUploads.attachPool( _device.get(), pool );
         return true;
     }
 
@@ -1895,7 +2287,7 @@ namespace sw
 
         const VkSemaphore acquireWait = window.takeImageWait();
         if ( acquireWait != VK_NULL_HANDLE )
-            _listPendingAcquireWait.push_back( acquireWait );
+            _frameSubmitQueue.addAcquireWait( acquireWait );
         const VkFence imageFence = window.exchangeImageFence( _listInFlightFence[getFrameSlot()].get() );
         if ( imageFence != VK_NULL_HANDLE )
             (void)waitForFence( imageFence, "useSwapChain: vkWaitForFences (image in flight)" ); // 실패면 장치 소실로 보고됐다 — 프레임 끝 제출이 잃은 장치를 거른다
@@ -2165,41 +2557,7 @@ namespace sw
 
     uint32 VulkanRHIDevice::readLastBreadcrumbs( uint32* pOutID, uint32 capacity )
     {
-        if ( pOutID == nullptr || capacity == 0 )
-            return 0;
-        if ( _breadcrumbMode == VulkanBreadcrumbMode::AMDBufferMarker )
-        {
-            // 큐마다 [시작 · 끝] — 그래픽스 다음 컴퓨트. 푸는 일은 GPUBreadcrumbs::parse.
-            return _pBreadcrumbMapped != nullptr ? GPUBreadcrumbs::appendFilledMarkers( _pBreadcrumbMapped, kBreadcrumbSlotCount, pOutID, 0, capacity ) : 0;
-        }
-        if ( _breadcrumbMode != VulkanBreadcrumbMode::NVCheckpoints || _graphicsQueue == VK_NULL_HANDLE )
-            return 0;
-        uint32                               dataCount            = 0;
-        const PFN_vkGetQueueCheckpointDataNV pfnGetCheckpointData = reinterpret_cast<PFN_vkGetQueueCheckpointDataNV>( _pGetCheckpointData );
-        pfnGetCheckpointData( _graphicsQueue, &dataCount, nullptr );
-        if ( dataCount == 0 )
-            return 0;
-        vector<VkCheckpointDataNV> listData( dataCount );
-        for ( VkCheckpointDataNV& data : listData )
-        {
-            data.sType = VK_STRUCTURE_TYPE_CHECKPOINT_DATA_NV;
-        }
-        pfnGetCheckpointData( _graphicsQueue, &dataCount, listData.data() );
-        // 파이프라인 단계마다 그 단계가 마지막으로 지난 체크포인트가 온다 - 같은 id 는 한 번만 싣는다.
-        uint32 filled = 0;
-        for ( uint32 index = 0; index < dataCount && filled < capacity; ++index )
-        {
-            const uint32 markerID = static_cast<uint32>( reinterpret_cast<uintptr_t>( listData[index].pCheckpointMarker ) );
-            bool         bKnown   = markerID == 0;
-            for ( uint32 knownIndex = 0; knownIndex < filled; ++knownIndex )
-            {
-                if ( pOutID[knownIndex] == markerID )
-                    bKnown = true;
-            }
-            if ( bKnown == false )
-                pOutID[filled++] = markerID;
-        }
-        return filled;
+        return _breadcrumbs.readLast( _graphicsQueue, pOutID, capacity );
     }
 
     void VulkanRHIDevice::recordSubmittedEventMarker( const utf8* pMarker )
@@ -2272,7 +2630,7 @@ namespace sw
         if ( _device.isValid() && isDeviceLost() == false )
         {
             // 쌓인 업로드(워커 · 프레임 밖)와 복사 큐 업로드의 acquire 도 내고 함께 기다린다 — 프레임 없이 기다리는 쪽(도구 · 테스트 · 크기 바꾸기)도 그 내용을 본다.
-            const UploadBatch uploadBatch = takeUploadBatch();
+            const VulkanStagedUploads::Batch uploadBatch = _stagedUploads.take();
             {
                 const ScopedDeferredLog deferredLog;
                 ScopedLock<mutex>       queueLock{ _queueMutex };
@@ -2283,7 +2641,7 @@ namespace sw
                 reportQueueResult( submitToGraphicsQueue( uploadBatch._buffer != VK_NULL_HANDLE ? &uploadInfo : nullptr, VK_NULL_HANDLE ), "waitIdle: upload vkQueueSubmit" );
                 (void)waitForQueuesIdle( "waitIdle: queue idle" ); // 실패는 장치 소실로 보고됐다 — 아래가 본다
             }
-            retireUploadBatch( uploadBatch );
+            _stagedUploads.retire( uploadBatch, _frameFenceRing.getRecordingSerial() );
             // 큐가 비었으니 낸 전송 · 프레임은 모두 끝났다. 잃었으면 워터마크를 올리지 않는다 — 끝나지 않은 티켓이 Ready 로 보이면 안 된다.
             if ( isDeviceLost() == false )
             {
@@ -2526,7 +2884,7 @@ namespace sw
         _timestampRing.beginFrame( getFrameSlot() );
         // 이 칸의 앞 프레임까지 GPU 가 끝냈다. 그 시리얼 이하로 태그된 리소스 해제를 지금 실행한다.
         releaseCompletedFrames();
-        trimIdleStagingBlocks(); // 돌려받은 업로드 블록 가운데 오래 쉰 것을 놓는다
+        _stagedUploads.trimIdleBlocks( _frameFenceRing.getRecordingSerial() ); // 돌려받은 업로드 블록 가운데 오래 쉰 것을 놓는다
         // 끝난 텍스처 전송도 걷는다 — 아무도 폴링하지 않는 전송(구간 갱신)의 링 구간과, 전송을 기다리던 텍스처 해제가 프레임마다 진행한다.
         retireFinishedTransfers();
         // 이 칸의 GPU 사용이 끝났다. 값이 바뀔 때만 쓰는 상수버퍼 가운데 이 칸이 옛 값인 것을 채운다.
@@ -2537,7 +2895,7 @@ namespace sw
         resetDescriptorPoolSet( _arrFrameDescriptorPoolSet[getFrameSlot()] );
 
         // 앞 프레임이 present 하지 않았다면 그때 획득한 이미지를 스왑체인이 아직 쥐고 있고, waitForNextImage 는 그 이미지를 돌려준다(VulkanRHISwapChain 머리말).
-        _listPendingAcquireWait.clear();
+        _frameSubmitQueue.beginFrame();
         {
             VulkanSwapChainStatus status = _swapChain.waitForNextImage( _device.get(), getFrameSlot() ); // Timeout 은 아래에서 그 프레임만 건너뛴다
             if ( status == VulkanSwapChainStatus::SurfaceLost )
@@ -2579,7 +2937,7 @@ namespace sw
         // 방금 획득한 이미지의 가용 세마포어는 이 프레임의 첫 제출이 딱 한 번 기다린다(물려받은 이미지는 기다릴 신호가 없다).
         const VkSemaphore mainAcquireWait = _swapChain.takeImageWait();
         if ( mainAcquireWait != VK_NULL_HANDLE )
-            _listPendingAcquireWait.push_back( mainAcquireWait );
+            _frameSubmitQueue.addAcquireWait( mainAcquireWait );
 
         // 이 이미지를 마지막으로 쓴 프레임이 아직 GPU 에 있으면 그 펜스를 기다린 뒤에 덮어쓴다.
         const VkFence frameFence     = _listInFlightFence[getFrameSlot()].get();
@@ -2589,11 +2947,6 @@ namespace sw
 
         // 이 셋은 메모리 부족으로만 실패한다(장치 분실은 돌려주지 않는다). 실패한 버퍼에 기록하면 제출이 검증 오류 · 크래시라 멈춘다.
         VulkanRHIUtil::requireVk( vkResetFences( _device.get(), 1, &frameFence ), "beginFrame: vkResetFences" );
-        // 이 슬롯의 지난 프레임이 끝났다 — 그 프레임이 빌린 비동기 컴퓨트 세마포어는 모두 신호되고 기다려졌다(endFrame 이 남은 것을 기다린다).
-        _asyncSemaphoreCursor = 0;
-        _listAsyncSignal.clear();
-        _listAsyncSignalWaited.clear();
-        _listPendingComputeWait.clear();
         VulkanRHIUtil::requireVk( vkResetCommandBuffer( _listCommandBuffer[getFrameSlot()], 0 ), "beginFrame: vkResetCommandBuffer" );
 
         VkCommandBufferBeginInfo beginInfo{};
@@ -2606,9 +2959,7 @@ namespace sw
         prepareAcquiredImageForPresent( _listCommandBuffer[getFrameSlot()], _swapChain );
 
         // 프레임 스트림의 첫 세그먼트. 리스트가 제출될 때마다 여기서 잘리고 새 세그먼트가 열린다.
-        _activeFrameBuffer  = _listCommandBuffer[getFrameSlot()];
-        _frameSegmentCursor = 0;
-        _listPendingSubmit.clear();
+        _activeFrameBuffer = _listCommandBuffer[getFrameSlot()];
 
         // 새 커맨드버퍼에는 아직 아무것도 안 걸렸다. 첫 드로우 · 디스패치가 파이프라인과 세트를 다시 건다.
         _recordingState = VulkanRecordingState{};
@@ -2641,44 +2992,26 @@ namespace sw
             prepareAcquiredImageForPresent( _activeFrameBuffer, *pWindow );
         }
         VulkanRHIUtil::requireVk( vkEndCommandBuffer( _activeFrameBuffer ), "endFrame: vkEndCommandBuffer" );
-        _listPendingSubmit.push_back( _activeFrameBuffer );
-
-        VkSubmitInfo submitInfo{};
-        submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
+        _frameSubmitQueue.addBuffer( _activeFrameBuffer );
 
         // 기다리지 않은 비동기 컴퓨트 신호를 이 마지막 제출이 모두 기다린다 — 이진 세마포어는 신호마다 한 번 기다려야 하고, 프레임 펜스 하나가 두 큐의 끝을 덮는다.
-        for ( size_t signalIndex = 0; signalIndex < _listAsyncSignal.size(); ++signalIndex )
-        {
-            if ( _listAsyncSignalWaited[signalIndex] == SW_FALSE )
-                _listPendingComputeWait.push_back( _listAsyncSignal[signalIndex] );
-            _listAsyncSignalWaited[signalIndex] = SW_TRUE;
-        }
-        // acquire 대기는 이미지마다 한 번뿐이다. 즉시 모드에서 앞선 제출이 이미 소비했으면 남은 것만 기다린다.
-        gatherSubmitWaits();
-        _listPendingComputeWait.clear();
-        submitInfo.waitSemaphoreCount = static_cast<uint32>( _listSubmitWaitSemaphore.size() );
-        submitInfo.pWaitSemaphores    = _listSubmitWaitSemaphore.data();
-        submitInfo.pWaitDstStageMask  = _listSubmitWaitStage.data();
-
+        _frameSubmitQueue.waitForRemainingAsync();
         // 프레임 세그먼트와 리스트 버퍼를 기록 순서 그대로 한 번에 제출한다. 같은 큐에 대한
         // 제출 순서가 곧 실행 순서라, 세그먼트 사이의 리소스 의존성이 그대로 지켜진다. 다른 스레드 업로드는 맨 앞이다(세그먼트의 어느 그리기보다 먼저).
-        prependUploadBatchToPendingSubmit();
-        submitInfo.commandBufferCount = static_cast<uint32>( _listPendingSubmit.size() );
-        submitInfo.pCommandBuffers    = _listPendingSubmit.data();
+        prependStagedUploads();
 
         // renderFinished 를 기다리는 건 present 뿐이다. present 하지 않는 프레임까지 시그널하면
         // 아무도 소비하지 않은 이진 세마포어를 거듭 시그널하게 되어 규약 위반이다.
-        _listSubmitSignalSemaphore.clear();
         if ( bPresent )
         {
-            _listSubmitSignalSemaphore.push_back( _swapChain.getRenderFinishedSemaphore() );
+            _frameSubmitQueue.addSignal( _swapChain.getRenderFinishedSemaphore() );
             for ( const VulkanRHISwapChain* pWindow : _windowSwapChains.getFrameList() )
             {
-                _listSubmitSignalSemaphore.push_back( pWindow->getRenderFinishedSemaphore() );
+                _frameSubmitQueue.addSignal( pWindow->getRenderFinishedSemaphore() );
             }
-            submitInfo.signalSemaphoreCount = static_cast<uint32>( _listSubmitSignalSemaphore.size() );
-            submitInfo.pSignalSemaphores    = _listSubmitSignalSemaphore.data();
         }
+        VkSubmitInfo submitInfo{};
+        _frameSubmitQueue.fillSubmitInfo( submitInfo );
 
         // 이번 프레임 기록 중 등록된 지연 해제(enqueueGPURelease)는 기록 시리얼(`_frameFenceRing`)이 실제로 끝났다고 확인될 때까지(beginFrame) 보류된다.
         if ( _frameStreamContext != nullptr )
@@ -2687,7 +3020,6 @@ namespace sw
         UniqueLock<mutex>       queueLock{ _queueMutex };
         // 기록하는 사이에 장치를 잃었으면(다른 스레드의 손실 · rhi.removeDevice) 내지 않는다. 버퍼는 위에서 닫았다.
         reportQueueResult( submitToGraphicsQueue( &submitInfo, _listInFlightFence[getFrameSlot()].get() ), "endFrame: vkQueueSubmit" );
-        _listPendingAcquireWait.clear();
         // 이 링 슬롯의 쿼리 구간은 이제 "리셋 + 제출" 을 한 번은 거쳤다. 그 전에 읽으면 미정의다.
         if ( _bTimestampEnabled.load( std::memory_order_relaxed ) != SW_FALSE && _timestampPool.get() != VK_NULL_HANDLE )
             (void)_timestampRing.closeFrame( getFrameSlot() );
@@ -2722,7 +3054,7 @@ namespace sw
         _windowSwapChains.clearFrame();
         queueLock.unlock();
 
-        _listPendingSubmit.clear();
+        _frameSubmitQueue.clearSubmitted();
         _activeFrameBuffer = VK_NULL_HANDLE;
         (void)_frameFenceRing.markSubmitted(); // 칸 · 해제 키가 다음 프레임으로 넘어간다
         _bFrameStarted = SW_FALSE;
@@ -2799,32 +3131,6 @@ namespace sw
         enqueueGPURelease( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, recycleCb ) );
     }
 
-    VkCommandBuffer VulkanRHIDevice::beginNextFrameSegment()
-    {
-        if ( _device.isValid() == false || getFrameSlot() >= constant::render::kMaxFrameCountInFlight )
-            return VK_NULL_HANDLE;
-
-        vector<VkCommandBuffer>& listSegment = _arrFrameSegment[getFrameSlot()];
-        if ( _frameSegmentCursor >= listSegment.size() )
-        {
-            const VkCommandBufferAllocateInfo allocInfo = VulkanRHIUtil::makePrimaryCommandBufferAllocateInfo( _objects._commandPool.get() );
-            VkCommandBuffer                   created{ VK_NULL_HANDLE };
-            // 프레임 도중이라 버릴 수 없다(`IRHIDevice::requireFrameSegment`) — 슬롯 디스크립터 풀과 같이 멈춘다.
-            VulkanRHIUtil::requireVk( vkAllocateCommandBuffers( _device.get(), &allocInfo, &created ), "frame segment: vkAllocateCommandBuffers" );
-            listSegment.push_back( created );
-        }
-
-        VkCommandBuffer segment = listSegment[_frameSegmentCursor];
-        ++_frameSegmentCursor;
-
-        // 이 프레임 슬롯의 펜스를 beginFrame 에서 이미 기다렸으므로 곧바로 Reset 해도 안전하다.
-        VulkanRHIUtil::requireVk( vkResetCommandBuffer( segment, 0 ), "frame segment: vkResetCommandBuffer" );
-        VkCommandBufferBeginInfo beginInfo{};
-        beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
-        VulkanRHIUtil::requireVk( vkBeginCommandBuffer( segment, &beginInfo ), "frame segment: vkBeginCommandBuffer" );
-        return segment;
-    }
-
     unique_ptr<IRHICommandList> VulkanRHIDevice::createCommandList()
     {
         return make_unique<VulkanRHICommandContext>( this, true );
@@ -2850,8 +3156,8 @@ namespace sw
         // 지금까지의 프레임 세그먼트를 닫아 제출 순서에 넣고, 그 뒤에 이 리스트의 버퍼를 잇는다.
         _frameStreamContext->endRenderPass(); // 공용 패스 상태와 함께 닫는다(IRHICommandContext)
         VulkanRHIUtil::requireVk( vkEndCommandBuffer( _activeFrameBuffer ), "executeCommandList: vkEndCommandBuffer" );
-        _listPendingSubmit.push_back( _activeFrameBuffer );
-        _listPendingSubmit.push_back( listBuffer );
+        _frameSubmitQueue.addBuffer( _activeFrameBuffer );
+        _frameSubmitQueue.addBuffer( listBuffer );
         recordSubmittedEventMarker( pList->getLastEventMarker() );
 
         // 즉시 모드: 여기서 바로 내보낸다. acquire 세마포어 대기는 '이 프레임의 첫 제출'에만 걸고,
@@ -2861,79 +3167,24 @@ namespace sw
         openNextFrameSegment();
     }
 
-    void VulkanRHIDevice::gatherSubmitWaits()
-    {
-        // acquire 대기는 색 출력 단계에서(스왑체인 이미지의 첫 쓰임), 비동기 컴퓨트 대기는 모르는 쓰임의 단계에서 기다린다(컴퓨트 결과를 어느 단계가 먼저 읽을지 이 자리는 모른다).
-        _listSubmitWaitSemaphore.assign( _listPendingAcquireWait.begin(), _listPendingAcquireWait.end() );
-        _listSubmitWaitStage.assign( _listPendingAcquireWait.size(), VulkanRHIBarrier::kColorAttachment._stages );
-        _listSubmitWaitSemaphore.insert( _listSubmitWaitSemaphore.end(), _listPendingComputeWait.begin(), _listPendingComputeWait.end() );
-        _listSubmitWaitStage.insert( _listSubmitWaitStage.end(), _listPendingComputeWait.size(), VulkanRHIBarrier::kUnknownUse._stages );
-    }
-
     void VulkanRHIDevice::submitPendingGraphics( VkSemaphore signal )
     {
-        gatherSubmitWaits();
-        prependUploadBatchToPendingSubmit();
+        prependStagedUploads();
+        if ( signal != VK_NULL_HANDLE )
+            _frameSubmitQueue.addSignal( signal );
         VkSubmitInfo flushInfo{};
-        flushInfo.sType                = VK_STRUCTURE_TYPE_SUBMIT_INFO;
-        flushInfo.commandBufferCount   = static_cast<uint32>( _listPendingSubmit.size() );
-        flushInfo.pCommandBuffers      = _listPendingSubmit.data();
-        flushInfo.waitSemaphoreCount   = static_cast<uint32>( _listSubmitWaitSemaphore.size() );
-        flushInfo.pWaitSemaphores      = _listSubmitWaitSemaphore.data();
-        flushInfo.pWaitDstStageMask    = _listSubmitWaitStage.data();
-        flushInfo.signalSemaphoreCount = signal != VK_NULL_HANDLE ? 1u : 0u;
-        flushInfo.pSignalSemaphores    = &signal;
+        _frameSubmitQueue.fillSubmitInfo( flushInfo );
         {
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       queueLock{ _queueMutex };
             reportQueueResult( submitToGraphicsQueue( &flushInfo, VK_NULL_HANDLE ), "vkQueueSubmit (pending graphics)" );
         }
-        _listPendingAcquireWait.clear();
-        _listPendingComputeWait.clear();
-        _listPendingSubmit.clear();
+        _frameSubmitQueue.clearSubmitted();
     }
 
     bool VulkanRHIDevice::isRecordingFrameOnThisThread() const
     {
         return _bFrameStarted != SW_FALSE && _activeFrameBuffer != VK_NULL_HANDLE && isOffRenderThread() == false;
-    }
-
-    void VulkanRHIDevice::recordBufferUploadCopy( VkCommandBuffer cmd, VkBuffer source, uint64 sourceOffset, RHIBufferHandle destination, uint64 destinationOffset, uint64 sizeBytes )
-    {
-        VulkanBufferRecord* const pTarget   = resolveAllocatedBuffer( destination );
-        const bool                bNoSource = cmd == VK_NULL_HANDLE || source == VK_NULL_HANDLE;
-        const bool                bNoTarget = pTarget == nullptr || pTarget->_buffer == VK_NULL_HANDLE;
-        if ( bNoSource || bNoTarget )
-            return; // 도착이 그사이 놓였다 — 올릴 곳이 없다
-        VkBufferCopy region{};
-        region.srcOffset = sourceOffset;
-        region.dstOffset = destinationOffset;
-        region.size      = sizeBytes;
-        recordBufferCopyWithBarriers( cmd, source, pTarget->_buffer, &region, 1 );
-    }
-
-    void VulkanRHIDevice::recordBufferCopyWithBarriers( VkCommandBuffer cmd, VkBuffer source, VkBuffer target, const VkBufferCopy* pRegion, uint32 count )
-    {
-        // 앞 프레임의 읽기가 끝난 뒤 쓰고, 쓴 뒤에 읽는다. 상태를 추적하지 않는 복사라 앞 · 뒤 쓰임은 버퍼가 놓일 수 있는 모든 상태의 합이다(정점 입력 · 셰이더 · 간접 인자 · 풀 복사의 원본).
-        constexpr VulkanRHIBarrier::Use        kAnyUse     = VulkanRHIBarrier::makeAnyBufferUse();
-        constexpr VulkanRHIBarrier::Transition kBeforeCopy = VulkanRHIBarrier::Transition::make( kAnyUse, VulkanRHIBarrier::kArrBufferUse[RHIBufferState::CopyDestination] );
-        constexpr VulkanRHIBarrier::Transition kAfterCopy  = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::kArrBufferUse[RHIBufferState::CopyDestination], kAnyUse );
-        const VkBufferMemoryBarrier            beforeCopy  = VulkanRHIBarrier::makeBufferBarrier( target, kBeforeCopy );
-        vkCmdPipelineBarrier( cmd, kBeforeCopy._sourceStages, kBeforeCopy._destinationStages, 0, 0, nullptr, 1, &beforeCopy, 0, nullptr );
-        vkCmdCopyBuffer( cmd, source, target, count, pRegion );
-        const VkBufferMemoryBarrier afterCopy = VulkanRHIBarrier::makeBufferBarrier( target, kAfterCopy );
-        vkCmdPipelineBarrier( cmd, kAfterCopy._sourceStages, kAfterCopy._destinationStages, 0, 0, nullptr, 1, &afterCopy, 0, nullptr );
-    }
-
-    VulkanRHIDevice::UploadStagingBlock VulkanRHIDevice::createStagingBlock( uint64 capacity, bool bDedicated )
-    {
-        UploadStagingBlock block{};
-        block._buffer     = createVulkanBuffer( capacity, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, 0, VulkanBufferMemory::HostWrite, "UploadStagingBlock" );
-        block._capacity   = capacity;
-        block._bDedicated = bDedicated ? SW_TRUE : SW_FALSE;
-        if ( const VulkanBufferRecord* const pRecord = resolveAllocatedBuffer( block._buffer ) )
-            getMemoryTracker().recordAllocation( RHIMemoryKey::makeBuffer( block._buffer ), RHIMemoryType::Staging, pRecord->_memory._sizeBytes );
-        return block;
     }
 
     bool VulkanRHIDevice::recordUploadCopy( const void* pData, uint64 sizeBytes, RHIBufferHandle destination, uint64 destinationOffset )
@@ -2949,186 +3200,20 @@ namespace sw
             SW_LOG_ERROR_ID( "Vulkan.UploadCopyOutside", "Upload copy outside its destination buffer (offset %#, %# bytes, buffer %# bytes)", destinationOffset, sizeBytes, pTarget->_sizeBytes );
             return false;
         }
-        constexpr uint64        kCopyAlignment = 4;
-        const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       lock{ _uploadMutex };
-        if ( _uploadCommandPool.get() == VK_NULL_HANDLE )
-            return false; // 종료가 풀을 놓았다
-        if ( _openUploadBuffer == VK_NULL_HANDLE )
-        {
-            const VkCommandBufferAllocateInfo allocInfo = VulkanRHIUtil::makePrimaryCommandBufferAllocateInfo( _uploadCommandPool.get() );
-            if ( VulkanRHIUtil::isVkSuccess( vkAllocateCommandBuffers( _device.get(), &allocInfo, &_openUploadBuffer ), "vkAllocateCommandBuffers (upload)" ) == false )
-            {
-                _openUploadBuffer = VK_NULL_HANDLE;
-                return false;
-            }
-            VkCommandBufferBeginInfo beginInfo{};
-            beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
-            beginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
-            if ( VulkanRHIUtil::isVkSuccess( vkBeginCommandBuffer( _openUploadBuffer, &beginInfo ), "vkBeginCommandBuffer (upload)" ) == false )
-            {
-                vkFreeCommandBuffers( _device.get(), _uploadCommandPool.get(), 1, &_openUploadBuffer );
-                _openUploadBuffer = VK_NULL_HANDLE;
-                return false;
-            }
-        }
-        // 블록보다 크면 그 업로드만 전용 스테이징이다. 열린 블록에 자리가 없으면 다 쓴 블록으로 넘기고 새(또는 돌려받은) 블록을 연다.
-        const uint64        alignedSize = MathUtil::align( sizeBytes, kCopyAlignment );
-        UploadStagingBlock* pBlock      = nullptr;
-        if ( alignedSize > _uploadStagingBytes )
-        {
-            // 만들지 못한 블록은 다 쓴 목록에 넣지 않는다(그 목록은 제출 뒤 반납할 실제 버퍼만 든다).
-            const UploadStagingBlock dedicatedBlock = createStagingBlock( sizeBytes, true );
-            if ( dedicatedBlock._buffer == nullptr )
-            {
-                SW_LOG_ERROR_ID( "Vulkan.UploadStagingFailed", "Failed to get %# bytes of upload staging", sizeBytes );
-                return false;
-            }
-            _listUsedStagingBlock.push_back( dedicatedBlock );
-            pBlock = &_listUsedStagingBlock.back();
-        }
-        else
-        {
-            if ( _openStagingBlock._buffer != nullptr && _openStagingBlock._offset + alignedSize > _openStagingBlock._capacity )
-            {
-                _listUsedStagingBlock.push_back( _openStagingBlock );
-                _openStagingBlock = UploadStagingBlock{};
-            }
-            if ( _openStagingBlock._buffer == nullptr )
-            {
-                if ( _listFreeStagingBlock.empty() == false )
-                {
-                    _openStagingBlock = _listFreeStagingBlock.back();
-                    _listFreeStagingBlock.pop_back();
-                }
-                else
-                {
-                    _openStagingBlock = createStagingBlock( _uploadStagingBytes, false );
-                }
-            }
-            pBlock = &_openStagingBlock;
-        }
-        const VulkanBufferRecord* const pStaging = resolveAllocatedBuffer( pBlock->_buffer );
-        if ( pStaging == nullptr )
-        {
-            SW_LOG_ERROR_ID( "Vulkan.UploadStagingFailed", "Failed to get %# bytes of upload staging", sizeBytes );
-            return false;
-        }
-        const uint64 stagingOffset = pBlock->_offset;
-        Memory::copy( pStaging->_memory._pMapped + stagingOffset, pData, static_cast<size_t>( sizeBytes ) );
-        _memoryAllocator.flush( pStaging->_memory, stagingOffset, sizeBytes );
-        pBlock->_offset += alignedSize;
-        recordBufferUploadCopy( _openUploadBuffer, pStaging->_buffer, stagingOffset, destination, destinationOffset, sizeBytes );
-        return true;
+        return _stagedUploads.record( pData, sizeBytes, pTarget->_buffer, destinationOffset );
     }
 
-    VulkanRHIDevice::UploadBatch VulkanRHIDevice::takeUploadBatch()
+    void VulkanRHIDevice::prependStagedUploads()
     {
-        UploadBatch             batch;
-        const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       lock{ _uploadMutex };
-        if ( _openUploadBuffer == VK_NULL_HANDLE )
-            return batch;
-        // 이 버퍼의 복사가 읽는 블록은 모두 GPU 가 끝날 때까지 산다 — 열린 블록도 함께 넘긴다(남은 자리는 버린다; 다음 버퍼는 새 블록을 연다).
-        batch._listBlock.swap( _listUsedStagingBlock );
-        if ( _openStagingBlock._buffer != nullptr )
-            batch._listBlock.push_back( _openStagingBlock );
-        _openStagingBlock      = UploadStagingBlock{};
-        VkCommandBuffer buffer = _openUploadBuffer;
-        _openUploadBuffer      = VK_NULL_HANDLE;
-        if ( VulkanRHIUtil::isVkSuccess( vkEndCommandBuffer( buffer ), "vkEndCommandBuffer (upload)" ) == false )
-        {
-            vkFreeCommandBuffers( _device.get(), _uploadCommandPool.get(), 1, &buffer );
-            return batch; // 낸 적 없다 — 부르는 쪽의 retire 가 블록을 바로 돌려받는다
-        }
-        batch._buffer = buffer;
-        return batch;
-    }
-
-    void VulkanRHIDevice::prependUploadBatchToPendingSubmit()
-    {
-        UploadBatch uploadBatch = takeUploadBatch(); // 다른 스레드 업로드는 이 제출의 맨 앞이다(세그먼트의 어느 그리기보다 먼저)
+        VulkanStagedUploads::Batch uploadBatch = _stagedUploads.take(); // 다른 스레드 업로드는 이 제출의 맨 앞이다(세그먼트의 어느 그리기보다 먼저)
         if ( uploadBatch._buffer != VK_NULL_HANDLE )
-            _listPendingSubmit.insert( _listPendingSubmit.begin(), uploadBatch._buffer );
-        deferUploadBatchRetire( std::move( uploadBatch ) ); // 프레임 안 제출이다 — 이 제출을 덮는 프레임 펜스 뒤
-    }
-
-    void VulkanRHIDevice::deferUploadBatchRetire( UploadBatch&& batch )
-    {
-        if ( batch._buffer == VK_NULL_HANDLE && batch._listBlock.empty() )
+            _frameSubmitQueue.addFirstBuffer( uploadBatch._buffer );
+        if ( uploadBatch.isEmpty() )
             return;
-        // 블록 목록은 델리게이트 인라인 버퍼(40 B)에 들지 않으므로 공유 상태로 붙잡는다.
-        auto retireCb = [this, pRetired = make_shared<const UploadBatch>( std::move( batch ) )]
-        { retireUploadBatch( *pRetired ); };
+        // 프레임 안 제출이다 — 이 제출을 덮는 프레임 펜스 뒤에 돌려받는다. 블록 목록은 델리게이트 인라인 버퍼(40 B)에 들지 않으므로 공유 상태로 붙잡는다.
+        auto retireCb = [this, pRetired = make_shared<const VulkanStagedUploads::Batch>( std::move( uploadBatch ) )]
+        { _stagedUploads.retire( *pRetired, _frameFenceRing.getRecordingSerial() ); };
         enqueueGPURelease( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, retireCb ) );
-    }
-
-    void VulkanRHIDevice::retireUploadBatch( const UploadBatch& batch )
-    {
-        ScopedLock<mutex> lock{ _uploadMutex };
-        if ( batch._buffer != VK_NULL_HANDLE && _uploadCommandPool.get() != VK_NULL_HANDLE )
-        {
-            VkCommandBuffer buffer = batch._buffer;
-            vkFreeCommandBuffers( _device.get(), _uploadCommandPool.get(), 1, &buffer );
-        }
-        for ( UploadStagingBlock block : batch._listBlock )
-        {
-            if ( block._buffer == nullptr )
-                continue;
-            if ( block._bDedicated != SW_FALSE )
-            {
-                destroyStagingBlock( block ); // GPU 가 끝났다 — 해제 큐를 다시 거치지 않고 바로 놓는다
-                continue;
-            }
-            block._offset        = 0;
-            block._retiredSerial = _frameFenceRing.getRecordingSerial();
-            _listFreeStagingBlock.push_back( block );
-        }
-    }
-
-    void VulkanRHIDevice::destroyStagingBlock( const UploadStagingBlock& block )
-    {
-        VulkanBufferRecord owned;
-        if ( block._buffer == nullptr || _gpuBuffers.take( block._buffer, owned ) == false )
-            return;
-        _memoryAllocator.destroyBuffer( owned._buffer, owned._memory );
-        getMemoryTracker().recordFree( RHIMemoryKey::makeBuffer( block._buffer ) );
-    }
-
-    void VulkanRHIDevice::trimIdleStagingBlocks()
-    {
-        const uint64      recordingSerial = _frameFenceRing.getRecordingSerial();
-        ScopedLock<mutex> lock{ _uploadMutex };
-        // 재사용은 뒤에서 꺼내므로 앞쪽이 가장 오래 쉰 블록이다. 하나는 남겨 다음 업로드가 새로 만들지 않게 한다.
-        size_t trimCount = 0;
-        while ( _listFreeStagingBlock.size() - trimCount > 1 && recordingSerial - _listFreeStagingBlock[trimCount]._retiredSerial > _uploadStagingIdleFrames )
-        {
-            destroyStagingBlock( _listFreeStagingBlock[trimCount] );
-            ++trimCount;
-        }
-        if ( trimCount > 0 )
-            _listFreeStagingBlock.erase( _listFreeStagingBlock.begin(), _listFreeStagingBlock.begin() + static_cast<std::ptrdiff_t>( trimCount ) );
-    }
-
-    void VulkanRHIDevice::shutdownUploads()
-    {
-        ScopedLock<mutex> lock{ _uploadMutex };
-        // 풀을 놓으면 그 커맨드버퍼도 놓인다. GPU 는 쉬고 있으므로 열린 · 쓴 · 자유 블록 모두 지금 놓는다.
-        // 풀은 여기서 먼저 놓는다 — 이 뒤에 도는 `retireUploadBatch` 가 빈 풀을 보고 커맨드버퍼를 다시 놓지 않는다.
-        _uploadCommandPool.reset();
-        _openUploadBuffer = VK_NULL_HANDLE;
-        destroyStagingBlock( _openStagingBlock );
-        _openStagingBlock = UploadStagingBlock{};
-        for ( const UploadStagingBlock& block : _listUsedStagingBlock )
-        {
-            destroyStagingBlock( block );
-        }
-        for ( const UploadStagingBlock& block : _listFreeStagingBlock )
-        {
-            destroyStagingBlock( block );
-        }
-        _listUsedStagingBlock.clear();
-        _listFreeStagingBlock.clear();
     }
 
     void VulkanRHIDevice::submitFrameJobNow( VkSemaphore signal )
@@ -3138,23 +3223,9 @@ namespace sw
         // 세그먼트가 비어 있어도 닫아 넣는다(빈 버퍼 하나의 비용) — 신호는 그 앞의 모든 그래픽스 일을 덮어야 한다.
         _frameStreamContext->endRenderPass();
         VulkanRHIUtil::requireVk( vkEndCommandBuffer( _activeFrameBuffer ), "submitFrameJobNow: vkEndCommandBuffer" );
-        _listPendingSubmit.push_back( _activeFrameBuffer );
+        _frameSubmitQueue.addBuffer( _activeFrameBuffer );
         submitPendingGraphics( signal );
         openNextFrameSegment();
-    }
-
-    VkSemaphore VulkanRHIDevice::allocateAsyncSemaphore()
-    {
-        vector<VulkanOwned<VkSemaphore>>& listPool = _objects._listAsyncSemaphorePool[getFrameSlot()];
-        if ( _asyncSemaphoreCursor < listPool.size() )
-            return listPool[_asyncSemaphoreCursor++].get();
-        VkSemaphoreCreateInfo createInfo{};
-        createInfo.sType      = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
-        VkSemaphore semaphore = VK_NULL_HANDLE;
-        VulkanRHIUtil::requireVk( vkCreateSemaphore( _device.get(), &createInfo, nullptr, &semaphore ), "vkCreateSemaphore (async compute)" );
-        listPool.emplace_back().attach( _device.get(), semaphore );
-        ++_asyncSemaphoreCursor;
-        return semaphore;
     }
 
     unique_ptr<IRHICommandList> VulkanRHIDevice::createAsyncComputeCommandList()
@@ -3163,7 +3234,7 @@ namespace sw
             return IRHIDevice::createAsyncComputeCommandList(); // 능력이 거짓인 길 — 오류를 남기고 nullptr
         // 같은 패밀리라 일반 리스트(같은 패밀리의 풀 · 같은 바인딩)를 그대로 두 번째 큐에 낸다. 브레드크럼만 제 칸에 쓴다(큐 사이 쓰기 경합이 없게).
         unique_ptr<VulkanRHICommandContext> list = make_unique<VulkanRHICommandContext>( this, true );
-        list->setComputeQueueList( kComputeBreadcrumbSlotBase );
+        list->setComputeQueueList( VulkanBreadcrumbs::kComputeSlotBase );
         return list;
     }
 
@@ -3177,8 +3248,8 @@ namespace sw
         // 포크: 지금까지의 그래픽스 일을 내며 신호하고, 두 번째 큐가 그 신호를 기다린 뒤 이 리스트를 실행하고 다른 세마포어를 신호한다.
         // 이 신호는 프레임 첫 버퍼의 타임스탬프 리셋(`vkCmdResetQueryPool`, beginFrame)까지 덮는다 — 컴퓨트 리스트의 `vkCmdWriteTimestamp` 는 리셋된(미가용) 쿼리에만 쓴다
         // (VUID-vkCmdWriteTimestamp-None-00830). 제출 순서는 큐마다라 큐 사이 순서는 이 세마포어가 준다. 읽기는 프레임 펜스 뒤다 — 마지막 그래픽스 제출이 남은 컴퓨트 신호를 기다린다.
-        const VkSemaphore graphicsDone = allocateAsyncSemaphore();
-        const VkSemaphore computeDone  = allocateAsyncSemaphore();
+        const VkSemaphore graphicsDone = _frameSubmitQueue.allocateAsyncSemaphore( _device.get(), getFrameSlot() );
+        const VkSemaphore computeDone  = _frameSubmitQueue.allocateAsyncSemaphore( _device.get(), getFrameSlot() );
         submitFrameJobNow( graphicsDone );
         const VkCommandBuffer      listBuffer = pList->getNativeCommandBuffer();
         const VkPipelineStageFlags waitStage  = VulkanRHIBarrier::kUnknownUse._stages; // 컴퓨트 리스트의 첫 명령이 무엇일지 모른다
@@ -3198,9 +3269,7 @@ namespace sw
             const VkResult          submitResult = isDeviceLost() ? VK_ERROR_DEVICE_LOST : vkQueueSubmit( _asyncComputeQueue, 1, &submitInfo, VK_NULL_HANDLE );
             reportQueueResult( static_cast<int32>( submitResult ), "submitAsyncCompute: vkQueueSubmit" );
         }
-        _listAsyncSignal.push_back( computeDone );
-        _listAsyncSignalWaited.push_back( SW_FALSE );
-        return RHIQueueSyncPoint{ static_cast<uint64>( _listAsyncSignal.size() ) };
+        return RHIQueueSyncPoint{ _frameSubmitQueue.addAsyncSignal( computeDone ) };
     }
 
     void VulkanRHIDevice::waitForAsyncCompute( RHIQueueSyncPoint point )
@@ -3210,22 +3279,18 @@ namespace sw
             IRHIDevice::waitForAsyncCompute( point );
             return;
         }
-        const bool bKnown = point.isValid() && point._value <= _listAsyncSignal.size();
-        if ( bKnown == false )
-            return;
-        const size_t signalIndex = static_cast<size_t>( point._value - 1 );
-        if ( _listAsyncSignalWaited[signalIndex] != SW_FALSE )
-            return;
+        const VkSemaphore computeDone = _frameSubmitQueue.takeAsyncSignal( point._value );
+        if ( computeDone == VK_NULL_HANDLE )
+            return; // 모르는 번호이거나 이미 기다렸다
         // 조인: 그 전 그래픽스 일은 기다리지 않게 먼저 큐에 낸다(포크와 조인 사이가 겹친다). 이 신호는 다음 그래픽스 제출이 기다린다.
         submitFrameJobNow( VK_NULL_HANDLE );
-        _listPendingComputeWait.push_back( _listAsyncSignal[signalIndex] );
-        _listAsyncSignalWaited[signalIndex] = SW_TRUE;
+        _frameSubmitQueue.addComputeWait( computeDone );
     }
 
     void VulkanRHIDevice::openNextFrameSegment()
     {
         // 이어서 기록할 새 세그먼트를 연다. 새 버퍼이므로 바인딩 캐시는 무효다.
-        VkCommandBuffer nextSegment = beginNextFrameSegment();
+        const VkCommandBuffer nextSegment = _frameSubmitQueue.beginNextSegment( _device.get(), _objects._commandPool.get(), getFrameSlot() );
         requireFrameSegment( nextSegment != VK_NULL_HANDLE, "Vulkan" );
         _activeFrameBuffer = nextSegment;
         _recordingState    = VulkanRecordingState{};
@@ -4297,7 +4362,7 @@ namespace sw
         VkPipelineStageFlags destinationStage{ 0 };
         fillImageLayoutBarrier( image, oldLayoutU32, newLayoutU32, aspectU32, barrier, sourceStage, destinationStage );
         // 이 길은 스왑체인 이미지만 지난다. UNDEFINED 에서 옮기는 이미지는 프레젠테이션 엔진이 놓은 것이라, 획득 세마포어가 기다리는 단계(COLOR_ATTACHMENT_OUTPUT —
-        // `_listSubmitWaitStage`)를 첫 범위에 넣어야 그 대기와 의존이 이어진다(TOP_OF_PIPE 만이면 첫 범위가 비어 블릿이 표시 읽기와 겹친다).
+        // `VulkanFrameSubmitQueue::fillSubmitInfo`)를 첫 범위에 넣어야 그 대기와 의존이 이어진다(TOP_OF_PIPE 만이면 첫 범위가 비어 블릿이 표시 읽기와 겹친다).
         if ( oldLayoutU32 == static_cast<uint32>( VK_IMAGE_LAYOUT_UNDEFINED ) )
             sourceStage |= VulkanRHIBarrier::kColorAttachment._stages;
         vkCmdPipelineBarrier( cmd, sourceStage, destinationStage, 0, 0, nullptr, 0, nullptr, 1, &barrier );

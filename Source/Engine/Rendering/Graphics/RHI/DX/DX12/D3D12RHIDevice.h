@@ -1023,7 +1023,7 @@ namespace sw
          *          제출 순서를 슬롯 번호로 정해 뒤에 기록한 복사가 먼저 실행됐다 — 0 채움이 그 뒤의 갱신을 덮고, 추적 상태로 적은 배리어의 앞 상태가 어긋났다(디버그 레이어 527).
          *          다른 칸을 열려면 열린 리스트를 먼저 낸다. 같은 ExecuteCommandLists 안에서는 버퍼가 COMMON 으로 감쇠하지 않아 순서가 곧 상태다.
          *          https://learn.microsoft.com/en-us/windows/win32/direct3d12/using-resource-barriers-to-synchronize-resource-states-in-direct3d-12#state-decay-to-common
-         *          Vulkan 도 열린 업로드 커맨드버퍼가 하나다(`VulkanRHIDevice::_openUploadBuffer`).
+         *          Vulkan 도 열린 업로드 커맨드버퍼가 하나다(`VulkanStagedUploads`).
          */
         optional<uint32> _openUploadSlotIndex;
         /// @brief 프레임을 기록하는 스레드입니다(프레임 밖이면 빈 값). 이 스레드의 갱신은 프레임 스트림에, 다른 스레드의 갱신은 업로드 리스트에 기록한다. 업로드 스레드도 읽어 atomic 입니다.
