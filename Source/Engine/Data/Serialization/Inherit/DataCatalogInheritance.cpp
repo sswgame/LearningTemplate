@@ -14,9 +14,32 @@
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    /** @brief 규칙 표의 줄(`<Catalog root>` · `<Document root>`)의 속성 스키마입니다. */
+    REFLECT()
+    struct DataInheritanceRuleRowDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _root; ///< 규칙을 받는 문서의 루트 이름
+    };
+
+    /** @brief 규칙 표의 항목 종류 · 칸(`<Entry name key>` · `<Field name key>`)의 속성 스키마입니다. */
+    REFLECT()
+    struct DataInheritanceRuleFieldDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _name; ///< 원소 이름
+        PROPERTY()
+        string _key; ///< 목록 원소의 열쇠 속성. `<Entry>` 는 꼭 적는다
+    };
+
     namespace
     {
         struct DataCatalogInheritanceInternal
@@ -460,3 +483,5 @@ namespace sw
 
 // 표는 코드가 이름으로 읽는다 — 배포 런타임이 덮어쓰기 층을 얹을 때 읽으므로 엔진 팩에 담는다.
 SW_ASSET_COOK_ROOT( DataCatalogInheritanceTable, ::sw::DataCatalogInheritance::kTableAssetID );
+
+#include "DataCatalogInheritance.cpp.gen.inl"

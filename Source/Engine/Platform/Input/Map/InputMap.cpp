@@ -38,6 +38,58 @@
 
 namespace sw
 {
+    /**
+     * @brief `<InputMap>` 루트입니다. 묶음의 어느 파일이든 적을 수 있고, 두 파일이 함께 적으면 읽기가 거절한다(`InputMap::loadSources`).
+     * @details 시간 · 거리 문턱은 맵 파일의 칸이 아니다(언리얼 `UInputSettings` 자리). 액션의 레이어도 맵 전체 기본값 없이 액션 · 바인딩 · `<layer>` 묶음이 적는다.
+     *          두 값을 맵 칸으로 두면 묶음에서 어느 파일의 값이 이기는지가 파일 차례로 정해졌다. 적으면 모르는 속성이라 읽기 오류다.
+     */
+    REFLECT()
+    struct InputMapRootParams
+    {
+        REFLECT_BODY();
+
+        /**
+         * @brief 맵 전체가 켜는 패드 가상 커서의 스틱입니다(`<InputMap virtualCursor="Right">`). `<layer virtualCursor="Left">` 은 그 레이어가 발화하는 동안이고, 적지 않으면 끕니다.
+         * @details 명령형 게임(RTS · 도시 건설)이 패드만으로 커서를 쓰게 한다. 맵을 들고 있는 `InputSubsystem` 가 매 프레임 이 값대로 켜고 끈다 —
+         *          게임 코드가 켜고 끄지 않으므로 서비스가 묶이는 시점 · 오브젝트 시작 순서에 기대지 않는다.
+         *          가상 커서는 그 스틱과 패드 A · B 를 마우스 이동 · 왼쪽 · 오른쪽 버튼으로 바꾸므로, 맵이 같은 스틱 · 버튼을 액션에 따로 묶으면
+         *          한 입력이 두 입력이 된다. 그래서 읽기가 그런 바인딩을 오류로 거절한다(`loadFromAsset`). 레이어에 적은 커서는 그 레이어와 함께 발화하는 바인딩만 본다 —
+         *          허브 게임 하나에서 명령형 미니게임만 커서를 켠다(유니티 가상 마우스가 UI 모드에서만 도는 자리).
+         */
+        PROPERTY()
+        optional<GamepadStick> _virtualCursor{ nullopt };
+    };
+
+    /** @brief `<layers><layer>` 와 액션을 묶는 `<layer>` 입니다. */
+    REFLECT()
+    struct InputMapLayerParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _name{};
+        PROPERTY()
+        int32 _priority{ 0 };
+        PROPERTY()
+        bool _bEnabled{ SW_TRUE };
+        PROPERTY()
+        bool _bBlockLower{ false };
+        PROPERTY()
+        bool _bAlwaysOn{ false };
+        PROPERTY()
+        optional<GamepadStick> _virtualCursor{ nullopt };
+    };
+
+    /** @brief 묶음의 차이 파일이 앞 파일의 액션을 지우는 `<remove>` 입니다. 바꾸기는 `<override>` 이고 칸은 `<action>` 과 같다(`InputMapActionParams`). */
+    REFLECT()
+    struct InputMapRemoveParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _name{};
+    };
+
     /** @brief 한 프레임 동안 액션 하나의 바인딩들을 합산한 값입니다. */
     struct InputMap::ActionFrameAccum
     {
@@ -2654,3 +2706,5 @@ namespace sw
         return VectorUtil::contains( _listToggleAction, action );
     }
 } // namespace sw
+
+#include "InputMap.cpp.gen.inl"

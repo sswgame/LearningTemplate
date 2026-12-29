@@ -21,32 +21,6 @@
 
 namespace sw
 {
-    /** @brief 표의 `<numberingSystem id digits>` 한 줄입니다. */
-    REFLECT()
-    struct SW_API CultureNumberingSystemDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _id;
-        PROPERTY( Required )
-        string _digits; ///< 숫자 글자 열 개(0 ~ 9 순서, 글자마다 여러 바이트여도 된다)
-    };
-
-    /** @brief 표의 `<currency code symbol digits>` 한 줄입니다. */
-    REFLECT()
-    struct SW_API CultureCurrencyDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _code;
-        PROPERTY( Required )
-        string _symbol;
-        PROPERTY( Required, Min = 0, Max = 4 )
-        int32 _digits{ 0 };
-    };
-
     /**
      * @brief 통화(ISO 4217) 한 줄입니다. 문화권 표(`*.cultures.xml` 의 `<currencies>`)의 데이터이고 `CultureInfo::formatCurrency` 와 `{n, number, currency}` 가 읽습니다.
      * @details 표에 없는 통화는 찾기가 nullptr 이고 코드를 기호 자리에 쓰고 소수 2 자리로 다룹니다. 기호는 문화권마다 달리 쓰이지만(미국 밖의 `US$`) 이 표는 한 가지

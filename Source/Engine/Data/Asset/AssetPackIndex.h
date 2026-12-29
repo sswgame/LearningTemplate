@@ -16,7 +16,6 @@
 #include "Engine/Data/Content/AssetGUID.h"
 #include "Engine/Data/Content/AssetIndex.h"
 
-#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -25,18 +24,6 @@ namespace sw
     {
         AssetGUID _guid;
         string    _path;
-    };
-
-    /** @brief 색인 한 줄(`<Asset guid path>`)의 속성 스키마입니다. */
-    REFLECT()
-    struct AssetPackIndexEntryDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _guid; ///< `AssetGUID` 글 표기
-        PROPERTY( Required )
-        string _path;
     };
 
     /**

@@ -14,7 +14,6 @@
 
 #include "Engine/Base/EngineFwd.h"
 
-#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -32,28 +31,6 @@ namespace sw
         Distance,   ///< 항상 눈까지의 거리를 씁니다(유니티 Perspective)
         ViewAxis,   ///< 항상 시선 축 깊이를 씁니다(유니티 Orthographic)
         CustomAxis, ///< 데이터가 지정한 축 위의 깊이를 씁니다. 탑다운이면 (0, 1, 0) 으로 위쪽 것이 뒤에 그려집니다(유니티 Custom Axis)
-    };
-
-    /** @brief `<TransparencySort mode axis>` 입니다. `axis` 는 `CustomAxis` 의 축이고 길이가 0 이 아니어야 한다(읽은 뒤 정규화한다). */
-    REFLECT()
-    struct SW_API Render2DTransparencySortParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        TransparencySortMode _mode{ TransparencySortMode::Auto };
-        PROPERTY()
-        float3 _axis{ 0.0f, 0.0f, 1.0f };
-    };
-
-    /** @brief `<SortingLayers><Layer name>` 입니다. */
-    REFLECT()
-    struct SW_API Render2DSortingLayerParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _name{};
     };
 
     /**

@@ -12,9 +12,22 @@
 #include "Engine/Data/Serialization/Inherit/AssetRedirect.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    /** @brief 색인 한 줄(`<Asset guid path>`)의 속성 스키마입니다. */
+    REFLECT()
+    struct AssetPackIndexEntryDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _guid; ///< `AssetGUID` 글 표기
+        PROPERTY( Required )
+        string _path;
+    };
+
     namespace
     {
         struct AssetPackIndexInternal
@@ -106,3 +119,5 @@ namespace sw
         return index;
     }
 } // namespace sw
+
+#include "AssetPackIndex.cpp.gen.inl"

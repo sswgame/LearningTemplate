@@ -83,28 +83,6 @@ namespace sw
         bool _bUnique{ false }; ///< 겹침 규칙(`<Unique owner attribute>`) — owner 원소의 attribute 값이 한 파일 안에서 겹치면 오류다
     };
 
-    /** @brief 겹침 줄(`<Unique>`)의 칸입니다. `<Reference>` 와 달리 owner · attribute 만 받는다. */
-    REFLECT()
-    struct SW_API DataCatalogUniqueRow
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _owner;
-        PROPERTY( Required )
-        string _attribute;
-    };
-
-    /** @brief 루트 이름 한 칸을 받는 줄입니다(`<Catalog root>` · `<Cooked root>`). */
-    REFLECT()
-    struct SW_API DataCatalogRootRow
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _root;
-    };
-
     /**
      * @struct DataCatalogKeyTarget
      * @brief 항목 종류 한 줄입니다(표의 `<CatalogKey tag catalog entry>`) — `CatalogKey<Tag>` 의 `Tag` 이름이 가리키는 카탈로그 루트와 항목 원소.

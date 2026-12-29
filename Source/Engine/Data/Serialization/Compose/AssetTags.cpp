@@ -19,6 +19,16 @@
 
 namespace sw
 {
+    /** @brief 태그 조건 `assetTag( 축.값 )` 의 칸입니다. 그냥 이름(`quality.low`)도 이 칸으로 읽는다. */
+    REFLECT()
+    struct AssetTagArgument
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        AssetTagName _tag{};
+    };
+
     namespace
     {
         /** @brief 조건 문맥(`GameplayContext`)에서 태그 조건이 읽는 칸입니다. */
@@ -463,3 +473,5 @@ namespace sw
         return true;
     }
 } // namespace sw
+
+#include "AssetTags.cpp.gen.inl"

@@ -20,9 +20,24 @@
 #include "Engine/Data/Serialization/Compose/AssetTags.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    /** @brief 교체 표의 줄 하나(`<Remap id when to>`)의 속성 스키마입니다. */
+    REFLECT()
+    struct AssetRemapEntryDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _id; ///< 바꿀 에셋 id
+        PROPERTY( Required )
+        string _when; ///< 에셋 조건 식(`AssetTags::compileTest`)
+        PROPERTY( Required )
+        string _to; ///< 조건이 참이면 읽을 에셋 id
+    };
+
     namespace
     {
         struct AssetRemapInternal
@@ -212,3 +227,5 @@ namespace sw
     // 위 공장이 건 교체 함수의 칸이다. 콘텐츠 층의 에셋 입구가 이 층을 include 하지 않고 찾는다(`AssetReadRemapHook.h`).
     SW_ENGINE_SUBSYSTEM_SLOT( AssetReadRemapHook );
 } // namespace sw
+
+#include "AssetRemap.cpp.gen.inl"

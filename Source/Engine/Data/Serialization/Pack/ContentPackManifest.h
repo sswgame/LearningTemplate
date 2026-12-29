@@ -25,34 +25,6 @@
 
 namespace sw
 {
-    /** @brief 매니페스트 머리(`<ContentPack automationOnly dlcAppID/>`)입니다. */
-    REFLECT()
-    struct SW_API ContentPackParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        bool _bAutomationOnly{ SW_FALSE }; ///< 참이면 자동화 · 편집기 전용 팩이다(배포본에 싣지 않는다)
-        PROPERTY()
-        uint32 _dlcAppID{ 0 }; ///< 스토어의 DLC AppID. 0 이면 DLC 가 아니다
-    };
-
-    /** @brief 매니페스트의 데이터 한 줄(`<Data owner asset/>` 또는 `<Data type owner folder/>`)입니다. 종류는 폴더 줄만 적는다. */
-    REFLECT()
-    struct SW_API ContentPackDataParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        string _type{};
-        PROPERTY()
-        string _owner{};
-        PROPERTY()
-        string _asset{};
-        PROPERTY()
-        string _folder{};
-    };
-
     /** @brief 매니페스트의 의존 한 줄(`<Depends pack automationOnly/>`)입니다. 읽은 그대로 매니페스트가 든다. */
     REFLECT()
     struct SW_API ContentPackDependency

@@ -11,27 +11,12 @@
 #include "Core/Container/vector.h"
 
 #include "Engine/Data/Content/AssetID.h"
-#include "Engine/Data/Serialization/Reference/DataPath.h"
 
-#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
     class InputMap;
     class XMLNode;
-
-    /**
-     * @brief `*.gamesettings.xml` 의 묶음 줄(`<inputMap path="guid:…"/>`) 하나입니다.
-     * @details 예전에는 요소 글(`<inputMap>경로</inputMap>`)을 손으로 읽어 경로 칸을 이름 손 표가 따로 적었다 — 리플렉션 칸이라 참조 검사 · 옮기기가 칸을 안다.
-     */
-    REFLECT()
-    struct SW_API InputMapSourceLine
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        DataPath _path;
-    };
 
     /**
      * @struct InputMapSourceList

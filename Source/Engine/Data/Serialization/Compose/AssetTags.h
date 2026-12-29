@@ -142,16 +142,6 @@ namespace sw
         const AssetTagAxis* _pAxis{ nullptr };
     };
 
-    /** @brief 태그 조건 `assetTag( 축.값 )` 의 칸입니다. 그냥 이름(`quality.low`)도 이 칸으로 읽는다. */
-    REFLECT()
-    struct SW_API AssetTagArgument
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        AssetTagName _tag{};
-    };
-
     /** @brief 컴파일한 에셋 조건 하나입니다(`AssetTags::compileTest`). */
     struct SW_API AssetTagTest
     {
