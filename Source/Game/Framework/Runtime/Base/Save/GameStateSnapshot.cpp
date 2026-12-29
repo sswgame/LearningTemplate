@@ -891,7 +891,7 @@ namespace sw
             (void)reader.readView( identityBytes ); // 위에서 읽은 만큼 건너뛴다
 
             GameObject*       pSavedObject = bRestoreIdentity ? pObjectManager->createGameObjectWithID( hashed_string( GameObject::kDefaultName ), identity._objectID )
-                                                              : pObjectManager->createGameObject();
+                                                              : pObjectManager->createGameObject( hashed_string( GameObject::kDefaultName ) );
             ObjectLoadContext context{ purpose, bRestoreIdentity ? &identity : nullptr };
             context._pBatch        = &batch;
             context._savedID       = identity._objectID;

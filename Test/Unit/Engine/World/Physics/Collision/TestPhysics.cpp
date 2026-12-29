@@ -15,16 +15,11 @@ namespace sw
     /** @struct PhysicsContactTrackerTestAccess @brief `PhysicsContactTracker` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct PhysicsContactTrackerTestAccess
     {
-        template <typename Object, typename... Args>
-        static decltype( auto ) flushEvents( Object& self, Args&&... args )
+        /** @brief 지금 닿아 있다고 아는 바디 쌍의 수입니다. */
+        template <typename TDimension>
+        static uint32 getActivePairCount( const PhysicsContactTracker<TDimension>& self )
         {
-            return self.flushEvents( std::forward<Args>( args )... );
-        }
-
-        template <typename Object, typename... Args>
-        static decltype( auto ) getActivePairCount( Object& self, Args&&... args )
-        {
-            return self.getActivePairCount( std::forward<Args>( args )... );
+            return static_cast<uint32>( self._mapPair.size() );
         }
     };
 } // namespace sw
@@ -32,6 +27,17 @@ namespace sw
 SW_TEST_FILE_BEGIN( TestPhysics )
 
 using namespace sw;
+
+namespace
+{
+    /** @brief 모든 쌍이 흐른 걸음의 이벤트를 모읍니다. */
+    template <typename TDimension>
+    void flushAllEvents( PhysicsContactTracker<TDimension>& tracker, vector<PhysicsContactEvent<TDimension>>& outListEvent )
+    {
+        tracker.flushEvents( outListEvent, []( PhysicsBodyHandle /*first*/, PhysicsBodyHandle /*second*/ )
+        { return true; } );
+    }
+} // namespace
 
 SW_TEST_CASE( PhysicsTest, AABBIntersectsAndContains )
 {
@@ -150,7 +156,7 @@ SW_TEST_CASE( PhysicsContactTrackerTest, ReenabledBodyGetsEndThenBegin )
     vector<PhysicsContactEvent3D>             listEvent;
     tracker.setStayListener( bodyA._userData, true ); // 끝의 유지까지 본다(유지는 opt-in — 감사 S-1)
     tracker.beginSubContact( bodyA, bodyB, {}, {}, 0.0f );
-    PhysicsContactTrackerTestAccess::flushEvents( tracker, listEvent );
+    flushAllEvents( tracker, listEvent );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listEvent.size() );
     SW_EXPECT_TRUE( listEvent[0]._phase == PhysicsContactPhase::Begin );
 
@@ -158,14 +164,14 @@ SW_TEST_CASE( PhysicsContactTrackerTest, ReenabledBodyGetsEndThenBegin )
     tracker.removeBodies( span<const PhysicsBodyHandle>( arrRemoved ) );
     tracker.beginSubContact( bodyA, bodyB, {}, {}, 0.0f ); // 같은 핸들이 다시 켜져 닿았다
     listEvent.clear();
-    PhysicsContactTrackerTestAccess::flushEvents( tracker, listEvent );
+    flushAllEvents( tracker, listEvent );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listEvent.size() );
     SW_EXPECT_TRUE( listEvent[0]._phase == PhysicsContactPhase::End );
     SW_EXPECT_TRUE( listEvent[1]._phase == PhysicsContactPhase::Begin );
     SW_EXPECT_EQUAL( 1u, PhysicsContactTrackerTestAccess::getActivePairCount( tracker ) );
 
     listEvent.clear();
-    PhysicsContactTrackerTestAccess::flushEvents( tracker, listEvent ); // 다음 step 은 이어서 닿아 있다
+    flushAllEvents( tracker, listEvent ); // 다음 step 은 이어서 닿아 있다
     SW_REQUIRE_EQUAL( size_t{ 1 }, listEvent.size() );
     SW_EXPECT_TRUE( listEvent[0]._phase == PhysicsContactPhase::Stay );
 }
@@ -182,28 +188,28 @@ SW_TEST_CASE( PhysicsContactTrackerTest, ReshapedBodyKeepsTouchingPair )
     vector<PhysicsContactEvent2D>             listEvent;
     tracker.beginSubContact( bodyA, bodyB, {}, {}, 0.0f );
     tracker.beginSubContact( bodyA, bodyB, {}, {}, 0.0f ); // 셰이프 쌍 둘
-    PhysicsContactTrackerTestAccess::flushEvents( tracker, listEvent );
+    flushAllEvents( tracker, listEvent );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listEvent.size() );
 
     tracker.resetSubContacts( bodyB._body );
     tracker.beginSubContact( bodyB, bodyA, {}, {}, 0.0f ); // 새 셰이프 하나가 다시 닿았다
     listEvent.clear();
-    PhysicsContactTrackerTestAccess::flushEvents( tracker, listEvent );
+    flushAllEvents( tracker, listEvent );
     SW_EXPECT_EQUAL( size_t{ 0 }, listEvent.size() ); // 유지는 듣지 않으니 아무것도 없다
     SW_EXPECT_EQUAL( 1u, PhysicsContactTrackerTestAccess::getActivePairCount( tracker ) );
 
     tracker.endSubContact( bodyA._body, bodyB._body ); // 새 셰이프 쌍의 끝 하나로 끝난다(옛 쌍 수가 남지 않았다)
     listEvent.clear();
-    PhysicsContactTrackerTestAccess::flushEvents( tracker, listEvent );
+    flushAllEvents( tracker, listEvent );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listEvent.size() );
     SW_EXPECT_TRUE( listEvent[0]._phase == PhysicsContactPhase::End );
 
     tracker.beginSubContact( bodyA, bodyB, {}, {}, 0.0f );
     listEvent.clear();
-    PhysicsContactTrackerTestAccess::flushEvents( tracker, listEvent );
+    flushAllEvents( tracker, listEvent );
     tracker.resetSubContacts( bodyA._body ); // 셰이프를 갈았는데 새 셰이프가 닿지 않는다
     listEvent.clear();
-    PhysicsContactTrackerTestAccess::flushEvents( tracker, listEvent );
+    flushAllEvents( tracker, listEvent );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listEvent.size() );
     SW_EXPECT_TRUE( listEvent[0]._phase == PhysicsContactPhase::End );
     SW_EXPECT_EQUAL( 0u, PhysicsContactTrackerTestAccess::getActivePairCount( tracker ) );
@@ -220,7 +226,7 @@ SW_TEST_CASE( PhysicsContactTrackerTest, SuspendedPairWaitsForWake )
     vector<PhysicsContactEvent3D>             listEvent;
     tracker.setStayListener( bodyA._userData, true );
     tracker.beginSubContact( bodyA, bodyB, {}, {}, 0.0f );
-    PhysicsContactTrackerTestAccess::flushEvents( tracker, listEvent );
+    flushAllEvents( tracker, listEvent );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listEvent.size() );
 
     bool       bAsleep  = true;
@@ -229,7 +235,7 @@ SW_TEST_CASE( PhysicsContactTrackerTest, SuspendedPairWaitsForWake )
     tracker.suspendSubContact( bodyA._body, bodyB._body ); // 잠들었다
     tracker.resumeSubContacts( isAsleep );
     listEvent.clear();
-    PhysicsContactTrackerTestAccess::flushEvents( tracker, listEvent );
+    flushAllEvents( tracker, listEvent );
     SW_EXPECT_EQUAL( size_t{ 0 }, listEvent.size() ); // 끝도 유지도 없다
     SW_EXPECT_EQUAL( 1u, PhysicsContactTrackerTestAccess::getActivePairCount( tracker ) );
 
@@ -237,7 +243,7 @@ SW_TEST_CASE( PhysicsContactTrackerTest, SuspendedPairWaitsForWake )
     tracker.beginSubContact( bodyA, bodyB, {}, {}, 0.0f );
     tracker.resumeSubContacts( isAsleep );
     listEvent.clear();
-    PhysicsContactTrackerTestAccess::flushEvents( tracker, listEvent );
+    flushAllEvents( tracker, listEvent );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listEvent.size() );
     SW_EXPECT_TRUE( listEvent[0]._phase == PhysicsContactPhase::Stay );
 
@@ -245,11 +251,11 @@ SW_TEST_CASE( PhysicsContactTrackerTest, SuspendedPairWaitsForWake )
     tracker.suspendSubContact( bodyA._body, bodyB._body );
     tracker.resumeSubContacts( isAsleep );
     listEvent.clear();
-    PhysicsContactTrackerTestAccess::flushEvents( tracker, listEvent );
+    flushAllEvents( tracker, listEvent );
     bAsleep = false; // 깨었는데 닿지 않는다
     tracker.resumeSubContacts( isAsleep );
     listEvent.clear();
-    PhysicsContactTrackerTestAccess::flushEvents( tracker, listEvent );
+    flushAllEvents( tracker, listEvent );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listEvent.size() );
     SW_EXPECT_TRUE( listEvent[0]._phase == PhysicsContactPhase::End );
     SW_EXPECT_EQUAL( 0u, PhysicsContactTrackerTestAccess::getActivePairCount( tracker ) );
@@ -270,13 +276,13 @@ SW_TEST_CASE( PhysicsContactTrackerTest, StayOnlyForListeners )
     tracker.setStayListener( bodyA._userData, true );
     tracker.beginSubContact( bodyA, bodyB, {}, {}, 0.0f );
     tracker.beginSubContact( bodyC, bodyD, {}, {}, 0.0f );
-    PhysicsContactTrackerTestAccess::flushEvents( tracker, listEvent );
+    flushAllEvents( tracker, listEvent );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listEvent.size() ); // 시작은 둘 다
     SW_EXPECT_TRUE( tracker.isStayReported( bodyB._body, bodyA._body ) );
     SW_EXPECT_FALSE( tracker.isStayReported( bodyC._body, bodyD._body ) );
 
     listEvent.clear();
-    PhysicsContactTrackerTestAccess::flushEvents( tracker, listEvent );
+    flushAllEvents( tracker, listEvent );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listEvent.size() );
     SW_EXPECT_TRUE( listEvent[0]._phase == PhysicsContactPhase::Stay );
     SW_EXPECT_TRUE( listEvent[0]._bodyA == bodyA._body );
@@ -284,7 +290,7 @@ SW_TEST_CASE( PhysicsContactTrackerTest, StayOnlyForListeners )
     tracker.setStayListener( bodyD._userData, true ); // 닿아 있는 C-D 가 듣기 시작한다
     tracker.setStayListener( bodyA._userData, false );
     listEvent.clear();
-    PhysicsContactTrackerTestAccess::flushEvents( tracker, listEvent );
+    flushAllEvents( tracker, listEvent );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listEvent.size() );
     SW_EXPECT_TRUE( listEvent[0]._phase == PhysicsContactPhase::Stay );
     SW_EXPECT_TRUE( listEvent[0]._bodyA == bodyC._body );
@@ -292,7 +298,7 @@ SW_TEST_CASE( PhysicsContactTrackerTest, StayOnlyForListeners )
 
     tracker.endSubContact( bodyA._body, bodyB._body ); // 듣지 않는 쌍도 끝은 낸다
     listEvent.clear();
-    PhysicsContactTrackerTestAccess::flushEvents( tracker, listEvent );
+    flushAllEvents( tracker, listEvent );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listEvent.size() );
     SW_EXPECT_TRUE( listEvent[0]._phase == PhysicsContactPhase::End );
     SW_EXPECT_TRUE( listEvent[1]._phase == PhysicsContactPhase::Stay );

@@ -476,11 +476,6 @@ namespace sw
         clear( ObjectDestructionKey{} );
     }
 
-    GameObject* GameObjectManager::createGameObject()
-    {
-        return _pState->_registry.createGameObject( hashed_string( GameObject::kDefaultName ) );
-    }
-
     GameObject* GameObjectManager::createGameObject( const hashed_string& name )
     {
         return _pState->_registry.createGameObject( name );

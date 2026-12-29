@@ -21,7 +21,6 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
-#include "Unit/Engine/World/Physics/PhysicsSubsystemTestAccess.h"
 
 namespace sw
 {
@@ -91,7 +90,7 @@ namespace
             const PhysicsSubsystem& system           = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>();
             PhysicsSettings         settings         = system.getSettings();
             settings._characterChunkCount            = chunkCount;
-            const unique_ptr<IPhysicsScene3D> pScene = PhysicsSubsystemTestAccess::createScene3D( system, settings );
+            const unique_ptr<IPhysicsScene3D> pScene = PhysicsBackend::createScene3D( settings );
             if ( pScene == nullptr )
                 return false;
             PhysicsBodyDesc3D floor;
@@ -462,7 +461,7 @@ SW_TEST_CASE( PhysicsScene3DTest, UnnamedMaterialUsesDefaultMaterial )
     const PhysicsMaterialDef& chosen = settings._listMaterial.back();
     SW_REQUIRE_TRUE( chosen._density != settings._listMaterial.front()._density );
     settings._defaultMaterial                = chosen._name;
-    const unique_ptr<IPhysicsScene3D> pScene = PhysicsSubsystemTestAccess::createScene3D( system, settings );
+    const unique_ptr<IPhysicsScene3D> pScene = PhysicsBackend::createScene3D( settings );
     SW_REQUIRE_NOT_NULL( pScene.get() );
 
     PhysicsBodyDesc3D cube;
@@ -486,7 +485,7 @@ SW_TEST_CASE( PhysicsScene3DTest, LargeActivePileDoesNotAbort )
     const PhysicsSubsystem& system           = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>();
     PhysicsSettings         settings         = system.getSettings();
     settings._tempAllocatorBytes             = 16 * 1024;
-    const unique_ptr<IPhysicsScene3D> pScene = PhysicsSubsystemTestAccess::createScene3D( system, settings );
+    const unique_ptr<IPhysicsScene3D> pScene = PhysicsBackend::createScene3D( settings );
     SW_REQUIRE_NOT_NULL( pScene.get() );
 
     PhysicsShapeDesc3D box;
@@ -539,7 +538,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SerialStepMatchesWorkerStep )
         PhysicsSettings settings            = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>().getSettings();
         settings._serialStepMaxActiveBodies = serialStepMaxActiveBodies;
         vector<float3>                    listPosition;
-        const unique_ptr<IPhysicsScene3D> pScene = PhysicsSubsystemTestAccess::createScene3D( engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>(), settings );
+        const unique_ptr<IPhysicsScene3D> pScene = PhysicsBackend::createScene3D( settings );
         if ( pScene == nullptr )
             return listPosition;
         PhysicsShapeDesc3D box;
@@ -1367,7 +1366,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateReplaysNextStepsExactly )
 {
     using Internal                              = PhysicsScene3DTestInternal;
     const PhysicsSubsystem&           system    = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>();
-    const unique_ptr<IPhysicsScene3D> pRecorded = PhysicsSubsystemTestAccess::createScene3D( system, system.getSettings() );
+    const unique_ptr<IPhysicsScene3D> pRecorded = system.createScene3D();
     SW_REQUIRE_TRUE( pRecorded != nullptr );
     vector<PhysicsBodyHandle> listRecordedBox;
     SW_REQUIRE_TRUE( Internal::createStack( *pRecorded, false, listRecordedBox ) );
@@ -1387,7 +1386,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateReplaysNextStepsExactly )
     {
         PhysicsSettings settings                  = system.getSettings();
         settings._serialStepMaxActiveBodies       = serialStepMaxActiveBodies;
-        const unique_ptr<IPhysicsScene3D> pReplay = PhysicsSubsystemTestAccess::createScene3D( system, settings );
+        const unique_ptr<IPhysicsScene3D> pReplay = PhysicsBackend::createScene3D( settings );
         SW_REQUIRE_TRUE( pReplay != nullptr );
         vector<PhysicsBodyHandle> listReplayBox;
         SW_REQUIRE_TRUE( Internal::createStack( *pReplay, true, listReplayBox ) );
@@ -1409,7 +1408,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRefusesDifferentBodies )
     SW_EXPECT_LOG( "PhysicsScene.SimulationStateBodyCount" );
     using Internal                           = PhysicsScene3DTestInternal;
     const PhysicsSubsystem&           system = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>();
-    const unique_ptr<IPhysicsScene3D> pSaved = PhysicsSubsystemTestAccess::createScene3D( system, system.getSettings() );
+    const unique_ptr<IPhysicsScene3D> pSaved = system.createScene3D();
     SW_REQUIRE_TRUE( pSaved != nullptr );
     vector<PhysicsBodyHandle> listBox;
     SW_REQUIRE_TRUE( Internal::createStack( *pSaved, false, listBox ) );
@@ -1434,7 +1433,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRefusedRestoreKeepsTheScene )
     vector<Internal::ContactKey> listActualContact;
     for ( const bool bRestore : { false, true } )
     {
-        const unique_ptr<IPhysicsScene3D> pScene = PhysicsSubsystemTestAccess::createScene3D( system, system.getSettings() );
+        const unique_ptr<IPhysicsScene3D> pScene = system.createScene3D();
         SW_REQUIRE_TRUE( pScene != nullptr );
         vector<PhysicsBodyHandle> listBox;
         SW_REQUIRE_TRUE( Internal::createStack( *pScene, false, listBox ) );
@@ -1465,7 +1464,7 @@ SW_TEST_CASE( PhysicsScene3DTest, WheeledVehicleRefusesExtraWheelsAndSecondVehic
     SW_EXPECT_LOG( "PhysicsScene.WheeledVehicleTooManyWheels" );
     SW_EXPECT_LOG( "PhysicsScene.WheeledVehicleChassisTaken" );
     const PhysicsSubsystem&           system = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>();
-    const unique_ptr<IPhysicsScene3D> pScene = PhysicsSubsystemTestAccess::createScene3D( system, system.getSettings() );
+    const unique_ptr<IPhysicsScene3D> pScene = system.createScene3D();
     SW_REQUIRE_TRUE( pScene != nullptr );
     PhysicsBodyDesc3D chassis;
     chassis._listShape.push_back( PhysicsShapeDesc3D{} );
@@ -1532,7 +1531,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateKeepsBodiesBuiltAfterSave )
 {
     using Internal                              = PhysicsScene3DTestInternal;
     const PhysicsSubsystem&           system    = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>();
-    const unique_ptr<IPhysicsScene3D> pRecorded = PhysicsSubsystemTestAccess::createScene3D( system, system.getSettings() );
+    const unique_ptr<IPhysicsScene3D> pRecorded = system.createScene3D();
     SW_REQUIRE_TRUE( pRecorded != nullptr );
     vector<PhysicsBodyHandle> listRecordedBox;
     SW_REQUIRE_TRUE( Internal::createStack( *pRecorded, false, listRecordedBox ) );
@@ -1545,7 +1544,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateKeepsBodiesBuiltAfterSave )
     vector<Internal::ContactKey> listExpectedContact;
     Internal::stepAndRecord( *pRecorded, listRecordedBox, false, 300, listExpected, listExpectedContact );
 
-    const unique_ptr<IPhysicsScene3D> pReplay = PhysicsSubsystemTestAccess::createScene3D( system, system.getSettings() );
+    const unique_ptr<IPhysicsScene3D> pReplay = system.createScene3D();
     SW_REQUIRE_TRUE( pReplay != nullptr );
     // 바닥에서 먼 진자 하나(월드에 경첩으로 매단 동적 바디). 먼저 지어 뜬 씬의 첫 Jolt 번호를 쥔다.
     PhysicsBodyDesc3D hingeBodyDesc;
@@ -1590,7 +1589,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRefusesUnmappedUserData )
     SW_EXPECT_LOG( "PhysicsScene.SimulationStateUserDataUnmapped" );
     using Internal                           = PhysicsScene3DTestInternal;
     const PhysicsSubsystem&           system = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>();
-    const unique_ptr<IPhysicsScene3D> pSaved = PhysicsSubsystemTestAccess::createScene3D( system, system.getSettings() );
+    const unique_ptr<IPhysicsScene3D> pSaved = system.createScene3D();
     SW_REQUIRE_TRUE( pSaved != nullptr );
     vector<PhysicsBodyHandle> listBox;
     SW_REQUIRE_TRUE( Internal::createStack( *pSaved, false, listBox ) );
@@ -1611,7 +1610,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateWithSleepingBodiesReplaysExactl
 {
     using Internal                              = PhysicsScene3DTestInternal;
     const PhysicsSubsystem&           system    = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>();
-    const unique_ptr<IPhysicsScene3D> pRecorded = PhysicsSubsystemTestAccess::createScene3D( system, system.getSettings() );
+    const unique_ptr<IPhysicsScene3D> pRecorded = system.createScene3D();
     SW_REQUIRE_TRUE( pRecorded != nullptr );
     vector<PhysicsBodyHandle> listRecordedCrate;
     SW_REQUIRE_TRUE( Internal::createPile( *pRecorded, listRecordedCrate ) );
@@ -1628,7 +1627,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateWithSleepingBodiesReplaysExactl
     vector<float32> listExpected;
     Internal::stepAndRecord( *pRecorded, listRecordedCrate, 100, listExpected );
 
-    const unique_ptr<IPhysicsScene3D> pReplay = PhysicsSubsystemTestAccess::createScene3D( system, system.getSettings() );
+    const unique_ptr<IPhysicsScene3D> pReplay = system.createScene3D();
     SW_REQUIRE_TRUE( pReplay != nullptr );
     vector<PhysicsBodyHandle> listReplayCrate;
     SW_REQUIRE_TRUE( Internal::createPile( *pReplay, listReplayCrate ) );
@@ -1653,7 +1652,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateWithJointsAndCharacterReplaysEx
 {
     using Internal                              = PhysicsScene3DTestInternal;
     const PhysicsSubsystem&           system    = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>();
-    const unique_ptr<IPhysicsScene3D> pRecorded = PhysicsSubsystemTestAccess::createScene3D( system, system.getSettings() );
+    const unique_ptr<IPhysicsScene3D> pRecorded = system.createScene3D();
     SW_REQUIRE_TRUE( pRecorded != nullptr );
     vector<PhysicsBodyHandle> listRecordedLink;
     PhysicsCharacterHandle    recordedCharacter{};
@@ -1665,7 +1664,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateWithJointsAndCharacterReplaysEx
     vector<float3> listExpected;
     Internal::walkAndRecord( *pRecorded, listRecordedLink, recordedCharacter, 300, listExpected );
 
-    const unique_ptr<IPhysicsScene3D> pReplay = PhysicsSubsystemTestAccess::createScene3D( system, system.getSettings() );
+    const unique_ptr<IPhysicsScene3D> pReplay = system.createScene3D();
     SW_REQUIRE_TRUE( pReplay != nullptr );
     vector<PhysicsBodyHandle> listReplayLink;
     PhysicsCharacterHandle    replayCharacter{};
@@ -1683,7 +1682,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRefusesDifferentJoints )
     SW_EXPECT_LOG( "PhysicsScene.SimulationStateConstraintCount" );
     using Internal                           = PhysicsScene3DTestInternal;
     const PhysicsSubsystem&           system = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>();
-    const unique_ptr<IPhysicsScene3D> pSaved = PhysicsSubsystemTestAccess::createScene3D( system, system.getSettings() );
+    const unique_ptr<IPhysicsScene3D> pSaved = system.createScene3D();
     SW_REQUIRE_TRUE( pSaved != nullptr );
     vector<PhysicsBodyHandle> listLink;
     PhysicsCharacterHandle    character{};
@@ -1707,7 +1706,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRoundTripsToSameBytes )
     const PhysicsSubsystem& system = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>();
     {
         using Internal                           = PhysicsScene3DTestInternal;
-        const unique_ptr<IPhysicsScene3D> pScene = PhysicsSubsystemTestAccess::createScene3D( system, system.getSettings() );
+        const unique_ptr<IPhysicsScene3D> pScene = system.createScene3D();
         SW_REQUIRE_TRUE( pScene != nullptr );
         vector<PhysicsBodyHandle> listBox;
         SW_REQUIRE_TRUE( Internal::createStack( *pScene, false, listBox ) );
@@ -1724,7 +1723,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRoundTripsToSameBytes )
     }
     {
         using Internal                           = PhysicsScene3DTestInternal;
-        const unique_ptr<IPhysicsScene3D> pScene = PhysicsSubsystemTestAccess::createScene3D( system, system.getSettings() );
+        const unique_ptr<IPhysicsScene3D> pScene = system.createScene3D();
         SW_REQUIRE_TRUE( pScene != nullptr );
         vector<PhysicsBodyHandle> listLink;
         PhysicsCharacterHandle    character{};

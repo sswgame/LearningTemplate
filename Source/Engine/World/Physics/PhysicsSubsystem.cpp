@@ -82,18 +82,13 @@ namespace sw
 
     unique_ptr<IPhysicsScene3D> PhysicsSubsystem::createScene3D() const
     {
-        return createScene3D( _settings );
-    }
-
-    unique_ptr<IPhysicsScene3D> PhysicsSubsystem::createScene3D( const PhysicsSettings& settings ) const
-    {
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag }; // 씬 물리가 처음 물을 때(게임 코드의 조회) 늦게 만든다 — 부른 쪽의 태그가 아니다
-        if ( canCreateScene( settings, "createScene3D" ) == false )
+        if ( canCreateScene( "createScene3D" ) == false )
             return nullptr;
-        return PhysicsBackend::createScene3D( settings );
+        return PhysicsBackend::createScene3D( _settings );
     }
 
-    bool PhysicsSubsystem::canCreateScene( const PhysicsSettings& settings, const utf8* pCaller ) const
+    bool PhysicsSubsystem::canCreateScene( const utf8* pCaller ) const
     {
         if ( _bInitialized == false )
         {
@@ -102,20 +97,15 @@ namespace sw
         }
         string label{ pCaller };
         label += " settings";
-        return ValidationContext::validateAndReport( settings, label );
+        return ValidationContext::validateAndReport( _settings, label );
     }
 
     unique_ptr<IPhysicsScene2D> PhysicsSubsystem::createScene2D() const
     {
-        return createScene2D( _settings );
-    }
-
-    unique_ptr<IPhysicsScene2D> PhysicsSubsystem::createScene2D( const PhysicsSettings& settings ) const
-    {
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag }; // 씬 물리가 처음 물을 때(게임 코드의 조회) 늦게 만든다 — 부른 쪽의 태그가 아니다
-        if ( canCreateScene( settings, "createScene2D" ) == false )
+        if ( canCreateScene( "createScene2D" ) == false )
             return nullptr;
-        return PhysicsBackend::createScene2D( settings );
+        return PhysicsBackend::createScene2D( _settings );
     }
 
     float3 PhysicsSubsystem::getConfiguredGravity()

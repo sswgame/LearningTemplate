@@ -4,14 +4,11 @@
 
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/World/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
 #include "Engine/World/Physics/PhysicsSettings.h"
-#include "Engine/World/Physics/PhysicsSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/World/Physics/PhysicsSubsystemTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestPhysicsWorkerCount2D )
 
@@ -59,7 +56,7 @@ namespace
                 return {};
             settings._workerCount2D                  = workerCount;
             const uint8                       layer  = settings.findLayerIndex( hashed_string( "Solid" ) ).value_or( uint8{ 0 } );
-            const unique_ptr<IPhysicsScene2D> pScene = PhysicsSubsystemTestAccess::createScene2D( engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>(), settings );
+            const unique_ptr<IPhysicsScene2D> pScene = PhysicsBackend::createScene2D( settings );
             if ( pScene == nullptr )
             {
                 SW_EXPECT_NOT_NULL( pScene.get() );

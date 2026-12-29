@@ -504,13 +504,13 @@ SW_TEST_CASE( SurfaceDeformSystemTest, VanishedObjectRecordsAreRemoved )
     SW_REQUIRE_NOT_NULL( pTable );
     const SurfaceTypeDef* pStone = pTable->findType( "Stone" );
     SW_REQUIRE_NOT_NULL( pStone );
-    GameObject* const pAlive = manager.createGameObject();
+    GameObject* const pAlive = manager.createGameObject( hashed_string( GameObject::kDefaultName ) );
     SW_REQUIRE_NOT_NULL( pAlive );
     const SurfaceTypeDef silentStone = SurfaceDeformTestUtil::makeSilent( *pStone );
     const SurfaceSample  stoneStep   = SurfaceDeformTestUtil::makeSample( silentStone, float3{ 0.0f, 0.0f, 0.0f }, 0.0f );
 
     footprints.addFootstep( stoneStep, *pTable, 0.0f, pAlive->getObjectID() );
-    GameObject* const pGone = manager.createGameObject();
+    GameObject* const pGone = manager.createGameObject( hashed_string( GameObject::kDefaultName ) );
     SW_REQUIRE_NOT_NULL( pGone );
     const uint64 goneID = pGone->getObjectID();
     footprints.addFootstep( stoneStep, *pTable, 0.0f, goneID );

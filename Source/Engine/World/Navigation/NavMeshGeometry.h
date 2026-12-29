@@ -133,8 +133,6 @@ namespace sw
         bool        isEmpty() const { return _listTriangleArea.empty(); }
 
     private:
-        friend struct NavMeshGeometryTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         void expandBounds( const float3& point );
         /**
          * @brief `_listVertex` 의 @p base 뒤에 막 붙인 정점이 모두 유한하면 경계에 넣고 true 입니다. 하나라도 NaN · 무한이면 붙인 정점을 모두 되돌리고 오류(@p pWhat 이름)를 남긴 뒤 false 입니다.

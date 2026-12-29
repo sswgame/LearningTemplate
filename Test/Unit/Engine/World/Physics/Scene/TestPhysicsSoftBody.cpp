@@ -14,7 +14,6 @@
 #include "Engine/World/Physics/PhysicsSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/World/Physics/PhysicsSubsystemTestAccess.h"
 
 #include <limits>
 
@@ -34,8 +33,7 @@ namespace
 
         static unique_ptr<IPhysicsScene3D> createScene()
         {
-            const PhysicsSubsystem& system = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>();
-            return PhysicsSubsystemTestAccess::createScene3D( system, system.getSettings() );
+            return engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>().createScene3D();
         }
 
         /** @brief XY 평면의 격자(윗줄이 로컬 y 0, 아래로)입니다. @p bPinTop 이면 윗줄을 고정합니다. */
