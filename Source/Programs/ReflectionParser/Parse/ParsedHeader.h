@@ -346,7 +346,7 @@ namespace sw
         string                       _displayName;
         string                       _tooltip;
         string                       _editorPreview;         ///< `EditorPreview = "..."` — 에디터 뷰포트 미리보기가 이 메서드를 찾는 종류
-        string                       _devCommand;            ///< `DevCommand = "game.save"` — 이 이름의 개발 명령
+        optional<string>             _devCommand;            ///< `DevCommand` 또는 `DevCommand = "game.save"` — 개발 명령. 이름을 적지 않으면 빈 글이다(콘솔 `exec` 로만 부른다)
         string                       _watch;                 ///< `Watch = "Save.Written"` — 이 이름의 자동화 감시 값
         string                       _wallWatch;             ///< `WallWatch = "Save.Written"` — 바깥 일을 따라 바뀌는 감시 값(벽시계). `_watch` 와 함께 적지 않는다
         string                       _maxCallsPerSecondName; ///< `MaxCallsPerSecond = kName` — 상수 이름이면 생성 코드가 그 이름을 그대로 쓴다(못 찾으면 컴파일 오류)
@@ -361,18 +361,25 @@ namespace sw
         uint8                        _bConst               : 1;
         uint8                        _bCallInEditor        : 1;
         uint8                        _bSynthesized         : 1; ///< 소스에 선언이 없어 파서가 더한 기본 생성자(집합체 · 암시 생성자 타입)
-        uint8                        _bExec                : 1; ///< 콘솔 `exec` 로 부를 수 있다(`FUNCTION( Exec )`)
         uint8                        _bReturnsExpected     : 1; ///< optional 이 아닌 `expected<T, E>` 를 돌려준다
         uint8                        _bReturnsExpectedVoid : 1; ///< 그 가운데 `expected<void>` 다(개발 명령이 실패 까닭을 싣는 꼴)
         uint8                        _bReturnsVoid         : 1; ///< 돌려주는 값이 없다(clang 정규 형식이 `void` · 생성자). 반환 형식 철자로 가르지 않는다
         uint8                        _bDevOnly             : 1; ///< `FUNCTION( DevOnly )` — 개발 구성 메서드(`ParsedTypeInfo::_devMethods`). 인자 · 반환 형식을 반사하지 않고 선언 서명으로 부른다
-        [[maybe_unused]] uint8       _reservedReturn       : 3;
+        [[maybe_unused]] uint8       _reservedReturn       : 4;
         [[maybe_unused]] uint8       _padding;
 
         ParsedFunctionInfo() noexcept;
 
         /** @brief 자동화 감시 값(`Watch` · `WallWatch`)이면 true 입니다. */
         bool isWatch() const noexcept { return _watch.empty() == false || _wallWatch.empty() == false; }
+        /** @brief 이름을 적은 개발 명령(`DevCommand = "…"`)이면 true 입니다. */
+        bool hasDevCommandName() const noexcept { return _devCommand.has_value() && _devCommand->empty() == false; }
+        /** @brief 메서드 표의 줄이 개발 구성에만 드는지입니다. 배포에서도 이름으로 부르는 메서드(리플레이 명령 `Command` · 원격 호출)는 개발 명령이어도 배포에 남습니다. */
+        bool isDevOnlyRow() const noexcept
+        {
+            const bool bCalledInShipping = _bCommand == SW_TRUE || _netRole != FunctionNetRole::Local;
+            return _devCommand.has_value() && bCalledInShipping == false;
+        }
     };
 
     /**

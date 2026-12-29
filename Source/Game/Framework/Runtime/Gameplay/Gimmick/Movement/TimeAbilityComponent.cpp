@@ -47,13 +47,13 @@ namespace sw
         void onTick( TickContext& context ) override;
 
         /** @brief 동적 강체를 @p seconds 동안 멈춥니다. 이미 다른 일을 하거나 동적 강체가 아니면 false 입니다. 게임 스레드, 틱 밖. */
-        FUNCTION( Category = "Time", Exec )
+        FUNCTION( Category = "Time", DevCommand )
         bool freeze( float32 seconds );
         /** @brief 멈춘 강체에 충격량 @p impulse 를 모읍니다. 멈춘 상태가 아니면 false 입니다. */
-        FUNCTION( Category = "Time", Exec )
+        FUNCTION( Category = "Time", DevCommand )
         bool strike( const float3& impulse );
         /** @brief 지나온 길을 @p seconds 만큼 거슬러 갑니다. 기록이 없거나 다른 일을 하면 false 입니다. */
-        FUNCTION( Category = "Time", Exec )
+        FUNCTION( Category = "Time", DevCommand )
         bool recall( float32 seconds );
 
         FUNCTION( Watch = "TimeAbility.Mode", Tooltip = "Idle, Frozen or Rewinding" )

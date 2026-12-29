@@ -149,14 +149,10 @@ namespace sw
                         outMetadata._bCallInEditor = SW_TRUE;
                         break;
                     }
-                    case EditorMetadataField::Exec:
-                    {
-                        outMetadata._bExec = SW_TRUE;
-                        break;
-                    }
                     case EditorMetadataField::DevCommand:
                     {
-                        outMetadata._devCommand = row._pText;
+                        outMetadata._devCommand  = row._pText;
+                        outMetadata._bDevCommand = SW_TRUE;
                         break;
                     }
                     case EditorMetadataField::Watch:
@@ -249,7 +245,7 @@ namespace sw
         , _devCommand{}
         , _watch{}
         , _bCallInEditor{ SW_FALSE }
-        , _bExec{ SW_FALSE }
+        , _bDevCommand{ SW_FALSE }
         , _bWallClock{ SW_FALSE }
         , _reserved{ 0 }
     {

@@ -135,10 +135,10 @@ namespace sw
         FUNCTION( Watch = "Voxel.IslandSlot", Tooltip = "Selected island slot (0-based); save and load use it" )
         int32 getIslandSlot() const { return _islandSlot; }
         /** @brief 지금 섬을 지형 시드와 함께 로컬 저장에 씁니다. 틱이 끝난 뒤에만 부릅니다. */
-        FUNCTION( Category = "Voxel", Exec )
+        FUNCTION( Category = "Voxel", DevCommand )
         void saveIsland();
         /** @brief 저장한 섬을 읽어 옵니다. 읽기가 끝난 뒤의 걸음에 적용합니다. */
-        FUNCTION( Category = "Voxel", Exec )
+        FUNCTION( Category = "Voxel", DevCommand )
         void loadIsland();
         // 두 수는 로컬 저장소의 쓰기 · 읽기 완료(디스크 워커)를 따라 오른다 — 벽시계 감시 값이라 프레임 · 게임 초 시한으로 기다리면 시나리오 읽기 오류다. 활동 수는 없다(요청 하나가 곧 끝이다).
         FUNCTION( WallWatch = "Voxel.IslandSaves", Tooltip = "Islands written to the local store" )

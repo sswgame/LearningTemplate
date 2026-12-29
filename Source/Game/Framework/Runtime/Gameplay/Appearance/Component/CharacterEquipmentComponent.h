@@ -72,7 +72,7 @@ namespace sw
         void setCharacterSpec( const ExpandedAppearance& spec );
 
         /** @brief 장비 칸을 벗겨 가방에 넣습니다(함께 벗겨진 것도, 명령 `unequipItem` 을 낸다). 재생 중이거나 자리가 없거나 거부되면 그대로 두고 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "Equipment", Exec )
+        [[nodiscard]] FUNCTION( Category = "Equipment", DevCommand )
         bool unequipToBag( const hashed_string& slot );
         /**
          * @brief 세이브에서 읽은 아이템 인스턴스의 꾸미기 값을 그 아이템 스키마의 지금 판으로 올립니다 — 세이브 · 판 올림 길의 입구다(`setEquippedValue` 의 모르는 매개변수 거절을 거치지 않는다).

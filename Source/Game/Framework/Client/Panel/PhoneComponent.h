@@ -56,10 +56,10 @@ namespace sw
         void onEndPlay() override;
 
         /** @brief 연락처 화면을 엽니다. 이미 열렸으면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "UI", Exec )
+        [[nodiscard]] FUNCTION( Category = "UI", DevCommand )
         bool openPhone();
         /** @brief 연락처 @p index 에 겁니다(화면의 줄 · 시나리오). 받지 않는 연락처면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "UI", Exec )
+        [[nodiscard]] FUNCTION( Category = "UI", DevCommand )
         bool callContact( int32 index );
         /** @brief 지금 줄 목록을 만듭니다. */
         void populateRows( vector<PanelRow>& outRows );

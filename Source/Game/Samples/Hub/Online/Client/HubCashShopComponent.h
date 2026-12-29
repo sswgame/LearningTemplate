@@ -54,13 +54,13 @@ namespace sw
         string getLastReply() const;
 
         /** @brief 화면을 열고 지갑 · 구매 내역(거래소는 목록)을 새로 청합니다. 로그인한 세션이 없으면 false 입니다. 청한 것이 거절되면 화면의 "마지막 요청" 줄이 까닭을 보입니다. */
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        [[nodiscard]] FUNCTION( Category = "Demo", DevCommand )
         bool openPanel();
         /** @brief @p action(줄 명령 함수 이름)의 @p nth 번째 줄을 누릅니다. 없으면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        [[nodiscard]] FUNCTION( Category = "Demo", DevCommand )
         bool pickAction( const string& action, int32 nth );
         /** @brief 열린 화면의 글 칸(받는 이 이름 · 판매 가격)에 @p text 를 넣습니다. 화면이 없으면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        [[nodiscard]] FUNCTION( Category = "Demo", DevCommand )
         bool typeText( const string& text );
 
         // 줄 명령이다. 줄(`PanelRow::_command`)이 함수 이름으로 부른다(`RowPanelScreen::runCommand`) — 명령을 더하면 여기 함수 하나를 더하고 줄이 그 이름을 싣는다.

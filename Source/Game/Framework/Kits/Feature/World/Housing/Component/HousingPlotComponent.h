@@ -73,20 +73,20 @@ namespace sw
         HousingPlaceResult place( const HousingCandidate& candidate, uint32& outPlacementID );
         HousingPlaceResult remove( uint32 placementID );
         HousingPlaceResult move( uint32 placementID, const HousingTransform& rawTransform, HousingPlacementMode mode );
-        FUNCTION( Category = "Edit", Exec )
+        FUNCTION( Category = "Edit", DevCommand )
         HousingPlaceResult undo();
-        FUNCTION( Category = "Edit", Exec )
+        FUNCTION( Category = "Edit", DevCommand )
         HousingPlaceResult redo();
         /** @brief 부지를 차지합니다(값이 있으면 냅니다). 클라이언트는 서버에 요청하고 `Pending`, 서버 월드는 사람이 없어 `NotOwner` 입니다. */
-        FUNCTION( Category = "Edit", Exec )
+        FUNCTION( Category = "Edit", DevCommand )
         HousingPlaceResult claim();
         /** @brief 다음 확장 단계를 사서 부지를 넓힙니다. */
-        FUNCTION( Category = "Edit", Exec )
+        FUNCTION( Category = "Edit", DevCommand )
         HousingPlaceResult expand();
         /** @brief 방문을 받습니다. */
-        FUNCTION( Category = "Visit", Exec )
+        FUNCTION( Category = "Visit", DevCommand )
         HousingPlaceResult openVisit();
-        FUNCTION( Category = "Visit", Exec )
+        FUNCTION( Category = "Visit", DevCommand )
         HousingPlaceResult closeVisit();
         /** @brief 남의 부지를 방문합니다. 네트워크 클라이언트만 뜻이 있고(`Pending`) 그 밖에는 `NotOwner` 입니다. */
         HousingPlaceResult visit();

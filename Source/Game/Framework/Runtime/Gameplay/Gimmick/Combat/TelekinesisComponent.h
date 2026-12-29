@@ -37,10 +37,10 @@ namespace sw
         static optional<float3> computePushVelocity( const float3& origin, const float3& forward, const float3& target, float32 range, float32 cosHalf, float32 speed );
 
         /** @brief 밀어냅니다. 움직인 것이 없으면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "Combat", Exec )
+        [[nodiscard]] FUNCTION( Category = "Combat", DevCommand )
         bool push() { return apply( 1.0f ); }
         /** @brief 당깁니다. 움직인 것이 없으면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "Combat", Exec )
+        [[nodiscard]] FUNCTION( Category = "Combat", DevCommand )
         bool pull() { return apply( -1.0f ); }
 
     private:

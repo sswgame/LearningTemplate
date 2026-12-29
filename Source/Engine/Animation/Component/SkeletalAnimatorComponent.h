@@ -235,7 +235,7 @@ namespace sw
         /**
          * @brief 상태(또는 그래프 밖 클립)를 기본 섞기 길이(`_blend`)로 재생합니다. 클립을 찾았으면 true 입니다(`crossfade` 와 같다).
          */
-        FUNCTION( Category = "Playback", Exec )
+        FUNCTION( Category = "Playback", DevCommand )
         bool play( const hashed_string& stateName, LoopMode loopMode = LoopMode::Loop );
         /**
          * @brief 상태(또는 그래프 밖 클립)로 @p blendSeconds 동안 섞으며 넘어갑니다. 0 이면 바로 바꿉니다. 클립을 찾았으면 true 입니다(유니티 `Animator.CrossFade` 자리).

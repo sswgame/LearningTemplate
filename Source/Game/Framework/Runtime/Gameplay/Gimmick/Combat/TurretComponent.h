@@ -109,7 +109,7 @@ namespace sw
         void onBeginPlay() override;
         void onTick( TickContext& context ) override;
         /** @brief `_recoverRadius` 안의 박힌 탄을 거둡니다. 거둔 수는 `_recoveredCount` 에 쌓입니다. */
-        FUNCTION( Category = "Turret", Exec )
+        FUNCTION( Category = "Turret", DevCommand )
         void recoverStuck();
         /** @brief 지난 스텝의 대상 자리와 날아가는 탄을 옮깁니다. */
         void onWorldOriginShifted( const float3& delta ) override;

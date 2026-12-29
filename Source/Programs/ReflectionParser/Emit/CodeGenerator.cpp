@@ -91,6 +91,13 @@ namespace sw
                 return results;
             }
 
+            /** @brief 메서드 표의 줄이 모두 개발 구성에만 드는지입니다 — 그러면 표와 서술자 조각을 통째로 감쌉니다. */
+            static bool isDevOnlyMethodTable( const ParsedTypeInfo& typeInfo )
+            {
+                return ContainerUtil::containsIf( typeInfo._methods, []( const ParsedFunctionInfo& method )
+                { return method.isDevOnlyRow() == false; } ) == false;
+            }
+
             /** @brief 서술자에 잇는 조각 `.<함수>( <인자> )` 입니다(`TypeDesc::with<칸>`). */
             static string makeCall( const utf8* pFunction, const string_view argument )
             {
@@ -459,17 +466,25 @@ namespace sw
 
     void CodeGenerator::emitMethodList( CodeEmit& emit, const ParsedTypeInfo& typeInfo ) const
     {
-        // 메서드는 상수 초기화되는 서술자 표 하나다(프로퍼티의 `kProperties` 와 같은 모양). 인자 표를 먼저 쓴다.
+        // 메서드는 상수 초기화되는 서술자 표 하나다(프로퍼티의 `kProperties` 와 같은 모양). 인자 표를 먼저 쓴다. 개발 명령의 줄은 개발 구성에만 들고, 모든 줄이 그러면 표 전체를 감싼다(빈 배열을 만들지 않는다).
+        const bool bDevOnlyTable = CodeGeneratorInternal::isDevOnlyMethodTable( typeInfo );
+        if ( bDevOnlyTable )
+            emit.line( emitdirective::kIfNotShipping );
         vector<string> paramTables;
         for ( size_t methodIndex = 0; methodIndex < typeInfo._methods.size(); ++methodIndex )
         {
             const ParsedFunctionInfo&               method = typeInfo._methods[methodIndex];
             StringBuilder<constant::buffer::kMax64> tableName;
             tableName.appendFormat( "kMethodParams%#", static_cast<uint32>( methodIndex ) );
+            const bool bDevOnlyRow = method.isDevOnlyRow() && bDevOnlyTable == false;
+            if ( bDevOnlyRow )
+                emit.line( emitdirective::kIfNotShipping );
             paramTables.push_back( CodeGeneratorInternal::emitParameterTable( emit, tableName.toString(), method._parameters, _session, true ) );
             // 상수가 0 이면 "함수 상한 없음" 과 구별되지 않는다 — 컴파일에서 멈춘다.
             if ( method._maxCallsPerSecondName.empty() == false )
                 emit.linef( "static_assert( ( %# ) >= 1, \"MaxCallsPerSecond must be at least 1\" );", method._maxCallsPerSecondName );
+            if ( bDevOnlyRow )
+                emit.line( emitdirective::kEndif );
         }
         emit.line( "static constexpr FunctionDesc kMethods[] =" );
         emit.line( "{" );
@@ -489,6 +504,9 @@ namespace sw
             const string returnOps  = ( method._bReturnsVoid == SW_FALSE && bConstructor == false ) ? CodeGeneratorInternal::makeTypeOpsExpr( returnType ) : string( "nullptr" );
             const string callArgs   = CodeGeneratorInternal::makeInvokerCallArgs( method._parameters, _session );
 
+            const bool bDevOnlyRow = method.isDevOnlyRow() && bDevOnlyTable == false;
+            if ( bDevOnlyRow )
+                emit.line( emitdirective::kIfNotShipping );
             emit.line( "{" );
             emit.push();
             emit.linef( "%#, %#, %#, %#,", CodeEmit::quoted( bConstructor ? string( annotation::kCtorLookupName ) : method._name ), CodeEmit::quoted( lookupName ),
@@ -524,9 +542,13 @@ namespace sw
                         maxCalls.view() );
             emit.pop();
             emit.line( "}," );
+            if ( bDevOnlyRow )
+                emit.line( emitdirective::kEndif );
         }
         emit.pop();
         emit.line( "};" );
+        if ( bDevOnlyTable )
+            emit.line( emitdirective::kEndif );
     }
 
     void CodeGenerator::emitDevMethodList( CodeEmit& emit, const ParsedTypeInfo& typeInfo ) const
@@ -607,7 +629,7 @@ namespace sw
 
         // 개발 명령 · 감시 값(`FUNCTION( DevCommand | Watch | WallWatch )` · `PROPERTY( Watch )`)은 개발 도구가 형식 이름으로 인스턴스를 찾는다. 컴포넌트가 아니면 이름이 형식 이름과 같은 서브시스템이어야 한다.
         const bool bHasDevEntry = ContainerUtil::containsIf( typeInfo._methods, []( const ParsedFunctionInfo& method )
-        { return method._devCommand.empty() == false || method.isWatch(); } ) ||
+        { return method.hasDevCommandName() || method.isWatch(); } ) ||
                                   ContainerUtil::containsIf( typeInfo._properties, []( const ParsedPropertyInfo& prop )
         { return prop._watch.empty() == false; } );
         for ( const ParsedPropertyInfo& prop : typeInfo._properties )
@@ -629,7 +651,7 @@ namespace sw
         }
         for ( const ParsedFunctionInfo& method : typeInfo._methods )
         {
-            const bool bDevEntry = method._devCommand.empty() == false || method.isWatch();
+            const bool bDevEntry = method.hasDevCommandName() || method.isWatch(); // 이름 없는 개발 명령은 `exec` 가 오브젝트 이름으로 찾아 도움말 줄도 형식 조건도 없다
             if ( bDevEntry && method._tooltip.empty() )
                 emit.linef( "static_assert( sizeof( Self ) == 0, \"%#::%#: FUNCTION( DevCommand | Watch ) needs a Tooltip - it is the help line\" );", typeInfo._name, method._name );
             // 감시 값의 인자는 단계의 `key` 하나다(글에서 바꾼다). 값을 못 내면 `optional` 로 비운다 — 오류 형식이 있는 `expected` 는 감시 값이 읽을 꼴이 아니다.
@@ -641,7 +663,7 @@ namespace sw
             }
             // 개발 명령의 실패 까닭은 `expected<void>` 의 오류 글이다. 값을 함께 내는 `expected<T>` 는 장치가 읽지 않아 실패가 성공으로 보인다.
             const bool bReturnsExpectedValue = method._bReturnsExpected == SW_TRUE && method._bReturnsExpectedVoid == SW_FALSE;
-            if ( method._devCommand.empty() == false && bReturnsExpectedValue )
+            if ( method._devCommand.has_value() && bReturnsExpectedValue )
                 emit.linef( "static_assert( sizeof( Self ) == 0, \"%#::%#: FUNCTION( DevCommand ) returns expected<void> to carry the failure reason\" );", typeInfo._name, method._name );
             // 감시 값의 시계는 하나다 — 둘을 적으면 한 이름이 조용히 버려지고 `WaitUntil` 의 시한 규칙이 틀린다.
             if ( method._watch.empty() == false && method._wallWatch.empty() == false )
@@ -749,7 +771,12 @@ namespace sw
         if ( typeInfo._methods.empty() == false )
         {
             emitMethodList( emit, typeInfo );
+            const bool bDevOnlyTable = CodeGeneratorInternal::isDevOnlyMethodTable( typeInfo );
+            if ( bDevOnlyTable )
+                parts.push_back( emitdirective::kIfNotShipping );
             parts.push_back( CodeGeneratorInternal::makeCall( "withMethods", "kMethods" ) );
+            if ( bDevOnlyTable )
+                parts.push_back( emitdirective::kEndif );
         }
         // 개발 메서드 표도 개발 구성에만 든다(칸 표와 같은 자리). 사슬 끝은 늘 `withLayoutSchema` 다.
         if ( typeInfo._devMethods.empty() == false )

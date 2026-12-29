@@ -67,10 +67,10 @@ namespace sw
         optional<ShopResult> buy( string_view productID, int32 count );
 
         /** @brief 인벤토리 화면을 엽니다. 이미 열렸거나 캐릭터가 없으면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        [[nodiscard]] FUNCTION( Category = "Demo", DevCommand )
         bool openInventory();
         /** @brief 상점 화면을 엽니다. 이미 열렸거나 판이 열리지 않았으면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        [[nodiscard]] FUNCTION( Category = "Demo", DevCommand )
         bool openShop();
 
         const Wallet&        getWallet() const { return _wallet; }

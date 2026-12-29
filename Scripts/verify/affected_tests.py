@@ -10,7 +10,7 @@ Scripts/verify/affected_tests.py
          산출물 GUID 는 원본 `.meta` 의 산출물 표 줄이라 임포트하지 않은 작업 트리에서도 원본으로 이어진다.
          엔진이 코드로 고르는 기본 에셋(패스 셰이더)과 이름으로 고르는 카탈로그 항목은 보지 못한다 — 모든 시나리오에 닿는 것이라 gpu-release 의 몫이다.
   소스   바뀐 .cpp · 헤더의 형식(`_read_type_text` — 같은 폴더 · 같은 이름의 헤더 · .inl · .cpp, 이름이 다른 파일에 둔 몸통이면 그 형식의 헤더)이 정의한 감시 값 · 단계 · 개발 명령 ·
-         HUD 섹션 · Exec 메서드를 시나리오가 `watch=` · `<단계` · `line="명령 …"` 으로 쓰면 닿는다. 로그 id 는 시나리오가 `<ExpectLog | AllowLog id=` 로 적은 글이 그 형식의 글에
+         HUD 섹션 · 개발 명령 메서드를 시나리오가 `watch=` · `<단계` · `line="명령 …"` 으로 쓰면 닿는다. 로그 id 는 시나리오가 `<ExpectLog | AllowLog id=` 로 적은 글이 그 형식의 글에
          글자 리터럴로 있으면 닿는다(`context.addError( "…"` 같은 도우미를 거쳐도). 단계 · 감시 값 등록 매크로는 이름으로 글자 리터럴만 받으므로(`"" pType` · `"" pName`,
          상수 변수면 컴파일 오류) 정규식이 모든 등록 줄을 읽는다.
          또 그 형식이 정의한 컴포넌트를 태그(`<…Component`)로 놓은 씬 · 프리팹을 여는 가장 가까운 시나리오(`_find_nearest_scenarios`)에도 닿는다. 키트 · 샘플 게임 폴더(`FEATURE_FOLDER`) 안의 파일은
@@ -64,8 +64,8 @@ COMMENT = re.compile(r"<!--.*?-->|/\*.*?\*/", re.S)
 # 길이의 제곱으로 느려진다(Content 2053 개에 2.6 초). 찾는 낱말은 같다.
 PATH_TOKEN = re.compile(r"(?<![A-Za-z0-9_\-])[A-Za-z0-9_\-]++(?:/[A-Za-z0-9_.\-]+)+")
 GUID_TOKEN = re.compile(r"\b[0-9a-f]{32}\b")
-#: `FUNCTION( …, Exec )` 가 붙은 메서드의 이름 — 시나리오가 `exec <오브젝트> <이름> …` 으로 부른다(`ExecFunctionCommand::run` 이 메서드 이름으로 찾는다). 글 안의 `Exec` 은 건너뛴다.
-EXEC_FUNCTION = re.compile(r'\bFUNCTION\((?:[^()"]|"(?:[^"\\\n]|\\.)*")*\bExec\s*(?:,(?:[^()"]|"(?:[^"\\\n]|\\.)*")*)?\)[^;{(]*?\b(\w+)\s*\(')
+#: `FUNCTION( …, DevCommand )` · `FUNCTION( DevCommand = "…" )` 가 붙은 메서드의 이름 — 시나리오가 `exec <오브젝트> <이름> …` 으로 부른다(`ExecFunctionCommand::run` 이 메서드 이름으로 찾는다). 글 안의 `DevCommand` 는 건너뛴다.
+EXEC_FUNCTION = re.compile(r'\bFUNCTION\((?:[^()"]|"(?:[^"\\\n]|\\.)*")*\bDevCommand\s*(?:=\s*"(?:[^"\\\n]|\\.)*"\s*)?(?:,(?:[^()"]|"(?:[^"\\\n]|\\.)*")*)?\)[^;{(]*?\b(\w+)\s*\(')
 SHADER_INCLUDE_ROOTS = ("engine/shaders", "common/shaders")   # 자기 폴더 다음에 찾는 자리(C++ ShaderSourceResolver 의 include 루트 도메인)
 LOG = "log"
 COMPONENT = "component"
@@ -288,7 +288,7 @@ def find_asset_reach(list_changed: Iterable[str], reference_map: Mapping[str, se
 def find_source_reach(source_map: Mapping[str, str], file_use_map: Mapping[str, Iterable[tuple[str, str]]], component_map: Mapping[str, Iterable[str]],
                       reference_map: Mapping[str, set[str]], map_indirect: Mapping[str, Iterable[tuple[str, str]]] | None = None) -> list[Reach]:
     """
-    바뀐 소스(경로 → 글)마다 그 글이 정의한 감시 값 · 단계 · 개발 명령 · HUD 섹션 · Exec 메서드와 글자 리터럴로 적은 로그 id 를 쓰는 시나리오와, @p component_map(경로 → 컴포넌트 이름)를
+    바뀐 소스(경로 → 글)마다 그 글이 정의한 감시 값 · 단계 · 개발 명령(메서드 이름 포함) · HUD 섹션과 글자 리터럴로 적은 로그 id 를 쓰는 시나리오와, @p component_map(경로 → 컴포넌트 이름)를
     놓은 파일을 여는 시나리오. @p map_indirect(경로 → (종류, 이름))의 이름이 닿는 시나리오는 직접 닿는 것을 뺀 뒤 그 파일의 둘째 `Reach` 다.
     @p file_use_map 는 Content 글 → 그 글이 쓰는 (종류, 이름)(`FileTokens.uses`), @p reference_map 는 참조 표다.
     """
@@ -305,7 +305,7 @@ def find_source_reach(source_map: Mapping[str, str], file_use_map: Mapping[str, 
 
     reaches: list[Reach] = []
     for path, text in source_map.items():
-        # 등록 줄은 린트 feature-refs 와 같은 읽기다(`common.cpp_text`). 반사 감시 값 · 개발 명령 · Exec 메서드는 런타임 헤더의 `PROPERTY | FUNCTION( … )` 메타데이터다.
+        # 등록 줄은 린트 feature-refs 와 같은 읽기다(`common.cpp_text`). 반사 감시 값 · 개발 명령은 런타임 헤더의 `PROPERTY | FUNCTION( … )` 메타데이터다.
         name_list = [(REGISTRATION_USES[registration.category], registration.name) for registration in find_dev_registrations(text)]
         name_list += [(DEV_WATCH, name) for name in find_reflected_dev_entries(text, "Watch")]
         name_list += [(DEV_COMMAND, name) for name in (*find_reflected_dev_entries(text, "DevCommand"), *EXEC_FUNCTION.findall(text))]

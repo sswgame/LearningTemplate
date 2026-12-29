@@ -95,10 +95,10 @@ namespace sw
     struct SW_API FunctionEditorMetadata : EditorCategoryMetadata
     {
         string                 _editorPreview;     ///< `FUNCTION( EditorPreview = "..." )` 의 값이다. 에디터 뷰포트 미리보기가 이 값으로 메서드를 찾는다
-        string                 _devCommand;        ///< `FUNCTION( DevCommand = "..." )` — 이 이름의 개발 명령(`ReflectedDevEntrySubsystem`)
+        string                 _devCommand;        ///< `FUNCTION( DevCommand = "..." )` — 이 이름의 개발 명령(`ReflectedDevEntrySubsystem`). 이름을 적지 않은 개발 명령은 비어 있다
         string                 _watch;             ///< `FUNCTION( Watch | WallWatch = "..." )` — 이 이름의 자동화 감시 값(`ReflectedDevEntrySubsystem`)
         uint8                  _bCallInEditor : 1; ///< 에디터 인스펙터에 실행 버튼을 보여 준다
-        uint8                  _bExec         : 1; ///< 콘솔 명령 `exec` 로 부를 수 있다(`ExecFunctionCommand`)
+        uint8                  _bDevCommand   : 1; ///< `DevCommand` 를 적었다 — 콘솔 명령 `exec` 로 부를 수 있다(`ExecFunctionCommand`)
         uint8                  _bWallClock    : 1; ///< `WallWatch` 로 적었다 — 감시 값이 바깥 일을 따라 바뀐다(벽시계 감시 값)
         [[maybe_unused]] uint8 _reserved      : 5;
 
@@ -160,7 +160,6 @@ namespace sw
         ColorHDR,
         Multiline,
         CallInEditor,
-        Exec,
         DevCommand,
         Watch,
         WallWatch, ///< `_watch` 에 넣고 `FunctionEditorMetadata::_bWallClock` 을 켠다

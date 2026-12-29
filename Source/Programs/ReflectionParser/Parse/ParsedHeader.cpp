@@ -246,7 +246,6 @@ namespace sw
         , _bConst{ SW_FALSE }
         , _bCallInEditor{ SW_FALSE }
         , _bSynthesized{ SW_FALSE }
-        , _bExec{ SW_FALSE }
         , _bReturnsExpected{ SW_FALSE }
         , _bReturnsExpectedVoid{ SW_FALSE }
         , _bReturnsVoid{ SW_FALSE }

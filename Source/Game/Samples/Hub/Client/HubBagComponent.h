@@ -38,10 +38,10 @@ namespace sw
         void onTick( TickContext& context ) override;
 
         /** @brief 인벤토리 화면을 엽니다. 이미 열렸거나 서버의 가방이 없으면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "Hub", Exec )
+        [[nodiscard]] FUNCTION( Category = "Hub", DevCommand )
         bool openInventory();
         /** @brief 자기 폰에서 가장 가까운 바닥 아이템을 줍겠다고 서버에 청합니다. 보이는 것이 없거나 서버의 가방이 없으면 false 입니다. 거리와 자리는 서버가 본다. */
-        [[nodiscard]] FUNCTION( Category = "Hub", Exec )
+        [[nodiscard]] FUNCTION( Category = "Hub", DevCommand )
         bool pickUpNearest();
 
         /** @brief 인벤토리 화면이 떠 있으면 true 입니다. */

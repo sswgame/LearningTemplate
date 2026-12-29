@@ -64,7 +64,7 @@ namespace sw
         /** @brief 고정 스텝 하나입니다(붙잡기 · 궤도 · 놓기 · 놓은 탄). 게임 스레드, 틱 밖. */
         void step( GameObjectManager& manager );
         /** @brief 쥔 것을 `_releaseMode` 로 모두 놓습니다. */
-        FUNCTION( Category = "Capture", Exec )
+        FUNCTION( Category = "Capture", DevCommand )
         void releaseHeld();
 
         int32 getHeldCount() const { return _heldCount; }

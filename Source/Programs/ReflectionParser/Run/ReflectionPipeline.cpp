@@ -486,8 +486,8 @@ namespace sw
                         appendAnnotationFlags( out, method );
                         if ( method._editorPreview.empty() == false )
                             out.appendFormat( "  [EditorPreview=%#]", method._editorPreview );
-                        if ( method._devCommand.empty() == false )
-                            out.appendFormat( "  [DevCommand=%#]", method._devCommand );
+                        if ( method._devCommand.has_value() )
+                            out.appendFormat( "  [DevCommand=%#]", *method._devCommand );
                         if ( method._watch.empty() == false )
                             out.appendFormat( "  [Watch=%#]", method._watch );
                         if ( method._wallWatch.empty() == false )

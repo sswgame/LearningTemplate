@@ -133,14 +133,14 @@ namespace sw
         [[nodiscard]] static bool isFitAwaited( bool bFittedPart, bool bBaked, bool bAssemblyInFlight ) { return bFittedPart && bBaked == false && bAssemblyInFlight; }
 
         /** @brief 프리셋과 시드를 바꾸고 다시 조립합니다. 슬롯 덮어쓰기는 그대로 둡니다. 선택으로 입히던 것(`applySelection` · `previewSelection`)은 풀고 프리셋 길로 돌아갑니다. */
-        FUNCTION( Category = "Appearance", Exec )
+        FUNCTION( Category = "Appearance", DevCommand )
         void setPreset( const hashed_string& presetID, uint32 seed = 0 );
         /** @brief 지금 입히려는 프리셋 id 입니다(`setPreset` 이나 프로퍼티가 정한 값 — 조립이 끝났는지와 상관없다). */
         const hashed_string& getPresetID() const { return _presetID.key(); }
         /** @brief 프리셋의 무작위 선택 시드입니다. */
         int32 getSeed() const { return _seed; }
         /** @brief 슬롯의 아이템을 덮어쓰고 다시 조립합니다. 빈 아이템이면 슬롯을 비웁니다. 같은 값이면 아무것도 하지 않습니다. */
-        FUNCTION( Category = "Appearance", Exec )
+        FUNCTION( Category = "Appearance", DevCommand )
         void setSlotItem( const hashed_string& slot, const hashed_string& itemID = hashed_string{} );
         /**
          * @brief 미리보기 입히기 — 프리셋 id 대신 외형 선택 @p selection 을 데이터 @p database 로 조립합니다. 게임 서비스가 없는 씬(에디터 미리보기 창)이 씁니다.
@@ -161,22 +161,22 @@ namespace sw
          * @brief 슬라이더 값 하나를 바꿔 게임 선택으로 입힙니다(캐릭터 생성 화면). 대칭 짝도 함께 바뀝니다.
          * @return 아직 조립하지 않아 담을 선택이 없거나, 스키마에 없는 매개변수거나, 슬라이더가 아니면 알리고 false 입니다(입은 모습은 그대로다).
          */
-        FUNCTION( Category = "Appearance", Exec )
+        FUNCTION( Category = "Appearance", DevCommand )
         bool applySliderValue( const hashed_string& parameter, float32 value );
         /** @brief 색(rgba) 값 하나를 바꿔 게임 선택으로 입힙니다(염색). 실패는 `applySliderValue` 와 같습니다. */
-        FUNCTION( Category = "Appearance", Exec )
+        FUNCTION( Category = "Appearance", DevCommand )
         bool applyColorValue( const hashed_string& parameter, const float4& color );
         /** @brief 고르기 · 부착 값 하나를 항목 @p option 으로 바꿔 게임 선택으로 입힙니다(머리 모양 · 옷). 없는 항목이면 알리고 false 이고, 나머지 실패는 `applySliderValue` 와 같습니다. */
-        FUNCTION( Category = "Appearance", Exec )
+        FUNCTION( Category = "Appearance", DevCommand )
         bool applyOptionValue( const hashed_string& parameter, const hashed_string& option );
         /**
          * @brief 배치할 수 있는 피부 층(문신 · 흉터 · 바디 페인트)을 피부 UV (@p u, @p v)에 크기 @p scale, 각 @p degrees 로 놓습니다. 없으면 층 종류의 기본 색으로 맨 위에 더하고, 있으면 옮깁니다.
          * @return 층이 없거나 배치를 받지 않거나 아직 입지 않았으면 알리고 false 입니다.
          */
-        FUNCTION( Category = "Appearance", Exec )
+        FUNCTION( Category = "Appearance", DevCommand )
         bool placeSkinLayer( const hashed_string& layer, float32 u, float32 v, float32 scale, float32 degrees );
         /** @brief 피부 층 @p layer 를 지웁니다. 그 층이 없으면 false 입니다. */
-        FUNCTION( Category = "Appearance", Exec )
+        FUNCTION( Category = "Appearance", DevCommand )
         bool removeSkinLayer( const hashed_string& layer );
         /**
          * @brief 지금 입히려는 모습을 전체 선택으로 담습니다(저장 · 공유 코드 · 편집의 입력). 선택 길이면 요청한 선택 위에 슬롯 덮어쓰기를 얹은 것이라 조립 전에도 맞고,
@@ -213,7 +213,7 @@ namespace sw
          */
         void setHiddenSlots( const vector<hashed_string>& slots );
         /** @brief 칸 하나를 숨기거나 다시 보입니다(`setHiddenSlots` 목록의 한 칸만 바꾼다). */
-        FUNCTION( Category = "Appearance", Exec )
+        FUNCTION( Category = "Appearance", DevCommand )
         void                         setSlotHidden( const hashed_string& slot, bool bHidden );
         const vector<hashed_string>& getHiddenSlots() const { return _hiddenSlots; }
         /**

@@ -36,6 +36,8 @@ namespace sw
                     return AnnotationValue::Range;
                 else if constexpr ( std::is_same_v<TMember, uint32> )
                     return AnnotationValue::Count;
+                else if constexpr ( std::is_same_v<TMember, optional<string>> )
+                    return AnnotationValue::OptionalString;
                 else
                     return AnnotationValue::String;
             }
@@ -57,9 +59,9 @@ namespace sw
                 }
                 else
                 {
-                    static_assert( std::is_same_v<TMember, string>,
+                    static_assert( std::is_same_v<TMember, string> || std::is_same_v<TMember, optional<string>>,
                                    "REGISTER_ANNOTATION_FIELD stores uint8 flags and strings only - use REGISTER_ANNOTATION_FIELD_FN" );
-                    return TMember( value );
+                    return TMember( string( value ) );
                 }
             }
 
@@ -88,6 +90,12 @@ namespace sw
             {
                 if ( value.empty() == false )
                     outOutput._texts.emplace_back( string( member ), value );
+            }
+
+            static void collectValue( AnnotationOutput& outOutput, const string_view member, const optional<string>& value )
+            {
+                if ( value.has_value() )
+                    outOutput._texts.emplace_back( string( member ), *value );
             }
 
             static void collectValue( AnnotationOutput& outOutput, const string_view, const vector<pair<string, string>>& pairs )
@@ -653,7 +661,7 @@ namespace sw
     }
 
     /**
-     * @details 토큰 하나는 두 꼴입니다 — 단독 토큰 `X`(플래그 · 넷 역할)와 `key = value`. 키 철자가 곧 필드 표(`PredefinedAnnotationField.xxx`)의
+     * @details 토큰 하나는 두 꼴입니다 — 단독 토큰 `X`(플래그 · 글이 선택인 줄 · 넷 역할)와 `key = value`. 키 철자가 곧 필드 표(`PredefinedAnnotationField.xxx`)의
      *          줄 이름이고, 그 줄이 값을 넣습니다. 네 스코프가 이 루프 하나를 씁니다(같은 철자가 스코프마다 다르게 동작하지 않게).
      */
     template <typename TParsed>
@@ -669,9 +677,10 @@ namespace sw
             string_view                     value;
             if ( bBare )
             {
-                // 단독 토큰은 플래그 줄, 아니면 넷 역할 이름이다(`FUNCTION( Server )` 는 NetRole 줄에 "Server" 를 넣는다).
-                pField = scope.findField( token );
-                if ( pField != nullptr && pField->_value != AnnotationValue::Bool )
+                // 단독 토큰은 플래그 줄 · 글이 선택인 줄, 아니면 넷 역할 이름이다(`FUNCTION( Server )` 는 NetRole 줄에 "Server" 를 넣는다).
+                pField                = scope.findField( token );
+                const bool bTakesBare = pField != nullptr && ( pField->_value == AnnotationValue::Bool || pField->_value == AnnotationValue::OptionalString );
+                if ( bTakesBare == false )
                     pField = nullptr;
                 FunctionNetRole role        = FunctionNetRole::Local;
                 const bool      bRoleParsed = pField == nullptr && AnnotationLookupInternal::tryParseFunctionNetRole( token, role );

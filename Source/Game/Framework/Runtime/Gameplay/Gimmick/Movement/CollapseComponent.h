@@ -43,7 +43,7 @@ namespace sw
         void onTick( TickContext& context ) override;
 
         /** @brief 붕괴를 시작합니다. 이미 시작했으면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "Gimmick", Exec )
+        [[nodiscard]] FUNCTION( Category = "Gimmick", DevCommand )
         bool collapse();
 
         /** @brief 앞선의 이번 속도입니다. 가장 가까운 도주자가 @p maxLead(0 = 끔)보다 앞서면 @p catchUpScale 배입니다. */

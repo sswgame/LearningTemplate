@@ -399,7 +399,7 @@ namespace sw
         /** @brief 가진 통화를 결과 값 `money` 로 냅니다. */
         void collectExtraResult( vector<MinigameResultValue>& outValues ) const override;
         /** @brief 플레이어를 죽입니다(지형 · 체력 0 의 처리와 콘솔 `exec` 가 같이 부른다). 판이 열려 탐험 중이 아니면 false 입니다. */
-        FUNCTION( Category = "Metroidvania", Exec )
+        FUNCTION( Category = "Metroidvania", DevCommand )
         bool killPlayer();
 
     protected:

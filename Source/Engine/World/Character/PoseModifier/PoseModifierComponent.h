@@ -137,7 +137,7 @@ namespace sw
         /** @brief 시퀀서 슬롯 가중치입니다. 정하지 않은 슬롯은 1 입니다(시퀀서가 키를 찍을 때 지금 값으로 읽는다). */
         float32 getSlotWeight( const hashed_string& slotName ) const { return _instance.getSlotWeight( slotName ); }
         /** @brief 노드 조절 값(부모 바꾸기의 `parent` 등)을 정합니다. 노드나 조절이 없으면 false 를 반환합니다. */
-        FUNCTION( Category = "Rig", Exec )
+        FUNCTION( Category = "Rig", DevCommand )
         bool setNodeControl( const hashed_string& nodeName, const hashed_string& control, float32 value ) { return _instance.setNodeControl( nodeName, control, value ); }
         /** @brief 리그 노드의 출력 값을 읽습니다(지난 평가 — `RigNode::getOutputValue`). 리그가 묶이지 않았거나 노드 · 출력이 없으면 false 입니다. */
         [[nodiscard]] bool tryGetNodeOutputValue( const hashed_string& nodeName, const hashed_string& output, float32& outValue ) const

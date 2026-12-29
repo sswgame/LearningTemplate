@@ -34,7 +34,7 @@ namespace sw
         ~AchievementRewardComponent() override;
 
         /** @brief 풀렸고 보상이 있고 아직 안 받은 업적의 보상을 가방에 넣습니다. 가방에 자리가 없으면 false 이고 다음에 다시 받을 수 있습니다. */
-        [[nodiscard]] FUNCTION( Category = "UI", Exec )
+        [[nodiscard]] FUNCTION( Category = "UI", DevCommand )
         bool claimAchievementReward( const hashed_string& achievementID );
         /** @brief 이 업적의 보상을 받았으면 true 입니다. */
         bool hasClaimedReward( const hashed_string& achievementID ) const;

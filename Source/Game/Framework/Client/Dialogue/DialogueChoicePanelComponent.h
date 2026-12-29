@@ -43,7 +43,7 @@ namespace sw
         void onTick( TickContext& context ) override;
 
         /** @brief 선택지 @p row 를 고릅니다(화면의 줄 · 개발 명령 · 시나리오가 같은 길을 쓴다). 화면이 닫혀 있거나 없는 줄이면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "UI", Exec )
+        [[nodiscard]] FUNCTION( Category = "UI", DevCommand )
         bool pickChoice( int32 row );
         /** @brief `ICommandable` 포트의 몸통입니다 — 재생이 기록된 고르기를 다시 냅니다. 재생하는 기계에 화면이 없어도 고른다. */
         void receiveCommand( BitReader& reader, const AcceptedGameCommand& accepted );

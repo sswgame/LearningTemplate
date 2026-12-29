@@ -54,10 +54,10 @@ namespace sw
         SW_DEFERRED_STATE_RESTORE( _restore );
 
         /** @brief 지글 충격(월드 속도 m/s)을 더합니다(착지 · 게임 코드). 다음 리그 준비 단계에 들어간다. */
-        FUNCTION( Category = "Dynamics", Exec )
+        FUNCTION( Category = "Dynamics", DevCommand )
         void addImpulse( const float3& worldVelocity );
         /** @brief 체액 방아쇠를 @p seconds 동안 @p strength 로 켭니다(편집 창 미리보기의 울기 · 침 단추, 시나리오). 애니메이터 커브와 큰 쪽을 쓰고 0..1 로 자른다(`computeTriggerStrength`). */
-        FUNCTION( Category = "Dynamics", Exec )
+        FUNCTION( Category = "Dynamics", DevCommand )
         void triggerFluid( const hashed_string& trigger, float32 seconds, float32 strength );
         /**
          * @brief 이 오브젝트의 발에서 @p height 위, 진행 방향의 오른쪽으로 @p side 를 @p yawDegrees 방향(0 = +Z)으로 지나는 맞음 하나를 실제 배달 길(`CharacterHitResult::deliverHit`)로 보냅니다. 시나리오 · 편집 확인용입니다.
