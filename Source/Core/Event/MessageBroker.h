@@ -8,8 +8,8 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/DevCounter.h"
-#include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
@@ -50,7 +50,7 @@ namespace sw
         [[nodiscard]] Subscription registerSubscriber( uint64& outSubscriberID )
         {
             {
-                ScopedLock<mutex> lock{ _mutex };
+                scoped_lock<mutex> lock{ _mutex };
                 outSubscriberID                 = _subscriberIDAllocator.allocate();
                 _mapSubscriber[outSubscriberID] = Subscriber{};
             }
@@ -59,8 +59,8 @@ namespace sw
 
         void subscribe( uint64 subscriberID, string_view topic )
         {
-            ScopedLock<mutex> lock{ _mutex };
-            const auto        subscriberIt = _mapSubscriber.find( subscriberID );
+            scoped_lock<mutex> lock{ _mutex };
+            const auto         subscriberIt = _mapSubscriber.find( subscriberID );
             if ( subscriberIt == _mapSubscriber.end() )
                 return;
             if ( VectorUtil::addUnique( subscriberIt->second._listTopic, topic ) )
@@ -69,8 +69,8 @@ namespace sw
 
         void unsubscribe( uint64 subscriberID, string_view topic )
         {
-            ScopedLock<mutex> lock{ _mutex };
-            const auto        subscriberIt = _mapSubscriber.find( subscriberID );
+            scoped_lock<mutex> lock{ _mutex };
+            const auto         subscriberIt = _mapSubscriber.find( subscriberID );
             if ( subscriberIt == _mapSubscriber.end() )
                 return;
             const size_t removedCount = VectorUtil::removeIf( subscriberIt->second._listTopic, [&topic]( const string& subscribed )
@@ -87,8 +87,8 @@ namespace sw
         template <typename TMakeMessage>
         int32 deliver( string_view topic, const TMakeMessage& makeMessage )
         {
-            ScopedLock<mutex> lock{ _mutex };
-            const auto        topicIt = ContainerUtil::find( _mapTopicSubscriber, topic );
+            scoped_lock<mutex> lock{ _mutex };
+            const auto         topicIt = ContainerUtil::find( _mapTopicSubscriber, topic );
             if ( topicIt == _mapTopicSubscriber.end() )
                 return 0;
             int32 receiverCount = 0;
@@ -110,8 +110,8 @@ namespace sw
         /** @brief 구독자 @p subscriberID 에 온 메시지를 @p outListMessage 뒤에 붙이고 비웁니다. 붙인 수입니다(없는 구독자이면 0). */
         int32 takeMessages( uint64 subscriberID, vector<TMessage>& outListMessage )
         {
-            ScopedLock<mutex> lock{ _mutex };
-            const auto        subscriberIt = _mapSubscriber.find( subscriberID );
+            scoped_lock<mutex> lock{ _mutex };
+            const auto         subscriberIt = _mapSubscriber.find( subscriberID );
             if ( subscriberIt == _mapSubscriber.end() )
                 return 0;
             return static_cast<int32>( subscriberIt->second._messageBuffer.takeAll( outListMessage ) );
@@ -140,8 +140,8 @@ namespace sw
         /** @brief 구독자 @p id 의 구독이 풀렸습니다. 구독자와 그 주제 색인을 지웁니다. */
         void releaseSubscription( uint64 id )
         {
-            ScopedLock<mutex> lock{ _mutex };
-            const auto        subscriberIt = _mapSubscriber.find( id );
+            scoped_lock<mutex> lock{ _mutex };
+            const auto         subscriberIt = _mapSubscriber.find( id );
             if ( subscriberIt == _mapSubscriber.end() )
                 return;
             for ( const string& topic : subscriberIt->second._listTopic )

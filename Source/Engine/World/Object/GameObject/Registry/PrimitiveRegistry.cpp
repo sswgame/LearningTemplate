@@ -24,7 +24,7 @@ namespace sw
         if ( pComp == nullptr )
             return;
 
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         // 슬롯이 정말 이 레지스트리에서 자기를 가리키고 있을 때만 "이미 등록됨"이다. 인덱스는 컴포넌트가 들고 있어서, 목록이 다른 것을
         // 가리키는데 그대로 믿으면 조용히 미등록으로 남는다(컴포넌트 이동은 막혀 있지만 인덱스를 그대로 믿지 않는다).
         const uint32 existing           = pComp->getPrimitiveIndex();
@@ -50,7 +50,7 @@ namespace sw
 
     uint32 PrimitiveRegistry::getLiveSlotCount() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _liveSlotCount;
     }
 
@@ -117,7 +117,7 @@ namespace sw
         if ( pComp == nullptr )
             return;
 
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         // 에셋을 기다리던 것도 뺀다 — 사라진 컴포넌트의 함수를 부르지 않는다.
         removeAssetWaiterLocked( pComp );
         removeLODPrimitiveLocked( mesh._pMesh ); // LOD 메시가 아니었으면 목록에 없다
@@ -147,8 +147,8 @@ namespace sw
     void PrimitiveRegistry::addAssetWaiter( Component* pComponent, AssetWaitFunction pFunction )
     {
         SW_ASSERT( pComponent != nullptr && pFunction != nullptr );
-        ScopedLock<mutex> lock{ _mutex };
-        const auto        inserted = _mapAssetWaiterToIndex.try_emplace( pComponent, static_cast<uint32>( _listAssetWaiter.size() ) );
+        scoped_lock<mutex> lock{ _mutex };
+        const auto         inserted = _mapAssetWaiterToIndex.try_emplace( pComponent, static_cast<uint32>( _listAssetWaiter.size() ) );
         if ( inserted.second == false )
         {
             _listAssetWaiter[inserted.first->second]._pFunction = pFunction;
@@ -161,7 +161,7 @@ namespace sw
 
     void PrimitiveRegistry::removeAssetWaiter( const Component* pComponent )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         removeAssetWaiterLocked( pComponent );
     }
 
@@ -189,14 +189,14 @@ namespace sw
     void PrimitiveRegistry::addLODPrimitive( MeshComponent* pMesh )
     {
         SW_ASSERT( pMesh != nullptr );
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         if ( _mapLODPrimitiveToIndex.try_emplace( pMesh, static_cast<uint32>( _listLODPrimitive.size() ) ).second )
             _listLODPrimitive.push_back( pMesh ); // 이미 걸려 있으면 무시한다
     }
 
     void PrimitiveRegistry::removeLODPrimitive( MeshComponent* pMesh )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         removeLODPrimitiveLocked( pMesh );
     }
 
@@ -218,7 +218,7 @@ namespace sw
         // 컴포넌트 제거는 틱 밖의 파괴 단계에서만 일어난다. 그래서 함수를 부르는 동안 잠금을 쥐지 않는다(함수가 다시 걸 때 같은 잠금을 잡는다).
         // 도는 동안 빼기(`removeAssetWaiter` — 함수 안에서 자기나 다른 컴포넌트를 내릴 때)는 자리를 비우기만 한다. 빈 자리는 여기서 거둔다.
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _bWalkingAssetWaiters = SW_TRUE;
         }
         size_t waiterIndex = 0;
@@ -234,13 +234,13 @@ namespace sw
                 ++waiterIndex;
                 continue;
             }
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             // 이 자리의 대기자가 아직 걸려 있으면(더 기다리지 않는다) 번호도 지운다. 비운 자리는 빼기가 이미 지웠다.
             if ( _listAssetWaiter[waiterIndex]._pComponent != nullptr )
                 (void)_mapAssetWaiterToIndex.erase( _listAssetWaiter[waiterIndex]._pComponent );
             removeAssetWaiterSlotLocked( waiterIndex );
         }
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _bWalkingAssetWaiters = SW_FALSE;
     }
 
@@ -303,7 +303,7 @@ namespace sw
         PrimitiveBatch* const pBatch = batch._pBase;
         if ( pBatch == nullptr )
             return;
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         if ( pBatch->_pRegistry == this )
             return;
         SW_LOG_ASSERT( pBatch->_pRegistry == nullptr, "PrimitiveBatch is already registered to another registry" );
@@ -356,7 +356,7 @@ namespace sw
     {
         if ( listBatch.empty() )
             return;
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         // 이 레지스트리에 든 배치만 표시한다(널 · 다른 레지스트리 · 미등록 · 두 번 넘긴 배치는 건너뛴다). `_pRegistry` 를 비워 "빠질 배치" 표시로 쓴다.
         bool bAnyRemoved = false;
         for ( PrimitiveBatch* pBatch : listBatch )
@@ -427,7 +427,7 @@ namespace sw
     {
         outListStateSlot.clear();
         outListTransformSlot.clear();
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         if ( hasDirty() == false )
             return;
         // "하나라도" 를 훑기 전에 내린다. 훑는 동안 워커가 새로 찍으면 다시 서서 다음 프레임에 잡힌다.
@@ -468,7 +468,7 @@ namespace sw
     {
         if ( listSlot.empty() )
             return;
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         ++_meshChangeGeneration;
         for ( const uint32 slot : listSlot )
         {

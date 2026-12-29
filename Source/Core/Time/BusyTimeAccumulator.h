@@ -9,8 +9,8 @@
 #pragma once
 #include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Time/IClock.h"
 
 namespace sw
@@ -33,7 +33,7 @@ namespace sw
         /** @brief 일 하나를 시작합니다. 진행 중인 일이 없었으면 바쁜 구간이 이때 시작합니다. */
         void begin( MonotonicNanoseconds now )
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             if ( _activeCount++ == 0 )
                 _busySince = now;
         }
@@ -41,7 +41,7 @@ namespace sw
         /** @brief 일 하나를 끝냅니다. 마지막 일이었으면 바쁜 구간을 닫아 더합니다. */
         void end( MonotonicNanoseconds now )
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             SW_ASSERT( _activeCount > 0 ); // begin 없는 end
             if ( --_activeCount == 0 )
                 _busy += now - _busySince;
@@ -50,7 +50,7 @@ namespace sw
         /** @brief 지금까지 바빴던 길이입니다. 진행 중인 구간은 @p now 까지 셉니다. 어느 표시 뒤의 길이는 두 값의 차이다. */
         [[nodiscard]] Duration getBusy( MonotonicNanoseconds now ) const
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             return _activeCount > 0 ? _busy + ( now - _busySince ) : _busy;
         }
 

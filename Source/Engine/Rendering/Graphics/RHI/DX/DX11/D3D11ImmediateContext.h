@@ -33,22 +33,22 @@ namespace sw
 
     public:
         /** @brief 즉시 컨텍스트의 임계 구역을 쥔 동안만 컨텍스트를 내주는 가드입니다. 옮기거나 복사하지 않습니다. */
-        class ScopedLock
+        class scoped_lock
         {
             friend class D3D11ImmediateContext;
 
         public:
-            ~ScopedLock();
-            ScopedLock( const ScopedLock& )            = delete;
-            ScopedLock& operator=( const ScopedLock& ) = delete;
-            ScopedLock( ScopedLock&& )                 = delete;
-            ScopedLock& operator=( ScopedLock&& )      = delete;
+            ~scoped_lock();
+            scoped_lock( const scoped_lock& )            = delete;
+            scoped_lock& operator=( const scoped_lock& ) = delete;
+            scoped_lock( scoped_lock&& )                 = delete;
+            scoped_lock& operator=( scoped_lock&& )      = delete;
 
             ID3D11DeviceContext* operator->() const { return _pContext; }
             ID3D11DeviceContext* get() const { return _pContext; }
 
         private:
-            ScopedLock( ID3D11DeviceContext* pContext, ID3D11Multithread* pMultithread );
+            scoped_lock( ID3D11DeviceContext* pContext, ID3D11Multithread* pMultithread );
 
         private:
             ID3D11DeviceContext* _pContext;
@@ -66,7 +66,7 @@ namespace sw
         /** @brief 즉시 컨텍스트가 있으면 true 입니다. */
         bool isValid() const { return _context != nullptr; }
         /** @brief 임계 구역을 잡고 가드를 돌려줍니다. `isValid()` 일 때만 부릅니다. */
-        [[nodiscard]] ScopedLock lock() const;
+        [[nodiscard]] scoped_lock lock() const;
 
     private:
         /** @brief 가드 없이 컨텍스트를 꺼냅니다. 런타임이 호출마다 잠그므로 호출 하나는 안전하고, 여러 호출을 묶는 일은 `lock()` 으로 합니다. */

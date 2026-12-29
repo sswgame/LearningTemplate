@@ -437,7 +437,7 @@ class FolderLayoutRule(LintRule):
         assert _find_main_type_problem("Test/Unit/A/TestFoo.cpp", "SW_TEST_CHILD_ROLE( FooTest, Write ) {}", False) is None   # 테스트 자식 역할도 진입점
         assert _find_main_type_problem("Source/A/ParserDefines.h", "namespace sw { constexpr int kA = 1; struct Annotation {}; }", True) is not None   # 양성
         assert _find_main_type_problem("Source/A/Foo.h", "class FooBar {};", True) is not None   # 양성: 앞머리만 같은 이름
-        assert _find_main_type_problem("Source/A/SpinLock.h", 'class SW_CAPABILITY( "SpinLock" ) SpinLock { };', True) is None   # 인자 있는 속성 매크로
+        assert _find_main_type_problem("Source/A/spin_lock.h", 'class SW_CAPABILITY( "spin_lock" ) spin_lock { };', True) is None   # 인자 있는 속성 매크로
         assert _find_main_type_problem("Source/A/RHIConstants.h", "namespace sw::constant::render { constexpr int kA = 1; }", True) is None   # 층 상수 이름공간
         assert _find_main_type_problem("Source/A/RHIConstants.h", "namespace sw::spirv { constexpr int kA = 1; }", True) is not None   # 양성: constant 가 아니다
         assert _find_main_type_problem("Source/A/CodeGeneratorProperty.cpp", "void CodeGenerator::emitProperty() {}", False) is None   # 앞머리 형식의 멤버

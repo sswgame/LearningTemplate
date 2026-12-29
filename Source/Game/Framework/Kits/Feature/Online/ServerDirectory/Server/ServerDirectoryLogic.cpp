@@ -130,7 +130,7 @@ namespace sw
             if ( window.isApplicableTo( _type ) )
                 listApplicable.push_back( window );
         }
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _listWindow = std::move( listApplicable );
         _bLoaded    = SW_TRUE;
     }
@@ -138,7 +138,7 @@ namespace sw
     bool MaintenanceConnectAdmission::isAccepted( AccountID accountID ) const
     {
         const UnixMilliseconds now = _now.load( std::memory_order_relaxed );
-        ScopedLock<mutex>      lock{ _mutex };
+        scoped_lock<mutex>     lock{ _mutex };
         if ( _bLoaded == SW_FALSE )
             return false;
         return ContainerUtil::containsIf( _listWindow, [this, accountID, now]( const MaintenanceSpan& window )
@@ -147,7 +147,7 @@ namespace sw
 
     bool MaintenanceConnectAdmission::isLoaded() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _bLoaded == SW_TRUE;
     }
 

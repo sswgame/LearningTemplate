@@ -2,7 +2,7 @@
 
 #include "Framework/HostFrameTestRun.h"
 
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Concurrency/condition_variable.h"
@@ -31,7 +31,7 @@ namespace sw::test
         /** @brief 실행기 스레드의 호스트 프레임 디스패처입니다. 본문을 맡기고 호스트가 부를 때까지 기다린다. 실행을 거뒀으면 false 입니다. */
         bool handOff( TestStep wait, const TestHostCall& call )
         {
-            UniqueLock<mutex> lock{ _mutex };
+            unique_lock<mutex> lock{ _mutex };
             if ( _bCancelled )
                 return false;
             _pendingCall = call;
@@ -51,14 +51,14 @@ namespace sw::test
             params._hostFrameDispatcher = Delegate<bool( TestStep, const TestHostCall& )>( [this]( TestStep wait, const TestHostCall& call )
             { return handOff( wait, call ); } );
             const bool        bPassed   = TestRunner::run( params );
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _bPassed   = bPassed;
             _bFinished = true;
             _changed.notify_all();
         }
 
         /** @brief 호스트 쪽에서 실행기가 본문을 맡기거나 끝날 때까지 기다립니다. */
-        void waitForRunner( UniqueLock<mutex>& lock ) SW_REQUIRES_LOCK( _mutex )
+        void waitForRunner( unique_lock<mutex>& lock ) SW_REQUIRES_LOCK( _mutex )
         {
             _changed.wait( lock, [this]() SW_REQUIRES_LOCK( _mutex )
             { return _bPending || _bFinished; } );
@@ -70,14 +70,14 @@ namespace sw::test
     {
         State* const pState = _pState.get();
         pState->_thread     = thread( ThreadTestAccess::getKey(), "HostFrameTest", &State::run, pState, std::move( params ) );
-        UniqueLock<mutex> lock{ pState->_mutex };
+        unique_lock<mutex> lock{ pState->_mutex };
         pState->waitForRunner( lock );
     }
 
     HostFrameTestRun::~HostFrameTestRun()
     {
         {
-            ScopedLock<mutex> lock{ _pState->_mutex };
+            scoped_lock<mutex> lock{ _pState->_mutex };
             _pState->_bCancelled = true;
             _pState->_changed.notify_all();
         }
@@ -86,7 +86,7 @@ namespace sw::test
 
     optional<TestStep> HostFrameTestRun::findPendingWait() const
     {
-        ScopedLock<mutex> lock{ _pState->_mutex };
+        scoped_lock<mutex> lock{ _pState->_mutex };
         if ( _pState->_bPending == false )
             return nullopt;
         return _pState->_pendingWait;
@@ -96,13 +96,13 @@ namespace sw::test
     {
         TestHostCall call{};
         {
-            ScopedLock<mutex> lock{ _pState->_mutex };
+            scoped_lock<mutex> lock{ _pState->_mutex };
             if ( _pState->_bPending == false )
                 return;
             call = _pState->_pendingCall;
         }
         call.invoke(); // 잠금 밖 — 본문이 남긴 로그 · 단언은 실행기의 케이스 상태(자기 잠금)로 간다
-        UniqueLock<mutex> lock{ _pState->_mutex };
+        unique_lock<mutex> lock{ _pState->_mutex };
         _pState->_bPending = false;
         _pState->_changed.notify_all();
         _pState->waitForRunner( lock );
@@ -110,13 +110,13 @@ namespace sw::test
 
     bool HostFrameTestRun::isFinished() const
     {
-        ScopedLock<mutex> lock{ _pState->_mutex };
+        scoped_lock<mutex> lock{ _pState->_mutex };
         return _pState->_bFinished;
     }
 
     bool HostFrameTestRun::hasPassed() const
     {
-        ScopedLock<mutex> lock{ _pState->_mutex };
+        scoped_lock<mutex> lock{ _pState->_mutex };
         return _pState->_bFinished && _pState->_bPassed;
     }
 } // namespace sw::test

@@ -2,7 +2,7 @@
 // 소멸 · 이동 대입이 정지를 요청하고 합류하는지, 정지 토큰을 첫 · 마지막 인자로 넘기는지.
 #include "pch.h"
 
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Concurrency/StopToken.h"
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
@@ -52,7 +52,7 @@ namespace
 
         vector<Event> takeEvents()
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             return std::move( _listEvent );
         }
 
@@ -65,7 +65,7 @@ namespace
         {
             if ( access == LockMode::Shared )
                 return;
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _listEvent.push_back( Event{ ThreadUtil::getCurrentThreadID(), pKey, type } );
         }
 

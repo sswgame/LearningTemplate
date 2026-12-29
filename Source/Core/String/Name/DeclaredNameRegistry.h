@@ -56,9 +56,9 @@ namespace sw
             // 이름 풀은 빈 글 · "None"(대소문자 무시)을 빈 이름으로 돌려준다. 그대로 담으면 철자 "" 로 저장되어 다음 같은 선언이 AlreadyExists 로 깨진다.
             if ( internedName.empty() )
                 return unexpected( Error{ ErrorType::InvalidArgument, "the name is empty or the reserved empty name 'None'", fullName } );
-            const uint64             id = hashName( fullName );
-            const ScopedMemoryTag    poolMemoryTag{ HashedStringPool::kPoolMemoryTag };
-            UniqueLock<shared_mutex> lock{ pTable->_mutex };
+            const uint64              id = hashName( fullName );
+            const ScopedMemoryTag     poolMemoryTag{ HashedStringPool::kPoolMemoryTag };
+            unique_lock<shared_mutex> lock{ pTable->_mutex };
             const auto [it, bInserted] = pTable->_mapEntry.try_emplace( id, Entry{ internedName.c_str(), parentID, payload } );
             // 철자가 다르면 어느 쪽이 맞는지 모르므로 오류이고, 이름이 다르면 해시가 부딪힌 것이다.
             if ( bInserted == false && string_view( it->second._pName ) != fullName )
@@ -77,8 +77,8 @@ namespace sw
             const Table* pTable = findTable();
             if ( name.isValid() == false || pTable == nullptr )
                 return nullopt;
-            ScopedSharedLock<shared_mutex> lock{ pTable->_mutex };
-            const Entry*                   pEntry = findLocked( *pTable, name.getID() );
+            shared_lock<shared_mutex> lock{ pTable->_mutex };
+            const Entry*              pEntry = findLocked( *pTable, name.getID() );
             if ( pEntry == nullptr )
                 return nullopt;
             return pEntry->_payload;
@@ -107,7 +107,7 @@ namespace sw
             const Table* pTable = findTable();
             if ( ancestorID == 0 || pTable == nullptr )
                 return false;
-            ScopedSharedLock<shared_mutex> lock{ pTable->_mutex };
+            shared_lock<shared_mutex> lock{ pTable->_mutex };
             return hasAncestorLocked( *pTable, id, ancestorID );
         }
 
@@ -127,7 +127,7 @@ namespace sw
             const Table* pTable = findTable();
             if ( pTable == nullptr )
                 return false;
-            ScopedSharedLock<shared_mutex> lock{ pTable->_mutex };
+            shared_lock<shared_mutex> lock{ pTable->_mutex };
             for ( const TName& name : listName )
             {
                 if ( hasAncestorLocked( *pTable, name.getID(), ancestorID ) )
@@ -142,8 +142,8 @@ namespace sw
             const Table* pTable = findTable();
             if ( name.isValid() == false || pTable == nullptr )
                 return TName{};
-            ScopedSharedLock<shared_mutex> lock{ pTable->_mutex };
-            const Entry*                   pEntry = findLocked( *pTable, name.getID() );
+            shared_lock<shared_mutex> lock{ pTable->_mutex };
+            const Entry*              pEntry = findLocked( *pTable, name.getID() );
             if ( pEntry == nullptr || pEntry->_parentID == 0 )
                 return TName{};
             const Entry* pParent = findLocked( *pTable, pEntry->_parentID );
@@ -156,7 +156,7 @@ namespace sw
             const Table* pTable = findTable();
             if ( pTable == nullptr )
                 return 0;
-            ScopedSharedLock<shared_mutex> lock{ pTable->_mutex };
+            shared_lock<shared_mutex> lock{ pTable->_mutex };
             return pTable->_mapEntry.size();
         }
 
@@ -168,7 +168,7 @@ namespace sw
             if ( pTable == nullptr )
                 return;
             {
-                ScopedSharedLock<shared_mutex> lock{ pTable->_mutex };
+                shared_lock<shared_mutex> lock{ pTable->_mutex };
                 outListName.reserve( pTable->_mapEntry.size() );
                 for ( const auto& [id, entry] : pTable->_mapEntry )
                 {
@@ -185,8 +185,8 @@ namespace sw
             Table* pTable = findTable();
             if ( name.isValid() && pTable != nullptr )
             {
-                UniqueLock<shared_mutex> lock{ pTable->_mutex };
-                const auto               it = pTable->_mapEntry.find( name.getID() );
+                unique_lock<shared_mutex> lock{ pTable->_mutex };
+                const auto                it = pTable->_mapEntry.find( name.getID() );
                 if ( it != pTable->_mapEntry.end() )
                 {
                     for ( const auto& [id, entry] : pTable->_mapEntry )
@@ -212,9 +212,9 @@ namespace sw
             const Table* pTable = findTable();
             if ( name.empty() || pTable == nullptr )
                 return nullopt;
-            const uint64                   id = hashName( name );
-            ScopedSharedLock<shared_mutex> lock{ pTable->_mutex };
-            const Entry*                   pEntry = findLocked( *pTable, id );
+            const uint64              id = hashName( name );
+            shared_lock<shared_mutex> lock{ pTable->_mutex };
+            const Entry*              pEntry = findLocked( *pTable, id );
             if ( pEntry == nullptr || StringUtil::equals( string_view( pEntry->_pName ), name, TextCase::IgnoreCase ) == false )
                 return nullopt;
             if ( pCacheHash != nullptr )

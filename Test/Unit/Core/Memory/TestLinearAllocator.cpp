@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Memory/LinearAllocator.h"
 
@@ -162,7 +162,7 @@ SW_TEST_CASE( LinearAllocatorTest, ConcurrentAllocateNeverHandsOutOverlappingMem
                 listLocal.push_back( Chunk{ pChunk, pattern } );
             }
 
-            ScopedLock<sw::mutex> lock{ collectMutex };
+            scoped_lock<sw::mutex> lock{ collectMutex };
             for ( const Chunk& chunk : listLocal )
             {
                 listAll.push_back( chunk );

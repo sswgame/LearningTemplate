@@ -70,7 +70,7 @@ namespace sw
                 if ( isFinished() )
                     return;
 
-                UniqueLock<mutex> lock{ _mutex };
+                unique_lock<mutex> lock{ _mutex };
                 _cv.wait( lock, [this]() SW_REQUIRES_LOCK( _mutex )
                 {
                     return isFinished();
@@ -86,7 +86,7 @@ namespace sw
                 // `AsyncReadHandle::waitFor` 와 같은 상한(uint32 밀리초) — 시계에 더할 때 넘치지 않게 자른다
                 constexpr Duration kMaxWait = Duration::fromMilliseconds( std::numeric_limits<uint32>::max() );
                 const Duration     clamped  = timeout < kMaxWait ? timeout : kMaxWait;
-                UniqueLock<mutex>  lock{ _mutex };
+                unique_lock<mutex> lock{ _mutex };
                 (void)_cv.wait_for( lock, clamped, [this]() SW_REQUIRES_LOCK( _mutex )
                 {
                     return isFinished();
@@ -108,7 +108,7 @@ namespace sw
                 TList listContinuation;
                 bool  bMarkedNow = false;
                 {
-                    ScopedLock<mutex> lock{ _mutex };
+                    scoped_lock<mutex> lock{ _mutex };
                     if ( isFinished() == false )
                     {
                         _bAbandoned.store( true, std::memory_order_release );
@@ -139,7 +139,7 @@ namespace sw
                 TList listContinuation;
                 bool  bMarkedNow = false;
                 {
-                    ScopedLock<mutex> lock{ _mutex };
+                    scoped_lock<mutex> lock{ _mutex };
                     if ( isFinished() == false ) // 버려진 뒤의 값은 받을 쪽이 없다(약속 핸들이 남아 있지 않아 닿지 않는 길이다)
                     {
                         storeValue();
@@ -162,7 +162,7 @@ namespace sw
             template <typename TContinuation>
             TContinuation takeImmediateOrStore( TContinuation continuation, vector<TContinuation>& outListStorage )
             {
-                ScopedLock<mutex> lock{ _mutex };
+                scoped_lock<mutex> lock{ _mutex };
                 if ( isFinished() )
                     return continuation;
                 outListStorage.push_back( std::move( continuation ) );
@@ -627,7 +627,7 @@ namespace sw
             {
                 bool bDone = false;
                 {
-                    ScopedLock<mutex> lock{ pContext->_mutex };
+                    scoped_lock<mutex> lock{ pContext->_mutex };
                     pContext->_listResult[futureIndex] = result;
                     --pContext->_remaining;
                     if ( pContext->_remaining == 0 )

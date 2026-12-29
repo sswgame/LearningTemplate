@@ -2,7 +2,7 @@
 
 #include "Engine/Data/Content/Pack/PackChunkLoader.h"
 
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Log/Logger.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Time/IClock.h"
@@ -48,7 +48,7 @@ namespace sw
         bool                                    bFailed     = false;
         {
             const ScopedDeferredLog deferredLog;
-            ScopedLock<mutex>       lock{ _pShared->_mutex };
+            scoped_lock<mutex>      lock{ _pShared->_mutex };
             for ( const PackChunkPackFile& pack : listPack )
             {
                 const string& packName = pack._fileName;
@@ -103,8 +103,8 @@ namespace sw
             const shared_ptr<SharedState> pShared = _pShared;
             _pSource->fetch( pack, _packs.makeChunkPackPath( pack._fileName ), SW_DELEGATE_LAMBDA( PackChunkFetchDoneDelegate, [pShared, fetchNumber = fetchNumber]( const PackChunkPackFile& fetchedPack, bool bFetched )
             {
-                ScopedLock<mutex> lock{ pShared->_mutex };
-                PackEntry&        entry = pShared->_mapEntry[fetchedPack._fileName];
+                scoped_lock<mutex> lock{ pShared->_mutex };
+                PackEntry&         entry = pShared->_mapEntry[fetchedPack._fileName];
                 if ( entry._state == FileState::Fetching && entry._fetchCount == fetchNumber )
                     entry._state = bFetched ? FileState::Local : FileState::Failed;
             } ) );
@@ -122,7 +122,7 @@ namespace sw
             const bool bMounted = _packs.mountChunkPack( packName );
             if ( bMounted == false )
                 SW_LOG_ERROR_ID( "PackChunkLoader.MountFailed", "Chunk pack '%#' could not be mounted - the scenes that need it cannot open", _packs.makeChunkPackPath( packName ).str() );
-            ScopedLock<mutex> lock{ _pShared->_mutex };
+            scoped_lock<mutex> lock{ _pShared->_mutex };
             _pShared->_mapEntry[packName]._state = bMounted ? FileState::Mounted : FileState::Failed;
         }
     }

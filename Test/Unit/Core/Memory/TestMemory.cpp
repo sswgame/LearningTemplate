@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_set.h"
@@ -376,7 +376,7 @@ SW_TEST_CASE( MemoryTest, PoolAllocatorRejectsPointerOffABlockBoundary )
 
 /**
  * @brief [MemoryTest] 스레드 안전 풀은 여러 스레드가 동시에 할당·해제해도 블록을 겹쳐 주지 않는다
- * @details 잠금은 `UniqueLock{ SpinLock, defer_lock }` 이다 — 이른 반환마다 unlock 을 손으로 적으면 하나만 빠져도
+ * @details 잠금은 `unique_lock{ spin_lock, defer_lock }` 이다 — 이른 반환마다 unlock 을 손으로 적으면 하나만 빠져도
  *          데드락이다. 그 잠금이 상호 배제를 지키는지 본다.
  */
 SW_TEST_CASE( MemoryTest, ThreadSafePoolNeverHandsOutTheSameBlockTwice )
@@ -399,7 +399,7 @@ SW_TEST_CASE( MemoryTest, ThreadSafePoolNeverHandsOutTheSameBlockTwice )
                 listLocal.push_back( pool.allocate() );
             }
 
-            sw::ScopedLock<sw::mutex> lock{ collectMutex };
+            sw::scoped_lock<sw::mutex> lock{ collectMutex };
             for ( void* pBlock : listLocal )
             {
                 listAll.push_back( pBlock );
@@ -426,7 +426,7 @@ SW_TEST_CASE( MemoryTest, ThreadSafePoolNeverHandsOutTheSameBlockTwice )
 
 /**
  * @brief [MemoryTest] 스레드 안전 풀에 여러 스레드가 할당과 반납을 섞어 넣어도 자유 목록이 깨지지 않는다
- * @details 자유 목록 잠금이 스핀(`SpinLock`)이다 — 넣기(반납)와 빼기(할당)가 겹치는 모양을 두드린다. 목록이 깨지면 같은 블록을 두 번 주거나
+ * @details 자유 목록 잠금이 스핀(`spin_lock`)이다 — 넣기(반납)와 빼기(할당)가 겹치는 모양을 두드린다. 목록이 깨지면 같은 블록을 두 번 주거나
  *          (Debug) 반납 검사가 단언한다. 끝에 모두 반납한 뒤 한 번에 다시 받은 블록이 서로 다르면 목록이 온전하다.
  */
 SW_TEST_CASE( MemoryTest, ThreadSafePoolSurvivesInterleavedAllocateAndFree )

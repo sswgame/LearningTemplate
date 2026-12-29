@@ -822,7 +822,7 @@ namespace sw
         template <typename TFunction>
         decltype( auto ) withLock( TFunction&& function )
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             return function( _list );
         }
 
@@ -830,7 +830,7 @@ namespace sw
         template <typename TFunction>
         decltype( auto ) withLock( TFunction&& function ) const
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             return function( static_cast<const RegistrationList<T, kDuplicatePolicy>&>( _list ) );
         }
 
@@ -853,25 +853,25 @@ namespace sw
         /** @brief 잠금을 잡고 `RegistrationList::contains` 를 봅니다. */
         bool contains( const T* pItem ) const
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             return _list.contains( pItem );
         }
         /** @brief 잠금을 잡고 `RegistrationList::findByName` 합니다. 돌려준 항목의 수명은 등록한 쪽이 지킨다(잠금 밖에서 쓴다). */
         T* findByName( string_view name ) const
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             return _list.findByName( name );
         }
         /** @brief 잠금을 잡고 올라 있는 이름을 순서대로 @p outListName 뒤에 붙입니다(편집기의 고르기 목록). */
         void collectNames( vector<string>& outListName ) const
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _list.collectNames( outListName );
         }
         /** @brief 잠금을 잡고 올라 있는 이름을 순서대로 @p separator 로 이은 글입니다(모르는 이름 오류에 보인다). */
         string joinNames( string_view separator = ", " ) const
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             return _list.joinNames( separator );
         }
         /** @brief `RegistrationList::getRemovalGeneration` 입니다. 잠금 없이 읽는다 — 빠질 때만 오른다. */
@@ -885,7 +885,7 @@ namespace sw
             RegistrationResult result{ RegistrationResult::NullItem };
             const void*        pFirst{ nullptr };
             {
-                ScopedLock<mutex> lock{ _mutex };
+                scoped_lock<mutex> lock{ _mutex };
                 result = _list.add( pItem, name, order );
                 if ( result == RegistrationResult::DuplicateName )
                     pFirst = static_cast<const void*>( _list.findByName( name ) );
@@ -897,7 +897,7 @@ namespace sw
         /** @brief `subscribe` 의 구독 해제입니다. 잠금을 잡고 그 항목을 뺀다. */
         void removeReleased( T* pItem )
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             (void)_list.remove( pItem ); // `withLock` 으로 이미 비웠으면 할 일이 없다
         }
 
@@ -945,8 +945,8 @@ namespace sw
         [[nodiscard]] Subscription subscribe( T* pItem, TFunction&& add )
         {
             {
-                ScopedLock<mutex> lock{ _mutex };
-                const bool        bAlreadyHeld = pItem == nullptr || _list.contains( pItem ) || _listRejected.contains( pItem );
+                scoped_lock<mutex> lock{ _mutex };
+                const bool         bAlreadyHeld = pItem == nullptr || _list.contains( pItem ) || _listRejected.contains( pItem );
                 if ( bAlreadyHeld )
                     return {};
                 add( _list, _listRejected );
@@ -961,7 +961,7 @@ namespace sw
         template <typename TFunction>
         decltype( auto ) withLock( TFunction&& function )
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             return function( _list, _listRejected );
         }
 
@@ -969,14 +969,14 @@ namespace sw
         template <typename TFunction>
         decltype( auto ) withLock( TFunction&& function ) const
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             return function( static_cast<const RegistrationList<T>&>( _list ), static_cast<const RegistrationList<T>&>( _listRejected ) );
         }
 
         /** @brief 잠금을 잡고 본 목록에서 `RegistrationList::findByName` 합니다. */
         T* findByName( string_view name ) const
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             return _list.findByName( name );
         }
 

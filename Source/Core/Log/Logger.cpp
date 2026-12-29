@@ -168,7 +168,7 @@ namespace sw
             // 백엔드가 없으면(기동 초기, 로거 없는 도구) 줄을 잃지 않게 stderr 에 남긴다. 상세도는 부르는 쪽이 이미 걸렀다.
             internal::LowLevelReportUtil::writeStandardError( "[%s][%s] %s:%d: %s\n", ParsedLogLine::getLevelLabel( event._level ), event._pTag != nullptr ? event._pTag : "", event._pFile != nullptr ? event._pFile : "", event._line, event._pMessage != nullptr ? event._pMessage : "" );
 
-            ScopedLock<mutex> lock{ s_backlogMutex };
+            scoped_lock<mutex> lock{ s_backlogMutex };
             pBackend = s_globalBackend.get();
             if ( pBackend == nullptr )
             {
@@ -216,7 +216,7 @@ namespace sw
         for ( ;; )
         {
             {
-                ScopedLock<mutex> lock{ s_backlogMutex };
+                scoped_lock<mutex> lock{ s_backlogMutex };
                 if ( s_globalBackend.get() != nullptr )
                     return {};
                 droppedCount += s_droppedBacklogCount;

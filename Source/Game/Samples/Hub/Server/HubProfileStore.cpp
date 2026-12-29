@@ -246,7 +246,7 @@ namespace sw
     {
         _listCompletionScratch.clear();
         {
-            ScopedLock<mutex> lock{ _pInbox->_mutex };
+            scoped_lock<mutex> lock{ _pInbox->_mutex };
             _listCompletionScratch.swap( _pInbox->_listCompletion );
         }
         for ( Completion& completion : _listCompletionScratch )

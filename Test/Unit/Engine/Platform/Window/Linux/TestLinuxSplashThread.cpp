@@ -1,7 +1,7 @@
 // LinuxSplashThreadTest — X11 · Wayland 스플래시의 전용 스레드(nogpu, Linux 클라이언트 빌드만). 창 시스템 대신 파이프를 연결 fd 로 써서 깨우기 · 그리기 요청 · 끝내기 · 준비 시한만 본다.
 #include "pch.h"
 
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
@@ -74,7 +74,7 @@ SW_TEST_CASE( LinuxSplashThreadTest, ThreadDrawsRequestedStatesUntilStopped )
             if ( ( wakeMask & static_cast<uint8>( LinuxSplashWakeReason::Redraw ) ) == 0 )
                 continue;
             {
-                const ScopedLock<mutex> lock{ drawnMutex };
+                const scoped_lock<mutex> lock{ drawnMutex };
                 listDrawn.push_back( state._status );
             }
             drawnCondition.notify_all();
@@ -84,7 +84,7 @@ SW_TEST_CASE( LinuxSplashThreadTest, ThreadDrawsRequestedStatesUntilStopped )
 
     const auto waitForDrawCount = [&]( size_t count )
     {
-        UniqueLock<mutex> lock{ drawnMutex };
+        unique_lock<mutex> lock{ drawnMutex };
         drawnCondition.wait( lock, [&]()
         { return listDrawn.size() >= count; } );
     };
@@ -140,7 +140,7 @@ SW_TEST_CASE( LinuxSplashThreadTest, StartDetachesTheBodyWhenTheWindowStalls )
         [pStall]( LinuxSplashChannel& self )
     {
         {
-            UniqueLock<mutex> lock{ pStall->stateMutex };
+            unique_lock<mutex> lock{ pStall->stateMutex };
             pStall->stateCondition.wait( lock, [&]()
             { return pStall->bReleased; } );
         }
@@ -148,7 +148,7 @@ SW_TEST_CASE( LinuxSplashThreadTest, StartDetachesTheBodyWhenTheWindowStalls )
         LinuxSplashThread::PaintState state;
         const uint8                   wakeMask = self.waitForEvents( pStall->connection.getReadFD(), state );
         {
-            const ScopedLock<mutex> lock{ pStall->stateMutex };
+            const scoped_lock<mutex> lock{ pStall->stateMutex };
             pStall->bQuitSeen = ( wakeMask & static_cast<uint8>( LinuxSplashWakeReason::Quit ) ) != 0;
             pStall->bFinished = true;
         }
@@ -159,11 +159,11 @@ SW_TEST_CASE( LinuxSplashThreadTest, StartDetachesTheBodyWhenTheWindowStalls )
     splashThread.stop(); // 본문은 아직 멎어 있다. 합류하면 여기서 영원히 기다린다
 
     {
-        const ScopedLock<mutex> lock{ pStall->stateMutex };
+        const scoped_lock<mutex> lock{ pStall->stateMutex };
         pStall->bReleased = true;
     }
     pStall->stateCondition.notify_all();
-    UniqueLock<mutex> lock{ pStall->stateMutex };
+    unique_lock<mutex> lock{ pStall->stateMutex };
     pStall->stateCondition.wait( lock, [&]()
     { return pStall->bFinished; } );
     SW_EXPECT_TRUE( pStall->bQuitSeen );

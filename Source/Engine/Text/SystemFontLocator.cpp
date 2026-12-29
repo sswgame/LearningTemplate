@@ -28,7 +28,7 @@ namespace sw
 #if defined( SW_PLATFORM_LINUX )
     AbsolutePath SystemFontLocator::findInRecursiveIndex( string_view fileName ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         if ( _bIndexBuilt == false )
         {
             _bIndexBuilt = true;

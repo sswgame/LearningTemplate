@@ -32,7 +32,7 @@ namespace sw
 
     int32 ServiceHealthRegistry::registerCheck( string_view name, bool bRequiredForReady )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         // 같은 이름은 같은 검사다. 서비스를 멈췄다 다시 시작해도(모듈 리로드) 보고에 같은 줄이 둘 생기지 않는다.
         for ( size_t entryIndex = 0; entryIndex < _listCheck.size(); ++entryIndex )
         {
@@ -52,7 +52,7 @@ namespace sw
 
     void ServiceHealthRegistry::setCheck( int32 entryIndex, HealthState state, string_view detail )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         if ( VectorUtil::isValidIndex( _listCheck, entryIndex ) == false )
             return;
         Check& check  = _listCheck[static_cast<size_t>( entryIndex )];
@@ -62,32 +62,32 @@ namespace sw
 
     void ServiceHealthRegistry::markTick( MonotonicNanoseconds now )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _lastTick = now;
         _bTicked  = SW_TRUE;
     }
 
     void ServiceHealthRegistry::setDraining( bool bDraining )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _bDraining = bDraining ? SW_TRUE : SW_FALSE;
     }
 
     bool ServiceHealthRegistry::isLive( MonotonicNanoseconds now ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return isLiveLocked( now );
     }
 
     bool ServiceHealthRegistry::isReady( MonotonicNanoseconds now ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return isReadyLocked( now );
     }
 
     void ServiceHealthRegistry::writeReport( string& outText, MonotonicNanoseconds now ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         outText += isLiveLocked( now ) ? "live 1\n" : "live 0\n";
         outText += isReadyLocked( now ) ? "ready 1\n" : "ready 0\n";
         outText += _bDraining == SW_TRUE ? "draining 1\n" : "draining 0\n";

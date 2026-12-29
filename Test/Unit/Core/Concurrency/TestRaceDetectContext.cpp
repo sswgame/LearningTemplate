@@ -4,7 +4,7 @@
 
 #include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/RaceDetectContext.h"
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
@@ -311,7 +311,7 @@ SW_TEST_CASE( DataRaceDetectorTest, HostReporterLogsTheMessageCountsAndCallStack
     vector<string> listLine;
     Subscription   subscription = Logger::registerGlobalListener( SW_DELEGATE_LAMBDA( LogWrittenDelegate, [&lineMutex, &listLine]( const LogEntry& entry )
       {
-        ScopedLock<mutex> lock{ lineMutex };
+        scoped_lock<mutex> lock{ lineMutex };
         listLine.push_back( entry._message );
     } ) );
     const RaceDetectContext context{};

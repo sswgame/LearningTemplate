@@ -21,8 +21,8 @@ namespace sw
 
     LocalStoreResult MemoryLocalStoreBackend::readSlot( const string& slot, vector<uint8>& outEnvelopeBytes )
     {
-        ScopedLock<mutex> lock{ _mutex };
-        const auto        slotIt = _mapSlot.find( slot );
+        scoped_lock<mutex> lock{ _mutex };
+        const auto         slotIt = _mapSlot.find( slot );
         if ( slotIt == _mapSlot.end() )
             return LocalStoreResult::NotFound;
         outEnvelopeBytes = slotIt->second._envelope;
@@ -31,7 +31,7 @@ namespace sw
 
     LocalStoreResult MemoryLocalStoreBackend::writeSlot( const string& slot, const vector<uint8>& envelopeBytes )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         if ( _bFailNextWrite == SW_TRUE )
         {
             _bFailNextWrite = SW_FALSE;
@@ -45,13 +45,13 @@ namespace sw
 
     LocalStoreResult MemoryLocalStoreBackend::eraseSlot( const string& slot )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _mapSlot.erase( slot ) > 0 ? LocalStoreResult::Ok : LocalStoreResult::NotFound;
     }
 
     LocalStoreResult MemoryLocalStoreBackend::listSlots( const string& groupPrefix, vector<LocalSlotEntry>& outListSlotInfo )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         for ( const auto& [slot, entry] : _mapSlot )
         {
             if ( StringUtil::startsWith( slot, groupPrefix ) == false )

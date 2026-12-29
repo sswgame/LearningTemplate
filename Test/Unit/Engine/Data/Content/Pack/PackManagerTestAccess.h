@@ -3,7 +3,7 @@
  * @brief 테스트가 `PackManager` 의 비공개 함수와 값을 보는 곳입니다. 테스트(`Test/`)만 include 한다.
  */
 #pragma once
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 
 #include "Engine/Data/Content/Pack/PackManager.h"
 
@@ -25,7 +25,7 @@ namespace sw
 
         static size_t getMountedPackCount( const PackManager& self )
         {
-            ScopedLock<mutex> lock{ const_cast<mutex&>( test::ReflectedFieldRead::readReference<mutex>( self, kVfsMutexField ) ) };
+            scoped_lock<mutex> lock{ const_cast<mutex&>( test::ReflectedFieldRead::readReference<mutex>( self, kVfsMutexField ) ) };
             return test::ReflectedFieldRead::readReference<vector<MountedPack>>( self, kListMountedPackField ).size();
         }
         static bool mountPack( PackManager& self, const DiskPath& packFilePath, int32 priority = 0 ) { return test::ReflectedMethod<bool( const DiskPath&, int32 )>::call( self, kMountPack, packFilePath, priority ); }

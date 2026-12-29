@@ -40,7 +40,7 @@ namespace sw::editor
 
             vector<string> take()
             {
-                ScopedLock<mutex> lock{ _mutex };
+                scoped_lock<mutex> lock{ _mutex };
                 return std::move( _listWarning );
             }
 
@@ -51,7 +51,7 @@ namespace sw::editor
                     return;
                 if ( entry._metadata._context._traceID != _traceID )
                     return;
-                ScopedLock<mutex> lock{ _mutex };
+                scoped_lock<mutex> lock{ _mutex };
                 _listWarning.push_back( entry._message );
             }
 

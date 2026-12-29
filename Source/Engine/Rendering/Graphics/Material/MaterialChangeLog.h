@@ -11,7 +11,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
-#include "Core/Concurrency/SpinLock.h"
+#include "Core/Concurrency/spin_lock.h"
 #include "Core/Container/vector.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
@@ -47,7 +47,7 @@ namespace sw
             uint64      _generation{ 0 };
             const void* _pOwner{ nullptr };
         };
-        mutable SpinLock         _lock;
+        mutable spin_lock        _lock;
         vector<Entry> _listEntry SW_GUARDED_BY( _lock ); ///< 고리(`kCapacity` 칸). 세대 g 는 g % kCapacity 칸이다
         atomic<uint64>           _generation;
     };
@@ -91,7 +91,7 @@ namespace sw
 
     private:
         PROPERTY( NoSave )
-        mutable SpinLock _lock;
+        mutable spin_lock _lock;
         PROPERTY( NoSave )
         vector<Entry> _listEntry SW_GUARDED_BY( _lock );
         const void* _pPolling    SW_GUARDED_BY( _lock ){ nullptr }; ///< 지금 잠금 밖에서 묻는 주인(`pollAll` 은 한 스레드만 부른다)

@@ -4,7 +4,7 @@
  * @details I/O 스레드 없이 `pollIO` 로 도는 전송을 테스트 스레드가 번갈아 돌린다. 장식자(PROXY · WebSocket)를 거는 리그는 이 쌍을 이어받아 `start` 만 더한다.
  */
 #pragma once
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
@@ -22,68 +22,68 @@ namespace sw::test
     public:
         void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             (void)origin;
             _listOpened.push_back( handle );
             _listRemote.push_back( remote );
         }
         void onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size ) override
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             (void)handle;
             _receivedBytes.insert( _receivedBytes.end(), pData, pData + size );
         }
         void onStreamWritable( StreamConnectionHandle handle ) override
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             (void)handle;
             ++_writableCount;
         }
         void onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             (void)handle;
             _listClosedReason.push_back( reason );
         }
 
         int32 getOpenedCount() const
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             return static_cast<int32>( _listOpened.size() );
         }
         StreamConnectionHandle getOpened( int32 index ) const
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             return _listOpened[static_cast<size_t>( index )];
         }
         vector<NetAddress> copyRemoteList() const
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             return _listRemote;
         }
         int32 getReceivedCount() const
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             return static_cast<int32>( _receivedBytes.size() );
         }
         vector<uint8> copyReceived() const
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             return _receivedBytes;
         }
         int32 getClosedCount() const
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             return static_cast<int32>( _listClosedReason.size() );
         }
         StreamCloseReason getClosedReason( int32 index ) const
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             return _listClosedReason[static_cast<size_t>( index )];
         }
         int32 getWritableCount() const
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             return _writableCount;
         }
 

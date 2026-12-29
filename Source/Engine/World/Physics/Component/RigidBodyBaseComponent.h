@@ -26,7 +26,7 @@ namespace sw
 {
     class Hasher;
     class RigidBodyBaseComponent;
-    class SpinLock;
+    class spin_lock;
     class StateIO;
     struct StateFormatDesc;
     template <typename TDimension>
@@ -68,7 +68,7 @@ namespace sw
         float32 getBodyMass() const;
         bool    isSleeping() const;
         /** @brief 명령 칸의 잠금입니다. 명령과 함께 꺼낼 값(3D 의 물리 필드)도 이 잠금 아래 둔다. */
-        SpinLock& getCommandLock() const;
+        spin_lock& getCommandLock() const;
 
         void addForce( const Vector& force );
         void addImpulse( const Vector& impulse );

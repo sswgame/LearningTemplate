@@ -1430,7 +1430,7 @@
     "findOrAddSequencedStream": "getOrCreateSequencedStream — 찾고 없으면 만들기는 getOrCreate",
     "buildBasis": "computeBasisFromForwardUp — 입력에서 값을 셈하는 것은 compute, build 는 쓰지 않는다",
     "buildProcessSessionTextInternal": "makeProcessSessionText — 값을 만들어 돌려주는 것은 make",
-    "ScopedOptionalLock": "지웠다 — 쓰던 자리(Vulkan 큐 제출 바깥 잠금)가 사라져 테스트만 쓰고 있었다. 잡을지가 실행 중에 정해지는 잠금이 다시 필요하면 UniqueLock + std::defer_lock",
+    "ScopedOptionalLock": "지웠다 — 쓰던 자리(Vulkan 큐 제출 바깥 잠금)가 사라져 테스트만 쓰고 있었다. 잡을지가 실행 중에 정해지는 잠금이 다시 필요하면 unique_lock + std::defer_lock",
     "getDefaultCodec": "지웠다 — CompressionCodecRegistrySubsystem 의 기본 코덱은 아무도 정하지도 읽지도 않았다. 코덱은 부르는 쪽이 CompressionCodecType 으로 고른다(팩은 PackConfig)",
     "getDefaultCodecType": "지웠다 — getDefaultCodec 과 같다",
     "setDefaultCodecType": "지웠다 — getDefaultCodec 과 같다",
@@ -12752,6 +12752,11 @@
     "DevOnly": "DevReflect — REFLECT · REFLECT_BODY 지정자다. FUNCTION 지정자는 TestCallable 이라 reapply 하지 않는다",
     "SW_REFLECT_BODY_DevOnly": "SW_REFLECT_BODY_DevReflect — 지정자 DevReflect 를 고르는 매크로다",
     "_bDevOnly": "_bDevReflect — 형식 칸은 _bDevReflect, 함수 칸은 _bTestCallable 이라 reapply 하지 않는다",
+    "ScopedLock": "scoped_lock — 잠금 가드를 std 모양 이름으로(std::scoped_lock, 가변 인자). clang 잠금 분석 주석이 있는 자체 구현은 남긴다",
+    "ScopedSharedLock": "shared_lock — 잠금 가드를 std 모양 이름으로(std::shared_lock)",
+    "UniqueLock": "unique_lock — 잠금 가드를 std 모양 이름으로(std::unique_lock)",
+    "ScopedLockPair": "scoped_lock — 가변 인자 scoped_lock 하나가 잠금 여럿을 잡는다. 템플릿 인자는 지우고 `scoped_lock lock{ a, b }` 로 쓴다",
+    "SpinLock": "spin_lock — std 모양 잠금(mutex · shared_mutex)과 같은 snake_case 이름",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

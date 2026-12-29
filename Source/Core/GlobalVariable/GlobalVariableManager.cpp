@@ -719,7 +719,7 @@ namespace sw
         // 표는 잠금 안에서 훑어 사본으로 들고, 커맨드라인 관리자는 잠금 밖에서 부른다(잠금은 잎 잠금, 결정 5-3).
         vector<GlobalVariableInfo*> listInfo;
         {
-            ScopedLock<shared_mutex> lock{ _mutex };
+            scoped_lock<shared_mutex> lock{ _mutex };
             _pCommandLine = pCommandLineManager;
             collectVariablesLocked( listInfo );
         }
@@ -756,7 +756,7 @@ namespace sw
         }
         if ( listPendingText.empty() )
             return;
-        ScopedLock<shared_mutex> lock{ _mutex };
+        scoped_lock<shared_mutex> lock{ _mutex };
         for ( auto& [name, text] : listPendingText )
         {
             _mapPendingEnumText[name] = std::move( text );
@@ -778,7 +778,7 @@ namespace sw
             return false;
         }
 
-        UniqueLock<shared_mutex> lock{ _mutex };
+        unique_lock<shared_mutex> lock{ _mutex };
         if ( ContainerUtil::find( _mapVariable, desc._name ) != _mapVariable.end() )
         {
             lock.unlock(); // 잠금은 잎이다 — 로그는 놓은 뒤에 쓴다
@@ -848,7 +848,7 @@ namespace sw
     {
         // 방송(updateFromCommandLine · resetAllToDefault)은 잠금을 놓고 정보 포인터로 값을 쓰고 콜백을 부른다. 그 사이에 지우면 해제된 칸을 쓴다.
         SW_LOG_ASSERT( _broadcastCount.load() == 0, "unregisterVariablesByModule( %# ) called while variables are being broadcast (from a value-changed callback or another thread)", moduleName );
-        UniqueLock<shared_mutex> lock{ _mutex };
+        unique_lock<shared_mutex> lock{ _mutex };
         ContainerUtil::removeIf( _mapVariable, [moduleName]( const auto& entry )
         { return string_view{ entry.second->_moduleName } == moduleName; } );
         // 지운 것이 없어도 올린다 — 언로드는 드물고, 캐시한 포인터를 버리게 하는 쪽이 안전하다.
@@ -889,7 +889,7 @@ namespace sw
         const ScopedGlobalVariableBroadcast                              broadcast{ _broadcastCount };
         vector<pair<GlobalVariableChangedDelegate, GlobalVariableInfo*>> listPendingCallback;
         {
-            UniqueLock<shared_mutex> lock{ _mutex };
+            unique_lock<shared_mutex> lock{ _mutex };
             for ( auto& [name, info] : _mapVariable )
             {
                 if ( info->_pData == nullptr )
@@ -919,7 +919,7 @@ namespace sw
         // 표는 잠금 안에서 통째로 넘겨받는다. 쓰기(updateFromCommandLine)가 잠금 안이므로 읽기도 그래야 한다.
         unordered_map<string, string> mapPendingEnumText;
         {
-            ScopedLock<shared_mutex> lock{ _mutex };
+            scoped_lock<shared_mutex> lock{ _mutex };
             mapPendingEnumText = std::move( _mapPendingEnumText );
             _mapPendingEnumText.clear();
         }
@@ -939,8 +939,8 @@ namespace sw
 
     GlobalVariableInfo* GlobalVariableManager::findVariable( string_view name )
     {
-        ScopedSharedLock<shared_mutex> lock{ _mutex };
-        const auto                     iter = ContainerUtil::find( _mapVariable, name );
+        shared_lock<shared_mutex> lock{ _mutex };
+        const auto                iter = ContainerUtil::find( _mapVariable, name );
         if ( iter != _mapVariable.end() )
             return iter->second.get();
         return nullptr;
@@ -948,7 +948,7 @@ namespace sw
 
     GlobalVariableInfo* GlobalVariableManager::findVariableByStorage( const void* pData )
     {
-        ScopedSharedLock<shared_mutex> lock{ _mutex };
+        shared_lock<shared_mutex> lock{ _mutex };
         for ( const auto& [name, pInfo] : _mapVariable )
         {
             if ( pInfo->_pData == pData )
@@ -959,7 +959,7 @@ namespace sw
 
     void GlobalVariableManager::collectVariables( vector<GlobalVariableInfo*>& outListVariable ) const
     {
-        ScopedSharedLock<shared_mutex> lock{ _mutex };
+        shared_lock<shared_mutex> lock{ _mutex };
         collectVariablesLocked( outListVariable );
     }
 

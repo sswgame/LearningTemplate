@@ -67,7 +67,7 @@ namespace sw
         _pTransport.reset();
         _settings.reset(); // initialize 가 한 번 정한다 — 다시 시작할 수 있게 비운다
         _execute.reset();
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _listConnection.clear();
         _listRequest.clear();
     }
@@ -90,7 +90,7 @@ namespace sw
     {
         vector<Request> listRequest;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             listRequest.swap( _listRequest );
         }
         for ( const Request& request : listRequest )
@@ -105,9 +105,9 @@ namespace sw
     {
         if ( origin != StreamOpenOrigin::Accepted )
             return;
-        ScopedLock<mutex> lock{ _mutex };
-        Connection&       connection = _listConnection.emplace_back();
-        connection._packedHandle     = handle.getPacked();
+        scoped_lock<mutex> lock{ _mutex };
+        Connection&        connection = _listConnection.emplace_back();
+        connection._packedHandle      = handle.getPacked();
     }
 
     void DebugChannel::onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size )
@@ -116,8 +116,8 @@ namespace sw
         bool bTooBusy = false;
         bool bTooLong = false;
         {
-            ScopedLock<mutex> lock{ _mutex };
-            Connection* const pConnection = VectorUtil::findBy<&Connection::_packedHandle>( _listConnection, handle.getPacked() );
+            scoped_lock<mutex> lock{ _mutex };
+            Connection* const  pConnection = VectorUtil::findBy<&Connection::_packedHandle>( _listConnection, handle.getPacked() );
             if ( pConnection == nullptr )
                 return;
             pConnection->_buffer.append( pData, static_cast<size_t>( size ) );
@@ -167,8 +167,8 @@ namespace sw
 
     void DebugChannel::onStreamClosed( StreamConnectionHandle handle, StreamCloseReason /*reason*/ )
     {
-        ScopedLock<mutex> lock{ _mutex };
-        const uint64      packedHandle = handle.getPacked();
+        scoped_lock<mutex> lock{ _mutex };
+        const uint64       packedHandle = handle.getPacked();
         if ( const optional<size_t> connectionIndex = VectorUtil::findIndexBy<&Connection::_packedHandle>( _listConnection, packedHandle ) )
             VectorUtil::removeAt( _listConnection, static_cast<size_t>( *connectionIndex ) );
         // 닫힌 연결이 남긴 요청은 답할 곳이 없다.
@@ -222,7 +222,7 @@ namespace sw
         // 열림 · 닫힘은 전송의 I/O 스레드가 콜백에서 적고 깨운다(`_stateChanged`).
         bool bConnected = false;
         {
-            UniqueLock<mutex> lock{ _mutex };
+            unique_lock<mutex> lock{ _mutex };
             (void)_stateChanged.wait_for( lock, timeout, [this]() SW_REQUIRES_LOCK( _mutex )
             { return _bOpen == SW_TRUE || _bClosed == SW_TRUE; } );
             bConnected = _bOpen == SW_TRUE && _bClosed == SW_FALSE;
@@ -238,7 +238,7 @@ namespace sw
         if ( _transport != nullptr )
             _transport->shutdown();
         _transport.reset();
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _received.clear();
         _handle  = StreamConnectionHandle{};
         _bOpen   = SW_FALSE;
@@ -247,7 +247,7 @@ namespace sw
 
     bool DebugChannelClient::isConnected() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _bOpen == SW_TRUE && _bClosed == SW_FALSE;
     }
 
@@ -256,7 +256,7 @@ namespace sw
         if ( _transport == nullptr || isConnected() == false )
             return unexpected<string>( "not connected to a debug channel" );
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _received.clear();
         }
         string line( _token.reveal() );
@@ -289,7 +289,7 @@ namespace sw
             return nullopt;
         };
         optional<DebugChannelReply> reply;
-        UniqueLock<mutex>           lock{ _mutex };
+        unique_lock<mutex>          lock{ _mutex };
         (void)_stateChanged.wait_for( lock, timeout,
                                       [&]() SW_REQUIRES_LOCK( _mutex )
         {
@@ -304,7 +304,7 @@ namespace sw
     void DebugChannelClient::onStreamOpened( StreamConnectionHandle /*handle*/, const NetAddress& /*remote*/, StreamOpenOrigin /*origin*/ )
     {
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _bOpen = SW_TRUE;
         }
         _stateChanged.notify_all(); // `connect` 가 기다린다
@@ -313,7 +313,7 @@ namespace sw
     void DebugChannelClient::onStreamReceived( StreamConnectionHandle /*handle*/, const uint8* pData, int32 size )
     {
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _received.append( reinterpret_cast<const utf8*>( pData ), static_cast<size_t>( size ) );
         }
         _stateChanged.notify_all(); // `request` 가 기다린다
@@ -322,7 +322,7 @@ namespace sw
     void DebugChannelClient::onStreamClosed( StreamConnectionHandle /*handle*/, StreamCloseReason /*reason*/ )
     {
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _bClosed = SW_TRUE;
         }
         _stateChanged.notify_all(); // `connect` · `request` 가 기다린다

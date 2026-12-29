@@ -125,7 +125,7 @@ namespace sw
                 , _listenPort{ 0 }
                 , _bInitialized{ SW_FALSE }
             {
-                ScopedLock<mutex> lock{ _pState->_mutex };
+                scoped_lock<mutex> lock{ _pState->_mutex };
                 _localPort = _pState->_nextEphemeralPort++;
             }
 
@@ -149,7 +149,7 @@ namespace sw
                 if ( _bInitialized == SW_FALSE )
                     return;
                 {
-                    ScopedLock<mutex> lock{ _pState->_mutex };
+                    scoped_lock<mutex> lock{ _pState->_mutex };
                     if ( _listenPort != 0 )
                         _pState->_mapListener.erase( _listenPort );
                     _listenPort = 0;
@@ -162,7 +162,7 @@ namespace sw
                 {
                     // 저쪽이 아직 자리를 풀지 않은 링크는 이 전송을 가리킨 채 남는다 — 이 전송이 먼저 없어지면 저쪽의 자리 풀기가 없어진 전송을 읽는다.
                     // 두 쪽 모두 닫혔으므로 이 쪽 자리는 더 쓰이지 않는다(자리 풀기는 nullptr 을 "이미 풀렸다" 로 본다).
-                    ScopedLock<mutex> lock{ _pState->_mutex };
+                    scoped_lock<mutex> lock{ _pState->_mutex };
                     for ( LoopbackLink& link : _pState->_listLink )
                     {
                         for ( LoopbackStreamTransport*& pSide : link._arrSide )
@@ -180,7 +180,7 @@ namespace sw
 
             bool listen( const NetAddress& bindAddress ) override
             {
-                ScopedLock<mutex> lock{ _pState->_mutex };
+                scoped_lock<mutex> lock{ _pState->_mutex };
                 const uint16      listenPort = bindAddress._port != 0 ? bindAddress._port : _localPort;
                 if ( ContainerUtil::contains( _pState->_mapListener, listenPort ) )
                     return false;
@@ -193,7 +193,7 @@ namespace sw
 
             StreamConnectionHandle connect( const NetAddress& remote ) override
             {
-                ScopedLock<mutex>              lock{ _pState->_mutex };
+                scoped_lock<mutex>              lock{ _pState->_mutex };
                 const StreamConnectionHandle   handle          = _pState->allocateSlotLocked( *this );
                 const auto                     found           = _pState->_mapListener.find( remote._port );
                 LoopbackStreamTransport* const pPeer           = found != _pState->_mapListener.end() ? found->second : nullptr;
@@ -232,7 +232,7 @@ namespace sw
 
             StreamSendResult send( StreamConnectionHandle handle, const uint8* pData, int32 size ) override
             {
-                ScopedLock<mutex> lock{ _pState->_mutex };
+                scoped_lock<mutex> lock{ _pState->_mutex };
                 LoopbackLink*     pLink                   = _pState->findLinkLocked( *this, handle );
                 const uint8       side                    = pLink != nullptr ? _slotTable.find( handle )->_side : 0;
                 const bool        bLinkUnavailableForSend = pLink == nullptr || pLink->_arrFinRequested[side] == SW_TRUE || pLink->_arrClosed[side] == SW_TRUE;
@@ -246,7 +246,7 @@ namespace sw
 
             void close( StreamConnectionHandle handle, StreamCloseMode mode ) override
             {
-                ScopedLock<mutex> lock{ _pState->_mutex };
+                scoped_lock<mutex> lock{ _pState->_mutex };
                 LoopbackLink*     pLink = _pState->findLinkLocked( *this, handle );
                 if ( pLink == nullptr )
                     return;
@@ -266,7 +266,7 @@ namespace sw
 
             void setReceivePaused( StreamConnectionHandle handle, bool bPaused ) override
             {
-                ScopedLock<mutex> lock{ _pState->_mutex };
+                scoped_lock<mutex> lock{ _pState->_mutex };
                 LoopbackLink*     pLink = _pState->findLinkLocked( *this, handle );
                 if ( pLink != nullptr )
                     pLink->_arrPaused[_slotTable.find( handle )->_side] = bPaused ? SW_TRUE : SW_FALSE;
@@ -277,7 +277,7 @@ namespace sw
             [[nodiscard]] bool setRemoteAddress( StreamConnectionHandle handle, const NetAddress& remote ) override
             {
                 (void)remote;
-                ScopedLock<mutex> lock{ _pState->_mutex };
+                scoped_lock<mutex> lock{ _pState->_mutex };
                 return _pState->findLinkLocked( *this, handle ) != nullptr;
             }
 
@@ -285,7 +285,7 @@ namespace sw
             {
                 (void)timeoutMilli; // 루프백은 기다릴 것이 없다 — 저쪽이 쓴 것은 이미 망에 있다
                 {
-                    ScopedLock<mutex> lock{ _pState->_mutex };
+                    scoped_lock<mutex> lock{ _pState->_mutex };
                     _pState->transferLocked( *this );
                     _listDispatch.clear();
                     _listDispatch.swap( _listPending );
@@ -312,7 +312,7 @@ namespace sw
                         case LoopbackEventType::Closed:
                         {
                             _pHandler->onStreamClosed( event._handle, event._reason );
-                            ScopedLock<mutex> lock{ _pState->_mutex };
+                            scoped_lock<mutex> lock{ _pState->_mutex };
                             _pState->freeSlotLocked( *this, event._handle );
                             break;
                         }
@@ -323,7 +323,7 @@ namespace sw
 
             NetAddress getRemoteAddress( StreamConnectionHandle handle ) const override
             {
-                ScopedLock<mutex>   lock{ _pState->_mutex };
+                scoped_lock<mutex>   lock{ _pState->_mutex };
                 const LoopbackLink* pLink = _pState->findLinkLocked( *this, handle );
                 if ( pLink == nullptr )
                     return NetAddress{};
@@ -336,7 +336,7 @@ namespace sw
 
             StreamTransportStats getStats() const override
             {
-                ScopedLock<mutex>    lock{ _pState->_mutex };
+                scoped_lock<mutex>    lock{ _pState->_mutex };
                 StreamTransportStats stats = _stats;
                 stats._openCount           = _pState->countOpenLocked( *this );
                 return stats;
@@ -526,7 +526,7 @@ namespace sw
 
     void LoopbackStreamNetwork::setConditions( const LoopbackStreamConditions& conditions )
     {
-        ScopedLock<mutex> lock{ _state->_mutex };
+        scoped_lock<mutex> lock{ _state->_mutex };
         _state->_conditions = conditions;
     }
 } // namespace sw

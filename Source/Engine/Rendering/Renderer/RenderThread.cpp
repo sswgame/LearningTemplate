@@ -238,7 +238,7 @@ namespace sw
             // 멈춤 표시는 대기 쪽과 같은 락 안에서 설정한다. 렌더 스레드는 `_mutex` 를 잡은 채 조건(_stop, 새 패킷)을 보고 잠드는데, 락 밖에서
             // 설정하고 알리면 "조건을 거짓으로 본 뒤, 실제로 잠들기 전" 틈에 알림이 끼어 사라지고, 렌더 스레드는 영영 자고 아래 join 이 멈춘다
             // (백엔드 교체와 gv_useRenderThread 토글에서 가장 잘 드러났다).
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _stop.requestStop();
         }
         _cvProduce.notify_all();
@@ -317,7 +317,7 @@ namespace sw
         uint32 nextHead    = ( currentHead + 1 ) % kRingCapacity;
 
         {
-            UniqueLock<mutex> lock{ _mutex };
+            unique_lock<mutex> lock{ _mutex };
             _cvProduce.wait( lock, [this, nextHead]() SW_REQUIRES_LOCK( _mutex )
             { return _stop.isStopRequested() || nextHead != _tail.load( std::memory_order_acquire ); } );
 
@@ -329,7 +329,7 @@ namespace sw
         // 생산자는 이 스레드 하나라 놓은 사이에 슬롯이 다시 차지 않고(소비자는 tail 만 민다), 멈춤(`stop`)도 이 스레드가 부른다.
         _pDevice->notifyRenderFrameQueued();
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             // 맞바꾸기다. 호출하는 쪽은 이 슬롯에 있던 지난 패킷의 저장소를 받아 다음 프레임에 그대로 쓴다.
             std::swap( _arrRingBuffer[currentHead], packet );
             _head.store( nextHead, std::memory_order_release );
@@ -346,7 +346,7 @@ namespace sw
     {
         if ( _bRunning.load( std::memory_order_acquire ) == false || ThreadUtil::getCurrentThreadID() == _thread.get_id() )
             return;
-        UniqueLock<mutex> lock{ _mutex };
+        unique_lock<mutex> lock{ _mutex };
         _cvIdle.wait( lock, [this]() SW_REQUIRES_LOCK( _mutex )
         { return _stop.isStopRequested() || _tail.load( std::memory_order_acquire ) == _head.load( std::memory_order_acquire ); } );
     }
@@ -408,7 +408,7 @@ namespace sw
             uint32                       currentTail = _tail.load( std::memory_order_relaxed );
             const RenderCommandDelegate* pCommand    = nullptr;
             {
-                UniqueLock<mutex> lock{ _mutex };
+                unique_lock<mutex> lock{ _mutex };
                 _cvConsume.wait( lock, [this, currentTail]() SW_REQUIRES_LOCK( _mutex )
                 { return _stop.isStopRequested() || currentTail != _head.load( std::memory_order_acquire ) || _pPendingCommand != nullptr; } );
                 // 명령은 받은 패킷을 모두 끝낸 뒤다 — 명령을 맡긴 게임 스레드가 그 앞에 낸 프레임이 먼저 그려진다.
@@ -419,7 +419,7 @@ namespace sw
             {
                 const bool bSucceeded = runCommand( *pCommand );
                 {
-                    ScopedLock<mutex> lock{ _mutex };
+                    scoped_lock<mutex> lock{ _mutex };
                     _bCommandSucceeded = bSucceeded;
                     _pPendingCommand   = nullptr;
                 }
@@ -447,7 +447,7 @@ namespace sw
                 _pDevice->notifyRenderFrameRetired();
 
             {
-                ScopedLock<mutex> lock{ _mutex };
+                scoped_lock<mutex> lock{ _mutex };
                 _tail.store( ( currentTail + 1 ) % kRingCapacity, std::memory_order_release );
             }
             _cvProduce.notify_one();
@@ -455,7 +455,7 @@ namespace sw
         }
         {
             // 멈추는 중에 맡긴 명령은 실행하지 않는다 — 기다리는 쪽을 깨운다(실패로 돌아간다).
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _bCommandSucceeded = false;
             _pPendingCommand   = nullptr;
         }
@@ -546,7 +546,7 @@ namespace sw
         // 워커가 없으면 부른 스레드가 패킷을 실행하는 스레드다(`executeInline`). 렌더 스레드 자신이 부르면 기다릴 상대가 없다.
         if ( _bRunning.load( std::memory_order_acquire ) == false || ThreadUtil::getCurrentThreadID() == _thread.get_id() )
             return runCommand( command );
-        UniqueLock<mutex> lock{ _mutex };
+        unique_lock<mutex> lock{ _mutex };
         SW_ASSERT( _pPendingCommand == nullptr ); // 맡기는 쪽은 게임 스레드 하나이고 끝날 때까지 기다린다
         _pPendingCommand   = &command;
         _bCommandSucceeded = false;
@@ -822,14 +822,14 @@ namespace sw
             }
             _pendingDeltas._listRetiredSceneKey.clear();
         }
-        ScopedLock<mutex> lock{ _sceneReadinessMutex };
+        scoped_lock<mutex> lock{ _sceneReadinessMutex };
         _arrSceneReadiness   = std::move( arrReadiness );
         _sceneReadinessCount = sceneCount;
     }
 
     optional<RenderThread::SceneReadiness> RenderThread::findSceneReadiness( SceneKey sceneKey ) const
     {
-        ScopedLock<mutex> lock{ _sceneReadinessMutex };
+        scoped_lock<mutex> lock{ _sceneReadinessMutex };
         for ( uint32 index = 0; index < _sceneReadinessCount; ++index )
         {
             if ( _arrSceneReadiness[index]._sceneKey == sceneKey )

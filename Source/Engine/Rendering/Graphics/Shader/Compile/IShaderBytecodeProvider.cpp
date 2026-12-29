@@ -2,7 +2,7 @@
 
 #include "Engine/Rendering/Graphics/Shader/Compile/IShaderBytecodeProvider.h"
 
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/File/ByteRange.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
@@ -104,13 +104,13 @@ namespace sw
         // 쓰기 횟수는 세션을 짓기 전에 읽는다 — 그 뒤의 쓰기는 다음 호출이 낡음으로 본다.
         const uint64 writeSerial = ContentHash::getWriteSerial();
         {
-            ScopedLock<mutex> lock{ _sessionMutex };
+            scoped_lock<mutex> lock{ _sessionMutex };
             if ( isSessionUsable( writeSerial ) )
                 return _pSession;
         }
         // 세션을 짓는 일은 소스 루트를 풀어(실패하면 로그) 잠금 밖에서 한다. 두 스레드가 함께 지으면 먼저 넣은 쪽을 쓴다.
         shared_ptr<ShaderCompileSession> pFresh = sw::make_shared<ShaderCompileSession>( engine::EngineScopeUtil::getSubsystem<AssetPaths>() );
-        ScopedLock<mutex>                lock{ _sessionMutex };
+        scoped_lock<mutex>               lock{ _sessionMutex };
         if ( isSessionUsable( writeSerial ) )
             return _pSession;
         _pSession           = std::move( pFresh );
@@ -153,8 +153,8 @@ namespace sw
         const uint64 bytecodeHash = result._record._outputHash;
         if ( bytecodeHash != 0 )
         {
-            ScopedLock<mutex> lock{ _reflectionMutex };
-            const auto        iter = _mapReflectionByBytecode.find( bytecodeHash );
+            scoped_lock<mutex> lock{ _reflectionMutex };
+            const auto         iter = _mapReflectionByBytecode.find( bytecodeHash );
             if ( iter != _mapReflectionByBytecode.end() )
                 return iter->second;
         }
@@ -168,7 +168,7 @@ namespace sw
         if ( bytecodeHash != 0 )
         {
             // 두 스레드가 같은 바이트코드를 함께 리플렉션했으면 먼저 넣은 한 벌을 모두가 쓴다.
-            ScopedLock<mutex> lock{ _reflectionMutex };
+            scoped_lock<mutex> lock{ _reflectionMutex };
             return _mapReflectionByBytecode.emplace( bytecodeHash, std::move( pReflection ) ).first->second;
         }
         return pReflection;

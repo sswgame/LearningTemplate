@@ -176,7 +176,7 @@ namespace sw
         using ReportFolderText = fixed_string<constant::buffer::kMax1024>;
         /** @brief 보고 폴더입니다. 아무 스레드가 정하고 크래시 경로가 잠그지 않고 읽어 seqlock 칸이다. 쓰기는 `_reportFolderWriterLock` 으로 한 줄로 세운다. */
         SeqlockCell<ReportFolderText, SeqlockWriters::Multiple> _reportFolder;
-        SpinLock                                                _reportFolderWriterLock;
+        spin_lock                                               _reportFolderWriterLock;
         CrashContextTable                                       _contextStore;
         CrashBreadcrumbRing                                     _breadcrumbRing;
         atomic<uint32>                                          _reportDeadlineSeconds;

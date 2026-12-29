@@ -26,7 +26,7 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
-#include "Core/Concurrency/SpinLock.h"
+#include "Core/Concurrency/spin_lock.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
@@ -75,7 +75,7 @@ namespace sw
         vector<unique_ptr<Task>> _listTask SW_GUARDED_BY( _stepThread ); ///< 만든 태스크 전부(소유)
         vector<Task*> _listFreeTask        SW_GUARDED_BY( _stepThread ); ///< 다시 쓸 태스크
         vector<Task*> _listQueued          SW_GUARDED_BY( _spinLock );   ///< 대기열(먼저 넣은 순서).
-        SpinLock                           _spinLock;                    ///< 꺼내기가 몇 명령이고 일꾼이 빈 대기열을 돌며 두드린다 — 독점 잠금 대신 스핀(언리얼 `FSpinLock` 자리, 교착 검출 밖)
+        spin_lock                          _spinLock;                    ///< 꺼내기가 몇 명령이고 일꾼이 빈 대기열을 돌며 두드린다 — 독점 잠금 대신 스핀(언리얼 `FSpinLock` 자리, 교착 검출 밖)
         atomic<uint32>                     _wakeWord;                    ///< 넣을 때마다 올리는 세대 — 워커가 이 워드에서 잠든다(`Futex`).
         uint32 _nextQueuedIndex            SW_GUARDED_BY( _spinLock );   ///< `_listQueued` 에서 다음에 꺼낼 칸.
         uint32                             _workerCount;

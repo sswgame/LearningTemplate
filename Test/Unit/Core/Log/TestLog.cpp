@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Base/ScopedRollback.h"
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
@@ -78,7 +78,7 @@ namespace
             {
                 if ( sw::StringUtil::startsWith( entry._message, kCapturePrefix ) )
                 {
-                    sw::ScopedLock<sw::mutex> lock{ _mutex };
+                    sw::scoped_lock<sw::mutex> lock{ _mutex };
                     _listEntry.push_back( entry );
                 }
             } ) );
@@ -96,21 +96,21 @@ namespace
         /** @brief 수집된 로그 목록의 사본입니다(잠금 밖에서 읽는다). */
         [[maybe_unused]] sw::vector<sw::LogEntry> getEntries() const
         {
-            sw::ScopedLock<sw::mutex> lock{ _mutex };
+            sw::scoped_lock<sw::mutex> lock{ _mutex };
             return _listEntry;
         }
 
         /** @brief 수집된 로그 개수입니다. */
         uint32 getCount() const
         {
-            sw::ScopedLock<sw::mutex> lock{ _mutex };
+            sw::scoped_lock<sw::mutex> lock{ _mutex };
             return static_cast<uint32>( _listEntry.size() );
         }
 
         /** @brief 수집된 줄 가운데 id 가 @p pID 인 줄 수입니다(id 없는 줄은 세지 않는다). */
         uint32 countWithID( const utf8* pID ) const
         {
-            sw::ScopedLock<sw::mutex> lock{ _mutex };
+            sw::scoped_lock<sw::mutex> lock{ _mutex };
             uint32                    count = 0;
             for ( const sw::LogEntry& entry : _listEntry )
             {
@@ -151,7 +151,7 @@ namespace
         void               close() override {}
         void               write( const sw::LogRecord& record ) override
         {
-            sw::ScopedLock<sw::mutex> lock{ _mutex };
+            sw::scoped_lock<sw::mutex> lock{ _mutex };
             if ( record._formatted.view().find( "TestLog.BlockHere" ) != sw::string::npos )
             {
                 _bHeld.store( true );
@@ -178,7 +178,7 @@ namespace
         /** @brief 받은 번호들입니다(백엔드를 내린 뒤 읽는다). */
         sw::vector<uint32> takeOrder()
         {
-            sw::ScopedLock<sw::mutex> lock{ _mutex };
+            sw::scoped_lock<sw::mutex> lock{ _mutex };
             return std::move( _listOrder );
         }
 
@@ -525,11 +525,11 @@ SW_TEST_CASE( LogTest, DeferredLinesAppearAfterTheOutermostLockIsReleased )
     sw::mutex innerMutex;
     {
         const sw::ScopedDeferredLog deferredLog;
-        sw::ScopedLock<sw::mutex>   outerLock{ outerMutex };
+        sw::scoped_lock<sw::mutex>   outerLock{ outerMutex };
         SW_LOG_INFO_ID( "TestLog.DeferredOrder", "%#first", kCapturePrefix );
         {
             const sw::ScopedDeferredLog innerDeferredLog;
-            sw::ScopedLock<sw::mutex>   innerLock{ innerMutex };
+            sw::scoped_lock<sw::mutex>   innerLock{ innerMutex };
             SW_LOG_INFO_ID( "TestLog.DeferredOrder", "%#second", kCapturePrefix );
         }
         SW_EXPECT_EQUAL( 0u, capture.getCount() );

@@ -189,8 +189,8 @@ namespace sw
                 {
                     const uint64 key = Hash::compute<HashAlgorithm::Local>( compileResult._record._outputHash, format );
                     {
-                        ScopedLock<mutex> lock{ _mutex };
-                        const auto        iter = _mapEntry.find( key );
+                        scoped_lock<mutex> lock{ _mutex };
+                        const auto         iter = _mapEntry.find( key );
                         if ( iter != _mapEntry.end() )
                             return iter->second;
                     }
@@ -213,7 +213,7 @@ namespace sw
                     {
                         SW_LOG_ERROR_ID( "ShaderCooker.ReflectionFailed", "Shader reflection failed for %#: %#", binaryPath, reflected.error() );
                     }
-                    ScopedLock<mutex> lock{ _mutex };
+                    scoped_lock<mutex> lock{ _mutex };
                     return _mapEntry.emplace( key, std::move( entry ) ).first->second;
                 }
 

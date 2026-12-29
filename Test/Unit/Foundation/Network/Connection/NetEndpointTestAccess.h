@@ -25,7 +25,7 @@ namespace sw
         static bool isDebugHoldAnnounced( const NetEndpoint& endpoint )
         {
             // `_mutex` 는 mutable 이라 const 엔드포인트도 잠글 수 있다(칸은 const 참조로 나온다).
-            ScopedLock<mutex> lock{ const_cast<mutex&>( test::ReflectedFieldRead::readReference<mutex>( endpoint, kMutexField ) ) };
+            scoped_lock<mutex> lock{ const_cast<mutex&>( test::ReflectedFieldRead::readReference<mutex>( endpoint, kMutexField ) ) };
             return test::ReflectedFieldRead::readReference<uint8>( endpoint, kDebugHoldField ) == SW_TRUE;
         }
         /** @brief `update` 가 지금까지 들여다본 슬롯 수의 합입니다(기한이 된 연결만 보는지 확인한다). */

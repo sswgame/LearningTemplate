@@ -9,8 +9,8 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
-#include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Delegate/Subscription.h"
@@ -69,9 +69,9 @@ namespace sw
         /** @brief @p key 의 칸을 떼어 돌려줍니다. 없으면 빈 칸입니다. */
         [[nodiscard]] Entry take( const string& key )
         {
-            Entry             taken;
-            ScopedLock<mutex> lock{ _mutex };
-            const auto        it = _mapKeyToEntry.find( key );
+            Entry              taken;
+            scoped_lock<mutex> lock{ _mutex };
+            const auto         it = _mapKeyToEntry.find( key );
             if ( it != _mapKeyToEntry.end() )
             {
                 taken = std::move( it->second );
@@ -83,8 +83,8 @@ namespace sw
         /** @brief @p key 에 쥔 값이 @p pAsset 이면 그 값이 기댄 파일입니다. 쥐지 않았거나 다른 값이면 없음입니다. */
         [[nodiscard]] optional<AssetReadDigest> findDigest( const string& key, const AssetType* pAsset ) const
         {
-            ScopedLock<mutex> lock{ _mutex };
-            const auto        it = _mapKeyToEntry.find( key );
+            scoped_lock<mutex> lock{ _mutex };
+            const auto         it = _mapKeyToEntry.find( key );
             if ( it == _mapKeyToEntry.end() || it->second._pAsset.get() != pAsset )
                 return nullopt;
             return it->second._digest;
@@ -93,7 +93,7 @@ namespace sw
         /** @brief @p key 에 @p entry 를 쥡니다. 밀려난 값은 잠금 밖에서 놓입니다. */
         void assign( const string& key, Entry entry )
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             std::swap( _mapKeyToEntry[key], entry );
         }
 
@@ -101,7 +101,7 @@ namespace sw
         void clear()
         {
             unordered_map<string, Entry> mapReleased;
-            ScopedLock<mutex>            lock{ _mutex };
+            scoped_lock<mutex>           lock{ _mutex };
             mapReleased    = std::move( _mapKeyToEntry );
             _mapKeyToEntry = unordered_map<string, Entry>{};
         }

@@ -17,8 +17,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/Futex.h"
-#include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
@@ -98,7 +98,7 @@ namespace sw
             if ( newDelegate.isBound() == false )
                 return {};
             shared_ptr<Listener> pListener = sw::make_shared<Listener>( std::move( newDelegate ) ); // 할당은 잠금 밖에서
-            ScopedLock<mutex>    lock{ _mutex };
+            scoped_lock<mutex>   lock{ _mutex };
             const uint64         id = _idAllocator.allocate();
             pListener->_id          = id;
             _listListener.push_back( std::move( pListener ) );
@@ -115,7 +115,7 @@ namespace sw
         {
             shared_ptr<ListenerList> pSnapshot;
             {
-                ScopedLock<mutex> lock{ _mutex };
+                scoped_lock<mutex> lock{ _mutex };
                 if ( _listListener.empty() )
                     return;
                 if ( _pSnapshot == nullptr ) // 목록이 바뀐 뒤 첫 방송만 사본을 짓는다
@@ -147,7 +147,7 @@ namespace sw
         {
             ListenerList listRemoved;
             {
-                ScopedLock<mutex> lock{ _mutex };
+                scoped_lock<mutex> lock{ _mutex };
                 if ( _listListener.empty() )
                     return;
                 listRemoved = _listListener;
@@ -164,8 +164,8 @@ namespace sw
                     waitForCalls( *pListener );
                 }
             }
-            const uint64      lastRemovedID = listRemoved.back()->_id; // 번호는 늘기만 한다. 기다리는 사이 더해진 것은 이보다 크다
-            ScopedLock<mutex> lock{ _mutex };
+            const uint64       lastRemovedID = listRemoved.back()->_id; // 번호는 늘기만 한다. 기다리는 사이 더해진 것은 이보다 크다
+            scoped_lock<mutex> lock{ _mutex };
             (void)VectorUtil::removeIf( _listListener, [lastRemovedID]( const shared_ptr<Listener>& pListener )
             { return pListener->_id <= lastRemovedID; } );
             if ( _listListener.empty() )
@@ -189,7 +189,7 @@ namespace sw
         {
             optional<shared_ptr<Listener>> removed;
             {
-                ScopedLock<mutex> lock{ _mutex };
+                scoped_lock<mutex> lock{ _mutex };
                 removed = VectorUtil::extractBy<&Listener::_id>( _listListener, id );
                 if ( removed.has_value() == false )
                     return; // `removeAll` 이 부르는 방송을 기다린 뒤 비웠다

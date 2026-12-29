@@ -3,7 +3,7 @@
 #include "Engine/Network/HTTP/FileServeContentSource.h"
 
 #include "Core/Algorithm/ContainerUtil.h"
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Encoding/PercentUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/PathUtil.h"
@@ -150,7 +150,7 @@ namespace sw
         if ( tryMapToRelative( path, relative ) == false || relative.empty() )
             return false;
         {
-            UniqueLock<mutex> lock{ _mutex };
+            unique_lock<mutex> lock{ _mutex };
             while ( ContainerUtil::contains( _uniqueMirroring, relative ) )
             {
                 _mirrorCv.wait( lock );
@@ -160,7 +160,7 @@ namespace sw
         const AbsolutePath mirrorPath = _mirrorRoot.join( relative );
         const bool         bMirrored  = refreshMirror( relative, mirrorPath );
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _uniqueMirroring.erase( relative );
         }
         _mirrorCv.notify_all();

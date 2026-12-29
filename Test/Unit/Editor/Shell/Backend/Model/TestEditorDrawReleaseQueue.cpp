@@ -6,7 +6,7 @@
  */
 #include "pch.h"
 
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 
 #include "Editor/Shell/Backend/Model/EditorDrawReleaseQueue.h"
 
@@ -30,7 +30,7 @@ namespace
 
         static uint32 getPendingCount( const EditorDrawReleaseQueue& self )
         {
-            ScopedLock<mutex> lock{ const_cast<mutex&>( test::ReflectedFieldRead::readReference<mutex>( self, kMutexField ) ) };
+            scoped_lock<mutex> lock{ const_cast<mutex&>( test::ReflectedFieldRead::readReference<mutex>( self, kMutexField ) ) };
             return static_cast<uint32>( test::ReflectedFieldRead::readReference<RetireList<RHIResourceReleaseDelegate>>( self, kListEntryField ).size() );
         }
     };

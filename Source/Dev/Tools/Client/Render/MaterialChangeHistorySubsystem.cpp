@@ -55,7 +55,7 @@ namespace sw
         CallStack stack{};
         CallStackCapture::capture( stack );
 
-        ScopedLock<mutex>     lock{ _mutex };
+        scoped_lock<mutex>    lock{ _mutex };
         MaterialChangeRecord* pRecord = VectorUtil::findIf( _listRecord, [&change, &stack]( const MaterialChangeRecord& record )
         { return Internal::isSameSource( record, change, stack ); } );
         if ( pRecord == nullptr )
@@ -88,7 +88,7 @@ namespace sw
 
     void MaterialChangeHistorySubsystem::clear()
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _listRecord.clear();
         _mapCaller.clear();
         _serial.fetch_add( 1, std::memory_order_acq_rel );
@@ -97,7 +97,7 @@ namespace sw
     void MaterialChangeHistorySubsystem::copyRecords( vector<MaterialChangeRecord>& outListRecord ) const
     {
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             outListRecord = _listRecord;
         }
         VectorUtil::sort( outListRecord, Descending<&MaterialChangeRecord::_serial>{} );
@@ -106,15 +106,15 @@ namespace sw
     string MaterialChangeHistorySubsystem::findCaller( const CallStack& stack ) const
     {
         {
-            ScopedLock<mutex> lock{ _mutex };
-            const auto        itFound = _mapCaller.find( stack._hash );
+            scoped_lock<mutex> lock{ _mutex };
+            const auto         itFound = _mapCaller.find( stack._hash );
             if ( itFound != _mapCaller.end() )
                 return itFound->second;
         }
         const string caller{ findCallerLine( CallStackCapture::symbolize( stack ) ) };
         if ( caller.empty() == false ) // 다른 스레드가 심볼을 푸는 중이면 비었다 — 다음에 다시 푼다
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _mapCaller[stack._hash] = caller;
         }
         return caller;

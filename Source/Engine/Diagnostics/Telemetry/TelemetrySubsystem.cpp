@@ -162,7 +162,7 @@ namespace sw
         // 스풀 스레드는 쉬고 있다 — 처음이거나, 앞 shutdown 이 넘긴 일을 모두 기다렸다. 지난 실행이 남긴 파일은 스풀이 이어 받는다.
         _spool.begin( folderPath, context );
 
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _spoolFolder.set( folderPath );
         _context.set( context );
         _stats = TelemetryStats{};
@@ -184,7 +184,7 @@ namespace sw
         uint64 lastJob = 0;
         {
             const ScopedDeferredLog deferredLog;
-            ScopedLock<mutex>       lock{ _mutex };
+            scoped_lock<mutex>      lock{ _mutex };
             if ( _bInitialized == SW_FALSE )
                 return;
             if ( _bConsent == SW_TRUE )
@@ -203,7 +203,7 @@ namespace sw
         }
         // 종료는 마지막 묶음이 디스크 · 끝점에 닿기를 기다린다(기다림은 HTTP 시한까지 — 물러서기 중이면 보내지 않고 다음 실행이 이어 받는다).
         _spool.wait( lastJob, nullptr );
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         if ( _bInitialized == SW_FALSE )
         {
             _spoolFolder.reset(); // initialize 가 한 번 정한다 — 다시 시작할 수 있게 비운다
@@ -263,7 +263,7 @@ namespace sw
     bool TelemetrySubsystem::loadSchema( const AssetID& assetID )
     {
         const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       lock{ _mutex };
+        scoped_lock<mutex>      lock{ _mutex };
         const bool              bLoaded = _schema.loadFromAsset( assetID );
         _listEventOccurrence.resize( _schema.getEvents().size(), 0u );
         return bLoaded;
@@ -272,7 +272,7 @@ namespace sw
     void TelemetrySubsystem::setConsent( bool bEnabled )
     {
         const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       lock{ _mutex };
+        scoped_lock<mutex>      lock{ _mutex };
         const bool              bWasEnabled = _bConsent == SW_TRUE;
         _bConsent                           = bEnabled ? SW_TRUE : SW_FALSE;
         _spool.setUploadConsent( bEnabled ); // 앞서 넘긴 쓰기 일이 지우기보다 먼저 돌며 파일을 올리지 않게, 일을 넘기기 전에 바꾼다
@@ -307,7 +307,7 @@ namespace sw
         uint64 lastJob = 0;
         {
             const ScopedDeferredLog deferredLog;
-            ScopedLock<mutex>       lock{ _mutex };
+            scoped_lock<mutex>      lock{ _mutex };
             if ( _bInitialized == SW_TRUE && _bConsent == SW_TRUE )
                 (void)submitSpoolJobLocked( TelemetrySpoolJobType::Close );
             lastJob = _lastSubmittedJob;
@@ -318,7 +318,7 @@ namespace sw
     TelemetryRecordResult TelemetrySubsystem::record( const TelemetryEvent& event )
     {
         const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       lock{ _mutex };
+        scoped_lock<mutex>      lock{ _mutex };
         return recordLocked( event );
     }
 
@@ -417,7 +417,7 @@ namespace sw
 
     bool TelemetrySubsystem::isInitialized() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _bInitialized == SW_TRUE;
     }
 
@@ -425,7 +425,7 @@ namespace sw
     {
         TelemetryStats stats;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             stats = _stats;
         }
         stats._spool = _spool.readStats();
@@ -435,7 +435,7 @@ namespace sw
     void TelemetrySubsystem::update( RealSeconds deltaTime )
     {
         const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       lock{ _mutex };
+        scoped_lock<mutex>      lock{ _mutex };
         if ( _bInitialized == SW_FALSE || deltaTime.count() <= 0.0f )
             return;
         _sessionSeconds += static_cast<float64>( deltaTime.count() );
@@ -449,7 +449,7 @@ namespace sw
     void TelemetrySubsystem::recordFrame( string_view sceneID, RealSeconds frameTime )
     {
         const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       lock{ _mutex };
+        scoped_lock<mutex>      lock{ _mutex };
         const bool              bTelemetryDisabled = _bInitialized == SW_FALSE || _bConsent == SW_FALSE || frameTime.count() <= 0.0f;
         if ( bTelemetryDisabled )
             return;
@@ -491,7 +491,7 @@ namespace sw
         uint64 lastJob = 0;
         {
             const ScopedDeferredLog deferredLog;
-            ScopedLock<mutex>       lock{ _mutex };
+            scoped_lock<mutex>      lock{ _mutex };
             if ( _bInitialized == SW_TRUE && _bConsent == SW_TRUE )
                 (void)submitSpoolJobLocked( TelemetrySpoolJobType::Write );
             lastJob = _lastSubmittedJob;

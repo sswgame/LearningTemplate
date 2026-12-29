@@ -79,8 +79,8 @@ namespace sw
     {
         if ( pComponent == nullptr || typeKey == 0 )
             return;
-        ScopedLock<mutex> lock{ _mutex };
-        Bucket*           pBucket = findBucket( typeKey, channel );
+        scoped_lock<mutex> lock{ _mutex };
+        Bucket*            pBucket = findBucket( typeKey, channel );
         if ( pBucket == nullptr )
             pBucket = _mapBucket.try_emplace( makeBucketKey( typeKey, channel ), sw::make_unique<Bucket>() ).first->second.get();
         if ( pBucket->_mapComponentToSerial.try_emplace( pComponent, pBucket->_nextSerial ).second == false )
@@ -93,8 +93,8 @@ namespace sw
     {
         if ( pComponent == nullptr || typeKey == 0 )
             return;
-        ScopedLock<mutex> lock{ _mutex };
-        Bucket*           pBucket = findBucket( typeKey, channel );
+        scoped_lock<mutex> lock{ _mutex };
+        Bucket*            pBucket = findBucket( typeKey, channel );
         if ( pBucket == nullptr )
             return;
         const auto found = pBucket->_mapComponentToSerial.find( pComponent );

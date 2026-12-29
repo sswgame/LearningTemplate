@@ -25,13 +25,13 @@ namespace sw
     void CharacterMoveHistorySubsystem::resetGameInstanceState( GameInstanceBoundary /*boundary*/ )
     {
         // 기록은 살아 있는 캐릭터만 읽는다(HUD 섹션 `movement`). 끝난 게임의 캐릭터 기록은 아무도 읽지 않으니 어느 경계에서든 비운다.
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _mapHandleToRing.clear();
     }
 
     const utf8* CharacterMoveHistorySubsystem::findGameInstanceStateName() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _mapHandleToRing.empty() ? nullptr : "character step history";
     }
 
@@ -48,7 +48,7 @@ namespace sw
     void CharacterMoveHistorySubsystem::record( const CharacterControllerComponent& character, const float3& stepVelocity, const PhysicsCharacterState3D& result )
     {
         const ComponentHandle handle = character.getHandle();
-        ScopedLock<mutex>     lock{ _mutex };
+        scoped_lock<mutex>    lock{ _mutex };
         _mapHandleToRing[handle].push( MoveRecord{ stepVelocity, result } );
     }
 
@@ -56,7 +56,7 @@ namespace sw
     {
         outListRecord.clear();
         const ComponentHandle handle = character.getHandle();
-        ScopedLock<mutex>     lock{ _mutex };
+        scoped_lock<mutex>    lock{ _mutex };
         const auto            found = _mapHandleToRing.find( handle );
         if ( found == _mapHandleToRing.end() )
             return;
@@ -69,7 +69,7 @@ namespace sw
     void CharacterMoveHistorySubsystem::removeCharacter( const CharacterControllerComponent& character )
     {
         const ComponentHandle handle = character.getHandle();
-        ScopedLock<mutex>     lock{ _mutex };
+        scoped_lock<mutex>    lock{ _mutex };
         _mapHandleToRing.erase( handle );
     }
 

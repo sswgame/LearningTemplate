@@ -12,14 +12,14 @@ namespace sw
     MaterialChangeLog::MaterialChangeLog()
         : _generation{ 1 }
     {
-        ScopedLock<SpinLock> guard( _lock );
+        scoped_lock<spin_lock> guard( _lock );
         _listEntry.resize( kCapacity );
     }
 
     void MaterialChangeLog::record( const void* pOwner )
     {
-        ScopedLock<SpinLock> guard( _lock );
-        const uint64         generation    = _generation.load( std::memory_order_relaxed ) + 1u;
+        scoped_lock<spin_lock> guard( _lock );
+        const uint64           generation  = _generation.load( std::memory_order_relaxed ) + 1u;
         _listEntry[generation % kCapacity] = Entry{ generation, pOwner };
         _generation.store( generation, std::memory_order_release ); // 칸을 쓴 뒤에 세대를 낸다 — 세대를 본 쪽은 그 칸까지 읽을 수 있다
     }
@@ -32,7 +32,7 @@ namespace sw
         if ( untilGeneration - sinceGeneration > kCapacity )
             return false; // 고리가 넘쳤다 — 앞 칸은 이미 덮였다
         {
-            ScopedLock<SpinLock> guard( _lock );
+            scoped_lock<spin_lock> guard( _lock );
             for ( uint64 generation = sinceGeneration + 1u; generation <= untilGeneration; ++generation )
             {
                 const Entry& entry = _listEntry[generation % kCapacity];
@@ -48,7 +48,7 @@ namespace sw
     void MaterialPendingLoadTracker::track( void* pOwner, PollFunction poll )
     {
         SW_ASSERT( pOwner != nullptr && poll != nullptr );
-        ScopedLock<SpinLock> guard( _lock );
+        scoped_lock<spin_lock> guard( _lock );
         for ( const Entry& entry : _listEntry )
         {
             if ( entry._pOwner == pOwner )
@@ -63,7 +63,7 @@ namespace sw
         {
             uint32 pollEndCount = 0;
             {
-                ScopedLock<SpinLock> guard( _lock );
+                scoped_lock<spin_lock> guard( _lock );
                 VectorUtil::removeIf( _listEntry, [pOwner]( const Entry& entry )
                 { return entry._pOwner == pOwner; } );
                 if ( _pPolling != pOwner )
@@ -81,14 +81,14 @@ namespace sw
         SW_PROFILE_SCOPE( "GT.MaterialPendingLoadTracker" );
         vector<Entry> listEntry;
         {
-            ScopedLock<SpinLock> guard( _lock );
+            scoped_lock<spin_lock> guard( _lock );
             listEntry = _listEntry;
         }
         uint32 completeCount = 0;
         for ( const Entry& entry : listEntry )
         {
             {
-                ScopedLock<SpinLock> guard( _lock );
+                scoped_lock<spin_lock> guard( _lock );
                 SW_ASSERT( _pPolling == nullptr ); // 묻는 스레드는 하나다
                 // 사본을 뜬 뒤 `untrack` 된 주인은 이미 사라졌을 수 있다. 목록에 남은 주인만 묻는다.
                 if ( VectorUtil::containsBy<&Entry::_pOwner>( _listEntry, entry._pOwner ) == false )
@@ -98,7 +98,7 @@ namespace sw
             const PollResult result   = entry._poll( entry._pOwner );
             bool             bRemoved = false;
             {
-                ScopedLock<SpinLock> guard( _lock );
+                scoped_lock<spin_lock> guard( _lock );
                 _pPolling = nullptr;
                 _pollEndCount.fetch_add( 1u, std::memory_order_release );
                 if ( result == PollResult::Complete )

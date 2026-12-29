@@ -18,7 +18,7 @@ namespace sw
         /** @brief 큐에 대기 중인 이벤트 수입니다. */
         static size_t getPendingEventCount( const EventDispatcherSubsystem& dispatcher )
         {
-            ScopedLock<SpinLock> lock{ dispatcher._queueSpinLock };
+            scoped_lock<spin_lock> lock{ dispatcher._queueSpinLock };
             size_t               count = 0;
             for ( const EventBase* pCurrent = dispatcher._queue._pHead; pCurrent != nullptr; pCurrent = pCurrent->_pNext )
             {
@@ -30,7 +30,7 @@ namespace sw
         /** @brief 구독 표의 (채널, 타입) 칸 수입니다. */
         static size_t getChannelCount( const EventDispatcherSubsystem& dispatcher )
         {
-            ScopedLock<SpinLock> lock{ dispatcher._busSpinLock };
+            scoped_lock<spin_lock> lock{ dispatcher._busSpinLock };
             return dispatcher._mapChannelDispatchTable.size();
         }
     };

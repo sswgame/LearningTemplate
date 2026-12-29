@@ -206,15 +206,15 @@ namespace sw
             }
             const utf8* findGameInstanceStateName() const override
             {
-                ScopedLock<mutex> lock{ _mutex };
+                scoped_lock<mutex> lock{ _mutex };
                 return _mapEntry.empty() ? nullptr : "baked appearance meshes";
             }
 
             /** @brief 모든 항목을 뺍니다. 메시는 잠금을 놓은 뒤 놓는다(`retired` 가 잠금보다 늦게 사라진다). */
             void clearEntries()
             {
-                EntryMap          retired;
-                ScopedLock<mutex> lock{ _mutex };
+                EntryMap           retired;
+                scoped_lock<mutex> lock{ _mutex };
                 std::swap( retired, _mapEntry );
                 _cachedBytes = 0;
             }
@@ -415,7 +415,7 @@ namespace sw
         if ( pTable == nullptr )
             return false;            // 게임 서비스가 없는 실행 — 표가 없어 매번 굽는다
         Internal::BakedEntry  stale; // 잠금을 놓은 뒤 놓는다
-        ScopedLock<mutex>     lock{ pTable->_mutex };
+        scoped_lock<mutex>    lock{ pTable->_mutex };
         Internal::BakedEntry* pEntry = pTable->_mapEntry.touch( key );
         if ( pEntry == nullptr )
             return false;
@@ -460,7 +460,7 @@ namespace sw
         entry._listSource        = listSource;
         entry._listSourceContent = listSourceContent;
         vector<Internal::BakedEntry> listEvicted; // 잠금을 놓은 뒤 놓는다(`entry` 로 나온 옛 항목도 같다)
-        ScopedLock<mutex>            lock{ pTable->_mutex };
+        scoped_lock<mutex>           lock{ pTable->_mutex };
         pTable->_cachedBytes += entry._byteCount;
         Internal::BakedEntry* pReplaced = pTable->_mapEntry.touch( key );
         if ( pReplaced != nullptr )
@@ -481,7 +481,7 @@ namespace sw
         AppearanceBakedMeshSubsystem* const pTable = GameInstanceSubsystem::findSubsystem<AppearanceBakedMeshSubsystem>();
         if ( pTable == nullptr )
             return counters;
-        ScopedLock<mutex> lock{ pTable->_mutex };
+        scoped_lock<mutex> lock{ pTable->_mutex };
         counters._hitCount    = pTable->_hitCount.get();
         counters._cachedBytes = pTable->_cachedBytes;
         counters._entryCount  = static_cast<uint32>( pTable->_mapEntry.size() );

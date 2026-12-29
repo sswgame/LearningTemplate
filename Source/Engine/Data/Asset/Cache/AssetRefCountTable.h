@@ -20,7 +20,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -184,8 +184,8 @@ namespace sw
         {
             if ( relativePath.empty() )
                 return false;
-            const string             key = AssetIndex::toCacheKey( relativePath );
-            ScopedSharedLock<TMutex> lock{ mutex };
+            const string        key = AssetIndex::toCacheKey( relativePath );
+            shared_lock<TMutex> lock{ mutex };
             return find( key ) != end();
         }
 
@@ -193,7 +193,7 @@ namespace sw
         template <typename TMutex>
         [[nodiscard]] size_t getCachedCount( TMutex& mutex ) const
         {
-            ScopedSharedLock<TMutex> lock{ mutex };
+            shared_lock<TMutex> lock{ mutex };
             return size();
         }
 

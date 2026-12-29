@@ -450,7 +450,7 @@ namespace sw
                 outHash = MemoryProfilerInternal::computeCallStackKey( stack, tag );
 
                 const ScopedRollback      insideProfiler{ MemoryProfilerInternal::t_bIsInsideProfiler, true };
-                ScopedLock<mutex>         lock{ _stackMapMutex };
+                scoped_lock<mutex>        lock{ _stackMapMutex };
                 CallStackAllocationStats& info = _mapCallStackStats[outHash];
                 if ( info._stack._frameCount == 0 )
                 {
@@ -494,7 +494,7 @@ namespace sw
         if ( callStackHash != 0 )
         {
             const ScopedRollback insideProfiler{ MemoryProfilerInternal::t_bIsInsideProfiler, true };
-            ScopedLock<mutex>    lock{ _stackMapMutex };
+            scoped_lock<mutex>   lock{ _stackMapMutex };
             auto                 it = _mapCallStackStats.find( callStackHash );
             if ( it != _mapCallStackStats.end() )
             {
@@ -680,7 +680,7 @@ namespace sw
         // (그 해제도 세지 않으므로 어긋나지는 않는다). 표가 자란 만큼만 여유를 두고, 가드 안에서는 그 용량 안에서만 넣어 다시 할당하지 않는다.
         size_t entryCount{ 0 };
         {
-            ScopedLock<mutex> lock{ _stackMapMutex };
+            scoped_lock<mutex> lock{ _stackMapMutex };
             entryCount = _mapCallStackStats.size();
         }
         vector<CallStackAllocationStats> listResult;
@@ -688,7 +688,7 @@ namespace sw
 
         {
             const ScopedRollback insideProfiler{ MemoryProfilerInternal::t_bIsInsideProfiler, true };
-            ScopedLock<mutex>    lock{ _stackMapMutex };
+            scoped_lock<mutex>   lock{ _stackMapMutex };
             for ( const auto& [hash, info] : _mapCallStackStats )
             {
                 const bool bIncluded = ( order == TopCallStackOrder::LiveBytes ) ? ( info._currentBytes > 0 ) : ( info._totalCount > 0 );
@@ -785,7 +785,7 @@ namespace sw
 
         // 테이블이 할당할 때(노드 · 버킷)의 재귀를 막는다. 세지 않으므로 그 해제도 오지 않는다.
         const ScopedRollback insideProfiler{ MemoryProfilerInternal::t_bIsInsideProfiler, true };
-        ScopedLock<mutex>    lock{ shard._mutex };
+        scoped_lock<mutex>   lock{ shard._mutex };
         shard._mapBlock[pPointer] = LeakSpanBlock{ size, stack._hash, MemoryProfilerInternal::getCurrentThreadKey(), allocationRound, tag };
         (void)shard._mapStack.try_emplace( stack._hash, stack ); // 있으면 그대로(조회 한 번으로 끝난다)
     }
@@ -809,7 +809,7 @@ namespace sw
         // 이미 프로파일러 안일 수 있다(테이블을 고치는 중에 센 블록이 풀린다) — 범위가 바깥 표시를 되돌린다.
         LeakSpanShard&       shard = _blockShard.getShard( MemoryProfilerInternal::getPointerShardIndex( pPointer ) );
         const ScopedRollback insideProfiler{ MemoryProfilerInternal::t_bIsInsideProfiler, true };
-        ScopedLock<mutex>    lock{ shard._mutex };
+        scoped_lock<mutex>   lock{ shard._mutex };
         auto                 it = shard._mapBlock.find( pPointer );
         // 같은 주소를 다른 회차 · 다른 창이 다시 받았을 수 있다 — 스탬프가 같은 블록만 지운다.
         if ( it != shard._mapBlock.end() && it->second._allocationRound == allocationRound )
@@ -822,7 +822,7 @@ namespace sw
         {
             LeakSpanShard& shard = _blockShard.getShard( shardIndex );
             {
-                ScopedLock<mutex> lock{ shard._mutex };
+                scoped_lock<mutex> lock{ shard._mutex };
                 shard._mapBlock.clear();
                 shard._mapStack.clear();
             }
@@ -873,8 +873,8 @@ namespace sw
             const ScopedRollback insideProfiler{ MemoryProfilerInternal::t_bIsInsideProfiler, true };
             for ( uint32 shardIndex = 0; shardIndex < kMemoryProfilerShardCount; ++shardIndex )
             {
-                LeakSpanShard&    shard = _blockShard.getShard( shardIndex );
-                ScopedLock<mutex> lock{ shard._mutex };
+                LeakSpanShard&     shard = _blockShard.getShard( shardIndex );
+                scoped_lock<mutex> lock{ shard._mutex };
                 for ( const auto& blockPair : shard._mapBlock )
                 {
                     const LeakSpanBlock& block = blockPair.second;

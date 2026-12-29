@@ -205,7 +205,7 @@ namespace sw
         // 전송을 먼저 종료한다(소유자의 일). 그 뒤에는 콜백이 오지 않으므로 테이블과 큐를 비운다.
         StreamConnectionMap<Connection> mapConnection;
         {
-            ScopedLock<mutex> lock{ _tableMutex };
+            scoped_lock<mutex> lock{ _tableMutex };
             mapConnection = std::move( _mapConnection );
             _mapConnection.clear();
             _mapUnopened.clear();
@@ -214,12 +214,12 @@ namespace sw
         // 잠금을 늦게 잡은 보내기는 뗀 것을 보고 Closed 로 돌아간다. 그 뒤에야 설정 · 전송을 놓는다.
         mapConnection.forEach( []( Connection& connection )
         {
-            ScopedLock<mutex> connectionLock{ connection._mutex };
+            scoped_lock<mutex> connectionLock{ connection._mutex };
             connection._bDetached = SW_TRUE;
         } );
         // 넘기지 못한 사건은 버린다 — 두면 다시 띄운 엔드포인트가 지난 연결의 프레임 · 닫힘을 새 소유자에게 넘긴다. 닫힘 사건이 지우던 핑 표도 함께 비운다.
         {
-            ScopedLock<mutex> lock{ _inboxMutex };
+            scoped_lock<mutex> lock{ _inboxMutex };
             StreamLimit::releaseScratch( _listInbox );
             StreamLimit::releaseScratch( _inboxBytes );
         }
@@ -227,21 +227,21 @@ namespace sw
         // `poll` 과 겹쳐 부르지 않는다(설정 · 전송을 놓는다) — poll 스레드 전용 칸도 여기서 처음으로 돌린다.
         _mapLastPingTime.clear();
         _nextSweepTime = MonotonicNanoseconds{};
-        ScopedLock<mutex> lock{ _tableMutex };
+        scoped_lock<mutex> lock{ _tableMutex };
         _pTransport.reset();
         _settings.reset(); // initialize 가 한 번 정한다 — 다시 시작할 수 있게 비운다
     }
 
     shared_ptr<StreamMessageEndpoint::Connection> StreamMessageEndpoint::findConnection( StreamConnectionHandle handle ) const
     {
-        ScopedLock<mutex> lock{ _tableMutex };
+        scoped_lock<mutex> lock{ _tableMutex };
         return _mapConnection.find( handle );
     }
 
     bool StreamMessageEndpoint::pushEvent( Connection* pConnection, Event event, const uint8* pBody, int32 bodySize )
     {
         static_assert( sizeof( Event ) <= StreamMessageEndpointInternal::kFrameOverheadBytes, "프레임 몫이 사건 칸보다 작다" );
-        ScopedLock<mutex> lock{ _inboxMutex };
+        scoped_lock<mutex> lock{ _inboxMutex };
         if ( pConnection != nullptr )
         {
             if ( pConnection->_bClosedQueued == SW_TRUE )
@@ -293,13 +293,13 @@ namespace sw
         connection->_remote                    = remote;
         connection->_origin                    = origin;
         {
-            ScopedLock<mutex> lock{ _tableMutex };
+            scoped_lock<mutex> lock{ _tableMutex };
             _mapConnection.insert( handle, connection );
             if ( _settings->_handshakeTimeout > Duration::zero() )
                 _mapUnopened[handle.getPacked()] = connection; // poll 의 핸드셰이크 시한이 이 표만 훑는다
         }
         const ScopedDeferredLog deferredLog; // 잠금보다 먼저 선언 — 잠금 안의 로그를 잠금을 놓은 뒤에 쓴다
-        ScopedLock<mutex>       lock{ connection->_mutex };
+        scoped_lock<mutex>      lock{ connection->_mutex };
         if ( pTLSContext == nullptr )
         {
             connection->announceOpenLocked( *this );
@@ -327,7 +327,7 @@ namespace sw
         if ( connection == nullptr )
             return;
         const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       lock{ connection->_mutex };
+        scoped_lock<mutex>      lock{ connection->_mutex };
         if ( connection->_errorReason != StreamCloseReason::None )
             return; // 이미 끊는 중이므로 남은 바이트는 버린다.
         if ( connection->_bLocalClosing == SW_TRUE && connection->_bReceivePaused == SW_TRUE )
@@ -500,7 +500,7 @@ namespace sw
     {
         shared_ptr<Connection> connection;
         {
-            ScopedLock<mutex> lock{ _tableMutex };
+            scoped_lock<mutex> lock{ _tableMutex };
             connection = _mapConnection.take( handle );
             _mapUnopened.erase( handle.getPacked() ); // 핸들로 바로 뺀다 — 목록을 훑으면 한꺼번에 끊길 때 연결 수의 제곱이다
         }
@@ -544,7 +544,7 @@ namespace sw
         if ( connection == nullptr )
             return StreamSendResult::Closed;
         const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       lock{ connection->_mutex };
+        scoped_lock<mutex>      lock{ connection->_mutex };
         if ( connection->_bDetached == SW_TRUE )
             return StreamSendResult::Closed; // `shutdown` 이 뗐다 — 설정 · 전송을 이미 놓았을 수 있다
         connection->_frameScratch.secureZero();
@@ -578,7 +578,7 @@ namespace sw
 
     IStreamTransport* StreamMessageEndpoint::findTransport() const
     {
-        ScopedLock<mutex> lock{ _tableMutex }; // `shutdown` 이 이 잠금 아래에서 놓는다 — 칸을 잠금 없이 읽지 않는다
+        scoped_lock<mutex> lock{ _tableMutex }; // `shutdown` 이 이 잠금 아래에서 놓는다 — 칸을 잠금 없이 읽지 않는다
         return _pTransport.get();
     }
 
@@ -602,7 +602,7 @@ namespace sw
         // 연결 잠금 안에서 뗐는지 보고 닫는다 — `shutdown` 은 연결마다 이 잠금을 잡고 뗀 뒤에야 전송을 놓는다(`sendFrame` 과 같은 규칙).
         // 전송의 닫힘 콜백(`onStreamClosed`)은 표 잠금만 잡으므로 연결 잠금을 쥔 채 불러도 잠금 순서(연결 → 표)가 같다.
         const ScopedDeferredLog deferredLog; // close_notify 를 내보내다 줄이 차면 closeForError 가 로그를 남긴다
-        ScopedLock<mutex>       lock{ connection->_mutex };
+        scoped_lock<mutex>      lock{ connection->_mutex };
         if ( connection->_bDetached == SW_TRUE )
             return;
         const bool bEstablished = connection->_tlsSession != nullptr && connection->_tlsSession->getState() == TLSSessionState::Established;
@@ -629,7 +629,7 @@ namespace sw
     {
         _pollThread.assertHeld(); // 받은 것을 꺼내 알리는 스레드는 하나다(엔드포인트 계약) — 꺼낸 목록은 그 스레드 것이다
         {
-            ScopedLock<mutex> lock{ _inboxMutex }; // 바꿔 줄 목록 · 아레나는 지난 poll 끝에 비워 두었다
+            scoped_lock<mutex> lock{ _inboxMutex }; // 바꿔 줄 목록 · 아레나는 지난 poll 끝에 비워 두었다
             _listPolling.swap( _listInbox );
             _pollingBytes.swap( _inboxBytes );
         }
@@ -660,7 +660,7 @@ namespace sw
                         if ( remaining <= _settings->_maxPendingReceiveBytes / 2 && bTotalAllowsResume )
                         {
                             const ScopedDeferredLog deferredLog; // 이어 자른 프레임이 깨졌으면 closeForError 가 로그를 남긴다
-                            ScopedLock<mutex>       lock{ connection->_mutex };
+                            scoped_lock<mutex>      lock{ connection->_mutex };
                             if ( connection->_bReceivePaused == SW_TRUE && connection->_errorReason == StreamCloseReason::None )
                             {
                                 // 디코더에 남은 프레임을 먼저 자른다. 그러다 다시 멈췄으면 읽기를 열지 않는다(새로 쌓은 프레임이 나갈 때 다시 온다).
@@ -700,7 +700,7 @@ namespace sw
             vector<shared_ptr<Connection>> listConnection;
             {
                 // 열림을 알리지 않은 연결만 훑는다(`_mapUnopened`). 알린 것은 여기서 뺀다.
-                ScopedLock<mutex> lock{ _tableMutex };
+                scoped_lock<mutex> lock{ _tableMutex };
                 ContainerUtil::removeIf( _mapUnopened, []( const auto& entry )
                 { return entry.second->_bOpenAnnounced.load( std::memory_order_acquire ); } );
                 for ( [[maybe_unused]] const auto& [packed, connection] : _mapUnopened )
@@ -712,7 +712,7 @@ namespace sw
             for ( const shared_ptr<Connection>& pConnection : listConnection )
             {
                 const ScopedDeferredLog deferredLog;
-                ScopedLock<mutex>       lock{ pConnection->_mutex };
+                scoped_lock<mutex>      lock{ pConnection->_mutex };
                 if ( pConnection->_bOpenAnnounced.load( std::memory_order_relaxed ) == false )
                     pConnection->closeForError( *this, StreamCloseReason::SecurityFailure );
             }
@@ -735,7 +735,7 @@ namespace sw
                 if ( connection->_outstandingPingCount.fetch_add( 1, std::memory_order_relaxed ) >= _settings->_maxOutstandingPings )
                 {
                     const ScopedDeferredLog deferredLog;
-                    ScopedLock<mutex>       lock{ connection->_mutex };
+                    scoped_lock<mutex>      lock{ connection->_mutex };
                     connection->closeForError( *this, StreamCloseReason::IdleTimeout );
                     continue;
                 }

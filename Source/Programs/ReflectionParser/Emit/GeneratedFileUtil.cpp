@@ -2,7 +2,7 @@
 
 #include "Programs/ReflectionParser/Emit/GeneratedFileUtil.h"
 
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
@@ -358,15 +358,15 @@ namespace sw
     uint64 IncrementalCheck::getDependencyWriteTime( const AbsolutePath& path ) const
     {
         {
-            ScopedLock<mutex> guard( _dependencyTimeMutex );
-            const auto        cacheIt = _mapDependencyWriteTime.find( path.str() );
+            scoped_lock<mutex> guard( _dependencyTimeMutex );
+            const auto         cacheIt = _mapDependencyWriteTime.find( path.str() );
             if ( cacheIt != _mapDependencyWriteTime.end() )
                 return cacheIt->second;
         }
         const uint64 writeTime = GeneratedFileUtil::getWriteTime( path );
         if ( writeTime != 0 )
         {
-            ScopedLock<mutex> guard( _dependencyTimeMutex );
+            scoped_lock<mutex> guard( _dependencyTimeMutex );
             _mapDependencyWriteTime.emplace( path.str(), writeTime );
         }
         return writeTime;

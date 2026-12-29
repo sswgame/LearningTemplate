@@ -4,9 +4,9 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
-#include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/ThreadRole.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Container/vector.h"
 
 namespace sw
@@ -16,7 +16,7 @@ namespace sw
      * @brief 두 큐가 함께 쓰는 잠금 · 목록과 가져가기입니다. 쌓기는 파생이 정합니다(상한이 있는 쪽은 쌓기마다 용량을 본다).
      * @details 가져가기(`takeAll`)는 빈 목록과 저장소를 맞바꿔 잠금을 짧게 쥔다. 가져가는 쪽이 같은 목록을 비워 다시 쓰면 두 저장소가 번갈아 돌아 프레임마다 할당하지 않는다
      *          (언리얼 렌더 명령 큐의 이중 버퍼와 같은 모양). 잠금과 목록을 한 곳에 묶어, 목록을 잠금 없이 만지는 모양을 쓸 수 없게 한다.
-     * @tparam TLock 잠금 타입. 기본은 교착 검출 · 잠금 추적이 걸리는 `mutex` 이고, 잎 잠금으로만 쓰는 짧은 구간은 `SpinLock` 을 줄 수 있다.
+     * @tparam TLock 잠금 타입. 기본은 교착 검출 · 잠금 추적이 걸리는 `mutex` 이고, 잎 잠금으로만 쓰는 짧은 구간은 `spin_lock` 을 줄 수 있다.
      */
     template <typename T, typename TLock>
     class LockedSwapQueueStorage
@@ -25,7 +25,7 @@ namespace sw
         /** @brief 쌓는 쪽 저장소를 미리 잡습니다(프레임마다 할당하지 않게). */
         void reserve( size_t count )
         {
-            ScopedLock<TLock> lock{ _lock };
+            scoped_lock<TLock> lock{ _lock };
             _listPending.reserve( count );
         }
         /**
@@ -35,18 +35,18 @@ namespace sw
         bool takeAll( vector<T>& outList )
         {
             outList.clear();
-            ScopedLock<TLock> lock{ _lock };
+            scoped_lock<TLock> lock{ _lock };
             outList.swap( _listPending );
             return outList.empty() == false;
         }
         bool isEmpty() const
         {
-            ScopedLock<TLock> lock{ _lock };
+            scoped_lock<TLock> lock{ _lock };
             return _listPending.empty();
         }
         void clear()
         {
-            ScopedLock<TLock> lock{ _lock };
+            scoped_lock<TLock> lock{ _lock };
             _listPending.clear();
         }
 
@@ -69,18 +69,18 @@ namespace sw
     public:
         void push( const T& item )
         {
-            ScopedLock<TLock> lock{ Base::_lock };
+            scoped_lock<TLock> lock{ Base::_lock };
             Base::_listPending.push_back( item );
         }
         void push( T&& item )
         {
-            ScopedLock<TLock> lock{ Base::_lock };
+            scoped_lock<TLock> lock{ Base::_lock };
             Base::_listPending.push_back( std::move( item ) );
         }
         /** @brief 여럿을 한 번의 잠금으로 쌓습니다(복사). */
         void pushRange( const vector<T>& listItem )
         {
-            ScopedLock<TLock> lock{ Base::_lock };
+            scoped_lock<TLock> lock{ Base::_lock };
             Base::_listPending.insert( Base::_listPending.end(), listItem.begin(), listItem.end() );
         }
     };
@@ -107,7 +107,7 @@ namespace sw
         /** @brief 용량이 남았으면 쌓고 true, 찼으면 쌓지 않고 false 입니다. */
         [[nodiscard]] bool push( T&& item )
         {
-            ScopedLock<TLock> lock{ Base::_lock };
+            scoped_lock<TLock> lock{ Base::_lock };
             if ( Base::_listPending.size() >= _capacity )
                 return false;
             Base::_listPending.push_back( std::move( item ) );

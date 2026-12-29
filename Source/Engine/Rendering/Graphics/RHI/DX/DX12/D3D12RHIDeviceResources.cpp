@@ -100,7 +100,7 @@ namespace sw
                 // 백엔드마다 꼴이 같아야 셰이더가 한 벌이다.
                 if ( buffer != nullptr && EnumUtil::hasFlag( desc._usage, RHIBufferUsage::Raw ) )
                 {
-                    UniqueLock<RHIBindlessMutex> registryLock{ _bindless._mutex };
+                    unique_lock<RHIBindlessMutex> registryLock{ _bindless._mutex };
                     _mapStructuredStride[buffer] = D3D12RHIDevice::kRawViewStride;
                 }
                 return buffer;
@@ -179,7 +179,7 @@ namespace sw
             pRecord->_bTrackedState = SW_TRUE;
         {
             // 등록(registerBindlessBufferSRV · registerBindlessBufferUAV)이 같은 배타 락 안에서 읽는다. 다른 스레드의 생성과 겹쳐 재해시되지 않게 한다.
-            UniqueLock<RHIBindlessMutex> registryLock{ _bindless._mutex };
+            unique_lock<RHIBindlessMutex> registryLock{ _bindless._mutex };
             _mapStructuredStride[handle] = elementSize;
         }
         return handle;
@@ -346,7 +346,7 @@ namespace sw
             _frameStreamContext->endRenderPassForCopy();
 
         const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       uploadLock{ _uploadSlotMutex };
+        scoped_lock<mutex>      uploadLock{ _uploadSlotMutex };
 
         // 조각을 모두 한 스테이징에 모아 한 번만 제출한다. 조각마다 부르면 스테이징 확보와 큐
         // 제출이 그만큼 되풀이돼 비용이 구간 수에 선형으로 붙는다(호출당 ~3.3 us).
@@ -403,7 +403,7 @@ namespace sw
         void*                                  pMapped{ nullptr };
         {
             const ScopedDeferredLog deferredLog; // 스테이징을 못 만들면 `allocateUploadStaging` 이 로그를 남긴다
-            ScopedLock<mutex>       uploadLock{ _uploadSlotMutex };
+            scoped_lock<mutex>      uploadLock{ _uploadSlotMutex };
             uint32                  slotIndex{ 0 };
             if ( allocateUploadStaging( write.getSize(), constant::render::kConstantBufferAlignment, slotIndex, stagingOffset, pMapped ) == false )
                 return RHISubmitResult::Busy;
@@ -414,7 +414,7 @@ namespace sw
 
         _frameStreamContext->endRenderPassForCopy();
         const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       uploadLock{ _uploadSlotMutex };
+        scoped_lock<mutex>      uploadLock{ _uploadSlotMutex };
         // 확정은 예약과 같은 펜스 구간이어야 한다. 구간이 넘어갔으면 스테이징이 되감겼을 수 있다.
         if ( reservedSerial != _frameFenceRing.getRecordingSerial() )
             return RHISubmitResult::Busy;
@@ -761,7 +761,7 @@ namespace sw
         bool                         bTaken{ false };
         {
             // 레코드 거두기도 bindless 배타 락 안이다 — 읽기 칸 공개(`publishBindlessReadSlot`)가 그 락 안에서 버퍼 레코드를 읽는다.
-            UniqueLock<RHIBindlessMutex> registryLock{ _bindless._mutex };
+            unique_lock<RHIBindlessMutex> registryLock{ _bindless._mutex };
             _mapStructuredStride.erase( buffer );
             _constantBufferMirror.remove( buffer, [&]
             { bTaken = _gpuBuffers.take( buffer, taken ); } );
@@ -916,7 +916,7 @@ namespace sw
         bool         bViewsCreated = pNative != nullptr;
         {
             const ScopedDeferredLog deferredLog;
-            ScopedLock<mutex>       offscreenLock{ _offscreenViewMutex };
+            scoped_lock<mutex>      offscreenLock{ _offscreenViewMutex };
             for ( uint32 viewIndex = 0; bViewsCreated && desc._bIsRenderTarget && viewIndex < viewCount; ++viewIndex )
             {
                 const uint32                mip   = RHISubresourceRange::getViewMip( viewIndex, desc._arraySize );
@@ -1035,7 +1035,7 @@ namespace sw
             return false;
         {
             // 뷰를 붙이기 전의 레코드(뷰 생성 실패)는 칸이 비어 돌려줄 것이 없다(`freeOffscreenViews` 는 `_bHasRTV` · `_bHasDSV` · 추가 목록만 본다).
-            ScopedLock<mutex> offscreenLock{ _offscreenViewMutex };
+            scoped_lock<mutex> offscreenLock{ _offscreenViewMutex };
             freeOffscreenViews( taken._offscreen );
         }
         Microsoft::WRL::ComPtr<ID3D12Resource> owned = std::move( taken._resource );
@@ -1111,8 +1111,8 @@ namespace sw
         if ( pResource == nullptr )
             return kInvalidDescriptorIndex;
 
-        UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
-        const RHIDescriptorIndex     index = allocateBindlessIndex();
+        unique_lock<RHIBindlessMutex> lock{ _bindless._mutex };
+        const RHIDescriptorIndex      index = allocateBindlessIndex();
         if ( index == kInvalidDescriptorIndex )
             return kInvalidDescriptorIndex;
 
@@ -1131,8 +1131,8 @@ namespace sw
         if ( pResource == nullptr )
             return kInvalidDescriptorIndex;
 
-        UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
-        const RHIDescriptorIndex     index = allocateBindlessIndex();
+        unique_lock<RHIBindlessMutex> lock{ _bindless._mutex };
+        const RHIDescriptorIndex      index = allocateBindlessIndex();
         if ( index == kInvalidDescriptorIndex )
             return kInvalidDescriptorIndex;
 
@@ -1185,8 +1185,8 @@ namespace sw
         if ( pResource == nullptr )
             return kInvalidDescriptorIndex;
 
-        UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
-        const RHIDescriptorIndex     index = allocateBindlessIndex();
+        unique_lock<RHIBindlessMutex> lock{ _bindless._mutex };
+        const RHIDescriptorIndex      index = allocateBindlessIndex();
         if ( index == kInvalidDescriptorIndex )
             return kInvalidDescriptorIndex;
         writeBindlessRecord( RHIBindlessReadRegistry::ShaderResource, index, pResource, bindlessHandlesAt( index ), slice._buffer, nullptr, RHIBindlessLink::Owned, slice._offset );
@@ -1205,7 +1205,7 @@ namespace sw
         if ( pResource == nullptr )
             return false;
 
-        UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
+        unique_lock<RHIBindlessMutex> lock{ _bindless._mutex };
         if ( _bindless._texture.isLive( index ) == false )
             return false; // 산 텍스처 번호가 아니다(버퍼 번호는 다른 표라 다시 묶이지 않는다)
 
@@ -1235,8 +1235,8 @@ namespace sw
         if ( pResource == nullptr )
             return false;
 
-        UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
-        const bool                   bReadLive = _bindless._texture.isLive( index ) || _bindless._buffer.isLive( index );
+        unique_lock<RHIBindlessMutex> lock{ _bindless._mutex };
+        const bool                    bReadLive = _bindless._texture.isLive( index ) || _bindless._buffer.isLive( index );
         if ( bReadLive || _bindless._uav.isLive( index ) )
             return false;
         const D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc = makeBindlessTextureDesc( pResource );
@@ -1282,7 +1282,7 @@ namespace sw
         // 즉시 프리리스트에 넣으면 같은 프레임에 등록된 새 리소스가 그 자리를 받아, 아직 실행 중인 리스트가 새 리소스를 읽는다.
         enqueueGPURelease( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [this, index]()
         {
-            UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
+            unique_lock<RHIBindlessMutex> lock{ _bindless._mutex };
             _bindlessIndexAllocator.free( index );
         } ) );
     }
@@ -1296,8 +1296,8 @@ namespace sw
         // UAV 도 SRV/CBV 와 같은 힙 인덱스 공간을 쓴다. 셰이더가 RWStructuredBuffer<T> name[] 을 이 인덱스로
         // 고르고, 루트 시그니처의 UAV 무제한 범위가 힙 시작(offset 0)을 가리키므로 인덱스 = 힙 슬롯이어야 한다
         // (UAV 목록 안의 순번을 돌려주면 안 된다).
-        UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
-        const RHIDescriptorIndex     index = allocateBindlessIndex();
+        unique_lock<RHIBindlessMutex> lock{ _bindless._mutex };
+        const RHIDescriptorIndex      index = allocateBindlessIndex();
         if ( index == kInvalidDescriptorIndex )
             return kInvalidDescriptorIndex;
 
@@ -1336,8 +1336,8 @@ namespace sw
             return kInvalidDescriptorIndex;
 
         // 텍스처 UAV 도 같은 힙 인덱스 공간이다. 셰이더가 RWTexture2D g_SwBindlessRWTex2D[] (u0 space1) 을 이 인덱스로 고른다.
-        UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
-        const RHIDescriptorIndex     index = allocateBindlessIndex();
+        unique_lock<RHIBindlessMutex> lock{ _bindless._mutex };
+        const RHIDescriptorIndex      index = allocateBindlessIndex();
         if ( index == kInvalidDescriptorIndex )
             return kInvalidDescriptorIndex;
 

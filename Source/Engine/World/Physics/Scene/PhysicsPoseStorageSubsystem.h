@@ -6,7 +6,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/SpinLock.h"
+#include "Core/Concurrency/spin_lock.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
@@ -63,7 +63,7 @@ namespace sw
         static constexpr uint32    kSlotMask  = kSlotCount - 1u;
 
         Command           _arrCommand[kSlotCount];     ///< 다음 물리 프레임 입력(`_arrCommandLock` 아래)
-        SpinLock          _arrCommandLock[kSlotCount]; ///< 아무 스레드의 입력(`addForce` · `jump` …) → 물리 프레임의 꺼내기를 지킨다
+        spin_lock         _arrCommandLock[kSlotCount]; ///< 아무 스레드의 입력(`addForce` · `jump` …) → 물리 프레임의 꺼내기를 지킨다
         PhysicsComponent* _arrOwner[kSlotCount]{};     ///< 칸을 쓰는 컴포넌트. 빈 칸이면 nullptr
 
         /** @brief 받은 칸을 기본값으로 채웁니다(`ComponentDataPool` 페이지 계약). */
@@ -78,7 +78,7 @@ namespace sw
         template <typename TFunction>
         void editCommand( uint32 pageIndex, TFunction&& function )
         {
-            ScopedLock<SpinLock> lock{ _arrCommandLock[pageIndex] };
+            scoped_lock<spin_lock> lock{ _arrCommandLock[pageIndex] };
             function( _arrCommand[pageIndex] );
         }
     };

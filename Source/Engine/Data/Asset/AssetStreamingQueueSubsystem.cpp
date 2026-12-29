@@ -40,7 +40,7 @@ namespace sw
             return; // 태스크는 엔진 서비스가 묶여 있을 때만 낸다
         TaskGroupHandle taskGroup;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             taskGroup = _taskGroup;
         }
         engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().waitTaskGroup( taskGroup, owner );
@@ -52,7 +52,7 @@ namespace sw
             return 0;
         TaskGroupHandle taskGroup;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             taskGroup = _taskGroup;
         }
         return engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().getTaskGroupPendingCount( taskGroup );
@@ -65,7 +65,7 @@ namespace sw
         waitForOwnTasks( "AssetStreamingQueueSubsystem::shutdown" ); // 오래 걸리면 남은 태스크 이름이 주기적으로 오류로 남는다
         vector<AsyncReadHandle> listIO;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             for ( auto& [path, state] : _mapPath )
             {
                 if ( state._io.isValid() )
@@ -85,7 +85,7 @@ namespace sw
         waitForOwnTasks( "AssetStreamingQueueSubsystem::shutdown" );
 
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             // 끝난 결과는 남긴다(`isLoaded`). 진행 상태만 비운다 — 세대를 올려 아직 오지 않은 완료를 버린다.
             for ( auto& [path, state] : _mapPath )
             {
@@ -97,7 +97,7 @@ namespace sw
             _mapActivePath.clear();
             _listDetachedIO.clear();
         }
-        ScopedLock<mutex> completedLock{ _completedMutex };
+        scoped_lock<mutex> completedLock{ _completedMutex };
         _listCompleted.clear();
     }
 
@@ -112,7 +112,7 @@ namespace sw
         StreamingRequest request{ pathString, 0 };
         {
             const ScopedDeferredLog deferredLog;
-            ScopedLock<mutex>       lock{ _mutex };
+            scoped_lock<mutex>      lock{ _mutex };
             request._requestID = _requestIDAllocator.allocate();
 
             // 같은 경로를 읽는 중이면 그 읽기에 편승한다(읽기는 하나, 요청자는 따로).
@@ -142,7 +142,7 @@ namespace sw
             handle.setPriority( AsyncFileIOSubsystem::toTaskPriority( priority ) );
             {
                 const ScopedDeferredLog deferredLog;
-                ScopedLock<mutex>       lock{ _mutex };
+                scoped_lock<mutex>      lock{ _mutex };
                 engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().addToTaskGroup( _taskGroup, handle, "AssetStreaming" ); // 제출 전에 넣는다
             }
             handle.submit();
@@ -173,8 +173,8 @@ namespace sw
         Priority priority{ Priority::Normal };
         string   pathString;
         {
-            ScopedLock<mutex> lock{ _mutex };
-            const auto        itActive = _mapActivePath.find( generation );
+            scoped_lock<mutex> lock{ _mutex };
+            const auto         itActive = _mapActivePath.find( generation );
             if ( itActive == _mapActivePath.end() )
                 return;
             pathString                     = itActive->second;
@@ -187,8 +187,8 @@ namespace sw
                                                                       SW_DELEGATE_LAMBDA( AssetReadCompleteDelegate, [this, generation]( bool bSuccess, vector<uint8>& bytes )
         { onDataRead( generation, bSuccess, bytes ); } ) );
 
-        ScopedLock<mutex> lock{ _mutex };
-        PathState* const  pState = findActivePathStateLocked( pathString, generation );
+        scoped_lock<mutex> lock{ _mutex };
+        PathState* const   pState = findActivePathStateLocked( pathString, generation );
         if ( handle.isValid() == false )
         {
             // 어디에도 없다(낱개 파일 · 팩 모두). 읽기를 걸지 않았으니 여기서 실패로 끝낸다.
@@ -206,8 +206,8 @@ namespace sw
 
     void AssetStreamingQueueSubsystem::onDataRead( uint64 generation, bool bSuccess, vector<uint8>& bytes )
     {
-        ScopedLock<mutex> lock{ _mutex };
-        const auto        itActive = _mapActivePath.find( generation );
+        scoped_lock<mutex> lock{ _mutex };
+        const auto         itActive = _mapActivePath.find( generation );
         if ( itActive == _mapActivePath.end() )
             return;
         const string pathString = itActive->second; // 완료가 세대 칸을 지운다 — 사본으로 넘긴다
@@ -249,7 +249,7 @@ namespace sw
 
     void AssetStreamingQueueSubsystem::pushCompleted( CompletedItem&& item )
     {
-        ScopedLock<mutex> lock{ _completedMutex };
+        scoped_lock<mutex> lock{ _completedMutex };
         _listCompleted.push_back( std::move( item ) );
     }
 
@@ -259,7 +259,7 @@ namespace sw
             return;
         AsyncReadHandle ioHandle;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             // 이 요청자의 콜백만 거둬 실패로 한 번 부른다. 같은 경로의 다른 요청자는 그대로 읽기 결과를 받는다.
             bool       bRemoved = false;
             const auto itState  = _mapPath.find( request._path );
@@ -283,7 +283,7 @@ namespace sw
 
             // 이미 끝나 `update` 를 기다리는 이 요청자의 완료도 실패로 바꾼다 — 취소가 돌아온 뒤 이 요청자에게 성공이 오지 않는다는 것이 계약이다.
             {
-                ScopedLock<mutex> completedLock{ _completedMutex };
+                scoped_lock<mutex> completedLock{ _completedMutex };
                 for ( CompletedItem& item : _listCompleted )
                 {
                     if ( item._requestID != request._requestID )
@@ -326,7 +326,7 @@ namespace sw
 
     void AssetStreamingQueueSubsystem::clearCompletionRecord()
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         // 진행 중인 칸은 남긴다(그 읽기가 끝나면 결과를 다시 적는다). 세대는 큐 전체에서 늘어 지운 칸의 늦은 완료가 새 칸과 맞지 않는다.
         for ( auto itState = _mapPath.begin(); itState != _mapPath.end(); )
         {
@@ -341,8 +341,8 @@ namespace sw
         const size_t          maxCompletionsPerFrame = maxCompletions.isUnlimited() ? SIZE_MAX : maxCompletions.getMaxCount();
         vector<CompletedItem> listReady;
         {
-            ScopedLock<mutex> lock{ _completedMutex };
-            const size_t      readyCount = _listCompleted.size() < maxCompletionsPerFrame ? _listCompleted.size() : maxCompletionsPerFrame;
+            scoped_lock<mutex> lock{ _completedMutex };
+            const size_t       readyCount = _listCompleted.size() < maxCompletionsPerFrame ? _listCompleted.size() : maxCompletionsPerFrame;
             listReady.reserve( readyCount );
             for ( size_t index = 0; index < readyCount; ++index )
             {

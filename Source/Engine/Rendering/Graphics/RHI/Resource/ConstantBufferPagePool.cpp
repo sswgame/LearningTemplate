@@ -79,7 +79,7 @@ namespace sw
         bool                    bNewPage = false;
         ConstantBufferSlot      slot;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             takeReadySlicesLocked( listReady, listClosedPage );
             slot = _allocator.allocate( size, bNewPage );
         }
@@ -98,7 +98,7 @@ namespace sw
     void ConstantBufferPagePool::retireSlice( const ConstantBufferPoolSlice& slice )
     {
         const ScopedMemoryTag memoryScope{ kMemoryTag };
-        ScopedLock<mutex>     lock{ _mutex };
+        scoped_lock<mutex>    lock{ _mutex };
         _listRetired.push( slice._record, _frameFenceRing.getReuseKey() );
     }
 
@@ -137,7 +137,7 @@ namespace sw
         vector<RetiredSlice>    listRetired;
         vector<RHIBufferHandle> listPage;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _listRetired.takeAll( listRetired );
             listPage.swap( _listPageBuffer );
             _allocator = ConstantBufferSlotAllocator{};
@@ -147,7 +147,7 @@ namespace sw
 
     uint32 ConstantBufferPagePool::getOpenPageCount() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _allocator.getOpenPageCount();
     }
 
@@ -161,20 +161,20 @@ namespace sw
             if ( page == nullptr )
             {
                 {
-                    ScopedLock<mutex> lock{ _mutex };
+                    scoped_lock<mutex> lock{ _mutex };
                     (void)_allocator.release( slot ); // 방금 연 페이지의 유일한 칸이라 페이지가 닫힌다
                 }
                 SW_LOG_ERROR_ONCE_ID( "ConstantBufferPagePool.CouldNotCreatePage", "Could not create a constant buffer page of %# bytes", ConstantBufferSlotAllocator::kPageBytes );
                 return false;
             }
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             if ( _listPageBuffer.size() <= slot._pageIndex )
                 _listPageBuffer.resize( slot._pageIndex + 1u );
             _listPageBuffer[slot._pageIndex] = page;
         }
         else
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             page = _listPageBuffer[slot._pageIndex];
         }
         const RHIBufferSlice    range{ page, slot._offset, slot._sizeBytes };
@@ -216,7 +216,7 @@ namespace sw
     {
         RHIBufferHandle closedPage = nullptr;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             closedPage = releaseSlotLocked( slot );
         }
         if ( closedPage != nullptr )

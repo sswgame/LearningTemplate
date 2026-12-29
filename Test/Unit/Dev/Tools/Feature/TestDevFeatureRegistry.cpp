@@ -2,7 +2,7 @@
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Base/CharUtil.h"
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Delegate/DecoratorChain.h"
 #include "Core/Delegate/DelegateSlot.h"
 #include "Core/String/StringUtil.h"
@@ -28,7 +28,7 @@ namespace
 
         static bool isAttached( const DevFeatureRegistrySubsystem& self, string_view name )
         {
-            ScopedLock<mutex> lock{ const_cast<mutex&>( test::ReflectedFieldRead::readReference<mutex>( self, kMutexField ) ) };
+            scoped_lock<mutex> lock{ const_cast<mutex&>( test::ReflectedFieldRead::readReference<mutex>( self, kMutexField ) ) };
             return ContainerUtil::containsIf( test::ReflectedFieldRead::readReference<vector<DevFeatureRegistrySubsystem::Attached>>( self, kListAttachedField ), [name]( const DevFeatureRegistrySubsystem::Attached& attached )
             { return attached._bSucceeded == SW_TRUE && StringUtil::equals( attached._pRegistration->_pName, name, TextCase::IgnoreCase ); } );
         }

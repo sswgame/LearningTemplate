@@ -47,8 +47,8 @@ namespace sw
 
     uint32 ScreenshotRequestQueueSubsystem::requestFile( const AbsolutePath& filePath, RHITextureHandle sourceTexture, RHIFormat sourceFormat )
     {
-        const ScopedDeferredLog deferredLog;
-        const ScopedLock<mutex> lock{ _mutex };
+        const ScopedDeferredLog  deferredLog;
+        const scoped_lock<mutex> lock{ _mutex };
         return enqueue( ScreenshotRequest{ filePath, filePath.str(), sourceTexture, sourceFormat, 0, ScreenshotOutput::File } );
     }
 
@@ -59,8 +59,8 @@ namespace sw
             SW_LOG_ERROR_ID( "ScreenshotRequestQueueSubsystem.EmptyByteRequestName", "A screenshot byte request needs a name - nothing was requested" );
             return 0;
         }
-        const ScopedDeferredLog deferredLog;
-        const ScopedLock<mutex> lock{ _mutex };
+        const ScopedDeferredLog  deferredLog;
+        const scoped_lock<mutex> lock{ _mutex };
         return enqueue( ScreenshotRequest{ {}, string{ requestName }, sourceTexture, sourceFormat, 0, ScreenshotOutput::PNGBytes } );
     }
 
@@ -84,7 +84,7 @@ namespace sw
 
     bool ScreenshotRequestQueueSubsystem::take( ScreenshotRequest& outRequest )
     {
-        const ScopedLock<mutex> lock{ _mutex };
+        const scoped_lock<mutex> lock{ _mutex };
         if ( _listPending.empty() )
             return false;
         outRequest = std::move( _listPending.front() );
@@ -95,8 +95,8 @@ namespace sw
     void ScreenshotRequestQueueSubsystem::reportCompleted( uint32 ticket, bool bWritten, vector<uint8> pngBytes )
     {
         {
-            const ScopedLock<mutex> lock{ _mutex };
-            TicketResult* const     pResult = _ringResult.find( ticket ); // 한 바퀴 뒤의 표가 덮은 칸은 비어 있어, 늦은 알림이 남의 결과를 덮지 않는다
+            const scoped_lock<mutex> lock{ _mutex };
+            TicketResult* const      pResult = _ringResult.find( ticket ); // 한 바퀴 뒤의 표가 덮은 칸은 비어 있어, 늦은 알림이 남의 결과를 덮지 않는다
             if ( pResult != nullptr )
                 *pResult = TicketResult{ true, bWritten, bWritten ? std::move( pngBytes ) : vector<uint8>{} };
         }
@@ -105,7 +105,7 @@ namespace sw
 
     ScreenshotTicketState ScreenshotRequestQueueSubsystem::findResult( uint32 ticket ) const
     {
-        const ScopedLock<mutex> lock{ _mutex };
+        const scoped_lock<mutex> lock{ _mutex };
         // 링에 없으면(받은 적이 없거나 너무 오래됐다) 모른다. 있으면 처리했는지에 따라 결과이거나 줄에 있거나 쓰는 중이다.
         const TicketResult* const pResult = _ringResult.find( ticket );
         if ( pResult == nullptr )
@@ -117,9 +117,9 @@ namespace sw
 
     bool ScreenshotRequestQueueSubsystem::takePNGBytes( uint32 ticket, vector<uint8>& outPNGBytes )
     {
-        const ScopedLock<mutex> lock{ _mutex };
-        TicketResult* const     pResult = _ringResult.find( ticket );
-        const bool              bMine   = pResult != nullptr && pResult->_bDone && pResult->_bWritten && pResult->_pngBytes.empty() == false;
+        const scoped_lock<mutex> lock{ _mutex };
+        TicketResult* const      pResult = _ringResult.find( ticket );
+        const bool               bMine   = pResult != nullptr && pResult->_bDone && pResult->_bWritten && pResult->_pngBytes.empty() == false;
         if ( bMine == false )
             return false;
         outPNGBytes = std::move( pResult->_pngBytes );
@@ -129,7 +129,7 @@ namespace sw
 
     bool ScreenshotRequestQueueSubsystem::requestForNextPacket( PacketScreenshotRequest request )
     {
-        const ScopedLock<mutex> lock{ _mutex };
+        const scoped_lock<mutex> lock{ _mutex };
         if ( _pendingPacket._path.empty() == false )
             return false;
         _pendingPacket = std::move( request );
@@ -138,13 +138,13 @@ namespace sw
 
     bool ScreenshotRequestQueueSubsystem::isPacketSlotFree() const
     {
-        const ScopedLock<mutex> lock{ _mutex };
+        const scoped_lock<mutex> lock{ _mutex };
         return _pendingPacket._path.empty();
     }
 
     PacketScreenshotClaim ScreenshotRequestQueueSubsystem::takeForPacket()
     {
-        const ScopedLock<mutex> lock{ _mutex };
+        const scoped_lock<mutex> lock{ _mutex };
         if ( _pendingPacket._path.empty() )
             return PacketScreenshotClaim{};
         PacketScreenshotRequest request = std::move( _pendingPacket );

@@ -3,7 +3,7 @@
 #include "Engine/Platform/Window/SplashStartupHandshake.h"
 
 #include "Core/Base/Duration.h"
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 
 namespace sw
 {
@@ -11,7 +11,7 @@ namespace sw
     {
         bool bReported = false;
         {
-            const ScopedLock<mutex> lock{ _mutex };
+            const scoped_lock<mutex> lock{ _mutex };
             bReported = _state == kPending;
             if ( bReported )
                 _state = state;
@@ -32,8 +32,8 @@ namespace sw
 
     bool SplashStartupHandshake::waitUntilReported( const Duration timeout, bool& outbReady )
     {
-        UniqueLock<mutex> lock{ _mutex };
-        const bool        bReported = _condition.wait_for( lock, timeout, [this]() SW_REQUIRES_LOCK( _mutex )
+        unique_lock<mutex> lock{ _mutex };
+        const bool         bReported = _condition.wait_for( lock, timeout, [this]() SW_REQUIRES_LOCK( _mutex )
         { return _state != kPending; } );
         if ( bReported == false )
             _state = kFailed; // 뒤늦은 `markReady` 는 false 를 받는다

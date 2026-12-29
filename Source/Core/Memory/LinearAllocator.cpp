@@ -32,7 +32,7 @@ namespace sw
             slot.store( nullptr, std::memory_order_relaxed );
         }
 
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         allocateNewBlock( initialCapacity );
     }
 
@@ -61,9 +61,9 @@ namespace sw
 
             if ( pCurrentBlock == nullptr )
             {
-                ScopedLock<mutex> lock{ _mutex };
-                const size_t      recheckIndex = _currentBlockIndex.load( std::memory_order_relaxed );
-                const bool        bNeedsBlock  = recheckIndex >= kMaxBlockCount || _arrBlock[recheckIndex].load( std::memory_order_relaxed ) == nullptr;
+                scoped_lock<mutex> lock{ _mutex };
+                const size_t       recheckIndex = _currentBlockIndex.load( std::memory_order_relaxed );
+                const bool         bNeedsBlock  = recheckIndex >= kMaxBlockCount || _arrBlock[recheckIndex].load( std::memory_order_relaxed ) == nullptr;
                 if ( bNeedsBlock && allocateNewBlock( size + alignment ) == false )
                     return nullptr;
                 continue;
@@ -90,9 +90,9 @@ namespace sw
             // 블록이 가득 찼다. 이미 가지고 있는 다음 블록부터 본다. reset() 은 오프셋만 되돌리므로 그 뒤의 블록들은 빈
             // 채로 남아 있다. 여기서 곧바로 새 블록을 잡으면 그 빈 블록들은 다음 clear() 까지 놀고, reset 할 때마다 표가 한 칸씩
             // 늘면서 블록 용량은 두 배로 커진다(EventDispatcherSubsystem 는 프레임마다 reset 하므로, 거기서 프레임마다 메모리가 불어난다).
-            ScopedLock<mutex> lock{ _mutex };
-            const bool        bStillCurrent  = _currentBlockIndex.load( std::memory_order_acquire ) == blockIndex;
-            const bool        bNeedsNewBlock = bStillCurrent && advanceToHeldBlock( blockIndex, size + alignment ) == false;
+            scoped_lock<mutex> lock{ _mutex };
+            const bool         bStillCurrent  = _currentBlockIndex.load( std::memory_order_acquire ) == blockIndex;
+            const bool         bNeedsNewBlock = bStillCurrent && advanceToHeldBlock( blockIndex, size + alignment ) == false;
             if ( bNeedsNewBlock && allocateNewBlock( size + alignment ) == false )
                 return nullptr;
         }
@@ -100,8 +100,8 @@ namespace sw
 
     void LinearAllocator::reset()
     {
-        ScopedLock<mutex> lock{ _mutex };
-        const size_t      blockCount = _blockCount.load( std::memory_order_acquire );
+        scoped_lock<mutex> lock{ _mutex };
+        const size_t       blockCount = _blockCount.load( std::memory_order_acquire );
         for ( size_t blockIndex = 0; blockIndex < blockCount; ++blockIndex )
         {
             _arrBlock[blockIndex].load( std::memory_order_acquire )->_offset.store( 0, std::memory_order_release );
@@ -112,8 +112,8 @@ namespace sw
 
     void LinearAllocator::clear()
     {
-        ScopedLock<mutex> lock{ _mutex };
-        const size_t      blockCount = _blockCount.load( std::memory_order_relaxed );
+        scoped_lock<mutex> lock{ _mutex };
+        const size_t       blockCount = _blockCount.load( std::memory_order_relaxed );
         for ( size_t blockIndex = 0; blockIndex < blockCount; ++blockIndex )
         {
             Block* pBlock = _arrBlock[blockIndex].load( std::memory_order_relaxed );

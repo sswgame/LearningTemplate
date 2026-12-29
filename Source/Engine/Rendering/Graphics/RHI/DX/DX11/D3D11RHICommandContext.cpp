@@ -683,7 +683,7 @@ namespace sw
             copyToDynamicBuffer( *_pContext, pResource, pData, size, "ID3D11DeviceContext::Map (deferred constant buffer)" );
             return;
         }
-        const D3D11ImmediateContext::ScopedLock context = _pDevice->_immediateContext.lock();
+        const D3D11ImmediateContext::scoped_lock context = _pDevice->_immediateContext.lock();
         copyToDynamicBuffer( *context.get(), pResource, pData, size, "ID3D11DeviceContext::Map (constant buffer)" );
     }
 

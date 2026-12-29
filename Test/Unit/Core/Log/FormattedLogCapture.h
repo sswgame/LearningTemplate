@@ -4,7 +4,7 @@
  * @details 백엔드 작업 스레드가 `write` 를 부르니 목록은 잠금 아래 쌓는다. 케이스는 백엔드를 내린(`shutdown`) 뒤 `_listFormatted` 를 읽는다.
  */
 #pragma once
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -22,7 +22,7 @@ namespace sw::test
         void               close() override {}
         void               write( const LogRecord& record ) override
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _listFormatted.push_back( string( record._formatted.view() ) );
         }
     };

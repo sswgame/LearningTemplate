@@ -292,7 +292,7 @@ namespace sw
     AsyncIOStatus AsyncFileIOQueue::push( const shared_ptr<AsyncReadRequest>& pRequest )
     {
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             if ( _bStopping )
                 return _stopStatus;
             pRequest->_pQueue = this;
@@ -327,7 +327,7 @@ namespace sw
     bool AsyncFileIOQueue::cancel( const shared_ptr<AsyncReadRequest>& pRequest )
     {
         {
-            ScopedLock<mutex>    lock{ _mutex };
+            scoped_lock<mutex>   lock{ _mutex };
             const AsyncReadState state = pRequest->_state.load( std::memory_order_acquire );
             if ( state == AsyncReadState::InFlight )
             {
@@ -368,7 +368,7 @@ namespace sw
 
     shared_ptr<AsyncReadRequest> AsyncFileIOQueue::tryPop()
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         if ( _inFlightCount >= _maxInFlightCount )
             return nullptr;
         return popQueuedLocked();
@@ -376,7 +376,7 @@ namespace sw
 
     shared_ptr<AsyncReadRequest> AsyncFileIOQueue::waitPop()
     {
-        UniqueLock<mutex> lock{ _mutex };
+        unique_lock<mutex> lock{ _mutex };
         while ( true )
         {
             shared_ptr<AsyncReadRequest> pRequest = popQueuedLocked();
@@ -438,7 +438,7 @@ namespace sw
         // 성공으로 끝난다.
         bool bCanceled{ false };
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             if ( _inFlightCount > 0 )
                 --_inFlightCount;
             bCanceled = request._bCancelRequested.load( std::memory_order_acquire );
@@ -502,7 +502,7 @@ namespace sw
         request._doneStatus.store( request._result._status, std::memory_order_release );
         {
             // `Done` 과 남은 수는 한 잠금 아래에서 바꾼다 — 요청이 끝난 것을 본 쪽은 남은 수에서도 빠진 것을 본다.
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             request._state.store( AsyncReadState::Done, std::memory_order_release );
             if ( _outstandingCount > 0 )
                 --_outstandingCount;
@@ -529,7 +529,7 @@ namespace sw
     {
         vector<shared_ptr<AsyncReadRequest>> listCanceled;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             if ( _bStopping == false )
                 _stopStatus = stopStatus; // 먼저 멈춘 까닭을 지킨다(내리는 중에 백엔드가 죽어도 늦은 요청은 ShutDown)
             _bStopping = true;
@@ -557,25 +557,25 @@ namespace sw
 
     bool AsyncFileIOQueue::isStopping() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _bStopping;
     }
 
     uint32 AsyncFileIOQueue::getInFlightCount() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _inFlightCount;
     }
 
     uint32 AsyncFileIOQueue::getOutstandingCount() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _outstandingCount;
     }
 
     void AsyncFileIOQueue::waitIdle() const
     {
-        UniqueLock<mutex> lock{ _mutex };
+        unique_lock<mutex> lock{ _mutex };
         _idleCv.wait( lock, [this]() SW_REQUIRES_LOCK( _mutex )
         { return _outstandingCount == 0; } );
     }

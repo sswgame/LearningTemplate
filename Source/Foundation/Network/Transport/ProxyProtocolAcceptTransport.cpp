@@ -2,7 +2,7 @@
 
 #include "Foundation/Network/Transport/ProxyProtocolAcceptTransport.h"
 
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/ByteOrderCodec.h"
@@ -136,7 +136,7 @@ namespace sw
 
     shared_ptr<ProxyProtocolAcceptTransport::Connection> ProxyProtocolAcceptTransport::findConnection( StreamConnectionHandle handle ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _mapConnection.find( handle );
     }
 
@@ -163,7 +163,7 @@ namespace sw
             SW_LOG_WARNING_ONCE_ID( "ProxyProtocolAcceptTransport.UntrustedSource", "Stream from %# is not a trusted proxy - closed", remote.toMaskedString() );
         }
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _mapConnection.insert( handle, connection );
         }
         if ( connection->_bRejected == SW_TRUE )
@@ -219,7 +219,7 @@ namespace sw
     {
         shared_ptr<Connection> connection;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             connection = _mapConnection.take( handle );
         }
         if ( connection != nullptr && connection->_bOpened == SW_FALSE )

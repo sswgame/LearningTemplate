@@ -58,7 +58,7 @@ namespace sw
         void onGPUCompletion( uint32 slot, RHIFrameCompletion result )
         {
             const ScopedDeferredLog deferredLog;
-            ScopedLock<mutex>       lock{ _mutex };
+            scoped_lock<mutex>      lock{ _mutex };
             if ( result != RHIFrameCompletion::Completed )
             {
                 _arrSlotState[slot] = SlotState::Blocked;
@@ -93,7 +93,7 @@ namespace sw
         /** @brief 복사 없이 건 완료 통지입니다. `Completed` 면 그 앞의 GPU 일이 모두 끝났으니(큐 순서) 격리한 칸을 풉니다. */
         void onSignalCompletion( RHIFrameCompletion result )
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _bSignalPending = SW_FALSE;
             if ( result == RHIFrameCompletion::Completed )
                 releaseBlocked();
@@ -148,7 +148,7 @@ namespace sw
         IRHIDevice*     pDevice = nullptr;
         RHIBufferHandle arrBuffer[kSlotCount]{};
         {
-            ScopedLock<mutex> lock{ _pState->_mutex };
+            scoped_lock<mutex> lock{ _pState->_mutex };
             pDevice           = _pState->_pDevice;
             _pState->_pDevice = nullptr; // 이미 등록된 콜백은 도착해도 읽지 않는다
             for ( uint32 slot = 0; slot < kSlotCount; ++slot )
@@ -175,7 +175,7 @@ namespace sw
         RHIBufferHandle   target  = nullptr;
         shared_ptr<State> pState  = _pState;
         {
-            ScopedLock<mutex> lock{ _pState->_mutex };
+            scoped_lock<mutex> lock{ _pState->_mutex };
             pDevice           = _pState->_pDevice;
             bool bAnyInFlight = false;
             for ( uint32 index = 0; index < kSlotCount; ++index )
@@ -217,7 +217,7 @@ namespace sw
     {
         if ( _pState == nullptr )
             return false;
-        ScopedLock<mutex> lock{ _pState->_mutex };
+        scoped_lock<mutex> lock{ _pState->_mutex };
         if ( _pState->_bFresh == SW_FALSE )
             return false;
         // 맞바꾼다 — 프레임마다 도는 소비자(HZB · 패스 가시성 · VFX)가 쥔 그릇이 `_latest` 가 되고, 복사 없이 그 그릇이 다음 읽기의 `_scratch` 로 돌아온다.

@@ -70,7 +70,7 @@ namespace sw
 
     bool ConsoleLogOutput::open()
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
 
 #if defined( SW_PLATFORM_WINDOWS )
         SetConsoleOutputCP( CP_UTF8 );
@@ -106,7 +106,7 @@ namespace sw
 
     void ConsoleLogOutput::close()
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         (void)std::fflush( stdout );
         _pCachedConsoleHandle = nullptr;
         _bHasConsole          = false;
@@ -116,7 +116,7 @@ namespace sw
     {
         if ( ConsoleLogOutputInternal::hasFlag( ConsoleLogOutputInternal::Flag::Muted ) )
             return;
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         writeLocked( record );
     }
 

@@ -311,7 +311,7 @@ namespace sw
         // 신뢰 상태는 사본으로 본다(`verifyPatchSignatures` 와 같은 규칙). 제공자가 내려간 뒤에는 서명 채널의 청크를 신뢰 없이 붙이지 않는다.
         PatchTrustState state;
         {
-            ScopedLock<mutex> lock{ _vfsMutex };
+            scoped_lock<mutex> lock{ _vfsMutex };
             state = _patchTrust;
         }
         if ( state._bRetired == SW_TRUE )
@@ -381,7 +381,7 @@ namespace sw
         {
             DLCEntitlementDelegate dlcValidator;
             {
-                ScopedLock<mutex> lock{ _vfsMutex };
+                scoped_lock<mutex> lock{ _vfsMutex };
                 dlcValidator = _dlcValidator;
             }
             if ( dlcValidator.isBound() == false )
@@ -405,7 +405,7 @@ namespace sw
         uint64                 overlapPathHash = 0;
         shared_ptr<PackReader> pReplaced; // 바꿔 끼운 앞 리더. 모든 파일 찾기가 지나는 잠금 안에서 마지막 참조를 놓지 않는다(`unmountPack` 과 같은 까닭)
         {
-            UniqueLock<mutex> lock{ _vfsMutex };
+            unique_lock<mutex> lock{ _vfsMutex };
             if ( tryGetSiblingOverlapLocked( packFilePath, mountDomain, listPathHash, overlapSiblingPath, overlapPathHash ) )
             {
                 lock.unlock();
@@ -452,7 +452,7 @@ namespace sw
 
         shared_ptr<PackReader> pUnmounted;
         {
-            ScopedLock<mutex> lock{ _vfsMutex };
+            scoped_lock<mutex> lock{ _vfsMutex };
             for ( auto it = _listMountedPack.begin(); it != _listMountedPack.end(); ++it )
             {
                 if ( it->_pReader != nullptr && it->_pReader->isPackPath( packFilePath ) )
@@ -476,7 +476,7 @@ namespace sw
     {
         vector<MountedPack> listUnmounted; // 잠금을 놓은 뒤 닫고 푼다(`unmountPack`)
         {
-            ScopedLock<mutex> lock{ _vfsMutex };
+            scoped_lock<mutex> lock{ _vfsMutex };
             listUnmounted.swap( _listMountedPack );
             refreshPatchPackCount();
         }
@@ -492,7 +492,7 @@ namespace sw
         if ( relativePath.empty() )
             return false;
 
-        ScopedLock<mutex> lock{ _vfsMutex };
+        scoped_lock<mutex> lock{ _vfsMutex };
         return PackManagerInternal::visitPacksWithFile( _listMountedPack, relativePath,
                                                         []( const MountedPack&, uint64, string_view )
         { return true; } );
@@ -503,7 +503,7 @@ namespace sw
         if ( relativeFolder.empty() )
             return;
 
-        ScopedLock<mutex> lock{ _vfsMutex };
+        scoped_lock<mutex> lock{ _vfsMutex };
         // 패치 팩이 지운 경로는 그 패치보다 아래 팩에서 나온 항목이면 뺀다(`visitPacksWithFile` 과 같은 규칙).
         vector<string> listPackEntry;
         for ( size_t packIndex = 0; packIndex < _listMountedPack.size(); ++packIndex )
@@ -542,7 +542,7 @@ namespace sw
     shared_ptr<PackReader> PackManager::findReaderWithFile( string_view relativePath, uint64& outPathHash, string& outPathInPack ) const
     {
         shared_ptr<PackReader> pFound;
-        ScopedLock<mutex>      lock{ _vfsMutex };
+        scoped_lock<mutex>     lock{ _vfsMutex };
         PackManagerInternal::visitPacksWithFile( _listMountedPack, relativePath,
                                                  [&]( const MountedPack& mounted, uint64 pathHash, string_view pathInPack )
         {
@@ -607,7 +607,7 @@ namespace sw
 
     void PackManager::setDLCEntitlementValidator( DLCEntitlementDelegate validator )
     {
-        ScopedLock<mutex> lock{ _vfsMutex };
+        scoped_lock<mutex> lock{ _vfsMutex };
         _dlcValidator = std::move( validator );
     }
 
@@ -638,7 +638,7 @@ namespace sw
     {
         vector<shared_ptr<PackReader>> listReader;
         {
-            ScopedLock<mutex> lock{ _vfsMutex };
+            scoped_lock<mutex> lock{ _vfsMutex };
             for ( auto it = _listMountedPack.rbegin(); it != _listMountedPack.rend(); ++it ) // 우선순위 내림차순 목록을 거꾸로 — 낮은 것부터
             {
                 if ( it->_domainName.empty() && it->_pReader != nullptr )
@@ -660,8 +660,8 @@ namespace sw
 
     vector<string> PackManager::getMountedDomainsByPriority() const
     {
-        ScopedLock<mutex> lock{ _vfsMutex };
-        vector<string>    listDomain;
+        scoped_lock<mutex> lock{ _vfsMutex };
+        vector<string>     listDomain;
         // 목록은 우선순위 내림차순이다(`mountReader`) — 뒤에서부터 훑어 낮은 우선순위가 먼저다.
         for ( auto it = _listMountedPack.rbegin(); it != _listMountedPack.rend(); ++it )
         {
@@ -676,7 +676,7 @@ namespace sw
     {
         if ( relativePath.empty() || _patchPackCount.load( std::memory_order_acquire ) == 0 )
             return false;
-        ScopedLock<mutex> lock{ _vfsMutex };
+        scoped_lock<mutex> lock{ _vfsMutex };
         return PackManagerInternal::visitPatchPacksWithFullKey( _listMountedPack, relativePath,
                                                                 []( const MountedPack&, uint64, string_view )
         { return true; } );
@@ -684,7 +684,7 @@ namespace sw
 
     int32 PackManager::getTopPriority() const
     {
-        ScopedLock<mutex> lock{ _vfsMutex };
+        scoped_lock<mutex> lock{ _vfsMutex };
         return _listMountedPack.empty() ? 0 : _listMountedPack.front()._priority; // 우선순위 내림차순이다(`mountReader`)
     }
 
@@ -747,7 +747,7 @@ namespace sw
         PatchTrustState                state;
         vector<shared_ptr<PackReader>> listReader;
         {
-            ScopedLock<mutex> lock{ _vfsMutex };
+            scoped_lock<mutex> lock{ _vfsMutex };
             state = _patchTrust;
             for ( const MountedPack& mounted : _listMountedPack )
             {
@@ -808,7 +808,7 @@ namespace sw
     {
         if ( followTrustProvider( trust.getProvider() ) == false )
             return false;
-        ScopedLock<mutex> lock{ _vfsMutex };
+        scoped_lock<mutex> lock{ _vfsMutex };
         _patchTrust = PatchTrustState{ trust, SW_FALSE };
         return true;
     }
@@ -819,7 +819,7 @@ namespace sw
         // 알림은 하나만 받는다. 다른 제공자를 받으면 그 제공자가 내려갈 때 쥔 포인터를 놓을 길이 없어 거절한다.
         INetSecurityProvider* pFollowed = nullptr;
         {
-            ScopedLock<mutex> lock{ _vfsMutex };
+            scoped_lock<mutex> lock{ _vfsMutex };
             if ( _pFollowedProvider == nullptr )
             {
                 _trustRetiring     = provider.subscribeRetiring( SW_DELEGATE_METHOD( Delegate<void()>, &PackManager::onTrustProviderRetiring, this ) );
@@ -835,7 +835,7 @@ namespace sw
 
     void PackManager::onTrustProviderRetiring()
     {
-        ScopedLock<mutex> lock{ _vfsMutex };
+        scoped_lock<mutex> lock{ _vfsMutex };
         _trustRetiring.reset(); // 방송 안의 해제라 표시만 한다(방송을 기다리지 않는다)
         _pFollowedProvider = nullptr;
         if ( _patchTrust._trust.has_value() )
@@ -853,7 +853,7 @@ namespace sw
         outListTrust.clear();
         PatchTrustState state;
         {
-            ScopedLock<mutex> lock{ _vfsMutex };
+            scoped_lock<mutex> lock{ _vfsMutex };
             state = _patchTrust;
         }
         if ( state._bRetired == SW_TRUE )
@@ -905,7 +905,7 @@ namespace sw
 
         int32 priority = 0;
         {
-            ScopedLock<mutex> lock{ _vfsMutex };
+            scoped_lock<mutex> lock{ _vfsMutex };
             for ( const MountedPack& mounted : _listMountedPack )
             {
                 priority = mounted._priority > priority ? mounted._priority : priority;

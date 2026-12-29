@@ -335,9 +335,9 @@ namespace sw
 
     AssetTagSet AssetTags::capture() const
     {
-        ScopedLock<mutex> lock{ _mutex };
-        AssetTagSet       tags = _tags;
-        tags._bCaptured        = SW_TRUE; // 이 사본에 묻는 것이 읽기 기록에 남는다(`AssetTagSet::contains`)
+        scoped_lock<mutex> lock{ _mutex };
+        AssetTagSet        tags = _tags;
+        tags._bCaptured         = SW_TRUE; // 이 사본에 묻는 것이 읽기 기록에 남는다(`AssetTagSet::contains`)
         return tags;
     }
 
@@ -364,7 +364,7 @@ namespace sw
     {
         vector<string> listChanged;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             mutate( _storedTags );
             _storedTags._bCaptured = SW_FALSE; // 뜬 사본을 넣어도 든 값은 뜬 사본이 아니다
             listChanged            = rebuildTags();
@@ -409,7 +409,7 @@ namespace sw
         vector<string> listChanged;
         uint64         id{ 0 };
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             id               = _contributionIDAllocator.allocate();
             contribution._id = id;
             _listContribution.push_back( std::move( contribution ) );
@@ -425,7 +425,7 @@ namespace sw
     {
         vector<string> listChanged;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             (void)VectorUtil::removeIf( _listContribution, [id]( const Contribution& contribution )
             { return contribution._id == id; } );
             listChanged = rebuildTags();

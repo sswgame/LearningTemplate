@@ -304,7 +304,7 @@ class FacilityBanTest(unittest.TestCase):
 
     def test_comments_strings_and_member_calls_pass(self) -> None:
         code = strip_code("void f()\n{\n    // std::function 은 쓰지 않는다\n    log( \"std::abort()\" );\n    request.abort();\n    reader.atoi( x );\n"
-                          "    ScopedLock<mutex> lock{ m };\n    const Duration d = std::chrono::milliseconds( 3 );\n}\n")
+                          "    scoped_lock<mutex> lock{ m };\n    const Duration d = std::chrono::milliseconds( 3 );\n}\n")
         self.assertEqual(find_facility_ban_problems(code, "Source/A.cpp"), [])
 
     def test_never_list_calls_are_flagged(self) -> None:

@@ -18,7 +18,7 @@ namespace sw
     {
         const uint64            hash = Hash::compute( name, TextCase::Exact );
         const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       lock{ _mutex };
+        scoped_lock<mutex>      lock{ _mutex };
         for ( uint32 index = 0; index < _count; ++index )
         {
             if ( _arrHash[index] == hash )
@@ -37,7 +37,7 @@ namespace sw
 
     bool GPUBreadcrumbLogSubsystem::tryResolve( uint32 id, utf8* pOutName, uint32 capacity )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         if ( id == 0 || id > _count )
             return false;
         formatstring( pOutName, capacity, "%#", _arrName[id - 1].c_str() );

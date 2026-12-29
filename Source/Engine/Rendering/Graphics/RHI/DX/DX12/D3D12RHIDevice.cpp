@@ -141,7 +141,7 @@ namespace sw
             static HRESULT loadOrCreate( ID3D12PipelineLibrary& library, mutex& libraryMutex, const utf16* pName, Microsoft::WRL::ComPtr<ID3D12PipelineState>& outPSO, LoadFunction&& load, CreateFunction&& create )
             {
                 {
-                    ScopedLock<mutex> lock{ libraryMutex };
+                    scoped_lock<mutex> lock{ libraryMutex };
                     if ( SUCCEEDED( load( pName, outPSO.GetAddressOf() ) ) )
                         return S_OK;
                 }
@@ -419,9 +419,9 @@ namespace sw
     void D3D12RHIDevice::flushBindlessRingSlot()
     {
         // 미러를 비우므로 배타 락이다(rebind 가 같은 락 아래에서 예약한다). 죽은 번호(그 사이 해제)는 건너뛴다 — 번호는 펜스 뒤에야 다시 나간다.
-        const ScopedDeferredLog      deferredLog;
-        UniqueLock<RHIBindlessMutex> registryLock{ _bindless._mutex };
-        const uint32                 slot = _frameFenceRing.getRecordingSlot();
+        const ScopedDeferredLog       deferredLog;
+        unique_lock<RHIBindlessMutex> registryLock{ _bindless._mutex };
+        const uint32                  slot = _frameFenceRing.getRecordingSlot();
         _bindlessRingMirror.flushSlot( slot, [this, slot]( RHIDescriptorIndex index )
         {
             if ( _bindless._texture.isLive( index ) ) // 예약된 다시 쓰기는 텍스처 다시 묶기뿐이다
@@ -435,7 +435,7 @@ namespace sw
     uint32 D3D12RHIDevice::allocateOnlineBlock()
     {
         const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       lock{ _onlineBlockMutex };
+        scoped_lock<mutex>      lock{ _onlineBlockMutex };
         // 프레임 끝까지 기다리지 않고 펜스가 지난 묶음을 먼저 거둔다 — 한 프레임에 리스트가 많으면(미리보기 씬 · 컴퓨트) 블록 수보다 리스트가 많다.
         if ( _freeOnlineBlock.empty() )
             recycleCompletedOnlineBlocksLocked( _fence->GetCompletedValue() );
@@ -464,7 +464,7 @@ namespace sw
 
         // GPU 가 이 리스트의 테이블을 아직 읽는 중이다. 현재 펜스가 지난 뒤에야 블록을 다시 내준다.
         // 벡터를 복사하지 않고 통째로 묶음에 옮긴다. 상태는 풀에서 온 빈 벡터를 받아 다음 기록에 그대로 쓴다.
-        ScopedLock<mutex>       lock{ _onlineBlockMutex };
+        scoped_lock<mutex>      lock{ _onlineBlockMutex };
         OnlineBlockRecycleBatch batch{};
         batch._fence = _frameFenceRing.getRecordingSerial();
         if ( _listOnlineRecyclePool.empty() == false )
@@ -478,7 +478,7 @@ namespace sw
 
     void D3D12RHIDevice::recycleCompletedOnlineBlocks( uint64 completedFence )
     {
-        ScopedLock<mutex> lock{ _onlineBlockMutex };
+        scoped_lock<mutex> lock{ _onlineBlockMutex };
         recycleCompletedOnlineBlocksLocked( completedFence );
     }
 
@@ -1098,11 +1098,11 @@ namespace sw
             _device->CreateShaderResourceView( nullptr, &nullTexture, shaderVisibleCPUAt( kNullTextureBindlessIndex ) );
             _device->CreateShaderResourceView( nullptr, &nullTexture, offlineDescriptorAt( kNullTextureBindlessIndex ) );
             copyBindlessDescriptorToAllRingSlots( RHIDescriptorIndex{ kNullTextureBindlessIndex } );
-            UniqueLock<RHIBindlessMutex> registryLock{ _bindless._mutex };
+            unique_lock<RHIBindlessMutex> registryLock{ _bindless._mutex };
             _bindlessIndexAllocator.reset( kNullTextureBindlessIndex + 1 );
         }
         {
-            ScopedLock<mutex> lock{ _onlineBlockMutex };
+            scoped_lock<mutex> lock{ _onlineBlockMutex };
             _freeOnlineBlock.clear();
             for ( uint32 block = kOnlineBlockCount; block > 0; --block )
             {
@@ -1142,7 +1142,7 @@ namespace sw
         if ( D3DInfoQueueUtil::isHrSuccess( _device->CreateFence( 0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS( _transferFence.GetAddressOf() ) ), "CreateFence" ) == false )
             return false;
         {
-            ScopedLock<mutex> lock{ _transferSubmitMutex };
+            scoped_lock<mutex> lock{ _transferSubmitMutex };
             _transferFenceValue = 0;
         }
         if ( initializeTransfers( deviceDesc ) == false )
@@ -1316,7 +1316,7 @@ namespace sw
         _bindless._buffer.clear();
         _bindless._uav.clear();
         {
-            UniqueLock<RHIBindlessMutex> registryLock{ _bindless._mutex };
+            unique_lock<RHIBindlessMutex> registryLock{ _bindless._mutex };
             _bindlessRingMirror.clear();
             _bindlessIndexAllocator.reset( kNullTextureBindlessIndex + 1 );
         }
@@ -1326,7 +1326,7 @@ namespace sw
         logShutdownPhase( "resources" );
         _frameStreamState = D3D12RecordingState{};
         {
-            ScopedLock<mutex> lock{ _offscreenViewMutex };
+            scoped_lock<mutex> lock{ _offscreenViewMutex };
             _nextOffscreenRTVIndex = 0;
             _nextOffscreenDSVIndex = 0;
             _freeOffscreenRTV.clear();
@@ -1353,7 +1353,7 @@ namespace sw
         _cbvHeap.Reset();
         _offlineViewHeap.Reset();
         {
-            ScopedLock<mutex> lock{ _onlineBlockMutex };
+            scoped_lock<mutex> lock{ _onlineBlockMutex };
             _freeOnlineBlock.clear();
         }
         _rtvHeap.Reset();
@@ -1363,7 +1363,7 @@ namespace sw
             allocator.Reset();
         }
         {
-            ScopedLock<mutex> lock{ _commandListPoolMutex };
+            scoped_lock<mutex> lock{ _commandListPoolMutex };
             _listFreeCmdListEntry.clear();
             _listFreeComputeCmdListEntry.clear();
         }
@@ -1497,7 +1497,7 @@ namespace sw
         {
             {
                 const ScopedDeferredLog deferredLog;
-                ScopedLock<mutex>       uploadLock{ _uploadSlotMutex };
+                scoped_lock<mutex>      uploadLock{ _uploadSlotMutex };
                 flushPendingUploads( true );
             }
             _frameStreamContext->endRenderPass();
@@ -1509,7 +1509,7 @@ namespace sw
             freeOnlineBlocksDeferred( _frameStreamState );
             _frameThreadID.store( thread::id{}, std::memory_order_relaxed );
             const ScopedDeferredLog deferredLog;
-            ScopedLock<mutex>       uploadLock{ _uploadSlotMutex };
+            scoped_lock<mutex>      uploadLock{ _uploadSlotMutex };
             retireFrameCopies();
         }
 
@@ -1659,7 +1659,7 @@ namespace sw
         // 여기까지 기록된 구조 버퍼 갱신 복사가 이 리스트들보다 먼저 가야 한다. 앞에 끼운다. 실행까지 업로드 락을 쥔다 — 닫아서 대기열에 넣은 복사
         // 리스트를 실행 전에 다른 스레드의 갱신이 `Reset` 하면 그 복사가 사라진다.
         const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       uploadLock{ _uploadSlotMutex };
+        scoped_lock<mutex>      uploadLock{ _uploadSlotMutex };
         flushPendingUploads( false );
         _commandQueue->ExecuteCommandLists( static_cast<UINT>( _listPendingSubmit.size() ), _listPendingSubmit.data() );
         _listPendingSubmit.clear();
@@ -1681,7 +1681,7 @@ namespace sw
         // 구조 버퍼 복사가 앞에 끼고, 실행까지 업로드 락을 쥔다(submitPendingIfImmediate 와 같은 이유).
         {
             const ScopedDeferredLog deferredLog;
-            ScopedLock<mutex>       uploadLock{ _uploadSlotMutex };
+            scoped_lock<mutex>      uploadLock{ _uploadSlotMutex };
             flushPendingUploads( false );
             if ( _listPendingSubmit.empty() == false )
                 _commandQueue->ExecuteCommandLists( static_cast<UINT>( _listPendingSubmit.size() ), _listPendingSubmit.data() );
@@ -1820,7 +1820,7 @@ namespace sw
         HRESULT            signalHr{ S_OK };
         {
             const ScopedDeferredLog deferredLog;
-            ScopedLock<mutex>       uploadLock{ _uploadSlotMutex };
+            scoped_lock<mutex>      uploadLock{ _uploadSlotMutex };
             flushPendingUploads( true );
             fenceToWait = bRecording ? ++_idleFenceValue : _frameFenceRing.getRecordingSerial();
             signalHr    = _commandQueue->Signal( pWaitFence, fenceToWait );
@@ -1906,7 +1906,7 @@ namespace sw
         UINT64  fenceToSignal{ 0 };
         HRESULT signalHr{ S_OK };
         {
-            ScopedLock<mutex> uploadLock{ _uploadSlotMutex };
+            scoped_lock<mutex> uploadLock{ _uploadSlotMutex };
             fenceToSignal = _frameFenceRing.getRecordingSerial();
             signalHr      = _commandQueue->Signal( _fence.Get(), fenceToSignal );
             (void)_frameFenceRing.markSubmitted();
@@ -1936,7 +1936,7 @@ namespace sw
         D3D12CommandListEntry entry;
         entry._type = type;
         {
-            ScopedLock<mutex>              lock{ _commandListPoolMutex };
+            scoped_lock<mutex>             lock{ _commandListPoolMutex };
             vector<D3D12CommandListEntry>& listFree = ( type == D3D12_COMMAND_LIST_TYPE_COMPUTE ) ? _listFreeComputeCmdListEntry : _listFreeCmdListEntry;
             if ( listFree.empty() == false )
             {
@@ -2006,7 +2006,7 @@ namespace sw
         // 람다는 인라인 버퍼에 담겨 힙 할당이 없다. 쌍은 이동으로 넘겨 ComPtr 의 AddRef · Release 를 줄이고, 콜백은 한 번만 불리므로 풀에도 이동으로 넣는다.
         enqueueGPURelease( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [this, entry = std::move( entry )]() mutable
         {
-            ScopedLock<mutex> lock{ _commandListPoolMutex };
+            scoped_lock<mutex> lock{ _commandListPoolMutex };
             if ( entry._type == D3D12_COMMAND_LIST_TYPE_COMPUTE )
                 _listFreeComputeCmdListEntry.push_back( std::move( entry ) );
             else
@@ -2272,7 +2272,7 @@ namespace sw
             }
             {
                 const ScopedDeferredLog deferredLog;
-                ScopedLock<mutex>       uploadLock{ _uploadSlotMutex };
+                scoped_lock<mutex>      uploadLock{ _uploadSlotMutex };
                 flushPendingUploads( false );
 
                 // 프레임 세그먼트와 패스 리스트를 기록 순서 그대로 한 번에 제출한다.
@@ -2610,7 +2610,7 @@ namespace sw
             _transferJobPool.takeAll( listFreeJob ); // ComPtr 를 놓는다
         }
         {
-            ScopedLock<mutex> lock{ _textureTransferMutex };
+            scoped_lock<mutex> lock{ _textureTransferMutex };
             _mapTextureTransferMarks.clear();
         }
         // 가져가지 않은 읽기는 읽기 버퍼와 함께 사라진다. 그 뒤의 가져가기 · 버리기는 업로드 티켓처럼 아무 일도 하지 않는다.
@@ -2717,7 +2717,7 @@ namespace sw
         }
 
         const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       submitLock{ _transferSubmitMutex };
+        scoped_lock<mutex>      submitLock{ _transferSubmitMutex };
         // 기록하는 사이에 장치를 잃었으면(다른 스레드의 손실 · rhi.removeDevice) 내지 않는다.
         if ( pollDeviceLost() )
         {
@@ -2817,27 +2817,27 @@ namespace sw
 
     void D3D12RHIDevice::recordTextureTransfer( RHITextureHandle texture, uint64 serial )
     {
-        ScopedLock<mutex> lock{ _textureTransferMutex };
+        scoped_lock<mutex> lock{ _textureTransferMutex };
         _mapTextureTransferMarks[texture].recordWrite( serial );
     }
 
     uint64 D3D12RHIDevice::findTextureTransferSerial( RHITextureHandle texture ) const
     {
-        ScopedLock<mutex> lock{ _textureTransferMutex };
-        const auto        foundIt = _mapTextureTransferMarks.find( texture );
+        scoped_lock<mutex> lock{ _textureTransferMutex };
+        const auto         foundIt = _mapTextureTransferMarks.find( texture );
         return foundIt != _mapTextureTransferMarks.end() ? foundIt->second._lastSerial.load() : 0;
     }
 
     bool D3D12RHIDevice::isTextureFirstUploadComplete( RHITextureHandle texture ) const
     {
-        ScopedLock<mutex> lock{ _textureTransferMutex };
-        const auto        foundIt = _mapTextureTransferMarks.find( texture );
+        scoped_lock<mutex> lock{ _textureTransferMutex };
+        const auto         foundIt = _mapTextureTransferMarks.find( texture );
         return foundIt == _mapTextureTransferMarks.end() || _transferSerials.isFirstUploadComplete( foundIt->second );
     }
 
     void D3D12RHIDevice::removeTextureTransfer( RHITextureHandle texture )
     {
-        ScopedLock<mutex> lock{ _textureTransferMutex };
+        scoped_lock<mutex> lock{ _textureTransferMutex };
         _mapTextureTransferMarks.erase( texture );
     }
 } // namespace sw

@@ -126,25 +126,25 @@ namespace sw
 
     void VisualLoggerSubsystem::endFrame()
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         ++_frame;
     }
 
     uint64 VisualLoggerSubsystem::getFrame() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _frame;
     }
 
     void VisualLoggerSubsystem::clear()
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _listEntry.clear();
     }
 
     size_t VisualLoggerSubsystem::getEntryCount() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _listEntry.size();
     }
 
@@ -162,7 +162,7 @@ namespace sw
             return;
         if ( entry._category.empty() )
             entry._category = hashed_string( DebugDrawQueueSubsystem::kDefaultCategoryName ); // 재생이 같은 큐 카테고리로 들어가야 하므로 이름은 큐의 것 하나다
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         entry._frame = _frame;
         _listEntry.push_back( std::move( entry ) );
         trimLocked();
@@ -201,7 +201,7 @@ namespace sw
     void VisualLoggerSubsystem::collect( uint64 firstFrame, uint64 lastFrame, uint64 objectID, const hashed_string& category, vector<VisualLogEntry>& outListEntry ) const
     {
         outListEntry.clear();
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         // 기록은 프레임 순으로 쌓인다 — HUD 범주가 프레임마다 이번 프레임만 묻는다.
         const auto first = VectorUtil::lowerBoundBy<&VisualLogEntry::_frame>( _listEntry, firstFrame );
         for ( auto iterator = first; iterator != _listEntry.end() && iterator->_frame <= lastFrame; ++iterator )
@@ -213,7 +213,7 @@ namespace sw
 
     bool VisualLoggerSubsystem::tryGetFrameRange( uint64& outFirstFrame, uint64& outLastFrame ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         if ( _listEntry.empty() )
             return false;
         outFirstFrame = _listEntry.front()._frame; // 기록은 프레임 순으로 쌓인다
@@ -269,7 +269,7 @@ namespace sw
         file._version = kFileFormat._version;
         {
             // 한 번에 뜬다 — 사이에 append · endFrame 이 끼면 기록의 프레임이 `frame` 을 넘어 loadFromFile 이 파일을 거절한다.
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             file._frame = _frame;
             file._listEntry.reserve( _listEntry.size() );
             for ( const VisualLogEntry& entry : _listEntry )
@@ -311,7 +311,7 @@ namespace sw
             }
             listLoaded.push_back( entry.makeEntry() );
         }
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _listEntry = std::move( listLoaded );
         _frame     = file._frame;
         trimLocked();

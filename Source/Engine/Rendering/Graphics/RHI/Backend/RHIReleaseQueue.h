@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/SpinLock.h"
+#include "Core/Concurrency/spin_lock.h"
 #include "Core/Container/RetireList.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
@@ -124,7 +124,7 @@ namespace sw
         vector<ReleaseEntry> _listReadyScratch                    SW_GUARDED_BY( _spinLock );
         vector<RHIFrameCompletionDelegate> _listCompletionScratch SW_GUARDED_BY( _spinLock ); ///< 통지 쪽 같은 용도의 임시 버퍼
         PROPERTY( NoSave )
-        mutable SpinLock  _spinLock;
+        mutable spin_lock _spinLock;
         RHIMemoryTracker* _pTracker; ///< `enqueueResource` 가 줄일 추적기(없으면 null)
     };
 } // namespace sw

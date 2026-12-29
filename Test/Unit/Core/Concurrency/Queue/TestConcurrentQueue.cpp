@@ -29,7 +29,7 @@ namespace sw
         template <typename TQueue>
         static size_t getOverflowStorageCount( const TQueue& queue )
         {
-            ScopedLock<mutex> lock{ queue._overflow._overflowMutex };
+            scoped_lock<mutex> lock{ queue._overflow._overflowMutex };
             return queue._overflow._listOverflow.size();
         }
     };

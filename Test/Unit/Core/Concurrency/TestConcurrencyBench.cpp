@@ -8,8 +8,8 @@
 #include "pch.h"
 
 #include "Core/Concurrency/Queue/ConcurrentQueue.h"
-#include "Core/Concurrency/ScopedLock.h"
-#include "Core/Concurrency/SpinLock.h"
+#include "Core/Concurrency/scoped_lock.h"
+#include "Core/Concurrency/spin_lock.h"
 #include "Core/Base/atomic.h"
 #include "Core/Container/SlotHandleTable.h"
 #include "Core/Container/vector.h"
@@ -81,13 +81,13 @@ SW_TEST_CASE( ConcurrencyBenchTest, SpinLockCost, ._pTags = "bench", ._pDisabled
     using Internal = ConcurrencyBenchInternal;
     for ( const int32 threadCount : Internal::kArrThreadCount )
     {
-        SpinLock    spinLock;
+        spin_lock    spinLock;
         int64       counter = 0;
         const int64 nanos   = Internal::measure( threadCount, Internal::kTotalCount, [&]( int32 count )
         {
             for ( int32 index = 0; index < count; ++index )
             {
-                ScopedLock<SpinLock> lock{ spinLock };
+                scoped_lock<spin_lock> lock{ spinLock };
                 ++counter;
             }
         } );

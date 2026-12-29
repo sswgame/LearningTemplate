@@ -1,7 +1,7 @@
 /** @file TestForceFieldSubsystem.cpp @brief 힘장 원천 목록(`ForceFieldSubsystem`) — 방사형 충격 · 지역 필드 · 바람을 모으는 규칙입니다. */
 #include "pch.h"
 
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Container/span.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -33,7 +33,7 @@ namespace
 
         static uint32 getFieldCount( const ForceFieldSubsystem& self )
         {
-            ScopedLock<SpinLock> lock{ const_cast<SpinLock&>( test::ReflectedFieldRead::readReference<SpinLock>( self, kLockField ) ) };
+            scoped_lock<spin_lock> lock{ const_cast<spin_lock&>( test::ReflectedFieldRead::readReference<spin_lock>( self, kLockField ) ) };
             size_t               count = 0;
             for ( const auto& [ownerID, ownerForces] : test::ReflectedFieldRead::readReference<map<uint64, vector<shadermath::VFXForceField>>>( self, kMapPublishedField ) )
             {
@@ -44,7 +44,7 @@ namespace
 
         static uint32 getImpulseCount( const ForceFieldSubsystem& self )
         {
-            ScopedLock<SpinLock> lock{ const_cast<SpinLock&>( test::ReflectedFieldRead::readReference<SpinLock>( self, kLockField ) ) };
+            scoped_lock<spin_lock> lock{ const_cast<spin_lock&>( test::ReflectedFieldRead::readReference<spin_lock>( self, kLockField ) ) };
             return static_cast<uint32>( test::ReflectedFieldRead::readReference<vector<ForceFieldSubsystem::Impulse>>( self, kListImpulseField ).size() + test::ReflectedFieldRead::readReference<vector<ForceFieldSubsystem::Impulse>>( self, kListPendingImpulseField ).size() );
         }
     };

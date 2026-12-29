@@ -244,7 +244,7 @@ namespace sw
         }
         vector<FinishedConnect> listFinished;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             finishConnect( NetDisconnectReason::Requested );
             _pTransport = pTransport;
             _settings   = settings;
@@ -307,7 +307,7 @@ namespace sw
     bool NetEndpoint::listen()
     {
         const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       lock{ _mutex };
+        scoped_lock<mutex>      lock{ _mutex };
         if ( _pTransport == nullptr )
             return false;
         if ( isEncrypted() && _settings._security._pProvider == nullptr )
@@ -334,7 +334,7 @@ namespace sw
         INetTransport*          pWake    = nullptr;
         {
             const ScopedDeferredLog deferredLog;
-            ScopedLock<mutex>       lock{ _mutex };
+            scoped_lock<mutex>      lock{ _mutex };
             finishConnect( NetDisconnectReason::Requested ); // 앞의 비동기 연결은 여기서 끝난다.
             bStarted = startConnect( desc );
             listFinished.swap( _listFinished );
@@ -352,7 +352,7 @@ namespace sw
         INetTransport*               pWake = nullptr;
         {
             const ScopedDeferredLog deferredLog;
-            ScopedLock<mutex>       lock{ _mutex };
+            scoped_lock<mutex>      lock{ _mutex };
             finishConnect( NetDisconnectReason::Requested );
             _connectPromise  = TaskPromise<NetConnectResult>{};
             future           = _connectPromise.getFuture();
@@ -825,7 +825,7 @@ namespace sw
         INetTransport* pTransport = nullptr;
         Duration       wait{};
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             pTransport = _pTransport;
             wait       = computeWait( now, _nextUpdateTime, maxWait );
             _bWaiting  = SW_TRUE; // 이 뒤에 앞당기는 쪽은 깨운다(`requestWake`) — 앞이면 위의 자는 시간에 이미 들어갔다
@@ -842,7 +842,7 @@ namespace sw
                 (void)Futex::waitFor( _idleWake, 0, static_cast<uint32>( maxWait.toWaitMilliseconds() ) );
             _idleWake.store( 0, std::memory_order_release );
         }
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _bWaiting       = SW_FALSE;
         _bWakeRequested = SW_FALSE;
         return bReceived;
@@ -852,7 +852,7 @@ namespace sw
     {
         INetTransport* pTransport = nullptr;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             pTransport = _pTransport;
         }
         if ( pTransport == nullptr )
@@ -895,7 +895,7 @@ namespace sw
         _updateThread.assertHeld(); // 한 번에 한 스레드만 update 를 돈다(위 단언) — 그 스레드가 update 스레드 역할이다
         INetTransport* pTransport = nullptr;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             pTransport = _pTransport;
         }
         if ( pTransport != nullptr )
@@ -917,7 +917,7 @@ namespace sw
             //    복호까지 512 개를 한 잠금에서 하면 그동안 게임 스레드 · 복제 워커의 `send` 가 모두 기다린다(감사 N-8). 묶음 사이에 그들이 끼어든다.
             //    암호화 데이터는 잠금 안에서 슬롯 · 연결 값만 확인하고, 잠금을 놓고 열고(AEAD — 패킷마다 가장 무거운 일), 다시 잠금을 잡아 연결에 넘긴다.
             {
-                ScopedLock<mutex> lock{ _mutex };
+                scoped_lock<mutex> lock{ _mutex };
                 updateDebugHold( now );
                 releaseClosedReceiveCrypt();
             }
@@ -928,7 +928,7 @@ namespace sw
                 uint32 protocolID = 0;
                 {
                     const ScopedDeferredLog deferredLog;
-                    ScopedLock<mutex>       lock{ _mutex };
+                    scoped_lock<mutex>      lock{ _mutex };
                     protocolID = _protocolID;
                     for ( int32 index = first; index < last; ++index )
                     {
@@ -939,7 +939,7 @@ namespace sw
                     continue;
                 openSealedPackets( protocolID );
                 const ScopedDeferredLog deferredLog;
-                ScopedLock<mutex>       lock{ _mutex };
+                scoped_lock<mutex>      lock{ _mutex };
                 for ( SealedDatagram& sealed : _listSealed )
                 {
                     handleOpenedPacket( now, sealed );
@@ -949,7 +949,7 @@ namespace sw
             vector<NetAddress> listHandshakeComplete;
             {
                 const ScopedDeferredLog deferredLog;
-                ScopedLock<mutex>       lock{ _mutex };
+                scoped_lock<mutex>      lock{ _mutex };
                 updateSlots( now );
                 takePending( _flushBatch, _listDeliver );
                 listHandshakeComplete.swap( _listHandshakeComplete );
@@ -1648,7 +1648,7 @@ namespace sw
         INetTransport* pWake     = nullptr;
         {
             const ScopedDeferredLog deferredLog;
-            ScopedLock<mutex>       lock{ _mutex };
+            scoped_lock<mutex>      lock{ _mutex };
             if ( target._type == NetSendTarget::Type::Connection )
             {
                 sentCount = sendLocked( target._connectionID, channel, pData, size, mode ) ? 1 : 0;
@@ -1698,14 +1698,14 @@ namespace sw
 
     void NetEndpoint::addSentTypeStats( NetMessageTypeStatsTable& outTable ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         outTable.addTable( _sentTypeStats );
     }
 
     bool NetEndpoint::receiveMessage( int32& outConnectionID, NetChannelType& outChannel, SecretBuffer& outBuffer )
     {
-        ScopedLock<mutex> lock{ _mutex };
-        const int32       slotCount = _slotTable.getCount();
+        scoped_lock<mutex> lock{ _mutex };
+        const int32        slotCount = _slotTable.getCount();
         for ( int32 step = 0; step < slotCount; ++step )
         {
             const int32      index = ( _receiveCursor + step ) % slotCount;
@@ -1736,7 +1736,7 @@ namespace sw
         vector<FinishedConnect> listFinished;
         INetTransport*          pTransport = nullptr;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             if ( _slotTable.isValid( connectionID ) )
             {
                 NetEndpointSlot& slot     = _slotTable.get( connectionID );
@@ -1767,8 +1767,8 @@ namespace sw
         vector<FinishedConnect> listFinished;
         INetTransport*          pTransport = nullptr;
         {
-            ScopedLock<mutex> lock{ _mutex };
-            const int32       slotCount = _slotTable.getCount();
+            scoped_lock<mutex> lock{ _mutex };
+            const int32        slotCount = _slotTable.getCount();
             for ( int32 index = 0; index < slotCount; ++index )
             {
                 closeSlot( index, NetDisconnectReason::Requested, true );
@@ -1790,7 +1790,7 @@ namespace sw
 
     void NetEndpoint::pollEvents( vector<NetEndpointEvent>& outListEvent )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         releaseDisconnectedSlots( _listEvent );
         outListEvent.insert( outListEvent.end(), _listEvent.begin(), _listEvent.end() );
         _listEvent.clear();
@@ -1799,7 +1799,7 @@ namespace sw
     void NetEndpoint::pollInbound( NetInbound& outInbound )
     {
         outInbound.clear();
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         // 닫힌 연결이 남긴 메시지는 그 끊김 사건보다 한 번 앞선 꺼내기에 넘긴다. 부르는 쪽은 사건을 메시지보다 먼저 처리하므로 함께 넘기면
         // 끊긴 연결의 메시지로 읽는다. 미룬 사건은 줄 앞에 남아 다음 꺼내기에 나가고, 그때까지 슬롯 번호는 붙잡혀 있다.
         size_t deferredCount = 0;
@@ -1867,19 +1867,19 @@ namespace sw
 
     bool NetEndpoint::isServer() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _role == NetPeerRole::Server;
     }
 
     optional<int32> NetEndpoint::getClientIndex() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _clientIndex;
     }
 
     uint64 NetEndpoint::getConnectionPrincipal( int32 connectionID ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         if ( _role == NetPeerRole::Client )
             return 0;
         // 0 은 "모름" 이 아니라 계정 없는 손님이라, 닫는 중 · 닫힌 슬롯도 빌 때까지 그 연결의 주체를 답한다(빈 슬롯은 0 이다)
@@ -1888,7 +1888,7 @@ namespace sw
 
     NetEndpointCounters NetEndpoint::getCounters() const
     {
-        ScopedLock<mutex>   lock{ _mutex };
+        scoped_lock<mutex>  lock{ _mutex };
         NetEndpointCounters counters;
         counters._rejectedPacketCount        = _rejectedPacketCount;
         counters._authenticationFailureCount = _authenticationFailureCount;
@@ -1900,13 +1900,13 @@ namespace sw
 
     uint32 NetEndpoint::getProtocolID() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _protocolID;
     }
 
     bool NetEndpoint::isConnectionSaturated( int32 connectionID ) const
     {
-        ScopedLock<mutex>      lock{ _mutex };
+        scoped_lock<mutex>     lock{ _mutex };
         const NetEndpointSlot* pSlot = _slotTable.findConnected( connectionID );
         if ( pSlot == nullptr )
             return false;
@@ -1915,7 +1915,7 @@ namespace sw
 
     bool NetEndpoint::tryGetConnectionStats( int32 connectionID, NetConnectionStats& outStats ) const
     {
-        ScopedLock<mutex>      lock{ _mutex };
+        scoped_lock<mutex>     lock{ _mutex };
         const NetEndpointSlot* pSlot = _slotTable.findConnected( connectionID );
         if ( pSlot == nullptr )
             return false;
@@ -1927,25 +1927,25 @@ namespace sw
 
     NetConnectionState NetEndpoint::getConnectionState( int32 connectionID ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _slotTable.isValid( connectionID ) ? _slotTable.get( connectionID )._state : NetConnectionState::Disconnected;
     }
 
     NetAddress NetEndpoint::getConnectionAddress( int32 connectionID ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _slotTable.isValid( connectionID ) ? _slotTable.get( connectionID )._address : NetAddress{};
     }
 
     int32 NetEndpoint::getConnectedCount() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _slotTable.countConnected();
     }
 
     void NetEndpoint::collectConnected( vector<int32>& outListConnection ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _slotTable.collectConnected( outListConnection );
     }
 } // namespace sw

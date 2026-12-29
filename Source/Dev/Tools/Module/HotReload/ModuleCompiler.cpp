@@ -29,7 +29,7 @@ namespace sw
 
     void ModuleBuildProcessSlot::publish( unique_ptr<Process> process, const StopToken& stopToken )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _pProcess = std::move( process );
         // 취소는 정지 요청을 먼저 올리고 칸을 본다 — 칸이 비어 있던 사이에 온 취소는 여기서 본다.
         if ( _pProcess != nullptr && stopToken.isStopRequested() )
@@ -38,14 +38,14 @@ namespace sw
 
     void ModuleBuildProcessSlot::terminate()
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         if ( _pProcess != nullptr )
             (void)_pProcess->terminate( 1 ); // 이미 끝난 프로세스면 false 다 — 기다리는 쪽이 종료 코드를 받는다
     }
 
     Process* ModuleBuildProcessSlot::findProcess() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _pProcess.get();
     }
 
@@ -57,7 +57,7 @@ namespace sw
         // 잠금 밖에서 기다린다. 칸은 이 스레드만 비우므로 기다리는 동안 프로세스가 살고, `terminate` 는 그 사이에도 끊는다(`Process::terminate` 는 `waitForExit` 과 겹쳐도 된다).
         expected<int32> waited = pProcess->waitForExit();
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _pProcess.reset();
         }
         return waited;
@@ -116,7 +116,7 @@ namespace sw
             _workerThread.join();
 
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _targetName = string( targetName );
         }
 
@@ -155,7 +155,7 @@ namespace sw
 
     string ModuleCompiler::getTargetName() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _targetName;
     }
 

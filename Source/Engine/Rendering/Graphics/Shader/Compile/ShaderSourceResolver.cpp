@@ -192,14 +192,14 @@ namespace sw
     shared_ptr<const ShaderIncludeCache::File> ShaderIncludeCache::read( const DiskPath& candidate )
     {
         {
-            ScopedLock<mutex> lock{ _mutex };
-            const auto        iter = _mapFile.find( candidate.str() );
+            scoped_lock<mutex> lock{ _mutex };
+            const auto         iter = _mapFile.find( candidate.str() );
             if ( iter != _mapFile.end() )
                 return iter->second;
         }
         // 디스크는 잠금 밖에서 읽는다 — 두 워커가 함께 읽어도 먼저 넣은 것을 둘 다 쓴다.
         sw::shared_ptr<File> pFile = sw::make_shared<File>( ShaderSourceResolverInternal::readFromDisk( candidate ) );
-        ScopedLock<mutex>    lock{ _mutex };
+        scoped_lock<mutex>   lock{ _mutex };
         return _mapFile.emplace( candidate.str(), std::move( pFile ) ).first->second;
     }
 

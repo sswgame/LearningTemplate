@@ -13,8 +13,8 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/PassKey.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
@@ -66,7 +66,7 @@ namespace sw
 
         private:
             const ScopedDeferredLog _deferredLog; ///< 잠금보다 먼저 — 구간(기록 · 제출 · 모듈 코드)이 남긴 줄은 놓은 뒤에 쓴다
-            ScopedLock<mutex>       _lock;
+            scoped_lock<mutex>      _lock;
         };
 
         /**

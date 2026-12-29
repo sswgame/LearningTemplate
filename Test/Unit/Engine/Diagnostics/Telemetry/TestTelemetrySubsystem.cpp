@@ -1,7 +1,7 @@
 // TelemetrySubsystem — 스풀 쓰기 · 올리기가 부른 스레드 밖(스풀 워커)에서, 서비스 잠금 없이 돌고 실패에 물러서는지(감사 N-6).
 #include "pch.h"
 
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Concurrency/condition_variable.h"
@@ -42,7 +42,7 @@ namespace
         static bool loadSchemaText( TelemetrySubsystem& self, string_view xmlText, string_view sourceName )
         {
             const ScopedDeferredLog deferredLog;
-            ScopedLock<mutex>       lock{ test::ReflectedFieldRead::edit<mutex>( self, kMutexField ) };
+            scoped_lock<mutex>       lock{ test::ReflectedFieldRead::edit<mutex>( self, kMutexField ) };
             const bool              bLoaded = test::ReflectedFieldRead::edit<TelemetrySchema>( self, kSchemaField ).loadFromDetachedText( xmlText, sourceName );
             test::ReflectedFieldRead::edit<vector<uint32>>( self, kListEventOccurrenceField ).resize( test::ReflectedFieldRead::edit<TelemetrySchema>( self, kSchemaField ).getEvents().size(), 0u );
             return bLoaded;
@@ -99,7 +99,7 @@ namespace
 
         TelemetryUploadResult upload( const TelemetryUploadBatch& batch ) override
         {
-            UniqueLock<mutex> lock{ _mutex };
+            unique_lock<mutex> lock{ _mutex };
             _listBatch.push_back( batch );
             _uploadThread = ThreadUtil::getCurrentThreadID();
             _bEntered     = SW_TRUE;
@@ -113,7 +113,7 @@ namespace
 
         [[nodiscard]] bool waitUntilEntered()
         {
-            UniqueLock<mutex> lock{ _mutex };
+            unique_lock<mutex> lock{ _mutex };
             return _changed.wait_for( lock, kWaitLimit, [this]
             { return _bEntered == SW_TRUE; } );
         }
@@ -121,7 +121,7 @@ namespace
         void open()
         {
             {
-                ScopedLock<mutex> lock{ _mutex };
+                scoped_lock<mutex> lock{ _mutex };
                 _bOpen = SW_TRUE;
             }
             _changed.notify_all();
@@ -129,25 +129,25 @@ namespace
 
         void setResult( TelemetryUploadResult result )
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _result = result;
         }
 
         uint32 getCallCount() const
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             return static_cast<uint32>( _listBatch.size() );
         }
 
         TelemetryUploadBatch getBatch( uint32 index ) const
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             return index < _listBatch.size() ? _listBatch[index] : TelemetryUploadBatch{};
         }
 
         thread::id getUploadThread() const
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             return _uploadThread;
         }
 

@@ -3,8 +3,8 @@
 #include "Engine/Platform/Window/Windows/Win32SplashBackend.h"
 
 #include "Core/Base/StdHeaders.h"
-#include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/EnginePlatformHeaders.h"
@@ -141,7 +141,7 @@ namespace sw
         state._width  = splash.getWidth();
         state._height = splash.getHeight();
         {
-            const ScopedLock<mutex> lock{ state._mutex };
+            const scoped_lock<mutex> lock{ state._mutex };
             state._status   = splash.getStatus();
             state._progress = splash.getProgress();
         }
@@ -201,13 +201,13 @@ namespace sw
         ShowWindow( hWnd, SW_SHOWNORMAL );
         UpdateWindow( hWnd );
         {
-            const ScopedLock<mutex> lock{ state._mutex };
+            const scoped_lock<mutex> lock{ state._mutex };
             state._hWnd = hWnd; // 준비를 알리기 전에 적어 `open` 이 돌아온 뒤의 첫 `redraw` 가 창을 본다
         }
         if ( state._startup.markReady() == false ) // `open` 이 시한을 넘겨 먼저 포기했다
         {
             {
-                const ScopedLock<mutex> lock{ state._mutex };
+                const scoped_lock<mutex> lock{ state._mutex };
                 state._hWnd = nullptr;
             }
             DestroyWindow( hWnd ); // 창은 만든 스레드만 부술 수 있다
@@ -229,7 +229,7 @@ namespace sw
             return;
         HWND hWnd = nullptr;
         {
-            const ScopedLock<mutex> lock{ _pState->_mutex };
+            const scoped_lock<mutex> lock{ _pState->_mutex };
             _pState->_status   = splash.getStatus();
             _pState->_progress = splash.getProgress();
             hWnd               = _pState->_hWnd;
@@ -310,7 +310,7 @@ namespace sw
         string  status;
         float32 progress = 0.0f;
         {
-            const ScopedLock<mutex> lock{ _mutex }; // 기동 스레드가 `redraw` 로 바꾸는 값이다
+            const scoped_lock<mutex> lock{ _mutex }; // 기동 스레드가 `redraw` 로 바꾸는 값이다
             status   = _status;
             progress = _progress;
         }
@@ -365,7 +365,7 @@ namespace sw
         // 창은 만든 스레드만 부술 수 있다 — 닫기를 보내고(WM_CLOSE → DestroyWindow → WM_QUIT) 그 스레드에 합류한다. 그리기 캐시는 WM_DESTROY 가 놓는다.
         HWND hWnd = nullptr;
         {
-            const ScopedLock<mutex> lock{ _pState->_mutex };
+            const scoped_lock<mutex> lock{ _pState->_mutex };
             hWnd = _pState->_hWnd;
         }
         if ( hWnd != nullptr )

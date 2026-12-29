@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Log/DebugReplyLine.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -38,12 +38,12 @@ namespace
         /** @brief 회선 상태를 들고 있는 목적지 수입니다. 덮어쓴 조건이 있거나 줄 선 패킷이 있는 곳만 든다. */
         static size_t getLinkCount( const NetEmulationTransport& transport )
         {
-            ScopedLock<mutex> lock{ const_cast<mutex&>( test::ReflectedFieldRead::readReference<mutex>( transport, kMutexField ) ) };
+            scoped_lock<mutex> lock{ const_cast<mutex&>( test::ReflectedFieldRead::readReference<mutex>( transport, kMutexField ) ) };
             return test::ReflectedFieldRead::readReference<unordered_map<NetAddress, NetEmulationTransport::LinkState>>( transport, kMapLinkField ).size();
         }
         static void clearConditions( NetEmulationTransport& self, const NetAddress& to )
         {
-            ScopedLock<mutex>                       lock{ test::ReflectedFieldRead::edit<mutex>( self, kMutexField ) };
+            scoped_lock<mutex>                       lock{ test::ReflectedFieldRead::edit<mutex>( self, kMutexField ) };
             NetEmulationTransport::LinkState* const pLink = test::ReflectedMethod<NetEmulationTransport::LinkState*( const NetAddress& )>::call( self, kEditLink, to );
             if ( pLink == nullptr )
                 return; // 덮어쓴 적이 없다 — 이미 기본 조건이다
@@ -54,14 +54,14 @@ namespace
 
         static NetEmulationConditions findConditions( const NetEmulationTransport& self, const NetAddress& to )
         {
-            ScopedLock<mutex>                             lock{ const_cast<mutex&>( test::ReflectedFieldRead::readReference<mutex>( self, kMutexField ) ) };
+            scoped_lock<mutex>                             lock{ const_cast<mutex&>( test::ReflectedFieldRead::readReference<mutex>( self, kMutexField ) ) };
             const NetEmulationTransport::LinkState* const pLink = test::ReflectedMethod<const NetEmulationTransport::LinkState*( const NetAddress& )>::call( self, kFindLink, to );
             return pLink != nullptr ? pLink->_conditions : test::ReflectedFieldRead::readReference<NetEmulationConditions>( self, kDefaultConditionsField );
         }
 
         static size_t getQueuedCount( const NetEmulationTransport& self )
         {
-            ScopedLock<mutex> lock{ const_cast<mutex&>( test::ReflectedFieldRead::readReference<mutex>( self, kMutexField ) ) };
+            scoped_lock<mutex> lock{ const_cast<mutex&>( test::ReflectedFieldRead::readReference<mutex>( self, kMutexField ) ) };
             return test::ReflectedFieldRead::readReference<vector<NetEmulationTransport::Delayed>>( self, kListPendingField ).size();
         }
     };

@@ -51,7 +51,7 @@ namespace sw
             TypeRegistry&     mutableRegistry = const_cast<TypeRegistry&>( registry ); // 칸 · 개발 메서드 도우미는 비const 객체를 받는다(레지스트리의 잠금이 mutable 이다)
             vector<TypeInfo*> listType;
             {
-                UniqueLock<shared_mutex> lock{ test::ReflectedFieldRead::edit<shared_mutex>( mutableRegistry, kMutexField ) };
+                unique_lock<shared_mutex> lock{ test::ReflectedFieldRead::edit<shared_mutex>( mutableRegistry, kMutexField ) };
                 for ( const auto& [fullyQualifiedName, pInfo] : test::ReflectedFieldRead::edit<unordered_map<hashed_string, unique_ptr<TypeInfo>>>( mutableRegistry, kMapClassTypeField ) )
                 {
                     (void)fullyQualifiedName;

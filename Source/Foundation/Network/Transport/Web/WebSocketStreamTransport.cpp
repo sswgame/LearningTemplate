@@ -4,8 +4,8 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
-#include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Container/SlotHandleTable.h"
 #include "Core/Container/vector.h"
 #include "Core/String/FormatString.h"
@@ -158,7 +158,7 @@ namespace sw
         vector<StreamConnectionHandle> listClosed;
         vector<EMSCRIPTEN_WEBSOCKET_T> listSocket; // 닫고 지우기는 잠금 밖에서 한다(`send` 의 위임 교착과 같은 까닭)
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _slotTable.forEachHandle( [&]( StreamConnectionHandle handle, const Slot& slot )
             {
                 listClosed.push_back( handle );
@@ -230,7 +230,7 @@ namespace sw
             Slot slot;
             slot._socket = socket;
             slot._remote = remote;
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             handle = _slotTable.insert( std::move( slot ) );
         }
         // 콜백을 건 뒤에야 이벤트가 온다 — 소켓은 메인 스레드에 있고 이벤트는 이 호출이 돌아간 뒤 브라우저 이벤트 루프에서 온다.
@@ -247,8 +247,8 @@ namespace sw
         // `_mutex` 를 기다리면 서로 기다린다 — 소켓 번호만 잠금 안에서 베끼고 위임 호출은 잠금 밖에서 한다. 그 사이 닫힌 소켓은 호출이 실패해 Closed 다.
         EMSCRIPTEN_WEBSOCKET_T socket = 0;
         {
-            ScopedLock<mutex> lock{ _mutex };
-            const Slot*       pSlot = _slotTable.find( handle );
+            scoped_lock<mutex> lock{ _mutex };
+            const Slot*        pSlot = _slotTable.find( handle );
             if ( pSlot == nullptr )
                 return StreamSendResult::Closed;
             if ( pSlot->_bOpen == SW_FALSE || pSlot->_bClosing != SW_FALSE )
@@ -262,7 +262,7 @@ namespace sw
         // 물금(QueuedAboveHighWatermark)은 내지 않는다 — 브라우저는 줄이 비었다는 이벤트가 없어 onStreamWritable 을 줄 수 없다.
         if ( emscripten_websocket_send_binary( socket, const_cast<uint8*>( pData ), static_cast<uint32_t>( size ) ) != EMSCRIPTEN_RESULT_SUCCESS )
             return StreamSendResult::Closed;
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _stats._arrTotal[StreamTransportStat::SentBytes] += static_cast<uint64>( size );
         ++_stats._arrTotal[StreamTransportStat::SendCallCount];
         return StreamSendResult::Queued;
@@ -273,8 +273,8 @@ namespace sw
         // 브라우저 close 는 늘 쌓인 것을 다 보낸 뒤 닫는다(HTML 명세) — 끊기(RST)는 없다
         EMSCRIPTEN_WEBSOCKET_T socket = 0;
         {
-            ScopedLock<mutex> lock{ _mutex };
-            Slot* const       pSlot = _slotTable.find( handle );
+            scoped_lock<mutex> lock{ _mutex };
+            Slot* const        pSlot = _slotTable.find( handle );
             if ( pSlot == nullptr || pSlot->_bClosing != SW_FALSE )
                 return;
             pSlot->_bClosing = SW_TRUE;
@@ -294,8 +294,8 @@ namespace sw
             close( handle, StreamCloseMode::Abort );
             return;
         }
-        ScopedLock<mutex> lock{ _mutex };
-        Slot* const       pSlot = _slotTable.find( handle );
+        scoped_lock<mutex> lock{ _mutex };
+        Slot* const        pSlot = _slotTable.find( handle );
         if ( pSlot != nullptr )
             pSlot->_receiveHold.setPaused( bPaused );
     }
@@ -310,7 +310,7 @@ namespace sw
         };
         vector<HeldChunk> listReleased;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _slotTable.forEachHandle( [&]( StreamConnectionHandle handle, Slot& slot )
             {
                 if ( slot._bClosing != SW_FALSE )
@@ -329,14 +329,14 @@ namespace sw
 
     NetAddress WebSocketStreamTransport::getRemoteAddress( StreamConnectionHandle handle ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
-        const Slot* const pSlot = _slotTable.find( handle );
+        scoped_lock<mutex> lock{ _mutex };
+        const Slot* const  pSlot = _slotTable.find( handle );
         return pSlot != nullptr ? pSlot->_remote : NetAddress{};
     }
 
     StreamTransportStats WebSocketStreamTransport::getStats() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _stats;
     }
 
@@ -345,7 +345,7 @@ namespace sw
         StreamConnectionHandle handle;
         NetAddress             remote;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             handle            = findHandleLocked( socket );
             Slot* const pSlot = _slotTable.find( handle );
             if ( pSlot == nullptr )
@@ -363,7 +363,7 @@ namespace sw
         StreamConnectionHandle  handle;
         StreamReceiveHoldResult holdResult = StreamReceiveHoldResult::Deliver;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             handle            = findHandleLocked( socket );
             Slot* const pSlot = _slotTable.find( handle );
             if ( pSlot == nullptr )
@@ -388,7 +388,7 @@ namespace sw
         StreamConnectionHandle handle;
         StreamCloseReason      reason = StreamCloseReason::None;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             handle = findHandleLocked( socket );
             if ( handle.isValid() == false )
                 return; // shutdown 이 이미 알렸다

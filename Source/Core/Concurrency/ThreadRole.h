@@ -2,9 +2,9 @@
  * @file ThreadRole.h
  * @brief 스레드가 지킬 계약입니다. 잠금 계약을 컴파일 때 검사하게 하는 주석 매크로(clang `-Wthread-safety`, clang 이 아니면 빈 값) · 스레드 역할 · 디스크 IO 금지 구간을 둡니다.
  * @details 주석에 적던 "이 멤버는 `_mutex` 아래" · "`_mutex` 를 쥔 채 부른다" 를 선언에 붙이면, 잠그지 않고 읽거나 쓰는 줄이 경고가 된다.
- *          잠금 타입(`sw::mutex` · `sw::shared_mutex` · `SpinLock`)은 `SW_CAPABILITY` 이고, 그 아래 멤버는 `SW_GUARDED_BY`,
+ *          잠금 타입(`sw::mutex` · `sw::shared_mutex` · `spin_lock`)은 `SW_CAPABILITY` 이고, 그 아래 멤버는 `SW_GUARDED_BY`,
  *          쥔 채 부를 함수는 `SW_REQUIRES_LOCK`, 쥐지 않은 채 부를 함수(안에서 잠근다)는 `SW_EXCLUDES_LOCK` 다. 분석은 주석이 달린 잠금 가드
- *          (`sw::ScopedLock` · `sw::ScopedSharedLock`)만 알아본다 — `std::scoped_lock` 은 표준 라이브러리에 주석이 없어 분석이 보지 못한다.
+ *          (`sw::scoped_lock` · `sw::shared_lock`)만 알아본다 — `std::scoped_lock` 은 표준 라이브러리에 주석이 없어 분석이 보지 못한다.
  *          언리얼은 같은 매크로를 두지 않고 주석으로 적으며, 크로미움 · LLVM · Abseil 이 같은 clang 속성을 매크로로 감싼다(`GUARDED_BY` · `EXCLUSIVE_LOCKS_REQUIRED`).
  */
 #pragma once
@@ -46,7 +46,7 @@
 /** @brief 이 함수가 @p result 를 돌려주면 잠금을 공유로 얻은 것입니다. */
 #define SW_TRY_ACQUIRE_SHARED_LOCK( ... ) SW_THREAD_ANNOTATION_INTERNAL( try_acquire_shared_capability( __VA_ARGS__ ) )
 
-/** @brief 이 접근자가 돌려주는 잠금이 @p lock 입니다. 접근자로 잡은 잠금(`ScopedLock lock{ x.getMutex() }`)을 분석이 `SW_REQUIRES_LOCK( _mutex )` 의 그 잠금으로 봅니다. */
+/** @brief 이 접근자가 돌려주는 잠금이 @p lock 입니다. 접근자로 잡은 잠금(`scoped_lock lock{ x.getMutex() }`)을 분석이 `SW_REQUIRES_LOCK( _mutex )` 의 그 잠금으로 봅니다. */
 #define SW_RETURNS_LOCK( lock ) SW_THREAD_ANNOTATION_INTERNAL( lock_returned( lock ) )
 
 /** @brief 이 함수가 돌아오면 부른 쪽이 그 능력을 쥔 것으로 봅니다(검사가 아니라 선언 — 스레드 역할의 진입점에 쓴다). */

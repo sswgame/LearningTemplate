@@ -76,7 +76,7 @@ namespace sw
             TPage* pPage = nullptr;
             {
                 const ScopedMemoryTag memoryScope{ TPage::kMemoryTag }; // 새 페이지는 저장소의 것이다(칸 채우기는 구간 밖 — 받은 쪽의 일)
-                ScopedLock<mutex>     lock{ _mutex };
+                scoped_lock<mutex>    lock{ _mutex };
                 if ( _listFreeSlot.empty() == false )
                 {
                     std::pop_heap( _listFreeSlot.begin(), _listFreeSlot.end(), std::greater<>{} );
@@ -121,7 +121,7 @@ namespace sw
             pPage->releaseSlot( pageIndex );
 
             const ScopedMemoryTag memoryScope{ TPage::kMemoryTag }; // 빈 칸 목록이 자란다
-            ScopedLock<mutex>     lock{ _mutex };
+            scoped_lock<mutex>    lock{ _mutex };
             _listFreeSlot.push_back( slot );
             std::push_heap( _listFreeSlot.begin(), _listFreeSlot.end(), std::greater<>{} );
             --_liveSlotCount;
@@ -136,7 +136,7 @@ namespace sw
         /** @brief 지금 쓰이는 칸 수입니다(테스트와 진단, 소멸 때 샌 칸 경고). */
         uint32 getLiveSlotCount() const
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             return _liveSlotCount;
         }
 

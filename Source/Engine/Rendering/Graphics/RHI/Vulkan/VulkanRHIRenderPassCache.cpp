@@ -177,7 +177,7 @@ namespace sw
     VkRenderPass VulkanRHIRenderPassCache::ensurePipelineRenderPass( VkDevice device, const PipelineKey& key, const VulkanRenderPassKey& passKey )
     {
         const ScopedMemoryTag memoryScope{ kMemoryTag };
-        ScopedLock<mutex>     lock{ _pipelineMutex };
+        scoped_lock<mutex>    lock{ _pipelineMutex };
         const auto            existing = _mapPipelineRenderPass.find( key );
         if ( existing != _mapPipelineRenderPass.end() )
             return existing->second.get();
@@ -191,8 +191,8 @@ namespace sw
 
     bool VulkanRHIRenderPassCache::tryGetComposite( const CompositeKey& key, CompositeRecord& outRecord ) const
     {
-        ScopedLock<mutex> lock{ _compositeMutex };
-        const auto        existing = _mapComposite.find( key );
+        scoped_lock<mutex> lock{ _compositeMutex };
+        const auto         existing = _mapComposite.find( key );
         if ( existing == _mapComposite.end() )
             return false;
         outRecord = existing->second.makeRecord();
@@ -204,7 +204,7 @@ namespace sw
                                                     CompositeRecord& outRecord )
     {
         const ScopedMemoryTag memoryScope{ kMemoryTag };
-        ScopedLock<mutex>     lock{ _compositeMutex };
+        scoped_lock<mutex>    lock{ _compositeMutex };
         const auto            existing = _mapComposite.find( key );
         if ( existing != _mapComposite.end() )
         {
@@ -247,7 +247,7 @@ namespace sw
     {
         if ( texture == nullptr )
             return;
-        ScopedLock<mutex> lock{ _compositeMutex };
+        scoped_lock<mutex> lock{ _compositeMutex };
         for ( auto it = _mapComposite.begin(); it != _mapComposite.end(); )
         {
             bool bUses = ( it->first._depth == texture );
@@ -271,11 +271,11 @@ namespace sw
     {
         // 맵을 비우면 원소가 든 핸들이 함께 놓인다.
         {
-            ScopedLock<mutex> lock{ _compositeMutex };
+            scoped_lock<mutex> lock{ _compositeMutex };
             _mapComposite.clear();
         }
         {
-            ScopedLock<mutex> lock{ _pipelineMutex };
+            scoped_lock<mutex> lock{ _pipelineMutex };
             _mapPipelineRenderPass.clear();
         }
     }

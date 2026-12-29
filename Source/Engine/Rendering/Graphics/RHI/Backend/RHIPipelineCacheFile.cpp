@@ -2,7 +2,7 @@
 
 #include "Engine/Rendering/Graphics/RHI/Backend/RHIPipelineCacheFile.h"
 
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
@@ -133,7 +133,7 @@ namespace sw
 
     expected<void> RHIProgramBinaryTable::load( const vector<uint8>& bytes, uint64 driverHash )
     {
-        const ScopedLock<mutex> lock{ _mutex };
+        const scoped_lock<mutex> lock{ _mutex };
         _mapEntry.clear();
         _byteCount = 0;
         if ( bytes.empty() )
@@ -172,7 +172,7 @@ namespace sw
 
     bool RHIProgramBinaryTable::serialize( uint64 driverHash, vector<uint8>& outBytes ) const
     {
-        const ScopedLock<mutex> lock{ _mutex };
+        const scoped_lock<mutex> lock{ _mutex };
         outBytes.clear();
         if ( _mapEntry.empty() )
             return false;
@@ -194,8 +194,8 @@ namespace sw
 
     bool RHIProgramBinaryTable::tryGet( uint64 key, uint32& outBinaryFormat, vector<uint8>& outBinary ) const
     {
-        const ScopedLock<mutex> lock{ _mutex };
-        const auto              iter = _mapEntry.find( key );
+        const scoped_lock<mutex> lock{ _mutex };
+        const auto               iter = _mapEntry.find( key );
         if ( iter == _mapEntry.end() )
             return false;
         outBinaryFormat = iter->second._binaryFormat;
@@ -205,14 +205,14 @@ namespace sw
 
     void RHIProgramBinaryTable::store( uint64 key, uint32 binaryFormat, vector<uint8> binary )
     {
-        const ScopedLock<mutex> lock{ _mutex };
+        const scoped_lock<mutex> lock{ _mutex };
         storeLocked( key, binaryFormat, std::move( binary ) );
     }
 
     void RHIProgramBinaryTable::remove( uint64 key )
     {
-        const ScopedLock<mutex> lock{ _mutex };
-        const auto              iter = _mapEntry.find( key );
+        const scoped_lock<mutex> lock{ _mutex };
+        const auto               iter = _mapEntry.find( key );
         if ( iter == _mapEntry.end() )
             return;
         _byteCount -= iter->second._binary.size();
@@ -221,7 +221,7 @@ namespace sw
 
     uint64 RHIProgramBinaryTable::getByteCount() const
     {
-        const ScopedLock<mutex> lock{ _mutex };
+        const scoped_lock<mutex> lock{ _mutex };
         return _byteCount;
     }
 

@@ -68,13 +68,13 @@ namespace sw
 
     void RHIBufferStrideTable::recordInternal( RHIBufferSRVIndex buffer, uint32 stride )
     {
-        ScopedLock<shared_mutex> lock{ _pState->_mutex };
+        scoped_lock<shared_mutex> lock{ _pState->_mutex };
         _pState->_mapStride[buffer] = stride;
     }
 
     void RHIBufferStrideTable::removeInternal( RHIBufferSRVIndex buffer )
     {
-        ScopedLock<shared_mutex> lock{ _pState->_mutex };
+        scoped_lock<shared_mutex> lock{ _pState->_mutex };
         _pState->_mapStride.erase( buffer );
     }
 
@@ -83,9 +83,9 @@ namespace sw
         uint32 stride = 0;
         if constexpr ( kRecordsBufferStride )
         {
-            ScopedSharedLock<shared_mutex> lock{ _pState->_mutex };
-            const auto                     it = _pState->_mapStride.find( buffer );
-            stride                            = it != _pState->_mapStride.end() ? it->second : 0u;
+            shared_lock<shared_mutex> lock{ _pState->_mutex };
+            const auto                it = _pState->_mapStride.find( buffer );
+            stride                       = it != _pState->_mapStride.end() ? it->second : 0u;
         }
         return stride;
     }

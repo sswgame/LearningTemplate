@@ -9,8 +9,8 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
-#include "Core/Concurrency/ScopedLock.h"
-#include "Core/Concurrency/SpinLock.h"
+#include "Core/Concurrency/scoped_lock.h"
+#include "Core/Concurrency/spin_lock.h"
 #include "Core/Container/vector.h"
 
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIBufferTransition.h"
@@ -92,7 +92,7 @@ namespace sw
         /** @brief 밉 수 · 면 수를 정하고 전체를 @p state 로 둡니다. 자원을 만들 때 한 번 부른다. */
         void initialize( uint16 mipCount, uint16 sliceCount, TState state )
         {
-            ScopedLock<SpinLock> lock{ _lock };
+            scoped_lock<spin_lock> lock{ _lock };
             _mipCount   = mipCount > 0 ? mipCount : 1u;
             _sliceCount = sliceCount > 0 ? sliceCount : 1u;
             _whole      = state;
@@ -102,7 +102,7 @@ namespace sw
         /** @brief 모든 서브리소스가 같은 상태면 그 값과 true, 갈라졌으면 false 입니다. */
         [[nodiscard]] bool tryLoadWhole( TState& outState ) const
         {
-            ScopedLock<SpinLock> lock{ _lock };
+            scoped_lock<spin_lock> lock{ _lock };
             outState = _whole;
             return _listState.empty();
         }
@@ -110,7 +110,7 @@ namespace sw
         /** @brief 전체를 @p state 로 덮어씁니다(배리어를 이미 낸 쪽). */
         void storeWhole( TState state )
         {
-            ScopedLock<SpinLock> lock{ _lock };
+            scoped_lock<spin_lock> lock{ _lock };
             _whole = state;
             _listState.clear();
         }
@@ -123,10 +123,10 @@ namespace sw
         template <typename FnEmit>
         uint32 transitionTo( const RHISubresourceRange& range, TState desired, FnEmit&& emit )
         {
-            ScopedLock<SpinLock> lock{ _lock };
-            const uint32         mipEnd   = clampEnd( range._firstMip, range._mipCount, _mipCount );
-            const uint32         sliceEnd = clampEnd( range._firstSlice, range._sliceCount, _sliceCount );
-            const bool           bWhole   = range._firstMip == 0 && mipEnd == _mipCount && range._firstSlice == 0 && sliceEnd == _sliceCount;
+            scoped_lock<spin_lock> lock{ _lock };
+            const uint32           mipEnd   = clampEnd( range._firstMip, range._mipCount, _mipCount );
+            const uint32           sliceEnd = clampEnd( range._firstSlice, range._sliceCount, _sliceCount );
+            const bool             bWhole   = range._firstMip == 0 && mipEnd == _mipCount && range._firstSlice == 0 && sliceEnd == _sliceCount;
             if ( _listState.empty() )
             {
                 if ( _whole == desired )
@@ -164,7 +164,7 @@ namespace sw
         template <typename FnVisit>
         void forEachState( FnVisit&& visit ) const
         {
-            ScopedLock<SpinLock> lock{ _lock };
+            scoped_lock<spin_lock> lock{ _lock };
             if ( _listState.empty() )
             {
                 visit( kWholeResource, _whole );
@@ -196,7 +196,7 @@ namespace sw
 
         void copyFrom( const RHITrackedSubresourceState& other )
         {
-            ScopedLock<SpinLock> otherLock{ other._lock };
+            scoped_lock<spin_lock> otherLock{ other._lock };
             _mipCount   = other._mipCount;
             _sliceCount = other._sliceCount;
             _whole      = other._whole;
@@ -204,10 +204,10 @@ namespace sw
         }
 
     private:
-        mutable SpinLock _lock;
-        uint16           _mipCount{ 1 };
-        uint16           _sliceCount{ 1 };
-        TState           _whole{};
-        vector<TState>   _listState; ///< 갈라졌을 때만 서브리소스마다 하나(`mip + slice * _mipCount`). 모두 같으면 비운다
+        mutable spin_lock _lock;
+        uint16            _mipCount{ 1 };
+        uint16            _sliceCount{ 1 };
+        TState            _whole{};
+        vector<TState>    _listState; ///< 갈라졌을 때만 서브리소스마다 하나(`mip + slice * _mipCount`). 모두 같으면 비운다
     };
 } // namespace sw

@@ -71,7 +71,7 @@ namespace sw
     void LinuxSplashChannel::request( LinuxSplashWakeReason reason, const PaintState* pState )
     {
         {
-            const ScopedLock<mutex> lock{ _mutex };
+            const scoped_lock<mutex> lock{ _mutex };
             if ( pState != nullptr )
                 _paintState = *pState;
             _requestMask |= LinuxSplashThreadInternal::toBit( reason );
@@ -115,7 +115,7 @@ namespace sw
         {
             uint64 count = 0;
             (void)::read( _wakeFD, &count, sizeof( count ) ); // 쌓인 깨우기를 비운다. 요청은 아래 잠금 안의 표지가 말한다
-            const ScopedLock<mutex> lock{ _mutex };
+            const scoped_lock<mutex> lock{ _mutex };
             wakeMask |= _requestMask;
             if ( ( _requestMask & Internal::toBit( LinuxSplashWakeReason::Redraw ) ) != 0 )
                 outState = _paintState;

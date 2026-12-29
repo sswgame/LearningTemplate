@@ -6,7 +6,7 @@
 #include "Core/Base/CharUtil.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/atomic.h"
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/FileWritePolicy.h"
@@ -177,14 +177,14 @@ namespace sw
     {
         // 앞 것은 잠금 밖에서 놓는다(잎 잠금 안에서 해제하지 않는다).
         {
-            ScopedLock<mutex> lock{ _writeGuardMutex };
+            scoped_lock<mutex> lock{ _writeGuardMutex };
             std::swap( _pWriteGuard, pGuard );
         }
     }
 
     shared_ptr<const AutomationWriteGuard> AutomationScratchSubsystem::getWriteGuard() const
     {
-        ScopedLock<mutex> lock{ _writeGuardMutex };
+        scoped_lock<mutex> lock{ _writeGuardMutex };
         return _pWriteGuard;
     }
 

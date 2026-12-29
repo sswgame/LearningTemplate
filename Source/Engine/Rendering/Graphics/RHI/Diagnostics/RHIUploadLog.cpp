@@ -10,7 +10,7 @@ namespace sw
     template <typename THandle>
     void RHIUploadLog<THandle>::beginFrame()
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         ++_frameNumber;
         _frameThreadID = ThreadUtil::getCurrentThreadID();
         _usedThisFrame.clear();
@@ -19,7 +19,7 @@ namespace sw
     template <typename THandle>
     void RHIUploadLog<THandle>::endFrame()
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _frameThreadID = thread::id{};
     }
 
@@ -28,7 +28,7 @@ namespace sw
     {
         if ( handle == nullptr )
             return;
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         (void)_mapContentFrame.try_emplace( handle, _frameNumber );
     }
 
@@ -44,7 +44,7 @@ namespace sw
     template <typename THandle>
     void RHIUploadLog<THandle>::remove( THandle handle )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _mapContentFrame.erase( handle );
         _usedThisFrame.erase( handle.getPacked() );
     }
@@ -52,14 +52,14 @@ namespace sw
     template <typename THandle>
     bool RHIUploadLog<THandle>::hasRecordedUse( THandle handle ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return hasRecordedUseLocked( handle );
     }
 
     template <typename THandle>
     bool RHIUploadLog<THandle>::isUsedByFrameOnOtherThread( THandle handle ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         if ( _frameThreadID == ThreadUtil::getCurrentThreadID() )
             return false;
         return hasRecordedUseLocked( handle ) || hasEarlierContentLocked( handle );

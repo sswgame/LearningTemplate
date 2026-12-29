@@ -6,7 +6,7 @@
 
 namespace sw
 {
-    D3D11ImmediateContext::ScopedLock::ScopedLock( ID3D11DeviceContext* pContext, ID3D11Multithread* pMultithread )
+    D3D11ImmediateContext::scoped_lock::scoped_lock( ID3D11DeviceContext* pContext, ID3D11Multithread* pMultithread )
         : _pContext{ pContext }
         , _pMultithread{ pMultithread }
     {
@@ -14,7 +14,7 @@ namespace sw
             _pMultithread->Enter();
     }
 
-    D3D11ImmediateContext::ScopedLock::~ScopedLock()
+    D3D11ImmediateContext::scoped_lock::~scoped_lock()
     {
         if ( _pMultithread != nullptr )
             _pMultithread->Leave();
@@ -58,10 +58,10 @@ namespace sw
         _context.Reset();
     }
 
-    D3D11ImmediateContext::ScopedLock D3D11ImmediateContext::lock() const
+    D3D11ImmediateContext::scoped_lock D3D11ImmediateContext::lock() const
     {
         SW_ASSERT( isValid() );
-        return ScopedLock{ _context.Get(), _multithread.Get() };
+        return scoped_lock{ _context.Get(), _multithread.Get() };
     }
 } // namespace sw
 

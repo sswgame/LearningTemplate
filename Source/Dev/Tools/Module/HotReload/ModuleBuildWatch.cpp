@@ -36,13 +36,13 @@ namespace sw
 
     void ModuleBuildWatch::notifyBuildStarted()
     {
-        ScopedLock<mutex> lock{ _buildMutex };
+        scoped_lock<mutex> lock{ _buildMutex };
         _buildEvent._bInProgress = true;
     }
 
     void ModuleBuildWatch::notifyBuildFinished( bool bSucceeded, string_view moduleName )
     {
-        ScopedLock<mutex> lock{ _buildMutex };
+        scoped_lock<mutex> lock{ _buildMutex };
         _buildEvent._bInProgress      = false;
         _buildEvent._bFinishedPending = true;
         _buildEvent._bSucceeded       = bSucceeded;
@@ -53,7 +53,7 @@ namespace sw
     {
         BuildEvent event;
         {
-            ScopedLock<mutex> lock{ _buildMutex };
+            scoped_lock<mutex> lock{ _buildMutex };
             // 매 프레임 도는 poll 이라 끝난 빌드가 있을 때만 모듈 이름을 옮긴다(복사하지 않는다)
             event._bInProgress = _buildEvent._bInProgress;
             if ( _buildEvent._bFinishedPending )

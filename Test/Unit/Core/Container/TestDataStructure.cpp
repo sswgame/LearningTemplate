@@ -1,12 +1,12 @@
 // 자료 구조 — DynamicBitset(연산 · 시프트 · 크기 다른 연산 거절 · parse · 블록 경계 모델 비교), ConcurrentQueue(단일 생산자 · 다중 생산자 동시성), sw::array · map · set ·
-// unordered_map · unordered_set(이종 조회 · 충돌 체인 지우기 · reserve · try_emplace) · deque · list, SpinLock, WorkStealingDeque, pair(EBO), vector 의 resize 성장, 예약 뒤 무할당 삽입 · 범위 구축(감사 C-9).
+// unordered_map · unordered_set(이종 조회 · 충돌 체인 지우기 · reserve · try_emplace) · deque · list, spin_lock, WorkStealingDeque, pair(EBO), vector 의 resize 성장, 예약 뒤 무할당 삽입 · 범위 구축(감사 C-9).
 #include "pch.h"
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Concurrency/Queue/ConcurrentQueue.h"
 #include "Core/Concurrency/Queue/WorkStealingDeque.h"
-#include "Core/Concurrency/ScopedLock.h"
-#include "Core/Concurrency/SpinLock.h"
+#include "Core/Concurrency/scoped_lock.h"
+#include "Core/Concurrency/spin_lock.h"
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/DynamicBitset.h"
@@ -96,7 +96,7 @@ namespace
     }
 
     /** @brief try_lock · unlock 을 단언 안에서 확인합니다. 잠금 상태를 단언 매크로 안에서 바꾸는 검사라 잠금 분석이 경로를 따라가지 못해 분석하지 않는다. */
-    SW_NO_THREAD_SAFETY_ANALYSIS void expectSpinLockTryLock( sw::SpinLock& spinLock )
+    SW_NO_THREAD_SAFETY_ANALYSIS void expectSpinLockTryLock( sw::spin_lock& spinLock )
     {
         SW_EXPECT_TRUE( spinLock.try_lock() );
         SW_EXPECT_TRUE( spinLock.isLocked() );
@@ -666,19 +666,19 @@ SW_TEST_CASE( DataStructureTest, DequeOperations )
 }
 
 /**
- * @brief [DataStructureTest] SpinLock 기본 lock/unlock, try_lock, isLocked 및 멀티스레드 상호 배제 검증
+ * @brief [DataStructureTest] spin_lock 기본 lock/unlock, try_lock, isLocked 및 멀티스레드 상호 배제 검증
  */
 SW_TEST_CASE( DataStructureTest, SpinLockMutualExclusion )
 {
-    sw::SpinLock spinLock;
+    sw::spin_lock spinLock;
     SW_EXPECT_FALSE( spinLock.isLocked() );
 
     // 1) try_lock 및 unlock
     expectSpinLockTryLock( spinLock );
 
-    // 2) lock & ScopedLock 연동
+    // 2) lock & scoped_lock 연동
     {
-        ScopedLock<SpinLock> lock{ spinLock };
+        scoped_lock<spin_lock> lock{ spinLock };
         SW_EXPECT_TRUE( spinLock.isLocked() );
     }
     SW_EXPECT_FALSE( spinLock.isLocked() );
@@ -698,7 +698,7 @@ SW_TEST_CASE( DataStructureTest, SpinLockMutualExclusion )
         {
             for ( int32 iterIndex = 0; iterIndex < kIterations; ++iterIndex )
             {
-                ScopedLock<SpinLock> lock{ spinLock };
+                scoped_lock<spin_lock> lock{ spinLock };
                 sharedCounter++;
             }
         } );

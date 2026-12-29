@@ -55,28 +55,28 @@ namespace sw::test
         /** @brief 지금까지의 시도(실패 포함)를 넘는 열기를 @p allowedOpenCount 번까지만 허락합니다. -1 이면 끝이 없습니다. */
         void setAllowedOpenCount( int32 allowedOpenCount )
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _allowedOpenCount = allowedOpenCount;
         }
         /** @brief 열린 연결을 모두 끊깁니다(`isAlive` 가 false 가 된다). */
         void loseAllConnections()
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             ++_generation;
         }
         int32 getOpenCount() const
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             return _openCount;
         }
         vector<Statement> getStatements() const
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             return _listStatement;
         }
         vector<string> getSQLLog() const
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             vector<string>    listSQL;
             for ( const Statement& statement : _listStatement )
             {
@@ -87,7 +87,7 @@ namespace sw::test
         /** @brief @p fragment 가 든 문장의 수입니다. */
         int32 countSQL( string_view fragment ) const
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             int32             count = 0;
             for ( const Statement& statement : _listStatement )
             {
@@ -98,7 +98,7 @@ namespace sw::test
         }
         void clearLog()
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _listStatement.clear();
         }
 
@@ -114,7 +114,7 @@ namespace sw::test
         /** @brief 연결이 받은 문장 하나에 답합니다. 연결만 부릅니다. */
         SQLResult answer( string_view sql, const SQLValue* pParam, int32 paramCount, SQLRowSet* pOutRowSet )
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             Statement&        statement = _listStatement.emplace_back();
             statement._sql              = string( sql );
             if ( paramCount > 0 )
@@ -143,7 +143,7 @@ namespace sw::test
 
         bool isGenerationAlive( uint32 generation ) const
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             return generation == _generation;
         }
 
@@ -159,7 +159,7 @@ namespace sw::test
 
         void addRule( string_view fragment, SQLResult result, vector<vector<SQLValue>> listRow, int64 affectedRowCount, int32 useCount )
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             Rule&             rule = *_listRule.emplace( _listRule.begin() );
             rule._fragment         = string( fragment );
             rule._result           = result;
@@ -215,7 +215,7 @@ namespace sw::test
         (void)secret;
         uint32 generation = 0;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             ++_openCount;
             if ( _allowedOpenCount == 0 )
                 return unexpected( Error{ ErrorType::InvalidArgument, "fake driver refused the connection" } );

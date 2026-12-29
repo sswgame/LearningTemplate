@@ -3,7 +3,7 @@
  * @brief 테스트가 `MemoryLocalStoreBackend` 의 비공개 함수와 값을 보는 곳입니다. 테스트(`Test/`)만 include 한다.
  */
 #pragma once
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 
 #include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackend.h"
 
@@ -23,7 +23,7 @@ namespace sw
 
         static void failNextWrite( MemoryLocalStoreBackend& self )
         {
-            ScopedLock<mutex> lock{ test::ReflectedFieldRead::edit<mutex>( self, kMutexField ) };
+            scoped_lock<mutex> lock{ test::ReflectedFieldRead::edit<mutex>( self, kMutexField ) };
             test::ReflectedFieldRead::write<uint8>( self, kFailNextWriteField, SW_TRUE );
         }
     };

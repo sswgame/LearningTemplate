@@ -96,7 +96,7 @@ namespace sw
 
             void push( Completion completion )
             {
-                ScopedLock<mutex> lock{ _mutex };
+                scoped_lock<mutex> lock{ _mutex };
                 _listCompletion.push_back( std::move( completion ) );
             }
         };

@@ -9,8 +9,8 @@
 #include "Core/Delegate/Subscription.h"
 
 #include "Core/Concurrency/Futex.h"
-#include "Core/Concurrency/ScopedLock.h"
-#include "Core/Concurrency/SpinLock.h"
+#include "Core/Concurrency/scoped_lock.h"
+#include "Core/Concurrency/spin_lock.h"
 #include "Core/Memory/Memory.h"
 
 namespace sw
@@ -19,7 +19,7 @@ namespace sw
      * @class SubscriptionControl
      * @brief 출처 하나의 구독 목록과 그 잠금을 든 제어 블록입니다. 출처가 첫 구독을 낼 때 한 번 할당합니다(구독 없는 출처는 할당 0).
      * @details 참조 수 = 출처 1 + 블록을 가리키는 구독 수. 마지막 참조가 블록을 지운다. 칸은 `Subscription` · `SubscriptionSource` 만 만진다.
-     *          정의는 이 파일에만 둔다. 구독 · 출처는 포인터만 들어 헤더가 SpinLock 을 끌어오지 않는다.
+     *          정의는 이 파일에만 둔다. 구독 · 출처는 포인터만 들어 헤더가 spin_lock 을 끌어오지 않는다.
      */
     class SubscriptionControl final
     {
@@ -47,7 +47,7 @@ namespace sw
         void waitForReleases( uint32 ownReleaseCount ) noexcept;
 
     private:
-        SpinLock                    _lock;                ///< 아래 칸과 구독의 `_link` · `_id` 를 지킨다
+        spin_lock                   _lock;                ///< 아래 칸과 구독의 `_link` · `_id` 를 지킨다
         SubscriptionSource*         _pSource{ nullptr };  ///< 구독을 낸 출처. 닫히면 nullptr
         IntrusiveList<Subscription> _listSubscription;    ///< 살아 있는 구독의 침입형 목록
         atomic<uint32>              _refCount{ 1 };       ///< 출처 1 + 블록을 가리키는 구독 수. 0 이 되면 블록을 지운다
@@ -150,7 +150,7 @@ namespace sw
         SubscriptionSource* pSource{ nullptr };
         uint64              id{ 0 };
         {
-            ScopedLock<SpinLock> lock{ pControl->_lock };
+            scoped_lock<spin_lock> lock{ pControl->_lock };
             if ( pControl->isLinkedLocked( *this ) )
             {
                 id      = _id;
@@ -179,7 +179,7 @@ namespace sw
         SubscriptionControl* const pControl = _pControl;
         if ( pControl == nullptr )
             return false;
-        ScopedLock<SpinLock> lock{ pControl->_lock };
+        scoped_lock<spin_lock> lock{ pControl->_lock };
         return pControl->isLinkedLocked( *this );
     }
 
@@ -188,7 +188,7 @@ namespace sw
         SubscriptionControl* const pControl = other._pControl;
         if ( pControl == nullptr )
             return;
-        ScopedLock<SpinLock> lock{ pControl->_lock };
+        scoped_lock<spin_lock> lock{ pControl->_lock };
         _pControl       = pControl; // 블록 참조가 그대로 옮겨 온다
         other._pControl = nullptr;
         if ( pControl->isLinkedLocked( other ) )
@@ -247,7 +247,7 @@ namespace sw
         subscription._pControl = pControl;
         subscription._id       = id;
         {
-            ScopedLock<SpinLock> lock{ pControl->_lock };
+            scoped_lock<spin_lock> lock{ pControl->_lock };
             pControl->_listSubscription.pushFront( subscription._link );
         }
         // 반환이 옮기면(NRVO 가 아니면) 이동 생성자가 목록 자리를 새 객체로 고친다.
@@ -260,7 +260,7 @@ namespace sw
         const bool                 bOpen    = pControl != nullptr && pControl != getClosedControl();
         if ( bOpen == false || subscription._pControl != pControl )
             return 0;
-        ScopedLock<SpinLock> lock{ pControl->_lock };
+        scoped_lock<spin_lock> lock{ pControl->_lock };
         return pControl->isLinkedLocked( subscription ) ? subscription._id : 0;
     }
 
@@ -269,8 +269,8 @@ namespace sw
         SubscriptionControl* const pControl = _pControl.load( std::memory_order_acquire );
         if ( pControl == nullptr || pControl == getClosedControl() )
             return;
-        ScopedLock<SpinLock> lock{ pControl->_lock };
-        Subscription* const  pFound = pControl->_listSubscription.findIf( [id]( const Subscription& subscription )
+        scoped_lock<spin_lock> lock{ pControl->_lock };
+        Subscription* const    pFound = pControl->_listSubscription.findIf( [id]( const Subscription& subscription )
         { return subscription._id == id; } );
         if ( pFound != nullptr )
             pControl->unlinkLocked( *pFound );
@@ -281,7 +281,7 @@ namespace sw
         SubscriptionControl* const pControl = _pControl.load( std::memory_order_acquire );
         if ( pControl == nullptr || pControl == getClosedControl() )
             return;
-        ScopedLock<SpinLock> lock{ pControl->_lock };
+        scoped_lock<spin_lock> lock{ pControl->_lock };
         pControl->unlinkAllLocked();
     }
 
@@ -291,7 +291,7 @@ namespace sw
         if ( pControl == nullptr || pControl == getClosedControl() )
             return;
         {
-            ScopedLock<SpinLock> lock{ pControl->_lock };
+            scoped_lock<spin_lock> lock{ pControl->_lock };
             pControl->_pSource = nullptr; // 이 뒤로 어느 구독도 해제를 시작하지 않는다
             pControl->unlinkAllLocked();
         }
@@ -310,7 +310,7 @@ namespace sw
             return;
         }
         {
-            ScopedLock<SpinLock> lock{ pControl->_lock };
+            scoped_lock<spin_lock> lock{ pControl->_lock };
             pControl->_pSource = this;
         }
         _pControl.store( pControl, std::memory_order_release );
@@ -323,7 +323,7 @@ namespace sw
             return;
         _pControl.store( nullptr, std::memory_order_release ); // 옮기는 출처는 한 스레드 형식뿐이라 이 칸을 다투는 쪽이 없다
         {
-            ScopedLock<SpinLock> lock{ pControl->_lock };
+            scoped_lock<spin_lock> lock{ pControl->_lock };
             pControl->_pSource = nullptr;
             pControl->unlinkAllLocked();
         }

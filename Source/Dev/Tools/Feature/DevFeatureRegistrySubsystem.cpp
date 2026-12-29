@@ -48,7 +48,7 @@ namespace sw
     void DevFeatureRegistrySubsystem::setEngineRunning( bool bRunning )
     {
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _bEngineRunning = bRunning ? SW_TRUE : SW_FALSE;
         }
         reconcile();
@@ -65,7 +65,7 @@ namespace sw
         Subscription subscription;
         {
             const ScopedDeferredLog deferredLog; // 잠금은 잎이다 — 거절 로그와 붙이기는 놓은 뒤에 한다
-            ScopedLock<mutex>       lock{ _mutex };
+            scoped_lock<mutex>      lock{ _mutex };
             subscription = _registration.subscribe( pRegistration, "Dev feature", pRegistration->_pName );
         }
         if ( subscription.isActive() )
@@ -76,7 +76,7 @@ namespace sw
     void DevFeatureRegistrySubsystem::releaseEntry( const DevFeatureRegistration* pRegistration )
     {
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             if ( _registration.remove( pRegistration ) == false )
                 return; // 이미 빠진 기능이면 할 일이 없다
         }
@@ -88,8 +88,8 @@ namespace sw
         vector<unique_ptr<DevFeatureCleanupList>> listReleased;
         vector<const DevFeatureRegistration*>     listToAttach;
         {
-            ScopedLock<mutex> lock{ _mutex };
-            const bool        bRunning = _bEngineRunning == SW_TRUE;
+            scoped_lock<mutex> lock{ _mutex };
+            const bool         bRunning = _bEngineRunning == SW_TRUE;
             // 뒤에 붙은 것부터 훑어 내보낸다 — 풀기는 붙인 역순이다. 등록 목록은 잠금 아래 이 반복에서 읽는다(람다 본문은 스레드 안전 분석이 잠금을 쥔 것으로 보지 못한다).
             for ( size_t index = _listAttached.size(); index > 0; --index )
             {
@@ -122,7 +122,7 @@ namespace sw
                 pCleanupList->release();
                 SW_LOG_ERROR_ID( "DevFeatureRegistry.AttachFailed", "Dev feature %# could not attach - it stays off until its module reloads", pRegistration->_pName );
             }
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _attachTotal += bSucceeded ? 1 : 0;
             _listAttached.push_back( Attached{ pRegistration, std::move( pCleanupList ), static_cast<uint8>( bSucceeded ? SW_TRUE : SW_FALSE ) } );
         }
@@ -130,21 +130,21 @@ namespace sw
 
     uint64 DevFeatureRegistrySubsystem::getAttachTotal() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _attachTotal;
     }
 
     size_t DevFeatureRegistrySubsystem::getAttachedCount() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return static_cast<size_t>( ContainerUtil::countIf( _listAttached, []( const Attached& attached )
         { return attached._bSucceeded == SW_TRUE; } ) );
     }
 
     size_t DevFeatureRegistrySubsystem::getCleanupCount() const
     {
-        ScopedLock<mutex> lock{ _mutex };
-        size_t            count = 0;
+        scoped_lock<mutex> lock{ _mutex };
+        size_t             count = 0;
         for ( const Attached& attached : _listAttached )
         {
             count += attached._pCleanupList->getCleanupCount();

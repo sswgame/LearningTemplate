@@ -2,8 +2,8 @@
 
 #include "Core/Diagnostics/CrashHandler.h"
 
-#include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Diagnostics/CallStackCapture.h"
 #include "Core/Diagnostics/CrashHandlerProcessHook.h"
@@ -92,7 +92,7 @@ namespace sw
     void CrashHandler::install()
     {
         const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       lock{ getChainMutex() };
+        scoped_lock<mutex>      lock{ getChainMutex() };
         if ( _bInstalled == SW_TRUE )
             return;
         (void)Process::getSessionID(); // 크래시 경로에서 만들지 않게 지금 만든다(`Process::getSessionID` 설명)
@@ -106,7 +106,7 @@ namespace sw
 
     void CrashHandler::uninstall()
     {
-        ScopedLock<mutex> lock{ getChainMutex() };
+        scoped_lock<mutex> lock{ getChainMutex() };
         if ( _bInstalled == SW_FALSE )
             return;
         // 사슬에서 이 처리기를 뺀다. 보통 가장 안쪽(나중에 설치한 것)이지만, 순서가 어긋나도 사슬이 끊기지 않게 어디서든 뺀다.
@@ -195,7 +195,7 @@ namespace sw
             SW_LOW_LEVEL_WARNING_ID( "CrashHandler.ReportFolderTooLong", "crash report folder is longer than %u bytes - reports keep no folder", ReportFolderText::capacity() );
             return;
         }
-        ScopedLock<SpinLock> lock{ _reportFolderWriterLock };
+        scoped_lock<spin_lock> lock{ _reportFolderWriterLock };
         // 쓰기는 잠금 안에서 하나뿐이라 겹칠 일이 없다.
         const bool bWritten = _reportFolder.tryWrite( folder );
         SW_ASSERT( bWritten );

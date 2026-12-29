@@ -4,8 +4,8 @@
 
 #include "Core/Base/Constants.h"
 #include "Core/Base/atomic.h"
-#include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Encoding/PercentUtil.h"
 #include "Core/File/PathUtil.h"

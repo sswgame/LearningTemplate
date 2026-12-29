@@ -2,7 +2,7 @@
 
 #include "Engine/World/Object/Component/SceneMoveQueue.h"
 
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Log/Logger.h"
 
 #include "Engine/Base/EngineThreadAccess.h"
@@ -42,7 +42,7 @@ namespace sw
                 queue._listScratch.data()[scratch].push_back( slot ); // 스레드마다 제 칸만 — 바깥 목록은 구독 때 잡고 바뀌지 않는다
                 continue;
             }
-            ScopedLock<SpinLock> lock{ _sharedLock };
+            scoped_lock<spin_lock> lock{ _sharedLock };
             queue._listShared.push_back( slot );
         }
     }
@@ -138,7 +138,7 @@ namespace sw
         {
             takeSlots( listSlot );
         }
-        ScopedLock<SpinLock> lock{ _pDispatch->_sharedLock };
+        scoped_lock<spin_lock> lock{ _pDispatch->_sharedLock };
         takeSlots( queue._listShared );
     }
 } // namespace sw

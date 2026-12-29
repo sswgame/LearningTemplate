@@ -54,7 +54,7 @@ namespace sw::editor
 
     void EditorExternalToolJob::takeLines( vector<string>& inoutListLine )
     {
-        ScopedLock<mutex> lock{ _pLiveOutput->_mutex };
+        scoped_lock<mutex> lock{ _pLiveOutput->_mutex };
         for ( string& line : _pLiveOutput->_listLine )
         {
             inoutListLine.push_back( std::move( line ) );
@@ -101,7 +101,7 @@ namespace sw::editor
                     line.pop_back();
                 }
                 result._listLine.push_back( line );
-                ScopedLock<mutex> lock{ pLiveOutput->_mutex };
+                scoped_lock<mutex> lock{ pLiveOutput->_mutex };
                 pLiveOutput->_listLine.push_back( line ); // 도는 동안 게임 스레드가 가져간다(`takeLines`)
             }
             const expected<int32> waited = pProcess->waitForExit();

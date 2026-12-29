@@ -2,7 +2,7 @@
 
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
-#include "Core/Concurrency/SpinLock.h"
+#include "Core/Concurrency/spin_lock.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/MathUtil.h"
@@ -85,7 +85,7 @@ namespace sw
         if ( getOwner().isSteppedOut() )
             return; // 가속 · 흐름은 합이다(`PhysicsFieldSample::combine`)
         // 필드도 명령과 같은 칸 잠금 아래다(`_pendingField` 설명).
-        ScopedLock<SpinLock> lock{ _motion.getCommandLock() };
+        scoped_lock<spin_lock> lock{ _motion.getCommandLock() };
         _pendingField.combine( sample );
     }
 
@@ -180,7 +180,7 @@ namespace sw
         if ( pScene == nullptr )
             return;
         {
-            ScopedLock<SpinLock> lock{ _motion.getCommandLock() };
+            scoped_lock<spin_lock> lock{ _motion.getCommandLock() };
             _frameField   = _pendingField; // 이번 게임 프레임의 필드 — 스텝이 없는 프레임이 끼어도 두 번 쌓이지 않는다
             _pendingField = PhysicsFieldSample{};
         }

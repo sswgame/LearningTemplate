@@ -1,6 +1,6 @@
 /**
  * @file mutex.h
- * @brief 엔진의 잠금 타입(`sw::mutex` · `sw::shared_mutex`)과 잠금 가드(`ScopedLock` · `ScopedSharedLock` · `UniqueLock`, `ScopedLock.h`)입니다.
+ * @brief 엔진의 잠금 타입(`sw::mutex` · `sw::shared_mutex`)과 잠금 가드(`scoped_lock` · `shared_lock` · `unique_lock`, `scoped_lock.h`)입니다.
  * @details 잠금은 잎 잠금이다 — 쥔 채 로그 · 콜백 · 장치 · 외부 호출을 하지 않는다(결정 5-3). 그 규칙을 세 겹으로 지킨다.
  *          - 형식: 잠금 타입은 `SW_CAPABILITY` 이고(`ThreadRole.h`), clang 빌드는 `-Wthread-safety` 로 `SW_GUARDED_BY` · `SW_REQUIRES_LOCK` 계약을 컴파일 때 본다.
  *          - 실행(검사 구성): 이 스레드가 쥔 잠금 목록을 두고 로거가 쥔 수(`mutex::getHeldLockDepth`) 0 을 단언한다. 잠금 안의 호출이 남기는 줄은 `ScopedDeferredLog` 이 놓은 뒤로 미룬다 — 호출 그래프를 건너는 위반은 형식이 못 본다.
@@ -13,8 +13,8 @@
 #include "Core/Base/ObserverSlot.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
-#include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/ThreadRole.h"
+#include "Core/Concurrency/scoped_lock.h"
 
 #include <mutex>
 #include <shared_mutex>

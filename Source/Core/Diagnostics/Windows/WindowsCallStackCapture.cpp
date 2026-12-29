@@ -66,7 +66,7 @@ namespace sw
     void CallStackCapture::initializePlatform()
     {
         const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       lock{ s_symbolMutex };
+        scoped_lock<mutex>      lock{ s_symbolMutex };
         SymSetOptions( SYMOPT_UNDNAME | SYMOPT_DEFERRED_LOADS | SYMOPT_LOAD_LINES );
         HANDLE process = GetCurrentProcess();
         SymInitialize( process, nullptr, FALSE );
@@ -76,8 +76,8 @@ namespace sw
 
     void CallStackCapture::shutdownPlatform()
     {
-        ScopedLock<mutex> lock{ s_symbolMutex };
-        HANDLE            process = GetCurrentProcess();
+        scoped_lock<mutex> lock{ s_symbolMutex };
+        HANDLE             process = GetCurrentProcess();
         SymCleanup( process );
     }
 
@@ -117,9 +117,9 @@ namespace sw
         frame.AddrFrame.Mode = AddrModeFlat;
         frame.AddrStack.Mode = AddrModeFlat;
 
-        HANDLE            process = GetCurrentProcess();
-        HANDLE            thread  = ( pPlatformThread != nullptr ) ? static_cast<HANDLE>( pPlatformThread ) : GetCurrentThread();
-        ScopedLock<mutex> lock{ s_symbolMutex }; // StackWalk64 도 dbghelp 의 전역 상태를 쓴다.
+        HANDLE             process = GetCurrentProcess();
+        HANDLE             thread  = ( pPlatformThread != nullptr ) ? static_cast<HANDLE>( pPlatformThread ) : GetCurrentThread();
+        scoped_lock<mutex> lock{ s_symbolMutex }; // StackWalk64 도 dbghelp 의 전역 상태를 쓴다.
         while ( outStack._frameCount < DeepCallStack::kMaxFrames )
         {
             if ( StackWalk64( machineType, process, thread, &frame, &walkContext,
@@ -139,7 +139,7 @@ namespace sw
         // 크래시 경로에서도 불리므로 절대 막히면 안 된다. 다른 스레드가 심볼 변환 중이면 교착 대신 주소만 출력한다
         // (맵 파일로 나중에 풀 수 있다). 이 관문은 플랫폼 공통이고, 그 아래 본체만 플랫폼마다 완전히 다르다
         // (DbgHelp 와 backtrace_symbols).
-        UniqueLock<mutex> lock{ s_symbolMutex, std::defer_lock };
+        unique_lock<mutex> lock{ s_symbolMutex, std::defer_lock };
         if ( lock.try_lock() == false )
             return CallStackCapture::formatRawFrames( ppFrame, frameCount );
 

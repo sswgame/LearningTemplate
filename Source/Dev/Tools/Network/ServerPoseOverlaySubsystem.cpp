@@ -287,7 +287,7 @@ namespace sw
         if ( taskManager.isTaskGroupComplete( _pollTaskGroup ) == false )
             return; // 앞 읽기가 아직 돈다 — 겹쳐 내지 않는다(연결은 한 태스크만 만진다)
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             if ( MonotonicClock::now() < _nextPollTime )
                 return;
         }
@@ -309,7 +309,7 @@ namespace sw
         const bool        bReceived = reply.has_value();
         if ( _pClient->isConnected() && bReceived == false )
             _pClient->disconnect();
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         if ( bReceived )
         {
             _latestText = std::move( *reply );
@@ -344,7 +344,7 @@ namespace sw
         if ( pManager == nullptr )
             return;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             if ( _bReceived == false )
                 return;
             if ( _latestText != _parsedText )
@@ -405,13 +405,13 @@ namespace sw
                 label.append( ' ' ).append( delta._angleDegrees ).append( " deg" );
             queue.drawText( origin, delta._server, label.view(), kErrorColor, Duration::zero(), category );
         }
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _listDelta = std::move( listDelta );
     }
 
     bool ServerPoseOverlaySubsystem::describe( string& outText ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         if ( _bReceived == false )
             return false;
         float32 maxDistance = 0.0f;

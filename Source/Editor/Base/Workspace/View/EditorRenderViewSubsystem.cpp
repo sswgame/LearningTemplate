@@ -48,13 +48,13 @@ namespace sw::editor
     void EditorRenderViewSubsystem::publishUIFrame( uint32 uiRedrawReasons )
     {
         _uiFrame._redrawReasons = uiRedrawReasons;
-        ScopedLock<mutex> lock{ _publishedMutex };
+        scoped_lock<mutex> lock{ _publishedMutex };
         _publishedFrame = _uiFrame;
     }
 
     EditorUIFrameOutput EditorRenderViewSubsystem::getPublishedUIFrame() const
     {
-        ScopedLock<mutex> lock{ _publishedMutex };
+        scoped_lock<mutex> lock{ _publishedMutex };
         return _publishedFrame;
     }
 
@@ -74,11 +74,11 @@ namespace sw::editor
         _uiFrame         = EditorUIFrameOutput{};
         _screenshotState = EditorScreenshotState{};
         {
-            ScopedLock<mutex> lock{ _targetStatesMutex };
+            scoped_lock<mutex> lock{ _targetStatesMutex };
             _publishedTargets = EditorTargetSnapshot{};
         }
         {
-            ScopedLock<mutex> lock{ _publishedMutex };
+            scoped_lock<mutex> lock{ _publishedMutex };
             _publishedFrame = EditorUIFrameOutput{};
         }
         _bGameInputFocusedLastFrame = SW_FALSE;
@@ -89,7 +89,7 @@ namespace sw::editor
     {
         // UI 프레임 시작 — 그리기 표시를 지우고, 게임 스레드가 넘긴 타깃 값(받은 렌더 텍스처 · 요청한 크기)을 이번 프레임 값으로 받는다.
         {
-            ScopedLock<mutex> lock{ _targetStatesMutex };
+            scoped_lock<mutex> lock{ _targetStatesMutex };
             _uiTargets = _publishedTargets;
         }
         for ( EditorUIFrameOutput::ViewMark& mark : _uiFrame._arrView )
@@ -145,7 +145,7 @@ namespace sw::editor
             applyIfReady( preview._target );
             states._listPreview.push_back( EditorPreviewTargetState{ EditorRenderViewSubsystemInternal::capture( preview._target ), preview._id } );
         }
-        ScopedLock<mutex> lock{ _targetStatesMutex };
+        scoped_lock<mutex> lock{ _targetStatesMutex };
         _publishedTargets = states; // 복사 대입이라 게시 쪽 저장 공간도 다시 쓴다
     }
 

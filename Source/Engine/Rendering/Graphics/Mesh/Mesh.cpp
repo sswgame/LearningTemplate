@@ -4,7 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/atomic.h"
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
@@ -918,7 +918,7 @@ namespace sw
 
     bool Mesh::tryRetainCPUVertices()
     {
-        ScopedLock<mutex> lock{ _cpuVertexMutex };
+        scoped_lock<mutex> lock{ _cpuVertexMutex };
         if ( _bHoldsCPUVertices.load( std::memory_order_acquire ) == SW_FALSE )
             return false;
         _cpuAccess.store( MeshCPUAccess::Keep, std::memory_order_release );
@@ -928,7 +928,7 @@ namespace sw
     bool Mesh::retainCPUVertices()
     {
         const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       lock{ _cpuVertexMutex };
+        scoped_lock<mutex>      lock{ _cpuVertexMutex };
         if ( _bHoldsCPUVertices.load( std::memory_order_acquire ) == SW_FALSE && reloadCPUVertices() == false )
             return false;
         _cpuAccess.store( MeshCPUAccess::Keep, std::memory_order_release ); // 정점을 채운 뒤다 — 토큰을 얻은 스레드는 채운 정점을 본다
@@ -952,13 +952,13 @@ namespace sw
     bool Mesh::ensureCPUVertices()
     {
         const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       lock{ _cpuVertexMutex };
+        scoped_lock<mutex>      lock{ _cpuVertexMutex };
         return _bHoldsCPUVertices.load( std::memory_order_acquire ) != SW_FALSE || reloadCPUVertices();
     }
 
     void Mesh::releaseCPUVertices()
     {
-        ScopedLock<mutex> lock{ _cpuVertexMutex };
+        scoped_lock<mutex> lock{ _cpuVertexMutex };
         if ( getCPUAccess() == MeshCPUAccess::Keep )
             return;
         _bHoldsCPUVertices.store( SW_FALSE, std::memory_order_release );
@@ -1579,7 +1579,7 @@ namespace sw
         // 사본은 잠금 밖에서 만든다 - 렌더 스레드가 잠금을 오래 기다리지 않게 한다
         shared_ptr<const vector<float4>> program = listProgram.empty() ? nullptr : sw::make_shared<const vector<float4>>( listProgram );
         {
-            ScopedLock<mutex> lock{ _deformProgramMutex };
+            scoped_lock<mutex> lock{ _deformProgramMutex };
             _deformProgram = std::move( program );
         }
         _deformProgramGeneration.fetch_add( 1u, std::memory_order_acq_rel );
@@ -1587,7 +1587,7 @@ namespace sw
 
     shared_ptr<const vector<float4>> Mesh::getGPUDeformProgram() const
     {
-        ScopedLock<mutex> lock{ _deformProgramMutex };
+        scoped_lock<mutex> lock{ _deformProgramMutex };
         return _deformProgram;
     }
 

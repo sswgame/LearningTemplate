@@ -181,8 +181,8 @@ namespace sw
         if ( pName == nullptr )
             return nullptr;
 
-        const utf8*       pFileText = pFile != nullptr ? pFile : ""; // 저장소는 nullptr 대신 빈 글을 담는다
-        ScopedLock<mutex> lock{ ProfilerBackendInternal::s_siteMutex };
+        const utf8*        pFileText = pFile != nullptr ? pFile : ""; // 저장소는 nullptr 대신 빈 글을 담는다
+        scoped_lock<mutex> lock{ ProfilerBackendInternal::s_siteMutex };
         for ( uint32 index = 0; index < ProfilerBackendInternal::s_siteCount; ++index )
         {
             const ProfileZoneSite& site       = ProfilerBackendInternal::s_arrSite[index];
@@ -210,7 +210,7 @@ namespace sw
 
     const utf8* ProfilerBackend::internName( const utf8* pName )
     {
-        ScopedLock<mutex> lock{ ProfilerBackendInternal::s_siteMutex };
+        scoped_lock<mutex> lock{ ProfilerBackendInternal::s_siteMutex };
         return ProfilerBackendInternal::s_nameArena.intern( pName );
     }
 } // namespace sw

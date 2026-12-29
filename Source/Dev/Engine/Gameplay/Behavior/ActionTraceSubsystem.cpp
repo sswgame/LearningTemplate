@@ -37,7 +37,7 @@ namespace sw
 
     const utf8* ActionTraceSubsystem::findGameInstanceStateName() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _listEntry.empty() ? nullptr : "action trace entries";
     }
 
@@ -53,8 +53,8 @@ namespace sw
 
     void ActionTraceSubsystem::record( const ActionEntry& entry, const ActionContext& context, ActionResult result )
     {
-        ScopedLock<mutex> lock{ _mutex };
-        ActionTraceEntry  slot;
+        scoped_lock<mutex> lock{ _mutex };
+        ActionTraceEntry   slot;
         slot._name.assignTruncated( entry._pName != nullptr ? string_view( entry._pName ) : string_view{} );
         slot._sequence     = ++_recordedCount;
         slot._result       = result;
@@ -66,7 +66,7 @@ namespace sw
     void ActionTraceSubsystem::collect( vector<ActionTraceEntry>& outListEntry ) const
     {
         outListEntry.clear();
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         for ( const ActionTraceEntry& entry : _listEntry )
         {
             outListEntry.push_back( entry );
@@ -75,7 +75,7 @@ namespace sw
 
     void ActionTraceSubsystem::clear()
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _listEntry.clear();
         _recordedCount = 0;
     }

@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Base/atomic.h"
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/PagedArray.h"
 
@@ -29,7 +29,7 @@ namespace
 
         static int32 getWaiterCount( const SQLConnectionPool& self )
         {
-            ScopedLock<mutex> lock{ const_cast<mutex&>( test::ReflectedFieldRead::readReference<mutex>( self, kMutexField ) ) };
+            scoped_lock<mutex> lock{ const_cast<mutex&>( test::ReflectedFieldRead::readReference<mutex>( self, kMutexField ) ) };
             return test::ReflectedFieldRead::read<int32>( self, kWaiterCountField );
         }
     };

@@ -48,7 +48,7 @@ SW_TEST_CASE( ToolStateTest, ResetRestoresEveryStartValue )
     subsystem._bEnabled.set( true );
     subsystem._volume.set( 0.25f );
     {
-        ScopedLock<mutex> lock{ subsystem._mutex };
+        scoped_lock<mutex> lock{ subsystem._mutex };
         subsystem._stopPass.set( string{ "GBuffer" } );
     }
     SW_EXPECT_TRUE( subsystem._bEnabled.get() );
@@ -57,7 +57,7 @@ SW_TEST_CASE( ToolStateTest, ResetRestoresEveryStartValue )
     subsystem.resetToolState();
     SW_EXPECT_FALSE( subsystem._bEnabled.get() );
     SW_EXPECT_NEAR( 1.0f, subsystem._volume.get(), 1.0e-6f );
-    ScopedLock<mutex> lock{ subsystem._mutex };
+    scoped_lock<mutex> lock{ subsystem._mutex };
     SW_EXPECT_TRUE( subsystem._stopPass.get().empty() );
     SW_EXPECT_FALSE( ToolStateTestAccess::isOverridden( subsystem._stopPass ) );
 }

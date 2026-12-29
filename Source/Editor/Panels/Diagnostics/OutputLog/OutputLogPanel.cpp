@@ -263,7 +263,7 @@ namespace sw::editor
 
         bool bNewLogs{ false };
         {
-            ScopedLock<mutex> lock{ _entriesMutex };
+            scoped_lock<mutex> lock{ _entriesMutex };
             if ( _bHasNewLogs )
             {
                 // 새 줄만 덧붙이고 넘친 앞줄을 뺀다. 통째로 다시 담으면 새 로그가 올 때마다 최대 2048 줄(글자열마다 할당)을 복사한다.
@@ -606,7 +606,7 @@ namespace sw::editor
     void OutputLogPanel::clearEntries()
     {
         _uiThread.assertHeld(); // 패널을 그리는 UI 스레드에서 불린다
-        ScopedLock<mutex> lock{ _entriesMutex };
+        scoped_lock<mutex> lock{ _entriesMutex };
         _listEntry.clear();
         _listDrawSnapshot.clear();
         _listVisible.clear();
@@ -646,7 +646,7 @@ namespace sw::editor
 
         uint64 errorSerial{ 0 };
         {
-            ScopedLock<mutex> lock{ _entriesMutex };
+            scoped_lock<mutex> lock{ _entriesMutex };
             errorSerial = _errorSerial;
         }
         // 오류는 로그를 쓴 다음 그리기에서 본다 — 그 프레임이 끝나기 전에 멈추는 유니티 Error Pause 보다 한 프레임 늦다.
@@ -703,7 +703,7 @@ namespace sw::editor
         const bool bScenarioDeclared = _pScenarioLogPolicy != nullptr &&
                                        _pScenarioLogPolicy->classify( entry._level, entry._pID != nullptr ? string_view{ entry._pID } : string_view{} ) == LogCheckResult::Declared;
         consoleEntry._bExpected      = bScenarioDeclared || ( LogCheck::isCheckedLevel( entry._level ) && test::TestRunner::isExpectedLog( entry._pID ) );
-        ScopedLock<mutex> lock{ _entriesMutex };
+        scoped_lock<mutex> lock{ _entriesMutex };
         if ( entry._level == LogLevel::Error && consoleEntry._bExpected == false )
             ++_errorSerial; // 오류 때 멈춤은 진짜 오류에만
         _listEntry.push_back( std::move( consoleEntry ) );

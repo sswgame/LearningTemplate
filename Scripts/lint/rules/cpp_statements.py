@@ -276,7 +276,7 @@ BANNED_FACILITY = {
     "clock": ("std::chrono 시계", "MonotonicClock · Stopwatch · Deadline · WallClock"),
     "osclock": ("OS 시계(QueryPerformanceCounter · clock_gettime 류)", "MonotonicClock · WallClock"),
     "abort": ("std::abort", "reportFatalError · SW_LOW_LEVEL_FATAL"),
-    "lock": ("std:: 잠금", "sw::mutex · sw::shared_mutex · SpinLock 과 ScopedLock.h 가드"),
+    "lock": ("std:: 잠금", "sw::mutex · sw::shared_mutex · sw::spin_lock 과 scoped_lock.h 가드"),
     "atomic": ("std::atomic", "sw::atomic(형질 조회 `std::atomic<T>::is_always_lock_free` 와 펜스는 둔다)"),
     "getenv": ("getenv 류", "Process::tryReadEnvironment"),
     "setenv": ("setenv · unsetenv · putenv 류", "Process::trySetEnvironment · Process::tryUnsetEnvironment"),

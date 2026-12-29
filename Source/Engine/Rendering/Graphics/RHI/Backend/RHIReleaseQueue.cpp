@@ -30,14 +30,14 @@ namespace sw
         if ( releaseDelegate.isBound() == false )
             return;
 
-        ScopedLock<SpinLock> lock{ _spinLock };
+        scoped_lock<spin_lock> lock{ _spinLock };
         _listGPUEntry.push( ReleaseEntry{ std::move( releaseDelegate ), RHIMemoryKey{} }, fenceValue );
     }
 
     void RHIReleaseQueue::enqueueResource( RHIResourceReleaseDelegate release, const RHIMemoryKey& key, uint64 fenceValue )
     {
         SW_ASSERT( _pTracker != nullptr && "a tracked release needs the tracker given at construction" );
-        ScopedLock<SpinLock> lock{ _spinLock };
+        scoped_lock<spin_lock> lock{ _spinLock };
         _listGPUEntry.push( ReleaseEntry{ std::move( release ), key }, fenceValue );
     }
 
@@ -57,7 +57,7 @@ namespace sw
         if ( completionDelegate.isBound() == false )
             return;
 
-        ScopedLock<SpinLock> lock{ _spinLock };
+        scoped_lock<spin_lock> lock{ _spinLock };
         _listCompletionEntry.push( std::move( completionDelegate ), fenceValue );
     }
 
@@ -70,7 +70,7 @@ namespace sw
         vector<ReleaseEntry>               listReady;
         vector<RHIFrameCompletionDelegate> listCompletion;
         {
-            UniqueLock<SpinLock> lock{ _spinLock };
+            unique_lock<spin_lock> lock{ _spinLock };
             listReady.swap( _listReadyScratch );
             listCompletion.swap( _listCompletionScratch );
             _listCompletionEntry.extractReadyTogetherReserving( lock, completedFence, listCompletion, _listGPUEntry, listReady );
@@ -84,7 +84,7 @@ namespace sw
         runReleases( listReady );
         listReady.clear();
         listCompletion.clear();
-        ScopedLock<SpinLock> lock{ _spinLock };
+        scoped_lock<spin_lock> lock{ _spinLock };
         // 그사이 다른 tick 이 돌려놓은 것이 더 크면 그것을 둔다.
         if ( listReady.capacity() > _listReadyScratch.capacity() )
             _listReadyScratch.swap( listReady );
@@ -107,7 +107,7 @@ namespace sw
         RetireList<ReleaseEntry>               listGPUFlush;
         RetireList<RHIFrameCompletionDelegate> listCompletionFlush;
         {
-            ScopedLock<SpinLock> lock{ _spinLock };
+            scoped_lock<spin_lock> lock{ _spinLock };
             listGPUFlush.swap( _listGPUEntry );
             listCompletionFlush.swap( _listCompletionEntry );
         }
@@ -127,7 +127,7 @@ namespace sw
 
     uint32 RHIReleaseQueue::getPendingReleaseCount() const
     {
-        ScopedLock<SpinLock> lock{ _spinLock };
+        scoped_lock<spin_lock> lock{ _spinLock };
         return static_cast<uint32>( _listGPUEntry.size() + _listCompletionEntry.size() );
     }
 } // namespace sw

@@ -1018,7 +1018,7 @@ namespace sw
         if ( committed != ServiceStoreResult::Ok )
             return committed;
         // 캐시 정리가 끝났다는 표시는 메모리에만 있다. 프로세스가 내려가면 다음 회차가 다시 대기에 넣으므로 대기열 줄이 캐시 정리보다 먼저 지워지지 않는다
-        ScopedLock<mutex> lock{ _deletedAccountMutex };
+        scoped_lock<mutex> lock{ _deletedAccountMutex };
         if ( _uniqueCacheErased.erase( accountID ) != 0 )
             return ServiceStoreResult::Ok;
         _uniqueCacheRemovePending.insert( accountID );
@@ -1029,7 +1029,7 @@ namespace sw
     {
         unordered_set<AccountID> uniquePending;
         {
-            ScopedLock<mutex> lock{ _deletedAccountMutex };
+            scoped_lock<mutex> lock{ _deletedAccountMutex };
             if ( _uniqueCacheRemovePending.empty() )
                 return;
             uniquePending = std::move( _uniqueCacheRemovePending );
@@ -1056,7 +1056,7 @@ namespace sw
             }
             _dependencies._pRouter->submit( CacheRequest::makeErase( LeaderboardNameKey{ accountID }.view() ) );
         }
-        ScopedLock<mutex> lock{ _deletedAccountMutex };
+        scoped_lock<mutex> lock{ _deletedAccountMutex };
         for ( const AccountID accountID : uniquePending )
         {
             _uniqueCacheErased.insert( accountID );

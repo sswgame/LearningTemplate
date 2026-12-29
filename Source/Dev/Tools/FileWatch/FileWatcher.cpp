@@ -21,7 +21,7 @@ namespace sw
 
     void FileWatcher::pushChange( FileWatcherAction action, string_view folder, string_view filename )
     {
-        ScopedLock<mutex> lock{ _eventMutex };
+        scoped_lock<mutex> lock{ _eventMutex };
 
         if ( _listEventQueue.size() >= kMaxQueuedEvent )
         {
@@ -61,13 +61,13 @@ namespace sw
     void FileWatcher::reportWatchLost( string_view reason )
     {
         SW_LOG_ERROR_ID( "FileWatch.WatchLost", "File watching of %# stopped: %#", _folderPath.str(), reason );
-        ScopedLock<mutex> lock{ _eventMutex };
+        scoped_lock<mutex> lock{ _eventMutex };
         _bWatchLost = true;
     }
 
     FileWatchPollResult FileWatcher::pollEvents( vector<FileChangeEvent>& outListEvent )
     {
-        ScopedLock<mutex> lock{ _eventMutex };
+        scoped_lock<mutex> lock{ _eventMutex };
 
         FileWatchPollResult result{};
         result._eventCount = static_cast<uint32>( _listEventQueue.size() );

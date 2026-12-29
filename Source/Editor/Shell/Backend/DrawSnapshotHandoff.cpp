@@ -56,7 +56,7 @@ namespace sw::editor
         uint32 writeSlot = kInvalidSlot;
         DrawSnapshotHandoffInternal::waitForRenderThread( [this, &writeSlot]
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             // 게시 슬롯은 UI 스레드만 바꾸므로 이 값은 기다리는 동안 그대로다. 렌더 스레드는 게시 슬롯만 집으므로 이 슬롯을 새로 집지 않는다.
             writeSlot = ( _publishedSlot + 1u ) % constant::render::kMaxFrameCountInFlight;
             return _renderingSlot != writeSlot;
@@ -68,7 +68,7 @@ namespace sw::editor
     {
         DrawSnapshotHandoffInternal::waitForRenderThread( [this, slot]
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             if ( _bPublishedPending )
                 return false;
             _publishedSlot     = slot;
@@ -85,7 +85,7 @@ namespace sw::editor
 
     uint32 DrawSnapshotHandoff::beginRender()
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         // 앞 프레임 끝이 미리 집어 둔 슬롯이 있으면 그것이 이 프레임의 몫이다 — 그 뒤에 낸 스냅샷은 게시 대기로 남아 이 프레임의 끝이 집는다(낸 차례대로 그린다).
         if ( _renderingSlot == kInvalidSlot )
         {
@@ -97,7 +97,7 @@ namespace sw::editor
 
     void DrawSnapshotHandoff::endRender()
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         // 프레임 하나는 스냅샷 하나만 끝낸다. 이 프레임의 몫은 집은 슬롯이고, 없으면(미리 집은 것이 없고 `beginRender` 도 부르지 않았다) 기다리던 게시다. 프레임 본문이 present 훅 전에
         // 멈춰 그리지 못했어도 끝낸다 — 남기면 UI 스레드가 게시에서 기다리느라 다음 패킷을 내지 못하고, 렌더 스레드는 그 패킷을 기다린다.
         if ( _renderingSlot == kInvalidSlot )
@@ -114,14 +114,14 @@ namespace sw::editor
 
     void DrawSnapshotHandoff::abandon()
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _renderingSlot     = kInvalidSlot;
         _bPublishedPending = false;
     }
 
     bool DrawSnapshotHandoff::isIdle() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _renderingSlot == kInvalidSlot && _bPublishedPending == false;
     }
 } // namespace sw::editor

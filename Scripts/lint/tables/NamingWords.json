@@ -9362,7 +9362,7 @@
   "_suffixRules": {
     "Scope": {
       "raiiPrefix": "Scoped",
-      "hint": "만들 때 걸고 파괴될 때 푸는 RAII 객체는 Scoped…(ScopedLock — 언리얼 FScopeLock) — …Scope 는 적용 범위 개념(PackRuleScope)만"
+      "hint": "만들 때 걸고 파괴될 때 푸는 RAII 객체는 Scoped…(ScopedMemoryTag — 언리얼 FScopeCycleCounter) — …Scope 는 적용 범위 개념(PackRuleScope)만"
     },
     "Stage": {
       "bannedUnder": [

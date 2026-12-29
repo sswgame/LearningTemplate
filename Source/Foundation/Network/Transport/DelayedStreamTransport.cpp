@@ -40,7 +40,7 @@ namespace sw
         _stop        = StopSource{};
         _bManualPoll = settings._ioThreadCount == 0 ? SW_TRUE : SW_FALSE;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _maxQueuedBytes = settings._maxQueuedSendBytes;
         }
         if ( _bManualPoll == SW_FALSE )
@@ -57,7 +57,7 @@ namespace sw
         }
         {
             // 아직 지연 중인 보내기는 버린다 — 전송을 내리면 연결이 모두 닫힌다.
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _listItem.clear();
             _queuedBytes = 0;
         }
@@ -73,7 +73,7 @@ namespace sw
         item._dueTime = _clock.now() + _delay;
         item._handle  = handle;
         item._bytes.assign( pData, static_cast<size_t>( size ) );
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         if ( _queuedBytes + size > _maxQueuedBytes )
             return StreamSendResult::QueueFull; // 지연 중인 줄이 상한이다 — 안쪽의 상한은 지연 뒤에야 걸린다
         _queuedBytes += size;
@@ -89,7 +89,7 @@ namespace sw
         item._handle    = handle;
         item._closeMode = mode;
         item._bClose    = SW_TRUE;
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _listItem.push_back( std::move( item ) );
     }
 
@@ -110,7 +110,7 @@ namespace sw
         {
             DelayedItem item;
             {
-                ScopedLock<mutex> lock{ _mutex };
+                scoped_lock<mutex> lock{ _mutex };
                 if ( _listItem.empty() || _listItem.front()._dueTime > now )
                     break;
                 item = std::move( _listItem.front() );

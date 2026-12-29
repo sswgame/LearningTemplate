@@ -22,8 +22,8 @@
 #pragma once
 #include "Core/Base/atomic.h"
 #include "Core/Base/expected.h"
-#include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/ScopedDeferredLog.h"
 
@@ -67,7 +67,7 @@ namespace sw
         /** @brief 뷰 · 프레임이 바뀌었습니다. 칸을 비우고 세대를 올립니다(패스 문맥이 기억한 칸이 무효가 된다). */
         void reset()
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _entryCount = 0;
             ++_generation;
         }
@@ -77,7 +77,7 @@ namespace sw
         /** @brief 배치 @p layoutHash 의 칸입니다. 이 뷰 · 프레임에 아직 올린 패스가 없으면 없음입니다. */
         [[nodiscard]] optional<Entry> find( uint64 layoutHash ) const
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             for ( uint32 index = 0; index < _entryCount; ++index )
             {
                 if ( _arrEntry[index]._layoutHash == layoutHash )
@@ -94,7 +94,7 @@ namespace sw
         Entry getOrCreate( uint64 layoutHash, TMake&& make )
         {
             const ScopedDeferredLog deferredLog; // @p make 의 GL 쓰기가 드라이버 디버그 콜백으로 로그를 남긴다 — 잠금을 놓은 뒤에 쓴다
-            ScopedLock<mutex>       lock{ _mutex };
+            scoped_lock<mutex>      lock{ _mutex };
             for ( uint32 index = 0; index < _entryCount; ++index )
             {
                 if ( _arrEntry[index]._layoutHash == layoutHash )

@@ -20,7 +20,7 @@ namespace sw
         {
             // 탐지기 자신에게 이 잠금을 알리지 않는다 — 알리면 얻은 뒤의 기록이 같은 잠금을 다시 잡는다(탐지기의 훅과 같은 가드).
             const ScopedMutexHookReentry hookGuard;
-            ScopedLock<mutex>            lock{ detector._mutex };
+            scoped_lock<mutex>            lock{ detector._mutex };
             return ContainerUtil::contains( detector._mapThreadState, threadID );
         }
         static const LockHook& getLockHook( const DeadlockDetector& self ) { return self._lockHook; }

@@ -155,7 +155,7 @@ namespace sw
             return;
 
         const ScopedDeferredLog           deferredLog;
-        ScopedLock<mutex>                 lock{ _mutex };
+        scoped_lock<mutex>                lock{ _mutex };
         unordered_map<uint64, LiveEntry>& mapIDToEntry = _arrMapIDToEntry[spaceIndex];
         const auto                        entryIt      = mapIDToEntry.find( key._id );
         if ( entryIt != mapIDToEntry.end() )
@@ -190,7 +190,7 @@ namespace sw
         if ( spaceIndex >= kEnumCount<RHIMemoryKeySpace> )
             return;
 
-        ScopedLock<mutex>                 lock{ _mutex };
+        scoped_lock<mutex>                lock{ _mutex };
         unordered_map<uint64, LiveEntry>& mapIDToEntry = _arrMapIDToEntry[spaceIndex];
         const auto                        entryIt      = mapIDToEntry.find( key._id );
         if ( entryIt == mapIDToEntry.end() )
@@ -209,8 +209,8 @@ namespace sw
         const uint32 spaceIndex = static_cast<uint32>( key._space );
         if ( spaceIndex >= kEnumCount<RHIMemoryKeySpace> )
             return;
-        ScopedLock<mutex> lock{ _mutex };
-        const auto        entryIt = _arrMapIDToEntry[spaceIndex].find( key._id );
+        scoped_lock<mutex> lock{ _mutex };
+        const auto         entryIt = _arrMapIDToEntry[spaceIndex].find( key._id );
         if ( entryIt != _arrMapIDToEntry[spaceIndex].end() )
             entryIt->second._label = string{ label };
     }
@@ -218,8 +218,8 @@ namespace sw
     void RHIMemoryTracker::collectResources( vector<RHIMemoryResourceEntry>& outListEntry ) const
     {
         outListEntry.clear();
-        ScopedLock<mutex> lock{ _mutex };
-        size_t            entryCount{ 0 };
+        scoped_lock<mutex> lock{ _mutex };
+        size_t             entryCount{ 0 };
         for ( const unordered_map<uint64, LiveEntry>& mapIDToEntry : _arrMapIDToEntry )
         {
             entryCount += mapIDToEntry.size();
@@ -244,7 +244,7 @@ namespace sw
         const uint32 typeIndex = static_cast<uint32>( type );
         if ( typeIndex >= kEnumCount<RHIMemoryType> )
             return RHIMemoryTypeStats{};
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _arrStat[typeIndex];
     }
 
@@ -259,7 +259,7 @@ namespace sw
         array<uint64, kEnumCount<RHIMemoryType>>        arrLiveBytes{};
         array<RHIMemoryType, kEnumCount<RHIMemoryType>> arrType{};
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             for ( uint32 typeIndex = 0; typeIndex < kEnumCount<RHIMemoryType>; ++typeIndex )
             {
                 arrLiveBytes[typeIndex] = _arrStat[typeIndex]._liveBytes;
@@ -273,7 +273,7 @@ namespace sw
 
     void RHIMemoryTracker::setDriverBudget( const RHIMemoryBudget& budget )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _driverBudget = budget;
     }
 
@@ -281,7 +281,7 @@ namespace sw
     {
         RHIMemorySummary summary{};
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             summary._budget    = _driverBudget;
             summary._sizeBasis = _sizeBasis;
             for ( const RHIMemoryTypeStats& stat : _arrStat )

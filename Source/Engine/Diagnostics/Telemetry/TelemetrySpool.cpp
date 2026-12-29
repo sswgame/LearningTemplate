@@ -103,7 +103,7 @@ namespace sw
             }
         }
 
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _folder  = folderPath;
         _context = context;
         _stats   = TelemetrySpoolStats{};
@@ -124,7 +124,7 @@ namespace sw
 
     void TelemetrySpool::wait( uint64 jobID, const ITelemetryUploader* pReleasedUploader )
     {
-        UniqueLock<mutex> lock{ _mutex };
+        unique_lock<mutex> lock{ _mutex };
         for ( ;; )
         {
             const bool bUploaderBusy = pReleasedUploader != nullptr && _pUploadingWith == pReleasedUploader;
@@ -139,31 +139,31 @@ namespace sw
 
     void TelemetrySpool::setUploader( ITelemetryUploader& uploader )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _pUploader = &uploader;
     }
 
     bool TelemetrySpool::isUploader( const ITelemetryUploader& uploader ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _pUploader == &uploader;
     }
 
     void TelemetrySpool::setUploadConsent( bool bConsent )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _bUploadConsent = bConsent ? SW_TRUE : SW_FALSE;
     }
 
     void TelemetrySpool::setBuildID( string buildID )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _buildID = std::move( buildID );
     }
 
     void TelemetrySpool::collectFiles( vector<AbsolutePath>& outListFilePath ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         outListFilePath = _listClosedFile;
         if ( _currentFile.empty() == false )
             outListFilePath.push_back( _currentFile );
@@ -171,7 +171,7 @@ namespace sw
 
     TelemetrySpoolStats TelemetrySpool::readStats() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _stats;
     }
 
@@ -181,7 +181,7 @@ namespace sw
         {
             // 디스크 쓰기는 스풀 잠금 아래다 — 이 잠금은 워커와 조회만 잡고 게임 루프(`record` · `update`)는 잡지 않는다.
             const ScopedDeferredLog deferredLog;
-            ScopedLock<mutex>       lock{ _mutex };
+            scoped_lock<mutex>      lock{ _mutex };
             if ( job._type == TelemetrySpoolJobType::RemoveAll )
             {
                 removeFilesLocked();
@@ -197,7 +197,7 @@ namespace sw
         if ( job._type != TelemetrySpoolJobType::RemoveAll )
             uploadClosedFiles( job );
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _completedJob = job._jobID;
         }
         _progress.notify_all();
@@ -331,7 +331,7 @@ namespace sw
             TelemetryUploadBatch batch;
             ITelemetryUploader*  pUploader = nullptr;
             {
-                ScopedLock<mutex> lock{ _mutex };
+                scoped_lock<mutex> lock{ _mutex };
                 if ( _listClosedFile.empty() || job._nowSeconds < _uploadRetryAtSeconds )
                     return; // 보낼 것이 없거나 물러서는 중이다
                 batch._filePath  = _listClosedFile.front();
@@ -346,7 +346,7 @@ namespace sw
             bool                  bConsent = false;
             {
                 // 읽는 동안 동의를 거뒀을 수 있다 — 보내기 직전에 다시 본다. 거뒀으면 보내지 않고 두고(Kept), 뒤에 선 지우기 일이 지운다.
-                ScopedLock<mutex> lock{ _mutex };
+                scoped_lock<mutex> lock{ _mutex };
                 bConsent = _bUploadConsent == SW_TRUE;
             }
             if ( bRead && bConsent )
@@ -358,7 +358,7 @@ namespace sw
             bool bNext = false;
             {
                 const ScopedDeferredLog deferredLog;
-                ScopedLock<mutex>       lock{ _mutex };
+                scoped_lock<mutex>      lock{ _mutex };
                 _pUploadingWith = nullptr;
                 if ( bRead == false )
                 {

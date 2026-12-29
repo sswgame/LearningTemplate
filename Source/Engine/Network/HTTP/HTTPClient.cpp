@@ -72,7 +72,7 @@ namespace sw
             _settings.reset(); // initialize 가 한 번 정한다 — 다시 시작할 수 있게 비운다
             _http2Settings.reset();
         }
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _mapHostToTLSContext.clear(); // 빌린 컨텍스트다. 소유자가 이 뒤에 지우므로 다시 시작하면 새로 등록한다
         for ( [[maybe_unused]] auto& [sessionID, session] : _mapSession )
         {
@@ -87,19 +87,19 @@ namespace sw
 
     void HTTPClient::registerTLSContext( string_view host, ITLSContext* pTLSContext )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _mapHostToTLSContext[string( host )] = pTLSContext;
     }
 
     bool HTTPClient::hasTLSContext( const string& host ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return ContainerUtil::contains( _mapHostToTLSContext, host );
     }
 
     uint64 HTTPClient::submitRequest( const HTTPClientRequest& request )
     {
-        ScopedLock<mutex>  lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         const uint64       requestID     = _requestIDAllocator.allocate();
         const HTTPAddress& url           = request._url.getAddress();
         const bool         bRequireHTTP2 = request._protocolMode == HTTPProtocolMode::RequireHTTP2;
@@ -275,8 +275,8 @@ namespace sw
 
     void HTTPClient::onHostResolved( uint64 sessionID, const NetAddress& address, bool bResolved )
     {
-        ScopedLock<mutex> lock{ _mutex };
-        const auto        sessionIt = _mapSession.find( sessionID );
+        scoped_lock<mutex> lock{ _mutex };
+        const auto         sessionIt = _mapSession.find( sessionID );
         if ( sessionIt == _mapSession.end() )
             return; // 그새 정리됐다
         sessionIt->second->_address      = address;
@@ -505,7 +505,7 @@ namespace sw
             (void)_transport->pollIO( 0 );
         vector<StreamConnectionHandle> listClose;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             advanceResolvingLocked();
             for ( auto& [sessionID, session] : _mapSession )
             {
@@ -593,7 +593,7 @@ namespace sw
         const uint32 epoch    = _progressBroadcast.prepareWait();
         Duration     waitTime = maxWait;
         {
-            ScopedLock<mutex>           lock{ _mutex };
+            scoped_lock<mutex>          lock{ _mutex };
             bool                        bProgressed = _doneBuffer.isEmpty() == false;
             const MonotonicMilliseconds now         = _clock.nowMilliseconds();
             for ( const auto& [sessionID, session] : _mapSession )
@@ -624,7 +624,7 @@ namespace sw
 
     int32 HTTPClient::pollResponses( vector<HTTPClientResponse>& outListResponse )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return static_cast<int32>( _doneBuffer.takeAll( outListResponse ) );
     }
 
@@ -640,8 +640,8 @@ namespace sw
 
     void HTTPClient::onStreamOpened( StreamConnectionHandle handle, const NetAddress& /*remote*/, StreamOpenOrigin /*origin*/ )
     {
-        ScopedLock<mutex> lock{ _mutex };
-        Session*          pSession = findByHandleLocked( handle );
+        scoped_lock<mutex> lock{ _mutex };
+        Session*           pSession = findByHandleLocked( handle );
         if ( pSession == nullptr )
             return;
         pSession->_state = SessionState::Handshaking;
@@ -658,8 +658,8 @@ namespace sw
 
     void HTTPClient::onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size )
     {
-        ScopedLock<mutex> lock{ _mutex };
-        Session*          pSession = findByHandleLocked( handle );
+        scoped_lock<mutex> lock{ _mutex };
+        Session*           pSession = findByHandleLocked( handle );
         if ( pSession == nullptr )
             return;
         Session& session = *pSession;
@@ -702,8 +702,8 @@ namespace sw
 
     void HTTPClient::onStreamWritable( StreamConnectionHandle handle )
     {
-        ScopedLock<mutex> lock{ _mutex };
-        Session*          pSession = findByHandleLocked( handle );
+        scoped_lock<mutex> lock{ _mutex };
+        Session*           pSession = findByHandleLocked( handle );
         if ( pSession == nullptr )
             return;
         pSession->_bAwaitingWritable = SW_FALSE;
@@ -715,8 +715,8 @@ namespace sw
 
     void HTTPClient::onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason )
     {
-        ScopedLock<mutex> lock{ _mutex };
-        Session*          pSession = findByHandleLocked( handle );
+        scoped_lock<mutex> lock{ _mutex };
+        Session*           pSession = findByHandleLocked( handle );
         if ( pSession == nullptr )
             return;
         Session& session = *pSession;

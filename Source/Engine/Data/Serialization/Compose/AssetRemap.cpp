@@ -75,7 +75,7 @@ namespace sw
         {
             vector<string> listChangedID;
             {
-                ScopedLock<mutex> lock{ _state._mutex };
+                scoped_lock<mutex> lock{ _state._mutex };
                 for ( const AssetRemapInternal::Entry& entry : _state._listEntry )
                 {
                     VectorUtil::addUnique( listChangedID, entry._assetID );
@@ -182,7 +182,7 @@ namespace sw
         bool                       bRemapped = false;
         {
             const ScopedDeferredLog deferredLog;
-            ScopedLock<mutex>       lock{ state._mutex };
+            scoped_lock<mutex>      lock{ state._mutex };
             for ( const AssetRemapInternal::Entry& entry : state._listEntry )
             {
                 if ( entry._assetID != assetID )

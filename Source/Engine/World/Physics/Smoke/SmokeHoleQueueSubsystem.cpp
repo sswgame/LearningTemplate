@@ -25,7 +25,7 @@ namespace sw
 
     void SmokeHoleQueueSubsystem::push( const SmokeHole& hole ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _listPending.push_back( hole );
     }
 
@@ -33,7 +33,7 @@ namespace sw
     {
         outListHole.clear();
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             outListHole.swap( _listPending );
         }
         // 쌓인 차례는 병렬 틱의 잠금 획득 순서라 값으로 다시 세운다(상한에서 버리는 구멍과 상태 비교가 스레드와 무관해진다).
@@ -42,7 +42,7 @@ namespace sw
 
     void SmokeHoleQueueSubsystem::onSceneCleared()
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _listPending.clear();
     }
 } // namespace sw

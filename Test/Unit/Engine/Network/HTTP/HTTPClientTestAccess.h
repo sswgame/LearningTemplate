@@ -25,14 +25,14 @@ namespace sw
         /** @brief 끝나지 않은 요청 수(기다리는 것 + 날아가는 것)입니다. */
         static int32 getPendingCount( HTTPClient& client )
         {
-            ScopedLock<mutex> lock{ test::ReflectedFieldRead::edit<mutex>( client, kMutexField ) };
+            scoped_lock<mutex> lock{ test::ReflectedFieldRead::edit<mutex>( client, kMutexField ) };
             return test::ReflectedMethod<int32()>::call( client, kCountPendingLockedFun );
         }
 
         /** @brief 열려 있는 연결의 수입니다. */
         static int32 getSessionCount( HTTPClient& client )
         {
-            ScopedLock<mutex> lock{ test::ReflectedFieldRead::edit<mutex>( client, kMutexField ) };
+            scoped_lock<mutex> lock{ test::ReflectedFieldRead::edit<mutex>( client, kMutexField ) };
             return static_cast<int32>( test::ReflectedFieldRead::edit<unordered_map<uint64, unique_ptr<HTTPClient::Session>>>( client, kMapSessionField ).size() );
         }
     };

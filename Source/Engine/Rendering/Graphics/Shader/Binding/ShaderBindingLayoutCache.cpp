@@ -70,8 +70,8 @@ namespace sw
 
         uint64 invalidateSerialAtStart{ 0 };
         {
-            ScopedLock<mutex> lock{ _mutex };
-            auto              it = _mapEntry.find( key );
+            scoped_lock<mutex> lock{ _mutex };
+            auto               it = _mapEntry.find( key );
             if ( it != _mapEntry.end() )
                 return it->second->_layout;
             invalidateSerialAtStart = _invalidateSerial;
@@ -109,8 +109,8 @@ namespace sw
         entry->_layout               = ShaderBindingLayout::make( listStage );
         entry->_listSourcePath       = std::move( listSourcePath );
 
-        ScopedLock<mutex> lock{ _mutex };
-        auto              it = _mapEntry.find( key );
+        scoped_lock<mutex> lock{ _mutex };
+        auto               it = _mapEntry.find( key );
         if ( it != _mapEntry.end() )
             return it->second->_layout;
         // 리플렉션하는 동안 무효화가 지나갔으면 옛 셰이더를 읽었을 수 있다(빌더 스레드는 렌더 스레드의 핫 리로드와 함께 돈다). 표에 넣지 않고 부른 쪽에만 준다 —
@@ -133,7 +133,7 @@ namespace sw
     void ShaderBindingLayoutCache::invalidateByShaderPath( string_view shaderRelativePath )
     {
         const ScopedMemoryTag memoryScope{ kMemoryTag }; // 물린 항목 목록이 자란다
-        ScopedLock<mutex>     lock{ _mutex };
+        scoped_lock<mutex>    lock{ _mutex };
         ++_invalidateSerial;
         for ( auto it = _mapEntry.begin(); it != _mapEntry.end(); )
         {
@@ -152,7 +152,7 @@ namespace sw
     void ShaderBindingLayoutCache::clear()
     {
         const ScopedMemoryTag memoryScope{ kMemoryTag }; // 물린 항목 목록이 자란다
-        ScopedLock<mutex>     lock{ _mutex };
+        scoped_lock<mutex>    lock{ _mutex };
         ++_invalidateSerial;
         for ( auto& [key, entry] : _mapEntry )
         {

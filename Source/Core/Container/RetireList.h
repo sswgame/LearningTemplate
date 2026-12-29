@@ -67,7 +67,7 @@ namespace sw
          * @param lock 이 목록을 지키는 잠금입니다. 이미 잠겨 있어야 하며, 돌아올 때도 잠겨 있습니다.
          */
         template <typename TLock>
-        void extractReadyReserving( UniqueLock<TLock>& lock, uint64 threshold, vector<TItem>& outListItem ) SW_REQUIRES_LOCK( lock )
+        void extractReadyReserving( unique_lock<TLock>& lock, uint64 threshold, vector<TItem>& outListItem ) SW_REQUIRES_LOCK( lock )
         {
             for ( ;; )
             {
@@ -87,7 +87,7 @@ namespace sw
          *          다른 스레드가 둘째 목록만 꺼내 먼저 실행할 수 있다(첫째를 이 스레드가 이미 가져간 뒤에).
          */
         template <typename TLock, typename TOtherItem>
-        void extractReadyTogetherReserving( UniqueLock<TLock>& lock, uint64 threshold, vector<TItem>& outListItem, RetireList<TOtherItem>& other,
+        void extractReadyTogetherReserving( unique_lock<TLock>& lock, uint64 threshold, vector<TItem>& outListItem, RetireList<TOtherItem>& other,
                                             vector<TOtherItem>& outListOther ) SW_REQUIRES_LOCK( lock )
         {
             for ( ;; )

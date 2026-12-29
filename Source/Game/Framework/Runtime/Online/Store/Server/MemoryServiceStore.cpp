@@ -84,7 +84,7 @@ namespace sw
         outRecord._version = ServiceRecord::kAbsentVersion;
         if ( table.empty() || ServiceTransaction::isValidKey( key ) == false )
             return ServiceStoreResult::Invalid;
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         if ( consumeFault( ServiceStoreFault::RejectRead ) )
             return ServiceStoreResult::Unavailable;
         const Entry* pEntry = findEntry( table, key );
@@ -99,7 +99,7 @@ namespace sw
     {
         if ( table.empty() || query.isWellFormed() == false )
             return ServiceStoreResult::Invalid;
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         if ( consumeFault( ServiceStoreFault::RejectRead ) )
             return ServiceStoreResult::Unavailable;
         listLocked( table, query, ListContent::Full, outListRecord );
@@ -153,7 +153,7 @@ namespace sw
     ServiceStoreResult MemoryServiceDatabase::commit( const ServiceTransaction& transaction, ServiceCommitResult* pOutInfo )
     {
         ServiceCommitResult      info;
-        ScopedLock<mutex>        lock{ _mutex };
+        scoped_lock<mutex>       lock{ _mutex };
         const ServiceStoreResult validateResult = validate( transaction, info );
         if ( validateResult != ServiceStoreResult::Ok )
         {
@@ -200,8 +200,8 @@ namespace sw
 
     int32 MemoryServiceDatabase::countRecords( const hashed_string& table ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
-        const auto        tableIt = _mapTable.find( table );
+        scoped_lock<mutex> lock{ _mutex };
+        const auto         tableIt = _mapTable.find( table );
         return tableIt == _mapTable.end() ? 0 : static_cast<int32>( tableIt->second.size() );
     }
 
@@ -261,8 +261,8 @@ namespace sw
     MemoryServiceSnapshot::MemoryServiceSnapshot( const MemoryServiceDatabase& source )
         : _copy{}
     {
-        ScopedLock<mutex> lock{ source._mutex };
-        ScopedLock<mutex> copyLock{ _copy._mutex }; // 사본은 아직 아무도 보지 않지만 잠금 규칙(`SW_GUARDED_BY`)을 지킨다
+        scoped_lock<mutex> lock{ source._mutex };
+        scoped_lock<mutex> copyLock{ _copy._mutex }; // 사본은 아직 아무도 보지 않지만 잠금 규칙(`SW_GUARDED_BY`)을 지킨다
         _copy._mapTable      = source._mapTable;
         _copy._commitVersion = source._commitVersion;
     }
@@ -293,7 +293,7 @@ namespace sw
     MemoryServiceStore::~MemoryServiceStore()
     {
         // 회수하지 않은 일은 complete 없이 버린다 — 서비스가 먼저 종료해 complete 가 가리킬 곳이 없다(SQL 구현도 같다).
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _listCompleted.clear();
     }
 
@@ -301,7 +301,7 @@ namespace sw
     {
         bool bShutdown = false;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             bShutdown = _bShutdown == SW_TRUE;
         }
         job->setLogContext( LogContext::getCurrent() );
@@ -323,7 +323,7 @@ namespace sw
                 job->execute( *_pDatabase, _commitStats );
             }
         }
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _listCompleted.push_back( std::move( job ) );
     }
 
@@ -332,7 +332,7 @@ namespace sw
         // complete 안에서 새 일을 맡길 수 있다 — 꺼낸 목록을 따로 돌고, 새로 쌓인 것은 다음 poll 이 회수한다(SQL 구현과 같은 순서 약속).
         vector<unique_ptr<ServiceStoreJob>> listReady;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             listReady.swap( _listCompleted );
         }
         for ( unique_ptr<ServiceStoreJob>& job : listReady )
@@ -345,13 +345,13 @@ namespace sw
 
     int32 MemoryServiceStore::getPendingCount() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return static_cast<int32>( _listCompleted.size() );
     }
 
     void MemoryServiceStore::shutdown()
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _bShutdown = SW_TRUE;
     }
 } // namespace sw

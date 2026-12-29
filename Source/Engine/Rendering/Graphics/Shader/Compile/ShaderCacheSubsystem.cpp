@@ -60,9 +60,9 @@ namespace sw
         shared_ptr<const ShaderCompileResult> pResult = _pCache->loadOrCompile( _desc, _cacheKey, _replaceCountAtStart );
         {
             // 이 로드 작업의 칸일 때만 뺀다(캐시를 비운 뒤 같은 요청이 새 로드 작업을 넣었을 수 있다).
-            ScopedLock<mutex> lock{ _pCache->_mutexCache };
-            const auto        it       = _pCache->_mapLoading.find( _cacheKey );
-            const bool        bOwnSlot = it != _pCache->_mapLoading.end() && ( it->second.expired() || it->second.lock().get() == this );
+            scoped_lock<mutex> lock{ _pCache->_mutexCache };
+            const auto         it       = _pCache->_mapLoading.find( _cacheKey );
+            const bool         bOwnSlot = it != _pCache->_mapLoading.end() && ( it->second.expired() || it->second.lock().get() == this );
             if ( bOwnSlot )
                 _pCache->_mapLoading.erase( it );
             // 읽는 동안 재컴파일이 이 항목을 바꿨다(핫 리로드) — 이 로드는 옛 소스를 읽었을 수 있어 바뀐 항목을 답으로 쓴다. 칸을 빼는 것과 한 잠금이라 합류한 요청도 새 답을 받는다.
@@ -148,7 +148,7 @@ namespace sw
         }
         const ShaderEnginePolicy policy = ShaderEnginePolicy::capture();
         {
-            ScopedLock<mutex> lock{ _mutexCache };
+            scoped_lock<mutex> lock{ _mutexCache };
             _enginePolicy = policy;
         }
         _configReloadedSubscription = pConfigManager->onConfigReloaded().add( SW_DELEGATE_METHOD( Delegate<void( const hashed_string& )>, &ShaderCacheSubsystem::onConfigReloaded, this ) );
@@ -162,13 +162,13 @@ namespace sw
         if ( configTypeName != EngineConfig::StaticType()->_fullyQualifiedName )
             return;
         const ShaderEnginePolicy policy = ShaderEnginePolicy::capture();
-        ScopedLock<mutex>        lock{ _mutexCache };
+        scoped_lock<mutex>       lock{ _mutexCache };
         _enginePolicy = policy;
     }
 
     optional<ShaderEnginePolicy> ShaderCacheSubsystem::findEnginePolicy() const
     {
-        ScopedLock<mutex> lock{ _mutexCache };
+        scoped_lock<mutex> lock{ _mutexCache };
         return _enginePolicy;
     }
 
@@ -229,8 +229,8 @@ namespace sw
         string                          cacheKey = makeCacheKey( desc );
         shared_ptr<ShaderLoadOperation> pOperation;
         {
-            ScopedLock<mutex> lock{ _mutexCache };
-            const auto        it = _mapLoading.find( cacheKey );
+            scoped_lock<mutex> lock{ _mutexCache };
+            const auto         it = _mapLoading.find( cacheKey );
             if ( it != _mapLoading.end() )
                 pOperation = it->second.lock();
             if ( pOperation != nullptr )
@@ -255,7 +255,7 @@ namespace sw
     {
         atomic<uint32> done{ 0 };
         {
-            ScopedLock<mutex> lock{ _pLoadThread->_mutex };
+            scoped_lock<mutex> lock{ _pLoadThread->_mutex };
             if ( _pLoadThread->_worker.isRunning() == false )
                 _pLoadThread->_worker.start( EngineThreadAccess::getKey(), "ShaderLoad", SW_DELEGATE_METHOD( DedicatedWorker<LoadThread::Job>::ProcessDelegate, &LoadThread::process, _pLoadThread.get() ) );
             LoadThread::Job             job{ &body, &done };
@@ -285,8 +285,8 @@ namespace sw
             shared_ptr<const ShaderCompileResult> pCached;
             ShaderCompileDesc                     currentDesc;
             {
-                ScopedLock<mutex> lock{ _mutexCache };
-                const auto        iter = _mapCache.find( cacheKey );
+                scoped_lock<mutex> lock{ _mutexCache };
+                const auto         iter = _mapCache.find( cacheKey );
                 if ( iter != _mapCache.end() )
                 {
                     pCached     = iter->second._pResult;
@@ -322,7 +322,7 @@ namespace sw
     {
         vector<shared_ptr<ShaderLoadOperation>> listLoading;
         {
-            ScopedLock<mutex> lock{ _mutexCache };
+            scoped_lock<mutex> lock{ _mutexCache };
             for ( const auto& [key, weakOperation] : _mapLoading )
             {
                 shared_ptr<ShaderLoadOperation> pOperation = weakOperation.lock();
@@ -367,8 +367,8 @@ namespace sw
         // 항목은 결과 포인터만 꺼낸다 — 요청 · 바이트코드를 베끼지 않는다.
         shared_ptr<const ShaderCompileResult> pCached;
         {
-            ScopedLock<mutex> lock{ _mutexCache };
-            const auto        iter = _mapCache.find( cacheKey );
+            scoped_lock<mutex> lock{ _mutexCache };
+            const auto         iter = _mapCache.find( cacheKey );
             if ( iter != _mapCache.end() )
                 pCached = iter->second._pResult;
         }
@@ -408,8 +408,8 @@ namespace sw
         // 굽지 않아 진 요청과 편집하며 컴파일한 요청을 적는다. 다음 굽기가 모든 백엔드의 것을 굽는다.
         if ( pResult->_bNotBaked || pCompileKey != nullptr )
             recordRequest( desc, pResult->_record._key );
-        ScopedDeferredLog deferredLog; // 아래 잠금 안에서 남기는 줄은 잠금을 놓은 뒤 나간다
-        ScopedLock<mutex> lock{ _mutexCache };
+        ScopedDeferredLog  deferredLog; // 아래 잠금 안에서 남기는 줄은 잠금을 놓은 뒤 나간다
+        scoped_lock<mutex> lock{ _mutexCache };
         if ( pResult->_bSuccess == false )
         {
             const bool bFirstMiss = pResult->_bNotBaked && ContainerUtil::contains( _mapFailedLoad, cacheKey ) == false;
@@ -441,7 +441,7 @@ namespace sw
             ShaderCompileRetryAction action = ShaderCompileRetryAction::Skip;
             {
                 // 잠금은 창에만 건다. 다시 컴파일하는 동안 다른 워커의 실패가 창을 띄워도 된다.
-                ScopedLock<mutex> lock{ _mutexRetryDialog };
+                scoped_lock<mutex> lock{ _mutexRetryDialog };
                 if ( VectorUtil::contains( _listSkippedRetryKey, cacheKey ) )
                     return result;
                 action = pfnDialog( desc, result._errorMessage );
@@ -472,14 +472,14 @@ namespace sw
         const bool bNeverBaked = isRuntimeDebugCodegen() || AssetPaths::isScratchAssetID( source.str() );
         if ( pKey == nullptr || bNeverBaked )
             return pKey;
-        ScopedLock<mutex> lock{ _mutexCache };
+        scoped_lock<mutex> lock{ _mutexCache };
         return ContainerUtil::contains( _setEditedSource, source.str() ) ? pKey : nullptr;
     }
 
     void ShaderCacheSubsystem::allowCompile( const ShaderCompileKey& /*key*/, const ShaderSourceID& source )
     {
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
-        ScopedLock<mutex>     lock{ _mutexCache };
+        scoped_lock<mutex>    lock{ _mutexCache };
         _setEditedSource.insert( source.str() );
     }
 
@@ -488,8 +488,8 @@ namespace sw
         // 작업 도메인의 소스는 이 실행과 함께 사라져 다음 굽기가 풀지 못한다.
         if ( _bRecordsRequests == SW_FALSE || AssetPaths::isScratchAssetID( desc._source.str() ) )
             return;
-        ScopedDeferredLog deferredLog; // 잠금 안의 파일 쓰기가 남기는 줄은 잠금을 놓은 뒤 나간다
-        ScopedLock<mutex> lock{ _mutexRequestLog };
+        ScopedDeferredLog  deferredLog; // 잠금 안의 파일 쓰기가 남기는 줄은 잠금을 놓은 뒤 나간다
+        scoped_lock<mutex> lock{ _mutexRequestLog };
         if ( _requestLog.add( desc, dependencyKey ) == false )
             return;
         // 실행마다 새 파일이다. 여러 백엔드가 함께 돌고, 굽기가 읽은 파일만 지운다.
@@ -502,14 +502,14 @@ namespace sw
     void ShaderCacheSubsystem::clearCache()
     {
         unordered_map<string, ShaderCacheEntry> mapRetired; // 바이트코드는 잠금을 놓은 뒤 푼다
-        ScopedLock<mutex>                       lock{ _mutexCache };
+        scoped_lock<mutex>                      lock{ _mutexCache };
         std::swap( mapRetired, _mapCache );
         _mapFailedLoad.clear();
     }
 
     void ShaderCacheSubsystem::collectCompiledDescs( vector<ShaderCompileDesc>& outListDesc ) const
     {
-        ScopedLock<mutex> lock{ _mutexCache };
+        scoped_lock<mutex> lock{ _mutexCache };
         outListDesc.clear();
         outListDesc.reserve( _mapCache.size() );
         for ( const auto& entry : _mapCache )
@@ -535,7 +535,7 @@ namespace sw
 
     optional<string> ShaderCacheSubsystem::findCompileFailure( string_view shaderPath ) const
     {
-        ScopedLock<mutex> lock{ _mutexCache };
+        scoped_lock<mutex> lock{ _mutexCache };
         for ( const auto& [cacheKey, failed] : _mapFailedLoad )
         {
             if ( failed._desc._source.str() == shaderPath )
@@ -550,8 +550,8 @@ namespace sw
         const string                          cacheKey = makeCacheKey( desc );
         shared_ptr<const ShaderCompileResult> pResult;
         {
-            ScopedLock<mutex> lock{ _mutexCache };
-            const auto        iter = _mapCache.find( cacheKey );
+            scoped_lock<mutex> lock{ _mutexCache };
+            const auto         iter = _mapCache.find( cacheKey );
             if ( iter == _mapCache.end() )
                 return false;
             pResult = iter->second._pResult;
@@ -569,9 +569,9 @@ namespace sw
         }
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag }; // 바꿔 넣는 바이트코드 사본도 처음 읽을 때와 같은 줄에서 센다
         recordRequest( desc, result._record._key );
-        ShaderCacheEntry  entry{ desc, 0, sw::make_shared<const ShaderCompileResult>( result ) };
-        string            cacheKey = makeCacheKey( desc );
-        ScopedLock<mutex> lock{ _mutexCache };
+        ShaderCacheEntry   entry{ desc, 0, sw::make_shared<const ShaderCompileResult>( result ) };
+        string             cacheKey = makeCacheKey( desc );
+        scoped_lock<mutex> lock{ _mutexCache };
         entry._replaceSerial = ++_replaceCount;
         _mapFailedLoad.erase( cacheKey );
         _mapCache.insert_or_assign( std::move( cacheKey ), std::move( entry ) );

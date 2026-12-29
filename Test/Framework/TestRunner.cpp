@@ -171,7 +171,7 @@ namespace sw::test
                 /** @brief 케이스 등록자의 구독 해제입니다. 잠금을 잡고 그 케이스를 뺀다. */
                 void releaseCase( const TestCaseRegistration* pRegistration )
                 {
-                    ScopedLock<mutex> lock{ _mutex };
+                    scoped_lock<mutex> lock{ _mutex };
                     (void)_registration.remove( pRegistration ); // 이미 빠진 케이스면 할 일이 없다
                 }
             };
@@ -196,7 +196,7 @@ namespace sw::test
                 if ( pLogID == nullptr || pState == nullptr )
                     return false;
                 CaseState&        state = *pState;
-                ScopedLock<mutex> lock{ state._mutex };
+                scoped_lock<mutex> lock{ state._mutex };
                 return state._bActive && ContainerUtil::containsIf( state._listExpectedLog, [&]( const ExpectedLog& expected )
                 { return expected._id == pLogID; } );
             }
@@ -278,7 +278,7 @@ namespace sw::test
                 TestStepContext context{ testCase._location };
                 CaseState&      state = getState();
                 {
-                    ScopedLock<mutex> lock{ state._mutex };
+                    scoped_lock<mutex> lock{ state._mutex };
                     state._pStepContext = &context;
                 }
                 StepCall           stepCall{ &testCase, &context, TestStep::Continue };
@@ -297,7 +297,7 @@ namespace sw::test
                     wait = stepCall._result;
                 }
                 {
-                    ScopedLock<mutex> lock{ state._mutex };
+                    scoped_lock<mutex> lock{ state._mutex };
                     state._pStepContext = nullptr;
                 }
                 if ( bHostAlive == false )
@@ -318,7 +318,7 @@ namespace sw::test
             {
                 writeLine( text );
                 CaseState&        state = getState();
-                ScopedLock<mutex> lock{ state._mutex };
+                scoped_lock<mutex> lock{ state._mutex };
                 if ( state._listFailure.empty() )
                     state._firstFailureType = type;
                 state._listFailure.push_back( std::move( text ) );
@@ -379,7 +379,7 @@ namespace sw::test
                 CaseState& state = getState();
                 string     failure;
                 {
-                    ScopedLock<mutex> lock{ state._mutex };
+                    scoped_lock<mutex> lock{ state._mutex };
                     if ( state._bActive == false )
                         return;
                     // 같은 id 를 여러 번 선언하면 선언마다 한 번씩 채운다 - 아직 못 본 선언이 먼저, 다 보았으면 첫 선언이 더 센다.
@@ -503,7 +503,7 @@ namespace sw::test
         {
             TestRunnerInternal::Registry& registry = TestRunnerInternal::getRegistry();
             const ScopedDeferredLog       deferredLog; // 잠금보다 먼저 — 거절 로그는 놓은 뒤에 쓴다
-            ScopedLock<mutex>             lock{ registry._mutex };
+            scoped_lock<mutex>             lock{ registry._mutex };
             return registry._registration.subscribe( pRegistration, "Test case", pRegistration->_pName );
         }
     } // namespace
@@ -558,7 +558,7 @@ namespace sw::test
     void TestRunner::countAssertion()
     {
         TestRunnerInternal::CaseState& state = TestRunnerInternal::getState();
-        ScopedLock<mutex>              lock{ state._mutex };
+        scoped_lock<mutex>              lock{ state._mutex };
         ++state._assertionCount;
     }
 
@@ -572,7 +572,7 @@ namespace sw::test
         StringBuilder<constant::buffer::kMax256> textBuilder;
         textBuilder.appendFormat( "%# (%#(%#))", string( reason ), string( location.file_name() ), location.line() );
         TestRunnerInternal::CaseState& state = TestRunnerInternal::getState();
-        ScopedLock<mutex>              lock{ state._mutex };
+        scoped_lock<mutex>              lock{ state._mutex };
         state._skipReason = textBuilder.toString();
     }
 
@@ -581,7 +581,7 @@ namespace sw::test
         TestRunnerInternal::CaseState& state = TestRunnerInternal::getState();
         bool                           bLate = false;
         {
-            ScopedLock<mutex> lock{ state._mutex };
+            scoped_lock<mutex> lock{ state._mutex };
             ++state._assertionCount; // 선언 자체가 확인이다(끝까지 나오지 않으면 실패)
             // 선언은 그 뒤에 나온 로그만 센다. 이미 나온 id 면 "unexpected" 와 "never appeared" 가 함께 지는데 까닭이 안 보여 여기서 알린다.
             bLate = ContainerUtil::containsIf( state._listUndeclaredLogID, [&]( const string& id )
@@ -606,7 +606,7 @@ namespace sw::test
         TestRunnerInternal::CaseState& state = TestRunnerInternal::getState();
         AbsolutePath                   folder;
         {
-            ScopedLock<mutex> lock{ state._mutex };
+            scoped_lock<mutex> lock{ state._mutex };
             folder = state._scratchFolder;
         }
         SW_ASSERT( folder.empty() == false && "makeScratchPath is only valid inside a running test case" );
@@ -626,7 +626,7 @@ namespace sw::test
         string                         caseName;
         BaselineWriteMode              recording = BaselineWriteMode::Off;
         {
-            ScopedLock<mutex> lock{ state._mutex };
+            scoped_lock<mutex> lock{ state._mutex };
             caseName  = state._pCase != nullptr ? state._pCase->_pName : "";
             recording = state._snapshotWriteMode;
         }
@@ -654,7 +654,7 @@ namespace sw::test
                 return false;
             }
             {
-                ScopedLock<mutex> lock{ state._mutex };
+                scoped_lock<mutex> lock{ state._mutex };
                 state._listUpdatedSnapshot.push_back( path.str() );
             }
             if ( recording == BaselineWriteMode::All )
@@ -715,7 +715,7 @@ namespace sw::test
         const TestCaseRegistration* pRole = nullptr;
         {
             TestRunnerInternal::Registry& registry = TestRunnerInternal::getRegistry();
-            ScopedLock<mutex>             lock{ registry._mutex };
+            scoped_lock<mutex>             lock{ registry._mutex };
             for ( const TestCaseRegistration* pCase : registry._registration.getItems() )
             {
                 if ( pCase->_bChildRole && roleName == pCase->_pName )
@@ -820,7 +820,7 @@ namespace sw::test
         BaselineWriteMode recording = BaselineWriteMode::Off;
         {
             CaseState&        state = getState();
-            ScopedLock<mutex> lock{ state._mutex };
+            scoped_lock<mutex> lock{ state._mutex };
             recording = state._snapshotWriteMode;
         }
         if ( recording == BaselineWriteMode::Missing )
@@ -852,14 +852,14 @@ namespace sw::test
     bool TestRunner::isRunningIsolated()
     {
         TestRunnerInternal::CaseState& state = TestRunnerInternal::getState();
-        ScopedLock<mutex>              lock{ state._mutex };
+        scoped_lock<mutex>              lock{ state._mutex };
         return state._bIsolatedRun;
     }
 
     MemoryProfiler* TestRunner::findRunMemoryProfiler()
     {
         TestRunnerInternal::CaseState& state = TestRunnerInternal::getState();
-        ScopedLock<mutex>              lock{ state._mutex };
+        scoped_lock<mutex>              lock{ state._mutex };
         return state._pMemoryProfiler;
     }
 
@@ -869,7 +869,7 @@ namespace sw::test
         bool                           bChildRole = false;
         string                         argument;
         {
-            ScopedLock<mutex> lock{ state._mutex };
+            scoped_lock<mutex> lock{ state._mutex };
             bChildRole = state._pCase != nullptr && state._pCase->_bChildRole;
             argument   = state._childArgument;
         }
@@ -923,7 +923,7 @@ namespace sw::test
     {
         vector<string>                listUnmatched;
         TestRunnerInternal::Registry& registry = TestRunnerInternal::getRegistry();
-        ScopedLock<mutex>             lock{ registry._mutex };
+        scoped_lock<mutex>             lock{ registry._mutex };
         TestRunnerInternal::forEachPattern( filter, [&]( string_view pattern, bool bExclude )
         {
             if ( bExclude )
@@ -998,7 +998,7 @@ namespace sw::test
         vector<string>                listName;
         TestRunnerInternal::Registry& registry = TestRunnerInternal::getRegistry();
         {
-            ScopedLock<mutex> lock{ registry._mutex };
+            scoped_lock<mutex> lock{ registry._mutex };
             for ( const TestCaseRegistration* pCase : registry._registration.getItems() )
             {
                 const string file      = TestRunnerInternal::toFilterPath( pCase->_location.file_name() );
@@ -1018,7 +1018,7 @@ namespace sw::test
         const string                  folder{ sourceFolder };
         TestRunnerInternal::Registry& registry = TestRunnerInternal::getRegistry();
         {
-            ScopedLock<mutex> lock{ registry._mutex };
+            scoped_lock<mutex> lock{ registry._mutex };
             for ( const TestCaseRegistration* pCase : registry._registration.getItems() )
             {
                 const bool bListed = pCase->_bChildRole == false && matchesFilter( filter, pCase->_pName, pCase->_params._pTags ) && TestRunnerInternal::isInSourceFolder( pCase->_location.file_name(), folder );
@@ -1035,7 +1035,7 @@ namespace sw::test
         vector<string>                listName;
         TestRunnerInternal::Registry& registry = TestRunnerInternal::getRegistry();
         {
-            ScopedLock<mutex> lock{ registry._mutex };
+            scoped_lock<mutex> lock{ registry._mutex };
             for ( const TestCaseRegistration* pCase : registry._registration.getItems() )
             {
                 if ( pCase->_bChildRole == false )
@@ -1081,7 +1081,7 @@ namespace sw::test
         vector<const TestCaseRegistration*> listCase;
         {
             Internal::Registry& registry = Internal::getRegistry();
-            ScopedLock<mutex>   lock{ registry._mutex };
+            scoped_lock<mutex>   lock{ registry._mutex };
             for ( const TestCaseRegistration* pCase : registry._registration.getItems() )
             {
                 // 자식 실행은 그 역할 하나만, 평소 실행은 자식 역할을 빼고 고른다.
@@ -1213,7 +1213,7 @@ namespace sw::test
             {
                 TestRunnerInternal::CaseState& state = TestRunnerInternal::getState();
                 {
-                    ScopedLock<mutex> lock{ state._mutex };
+                    scoped_lock<mutex> lock{ state._mutex };
                     state._pCase = pCase;
                     state._listExpectedLog.clear();
                     state._listUndeclaredLogID.clear();
@@ -1269,7 +1269,7 @@ namespace sw::test
                 vector<LateFailure> listLateFailure;
                 string              skipReason;
                 {
-                    ScopedLock<mutex> lock{ state._mutex };
+                    scoped_lock<mutex> lock{ state._mutex };
                     state._bActive = SW_FALSE;
                     skipReason     = state._skipReason;
                     // 건너뛴 케이스는 돌지 않은 것이다 — 단언 0 건 · 나오지 않은 기대 로그를 묻지 않는다(건너뜀이 곧 판정이다).
@@ -1305,7 +1305,7 @@ namespace sw::test
                 vector<string>            listFailure;
                 Internal::TestFailureType failureType = &TestFailureTypes::_pAssertion;
                 {
-                    ScopedLock<mutex> lock{ state._mutex };
+                    scoped_lock<mutex> lock{ state._mutex };
                     listFailure = state._listFailure;
                     failureType = state._firstFailureType;
                     listUpdatedSnapshot.insert( listUpdatedSnapshot.end(), state._listUpdatedSnapshot.begin(), state._listUpdatedSnapshot.end() );
@@ -1359,7 +1359,7 @@ namespace sw::test
         Internal::writeLine( arrBuffer );
         {
             TestRunnerInternal::CaseState& state = TestRunnerInternal::getState();
-            ScopedLock<mutex>              lock{ state._mutex };
+            scoped_lock<mutex>              lock{ state._mutex };
             formatstring( arrBuffer, constant::buffer::kMax1024, "%#%# error log line(s) declared with SW_EXPECT_LOG", test::kDeclaredErrorLinesPrefix, state._declaredErrorLineCount );
         }
         Internal::writeLine( arrBuffer );
@@ -1498,7 +1498,7 @@ namespace sw::test
         TestRunnerInternal::CaseState* const pState = TestRunnerInternal::s_pActiveState.load( std::memory_order_acquire );
         if ( pState == nullptr )
             return nullptr;
-        ScopedLock<mutex> lock{ pState->_mutex };
+        scoped_lock<mutex> lock{ pState->_mutex };
         return pState->_pStepContext;
     }
 } // namespace sw::test

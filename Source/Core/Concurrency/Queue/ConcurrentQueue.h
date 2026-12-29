@@ -19,8 +19,8 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
-#include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
@@ -129,7 +129,7 @@ namespace sw
             template <typename TItem>
             void push( TItem&& item )
             {
-                ScopedLock<mutex> lock{ _overflowMutex };
+                scoped_lock<mutex> lock{ _overflowMutex };
                 _listOverflow.push_back( std::forward<TItem>( item ) );
                 _overflowCount.store( static_cast<uint32>( _listOverflow.size() - _overflowHead ), std::memory_order_release );
             }
@@ -138,7 +138,7 @@ namespace sw
             {
                 if ( getCount() == 0 )
                     return false;
-                ScopedLock<mutex> lock{ _overflowMutex };
+                scoped_lock<mutex> lock{ _overflowMutex };
                 if ( _overflowHead == _listOverflow.size() )
                     return false;
                 outItem = std::move( _listOverflow[_overflowHead] );

@@ -8,7 +8,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/DevCounter.h"
-#include "Core/Concurrency/SpinLock.h"
+#include "Core/Concurrency/spin_lock.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/AABB.h"
 #include "Core/Memory/Memory.h"
@@ -85,11 +85,11 @@ namespace sw
         void invalidateObstacleArea( const AABB& bounds );
 
     private:
-        vector<AABB>     _listDirtyArea;    ///< `_dirtyLock` 아래
-        vector<AABB>     _listObstacleArea; ///< 장애물이 바꾼 자리(게임 스레드만 — 다시 베이크 종류에만 닿는다)
-        DevCounter       _rebakedTileCount;
-        mutable SpinLock _dirtyLock;      ///< `invalidateArea` 가 아무 스레드에서 온다
-        bool             _bGeometryDirty; // NOLINT(sw-bool-flag): `_dirtyLock` 아래 칸 — 잠금 밖에서 쓰는 비트 깃발과 바이트를 나누면 쓰기가 사라진다
-        uint8            _bObstacleVolumeDirty : 1;
+        vector<AABB>      _listDirtyArea;    ///< `_dirtyLock` 아래
+        vector<AABB>      _listObstacleArea; ///< 장애물이 바꾼 자리(게임 스레드만 — 다시 베이크 종류에만 닿는다)
+        DevCounter        _rebakedTileCount;
+        mutable spin_lock _dirtyLock;      ///< `invalidateArea` 가 아무 스레드에서 온다
+        bool              _bGeometryDirty; // NOLINT(sw-bool-flag): `_dirtyLock` 아래 칸 — 잠금 밖에서 쓰는 비트 깃발과 바이트를 나누면 쓰기가 사라진다
+        uint8             _bObstacleVolumeDirty : 1;
     };
 } // namespace sw

@@ -371,7 +371,7 @@ namespace sw::editor
         if ( pSession == nullptr )
             return;
         const EditorPlayStateSnapshot state = makeStateSnapshot( pSession->_data );
-        ScopedLock<mutex>             lock{ pSession->_stateMutex };
+        scoped_lock<mutex>            lock{ pSession->_stateMutex };
         pSession->_publishedState = state;
     }
 
@@ -380,7 +380,7 @@ namespace sw::editor
         EditorPlaySessionSubsystem* const pSession = EditorSubsystem::findSubsystem<EditorPlaySessionSubsystem>();
         if ( pSession == nullptr )
             return;
-        ScopedLock<mutex> lock{ pSession->_stateMutex };
+        scoped_lock<mutex> lock{ pSession->_stateMutex };
         pSession->_uiState = pSession->_publishedState;
     }
 

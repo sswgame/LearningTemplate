@@ -140,7 +140,7 @@ namespace sw
             outListSystem.clear(); // 게임 서비스가 없다(테스트) — 오른 일정 시스템이 없다
             return;
         }
-        ScopedLock<mutex> lock{ pRegistry->_mutex };
+        scoped_lock<mutex> lock{ pRegistry->_mutex };
         outListSystem = pRegistry->_listSystem;
     }
 
@@ -166,7 +166,7 @@ namespace sw
     {
         if ( _pLiveRegistry == nullptr )
             return; // 게임 서비스가 없다(테스트의 지역 객체) — 오를 목록이 없다
-        ScopedLock<mutex> lock{ _pLiveRegistry->_mutex };
+        scoped_lock<mutex> lock{ _pLiveRegistry->_mutex };
         _pLiveRegistry->_listSystem.push_back( this );
     }
 
@@ -176,7 +176,7 @@ namespace sw
         ScheduleSubsystem* const pRegistry = _pLiveRegistry;
         if ( pRegistry == nullptr )
             return; // 오르지 않았다
-        ScopedLock<mutex> lock{ pRegistry->_mutex };
+        scoped_lock<mutex> lock{ pRegistry->_mutex };
         (void)VectorUtil::removeSingle( pRegistry->_listSystem, this );
     }
 

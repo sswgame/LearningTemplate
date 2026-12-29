@@ -248,7 +248,7 @@ namespace sw
      *          언리얼은 뷰가 자기 bindless 핸들(`FRHIDescriptorHandle`)을 들고 해제 때 그 번호만 돌려준다. 여기서는 그 목록을 등록표가 들어, 백엔드마다 자원
      *          레코드가 따로 목록을 들다 한 표(텍스처 UAV)를 빠뜨리는 일이 생길 수 없다.
      * @code
-     *     UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
+     *     unique_lock<RHIBindlessMutex> lock{ _bindless._mutex };
      *     const RHIDescriptorIndex index = _bindless._texture.allocate( texture );     // 꽉 차면 kInvalidDescriptorIndex
      *     if ( _bindless._texture.release( index, RHIBindlessReuse::AfterFence ) )   // 비었으면 false(이중 해제)
      *         enqueueGPURelease( [=] { lock; _bindless._texture.finishRelease( index ); }, key );

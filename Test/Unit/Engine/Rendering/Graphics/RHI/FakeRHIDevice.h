@@ -53,7 +53,7 @@ namespace sw
         {
             RHIReleaseQueue&                   releaseQueue = test::ReflectedFieldRead::edit<RHIReleaseQueue>( device, "_releaseQueue" );
             vector<RHIFrameCompletionDelegate> listCompletion;
-            ScopedLock<SpinLock>               lock{ test::ReflectedFieldRead::edit<SpinLock>( releaseQueue, "_spinLock" ) };
+            scoped_lock<spin_lock>               lock{ test::ReflectedFieldRead::edit<spin_lock>( releaseQueue, "_spinLock" ) };
             test::ReflectedFieldRead::edit<RetireList<RHIFrameCompletionDelegate>>( releaseQueue, "_listCompletionEntry" ).takeAll( listCompletion );
             return listCompletion;
         }

@@ -53,13 +53,13 @@ namespace
 
         int32 getAuthCount() const
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             return _authCount;
         }
 
         string findValue( const string& key ) const
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             const auto        valueIt = _mapValue.find( key );
             return valueIt != _mapValue.end() ? valueIt->second : string{};
         }
@@ -67,7 +67,7 @@ namespace
         /** @brief @p channel 을 구독한 것으로 서버가 받아 적은 수입니다. */
         int32 findSubscriberCount( const string& channel ) const
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             int32             count = 0;
             for ( const auto& [packed, pPeer] : _mapPeer )
             {
@@ -82,7 +82,7 @@ namespace
 
         vector<string> takeUnknownCommands() const
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             return _listUnknown;
         }
 
@@ -90,13 +90,13 @@ namespace
         {
             (void)remote;
             (void)origin;
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _mapPeer[handle.getPacked()] = make_unique<Peer>();
         }
 
         void onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size ) override
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             const auto        peerIt = _mapPeer.find( handle.getPacked() );
             if ( peerIt == _mapPeer.end() )
                 return;
@@ -112,7 +112,7 @@ namespace
         void onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override
         {
             (void)reason;
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _mapPeer.erase( handle.getPacked() );
         }
 

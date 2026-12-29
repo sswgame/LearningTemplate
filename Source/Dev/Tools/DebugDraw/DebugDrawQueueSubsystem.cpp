@@ -149,7 +149,7 @@ namespace sw
 
     void DebugDrawQueueSubsystem::clear()
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _listLine.clear();
         _listSphere.clear();
         _listText.clear();
@@ -169,14 +169,14 @@ namespace sw
 
     const utf8* DebugDrawQueueSubsystem::findGameInstanceStateName() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _listLine.empty() && _listSphere.empty() && _listText.empty() ? nullptr : "debug shapes";
     }
 
     void DebugDrawQueueSubsystem::endFrame( GameSeconds deltaTime )
     {
         using Internal = DebugDrawQueueSubsystemInternal;
-        ScopedLock<mutex>                   lock{ _mutex };
+        scoped_lock<mutex>                  lock{ _mutex };
         const unordered_set<hashed_string>& uniqueDisabled = _uniqueDisabledCategory.get();
         Internal::endTypeFrame( _listLine, _listVisibleLine, _carriedLineCount, deltaTime, uniqueDisabled );
         Internal::endTypeFrame( _listSphere, _listVisibleSphere, _carriedSphereCount, deltaTime, uniqueDisabled );
@@ -217,7 +217,7 @@ namespace sw
     void DebugDrawQueueSubsystem::applyWorldOffset( const float3& delta )
     {
         using Internal = DebugDrawQueueSubsystemInternal;
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         Internal::shiftType( _listLine, _listVisibleLine, delta );
         Internal::shiftType( _listSphere, _listVisibleSphere, delta );
         Internal::shiftType( _listText, _listVisibleText, delta );
@@ -225,14 +225,14 @@ namespace sw
 
     void DebugDrawQueueSubsystem::drawLocalLine( const float3& from, const float3& to, const float4& color, Duration durationSeconds, const hashed_string& category )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         addLineLocked( from, to, color, durationSeconds, registerCategoryLocked( category ) );
     }
 
     void DebugDrawQueueSubsystem::drawSphere( const float3& center, float32 radius, const float4& color, Duration durationSeconds, const hashed_string& category )
     {
-        ScopedLock<mutex> lock{ _mutex };
-        DebugSphere       sphere{};
+        scoped_lock<mutex> lock{ _mutex };
+        DebugSphere        sphere{};
         sphere._center   = center;
         sphere._radius   = radius;
         sphere._color    = color;
@@ -253,7 +253,7 @@ namespace sw
         const float3 axisY = float3::transform( float3{ 0.0f, halfExtent._y, 0.0f }, rotation );
         const float3 axisZ = float3::transform( float3{ 0.0f, 0.0f, halfExtent._z }, rotation );
 
-        ScopedLock<mutex>   lock{ _mutex };
+        scoped_lock<mutex>  lock{ _mutex };
         const hashed_string resolvedCategory = registerCategoryLocked( category );
 
         // 반 크기가 0 인 축이 있으면 사각형 하나다(2D). 위 · 아래 면이 겹치고 세로 모서리는 길이가 0 이라 선 넷만 남긴다.
@@ -314,7 +314,7 @@ namespace sw
         const float32 headWidth    = headLength * 0.5f;
         const float3  headBase     = to - direction * headLength;
 
-        ScopedLock<mutex>   lock{ _mutex };
+        scoped_lock<mutex>  lock{ _mutex };
         const hashed_string resolvedCategory = registerCategoryLocked( category );
         addLineLocked( from, to, color, durationSeconds, resolvedCategory );
         addLineLocked( to, headBase + sideA * headWidth, color, durationSeconds, resolvedCategory );
@@ -329,7 +329,7 @@ namespace sw
         item._position = position;
         item._color    = color;
         item._text     = string( text ); // 병렬 onTick 이 모두 지나는 잠금 밖에서 복사한다
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         item._category = registerCategoryLocked( category );
         item._lifetime.start( durationSeconds );
         _listText.push_back( std::move( item ) );
@@ -337,7 +337,7 @@ namespace sw
 
     void DebugDrawQueueSubsystem::setCategoryEnabled( const hashed_string& category, bool bEnabled )
     {
-        ScopedLock<mutex>   lock{ _mutex };
+        scoped_lock<mutex>  lock{ _mutex };
         const hashed_string resolved = registerCategoryLocked( category );
         _uniqueDisabledCategory.edit(
             [&]( unordered_set<hashed_string>& inoutUniqueSet )
@@ -351,7 +351,7 @@ namespace sw
 
     bool DebugDrawQueueSubsystem::isCategoryEnabled( const hashed_string& category ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return isCategoryEnabledLocked( category.empty() ? _defaultCategory : category );
     }
 
@@ -359,7 +359,7 @@ namespace sw
     {
         outListCategory.clear();
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             outListCategory.reserve( _uniqueCategory.size() );
             for ( const hashed_string& category : _uniqueCategory )
             {

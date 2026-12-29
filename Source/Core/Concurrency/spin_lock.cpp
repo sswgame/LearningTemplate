@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Concurrency/SpinLock.h"
+#include "Core/Concurrency/spin_lock.h"
 
 #include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/mutex.h"  // `ScopedLeafLockExemption`
@@ -11,24 +11,24 @@ namespace sw
 #if defined( SW_DO_CHECKS )
     namespace
     {
-        /** @brief `SpinLock` 이 주인 스레드를 적는 값입니다(`SpinLock::getOwnerToken`). 주소만 쓴다(산 스레드마다 다르다). */
+        /** @brief `spin_lock` 이 주인 스레드를 적는 값입니다(`spin_lock::getOwnerToken`). 주소만 쓴다(산 스레드마다 다르다). */
         thread_local uint8 t_spinLockOwnerToken{ 0 };
     } // namespace
 
-    const void* SpinLock::getOwnerToken() noexcept
+    const void* spin_lock::getOwnerToken() noexcept
     {
         return &t_spinLockOwnerToken;
     }
 #endif
 
-    void SpinLock::lockSlow()
+    void spin_lock::lockSlow()
     {
 #if defined( SW_DO_CHECKS )
         // 쥔 스레드의 재잠금은 늘 이 경로로 온다(잠겨 있으니 빠른 경로의 교환이 진다).
         if ( _pOwnerToken.load( std::memory_order_relaxed ) == getOwnerToken() )
         {
             const ScopedLeafLockExemption exemption;
-            SW_LOW_LEVEL_FATAL( "SpinLock %p is locked again by the thread that holds it - SpinLock is not recursive, so this thread would wait for itself forever", static_cast<const void*>( this ) );
+            SW_LOW_LEVEL_FATAL( "spin_lock %p is locked again by the thread that holds it - spin_lock is not recursive, so this thread would wait for itself forever", static_cast<const void*>( this ) );
         }
 #endif
         for ( uint32 spin = 0; spin < kSpinLimit; ++spin )
@@ -52,7 +52,7 @@ namespace sw
         }
     }
 
-    void SpinLock::wakeSleeper()
+    void spin_lock::wakeSleeper()
     {
         Futex::wakeOne( _state );
     }

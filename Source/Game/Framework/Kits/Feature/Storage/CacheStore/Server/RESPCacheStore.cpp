@@ -95,7 +95,7 @@ namespace sw
             return unexpected( Error{ ErrorType::InvalidArgument, "RESP store could not start its stream transport" } );
         }
         _bInitialized = SW_TRUE;
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         (void)ensureCommandConnection(); // 연결 실패는 물러섬 뒤 다음 요청이 다시 시도한다
         return {};
     }
@@ -135,7 +135,7 @@ namespace sw
             pollTransport();
             vector<RESPReplyRecord> listRecord;
             {
-                ScopedLock<mutex> lock{ _mutex };
+                scoped_lock<mutex> lock{ _mutex };
                 _commandConnection.takeReplyRecords( listRecord );
             }
             for ( const RESPReplyRecord& record : listRecord )
@@ -169,7 +169,7 @@ namespace sw
         // 확인은 펌프가 받고, 오지 않으면 `maintainSubscribeConnection` 이 시한에 연결을 끊어 채널을 다시 구독한다. 확인 전에 발행된 메시지는 못 받는다(배달은 최대 한 번).
         // 채널 목록은 다시 연결할 때 잠금 아래에서 다시 구독하며 읽는다(`ensureSubscribeConnection`) — 고치는 것도 잠금 아래에서 한다.
         const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       lock{ _mutex };
+        scoped_lock<mutex>      lock{ _mutex };
         // 이미 구독한 채널이면 정렬 · 중복 제거 뒤 개수가 그대로다(채널은 수십 이하, 다시 구독하는 순서는 상관없다).
         const size_t channelCount = _listChannel.size();
         _listChannel.emplace_back( channel );
@@ -185,7 +185,7 @@ namespace sw
     void RESPCacheStore::unsubscribe( string_view channel )
     {
         const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       lock{ _mutex };
+        scoped_lock<mutex>      lock{ _mutex };
         if ( VectorUtil::removeSingle( _listChannel, channel ) == 0 )
             return;
         if ( _subscribeConnection.getState() == NetConnectionState::Disconnected )
@@ -201,7 +201,7 @@ namespace sw
             vector<RESPValue> listValue;
             {
                 const ScopedDeferredLog deferredLog;
-                ScopedLock<mutex>       lock{ _mutex };
+                scoped_lock<mutex>      lock{ _mutex };
                 if ( _listChannel.empty() == false )
                     maintainSubscribeConnection();
                 _subscribeConnection.takePushValues( listValue );
@@ -220,7 +220,7 @@ namespace sw
             return;
         _bShutdown = SW_TRUE;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _commandConnection.closeForShutdown( *_transport.get() );
             _subscribeConnection.closeForShutdown( *_transport.get() );
         }
@@ -231,7 +231,7 @@ namespace sw
         }
         _transport->shutdown(); // 콜백이 우리 락을 잡으므로 락 밖에서 호출한다
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _listChannel.clear();
         }
         _messageBuffer.clear();
@@ -241,7 +241,7 @@ namespace sw
     void RESPCacheStore::handleOpened( StreamConnectionHandle handle, const NetAddress& /*remote*/, StreamOpenOrigin /*origin*/ )
     {
         const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       lock{ _mutex };
+        scoped_lock<mutex>      lock{ _mutex };
         if ( _commandConnection.handleOpened( *_transport.get(), handle ) == false )
             (void)_subscribeConnection.handleOpened( *_transport.get(), handle );
     }
@@ -249,7 +249,7 @@ namespace sw
     void RESPCacheStore::handleReceived( StreamConnectionHandle handle, const uint8* pData, int32 size )
     {
         const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       lock{ _mutex };
+        scoped_lock<mutex>      lock{ _mutex };
         if ( _commandConnection.handleReceived( *_transport.get(), handle, pData, size ) )
             return;
         if ( _subscribeConnection.handleReceived( *_transport.get(), handle, pData, size ) )
@@ -259,7 +259,7 @@ namespace sw
     void RESPCacheStore::handleClosed( StreamConnectionHandle handle, StreamCloseReason reason )
     {
         const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       lock{ _mutex };
+        scoped_lock<mutex>      lock{ _mutex };
         if ( _commandConnection.handleClosed( handle, reason ) == false )
             (void)_subscribeConnection.handleClosed( handle, reason );
     }
@@ -298,7 +298,7 @@ namespace sw
         operation._sentAt = _clock.now();
         bool bConnected   = false;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             bConnected = ensureCommandConnection();
         }
         if ( bConnected == false )
@@ -414,7 +414,7 @@ namespace sw
         bool bSent = false;
         {
             const ScopedDeferredLog deferredLog;
-            ScopedLock<mutex>       lock{ _mutex };
+            scoped_lock<mutex>      lock{ _mutex };
             bSent = _commandConnection.sendCommand( *_transport.get(), command, RESPCommandTag{ operation._reply._requestID, step } );
         }
         if ( bSent )
@@ -754,7 +754,7 @@ namespace sw
         vector<RESPReplyRecord> listRecord;
         {
             const ScopedDeferredLog deferredLog;
-            ScopedLock<mutex>       lock{ _mutex };
+            scoped_lock<mutex>      lock{ _mutex };
             _commandConnection.abort( *_transport.get(), "request timed out" );
             _commandConnection.takeReplyRecords( listRecord );
         }

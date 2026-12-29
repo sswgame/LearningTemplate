@@ -23,13 +23,13 @@ namespace sw
     public:
         void add( TCommandList* pList )
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _listLive.push_back( pList );
         }
 
         void remove( TCommandList* pList )
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             (void)VectorUtil::removeSingleSwap( _listLive, pList ); // 등록되지 않은 리스트면 뺄 것이 없다
         }
 
@@ -37,7 +37,7 @@ namespace sw
         template <typename TFunction>
         void forEach( TFunction&& function )
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             for ( TCommandList* pList : _listLive )
             {
                 function( *pList );
@@ -47,7 +47,7 @@ namespace sw
         /** @brief 리스트를 모두 디바이스에서 끊고(`detachFromDevice`) 목록을 비웁니다(`IRHIDevice::detachCommandRecordingInternal`). 끊은 리스트는 소멸할 때 반납하지 않는다. */
         void detachAll()
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             for ( TCommandList* pList : _listLive )
             {
                 if ( pList != nullptr )

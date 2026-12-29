@@ -30,7 +30,7 @@ namespace sw
     void NetRequestClient::initialize( StreamMessageEndpoint* pEndpoint, int32 maxPendingRequests )
     {
         // 시작 전 설정도 잠금 아래에 둔다 — 그래야 이 칸들이 `_mutex` 아래라는 선언(SW_GUARDED_BY)이 예외 없이 맞다.
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _pEndpoint          = pEndpoint;
         _maxPendingRequests = maxPendingRequests;
     }
@@ -39,7 +39,7 @@ namespace sw
     {
         unordered_map<uint64, Pending> mapPending;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             mapPending = std::move( _mapPending );
             _mapPending.clear();
             _pEndpoint = nullptr; // 끈 뒤의 `sendRequest` 는 끝점이 없는 것으로 답한다 — 주인이 곧 지울 끝점을 가리킨 채 남지 않는다
@@ -76,7 +76,7 @@ namespace sw
         Pending          failed; // 보내지 못한 요청만 여기로 옮긴다. `pending` 은 표나 이곳 중 한 곳으로만 옮기고 다시 읽지 않는다
         {
             const ScopedDeferredLog deferredLog;
-            ScopedLock<mutex>       lock{ _mutex };
+            scoped_lock<mutex>      lock{ _mutex };
             if ( _pEndpoint == nullptr || static_cast<int32>( _mapPending.size() ) >= _maxPendingRequests )
             {
                 failure = NetRequestStatus::Overloaded;
@@ -125,7 +125,7 @@ namespace sw
         Pending pending;
         {
             const ScopedDeferredLog deferredLog;
-            ScopedLock<mutex>       lock{ _mutex };
+            scoped_lock<mutex>      lock{ _mutex };
             const auto              found = _mapPending.find( requestID );
             if ( found == _mapPending.end() )
                 return false;
@@ -150,8 +150,8 @@ namespace sw
             return true; // 깨진 응답 — 그 요청은 시한으로 끝난다
         Pending pending;
         {
-            ScopedLock<mutex> lock{ _mutex };
-            const auto        found = _mapPending.find( requestID );
+            scoped_lock<mutex> lock{ _mutex };
+            const auto         found = _mapPending.find( requestID );
             if ( found == _mapPending.end() || found->second._handle != handle )
                 return true; // 이미 끝났다(시한 · 취소) — 늦은 응답
             pending = std::move( found->second );
@@ -169,7 +169,7 @@ namespace sw
     {
         vector<pair<uint64, Pending>> listCompleted;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             for ( auto iterator = _mapPending.begin(); iterator != _mapPending.end(); )
             {
                 if ( shouldComplete( iterator->second ) )

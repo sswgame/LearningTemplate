@@ -4,7 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/ReadResult.h"
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
@@ -292,14 +292,14 @@ namespace sw
         key._boneLODRevision = pBoneLOD != nullptr ? pBoneLOD->getRevision() : IdentityToken{};
         key._meshContentID   = bReadsMesh ? pMesh->getContentID() : IdentityToken{};
         {
-            ScopedLock<mutex>                        lock{ _mutex };
+            scoped_lock<mutex>                       lock{ _mutex };
             shared_ptr<const SkeletonBoneLODMaskSet> found = findLocked( key, listUserBone );
             if ( found != nullptr )
                 return found;
         }
         // 잠금 밖에서 짓는다(오류 로그를 낸다). 같은 입력을 동시에 지은 워커가 있으면 먼저 넣은 벌을 쓴다.
         shared_ptr<const SkeletonBoneLODMaskSet> built = createMask( skeleton, pBoneLOD, pMesh, listUserBone, sourceLabel );
-        ScopedLock<mutex>                        lock{ _mutex };
+        scoped_lock<mutex>                       lock{ _mutex };
         shared_ptr<const SkeletonBoneLODMaskSet> found = findLocked( key, listUserBone );
         if ( found != nullptr )
             return found;

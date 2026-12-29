@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
 
@@ -28,7 +28,7 @@ namespace
 
         static bool isOpen( const PackReader& self )
         {
-            ScopedLock<mutex> lock{ const_cast<mutex&>( test::ReflectedFieldRead::readReference<mutex>( self, kFileMutexField ) ) };
+            scoped_lock<mutex> lock{ const_cast<mutex&>( test::ReflectedFieldRead::readReference<mutex>( self, kFileMutexField ) ) };
             return test::ReflectedFieldRead::readReference<AsyncFileHandle>( self, kFileField ).isValid();
         }
     };

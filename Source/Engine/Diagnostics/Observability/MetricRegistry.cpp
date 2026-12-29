@@ -276,7 +276,7 @@ namespace sw
         }
 
         const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       lock{ _mutex };
+        scoped_lock<mutex>      lock{ _mutex };
         Family*                 pFamily = nullptr;
         for ( unique_ptr<Family>& family : _listFamily )
         {
@@ -324,7 +324,7 @@ namespace sw
 
     void MetricRegistry::writePrometheusText( string& outText ) const
     {
-        ScopedLock<mutex>     lock{ _mutex };
+        scoped_lock<mutex>    lock{ _mutex };
         vector<const Family*> listFamily;
         listFamily.reserve( _listFamily.size() );
         for ( const unique_ptr<Family>& family : _listFamily )

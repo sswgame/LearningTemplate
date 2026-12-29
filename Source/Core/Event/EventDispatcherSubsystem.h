@@ -6,7 +6,7 @@
 #pragma once
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/SpinLock.h"
+#include "Core/Concurrency/spin_lock.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Delegate/Delegate.h"
@@ -40,7 +40,7 @@ namespace sw
      *          이 프레임마다 한 번 꺼냅니다).
      *
      *          버스 쪽이 소유 스레드 전용인 이유는 `broadcast` 가 잠금 밖에서 돌기 때문입니다. 콜백이 다시 구독 · 해제 ·
-     *          발행을 부를 수 있어야 하는데 `SpinLock` 은 재귀 잠금이 아니므로, 잠금을 잡은 채로 콜백을 부를 수 없습니다
+     *          발행을 부를 수 있어야 하는데 `spin_lock` 은 재귀 잠금이 아니므로, 잠금을 잡은 채로 콜백을 부를 수 없습니다
      *          (`processEvents` 도 같은 이유로 엔트리만 잠금 안에서 복사해 옵니다). 같은 스레드의 재진입은
      *          `MulticastDelegate` 가 처리합니다. broadcast 중의 `remove` 는 그 자리에서 무효화하고, 삭제는 broadcast 가
      *          끝난 뒤로 미룹니다. 다른 스레드가 끼어드는 것만 막을 수 없어서, 막는 대신 **계약으로 정하고 디버그
@@ -89,7 +89,7 @@ namespace sw
 
         /**
          * @brief 지정한 채널로 이벤트를 즉시 발행합니다.
-         * @warning `broadcast` 는 잠금 밖에서 돕니다. 콜백이 다시 구독 · 해제 · 발행을 부를 수 있어야 하는데 `SpinLock` 은
+         * @warning `broadcast` 는 잠금 밖에서 돕니다. 콜백이 다시 구독 · 해제 · 발행을 부를 수 있어야 하는데 `spin_lock` 은
          *          재귀 잠금이 아니기 때문입니다(`processEvents` 도 같은 이유로 엔트리만 잠금 안에서 복사해 옵니다). 그래서
          *          발행 중에 다른 스레드가 구독을 바꾸는 것은 안전하지 않습니다. 구독 변경은 발행하는 스레드에서 하거나
          *          프레임 경계로 미루십시오.
@@ -106,9 +106,9 @@ namespace sw
         {
             // 이벤트의 복사(문자열 · 배열 칸의 힙 할당)는 잠금 밖에서 하고, 잠금 안에서는 아레나 자리로 옮기기만 한다.
             // 자리를 잠금 밖에서 만들면 그 사이 `processEvents` 가 아레나를 되감을 수 있어 복사본을 먼저 만든다.
-            T                    eventCopy( event );
-            ScopedLock<SpinLock> lock{ _queueSpinLock };
-            const int32          allocIndex = _activeAllocatorIndex.load( std::memory_order_relaxed );
+            T                      eventCopy( event );
+            scoped_lock<spin_lock> lock{ _queueSpinLock };
+            const int32            allocIndex = _activeAllocatorIndex.load( std::memory_order_relaxed );
 
             void* pMemory = _arrFrameAllocator[allocIndex].allocate( sizeof( T ), alignof( T ) );
             if ( pMemory == nullptr )
@@ -214,8 +214,8 @@ namespace sw
         shared_ptr<ChannelMulticast> getOrCreateChannelLocked( const hashed_string& channel, EventTypeID type ) SW_REQUIRES_LOCK( _busSpinLock );
 
     private:
-        mutable SpinLock _busSpinLock;
-        mutable SpinLock _queueSpinLock;
+        mutable spin_lock _busSpinLock;
+        mutable spin_lock _queueSpinLock;
         /**
          * @brief (채널, 이벤트 타입) → 멀티캐스트 표입니다. 이 표 하나만 기준입니다.
          * @details 같은 키로 멀티캐스트를 가리키는 표를 따로 두지 말 것 — 항상 함께 쓰이고 함께 비워지는 같은 표를 두 벌 두면,

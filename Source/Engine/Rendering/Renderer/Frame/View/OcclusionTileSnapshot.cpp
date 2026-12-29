@@ -41,19 +41,19 @@ namespace sw
 
     void OcclusionTileMailbox::publish( shared_ptr<const OcclusionTileSnapshot> pSnapshot )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _pLatest = std::move( pSnapshot );
     }
 
     void OcclusionTileMailbox::clear()
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _pLatest.reset();
     }
 
     shared_ptr<const OcclusionTileSnapshot> OcclusionTileMailbox::getLatest() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _pLatest;
     }
 } // namespace sw

@@ -79,7 +79,7 @@ namespace sw
             return bInnerValid;
         bool bFirst = false;
         {
-            ScopedLock<mutex> lock{ _pState->_mutex };
+            scoped_lock<mutex> lock{ _pState->_mutex };
             bFirst = _pState->_uniqueReportedSite.insert( Internal::makeSiteKey( passName, fieldName, element ) ).second;
         }
         if ( bFirst )
@@ -98,7 +98,7 @@ namespace sw
             return;
         bool bFirst = false;
         {
-            ScopedLock<mutex> lock{ _pState->_mutex };
+            scoped_lock<mutex> lock{ _pState->_mutex };
             bFirst = _pState->_uniqueAbsentSite.insert( Internal::makeSiteKey( passName, fieldName, element ) ).second;
         }
         if ( bFirst )
@@ -120,7 +120,7 @@ namespace sw
             return bInnerValid;
         bool bFirst = false;
         {
-            ScopedLock<mutex> lock{ _pState->_mutex };
+            scoped_lock<mutex> lock{ _pState->_mutex };
             bFirst = _pState->_uniqueStrideSite.insert( Internal::makeSiteKey( passName, fieldName, 0 ) ).second;
         }
         if ( bFirst )
@@ -133,19 +133,19 @@ namespace sw
 
     uint32 BindlessIndexValidationLayer::getReportCount() const
     {
-        ScopedLock<mutex> lock{ _pState->_mutex };
+        scoped_lock<mutex> lock{ _pState->_mutex };
         return static_cast<uint32>( _pState->_uniqueReportedSite.size() );
     }
 
     uint32 BindlessIndexValidationLayer::getAbsentNoteCount() const
     {
-        ScopedLock<mutex> lock{ _pState->_mutex };
+        scoped_lock<mutex> lock{ _pState->_mutex };
         return static_cast<uint32>( _pState->_uniqueAbsentSite.size() );
     }
 
     uint32 BindlessIndexValidationLayer::getStrideReportCount() const
     {
-        ScopedLock<mutex> lock{ _pState->_mutex };
+        scoped_lock<mutex> lock{ _pState->_mutex };
         return static_cast<uint32>( _pState->_uniqueStrideSite.size() );
     }
 } // namespace sw
