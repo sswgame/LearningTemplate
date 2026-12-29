@@ -45,7 +45,8 @@
 - 아래 다섯과 컴포넌트 목록 줄은 지금 합치는 갈래의 통합 빌드가 통과한 뒤 한다(사용자 승인 2026-12-30).
   - `Core/Delegate` 에는 `Delegate` · `MulticastDelegate` · `Subscription` 셋만 남긴다(사용자 결정 2026-12-30). 차례는 0 단계(새 형식) → 다섯 갈래로 호출처 옮기기 → 옛 이름 삭제이고, 목록을 넘겨 등록하는 방식은 재검토 결과를 반영한다. 이름은 구독 용어를 쓴다(사용자 결정 2026-12-30): 설계안의 `Subscription::Source` 는 `Subscription::Target`(중첩 유지, 멤버는 `_subscriptionTarget`)으로, 구독 객체는 `Subscription` 그대로, 구독을 만들어 주는 함수 `issue` 는 `makeSubscription` 으로 한다. `DelegateSlot` 은 `w-slotcut`, `DecoratorChain` 은 `w-devhook` 이 지우는 중이다.
   - `Core/Registry` 의 형식을 30 에서 14 로 줄인다. `ObserverSlot` · `RegistrationSlot` 은 새 형식을 만들지 않고 `Subscription::Target` 에 합친다: 하나만 받는지 여럿 받는지는 형식 인자로 받는다(사용자 결정 2026-12-30). 첫 구독 때 제어 블록을 할당해도 된다. 조건: 읽기(`get`)는 잠금과 할당이 없는 원자 읽기이고, 대상은 상수 초기화되며(할당기와 단언이 `main` 전에 읽는다), `Subscription` 을 가장 아래 층에서 쓸 수 있어야 한다. 전역 대상의 제어 블록이 누수 검사에 잡히지 않는지 구현할 때 본다. `NamingCpp.md` 의 `ObserverSlot` 예시도 새 이름으로 고친다(규칙은 바꾸지 않는다).
-  - `Core/Concurrency` 의 형식을 정리한다(`reports/w-concurrency-reduce.md`).
+  - `Core/Concurrency` 의 형식을 정리한다(`reports/w-concurrency-reduce.md`). 잠금 가드는 std 모양의 셋으로 바꾼다(사용자 결정 2026-12-30): `scoped_lock`(가변 인자, `ScopedLock` 과 `ScopedLockPair` 를 합친 것) · `unique_lock` · `shared_lock`. `SpinLock` 은 `spin_lock` 으로 개명한다. 구현 갈래는 `w-lockguard` 이고, 합칠 때 `rename-symbol --reapply` 로 그 사이 온 옛 이름을 바꾼다.
+  - `w-lockguard` 를 합친 뒤 `spin_lock` 에 `lock_shared` · `try_lock_shared` · `unlock_shared` 를 더해 `shared_lock` 이 받게 한다(사용자 결정 2026-12-30). 조건: 크기는 4 바이트 그대로, 다툼 없는 독점 잠금이 느려지지 않는다(벤치 전후 값), 쓰려고 기다리는 쪽이 굶지 않는다.
   - `Core/Container` 를 줄인다(줄일 목록은 검토 중, `reports/w-container-reduce.md`). 자체 구현(`array` · `pair` · `map` · `set` · `DynamicBitset` 등)은 std 로 바꿔 없애지 않는다. 그 밖의 것만 본다: 폴더를 옮기기, 쓰는 형식 안으로 넣기, 파일 합치기(사용자 결정 2026-12-30).
   - RHI 검사기는 `Engine` 에 중립 창구만 두고 검사 구현은 Dev 에 둔다(`w-devhook`). `Engine` 은 개발 기능을 모르고 Dev 가 창구에 붙는다(사용자 설명 2026-12-30).
 - 컴포넌트 목록 다섯(오디오 에미터 · 내비 넷)과 리스너를 `SW_REGISTERED_COMPONENT` 자동 등록으로 옮긴다.

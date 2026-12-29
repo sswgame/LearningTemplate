@@ -32,6 +32,14 @@
 
 namespace sw
 {
+    /** @brief 샘플 선 형식의 상한입니다. */
+    struct NetSimulationSampleLimit
+    {
+        static constexpr int32 kMaxAvatarCount = 64; ///< 상태 메시지 하나의 아바타 수 상한(연결 하나에 아바타 하나)
+        static constexpr int32 kAxisMin        = -1; ///< 이동 입력 한 축의 정수 범위 아래 끝(본문 `PROPERTY( Min )` 이 이 값을 쓴다)
+        static constexpr int32 kAxisMax        = 1;  ///< 이동 입력 한 축의 정수 범위 위 끝
+    };
+
     /** @brief 이동 입력(클라이언트 → 서버) 본문입니다. 순서가 뒤바뀐 낡은 입력은 서버가 버린다. */
     REFLECT()
     struct NetSimulationSampleInputBody
@@ -71,14 +79,6 @@ namespace sw
 
     namespace
     {
-        /** @brief 샘플 선 형식의 상한입니다. */
-        struct NetSimulationSampleLimit
-        {
-            static constexpr int32 kMaxAvatarCount = 64; ///< 상태 메시지 하나의 아바타 수 상한(연결 하나에 아바타 하나)
-            static constexpr int32 kAxisMin        = -1; ///< 이동 입력 한 축의 정수 범위 아래 끝(본문 `PROPERTY( Min )` 이 이 값을 쓴다)
-            static constexpr int32 kAxisMax        = 1;  ///< 이동 입력 한 축의 정수 범위 위 끝
-        };
-
         struct NetSimulationSampleGameInternal
         {
             static constexpr float32 kSlotSpacing    = 2.0f; ///< 시작 위치 사이의 간격(미터)

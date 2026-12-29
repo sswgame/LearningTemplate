@@ -7,6 +7,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/span.h"
 #include "Core/Container/vector.h"
 #include "Core/Serialization/BitWriter.h"
 

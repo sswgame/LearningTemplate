@@ -164,8 +164,15 @@
 #if defined( SW_PLATFORM_WINDOWS )
     /** @brief 이 이미지가 정의를 내보낸다. */
     #define SW_DLL_EXPORT __declspec( dllexport )
-    /** @brief 다른 DLL 의 정의를 가져다 쓴다. */
-    #define SW_DLL_IMPORT __declspec( dllimport )
+    /**
+     * @brief 다른 DLL 의 정의를 가져다 쓴다.
+     * @details 리플렉션 파서에게는 visibility 속성으로 보인다 — 키트의 .cpp 도 제 형식을 dllimport 로 읽는데, dllimport 함수의 주소는 상수 식이 아니라 카탈로그 등록 줄(`AssetTypeLoader`)이 파싱되지 않는다.
+     */
+    #if defined( __REFLECT_PARSER__ )
+        #define SW_DLL_IMPORT __attribute__( ( visibility( "default" ) ) )
+    #else
+        #define SW_DLL_IMPORT __declspec( dllimport )
+    #endif
     /**
      * @brief 정적 링크(정적 모듈 구성의 라이브러리 매크로 값, Engine 을 링크하지 않는 도구의 SW_API)에는 아무것도 붙이지 않는다.
      * @details 리플렉션 파서에게만 visibility 속성으로 보인다 — 파서는 형식에 모듈 매크로를 적었는지를 속성으로 읽는데(`validateBusBodyExport`),

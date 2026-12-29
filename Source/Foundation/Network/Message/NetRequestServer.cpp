@@ -497,3 +497,5 @@ namespace sw
         }
     }
 } // namespace sw
+
+#include "NetRequestServer.cpp.gen.inl"
