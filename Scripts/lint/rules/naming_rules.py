@@ -13,13 +13,13 @@ import re
 from typing import Any, Iterable, Mapping, NamedTuple, Sequence
 
 from common.cpp_text import CPP_IDENTIFIER, match_brace, strip_code, strip_comments_and_strings
-from common.project_constants import ENGINE_CPP_SUFFIXES, SHADER_SOURCE_EXTENSIONS
+from common.project_constants import ENGINE_CPP_SUFFIXES
 from common.project_paths import CODE_ROOTS, DEV_FOLDER, EDITOR_FOLDER, SKIP_THIRD_PARTY, SOURCE_ROOT, is_test_path, to_source_form
 from common.repo_index import LintScope, is_under, list_files_with_text, list_repo_files, open_facts, read_parent_texts, read_staged_renames, read_text
 from lint.lint_rule import BANNED_NAMES_END_KEY, Baseline, ExceptionTable, LintRule, SourceFile, get_banned_new_name, get_table_path
 from lint.source_facts import (CMAKE_FUNCTION_SHAPE, FunctionDeclaration, PYTHON_SHAPES, collect_container_declarations, collect_declarations,
-                               collect_functions, collect_path_names, collect_script_declarations, declares_names, is_cmake_path, is_external_name, list_file_names, list_path_names,
-                               split_lower_words, split_words)
+                               collect_functions, collect_path_names, collect_script_declarations, declares_names, is_cmake_path, is_external_name, is_shader_path, list_file_names,
+                               list_path_names, split_lower_words, split_words)
 
 
 # ------------------------------------------------------------------------------
@@ -647,10 +647,6 @@ def _compare_rows(rows: Sequence[Row], baseline: Baseline, list_path: Iterable[s
     return [row for row in rows if (row.path, row.category) in set_over], list_lowered
 
 
-def _is_shader(path: str) -> bool:
-    return path.startswith(("Content/", SOURCE_ROOT)) and path.endswith(tuple(SHADER_SOURCE_EXTENSIONS))
-
-
 class NamingWordsRule(LintRule):
     id = "naming-words"
     group = "이름"
@@ -669,7 +665,7 @@ class NamingWordsRule(LintRule):
         return NameTable({**self.word_table, "_bannedNames": self.read_table("BannedNames")["_bannedNames"]})
 
     def selects(self, path: str) -> bool:
-        return declares_names(path) or _is_shader(path) or (is_test_path(path) and path.endswith(ENGINE_CPP_SUFFIXES))
+        return declares_names(path) or is_shader_path(path) or (is_test_path(path) and path.endswith(ENGINE_CPP_SUFFIXES))
 
     def find_table_reach(self, table: str) -> list[str] | None:
         """
@@ -690,7 +686,7 @@ class NamingWordsRule(LintRule):
         return list_files_with_text(self.root, set_name)
 
     def inspect(self, file: SourceFile) -> list[Row]:
-        if _is_shader(file.path):   # 셰이더는 선언 이름의 낱말과 약어 표기를 본다 — include 가드의 낱말은 파일 이름이고 꼴은 `shaders` 린트가 본다
+        if is_shader_path(file.path):   # 셰이더는 선언 이름의 낱말과 약어 표기를 본다 — include 가드의 낱말은 파일 이름이고 꼴은 `shaders` 린트가 본다
             list_name = [(category, name) for category, name in collect_declarations(file.code_with_macros) if not name.endswith("_HLSLI")]
             return self.with_kept(file.path, self.names.classify_words(file.path, list_name) + self.names.classify_acronyms(file.path, file.code_with_macros))
         if file.path.endswith(ENGINE_CPP_SUFFIXES) and not file.path.startswith(CODE_ROOTS):   # 통합 테스트 드라이버 · 픽스처는 일부러 규칙을 어기지만 옛 API 이름은 빌드를 깬다
@@ -740,6 +736,11 @@ class NamingWordsRule(LintRule):
         assert {("variable", "key"), ("variable", "value")} <= set(collect_declarations("for ( const auto& [ key, value ] : map ) {}")), "structured binding names"
         shader_names = {row.name for row in self.inspect(SourceFile("Content/a.hlsl", "#define SW_A_HLSLI\nfloat qzxvAmount;\n")) if row.rule == "word"}
         assert shader_names == {"qzxvAmount"}, "shader declaration words are checked, include guards are not"
+        shader_path_names = {row.name for row in self.names.classify_path("Content/engine/resource/shaders/qzxv/wvqz_0a1b2c3d.hlsl") if row.rule == "word"}
+        assert shader_path_names == {"qzxv", "wvqz"}, "shader folder and file words are checked — not the content type folder, not the generated content hash"
+        assert self.names.classify_path("Content/engine/resource/materials/qzxv/wvqz.material") == [], "only shaders among content files"
+        parameter_names = {row.name for row in self.inspect(SourceFile("Content/a.hlsl", "#define SW_A( qzxvFirst, wvqzSecond ) (qzxvFirst)\n#define SW_B (zqxv)\n")) if row.rule == "word"}
+        assert parameter_names == {"qzxvFirst", "wvqzSecond"}, "macro parameter words are checked, an object-like macro value is not a parameter"
 
         def find_code_problems(code: str, table: Mapping, path: str = "a.h") -> dict[str, set[str]]:
             map_name: dict[str, set[str]] = {rule: set() for rule in (*NAME_RULES, "banned")}

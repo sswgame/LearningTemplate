@@ -66,8 +66,8 @@ namespace sw
             };
 
             static constexpr TypeRow kArrTypeRow[] = {
-#define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, TextConv, Ns, Widget, Layout, Members, Roles, ... ) \
-    { #Canon, #CppType, #TextConv, #Ns, #Widget, SW_BUILTIN_LAYOUT_MEMBERS_TEXT Members, #__VA_ARGS__, Roles, ReflectBuiltinLayoutSpelling::Layout },
+#define SW_REFLECT_BUILTIN_TYPE( CanonicalName, CppType, TextConv, Ns, Widget, Layout, Members, Roles, ... ) \
+    { #CanonicalName, #CppType, #TextConv, #Ns, #Widget, SW_BUILTIN_LAYOUT_MEMBERS_TEXT Members, #__VA_ARGS__, Roles, ReflectBuiltinLayoutSpelling::Layout },
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
             };

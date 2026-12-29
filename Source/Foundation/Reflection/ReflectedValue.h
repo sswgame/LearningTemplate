@@ -41,7 +41,7 @@ namespace sw
      */
     enum class ReflectBuiltinIndex : uint8
     {
-#define SW_REFLECT_BUILTIN_TYPE( Canon, ... ) k##Canon,
+#define SW_REFLECT_BUILTIN_TYPE( CanonicalName, ... ) k##CanonicalName,
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
         kCount,
@@ -59,7 +59,7 @@ namespace sw
         static constexpr ReflectBuiltinRole State  = ReflectBuiltinRole::State;
 
         static constexpr ReflectBuiltinTraits kArrTraits[] = {
-#define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, TextConv, Ns, Widget, Layout, Members, Roles, ... ) { ReflectBuiltinLayoutSpelling::Layout, Roles },
+#define SW_REFLECT_BUILTIN_TYPE( CanonicalName, CppType, TextConv, Ns, Widget, Layout, Members, Roles, ... ) { ReflectBuiltinLayoutSpelling::Layout, Roles },
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
         };
@@ -106,11 +106,11 @@ namespace sw
         static constexpr ReflectBuiltinIndex kIndex = ReflectBuiltinIndex::kNone;
     };
 
-#define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, ... )                               \
-    template <>                                                                      \
-    struct ReflectBuiltinOf<CppType>                                                 \
-    {                                                                                \
-        static constexpr ReflectBuiltinIndex kIndex = ReflectBuiltinIndex::k##Canon; \
+#define SW_REFLECT_BUILTIN_TYPE( CanonicalName, CppType, ... )                               \
+    template <>                                                                              \
+    struct ReflectBuiltinOf<CppType>                                                         \
+    {                                                                                        \
+        static constexpr ReflectBuiltinIndex kIndex = ReflectBuiltinIndex::k##CanonicalName; \
     };
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE

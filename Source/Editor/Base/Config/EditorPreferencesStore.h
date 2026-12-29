@@ -73,7 +73,7 @@ namespace sw::editor
      *          그래서 확장 모듈을 내리면 그 섹션의 값도 같이 사라지고(떼기 직전에 저장한다 — `EditorPreferencesRegistration::onDetaching`), 다시 올라오면 항목이 새로 생겨 파일 값을 다시 읽는다.
      *          전에는 함수 정적 변수(`EditorSettingsInstance<T>`)라 등록과 별개의 숨은 전역이었고, 등록되지 않은 섹션을 읽으면 조용히 기본값을 돌려줬다.
      */
-    template <typename TSettings>
+    template <typename TPreferences>
     class EditorPreferencesAutoRegister
     {
     public:
@@ -81,7 +81,7 @@ namespace sw::editor
             : _instance{
         }
             , _default{}
-            , _autoRegister{ EditorPreferencesRegistration{ { pID, order }, pLabel, &TSettings::StaticType, &_instance, &_default, pfnOnChanged, nullptr, SW_FALSE } }
+            , _autoRegister{ EditorPreferencesRegistration{ { pID, order }, pLabel, &TPreferences::StaticType, &_instance, &_default, pfnOnChanged, nullptr, SW_FALSE } }
         {
         }
 
@@ -89,8 +89,8 @@ namespace sw::editor
         EditorPreferencesAutoRegister& operator=( const EditorPreferencesAutoRegister& ) = delete;
 
     private:
-        TSettings                                                  _instance;
-        const TSettings                                            _default;
+        TPreferences                                               _instance;
+        const TPreferences                                         _default;
         EditorExtensionAutoRegister<EditorPreferencesRegistration> _autoRegister; ///< 값 다음에 선언한다 — 소멸은 역순이라 등록이 먼저 빠진다
     };
 
@@ -157,20 +157,20 @@ namespace sw::editor
         bool save() const;
 
         /**
-         * @brief 섹션 `TSettings` 의 현재 값입니다. 그 섹션이 등록되어 있어야 합니다.
+         * @brief 섹션 `TPreferences` 의 현재 값입니다. 그 섹션이 등록되어 있어야 합니다.
          * @details 확장 모듈이 다른 모듈의 섹션을 읽을 때도 이 함수를 쓴다. 등록한 모듈이 내려가면 값이 사라지므로 참조를 오래 들지 않는다.
          */
-        template <typename TSettings>
-        const TSettings& get() const
+        template <typename TPreferences>
+        const TPreferences& get() const
         {
-            return *static_cast<const TSettings*>( getPreferencesRegistration( TSettings::StaticType() )._pInstance );
+            return *static_cast<const TPreferences*>( getPreferencesRegistration( TPreferences::StaticType() )._pInstance );
         }
 
-        /** @brief 섹션 `TSettings` 의 값을 고칠 수 있게 돌려줍니다. 고친 뒤 저장은 부른 쪽이 합니다(`save`). */
-        template <typename TSettings>
-        TSettings& edit()
+        /** @brief 섹션 `TPreferences` 의 값을 고칠 수 있게 돌려줍니다. 고친 뒤 저장은 부른 쪽이 합니다(`save`). */
+        template <typename TPreferences>
+        TPreferences& edit()
         {
-            return *static_cast<TSettings*>( getPreferencesRegistration( TSettings::StaticType() )._pInstance );
+            return *static_cast<TPreferences*>( getPreferencesRegistration( TPreferences::StaticType() )._pInstance );
         }
 
     private:
@@ -183,12 +183,12 @@ namespace sw::editor
 
 /**
  * @brief 환경설정 섹션 하나를 등록합니다. 예: `SW_EDITOR_PREFERENCES( EditorViewportPreferences, "viewport", "Editor/Viewport", 300, nullptr );`
- * @param TSettings 리플렉션 구조체(`REFLECT()`, `PROPERTY()`)입니다. 기본 생성자가 만든 값이 기본값입니다.
+ * @param TPreferences 리플렉션 구조체(`REFLECT()`, `PROPERTY()`)입니다. 기본 생성자가 만든 값이 기본값입니다.
  */
-#define SW_EDITOR_PREFERENCES( TSettings, pID, pLabel, order, pfnOnChanged )                       \
-    static ::sw::editor::EditorPreferencesAutoRegister<TSettings> sw_editorPreferences_##TSettings \
-    {                                                                                              \
-        pID, pLabel, order, pfnOnChanged                                                           \
+#define SW_EDITOR_PREFERENCES( TPreferences, pID, pLabel, order, pfnOnChanged )                          \
+    static ::sw::editor::EditorPreferencesAutoRegister<TPreferences> sw_editorPreferences_##TPreferences \
+    {                                                                                                    \
+        pID, pLabel, order, pfnOnChanged                                                                 \
     }
 
 /**

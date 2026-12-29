@@ -96,7 +96,7 @@ namespace sw
             static BlendFunction findBlend( const PropertyInfo& prop, const TypeRegistry& registry )
             {
                 static constexpr BlendFunction kArrBlend[] = {
-#define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, ... ) pickBlend<CppType, ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##Canon ).hasRole( ReflectBuiltinRole::Interp )>(),
+#define SW_REFLECT_BUILTIN_TYPE( CanonicalName, CppType, ... ) pickBlend<CppType, ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##CanonicalName ).hasRole( ReflectBuiltinRole::Interp )>(),
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
                 };

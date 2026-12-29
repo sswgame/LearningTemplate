@@ -101,9 +101,9 @@ SW_TEST_CASE( PackedValueSerializationTest, EveryBuiltinTypeHasBinaryAndTextHand
 {
     const SerializeContext context = SerializeContext::deriveFromDefault( SerializePurpose::Authoring );
     uint32                 rowCount{ 0 };
-#define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, TextConv, Ns, ... ) \
+#define SW_REFLECT_BUILTIN_TYPE( CanonicalName, CppType, TextConv, Ns, ... ) \
     {                                                                \
-        const hashed_string typeName( #Canon );                      \
+        const hashed_string typeName( #CanonicalName );                      \
         SW_EXPECT_NOT_NULL( context.findBinaryWriter( typeName ) );  \
         SW_EXPECT_NOT_NULL( context.findBinaryReader( typeName ) );  \
         SW_EXPECT_NOT_NULL( context.findTextWriter( typeName ) );    \
