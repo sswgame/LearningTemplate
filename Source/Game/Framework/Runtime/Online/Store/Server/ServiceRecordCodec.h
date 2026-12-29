@@ -33,6 +33,11 @@ namespace sw
     template <typename TRecord>
     struct ServiceRecordCodec
     {
+    private:
+        /** @brief 레코드 목록의 이름입니다. 함수 서명에 `TRecord` 가 들어가 형식마다 다르고, 정적 초기화 중에도 리플렉션 등록을 기다리지 않는다. 정적 멤버의 초기값이 부르므로 그보다 먼저 선언한다. */
+        static const utf8* getRecordTypeName() { return SW_FUNCTION_SIGNATURE; }
+
+    public:
         [[nodiscard]] static bool decode( string_view key, const vector<uint8>& bytes, TRecord& outRecord )
         {
             (void)s_recordType;
@@ -47,9 +52,5 @@ namespace sw
         /** @brief 이 형식을 배치 대조의 레코드 목록에 올린다(코덱을 쓰는 모든 형식이 빠짐없이 — `DurableRecordType.h`). */
         static inline const DurableRecordType s_recordType{ getRecordTypeName(), []() -> const TypeInfo*
         { return TRecord::StaticType(); } };
-
-    private:
-        /** @brief 레코드 목록의 이름입니다. 함수 서명에 `TRecord` 가 들어가 형식마다 다르고, 정적 초기화 중에도 리플렉션 등록을 기다리지 않는다. */
-        static const utf8* getRecordTypeName() { return SW_FUNCTION_SIGNATURE; }
     };
 } // namespace sw

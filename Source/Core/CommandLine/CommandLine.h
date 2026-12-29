@@ -495,13 +495,8 @@ namespace sw
         [[nodiscard]] static string_view getArgumentName( string_view argumentLine );
 
     private:
-        friend struct CommandLineTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 보류표에 담을 키의 접두어입니다. 이것으로 시작하는 미등록 키만 남깁니다. */
         static constexpr const utf8* kGlobalVariablePrefix = "gv_";
-        /** @brief 두 `parse` 의 몸통입니다. argv 를 원본 인자(UTF-8)에 더하고 응답 파일을 펼쳐 차례로 파싱한다. */
-        template <typename TChar>
-        void parseArgv( int32 argc, TChar* pPpArgv[], const AbsolutePath& baseFolder );
         /** @brief 응답 파일 @p filePath 의 줄들을 @p outListArgument 에 더합니다. 못 읽으면 `_listParseError` 에 이유를 더합니다. */
         void appendResponseFileArguments( string_view filePath, const AbsolutePath& baseFolder, vector<string>& outListArgument );
         /**
