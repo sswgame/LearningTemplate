@@ -1,4 +1,4 @@
-// DataCatalogReferencesTest — 카탈로그 참조 규칙 표: 목록 · 자식 원소 경로 · 선택 참조 · 빈 값 · 다른 파일, 표 오류, 앞검사, 엔진 팩의 실제 표가 읽히는 것,
+// DataCatalogReferencesTest — 카탈로그 참조 규칙 표: 목록 · 자식 원소 경로 · 선택 참조 · 빈 값, 표 오류, 앞검사, 엔진 팩의 실제 표가 읽히는 것,
 // 카탈로그 키 칸(`<CatalogKey>` · `<Field>`)의 상속 · 다른 팩 · 깨진 값과 리플렉션 대조.
 #include "pch.h"
 
@@ -251,34 +251,6 @@ SW_TEST_CASE( DataCatalogReferencesTest, AbsentReferencesMustNameRemovedEntries 
     SW_EXPECT_LOG( "DataCatalogReferences.RuleInvalid" );
     DataCatalogReferenceRules broken;
     SW_EXPECT_FALSE( DataCatalogReferenceRulesTestAccess::loadFromDetachedText( broken, R"(<DataCatalogReferenceTable><Catalog root="A"><Reference owner="X" attribute="a" target="Y" absent="true" optional="true"/></Catalog></DataCatalogReferenceTable>)",
-                                                                                "table" ) );
-}
-
-/**
- * @brief [DataCatalogReferencesTest] 다른 파일의 원소(`file`)는 루트가 적은 에셋에서 찾고, 값을 적지 않으면 `defaultAttribute` 의 값을 id 로 본다
- * @details 격투 캐릭터의 기술(`Fighter/Move`)이 루트 `moves` 의 기술 카탈로그를 가리키는 모양이다. 대상 파일로 엔진 팩의 실제 표를 쓴다(루트의 자식 `<Catalog root>`).
- */
-SW_TEST_CASE( DataCatalogReferencesTest, FileReferencesLookInTheNamedAsset )
-{
-    DataCatalogReferenceRules rules;
-    SW_REQUIRE_TRUE( DataCatalogReferenceRulesTestAccess::loadFromDetachedText( rules, R"(<DataCatalogReferenceTable><Catalog root="Picker">
-  <Reference owner="Pick" attribute="catalog" defaultAttribute="id" target="Catalog" targetKey="root" file="table"/>
-</Catalog></DataCatalogReferenceTable>)",
-                                                                                "table" ) );
-    SW_EXPECT_TRUE( validateText( rules, R"(<Picker table="engine/settings/data_catalog_references.xml">
-  <Pick id="a" catalog="JRPGCatalog"/>
-  <Pick id="ConquestCatalog"/>
-</Picker>)" ) );
-    SW_EXPECT_TRUE( validateText( rules, R"(<Picker><Pick id="a" catalog="NoSuchCatalog"/></Picker>)" ) ); // 파일을 적지 않은 루트는 읽는 코드가 막는다
-    SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
-    SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
-    SW_EXPECT_FALSE( validateText( rules, R"(<Picker table="engine/settings/data_catalog_references.xml">
-  <Pick id="a" catalog="NoSuchCatalog"/>
-  <Pick id="NoSuchEither"/>
-</Picker>)" ) );
-    SW_EXPECT_LOG( "DataCatalogReferences.RuleInvalid" );
-    DataCatalogReferenceRules broken;
-    SW_EXPECT_FALSE( DataCatalogReferenceRulesTestAccess::loadFromDetachedText( broken, R"(<DataCatalogReferenceTable><Catalog root="A"><Reference owner="X" attribute="a" target="Y" inEntry="true" file="f"/></Catalog></DataCatalogReferenceTable>)",
                                                                                 "table" ) );
 }
 

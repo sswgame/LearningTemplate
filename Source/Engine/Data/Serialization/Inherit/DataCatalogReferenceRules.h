@@ -17,9 +17,6 @@
  *         <Unique owner="Ghost" attribute="id"/>                                    <!-- 한 파일 안에서 겹치면 오류 -->
  *         <Reference owner="Part" attribute="replaces" target="Part" absent="true"/> <!-- 지운 항목의 id — 아직 있으면 오류 -->
  *       </Catalog>
- *       <Catalog root="PickList">
- *         <Reference owner="Pick" attribute="row" defaultAttribute="id" target="Row" file="table"/> <!-- 루트의 table 이 가리키는 다른 파일 -->
- *       </Catalog>
  *       <Catalog root="*">                                                          <!-- 루트를 가리지 않는다: 여러 카탈로그가 함께 쓰는 정의 -->
  *         <Reference owner="Pattern" attribute="start" target="State" inEntry="true"/>
  *       </Catalog>
@@ -70,10 +67,6 @@ namespace sw
         string _target; ///< 가리키는 원소 이름(루트의 자식). 겹침 규칙(`<Unique>`)은 비어 있다
         PROPERTY( DefaultName )
         string _targetKey{ "id" }; ///< 가리키는 원소의 id 속성
-        PROPERTY()
-        string _defaultAttribute; ///< `_attribute` 를 적지 않았으면 이 속성의 값을 id 로 본다. 비면 없음
-        PROPERTY( Name = "file" )
-        string _fileAttribute; ///< 가리키는 원소를 이 파일이 아니라 루트의 이 속성이 적은 에셋(루트의 자식)에서 찾는다. 루트가 적지 않았으면 보지 않는다(필수는 읽는 코드가 본다)
         PROPERTY()
         bool _bOptional{ false }; ///< 깨져도 경고만 한다
         PROPERTY()

@@ -18,7 +18,6 @@
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetIO.h"
-#include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/Pack/AssetCookRoot.h"
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Data/Serialization/Serializer/SerializeContext.h"
@@ -126,12 +125,6 @@ namespace sw
                 if ( outRule._bAbsent && outRule._bOptional )
                 {
                     issues.addError( "DataCatalogReferences.RuleInvalid", "a <%#> of <%#> has both absent and optional", row.getName(), rootName );
-                    bValid = false;
-                }
-                // 다른 파일의 원소는 그 파일 루트의 자식이다 — 같은 항목 안(`inEntry`)과 함께 적을 자리가 없다.
-                if ( outRule._bInEntry && outRule._fileAttribute.empty() == false )
-                {
-                    issues.addError( "DataCatalogReferences.RuleInvalid", "a <%#> of <%#> has both inEntry and file", row.getName(), rootName );
                     bValid = false;
                 }
                 return bValid;
@@ -515,31 +508,9 @@ namespace sw
                 continue;
             }
             // 가리킬 수 있는 id — 정렬해 두고 이진 검색한다(항목 수십 · 수백). 항목 안 참조(`inEntry`)는 항목마다 다시 모은다.
-            // 다른 파일의 원소(`file`)는 루트가 적은 에셋을 펼쳐 읽어 그 루트에서 모은다 — 루트가 적지 않았으면 이 줄은 보지 않는다(파일 이름이 필수인지는 읽는 코드가 안다).
             vector<string_view> listTargetID;
-            XMLDocument         targetDoc;
-            string_view         targetFile;
-            if ( rule._fileAttribute.empty() == false )
-            {
-                targetFile = root.getAttributeText( rule._fileAttribute.c_str() );
-                if ( targetFile.empty() )
-                    continue;
-                // 파일 칸은 참조 글이다(GUID · 경로) — 풀리지 않으면 읽지 못한 것과 같은 오류다.
-                const expected<AssetReferenceTarget> target  = AssetIndex::readReferenceText( targetFile );
-                const bool                           bLoaded = target.has_value() && targetDoc.loadAsset( AssetID{ target->_path } );
-                if ( bLoaded == false )
-                {
-                    issues.addError( "XMLCatalog.ReferenceFileUnreadable", "%#=\"%#\" could not be read - <%#> references cannot be checked and the catalog does not load",
-                                     rule._fileAttribute.c_str(), targetFile, rule._target.c_str() );
-                    bValid = false;
-                    continue;
-                }
-                Internal::collectIDs( targetDoc.getRoot(), rule, listTargetID );
-            }
-            else if ( rule._bInEntry == false )
-            {
+            if ( rule._bInEntry == false )
                 Internal::collectIDs( root, rule, listTargetID );
-            }
             for ( const XMLNode entry : root.children( rule._listOwnerPath[0].c_str() ) )
             {
                 if ( rule._bInEntry )
@@ -548,10 +519,7 @@ namespace sw
                 const string_view ownerName    = entryID.empty() ? string_view{ entry.getName() } : entryID;
                 const auto        validateNode = [&]( const XMLNode& owner )
                 {
-                    string_view value = owner.getAttributeText( rule._attribute.c_str() );
-                    if ( value.empty() && rule._defaultAttribute.empty() == false )
-                        value = owner.getAttributeText( rule._defaultAttribute.c_str() );
-                    StringUtil::forEachToken( value, XMLReadUtil::kListSeparators, [&]( string_view id )
+                    StringUtil::forEachToken( owner.getAttributeText( rule._attribute.c_str() ), XMLReadUtil::kListSeparators, [&]( string_view id )
                     {
                         const bool bFound = std::binary_search( listTargetID.begin(), listTargetID.end(), id );
                         if ( rule._bAbsent )
@@ -571,8 +539,8 @@ namespace sw
                                                ownerName, rule._attribute.c_str(), id, rule._target.c_str() );
                             return;
                         }
-                        issues.addError( "XMLCatalog.UnknownReference", "<%#> '%#' %#=\"%#\" names an unknown <%#>%#%# - the catalog does not load", owner.getName(), ownerName,
-                                         rule._attribute.c_str(), id, rule._target.c_str(), targetFile.empty() ? "" : " in ", targetFile );
+                        issues.addError( "XMLCatalog.UnknownReference", "<%#> '%#' %#=\"%#\" names an unknown <%#> - the catalog does not load", owner.getName(), ownerName,
+                                         rule._attribute.c_str(), id, rule._target.c_str() );
                         bValid = false;
                     } );
                 };
