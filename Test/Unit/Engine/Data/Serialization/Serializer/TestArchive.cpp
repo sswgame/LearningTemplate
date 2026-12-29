@@ -476,9 +476,9 @@ SW_TEST_CASE( ArchiveTest, SecretArchiveWritesSameBytes )
         arch << uint32{ 7 } << sw::string_view( "password-hash" );
         for ( uint64 value = 0; value < 200; ++value )
         {
-            sw::ArchiveTestAccess::writeVarUint( arch, value * 1000003u ); // 여러 번 늘게 한다
+            arch << ( value * 1000003u ); // 여러 번 늘게 한다
         }
-        sw::ArchiveTestAccess::writeVarInt( arch, -5 );
+        arch << int64{ -5 };
     };
     sw::Archive plain;
     writeSample( plain );
@@ -601,7 +601,7 @@ SW_TEST_CASE( ArchiveTest, ResetForWriteMatchesFreshArchive )
     const auto writeSample = []( sw::Archive& arch )
     {
         arch << uint32{ 7 } << sw::string_view( "knight" );
-        sw::ArchiveTestAccess::writeVarUint( arch, uint64{ 300 } );
+        arch << uint64{ 300 };
     };
     sw::Archive fresh;
     writeSample( fresh );
