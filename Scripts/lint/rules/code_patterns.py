@@ -49,7 +49,7 @@ from lint.lint_rule import ExceptionTable, LintRule, RulePart, SourceFile
 #    형식으로 못 막는 까닭: 걸리는 것은 훑는 폴더(첫 인자)가 콘텐츠 트리인지이고, 같은 함수로 트리 밖 폴더를 훑는 정당한 자리가 많다.
 # 8. 이름 해시를 손으로 키로 쓰는 표: `hashed_string::getHash()`(32 비트) 결과를 맵 첨자 · `emplace` · `insert…` · `find` · `count` · `contains` · `tryClaim` 의
 #    키로 넘기거나 `…key` · `…Key` · `…_id` 변수에 넣는 모양. 같은 해시의 두 이름을 가리지 못해 나중 것이 조용히 이긴다(감사 C-8) — 저장 · 조회 키는
-#    `NameHashIndex`(공용 충돌 검사 색인)로 넣는다. 섞기 · 씨앗 · `LogOnce` 처럼 겹쳐도 데이터가 바뀌지 않는 자리는 예외 표에 까닭과 함께 둔다.
+#    `NameHashCollisionMap`(공용 충돌 검사 map)으로 넣는다. 섞기 · 씨앗 · `LogOnce` 처럼 겹쳐도 데이터가 바뀌지 않는 자리는 예외 표에 까닭과 함께 둔다.
 #    형식으로 못 막는 까닭: `getHash()` 는 섞기 · 씨앗 · 직렬화가 쓰는 공개 함수이고, 걸리는 것은 그 값을 키로 쓰는지다.
 #
 # 9. 손으로 짝지은 상태 읽기 · 쓰기(옛 `state-shape`): 상태 바이트의 칸 차례는 `SW_DECLARE_STATE_IO()` 형식의 `serializeState( StateIO& io )` 한 곳에만 둔다
@@ -279,7 +279,7 @@ def _collect_violations(file: SourceFile) -> list[tuple[str, str, str]]:
         for name in sorted(set(WIDGET_FLOAT_SIZE_PATTERN.findall(code))):
             list_violation.append(("widgetFloatSize", f"{path}|{name}", f"위젯 공개 헤더의 맨 float 크기({name}) — EditorPx · EditorWidth · EditorHeight · EditorSize 로 받는다"))
     if NAME_HASH_KEY_PATTERN.search(code):
-        list_violation.append(("nameHashKey", path, "getHash() 를 손으로 키로 쓴다 — 저장 · 조회 키는 NameHashIndex(같은 해시의 다른 이름을 거절)"))
+        list_violation.append(("nameHashKey", path, "getHash() 를 손으로 키로 쓴다 — 저장 · 조회 키는 NameHashCollisionMap(같은 해시의 다른 이름을 거절)"))
     if f"/{EDITOR_FOLDER}/" in path:
         for argument in sorted(set(_get_scan_key(match) for match in EDITOR_SCAN_PATTERN.finditer(code))):
             list_violation.append(("editorContentScan", f"{path}|{argument}", f"FileUtil 손 훑기({argument}) — 콘텐츠 트리는 EditorContentScan"))

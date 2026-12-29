@@ -7,7 +7,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
-#include "Core/String/Name/NameHashIndex.h"
+#include "Core/String/Name/NameHashCollisionMap.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"
@@ -74,8 +74,8 @@ namespace sw
         void addToHashIndex( size_t index );
 
     private:
-        vector<Entry>                   _listEntry;
-        NameHashIndex<NameHash, uint32> _hashIndex;                  ///< 글 해시에서 `_listEntry` 인덱스로 가는 색인(해시가 겹친 항목은 색인에 못 올리고 선형으로 찾는다)
-        uint8                           _bHashCollision{ SW_FALSE }; ///< 색인에 못 오른 항목이 있다 — 못 찾았을 때만 선형으로 한 번 더 본다
+        vector<Entry>                          _listEntry;
+        NameHashCollisionMap<NameHash, uint32> _mapHashToEntry;             ///< 글 해시에서 `_listEntry` 인덱스로 가는 색인(해시가 겹친 항목은 색인에 못 올리고 선형으로 찾는다)
+        uint8                                  _bHashCollision{ SW_FALSE }; ///< 색인에 못 오른 항목이 있다 — 못 찾았을 때만 선형으로 한 번 더 본다
     };
 } // namespace sw

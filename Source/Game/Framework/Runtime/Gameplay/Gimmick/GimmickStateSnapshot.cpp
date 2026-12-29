@@ -6,7 +6,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Serialization/BitWriter.h"
-#include "Core/String/Name/NameHashIndex.h"
+#include "Core/String/Name/NameHashCollisionMap.h"
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -19,7 +19,7 @@ namespace sw
     void GimmickStateSnapshot::collect( const GameObjectManager& manager )
     {
         _listEntry.clear();
-        NameHashIndex<uint64> ownerIndex; // 같은 키의 다른 이름이면 되돌릴 때 엉뚱한 회로에 적용된다 — 공용 충돌 검사 색인으로 거절한다
+        NameHashCollisionMap<uint64> mapOwnerKey; // 같은 키의 다른 이름이면 되돌릴 때 엉뚱한 회로에 적용된다 — 공용 충돌 검사 map 으로 거절한다
         for ( GimmickComponent* pCircuit : manager.getComponentRegistry().getAll<GimmickComponent>() )
         {
             const GameObject& owner        = pCircuit->getOwner();
@@ -28,7 +28,7 @@ namespace sw
                 continue;
             GimmickStateEntry entry;
             entry._ownerKey               = makeOwnerKey( owner.getName() );
-            const expected<void> assigned = ownerIndex.assign( owner.getName().view(), entry._ownerKey );
+            const expected<void> assigned = mapOwnerKey.assign( owner.getName().view(), entry._ownerKey );
             if ( assigned.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "Gimmick.OwnerKeyClash", "Logic circuit circuit owners '%#' share a state key - the later circuit is not collected; rename one", assigned.error().detail() );

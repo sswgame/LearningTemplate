@@ -7,7 +7,7 @@
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/CoreMinimal.h"
-#include "Core/String/Name/NameHashIndex.h"
+#include "Core/String/Name/NameHashCollisionMap.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Foundation/Reflection/ReflectTypeName.h"
@@ -243,7 +243,7 @@ namespace sw
         FUNCTION( TestCallable )
         void rebuildAffected( const vector<TypeInfo*>& listType ) const SW_EXCLUDES_LOCK( _mutex );
         /**
-         * @brief 타입 · enum 이름 하나를 해시 표(`_wireTypeNameIndex`)에 넣습니다(잠금 안). 같은 해시에 다른 이름이 있으면 넣지 않고 처음 충돌을 @p inoutClash 에 적습니다.
+         * @brief 타입 · enum 이름 하나를 해시 표(`_mapWireTypeName`)에 넣습니다(잠금 안). 같은 해시에 다른 이름이 있으면 넣지 않고 처음 충돌을 @p inoutClash 에 적습니다.
          * @details 로그는 잠금 밖에서 남긴다(`reportWireTypeNameClash`) — 리스너가 레지스트리를 다시 물어도 멈추지 않게.
          */
         void assignWireTypeNameLocked( const hashed_string& key, const hashed_string& wireName, WireTypeCategory category, string& inoutClash ) SW_REQUIRES_LOCK( _mutex );
@@ -292,10 +292,10 @@ namespace sw
         unordered_map<hashed_string, EnumInfo*> _mapNameToEnum SW_GUARDED_BY( _mutex );
         /**
          * @brief 타입 · enum 이름(정규 이름 · 짧은 이름 · 별칭)의 32 비트 해시 → 이름 표입니다(`findWireTypeNameByHash`). 바이너리 태그가 이 해시를 싣는다.
-         * @details 공용 충돌 검사 색인이라 같은 해시의 다른 이름은 들지 않고 등록이 오류를 남긴다(`Reflection.TypeNameHashClash`) — 예전 표는 나중 것이 조용히 이겼다.
+         * @details 공용 충돌 검사 map 이라 같은 해시의 다른 이름은 들지 않고 등록이 오류를 남긴다(`Reflection.TypeNameHashClash`) — 예전 표는 나중 것이 조용히 이겼다.
          *          언리얼은 태그에 FName(이름 풀 번호 + 글)을, Godot 은 StringName 을 실어 충돌이 없다. 여기는 4 바이트 해시를 싣는 대신 등록에서 충돌을 막는다.
          */
-        NameHashIndex<uint32, WireTypeEntry> _wireTypeNameIndex SW_GUARDED_BY( _mutex );
+        NameHashCollisionMap<uint32, WireTypeEntry> _mapWireTypeName SW_GUARDED_BY( _mutex );
         /** @brief 타입 정규 이름마다 붙인 에디터 메타데이터 묶음입니다(`attachEditorMetadata`). 배포 구성은 비어 있다. */
         unordered_map<hashed_string, unique_ptr<TypeEditorMetadataSet>> _mapTypeEditorMetadata SW_GUARDED_BY( _mutex );
         /** @brief 열거형 정규 이름마다 붙인 에디터 메타데이터입니다. */

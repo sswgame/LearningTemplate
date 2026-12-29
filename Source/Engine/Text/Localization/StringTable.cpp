@@ -41,14 +41,14 @@ namespace sw
 
     LocalizationKeyIndex::LocalizationKeyIndex( KeyHashFunction pKeyHash )
         : _pKeyHash{ pKeyHash }
-        , _index{}
+        , _mapKeyHash{}
     {
     }
 
     expected<uint64> LocalizationKeyIndex::add( string_view key )
     {
         const uint64   keyHash  = _pKeyHash( key );
-        expected<void> assigned = _index.assign( key, keyHash );
+        expected<void> assigned = _mapKeyHash.assign( key, keyHash );
         if ( assigned.has_value() == false )
             return unexpected( assigned.error() );
         return keyHash;
@@ -56,7 +56,7 @@ namespace sw
 
     void LocalizationKeyIndex::clear()
     {
-        _index.clear();
+        _mapKeyHash.clear();
     }
 
     StringTable::StringTable( LocalizedTextArena& arena )

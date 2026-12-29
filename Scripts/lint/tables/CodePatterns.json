@@ -89,11 +89,11 @@
     },
     "_nameHashKey": {
         "Source/Foundation/Reflection/EnumInfo.cpp": "바이너리의 열거자 이름 해시로 여는 표다 — 다른 값의 해시 충돌은 등록 때 TypeRegistry 의 tryGetNameHashClash 가 알린다(Reflection.EnumeratorHashClash)",
-        "Source/Foundation/Reflection/TypeRegistry.cpp": "기반 자신이다 — 해시 표는 NameHashIndex(find 로 종류 · 지운 이름을 먼저 본다)이고, tryGetNameHashClash 는 열거자 해시 충돌을 찾는 검사 표다",
+        "Source/Foundation/Reflection/TypeRegistry.cpp": "기반 자신이다 — 해시 표는 NameHashCollisionMap(find 로 종류 · 지운 이름을 먼저 본다)이고, tryGetNameHashClash 는 열거자 해시 충돌을 찾는 검사 표다",
         "Source/Engine/Data/Serialization/Serializer/BinarySerializer.cpp": "LogOnce 키(경고를 필드마다 한 번)다 — 겹치면 경고 한 줄이 빠질 뿐 데이터는 바뀌지 않는다",
         "Source/Engine/Data/Serialization/Serializer/ValueSerializer.cpp": "LogOnce 키(모르는 열거자 경고를 한 번)다 — 겹쳐도 데이터는 바뀌지 않는다",
         "Source/Game/Framework/Runtime/Online/Bus/ServerBus.cpp": "LogOnce 키(버린 메시지 경고를 한 번)다 — 겹쳐도 거절 수는 그대로 센다",
-        "Source/Game/Framework/Runtime/Gameplay/Gimmick/Gimmick.cpp": "저장 상태의 노드 id 해시다 — 만들기(populateNodes)가 NameHashIndex 로 같은 해시의 두 id 를 거절해 회로 안에서는 하나로 정해진다",
+        "Source/Game/Framework/Runtime/Gameplay/Gimmick/Gimmick.cpp": "저장 상태의 노드 id 해시다 — 만들기(populateNodes)가 NameHashCollisionMap 으로 같은 해시의 두 id 를 거절해 회로 안에서는 하나로 정해진다",
         "Source/Editor/Shell/Widget/PropertyGrid/Model/PropertyGridViewModel.cpp": "인스펙터 행 높이 기억 키다 — 겹치면 한 행의 높이 추정이 섞일 뿐 데이터는 바뀌지 않는다"
     },
     "_frameIntern": {

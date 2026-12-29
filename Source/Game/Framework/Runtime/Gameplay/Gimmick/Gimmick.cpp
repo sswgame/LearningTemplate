@@ -10,7 +10,7 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
-#include "Core/String/Name/NameHashIndex.h"
+#include "Core/String/Name/NameHashCollisionMap.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Content/AssetIndex.h"
@@ -165,8 +165,8 @@ namespace sw
         using Internal                            = GimmickInternal;
         const vector<GimmickNodeDef>& listNodeDef = def.getNodes();
         _listNode.resize( listNodeDef.size() );
-        // 저장 상태는 노드를 id 의 32 비트 해시로 짝짓는다(`loadState`) — 같은 해시의 두 id 를 공용 충돌 검사 색인으로 막는다.
-        NameHashIndex<uint32>        nodeIDIndex;
+        // 저장 상태는 노드를 id 의 32 비트 해시로 짝짓는다(`loadState`) — 같은 해시의 두 id 를 공용 충돌 검사 map 으로 막는다.
+        NameHashCollisionMap<uint32> mapNodeID;
         unordered_set<hashed_string> uniqueID;
         for ( size_t nodeIndex = 0; nodeIndex < listNodeDef.size(); ++nodeIndex )
         {
@@ -186,7 +186,7 @@ namespace sw
                 message.appendFormat( "%#: duplicate node id", def.describeNode( nodeDef ) );
                 Internal::addError( context, nodeDef._id, message.view() );
             }
-            const expected<void> assigned = nodeIDIndex.assign( nodeDef._id.view(), nodeDef._id.getHash() );
+            const expected<void> assigned = mapNodeID.assign( nodeDef._id.view(), nodeDef._id.getHash() );
             if ( assigned.has_value() == false )
             {
                 StringBuilder<constant::buffer::kMax512> message;

@@ -13,7 +13,7 @@ namespace sw
 {
     PathTextureSet::PathTextureSet()
         : _listEntry{}
-        , _hashIndex{}
+        , _mapHashToEntry{}
         , _bHashCollision{ SW_FALSE }
     {
     }
@@ -90,13 +90,13 @@ namespace sw
     void PathTextureSet::addToHashIndex( size_t index )
     {
         const hashed_string& path = _listEntry[index]._path;
-        if ( _hashIndex.assign( path.view(), hashed_string::computeHash( path.view() ), static_cast<uint32>( index ) ).has_value() == false )
+        if ( _mapHashToEntry.assign( path.view(), hashed_string::computeHash( path.view() ), static_cast<uint32>( index ) ).has_value() == false )
             _bHashCollision = SW_TRUE;
     }
 
     void PathTextureSet::rebuildHashIndex()
     {
-        _hashIndex.clear();
+        _mapHashToEntry.clear();
         _bHashCollision = SW_FALSE;
         for ( size_t index = 0; index < _listEntry.size(); ++index )
         {
@@ -106,7 +106,7 @@ namespace sw
 
     optional<size_t> PathTextureSet::findIndexByText( string_view text ) const
     {
-        const uint32* const pIndex = _hashIndex.find( hashed_string::computeHash( text ) );
+        const uint32* const pIndex = _mapHashToEntry.find( hashed_string::computeHash( text ) );
         if ( pIndex != nullptr && hashed_string::isSameNameText( _listEntry[*pIndex]._path.view(), text ) )
             return static_cast<size_t>( *pIndex );
         if ( _bHashCollision == SW_FALSE )
@@ -118,7 +118,7 @@ namespace sw
 
     optional<size_t> PathTextureSet::findIndex( const hashed_string& path ) const
     {
-        const uint32* const pIndex = _hashIndex.find( hashed_string::computeHash( path.view() ) );
+        const uint32* const pIndex = _mapHashToEntry.find( hashed_string::computeHash( path.view() ) );
         if ( pIndex != nullptr && _listEntry[*pIndex]._path == path )
             return static_cast<size_t>( *pIndex );
         if ( _bHashCollision == SW_FALSE )
