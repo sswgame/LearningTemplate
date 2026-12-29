@@ -7,12 +7,11 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Delegate/SubscriptionList.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"
 
 namespace sw
@@ -51,7 +50,7 @@ namespace sw
         UserSettingsHandlerRegistry();
 
         /**
-         * @brief 핸들러를 올리고 그 구독을 돌려줍니다. 같은 이름이 있으면 바꿉니다(앞 구독은 더 아무것도 떼지 않는다). @p filter 는 받는 값을 아는 핸들러만 줍니다.
+         * @brief 핸들러를 올리고 그 구독을 돌려줍니다. 같은 이름이 있으면 덮고, 덮은 구독이 풀리면 앞의 것으로 돌아갑니다(`RegistrationList::addOverride`). @p filter 는 받는 값을 아는 핸들러만 줍니다.
          */
         [[nodiscard]] Subscription registerHandler( const hashed_string& name, const UserSettingHandlerDelegate& handler, const UserSettingValueFilterDelegate& filter = {} );
         /** @brief 이름의 핸들러가 있는지 봅니다. */
@@ -61,7 +60,7 @@ namespace sw
         /** @brief 핸들러가 @p value 를 받는지 확인합니다. 필터가 없는 핸들러나 없는 핸들러는 true 입니다. */
         bool canAcceptValue( const hashed_string& name, string_view value ) const;
 
-        /** @brief 선택지 공급자를 올리고 그 구독을 돌려줍니다. 같은 이름이 있으면 바꿉니다(앞 구독은 더 아무것도 떼지 않는다). */
+        /** @brief 선택지 공급자를 올리고 그 구독을 돌려줍니다. 같은 이름이 있으면 덮고, 덮은 구독이 풀리면 앞의 것으로 돌아갑니다(`RegistrationList::addOverride`). */
         [[nodiscard]] Subscription registerOptionProvider( const hashed_string& name, const UserSettingOptionProviderDelegate& provider );
         /** @brief 이름의 공급자가 있는지 봅니다. */
         bool hasOptionProvider( const hashed_string& name ) const;
@@ -75,33 +74,13 @@ namespace sw
         /** @brief 핸들러 한 줄입니다. */
         struct HandlerEntry
         {
-            hashed_string                  _name;
             UserSettingHandlerDelegate     _handler;
             UserSettingValueFilterDelegate _filter;
-            uint64                         _subscriptionID{ 0 }; ///< 이 줄을 소유하는 구독의 번호(바꾸면 새 번호)
-        };
-        /** @brief 선택지 공급자 한 줄입니다. */
-        struct ProviderEntry
-        {
-            hashed_string                     _name;
-            UserSettingOptionProviderDelegate _provider;
-            uint64                            _subscriptionID{ 0 }; ///< 이 줄을 소유하는 구독의 번호(바꾸면 새 번호)
         };
 
-        /** @brief @p entry 에 새 구독 번호를 주어 @p inoutList 에 올립니다(같은 이름은 바꾼다). 핸들러 · 공급자 표가 함께 쓴다. 몸통은 .cpp 에만 있다. */
-        template <typename TEntry>
-        [[nodiscard]] Subscription registerEntry( vector<TEntry>& inoutList, TEntry entry );
-        /** @brief 구독 @p id 가 풀렸습니다. 그 번호의 핸들러 · 공급자 줄을 지웁니다(바뀐 줄이면 번호가 달라 남는다). */
-        void releaseSubscription( uint64 id );
-
     private:
-        vector<HandlerEntry>  _listHandler;
-        vector<ProviderEntry> _listProvider;
-        IDAllocator<uint64>   _subscriptionIDAllocator; ///< 구독 번호
-
-    private:
-        /** @brief 이 객체가 내준 구독입니다(믹스인 상속 대신 합성). 풀리면 `releaseSubscription` 이 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
-        SubscriptionList<> _subscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &UserSettingsHandlerRegistry::releaseSubscription, this ) };
+        RegistrationList<HandlerEntry>                      _handlers;  ///< 이름 → 핸들러
+        RegistrationList<UserSettingOptionProviderDelegate> _providers; ///< 이름 → 선택지 공급자
     };
 
     /**

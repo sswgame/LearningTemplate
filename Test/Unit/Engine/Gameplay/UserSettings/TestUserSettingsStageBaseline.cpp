@@ -215,4 +215,28 @@ SW_TEST_CASE( UserSettingsHandlerRegistryTest, CallbackMayReleaseItsOwnEntry )
     }
 }
 
+/** @brief [UserSettingsHandlerRegistryTest] 엔진 핸들러 · 공급자를 덮은 모듈의 등록이 풀리면 엔진 것으로 돌아간다(덮을 때 엔진 것을 버리면 그 설정이 대상을 잃는다) */
+SW_TEST_CASE( UserSettingsHandlerRegistryTest, ReleasedOverrideRestoresEarlierEntry )
+{
+    UserSettingsHandlerRegistry  registry;
+    const hashed_string          name( "test.shared" );
+    UserSettingsHandlerTestState engineState;
+    UserSettingsHandlerTestState moduleState;
+    const Subscription           engineHandler = registry.registerHandler( name, SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsHandlerTestState::apply, &engineState ) );
+    Subscription                 moduleHandler = registry.registerHandler( name, SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsHandlerTestState::apply, &moduleState ) );
+    SW_EXPECT_TRUE( registry.invokeHandler( name, UserSettingApplyParams{} ) );
+    moduleHandler.reset();
+    SW_EXPECT_TRUE( registry.invokeHandler( name, UserSettingApplyParams{} ) );
+    SW_EXPECT_EQUAL( uint32( 1 ), moduleState._callCount );
+    SW_EXPECT_EQUAL( uint32( 1 ), engineState._callCount );
+
+    int32              seen           = 0;
+    const Subscription engineProvider = registry.registerOptionProvider( name, SW_DELEGATE_LAMBDA( UserSettingOptionProviderDelegate, [&seen]( vector<UserSettingOption>& ) { seen = 1; } ) );
+    Subscription       moduleProvider = registry.registerOptionProvider( name, SW_DELEGATE_LAMBDA( UserSettingOptionProviderDelegate, [&seen]( vector<UserSettingOption>& ) { seen = 2; } ) );
+    moduleProvider.reset();
+    vector<UserSettingOption> listChoice;
+    SW_EXPECT_TRUE( registry.collectChoices( name, listChoice ) );
+    SW_EXPECT_EQUAL( int32( 1 ), seen );
+}
+
 SW_TEST_FILE_END()
