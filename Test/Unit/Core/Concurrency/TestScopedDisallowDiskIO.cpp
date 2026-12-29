@@ -77,7 +77,7 @@ SW_TEST_CASE( DiskIOScopeTest, HelpedTasksMayUseTheDisk )
         taskManager.addToTaskGroup( stage, task, "DiskIOScopeTest" );
         task.submit();
     }
-    taskManager.waitTaskGroup( stage );
+    taskManager.waitTaskGroup( stage, "ScopedDisallowDiskIOTest" );
     SW_EXPECT_EQUAL( 0u, forbiddenCount.load() );
     SW_EXPECT_TRUE( ScopedDisallowDiskIO::isActive() );
     taskManager.shutdown();

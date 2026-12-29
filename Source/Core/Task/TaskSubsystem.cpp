@@ -546,11 +546,6 @@ namespace sw
         return pNode;
     }
 
-    TaskHandle TaskSubsystem::emplaceTask( const TaskDelegate& delegate, TaskThreadAffinity affinity )
-    {
-        return emplaceTask( "GeneralTask", delegate, affinity );
-    }
-
     TaskHandle TaskSubsystem::emplaceTask( string_view name, const TaskDelegate& delegate, TaskThreadAffinity affinity )
     {
         TaskNode* pNode = createTaskNode( name, affinity );
@@ -558,11 +553,6 @@ namespace sw
             return TaskHandle{};
         pNode->_callable = delegate;
         return TaskHandle{ pNode };
-    }
-
-    TaskHandle TaskSubsystem::emplaceTask( const TaskArgsDelegate& delegate, TaskArgs args, TaskThreadAffinity affinity )
-    {
-        return emplaceTask( "GeneralArgsTask", delegate, std::move( args ), affinity );
     }
 
     TaskHandle TaskSubsystem::emplaceTask( string_view name, const TaskArgsDelegate& delegate, TaskArgs args, TaskThreadAffinity affinity )
@@ -677,11 +667,6 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 4) 병렬 그룹 — 티켓 · 청크 · 조인
     // ------------------------------------------------------------------------------
-    TaskHandle TaskSubsystem::emplaceParallel( uint32 count, const ParallelTaskDelegate& delegate, TaskThreadAffinity affinity )
-    {
-        return emplaceParallel( "ParallelTask", count, delegate, affinity );
-    }
-
     TaskHandle TaskSubsystem::emplaceParallel( string_view name, uint32 count, const ParallelTaskDelegate& delegate, TaskThreadAffinity affinity )
     {
         return emplaceParallelGroup( name, 0, count, nullptr, &delegate, affinity );
@@ -853,7 +838,7 @@ namespace sw
             const TaskProfileZone      zone      = TaskProfileHook::beginZone( "parallelFor", TaskProfileZoneType::WaitJoin );
             const MonotonicNanoseconds waitStart = MonotonicClock::now();
             // Low 줄(백그라운드 I/O)은 돕지 않는다 — 합류는 남이 도는 청크만 기다린다. Low 하나를 집으면 그 태스크만큼 합류가 늦어진다.
-            waitForJoin( pGroup->_join, false );
+            waitForJoin( pGroup->_join );
             _joinWaitNanos.add( static_cast<uint64>( ( MonotonicClock::now() - waitStart ).toNanoseconds() ) );
             _joinWaitCount.add();
             TaskProfileHook::endZone( zone );
@@ -1081,18 +1066,6 @@ namespace sw
         return TaskGroupHandle{ pTaskGroup };
     }
 
-    void TaskSubsystem::waitTaskGroup( const TaskGroupHandle& taskGroup )
-    {
-        if ( taskGroup._pNode == nullptr )
-            return;
-        // 이미 끝난 태스크 그룹은 구간을 열지 않는다. 배포는 남은 수를 읽지도 않는다(`kCompiled`).
-        const TaskProfileZone zone = ( TaskProfileHook::kCompiled && taskGroup._pNode->_join.getPending() > 0 )
-                                       ? TaskProfileHook::beginZone( taskGroup._pNode->_name.c_str(), TaskProfileZoneType::WaitTaskGroup )
-                                       : TaskProfileZone{};
-        waitForJoin( taskGroup._pNode->_join, true );
-        TaskProfileHook::endZone( zone );
-    }
-
     void TaskSubsystem::waitTaskGroup( const TaskGroupHandle& taskGroup, const string_view owner )
     {
         waitTaskGroupReporting( taskGroup, owner, true );
@@ -1107,12 +1080,17 @@ namespace sw
     {
         if ( taskGroup._pNode == nullptr )
             return;
-        // 대기자 칸(태스크 그룹마다 하나)에 적지 않고 브로드캐스트로 잔다. 진단 간격마다 깨어야 하고, 같은 태스크 그룹을 둘이 기다릴 수 있다. 태스크 그룹 완료는 늘 브로드캐스트를 보낸다.
+        // 대기자 칸(`JoinCounter`)에 적지 않고 브로드캐스트로 잔다. 진단 간격마다 깨어야 하고, 같은 태스크 그룹을 둘이 기다릴 수 있다. 태스크 그룹 완료는 늘 브로드캐스트를 보낸다.
         const JoinCounter& join       = taskGroup._pNode->_join;
         TaskGroup* const   pTaskGroup = taskGroup._pNode;
+        // 이미 끝난 태스크 그룹은 구간을 열지 않는다. 배포는 남은 수를 읽지도 않는다(`kCompiled`).
+        const TaskProfileZone zone = ( TaskProfileHook::kCompiled && join.getPending() > 0 )
+                                       ? TaskProfileHook::beginZone( pTaskGroup->_name.c_str(), TaskProfileZoneType::WaitTaskGroup )
+                                       : TaskProfileZone{};
         (void)waitWithProgressReport( owner, nullptr, bHelpLowQueue, [&join]
         { return join.getPending(); }, [this, pTaskGroup]
         { return _nodePool->describeFirstUnfinished( pTaskGroup ); } ); // 기한이 없으면 남은 수가 0 이 될 때만 돌아온다
+        TaskProfileHook::endZone( zone );
     }
 
     bool TaskSubsystem::isTaskGroupComplete( const TaskGroupHandle& taskGroup ) const
@@ -1168,13 +1146,13 @@ namespace sw
         return false;
     }
 
-    void TaskSubsystem::waitForJoin( JoinCounter& join, const bool bHelpLowQueue )
+    void TaskSubsystem::waitForJoin( JoinCounter& join )
     {
         WaitSpinState spinState{};
         while ( join.getPending() > 0 )
         {
-            if ( helpOrSpin( spinState, bHelpLowQueue ) == false )
-                parkOnJoin( join, bHelpLowQueue );
+            if ( helpOrSpin( spinState, false ) == false )
+                parkOnJoin( join );
         }
     }
 
@@ -1262,7 +1240,7 @@ namespace sw
         return _nodePool->describeFirstUnfinished( nullptr );
     }
 
-    void TaskSubsystem::parkOnJoin( JoinCounter& join, const bool bHelpLowQueue )
+    void TaskSubsystem::parkOnJoin( JoinCounter& join )
     {
         const uint32    slotIndex = getOrCreateCurrentThreadScratchSlot();
         atomic<uint32>& word      = getWaiterWord( slotIndex );
@@ -1279,7 +1257,7 @@ namespace sw
             {
                 // 같은 것을 두 번째로 기다린다. 드문 경우다. 브로드캐스트를 기다리며 잠들되 짧게 끊어 폴링한다(완료되면 브로드캐스트도 보낸다).
                 parkOnBroadcast( [&join]
-                { return join.getPending() > 0; }, kSecondWaiterPollMilli, bHelpLowQueue );
+                { return join.getPending() > 0; }, kSecondWaiterPollMilli, false );
                 return;
             }
             case JoinCounter::RegistrationResult::Registered:
@@ -1312,7 +1290,7 @@ namespace sw
             _idleWorkerMask.fetch_or( idleBit, std::memory_order_seq_cst );
             std::atomic_thread_fence( std::memory_order_seq_cst );
             uintptr_t item{ 0 };
-            if ( tryTakeItem( workerIndex, bHelpLowQueue, item ) )
+            if ( tryTakeItem( workerIndex, false, item ) )
             {
                 _idleWorkerMask.fetch_and( ~idleBit, std::memory_order_seq_cst );
                 const ScopedHelpDepth helpScope;
@@ -1453,13 +1431,9 @@ namespace sw
                 pCompleted->_pParentTaskGroup = nullptr;
                 if ( pTaskGroup != nullptr )
                 {
-                    const uint64 joinBefore = pTaskGroup->_join.finish( 1 );
-                    if ( JoinCounter::isLastFinish( joinBefore, 1 ) )
+                    if ( JoinCounter::isLastFinish( pTaskGroup->_join.finish( 1 ), 1 ) )
                     {
-                        // 마지막 태스크가 끝났다. 적혀 있던 대기자만 깨우고(두 번째 대기자는 브로드캐스트로), addTask 에서 잡은 자기 참조를 놓는다.
-                        const uint32 waiterPlusOne = JoinCounter::getWaiterSlotPlusOne( joinBefore );
-                        if ( waiterPlusOne != 0 )
-                            unparkSlot( waiterPlusOne - 1 );
+                        // 마지막 태스크가 끝났다. 대기자를 브로드캐스트로 깨우고(`waitTaskGroupReporting` 은 대기자 칸을 쓰지 않는다), addTask 에서 잡은 자기 참조를 놓는다.
                         _completionBroadcast.notifyAll();
                         pTaskGroup->release();
                     }

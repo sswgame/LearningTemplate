@@ -156,7 +156,7 @@ namespace
         ~PushOnDestroyEvent() override
         {
             if ( s_pPushOnDestroyTarget != nullptr )
-                s_pPushOnDestroyTarget->push( CloseTestEvent{} );
+                s_pPushOnDestroyTarget->push( sw::EventDispatcherSubsystem::getDefaultChannel(), CloseTestEvent{} );
         }
 
         SW_DECLARE_GAMEPLAY_EVENT( PushOnDestroyEvent );
@@ -175,12 +175,12 @@ SW_TEST_CASE( EventTest, SameNameInAnotherNamespaceIsAnotherEvent )
 
     sw::EventDispatcherSubsystem dispatcher;
     uint32                       receivedCountA = 0;
-    const sw::Subscription       subscription   = dispatcher.subscribe<SameNameTestA::SameNameEvent>( [&receivedCountA]( const SameNameTestA::SameNameEvent& ) { ++receivedCountA; } );
-    dispatcher.publish( eventB );
-    dispatcher.push( eventB );
+    const sw::Subscription       subscription   = dispatcher.subscribe<SameNameTestA::SameNameEvent>( sw::EventDispatcherSubsystem::getDefaultChannel(), [&receivedCountA]( const SameNameTestA::SameNameEvent& ) { ++receivedCountA; } );
+    dispatcher.publish( sw::EventDispatcherSubsystem::getDefaultChannel(), eventB );
+    dispatcher.push( sw::EventDispatcherSubsystem::getDefaultChannel(), eventB );
     dispatcher.processEvents();
     SW_EXPECT_EQUAL( 0u, receivedCountA );
-    dispatcher.publish( eventA );
+    dispatcher.publish( sw::EventDispatcherSubsystem::getDefaultChannel(), eventA );
     SW_EXPECT_EQUAL( 1u, receivedCountA );
 }
 
@@ -197,10 +197,10 @@ SW_TEST_CASE( EventTest, ProcessEventsRunsUnderDispatcherMemoryTag )
         const sw::Subscription       subscription = [&]()
         {
             const sw::ScopedMemoryTag subscribeScope{ sw::MemoryTag::Unknown };
-            return dispatcher.subscribe<CloseTestEvent>( [&seenTag]( const CloseTestEvent& ) { seenTag = sw::Memory::getCurrentMemoryTag(); } );
+            return dispatcher.subscribe<CloseTestEvent>( sw::EventDispatcherSubsystem::getDefaultChannel(), [&seenTag]( const CloseTestEvent& ) { seenTag = sw::Memory::getCurrentMemoryTag(); } );
         }();
         const sw::ScopedMemoryTag callerScope{ sw::MemoryTag::Audio };
-        dispatcher.push( CloseTestEvent{} );
+        dispatcher.push( sw::EventDispatcherSubsystem::getDefaultChannel(), CloseTestEvent{} );
         dispatcher.processEvents();
         SW_EXPECT_TRUE( seenTag == sw::EventDispatcherSubsystem::kSubsystemMemoryTag );
         SW_EXPECT_TRUE( sw::Memory::getCurrentMemoryTag() == sw::MemoryTag::Audio );
@@ -216,16 +216,16 @@ SW_TEST_CASE( EventTest, DispatcherPushAndDispatch )
     s_LastResizeHeight = 0;
 
     sw::EventDispatcherSubsystem dispatcher;
-    sw::Subscription             subscription = dispatcher.subscribe<ResizeTestEvent>( &onResizeTestEvent );
+    sw::Subscription             subscription = dispatcher.subscribe<ResizeTestEvent>( sw::EventDispatcherSubsystem::getDefaultChannel(), &onResizeTestEvent );
 
     ResizeTestEvent event;
     event._width  = 1920;
     event._height = 1080;
-    dispatcher.push( event );
+    dispatcher.push( sw::EventDispatcherSubsystem::getDefaultChannel(), event );
 
     SW_EXPECT_EQUAL( 0, s_LastResizeWidth );
 
-    dispatcher.publish( event );
+    dispatcher.publish( sw::EventDispatcherSubsystem::getDefaultChannel(), event );
 
     SW_EXPECT_EQUAL( 1920, s_LastResizeWidth );
     SW_EXPECT_EQUAL( 1080, s_LastResizeHeight );
@@ -243,15 +243,15 @@ SW_TEST_CASE( EventTest, DispatcherCloseAndActivateEvents )
     s_bActivateReceived = false;
 
     sw::EventDispatcherSubsystem dispatcher;
-    const sw::Subscription       closeSubscription    = dispatcher.subscribe<CloseTestEvent>( &onCloseTestEvent );
-    const sw::Subscription       activateSubscription = dispatcher.subscribe<ActivateTestEvent>( &onActivateTestEvent );
+    const sw::Subscription       closeSubscription    = dispatcher.subscribe<CloseTestEvent>( sw::EventDispatcherSubsystem::getDefaultChannel(), &onCloseTestEvent );
+    const sw::Subscription       activateSubscription = dispatcher.subscribe<ActivateTestEvent>( sw::EventDispatcherSubsystem::getDefaultChannel(), &onActivateTestEvent );
 
     CloseTestEvent    closeEvt;
     ActivateTestEvent activateEvt;
     activateEvt._bActive = SW_TRUE;
 
-    dispatcher.publish( closeEvt );
-    dispatcher.publish( activateEvt );
+    dispatcher.publish( sw::EventDispatcherSubsystem::getDefaultChannel(), closeEvt );
+    dispatcher.publish( sw::EventDispatcherSubsystem::getDefaultChannel(), activateEvt );
 
     SW_EXPECT_TRUE( s_bCloseReceived );
     SW_EXPECT_TRUE( s_bActivateReceived );
@@ -271,19 +271,19 @@ SW_TEST_CASE( EventTest, DeferredEventQueueTest )
     s_LastResizeHeight = 0;
 
     sw::EventDispatcherSubsystem dispatcher;
-    sw::Subscription             subscription = dispatcher.subscribe<ResizeTestEvent>( &onResizeTestEvent );
+    sw::Subscription             subscription = dispatcher.subscribe<ResizeTestEvent>( sw::EventDispatcherSubsystem::getDefaultChannel(), &onResizeTestEvent );
 
     ResizeTestEvent event;
     event._width  = 2560;
     event._height = 1440;
 
-    dispatcher.publish( event );
+    dispatcher.publish( sw::EventDispatcherSubsystem::getDefaultChannel(), event );
     SW_EXPECT_EQUAL( 2560, s_LastResizeWidth );
     SW_EXPECT_EQUAL( 1440, s_LastResizeHeight );
 
     subscription.reset();
     s_LastResizeWidth = 0;
-    dispatcher.publish( event );
+    dispatcher.publish( sw::EventDispatcherSubsystem::getDefaultChannel(), event );
     SW_EXPECT_TRUE_MSG( s_LastResizeWidth == 0, "풀린 구독이 아직 받는다" );
     dispatcher.clear();
 }
@@ -295,13 +295,13 @@ SW_TEST_CASE( EventTest, QueuedEventsDispatchInPushOrder )
 {
     sw::EventDispatcherSubsystem dispatcher;
     sw::vector<int32>            listWidth;
-    sw::Subscription             subscription = dispatcher.subscribe<ResizeTestEvent>( [&listWidth]( const ResizeTestEvent& event ) { listWidth.push_back( event._width ); } );
+    sw::Subscription             subscription = dispatcher.subscribe<ResizeTestEvent>( sw::EventDispatcherSubsystem::getDefaultChannel(), [&listWidth]( const ResizeTestEvent& event ) { listWidth.push_back( event._width ); } );
 
     for ( int32 width = 1; width <= 4; ++width )
     {
         ResizeTestEvent event;
         event._width = width;
-        dispatcher.push( event );
+        dispatcher.push( sw::EventDispatcherSubsystem::getDefaultChannel(), event );
     }
     SW_EXPECT_EQUAL( size_t{ 4 }, sw::EventDispatcherSubsystemTestAccess::getPendingEventCount( dispatcher ) );
 
@@ -386,7 +386,7 @@ SW_TEST_CASE( EventTest, FrameAllocatorOverflowFallback )
     int32 receivedCount{ 0 };
     int32 lastReceivedIndex{ -1 };
 
-    const sw::Subscription subscription = dispatcher.subscribe<ResizeTestEvent>( [&]( const ResizeTestEvent& e )
+    const sw::Subscription subscription = dispatcher.subscribe<ResizeTestEvent>( sw::EventDispatcherSubsystem::getDefaultChannel(), [&]( const ResizeTestEvent& e )
     {
         ++receivedCount;
         SW_EXPECT_EQUAL( lastReceivedIndex + 1, e._width );
@@ -400,7 +400,7 @@ SW_TEST_CASE( EventTest, FrameAllocatorOverflowFallback )
         ResizeTestEvent evt;
         evt._width  = index;
         evt._height = index * 2;
-        dispatcher.push( evt );
+        dispatcher.push( sw::EventDispatcherSubsystem::getDefaultChannel(), evt );
     }
 
     SW_EXPECT_EQUAL( 0, receivedCount );
@@ -422,7 +422,7 @@ SW_TEST_CASE( EventTest, OverflowBlockKeepsEventAlignment )
     sw::EventDispatcherSubsystem dispatcher;
     int32                        receivedCount{ 0 };
     int32                        misalignedCount{ 0 };
-    const sw::Subscription       subscription = dispatcher.subscribe<OverAlignedEvent>( [&]( const OverAlignedEvent& e )
+    const sw::Subscription       subscription = dispatcher.subscribe<OverAlignedEvent>( sw::EventDispatcherSubsystem::getDefaultChannel(), [&]( const OverAlignedEvent& e )
     {
         ++receivedCount;
         if ( reinterpret_cast<uintptr_t>( &e ) % alignof( OverAlignedEvent ) != 0 )
@@ -432,7 +432,7 @@ SW_TEST_CASE( EventTest, OverflowBlockKeepsEventAlignment )
     constexpr int32 kTotalEvents = 2000; // 이벤트 하나가 64 바이트라 기본 64KB 아레나를 넘친다
     for ( int32 index = 0; index < kTotalEvents; ++index )
     {
-        dispatcher.push( OverAlignedEvent{} );
+        dispatcher.push( sw::EventDispatcherSubsystem::getDefaultChannel(), OverAlignedEvent{} );
     }
     dispatcher.processEvents();
 
@@ -452,7 +452,7 @@ SW_TEST_CASE( EventTest, ReentrantProcessEventsIsRefused )
     sw::EventDispatcherSubsystem  dispatcher;
     int32                         receivedCount{ 0 };
     int32                         lastWidth{ -1 };
-    const sw::Subscription        subscription = dispatcher.subscribe<ResizeTestEvent>( [&]( const ResizeTestEvent& e )
+    const sw::Subscription        subscription = dispatcher.subscribe<ResizeTestEvent>( sw::EventDispatcherSubsystem::getDefaultChannel(), [&]( const ResizeTestEvent& e )
     {
         ++receivedCount;
         lastWidth = e._width;
@@ -467,7 +467,7 @@ SW_TEST_CASE( EventTest, ReentrantProcessEventsIsRefused )
     {
         ResizeTestEvent evt;
         evt._width = index;
-        dispatcher.push( evt );
+        dispatcher.push( sw::EventDispatcherSubsystem::getDefaultChannel(), evt );
     }
     dispatcher.processEvents();
 
@@ -493,7 +493,7 @@ SW_TEST_CASE( EventTest, ClearDestroysQueuedEvents )
     {
         DestructorCountingEvent queued;
         queued._payload = "게임 세이브 경로처럼 힙을 드는 문자열";
-        dispatcher.push( queued ); // 큐에 복사본이 하나 더 생긴다
+        dispatcher.push( sw::EventDispatcherSubsystem::getDefaultChannel(), queued ); // 큐에 복사본이 하나 더 생긴다
         SW_EXPECT_EQUAL( 2, DestructorCountingEvent::s_liveCount );
     }
     // 지역 변수는 죽고 큐에 든 복사본만 남는다.
@@ -515,10 +515,10 @@ SW_TEST_CASE( EventTest, GameInstanceEndDropsQueuedEventsAndKeepsSubscriptions )
 {
     sw::EventDispatcherSubsystem dispatcher;
     uint32                       receivedCount = 0;
-    const sw::Subscription       subscription  = dispatcher.subscribe<DestructorCountingEvent>( [&receivedCount]( const DestructorCountingEvent& ) { ++receivedCount; } );
+    const sw::Subscription       subscription  = dispatcher.subscribe<DestructorCountingEvent>( sw::EventDispatcherSubsystem::getDefaultChannel(), [&receivedCount]( const DestructorCountingEvent& ) { ++receivedCount; } );
 
     DestructorCountingEvent::s_liveCount = 0;
-    dispatcher.push( DestructorCountingEvent{} );
+    dispatcher.push( sw::EventDispatcherSubsystem::getDefaultChannel(), DestructorCountingEvent{} );
     SW_EXPECT_TRUE( dispatcher.findGameInstanceStateName() != nullptr );
     dispatcher.resetGameInstanceState( sw::GameInstanceBoundary::Ended );
     SW_EXPECT_TRUE( dispatcher.findGameInstanceStateName() == nullptr );
@@ -526,7 +526,7 @@ SW_TEST_CASE( EventTest, GameInstanceEndDropsQueuedEventsAndKeepsSubscriptions )
     dispatcher.processEvents();
     SW_EXPECT_EQUAL( 0u, receivedCount );
 
-    dispatcher.push( DestructorCountingEvent{} );
+    dispatcher.push( sw::EventDispatcherSubsystem::getDefaultChannel(), DestructorCountingEvent{} );
     dispatcher.processEvents();
     SW_EXPECT_EQUAL( 1u, receivedCount );
 }
@@ -543,7 +543,7 @@ SW_TEST_CASE( EventTest, DestructorDestroysQueuedEvents )
         {
             DestructorCountingEvent queued;
             queued._payload = "종료 직전에 밀어 넣은 이벤트";
-            dispatcher.push( queued );
+            dispatcher.push( sw::EventDispatcherSubsystem::getDefaultChannel(), queued );
         }
         SW_EXPECT_EQUAL( 1, DestructorCountingEvent::s_liveCount );
     }
@@ -565,7 +565,7 @@ SW_TEST_CASE( EventTest, PushFromWorkerThreadsReachesPollingThread )
 
     int32                  receivedCount = 0;
     int32                  widthSum      = 0;
-    const sw::Subscription subscription  = dispatcher.subscribe<ResizeTestEvent>( [&]( const ResizeTestEvent& e )
+    const sw::Subscription subscription  = dispatcher.subscribe<ResizeTestEvent>( sw::EventDispatcherSubsystem::getDefaultChannel(), [&]( const ResizeTestEvent& e )
     {
         ++receivedCount;
         widthSum += e._width;
@@ -584,7 +584,7 @@ SW_TEST_CASE( EventTest, PushFromWorkerThreadsReachesPollingThread )
                 ResizeTestEvent resizeEvent;
                 resizeEvent._width  = 1;
                 resizeEvent._height = 1;
-                dispatcher.push( resizeEvent );
+                dispatcher.push( sw::EventDispatcherSubsystem::getDefaultChannel(), resizeEvent );
             }
         } );
     }
@@ -658,7 +658,7 @@ SW_TEST_CASE( EventTest, CopiedEventStartsUnlinked )
 SW_TEST_CASE( EventTest, DiscardingRunsEventDestructorsOutsideTheQueueLock )
 {
     sw::EventDispatcherSubsystem dispatcher;
-    dispatcher.push( PushOnDestroyEvent{} );
+    dispatcher.push( sw::EventDispatcherSubsystem::getDefaultChannel(), PushOnDestroyEvent{} );
     SW_EXPECT_EQUAL( size_t{ 1 }, sw::EventDispatcherSubsystemTestAccess::getPendingEventCount( dispatcher ) );
 
     s_pPushOnDestroyTarget = &dispatcher;
@@ -666,14 +666,14 @@ SW_TEST_CASE( EventTest, DiscardingRunsEventDestructorsOutsideTheQueueLock )
     s_pPushOnDestroyTarget = nullptr;
     SW_EXPECT_EQUAL( size_t{ 1 }, sw::EventDispatcherSubsystemTestAccess::getPendingEventCount( dispatcher ) ); // 소멸자가 넣은 닫기 이벤트
 
-    dispatcher.push( PushOnDestroyEvent{} );
+    dispatcher.push( sw::EventDispatcherSubsystem::getDefaultChannel(), PushOnDestroyEvent{} );
     s_pPushOnDestroyTarget = &dispatcher;
     dispatcher.clear();
     s_pPushOnDestroyTarget = nullptr;
     SW_EXPECT_EQUAL( size_t{ 1 }, sw::EventDispatcherSubsystemTestAccess::getPendingEventCount( dispatcher ) );
 
     uint32                 receivedCount = 0;
-    const sw::Subscription subscription  = dispatcher.subscribe<CloseTestEvent>( [&receivedCount]( const CloseTestEvent& ) { ++receivedCount; } );
+    const sw::Subscription subscription  = dispatcher.subscribe<CloseTestEvent>( sw::EventDispatcherSubsystem::getDefaultChannel(), [&receivedCount]( const CloseTestEvent& ) { ++receivedCount; } );
     dispatcher.processEvents();
     SW_EXPECT_EQUAL( 1u, receivedCount );
     SW_EXPECT_EQUAL( size_t{ 0 }, sw::EventDispatcherSubsystemTestAccess::getPendingEventCount( dispatcher ) );

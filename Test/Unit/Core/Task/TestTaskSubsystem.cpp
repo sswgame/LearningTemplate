@@ -229,7 +229,7 @@ namespace
                         { pTestState->runLevel( level + 1 ); } ) );
                 taskGroup.addTask( next );
                 next.submit();
-                _pManager->waitTaskGroup( taskGroup );
+                _pManager->waitTaskGroup( taskGroup, "TaskManagerTest" );
             }
             --t_nestedWaitBodyDepth;
         }
@@ -543,7 +543,7 @@ SW_TEST_CASE( TaskManagerTest, WaitTaskGroupReturnsOnlyAfterEveryTaskIsDone )
         handle.submit();
     }
 
-    manager.waitTaskGroup( taskGroup );
+    manager.waitTaskGroup( taskGroup, "TaskManagerTest" );
 
     // 돌아온 시점에 이미 다 끝나 있어야 한다 — 여기서 더 기다리지 않는다.
     SW_EXPECT_EQUAL( kTaskCount, doneCount.load( std::memory_order_acquire ) );
@@ -588,8 +588,8 @@ SW_TEST_CASE( TaskManagerTest, TaskReportsToOneTaskGroupOnly )
     marker.submit();
     job.submit();
 
-    manager.waitTaskGroup( firstGroup );
-    manager.waitTaskGroup( secondGroup );
+    manager.waitTaskGroup( firstGroup, "TaskManagerTest" );
+    manager.waitTaskGroup( secondGroup, "TaskManagerTest" );
     SW_EXPECT_TRUE( manager.isTaskGroupComplete( firstGroup ) );
     SW_EXPECT_TRUE( manager.isTaskGroupComplete( secondGroup ) );
 
@@ -845,13 +845,13 @@ SW_TEST_CASE( TaskManagerTest, NestedWaitInsideATaskDoesNotStall )
                 innerGroup.addTask( inner );
                 inner.submit();
             }
-            manager.waitTaskGroup( innerGroup );
+            manager.waitTaskGroup( innerGroup, "TaskManagerTest" );
         } ) );
         outerGroup.addTask( outer );
         outer.submit();
     }
 
-    manager.waitTaskGroup( outerGroup );
+    manager.waitTaskGroup( outerGroup, "TaskManagerTest" );
     SW_EXPECT_EQUAL( kOuterCount * 3, innerDoneCount.load( std::memory_order_acquire ) );
 
     manager.waitAll( "TaskManagerTest" );
@@ -956,7 +956,7 @@ SW_TEST_CASE( TaskManagerTest, HandlesOutlivingTheManagerKeepTheirNodes )
         taskGroup = manager.createTaskGroup();
         taskGroup.addTask( task );
         task.submit();
-        manager.waitTaskGroup( taskGroup );
+        manager.waitTaskGroup( taskGroup, "TaskManagerTest" );
         manager.waitAll( "TaskManagerTest" );
         SW_EXPECT_EQUAL( 0u, manager.getActiveTaskCount() );
     }
@@ -1016,7 +1016,7 @@ SW_TEST_CASE( TaskManagerTest, MainThreadTaskWakesParkedMainThread )
     taskGroup.addTask( worker );
     worker.submit();
 
-    manager.waitTaskGroup( taskGroup );
+    manager.waitTaskGroup( taskGroup, "TaskManagerTest" );
 
     SW_EXPECT_TRUE( isZoneStarted( sw::TaskProfileZoneType::WaitTaskGroup ) );
     SW_EXPECT_TRUE( bMainTaskRan.load( std::memory_order_acquire ) );
@@ -1220,7 +1220,7 @@ SW_TEST_CASE( TaskManagerTest, ParallelParentWithMainAffinityCompletesOnMainOnly
     manager.dispatchMainThreadTasks();
     SW_EXPECT_TRUE( manager.isTaskGroupComplete( taskGroup ) );
 
-    manager.waitTaskGroup( taskGroup );
+    manager.waitTaskGroup( taskGroup, "TaskManagerTest" );
     manager.waitAll( "TaskManagerTest" );
     SW_EXPECT_EQUAL( 0u, manager.getActiveTaskCount() );
     manager.shutdown();
@@ -2713,7 +2713,7 @@ SW_TEST_CASE( TaskManagerTest, DeepNestedWaitStaysWithinTheHelpDepthLimit )
               { pTestState->runLevel( 0 ); } ) );
     rootGroup.addTask( root );
     root.submit();
-    manager.waitTaskGroup( rootGroup );
+    manager.waitTaskGroup( rootGroup, "TaskManagerTest" );
 
     manager.waitAll( "TaskManagerTest" );
     SW_EXPECT_EQUAL( DeepNestedWaitTestState::kDepth, testState._ranCount.load() );

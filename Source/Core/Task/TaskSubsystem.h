@@ -133,15 +133,7 @@ namespace sw
 
         /**
          * @brief 매개변수가 없는 기본 태스크를 만듭니다.
-         * @param delegate 실행할 함수 · 람다 델리게이트
-         * @param affinity 실행할 스레드(Any 또는 MainThread)
-         * @return 만든 태스크의 핸들
-         */
-        TaskHandle emplaceTask( const TaskDelegate& delegate, TaskThreadAffinity affinity = TaskThreadAffinity::Any );
-
-        /**
-         * @brief 디버깅 · 프로파일링용 이름을 가진 기본 태스크를 만듭니다.
-         * @param name 태스크 이름
+         * @param name 디버깅 · 프로파일링용 태스크 이름
          * @param delegate 실행할 함수 · 람다 델리게이트
          * @param affinity 실행할 스레드
          * @return 만든 태스크의 핸들
@@ -150,16 +142,7 @@ namespace sw
 
         /**
          * @brief 임의 타입의 인자 팩(TaskArgs)을 받는 태스크를 만듭니다.
-         * @param delegate 실행할 함수 · 람다 델리게이트
-         * @param args 태스크에 넘길 인자 팩
-         * @param affinity 실행할 스레드
-         * @return 만든 태스크의 핸들
-         */
-        TaskHandle emplaceTask( const TaskArgsDelegate& delegate, TaskArgs args, TaskThreadAffinity affinity = TaskThreadAffinity::Any );
-
-        /**
-         * @brief 디버깅용 이름을 가지고 임의의 인자를 받는 태스크를 만듭니다.
-         * @param name 태스크 이름
+         * @param name 디버깅 · 프로파일링용 태스크 이름
          * @param delegate 실행할 함수 · 람다 델리게이트
          * @param args 태스크에 넘길 인자 팩
          * @param affinity 실행할 스레드
@@ -169,17 +152,8 @@ namespace sw
 
         /**
          * @brief count 번으로 나눠 여러 워커 스레드에서 병렬로 처리하는 태스크 그룹을 만듭니다.
+         * @param name 디버깅 · 프로파일링용 태스크 이름
          * @param count 반복 횟수(각 실행에 0 ~ count-1 인덱스를 넘깁니다)
-         * @param delegate 인덱스마다 실행할 델리게이트
-         * @param affinity 실행할 스레드
-         * @return 만든 부모 병렬 태스크의 핸들
-         */
-        TaskHandle emplaceParallel( uint32 count, const ParallelTaskDelegate& delegate, TaskThreadAffinity affinity = TaskThreadAffinity::Any );
-
-        /**
-         * @brief 디버깅용 이름을 가진 병렬 태스크 그룹을 만듭니다.
-         * @param name 태스크 이름
-         * @param count 반복 횟수
          * @param delegate 인덱스마다 실행할 델리게이트
          * @param affinity 실행할 스레드
          * @return 만든 부모 병렬 태스크의 핸들
@@ -357,7 +331,7 @@ namespace sw
         {
             uint64 _joinWaitCount{ 0 }; ///< `parallelFor` 계열에서 호출 스레드가 제 청크를 다 돌고도 남의 청크를 기다린 횟수
             uint64 _joinWaitNanos{ 0 }; ///< 그 합류 대기 구간의 합(ns, 기다리며 도운 시간 포함)
-            uint64 _joinParkCount{ 0 }; ///< 합류 · 태스크 그룹 대기 중 스핀으로 못 끝나 잠든(futex) 횟수
+            uint64 _joinParkCount{ 0 }; ///< 병렬 그룹의 합류 대기 중 스핀으로 못 끝나 잠든(futex) 횟수
             uint64 _idleParkCount{ 0 }; ///< 할 일이 없어 워커가 잠든 횟수
         };
 
@@ -374,10 +348,8 @@ namespace sw
          */
         TaskGroupHandle createTaskGroup( string_view debugName = {} );
 
-        /** @brief 태스크 그룹에 속한 모든 태스크가 끝날 때까지 호출 스레드를 막고 기다립니다(기다리는 동안 다른 일을 돕습니다). */
-        void waitTaskGroup( const TaskGroupHandle& taskGroup );
         /**
-         * @brief 태스크 그룹이 끝날 때까지 기다립니다. 오래 걸리면 진행 정보를 남깁니다.
+         * @brief 태스크 그룹에 속한 모든 태스크가 끝날 때까지 호출 스레드를 막고 기다립니다(기다리는 동안 다른 일을 돕습니다). 오래 걸리면 진행 정보를 남깁니다.
          * @param owner 진단 로그에 표시할 작업 이름입니다.
          * @details
          *          - 종료·취소를 처리하는 주인이 자신이 제출한 태스크 집합을 기다릴 때 씁니다. 시간 초과로 반환하지 않습니다.
@@ -650,8 +622,8 @@ namespace sw
          *          티켓 · 배치 끝의 `wakeSleepingWorkers`). 아직 닫히지 않은 `SubmitBatch` 의 일은 대기자도 깨우기 전까지 보지 않습니다 — 워커와 같습니다.
          */
         bool helpOrSpin( WaitSpinState& inoutState, bool bHelpLowQueue );
-        /** @brief @p join 이 0 이 될 때까지 기다립니다. 메인 작업을 실행하고, 다른 일을 돕고(@p bHelpLowQueue 가 false 면 Low 줄은 빼고), 잠깐 스핀하다가 자기 슬롯에서 잠듭니다. */
-        void waitForJoin( JoinCounter& join, bool bHelpLowQueue );
+        /** @brief @p join 이 0 이 될 때까지 기다립니다. 메인 작업을 실행하고, 다른 일을 돕고(Low 줄은 빼고 — 병렬 그룹의 합류를 앞당기지 않는다), 잠깐 스핀하다가 자기 슬롯에서 잠듭니다. */
+        void waitForJoin( JoinCounter& join );
         /** @brief 두 `waitAll` 의 몸통입니다. @p pDeadline 이 nullptr 면 끝없이 기다린다. */
         bool waitAllInternal( string_view owner, const Deadline* pDeadline );
         /** @brief `waitTaskGroup( taskGroup, owner )` · `joinTaskGroup` 의 몸통입니다. */
@@ -664,7 +636,7 @@ namespace sw
         template <typename FnPendingCount, typename FnDescribe>
         bool waitWithProgressReport( string_view owner, const Deadline* pDeadline, bool bHelpLowQueue, FnPendingCount&& pendingCount, FnDescribe&& describeUnfinished );
         /** @brief 이 스레드를 @p join 의 대기자로 등록하고 잠듭니다. 깨어나면 부르는 쪽이 조건을 다시 확인합니다. */
-        void parkOnJoin( JoinCounter& join, bool bHelpLowQueue );
+        void parkOnJoin( JoinCounter& join );
         /**
          * @brief 완료 브로드캐스트에서 잠듭니다(`waitTaskGroup( owner )` · `waitAll` · 두 번째 대기자). 잠들기 직전 @p isPending 이 false 면 잠들지 않습니다.
          * @details 브로드캐스트로 잠드는 길은 모두 여기를 지난다. 워커면 잠들기 전에 `_broadcastParkedWorkerCount` 를 올리고 큐를 다시 본다. 일을 넣는 쪽
