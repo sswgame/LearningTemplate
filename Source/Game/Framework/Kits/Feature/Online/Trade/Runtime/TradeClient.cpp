@@ -24,20 +24,20 @@ namespace sw
     uint64 TradeClient::invite( string_view peerDisplayName, const NetIdempotencyKey& key )
     {
         if ( isTradeAllowed() == false )
-            return refuse( TradeMethod::Invite::kID );
+            return refuse( TradeProtocol::Table::getIDOf<TradeInviteMethod>() );
         TradeInviteRequest request;
         request._peerDisplayName = string( peerDisplayName );
-        return send<TradeMethod::Invite>( request, key );
+        return send<TradeInviteMethod>( request, key );
     }
 
     uint64 TradeClient::respond( uint64 tradeID, bool bAccept, const NetIdempotencyKey& key )
     {
         if ( bAccept && isTradeAllowed() == false )
-            return refuse( TradeMethod::Respond::kID );
+            return refuse( TradeProtocol::Table::getIDOf<TradeRespondMethod>() );
         TradeRespondRequest request;
         request._tradeID = tradeID;
         request._bAccept = bAccept ? SW_TRUE : SW_FALSE;
-        return send<TradeMethod::Respond>( request, key );
+        return send<TradeRespondMethod>( request, key );
     }
 
     uint64 TradeClient::setOffer( uint64 tradeID, const vector<LedgerAssetAmount>& legs, const NetIdempotencyKey& key )
@@ -45,12 +45,12 @@ namespace sw
         TradeOfferRequest request;
         request._legs    = legs;
         request._tradeID = tradeID;
-        return send<TradeMethod::SetOffer>( request, key );
+        return send<TradeSetOfferMethod>( request, key );
     }
 
     uint64 TradeClient::lock( uint64 tradeID, const NetIdempotencyKey& key )
     {
-        return send<TradeMethod::Lock>( TradeIDRequest{ tradeID }, key );
+        return send<TradeLockMethod>( TradeIDRequest{ tradeID }, key );
     }
 
     uint64 TradeClient::confirm( uint64 tradeID, const NetIdempotencyKey& key )
@@ -67,12 +67,12 @@ namespace sw
         request._tradeID          = tradeID;
         request._seenOwnRevision  = seenOwnRevision;
         request._seenPeerRevision = seenPeerRevision;
-        return send<TradeMethod::Confirm>( request, key );
+        return send<TradeConfirmMethod>( request, key );
     }
 
     uint64 TradeClient::cancel( uint64 tradeID, const NetIdempotencyKey& key )
     {
-        return send<TradeMethod::Cancel>( TradeIDRequest{ tradeID }, key );
+        return send<TradeCancelMethod>( TradeIDRequest{ tradeID }, key );
     }
 
     int32 TradeClient::pollReplies( vector<TradeClientReply>& outReplies )
@@ -85,10 +85,10 @@ namespace sw
         return static_cast<int32>( _updateBuffer.takeAll( outUpdates ) );
     }
 
-    void TradeClient::onPush( TradeMethod::Invited, const TradeNotification& body )
+    void TradeClient::onPush( NetMessageKey<TradeInvitedPush>, const TradeNotification& body )
     {
         if ( isTradeAllowed() ) // 막힌 기기에는 초대가 오지 않은 것과 같다(서버의 초대는 시한이 닫는다)
-            recordUpdate( TradeMethod::Invited::kType, body );
+            recordUpdate( TradeProtocol::Table::getPushTypeOf<TradeInvitedPush>(), body );
     }
 
     bool TradeClient::isTradeAllowed()
@@ -106,14 +106,14 @@ namespace sw
         return 0;
     }
 
-    void TradeClient::onPush( TradeMethod::Update, const TradeNotification& body )
+    void TradeClient::onPush( NetMessageKey<TradeUpdatePush>, const TradeNotification& body )
     {
-        recordUpdate( TradeMethod::Update::kType, body );
+        recordUpdate( TradeProtocol::Table::getPushTypeOf<TradeUpdatePush>(), body );
     }
 
-    void TradeClient::onPush( TradeMethod::Closed, const TradeNotification& body )
+    void TradeClient::onPush( NetMessageKey<TradeClosedPush>, const TradeNotification& body )
     {
-        recordUpdate( TradeMethod::Closed::kType, body );
+        recordUpdate( TradeProtocol::Table::getPushTypeOf<TradeClosedPush>(), body );
     }
 
     void TradeClient::recordUpdate( uint16 type, const TradeNotification& body )
@@ -126,10 +126,10 @@ namespace sw
         _updateBuffer.push( std::move( update ) );
     }
 
-    template <typename TMethod>
-    uint64 TradeClient::send( const typename TMethod::Request& request, const NetIdempotencyKey& key )
+    template <typename TKey>
+    uint64 TradeClient::send( const typename MethodOf<TKey>::Request& request, const NetIdempotencyKey& key )
     {
-        return call<TMethod>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<TMethod>, &TradeClient::onReply, this ), key );
+        return call<TKey>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<typename MethodOf<TKey>::Reply>, &TradeClient::onReply, this ), key );
     }
 
     void TradeClient::onReply( const OnlineResult<TradeReply>& result )

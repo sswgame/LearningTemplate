@@ -14,31 +14,13 @@
 
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Runtime/LiveOpsTypes.h"
 #include "Game/Framework/Runtime/Online/Directory/ServerRecord.h"
-#include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolRegistry.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    /** @brief 라이브 운영 메서드 이름입니다. 열거자 순서가 와이어 번호(`OnlineMethodTable`)입니다. 새 메서드는 `Count` 앞에만 더합니다. */
-    ENUM()
-    enum class LiveOpsMethodID : uint8
-    {
-        GetLiveState,
-        RegisterDevice,
-        UnregisterDevice,
-        Count,
-    };
-
-    /** @brief 라이브 운영 알림 이름입니다. 열거자 순서가 와이어 번호(`OnlineMethodTable`)입니다. 새 알림은 `Count` 앞에만 더합니다. */
-    ENUM()
-    enum class LiveOpsPushID : uint8
-    {
-        LiveState,
-        Count,
-    };
-
     /** @brief 열린 이벤트 조회(`GetLiveState`)의 요청입니다. */
     REFLECT()
     struct LiveOpsStateRequest
@@ -70,22 +52,23 @@ namespace sw
         vector<LiveEventState> _events{}; ///< 상한은 `LiveOpsLimit::kMaxEventCount` 와 같다
     };
 
-    /** @brief LiveOps 메서드 표입니다. 번호는 열거자 순서에서 나오고, 요청 · 응답의 짝과 호출 규칙은 서술자가 정합니다. */
-    struct LiveOpsMethod : OnlineMethodTable<LiveOpsMethodID, OnlineMethodRange::kLiveOps, LiveOpsPushID>
-    {
-        using GetLiveState     = Method<MethodID::GetLiveState, LiveOpsStateRequest, LiveOpsStateReply, OnlineMethodFlag::ReadOnly>;      ///< 이 계정에 열린 이벤트 목록을 돌려준다. 출시 비율이 계정을 보므로 로그인한 뒤에 쓴다
-        using RegisterDevice   = Method<MethodID::RegisterDevice, PushDeviceRegistration, OnlineNoBody, OnlineMethodFlag::IdempotentSet>; ///< 로그인한 뒤에 쓰며 같은 토큰은 덮어쓴다
-        using UnregisterDevice = Method<MethodID::UnregisterDevice, LiveOpsDeviceKey, OnlineNoBody, OnlineMethodFlag::IdempotentRemove>;  ///< 로그아웃이나 알림 끄기에서 쓴다. 해제할 기기가 없으면 공통 범주 `OnlineError::kNotFound` 로 온다
-        using LiveState        = Push<PushID::LiveState, OnlineNoBody>;                                                                   ///< 열린 이벤트 목록이 바뀌었으니 다시 받으라는 알림이다
-    };
-
     /**
      * @struct LiveOpsProtocol
      * @brief 라이브 운영 키트의 메시지 타입 목록, 등록 항목, 영속 레코드 코덱입니다. 본문은 스키마 결합형이며 `MessageTypes::write` · `read` 로만 쓰고 읽습니다.
      */
     struct SW_KIT_API LiveOpsProtocol
     {
-        using Table        = OnlineProtocolTable<LiveOpsMethod, OnlineMethodList<LiveOpsMethod::GetLiveState, LiveOpsMethod::RegisterDevice, LiveOpsMethod::UnregisterDevice>, OnlinePushList<LiveOpsMethod::LiveState>>;
+        using Table        = OnlineProtocolTable<LiveOpsProtocol, OnlineMethodRange::kLiveOps,
+                                                 OnlineMethodList<
+                                                     // 이 계정에 열린 이벤트 목록을 돌려준다. 출시 비율이 계정을 보므로 로그인한 뒤에 쓴다
+                                                     OnlineMethodDesc<struct LiveOpsGetLiveStateMethod, LiveOpsStateRequest, LiveOpsStateReply, OnlineMethodFlag::ReadOnly>,
+                                                     // 로그인한 뒤에 쓰며 같은 토큰은 덮어쓴다
+                                                     OnlineMethodDesc<struct LiveOpsRegisterDeviceMethod, PushDeviceRegistration, OnlineNoBody, OnlineMethodFlag::IdempotentSet>,
+                                                     // 로그아웃이나 알림 끄기에서 쓴다. 해제할 기기가 없으면 공통 범주 `OnlineError::kNotFound` 로 온다
+                                                     OnlineMethodDesc<struct LiveOpsUnregisterDeviceMethod, LiveOpsDeviceKey, OnlineNoBody, OnlineMethodFlag::IdempotentRemove>>,
+                                                 OnlinePushList<
+                                                     // 열린 이벤트 목록이 바뀌었으니 다시 받으라는 알림이다
+                                                     OnlinePushDesc<struct LiveOpsLiveStatePush, OnlineNoBody>>>;
         using MessageTypes = Table::MessageTypes;
         using ResultName   = LiveOpsResult;
 

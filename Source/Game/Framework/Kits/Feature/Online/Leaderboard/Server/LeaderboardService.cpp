@@ -38,22 +38,22 @@ namespace sw
         setReady( false );
     }
 
-    void LeaderboardService::handleCall( OnlineServerCall<LeaderboardMethod::GetTop> call, const OnlineCallContext& context, const LeaderboardTopRequest& request )
+    void LeaderboardService::handleCall( OnlineServerCall<LeaderboardGetTopMethod> call, const OnlineCallContext& context, const LeaderboardTopRequest& request )
     {
         _pService->readTop( request._boardID, request._offset, request._count, context._now, call._callID );
     }
 
-    void LeaderboardService::handleCall( OnlineServerCall<LeaderboardMethod::GetAround> call, const OnlineCallContext& context, const LeaderboardAroundRequest& request )
+    void LeaderboardService::handleCall( OnlineServerCall<LeaderboardGetAroundMethod> call, const OnlineCallContext& context, const LeaderboardAroundRequest& request )
     {
         _pService->readAround( request._boardID, context._accountID, request._radius, context._now, call._callID );
     }
 
-    void LeaderboardService::handleCall( OnlineServerCall<LeaderboardMethod::GetStats> call, const OnlineCallContext& context, const LeaderboardListPageRequest& request )
+    void LeaderboardService::handleCall( OnlineServerCall<LeaderboardGetStatsMethod> call, const OnlineCallContext& context, const LeaderboardListPageRequest& request )
     {
         _pService->readStats( context._accountID, request._cursor, request._maxCount, call._callID );
     }
 
-    void LeaderboardService::handleCall( OnlineServerCall<LeaderboardMethod::SubmitScore> call, const OnlineCallContext& context, const LeaderboardSubmitRequest& request )
+    void LeaderboardService::handleCall( OnlineServerCall<LeaderboardSubmitScoreMethod> call, const OnlineCallContext& context, const LeaderboardSubmitRequest& request )
     {
         const LeaderboardDef* pBoard = _pService->findBoard( request._boardID );
         if ( pBoard == nullptr || pBoard->_bClientSubmit == false )
@@ -69,22 +69,22 @@ namespace sw
         _pService->submitScore( request._boardID, context._accountID, identity._displayName, request._score, context._idempotencyKey, context._now, call._callID );
     }
 
-    void LeaderboardService::handleCall( OnlineServerCall<LeaderboardMethod::GetAchievements> call, const OnlineCallContext& context, const LeaderboardListPageRequest& request )
+    void LeaderboardService::handleCall( OnlineServerCall<LeaderboardGetAchievementsMethod> call, const OnlineCallContext& context, const LeaderboardListPageRequest& request )
     {
         _pService->readAchievements( context._accountID, request._cursor, request._maxCount, call._callID );
     }
 
-    void LeaderboardService::handleCall( OnlineServerCall<LeaderboardMethod::GetSeasonResult> call, const OnlineCallContext& context, const LeaderboardSeasonRequest& request )
+    void LeaderboardService::handleCall( OnlineServerCall<LeaderboardGetSeasonResultMethod> call, const OnlineCallContext& context, const LeaderboardSeasonRequest& request )
     {
         _pService->readSeasonResult( request._boardID, request._seasonID, context._accountID, call._callID );
     }
 
-    void LeaderboardService::handleCall( OnlineServerCall<LeaderboardMethod::GetScoresOf> call, const OnlineCallContext& context, const LeaderboardScoresRequest& request )
+    void LeaderboardService::handleCall( OnlineServerCall<LeaderboardGetScoresOfMethod> call, const OnlineCallContext& context, const LeaderboardScoresRequest& request )
     {
         _pService->readScoresOf( request._boardID, request._accountIDs, context._now, call._callID );
     }
 
-    void LeaderboardService::handleCall( OnlineServerCall<LeaderboardMethod::GetAchievementProgress> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
+    void LeaderboardService::handleCall( OnlineServerCall<LeaderboardGetAchievementProgressMethod> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
     {
         _pService->readAchievementProgress( context._accountID, call._callID );
     }
@@ -174,10 +174,10 @@ namespace sw
         _pService->pollAchievementUnlocks( _unlockScratchList );
         for ( const AchievementUnlock& unlock : _unlockScratchList )
         {
-            sendPushOrRelay( host, _pPresence, unlock._accountID, LeaderboardPushID::Achievement, unlock._state );
+            sendPushOrRelay<LeaderboardAchievementPush>( host, _pPresence, unlock._accountID, unlock._state );
         }
     }
 
     // 다른 서버에 접속한 계정에게 가는 알림이다. 받는 서버가 이 항목으로 자기 빌드의 번호와 B 를 만든다(OnlinePushRelay.h).
-    const OnlinePushRelayEntry kLeaderboardAchievementRelay{ "Leaderboard.Achievement", LeaderboardMethod::Achievement{}, LeaderboardProtocol::MessageTypes{} };
+    const OnlinePushRelayEntry kLeaderboardAchievementRelay{ "Leaderboard.Achievement", NetMessageKey<LeaderboardAchievementPush>{}, LeaderboardProtocol::Table{} };
 } // namespace sw

@@ -17,44 +17,13 @@
 
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountTypes.h"
 #include "Game/Framework/Runtime/Online/Report/ServiceReport.h"
-#include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolRegistry.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    /** @brief 계정 키트 메서드 이름입니다. 열거자 순서가 와이어 번호(`OnlineMethodTable`)입니다. 새 메서드는 `Count` 앞에만 더합니다. */
-    ENUM()
-    enum class AccountMethodID : uint8
-    {
-        Register,
-        Login,
-        GuestLogin,
-        PlatformLogin,
-        Resume,
-        Logout,
-        LinkCredential,
-        LinkPlatform,
-        IssueGameTicket,
-        UnlinkPlatform,
-        ListLinks,
-        RequestDeletion,
-        CancelDeletion,
-        IssueLoginNonce,
-        SubmitAppeal,
-        ReadSanctions,
-        Count,
-    };
-
-    /** @brief 계정 키트 알림 이름입니다. 열거자 순서가 와이어 번호(`OnlineMethodTable`)입니다. 새 알림은 `Count` 앞에만 더합니다. */
-    ENUM()
-    enum class AccountPushID : uint8
-    {
-        Revoked,
-        Count,
-    };
-
     /** @brief 가입(`Register`)과 이름 연동(`LinkCredential`)의 요청입니다. 이름 상한은 `LoginConstant::kMaxLoginNameSize` 의 네 배(UTF-8 바이트), 비밀번호 상한은 `SecretText::kMaxWireSize` 입니다(`kMaxPasswordSize` 와 같다). */
     REFLECT()
     struct AccountCredentialRequest
@@ -279,36 +248,45 @@ namespace sw
         LoginRevokeReason _reason{ LoginRevokeReason::None };
     };
 
-    /** @brief Account 메서드 표입니다. 번호는 열거자 순서에서 나오고, 요청 · 응답의 짝과 호출 규칙은 서술자가 정합니다. */
-    struct AccountMethod : OnlineMethodTable<AccountMethodID, OnlineMethodRange::kAccount, AccountPushID>
-    {
-        using Register        = Method<MethodID::Register, AccountCredentialRequest, AccountGrantReply, OnlineMethodFlag::RequiresIdempotencyKey | OnlineMethodFlag::Anonymous>; ///< 이름 · 비밀번호
-        using Login           = Method<MethodID::Login, AccountLoginRequest, AccountGrantReply, OnlineMethodFlag::IdempotentIssue | OnlineMethodFlag::Anonymous>;                ///< 이름, 비밀번호, 클라이언트 정보를 받는다
-        using GuestLogin      = Method<MethodID::GuestLogin, AccountGuestLoginRequest, AccountGrantReply, OnlineMethodFlag::IdempotentIssue | OnlineMethodFlag::Anonymous>;      ///< 장치 비밀 32바이트와 클라이언트 정보를 받는다
-        using PlatformLogin   = Method<MethodID::PlatformLogin, AccountPlatformRequest, AccountGrantReply, OnlineMethodFlag::IdempotentIssue | OnlineMethodFlag::Anonymous>;     ///< 제공자, 티켓, 클라이언트 정보를 받는다
-        using Resume          = Method<MethodID::Resume, AccountResumeRequest, AccountGrantReply, OnlineMethodFlag::IdempotentIssue | OnlineMethodFlag::Anonymous>;              ///< 토큰과 클라이언트 정보를 받는다
-        using Logout          = Method<MethodID::Logout, OnlineNoBody, AccountGrantReply, OnlineMethodFlag::IdempotentRemove>;
-        using LinkCredential  = Method<MethodID::LinkCredential, AccountCredentialRequest, AccountGrantReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 이름과 비밀번호를 받는다
-        using LinkPlatform    = Method<MethodID::LinkPlatform, AccountLinkPlatformRequest, AccountGrantReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 제공자와 티켓을 받고, 비밀번호가 있는 계정은 비밀번호도 받는다
-        using IssueGameTicket = Method<MethodID::IssueGameTicket, AccountGameTicketRequest, AccountTicketReply, OnlineMethodFlag::IdempotentIssue>;      ///< 서버 id 문자열을 받아 티켓 64바이트, 비밀 32바이트, 시한을 돌려준다
-        using UnlinkPlatform  = Method<MethodID::UnlinkPlatform, AccountProviderRequest, AccountGrantReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using ListLinks       = Method<MethodID::ListLinks, OnlineNoBody, AccountLinkReply, OnlineMethodFlag::ReadOnly>;
-        using RequestDeletion = Method<MethodID::RequestDeletion, AccountDeletionRequest, AccountGrantReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 비밀번호가 있는 계정은 현재 비밀번호를 받는다
-        using CancelDeletion  = Method<MethodID::CancelDeletion, OnlineNoBody, AccountGrantReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using IssueLoginNonce = Method<MethodID::IssueLoginNonce, OnlineNoBody, AccountNonceReply, OnlineMethodFlag::IdempotentIssue | OnlineMethodFlag::Anonymous>; ///< 외부 로그인 전에 받는 한 번 쓰는 nonce
-        /** @brief 정지된 계정도 보내야 해서 익명 메서드다. 계정은 서버가 연결에서 정한다(`AccountService::findAppealAccount`). */
-        using SubmitAppeal  = Method<MethodID::SubmitAppeal, AccountAppealRequest, AccountSanctionReply, OnlineMethodFlag::RequiresIdempotencyKey | OnlineMethodFlag::Anonymous>;
-        using ReadSanctions = Method<MethodID::ReadSanctions, OnlineNoBody, AccountSanctionReply, OnlineMethodFlag::ReadOnly | OnlineMethodFlag::Anonymous>;
-        using Revoked       = Push<PushID::Revoked, AccountRevokedPush>; ///< 이유와 사유 코드를 보내며, 보낸 뒤 서버가 연결을 닫는다
-    };
-
     /**
      * @struct AccountProtocol
      * @brief 계정 키트의 메시지 타입 목록과 등록 항목입니다. 본문은 스키마 결합형이며 `MessageTypes::write` · `read` 로만 쓰고 읽습니다.
      */
     struct SW_KIT_API AccountProtocol
     {
-        using Table        = OnlineProtocolTable<AccountMethod, OnlineMethodList<AccountMethod::Register, AccountMethod::Login, AccountMethod::GuestLogin, AccountMethod::PlatformLogin, AccountMethod::Resume, AccountMethod::Logout, AccountMethod::LinkCredential, AccountMethod::LinkPlatform, AccountMethod::IssueGameTicket, AccountMethod::UnlinkPlatform, AccountMethod::ListLinks, AccountMethod::RequestDeletion, AccountMethod::CancelDeletion, AccountMethod::IssueLoginNonce, AccountMethod::SubmitAppeal, AccountMethod::ReadSanctions>, OnlinePushList<AccountMethod::Revoked>, OnlineErrorBodyList<AccountUpdateDetail>>;
+        using Table        = OnlineProtocolTable<AccountProtocol, OnlineMethodRange::kAccount,
+                                                 OnlineMethodList<
+                                                     // 이름 · 비밀번호
+                                                     OnlineMethodDesc<struct AccountRegisterMethod, AccountCredentialRequest, AccountGrantReply, OnlineMethodFlag::RequiresIdempotencyKey | OnlineMethodFlag::Anonymous>,
+                                                     // 이름, 비밀번호, 클라이언트 정보를 받는다
+                                                     OnlineMethodDesc<struct AccountLoginMethod, AccountLoginRequest, AccountGrantReply, OnlineMethodFlag::IdempotentIssue | OnlineMethodFlag::Anonymous>,
+                                                     // 장치 비밀 32바이트와 클라이언트 정보를 받는다
+                                                     OnlineMethodDesc<struct AccountGuestLoginMethod, AccountGuestLoginRequest, AccountGrantReply, OnlineMethodFlag::IdempotentIssue | OnlineMethodFlag::Anonymous>,
+                                                     // 제공자, 티켓, 클라이언트 정보를 받는다
+                                                     OnlineMethodDesc<struct AccountPlatformLoginMethod, AccountPlatformRequest, AccountGrantReply, OnlineMethodFlag::IdempotentIssue | OnlineMethodFlag::Anonymous>,
+                                                     // 토큰과 클라이언트 정보를 받는다
+                                                     OnlineMethodDesc<struct AccountResumeMethod, AccountResumeRequest, AccountGrantReply, OnlineMethodFlag::IdempotentIssue | OnlineMethodFlag::Anonymous>,
+                                                     OnlineMethodDesc<struct AccountLogoutMethod, OnlineNoBody, AccountGrantReply, OnlineMethodFlag::IdempotentRemove>,
+                                                     // 이름과 비밀번호를 받는다
+                                                     OnlineMethodDesc<struct AccountLinkCredentialMethod, AccountCredentialRequest, AccountGrantReply, OnlineMethodFlag::RequiresIdempotencyKey>,
+                                                     // 제공자와 티켓을 받고, 비밀번호가 있는 계정은 비밀번호도 받는다
+                                                     OnlineMethodDesc<struct AccountLinkPlatformMethod, AccountLinkPlatformRequest, AccountGrantReply, OnlineMethodFlag::RequiresIdempotencyKey>,
+                                                     // 서버 id 문자열을 받아 티켓 64바이트, 비밀 32바이트, 시한을 돌려준다
+                                                     OnlineMethodDesc<struct AccountIssueGameTicketMethod, AccountGameTicketRequest, AccountTicketReply, OnlineMethodFlag::IdempotentIssue>,
+                                                     OnlineMethodDesc<struct AccountUnlinkPlatformMethod, AccountProviderRequest, AccountGrantReply, OnlineMethodFlag::RequiresIdempotencyKey>,
+                                                     OnlineMethodDesc<struct AccountListLinksMethod, OnlineNoBody, AccountLinkReply, OnlineMethodFlag::ReadOnly>,
+                                                     // 비밀번호가 있는 계정은 현재 비밀번호를 받는다
+                                                     OnlineMethodDesc<struct AccountRequestDeletionMethod, AccountDeletionRequest, AccountGrantReply, OnlineMethodFlag::RequiresIdempotencyKey>,
+                                                     OnlineMethodDesc<struct AccountCancelDeletionMethod, OnlineNoBody, AccountGrantReply, OnlineMethodFlag::RequiresIdempotencyKey>,
+                                                     // 외부 로그인 전에 받는 한 번 쓰는 nonce
+                                                     OnlineMethodDesc<struct AccountIssueLoginNonceMethod, OnlineNoBody, AccountNonceReply, OnlineMethodFlag::IdempotentIssue | OnlineMethodFlag::Anonymous>,
+                                                     // 정지된 계정도 보내야 해서 익명 메서드다. 계정은 서버가 연결에서 정한다(`AccountService::findAppealAccount`).
+                                                     OnlineMethodDesc<struct AccountSubmitAppealMethod, AccountAppealRequest, AccountSanctionReply, OnlineMethodFlag::RequiresIdempotencyKey | OnlineMethodFlag::Anonymous>,
+                                                     OnlineMethodDesc<struct AccountReadSanctionsMethod, OnlineNoBody, AccountSanctionReply, OnlineMethodFlag::ReadOnly | OnlineMethodFlag::Anonymous>>,
+                                                 OnlinePushList<
+                                                     // 이유와 사유 코드를 보내며, 보낸 뒤 서버가 연결을 닫는다. 본문 형식의 이름이 이름표 꼴이라 이름표를 겸한다
+                                                     OnlinePushDesc<AccountRevokedPush, AccountRevokedPush>>,
+                                                 OnlineErrorBodyList<AccountUpdateDetail>>;
         using MessageTypes = Table::MessageTypes;
         using ResultName   = LoginResult;
 

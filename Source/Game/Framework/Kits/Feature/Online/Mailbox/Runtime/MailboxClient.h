@@ -1,9 +1,9 @@
 /**
  * @file MailboxClient.h
- * @brief 우편함 키트의 클라이언트입니다. 요청은 `call<MailboxMethod::Claim>( request, onReply )` 이고, 이 클래스는 첫 페이지 목록 캐시와 안 읽은 수를 보관합니다.
+ * @brief 우편함 키트의 클라이언트입니다. 요청은 `call<MailboxClaimMethod>( request, onReply )` 이고, 이 클래스는 첫 페이지 목록 캐시와 안 읽은 수를 보관합니다.
  * @details - 수령 응답의 잔액(`_balances`)은 표시용이다. 경제 클라이언트는 서버의 잔액 변경 알림으로 맞는다. 키트끼리는 서로 모르며 원장이 원본이다.
  *          - 커서 없는 목록 응답이 캐시를 교체한다. 수령, 읽음, 지우기가 성공하면 그 키의 우편을 바로 고친다. 모두 받기는 다음 목록으로 맞춘다.
- *          - 새 우편 알림(`MailboxMethod::NewMail`)은 `makeNewMailPoller` 로 꺼낸다. 게임은 받으면 목록을 다시 읽는다.
+ *          - 새 우편 알림(`MailboxNewMailPush`)은 `makeNewMailPoller` 로 꺼낸다. 게임은 받으면 목록을 다시 읽는다.
  *          - 수령을 재시도할 때는 같은 멱등 키(결과의 `_idempotencyKey`)를 쓴다. 요청 · 응답 규칙은 `OnlineProtocolClient` 에 있다.
  */
 #pragma once
@@ -36,12 +36,12 @@ namespace sw
 
         // OnlineProtocolClient 의 훅 - 캐시를 고치는 메서드만 오버로드한다(모두 받기는 다음 목록으로 맞춘다)
         using OnlineProtocolClient::onCallSucceeded;
-        void onCallSucceeded( MailboxMethod::List, const MailboxListRequest& request, const MailboxListReply& reply );
-        void onCallSucceeded( MailboxMethod::MarkRead, const MailboxMailRequest& request, const MailboxResultReply& reply );
-        void onCallSucceeded( MailboxMethod::Claim, const MailboxMailRequest& request, const MailboxClaimReply& reply );
-        void onCallSucceeded( MailboxMethod::Delete, const MailboxMailRequest& request, const MailboxResultReply& reply );
-        void onCallSucceeded( MailboxMethod::ReturnParcel, const MailboxMailRequest& request, const MailboxResultReply& reply );
-        void onPush( MailboxMethod::NewMail, const MailboxNewMail& body ) { _newMailBuffer.push( body ); }
+        void onCallSucceeded( NetMessageKey<MailboxListMethod>, const MailboxListRequest& request, const MailboxListReply& reply );
+        void onCallSucceeded( NetMessageKey<MailboxMarkReadMethod>, const MailboxMailRequest& request, const MailboxResultReply& reply );
+        void onCallSucceeded( NetMessageKey<MailboxClaimMethod>, const MailboxMailRequest& request, const MailboxClaimReply& reply );
+        void onCallSucceeded( NetMessageKey<MailboxDeleteMethod>, const MailboxMailRequest& request, const MailboxResultReply& reply );
+        void onCallSucceeded( NetMessageKey<MailboxReturnParcelMethod>, const MailboxMailRequest& request, const MailboxResultReply& reply );
+        void onPush( NetMessageKey<MailboxNewMailPush>, const MailboxNewMail& body ) { _newMailBuffer.push( body ); }
         // OnlineClientService
         void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override
         {

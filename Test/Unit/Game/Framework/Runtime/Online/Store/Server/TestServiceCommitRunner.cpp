@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceBackfillRecord.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"

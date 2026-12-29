@@ -12,7 +12,7 @@
 #include "Core/Log/Logger.h"
 
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
-#include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStoreTracker.h"
 
 namespace sw

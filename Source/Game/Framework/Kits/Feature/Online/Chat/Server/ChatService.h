@@ -38,12 +38,12 @@ namespace sw
         void shutdown();
 
         // 프로토콜 표의 메서드 - 결과는 호출 번호로 `takeCompletions` 에서 받는다. 로그인 · 본문은 기반이 먼저 걸렀다.
-        void handleCall( OnlineServerCall<ChatMethod::Join> call, const OnlineCallContext& context, const ChatChannelRequest& request );
-        void handleCall( OnlineServerCall<ChatMethod::Leave> call, const OnlineCallContext& context, const ChatChannelRequest& request );
-        void handleCall( OnlineServerCall<ChatMethod::Send> call, const OnlineCallContext& context, const ChatSendRequest& request );
-        void handleCall( OnlineServerCall<ChatMethod::Whisper> call, const OnlineCallContext& context, const ChatWhisperRequest& request );
-        void handleCall( OnlineServerCall<ChatMethod::History> call, const OnlineCallContext& context, const ChatHistoryRequest& request );
-        void handleCall( OnlineServerCall<ChatMethod::Report> call, const OnlineCallContext& context, const ChatReportRequest& request );
+        void handleCall( OnlineServerCall<ChatJoinMethod> call, const OnlineCallContext& context, const ChatChannelRequest& request );
+        void handleCall( OnlineServerCall<ChatLeaveMethod> call, const OnlineCallContext& context, const ChatChannelRequest& request );
+        void handleCall( OnlineServerCall<ChatSendMethod> call, const OnlineCallContext& context, const ChatSendRequest& request );
+        void handleCall( OnlineServerCall<ChatWhisperMethod> call, const OnlineCallContext& context, const ChatWhisperRequest& request );
+        void handleCall( OnlineServerCall<ChatHistoryMethod> call, const OnlineCallContext& context, const ChatHistoryRequest& request );
+        void handleCall( OnlineServerCall<ChatReportMethod> call, const OnlineCallContext& context, const ChatReportRequest& request );
 
         // IOnlineServerService
         void onServiceTick( OnlineServiceHost& host, UnixMilliseconds now ) override;

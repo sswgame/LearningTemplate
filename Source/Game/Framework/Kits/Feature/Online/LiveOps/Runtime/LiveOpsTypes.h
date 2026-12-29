@@ -11,7 +11,7 @@
 #include "Core/Time/TimePoint.h"
 
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
-#include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceRecordUnknownFields.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

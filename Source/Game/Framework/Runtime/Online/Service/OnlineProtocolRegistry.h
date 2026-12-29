@@ -1,7 +1,7 @@
 /**
  * @file OnlineProtocolRegistry.h
  * @brief 온라인 키트 프로토콜의 메시지 타입 목록, 등록 항목, 레지스트리입니다. 접속 핸드셰이크의 첫 필드인 온라인 스키마 해시가 여기서 나옵니다.
- * @details - 키트의 메시지 타입 목록(`XxxProtocol::MessageTypes`, `OnlineMessageTypes<...>`)은 프로토콜 표가 메서드 · 알림 서술자에서 끌어내고, 키트는 그 목록으로만 메시지를 쓰고 읽습니다.
+ * @details - 키트의 메시지 타입 목록(`XxxProtocol::MessageTypes`, `OnlineMessageTypes<...>`)은 프로토콜 표가 메서드 · 알림 줄에서 끌어내고, 키트는 그 목록으로만 메시지를 쓰고 읽습니다.
  *            목록에 없는 타입을 이 길로 쓰거나 읽으면 컴파일이 멈춥니다. 이 길을 지나지 않는 본문은 셋입니다. 빈 본문(본문 없는 요청과 알림),
  *            `kRateLimited` 응답의 자세한 본문(varuint 기다릴 시간, `OnlineError`), 서버 버스 본문(자기 기술형 A, 주제 정의 `ServerBusTopic`. 배포 중 빌드가 섞이므로 B 가 아니다)입니다.
  *            버스에만 쓰는 타입은 이 목록에 넣지 않습니다. 넣으면 서버끼리만 쓰는 필드를 바꿀 때 클라이언트가 업데이트를 받습니다.
@@ -10,11 +10,11 @@
  *            키트가 해시용 목록을 따로 적는 곳은 없습니다.
  *          - 키트 서비스(클라이언트 `OnlineClientService` · 서버 `IOnlineServerService`)는 `getProtocol` 로 이 항목을 돌려줘야 합니다.
  *            그래서 항목 없이는 서비스를 만들 수 없고, 서비스를 가진 키트는 빠짐없이 해시에 섞입니다.
- *          - 해시는 이 빌드에 올라온 항목 전부의 영역, 메서드 테이블의 이름 순서, 메시지 타입마다의 스키마 해시(`LayoutSerializer::getSchemaHash`)를 섞습니다.
+ *          - 해시는 이 빌드에 올라온 항목 전부의 영역, 프로토콜 표의 이름 순서, 메시지 타입마다의 스키마 해시(`LayoutSerializer::getSchemaHash`)를 섞습니다.
  *            필드, 순서, 범위 키, 열거자가 바뀌면 손 버전 없이 해시가 바뀝니다. 클라이언트가 키트 일부만 올려도 서버와 같은 값이 나와야 하므로 빌드 전체를 섞습니다.
  *            서버와 클라이언트는 같은 빌드로 배포하므로 같은 키트 모듈이 오르고 같은 해시가 나옵니다.
  *            한쪽만 키트 모듈을 끄거나(프로젝트 매니페스트 `_moduleOverrides`) 핫 리로드로 바꾸면 그쪽 해시만 달라져 접속이 `kVersionMismatch` 로 거절됩니다. 의도한 동작입니다.
- *          - 메서드와 알림 번호는 메서드 테이블의 열거자 순서이고, 그 이름 순서가 해시에 섞입니다. 같은 타입을 받는 두 메서드(`TradeIDRequest` 를 받는 Lock 과 Cancel)의
+ *          - 메서드와 알림 번호는 프로토콜 표의 줄 순서이고, 그 이름 순서가 해시에 섞입니다. 같은 타입을 받는 두 메서드(`TradeIDRequest` 를 받는 Lock 과 Cancel)의
  *            번호를 맞바꾸면 이름 순서가 바뀌어 해시가 달라지므로, 빌드가 다른 서버와 클라이언트는 접속 때 갈립니다.
  *          - 프로토콜 표의 해시는 메서드마다 (요청, 응답, 호출 규칙)을 차례로 섞으므로 한 메서드가 받는 타입을 목록 안의 다른 타입으로 바꾼 빌드도 접속에서 갈립니다.
  *            메시지마다 머리에 싣는 타입 스키마 해시(`LayoutSerializer::write`)는 같은 짝을 메시지 단위로 한 번 더 확인합니다(어긋나면 읽기가 `SchemaMismatch`).
@@ -22,6 +22,7 @@
  *          언리얼 `FNetworkVersion::GetLocalNetworkVersion`(빌드에서 나온 값 하나를 접속 때 비교)에 해당합니다(기억에 의존).
  */
 #pragma once
+#include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
@@ -32,7 +33,9 @@
 
 #include "Engine/Data/Serialization/Layout/LayoutSerializer.h"
 
-#include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
+
+#include "Foundation/Reflection/ReflectTypeName.h"
 
 #include <tuple>
 #include <type_traits>
@@ -81,66 +84,121 @@ namespace sw
         }
     };
 
-    /** @brief 키트의 메서드 서술자 목록입니다(`OnlineMethodTable::Method`). */
-    template <typename... TMethod>
-    struct OnlineMethodList
-    {
-    };
-
-    /** @brief 키트의 알림 서술자 목록입니다(`OnlineMethodTable::Push`). */
-    template <typename... TPush>
-    struct OnlinePushList
-    {
-    };
-
-    /** @brief 공통 오류의 자세한 본문 타입 목록입니다(`kUpdateRequired` 의 상점 주소). 메서드 · 알림이 아니어도 와이어에 오르므로 표의 메시지 목록과 해시에 섞습니다. */
-    template <typename... TBody>
-    struct OnlineErrorBodyList
-    {
-    };
-
-    template <typename TMethodTable, typename TMethodList, typename TPushList, typename TErrorBodyList = OnlineErrorBodyList<>>
+    template <typename TProtocol, uint16 RangeBase, typename TMethodList, typename TPushList, typename TErrorBodyList = OnlineErrorBodyList<>>
     struct OnlineProtocolTable;
 
     /**
-     * @brief 키트 프로토콜의 표입니다. 메서드와 타입의 짝, 호출 규칙, 알림 본문을 형식 하나에 모읍니다. 메시지 목록 · 해시 · 서버 디스패치 · 클라이언트 `call` 이 모두 여기서 나옵니다.
-     * @details 표에는 열거자마다 서술자가 열거자 순서로 하나씩 있어야 합니다. 빠지거나 순서가 다르면 컴파일이 멈춥니다 — 메서드를 더할 때 고칠 곳은 열거자 · 메시지 · 서술자 줄 · 서버 `handleCall` 넷이고, 넷째를 빠뜨려도 컴파일이 잡습니다.
-     * @tparam TMethodTable 키트의 `XxxMethod`(`OnlineMethodTable` 상속)
+     * @brief 키트 프로토콜의 표입니다. 메서드와 타입의 짝, 호출 규칙, 알림 본문을 줄마다 적습니다. 번호 · 이름 · 메시지 목록 · 해시 · 서버 디스패치 · 클라이언트 `call` 이 모두 여기서 나옵니다.
+     * @details 메서드를 더할 때 고치는 곳은 표의 줄 하나다(새 동작인 서버 `handleCall` 은 빠지면 컴파일되지 않는다). 메서드 번호는 @p RangeBase + 1 부터, 알림 종류는 @p RangeBase + 0x80 부터 줄 순서로 연속이라 새 줄은 끝에 더합니다.
+     *          중간에 넣거나 두 줄을 맞바꾸면 이름 순서 해시가 바뀌어 빌드가 다른 서버와 클라이언트가 접속 때 갈립니다.
+     *          메서드는 이름표로 부릅니다: `call<MailboxClaimMethod>( … )` · `OnlineServerCall<MailboxClaimMethod>` · `getIDOf<MailboxClaimMethod>()` · `MethodOf<MailboxClaimMethod>::Request`.
+     *          값으로 오버로드를 고르는 자리(`onCallSucceeded` · `onPush`)는 `NetMessageKey<이름표>` 를 받습니다.
+     * @tparam TProtocol 표를 둔 구조체 `<키트>Protocol`. 이름표 `<키트><이름>Method` 에서 `<이름>` 을 자르는 데만 쓰므로 아직 완성되지 않은 형식이어도 된다
+     * @code
+     *     struct SW_KIT_API MailboxProtocol
+     *     {
+     *         using Table = OnlineProtocolTable<MailboxProtocol, OnlineMethodRange::kMailbox,
+     *                                           OnlineMethodList<OnlineMethodDesc<struct MailboxClaimMethod, MailboxMailRequest, MailboxClaimReply, OnlineMethodFlag::RequiresIdempotencyKey>>,
+     *                                           OnlinePushList<OnlinePushDesc<struct MailboxNewMailPush, MailboxNewMail>>>;
+     *     };
+     * @endcode
      */
-    template <typename TMethodTable, typename... TMethod, typename... TPush, typename... TErrorBody>
-    struct OnlineProtocolTable<TMethodTable, OnlineMethodList<TMethod...>, OnlinePushList<TPush...>, OnlineErrorBodyList<TErrorBody...>>
+    template <typename TProtocol, uint16 RangeBase, typename... TMethod, typename... TPush, typename... TErrorBody>
+    struct OnlineProtocolTable<TProtocol, RangeBase, OnlineMethodList<TMethod...>, OnlinePushList<TPush...>, OnlineErrorBodyList<TErrorBody...>>
     {
-        using MethodTable  = TMethodTable;
-        using MessageTypes = OnlineMessageTypes<typename TMethod::Request..., typename TMethod::Reply..., typename TPush::Body..., TErrorBody...>;
-        /** @brief 메서드마다 @p TPerMethod 하나를 담는 튜플입니다(클라이언트의 메서드별 대기 표). */
-        template <template <typename> class TPerMethod>
-        using MethodTuple = std::tuple<TPerMethod<TMethod>...>;
+    private: // `MethodOf` · `PushOf` 별칭은 클래스가 완성되기 전에 읽으므로 먼저 선언한다
+        /** @brief 이름표가 @p TKey 인 줄의 자리입니다. 없거나 둘이면 컴파일되지 않습니다. */
+        template <typename TKey, typename... TRow>
+        static constexpr int32 findRow()
+        {
+            static_assert( ( 0 + ... + ( std::is_same_v<TKey, typename TRow::Key> ? 1 : 0 ) ) == 1, "the key is not in this protocol table, or two rows share it" );
+            int32 index = 0;
+            (void)( ( std::is_same_v<TKey, typename TRow::Key> || ( ++index, false ) ) || ... );
+            return index;
+        }
 
-        /** @brief 번호가 @p methodID 인 메서드의 `visitor.visit<TMethod>()` 를 부릅니다. 표에 없으면 false 입니다. */
+    public:
+        using MessageTypes = OnlineMessageTypes<typename TMethod::Request..., typename TMethod::Reply..., typename TPush::Body..., TErrorBody...>;
+        /** @brief 메서드마다 이름표로 만든 @p TPerMethod 하나를 담는 튜플입니다(클라이언트의 메서드별 대기 표). */
+        template <template <typename> class TPerMethod>
+        using MethodTuple = std::tuple<TPerMethod<typename TMethod::Key>...>;
+
+        static constexpr uint16 kRangeBase = RangeBase;
+        static constexpr int32  kCount     = static_cast<int32>( sizeof...( TMethod ) );
+        static constexpr int32  kPushCount = static_cast<int32>( sizeof...( TPush ) );
+
+        static_assert( kCount < OnlineMethodRange::kMethodCount, "the methods must fit in the method half of the range" );
+        static_assert( kPushCount <= OnlineMethodRange::kSize - OnlineMethodRange::kMethodCount, "the pushes must fit in the push half of the range" );
+
+        /** @brief 이름표 @p TKey 메서드의 0부터 시작하는 번호입니다(줄 순서). 지표와 테이블의 인덱스로 씁니다. */
+        template <typename TKey>
+        static constexpr int32 getIndexOf()
+        {
+            return findRow<TKey, TMethod...>();
+        }
+        /** @brief 이름표 @p TKey 메서드의 와이어 번호입니다. */
+        template <typename TKey>
+        static constexpr uint16 getIDOf()
+        {
+            return toMethodID( getIndexOf<TKey>() );
+        }
+        /** @brief 이름표 @p TKey 알림의 와이어 종류입니다. */
+        template <typename TKey>
+        static constexpr uint16 getPushTypeOf()
+        {
+            return static_cast<uint16>( RangeBase + OnlineMethodRange::kMethodCount + findRow<TKey, TPush...>() );
+        }
+
+        /** @brief 이름표 @p TKey 메서드의 줄(`OnlineMethodDesc`)입니다. */
+        template <typename TKey>
+        using MethodOf = std::tuple_element_t<static_cast<size_t>( findRow<TKey, TMethod...>() ), std::tuple<TMethod...>>;
+        /** @brief 이름표 @p TKey 알림의 줄(`OnlinePushDesc`)입니다. */
+        template <typename TKey>
+        using PushOf = std::tuple_element_t<static_cast<size_t>( findRow<TKey, TPush...>() ), std::tuple<TPush...>>;
+
+        /** @brief 줄 번호 @p index 의 와이어 번호입니다. */
+        static constexpr uint16 toMethodID( int32 index ) { return static_cast<uint16>( RangeBase + 1 + index ); }
+        /** @brief `toMethodID` 의 역입니다. 이 표의 메서드가 아니면 -1 입니다. */
+        static constexpr int32 toIndex( uint16 methodID )
+        {
+            const int32 index = static_cast<int32>( methodID ) - ( static_cast<int32>( RangeBase ) + 1 );
+            return 0 <= index && index < kCount ? index : constant::invalid_index::kInt32;
+        }
+
+        /** @brief 번호가 @p methodID 인 메서드의 이름(`MailboxClaimMethod` 의 `Claim`)입니다. 표에 없으면 비어 있습니다. */
+        static string_view findMethodName( uint16 methodID )
+        {
+            string_view name{};
+            (void)( ( methodID == getIDOf<typename TMethod::Key>() ? ( name = getKeyName<typename TMethod::Key, true>(), true ) : false ) || ... );
+            return name;
+        }
+        /** @brief 메서드 이름을 줄 순서대로 모읍니다(지표 라벨 · 스키마 해시). */
+        static vector<string> makeListMethodName() { return vector<string>{ string( getKeyName<typename TMethod::Key, true>() )... }; }
+        /** @brief 알림 이름을 줄 순서대로 모읍니다(스키마 해시). */
+        static vector<string> makeListPushName() { return vector<string>{ string( getKeyName<typename TPush::Key, false>() )... }; }
+
+        /** @brief 번호가 @p methodID 인 메서드의 `visitor.visit<이름표>()` 를 부릅니다. 표에 없으면 false 입니다. */
         template <typename TVisitor>
         static bool visitMethod( uint16 methodID, [[maybe_unused]] TVisitor& visitor )
         {
-            return ( ( methodID == TMethod::kID ? ( visitor.template visit<TMethod>(), true ) : false ) || ... );
+            return ( ( methodID == getIDOf<typename TMethod::Key>() ? ( visitor.template visit<typename TMethod::Key>(), true ) : false ) || ... );
         }
 
-        /** @brief 번호가 @p type 인 알림의 `visitor.visit<TPush>()` 를 부릅니다. 표에 없으면 false 입니다. */
+        /** @brief 번호가 @p type 인 알림의 `visitor.visit<이름표>()` 를 부릅니다. 표에 없으면 false 입니다. */
         template <typename TVisitor>
         static bool visitPush( uint16 type, [[maybe_unused]] TVisitor& visitor )
         {
-            return ( ( type == TPush::kType ? ( visitor.template visit<TPush>(), true ) : false ) || ... );
+            return ( ( type == getPushTypeOf<typename TPush::Key>() ? ( visitor.template visit<typename TPush::Key>(), true ) : false ) || ... );
         }
 
         /** @brief 로그인 없이 부를 수 있는 메서드인지입니다. */
-        static constexpr bool isAnonymous( uint16 methodID ) { return ( ( methodID == TMethod::kID && TMethod::kAnonymous ) || ... ); }
-        /** @brief 멱등 키가 필수인(상태를 바꾸는) 메서드인지입니다. 서술자의 호출 규칙(`RequiresIdempotencyKey`)을 읽는다. */
-        static constexpr bool needsIdempotencyKey( uint16 methodID ) { return ( ( methodID == TMethod::kID && TMethod::kRequiresIdempotencyKey ) || ... ); }
+        static constexpr bool isAnonymous( uint16 methodID ) { return ( ( methodID == getIDOf<typename TMethod::Key>() && TMethod::kAnonymous ) || ... ); }
+        /** @brief 멱등 키가 필수인(상태를 바꾸는) 메서드인지입니다. 줄의 호출 규칙(`RequiresIdempotencyKey`)을 읽는다. */
+        static constexpr bool needsIdempotencyKey( uint16 methodID ) { return ( ( methodID == getIDOf<typename TMethod::Key>() && TMethod::kRequiresIdempotencyKey ) || ... ); }
 
         /** @brief 메서드마다 (요청, 응답, 호출 규칙), 알림마다 본문을 차례로 섞습니다. 그래서 한 메서드의 타입만 목록 안의 다른 타입으로 바꾼 빌드도 값이 다릅니다. */
         [[nodiscard]] static uint64 computeMessageHash()
         {
-            static_assert( sizeof...( TMethod ) == static_cast<size_t>( TMethodTable::kCount ) && sizeof...( TPush ) == static_cast<size_t>( TMethodTable::kPushCount ),
-                           "the protocol table needs one descriptor per enumerator" );
-            static_assert( isInEnumeratorOrder(), "the protocol table lists its descriptors in enumerator order" );
             Hasher hasher;
             ( hasher.add( computeBodyHash<typename TMethod::Request>() ).add( computeBodyHash<typename TMethod::Reply>() ).add( TMethod::kFlagBits ), ... );
             ( hasher.add( computeBodyHash<typename TPush::Body>() ), ... );
@@ -158,13 +216,27 @@ namespace sw
                 return LayoutSerializer::getSchemaHash<TBody>();
         }
 
-        static constexpr bool isInEnumeratorOrder()
+        /** @brief 이름표에서 키트 이름과 뒷말(`Method` · `Push`)을 뺀 이름입니다. 이름표가 `<키트><이름><뒷말>` 꼴이 아니면 컴파일되지 않습니다. */
+        template <typename TKey, bool kIsMethod>
+        static string_view getKeyName()
         {
-            [[maybe_unused]] int32 methodIndex = 0;
-            [[maybe_unused]] int32 pushIndex   = 0;
-            const bool             bMethodOk   = ( ( TMethod::kIndex == methodIndex++ ) && ... );
-            const bool             bPushOk     = ( ( TPush::kIndex == pushIndex++ ) && ... );
-            return bMethodOk && bPushOk;
+            static constexpr ReflectTypeName kKeyName      = ReflectTypeName::make<TKey>();
+            static constexpr ReflectTypeName kProtocolName = ReflectTypeName::make<TProtocol>();
+            static constexpr string_view     kName         = cutKeyName( string_view( kKeyName.c_str(), kKeyName.size() ), string_view( kProtocolName.c_str(), kProtocolName.size() ), kIsMethod ? string_view( "Method" ) : string_view( "Push" ) );
+            static_assert( kName.empty() == false, "an online key is named <Kit><Name>Method or <Kit><Name>Push, and its table lives in <Kit>Protocol" );
+            return kName;
+        }
+        static constexpr string_view cutKeyName( string_view keyName, string_view protocolName, string_view suffix )
+        {
+            constexpr string_view kProtocolSuffix = "Protocol";
+            if ( protocolName.size() <= kProtocolSuffix.size() || protocolName.substr( protocolName.size() - kProtocolSuffix.size() ) != kProtocolSuffix )
+                return {};
+            const string_view prefix = protocolName.substr( 0, protocolName.size() - kProtocolSuffix.size() ); // 이름공간까지 같아야 한다
+            if ( keyName.size() <= prefix.size() + suffix.size() )
+                return {};
+            if ( keyName.substr( 0, prefix.size() ) != prefix || keyName.substr( keyName.size() - suffix.size() ) != suffix )
+                return {};
+            return keyName.substr( prefix.size(), keyName.size() - prefix.size() - suffix.size() );
         }
     };
 
@@ -185,12 +257,11 @@ namespace sw
 
         /**
          * @param pName 로그에 쓰는 이름(문자열 리터럴). 빌드 안에서 하나뿐이어야 하며, 없거나 겹치면 해시가 키트 목록과 어긋나므로 모든 구성에서 프로세스를 멈춥니다.
-         * 두 번째 인자는 키트의 프로토콜 표입니다. 영역, 이름 순서, 메서드와 타입의 짝을 여기서 가져옵니다.
+         * 두 번째 인자는 키트의 프로토콜 표(`XxxProtocol::Table{}`)입니다. 영역, 이름 순서, 메서드와 타입의 짝을 여기서 가져옵니다.
          */
-        template <typename TMethodTable, typename TMethodList, typename TPushList, typename TErrorBodyList>
-        OnlineProtocolEntry( const utf8* pName, OnlineProtocolTable<TMethodTable, TMethodList, TPushList, TErrorBodyList>, source_location site = source_location::current() )
-            : OnlineProtocolEntry( pName, TMethodTable::kRangeBase, &computeMethodHash<typename TMethodTable::MethodID, typename TMethodTable::PushID>,
-                                   &OnlineProtocolTable<TMethodTable, TMethodList, TPushList, TErrorBodyList>::computeMessageHash, site )
+        template <typename TTable>
+        OnlineProtocolEntry( const utf8* pName, TTable, source_location site = source_location::current() )
+            : OnlineProtocolEntry( pName, TTable::kRangeBase, &computeMethodHash<TTable>, &TTable::computeMessageHash, site )
         {
         }
 
@@ -205,15 +276,11 @@ namespace sw
         /** @brief 등록 표입니다(`NamedEntryRegistry<OnlineProtocolEntry>` 가 올리고 내린다). 함수 정적이라 정적 초기화 순서와 상관없이 처음 쓸 때 선다. */
         static EntryList& getEntries();
 
-        /**
-         * @brief 메서드 테이블의 해시입니다. 두 열거형의 열거자 이름을 순서대로 섞습니다(`computeNameOrderHash`).
-         * @details 열거자가 있는데 리플렉션에 이름이 없으면 번호가 해시에서 빠지므로, 대신 쓸 이름 없이 모든 구성에서 프로세스를 멈춥니다.
-         */
-        template <typename TMethodName, typename TPushName>
+        /** @brief 표의 메서드와 알림 이름을 줄 순서대로 섞은 해시입니다(`computeNameOrderHash`). */
+        template <typename TTable>
         [[nodiscard]] static uint64 computeMethodHash()
         {
-            return computeNameOrderHash( collectEnumNames( typeFullyQualifiedName<TMethodName>(), static_cast<int32>( TMethodName::Count ) ),
-                                         collectEnumNames( typeFullyQualifiedName<TPushName>(), static_cast<int32>( TPushName::Count ) ) );
+            return computeNameOrderHash( TTable::makeListMethodName(), TTable::makeListPushName() );
         }
 
         /** @brief 메서드 이름 목록과 알림 이름 목록을 순서대로 섞습니다. 순서가 와이어 번호이므로 두 이름의 위치를 맞바꾸면 값이 바뀝니다. */
@@ -226,8 +293,6 @@ namespace sw
 
         OnlineProtocolEntry( const utf8* pName, uint16 methodRange, SchemaHashFunction pComputeMethodHash, SchemaHashFunction pComputeMessageHash, source_location site );
 
-        /** @brief @p enumFullyQualifiedName 열거형의 0 .. @p count - 1 열거자 이름입니다. 이름이 없는 값이 있으면 이유를 남기고 멈춥니다. */
-        static vector<string> collectEnumNames( const hashed_string& enumFullyQualifiedName, int32 count );
         /** @brief 항목을 올리고 그 등록을 소유하는 구독을 돌려줍니다. 이름이 없으면 모든 구성에서 멈춥니다(겹친 이름은 목록 정책이 멈춘다). */
         [[nodiscard]] static Subscription subscribeOrStop( const OnlineProtocolEntry* pEntry );
 
@@ -246,7 +311,7 @@ namespace sw
     struct SW_GAME_API OnlineProtocolRegistry
     {
         /**
-         * @brief 올라온 항목 전부의 영역, 메서드 테이블의 이름 순서, 메시지 스키마 해시와 `OnlineProtocolConstant::kBaseVersion` 을 섞은 온라인 스키마 해시입니다.
+         * @brief 올라온 항목 전부의 영역, 프로토콜 표의 이름 순서, 메시지 스키마 해시와 `OnlineProtocolConstant::kBaseVersion` 을 섞은 온라인 스키마 해시입니다.
          * @details 영역 순(같으면 이름 순)으로 섞으므로 모듈을 로드한 순서와 상관없이 같은 값입니다. 호스트와 클라이언트가 `initialize` 때 한 번 부릅니다.
          */
         [[nodiscard]] static uint64 computeSchemaHash();

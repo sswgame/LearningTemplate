@@ -6,7 +6,7 @@
 #include "Core/Base/AsyncLoadState.h"
 #include "Core/Base/TypeAliases.h"
 
-#include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
 
 namespace sw
 {

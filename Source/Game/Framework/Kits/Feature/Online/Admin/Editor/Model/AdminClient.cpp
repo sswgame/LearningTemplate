@@ -6,7 +6,7 @@ namespace sw
 {
     namespace
     {
-        /** @brief 실행 때 고른 번호를 서술자로 옮겨 보냅니다. */
+        /** @brief 실행 때 고른 번호를 표의 메서드로 옮겨 보냅니다. */
         struct AdminCommandVisitor
         {
             AdminClient&                      _client;
@@ -15,10 +15,10 @@ namespace sw
             const AdminClient::ReplyDelegate& _onReply;
             uint64                            _requestID;
 
-            template <typename TMethod>
+            template <typename TKey>
             void visit()
             {
-                _requestID = _client.template call<TMethod>( _request, _onReply, _key );
+                _requestID = _client.template call<TKey>( _request, _onReply, _key );
             }
         };
     } // namespace

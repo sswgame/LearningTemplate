@@ -69,8 +69,8 @@ namespace sw
         return OnlineError::kOk;
     }
 
-    template <typename TMethod>
-    bool AccountService::beginLogin( OnlineServerCall<TMethod> call, const OnlineCallContext& context )
+    template <typename TKey>
+    bool AccountService::beginLogin( OnlineServerCall<TKey> call, const OnlineCallContext& context )
     {
         // 한 연결에는 계정 하나만 쓴다. 겹쳐 보낸 로그인은 둘째 완료에서 묶지 못한 채 Ok 를 답해 응답의 세션과 연결의 주체가 갈린다.
         if ( context._accountID != kInvalidAccountID || _loginConnectionToCall.count( context._connection.getPacked() ) != 0 )
@@ -84,8 +84,8 @@ namespace sw
         return true;
     }
 
-    template <typename TMethod>
-    const LoginSessionToken* AccountService::beginSessionCall( OnlineServerCall<TMethod> call, const OnlineCallContext& context )
+    template <typename TKey>
+    const LoginSessionToken* AccountService::beginSessionCall( OnlineServerCall<TKey> call, const OnlineCallContext& context )
     {
         const auto sessionIt = _accountToSession.find( context._accountID );
         if ( sessionIt == _accountToSession.end() )
@@ -97,64 +97,64 @@ namespace sw
         return &sessionIt->second._token;
     }
 
-    void AccountService::handleCall( OnlineServerCall<AccountMethod::IssueLoginNonce> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
+    void AccountService::handleCall( OnlineServerCall<AccountIssueLoginNonceMethod> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
     {
         trackLogin( call._callID, PendingCall{ context._connection, SW_FALSE } );
         _pLoginLogic->issueLoginNonce( context._remoteKey, call._callID );
     }
 
-    void AccountService::handleCall( OnlineServerCall<AccountMethod::Register> call, const OnlineCallContext& context, const AccountCredentialRequest& request )
+    void AccountService::handleCall( OnlineServerCall<AccountRegisterMethod> call, const OnlineCallContext& context, const AccountCredentialRequest& request )
     {
         trackLogin( call._callID, PendingCall{ context._connection, SW_FALSE } );
         _pLoginLogic->registerAccount( LoginCredential{ request._loginName, request._password }, context._remoteKey, context._now, call._callID );
     }
 
-    void AccountService::handleCall( OnlineServerCall<AccountMethod::Login> call, const OnlineCallContext& context, const AccountLoginRequest& request )
+    void AccountService::handleCall( OnlineServerCall<AccountLoginMethod> call, const OnlineCallContext& context, const AccountLoginRequest& request )
     {
         if ( beginLogin( call, context ) )
             _pLoginLogic->login( LoginCredential{ request._loginName, request._password }, request._clientInfo, context._remoteKey, context._now, call._callID );
     }
 
-    void AccountService::handleCall( OnlineServerCall<AccountMethod::GuestLogin> call, const OnlineCallContext& context, const AccountGuestLoginRequest& request )
+    void AccountService::handleCall( OnlineServerCall<AccountGuestLoginMethod> call, const OnlineCallContext& context, const AccountGuestLoginRequest& request )
     {
         if ( beginLogin( call, context ) )
             _pLoginLogic->guestLogin( request._deviceSecret.reveal(), request._clientInfo, context._remoteKey, context._now, call._callID );
     }
 
-    void AccountService::handleCall( OnlineServerCall<AccountMethod::PlatformLogin> call, const OnlineCallContext& context, const AccountPlatformRequest& request )
+    void AccountService::handleCall( OnlineServerCall<AccountPlatformLoginMethod> call, const OnlineCallContext& context, const AccountPlatformRequest& request )
     {
         if ( beginLogin( call, context ) )
             _pLoginLogic->platformLogin( request._provider, request._ticketBytes, request._clientInfo, context._remoteKey, context._now, call._callID );
     }
 
-    void AccountService::handleCall( OnlineServerCall<AccountMethod::Resume> call, const OnlineCallContext& context, const AccountResumeRequest& request )
+    void AccountService::handleCall( OnlineServerCall<AccountResumeMethod> call, const OnlineCallContext& context, const AccountResumeRequest& request )
     {
         if ( beginLogin( call, context ) )
             _pLoginLogic->resumeSession( request._token, request._clientInfo, context._remoteKey, context._now, call._callID );
     }
 
-    void AccountService::handleCall( OnlineServerCall<AccountMethod::Logout> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
+    void AccountService::handleCall( OnlineServerCall<AccountLogoutMethod> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
     {
         const LoginSessionToken* pToken = beginSessionCall( call, context );
         if ( pToken != nullptr )
             _pLoginLogic->logout( *pToken, context._now, call._callID );
     }
 
-    void AccountService::handleCall( OnlineServerCall<AccountMethod::LinkCredential> call, const OnlineCallContext& context, const AccountCredentialRequest& request )
+    void AccountService::handleCall( OnlineServerCall<AccountLinkCredentialMethod> call, const OnlineCallContext& context, const AccountCredentialRequest& request )
     {
         const LoginSessionToken* pToken = beginSessionCall( call, context );
         if ( pToken != nullptr )
             _pLoginLogic->linkCredential( *pToken, LoginCredential{ request._loginName, request._password }, context._remoteKey, context._now, call._callID );
     }
 
-    void AccountService::handleCall( OnlineServerCall<AccountMethod::LinkPlatform> call, const OnlineCallContext& context, const AccountLinkPlatformRequest& request )
+    void AccountService::handleCall( OnlineServerCall<AccountLinkPlatformMethod> call, const OnlineCallContext& context, const AccountLinkPlatformRequest& request )
     {
         const LoginSessionToken* pToken = beginSessionCall( call, context );
         if ( pToken != nullptr )
             _pLoginLogic->linkPlatform( *pToken, request._provider, request._ticketBytes, request._password, context._remoteKey, context._now, call._callID );
     }
 
-    void AccountService::handleCall( OnlineServerCall<AccountMethod::IssueGameTicket> call, const OnlineCallContext& context, const AccountGameTicketRequest& request )
+    void AccountService::handleCall( OnlineServerCall<AccountIssueGameTicketMethod> call, const OnlineCallContext& context, const AccountGameTicketRequest& request )
     {
         if ( request._serverID.empty() )
         {
@@ -166,28 +166,28 @@ namespace sw
             _pLoginLogic->issueGameTicket( *pToken, hashed_string( request._serverID ), context._now, call._callID );
     }
 
-    void AccountService::handleCall( OnlineServerCall<AccountMethod::UnlinkPlatform> call, const OnlineCallContext& context, const AccountProviderRequest& request )
+    void AccountService::handleCall( OnlineServerCall<AccountUnlinkPlatformMethod> call, const OnlineCallContext& context, const AccountProviderRequest& request )
     {
         const LoginSessionToken* pToken = beginSessionCall( call, context );
         if ( pToken != nullptr )
             _pLoginLogic->unlinkPlatform( *pToken, request._provider, context._now, call._callID );
     }
 
-    void AccountService::handleCall( OnlineServerCall<AccountMethod::ListLinks> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
+    void AccountService::handleCall( OnlineServerCall<AccountListLinksMethod> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
     {
         const LoginSessionToken* pToken = beginSessionCall( call, context );
         if ( pToken != nullptr )
             _pLoginLogic->listLinks( *pToken, context._now, call._callID );
     }
 
-    void AccountService::handleCall( OnlineServerCall<AccountMethod::RequestDeletion> call, const OnlineCallContext& context, const AccountDeletionRequest& request )
+    void AccountService::handleCall( OnlineServerCall<AccountRequestDeletionMethod> call, const OnlineCallContext& context, const AccountDeletionRequest& request )
     {
         const LoginSessionToken* pToken = beginSessionCall( call, context );
         if ( pToken != nullptr )
             _pLoginLogic->requestDeletion( *pToken, request._password, context._remoteKey, context._now, call._callID );
     }
 
-    void AccountService::handleCall( OnlineServerCall<AccountMethod::CancelDeletion> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
+    void AccountService::handleCall( OnlineServerCall<AccountCancelDeletionMethod> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
     {
         const LoginSessionToken* pToken = beginSessionCall( call, context );
         if ( pToken != nullptr )
@@ -203,7 +203,7 @@ namespace sw
         return bGranted ? appealIt->second._accountID : kInvalidAccountID;
     }
 
-    void AccountService::handleCall( OnlineServerCall<AccountMethod::SubmitAppeal> call, const OnlineCallContext& context, const AccountAppealRequest& request )
+    void AccountService::handleCall( OnlineServerCall<AccountSubmitAppealMethod> call, const OnlineCallContext& context, const AccountAppealRequest& request )
     {
         const AccountID accountID = findAppealAccount( context );
         if ( accountID == kInvalidAccountID )
@@ -215,7 +215,7 @@ namespace sw
         _pLoginLogic->submitAppeal( accountID, request._type, request._text, context._remoteKey, context._now, call._callID );
     }
 
-    void AccountService::handleCall( OnlineServerCall<AccountMethod::ReadSanctions> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
+    void AccountService::handleCall( OnlineServerCall<AccountReadSanctionsMethod> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
     {
         const AccountID accountID = findAppealAccount( context );
         if ( accountID == kInvalidAccountID )
@@ -464,7 +464,7 @@ namespace sw
         _accountToSession.erase( accountID );
         BitWriter push;
         if ( AccountProtocol::MessageTypes::write( push, AccountRevokedPush{ takeReasonCode( accountID ), reason } ) ) // 쓰지 못했으면 write 가 로그를 남겼고, 연결은 아래에서 그대로 끊는다
-            (void)host.sendPush( accountID, AccountMethod::Revoked::kType, push );
+            (void)host.sendPush( accountID, AccountProtocol::Table::getPushTypeOf<AccountRevokedPush>(), push );
         host.unlinkAccount( accountID );
     }
 

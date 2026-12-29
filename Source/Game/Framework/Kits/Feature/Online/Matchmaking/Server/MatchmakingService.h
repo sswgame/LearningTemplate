@@ -57,21 +57,21 @@ namespace sw
         void setGroupChannels( IGroupChannelMembership* pGroupChannels ) { _pGroupChannels = pGroupChannels; }
 
         // 프로토콜 표의 메서드 - 결과는 호출 번호로 두 로직의 `takeCompletions` 에서 받는다.
-        void handleCall( OnlineServerCall<MatchmakingMethod::PartyCreate> call, const OnlineCallContext& context, const OnlineNoBody& request );
-        void handleCall( OnlineServerCall<MatchmakingMethod::PartyInvite> call, const OnlineCallContext& context, const MatchmakingIDRequest& request );
-        void handleCall( OnlineServerCall<MatchmakingMethod::PartyAccept> call, const OnlineCallContext& context, const MatchmakingIDRequest& request );
-        void handleCall( OnlineServerCall<MatchmakingMethod::PartyLeave> call, const OnlineCallContext& context, const OnlineNoBody& request );
-        void handleCall( OnlineServerCall<MatchmakingMethod::PartyKick> call, const OnlineCallContext& context, const MatchmakingIDRequest& request );
-        void handleCall( OnlineServerCall<MatchmakingMethod::LobbyCreate> call, const OnlineCallContext& context, const LobbySnapshot& request );
-        void handleCall( OnlineServerCall<MatchmakingMethod::LobbyList> call, const OnlineCallContext& context, const MatchmakingModeRequest& request );
-        void handleCall( OnlineServerCall<MatchmakingMethod::LobbyJoin> call, const OnlineCallContext& context, const MatchmakingIDRequest& request );
-        void handleCall( OnlineServerCall<MatchmakingMethod::LobbyLeave> call, const OnlineCallContext& context, const MatchmakingIDRequest& request );
-        void handleCall( OnlineServerCall<MatchmakingMethod::LobbyReady> call, const OnlineCallContext& context, const MatchmakingReadyRequest& request );
-        void handleCall( OnlineServerCall<MatchmakingMethod::LobbyStart> call, const OnlineCallContext& context, const MatchmakingIDRequest& request );
-        void handleCall( OnlineServerCall<MatchmakingMethod::LobbyKick> call, const OnlineCallContext& context, const MatchmakingKickRequest& request );
-        void handleCall( OnlineServerCall<MatchmakingMethod::LobbyVoteKick> call, const OnlineCallContext& context, const MatchmakingKickRequest& request );
-        void handleCall( OnlineServerCall<MatchmakingMethod::QueueJoin> call, const OnlineCallContext& context, const MatchmakingModeRequest& request );
-        void handleCall( OnlineServerCall<MatchmakingMethod::QueueLeave> call, const OnlineCallContext& context, const OnlineNoBody& request );
+        void handleCall( OnlineServerCall<MatchmakingPartyCreateMethod> call, const OnlineCallContext& context, const OnlineNoBody& request );
+        void handleCall( OnlineServerCall<MatchmakingPartyInviteMethod> call, const OnlineCallContext& context, const MatchmakingIDRequest& request );
+        void handleCall( OnlineServerCall<MatchmakingPartyAcceptMethod> call, const OnlineCallContext& context, const MatchmakingIDRequest& request );
+        void handleCall( OnlineServerCall<MatchmakingPartyLeaveMethod> call, const OnlineCallContext& context, const OnlineNoBody& request );
+        void handleCall( OnlineServerCall<MatchmakingPartyKickMethod> call, const OnlineCallContext& context, const MatchmakingIDRequest& request );
+        void handleCall( OnlineServerCall<MatchmakingLobbyCreateMethod> call, const OnlineCallContext& context, const LobbySnapshot& request );
+        void handleCall( OnlineServerCall<MatchmakingLobbyListMethod> call, const OnlineCallContext& context, const MatchmakingModeRequest& request );
+        void handleCall( OnlineServerCall<MatchmakingLobbyJoinMethod> call, const OnlineCallContext& context, const MatchmakingIDRequest& request );
+        void handleCall( OnlineServerCall<MatchmakingLobbyLeaveMethod> call, const OnlineCallContext& context, const MatchmakingIDRequest& request );
+        void handleCall( OnlineServerCall<MatchmakingLobbyReadyMethod> call, const OnlineCallContext& context, const MatchmakingReadyRequest& request );
+        void handleCall( OnlineServerCall<MatchmakingLobbyStartMethod> call, const OnlineCallContext& context, const MatchmakingIDRequest& request );
+        void handleCall( OnlineServerCall<MatchmakingLobbyKickMethod> call, const OnlineCallContext& context, const MatchmakingKickRequest& request );
+        void handleCall( OnlineServerCall<MatchmakingLobbyVoteKickMethod> call, const OnlineCallContext& context, const MatchmakingKickRequest& request );
+        void handleCall( OnlineServerCall<MatchmakingQueueJoinMethod> call, const OnlineCallContext& context, const MatchmakingModeRequest& request );
+        void handleCall( OnlineServerCall<MatchmakingQueueLeaveMethod> call, const OnlineCallContext& context, const OnlineNoBody& request );
 
         // IOnlineServerService
         void onServiceTick( OnlineServiceHost& host, UnixMilliseconds now ) override;
@@ -106,11 +106,11 @@ namespace sw
         /** @brief 이 서버 계정 @p recipientID 가 받은 파티 스냅숏으로 파티 채널 멤버를 맞춥니다. 멤버가 비었으면 빠진 것이다. */
         void syncPartyChannel( AccountID recipientID, const PartySnapshot& party );
         /**
-         * @brief 알림 @p pushName 을 한 번 인코딩해 받는 계정마다 이 서버면 B 로 보내고, 없으면 다른 서버로 중계합니다(`AccountPresence::sendRemotePushFrom`). 정의는 `.cpp` 에만 있습니다.
+         * @brief 이름표 @p TKey 알림을 한 번 인코딩해 받는 계정마다 이 서버면 B 로 보내고, 없으면 다른 서버로 중계합니다(`AccountPresence::sendRemotePushFrom`). 정의는 `.cpp` 에만 있습니다.
          * @details @p senderID 는 알림을 낳은 계정(파티 초대한 사람)이고 받는 계정이 막았으면 받는 서버가 거른다(`OnlineServiceHost::sendPushFrom`). 시스템 알림은 `kInvalidAccountID` 입니다.
          */
-        template <typename TBody>
-        void sendPush( OnlineServiceHost& host, AccountID senderID, span<const AccountID> recipientIDs, MatchmakingPushID pushName, const TBody& message );
+        template <typename TKey>
+        void sendPush( OnlineServiceHost& host, AccountID senderID, span<const AccountID> recipientIDs, const typename MatchmakingProtocol::Table::PushOf<TKey>::Body& message );
 
     private:
         vector<PartyLobbyCompletion>        _partyCompletionScratchList;

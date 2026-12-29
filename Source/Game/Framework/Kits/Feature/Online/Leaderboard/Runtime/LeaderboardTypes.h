@@ -221,7 +221,7 @@ namespace sw
         uint8 _bHidden{ SW_FALSE };
     };
 
-    /** @brief 달성한 업적 하나입니다. 업적 알림(`LeaderboardMethod::Achievement`)의 본문이며 응답 목록의 원소입니다. id 상한은 `LeaderboardLimit::kMaxIDSize` 와 같은 값입니다. */
+    /** @brief 달성한 업적 하나입니다. 업적 알림(`LeaderboardAchievementPush`)의 본문이며 응답 목록의 원소입니다. id 상한은 `LeaderboardLimit::kMaxIDSize` 와 같은 값입니다. */
     REFLECT()
     struct SW_KIT_API UnlockedAchievement
     {

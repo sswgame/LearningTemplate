@@ -14,7 +14,7 @@
 #include "Game/Framework/Runtime/Online/Security/NetSecurity.h"
 #include "Game/Framework/Runtime/Online/Service/IOnlineLocalServer.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineClientFactory.h"
-#include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
 
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"

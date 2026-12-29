@@ -173,7 +173,7 @@ namespace sw
                 return nullopt;
             }
 
-            static uint16 toMethod( bool bWhisper ) { return bWhisper ? ChatMethod::Whisper::kID : ChatMethod::Send::kID; }
+            static uint16 toMethod( bool bWhisper ) { return bWhisper ? ChatProtocol::Table::getIDOf<ChatWhisperMethod>() : ChatProtocol::Table::getIDOf<ChatSendMethod>(); }
 
             /** @brief 참여자 색인 키에서 날짜 끝을 읽습니다(TTL 쓸기). */
             [[nodiscard]] static bool readParticipantTimeMs( const ServiceRecord& record, UnixMilliseconds& outTime )
@@ -721,7 +721,7 @@ namespace sw
     void ChatLogic::joinChannel( AccountID accountID, string_view channelID, UnixMilliseconds now, uint64 requestTag )
     {
         const optional<ChatServiceResult> channelError = ChatLogicInternal::validateClientChannel( channelID );
-        completeSimple( ChatMethod::Join::kID, requestTag, channelError.has_value() ? *channelError : addMember( accountID, channelID, now ) );
+        completeSimple( ChatProtocol::Table::getIDOf<ChatJoinMethod>(), requestTag, channelError.has_value() ? *channelError : addMember( accountID, channelID, now ) );
     }
 
     void ChatLogic::leaveChannel( AccountID accountID, string_view channelID, uint64 requestTag )
@@ -729,11 +729,11 @@ namespace sw
         const optional<ChatServiceResult> channelError = ChatLogicInternal::validateClientChannel( channelID );
         if ( channelError.has_value() )
         {
-            completeSimple( ChatMethod::Leave::kID, requestTag, *channelError );
+            completeSimple( ChatProtocol::Table::getIDOf<ChatLeaveMethod>(), requestTag, *channelError );
             return;
         }
         removeMember( accountID, channelID );
-        completeSimple( ChatMethod::Leave::kID, requestTag, ChatResult::Ok );
+        completeSimple( ChatProtocol::Table::getIDOf<ChatLeaveMethod>(), requestTag, ChatResult::Ok );
     }
 
     void ChatLogic::sendMessage( AccountID accountID, string_view channelID, string_view text, UnixMilliseconds now, uint64 requestTag )
@@ -745,7 +745,7 @@ namespace sw
     {
         if ( recipientID == kInvalidAccountID || recipientID == accountID )
         {
-            completeSimple( ChatMethod::Whisper::kID, requestTag, ChatServiceResult::fail( OnlineError::kInvalidRequest ) );
+            completeSimple( ChatProtocol::Table::getIDOf<ChatWhisperMethod>(), requestTag, ChatServiceResult::fail( OnlineError::kInvalidRequest ) );
             return;
         }
         submitSend( accountID, PendingSend{ ChatChannelID::makeWhisper( accountID, recipientID ), string( text ), requestTag, now, recipientID } );
@@ -908,17 +908,17 @@ namespace sw
     {
         if ( result.isLookupFailed() )
         {
-            completeSimple( ChatMethod::Whisper::kID, requestTag, ChatServiceResult::fail( OnlineError::kUnavailable ) ); // 접속 여부를 모른다. 받는 사람이 없다고 답하지 않는다
+            completeSimple( ChatProtocol::Table::getIDOf<ChatWhisperMethod>(), requestTag, ChatServiceResult::fail( OnlineError::kUnavailable ) ); // 접속 여부를 모른다. 받는 사람이 없다고 답하지 않는다
             return;
         }
         if ( result.isOnline() == false || result._serverID == _dependencies._serverID )
         {
-            completeSimple( ChatMethod::Whisper::kID, requestTag, ChatResult::TargetOffline ); // 이 서버였다면 그사이 떠난 것이다
+            completeSimple( ChatProtocol::Table::getIDOf<ChatWhisperMethod>(), requestTag, ChatResult::TargetOffline ); // 이 서버였다면 그사이 떠난 것이다
             return;
         }
         publishMessage( ChatBus::kServerTopic, ServiceKeyUtil::makeHex64( result._serverID ), message );
         queueHistory( message );
-        completeMessage( ChatMethod::Whisper::kID, requestTag, std::move( message ) ); // 받는 서버가 차단으로 버려도 보낸 사람에게는 보낸 것으로 보인다
+        completeMessage( ChatProtocol::Table::getIDOf<ChatWhisperMethod>(), requestTag, std::move( message ) ); // 받는 서버가 차단으로 버려도 보낸 사람에게는 보낸 것으로 보인다
     }
 
     void ChatLogic::publishMessage( const ServerBusTopicFamily<ChatMessage>& family, string_view suffix, const ChatMessage& message ) const
@@ -1251,12 +1251,12 @@ namespace sw
                                                  cursor.size() > static_cast<size_t>( ChatProtocol::kMaxCursorSize );
         if ( bInvalidHistoryRequest )
         {
-            completeSimple( ChatMethod::History::kID, requestTag, ChatServiceResult::fail( OnlineError::kInvalidRequest ) );
+            completeSimple( ChatProtocol::Table::getIDOf<ChatHistoryMethod>(), requestTag, ChatServiceResult::fail( OnlineError::kInvalidRequest ) );
             return;
         }
         if ( canReadChannel( accountID, channelID, type ) == false )
         {
-            completeSimple( ChatMethod::History::kID, requestTag, ChatResult::NotMember );
+            completeSimple( ChatProtocol::Table::getIDOf<ChatHistoryMethod>(), requestTag, ChatResult::NotMember );
             return;
         }
         _store.submit( [channel = string( channelID ), from = string( cursor ), maxCount]( IServiceStoreConnection& connection )
@@ -1287,7 +1287,7 @@ namespace sw
             }
         }
         ChatCompletion completion;
-        completion._method     = ChatMethod::History::kID;
+        completion._method     = ChatProtocol::Table::getIDOf<ChatHistoryMethod>();
         completion._requestTag = requestTag;
         completion._result     = result;
         completion._histories  = std::move( messages );
@@ -1313,19 +1313,19 @@ namespace sw
                                          ServiceReportStore::isValidCode( request._reason, ChatLimit::kMaxReasonSize ) == false;
         if ( bInvalidReport )
         {
-            completeSimple( ChatMethod::Report::kID, requestTag, ChatServiceResult::fail( OnlineError::kInvalidRequest ) );
+            completeSimple( ChatProtocol::Table::getIDOf<ChatReportMethod>(), requestTag, ChatServiceResult::fail( OnlineError::kInvalidRequest ) );
             return;
         }
         if ( canReadChannel( accountID, request._channelID, type ) == false )
         {
-            completeSimple( ChatMethod::Report::kID, requestTag, ChatResult::NotMember );
+            completeSimple( ChatProtocol::Table::getIDOf<ChatReportMethod>(), requestTag, ChatResult::NotMember );
             return;
         }
         _rateWindow.record( ChatReportWindowKey{ accountID }.view(), _settings.getReportLimit(), [this, accountID, request, now, requestTag]( const SharedWindowDecision& windowReply )
         {
             if ( windowReply.isAllowed() == false )
             {
-                completeRejected( ChatMethod::Report::kID, requestTag, windowReply );
+                completeRejected( ChatProtocol::Table::getIDOf<ChatReportMethod>(), requestTag, windowReply );
                 return;
             }
             submitReport( accountID, request, now, requestTag );
@@ -1339,7 +1339,7 @@ namespace sw
         _store.submit( [request, accountID, uniqueID, now, contextCount = _settings._reportContextCount]( IServiceStoreConnection& connection )
         { return ChatStoreJobs::writeReport( connection, request, accountID, uniqueID, now, contextCount ); },
                        [this, requestTag]( ChatServiceResult result )
-        { completeSimple( ChatMethod::Report::kID, requestTag, result ); } );
+        { completeSimple( ChatProtocol::Table::getIDOf<ChatReportMethod>(), requestTag, result ); } );
     }
 
     const ServiceRecordTable<ChatMessage>& ChatLogic::getHistoryTable()

@@ -110,7 +110,7 @@ namespace sw
         /** @brief Super 아래의 @p role 이 걸 수 있는 @p type 제재의 최대 길이입니다. 걸 수 없는 조합은 0 이다. */
         [[nodiscard]] Duration getMaxSanction( AdminRole role, ServiceSanctionType type ) const
         {
-            if ( role < AdminProtocol::getRequiredRole( AdminMethod::SetSanction::kID, type, _sanctionRole ) )
+            if ( role < AdminProtocol::getRequiredRole( AdminProtocol::Table::getIDOf<AdminSetSanctionMethod>(), type, _sanctionRole ) )
                 return Duration::zero();
             const Duration operatorMax = type == ServiceSanctionType::MatchBan ? _operatorMaxMatchBan : _operatorMaxSanction;
             if ( role == AdminRole::Support )

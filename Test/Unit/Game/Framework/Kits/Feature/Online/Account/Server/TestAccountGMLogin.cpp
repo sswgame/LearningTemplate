@@ -61,7 +61,7 @@ namespace
             int32 count = 0;
             for ( const uint16 method : _methods )
             {
-                count += method == AccountMethod::Login::kID ? 1 : 0;
+                count += method == AccountProtocol::Table::getIDOf<AccountLoginMethod>() ? 1 : 0;
             }
             return count;
         }

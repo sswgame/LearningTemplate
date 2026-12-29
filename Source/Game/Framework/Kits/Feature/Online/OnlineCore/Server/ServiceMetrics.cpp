@@ -5,11 +5,12 @@
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 #include "Core/Time/IClock.h"
 
 #include "Engine/Diagnostics/Observability/MetricRegistry.h"
 
-#include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
 
 namespace sw
 {
@@ -66,20 +67,25 @@ namespace sw
         observeRequest( methodIndex, _errorResultBase >= 0 ? _errorResultBase + labelIndex : constant::invalid_index::kInt32, received );
     }
 
-    void ServiceMetrics::initializeWithNames( MetricRegistry& registry, const utf8* pServiceName, const vector<string>& methodNames, vector<string> resultNames )
+    void ServiceMetrics::initializeWithNames( MetricRegistry& registry, const utf8* pServiceName, const vector<string>& methodNames, const vector<string>& resultNames )
     {
-        _errorResultBase = static_cast<int32>( resultNames.size() );
+        vector<string> resultLabels;
+        for ( const string& resultName : resultNames )
+        {
+            resultLabels.push_back( StringUtil::toSnakeCase( resultName, false ) );
+        }
+        _errorResultBase = static_cast<int32>( resultLabels.size() );
         for ( const uint16 errorCode : ServiceMetricsInternal::kErrorCodes )
         {
             StringBuilder<constant::buffer::kMax64> labelBuilder;
             labelBuilder.appendFormat( "error_%#", StringUtil::toSnakeCase( OnlineError::getName( errorCode ), false ) );
-            resultNames.push_back( labelBuilder.toString() );
+            resultLabels.push_back( labelBuilder.toString() );
         }
         _requestCounters.clear();
         _latencies.clear();
         _pendingPeakCount            = 0;
         _methodCount                 = static_cast<int32>( methodNames.size() );
-        _resultCount                 = static_cast<int32>( resultNames.size() );
+        _resultCount                 = static_cast<int32>( resultLabels.size() );
         const vector<float64> bounds = MetricRegistry::makeLatencyBounds();
         vector<MetricLabel>   labels( 1 );
         labels[0]     = MetricLabel{ "service", pServiceName };
@@ -88,12 +94,12 @@ namespace sw
         for ( const string& methodName : methodNames )
         {
             labels.resize( 2 );
-            labels[1] = MetricLabel{ "method", methodName };
+            labels[1] = MetricLabel{ "method", StringUtil::toSnakeCase( methodName, false ) };
             _latencies.push_back( registry.registerHistogram( "service_request_seconds", "Service request latency from receive to reply", bounds, labels ) );
             labels.resize( 3 );
-            for ( const string& resultName : resultNames )
+            for ( const string& resultLabel : resultLabels )
             {
-                labels[2] = MetricLabel{ "result", resultName };
+                labels[2] = MetricLabel{ "result", resultLabel };
                 _requestCounters.push_back( registry.registerCounter( "service_requests_total", "Service requests by method and result", labels ) );
             }
         }

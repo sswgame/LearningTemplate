@@ -43,12 +43,12 @@ namespace sw
         void setBalanceNotification( IBalanceChangedListener* pBalanceNotification ) { _pBalanceNotification = pBalanceNotification; }
 
         // 프로토콜 표의 메서드 - 결과는 호출 번호로 `takeCompletions` 에서 받는다.
-        void handleCall( OnlineServerCall<TradeMethod::Invite> call, const OnlineCallContext& context, const TradeInviteRequest& request );
-        void handleCall( OnlineServerCall<TradeMethod::Respond> call, const OnlineCallContext& context, const TradeRespondRequest& request );
-        void handleCall( OnlineServerCall<TradeMethod::SetOffer> call, const OnlineCallContext& context, const TradeOfferRequest& request );
-        void handleCall( OnlineServerCall<TradeMethod::Lock> call, const OnlineCallContext& context, const TradeIDRequest& request );
-        void handleCall( OnlineServerCall<TradeMethod::Confirm> call, const OnlineCallContext& context, const TradeConfirmRequest& request );
-        void handleCall( OnlineServerCall<TradeMethod::Cancel> call, const OnlineCallContext& context, const TradeIDRequest& request );
+        void handleCall( OnlineServerCall<TradeInviteMethod> call, const OnlineCallContext& context, const TradeInviteRequest& request );
+        void handleCall( OnlineServerCall<TradeRespondMethod> call, const OnlineCallContext& context, const TradeRespondRequest& request );
+        void handleCall( OnlineServerCall<TradeSetOfferMethod> call, const OnlineCallContext& context, const TradeOfferRequest& request );
+        void handleCall( OnlineServerCall<TradeLockMethod> call, const OnlineCallContext& context, const TradeIDRequest& request );
+        void handleCall( OnlineServerCall<TradeConfirmMethod> call, const OnlineCallContext& context, const TradeConfirmRequest& request );
+        void handleCall( OnlineServerCall<TradeCancelMethod> call, const OnlineCallContext& context, const TradeIDRequest& request );
 
         // IOnlineServerService
         void onServiceTick( OnlineServiceHost& host, UnixMilliseconds now ) override;
@@ -73,7 +73,10 @@ namespace sw
             AccountID     _peerID{ kInvalidAccountID }; ///< 찾은 상대(못 찾았으면 무효)
         };
 
-        void        sendSnapshot( OnlineServiceHost& host, const TradeSnapshot& snapshot );
+        void sendSnapshot( OnlineServiceHost& host, const TradeSnapshot& snapshot );
+        /** @brief 이름표 @p TKey 알림으로 양쪽에 스냅샷을 보냅니다. 정의는 `.cpp` 에만 있습니다. */
+        template <typename TKey>
+        void        sendSnapshotPush( OnlineServiceHost& host, const TradeSnapshot& snapshot );
         void        respondImmediately( uint64 callID, TradeServiceResult result );
         static void collectBalances( const LedgerTransferResult& ledger, AccountID accountID, vector<LedgerBalance>& outBalances );
         /** @brief 정산으로 바뀐 잔액을 계정마다 알립니다(경제 키트의 `BalanceChanged`). */

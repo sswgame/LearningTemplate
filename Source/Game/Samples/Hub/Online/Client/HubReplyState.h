@@ -54,16 +54,16 @@ namespace sw
          * @brief 읽기 요청을 보냅니다. 받은 값은 키트 클라이언트의 훅이 캐시에 넣고, 거절이면 까닭을 남겨 화면이 보입니다.
          * @details 답을 받지 않고 보내면 거절(빈도 제한 · 서버 내려감)이 사라져 낡은 잔액 · 목록이 까닭 없이 그대로 보인다.
          */
-        template <typename TMethod, typename TClient>
-        static void sendRead( TClient& client, const typename TMethod::Request& request, const weak_ptr<HubReplyState>& weakState )
+        template <typename TKey, typename TClient>
+        static void sendRead( TClient& client, const typename TClient::template MethodOf<TKey>::Request& request, const weak_ptr<HubReplyState>& weakState )
         {
-            const auto onReply = [weakState]( const OnlineResult<typename TMethod::Reply>& result )
+            const auto onReply = [weakState]( const OnlineResult<typename TClient::template MethodOf<TKey>::Reply>& result )
             {
                 const shared_ptr<HubReplyState> state = weakState.lock();
                 if ( state != nullptr && result._errorCode != OnlineError::kOk )
                     state->recordRefreshRefusal( OnlineError::getName( result._errorCode ) );
             };
-            (void)client.template call<TMethod>( request, SW_DELEGATE_LAMBDA( OnlineReplyDelegate<TMethod>, onReply ) );
+            (void)client.template call<TKey>( request, SW_DELEGATE_LAMBDA( OnlineReplyDelegate<typename TClient::template MethodOf<TKey>::Reply>, onReply ) );
         }
     };
 } // namespace sw

@@ -1,10 +1,10 @@
 /**
  * @file MailboxProtocol.h
- * @brief 우편함 서비스의 와이어 형식입니다. 메서드와 요청 · 응답의 짝(`MailboxMethod`), 결과, 화면에 보이는 우편을 정의합니다. 프로토콜 서술자로 옮긴 첫 키트이고, 나머지 키트의 본보기입니다.
+ * @brief 우편함 서비스의 와이어 형식입니다. 메서드와 요청 · 응답의 짝(`MailboxProtocol::Table`), 결과, 화면에 보이는 우편을 정의합니다. 프로토콜 표로 옮긴 첫 키트이고, 나머지 키트의 본보기입니다.
  * @details 메서드마다 요청과 응답 타입이 있어 메서드가 쓰지 않는 칸이 없다. 본문은 스키마 결합형이고 바이트 배치는 `PROPERTY` 선언 순서와 키가 정한다.
  *          결과는 두 층이다. 업무 결과(`MailboxResult`)는 응답의 `_result` 이고, 로그인 없음 · 깨진 요청 · 충돌 · 일시 장애는 공통 범주(`OnlineError`)로 `OnlineResult::_errorCode` 에 온다.
  *          우편이 캠페인인지는 목록이 실은 종류 칸(`MailView::_type`)이 말하고, 수령 요청은 그 종류를 되돌려 보낸다. 서버는 종류로 수령 길을 고르고 키는 그 종류의 모양으로만 읽는다.
- *          수령으로 바뀐 잔액은 서버가 경제 키트의 잔액 변경 알림(`EconomyMethod::BalanceChanged`)으로도 보내 지갑(`EconomyClient`)이 스스로 맞는다. 응답의 잔액은 표시용이다.
+ *          수령으로 바뀐 잔액은 서버가 경제 키트의 잔액 변경 알림(`EconomyBalanceChangedPush`)으로도 보내 지갑(`EconomyClient`)이 스스로 맞는다. 응답의 잔액은 표시용이다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -15,35 +15,13 @@
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
 #include "Game/Framework/Runtime/Online/Mail/ServiceMailState.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineLimit.h"
-#include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolRegistry.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    /** @brief 우편함 메서드 이름입니다. 열거자 순서가 와이어 번호(`OnlineMethodTable`)이고, 이름의 snake_case 가 지표 라벨입니다. 새 메서드는 `Count` 앞에만 더합니다. */
-    ENUM()
-    enum class MailboxMethodID : uint8
-    {
-        List,
-        MarkRead,
-        Claim,
-        ClaimAll,
-        Delete,
-        SendParcel,
-        ReturnParcel,
-        Count,
-    };
-
-    /** @brief 우편함 알림 이름입니다. 열거자 순서가 와이어 번호(`OnlineMethodTable`)입니다. 새 알림은 `Count` 앞에만 더합니다. */
-    ENUM()
-    enum class MailboxPushID : uint8
-    {
-        NewMail,
-        Count,
-    };
-
     /**
      * @brief 우편함 업무 결과입니다. 와이어 값이므로 새 값은 끝에만 추가합니다.
      * @details 공통 범주(로그인 · 충돌 · 일시 장애 · 버전)와 키트가 함께 쓰는 실패는 `OnlineError` 이고 여기 적지 않는다. 없는 우편 · 남의 우편은 `kNotFound`,
@@ -202,30 +180,25 @@ namespace sw
         string _titleKey{}; ///< 상한은 `ServiceMailConstant::kMaxTitleSize` 와 같다
     };
 
-    /** @brief 우편함 메서드 표입니다. 번호는 열거자 순서에서 나오고, 요청 · 응답의 짝과 호출 규칙은 서술자가 정합니다. */
-    struct MailboxMethod : OnlineMethodTable<MailboxMethodID, OnlineMethodRange::kMailbox, MailboxPushID>
-    {
-        using List     = Method<MethodID::List, MailboxListRequest, MailboxListReply, OnlineMethodFlag::ReadOnly>;
-        using MarkRead = Method<MethodID::MarkRead, MailboxMailRequest, MailboxResultReply, OnlineMethodFlag::IdempotentSet>;
-        using Claim    = Method<MethodID::Claim, MailboxMailRequest, MailboxClaimReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using ClaimAll = Method<MethodID::ClaimAll, OnlineNoBody, MailboxClaimReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using Delete   = Method<MethodID::Delete, MailboxMailRequest, MailboxResultReply, OnlineMethodFlag::IdempotentRemove>;
-        using NewMail  = Push<PushID::NewMail, MailboxNewMail>; ///< 새 우편이 왔다. 클라이언트는 목록을 다시 읽는다
-
-        using SendParcel   = Method<MethodID::SendParcel, MailboxParcelRequest, MailboxParcelReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using ReturnParcel = Method<MethodID::ReturnParcel, MailboxMailRequest, MailboxResultReply, OnlineMethodFlag::IdempotentRemove>; ///< 받은 소포를 보낸 계정에 돌려보낸다
-    };
-
     /**
      * @struct MailboxProtocol
      * @brief 우편함 키트의 프로토콜 표, 메시지 목록, 등록 항목, 목록 상한입니다.
      */
     struct SW_KIT_API MailboxProtocol
     {
-        using Table        = OnlineProtocolTable<MailboxMethod,
-                                                 OnlineMethodList<MailboxMethod::List, MailboxMethod::MarkRead, MailboxMethod::Claim, MailboxMethod::ClaimAll, MailboxMethod::Delete,
-                                                                  MailboxMethod::SendParcel, MailboxMethod::ReturnParcel>,
-                                                 OnlinePushList<MailboxMethod::NewMail>>;
+        using Table        = OnlineProtocolTable<MailboxProtocol, OnlineMethodRange::kMailbox,
+                                                 OnlineMethodList<
+                                                     OnlineMethodDesc<struct MailboxListMethod, MailboxListRequest, MailboxListReply, OnlineMethodFlag::ReadOnly>,
+                                                     OnlineMethodDesc<struct MailboxMarkReadMethod, MailboxMailRequest, MailboxResultReply, OnlineMethodFlag::IdempotentSet>,
+                                                     OnlineMethodDesc<struct MailboxClaimMethod, MailboxMailRequest, MailboxClaimReply, OnlineMethodFlag::RequiresIdempotencyKey>,
+                                                     OnlineMethodDesc<struct MailboxClaimAllMethod, OnlineNoBody, MailboxClaimReply, OnlineMethodFlag::RequiresIdempotencyKey>,
+                                                     OnlineMethodDesc<struct MailboxDeleteMethod, MailboxMailRequest, MailboxResultReply, OnlineMethodFlag::IdempotentRemove>,
+                                                     OnlineMethodDesc<struct MailboxSendParcelMethod, MailboxParcelRequest, MailboxParcelReply, OnlineMethodFlag::RequiresIdempotencyKey>,
+                                                     // 받은 소포를 보낸 계정에 돌려보낸다
+                                                     OnlineMethodDesc<struct MailboxReturnParcelMethod, MailboxMailRequest, MailboxResultReply, OnlineMethodFlag::IdempotentRemove>>,
+                                                 OnlinePushList<
+                                                     // 새 우편이 왔다. 클라이언트는 목록을 다시 읽는다
+                                                     OnlinePushDesc<struct MailboxNewMailPush, MailboxNewMail>>>;
         using MessageTypes = Table::MessageTypes;
         using ResultName   = MailboxResult;
 

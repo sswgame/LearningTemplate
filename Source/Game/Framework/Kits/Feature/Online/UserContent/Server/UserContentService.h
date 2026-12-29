@@ -51,8 +51,8 @@ namespace sw
          * @brief 프로토콜 표의 메서드입니다. 요청 하나의 저장소 작업을 맡기고 완료에서 응답한다.
          * @details 몸통과 메서드마다의 명시적 인스턴스는 .cpp 에 있다.
          */
-        template <typename TMethod>
-        void handleCall( OnlineServerCall<TMethod> call, const OnlineCallContext& context, const typename TMethod::Request& request );
+        template <typename TKey>
+        void handleCall( OnlineServerCall<TKey> call, const OnlineCallContext& context, const typename MethodOf<TKey>::Request& request );
 
         // IOnlineServerService
         void onServiceTick( OnlineServiceHost& host, UnixMilliseconds now ) override;
@@ -61,10 +61,10 @@ namespace sw
         /** @brief 올리기 요청의 종류 · 크기를 설정과 견줍니다. 받을 수 있으면 Ok 입니다. */
         [[nodiscard]] UserContentServiceResult validateUpload( const UserContentUploadRequest& request ) const;
         /** @brief 저장소 작업을 맡기고 완료에서 @p call 을 끝냅니다. 올리기 · 신고는 계정 창을 센 뒤에 온다. */
-        template <typename TMethod>
-        void submitCall( OnlineServerCall<TMethod> call, const UserContentCallInput& input, typename TMethod::Request request );
+        template <typename TKey>
+        void submitCall( OnlineServerCall<TKey> call, const UserContentCallInput& input, typename MethodOf<TKey>::Request request );
         /** @brief 창이 찬 올리기를 끝냅니다. 같은 멱등 키로 이미 올린 콘텐츠가 있으면 그 키이고, 없으면 @p retryAfter 와 함께 `kRateLimited` 입니다. */
-        void submitUploadReplay( OnlineServerCall<UserContentMethod::Upload> call, const UserContentCallInput& input, Duration retryAfter );
+        void submitUploadReplay( OnlineServerCall<UserContentUploadMethod> call, const UserContentCallInput& input, Duration retryAfter );
 
     private:
         UserContentKitConfig     _config;
@@ -72,9 +72,9 @@ namespace sw
     };
 
     // 몸통은 .cpp 의 명시적 인스턴스다 — 프로토콜 표를 도는 다른 TU(테스트)가 몸통 없이 링크로 찾게 선언해 둔다.
-    extern template void UserContentService::handleCall<UserContentMethod::Upload>( OnlineServerCall<UserContentMethod::Upload>, const OnlineCallContext&, const UserContentUploadRequest& );
-    extern template void UserContentService::handleCall<UserContentMethod::List>( OnlineServerCall<UserContentMethod::List>, const OnlineCallContext&, const UserContentListRequest& );
-    extern template void UserContentService::handleCall<UserContentMethod::Download>( OnlineServerCall<UserContentMethod::Download>, const OnlineCallContext&, const UserContentKeyRequest& );
-    extern template void UserContentService::handleCall<UserContentMethod::Report>( OnlineServerCall<UserContentMethod::Report>, const OnlineCallContext&, const UserContentReportRequest& );
-    extern template void UserContentService::handleCall<UserContentMethod::Delete>( OnlineServerCall<UserContentMethod::Delete>, const OnlineCallContext&, const UserContentKeyRequest& );
+    extern template void UserContentService::handleCall<UserContentUploadMethod>( OnlineServerCall<UserContentUploadMethod>, const OnlineCallContext&, const UserContentUploadRequest& );
+    extern template void UserContentService::handleCall<UserContentListMethod>( OnlineServerCall<UserContentListMethod>, const OnlineCallContext&, const UserContentListRequest& );
+    extern template void UserContentService::handleCall<UserContentDownloadMethod>( OnlineServerCall<UserContentDownloadMethod>, const OnlineCallContext&, const UserContentKeyRequest& );
+    extern template void UserContentService::handleCall<UserContentReportMethod>( OnlineServerCall<UserContentReportMethod>, const OnlineCallContext&, const UserContentReportRequest& );
+    extern template void UserContentService::handleCall<UserContentDeleteMethod>( OnlineServerCall<UserContentDeleteMethod>, const OnlineCallContext&, const UserContentKeyRequest& );
 } // namespace sw

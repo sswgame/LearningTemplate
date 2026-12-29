@@ -67,6 +67,13 @@ namespace sw
             return name;
         }
 
+        /** @brief 형식 @p E 의 정규 이름을 상수식으로 냅니다. 정의가 없는 형식(표의 이름표)도 된다. */
+        template <typename E>
+        static constexpr ReflectTypeName make()
+        {
+            return fromTemplateArgument( __PRETTY_FUNCTION__ );
+        }
+
         constexpr const utf8* c_str() const noexcept { return _text; }
         constexpr size_t      size() const noexcept { return _length; }
 
@@ -124,7 +131,7 @@ namespace sw
     template <typename E>
     hashed_string typeFullyQualifiedName()
     {
-        constexpr ReflectTypeName  kName = ReflectTypeName::fromTemplateArgument( __PRETTY_FUNCTION__ );
+        constexpr ReflectTypeName  kName = ReflectTypeName::make<E>();
         static const hashed_string kFullyQualifiedName( kName.c_str(), static_cast<uint32>( kName.size() ) );
         return kFullyQualifiedName;
     }

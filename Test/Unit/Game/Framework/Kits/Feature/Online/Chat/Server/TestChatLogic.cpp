@@ -416,7 +416,7 @@ SW_TEST_CASE( ChatLogicTest, SendDeliversToMembers )
 
     const ChatCompletion sent = fixture.send( kAlice, "hello" );
     SW_EXPECT_TRUE( sent._result == ChatResult::Ok );
-    SW_EXPECT_EQUAL( ChatMethod::Send::kID, sent._method );
+    SW_EXPECT_EQUAL( ChatProtocol::Table::getIDOf<ChatSendMethod>(), sent._method );
     SW_EXPECT_EQUAL( string( "hello" ), sent._message._text );
     SW_EXPECT_EQUAL( string( "user11" ), sent._message._senderName );
     SW_EXPECT_EQUAL( kNow.count(), sent._message._sent.count() );
@@ -670,7 +670,7 @@ SW_TEST_CASE( ChatLogicTest, WhisperOnOneServer )
 
     const ChatCompletion whispered = fixture.whisper( kAlice, kBob, "psst" );
     SW_EXPECT_TRUE( whispered._result == ChatResult::Ok );
-    SW_EXPECT_EQUAL( ChatMethod::Whisper::kID, whispered._method );
+    SW_EXPECT_EQUAL( ChatProtocol::Table::getIDOf<ChatWhisperMethod>(), whispered._method );
     SW_EXPECT_TRUE( whispered._message._type == ChatChannelType::Whisper );
     const vector<ChatTestDelivery> deliveries = fixture.takeDeliveries();
     SW_REQUIRE_EQUAL( size_t( 1 ), deliveries.size() );

@@ -13,7 +13,7 @@ namespace sw
 
     AdminRole AdminProtocol::getRequiredRole( uint16 method, ServiceSanctionType sanctionType, const AdminSanctionRoleTable& table )
     {
-        if ( method != AdminMethod::SetSanction::kID )
+        if ( method != AdminProtocol::Table::getIDOf<AdminSetSanctionMethod>() )
             return getRequiredRole( method );
         return sanctionType < ServiceSanctionType::Count ? table[sanctionType] : AdminRole::Super;
     }
@@ -22,36 +22,36 @@ namespace sw
     {
         switch ( method )
         {
-            case AdminMethod::LookupAccount::kID:
-            case AdminMethod::ListAudit::kID:
-            case AdminMethod::ListReports::kID:
-            case AdminMethod::ListLiveEvents::kID:
+            case AdminProtocol::Table::getIDOf<AdminLookupAccountMethod>():
+            case AdminProtocol::Table::getIDOf<AdminListAuditMethod>():
+            case AdminProtocol::Table::getIDOf<AdminListReportsMethod>():
+            case AdminProtocol::Table::getIDOf<AdminListLiveEventsMethod>():
             {
                 return AdminRole::Viewer;
             }
-            case AdminMethod::ResolveReport::kID:
+            case AdminProtocol::Table::getIDOf<AdminResolveReportMethod>():
             {
                 return AdminRole::Support;
             }
-            case AdminMethod::AdjustAsset::kID:
-            case AdminMethod::SendMail::kID:
-            case AdminMethod::SetMaintenance::kID:
-            case AdminMethod::ClearMaintenance::kID:
-            case AdminMethod::PostAnnouncement::kID:
-            case AdminMethod::RemoveAnnouncement::kID:
-            case AdminMethod::SetLiveEvent::kID:
-            case AdminMethod::RemoveLiveEvent::kID:
+            case AdminProtocol::Table::getIDOf<AdminAdjustAssetMethod>():
+            case AdminProtocol::Table::getIDOf<AdminSendMailMethod>():
+            case AdminProtocol::Table::getIDOf<AdminSetMaintenanceMethod>():
+            case AdminProtocol::Table::getIDOf<AdminClearMaintenanceMethod>():
+            case AdminProtocol::Table::getIDOf<AdminPostAnnouncementMethod>():
+            case AdminProtocol::Table::getIDOf<AdminRemoveAnnouncementMethod>():
+            case AdminProtocol::Table::getIDOf<AdminSetLiveEventMethod>():
+            case AdminProtocol::Table::getIDOf<AdminRemoveLiveEventMethod>():
             {
                 return AdminRole::Operator;
             }
-            case AdminMethod::BulkMail::kID:
-            case AdminMethod::CreateCampaign::kID:
-            case AdminMethod::SetRole::kID:
-            case AdminMethod::SetChannelOperator::kID:
+            case AdminProtocol::Table::getIDOf<AdminBulkMailMethod>():
+            case AdminProtocol::Table::getIDOf<AdminCreateCampaignMethod>():
+            case AdminProtocol::Table::getIDOf<AdminSetRoleMethod>():
+            case AdminProtocol::Table::getIDOf<AdminSetChannelOperatorMethod>():
             {
                 return AdminRole::Super;
             }
-            case AdminMethod::SetSanction::kID:
+            case AdminProtocol::Table::getIDOf<AdminSetSanctionMethod>():
             default:
             {
                 return AdminRole::Count; // 모르는 메서드이므로 누구도 가질 수 없는 등급이다

@@ -50,19 +50,19 @@ namespace sw
         /** @brief 메서드마다의 저장 함수입니다. 오버로드라 표에 메서드를 더하고 줄을 빠뜨리면 컴파일되지 않습니다. */
         struct MailboxStoreJobs
         {
-            static MailboxServiceResult run( MailboxMethod::List, IServiceStoreConnection& connection, const MailboxListRequest& request, const MailboxCallInput& input, MailboxListReply& outReply )
+            static MailboxServiceResult run( NetMessageKey<MailboxListMethod>, IServiceStoreConnection& connection, const MailboxListRequest& request, const MailboxCallInput& input, MailboxListReply& outReply )
             {
                 return MailboxStoreLogic::listMail( connection, input._accountID, input._now, input._campaigns, request, outReply );
             }
 
-            static MailboxServiceResult run( MailboxMethod::MarkRead, IServiceStoreConnection& connection, const MailboxMailRequest& request, const MailboxCallInput& input, MailboxResultReply& outReply )
+            static MailboxServiceResult run( NetMessageKey<MailboxMarkReadMethod>, IServiceStoreConnection& connection, const MailboxMailRequest& request, const MailboxCallInput& input, MailboxResultReply& outReply )
             {
                 const MailboxServiceResult serviceResult = MailboxStoreLogic::markRead( connection, input._accountID, request._mailKey );
                 outReply._result                         = serviceResult._result;
                 return serviceResult;
             }
 
-            static MailboxServiceResult run( MailboxMethod::Claim, IServiceStoreConnection& connection, const MailboxMailRequest& request, const MailboxCallInput& input, MailboxClaimReply& outReply )
+            static MailboxServiceResult run( NetMessageKey<MailboxClaimMethod>, IServiceStoreConnection& connection, const MailboxMailRequest& request, const MailboxCallInput& input, MailboxClaimReply& outReply )
             {
                 MailboxClaimInput claimInput;
                 claimInput._mailKey                      = request._mailKey;
@@ -76,27 +76,27 @@ namespace sw
                 return serviceResult;
             }
 
-            static MailboxServiceResult run( MailboxMethod::ClaimAll, IServiceStoreConnection& connection, const OnlineNoBody& /*request*/, const MailboxCallInput& input, MailboxClaimReply& outReply )
+            static MailboxServiceResult run( NetMessageKey<MailboxClaimAllMethod>, IServiceStoreConnection& connection, const OnlineNoBody& /*request*/, const MailboxCallInput& input, MailboxClaimReply& outReply )
             {
                 return MailboxStoreLogic::claimAll( connection, input._accountID, input._now, input._claimedRetention, input._issueSeed, input._maxClaimAllCount, input._maxClaimAllScanCount,
                                                     input._policy, outReply );
             }
 
-            static MailboxServiceResult run( MailboxMethod::Delete, IServiceStoreConnection& connection, const MailboxMailRequest& request, const MailboxCallInput& input, MailboxResultReply& outReply )
+            static MailboxServiceResult run( NetMessageKey<MailboxDeleteMethod>, IServiceStoreConnection& connection, const MailboxMailRequest& request, const MailboxCallInput& input, MailboxResultReply& outReply )
             {
                 const MailboxServiceResult serviceResult = MailboxStoreLogic::deleteMail( connection, input._accountID, request._mailKey );
                 outReply._result                         = serviceResult._result;
                 return serviceResult;
             }
 
-            static MailboxServiceResult run( MailboxMethod::SendParcel, IServiceStoreConnection& connection, const MailboxParcelRequest& request, const MailboxCallInput& input, MailboxParcelReply& outReply )
+            static MailboxServiceResult run( NetMessageKey<MailboxSendParcelMethod>, IServiceStoreConnection& connection, const MailboxParcelRequest& request, const MailboxCallInput& input, MailboxParcelReply& outReply )
             {
                 SW_ASSERT( input._pNameIndex != nullptr ); // `initialize` 가 거절한다
                 const MailboxParcelInput parcel{ input._parcel, *input._pNameIndex, input._pBlockList, input._accountID, input._keyHigh, input._keyLow, input._now, input._lossRoll };
                 return MailboxStoreLogic::sendParcel( connection, request, parcel, input._policy, outReply );
             }
 
-            static MailboxServiceResult run( MailboxMethod::ReturnParcel, IServiceStoreConnection& connection, const MailboxMailRequest& request, const MailboxCallInput& input, MailboxResultReply& outReply,
+            static MailboxServiceResult run( NetMessageKey<MailboxReturnParcelMethod>, IServiceStoreConnection& connection, const MailboxMailRequest& request, const MailboxCallInput& input, MailboxResultReply& outReply,
                                              vector<LedgerBalanceChange>& outChanges )
             {
                 const MailboxServiceResult serviceResult = MailboxStoreLogic::returnParcel( connection, input._accountID, request._mailKey, input._now, outChanges );
@@ -254,7 +254,7 @@ namespace sw
             MailboxNewMail  newMail{ std::move( notification._mailKey ), std::move( notification._titleKey ) };
             BitWriter       body;
             const bool      bWritten = MailboxProtocol::MessageTypes::write( body, newMail );
-            if ( bWritten && pHost->sendPush( accountID, MailboxMethod::NewMail::kType, body ) )
+            if ( bWritten && pHost->sendPush( accountID, MailboxProtocol::Table::getPushTypeOf<MailboxNewMailPush>(), body ) )
                 continue; // 이 서버에 붙어 있다
             const bool bFinding = _presenceFinds.submitFindByAccount( accountID, accountID, [this, accountID, newMail = std::move( newMail )]( const AccountPresenceResult& result )
             { handleMailPresenceResult( accountID, result, newMail ); } );
@@ -275,7 +275,7 @@ namespace sw
     {
         // 계정은 찾기 결과가 아니라 맡길 때 잡은 값이다. 결과의 계정 id 는 접속해 있지 않으면 0 이라 기기 푸시가 나가지 않았다
         const bool bOnOtherServer = result.isOnline() && _presenceFinds.hasPresence();
-        if ( bOnOtherServer && _presenceFinds.getPresence()->sendRemotePush( accountID, MailboxPushID::NewMail, newMail ) )
+        if ( bOnOtherServer && _presenceFinds.getPresence()->sendRemotePush<MailboxNewMailPush>( accountID, newMail ) )
             return; // 다른 서버에 붙어 있다
         // 찾기 실패(접속 여부를 모름)도 기기 푸시로 알린다. 접속해 있었다면 한 번 더 받을 뿐이고, 알림 기록은 이미 가져와 다시 돌지 않는다
         sendOfflinePush( accountID );
@@ -299,8 +299,8 @@ namespace sw
         update( now );
     }
 
-    template <typename TMethod>
-    void MailboxService::handleCall( OnlineServerCall<TMethod> call, const OnlineCallContext& context, const typename TMethod::Request& request )
+    template <typename TKey>
+    void MailboxService::handleCall( OnlineServerCall<TKey> call, const OnlineCallContext& context, const typename MethodOf<TKey>::Request& request )
     {
         if ( _store.hasStore() == false )
         {
@@ -308,7 +308,7 @@ namespace sw
             return;
         }
         SW_ASSERT( _pLedgerPolicy != nullptr ); // 저장소가 있으면 `initialize` 를 지났다
-        if constexpr ( std::is_same_v<TMethod, MailboxMethod::SendParcel> )
+        if constexpr ( std::is_same_v<TKey, MailboxSendParcelMethod> )
         {
             if ( _settings._pNameIndex == nullptr )
             {
@@ -322,14 +322,14 @@ namespace sw
         input._claimedRetention     = _settings.getClaimedRetention();
         input._maxClaimAllCount     = _settings._maxClaimAllCount;
         input._maxClaimAllScanCount = _settings._maxClaimAllScanCount;
-        if constexpr ( std::is_same_v<TMethod, MailboxMethod::Claim> || std::is_same_v<TMethod, MailboxMethod::ClaimAll> )
+        if constexpr ( std::is_same_v<TKey, MailboxClaimMethod> || std::is_same_v<TKey, MailboxClaimAllMethod> )
             input._issueSeed = SecureRandom::nextUint64();
-        if constexpr ( std::is_same_v<TMethod, MailboxMethod::List> )
+        if constexpr ( std::is_same_v<TKey, MailboxListMethod> )
         {
             if ( request._cursor.empty() ) // 캠페인은 첫 페이지 앞에 끼운다
                 input._campaigns = _campaigns;
         }
-        if constexpr ( std::is_same_v<TMethod, MailboxMethod::SendParcel> )
+        if constexpr ( std::is_same_v<TKey, MailboxSendParcelMethod> )
         {
             // 요금 · 분실 · 받는 사람은 서버가 정한다. 요청 본문에는 이름 · 첨부 · 착불 · 보험만 있다
             input._parcel     = _settings._parcel;
@@ -341,15 +341,15 @@ namespace sw
         }
         _store.submit( [request, input = std::move( input )]( IServiceStoreConnection& connection )
         {
-            MailboxCallDone<typename TMethod::Reply> done;
-            if constexpr ( std::is_same_v<TMethod, MailboxMethod::ReturnParcel> )
-                done._serviceResult = MailboxStoreJobs::run( TMethod{}, connection, request, input, done._reply, done._changes );
+            MailboxCallDone<typename MethodOf<TKey>::Reply> done;
+            if constexpr ( std::is_same_v<TKey, MailboxReturnParcelMethod> )
+                done._serviceResult = MailboxStoreJobs::run( NetMessageKey<TKey>{}, connection, request, input, done._reply, done._changes );
             else
-                done._serviceResult = MailboxStoreJobs::run( TMethod{}, connection, request, input, done._reply );
+                done._serviceResult = MailboxStoreJobs::run( NetMessageKey<TKey>{}, connection, request, input, done._reply );
             return done;
-        }, [this, call, accountID = context._accountID]( const MailboxCallDone<typename TMethod::Reply>& done )
+        }, [this, call, accountID = context._accountID]( const MailboxCallDone<typename MethodOf<TKey>::Reply>& done )
         {
-            if constexpr ( std::is_same_v<typename TMethod::Reply, MailboxClaimReply> || std::is_same_v<typename TMethod::Reply, MailboxParcelReply> )
+            if constexpr ( std::is_same_v<typename MethodOf<TKey>::Reply, MailboxClaimReply> || std::is_same_v<typename MethodOf<TKey>::Reply, MailboxParcelReply> )
                 notifyAccountBalances( accountID, done._serviceResult, done._reply._balances );
             else
                 (void)accountID; // 잔액 알림이 있는 메서드만 쓴다(캡처에는 [[maybe_unused]] 를 달 수 없다)
@@ -360,13 +360,13 @@ namespace sw
     }
 
     // 프로토콜 표의 메서드마다 한 벌 — 몸통이 이 TU 에 있어 표가 부르는 꼴을 여기서 만든다
-    template void MailboxService::handleCall<MailboxMethod::List>( OnlineServerCall<MailboxMethod::List>, const OnlineCallContext&, const MailboxListRequest& );
-    template void MailboxService::handleCall<MailboxMethod::MarkRead>( OnlineServerCall<MailboxMethod::MarkRead>, const OnlineCallContext&, const MailboxMailRequest& );
-    template void MailboxService::handleCall<MailboxMethod::Claim>( OnlineServerCall<MailboxMethod::Claim>, const OnlineCallContext&, const MailboxMailRequest& );
-    template void MailboxService::handleCall<MailboxMethod::ClaimAll>( OnlineServerCall<MailboxMethod::ClaimAll>, const OnlineCallContext&, const OnlineNoBody& );
-    template void MailboxService::handleCall<MailboxMethod::Delete>( OnlineServerCall<MailboxMethod::Delete>, const OnlineCallContext&, const MailboxMailRequest& );
-    template void MailboxService::handleCall<MailboxMethod::SendParcel>( OnlineServerCall<MailboxMethod::SendParcel>, const OnlineCallContext&, const MailboxParcelRequest& );
-    template void MailboxService::handleCall<MailboxMethod::ReturnParcel>( OnlineServerCall<MailboxMethod::ReturnParcel>, const OnlineCallContext&, const MailboxMailRequest& );
+    template void MailboxService::handleCall<MailboxListMethod>( OnlineServerCall<MailboxListMethod>, const OnlineCallContext&, const MailboxListRequest& );
+    template void MailboxService::handleCall<MailboxMarkReadMethod>( OnlineServerCall<MailboxMarkReadMethod>, const OnlineCallContext&, const MailboxMailRequest& );
+    template void MailboxService::handleCall<MailboxClaimMethod>( OnlineServerCall<MailboxClaimMethod>, const OnlineCallContext&, const MailboxMailRequest& );
+    template void MailboxService::handleCall<MailboxClaimAllMethod>( OnlineServerCall<MailboxClaimAllMethod>, const OnlineCallContext&, const OnlineNoBody& );
+    template void MailboxService::handleCall<MailboxDeleteMethod>( OnlineServerCall<MailboxDeleteMethod>, const OnlineCallContext&, const MailboxMailRequest& );
+    template void MailboxService::handleCall<MailboxSendParcelMethod>( OnlineServerCall<MailboxSendParcelMethod>, const OnlineCallContext&, const MailboxParcelRequest& );
+    template void MailboxService::handleCall<MailboxReturnParcelMethod>( OnlineServerCall<MailboxReturnParcelMethod>, const OnlineCallContext&, const MailboxMailRequest& );
 
     void MailboxService::completeSweep( const MailboxSweepStats& stats, ServiceStoreCompletion completion )
     {
@@ -409,5 +409,5 @@ namespace sw
         }
     }
 
-    const OnlinePushRelayEntry kMailboxNewMailRelay{ "Mailbox.NewMail", MailboxMethod::NewMail{}, MailboxProtocol::MessageTypes{} };
+    const OnlinePushRelayEntry kMailboxNewMailRelay{ "Mailbox.NewMail", NetMessageKey<MailboxNewMailPush>{}, MailboxProtocol::Table{} };
 } // namespace sw

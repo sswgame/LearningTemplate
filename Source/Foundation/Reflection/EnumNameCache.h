@@ -34,7 +34,7 @@ namespace sw
 
         /**
          * @brief @p enumTypeFullyQualifiedName(`typeFullyQualifiedName<E>()` 또는 등록 이름)의 @p value 이름입니다. 엔진 서비스가 없거나 등록되지 않았거나 범위 밖이면 nullptr 입니다.
-         * @details 표시용 `getEnumName<E>` 과 달리 대신 쓸 이름이 없습니다. 형식을 실행 중에만 아는 곳(프로퍼티 그리드)과, 이름이 와이어 해시에 들어가는 곳(`OnlineProtocolEntry::computeMethodHash`)처럼 없으면 멈춰야 하는 쪽이 씁니다.
+         * @details 표시용 `getEnumName<E>` 과 달리 대신 쓸 이름이 없습니다. 형식을 실행 중에만 아는 곳(감시 값)과, 값이 선언된 열거자인지 가려야 하는 곳(`GimmickNodeRegistry`)이 씁니다.
          */
         static const utf8* findEnumName( const hashed_string& enumTypeFullyQualifiedName, int64 value );
 

@@ -63,18 +63,18 @@ namespace sw
              * @brief 잔액 · 소유는 경제 클라이언트의 훅이 캐시에 넣는다. 거절 답은 훅에 오지 않아 결과 이름은 여기서 남긴다.
              * @details 성공하면 지갑을 다시 받는다 — 상품마다 산 수와 월 결제 금액은 지갑 응답만 싣는다. 답은 @p economy 가 부르므로 그 안에서 살아 있다.
              */
-            template <typename TMethod>
-            static void send( EconomyClient& economy, const typename TMethod::Request& request, const shared_ptr<HubReplyState>& replyState )
+            template <typename TKey>
+            static void send( EconomyClient& economy, const typename EconomyClient::MethodOf<TKey>::Request& request, const shared_ptr<HubReplyState>& replyState )
             {
                 const weak_ptr<HubReplyState> weak     = replyState;
                 EconomyClient* const          pEconomy = &economy;
-                const auto                    onReply  = [weak, pEconomy]( const OnlineResult<typename TMethod::Reply>& result )
+                const auto                    onReply  = [weak, pEconomy]( const OnlineResult<typename EconomyClient::MethodOf<TKey>::Reply>& result )
                 {
                     recordReply( weak, result );
                     if ( result.isOk() )
-                        HubReplyState::sendRead<EconomyMethod::GetWallet>( *pEconomy, OnlineNoBody{}, weak );
+                        HubReplyState::sendRead<EconomyGetWalletMethod>( *pEconomy, OnlineNoBody{}, weak );
                 };
-                (void)economy.call<TMethod>( request, SW_DELEGATE_LAMBDA( OnlineReplyDelegate<TMethod>, onReply ), NetIdempotencyKey{} );
+                (void)economy.call<TKey>( request, SW_DELEGATE_LAMBDA( OnlineReplyDelegate<typename EconomyClient::MethodOf<TKey>::Reply>, onReply ), NetIdempotencyKey{} );
             }
 
             /** @brief 캐시 상점에 진열하는 상품입니다: 분류가 있는 가상 재화 고정 상품(확률 상품은 확률을 공시하는 상점 화면이 판다). */
@@ -171,15 +171,15 @@ namespace sw
     void HubCashShopComponent::requestRefresh( EconomyClient& economy ) const
     {
         _replyState->beginRefresh();
-        HubReplyState::sendRead<EconomyMethod::GetWallet>( economy, OnlineNoBody{}, _replyState );
+        HubReplyState::sendRead<EconomyGetWalletMethod>( economy, OnlineNoBody{}, _replyState );
         if ( isMarket() )
         {
             EconomyMarketRequest request;
             request._bMineOnly = _bMineOnly;
-            HubReplyState::sendRead<EconomyMethod::BrowseMarket>( economy, request, _replyState );
+            HubReplyState::sendRead<EconomyBrowseMarketMethod>( economy, request, _replyState );
             return;
         }
-        HubReplyState::sendRead<EconomyMethod::GetHistory>( economy, EconomyHistoryRequest{}, _replyState );
+        HubReplyState::sendRead<EconomyGetHistoryMethod>( economy, EconomyHistoryRequest{}, _replyState );
     }
 
     bool HubCashShopComponent::typeText( const string& text )
@@ -394,7 +394,7 @@ namespace sw
             return true; // 한 번 더 누르면 낸다
         EconomyPurchaseRequest request;
         request._offerID = offerID;
-        HubCashShopComponentInternal::send<EconomyMethod::Purchase>( *pEconomy, request, _replyState );
+        HubCashShopComponentInternal::send<EconomyPurchaseMethod>( *pEconomy, request, _replyState );
         return true;
     }
 
@@ -428,7 +428,7 @@ namespace sw
         }
         if ( confirmArmed( SW_CURRENT_FUNCTION_NAME, request._offerID ) == false )
             return true; // 한 번 더 누르면 낸다
-        HubCashShopComponentInternal::send<EconomyMethod::GiftPurchase>( *pEconomy, request, _replyState );
+        HubCashShopComponentInternal::send<EconomyGiftPurchaseMethod>( *pEconomy, request, _replyState );
         return true;
     }
 
@@ -439,7 +439,7 @@ namespace sw
             return false;
         EconomyRefundRequest request;
         request._purchaseKey = findShownID( argument );
-        HubCashShopComponentInternal::send<EconomyMethod::RefundPurchase>( *pEconomy, request, _replyState );
+        HubCashShopComponentInternal::send<EconomyRefundPurchaseMethod>( *pEconomy, request, _replyState );
         return true;
     }
 
@@ -470,7 +470,7 @@ namespace sw
         request._assetID = LedgerAssetID::parseOrEmpty( findShownID( argument ) );
         request._amount  = 1; // 줄 하나가 한 개를 판다
         request._price   = price;
-        HubCashShopComponentInternal::send<EconomyMethod::SellOnMarket>( *pEconomy, request, _replyState );
+        HubCashShopComponentInternal::send<EconomySellOnMarketMethod>( *pEconomy, request, _replyState );
         return true;
     }
 
@@ -481,7 +481,7 @@ namespace sw
             return false;
         EconomyListingRequest request;
         request._listingID = findShownID( argument );
-        HubCashShopComponentInternal::send<EconomyMethod::BuyFromMarket>( *pEconomy, request, _replyState );
+        HubCashShopComponentInternal::send<EconomyBuyFromMarketMethod>( *pEconomy, request, _replyState );
         return true;
     }
 
@@ -492,7 +492,7 @@ namespace sw
             return false;
         EconomyListingRequest request;
         request._listingID = findShownID( argument );
-        HubCashShopComponentInternal::send<EconomyMethod::CancelListing>( *pEconomy, request, _replyState );
+        HubCashShopComponentInternal::send<EconomyCancelListingMethod>( *pEconomy, request, _replyState );
         return true;
     }
 
@@ -504,9 +504,9 @@ namespace sw
         if ( pMailbox == nullptr )
             return false;
         const weak_ptr<HubReplyState> weak    = _replyState;
-        const auto                    onReply = [weak]( const OnlineResult<MailboxMethod::ClaimAll::Reply>& result )
+        const auto                    onReply = [weak]( const OnlineResult<MailboxClaimReply>& result )
         { HubCashShopComponentInternal::recordReply( weak, result ); };
-        (void)pMailbox->call<MailboxMethod::ClaimAll>( SW_DELEGATE_LAMBDA( OnlineReplyDelegate<MailboxMethod::ClaimAll>, onReply ) );
+        (void)pMailbox->call<MailboxClaimAllMethod>( SW_DELEGATE_LAMBDA( OnlineReplyDelegate<MailboxClaimReply>, onReply ) );
         return true;
     }
 

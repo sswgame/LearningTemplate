@@ -1,13 +1,13 @@
 /**
  * @file OnlineProtocolClient.h
- * @brief 프로토콜 표(`OnlineProtocolTable`)로 선 키트 클라이언트의 공통 기반입니다. `call<XxxMethod::Claim>( request, onReply )` 하나가 키트마다 손으로 쓰던 요청 함수를 대신합니다.
- * @details - 요청 타입과 응답 타입이 메서드 서술자에서 나오므로 메서드에 맞지 않는 요청은 컴파일되지 않습니다.
+ * @brief 프로토콜 표(`OnlineProtocolTable`)로 선 키트 클라이언트의 공통 기반입니다. `call<MailboxClaimMethod>( request, onReply )` 하나가 키트마다 손으로 쓰던 요청 함수를 대신합니다.
+ * @details - 요청 타입과 응답 타입이 표의 메서드 줄에서 나오므로 메서드에 맞지 않는 요청은 컴파일되지 않습니다.
  *          - 결과는 두 층입니다. 공통 범주(전송 · 인증 · 과부하 · 일시 장애 · 버전)는 `_errorCode`(`OnlineError`), 키트 업무 결과는 응답의 `_result`(도메인 값만)입니다.
  *            공통 범주면 응답은 기본값이고 그 자세한 몸은 `_errorDetail` 입니다. 재시도 여부는 `isRetryable` 이 범주에서 끌어내므로 키트가 고를 일이 없습니다.
  *          - 세션 요청(`kAnonymous` 가 아닌 메서드)은 재접속 보류(`OnlineServiceClient::holdSessionRequests`)에 걸립니다.
  *          - 멱등 키가 필수인 메서드(`RequiresIdempotencyKey`)는 키를 넘기지 않으면 새로 만듭니다. 재시도할 때는 결과의 `_idempotencyKey` 를 다시 넘깁니다.
- *          - 캐시를 고치는 키트는 `onCallSucceeded( XxxMethod::Claim, request, reply )` 를 메서드마다 오버로드합니다. 콜백보다 먼저 불립니다. 오버로드가 없는 메서드는 기본 템플릿이 받습니다
- *            (파생은 `using Base::onCallSucceeded;` 를 적습니다). 알림은 `onPush( XxxMethod::NewMail, body )` 오버로드이며, 표에 적은 알림마다 필수라 빠지면 컴파일되지 않습니다.
+ *          - 캐시를 고치는 키트는 `onCallSucceeded( NetMessageKey<MailboxClaimMethod>, request, reply )` 를 메서드마다 오버로드합니다. 콜백보다 먼저 불립니다. 오버로드가 없는 메서드는 기본 템플릿이 받습니다
+ *            (파생은 `using Base::onCallSucceeded;` 를 적습니다). 알림은 `onPush( NetMessageKey<MailboxNewMailPush>, body )` 오버로드이며, 표에 적은 알림마다 필수라 빠지면 컴파일되지 않습니다.
  *          - 콜백은 요청마다 정확히 한 번 불립니다. 보내지 못한 요청(연결 전, 범위 밖 값, 멈춘 클라이언트)은 `call` 안에서 바로, 나머지는 `OnlineServiceClient::update` 를 부르는 스레드에서 불립니다.
  *          gRPC 생성 stub, 언리얼 Online Services 의 `TOnlineAsyncOpHandle<FOp>` 에 해당합니다(기억에 의존).
  */
@@ -19,19 +19,20 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Serialization/BitWriter.h"
 
-#include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolRegistry.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineServiceClient.h"
 
+#include "Foundation/Network/Message/INetMessageHandler.h"
 #include "Foundation/Network/Message/NetRequestClient.h"
 
 #include <tuple>
 
 namespace sw
 {
-    /** @brief 메서드 @p TMethod 의 응답을 받는 델리게이트입니다. */
-    template <typename TMethod>
-    using OnlineReplyDelegate = Delegate<void( const OnlineResult<typename TMethod::Reply>& )>;
+    /** @brief 응답 @p TReply(메서드 줄의 응답 타입)를 받는 델리게이트입니다. 다른 응답의 메서드에 넘기면 컴파일되지 않습니다. */
+    template <typename TReply>
+    using OnlineReplyDelegate = Delegate<void( const OnlineResult<TReply>& )>;
 
     /**
      * @class OnlineProtocolClient
@@ -51,6 +52,10 @@ namespace sw
         }
 
     public:
+        /** @brief 이름표 @p TKey 메서드의 줄(`OnlineMethodDesc`)입니다. */
+        template <typename TKey>
+        using MethodOf = typename TProtocol::Table::template MethodOf<TKey>;
+
         /** @brief @p pClient 는 빌려 씁니다. `registerClientService( this )` 는 호출하는 쪽이 부릅니다(`OnlineSessionSubsystem` 이 맡습니다). */
         void initialize( OnlineServiceClient* pClient ) { _pClient = pClient; }
 
@@ -58,32 +63,32 @@ namespace sw
          * @brief @p request 를 보내고 요청 번호를 반환합니다.
          * @param key 재시도면 앞 결과의 `_idempotencyKey` 입니다. 비어 있고 메서드가 키를 요구하면 새로 만듭니다.
          */
-        template <typename TMethod>
-        uint64 call( const typename TMethod::Request& request, const OnlineReplyDelegate<TMethod>& onReply, const NetIdempotencyKey& key = NetIdempotencyKey{} )
+        template <typename TKey>
+        uint64 call( const typename MethodOf<TKey>::Request& request, const OnlineReplyDelegate<typename MethodOf<TKey>::Reply>& onReply, const NetIdempotencyKey& key = NetIdempotencyKey{} )
         {
-            const NetIdempotencyKey usedKey = TMethod::kRequiresIdempotencyKey && key.isValid() == false ? NetIdempotencyKey::create() : key;
+            const NetIdempotencyKey usedKey = MethodOf<TKey>::kRequiresIdempotencyKey && key.isValid() == false ? NetIdempotencyKey::create() : key;
             const uint64            callID  = _requestIDAllocator.allocate();
             if ( _pClient == nullptr )
-                return failCall<TMethod>( callID, onReply, usedKey, OnlineError::kUnavailable );
+                return failCall<TKey>( callID, onReply, usedKey, OnlineError::kUnavailable );
             BitWriter body = BitWriter::makeSecret(); // 요청에 비밀번호 · 티켓이 실린다
             if ( TProtocol::MessageTypes::write( body, request ) == false )
-                return failCall<TMethod>( callID, onReply, usedKey, OnlineError::kInvalidRequest ); // 범위 밖 값 — 서버가 같은 본문을 거절한 것과 같은 결과다
+                return failCall<TKey>( callID, onReply, usedKey, OnlineError::kInvalidRequest ); // 범위 밖 값 — 서버가 같은 본문을 거절한 것과 같은 결과다
             // 표에 먼저 넣는다 — `sendRequest` 가 그 자리에서 실패(멈춤 · 끊김)를 알려도 응답이 이 호출을 찾는다
-            getTable<TMethod>().emplace( callID, PendingCall<TMethod>{ onReply, request, usedKey } );
+            getTable<TKey>().emplace( callID, PendingCall<TKey>{ onReply, request, usedKey } );
             OnlineRequestParams params;
             params._idempotencyKey = usedKey;
-            params._type           = TMethod::kAnonymous ? OnlineRequestType::Anonymous : OnlineRequestType::Session; // 세션 요청은 재접속 보류에 걸린다
-            (void)_pClient->sendRequest( TMethod::kID, body, params,
+            params._type           = MethodOf<TKey>::kAnonymous ? OnlineRequestType::Anonymous : OnlineRequestType::Session; // 세션 요청은 재접속 보류에 걸린다
+            (void)_pClient->sendRequest( TProtocol::Table::template getIDOf<TKey>(), body, params,
                                          SW_DELEGATE_LAMBDA( OnlineResponseDelegate, [this, callID]( const OnlineResponse& response )
-            { onResponse<TMethod>( callID, response ); } ) );
+            { onResponse<TKey>( callID, response ); } ) );
             return callID;
         }
 
         /** @brief 본문이 없는 요청입니다. */
-        template <typename TMethod>
-        uint64 call( const OnlineReplyDelegate<TMethod>& onReply, const NetIdempotencyKey& key = NetIdempotencyKey{} )
+        template <typename TKey>
+        uint64 call( const OnlineReplyDelegate<typename MethodOf<TKey>::Reply>& onReply, const NetIdempotencyKey& key = NetIdempotencyKey{} )
         {
-            return call<TMethod>( typename TMethod::Request{}, onReply, key );
+            return call<TKey>( typename MethodOf<TKey>::Request{}, onReply, key );
         }
 
         // OnlineClientService
@@ -104,24 +109,24 @@ namespace sw
         OnlineServiceClient* getServiceClient() const { return _pClient; }
 
         /** @brief 성공 응답(`OnlineResult::isOk`)마다 콜백 전에 불립니다. 캐시를 고치는 메서드만 파생이 오버로드합니다. */
-        template <typename TMethod>
-        void onCallSucceeded( TMethod, const typename TMethod::Request& /*request*/, const typename TMethod::Reply& /*reply*/ )
+        template <typename TKey>
+        void onCallSucceeded( NetMessageKey<TKey>, const typename MethodOf<TKey>::Request& /*request*/, const typename MethodOf<TKey>::Reply& /*reply*/ )
         {
         }
 
     private:
         /** @brief 응답을 기다리는 호출 하나입니다. 응답이 올 때 캐시 훅이 요청을 보도록 요청을 함께 둡니다. */
-        template <typename TMethod>
+        template <typename TKey>
         struct PendingCall
         {
-            OnlineReplyDelegate<TMethod> _onReply{};
-            typename TMethod::Request    _request{};
-            NetIdempotencyKey            _key{};
+            OnlineReplyDelegate<typename MethodOf<TKey>::Reply> _onReply{};
+            typename MethodOf<TKey>::Request                    _request{};
+            NetIdempotencyKey                                   _key{};
         };
 
         /** @brief 호출 번호 → 기다리는 호출입니다. 서비스 클라이언트는 요청마다 콜백을 정확히 한 번 부르므로(끊김 · 시한도 실패 응답이다) 응답으로만 빈다. */
-        template <typename TMethod>
-        using PendingTable = unordered_map<uint64, PendingCall<TMethod>>;
+        template <typename TKey>
+        using PendingTable = unordered_map<uint64, PendingCall<TKey>>;
         using TableTuple   = typename TProtocol::Table::template MethodTuple<PendingTable>;
 
         struct PushVisitor
@@ -129,28 +134,28 @@ namespace sw
             TClient&   _client;
             BitReader& _body;
 
-            template <typename TPush>
+            template <typename TKey>
             void visit()
             {
-                typename TPush::Body body{};
+                typename TProtocol::Table::template PushOf<TKey>::Body body{};
                 if ( TProtocol::MessageTypes::read( _body, body ) == LayoutReadResult::Ok )
-                    _client.onPush( TPush{}, body );
+                    _client.onPush( NetMessageKey<TKey>{}, body );
             }
         };
 
-        template <typename TMethod>
-        PendingTable<TMethod>& getTable()
+        template <typename TKey>
+        PendingTable<TKey>& getTable()
         {
-            return std::get<PendingTable<TMethod>>( _tables );
+            return std::get<PendingTable<TKey>>( _tables );
         }
 
         /** @brief 보내지 않은 호출(서비스 클라이언트 없음 · 쓰지 못한 본문)을 @p errorCode 로 바로 콜백합니다. */
-        template <typename TMethod>
-        uint64 failCall( uint64 callID, const OnlineReplyDelegate<TMethod>& onReply, const NetIdempotencyKey& key, uint16 errorCode )
+        template <typename TKey>
+        uint64 failCall( uint64 callID, const OnlineReplyDelegate<typename MethodOf<TKey>::Reply>& onReply, const NetIdempotencyKey& key, uint16 errorCode )
         {
-            OnlineResult<typename TMethod::Reply> result;
+            OnlineResult<typename MethodOf<TKey>::Reply> result;
             result._requestID      = callID;
-            result._method         = TMethod::kID;
+            result._method         = TProtocol::Table::template getIDOf<TKey>();
             result._idempotencyKey = key;
             result._errorCode      = errorCode;
             if ( onReply.isBound() )
@@ -158,19 +163,19 @@ namespace sw
             return callID;
         }
 
-        template <typename TMethod>
+        template <typename TKey>
         void onResponse( uint64 callID, const OnlineResponse& response )
         {
-            using Reply                      = typename TMethod::Reply;
-            PendingTable<TMethod>& table     = getTable<TMethod>();
-            const auto             pendingIt = table.find( callID );
+            using Reply                   = typename MethodOf<TKey>::Reply;
+            PendingTable<TKey>& table     = getTable<TKey>();
+            const auto          pendingIt = table.find( callID );
             if ( pendingIt == table.end() )
                 return;
-            PendingCall<TMethod> pending = std::move( pendingIt->second );
+            PendingCall<TKey> pending = std::move( pendingIt->second );
             table.erase( pendingIt );
             OnlineResult<Reply> result;
             result._requestID       = callID;
-            result._method          = TMethod::kID;
+            result._method          = TProtocol::Table::template getIDOf<TKey>();
             result._idempotencyKey  = pending._key;
             result._errorCode       = response._errorCode;
             result._bConnectionLost = response._status == NetRequestStatus::ConnectionLost ? SW_TRUE : SW_FALSE;
@@ -186,7 +191,7 @@ namespace sw
                 }
             }
             if ( result.isOk() )
-                static_cast<TClient*>( this )->onCallSucceeded( TMethod{}, pending._request, result._reply );
+                static_cast<TClient*>( this )->onCallSucceeded( NetMessageKey<TKey>{}, pending._request, result._reply );
             if ( pending._onReply.isBound() )
                 pending._onReply( result );
         }

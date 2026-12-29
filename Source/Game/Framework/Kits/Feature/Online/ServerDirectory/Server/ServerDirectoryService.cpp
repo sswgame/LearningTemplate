@@ -107,18 +107,18 @@ namespace sw
         setReady( false );
     }
 
-    void ServerDirectoryService::handleCall( OnlineServerCall<ServerDirectoryMethod::GetStatus> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
+    void ServerDirectoryService::handleCall( OnlineServerCall<ServerDirectoryGetStatusMethod> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
     {
         (void)respond( call, _pService->makeStatus( context._now ) );
     }
 
-    void ServerDirectoryService::handleCall( OnlineServerCall<ServerDirectoryMethod::AssignServer> call, const OnlineCallContext& context, const ServerAssignmentRequest& request )
+    void ServerDirectoryService::handleCall( OnlineServerCall<ServerDirectoryAssignServerMethod> call, const OnlineCallContext& context, const ServerAssignmentRequest& request )
     {
         ServerAssignment assignment;
         (void)finish( call, _pService->assignServer( context._accountID, request, context._now, assignment ), assignment );
     }
 
-    void ServerDirectoryService::handleCall( OnlineServerCall<ServerDirectoryMethod::ListServers> call, const OnlineCallContext& context, const ServerListRequest& request )
+    void ServerDirectoryService::handleCall( OnlineServerCall<ServerDirectoryListServersMethod> call, const OnlineCallContext& context, const ServerListRequest& request )
     {
         ServerListReply replies;
         (void)finish( call, _pService->listServers( request._type, context._now, replies._entries ), replies );
@@ -135,10 +135,10 @@ namespace sw
             return;
         BitWriter body;
         if ( ServerDirectoryProtocol::MessageTypes::write( body, _pService->makeStatus( now ) ) )
-            (void)host.sendPushToAll( ServerDirectoryMethod::Status::kType, body );
+            (void)host.sendPushToAll( ServerDirectoryProtocol::Table::getPushTypeOf<ServerDirectoryStatusPush>(), body );
     }
 
-    void ServerDirectoryService::handleCall( OnlineServerCall<ServerDirectoryMethod::ListChannels> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
+    void ServerDirectoryService::handleCall( OnlineServerCall<ServerDirectoryListChannelsMethod> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
     {
         ChannelListReply reply;
         _channels.makeEntries( reply._channels );
@@ -150,7 +150,7 @@ namespace sw
         (void)respond( call, reply );
     }
 
-    void ServerDirectoryService::handleCall( OnlineServerCall<ServerDirectoryMethod::EnterChannel> call, const OnlineCallContext& context, const ChannelRequest& request )
+    void ServerDirectoryService::handleCall( OnlineServerCall<ServerDirectoryEnterChannelMethod> call, const OnlineCallContext& context, const ChannelRequest& request )
     {
         _now = context._now;
         if ( _channels.findDef( request._number ) == nullptr )
@@ -264,14 +264,14 @@ namespace sw
         return pStats != nullptr && pStats->findStat( accountID, def._requiredStat, value ) == AccountStatLookupResult::Found && value >= def._requiredStatValue;
     }
 
-    void ServerDirectoryService::handleCall( OnlineServerCall<ServerDirectoryMethod::LeaveChannel> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
+    void ServerDirectoryService::handleCall( OnlineServerCall<ServerDirectoryLeaveChannelMethod> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
     {
         _channels.leave( context._accountID );
         (void)respond( call, _channels.makeReply( context._accountID, ChannelResult::Ok ) );
         applyMoves();
     }
 
-    void ServerDirectoryService::handleCall( OnlineServerCall<ServerDirectoryMethod::ModerateChannel> call, const OnlineCallContext& context, const ChannelModerateRequest& request )
+    void ServerDirectoryService::handleCall( OnlineServerCall<ServerDirectoryModerateChannelMethod> call, const OnlineCallContext& context, const ChannelModerateRequest& request )
     {
         const AccountID     instigatorID = context._accountID;
         const ChannelResult checked      = _channels.evaluateModeration( instigatorID, request );
@@ -378,7 +378,7 @@ namespace sw
             if ( pChat != nullptr && move._to != 0 )
                 pChat->addGroupMember( GroupChannelType::Channel, move._to, move._accountID, _now );
             if ( pHost != nullptr )
-                sendPushOrRelay( *pHost, nullptr, move._accountID, ServerDirectoryMethod::ChannelChanged::kName, _channels.makeReply( move._accountID, ChannelResult::Ok ) );
+                sendPushOrRelay<ServerDirectoryChannelChangedPush>( *pHost, nullptr, move._accountID, _channels.makeReply( move._accountID, ChannelResult::Ok ) );
         }
         // 이동 뒤에 보낸다. 자리와 대기가 함께 바뀐 계정은 대기에서 빠진 까닭이 마지막에 남는다
         _queueChangeScratchList.clear();
@@ -387,7 +387,7 @@ namespace sw
             return;
         for ( const ChannelQueueChange& change : _queueChangeScratchList )
         {
-            sendPushOrRelay( *pHost, nullptr, change._accountID, ServerDirectoryMethod::ChannelChanged::kName, _channels.makeReply( change._accountID, change._result ) );
+            sendPushOrRelay<ServerDirectoryChannelChangedPush>( *pHost, nullptr, change._accountID, _channels.makeReply( change._accountID, change._result ) );
         }
     }
 

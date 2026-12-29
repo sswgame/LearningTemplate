@@ -3,10 +3,10 @@
  * @brief 경제 키트의 클라이언트입니다. 잔액 캐시를 보관합니다.
  * @details - 성공 응답의 잔액을 캐시에 넣는다. 지갑 전체 응답은 스냅샷이고 구매와 지급 응답은 바뀐 것만 담는다. 다른 키트(거래, 우편, GM)가 옮긴 잔액은 서버가 알림으로 보낸다 — 게임이 옮기지 않는다.
  *          - 로컬 지갑은 원장의 읽기 사본이다. 온라인 게임은 `Wallet::add`, `trySpend`, `charge` 를 부르지 않고 `applyLedgerBalances( wallet )` 로만 맞춘다. 서버가 원본이기 때문이다.
- *          - 다른 키트 · 운영이 바꾼 잔액(우편 수령 · 만료 반환, 거래 정산, GM 지급 · 회수, 환불 회수)은 서버가 알림(`EconomyMethod::BalanceChanged`)으로 보내며, 받으면 캐시를 그 값으로 덮는다.
+ *          - 다른 키트 · 운영이 바꾼 잔액(우편 수령 · 만료 반환, 거래 정산, GM 지급 · 회수, 환불 회수)은 서버가 알림(`EconomyBalanceChangedPush`)으로 보내며, 받으면 캐시를 그 값으로 덮는다.
  *          - 구매와 지급을 재시도할 때는 같은 멱등 키를 쓴다. 응답의 `_idempotencyKey` 를 다시 넘기며, 새 키는 새 구매로 취급한다.
  *          - 장비의 마모는 게임이 닳는 대로 `reportWear` 로 쌓고 간격마다 `flushWear` 로 보낸다. 보낸 것이 원장에 적힐 때까지 `applyLedgerEquipment` 가 그만큼 뺀 내구도를 비춘다.
- *          - 요청은 `call<EconomyMethod::Purchase>( request, onReply, key )` 이고 규칙은 `OnlineProtocolClient` 에 있다.
+ *          - 요청은 `call<EconomyPurchaseMethod>( request, onReply, key )` 이고 규칙은 `OnlineProtocolClient` 에 있다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -62,7 +62,7 @@ namespace sw
 
         int64  getBalance( string_view assetID ) const;
         uint32 getRevision() const { return _revision; }
-        /** @brief 계정 공유 창고의 마지막 응답입니다(`call<EconomyMethod::GetStash>` 뒤). */
+        /** @brief 계정 공유 창고의 마지막 응답입니다(`call<EconomyGetStashMethod>` 뒤). */
         const vector<LedgerBalance>& getStash() const { return _stashes; }
         int64                        getStashAmount( string_view assetID ) const;
         int32                        getStashSlotCount() const { return _stashSlotCount; }
@@ -70,36 +70,36 @@ namespace sw
         const optional<int64>& getMonthPaid() const { return _monthPaid; }
         /** @brief 마지막 지갑 응답의, 한도 있는 상품마다 이번 주기에 산 수입니다. 목록에 없는 상품은 0 입니다. */
         const vector<EconomyPurchaseUse>& getPurchaseUses() const { return _purchaseUses; }
-        /** @brief 마지막 거래소 목록 응답입니다(`call<EconomyMethod::BrowseMarket>` 뒤). */
+        /** @brief 마지막 거래소 목록 응답입니다(`call<EconomyBrowseMarketMethod>` 뒤). */
         const vector<EconomyListingView>& getListings() const { return _listings; }
         /** @brief 캐시의 잔액 전체(원장 사본)입니다. 판매 화면이 가진 아이템(`item.`)을 고른다. */
         const vector<LedgerBalance>& getBalances() const { return _balances; }
         /** @brief 마지막 지갑 · 작업장 응답의 장비 개체 상태입니다. 지금 가졌는지는 잔액이 정본이다(알림은 상태를 싣지 않는다). */
         const vector<LedgerItem>& getItems() const { return _items; }
-        /** @brief 마지막 구매 내역 첫 쪽입니다(`call<EconomyMethod::GetHistory>` 뒤). */
+        /** @brief 마지막 구매 내역 첫 쪽입니다(`call<EconomyGetHistoryMethod>` 뒤). */
         const vector<EconomyHistoryEntry>& getHistory() const { return _histories; }
 
         // OnlineProtocolClient 의 훅 - 잔액을 싣는 메서드만 캐시를 고친다
         using OnlineProtocolClient::onCallSucceeded;
-        void onCallSucceeded( EconomyMethod::GetWallet, const OnlineNoBody& request, const EconomyWalletReply& reply );
-        void onCallSucceeded( EconomyMethod::Purchase, const EconomyPurchaseRequest& request, const EconomyPurchaseReply& reply );
-        void onCallSucceeded( EconomyMethod::RedeemReceipt, const EconomyRedeemRequest& request, const EconomyRedeemReply& reply );
-        void onCallSucceeded( EconomyMethod::WithdrawPurchase, const EconomyWithdrawRequest& request, const EconomyWithdrawReply& reply );
-        void onCallSucceeded( EconomyMethod::GetStash, const OnlineNoBody&, const EconomyStashReply& reply ) { applyStash( reply ); }
-        void onCallSucceeded( EconomyMethod::StashDeposit, const EconomyStashMoveRequest&, const EconomyStashReply& reply ) { applyStash( reply ); }
-        void onCallSucceeded( EconomyMethod::StashWithdraw, const EconomyStashMoveRequest&, const EconomyStashReply& reply ) { applyStash( reply ); }
-        void onCallSucceeded( EconomyMethod::StashExpand, const OnlineNoBody&, const EconomyStashReply& reply ) { applyStash( reply ); }
-        void onCallSucceeded( EconomyMethod::RefundPurchase, const EconomyRefundRequest&, const EconomyPurchaseReply& reply ) { applyTradeReply( reply ); }
-        void onCallSucceeded( EconomyMethod::GiftPurchase, const EconomyGiftRequest&, const EconomyPurchaseReply& reply ) { applyTradeReply( reply ); }
-        void onCallSucceeded( EconomyMethod::SellOnMarket, const EconomySellRequest&, const EconomyPurchaseReply& reply ) { applyTradeReply( reply ); }
-        void onCallSucceeded( EconomyMethod::BuyFromMarket, const EconomyListingRequest&, const EconomyPurchaseReply& reply ) { applyTradeReply( reply ); }
-        void onCallSucceeded( EconomyMethod::CancelListing, const EconomyListingRequest&, const EconomyPurchaseReply& reply ) { applyTradeReply( reply ); }
-        void onCallSucceeded( EconomyMethod::GetHistory, const EconomyHistoryRequest& request, const EconomyHistoryReply& reply );
-        void onCallSucceeded( EconomyMethod::BrowseMarket, const EconomyMarketRequest& request, const EconomyMarketReply& reply );
+        void onCallSucceeded( NetMessageKey<EconomyGetWalletMethod>, const OnlineNoBody& request, const EconomyWalletReply& reply );
+        void onCallSucceeded( NetMessageKey<EconomyPurchaseMethod>, const EconomyPurchaseRequest& request, const EconomyPurchaseReply& reply );
+        void onCallSucceeded( NetMessageKey<EconomyRedeemReceiptMethod>, const EconomyRedeemRequest& request, const EconomyRedeemReply& reply );
+        void onCallSucceeded( NetMessageKey<EconomyWithdrawPurchaseMethod>, const EconomyWithdrawRequest& request, const EconomyWithdrawReply& reply );
+        void onCallSucceeded( NetMessageKey<EconomyGetStashMethod>, const OnlineNoBody&, const EconomyStashReply& reply ) { applyStash( reply ); }
+        void onCallSucceeded( NetMessageKey<EconomyStashDepositMethod>, const EconomyStashMoveRequest&, const EconomyStashReply& reply ) { applyStash( reply ); }
+        void onCallSucceeded( NetMessageKey<EconomyStashWithdrawMethod>, const EconomyStashMoveRequest&, const EconomyStashReply& reply ) { applyStash( reply ); }
+        void onCallSucceeded( NetMessageKey<EconomyStashExpandMethod>, const OnlineNoBody&, const EconomyStashReply& reply ) { applyStash( reply ); }
+        void onCallSucceeded( NetMessageKey<EconomyRefundPurchaseMethod>, const EconomyRefundRequest&, const EconomyPurchaseReply& reply ) { applyTradeReply( reply ); }
+        void onCallSucceeded( NetMessageKey<EconomyGiftPurchaseMethod>, const EconomyGiftRequest&, const EconomyPurchaseReply& reply ) { applyTradeReply( reply ); }
+        void onCallSucceeded( NetMessageKey<EconomySellOnMarketMethod>, const EconomySellRequest&, const EconomyPurchaseReply& reply ) { applyTradeReply( reply ); }
+        void onCallSucceeded( NetMessageKey<EconomyBuyFromMarketMethod>, const EconomyListingRequest&, const EconomyPurchaseReply& reply ) { applyTradeReply( reply ); }
+        void onCallSucceeded( NetMessageKey<EconomyCancelListingMethod>, const EconomyListingRequest&, const EconomyPurchaseReply& reply ) { applyTradeReply( reply ); }
+        void onCallSucceeded( NetMessageKey<EconomyGetHistoryMethod>, const EconomyHistoryRequest& request, const EconomyHistoryReply& reply );
+        void onCallSucceeded( NetMessageKey<EconomyBrowseMarketMethod>, const EconomyMarketRequest& request, const EconomyMarketReply& reply );
         /** @brief 작업장 응답의 개체 상태를 캐시에 넣고 바뀐 잔액을 맞춥니다. */
-        void onCallSucceeded( EconomyMethod::UseWorkshop, const EconomyWorkshopRequest& request, const EconomyWorkshopReply& reply );
+        void onCallSucceeded( NetMessageKey<EconomyUseWorkshopMethod>, const EconomyWorkshopRequest& request, const EconomyWorkshopReply& reply );
         /** @brief 잔액 변경 알림을 받으면 바뀐 잔액을 캐시에 넣습니다. */
-        void onPush( EconomyMethod::BalanceChanged, const EconomyBalanceChanged& body );
+        void onPush( NetMessageKey<EconomyBalanceChangedPush>, const EconomyBalanceChanged& body );
         // OnlineClientService
         void onClientAccountChanged( OnlineServiceClient& client ) override;
 

@@ -59,14 +59,14 @@ namespace sw
                 return SW_LOCKEYREF( "HubKiosk", "RoleMember" );
             }
 
-            /** @brief 로그인한 세션으로 길드 요청 @p TMethod 를 냅니다. 세션이나 온라인 흐름이 없으면 false 입니다(결과는 서버 답이 알린다). */
-            template <typename TMethod>
-            static bool sendGuild( const typename TMethod::Request& request )
+            /** @brief 로그인한 세션으로 길드 요청 @p TKey 를 냅니다. 세션이나 온라인 흐름이 없으면 false 입니다(결과는 서버 답이 알린다). */
+            template <typename TKey>
+            static bool sendGuild( const typename SocialClient::MethodOf<TKey>::Request& request )
             {
                 const HubSignedFlow online{};
                 if ( online._pFlow == nullptr )
                     return false;
-                online._pFlow->getGuildModel().send<TMethod>( *online._pSession, request );
+                online._pFlow->getGuildModel().send<TKey>( *online._pSession, request );
                 return true;
             }
 
@@ -161,7 +161,7 @@ namespace sw
         else if ( isChannelKiosk() )
         {
             _replyState->beginRefresh();
-            HubReplyState::sendRead<ServerDirectoryMethod::ListChannels>( session.get<ServerDirectoryClient>(), OnlineNoBody{}, _replyState );
+            HubReplyState::sendRead<ServerDirectoryListChannelsMethod>( session.get<ServerDirectoryClient>(), OnlineNoBody{}, _replyState );
         }
         else if ( isGuildKiosk() )
         {
@@ -408,104 +408,104 @@ namespace sw
 
     bool HubOnlineKioskComponent::guildCreate( const hashed_string& /*id*/, int32 /*argument*/ )
     {
-        return HubOnlineKioskComponentInternal::sendGuild<SocialMethod::GuildCreate>( SocialTextRequest{ _guildName } );
+        return HubOnlineKioskComponentInternal::sendGuild<SocialGuildCreateMethod>( SocialTextRequest{ _guildName } );
     }
 
     bool HubOnlineKioskComponent::guildAccept( const hashed_string& /*id*/, int32 argument )
     {
-        return HubOnlineKioskComponentInternal::sendGuild<SocialMethod::GuildAccept>( GuildIDRequest{ findShownID( argument ) } );
+        return HubOnlineKioskComponentInternal::sendGuild<SocialGuildAcceptMethod>( GuildIDRequest{ findShownID( argument ) } );
     }
 
     bool HubOnlineKioskComponent::guildApply( const hashed_string& /*id*/, int32 argument )
     {
-        return HubOnlineKioskComponentInternal::sendGuild<SocialMethod::GuildApply>( GuildIDRequest{ findShownID( argument ) } );
+        return HubOnlineKioskComponentInternal::sendGuild<SocialGuildApplyMethod>( GuildIDRequest{ findShownID( argument ) } );
     }
 
     bool HubOnlineKioskComponent::guildLeave( const hashed_string& /*id*/, int32 /*argument*/ )
     {
-        return HubOnlineKioskComponentInternal::sendGuild<SocialMethod::GuildLeave>( OnlineNoBody{} );
+        return HubOnlineKioskComponentInternal::sendGuild<SocialGuildLeaveMethod>( OnlineNoBody{} );
     }
 
     bool HubOnlineKioskComponent::guildApprove( const hashed_string& /*id*/, int32 argument )
     {
-        return HubOnlineKioskComponentInternal::sendGuild<SocialMethod::GuildApprove>( SocialAccountRequest{ findShownID( argument ) } );
+        return HubOnlineKioskComponentInternal::sendGuild<SocialGuildApproveMethod>( SocialAccountRequest{ findShownID( argument ) } );
     }
 
     bool HubOnlineKioskComponent::guildReject( const hashed_string& /*id*/, int32 argument )
     {
-        return HubOnlineKioskComponentInternal::sendGuild<SocialMethod::GuildReject>( SocialAccountRequest{ findShownID( argument ) } );
+        return HubOnlineKioskComponentInternal::sendGuild<SocialGuildRejectMethod>( SocialAccountRequest{ findShownID( argument ) } );
     }
 
     bool HubOnlineKioskComponent::guildPromote( const hashed_string& /*id*/, int32 argument )
     {
-        return HubOnlineKioskComponentInternal::sendGuild<SocialMethod::GuildSetRole>( GuildRoleRequest{ findShownID( argument ), GuildRole::Officer } );
+        return HubOnlineKioskComponentInternal::sendGuild<SocialGuildSetRoleMethod>( GuildRoleRequest{ findShownID( argument ), GuildRole::Officer } );
     }
 
     bool HubOnlineKioskComponent::guildDemote( const hashed_string& /*id*/, int32 argument )
     {
-        return HubOnlineKioskComponentInternal::sendGuild<SocialMethod::GuildSetRole>( GuildRoleRequest{ findShownID( argument ), GuildRole::Member } );
+        return HubOnlineKioskComponentInternal::sendGuild<SocialGuildSetRoleMethod>( GuildRoleRequest{ findShownID( argument ), GuildRole::Member } );
     }
 
     bool HubOnlineKioskComponent::guildKick( const hashed_string& /*id*/, int32 argument )
     {
-        return HubOnlineKioskComponentInternal::sendGuild<SocialMethod::GuildKick>( SocialAccountRequest{ findShownID( argument ) } );
+        return HubOnlineKioskComponentInternal::sendGuild<SocialGuildKickMethod>( SocialAccountRequest{ findShownID( argument ) } );
     }
 
     bool HubOnlineKioskComponent::guildOpen( const hashed_string& /*id*/, int32 argument )
     {
-        return HubOnlineKioskComponentInternal::sendGuild<SocialMethod::GuildSetJoinPolicy>( GuildJoinPolicyRequest{ static_cast<uint8>( argument != 0 ? SW_TRUE : SW_FALSE ) } );
+        return HubOnlineKioskComponentInternal::sendGuild<SocialGuildSetJoinPolicyMethod>( GuildJoinPolicyRequest{ static_cast<uint8>( argument != 0 ? SW_TRUE : SW_FALSE ) } );
     }
 
     bool HubOnlineKioskComponent::guildDeposit( const hashed_string& /*id*/, int32 argument )
     {
-        return HubOnlineKioskComponentInternal::sendGuild<SocialMethod::GuildDeposit>( GuildAssetRequest{ LedgerAssetID::parseOrEmpty( findShownName( argument ) ), _amount, kInvalidAccountID } );
+        return HubOnlineKioskComponentInternal::sendGuild<SocialGuildDepositMethod>( GuildAssetRequest{ LedgerAssetID::parseOrEmpty( findShownName( argument ) ), _amount, kInvalidAccountID } );
     }
 
     bool HubOnlineKioskComponent::guildWithdraw( const hashed_string& /*id*/, int32 argument )
     {
-        return HubOnlineKioskComponentInternal::sendGuild<SocialMethod::GuildWithdraw>( GuildAssetRequest{ LedgerAssetID::parseOrEmpty( findShownName( argument ) ), _amount, findShownID( argument ) } );
+        return HubOnlineKioskComponentInternal::sendGuild<SocialGuildWithdrawMethod>( GuildAssetRequest{ LedgerAssetID::parseOrEmpty( findShownName( argument ) ), _amount, findShownID( argument ) } );
     }
 
     bool HubOnlineKioskComponent::guildCheckIn( const hashed_string& /*id*/, int32 /*argument*/ )
     {
-        return HubOnlineKioskComponentInternal::sendGuild<SocialMethod::GuildCheckIn>( OnlineNoBody{} );
+        return HubOnlineKioskComponentInternal::sendGuild<SocialGuildCheckInMethod>( OnlineNoBody{} );
     }
 
     bool HubOnlineKioskComponent::guildDonate( const hashed_string& /*id*/, int32 /*argument*/ )
     {
-        return HubOnlineKioskComponentInternal::sendGuild<SocialMethod::GuildDonate>( GuildDonateRequest{ _amount } );
+        return HubOnlineKioskComponentInternal::sendGuild<SocialGuildDonateMethod>( GuildDonateRequest{ _amount } );
     }
 
     bool HubOnlineKioskComponent::guildBuff( const hashed_string& /*id*/, int32 argument )
     {
-        return HubOnlineKioskComponentInternal::sendGuild<SocialMethod::GuildActivateBuff>( GuildNamedRequest{ findShownName( argument ) } );
+        return HubOnlineKioskComponentInternal::sendGuild<SocialGuildActivateBuffMethod>( GuildNamedRequest{ findShownName( argument ) } );
     }
 
     bool HubOnlineKioskComponent::guildBase( const hashed_string& /*id*/, int32 argument )
     {
-        return HubOnlineKioskComponentInternal::sendGuild<SocialMethod::GuildClaimBase>( GuildNamedRequest{ findShownName( argument ) } );
+        return HubOnlineKioskComponentInternal::sendGuild<SocialGuildClaimBaseMethod>( GuildNamedRequest{ findShownName( argument ) } );
     }
 
     bool HubOnlineKioskComponent::guildInvite( const hashed_string& /*id*/, int32 /*argument*/ )
     {
         const string text = getTypedText();
-        return HubOnlineKioskComponentInternal::isGuildTextUsable( text ) && HubOnlineKioskComponentInternal::sendGuild<SocialMethod::GuildInviteByName>( SocialTextRequest{ text } );
+        return HubOnlineKioskComponentInternal::isGuildTextUsable( text ) && HubOnlineKioskComponentInternal::sendGuild<SocialGuildInviteByNameMethod>( SocialTextRequest{ text } );
     }
 
     bool HubOnlineKioskComponent::guildAnnounce( const hashed_string& /*id*/, int32 /*argument*/ )
     {
         const string text = getTypedText();
-        return HubOnlineKioskComponentInternal::isGuildTextUsable( text ) && HubOnlineKioskComponentInternal::sendGuild<SocialMethod::GuildSetAnnouncement>( SocialTextRequest{ text } );
+        return HubOnlineKioskComponentInternal::isGuildTextUsable( text ) && HubOnlineKioskComponentInternal::sendGuild<SocialGuildSetAnnouncementMethod>( SocialTextRequest{ text } );
     }
 
     bool HubOnlineKioskComponent::guildGrant( const hashed_string& /*id*/, int32 argument )
     {
-        return HubOnlineKioskComponentInternal::sendGuild<SocialMethod::GuildGrantWithdrawal>( GuildWithdrawalGrantRequest{ findShownID( argument ), LedgerAssetID::parseOrEmpty( findShownName( argument ) ), _grantLimit } );
+        return HubOnlineKioskComponentInternal::sendGuild<SocialGuildGrantWithdrawalMethod>( GuildWithdrawalGrantRequest{ findShownID( argument ), LedgerAssetID::parseOrEmpty( findShownName( argument ) ), _grantLimit } );
     }
 
     bool HubOnlineKioskComponent::guildRevoke( const hashed_string& /*id*/, int32 argument )
     {
-        return HubOnlineKioskComponentInternal::sendGuild<SocialMethod::GuildRevokeWithdrawal>( GuildWithdrawalGrantRequest{ findShownID( argument ), LedgerAssetID::parseOrEmpty( findShownName( argument ) ), 0 } );
+        return HubOnlineKioskComponentInternal::sendGuild<SocialGuildRevokeWithdrawalMethod>( GuildWithdrawalGrantRequest{ findShownID( argument ), LedgerAssetID::parseOrEmpty( findShownName( argument ) ), 0 } );
     }
 
     void HubOnlineKioskComponent::populatePostRows( OnlineSessionSubsystem& session )
@@ -668,7 +668,7 @@ namespace sw
             if ( const shared_ptr<HubReplyState> state = weak.lock() )
                 state->recordChannelMove( result._errorCode, result._reply._channelResult );
         };
-        (void)pSession->get<ServerDirectoryClient>().call<ServerDirectoryMethod::EnterChannel>( request, SW_DELEGATE_LAMBDA( OnlineReplyDelegate<ServerDirectoryMethod::EnterChannel>, onReply ) );
+        (void)pSession->get<ServerDirectoryClient>().call<ServerDirectoryEnterChannelMethod>( request, SW_DELEGATE_LAMBDA( OnlineReplyDelegate<ChannelReply>, onReply ) );
         return true;
     }
 

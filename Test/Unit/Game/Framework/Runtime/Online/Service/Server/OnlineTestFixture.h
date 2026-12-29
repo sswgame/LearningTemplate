@@ -22,7 +22,7 @@
 #include "Game/Framework/Runtime/Online/Bus/ServerBusTopic.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/MemoryCacheStore.h"
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
-#include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolRegistry.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineServiceClient.h"
 #include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
@@ -37,22 +37,6 @@
 
 namespace sw::test
 {
-    /** @brief 메서드가 없는 테스트 키트의 메서드 이름입니다. 열거자가 없으므로 등록 항목이 리플렉션에서 이름을 찾지 않습니다(`OnlineProtocolEntry::computeMethodHash`). */
-    enum class TestNoMethodID : uint8
-    {
-        Count,
-    };
-
-    /** @brief @p RangeBase 영역의 빈 메서드 표입니다. */
-    template <uint16 RangeBase>
-    struct TestEmptyMethodTable : OnlineMethodTable<TestNoMethodID, RangeBase, OnlineNoPushID>
-    {
-    };
-
-    /** @brief @p RangeBase 영역의 빈 프로토콜 표입니다. 영역만 다른 등록 항목 여럿을 만드는 호스트 · 레지스트리 테스트가 씁니다. */
-    template <uint16 RangeBase>
-    using TestEmptyProtocolTable = OnlineProtocolTable<TestEmptyMethodTable<RangeBase>, OnlineMethodList<>, OnlinePushList<>>;
-
     /** @brief 온라인 테스트가 함께 쓰는 프로토콜 항목입니다. */
     struct SW_GAME_API OnlineTestProtocolUtil
     {
@@ -63,6 +47,10 @@ namespace sw::test
          */
         static const OnlineProtocolEntry& getLoginProtocol();
     };
+
+    /** @brief @p RangeBase 영역의 빈 프로토콜 표입니다. 영역만 다른 등록 항목 여럿을 만드는 호스트 · 레지스트리 테스트가 씁니다. */
+    template <uint16 RangeBase>
+    using TestEmptyProtocolTable = OnlineProtocolTable<OnlineTestProtocolUtil, RangeBase, OnlineMethodList<>, OnlinePushList<>>;
 
     /**
      * @brief 테스트의 시각 둘입니다. 서버 루프는 유닉스 시각, 클라이언트는 단조 시각을 받으므로 따로 들고, 감기는 같은 길이로 둘 다 민다.

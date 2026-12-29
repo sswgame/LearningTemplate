@@ -14,36 +14,13 @@
 
 #include "Game/Framework/Kits/Feature/Online/Trade/Runtime/TradeTypes.h"
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
-#include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolRegistry.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    /** @brief 거래 메서드 이름입니다. 열거자 순서가 와이어 번호(`OnlineMethodTable`)입니다. 새 메서드는 `Count` 앞에만 더합니다. */
-    ENUM()
-    enum class TradeMethodID : uint8
-    {
-        Invite,
-        Respond,
-        SetOffer,
-        Lock,
-        Confirm,
-        Cancel,
-        Count,
-    };
-
-    /** @brief 거래 알림 이름입니다. 열거자 순서가 와이어 번호(`OnlineMethodTable`)입니다. 새 알림은 `Count` 앞에만 더합니다. */
-    ENUM()
-    enum class TradePushID : uint8
-    {
-        Invited,
-        Update,
-        Closed,
-        Count,
-    };
-
     /** @brief 신청(`Invite`)의 요청입니다. */
     REFLECT()
     struct TradeInviteRequest
@@ -125,27 +102,29 @@ namespace sw
         vector<LedgerBalance> _balances{}; ///< 상한은 양쪽 항목 수(`TradeConstant::kMaxLegsPerSide` 의 두 배)이다
     };
 
-    /** @brief Trade 메서드 표입니다. 번호는 열거자 순서에서 나오고, 요청 · 응답의 짝과 호출 규칙은 서술자가 정합니다. */
-    struct TradeMethod : OnlineMethodTable<TradeMethodID, OnlineMethodRange::kTrade, TradePushID>
-    {
-        using Invite   = Method<MethodID::Invite, TradeInviteRequest, TradeReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 상대의 표시 이름을 받는다
-        using Respond  = Method<MethodID::Respond, TradeRespondRequest, TradeReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using SetOffer = Method<MethodID::SetOffer, TradeOfferRequest, TradeReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using Lock     = Method<MethodID::Lock, TradeIDRequest, TradeReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using Confirm  = Method<MethodID::Confirm, TradeConfirmRequest, TradeReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 내가 본 내 제시 버전, 내가 본 상대 제시 버전을 받는다
-        using Cancel   = Method<MethodID::Cancel, TradeIDRequest, TradeReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using Invited  = Push<PushID::Invited, TradeNotification>; ///< 초대받았다는 알림이며 스냅샷을 싣는다
-        using Update   = Push<PushID::Update, TradeNotification>;  ///< 바뀌었다는 알림이며 스냅샷을 싣는다
-        using Closed   = Push<PushID::Closed, TradeNotification>;  ///< 닫혔다는 알림이며 스냅샷을 싣고 정산이면 잔액도 싣는다
-    };
-
     /**
      * @struct TradeProtocol
      * @brief 거래 키트의 메시지 타입 목록과 등록 항목입니다. 본문은 스키마 결합형이며 `MessageTypes::write` · `read` 로만 쓰고 읽습니다.
      */
     struct SW_KIT_API TradeProtocol
     {
-        using Table        = OnlineProtocolTable<TradeMethod, OnlineMethodList<TradeMethod::Invite, TradeMethod::Respond, TradeMethod::SetOffer, TradeMethod::Lock, TradeMethod::Confirm, TradeMethod::Cancel>, OnlinePushList<TradeMethod::Invited, TradeMethod::Update, TradeMethod::Closed>>;
+        using Table        = OnlineProtocolTable<TradeProtocol, OnlineMethodRange::kTrade,
+                                                 OnlineMethodList<
+                                                     // 상대의 표시 이름을 받는다
+                                                     OnlineMethodDesc<struct TradeInviteMethod, TradeInviteRequest, TradeReply, OnlineMethodFlag::RequiresIdempotencyKey>,
+                                                     OnlineMethodDesc<struct TradeRespondMethod, TradeRespondRequest, TradeReply, OnlineMethodFlag::RequiresIdempotencyKey>,
+                                                     OnlineMethodDesc<struct TradeSetOfferMethod, TradeOfferRequest, TradeReply, OnlineMethodFlag::RequiresIdempotencyKey>,
+                                                     OnlineMethodDesc<struct TradeLockMethod, TradeIDRequest, TradeReply, OnlineMethodFlag::RequiresIdempotencyKey>,
+                                                     // 내가 본 내 제시 버전, 내가 본 상대 제시 버전을 받는다
+                                                     OnlineMethodDesc<struct TradeConfirmMethod, TradeConfirmRequest, TradeReply, OnlineMethodFlag::RequiresIdempotencyKey>,
+                                                     OnlineMethodDesc<struct TradeCancelMethod, TradeIDRequest, TradeReply, OnlineMethodFlag::RequiresIdempotencyKey>>,
+                                                 OnlinePushList<
+                                                     // 초대받았다는 알림이며 스냅샷을 싣는다
+                                                     OnlinePushDesc<struct TradeInvitedPush, TradeNotification>,
+                                                     // 바뀌었다는 알림이며 스냅샷을 싣는다
+                                                     OnlinePushDesc<struct TradeUpdatePush, TradeNotification>,
+                                                     // 닫혔다는 알림이며 스냅샷을 싣고 정산이면 잔액도 싣는다
+                                                     OnlinePushDesc<struct TradeClosedPush, TradeNotification>>>;
         using MessageTypes = Table::MessageTypes;
         using ResultName   = TradeResult;
 

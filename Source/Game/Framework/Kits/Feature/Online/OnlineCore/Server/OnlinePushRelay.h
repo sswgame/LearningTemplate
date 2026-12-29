@@ -1,11 +1,11 @@
 /**
  * @file OnlinePushRelay.h
  * @brief 다른 서버에 접속한 계정에게 가는 클라이언트 알림의 중계 봉투와, 받는 서버가 그 봉투를 자기 빌드의 알림으로 바꾸는 등록 테이블입니다.
- * @details - 알림 번호(메서드 테이블의 열거자 순서)와 알림 본문(B)은 빌드마다 다를 수 있으므로 봉투는 그것을 싣지 않습니다. 알림 열거형 정규 이름, 열거자 이름, 본문 타입 정규 이름,
+ * @details - 알림 번호(프로토콜 표의 줄 순서)와 알림 본문(B)은 빌드마다 다를 수 있으므로 봉투는 그것을 싣지 않습니다. 알림 이름표 정규 이름, 본문 타입 정규 이름,
  *            본문의 A(본문 타입의 `kBusVersion` 머리)를 싣고, 받는 서버가 자기 빌드의 번호와 B 로 다시 씁니다. 그래서 클라이언트는 언제나 접속한 서버 빌드의 B 를 받습니다.
- *          - 중계할 수 있는 알림은 키트 서버 `.cpp` 가 이름 공간 범위의 `OnlinePushRelayEntry` 로 등록합니다(메서드 테이블, 알림 열거자, 키트 메시지 목록, 본문 타입).
- *            등록하지 않은 알림, 본문 타입이 다른 알림, 본문을 읽지 못한 알림은 받는 쪽의 기록(`OnlinePushRelayLog`)이 세고 (열거형, 열거자)마다 한 번 오류 로그를 남긴 뒤 버립니다.
- *          - 열거자 이름을 바꾸면 섞인 동안 옛 빌드가 보낸 중계를 찾지 못합니다(위험 10).
+ *          - 중계할 수 있는 알림은 키트 서버 `.cpp` 가 이름 공간 범위의 `OnlinePushRelayEntry` 로 등록합니다(알림 이름표, 키트의 프로토콜 표).
+ *            등록하지 않은 알림, 본문 타입이 다른 알림, 본문을 읽지 못한 알림은 받는 쪽의 기록(`OnlinePushRelayLog`)이 세고 알림마다 한 번 오류 로그를 남긴 뒤 버립니다.
+ *          - 이름표를 바꾸면 섞인 동안 옛 빌드가 보낸 중계를 찾지 못합니다(위험 10).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -21,7 +21,8 @@
 #include "Game/Framework/Runtime/Online/Bus/ServerBusTopic.h"
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
 
-#include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Network/Message/INetMessageHandler.h"
+#include "Foundation/Reflection/ReflectTypeName.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
@@ -45,7 +46,7 @@ namespace sw
         OnlinePushRelayLog( const OnlinePushRelayLog& )            = delete;
         OnlinePushRelayLog& operator=( const OnlinePushRelayLog& ) = delete;
 
-        /** @brief 버린 중계 @p relay 를 셉니다. 로그는 (열거형, 열거자, 이유)마다 한 번입니다. */
+        /** @brief 버린 중계 @p relay 를 셉니다. 로그는 (알림, 이유)마다 한 번입니다. */
         void recordRejected( const OnlinePushRelay& relay, const utf8* pReason ) const;
 
     private:
@@ -58,13 +59,10 @@ namespace sw
     {
         REFLECT_BODY();
         static constexpr uint32 kBusVersion      = 0;   ///< 의미 버전
-        static constexpr int32  kMaxTypeNameSize = 128; ///< `_pushEnum` · `_bodyType` 의 정규 이름 길이
-        static constexpr int32  kMaxPushNameSize = 64;
+        static constexpr int32  kMaxTypeNameSize = 128; ///< `_pushName` · `_bodyType` 의 정규 이름 길이
 
         PROPERTY( MaxCount = kMaxTypeNameSize )
-        string _pushEnum{}; ///< 알림 열거형의 정규 이름(`typeFullyQualifiedName<XxxPushName>`)
-        PROPERTY( MaxCount = kMaxPushNameSize )
-        string _pushName{}; ///< 알림 열거자 이름
+        string _pushName{}; ///< 알림 이름표의 정규 이름(`typeFullyQualifiedName<MailboxNewMailPush>`)
         PROPERTY( MaxCount = kMaxTypeNameSize )
         string _bodyType{}; ///< 본문 타입의 정규 이름
         PROPERTY( MaxCount = IServerBusTransport::kMaxMessageSize, Min = 0, Max = 255 )
@@ -74,33 +72,22 @@ namespace sw
         PROPERTY()
         AccountID _senderID{ kInvalidAccountID }; ///< 이 알림을 낳은 계정(초대한 사람)이다. 받는 서버가 받는 계정의 차단으로 거른다. 시스템 알림은 `kInvalidAccountID` 이다
 
-        /** @brief 알림 @p pushName 과 본문 @p body 로 봉투를 만듭니다. 열거자에 리플렉션 이름이 없거나 본문을 쓰지 못하면 오류 로그를 남기고 false 입니다. */
-        template <typename TPushName, typename TBody>
-        [[nodiscard]] static bool tryMake( const AccountID accountID, const TPushName pushName, const TBody& body, OnlinePushRelay& outRelay )
+        /** @brief 이름표 @p TKey 알림과 본문 @p body 로 봉투를 만듭니다. 본문을 쓰지 못하면 오류 로그를 남기고 false 입니다. */
+        template <typename TKey, typename TBody>
+        [[nodiscard]] static bool tryMake( const AccountID accountID, const TBody& body, OnlinePushRelay& outRelay )
         {
             static_assert( HasServerBusVersion<TBody>::value, "a relayed push body declares its semantic version as 'static constexpr uint32 kBusVersion'" );
-            const hashed_string pushEnum = typeFullyQualifiedName<TPushName>();
-            const utf8*         pName    = EnumNameCache::findEnumName( pushEnum, static_cast<int64>( pushName ) );
-            if ( pName == nullptr )
-            {
-                recordMissingPushName( pushEnum, static_cast<int64>( pushName ) );
-                return false;
-            }
             outRelay._accountID = accountID;
-            outRelay._pushEnum  = pushEnum.c_str();
-            outRelay._pushName  = pName;
+            outRelay._pushName  = typeFullyQualifiedName<TKey>().c_str();
             outRelay._bodyType  = TBody::StaticType()->_fullyQualifiedName.c_str();
             return MixedBuildCodec::encode( TBody::kBusVersion, body, outRelay._bodyBytes );
         }
 
         /**
          * @brief 이 빌드의 알림 번호와 B 본문으로 바꿉니다(항목은 `OnlinePushRelayEntry::find`).
-         * @return 항목이 없거나, 본문 타입이 다르거나, 본문을 읽지 못하면 @p log 가 세고 (열거형, 열거자, 이유)마다 한 번 오류 로그를 남긴 뒤 false 입니다.
+         * @return 항목이 없거나, 본문 타입이 다르거나, 본문을 읽지 못하면 @p log 가 세고 (알림, 이유)마다 한 번 오류 로그를 남긴 뒤 false 입니다.
          */
         [[nodiscard]] bool convert( uint16& outType, BitWriter& outBody, const OnlinePushRelayLog& log ) const;
-
-    private:
-        static void recordMissingPushName( const hashed_string& pushEnum, int64 value );
     };
 
     /**
@@ -120,20 +107,20 @@ namespace sw
 
         /**
          * @param pName 로그와 목록에 쓰는 이름(문자열 리터럴, 빌드 안에서 하나뿐)입니다.
-         * 나머지는 알림 서술자(`XxxMethod::NewMail`)와 키트 메시지 목록(`XxxProtocol::MessageTypes`)입니다. 열거자와 본문 타입이 서술자 하나에서 나와 짝이 어긋날 수 없습니다.
+         * 나머지는 알림 이름표(`NetMessageKey<MailboxNewMailPush>{}`)와 키트의 프로토콜 표(`MailboxProtocol::Table{}`)입니다. 번호와 본문 타입이 표의 줄 하나에서 나와 짝이 어긋날 수 없습니다.
          */
-        template <typename TPush, typename TMessageTypes>
-        OnlinePushRelayEntry( const utf8* pName, TPush, TMessageTypes, source_location site = source_location::current() )
-            : OnlinePushRelayEntry( pName, TPush::kType, static_cast<int64>( TPush::kName ), &typeFullyQualifiedName<typename TPush::PushType>, &getBodyFullyQualifiedName<typename TPush::Body>,
-                                    &convertBody<TMessageTypes, typename TPush::Body>, site )
+        template <typename TKey, typename TTable>
+        OnlinePushRelayEntry( const utf8* pName, NetMessageKey<TKey>, TTable, source_location site = source_location::current() )
+            : OnlinePushRelayEntry( pName, TTable::template getPushTypeOf<TKey>(), &typeFullyQualifiedName<TKey>, &getBodyFullyQualifiedName<typename TTable::template PushOf<TKey>::Body>,
+                                    &convertBody<typename TTable::MessageTypes, typename TTable::template PushOf<TKey>::Body>, site )
         {
-            static_assert( HasServerBusVersion<typename TPush::Body>::value, "a relayed push body declares its semantic version as 'static constexpr uint32 kBusVersion'" );
+            static_assert( HasServerBusVersion<typename TTable::template PushOf<TKey>::Body>::value, "a relayed push body declares its semantic version as 'static constexpr uint32 kBusVersion'" );
         }
 
         OnlinePushRelayEntry( const OnlinePushRelayEntry& )            = delete;
         OnlinePushRelayEntry& operator=( const OnlinePushRelayEntry& ) = delete;
 
-        /** @brief @p relay 가 이 알림(열거형 정규 이름, 열거자 이름)이면 true 입니다. */
+        /** @brief @p relay 가 이 알림(이름표 정규 이름)이면 true 입니다. */
         bool matches( const OnlinePushRelay& relay ) const;
 
         const utf8* getEntryName() const { return _pName; }
@@ -150,7 +137,7 @@ namespace sw
         using FullyQualifiedNameFunction = hashed_string ( * )();
         using ConvertFunction            = bool ( * )( const vector<uint8>& bodyBytes, BitWriter& outBody );
 
-        OnlinePushRelayEntry( const utf8* pName, uint16 type, int64 pushValue, FullyQualifiedNameFunction pGetPushEnumFullyQualifiedName, FullyQualifiedNameFunction pGetBodyFullyQualifiedName, ConvertFunction pConvert, source_location site );
+        OnlinePushRelayEntry( const utf8* pName, uint16 type, FullyQualifiedNameFunction pGetPushFullyQualifiedName, FullyQualifiedNameFunction pGetBodyFullyQualifiedName, ConvertFunction pConvert, source_location site );
 
         template <typename TBody>
         static hashed_string getBodyFullyQualifiedName()
@@ -173,10 +160,9 @@ namespace sw
 
     private:
         const utf8*                                     _pName;
-        FullyQualifiedNameFunction                      _pGetPushEnumFullyQualifiedName;
+        FullyQualifiedNameFunction                      _pGetPushFullyQualifiedName;
         FullyQualifiedNameFunction                      _pGetBodyFullyQualifiedName;
         ConvertFunction                                 _pConvert;
-        int64                                           _pushValue;
         uint16                                          _type;
         StaticAutoRegister<const OnlinePushRelayEntry*> _autoRegister; ///< 칸을 다 채운 뒤 만들어 먼저 사라진다
     };

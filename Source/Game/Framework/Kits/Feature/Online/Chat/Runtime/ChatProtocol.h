@@ -18,34 +18,13 @@
 
 #include "Game/Framework/Kits/Feature/Online/Chat/Runtime/ChatTypes.h"
 #include "Game/Framework/Runtime/Online/Bus/ServerBusTopic.h"
-#include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolRegistry.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    /** @brief 채팅 메서드 이름입니다. 열거자 순서가 와이어 번호(`OnlineMethodTable`)입니다. 새 메서드는 `Count` 앞에만 더합니다. */
-    ENUM()
-    enum class ChatMethodID : uint8
-    {
-        Join,
-        Leave,
-        Send,
-        Whisper,
-        History,
-        Report,
-        Count,
-    };
-
-    /** @brief 채팅 알림 이름입니다. 열거자 순서가 와이어 번호(`OnlineMethodTable`)입니다. 새 알림은 `Count` 앞에만 더합니다. */
-    ENUM()
-    enum class ChatPushID : uint8
-    {
-        Message,
-        Count,
-    };
-
     /** @brief 그룹 채널(길드 · 파티)에서 계정 하나를 뺐다는 서버 버스 본문입니다. 그 계정이 다른 서버에 접속해 있어도 그 서버의 채널 멤버에서 빠진다(감사 O-18). */
     REFLECT()
     struct SW_KIT_API ChatMemberRemoval
@@ -170,18 +149,6 @@ namespace sw
         ChatResult _result{ ChatResult::Ok }; ///< 멤버가 아니면 `NotMember`
     };
 
-    /** @brief Chat 메서드 표입니다. 번호는 열거자 순서에서 나오고, 요청 · 응답의 짝과 호출 규칙은 서술자가 정합니다. */
-    struct ChatMethod : OnlineMethodTable<ChatMethodID, OnlineMethodRange::kChat, ChatPushID>
-    {
-        using Join    = Method<MethodID::Join, ChatChannelRequest, ChatResultReply, OnlineMethodFlag::IdempotentSet>;
-        using Leave   = Method<MethodID::Leave, ChatChannelRequest, ChatResultReply, OnlineMethodFlag::IdempotentRemove>;
-        using Send    = Method<MethodID::Send, ChatSendRequest, ChatSendReply, OnlineMethodFlag::RequiresIdempotencyKey>;       ///< 거른 메시지(되울림)를 돌려준다
-        using Whisper = Method<MethodID::Whisper, ChatWhisperRequest, ChatSendReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 거른 메시지를 돌려준다
-        using History = Method<MethodID::History, ChatHistoryRequest, ChatHistoryReply, OnlineMethodFlag::ReadOnly>;            ///< 채널 id(귓속말은 기록 키), 커서, 개수를 받아 최근 메시지부터 목록과 다음 커서를 돌려준다
-        using Report  = Method<MethodID::Report, ChatReportRequest, ChatResultReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 메시지와 그 앞 기록을 스냅숏으로 신고 테이블에 남긴다
-        using Message = Push<PushID::Message, ChatMessage>;                                                                     ///< 메시지 하나이다. 채널 메시지나 귓속말이다
-    };
-
     /**
      * @struct ChatProtocol
      * @brief 채팅 키트의 메시지 타입 목록, 등록 항목, 기록 레코드 코덱입니다. 본문은 스키마 결합형이며 `MessageTypes::write` · `read` 로만 쓰고 읽습니다.
@@ -189,7 +156,21 @@ namespace sw
      */
     struct SW_KIT_API ChatProtocol
     {
-        using Table        = OnlineProtocolTable<ChatMethod, OnlineMethodList<ChatMethod::Join, ChatMethod::Leave, ChatMethod::Send, ChatMethod::Whisper, ChatMethod::History, ChatMethod::Report>, OnlinePushList<ChatMethod::Message>>;
+        using Table        = OnlineProtocolTable<ChatProtocol, OnlineMethodRange::kChat,
+                                                 OnlineMethodList<
+                                                     OnlineMethodDesc<struct ChatJoinMethod, ChatChannelRequest, ChatResultReply, OnlineMethodFlag::IdempotentSet>,
+                                                     OnlineMethodDesc<struct ChatLeaveMethod, ChatChannelRequest, ChatResultReply, OnlineMethodFlag::IdempotentRemove>,
+                                                     // 거른 메시지(되울림)를 돌려준다
+                                                     OnlineMethodDesc<struct ChatSendMethod, ChatSendRequest, ChatSendReply, OnlineMethodFlag::RequiresIdempotencyKey>,
+                                                     // 거른 메시지를 돌려준다
+                                                     OnlineMethodDesc<struct ChatWhisperMethod, ChatWhisperRequest, ChatSendReply, OnlineMethodFlag::RequiresIdempotencyKey>,
+                                                     // 채널 id(귓속말은 기록 키), 커서, 개수를 받아 최근 메시지부터 목록과 다음 커서를 돌려준다
+                                                     OnlineMethodDesc<struct ChatHistoryMethod, ChatHistoryRequest, ChatHistoryReply, OnlineMethodFlag::ReadOnly>,
+                                                     // 메시지와 그 앞 기록을 스냅숏으로 신고 테이블에 남긴다
+                                                     OnlineMethodDesc<struct ChatReportMethod, ChatReportRequest, ChatResultReply, OnlineMethodFlag::RequiresIdempotencyKey>>,
+                                                 OnlinePushList<
+                                                     // 메시지 하나이다. 채널 메시지나 귓속말이다
+                                                     OnlinePushDesc<struct ChatMessagePush, ChatMessage>>>;
         using MessageTypes = Table::MessageTypes;
         using ResultName   = ChatResult;
 

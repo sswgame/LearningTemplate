@@ -30,7 +30,7 @@ namespace sw
     {
     }
 
-    void EconomyClient::onPush( EconomyMethod::BalanceChanged, const EconomyBalanceChanged& body )
+    void EconomyClient::onPush( NetMessageKey<EconomyBalanceChangedPush>, const EconomyBalanceChanged& body )
     {
         applyChangedBalances( body._balances );
     }
@@ -152,7 +152,7 @@ namespace sw
                 VectorUtil::removeAt( _pendingWears, 0 );
         }
         _bWearSending = SW_TRUE; // 보내지 못한 요청은 `call` 안에서 바로 답한다
-        (void)call<EconomyMethod::UseWorkshop>( _wearRequest, SW_DELEGATE_METHOD( OnlineReplyDelegate<EconomyMethod::UseWorkshop>, &EconomyClient::onWearReplied, this ), _wearKey );
+        (void)call<EconomyUseWorkshopMethod>( _wearRequest, SW_DELEGATE_METHOD( OnlineReplyDelegate<EconomyWorkshopReply>, &EconomyClient::onWearReplied, this ), _wearKey );
         return true;
     }
 
@@ -169,7 +169,7 @@ namespace sw
         _wearKey = NetIdempotencyKey{};
         ++_revision;
         if ( bAccepted && result._reply._bReplayed == SW_TRUE )
-            (void)call<EconomyMethod::GetWallet>( OnlineReplyDelegate<EconomyMethod::GetWallet>{} ); // 재생 응답의 상태는 그때 것이다. 그 뒤에 고쳤을 수 있다
+            (void)call<EconomyGetWalletMethod>( OnlineReplyDelegate<EconomyWalletReply>{} ); // 재생 응답의 상태는 그때 것이다. 그 뒤에 고쳤을 수 있다
         (void)flushWear();
     }
 
@@ -190,10 +190,10 @@ namespace sw
             return bInstance && VectorUtil::findBy<&LedgerItem::_assetID>( _items, balance._assetID ) == nullptr;
         } );
         if ( pUnknown != nullptr )
-            (void)call<EconomyMethod::GetWallet>( OnlineReplyDelegate<EconomyMethod::GetWallet>{} );
+            (void)call<EconomyGetWalletMethod>( OnlineReplyDelegate<EconomyWalletReply>{} );
     }
 
-    void EconomyClient::onCallSucceeded( EconomyMethod::GetWallet, const OnlineNoBody&, const EconomyWalletReply& reply )
+    void EconomyClient::onCallSucceeded( NetMessageKey<EconomyGetWalletMethod>, const OnlineNoBody&, const EconomyWalletReply& reply )
     {
         _monthPaid        = reply._monthPaid;
         _purchaseUses     = reply._purchaseUses;
@@ -202,7 +202,7 @@ namespace sw
         applyBalances( reply._balances, EconomyBalanceUpdate::Snapshot ); // 지갑 응답은 전체 스냅샷이다
     }
 
-    void EconomyClient::onCallSucceeded( EconomyMethod::BrowseMarket, const EconomyMarketRequest& request, const EconomyMarketReply& reply )
+    void EconomyClient::onCallSucceeded( NetMessageKey<EconomyBrowseMarketMethod>, const EconomyMarketRequest& request, const EconomyMarketReply& reply )
     {
         if ( request._cursor.empty() )
             _listings.clear();
@@ -210,7 +210,7 @@ namespace sw
         ++_revision;
     }
 
-    void EconomyClient::onCallSucceeded( EconomyMethod::UseWorkshop, const EconomyWorkshopRequest&, const EconomyWorkshopReply& reply )
+    void EconomyClient::onCallSucceeded( NetMessageKey<EconomyUseWorkshopMethod>, const EconomyWorkshopRequest&, const EconomyWorkshopReply& reply )
     {
         // 잔액보다 먼저 넣는다 — 진화로 생긴 개체의 상태를 아는 채로 잔액을 받아야 지갑을 다시 부르지 않는다
         LedgerItem* const pCached = VectorUtil::findBy<&LedgerItem::_assetID>( _items, reply._item._assetID );
@@ -222,12 +222,12 @@ namespace sw
         applyChangedBalances( reply._balances );
     }
 
-    void EconomyClient::onCallSucceeded( EconomyMethod::Purchase, const EconomyPurchaseRequest&, const EconomyPurchaseReply& reply )
+    void EconomyClient::onCallSucceeded( NetMessageKey<EconomyPurchaseMethod>, const EconomyPurchaseRequest&, const EconomyPurchaseReply& reply )
     {
         applyTradeReply( reply );
     }
 
-    void EconomyClient::onCallSucceeded( EconomyMethod::GetHistory, const EconomyHistoryRequest& request, const EconomyHistoryReply& reply )
+    void EconomyClient::onCallSucceeded( NetMessageKey<EconomyGetHistoryMethod>, const EconomyHistoryRequest& request, const EconomyHistoryReply& reply )
     {
         if ( request._cursor.empty() == false )
             return; // 화면은 첫 쪽만 든다
@@ -241,14 +241,14 @@ namespace sw
         applyChangedBalances( reply._balances );
     }
 
-    void EconomyClient::onCallSucceeded( EconomyMethod::RedeemReceipt, const EconomyRedeemRequest&, const EconomyRedeemReply& reply )
+    void EconomyClient::onCallSucceeded( NetMessageKey<EconomyRedeemReceiptMethod>, const EconomyRedeemRequest&, const EconomyRedeemReply& reply )
     {
         // 지급 응답은 이번 달 결제 금액을 싣지 않는다 — 지갑을 다시 받을 때까지 "모름" 이다
         _monthPaid.reset();
         applyChangedBalances( reply._balances );
     }
 
-    void EconomyClient::onCallSucceeded( EconomyMethod::WithdrawPurchase, const EconomyWithdrawRequest&, const EconomyWithdrawReply& reply )
+    void EconomyClient::onCallSucceeded( NetMessageKey<EconomyWithdrawPurchaseMethod>, const EconomyWithdrawRequest&, const EconomyWithdrawReply& reply )
     {
         applyChangedBalances( reply._balances );
     }

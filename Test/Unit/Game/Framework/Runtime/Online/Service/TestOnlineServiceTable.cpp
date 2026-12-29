@@ -2,33 +2,27 @@
 
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
-#include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolRegistry.h"
 
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestOnlineServiceTable )
 
-// OnlineServiceTableTest — 온라인 서비스의 와이어 표: 메서드 영역(메서드 · 알림 절반), 메서드 표의 번호(toMethod · toPush · toIndex),
+// OnlineServiceTableTest — 온라인 서비스의 와이어 표: 메서드 영역(메서드 · 알림 절반), 프로토콜 표의 번호(getIDOf · getPushTypeOf · toIndex),
 // 공통 범주 표(양쪽 방향, 클라이언트 전용 줄), 메서드 이름 순서 해시.
 
 namespace
 {
-    enum class TestMethodID : uint8
+    struct TestProtocol
     {
-        Login,
-        Logout,
-        Refresh,
-        Count
+        using Table = sw::OnlineProtocolTable<TestProtocol, sw::OnlineMethodRange::kAccount,
+                                              sw::OnlineMethodList<sw::OnlineMethodDesc<struct TestLoginMethod, sw::OnlineNoBody, sw::OnlineNoBody, sw::OnlineMethodFlag::IdempotentIssue>,
+                                                                   sw::OnlineMethodDesc<struct TestLogoutMethod, sw::OnlineNoBody, sw::OnlineNoBody, sw::OnlineMethodFlag::IdempotentRemove>,
+                                                                   sw::OnlineMethodDesc<struct TestRefreshMethod, sw::OnlineNoBody, sw::OnlineNoBody, sw::OnlineMethodFlag::ReadOnly>>,
+                                              sw::OnlinePushList<sw::OnlinePushDesc<struct TestKickedPush, sw::OnlineNoBody>>>;
     };
-
-    enum class TestPushID : uint8
-    {
-        Kicked,
-        Count
-    };
-
-    using TestMethod = sw::OnlineMethodTable<TestMethodID, sw::OnlineMethodRange::kAccount, TestPushID>;
+    using TestTable = TestProtocol::Table;
 
     enum class TestResult : uint8
     {
@@ -55,24 +49,24 @@ SW_TEST_CASE( OnlineServiceTableTest, MethodRangeSplitsMethodAndPushHalves )
 }
 
 /**
- * @brief [OnlineServiceTableTest] 메서드 번호는 영역 + 1 부터 열거자 순서, 알림은 영역 + 0x80 부터. toIndex 는 표 밖(영역 첫 값 · 알림 · 다른 영역)이면 -1
+ * @brief [OnlineServiceTableTest] 메서드 번호는 영역 + 1 부터 줄 순서, 알림은 영역 + 0x80 부터. toIndex 는 표 밖(영역 첫 값 · 알림 · 다른 영역)이면 -1
  */
-SW_TEST_CASE( OnlineServiceTableTest, MethodTableNumbersFollowEnumeratorOrder )
+SW_TEST_CASE( OnlineServiceTableTest, TableNumbersFollowRowOrder )
 {
-    SW_EXPECT_EQUAL( uint16( 0x0101 ), TestMethod::toMethod( TestMethodID::Login ) );
-    SW_EXPECT_EQUAL( uint16( 0x0103 ), TestMethod::toMethod( TestMethodID::Refresh ) );
-    SW_EXPECT_EQUAL( uint16( 0x0180 ), TestMethod::toPush( TestPushID::Kicked ) );
-    SW_EXPECT_TRUE( sw::OnlineMethodRange::isMethod( TestMethod::toMethod( TestMethodID::Refresh ) ) );
-    SW_EXPECT_FALSE( sw::OnlineMethodRange::isMethod( TestMethod::toPush( TestPushID::Kicked ) ) );
+    SW_EXPECT_EQUAL( uint16( 0x0101 ), TestTable::getIDOf<TestLoginMethod>() );
+    SW_EXPECT_EQUAL( uint16( 0x0103 ), TestTable::getIDOf<TestRefreshMethod>() );
+    SW_EXPECT_EQUAL( uint16( 0x0180 ), TestTable::getPushTypeOf<TestKickedPush>() );
+    SW_EXPECT_TRUE( sw::OnlineMethodRange::isMethod( TestTable::getIDOf<TestRefreshMethod>() ) );
+    SW_EXPECT_FALSE( sw::OnlineMethodRange::isMethod( TestTable::getPushTypeOf<TestKickedPush>() ) );
 
-    SW_EXPECT_EQUAL( 0, TestMethod::toIndex( 0x0101 ) );
-    SW_EXPECT_EQUAL( 2, TestMethod::toIndex( 0x0103 ) );
-    SW_EXPECT_EQUAL( -1, TestMethod::toIndex( 0x0100 ) ); // 영역 첫 값은 메서드가 아니다
-    SW_EXPECT_EQUAL( -1, TestMethod::toIndex( 0x0104 ) ); // 표 끝 다음
-    SW_EXPECT_EQUAL( -1, TestMethod::toIndex( 0x0180 ) ); // 알림
-    SW_EXPECT_EQUAL( -1, TestMethod::toIndex( 0x0201 ) ); // 다른 영역
-    SW_EXPECT_EQUAL( 3, TestMethod::kCount );
-    SW_EXPECT_EQUAL( 1, TestMethod::kPushCount );
+    SW_EXPECT_EQUAL( 0, TestTable::toIndex( 0x0101 ) );
+    SW_EXPECT_EQUAL( 2, TestTable::toIndex( 0x0103 ) );
+    SW_EXPECT_EQUAL( -1, TestTable::toIndex( 0x0100 ) ); // 영역 첫 값은 메서드가 아니다
+    SW_EXPECT_EQUAL( -1, TestTable::toIndex( 0x0104 ) ); // 표 끝 다음
+    SW_EXPECT_EQUAL( -1, TestTable::toIndex( 0x0180 ) ); // 알림
+    SW_EXPECT_EQUAL( -1, TestTable::toIndex( 0x0201 ) ); // 다른 영역
+    SW_EXPECT_EQUAL( 3, TestTable::kCount );
+    SW_EXPECT_EQUAL( 1, TestTable::kPushCount );
 }
 
 /**

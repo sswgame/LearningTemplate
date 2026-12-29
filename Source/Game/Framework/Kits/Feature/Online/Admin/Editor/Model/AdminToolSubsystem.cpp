@@ -132,7 +132,7 @@ namespace sw::editor
 
     void AdminToolSubsystem::requestLookup( AccountID accountID )
     {
-        send( { AdminMethod::LookupAccount::kID, makeLookupRequest( accountID ) } );
+        send( { AdminProtocol::Table::getIDOf<AdminLookupAccountMethod>(), makeLookupRequest( accountID ) } );
     }
 
     void AdminToolSubsystem::requestAdjust( AccountID accountID, string_view assetID, int64 amount, bool bRefund, string_view memo )
@@ -143,7 +143,7 @@ namespace sw::editor
         request._amount    = amount;
         request._bRefund   = bRefund ? SW_TRUE : SW_FALSE;
         request._memo      = string( memo );
-        send( { AdminMethod::AdjustAsset::kID, std::move( request ) } );
+        send( { AdminProtocol::Table::getIDOf<AdminAdjustAssetMethod>(), std::move( request ) } );
     }
 
     void AdminToolSubsystem::requestSanction( AccountID accountID, ServiceSanctionType type, int64 durationSeconds, string_view reasonCode, string_view memo )
@@ -156,10 +156,10 @@ namespace sw::editor
         // 예전에는 음수 기간이 0(해제)이 되고 큰 기간은 넘쳐 음수 시각이 되었다.
         if ( AdminToolSubsystem::tryMakeEnd( getNow(), durationSeconds, request._until ) == false )
         {
-            rejectLocally( AdminMethod::SetSanction::kID );
+            rejectLocally( AdminProtocol::Table::getIDOf<AdminSetSanctionMethod>() );
             return;
         }
-        send( { AdminMethod::SetSanction::kID, std::move( request ) } );
+        send( { AdminProtocol::Table::getIDOf<AdminSetSanctionMethod>(), std::move( request ) } );
     }
 
     void AdminToolSubsystem::requestScopedSanction( AccountID accountID, string_view scope, ServiceScopedSanctionType type, int64 durationSeconds, string_view reasonCode, string_view memo )
@@ -172,10 +172,10 @@ namespace sw::editor
         request._memo          = string( memo );
         if ( AdminToolSubsystem::tryMakeEnd( getNow(), durationSeconds, request._until ) == false )
         {
-            rejectLocally( AdminMethod::SetSanction::kID );
+            rejectLocally( AdminProtocol::Table::getIDOf<AdminSetSanctionMethod>() );
             return;
         }
-        send( { AdminMethod::SetSanction::kID, std::move( request ) } );
+        send( { AdminProtocol::Table::getIDOf<AdminSetSanctionMethod>(), std::move( request ) } );
     }
 
     void AdminToolSubsystem::requestChannelOperator( AccountID accountID, uint32 channelNumber, bool bAssign, string_view memo )
@@ -185,7 +185,7 @@ namespace sw::editor
         request._channelNumber = channelNumber;
         request._bAssign       = bAssign ? SW_TRUE : SW_FALSE;
         request._memo          = string( memo );
-        send( { AdminMethod::SetChannelOperator::kID, std::move( request ) } );
+        send( { AdminProtocol::Table::getIDOf<AdminSetChannelOperatorMethod>(), std::move( request ) } );
     }
 
     void AdminToolSubsystem::requestAudit( string_view subjectPrefix )
@@ -193,12 +193,12 @@ namespace sw::editor
         AdminRequest request;
         request._subject  = string( subjectPrefix );
         request._maxCount = kAuditRequestCount;
-        send( { AdminMethod::ListAudit::kID, std::move( request ) } );
+        send( { AdminProtocol::Table::getIDOf<AdminListAuditMethod>(), std::move( request ) } );
     }
 
     void AdminToolSubsystem::requestReports( bool bOpen )
     {
-        send( { AdminMethod::ListReports::kID, makeReportsRequest( bOpen ) } );
+        send( { AdminProtocol::Table::getIDOf<AdminListReportsMethod>(), makeReportsRequest( bOpen ) } );
     }
 
     void AdminToolSubsystem::requestResolveReport( string_view reportKey, ServiceReportStatus status, string_view memo )
@@ -207,7 +207,7 @@ namespace sw::editor
         request._reportKey    = string( reportKey );
         request._reportStatus = status;
         request._memo         = string( memo );
-        send( { AdminMethod::ResolveReport::kID, std::move( request ) } );
+        send( { AdminProtocol::Table::getIDOf<AdminResolveReportMethod>(), std::move( request ) } );
     }
 
     void AdminToolSubsystem::requestTakeDownContent( string_view contentKey, string_view memo )
@@ -215,7 +215,7 @@ namespace sw::editor
         AdminRequest request;
         request._contentKey = string( contentKey );
         request._memo       = string( memo );
-        send( { AdminMethod::TakeDownContent::kID, std::move( request ) } );
+        send( { AdminProtocol::Table::getIDOf<AdminTakeDownContentMethod>(), std::move( request ) } );
     }
 
     void AdminToolSubsystem::requestSetMaintenance( string_view scope, string_view messageKey, int64 durationSeconds, string_view memo )
@@ -228,10 +228,10 @@ namespace sw::editor
         // 예전에는 음수 기간이 0(해제할 때까지)이 되어 끝나지 않는 점검이 걸렸다.
         if ( AdminToolSubsystem::tryMakeEnd( request._start, durationSeconds, request._end ) == false )
         {
-            rejectLocally( AdminMethod::SetMaintenance::kID );
+            rejectLocally( AdminProtocol::Table::getIDOf<AdminSetMaintenanceMethod>() );
             return;
         }
-        send( { AdminMethod::SetMaintenance::kID, std::move( request ) } );
+        send( { AdminProtocol::Table::getIDOf<AdminSetMaintenanceMethod>(), std::move( request ) } );
     }
 
     void AdminToolSubsystem::requestClearMaintenance( string_view scope, string_view memo )
@@ -239,7 +239,7 @@ namespace sw::editor
         AdminRequest request;
         request._scope = string( scope );
         request._memo  = string( memo );
-        send( { AdminMethod::ClearMaintenance::kID, std::move( request ) } );
+        send( { AdminProtocol::Table::getIDOf<AdminClearMaintenanceMethod>(), std::move( request ) } );
     }
 
     void AdminToolSubsystem::requestPostAnnouncement( uint64 announcementID, string_view text, int32 priority, int64 durationSeconds, string_view memo )
@@ -253,10 +253,10 @@ namespace sw::editor
         request._memo           = string( memo );
         if ( AdminToolSubsystem::tryMakeEnd( request._start, durationSeconds, request._end ) == false )
         {
-            rejectLocally( AdminMethod::PostAnnouncement::kID );
+            rejectLocally( AdminProtocol::Table::getIDOf<AdminPostAnnouncementMethod>() );
             return;
         }
-        send( { AdminMethod::PostAnnouncement::kID, std::move( request ) } );
+        send( { AdminProtocol::Table::getIDOf<AdminPostAnnouncementMethod>(), std::move( request ) } );
     }
 
     void AdminToolSubsystem::requestRemoveAnnouncement( uint64 announcementID, string_view memo )
@@ -264,12 +264,12 @@ namespace sw::editor
         AdminRequest request;
         request._announcementID = announcementID;
         request._memo           = string( memo );
-        send( { AdminMethod::RemoveAnnouncement::kID, std::move( request ) } );
+        send( { AdminProtocol::Table::getIDOf<AdminRemoveAnnouncementMethod>(), std::move( request ) } );
     }
 
     void AdminToolSubsystem::requestLiveEvents()
     {
-        send( { AdminMethod::ListLiveEvents::kID, AdminRequest{} } );
+        send( { AdminProtocol::Table::getIDOf<AdminListLiveEventsMethod>(), AdminRequest{} } );
     }
 
     void AdminToolSubsystem::requestSetLiveEvent( string_view definitionJSON, string_view memo )
@@ -277,7 +277,7 @@ namespace sw::editor
         AdminRequest request;
         request._eventJSON = string( definitionJSON );
         request._memo      = string( memo );
-        send( { AdminMethod::SetLiveEvent::kID, std::move( request ) } );
+        send( { AdminProtocol::Table::getIDOf<AdminSetLiveEventMethod>(), std::move( request ) } );
     }
 
     void AdminToolSubsystem::requestRemoveLiveEvent( string_view eventID, string_view memo )
@@ -285,7 +285,7 @@ namespace sw::editor
         AdminRequest request;
         request._eventID = string( eventID );
         request._memo    = string( memo );
-        send( { AdminMethod::RemoveLiveEvent::kID, std::move( request ) } );
+        send( { AdminProtocol::Table::getIDOf<AdminRemoveLiveEventMethod>(), std::move( request ) } );
     }
 
     void AdminToolSubsystem::requestRollbackPreview( AccountID accountID, string_view assetID, int64 spanSeconds )
@@ -294,7 +294,7 @@ namespace sw::editor
         const int64            maxSpanSeconds = now.count() / constant::time::kMillisecondsPerSecond;
         if ( spanSeconds <= 0 || spanSeconds > maxSpanSeconds )
         {
-            rejectLocally( AdminMethod::PreviewRollback::kID );
+            rejectLocally( AdminProtocol::Table::getIDOf<AdminPreviewRollbackMethod>() );
             return;
         }
         _rollbackRequest            = AdminRequest{};
@@ -302,7 +302,7 @@ namespace sw::editor
         _rollbackRequest._assetID   = LedgerAssetID::parseOrEmpty( assetID );
         _rollbackRequest._start     = now - Duration::fromSeconds( spanSeconds );
         _rollbackRequest._end       = now;
-        send( { AdminMethod::PreviewRollback::kID, _rollbackRequest } );
+        send( { AdminProtocol::Table::getIDOf<AdminPreviewRollbackMethod>(), _rollbackRequest } );
     }
 
     void AdminToolSubsystem::requestRollbackNextPage()
@@ -310,7 +310,7 @@ namespace sw::editor
         if ( _rollback._nextCursor.empty() )
             return;
         _rollbackRequest._cursor = _rollback._nextCursor;
-        send( { AdminMethod::PreviewRollback::kID, _rollbackRequest } );
+        send( { AdminProtocol::Table::getIDOf<AdminPreviewRollbackMethod>(), _rollbackRequest } );
     }
 
     void AdminToolSubsystem::requestRollbackApply( string_view memo )
@@ -320,7 +320,7 @@ namespace sw::editor
         AdminRequest request   = _rollbackRequest;
         request._memo          = string( memo );
         request._previewDigest = _rollback._previewDigest;
-        send( { AdminMethod::ApplyRollback::kID, std::move( request ) } );
+        send( { AdminProtocol::Table::getIDOf<AdminApplyRollbackMethod>(), std::move( request ) } );
     }
 
     void AdminToolSubsystem::send( const AdminSendDesc& desc )
@@ -360,8 +360,8 @@ namespace sw::editor
         _lastResult = AdminServiceResult::fromReply( reply._errorCode, reply._reply._result );
         _lastMethod = reply._method;
         // 대상 계정의 잔액 · 제재를 바꾸는 명령
-        const bool bGrantOrSanction = reply._method == AdminMethod::AdjustAsset::kID || reply._method == AdminMethod::SetSanction::kID;
-        const bool bAccountChanged  = bGrantOrSanction || reply._method == AdminMethod::ApplyRollback::kID;
+        const bool bGrantOrSanction = reply._method == AdminProtocol::Table::getIDOf<AdminAdjustAssetMethod>() || reply._method == AdminProtocol::Table::getIDOf<AdminSetSanctionMethod>();
+        const bool bAccountChanged  = bGrantOrSanction || reply._method == AdminProtocol::Table::getIDOf<AdminApplyRollbackMethod>();
 
         _statusLine = makeReplyLine( reply );
         SW_LOG_INFO_ID( "Admin.CommandResult", "Admin command %#", _statusLine.c_str() );
@@ -370,18 +370,18 @@ namespace sw::editor
             return;
         storeResult( reply );
         // 새로 고침은 결과 칸을 덮지 않는 길로 보낸다. 예전에는 같은 길이라 지급 뒤의 상태 줄 · 결과 · 재전송 표시가 조회의 것이 되어 GM 이 명령의 답을 보지 못했다.
-        if ( reply._method == AdminMethod::ResolveReport::kID )
+        if ( reply._method == AdminProtocol::Table::getIDOf<AdminResolveReportMethod>() )
         {
-            send( { AdminMethod::ListReports::kID, makeReportsRequest( true ), ReplyRoute::Refresh } ); // 처리한 신고가 열린 목록에서 빠진다
+            send( { AdminProtocol::Table::getIDOf<AdminListReportsMethod>(), makeReportsRequest( true ), ReplyRoute::Refresh } ); // 처리한 신고가 열린 목록에서 빠진다
         }
-        else if ( reply._method == AdminMethod::SetLiveEvent::kID || reply._method == AdminMethod::RemoveLiveEvent::kID )
+        else if ( reply._method == AdminProtocol::Table::getIDOf<AdminSetLiveEventMethod>() || reply._method == AdminProtocol::Table::getIDOf<AdminRemoveLiveEventMethod>() )
         {
-            send( { AdminMethod::ListLiveEvents::kID, AdminRequest{}, ReplyRoute::Refresh } ); // 서버가 다시 읽은 뒤의 목록이다. 다른 서버는 주기와 버스로 따라온다
+            send( { AdminProtocol::Table::getIDOf<AdminListLiveEventsMethod>(), AdminRequest{}, ReplyRoute::Refresh } ); // 서버가 다시 읽은 뒤의 목록이다. 다른 서버는 주기와 버스로 따라온다
         }
         else if ( bAccountChanged )
         {
             // 명령의 대상을 다시 읽는다. 예전에는 보이던 계정을 읽어, 다른 계정에 지급하면 화면이 그 결과를 보이지 않았고 조회 전이면 아무것도 읽지 않았다. 공지 · 점검 뒤에도 쓸데없이 읽었다.
-            send( { AdminMethod::LookupAccount::kID, makeLookupRequest( reply._reply._targetAccountID ), ReplyRoute::Refresh } );
+            send( { AdminProtocol::Table::getIDOf<AdminLookupAccountMethod>(), makeLookupRequest( reply._reply._targetAccountID ), ReplyRoute::Refresh } );
         }
     }
 
@@ -405,25 +405,25 @@ namespace sw::editor
 
     void AdminToolSubsystem::storeResult( const AdminClient::Reply& reply )
     {
-        if ( reply._method == AdminMethod::LookupAccount::kID )
+        if ( reply._method == AdminProtocol::Table::getIDOf<AdminLookupAccountMethod>() )
         {
             _lookup          = reply._reply;
             _lookupAccountID = reply._reply._identity._accountID; // 실패한 조회는 보이는 계정을 바꾸지 않는다
             _bHasLookup      = SW_TRUE;
         }
-        else if ( reply._method == AdminMethod::ListAudit::kID )
+        else if ( reply._method == AdminProtocol::Table::getIDOf<AdminListAuditMethod>() )
         {
             _lookupAudit = reply._reply;
         }
-        else if ( reply._method == AdminMethod::ListReports::kID )
+        else if ( reply._method == AdminProtocol::Table::getIDOf<AdminListReportsMethod>() )
         {
             _reports = reply._reply;
         }
-        else if ( reply._method == AdminMethod::ListLiveEvents::kID )
+        else if ( reply._method == AdminProtocol::Table::getIDOf<AdminListLiveEventsMethod>() )
         {
             _liveEvents = reply._reply;
         }
-        else if ( reply._method == AdminMethod::PreviewRollback::kID || reply._method == AdminMethod::ApplyRollback::kID )
+        else if ( reply._method == AdminProtocol::Table::getIDOf<AdminPreviewRollbackMethod>() || reply._method == AdminProtocol::Table::getIDOf<AdminApplyRollbackMethod>() )
         {
             _rollback = reply._reply;
         }
@@ -497,10 +497,10 @@ namespace sw::editor
         return true;
     }
 
-    const utf8* AdminToolSubsystem::getMethodName( uint16 method )
+    string_view AdminToolSubsystem::getMethodName( uint16 method )
     {
-        const int32 index = AdminMethod::toIndex( method );
-        return index < 0 ? "Unknown" : getEnumName( static_cast<AdminMethodID>( index ) ); // 표 밖 번호는 제공자가 kInvalidRequest 로 돌려준 것이다
+        const string_view name = AdminProtocol::Table::findMethodName( method );
+        return name.empty() ? string_view( "Unknown" ) : name; // 표 밖 번호는 제공자가 kInvalidRequest 로 돌려준 것이다
     }
 
     namespace

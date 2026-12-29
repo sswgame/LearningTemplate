@@ -134,7 +134,7 @@ namespace sw
         if ( _bAwaitingReply == SW_FALSE || reply._requestID != _requestID )
         {
             const bool bOtherTrade = reply._snapshot._tradeID != 0 && reply._snapshot._tradeID != _tradeID;
-            return bOk && bOtherTrade && reply._method == TradeMethod::Invite::kID ? ReplyType::LateInvite : ReplyType::Ignored;
+            return bOk && bOtherTrade && reply._method == TradeProtocol::Table::getIDOf<TradeInviteMethod>() ? ReplyType::LateInvite : ReplyType::Ignored;
         }
         _bAwaitingReply = SW_FALSE;
         if ( bOk == false )
@@ -199,7 +199,7 @@ namespace sw
         , _requestStart{}
         , _botIndex{ botIndex }
         , _sendSequence{ 0 }
-        , _pendingAccountOperation{ AccountMethodID::Login }
+        , _pendingAccountOperation{ AccountProtocol::Table::getIDOf<AccountLoginMethod>() }
         , _pendingAction{ LoadBotAction::Wait }
         , _awaitType{ AwaitType::None }
         , _bPasswordLogin{ SW_FALSE }
@@ -454,7 +454,7 @@ namespace sw
                 if ( settings._gameServerID.empty() == false )
                 {
                     _awaitType               = AwaitType::Response; // 티켓이 오면 `pollAccountReplies` 가 UDP 를 연다. 지연은 티켓 발급까지 포함한 접속 시간이다
-                    _pendingAccountOperation = AccountMethodID::IssueGameTicket;
+                    _pendingAccountOperation = AccountProtocol::Table::getIDOf<AccountIssueGameTicketMethod>();
                     (void)_accountClient.issueGameTicket( settings._gameServerID );
                     return;
                 }
@@ -505,7 +505,7 @@ namespace sw
             case LoadBotAction::Logout:
             {
                 _awaitType               = AwaitType::Response;
-                _pendingAccountOperation = AccountMethodID::Logout;
+                _pendingAccountOperation = AccountProtocol::Table::getIDOf<AccountLogoutMethod>();
                 (void)_accountClient.logout();
                 return;
             }
@@ -519,7 +519,7 @@ namespace sw
                     return;
                 }
                 _awaitType = AwaitType::Response;
-                (void)_socialClient.call<SocialMethod::RequestFriend>( SocialAccountRequest{ pOther->getAccountID() }, SW_DELEGATE_METHOD( OnlineReplyDelegate<SocialMethod::RequestFriend>, &LoadBot::onFriendRequested, this ) );
+                (void)_socialClient.call<SocialRequestFriendMethod>( SocialAccountRequest{ pOther->getAccountID() }, SW_DELEGATE_METHOD( OnlineReplyDelegate<SocialLinkReply>, &LoadBot::onFriendRequested, this ) );
                 return;
             }
             default:
@@ -538,7 +538,7 @@ namespace sw
         _bPasswordLogin = step.getParams<LoadBotModeParams>()._mode == LoadBotStep::kLoginModePassword ? SW_TRUE : SW_FALSE;
         if ( _bPasswordLogin == SW_TRUE )
         {
-            _pendingAccountOperation = AccountMethodID::Register;                                                                 // 처음이면 가입 — 이름이 있으면 그대로 로그인
+            _pendingAccountOperation = AccountProtocol::Table::getIDOf<AccountRegisterMethod>();                                  // 처음이면 가입 — 이름이 있으면 그대로 로그인
             (void)_accountClient.registerAccount( makeBotName( LoadBotInternal::kLoginNamePrefix ), LoadBotInternal::kPassword ); // 요청 id 는 쓰지 않는다 — 결과는 답(완료)으로 받는다
             return;
         }
@@ -550,7 +550,7 @@ namespace sw
             const uint64 word = RandomMix::mix64( botKey + RandomMix::kGoldenRatio64 * static_cast<uint64>( wordIndex + 1 ) );
             Memory::copy( secrets + static_cast<size_t>( wordIndex ) * sizeof( uint64 ), &word, sizeof( uint64 ) );
         }
-        _pendingAccountOperation = AccountMethodID::GuestLogin;
+        _pendingAccountOperation = AccountProtocol::Table::getIDOf<AccountGuestLoginMethod>();
         (void)_accountClient.guestLogin( secrets );
     }
 
@@ -561,7 +561,7 @@ namespace sw
         {
             case LoadBotAction::DirectoryStatus:
             {
-                callKit<ServerDirectoryMethod::GetStatus>( _directoryClient, ServerDirectoryMethod::GetStatus::Request{} );
+                callKit<ServerDirectoryGetStatusMethod>( _directoryClient, OnlineNoBody{} );
                 return true;
             }
             case LoadBotAction::DirectoryAssign:
@@ -570,14 +570,14 @@ namespace sw
                 ServerAssignmentRequest request;
                 request._type   = type.empty() ? string( LoadBotInternal::kDefaultType ) : type;
                 request._region = region;
-                callKit<ServerDirectoryMethod::AssignServer>( _directoryClient, request ); // NoServer · Maintenance 결과는 실패로 센다
+                callKit<ServerDirectoryAssignServerMethod>( _directoryClient, request ); // NoServer · Maintenance 결과는 실패로 센다
                 return true;
             }
             case LoadBotAction::ChatJoin:
             {
                 ChatChannelRequest request;
                 request._channelID = step.getParams<LoadBotChannelParams>()._channel;
-                callKit<ChatMethod::Join>( _chatClient, request );
+                callKit<ChatJoinMethod>( _chatClient, request );
                 return true;
             }
             case LoadBotAction::ChatSend:
@@ -586,7 +586,7 @@ namespace sw
                 ChatSendRequest              request;
                 request._channelID = params._channel;
                 request._text      = expandText( params._text );
-                callKit<ChatMethod::Send>( _chatClient, request );
+                callKit<ChatSendMethod>( _chatClient, request );
                 return true;
             }
             case LoadBotAction::ChatHistory:
@@ -595,7 +595,7 @@ namespace sw
                 ChatHistoryRequest              request;
                 request._channelID = params._channel;
                 request._maxCount  = params._count;
-                callKit<ChatMethod::History>( _chatClient, request );
+                callKit<ChatHistoryMethod>( _chatClient, request );
                 return true;
             }
             case LoadBotAction::SocialPresence:
@@ -607,7 +607,7 @@ namespace sw
                 SocialPresenceRequest request;
                 request._status = *status;
                 request._text   = params._activity;
-                callKit<SocialMethod::SetPresence>( _socialClient, request );
+                callKit<SocialSetPresenceMethod>( _socialClient, request );
                 return true;
             }
             case LoadBotAction::LeaderboardTop:
@@ -616,7 +616,7 @@ namespace sw
                 LeaderboardTopRequest          request;
                 request._boardID = params._board;
                 request._count   = params._count;
-                callKit<LeaderboardMethod::GetTop>( _leaderboardClient, request );
+                callKit<LeaderboardGetTopMethod>( _leaderboardClient, request );
                 return true;
             }
             case LoadBotAction::LeaderboardAround:
@@ -625,7 +625,7 @@ namespace sw
                 LeaderboardAroundRequest       request;
                 request._boardID = params._board;
                 request._radius  = params._count;
-                callKit<LeaderboardMethod::GetAround>( _leaderboardClient, request );
+                callKit<LeaderboardGetAroundMethod>( _leaderboardClient, request );
                 return true;
             }
             case LoadBotAction::MatchmakingQueue:
@@ -633,22 +633,22 @@ namespace sw
                 MatchmakingModeRequest request;
                 request._modeID = step.getParams<LoadBotModeParams>()._mode;
                 request._region = region;
-                (void)_matchmakingClient.call<MatchmakingMethod::QueueJoin>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingMethod::QueueJoin>, &LoadBot::onQueueJoined, this ) );
+                (void)_matchmakingClient.call<MatchmakingQueueJoinMethod>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingTicketReply>, &LoadBot::onQueueJoined, this ) );
                 return true;
             }
             case LoadBotAction::PartyCreate:
             {
-                callKit<MatchmakingMethod::PartyCreate>( _matchmakingClient, OnlineNoBody{} ); // 결과는 onKitReply 로 온다
+                callKit<MatchmakingPartyCreateMethod>( _matchmakingClient, OnlineNoBody{} ); // 결과는 onKitReply 로 온다
                 return true;
             }
             case LoadBotAction::LiveOpsState:
             {
-                (void)_liveOpsClient.requestLiveState( region, LoadBotInternal::kLiveOpsBuild, SW_DELEGATE_METHOD( OnlineReplyDelegate<LiveOpsMethod::GetLiveState>, &LoadBot::onKitReply<LiveOpsStateReply>, this ) );
+                (void)_liveOpsClient.requestLiveState( region, LoadBotInternal::kLiveOpsBuild, SW_DELEGATE_METHOD( OnlineReplyDelegate<LiveOpsStateReply>, &LoadBot::onKitReply<LiveOpsStateReply>, this ) );
                 return true;
             }
             case LoadBotAction::EconomyWallet:
             {
-                callKit<EconomyMethod::GetWallet>( _economyClient, OnlineNoBody{} );
+                callKit<EconomyGetWalletMethod>( _economyClient, OnlineNoBody{} );
                 return true;
             }
             case LoadBotAction::EconomyPurchase:
@@ -656,7 +656,7 @@ namespace sw
                 EconomyPurchaseRequest request;
                 request._offerID = step.getParams<LoadBotOfferParams>()._offer;
                 request._count   = LoadBotInternal::kPurchaseCount;
-                callKit<EconomyMethod::Purchase>( _economyClient, request );
+                callKit<EconomyPurchaseMethod>( _economyClient, request );
                 return true;
             }
             case LoadBotAction::EconomyRedeem:
@@ -664,19 +664,19 @@ namespace sw
                 EconomyRedeemRequest request;
                 request._storeName = string( LoadBotInternal::kFakeStoreName );
                 request._payload   = makeReceiptPayload( step.getParams<LoadBotProductParams>()._product );
-                callKit<EconomyMethod::RedeemReceipt>( _economyClient, request );
+                callKit<EconomyRedeemReceiptMethod>( _economyClient, request );
                 return true;
             }
             case LoadBotAction::MailboxClaimAll:
             {
-                callKit<MailboxMethod::ClaimAll>( _mailboxClient, OnlineNoBody{} );
+                callKit<MailboxClaimAllMethod>( _mailboxClient, OnlineNoBody{} );
                 return true;
             }
             case LoadBotAction::GuildCreate:
             {
                 SocialTextRequest request;
                 request._text = makeBotName( LoadBotInternal::kGuildNamePrefix );
-                (void)_socialClient.call<SocialMethod::GuildCreate>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<SocialMethod::GuildCreate>, &LoadBot::onGuildCreated, this ) );
+                (void)_socialClient.call<SocialGuildCreateMethod>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<GuildInfoReply>, &LoadBot::onGuildCreated, this ) );
                 return true;
             }
             case LoadBotAction::GuildDeposit:
@@ -685,7 +685,7 @@ namespace sw
                 GuildAssetRequest         request;
                 request._assetID = LedgerAssetID::parseOrEmpty( params._asset ); // 규칙 밖 글은 빈 id 로 보내 서버의 거절을 본다
                 request._amount  = params._amount;
-                callKit<SocialMethod::GuildDeposit>( _socialClient, request );
+                callKit<SocialGuildDepositMethod>( _socialClient, request );
                 return true;
             }
             case LoadBotAction::GuildWithdraw:
@@ -694,7 +694,7 @@ namespace sw
                 GuildAssetRequest         request;                               // 맡긴 사람을 비우면 공용 창고(이전 가능 자산) — 길드장인 봇이 꺼낸다
                 request._assetID = LedgerAssetID::parseOrEmpty( params._asset ); // 규칙 밖 글은 빈 id 로 보내 서버의 거절을 본다
                 request._amount  = params._amount;
-                callKit<SocialMethod::GuildWithdraw>( _socialClient, request );
+                callKit<SocialGuildWithdrawMethod>( _socialClient, request );
                 return true;
             }
             case LoadBotAction::LeaderboardSubmit:
@@ -703,7 +703,7 @@ namespace sw
                 LeaderboardSubmitRequest        request;
                 request._boardID = params._board;
                 request._score   = params._amount;
-                callKit<LeaderboardMethod::SubmitScore>( _leaderboardClient, request );
+                callKit<LeaderboardSubmitScoreMethod>( _leaderboardClient, request );
                 return true;
             }
             default:
@@ -943,7 +943,7 @@ namespace sw
         for ( const SocialNotification& notification : _socialNotifications )
         {
             if ( notification._type == SocialNotificationType::FriendRequested ) // 받은 신청은 바로 수락한다(측정하지 않는다)
-                (void)_socialClient.call<SocialMethod::RespondFriend>( SocialRespondRequest{ notification._otherID, SW_TRUE }, OnlineReplyDelegate<SocialMethod::RespondFriend>{} );
+                (void)_socialClient.call<SocialRespondFriendMethod>( SocialRespondRequest{ notification._otherID, SW_TRUE }, OnlineReplyDelegate<SocialLinkReply>{} );
         }
     }
 
@@ -964,18 +964,18 @@ namespace sw
             }
             if ( _awaitType != AwaitType::Response || reply._operation != _pendingAccountOperation )
                 continue;
-            if ( reply._operation == AccountMethodID::Register )
+            if ( reply.isReplyOf<AccountRegisterMethod>() )
             {
-                _pendingAccountOperation = AccountMethodID::Login; // 가입 결과(이미 있음 포함)와 상관없이 로그인
+                _pendingAccountOperation = AccountProtocol::Table::getIDOf<AccountLoginMethod>(); // 가입 결과(이미 있음 포함)와 상관없이 로그인
                 (void)_accountClient.login( makeBotName( LoadBotInternal::kLoginNamePrefix ), LoadBotInternal::kPassword );
                 continue;
             }
-            if ( reply._operation == AccountMethodID::IssueGameTicket && reply.isOk() )
+            if ( reply.isReplyOf<AccountIssueGameTicketMethod>() && reply.isOk() )
             {
                 startTicketGameSession( reply._ticket );
                 continue;
             }
-            const bool bLoggedIn = reply.isOk() && ( reply._operation == AccountMethodID::Login || reply._operation == AccountMethodID::GuestLogin );
+            const bool bLoggedIn = reply.isOk() && ( reply.isReplyOf<AccountLoginMethod>() || reply.isReplyOf<AccountGuestLoginMethod>() );
             if ( bLoggedIn )
             {
                 _accountID   = reply._grant._identity._accountID;
@@ -1005,7 +1005,7 @@ namespace sw
             return;
         // 줄을 남기면 다음 줄서기가 `AlreadyQueued` 로 거절된다. 답을 받고 나서 다음 단계로 간다. 티켓이 없어도(줄서기 실패 · 응답을 잃음) 서버에는 남았을 수 있다
         _awaitType = AwaitType::Response; // 응답이 그 자리에서 올 수 있다 — 보내기 전에
-        (void)_matchmakingClient.call<MatchmakingMethod::QueueLeave>( SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingMethod::QueueLeave>, &LoadBot::onQueueLeft, this ) );
+        (void)_matchmakingClient.call<MatchmakingQueueLeaveMethod>( SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingTicketReply>, &LoadBot::onQueueLeft, this ) );
     }
 
     void LoadBot::onQueueJoined( const OnlineResult<MatchmakingTicketReply>& result )

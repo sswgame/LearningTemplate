@@ -83,8 +83,8 @@ namespace sw
          * @brief 프로토콜 표의 메서드입니다. 요청 하나의 저장소 작업을 맡기고 완료에서 응답한다. 내려가는 중이면 일시 장애로 답하고, 캠페인은 목록의 첫 페이지에만 싣는다.
          * @details 로그인 · 본문 · 멱등 키는 기반이 먼저 걸렀다. 몸통과 메서드마다의 명시적 인스턴스는 .cpp 에 있다.
          */
-        template <typename TMethod>
-        void handleCall( OnlineServerCall<TMethod> call, const OnlineCallContext& context, const typename TMethod::Request& request );
+        template <typename TKey>
+        void handleCall( OnlineServerCall<TKey> call, const OnlineCallContext& context, const typename MethodOf<TKey>::Request& request );
 
         /** @brief 주기가 되면 만료 정리와 캠페인 다시 읽기 작업을 맡깁니다. 앞의 작업이 끝나지 않았으면 건너뜁니다. */
         void update( UnixMilliseconds now );
@@ -121,11 +121,11 @@ namespace sw
     };
 
     // 몸통은 .cpp 의 명시적 인스턴스다 — 프로토콜 표를 도는 다른 TU(테스트)가 몸통 없이 링크로 찾게 선언해 둔다.
-    extern template void MailboxService::handleCall<MailboxMethod::List>( OnlineServerCall<MailboxMethod::List>, const OnlineCallContext&, const MailboxListRequest& );
-    extern template void MailboxService::handleCall<MailboxMethod::MarkRead>( OnlineServerCall<MailboxMethod::MarkRead>, const OnlineCallContext&, const MailboxMailRequest& );
-    extern template void MailboxService::handleCall<MailboxMethod::Claim>( OnlineServerCall<MailboxMethod::Claim>, const OnlineCallContext&, const MailboxMailRequest& );
-    extern template void MailboxService::handleCall<MailboxMethod::ClaimAll>( OnlineServerCall<MailboxMethod::ClaimAll>, const OnlineCallContext&, const OnlineNoBody& );
-    extern template void MailboxService::handleCall<MailboxMethod::Delete>( OnlineServerCall<MailboxMethod::Delete>, const OnlineCallContext&, const MailboxMailRequest& );
-    extern template void MailboxService::handleCall<MailboxMethod::SendParcel>( OnlineServerCall<MailboxMethod::SendParcel>, const OnlineCallContext&, const MailboxParcelRequest& );
-    extern template void MailboxService::handleCall<MailboxMethod::ReturnParcel>( OnlineServerCall<MailboxMethod::ReturnParcel>, const OnlineCallContext&, const MailboxMailRequest& );
+    extern template void MailboxService::handleCall<MailboxListMethod>( OnlineServerCall<MailboxListMethod>, const OnlineCallContext&, const MailboxListRequest& );
+    extern template void MailboxService::handleCall<MailboxMarkReadMethod>( OnlineServerCall<MailboxMarkReadMethod>, const OnlineCallContext&, const MailboxMailRequest& );
+    extern template void MailboxService::handleCall<MailboxClaimMethod>( OnlineServerCall<MailboxClaimMethod>, const OnlineCallContext&, const MailboxMailRequest& );
+    extern template void MailboxService::handleCall<MailboxClaimAllMethod>( OnlineServerCall<MailboxClaimAllMethod>, const OnlineCallContext&, const OnlineNoBody& );
+    extern template void MailboxService::handleCall<MailboxDeleteMethod>( OnlineServerCall<MailboxDeleteMethod>, const OnlineCallContext&, const MailboxMailRequest& );
+    extern template void MailboxService::handleCall<MailboxSendParcelMethod>( OnlineServerCall<MailboxSendParcelMethod>, const OnlineCallContext&, const MailboxParcelRequest& );
+    extern template void MailboxService::handleCall<MailboxReturnParcelMethod>( OnlineServerCall<MailboxReturnParcelMethod>, const OnlineCallContext&, const MailboxMailRequest& );
 } // namespace sw

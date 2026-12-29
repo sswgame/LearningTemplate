@@ -493,7 +493,7 @@ namespace
             EconomyCall call{ kNow };
             call._redeem._storeName = "fake";
             call._redeem._payload   = string( payload );
-            return this->call( EconomyMethod::RedeemReceipt::kID, accountID, &call );
+            return this->call( EconomyProtocol::Table::getIDOf<EconomyRedeemReceiptMethod>(), accountID, &call );
         }
     };
 
@@ -555,7 +555,7 @@ namespace
         EconomyServiceResult redeem( AccountID accountID, string_view payload )
         {
             EconomyCall call{ _now };
-            call._method            = EconomyMethod::RedeemReceipt::kID;
+            call._method            = EconomyProtocol::Table::getIDOf<EconomyRedeemReceiptMethod>();
             call._accountID         = accountID;
             call._redeem._storeName = "fake";
             call._redeem._payload   = string( payload );
@@ -1406,13 +1406,13 @@ SW_TEST_CASE( EconomyReceiptsTest, ServiceRedeemsThroughTheValidator )
     EconomyCall other{ kNow };
     other._redeem._storeName = "apple";
     other._redeem._payload   = "x";
-    SW_EXPECT_TRUE( fixture.call( EconomyMethod::RedeemReceipt::kID, kBuyer, &other )._result == EconomyResult::ReceiptInvalid );
+    SW_EXPECT_TRUE( fixture.call( EconomyProtocol::Table::getIDOf<EconomyRedeemReceiptMethod>(), kBuyer, &other )._result == EconomyResult::ReceiptInvalid );
 
-    (void)fixture.call( EconomyMethod::Purchase::kID, kBuyer );
+    (void)fixture.call( EconomyProtocol::Table::getIDOf<EconomyPurchaseMethod>(), kBuyer );
     SW_EXPECT_TRUE( fixture._lastServiceResult.hasError( OnlineError::kInvalidRequest ) );
-    (void)fixture.call( EconomyMethod::GetWallet::kID, kInvalidAccountID );
+    (void)fixture.call( EconomyProtocol::Table::getIDOf<EconomyGetWalletMethod>(), kInvalidAccountID );
     SW_EXPECT_TRUE( fixture._lastServiceResult.hasError( OnlineError::kUnauthenticated ) );
-    SW_EXPECT_EQUAL( size_t( 2 ), fixture.call( EconomyMethod::GetWallet::kID, kBuyer )._balances.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), fixture.call( EconomyProtocol::Table::getIDOf<EconomyGetWalletMethod>(), kBuyer )._balances.size() );
 }
 
 /** @brief [EconomyReceiptsTest] 서비스: 창고를 바꾸는 요청은 멱등 키가 있어야 하고, 같은 키의 재시도는 한 번만 옮긴다. 로그인 전 요청은 거절한다 */
@@ -1430,30 +1430,30 @@ SW_TEST_CASE( EconomyReceiptsTest, ServiceMovesTheStashOnce )
     EconomyCall move{ kNow };
     move._stashMove._assetID = LedgerAssetID::parseOrEmpty( "cur.gold" );
     move._stashMove._amount  = 5;
-    for ( const uint16 method : { EconomyMethod::StashDeposit::kID, EconomyMethod::StashWithdraw::kID, EconomyMethod::StashExpand::kID } )
+    for ( const uint16 method : { EconomyProtocol::Table::getIDOf<EconomyStashDepositMethod>(), EconomyProtocol::Table::getIDOf<EconomyStashWithdrawMethod>(), EconomyProtocol::Table::getIDOf<EconomyStashExpandMethod>() } )
     {
         (void)fixture.call( method, kBuyer, &move );
         SW_EXPECT_TRUE( fixture._lastServiceResult.hasError( OnlineError::kInvalidRequest ) );
     }
-    (void)fixture.call( EconomyMethod::GetStash::kID, kInvalidAccountID );
+    (void)fixture.call( EconomyProtocol::Table::getIDOf<EconomyGetStashMethod>(), kInvalidAccountID );
     SW_EXPECT_TRUE( fixture._lastServiceResult.hasError( OnlineError::kUnauthenticated ) );
     SW_EXPECT_EQUAL( int64( 5 ), fixture._data.getBalanceOf( kBuyer, "cur.gold" ) );
 
     move._idempotencyKey = NetIdempotencyKey{ 1u, 1u };
-    SW_REQUIRE_TRUE( fixture.call( EconomyMethod::StashDeposit::kID, kBuyer, &move )._result == EconomyResult::Ok );
-    SW_EXPECT_TRUE( fixture.call( EconomyMethod::StashDeposit::kID, kBuyer, &move )._bReplayed == SW_TRUE );
+    SW_REQUIRE_TRUE( fixture.call( EconomyProtocol::Table::getIDOf<EconomyStashDepositMethod>(), kBuyer, &move )._result == EconomyResult::Ok );
+    SW_EXPECT_TRUE( fixture.call( EconomyProtocol::Table::getIDOf<EconomyStashDepositMethod>(), kBuyer, &move )._bReplayed == SW_TRUE );
     SW_EXPECT_EQUAL( int64( 0 ), fixture._data.getBalanceOf( kBuyer, "cur.gold" ) );
-    const EconomyCallReply held = fixture.call( EconomyMethod::GetStash::kID, kBuyer );
+    const EconomyCallReply held = fixture.call( EconomyProtocol::Table::getIDOf<EconomyGetStashMethod>(), kBuyer );
     SW_REQUIRE_EQUAL( size_t( 1 ), held._stashes.size() );
     SW_EXPECT_EQUAL( int64( 5 ), held._stashes[0]._amount );
     SW_EXPECT_EQUAL( 1, held._slotCount );
 
     move._idempotencyKey = NetIdempotencyKey{ 1u, 2u };
-    SW_EXPECT_TRUE( fixture.call( EconomyMethod::StashWithdraw::kID, kBuyer, &move )._stashes.empty() );
+    SW_EXPECT_TRUE( fixture.call( EconomyProtocol::Table::getIDOf<EconomyStashWithdrawMethod>(), kBuyer, &move )._stashes.empty() );
     SW_EXPECT_EQUAL( int64( 5 ), fixture._data.getBalanceOf( kBuyer, "cur.gold" ) );
 
     move._idempotencyKey = NetIdempotencyKey{ 1u, 3u };
-    (void)fixture.call( EconomyMethod::StashExpand::kID, kBuyer, &move );
+    (void)fixture.call( EconomyProtocol::Table::getIDOf<EconomyStashExpandMethod>(), kBuyer, &move );
     SW_EXPECT_TRUE( fixture._lastServiceResult.hasError( OnlineError::kInsufficientFunds ) );
 }
 
@@ -1865,7 +1865,7 @@ SW_TEST_CASE( EconomyReceiptsTest, ShutdownAnswersAValidationInFlight )
 
     EconomyReplySink sink;
     EconomyCall      call{ kNow };
-    call._method            = EconomyMethod::RedeemReceipt::kID;
+    call._method            = EconomyProtocol::Table::getIDOf<EconomyRedeemReceiptMethod>();
     call._accountID         = kBuyer;
     call._redeem._storeName = "hold";
     call._redeem._payload   = "r";

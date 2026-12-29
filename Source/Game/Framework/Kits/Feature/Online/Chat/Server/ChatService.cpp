@@ -38,32 +38,32 @@ namespace sw
         _topicSubscriptionMap.clear();
     }
 
-    void ChatService::handleCall( OnlineServerCall<ChatMethod::Join> call, const OnlineCallContext& context, const ChatChannelRequest& request )
+    void ChatService::handleCall( OnlineServerCall<ChatJoinMethod> call, const OnlineCallContext& context, const ChatChannelRequest& request )
     {
         _pService->joinChannel( context._accountID, request._channelID, context._now, call._callID );
     }
 
-    void ChatService::handleCall( OnlineServerCall<ChatMethod::Leave> call, const OnlineCallContext& context, const ChatChannelRequest& request )
+    void ChatService::handleCall( OnlineServerCall<ChatLeaveMethod> call, const OnlineCallContext& context, const ChatChannelRequest& request )
     {
         _pService->leaveChannel( context._accountID, request._channelID, call._callID );
     }
 
-    void ChatService::handleCall( OnlineServerCall<ChatMethod::Send> call, const OnlineCallContext& context, const ChatSendRequest& request )
+    void ChatService::handleCall( OnlineServerCall<ChatSendMethod> call, const OnlineCallContext& context, const ChatSendRequest& request )
     {
         _pService->sendMessage( context._accountID, request._channelID, request._text, context._now, call._callID );
     }
 
-    void ChatService::handleCall( OnlineServerCall<ChatMethod::Whisper> call, const OnlineCallContext& context, const ChatWhisperRequest& request )
+    void ChatService::handleCall( OnlineServerCall<ChatWhisperMethod> call, const OnlineCallContext& context, const ChatWhisperRequest& request )
     {
         _pService->sendWhisper( context._accountID, request._recipientID, request._text, context._now, call._callID );
     }
 
-    void ChatService::handleCall( OnlineServerCall<ChatMethod::History> call, const OnlineCallContext& context, const ChatHistoryRequest& request )
+    void ChatService::handleCall( OnlineServerCall<ChatHistoryMethod> call, const OnlineCallContext& context, const ChatHistoryRequest& request )
     {
         _pService->readHistory( context._accountID, request._channelID, request._cursor, request._maxCount, call._callID );
     }
 
-    void ChatService::handleCall( OnlineServerCall<ChatMethod::Report> call, const OnlineCallContext& context, const ChatReportRequest& request )
+    void ChatService::handleCall( OnlineServerCall<ChatReportMethod> call, const OnlineCallContext& context, const ChatReportRequest& request )
     {
         _pService->reportMessage( context._accountID, request, context._now, call._callID );
     }
@@ -94,7 +94,7 @@ namespace sw
                 continue; // write 가 범위 밖 값을 로그에 남겼다
             for ( const AccountID recipientID : delivery._recipientIDs )
             {
-                (void)host.sendPush( recipientID, ChatMethod::Message::kType, body ); // 그사이 떠난 계정이면 버린다
+                (void)host.sendPush( recipientID, ChatProtocol::Table::getPushTypeOf<ChatMessagePush>(), body ); // 그사이 떠난 계정이면 버린다
             }
         }
     }

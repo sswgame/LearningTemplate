@@ -283,12 +283,12 @@ SW_TEST_CASE( AccountServiceTest, MalformedBodiesAreRefused )
     (void)fixture.registerAccount( client, "alice_01" );
     const int32 pendingBefore = fixture._loginLogic.getPendingCount();
 
-    for ( const uint16 method : { AccountMethod::Register::kID, AccountMethod::Login::kID, AccountMethod::GuestLogin::kID, AccountMethod::PlatformLogin::kID, AccountMethod::Resume::kID } )
+    for ( const uint16 method : { AccountProtocol::Table::getIDOf<AccountRegisterMethod>(), AccountProtocol::Table::getIDOf<AccountLoginMethod>(), AccountProtocol::Table::getIDOf<AccountGuestLoginMethod>(), AccountProtocol::Table::getIDOf<AccountPlatformLoginMethod>(), AccountProtocol::Table::getIDOf<AccountResumeMethod>() } )
     {
         SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, fixture.sendRaw( client, method, BitWriter{} )._errorCode );
         SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, fixture.sendRaw( client, method, test::OnlineTestUtil::makeJunkBody( 32 ) )._errorCode );
     }
-    SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, fixture.sendRaw( client, AccountMethod::Login::kID, AccountServiceTestUtil::makeTruncatedLogin( "alice_01", 12 ) )._errorCode );
+    SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, fixture.sendRaw( client, AccountProtocol::Table::getIDOf<AccountLoginMethod>(), AccountServiceTestUtil::makeTruncatedLogin( "alice_01", 12 ) )._errorCode );
     SW_EXPECT_EQUAL( pendingBefore, fixture._loginLogic.getPendingCount() );
 
     (void)fixture.getAccount( client ).login( "alice_01", kPassword );
@@ -307,7 +307,7 @@ SW_TEST_CASE( AccountServiceTest, RegisterWithoutAKeyIsRefused )
     BitWriter body;
     SW_EXPECT_TRUE( AccountProtocol::MessageTypes::write( body, request ) );
     const int32 pendingBefore = fixture._loginLogic.getPendingCount();
-    SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, fixture.sendRaw( client, AccountMethod::Register::kID, body )._errorCode );
+    SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, fixture.sendRaw( client, AccountProtocol::Table::getIDOf<AccountRegisterMethod>(), body )._errorCode );
     SW_EXPECT_EQUAL( pendingBefore, fixture._loginLogic.getPendingCount() );
 
     SW_EXPECT_NOT_EQUAL( kInvalidAccountID, fixture.registerAccount( client, "bob_01" ) );
@@ -320,7 +320,7 @@ SW_TEST_CASE( AccountServiceTest, SessionMethodsCheckTheirBodies )
     const int32           client    = fixture.addClient();
     const AccountID       accountID = fixture.signIn( client, "alice_01" );
 
-    for ( const uint16 method : { AccountMethod::LinkCredential::kID, AccountMethod::LinkPlatform::kID, AccountMethod::UnlinkPlatform::kID, AccountMethod::IssueGameTicket::kID } )
+    for ( const uint16 method : { AccountProtocol::Table::getIDOf<AccountLinkCredentialMethod>(), AccountProtocol::Table::getIDOf<AccountLinkPlatformMethod>(), AccountProtocol::Table::getIDOf<AccountUnlinkPlatformMethod>(), AccountProtocol::Table::getIDOf<AccountIssueGameTicketMethod>() } )
     {
         SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, fixture.sendRaw( client, method, test::OnlineTestUtil::makeJunkBody( 16 ) )._errorCode );
     }
@@ -474,7 +474,7 @@ SW_TEST_CASE( AccountServiceTest, DisconnectThenResumeOnANewConnection )
     const int32              second = fixture.addClient( &token );
     const AccountClientReply reply  = fixture.take( second );
     SW_REQUIRE_TRUE( reply._result == LoginResult::Ok );
-    SW_EXPECT_TRUE( reply._operation == AccountMethodID::Resume );
+    SW_EXPECT_TRUE( reply.isReplyOf<AccountResumeMethod>() );
     SW_EXPECT_TRUE( reply._bAutomatic == SW_TRUE );
     SW_EXPECT_EQUAL( token._sessionID, fixture.getAccount( second ).getToken()._sessionID );
     SW_EXPECT_FALSE( token._secret.isEqual( fixture.getAccount( second ).getToken()._secret ) );
@@ -690,8 +690,8 @@ SW_TEST_CASE( AccountServiceTest, RetryableResultReachesTheServiceAgain )
     OnlineRequestParams   requestParams;
     requestParams._idempotencyKey = NetIdempotencyKey::create();
     fixture._pRig->_database.armFault( ServiceStoreFault::RejectRead );
-    SW_EXPECT_EQUAL( OnlineError::kUnavailable, fixture.sendRaw( client, AccountMethod::Login::kID, AccountServiceTestUtil::makeLogin( "alice_01" ), requestParams )._errorCode );
-    SW_EXPECT_EQUAL( OnlineError::kOk, fixture.sendRaw( client, AccountMethod::Login::kID, AccountServiceTestUtil::makeLogin( "alice_01" ), requestParams )._errorCode ); // 기억했다면 같은 오류다
+    SW_EXPECT_EQUAL( OnlineError::kUnavailable, fixture.sendRaw( client, AccountProtocol::Table::getIDOf<AccountLoginMethod>(), AccountServiceTestUtil::makeLogin( "alice_01" ), requestParams )._errorCode );
+    SW_EXPECT_EQUAL( OnlineError::kOk, fixture.sendRaw( client, AccountProtocol::Table::getIDOf<AccountLoginMethod>(), AccountServiceTestUtil::makeLogin( "alice_01" ), requestParams )._errorCode ); // 기억했다면 같은 오류다
     SW_EXPECT_NOT_EQUAL( uint64( 0 ), fixture._accountService.findSessionID( accountID ) );
 }
 

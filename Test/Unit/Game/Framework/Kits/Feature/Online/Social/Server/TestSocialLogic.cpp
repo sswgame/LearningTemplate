@@ -617,8 +617,8 @@ SW_TEST_CASE( SocialLogicTest, RetryableReplyReachesTheServiceAgain )
     test::ReplyRetentionFixture<SocialProtocol, SocialLinkReply> fixture;
     SocialLinkReply                                              finished;
     finished._result = SocialResult::Ok;
-    fixture.expectFailureReachesService( SocialMethod::RequestFriend::kID, OnlineError::kUnavailable, finished );
-    fixture.expectFailureReachesService( SocialMethod::RequestFriend::kID, OnlineError::kBusy, finished );
+    fixture.expectFailureReachesService( SocialProtocol::Table::getIDOf<SocialRequestFriendMethod>(), OnlineError::kUnavailable, finished );
+    fixture.expectFailureReachesService( SocialProtocol::Table::getIDOf<SocialRequestFriendMethod>(), OnlineError::kBusy, finished );
 }
 
 /**

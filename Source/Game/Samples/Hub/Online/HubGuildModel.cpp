@@ -43,8 +43,8 @@ namespace sw
 
     void HubGuildModel::refresh( OnlineSessionSubsystem& session )
     {
-        using Reply = OnlineReplyDelegate<SocialMethod::GuildBrowse>;
-        (void)session.get<SocialClient>().call<SocialMethod::GuildBrowse>( OnlineNoBody{}, SW_DELEGATE_METHOD( Reply, &HubGuildModel::onBrowse, this ) );
+        using Reply = OnlineReplyDelegate<GuildBrowseReply>;
+        (void)session.get<SocialClient>().call<SocialGuildBrowseMethod>( OnlineNoBody{}, SW_DELEGATE_METHOD( Reply, &HubGuildModel::onBrowse, this ) );
     }
 
     int64 HubGuildModel::getStorageAmount() const
@@ -180,8 +180,8 @@ namespace sw
 
     void HubGuildModel::requestStorage( SocialClient& social )
     {
-        using Reply = OnlineReplyDelegate<SocialMethod::GuildStorage>;
-        (void)social.call<SocialMethod::GuildStorage>( GuildStoragePageRequest{}, SW_DELEGATE_METHOD( Reply, &HubGuildModel::onStorage, this ) );
+        using Reply = OnlineReplyDelegate<GuildStorageReply>;
+        (void)social.call<SocialGuildStorageMethod>( GuildStoragePageRequest{}, SW_DELEGATE_METHOD( Reply, &HubGuildModel::onStorage, this ) );
     }
 
     void HubGuildModel::onBrowse( const OnlineResult<GuildBrowseReply>& result )
@@ -200,13 +200,13 @@ namespace sw
             _grants.clear();
             return;
         }
-        using GetReply          = OnlineReplyDelegate<SocialMethod::GuildGet>;
-        using ActivityReply     = OnlineReplyDelegate<SocialMethod::GuildActivity>;
-        using ApplicationsReply = OnlineReplyDelegate<SocialMethod::GuildApplications>;
+        using GetReply          = OnlineReplyDelegate<GuildInfoReply>;
+        using ActivityReply     = OnlineReplyDelegate<GuildActivityReply>;
+        using ApplicationsReply = OnlineReplyDelegate<GuildApplicationsReply>;
         SocialClient& social    = pSession->get<SocialClient>();
-        (void)social.call<SocialMethod::GuildGet>( OnlineNoBody{}, SW_DELEGATE_METHOD( GetReply, &HubGuildModel::onGuild, this ) );
-        (void)social.call<SocialMethod::GuildActivity>( OnlineNoBody{}, SW_DELEGATE_METHOD( ActivityReply, &HubGuildModel::onActivity, this ) );
-        (void)social.call<SocialMethod::GuildApplications>( OnlineNoBody{}, SW_DELEGATE_METHOD( ApplicationsReply, &HubGuildModel::onApplications, this ) );
+        (void)social.call<SocialGuildGetMethod>( OnlineNoBody{}, SW_DELEGATE_METHOD( GetReply, &HubGuildModel::onGuild, this ) );
+        (void)social.call<SocialGuildActivityMethod>( OnlineNoBody{}, SW_DELEGATE_METHOD( ActivityReply, &HubGuildModel::onActivity, this ) );
+        (void)social.call<SocialGuildApplicationsMethod>( OnlineNoBody{}, SW_DELEGATE_METHOD( ApplicationsReply, &HubGuildModel::onApplications, this ) );
         requestStorage( social );
     }
 

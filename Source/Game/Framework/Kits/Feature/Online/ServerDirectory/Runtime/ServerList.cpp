@@ -25,7 +25,7 @@ namespace sw
         // 범위 밖 종류는 보내지 않고 이 호출 안에서 바로 onServerList(kInvalidRequest)로 끝난다.
         ServerListRequest request;
         request._type = string( type );
-        (void)_pClient->call<ServerDirectoryMethod::ListServers>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<ServerDirectoryMethod::ListServers>, &ServerList::onServerList, this ) );
+        (void)_pClient->call<ServerDirectoryListServersMethod>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<ServerListReply>, &ServerList::onServerList, this ) );
         return _status._state != AsyncLoadState::Failed;
     }
 

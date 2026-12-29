@@ -51,7 +51,7 @@ namespace sw
             {
                 BitWriter  body;
                 const bool bWritten = LayoutSerializer::write( request, body );
-                return Hasher{}.add( EconomyMethod::UseWorkshop::kID ).add( bWritten ).add( body.getBytes().data(), body.getBytes().size() ).finish();
+                return Hasher{}.add( EconomyProtocol::Table::getIDOf<EconomyUseWorkshopMethod>() ).add( bWritten ).add( body.getBytes().data(), body.getBytes().size() ).finish();
             }
 
             /** @brief 저장소를 읽지 않고 거르는 요청 모양 검사입니다. NaN 마모는 두 비교가 거짓이라 걸린다. */

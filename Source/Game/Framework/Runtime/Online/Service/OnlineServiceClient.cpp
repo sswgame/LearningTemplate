@@ -8,7 +8,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/ByteReader.h"
 
-#include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolRegistry.h"
 
 #include "Foundation/Network/Transport/IStreamTransport.h"

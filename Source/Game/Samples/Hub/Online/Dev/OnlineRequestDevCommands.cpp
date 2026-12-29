@@ -68,27 +68,33 @@ namespace sw
                 return errorCode != OnlineError::kOk ? OnlineError::getName( errorCode ) : getEnumName( result );
             }
 
-            template <typename TMethod, string OnlineRequestState::* Slot>
-            static void onReply( const OnlineResult<typename TMethod::Reply>& result )
+            template <typename TReply, string OnlineRequestState::* Slot>
+            static void onReply( const OnlineResult<TReply>& result )
             {
                 s_state.*Slot = makeResultText( result._errorCode, result._reply._result );
             }
 
             /** @brief 채널에 들어가기 · 말하기의 답입니다. 두 프로세스 실행기가 이 로그를 보고 상대를 움직인다(서로의 화면은 볼 수 없다). */
-            template <typename TMethod>
-            static void onChatStep( const OnlineResult<typename TMethod::Reply>& result )
+            template <typename TReply>
+            static void onChatStep( const OnlineResult<TReply>& result )
             {
-                onReply<TMethod, &OnlineRequestState::_chatResult>( result );
+                onReply<TReply, &OnlineRequestState::_chatResult>( result );
                 SW_LOG_INFO_ID( "Hub.ChatStepAnswered", "[Hub] 채팅 요청의 답: %#", s_state._chatResult.c_str() );
             }
 
-            /** @brief 요청을 보내고 답의 결과 이름을 @p Slot 에 적게 합니다. 답이 올 때까지는 "pending" 입니다. */
-            template <typename TMethod, string OnlineRequestState::* Slot, auto Function = &onReply<TMethod, Slot>, typename TClient>
-            static void send( TClient& client, const typename TMethod::Request& request )
+            /** @brief 요청을 보내고 답을 @p Function 이 받게 합니다. 답이 올 때까지 @p Slot 은 "pending" 입니다. */
+            template <typename TKey, string OnlineRequestState::* Slot, auto Function, typename TClient>
+            static void send( TClient& client, const typename TClient::template MethodOf<TKey>::Request& request )
             {
-                using Reply   = OnlineReplyDelegate<TMethod>;
+                using Reply   = OnlineReplyDelegate<typename TClient::template MethodOf<TKey>::Reply>;
                 s_state.*Slot = kPendingResult;
-                (void)client.template call<TMethod>( request, SW_DELEGATE_FUNCTION( Reply, Function ) );
+                (void)client.template call<TKey>( request, SW_DELEGATE_FUNCTION( Reply, Function ) );
+            }
+            /** @brief 요청을 보내고 답의 결과 이름을 @p Slot 에 적게 합니다. */
+            template <typename TKey, string OnlineRequestState::* Slot, typename TClient>
+            static void send( TClient& client, const typename TClient::template MethodOf<TKey>::Request& request )
+            {
+                send<TKey, Slot, &onReply<typename TClient::template MethodOf<TKey>::Reply, Slot>>( client, request );
             }
 
             static AccountID getOwnID( const OnlineSessionSubsystem& session ) { return session.get<AccountClient>().getIdentity()._accountID; }
@@ -156,18 +162,18 @@ namespace sw
                 const bool    bPair  = arguments.size() == 2;
                 if ( verb == "join" && bPair )
                 {
-                    send<ChatMethod::Join, &OnlineRequestState::_chatResult, &onChatStep<ChatMethod::Join>>( client, ChatChannelRequest{ arguments[1] } );
+                    send<ChatJoinMethod, &OnlineRequestState::_chatResult, &onChatStep<ChatResultReply>>( client, ChatChannelRequest{ arguments[1] } );
                 }
                 else if ( verb == "say" && arguments.size() == 3 )
                 {
-                    send<ChatMethod::Send, &OnlineRequestState::_chatResult, &onChatStep<ChatMethod::Send>>( client, ChatSendRequest{ arguments[1], arguments[2] } );
+                    send<ChatSendMethod, &OnlineRequestState::_chatResult, &onChatStep<ChatSendReply>>( client, ChatSendRequest{ arguments[1], arguments[2] } );
                 }
                 else if ( verb == "whisper" && bPair )
                 {
                     const AccountID peerID = findPeer( *pFlow );
                     if ( peerID == kInvalidAccountID )
                         return DevCommandFailure::make( "hub.online.talk: 말을 걸 상대를 모른다(친구나 받은 메시지가 없다)" );
-                    send<ChatMethod::Whisper, &OnlineRequestState::_chatResult>( client, ChatWhisperRequest{ peerID, arguments[1] } );
+                    send<ChatWhisperMethod, &OnlineRequestState::_chatResult>( client, ChatWhisperRequest{ peerID, arguments[1] } );
                 }
                 else if ( verb == "history" && bPair )
                 {
@@ -175,7 +181,7 @@ namespace sw
                     request._channelID    = arguments[1];
                     request._maxCount     = kHistoryCount;
                     s_state._historyCount = 0;
-                    send<ChatMethod::History, &OnlineRequestState::_chatResult, &onHistory>( client, request );
+                    send<ChatHistoryMethod, &OnlineRequestState::_chatResult, &onHistory>( client, request );
                 }
                 else if ( verb == "report" && bPair )
                 {
@@ -187,7 +193,7 @@ namespace sw
                     request._sent      = s_state._lastChat._sent;
                     request._serverID  = s_state._lastChat._serverID;
                     request._sequence  = s_state._lastChat._sequence;
-                    send<ChatMethod::Report, &OnlineRequestState::_chatResult>( client, request );
+                    send<ChatReportMethod, &OnlineRequestState::_chatResult>( client, request );
                 }
                 else
                 {
@@ -198,7 +204,7 @@ namespace sw
 
             static void onHistory( const OnlineResult<ChatHistoryReply>& result )
             {
-                onReply<ChatMethod::History, &OnlineRequestState::_chatResult>( result );
+                onReply<ChatHistoryReply, &OnlineRequestState::_chatResult>( result );
                 s_state._historyCount = static_cast<int32>( result._reply._histories.size() );
             }
 
@@ -212,14 +218,14 @@ namespace sw
                 const string& verb   = arguments[0];
                 if ( verb == "presence" && arguments.size() == 2 )
                 {
-                    send<SocialMethod::SetPresence, &OnlineRequestState::_peerResult>( client, SocialPresenceRequest{ arguments[1], SocialPresenceStatus::InGame } );
+                    send<SocialSetPresenceMethod, &OnlineRequestState::_peerResult>( client, SocialPresenceRequest{ arguments[1], SocialPresenceStatus::InGame } );
                     return DevCommandReply::ok( "hub.online.peer: sent" );
                 }
                 if ( arguments.size() != 1 )
                     return DevCommandFailure::invalidArguments();
                 if ( verb == "list" )
                 {
-                    send<SocialMethod::ListLinks, &OnlineRequestState::_peerResult, &onLinks>( client, OnlineNoBody{} );
+                    send<SocialListLinksMethod, &OnlineRequestState::_peerResult, &onLinks>( client, OnlineNoBody{} );
                     return DevCommandReply::ok( "hub.online.peer: sent" );
                 }
                 const AccountID peerID = verb == "unblock" ? s_state._peerID : findPeer( *pFlow );
@@ -228,11 +234,11 @@ namespace sw
                 s_state._peerID = peerID;
                 const SocialAccountRequest request{ peerID };
                 if ( verb == "remove" )
-                    send<SocialMethod::RemoveFriend, &OnlineRequestState::_peerResult>( client, request );
+                    send<SocialRemoveFriendMethod, &OnlineRequestState::_peerResult>( client, request );
                 else if ( verb == "block" )
-                    send<SocialMethod::Block, &OnlineRequestState::_peerResult>( client, request );
+                    send<SocialBlockMethod, &OnlineRequestState::_peerResult>( client, request );
                 else if ( verb == "unblock" )
-                    send<SocialMethod::Unblock, &OnlineRequestState::_peerResult>( client, request );
+                    send<SocialUnblockMethod, &OnlineRequestState::_peerResult>( client, request );
                 else
                     return DevCommandFailure::invalidArguments();
                 return DevCommandReply::ok( "hub.online.peer: sent" );
@@ -300,9 +306,9 @@ namespace sw
                 const MailView&          mail = mails[static_cast<size_t>( index )];
                 const MailboxMailRequest request{ mail._mailKey, mail._type };
                 if ( arguments[0] == "read" )
-                    send<MailboxMethod::MarkRead, &OnlineRequestState::_mailResult>( client, request );
+                    send<MailboxMarkReadMethod, &OnlineRequestState::_mailResult>( client, request );
                 else if ( arguments[0] == "delete" )
-                    send<MailboxMethod::Delete, &OnlineRequestState::_mailResult>( client, request );
+                    send<MailboxDeleteMethod, &OnlineRequestState::_mailResult>( client, request );
                 else
                     return DevCommandFailure::invalidArguments();
                 return DevCommandReply::ok( "hub.online.mail: sent" );
@@ -328,7 +334,7 @@ namespace sw
                     MatchmakingModeRequest request;
                     request._modeID = arguments[1];
                     request._region = pSession->getGameSettings()._onlineRegion;
-                    send<MatchmakingMethod::QueueJoin, &OnlineRequestState::_partyResult>( client, request );
+                    send<MatchmakingQueueJoinMethod, &OnlineRequestState::_partyResult>( client, request );
                     return DevCommandReply::ok( "hub.online.party: sent" );
                 }
                 if ( verb == "kick" && arguments.size() == 2 )
@@ -338,19 +344,19 @@ namespace sw
                         return DevCommandFailure::invalidArguments();
                     if ( static_cast<size_t>( member ) >= s_state._party._memberIDs.size() )
                         return DevCommandFailure::make( "hub.online.party: 그 차례의 파티원이 없다" );
-                    send<MatchmakingMethod::PartyKick, &OnlineRequestState::_partyResult, &onParty>( client, MatchmakingIDRequest{ s_state._party._memberIDs[static_cast<size_t>( member )] } );
+                    send<MatchmakingPartyKickMethod, &OnlineRequestState::_partyResult, &onParty>( client, MatchmakingIDRequest{ s_state._party._memberIDs[static_cast<size_t>( member )] } );
                     return DevCommandReply::ok( "hub.online.party: sent" );
                 }
                 if ( arguments.size() != 1 )
                     return DevCommandFailure::invalidArguments();
                 if ( verb == "create" )
-                    send<MatchmakingMethod::PartyCreate, &OnlineRequestState::_partyResult, &onParty>( client, OnlineNoBody{} );
+                    send<MatchmakingPartyCreateMethod, &OnlineRequestState::_partyResult, &onParty>( client, OnlineNoBody{} );
                 else if ( verb == "invite" )
-                    send<MatchmakingMethod::PartyInvite, &OnlineRequestState::_partyResult, &onParty>( client, MatchmakingIDRequest{ findPeer( *pFlow ) } );
+                    send<MatchmakingPartyInviteMethod, &OnlineRequestState::_partyResult, &onParty>( client, MatchmakingIDRequest{ findPeer( *pFlow ) } );
                 else if ( verb == "accept" )
-                    send<MatchmakingMethod::PartyAccept, &OnlineRequestState::_partyResult, &onParty>( client, MatchmakingIDRequest{ s_state._invite._partyID } );
+                    send<MatchmakingPartyAcceptMethod, &OnlineRequestState::_partyResult, &onParty>( client, MatchmakingIDRequest{ s_state._invite._partyID } );
                 else if ( verb == "unqueue" )
-                    send<MatchmakingMethod::QueueLeave, &OnlineRequestState::_partyResult>( client, OnlineNoBody{} );
+                    send<MatchmakingQueueLeaveMethod, &OnlineRequestState::_partyResult>( client, OnlineNoBody{} );
                 else
                     return DevCommandFailure::invalidArguments();
                 return DevCommandReply::ok( "hub.online.party: sent" );
@@ -358,7 +364,7 @@ namespace sw
 
             static void onAround( const OnlineResult<LeaderboardEntriesReply>& result )
             {
-                onReply<LeaderboardMethod::GetAround, &OnlineRequestState::_boardResult>( result );
+                onReply<LeaderboardEntriesReply, &OnlineRequestState::_boardResult>( result );
                 s_state._aroundCount                         = static_cast<int32>( result._reply._entries.size() );
                 s_state._ownRank                             = 0;
                 const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
@@ -393,21 +399,21 @@ namespace sw
                 {
                     if ( DevCommandRegistrySubsystem::readIntArgument( arguments[2], 0, LeaderboardLimit::kMaxPage, number ) == false )
                         return DevCommandFailure::invalidArguments();
-                    send<LeaderboardMethod::GetAround, &OnlineRequestState::_boardResult, &onAround>( client, LeaderboardAroundRequest{ arguments[1], number } );
+                    send<LeaderboardGetAroundMethod, &OnlineRequestState::_boardResult, &onAround>( client, LeaderboardAroundRequest{ arguments[1], number } );
                 }
                 else if ( verb == "season" && bHasText )
                 {
                     if ( DevCommandRegistrySubsystem::readIntArgument( arguments[2], 1, kMaxSeasonID, number ) == false )
                         return DevCommandFailure::invalidArguments();
-                    send<LeaderboardMethod::GetSeasonResult, &OnlineRequestState::_boardResult>( client, LeaderboardSeasonRequest{ arguments[1], static_cast<uint32>( number ) } );
+                    send<LeaderboardGetSeasonResultMethod, &OnlineRequestState::_boardResult>( client, LeaderboardSeasonRequest{ arguments[1], static_cast<uint32>( number ) } );
                 }
                 else if ( verb == "stats" && arguments.size() == 1 )
                 {
-                    send<LeaderboardMethod::GetStats, &OnlineRequestState::_boardResult, &onStats>( client, LeaderboardListPageRequest{} );
+                    send<LeaderboardGetStatsMethod, &OnlineRequestState::_boardResult, &onStats>( client, LeaderboardListPageRequest{} );
                 }
                 else if ( verb == "achievements" && arguments.size() == 1 )
                 {
-                    send<LeaderboardMethod::GetAchievements, &OnlineRequestState::_boardResult, &onAchievements>( client, LeaderboardListPageRequest{} );
+                    send<LeaderboardGetAchievementsMethod, &OnlineRequestState::_boardResult, &onAchievements>( client, LeaderboardListPageRequest{} );
                 }
                 else
                 {

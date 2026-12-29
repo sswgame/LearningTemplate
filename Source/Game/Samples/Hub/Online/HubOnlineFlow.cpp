@@ -110,7 +110,7 @@ namespace sw
                     ChannelRequest request;
                     request._number      = entry._number;
                     request._bAutoAssign = SW_TRUE; // 목록을 기다리는 사이 플레이어가 고른 채널을 서버가 지킨다
-                    (void)pSession->get<ServerDirectoryClient>().call<ServerDirectoryMethod::EnterChannel>( request, OnlineReplyDelegate<ServerDirectoryMethod::EnterChannel>{} );
+                    (void)pSession->get<ServerDirectoryClient>().call<ServerDirectoryEnterChannelMethod>( request, OnlineReplyDelegate<ChannelReply>{} );
                     return;
                 }
             }
@@ -177,7 +177,7 @@ namespace sw
         , _stashRefusedCount{ 0 }
         , _mailListCount{ 0 }
         , _matchState{ HubMatchState::None }
-        , _lastAccountMethod{ AccountMethodID::Login }
+        , _lastAccountMethod{ AccountProtocol::Table::getIDOf<AccountLoginMethod>() }
         , _revokeReason{ LoginRevokeReason::None }
         , _lastTradeRefusal{ TradeResult::Ok }
         , _bHubTicket{ SW_FALSE }
@@ -221,14 +221,14 @@ namespace sw
             lobby._modeID         = definition._roomMode;
             lobby._maxMemberCount = PartyLobbyLimit::kMinLobbySize;
             lobby._settings       = settingList;
-            (void)pSession->get<MatchmakingClient>().call<MatchmakingMethod::LobbyCreate>( lobby, SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingMethod::LobbyCreate>, &HubOnlineFlow::onRoomLobbyCreated, this ) );
+            (void)pSession->get<MatchmakingClient>().call<MatchmakingLobbyCreateMethod>( lobby, SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingLobbyReply>, &HubOnlineFlow::onRoomLobbyCreated, this ) );
             return true;
         }
         _matchState = HubMatchState::Queued;
         MatchmakingModeRequest request;
         request._modeID = definition._matchMode;
         request._region = region;
-        (void)pSession->get<MatchmakingClient>().call<MatchmakingMethod::QueueJoin>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingMethod::QueueJoin>, &HubOnlineFlow::onQueueJoined, this ) );
+        (void)pSession->get<MatchmakingClient>().call<MatchmakingQueueJoinMethod>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingTicketReply>, &HubOnlineFlow::onQueueJoined, this ) );
         return true;
     }
 
@@ -267,7 +267,7 @@ namespace sw
         }
         MatchmakingIDRequest request;
         request._id = result._reply._lobby._lobbyID;
-        (void)pSession->get<MatchmakingClient>().call<MatchmakingMethod::LobbyStart>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingMethod::LobbyStart>, &HubOnlineFlow::onRoomLobbyStarted, this ) );
+        (void)pSession->get<MatchmakingClient>().call<MatchmakingLobbyStartMethod>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingLobbyReply>, &HubOnlineFlow::onRoomLobbyStarted, this ) );
     }
 
     void HubOnlineFlow::onRoomLobbyStarted( const OnlineResult<MatchmakingLobbyReply>& result )
@@ -380,7 +380,7 @@ namespace sw
         {
             _lastAccountResult           = reply._result;
             _lastAccountMethod           = reply._operation;
-            const bool bSanctionReply    = reply._operation == AccountMethodID::ReadSanctions || reply._operation == AccountMethodID::SubmitAppeal;
+            const bool bSanctionReply    = reply.isReplyOf<AccountReadSanctionsMethod>() || reply.isReplyOf<AccountSubmitAppealMethod>();
             const bool bSuspendedRefusal = reply._result == LoginResult::AccountSuspended;
             if ( bSuspendedRefusal )
             {
@@ -397,15 +397,15 @@ namespace sw
             else if ( reply._errorCode != OnlineError::kOk || reply._result != LoginResult::Ok )
             {
                 SW_LOG_WARNING_ID( "Hub.OnlineAccountFailed", "[Hub] online account call failed (error %#, result %#)", reply._errorCode, static_cast<int32>( reply._result._result ) );
-                if ( reply._operation == AccountMethodID::IssueGameTicket )
+                if ( reply.isReplyOf<AccountIssueGameTicketMethod>() )
                     onGameTicketRefused();
             }
-            else if ( reply._operation == AccountMethodID::Login )
+            else if ( reply.isReplyOf<AccountLoginMethod>() )
             {
                 SW_LOG_INFO_ID( "Hub.OnlineLoggedIn", "[Hub] online login done" );
-                (void)session.get<ServerDirectoryClient>().call<ServerDirectoryMethod::ListChannels>( SW_DELEGATE_FUNCTION( OnlineReplyDelegate<ServerDirectoryMethod::ListChannels>, &HubOnlineFlowInternal::onChannelList ) );
+                (void)session.get<ServerDirectoryClient>().call<ServerDirectoryListChannelsMethod>( SW_DELEGATE_FUNCTION( OnlineReplyDelegate<ChannelListReply>, &HubOnlineFlowInternal::onChannelList ) );
             }
-            else if ( reply._operation == AccountMethodID::IssueGameTicket )
+            else if ( reply.isReplyOf<AccountIssueGameTicketMethod>() )
             {
                 onGameTicket( reply._ticket );
             }
@@ -431,8 +431,8 @@ namespace sw
         request._name           = "hub";
         request._modeID         = string( modeID );
         request._maxMemberCount = maxMemberCount;
-        (void)session.get<MatchmakingClient>().call<MatchmakingMethod::LobbyCreate>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingMethod::LobbyCreate>, &HubOnlineFlow::onLobbyReply, this ),
-                                                                                     NetIdempotencyKey::create() );
+        (void)session.get<MatchmakingClient>().call<MatchmakingLobbyCreateMethod>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingLobbyReply>, &HubOnlineFlow::onLobbyReply, this ),
+                                                                                   NetIdempotencyKey::create() );
     }
 
     void HubOnlineFlow::requestJoinFirstLobby( OnlineSessionSubsystem& session, string_view modeID, string_view minigame )
@@ -440,7 +440,7 @@ namespace sw
         _lobbyMinigame = hashed_string( minigame );
         MatchmakingModeRequest request;
         request._modeID = string( modeID );
-        (void)session.get<MatchmakingClient>().call<MatchmakingMethod::LobbyList>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingMethod::LobbyList>, &HubOnlineFlow::onLobbyList, this ) );
+        (void)session.get<MatchmakingClient>().call<MatchmakingLobbyListMethod>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingLobbyListReply>, &HubOnlineFlow::onLobbyList, this ) );
     }
 
     bool HubOnlineFlow::requestKickMember( OnlineSessionSubsystem& session, int32 memberIndex, KickReason reason, bool bVote )
@@ -453,9 +453,9 @@ namespace sw
         request._reason           = reason;
         MatchmakingClient& client = session.get<MatchmakingClient>();
         if ( bVote )
-            (void)client.call<MatchmakingMethod::LobbyVoteKick>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingMethod::LobbyVoteKick>, &HubOnlineFlow::onLobbyReply, this ), NetIdempotencyKey::create() );
+            (void)client.call<MatchmakingLobbyVoteKickMethod>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingLobbyReply>, &HubOnlineFlow::onLobbyReply, this ), NetIdempotencyKey::create() );
         else
-            (void)client.call<MatchmakingMethod::LobbyKick>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingMethod::LobbyKick>, &HubOnlineFlow::onLobbyReply, this ), NetIdempotencyKey::create() );
+            (void)client.call<MatchmakingLobbyKickMethod>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingLobbyReply>, &HubOnlineFlow::onLobbyReply, this ), NetIdempotencyKey::create() );
         return true;
     }
 
@@ -464,16 +464,16 @@ namespace sw
         MatchmakingReadyRequest request;
         request._lobbyID = _lobby._lobbyID;
         request._bReady  = SW_TRUE;
-        (void)session.get<MatchmakingClient>().call<MatchmakingMethod::LobbyReady>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingMethod::LobbyReady>, &HubOnlineFlow::onLobbyReply, this ),
-                                                                                    NetIdempotencyKey::create() );
+        (void)session.get<MatchmakingClient>().call<MatchmakingLobbyReadyMethod>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingLobbyReply>, &HubOnlineFlow::onLobbyReply, this ),
+                                                                                  NetIdempotencyKey::create() );
     }
 
     void HubOnlineFlow::requestStartLobby( OnlineSessionSubsystem& session )
     {
         MatchmakingIDRequest request;
         request._id = _lobby._lobbyID;
-        (void)session.get<MatchmakingClient>().call<MatchmakingMethod::LobbyStart>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingMethod::LobbyStart>, &HubOnlineFlow::onLobbyReply, this ),
-                                                                                    NetIdempotencyKey::create() );
+        (void)session.get<MatchmakingClient>().call<MatchmakingLobbyStartMethod>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingLobbyReply>, &HubOnlineFlow::onLobbyReply, this ),
+                                                                                  NetIdempotencyKey::create() );
     }
 
     void HubOnlineFlow::requestLeaveLobby( OnlineSessionSubsystem& session )
@@ -481,8 +481,8 @@ namespace sw
         _lobbyMinigame = hashed_string{};
         MatchmakingIDRequest request;
         request._id = _lobby._lobbyID;
-        (void)session.get<MatchmakingClient>().call<MatchmakingMethod::LobbyLeave>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingMethod::LobbyLeave>, &HubOnlineFlow::onLobbyReply, this ),
-                                                                                    NetIdempotencyKey::create() );
+        (void)session.get<MatchmakingClient>().call<MatchmakingLobbyLeaveMethod>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingLobbyReply>, &HubOnlineFlow::onLobbyReply, this ),
+                                                                                  NetIdempotencyKey::create() );
     }
 
     void HubOnlineFlow::onLobbyList( const OnlineResult<MatchmakingLobbyListReply>& result )
@@ -503,15 +503,15 @@ namespace sw
         _lobbyMinigame = hashed_string( minigame );
         MatchmakingIDRequest request;
         request._id = lobbyID;
-        (void)session.get<MatchmakingClient>().call<MatchmakingMethod::LobbyJoin>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingMethod::LobbyJoin>, &HubOnlineFlow::onLobbyReply, this ),
-                                                                                   NetIdempotencyKey::create() );
+        (void)session.get<MatchmakingClient>().call<MatchmakingLobbyJoinMethod>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingLobbyReply>, &HubOnlineFlow::onLobbyReply, this ),
+                                                                                 NetIdempotencyKey::create() );
     }
 
     void HubOnlineFlow::requestLobbyList( OnlineSessionSubsystem& session, string_view modeID )
     {
         MatchmakingModeRequest request;
         request._modeID = string( modeID );
-        (void)session.get<MatchmakingClient>().call<MatchmakingMethod::LobbyList>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingMethod::LobbyList>, &HubOnlineFlow::onOpenLobbies, this ) );
+        (void)session.get<MatchmakingClient>().call<MatchmakingLobbyListMethod>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingLobbyListReply>, &HubOnlineFlow::onOpenLobbies, this ) );
     }
 
     void HubOnlineFlow::onOpenLobbies( const OnlineResult<MatchmakingLobbyListReply>& result )
@@ -895,7 +895,7 @@ namespace sw
         LeaderboardSubmitRequest request;
         request._boardID = board;
         request._score   = kills;
-        (void)session.get<LeaderboardClient>().call<LeaderboardMethod::SubmitScore>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<LeaderboardMethod::SubmitScore>, &HubOnlineFlow::onScoreSubmitted, this ) );
+        (void)session.get<LeaderboardClient>().call<LeaderboardSubmitScoreMethod>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<LeaderboardSubmitReply>, &HubOnlineFlow::onScoreSubmitted, this ) );
     }
 
     void HubOnlineFlow::onScoreSubmitted( const OnlineResult<LeaderboardSubmitReply>& result )
@@ -930,7 +930,7 @@ namespace sw
         request._boardID = string( board );
         request._offset  = 0;
         request._count   = settings._onlineLeaderboardTopCount;
-        (void)session.get<LeaderboardClient>().call<LeaderboardMethod::GetTop>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<LeaderboardMethod::GetTop>, &HubOnlineFlow::onTopKills, this ) );
+        (void)session.get<LeaderboardClient>().call<LeaderboardGetTopMethod>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<LeaderboardEntriesReply>, &HubOnlineFlow::onTopKills, this ) );
     }
 
     void HubOnlineFlow::onTopKills( const OnlineResult<LeaderboardEntriesReply>& result )
@@ -949,25 +949,25 @@ namespace sw
         const string& region = session.getGameSettings()._onlineRegion;
         if ( validateSetting( region, "onlineRegion" ) == false )
             return;
-        (void)session.get<LiveOpsClient>().requestLiveState( region, 0, SW_DELEGATE_FUNCTION( OnlineReplyDelegate<LiveOpsMethod::GetLiveState>, &HubOnlineFlowInternal::onLiveEvents ) );
+        (void)session.get<LiveOpsClient>().requestLiveState( region, 0, SW_DELEGATE_FUNCTION( OnlineReplyDelegate<LiveOpsStateReply>, &HubOnlineFlowInternal::onLiveEvents ) );
     }
 
     void HubOnlineFlow::requestServiceStatus( OnlineSessionSubsystem& session )
     {
-        (void)session.get<ServerDirectoryClient>().call<ServerDirectoryMethod::GetStatus>( SW_DELEGATE_FUNCTION( OnlineReplyDelegate<ServerDirectoryMethod::GetStatus>, &HubOnlineFlowInternal::onServiceStatus ) );
+        (void)session.get<ServerDirectoryClient>().call<ServerDirectoryGetStatusMethod>( SW_DELEGATE_FUNCTION( OnlineReplyDelegate<ServerDirectoryStatus>, &HubOnlineFlowInternal::onServiceStatus ) );
     }
 
     void HubOnlineFlow::requestFriend( OnlineSessionSubsystem& session, string_view displayName )
     {
         SocialTextRequest request;
         request._text = string( displayName );
-        (void)session.get<SocialClient>().call<SocialMethod::RequestFriendByName>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<SocialMethod::RequestFriendByName>, &HubOnlineFlow::onFriendRequested, this ),
-                                                                                   NetIdempotencyKey::create() );
+        (void)session.get<SocialClient>().call<SocialRequestFriendByNameMethod>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<SocialLinkReply>, &HubOnlineFlow::onFriendRequested, this ),
+                                                                                 NetIdempotencyKey::create() );
     }
 
     void HubOnlineFlow::requestAcceptFriends( OnlineSessionSubsystem& session )
     {
-        (void)session.get<SocialClient>().call<SocialMethod::ListLinks>( SW_DELEGATE_METHOD( OnlineReplyDelegate<SocialMethod::ListLinks>, &HubOnlineFlow::onLinksToAccept, this ) );
+        (void)session.get<SocialClient>().call<SocialListLinksMethod>( SW_DELEGATE_METHOD( OnlineReplyDelegate<SocialLinksReply>, &HubOnlineFlow::onLinksToAccept, this ) );
     }
 
     void HubOnlineFlow::onFriendRequested( const OnlineResult<SocialLinkReply>& result )
@@ -993,8 +993,8 @@ namespace sw
             SocialRespondRequest request;
             request._otherID = link._otherID;
             request._bAccept = SW_TRUE;
-            (void)pSession->get<SocialClient>().call<SocialMethod::RespondFriend>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<SocialMethod::RespondFriend>, &HubOnlineFlow::onFriendAnswered, this ),
-                                                                                   NetIdempotencyKey::create() );
+            (void)pSession->get<SocialClient>().call<SocialRespondFriendMethod>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<SocialLinkReply>, &HubOnlineFlow::onFriendAnswered, this ),
+                                                                                 NetIdempotencyKey::create() );
         }
     }
 
@@ -1047,7 +1047,7 @@ namespace sw
 
     void HubOnlineFlow::requestMailList( OnlineSessionSubsystem& session )
     {
-        (void)session.get<MailboxClient>().call<MailboxMethod::List>( MailboxListRequest{}, SW_DELEGATE_METHOD( OnlineReplyDelegate<MailboxMethod::List>, &HubOnlineFlow::onMailList, this ) );
+        (void)session.get<MailboxClient>().call<MailboxListMethod>( MailboxListRequest{}, SW_DELEGATE_METHOD( OnlineReplyDelegate<MailboxListReply>, &HubOnlineFlow::onMailList, this ) );
     }
 
     void HubOnlineFlow::onMailList( const OnlineResult<MailboxListReply>& result )
@@ -1068,7 +1068,7 @@ namespace sw
 
     void HubOnlineFlow::requestClaimAll( OnlineSessionSubsystem& session )
     {
-        (void)session.get<MailboxClient>().call<MailboxMethod::ClaimAll>( SW_DELEGATE_METHOD( OnlineReplyDelegate<MailboxMethod::ClaimAll>, &HubOnlineFlow::onClaimAll, this ) );
+        (void)session.get<MailboxClient>().call<MailboxClaimAllMethod>( SW_DELEGATE_METHOD( OnlineReplyDelegate<MailboxClaimReply>, &HubOnlineFlow::onClaimAll, this ) );
     }
 
     void HubOnlineFlow::onClaimAll( const OnlineResult<MailboxClaimReply>& result )
@@ -1097,7 +1097,7 @@ namespace sw
         request._recipientName = string( recipientName );
         request._attachments.push_back( LedgerAssetAmount{ LedgerAssetID::parseOrEmpty( currency ), amount } ); // 규칙 밖 설정은 서버가 거절한다
         request._bCashOnDelivery = bCashOnDelivery ? SW_TRUE : SW_FALSE;
-        (void)session.get<MailboxClient>().call<MailboxMethod::SendParcel>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<MailboxMethod::SendParcel>, &HubOnlineFlow::onParcelSent, this ) );
+        (void)session.get<MailboxClient>().call<MailboxSendParcelMethod>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<MailboxParcelReply>, &HubOnlineFlow::onParcelSent, this ) );
     }
 
     void HubOnlineFlow::onParcelSent( const OnlineResult<MailboxParcelReply>& result )
@@ -1133,8 +1133,8 @@ namespace sw
 
     void HubOnlineFlow::requestClaimParcel( OnlineSessionSubsystem& session, const string& mailKey, MailboxMailType type )
     {
-        (void)session.get<MailboxClient>().call<MailboxMethod::Claim>( MailboxMailRequest{ mailKey, type },
-                                                                       SW_DELEGATE_METHOD( OnlineReplyDelegate<MailboxMethod::Claim>, &HubOnlineFlow::onParcelClaimed, this ) );
+        (void)session.get<MailboxClient>().call<MailboxClaimMethod>( MailboxMailRequest{ mailKey, type },
+                                                                     SW_DELEGATE_METHOD( OnlineReplyDelegate<MailboxClaimReply>, &HubOnlineFlow::onParcelClaimed, this ) );
     }
 
     void HubOnlineFlow::onParcelClaimed( const OnlineResult<MailboxClaimReply>& result )
@@ -1158,8 +1158,8 @@ namespace sw
 
     void HubOnlineFlow::requestReturnParcel( OnlineSessionSubsystem& session, const string& mailKey, MailboxMailType type )
     {
-        (void)session.get<MailboxClient>().call<MailboxMethod::ReturnParcel>( MailboxMailRequest{ mailKey, type },
-                                                                              SW_DELEGATE_METHOD( OnlineReplyDelegate<MailboxMethod::ReturnParcel>, &HubOnlineFlow::onParcelReturned, this ) );
+        (void)session.get<MailboxClient>().call<MailboxReturnParcelMethod>( MailboxMailRequest{ mailKey, type },
+                                                                            SW_DELEGATE_METHOD( OnlineReplyDelegate<MailboxResultReply>, &HubOnlineFlow::onParcelReturned, this ) );
     }
 
     void HubOnlineFlow::onParcelReturned( const OnlineResult<MailboxResultReply>& result )
@@ -1178,7 +1178,7 @@ namespace sw
 
     void HubOnlineFlow::requestStash( OnlineSessionSubsystem& session )
     {
-        (void)session.get<EconomyClient>().call<EconomyMethod::GetStash>( OnlineNoBody{}, SW_DELEGATE_METHOD( OnlineReplyDelegate<EconomyMethod::GetStash>, &HubOnlineFlow::onStashReply, this ) );
+        (void)session.get<EconomyClient>().call<EconomyGetStashMethod>( OnlineNoBody{}, SW_DELEGATE_METHOD( OnlineReplyDelegate<EconomyStashReply>, &HubOnlineFlow::onStashReply, this ) );
     }
 
     void HubOnlineFlow::requestStashMove( OnlineSessionSubsystem& session, int64 amount, bool bDeposit )
@@ -1188,14 +1188,14 @@ namespace sw
             return;
         const EconomyStashMoveRequest request{ LedgerAssetID::parseOrEmpty( currency ), amount }; // 규칙 밖 설정은 서버가 거절한다
         if ( bDeposit )
-            (void)session.get<EconomyClient>().call<EconomyMethod::StashDeposit>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<EconomyMethod::StashDeposit>, &HubOnlineFlow::onStashReply, this ) );
+            (void)session.get<EconomyClient>().call<EconomyStashDepositMethod>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<EconomyStashReply>, &HubOnlineFlow::onStashReply, this ) );
         else
-            (void)session.get<EconomyClient>().call<EconomyMethod::StashWithdraw>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<EconomyMethod::StashWithdraw>, &HubOnlineFlow::onStashReply, this ) );
+            (void)session.get<EconomyClient>().call<EconomyStashWithdrawMethod>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<EconomyStashReply>, &HubOnlineFlow::onStashReply, this ) );
     }
 
     void HubOnlineFlow::requestStashExpand( OnlineSessionSubsystem& session )
     {
-        (void)session.get<EconomyClient>().call<EconomyMethod::StashExpand>( OnlineNoBody{}, SW_DELEGATE_METHOD( OnlineReplyDelegate<EconomyMethod::StashExpand>, &HubOnlineFlow::onStashReply, this ) );
+        (void)session.get<EconomyClient>().call<EconomyStashExpandMethod>( OnlineNoBody{}, SW_DELEGATE_METHOD( OnlineReplyDelegate<EconomyStashReply>, &HubOnlineFlow::onStashReply, this ) );
     }
 
     void HubOnlineFlow::onStashReply( const OnlineResult<EconomyStashReply>& result )

@@ -1,7 +1,7 @@
 /**
  * @file OnlineSanctionDevCommands.cpp
  * @brief 전용 서버 콘솔에서 계정을 정지하고(`hub.online.suspend`) 채널 운영자를 지정하는(`hub.online.channeloperator`) 개발 명령입니다. 이의 신청 · 채널 시나리오의 실행기가 씁니다.
- * @details 운영의 정지는 GM 키트(`AdminMethod::SetSanction`, 역할 · 감사 기록)가 겁니다. 이 명령은 `Server/Dev/` 라 클라이언트 · 배포 구성에는 없습니다.
+ * @details 운영의 정지는 GM 키트(`AdminSetSanctionMethod`, 역할 · 감사 기록)가 겁니다. 이 명령은 `Server/Dev/` 라 클라이언트 · 배포 구성에는 없습니다.
  */
 #include "pch.h"
 

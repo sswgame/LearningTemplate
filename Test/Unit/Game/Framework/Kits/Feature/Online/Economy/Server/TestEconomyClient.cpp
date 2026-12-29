@@ -59,15 +59,15 @@ namespace
         {
             _methods.push_back( context._method );
             // 지갑 읽기는 키가 없고, 결제 흐름이 지급 뒤에 스스로 보낸다 — 키 목록은 바꾸는 요청만
-            if ( context._method != EconomyMethod::GetWallet::kID )
+            if ( context._method != EconomyProtocol::Table::getIDOf<EconomyGetWalletMethod>() )
                 _keys.push_back( context._idempotencyKey );
-            if ( context._method == EconomyMethod::RedeemReceipt::kID )
+            if ( context._method == EconomyProtocol::Table::getIDOf<EconomyRedeemReceiptMethod>() )
             {
                 EconomyRedeemRequest request;
                 SW_EXPECT_TRUE( EconomyProtocol::MessageTypes::read( body, request ) == LayoutReadResult::Ok );
                 _redeems.push_back( request );
             }
-            if ( context._method == EconomyMethod::UseWorkshop::kID )
+            if ( context._method == EconomyProtocol::Table::getIDOf<EconomyUseWorkshopMethod>() )
                 respondWear( host, context, body );
             else
                 respond( host, context );
@@ -101,7 +101,7 @@ namespace
         /** @brief 메서드의 응답 형식으로 답합니다. 진짜 서비스와 같은 규칙(`respondReply` — 스토어 대기는 기억하지 않는다)이다. */
         void respond( OnlineServiceHost& host, const OnlineCallContext& context ) const
         {
-            if ( context._method == EconomyMethod::GetWallet::kID )
+            if ( context._method == EconomyProtocol::Table::getIDOf<EconomyGetWalletMethod>() )
             {
                 EconomyWalletReply reply;
                 reply._balances      = _reply._balances;
@@ -109,21 +109,21 @@ namespace
                 reply._maxWearPerReport = _reply._maxWearPerReport;
                 (void)host.respondReply<EconomyProtocol::MessageTypes>( context._token, reply );
             }
-            else if ( context._method == EconomyMethod::Purchase::kID )
+            else if ( context._method == EconomyProtocol::Table::getIDOf<EconomyPurchaseMethod>() )
             {
                 EconomyPurchaseReply reply;
                 reply._balances = _reply._balances;
                 reply._result      = _reply._result;
                 (void)host.respondReply<EconomyProtocol::MessageTypes>( context._token, reply );
             }
-            else if ( context._method == EconomyMethod::RedeemReceipt::kID )
+            else if ( context._method == EconomyProtocol::Table::getIDOf<EconomyRedeemReceiptMethod>() )
             {
                 EconomyRedeemReply reply;
                 reply._balances = _reply._balances;
                 reply._result      = _reply._result;
                 (void)host.respondReply<EconomyProtocol::MessageTypes>( context._token, reply );
             }
-            else if ( context._method == EconomyMethod::WithdrawPurchase::kID )
+            else if ( context._method == EconomyProtocol::Table::getIDOf<EconomyWithdrawPurchaseMethod>() )
             {
                 EconomyWithdrawReply reply;
                 reply._balances = _reply._balances;
@@ -185,10 +185,10 @@ namespace
                 recorded._result = reply._reply._result;
         }
 
-        template <typename TMethod>
-        OnlineReplyDelegate<TMethod> makeDelegate()
+        template <typename TKey>
+        OnlineReplyDelegate<typename EconomyClient::MethodOf<TKey>::Reply> makeDelegate()
         {
-            return SW_DELEGATE_METHOD( OnlineReplyDelegate<TMethod>, &EconomyReplyRecorder::onReply<typename TMethod::Reply>, this );
+            return SW_DELEGATE_METHOD( OnlineReplyDelegate<typename EconomyClient::MethodOf<TKey>::Reply>, &EconomyReplyRecorder::onReply<typename EconomyClient::MethodOf<TKey>::Reply>, this );
         }
     };
 
@@ -266,7 +266,7 @@ namespace
             reply._balances.push_back( LedgerBalance{ core._assetID, 1 } );
             reply._items.push_back( core );
             reply._maxWearPerReport = 10.0f;
-            (void)_client._economy.call<EconomyMethod::GetWallet>( OnlineReplyDelegate<EconomyMethod::GetWallet>{} );
+            (void)_client._economy.call<EconomyGetWalletMethod>( OnlineReplyDelegate<EconomyWalletReply>{} );
             _client.poll();
         }
 
@@ -290,7 +290,7 @@ SW_TEST_CASE( EconomyClientTest, RepliesUpdateTheCache )
         LedgerBalance{LedgerAssetID::parseOrEmpty( "cur.gold" ), 10},
         LedgerBalance{ LedgerAssetID::parseOrEmpty( "cur.gem" ),  5}
     };
-    (void)fixture._economy.call<EconomyMethod::GetWallet>( recorder.makeDelegate<EconomyMethod::GetWallet>() );
+    (void)fixture._economy.call<EconomyGetWalletMethod>( recorder.makeDelegate<EconomyGetWalletMethod>() );
     fixture.poll();
     SW_REQUIRE_EQUAL( size_t( 1 ), recorder._replies.size() );
     SW_EXPECT_EQUAL( int64( 10 ), fixture._economy.getBalance( "cur.gold" ) );
@@ -302,7 +302,7 @@ SW_TEST_CASE( EconomyClientTest, RepliesUpdateTheCache )
     };
     EconomyPurchaseRequest purchase;
     purchase._offerID = "offer";
-    (void)fixture._economy.call<EconomyMethod::Purchase>( purchase, recorder.makeDelegate<EconomyMethod::Purchase>(), NetIdempotencyKey{} );
+    (void)fixture._economy.call<EconomyPurchaseMethod>( purchase, recorder.makeDelegate<EconomyPurchaseMethod>(), NetIdempotencyKey{} );
     fixture.poll();
     SW_EXPECT_EQUAL( int64( 3 ), fixture._economy.getBalance( "cur.gold" ) );
     SW_EXPECT_EQUAL( int64( 5 ), fixture._economy.getBalance( "cur.gem" ) ); // 답에 없는 자산은 그대로다
@@ -311,7 +311,7 @@ SW_TEST_CASE( EconomyClientTest, RepliesUpdateTheCache )
     fixture._service._reply._balances = {
         LedgerBalance{ LedgerAssetID::parseOrEmpty( "cur.gold" ), 1 }
     };
-    (void)fixture._economy.call<EconomyMethod::GetWallet>( recorder.makeDelegate<EconomyMethod::GetWallet>() );
+    (void)fixture._economy.call<EconomyGetWalletMethod>( recorder.makeDelegate<EconomyGetWalletMethod>() );
     fixture.poll();
     SW_EXPECT_EQUAL( int64( 0 ), fixture._economy.getBalance( "cur.gem" ) ); // 스냅샷에 없으면 없다
 }
@@ -327,7 +327,7 @@ SW_TEST_CASE( EconomyClientTest, FailedReplyChangesNothing )
     };
     EconomyPurchaseRequest purchase;
     purchase._offerID = "offer";
-    (void)fixture._economy.call<EconomyMethod::Purchase>( purchase, recorder.makeDelegate<EconomyMethod::Purchase>(), NetIdempotencyKey{} );
+    (void)fixture._economy.call<EconomyPurchaseMethod>( purchase, recorder.makeDelegate<EconomyPurchaseMethod>(), NetIdempotencyKey{} );
     fixture.poll();
     SW_REQUIRE_EQUAL( size_t( 1 ), recorder._replies.size() );
     SW_EXPECT_TRUE( recorder._replies[0]._result == EconomyResult::LimitReached );
@@ -342,7 +342,7 @@ SW_TEST_CASE( EconomyClientTest, IdempotencyKeyIsKeptForRetries )
     EconomyRedeemRequest redeem;
     redeem._storeName = "google";
     redeem._payload   = "p|t";
-    (void)fixture._economy.call<EconomyMethod::RedeemReceipt>( redeem, recorder.makeDelegate<EconomyMethod::RedeemReceipt>(), NetIdempotencyKey{} );
+    (void)fixture._economy.call<EconomyRedeemReceiptMethod>( redeem, recorder.makeDelegate<EconomyRedeemReceiptMethod>(), NetIdempotencyKey{} );
     fixture.poll();
     SW_REQUIRE_EQUAL( size_t( 1 ), recorder._replies.size() );
     const NetIdempotencyKey first = recorder._replies[0]._idempotencyKey;
@@ -350,13 +350,13 @@ SW_TEST_CASE( EconomyClientTest, IdempotencyKeyIsKeptForRetries )
     SW_REQUIRE_EQUAL( size_t( 1 ), fixture._service._keys.size() );
     SW_EXPECT_TRUE( fixture._service._keys[0] == first );
 
-    (void)fixture._economy.call<EconomyMethod::RedeemReceipt>( redeem, recorder.makeDelegate<EconomyMethod::RedeemReceipt>(), first );
+    (void)fixture._economy.call<EconomyRedeemReceiptMethod>( redeem, recorder.makeDelegate<EconomyRedeemReceiptMethod>(), first );
     fixture.poll();
     SW_REQUIRE_EQUAL( size_t( 2 ), recorder._replies.size() );
     SW_EXPECT_TRUE( recorder._replies[1]._idempotencyKey == first );
     SW_EXPECT_EQUAL( size_t( 1 ), fixture._service._keys.size() ); // 다른 키를 보냈다면 서비스가 다시 불렸다
 
-    (void)fixture._economy.call<EconomyMethod::RedeemReceipt>( redeem, recorder.makeDelegate<EconomyMethod::RedeemReceipt>(), NetIdempotencyKey{} );
+    (void)fixture._economy.call<EconomyRedeemReceiptMethod>( redeem, recorder.makeDelegate<EconomyRedeemReceiptMethod>(), NetIdempotencyKey{} );
     fixture.poll();
     SW_REQUIRE_EQUAL( size_t( 2 ), fixture._service._keys.size() );
     SW_EXPECT_FALSE( fixture._service._keys[1] == first );
@@ -367,7 +367,7 @@ SW_TEST_CASE( EconomyClientTest, RequestBeforeInitializeFailsAtOnce )
 {
     EconomyClient        client;
     EconomyReplyRecorder recorder;
-    const uint64         requestID = client.call<EconomyMethod::GetWallet>( recorder.makeDelegate<EconomyMethod::GetWallet>() );
+    const uint64         requestID = client.call<EconomyGetWalletMethod>( recorder.makeDelegate<EconomyGetWalletMethod>() );
     SW_REQUIRE_EQUAL( size_t( 1 ), recorder._replies.size() );
     SW_EXPECT_EQUAL( requestID, recorder._replies[0]._requestID );
     SW_EXPECT_EQUAL( OnlineError::kUnavailable, recorder._replies[0]._errorCode );
@@ -379,7 +379,7 @@ SW_TEST_CASE( EconomyClientTest, RequestLostWithTheConnectionSaysSo )
 {
     EconomyClientFixture fixture;
     EconomyReplyRecorder recorder;
-    (void)fixture._economy.call<EconomyMethod::GetWallet>( recorder.makeDelegate<EconomyMethod::GetWallet>() );
+    (void)fixture._economy.call<EconomyGetWalletMethod>( recorder.makeDelegate<EconomyGetWalletMethod>() );
     fixture._rig._clients.drop( fixture._clientIndex );
     fixture.poll();
     SW_REQUIRE_EQUAL( size_t( 1 ), recorder._replies.size() );
@@ -404,12 +404,12 @@ SW_TEST_CASE( EconomyClientTest, BalancePushOverwritesTheCache )
     SW_REQUIRE_TRUE( EconomyProtocol::MessageTypes::write( writer, changed ) );
     {
         BitReader reader( writer.getBytes().data(), writer.getByteCount() );
-        client.onServicePush( static_cast<uint16>( EconomyMethod::BalanceChanged::kType + 1 ), reader );
+        client.onServicePush( static_cast<uint16>( EconomyProtocol::Table::getPushTypeOf<EconomyBalanceChangedPush>() + 1 ), reader );
     }
     SW_EXPECT_EQUAL( int64( 10 ), client.getBalance( "cur.gold" ) );
     {
         BitReader reader( writer.getBytes().data(), writer.getByteCount() );
-        client.onServicePush( EconomyMethod::BalanceChanged::kType, reader );
+        client.onServicePush( EconomyProtocol::Table::getPushTypeOf<EconomyBalanceChangedPush>(), reader );
     }
     SW_EXPECT_EQUAL( int64( -5 ), client.getBalance( "cur.gold" ) );
 

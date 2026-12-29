@@ -5,10 +5,7 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
-
-#include "Foundation/Reflection/EnumNameCache.h"
-#include "Foundation/Reflection/TypeRegistry.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
 
 namespace sw
 {
@@ -49,22 +46,6 @@ namespace sw
             canonical.appendFormat( "%#,", name );
         }
         return LayoutSerializer::computeSchemaHash( LayoutSerializer::kVersion, canonical.view(), {} );
-    }
-
-    vector<string> OnlineProtocolEntry::collectEnumNames( const hashed_string& enumFullyQualifiedName, const int32 count )
-    {
-        vector<string> names;
-        if ( count == 0 )
-            return names; // 이름이 없는 빈 표(`OnlineNoPushID`)는 리플렉션을 찾지 않는다
-        // 해시는 핸드셰이크 때(타입 등록이 끝난 뒤) 계산하므로 레지스트리와 로거가 있다
-        for ( int32 index = 0; index < count; ++index )
-        {
-            const utf8* pName = EnumNameCache::findEnumName( enumFullyQualifiedName, index );
-            if ( pName == nullptr )
-                reportFatalError( "Online method table '%#' has no reflected name for value %# - add ENUM() and a trailing Count enumerator to it", enumFullyQualifiedName.c_str(), index );
-            names.push_back( pName );
-        }
-        return names;
     }
 
     uint64 OnlineProtocolRegistry::computeSchemaHash()

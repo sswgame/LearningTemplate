@@ -88,10 +88,10 @@ namespace sw
         void update();
 
         // 프로토콜 표의 메서드 - 명령마다 요청 형식이 같아 하나로 받고 번호로 가른다(권한 표 · 저장 로직이 번호를 본다)
-        template <typename TMethod>
-        void handleCall( OnlineServerCall<TMethod> call, const OnlineCallContext& context, const AdminRequest& request )
+        template <typename TKey>
+        void handleCall( OnlineServerCall<TKey> call, const OnlineCallContext& context, const AdminRequest& request )
         {
-            startCall( call._callID, context._accountID, TMethod::kID, request, context._idempotencyKey, context._now );
+            startCall( call._callID, context._accountID, AdminProtocol::Table::getIDOf<TKey>(), request, context._idempotencyKey, context._now );
         }
 
         // IOnlineServerService

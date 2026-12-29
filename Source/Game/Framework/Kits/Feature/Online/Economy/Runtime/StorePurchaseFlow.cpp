@@ -115,9 +115,9 @@ namespace sw
     {
         // 콜백은 정확히 한 번(보내지 못하면 이 안에서 바로) 온다.
         // 요청(영수증 글을 든다)을 값으로 캡처하면 인라인 버퍼(40 B)를 넘어 공유 사본으로 넘긴다.
-        (void)_client.call<EconomyMethod::RedeemReceipt>( request, SW_DELEGATE_LAMBDA( OnlineReplyDelegate<EconomyMethod::RedeemReceipt>, [this, pRequest = make_shared<const EconomyRedeemRequest>( request )]( const OnlineResult<EconomyRedeemReply>& reply )
+        (void)_client.call<EconomyRedeemReceiptMethod>( request, SW_DELEGATE_LAMBDA( OnlineReplyDelegate<EconomyRedeemReply>, [this, pRequest = make_shared<const EconomyRedeemRequest>( request )]( const OnlineResult<EconomyRedeemReply>& reply )
         { onRedeemReply( *pRequest, reply ); } ),
-                                                          key );
+                                                        key );
     }
 
     void StorePurchaseFlow::onRedeemReply( const EconomyRedeemRequest& request, const OnlineResult<EconomyRedeemReply>& reply )
@@ -149,7 +149,7 @@ namespace sw
     void StorePurchaseFlow::requestWallet()
     {
         // 금액은 클라이언트 훅(onCallSucceeded)이 캐시에 넣는다
-        (void)_client.call<EconomyMethod::GetWallet>( SW_DELEGATE_LAMBDA( OnlineReplyDelegate<EconomyMethod::GetWallet>, []( const OnlineResult<EconomyWalletReply>& ) {} ) );
+        (void)_client.call<EconomyGetWalletMethod>( SW_DELEGATE_LAMBDA( OnlineReplyDelegate<EconomyWalletReply>, []( const OnlineResult<EconomyWalletReply>& ) {} ) );
     }
 
     void StorePurchaseFlow::notifyReport( const StorePurchaseReport& finished )

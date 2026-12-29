@@ -11,7 +11,7 @@
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyService.h"
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceScheduler.h"
-#include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
@@ -96,13 +96,12 @@ namespace
 
         OnlineResult<EconomyRedeemReply> redeem( EconomyClient& client )
         {
-            using Method = EconomyMethod::RedeemReceipt;
             EconomyRedeemRequest request;
             request._storeName = "fake";
             request._payload   = "receipt";
             OnlineResult<EconomyRedeemReply> result;
             bool                             bReplied = false;
-            (void)client.call<Method>( request, OnlineReplyDelegate<Method>{ [&result, &bReplied]( const OnlineResult<EconomyRedeemReply>& reply )
+            (void)client.call<EconomyRedeemReceiptMethod>( request, OnlineReplyDelegate<EconomyRedeemReply>{ [&result, &bReplied]( const OnlineResult<EconomyRedeemReply>& reply )
             {
                 result   = reply;
                 bReplied = true;

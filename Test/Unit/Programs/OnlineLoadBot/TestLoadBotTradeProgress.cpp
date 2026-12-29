@@ -45,16 +45,16 @@ SW_TEST_CASE( LoadBotTradeProgressTest, LateCancelReplyOfThePreviousTradeIsIgnor
     LoadBotTradeProgress progress;
     progress.start( makeSnapshot( 5, TradeState::Open ) );
     progress.awaitReply( 21 );
-    SW_EXPECT_TRUE( progress.applyReply( makeReply( 20, TradeMethod::Cancel::kID, 5, TradeResult::WrongState ) ) == ReplyType::Ignored );
+    SW_EXPECT_TRUE( progress.applyReply( makeReply( 20, TradeProtocol::Table::getIDOf<TradeCancelMethod>(), 5, TradeResult::WrongState ) ) == ReplyType::Ignored );
     SW_EXPECT_TRUE( progress.isAwaitingReply() );
     SW_EXPECT_FALSE( progress.hasTrade() );
 
-    SW_EXPECT_TRUE( progress.applyReply( makeReply( 21, TradeMethod::Invite::kID, 6 ) ) == ReplyType::Accepted );
+    SW_EXPECT_TRUE( progress.applyReply( makeReply( 21, TradeProtocol::Table::getIDOf<TradeInviteMethod>(), 6 ) ) == ReplyType::Accepted );
     SW_EXPECT_FALSE( progress.isAwaitingReply() );
     SW_EXPECT_EQUAL( uint64{ 6 }, progress.getTradeID() );
 
     progress.awaitReply( 22 );
-    SW_EXPECT_TRUE( progress.applyReply( makeReply( 22, TradeMethod::Lock::kID, 6, TradeResult::WrongState ) ) == ReplyType::Failed ); // 기다리던 답의 실패는 단계의 실패다
+    SW_EXPECT_TRUE( progress.applyReply( makeReply( 22, TradeProtocol::Table::getIDOf<TradeLockMethod>(), 6, TradeResult::WrongState ) ) == ReplyType::Failed ); // 기다리던 답의 실패는 단계의 실패다
 }
 
 /** @brief [LoadBotTradeProgressTest] 시한으로 끝난 단계의 답이 다음 단계에 와도 새 단계의 거래가 되지 않는다. 늦게 성사된 신청만 닫으라고 따로 알린다 */
@@ -66,9 +66,9 @@ SW_TEST_CASE( LoadBotTradeProgressTest, ReplyAfterTheTimeoutDoesNotBecomeTheNext
     progress.start( TradeSnapshot{} );
     SW_EXPECT_FALSE( progress.isAwaitingReply() );
 
-    SW_EXPECT_TRUE( progress.applyReply( makeReply( 30, TradeMethod::Lock::kID, 5 ) ) == ReplyType::Ignored );
-    SW_EXPECT_TRUE( progress.applyReply( makeReply( 30, TradeMethod::Invite::kID, 0, TradeResult::PeerBusy ) ) == ReplyType::Ignored );
-    SW_EXPECT_TRUE( progress.applyReply( makeReply( 30, TradeMethod::Invite::kID, 5 ) ) == ReplyType::LateInvite );
+    SW_EXPECT_TRUE( progress.applyReply( makeReply( 30, TradeProtocol::Table::getIDOf<TradeLockMethod>(), 5 ) ) == ReplyType::Ignored );
+    SW_EXPECT_TRUE( progress.applyReply( makeReply( 30, TradeProtocol::Table::getIDOf<TradeInviteMethod>(), 0, TradeResult::PeerBusy ) ) == ReplyType::Ignored );
+    SW_EXPECT_TRUE( progress.applyReply( makeReply( 30, TradeProtocol::Table::getIDOf<TradeInviteMethod>(), 5 ) ) == ReplyType::LateInvite );
     SW_EXPECT_FALSE( progress.hasTrade() );
 }
 
@@ -94,7 +94,7 @@ SW_TEST_CASE( LoadBotTradeProgressTest, RefusedRequestFailsAtOnce )
     LoadBotTradeProgress progress;
     progress.start( TradeSnapshot{} );
     progress.awaitReply( 0 );
-    TradeClientReply refused = makeReply( 0, TradeMethod::Invite::kID, 0 );
+    TradeClientReply refused = makeReply( 0, TradeProtocol::Table::getIDOf<TradeInviteMethod>(), 0 );
     refused._errorCode       = OnlineError::kForbidden;
     SW_EXPECT_TRUE( progress.applyReply( refused ) == ReplyType::Failed );
     SW_EXPECT_FALSE( progress.isAwaitingReply() );
