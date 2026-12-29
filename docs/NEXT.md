@@ -17,7 +17,7 @@
 
 ## 00-1. 병합 대기 갈래
 
-없다.
+- w-devonly(38724f6c69d, 테스트용 friend 905 줄을 DevOnly 길로 옮김) → 그 위의 w-devname(지정자 이름 바꾸기). push 뒤에 합친다. 다른 갈래가 비공개 이름을 바꿨으면 Test 접근자의 이름 상수도 고친다(컴파일이 아니라 테스트 실행에서 걸린다).
 
 ## 2. 개명 · 구조 정리
 
@@ -251,7 +251,7 @@
 
 ## 사용자에게 받을 것
 
-- Core 밖의 테스트용 friend(w-public 이 더한 994 줄 포함)를 Testing.md 의 길(공개 API · 반사 칸 · `FUNCTION( DevOnly )`)로 옮긴다(w-devonly, 사용자 결정 2026-12-29: friend 보다 DevOnly. 이름이 바뀌어 실행 때 걸리는 것은 받아들인다).
+- Core 밖의 테스트용 friend 31 건이 남았다(클래스 · 멤버 템플릿 21, 상태 코덱 형식 4, `SocketSet` 1, `#if` 안 멤버 2, 결과를 옮길 수 없는 함수 3). 자리는 `reports/w-devonly.md`.
 - `DevOnly` 지정자 이름을 바꾼다(사용자 결정 2026-12-29, w-devonly 를 합친 뒤): `REFLECT` · `REFLECT_BODY` 는 `DevReflect`, `FUNCTION` 은 `TestCallable`. `PROPERTY( NoSave )` 는 그대로다. 생성기 · 매크로 · `PredefinedAnnotationField.xxx` · 규칙 문서를 함께 바꾸고 옛 이름은 금지 표에 올린다.
 - 가면 릴레이 한국어 번역 21 줄을 훑어본다(`hub/ko.translation.xml`).
 - 손으로 받을 에셋: KayKit itch 전용, 3dmodelscc0 City · Guns · Melee, Avramania, GGBotNet PSX Cars, cgbookcase, 3DTextures.me, TextureCan, 0x72 Dungeon I · II, Ninja Adventure, SunnyLand, LuizMelo, Urizen 1Bit, PlayPug UI, BigSoundBank, Abstraction Music Loop Bundle(`asset_sources.md`).
