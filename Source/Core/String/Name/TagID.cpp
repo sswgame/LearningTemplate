@@ -20,7 +20,7 @@ namespace sw
         return getID() == parentTag.getID() || TagNameTable::hasAncestor( getID(), parentTag.getID() );
     }
 
-    expected<DeclaredNameResult<TagID>> TagRegistry::declare( TagID parent, string_view leafName )
+    expected<TagID::DeclareResult> TagRegistry::declare( TagID parent, string_view leafName )
     {
         if ( leafName.empty() || leafName.find( '.' ) != string_view::npos )
             return unexpected( Error{ ErrorType::InvalidArgument, "a tag name part is empty or holds '.' (nest <Tag> elements for the hierarchy)", leafName } );

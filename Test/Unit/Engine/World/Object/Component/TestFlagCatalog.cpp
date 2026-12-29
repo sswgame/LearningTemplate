@@ -61,7 +61,7 @@ SW_TEST_CASE( FlagTableTest, TableDeclaresTheLifetime )
 SW_TEST_CASE( FlagTableTest, SameFlagInTwoTablesMustMatchItsSpelling )
 {
     SW_REQUIRE_TRUE( FlagRegistry::declare( hashed_string( "flagTableShared" ) ).has_value() );
-    const expected<DeclaredNameResult<FlagName>> again = FlagRegistry::declare( hashed_string( "flagTableShared" ) );
+    const expected<FlagName::DeclareResult> again = FlagRegistry::declare( hashed_string( "flagTableShared" ) );
     SW_REQUIRE_TRUE( again.has_value() );
     SW_EXPECT_FALSE( again->_bAdded );
     SW_EXPECT_FALSE( FlagRegistry::declare( hashed_string( "FlagTableShared" ) ).has_value() );

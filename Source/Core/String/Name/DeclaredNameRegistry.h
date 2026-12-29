@@ -18,10 +18,10 @@
 
 namespace sw
 {
-    /** @brief 선언 표만 이름 값을 짓는 통로입니다. 이름 형식(`TagID` · `FlagName`)은 생성자를 private 으로 두고 이 형식을 friend 로 둔다. */
-    struct DeclaredNameAccess
+    /** @brief 이름 형식(`TagID` · `FlagName`)은 생성자를 private 으로 두고 이 형식을 friend 로 둔다. */
+    template <typename TName, typename TRegistry>
+    struct DeclaredName<TName, TRegistry>::Access
     {
-        template <typename TName>
         [[nodiscard]] static constexpr TName make( uint64 id, const utf8* pString )
         {
             return TName{ id, pString };
@@ -47,7 +47,7 @@ namespace sw
          * @param payload 줄에 함께 두는 값입니다(뜻은 표 종류가 정한다 — 플래그 표는 수명). 같은 이름을 다른 값으로 다시 선언하면 어느 쪽이 맞는지 모르므로 오류다.
          * @return 풀이 서지 않았으면 `Unsupported`, 같은 이름이 다른 철자(대소문자) · 다른 값으로 있거나 다른 이름과 해시가 부딪히면 `AlreadyExists` 이고 표는 그대로입니다.
          */
-        [[nodiscard]] static expected<DeclaredNameResult<TName>> declare( string_view fullName, uint64 parentID, uint32 payload = 0 )
+        [[nodiscard]] static expected<typename TName::DeclareResult> declare( string_view fullName, uint64 parentID, uint32 payload = 0 )
         {
             Table* pTable = findTable();
             if ( pTable == nullptr )
@@ -68,7 +68,7 @@ namespace sw
             }
             if ( bInserted == false && it->second._payload != payload )
                 return unexpected( Error{ ErrorType::AlreadyExists, "the name is already declared with another value", fullName } );
-            return DeclaredNameResult<TName>{ DeclaredNameAccess::make<TName>( id, it->second._pName ), bInserted };
+            return typename TName::DeclareResult{ TName::Access::make( id, it->second._pName ), bInserted };
         }
 
         /** @brief @p name 의 줄에 둔 값(`declare` 의 payload)입니다. 선언되지 않은 이름이면 비었습니다. */
@@ -97,7 +97,7 @@ namespace sw
             uint64      id    = 0;
             const utf8* pName = nullptr;
             if ( HashedStringPool::tryReadNativeName( kDomainKey, name._hash, id, pName ) && StringUtil::equals( string_view( pName ), string_view( name._pName ), TextCase::IgnoreCase ) )
-                return DeclaredNameAccess::make<TName>( id, pName );
+                return TName::Access::make( id, pName );
             return findDeclared( name._pName, &name._hash );
         }
 
@@ -147,7 +147,7 @@ namespace sw
             if ( pEntry == nullptr || pEntry->_parentID == 0 )
                 return TName{};
             const Entry* pParent = findLocked( *pTable, pEntry->_parentID );
-            return pParent != nullptr ? DeclaredNameAccess::make<TName>( pEntry->_parentID, pParent->_pName ) : TName{};
+            return pParent != nullptr ? TName::Access::make( pEntry->_parentID, pParent->_pName ) : TName{};
         }
 
         /** @brief 선언된 이름 수입니다. */
@@ -172,7 +172,7 @@ namespace sw
                 outListName.reserve( pTable->_mapEntry.size() );
                 for ( const auto& [id, entry] : pTable->_mapEntry )
                 {
-                    outListName.push_back( DeclaredNameAccess::make<TName>( id, entry._pName ) );
+                    outListName.push_back( TName::Access::make( id, entry._pName ) );
                 }
             }
             VectorUtil::sort( outListName, []( const TName& lhs, const TName& rhs )
@@ -219,7 +219,7 @@ namespace sw
                 return nullopt;
             if ( pCacheHash != nullptr )
                 HashedStringPool::cacheNativeName( kDomainKey, *pCacheHash, id, pEntry->_pName );
-            return DeclaredNameAccess::make<TName>( id, pEntry->_pName );
+            return TName::Access::make( id, pEntry->_pName );
         }
 
         /** @brief 이 종류의 표입니다. 이름 풀이 들고, 풀이 서지 않았으면 nullptr 이다. */

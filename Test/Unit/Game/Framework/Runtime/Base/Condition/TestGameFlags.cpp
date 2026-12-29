@@ -258,8 +258,8 @@ SW_TEST_CASE( GameFlagsTest, ClearLifetimeDropsThatLifetimeAndShorter )
 {
     const FlagName                               kept = test::TestRunner::declareTestFlag( "gameFlagsTest.life.kept" );
     const FlagName                               gone = test::TestRunner::declareTestFlag( "gameFlagsTest.life.gone" );
-    const expected<DeclaredNameResult<FlagName>> run  = FlagRegistry::declare( hashed_string( "gameFlagsTest.life.run" ), FlagLifetime::Run );
-    const expected<DeclaredNameResult<FlagName>> room = FlagRegistry::declare( hashed_string( "gameFlagsTest.life.room" ), FlagLifetime::Room );
+    const expected<FlagName::DeclareResult> run  = FlagRegistry::declare( hashed_string( "gameFlagsTest.life.run" ), FlagLifetime::Run );
+    const expected<FlagName::DeclareResult> room = FlagRegistry::declare( hashed_string( "gameFlagsTest.life.room" ), FlagLifetime::Room );
     SW_REQUIRE_TRUE( run.has_value() && room.has_value() );
 
     GameFlags flags;

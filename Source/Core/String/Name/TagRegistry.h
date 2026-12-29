@@ -29,7 +29,7 @@ namespace sw
          * @return 선언한 태그와 새로 더했는지입니다(같은 철자로 이미 있으면 그 태그이고 `_bAdded` 는 false — 여러 팩의 표가 공용 뿌리를 함께 선언한다). @p leafName 이 비었거나 '.' 를 담았거나
          *         @p parent 가 선언되지 않았으면 `InvalidArgument`, 같은 태그가 다른 철자(대소문자)로 이미 있거나 다른 이름과 해시가 부딪히면 `AlreadyExists` 이고 표는 그대로입니다.
          */
-        [[nodiscard]] static expected<DeclaredNameResult<TagID>> declare( TagID parent, string_view leafName );
+        [[nodiscard]] static expected<TagID::DeclareResult> declare( TagID parent, string_view leafName );
         /** @brief 선언된 태그 @p name(전체 이름)입니다. 없으면 비었습니다. 사람이 친 글(에디터 칸 · 개발 명령)처럼 없을 수 있는 이름을 묻습니다. */
         [[nodiscard]] static optional<TagID> find( string_view name );
         /**
