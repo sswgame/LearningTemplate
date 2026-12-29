@@ -4,9 +4,9 @@
   목표의 종류는 디렉터가 알리는 일이다: Clear(지역 전투를 깸) · DefeatSpecies(보스 종). 끝 단계의 보상 gold 는 지갑의 기본 통화다.
 -->
 <QuestCatalog>
-	<Quest id="sunken_rite" name="가라앉은 의식">
-		<Stage id="relic" next="idol" text="유물고의 개흙게를 몰아내고 상자를 연다"><Objective type="Clear" target="reliquary"/></Stage>
-		<Stage id="idol" next="done" text="수문의 물을 빼고 지성소의 수렁 우상을 쓰러뜨린다"><Objective type="DefeatSpecies" target="mire_idol"/></Stage>
+	<Quest id="sunken_rite" name="The Sunken Rite">
+		<Stage id="relic" next="idol" text="Drive the Mud Crabs out of the Reliquary and open the chest"><Objective type="Clear" target="reliquary"/></Stage>
+		<Stage id="idol" next="done" text="Drain the sluice and bring down the Mire Idol in the Inner Sanctum"><Objective type="DefeatSpecies" target="mire_idol"/></Stage>
 		<Stage id="done" complete="true"><Reward gold="40"/></Stage>
 	</Quest>
 </QuestCatalog>

@@ -25,7 +25,7 @@
 	<WaitUntil watch="Survivors.Phase" is="Fallen" timeoutFrames="10"/>
 	<Expect watch="Survivors.Deaths" equals="1"/>
 	<Expect watch="Survivors.Keepsake" equals="2"/>
-	<ExpectLog id="Survivors.Fallen" contains="불씨는 내가 지켰네" atLeast="1"/>
+	<ExpectLog id="Survivors.Fallen" contains="I kept the embers alive" atLeast="1"/>
 	<Expect watch="Match.Result" is="Ongoing"/> <!-- 쓰러져도 미니게임은 이어진다 -->
 	<AdvanceSimulation frames="1"/>
 	<Action name="Swarm.Confirm"/>

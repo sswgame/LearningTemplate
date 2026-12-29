@@ -159,7 +159,7 @@
 						</_listShape>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="-0,-0.6,-0.004" _localRotation="0,45,0" _localScale="0.8,0.8,0.8" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:8d0a7b17da23d046a144758508a4a35f" _materialPath="guid:013d461677af91548a619d5234951063" _boundsRadius="0.338" />
-					<CollectibleComponent _localID="8526823632005175649" _activatorTag="Player" _bOnce="false" _statID="tome_seed_well" _regionStatID="tome_village" _displayName="우물가 씨앗" />
+					<CollectibleComponent _localID="8526823632005175649" _activatorTag="Player" _bOnce="false" _statID="tome_seed_well" _regionStatID="tome_village" _displayName="Seed by the Well" />
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -175,7 +175,7 @@
 						</_listShape>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="-0,-0.6,-0.004" _localRotation="0,45,0" _localScale="0.8,0.8,0.8" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:8d0a7b17da23d046a144758508a4a35f" _materialPath="guid:013d461677af91548a619d5234951063" _boundsRadius="0.338" />
-					<CollectibleComponent _localID="8526823632005175649" _activatorTag="Player" _bOnce="false" _statID="tome_seed_fence" _regionStatID="tome_village" _displayName="울타리 밑 씨앗" />
+					<CollectibleComponent _localID="8526823632005175649" _activatorTag="Player" _bOnce="false" _statID="tome_seed_fence" _regionStatID="tome_village" _displayName="Seed under the Fence" />
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -191,7 +191,7 @@
 						</_listShape>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="-0,-0.6,-0.004" _localRotation="0,45,0" _localScale="0.8,0.8,0.8" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:8d0a7b17da23d046a144758508a4a35f" _materialPath="guid:013d461677af91548a619d5234951063" _boundsRadius="0.338" />
-					<CollectibleComponent _localID="8526823632005175649" _activatorTag="Player" _bOnce="false" _statID="tome_seed_hill" _regionStatID="tome_village" _displayName="언덕 씨앗" />
+					<CollectibleComponent _localID="8526823632005175649" _activatorTag="Player" _bOnce="false" _statID="tome_seed_hill" _regionStatID="tome_village" _displayName="Seed on the Hill" />
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -207,7 +207,7 @@
 						</_listShape>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-1,0" _localRotation="0,0,0" _localScale="0.667,0.667,0.667" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:d1c604a7f6c47cf2cce00c745c9b04fd" _materialPath="guid:33d4f2fc072ce8277b58c8a812a63f05" _boundsRadius="0.851" />
-					<CodexBoardComponent _localID="8526823632005175649" _activatorTag="Player" _bOnce="false" _regionStatID="tome_village" _regionName="마을 씨앗" />
+					<CodexBoardComponent _localID="8526823632005175649" _activatorTag="Player" _bOnce="false" _regionStatID="tome_village" _regionName="Village Seeds" />
 				</_listComponent>
 			</GameObject>
 		</node>

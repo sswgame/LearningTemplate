@@ -187,15 +187,15 @@
 					                             _fieldRecipe="field_tonic"
 					                             _modRecipe="keen_edge">
 						<_listBarkLine>
-							<BarkLineDef _event="enemy_alert" _speaker="껍질 병사" _lineID="저기 있다!" _priority="3" _cooldown="4" _length="1.2" />
-							<BarkLineDef _event="enemy_body" _speaker="껍질 병사" _lineID="누가 당했어." _priority="3" _cooldown="4" _length="1.2" />
-							<BarkLineDef _event="enemy_call" _speaker="껍질 병사" _lineID="이쪽이다!" _priority="2" _cooldown="4" _length="1.2" />
-							<BarkLineDef _event="finisher" _speaker="동행" _lineID="그건 좀 심했어." _priority="4" _cooldown="4" _length="1.5" />
-							<BarkLineDef _event="assist" _speaker="동행" _lineID="내가 붙잡을게!" _priority="3" _cooldown="2" _length="1.2" />
-							<BarkLineDef _event="enraged" _speaker="동행" _lineID="살살 해." _priority="2" _cooldown="4" _length="1.2" />
-							<BarkLineDef _event="perfect_catch" _speaker="동행" _lineID="잘 받았어." _priority="1" _cooldown="4" _length="1" />
-							<BarkLineDef _event="collectible" _speaker="동행" _lineID="반짝이는 걸 찾았네." _priority="1" _cooldown="2" _length="1.5" />
-							<BarkLineDef _event="puzzle_solved" _speaker="동행" _lineID="열렸어!" _priority="2" _cooldown="2" _length="1.2" />
+							<BarkLineDef _event="enemy_alert" _speaker="Husk Soldier" _lineID="There they are!" _priority="3" _cooldown="4" _length="1.2" />
+							<BarkLineDef _event="enemy_body" _speaker="Husk Soldier" _lineID="Someone got hit." _priority="3" _cooldown="4" _length="1.2" />
+							<BarkLineDef _event="enemy_call" _speaker="Husk Soldier" _lineID="Over here!" _priority="2" _cooldown="4" _length="1.2" />
+							<BarkLineDef _event="finisher" _speaker="Companion" _lineID="That was a bit much." _priority="4" _cooldown="4" _length="1.5" />
+							<BarkLineDef _event="assist" _speaker="Companion" _lineID="I'll hold them!" _priority="3" _cooldown="2" _length="1.2" />
+							<BarkLineDef _event="enraged" _speaker="Companion" _lineID="Go easy." _priority="2" _cooldown="4" _length="1.2" />
+							<BarkLineDef _event="perfect_catch" _speaker="Companion" _lineID="Nice catch." _priority="1" _cooldown="4" _length="1" />
+							<BarkLineDef _event="collectible" _speaker="Companion" _lineID="Found something shiny." _priority="1" _cooldown="2" _length="1.5" />
+							<BarkLineDef _event="puzzle_solved" _speaker="Companion" _lineID="It's open!" _priority="2" _cooldown="2" _length="1.2" />
 						</_listBarkLine>
 						<_listCollectible>
 							<VelmoraCollectibleDef _id="relic_hearth_token" _position="-6,6" />

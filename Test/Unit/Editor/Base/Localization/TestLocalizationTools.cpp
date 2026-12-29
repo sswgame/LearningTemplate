@@ -129,6 +129,18 @@ SW_TEST_CASE( LocalizationToolsTest, DialogueEvidenceTextIsGathered )
     SW_EXPECT_EQUAL( string( "Sold at eleven." ), TextGathererTestAccess::getTexts( gatherer )[1]._key );
 }
 
+/** @brief [LocalizationToolsTest] 씬 · 프리팹의 `Localizable` 글 목록은 항목마다 모은다 — 빠지면 음성 기록 · 선택지가 번역 표 밖에 남는다 */
+SW_TEST_CASE( LocalizationToolsTest, ReflectedLocalizableTextListIsGathered )
+{
+    const string sceneText = "<Scene><DialogueRecordItem _id=\"receipt\"><_listDescription><item>Sold at eleven.</item><item>Sold at noon.</item></_listDescription></DialogueRecordItem></Scene>";
+    TextGatherer gatherer;
+    LocalizationTools::gatherAssetFile( LocalizationProject{}, gatherer, sceneText, "game/test/court.scene.xml" );
+
+    SW_REQUIRE_EQUAL( size_t( 2 ), TextGathererTestAccess::getTexts( gatherer ).size() );
+    SW_EXPECT_EQUAL( string( "Sold at eleven." ), TextGathererTestAccess::getTexts( gatherer )[0]._key );
+    SW_EXPECT_EQUAL( string( "Sold at noon." ), TextGathererTestAccess::getTexts( gatherer )[1]._key );
+}
+
 /**
  * @brief [LocalizationToolsTest] 카탈로그의 글로 보이는 속성에 규칙 줄이 없으면 원소 · 속성마다 한 번 경고한다 — 없으면 규칙을 잊은 확장자(`.actionplatformer.xml` ·
  *        `.runupgrades.xml`)의 화면 글이 오류 없이 번역 표 밖에 남았다. 경고는 확인 모드(`isCheckClean`)를 지게 한다

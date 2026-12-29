@@ -17,7 +17,7 @@
 	<WaitUntil watch="Adventure.PlayerX" near="-6" tolerance="0.15" timeout="2"/>
 	<ActionAxis name="Move" y="1" holdTime="1"/>
 	<WaitUntil watch="VelmoraHero.Collected" equals="1" timeout="2"/>
-	<Expect watch="VelmoraHero.Line" is="반짝이는 걸 찾았네."/>
+	<Expect watch="VelmoraHero.Line" is="Found something shiny."/>
 	<WaitUntil watch="Adventure.PlayerZ" near="6" tolerance="0.15" timeout="1"/>
 	<ActionAxis name="Move" x="1" holdTime="1"/>
 	<WaitUntil watch="Adventure.PlayerX" near="0" tolerance="0.15" timeout="2"/>
@@ -57,7 +57,7 @@
 	<Action name="Velmora.Rage"/>
 	<WaitUntil watch="VelmoraHero.Enraged" equals="1" timeoutFrames="10"/>
 	<Action name="Velmora.Assist"/>
-	<WaitUntil watch="VelmoraHero.Line" is="내가 붙잡을게!" timeoutFrames="10"/>
+	<WaitUntil watch="VelmoraHero.Line" is="I'll hold them!" timeoutFrames="10"/>
 	<Action name="Velmora.Finish"/>
 	<WaitUntil watch="VelmoraHero.Finishers" equals="1" timeoutFrames="10"/>
 	<Expect watch="Adventure.Health" equals="12"/>
