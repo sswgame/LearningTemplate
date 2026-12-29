@@ -92,7 +92,7 @@ namespace sw
         REFLECT_BODY();
         PROPERTY()
         ServerDescriptor _descriptor{};
-        PROPERTY( Name = "_heartbeatMs" )
+        PROPERTY( Name = "heartbeatMs" )
         UnixMilliseconds _heartbeat{}; ///< 마지막으로 기록을 쓴 시각
         PROPERTY()
         int32 _load{ 0 }; ///< 지금 손님 수(정원과 같은 단위 — 게임 포트를 연 서버는 게임 접속 수)

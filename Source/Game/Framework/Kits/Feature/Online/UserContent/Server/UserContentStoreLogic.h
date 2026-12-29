@@ -69,7 +69,7 @@ namespace sw
     struct UserContentReportedRecord
     {
         REFLECT_BODY();
-        PROPERTY( Name = "_createdMs" )
+        PROPERTY( Name = "createdMs" )
         UnixMilliseconds _created{}; ///< 신고한 시각. TTL 이 이 시각부터 잰다
 
         ServiceRecordUnknownFields _unknownProperties{};

@@ -49,7 +49,7 @@ namespace sw
         string _contentKey{}; ///< 받기 · 신고 · 지우기가 되돌려 보내는 키
         PROPERTY( MaxCount = OnlineLimit::kMaxDisplayNameSize )
         string _authorName{}; ///< 올린 때의 표시 이름
-        PROPERTY( Name = "_createdMs" )
+        PROPERTY( Name = "createdMs" )
         UnixMilliseconds _created{};
         PROPERTY( Min = 0, Max = UserContentProtocol::kMaxContentBytes )
         int32 _byteCount{ 0 };

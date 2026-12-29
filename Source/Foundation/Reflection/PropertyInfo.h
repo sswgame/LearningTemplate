@@ -137,8 +137,8 @@ namespace sw
         uint32 _bitOffset;
         uint8  _bIsContainer : 1;
         uint8  _bIsBitField  : 1;
-        /** @brief `PROPERTY( ExternalKey = … )` 로 적은 이름입니다. 직렬화 키는 `_name` 그대로이고 앞 밑줄 규칙(`ReflectionNameUtil::makePropertyAttributeName`)을 거치지 않는다. */
-        uint8                  _bExternalKey  : 1;
+        /** @brief `PROPERTY( Name = … )` 로 직접 적은 이름입니다. 직렬화 키는 `_name` 그대로이고 앞 밑줄 규칙(`ReflectionNameUtil::makePropertyAttributeName`)을 거치지 않는다. */
+        uint8                  _bExactName    : 1;
         [[maybe_unused]] uint8 _reservedFlags : 5;
 
         /** @brief 오프셋 0, 컨테이너가 아닌 상태로 만듭니다. */
@@ -163,7 +163,7 @@ namespace sw
         PropertyName getPropertyName() const;
 
         /**
-         * @brief 속성으로 읽는 문서(`XMLFields` · JSON 키)에서 이 칸의 이름입니다. 직접 적은 `ExternalKey` 는 그대로, C++ 이름은 앞의 `_` · 불리언 `b` 를 뗍니다.
+         * @brief 속성으로 읽는 문서(`XMLFields` · JSON 키)에서 이 칸의 이름입니다. 직접 적은 `Name` 은 그대로, C++ 이름은 앞의 `_` · 불리언 `b` 를 뗍니다.
          * @details 대소문자를 가리지 않고 맞추므로 두 칸의 이 이름이 겹치면 안 됩니다(한 타입 안은 파서가, 기반 칸과는 등록이 막는다).
          */
         string getAttributeName() const;

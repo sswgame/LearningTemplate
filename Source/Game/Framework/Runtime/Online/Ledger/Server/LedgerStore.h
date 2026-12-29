@@ -88,7 +88,7 @@ namespace sw
         string _reason{};
         PROPERTY( MaxCount = LedgerConstant::kMaxStoredTextSize )
         string _memo{};
-        PROPERTY( Name = "_timeMs" )
+        PROPERTY( Name = "timeMs" )
         UnixMilliseconds _time{};
         PROPERTY()
         uint64 _instigatorID{ 0 };
@@ -148,7 +148,7 @@ namespace sw
     struct LedgerTombstoneRecord
     {
         REFLECT_BODY();
-        PROPERTY( Name = "_deletedMs" )
+        PROPERTY( Name = "deletedMs" )
         UnixMilliseconds _deleted{};
 
         ServiceRecordUnknownFields _unknownProperties{};

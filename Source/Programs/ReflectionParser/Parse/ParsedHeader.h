@@ -187,9 +187,7 @@ namespace sw
         /** @brief 리플렉션 이름(직렬화 키)입니다. 기본은 멤버 이름이고 `PROPERTY( Name = "..." )` 로 바꿉니다. */
         string _name;
         /** @brief C++ 식별자입니다. 필드 이름, 또는 접근자 프로퍼티면 값 참조를 돌려주는 메서드 이름입니다. 코드젠이 `offsetof` · `decltype` · 호출에 씁니다. */
-        string _memberName;
-        /** @brief `PROPERTY( ExternalKey = "_Color" )` 의 글입니다. 적었으면 `_name` 이 이 글이 되고 직렬화 키도 그대로다(`DeclarationValidator::applyExternalKey`). */
-        string                       _externalKey;
+        string                       _memberName;
         string                       _typeName;
         vector<string>               _aliases;
         string                       _category;
@@ -285,7 +283,9 @@ namespace sw
          * @brief 이름 · 경로 칸(`CursorReader::isNameFieldType`)인데 헤더 초기값에 비어 있지 않은 문자열 리터럴이 있습니다. 선언에서 온 사실이다(애노테이션 줄이 아니다).
          * @details 데이터가 그 칸을 적지 않으면 그 이름이 조용히 쓰인다 — `Required` · `NoSave` · `DefaultName` 이 없으면 `validatePropertyFlags` 가 멈춘다.
          */
-        uint8                   _bHasNameLiteralDefault : 1;
+        uint8 _bHasNameLiteralDefault : 1;
+        /** @brief `_name` 이 `PROPERTY( Name = "…" )` 로 적은 글입니다. 데이터의 키도 그대로다(`getAttributeName`). */
+        uint8                   _bExactName : 1;
         [[maybe_unused]] uint16 _padding;
 
         ParsedPropertyInfo() noexcept;
@@ -295,6 +295,8 @@ namespace sw
          * @details 생성기(`ReflectionParserEmit`)는 libclang include 경로가 없어 AST 를 읽는 `DeclarationValidator` 를 include 하지 못한다. 그래서 DTO 에 둔다.
          */
         [[nodiscard]] int64 getDurationUnitNanoseconds() const noexcept { return ReflectUnit::getNanosecondsOf( ReflectUnit::getTypeOf( _units ) ); }
+        /** @brief 속성으로 읽는 문서(`XMLFields` · JSON 키)에서 이 칸의 이름입니다(런타임 `PropertyInfo::getAttributeName` 과 같은 규칙). */
+        [[nodiscard]] string getAttributeName() const { return _bExactName == SW_TRUE ? _name : ReflectionNameUtil::makePropertyAttributeName( _name ); }
         /** @brief 인스펙터가 판정할 조건식입니다 — `EditCondition` 과 `VisibleCondition` 가운데 적은 것이고, 둘 다 없으면 빈 글입니다. */
         const string& getConditionText() const noexcept { return _visibleCondition.empty() ? _editCondition : _visibleCondition; }
         /** @brief 값의 정규 타입 이름입니다. 컨테이너면 원소 타입입니다. */

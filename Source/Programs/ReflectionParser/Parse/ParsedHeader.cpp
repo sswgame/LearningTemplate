@@ -153,7 +153,6 @@ namespace sw
     ParsedPropertyInfo::ParsedPropertyInfo() noexcept
         : _name{}
         , _memberName{}
-        , _externalKey{}
         , _typeName{}
         , _aliases{}
         , _category{}
@@ -218,6 +217,7 @@ namespace sw
         , _bDefaultName{ SW_FALSE }
         , _bCustomSave{ SW_FALSE }
         , _bHasNameLiteralDefault{ SW_FALSE }
+        , _bExactName{ SW_FALSE }
         , _padding{ 0 }
     {
     }

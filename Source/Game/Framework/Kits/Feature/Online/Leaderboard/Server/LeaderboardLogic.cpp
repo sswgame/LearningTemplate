@@ -40,7 +40,7 @@ namespace sw
         REFLECT_BODY();
         PROPERTY()
         int64 _value{ 0 };
-        PROPERTY( Name = "_updatedMs" )
+        PROPERTY( Name = "updatedMs" )
         UnixMilliseconds _updated{};
         PROPERTY( MaxCount = OnlineLimit::kMaxDisplayNameSize )
         string _displayName{}; ///< 점수만 싣는다(계정 목록 조회)

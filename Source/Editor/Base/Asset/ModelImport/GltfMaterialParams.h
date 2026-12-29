@@ -3,7 +3,7 @@
  * @brief glTF 머티리얼과 VRM 0.x `materialProperties` 원소의 값 키를 읽는 리플렉션 구조체입니다(`JSONFields::overlayExternal`, `ToonMaterialDef`).
  * @details 키 이름이 칸 이름이다(`_bDoubleSided` → `doubleSided`). 텍스처 정보(`readTextureIndex`)와 하위 객체는 읽는 쪽이 손으로 읽는다.
  *          적지 않은 칸은 부르는 쪽이 넣어 둔 `ToonMaterialDef` 초기값(glTF 명세의 기본값)이라 칸 초기값은 형식일 뿐이다.
- *          VRM 0.x 의 `floatProperties` · `vectorProperties` · `textureProperties` 는 유니티 셰이더 프로퍼티 이름(`_Color`)이 키라 `PROPERTY( ExternalKey = … )` 로 적는다.
+ *          VRM 0.x 의 `floatProperties` · `vectorProperties` · `textureProperties` 는 유니티 셰이더 프로퍼티 이름(`_Color`)이 키라 `PROPERTY( Name = … )` 로 적는다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -82,45 +82,45 @@ namespace sw::editor
     {
         REFLECT_BODY();
 
-        PROPERTY( ExternalKey = "_Cutoff" )
+        PROPERTY( Name = "_Cutoff" )
         float32 _cutoff{ 0.5f };
-        PROPERTY( ExternalKey = "_BlendMode" )
+        PROPERTY( Name = "_BlendMode" )
         float32 _blendMode{ 0.0f };
-        PROPERTY( ExternalKey = "_CullMode" )
+        PROPERTY( Name = "_CullMode" )
         float32 _cullMode{ 2.0f };
-        PROPERTY( ExternalKey = "_ShadeShift" )
+        PROPERTY( Name = "_ShadeShift" )
         float32 _shadeShift{ 0.0f };
-        PROPERTY( ExternalKey = "_ShadeToony" )
+        PROPERTY( Name = "_ShadeToony" )
         float32 _shadeToony{ 0.9f };
-        PROPERTY( ExternalKey = "_ReceiveShadowRate" )
+        PROPERTY( Name = "_ReceiveShadowRate" )
         float32 _receiveShadowRate{ 1.0f };
-        PROPERTY( ExternalKey = "_RimFresnelPower" )
+        PROPERTY( Name = "_RimFresnelPower" )
         float32 _rimFresnelPower{ 1.0f };
-        PROPERTY( ExternalKey = "_RimLift" )
+        PROPERTY( Name = "_RimLift" )
         float32 _rimLift{ 0.0f };
-        PROPERTY( ExternalKey = "_RimLightingMix" )
+        PROPERTY( Name = "_RimLightingMix" )
         float32 _rimLightingMix{ 0.0f };
-        PROPERTY( ExternalKey = "_OutlineWidth" )
+        PROPERTY( Name = "_OutlineWidth" )
         float32 _outlineWidth{ 0.0f };
-        PROPERTY( ExternalKey = "_OutlineWidthMode" )
+        PROPERTY( Name = "_OutlineWidthMode" )
         float32 _outlineWidthMode{ 0.0f };
-        PROPERTY( ExternalKey = "_OutlineScaledMaxDistance" )
+        PROPERTY( Name = "_OutlineScaledMaxDistance" )
         float32 _outlineScaledMaxDistance{ 1.0f };
-        PROPERTY( ExternalKey = "_OutlineColorMode" )
+        PROPERTY( Name = "_OutlineColorMode" )
         float32 _outlineColorMode{ 0.0f };
-        PROPERTY( ExternalKey = "_OutlineLightingMix" )
+        PROPERTY( Name = "_OutlineLightingMix" )
         float32 _outlineLightingMix{ 1.0f };
-        PROPERTY( ExternalKey = "_BumpScale" )
+        PROPERTY( Name = "_BumpScale" )
         float32 _bumpScale{ 1.0f };
-        PROPERTY( ExternalKey = "_UvAnimScrollX" )
+        PROPERTY( Name = "_UvAnimScrollX" )
         float32 _uvAnimScrollX{ 0.0f };
-        PROPERTY( ExternalKey = "_UvAnimScrollY" )
+        PROPERTY( Name = "_UvAnimScrollY" )
         float32 _uvAnimScrollY{ 0.0f };
-        PROPERTY( ExternalKey = "_UvAnimRotation" )
+        PROPERTY( Name = "_UvAnimRotation" )
         float32 _uvAnimRotation{ 0.0f };
-        PROPERTY( ExternalKey = "_LightColorAttenuation" )
+        PROPERTY( Name = "_LightColorAttenuation" )
         float32 _lightColorAttenuation{ 0.0f };
-        PROPERTY( ExternalKey = "_OutlineCullMode" )
+        PROPERTY( Name = "_OutlineCullMode" )
         float32 _outlineCullMode{ 1.0f }; ///< 외곽선은 늘 앞면을 컬링한다
     };
 
@@ -133,35 +133,35 @@ namespace sw::editor
     {
         REFLECT_BODY();
 
-        PROPERTY( ExternalKey = "_Color" )
+        PROPERTY( Name = "_Color" )
         float4 _color{ 1.0f, 1.0f, 1.0f, 1.0f };
-        PROPERTY( ExternalKey = "_ShadeColor" )
+        PROPERTY( Name = "_ShadeColor" )
         float4 _shadeColor{ 0.0f, 0.0f, 0.0f, 1.0f };
-        PROPERTY( ExternalKey = "_EmissionColor" )
+        PROPERTY( Name = "_EmissionColor" )
         float4 _emissionColor{ 0.0f, 0.0f, 0.0f, 1.0f };
-        PROPERTY( ExternalKey = "_RimColor" )
+        PROPERTY( Name = "_RimColor" )
         float4 _rimColor{ 0.0f, 0.0f, 0.0f, 1.0f };
-        PROPERTY( ExternalKey = "_OutlineColor" )
+        PROPERTY( Name = "_OutlineColor" )
         float4 _outlineColor{ 0.0f, 0.0f, 0.0f, 1.0f };
-        PROPERTY( ExternalKey = "_MainTex" )
+        PROPERTY( Name = "_MainTex" )
         float4 _mainTextureTiling{ 0.0f, 0.0f, 1.0f, 1.0f };
-        PROPERTY( ExternalKey = "_ShadeTexture" )
+        PROPERTY( Name = "_ShadeTexture" )
         float4 _shadeTextureTiling{ 0.0f, 0.0f, 1.0f, 1.0f };
-        PROPERTY( ExternalKey = "_EmissionMap" )
+        PROPERTY( Name = "_EmissionMap" )
         float4 _emissionMapTiling{ 0.0f, 0.0f, 1.0f, 1.0f };
-        PROPERTY( ExternalKey = "_SphereAdd" )
+        PROPERTY( Name = "_SphereAdd" )
         float4 _sphereAddTiling{ 0.0f, 0.0f, 1.0f, 1.0f };
-        PROPERTY( ExternalKey = "_BumpMap" )
+        PROPERTY( Name = "_BumpMap" )
         float4 _bumpMapTiling{ 0.0f, 0.0f, 1.0f, 1.0f };
-        PROPERTY( ExternalKey = "_RimTexture" )
+        PROPERTY( Name = "_RimTexture" )
         float4 _rimTextureTiling{ 0.0f, 0.0f, 1.0f, 1.0f };
-        PROPERTY( ExternalKey = "_OutlineWidthTexture" )
+        PROPERTY( Name = "_OutlineWidthTexture" )
         float4 _outlineWidthTextureTiling{ 0.0f, 0.0f, 1.0f, 1.0f };
-        PROPERTY( ExternalKey = "_UvAnimMaskTexture" )
+        PROPERTY( Name = "_UvAnimMaskTexture" )
         float4 _uvAnimMaskTextureTiling{ 0.0f, 0.0f, 1.0f, 1.0f };
-        PROPERTY( ExternalKey = "_ReceiveShadowTexture" )
+        PROPERTY( Name = "_ReceiveShadowTexture" )
         float4 _receiveShadowTextureTiling{ 0.0f, 0.0f, 1.0f, 1.0f };
-        PROPERTY( ExternalKey = "_ShadingGradeTexture" )
+        PROPERTY( Name = "_ShadingGradeTexture" )
         float4 _shadingGradeTextureTiling{ 0.0f, 0.0f, 1.0f, 1.0f };
     };
 
@@ -173,21 +173,21 @@ namespace sw::editor
 
         static constexpr int32 kNoTexture = -1;
 
-        PROPERTY( ExternalKey = "_MainTex" )
+        PROPERTY( Name = "_MainTex" )
         int32 _mainTexture{ kNoTexture };
-        PROPERTY( ExternalKey = "_ShadeTexture" )
+        PROPERTY( Name = "_ShadeTexture" )
         int32 _shadeTexture{ kNoTexture };
-        PROPERTY( ExternalKey = "_EmissionMap" )
+        PROPERTY( Name = "_EmissionMap" )
         int32 _emissionMap{ kNoTexture };
-        PROPERTY( ExternalKey = "_SphereAdd" )
+        PROPERTY( Name = "_SphereAdd" )
         int32 _sphereAdd{ kNoTexture };
-        PROPERTY( ExternalKey = "_BumpMap" )
+        PROPERTY( Name = "_BumpMap" )
         int32 _bumpMap{ kNoTexture };
-        PROPERTY( ExternalKey = "_RimTexture" )
+        PROPERTY( Name = "_RimTexture" )
         int32 _rimTexture{ kNoTexture };
-        PROPERTY( ExternalKey = "_OutlineWidthTexture" )
+        PROPERTY( Name = "_OutlineWidthTexture" )
         int32 _outlineWidthTexture{ kNoTexture };
-        PROPERTY( ExternalKey = "_UvAnimMaskTexture" )
+        PROPERTY( Name = "_UvAnimMaskTexture" )
         int32 _uvAnimMaskTexture{ kNoTexture };
     };
 } // namespace sw::editor

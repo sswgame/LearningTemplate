@@ -57,7 +57,7 @@ namespace sw
 
         PROPERTY( MaxCount = kMaxScopeSize )
         string _scope{};
-        PROPERTY( Name = "_untilMs" )
+        PROPERTY( Name = "untilMs" )
         UnixMilliseconds _until{};
         PROPERTY()
         ServiceScopedSanctionType _type{ ServiceScopedSanctionType::EntryBan };
@@ -75,7 +75,7 @@ namespace sw
 
         PROPERTY( MaxCount = kMaxReasonCodeSize )
         string _reasonCode{}; ///< 표시용 사유 코드(로컬라이제이션 키). 가장 최근 것이다
-        PROPERTY( Name = "_untilByTypeMs" )
+        PROPERTY( Name = "untilByTypeMs" )
         EnumArray<ServiceSanctionType, UnixMilliseconds> _untilByType{}; ///< 기준점(0) = 없음. 텍스트 키는 열거자 이름(`EnumArrayWrapper`), 스키마 결합형 본문은 `int64[4]` 와 같다(스키마 해시는 칸 철자를 섞어 바뀐다 — 같은 빌드끼리의 바이트라 변환이 필요 없다)
         /** @brief 지금 걸린 제재마다 받은 이의 신청 수입니다. 그 종류가 새로 걸리면 0 부터 다시 센다(`AdminStoreLogic`). */
         PROPERTY()

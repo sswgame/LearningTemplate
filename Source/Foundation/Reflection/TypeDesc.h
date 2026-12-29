@@ -110,7 +110,7 @@ namespace sw
         PropertySetBitFunction    _pSetBit{ nullptr };     ///< 비트필드면 그 비트만 세우는 함수
         size_t                    _ownerSize{ 0 };         ///< 비트필드의 주인 타입 크기(`resolveBitField`)
         StateValueFunction        _pStateValue{ nullptr }; ///< 상태 칸의 값 형식이 낸 상태 코덱(`StateIO::findStateValue`)
-        uint8                     _bExternalKey{ 0 };      ///< 이름이 `PROPERTY( ExternalKey = … )` 다(`PropertyInfo::_bExternalKey`)
+        uint8                     _bExactName{ 0 };        ///< `PROPERTY( Name = … )` 로 직접 적은 이름이다(`PropertyInfo::_bExactName`)
     };
 
     /**

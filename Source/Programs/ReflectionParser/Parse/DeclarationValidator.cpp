@@ -252,7 +252,7 @@ namespace sw
         vector<string> keys{};
         for ( const ParsedPropertyInfo& prop : properties )
         {
-            string key = prop._externalKey.empty() ? ReflectionNameUtil::makePropertyAttributeName( prop._name ) : prop._name;
+            string key = prop.getAttributeName();
             for ( size_t otherIndex = 0; otherIndex < keys.size(); ++otherIndex )
             {
                 if ( StringUtil::equals( key, keys[otherIndex], TextCase::IgnoreCase ) )
@@ -514,20 +514,6 @@ namespace sw
                                 "PROPERTY( WriteTarget ) '%#' (%#, %#): 쓰는 자리는 DataPath 칸(값 하나 · 한 겹 시퀀스)만 된다. AssetRef<T> 는 이미 있는 에셋을 가리킨다.", prop._name, owner,
                                 prop._typeName );
         return false;
-    }
-
-    bool DeclarationValidator::applyExternalKey( ParsedPropertyInfo& prop, const string_view site, const string_view owner )
-    {
-        if ( prop._externalKey.empty() )
-            return true;
-        if ( prop._name != prop._memberName )
-        {
-            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYExternalKeyName", site, "PROPERTY( ExternalKey = \"%#\" ) on '%#' also writes Name - the external key is the reflection name, write one.",
-                                    prop._externalKey, owner );
-            return false;
-        }
-        prop._name = prop._externalKey;
-        return true;
     }
 
     bool DeclarationValidator::isRuntimeStateAllowed( const ParsedPropertyInfo& prop, const TypeNameMap& typeNameMap, const ContainerTypeMap& containerTypeMap,

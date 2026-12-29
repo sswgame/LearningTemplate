@@ -203,7 +203,7 @@ namespace sw
         int64 _amount{ 0 };
         PROPERTY()
         int64 _price{ 0 };
-        PROPERTY( Name = "_expiresMs" )
+        PROPERTY( Name = "expiresMs" )
         UnixMilliseconds _expires{};
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bMine{ SW_FALSE };
@@ -262,7 +262,7 @@ namespace sw
         string _reason{}; ///< 상한은 `LedgerConstant::kMaxReasonSize` 와 같다
         PROPERTY( MaxCount = LedgerConstant::kMaxMemoSize )
         string _memo{}; ///< 상한은 `LedgerConstant::kMaxMemoSize` 와 같다
-        PROPERTY( Name = "_timeMs" )
+        PROPERTY( Name = "timeMs" )
         UnixMilliseconds _time{};
         PROPERTY( MaxCount = LedgerConstant::kMaxJournalKeySize )
         string _purchaseKey{}; ///< 환불 요청에 보낼 키. 상점 구매(`shop.buy`) 줄만 채운다

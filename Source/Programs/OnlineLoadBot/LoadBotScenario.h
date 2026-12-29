@@ -128,14 +128,14 @@ namespace sw
     const utf8* toString( LoadBotAction action );
 
     // 단계의 칸은 동작 종류마다 리플렉션 구조체 하나이고, 단계는 그 구조체를 그대로 든다(`LoadBotStep::_params`).
-    // 받는 키 · 필수 · 범위는 구조체의 `PROPERTY` 가 정본이고, 시나리오 키는 앞 밑줄을 그대로 쓴다(`ExternalKey`).
+    // 받는 키 · 필수 · 범위는 구조체의 `PROPERTY` 가 정본이고, 시나리오 키는 앞 밑줄을 그대로 쓴다(`Name`).
     // 횟수 · 양 · 시간은 시나리오가 정한다(읽는 코드에 숨은 기본값이 없다). 시간 칸의 단위는 `PROPERTY( Units = ms )` 가 정한다.
     /** @brief `login` · `matchmaking_queue` 의 칸입니다. 로그인 방식의 허용 값은 동작 표가 본다. */
     REFLECT()
     struct LoadBotModeParams
     {
         REFLECT_BODY();
-        PROPERTY( ExternalKey = "_mode" )
+        PROPERTY( Name = "_mode" )
         string _mode{};
     };
 
@@ -144,9 +144,9 @@ namespace sw
     struct LoadBotWaitParams
     {
         REFLECT_BODY();
-        PROPERTY( Required, Min = 0, ExternalKey = "_minWait", Units = ms )
+        PROPERTY( Required, Min = 0, Name = "_minWait", Units = ms )
         Duration _minWait{};
-        PROPERTY( ExternalKey = "_maxWait", Units = ms )
+        PROPERTY( Name = "_maxWait", Units = ms )
         optional<Duration> _maxWait{};
 
         /** @brief 기다릴 시간의 위입니다. `_maxWait` 가 없으면 `_minWait` 입니다. */
@@ -158,7 +158,7 @@ namespace sw
     struct LoadBotRepeatParams
     {
         REFLECT_BODY();
-        PROPERTY( Required, Min = 1, ExternalKey = "_count" )
+        PROPERTY( Required, Min = 1, Name = "_count" )
         int32 _count{ 1 };
     };
 
@@ -167,7 +167,7 @@ namespace sw
     struct LoadBotTypeParams
     {
         REFLECT_BODY();
-        PROPERTY( ExternalKey = "_type" )
+        PROPERTY( Name = "_type" )
         string _type{};
     };
 
@@ -176,7 +176,7 @@ namespace sw
     struct LoadBotChannelParams
     {
         REFLECT_BODY();
-        PROPERTY( ExternalKey = "_channel" )
+        PROPERTY( Name = "_channel" )
         string _channel{};
     };
 
@@ -185,9 +185,9 @@ namespace sw
     struct LoadBotChatSendParams
     {
         REFLECT_BODY();
-        PROPERTY( ExternalKey = "_channel" )
+        PROPERTY( Name = "_channel" )
         string _channel{};
-        PROPERTY( ExternalKey = "_text" )
+        PROPERTY( Name = "_text" )
         string _text{};
     };
 
@@ -196,9 +196,9 @@ namespace sw
     struct LoadBotChatHistoryParams
     {
         REFLECT_BODY();
-        PROPERTY( ExternalKey = "_channel" )
+        PROPERTY( Name = "_channel" )
         string _channel{};
-        PROPERTY( Required, Min = 1, ExternalKey = "_count" )
+        PROPERTY( Required, Min = 1, Name = "_count" )
         int32 _count{ 1 };
     };
 
@@ -207,9 +207,9 @@ namespace sw
     struct LoadBotPresenceParams
     {
         REFLECT_BODY();
-        PROPERTY( ExternalKey = "_status" )
+        PROPERTY( Name = "_status" )
         string _status{};
-        PROPERTY( ExternalKey = "_activity" )
+        PROPERTY( Name = "_activity" )
         string _activity{};
     };
 
@@ -218,9 +218,9 @@ namespace sw
     struct LoadBotBoardRangeParams
     {
         REFLECT_BODY();
-        PROPERTY( ExternalKey = "_board" )
+        PROPERTY( Name = "_board" )
         string _board{};
-        PROPERTY( Required, Min = 1, ExternalKey = "_count" )
+        PROPERTY( Required, Min = 1, Name = "_count" )
         int32 _count{ 1 };
     };
 
@@ -229,7 +229,7 @@ namespace sw
     struct LoadBotTimeoutParams
     {
         REFLECT_BODY();
-        PROPERTY( Required, Min = 0, ExternalKey = "_timeout", Units = ms )
+        PROPERTY( Required, Min = 0, Name = "_timeout", Units = ms )
         Duration _timeout{};
     };
 
@@ -238,7 +238,7 @@ namespace sw
     struct LoadBotOfferParams
     {
         REFLECT_BODY();
-        PROPERTY( ExternalKey = "_offer" )
+        PROPERTY( Name = "_offer" )
         string _offer{};
     };
 
@@ -247,7 +247,7 @@ namespace sw
     struct LoadBotProductParams
     {
         REFLECT_BODY();
-        PROPERTY( ExternalKey = "_product" )
+        PROPERTY( Name = "_product" )
         string _product{};
     };
 
@@ -256,11 +256,11 @@ namespace sw
     struct LoadBotTradeParams
     {
         REFLECT_BODY();
-        PROPERTY( ExternalKey = "_asset" )
+        PROPERTY( Name = "_asset" )
         string _asset{};
-        PROPERTY( Required, Min = 1, ExternalKey = "_amount" )
+        PROPERTY( Required, Min = 1, Name = "_amount" )
         int64 _amount{ 1 };
-        PROPERTY( Required, Min = 0, ExternalKey = "_timeout", Units = ms )
+        PROPERTY( Required, Min = 0, Name = "_timeout", Units = ms )
         Duration _timeout{};
     };
 
@@ -269,9 +269,9 @@ namespace sw
     struct LoadBotAssetParams
     {
         REFLECT_BODY();
-        PROPERTY( ExternalKey = "_asset" )
+        PROPERTY( Name = "_asset" )
         string _asset{};
-        PROPERTY( Required, Min = 1, ExternalKey = "_amount" )
+        PROPERTY( Required, Min = 1, Name = "_amount" )
         int64 _amount{ 1 };
     };
 
@@ -280,9 +280,9 @@ namespace sw
     struct LoadBotBoardSubmitParams
     {
         REFLECT_BODY();
-        PROPERTY( ExternalKey = "_board" )
+        PROPERTY( Name = "_board" )
         string _board{};
-        PROPERTY( Required, Min = 1, ExternalKey = "_amount" )
+        PROPERTY( Required, Min = 1, Name = "_amount" )
         int64 _amount{ 1 };
     };
 

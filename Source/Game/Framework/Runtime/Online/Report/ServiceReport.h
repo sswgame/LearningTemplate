@@ -44,7 +44,7 @@ namespace sw
         string _text{};
         PROPERTY()
         AccountID _senderID{ kInvalidAccountID };
-        PROPERTY( Name = "_sentMs" )
+        PROPERTY( Name = "sentMs" )
         UnixMilliseconds _sent{};
     };
 
@@ -74,9 +74,9 @@ namespace sw
         AccountID _targetID{ kInvalidAccountID };
         PROPERTY()
         AccountID _resolverID{ kInvalidAccountID };
-        PROPERTY( Name = "_createdMs" )
+        PROPERTY( Name = "createdMs" )
         UnixMilliseconds _created{};
-        PROPERTY( Name = "_resolvedMs" )
+        PROPERTY( Name = "resolvedMs" )
         UnixMilliseconds _resolved{};
         PROPERTY()
         ServiceReportStatus _status{ ServiceReportStatus::Open };

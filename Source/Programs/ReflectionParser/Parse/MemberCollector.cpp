@@ -873,7 +873,7 @@ namespace sw
     bool MemberCollector::resolveAndValidateProperty( ParsedPropertyInfo& prop, const CXType valueType, const string& owner ) const
     {
         const ParserSession& session = *_pSession;
-        return DeclarationValidator::applyExternalKey( prop, _pType->_site, owner ) && DeclarationValidator::applyNonEmpty( prop, _pType->_site, owner ) &&
+        return DeclarationValidator::applyNonEmpty( prop, _pType->_site, owner ) &&
                PropertyResolver::resolveComponentHandleProperty( prop, valueType, session, owner, _pType->_site ) &&
                PropertyResolver::resolveAssetPathProperty( prop, valueType, session, owner, _pType->_site ) && DeclarationValidator::isWriteTargetAllowed( prop, _pType->_site, owner ) &&
                PropertyResolver::resolveCatalogKeyProperty( prop, valueType, session, owner, _pType->_site ) && DeclarationValidator::isInterpAllowed( prop, session._typeNameMap, _pType->_site, owner ) &&

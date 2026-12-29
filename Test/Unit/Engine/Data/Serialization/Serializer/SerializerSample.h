@@ -140,7 +140,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Name = "_timeMs" )
+        PROPERTY( Name = "timeMs" )
         UnixMilliseconds _time{};
 
         PROPERTY()
@@ -153,7 +153,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY()
+        PROPERTY( Name = "timeMs" )
         int64 _timeMs = 0;
 
         PROPERTY()

@@ -1611,7 +1611,7 @@ SW_TEST_CASE( ReflectionContainersTest, JSONWriteRoundTripsThroughTheKeyRules )
     }
 
     // 바깥 키는 앞 밑줄째, 수는 손으로 적은 꼴(0.27)로 쓴다.
-    sw::ExternalKeySubject keyed;
+    sw::ExactNameSubject keyed;
     keyed._minimum = 4;
     keyed._plain   = 0.27f;
     sw::JSONDocument    keyedDocument;
@@ -1619,7 +1619,7 @@ SW_TEST_CASE( ReflectionContainersTest, JSONWriteRoundTripsThroughTheKeyRules )
     sw::JSONFields::writeProperties( keyedRoot, keyed );
     SW_EXPECT_TRUE( keyedRoot.has( "_minWait" ) );
     SW_EXPECT_EQUAL( sw::string( "0.27" ), keyedRoot.get( "plain" ).describe() );
-    const auto [keyedReread, bKeyedReread] = sw::JSONFields::readProperties<sw::ExternalKeySubject>( keyedRoot, "Material" );
+    const auto [keyedReread, bKeyedReread] = sw::JSONFields::readProperties<sw::ExactNameSubject>( keyedRoot, "Material" );
     SW_EXPECT_TRUE( bKeyedReread && keyedReread._minimum == 4 && keyedReread._plain == 0.27f );
 
     // 벡터 칸은 글로 쓰고, 비밀을 품은 칸은 쓰지 않고 알린다.
@@ -1859,12 +1859,12 @@ SW_TEST_CASE( ReflectionContainersTest, JSONVectorShapesAndSecretContainer )
 }
 
 /**
- * @brief [ReflectionContainersTest] `ExternalKey` 칸은 앞 밑줄째 키로 읽고, 밑줄을 뗀 철자는 모르는 키다. 다른 칸은 C++ 이름 규칙 그대로다
- * @details 유니티 셰이더 프로퍼티(`_Color`)와 부하 시나리오(`_minWait`) 키는 앞 밑줄이 키의 일부다. `Name` 은 C++ 이름 꼴로 읽혀 밑줄이 떨어진다.
+ * @brief [ReflectionContainersTest] 직접 적은 `Name` 은 앞 밑줄째 키로 읽고, 밑줄을 뗀 철자는 모르는 키다. 다른 칸은 C++ 이름 규칙 그대로다
+ * @details 유니티 셰이더 프로퍼티(`_Color`)와 부하 시나리오(`_minWait`) 키는 앞 밑줄이 키의 일부다.
  */
-SW_TEST_CASE( ReflectionContainersTest, JSONExternalKeyKeepsLeadingUnderscore )
+SW_TEST_CASE( ReflectionContainersTest, JSONExactNameKeepsLeadingUnderscore )
 {
-    const sw::TypeInfo& typeInfo = *sw::ExternalKeySubject::StaticType();
+    const sw::TypeInfo& typeInfo = *sw::ExactNameSubject::StaticType();
     SW_REQUIRE_EQUAL( size_t{ 3 }, typeInfo._properties.size() );
     SW_EXPECT_TRUE( sw::XMLFields::getAttributeName( typeInfo._properties[0] ) == "_Color" );
     SW_EXPECT_TRUE( sw::XMLFields::getAttributeName( typeInfo._properties[1] ) == "_minWait" );
@@ -1872,7 +1872,7 @@ SW_TEST_CASE( ReflectionContainersTest, JSONExternalKeyKeepsLeadingUnderscore )
 
     sw::JSONDocument document;
     SW_REQUIRE_TRUE( document.parse( R"({ "_Color": [1, 0.5, 0, 1], "_minWait": 20, "plain": 2 })" ) );
-    auto [subject, bRead] = sw::JSONFields::readProperties<sw::ExternalKeySubject>( document.getRoot(), "Material" );
+    auto [subject, bRead] = sw::JSONFields::readProperties<sw::ExactNameSubject>( document.getRoot(), "Material" );
     SW_REQUIRE_TRUE( bRead );
     SW_EXPECT_TRUE( subject._color == sw::float4( 1.0f, 0.5f, 0.0f, 1.0f ) );
     SW_EXPECT_EQUAL( int32{ 20 }, subject._minimum );
@@ -1881,7 +1881,7 @@ SW_TEST_CASE( ReflectionContainersTest, JSONExternalKeyKeepsLeadingUnderscore )
     SW_EXPECT_LOG( "JSONFields.UnknownField" );
     sw::JSONDocument stripped;
     SW_REQUIRE_TRUE( stripped.parse( R"({ "Color": [1, 0.5, 0, 1] })" ) );
-    SW_EXPECT_FALSE( sw::JSONFields::readProperties<sw::ExternalKeySubject>( stripped.getRoot(), "Material" )._bValid );
+    SW_EXPECT_FALSE( sw::JSONFields::readProperties<sw::ExactNameSubject>( stripped.getRoot(), "Material" )._bValid );
 }
 
 /**

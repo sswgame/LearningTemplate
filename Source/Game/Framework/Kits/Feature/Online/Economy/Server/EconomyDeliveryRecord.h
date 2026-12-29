@@ -89,7 +89,7 @@ namespace sw
         string _storeName{};
         PROPERTY( MaxCount = EconomyProtocol::kMaxReceiptPayloadSize )
         string _deliveryKey{};
-        PROPERTY( Name = "_deadlineMs" )
+        PROPERTY( Name = "deadlineMs" )
         UnixMilliseconds _deadline{};
 
         ServiceRecordUnknownFields _unknownProperties{};
@@ -137,7 +137,7 @@ namespace sw
         int64 _amount{ 1 };
         PROPERTY( Min = 1 )
         int64 _price{ 1 };
-        PROPERTY( Name = "_expiresMs" )
+        PROPERTY( Name = "expiresMs" )
         UnixMilliseconds _expires{};
 
         ServiceRecordUnknownFields _unknownProperties{};
@@ -159,7 +159,7 @@ namespace sw
     struct EconomyRefundCursorRecord
     {
         REFLECT_BODY();
-        PROPERTY( Name = "_lastReadMs" )
+        PROPERTY( Name = "lastReadMs" )
         UnixMilliseconds _lastRead{}; ///< 저장 이름은 그대로다. 음수는 `EconomyStoreLogic::readRefundCursor` · `writeRefundCursor` 가 거절한다
 
         ServiceRecordUnknownFields _unknownProperties{};

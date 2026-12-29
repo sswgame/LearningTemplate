@@ -47,9 +47,9 @@ namespace sw
         REFLECT_BODY();
         PROPERTY()
         uint64 _serverID{ 0 };
-        PROPERTY( Name = "_startMs" )
+        PROPERTY( Name = "startMs" )
         UnixMilliseconds _start{};
-        PROPERTY( Name = "_endMs" )
+        PROPERTY( Name = "endMs" )
         UnixMilliseconds _end{};
         PROPERTY()
         ServiceScheduleRunState _state{ ServiceScheduleRunState::Running };

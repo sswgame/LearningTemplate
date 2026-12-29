@@ -111,9 +111,9 @@ namespace sw
         TradeSide _sides[2]{}; ///< 0번이 신청한 쪽이다
         PROPERTY()
         uint64 _tradeID{ 0 };
-        PROPERTY( Name = "_createdMs" )
+        PROPERTY( Name = "createdMs" )
         UnixMilliseconds _created{};
-        PROPERTY( Name = "_updatedMs" )
+        PROPERTY( Name = "updatedMs" )
         UnixMilliseconds _updated{};
         PROPERTY()
         TradeState _state{ TradeState::Invited };

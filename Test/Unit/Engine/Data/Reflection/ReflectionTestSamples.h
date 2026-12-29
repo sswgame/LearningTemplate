@@ -1186,15 +1186,15 @@ namespace sw
         vector<SecretText> _tokens{};
     };
 
-    /** @brief 앞 밑줄이 있는 바깥 키를 그대로 읽는 샘플입니다(`ReflectionContainersTest.JSONExternalKeyKeepsLeadingUnderscore`). */
+    /** @brief 직접 적은 이름을 앞 밑줄째 그대로 읽는 샘플입니다(`ReflectionContainersTest.JSONExactNameKeepsLeadingUnderscore`). */
     REFLECT()
-    struct ExternalKeySubject
+    struct ExactNameSubject
     {
         REFLECT_BODY();
 
-        PROPERTY( ExternalKey = "_Color" )
+        PROPERTY( Name = "_Color" )
         float4 _color{};
-        PROPERTY( ExternalKey = "_minWait" )
+        PROPERTY( Name = "_minWait" )
         int32 _minimum{ 0 };
         PROPERTY()
         float32 _plain{ 0.0f };

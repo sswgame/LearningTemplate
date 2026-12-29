@@ -66,9 +66,9 @@ namespace sw
         uint64 _recipientAccountID{ 0 };
         PROPERTY()
         uint64 _instigatorID{ 0 };
-        PROPERTY( Name = "_createdMs" )
+        PROPERTY( Name = "createdMs" )
         UnixMilliseconds _created{};
-        PROPERTY( Name = "_expiresMs" )
+        PROPERTY( Name = "expiresMs" )
         UnixMilliseconds _expires{}; ///< 0 = 만료 없음
         PROPERTY()
         LedgerInstigatorType _instigatorType{ LedgerInstigatorType::System };
@@ -76,7 +76,7 @@ namespace sw
         ServiceMailExpiryAction _expiryAction{ ServiceMailExpiryAction::Discard };
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bLiteralText{ SW_FALSE };
-        PROPERTY( Name = "_availableMs" )
+        PROPERTY( Name = "availableMs" )
         UnixMilliseconds _available{}; ///< 도착 시각(소포 배송). 0 = 바로. 그 전에는 받는 쪽에 보이지 않고 받지 못한다
         PROPERTY()
         LedgerAssetAmount _feeDue{}; ///< 착불 요금. 수량 0 = 없음. 받는 계정이 수령할 때 낸다

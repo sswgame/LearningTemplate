@@ -176,6 +176,13 @@ namespace sw
                 }
             }
 
+            /** @brief 직접 적은 이름입니다. 데이터의 키도 이 글 그대로다. */
+            static void applyPropertyName( ParsedPropertyInfo& target, const string_view value )
+            {
+                target._name       = string( value );
+                target._bExactName = SW_TRUE;
+            }
+
             /** @brief 받은 값의 알림 함수를 적으면 복제 대상이기도 합니다. */
             static void applyRepNotify( ParsedPropertyInfo& target, const string_view value )
             {

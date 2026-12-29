@@ -76,9 +76,9 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required, ExternalKey = "_name" )
+        PROPERTY( Required, Name = "_name" )
         string _name{};
-        PROPERTY( Required, ExternalKey = "_value" )
+        PROPERTY( Required, Name = "_value" )
         string _value{}; ///< 빈 글도 값이다
     };
 
@@ -88,9 +88,9 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required, ExternalKey = "_name" )
+        PROPERTY( Required, Name = "_name" )
         hashed_string _name{};
-        PROPERTY( Required, ExternalKey = "_extends" )
+        PROPERTY( Required, Name = "_extends" )
         hashed_string _extends{};
     };
 
@@ -100,7 +100,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required, ExternalKey = "_selector" )
+        PROPERTY( Required, Name = "_selector" )
         string _selector{};
         PROPERTY( ExtraAttributes )
         vector<NamedText> _entries{};
