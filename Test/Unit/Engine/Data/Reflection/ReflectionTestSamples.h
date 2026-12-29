@@ -1307,6 +1307,14 @@ namespace sw
         vector<ElementRowSubject> _listClip{};
         PROPERTY( XMLForm = Repeated, Name = "level" )
         vector<ElementRangedRowSubject> _listLevel{};
+    };
+
+    /** @brief 비면 안 되는(`NonEmpty` 는 필수를 함께 켠다) 자식 원소 목록 샘플입니다(`ReflectionContainersTest.NonEmptyElementListMustBeWrittenWithRows`). */
+    REFLECT()
+    struct ElementNonEmptySubject
+    {
+        REFLECT_BODY();
+
         PROPERTY( ChildElement, NonEmpty, Name = "marks" )
         vector<hashed_string> _listMark{};
     };

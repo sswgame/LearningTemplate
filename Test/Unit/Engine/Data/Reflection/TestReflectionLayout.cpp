@@ -1255,7 +1255,6 @@ SW_TEST_CASE( ReflectionContainersTest, ChildElementsRejectUnknownAndRepeated )
         {           R"(<Row><source name="a" count="-1"/></Row>)",      "XMLFields.ValueOutOfRange" },
         {                                 R"(<Row><level>11</level></Row>)",      "XMLFields.ValueOutOfRange" }, // 글로 적은 값도 범위를 본다
         {                       R"(<Row><source name="a">extra</source></Row>)",      "XMLFields.ValueUnreadable" }, // 읽는 칸이 없는 글
-        {                                             R"(<Row><marks/></Row>)",          "XMLFields.EmptyList" },
     };
     for ( const BadCase& bad : kArrBad )
     {
@@ -1264,6 +1263,30 @@ SW_TEST_CASE( ReflectionContainersTest, ChildElementsRejectUnknownAndRepeated )
         sw::ValidationContext context( "Row" );
         SW_EXPECT_FALSE_MSG( sw::XMLFields::readProperties<sw::ElementFieldSubject>( document.getRoot(), context )._bValid, bad._pXML );
         SW_EXPECT_TRUE_MSG( sw::ValidationContextTestAccess::countWithLogID( context, bad._pLogID ) == 1u, bad._pXML );
+    }
+}
+
+/** @brief [ReflectionContainersTest] `NonEmpty` 목록은 필수다 — 안 적은 것과 빈 원소가 저마다의 오류이고, 줄이 있으면 읽힌다 */
+SW_TEST_CASE( ReflectionContainersTest, NonEmptyElementListMustBeWrittenWithRows )
+{
+    struct Case
+    {
+        const utf8* _pXML;
+        const utf8* _pLogID; ///< nullptr 이면 읽혀야 한다
+    };
+    static constexpr Case kArrCase[] = {
+        {                                  R"(<Row></Row>)", "XMLFields.RequiredFieldMissing" },
+        {                          R"(<Row><marks/></Row>)",            "XMLFields.EmptyList" },
+        { R"(<Row><marks><item>a</item></marks></Row>)",                              nullptr },
+    };
+    for ( const Case& testCase : kArrCase )
+    {
+        sw::XMLDocument document;
+        SW_REQUIRE_TRUE( document.parse( testCase._pXML ) );
+        sw::ValidationContext context( "Row" );
+        const bool            bRead = sw::XMLFields::readProperties<sw::ElementNonEmptySubject>( document.getRoot(), context )._bValid;
+        SW_EXPECT_TRUE_MSG( bRead == ( testCase._pLogID == nullptr ), testCase._pXML );
+        SW_EXPECT_TRUE_MSG( bRead || sw::ValidationContextTestAccess::countWithLogID( context, testCase._pLogID ) == 1u, testCase._pXML );
     }
 }
 

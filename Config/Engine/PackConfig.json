@@ -88,6 +88,7 @@
       { "_field": "gatherItem", "_type": "item" },
       { "_field": "tryOnItem", "_type": "item" },
       { "_field": "rewardItem", "_type": "item" },
+      { "_field": "rewardID", "_type": "item" },
       { "_field": "drop", "_type": "item" },
       { "_field": "station", "_type": "item" },
       { "_field": "_item", "_type": "item" },

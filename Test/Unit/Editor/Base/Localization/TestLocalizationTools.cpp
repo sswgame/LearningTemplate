@@ -135,7 +135,7 @@ SW_TEST_CASE( LocalizationToolsTest, DialogueEvidenceTextIsGathered )
  */
 SW_TEST_CASE( LocalizationToolsTest, CatalogTextWithoutARuleIsAGatherWarning )
 {
-    const string catalogText = "<RunUpgradeCatalog><Upgrade id=\"iron_tongue\" name=\"Iron Tongue\"><Require id=\"whip\" rank=\"2\"/><Require id=\"area\" rank=\"1\"/></Upgrade>"
+    const string catalogText = "<RunUpgradeCatalog><Upgrade id=\"iron_tongue\" name=\"Iron Tongue\" description=\"Strikes twice\"/>"
                                "<Upgrade id=\"long_wick\" name=\"Long Wick\"/></RunUpgradeCatalog>";
     TextGatherer gatherer;
     LocalizationTools::gatherAssetFile( LocalizationProject{}, gatherer, catalogText, "game/test/t.runupgrades.xml" );
@@ -144,7 +144,7 @@ SW_TEST_CASE( LocalizationToolsTest, CatalogTextWithoutARuleIsAGatherWarning )
     SW_REQUIRE_EQUAL( size_t( 2 ), TextGathererTestAccess::getIssues( gatherer ).size() ); // name 은 두 원소에 있어도 한 번이다
     SW_EXPECT_TRUE( TextGathererTestAccess::getIssues( gatherer )[0]._severity == LogLevel::Warning );
     SW_EXPECT_TRUE( StringUtil::contains( TextGathererTestAccess::getIssues( gatherer )[0]._message, "<Upgrade name>" ) );
-    SW_EXPECT_TRUE( StringUtil::contains( TextGathererTestAccess::getIssues( gatherer )[1]._message, "<Upgrade requires>" ) );
+    SW_EXPECT_TRUE( StringUtil::contains( TextGathererTestAccess::getIssues( gatherer )[1]._message, "<Upgrade description>" ) );
 
     // 카탈로그 루트가 아닌 문서는 보지 않는다(원문 표 · 손으로 읽는 설정)
     TextGatherer otherGatherer;
@@ -158,11 +158,11 @@ SW_TEST_CASE( LocalizationToolsTest, CatalogRulesGatherTextAndExemptNotText )
     LocalizationProject project;
     SW_REQUIRE_TRUE( project.loadFromDetachedText( "<LocalizationProject name=\"t\" sourceCulture=\"en\"><cultures><item>ko</item></cultures><stringTables><item>t.strings.xml</item></stringTables>"
                                                    "<assetRules><rule files=\".runupgrades.xml\" attribute=\"name\" type=\"Text\" context=\"Upgrade name\"><elements><item>Upgrade</item></elements></rule>"
-                                                   "<rule files=\".runupgrades.xml\" attribute=\"requires\" type=\"NotText\"><elements><item>Upgrade</item></elements></rule></assetRules>"
+                                                   "<rule files=\".runupgrades.xml\" attribute=\"description\" type=\"NotText\"><elements><item>Upgrade</item></elements></rule></assetRules>"
                                                    "</LocalizationProject>",
                                                    "t.locproject.xml" )
                          .has_value() );
-    const string catalogText = "<RunUpgradeCatalog><Upgrade id=\"iron_tongue\" name=\"Iron Tongue\"><Require id=\"whip\" rank=\"2\"/><Require id=\"area\" rank=\"1\"/></Upgrade></RunUpgradeCatalog>";
+    const string catalogText = "<RunUpgradeCatalog><Upgrade id=\"iron_tongue\" name=\"Iron Tongue\" description=\"Strikes twice\"/></RunUpgradeCatalog>";
     TextGatherer gatherer;
     LocalizationTools::gatherAssetFile( project, gatherer, catalogText, "game/test/t.runupgrades.xml" );
 
@@ -171,7 +171,7 @@ SW_TEST_CASE( LocalizationToolsTest, CatalogRulesGatherTextAndExemptNotText )
     SW_EXPECT_EQUAL( string( "Iron Tongue" ), TextGathererTestAccess::getTexts( gatherer )[0]._key );
 }
 
-/** @brief [LocalizationToolsTest] `TextList` 줄은 쉼표로 이은 화면 글을 낱말마다 모은다(앞뒤 공백 · 빈 칸은 뺀다) — 선택지 목록(`choices`)이 통째로 한 글이 되거나 번역 밖에 남지 않는다 */
+/** @brief [LocalizationToolsTest] `TextList` 줄은 쉼표로 이은 화면 글을 낱말마다 모은다(앞뒤 공백 · 빈 칸은 뺀다) — 선택지 목록(`listChoice`)이 통째로 한 글이 되거나 번역 밖에 남지 않는다 */
 SW_TEST_CASE( LocalizationToolsTest, TextListRuleGathersEachItem )
 {
     LocalizationProject project;
@@ -204,7 +204,7 @@ SW_TEST_CASE( LocalizationToolsTest, HubProjectGathersRuleChoicesAndRoomKinds )
     LocalizationProject project;
     SW_REQUIRE_TRUE( project.loadFromFile( ProcessRoots::get()._content.join( "game/hub/resource/localization/hub/hub.locproject.xml" ) ).has_value() );
     TextGatherer gatherer;
-    LocalizationTools::gatherAssetFile( project, gatherer, "<ContentRuleCatalog><Rule id=\"a\" category=\"Play\" choices=\"Off, Reduced\"/></ContentRuleCatalog>", "game/test/t.contentrules.xml" );
+    LocalizationTools::gatherAssetFile( project, gatherer, "<ContentRuleCatalog><Rule id=\"a\" category=\"Play\" listChoice=\"Off, Reduced\"/></ContentRuleCatalog>", "game/test/t.contentrules.xml" );
     LocalizationTools::gatherAssetFile( project, gatherer, "<ActionPlatformer><Room id=\"b\" type=\"Kitchen\"/></ActionPlatformer>", "game/test/t.actionplatformer.xml" );
 
     vector<string> listKey;

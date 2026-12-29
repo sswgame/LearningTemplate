@@ -31,31 +31,19 @@ namespace sw
             static constexpr const utf8* kAnyPreset = "*";
 
             /**
-             * @brief 블렌드 속성(스키마 `BlendCurveDef`)과 `<Key>` 자식을 읽습니다. 적지 않은 칸은 @p inoutBlend 의 것이 남습니다(카탈로그 `<DefaultBlend>`).
+             * @brief 블렌드(스키마 `BlendCurveDef` — 속성과 `<Key>` 자식)를 읽습니다. 적지 않은 칸은 @p inoutBlend 의 것이 남습니다(카탈로그 `<DefaultBlend>`).
              * @details 키는 시간 순이어야 한다 — 순서가 틀린 데이터를 고쳐 쓰지 않고 오류다. 블렌드 표 줄은 두 끝 이름이 더 있는 `CameraBlendRuleParams` 로 읽는다.
              */
             template <typename TBlend>
             [[nodiscard]] static bool readBlend( const XMLNode& node, TBlend& inoutBlend, ValidationContext& context )
             {
-                bool bValid = XMLFields::overlayProperties( node, inoutBlend, context );
-                if ( node.findChild( "Key" ).isValid() )
-                    inoutBlend._listCustomKey.clear();
-                for ( const XMLNode keyNode : node.children( "Key" ) )
-                {
-                    auto [key, bKeyRead] = XMLFields::readProperties<BlendCurveKey>( keyNode, context );
-                    if ( bKeyRead == false )
-                    {
-                        bValid = false;
-                        continue;
-                    }
-                    if ( inoutBlend._listCustomKey.empty() == false && key._time < inoutBlend._listCustomKey.back()._time )
-                    {
-                        context.addError( "CameraPreset.KeysNotTimeOrder", "<%#> keys are not in time order", node.getName() );
-                        bValid = false;
-                    }
-                    inoutBlend._listCustomKey.push_back( key );
-                }
-                return bValid;
+                if ( XMLFields::overlayProperties( node, inoutBlend, context ) == false )
+                    return false;
+                const bool bTimeOrder = std::is_sorted( inoutBlend._listCustomKey.begin(), inoutBlend._listCustomKey.end(), []( const BlendCurveKey& left, const BlendCurveKey& right )
+                { return left._time < right._time; } );
+                if ( bTimeOrder == false )
+                    context.addError( "CameraPreset.KeysNotTimeOrder", "<%#> keys are not in time order", node.getName() );
+                return bTimeOrder;
             }
 
             /** @brief 렌즈를 읽습니다. 먼 면은 가까운 면보다 멀어야 합니다. */

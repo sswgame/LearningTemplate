@@ -73,7 +73,7 @@
 								<PostProcessBlendable _materialPath="guid:1069137e37e5a6fc19edf660183d0d06" _weight="1" _location="BeforeTonemap" />
 							</_listBlendable>
 						</_values>
-						<_overrides _bBlendableList="true" />
+						<_overrides _bListBlendable="true" />
 					</PostProcessVolumeComponent>
 				</_listComponent>
 			</GameObject>
@@ -88,7 +88,7 @@
 								<PostProcessBlendable _materialPath="guid:1bf2240b465e571a316d12d007cff00a" _weight="1" _location="BeforeTonemap" />
 							</_listBlendable>
 						</_values>
-						<_overrides _bBlendableList="true" />
+						<_overrides _bListBlendable="true" />
 					</PostProcessVolumeComponent>
 				</_listComponent>
 			</GameObject>
@@ -103,7 +103,7 @@
 								<PostProcessBlendable _materialPath="guid:0a0006eaf96d186c4a46d4be37c3997d" _weight="1" _location="BeforeTonemap" />
 							</_listBlendable>
 						</_values>
-						<_overrides _bBlendableList="true" />
+						<_overrides _bListBlendable="true" />
 					</PostProcessVolumeComponent>
 				</_listComponent>
 			</GameObject>
@@ -118,7 +118,7 @@
 								<PostProcessBlendable _materialPath="guid:a4191cf8fd5a68ff0240318dc568fd99" _weight="1" _location="BeforeTonemap" />
 							</_listBlendable>
 						</_values>
-						<_overrides _bBlendableList="true" />
+						<_overrides _bListBlendable="true" />
 					</PostProcessVolumeComponent>
 				</_listComponent>
 			</GameObject>
@@ -133,7 +133,7 @@
 								<PostProcessBlendable _materialPath="guid:29c4d878a76be865b323447a3104d246" _weight="1" _location="BeforeTonemap" />
 							</_listBlendable>
 						</_values>
-						<_overrides _bBlendableList="true" />
+						<_overrides _bListBlendable="true" />
 					</PostProcessVolumeComponent>
 				</_listComponent>
 			</GameObject>
@@ -148,7 +148,7 @@
 								<PostProcessBlendable _materialPath="guid:3e04b4b433923480b8fda506457bb026" _weight="1" _location="BeforeTonemap" />
 							</_listBlendable>
 						</_values>
-						<_overrides _bBlendableList="true" />
+						<_overrides _bListBlendable="true" />
 					</PostProcessVolumeComponent>
 				</_listComponent>
 			</GameObject>
@@ -163,7 +163,7 @@
 								<PostProcessBlendable _materialPath="guid:2a2265f381344d3f6b832547c6b86116" _weight="1" _location="BeforeTonemap" />
 							</_listBlendable>
 						</_values>
-						<_overrides _bBlendableList="true" />
+						<_overrides _bListBlendable="true" />
 					</PostProcessVolumeComponent>
 				</_listComponent>
 			</GameObject>
@@ -178,7 +178,7 @@
 								<PostProcessBlendable _materialPath="guid:687697890a73a8887945e9b12a909b48" _weight="1" _location="BeforeTonemap" />
 							</_listBlendable>
 						</_values>
-						<_overrides _bBlendableList="true" />
+						<_overrides _bListBlendable="true" />
 					</PostProcessVolumeComponent>
 				</_listComponent>
 			</GameObject>
@@ -193,7 +193,7 @@
 								<PostProcessBlendable _materialPath="guid:18441ecb6255ac41408254f36b23e7f0" _weight="1" _location="BeforeTonemap" />
 							</_listBlendable>
 						</_values>
-						<_overrides _bBlendableList="true" />
+						<_overrides _bListBlendable="true" />
 					</PostProcessVolumeComponent>
 				</_listComponent>
 			</GameObject>

@@ -7,7 +7,7 @@
 
 #include "Dev/Tools/FileWatch/FileChangeWatcher.h"
 
-#include "Engine/Base/Subsystem/EngineSubsystemHost.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 
 #if defined( SW_SHIPPING )
     #error "FileChangeWatcherTestAccess.h is test-only"

@@ -1,4 +1,4 @@
-// HubPickupStateTest — 바닥에 놓인 것의 복제 상태는 가장 긴 이름 · 경로도 복제 객체 하나에 들고, 범위 밖은 쓰지 않는다(nogpu).
+// HubPickupStateTest — 바닥에 놓인 것의 복제 상태는 가장 긴 이름 · 경로도 복제 객체 하나에 들고, NaN · 긴 이름은 쓰지 않는다(nogpu).
 // HubPawnStateTest — 허브 폰의 소유자 상태는 칸 선언이 바이트를 정한다: 왕복이 비트까지 같고, NaN · 잘린 바이트는 거절하며, 재조정 판정은 몸(걷기 · 말)과 자리를 본다(nogpu).
 #include "pch.h"
 
@@ -156,13 +156,19 @@ SW_TEST_CASE( HubPickupStateTest, LargestStateFitsOneNetObject )
     SW_EXPECT_EQUAL( sent._teleportCount, received._teleportCount );
 }
 
-/** @brief [HubPickupStateTest] 월드 범위 밖의 자리와 상한을 넘는 이름은 쓰지 않는다 */
-SW_TEST_CASE( HubPickupStateTest, OutOfRangeStatesAreRefused )
+/** @brief [HubPickupStateTest] 월드 범위 밖의 자리는 경계로 잘라 쓰고(`Step` 을 적은 실수, `LayoutFieldCodec`), NaN 자리와 상한을 넘는 이름은 쓰지 않는다 */
+SW_TEST_CASE( HubPickupStateTest, OutOfRangePositionClampsAndBrokenStatesAreRefused )
 {
     vector<uint8>  bytes;
     HubPickupState far;
     far._position._y = -40000.0f;
-    SW_EXPECT_FALSE( ReplicatedLayout::writeFullBytes( far, bytes ) );
+    SW_REQUIRE_TRUE( ReplicatedLayout::writeFullBytes( far, bytes ) );
+    HubPickupState received;
+    SW_REQUIRE_TRUE( ReplicatedLayout::readFullBytes( bytes, received ) );
+    SW_EXPECT_NEAR( -32768.0f, received._position._y, 0.02f );
+    HubPickupState broken;
+    broken._position._y = std::numeric_limits<float32>::quiet_NaN();
+    SW_EXPECT_FALSE( ReplicatedLayout::writeFullBytes( broken, bytes ) );
     HubPickupState longName;
     longName._name = string( size_t{ 65 }, 'n' );
     SW_EXPECT_FALSE( ReplicatedLayout::writeFullBytes( longName, bytes ) );

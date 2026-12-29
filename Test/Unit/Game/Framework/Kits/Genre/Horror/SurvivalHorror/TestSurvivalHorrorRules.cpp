@@ -551,7 +551,7 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesSequenceWithoutOneOrderNode )
  */
 SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesMalformedLink )
 {
-    SW_EXPECT_LOG( "XMLFields.ValueUnreadable" );
+    SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
     SurvivalHorrorCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Deduction id="a" answer="x"><Link first="knife"/></Deduction></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
 }

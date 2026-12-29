@@ -274,6 +274,33 @@ SW_TEST_CASE( CameraPresetCatalogTest, InvertedConfinerRangesAreErrors )
                                                   "test.cameras.xml" ) );
 }
 
+/** @brief [CameraPresetCatalogTest] `Custom` 블렌드의 `<Key>` 를 읽고, 시간 순이 아니면 거절한다 */
+SW_TEST_CASE( CameraPresetCatalogTest, CustomBlendKeysAreReadInTimeOrder )
+{
+    CameraPresetCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<CameraPresetCatalog>
+    <Preset id="eye">
+        <View mode="FirstPerson" offset="0,1.7,0"/>
+        <BlendIn curve="Custom" duration="0.4"><Key time="0" value="0"/><Key time="0.5" value="0.8"/><Key time="1" value="1"/></BlendIn>
+    </Preset>
+</CameraPresetCatalog>)",
+                                                   "test.cameras.xml" ) );
+    const CameraPresetDef* pEye = catalog.find( hashed_string( "eye" ) );
+    SW_REQUIRE_NOT_NULL( pEye );
+    SW_REQUIRE_EQUAL( size_t( 3 ), pEye->_blendIn._listCustomKey.size() );
+    SW_EXPECT_NEAR( 0.8f, pEye->_blendIn._listCustomKey[1]._value, 1e-6f );
+
+    SW_EXPECT_LOG( "CameraPreset.KeysNotTimeOrder" );
+    SW_EXPECT_LOG( "CameraPreset.PresetInvalidFieldsSkipped" );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<CameraPresetCatalog>
+    <Preset id="eye">
+        <View mode="FirstPerson" offset="0,1.7,0"/>
+        <BlendIn curve="Custom" duration="0.4"><Key time="1" value="1"/><Key time="0" value="0"/></BlendIn>
+    </Preset>
+</CameraPresetCatalog>)",
+                                                   "test.cameras.xml" ) );
+}
+
 namespace CameraDirectorTestUtil
 {
     /** @brief 선택 프리셋 둘과 조준 · 실내 상황(실내가 우선순위가 높고 `*` 줄을 가진다)입니다. */
