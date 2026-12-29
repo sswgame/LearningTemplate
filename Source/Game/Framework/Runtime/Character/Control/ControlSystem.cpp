@@ -7,6 +7,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
 #include "Core/Serialization/BitWriter.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
@@ -452,7 +453,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "ControlSystem.CommandBytesBroken", "Replay: the command bytes of tick %# are broken - the rest of that tick is skipped", find( manager ) != nullptr ? find( manager )->getTick() : 0 );
                 return;
             }
-            const hashed_string name( string_view( reinterpret_cast<const utf8*>( nameBytes.data() ), nameBytes.size() ) );
+            const hashed_string name( StringUtil::viewBytes( nameBytes ) );
             GameObject* const   pObject   = manager.findGameObjectByName( name );
             ICommandable* const pReceiver = pObject != nullptr ? pObject->findInterface<ICommandable>() : nullptr;
             if ( pReceiver == nullptr )

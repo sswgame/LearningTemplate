@@ -747,8 +747,6 @@ namespace sw
         }
 
     private:
-        friend struct ContainerWrapperOfTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief `ReflectBuiltins.xxx` CONTAINER 줄의 종류 · 역할이 이 래퍼 형식과 같은지입니다. 생성 코드가 컨테이너 칸마다 `getChecked` 로 본다.
          * @details 표가 래퍼와 다르면(종류를 Map 이라 적고 시퀀스 래퍼를 가리킴, State 를 집합에 담 …) 그 칸을 쓴 생성 코드가 컴파일되지 않는다.

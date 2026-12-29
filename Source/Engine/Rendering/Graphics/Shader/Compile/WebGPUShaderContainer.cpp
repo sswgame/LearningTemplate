@@ -235,7 +235,7 @@ namespace sw
         vector_reference<const uint8> wgsl;
         if ( WebGPUShaderContainerInternal::locate( bytes, spirv, wgsl ) == false )
             return false;
-        outWgsl = string_view( reinterpret_cast<const utf8*>( wgsl.data() ), wgsl.size() );
+        outWgsl = StringUtil::viewBytes( wgsl );
         return true;
     }
 

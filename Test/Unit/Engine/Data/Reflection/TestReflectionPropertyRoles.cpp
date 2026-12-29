@@ -16,9 +16,9 @@
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/PropertyRoleUtil.h"
 #include "Foundation/Reflection/ReflectedValue.h"
-#include "Foundation/Reflection/TypedAddress.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
+#include "Foundation/Reflection/TypedAddress.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Reflection/ReflectionTestSamples.h"
 #include "Unit/Engine/Data/Reflection/TypeInfoTestAccess.h"
@@ -26,19 +26,6 @@
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <limits>
-
-namespace sw
-{
-    /** @struct ContainerWrapperOfTestAccess @brief `ContainerWrapperOf` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ContainerWrapperOfTestAccess
-    {
-        template <typename TWrapper>
-        static constexpr bool matchesTable( const ContainerCategory category, const bool bState, const bool bFixed )
-        {
-            return ContainerWrapperOf<TWrapper>::matchesTable( category, bState, bFixed );
-        }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestReflectionPropertyRoles )
 using namespace sw;
@@ -82,12 +69,12 @@ namespace
     using SetWrapperT    = sw::SetWrapper<sw::set<int32>>;
     using ArrayWrapperT  = sw::ArrayWrapper<int32[4]>;
     using MapWrapperT    = sw::MapWrapper<sw::map<int32, int32>>;
-    static_assert( sw::ContainerWrapperOfTestAccess::matchesTable<VectorWrapperT>( sw::ContainerCategory::Sequence, true, false ) );
-    static_assert( sw::ContainerWrapperOfTestAccess::matchesTable<SetWrapperT>( sw::ContainerCategory::Sequence, false, false ) );
-    static_assert( sw::ContainerWrapperOfTestAccess::matchesTable<ArrayWrapperT>( sw::ContainerCategory::Sequence, true, true ) );
-    static_assert( sw::ContainerWrapperOfTestAccess::matchesTable<MapWrapperT>( sw::ContainerCategory::Map, false, false ) );
-    static_assert( sw::ContainerWrapperOfTestAccess::matchesTable<SetWrapperT>( sw::ContainerCategory::Sequence, true, false ) == false, "집합에 State 를 달면 컴파일이 멈춰야 한다" );
-    static_assert( sw::ContainerWrapperOfTestAccess::matchesTable<VectorWrapperT>( sw::ContainerCategory::Map, true, false ) == false, "시퀀스 래퍼를 Map 이라 적으면 컴파일이 멈춰야 한다" );
+    static_assert( sw::ContainerWrapperOf<VectorWrapperT>::getChecked<sw::ContainerCategory::Sequence, true, false>() != nullptr );
+    static_assert( sw::ContainerWrapperOf<SetWrapperT>::getChecked<sw::ContainerCategory::Sequence, false, false>() != nullptr );
+    static_assert( sw::ContainerWrapperOf<ArrayWrapperT>::getChecked<sw::ContainerCategory::Sequence, true, true>() != nullptr );
+    static_assert( sw::ContainerWrapperOf<MapWrapperT>::getChecked<sw::ContainerCategory::Map, false, false>() != nullptr );
+    static_assert( sw::ContainerWrapperOf<SetWrapperT>::kStateCarried == false, "집합에 State 를 달면 `getChecked` 가 컴파일을 멈춰야 한다" );
+    static_assert( sw::ContainerWrapperOf<VectorWrapperT>::kCategory != sw::ContainerCategory::Map, "시퀀스 래퍼를 Map 이라 적으면 `getChecked` 가 컴파일을 멈춰야 한다" );
 } // namespace
 
 /**
@@ -136,7 +123,7 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, RepNotifyCallsTheDeclaredFunction )
     sw::PropertyRoleSubject subject;
     const int32             oldHealth = subject._health;
     subject._health                   = 40; // 네트워크 계층이 받은 값을 쓴 뒤
-    SW_EXPECT_TRUE( sw::PropertyRoleUtil::callRepNotify( *pHealth,sw::MutableObjectAddress{ &subject }, sw::ValueAddress{ &oldHealth } ) );
+    SW_EXPECT_TRUE( sw::PropertyRoleUtil::callRepNotify( *pHealth, sw::MutableObjectAddress{ &subject }, sw::ValueAddress{ &oldHealth } ) );
     SW_EXPECT_EQUAL( 100, subject._oldHealthSeen );
 
     SW_EXPECT_TRUE( sw::PropertyRoleUtil::callRepNotify( *pTeam, sw::MutableObjectAddress{ &subject }, sw::ValueAddress{ nullptr } ) );
@@ -312,9 +299,9 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, InterpBlendsNumbersVectorsAndRotations
 SW_TEST_CASE( ReflectionPropertyRoleTest, InterpBlendsRadians )
 {
     const sw::PropertyInfo angleProp( sw::hashed_string( "_angle" ), sw::hashed_string( "Radians" ), 0 ); // 오프셋 0 — 인스턴스 주소가 곧 값 주소다
-    const sw::Radians from = sw::Radians::fromDegrees( 40.0f );
-    const sw::Radians to   = sw::Radians::fromDegrees( 80.0f );
-    sw::Radians       out{};
+    const sw::Radians      from = sw::Radians::fromDegrees( 40.0f );
+    const sw::Radians      to   = sw::Radians::fromDegrees( 80.0f );
+    sw::Radians            out{};
     SW_REQUIRE_TRUE( sw::PropertyRoleUtil::applyInterpolated( angleProp, sw::MutableObjectAddress{ &out }, sw::ValueAddress{ &from }, sw::ValueAddress{ &to }, 0.5f, sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>() ) );
     SW_EXPECT_NEAR( sw::Radians::fromDegrees( 60.0f ).radians(), out.radians(), 1e-6f );
 }
@@ -326,10 +313,10 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, InterpBlendsRadians )
 SW_TEST_CASE( ReflectionPropertyRoleTest, InterpKeepsWideIntegersExact )
 {
     const sw::PropertyInfo signedProp( sw::hashed_string( "_wide" ), sw::hashed_string( "int64" ), 0 ); // 오프셋 0 — 인스턴스 주소가 곧 값 주소다
-    constexpr int64        kWide    = ( int64{ 1 } << 53 ) + 1;
-    const int64            wideFrom = kWide;
-    const int64            wideTo   = kWide + 1000;
-    int64                  wideOut  = 0;
+    constexpr int64        kWide       = ( int64{ 1 } << 53 ) + 1;
+    const int64            wideFrom    = kWide;
+    const int64            wideTo      = kWide + 1000;
+    int64                  wideOut     = 0;
     const auto             blendSigned = [&signedProp, &wideOut]( const int64& from, const int64& to, float32 alpha )
     {
         wideOut = 0;

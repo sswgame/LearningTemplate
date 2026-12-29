@@ -39,9 +39,9 @@ namespace sw::editor
         /** @brief 새 프리팹의 틀입니다. 구성 요소가 없는 게임 오브젝트 하나입니다. */
         constexpr EditorNewAssetTemplate kPrefabTemplate{
             "prefab", "Prefab", "new_prefab", PrefabAsset::kAssetType.findCanonicalSourceSuffix(), nullptr,
-            "<Prefab formatVersion=\"0\" name=\"NewPrefab\">\n\t<GameObject _schemaVersion=\"0\" _name=\"NewPrefab\" _bActive=\"true\">\n"
+            "<Prefab formatVersion=\"%#\" name=\"NewPrefab\">\n\t<GameObject _schemaVersion=\"0\" _name=\"NewPrefab\" _bActive=\"true\">\n"
             "\t\t<_listComponent>\n\t\t</_listComponent>\n\t</GameObject>\n</Prefab>\n",
-            nullptr };
+            nullptr, PrefabAsset::kAssetType._formatVersion };
 
         /** @brief 프리팹은 쿠커가 쿠킹하는 저작 소스만이다(`AssetCookPath`). 쿠킹된 산출물(`.prefab.bin`)은 에셋이 아니다(`PrefabAsset::saveToFile` 은 소스만 쓴다). */
         const EditorAssetMatchRule kArrPrefabRule[] = { EditorAssetMatchRule::cookableSource( PrefabAsset::kAssetType, { "Prefab", nullptr, nullptr, AssetReferenceUse::InlinedAtLoad } ) };

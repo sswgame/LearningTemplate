@@ -33,7 +33,7 @@ namespace sw
     {
         struct FileServeContentSourceInternal
         {
-            static string_view toText( const vector<uint8>& bytes ) { return string_view{ reinterpret_cast<const char*>( bytes.data() ), bytes.size() }; }
+            static string_view toText( const vector<uint8>& bytes ) { return StringUtil::viewBytes( bytes ); }
 
             /** @brief 기동 창구의 자리입니다(이미지에 하나, EngineDev 의 정적 등록자가 건다). */
             static SW_DEFINE_REGISTRATION_SLOT( getMountSlot, build::PresentInDev<const IFileServeMount>, "FileServeMount" )

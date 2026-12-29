@@ -794,7 +794,6 @@ namespace sw
         , _pendingComponentSteps{}
         , _mapPendingObjectID{}
         , _pFloor{ make_unique<FloorTracking>( manager ) }
-        , _openReadScopeCount{ 0 }
         , _debrisBudget{}
         , _fixedStepOverride{}
         , _bConfigured{ SW_FALSE }
@@ -1450,53 +1449,7 @@ namespace sw
         return count;
     }
 
-    ScopedPhysicsRead::ScopedPhysicsRead( ScenePhysicsSubsystem& owner, const IPhysicsScene3D* pQuery3D, const IPhysicsScene2D* pQuery2D )
-        : _pOwner{ &owner }
-        , _pQuery3D{ pQuery3D }
-        , _pQuery2D{ pQuery2D }
-    {
-    }
-
-    ScopedPhysicsRead::ScopedPhysicsRead( ScopedPhysicsRead&& other ) noexcept
-        : _pOwner{ other._pOwner }
-        , _pQuery3D{ other._pQuery3D }
-        , _pQuery2D{ other._pQuery2D }
-    {
-        other._pOwner   = nullptr;
-        other._pQuery3D = nullptr;
-        other._pQuery2D = nullptr;
-    }
-
-    ScopedPhysicsRead::~ScopedPhysicsRead()
-    {
-        SW_ASSERT( _pOwner == nullptr ); // 워커를 기다린 뒤 `ScenePhysicsSubsystem::closeReadScope` 로 닫는다 — 버리면 스텝이 영영 막힌다
-    }
-
-    ScopedPhysicsRead ScenePhysicsSubsystem::openReadScope()
-    {
-        ++_openReadScopeCount;
-        return ScopedPhysicsRead{ *this, _pScene3D.get(), _pScene2D.get() };
-    }
-
-    WorkerIdleKey<ScenePhysicsSubsystem> ScenePhysicsSubsystem::closeReadScope( ScopedPhysicsRead scope )
-    {
-        const bool bOwned = scope._pOwner == this && _openReadScopeCount > 0;
-        SW_ASSERT( bOwned ); // 다른 씬의 표이거나 이미 닫았다
-        if ( bOwned )
-            --_openReadScopeCount;
-        scope._pOwner   = nullptr;
-        scope._pQuery3D = nullptr;
-        scope._pQuery2D = nullptr;
-        return WorkerIdleKey<ScenePhysicsSubsystem>{};
-    }
-
-    WorkerIdleKey<ScenePhysicsSubsystem> ScenePhysicsSubsystem::makeWriteFence() const
-    {
-        SW_ASSERT( _openReadScopeCount == 0 ); // 워커가 질의 창으로 읽는 동안 스텝을 돌리려 했다 — 구간을 먼저 닫는다
-        return WorkerIdleKey<ScenePhysicsSubsystem>{};
-    }
-
-    void ScenePhysicsSubsystem::stepWorlds( const WorkerIdleKey<ScenePhysicsSubsystem>& /*fence*/, float32 fixedStep )
+    void ScenePhysicsSubsystem::stepWorlds( float32 fixedStep )
     {
         if ( _pScene3D != nullptr )
             _pScene3D->step( fixedStep );
@@ -1546,7 +1499,7 @@ namespace sw
             }
             flushCharacterMoves( fixedStep ); // 캐릭터는 바디 · 관절이 이번 스텝 목표를 정한 뒤, 월드 스텝 앞에 움직인다(예전 차례 그대로)
             _stepClock.beginStep();
-            stepWorlds( makeWriteFence(), fixedStep );
+            stepWorlds( fixedStep );
             // 자세는 이 스텝에 깨어 있던 바디의 주인만 읽는다 — 정적 · 잠든 바디마다 백엔드 세 번(자세 · 두 속도)을 부르지 않는다.
             if ( _pScene3D != nullptr )
                 readMovedBodies( _listBodyPoseSlot3D, *_pScene3D, _poseRead3D );

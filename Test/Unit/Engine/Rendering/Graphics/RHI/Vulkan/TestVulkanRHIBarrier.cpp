@@ -15,19 +15,6 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw
-{
-    /** @struct StagePairBatchTestAccess @brief `VulkanRHIBarrier::StagePairBatch` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct StagePairBatchTestAccess
-    {
-        template <typename Object, typename... Args>
-        static decltype( auto ) flush( Object& self, Args&&... args )
-        {
-            return self.flush( std::forward<Args>( args )... );
-        }
-    };
-} // namespace sw
-
 SW_TEST_FILE_BEGIN( TestVulkanRHIBarrier )
 
 using namespace sw;
@@ -230,17 +217,20 @@ SW_TEST_CASE( VulkanRHIBarrierTest, BatchSubresourceOverlapAndCapacity )
         auto batch = makeRecordingBatch( listCall );
         batch.add( &resource, 0, pair, 0 );
         batch.add( &resource, 1, pair, 1 );
-        StagePairBatchTestAccess::flush( batch );
-        SW_REQUIRE_EQUAL( listCall.size(), static_cast<size_t>( 1 ) );
-        SW_EXPECT_EQUAL( listCall[0]._listBarrier.size(), static_cast<size_t>( 2 ) );
-
+    }
+    SW_REQUIRE_EQUAL( listCall.size(), static_cast<size_t>( 1 ) );
+    SW_EXPECT_EQUAL( listCall[0]._listBarrier.size(), static_cast<size_t>( 2 ) );
+    {
+        auto batch = makeRecordingBatch( listCall );
         batch.add( &resource, 2, pair, 2 );
         batch.add( &resource, Barrier::kWholeResource, pair, 3 );
         SW_EXPECT_EQUAL( listCall.size(), static_cast<size_t>( 2 ) ); // 전체가 오며 서브리소스 2 를 먼저 냈다
-        StagePairBatchTestAccess::flush( batch );
+    }
 
-        const int arrOther[Barrier::kBatchCapacity + 1]{};
-        listCall.clear();
+    const int arrOther[Barrier::kBatchCapacity + 1]{};
+    listCall.clear();
+    {
+        auto batch = makeRecordingBatch( listCall );
         for ( const int& other : arrOther )
         {
             batch.add( &other, Barrier::kWholeResource, pair, 0 );

@@ -702,15 +702,13 @@ namespace sw
     {
         io.value( _maxWeight );
         io.validate( 0.0f <= _maxWeight );
-        io.list( _listOverflow, kSlotStateMinBytes, [&io]( InventorySlot& stack )
-        { serializeSlot( io, stack ); } );
+        serializeSlots( io, _listOverflow );
         if ( io.isOk() == false )
             return;
         // 슬롯 수는 설정(가방 크기)이 정한다 — 세이브는 저장한 수를 싣고, 읽을 때 지금 수에 맞춘다(설정을 바꾼 패치 뒤에도 아이템을 잃지 않는다, 감사 A-6).
         vector<InventorySlot>  listSaved;
         vector<InventorySlot>& listSlot = io.isWriting() ? _listSlot : listSaved;
-        io.list( listSlot, kSlotStateMinBytes, [&io]( InventorySlot& slot )
-        { serializeSlot( io, slot ); } );
+        serializeSlots( io, listSlot );
         if ( io.isWriting() || io.isOk() == false )
             return;
         const size_t slotCount = _bSlotLimit == SW_TRUE ? _listSlot.size() : MathUtil::max( _listSlot.size(), listSaved.size() );
@@ -742,6 +740,12 @@ namespace sw
         _listSlot[static_cast<size_t>( slot )] = item;
         ++_revision;
         return true;
+    }
+
+    void Inventory::serializeSlots( StateIO& io, vector<InventorySlot>& inoutListSlot )
+    {
+        io.list( inoutListSlot, kSlotStateMinBytes, [&io]( InventorySlot& slot )
+        { serializeSlot( io, slot ); } );
     }
 
     void Inventory::serializeSlot( StateIO& io, InventorySlot& slot )

@@ -2,6 +2,7 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/Registry/RegistrationList.h"
+#include "Core/String/StringUtil.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -202,7 +203,7 @@ namespace
 
             recordRead( listLine, connection, "read", kTable, "a", record );
             listLine.push_back( record._version == firstVersion ? "read the commit version" : "read another version" );
-            listLine.push_back( string( reinterpret_cast<const utf8*>( ServiceStoreTestAccess::getBytes( record ).data() ), ServiceStoreTestAccess::getBytes( record ).size() ) );
+            listLine.push_back( string( StringUtil::viewBytes( ServiceStoreTestAccess::getBytes( record ) ) ) );
 
             ServiceTransaction update;
             ServiceStoreTestAccess::putBytes( update, kTable, "a", SQLServiceStoreTestUtil::makeBytes( "2" ), firstVersion );
@@ -305,7 +306,7 @@ namespace
             for ( const ServiceRecord& record : listRecord )
             {
                 lineBuilder.appendFormat( " %#=", record._key );
-                lineBuilder.append( string_view( reinterpret_cast<const utf8*>( ServiceStoreTestAccess::getBytes( record ).data() ), ServiceStoreTestAccess::getBytes( record ).size() ) );
+                lineBuilder.append( StringUtil::viewBytes( ServiceStoreTestAccess::getBytes( record ) ) );
             }
             inoutListLine.push_back( lineBuilder.toString() );
         }

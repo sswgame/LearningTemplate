@@ -93,7 +93,7 @@ namespace sw
         OnlineProviderGroup( const OnlineProviderGroup& )            = delete;
         OnlineProviderGroup& operator=( const OnlineProviderGroup& ) = delete;
 
-        /** @brief 키트 설정의 두 경로 @p providersFile · @p trustFile 을 풀고(`OnlineServerKitEntry::resolveFile`, 옵션 이름은 `TConfig` 의 것) 서버 설정의 HTTP/2 상한으로 위 `initialize` 를 부릅니다. 키트 조립이 쓰는 길입니다. */
+        /** @brief 키트 설정의 두 경로 @p providersFile · @p trustFile 을 풀고(`OnlineServerKitEntry::resolveFile`, 옵션 이름은 `TConfig` 의 것) 서버 설정의 HTTP/2 상한으로 그룹을 세웁니다. 키트 조립이 쓰는 길입니다. */
         [[nodiscard]] expected<void> initialize( const OnlineServerKitEntry& entry, const OnlineServerKitContext& context, const string& providersFile, const string& trustFile )
         {
             const expected<optional<AbsolutePath>> providers = entry.resolveFile( providersFile, TConfig::kProvidersOption );
@@ -121,8 +121,6 @@ namespace sw
         Provider* getProvider( int32 index ) const { return _listEntry[static_cast<size_t>( index )]._provider.get(); }
 
     private:
-        friend struct OnlineProviderGroupTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 제공자 파일 @p providersFile 을 읽어(`OnlineProviderFile::read`) 항목마다 클라이언트와 제공자를 만듭니다.
          * @param http2Settings 제공자의 클라이언트가 `h2` 연결에 쓰는 상한입니다(`OnlineProviderClients`).

@@ -37,8 +37,8 @@ namespace sw::editor
         /** @brief 새 씬의 틀입니다. 빈 씬 오브젝트 목록과 스트리밍을 끈 씬 설정입니다. */
         constexpr EditorNewAssetTemplate kSceneTemplate{
             "scene", "Scene", "new_scene", SceneDocument::kAssetType.findCanonicalSourceSuffix(), nullptr,
-            "<Scene formatVersion=\"0\" name=\"NewScene\">\n\t<SceneSettings _bStreaming=\"false\" _unloadMargin=\"0\" _maxCellLoadsPerFrame=\"0\" _addToWorldBudgetMicroseconds=\"0\"><_cellGrid _cellSize=\"0\" _loadingRadius=\"0\"/></SceneSettings><gameObjects>\n\t</gameObjects>\n</Scene>\n",
-            nullptr };
+            "<Scene formatVersion=\"%#\" name=\"NewScene\">\n\t<SceneSettings _bStreaming=\"false\" _unloadMargin=\"0\" _maxCellLoadsPerFrame=\"0\" _addToWorldBudgetMicroseconds=\"0\"><_cellGrid _cellSize=\"0\" _loadingRadius=\"0\"/></SceneSettings><gameObjects>\n\t</gameObjects>\n</Scene>\n",
+            nullptr, SceneDocument::kAssetType._formatVersion };
 
         /**
          * @brief 씬은 쿠커가 쿠킹하는 이름만이다(`AssetCookPath`). 에디터가 접미사를 따로 적으면 쿠커가 쿠킹하지 않는 이름(`_scene.xml`, 아무 `.xml`,

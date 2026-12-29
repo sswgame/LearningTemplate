@@ -25,7 +25,6 @@ namespace sw
             static constexpr size_t      kGateInputCount                      = 4;                          ///< `Or` 노드의 입력 A ~ D
             static constexpr const utf8* kArrGateInputSuffix[kGateInputCount] = { ".A", ".B", ".C", ".D" }; ///< 배선 끝(`노드.입력`)의 입력 꼬리
             static constexpr int32       kNoNetwork                           = -1;                         ///< 전선이 아닌 칸
-            static constexpr uint32      kCellBytes                           = sizeof( int32 ) * 3;
 
             static hashed_string makeID( const utf8* pPrefix, size_t index )
             {
@@ -370,18 +369,13 @@ namespace sw
     void VoxelSignal::serializeState( StateIO& io )
     {
         io.header( kStateFormat );
-        uint32 count = static_cast<uint32>( _listCell.size() );
-        io.serializeCount( VoxelSignalInternal::kCellBytes, count );
-        if ( io.isOk() == false )
-            return;
         if ( io.isReading() )
             _bEvaluated = SW_FALSE; // 되돌린 월드는 마지막 계산 뒤의 블록이 아닐 수 있다 — 다음 걸음이 다시 계산한다
-        _listCell.resize( count );
-        for ( VoxelCoord& coord : _listCell )
+        io.list( _listCell, []( StateIO& cellIO, VoxelCoord& coord )
         {
-            io.value( coord._x );
-            io.value( coord._y );
-            io.value( coord._z );
-        }
+            cellIO.value( coord._x );
+            cellIO.value( coord._y );
+            cellIO.value( coord._z );
+        } );
     }
 } // namespace sw

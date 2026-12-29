@@ -109,7 +109,7 @@ SW_TEST_CASE( ConfigManagerTest, ConfigTableIsKeyedByType )
     SW_EXPECT_NULL( manager.getConfig<EngineConfig>() );
     SW_EXPECT_NULL( manager.getConfig<GameConfig>() );
 
-    SW_REQUIRE_TRUE( ConfigSubsystemTestAccess::loadConfigFromDetachedText<EngineConfig>( manager, makeEngineConfigJSON( 1600, 900 ), "test" ) );
+    SW_REQUIRE_TRUE( ConfigSubsystemTestAccess::loadConfigText<EngineConfig>( manager, makeEngineConfigJSON( 1600, 900 ) ) );
 
     EngineConfig* pEngineConfig = manager.getConfig<EngineConfig>();
     SW_REQUIRE_NOT_NULL( pEngineConfig );
@@ -120,14 +120,14 @@ SW_TEST_CASE( ConfigManagerTest, ConfigTableIsKeyedByType )
 
     // 다시 읽어도 같은 객체다. 엔진 설정은 `_render` 만 덮고 다른 칸(창 크기)은 다시 시작할 때까지 그대로 둔다(워커가 울타리 없이 읽는다).
     SW_EXPECT_LOG( "Config.ReloadNeedsRestart" );
-    SW_REQUIRE_TRUE( ConfigSubsystemTestAccess::loadConfigFromDetachedText<EngineConfig>( manager, makeEngineConfigJSON( 800, 600 ), "test" ) );
+    SW_REQUIRE_TRUE( ConfigSubsystemTestAccess::loadConfigText<EngineConfig>( manager, makeEngineConfigJSON( 800, 600 ) ) );
     SW_EXPECT_TRUE( manager.getConfig<EngineConfig>() == pEngineConfig );
     SW_EXPECT_EQUAL( 1600u, pEngineConfig->_window._width );
 }
 
 /**
  * @brief [ConfigManagerTest] 필수 설정 파일이 없으면 실패하고, 베이크한 JSON · C++ 기본값으로 대신하지 않는다
- * @details 설정이 없는데 서는 것은 값이 어디서 왔는지 아무도 모르는 상태다. 선택 설정(`loadOptionalConfig`)만 없음(`Missing`)을 돌려준다.
+ * @details 설정이 없는데 서는 것은 값이 어디서 왔는지 아무도 모르는 상태다.
  */
 SW_TEST_CASE( ConfigManagerTest, MissingRequiredFileFails )
 {
@@ -146,14 +146,7 @@ SW_TEST_CASE( ConfigManagerTest, MissingRequiredFileFails )
         SW_EXPECT_NULL( manager.getConfig<GameConfig>() );
     }
 
-    // 2) 선택 설정은 없음을 돌려주고 아무것도 등록하지 않는다(로그도 없다).
-    {
-        ConfigSubsystem manager;
-        SW_EXPECT_TRUE( ConfigSubsystemTestAccess::loadOptionalConfig<GameConfig>( manager, ConfigSource::makeFromDisk( missingPath.str() ) ) == ReadResult::Missing );
-        SW_EXPECT_NULL( manager.getConfig<GameConfig>() );
-    }
-
-    // 3) 베이크한 JSON 은 출처를 명시한 때만 읽는다(Shipping 의 길).
+    // 2) 베이크한 JSON 은 출처를 명시한 때만 읽는다(Shipping 의 길).
     {
         ConfigSubsystem manager;
         const string    baked         = makeEngineConfigJSON( 640, 480 );
@@ -162,12 +155,12 @@ SW_TEST_CASE( ConfigManagerTest, MissingRequiredFileFails )
         SW_EXPECT_EQUAL( 640u, pEngineConfig->_window._width );
     }
 
-    // 4) 깨진 JSON 은 로드 실패다 — 절반만 채워 넣지 않는다.
+    // 3) 깨진 JSON 은 로드 실패다 — 절반만 채워 넣지 않는다.
     SW_EXPECT_LOG( "JSON.ParseError" );
     SW_EXPECT_LOG( "Serialization.NotRead" );
     {
         ConfigSubsystem manager;
-        SW_EXPECT_FALSE( ConfigSubsystemTestAccess::loadConfigFromDetachedText<EngineConfig>( manager, string( "{ this is not json" ), "test" ) );
+        SW_EXPECT_FALSE( ConfigSubsystemTestAccess::loadConfigText<EngineConfig>( manager, string( "{ this is not json" ) ) );
         SW_EXPECT_NULL( manager.getConfig<EngineConfig>() );
     }
 }
@@ -391,7 +384,7 @@ SW_TEST_CASE( ConfigManagerTest, CaseVariantKeyReadsTheFieldWithWarning )
     SW_EXPECT_TRUE( text->find( "\"_maxFrameDeltaTime\"" ) == string::npos );
 
     ConfigSubsystem manager;
-    SW_REQUIRE_TRUE( ConfigSubsystemTestAccess::loadConfigFromDetachedText<EngineConfig>( manager, *text, "test" ) );
+    SW_REQUIRE_TRUE( ConfigSubsystemTestAccess::loadConfigText<EngineConfig>( manager, *text ) );
     SW_REQUIRE_NOT_NULL( manager.getConfig<EngineConfig>() );
     SW_EXPECT_NEAR( 0.2, manager.getConfig<EngineConfig>()->_maxFrameDeltaTime, 1e-6 );
 }
@@ -408,7 +401,7 @@ SW_TEST_CASE( ConfigManagerTest, ValidFileWithNestedStructLoads )
     document.getRoot().set( "_fixedDeltaTime" ).setFloat( 0.02 );
     const expected<string> text = document.dump();
     SW_REQUIRE_TRUE( text.has_value() );
-    SW_REQUIRE_TRUE( ConfigSubsystemTestAccess::loadConfigFromDetachedText<EngineConfig>( manager, *text, "test" ) );
+    SW_REQUIRE_TRUE( ConfigSubsystemTestAccess::loadConfigText<EngineConfig>( manager, *text ) );
     SW_REQUIRE_NOT_NULL( manager.getConfig<EngineConfig>() );
     SW_EXPECT_EQUAL( 800u, manager.getConfig<EngineConfig>()->_window._width );
     SW_EXPECT_TRUE( manager.getConfig<EngineConfig>()->_window._defaultRHI == RHIBackend::Vulkan );
@@ -483,7 +476,7 @@ SW_TEST_CASE( ConfigManagerTest, PlatformOverrideFileLayersOnTheBase )
     // 1) 덮어쓰기 파일이 없으면 바탕만 읽는다(선택 층).
     {
         ConfigSubsystem manager;
-        SW_REQUIRE_TRUE( ConfigSubsystemTestAccess::loadConfigFile<EngineConfig>( manager, basePath.str(), overridePath.str() ) == ReadResult::Read );
+        SW_REQUIRE_TRUE( manager.loadHostConfig<EngineConfig>( ConfigSource::makeFromDisk( basePath.str(), overridePath.str() ) ) != nullptr );
         SW_EXPECT_EQUAL( 800u, manager.getConfig<EngineConfig>()->_window._width );
     }
 
@@ -545,7 +538,7 @@ SW_TEST_CASE( ConfigManagerTest, RenderQualityTierLayersAfterPlatform )
     SW_REQUIRE_TRUE( FileUtil::writeFile( qualityPath, R"({ "low": { "_shadowLocalCullSlotLimit": 4, "_textureStreaming": { "_poolMegabytes": 256 } }, "high": {} })" ).has_value() );
 
     ConfigSubsystem baseOnly;
-    SW_REQUIRE_TRUE( ConfigSubsystemTestAccess::loadConfigFile<EngineConfig>( baseOnly, basePath.str() ) == ReadResult::Read );
+    SW_REQUIRE_TRUE( ConfigSubsystemTestAccess::loadConfig<EngineConfig>( baseOnly, basePath.str() ) );
     const RenderSettings& baseRender = baseOnly.getConfig<EngineConfig>()->_render;
 
     // 1) 단계가 플랫폼 위에 선다 — 같은 키는 단계가, 단계가 적지 않은 키는 플랫폼이, 둘 다 적지 않은 키는 바탕이 남는다.
@@ -868,7 +861,9 @@ SW_TEST_CASE( ConfigManagerTest, ReadConfigMergesBaseChain )
     SW_REQUIRE_TRUE( FileUtil::writeFile( test::TestRunner::makeScratchPath( "ReadConfigBaseRoot.json" ), makeEngineConfigJSON( 800, 600 ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( childPath, R"({ "_base": "ReadConfigBaseRoot.json", "_window": { "_width": 1024 } })" ).has_value() );
 
-    const expected<EngineConfig> config = ConfigSubsystemTestAccess::readConfigAt<EngineConfig>( childPath, childPath.c_str(), nullptr );
+    const expected<string> text = ConfigSubsystemTestAccess::readSectionText( childPath, childPath.c_str(), nullptr );
+    SW_REQUIRE_TRUE( text.has_value() );
+    const expected<EngineConfig> config = ConfigSubsystem::parseConfig<EngineConfig>( *text, childPath.c_str() );
     SW_REQUIRE_TRUE( config.has_value() );
     SW_EXPECT_EQUAL( 1024u, config->_window._width );
     SW_EXPECT_EQUAL( 600u, config->_window._height );

@@ -6,19 +6,6 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw
-{
-    /** @struct InterpolationBufferTestAccess @brief `InterpolationBuffer` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct InterpolationBufferTestAccess
-    {
-        template <typename Object, typename... Args>
-        static decltype( auto ) getCount( Object& self, Args&&... args )
-        {
-            return self.getCount( std::forward<Args>( args )... );
-        }
-    };
-} // namespace sw
-
 SW_TEST_FILE_BEGIN( TestInterpolationBuffer )
 
 // 보간 표본 줄: 틱 순 끼우기(같은 틱은 바꾸기 인자로), 상한, 구간 넷(빔 · 첫 것 앞 · 사이 · 끝 뒤, 내다보지 않는다), 다 쓴 표본 버리기, 비율 식.
@@ -49,7 +36,6 @@ SW_TEST_CASE( InterpolationBufferTest, SamplesStayInTickOrderWithinCapacity )
     buffer.insert( 4, 2, false ); // 앞질러 온 옛 것 — 앞에 끼운다
     buffer.insert( 7, 3, false );
     buffer.insert( 7, 4, false ); // 같은 틱 — 바꾸지 않는다
-    SW_EXPECT_EQUAL( 3, InterpolationBufferTestAccess::getCount( buffer ) );
     const IntSample* pFrom = nullptr;
     const IntSample* pTo   = nullptr;
     NetSampleRatio   ratio = NetSampleRatio::makeHeld();
@@ -59,12 +45,14 @@ SW_TEST_CASE( InterpolationBufferTest, SamplesStayInTickOrderWithinCapacity )
     SW_EXPECT_EQUAL( 3, pFrom->_value );
     SW_EXPECT_EQUAL( 10u, pTo->_tick );
     SW_EXPECT_NEAR( 0.5f, NetSampleRatioTestAccess::interpolate( ratio, 0.0f, 1.0f ), 1.0e-6f );
+    SW_EXPECT_TRUE( InterpolationBracketType::Between == buffer.findBracket( 5.5f, pFrom, pTo, ratio ) );
+    SW_EXPECT_EQUAL( 4u, pFrom->_tick );
+    SW_EXPECT_EQUAL( 7u, pTo->_tick );
     buffer.insert( 7, 5, true ); // 같은 틱 — 바꾼다(멈춤 확정)
     SW_EXPECT_TRUE( InterpolationBracketType::Between == buffer.findBracket( 7.0f, pFrom, pTo, ratio ) );
     SW_EXPECT_EQUAL( 5, pFrom->_value );
     SW_EXPECT_NEAR( 0.0f, NetSampleRatioTestAccess::interpolate( ratio, 0.0f, 1.0f ), 1.0e-6f );
     buffer.insert( 12, 6, false ); // 상한 3 — 가장 오래된 4 를 버린다
-    SW_EXPECT_EQUAL( 3, InterpolationBufferTestAccess::getCount( buffer ) );
     SW_EXPECT_TRUE( InterpolationBracketType::BeforeFirst == buffer.findBracket( 5.0f, pFrom, pTo, ratio ) );
     SW_EXPECT_EQUAL( 7u, pFrom->_tick );
     SW_EXPECT_TRUE( pFrom == pTo );
@@ -102,10 +90,10 @@ SW_TEST_CASE( InterpolationBufferTest, RatioDecidesHowEachFieldChanges )
     const NetSampleRatio middle = NetSampleRatio::make( 10, 14, 12.0 );
     SW_EXPECT_NEAR( 3.0f, NetSampleRatioTestAccess::interpolate( middle, 2.0f, 4.0f ), 1.0e-6f );
     SW_EXPECT_NEAR( 0.5f, NetSampleRatioTestAccess::interpolate( NetSampleRatio::make( 1u << 24, ( 1u << 24 ) + 2u, 16777217.0 ), 0.0f, 1.0f ), 1.0e-6f ); // 큰 틱에서도 비율을 잃지 않는다
-    SW_EXPECT_EQUAL( 1, middle.choose( 1, 2 ) );                                                                                // 쓰러짐 · 무기는 아직이다
-    SW_EXPECT_TRUE( middle.isPresent( true, false ) );                                                                          // 사라지는 몸은 그때까지 있다
-    SW_EXPECT_FALSE( middle.isPresent( false, true ) );                                                                         // 생겨나는 몸은 그때부터 있다
-    const NetSampleRatio end = NetSampleRatio::make( 10, 14, 99.0 );                                                            // 끝으로 자른다
+    SW_EXPECT_EQUAL( 1, middle.choose( 1, 2 ) );                                                                                                           // 쓰러짐 · 무기는 아직이다
+    SW_EXPECT_TRUE( middle.isPresent( true, false ) );                                                                                                     // 사라지는 몸은 그때까지 있다
+    SW_EXPECT_FALSE( middle.isPresent( false, true ) );                                                                                                    // 생겨나는 몸은 그때부터 있다
+    const NetSampleRatio end = NetSampleRatio::make( 10, 14, 99.0 );                                                                                       // 끝으로 자른다
     SW_EXPECT_EQUAL( 2, end.choose( 1, 2 ) );
     SW_EXPECT_TRUE( end.isPresent( false, true ) );
     SW_EXPECT_NEAR( 0.0f, NetSampleRatioTestAccess::interpolate( NetSampleRatio::make( 5, 5, 7.0 ), 0.0f, 1.0f ), 1.0e-6f ); // 뒤가 앞보다 크지 않다
@@ -169,14 +157,15 @@ SW_TEST_CASE( InterpolationBufferTest, ConsumedSamplesKeepOneBehindTheRenderTick
         buffer.insert( tick, static_cast<int32>( tick ), false );
     }
     buffer.removeConsumed( 13.0f ); // 0 · 6 을 버리고 12 · 18 이 남는다
-    SW_EXPECT_EQUAL( 2, InterpolationBufferTestAccess::getCount( buffer ) );
     const IntSample* pFrom = nullptr;
     const IntSample* pTo   = nullptr;
     NetSampleRatio   ratio = NetSampleRatio::makeHeld();
     SW_EXPECT_TRUE( InterpolationBracketType::Between == buffer.findBracket( 13.0f, pFrom, pTo, ratio ) );
     SW_EXPECT_EQUAL( 12u, pFrom->_tick );
+    SW_EXPECT_TRUE( InterpolationBracketType::BeforeFirst == buffer.findBracket( 11.0f, pFrom, pTo, ratio ) );
+    SW_EXPECT_EQUAL( 12u, pFrom->_tick );
     buffer.removeConsumed( 100.0f ); // 둘 — 더 줄이지 않는다
-    SW_EXPECT_EQUAL( 2, InterpolationBufferTestAccess::getCount( buffer ) );
+    SW_EXPECT_TRUE( InterpolationBracketType::Between == buffer.findBracket( 15.0f, pFrom, pTo, ratio ) );
     buffer.clear();
     SW_EXPECT_TRUE( buffer.isEmpty() );
 }

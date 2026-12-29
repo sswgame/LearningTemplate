@@ -89,9 +89,9 @@ namespace sw
         optional<InputActionValueType> _valueType{}; ///< 비면 바인딩이 정한다
     };
 
-    /** @brief `<bind>` 입니다. `modifier` 를 적으면 단축키(수정 키 + 키)다. */
+    /** @brief `<bind>` · `<axis1d>` · `<chord>` 가 함께 적는 칸입니다. */
     REFLECT()
-    struct SW_API InputMapBindParams
+    struct SW_API InputMapBindingParams
     {
         REFLECT_BODY();
 
@@ -105,6 +105,14 @@ namespace sw
         /** @brief MultiTap 의 누름 수입니다. */
         PROPERTY( Min = 2, Max = 255 )
         int32 _taps{ 2 };
+    };
+
+    /** @brief `<bind>` 입니다. `modifier` 를 적으면 단축키(수정 키 + 키)다. */
+    REFLECT()
+    struct SW_API InputMapBindParams : public InputMapBindingParams
+    {
+        REFLECT_BODY();
+
         PROPERTY( Required )
         InputDeviceType _source{ InputDeviceType::Keyboard };
         /** @brief `source` 는 입력 장치(`InputDeviceType`, 묶을 수 없는 `Custom` 은 오류)다. 키 이름(`Key`) · 패드 버튼 이름 · 마우스 버튼 이름(`MouseButton`) · 손가락 번호 중 `source` 의 것입니다. 패드의 `LeftStick` · `RightStick` 은 스틱 2D 다. */
@@ -124,20 +132,10 @@ namespace sw
 
     /** @brief `<axis1d>` 입니다. 음 · 양 두 슬롯으로 1D 축을 합성한다(키 둘 또는 패드 버튼 둘). */
     REFLECT()
-    struct SW_API InputMapAxis1DParams
+    struct SW_API InputMapAxis1DParams : public InputMapBindingParams
     {
         REFLECT_BODY();
 
-        PROPERTY()
-        hashed_string _layer{};
-        /** @brief 홀드 · 펄스 같은 트리거의 시간입니다. 0 이면 엔진 입력 설정의 값이다. */
-        PROPERTY( Min = 0.0, Units = s )
-        Duration _time{};
-        PROPERTY()
-        bool _bNegate{ SW_FALSE };
-        /** @brief MultiTap 의 누름 수입니다. */
-        PROPERTY( Min = 2, Max = 255 )
-        int32 _taps{ 2 };
         PROPERTY()
         InputDeviceType _source{ InputDeviceType::Keyboard };
         PROPERTY( Required )
@@ -152,20 +150,10 @@ namespace sw
 
     /** @brief `<chord>` 입니다. 수정 키 하나를 누른 채 다른 키를 누른다. */
     REFLECT()
-    struct SW_API InputMapChordParams
+    struct SW_API InputMapChordParams : public InputMapBindingParams
     {
         REFLECT_BODY();
 
-        PROPERTY()
-        hashed_string _layer{};
-        /** @brief 홀드 · 펄스 같은 트리거의 시간입니다. 0 이면 엔진 입력 설정의 값이다. */
-        PROPERTY( Min = 0.0, Units = s )
-        Duration _time{};
-        PROPERTY()
-        bool _bNegate{ SW_FALSE };
-        /** @brief MultiTap 의 누름 수입니다. */
-        PROPERTY( Min = 2, Max = 255 )
-        int32 _taps{ 2 };
         PROPERTY( Required )
         Key _modifier{ Key::Unknown };
         PROPERTY( Required )

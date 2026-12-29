@@ -23,19 +23,6 @@
 #include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
 
-namespace sw
-{
-    /** @struct ScopedGameFeatureTestAccess @brief `ScopedGameFeature` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ScopedGameFeatureTestAccess
-    {
-        template <typename Object, typename... Args>
-        static decltype( auto ) registerService( Object& self, Args&&... args )
-        {
-            return self.registerService( std::forward<Args>( args )... );
-        }
-    };
-} // namespace sw
-
 SW_TEST_FILE_BEGIN( TestGameFeature )
 
 using namespace sw;
@@ -108,17 +95,16 @@ SW_TEST_CASE( GameFeatureTest, ScopeDeactivateLeavesNothing )
 {
     GameFeatureScopeFixture fixture;
     SW_REQUIRE_NOT_NULL( fixture._variables.findVariable( "gv_testGameFeatureVolume" ) );
-    TestKitService service;
-    vector<int32>  listOrder;
+    vector<int32> listOrder;
     {
         ScopedGameFeature scope( fixture._gameScope, fixture._variables, fixture._gamePack, &fixture._inputMap, hashed_string( "a" ), ScopedGameFeature::CatalogRule::OwnedData );
-        SW_REQUIRE_TRUE( ScopedGameFeatureTestAccess::registerService( scope, &service ) );
+        SW_REQUIRE_TRUE( scope.emplaceService<TestKitService>() );
         SW_REQUIRE_TRUE( scope.overrideGlobalVariable( "gv_testGameFeatureVolume", "3" ) );
         scope.addCleanup( SW_DELEGATE_LAMBDA( Delegate<void()>, [&listOrder]()
         { listOrder.push_back( 1 ); } ) );
         scope.addCleanup( SW_DELEGATE_LAMBDA( Delegate<void()>, [&listOrder]()
         { listOrder.push_back( 2 ); } ) );
-        SW_EXPECT_TRUE( fixture._gameScope.find<TestKitService>() == &service );
+        SW_EXPECT_NOT_NULL( fixture._gameScope.find<TestKitService>() );
         SW_EXPECT_EQUAL( 3, static_cast<int32>( fixture._volume ) );
 
         SW_EXPECT_EQUAL( 0u, scope.deactivate() ); // 해제 검사: 남은 것이 없다
@@ -133,7 +119,7 @@ SW_TEST_CASE( GameFeatureTest, ScopeDeactivateLeavesNothing )
     // 끄지 않고 사라진 범위도 거둔다.
     {
         ScopedGameFeature scope( fixture._gameScope, fixture._variables, fixture._gamePack, &fixture._inputMap, hashed_string( "b" ), ScopedGameFeature::CatalogRule::OwnedData );
-        SW_REQUIRE_TRUE( ScopedGameFeatureTestAccess::registerService( scope, &service ) );
+        SW_REQUIRE_TRUE( scope.emplaceService<TestKitService>() );
         SW_REQUIRE_TRUE( scope.overrideGlobalVariable( "gv_testGameFeatureVolume", "7" ) );
     }
     SW_EXPECT_NULL( fixture._gameScope.find<TestKitService>() );
@@ -146,13 +132,13 @@ SW_TEST_CASE( GameFeatureTest, ScopeRejectsConflicts )
     SW_EXPECT_LOG( "ScopedGameFeature.ServiceConflict" );
     SW_EXPECT_LOG( "ScopedGameFeature.UnknownGlobalVariable" );
     GameFeatureScopeFixture fixture;
-    TestKitService          first;
-    TestKitService          second;
     ScopedGameFeature       scope( fixture._gameScope, fixture._variables, fixture._gamePack, &fixture._inputMap, hashed_string( "a" ), ScopedGameFeature::CatalogRule::OwnedData );
-    SW_REQUIRE_TRUE( ScopedGameFeatureTestAccess::registerService( scope, &first ) );
-    SW_EXPECT_FALSE( ScopedGameFeatureTestAccess::registerService( scope, &second ) );
-    SW_EXPECT_FALSE( ScopedGameFeatureTestAccess::registerService( scope, static_cast<const TestKitService*>( &second ) ) ); // const 칸도 같은 타입이다
-    SW_EXPECT_TRUE( fixture._gameScope.find<TestKitService>() == &first );
+    SW_REQUIRE_TRUE( scope.emplaceService<TestKitService>() );
+    const TestKitService* const pFirst = fixture._gameScope.find<TestKitService>();
+    SW_EXPECT_NOT_NULL( pFirst );
+    SW_EXPECT_FALSE( scope.emplaceService<TestKitService>() );
+    SW_EXPECT_FALSE( scope.emplaceService<const TestKitService>() ); // const 칸도 같은 타입이다
+    SW_EXPECT_TRUE( fixture._gameScope.find<TestKitService>() == pFirst );
     SW_EXPECT_FALSE( scope.overrideGlobalVariable( "gv_noSuchGameFeatureVariable", "1" ) );
     scope.deactivate();
     SW_EXPECT_NULL( fixture._gameScope.find<TestKitService>() );
@@ -163,21 +149,18 @@ SW_TEST_CASE( GameFeatureTest, SequentialScopesDoNotLeak )
 {
     GameFeatureScopeFixture fixture;
     SW_REQUIRE_NOT_NULL( fixture._variables.findVariable( "gv_testGameFeatureVolume" ) );
-    TestKitService   serviceA;
-    TestOtherService otherA;
-    TestKitService   serviceB;
     {
         ScopedGameFeature first( fixture._gameScope, fixture._variables, fixture._gamePack, &fixture._inputMap, hashed_string( "first" ), ScopedGameFeature::CatalogRule::OwnedData );
-        SW_REQUIRE_TRUE( ScopedGameFeatureTestAccess::registerService( first, &serviceA ) );
-        SW_REQUIRE_TRUE( ScopedGameFeatureTestAccess::registerService( first, &otherA ) );
+        SW_REQUIRE_TRUE( first.emplaceService<TestKitService>() );
+        SW_REQUIRE_TRUE( first.emplaceService<TestOtherService>() );
         SW_REQUIRE_TRUE( first.overrideGlobalVariable( "gv_testGameFeatureVolume", "1" ) );
     }
     ScopedGameFeature second( fixture._gameScope, fixture._variables, fixture._gamePack, &fixture._inputMap, hashed_string( "second" ), ScopedGameFeature::CatalogRule::OwnedData );
     SW_EXPECT_NULL( fixture._gameScope.find<TestKitService>() );
     SW_EXPECT_NULL( fixture._gameScope.find<TestOtherService>() );
     SW_EXPECT_EQUAL( 10, static_cast<int32>( fixture._volume ) );
-    SW_REQUIRE_TRUE( ScopedGameFeatureTestAccess::registerService( second, &serviceB ) );
-    SW_EXPECT_TRUE( fixture._gameScope.find<TestKitService>() == &serviceB );
+    SW_REQUIRE_TRUE( second.emplaceService<TestKitService>() );
+    SW_EXPECT_TRUE( fixture._gameScope.find<TestKitService>() != nullptr );
     second.deactivate();
     SW_EXPECT_NULL( fixture._gameScope.find<TestKitService>() );
 }
@@ -190,11 +173,10 @@ SW_TEST_CASE( GameFeatureTest, LeakCheckCatchesBindingsOutsideScope )
     SW_EXPECT_LOG( "ScopedGameFeature.LeakedGlobalVariable" );
     GameFeatureScopeFixture fixture;
     SW_REQUIRE_NOT_NULL( fixture._variables.findVariable( "gv_testGameFeatureVolume" ) );
-    TestKitService                     tracked;
     TestOtherService                   leaked;
     const unique_ptr<ScopedGameFeature> pScope = fixture.makeScope( "leaky" );
     // 범위로 건 것 — 끌 때 거둔다
-    SW_REQUIRE_TRUE( ScopedGameFeatureTestAccess::registerService( *pScope, &tracked ) );
+    SW_REQUIRE_TRUE( pScope->emplaceService<TestKitService>() );
     // 범위 밖으로 건 것 — 되돌릴 일이 없다
     SW_REQUIRE_TRUE( fixture._gameScope.registerBorrowed( &leaked ) );
     const Subscription leakedLayer = fixture._inputMap.pushLayer( hashed_string( "leakyLayer" ) );

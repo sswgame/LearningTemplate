@@ -193,12 +193,8 @@ namespace sw
     bool AnimationSet::parseChained( string_view xml, string_view sourceLabel, uint32 depth, const AssetComposeContext& context, ChainLoad& chain )
     {
         // 바탕은 공통 상속(`_base`)이 펼친다 — 같은 이름은 합치고(`_op="Replace"` 는 바꾸고) `_op="Remove"` 는 뺀다. 쿠킹본은 이미 펼친 한 벌이다.
-        string flatText;
-        bool   bComposed = false; // 펼치지 않으면 flatText 는 빈 채로 남는다
-        if ( AssetComposer::compose( xml, sourceLabel, context, flatText, bComposed ) == false )
-            return false;
         XMLDocument document;
-        if ( document.parse( flatText.empty() ? xml : string_view{ flatText } ) == false )
+        if ( document.parseComposed( xml, sourceLabel, context ) == false )
             return false;
         const XMLNode root = document.getRoot( AnimationSetInternal::kRootName );
         if ( root.isValid() == false )

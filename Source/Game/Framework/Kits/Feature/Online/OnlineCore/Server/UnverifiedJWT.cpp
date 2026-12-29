@@ -6,6 +6,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Encoding/Base64Util.h"
 #include "Core/Serialization/JSONWriter.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/JSON/JSONFields.h"
@@ -81,7 +82,7 @@ namespace sw
                 vector<uint8> bytes;
                 if ( Base64Util::decode( encoded, bytes, Base64Alphabet::URLSafe ) == false )
                     return nullopt;
-                const string_view text( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() );
+                const string_view text = StringUtil::viewBytes( bytes );
                 JSONDocument      document{ TextCase::Exact };
                 if ( document.tryParse( text ) == false || document.getRoot().isObject() == false )
                     return nullopt;

@@ -79,7 +79,7 @@ namespace sw
                 vector<uint8> chunk;
                 if ( FileUtil::readFile( path, chunk, ByteRange{ 0, MathUtil::min( uint64{ headSize }, fileSize ) } ).has_value() == false ) // 짧은 파일은 아래 머리 판정이 거른다
                     return DerivedDataEntryState::Unreadable;
-                const string_view text{ reinterpret_cast<const char*>( chunk.data() ), chunk.size() };
+                const string_view text            = StringUtil::viewBytes( chunk );
                 const string_view header          = DerivedDataCache::kEntryHeader;
                 uint64            descriptionSize = 0;
                 const bool        bHeaderValid    = text.size() >= kEntryHeaderSize && text.substr( 0, header.size() ) == header && text[kEntryHeaderSize - 1] == '\n' &&

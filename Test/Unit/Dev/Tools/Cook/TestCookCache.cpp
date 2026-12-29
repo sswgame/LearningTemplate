@@ -2,6 +2,7 @@
 
 #include "Core/Base/ScopedRollback.h"
 #include "Core/File/FileUtil.h"
+#include "Core/String/StringUtil.h"
 
 #include "Dev/Tools/Cook/CookCache.h"
 
@@ -56,7 +57,7 @@ namespace
                 if ( AssetIO::readBinaryFile( _inputPath, bytes ) == false )
                     return CookOutputResult::Failed;
                 StringBuilder<constant::buffer::kMax256> text;
-                text.appendFormat( "baked:%#", string_view( reinterpret_cast<const char*>( bytes.data() ), bytes.size() ) );
+                text.appendFormat( "baked:%#", StringUtil::viewBytes( bytes ) );
                 return FileUtil::writeFile( outputPath, text.view() ).has_value() ? CookOutputResult::Written : CookOutputResult::Failed;
             }, tagUse );
         }

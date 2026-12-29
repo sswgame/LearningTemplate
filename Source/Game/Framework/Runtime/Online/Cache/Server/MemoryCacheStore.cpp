@@ -24,7 +24,7 @@ namespace sw
             /** @brief 부호 있는 10 진 정수 글을 읽습니다(RESP `INCRBY` 와 같은 엄격함 — 공백 · `+` · 빈 글은 아니다). */
             [[nodiscard]] static bool parseInteger( const vector<uint8>& bytes, int64& outValue )
             {
-                string_view text( reinterpret_cast<const char*>( bytes.data() ), bytes.size() );
+                string_view text      = StringUtil::viewBytes( bytes );
                 const bool  bNegative = text.empty() == false && text.front() == '-';
                 if ( bNegative )
                     text.remove_prefix( 1 );

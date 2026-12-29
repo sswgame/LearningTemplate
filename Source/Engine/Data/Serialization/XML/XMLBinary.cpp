@@ -5,6 +5,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Serialization/ByteReader.h"
 #include "Core/Serialization/ReadLimits.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 
@@ -199,7 +200,7 @@ namespace sw
     {
         const uint8*        pBytes = reinterpret_cast<const uint8*>( bytes.data() ); // 글 버퍼는 레코드 정렬을 약속하지 않는다 — 옮겨 담는다
         const vector<uint8> aligned( pBytes, pBytes + bytes.size() );
-        if ( validate( string_view( reinterpret_cast<const utf8*>( aligned.data() ), aligned.size() ) ) == false )
+        if ( validate( StringUtil::viewBytes( aligned ) ) == false )
             return false;
         // 깨진 바이트는 위에서 로그 없이 거른다(부르는 쪽이 제 맥락으로 알린다). 되살리기는 `XMLDocument` 의 쿠킹본 읽기 하나다.
         XMLDocument document;

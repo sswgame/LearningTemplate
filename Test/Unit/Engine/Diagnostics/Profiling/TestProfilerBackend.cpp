@@ -7,28 +7,7 @@
 #include "Engine/Diagnostics/Profiling/ProfilerBackend.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct ProfileNameArenaTestAccess @brief `ProfileNameArena` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ProfileNameArenaTestAccess
-    {
-        template <typename Object, typename... Args>
-        static decltype( auto ) getUsedBytes( Object& self, Args&&... args )
-        {
-            return self.getUsedBytes( std::forward<Args>( args )... );
-        }
-    };
-
-    /** @struct ProfilerBackendTestAccess @brief `ProfilerBackend` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ProfilerBackendTestAccess
-    {
-        static ProfilerBackend::ActiveBackendSuspension suspendActiveBackend() { return ProfilerBackend::suspendActiveBackend(); }
-#if SW_PROFILER_BACKEND_COMPILED
-        static const TaskProfileHook* getTaskProfileHook() { return ProfilerBackend::getTaskProfileHook(); }
-#endif
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestProfilerBackend )
 
@@ -46,32 +25,28 @@ SW_TEST_CASE( ProfilerBackendTest, NameArenaInternsAllOrNothing )
     SW_REQUIRE_TRUE( arena.internAll( arrFit, arrOut ) );
     SW_EXPECT_TRUE( arrOut[0] != nullptr && arrOut[1] != nullptr && arrOut[2] != nullptr );
     SW_EXPECT_TRUE_MSG( arrOut[2] != nullptr && arrOut[2][0] == '\0', "nullptr text is stored as an empty string" );
-    const uint32 usedBytes = ProfileNameArenaTestAccess::getUsedBytes( arena );
 
     const utf8* const arrTooLong[] = { "Zone", "NewFunction", "File.cpp" };
     const utf8*       arrRejected[3]{};
     SW_EXPECT_FALSE( arena.internAll( arrTooLong, arrRejected ) );
-    SW_EXPECT_EQUAL( usedBytes, ProfileNameArenaTestAccess::getUsedBytes( arena ) );
     SW_EXPECT_TRUE( arena.intern( "Fn" ) == arrOut[1] );
+    SW_EXPECT_NOT_NULL( arena.intern( "Remain" ) ); // 16 바이트에서 "Zone" · "Fn" · "" 가 쓴 9 를 뺀 7 바이트가 그대로 남았다
+    SW_EXPECT_NULL( arena.intern( "x" ) );
 }
 
 #if SW_PROFILER_BACKEND_COMPILED
 /**
  * @brief [ProfilerBackendTest] 태스크 훅은 함수 한 쌍을 다 갖고, 활성 출력이 없는 동안에는 구간을 열지 않는다(연 출력이 nullptr — 닫을 것이 없다)
- * @details `TaskProfileHook::bind` 에 꽂는 그 훅이다. 테스트가 도는 동안 켜져 있던 출력은 범위 동안 떼어 두고 되돌린다.
+ * @details `TaskProfileHook::bind` 에 꽂는 그 훅이다. 단위 테스트 프로세스는 외부 출력을 켜지 않는다.
  */
 SW_TEST_CASE( ProfilerBackendTest, TaskHookOpensNoZoneWithoutAnActiveBackend )
 {
-    const TaskProfileHook* pHook = ProfilerBackendTestAccess::getTaskProfileHook();
+    const TaskProfileHook* pHook = test::ReflectedMethod<const TaskProfileHook*()>::callStatic<ProfilerBackend>( "getTaskProfileHook" );
     SW_REQUIRE_NOT_NULL( pHook );
     SW_REQUIRE_TRUE( pHook->_pBeginZone != nullptr && pHook->_pEndZone != nullptr );
 
-    TaskProfileZone zone{};
-    {
-        const ProfilerBackend::ActiveBackendSuspension suspension = ProfilerBackendTestAccess::suspendActiveBackend();
-        SW_EXPECT_NULL( ProfilerBackend::getActiveBackend() );
-        zone = pHook->_pBeginZone( "ProfilerBackendTest.Task", TaskProfileZoneType::Execute );
-    }
+    SW_REQUIRE_TRUE( ProfilerBackend::getActiveBackend() == nullptr );
+    const TaskProfileZone zone = pHook->_pBeginZone( "ProfilerBackendTest.Task", TaskProfileZoneType::Execute );
     SW_EXPECT_TRUE( zone._pContext == nullptr );
 }
 

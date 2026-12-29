@@ -367,12 +367,8 @@ namespace sw::editor
     expected<void> BehaviorTreeEditModel::parse( string_view xmlText )
     {
         // `_base` 를 펼쳐 연다. 부모 id 는 들고 있다가 저장이 부모와의 차이로 쓴다(`makeSaveText`).
-        string flatText;
-        bool   bComposed = false; // 펼치지 않으면 flatText 는 빈 채로 남는다
-        if ( AssetComposer::compose( xmlText, "BehaviorTreeEditModel", AssetComposeContext::forSchema( &DataInheritanceSchema::makeBehaviorTree ), flatText, bComposed ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "Its _base chain could not be flattened - see the log" } );
         XMLDocument document;
-        if ( document.parse( bComposed ? string_view{ flatText } : xmlText, "BehaviorTreeEditModel" ) == false )
+        if ( document.parseComposed( xmlText, "BehaviorTreeEditModel", AssetComposeContext::forSchema( &DataInheritanceSchema::makeBehaviorTree ) ) == false )
             return unexpected( Error{ ErrorType::InvalidArgument, "The XML could not be read", document.getLastError() } );
         const XMLNode root = document.getRoot( "BehaviorTree" );
         if ( root.isValid() == false )

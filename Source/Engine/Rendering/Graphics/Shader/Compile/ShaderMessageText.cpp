@@ -8,6 +8,7 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/String/FormatString.h"
+#include "Core/String/StringUtil.h"
 #include "Core/String/TextCursor.h"
 
 #include "shared/gpu/gpu_message_ids.hlsli"
@@ -245,7 +246,7 @@ namespace sw
 
     optional<ShaderMessageText> ShaderMessageText::decode( uint32 id, const vector<uint8>& bytes )
     {
-        const string_view text{ reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() };
+        const string_view text    = StringUtil::viewBytes( bytes );
         const size_t      lineEnd = text.find( '\n' );
         if ( lineEnd == string_view::npos )
             return nullopt;

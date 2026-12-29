@@ -42,23 +42,23 @@
 #include "Unit/Engine/Rendering/VFX/VFXTestCurve.h"
 #include "Unit/Engine/World/Object/GameObject/SceneIterationTestAccess.h"
 #include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
-
-namespace sw
-{
-    /** @struct DebugSceneStatLinesTestAccess @brief `DebugSceneStatLines` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct DebugSceneStatLinesTestAccess
-    {
-#if defined( SW_DO_CHECKS )
-        static void collectLevelDrawCosts( const vector<SceneDrawRecord>& listDraw, const vector<uint32>& listLevel, uint32 levelCount, vector<DebugLevelDrawCost>& outListCost ) { DebugSceneStatLines::collectLevelDrawCosts( listDraw, listLevel, levelCount, outListCost ); }
-#endif
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestDebugSceneStatLines )
 using namespace sw;
 
 namespace
 {
+    /** @struct DebugSceneStatLinesTestAccess @brief `DebugSceneStatLines` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct DebugSceneStatLinesTestAccess
+    {
+        static constexpr const utf8* kCollectLevelDrawCosts = "collectLevelDrawCosts";
+
+#if defined( SW_DO_CHECKS )
+        static void collectLevelDrawCosts( const sw::vector<sw::SceneDrawRecord>& listDraw, const sw::vector<uint32>& listLevel, uint32 levelCount, sw::vector<sw::DebugLevelDrawCost>& outListCost ) { sw::test::ReflectedMethod<void( const sw::vector<sw::SceneDrawRecord>&, const sw::vector<uint32>&, uint32, sw::vector<sw::DebugLevelDrawCost>& )>::callStatic<sw::DebugSceneStatLines>( kCollectLevelDrawCosts, listDraw, listLevel, levelCount, outListCost ); }
+#endif
+    };
+
     /** @brief @p label 줄의 값입니다. 줄이 없으면 `(missing)` 입니다. */
     sw::string readValue( const sw::DebugHUDSectionWriter& writer, const sw::string_view label )
     {

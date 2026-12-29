@@ -82,7 +82,7 @@ namespace sw
                     const bool bRecordedBytes = readInputBytes( input, bytes ) && ContentHash::computeBytesHash( bytes ) == *input._contentHash;
                     if ( bRecordedBytes == false )
                         return true;
-                    const string_view text{ reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() };
+                    const string_view text = StringUtil::viewBytes( bytes );
                     if ( text.find( DataInheritance::kWhenElement ) != string_view::npos || text.find( DataInheritance::kBaseAttribute ) != string_view::npos )
                         return true;
                 }

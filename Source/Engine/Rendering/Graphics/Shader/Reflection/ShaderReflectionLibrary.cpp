@@ -271,7 +271,7 @@ namespace sw
                     vector<uint8> reflectionBytes;
                     writeReflectionInternal( reflectionArchive, *pEntry->second );
                     reflectionArchive.writeData( reflectionBytes );
-                    string bytesKey( reinterpret_cast<const utf8*>( reflectionBytes.data() ), reflectionBytes.size() );
+                    string bytesKey( StringUtil::viewBytes( reflectionBytes ) );
                     const auto [bytesIter, bNewBytes] = mapIndexByBytes.emplace( std::move( bytesKey ), static_cast<uint32>( listReflectionBytes.size() ) );
                     if ( bNewBytes )
                         listReflectionBytes.push_back( std::move( reflectionBytes ) );

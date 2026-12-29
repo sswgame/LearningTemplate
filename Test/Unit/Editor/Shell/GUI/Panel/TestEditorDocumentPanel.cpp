@@ -4,8 +4,8 @@
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Base/Commands/Asset/EditorAssetClassifier.h"
-#include "Editor/Shell/GUI/Panel/EditorDocumentPanel.h"
 #include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Shell/GUI/Panel/EditorDocumentPanel.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
@@ -17,16 +17,13 @@ namespace sw::editor
     {
         static constexpr const utf8* kRestoreWorkspaceFocusAfterCancel = "restoreWorkspaceFocusAfterCancel";
 
-        static constexpr const utf8* kRememberRecent = "rememberRecent";
-        static constexpr const utf8* kIsNewFocus = "isNewFocus";
+        static constexpr const utf8* kRememberRecent         = "rememberRecent";
+        static constexpr const utf8* kIsNewFocus             = "isNewFocus";
         static constexpr const utf8* kChooseDocumentToAccept = "chooseDocumentToAccept";
-        static constexpr const utf8* kApplyAssetMove = "applyAssetMove";
+        static constexpr const utf8* kApplyAssetMove         = "applyAssetMove";
+        static constexpr const utf8* kCollectCandidates      = "collectCandidates";
 
-        template <typename... Args>
-        static decltype( auto ) collectCandidates( Args&&... args )
-        {
-            return EditorDocumentPanel::collectCandidates( std::forward<Args>( args )... );
-        }
+        static void        collectCandidates( const vector<EditorAssetIndexEntry>& listEntry, const EditorAssetType& type, const Delegate<bool( string_view )>& accept, vector<string>& outListPath ) { test::ReflectedMethod<void( const vector<EditorAssetIndexEntry>&, const EditorAssetType&, const Delegate<bool( string_view )>&, vector<string>& )>::callStatic<EditorDocumentPanel>( kCollectCandidates, listEntry, type, accept, outListPath ); }
         static void        rememberRecent( vector<string>& inoutListPath, string_view assetPath, size_t maxCount ) { test::ReflectedMethod<void( vector<string>&, string_view, size_t )>::callStatic<EditorDocumentPanel>( kRememberRecent, inoutListPath, assetPath, maxCount ); }
         static bool        isNewFocus( string_view focused, string_view loaded ) { return test::ReflectedMethod<bool( string_view, string_view )>::callStatic<EditorDocumentPanel>( kIsNewFocus, focused, loaded ); }
         static string_view chooseDocumentToAccept( string_view pending, string_view focused ) { return test::ReflectedMethod<string_view( string_view, string_view )>::callStatic<EditorDocumentPanel>( kChooseDocumentToAccept, pending, focused ); }
@@ -168,8 +165,10 @@ SW_TEST_CASE( EditorDocumentPanelTest, CancelWithNoOpenDocumentDoesNotAskAgain )
 SW_TEST_CASE( EditorDocumentPanelTest, AssetMoveRemapsAndFindsRewrittenReferrer )
 {
     EditorAssetMoveEvent event;
-    event._listMove        = { EditorAssetIDMove{ "game/a/textures/rock.png", "game/a/textures/stone.png" },
-                               EditorAssetIDMove{ "game/a/materials/rock.material", "game/b/materials/rock.material" } };
+    event._listMove = {
+        EditorAssetIDMove{      "game/a/textures/rock.png",      "game/a/textures/stone.png"},
+        EditorAssetIDMove{"game/a/materials/rock.material", "game/b/materials/rock.material"}
+    };
     event._listRewrittenID = { "game/a/maps/level.scene.xml", "game/b/materials/rock.material" }; // 옮긴 참조자는 새 id 로 온다
 
     // 옮긴 에셋 자신(참조자가 아니다): 경로만 따라가고 다시 읽지 않는다

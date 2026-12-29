@@ -3,6 +3,7 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/File/MappedFile.h"
+#include "Core/String/StringUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -21,7 +22,7 @@ SW_TEST_CASE( MappedFileTest, BytesMatchAndMoveKeepsTheAddress )
     expected<MappedFile> opened = MappedFile::open( path );
     SW_REQUIRE_TRUE( opened.has_value() );
     const span<const uint8> bytes = opened->getBytes();
-    SW_EXPECT_EQUAL( string( "mapped bytes" ), string( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() ) );
+    SW_EXPECT_EQUAL( string( "mapped bytes" ), string( StringUtil::viewBytes( bytes ) ) );
 
     MappedFile moved = std::move( *opened );
     SW_EXPECT_TRUE( moved.getBytes().data() == bytes.data() );

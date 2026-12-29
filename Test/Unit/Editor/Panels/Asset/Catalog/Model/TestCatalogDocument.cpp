@@ -20,7 +20,6 @@
 #include "Unit/Editor/Panels/Asset/Catalog/Model/CatalogFileSessionTestAccess.h"
 #include "Unit/Engine/Data/Serialization/Inherit/MapDataInheritanceSource.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestCatalogDocument )
 
@@ -32,7 +31,7 @@ namespace
     /** @struct CatalogCurveTestAccess @brief `CatalogCurve` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct CatalogCurveTestAccess
     {
-        static constexpr const utf8* kTrySample = "trySample";
+        static constexpr const utf8* kTrySample      = "trySample";
         static constexpr const utf8* kComputeEndTime = "computeEndTime";
 
         static bool    trySample( const CatalogCurve& curve, float32 endTime, uint32 sampleCount, vector<float32>& outListValue ) { return test::ReflectedMethod<bool( const CatalogCurve&, float32, uint32, vector<float32>& )>::callStatic<CatalogCurve>( kTrySample, curve, endTime, sampleCount, outListValue ); }

@@ -5,6 +5,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
 #include "Core/Serialization/BitWriter.h"
+#include "Core/String/StringUtil.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/FunctionInfo.h"
@@ -22,7 +23,7 @@ namespace sw
             vector<uint8> textBytes;
             if ( reader.readBlob( textBytes, GameCommandCall::kMaxNameBytes ) == false )
                 return false;
-            outText.assign( reinterpret_cast<const utf8*>( textBytes.data() ), textBytes.size() );
+            outText.assign( StringUtil::viewBytes( textBytes ) );
             return true;
         }
     } // namespace

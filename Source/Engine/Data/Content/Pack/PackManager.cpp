@@ -783,8 +783,8 @@ namespace sw
                     SW_LOG_ERROR_ID( "PackManager.ChunkManifestUnsigned", "Pack chunk manifest in '%#' has no signature '%#' but this build accepts only signed pack lists", packPath, PackChunkManifest::kSignatureEntryName );
                     return false;
                 }
-                const string_view         payload{ reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() };
-                const PackSignatureResult check = PackSignature::verify( state._trust->getProvider(), state._trust->getPublicKey(), payload, signatureHex );
+                const string_view         payload = StringUtil::viewBytes( bytes );
+                const PackSignatureResult check   = PackSignature::verify( state._trust->getProvider(), state._trust->getPublicKey(), payload, signatureHex );
                 if ( check != PackSignatureResult::Verified )
                 {
                     const utf8* pReason = check == PackSignatureResult::Malformed ? "is not 128 lowercase hex digits" : ( check == PackSignatureResult::WrongKey ? "cannot be checked - the trusted key is not ES256" : "does not verify with the trusted key" );

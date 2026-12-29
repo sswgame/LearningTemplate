@@ -9,6 +9,7 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/array.h"
+#include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Hash/Hash.h"
@@ -204,10 +205,12 @@ namespace sw
             assignBytes( bytes, text );
             return bytes;
         }
+        /** @brief 바이트를 글 뷰로 봅니다(`toBytes` 의 반대 방향, 베끼지 않는다). 뷰는 @p bytes 보다 오래 쓰지 않는다. */
+        [[nodiscard]] static string_view viewBytes( span<const uint8> bytes ) { return string_view{ reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() }; }
         /** @brief 바이트로 읽은 UTF-8 파일 내용을 @p outText 에 담습니다(BOM 은 뗀다). `assignBytes` 의 반대 방향입니다. */
         static void assignTextWithoutBom( string& outText, const vector<uint8>& bytes )
         {
-            const string_view text = skipUTF8Bom( string_view{ reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() } );
+            const string_view text = skipUTF8Bom( viewBytes( bytes ) );
             outText.assign( text.data(), text.size() );
         }
         /**

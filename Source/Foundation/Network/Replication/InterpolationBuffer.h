@@ -216,11 +216,6 @@ namespace sw
         bool isEmpty() const { return _listSample.empty(); }
 
     private:
-        friend struct InterpolationBufferTestAccess; ///< 테스트만 비공개 멤버를 본다
-
-        int32 getCount() const { return static_cast<int32>( _listSample.size() ); }
-
-    private:
         deque<Sample> _listSample; ///< 틱 오름차순이며 틱마다 하나다.
         int32         _capacity;
     };

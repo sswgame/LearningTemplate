@@ -19,18 +19,13 @@
 
 - Source(Test 제외)의 지나치게 나뉜 .h · .cpp · .inl 을 추적 · 관리할 수 있는 수준으로 합친다(사용자 지시 2026-12-29). 대상 조사 `reports/w-filemerge.md`, 합치기는 지금 갈래들이 합쳐진 뒤. 중점은 파일 개수가 아니라 단일화 · 공통화를 통한 유지보수다: 중복을 정본 하나로 모으는 것이 먼저이고, 성격이 다른 것을 개수 때문에 한 파일에 붙이지 않는다.
 - 파일 · 형식 · 함수 · 변수 이름과 폴더 배치의 일관성을 전체에서 맞추고 린트로 올린다. 기준은 `NamingCpp.md` 다. 남은 몫:
-  - NEXT 가 적지 않았던 나머지 `…Type` 열거를 Type(무엇인지) · Mode(어떻게 도는지)로 다시 판정한다(기준은 NamingCpp, `reports/w-verbs.md` 남긴 것 2).
   - 금지 동사는 `startup` 만 린트로 올린다. `setup` · `build` · `construct` · `generate` · `tick` · `push` 는 업계 용어 자리가 많아 문서 규칙으로 둔다(사용자 결정 2026-12-30).
   - `kind` 를 막는 범위를 `Scripts` · `cmake` · `Tools` 의 식별자까지 넓힌다. 문자열은 넣지 않는다(사용자 결정 2026-12-30).
   - `ElementStatusType` 을 `ElementStatusMode` 로 바꾸고 데이터 속성 `type=` 도 `mode=` 로 옮긴다(사용자 결정 2026-12-30).
 - code-simplifier 의 남은 몫. 연관된 것끼리 나눈 열셋 묶음은 끝나 합쳤다. 새 헤더 · 파일 분리는 하지 않는다. 다시 보지 않는 것과 두기로 한 까닭 · 묶음마다 덮은 범위는 `git log -S'덮은 묶음' -- docs/NEXT.md` 와 묶음의 병합 커밋에서 찾는다.
-  - 데이터 · XML 읽기(`reports/w-simplread.md`): (1) 읽기 실패를 따로 남기는 14 곳과 형식별 손 루트 판정 18 형식(목록은 보고 「남긴 것」 1 · 2)을 하나씩 보고 `readTextAssetOrLog` · `loadAssetDocument` 로 옮길 수 있는 것을 옮긴다. (2) `AnimationSet::parseChained` 가 손으로 합치고 파싱하는 곳을 문서 입구로 옮긴다(재귀와 판 올리기가 있다). (3) SRPG 의 모르는 기본 지형은 오류를 남기고도 막힌 칸으로 계속 간다 — 설정 함수가 실패를 돌려주게 한다. (4) 상속 로더 셋(`RigAsset` · `RetargetProfile` · `AnimationGraphAsset`)이 합친 글을 `parseData` 로 한 번 더 합치는 비용을 잰다.
   - 렌더 데이터 · 셰이더에 남은 같은 묶음(`reports/w-simplpass.md` 남긴 것 1 ~ 4): (1) `forward_pipeline.xml` 과 `deferred_pipeline.xml` 에 같은 패스가 아직 있다(109 · 74 · 51 · 50 줄: 블룸 피라미드, 피사계 심도 ~ 모션 블러, 사본 · 왜곡, 볼륨 안개 근처). 공통 뼈대를 `scene_view.pipelinebase.xml` 에 두고 고유 패스를 `_before` 로 끼우면 고치는 곳이 1 이 된다. 먼저 장면 색 첨부 이름 `LitColor` · `SceneColor` 를 하나로 해야 하고, `LitColor` 는 C++ 6 파일과 셰이더가 안다. 골든을 돌릴 수 있는 갈래에서 한다. (2) 반투명 누적 · 합성 패스 29 줄이 `forward_order_independent` 와 `deferred_order_independent` 에 있다(부모가 하나뿐이고 renderfeature 는 뷰 패스를 싣지 않는다 — 실을 수 있게 하면 모인다). (3) `lighting.hlsli` 와 `shading_model.hlsli` 의 `SurfaceBRDF` 선언 · 초기화 27 줄. (4) 빛 커서 고리(`hair_shading.hlsli` · `toon.hlsl`) · 에뮬 바인딩 `switch`(`binding_texture.hlsli`) · 머티리얼 칸 구조체 · DBuffer 첨부 3 줄의 반복. (3) · (4)는 셰이더마다 몸통이나 칸 순서가 달라 모을 수 있는지부터 본다.
   - 열셋 묶음이 줄 단위로 보지 않은 곳을 같은 기준(단일화 / 공통화 · 과설계 · 과분할 · 이름 · 컨벤션 · 헤더와 cpp 합치기 · 어긋난 주석)으로 본다:
     - 에셋 참조가 걸리는 `Source` 826 파일의 주석 · 과설계: 799 파일을 아직 전문으로 읽지 않았다(읽은 27 개와 세는 스크립트는 `reports/w-simplwatch.md`). `Engine/Data` 에서는 `AssetPaths` · `AssetIO` · `AssetDatabase` 와 `Asset/Cook` · `Asset/Image` 가 남았다.
-    - 저장: 24 줄을 넘는 컴포넌트 `serializeState` 의 뒷부분과 컴포넌트가 아닌 시뮬레이션 클래스의 `serializeState` 본문(깃발과 끝까지 읽음 판정만 전수로 봤다).
-    - 시나리오: hub 밖 시나리오(editor · testbed · engine)의 단계 본문.
-    - 입력 · 에셋 참조 헤더에서 읽고 남긴 두 가지(`reports/w-simplwatch.md` 남긴 것 1 · 2): `InputMapParams.h` 의 Bind · Axis1D · Chord 인자 구조체가 `_layer` · `_time` · `_bNegate` · `_taps` 를 따로 적는다 — 기반 구조체로 올릴 수 있는지 리플렉션 상속부터 본다. `AssetRefBase.h` · `CatalogKey.h` 의 쓰지 않는 전방 선언 `class SerializeContext;` 2 곳은 여기에 기대는 파일이 없는지 전체 빌드로 보고 지운다.
   - 번호 없이 지운 계획 문서의 이름만 적은 주석(예: `RHIAsyncUploads`)을 찾아 뜻으로 풀거나 지운다. 번호는 모두 지웠다(`reports/w-codes.md`). `(R1)` 꼴은 AssetLoading · EditorUI 의 현행 규칙 번호라 둔다.
 - 코딩 컨벤션 위반에서 남은 것을 고친다(`reports/w-convention.md` 남긴 것 3 ~ 6. 나머지 항목은 고치고 린트로 올렸다):
   - TU 도우미의 꼴이 CppStyle "Internal 규칙" 과 다르다: 상수만 든 `XxxInternal` 구조체 약 229 는 익명 네임스페이스의 맨 `constexpr` 로, 함수 하나짜리 약 377 은 자유 함수로 바꾼다. 기계 작업이라 다른 갈래가 적을 때 한 번에 한다.
@@ -89,10 +84,8 @@
   - 런타임 글 메타데이터 칸 하나를 더하려면 세 곳을 적는다: `PredefinedAnnotationField.xxx` 의 줄 · `ParsedPropertyInfo` 멤버 · `PropertyMetadata` 멤버(`reports/w-enums.md` 「남긴 것」). 애노테이션 표가 멤버까지 내게 한다. 위의 열거자 구조체 값 작업에서 함께 한다(사용자 결정 2026-12-30).
 - 금지 이름 표를 줄인다: 병합 안 된 갈래가 없을 때 개명 이력 줄을 비우고 `CLAUDE.md` · `NamingCpp.md` · `preflight` 문장을 고친다.
 - 빌드 폴더의 옛 산출물(`ImportLibraryStage`, 옛 `generated` · `Lib` · `Bin/Packs` · `LocalState` · `DerivedData`, `CookedPacks.txt`)을 지우고 다시 쿠킹한다.
-- 저장 코드에서 같은 것을 여러 번 적는 자리 셋을 고친다(`reports/w-simplsave.md` 남긴 것 3 · 9 · 10): (1) `uint8` 깃발을 `StateIO::value` 로 읽으면 0 · 1 밖의 바이트를 받아들이는데 형식이 막지 못한다 — 저장되는 `uint8` 깃발 칸을 `bool` 이나 깃발 형식으로 바꿔 `value` 하나로 거절되게 한다. (2) 새 에셋 글의 `formatVersion="0"` 4 곳(머티리얼 그래프 · 프리팹 · 씬 템플릿, `MaterialGraphCompileResult.cpp`)을 그 종류의 지금 판에서 만들어, 판을 올릴 때 고칠 곳을 하나로 줄인다. (3) 바이트를 글 뷰로 보는 `reinterpret_cast<const utf8*>( x.data() ), x.size()` 45 줄(40 파일)을 `StringUtil` 의 뷰 함수 하나로 모은다.
 - 저장 키 · 상태 바이트가 바뀌어 내부 형식으로 옮기지 않은 칸: `ShooterPlayerComponent` 의 투척(저작 6 · RuntimeState 5) · 근접(저작 6 · RuntimeState 4) · 맞음 표시 3, `ActionPlatformerGameModeComponent` 의 저작 `_rogueID` · `_upgradeDataPath` · `_rogueSeed`. 파서가 중첩 구조체의 칸을 바깥 자리에 펼쳐 쓰는 기능이 생기면 옮긴다(`reports/w-splitrest.md`).
 - `Component` · `SceneComponent` · `GameObjectManager` 가 아직 연 `friend class GameObject` 3 곳을 `GameObject::ComponentStore` 로 좁힌다. 지금은 `Component.h` 가 `GameObject.h` 를 include 해야 해 순환이 된다(`reports/w-gosplit.md`).
-- Core 밖의 테스트용 friend 31 건이 남았다(클래스 · 멤버 템플릿 21, 상태 코덱 형식 4, `SocketSet` 1, `#if` 안 멤버 2, 결과를 옮길 수 없는 함수 3). 자리는 `reports/w-devonly.md`.
 
 ## 3. 게임
 

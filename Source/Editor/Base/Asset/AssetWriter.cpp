@@ -199,7 +199,7 @@ namespace sw::editor
             const string_view expectedBody = StringUtil::skipUTF8Bom( expectedText );
             vector<uint8>     diskBytes;
             const bool        bRead     = FileUtil::readFile( path, diskBytes ).has_value();
-            const string_view diskText  = string_view{ reinterpret_cast<const utf8*>( diskBytes.data() ), diskBytes.size() };
+            const string_view diskText  = StringUtil::viewBytes( diskBytes );
             const bool        bSameText = bRead && StringUtil::skipUTF8Bom( diskText ) == expectedBody;
             writer.setBaseline( path, bSameText ? ContentHash::computeBytesHash( diskBytes ) : ContentHash::computeBytesHash( { reinterpret_cast<const uint8*>( expectedText.data() ), expectedText.size() } ) );
         }

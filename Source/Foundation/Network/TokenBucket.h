@@ -70,8 +70,6 @@ namespace sw
         bool isFull( MonotonicNanoseconds now ) const { return computeTokenCount( now ) >= _capacity; }
 
     private:
-        friend struct TokenBucketTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         int64 computeAddedCount( MonotonicNanoseconds now ) const { return ( now - _lastRefill ).toNanoseconds() / _refillInterval.toNanoseconds(); }
 
         void refill( MonotonicNanoseconds now )

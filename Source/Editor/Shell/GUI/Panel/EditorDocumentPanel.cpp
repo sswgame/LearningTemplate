@@ -3,6 +3,7 @@
 
 #include "Editor/Shell/GUI/Panel/EditorDocumentPanel.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/FormatString.h"
@@ -584,6 +585,17 @@ namespace sw::editor
         if ( captureDocumentText() != before )
             return unexpected( Error{ ErrorType::InvalidArgument, "applying the document text and capturing it again gives other text - undo would not restore the document", _loadedAssetPath } );
         return {};
+    }
+
+    void EditorDocumentPanel::collectCandidates( const vector<EditorAssetIndexEntry>& listEntry, const EditorAssetType& type, const Delegate<bool( string_view )>& accept, vector<string>& outListPath )
+    {
+        outListPath.clear();
+        for ( const EditorAssetIndexEntry& entry : listEntry )
+        {
+            if ( entry._type == type && accept( string_view{ entry._path } ) )
+                outListPath.push_back( entry._path );
+        }
+        VectorUtil::sortUnique( outListPath );
     }
 
     void EditorDocumentPanel::rememberRecent( vector<string>& inoutListPath, string_view assetPath, size_t maxCount )

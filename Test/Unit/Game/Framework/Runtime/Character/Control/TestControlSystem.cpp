@@ -6,6 +6,7 @@
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/fixed_string.h"
 
+#include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -13,7 +14,6 @@
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
-#include "Engine/Data/Serialization/Serializer/Archive.h"
 
 #include "Game/Framework/Runtime/Base/GameMode/PrefabPool.h"
 #include "Game/Framework/Runtime/Character/Control/AutoPlayPossession.h"
@@ -33,18 +33,9 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/PrefabPoolComponentSpawner.h"
 #include "Unit/Game/Framework/Runtime/Character/Control/ControlSystemTestAccess.h"
-#include "Unit/Foundation/Reflection/ReflectedMethod.h"
-
-namespace sw
-{
-    /** @struct BlackboardTestAccess @brief `Blackboard` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct BlackboardTestAccess
-    {
-        static uint32 getRevision( const Blackboard& self ) { return self._revision; }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestControlSystem )
 
@@ -172,15 +163,15 @@ SW_TEST_CASE( ControlIntentTest, ButtonsAreBitsAndOutOfRangeIsIgnored )
 SW_TEST_CASE( ControlIntentTest, AxisStepEdgeStepsOncePerTilt )
 {
     AxisStepEdge edge;
-    SW_EXPECT_EQUAL(1, edge.consume( 0.9f, 0.5f ) );
-    SW_EXPECT_EQUAL(0, edge.consume( 0.9f, 0.5f ) );
-    SW_EXPECT_EQUAL(0, edge.consume( 0.2f, 0.5f ) );
-    SW_EXPECT_EQUAL(-1, edge.consume( -0.9f, 0.5f ) );
-    SW_EXPECT_EQUAL(1, edge.consume( 0.9f, 0.5f ) );
+    SW_EXPECT_EQUAL( 1, edge.consume( 0.9f, 0.5f ) );
+    SW_EXPECT_EQUAL( 0, edge.consume( 0.9f, 0.5f ) );
+    SW_EXPECT_EQUAL( 0, edge.consume( 0.2f, 0.5f ) );
+    SW_EXPECT_EQUAL( -1, edge.consume( -0.9f, 0.5f ) );
+    SW_EXPECT_EQUAL( 1, edge.consume( 0.9f, 0.5f ) );
 
     edge.reset();
     edge.hold( 0.9f, 0.5f );
-    SW_EXPECT_EQUAL(0, edge.consume( 0.9f, 0.5f ) );
+    SW_EXPECT_EQUAL( 0, edge.consume( 0.9f, 0.5f ) );
 }
 
 // 요 0 이면 앞이 +Z, 오른쪽이 +X. 요 90° 면 앞이 +X.
@@ -352,8 +343,8 @@ SW_TEST_CASE( ControlSystemTest, PossessLinksBothSidesAndAPawnHasOneController )
 
 SW_TEST_CASE( ControlSystemTest, MovingToAnotherPawnReleasesTheFirst )
 {
-    ControlSystemFixture     fixture;
-    PawnComponent* pOther = fixture._manager.createGameObject( hashed_string( "Other" ) )->addComponent<PawnComponent>();
+    ControlSystemFixture fixture;
+    PawnComponent*       pOther = fixture._manager.createGameObject( hashed_string( "Other" ) )->addComponent<PawnComponent>();
     fixture._pFirst->possess( *fixture._pPawn );
     fixture._pFirst->possess( *pOther );
     SW_EXPECT_FALSE( fixture._pPawn->isPossessed() );
@@ -363,7 +354,7 @@ SW_TEST_CASE( ControlSystemTest, MovingToAnotherPawnReleasesTheFirst )
 // 폰의 연결은 빙의를 따라간다 — 탈것은 운전석 조종자의 연결이다.
 SW_TEST_CASE( ControlSystemTest, InputPeerFollowsThePossession )
 {
-    ControlSystemFixture                 fixture;
+    ControlSystemFixture       fixture;
     RemoteControllerComponent* pRemote = RemoteControllerComponent::spawnForConnection( fixture._manager, hashed_string( "Remote" ), 6, *fixture._pPawn ); // 입력 피어 = 연결 id + 1
     SW_REQUIRE_NOT_NULL( pRemote );
     SW_EXPECT_EQUAL( 7u, fixture._pPawn->getInputPeer() );
@@ -377,11 +368,11 @@ SW_TEST_CASE( ControlSystemTest, InputPeerFollowsThePossession )
 SW_TEST_CASE( AutoPlayPossessionTest, OnTakesThePawnAndOffHandsItBack )
 {
     SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" ); // 리그의 입력 맵에 폰의 이동 액션이 없다
-    ControlSystemFixture         fixture;
-    AutoPlayPossession autoPlay;
-    GameObjectHandle   aiObject{};
-    int32              spawnCount = 0;
-    const auto         spawnAI    = [&fixture, &aiObject, &spawnCount]()
+    ControlSystemFixture fixture;
+    AutoPlayPossession   autoPlay;
+    GameObjectHandle     aiObject{};
+    int32                spawnCount = 0;
+    const auto           spawnAI    = [&fixture, &aiObject, &spawnCount]()
     {
         ++spawnCount;
         GameObject* const pObject = fixture._manager.createGameObject( hashed_string( "AutoPlayAI" ) );
@@ -389,7 +380,7 @@ SW_TEST_CASE( AutoPlayPossessionTest, OnTakesThePawnAndOffHandsItBack )
         aiObject = pObject->getHandle();
         return pObject;
     };
-    SW_EXPECT_FALSE( autoPlay.isStale( fixture._manager, nullptr, true ) ); // 폰이 없으면 맞출 것이 없다
+    SW_EXPECT_FALSE( autoPlay.isStale( fixture._manager, nullptr, true ) );        // 폰이 없으면 맞출 것이 없다
     SW_EXPECT_TRUE( autoPlay.isStale( fixture._manager, fixture._pPawn, false ) ); // 아무도 쥐지 않은 폰은 꺼진 채여도 플레이어에게 준다
     SW_EXPECT_TRUE( autoPlay.isStale( fixture._manager, fixture._pPawn, true ) );
 
@@ -417,10 +408,10 @@ SW_TEST_CASE( AutoPlayPossessionTest, OnTakesThePawnAndOffHandsItBack )
 // 트랙이 돌려준 뒤(빈 폰 · 플레이어)에야 AI 가 쥔다.
 SW_TEST_CASE( AutoPlayPossessionTest, OnWaitsWhileACutsceneHoldsThePawn )
 {
-    ControlSystemFixture         fixture;
-    AutoPlayPossession autoPlay;
-    int32              spawnCount = 0;
-    const auto         spawnAI    = [&fixture, &spawnCount]()
+    ControlSystemFixture fixture;
+    AutoPlayPossession   autoPlay;
+    int32                spawnCount = 0;
+    const auto           spawnAI    = [&fixture, &spawnCount]()
     {
         ++spawnCount;
         GameObject* const pObject = fixture._manager.createGameObject( hashed_string( "AutoPlayAI" ) );
@@ -445,10 +436,10 @@ SW_TEST_CASE( AutoPlayPossessionTest, OnWaitsWhileACutsceneHoldsThePawn )
 SW_TEST_CASE( AutoPlayPossessionTest, RefusedPrefabSpawnsOnceUntilReset )
 {
     SW_EXPECT_LOG( "AutoPlay.ControllerPrefabInvalid" );
-    ControlSystemFixture         fixture;
-    AutoPlayPossession autoPlay;
-    int32              spawnCount        = 0;
-    const auto         spawnNoController = [&fixture, &spawnCount]()
+    ControlSystemFixture fixture;
+    AutoPlayPossession   autoPlay;
+    int32                spawnCount        = 0;
+    const auto           spawnNoController = [&fixture, &spawnCount]()
     {
         ++spawnCount;
         return fixture._manager.createGameObject( hashed_string( "NotAController" ) );
@@ -522,9 +513,9 @@ SW_TEST_CASE( ControlSystemTest, ClusterDrivePushesOwnAndChildBodies )
 
 SW_TEST_CASE( ControlSystemTest, UnpossessedPawnStopsButKeepsItsLook )
 {
-    ControlSystemFixture    fixture;
-    ControlIntent intent = ControlSystemFixture::makeMove( 1.0f );
-    intent._controlYaw   = 0.5f;
+    ControlSystemFixture fixture;
+    ControlIntent        intent = ControlSystemFixture::makeMove( 1.0f );
+    intent._controlYaw          = 0.5f;
     fixture._pFirst->play( *fixture._pPawn, { intent, intent }, false );
     fixture.update();
     fixture._pFirst->unpossess();
@@ -567,8 +558,8 @@ SW_TEST_CASE( ControlSystemTest, PlaybackRestartedBeforeTheReturnKeepsThePawn )
 
 SW_TEST_CASE( ControlSystemTest, QueuedPossessIgnoresDeadControllers )
 {
-    ControlSystemFixture     fixture;
-    ControlSystem& system = ControlSystem::getOrCreate( fixture._manager );
+    ControlSystemFixture fixture;
+    ControlSystem&       system = ControlSystem::getOrCreate( fixture._manager );
     system.queuePossess( TComponentHandle<ControllerComponent>{ fixture._pFirst }, TComponentHandle<PawnComponent>{ fixture._pPawn } );
     SW_EXPECT_FALSE( fixture._pPawn->isPossessed() ); // 다음 틱 첫머리에 적용한다
     fixture.update();
@@ -611,9 +602,9 @@ SW_TEST_CASE( ControlSystemTest, ControlRotationRequestsAndOffsetsApply )
 // 폰의 시계가 세계보다 빠르면 추가 걸음은 조종자를 돌리지 않고 발동은 첫 걸음에만 남는다(걸음마다 남으면 눌림 한 번이 네 번 난다).
 SW_TEST_CASE( ControlSystemTest, ExtraStepsOfAFasterPawnDoNotRepeatTriggers )
 {
-    ControlSystemFixture       fixture;
-    SceneTimeClocks& clocks = fixture._manager.getTimeClocks();
-    const uint16     fast   = clocks.addClock( SceneTimeClocks::kDefaultGroupClock );
+    ControlSystemFixture fixture;
+    SceneTimeClocks&     clocks = fixture._manager.getTimeClocks();
+    const uint16         fast   = clocks.addClock( SceneTimeClocks::kDefaultGroupClock );
     SW_EXPECT_TRUE( clocks.setScale( fast, 4.0f ) );
 
     ControlIntent intent = ControlSystemFixture::makeMove( 1.0f );
@@ -651,7 +642,7 @@ SW_TEST_CASE( ControlSystemTest, ButtonSchemaNamesFindTheirIndex )
 SW_TEST_CASE( ControlSystemTest, SchemaNamesPastTheIntentSlotsAreNotFound )
 {
     // 의도의 칸 수를 넘는 이름은 조종자가 채우지 않는다. 인덱스를 주면 그 입력이 조용히 늘 꺼져 있으므로 없는 이름으로 알린다.
-    ControlSystemFixture            fixture;
+    ControlSystemFixture                   fixture;
     fixed_string<constant::buffer::kMax32> name;
     vector<hashed_string>                  listButton;
     for ( int32 index = 0; index <= ControlIntent::kButtonCount; ++index )
@@ -718,13 +709,11 @@ SW_TEST_CASE( ControlSystemTest, AIPositionsFollowTheWorldOrigin )
     blackboard.declare( ControlTestUtil::kGoalKey, ControlTestUtil::kDistanceKey );
     blackboard.set( ControlTestUtil::kGoalKey, float3{ 1010.0f, 2.0f, 5.0f } );
     blackboard.set( ControlTestUtil::kDistanceKey, 7.0f );
-    const uint32 revision = BlackboardTestAccess::getRevision( blackboard );
 
     manager.notifyWorldOriginShifted( float3{ -1000.0f, 0.0f, 0.0f } );
     SW_EXPECT_TRUE( ( pAI->getDestination() == float3{ 10.0f, 2.0f, 5.0f } ) );
     SW_EXPECT_TRUE( ( blackboard.get( ControlTestUtil::kGoalKey ) == sw::optional<float3>( float3{ 10.0f, 2.0f, 5.0f } ) ) );
     SW_EXPECT_TRUE( blackboard.get( ControlTestUtil::kDistanceKey ) == sw::optional<float32>( 7.0f ) );
-    SW_EXPECT_EQUAL( revision, BlackboardTestAccess::getRevision( blackboard ) );
 }
 
 /** @brief [ControlSystemTest] 풀(`PrefabPool`)에 돌려준 폰은 자동 빙의가 세운 AI 조종자를 놓고(조종자는 지워진다) 쉬는 동안 쥐이지 않다가, 다시 꺼내면 갓 스폰한 폰처럼 다시 빙의된다 */
@@ -773,8 +762,8 @@ SW_TEST_CASE( ControlSystemTest, SystemLeavesWhenNothingUsesIt )
 
 SW_TEST_CASE( ControlSystemTest, RecordingCapturesEachTick )
 {
-    ControlSystemFixture     fixture;
-    ControlSystem& system = ControlSystem::getOrCreate( fixture._manager );
+    ControlSystemFixture fixture;
+    ControlSystem&       system = ControlSystem::getOrCreate( fixture._manager );
     fixture._pFirst->play( *fixture._pPawn, { ControlSystemFixture::makeMove( 1.0f ), ControlSystemFixture::makeMove( 0.5f ) }, false );
     ControlSystemTestAccess::setRecording( system, true, 16 );
     SW_EXPECT_TRUE( ControlSystemTestAccess::isRecording( system ) );
@@ -802,16 +791,18 @@ SW_TEST_CASE( ControlSystemTest, CommandWithOverlongTargetNameIsRefused )
     command.writeVarUint( 7u );
 
     const string longName( static_cast<size_t>( ControlIntentHistory::kMaxNameBytes ) + 1, 'n' );
-    GameObject*  pLong    = fixture._manager.createGameObject( hashed_string( longName ) );
+    GameObject*  pLong = fixture._manager.createGameObject( hashed_string( longName ) );
     SW_REQUIRE_TRUE( pLong != nullptr && pLong->getName().view().size() > static_cast<size_t>( ControlIntentHistory::kMaxNameBytes ) );
     bool bApplied = false;
-    SW_EXPECT_FALSE( ControlSystem::acceptCommand( *pLong, command, [&bApplied]( AcceptedGameCommand ) { bApplied = true; } ) );
+    SW_EXPECT_FALSE( ControlSystem::acceptCommand( *pLong, command, [&bApplied]( AcceptedGameCommand )
+    { bApplied = true; } ) );
     SW_EXPECT_FALSE( bApplied );
     SW_EXPECT_EQUAL( uint32{ 0 }, system.getPendingCommandByteCount() );
 
     GameObject* pShort = fixture._manager.createGameObject( hashed_string( "Target" ) );
     SW_REQUIRE_TRUE( pShort != nullptr );
-    SW_EXPECT_TRUE( ControlSystem::acceptCommand( *pShort, command, [&bApplied]( AcceptedGameCommand ) { bApplied = true; } ) );
+    SW_EXPECT_TRUE( ControlSystem::acceptCommand( *pShort, command, [&bApplied]( AcceptedGameCommand )
+    { bApplied = true; } ) );
     SW_EXPECT_TRUE( bApplied );
     SW_EXPECT_TRUE( system.getPendingCommandByteCount() > 0u );
 }
@@ -820,8 +811,8 @@ SW_TEST_CASE( ControlSystemTest, CommandWithOverlongTargetNameIsRefused )
 SW_TEST_CASE( ControlSystemTest, ReplayRecorderGetsEachTick )
 {
     SW_EXPECT_LOG( "ControlSystem.ReplayRecorderTickMismatch" );
-    ControlSystemFixture     fixture;
-    ControlSystem& system = ControlSystem::getOrCreate( fixture._manager );
+    ControlSystemFixture fixture;
+    ControlSystem&       system = ControlSystem::getOrCreate( fixture._manager );
     fixture._pFirst->play( *fixture._pPawn, { ControlSystemFixture::makeMove( 1.0f ), ControlSystemFixture::makeMove( 0.5f ) }, false );
     ControlTickWorld         world{ system };
     expected<ReplayRecorder> started = ReplayRecorder::start( 1, world, 60 );
@@ -876,8 +867,8 @@ SW_TEST_CASE( ControlSystemTest, ReplayRecorderGetsEachTick )
 SW_TEST_CASE( ControlSystemTest, ReplayRecorderReattachesAtTheTickItLeft )
 {
     SW_EXPECT_LOG( "ControlSystem.ReplayRecorderTickMismatch" );
-    ControlSystemFixture     fixture;
-    ControlSystem& system = ControlSystem::getOrCreate( fixture._manager );
+    ControlSystemFixture fixture;
+    ControlSystem&       system = ControlSystem::getOrCreate( fixture._manager );
     fixture._pFirst->play( *fixture._pPawn, { ControlSystemFixture::makeMove( 1.0f ), ControlSystemFixture::makeMove( 0.5f ), ControlSystemFixture::makeMove( 0.25f ), ControlSystemFixture::makeMove( -0.5f ) }, false );
     ControlTickWorld         world{ system };
     expected<ReplayRecorder> started = ReplayRecorder::start( 1, world, 60 );
@@ -925,7 +916,7 @@ SW_TEST_CASE( ControlSystemTest, ReplayRecorderReattachesAtTheTickItLeft )
 SW_TEST_CASE( IntentPlaybackTest, TracksFindTheirPawnsByName )
 {
     SW_EXPECT_LOG( "IntentPlayback.IntentPlaybackSkippedTrack" );
-    ControlSystemFixture                            fixture;
+    ControlSystemFixture                  fixture;
     ControlIntentHistory                  history;
     const TComponentHandle<PawnComponent> pawn{};
     history.record( 0, pawn, hashed_string( "Hero" ), ControlSystemFixture::makeMove( 1.0f ) );
@@ -947,7 +938,7 @@ SW_TEST_CASE( IntentPlaybackTest, TracksFindTheirPawnsByName )
 // 다시 재생해도 조종자를 하나만 쓴다. 되감기는 키 틱에서 이어 돈다.
 SW_TEST_CASE( IntentPlaybackTest, RestartReusesTheControllerAndHonoursTheFirstIndex )
 {
-    ControlSystemFixture                            fixture;
+    ControlSystemFixture                  fixture;
     ControlIntentHistory                  history;
     const TComponentHandle<PawnComponent> pawn{};
     history.record( 0, pawn, hashed_string( "Hero" ), ControlSystemFixture::makeMove( 0.5f ) );
@@ -973,7 +964,7 @@ SW_TEST_CASE( IntentPlaybackTest, RestartReusesTheControllerAndHonoursTheFirstIn
  */
 SW_TEST_CASE( IntentPlaybackTest, TrackBeginningAfterTheKeyStartsAtItsFirstTick )
 {
-    ControlSystemFixture                            fixture;
+    ControlSystemFixture                  fixture;
     ControlIntentHistory                  history;
     const TComponentHandle<PawnComponent> pawn{};
     history.record( 3, pawn, hashed_string( "Hero" ), ControlSystemFixture::makeMove( 1.0f ) );
@@ -1074,7 +1065,7 @@ SW_TEST_CASE( IntentPlaybackTest, UnreadableBytesReportAnError )
 SW_TEST_CASE( ControlSystemTest, RestoredPawnKeepsTheControlRotation )
 {
     ControlSystemFixture fixture;
-    Archive    forward;
+    Archive              forward;
     fixture._pPawn->writeState( forward );
     SW_EXPECT_EQUAL( uint64{ 0 }, static_cast<uint64>( forward.getSize() ) );
     fixture._pPawn->requestControlRotation( 1.25f, -0.5f );

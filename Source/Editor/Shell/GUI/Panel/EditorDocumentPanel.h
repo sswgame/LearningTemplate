@@ -3,11 +3,11 @@
  * @brief 포커스한 애셋 경로와 연동되어 필요할 때 여는 도구 패널의 기반 클래스입니다.
  */
 #pragma once
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
@@ -21,8 +21,6 @@
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
-#include <utility>
-
 namespace sw
 {
     class CommandStack;
@@ -33,6 +31,7 @@ namespace sw::editor
     class DocumentEditRecorder;
     class EditorStateTextHistory;
     class EditorWorkspaceSubsystem;
+    struct EditorAssetIndexEntry;
     struct EditorAssetMoveEvent;
 
     /** @brief 문서 패널 파일 막대의 단추입니다(`EditorDocumentPanel::drawDocumentFileButton`). */
@@ -100,8 +99,6 @@ namespace sw::editor
         string captureUnsavedText() const override { return captureDocumentText(); }
 
     private:
-        friend struct EditorDocumentPanelTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         static constexpr uint32 kMaxRecentDocumentCount = 8;
 
     protected:
@@ -303,20 +300,11 @@ namespace sw::editor
         void markDocumentLoadFailed( string_view reason, string_view path );
 
         /**
-         * @brief 색인 항목(`EditorAssetIndexEntry` — 패널 View 가 모델 헤더를 보지 않게 항목 형식은 템플릿 인자다)에서 종류가 @p type 이고 @p accept 가 받는 경로만 골라, 이름순 · 중복 없이 @p outListPath 에 씁니다(이전 내용은 지운다).
+         * @brief 색인 항목에서 종류가 @p type 이고 @p accept 가 받는 경로만 골라, 이름순 · 중복 없이 @p outListPath 에 씁니다(이전 내용은 지운다).
          * @details 후보의 경로가 ImGui ID 이기도 해서 같은 경로가 둘이면 한 줄만 눌린다. @p accept 는 패널의 `canAcceptDocumentPath` 이고 포커스 매칭과 같은 판정이다.
          */
-        template <typename TEntry, typename TAccept>
-        static void collectCandidates( const vector<TEntry>& listEntry, const EditorAssetType& type, TAccept&& accept, vector<string>& outListPath )
-        {
-            outListPath.clear();
-            for ( const TEntry& entry : listEntry )
-            {
-                if ( entry._type == type && accept( string_view{ entry._path } ) )
-                    outListPath.push_back( entry._path );
-            }
-            VectorUtil::sortUnique( outListPath );
-        }
+        FUNCTION( TestCallable )
+        static void collectCandidates( const vector<EditorAssetIndexEntry>& listEntry, const EditorAssetType& type, const Delegate<bool( string_view )>& accept, vector<string>& outListPath );
 
         /** @brief 최근 문서 목록 맨 앞에 @p assetPath 를 둡니다. 중복은 빼고 @p maxCount 개까지 남깁니다. 빈 경로는 무시합니다. */
         FUNCTION( TestCallable )

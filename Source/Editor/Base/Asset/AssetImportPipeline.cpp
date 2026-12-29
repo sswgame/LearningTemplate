@@ -438,7 +438,7 @@ namespace sw::editor
                     size_t _size{ 0 };
                 };
                 vector<Entry>     listEntry;
-                const string_view text{ reinterpret_cast<const char*>( payload.data() ), payload.size() };
+                const string_view text = StringUtil::viewBytes( payload );
                 for ( size_t cursor = 0; cursor < text.size(); )
                 {
                     const size_t nameEnd   = text.find( '\n', cursor );

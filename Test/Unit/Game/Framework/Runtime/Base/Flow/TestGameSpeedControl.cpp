@@ -5,19 +5,6 @@
 
 #include "Framework/TestCaseRegistration.h"
 
-namespace sw
-{
-    /** @struct SimulationViewSyncTestAccess @brief `SimulationViewSync` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct SimulationViewSyncTestAccess
-    {
-        template <typename Object, typename... Args>
-        static decltype( auto ) hasPending( Object& self, Args&&... args )
-        {
-            return self.hasPending( std::forward<Args>( args )... );
-        }
-    };
-} // namespace sw
-
 SW_TEST_FILE_BEGIN( TestGameSpeedControl )
 using namespace sw;
 
@@ -91,11 +78,11 @@ SW_TEST_CASE( SimulationViewSyncTest, OnlyChangedSlotsRespawn )
     sync.show( 0, 7 );
     sync.show( 2, 9 );
     sync.endCollect();
-    SW_REQUIRE_TRUE( sw::SimulationViewSyncTestAccess::hasPending( sync ) );
     sync.flush( destroy, spawn );
     SW_EXPECT_EQUAL( 2, spawnCount );
     SW_EXPECT_EQUAL( 0, destroyCount );
-    SW_EXPECT_FALSE( sw::SimulationViewSyncTestAccess::hasPending( sync ) );
+    sync.flush( destroy, spawn ); // 맞춘 슬롯은 목록에 남지 않는다
+    SW_EXPECT_EQUAL( 2, spawnCount );
 
     // 같은 모습이면 쌓이지 않는다. 슬롯 2 는 이번에 안 보여 지워지고, 슬롯 0 은 다른 id 로 두 번 쌓여도 하나만 남는다.
     sync.beginCollect();
@@ -158,7 +145,6 @@ SW_TEST_CASE( SimulationViewSyncTest, RespawnMissingRetriesFailedAndVanishedSlot
     SimulationViewSyncTestManager manager;
     manager._alive = sync.getSlots()[1]._object; // 슬롯 0 은 실패, 슬롯 1 만 살아 있다
     sync.respawnMissing( manager );
-    SW_REQUIRE_TRUE( sw::SimulationViewSyncTestAccess::hasPending( sync ) );
     sync.flush( destroy, spawn );
     SW_EXPECT_EQUAL( 4, spawnCount );
     SW_EXPECT_TRUE( sync.getSlots()[0]._object.isValid() );

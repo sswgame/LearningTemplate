@@ -53,14 +53,13 @@ namespace
 SW_TEST_CASE( OnlineServerConfigTest, SettingsObjectFillsTheKitConfig )
 {
     sw::ConfigSubsystem manager;
-    SW_REQUIRE_TRUE( sw::ConfigSubsystemTestAccess::loadConfigFromDetachedText<sw::OnlineServerConfig>( manager, R"({ "_topology": "MultiServer", "_serverID": 7, "_ttlSweepMinuteOfDay": 300, "_backfillRolloutHours": 24, "_maxPendingCallsPerService": 1024, "_maxTotalPendingReceiveBytes": 67108864, "_sendStallTimeout": 60, "_maxDecompressRatio": 256, "_maxPingsPerSecond": 4, "_maxOutstandingPings": 4, "_maxRequestTimeout": 300, "_maxReadsPerEvent": 16, "_maxReadBytesPerEvent": 262144, "_maxHTTP2ControlRepliesPerSecond": 32, "_listTrustedProxy": [], "_seatReservation": 30, "_serverType": "game", "_region": "local", "_capacity": 100, "_maxConnections": 4096, "_ioThreadCount": 2, "_storeWorkerCount": 4, "_requestBurstPerRemote": 10, "_requestBurstPerAccount": 30, "_maxConnectionsPerRemote": 64, "_handshakeTimeout": 10,
+    SW_REQUIRE_TRUE( sw::ConfigSubsystemTestAccess::loadConfigText<sw::OnlineServerConfig>( manager, R"({ "_topology": "MultiServer", "_serverID": 7, "_ttlSweepMinuteOfDay": 300, "_backfillRolloutHours": 24, "_maxPendingCallsPerService": 1024, "_maxTotalPendingReceiveBytes": 67108864, "_sendStallTimeout": 60, "_maxDecompressRatio": 256, "_maxPingsPerSecond": 4, "_maxOutstandingPings": 4, "_maxRequestTimeout": 300, "_maxReadsPerEvent": 16, "_maxReadBytesPerEvent": 262144, "_maxHTTP2ControlRepliesPerSecond": 32, "_listTrustedProxy": [], "_seatReservation": 30, "_serverType": "game", "_region": "local", "_capacity": 100, "_maxConnections": 4096, "_ioThreadCount": 2, "_storeWorkerCount": 4, "_requestBurstPerRemote": 10, "_requestBurstPerAccount": 30, "_maxConnectionsPerRemote": 64, "_handshakeTimeout": 10,
 "_auditRetention": { "_expireAfterDays": 365, "_maxScanPerSweep": 20000, "_maxDeletePerSweep": 5000 },
 "_ledgerRetention": { "_expireAfterDays": 0, "_maxScanPerSweep": 1, "_maxDeletePerSweep": 1 },
 "_closedReportTTL": { "_expireAfterDays": 0, "_maxScanPerSweep": 1, "_maxDeletePerSweep": 1 },
 "_mailSentTTL": { "_expireAfterDays": 0, "_maxScanPerSweep": 1, "_maxDeletePerSweep": 1 },
 "_scheduleRunTTL": { "_expireAfterDays": 0, "_maxScanPerSweep": 1, "_maxDeletePerSweep": 1 },
-"_mapKit": { "testkit": { "_port": 7777, "_bDebug": true, "_listMode": [ "duel", "squad" ] } } })",
-                                                                                                        "inline" ) );
+"_mapKit": { "testkit": { "_port": 7777, "_bDebug": true, "_listMode": [ "duel", "squad" ] } } })" ) );
     const sw::OnlineServerConfig* pConfig = manager.getConfig<sw::OnlineServerConfig>();
     SW_REQUIRE_EQUAL( size_t( 1 ), pConfig->_mapKit.size() );
     sw::OnlineConfigTestKitConfig kitConfig;
@@ -96,7 +95,7 @@ SW_TEST_CASE( OnlineServerConfigTest, TopologyServerIDAndLimitsAreRequired )
             return true; // 지울 칸이 없으면 뒤 단언이 지게 둔다(npos 를 지우면 케이스가 아니라 실행 전체가 죽는다)
         text.erase( position, fieldText.size() );
         sw::ConfigSubsystem manager;
-        return sw::ConfigSubsystemTestAccess::loadConfigFromDetachedText<sw::OnlineServerConfig>( manager, text, "inline" );
+        return sw::ConfigSubsystemTestAccess::loadConfigText<sw::OnlineServerConfig>( manager, text );
     };
     SW_EXPECT_TRUE( loadsWithout( "" ) );
     SW_EXPECT_FALSE( loadsWithout( R"("_topology": "SingleServer", )" ) );

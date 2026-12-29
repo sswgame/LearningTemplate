@@ -481,7 +481,7 @@ namespace sw
                     inoutCompilerText += toolOutput;
                 }
                 vector<uint8> container;
-                WebGPUShaderContainer::pack( inoutBytecode, string_view( reinterpret_cast<const utf8*>( wgslBytes.data() ), wgslBytes.size() ), container );
+                WebGPUShaderContainer::pack( inoutBytecode, StringUtil::viewBytes( wgslBytes ), container );
                 inoutBytecode = std::move( container );
                 return {};
             }

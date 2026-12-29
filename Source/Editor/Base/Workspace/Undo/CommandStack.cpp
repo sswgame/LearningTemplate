@@ -397,13 +397,6 @@ namespace sw
         return true;
     }
 
-    void CommandStack::discardRedo()
-    {
-        if ( _bIsExecuting || _history._index >= _history._listCommand.size() )
-            return;
-        _history._listCommand.erase( _history._listCommand.begin() + static_cast<std::ptrdiff_t>( _history._index ), _history._listCommand.end() );
-    }
-
     bool CommandStack::redo()
     {
         if ( canRedo() == false || _bIsExecuting )

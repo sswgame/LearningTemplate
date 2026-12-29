@@ -147,8 +147,6 @@ namespace sw
         [[nodiscard]] bool validate() const;
 
     private:
-        friend struct PhysicsJointDescTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief Cone 관절이면 비틀림 축과 기준 축이 서로 수직인 단위 축인지 봅니다. 다른 종류는 true 입니다.
          * @details Jolt 5.6 `SwingTwistConstraint` 의 조건이다(2D 는 Cone 을 만들지 않아 `supportsJoint` 가 먼저 거절한다).

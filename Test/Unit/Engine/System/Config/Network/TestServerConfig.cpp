@@ -53,7 +53,7 @@ SW_TEST_CASE( ServerConfigTest, RepositoryServerConfigsLoad )
         sw::string text;
         SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( filePath, text ).has_value() );
         sw::ConfigSubsystem manager;
-        SW_EXPECT_TRUE_MSG( sw::ConfigSubsystemTestAccess::loadConfigFromDetachedText<sw::ServerConfig>( manager, text, filePath.c_str() ), filePath.c_str() );
+        SW_EXPECT_TRUE_MSG( sw::ConfigSubsystemTestAccess::loadConfigText<sw::ServerConfig>( manager, text ), filePath.c_str() );
         const sw::ServerConfig* pConfig = manager.getConfig<sw::ServerConfig>();
         SW_REQUIRE_NOT_NULL( pConfig );
         SW_EXPECT_TRUE_MSG( pConfig->_tickRateHz > 0 && pConfig->_gamePort > 0, filePath.c_str() );
@@ -65,7 +65,7 @@ SW_TEST_CASE( ServerConfigTest, RepositoryServerConfigsLoad )
     json += R"(, "_mapStore": { "accounts": { "_driver": "sqlite", "_connection": "accounts.db" } },
                  "_mapCache": { "presence": { "_driver": "resp", "_endpoint": "127.0.0.1:6379", "_secretEnvironment": "SW_CACHE_AUTH" } } })";
     sw::ConfigSubsystem manager;
-    SW_REQUIRE_TRUE( sw::ConfigSubsystemTestAccess::loadConfigFromDetachedText<sw::ServerConfig>( manager, json, "inline" ) );
+    SW_REQUIRE_TRUE( sw::ConfigSubsystemTestAccess::loadConfigText<sw::ServerConfig>( manager, json ) );
     const sw::ServerConfig* pConfig = manager.getConfig<sw::ServerConfig>();
     SW_REQUIRE_NOT_NULL( pConfig );
     SW_REQUIRE_EQUAL( size_t{ 1 }, pConfig->_mapStore.size() );
@@ -106,7 +106,7 @@ SW_TEST_CASE( ServerConfigTest, StopTimeoutCoversDrainAndGrace )
     json += kPolicyJSON;
     json += R"(, "_drainWait": 60, "_shutdownGrace": 15 })";
     sw::ConfigSubsystem manager;
-    SW_REQUIRE_TRUE( sw::ConfigSubsystemTestAccess::loadConfigFromDetachedText<sw::ServerConfig>( manager, json, "inline" ) );
+    SW_REQUIRE_TRUE( sw::ConfigSubsystemTestAccess::loadConfigText<sw::ServerConfig>( manager, json ) );
     const sw::ServerConfig* pConfig = manager.getConfig<sw::ServerConfig>();
     SW_REQUIRE_NOT_NULL( pConfig );
     SW_EXPECT_EQUAL( int64{ 105000 }, pConfig->getStopTimeout().toMilliseconds() );
@@ -124,7 +124,7 @@ SW_TEST_CASE( ServerConfigTest, RejectsOldEntryArrays )
         json += pOldKey;
         json += R"(": [ { "_name": "local", "_driver": "memory" } ] })";
         sw::ConfigSubsystem manager;
-        SW_EXPECT_FALSE_MSG( sw::ConfigSubsystemTestAccess::loadConfigFromDetachedText<sw::ServerConfig>( manager, json, "inline" ), pOldKey );
+        SW_EXPECT_FALSE_MSG( sw::ConfigSubsystemTestAccess::loadConfigText<sw::ServerConfig>( manager, json ), pOldKey );
     }
 }
 
@@ -142,7 +142,7 @@ SW_TEST_CASE( ServerConfigTest, GameConnectionLimitIsRequired )
         text += sw::StringUtil::replace( kPolicyJSON, kLimitField, replacement );
         text += " }";
         sw::ConfigSubsystem manager;
-        SW_EXPECT_FALSE_MSG( sw::ConfigSubsystemTestAccess::loadConfigFromDetachedText<sw::ServerConfig>( manager, text, "inline" ), text.c_str() );
+        SW_EXPECT_FALSE_MSG( sw::ConfigSubsystemTestAccess::loadConfigText<sw::ServerConfig>( manager, text ), text.c_str() );
     }
     sw::ConfigSubsystem manager;
     SW_REQUIRE_TRUE( sw::ConfigSubsystemTestAccess::loadConfig<sw::ServerConfig>( manager, "Config/Server/Online/Hub.json" ) );
@@ -162,7 +162,7 @@ SW_TEST_CASE_EACH( ServerConfigTest, InvalidConfigIsRejectedAtRead, kArrInvalidS
     json += " }";
     SW_EXPECT_LOG( param._pExpectedID );
     sw::ConfigSubsystem manager;
-    SW_EXPECT_FALSE_MSG( sw::ConfigSubsystemTestAccess::loadConfigFromDetachedText<sw::ServerConfig>( manager, json, "inline" ), param._pJSON );
+    SW_EXPECT_FALSE_MSG( sw::ConfigSubsystemTestAccess::loadConfigText<sw::ServerConfig>( manager, json ), param._pJSON );
 }
 
 SW_TEST_FILE_END()

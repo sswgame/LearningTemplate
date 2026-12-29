@@ -135,8 +135,6 @@ namespace sw
         friend bool operator!=( std::nullptr_t, const SharedAssetRef& rhs ) { return rhs.get() != nullptr; }
 
     private:
-        friend struct SharedAssetRefTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 소유하지 않고 따라가지 않는 참조입니다 — 공유 캐시 밖에서 지은 값(테스트 · 쥔 쪽이 수명을 지키는 지역 값)을 `shareLive` 가 받았을 때 쓴다.
          * @details @p pAsset 은 이 참조보다 오래 살아야 한다. 공유 캐시가 준 값은 `load` 의 참조를 그대로 넘긴다(빌리면 다시 읽기를 따라가지 않는다).

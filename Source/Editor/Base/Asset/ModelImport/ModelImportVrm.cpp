@@ -303,7 +303,7 @@ namespace sw::editor
 
     bool ModelImportVrm::containsVrmExtension( const vector<uint8>& bytes )
     {
-        const string_view text( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() );
+        const string_view text = StringUtil::viewBytes( bytes );
         return StringUtil::contains( text, "\"VRM\"" ) || StringUtil::contains( text, "VRMC_vrm" );
     }
 } // namespace sw::editor

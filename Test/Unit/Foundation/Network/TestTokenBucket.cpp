@@ -6,15 +6,6 @@
 
 #include "Framework/TestCaseRegistration.h"
 
-namespace sw
-{
-    /** @struct TokenBucketTestAccess @brief `TokenBucket` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct TokenBucketTestAccess
-    {
-        static int32 getCapacity( const TokenBucket& self ) { return self._capacity; }
-    };
-} // namespace sw
-
 SW_TEST_FILE_BEGIN( TestTokenBucket )
 
 using namespace sw;
@@ -45,7 +36,7 @@ SW_TEST_CASE( TokenBucketTest, StartsFullAndRefillsOnePerIntervalUpToCapacity )
 
     TokenBucket clamped; // 0 이하 용량 · 간격은 1 개 · 1 ns 로 올린다
     clamped.initialize( 0, Duration::zero(), kStart );
-    SW_EXPECT_EQUAL( 1, TokenBucketTestAccess::getCapacity( clamped ) );
+    SW_EXPECT_EQUAL( 1, clamped.computeTokenCount( kStart + kInterval ) );
     SW_EXPECT_TRUE( clamped.tryConsume( kStart ) );
     SW_EXPECT_FALSE( clamped.tryConsume( kStart ) );
     SW_EXPECT_TRUE( clamped.tryConsume( kStart + Duration::fromNanoseconds( 1 ) ) );

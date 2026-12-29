@@ -3,6 +3,7 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/Serialization/ReadLimits.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetID.h"
@@ -32,7 +33,7 @@ namespace
 
     string_view viewBytes( const vector<uint8>& bytes )
     {
-        return string_view( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() );
+        return StringUtil::viewBytes( bytes );
     }
 } // namespace
 

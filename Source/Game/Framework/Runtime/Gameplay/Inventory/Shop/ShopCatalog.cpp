@@ -654,19 +654,8 @@ namespace sw
             {
                 io.value( entry._itemID );
                 io.value( entry._price );
-                uint32 pieceCount = static_cast<uint32>( entry._listPiece.size() );
-                io.serializeCount( Inventory::kSlotStateMinBytes, pieceCount );
-                const bool bEntryValid = entry._itemID.empty() == false && 0 <= entry._price && 0 < pieceCount;
-                if ( io.validate( bEntryValid ) == false )
-                    return;
-                if ( io.isReading() )
-                    entry._listPiece.assign( pieceCount, InventorySlot{} );
-                for ( InventorySlot& piece : entry._listPiece )
-                {
-                    Inventory::serializeSlot( io, piece );
-                    if ( io.isOk() == false )
-                        return;
-                }
+                Inventory::serializeSlots( io, entry._listPiece );
+                io.validate( entry._itemID.empty() == false && 0 <= entry._price && entry._listPiece.empty() == false );
             } );
         };
         io.header( kStateFormat );

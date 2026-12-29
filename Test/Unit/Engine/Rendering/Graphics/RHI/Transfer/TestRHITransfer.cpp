@@ -21,19 +21,6 @@
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw
-{
-    /** @struct RHITransferUtilTestAccess @brief `RHITransferUtil` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct RHITransferUtilTestAccess
-    {
-        template <typename... Args>
-        static decltype( auto ) waitWhilePending( Args&&... args )
-        {
-            return RHITransferUtil::waitWhilePending( std::forward<Args>( args )... );
-        }
-    };
-} // namespace sw
-
 SW_TEST_FILE_BEGIN( TestRHITransfer )
 
 using namespace sw;
@@ -362,26 +349,21 @@ SW_TEST_CASE( RHITransferTest, SerialsCarryTheDeviceGeneration )
 }
 
 /**
- * @brief [RHITransferTest] 폴링 대기: Pending 이 몇 번 돈 뒤 Completed, Failed 는 곧바로 돌아오고, 시간이 다 되면 TimedOut 이다(상태 열거형과 섞이지 않는다)
+ * @brief [RHITransferTest] 티켓 대기: Pending 이 몇 번 돈 뒤 Ready 면 true, Failed 는 곧바로 false 로 돌아온다(시간 초과는 `SubmitWhileBusyRetriesBusyButNotRejected`)
  */
-SW_TEST_CASE( RHITransferTest, WaitWhilePendingStopsOnCompleteFailedAndTimeout )
+SW_TEST_CASE( RHITransferTest, WaitForTransferStopsOnReadyAndFailed )
 {
-    SW_EXPECT_LOG( "RHI.TransferTimedOut" );
-    int32 pollCount{ 0 };
-    SW_EXPECT_TRUE( RHITransferUtilTestAccess::waitWhilePending( [&pollCount]()
-    { return ++pollCount >= 3 ? AsyncLoadState::Ready : AsyncLoadState::Pending; } ) == RHIWaitResult::Completed );
-    SW_EXPECT_EQUAL( 3, pollCount );
+    FakeTransferFactory     factory;
+    const RHITransferTicket ticket{ 1, kFakeDeviceGeneration };
+    factory._pendingCountBeforeFinal = 2;
+    SW_EXPECT_TRUE( RHITransferUtil::waitForTransfer( factory, ticket ) );
+    SW_EXPECT_EQUAL( 3u, factory._pollCount );
 
-    pollCount = 0;
-    SW_EXPECT_TRUE( RHITransferUtilTestAccess::waitWhilePending( [&pollCount]()
-    {
-        ++pollCount;
-        return AsyncLoadState::Failed;
-    } ) == RHIWaitResult::Failed );
-    SW_EXPECT_EQUAL( 1, pollCount );
-
-    SW_EXPECT_TRUE( RHITransferUtilTestAccess::waitWhilePending( []()
-    { return AsyncLoadState::Pending; }, Duration::zero() ) == RHIWaitResult::TimedOut );
+    factory._pollCount               = 0;
+    factory._pendingCountBeforeFinal = 0;
+    factory._finalStatus             = AsyncLoadState::Failed;
+    SW_EXPECT_FALSE( RHITransferUtil::waitForTransfer( factory, ticket ) );
+    SW_EXPECT_EQUAL( 1u, factory._pollCount );
 }
 
 /**
@@ -710,9 +692,7 @@ SW_TEST_CASE( RHITransferTest, PendingReadbackDiscardsWhatIsNeverTaken )
         RHITransferUtil::PendingReadback pending{
             factory, RHITransferTicket{ 4, kFakeDeviceGeneration }
         };
-        const RHIWaitResult result = RHITransferUtilTestAccess::waitWhilePending( [&pending]()
-        { return pending.poll(); }, Duration::zero() );
-        SW_EXPECT_TRUE( result == RHIWaitResult::TimedOut );
+        SW_EXPECT_TRUE( pending.poll() == AsyncLoadState::Pending ); // 기다리다 포기하고 놓는다
     }
     SW_EXPECT_EQUAL( 3u, factory._discardCount );
 }

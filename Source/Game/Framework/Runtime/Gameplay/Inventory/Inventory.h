@@ -359,6 +359,8 @@ namespace sw
          * @details 이 모양을 바꾸면 이것이나 `Inventory` 를 품은 상태 형식(INVT · CEQP · AUCT · DLVB · DLVJ · STAL · CRFT · SHOP · STVT · HPLT 와 가방을 든 키트의 게임 모드 상태 · VXSV)이 모두 바뀐다. 배포 뒤에는 그 형식마다 올리기 단계를 더한다(`StateFormatDesc`).
          */
         static void serializeSlot( StateIO& io, InventorySlot& inoutSlot );
+        /** @brief 개수 + 조각들(`serializeSlot`)입니다. 조각 묶음을 든 상태(제작 재료 · 되사기 · 소포 · 가판대)가 모두 이 형식을 쓴다. */
+        static void serializeSlots( StateIO& io, vector<InventorySlot>& inoutListSlot );
         /** @brief `serializeSlot` 하나의 최소 바이트입니다 — 낱값(`InventorySlot::kValueStateBytes`) + 꾸미기 판(4) + 꾸미기 수 · 부품 수 · 끼운 것 수 · 진화 기록 수 · 부옵션 수(20). 담은 개수를 읽을 때 남은 바이트로 거르는 데 쓴다. */
         static constexpr uint32 kSlotStateMinBytes = InventorySlot::kValueStateBytes + 24;
 

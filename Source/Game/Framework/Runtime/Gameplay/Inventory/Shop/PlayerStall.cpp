@@ -14,14 +14,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct PlayerStallInternal
-        {
-            static constexpr uint32 kListingMinBytes = Inventory::kSlotStateMinBytes + 16; ///< 조각 + 값(8) + 번호 · 날(8)
-        };
-    } // namespace
-
     PlayerStall::PlayerStall( const ItemCatalog& catalog, const StallRules& desc )
         : _listListing{}
         , _listExpired{}
@@ -117,36 +109,18 @@ namespace sw
         io.value( _soldCount );
         io.value( _day );
         io.value( _nextID );
-        uint32 listingCount = static_cast<uint32>( _listListing.size() );
-        io.serializeCount( PlayerStallInternal::kListingMinBytes, listingCount );
         const bool bCountsValid = 0 <= _soldCount && 0 <= _day;
         const bool bMoneyValid  = 0 <= _earnings && 0 < _nextID;
-        const bool bHeaderValid = bCountsValid && bMoneyValid;
-        if ( io.validate( bHeaderValid ) == false || io.isOk() == false )
-            return;
-        if ( io.isReading() )
-            _listListing.assign( listingCount, StallListing{} );
-        for ( StallListing& listing : _listListing )
+        io.validate( bCountsValid && bMoneyValid );
+        io.list( _listListing, [this]( StateIO& listingIO, StallListing& listing )
         {
-            Inventory::serializeSlot( io, listing._piece );
-            io.value( listing._askPrice );
-            io.value( listing._id );
-            io.value( listing._daysListed );
+            Inventory::serializeSlot( listingIO, listing._piece );
+            listingIO.value( listing._askPrice );
+            listingIO.value( listing._id );
+            listingIO.value( listing._daysListed );
             const bool bListingValid = 0 < listing._askPrice && listing._askPrice <= kMaxAskPrice && 0 < listing._id && listing._id < _nextID;
-            const bool bPieceValid   = listing._piece.isEmpty() == false;
-            const bool bValid        = bListingValid && bPieceValid;
-            if ( io.validate( bValid ) == false || io.isOk() == false )
-                return;
-        }
-        uint32 expiredCount = static_cast<uint32>( _listExpired.size() );
-        io.serializeCount( Inventory::kSlotStateMinBytes, expiredCount );
-        if ( io.isOk() == false )
-            return;
-        if ( io.isReading() )
-            _listExpired.assign( expiredCount, InventorySlot{} );
-        for ( InventorySlot& piece : _listExpired )
-        {
-            Inventory::serializeSlot( io, piece );
-        }
+            listingIO.validate( bListingValid && listing._piece.isEmpty() == false );
+        } );
+        Inventory::serializeSlots( io, _listExpired );
     }
 } // namespace sw

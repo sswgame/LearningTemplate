@@ -2,16 +2,22 @@
 
 #include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
-#include "Core/String/FormatString.h"
 
-#include "Editor/Shell/Backend/IImGuiPlatformBackend.h"
 #include "Editor/Base/Commands/Asset/EditorAssetClassifier.h"
 #include "Editor/Base/Commands/Scene/EditorViewportPreview.h"
 #include "Editor/Base/Config/EditorAppearanceConfig.h"
 #include "Editor/Base/Config/EditorIconGlyphTable.h"
+#include "Editor/Base/Config/EditorThemeConfig.h"
 #include "Editor/Base/EditorSelfTestCase.h"
+#include "Editor/Base/Workspace/Asset/EditorAssetType.h"
+#include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Base/Workspace/View/EditorRenderViewSubsystem.h"
+#include "Editor/Shell/Backend/IImGuiPlatformBackend.h"
 #include "Editor/Shell/GUI/EditorChrome.h"
 #include "Editor/Shell/GUI/Panel/EditorDockLayout.h"
 #include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
@@ -19,11 +25,6 @@
 #include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Shell/Input/Model/EditorSearchItem.h"
 #include "Editor/Shell/Widget/EditorWidgets.h"
-#include "Editor/Base/Workspace/Asset/EditorAssetType.h"
-#include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"
-#include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
-#include "Editor/Base/Workspace/View/EditorRenderViewSubsystem.h"
 
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
@@ -31,7 +32,6 @@
 #include "Engine/Text/Localization/LocalizedText.h"
 
 #include "Unit/Editor/Shell/GUI/EditorSelfTestUtil.h"
-#include "Editor/Base/Config/EditorThemeConfig.h"
 #include "Unit/Editor/Shell/GUI/Popup/QuickSearchPopupTestAccess.h"
 
 #include <imgui.h>
@@ -52,7 +52,7 @@ namespace sw::editor
             }
 
             // ------------------------------------------------------------------------------
-            // theme.palette: 아직 쓰는 곳이 없는 팔레트 아홉 개를 확인한다. 창, 패널, 테두리 색, 액센트와 흐린 글자 색이다
+            // theme.palette: 팔레트를 확인한다. 창, 패널, 테두리 색과 액센트 · 흐린 글자 색이다
             // ------------------------------------------------------------------------------
             static test::TestStep runPaletteFollowsTheTheme( test::TestStepContext& context )
             {
@@ -90,7 +90,7 @@ namespace sw::editor
                     // px 값은 DPI 배율을 곱해 넣는다
                     (void)context.expect( EditorSelfTestUtil::isNear( ImGui::GetStyle().ItemSpacing.x, EditorPx{ 1.0f }.toScreen(), MathUtil::kLooseEpsilon ), "EditorStyleVar does not apply the DPI scale to a px value" );
                     const ScopedEditorStyle::Pushed pushed = ScopedEditorStyle::pushDetached( {
-                                                                                                { ImGuiCol_Border, SW_THEME_COLOR( "Base", "Accent" ) }
+                                                                                                  { ImGuiCol_Border, SW_THEME_COLOR( "Base", "Accent" ) }
                     },
                                                                                               { { ImGuiStyleVar_FrameRounding, EditorPx{ 2.0f } } } );
                     ScopedEditorStyle::popDetached( pushed );
@@ -278,8 +278,8 @@ namespace sw::editor
                 static test::TestStep runEveryPanelDraws( test::TestStepContext& context )
                 {
                     EditorPanelCollectionSubsystem& panels    = editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>();
-                    EveryPanelTestState&          testState     = context.getTestState<EveryPanelTestState>();
-                    const uint32                  stepIndex = context.getStepIndex();
+                    EveryPanelTestState&            testState = context.getTestState<EveryPanelTestState>();
+                    const uint32                    stepIndex = context.getStepIndex();
                     if ( stepIndex > testState._listItem.size() )
                         return test::TestStep::Done;
                     if ( stepIndex == 0 )
@@ -398,8 +398,8 @@ namespace sw::editor
                 static float32 fakeWindowDPIScale( ImGuiViewport* pViewport )
                 {
                     (void)pViewport;
-                    test::TestStepContext* pContext = test::TestStepContext::findRunningStepContext();
-                    const DPITestState*    pTestState   = pContext != nullptr ? pContext->findTestState<DPITestState>() : nullptr;
+                    test::TestStepContext* pContext   = test::TestStepContext::findRunningStepContext();
+                    const DPITestState*    pTestState = pContext != nullptr ? pContext->findTestState<DPITestState>() : nullptr;
                     return ::sw::internal::LowLevelReportUtil::requireNonNull( pTestState, SW_FUNCTION_SIGNATURE )._fakeScale; // 프로브가 사라지면 소멸자가 콜백을 되돌리므로, 걸려 있는 동안에는 항상 있다
                 }
                 static test::TestStep runDPIMonitorScaleFollows( test::TestStepContext& context )
@@ -409,7 +409,7 @@ namespace sw::editor
                     constexpr uint32 kCheckScaleStep  = 1;
                     constexpr uint32 kCheckWindowStep = 2;
 
-                    DPITestState&    testState      = context.getTestState<DPITestState>();
+                    DPITestState&    testState  = context.getTestState<DPITestState>();
                     ImGuiPlatformIO& platformIO = ImGui::GetPlatformIO();
                     const uint32     stepIndex  = context.getStepIndex();
                     if ( stepIndex == 0 )

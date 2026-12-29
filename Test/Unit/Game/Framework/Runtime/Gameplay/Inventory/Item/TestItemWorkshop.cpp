@@ -21,15 +21,6 @@
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw
-{
-    /** @struct EquipmentTestAccess @brief `Equipment` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct EquipmentTestAccess
-    {
-        static EquipResult unequip( Equipment& self, const hashed_string& slot, vector<InventorySlot>& outListRemoved ) { return self.unequip( slot, outListRemoved ); }
-    };
-} // namespace sw
-
 SW_TEST_FILE_BEGIN( TestItemWorkshop )
 
 using namespace sw;
@@ -185,7 +176,7 @@ SW_TEST_CASE( ItemWorkshopTest, ScreenPicksFirstFreeAndLastFilledSocket )
     SW_REQUIRE_TRUE( bag.addStack( ItemWorkshopTestUtil::makePiece( "blade" ) ) );
     SW_REQUIRE_TRUE( bag.addStack( ItemWorkshopTestUtil::makePiece( "gem" ) ) );
     SW_REQUIRE_TRUE( bag.addStack( ItemWorkshopTestUtil::makePiece( "rune" ) ) );
-    const int32 blade = ItemWorkshopTestUtil::findSlot( bag, "blade" );
+    const int32 blade      = ItemWorkshopTestUtil::findSlot( bag, "blade" );
     const int32 mismatched = ItemWorkshopTestUtil::findSlot( bag, "rune" );
     const int32 gem        = ItemWorkshopTestUtil::findSlot( bag, "gem" );
 
@@ -424,7 +415,8 @@ SW_TEST_CASE( ItemWorkshopTest, TagTierEffectsFollowTheWornTagCount )
     SW_REQUIRE_EQUAL( size_t( 2 ), listEffect.size() ); // 채운 단계가 모두 걸린다
     SW_EXPECT_TRUE( listEffect[1]._effectID == hashed_string( "GE_Blaze" ) );
 
-    SW_REQUIRE_TRUE( EquipmentTestAccess::unequip( equipment, hashed_string( "Head" ), listRemoved ) == EquipResult::Ok );
+    Inventory bag{ items, 1 };
+    SW_REQUIRE_TRUE( equipment.unequipToInventory( hashed_string( "Head" ), bag ) );
     equipment.collectWornEffects( listEffect );
     SW_REQUIRE_EQUAL( size_t( 1 ), listEffect.size() );
     SW_EXPECT_TRUE( listEffect[0]._effectID == hashed_string( "GE_Spark" ) );
@@ -661,7 +653,7 @@ SW_TEST_CASE( ItemWorkshopTest, StateRefusesQualityOnAnEmptySocket )
     const auto writeWithEmptySocketQuality = [&items]( int32 quality )
     {
         InventorySlot piece = ItemWorkshopTestUtil::makePiece( "blade" );
-        piece._listSocketed.push_back( SocketedItem{ hashed_string{}, quality } ); // 0 번 칸: 비었다
+        piece._listSocketed.push_back( SocketedItem{ hashed_string{}, quality } );  // 0 번 칸: 비었다
         piece._listSocketed.push_back( SocketedItem{ hashed_string( "gem" ), 0 } ); // 1 번 칸: 보석
         Inventory original{ items, 1 };
         (void)original.addStack( piece ); // 개체 상태가 있는 조각은 빈 칸에 그대로 놓인다

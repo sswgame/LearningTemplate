@@ -18,7 +18,6 @@ namespace sw::editor
     {
         static constexpr const utf8* kOnSaved = "onSaved";
 
-        static void clearStatus( CatalogFileSession& self ) { self._status.clear(); }
         static void onSaved( CatalogFileSession& self, string replacedText ) { test::ReflectedMethod<void( string )>::call( self, kOnSaved, std::move( replacedText ) ); }
     };
 } // namespace sw::editor

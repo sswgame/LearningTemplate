@@ -275,7 +275,11 @@ namespace sw
         template <typename T>
         [[nodiscard]] static expected<T> readConfig( const ConfigFileID<T>& file )
         {
-            return readConfigAt<T>( resolveProjectPath( file.getPath() ), file.getPath(), file.getSection() );
+            const expected<string> text = readSectionText( resolveProjectPath( file.getPath() ), file.getPath(), file.getSection() );
+            if ( text.has_value() == false )
+                return unexpected( text.error() );
+            const string label = makeSourceLabel( file.getPath(), file.getSection() );
+            return parseConfig<T>( *text, label.c_str() );
         }
         /** @brief 설정 자리의 표시 글입니다 — 섹션이 없으면 @p pPath, 있으면 `경로:섹션`(`readConfig` 의 오류 대상 · 로그 출처). */
         [[nodiscard]] static string makeSourceLabel( const utf8* pPath, const utf8* pSection );
@@ -341,8 +345,6 @@ namespace sw
         [[nodiscard]] static bool collectEqualKeys( const void* pLeft, const void* pRight, const TypeInfo& typeInfo, string_view jsonString, vector<string>& outListKey );
 
     private:
-        friend struct ConfigSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 형식 없는 검사 함수 자리(`validateConfig` · `reportConfigValidation`)에 넘길 @p T 의 `validate` 입니다. */
         template <typename T>
         static void callValidate( const void* pConfig, ValidationContext& context )
@@ -351,10 +353,11 @@ namespace sw
         }
 
         /**
-         * @brief 설정 파일 @p path 를 `_base` 사슬까지 합쳐 읽습니다(`readConfigAt`, `readConfigText`). @p pSection 이 있으면 합친 글의 맨 위 키 값만 JSON 글로 돌려줍니다.
+         * @brief 설정 파일 @p path 를 `_base` 사슬까지 합쳐 읽습니다(`readConfig`, `readConfigText`). @p pSection 이 있으면 합친 글의 맨 위 키 값만 JSON 글로 돌려줍니다.
          * @return 파일 · 섹션이 없으면 `NotFound`(로그 없음), 읽거나 바탕을 합치지 못하면 `ExternalFailure`, JSON 이 아니거나 섹션이 객체가 아니면 `InvalidArgument` 입니다. 오류 대상은 @p pPathLabel 이다.
          */
-        [[nodiscard]] static expected<string> readSectionText( const DiskPath& path, const utf8* pPathLabel, const utf8* pSection );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static expected<string> readSectionText( const DiskPath& path, const utf8* pPathLabel, const utf8* pSection );
         /**
          * @brief @p source 의 층(바탕 → 덮어쓰기 → 품질 단계)을 합친 글을 @p outJSON 에 씁니다. @p outLabel 은 오류 표시용 출처입니다.
          * @return 디스크 바탕이 없으면 `Missing`(로그 없음), 읽거나 합치지 못하면 `Invalid`(오류를 남겼다)입니다. 구운 출처는 `Missing` 이 없다.
@@ -571,17 +574,6 @@ namespace sw
             if ( read != ReadResult::Read )
                 return read;
             return loadConfigFromDetachedText<T>( jsonString, label.c_str() ) ? ReadResult::Read : ReadResult::Invalid;
-        }
-
-        /** @brief 디스크 경로를 받는 `readConfig` 입니다(테스트). @p pPathLabel 은 오류 대상 · 로그에 적을 경로 글입니다. */
-        template <typename T>
-        [[nodiscard]] static expected<T> readConfigAt( const DiskPath& path, const utf8* pPathLabel, const utf8* pSection )
-        {
-            const expected<string> text = readSectionText( path, pPathLabel, pSection );
-            if ( text.has_value() == false )
-                return unexpected( text.error() );
-            const string label = makeSourceLabel( pPathLabel, pSection );
-            return parseConfig<T>( *text, label.c_str() );
         }
 
     private:

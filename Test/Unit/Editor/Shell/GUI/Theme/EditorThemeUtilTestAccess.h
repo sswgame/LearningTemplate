@@ -7,6 +7,8 @@
 
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
+
 #if defined( SW_SHIPPING )
     #error "EditorThemeUtilTestAccess.h is test-only"
 #endif

@@ -9,19 +9,6 @@
 
 #include <utility>
 
-namespace sw::editor
-{
-    /** @struct EditSnapshotHistoryTestAccess @brief `EditSnapshotHistory` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct EditSnapshotHistoryTestAccess
-    {
-        template <typename Object, typename... Args>
-        static decltype( auto ) cancelLast( Object& self, Args&&... args )
-        {
-            return self.cancelLast( std::forward<Args>( args )... );
-        }
-    };
-} // namespace sw::editor
-
 SW_TEST_FILE_BEGIN( TestEditorDocumentState )
 
 using namespace sw;
@@ -190,7 +177,7 @@ SW_TEST_CASE( EditorDocumentStateTest, ResetDropsHeldSpan )
     SW_EXPECT_EQUAL( size_t{ 0 }, stack.getCommandCount() );
 }
 
-/** @brief [EditorDocumentStateTest] 기록은 받은 명령 스택이다 — 그 스택의 Ctrl+Z(스택 undo)가 모델을 되돌리고, 열린 상호작용 동안은 거절하며, 거절한 편집은 다시 하기에도 남지 않는다 */
+/** @brief [EditorDocumentStateTest] 기록은 받은 명령 스택이다 — 그 스택의 Ctrl+Z(스택 undo)가 모델을 되돌리고, 열린 상호작용 동안은 거절한다 */
 SW_TEST_CASE( EditorDocumentStateTest, TheHistoryIsTheGivenCommandStack )
 {
     CommandStack      stack{ kTestLimit };
@@ -207,12 +194,6 @@ SW_TEST_CASE( EditorDocumentStateTest, TheHistoryIsTheGivenCommandStack )
     SW_EXPECT_EQUAL( 1, testState._current );
     SW_REQUIRE_TRUE( stack.redo() );
     SW_EXPECT_EQUAL( 2, testState._current );
-
-    testState.edit( 3 );
-    EditSnapshotHistoryTestAccess::cancelLast( testState._state ); // 편집을 거절했다
-    SW_EXPECT_EQUAL( 2, testState._current );
-    SW_EXPECT_FALSE( stack.canRedo() );
-    SW_EXPECT_EQUAL( size_t{ 2 }, stack.getCommandCount() );
 }
 
 /** @brief [EditorDocumentStateTest] 모델이 사라지거나 문서를 다시 읽으면 그 명령만 묶은 스택에서 빠진다 — 다른 모델의 명령은 남는다 */

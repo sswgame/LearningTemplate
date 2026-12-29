@@ -120,8 +120,6 @@ namespace sw
         const SequenceAsset& getAsset() const { return _asset; }
 
     private:
-        friend struct SequencePlayerTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 재생 범위를 에셋 전체로 되돌리고 멈춥니다. */
         void resetToAsset();
         /** @brief 틱 위치 @p ticks 의 프레임입니다(내림). */

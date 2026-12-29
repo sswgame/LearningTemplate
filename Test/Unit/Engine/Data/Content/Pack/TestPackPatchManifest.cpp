@@ -6,6 +6,7 @@
 #include "Core/File/PlatformFileUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Memory/Memory.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Content/Pack/PackChunkManifest.h"
 #include "Engine/Data/Content/Pack/PackManager.h"
@@ -431,7 +432,7 @@ SW_TEST_CASE( PackPatchTest, PatchOverTwoGiBIsAccepted )
     SW_REQUIRE_TRUE( reader.open( DiskContentFileSource{}, packPath, &trust ) );
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( reader.readFile( entryPath, ByteRange::whole(), bytes ) );
-    SW_EXPECT_TRUE( string_view( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() ) == payload );
+    SW_EXPECT_TRUE( StringUtil::viewBytes( bytes ) == payload );
     reader.close();
     SW_EXPECT_TRUE( FileUtil::removeFile( packPath ).has_value() );
 }

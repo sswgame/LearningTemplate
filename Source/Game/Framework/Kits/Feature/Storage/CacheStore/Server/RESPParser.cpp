@@ -51,7 +51,7 @@ namespace sw
 
     string_view RESPValue::getText() const
     {
-        return string_view{ reinterpret_cast<const utf8*>( _bytes.data() ), _bytes.size() };
+        return StringUtil::viewBytes( _bytes );
     }
 
     bool RESPValue::isText( string_view text ) const

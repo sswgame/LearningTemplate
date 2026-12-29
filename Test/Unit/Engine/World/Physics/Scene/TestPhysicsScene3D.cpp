@@ -22,31 +22,6 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
 
-namespace sw
-{
-    /** @struct PhysicsJointDescTestAccess @brief `PhysicsJointDesc` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct PhysicsJointDescTestAccess
-    {
-        template <typename Object, typename... Args>
-        static decltype( auto ) isDistanceValid( Object& self, Args&&... args )
-        {
-            return self.isDistanceValid( std::forward<Args>( args )... );
-        }
-
-        template <typename Object, typename... Args>
-        static decltype( auto ) isHingeValid( Object& self, Args&&... args )
-        {
-            return self.isHingeValid( std::forward<Args>( args )... );
-        }
-
-        template <typename Object, typename... Args>
-        static decltype( auto ) isSliderValid( Object& self, Args&&... args )
-        {
-            return self.isSliderValid( std::forward<Args>( args )... );
-        }
-    };
-} // namespace sw
-
 SW_TEST_FILE_BEGIN( TestPhysicsScene3D )
 
 using namespace sw;
@@ -1216,9 +1191,9 @@ SW_TEST_CASE( PhysicsScene3DTest, JointDescIsValidatedBeforeJolt )
     flatHinge._bLimitsEnabled = true;
     flatHinge._minLimit       = 0.2f;
     flatHinge._maxLimit       = 0.5f;
-    SW_EXPECT_FALSE( PhysicsJointDescTestAccess::isHingeValid( flatHinge ) );
+    SW_EXPECT_FALSE( flatHinge.validate() );
     flatHinge._minLimit = -0.2f;
-    SW_EXPECT_TRUE( PhysicsJointDescTestAccess::isHingeValid( flatHinge ) );
+    SW_EXPECT_TRUE( flatHinge.validate() );
 
     PhysicsJointDesc3D cone;
     cone._bodyA                        = body;
@@ -1294,9 +1269,9 @@ SW_TEST_CASE( PhysicsScene3DTest, DistanceJointUsesSharedRule )
     PhysicsJointDesc2D flat;
     flat._type    = PhysicsJointType::Distance;
     flat._anchorB = float2{ 0.0f, 1.0f };
-    SW_EXPECT_TRUE( PhysicsJointDescTestAccess::isDistanceValid( flat ) );
+    SW_EXPECT_TRUE( flat.validate() );
     flat._anchorB = float2{};
-    SW_EXPECT_FALSE( PhysicsJointDescTestAccess::isDistanceValid( flat ) );
+    SW_EXPECT_FALSE( flat.validate() );
 }
 
 /**
@@ -1352,9 +1327,9 @@ SW_TEST_CASE( PhysicsScene3DTest, SliderJointUsesSharedRule )
     flat._bLimitsEnabled = true;
     flat._minLimit       = 0.0f;
     flat._maxLimit       = 2.0f;
-    SW_EXPECT_TRUE( PhysicsJointDescTestAccess::isSliderValid( flat ) );
+    SW_EXPECT_TRUE( flat.validate() );
     flat._minLimit = 0.1f;
-    SW_EXPECT_FALSE( PhysicsJointDescTestAccess::isSliderValid( flat ) );
+    SW_EXPECT_FALSE( flat.validate() );
 }
 
 /**

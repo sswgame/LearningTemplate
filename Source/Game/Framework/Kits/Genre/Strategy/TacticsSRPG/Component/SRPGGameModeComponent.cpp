@@ -107,8 +107,14 @@ namespace sw
 
     optional<SRPGBattlefield> SRPGGameModeComponent::makeField( const SRPGMissionLayout& layout ) const
     {
+        const SRPGTerrainDef* const pDefaultTerrain = _pCatalog->findTerrain( layout._defaultTerrain.key() );
+        if ( pDefaultTerrain == nullptr )
+        {
+            SW_LOG_ERROR_ID( "SRPG.UnknownDefaultTerrain", "SRPG game mode: mission '%#' names an unknown default terrain '%#'; the battle does not open", layout._type.c_str(), layout._defaultTerrain.c_str() );
+            return nullopt;
+        }
         optional<SRPGBattlefield> field;
-        field.emplace( *_pCatalog, layout._width, layout._height, layout._defaultTerrain.key(), _campaign.getMissionSeed() ); // 규칙은 카탈로그의 `<Rules>` 다
+        field.emplace( *_pCatalog, layout._width, layout._height, *pDefaultTerrain, _campaign.getMissionSeed() ); // 규칙은 카탈로그의 `<Rules>` 다
         // 지형은 유닛보다 먼저 칠한다(놓을 칸의 이동 비용이 지형으로 정해진다). 칠한 칸 수가 사각형과 다르면 격자 밖이거나 모르는 지형이다.
         for ( const SRPGTerrainPatch& patch : layout._listTerrainPatch )
         {
@@ -539,8 +545,9 @@ namespace sw
             io.value( restoredCampaign );
             if ( io.isOk() == false )
                 return;
-            const SRPGMissionLayout* const pLayout = findMissionLayout( restoredCampaign );
-            if ( pLayout == nullptr )
+            const SRPGMissionLayout* const pLayout         = findMissionLayout( restoredCampaign );
+            const SRPGTerrainDef* const    pDefaultTerrain = pLayout != nullptr ? _pCatalog->findTerrain( pLayout->_defaultTerrain.key() ) : nullptr;
+            if ( pDefaultTerrain == nullptr )
             {
                 io.fail();
                 return;
@@ -548,7 +555,7 @@ namespace sw
             // 같은 카탈로그 · 같은 크기로 새로 지은 전장에 읽고 끝까지 맞을 때만 갈아 끼운다(`StateIO::valueInitialized` 는 기본 생성을 요구해 못 쓴다).
             // 꺼내기 표는 대입이 옮기지 않아 이 디렉터의 표가 그대로다. 고른 유닛 · 결과는 상태 칸이다(`GameModeComponent::serializeState`).
             optional<SRPGBattlefield> restored;
-            restored.emplace( *_pCatalog, pLayout->_width, pLayout->_height, pLayout->_defaultTerrain.key(), restoredCampaign.getMissionSeed() );
+            restored.emplace( *_pCatalog, pLayout->_width, pLayout->_height, *pDefaultTerrain, restoredCampaign.getMissionSeed() );
             io.value( *restored );
             if ( io.isOk() == false )
                 return;

@@ -188,8 +188,6 @@ namespace sw
         };
 
     private:
-        friend struct RHITransferUtilTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 시간 초과 오류를 로그로 남깁니다(템플릿 본문이 로그 매크로를 헤더에 들이지 않게 cpp 에 둡니다). */
         static void reportTimeout( Duration timeout );
         /** @brief 기다리는 `iteration` 번째 걸음입니다. 처음 `kYieldCountBeforeSleep` 번은 다른 스레드에 양보하고, 그 뒤로는 `kSleep` 만큼 잡니다. */
@@ -208,7 +206,7 @@ namespace sw
 
         /**
          * @brief 폴링 함수 `poll()`(`AsyncLoadState` 를 돌려주는 호출 가능한 것)가 `Pending` 을 벗어날 때까지 되풀이합니다.
-         * @details 템플릿인 까닭은 가짜 폴링으로 시간 초과와 `Failed` 경로를 디바이스 없이 테스트하기 위해서다. 실제 호출은 장치를 받는 오버로드가 한다.
+         * @details 제출 되풀이(`submitWhileBusy`)와 티켓 대기(`waitForTransfer`)가 같은 되풀이를 쓴다.
          * @return `Ready`, `Failed`, 또는 시간이 다 되면 오류를 남기고 `TimedOut` 입니다.
          */
         template <typename PollFunction>

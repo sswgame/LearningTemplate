@@ -5,7 +5,6 @@
 #include "Game/Framework/Plugin/Editor/GameplayTools/Schedule/Model/ScheduleEditModel.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Editor/Panels/Asset/Catalog/Model/CatalogFileSessionTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestScheduleEditModel )
 
@@ -147,7 +146,7 @@ SW_TEST_CASE( ScheduleEditModelTest, OverlappingEditIsRefused )
     // 거절한 이유는 한 번만 보고한다 — 움직일 것이 없던 다음 명령이 낡은 이유를 다시 적지 않는다
     model.editSession().reportEdit( false );
     SW_EXPECT_FALSE( model.getSession().getStatus().empty() );
-    CatalogFileSessionTestAccess::clearStatus( model.editSession() );
+    model.editSession().setStatus( "" );
     SW_EXPECT_FALSE( model.moveBlockEdge( kMorningBlock, EditorTimelineDragTarget::SectionEnd, 0 ) );
     model.editSession().reportEdit( false );
     SW_EXPECT_TRUE( model.getSession().getStatus().empty() );

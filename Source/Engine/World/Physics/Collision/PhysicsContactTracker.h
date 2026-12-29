@@ -410,8 +410,6 @@ namespace sw
         }
 
     private:
-        friend struct PhysicsContactTrackerTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         template <typename TResolveBody>
         static bool tryResolveSavedBody( const SavedBody& saved, const TResolveBody& resolveBody, PhysicsContactBody& outBody )
         {

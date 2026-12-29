@@ -3,13 +3,13 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Asset/PrefabAssetType.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Gameplay/Behavior/GameActionCall.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
-#include "Engine/Data/Serialization/Serializer/Archive.h"
-#include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
@@ -26,19 +26,10 @@
 #include "Framework/TestFlags.h"
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
 #include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Gimmick/GimmickComponentTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Gimmick/GimmickNodeRegistryTestAccess.h"
-#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Gimmick/GimmickTestUtil.h"
-
-namespace sw
-{
-    /** @struct GimmickTestAccess @brief `Gimmick` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct GimmickTestAccess
-    {
-        static float32 getFloatState( const Gimmick& self, int32 node, int32 slot ) { return self.getFloatState( node, slot ); }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestGimmick )
 
@@ -481,7 +472,8 @@ SW_TEST_CASE( GimmickTest, AssetParameterResolvesTheReferenceAndItsType )
 {
     vector<AssetIndexLayer> listLayer;
     listLayer.push_back( AssetIndexLayer{
-        "test", { AssetIndexEntry{ *AssetGUID::tryParse( "0000000000000000000000000000f1e3" ), "game/x/prefabs/barrel.prefab.xml" }, AssetIndexEntry{ *AssetGUID::tryParse( "0000000000000000000000000000f1e4" ), "game/x/sounds/bang.ogg" } }
+        "test",
+        { AssetIndexEntry{ *AssetGUID::tryParse( "0000000000000000000000000000f1e3" ), "game/x/prefabs/barrel.prefab.xml" }, AssetIndexEntry{ *AssetGUID::tryParse( "0000000000000000000000000000f1e4" ), "game/x/sounds/bang.ogg" } }
     } );
     const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( listLayer ) ) };
     GimmickNodeRegistry          registry;
@@ -589,10 +581,10 @@ SW_TEST_CASE( GimmickTest, ImpulsesLastOneStep )
     fixture._circuit.addTriggerImpulse( fixture._trigger, 2.0f );
     fixture._circuit.addTriggerImpulse( fixture._trigger, 3.0f );
     fixture._circuit.step();
-    SW_EXPECT_NEAR( 5.0f, GimmickTestAccess::getFloatState( fixture._circuit, fixture._trigger, 0 ), 1e-5f );
+    SW_EXPECT_NEAR( 5.0f, fixture._circuit.getActuatorValue( fixture._trigger ), 1e-5f );
     fixture._circuit.step();
-    SW_EXPECT_NEAR( 5.0f, GimmickTestAccess::getFloatState( fixture._circuit, fixture._trigger, 0 ), 1e-5f );
-    SW_EXPECT_NEAR( 0.0f, GimmickTestAccess::getFloatState( fixture._circuit, fixture._trigger, 9 ), 1e-5f ); // 없는 칸
+    SW_EXPECT_NEAR( 5.0f, fixture._circuit.getActuatorValue( fixture._trigger ), 1e-5f );
+    SW_EXPECT_EQUAL( 0, fixture._circuit.getIntState( fixture._trigger, 9 ) ); // 없는 칸
     SW_EXPECT_EQUAL( 0, fixture._circuit.getIntState( fixture._trigger, 0 ) );
 }
 
@@ -873,7 +865,7 @@ SW_TEST_CASE( GimmickTest, BuiltinSequenceWrongInputRestart )
     {
         GimmickSequenceFixture fixture( bCountsAsFirst ? R"(<Gimmick><Node id="a" type="Interaction"/><Node id="b" type="Interaction"/><Node id="order" type="Sequence" count="2"/>
   <Wire from="a.OnUsed" to="order.In0"/><Wire from="b.OnUsed" to="order.In1"/></Gimmick>)"
-                                               : R"(<Gimmick><Node id="a" type="Interaction"/><Node id="b" type="Interaction"/><Node id="order" type="Sequence" count="2" wrongCountsAsFirst="0"/>
+                                                       : R"(<Gimmick><Node id="a" type="Interaction"/><Node id="b" type="Interaction"/><Node id="order" type="Sequence" count="2" wrongCountsAsFirst="0"/>
   <Wire from="a.OnUsed" to="order.In0"/><Wire from="b.OnUsed" to="order.In1"/></Gimmick>)" );
         SW_EXPECT_FALSE( fixture.press( "a" ) );
         SW_EXPECT_TRUE( fixture.press( "a" ) ); // b 를 기다리는데 a 다
@@ -885,7 +877,7 @@ SW_TEST_CASE( GimmickTest, BuiltinSequenceWrongInputRestart )
 SW_TEST_CASE( GimmickTest, OutOfRangeSlotValueIsAMismatch )
 {
     GimmickSequenceFixture fixture( R"(<Gimmick><Node id="a" type="Interaction"/><Node id="order" type="Sequence" count="2"/><Wire from="a.OnUsed" to="order.In0"/></Gimmick>)" );
-    GimmickState       saved;
+    GimmickState           saved;
     fixture._circuit.saveState( saved );
     for ( GimmickNodeState& node : saved._listNode )
     {
@@ -903,7 +895,7 @@ SW_TEST_CASE( GimmickTest, OutOfRangeSlotValueIsAMismatch )
 SW_TEST_CASE( GimmickTest, PendingEventCountOutOfRangeIsAMismatch )
 {
     GimmickSequenceFixture fixture( R"(<Gimmick><Node id="a" type="Interaction"/><Node id="order" type="Sequence" count="2"/><Wire from="a.OnUsed" to="order.In0"/></Gimmick>)" );
-    GimmickState       saved;
+    GimmickState           saved;
     fixture._circuit.saveState( saved );
     for ( GimmickNodeState& node : saved._listNode )
     {
@@ -919,7 +911,7 @@ SW_TEST_CASE( GimmickTest, PendingEventCountOutOfRangeIsAMismatch )
 SW_TEST_CASE( GimmickTest, FlagBindingFollowsTheOutput )
 {
     const FlagName                             opened = sw::test::TestRunner::declareTestFlag( "opened" ); // 회로를 읽을 때 대조하므로 먼저 선언한다
-    GimmickSequenceFixture                         fixture( R"(<Gimmick><Node id="go" type="Interaction"/><Node id="order" type="Sequence" count="1"/><Node id="done" type="Flag" flag="opened"/>
+    GimmickSequenceFixture                     fixture( R"(<Gimmick><Node id="go" type="Interaction"/><Node id="order" type="Sequence" count="1"/><Node id="done" type="Flag" flag="opened"/>
   <Wire from="go.OnUsed" to="order.In0"/><Wire from="order.Done" to="done.In"/></Gimmick>)" );
     ValidationContext                          context( "collect" );
     const optional<vector<GimmickFlagBinding>> collected = GimmickFlagBinding::collect( fixture._circuit, context );
@@ -962,7 +954,7 @@ SW_TEST_CASE( GimmickTest, InteractionRisesOncePerUse )
 {
     GimmickSequenceFixture fixture( R"(<Gimmick><Node id="use" type="Interaction"/><Node id="order" type="Counter" target="9"/>
   <Wire from="use.OnUsed" to="order.Count"/></Gimmick>)" );
-    const int32        use = fixture._circuit.findNode( hashed_string( "use" ) ).value();
+    const int32            use = fixture._circuit.findNode( hashed_string( "use" ) ).value();
     fixture._circuit.addTriggerImpulse( use, 1.0f );
     fixture._circuit.step();
     fixture._circuit.addTriggerImpulse( use, 1.0f ); // 바로 다음 스텝
@@ -984,7 +976,7 @@ SW_TEST_CASE( GimmickTest, DamageRisesOncePerDamagedStep )
 {
     GimmickSequenceFixture fixture( R"(<Gimmick><Node id="hit" type="Damage" health="30"/><Node id="order" type="Counter" target="9"/>
   <Wire from="hit.OnDamaged" to="order.Count"/></Gimmick>)" );
-    const int32        hit = fixture._circuit.findNode( hashed_string( "hit" ) ).value();
+    const int32            hit = fixture._circuit.findNode( hashed_string( "hit" ) ).value();
     fixture._circuit.addTriggerImpulse( hit, 5.0f ); // 한 스텝에 세 번
     fixture._circuit.addTriggerImpulse( hit, 5.0f );
     fixture._circuit.addTriggerImpulse( hit, 5.0f );
@@ -1018,15 +1010,15 @@ SW_TEST_CASE( GimmickTest, CheckpointTravelsWithTheObjectState )
     const uint64 checkpointHash = record._pGimmick->getCircuit().computeStateHash();
     record.pulse();
     SW_REQUIRE_TRUE( record._pGimmick->getCircuit().computeStateHash() != checkpointHash );
-    GameObject& owner = record._pGimmick->getOwner();
-    const expected<string> state        = ObjectStateSerializer::save( &owner, SerializeFormat::XML, ObjectSaveParams{ SerializePurpose::Snapshot } );
+    GameObject&            owner = record._pGimmick->getOwner();
+    const expected<string> state = ObjectStateSerializer::save( &owner, SerializeFormat::XML, ObjectSaveParams{ SerializePurpose::Snapshot } );
     SW_REQUIRE_TRUE( state.has_value() );
     vector<uint8> componentState;
     SW_REQUIRE_TRUE( ComponentStateCodec::captureObject( owner, componentState ) );
     SW_REQUIRE_TRUE( componentState.empty() == false );
 
     GimmickCheckpointFixture restored( false );
-    GameObject*          pRestoredOwner = restored._manager.findGameObjectByName( hashed_string( GimmickCheckpointFixture::kOwnerName ) );
+    GameObject*              pRestoredOwner = restored._manager.findGameObjectByName( hashed_string( GimmickCheckpointFixture::kOwnerName ) );
     SW_REQUIRE_NOT_NULL( pRestoredOwner );
     SW_REQUIRE_TRUE( ObjectStateSerializer::load( pRestoredOwner, *state, SerializeFormat::XML, ObjectLoadContext{ SerializePurpose::Snapshot } ) );
     ComponentStateCodec::restoreObject( *pRestoredOwner, componentState ); // 시작 전이라 기믹이 들고 있다가 시작할 때 연다
@@ -1083,7 +1075,7 @@ SW_TEST_CASE( GimmickTest, CheckpointTravelsWithTheStateSnapshot )
     SW_REQUIRE_TRUE( snapshot.write( bytes ) );
 
     GimmickCheckpointFixture other( true ); // 같은 회로, 체크포인트를 잡지 않았다
-    GimmickStateSnapshot received;
+    GimmickStateSnapshot     received;
     SW_REQUIRE_TRUE( received.read( bytes ) == LayoutReadResult::Ok );
     SW_REQUIRE_EQUAL( 1u, received.apply( other._manager ) );
     other._pGimmick->restoreCheckpoint();
@@ -1094,8 +1086,8 @@ SW_TEST_CASE( GimmickTest, CheckpointTravelsWithTheStateSnapshot )
 SW_TEST_CASE( GimmickTest, CircuitActionsPickTheGimmickByName )
 {
     GimmickCheckpointFixture fixture( true );
-    const uint64         initialHash = fixture._pGimmick->getCircuit().computeStateHash();
-    ActionContext        context;
+    const uint64             initialHash = fixture._pGimmick->getCircuit().computeStateHash();
+    ActionContext            context;
     context._world.set<ActionTargetContextKey>( fixture._manager.createGameObject( hashed_string( "Visitor" ) ) );
     const auto run = [&context]( string_view text )
     {
@@ -1175,9 +1167,9 @@ SW_TEST_CASE( GimmickTest, SpawnerHoldsWhileItsLiveCountIsFull )
         return bSpawned;
     };
     SW_EXPECT_TRUE( press( 0.0f ) );
-    SW_EXPECT_FALSE( press( 1.0f ) );                                              // 하나가 살아 있다
+    SW_EXPECT_FALSE( press( 1.0f ) );                                                                       // 하나가 살아 있다
     SW_EXPECT_FALSE( test::GimmickTestUtil::isOutputOn( circuit, spawner, hashed_string( "Exhausted" ) ) ); // 막힌 누름은 누계에 세지 않았다
-    SW_EXPECT_TRUE( press( 0.0f ) );                                               // 그것이 사라지면 다시 낸다
+    SW_EXPECT_TRUE( press( 0.0f ) );                                                                        // 그것이 사라지면 다시 낸다
     SW_EXPECT_TRUE( test::GimmickTestUtil::isOutputOn( circuit, spawner, hashed_string( "Exhausted" ) ) );  // 누계 2 = maxCount
 }
 

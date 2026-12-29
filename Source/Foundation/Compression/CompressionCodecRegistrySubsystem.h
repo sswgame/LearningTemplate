@@ -74,12 +74,11 @@ namespace sw
         [[nodiscard]] Subscription registerCodec( unique_ptr<ICompressionCodec> codec );
 
     private:
-        friend struct CompressionCodecRegistrySubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 등록 구독 @p id 가 풀렸습니다. 그 타입의 지금 등록이 이 구독이면 거둡니다. */
         void releaseSubscription( uint64 id );
-        /** @brief 걸린 활성 레지스트리를 범위 동안 떼어 둡니다(테스트가 자기 레지스트리를 걸 때). 범위가 끝날 때 슬롯이 비어 있어야 한다. */
-        [[nodiscard]] static ScopedActiveSuspension suspendActive();
+        /** @brief 활성 레지스트리 슬롯입니다. 테스트가 걸린 레지스트리를 범위 동안 떼어 둘 때(`ScopedActiveSuspension`) 받는다. */
+        FUNCTION( TestCallable )
+        static ObserverSlot<CompressionCodecRegistrySubsystem>& getActiveSlot();
         /**
          * @brief 이 프로세스에서 쓸 레지스트리를 슬롯에 겁니다. 소유는 거는 쪽에 있고 토큰을 레지스트리보다 먼저 놓는다. 슬롯을 읽는 것은 `findCodec` 뿐입니다.
          * @note 슬롯의 실체는 `Engine.dll`(Core · Foundation 오브젝트가 들어갑니다)에 하나뿐이라, 로드되는 모듈들도 같은 슬롯을 봅니다.

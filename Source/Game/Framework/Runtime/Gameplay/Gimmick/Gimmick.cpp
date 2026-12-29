@@ -518,15 +518,8 @@ namespace sw
 
     float32 Gimmick::getActuatorValue( int32 node ) const
     {
-        return getFloatState( node, 0 );
-    }
-
-    float32 Gimmick::getFloatState( int32 node, int32 slot ) const
-    {
         const NodeInstance& runtime = _listNode[static_cast<size_t>( node )];
-        if ( slot < 0 || slot >= static_cast<int32>( runtime._pType->_floatStateCount ) )
-            return 0.0f;
-        return _listFloatState[runtime._floatStart + static_cast<uint32>( slot )];
+        return runtime._pType->_floatStateCount > 0 ? _listFloatState[runtime._floatStart] : 0.0f;
     }
 
     int32 Gimmick::getIntState( int32 node, int32 slot ) const

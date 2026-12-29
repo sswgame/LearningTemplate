@@ -4,6 +4,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
+#include "Core/String/StringUtil.h"
 
 #include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
 #include "Foundation/Compression/CompressionStream.h"
@@ -192,7 +193,7 @@ SW_TEST_CASE( CompressionTest, RegisteredCodecIsUsedByStream )
 
     sw::vector<uint8> decompressed;
     SW_EXPECT_TRUE( sw::CompressionStream::decompressBuffer( compressedStream.data(), compressedStream.size(), decompressed ) );
-    const sw::string restored( reinterpret_cast<const utf8*>( decompressed.data() ), decompressed.size() );
+    const sw::string restored( sw::StringUtil::viewBytes( decompressed ) );
     SW_EXPECT_EQUAL( original, restored );
 }
 
@@ -219,7 +220,7 @@ SW_TEST_CASE( CompressionTest, CompressionStreamRoundtrip )
     SW_EXPECT_TRUE( sw::CompressionStream::decompressBuffer( compressedStream.data(), compressedStream.size(), decompressed ) );
     SW_EXPECT_EQUAL( original.size(), decompressed.size() );
 
-    const sw::string restored( reinterpret_cast<const utf8*>( decompressed.data() ), decompressed.size() );
+    const sw::string restored( sw::StringUtil::viewBytes( decompressed ) );
     SW_EXPECT_EQUAL( original, restored );
 
     // 4) 손상된 데이터 방어 검증 (체크섬 불일치) — 원문에 같은 바이트 셋이 잇달지 않아 페이로드는 리터럴 한 덩어리다. 첫 리터럴 바이트를 바꾸면 해제는 되고 체크섬이 막는다.

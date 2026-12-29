@@ -79,7 +79,7 @@ namespace sw
         // 정체성 색인은 모드가 새로 더한 에셋(`mods/` 아래)만 싣는다. 덮어쓰는 기본 에셋은 기본 GUID 를 그대로 지니고, 그 줄은 마운트 검사(`ModSession.IndexOutsideMod`)가 모드 전체를 거절한다.
         if ( AssetPaths::isUnderDomain( relativePath, ModManifest::kModDomainRoot ) == false )
             return;
-        const string_view text( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() );
+        const string_view text = StringUtil::viewBytes( bytes );
         if ( AssetMeta::isSidecarPath( relativePath ) == false )
             return; // 정체성은 곁의 `.meta` 만 든다
         AssetMeta                 meta;
@@ -92,7 +92,7 @@ namespace sw
     {
         if ( StringUtil::endsWith( relativePath, Material::kExtension ) == false )
             return true;
-        const string_view          text( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() );
+        const string_view          text     = StringUtil::viewBytes( bytes );
         const shared_ptr<Material> material = Material::create();
         if ( material->loadFromDetachedText( text ) == false )
         {

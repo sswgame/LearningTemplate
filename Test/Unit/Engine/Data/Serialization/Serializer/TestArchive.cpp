@@ -165,7 +165,7 @@ SW_TEST_CASE( ArchiveTest, ArchiveAllPrimitiveTypesStreaming )
 {
     sw::Archive writeArch;
 
-    const bool       bInBool        = true;
+    const bool       bInBool       = true;
     const uint8      inU8          = 0xEFu;
     const uint16     inU16         = 0xBEEFu;
     const uint32     inU32         = 0xDEADBEEFu;
@@ -387,7 +387,7 @@ SW_TEST_CASE( ArchiveTest, ArchiveSubArchiveAndSectionSlice )
     sw::vector<uint8> outSecA;
     SW_EXPECT_TRUE( readArch.readSection( outSecA ) );
     SW_EXPECT_EQUAL( sectionA.size(), outSecA.size() );
-    SW_EXPECT_EQUAL( sectionA, sw::string( reinterpret_cast<const utf8*>( outSecA.data() ), outSecA.size() ) );
+    SW_EXPECT_EQUAL( sectionA, sw::string( sw::StringUtil::viewBytes( outSecA ) ) );
 
     sw::vector<uint8> outSecEmpty;
     SW_EXPECT_TRUE( readArch.readSection( outSecEmpty ) );
@@ -396,7 +396,7 @@ SW_TEST_CASE( ArchiveTest, ArchiveSubArchiveAndSectionSlice )
     sw::vector<uint8> outSecB;
     SW_EXPECT_TRUE( readArch.readSection( outSecB ) );
     SW_EXPECT_EQUAL( sectionB.size(), outSecB.size() );
-    SW_EXPECT_EQUAL( sectionB, sw::string( reinterpret_cast<const utf8*>( outSecB.data() ), outSecB.size() ) );
+    SW_EXPECT_EQUAL( sectionB, sw::string( sw::StringUtil::viewBytes( outSecB ) ) );
 
     // 2) 서브 아카이브 분할 검증
     sw::Archive packetArch;
@@ -498,6 +498,49 @@ SW_TEST_CASE( ArchiveTest, SecretArchiveWritesSameBytes )
     uint32      value{ 0 };
     reader >> value;
     SW_EXPECT_EQUAL( 9u, value );
+}
+
+/**
+ * @brief [ArchiveTest] 가변 길이 정수(`VarIntUtil` · ZigZag)의 경계값이 최소 바이트로 적히고 그대로 되돌아온다
+ */
+SW_TEST_CASE( ArchiveTest, VarIntAndZigZagBoundaryEncoding )
+{
+    const sw::vector<uint64> listUnsigned{ 0, 1, 127, 128, 16383, 16384, 0xFFFFFFFFull, 0x123456789ABCDEFull, 0xFFFFFFFFFFFFFFFFull };
+    const sw::vector<int64>  listSigned{ 0, -1, -2, 63, -64, -128, -32768, -2147483648ll, -9223372036854775807ll };
+
+    // 1) 개별 바이트 수
+    sw::vector<uint8> bytes;
+    SW_EXPECT_EQUAL( 1ULL, sw::VarIntUtil::encodeVarUint64( 0, bytes ) );
+    SW_EXPECT_EQUAL( 1ULL, sw::VarIntUtil::encodeVarUint64( 127, bytes ) );
+    SW_EXPECT_EQUAL( 2ULL, sw::VarIntUtil::encodeVarUint64( 128, bytes ) );
+    SW_EXPECT_EQUAL( 2ULL, sw::VarIntUtil::encodeVarUint64( 16383, bytes ) );
+    SW_EXPECT_EQUAL( 3ULL, sw::VarIntUtil::encodeVarUint64( 16384, bytes ) );
+    SW_EXPECT_EQUAL( 1ULL, sw::VarIntUtil::encodeVarInt64( -1, bytes ) ); // ZigZag(-1) = 1
+
+    // 2) 한 버퍼에 이어 적은 값이 차례대로 돌아온다
+    bytes.clear();
+    for ( const uint64 value : listUnsigned )
+    {
+        sw::VarIntUtil::encodeVarUint64( value, bytes );
+    }
+    for ( const int64 value : listSigned )
+    {
+        sw::VarIntUtil::encodeVarInt64( value, bytes );
+    }
+    size_t offset{ 0 };
+    for ( const uint64 value : listUnsigned )
+    {
+        uint64 read{ 99 };
+        SW_REQUIRE_TRUE( sw::VarIntUtil::decodeVarUint64( bytes.data(), bytes.size(), offset, read ) );
+        SW_EXPECT_EQUAL( value, read );
+    }
+    for ( const int64 value : listSigned )
+    {
+        int64 read{ 99 };
+        SW_REQUIRE_TRUE( sw::VarIntUtil::decodeVarInt64( bytes.data(), bytes.size(), offset, read ) );
+        SW_EXPECT_EQUAL( value, read );
+    }
+    SW_EXPECT_EQUAL( bytes.size(), offset );
 }
 
 // 결함: 세이브 · 스냅숏의 NaN · 무한대를 그대로 읽어 키트마다 손으로 검사했고 빠뜨린 칸이 남았다 - 읽기 입구가 거절한다.

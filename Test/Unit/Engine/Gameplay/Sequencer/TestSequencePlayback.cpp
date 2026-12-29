@@ -2,6 +2,7 @@
 // 정수 틱 재생(속도 · 역방향 · 반복 · 왕복 · 범위 · 건너뛰기)과 발화 규칙(문턱을 지날 때마다 한 번).
 #include "pch.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
@@ -12,6 +13,13 @@
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Audio/Interface/ISoundPlayer.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/Gameplay/Sequencer/SequenceAsset.h"
+#include "Engine/Gameplay/Sequencer/SequencePlayer.h"
+#include "Engine/Gameplay/Sequencer/SequencePlayerComponent.h"
+#include "Engine/Gameplay/Sequencer/SequenceTimelineUtil.h"
+#include "Engine/Gameplay/Sequencer/TweenComponent.h"
 #include "Engine/Rendering/Visual/Component/PointLightComponent.h"
 #include "Engine/World/Object/Component/AnimatedValue.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
@@ -20,31 +28,12 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
-#include "Engine/Gameplay/Sequencer/SequenceAsset.h"
-#include "Engine/Gameplay/Sequencer/SequencePlayer.h"
-#include "Engine/Gameplay/Sequencer/SequencePlayerComponent.h"
-#include "Engine/Gameplay/Sequencer/SequenceTimelineUtil.h"
-#include "Engine/Gameplay/Sequencer/TweenComponent.h"
-#include "Engine/Data/Serialization/Serializer/Archive.h"
-#include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Animation/TestPlayable.h"
 #include "Unit/Engine/Data/Asset/Cache/SharedAssetRefTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
-
-#include "Core/Container/EnumArray.h"
-
-namespace sw
-{
-    /** @struct SequencePlayerTestAccess @brief `SequencePlayer` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct SequencePlayerTestAccess
-    {
-        static int32 getPlaybackStart( const SequencePlayer& self ) { return self._rangeStart; }
-        static int32 getPlaybackEnd( const SequencePlayer& self ) { return self._rangeEnd; }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestSequencePlayback )
 
@@ -63,7 +52,7 @@ namespace
     /** @struct SequencePlaybackHistoryTestAccess @brief `SequencePlaybackHistory` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct SequencePlaybackHistoryTestAccess
     {
-        static constexpr const utf8* kListEntryField = "_listEntry";
+        static constexpr const utf8* kListEntryField     = "_listEntry";
         static constexpr const utf8* kRecordedCountField = "_recordedCount";
 
         static void clear( SequencePlaybackHistory& self )
@@ -110,7 +99,7 @@ namespace
         /** @brief 꺼진 Hero(위치 X 1) 와 플레이어를 단 Director 입니다. */
         static SequencePlayerComponent* makeScene( GameObjectManager& manager, GameObject*& pOutHero )
         {
-            pOutHero                = manager.createGameObject( hashed_string( "Hero" ) );
+            pOutHero               = manager.createGameObject( hashed_string( "Hero" ) );
             SceneComponent* pScene = pOutHero->addComponent<SceneComponent>();
             pScene->setLocalPosition( float3{ 1.0f, 0.0f, 0.0f } );
             pOutHero->setActive( false );
@@ -698,8 +687,10 @@ SW_TEST_CASE( SequencePlaybackTest, PlaybackRangeLimitsThePlayback )
     SW_REQUIRE_EQUAL( size_t( 1 ), listFired.size() );
     SW_EXPECT_EQUAL( 5, listFired[0] );
     player.setAsset( asset ); // 에셋을 다시 주면 전체 범위다
-    SW_EXPECT_EQUAL( 0, SequencePlayerTestAccess::getPlaybackStart( player ) );
-    SW_EXPECT_EQUAL( 10, SequencePlayerTestAccess::getPlaybackEnd( player ) );
+    player.play();
+    SW_EXPECT_EQUAL( 0, player.getCurrentFrame() );
+    player.play( PlayDirection::Reverse ); // 역방향은 범위 끝에서 튼다
+    SW_EXPECT_EQUAL( 10, player.getCurrentFrame() );
 }
 
 /** @brief [SequencePlaybackTest] 끝으로 건너뛰기는 점프다 — 구간이 없어 사이 이벤트를 쏘지 않고, 끝 프레임에 멈춘다(역방향이면 처음 프레임) */
@@ -835,7 +826,7 @@ SW_TEST_CASE( SequencePlaybackTest, ComponentSkipToEndFinishesOnce )
     pPlayer->setBinding( 1, pHero->getHandle() );
     uint32             finishedCount = 0;
     const Subscription finished      = pPlayer->registerFinished( SW_DELEGATE_LAMBDA( OnSequenceFinishedDelegate, [&finishedCount]()
-         { ++finishedCount; } ) );
+    { ++finishedCount; } ) );
 
     SW_EXPECT_FALSE( pPlayer->skipToEnd() ); // 재생 중이 아니다
     pPlayer->play();

@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Serialization/BitWriter.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 
@@ -252,9 +253,9 @@ SW_TEST_CASE( ShopPurchaseTest, PurchaseCallBytes )
     sw::BitReader     reader( writer.getBytes().data(), writer.getByteCount() );
     sw::vector<uint8> text;
     SW_REQUIRE_TRUE( reader.readBlob( text, sw::GameCommandCall::kMaxNameBytes ) );
-    SW_EXPECT_TRUE( sw::string_view( reinterpret_cast<const utf8*>( text.data() ), text.size() ) == sw::string_view( "buy" ) );
+    SW_EXPECT_TRUE( sw::StringUtil::viewBytes( text ) == sw::string_view( "buy" ) );
     SW_REQUIRE_TRUE( reader.readBlob( text, sw::GameCommandCall::kMaxNameBytes ) );
-    SW_EXPECT_TRUE( sw::string_view( reinterpret_cast<const utf8*>( text.data() ), text.size() ) == sw::string_view( "potion" ) );
+    SW_EXPECT_TRUE( sw::StringUtil::viewBytes( text ) == sw::string_view( "potion" ) );
     SW_EXPECT_EQUAL( 3, reader.readVarInt<int32>() );
     SW_EXPECT_FALSE( reader.hasFailed() );
 

@@ -352,7 +352,7 @@ namespace sw
 
     bool ModuleLibraryPatch::tryGetEngineABIDigest( const vector<uint8>& bytes, string& outDigest )
     {
-        const string_view view{ reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() };
+        const string_view view = StringUtil::viewBytes( bytes );
         const string_view marker{ kEngineABIDigestMarker };
         // 표식 문자열 자체가 다른 자리(예: 이 함수가 든 모듈의 상수)에도 있을 수 있다. 뒤에 16진 40 글자가 온전히 붙은 것을 찾을 때까지 넘긴다.
         for ( size_t markerPosition = view.find( marker ); markerPosition != string_view::npos; markerPosition = view.find( marker, markerPosition + 1 ) )

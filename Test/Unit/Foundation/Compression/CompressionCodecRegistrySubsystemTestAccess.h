@@ -7,7 +7,6 @@
 
 #include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
 #include "Foundation/Compression/ICompressionCodec.h"
-
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #if defined( SW_SHIPPING )
@@ -19,9 +18,10 @@ namespace sw
     /** @struct CompressionCodecRegistrySubsystemTestAccess @brief `CompressionCodecRegistrySubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct CompressionCodecRegistrySubsystemTestAccess
     {
-        static constexpr const utf8* kBindActive = "bindActive";
+        static constexpr const utf8* kBindActive    = "bindActive";
+        static constexpr const utf8* kGetActiveSlot = "getActiveSlot";
 
-        static CompressionCodecRegistrySubsystem::ScopedActiveSuspension suspendActive() { return CompressionCodecRegistrySubsystem::suspendActive(); }
+        static CompressionCodecRegistrySubsystem::ScopedActiveSuspension suspendActive() { return CompressionCodecRegistrySubsystem::ScopedActiveSuspension{ test::ReflectedMethod<ObserverSlot<CompressionCodecRegistrySubsystem>&()>::callStatic<CompressionCodecRegistrySubsystem>( kGetActiveSlot ) }; }
         static CompressionCodecRegistrySubsystem::ActiveSubscription     bindActive( CompressionCodecRegistrySubsystem* pRegistry ) { return test::ReflectedMethod<CompressionCodecRegistrySubsystem::ActiveSubscription( CompressionCodecRegistrySubsystem* )>::callStatic<CompressionCodecRegistrySubsystem>( kBindActive, pRegistry ); }
     };
 } // namespace sw

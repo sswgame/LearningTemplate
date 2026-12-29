@@ -187,8 +187,6 @@ namespace sw
         }
 
     private:
-        friend struct ScopedGameFeatureTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief `addComponent` 의 몸통입니다. */
         [[nodiscard]] bool addComponentRule( const hashed_string& receiver, const hashed_string& componentType, void ( *pConfigure )( Component& ) );
         /** @brief `registerCatalog` 의 경로입니다 — 경로를 못 만들면 알리고 false 입니다. */

@@ -69,7 +69,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "ModSession.IndexUnreadable", "Mod pack '%#': '%#' could not be read", packPath, fileName );
                     return nullopt;
                 }
-                expected<TIndex> index = TIndex::parseText( string_view( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() ), packPath );
+                expected<TIndex> index = TIndex::parseText( StringUtil::viewBytes( bytes ), packPath );
                 if ( index.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "ModSession.IndexMalformed", "Mod pack '%#': '%#' is malformed - %#", packPath, fileName, index.error() );

@@ -3,6 +3,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
+#include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Foundation/Network/Transport/Stream/WebSocketAcceptTransport.h"
@@ -70,7 +71,7 @@ namespace
 
     string toText( const vector<uint8>& bytes )
     {
-        return string{ reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() };
+        return string{ StringUtil::viewBytes( bytes ) };
     }
 
     constexpr const utf8* kUpgradeRequest = "GET /chat HTTP/1.1\r\nHost: server.example.com\r\nUpgrade: websocket\r\nConnection: keep-alive, Upgrade\r\n"

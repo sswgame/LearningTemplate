@@ -150,8 +150,6 @@ namespace sw::editor
         bool   isUnsaved() const { return _recorder.isUnsaved(); }
 
     private:
-        friend struct EditSnapshotHistoryTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         void bindHistory( CaptureDelegate capture, ApplyDelegate apply, InteractionDelegate readInteraction )
         {
             _capture = std::move( capture );
@@ -202,9 +200,6 @@ namespace sw::editor
             else
                 return _measure( snapshot ); // `bind` 가 컴파일에서 거절하므로 `bindMeasured` 로만 묶였다
         }
-
-        /** @brief 방금 올린 편집을 되돌리고 다시 하기에서도 지웁니다. 편집을 거절해 없던 일로 할 때 씁니다(되돌리기 · 다시 하기는 `getStack` 에만 있다). */
-        void cancelLast() { _recorder.cancelLast(); }
 
     private:
         UndoRecorder    _recorder;

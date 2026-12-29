@@ -5,6 +5,7 @@
 
 #include "Core/Encoding/Base64Util.h"
 #include "Core/String/fixed_string.h"
+#include "Core/String/StringUtil.h"
 #include "Core/Time/IClock.h"
 
 #include "Engine/Network/HTTP/HTTPServer.h"
@@ -241,7 +242,7 @@ SW_TEST_CASE( LoopbackPKCELoginClientTest, ExchangesTheCodeWithTheVerifier )
     SW_EXPECT_EQUAL( requestID, listResult[0]._requestID );
     SW_EXPECT_TRUE( listResult[0]._bSucceeded == SW_TRUE );
     SW_EXPECT_EQUAL( string( "google" ), listResult[0]._provider );
-    const string                             ticket( reinterpret_cast<const utf8*>( listResult[0]._ticket.data() ), listResult[0]._ticket.size() );
+    const string                             ticket( StringUtil::viewBytes( listResult[0]._ticket ) );
     StringBuilder<constant::buffer::kMax256> expectedTicket;
     expectedTicket.appendFormat( "ID-TOKEN|%#", PKCETestUtil::kServerNonceText );
     SW_EXPECT_EQUAL( expectedTicket.toString(), ticket );
@@ -268,7 +269,7 @@ SW_TEST_CASE( LoopbackPKCELoginClientTest, AccessTokenModeUsesTheAccessToken )
     const vector<PlatformLoginClientResult> listResult = fixture.takeResults();
     SW_REQUIRE_EQUAL( size_t( 1 ), listResult.size() );
     SW_EXPECT_TRUE( listResult[0]._bSucceeded == SW_TRUE );
-    SW_EXPECT_EQUAL( string( "ACCESS" ), string( reinterpret_cast<const utf8*>( listResult[0]._ticket.data() ), listResult[0]._ticket.size() ) );
+    SW_EXPECT_EQUAL( string( "ACCESS" ), string( StringUtil::viewBytes( listResult[0]._ticket ) ) );
 }
 
 /** @brief [LoopbackPKCELoginClientTest] 모르는 state 는 400 이고 어떤 로그인도 바꾸지 않으며, 다른 경로는 404 다. 사용자가 거절하면(access_denied) 취소다 */

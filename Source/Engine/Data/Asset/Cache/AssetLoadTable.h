@@ -403,8 +403,6 @@ namespace sw
         }
 
     private:
-        friend struct AssetLoadTableTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 표가 쥔 값 하나입니다. */
         struct HeldValue
         {
@@ -432,9 +430,6 @@ namespace sw
                 }
             }
         }
-
-        /** @brief 살아 있는 판 수입니다(옛 판 포함). */
-        size_t countVersions() const { return _table.countVersions(); }
 
     private:
         WeakInternTable<string, ValueType>                              _table;

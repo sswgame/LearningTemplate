@@ -160,11 +160,8 @@ namespace sw
     bool IESProfile::loadFromAsset( const AssetID& assetID )
     {
         string text;
-        if ( AssetIO::readTextAsset( assetID, text ) == false )
-        {
-            SW_LOG_ERROR_ID( "IESProfile.NotFound", "IES profile '%#' could not be read - lights using it draw without a profile", assetID.view() );
-            return false;
-        }
+        if ( AssetIO::readTextAssetOrLog( assetID, "IES 프로파일", text ) == false )
+            return false; // 이 프로파일을 쓰는 빛은 프로파일 없이 그린다
         expected<IESProfile> parsed = parse( text );
         if ( parsed.has_value() == false )
         {
