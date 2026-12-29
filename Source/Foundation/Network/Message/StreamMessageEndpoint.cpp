@@ -17,6 +17,7 @@
 
 #include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
+#include "Foundation/Network/StreamParseResult.h"
 #include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
@@ -353,15 +354,15 @@ namespace sw
             // 청크 끝이 아니라 프레임마다 본다. 청크 하나가 1 MiB 프레임을 완성하거나 압축 봉투 여럿으로 수 MiB 를 낳을 수 있다.
             if ( pauseReceiveIfOverBudgetLocked( endpoint ) )
                 return false;
-            const FrameDecodeResult result = _decoder.next( frame );
-            if ( result == FrameDecodeResult::NeedMore )
+            const StreamParseResult result = _decoder.next( frame );
+            if ( result == StreamParseResult::NeedMore )
             {
                 // 상대의 close_notify. 그 앞의 프레임을 다 쌓은 뒤에 닫는다 — 멈춘 채 닫으면 디코더에 남은 프레임을 잃는다.
                 if ( _tlsSession != nullptr && _tlsSession->getState() == TLSSessionState::Closed )
                     endpoint._pTransport->close( _handle, StreamCloseMode::Graceful );
                 return true;
             }
-            if ( result == FrameDecodeResult::Malformed )
+            if ( result == StreamParseResult::Failed )
             {
                 closeForError( endpoint, StreamCloseReason::ProtocolError );
                 return false;
@@ -406,7 +407,7 @@ namespace sw
             }
             case StreamFrameType::Count:
             {
-                break; // 디코더가 Malformed 로 걸렀다
+                break; // 디코더가 Failed 로 걸렀다
             }
         }
         return true;

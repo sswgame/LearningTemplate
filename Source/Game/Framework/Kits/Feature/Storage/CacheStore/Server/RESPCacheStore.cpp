@@ -176,7 +176,7 @@ namespace sw
         VectorUtil::sortUnique( _channels );
         if ( _channels.size() == channelCount )
             return;
-        if ( _subscribeConnection.getState() == RESPConnectionState::Closed )
+        if ( _subscribeConnection.getState() == NetConnectionState::Disconnected )
             (void)ensureSubscribeConnection(); // 열리면 모든 채널을 다시 구독한다. 이 채널도 포함한다
         else
             sendSubscribeCommand( RESPCommand{ "SUBSCRIBE" }.addText( makeKey( channel ) ) );
@@ -188,7 +188,7 @@ namespace sw
         ScopedLock<mutex>       lock{ _mutex };
         if ( VectorUtil::removeSingle( _channels, channel ) == 0 )
             return;
-        if ( _subscribeConnection.getState() == RESPConnectionState::Closed )
+        if ( _subscribeConnection.getState() == NetConnectionState::Disconnected )
             return;
         sendSubscribeCommand( RESPCommand{ "UNSUBSCRIBE" }.addText( makeKey( channel ) ) ); // 확인은 `subscribe` 와 같이 기다리지 않는다
     }
@@ -692,14 +692,14 @@ namespace sw
 
     bool RESPCacheStore::ensureCommandConnection()
     {
-        if ( _commandConnection.getState() != RESPConnectionState::Closed )
+        if ( _commandConnection.getState() != NetConnectionState::Disconnected )
             return true;
         return beginConnection( _commandConnection );
     }
 
     bool RESPCacheStore::ensureSubscribeConnection()
     {
-        if ( _subscribeConnection.getState() != RESPConnectionState::Closed )
+        if ( _subscribeConnection.getState() != NetConnectionState::Disconnected )
             return true;
         if ( beginConnection( _subscribeConnection ) == false )
             return false;
@@ -714,7 +714,7 @@ namespace sw
 
     void RESPCacheStore::maintainSubscribeConnection()
     {
-        if ( _subscribeConnection.getState() != RESPConnectionState::Closed )
+        if ( _subscribeConnection.getState() != NetConnectionState::Disconnected )
         {
             const Duration silent = _clock.now() - _subscribeActivityTime;
             if ( _subscribeConnection.getAwaitingCount() == 0 )

@@ -118,27 +118,27 @@ SW_TEST_CASE( WebSocketProtocolTest, DecoderRejectsMalformedFrames )
         WebSocketFrameDecoder decoder;
         const uint8           unmaskedArray[] = { 0x82, 0x01, 0x41 };
         decoder.append( unmaskedArray, 3 );
-        SW_EXPECT_TRUE( decoder.next( frame ) == FrameDecodeResult::Malformed );
+        SW_EXPECT_TRUE( decoder.next( frame ) == StreamParseResult::Failed );
     }
     {
         WebSocketFrameDecoder decoder;
         const uint8           fragmentedPings[] = { 0x09, 0x80, 0, 0, 0, 0 };
         decoder.append( fragmentedPings, 6 );
-        SW_EXPECT_TRUE( decoder.next( frame ) == FrameDecodeResult::Malformed );
+        SW_EXPECT_TRUE( decoder.next( frame ) == StreamParseResult::Failed );
     }
     {
         WebSocketFrameDecoder decoder{ 100 };
         const uint8           longArray[] = { 0x82, 0xFE, 0x01, 0x00 }; // 256 바이트 — 상한 100
         decoder.append( longArray, 4 );
-        SW_EXPECT_TRUE( decoder.next( frame ) == FrameDecodeResult::Malformed );
+        SW_EXPECT_TRUE( decoder.next( frame ) == StreamParseResult::Failed );
     }
     {
         WebSocketFrameDecoder decoder;
         const uint8           maskedArray[] = { 0x82, 0x82, 1, 2, 3, 4, static_cast<uint8>( 'h' ^ 1 ), static_cast<uint8>( 'i' ^ 2 ) };
         decoder.append( maskedArray, 5 );
-        SW_EXPECT_TRUE( decoder.next( frame ) == FrameDecodeResult::NeedMore );
+        SW_EXPECT_TRUE( decoder.next( frame ) == StreamParseResult::NeedMore );
         decoder.append( maskedArray + 5, 3 );
-        SW_REQUIRE_TRUE( decoder.next( frame ) == FrameDecodeResult::Frame );
+        SW_REQUIRE_TRUE( decoder.next( frame ) == StreamParseResult::Complete );
         SW_EXPECT_EQUAL( 2, frame._payloadSize );
         SW_EXPECT_TRUE( frame._pPayload[0] == 'h' && frame._pPayload[1] == 'i' );
     }
@@ -170,23 +170,23 @@ SW_TEST_CASE( WebSocketProtocolTest, DecoderReadsManyFramesAndTrickle )
     decoder.append( stream.data(), static_cast<int32>( firstChunk ) );
     for ( uint8 value = 0; value < 3; ++value )
     {
-        SW_REQUIRE_TRUE( decoder.next( frame ) == FrameDecodeResult::Frame );
+        SW_REQUIRE_TRUE( decoder.next( frame ) == StreamParseResult::Complete );
         SW_REQUIRE_EQUAL( 3, frame._payloadSize );
         SW_EXPECT_TRUE( frame._pPayload[0] == value * 10 && frame._pPayload[2] == value * 10 + 2 );
     }
-    SW_EXPECT_TRUE( decoder.next( frame ) == FrameDecodeResult::NeedMore );
-    // 나머지는 한 바이트씩 — 프레임이 끝나는 바이트에서만 Frame 이다.
+    SW_EXPECT_TRUE( decoder.next( frame ) == StreamParseResult::NeedMore );
+    // 나머지는 한 바이트씩 — 프레임이 끝나는 바이트에서만 Complete 다.
     uint8 expectedValue = 3;
     for ( size_t offset = firstChunk; offset < stream.size(); ++offset )
     {
         decoder.append( stream.data() + offset, 1 );
-        const FrameDecodeResult result = decoder.next( frame );
+        const StreamParseResult result = decoder.next( frame );
         if ( ( offset + 1 ) % kFrameSize != 0 )
         {
-            SW_EXPECT_TRUE( result == FrameDecodeResult::NeedMore );
+            SW_EXPECT_TRUE( result == StreamParseResult::NeedMore );
             continue;
         }
-        SW_REQUIRE_TRUE( result == FrameDecodeResult::Frame );
+        SW_REQUIRE_TRUE( result == StreamParseResult::Complete );
         SW_EXPECT_TRUE( frame._pPayload[0] == expectedValue * 10 && frame._pPayload[1] == expectedValue * 10 + 1 && frame._pPayload[2] == expectedValue * 10 + 2 );
         ++expectedValue;
     }
@@ -270,7 +270,7 @@ SW_TEST_CASE( WebSocketBenchTest, FrameCodecCost, ._pTags = "bench", ._pDisabled
         {
             const size_t remaining = stream.size() - offset;
             decoder.append( stream.data() + offset, static_cast<int32>( remaining < static_cast<size_t>( chunkBytes ) ? remaining : static_cast<size_t>( chunkBytes ) ) );
-            while ( decoder.next( view ) == FrameDecodeResult::Frame )
+            while ( decoder.next( view ) == StreamParseResult::Complete )
             {
                 checksum += static_cast<uint64>( view._payloadSize );
             }
@@ -292,7 +292,7 @@ SW_TEST_CASE( WebSocketAcceptTransportTest, UpgradesAndUnwrapsFrames )
     WebSocketFixture fixture;
     SW_REQUIRE_TRUE( fixture.start() );
     const StreamConnectionHandle serverHandle = fixture._serverRecorder.getOpened( 0 );
-    const uint8                  earlyArray[]   = { 'o', 'k' };
+    const uint8                  earlyArray[] = { 'o', 'k' };
     SW_EXPECT_TRUE( fixture._server->send( serverHandle, earlyArray, 2 ) == StreamSendResult::Queued ); // 갈래가 정해지기 전 — 쌓아 둔다
 
     fixture.sendText( kUpgradeRequest );
@@ -323,7 +323,7 @@ SW_TEST_CASE( WebSocketAcceptTransportTest, RawStreamPassesThrough )
     WebSocketFixture fixture;
     SW_REQUIRE_TRUE( fixture.start() );
     const StreamConnectionHandle serverHandle = fixture._serverRecorder.getOpened( 0 );
-    const uint8                  earlyArray[]   = { 7, 8 };
+    const uint8                  earlyArray[] = { 7, 8 };
     SW_EXPECT_TRUE( fixture._server->send( serverHandle, earlyArray, 2 ) == StreamSendResult::Queued );
     fixture.sendText( "GX" ); // 첫 글자는 같아도 둘째에서 갈린다
     SW_REQUIRE_TRUE( fixture.runUntil( [&]()

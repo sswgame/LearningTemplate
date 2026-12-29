@@ -97,16 +97,16 @@ namespace sw
         };
     } // namespace
 
-    HTTPHeadScan HTTP1MessageHead::findEnd( string_view bytes, size_t maxHeadBytes, size_t& outHeadBytes )
+    StreamParseResult HTTP1MessageHead::findEnd( string_view bytes, size_t maxHeadBytes, size_t& outHeadBytes )
     {
         // 빈 줄을 찾기 전에도 상한을 본다 — 끝을 못 찾은 경우만 보면 큰 머리 하나를 통째로 보낸 상대가 지나간다.
         const size_t headEnd = bytes.find( kHeadEnd );
         if ( headEnd == string_view::npos )
-            return bytes.size() > maxHeadBytes ? HTTPHeadScan::TooLarge : HTTPHeadScan::NeedMore;
+            return bytes.size() > maxHeadBytes ? StreamParseResult::Failed : StreamParseResult::NeedMore;
         if ( headEnd + kHeadEnd.size() > maxHeadBytes )
-            return HTTPHeadScan::TooLarge;
+            return StreamParseResult::Failed;
         outHeadBytes = headEnd;
-        return HTTPHeadScan::Found;
+        return StreamParseResult::Complete;
     }
 
     bool HTTP1MessageHead::parse( string_view head, HTTPMessageType type, HTTP1MessageHead& outValue )

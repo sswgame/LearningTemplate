@@ -35,7 +35,7 @@ namespace
 SW_TEST_CASE( NetClockTest, ReceivedTickFollowsTheCurrentLatency )
 {
     NetClock clock;
-    clock.reset( NetClockSide::Replica );
+    clock.reset( NetPeerRole::Client );
     uint32 serverTick = 100;
     for ( uint32 frame = 0; frame < 60; ++frame ) // 지연 없음
     {
@@ -60,7 +60,7 @@ SW_TEST_CASE( NetClockTest, ReceivedTickFollowsTheCurrentLatency )
 SW_TEST_CASE( NetClockTest, AuthorityCountsElapsedTimeOnOneSequence )
 {
     NetClock clock;
-    clock.reset( NetClockSide::Authority );
+    clock.reset( NetPeerRole::Server );
     SW_EXPECT_TRUE( clock.hasServerTick() );
     SW_EXPECT_EQUAL( 0u, clock.getWholeTick() );
     for ( int32 frame = 0; frame < 30; ++frame )
@@ -89,7 +89,7 @@ SW_TEST_CASE( NetClockTest, OnlyMultiplesOfTheTickHaveAStride )
 SW_TEST_CASE( NetClockTest, ReplicaFollowsTheNewestReceivedTick )
 {
     NetClock clock;
-    clock.reset( NetClockSide::Replica );
+    clock.reset( NetPeerRole::Client );
     clock.advance( GameSeconds{ 1.0f } ); // 서버 틱을 받기 전 — 서 있다
     SW_EXPECT_FALSE( clock.hasServerTick() );
     clock.observe( 100 );
@@ -105,7 +105,7 @@ SW_TEST_CASE( NetClockTest, ReplicaFollowsTheNewestReceivedTick )
         clock.advance( GameSeconds{ kClockFrame } );
     }
     SW_EXPECT_NEAR( 110.0 + NetClock::kMaxLeadSeconds.toSeconds() / static_cast<float64>( NetClock::kTickStep ), clock.getServerTick(), 1.0e-3 );
-    clock.reset( NetClockSide::Replica );
+    clock.reset( NetPeerRole::Client );
     SW_EXPECT_FALSE( clock.hasServerTick() );
     clock.observe( 5 ); // 새 서버 — 옛 것보다 작은 틱에서 다시
     SW_EXPECT_NEAR( 5.0, clock.getServerTick(), 1.0e-6 );
@@ -115,7 +115,7 @@ SW_TEST_CASE( NetClockTest, ReplicaFollowsTheNewestReceivedTick )
 SW_TEST_CASE( NetClockTest, RenderTickDrawsTwoSampleIntervalsBehindAndNeverGoesBack )
 {
     NetClock clock;
-    clock.reset( NetClockSide::Replica );
+    clock.reset( NetPeerRole::Client );
     NetRenderClock render = makeRenderClock( 1, Duration::fromSeconds( 0.1 ) );
     render.follow( clock );
     SW_EXPECT_NEAR( NetRenderClock::kNoRenderTick, render.getRenderTick(), 1.0e-6 );
@@ -145,7 +145,7 @@ SW_TEST_CASE( NetClockTest, RenderTickDrawsTwoSampleIntervalsBehindAndNeverGoesB
 SW_TEST_CASE( NetClockTest, FeaturesOfOneWorldShareTheClock )
 {
     NetClock clock;
-    clock.reset( NetClockSide::Replica );
+    clock.reset( NetPeerRole::Client );
     NetRenderClock movement = makeRenderClock( 2, Duration::fromSeconds( 1.0 / 30.0 ) ); // 30 Hz · 지연 0.1 초
     NetRenderClock chunks   = makeRenderClock( 1, Duration::zero() );                    // 60 Hz · 지연 0.1 초
     clock.observe( 100 );
@@ -173,7 +173,7 @@ SW_TEST_CASE( NetClockTest, FeaturesOfOneWorldShareTheClock )
 SW_TEST_CASE( NetClockTest, RenderTickAdvancesAfterDaysOfTicks )
 {
     NetClock clock;
-    clock.reset( NetClockSide::Replica );
+    clock.reset( NetPeerRole::Client );
     NetRenderClock   render       = makeRenderClock( 2, Duration::zero() );
     constexpr uint32 kDaysOfTicks = 60u * 3600u * 24u * 3u; // 사흘
     clock.observe( kDaysOfTicks );

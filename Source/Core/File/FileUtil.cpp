@@ -138,7 +138,7 @@ namespace sw
              * @brief 연 자리 @p target 의 파일을 지웁니다. 지웠거나 이미 없으면 true 입니다. 지우지 못한 까닭은 @p failureLog 가 Log 일 때만 경고로 남긴다.
              * @details 성공은 OS 답으로 판정한다. 지운 뒤 경로를 다시 보면 그 사이에 같은 이름을 새로 만든 다른 스레드 · 프로세스의 파일(`reserveUniquePath` 가 바로 다시 준 이름)을 내 실패로 읽는다.
              */
-            [[nodiscard]] static bool removeTargetFile( const FileWriteTarget& target, FileFailureLog failureLog )
+            [[nodiscard]] static bool removeTargetFile( const FileWriteTarget& target, FailureLog failureLog )
             {
                 if ( target.hasParent() && PlatformFileSystem::removeChild( target.getFolder(), target.getName() ) )
                 {
@@ -150,7 +150,7 @@ namespace sw
                 PlatformFileSystem::FileStatus status{};
                 if ( target.hasParent() == false || PlatformFileSystem::queryChildStatus( target.getFolder(), target.getName(), status ) == false )
                     return true; // 이미 없다
-                if ( failureLog == FileFailureLog::Log )
+                if ( failureLog == FailureLog::Log )
                     SW_LOG_WARNING_ID( "FileUtil.CouldNotRemove", "Could not remove '%#': %#", target.getPath().str(), reason.c_str() );
                 return false;
             }
@@ -230,10 +230,10 @@ namespace sw
              *          @p durability 가 `Durable` 이면 닫기 전에 내용을, 바꿔 끼운 뒤 폴더 항목을 저장 장치까지 내린다 — 전원이 나가도 옛 것이거나 새 것이다.
              */
             [[nodiscard]] static AtomicWriteResult writeAtomically( const AbsolutePath& fileName, const void* pData, size_t size, FileSyncMode durability,
-                                                                    FileCreateAccess access, FileFailureLog failureLog )
+                                                                    FileCreateAccess access, FailureLog failureLog )
             {
                 const AtomicWriteResult result = writeAtomicallyQuiet( fileName, pData, size, durability, access );
-                if ( failureLog == FileFailureLog::Quiet )
+                if ( failureLog == FailureLog::Quiet )
                     return result;
                 if ( result == AtomicWriteResult::WriteFailed )
                     SW_LOG_ERROR_ID( "File.WriteFailed", "Failed to write %# bytes to %# — the original file was left untouched", size, fileName.str() );
@@ -1153,7 +1153,7 @@ namespace sw
 
     expected<void> FileUtil::removeFile( const FileWriteTarget& target )
     {
-        if ( FileUtilInternal::removeTargetFile( target, FileFailureLog::Log ) )
+        if ( FileUtilInternal::removeTargetFile( target, FailureLog::Log ) )
             return {};
         return FileUtilInternal::failIO( "removeFile", target.getPath().str() );
     }
@@ -1163,7 +1163,7 @@ namespace sw
         if ( path.empty() || FileUtilInternal::hasEntry( path ) == false )
             return true;
         const expected<FileWriteTarget> target = FileWriteTarget::open( path );
-        return target.has_value() && FileUtilInternal::removeTargetFile( *target, FileFailureLog::Quiet );
+        return target.has_value() && FileUtilInternal::removeTargetFile( *target, FailureLog::Quiet );
     }
 
     expected<void> FileUtil::renamePath( const AbsolutePath& from, const AbsolutePath& to )
@@ -1344,7 +1344,7 @@ namespace sw
         return {};
     }
 
-    expected<void> AtomicFileWriter::commit( const FileFailureLog failureLog )
+    expected<void> AtomicFileWriter::commit( const FailureLog failureLog )
     {
         if ( _pFile == nullptr )
             return unexpected( Error{ ErrorType::InvalidArgument, "atomic file writer is not open" } );
@@ -1364,7 +1364,7 @@ namespace sw
         const AtomicWriteResult result = FileUtilInternal::replaceAtomicallyQuiet( target, tempPath, FileSyncMode::Fast );
         if ( result == AtomicWriteResult::Written )
             return {};
-        if ( failureLog == FileFailureLog::Log )
+        if ( failureLog == FailureLog::Log )
             FileUtilInternal::logWriteResult( result, target.getPath() );
         return unexpected( Error{ ErrorType::Conflict, "replacing the target failed - the original file was left untouched", target.getPath().str() } );
     }

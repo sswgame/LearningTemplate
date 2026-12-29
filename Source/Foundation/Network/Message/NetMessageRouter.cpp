@@ -148,7 +148,7 @@ namespace sw
         _worldGeneration      = 0;
         _sentClock            = 0;
         _bWireVersionsChanged = SW_FALSE;
-        _worldClock.reset( NetClockSide::Replica );
+        _worldClock.reset( NetPeerRole::Client );
     }
 
     void NetMessageRouter::releaseHandler( INetMessageHandler* pHandler )
@@ -284,7 +284,7 @@ namespace sw
     {
         _worldGeneration = generation;
         _sentClock       = 0;
-        _worldClock.reset( peers.isServer() ? NetClockSide::Authority : NetClockSide::Replica );
+        _worldClock.reset( peers.isServer() ? NetPeerRole::Server : NetPeerRole::Client );
         peers.setWorldGeneration( generation ); // 이 뒤에 보내는 월드 범위 메시지가 싣는다
     }
 

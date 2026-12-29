@@ -82,12 +82,12 @@ namespace sw
     };
 
     /**
-     * @brief 바꿔 끼우는 쓰기가 실패를 오류 로그로 남길지입니다(`FileWriteParams` · `AtomicFileWriter::commit` 의 인자, 기본은 `Log`).
+     * @brief 실패를 오류 로그로 남길지입니다(바꿔 끼우는 쓰기 `FileWriteParams` · `AtomicFileWriter::commit` 의 기본은 `Log`, 셰이더 컴파일 준비의 DDC 적중만 보는 빠른 길은 `Quiet` — 못 풀면 느린 길이 같은 까닭을 한 번 남긴다).
      * @details 결과(`Error` 의 종류)는 어느 쪽이든 같다. 같은 자리를 여러 쓰는 쪽이 다투는 것이 정상인 캐시(DDC · 에셋 훑기 캐시)만 `Quiet` 를 쓴다.
      *          교체에 진 것(`ErrorType::Conflict`)은 그 자리를 다시 볼 일이라 오류 로그를 남기면 그 실행의 테스트가 "예상하지 않은 Error" 로 진다.
      *          쓰기 게이트의 거절은 `FileWritePolicy::validateWriteAllowed` 가 늘 남긴다.
      */
-    enum class FileFailureLog : uint8
+    enum class FailureLog : uint8
     {
         Log,   ///< 거절(읽기 전용) · 쓰기 실패 · 교체 실패를 오류로 남긴다
         Quiet, ///< 결과만 돌려준다
@@ -111,19 +111,19 @@ namespace sw
         constexpr explicit FileWriteParams( const FileWriteMode placement, const FileSyncMode sync = FileSyncMode::Fast )
             : _placement{ placement }, _sync{ sync } {}
         /** @brief 바꿔 끼우는 `Fast` 쓰기의 실패 로그입니다(덧붙이기는 쓰기 게이트 밖의 실패를 로그 없이 돌려준다). */
-        constexpr explicit FileWriteParams( const FileFailureLog failureLog )
+        constexpr explicit FileWriteParams( const FailureLog failureLog )
             : _failureLog{ failureLog } {}
 
         constexpr FileWriteMode    getPlacement() const { return _placement; }
         constexpr FileSyncMode     getSync() const { return _sync; }
         constexpr FileCreateAccess getAccess() const { return _access; }
-        constexpr FileFailureLog   getFailureLog() const { return _failureLog; }
+        constexpr FailureLog       getFailureLog() const { return _failureLog; }
 
     private:
         FileWriteMode    _placement{ FileWriteMode::Replace };
         FileSyncMode     _sync{ FileSyncMode::Fast };
         FileCreateAccess _access{ FileCreateAccess::Default };
-        FileFailureLog   _failureLog{ FileFailureLog::Log };
+        FailureLog       _failureLog{ FailureLog::Log };
     };
 
     /** @brief `FileUtil::tryGetFileStat` 이 무엇을 받는지입니다. */
@@ -322,7 +322,7 @@ namespace sw
          *          쓴 뒤 `chmod` 로 줄이면 그 사이 다른 사용자가 파일을 열어 둘 수 있다. Windows 는 사용자 프로필 폴더의 상속 ACL 을 따른다(비밀은 DPAPI 로 이 사용자에게만 풀린다).
          *          없는 부모 폴더는 만듭니다(쓰기 입구 모두 — `AtomicFileWriter` 도). 부르는 쪽이 먼저 만들지 않는다.
          *          실패의 종류: 쓰기 게이트 · 읽기 전용 대상의 거절은 `AccessDenied`, 교체에 졌으면(다른 프로세스 · 스레드가 대상을 쥐고 있거나 막 바꿨다) `Conflict`,
-         *          그 밖(디스크 가득 · 권한 · 빈 내용)은 `ExternalFailure` 다. 로그는 `FileFailureLog` 칸이 정한다.
+         *          그 밖(디스크 가득 · 권한 · 빈 내용)은 `ExternalFailure` 다. 로그는 `FailureLog` 칸이 정한다.
          */
         [[nodiscard]] static expected<void> writeFile( const AbsolutePath& fileName, const uint8* pData, uint64 size, FileWriteParams params = FileWriteParams{} );
         /** @brief 바이트 벡터 전체를 씁니다(위 포인터 판과 같다). */
@@ -461,7 +461,7 @@ namespace sw
          * @brief 닫고 원본과 바꿔 끼웁니다. 실패하면 임시 파일을 지우고 오류입니다. 어느 쪽이든 이 쓰기는 닫힌다.
          * @details 실패의 종류와 @p failureLog 의 뜻은 `FileUtil::writeFile` 과 같다(교체에 졌으면 `Conflict`).
          */
-        [[nodiscard]] expected<void> commit( FileFailureLog failureLog = FileFailureLog::Log );
+        [[nodiscard]] expected<void> commit( FailureLog failureLog = FailureLog::Log );
 
     private:
         /** @brief 열린 임시 파일을 닫고 지웁니다(실패 · 소멸의 정리). */

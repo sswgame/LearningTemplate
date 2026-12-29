@@ -21,9 +21,9 @@
 
 #include "Game/Framework/Kits/Feature/Storage/CacheStore/Server/RESPParser.h"
 
+#include "Foundation/Network/NetConnectionState.h"
 #include "Foundation/Network/Transport/StreamPeer.h"
 #include "Foundation/Network/Transport/StreamTransportDesc.h"
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
@@ -44,14 +44,6 @@ namespace sw
         RESPValue      _value{};
         RESPCommandTag _tag{};
         uint8          _bFailed{ SW_FALSE };
-    };
-
-    ENUM()
-    enum class RESPConnectionState : uint8
-    {
-        Closed = 0,
-        Connecting,
-        Open,
     };
 
     /**
@@ -78,7 +70,7 @@ namespace sw
          */
         [[nodiscard]] bool beginConnect( IStreamTransport& transport, const NetAddress& address, ITLSContext* pTLSContext, const RESPCommand* pAuthCommand, Duration maxBackoff );
         /** @brief 닫혀 있고 물러섬이 지났으면 true 입니다. AUTH 가 거절된 연결은 다시 잇지 않습니다(같은 비밀로는 또 거절되고, 시도마다 서버 쪽 인증 실패가 쌓인다). */
-        [[nodiscard]] bool canConnect() const { return _bAuthRejected == SW_FALSE && _state == RESPConnectionState::Closed && _clock.now() >= _nextConnectTime; }
+        [[nodiscard]] bool canConnect() const { return _bAuthRejected == SW_FALSE && _state == NetConnectionState::Disconnected && _clock.now() >= _nextConnectTime; }
         /** @brief 명령 하나를 보내고 답 태그를 큐에 넣습니다. 열리기 전이면 모아 둡니다. 닫힌 연결이면 false 를 반환합니다. */
         bool sendCommand( IStreamTransport& transport, const RESPCommand& command, const RESPCommandTag& tag );
         /** @brief 바로 끊고(RST) 기다리던 태그를 모두 실패로 처리합니다. 이 핸들의 늦은 콜백은 버립니다. */
@@ -95,7 +87,7 @@ namespace sw
         void takeReplyRecords( vector<RESPReplyRecord>& outRecords );
         void takePushValues( vector<RESPValue>& outValues );
 
-        RESPConnectionState    getState() const { return _state; }
+        NetConnectionState     getState() const { return _state; }
         StreamConnectionHandle getHandle() const { return _peer != nullptr ? _peer->getHandle() : StreamConnectionHandle{}; }
         int32                  getAwaitingCount() const { return static_cast<int32>( _awaitTags.size() ); }
 
@@ -119,7 +111,7 @@ namespace sw
         ExponentialBackoff           _backoff;
         MonotonicNanoseconds         _nextConnectTime;
         Duration                     _maxBackoff;
-        RESPConnectionState          _state;
+        NetConnectionState           _state;
         uint8                        _bAnswered; ///< 이 연결에서 보낸 명령의 답(오류가 아닌 것)이나 메시지를 온전히 받았다. 다시 잇기의 물러섬을 푼다
         uint8                        _bPushMode;
         uint8                        _bAuthRejected; ///< 한 번 서면 내려가지 않는다(`canConnect`)

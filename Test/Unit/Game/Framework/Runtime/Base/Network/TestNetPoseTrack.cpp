@@ -36,7 +36,7 @@ SW_TEST_CASE( NetPoseTrackTest, SnapshotsBecomeEvenSteps )
 {
     using Internal = NetPoseTrackTestInternal;
     NetClock clock;
-    clock.reset( NetClockSide::Replica );
+    clock.reset( NetPeerRole::Client );
     NetPoseTrack track;
     SW_EXPECT_FALSE( track.findPose( 0 ).has_value() );
 
@@ -65,7 +65,7 @@ SW_TEST_CASE( NetPoseTrackTest, JumpsAndNewWorldsAreNotBlended )
 {
     using Internal = NetPoseTrackTestInternal;
     NetClock clock;
-    clock.reset( NetClockSide::Replica );
+    clock.reset( NetPeerRole::Client );
     NetPoseTrack track;
     Internal::observe( track, 100, 0.0f );
     Internal::observe( track, 106, 300.0f );
@@ -76,7 +76,7 @@ SW_TEST_CASE( NetPoseTrackTest, JumpsAndNewWorldsAreNotBlended )
     track.follow( clock );
     SW_EXPECT_NEAR( 300.0f, track.findPose( 0 )->_position._z, Internal::kTolerance );
 
-    clock.reset( NetClockSide::Replica );
+    clock.reset( NetPeerRole::Client );
     track.follow( clock ); // 새 월드의 첫 판이 오기 전 프레임이다 — 이미 알린 옛 틱을 되감은 시계에 다시 넣지 않는다
     SW_EXPECT_FALSE( clock.hasServerTick() );
     Internal::observe( track, 6, 20.0f );
@@ -92,7 +92,7 @@ SW_TEST_CASE( NetPoseTrackTest, ReturningBodyStartsWhereItReappears )
 {
     using Internal = NetPoseTrackTestInternal;
     NetClock clock;
-    clock.reset( NetClockSide::Replica );
+    clock.reset( NetPeerRole::Client );
     NetPoseTrack track;
     Internal::observe( track, 100, 0.0f );
     SW_REQUIRE_TRUE( track.beginSample( 106, Internal::kInterval ) ); // 이 표본에는 몸이 없다

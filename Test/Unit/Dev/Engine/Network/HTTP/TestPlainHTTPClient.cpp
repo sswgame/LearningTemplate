@@ -17,12 +17,12 @@ namespace
     constexpr uint32 kHeaderLimit = 256;
     constexpr uint32 kBodyLimit   = 64;
 
-    HTTPResponseParseStatus parse( string_view bytes, bool bStreamEnded, HTTPClientResponse& outResponse )
+    StreamParseResult parse( string_view bytes, bool bStreamEnded, HTTPClientResponse& outResponse )
     {
         return PlainHTTPClient::parseResponse( bytes, bStreamEnded, kHeaderLimit, kBodyLimit, outResponse );
     }
 
-    HTTPResponseParseStatus parse( string_view bytes, bool bStreamEnded = false )
+    StreamParseResult parse( string_view bytes, bool bStreamEnded = false )
     {
         HTTPClientResponse response;
         return parse( bytes, bStreamEnded, response );
@@ -36,32 +36,32 @@ namespace
 
 SW_TEST_CASE( PlainHTTPClientTest, ContentLengthBodyCompletesOnlyWhenWhole )
 {
-    const string whole = "HTTP/1.1 200 OK\r\nContent-Length: 5\r\nContent-Type: text/plain\r\n\r\nhello";
+    const string       whole = "HTTP/1.1 200 OK\r\nContent-Length: 5\r\nContent-Type: text/plain\r\n\r\nhello";
     HTTPClientResponse response;
-    SW_REQUIRE_TRUE( parse( whole, false, response ) == HTTPResponseParseStatus::Complete );
+    SW_REQUIRE_TRUE( parse( whole, false, response ) == StreamParseResult::Complete );
     SW_REQUIRE_EQUAL( 200, response.getStatusCode() );
     SW_REQUIRE_TRUE( bodyText( response ) == "hello" );
 
     const string_view cut = string_view{ whole }.substr( 0, whole.size() - 2 );
-    SW_REQUIRE_TRUE( parse( cut, false, response ) == HTTPResponseParseStatus::Incomplete );
-    SW_REQUIRE_TRUE( parse( cut, true, response ) == HTTPResponseParseStatus::Rejected ); // 끝나기 전 닫힘
+    SW_REQUIRE_TRUE( parse( cut, false, response ) == StreamParseResult::NeedMore );
+    SW_REQUIRE_TRUE( parse( cut, true, response ) == StreamParseResult::Failed ); // 끝나기 전 닫힘
     SW_REQUIRE_EQUAL( 0, response.getStatusCode() );
     SW_REQUIRE_TRUE( response.getFailureText().empty() == false );
 
-    SW_REQUIRE_TRUE( parse( "HTTP/1.1 200 OK\r\nContent-Le", false ) == HTTPResponseParseStatus::Incomplete ); // 머리말 중간
-    SW_REQUIRE_TRUE( parse( "HTTP/1.1 200 OK\r\nContent-Le", true ) == HTTPResponseParseStatus::Rejected );
+    SW_REQUIRE_TRUE( parse( "HTTP/1.1 200 OK\r\nContent-Le", false ) == StreamParseResult::NeedMore ); // 머리말 중간
+    SW_REQUIRE_TRUE( parse( "HTTP/1.1 200 OK\r\nContent-Le", true ) == StreamParseResult::Failed );
 }
 
 SW_TEST_CASE( PlainHTTPClientTest, StatusLineAndNoBodyResponses )
 {
     HTTPClientResponse response;
-    SW_REQUIRE_TRUE( parse( "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n", false, response ) == HTTPResponseParseStatus::Complete );
+    SW_REQUIRE_TRUE( parse( "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n", false, response ) == StreamParseResult::Complete );
     SW_REQUIRE_EQUAL( 404, response.getStatusCode() );
-    SW_REQUIRE_TRUE( parse( "HTTP/1.1 204 No Content\r\n\r\n", false, response ) == HTTPResponseParseStatus::Complete );
+    SW_REQUIRE_TRUE( parse( "HTTP/1.1 204 No Content\r\n\r\n", false, response ) == StreamParseResult::Complete );
     SW_REQUIRE_EQUAL( 204, response.getStatusCode() );
     // 길이 없는 본문은 닫힘이 끝이다.
-    SW_REQUIRE_TRUE( parse( "HTTP/1.0 200\r\n\r\nabc", false ) == HTTPResponseParseStatus::Incomplete );
-    SW_REQUIRE_TRUE( parse( "HTTP/1.0 200\r\n\r\nabc", true, response ) == HTTPResponseParseStatus::Complete );
+    SW_REQUIRE_TRUE( parse( "HTTP/1.0 200\r\n\r\nabc", false ) == StreamParseResult::NeedMore );
+    SW_REQUIRE_TRUE( parse( "HTTP/1.0 200\r\n\r\nabc", true, response ) == StreamParseResult::Complete );
     SW_REQUIRE_TRUE( bodyText( response ) == "abc" );
 
     for ( const string_view bad : { string_view{ "HTTP/2 200 OK\r\n\r\n" }, string_view{ "HTTP/1.1 20 OK\r\n\r\n" }, string_view{ "HTTP/1.1 2000 OK\r\n\r\n" },
@@ -69,7 +69,7 @@ SW_TEST_CASE( PlainHTTPClientTest, StatusLineAndNoBodyResponses )
                                     string_view{ "HTTP/1.2 200 OK\r\n\r\n" }, string_view{ "http/1.1 200 OK\r\n\r\n" }, string_view{ "HTTP/1.1 2x0 OK\r\n\r\n" },
                                     string_view{ "HTTP/1.1 200 O\rK\r\n\r\n" } } )
     {
-        SW_REQUIRE_TRUE( parse( bad, true ) == HTTPResponseParseStatus::Rejected );
+        SW_REQUIRE_TRUE( parse( bad, true ) == StreamParseResult::Failed );
     }
 }
 
@@ -82,30 +82,30 @@ SW_TEST_CASE( PlainHTTPClientTest, MalformedOrAmbiguousHeadersAreRejected )
           } )
     {
         HTTPClientResponse rejected;
-        SW_REQUIRE_TRUE( parse( bad, true, rejected ) == HTTPResponseParseStatus::Rejected );
+        SW_REQUIRE_TRUE( parse( bad, true, rejected ) == StreamParseResult::Failed );
         SW_REQUIRE_TRUE( rejected.getFailureText().empty() == false );
     }
     // 같은 길이가 두 번이면 받는다(RFC 9110 8.6). 이름은 대소문자를 가리지 않는다.
     HTTPClientResponse response;
-    SW_REQUIRE_TRUE( parse( "HTTP/1.1 200 OK\r\ncontent-length: 1\r\nCONTENT-LENGTH: 1\r\n\r\nx", false, response ) == HTTPResponseParseStatus::Complete );
+    SW_REQUIRE_TRUE( parse( "HTTP/1.1 200 OK\r\ncontent-length: 1\r\nCONTENT-LENGTH: 1\r\n\r\nx", false, response ) == StreamParseResult::Complete );
     SW_REQUIRE_TRUE( bodyText( response ) == "x" );
 }
 
 SW_TEST_CASE( PlainHTTPClientTest, ChunkedBodyIsJoinedAndChecked )
 {
-    const string whole = "HTTP/1.1 200 OK\r\nTransfer-Encoding: Chunked\r\n\r\n5;name=value\r\nhello\r\n6\r\n world\r\n0\r\nX-Trailer: 1\r\n\r\n";
+    const string       whole = "HTTP/1.1 200 OK\r\nTransfer-Encoding: Chunked\r\n\r\n5;name=value\r\nhello\r\n6\r\n world\r\n0\r\nX-Trailer: 1\r\n\r\n";
     HTTPClientResponse response;
-    SW_REQUIRE_TRUE( parse( whole, false, response ) == HTTPResponseParseStatus::Complete );
+    SW_REQUIRE_TRUE( parse( whole, false, response ) == StreamParseResult::Complete );
     SW_REQUIRE_TRUE( bodyText( response ) == "hello world" );
-    SW_REQUIRE_TRUE( parse( "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\nA\r\n0123456789\r\n0\r\n\r\n", false, response ) == HTTPResponseParseStatus::Complete );
+    SW_REQUIRE_TRUE( parse( "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\nA\r\n0123456789\r\n0\r\n\r\n", false, response ) == StreamParseResult::Complete );
     SW_REQUIRE_TRUE( bodyText( response ) == "0123456789" );
 
-    // 어디서 끊겨도 끝나기 전에는 Incomplete, 닫혔으면 거절이다.
+    // 어디서 끊겨도 끝나기 전에는 NeedMore, 닫혔으면 거절이다.
     for ( size_t cut = whole.find( "\r\n\r\n" ) + 4; cut < whole.size(); ++cut )
     {
         const string_view part = string_view{ whole }.substr( 0, cut );
-        SW_REQUIRE_TRUE( parse( part, false ) == HTTPResponseParseStatus::Incomplete );
-        SW_REQUIRE_TRUE( parse( part, true ) == HTTPResponseParseStatus::Rejected );
+        SW_REQUIRE_TRUE( parse( part, false ) == StreamParseResult::NeedMore );
+        SW_REQUIRE_TRUE( parse( part, true ) == StreamParseResult::Failed );
     }
 
     for ( const string_view bad : {
@@ -116,7 +116,7 @@ SW_TEST_CASE( PlainHTTPClientTest, ChunkedBodyIsJoinedAndChecked )
               string_view{ "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n10000000000000000\r\n" },    // 자리 넘침
           } )
     {
-        SW_REQUIRE_TRUE( parse( bad, true ) == HTTPResponseParseStatus::Rejected );
+        SW_REQUIRE_TRUE( parse( bad, true ) == StreamParseResult::Failed );
     }
 }
 
@@ -125,14 +125,14 @@ SW_TEST_CASE( PlainHTTPClientTest, LimitsRejectOversizedResponses )
     // 머리말: 끝 줄이 오기 전에 상한을 넘으면 기다리지 않고 거절한다.
     string longHeader = "HTTP/1.1 200 OK\r\nX-Fill: ";
     longHeader.append( kHeaderLimit, 'a' );
-    SW_REQUIRE_TRUE( parse( longHeader, false ) == HTTPResponseParseStatus::Rejected );
+    SW_REQUIRE_TRUE( parse( longHeader, false ) == StreamParseResult::Failed );
     // 본문: 알린 길이가 상한 위면 본문을 받기 전에 거절한다.
-    SW_REQUIRE_TRUE( parse( "HTTP/1.1 200 OK\r\nContent-Length: 65\r\n\r\n", false ) == HTTPResponseParseStatus::Rejected );
-    SW_REQUIRE_TRUE( parse( "HTTP/1.1 200 OK\r\nContent-Length: 64\r\n\r\n", false ) == HTTPResponseParseStatus::Incomplete );
+    SW_REQUIRE_TRUE( parse( "HTTP/1.1 200 OK\r\nContent-Length: 65\r\n\r\n", false ) == StreamParseResult::Failed );
+    SW_REQUIRE_TRUE( parse( "HTTP/1.1 200 OK\r\nContent-Length: 64\r\n\r\n", false ) == StreamParseResult::NeedMore );
     // 길이 없는 본문 · chunked 합.
     string longBody = "HTTP/1.1 200 OK\r\n\r\n";
     longBody.append( kBodyLimit + 1, 'b' );
-    SW_REQUIRE_TRUE( parse( longBody, false ) == HTTPResponseParseStatus::Rejected );
+    SW_REQUIRE_TRUE( parse( longBody, false ) == StreamParseResult::Failed );
     string chunked = "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n";
     for ( uint32 index = 0; index < 3; ++index )
     {
@@ -140,7 +140,7 @@ SW_TEST_CASE( PlainHTTPClientTest, LimitsRejectOversizedResponses )
         chunked.append( 32, 'c' );
         chunked += "\r\n";
     }
-    SW_REQUIRE_TRUE( parse( chunked, false ) == HTTPResponseParseStatus::Rejected );
+    SW_REQUIRE_TRUE( parse( chunked, false ) == StreamParseResult::Failed );
     // 원시 바이트: 1 바이트 구간에 긴 확장을 붙여 본문은 작아도 받은 바이트가 커지면 거절한다.
     string padded = "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n";
     while ( padded.size() <= kHeaderLimit + kBodyLimit * 2 )
@@ -149,7 +149,7 @@ SW_TEST_CASE( PlainHTTPClientTest, LimitsRejectOversizedResponses )
         padded.append( 100, 'e' );
         padded += "\r\nx\r\n";
     }
-    SW_REQUIRE_TRUE( parse( padded, false ) == HTTPResponseParseStatus::Rejected );
+    SW_REQUIRE_TRUE( parse( padded, false ) == StreamParseResult::Failed );
 }
 
 SW_TEST_CASE( PlainHTTPClientTest, SplitsOnlyPlainHTTPURLs )

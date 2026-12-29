@@ -12755,6 +12755,16 @@
     "ParkLayoutLoadState": "optional<ReadResult> — 읽기 결과(읽음 · 없음 · 틀림)를 여럿이 적었다",
     "VrmFirstPersonMode": "optional<MeshViewVisibility> — 메시 가시성에 \"자동\" 만 더한 사본이었다",
     "ToonAlphaMode": "MaterialAlphaMode — 같은 알파 방식(불투명 · 마스크 · 반투명)을 둘이 적고 옮겼다",
+    "FrameDecodeResult": "StreamParseResult — 증분 읽기 한 단계의 결과(더 받아야 함 · 끝 · 오류)를 여럿이 적었다",
+    "ProxyProtocolHeaderResult": "StreamParseResult — 증분 읽기 한 단계의 결과(더 받아야 함 · 끝 · 오류)를 여럿이 적었다",
+    "HTTPHeadScan": "StreamParseResult — 증분 읽기 한 단계의 결과(더 받아야 함 · 끝 · 오류)를 여럿이 적었다",
+    "HTTPResponseParseStatus": "StreamParseResult — 증분 읽기 한 단계의 결과(더 받아야 함 · 끝 · 오류)를 여럿이 적었다",
+    "NetStatsTypeDirection": "NetFlowDirection — 메시지의 방향(보냄 · 받음)을 둘이 적었다",
+    "NetClockSide": "NetPeerRole — 연결의 역할(서버 · 클라이언트)을 둘이 적었다",
+    "RESPConnectionState": "NetConnectionState — 연결 상태(끊김 · 연결 중 · 연결됨)를 둘이 적었다",
+    "AdminToolConnectionState": "AsyncLoadState — 같은 비동기 단계(요청 전 · 기다림 · 받음 · 실패)를 여럿이 적었다",
+    "MixedBuildReadResult": "ServerBusReadResult — 한 읽기의 결과를 둘이 적고 표로 옮겼다",
+    "FileFailureLog": "FailureLog — 파일이 아닌 일(셰이더 컴파일 준비)도 같은 값을 쓴다",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

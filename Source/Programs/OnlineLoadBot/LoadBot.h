@@ -9,6 +9,7 @@
  *          - 실행기 스레드 하나에서 돈다.
  */
 #pragma once
+#include "Core/Base/AsyncLoadState.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -54,15 +55,6 @@ namespace sw
     class LoadBotGameSession
     {
     public:
-        ENUM()
-        enum class State : uint8
-        {
-            Idle = 0,
-            Connecting,
-            Connected,
-            Failed ///< 거절 · 시간 초과 · 끊김 — `getFailReason` 이 까닭
-        };
-
         LoadBotGameSession() = default;
         ~LoadBotGameSession() { stop(); }
 
@@ -76,7 +68,7 @@ namespace sw
         /** @brief 호스트를 돌리고 사건으로 상태를 갱신합니다. @p now 는 실행기 시계(`LoadBotRunner::getNow`)입니다. */
         void update( MonotonicNanoseconds now );
 
-        State               getState() const { return _state; }
+        AsyncLoadState      getState() const { return _state; }
         NetDisconnectReason getFailReason() const { return _failReason; }
 
     private:
@@ -84,7 +76,7 @@ namespace sw
         NetEndpoint         _host{};
         NetInbound          _inbound{}; ///< 틱마다 다시 쓴다
         NetDisconnectReason _failReason{ NetDisconnectReason::None };
-        State               _state{ State::Idle }; ///< `Idle` 이 아니면 소켓 · 호스트가 열려 있다(`start` 가 연 뒤에는 `Failed` 여도 `stop` 이 닫는다)
+        AsyncLoadState      _state{ AsyncLoadState::Idle }; ///< `Failed` 는 거절 · 시간 초과 · 끊김이다(`getFailReason`). `Idle` 이 아니면 소켓 · 호스트가 열려 있다(`start` 가 연 뒤에는 `Failed` 여도 `stop` 이 닫는다)
     };
 
     /**

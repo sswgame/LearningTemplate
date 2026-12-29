@@ -8,6 +8,7 @@
  *          계정 클라이언트 정보는 플랫폼 `editor` · 빌드 `1.0.0` 이다. 서버의 빌드 확인은 플랫폼별 설정이 있을 때만 걸리고 운영은 `editor` 플랫폼에 최소 빌드를 두지 않는다.
  */
 #pragma once
+#include "Core/Base/AsyncLoadState.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Memory/Memory.h"
@@ -23,16 +24,6 @@
 
 namespace sw::editor
 {
-    /** @brief GM 연결의 상태입니다. */
-    ENUM()
-    enum class AdminToolConnectionState : uint8
-    {
-        Disconnected = 0,
-        Connecting, ///< 연결을 걸었고 Hello 를 기다린다
-        Ready,      ///< Hello 가 끝났다(로그인은 `AccountGMLogin` 이 보낸다)
-        Failed,     ///< 주소를 읽지 못했거나 전송을 못 띄웠거나 스키마 해시가 다르다. 다시 `open` 하기 전에는 아무것도 하지 않는다
-    };
-
     /**
      * @class AdminToolConnection
      * @brief GM 포트로 가는 연결 하나입니다. 에디터 프레임마다 `update` 를 부릅니다.
@@ -59,9 +50,9 @@ namespace sw::editor
         AccountGMLogin&       getLogin() { return _login; }
         const AccountGMLogin& getLogin() const { return _login; }
 
-        AdminToolConnectionState getState() const { return _state; }
+        AsyncLoadState getState() const { return _state; }
         /** @brief 연결을 걸 수 있으면 true 입니다(닫혀 있거나 실패한 뒤). */
-        bool canOpen() const { return _state == AdminToolConnectionState::Disconnected || _state == AdminToolConnectionState::Failed; }
+        bool canOpen() const { return _state == AsyncLoadState::Idle || _state == AsyncLoadState::Failed; }
         /** @brief 상태를 글로 적습니다(패널 표시용). */
         const utf8* getStateText() const;
         /** @brief 열려 있지 않으면 nullptr 입니다. `AdminToolSubsystem::useServerClient` 에 건다. */
@@ -76,7 +67,7 @@ namespace sw::editor
         OnlineServiceClient          _client;
         AdminClient                  _admin;
         AccountGMLogin               _login; ///< `_client` 에 계정 클라이언트를 등록한다
-        AdminToolConnectionState     _state;
+        AsyncLoadState               _state; ///< `Pending` 은 Hello 를 기다리는 중, `Failed` 는 주소를 읽지 못했거나 전송을 못 띄웠거나 스키마 해시가 다르다(다시 `open` 하기 전에는 아무것도 하지 않는다)
         uint8                        _bServiceRegistered : 1;
         uint8                        _bReadyReported     : 1;
     };

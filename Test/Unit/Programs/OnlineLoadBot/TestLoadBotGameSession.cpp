@@ -90,7 +90,7 @@ namespace
         {
             NetConnectCredentials credentials;
             credentials._tokens[0] = tokenByte;
-            credentials._tokenSize   = kTokenSize;
+            credentials._tokenSize = kTokenSize;
             for ( uint8& byte : credentials._secret._byteArray )
             {
                 byte = kSecretByte;
@@ -104,14 +104,14 @@ namespace
         uint32 computeWireVersion() const { return NetSessionSubsystem::combineWireContent( 0, _content ); }
 
         /** @brief @p bot 이 붙거나 실패할 때까지 양쪽을 돌립니다. */
-        LoadBotGameSession::State runUntilResolved( LoadBotGameSession& bot )
+        AsyncLoadState runUntilResolved( LoadBotGameSession& bot )
         {
             (void)test::waitUntil( [this, &bot]()
             {
                 _session.update();
                 bot.update( SystemMonotonicClock{}.now() );
-                return bot.getState() != LoadBotGameSession::State::Connecting;
-            } ); // 시한이 지나면 `Connecting` 그대로라 부르는 쪽의 단언이 진다
+                return bot.getState() != AsyncLoadState::Pending;
+            } ); // 시한이 지나면 `Pending` 그대로라 부르는 쪽의 단언이 진다
             return bot.getState();
         }
 
@@ -132,7 +132,7 @@ SW_TEST_CASE( LoadBotGameSessionTest, TicketAndServerWireVersionConnect, ._timeo
     SW_REQUIRE_TRUE( server.makeBotParams( kKnownToken, server.computeWireVersion(), params ) );
     LoadBotGameSession bot;
     SW_REQUIRE_TRUE( bot.start( params ) );
-    SW_EXPECT_TRUE( server.runUntilResolved( bot ) == LoadBotGameSession::State::Connected );
+    SW_EXPECT_TRUE( server.runUntilResolved( bot ) == AsyncLoadState::Ready );
 }
 
 /** @brief [LoadBotGameSessionTest] 콘텐츠를 섞지 않은 기본 와이어 버전은 티켓이 맞아도 버전 불일치로 거절된다 */
@@ -146,7 +146,7 @@ SW_TEST_CASE( LoadBotGameSessionTest, DefaultWireVersionIsRefused, ._timeout = D
     SW_REQUIRE_TRUE( server.makeBotParams( kKnownToken, 0, params ) );
     LoadBotGameSession bot;
     SW_REQUIRE_TRUE( bot.start( params ) );
-    SW_EXPECT_TRUE( server.runUntilResolved( bot ) == LoadBotGameSession::State::Failed );
+    SW_EXPECT_TRUE( server.runUntilResolved( bot ) == AsyncLoadState::Failed );
     SW_EXPECT_TRUE( bot.getFailReason() == NetDisconnectReason::VersionMismatch );
 }
 
@@ -160,7 +160,7 @@ SW_TEST_CASE( LoadBotGameSessionTest, UnknownTicketIsRefused, ._timeout = Durati
     SW_REQUIRE_TRUE( server.makeBotParams( uint8{ 0x01 }, server.computeWireVersion(), params ) );
     LoadBotGameSession bot;
     SW_REQUIRE_TRUE( bot.start( params ) );
-    SW_EXPECT_TRUE( server.runUntilResolved( bot ) == LoadBotGameSession::State::Failed );
+    SW_EXPECT_TRUE( server.runUntilResolved( bot ) == AsyncLoadState::Failed );
     SW_EXPECT_TRUE( bot.getFailReason() == NetDisconnectReason::AuthenticationFailed );
 }
 

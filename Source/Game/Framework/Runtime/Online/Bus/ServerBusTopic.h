@@ -9,7 +9,6 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -17,24 +16,12 @@
 #include "Game/Framework/Runtime/Online/Bus/MixedBuildCodec.h"
 #include "Game/Framework/Runtime/Online/Bus/ServerBus.h"
 
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 #include <type_traits>
 
 namespace sw
 {
-    /** @brief 주제 정의의 `read` 결과입니다. */
-    ENUM()
-    enum class [[nodiscard]] ServerBusReadResult : uint8
-    {
-        Read            ENUMERATOR( Text = "read" ),                                                                                       ///< 읽었습니다
-        OtherTopic      ENUMERATOR( Text = "other topic" ),                                                                                ///< 이 주제의 메시지가 아닙니다(로그 없음)
-        VersionMismatch ENUMERATOR( Text = "semantic version differs" ),                                                                   ///< 의미 버전이 다릅니다(섞인 빌드)
-        Unreadable      ENUMERATOR( Text = "a known field could not be read (unknown enumerator, changed type) or the bytes are broken" ), ///< 아는 필드를 읽지 못했거나(모르는 열거자, 바뀐 타입) 바이트가 깨졌습니다
-        OutOfRange      ENUMERATOR( Text = "a value is outside its declared range" ),                                                      ///< 선언된 범위(`Min`, `Max`, `MaxCount`) 밖입니다
-    };
-
     class MetricCounter;
     class MetricRegistry;
 
@@ -140,22 +127,9 @@ namespace sw
         static ServerBusReadResult decode( const ServerBus& bus, const ServerBusMessage& message, T& outMessage )
         {
             const MixedBuildRead read = MixedBuildCodec::decode( message._bytes.data(), message._bytes.size(), T::kBusVersion, outMessage );
-            if ( read._result == MixedBuildReadResult::Read )
-                return ServerBusReadResult::Read;
-            const ServerBusReadResult busResult = toBusResult( read._result );
-            bus._readLog.recordRejected( T::StaticType()->_fullyQualifiedName, message._topic, busResult, read._readVersion );
-            return busResult;
-        }
-
-        static ServerBusReadResult toBusResult( const MixedBuildReadResult result )
-        {
-            static constexpr auto kResults = EnumArray<MixedBuildReadResult, ServerBusReadResult>::makeKeyed( {
-                {           MixedBuildReadResult::Read,            ServerBusReadResult::Read},
-                {MixedBuildReadResult::VersionMismatch, ServerBusReadResult::VersionMismatch},
-                {     MixedBuildReadResult::Unreadable,      ServerBusReadResult::Unreadable},
-                {     MixedBuildReadResult::OutOfRange,      ServerBusReadResult::OutOfRange},
-            } );
-            return kResults[result];
+            if ( read._result != ServerBusReadResult::Read )
+                bus._readLog.recordRejected( T::StaticType()->_fullyQualifiedName, message._topic, read._result, read._readVersion );
+            return read._result;
         }
 
         const utf8* _pName;

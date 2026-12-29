@@ -17,6 +17,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
+#include "Foundation/Network/StreamParseResult.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
@@ -37,15 +38,6 @@ namespace sw
         ContentLength, ///< `_contentLength` 바이트
         Chunked,       ///< chunked 구간들(`parseChunkSize`)
         UntilClose,    ///< 길이를 알리지 않은 응답 — 연결이 닫힐 때까지
-    };
-
-    /** @brief 받은 바이트에서 머리 끝(빈 줄)을 찾은 결과입니다. */
-    ENUM()
-    enum class HTTPHeadScan : uint8
-    {
-        NeedMore = 0, ///< 아직 빈 줄이 없고 상한 안이다
-        Found,        ///< 머리가 끝났다
-        TooLarge,     ///< 머리가 상한을 넘었다(빈 줄을 찾았든 아니든)
     };
 
     /** @brief 머리 줄 하나입니다. 두 글은 `parse` 에 준 바이트를 가리킨다(값 앞뒤 공백은 뺐다). */
@@ -73,7 +65,7 @@ namespace sw
          * @brief @p bytes 앞에서 머리 끝을 찾습니다. 찾으면 @p outHeadBytes 가 빈 줄 앞까지의 길이다(몸은 그 뒤 `kHeadEnd.size()` 부터).
          * @param maxHeadBytes 빈 줄까지 포함한 머리 상한이다.
          */
-        [[nodiscard]] static HTTPHeadScan findEnd( string_view bytes, size_t maxHeadBytes, size_t& outHeadBytes );
+        [[nodiscard]] static StreamParseResult findEnd( string_view bytes, size_t maxHeadBytes, size_t& outHeadBytes );
         /** @brief 빈 줄 앞까지의 머리 @p head 를 읽습니다. 문법 · 길이 규칙을 어기면 false 이고 `_pError` 가 이유다. */
         [[nodiscard]] static bool parse( string_view head, HTTPMessageType type, HTTP1MessageHead& outValue );
         /** @brief chunked 구간 머리 줄(CRLF 앞까지)의 크기를 읽습니다. 16 진 1 ~ 15 자리 뒤에는 끝이나 `;확장` 만 온다(공백 거절 — 밀반입 기법이 흔히 쓰는 자리). */

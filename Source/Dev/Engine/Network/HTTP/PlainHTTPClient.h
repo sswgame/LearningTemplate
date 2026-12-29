@@ -17,19 +17,10 @@
 #include "Engine/Network/HTTP/IHTTPClient.h"
 #include "Engine/System/Config/EngineConfig.h"
 
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Network/StreamParseResult.h"
 
 namespace sw
 {
-    /** @brief 받은 바이트로 응답을 풀어 본 결과입니다. */
-    ENUM()
-    enum class HTTPResponseParseStatus : uint8
-    {
-        Incomplete, ///< 더 받아야 한다
-        Complete,   ///< 응답 하나가 끝났다(상태 코드 · 본문이 찼다)
-        Rejected,   ///< 문법 · 한도 위반이거나 끝나기 전에 닫혔다(전송 실패, `getFailureText` 가 이유다)
-    };
-
     /**
      * @class PlainHTTPClient
      * @brief 평문 HTTP/1.1 GET 하나를 막고 보내는 `IHTTPClient` 입니다. 파일 머리말 참고.
@@ -57,7 +48,7 @@ namespace sw
          * @param maxHeaderBytes 상태 줄 + 헤더(빈 줄까지) 상한이고 트레일러 합에도 같은 상한이다(청크 크기 줄은 파서의 고정 상한).
          * @param maxBodyBytes 본문 상한이다. 원시 바이트(머리말 + chunked 틀 포함)는 `maxHeaderBytes + 2 × maxBodyBytes` 까지다.
          */
-        [[nodiscard]] static HTTPResponseParseStatus parseResponse( string_view bytes, bool bStreamEnded, uint32 maxHeaderBytes, uint32 maxBodyBytes, HTTPClientResponse& outResponse );
+        [[nodiscard]] static StreamParseResult parseResponse( string_view bytes, bool bStreamEnded, uint32 maxHeaderBytes, uint32 maxBodyBytes, HTTPClientResponse& outResponse );
 
     private:
         FileServeSettings _settings;

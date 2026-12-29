@@ -71,14 +71,14 @@ namespace sw::editor
             {
                 AdminToolSubsystem session;
                 context.expect( session.connectWithLogin( "nohost", "editor", "", "pw" ).has_value() == false &&
-                                    session.getConnection().getState() == AdminToolConnectionState::Disconnected,
+                                    session.getConnection().getState() == AsyncLoadState::Idle,
                                 "an empty account name must not reach the connection step" );
                 context.expect( session.connectWithLogin( "nohost", "editor", "gm", "" ).has_value() == false &&
-                                    session.getConnection().getState() == AdminToolConnectionState::Disconnected,
+                                    session.getConnection().getState() == AsyncLoadState::Idle,
                                 "an empty password must not reach the connection step" );
 
                 const bool bConnected = session.connectWithLogin( "nohost", "editor", "gm", "pw" ).has_value();
-                context.expect( bConnected == false && session.getConnection().getState() == AdminToolConnectionState::Failed,
+                context.expect( bConnected == false && session.getConnection().getState() == AsyncLoadState::Failed,
                                 "an address without a port is refused at the connection step, after the login helper took the credentials" );
                 context.expect( session.getConnection().getLogin().getState() == RunState::Idle, "the login waits for a ready connection" );
                 context.expect( session.getProvider().isLive() == false, "a failed connection falls back to the in-memory provider" );

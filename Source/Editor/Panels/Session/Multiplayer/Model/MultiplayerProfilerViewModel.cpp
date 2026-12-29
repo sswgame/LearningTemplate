@@ -94,7 +94,7 @@ namespace sw::editor
             graph._peak   = track._series.computePeak( channel );
         }
         _typeEntryScratchList.clear();
-        const NetStatsTypeDirection direction = bSentTypes ? NetStatsTypeDirection::Sent : NetStatsTypeDirection::Received;
+        const NetFlowDirection direction = bSentTypes ? NetFlowDirection::Send : NetFlowDirection::Receive;
         if ( bAllProcessTypes )
             history.collectTypeEntries( direction, _typeEntryScratchList );
         else

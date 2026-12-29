@@ -10,7 +10,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Network/NetProtocol.h"
 
 namespace sw
 {
@@ -61,14 +61,6 @@ namespace sw
         uint8 _type{ 0 };
     };
 
-    /** @brief 메시지 종류별 셈의 방향입니다. */
-    ENUM()
-    enum class NetStatsTypeDirection : uint8
-    {
-        Received = 0, ///< 라우터가 꺼낸 메시지(`types=`)
-        Sent,         ///< 엔드포인트가 보내기 큐에 넣은 메시지(`sentTypes=`)
-    };
-
     /**
      * @brief 복제 키트가 올리는 셈 하나입니다(보고 줄의 `replicas=<이름>:<갱신 수>:<바이트>,…` 한 항목).
      * @details 공통 원천이 없는 값(스냅숏 크기 · 오브젝트별 복제 빈도)을 키트가 이름 붙여 싣는 창구다. 이름은 `[a-z0-9_.-]` 글자만이다(줄 형식의 구분자를 쓰지 못하게).
@@ -116,9 +108,9 @@ namespace sw
          */
         void populateTypes( const NetMessageTypeStatsTable& receivedStats, const NetMessageTypeStatsTable& sentStats );
         /** @brief 한 방향의 종류별 셈입니다. */
-        const vector<NetStatsTypeEntry>& getTypeEntries( NetStatsTypeDirection direction ) const
+        const vector<NetStatsTypeEntry>& getTypeEntries( NetFlowDirection direction ) const
         {
-            return direction == NetStatsTypeDirection::Sent ? _sentTypeEntries : _typeEntries;
+            return direction == NetFlowDirection::Send ? _sentTypeEntries : _typeEntries;
         }
         /** @brief 보고 한 줄을 만듭니다. `DebugReplyLine::kMaxBytes` 를 넘지 않으며(`DebugReplyLine::makeCapped`), 복제 셈을 일부 뺐으면 줄 끝에 ` truncated=<원래 길이>` 가 붙습니다. */
         string makeLine() const;

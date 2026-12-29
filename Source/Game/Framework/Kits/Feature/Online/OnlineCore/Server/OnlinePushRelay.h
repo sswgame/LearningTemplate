@@ -150,7 +150,7 @@ namespace sw
         [[nodiscard]] static bool convertBody( const vector<uint8>& bodyBytes, BitWriter& outBody )
         {
             TBody body{};
-            if ( MixedBuildCodec::decode( bodyBytes.data(), bodyBytes.size(), TBody::kBusVersion, body )._result != MixedBuildReadResult::Read )
+            if ( MixedBuildCodec::decode( bodyBytes.data(), bodyBytes.size(), TBody::kBusVersion, body )._result != ServerBusReadResult::Read )
                 return false;
             return TMessageTypes::write( outBody, body );
         }

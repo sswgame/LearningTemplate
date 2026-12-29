@@ -23,20 +23,20 @@ namespace sw
             static constexpr uint8       kLastVisible  = 0x7E;
 
             /** @brief 파서 상태를 응답으로 옮깁니다. @p bStreamEnded 면 닫힘을 먼저 알린다(길이 없는 본문의 끝 · 끝나기 전 닫힘의 거절). */
-            static HTTPResponseParseStatus takeResponse( HTTPMessageParser& parser, bool bStreamEnded, HTTPClientResponse& outResponse )
+            static StreamParseResult takeResponse( HTTPMessageParser& parser, bool bStreamEnded, HTTPClientResponse& outResponse )
             {
                 const StreamParseResult state = bStreamEnded ? parser.finishOnClose() : parser.getState();
                 outResponse                   = HTTPClientResponse{};
                 if ( state == StreamParseResult::NeedMore )
-                    return HTTPResponseParseStatus::Incomplete;
+                    return StreamParseResult::NeedMore;
                 if ( state == StreamParseResult::Failed )
                 {
                     outResponse.setTransportFailed( parser.getFailureText() );
-                    return HTTPResponseParseStatus::Rejected;
+                    return StreamParseResult::Failed;
                 }
                 outResponse._bodyBytes = std::move( parser.getBody() );
                 outResponse.setStatusCode( parser.getStatusCode() );
-                return HTTPResponseParseStatus::Complete;
+                return StreamParseResult::Complete;
             }
 
             static HTTPClientResponse fail( const utf8* pReason )
@@ -88,7 +88,7 @@ namespace sw
         return splitURL( url, hostAndPort, target ) && target == "/" && url.back() != '/' && url.find( '?' ) == string_view::npos;
     }
 
-    HTTPResponseParseStatus PlainHTTPClient::parseResponse( string_view bytes, bool bStreamEnded, uint32 maxHeaderBytes, uint32 maxBodyBytes, HTTPClientResponse& outResponse )
+    StreamParseResult PlainHTTPClient::parseResponse( string_view bytes, bool bStreamEnded, uint32 maxHeaderBytes, uint32 maxBodyBytes, HTTPClientResponse& outResponse )
     {
         HTTPMessageParser parser;
         parser.reset( HTTPMessageType::Response, maxBodyBytes, maxHeaderBytes );
@@ -158,7 +158,7 @@ namespace sw
             }
             const bool bStreamEnded = receivedSize == 0;
             (void)parser.append( buffer.data(), static_cast<size_t>( receivedSize ) );
-            if ( Internal::takeResponse( parser, bStreamEnded, response ) != HTTPResponseParseStatus::Incomplete )
+            if ( Internal::takeResponse( parser, bStreamEnded, response ) != StreamParseResult::NeedMore )
                 break;
             if ( Internal::toRemainingWaitMilliseconds( deadline ) == 0 )
             {

@@ -36,25 +36,25 @@ namespace sw
         }
         const NetConnectCredentials* const pCredentials = params._credentials._tokenSize > 0 ? &params._credentials : nullptr;
         _failReason                                     = NetDisconnectReason::None;
-        _state                                          = _host.connect( NetConnectDesc{ params._serverAddress, pCredentials } ) ? State::Connecting : State::Failed;
-        if ( _state == State::Failed )
+        _state                                          = _host.connect( NetConnectDesc{ params._serverAddress, pCredentials } ) ? AsyncLoadState::Pending : AsyncLoadState::Failed;
+        if ( _state == AsyncLoadState::Failed )
             _failReason = NetDisconnectReason::Rejected;
         return true;
     }
 
     void LoadBotGameSession::stop()
     {
-        if ( _state == State::Idle )
+        if ( _state == AsyncLoadState::Idle )
             return;
         _host.disconnectAll();
         _host.update( LoadBotRunner::kRunStart ); // 끊김 패킷이 나가게 한 번 돈다
         _transport.close();
-        _state = State::Idle;
+        _state = AsyncLoadState::Idle;
     }
 
     void LoadBotGameSession::update( MonotonicNanoseconds now )
     {
-        if ( _state == State::Idle )
+        if ( _state == AsyncLoadState::Idle )
             return;
         _host.update( now );
 
@@ -63,10 +63,10 @@ namespace sw
         {
             if ( event._type == NetEndpointEvent::Type::Connected )
             {
-                _state = State::Connected;
+                _state = AsyncLoadState::Ready;
                 continue;
             }
-            _state      = State::Failed;
+            _state      = AsyncLoadState::Failed;
             _failReason = event._reason;
         }
     }
@@ -320,7 +320,7 @@ namespace sw
             return false;
         if ( _bConnecting == SW_TRUE )
             return true; // 열림 · 닫힘을 기다린다
-        if ( _gameSession.getState() != LoadBotGameSession::State::Idle )
+        if ( _gameSession.getState() != AsyncLoadState::Idle )
             _gameSession.update( now ); // 서비스 연결과 따로 사는 게임 UDP 세션도 같은 스레드에서 펌프한다
         if ( _bConnectionOpen == SW_TRUE )
             _client.update( MonotonicMilliseconds{ now.count() / constant::time::kNanosecondsPerMillisecond } ); // 서비스 클라이언트의 시계는 밀리초다(`IClock::nowMilliseconds`)
@@ -466,7 +466,7 @@ namespace sw
             }
             case LoadBotAction::GameDisconnect:
             {
-                if ( _gameSession.getState() == LoadBotGameSession::State::Failed )
+                if ( _gameSession.getState() == AsyncLoadState::Failed )
                 {
                     pollGameSession(); // 머무는 동안 끊겼다 — 성공으로 세지 않는다
                     return;
@@ -745,19 +745,19 @@ namespace sw
     {
         switch ( _gameSession.getState() )
         {
-            case LoadBotGameSession::State::Connected:
+            case AsyncLoadState::Ready:
             {
                 finishStep( string_view{} );
                 return;
             }
-            case LoadBotGameSession::State::Failed:
+            case AsyncLoadState::Failed:
             {
                 _gameSession.stop(); // 센 실패를 뒤의 `game_disconnect` 가 다시 세지 않는다
                 finishStepFormat( "game.%#", getEnumName( _gameSession.getFailReason() ) );
                 return;
             }
-            case LoadBotGameSession::State::Idle:
-            case LoadBotGameSession::State::Connecting:
+            case AsyncLoadState::Idle:
+            case AsyncLoadState::Pending:
             {
                 return;
             }

@@ -15,7 +15,7 @@ namespace sw
         : _serverTick{ 0.0 }
         , _newestAge{ 0.0 }
         , _newestTick{ 0 }
-        , _side{ NetClockSide::Replica }
+        , _role{ NetPeerRole::Client }
         , _bObserved{ SW_FALSE }
     {
     }
@@ -30,12 +30,12 @@ namespace sw
         return static_cast<uint32>( rounded );
     }
 
-    void NetClock::reset( NetClockSide side )
+    void NetClock::reset( NetPeerRole role )
     {
         _serverTick = 0.0;
         _newestAge  = 0.0;
         _newestTick = 0;
-        _side       = side;
+        _role       = role;
         _bObserved  = SW_FALSE;
     }
 
@@ -45,7 +45,7 @@ namespace sw
         if ( deltaTime <= 0.0f || hasServerTick() == false )
             return;
         const float64 elapsed = static_cast<float64>( deltaTime ) / static_cast<float64>( kTickStep );
-        if ( _side == NetClockSide::Authority )
+        if ( _role == NetPeerRole::Server )
         {
             _serverTick += MathUtil::min( elapsed, static_cast<float64>( kMaxTicksPerAdvance ) );
             return;
@@ -57,7 +57,7 @@ namespace sw
 
     void NetClock::observe( uint32 serverTick )
     {
-        if ( _side == NetClockSide::Authority )
+        if ( _role == NetPeerRole::Server )
             return;
         if ( _bObserved == SW_FALSE || serverTick > _newestTick )
         {
@@ -70,7 +70,7 @@ namespace sw
 
     float64 NetClock::getReceivedTick() const
     {
-        return _side == NetClockSide::Authority ? _serverTick : static_cast<float64>( _newestTick ) + _newestAge;
+        return _role == NetPeerRole::Server ? _serverTick : static_cast<float64>( _newestTick ) + _newestAge;
     }
 
     uint32 NetClock::getWholeTick() const
