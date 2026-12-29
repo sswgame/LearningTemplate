@@ -37,7 +37,7 @@ namespace sw::editor
      *          머리에 `FacialAnimationComponent` 가 없으면 창이 붙이고, 있어도 그 리그 경로는 비우고 열린 문서의 편집 중인 원문으로 바꾼다(저장하기 전에도 고친 값이 보이고, 저장해도 디스크의 리그로 돌아가지 않는다).
      *          비즘 트랙(`*.visemes.xml`)은 음성 임포트의 산출물이라 고치지 않는다 — 음성 경로로 읽어, 재생 막대의 문지르기나 시각 칸으로 고른 시각의 입 모양을 본다.
      */
-    class FacialPanel : public EditorPreviewPanel
+    class FacialPanel : public EditorModelDocumentPanel<FacialEditModel, EditorPreviewPanel>
     {
     private:
         /// @brief 화면에 담을 중심 높이(미터)입니다 — 사람 크기 몸의 머리 높이다.
@@ -46,8 +46,6 @@ namespace sw::editor
         static constexpr float32 kFrameRadius = 0.5f;
         /// @brief 포즈 표의 높이(96 DPI 기준 픽셀)입니다.
         static constexpr EditorPx kTableHeight{ 120.0f };
-        /// @brief 포즈 편집 칸의 폭(글자 수)입니다. 창 폭이 이 두 배보다 좁으면 편집 칸이 뷰포트 아래로 내려간다.
-        static constexpr float32 kEditorColumns = 48.0f;
         /// @brief 가중 슬라이더 · 시각 칸의 폭(글자 칸)입니다.
         static constexpr float32 kWeightColumns     = 24.0f;
         static constexpr float32 kValueFieldColumns = 16.0f;
@@ -79,10 +77,8 @@ namespace sw::editor
         /** @brief 고친 리그 원문을 씁니다. */
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override { return _model.saveDocument( writer ); }
         /** @brief 읽기가 지지 않았고 편집 사본이 열렸을 때만 저장할 수 있습니다(`RagdollPreviewPanel` 과 같다). */
-        bool               canSaveDocument() const override { return EditorPreviewPanel::canSaveDocument() && _model.isEditable(); }
-        bool               canAcceptDocumentPath( string_view assetPath ) const override;
-        string             captureDocumentText() const override { return _model.captureText(); }
-        [[nodiscard]] bool applyDocumentText( string_view text ) override { return _model.applyText( text ); }
+        bool canSaveDocument() const override { return EditorPreviewPanel::canSaveDocument() && _model.isEditable(); }
+        bool canAcceptDocumentPath( string_view assetPath ) const override;
 
         /** @brief 미리보기 씬은 조명과 바닥뿐이다 — 머리는 "Spawn" 을 누르면 놓는다. */
         void populatePreviewScene( Scene& scene ) override;
@@ -94,7 +90,6 @@ namespace sw::editor
         void seekPreviewTimeline( float32 seconds ) override { _model.setTrackTime( seconds ); }
 
     private:
-        ReadResult loadDocument( string_view path ) override;
         /** @brief 포즈 표(표정 줄 다음에 비즘 줄)를 그립니다. 줄을 누르면 그 포즈를 고르고 미리보기에 건다. */
         void drawPoseTable();
         /** @brief 고른 포즈의 미리보기 가중 슬라이더와 타깃마다의 가중 슬라이더를 그립니다. */
@@ -105,7 +100,6 @@ namespace sw::editor
         void drawPoseEditor();
 
     private:
-        FacialEditModel    _model;
         EditorPropertyGrid _grid;
     };
 
@@ -122,11 +116,9 @@ namespace sw::editor
                                &FacialPanel::tryGetTrackViseme, Simulation );
 
     FacialPanel::FacialPanel()
-        : EditorPreviewPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus }
-        , _model{}
+        : EditorModelDocumentPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus }
         , _grid{}
     {
-        _model.setDocumentEditRecorder( getDocumentEditRecorder() );
     }
 
     ScenePreviewPolicy FacialPanel::getPreviewPolicy() const
@@ -164,20 +156,10 @@ namespace sw::editor
         drawTargetWeights();
         drawVisemeTrack();
 
-        // 왼쪽은 미리보기, 오른쪽은 고른 포즈의 편집 칸 — 좁은 창에서는 편집 칸이 뷰포트 아래로 내려간다.
-        float2        viewSize    = computeViewportFillSize();
-        const float32 editWidth   = EditorChrome::measureTextExtent( EditorTextExtent::ofText( kEditorColumns, 0.0f ) ).x;
-        const bool    bSideBySide = viewSize._x > editWidth * 2.0f;
-        if ( bSideBySide )
-            viewSize._x -= editWidth + ImGui::GetStyle().ItemSpacing.x;
-        else
-            viewSize._y *= 0.5f;
-        drawPreviewViewport( viewSize, false ); // 기즈모가 없다
+        const EditorSplit split = drawPreviewViewportBesideEditor( false ); // 기즈모가 없다
         EditorAutomationTags::record( "facial.previewScene" );
-        if ( bSideBySide )
-            ImGui::SameLine();
         {
-            const ScopedEditorChild childScope = EditorWidgets::beginChild( "##facialPoseEditor", EditorSize{ EditorWidth::inherit(), EditorHeight::measured( viewSize._y ) }, ImGuiChildFlags_Borders );
+            const ScopedEditorChild childScope = beginPreviewEditor( split, "##facialPoseEditor" );
             drawPoseEditor();
         }
         EditorWidgets::drawPanelStatus( _model.getStatus().c_str() );
@@ -321,11 +303,6 @@ namespace sw::editor
     bool FacialPanel::canAcceptDocumentPath( string_view assetPath ) const
     {
         return AssetRefBase::isPathOfTarget( assetPath, FacialRig::kAssetType );
-    }
-
-    ReadResult FacialPanel::loadDocument( string_view path )
-    {
-        return loadModelDocument( _model, path );
     }
 
     void FacialPanel::populatePreviewScene( Scene& /*scene*/ )

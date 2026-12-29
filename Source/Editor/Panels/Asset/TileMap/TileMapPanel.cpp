@@ -48,7 +48,7 @@ namespace sw::editor
      *          고른 값을 셀 위에 숫자로 보여 준다. 이웃을 칠하면 그 숫자가 따라 바뀐다(런타임 `TileMapComponent` 와 같은 `resolveVisual`).
      *          상태와 명령은 `TileMapViewModel`(Model/, ImGui 없음)가 들고, 이 패널은 그리기 · 캔버스 보기(확대 · 이동) · 입력 읽기와 되돌리기 기록만 한다.
      */
-    class TileMapPanel : public EditorDocumentPanel
+    class TileMapPanel : public EditorModelDocumentPanel<TileMapViewModel>
     {
     private:
         static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 131.0f, 33.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
@@ -69,13 +69,13 @@ namespace sw::editor
         /** @brief 썸네일(아틀라스 이미지)을 해제합니다. */
         void shutdown() override;
         /** @brief 현재 선택한 플래그 레이어에서 켜진 셀 수를 반환합니다. 플래그 레이어가 아니면 0 입니다. 감시 값 `Editor.TileMapFlagCells` 가 읽습니다. */
-        uint32 countSelectedFlagCells() const { return _document.countSelectedFlagCells(); }
+        uint32 countSelectedFlagCells() const { return _model.countSelectedFlagCells(); }
         /** @brief 맵의 데이터 레이어 수를 반환합니다. 감시 값 `Editor.TileMapDataLayers` 가 읽습니다. */
-        uint32 getDataLayerCount() const { return static_cast<uint32>( _document.getMap()._listDataLayer.size() ); }
+        uint32 getDataLayerCount() const { return static_cast<uint32>( _model.getMap()._listDataLayer.size() ); }
         /** @brief 모든 데이터 레이어에서 기본값과 다른 칸 수의 합을 반환합니다. 고른 레이어와 상관없습니다. 감시 값 `Editor.TileMapDataCells` 가 읽습니다. */
-        uint32 countDataCells() const { return _document.countDataCells(); }
+        uint32 countDataCells() const { return _model.countDataCells(); }
         /** @brief 현재 칠 도구입니다. 감시 값 `Editor.TileMapTool` 이 그 이름을 읽습니다. */
-        TileMapPaintTool getPaintTool() const { return _document.getTool(); }
+        TileMapPaintTool getPaintTool() const { return _model.getTool(); }
 
     protected:
         // ------------------------------------------------------------------------------
@@ -86,9 +86,7 @@ namespace sw::editor
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
 
         /** @brief 맵 모델이 쓸 자리(`TileMapViewModel::getPath` — 경로 칸을 바꾸면 다른 이름 저장이다)입니다. */
-        string             getSaveAssetPath() const override { return string{ _document.getPath() }; }
-        string             captureDocumentText() const override { return _document.captureText(); }
-        [[nodiscard]] bool applyDocumentText( string_view text ) override { return _document.applyText( text ); }
+        string getSaveAssetPath() const override { return string{ _model.getPath() }; }
 
         /** @brief 저장 자리는 모델의 경로 칸이다 — 연 문서를 가리키던 칸을 새 자리로 고친다. */
         void onAssetMoved( string_view oldPath, string_view newPath ) override;
@@ -97,8 +95,8 @@ namespace sw::editor
         using PaintLayer = TileMapViewModel::PaintLayer;
         using PaintTool  = TileMapViewModel::PaintTool;
 
-        /** @brief 문서 @p path 를 읽어 내용과 경로 칸을 채웁니다. 읽음 표시는 기반 클래스가 결과를 보고 합니다(`EditorDocumentPanel::reloadDocument`). */
-        ReadResult loadDocument( string_view path ) override { return _document.loadDocument( path ); }
+        /** @brief 문서 @p path 를 읽어 내용과 경로 칸을 채웁니다. 빈 경로도 모델에 넘긴다 — 연 문서가 없으면 새 맵(기본 크기)으로 시작한다. */
+        ReadResult loadDocument( string_view path ) override { return _model.loadDocument( path ); }
         /** @brief 데이터 레이어 값 · 새 데이터 레이어 만들기 컨트롤을 그립니다. */
         void drawDataLayerControls();
         /** @brief Tile 레이어 셀을 그립니다. 아틀라스 이미지의 해당 셀을 그리고, 이미지가 없으면 브러시 색과 규칙이 고른 셀 번호를 그립니다. */
@@ -119,7 +117,6 @@ namespace sw::editor
         void drawTilePalette();
 
     private:
-        TileMapViewModel     _document;            ///< 편집 중인 맵과 칠하기 상태 · 명령
         EditorThumbnailCache _atlasThumbnail;      ///< 타일셋 아틀라스 이미지
         TileMapCanvasView    _canvasView;          ///< 캔버스의 확대 · 이동
         vector<const utf8*>  _listLayerName;       ///< 레이어 콤보 이름(프레임마다 채우는 재사용 저장 공간)
@@ -138,8 +135,7 @@ namespace sw::editor
     SW_AUTOMATION_ANY_PANEL_WATCH( editorTileMapTool, "Editor.TileMapTool", "TileMapPaintTool name of the Tile Map Tool paint tool", TileMapPanel, &TileMapPanel::getPaintTool, Simulation );
 
     TileMapPanel::TileMapPanel()
-        : EditorDocumentPanel{ EditorAssetType{ TileMapData::kAssetType }, EditorDocumentLoadPolicy::OnFocus, kInitialSize }
-        , _document{}
+        : EditorModelDocumentPanel{ EditorAssetType{ TileMapData::kAssetType }, EditorDocumentLoadPolicy::OnFocus, kInitialSize }
         , _atlasThumbnail{}
         , _canvasView{}
         , _listLayerName{}
@@ -148,7 +144,6 @@ namespace sw::editor
         , _newDataLayerName{}
         , _newDataLayerDefault{ 0 }
     {
-        _document.setDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다(감사 E-16)
     }
 
     void TileMapPanel::drawDocumentContent()
@@ -174,7 +169,7 @@ namespace sw::editor
             drawCanvas();
         }
 
-        EditorWidgets::drawPanelStatus( _document.getStatus().c_str() );
+        EditorWidgets::drawPanelStatus( _model.getStatus().c_str() );
     }
 
     void TileMapPanel::drawToolBar()
@@ -199,27 +194,27 @@ namespace sw::editor
         {
             if ( &button != arrToolButton )
                 EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( button._pLabel ) );
-            if ( EditorWidgets::drawToggle( { EditorToggleType::Radio, button._pLabel, nullptr, _document.getTool() == button._tool } ) )
-                _document.setTool( button._tool );
+            if ( EditorWidgets::drawToggle( { EditorToggleType::Radio, button._pLabel, nullptr, _model.getTool() == button._tool } ) )
+                _model.setTool( button._tool );
             EditorAutomationTags::record( button._pMark );
             EditorWidgets::drawTooltip( button._pTooltip );
         }
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Erase" ) ) );
-        bool bErase = _document.isErase();
+        bool bErase = _model.isErase();
         if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "Erase" ), &bErase } ) )
-            _document.setErase( bErase );
+            _model.setErase( bErase );
         EditorAutomationTags::record( "tileMap.erase" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "EraseTip" ) );
         if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::SmallText, SW_LOCKEY( "EdText", "ResetView" ), SW_LOCKEY( "EditorTileMap", "ResetViewTip" ) ) ) )
             _canvasView.reset();
         ImGui::SameLine();
-        ImGui::TextDisabled( "%dx%d  %.0f%%  %s", _document.getMap()._width, _document.getMap()._height, static_cast<float64>( _canvasView.getZoom() * constant::ratio::kPercent<float32> ), _hoverText.c_str() );
+        ImGui::TextDisabled( "%dx%d  %.0f%%  %s", _model.getMap()._width, _model.getMap()._height, static_cast<float64>( _canvasView.getZoom() * constant::ratio::kPercent<float32> ), _hoverText.c_str() );
 
         // 유니티 Tile Palette 의 단축키 — `Editor.Panel.tile_map` 레이어의 액션(이 창이 포커스이고 글을 치는 중이 아닐 때만 발화한다).
         for ( const ToolButton& button : arrToolButton )
         {
             if ( EditorInputGUI::wasActionTriggered( button._action ) )
-                _document.setTool( button._tool );
+                _model.setTool( button._tool );
         }
     }
 
@@ -244,7 +239,7 @@ namespace sw::editor
         pDl->PushClipRect( canvasMin, canvasMax, true );
         pDl->AddRectFilled( canvasMin, canvasMax, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "DockingEmptyBg" ) ) );
 
-        const TileMapData& map = _document.getMap();
+        const TileMapData& map = _model.getMap();
         drawGridCells( pDl, origin, cell, TileMapViewModel::computeVisibleCells( pan, float2{ canvasSize.x, canvasSize.y }, cell, map._width, map._height ) );
 
         // 스폰 자리 — 어느 층을 칠하든 보인다(유니티 씬 뷰의 플레이어 시작 표시).
@@ -254,7 +249,7 @@ namespace sw::editor
         const int2 hoverCell = TileMapViewModel::findCellAt( EditorInputGUI::getPointerState()._position._x - origin.x, EditorInputGUI::getPointerState()._position._y - origin.y, cell );
         drawBrushPreview( pDl, origin, cell, hoverCell, bHovered );
         pDl->PopClipRect();
-        _hoverText = bHovered ? _document.describeCell( hoverCell._x, hoverCell._y ) : string{};
+        _hoverText = bHovered ? _model.describeCell( hoverCell._x, hoverCell._y ) : string{};
 
         applyToolInput( hoverCell, bHovered );
     }
@@ -277,12 +272,12 @@ namespace sw::editor
         const ImU32      dataColor   = EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Accent" ) ); // 강조색은 데이터에 쓴다
         const ImU32      borderColor = EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Border" ) );
         const bool       bDrawBorder = cell >= kMinBorderCellSize; // 작게 보면 테두리가 칸을 덮고 그리기 수만 두 배다
-        const PaintLayer layer       = _document.getPaintLayer();
+        const PaintLayer layer       = _model.getPaintLayer();
         void*            pAtlasTexture{ nullptr };
         if ( layer == PaintLayer::Tile )
         {
-            (void)_document.refreshBrushIndices();
-            const TileSetAsset& tileSet = _document.getTileSet();
+            (void)_model.refreshBrushIndices();
+            const TileSetAsset& tileSet = _model.getTileSet();
             pAtlasTexture               = _atlasThumbnail.findTexture( tileSet.getAtlasPath() );
         }
 
@@ -290,7 +285,7 @@ namespace sw::editor
         {
             for ( int32 tileX = range._min._x; tileX < range._max._x; ++tileX )
             {
-                const TileCellSwatch swatch = _document.findCellSwatch( tileX, tileY );
+                const TileCellSwatch swatch = _model.findCellSwatch( tileX, tileY );
                 ImU32                color  = swatch._bData ? dataColor : emptyColor;
                 if ( swatch._color.has_value() )
                     color = EditorColorUtil::toImU32( *swatch._color );
@@ -309,10 +304,10 @@ namespace sw::editor
     void TileMapPanel::drawBrushPreview( ImDrawList* pDl, const ImVec2& origin, float32 cell, const int2& hoverCell, bool bHovered )
     {
         // 브러시 미리보기 — 커서 아래 셀, Rect · Line 도구로 끄는 중이면 그 모양(지우기면 빨강).
-        const ImU32 previewColor = EditorColorUtil::toImU32( _document.isErase() ? SW_THEME_COLOR( "Signal", "Error" ) : SW_THEME_COLOR( "Base", "Highlight" ) );
+        const ImU32 previewColor = EditorColorUtil::toImU32( _model.isErase() ? SW_THEME_COLOR( "Signal", "Error" ) : SW_THEME_COLOR( "Base", "Highlight" ) );
         int2        dragStartCell{};
-        const bool  bDragging = _document.tryGetDragStart( dragStartCell );
-        if ( bDragging && _document.getTool() == PaintTool::Line )
+        const bool  bDragging = _model.tryGetDragStart( dragStartCell );
+        if ( bDragging && _model.getTool() == PaintTool::Line )
         {
             TileMapViewModel::collectLineCells( dragStartCell, hoverCell, _listLineCell );
             for ( const int2& lineCell : _listLineCell )
@@ -330,7 +325,7 @@ namespace sw::editor
             pDl->AddRect( ImVec2( origin.x + minX * cell, origin.y + minY * cell ), ImVec2( origin.x + maxX * cell, origin.y + maxY * cell ), previewColor, 0.0f, 0,
                           2.0f );
         }
-        else if ( bHovered && _document.isInBounds( hoverCell._x, hoverCell._y ) )
+        else if ( bHovered && _model.isInBounds( hoverCell._x, hoverCell._y ) )
         {
             const ImVec2 p0( origin.x + static_cast<float32>( hoverCell._x ) * cell, origin.y + static_cast<float32>( hoverCell._y ) * cell );
             pDl->AddRect( p0, ImVec2( p0.x + cell, p0.y + cell ), previewColor, 0.0f, 0, 2.0f );
@@ -345,21 +340,21 @@ namespace sw::editor
         input._bButtonDown = ImGui::IsMouseDown( ImGuiMouseButton_Left );
         input._bPainting   = ImGui::IsItemActive() && input._bButtonDown;
         // 획 하나(캔버스를 누른 동안)는 상호작용 구간 하나라 되돌리기 한 단계다 — 다음 획은 새 구간이다(감사 P0-1).
-        (void)_document.applyToolInput( input ); // 칠했으면 모델이 알린다 — 획 하나는 상호작용 구간 하나(감사 E-16)
+        (void)_model.applyToolInput( input ); // 칠했으면 모델이 알린다 — 획 하나는 상호작용 구간 하나(감사 E-16)
     }
 
     void TileMapPanel::drawDataLayerControls()
     {
-        if ( _document.getPaintLayer() == PaintLayer::Data )
+        if ( _model.getPaintLayer() == PaintLayer::Data )
         {
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Value" ) );
-            EditorWidgets::inputInt( SW_WIDGET_ID( "##Value" ), &_document.editPaintDataValue(), 1, EditorWidgets::kImGuiDefaultIntStepFast, 0, "tileMap.dataLayer.value" );
+            EditorWidgets::inputInt( SW_WIDGET_ID( "##Value" ), &_model.editPaintDataValue(), 1, EditorWidgets::kImGuiDefaultIntStepFast, 0, "tileMap.dataLayer.value" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "DataValueTip" ) );
             const bool bRemoveDataLayer = EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Remove" ) } );
             EditorAutomationTags::record( "tileMap.dataLayer.remove" );
             if ( bRemoveDataLayer )
 
-                _document.removeSelectedDataLayer(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
+                _model.removeSelectedDataLayer(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "RemoveDataLayerTip" ) );
         }
         ImGui::Separator();
@@ -373,7 +368,7 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "DataLayerDefaultTip" ) );
         const bool bAddDataLayer = EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "AddDataLayer" ) } );
         EditorAutomationTags::record( "tileMap.dataLayer.add" );
-        if ( bAddDataLayer && _document.addDataLayer( _newDataLayerName.c_str(), _newDataLayerDefault ) )
+        if ( bAddDataLayer && _model.addDataLayer( _newDataLayerName.c_str(), _newDataLayerDefault ) )
             _newDataLayerName.clear();
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "AddDataLayerTip" ) );
     }
@@ -389,37 +384,37 @@ namespace sw::editor
         if ( focused.empty() == false )
             ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "Focused", TextArgumentList().addText( "path", focused ) ).c_str() );
 
-        string& path = _document.getMutablePath();
+        string& path = _model.getMutablePath();
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Path" ) );
         (void)EditorWidgets::drawAssetPathField( "##Path", path, "tile map", ".tilemap.xml", "tileMap.path" ); // 콘텐츠 브라우저에서 끌어 놓을 수 있다
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "PathTip" ) );
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "NameAlt" ) );
-        EditorWidgets::inputText( SW_WIDGET_ID( "##Name" ), _document.editName() );
+        EditorWidgets::inputText( SW_WIDGET_ID( "##Name" ), _model.editName() );
         if ( ImGui::IsItemDeactivatedAfterEdit() )
-            _document.commitName();
+            _model.commitName();
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "NameTip" ) );
         // 이름표는 왼쪽 열(인스펙터와 같다) — ImGui 기본(오른쪽 이름표)은 좁은 왼쪽 칸에서 Height · 가장자리 칸을 잘랐다(ui_audit 21).
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Width" ) );
-        EditorWidgets::inputInt( SW_WIDGET_ID( "##Width" ), &_document.editInputWidth() );
+        EditorWidgets::inputInt( SW_WIDGET_ID( "##Width" ), &_model.editInputWidth() );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "WidthTip" ) );
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Height" ) );
-        EditorWidgets::inputInt( SW_WIDGET_ID( "##Height" ), &_document.editInputHeight() );
+        EditorWidgets::inputInt( SW_WIDGET_ID( "##Height" ), &_model.editInputHeight() );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "HeightTip" ) );
         if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "ApplySize" ) } ) )
 
-            _document.applyInputSize(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
+            _model.applyInputSize(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "ApplySizeTip" ) );
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "SpawnX" ) );
-        EditorWidgets::inputInt( SW_WIDGET_ID( "##SpawnX" ), &_document.editInputSpawnX() );
+        EditorWidgets::inputInt( SW_WIDGET_ID( "##SpawnX" ), &_model.editInputSpawnX() );
         if ( ImGui::IsItemDeactivatedAfterEdit() )
 
-            _document.applyInputSpawn(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
+            _model.applyInputSpawn(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "SpawnXTip" ) );
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "SpawnY" ) );
-        EditorWidgets::inputInt( SW_WIDGET_ID( "##SpawnY" ), &_document.editInputSpawnY() );
+        EditorWidgets::inputInt( SW_WIDGET_ID( "##SpawnY" ), &_model.editInputSpawnY() );
         if ( ImGui::IsItemDeactivatedAfterEdit() )
 
-            _document.applyInputSpawn(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
+            _model.applyInputSpawn(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "SpawnYTip" ) );
 
         const bool bLoad = EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Load" ) } );
@@ -443,48 +438,48 @@ namespace sw::editor
     void TileMapPanel::drawLayerControls()
     {
         vector<const utf8*>& listLayerName = _listLayerName;
-        _document.collectPaintLayerNames( listLayerName );
-        int32 layerIndex = _document.getPaintLayerIndex();
+        _model.collectPaintLayerNames( listLayerName );
+        int32 layerIndex = _model.getPaintLayerIndex();
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Layer" ) );
         if ( EditorWidgets::combo( SW_WIDGET_ID( "##Layer" ), &layerIndex, listLayerName.data(), static_cast<int32>( listLayerName.size() ) ) )
-            _document.selectPaintLayer( layerIndex );
+            _model.selectPaintLayer( layerIndex );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "LayerTip" ) );
 
-        const PaintLayer layer = _document.getPaintLayer();
+        const PaintLayer layer = _model.getPaintLayer();
         if ( layer == PaintLayer::Visual )
         {
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Height" ) );
-            EditorWidgets::inputInt( SW_WIDGET_ID( "##PaintHeight" ), &_document.editPaintHeight() );
+            EditorWidgets::inputInt( SW_WIDGET_ID( "##PaintHeight" ), &_model.editPaintHeight() );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "PaintHeightTip" ) );
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "AtlasID" ) );
-            EditorWidgets::inputInt( SW_WIDGET_ID( "##AtlasID" ), &_document.editAtlasID() );
+            EditorWidgets::inputInt( SW_WIDGET_ID( "##AtlasID" ), &_model.editAtlasID() );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "AtlasIDTip" ) );
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Tint" ) );
-            EditorWidgets::colorEdit3( SW_WIDGET_ID( "##Tint" ), _document.editTint() );
+            EditorWidgets::colorEdit3( SW_WIDGET_ID( "##Tint" ), _model.editTint() );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "TintTip" ) );
         }
         else if ( layer == PaintLayer::Warp )
         {
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "WarpTarget" ) );
-            (void)EditorWidgets::drawAssetPathField( "##WarpTarget", _document.editWarpTarget(), "tile map", ".tilemap.xml", "tileMap.warpTarget" ); // 콘텐츠 브라우저에서 끌어 놓을 수 있다. 비우면 같은 맵이다
+            (void)EditorWidgets::drawAssetPathField( "##WarpTarget", _model.editWarpTarget(), "tile map", ".tilemap.xml", "tileMap.warpTarget" ); // 콘텐츠 브라우저에서 끌어 놓을 수 있다. 비우면 같은 맵이다
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "WarpTargetTip" ) );
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "TargetX" ) );
-            EditorWidgets::inputInt( SW_WIDGET_ID( "##WarpTileX" ), &_document.editWarpTileX() );
+            EditorWidgets::inputInt( SW_WIDGET_ID( "##WarpTileX" ), &_model.editWarpTileX() );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "WarpTargetXTip" ) );
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "TargetY" ) );
-            EditorWidgets::inputInt( SW_WIDGET_ID( "##WarpTileY" ), &_document.editWarpTileY() );
+            EditorWidgets::inputInt( SW_WIDGET_ID( "##WarpTileY" ), &_model.editWarpTileY() );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "WarpTargetYTip" ) );
         }
         else if ( layer == PaintLayer::Tile )
         {
-            string& tileSetInput = _document.editTileSetInput();
+            string& tileSetInput = _model.editTileSetInput();
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "TileSet" ) );
             EditorWidth::fillLeaving( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Use" ) ) + ImGui::GetStyle().ItemSpacing.x ).applyToNextItem();
             (void)EditorWidgets::drawAssetPathField( "##TileSet", tileSetInput, "tile set", ".tileset.xml", "tileMap.tileSet" ); // 콘텐츠 브라우저에서 끌어 놓을 수 있다
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "TileSetTip" ) );
             if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "Use" ) } ) )
 
-                _document.useTileSetInput(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
+                _model.useTileSetInput(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "UseTileSetTip" ) );
             drawTilePalette();
         }
@@ -495,7 +490,7 @@ namespace sw::editor
         const utf8* arrEdge[] = { "N", "E", "S", "W" };
         for ( int32 edgeIndex = 0; edgeIndex < TileMapViewModel::kEdgeCount; ++edgeIndex )
         {
-            TileMapViewModel::TileWarpTarget& preset = _document.editEdgePreset( edgeIndex );
+            TileMapViewModel::TileWarpTarget& preset = _model.editEdgePreset( edgeIndex );
             const ScopedEditorID              idScope( edgeIndex );
             // 한 줄: 가장자리 이름 · 대상 맵(남은 폭) · 칸 X · 칸 Y(단추 없는 숫자 칸) · 적용 — -/+ 단추가 붙은 숫자 칸 둘이 좁은 칸에서 몇 픽셀로 눌렸다.
             const ImGuiStyle& style       = ImGui::GetStyle();
@@ -517,7 +512,7 @@ namespace sw::editor
             ImGui::SameLine();
             if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Apply" ) } ) )
 
-                _document.paintEdgeWarp( edgeIndex ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
+                _model.paintEdgeWarp( edgeIndex ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "ApplyEdgeTip" ) );
         }
 
@@ -526,19 +521,19 @@ namespace sw::editor
 
     void TileMapPanel::onAssetMoved( string_view oldPath, string_view newPath )
     {
-        if ( string_view( _document.getPath() ) == oldPath )
-            _document.getMutablePath() = newPath;
+        if ( string_view( _model.getPath() ) == oldPath )
+            _model.getMutablePath() = newPath;
     }
 
     bool TileMapPanel::saveDocument( AssetWriter& writer )
     {
         // 경로 칸이 다른 맵이면 기반이 그 맵을 덮지 않게 거절하고, 쓰고 나면 새 파일을 열린 문서로 삼는다(`getSaveAssetPath`).
-        return _document.saveDocument( writer );
+        return _model.saveDocument( writer );
     }
 
     void TileMapPanel::drawTilePalette()
     {
-        const TileSetAsset&      tileSet   = _document.getTileSet();
+        const TileSetAsset&      tileSet   = _model.getTileSet();
         const vector<TileBrush>& listBrush = tileSet.getBrushes();
         if ( listBrush.empty() )
         {
@@ -549,7 +544,7 @@ namespace sw::editor
         void*              pAtlasTexture = _atlasThumbnail.findTexture( tileSet.getAtlasPath() );
         constexpr EditorPx kSwatchSide{ 32.0f };
         const float32      swatchSide      = kSwatchSide.toScreen();
-        int32&             selectedBrushID = _document.editBrushIndex();
+        int32&             selectedBrushID = _model.editBrushIndex();
         // 브러시는 수백 개가 될 수 있다 — 보이는 줄만 그린다(`EditorVirtualList`).
         EditorVirtualList virtualList( static_cast<int32>( listBrush.size() ) );
         while ( virtualList.step() )
@@ -574,9 +569,9 @@ namespace sw::editor
 
     void TileMapPanel::drawTileLayerCell( ImDrawList* pDrawList, const ImVec2& cellMin, const ImVec2& cellMax, int32 x, int32 y, void* pAtlasTexture ) const
     {
-        const TileMapData&    map            = _document.getMap();
-        const TileSetAsset&   tileSet        = _document.getTileSet();
-        const vector<uint16>& listBrushIndex = _document.getBrushIndices();
+        const TileMapData&    map            = _model.getMap();
+        const TileSetAsset&   tileSet        = _model.getTileSet();
+        const vector<uint16>& listBrushIndex = _model.getBrushIndices();
         const TileVisual*     pVisual        = tileSet.resolveVisual( listBrushIndex, map._width, map._height, x, y );
         const optional<int32> cell           = pVisual != nullptr ? pVisual->computeCellAt( Duration::zero() ) : nullopt;
         if ( cell.has_value() == false )
@@ -590,7 +585,7 @@ namespace sw::editor
             return;
         }
         // 브러시마다 다른 색(이름 해시) + 규칙이 고른 아틀라스 셀 번호 — 이웃을 칠하면 번호가 바뀌는 것이 규칙 타일이 일하는 모습이다.
-        const uint16 brushValue = listBrushIndex[_document.getIndexOf( x, y )];
+        const uint16 brushValue = listBrushIndex[_model.getIndexOf( x, y )];
         const uint32 hash       = static_cast<uint32>( tileSet.getBrushes()[brushValue - 1u]._name.getHash() );
         const ImU32  color      = EditorColorUtil::toImU32( Color::fromBytes( static_cast<uint8>( kHashColorBase + ( hash & kHashColorMask ) ), static_cast<uint8>( kHashColorBase + ( ( hash >> 8 ) & kHashColorMask ) ), static_cast<uint8>( kHashColorBase + ( ( hash >> 16 ) & kHashColorMask ) ) ) );
         pDrawList->AddRectFilled( cellMin, cellMax, color );

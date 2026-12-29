@@ -133,9 +133,9 @@ namespace sw::editor
         _placingNode       = constant::invalid_index::kInt32;
     }
 
-    bool MaterialGraphViewModel::restore( string_view xmlText )
+    bool MaterialGraphViewModel::applyText( string_view text )
     {
-        if ( _graph.restoreFromSnapshotText( xmlText, "<undo>" ) == false ) // 실패하면 사본은 그대로다
+        if ( _graph.restoreFromSnapshotText( text, "<undo>" ) == false ) // 실패하면 사본은 그대로다
         {
             SW_LOG_ERROR_ID( "MaterialGraphPanel.UndoUnreadable", "Material graph undo snapshot could not be read - the graph is kept as it was" );
             return false;

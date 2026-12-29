@@ -44,7 +44,7 @@ namespace sw::editor
      * @class TileSetPanel
      * @brief 타일셋 편집 창입니다. 파일 머리말 참고.
      */
-    class TileSetPanel : public EditorDocumentPanel
+    class TileSetPanel : public EditorModelDocumentPanel<TileSetEditModel>
     {
     private:
         static constexpr float32 kListLines       = 10.0f; ///< 브러시 · 규칙 목록이 보이는 줄 수
@@ -75,8 +75,6 @@ namespace sw::editor
     protected:
         void               drawDocumentContent() override;
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
-        string             captureDocumentText() const override { return _model.captureText(); }
-        [[nodiscard]] bool applyDocumentText( string_view text ) override { return _model.applyText( text ); }
 
     private:
         ReadResult loadDocument( string_view path ) override;
@@ -99,7 +97,6 @@ namespace sw::editor
         void drawIssues( const optional<int32>& brushIndex, const optional<int32>& ruleIndex );
 
     private:
-        TileSetEditModel     _model;
         EditorThumbnailCache _atlasThumbnail;
         string               _nameBuffer; ///< 고른 브러시 이름 칸(칸을 떠날 때 옮긴다)
         int32                _nameBrush;  ///< `_nameBuffer` 를 채운 브러시 번호 — 고른 것이 바뀌면 다시 채운다
@@ -160,13 +157,11 @@ namespace sw::editor
     }
 
     TileSetPanel::TileSetPanel()
-        : EditorDocumentPanel{ EditorAssetType{ TileSetAsset::kAssetType }, EditorDocumentLoadPolicy::OnFocus }
-        , _model{}
+        : EditorModelDocumentPanel{ EditorAssetType{ TileSetAsset::kAssetType }, EditorDocumentLoadPolicy::OnFocus }
         , _atlasThumbnail{}
         , _nameBuffer{}
         , _nameBrush{ constant::invalid_index::kInt32 }
     {
-        _model.setDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다(감사 E-16)
     }
 
     ReadResult TileSetPanel::loadDocument( string_view path )

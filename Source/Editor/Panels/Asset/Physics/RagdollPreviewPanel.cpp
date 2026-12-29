@@ -43,7 +43,7 @@ namespace sw::editor
      *          에셋의 뼈 이름이 그 스켈레톤에 있어야 바디가 선다(없으면 래그돌 빌더가 오류를 남기고 아무것도 만들지 않는다). 몸에 `RagdollComponent` 가 없으면 창이 붙이고,
      *          있어도 물리 에셋 경로는 열린 문서로 바꾼다. 미리보기 정책은 틱 + 물리 + 플레이다(`getPreviewPolicy`) — 컴포넌트의 `onBeginPlay` 가 돌아야 바디가 선다.
      */
-    class RagdollPreviewPanel : public EditorPreviewPanel
+    class RagdollPreviewPanel : public EditorModelDocumentPanel<RagdollPreviewViewModel, EditorPreviewPanel>
     {
     private:
         /// @brief 몸을 중심으로 화면에 담을 높이(미터)입니다 — 사람 크기 몸 하나가 들어간다.
@@ -56,8 +56,6 @@ namespace sw::editor
         static constexpr float32 kMaxImpulse = 400.0f;
         /// @brief 물리의 고정 스텝(초)입니다 — 엔진 기본보다 촘촘해 관절 한계가 덜 뚫린다(정책 `_fixedStepOverride`).
         static constexpr float32 kFixedStepSeconds = 1.0f / 120.0f;
-        /// @brief 바디 편집 칸의 폭(글자 수)입니다. 창 폭이 이 두 배보다 좁으면 편집 칸이 뷰포트 아래로 내려간다.
-        static constexpr float32 kEditorColumns = 48.0f;
         /// @brief 셰이프 손잡이 사각형의 반 변과 집을 수 있는 마우스 거리(픽셀)입니다 — 씬 뷰 모양 손잡이(`PropertyShapeVisualizer.cpp`)와 같다.
         static constexpr float32 kHandleHalfSize   = 4.0f;
         static constexpr float32 kHandlePickRadius = 9.0f;
@@ -97,10 +95,8 @@ namespace sw::editor
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
 
         /** @brief 읽기가 지지 않았고 편집 사본이 열렸을 때만 저장할 수 있습니다(`VFXPreviewPanel` 과 같다. 쓰기 거절은 `ReflectedXMLDocument::saveToFile` 이 한다). */
-        bool               canSaveDocument() const override { return EditorPreviewPanel::canSaveDocument() && _model.isEditable(); }
-        bool               canAcceptDocumentPath( string_view assetPath ) const override;
-        string             captureDocumentText() const override { return _model.captureText(); }
-        [[nodiscard]] bool applyDocumentText( string_view text ) override { return _model.applyText( text ); }
+        bool canSaveDocument() const override { return EditorPreviewPanel::canSaveDocument() && _model.isEditable(); }
+        bool canAcceptDocumentPath( string_view assetPath ) const override;
 
         /** @brief 정적 바닥 바디를 세운다. 몸은 "Spawn" 을 누르면 놓는다. */
         void populatePreviewScene( Scene& scene ) override;
@@ -109,7 +105,6 @@ namespace sw::editor
         bool tryGetPreviewFrameSphere( float3& outCenter, float32& outRadius ) const override;
 
     private:
-        ReadResult loadDocument( string_view path ) override;
         /** @brief 바디 편집 칸(고른 바디의 프로퍼티 · 복사 · 빼기)을 그립니다. 고칠 수 없는 에셋이면 까닭을 보인다. */
         void drawBodyEditor();
         /** @brief 고른 바디의 셰이프 크기 손잡이를 뷰포트 이미지 위에 그리고 끌기를 명령으로 냅니다. 손잡이가 마우스를 가져가면 다음 그리기의 궤도 카메라가 물러난다. */
@@ -119,7 +114,6 @@ namespace sw::editor
         void drawOverlay();
 
     private:
-        RagdollPreviewViewModel                              _model;
         RagdollPreviewState                                  _ragdollState; ///< 프레임마다 다시 채운다(값만)
         EditorPropertyGrid                                   _grid;
         EditorHandleDragTracker<PropertyShapeHandle>         _handleTracker;
@@ -143,8 +137,7 @@ namespace sw::editor
                                RagdollPreviewPanel, &EditorPreviewPanel::getPreviewSceneFrameCount, Render );
 
     RagdollPreviewPanel::RagdollPreviewPanel()
-        : EditorPreviewPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus }
-        , _model{}
+        : EditorModelDocumentPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus }
         , _ragdollState{}
         , _grid{}
         , _handleTracker{}
@@ -152,7 +145,6 @@ namespace sw::editor
         , _listHandleCommand{}
         , _bHandleCapturing{ SW_FALSE }
     {
-        _model.setDocumentEditRecorder( getDocumentEditRecorder() );
     }
 
     bool RagdollPreviewPanel::saveDocument( AssetWriter& writer )
@@ -325,21 +317,11 @@ namespace sw::editor
         (void)EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "Joints" ) }, _model.editDrawJoints() );
         drawBodyTable();
 
-        // 왼쪽은 미리보기, 오른쪽은 고른 바디의 편집 칸 — 좁은 창에서는 편집 칸이 뷰포트 아래로 내려간다.
-        float2        viewSize    = computeViewportFillSize();
-        const float32 editWidth   = EditorChrome::measureTextExtent( EditorTextExtent::ofText( kEditorColumns, 0.0f ) ).x;
-        const bool    bSideBySide = viewSize._x > editWidth * 2.0f;
-        if ( bSideBySide )
-            viewSize._x -= editWidth + ImGui::GetStyle().ItemSpacing.x;
-        else
-            viewSize._y *= 0.5f;
-        drawPreviewViewport( viewSize, _bHandleCapturing == SW_TRUE ); // 손잡이 위에서는 궤도 카메라가 물러난다
+        const EditorSplit split = drawPreviewViewportBesideEditor( _bHandleCapturing == SW_TRUE ); // 손잡이 위에서는 궤도 카메라가 물러난다
         drawOverlay();
         EditorAutomationTags::record( "ragdoll.previewScene" );
-        if ( bSideBySide )
-            ImGui::SameLine();
         {
-            const ScopedEditorChild childScope = EditorWidgets::beginChild( "##ragdollBodyEditor", EditorSize{ EditorWidth::inherit(), EditorHeight::measured( viewSize._y ) }, ImGuiChildFlags_Borders );
+            const ScopedEditorChild childScope = beginPreviewEditor( split, "##ragdollBodyEditor" );
             drawBodyEditor();
         }
         EditorWidgets::drawPanelStatus( _model.getStatus().c_str() );
@@ -448,11 +430,6 @@ namespace sw::editor
     bool RagdollPreviewPanel::canAcceptDocumentPath( string_view assetPath ) const
     {
         return AssetRefBase::isPathOfTarget( assetPath, PhysicsAsset::kAssetType );
-    }
-
-    ReadResult RagdollPreviewPanel::loadDocument( string_view path )
-    {
-        return loadModelDocument( _model, path );
     }
 
     void RagdollPreviewPanel::populatePreviewScene( Scene& scene )

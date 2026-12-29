@@ -38,14 +38,12 @@ namespace sw::editor
      * @details 대상은 프로필이 아니라 메시 + 곁의 `.fracture` 다 — 프로필은 형태를 모르므로 부술 메시를 사람이 고른다(래그돌 미리보기가 입힐 몸을 고르는 것과 같다).
      *          미리보기 정책은 틱 + 물리 + 플레이다(`getPreviewPolicy`) — 파괴 컴포넌트는 물리 프레임에서 상태를 시작하고 조각 바디를 세운다.
      */
-    class DestructionPreviewPanel : public EditorPreviewPanel
+    class DestructionPreviewPanel : public EditorModelDocumentPanel<DestructionPreviewViewModel, EditorPreviewPanel>
     {
     private:
         /// @brief 대상을 중심으로 화면에 담을 높이 · 반지름(미터)입니다 — 상자 · 벽 한 장과 흩어진 조각이 들어간다.
         static constexpr float32 kFrameCenterHeight = 1.0f;
         static constexpr float32 kFrameRadius       = 3.5f;
-        /// @brief 편집 칸의 폭(글자 수)입니다. 창 폭이 이 두 배보다 좁으면 편집 칸이 뷰포트 아래로 내려간다.
-        static constexpr float32 kEditorColumns = 48.0f;
         /// @brief 충격 슬라이더의 위쪽 끝입니다 — 변형(프로필 임계값의 몇 배) · 반경(m) · 충격량(N*s).
         static constexpr float32 kMaxImpactStrain  = 1000.0f;
         static constexpr float32 kMaxImpactRadius  = 5.0f;
@@ -83,8 +81,6 @@ namespace sw::editor
 
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
         bool               canAcceptDocumentPath( string_view assetPath ) const override;
-        string             captureDocumentText() const override { return _model.captureText(); }
-        [[nodiscard]] bool applyDocumentText( string_view text ) override { return _model.applyText( text ); }
 
         /** @brief 정적 바닥 바디를 세운다. 대상은 "Spawn" 을 누르면 놓는다. */
         void populatePreviewScene( Scene& scene ) override;
@@ -92,7 +88,6 @@ namespace sw::editor
         bool tryGetPreviewFrameSphere( float3& outCenter, float32& outRadius ) const override;
 
     private:
-        ReadResult loadDocument( string_view path ) override;
         /** @brief 대상 줄(메시 경로 · Spawn · 앵커)과 충격 줄(Impact · Reset · 변형 · 반경 · 충격량), 조각 수 줄을 그립니다. */
         void drawPreviewControls();
         /** @brief 프로필 편집 칸 — 절마다 속성 격자, 깊이별 변형 임계값 목록. */
@@ -105,7 +100,6 @@ namespace sw::editor
         void drawOverlay();
 
     private:
-        DestructionPreviewViewModel    _model;
         DestructionPreviewState        _previewState;    ///< 프레임마다 다시 채운다(값만)
         EditorPropertyGrid             _grid;            ///< 절마다 대상을 바꿔 그린다
         vector<hashed_string>          _listNoDrawnName; ///< 격자에 넘기는 "이미 그린 이름" — 늘 비어 있다
@@ -129,14 +123,12 @@ namespace sw::editor
                                DestructionPreviewPanel, &EditorPreviewPanel::getPreviewSceneFrameCount, Render );
 
     DestructionPreviewPanel::DestructionPreviewPanel()
-        : EditorPreviewPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus }
-        , _model{}
+        : EditorModelDocumentPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus }
         , _previewState{}
         , _grid{}
         , _listNoDrawnName{}
         , _listOverlayLine{}
     {
-        _model.setDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다
     }
 
     bool DestructionPreviewPanel::saveDocument( AssetWriter& writer )
@@ -147,11 +139,6 @@ namespace sw::editor
     bool DestructionPreviewPanel::canAcceptDocumentPath( string_view assetPath ) const
     {
         return DestructionPreviewViewModel::isProfilePath( assetPath );
-    }
-
-    ReadResult DestructionPreviewPanel::loadDocument( string_view path )
-    {
-        return loadModelDocument( _model, path );
     }
 
     ScenePreviewPolicy DestructionPreviewPanel::getPreviewPolicy() const
@@ -206,21 +193,11 @@ namespace sw::editor
 
         drawPreviewControls();
 
-        // 왼쪽은 미리보기, 오른쪽은 프로필 편집 칸 — 좁은 창에서는 편집 칸이 뷰포트 아래로 내려간다.
-        float2        viewSize    = computeViewportFillSize();
-        const float32 editWidth   = EditorChrome::measureTextExtent( EditorTextExtent::ofText( kEditorColumns, 0.0f ) ).x;
-        const bool    bSideBySide = viewSize._x > editWidth * 2.0f;
-        if ( bSideBySide )
-            viewSize._x -= editWidth + ImGui::GetStyle().ItemSpacing.x;
-        else
-            viewSize._y *= 0.5f;
-        drawPreviewViewport( viewSize, false ); // 기즈모가 없다
+        const EditorSplit split = drawPreviewViewportBesideEditor( false ); // 기즈모가 없다
         EditorAutomationTags::record( "destruction.previewScene" );
         drawOverlay();
-        if ( bSideBySide )
-            ImGui::SameLine();
         {
-            const ScopedEditorChild childScope = EditorWidgets::beginChild( "##destructionProfileEditor", EditorSize{ EditorWidth::inherit(), EditorHeight::measured( viewSize._y ) }, ImGuiChildFlags_Borders );
+            const ScopedEditorChild childScope = beginPreviewEditor( split, "##destructionProfileEditor" );
             drawProfileEditor();
         }
         _grid.endFrame();

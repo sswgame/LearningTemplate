@@ -37,7 +37,7 @@ namespace sw::editor
      *          수명을 쥐어 멤버로 내리면 그 수명을 손으로 옮겨야 하고, 그래프 문서 기반이 더하는 것은 캔버스 하나라 같은 캔버스(`EditorNodeGraph`)를 든다.
      *          그래프는 ViewModel 이 쥐어 오디오 그래프와 같은 길(`drawModelComments` · `syncModelLayout`)로 캔버스와 맞춘다.
      */
-    class MaterialGraphPanel final : public EditorPreviewPanel
+    class MaterialGraphPanel final : public EditorModelDocumentPanel<MaterialGraphViewModel, EditorPreviewPanel>
     {
     private:
         /** @brief 텍스처를 캔버스에 놓으면 만드는 노드 종류 이름입니다(언리얼 머티리얼 그래프의 Texture Sample). */
@@ -66,7 +66,6 @@ namespace sw::editor
         void shutdown() override;
 
     protected:
-        string             captureDocumentText() const override { return _model.captureText(); }
         [[nodiscard]] bool applyDocumentText( string_view text ) override;
         void               populatePreviewScene( Scene& scene ) override;
         string_view        getPreviewModel() const override { return _model.getPreviewModel(); }
@@ -98,7 +97,6 @@ namespace sw::editor
         ReadResult loadDocument( string_view path ) override;
 
     private:
-        MaterialGraphViewModel               _model;
         EditorNodeGraph                      _nodeGraph;
         vector<const MaterialGraphNodeType*> _listType;          ///< 등록표의 종류(노드 메뉴). 번호가 메뉴의 `_typeID` 다
         vector<EditorGraphAssetNodeRule>     _listAssetNodeRule; ///< 캔버스에 놓은 에셋 → 노드 종류(텍스처 → 텍스처 노드)
@@ -110,8 +108,7 @@ namespace sw::editor
     namespace ed = ax::NodeEditor;
 
     MaterialGraphPanel::MaterialGraphPanel()
-        : EditorPreviewPanel{ EditorAssetType{ MaterialGraphDef::kAssetType }, EditorDocumentLoadPolicy::OnFocus }
-        , _model{}
+        : EditorModelDocumentPanel{ EditorAssetType{ MaterialGraphDef::kAssetType }, EditorDocumentLoadPolicy::OnFocus }
         , _nodeGraph{ &ed::SetCurrentEditor }
         , _listType{}
         , _listAssetNodeRule{}
@@ -119,7 +116,6 @@ namespace sw::editor
         , _typeGeneration{ 0 }
         , _issueGeneration{ 0 }
     {
-        _model.setDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다(감사 E-16)
         _nodeGraph.setCommentsEnabled( true );
         // 색은 데이터(값의 형식)에만 쓴다 — float · float2 · float3 · float4 순서다.
         _nodeGraph.setPinTypeColors( { SW_THEME_COLOR( "Graph", "FlowPin" ), SW_THEME_COLOR( "Graph", "Trigger" ), SW_THEME_COLOR( "Graph", "Operator" ), SW_THEME_COLOR( "Graph", "Actuator" ) } );
@@ -175,7 +171,7 @@ namespace sw::editor
 
     bool MaterialGraphPanel::applyDocumentText( string_view text )
     {
-        if ( _model.restore( text ) == false )
+        if ( EditorModelDocumentPanel::applyDocumentText( text ) == false )
             return false;
         _nodeGraph.requestContentFit(); // 되돌린 위치를 캔버스에 다시 넣는다
         return true;

@@ -49,7 +49,7 @@ namespace sw::editor
      *          "미리 듣기" 는 저장된 파일을 2D 로 한 번 낸다(`AudioEngine::playClip`, 버스 `ui`).
      *          캔버스는 그래프 문서 기반(`EditorGraphDocumentPanelBase`)이 든다. 그래프는 ViewModel 이 쥐어 애셋 틀(`EditorGraphDocumentPanel<T>`)은 쓰지 않는다.
      */
-    class AudioGraphPanel final : public EditorGraphDocumentPanelBase
+    class AudioGraphPanel final : public EditorModelDocumentPanel<AudioGraphViewModel, EditorGraphDocumentPanelBase>
     {
     private:
         static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 147.0f, 34.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
@@ -70,7 +70,6 @@ namespace sw::editor
         void drawDocumentContent() override;
         /** @brief 소리 종류 중 `*.audiograph.xml` 만 문서로 받습니다(클립은 이 창의 문서가 아니다). */
         bool               canAcceptDocumentPath( string_view assetPath ) const override;
-        string             captureDocumentText() const override { return _model.captureText(); }
         [[nodiscard]] bool applyDocumentText( string_view text ) override;
 
         /** @brief 검사를 통과하면 연 문서에 씁니다. 실패하면 쓰지 않고 false 입니다(사본은 남는다). */
@@ -100,24 +99,20 @@ namespace sw::editor
         ReadResult loadDocument( string_view path ) override;
 
     private:
-        AudioGraphViewModel _model;
-        EditorPropertyGrid  _graphGrid; ///< 그래프 설정(출력 · 길이)의 그리드
-        EditorPropertyGrid  _nodeGrid;  ///< 고른 노드의 그리드
-        EditorGraphRemoval  _removal;   ///< 이번 프레임에 캔버스가 지운 것(멤버로 두어 프레임마다 할당하지 않는다)
+        EditorPropertyGrid _graphGrid; ///< 그래프 설정(출력 · 길이)의 그리드
+        EditorPropertyGrid _nodeGrid;  ///< 고른 노드의 그리드
+        EditorGraphRemoval _removal;   ///< 이번 프레임에 캔버스가 지운 것(멤버로 두어 프레임마다 할당하지 않는다)
     };
 
     namespace ed = ax::NodeEditor;
 
     AudioGraphPanel::AudioGraphPanel()
-        : EditorGraphDocumentPanelBase( EditorAssetType{ AudioClipData::kAssetType }, "Move Audio Graph Nodes", &ed::SetCurrentEditor, EditorDocumentLoadPolicy::OnFocus,
-                                        kInitialSize )
-        , _model{}
+        : EditorModelDocumentPanel{ EditorAssetType{ AudioClipData::kAssetType }, "Move Audio Graph Nodes", &ed::SetCurrentEditor, EditorDocumentLoadPolicy::OnFocus, kInitialSize }
         , _graphGrid{}
         , _nodeGrid{}
         , _removal{}
     {
-        _model.setDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다(감사 E-16)
-        _nodeGraph.setCommentsEnabled( true );                       // 주석 상자는 그래프 파일에 실린다(`AudioGraphDef::_listComment`)
+        _nodeGraph.setCommentsEnabled( true ); // 주석 상자는 그래프 파일에 실린다(`AudioGraphDef::_listComment`)
     }
 
     bool AudioGraphPanel::canAcceptDocumentPath( string_view assetPath ) const
@@ -128,7 +123,7 @@ namespace sw::editor
     ReadResult AudioGraphPanel::loadDocument( string_view path )
     {
         // 새 그래프(없는 파일)를 만드는 길은 없다. 고를 수 있는 것은 있는 파일뿐이라 읽지 못하면 망가진 파일이다(저장을 막는다).
-        const ReadResult result = loadModelDocument( _model, path );
+        const ReadResult result = EditorModelDocumentPanel::loadDocument( path );
         if ( result == ReadResult::Read )
             _nodeGraph.requestContentFit();
         return result;
@@ -136,7 +131,7 @@ namespace sw::editor
 
     bool AudioGraphPanel::applyDocumentText( string_view text )
     {
-        if ( _model.restore( text ) == false )
+        if ( EditorModelDocumentPanel::applyDocumentText( text ) == false )
             return false;
         _nodeGraph.requestContentFit(); // 되돌린 위치를 캔버스에 다시 넣는다
         return true;

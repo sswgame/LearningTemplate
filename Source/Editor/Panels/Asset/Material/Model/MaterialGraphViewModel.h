@@ -75,7 +75,7 @@ namespace sw::editor
         /** @brief 팩의 노드 종류(`*.matnodes.xml`)를 다시 읽어 이 창이 있는 동안 등록표에 올려 둡니다. 틀린 선언은 오류로 남고 그 종류는 빠진다. */
         void reloadPackTypes();
         /** @brief 사본을 되돌리기 글로 바꿉니다. 읽지 못하면 오류를 남기고 사본 · 고름을 그대로 두며 false 입니다. */
-        [[nodiscard]] bool   restore( string_view xmlText );
+        [[nodiscard]] bool   applyText( string_view text );
         [[nodiscard]] string captureText() const { return _graph.saveToString(); }
         /** @brief 컴파일을 통과하면(하위 그래프는 검사 없이) @p diskPath 에 씁니다. 통과하지 못하면 쓰지 않고 false 입니다 — 생성물을 만들 수 없는 파일을 남기지 않는다. 생성은 저장 뒤 임포터가 한다. */
         [[nodiscard]] bool saveDocument( AssetWriter& writer, const DiskPath& diskPath );

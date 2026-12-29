@@ -87,10 +87,10 @@ namespace sw::editor
         rebuildNodeIDs();
     }
 
-    bool AudioGraphViewModel::restore( string_view xmlText )
+    bool AudioGraphViewModel::applyText( string_view text )
     {
         AudioGraphDef restored;
-        if ( restored.restoreFromSnapshotText( xmlText, "<audio graph undo>" ) == false )
+        if ( restored.restoreFromSnapshotText( text, "<audio graph undo>" ) == false )
         {
             SW_LOG_ERROR_ID( "AudioGraphViewModel.AudioGraphUndoSnapshot", "Audio graph undo snapshot could not be read - the graph is kept as it was" );
             return false;
