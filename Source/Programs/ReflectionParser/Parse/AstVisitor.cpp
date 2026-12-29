@@ -511,12 +511,15 @@ namespace sw
             enumInfo._underlyingType = CursorReader::takeString(
                 clang_getTypeSpelling( clang_getCanonicalType( clang_getEnumDeclIntegerType( cursor ) ) ) );
 
-            // 클래스 안에 든 열거형은 밖에서 전방 선언할 수 없다. 코드젠이 그 사실을 알아야
-            // 조용히 깨진 헤더를 내보내지 않고 그 자리에서 알린다.
-            const CXCursorKind parentType = clang_getCursorKind( clang_getCursorSemanticParent( cursor ) );
-            const bool         bNested    = parentType == CXCursor_ClassDecl || parentType == CXCursor_StructDecl ||
-                                            parentType == CXCursor_ClassTemplate || parentType == CXCursor_UnionDecl;
-            enumInfo._bNestedInType       = bNested ? SW_TRUE : SW_FALSE;
+            // 클래스 안 · 이름 없는 이름공간 안의 열거형은 밖에서 다시 선언할 수 없다. 코드젠이 그 사실을 알아야
+            // 조용히 깨진(다른 형식을 가리키는) 우산 헤더를 내보내지 않고 그 자리에서 알린다.
+            bool bNamespaceScope = true;
+            for ( CXCursor scope = clang_getCursorSemanticParent( cursor ); bNamespaceScope && clang_getCursorKind( scope ) != CXCursor_TranslationUnit;
+                  scope          = clang_getCursorSemanticParent( scope ) )
+            {
+                bNamespaceScope = clang_getCursorKind( scope ) == CXCursor_Namespace && clang_Cursor_isAnonymous( scope ) == 0;
+            }
+            enumInfo._bNamespaceScope = bNamespaceScope ? SW_TRUE : SW_FALSE;
         }
 
         bool bHidden = false;

@@ -170,7 +170,7 @@ class TargetIncludePart(RulePart):
         # 판정은 요약(`contribute`)만 읽는다 — 커밋 훅은 스테이지 밖 파일도, 사실 줄도 읽지 않는다.
         list_file = list_repo_files(self.root)
         list_path = [path for path in list_file if path.startswith((SOURCE_ROOT, "Test/")) and path.endswith(CPP_LAYERED_SUFFIXES)]
-        includes = open_facts(self.root, "layers-targets", [__file__, layer_rules.__file__], list_path, lambda _, text: extract_includes(text), errors="replace", contribute=fold_facts)
+        includes = open_facts(self.root, "layers-targets", [__file__, layer_rules.__file__], list_path, extract_includes, errors="replace", contribute=fold_facts)
         list_manifest = [path for path in list_file if path.startswith(SOURCE_ROOT) and path.endswith(MANIFEST_SUFFIX)]
         manifests = open_facts(self.root, "layers-target-manifests", [__file__], list_manifest, extract_manifest, contribute=fold_facts)
 

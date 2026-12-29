@@ -343,8 +343,10 @@ ENGINE_PCH = "Engine/pch.h"
 INTERFACE_FOLDER = "Interface"   # 서버가 보는 창구 폴더(FolderLayout 4 절)
 CORE_PCH = "Core/pch.h"
 GENERATED_INLINE_SUFFIX = ".cpp.gen.inl"   # .cpp 의 REFLECT 가 끝에서 include 하는 생성 파일 — 저장소에 없어 그 파일이 include 하는 헤더로 바꿔 읽는다
-GENERATED_INLINE_TYPE_INCLUDE = "Engine/World/Object/GeneratedCodeIncludes.h"   # ReflectionParser `CodeGenerator` 가 쓰는 줄
+GENERATED_INLINE_FOUNDATION_INCLUDE = "Foundation/Reflection/GeneratedCodeFoundationIncludes.h"   # ReflectionParser `CodeGenerator` 가 쓰는 줄(아래 둘)
+GENERATED_INLINE_ENGINE_INCLUDE = "Engine/World/Object/GeneratedCodeIncludes.h"
 GENERATED_INLINE_ENUM_INCLUDE = "Foundation/Reflection/TypeDesc.h"
+BELOW_ENGINE_ROOT = "Source/Foundation/"   # CMake `sw_add_reflection_step(… BELOW_ENGINE)` 로 짓는 폴더
 REFLECTED_TYPE = re.compile(r"\bREFLECT\s*\(")
 
 
@@ -529,20 +531,27 @@ def read_target_rules(project_root: Path, list_file: Sequence[str], list_module:
                             list_target_folder, sorted(list_module, key=lambda module: len(module.folder), reverse=True))
 
 
-def extract_includes(text: str) -> list[str]:
-    """C++ 글의 include 글. 생성 파일(`.cpp.gen.inl`)은 저장소에 없어 그 파일이 include 하는 헤더로 바꾼다 — `REFLECT` 타입이 있는 .cpp 는 엔진 헤더,
-    열거만 있으면 Foundation 의 선언 헤더다(ReflectionParser `CodeGenerator::makeInlineText`)."""
+def _list_generated_type_includes(path: str) -> list[str]:
+    """`REFLECT` 타입이 있는 @p path(.cpp)의 생성 파일이 include 하는 공통 머리. Engine 아래 층은 Foundation 몫만이다."""
+    if path.startswith(BELOW_ENGINE_ROOT):
+        return [GENERATED_INLINE_FOUNDATION_INCLUDE]
+    return [GENERATED_INLINE_FOUNDATION_INCLUDE, GENERATED_INLINE_ENGINE_INCLUDE]
+
+
+def extract_includes(path: str, text: str) -> list[str]:
+    """저장소 기준 @p path 의 C++ 글의 include 글. 생성 파일(`.cpp.gen.inl`)은 저장소에 없어 그 파일이 include 하는 헤더로 바꾼다 — `REFLECT` 타입이 있으면
+    공통 머리(`_list_generated_type_includes`), 열거만 있으면 Foundation 의 선언 헤더다(ReflectionParser `CodeGenerator::makeInlineText`)."""
     list_include = [quoted or angled for quoted, angled, _ in ANY_INCLUDE_PATTERN.findall(text) if quoted or angled]   # 꺾쇠로 쓴 저장소 헤더도 같은 경계를 받는다
     if not any(include.endswith(GENERATED_INLINE_SUFFIX) for include in list_include):
         return list_include
-    generated = GENERATED_INLINE_TYPE_INCLUDE if REFLECTED_TYPE.search(strip_code(text)) else GENERATED_INLINE_ENUM_INCLUDE
-    return [generated if include.endswith(GENERATED_INLINE_SUFFIX) else include for include in list_include]
+    list_generated = _list_generated_type_includes(path) if REFLECTED_TYPE.search(strip_code(text)) else [GENERATED_INLINE_ENUM_INCLUDE]
+    return [expanded for include in list_include for expanded in (list_generated if include.endswith(GENERATED_INLINE_SUFFIX) else [include])]
 
 
 def _resolve_include(path: str, include: str, set_denied: set[str], set_file: set[str]) -> str | None:
     """저장소 기준 @p path 의 `#include "include"` 가 가리키는 저장소 파일. 저장소에 없는 ImGui 계열 헤더는 잎 노드, 그 밖(생성 헤더 · 바깥 헤더)은 None."""
-    if include.endswith(GENERATED_INLINE_SUFFIX):   # 글을 읽지 않고 include 글만 준 호출자(테스트)는 타입이 있는 쪽으로 본다
-        include = GENERATED_INLINE_TYPE_INCLUDE
+    if include.endswith(GENERATED_INLINE_SUFFIX):   # 글을 읽지 않고 include 글만 준 호출자(테스트)는 타입이 있는 쪽의 끝 머리로 본다
+        include = _list_generated_type_includes(path)[-1]
     if include == PCH_ENTRY:
         return SOURCE_ROOT + (CORE_PCH if ENGINE_PCH in set_denied else ENGINE_PCH)
     for candidate in (SOURCE_ROOT + include, "Test/" + include, path.rsplit("/", 1)[0] + "/" + include):

@@ -375,7 +375,13 @@ class TargetRuleTest(unittest.TestCase):
         self.assertEqual(1, len(list_problem), list_problem)
 
     def test_generated_inline_counts_as_its_engine_include(self) -> None:
-        self.require_one("Engine/World/Object/GeneratedCodeIncludes.h", "Source/Foundation/Fake.cpp", "Fake.cpp.gen.inl")
+        self.require_one("Engine/World/Object/GeneratedCodeIncludes.h", "Source/Core/Fake.cpp", "Fake.cpp.gen.inl")
+
+    def test_generated_inline_below_engine_has_no_engine_include(self) -> None:
+        path = "Source/Foundation/Fake.cpp"
+        list_include = extract_includes(path, 'struct REFLECT() A {};\n#include "Fake.cpp.gen.inl"\n')
+        self.assertEqual(["Foundation/Reflection/GeneratedCodeFoundationIncludes.h"], list_include)
+        self.require_none(path, *list_include)
 
     def test_module_outside_dependencies_is_denied(self) -> None:
         kit, header = next((module, sorted(denied)[0]) for module in self.rules.list_module
@@ -528,11 +534,13 @@ class LayerBoundaryTest(unittest.TestCase):
         self.require_denied("EditorLayers.panelView", f"Source/{extension}/Fake.cpp", GAME_OBJECT)
 
     def test_include_form_does_not_change_the_boundary(self) -> None:
-        self.assertEqual([MONOTONIC_CLOCK, "vector"], extract_includes(f"#include <{MONOTONIC_CLOCK}>\n  # include <vector>\n"))
+        self.assertEqual([MONOTONIC_CLOCK, "vector"], extract_includes("Source/Engine/Fake.cpp", f"#include <{MONOTONIC_CLOCK}>\n  # include <vector>\n"))
 
     def test_enum_only_generated_file_does_not_include_the_engine(self) -> None:
-        self.assertEqual(["Foundation/Reflection/TypeDesc.h"], extract_includes('ENUM()\nenum class A {};\n#include "Fake.cpp.gen.inl"\n'))
-        self.assertEqual(["Engine/World/Object/GeneratedCodeIncludes.h"], extract_includes('struct REFLECT() A {};\n#include "Fake.cpp.gen.inl"\n'))
+        path = "Source/Engine/Fake.cpp"
+        self.assertEqual(["Foundation/Reflection/TypeDesc.h"], extract_includes(path, 'ENUM()\nenum class A {};\n#include "Fake.cpp.gen.inl"\n'))
+        self.assertEqual(["Foundation/Reflection/GeneratedCodeFoundationIncludes.h", "Engine/World/Object/GeneratedCodeIncludes.h"],
+                         extract_includes(path, 'struct REFLECT() A {};\n#include "Fake.cpp.gen.inl"\n'))
 
 
 # ------------------------------------------------------------------------------

@@ -21,6 +21,7 @@
 #include "Foundation/Network/Transport/PlatformStreamTransport.h"
 #include "Foundation/Network/Transport/StreamConnectionState.h"
 #include "Foundation/Network/Transport/StreamConnectionTable.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 #include <arpa/inet.h>
 #include <cerrno>
@@ -79,6 +80,7 @@ namespace sw
         };
 
         /** @brief 읽기 차례가 어디서 왔는지입니다. 준비 목록에 오른 연결은 그 차례에만 읽어 한 루프 차례에 예산을 한 번만 쓴다. */
+        ENUM()
         enum class EpollReadTrigger : uint8
         {
             Event, ///< epoll 사건 · 맡긴 할 일 · 연결 완료
@@ -1028,3 +1030,5 @@ namespace sw
         return make_unique<EpollStreamTransport>();
     }
 } // namespace sw
+
+#include "EpollStreamTransport.cpp.gen.inl"

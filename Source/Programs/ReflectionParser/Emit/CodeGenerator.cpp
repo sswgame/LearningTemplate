@@ -23,6 +23,10 @@ namespace sw
     {
         struct CodeGeneratorInternal
         {
+            // 생성 코드의 공통 머리다. Foundation 몫은 늘, Engine 몫(Component · GameObject · 고정 배치)은 Engine 이상에서 짓는 산출물만 넣는다.
+            static constexpr const utf8* kFoundationIncludeLine = "#include \"Foundation/Reflection/GeneratedCodeFoundationIncludes.h\"\n";
+            static constexpr const utf8* kEngineIncludeLine     = "#include \"Engine/World/Object/GeneratedCodeIncludes.h\"\n";
+
             /** @brief 인자 타입의 변환 표(`ReflectTypeOpsOf<T>::kOps`) 주소 식입니다. 인자 · 반환 타입이 같은 철자를 씁니다(호출기의 `args.get<T>` 와도). */
             static string makeTypeOpsExpr( const string& normalizedType )
             {
@@ -329,11 +333,19 @@ namespace sw
         buffer.appendFormat( "%#\n// Source: %#\n// Include this file at the end of the source, at global scope.\n\n", sw::config::kTextReflectionBanner, _sourceFilePath );
         // 파서가 그 .cpp 를 다시 읽을 때 지난 생성 글을 보지 않게 한다. 지운 형식을 가리키는 옛 등록 코드가 파싱을 깨뜨린다.
         buffer.appendFormat( "%#\n", emitdirective::kIfndefParser );
-        // 열거만 있으면 Foundation 의 선언만 넣는다 — 엔진 층 헤더를 넣으면 아래 층 .cpp 가 층 가드에 걸린다.
+        // 열거만 있으면 선언 헤더 셋으로 족하다(`DescProvider` 선언까지 — 원본이 `ReflectionEnumMacros.h` 만 봐도 선다). 형식이 있어도 Engine 아래 층(`--below-engine`)은
+        // Foundation 몫만 넣는다 — Engine 헤더는 층 가드에 걸린다.
         if ( _header._listType.empty() )
-            buffer.append( "#include \"Foundation/Reflection/DescAutoRegister.h\"\n#include \"Foundation/Reflection/TypeDesc.h\"\n\n" );
+        {
+            buffer.append( "#include \"Foundation/Reflection/DescAutoRegister.h\"\n#include \"Foundation/Reflection/ReflectionMacros.h\"\n#include \"Foundation/Reflection/TypeDesc.h\"\n" );
+        }
         else
-            buffer.append( "#include \"Engine/World/Object/GeneratedCodeIncludes.h\"\n\n" );
+        {
+            buffer.append( CodeGeneratorInternal::kFoundationIncludeLine );
+            if ( _session._bBelowEngine == false )
+                buffer.append( CodeGeneratorInternal::kEngineIncludeLine );
+        }
+        buffer.append( "\n" );
         emitRegistrationBody( buffer );
         // 에디터 메타데이터는 헤더 입력이면 따로 짓는 개발 전용 단위다. 여기서는 따로 지을 수 없어 배포 구성에서 전처리로 뺀다.
         buffer.appendFormat( "%#\n", emitdirective::kIfNotShipping );
@@ -352,7 +364,7 @@ namespace sw
         { return typeInfo.needsTickRegistration(); } );
         if ( bTickBatch )
             buffer.append( "#include \"Engine/World/Object/GameObject/Tick/TickBatchRegistrySubsystem.h\"\n\n" );
-        // 값 형식의 상태 코덱을 묶는 칸이 있는 산출물만 `StateIO.h` 를 넣는다(공통 머리 `GeneratedCodeIncludes.h` 는 끌지 않는다).
+        // 값 형식의 상태 코덱을 묶는 칸이 있는 산출물만 `StateIO.h` 를 넣는다(공통 머리는 끌지 않는다).
         if ( hasStateValueProperty() )
             buffer.append( "#include \"Engine/Data/Serialization/Serializer/StateIO.h\"\n\n" );
         // 개발 메서드 표(`FUNCTION( DevOnly )`)가 있는 산출물만 서명 키 틀을 넣는다.
@@ -396,7 +408,8 @@ namespace sw
     bool CodeGenerator::needsStateValue( const ParsedPropertyInfo& prop ) const
     {
         // 상태 형식 안쪽 구조체의 칸은 `RuntimeState` 표시 없이 NoSave 만 빼고 실린다(`StateIO.cpp` 의 `isCarried`) — 묶는 규칙도 같아야 안쪽 `Countdown` 칸이 코덱을 받는다.
-        const bool bNotCarried = prop._bNoSave == SW_TRUE || prop._bIsBitField == SW_TRUE || prop._bIsAccessor == SW_TRUE;
+        // 상태 코덱(`StateIO`)은 Engine 이다 — 그 아래 층 산출물은 묶지 않는다.
+        const bool bNotCarried = _session._bBelowEngine || prop._bNoSave == SW_TRUE || prop._bIsBitField == SW_TRUE || prop._bIsAccessor == SW_TRUE;
         if ( bNotCarried )
             return false;
         return _session._typeNameMap.findTraits( prop.getLeafTypeName() ) == nullptr;
@@ -411,8 +424,10 @@ namespace sw
 
     void CodeGenerator::emitFileHeader( CodeEmitBuffer& outBuffer ) const
     {
-        outBuffer.appendFormat( "%#\n// Source: %#\n\n#include \"pch.h\"\n#include \"Engine/World/Object/GeneratedCodeIncludes.h\"\n#include \"%#\"\n", sw::config::kTextReflectionBanner,
-                                _sourceFilePath, _sourceFilePath );
+        outBuffer.appendFormat( "%#\n// Source: %#\n\n#include \"pch.h\"\n", sw::config::kTextReflectionBanner, _sourceFilePath );
+        outBuffer.append( CodeGeneratorInternal::kFoundationIncludeLine );
+        outBuffer.append( CodeGeneratorInternal::kEngineIncludeLine );
+        outBuffer.appendFormat( "#include \"%#\"\n", _sourceFilePath );
     }
 
     void CodeGenerator::emitMethodInvoker( CodeEmit& emit, const ParsedTypeInfo& typeInfo,
@@ -680,8 +695,10 @@ namespace sw
         // 등록부 사슬에 없어 끊긴 고리가 된다(언리얼 UCLASS 사슬도 UObject 계열 기반만 잇는다).
         vector<string> listPart;
         {
+            // 컴포넌트 · 상태 함수 특성은 Engine 이 본다 — 그 아래 층 형식은 둘 다 가질 수 없어 서술자 바탕만 쓴다.
+            const utf8* const                        pHead = _session._bBelowEngine ? "::sw::TypeDesc::of<Self>" : "::sw::generated::GeneratedTypeUtil::makeTypeDesc<Self>";
             StringBuilder<constant::buffer::kMax512> head;
-            head.appendFormat( "::sw::generated::GeneratedTypeUtil::makeTypeDesc<Self>( %#, %#, %#, %# )", CodeEmit::quoted( typeInfo._name ), CodeEmit::quoted( typeInfo._fullyQualifiedName ),
+            head.appendFormat( "%#( %#, %#, %#, %# )", pHead, CodeEmit::quoted( typeInfo._name ), CodeEmit::quoted( typeInfo._fullyQualifiedName ),
                                CodeEmit::quoted( typeInfo._bParentReflected == SW_TRUE ? typeInfo._parentFullyQualifiedName : string{} ), CodeEmit::quoted( _moduleName ) );
             listPart.push_back( head.toString() );
         }
@@ -786,8 +803,10 @@ namespace sw
             listPart.push_back( CodeGeneratorInternal::makeCall( "withDevMethods", "kArrDevMethod" ) );
             listPart.push_back( emitdirective::kEndif );
         }
-        _layoutSchema.emitRegistration( emit, typeIndex );
-        listPart.push_back( CodeGeneratorInternal::makeCall( "withLayoutSchema", "&s_layoutSchema" ) );
+        // 고정 배치 스키마(`LayoutSchema`)는 Engine 직렬화라 그 아래 층 형식에는 없다(`LayoutSerializer::findSchema` 가 이름을 대고 거절한다).
+        if ( _session._bBelowEngine == false )
+            _layoutSchema.emitRegistration( emit, typeIndex );
+        listPart.push_back( CodeGeneratorInternal::makeCall( "withLayoutSchema", _session._bBelowEngine ? "nullptr" : "&s_layoutSchema" ) );
 
         emit.line( "static constexpr TypeDesc kType =" );
         emit.push();
@@ -953,11 +972,13 @@ namespace sw
             if ( enumInfo._bIsBitFlag == SW_FALSE )
                 continue;
 
-            if ( enumInfo._bNestedInType != SW_FALSE )
+            if ( enumInfo._bNamespaceScope == SW_FALSE )
             {
-                // 클래스 안의 열거형은 밖에서 전방 선언할 수 없어 비트 연산자 트레이트만 만들지 못한다. 레지스트리의 비트플래그 표시
-                // (`EnumInfo::_bIsBitFlag`)는 그와 무관하게 유효하고, `|` · `&` 를 쓰면 그 자리에서 컴파일이 막힌다 — 조치할 것이 없으니 Info 다.
-                SW_PARSER_LOG_INFO_AT( "CodeGenerator.ENUMFlagsInsideClass", enumInfo._site, "ENUM(Flags) is inside a class, so bit operators are not generated (the bit-flag marking in the registry is kept): %#", enumInfo._fullyQualifiedName );
+                // 우산은 열거형을 밖에서 다시 선언해야 하는데 클래스 안 · 이름 없는 이름공간의 열거형은 그럴 수 없어 비트 연산자 트레이트만 만들지 못한다. 레지스트리의
+                // 비트플래그 표시(`EnumInfo::_bIsBitFlag`)는 그와 무관하게 유효하고, `|` · `&` 를 쓰면 그 자리에서 컴파일이 막힌다.
+                SW_PARSER_LOG_INFO_AT( "CodeGenerator.ENUMFlagsNotDeclarable", enumInfo._site,
+                                       "ENUM(Flags) 가 클래스 안이나 이름 없는 이름공간에 있어 비트 연산자를 만들지 않습니다(레지스트리의 비트 플래그 표시는 남습니다). 이름 있는 이름공간에 두면 만듭니다: %#",
+                                       enumInfo._fullyQualifiedName );
                 continue;
             }
             if ( enumInfo._underlyingType.empty() )
@@ -1043,9 +1064,10 @@ namespace sw
                     "#include \"Core/Math/Color.h\"\n"
                     "#include \"Core/Math/PackedValues.h\"\n"
                     "#include \"Core/String/Name/TagID.h\"\n"
-                    "#include \"Core/Time/TimePoint.h\"\n"
-                    "#include \"Engine/World/Object/GeneratedCodeIncludes.h\"\n\n"
-                    "namespace sw::generated\n"
+                    "#include \"Core/Time/TimePoint.h\"\n" );
+        out.append( CodeGeneratorInternal::kFoundationIncludeLine );
+        out.append( CodeGeneratorInternal::kEngineIncludeLine );
+        out.append( "\nnamespace sw::generated\n"
                     "{\n" );
         for ( const BuiltinTypeRegistration& registration : listRegistration )
         {
@@ -1385,7 +1407,7 @@ namespace sw
 
     void CodeGenerator::emitPropertyTable( CodeEmit& emit, const ParsedTypeInfo& typeInfo ) const
     {
-        // PROPERTY() 에 값으로 담으면 안 되는 기반 타입은 `GeneratedCodeIncludes.h` 의 검사가 막는다(타입마다 한 줄).
+        // PROPERTY() 에 값으로 담으면 안 되는 기반 타입은 `GeneratedCodeIncludes.h` 의 검사가 막는다(타입마다 한 줄, Engine 아래 층은 그 형식을 알 수 없어 없다).
         StringBuilder<constant::buffer::kMax1024> declTypes;
         for ( const ParsedPropertyInfo& prop : typeInfo._listProperty )
         {
@@ -1412,7 +1434,8 @@ namespace sw
         };
         if ( typeInfo._listProperty.empty() == false )
         {
-            emit.linef( "static_assert( ::sw::generated::GeneratedTypeUtil::isEveryPropertyValueAllowed<%#>() );", declTypes.view() );
+            if ( _session._bBelowEngine == false )
+                emit.linef( "static_assert( ::sw::generated::GeneratedTypeUtil::isEveryPropertyValueAllowed<%#>() );", declTypes.view() );
             emitTable( "kArrProperty", typeInfo._listProperty, 0 );
         }
         // 개발 구성 칸(`_listDevProperty`)은 따로 표를 내고 `#if !defined( SW_SHIPPING )` 안에 둔다 — 배포의 칸 · 서술자는 그대로다.

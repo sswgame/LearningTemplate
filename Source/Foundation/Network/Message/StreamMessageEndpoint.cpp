@@ -19,11 +19,13 @@
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Foundation/Network/StreamParseResult.h"
 #include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
     namespace
     {
+        ENUM()
         enum class EndpointEventType : uint8
         {
             Opened = 0,
@@ -790,3 +792,5 @@ namespace sw
         return true;
     }
 } // namespace sw
+
+#include "StreamMessageEndpoint.cpp.gen.inl"

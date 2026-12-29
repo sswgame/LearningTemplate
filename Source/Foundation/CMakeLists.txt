@@ -30,8 +30,15 @@ endif()
 sw_set_target_identity(Foundation_objects MODULE Engine)
 sw_configure_pch(Foundation_objects "${CMAKE_CURRENT_SOURCE_DIR}/pch.h")
 sw_set_unity_build(Foundation_objects)
-# 반사 헤더의 생성 코드는 Engine 의 반사 단계가 만들고 Engine 이 컴파일한다(`SCAN_DIRS`, Source/Engine/CMakeLists.txt 8) 의 까닭).
 target_link_libraries(Foundation_objects PRIVATE sw_global_options)
+
+# 반사 헤더의 생성 코드는 Engine 의 반사 단계가 만들고 Engine 이 컴파일한다(`SCAN_DIRS`, Source/Engine/CMakeLists.txt 8) 의 까닭).
+# .cpp 의 생성 코드는 그 .cpp 를 짓는 이 타깃이 include 하므로 여기서 만든다(Engine 헤더를 쓰지 않는 `BELOW_ENGINE`). 반사 매크로가 있는 .cpp 가 없으면 아무것도 하지 않는다.
+sw_add_reflection_step(Foundation_objects
+	MODULE Engine
+	BELOW_ENGINE
+	EXCLUDE_REGEX "\\.h$"
+)
 
 # 오브젝트가 부르는 바깥 라이브러리 — 압축 코덱(zlib · LZ4 · Zstd, 헤더는 Compression/CompressionCodecInfo.cpp 만 include 한다) · 음성 대화 코덱(libopus,
 # BSD. 헤더는 Compression/VoiceChatFormat.cpp 만 include 한다. 고지는 vcpkg copyright 를 third-party-notices 가 모은다) · 소켓(Winsock, Network).

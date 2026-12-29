@@ -13,14 +13,17 @@
 #   // TARGET-DEFINE: <이름>=<값>  파서에 `-D<이름>=<값>` 을 대상 인자로 넘긴다(그 타깃의 컴파일 정의).
 #   // TARGET-OPTION: <옵션>     파서에 `--target-option <옵션>` 을 넘긴다(그 타깃의 컴파일 옵션).
 #   // OMIT-FLAG-OPS             `--flag-ops` 를 넘기지 않는다(CMake 가 플래그 열거를 못 본 타깃).
+#   // BELOW-ENGINE              `--below-engine` 을 넘긴다(Engine 아래 층 타깃).
+#   // EXPECT-FLAG-OPS: <글>     ENUM(Flags) 우산(FlagOps.gen.h)에 이 글이 있다.
+#   // EXPECT-NOT-FLAG-OPS: <글> ENUM(Flags) 우산에 이 글이 없다.
 # 사례가 .cpp 면 산출물은 `<이름>.cpp.gen.inl` 하나라 EXPECT-GEN · EXPECT-NOT-GEN · EXPECT-META 가 모두 그 파일을 본다.
-# 입력: TARGET_ARGS · PARSER · FIXTURE · WORK_DIR · SOURCE_ROOT · GENERATED_DIR · CONFIG · TYPES_LIST_NAME · ASSET_FIELDS_LIST_NAME · GEN_CPP_SUFFIX · GEN_META_CPP_SUFFIX · GEN_INLINE_SUFFIX
+# 입력: TARGET_ARGS · PARSER · FIXTURE · WORK_DIR · SOURCE_ROOT · GENERATED_DIR · CONFIG · TYPES_LIST_NAME · ASSET_FIELDS_LIST_NAME · FLAG_OPS_NAME · GEN_CPP_SUFFIX · GEN_META_CPP_SUFFIX · GEN_INLINE_SUFFIX
 
 include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/Modules/Config/Log.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/Modules/Config/ScriptArgs.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/ParserCommand.cmake")
 sw_require_script_args(SCRIPT RunParserFixture DEFINED TARGET_ARGS PARSER FIXTURE WORK_DIR SOURCE_ROOT GENERATED_DIR CONFIG
-	TYPES_LIST_NAME ASSET_FIELDS_LIST_NAME GEN_CPP_SUFFIX GEN_META_CPP_SUFFIX GEN_INLINE_SUFFIX)
+	TYPES_LIST_NAME ASSET_FIELDS_LIST_NAME FLAG_OPS_NAME GEN_CPP_SUFFIX GEN_META_CPP_SUFFIX GEN_INLINE_SUFFIX)
 
 set(module "ParserFixture")
 file(REMOVE_RECURSE "${WORK_DIR}")
@@ -35,6 +38,8 @@ set(list_expect_type "")
 set(list_expect_not_type "")
 set(list_expect_asset_field "")
 set(list_expect_not_asset_field "")
+set(list_expect_flag_ops "")
+set(list_expect_not_flag_ops "")
 file(STRINGS "${FIXTURE}" list_expect_line REGEX "^// EXPECT-")
 foreach(line IN LISTS list_expect_line)
 	string(REGEX MATCH "^// EXPECT-([A-Z-]+): (.*)$" matched "${line}")
@@ -57,6 +62,10 @@ foreach(line IN LISTS list_expect_line)
 		list(APPEND list_expect_asset_field "${CMAKE_MATCH_2}")
 	elseif(CMAKE_MATCH_1 STREQUAL "NOT-ASSET-FIELD")
 		list(APPEND list_expect_not_asset_field "${CMAKE_MATCH_2}")
+	elseif(CMAKE_MATCH_1 STREQUAL "FLAG-OPS")
+		list(APPEND list_expect_flag_ops "${CMAKE_MATCH_2}")
+	elseif(CMAKE_MATCH_1 STREQUAL "NOT-FLAG-OPS")
+		list(APPEND list_expect_not_flag_ops "${CMAKE_MATCH_2}")
 	else()
 		sw_log(Test FATAL_ERROR "${FIXTURE}: unknown expectation: ${line}")
 	endif()
@@ -92,6 +101,10 @@ endforeach()
 file(STRINGS "${FIXTURE}" list_omit_line REGEX "^// OMIT-FLAG-OPS")
 if(NOT list_omit_line)
 	list(APPEND list_parser_option --flag-ops)
+endif()
+file(STRINGS "${FIXTURE}" list_below_line REGEX "^// BELOW-ENGINE")
+if(list_below_line)
+	list(APPEND list_parser_option --below-engine)
 endif()
 
 # 묶음 헤더를 함께 넘겨 .cpp 사례는 번역 단위가 둘이다(파서의 PCH 길을 지난다).
@@ -150,3 +163,8 @@ set(asset_fields_text "\n${asset_fields_text}")
 string(REPLACE " " "\t" list_expect_asset_field "${list_expect_asset_field}")
 sw_expect_fixture_text_internal("${asset_fields_text}" PRESENT "${ASSET_FIELDS_LIST_NAME}" "\n" "\n" ${list_expect_asset_field})
 sw_expect_fixture_text_internal("${asset_fields_text}" ABSENT "${ASSET_FIELDS_LIST_NAME}" "\n" "\t" ${list_expect_not_asset_field})
+if(list_expect_flag_ops OR list_expect_not_flag_ops)
+	file(READ "${WORK_DIR}/${FLAG_OPS_NAME}" flag_ops_text)
+	sw_expect_fixture_text_internal("${flag_ops_text}" PRESENT "${FLAG_OPS_NAME}" "" "" ${list_expect_flag_ops})
+	sw_expect_fixture_text_internal("${flag_ops_text}" ABSENT "${FLAG_OPS_NAME}" "" "" ${list_expect_not_flag_ops})
+endif()

@@ -21,6 +21,7 @@
 #include "Foundation/Network/Transport/PlatformStreamTransport.h"
 #include "Foundation/Network/Transport/StreamConnectionState.h"
 #include "Foundation/Network/Transport/StreamConnectionTable.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 #include <WinSock2.h>
 #include <MSWSock.h>
@@ -55,6 +56,7 @@ namespace sw
 
     namespace
     {
+        ENUM()
         enum class IocpOperationType : uint8
         {
             Receive = 0,
@@ -973,3 +975,5 @@ namespace sw
         return make_unique<IocpStreamTransport>();
     }
 } // namespace sw
+
+#include "IocpStreamTransport.cpp.gen.inl"

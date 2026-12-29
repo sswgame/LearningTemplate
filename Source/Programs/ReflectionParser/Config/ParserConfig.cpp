@@ -126,6 +126,7 @@ namespace sw
             {       cli::kDump,        &ParserParams::_bDump,                                            "re-parse even up-to-date inputs and print what was extracted per header"},
             {cli::kModuleLocal, &ParserParams::_bModuleLocal, "the target's types never cross a module boundary (executable, game module), so bus body types need no export macro"},
             {    cli::kFlagOps,     &ParserParams::_bFlagOps,             "write FlagOps.gen.h (the target may declare ENUM(Flags); without this switch such an enum is an error)"},
+            {cli::kBelowEngine, &ParserParams::_bBelowEngine,                                  "Engine 아래 층 타깃이다. 생성 코드가 Engine 헤더와 고정 배치 스키마를 쓰지 않는다"},
             {       cli::kHelp,        &ParserParams::_bHelp,                                                                                          "print this usage and exit"},
             {             "-h",        &ParserParams::_bHelp,                                                                                                     "same as --help"},
         };
