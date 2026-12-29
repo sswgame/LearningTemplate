@@ -12,6 +12,9 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Animation/Component/PlanarSkinComponentTestAccess.h"
+#include "Unit/Engine/Animation/Component/SkeletalAnimatorComponentTestAccess.h"
+#include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestAnimatorSpawnStateReset )
@@ -134,6 +137,42 @@ SW_TEST_CASE( AnimatorSpawnStateResetTest, CodePlayWinsOverPendingRestore )
     SW_EXPECT_TRUE( pRestored->play( other, LoopMode::Loop ) );
     pRestored->setClip( name, clip );
     SW_EXPECT_TRUE( pRestored->getCurrentStateName() != name );
+    manager.endPlay();
+}
+
+/** @brief [AnimatorSpawnStateResetTest] 클립을 읽는 중에 풀에 반환하면 지난 삶이 미룬 `play` 는 버리고 시작 상태를 튼다 */
+SW_TEST_CASE( AnimatorSpawnStateResetTest, ReturnWhileLoadingDropsDeferredPlayAndStartsInitialState )
+{
+    const shared_ptr<Skeleton> skeleton = PlanarSkinComponentTestAccess::makeSkeleton( 2.0f, 4u );
+    SW_REQUIRE_TRUE( skeleton != nullptr );
+    const vector<PlanarSkinKey> listKey = {
+        {0.0f,  0.0f},
+        {2.0f, 20.0f}
+    };
+    const shared_ptr<AnimationClip> clip = PlanarSkinComponentTestAccess::makeClip( *skeleton, listKey, Duration::zero() );
+    SW_REQUIRE_TRUE( clip != nullptr );
+    const test::ScopedScratchDomain domain;
+    SW_REQUIRE_TRUE( clip->saveToFile( domain.makeDiskFolder( "wait" ).join( "extra.animclip" ) ) );
+
+    GameObjectManager          manager;
+    SkeletalAnimatorComponent* pAnimator = manager.createGameObject( hashed_string( "Pooled" ) )->addComponent<SkeletalAnimatorComponent>();
+    SW_REQUIRE_TRUE( pAnimator != nullptr );
+    pAnimator->setClip( hashed_string( "Idle" ), clip );
+    pAnimator->setClip( hashed_string( "Wave" ), clip );
+    pAnimator->setClip( hashed_string( "Run" ), clip );
+    pAnimator->setInitialState( "Idle" );
+    manager.beginPlay();
+    SW_EXPECT_TRUE( pAnimator->play( hashed_string( "Wave" ), LoopMode::Loop ) );
+
+    // 시작 때의 비동기 요청이 아직 안 끝난 상태를 만든다(스켈레탈 메시 없는 시작은 그 자리에서 읽는다).
+    PendingClipLoads& loads = test::ReflectedFieldRead::edit<PendingClipLoads>( *pAnimator, "_clipLoads" );
+    loads.request( hashed_string( "Extra" ), test::ScopedScratchDomain::makeID( "wait/extra.animclip" ).view() );
+    SW_REQUIRE_TRUE( loads.startWaiting() );
+    SW_EXPECT_TRUE( pAnimator->play( hashed_string( "Run" ), LoopMode::Loop ) ); // 읽는 중이라 미룬다
+    SW_EXPECT_TRUE( pAnimator->resetToSpawnState() == SpawnStateReset::Reset );
+
+    SkeletalAnimatorComponentTestAccess::waitForAnimationAssets( *pAnimator );
+    SW_EXPECT_TRUE( pAnimator->getCurrentStateName() == hashed_string( "Idle" ) );
     manager.endPlay();
 }
 
