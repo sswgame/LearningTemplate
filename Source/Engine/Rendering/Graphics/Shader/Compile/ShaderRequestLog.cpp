@@ -22,6 +22,17 @@
 
 namespace sw
 {
+    /** @struct ShaderWarmSummary @brief 기록을 컴파일한 결과의 수입니다. */
+    struct ShaderWarmSummary
+    {
+        uint32 _requestCount{ 0 };            ///< 기록의 요청 수
+        uint32 _missingSourceCount{ 0 };      ///< 소스가 없어 건너뛴 요청 수
+        uint32 _staleCount{ 0 };              ///< 기록 뒤에 의존 입력(주 소스 · include)이 바뀌었고 컴파일이 진 요청 수(낡은 요청, `isStale`)
+        uint32 _failedCount{ 0 };             ///< 기록 때와 같은 의존 입력인데 컴파일이 진 요청 수
+        uint32 _bakedCount{ 0 };              ///< 구운 수(기록의 요청 × 검증 백엔드 가운데 컴파일이 이긴 것)
+        uint32 _otherBackendFailedCount{ 0 }; ///< 다른 백엔드의 요청을 이 백엔드로 옮겨 굽다 진 수(그 백엔드가 쓰지 않는 변형)
+    };
+
     namespace
     {
         struct ShaderRequestLogInternal

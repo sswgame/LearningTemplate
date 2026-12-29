@@ -38,6 +38,15 @@
 
 namespace sw
 {
+    /** @brief 동작 메뉴가 고른 것입니다. 메뉴를 닫으면 지워지므로 닫기 전에 읽습니다(`takeMenuTarget`). */
+    struct InventoryScreen::MenuTarget
+    {
+        hashed_string _formID{};           ///< 고른 진화 분기(없으면 빈 이름)
+        int32         _slot{ kNoSlot };    ///< 메뉴를 연 칸
+        int32         _gemSlot{ kNoSlot }; ///< 메뉴를 열 때 집고 있던 칸
+        int32         _lock{ 0 };          ///< 재설정에서 남길 앞줄 수
+    };
+
     namespace
     {
         struct InventoryScreenInternal

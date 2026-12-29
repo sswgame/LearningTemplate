@@ -24,8 +24,6 @@
 
 #include "Engine/System/Module/ModuleCatalog.h"
 
-#include "Foundation/Reflection/ReflectionMacros.h"
-
 namespace sw
 {
     class ValidationContext;
@@ -40,58 +38,6 @@ namespace sw
     };
 
     // 매니페스트 원소의 속성 스키마다 — `XMLFields::readProperties` 가 필수 · 모르는 속성 · 숫자 꼴을 본다. 판(`x.y.z`) · id 꼴 · 경로 규칙은 읽은 뒤 매니페스트가 본다.
-
-    /** @brief `<Mod id version minContentVersion maxContentVersion priority>` 입니다. */
-    REFLECT()
-    struct ModManifestRootDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _id;
-        PROPERTY( Required )
-        string _version;
-        PROPERTY( Required )
-        uint32 _minContentVersion{ 0 };
-        PROPERTY( Required )
-        uint32 _maxContentVersion{ 0 };
-        PROPERTY( Required )
-        int32 _priority{ 0 };
-    };
-
-    /** @brief `<Dependency id minVersion optional/>` 입니다. */
-    REFLECT()
-    struct ModDependencyDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _id;
-        PROPERTY( Required )
-        string _minVersion;
-        PROPERTY( Required, Name = "optional" )
-        bool _bOptional{ false }; ///< NOLINT(sw-bool-flag): 스키마 집합체다(XMLFields 가 칸마다 쓴다)
-    };
-
-    /** @brief `<Conflict id/>` 입니다. */
-    REFLECT()
-    struct ModConflictDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _id;
-    };
-
-    /** @brief `<Override path/>` · `<Layer path/>` 입니다. */
-    REFLECT()
-    struct ModPathDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _path;
-    };
 
     /**
      * @struct ModManifest

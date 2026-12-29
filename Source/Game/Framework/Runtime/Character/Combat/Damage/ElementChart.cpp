@@ -15,6 +15,30 @@
 
 namespace sw
 {
+    /** @brief 속성 선언(`<Element id/>`)입니다. */
+    REFLECT()
+    struct ElementDeclParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+    };
+
+    /** @brief 상성 규칙(`<Rule attack defend multiplier/>`)입니다. 규칙 줄은 배율을 적으려고 있는 것이다 — 빠진 배율을 1 로 두지 않는다. */
+    REFLECT()
+    struct ElementRuleParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _attack{};
+        PROPERTY( Required )
+        hashed_string _defend{};
+        PROPERTY( Required, Min = 0.0 )
+        float32 _multiplier{ 1.0f };
+    };
+
     ElementChart::ElementChart()
         : _listElement{}
         , _mapRule{}
@@ -166,3 +190,5 @@ namespace sw
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<ElementChart>::load`). */
     SW_MODULE_SHARED_ASSET_CACHE( ElementChart, ElementChart, SW_GAME_API, ElementChart::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<ElementChart>( MemoryTag::Game ) ) );
 } // namespace sw
+
+#include "ElementChart.cpp.gen.inl"

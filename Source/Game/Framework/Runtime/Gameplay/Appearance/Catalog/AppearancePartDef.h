@@ -100,16 +100,6 @@ namespace sw
         [[nodiscard]] static optional<float4> makeValue( const vector<float32>& listComponent );
     };
 
-    /** @brief `<Material name value part section>` 의 칸입니다. 값의 성분은 1~4 개다(`AppearanceMaterialValueDef::makeValue`). */
-    REFLECT()
-    struct SW_GAME_API AppearanceMaterialValueParams : public AppearanceMaterialValueDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required, Name = "value" )
-        vector<float32> _listValue{};
-    };
-
     /**
      * @brief 몸 채널이 부품 머티리얼 스칼라를 움직이는 대응 하나입니다(`<ChannelMaterial channel name channelMin channelMax valueMin valueMax/>`).
      * @details 머리카락 길이(`Hair.Length` → `_length`)처럼 뼈가 아니라 셰이더가 받는 몸 채널을 부품이 읽는다 — 장비 층(두건이 머리를 누른다) · 프리셋 · 슬라이더가

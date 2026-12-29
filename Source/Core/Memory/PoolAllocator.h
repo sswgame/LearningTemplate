@@ -69,14 +69,9 @@ namespace sw
 #endif
 
     private:
-        /** @brief 청크 머리입니다. 뒤에 빈 블록 비트맵(1 = 빔)이 오고, `_chunkHeaderSize` 부터 블록입니다. */
-        struct alignas( uint64 ) Chunk
-        {
-            uint32 _index;     ///< 만든 순서
-            uint32 _freeCount; ///< 빈 블록 수
-        };
+        struct Chunk;
 
-        static uint64* getFreeWords( Chunk* pChunk ) { return reinterpret_cast<uint64*>( pChunk + 1 ); }
+        static uint64* getFreeWords( Chunk* pChunk );
         /** @brief 정렬을 `kMinAlignment` 이상으로 올립니다. */
         static size_t normalizeAlignment( size_t alignment ) { return alignment < kMinAlignment ? kMinAlignment : alignment; }
         /** @brief @p size 를 @p alignment(2 의 거듭제곱)의 배수로 올립니다. */

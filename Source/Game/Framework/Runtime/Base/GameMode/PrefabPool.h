@@ -23,28 +23,6 @@ namespace sw
     class GameObjectManager;
 
     /**
-     * @class PoolableComponent
-     * @brief 이 프리팹은 풀에 들 수 있다는 표시입니다. 프리팹을 스폰하는 풀은 루트에 이것이 없으면 거절합니다.
-     * @details 표시가 있는 콘텐츠 프리팹은 테스트가 스스로 모아 컴포넌트마다 되돌리기를 확인한다(`PrefabPoolTest`). 새 프리팹을 풀에 걸 때 빠뜨리면
-     *          첫 생성에서 오류로 멈춘다. 변형(`_base`)은 부모의 표시를 물려받는다.
-     */
-    REFLECT( Category = "Gameplay", DisplayName = "Poolable", Tooltip = "Lets a prefab pool reuse instances of this prefab", Meta = "Icon=Tag" )
-    class SW_GAME_API PoolableComponent : public Component
-    {
-    public:
-        REFLECT_BODY();
-
-        explicit PoolableComponent( GameObject& owner )
-            : Component{ owner }
-        {
-        }
-        ~PoolableComponent() override = default;
-
-        /** @brief 풀 반환: 표시만이라 되돌릴 실행 상태가 없습니다. */
-        [[nodiscard]] SpawnStateReset resetToSpawnState() override { return SpawnStateReset::Reset; }
-    };
-
-    /**
      * @brief 프리팹 하나를 풀로 돌릴지 정하는 데이터입니다(`GameModeComponent::spawnPrefab` 이 받는다). Lyra · Boss Room 의 풀 설정(프리팹 + 쉬게 둘 수) 자리입니다.
      * @details `_maxIdleCount` 가 0 이면 풀 없이 매번 스폰하고 지운다. 0 보다 크면 그 프리팹의 루트에 `PoolableComponent` 가 있고 컴포넌트가 모두 되돌리기(`Component::resetToSpawnState`)를 구현해야 한다 —
      *          아니면 풀이 처음 만들 때 오류로 막는다(`PrefabPool`).

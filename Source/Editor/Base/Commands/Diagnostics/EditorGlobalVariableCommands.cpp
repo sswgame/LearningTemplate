@@ -17,8 +17,34 @@
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/System/Config/GameConfig.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw::editor
 {
+    /** @brief 전역 변수 프리셋의 루트(`<GlobalVariablesPreset name>`)입니다. 되돌리기 단계의 글은 이름을 적지 않는다. */
+    REFLECT()
+    struct GlobalVariablePresetDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        string _name;
+    };
+
+    /** @brief 프리셋의 변수 한 줄(`<Var name type value>`)입니다. */
+    REFLECT()
+    struct GlobalVariablePresetEntryDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _name;
+        PROPERTY()
+        string _type; ///< 사람이 읽으라고 적는다. 값은 등록된 변수의 형식으로 푼다
+        PROPERTY( Required )
+        string _value;
+    };
+
     namespace
     {
         struct EditorGlobalVariableCommandsInternal
@@ -175,3 +201,5 @@ namespace sw::editor
         return savePreset( writer, getSessionPresetPath(), EditorGlobalVariableCommandsInternal::kSessionPresetName );
     }
 } // namespace sw::editor
+
+#include "EditorGlobalVariableCommands.cpp.gen.inl"

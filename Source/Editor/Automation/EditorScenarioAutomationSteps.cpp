@@ -47,6 +47,73 @@
 
 namespace sw::editor
 {
+    /** @brief `EditorDropFiles` 의 인자입니다 — OS 파일 끌어 놓기 흉내(`EditorAutomationInput::dropFiles`). */
+    REFLECT()
+    struct EditorDropFilesParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _mark{}; ///< 놓을 자리(레이블 가운데)
+        PROPERTY( Required )
+        string _files{}; ///< `;` 로 나눈 원본 파일 — 에셋 id(`dev/engine/automation/engine/…`) 또는 절대 경로(`asset.import` 와 같은 읽기). 없는 파일도 그대로 놓는다(받는 쪽이 거른다)
+    };
+
+    /** @brief `EditorText` 의 인자입니다. */
+    REFLECT()
+    struct EditorTextParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _value{}; ///< 칠 글. 에셋은 `guid:<32자>` 로 적고 치기 전에 지금 경로로 푼다
+    };
+
+    /** @brief `EditorSelfTest` 의 인자입니다. */
+    REFLECT()
+    struct EditorSelfTestParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Name = "everyBackend" )
+        bool _bEveryBackend{ false }; ///< 판정이 백엔드에 달렸는지(`AutomationEveryBackendParams` 와 같은 칸). 적지 않으면 한 백엔드에서만 조용히 돌아 GPU 수명 결함을 놓치므로 필수다
+        PROPERTY( Required )
+        string _filter{}; ///< `TestRunner` 거르개. 에디터 프레임이 있어야 하는 케이스 모두는 `[editorApp]`(`EditorSelfTestCase::kDefaultFilter`)
+    };
+
+    /** @brief `EditorExpectObject` 의 인자입니다. 적지 않으면 한 개, 선택 검사 없음입니다. */
+    REFLECT()
+    struct EditorExpectObjectParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _name{};
+        PROPERTY()
+        uint32 _count{ 1 };
+        PROPERTY()
+        string _component{};
+        PROPERTY( Max = 1 )
+        uint32 _selected{ 0 }; ///< 1 이면 그 오브젝트가 선택돼 있어야 한다
+    };
+
+    /** @brief `EditorExpectDockLayout` 의 인자입니다. 0 이면 기본 최소 변입니다. */
+    REFLECT()
+    struct EditorDockLayoutParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        uint32 _minNodeSize{ 0 };
+    };
+
+    /** @brief 인자가 없는 에디터 단계의 스키마입니다. */
+    REFLECT()
+    struct EditorNoParams
+    {
+        REFLECT_BODY();
+    };
+
     namespace
     {
         /**
@@ -718,3 +785,5 @@ namespace sw::editor
     SW_AUTOMATION_STEP( editorSelfTest, "EditorSelfTest", &EditorScenarioAutomationStepsInternal::runSelfTest, AutomationStepSchema::of<EditorSelfTestParams>(), AutomationStepDesc{}.withPrepare( &EditorScenarioAutomationStepsInternal::prepareMarks ).withStepReadiness( &EditorScenarioAutomationStepsInternal::waitUntilSelfTestsEnd ), Simulation );
 
 } // namespace sw::editor
+
+#include "EditorScenarioAutomationSteps.cpp.gen.inl"

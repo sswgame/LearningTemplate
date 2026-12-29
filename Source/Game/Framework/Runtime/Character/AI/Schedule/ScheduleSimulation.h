@@ -319,19 +319,7 @@ namespace sw
             bool hasAppointmentSegment( int32 appointmentIndex ) const;
         };
 
-        /** @brief 계획 구간 후보 하나입니다. 루틴이나 행사의 블록입니다. */
-        struct BlockCandidate
-        {
-            const ScheduleBlockDef* _pBlock{ nullptr };
-            hashed_string           _sourceID{};
-            int32                   _startMinute{ 0 };
-            int32                   _endMinute{ 0 };
-            int32                   _priority{ 0 };
-            int32                   _order{ 0 };
-            int32                   _ownerIndex{ constant::invalid_index::kInt32 };
-            int32                   _blockIndex{ constant::invalid_index::kInt32 };
-            ScheduleSegmentSource   _source{ ScheduleSegmentSource::Routine };
-        };
+        struct BlockCandidate;
 
         /** @brief 그날의 약속 판정 하나입니다. 시작에 기다림을 더한 시각에 모두 왔는지 봅니다. */
         struct AppointmentCheck

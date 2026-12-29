@@ -84,12 +84,7 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
-        /** @brief 레일 칸 @p cell 에서 @p heading 쪽으로 이어지는 다음 칸과 그때의 방향입니다. */
-        struct Step
-        {
-            VoxelCoord _cell{};
-            int32      _heading{ 0 };
-        };
+        struct Step;
 
         /** @brief @p forward 가 있으면 그쪽 성분이 있는 레일만 고릅니다. */
         static optional<Step> findNext( const VoxelWorld& world, VoxelBlockIndex rail, const VoxelCoord& cell, int32 heading, const float3* pForward );

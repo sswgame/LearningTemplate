@@ -20,6 +20,14 @@ namespace sw
 {
     namespace
     {
+        /** @brief 파티가 낀 장비(아이템의 `<Stats>`)에서 읽는 능력치의 이름입니다. */
+        struct JRPGGearStat
+        {
+            static constexpr utf8 kAttack[]      = "attack";
+            static constexpr utf8 kDefense[]     = "defense";
+            static constexpr utf8 kGuardWindow[] = "guardWindow"; ///< 막기 타이밍 창 배율(1 에 더한다)
+        };
+
         /** @brief 틱마다 쓰는 이름입니다. 리터럴을 매번 intern 하지 않도록 한 번만 만듭니다. */
         struct JRPGPartyInternal
         {

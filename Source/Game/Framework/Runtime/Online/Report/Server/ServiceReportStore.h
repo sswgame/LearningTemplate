@@ -39,11 +39,7 @@ namespace sw
             static constexpr const utf8* kLayout = "open/%t/%x.%x";
         };
         using OpenKey = ServiceKey<OpenKeyLayout>;
-        /** @brief 처리한 신고의 키입니다. 칸은 열린 키와 같다. */
-        struct ClosedKeyLayout
-        {
-            static constexpr const utf8* kLayout = "closed/%t/%x.%x";
-        };
+        struct ClosedKeyLayout;
         using ClosedKey = ServiceKey<ClosedKeyLayout>;
         /** @brief 비어 있지 않고 @p maxSize 바이트 이하이며 `[0-9a-z_.]` 만 있으면 true 입니다. 종류와 사유 코드의 규칙입니다. */
         static bool isValidCode( string_view text, int32 maxSize );

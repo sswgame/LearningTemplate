@@ -12,6 +12,13 @@
 
 namespace sw
 {
+    /** @brief 청크 머리입니다. 뒤에 빈 블록 비트맵(1 = 빔)이 오고, `_chunkHeaderSize` 부터 블록입니다. */
+    struct alignas( uint64 ) PoolAllocator::Chunk
+    {
+        uint32 _index;     ///< 만든 순서
+        uint32 _freeCount; ///< 빈 블록 수
+    };
+
     namespace
     {
         constexpr uint32 kInitialChunkTableCapacity = 16; ///< 청크 표의 첫 칸 수. 차면 두 배로 키운다
@@ -40,6 +47,11 @@ namespace sw
         clear();
         sw::Memory::free( static_cast<void*>( _ppChunk ) );
         sw::Memory::free( static_cast<void*>( _ppChunkByAddress ) );
+    }
+
+    uint64* PoolAllocator::getFreeWords( Chunk* pChunk )
+    {
+        return reinterpret_cast<uint64*>( pChunk + 1 );
     }
 
     bool PoolAllocator::allocateChunk()

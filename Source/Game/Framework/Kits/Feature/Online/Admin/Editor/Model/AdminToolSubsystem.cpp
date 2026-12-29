@@ -20,6 +20,14 @@
 
 namespace sw::editor
 {
+    /** @brief 보낼 명령 하나입니다. 멱등 키는 넘기지 않는다 — 상태를 바꾸는 명령의 새 키는 제공자(클라이언트 `call` · 메모리 제공자)가 만든다(도구는 다시 보내지 않는다). */
+    struct AdminToolSubsystem::AdminSendDesc
+    {
+        uint16       _method{ 0 };
+        AdminRequest _request{};
+        ReplyRoute   _route{ ReplyRoute::Result };
+    };
+
     AdminToolSubsystem::AdminToolSubsystem()
         : _fake{ getNow() }
         , _live{}

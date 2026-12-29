@@ -1,9 +1,16 @@
+/**
+ * @file MountInteractionComponent.cpp
+ * @brief 탑승자 쪽 타기 버튼입니다. 폰의 의도 버튼(`Interact`)이 발동하면 가까운 빈 좌석에 탑니다. 승객석에 앉아 있으면 같은 버튼으로 내립니다.
+ */
 #include "pch.h"
 
-#include "Game/Framework/Runtime/Gameplay/Vehicle/MountInteractionComponent.h"
-
 #include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
+#include "Core/String/Name/hashed_string.h"
 
+#include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
@@ -12,8 +19,37 @@
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/VehicleSeatComponent.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
+    /**
+     * @class MountInteractionComponent
+     * @brief 탑승자 폰 오브젝트에 붙습니다. PrePhysics 틱에서 폰의 의도만 읽고(InputMap 은 읽지 않음), 타기와 내리기는 틱 뒤로 미룹니다(`deferPostTickOnComponent`).
+     * @details 운전석에서 내리는 것은 탈것 쪽(`VehicleExitComponent`)이 처리한다. 빙의가 탈것에 있기 때문이다. 플레이어든 AI 든 같은 버튼 의도로 탄다.
+     */
+    REFLECT( Category = "Vehicle", DisplayName = "Mount Interaction", Tooltip = "Rider side: the Interact intent button gets on the nearest free seat (or off a passenger seat)" )
+    class MountInteractionComponent : public Component
+    {
+    public:
+        REFLECT_BODY();
+
+        static constexpr TickGroup kTickGroup = TickGroup::PrePhysics;
+
+        explicit MountInteractionComponent( GameObject& owner );
+        ~MountInteractionComponent() override = default;
+
+        void onTick( TickContext& context ) override;
+
+    private:
+        /** @brief 틱 뒤에 실행합니다. 앉아 있지 않으면 가까운 빈 좌석에 타고, 승객석에 앉아 있으면 내립니다. */
+        void toggleMount();
+
+    private:
+        PROPERTY( Required, Category = "Vehicle", DisplayName = "Interact Button", Tooltip = "Intent button that gets on or off" )
+        hashed_string _interactButton{};
+    };
+
     MountInteractionComponent::MountInteractionComponent( GameObject& owner )
         : Component{ owner }
     {
@@ -50,3 +86,5 @@ namespace sw
             (void)VehicleSeatComponent::mount( *pPawn, *pSeat ); // 태우지 못하면 아무것도 바뀌지 않는다 — 결과는 좌석 상태로 본다
     }
 } // namespace sw
+
+#include "MountInteractionComponent.cpp.gen.inl"

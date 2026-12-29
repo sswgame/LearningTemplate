@@ -2,6 +2,7 @@
 
 #include "Editor/Base/SourceControl/ISourceControlProvider.h"
 
+#include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"

@@ -214,12 +214,7 @@ namespace sw
             bool                            _bSwapped{ false };
         };
 
-        /** @brief 연쇄 리로드에서 준비를 마친 모듈 하나(기록과 로드해 둔 새 라이브러리)입니다. */
-        struct PreparedEntry
-        {
-            ModuleRecord*  _pRecord{ nullptr };
-            PreparedShadow _shadow;
-        };
+        struct PreparedEntry;
 
         /// @brief 등록된 모듈입니다(경로 · 의존 목록 · 핸들 · 리로드 예약).
         struct ModuleRecord

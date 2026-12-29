@@ -7,12 +7,61 @@
 
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/JSON/JSONFields.h"
+#include "Engine/Data/Serialization/JSON/RawJSONText.h"
+#include "Engine/Data/Serialization/XML/NamedText.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsSchema.h"
 
 #include "Foundation/Reflection/ReflectedValue.h"
 
 namespace sw
 {
+    /** @brief 파일에 적힌 값 하나입니다(`values` 의 `"<설정 id>": 값`). 원문으로 받아야 이 빌드가 모르는 값을 형식까지 그대로 다시 쓴다. */
+    REFLECT()
+    struct UserSettingsFileValue
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _key;
+        PROPERTY( Required )
+        RawJSONText _rawJSON;
+    };
+
+    /** @brief `versions` 객체입니다. 이름은 스키마의 주인이다. */
+    REFLECT()
+    struct UserSettingsFileVersions
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        ExtraAttributeList<UserSettingsFileOwnerVersion> _listOwner;
+    };
+
+    /** @brief `values` 객체입니다. 이름은 설정 id 다. */
+    REFLECT()
+    struct UserSettingsFileValues
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        ExtraAttributeList<UserSettingsFileValue> _listValue;
+    };
+
+    /** @brief 사용자 파일(`usersettings.json`)의 뿌리 스키마입니다. */
+    REFLECT()
+    struct UserSettingsFile
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        UserSettingsFileVersions _versions;
+        PROPERTY( Required )
+        UserSettingsFileValues _values;
+        /** @brief 이 빌드가 모르는 뿌리 칸입니다. 새 빌드가 칸을 더한 파일을 깨진 파일로 치우지 않으려고 받고, 쓰지 않는다. */
+        PROPERTY()
+        ExtraAttributeList<UserSettingsFileValue> _listUnknown;
+    };
+
     namespace
     {
         struct UserSettingsFileEntryInternal
@@ -194,3 +243,5 @@ namespace sw
         return doc.dump( 4 );
     }
 } // namespace sw
+
+#include "UserSettingsFileEntry.cpp.gen.inl"

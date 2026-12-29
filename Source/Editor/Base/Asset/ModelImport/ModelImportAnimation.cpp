@@ -29,6 +29,14 @@
 
 namespace sw::editor
 {
+    /** @brief 한 관절의 이동, 회전, 스케일 채널입니다. 채널이 없으면 비어 있습니다. */
+    struct ModelImportAnimation::JointChannels
+    {
+        ChannelData _translation;
+        ChannelData _rotation;
+        ChannelData _scale;
+    };
+
     /** @brief 클립 부가 데이터의 알림 하나입니다. 이름과 시각이 필수라 `AnimationNotifyEvent`(스프라이트 클립은 같은 칸을 생략할 수 있다)와 따로 둔다. */
     REFLECT()
     struct ModelClipDataNotify

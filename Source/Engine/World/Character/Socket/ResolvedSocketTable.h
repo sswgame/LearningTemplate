@@ -27,21 +27,12 @@ namespace sw
 {
     struct AppearanceGeometry;
     struct CharacterBoneArray;
+    struct SocketPoseView;
 
     /** @brief 해석된 소켓 테이블의 번호입니다. 같은 테이블에서 같은 이름은 해석을 다시 해도 같은 번호입니다. */
     using SocketID = TypedID<struct SocketIDTag, uint32, 0xFFFFFFFFu>;
     /** @brief 없는 소켓 번호입니다. */
     inline constexpr SocketID kInvalidSocketID{};
-
-    /**
-     * @brief 유닛마다의 본 배열과 월드 행렬 모음입니다(유닛 번호로 찾습니다). 호출하는 동안만 쓰는 뷰입니다.
-     * @details 2D 유닛도 같다. 본이 Z 축으로만 돌 뿐이다.
-     */
-    struct SocketPoseView
-    {
-        vector_reference<const CharacterBoneArray* const> _listUnitBones{};
-        vector_reference<const float4x4>                  _listUnitWorld{};
-    };
 
     /** @brief 해석된 외형 하나의 소켓 표입니다. */
     class SW_API ResolvedSocketTable

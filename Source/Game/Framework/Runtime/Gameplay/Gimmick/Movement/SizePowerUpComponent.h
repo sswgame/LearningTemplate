@@ -76,25 +76,4 @@ namespace sw
 
         Subscription _hitSubscription;
     };
-
-    /**
-     * @class SizePowerUpItemComponent
-     * @brief 들어온 것이 `SizePowerUpComponent` 를 가졌으면 키우거나 활강 능력을 주고 자기 몸을 치웁니다.
-     */
-    REFLECT( Category = "Gimmick", DisplayName = "Size Power Item", Tooltip = "Power item that grows the body that touches it" )
-    class SW_GAME_API SizePowerUpItemComponent : public TriggerComponent
-    {
-    public:
-        REFLECT_BODY();
-
-        explicit SizePowerUpItemComponent( GameObject& owner );
-        ~SizePowerUpItemComponent() override = default;
-
-    protected:
-        [[nodiscard]] bool onVolumeActivated( const GameObject& activator ) override;
-
-    private:
-        PROPERTY( Category = "Power", DisplayName = "Grants Glide", Tooltip = "Gives the glide ability instead of growing" )
-        uint8 _bGrantsGlide : 1;
-    };
 } // namespace sw

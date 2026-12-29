@@ -101,12 +101,7 @@ namespace sw
             bool                      _bPushBodies{ false }; ///< NOLINT(sw-bool-flag): 집합체다(중괄호 초기화) — 비트필드는 기본값을 둘 수 없다
         };
 
-        /** @brief 이번 프레임 목록의 원천 하나를 가리킵니다. */
-        struct Source
-        {
-            const shadermath::VFXForceField* _pField;
-            float32                          _share; ///< 충격이 이번 프레임에 주는 몫(지역 필드는 1)
-        };
+        struct Source;
         /** @brief 읽는 자리에 가까운 원천입니다(키는 읽는 자리에서 감싸는 상자까지의 거리 m). 힙을 쓰지 않는다 — 천 · 격자 변형은 점마다 부른다. 거리가 같으면 앞선 것(충격 먼저)이 남는다. */
         using NearestSourceList = NearestList<Source, SW_VFX_MAX_FORCE_FIELD>;
 

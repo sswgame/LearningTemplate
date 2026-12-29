@@ -16,35 +16,10 @@
 
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 
-#include "Foundation/Reflection/ReflectionMacros.h"
-
 namespace sw
 {
     class AbsolutePath;
     class DiskPath;
-    /** @brief 번역 메모리 파일의 `<entry source text>` 한 줄입니다. */
-    REFLECT()
-    struct TranslationMemoryEntryData
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _source{};
-        PROPERTY( Required )
-        string _text{};
-    };
-
-    /** @brief 번역 메모리 파일 루트(`<TranslationMemory culture><entries><entry …/></entries>`)입니다. 빈 메모리도 `<entries>` 는 적는다. */
-    REFLECT()
-    struct TranslationMemoryFileData
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _culture{};
-        PROPERTY( Required, ItemElement = "entry", Name = "entries" )
-        vector<TranslationMemoryEntryData> _listEntry{};
-    };
 
     /** @brief 번역 메모리에서 찾은 것입니다. */
     struct TranslationMemoryMatch

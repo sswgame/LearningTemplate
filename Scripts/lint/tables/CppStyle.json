@@ -132,7 +132,7 @@
         "Source/Engine/UI/Accessibility/Windows/UIAAccessibilityBridge.cpp|Element": "UI Automation COM 요소 — 한 객체가 QueryInterface 로 여러 제공자 인터페이스를 내야 하는 플랫폼 형식이다"
     },
     "_passKey": {
-        "Source/Game/Framework/Kits/Feature/Online/Account/Server/LoginLogic.h|PasswordHashAdmission": "LoginLogic 의 private 안쪽 형식이라 밖에서는 이름부터 쓸 수 없다. 시도 제한이 남았을 때만 optional 로 돌려주므로 이동이 필요하다(PassKey 는 이동을 막는다)"
+        "Source/Game/Framework/Kits/Feature/Online/Account/Server/LoginLogic.cpp|PasswordHashAdmission": "LoginLogic 의 private 안쪽 형식이라 밖에서는 이름부터 쓸 수 없다. 시도 제한이 남았을 때만 optional 로 돌려주므로 이동이 필요하다(PassKey 는 이동을 막는다)"
     },
     "_staticOwner": {
         "Source/Engine/System/Module/ModuleAutoRegisterHeads.h|ModuleRegistrationUtil": "모듈의 등록자를 떼고 올리고 내리는 절차다. 절반은 머리 묶음 없이 모듈 이름과 호스트 전역만 다루고, 머리 묶음은 인자로 넘기는 값이다",
@@ -156,7 +156,7 @@
         "Source/Engine/Gameplay/Sequencer/SequenceDiagnosticRegistry.h|SequenceDiagnosticRegistry": "등록 목록 창구 — 줄은 등록한 이미지의 정적 데이터 · 함수이고 인스턴스를 들지 않는다. 그 이미지가 내려가면 정적 등록자가 뺀다(모듈 수명 = 이미지 수명, 모듈 서브시스템으로 옮길 상태가 없다)",
         "Source/Engine/Platform/Window/WindowPlatform.h|WindowPlatform": "등록 목록 창구 — 플랫폼 폴더가 하나 올리는 공장이다(빌드 때 고정, 한 프로세스에 하나)",
         "Source/Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h|SceneSubsystemRegistry": "등록 목록 창구 — 목록이 인스턴스를 만들게 하지만 줄은 리로드하지 않는 이미지(Engine · DevTools · GameFramework)만 올린다. 리로드하는 모듈이 줄을 올리게 되면 그 인스턴스를 모듈 서브시스템으로 옮긴다",
-        "Source/Engine/World/Navigation/Scene/NavGeometryContributorRegistry.h|NavGeometryContributorRegistry": "등록 목록 창구 — 줄은 등록한 이미지의 정적 데이터 · 함수이고 인스턴스를 들지 않는다. 그 이미지가 내려가면 정적 등록자가 뺀다(모듈 수명 = 이미지 수명, 모듈 서브시스템으로 옮길 상태가 없다)",
+        "Source/Engine/World/Navigation/Scene/NavGeometryCollector.cpp|NavGeometryContributorRegistry": "등록 목록 창구 — 줄은 등록한 이미지의 정적 데이터 · 함수이고 인스턴스를 들지 않는다. 그 이미지가 내려가면 정적 등록자가 뺀다(모듈 수명 = 이미지 수명, 모듈 서브시스템으로 옮길 상태가 없다)",
         "Source/Engine/Rendering/Graphics/Canvas/CanvasOverlays.h|CanvasOverlays": "등록 목록 창구 — 줄은 등록한 이미지의 정적 데이터 · 함수이고 인스턴스를 들지 않는다. 그 이미지가 내려가면 정적 등록자가 뺀다(모듈 수명 = 이미지 수명, 모듈 서브시스템으로 옮길 상태가 없다)",
         "Source/Engine/Audio/DSP/AudioEffect.h|AudioEffectRegistry": "등록 목록 창구 — 빌드 때 고정 표 — Engine 이 가진 종류 · 코덱만 오르고 모듈이 더하지 않는다",
         "Source/Engine/Audio/Graph/AudioGraph.h|AudioGraphRegistry": "등록 목록 창구 — 빌드 때 고정 표 — Engine 이 가진 종류 · 코덱만 오르고 모듈이 더하지 않는다",

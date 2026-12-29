@@ -27,33 +27,18 @@
 #include "Game/Framework/Runtime/Online/Mail/Server/ServiceMailCampaign.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
-#include "Game/Framework/Runtime/Online/Store/ServiceRecordUnknownFields.h"
-
-#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
     class IAccountBlockList;
     class IAccountNameIndex;
     class ILedgerPolicy;
+    struct MailboxParcelQuotaRecord;
     struct MailboxParcelSettings;
     template <typename TShape>
     class ServiceKey;
     template <typename TRecord>
     class ServiceRecordTable;
-
-    /** @brief 계정의 하루 소포 보내기 수(`mail_parcel_quota`, 키 `<계정 16진>`)입니다. */
-    REFLECT()
-    struct MailboxParcelQuotaRecord
-    {
-        REFLECT_BODY();
-        PROPERTY()
-        int64 _day{ 0 }; ///< 유닉스 시각을 하루로 나눈 값(UTC)
-        PROPERTY( Min = 0 )
-        int32 _count{ 0 };
-
-        ServiceRecordUnknownFields _unknownProperties{};
-    };
 
     /** @brief 소포 보내기의 서버 입력입니다. 요청 본문에 없는 값(보낸 계정 · 키 · 시각 · 분실 난수)은 서버가 채웁니다. */
     struct MailboxParcelInput

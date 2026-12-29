@@ -24,7 +24,7 @@
 #include "Game/Framework/Runtime/Character/Combat/Weapon/WeaponCatalog.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
-#include "Game/Samples/Hub/Shooter3D/ShooterAutoAimControllerComponent.h"
+#include "Game/Samples/Hub/Shooter3D/ShooterAutoPlayParams.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterBodyMovementComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterNetPawnComponent.h"

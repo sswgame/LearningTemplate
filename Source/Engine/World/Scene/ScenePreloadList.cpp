@@ -3,6 +3,7 @@
 #include "Engine/World/Scene/ScenePreloadList.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
 
@@ -16,10 +17,23 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Scene/SceneDocument.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {
+    /** @brief 프리로드 목록 파일(`….preload.json`)의 스키마입니다. */
+    REFLECT()
+    struct ScenePreloadListFile
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        uint32 _version{ 0 };
+        PROPERTY( Required, Name = "paths" )
+        vector<string> _listPath;
+    };
+
     namespace
     {
         struct ScenePreloadListInternal
@@ -87,3 +101,5 @@ namespace sw
         return true;
     }
 } // namespace sw
+
+#include "ScenePreloadList.cpp.gen.inl"

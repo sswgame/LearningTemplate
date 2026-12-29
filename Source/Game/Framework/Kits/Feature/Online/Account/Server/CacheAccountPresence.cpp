@@ -14,10 +14,33 @@
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
+    /** @brief 이름으로 찾는 접속 기록(키 `presence.name:<소문자 이름>`)입니다. 다시 만들 수 있는 캐시다. */
+    REFLECT()
+    struct CacheAccountPresenceNameRecord
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        uint64 _accountID{ 0 };
+        PROPERTY()
+        uint64 _serverID{ 0 };
+        PROPERTY( Min = 0, Max = 1 )
+        uint8 _bGuest{ SW_FALSE };
+        PROPERTY( MaxCount = LoginConstant::kMaxDisplayNameSize )
+        string _displayName{};
+    };
+
     namespace
     {
+        /** @brief 접속 상태의 서버 버스 주제입니다. 내보내는 클래스의 정적 멤버로 두지 않습니다(지연 로드 모듈은 데이터를 가져올 수 없습니다). */
+        struct CacheAccountPresenceBus
+        {
+            static constexpr ServerBusTopicFamily<OnlinePushRelay> kPushTopic{ "push." }; ///< 뒤에 서버 16진. 그 서버에 접속한 계정에게 가는 알림 중계이다
+        };
+
         /** @brief 계정 → 접속 서버 기록 `presence:<계정 16진>` 입니다. */
         struct PresenceAccountKeyLayout
         {
@@ -357,3 +380,5 @@ namespace sw
         return value;
     }
 } // namespace sw
+
+#include "CacheAccountPresence.cpp.gen.inl"

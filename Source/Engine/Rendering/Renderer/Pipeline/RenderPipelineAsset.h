@@ -315,24 +315,4 @@ namespace sw
     // ------------------------------------------------------------------------------
     // RenderFeatureDesc — 렌더 기능 XML(여러 파이프라인이 함께 쓰는 묶음)의 서술입니다. 읽기는 `RenderPipelineAsset::mergeRenderPassRefs` 한 곳이다.
     // ------------------------------------------------------------------------------
-    /**
-     * @brief 여러 파이프라인이 함께 쓰는 묶음 서술입니다(첨부 · 프레임 자원 · 프레임 패스). 파이프라인이 `_listRenderFeatureRef` 로 가져옵니다.
-     * @details 뷰 그래프(`_listPass`)는 RenderPipelineDesc 가 담당한다. 프레임 패스는 셰이딩 방식과 무관해 포워드 · 디퍼드가 한 벌을 나눈다(`frame_compute.renderfeature.xml`).
-     */
-    REFLECT()
-    struct RenderFeatureDesc
-    {
-        REFLECT_BODY();
-        PROPERTY( Required )
-        string _name;
-
-        PROPERTY()
-        vector<RenderPassAttachment> _listAttachment;
-
-        PROPERTY()
-        vector<RenderGraphResourceDesc> _listResource;
-
-        PROPERTY()
-        vector<RenderGraphPassDesc> _listFramePass;
-    };
 } // namespace sw

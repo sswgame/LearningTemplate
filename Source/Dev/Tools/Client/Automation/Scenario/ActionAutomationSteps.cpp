@@ -29,6 +29,38 @@
 
 namespace sw
 {
+    /** @brief `ActionPress` · `ActionRelease` 의 인자입니다. */
+    REFLECT()
+    struct AutomationActionButtonParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _name{};
+        PROPERTY()
+        optional<InputDeviceType> _device{}; ///< 고를 입력 장치. 비면 입력 맵의 첫 바인딩이다
+    };
+
+    /** @brief `ActionAxis` 의 인자입니다. 길이는 프레임 또는 초 둘 중 하나로 적습니다. */
+    REFLECT()
+    struct AutomationActionAxisParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _name{};
+        PROPERTY()
+        float32 _x{ 0.0f };
+        PROPERTY()
+        float32 _y{ 0.0f };
+        PROPERTY()
+        optional<uint32> _frames{};
+        PROPERTY( Min = 0, Units = s )
+        optional<Duration> _holdTime{};
+        PROPERTY()
+        optional<InputDeviceType> _device{};
+    };
+
     namespace
     {
         struct ActionAutomationStepsInternal
@@ -165,3 +197,5 @@ namespace sw
     SW_AUTOMATION_STEP( actionRelease, "ActionRelease", nullptr, AutomationStepSchema::of<AutomationActionButtonParams>(), AutomationStepDesc{}.withPrepare( &ActionAutomationStepsInternal::prepareButtonEdge<false> ), Simulation );
     SW_AUTOMATION_STEP( actionAxis, "ActionAxis", nullptr, AutomationStepSchema::of<AutomationActionAxisParams>( &ActionAutomationStepsInternal::validateAxis ), AutomationStepDesc{}.withPrepare( &ActionAutomationStepsInternal::prepareAxis ), Simulation );
 } // namespace sw
+
+#include "ActionAutomationSteps.cpp.gen.inl"

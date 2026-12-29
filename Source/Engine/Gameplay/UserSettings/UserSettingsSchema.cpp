@@ -24,6 +24,37 @@
 
 namespace sw
 {
+    /** @brief 스키마 파일 루트(`<UserSettingsSchema owner version>`)의 칸입니다. 판을 적지 않으면 0 이다. */
+    REFLECT()
+    struct UserSettingsSchemaRootParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _owner{}; ///< 판 번호의 주인(`engine` · `game` · `debughud`). 사용자 파일의 `versions` 키다.
+        PROPERTY( Max = 1048576 )
+        uint32 _version{ 0 };
+    };
+
+    /**
+     * @brief `<Override>` 하나입니다. 뒤에 덧붙이는 스키마(게임)가 앞서 읽은 설정 항목을 메뉴에서 숨기거나 숫자 범위를 바꿉니다. 기본값은 `_mapUserSettingDefault` 가 바꿉니다.
+     * @details 숨긴 항목도 저장된 값과 기본값은 그대로 적용된다(메뉴에서만 뺀다).
+     */
+    REFLECT()
+    struct UserSettingOverrideDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "setting", Required )
+        hashed_string _settingID{};
+        PROPERTY( Name = "hidden" )
+        bool _bHidden{ false };
+        PROPERTY( Name = "min" )
+        optional<float64> _minValue{}; ///< 숫자 설정의 좁힌 범위입니다. `max` 와 함께 적는다
+        PROPERTY( Name = "max" )
+        optional<float64> _maxValue{};
+    };
+
     bool ScalabilityAutoDetectRule::matches( const HardwareDetectionResult& probe ) const
     {
         const bool             bHardware     = probe._logicalCoreCount >= _minLogicalCoreCount && probe._systemMemoryMb >= _minSystemMemoryMb && probe._gpuMemoryMb >= _minGPUMemoryMb;
@@ -770,3 +801,5 @@ namespace sw
         return bOk;
     }
 } // namespace sw
+
+#include "UserSettingsSchema.cpp.gen.inl"

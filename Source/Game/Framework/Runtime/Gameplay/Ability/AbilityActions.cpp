@@ -2,7 +2,9 @@
 
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityActions.h"
 
+#include "Core/Base/TypeAliases.h"
 #include "Core/Registry/RegistrationList.h"
+#include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Gameplay/Behavior/ActionRegistry.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -11,8 +13,71 @@
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
+    /** @brief `ability.applyEffect` 의 칸입니다. */
+    REFLECT()
+    struct AbilityEffectActionParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Tooltip = "Effect id in the AbilityCatalog" )
+        hashed_string _effect{};
+        PROPERTY( Min = 1, Tooltip = "Effect level" )
+        int32 _level{ 1 };
+        PROPERTY( Tooltip = "SetByCaller name the value goes to (empty: none)" )
+        hashed_string _setByCaller{};
+        PROPERTY( Tooltip = "Name of the executor value put into the SetByCaller (a zone module's expression)" )
+        hashed_string _value{};
+    };
+
+    /** @brief `ability.removeEffect` 의 칸입니다. 이펙트가 비면 이 길(출처)이 건 이펙트를 모두 지웁니다. */
+    REFLECT()
+    struct AbilityEffectRemoveParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Tooltip = "Effect id to remove (empty: every effect applied through this source)" )
+        hashed_string _effect{};
+    };
+
+    /** @brief `ability.removeStacks` 의 칸입니다(점프 탈출이 가라앉음 스택을 줄인다). */
+    REFLECT()
+    struct AbilityStackRemoveParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Tooltip = "Stacking effect id" )
+        hashed_string _effect{};
+        PROPERTY( Min = 1, Tooltip = "Stacks to take away (the effect ends when none are left)" )
+        int32 _stacks{ 1 };
+    };
+
+    /** @brief `ability.grant` · `ability.activate` 의 칸입니다. */
+    REFLECT()
+    struct AbilityGrantParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Tooltip = "Ability id in the AbilityCatalog" )
+        hashed_string _ability{};
+    };
+
+    /** @brief `health.kill` 의 칸입니다. 기본은 무적을 존중합니다. */
+    REFLECT()
+    struct HealthKillParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Tooltip = "Kill even an invulnerable target (pits, engulfing sand); off respects State.Invulnerable" )
+        uint8                  _bIgnoreInvulnerable : 1;
+        [[maybe_unused]] uint8 _reserved            : 7;
+
+        HealthKillParams();
+    };
+
     namespace
     {
         struct AbilityActionsInternal
@@ -189,3 +254,5 @@ namespace sw
         return Internal::validateAbility( *pCatalog, static_cast<const AbilityGrantParams*>( pParams )->_ability, sourceName );
     }
 } // namespace sw
+
+#include "AbilityActions.cpp.gen.inl"

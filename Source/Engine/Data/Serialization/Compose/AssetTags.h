@@ -19,7 +19,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Engine/Gameplay/Behavior/ConditionExpr.h"
@@ -100,13 +99,6 @@ namespace sw
 
         vector<string> _listTag;
         uint8          _bCaptured : 1; ///< 엔진 태그를 뜬 사본이다. 여기에 묻는 것은 읽기 기록(`AssetReadTrace`)에 남는다
-    };
-
-    /** @brief 조건 문맥(`GameplayContext`)에서 태그 조건이 읽는 칸입니다. */
-    struct AssetTagSlot
-    {
-        using Type                      = const AssetTagSet;
-        static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "RTAG" );
     };
 
     class SerializeContext;

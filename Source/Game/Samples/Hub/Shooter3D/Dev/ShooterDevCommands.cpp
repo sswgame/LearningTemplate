@@ -48,7 +48,7 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterAppearanceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
 #include "Game/Samples/Hub/Shooter3D/KillcamComponent.h"
-#include "Game/Samples/Hub/Shooter3D/ShooterAutoAimControllerComponent.h"
+#include "Game/Samples/Hub/Shooter3D/ShooterAutoPlayParams.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterEffectComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterEnemyComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.h"

@@ -124,22 +124,6 @@ namespace sw
         [[nodiscard]] optional<float32> findArgument( const hashed_string& name ) const;
     };
 
-    /** @brief 피팅 테이블 파일 루트(`<FitTables>`)입니다. 종류마다 되풀이하는 자식 원소이고 종류 안의 차례가 테이블 순서다. */
-    REFLECT()
-    struct SW_API FitTablesRootParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( XMLForm = Repeated, Name = "Layer" )
-        vector<FitLayerDef> _listLayer{};
-        PROPERTY( XMLForm = Repeated, Name = "Region" )
-        vector<BodyRegionDef> _listRegion{};
-        PROPERTY( XMLForm = Repeated, Name = "Profile" )
-        vector<FitProfileDef> _listProfile{};
-        PROPERTY( XMLForm = Repeated, Name = "Interaction" )
-        vector<FitInteractionDef> _listInteraction{};
-    };
-
     /** @brief 피팅 테이블 모음 하나입니다. */
     class SW_API FitTables
     {

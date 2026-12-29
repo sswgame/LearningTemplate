@@ -17,6 +17,13 @@
 
 namespace sw
 {
+    /** @brief 섹션 위의 자리입니다. */
+    struct MontagePoseNode::Cursor
+    {
+        uint32  _section{ 0 };
+        float32 _clipTime{ 0.0f };
+    };
+
     BlendPosesNode::BlendPosesNode( const IAnimationPlayable& inputA, const IAnimationPlayable& inputB, const hashed_string& weightParameter )
         : _pInputA{ &inputA }
         , _pInputB{ &inputB }

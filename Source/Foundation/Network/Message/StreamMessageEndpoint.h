@@ -39,12 +39,7 @@ namespace sw
 
         static constexpr int32 kMaxEnvelopeHeaderSize = 1 + 5; ///< 코덱 표식 + varuint(32 비트)
 
-        /** @brief 봉투 머리에서 읽은 크기입니다. */
-        struct EnvelopeHeader
-        {
-            int32 _rawSize{ 0 };    ///< 풀면 나올 크기(상한 · 비율을 지난 값)
-            int32 _headerSize{ 0 }; ///< 압축 바이트가 시작하는 자리
-        };
+        struct EnvelopeHeader;
         /**
          * @brief 풀지 않고 봉투 머리만 읽어 검사합니다. 원래 크기가 0 이거나 @p maxRawSize · 봉투 크기의 @p maxRatio 배를 넘으면, 또는 머리가 깨졌으면 비었습니다(압축 폭탄).
          * @details 받는 쪽은 이 크기로 받은 줄의 몫을 먼저 예약한 뒤 푼다.

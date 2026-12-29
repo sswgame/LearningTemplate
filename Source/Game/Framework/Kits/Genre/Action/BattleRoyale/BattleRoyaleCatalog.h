@@ -168,16 +168,6 @@ namespace sw
         CatalogKey<LootTableDef> _tableID{};
     };
 
-    /** @brief 루트 `<BattleRoyaleCatalog>` 의 속성입니다. */
-    REFLECT()
-    struct BattleRoyaleCatalogRootDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Min = 1.0 )
-        float32 _mapSize{ 1000.0f };
-    };
-
     /** @brief 자세(엎드리기 · 기울여 보기)와 1인칭 조종 설정입니다. */
     REFLECT()
     struct BattleRoyaleStanceDef

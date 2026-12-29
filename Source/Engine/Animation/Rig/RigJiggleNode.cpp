@@ -12,6 +12,20 @@
 
 namespace sw
 {
+    /** @brief 지글 노드(`type="Jiggle"`)의 속성 칸입니다. */
+    REFLECT()
+    struct RigJiggleNodeParams : public RigNodeCommonParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "group", Required )
+        hashed_string _group{};
+        PROPERTY( Name = "use_shared_colliders" )
+        bool _bUseSharedColliders{ false };
+        PROPERTY( ChildElement, NonEmpty, Name = "bones" )
+        vector<hashed_string> _listBone{};
+    };
+
     RigJiggleNode::RigJiggleNode()
         : RigNode{}
         , _listBoneName{}
@@ -102,3 +116,5 @@ namespace sw
         return registry.registerNodes( kArrType );
     }
 } // namespace sw
+
+#include "RigJiggleNode.cpp.gen.inl"

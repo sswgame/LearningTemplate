@@ -36,40 +36,6 @@
 
 namespace sw
 {
-    /** @brief 프리셋 머리(`<Preset id>`)의 칸입니다. 섹션(`<View>` · `<Lens>` …)은 자식 원소다. */
-    REFLECT()
-    struct SW_GAME_API CameraPresetHeadParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _id{};
-    };
-
-    /** @brief 돌리 경로의 점(`<Point position/>`)입니다. */
-    REFLECT()
-    struct SW_GAME_API CameraDollyPointParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required, Units = m )
-        float3 _position{};
-    };
-
-    /** @brief 상황 머리(`<Context name priority action>`)의 칸입니다. 바꿀 프리셋은 자식 `<Map from to>` 다. */
-    REFLECT()
-    struct SW_GAME_API CameraContextParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _name{}; ///< 게임 코드(`CameraDirectorComponent::setContext`)와 데이터가 부르는 이름(Aim · Vehicle · Indoor …)
-        PROPERTY( Required )
-        int32 _priority{ 0 }; ///< 켜진 상황이 여럿이면 큰 쪽이 이긴다. 같으면 먼저 적은 쪽
-        PROPERTY()
-        hashed_string _action{}; ///< 비어 있지 않으면 이 입력 맵 액션을 누르고 있는 동안 상황이 켜진다(입력을 읽는 디렉터만)
-    };
-
     /** @brief 상황 한 줄(`<Map from="thirdperson" to="thirdperson_aim"/>`)입니다. `from` 이 `*` 면 아무 선택 프리셋입니다. */
     REFLECT()
     struct SW_GAME_API CameraContextMap
@@ -497,18 +463,6 @@ namespace sw
         hashed_string _from{};
         hashed_string _to{};
         BlendCurveDef _blend{};
-    };
-
-    /** @brief `<Blend>` 줄의 스키마입니다. 블렌드 칸에 두 끝 프리셋 이름을 더한다(읽은 뒤 `CameraBlendRule` 로 옮긴다). */
-    REFLECT()
-    struct CameraBlendRuleParams : public BlendCurveDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _from{};
-        PROPERTY( Required )
-        hashed_string _to{};
     };
 
     /**

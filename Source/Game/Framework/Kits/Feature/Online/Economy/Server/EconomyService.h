@@ -40,7 +40,6 @@
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IBalanceChangedListener.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProtocolService.h"
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServicePeriodicJob.h"
-#include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceScheduler.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 
@@ -49,16 +48,18 @@
 
 namespace sw
 {
-    struct LedgerBalanceChange;
+    struct EconomyMarketSweepStats;
+    struct EconomyRefundCursor;
     struct LedgerAuditReport;
+    struct LedgerBalanceChange;
     struct OnlineCallContext;
     class OnlineServiceHost;
-    struct EconomyMarketSweepStats;
     struct ReceiptDeliveryTask;
     template <typename TItem>
     struct ServiceScanPage;
     struct ReceiptRefundNotification;
     struct ReceiptValidationResult;
+    struct ScheduledRun;
 
     class CurrencyCatalog;
     class IAccountExternalLinks;
@@ -84,13 +85,6 @@ namespace sw
         AccountPresence*             _pPresence{ nullptr };        ///< 다른 서버에 붙은 계정에 잔액 변경 알림을 중계한다. 서버 한 대 구성(`OnlineServerTopology`)에서만 null 이다
         const IAccountExternalLinks* _pExternalLinks{ nullptr };   ///< 영수증 구매자를 외부 로그인으로 묶는 제공자(`ReceiptBuyerBinding::LinkedLogin`)가 있으면 필수다. 없으면 기동 실패다
         const IAccountNameIndex*     _pNameIndex{ nullptr };       ///< 선물 받는 사람을 이름으로 찾는다(접속하지 않아도). 없으면 선물은 `NotGiftable`
-    };
-
-    /** @brief 스토어 하나의 환불 조회 기준 시각입니다. */
-    struct EconomyRefundCursor
-    {
-        string           _storeName{};
-        UnixMilliseconds _lastRead{};
     };
 
     /** @brief 전송과 무관한 요청 하나입니다. 메서드에 맞는 필드만 채웁니다. */

@@ -24,6 +24,30 @@
 
 namespace sw
 {
+    /** @brief 모드 하나의 권한 임대 캐시 키 `mm/lease/<모드>` 입니다. */
+    struct MatchQueueLogic::LeaseKeyLayout
+    {
+        static constexpr const utf8* kLayout = "mm/lease/%s";
+    };
+
+    /** @brief 파티 찾기를 기다리는 빠지기입니다. 이 서버에 티켓이 없는 계정의 파티 기록 티켓을 풀려고 읽습니다. */
+    struct MatchQueueLogic::LeaveRequest
+    {
+        AccountID _accountID{ kInvalidAccountID };
+        uint64    _requestTag{ 0 };
+    };
+
+    /** @brief 명단 기록 쓰기를 기다리는 배정입니다. */
+    struct MatchQueueLogic::PendingPlacement
+    {
+        MatchFormed             _match{};
+        vector<PendingDelivery> _listDelivery{};
+        string                  _recordName{};  ///< 경기 id 16진이다. 백필은 뒤에 `.<티켓 id 16진>` 이 붙는다
+        uint64                  _serverID{ 0 }; ///< 배정한 게임 서버이다
+        uint64                  _lobbyID{ 0 };  ///< 로비 경기이면 쓰기가 질 때 로비를 다시 연다. 0 이면 로비가 아니다
+        UnixMilliseconds        _expires{};
+    };
+
     namespace
     {
         constexpr int32 kMatchQueueIDShift = 32; ///< 티켓 · 경기 id 의 위 32 비트가 낸 서버 id 이다

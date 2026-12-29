@@ -2,7 +2,7 @@
 
 #include "Core/Container/vector.h"
 
-#include "Game/Framework/Runtime/Gameplay/Zone/DeformableGroundComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Zone/GroundDeformationGrid.h"
 
 #include "Framework/TestCaseRegistration.h"
 

@@ -13,6 +13,16 @@
 
 namespace sw
 {
+    /** @brief `<RTSCatalog>` 루트 속성의 스키마입니다. */
+    REFLECT()
+    struct RTSCatalogRootDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Min = 1 )
+        int32 _supplyMax{ 200 }; ///< 보급 상한
+    };
+
     RTSCatalog::RTSCatalog()
         : _supplyMax{ RTSCatalogRootDef{}._supplyMax }
     {
@@ -104,3 +114,5 @@ namespace sw
     /** @brief `RTSCatalog` 의 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 어떤 파일을 어떻게 읽는지 압니다). */
     SW_MODULE_SHARED_ASSET_CACHE( RTSUnits, RTSCatalog, SW_KIT_API, RTSCatalog::kAssetType.withLoader( AssetTypeLoader::of<RTSCatalog>( MemoryTag::Game ) ) );
 } // namespace sw
+
+#include "RTSCatalog.cpp.gen.inl"

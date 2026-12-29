@@ -12,6 +12,16 @@
 
 namespace sw
 {
+    /** @brief 루트 `<Metroidvania>` 의 속성입니다. */
+    REFLECT()
+    struct MetroidvaniaCatalogRootDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( DefaultName )
+        hashed_string _currency{ "geo" };
+    };
+
     namespace
     {
         struct MetroidvaniaCatalogInternal
@@ -179,3 +189,5 @@ namespace sw
     SW_MODULE_SHARED_ASSET_CACHE( MetroidvaniaCatalog, MetroidvaniaCatalog, SW_KIT_API, MetroidvaniaCatalog::kAssetType.withLoader( AssetTypeLoader::of<MetroidvaniaCatalog>( MemoryTag::Game ) ) );
     SW_GAME_ITEM_FRAGMENT( MetroidvaniaCharm, MetroidvaniaCharmFragment );
 } // namespace sw
+
+#include "MetroidvaniaCatalog.cpp.gen.inl"

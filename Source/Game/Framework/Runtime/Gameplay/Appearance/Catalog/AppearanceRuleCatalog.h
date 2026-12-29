@@ -10,9 +10,7 @@
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Gameplay/Behavior/ConditionExpr.h"
-#include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
@@ -39,18 +37,6 @@ namespace sw
         ApplyMorph,     ///< 주인(비어 있으면 몸)에 모프를 적용한다
         OverrideSocket, ///< 소켓 하나를 옮기거나 새로 만든다
         MaterialValue,  ///< 주인(비어 있으면 몸) 부품 · 구간의 머티리얼 매개변수 `_name` 에 `_materialValue` 를 건다
-    };
-
-    /** @brief `targetTag(Head, Helmet.FullFace)` 의 칸입니다. */
-    REFLECT()
-    struct SW_GAME_API AppearanceTargetTagParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _target{};
-        PROPERTY( Required )
-        TagID _tag{};
     };
 
     /**
@@ -105,125 +91,10 @@ namespace sw
         int32 _priority{ 0 };
     };
 
-    /**
-     * @brief 규칙 조건(`<When …/>`)의 칸입니다. `tag` · `characterTag` · `occupied` · `bodyShape` · `bodyType` 중 정확히 하나를 적는다(읽기가 본다).
-     * @details 몸 모양 · 몸 종류는 이름 목록이다. `target` 은 `tag` 와만 쓴다.
-     */
-    REFLECT()
-    struct SW_GAME_API AppearanceRuleWhenParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Name = "bodyShape" )
-        vector<hashed_string> _listBodyShape{};
-        PROPERTY( Name = "bodyType" )
-        vector<hashed_string> _listBodyType{};
-        PROPERTY( Name = "not" )
-        bool _bNot{ false };
-        PROPERTY()
-        hashed_string _target{};
-        PROPERTY()
-        optional<TagID> _tag{};
-        PROPERTY()
-        optional<TagID> _characterTag{};
-        PROPERTY()
-        optional<hashed_string> _occupied{};
-    };
-
     // 규칙 동작은 원소마다 칸 구조체 하나다. 받는 칸이 구조체에서 나오므로, 그 동작이 받지 않는 칸은 칸 읽기가 오류로 낸다
     // (언리얼의 동작마다 USTRUCT, Godot 의 종류마다 Resource 와 같은 자리). 읽은 뒤 동작(`AppearanceRuleAction`)으로 옮긴다.
 
-    /** @brief `<Hide>` 의 칸입니다. `target` · `itemTag` · `region` 중 정확히 하나를 적는다(읽기가 본다). */
-    REFLECT()
-    struct SW_GAME_API AppearanceRuleHideParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        hashed_string _target{};
-        PROPERTY()
-        hashed_string _part{};
-        PROPERTY()
-        optional<TagID> _itemTag{};
-        PROPERTY()
-        optional<hashed_string> _region{};
-    };
-
-    /** @brief `<Variant>` 의 칸입니다. */
-    REFLECT()
-    struct SW_GAME_API AppearanceRuleVariantParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        hashed_string _target{};
-        PROPERTY()
-        hashed_string _name{};
-    };
-
-    /** @brief `<SwapMesh>` 의 칸입니다. 메시는 GUID 참조(`AssetRefBase`)로 쓴다. */
-    REFLECT()
-    struct SW_GAME_API AppearanceRuleSwapMeshParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        hashed_string _target{};
-        PROPERTY()
-        hashed_string _part{};
-        PROPERTY()
-        AssetRef<MeshAssetFormat> _mesh;
-    };
-
-    /** @brief `<SwapMaterial>` 의 칸입니다. 머티리얼은 GUID 참조(`AssetRefBase`)로 쓴다. */
-    REFLECT()
-    struct SW_GAME_API AppearanceRuleSwapMaterialParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        hashed_string _target{};
-        PROPERTY()
-        hashed_string _part{};
-        PROPERTY()
-        hashed_string _section{};
-        PROPERTY()
-        AssetRef<Material> _material;
-    };
-
-    /** @brief `<Morph>` 의 칸입니다. */
-    REFLECT()
-    struct SW_GAME_API AppearanceRuleMorphParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        hashed_string _target{};
-        PROPERTY()
-        hashed_string _name{};
-        PROPERTY()
-        float32 _weight{ 1.0f }; ///< 적지 않으면 모프를 다 건다
-    };
-
     // `<OverrideSocket>` 의 칸은 프리셋의 `<SocketOverride>` 와 같은 `AppearanceSocketOverrideParams` 다.
-
-    /** @brief `<MaterialValue>` 의 칸입니다. 값의 성분은 1~4 개다(`AppearanceMaterialValueDef::makeValue`). */
-    REFLECT()
-    struct SW_GAME_API AppearanceRuleMaterialValueParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required, Name = "value" )
-        vector<float32> _listValue{};
-        PROPERTY()
-        hashed_string _target{};
-        PROPERTY()
-        hashed_string _part{};
-        PROPERTY()
-        hashed_string _section{};
-        PROPERTY()
-        hashed_string _name{};
-    };
 
     /**
      * @class AppearanceRuleCatalog

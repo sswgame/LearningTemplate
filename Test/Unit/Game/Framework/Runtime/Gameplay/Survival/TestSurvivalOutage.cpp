@@ -11,7 +11,7 @@
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedsComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/BarricadeComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/CombatBuildComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Survival/LockpickComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Survival/LockpickState.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/UtilityGridComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/VisionConeComponent.h"
 

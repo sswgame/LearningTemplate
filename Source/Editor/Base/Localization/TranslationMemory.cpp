@@ -18,10 +18,35 @@
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/Text/Localization/CultureInfo.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {
+    /** @brief 번역 메모리 파일의 `<entry source text>` 한 줄입니다. */
+    REFLECT()
+    struct TranslationMemoryEntryData
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _source{};
+        PROPERTY( Required )
+        string _text{};
+    };
+
+    /** @brief 번역 메모리 파일 루트(`<TranslationMemory culture><entries><entry …/></entries>`)입니다. 빈 메모리도 `<entries>` 는 적는다. */
+    REFLECT()
+    struct TranslationMemoryFileData
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _culture{};
+        PROPERTY( Required, ItemElement = "entry", Name = "entries" )
+        vector<TranslationMemoryEntryData> _listEntry{};
+    };
+
     namespace
     {
         struct TranslationMemoryInternal
@@ -237,3 +262,5 @@ namespace sw
 
     SW_ASSET_TYPE( TranslationMemory, TranslationMemory::kAssetType );
 } // namespace sw
+
+#include "TranslationMemory.cpp.gen.inl"

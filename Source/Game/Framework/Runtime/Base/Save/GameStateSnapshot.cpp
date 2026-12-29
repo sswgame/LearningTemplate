@@ -43,6 +43,13 @@
 
 namespace sw
 {
+    /** @brief 다시 선 오브젝트 하나에 돌려줄 컴포넌트 상태입니다. */
+    struct GameStateSnapshot::RestoredState
+    {
+        uint64        _objectID;
+        vector<uint8> _bytes;
+    };
+
     namespace
     {
         /**

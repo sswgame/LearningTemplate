@@ -19,6 +19,52 @@
 
 namespace sw
 {
+    /** @brief `<PeltGrade>` 의 칸입니다. */
+    REFLECT()
+    struct WesternPeltGradeParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "scales" )
+        vector<float32> _listScale{}; ///< 0..3 성의 값 배율 넷
+    };
+
+    /** @brief `<WesternCatalog>` 루트 속성의 스키마입니다. */
+    REFLECT()
+    struct WesternCatalogRootDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _currency;
+        PROPERTY( Min = 0 )
+        int32 _extraHitPenalty{ 1 }; ///< 첫 발 뒤 한 발마다 떨어지는 등급
+    };
+
+    /** @brief `<Honor>` 의 값 범위(최소 · 최대 · 시작)입니다. 시작은 범위 안이어야 합니다. */
+    REFLECT()
+    struct WesternHonorRangeDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        int32 _min{ -1000 };
+        PROPERTY( Min = "_min" )
+        int32 _max{ 1000 };
+        PROPERTY( Min = "_min", Max = "_max" )
+        int32 _start{ 0 };
+    };
+
+    /** @brief `<Honor><Tier>` 하나의 경계입니다(효과는 `WesternHonorTierDef`). */
+    REFLECT()
+    struct WesternHonorTierBoundDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        int32 _min{ 0 }; ///< 이 단계가 시작하는 명예 값
+    };
+
     namespace
     {
         struct WesternCatalogInternal
@@ -227,3 +273,5 @@ namespace sw
     /** @brief `WesternCatalog` 의 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 어떤 파일을 어떻게 읽는지 압니다). */
     SW_MODULE_SHARED_ASSET_CACHE( Western, WesternCatalog, SW_KIT_API, WesternCatalog::kAssetType.withLoader( AssetTypeLoader::of<WesternCatalog>( MemoryTag::Game ) ) );
 } // namespace sw
+
+#include "WesternCatalog.cpp.gen.inl"

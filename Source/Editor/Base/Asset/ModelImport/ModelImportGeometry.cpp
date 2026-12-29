@@ -32,6 +32,17 @@
 
 namespace sw::editor
 {
+    /** @brief 프리미티브의 속성 접근자입니다. UV · 색 · 관절 · 가중치는 첫 번째 세트만 읽습니다. 없는 속성은 nullptr 입니다. */
+    struct ModelImportGeometry::PrimitiveAccessors
+    {
+        const cgltf_accessor* _pPosition{ nullptr };
+        const cgltf_accessor* _pNormal{ nullptr };
+        const cgltf_accessor* _pUV{ nullptr };
+        const cgltf_accessor* _pColor{ nullptr };
+        const cgltf_accessor* _pJoint{ nullptr };
+        const cgltf_accessor* _pWeight{ nullptr };
+    };
+
     namespace
     {
         // meshoptimizer 를 정적으로 링크하면 이 모듈의 사본이 따로 있어 여기서도 건다. DLL 하나를 나눠 쓰면 엔진이 건 것과 같은 Core 함수를 다시 적는다(에디터를 내려도 남는 주소다).

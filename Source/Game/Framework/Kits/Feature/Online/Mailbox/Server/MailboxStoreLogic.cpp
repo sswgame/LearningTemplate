@@ -19,9 +19,25 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceRecordUnknownFields.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    /** @brief 계정의 하루 소포 보내기 수(`mail_parcel_quota`, 키 `<계정 16진>`)입니다. */
+    REFLECT()
+    struct MailboxParcelQuotaRecord
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        int64 _day{ 0 }; ///< 유닉스 시각을 하루로 나눈 값(UTC)
+        PROPERTY( Min = 0 )
+        int32 _count{ 0 };
+
+        ServiceRecordUnknownFields _unknownProperties{};
+    };
+
     namespace
     {
         /**
@@ -800,3 +816,5 @@ namespace sw
         } );
     }
 } // namespace sw
+
+#include "MailboxStoreLogic.cpp.gen.inl"

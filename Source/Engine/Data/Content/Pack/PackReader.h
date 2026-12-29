@@ -185,27 +185,7 @@ namespace sw
         /** @brief 블록 요약을 셀 제공자 칸입니다(.cpp). 리더와 걸린 읽기 계획이 함께 들어, 제공자가 내려갈 때 한 번 비우면 모두 본다. */
         struct DigestProviderSlot;
 
-        /**
-         * @brief 항목 하나의 원본 범위를 읽고 풀 때 필요한 것 — 잠금 안에서 찍어 두고 잠금 밖에서 씁니다. 걸친 블록 줄을 사본으로 든다(비동기 완료가 리더보다 오래 산다).
-         */
-        struct PackReadPlan
-        {
-            uint64                         _storedOffset{ 0 };     ///< 첫 블록의 저장 바이트가 파일에서 시작하는 자리
-            uint32                         _storedBegin{ 0 };      ///< 첫 블록의 저장 바이트가 항목 안에서 시작하는 자리(앞 블록의 누적 끝)
-            uint32                         _firstBlockIndex{ 0 };  ///< 항목 안 첫 블록 번호
-            uint32                         _uncompressedSize{ 0 }; ///< 항목의 원본 크기(마지막 블록의 크기를 정한다)
-            uint32                         _blockSize{ 0 };
-            uint32                         _sliceOffset{ 0 }; ///< 푼 블록들 안에서 돌려줄 범위의 시작
-            uint32                         _sliceSize{ 0 };   ///< 돌려줄 크기
-            CompressionCodecType           _compression{ CompressionCodecType::None };
-            bool                           _bVerifyCRC{ false };
-            vector<PackBlockEntryOnDisk>   _listBlock;       ///< 걸친 블록 줄
-            vector<PackDigest>             _listBlockDigest; ///< 걸친 블록의 요약. 신뢰를 받아 연 팩만 든다
-            shared_ptr<DigestProviderSlot> _pDigestSlot;     ///< 신뢰를 받아 연 팩만 든다. 완료가 제공자보다 늦을 수 있어 맨 제공자 포인터를 사본으로 들지 않는다
-
-            /** @brief 디스크에서 읽을 바이트 수입니다. */
-            uint32 getStoredSize() const { return _listBlock.empty() ? 0 : _listBlock.back()._compressedEnd - _storedBegin; }
-        };
+        struct PackReadPlan;
 
         /** @brief @p pathHash 를 이진 탐색합니다. 없으면 nullopt 입니다. */
         optional<EntryIndex> findEntryIndex( uint64 pathHash ) const SW_REQUIRES_LOCK( _fileMutex );

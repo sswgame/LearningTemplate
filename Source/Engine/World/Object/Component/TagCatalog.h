@@ -15,22 +15,10 @@
 
 #include "Engine/Base/EngineFwd.h"
 
-#include "Foundation/Reflection/ReflectionMacros.h"
-
 namespace sw
 {
     class ValidationContext;
     class XMLNode;
-
-    /** @brief `<Tag name>` 입니다. */
-    REFLECT()
-    struct SW_API TagCatalogEntryParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _name{};
-    };
 
     /**
      * @class TagCatalog

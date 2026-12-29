@@ -87,18 +87,6 @@ namespace sw
         TagID _tag{};
     };
 
-    /** @brief 세트 완성 표현(`<Complete visual slots/>`)의 칸입니다. */
-    REFLECT()
-    struct SW_GAME_API EquipmentSetCompleteParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _visual{};
-        PROPERTY( Name = "slots" )
-        vector<hashed_string> _listSlot{}; ///< `slots="a,b"`
-    };
-
     /**
      * @class EquipmentSetCatalog
      * @brief `<EquipmentSetCatalog><Set id="Recon"><Piece slot="Head" items="recon_helmet"/><Variant bodyType="Female"><Piece slot="Body" items="recon_vest_f"/></Variant>

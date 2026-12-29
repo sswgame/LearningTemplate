@@ -25,6 +25,29 @@
 
 namespace sw
 {
+    /** @brief 질의 객체를 빌리고 범위 끝에서 돌려줍니다(`acquireQuery` · `releaseQuery` 짝 — 조기 반환마다 손으로 풀지 않는다). 객체가 없으면 `get` 이 nullptr 입니다. */
+    class RecastNavMesh::ScopedQuery
+    {
+    public:
+        explicit ScopedQuery( const RecastNavMesh& navMesh )
+            : _navMesh{ navMesh }
+            , _bLocked{ SW_FALSE }
+            , _pQuery{ navMesh.acquireQuery( _bLocked ) }
+        {
+        }
+        ~ScopedQuery() { _navMesh.releaseQuery( _bLocked ); }
+
+        ScopedQuery( const ScopedQuery& )            = delete;
+        ScopedQuery& operator=( const ScopedQuery& ) = delete;
+
+        dtNavMeshQuery* get() const { return _pQuery; }
+
+    private:
+        const RecastNavMesh& _navMesh;
+        uint8                _bLocked;
+        dtNavMeshQuery*      _pQuery;
+    };
+
     namespace
     {
         struct RecastNavMeshInternal

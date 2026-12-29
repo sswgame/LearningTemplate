@@ -25,6 +25,28 @@
 
 namespace sw
 {
+    /** @brief 어느 종류의 노드든 적을 수 있는 공통 칸입니다. */
+    REFLECT()
+    struct BehaviorNodeHeadParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "id" )
+        string _inheritID{}; ///< `_base` 트리에서 이 노드를 짚는 열쇠
+        PROPERTY()
+        string _name{}; ///< 표시 이름. 비면 종류 이름이다
+    };
+
+    /** @brief 등록되지 않은 동작의 칸 모두입니다. 스키마가 없어 이름과 글로 받는다. */
+    REFLECT()
+    struct BehaviorRawActionParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        ExtraAttributeList<NamedText> _listParam{};
+    };
+
     namespace
     {
         struct BehaviorTreeAssetInternal
@@ -420,3 +442,5 @@ namespace sw
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<BehaviorTreeAsset>::load`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
     SW_MODULE_SHARED_ASSET_CACHE( BehaviorTreeAsset, BehaviorTreeAsset, SW_GAME_API, BehaviorTreeAsset::kAssetType.withLoader( AssetTypeLoader::of<BehaviorTreeAsset>( MemoryTag::Game ) ) );
 } // namespace sw
+
+#include "BehaviorTreeAsset.cpp.gen.inl"

@@ -38,8 +38,37 @@
 
 namespace sw
 {
+    /** @brief 한 프레임 동안 액션 하나의 바인딩들을 합산한 값입니다. */
+    struct InputMap::ActionFrameAccum
+    {
+        bool    _bAnyDown{ false };
+        bool    _bAnyPressed{ false };
+        bool    _bAnyReleased{ false };
+        bool    _bAnyTriggered{ false };
+        bool    _bAnyHoldReached{ false }; ///< 어떤 바인딩이든 자기 홀드 시간을 채웠는지입니다.
+        float32 _maxHold{ 0.0f };
+        float2  _totalValue{ 0.0f, 0.0f };
+        float2  _relativeValue{ 0.0f, 0.0f }; ///< 마우스 이동량입니다. 묶지 않습니다.
+    };
+
     namespace
     {
+        /**
+         * @struct VirtualJoystick
+         * @brief 마우스 드래그나 터치 기반 가상 조이스틱(`BindingType::VirtualJoystick2D`)의 2D 축 계산입니다. 앵커 중심점, 현재 위치, 반경, 데드존으로 정규화된 2D 벡터를 구합니다.
+         * @details 반경 · 데드존은 바인딩(`<virtualJoystick>`)이 정한다. 여기에 기본값을 두면 바인딩이 적지 않은 값을 코드가 채운다.
+         */
+        struct VirtualJoystick final
+        {
+            /** @brief 현재 위치를 [-1.0, 1.0] 범위의 2D 축 벡터로 바꿉니다. @p radius(픽셀)는 0 보다 커야 합니다(`InputMap::bindVirtualJoystick2D` 가 검사한다). */
+            static float2 computeVector( const float2 anchor, const float2 currentPosition, const float32 radius, const float32 deadzone, const float32 outerDeadzone ) noexcept
+            {
+                const float2  offset{ ( currentPosition._x - anchor._x ) / radius, ( currentPosition._y - anchor._y ) / radius };
+                const float32 maxRadius = ( outerDeadzone > deadzone ) ? outerDeadzone : 1.0f;
+                return StickDeadzone::applyRadialDeadzone( offset, deadzone, maxRadius, 1.0f );
+            }
+        };
+
         struct InputMapInternal
         {
             /**

@@ -11,18 +11,33 @@
 
 namespace sw
 {
-    /** @brief 원소 모양 하나를 적고 읽는 법입니다. 모양은 이 줄 자체입니다 — 더할 때 `ContainerVisitorInternal` 에 줄 하나를 두고 `ContainerElementPlan::make` 가 고릅니다. */
-    struct ContainerElementOps
-    {
-        void ( *_pWrite )( const void* pElement, const NestedContainerInfo& nested, const ContainerElementPlan& plan, ContainerSlot slot, IContainerWriter& writer,
-                           const SerializeContext& context );
-        ContainerReadResult ( *_pRead )( void* pElement, const NestedContainerInfo& nested, const ContainerElementPlan& plan, ContainerSlot slot, IContainerReader& reader,
-                                         const SerializeContext& context );
-        bool _bInsertedByFactory; ///< 원소를 넣는 것은 팩토리라, 시퀀스는 컨테이너를 비우지 않고 `readOwnedPointer` 만 부릅니다.
-    };
-
     namespace
     {
+        struct ContainerElementPlan;
+
+        /** @brief 원소 모양 하나를 적고 읽는 법입니다. 모양은 이 줄 자체입니다 — 더할 때 `ContainerVisitorInternal` 에 줄 하나를 두고 `ContainerElementPlan::make` 가 고릅니다. */
+        struct ContainerElementOps
+        {
+            void ( *_pWrite )( const void* pElement, const NestedContainerInfo& nested, const ContainerElementPlan& plan, ContainerSlot slot, IContainerWriter& writer,
+                               const SerializeContext& context );
+            ContainerReadResult ( *_pRead )( void* pElement, const NestedContainerInfo& nested, const ContainerElementPlan& plan, ContainerSlot slot, IContainerReader& reader,
+                                             const SerializeContext& context );
+            bool _bInsertedByFactory; ///< 원소를 넣는 것은 팩토리라, 시퀀스는 컨테이너를 비우지 않고 `readOwnedPointer` 만 부릅니다.
+        };
+
+        /** @brief 컨테이너 하나의 원소 계획입니다. 원소마다 타입 표를 다시 찾지 않게 순회 전에 한 번 만듭니다. */
+        struct ContainerElementPlan
+        {
+            const TypeInfo*            _pElementType{ nullptr }; ///< 값 구조체 원소일 때 그 타입입니다.
+            const ContainerElementOps* _pOps{ nullptr };         ///< 원소가 실리는 모양(중첩 컨테이너 · 소유 포인터 · 값 구조체 · 스칼라)을 적고 읽는 법입니다. `make` 가 고릅니다.
+
+            /**
+             * @brief @p nested 의 원소를 @p slot 자리에 둘 때의 계획을 만듭니다. 판정 순서는 중첩 → 소유 포인터 → 값 구조체 → 스칼라입니다.
+             * @details 맵 값은 소유 포인터가 되지 않습니다 — 세 형식 모두 맵 값의 다형을 싣지 않고, 그 이름은 스칼라 길로 흐릅니다.
+             */
+            static ContainerElementPlan make( const NestedContainerInfo& nested, ContainerSlot slot, const SerializeContext& context );
+        };
+
         struct ContainerVisitorInternal
         {
             /** @brief 읽기 전에 잡는 원소 수의 상한입니다 — 파일의 개수 칸 하나로 큰 할당을 하지 않게. */

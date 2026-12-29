@@ -3,10 +3,15 @@
 #include "Editor/Base/Commands/Scene/EditorAutosaveCommands.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Duration.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
 #include "Core/File/FileSession.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
+#include "Core/Math/Radians.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
@@ -20,7 +25,6 @@
 #include "Editor/Base/Commands/Asset/EditorDocumentAutosaveWriteJob.h"
 #include "Editor/Base/Commands/Scene/EditorSceneFileCommands.h"
 #include "Editor/Base/Config/EditorPaths.h"
-#include "Editor/Base/Config/EditorPreferences.h"
 #include "Editor/Base/Config/EditorPreferencesStore.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
@@ -33,12 +37,34 @@
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/ContentHash.h"
+#include "Engine/Data/Serialization/Reference/DataPath.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneDocument.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw::editor
 {
+    /**
+     * @brief 자동 저장 — 씬 사본의 주기와 남길 세대 수입니다(`EditorAutosaveCommands`). 사본은 원본을 덮지 않고 에디터 상태 폴더에만 쓴다.
+     * @details 언리얼 Loading & Saving 의 Auto Save(기본 10 분)보다 짧게 둔다 — 잃어도 되는 일의 상한을 5 분으로 정했다. 세대는 무제한으로 두지 않는다.
+     */
+    REFLECT()
+    struct EditorAutosavePreferences
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Tooltip = "Write a copy of the scene you are editing every interval while it has unsaved changes (the original file is never overwritten)" )
+        bool _bEnabled{ true };
+
+        PROPERTY( Min = 30.0, Max = 3600.0, Tooltip = "Seconds between autosave copies", Units = s )
+        Duration _interval{ Duration::fromSeconds( 300 ) };
+
+        PROPERTY( Min = 1, Max = 20, Tooltip = "Copies kept per scene - the oldest is removed when a new one is written" )
+        uint32 _keepGenerations{ 3 };
+    };
+
     /** @brief 세션 하나의 자동 저장 상태입니다(게임 단계와 UI 가 메인 스레드에서 쓴다). 몸통이 문서 사본 형식을 써 이 파일에 둔다. */
     struct EditorAutosaveState
     {
@@ -870,3 +896,5 @@ namespace sw::editor
         return ContentHash::computeFile( *filePath );
     }
 } // namespace sw::editor
+
+#include "EditorAutosaveCommands.cpp.gen.inl"

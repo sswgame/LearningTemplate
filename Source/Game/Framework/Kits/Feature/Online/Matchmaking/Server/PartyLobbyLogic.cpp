@@ -15,6 +15,14 @@
 
 namespace sw
 {
+    struct PartyLobbyLogic::PendingStep
+    {
+        Request  _request{};
+        uint64   _listID{ 0 };
+        int32    _slot{ 0 };
+        StepType _type{ StepType::IndexRead };
+    };
+
     namespace
     {
         /** @brief 파티 기록 `mm/party/<파티 16진>` 입니다. */

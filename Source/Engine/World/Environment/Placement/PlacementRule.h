@@ -96,28 +96,6 @@ namespace sw
         [[nodiscard]] virtual bool trySampleSurface( const float2& planePosition, PlacementSurfaceSample& outSample ) const = 0;
     };
 
-    /** @brief 지형이 없을 때의 표면입니다. 놓을 높이의 평평한 땅이라 제외 모양 · 높이 필터가 실제 월드 높이를 본다(식생 · 소품 흩뿌리기). */
-    class FlatPlacementSurface final : public IPlacementSurface
-    {
-    public:
-        explicit FlatPlacementSurface( float32 height )
-            : _height{ height }
-        {
-        }
-
-        [[nodiscard]] bool trySampleSurface( const float2& /*planePosition*/, PlacementSurfaceSample& outSample ) const override
-        {
-            outSample         = PlacementSurfaceSample{};
-            outSample._height = _height;
-            outSample._normal = float3{ 0.0f, 1.0f, 0.0f };
-            outSample._bValid = SW_TRUE;
-            return true;
-        }
-
-    private:
-        float32 _height;
-    };
-
     /** @brief 배치 하나입니다. 평면 좌표와 높이, 표면 노멀, 크기와 요(라디안), 고른 항목 번호를 담습니다. */
     struct PlacementInstance
     {

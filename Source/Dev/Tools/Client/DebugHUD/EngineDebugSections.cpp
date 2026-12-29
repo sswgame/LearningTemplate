@@ -6,6 +6,7 @@
  */
 #include "pch.h"
 
+#include "Core/Base/Duration.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Diagnostics/MemoryProfiler.h"
 #include "Core/Math/MathUtil.h"
@@ -28,6 +29,7 @@
 #include "Engine/Diagnostics/Profiling/ProfileStatGroup.h"
 #include "Engine/Platform/Input/Device/MouseDevice.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
+#include "Engine/Rendering/Graphics/DebugDraw/IDebugDrawQueue.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/RHI.h"
@@ -57,6 +59,26 @@ namespace sw
 {
     namespace
     {
+        /**
+         * @brief 받은 선을 디버그 드로우 큐로 옮기는 출구입니다. 디버그 HUD 범주(물리 · 내비)의 그리기가 쓴다.
+         */
+        class PhysicsDebugQueueRenderer final : public IPhysicsDebugRenderer
+        {
+        public:
+            /** @brief @p category 는 선의 분류(범주 이름)입니다 — 에디터의 디버그 드로우 분류 토글이 먹는다. */
+            PhysicsDebugQueueRenderer( IDebugDrawQueue& queue, const hashed_string& category )
+                : _queue{ queue }
+                , _category{ category }
+            {
+            }
+
+            void drawLine( const float3& from, const float3& to, const float4& color ) override { _queue.drawLine( from, to, color, Duration::zero(), _category ); }
+
+        private:
+            IDebugDrawQueue& _queue;
+            hashed_string    _category;
+        };
+
         struct EngineDebugSectionsInternal
         {
             /** @brief 그래프 막대 높이의 상한(밀리초)입니다. 30 FPS 의 두 배이며, 넘는 프레임은 상한에 붙입니다. */

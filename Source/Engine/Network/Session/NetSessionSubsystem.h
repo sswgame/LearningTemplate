@@ -51,7 +51,6 @@
 #pragma once
 #include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
@@ -478,15 +477,7 @@ namespace sw
 
     private:
         struct Shard;
-        /** @brief 샤드 하나의 운영 지표 시리즈입니다(레지스트리가 소유 — 걸지 않았으면 모두 nullptr). */
-        struct ShardMetrics
-        {
-            MetricGauge*                                   _pConnectionGauge{ nullptr };              ///< net_connections
-            MetricCounter*                                 _pRejectedCounter{ nullptr };              ///< net_rejected_packets_total
-            MetricCounter*                                 _pAuthenticationFailureCounter{ nullptr }; ///< net_authentication_failures_total
-            MetricCounter*                                 _pReplayRejectedCounter{ nullptr };        ///< net_replay_rejected_packets_total
-            EnumArray<NetDisconnectReason, MetricCounter*> _arrDisconnectCounter{};                   ///< net_disconnects_total, 사유가 첨자(None 은 비었다)
-        };
+        struct ShardMetrics;
         /**
          * @brief 열린 세션 하나가 사는 동안의 상태입니다. 기본값이 곧 닫힌 세션이다.
          * @details `shutdown` 이 `_state = SessionState{}` 한 줄로 비운다. 칸마다 생성자와 `shutdown` 에 따로 적으면 새 칸의 비우기를 빠뜨린다(서버 주소가 닫은 뒤에도 남았다, 감사 NW-05).
@@ -552,22 +543,7 @@ namespace sw
             NetHandleResult handleNetMessage( const NetMessageContext& context, BitReader& body ) override;
 
         private:
-            /** @brief 표의 방문자 — 종류 하나를 세션의 `receive` 오버로드로 넘긴다(지역 클래스는 템플릿 멤버를 가질 수 없어 여기 둔다). */
-            struct ReceiveVisitor
-            {
-                NetSessionSubsystem&     _session;
-                const NetMessageContext& _context;
-                BitReader&               _body;
-
-                template <typename TMessage>
-                NetHandleResult visit()
-                {
-                    if constexpr ( NetMessageTraits<TMessage>::template isHandledBy<NetSessionSubsystem>() )
-                        return NetMessageDelivery::deliver<TMessage>( _session, _context, _body );
-                    else
-                        return NetHandleResult::Handled; // 마스크 밖이라 오지 않는다
-                }
-            };
+            struct ReceiveVisitor;
 
             NetSessionSubsystem& _owner;
             NetSessionRole       _role;

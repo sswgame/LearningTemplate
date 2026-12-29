@@ -2,6 +2,7 @@
 
 #include "Game/Samples/Hub/Client/Dev/TestbedRenderDemo.h"
 
+#include "Core/Container/vector.h"
 #include "Core/Math/Color.h"
 #include "Core/Math/MatrixMath.h"
 
@@ -15,6 +16,17 @@ namespace sw
 {
     namespace
     {
+        /** @brief 큐브 요소를 내는 렌더 스레드 프록시입니다. 값은 `setElements`(프레임 시작에 렌더 스레드가 적용하는 갱신)로만 바뀝니다. */
+        class TestbedDrawDemoProxy final : public IExtensionSceneProxy
+        {
+        public:
+            void setElements( const vector<ExtensionDrawElement>& listElement ) { _listElement = listElement; }
+            void collectDrawElements( ExtensionDrawCollector& outValue, const ExtensionFrameContext& frame ) const override;
+
+        private:
+            vector<ExtensionDrawElement> _listElement;
+        };
+
         constexpr float4 kTintColor{ 1.0f, 0.25f, 0.25f, 0.15f }; ///< 붉은 막과 그 블렌드 비율(알파)
         constexpr float4 kRedCubeColor{ 0.9f, 0.3f, 0.2f, 1.0f }; ///< 시연 큐브 셋의 색
         constexpr float4 kGreenCubeColor{ 0.2f, 0.8f, 0.3f, 1.0f };

@@ -37,6 +37,18 @@
 
 namespace sw
 {
+    /** @brief 리플렉션 파서가 낸 경로 칸 표 파일의 스키마입니다. 쓰는 쪽은 `Scripts/generators/build_steps.py` 다. */
+    REFLECT()
+    struct AssetReferenceFieldTable
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "_generated" )
+        string _generated; ///< 이 파일을 낸 생성기
+        PROPERTY( Required )
+        vector<AssetReferenceFieldOwner> _listOwner;
+    };
+
     namespace
     {
         struct AssetReferenceFieldsInternal
@@ -829,3 +841,5 @@ namespace sw
         return rewriteCount;
     }
 } // namespace sw
+
+#include "AssetReferenceFields.cpp.gen.inl"

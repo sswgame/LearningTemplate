@@ -242,28 +242,6 @@ namespace sw
         AssetRef<PrefabAsset> _decalPrefab{}; ///< 몸 위에 올리는 데칼 프리팹. 비면 데칼이 없다
     };
 
-    /** @brief 거리 분류 하나의 보정입니다(`<Class id="Near"><Modifier melee="1.2" shot="0.9"/></Class>`). 이름은 `MechModifierName::kArrClassName` 이다. */
-    REFLECT()
-    struct MechClassDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required, Name = "id" )
-        MechRangeClass _rangeClass{ MechRangeClass::Mid };
-        PROPERTY( Name = "Modifier" )
-        StatBlock _modifier{};
-    };
-
-    /** @brief 루트 `<MechCatalog>` 의 속성입니다. */
-    REFLECT()
-    struct MechCatalogRootDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Min = 0 )
-        int32 _deckCostLimit{ 0 }; ///< 0이면 제한 없음
-    };
-
     /**
      * @class MechCatalog
      * @brief 다음 형식의 XML 을 읽는 카탈로그입니다. `<MechCatalog deckCostLimit="1200"><Class id="Near"><Modifier melee="1.2" shot="0.9"/></Class><Mech id=".." name=".." class="Near" rank="S" cost="400" ...>

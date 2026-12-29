@@ -26,6 +26,30 @@
 
 namespace sw
 {
+    /** @brief 비즘 트랙 파일의 `<Frame>` 한 줄입니다. 칸이 하나라 원소의 글이 그 칸이다(`<Frame>가중치,가중치,…</Frame>`). */
+    REFLECT()
+    struct VisemeTrackFrame
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        vector<float32> _listWeight{};
+    };
+
+    /** @brief 비즘 트랙 파일 루트입니다. */
+    REFLECT()
+    struct VisemeTrackRootParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Name = "_frameRate" )
+        float32 _frameRate{ 0.0f };
+        PROPERTY( ChildElement, Required, Name = "_listViseme" )
+        vector<hashed_string> _listViseme{};
+        PROPERTY( Required, ItemElement = "Frame", Name = "_listFrame" )
+        vector<VisemeTrackFrame> _listFrame{};
+    };
+
     namespace
     {
         struct VisemeTrackInternal
@@ -592,3 +616,5 @@ namespace sw
 
 // 팩에 담긴 음성에서 그 트랙으로 가는 고리다. 런타임은 트랙이 있으면 쓴다(`FacialAnimationComponent::speak`).
 SW_ASSET_COMPANION( VoiceVisemeTrack, &::sw::VisemeTrack::makePathForAudio );
+
+#include "VisemeTrack.cpp.gen.inl"

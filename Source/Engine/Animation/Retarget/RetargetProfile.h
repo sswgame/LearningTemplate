@@ -13,7 +13,6 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
@@ -83,36 +82,6 @@ namespace sw
         hashed_string _bone{};
         PROPERTY( Name = "rotation", Required )
         EulerAngles _rotation{}; ///< 파일 글은 도다(`<target_pose><item bone rotation>`)
-    };
-
-    /** @brief 파일 루트(`<RetargetProfile …>`)입니다. 적지 않은 루트 · 골반 짝은 아직 고르지 않은 쌍이다(새 문서). */
-    REFLECT()
-    struct SW_API RetargetProfileRootParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Name = "source_skeleton" )
-        AssetRef<Skeleton> _sourceSkeleton; // `{}` 를 붙이면 앞선 선언만 아는 헤더에서 AssetRef<T> 생성자가 인스턴스화된다
-        PROPERTY( Name = "target_skeleton" )
-        AssetRef<Skeleton> _targetSkeleton;
-        PROPERTY( Name = "translation" )
-        RetargetTranslationMode _translation{ RetargetTranslationMode::ScaleByPelvisHeight };
-        PROPERTY( Name = "map_same_names" )
-        uint8 _bMapSameNames : 1;
-        PROPERTY( Name = "height_ratio", Min = 0.0001, Units = ratio ) ///< 적지 않으면 0(골반 높이 비를 계산한다) — 적으면 양수여야 한다
-        float32 _heightRatio{ 0.0f };
-        PROPERTY( Name = "root" )
-        optional<RetargetBonePair> _root{};
-        PROPERTY( Name = "pelvis" )
-        optional<RetargetBonePair> _pelvis{};
-        PROPERTY( Required, Name = "chains" )
-        vector<RetargetChain> _listChain{};
-        PROPERTY( Name = "bone_map" )
-        vector<RetargetBonePair> _listBonePair{};
-        PROPERTY( Name = "target_pose" )
-        vector<RetargetPoseBone> _listTargetPose{};
-
-        RetargetProfileRootParams(); // `Skeleton` 이 완전한 .cpp 에서 짓는다
     };
 
     /**

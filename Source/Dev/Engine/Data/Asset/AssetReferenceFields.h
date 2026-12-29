@@ -178,18 +178,6 @@ namespace sw
         vector<string> _listWriteTargetProperty;
     };
 
-    /** @brief 리플렉션 파서가 낸 경로 칸 표 파일의 스키마입니다. 쓰는 쪽은 `Scripts/generators/build_steps.py` 다. */
-    REFLECT()
-    struct SW_DEV_ENGINE_API AssetReferenceFieldTable
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Name = "_generated" )
-        string _generated; ///< 이 파일을 낸 생성기
-        PROPERTY( Required )
-        vector<AssetReferenceFieldOwner> _listOwner;
-    };
-
     /**
      * @class AssetReferenceFields
      * @brief 칸 목록 하나를 읽어 든 값 타입입니다. 상태는 읽은 목록뿐이라 여러 스레드가 함께 읽어도 된다.

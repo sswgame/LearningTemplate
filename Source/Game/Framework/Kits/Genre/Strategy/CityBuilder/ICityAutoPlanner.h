@@ -24,22 +24,4 @@ namespace sw
         /** @brief 자동 계획을 켜고 끕니다. 판이 열리기 전이면 false 입니다. */
         [[nodiscard]] virtual bool submitAutoPlanToggle() = 0;
     };
-
-    /**
-     * @brief 주인 @p TOwner 의 공개 `submitAutoPlanToggle` 로 자동 계획 계약을 넘기는 포트입니다. 주인은 `PROPERTY( Interface = ICityAutoPlanner )` 를 붙인
-     *        `CityAutoPlannerPort<TOwner> _port{ *this };` 멤버 하나로 계약을 내보낸다(포트 몸통을 클래스마다 다시 쓰지 않는다).
-     */
-    template <typename TOwner>
-    struct CityAutoPlannerPort final : ICityAutoPlanner
-    {
-        explicit CityAutoPlannerPort( TOwner& owner ) noexcept
-            : _owner{ owner }
-        {
-        }
-
-        [[nodiscard]] bool submitAutoPlanToggle() override { return _owner->submitAutoPlanToggle(); }
-
-    private:
-        InterfacePortOwner<TOwner> _owner;
-    };
 } // namespace sw

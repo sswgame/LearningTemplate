@@ -19,6 +19,28 @@
 
 namespace sw
 {
+    /** @brief `<Chart>` 루트 속성의 스키마입니다. `bpm` 은 `<Bpm>` 원소가 하나도 없을 때의 한 박자 빠르기입니다. */
+    REFLECT()
+    struct RhythmChartRootDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        string _title{};
+        PROPERTY()
+        string _artist{};
+        PROPERTY( Min = 1.0 )
+        float32 _bpm{ 120.0f };
+        PROPERTY()
+        float32 _offset{ 0.0f }; ///< 첫 박의 시각(초)
+        PROPERTY( Min = 0 )
+        int32 _level{ 0 };
+        PROPERTY( Name = "lanes", Min = 1, Max = 16 )
+        int32 _laneCount{ 7 };
+        PROPERTY( Min = 1.0 )
+        optional<float32> _baseBpm{}; ///< 스크롤 기준 BPM 이다. 비면 0 박의 BPM 이다(변속 표를 읽은 뒤에야 안다)
+    };
+
     namespace
     {
         struct RhythmChartInternal
@@ -311,3 +333,5 @@ namespace sw
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<RhythmChart>::load`). 접미사(`.chart.xml`)로 가르는 종류라 타입 있는 참조(`AssetRef`)가 가리킬 수 있다. */
     SW_MODULE_SHARED_ASSET_CACHE( RhythmChart, RhythmChart, SW_KIT_API, RhythmChart::kAssetType.withLoader( AssetTypeLoader::of<RhythmChart>( MemoryTag::Game ) ) );
 } // namespace sw
+
+#include "RhythmChart.cpp.gen.inl"

@@ -47,28 +47,6 @@ namespace sw
         vector<hashed_string> _listRemovedBone;
     };
 
-    /** @brief 본 LOD 파일의 `<coreBones><bone name>` 한 줄입니다. */
-    REFLECT()
-    struct SW_API SkeletonBoneLODCoreBone
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _name{};
-    };
-
-    /** @brief 본 LOD 파일 루트입니다. */
-    REFLECT()
-    struct SW_API SkeletonBoneLODRootParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( ItemElement = "bone", Name = "coreBones" )
-        vector<SkeletonBoneLODCoreBone> _listCoreBone{};
-        PROPERTY( ItemElement = "level", Name = "levels" )
-        vector<SkeletonBoneLODLevel> _listLevel{};
-    };
-
     /**
      * @class SkeletonBoneLOD
      * @brief 스켈레톤 옆에 두는 데이터입니다. 임포트가 다시 써도 지워지지 않게 스켈레톤 파일과 따로 둡니다.

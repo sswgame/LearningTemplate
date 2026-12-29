@@ -22,6 +22,18 @@
 
 namespace sw
 {
+    /** @brief `targetTag(Head, Helmet.FullFace)` 의 칸입니다. */
+    REFLECT()
+    struct AppearanceTargetTagParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _target{};
+        PROPERTY( Required )
+        TagID _tag{};
+    };
+
     namespace
     {
         struct ResolvedAppearanceInternal
@@ -1185,3 +1197,5 @@ namespace sw
         return hasher.finish();
     }
 } // namespace sw
+
+#include "ResolvedAppearance.cpp.gen.inl"

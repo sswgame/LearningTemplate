@@ -16,6 +16,17 @@ namespace sw
 {
     namespace
     {
+        /** @brief HTTP/2 오류 코드입니다(RFC 9113 7절). */
+        struct HTTP2ErrorCode
+        {
+            static constexpr uint32 kNoError          = 0;
+            static constexpr uint32 kProtocolError    = 1;
+            static constexpr uint32 kFlowControlError = 3;
+            static constexpr uint32 kFrameSizeError   = 6;
+            static constexpr uint32 kCancel           = 8;
+            static constexpr uint32 kCompressionError = 9;
+        };
+
         struct HTTP2ConnectionInternal
         {
             static constexpr uint32 kWindowMask               = 0x7FFFFFFFu; ///< WINDOW_UPDATE 증가량의 예약 비트를 뺀 마스크

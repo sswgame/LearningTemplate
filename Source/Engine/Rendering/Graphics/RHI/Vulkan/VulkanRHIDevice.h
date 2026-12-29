@@ -821,12 +821,7 @@ namespace sw
             uint64          _retiredSerial{ 0 }; ///< 자유 목록에 돌아온 때의 프레임 기록 시리얼(놓을 때를 잰다)
             uint8           _bDedicated{ SW_FALSE };
         };
-        /// @brief 닫은 업로드 커맨드버퍼 하나와 그 복사가 읽는 블록들입니다 — 제출한 뒤 GPU 가 끝나면 함께 돌려받는다.
-        struct UploadBatch
-        {
-            VkCommandBuffer            _buffer{ nullptr };
-            vector<UploadStagingBlock> _listBlock;
-        };
+        struct UploadBatch;
         /** @brief 버퍼 복사 하나(원본 → 도착 구간)와 앞뒤 배리어(앞 읽기 → 전송 쓰기 → 정점 입력 · 셰이더 · 간접 인자 · 전송 읽기)를 @p cmd 에 기록합니다. */
         void recordBufferUploadCopy( VkCommandBuffer cmd, VkBuffer source, uint64 sourceOffset, RHIBufferHandle destination, uint64 destinationOffset, uint64 sizeBytes );
         /** @brief 구간 @p count 개의 `vkCmdCopyBuffer` 를 앞뒤 배리어(버퍼가 놓일 수 있는 모든 쓰임 ↔ 전송 쓰기)로 감싸 @p cmd 에 기록합니다. 상태 추적을 건드리지 않는 복사의 한 곳입니다. */

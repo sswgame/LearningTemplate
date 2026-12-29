@@ -6,7 +6,7 @@
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeKitConfig.h"
+#include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeSessionSettings.h"
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
@@ -23,6 +23,20 @@
 
 namespace sw
 {
+    struct TradeStoreLogic::SessionRead
+    {
+        TradeSnapshot _snapshot{};
+        uint64        _ownerServerID{ 0 };
+        uint64        _version{ 0 };
+    };
+
+    /** @brief 정산을 붙인 트랜잭션이 커밋에서 충돌했을 때 분개로 확인하려고 남기는 값입니다. */
+    struct TradeStoreLogic::StagedSettlement
+    {
+        LedgerTransferRequest _request;
+        bool                  _bStaged{ false }; ///< 이 시도가 분개를 새로 붙였으면 true 이다(이미 있던 분개를 되풀이한 것이면 false)
+    };
+
     /** @brief 저장소의 거래 레코드입니다. 거래를 맡은 서버와 스냅샷입니다. 다른 빌드가 읽으므로 자기 기술형으로 씁니다(와이어 형식은 `TradeProtocol.h`). */
     REFLECT()
     struct TradeSessionRecord

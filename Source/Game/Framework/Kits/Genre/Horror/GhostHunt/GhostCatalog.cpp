@@ -10,6 +10,16 @@
 
 namespace sw
 {
+    /** @brief `<GhostHunt>` 루트 속성의 스키마입니다. */
+    REFLECT()
+    struct GhostHuntRootDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( DefaultName )
+        hashed_string _currency{ "Coins" }; ///< 잡은 유령의 동전을 넣는 지갑 통화
+    };
+
     GhostCatalog::GhostCatalog()
         : _vacuum{}
         , _furnitureCatalog{}
@@ -67,3 +77,5 @@ namespace sw
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<GhostCatalog>::load`). */
     SW_MODULE_SHARED_ASSET_CACHE( GhostCatalog, GhostCatalog, SW_KIT_API, GhostCatalog::kAssetType.withLoader( AssetTypeLoader::of<GhostCatalog>( MemoryTag::Game ) ) );
 } // namespace sw
+
+#include "GhostCatalog.cpp.gen.inl"

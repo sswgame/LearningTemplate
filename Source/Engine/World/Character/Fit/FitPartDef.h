@@ -61,28 +61,6 @@ namespace sw
         float32 _width{ 0.02f };
     };
 
-    /** @brief 피팅 부품 파일 루트(`<PartFit layer profile>`)의 칸입니다. */
-    REFLECT()
-    struct SW_API FitPartRootParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _layer{};
-        PROPERTY( Required )
-        hashed_string _profile{};
-    };
-
-    /** @brief `<Hide region>` 의 칸입니다. */
-    REFLECT()
-    struct SW_API FitHideParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _region{};
-    };
-
     /** @brief 보정 조각의 정점 하나입니다. */
     REFLECT()
     struct SW_API FitCorrectiveDelta

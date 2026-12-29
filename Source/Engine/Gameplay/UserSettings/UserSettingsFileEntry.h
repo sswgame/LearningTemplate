@@ -10,9 +10,6 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Data/Serialization/JSON/RawJSONText.h"
-#include "Engine/Data/Serialization/XML/NamedText.h"
-
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -69,53 +66,6 @@ namespace sw
         hashed_string _owner;
         PROPERTY( Required )
         uint32 _version{ 0 };
-    };
-
-    /** @brief 파일에 적힌 값 하나입니다(`values` 의 `"<설정 id>": 값`). 원문으로 받아야 이 빌드가 모르는 값을 형식까지 그대로 다시 쓴다. */
-    REFLECT()
-    struct UserSettingsFileValue
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _key;
-        PROPERTY( Required )
-        RawJSONText _rawJSON;
-    };
-
-    /** @brief `versions` 객체입니다. 이름은 스키마의 주인이다. */
-    REFLECT()
-    struct UserSettingsFileVersions
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        ExtraAttributeList<UserSettingsFileOwnerVersion> _listOwner;
-    };
-
-    /** @brief `values` 객체입니다. 이름은 설정 id 다. */
-    REFLECT()
-    struct UserSettingsFileValues
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        ExtraAttributeList<UserSettingsFileValue> _listValue;
-    };
-
-    /** @brief 사용자 파일(`usersettings.json`)의 뿌리 스키마입니다. */
-    REFLECT()
-    struct UserSettingsFile
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        UserSettingsFileVersions _versions;
-        PROPERTY( Required )
-        UserSettingsFileValues _values;
-        /** @brief 이 빌드가 모르는 뿌리 칸입니다. 새 빌드가 칸을 더한 파일을 깨진 파일로 치우지 않으려고 받고, 쓰지 않는다. */
-        PROPERTY()
-        ExtraAttributeList<UserSettingsFileValue> _listUnknown;
     };
 
     /** @brief 사용자 파일 하나의 내용입니다. 읽기 결과이자, 다시 쓸 때 원문 그대로 보관할 몫(모르는 키 · 주인)입니다. */

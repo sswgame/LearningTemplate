@@ -17,7 +17,6 @@
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
-#include "Engine/Data/Serialization/Reference/CatalogKey.h"
 
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkSimulation.h"
 
@@ -31,25 +30,6 @@ namespace sw
     class XMLCatalogRoot;
     class XMLElementReadResult;
     class XMLNode;
-
-    /**
-     * @brief `<ParkLayout>` 루트 속성의 스키마입니다(`XMLFields::readProperties` — 속성 이름은 칸 이름에서 `_` 를 뗀 것).
-     * @details 필수 칸(`Required`)이 빠지면 로드 오류이고, 표시가 없는 칸의 초기값이 기본값입니다. 읽는 코드에 리터럴 기본값이 없습니다.
-     */
-    REFLECT()
-    struct ParkLayoutRootDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        float32 _gateX{}; ///< 정문 x(m)
-        PROPERTY( Required )
-        float32 _gateZ{}; ///< 정문 z(m)
-        PROPERTY( Required, Min = 0 )
-        int32 _startingCash{};
-        PROPERTY( Min = 0 )
-        int32 _entryFee{ 0 };
-    };
 
     /** @brief `<FlatRide>` 한 줄의 스키마입니다. */
     REFLECT()
@@ -95,58 +75,6 @@ namespace sw
         float32 _sizeZ{};
         PROPERTY()
         float32 _spin{ 0.0f }; ///< 운행 중 도는 빠르기(rad/s) — 적지 않으면 돌지 않는다
-        PROPERTY( Required )
-        SRGBColor _color{}; ///< `r,g,b,a` 네 성분을 모두 적는다
-    };
-
-    /**
-     * @brief `<Exhibit>` 한 줄(동물 우리)의 스키마입니다. 관람 줄은 평지 놀이기구의 칸을 그대로 쓰고, 면적은 `sizeX` × `sizeZ` 입니다.
-     */
-    REFLECT()
-    struct ParkExhibitDef : public ParkFlatRideDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required, Min = 1 )
-        float32 _spacePerAnimal{}; ///< 한 마리가 바라는 면적(m²)
-        PROPERTY( Required, Min = 0 )
-        int32 _animals{}; ///< 처음 마릿수
-        PROPERTY( Required, Min = 1 )
-        int32 _maxAnimals{};
-        PROPERTY( Required, Min = 0, Max = 1 )
-        float32 _grass{};
-        PROPERTY( Required, Min = 0, Max = 1 )
-        float32 _foliage{};
-        PROPERTY( Required, Min = 0, Max = 1 )
-        float32 _water{};
-        PROPERTY( Required, Min = 0, Max = 1 )
-        float32 _likesGrass{};
-        PROPERTY( Required, Min = 0, Max = 1 )
-        float32 _likesFoliage{};
-        PROPERTY( Required, Min = 0, Max = 1 )
-        float32 _likesWater{};
-    };
-
-    /** @brief `<Coaster>` 한 줄의 스키마입니다. 레이아웃은 코스터 카탈로그의 id 입니다. */
-    REFLECT()
-    struct ParkCoasterDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        CatalogKey<CoasterLayoutDef> _layout{}; ///< 코스터 카탈로그의 레이아웃(쿠커가 `data_catalog_references.xml` 의 줄로 대조한다)
-        PROPERTY( Required )
-        float32 _x{};
-        PROPERTY( Required )
-        float32 _z{};
-        PROPERTY()
-        float32 _heading{ 0.0f }; ///< 스테이션 방향(도)
-        PROPERTY( Required, Min = 1 )
-        int32 _capacity{};
-        PROPERTY( Required, Min = 0, Units = s )
-        Duration _loadTime{};
-        PROPERTY( Required, Min = 0 )
-        int32 _cost{};
         PROPERTY( Required )
         SRGBColor _color{}; ///< `r,g,b,a` 네 성분을 모두 적는다
     };

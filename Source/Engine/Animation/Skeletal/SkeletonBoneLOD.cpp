@@ -27,6 +27,28 @@
 
 namespace sw
 {
+    /** @brief 본 LOD 파일의 `<coreBones><bone name>` 한 줄입니다. */
+    REFLECT()
+    struct SkeletonBoneLODCoreBone
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _name{};
+    };
+
+    /** @brief 본 LOD 파일 루트입니다. */
+    REFLECT()
+    struct SkeletonBoneLODRootParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( ItemElement = "bone", Name = "coreBones" )
+        vector<SkeletonBoneLODCoreBone> _listCoreBone{};
+        PROPERTY( ItemElement = "level", Name = "levels" )
+        vector<SkeletonBoneLODLevel> _listLevel{};
+    };
+
     namespace
     {
         struct SkeletonBoneLODInternal
@@ -334,3 +356,5 @@ namespace sw
 
 // 스켈레톤 옆의 본 LOD(`SkeletalMeshComponent` 가 스켈레톤 경로에서 이 이름으로 찾는다) — 스켈레톤이 아니면 빈 글이다.
 SW_ASSET_COMPANION( SkeletonBoneLOD, &::sw::SkeletonBoneLOD::makePathForSkeleton );
+
+#include "SkeletonBoneLOD.cpp.gen.inl"

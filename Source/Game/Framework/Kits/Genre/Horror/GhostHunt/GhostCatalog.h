@@ -162,16 +162,6 @@ namespace sw
         Duration _escapeTime{ Duration::fromSeconds( 5 ) };
     };
 
-    /** @brief `<GhostHunt>` 루트 속성의 스키마입니다. */
-    REFLECT()
-    struct GhostHuntRootDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( DefaultName )
-        hashed_string _currency{ "Coins" }; ///< 잡은 유령의 동전을 넣는 지갑 통화
-    };
-
     /**
      * @class GhostCatalog
      * @brief `<GhostHunt><Flashlight range="8" angle="25" strobeRange="10" strobeAngle="40" strobeCharge="1"/>

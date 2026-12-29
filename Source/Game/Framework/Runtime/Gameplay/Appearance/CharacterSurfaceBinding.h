@@ -24,22 +24,6 @@ namespace sw
     class MaterialInstance;
     class SurfaceMask;
 
-    /** @brief 표면 상태가 머티리얼에 올라갈 때 쓰는 이름 규칙입니다(전부 static). 머티리얼 에셋이 같은 이름을 선언한다. */
-    struct SW_GAME_API SurfaceParameterNames
-    {
-        /** @brief 영역 벡터 하나에 묶는 채널 수입니다(float4). */
-        static constexpr uint32 kChannelsPerVector = 4;
-
-        /** @brief 채널 스칼라(모든 영역의 최댓값) 이름 `_surface<채널>` 입니다. */
-        static hashed_string makeChannel( const hashed_string& channel );
-        /** @brief 마스크 텍스처 파라미터 이름 `_surfaceMask<장>` 입니다. */
-        static hashed_string makeMaskPack( uint32 pack );
-        /** @brief 영역 벡터 이름 `_surfaceRegion<영역>Chunk<덩어리>` 입니다. */
-        static hashed_string makeRegion( uint32 region, uint32 chunk );
-        /** @brief 마스크 텍스처 경로의 앞부분(`surface/<주인>/<부위>/mask<장>_`)입니다.번호는 텍스처 캐시가 붙인다(`TextureCache::makeUniqueCPUTexturePath` — 놓인 경로를 다시 쓰지 않는다). 주인 id 만으로 지으면 id 를 다시 쓰는 범위(엔진 없이 선 매니저 · 다음 체인 단계)에서 앞 텍스처와 경로가 겹쳤다. */
-        static string makeMaskTextureStem( uint64 ownerKey, uint32 part, uint32 pack );
-    };
-
     /**
      * @class CharacterSurfaceBinding
      * @brief 표면 상태를 머티리얼 인스턴스에 올리고, 마스크 CPU 텍스처를 쥐고 있다가 놓습니다. 외형 컴포넌트 하나가 하나 가집니다.

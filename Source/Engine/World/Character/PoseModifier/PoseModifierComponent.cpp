@@ -25,6 +25,17 @@
 
 namespace sw
 {
+    /** @brief 소켓 · 본 대상이 가리키는 유닛과 본(소켓이면 부모 본과 소켓 로컬)입니다. */
+    struct PoseModifierComponent::SocketTargetResolution
+    {
+        SkeletalMeshComponent* _pTargetUnit{ nullptr };
+        GameObject*            _pRigidObject{ nullptr }; ///< 강체 유닛의 소켓이면 그 오브젝트다(`_socketLocal` 이 오브젝트 원점 기준)
+        SceneComponent*        _pRigidFrame{ nullptr };  ///< 컴포넌트가 기준인 강체 유닛의 소켓이면 그 컴포넌트다(`_socketLocal` 이 컴포넌트 원점 기준)
+        hashed_string          _boneName{};
+        BoneTransform          _socketLocal{};
+        bool                   _bSocketRoot{ false };
+    };
+
     namespace
     {
         struct PoseModifierComponentInternal

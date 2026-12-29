@@ -26,6 +26,16 @@
 
 namespace sw
 {
+    /** @brief `<Material name value part section>` 의 칸입니다. 값의 성분은 1~4 개다(`AppearanceMaterialValueDef::makeValue`). */
+    REFLECT()
+    struct AppearanceMaterialValueParams : public AppearanceMaterialValueDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Name = "value" )
+        vector<float32> _listValue{};
+    };
+
     /** @brief `<HideRegion name>` 의 칸입니다. */
     REFLECT()
     struct AppearanceHideRegionParams

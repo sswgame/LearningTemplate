@@ -47,6 +47,20 @@
 
 namespace sw
 {
+    /**
+     * @brief 처리기가 받는 인자 하나의 선언입니다. 선택 인자의 "적지 않음" 값도 여기 한 곳에 둡니다.
+     * @details 테이블을 읽을 때 적지 않은 선택 인자는 이 선언의 값으로 채운다 — 그래서 처리기는 인자를 읽을 때 대신할 값을 넘기지 않는다.
+     *          이름 · 글 · 벡터의 "적지 않음" 은 빈 이름 · 빈 글 · 영벡터다.
+     */
+    struct AnimationNotifyParamDesc
+    {
+        const utf8*              _pName{ nullptr };
+        AnimationNotifyParamType _type{ AnimationNotifyParamType::Name };
+        bool                     _bRequired{ false };
+        float32                  _absentNumber{ 0.0f }; ///< 적지 않은 선택 실수 인자의 값
+        bool                     _bAbsentBool{ false }; ///< 적지 않은 선택 참거짓 인자의 값
+    };
+
     /** @brief `SpawnPrefab` 처리기의 에셋 인자입니다. */
     REFLECT()
     struct AnimationNotifySpawnPrefabParams

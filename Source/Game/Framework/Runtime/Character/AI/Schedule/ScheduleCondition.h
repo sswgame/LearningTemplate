@@ -72,13 +72,6 @@ namespace sw
         void fillGameplayContext( GameplayContext& outContext ) const;
     };
 
-    /** @brief 달력 이름가 읽는 칸입니다. */
-    struct ScheduleConditionSlot
-    {
-        using Type                      = const ScheduleConditionContext;
-        static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "SCHD" );
-    };
-
     /** @brief 판정 결과입니다. 본 절과 막은 절을 비트로 담습니다. */
     struct ScheduleConditionResult
     {
@@ -148,42 +141,6 @@ namespace sw
         optional<int32> _maxAffinity{};
         PROPERTY( Min = 0, Max = 1 )
         float32 _chance{ 1.0f }; ///< 적지 않으면 늘 맞는다
-    };
-
-    /** @brief 때 목록을 받는 조건의 칸입니다(`phase(Dawn, Day)`). */
-    REFLECT()
-    struct SW_GAME_API ScheduleDayPhaseParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        vector<DayPhase> _listPhase{};
-    };
-
-    /** @brief 수 목록을 받는 조건의 칸입니다(`dayOfSeason(1, 2, 5)`, `week(1, 3)`). */
-    REFLECT()
-    struct SW_GAME_API ScheduleNumberListParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        vector<int32> _listValue{};
-    };
-
-    /** @brief 계절을 넘나드는 날짜 범위의 칸입니다(`date(fromSeason=Spring, fromDay=20, toSeason=Summer, toDay=5)`). 날이 0 이면 그쪽 한계가 없습니다. */
-    REFLECT()
-    struct SW_GAME_API ScheduleDateParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        hashed_string _fromSeason{};
-        PROPERTY( Min = 0 )
-        int32 _fromDay{ 0 };
-        PROPERTY()
-        hashed_string _toSeason{};
-        PROPERTY( Min = 0 )
-        int32 _toDay{ 0 };
     };
 
     /** @brief 조건의 절 하나입니다. */

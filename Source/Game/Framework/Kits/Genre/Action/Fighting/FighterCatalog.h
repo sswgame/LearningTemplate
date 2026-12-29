@@ -215,18 +215,6 @@ namespace sw
         float32 _startDistance{ 2.5f }; ///< 라운드 시작 때 두 캐릭터 사이 거리
     };
 
-    /** @brief 카탈로그 루트(`<FighterCatalog buttons planar>`)의 칸입니다. */
-    REFLECT()
-    struct SW_KIT_API FighterCatalogRootParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        string _buttons{}; ///< 커맨드 글의 버튼 이름(쉼표로 가른다). 적지 않으면 기본 이름
-        PROPERTY()
-        bool _bPlanar{ false }; ///< 이 카탈로그의 캐릭터는 평면 2D 다(`FighterDef::_bPlanar`). 기본은 횡이동이 있는 3D
-    };
-
     /**
      * @class FighterCatalog
      * @brief 다음 형식의 XML 을 읽는 캐릭터 카탈로그입니다.

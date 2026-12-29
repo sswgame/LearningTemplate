@@ -237,16 +237,7 @@ namespace sw
         /** @brief 거점 · 주둔군 · 지휘관을 둡니다. 주둔군이나 부활 규칙이 틀렸으면 false 입니다. */
         [[nodiscard]] bool populate();
 
-        /** @brief 노릴 대상입니다. 병사, 지휘관, 거점 구조물(성문과 성벽) 중 하나입니다. */
-        struct Target
-        {
-            float32 _x{ 0.0f };
-            int32   _unitIndex{ constant::invalid_index::kInt32 };
-            int32   _siteIndex{ constant::invalid_index::kInt32 };
-            uint8   _bCommander{ SW_FALSE };
-
-            bool isValid() const { return _unitIndex >= 0 || _siteIndex >= 0 || _bCommander == SW_TRUE; }
-        };
+        struct Target;
 
         void step( StepSeconds step );
         void stepCommander( StepSeconds step );

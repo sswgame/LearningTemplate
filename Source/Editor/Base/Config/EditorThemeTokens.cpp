@@ -3,6 +3,7 @@
 #include "Editor/Base/Config/EditorThemeTokens.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/PathUtil.h"
 #include "Core/Path/AbsolutePath.h"
@@ -20,10 +21,33 @@
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw::editor
 {
+    /**
+     * @brief `<이름>.tokens.json` 한 벌입니다(라이트 · 다크 · 고대비 등). 값은 키(`Namespace.Key`) → 값 표 둘이다.
+     * @details 지역화 문구 표(`*.strings.xml` · `SW_LOCKEY`)와 같은 모양이다 — 코드는 키만 가리키고(`SW_THEME_COLOR` · `SW_THEME_METRIC`), 값은 이 파일에만 있다.
+     *          토큰을 더할 때 C++ 형식 · 접근자를 늘리지 않고, 테마를 바꾸는 일은 표를 갈아 끼우는 일이다.
+     *          모든 벌은 같은 키 묶음을 가져야 한다(읽을 때 대조). 코드가 쓰는 키는 목록(`EditorThemeColorKey.h`)에 있어야 컴파일되고, 벌을 읽을 때(`loadTheme`) 그 목록이 모두 있는지 본다.
+     *          파일 맨 위의 `_base`(`"dark.tokens.json"`)로 다른 벌을 바탕 삼고 다른 값만 적는다. 규칙과 합치기는 모든 JSON 설정과 같은 `PlatformConfigOverride::applyBaseFile` 이고,
+     *          `_color` · `_metric` 은 키마다 자식이 이긴다. `_name` 도 물려받으므로 자식 파일은 `_name` · `_displayName` 을 늘 적는다(`_name` 은 파일 이름과 맞춰 본다).
+     */
+    REFLECT()
+    struct EditorThemeDef
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        string _name{}; ///< 파일 이름과 같다(`dark`). 설정(`EditorAppearanceConfig::_themeName`)이 이 이름을 저장한다
+        PROPERTY()
+        string _displayName{}; ///< 테마 대화상자에 보이는 이름
+        PROPERTY()
+        unordered_map<string, string> _color{}; ///< `Base.Text` → sRGB 16진 글자(`#RRGGBB` · `#RRGGBBAA`)
+        PROPERTY()
+        unordered_map<string, float32> _metric{}; ///< `Spacing.FramePaddingX` → 96 DPI 픽셀 또는 비율(`Typography.IconScale` · `Layout.Density`)
+    };
+
     namespace
     {
         struct EditorThemeTokensInternal
@@ -190,3 +214,5 @@ namespace sw::editor
      */
     SW_ASSET_TYPE( EditorThemeSubsystem, AssetTypeDesc::makeDataFile( "editortheme", AssetPathRule{ "editor/theme/", {}, EditorThemeTokens::kExtension }, AssetTypeLoader::with<EditorThemeConfig, &EditorThemeTokens::loadThemeAsset>( MemoryTag::Editor ) ) );
 } // namespace sw::editor
+
+#include "EditorThemeTokens.cpp.gen.inl"

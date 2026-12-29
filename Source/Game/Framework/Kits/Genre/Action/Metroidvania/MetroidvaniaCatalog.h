@@ -314,16 +314,6 @@ namespace sw
         bool _bMapVisitedOnRest{ false }; ///< 켜면 지도를 사도 지역이 드러나지 않고, 쉴 때까지 방문한 방만 지도에 적힌다(할로우 나이트의 깃펜)
     };
 
-    /** @brief 루트 `<Metroidvania>` 의 속성입니다. */
-    REFLECT()
-    struct MetroidvaniaCatalogRootDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( DefaultName )
-        hashed_string _currency{ "geo" };
-    };
-
     /**
      * @class MetroidvaniaCatalog
      * @brief 다음 형식의 XML 을 읽는 카탈로그입니다. `<Metroidvania currency="geo"><Rules flaskCharges="2" .../><Health max="100" poise="30"/><Stamina max="100" regenRate="40"/>

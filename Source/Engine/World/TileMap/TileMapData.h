@@ -14,7 +14,6 @@
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/Compose/AssetFieldWrite.h"
-#include "Engine/Data/Serialization/XML/NamedText.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -51,123 +50,6 @@ namespace sw
         string _pairID{};
 
         TileWarpParams();
-    };
-
-    /**
-     * @brief 맵 머리(`<TileMap name width height scene>` 루트 속성)의 칸입니다. 크기가 1 이상이고 지원 범위 안인지는 읽기가 본다(빠지면 0 이라 같은 오류다).
-     * @details 속성 칸이라 이 선언이 정본이다(Tiled TMX `<map width height>` 와 같은 모양).
-     */
-    REFLECT()
-    struct SW_API TileMapHeaderParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        string _name{};
-        PROPERTY( Required )
-        int32 _width{ 0 };
-        PROPERTY( Required )
-        int32 _height{ 0 };
-        PROPERTY()
-        AssetRef<SceneDocument> _scene;
-
-        TileMapHeaderParams();
-    };
-
-    /** @brief 스폰(`<spawn x y/>`)의 칸입니다. 맵 안의 자리인지는 크기를 아는 읽기가 본다. */
-    REFLECT()
-    struct SW_API TileSpawnParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Min = 0 )
-        int32 _x{ 0 };
-        PROPERTY( Min = 0 )
-        int32 _y{ 0 };
-    };
-
-    /** @brief 타일 레이어(`<tileLayer tileSet>`)의 칸입니다. 팔레트 · 셀은 자식 원소다. */
-    REFLECT()
-    struct SW_API TileLayerParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        AssetRef<TileSetAsset> _tileSet;
-
-        TileLayerParams();
-    };
-
-    /** @brief 팔레트 줄(`<palette><b name/>`)의 칸입니다. */
-    REFLECT()
-    struct SW_API TilePaletteEntryParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _name{};
-    };
-
-    /** @brief 타일 레이어의 셀 목록(`<cells>팔레트 번호…</cells>`)입니다. 본문이 셀마다 팔레트 번호 + 1 이다(행 우선). */
-    REFLECT()
-    struct SW_API TileCellListParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( XMLForm = Text )
-        vector<int32> _listValue{};
-    };
-
-    /** @brief 데이터 레이어(`<dataLayers><layer name default>값…</layer>`)의 칸입니다. 본문이 셀마다 값이다(행 우선). 쓰는 쪽은 행마다 줄을 나눈 본문을 직접 적고 이 목록을 비워 둔다. */
-    REFLECT()
-    struct SW_API TileDataLayerParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _name{};
-        PROPERTY( Required )
-        int32 _default{ 0 };
-        PROPERTY( XMLForm = Text )
-        vector<int32> _listValue{};
-    };
-
-    /** @brief `<t>` 에 적은 플래그 레이어 속성 하나입니다. 이름은 레이어 표(`kArrTileFlagLayerInfo`)의 속성 이름이고, 값은 0 이 아니면 켜짐이다. */
-    REFLECT()
-    struct SW_API TileFlagValue
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        string _name{};
-        PROPERTY()
-        int32 _value{ 0 };
-    };
-
-    /**
-     * @brief 셀 하나(`<t h atlas tr tg tb [레이어 속성]>본문</t>`)의 칸입니다. 읽기만 쓴다 — 쓰기는 속성 차례와 생략 규칙이 파일 형식이라 `toXML` 이 직접 적는다.
-     * @details 높이 · 틴트는 적었는지가 뜻이라(적지 않으면 레이어 값에서 정한다) 읽는 쪽이 적힌 칸 표(`PropertyWrittenSet`)로 본다. 0~255 밖은 자르지 않고 오류다.
-     *          플래그 레이어 속성은 이름을 레이어 표가 정해 열린 이름 목록이 받고, 본문은 본문 레이어의 값이다("0" 으로 시작하면 꺼짐).
-     */
-    REFLECT()
-    struct SW_API TileCellParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Name = "h", Min = 0, Max = 255 )
-        int32 _height{ 0 };
-        PROPERTY( Name = "atlas", Min = 0, Max = 255 )
-        int32 _atlasID{ 0 };
-        PROPERTY( Name = "tr", Min = 0, Max = 255 )
-        int32 _tintR{ 0 };
-        PROPERTY( Name = "tg", Min = 0, Max = 255 )
-        int32 _tintG{ 0 };
-        PROPERTY( Name = "tb", Min = 0, Max = 255 )
-        int32 _tintB{ 0 };
-        PROPERTY()
-        ExtraAttributeList<TileFlagValue> _listFlag{};
-        PROPERTY( XMLForm = Text )
-        string _text{};
     };
 
     class XMLDocument;

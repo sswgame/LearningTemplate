@@ -13,6 +13,7 @@
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Animation/Retarget/RetargetProfile.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
@@ -23,10 +24,45 @@
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/System/Config/EngineConfig.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {
+    /**
+     * @brief 셋의 클립 한 줄(`<clip name path/>` · `<clip name set [source] [retarget]/>`)입니다. 경로와 셋 중 하나만 적는다.
+     * @details `path` 는 클립 파일이고 임포트한 셋이 쓴다(저장 글은 `AssetRefBase::toText`). 손으로 쓰는 셋은 임포트한 클립을 `set`(그 셋의 같은 이름, 또는 `source` 이름)으로 가리킨다 — 클립의 자리를 두 번 적지 않는다.
+     *          바탕의 `path` 줄을 `set` 으로 바꾸는 차이는 `_op="Replace"` 를 적는다(칸을 합치면 둘 다 남아 오류다).
+     */
+    REFLECT()
+    struct AnimationSetClipParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _name{};
+        PROPERTY()
+        AssetRef<AnimationClip> _path; // `{}` 를 붙이면 앞선 선언만 아는 헤더에서 AssetRef<T> 생성자가 인스턴스화된다
+        PROPERTY()
+        AssetRef<AnimationSet> _set;
+        PROPERTY()
+        string _source{};
+        PROPERTY()
+        AssetRef<RetargetProfile> _retarget; ///< 다른 뼈대의 클립이면 그 리타깃 프로필(`.retarget.xml`). 가져오기(`--import-models`)가 구운 클립(`AnimationSet::makeRetargetedClipPath`)을 쓴다 — 언리얼 리타깃 배치처럼 구운 결과는 가져오기 산출물이다
+
+        AnimationSetClipParams(); // `AnimationClip` · `RetargetProfile` 이 완전한 .cpp 에서 짓는다
+    };
+
+    /** @brief 셋 파일 루트(`<AnimationSet>`)입니다. 이름 겹침 · 사슬은 `AnimationSet` 이 읽은 줄로 본다. */
+    REFLECT()
+    struct AnimationSetRootParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( XMLForm = Repeated, Name = "clip" )
+        vector<AnimationSetClipParams> _listClip{};
+    };
+
     namespace
     {
         /** @brief 셋 XML 의 원소 이름입니다. */
@@ -228,3 +264,5 @@ namespace sw
 
     SW_SHARED_ASSET_CACHE( AnimationSet, AnimationSet, AnimationSet::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<AnimationSet>( MemoryTag::Animation ) ) );
 } // namespace sw
+
+#include "AnimationSet.cpp.gen.inl"

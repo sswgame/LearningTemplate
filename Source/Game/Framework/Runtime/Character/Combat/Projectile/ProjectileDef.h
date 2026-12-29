@@ -11,7 +11,6 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
@@ -73,18 +72,6 @@ namespace sw
         ShotModifierOp _op{ ShotModifierOp::Multiply };
         PROPERTY()
         float32 _value{ 1.0f };
-    };
-
-    /** @brief 탄의 `<OnHit when="tag(Enemy.Armored)" call="flag.add(armorHits, 1)"/>` 한 줄의 글입니다. 읽을 때 `ProjectileHitAction` 으로 컴파일합니다. */
-    REFLECT()
-    struct SW_GAME_API ProjectileHitActionDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        string _when{}; ///< 맞은 쪽 문맥에 대한 조건식(비면 늘 부른다). 태그는 `tag(Enemy.Armored)` 로 적고 그냥 이름은 읽기 오류다
-        PROPERTY( Required )
-        string _call{}; ///< 동작의 호출(`flag.add(hits, 1)`)
     };
 
     /** @brief 컴파일한 맞음 동작 하나입니다. 부를 때 글을 보지 않습니다. */

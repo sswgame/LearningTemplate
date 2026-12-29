@@ -35,6 +35,14 @@
 
 namespace sw
 {
+    /** @brief 그리드 생산자 하나가 하는 일입니다. 생산자를 더하면 `getProducerInfo` 의 표 한 줄입니다. */
+    struct GPULightBuffer::ProducerInfo
+    {
+        void ( GPULightBuffer::*_pUpdateGrid )( const RHIUploadPhase& phase, const vector<float4x4>& listGridViewProj ); ///< 그리드를 만듭니다(nullptr: 만들지 않는다)
+        RHIStructuredBuffer GPULightBuffer::* _pGridBuffer;                                                              ///< 그리드가 담긴 버퍼(nullptr: 없다)
+        bool                                  _bCompute;                                                                 ///< 컴퓨트가 만듭니다
+    };
+
     /**
      * @brief `-gv_realtimeProbeRayCount=N`: 실시간 프로브 볼륨의 프로브당 광선 수를 N 으로 덮어씁니다(0 이면 볼륨의 `_realtimeRayCount`) — 광선 수별 GPU 시간(RealtimeProbeUpdateSweep)을 한 씬으로 잽니다.
      * @details 프로브 수는 볼륨의 `_spacing` 이 정해서 씬 파일로 가른다(`game/maps/hub/realtimegi_dense` · `realtimegi_sparse`).

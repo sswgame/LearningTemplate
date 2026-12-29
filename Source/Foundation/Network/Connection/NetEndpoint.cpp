@@ -28,6 +28,16 @@
 
 namespace sw
 {
+    /** @brief 데이터 패킷이 아닌 제어 패킷 하나에서 읽은 값입니다(값 둘의 뜻은 종류마다 다르다). */
+    struct NetEndpoint::ControlPacket
+    {
+        ReplyAllowance&      _reply; ///< 보낸 주소와 되보낼 몫
+        MonotonicNanoseconds _now{};
+        optional<int32>      _slotIndex{}; ///< 보낸 주소의 슬롯(없으면 비어 있다)
+        uint64               _valueA{ 0 };
+        uint64               _valueB{ 0 };
+    };
+
     bool INetPeers::isInWorld( int32 connectionID ) const
     {
         if ( isServer() == false )

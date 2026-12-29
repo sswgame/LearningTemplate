@@ -89,16 +89,6 @@ namespace sw
         bool _bBountyHunter{ false }; ///< 현상금 사냥꾼이 쫓는다: 숨어도 수배가 식지 않고(`LawState::update`), 현상금을 내야 풀린다(`LawState::payBounty`)
     };
 
-    /** @brief `<LawCatalog>` 루트 속성입니다. */
-    REFLECT()
-    struct LawCatalogRootParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _currency{}; ///< 현상금 · 보석금을 치르는 화폐
-    };
-
     /**
      * @class LawCatalog
      * @brief 법 데이터 한 벌입니다. 형식은 다음과 같습니다.

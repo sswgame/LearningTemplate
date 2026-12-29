@@ -6,6 +6,7 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
@@ -21,6 +22,41 @@ namespace sw::editor
 {
     namespace
     {
+        /**
+         * @brief 잠그기가 없는 공급자입니다. 버전 관리가 없으면 아무것도 하지 않고(`createNoneProvider`, 읽기 전용 표시는 파일 속성만으로 한다),
+         *        LFS 없이 git 만 있으면 바뀐 파일 · diff · 이력 · 되돌리기만 한다(`createGitProvider`, 작업 트리 질의는 git 만으로 된다).
+         */
+        class BasicSourceControlProvider final : public ISourceControlProvider
+        {
+        public:
+            /** @brief 버전 관리가 없을 때의 공급자("None")입니다. */
+            static unique_ptr<ISourceControlProvider> createNoneProvider() { return make_unique<BasicSourceControlProvider>( "None", false ); }
+            /** @brief LFS 잠금 없이 git 만 있을 때의 공급자("Git")입니다. */
+            static unique_ptr<ISourceControlProvider> createGitProvider() { return make_unique<BasicSourceControlProvider>( "Git", true ); }
+
+            BasicSourceControlProvider( const utf8* pName, bool bTracksChanges )
+                : _pName{ pName }
+                , _bTracksChanges{ bTracksChanges ? SW_TRUE : SW_FALSE }
+            {
+            }
+
+            string_view        getName() const override { return _pName; }
+            bool               canLock() const override { return false; }
+            ProcessCommand     makeRefreshCommand() const override { return {}; }
+            [[nodiscard]] bool parseRefreshOutput( const vector<string>& /*listLine*/, vector<SourceControlLock>& outListLock ) const override
+            {
+                outListLock.clear();
+                return true;
+            }
+            ProcessCommand makeLockCommand( string_view /*repositoryPath*/ ) const override { return {}; }
+            ProcessCommand makeUnlockCommand( string_view /*repositoryPath*/ ) const override { return {}; }
+            bool           canTrackChanges() const override { return _bTracksChanges == SW_TRUE; }
+
+        private:
+            const utf8* _pName;
+            uint8       _bTracksChanges : 1;
+        };
+
         /**
          * @brief 잠금을 메모리에만 적는 공급자입니다. 시나리오가 원격 잠금 서버 없이 잠그기 · 풀기 · 목록 갱신 길을 지난다.
          * @details 명령은 아무것도 바꾸지 않는 `git --version` 이고, 잠금 목록은 그 명령을 만들 때 바꾼다(공급자는 결과를 받지 않는다).

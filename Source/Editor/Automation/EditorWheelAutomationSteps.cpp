@@ -7,17 +7,38 @@
  */
 #include "pch.h"
 
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
+#include "Core/Container/string.h"
+#include "Core/Container/vector.h"
+#include "Core/Math/VectorMath.h"
 #include "Core/Registry/RegistrationList.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationStepParams.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
 #include "Dev/Engine/Diagnostics/Automation/IAutomationStepContext.h"
 
-#include "Editor/Automation/EditorScenarioStepValidation.h"
 #include "Editor/Shell/Input/EditorAutomationInput.h"
+
+#include "Engine/Platform/Input/RawInputEvent.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw::editor
 {
+    /** @brief `EditorWheel` 의 인자입니다. */
+    REFLECT()
+    struct EditorWheelParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        float32 _dy{ 0.0f }; ///< 휠 눈금. 양수가 위
+    };
+
     namespace
     {
         struct EditorWheelAutomationStepsInternal
@@ -40,3 +61,5 @@ namespace sw::editor
 
     SW_AUTOMATION_STEP( editorWheel, "EditorWheel", &EditorWheelAutomationStepsInternal::run, AutomationStepSchema::of<EditorWheelParams>(), AutomationStepDesc{}.withPrepare( &EditorWheelAutomationStepsInternal::prepare ), Render );
 } // namespace sw::editor
+
+#include "EditorWheelAutomationSteps.cpp.gen.inl"

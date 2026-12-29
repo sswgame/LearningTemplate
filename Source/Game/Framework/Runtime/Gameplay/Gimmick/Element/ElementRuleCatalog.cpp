@@ -9,6 +9,7 @@
 
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Serialization/XML/NamedText.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
@@ -21,6 +22,84 @@
 
 namespace sw
 {
+    /** @brief 이름 하나만 받는 선언(`<Flag id/>` · `<Stimulus id>`)의 칸입니다. */
+    REFLECT()
+    struct ElementNameParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+    };
+
+    /** @brief `<Material>` 의 칸입니다. id · flags 말고는 모두 이름 붙은 정수 수치입니다. */
+    REFLECT()
+    struct ElementMaterialParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        hashed_string _id{};
+        PROPERTY( Name = "flags" )
+        vector<hashed_string> _listFlag{};
+        PROPERTY()
+        ExtraAttributeList<ElementMaterialParam> _listParam{};
+    };
+
+    /** @brief 자극 규칙(`<On …/>`)의 칸입니다. 이름은 이 표에서 앞에 선언한 것만 가리키며, 읽기가 번호로 바꾼다. */
+    REFLECT()
+    struct ElementStimulusRuleParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        hashed_string _elementMaterial{}; ///< 원소 재질 이름(이 표의 `<Material id>`) — 머티리얼 참조 칸 `material` 과 이름을 가른다
+        PROPERTY()
+        hashed_string _flag{};
+        PROPERTY()
+        hashed_string _status{};
+        PROPERTY()
+        hashed_string _without{};
+        PROPERTY()
+        hashed_string _setMaterial{};
+        PROPERTY()
+        hashed_string _addStatus{};
+        PROPERTY()
+        hashed_string _removeStatus{};
+        PROPERTY()
+        hashed_string _floodStatus{};
+        PROPERTY()
+        hashed_string _through{};
+        PROPERTY()
+        hashed_string _event{};
+    };
+
+    /** @brief 스텝 규칙(`<Expire>` · `<Convert>` · `<Spread>`)의 칸입니다. 이름은 읽기가 번호로 바꾼다. */
+    REFLECT()
+    struct ElementStepRuleParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _status{};
+        PROPERTY()
+        hashed_string _neighbor{};
+        PROPERTY()
+        hashed_string _setMaterial{};
+        PROPERTY()
+        hashed_string _to{};
+        PROPERTY( Min = 0 )
+        int32 _after{ 1 }; ///< `ElementStepRule::_after` 의 기본값과 같다
+        PROPERTY()
+        bool _bCrosswind{ false };
+        PROPERTY()
+        hashed_string _stepsParam{};
+        PROPERTY()
+        hashed_string _event{};
+        PROPERTY()
+        ElementSpreadPattern _pattern{ ElementSpreadPattern::Neighbors4 };
+    };
+
     namespace
     {
         struct ElementRuleCatalogInternal
@@ -303,3 +382,5 @@ namespace sw
         return XMLElementReadResult::readChildren( *this, stepNode, context, kArrElement, XMLSourceText{} ).isClean();
     }
 } // namespace sw
+
+#include "ElementRuleCatalog.cpp.gen.inl"

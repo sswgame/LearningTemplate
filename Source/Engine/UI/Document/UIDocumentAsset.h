@@ -12,12 +12,9 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Content/AssetTypeRegistry.h"
-#include "Engine/Data/Serialization/XML/NamedText.h"
 #include "Engine/UI/Animation/UIAnimation.h"
 #include "Engine/UI/Document/UIBindingDef.h"
 #include "Engine/UI/Screen/UIScreen.h"
-
-#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -27,22 +24,6 @@ namespace sw
     class AssetTagSet;
     class UIDocumentCacheSubsystem;
     class Widget;
-
-    /**
-     * @brief 문서 요소 하나(위젯 · 구조체 칸 · 목록 줄)의 속성과 본문입니다.
-     * @details 문서 읽기는 요소를 값으로 풀지 않고 바인딩 식을 떼어 낸 사본(`UIDocumentNode::_propertyXML`)으로 옮긴다 — 값은 만들 때 `XMLSerializer` 가 위젯 형식으로 읽는다.
-     *          그래서 속성은 열린 이름 목록이, 글은 본문 칸이 받는다.
-     */
-    REFLECT()
-    struct UIDocumentElementDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        ExtraAttributeList<NamedText> _listAttribute{};
-        PROPERTY( XMLForm = Text )
-        string _text{};
-    };
 
     /**
      * @struct UIDocumentNode

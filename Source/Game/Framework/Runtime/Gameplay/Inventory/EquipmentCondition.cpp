@@ -15,9 +15,22 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    /** @brief `setPieces(id, n)` 의 칸입니다. */
+    REFLECT()
+    struct EquipmentSetPiecesParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _set{};
+        PROPERTY( Required, Min = 1 )
+        int32 _pieces{ 1 };
+    };
+
     namespace
     {
         /** @brief 장착 조건가 읽는 판정 상태입니다. */
@@ -141,3 +154,5 @@ namespace sw
         return outListCycle.empty() == false;
     }
 } // namespace sw
+
+#include "EquipmentCondition.cpp.gen.inl"

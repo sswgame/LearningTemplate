@@ -759,18 +759,7 @@ namespace sw
         /** @brief `saveSourceToAsset` · `writeSourceText` 의 본문입니다. */
         [[nodiscard]] bool fillSourceDocument( uint32 sourceIndex, XMLDocument& outDoc ) const;
 
-        /** @brief 한 프레임 동안 액션 하나의 바인딩들을 합산한 값입니다. */
-        struct ActionFrameAccum
-        {
-            bool    _bAnyDown{ false };
-            bool    _bAnyPressed{ false };
-            bool    _bAnyReleased{ false };
-            bool    _bAnyTriggered{ false };
-            bool    _bAnyHoldReached{ false }; ///< 어떤 바인딩이든 자기 홀드 시간을 채웠는지입니다.
-            float32 _maxHold{ 0.0f };
-            float2  _totalValue{ 0.0f, 0.0f };
-            float2  _relativeValue{ 0.0f, 0.0f }; ///< 마우스 이동량입니다. 묶지 않습니다.
-        };
+        struct ActionFrameAccum;
         /** @brief 바인딩 하나의 프레임 상태(눌림 · 홀드 · 연타)를 갱신하고 액션 합산에 더합니다. */
         void updateBinding( const ActionBinding& binding, InputBindingState& state, float32 deltaSeconds, const int2& mousePosition, ActionFrameAccum& accum ) const;
         /** @brief 이번 프레임 합산으로 ActionPhase 를 전이합니다. */

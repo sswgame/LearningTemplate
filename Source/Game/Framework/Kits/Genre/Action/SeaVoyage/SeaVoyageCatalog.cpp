@@ -10,6 +10,16 @@
 
 namespace sw
 {
+    /** @brief `<SeaVoyageCatalog>` 루트의 속성입니다. */
+    REFLECT()
+    struct SeaVoyageCatalogRootDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _currency{}; ///< 보물과 항구 강화 값의 통화
+    };
+
     SeaVoyageCatalog::SeaVoyageCatalog()
         : _currency{}
     {
@@ -27,3 +37,5 @@ namespace sw
     /** @brief `SeaVoyageCatalog` 의 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 어떤 파일을 어떻게 읽는지 압니다). */
     SW_MODULE_SHARED_ASSET_CACHE( SeaVoyage, SeaVoyageCatalog, SW_KIT_API, SeaVoyageCatalog::kAssetType.withLoader( AssetTypeLoader::of<SeaVoyageCatalog>( MemoryTag::Game ) ) );
 } // namespace sw
+
+#include "SeaVoyageCatalog.cpp.gen.inl"

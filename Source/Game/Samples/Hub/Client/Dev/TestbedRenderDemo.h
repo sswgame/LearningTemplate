@@ -8,7 +8,6 @@
  */
 #pragma once
 #include "Core/Container/string.h"
-#include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Rendering/Renderer/Extension/RenderExtensionRegistrySubsystem.h"
@@ -16,17 +15,6 @@
 namespace sw
 {
     struct StressTestSceneSettings;
-
-    /** @brief 큐브 요소를 내는 렌더 스레드 프록시입니다. 값은 `setElements`(프레임 시작에 렌더 스레드가 적용하는 갱신)로만 바뀝니다. */
-    class TestbedDrawDemoProxy final : public IExtensionSceneProxy
-    {
-    public:
-        void setElements( const vector<ExtensionDrawElement>& listElement ) { _listElement = listElement; }
-        void collectDrawElements( ExtensionDrawCollector& outValue, const ExtensionFrameContext& frame ) const override;
-
-    private:
-        vector<ExtensionDrawElement> _listElement;
-    };
 
     /** @brief 확장 객체입니다. 등록할 때 두 패스를 선언합니다. */
     class TestbedRenderExtension final : public IRenderExtension

@@ -9,6 +9,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Reflection/InstancedStruct.h"
+#include "Engine/Data/Serialization/XML/NamedText.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
@@ -21,6 +22,30 @@
 
 namespace sw
 {
+    /** @brief 회로 루트(`<Gimmick stepTime>`)의 칸입니다. 적지 않은 칸은 이 선언의 기본값이다(`XMLFields::readProperties`). */
+    REFLECT()
+    struct GimmickRootParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Min = 0.0001, Units = s )
+        float32 _stepTime{ constant::time::kDefaultFixedStepSeconds };
+    };
+
+    /** @brief `<Node>` 의 칸입니다. id · type 말고는 모두 노드 종류의 매개변수입니다. */
+    REFLECT()
+    struct GimmickNodeParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        hashed_string _id{};
+        PROPERTY()
+        hashed_string _type{};
+        PROPERTY()
+        ExtraAttributeList<GimmickParamDef> _listParam{};
+    };
+
     namespace
     {
         struct GimmickDefInternal
@@ -187,3 +212,5 @@ namespace sw
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<GimmickDef>::load`). 접미사(`.circuit.xml`)로 가르는 종류라 타입 있는 참조(`AssetRef`)가 가리킬 수 있다. */
     SW_MODULE_SHARED_ASSET_CACHE( GimmickDef, GimmickDef, SW_GAME_API, GimmickDef::kAssetType.withLoader( AssetTypeLoader::of<GimmickDef>( MemoryTag::Game ) ) );
 } // namespace sw
+
+#include "GimmickDef.cpp.gen.inl"

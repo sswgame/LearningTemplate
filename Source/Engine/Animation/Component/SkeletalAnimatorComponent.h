@@ -441,49 +441,11 @@ namespace sw
             explicit LinkedLayerGraph( const SkeletalAnimatorComponent& owner );
         };
 
-        /**
-         * @class PoseNodeSampler
-         * @brief 포즈 노드가 입력(클립 · 블렌드 스페이스 상태 · 앞 포즈 노드)을 샘플할 때 부르는 쪽입니다. 같은 스켈레톤 · 본 LOD 마스크로 `samplePlayableIntoPose` 를 다시 부릅니다.
-         */
-        class PoseNodeSampler final : public IAnimationPoseSampler
-        {
-        public:
-            PoseNodeSampler( SkeletalAnimatorComponent& owner, const Skeleton& skeleton, const uint8* pBoneMask );
-            void samplePose( const IAnimationPlayable& playable, float32 time, Pose& inoutPose ) override;
+        class PoseNodeSampler;
 
-        private:
-            SkeletalAnimatorComponent* _pOwner;
-            const Skeleton*            _pSkeleton;
-            const uint8*               _pBoneMask;
-        };
+        class PoseNodeRootMotionSource;
 
-        /**
-         * @class PoseNodeRootMotionSource
-         * @brief 포즈 노드가 입력의 루트 모션을 물을 때 부르는 쪽입니다. `computePlayableRootMotion` 을 다시 부른다(입력이 블렌드 스페이스 · 앞 포즈 노드여도 같은 길).
-         */
-        class PoseNodeRootMotionSource final : public IAnimationRootMotionSource
-        {
-        public:
-            explicit PoseNodeRootMotionSource( const SkeletalAnimatorComponent& owner );
-            BoneTransform computeRootMotion( const IAnimationPlayable& playable, const AnimationTimeStep& step ) const override;
-
-        private:
-            const SkeletalAnimatorComponent* _pOwner;
-        };
-
-        /**
-         * @class PoseNodeCurveSink
-         * @brief 포즈 노드가 입력의 커브를 더할 때 부르는 쪽입니다. `accumulatePlayableCurves` 를 다시 부른다.
-         */
-        class PoseNodeCurveSink final : public IAnimationCurveSink
-        {
-        public:
-            explicit PoseNodeCurveSink( SkeletalAnimatorComponent& owner );
-            void accumulateCurves( const IAnimationPlayable& playable, float32 time, float32 weight ) override;
-
-        private:
-            SkeletalAnimatorComponent* _pOwner;
-        };
+        class PoseNodeCurveSink;
 
         /** @brief 열린 시퀀서 덮어쓰기 하나입니다(`openSequencerOverride`). */
         struct SequencerOverride

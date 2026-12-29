@@ -45,6 +45,28 @@
 
 namespace sw
 {
+    /** @brief 이번 프레임 수집의 입력입니다(레지스트리 목록과 지난 프레임과의 같음 여부). `populateMeshesFromScene` 이 한 번 정합니다. */
+    struct GPUSceneBuilder::MeshCollectInput
+    {
+        Scene*                                _pScene{ nullptr };
+        const PrimitiveRegistry*              _pPrimitives{ nullptr };
+        const vector<PrimitiveInstanceEntry>* _pListInstanceEntry{ nullptr };
+        uint32                                _meshCount{ 0 }; ///< 슬롯 공간에서 메시 컴포넌트 수(그 뒤가 인스턴스 배치 항목)
+        uint32                                _slotCount{ 0 };
+        bool                                  _bHasCache{ false };        ///< 지난 프레임 후보가 있다
+        bool                                  _bSetSame{ false };         ///< 레지스트리 칸 배치 세대가 같다(칸 번호가 그대로)
+        bool                                  _bPermutationSame{ false }; ///< 퍼뮤테이션 세대가 같다
+    };
+
+    /** @brief 수집 결과입니다. 두 수집(부분 · 전체)이 같은 뜻으로 채웁니다. */
+    struct GPUSceneBuilder::MeshCollectResult
+    {
+        size_t _candidateCount{ 0 };
+        bool   _bPartialDone{ false }; ///< 부분 수집으로 끝났다(false 면 전체 수집이 필요하거나 전체 수집의 결과)
+        bool   _bKeysSame{ false };    ///< 배치 키가 지난 프레임과 같다(부분: 바뀐 후보 기준, 전체: 모든 후보의 키와 자리)
+        bool   _bContentSame{ false }; ///< 내용이 지난 프레임과 같다(부분: 바뀐 후보가 없다, 전체: 모든 후보의 내용과 자리)
+    };
+
     namespace
     {
         struct GPUSceneBuilderInternal

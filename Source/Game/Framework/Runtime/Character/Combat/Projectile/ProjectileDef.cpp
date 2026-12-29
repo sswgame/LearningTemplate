@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
 
+#include "Core/Container/string.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Content/AssetTypeRegistry.h"
@@ -17,6 +18,18 @@
 
 namespace sw
 {
+    /** @brief 탄의 `<OnHit when="tag(Enemy.Armored)" call="flag.add(armorHits, 1)"/>` 한 줄의 글입니다. 읽을 때 `ProjectileHitAction` 으로 컴파일합니다. */
+    REFLECT()
+    struct ProjectileHitActionDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        string _when{}; ///< 맞은 쪽 문맥에 대한 조건식(비면 늘 부른다). 태그는 `tag(Enemy.Armored)` 로 적고 그냥 이름은 읽기 오류다
+        PROPERTY( Required )
+        string _call{}; ///< 동작의 호출(`flag.add(hits, 1)`)
+    };
+
     namespace
     {
         struct ProjectileDefInternal
@@ -193,3 +206,5 @@ namespace sw
     /** @brief `ProjectileCatalog` 의 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 어떤 파일을 어떻게 읽는지 압니다). */
     SW_MODULE_SHARED_ASSET_CACHE( Projectiles, ProjectileCatalog, SW_GAME_API, ProjectileCatalog::kAssetType.withLoader( AssetTypeLoader::of<ProjectileCatalog>( MemoryTag::Game ) ) );
 } // namespace sw
+
+#include "ProjectileDef.cpp.gen.inl"

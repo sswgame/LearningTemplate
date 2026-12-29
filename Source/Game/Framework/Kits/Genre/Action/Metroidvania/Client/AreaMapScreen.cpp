@@ -1,25 +1,39 @@
 #include "pch.h"
 
-#include "Game/Framework/Kits/Genre/Action/Metroidvania/Client/AreaMapScreen.h"
-
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Memory/Memory.h"
 
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/UI/Interface/WidgetVisibility.h"
 #include "Engine/UI/Layout/WidgetLayoutSlot.h"
+#include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/Widget/BorderPanel.h"
 #include "Engine/UI/Widget/TextWidget.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 
+#include "Game/Framework/Kits/Genre/Action/Metroidvania/Client/AreaMapDesc.h"
 #include "Game/Framework/Runtime/World/Land/AreaGraph.h"
 
 namespace sw
 {
     namespace
     {
+        /**
+         * @class AreaMapScreen
+         * @brief 문서의 `Map` 패널에 방과 표시를 짓는 화면입니다(`AreaMapDesc::open` 이 연다). `Map` 의 슬롯은 크기를 고정해야 합니다(`_widthOverride` · `_heightOverride`). 문서의 `Close` 는 기반이 닫는다.
+         */
+        class AreaMapScreen : public UIScreen
+        {
+        public:
+            static constexpr const utf8* kMapName = "Map";
+
+            AreaMapScreen( const UIScreenDef& desc, unique_ptr<Widget> root );
+            ~AreaMapScreen() override;
+        };
+
         struct AreaMapScreenInternal
         {
             static constexpr const utf8* kMarkerClass = "areamarker";

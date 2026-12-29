@@ -16,6 +16,16 @@
 
 namespace sw
 {
+    /** @brief 루트 `<BattleRoyaleCatalog>` 의 속성입니다. */
+    REFLECT()
+    struct BattleRoyaleCatalogRootDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Min = 1.0 )
+        float32 _mapSize{ 1000.0f };
+    };
+
     BattleRoyaleCatalog::BattleRoyaleCatalog()
         : _bombing{}
         , _season{}
@@ -96,3 +106,5 @@ namespace sw
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<BattleRoyaleCatalog>::load`). */
     SW_MODULE_SHARED_ASSET_CACHE( BattleRoyaleCatalog, BattleRoyaleCatalog, SW_KIT_API, BattleRoyaleCatalog::kAssetType.withLoader( AssetTypeLoader::of<BattleRoyaleCatalog>( MemoryTag::Game ) ) );
 } // namespace sw
+
+#include "BattleRoyaleCatalog.cpp.gen.inl"

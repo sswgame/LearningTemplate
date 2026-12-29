@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
@@ -7,15 +8,17 @@
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
+#include "Engine/UI/Interface/UIViewModel.h"
+#include "Engine/UI/Interface/WidgetVisibility.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
 #include "Game/Framework/Client/View/PrefabViewPool.h"
-#include "Game/Framework/Kits/Genre/Strategy/SideScrollConquest/Client/ConquestHUDViewModel.h"
 #include "Game/Framework/Kits/Genre/Strategy/SideScrollConquest/Component/ConquestGameModeComponent.h"
 #include "Game/Framework/Kits/Genre/Strategy/SideScrollConquest/ConquestCatalog.h"
+#include "Game/Framework/Runtime/Base/GameMode/MatchHUDViewModel.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -25,6 +28,33 @@ namespace sw
     class ConquestGameModeComponent;
     class ConquestHUDViewModel;
     class GameObjectManager;
+
+    /**
+     * @class ConquestHUDViewModel
+     * @brief 정복 HUD 의 뷰모델입니다. `ConquestViewComponent` 가 소유하고 `IHUDViewModelBinder` 로 HUD 화면에 겁니다.
+     * @details `set` 은 값이 같으면 알리지 않으므로 매 프레임 넣어도 바인딩은 바뀐 칸만 씁니다. 게임 스레드만.
+     */
+    REFLECT( DisplayName = "SideScrollConquest HUD View Model" )
+    class ConquestHUDViewModel : public MatchHUDViewModel
+    {
+    public:
+        REFLECT_BODY( Override );
+
+        PROPERTY( DisplayName = "Territory" )
+        int32 _territory{ 0 }; ///< 내 거점 수입니다
+        PROPERTY( DisplayName = "Site Count" )
+        int32 _siteCount{ 0 }; ///< 모든 거점 수입니다
+        PROPERTY( DisplayName = "Squad" )
+        int32 _squad{ 0 }; ///< 부대원 수입니다
+        PROPERTY( DisplayName = "Population" )
+        int32 _population{ 0 }; ///< 인구입니다(훈련 대기 포함)
+        PROPERTY( DisplayName = "Population Cap" )
+        int32 _populationCap{ 0 }; ///< 인구 한도입니다
+        PROPERTY( DisplayName = "Resource" )
+        int32 _resource{ 0 }; ///< 훈련에 쓰는 자원입니다
+        PROPERTY( DisplayName = "Health Ratio", Min = 0.0, Max = 1.0, Units = ratio )
+        float32 _healthRatio{ 0.0f }; ///< 지휘관 체력 비율(0..1, 막대)입니다
+    };
 
     /**
      * @class ConquestViewComponent

@@ -139,14 +139,7 @@ namespace sw
         const hashed_string&   getFilter() const { return _filter; }
 
     private:
-        /** @brief 동작 메뉴가 고른 것입니다. 메뉴를 닫으면 지워지므로 닫기 전에 읽습니다(`takeMenuTarget`). */
-        struct MenuTarget
-        {
-            hashed_string _formID{};           ///< 고른 진화 분기(없으면 빈 이름)
-            int32         _slot{ kNoSlot };    ///< 메뉴를 연 칸
-            int32         _gemSlot{ kNoSlot }; ///< 메뉴를 열 때 집고 있던 칸
-            int32         _lock{ 0 };          ///< 재설정에서 남길 앞줄 수
-        };
+        struct MenuTarget;
 
         /** @brief 동작 메뉴의 대상을 읽고 메뉴를 닫습니다. 캐릭터가 없거나 메뉴를 연 칸이 없으면 nullopt 입니다. */
         [[nodiscard]] optional<MenuTarget> takeMenuTarget();

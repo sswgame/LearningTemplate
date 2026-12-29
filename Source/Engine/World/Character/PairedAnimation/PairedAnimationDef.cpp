@@ -15,6 +15,16 @@
 
 namespace sw
 {
+    /** @brief 파일 루트(`<PairedAnimation duration>`)의 칸입니다. */
+    REFLECT()
+    struct PairedAnimationRootParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Units = s )
+        Duration _duration{};
+    };
+
     namespace
     {
         struct PairedAnimationDefInternal
@@ -341,3 +351,5 @@ namespace sw
         { return lhs._time < rhs._time; } );
     }
 } // namespace sw
+
+#include "PairedAnimationDef.cpp.gen.inl"

@@ -58,18 +58,6 @@ namespace sw::editor
         int32 _count{ 1 }; ///< 누름 수 — 2 면 더블클릭(Playwright clickCount). 더블클릭은 이것으로 적는다(클릭 두 단계를 잇달아 두면 벽시계 간격에 달린다)
     };
 
-    /** @brief `EditorDropFiles` 의 인자입니다 — OS 파일 끌어 놓기 흉내(`EditorAutomationInput::dropFiles`). */
-    REFLECT()
-    struct SW_EDITOR_API EditorDropFilesParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _mark{}; ///< 놓을 자리(레이블 가운데)
-        PROPERTY( Required )
-        string _files{}; ///< `;` 로 나눈 원본 파일 — 에셋 id(`dev/engine/automation/engine/…`) 또는 절대 경로(`asset.import` 와 같은 읽기). 없는 파일도 그대로 놓는다(받는 쪽이 거른다)
-    };
-
     /** @brief `EditorDrag` 의 인자입니다. 끝은 `toMark` 또는 이동량(`dx` · `dy`) 하나로 적습니다. */
     REFLECT()
     struct SW_EDITOR_API EditorDragParams
@@ -106,28 +94,6 @@ namespace sw::editor
         optional<bool> _release{}; ///< 적었는지가 뜻이다(`EditorHover release="true"`)
     };
 
-    /** @brief `EditorText` 의 인자입니다. */
-    REFLECT()
-    struct SW_EDITOR_API EditorTextParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _value{}; ///< 칠 글. 에셋은 `guid:<32자>` 로 적고 치기 전에 지금 경로로 푼다
-    };
-
-    /** @brief `EditorSelfTest` 의 인자입니다. */
-    REFLECT()
-    struct SW_EDITOR_API EditorSelfTestParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required, Name = "everyBackend" )
-        bool _bEveryBackend{ false }; ///< 판정이 백엔드에 달렸는지(`AutomationEveryBackendParams` 와 같은 칸). 적지 않으면 한 백엔드에서만 조용히 돌아 GPU 수명 결함을 놓치므로 필수다
-        PROPERTY( Required )
-        string _filter{}; ///< `TestRunner` 거르개. 에디터 프레임이 있어야 하는 케이스 모두는 `[editorApp]`(`EditorSelfTestCase::kDefaultFilter`)
-    };
-
     /** @brief `EditorKey` 의 인자입니다. */
     REFLECT()
     struct SW_EDITOR_API EditorKeyParams
@@ -138,32 +104,6 @@ namespace sw::editor
         string _key{};
         PROPERTY()
         EditorPressState _state{ EditorPressState::Tap };
-    };
-
-    /** @brief `EditorExpectObject` 의 인자입니다. 적지 않으면 한 개, 선택 검사 없음입니다. */
-    REFLECT()
-    struct SW_EDITOR_API EditorExpectObjectParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _name{};
-        PROPERTY()
-        uint32 _count{ 1 };
-        PROPERTY()
-        string _component{};
-        PROPERTY( Max = 1 )
-        uint32 _selected{ 0 }; ///< 1 이면 그 오브젝트가 선택돼 있어야 한다
-    };
-
-    /** @brief `EditorExpectDockLayout` 의 인자입니다. 0 이면 기본 최소 변입니다. */
-    REFLECT()
-    struct SW_EDITOR_API EditorDockLayoutParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        uint32 _minNodeSize{ 0 };
     };
 
     /** @brief `CaptureEditorUI` 칸의 "상한을 적지 않음" 입니다 — `Min` 은 적힌 값만 보므로 음수 초기값이 곧 적지 않음입니다. */
@@ -181,23 +121,6 @@ namespace sw::editor
         float32 _maxMagentaFraction{ kEditorCaptureNoLimit };
         PROPERTY( Min = 0 )
         float32 _maxClippedWindows{ kEditorCaptureNoLimit };
-    };
-
-    /** @brief `EditorWheel` 의 인자입니다. */
-    REFLECT()
-    struct SW_EDITOR_API EditorWheelParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        float32 _dy{ 0.0f }; ///< 휠 눈금. 양수가 위
-    };
-
-    /** @brief 인자가 없는 에디터 단계의 스키마입니다. */
-    REFLECT()
-    struct SW_EDITOR_API EditorNoParams
-    {
-        REFLECT_BODY();
     };
 
     /** @struct EditorScenarioStepValidation @brief 에디터 시나리오 단계의 속성 읽기와 검사 함수 모음입니다. */

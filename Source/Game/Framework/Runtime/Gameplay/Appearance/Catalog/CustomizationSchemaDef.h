@@ -12,7 +12,6 @@
 #include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Asset/PrefabAssetType.h"
 
 #include "Game/Framework/Runtime/Base/GameData/CustomizationValueSet.h"
@@ -101,112 +100,6 @@ namespace sw
         bool isSectionTargeted() const { return _listInclude.empty() == false || _listExclude.empty() == false; }
         /** @brief 구간 @p section 이 이 드라이브의 대상이면 true 입니다 — `include`(비면 모두) 안이고 `exclude` 밖이며, 염색이면 `dyeable` 구간이다(해석과 편집 창 강조가 같은 판정을 쓴다). */
         bool isDrivenSection( const AppearanceSectionDef& section ) const;
-    };
-
-    /**
-     * @brief 매개변수 원소(`<Slider>` · `<Color>` · `<Choice>` · `<Attachment>`)가 모두 받는 칸입니다.
-     * @details `default` 는 종류마다 꼴이 달라(수 · 색 · 선택지 이름) 파생 구조체가 저마다 갖는다. 받지 않는 칸은 칸 읽기가 오류로 낸다(언리얼의 기반 USTRUCT 와 파생 USTRUCT, Godot 의 Resource 상속과 같은 자리).
-     */
-    REFLECT()
-    struct SW_GAME_API CustomizationParamEntryParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _name{};
-        PROPERTY()
-        hashed_string _category{};
-        PROPERTY()
-        hashed_string _symmetry{};
-    };
-
-    /** @brief `<Slider>` 의 칸입니다. */
-    REFLECT()
-    struct SW_GAME_API CustomizationSliderParams : public CustomizationParamEntryParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        float32 _min{ 0.0f };
-        PROPERTY()
-        float32 _max{ 1.0f };
-        PROPERTY()
-        optional<float32> _default{}; ///< 적지 않으면 범위의 아래 끝
-    };
-
-    /** @brief `<Color>` 의 칸입니다. */
-    REFLECT()
-    struct SW_GAME_API CustomizationColorParams : public CustomizationParamEntryParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        hashed_string _palette{}; ///< 고를 수 있는 견본 묶음(`<Palette id>`). 비어 있으면 자유 색
-        PROPERTY()
-        float4 _default{ 1.0f, 1.0f, 1.0f, 1.0f };
-    };
-
-    /** @brief `<Choice>` 의 칸입니다. */
-    REFLECT()
-    struct SW_GAME_API CustomizationChoiceParams : public CustomizationParamEntryParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        optional<hashed_string> _default{}; ///< 선택지 이름. 적지 않으면 첫 선택지
-    };
-
-    /** @brief `<Attachment>` 의 칸입니다. */
-    REFLECT()
-    struct SW_GAME_API CustomizationAttachmentParams : public CustomizationChoiceParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        hashed_string _socket{};
-    };
-
-    /** @brief 선택지(`<Option …/>`)의 칸입니다(파일 스키마 — 회전은 파일 글 그대로 도 단위). */
-    REFLECT()
-    struct SW_GAME_API CustomizationOptionParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _name{};
-        PROPERTY()
-        hashed_string _visual{};
-        PROPERTY()
-        hashed_string _variant{};
-        PROPERTY()
-        hashed_string _materialVariant{};
-        PROPERTY()
-        hashed_string _voiceSound{};
-        /** @brief 소켓에 붙일 프리팹입니다 — 저장 꼴은 GUID 참조(`AssetRefBase`, 같은 이름의 다른 칸과 저장 꼴이 같다). */
-        PROPERTY()
-        AssetRef<PrefabAsset> _prefab;
-        PROPERTY()
-        hashed_string _sprite{};
-        PROPERTY( Units = m )
-        float3 _offset{};
-        PROPERTY()
-        EulerAngles _rotation{};
-    };
-
-    /** @brief 조건(`<Condition parameter options min max/>`)의 칸입니다. 구간은 적지 않으면 대상 슬라이더의 범위다. */
-    REFLECT()
-    struct SW_GAME_API CustomizationConditionParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _parameter{};
-        PROPERTY()
-        optional<float32> _min{};
-        PROPERTY()
-        optional<float32> _max{};
-        PROPERTY( Name = "options" )
-        vector<hashed_string> _listChoice{}; ///< 선택지 이름 목록(대상 매개변수의 항목인지는 읽은 뒤 본다)
     };
 
     /** @brief 고르기와 부착의 항목 하나입니다. 비워 둔 항목은 그 효과가 없다는 뜻입니다. */

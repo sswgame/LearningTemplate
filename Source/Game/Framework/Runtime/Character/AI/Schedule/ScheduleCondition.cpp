@@ -21,8 +21,51 @@
 
 namespace sw
 {
+    /** @brief 때 목록을 받는 조건의 칸입니다(`phase(Dawn, Day)`). */
+    REFLECT()
+    struct ScheduleDayPhaseParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        vector<DayPhase> _listPhase{};
+    };
+
+    /** @brief 수 목록을 받는 조건의 칸입니다(`dayOfSeason(1, 2, 5)`, `week(1, 3)`). */
+    REFLECT()
+    struct ScheduleNumberListParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        vector<int32> _listValue{};
+    };
+
+    /** @brief 계절을 넘나드는 날짜 범위의 칸입니다(`date(fromSeason=Spring, fromDay=20, toSeason=Summer, toDay=5)`). 날이 0 이면 그쪽 한계가 없습니다. */
+    REFLECT()
+    struct ScheduleDateParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        hashed_string _fromSeason{};
+        PROPERTY( Min = 0 )
+        int32 _fromDay{ 0 };
+        PROPERTY()
+        hashed_string _toSeason{};
+        PROPERTY( Min = 0 )
+        int32 _toDay{ 0 };
+    };
+
     namespace
     {
+        /** @brief 달력 이름가 읽는 칸입니다. */
+        struct ScheduleConditionSlot
+        {
+            using Type                      = const ScheduleConditionContext;
+            static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "SCHD" );
+        };
+
         struct ScheduleConditionInternal
         {
             static constexpr int32 kMaxDayOfSeason = 366;
@@ -357,3 +400,5 @@ namespace sw
     SW_CONDITION( date, ScheduleDateParams, &ScheduleConditionInternal::readDate );
     SW_CONDITION( affinity, EmptyParams, &ScheduleConditionInternal::readAffinity );
 } // namespace sw
+
+#include "ScheduleCondition.cpp.gen.inl"

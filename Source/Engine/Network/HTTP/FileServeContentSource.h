@@ -67,15 +67,7 @@ namespace sw
         const DevCounter& getReceivedChunkCount() const { return _receivedChunkCount; }
 
     private:
-        /** @brief `/stat` 의 답입니다. */
-        struct RemoteStat
-        {
-            uint64                  _sizeBytes{ 0 };
-            uint64                  _modifiedNanos{ 0 };
-            optional<FileEntryType> _type{ nullopt };
-
-            bool operator==( const RemoteStat& other ) const { return _sizeBytes == other._sizeBytes && _modifiedNanos == other._modifiedNanos && _type == other._type; }
-        };
+        struct RemoteStat;
 
         /** @brief 경로 @p path 를 서버 상대 경로로 옮깁니다. 걸린 폴더 밖이면 false 입니다. */
         [[nodiscard]] bool tryMapToRelative( string_view path, string& outRelative ) const;

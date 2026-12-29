@@ -31,7 +31,7 @@
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/ControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
-#include "Game/Samples/Hub/Shooter3D/ShooterAutoAimControllerComponent.h"
+#include "Game/Samples/Hub/Shooter3D/ShooterAutoPlayParams.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterPlayerComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterViewComponent.h"

@@ -16,6 +16,14 @@
 
 namespace sw
 {
+    /** @brief 차지 일이 완료로 넘기는 값입니다. */
+    struct ServiceScheduler::ClaimReport
+    {
+        uint64           _runToken{ 0 };
+        UnixMilliseconds _retryAt{}; ///< Busy 일 때만 — 다른 서버의 임대가 끝나는 시각이다
+        ClaimResult      _result{ ClaimResult::Retry };
+    };
+
     namespace
     {
         /** @brief 일정 차지(`service_schedule`) 키 `<작업 id>/<회차 시각 16진>` 입니다. 회차마다 한 서버만 차지한다. 작업 id 는 접두로 열거하지 않아 '/' 를 담아도 되는 경로 칸이다. */

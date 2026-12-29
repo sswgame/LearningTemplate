@@ -3,6 +3,7 @@
 #include "Engine/Network/Session/NetSessionSubsystem.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
@@ -47,6 +48,33 @@
 
 namespace sw
 {
+    /** @brief 샤드 하나의 운영 지표 시리즈입니다(레지스트리가 소유 — 걸지 않았으면 모두 nullptr). */
+    struct NetSessionSubsystem::ShardMetrics
+    {
+        MetricGauge*                                   _pConnectionGauge{ nullptr };              ///< net_connections
+        MetricCounter*                                 _pRejectedCounter{ nullptr };              ///< net_rejected_packets_total
+        MetricCounter*                                 _pAuthenticationFailureCounter{ nullptr }; ///< net_authentication_failures_total
+        MetricCounter*                                 _pReplayRejectedCounter{ nullptr };        ///< net_replay_rejected_packets_total
+        EnumArray<NetDisconnectReason, MetricCounter*> _arrDisconnectCounter{};                   ///< net_disconnects_total, 사유가 첨자(None 은 비었다)
+    };
+
+    /** @brief 표의 방문자 — 종류 하나를 세션의 `receive` 오버로드로 넘긴다(지역 클래스는 템플릿 멤버를 가질 수 없어 여기 둔다). */
+    struct NetSessionSubsystem::EngineMessageHandler::ReceiveVisitor
+    {
+        NetSessionSubsystem&     _session;
+        const NetMessageContext& _context;
+        BitReader&               _body;
+
+        template <typename TMessage>
+        NetHandleResult visit()
+        {
+            if constexpr ( NetMessageTraits<TMessage>::template isHandledBy<NetSessionSubsystem>() )
+                return NetMessageDelivery::deliver<TMessage>( _session, _context, _body );
+            else
+                return NetHandleResult::Handled; // 마스크 밖이라 오지 않는다
+        }
+    };
+
     namespace
     {
         struct NetSessionSubsystemInternal

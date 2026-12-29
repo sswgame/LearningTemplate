@@ -77,7 +77,6 @@
 #include "Engine/System/Config/GameConfig.h"
 #include "Engine/System/Config/GameSelection.h"
 #include "Engine/System/Config/Pack/PackEngineSettings.h"
-#include "Engine/System/Launch/HeadlessSubsystem.h"
 #include "Engine/System/Module/ModuleAutoRegisterHeads.h"
 #include "Engine/System/Subsystem/CommandLineSubsystem.h"
 #include "Engine/System/Subsystem/ContentRootSubsystem.h"

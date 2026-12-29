@@ -25,22 +25,12 @@
 #include "Engine/Base/EngineFwd.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
-#include "Engine/Data/Serialization/XML/NamedText.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
     class ValidationContext;
-    /** @brief 회로 루트(`<Gimmick stepTime>`)의 칸입니다. 적지 않은 칸은 이 선언의 기본값이다(`XMLFields::readProperties`). */
-    REFLECT()
-    struct SW_GAME_API GimmickRootParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Min = 0.0001, Units = s )
-        float32 _stepTime{ constant::time::kDefaultFixedStepSeconds };
-    };
 
     class XMLCatalogRoot;
     class XMLDocument;
@@ -56,20 +46,6 @@ namespace sw
         hashed_string _name{};
         PROPERTY()
         string _text{};
-    };
-
-    /** @brief `<Node>` 의 칸입니다. id · type 말고는 모두 노드 종류의 매개변수입니다. */
-    REFLECT()
-    struct SW_GAME_API GimmickNodeParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        hashed_string _id{};
-        PROPERTY()
-        hashed_string _type{};
-        PROPERTY()
-        ExtraAttributeList<GimmickParamDef> _listParam{};
     };
 
     /** @brief 노드 하나입니다. 회로 안에서 유일한 id, 종류 이름, 매개변수를 담습니다. */

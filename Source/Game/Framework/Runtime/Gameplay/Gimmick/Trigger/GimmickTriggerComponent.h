@@ -26,30 +26,6 @@ namespace sw
     class OccupantIndex;
 
     /**
-     * @class TriggerWeightOverrideComponent
-     * @brief 눌림판이 측정하는 무게입니다. 데이터로 덮어쓸 때 씁니다. 없으면 강체(`RigidBodyComponent`, `RigidBody2DComponent`)의 질량을 쓰고, 그것도 없으면 트리거의 기본 무게를 씁니다.
-     */
-    REFLECT( Category = "Gimmick", DisplayName = "Gimmick Weight", Tooltip = "Weight a pressure plate measures for this object" )
-    class SW_GAME_API TriggerWeightOverrideComponent : public Component
-    {
-    public:
-        REFLECT_BODY();
-
-        explicit TriggerWeightOverrideComponent( GameObject& owner )
-            : Component{ owner }
-        {
-        }
-        ~TriggerWeightOverrideComponent() override = default;
-
-        float32 getWeight() const { return _weight; }
-        void    setWeight( float32 weight ) { _weight = weight; }
-
-    private:
-        PROPERTY( Category = "Gimmick", DisplayName = "Weight", Min = 0.0, Units = kg )
-        float32 _weight{ 1.0f };
-    };
-
-    /**
      * @brief 트리거에서 한 번 읽은 충격 몫입니다. 회로 틱이 `peekDamage` · `peekUses` 로 읽고(남의 오브젝트라 틱에서는 쓰지 않는다)
      *        틱 뒤에 `acknowledgeDamage` · `acknowledgeUses` 로 그만큼만 비운다 — 그 사이 들어온 충격은 다음 틱에 남는다.
      */

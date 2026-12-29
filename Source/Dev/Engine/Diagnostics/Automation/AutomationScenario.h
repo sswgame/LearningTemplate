@@ -58,19 +58,6 @@ namespace sw
         ScenePlaying,    ///< 활성 씬의 오브젝트 매니저가 플레이를 시작했고 로딩 화면(UI Loading 층)이 걷힌 첫 프레임(기본)
     };
 
-    /**
-     * @struct AutomationStepAttributes
-     * @brief 단계 원소의 속성 전부입니다. 단계 종류가 원소 이름이라 속성 이름은 단계마다 다르다 — 열린 이름 목록으로 받아 두고 단계 처리기가 제 구조체로 읽는다(`AutomationStep::readProperties`).
-     */
-    REFLECT()
-    struct SW_DEV_ENGINE_API AutomationStepAttributes
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        ExtraAttributeList<NamedText> _listAttribute{};
-    };
-
     class ValidationContext;
     /** @brief 시나리오 하나가 쓰는 폴더의 원본과 사본입니다(`<Scratch from as>`). 둘 다 에셋 id 입니다. */
     struct SW_DEV_ENGINE_API AutomationScratchFolder
@@ -239,44 +226,6 @@ namespace sw
         [[nodiscard]] expected<uint32> selectScale( uint32 requestedScale ) const;
         /** @brief 첫 규모를 잰 뒤 같은 프로세스에서 이어 잴 규모(작은 값부터)입니다. @p request 가 규모를 골랐거나 재지 않는 실행이면 비어 있습니다. */
         [[nodiscard]] vector<uint32> collectRemainingScales( const AutomationLoadRequest& request ) const;
-    };
-
-    /**
-     * @struct AutomationScenarioRoot
-     * @brief `<Scenario>` 루트 속성의 스키마입니다 — 받는 속성 · 범위는 `PROPERTY` 가 정한다(`AutomationLoad` · 단계 인자와 같은 읽기).
-     * @details 적었는지가 뜻을 가르거나 기본값이 `AutomationScenario` 에 있는 칸은 optional 이다(기본값을 이 구조체에 또 적지 않는다). 칸 사이 · 상수와의 비교는 읽는 쪽이 본다.
-     */
-    REFLECT()
-    struct SW_DEV_ENGINE_API AutomationScenarioRoot
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Tooltip = "Scenario name; names the report and the output folder (required)" )
-        string _name{};
-        PROPERTY( Min = 0, Units = s, Tooltip = "Fixed simulation step in seconds, more than zero; declaring it enables <AdvanceSimulation>" )
-        optional<float32> _fixedDelta{};
-        PROPERTY( Min = 0, Max = 2147483647, Tooltip = "Frame limit of the written frames" )
-        optional<uint32> _timeoutFrames{};
-        PROPERTY( Min = 0, Max = 2147483647, Tooltip = "Frames to wait for the start condition" )
-        optional<uint32> _startTimeoutFrames{};
-        PROPERTY( Units = s, Tooltip = "Wall clock limit from start to end, more than zero and below the clock-hold timeout" )
-        optional<Duration> _wallTimeout{};
-        PROPERTY( Name = "startAfter" )
-        optional<AutomationStartCondition> _startCondition{};
-        PROPERTY( Name = "input", Tooltip = "exclusive (default) or mixed" )
-        string _inputMode{};
-        PROPERTY( Name = "requireForeground", Tooltip = "Needs the window in the foreground; needs input=\"mixed\"" )
-        optional<bool> _bRequiresForeground{};
-        PROPERTY( Name = "editor", Tooltip = "Runs with the editor enabled" )
-        optional<bool> _bRequiresEditor{};
-        PROPERTY( Name = "present", Tooltip = "Presents the drawn frames on screen even when unattended" )
-        optional<bool> _bPresents{};
-        PROPERTY( Name = "presentCapture", Tooltip = "Keeps the Present capture on during the scenario (default true)" )
-        optional<bool> _bKeepsPresentCapture{};
-        PROPERTY( Name = "compilesShaders", Tooltip = "The scenario edits shaders or materials and compiles them; without it a shader that is not baked is an error" )
-        optional<bool> _bAllowsShaderCompile{};
-        PROPERTY( Name = "needsModule", Tooltip = "Modules that must all be enabled, comma separated" )
-        optional<string> _requiredModules{}; ///< 적었는지가 뜻이다(적고 비우면 오류)
     };
 
     /**

@@ -11,6 +11,22 @@
 
 namespace sw
 {
+    /** @brief 피팅 테이블 파일 루트(`<FitTables>`)입니다. 종류마다 되풀이하는 자식 원소이고 종류 안의 차례가 테이블 순서다. */
+    REFLECT()
+    struct FitTablesRootParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( XMLForm = Repeated, Name = "Layer" )
+        vector<FitLayerDef> _listLayer{};
+        PROPERTY( XMLForm = Repeated, Name = "Region" )
+        vector<BodyRegionDef> _listRegion{};
+        PROPERTY( XMLForm = Repeated, Name = "Profile" )
+        vector<FitProfileDef> _listProfile{};
+        PROPERTY( XMLForm = Repeated, Name = "Interaction" )
+        vector<FitInteractionDef> _listInteraction{};
+    };
+
     optional<float32> FitInteractionDef::findArgument( const hashed_string& name ) const
     {
         const FitArgument* pArgument = VectorUtil::findBy<&FitArgument::_name>( _listArgument, name );
@@ -170,3 +186,5 @@ namespace sw
         }
     }
 } // namespace sw
+
+#include "FitTables.cpp.gen.inl"

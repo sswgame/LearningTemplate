@@ -15,6 +15,22 @@
 
 namespace sw
 {
+    /** @brief 외형 프리셋 세이브 본문(JSON)입니다. 판(`_formatVersion`)이 `UserAppearancePresetStore::kFormat` 의 판이 아니면 읽지 않습니다. */
+    REFLECT()
+    struct UserAppearancePresetFile
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        int32 _formatVersion{ 0 }; ///< 세이브 판
+
+        PROPERTY()
+        vector<UserAppearancePresetRecord> _listPreset; ///< 저장한 순서의 프리셋
+
+        /** @brief 같은 이름의 프리셋 둘과 빈 이름을 거절합니다 — 이름으로 찾으므로 뒤 것은 고르거나 지울 수 없다(`ConfigSubsystem::readConfigJSON` 이 부른다). */
+        void validate( ValidationContext& context ) const;
+    };
+
     namespace
     {
         struct UserAppearancePresetStoreInternal
@@ -161,3 +177,5 @@ namespace sw
         return true;
     }
 } // namespace sw
+
+#include "UserAppearancePresetStore.cpp.gen.inl"

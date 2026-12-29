@@ -93,6 +93,42 @@
 
 namespace sw
 {
+    /** @brief 멀티 드로우 한 번에 묶는 배치 수와, 다음 배치가 묶이지 못한 까닭입니다(목록 끝이면 `None`). */
+    struct FrameRecorder::DrawGroup
+    {
+        uint32         _count{ 1 };
+        DrawGroupBreak _break{ DrawGroupBreak::None };
+    };
+
+    /** @brief `drawGPUBatches` 가 한 패스 동안 들고 가는 값입니다 — 그릴 배치 · 입자 자리, 지금 걸린 PSO · 정점 버퍼, 입자 커서, 그린 호출 수. */
+    struct FrameRecorder::BatchDrawState
+    {
+        vector_reference<const ShadowTileRef>              _listShadowTile{}; ///< 비어 있지 않으면 묶음마다 이 타일들을 차례로 그린다(타일 칸 뷰포트 · 루트 상수의 타일 원소 · 그 타일 슬롯의 인자)
+        vector_reference<const GPUMeshBatch>               _listBatch{};
+        const GPUMeshBatchPSO*                             _pBatchPSO{ nullptr }; ///< 지금 바퀴(보기 모드)의 변형 조건별 PSO(`FramePSOManager::tryGetBatchPSORow`)
+        span<const uint32>                                 _listVariant{};        ///< 배치 번호 → 변형 조건 번호
+        vector_reference<const GPUMeshBatchBinding>        _listBinding{};        ///< `_listBatch` 와 같은 구간의 렌더 쪽 값(`GPUScene::getOpaqueBatchBindings`)
+        vector_reference<const GPUTransparentParticleSlot> _listParticleSlot{};
+        const vector<uint32>*                              _pOrder{ nullptr }; ///< 추가 뷰의 투명 패스가 도는 배치 순서(없으면 배치 번호 순서)
+        RHIPipelineStateHandle                             _boundPSO{ 0 };     ///< 묶음이 슬롯 1 과 함께 건 PSO(배치마다 다를 수 있어 바뀔 때만 다시 건다). 패스 PSO 로 채우지 않는다 — 첫 묶음이 슬롯 1 을 걸어야 한다
+        RHIBufferHandle                                    _boundVertexBuffer{ 0 };
+        RHIBufferHandle                                    _slotStream{ 0 }; ///< 인스턴스 슬롯 스트림(슬롯 1)
+        RHIBufferHandle                                    _argsBuffer{ 0 }; ///< 모든 컬링 슬롯의 간접 인자
+        uint32                                             _argsBase{ 0 };   ///< 이 패스의 슬롯 구간이 시작하는 원소(`GPUCullLayout::getArgsBase`)
+        hashed_string                                      _passType{};
+        const MaterialPassFilter*                          _pMaterialFilter{ nullptr };              ///< 이 패스가 그리는 머티리얼(패스 서술의 거르기 · 서술이 없으면 표의 기본값)
+        ShadowCasterFilter                                 _casterFilter{ ShadowCasterFilter::All }; ///< 그림자 캐시의 정적 · 움직임 거르기(패스 컨텍스트의 값)
+        uint8                                              _highlightStyleFilter{ 0 };               ///< 강조 패스가 그리는 방식의 비트(`shouldDrawHighlightBatch`). 0 이면 거르지 않는다
+        uint32                                             _batchOffset{ 0 };                        ///< 간접 인자 슬롯의 시작(불투명 다음 투명)
+        uint32                                             _particleSlotCursor{ 0 };
+        uint32                                             _drawCallCount{ 0 };
+        bool                                               _bMerge{ false };        ///< 연속 배치를 멀티 드로우 한 번으로 묶는지
+        bool                                               _bMeshletDraws{ false }; ///< 지금 바퀴가 meshlet 배치를 meshlet 인자로 그리는지(뒷면 컬링 패스 · Lit — 컬링 슬롯에 인자가 없으면 배치 인자)
+
+        /** @brief @p batchIndex 배치를 그릴 PSO 입니다. */
+        const GPUMeshBatchPSO& getBatchPSO( uint32 batchIndex ) const;
+    };
+
     // PassCB g_DisplayOutput 의 y(톤 곡선) · w(화면 버퍼)는 열거 값 그대로 간다 — 셰이더 번호(binding_slots.hlsli)와 어긋나면 여기서 컴파일이 멈춘다.
     static_assert( static_cast<uint32>( RenderViewScreenBuffer::None ) == SW_SCREEN_BUFFER_NONE && static_cast<uint32>( RenderViewScreenBuffer::AmbientOcclusion ) == SW_SCREEN_BUFFER_AMBIENT_OCCLUSION );
     static_assert( static_cast<uint32>( RenderViewScreenBuffer::Velocity ) == SW_SCREEN_BUFFER_VELOCITY && static_cast<uint32>( RenderViewScreenBuffer::PreTonemapHDRColor ) == SW_SCREEN_BUFFER_PRE_TONEMAP_HDR_COLOR );

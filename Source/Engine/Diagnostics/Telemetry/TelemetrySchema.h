@@ -33,16 +33,6 @@ namespace sw
         Count, ///< 끝 표식입니다. 형식이 아닙니다.
     };
 
-    /** @brief 스키마 파일 루트(`<TelemetrySchema version>`)의 칸입니다. 적지 않으면 첫 판(0)이다. */
-    REFLECT()
-    struct SW_API TelemetrySchemaRootParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Min = 0 )
-        int32 _version{ 0 };
-    };
-
     /** @brief 사건 필드 하나입니다. */
     REFLECT()
     struct SW_API TelemetryFieldDef

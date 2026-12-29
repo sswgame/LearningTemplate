@@ -15,6 +15,20 @@
 
 namespace sw
 {
+    /** @brief `<ScavengerCatalog>` 루트 속성의 스키마입니다. */
+    REFLECT()
+    struct ScavengerRootDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( DefaultName, Name = "terminalShop" )
+        hashed_string _terminalShopID{ "terminal" }; ///< 터미널 상점 id
+        PROPERTY( DefaultName )
+        hashed_string _currency{ "Credits" };
+        PROPERTY( Min = 1.0 )
+        float32 _crewHealth{ 100.0f };
+    };
+
     ScavengerCatalog::ScavengerCatalog()
         : _terminalShopID{ ScavengerRootDef{}._terminalShopID }
         , _currency{ ScavengerRootDef{}._currency }
@@ -83,3 +97,5 @@ namespace sw
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<ScavengerCatalog>::load`). */
     SW_MODULE_SHARED_ASSET_CACHE( ScavengerCatalog, ScavengerCatalog, SW_KIT_API, ScavengerCatalog::kAssetType.withLoader( AssetTypeLoader::of<ScavengerCatalog>( MemoryTag::Game ) ) );
 } // namespace sw
+
+#include "ScavengerCatalog.cpp.gen.inl"

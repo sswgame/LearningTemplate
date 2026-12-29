@@ -15,6 +15,18 @@
 
 namespace sw
 {
+    /** @brief `<PartySeries>` 루트의 속성입니다. */
+    REFLECT()
+    struct PartyRoundSeriesRootParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Min = 1 )
+        int32 _winScore{ 1 };
+        PROPERTY( Name = "placementPoints" )
+        vector<int32> _listPlacementPoint{}; ///< 비면 기본 설정의 순위 점수
+    };
+
     namespace
     {
         /** @brief 파티 기본 설정입니다. 순위 점수는 3, 2, 1, 0 이고, 먼저 5점을 얻으면 우승합니다. 함께 닿아 총점까지 같으면 서든 데스이며, 라운드 시간과 대기는 시리즈가 세지 않습니다. */
@@ -62,3 +74,5 @@ namespace sw
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<PartyRoundSeries>::load`). */
     SW_MODULE_SHARED_ASSET_CACHE( PartyRoundSeries, PartyRoundSeries, SW_KIT_API, PartyRoundSeries::kAssetType.withLoader( AssetTypeLoader::of<PartyRoundSeries>( MemoryTag::Game ) ) );
 } // namespace sw
+
+#include "PartyRoundSeries.cpp.gen.inl"

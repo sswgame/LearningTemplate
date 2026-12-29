@@ -8,10 +8,11 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/SlotHandleTable.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
+#include "Core/Math/Math.h"
 
 #include "Engine/World/Physics/IPhysicsScene.h"
-#include "Engine/World/Physics/Jolt/JoltBeltVehicleController.h"
 
 #include <Jolt/Jolt.h>
 #include <Jolt/Physics/Body/BodyID.h>
@@ -22,6 +23,9 @@
 
 namespace sw
 {
+    /** @brief 바디 핸들(`PhysicsBodyHandle::packed`) → 면 속도 표입니다(씬의 것). 스텝 사이에만 쓰이고 스텝 중에는 잡 스레드가 읽기만 합니다. */
+    using JoltSurfaceVelocityMap = unordered_map<uint64, float3>;
+
     /**
      * @class JoltVehicleManager
      * @brief 한 Jolt 씬의 바퀴 차들입니다. 파일 머리말 참고. 게임 스레드에서만 쓴다.

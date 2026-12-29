@@ -3,6 +3,8 @@
 #include "Engine/World/Link/SceneLinkSubsystem.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
@@ -13,8 +15,8 @@
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/World/Link/SceneLinkStraddleComponent.h"
 #include "Engine/World/Link/SceneLinkViewComponent.h"
+#include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/SceneLinkComponent.h"
-#include "Engine/World/Object/Component/SubLevelEnvironmentComponent.h"
 #include "Engine/World/Object/Component/SubLevelMemberComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -30,8 +32,41 @@
 #include "Engine/World/Significance/Component/SignificanceSourceComponent.h"
 #include "Engine/World/Significance/SignificanceSubsystem.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
+    /**
+     * @class SubLevelEnvironmentComponent
+     * @brief 이 오브젝트는 자기 세계의 환경(해 · 하늘 · 안개 · 날씨 · 후처리)이라, 보는 자가 그 세계에 있을 때만 켭니다.
+     * @details 세계는 공간에 평평하게 놓여 함께 살아 있지만 방향광 · 하늘 · 안개는 거리로 갈리지 않는다. `SceneLinkSubsystem` 이 보는 자(첫 `SignificanceSourceComponent`)의
+     *          세계를 보고 오브젝트를 켜고 끈다. 그 세계에 환경이 없으면 바탕 씬의 것을 쓴다. 세계 씬의 환경 오브젝트는 `_bActive="false"` 로 저작한다(짓는 프레임에 두 벌이 켜지지 않게).
+     *          언리얼 레벨 인스턴스의 조명 레벨 · 유니티 Additive 씬의 `SetActiveScene` 환경 자리다.
+     */
+    REFLECT( Category = "Gameplay", DisplayName = "World Environment", Tooltip = "Keeps this object (sun, sky, fog, weather) on only while the viewer is in its world", Meta = "Icon=LightGlobal" )
+    class SubLevelEnvironmentComponent : public Component
+    {
+    public:
+        REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( SubLevelEnvironmentComponent );
+
+        explicit SubLevelEnvironmentComponent( GameObject& owner )
+            : Component{ owner }
+            , _bShown{ SW_FALSE }
+        {
+        }
+        ~SubLevelEnvironmentComponent() override = default;
+
+        /** @brief 지금 보는 세계의 환경이라 켜 둔 상태면 true 입니다. */
+        bool isShown() const { return _bShown == SW_TRUE; }
+
+    private:
+        friend class SceneLinkSubsystem; ///< 켠 상태를 쓴다
+
+        PROPERTY( NoSave, ReadOnly )
+        uint8 _bShown : 1;
+    };
+
     // 틱 앞의 게임 스레드 자리다 — 로딩 전환이 몸을 옮기고(자리 · 든 세계) 하위 레벨 요청은 그 프레임 끝(`DestroyPost`)이 처리한다.
     SW_SCENE_SUBSYSTEM( SceneLinkSubsystem, FrameSystems, SceneFrameAccess::make( SceneDataTypeSet{ SceneDataType::Structure, SceneDataType::Transform }, SceneDataTypeSet{}, SceneDataTypeSet{} ) )
 
@@ -674,3 +709,5 @@ namespace sw
         }
     }
 } // namespace sw
+
+#include "SceneLinkSubsystem.cpp.gen.inl"

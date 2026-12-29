@@ -13,6 +13,16 @@
 
 namespace sw
 {
+    /** @brief `<LawCatalog>` 루트 속성입니다. */
+    REFLECT()
+    struct LawCatalogRootParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _currency{}; ///< 현상금 · 보석금을 치르는 화폐
+    };
+
     LawCatalog::LawCatalog()
         : _crimeCatalog{}
         , _regionCatalog{}
@@ -77,3 +87,5 @@ namespace sw
     /** @brief `LawCatalog` 의 데이터 파일 종류입니다. */
     SW_MODULE_SHARED_ASSET_CACHE( Law, LawCatalog, SW_GAME_API, LawCatalog::kAssetType.withLoader( AssetTypeLoader::of<LawCatalog>( MemoryTag::Game ) ) );
 } // namespace sw
+
+#include "LawCatalog.cpp.gen.inl"

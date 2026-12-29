@@ -27,7 +27,7 @@
 #include "Engine/World/Environment/Terrain/HeightfieldAsset.h"
 #include "Engine/World/Environment/Terrain/LayerWeightsAsset.h"
 #include "Engine/World/Navigation/NavMeshGeometry.h"
-#include "Engine/World/Navigation/Scene/NavGeometryContributorRegistry.h"
+#include "Engine/World/Navigation/Scene/NavGeometryContribution.h"
 #include "Engine/World/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"

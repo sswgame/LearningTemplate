@@ -56,6 +56,7 @@
 
 namespace sw
 {
+    struct GuildResult;
     class IAccountNameIndex;
     class ILedgerPolicy;
     class ServiceIndexTable;
@@ -292,26 +293,6 @@ namespace sw
         GuildBrowseInfo             _browse{};            ///< Browse 의 결과이다
         vector<LedgerBalanceChange> _listBalanceChange{}; ///< 창고 · 납품 · 몫 돌려주기가 바꾼 계정 잔액이다. 서비스가 경제 키트의 알림 창구에 넘긴다
         uint64                      _requestTag{ 0 };
-        SocialServiceResult         _result{ SocialResult::Ok };
-    };
-
-    /** @brief 작업 하나가 정한 결과입니다. 서비스가 완료, 알림, 이벤트로 나눕니다. */
-    struct GuildResult
-    {
-        GuildInfo                   _info{};
-        vector<GuildStorageItem>    _listStorage{};
-        vector<GuildApplication>    _listApplication{};
-        vector<GuildStorageGrant>   _listGrant{};
-        vector<AccountID>           _listNotifyMember{};  ///< GuildChanged 를 받을 멤버이다
-        GuildStorageCursor          _storageNextCursor{}; ///< ListStorage 의 다음 쪽 커서이다
-        GuildActivityInfo           _activity{};
-        GuildBrowseInfo             _browse{};
-        vector<LedgerBalanceChange> _listBalanceChange{};
-        AccountID                   _invitedID{ kInvalidAccountID };
-        AccountID                   _joinedID{ kInvalidAccountID };
-        AccountID                   _leftID{ kInvalidAccountID };
-        AccountID                   _attachedID{ kInvalidAccountID };
-        uint64                      _guildID{ 0 };
         SocialServiceResult         _result{ SocialResult::Ok };
     };
 

@@ -10,6 +10,12 @@
 
 namespace sw
 {
+    struct AccountService::PendingCall
+    {
+        StreamConnectionHandle _connection{};
+        uint8                  _bLogin{ SW_FALSE }; ///< 로그인 메서드이다. 끝나면 겹친 로그인 표에서 뺀다
+    };
+
     AccountService::AccountService( MetricRegistry& metricRegistry )
         : _logins{}
         , _mapAccountToSession{}

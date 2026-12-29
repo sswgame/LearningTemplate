@@ -34,6 +34,32 @@ namespace sw
 {
     class GameObjectManager;
 
+    namespace
+    {
+        /**
+         * @brief 주인 @p TOwner 의 공개 `submitAutoPlanToggle` 로 자동 계획 계약을 넘기는 포트입니다. 주인은 `PROPERTY( Interface = ICityAutoPlanner )` 를 붙인
+         *        `CityAutoPlannerPort<TOwner> _port{ *this };` 멤버 하나로 계약을 내보낸다(포트 몸통을 클래스마다 다시 쓰지 않는다).
+         */
+        template <typename TOwner>
+        struct CityAutoPlannerPort final : ICityAutoPlanner
+        {
+            explicit CityAutoPlannerPort( TOwner& owner ) noexcept
+                : _owner{ owner }
+            {
+            }
+
+            [[nodiscard]] bool submitAutoPlanToggle() override { return _owner->submitAutoPlanToggle(); }
+
+        private:
+            InterfacePortOwner<TOwner> _owner;
+        };
+
+        struct NileGameModeComponentInternal
+        {
+            static constexpr StateFormatDesc kStateFormat{ "NILE" };
+        };
+    } // namespace
+
     /**
      * @class NileGameModeComponent
      * @brief 나일 도시 한 판입니다. 플레이가 시작되면 도시 데이터를 읽고 땅을 칠한 새 도시를 엽니다.
@@ -105,14 +131,6 @@ namespace sw
         uint8                  _bAutoPlanToggle : 1; ///< T 로 켠 자동 계획(설정 PROPERTY 와 전역 변수와는 별개인 실행 상태다).
         [[maybe_unused]] uint8 _reserved        : 7;
     };
-
-    namespace
-    {
-        struct NileGameModeComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "NILE" };
-        };
-    } // namespace
 
     NileGameModeComponent::NileGameModeComponent( GameObject& owner )
         : CityBuilderGameModeComponent{ owner }

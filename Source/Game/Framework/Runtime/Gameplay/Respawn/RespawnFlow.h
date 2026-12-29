@@ -28,6 +28,7 @@ namespace sw
     class Archive;
     class CheckpointState;
     class HealthStateMachine;
+    struct RespawnCandidate;
     class ValidationContext;
     class Wallet;
 
@@ -111,14 +112,6 @@ namespace sw
         float32           _experiencePenaltyRatio{ 0.0f };
         float32           _durabilityPenaltyRatio{ 0.0f };
         RespawnPolicyType _policy{ RespawnPolicyType::LastCheckpoint };
-    };
-
-    /** @brief 정책 항목 하나가 낸 자리입니다(`RespawnFlow` 안에서만 쓴다). */
-    struct RespawnCandidate
-    {
-        hashed_string _pointID{};
-        float3        _position{};
-        float32       _yaw{ 0.0f };
     };
 
     /**

@@ -18,6 +18,30 @@
 
 namespace sw
 {
+    /** @brief 스킬 체크 창에 판정 폭(`TimingWindow`)과 함께 적는 키트의 칸입니다(`<Window grade="Great" bonus="0.02">`). */
+    REFLECT()
+    struct AsymmetricHorrorSkillCheckWindowDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _grade{};
+        PROPERTY()
+        optional<float32> _bonus{}; ///< 이 등급이 더하는 진행량이다. 비면 더하지 않는다
+    };
+
+    /** @brief `<Category id="Objectives" cap="8000"/>` — 블러드포인트 범주 하나의 상한입니다. */
+    REFLECT()
+    struct AsymmetricHorrorScoreCategoryDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Required, Min = 0.0 )
+        float32 _cap{ 0.0f }; ///< 0 이면 상한이 없다
+    };
+
     AsymmetricHorrorRulesCatalog::AsymmetricHorrorRulesCatalog()
         : _rules{}
         , _judge{}
@@ -112,3 +136,5 @@ namespace sw
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<AsymmetricHorrorRulesCatalog>::load`). */
     SW_MODULE_SHARED_ASSET_CACHE( AsymmetricHorrorRulesCatalog, AsymmetricHorrorRulesCatalog, SW_KIT_API, AsymmetricHorrorRulesCatalog::kAssetType.withLoader( AssetTypeLoader::of<AsymmetricHorrorRulesCatalog>( MemoryTag::Game ) ) );
 } // namespace sw
+
+#include "AsymmetricHorrorRules.cpp.gen.inl"

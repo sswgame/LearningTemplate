@@ -5,7 +5,6 @@
 #include "Core/Base/BuildConfig.h"
 #include "Core/Log/Logger.h"
 
-#include "Engine/Rendering/Graphics/RHI/GL/OpenGLRHIUtil.h"
 #include "Engine/Rendering/Graphics/RHI/RHISwapChainDesc.h"
 
 namespace sw

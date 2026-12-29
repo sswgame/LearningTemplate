@@ -13,6 +13,17 @@
 
 namespace sw::editor
 {
+    /** @brief 명령 표시 파일 한 벌(`*.commands.xml`)입니다. */
+    REFLECT()
+    struct EditorCommandInfoTable
+    {
+        REFLECT_BODY();
+        PROPERTY( Required, Tooltip = "Commands of the module" )
+        vector<EditorCommandInfo> _listCommand;
+        PROPERTY( Tooltip = "Names of the menus this file's rows open (a module that only adds items to an existing menu has none)" )
+        vector<EditorMenuText> _listMenu;
+    };
+
     EditorCommandInfoSet EditorCommandInfoSet::loadRegistered()
     {
         EditorCommandInfoSet set;
@@ -94,3 +105,5 @@ namespace sw::editor
     // 이 종류의 등록 목록 — EditorModule 이미지에 하나(확장 DLL 의 등록자도 내보낸 이 함수로 오른다).
     SW_DEFINE_EDITOR_EXTENSION_TYPE( EditorCommandInfoRegistration )
 } // namespace sw::editor
+
+#include "EditorCommandInfo.cpp.gen.inl"

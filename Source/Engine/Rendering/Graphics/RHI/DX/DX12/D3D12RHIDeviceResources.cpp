@@ -35,6 +35,13 @@
 #if defined( SW_PLATFORM_WINDOWS )
 namespace sw
 {
+    /** @brief 힙 인덱스 하나가 가리키는 두 디스크립터입니다. 온라인 힙의 CPU 핸들과 오프라인 힙의 CPU 핸들입니다. */
+    struct D3D12RHIDevice::BindlessHandleSet
+    {
+        D3D12_CPU_DESCRIPTOR_HANDLE _cpu{};
+        D3D12_CPU_DESCRIPTOR_HANDLE _offline{};
+    };
+
     namespace
     {
         struct D3D12RHIDeviceResourcesInternal

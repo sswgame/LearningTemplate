@@ -62,6 +62,13 @@
 
 namespace sw
 {
+    /// @brief 닫은 업로드 커맨드버퍼 하나와 그 복사가 읽는 블록들입니다 — 제출한 뒤 GPU 가 끝나면 함께 돌려받는다.
+    struct VulkanRHIDevice::UploadBatch
+    {
+        VkCommandBuffer            _buffer{ nullptr };
+        vector<UploadStagingBlock> _listBlock;
+    };
+
     VulkanRHIDevice::VulkanRHIDevice( uint32 deviceGeneration )
         : IRHIDevice{ deviceGeneration }
         , _instance{}

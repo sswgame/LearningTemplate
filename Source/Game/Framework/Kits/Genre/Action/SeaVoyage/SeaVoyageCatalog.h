@@ -123,16 +123,6 @@ namespace sw
         int32 _treasure{ 0 };
     };
 
-    /** @brief `<SeaVoyageCatalog>` 루트의 속성입니다. */
-    REFLECT()
-    struct SeaVoyageCatalogRootDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _currency{}; ///< 보물과 항구 강화 값의 통화
-    };
-
     /**
      * @class SeaVoyageCatalog
      * @brief `<SeaVoyageCatalog currency="Gold"><Ship id=".." name=".."/><Site id=".." name=".." x=".."/></SeaVoyageCatalog>` 를 읽습니다.

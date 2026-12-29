@@ -27,6 +27,16 @@
 
 namespace sw
 {
+    /** @brief `training.start` 액션의 칸입니다. */
+    REFLECT()
+    struct TrainingStartParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Tooltip = "Drill id" )
+        hashed_string _drill{};
+    };
+
     namespace
     {
         const StatefulComponentAutoRegister<TrainingComponent> s_trainingStateRegistration{ "TrainingComponent" };
@@ -363,3 +373,5 @@ namespace sw
             (void)pGrowth->grantSkill( drill._skill ); // 이미 익혔으면 그대로다
     }
 } // namespace sw
+
+#include "TrainingComponent.cpp.gen.inl"

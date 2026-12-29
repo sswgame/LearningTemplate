@@ -1,6 +1,6 @@
 /**
- * @file AreaMapScreen.h
- * @brief 드러난 방을 한 화면에 맞춰 그리는 전체 지도 화면입니다(메트로배니아 · 던전 지도).
+ * @file AreaMapDesc.h
+ * @brief 드러난 방을 한 화면에 맞춰 그리는 전체 지도의 내용(방 · 표시)과 배율입니다(메트로배니아 · 던전 지도). 화면(`AreaMapScreen`)은 `open` 이 엽니다.
  * @details 여는 순간의 지도를 그린다. 지도를 연 동안 방을 옮기는 게임은 닫고 다시 연다. 방의 색과 테두리는 스타일 시트의 클래스(`area`, `visited`, `current`)가 정한다.
  */
 #pragma once
@@ -10,7 +10,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
-#include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/UI/Screen/UIScreen.h"
@@ -75,18 +74,5 @@ namespace sw
         [[nodiscard]] static optional<AreaMapProjection> make( const vector<AreaMapRoom>& listRoom, const float2& panelSize );
 
         float2 computePanelPosition( const float2& mapPosition ) const { return float2{ ( mapPosition._x - _center._x ) * _scale, ( _center._y - mapPosition._y ) * _scale }; }
-    };
-
-    /**
-     * @class AreaMapScreen
-     * @brief 문서의 `Map` 패널에 방과 표시를 짓는 화면입니다(`AreaMapDesc::open` 이 연다). `Map` 의 슬롯은 크기를 고정해야 합니다(`_widthOverride` · `_heightOverride`). 문서의 `Close` 는 기반이 닫는다.
-     */
-    class SW_KIT_CLIENT_API AreaMapScreen : public UIScreen
-    {
-    public:
-        static constexpr const utf8* kMapName = "Map";
-
-        AreaMapScreen( const UIScreenDef& desc, unique_ptr<Widget> root );
-        ~AreaMapScreen() override;
     };
 } // namespace sw

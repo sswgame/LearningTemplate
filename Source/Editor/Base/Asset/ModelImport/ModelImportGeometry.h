@@ -82,16 +82,7 @@ namespace sw::editor
         /** @brief `unpackFloats` 의 선택 속성판입니다. 접근자가 없으면 빈 배열로 true(부르는 쪽이 뜻을 정한다), 원소가 @p elementCount 보다 적으면 오류입니다. */
         [[nodiscard]] static bool unpackOptionalFloats( const cgltf_accessor* pAccessor, cgltf_size componentCount, cgltf_size elementCount, vector<float32>& outListValue );
 
-        /** @brief 프리미티브의 속성 접근자입니다. UV · 색 · 관절 · 가중치는 첫 번째 세트만 읽습니다. 없는 속성은 nullptr 입니다. */
-        struct PrimitiveAccessors
-        {
-            const cgltf_accessor* _pPosition{ nullptr };
-            const cgltf_accessor* _pNormal{ nullptr };
-            const cgltf_accessor* _pUV{ nullptr };
-            const cgltf_accessor* _pColor{ nullptr };
-            const cgltf_accessor* _pJoint{ nullptr };
-            const cgltf_accessor* _pWeight{ nullptr };
-        };
+        struct PrimitiveAccessors;
 
         /** @brief 프리미티브의 속성 접근자를 종류별로 찾습니다. */
         static PrimitiveAccessors findPrimitiveAccessors( const cgltf_primitive& primitive );

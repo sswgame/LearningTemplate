@@ -42,13 +42,7 @@ namespace sw::editor
             cgltf_interpolation_type _interpolation{ cgltf_interpolation_type_linear };
         };
 
-        /** @brief 한 관절의 이동, 회전, 스케일 채널입니다. 채널이 없으면 비어 있습니다. */
-        struct JointChannels
-        {
-            ChannelData _translation;
-            ChannelData _rotation;
-            ChannelData _scale;
-        };
+        struct JointChannels;
 
         /** @brief 부가 데이터(`<y>.clips.json`)에 적힌 클립 하나의 설정입니다. */
         struct ClipExtra

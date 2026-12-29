@@ -3,9 +3,18 @@
 #include "Core/Memory/LinearAllocator.h"
 
 #include "Core/Concurrency/mutex.h"
+#include "Core/Memory/MemoryBlock.h"
 
 namespace sw
 {
+    /** @brief 블록 하나의 버퍼 · 용량 · 원자 오프셋입니다. */
+    struct LinearAllocator::Block
+    {
+        MemoryBlock    _data; ///< 블록 버퍼. 블록이 풀릴 때 함께 풀린다
+        size_t         _capacity{ 0 };
+        atomic<size_t> _offset{ 0 };
+    };
+
     LinearAllocator::LinearAllocator()
         : LinearAllocator{ kDefaultCapacity }
     {

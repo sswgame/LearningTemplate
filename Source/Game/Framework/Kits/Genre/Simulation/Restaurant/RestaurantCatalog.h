@@ -101,32 +101,6 @@ namespace sw
         float32 _arrivalScale{ 1.0f };
     };
 
-    /** @brief `<Arrival>` 한 줄의 스키마입니다. 그 시각의 시간당 손님 수입니다. */
-    REFLECT()
-    struct RestaurantArrivalDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required, Min = 0, Max = 23 )
-        int32 _hour{ 0 };
-        PROPERTY( Required, Min = 0.0 )
-        float32 _rate{ 0.0f };
-    };
-
-    /** @brief `<RestaurantCatalog>` 루트 속성의 스키마입니다. 닫는 시각은 여는 시각보다 늦어야 합니다(읽는 쪽이 확인한다). */
-    REFLECT()
-    struct RestaurantCatalogRootDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Name = "open", Min = 0, Max = 23 )
-        int32 _openHour{ 11 };
-        PROPERTY( Name = "close", Min = 1, Max = 24 )
-        int32 _closeHour{ 21 };
-        PROPERTY( Name = "window", Min = 1 )
-        int32 _ratingWindow{ 10 }; ///< 별점 이동 평균에 쓰는 손님 수
-    };
-
     /**
      * @class RestaurantCatalog
      * @brief 식당 카탈로그의 XML 형식입니다.

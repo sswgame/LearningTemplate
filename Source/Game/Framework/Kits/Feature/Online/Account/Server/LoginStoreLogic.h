@@ -33,7 +33,6 @@
 #include "Core/CoreFwd.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Game/Framework/Kits/Feature/Online/Account/Server/LoginAccountRecord.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Server/LoginLogicDesc.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Server/LoginTicketAuthority.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
@@ -247,16 +246,7 @@ namespace sw
     private:
         /** @brief `_nameKey` 가 채워진 @p inoutChallenge 에 그 이름 계정의 솔트 · 매개변수를 읽어 옵니다. 계정이 없으면 Ok 이고 `_bKnownAccount` 는 꺼져 있습니다. */
         LoginServiceResult readAccountChallenge( PasswordHashChallenge& inoutChallenge );
-        /** @brief 신원(기기 비밀 · 제공자 주체)에서 계정을 찾거나 만들어 세션을 여는 로그인(`guestLogin` · `platformLogin`)의 입력입니다. 글은 호출자가 빌려 준다. */
-        struct IdentityLogin
-        {
-            bool                 _bGuest{ false };
-            string_view          _key{};                        ///< 신원 → 계정 표(게스트면 `account_guest`, 아니면 `login_external`)의 키
-            string_view          _digestHex{};                  ///< 장치 비밀 · 외부 주체의 다이제스트(16진)
-            string_view          _provider{};                   ///< 플랫폼만
-            string_view          _displayNameHint{};            ///< 플랫폼만
-            const vector<uint8>* _pSealedLinkSecret{ nullptr }; ///< 플랫폼만
-        };
+        struct IdentityLogin;
 
         /** @brief 두 로그인이 같은 흐름입니다: 신원을 읽어 없으면 계정을 만들고 있으면 제재를 보고, 세션을 열어 커밋합니다. 다른 점(표 · 새 계정의 기록)은 @p identity 가 정한다. */
         LoginServiceResult loginByIdentity( const IdentityLogin& identity, UnixMilliseconds now, LoginGrant& outGrant );

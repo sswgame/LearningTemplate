@@ -5,6 +5,7 @@
 #include "Core/Base/expected.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Data/Serialization/XML/NamedText.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/System/Module/ModuleSharedAssetCacheMacros.h"
 
@@ -16,6 +17,38 @@
 
 namespace sw
 {
+    /** @brief 데이터에 적은 능력치 한 칸(`hp="100"`)입니다. */
+    REFLECT()
+    struct JRPGStatEntry
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        string _name{}; ///< `JRPGStat` 의 글
+        PROPERTY( Min = 0 )
+        int32 _value{ 0 };
+    };
+
+    /** @brief 원소 하나의 능력치 속성입니다. 능력치마다 칸을 선언하지 않고 이름째 받아 `JRPGStats` 로 옮긴다. */
+    REFLECT()
+    struct JRPGStatAttributes
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        ExtraAttributeList<JRPGStatEntry> _listEntry{};
+    };
+
+    /** @brief `<JRPGCatalog>` 루트의 속성입니다. */
+    REFLECT()
+    struct JRPGCatalogRootDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _currency{}; ///< 전투 보상 · 여관 · 교회 · 필드 금화의 통화
+    };
+
     namespace
     {
         struct JRPGCatalogInternal
@@ -172,3 +205,5 @@ namespace sw
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<JRPGCatalog>::load`). */
     SW_MODULE_SHARED_ASSET_CACHE( JRPGCatalog, JRPGCatalog, SW_KIT_API, JRPGCatalog::kAssetType.withLoader( AssetTypeLoader::of<JRPGCatalog>( MemoryTag::Game ) ) );
 } // namespace sw
+
+#include "JRPGCatalog.cpp.gen.inl"

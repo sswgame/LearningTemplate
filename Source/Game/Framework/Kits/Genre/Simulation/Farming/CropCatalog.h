@@ -86,18 +86,6 @@ namespace sw
         int32 _sellPercent{ 100 };
     };
 
-    /** @brief `<CropCatalog>` 루트의 속성입니다. */
-    REFLECT()
-    struct CropCatalogRootParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Name = "seasons" )
-        vector<hashed_string> _listKnownSeason{}; ///< 작물이 적을 수 있는 계절. 비면 검사하지 않는다
-        PROPERTY( Required )
-        hashed_string _currency{}; ///< 가격이 매겨진 통화
-    };
-
     /**
      * @class CropCatalog
      * @brief `<CropCatalog currency="Gold" seasons="Spring,Summer,Fall,Winter"><Crop id="turnip" name="Turnip" seed="turnip_seed" produce="turnip" days="4" regrow="0" seasons="Spring,Fall"

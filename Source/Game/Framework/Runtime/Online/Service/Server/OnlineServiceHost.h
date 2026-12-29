@@ -310,12 +310,7 @@ namespace sw
             uint64                _subscriptionID{ 0 }; ///< 이 항목을 소유하는 구독(`Subscription`)이 찾는 번호
         };
 
-        /** @brief 도배 창의 셈을 기다리는 요청입니다. 받은 문맥의 몸은 콜백 동안만 살아 있어 사본을 든다(크기는 `OnlineLimit::kMaxRequestBodySize` 이하). */
-        struct WaitingRequest
-        {
-            NetRequestContext _context{}; ///< `_pBody` 는 비운다. 몸은 `_body` 다
-            vector<uint8>     _body{};
-        };
+        struct WaitingRequest;
 
         /** @brief 서비스 스트림의 운영 지표입니다(`OnlineServiceHostDesc::_pMetricRegistry`). 레지스트리가 없으면 모두 비어 세지 않는다. */
         struct StreamMetrics

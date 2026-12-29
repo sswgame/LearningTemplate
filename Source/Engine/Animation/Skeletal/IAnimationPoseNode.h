@@ -219,12 +219,7 @@ namespace sw
         void                        accumulateCurves( const AnimationParameterSet& parameter, float32 time, float32 weight, IAnimationCurveSink& sink ) const override;
 
     private:
-        /** @brief 섹션 위의 자리입니다. */
-        struct Cursor
-        {
-            uint32  _section{ 0 };
-            float32 _clipTime{ 0.0f };
-        };
+        struct Cursor;
         /** @brief 클립 시각 구간 하나입니다(한 섹션 안의 `[_start, _end]`). */
         struct ClipSpan
         {

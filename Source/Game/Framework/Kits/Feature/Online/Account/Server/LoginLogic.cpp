@@ -25,6 +25,28 @@
 
 namespace sw
 {
+    /** @brief 외부 제공자의 확인을 기다리는 요청입니다(확인 완료 람다가 값으로 잡는다). */
+    struct LoginLogic::PendingVerification
+    {
+        LoginSessionToken _token{}; ///< LinkPlatform
+        string            _provider{};
+        string            _storeURL{};
+        uint64            _requestTag{ 0 };
+        UnixMilliseconds  _now{ 0 };
+        LoginOperation    _operation{ LoginOperation::PlatformLogin };
+        uint8             _bUpdateRecommended{ SW_FALSE };
+    };
+
+    /**
+     * @brief 해시 줄에 들어가도 된다는 증표입니다. 모든 계정이 같이 쓰는 해시 줄(`submitPasswordCall`)은 이것을 받으므로, 시도 제한을 거치지 않은 해시 경로를 만들 수 없다.
+     * @details 만드는 곳은 `acceptPasswordAttempt` 의 허용 완료(클라이언트 요청)와 `seedAccount`(서버가 만드는 시드) 둘이다.
+     */
+    class LoginLogic::PasswordHashAdmission
+    {
+        friend class LoginLogic;
+        PasswordHashAdmission() {}
+    };
+
     /** @brief 로그인 요청 하나의 입력입니다. 저장소 스레드가 읽는 값 복사이고, 돈 뒤 비밀(비밀번호 · 장치 비밀 · 외부 주체)을 지운다. */
     struct LoginCallInput
     {

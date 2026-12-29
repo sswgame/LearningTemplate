@@ -554,28 +554,4 @@ namespace sw
         uint64                                                         _lastStayListenerID;        ///< 마지막으로 준 유지 듣는 쪽 번호(0 은 없음)
         unique_ptr<SubscriptionSourceOf<SubscriptionListImpl<uint64>>> _stayListenerSubscriptions; ///< 유지 듣는 쪽의 구독 — 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다
     };
-
-    /**
-     * @class ScenePhysicsEventsSubsystem
-     * @brief 물리 접촉 이벤트를 `FlushPostPhysics` 단계(물리가 쓴 트랜스폼을 펼친 뒤)에서 나눠 주는 씬 서브시스템입니다(`ScenePhysicsSubsystem::deliverFrameEvents`).
-     * @details 물리 단계 안의 동기 가상 호출을 시뮬레이션 밖 한 자리로 뺀다 — 처리는 이번 프레임의 펼친 자리를 보고, 그 뒤 PostPhysics 틱이 처리 결과를 본다.
-     */
-    class SW_API ScenePhysicsEventsSubsystem final : public ISceneSubsystem
-    {
-    public:
-        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived();
-        SW_SUBSYSTEM_NAME( "ScenePhysicsEventsSubsystem", MemoryTag::Physics );
-        static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
-        /** @brief 물리 서비스(`ScenePhysicsSubsystem`)가 먼저 선다. */
-        span<const utf8* const> getSubsystemDependencies() const override;
-
-        explicit ScenePhysicsEventsSubsystem( GameObjectManager& manager );
-        /** @brief 마지막 물리 프레임의 이벤트를 나눠 줍니다. */
-        void update( GameSeconds deltaTime ) override;
-        /** @brief 들고 있는 것이 없다 — 남은 이벤트는 `ScenePhysicsSubsystem` 가 든다. */
-        void onSceneCleared() override {}
-
-    private:
-        GameObjectManager& _manager;
-    };
 } // namespace sw

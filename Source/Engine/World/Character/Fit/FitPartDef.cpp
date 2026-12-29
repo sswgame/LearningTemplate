@@ -12,6 +12,28 @@
 
 namespace sw
 {
+    /** @brief 피팅 부품 파일 루트(`<PartFit layer profile>`)의 칸입니다. */
+    REFLECT()
+    struct FitPartRootParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _layer{};
+        PROPERTY( Required )
+        hashed_string _profile{};
+    };
+
+    /** @brief `<Hide region>` 의 칸입니다. */
+    REFLECT()
+    struct FitHideParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _region{};
+    };
+
     namespace
     {
         struct FitPartDefInternal
@@ -139,3 +161,5 @@ namespace sw
         _profile = profile;
     }
 } // namespace sw
+
+#include "FitPartDef.cpp.gen.inl"

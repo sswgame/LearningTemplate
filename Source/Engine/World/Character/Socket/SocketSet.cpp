@@ -24,6 +24,38 @@
 
 namespace sw
 {
+    /** @brief `<SocketTypes><Type>` 의 칸입니다. */
+    REFLECT()
+    struct SocketTypeParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _name{};
+    };
+
+    /** @brief 소켓 종류 파일 루트(`<SocketTypes>`)입니다. */
+    REFLECT()
+    struct SocketTypesRootParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( XMLForm = Repeated, Name = "Type" )
+        vector<SocketTypeParams> _listType{};
+    };
+
+    /** @brief 소켓 파일 루트(`<SocketSet>`)입니다. 가상 본과 소켓은 종류마다 되풀이하는 자식 원소다. */
+    REFLECT()
+    struct SocketSetRootParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( XMLForm = Repeated, Name = "VirtualBone" )
+        vector<VirtualBoneDef> _listVirtualBone{};
+        PROPERTY( XMLForm = Repeated, Name = "Socket" )
+        vector<SocketParams> _listSocket{};
+    };
+
     namespace
     {
         struct SocketSetInternal
@@ -388,3 +420,5 @@ namespace sw
     /** @brief 소켓 종류 표 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 파일을 읽는다). */
     SW_ASSET_TYPE( SocketTypes, AssetTypeDesc::makeDataFile( "sockettypes", AssetPathRule{ {}, {}, ".sockettypes.xml" }, AssetTypeLoader::of<SocketTypeTable>() ) );
 } // namespace sw
+
+#include "SocketSet.cpp.gen.inl"

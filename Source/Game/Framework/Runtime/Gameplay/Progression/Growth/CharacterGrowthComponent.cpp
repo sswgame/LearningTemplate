@@ -27,6 +27,50 @@
 
 namespace sw
 {
+    /** @brief `growth.addExperience` 의 칸입니다. */
+    REFLECT()
+    struct GrowthExperienceParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Min = 1, Tooltip = "Experience to add" )
+        int32 _amount{ 1 };
+    };
+
+    /** @brief `growth.allocateStat` 의 칸입니다. */
+    REFLECT()
+    struct GrowthStatParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Tooltip = "Stat id of the growth component" )
+        hashed_string _statID{};
+        PROPERTY( Min = 1, Tooltip = "Points to spend" )
+        int32 _points{ 1 };
+    };
+
+    /** @brief `growth.rankUpSkill` · `growth.rankDownSkill` 의 칸입니다. */
+    REFLECT()
+    struct GrowthSkillParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Tooltip = "Skill id in the skill tree" )
+        hashed_string _skill{};
+    };
+
+    /** @brief `growth.addAbilityExperience` 의 칸입니다(숙련 아이템). */
+    REFLECT()
+    struct GrowthProficiencyParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Tooltip = "Ability id" )
+        hashed_string _ability{};
+        PROPERTY( Required, Min = 1, Tooltip = "Proficiency experience to add" )
+        int32 _amount{ 1 };
+    };
+
     namespace
     {
         const StatefulComponentAutoRegister<CharacterGrowthComponent> s_characterGrowthStateRegistration{ "CharacterGrowthComponent" };
@@ -737,3 +781,5 @@ namespace sw
         (void)addAbilityExperience( resolveBaseAbilityID( ability.getDef()._id ), _proficiencyExperiencePerUse ); // 숙련 대상이 아니면 아무 일도 없다
     }
 } // namespace sw
+
+#include "CharacterGrowthComponent.cpp.gen.inl"
