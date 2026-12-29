@@ -22,6 +22,8 @@ namespace sw
     class GameObject;
     class GameObjectManager;
     class PickupComponent;
+    struct AbsolutePosition;
+    struct ItemStack;
 
     /** @brief 바닥에 놓인 아이템 하나의 저장 칸입니다. */
     REFLECT()
@@ -67,6 +69,8 @@ namespace sw
         void removeAll();
         /** @brief 읽은 레코드의 아이템을 세웁니다. 틱 밖에서 부릅니다. 세우지 못한 것은 오류를 남기고 레코드에는 수명까지 남긴다(잃지 않는다). */
         void spawnAll( const HubGroundRecord& record );
+        /** @brief 새 아이템 @p item 을 절대 자리 @p position 에 놓습니다. 틱 밖에서 부릅니다. 세우지 못하면 오류를 남긴다(`PickupComponent::spawn`). 저장은 다음 `collectChanges` 가 싣는다. */
+        void drop( string_view prefabPath, const ItemStack& item, const AbsolutePosition& position );
         /** @brief @p lifetime 이 지난 것과, @p maxCount 개를 넘으면 오래된 것부터 거둡니다. 틱 밖에서 부릅니다. */
         void removeExpired( UnixMilliseconds now, Duration lifetime, int32 maxCount );
         /** @brief 씬과 맞춥니다 — 새로 놓인 것을 @p now 에 놓인 것으로 적고 사라진 것을 뺍니다. 지난 호출 뒤에 목록이 바뀌었으면 true 입니다. */

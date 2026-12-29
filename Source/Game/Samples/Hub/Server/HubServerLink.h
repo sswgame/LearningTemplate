@@ -10,10 +10,12 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Delegate/WeakRef.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/World/Scene/Streaming/StreamingCellGrid.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemoteCallServer.h"
@@ -187,6 +189,12 @@ namespace sw
         void saveAll();
         /** @brief 끝난 저장소 일을 거두고 읽힌 진행의 연결을 들입니다. 진 교환의 접속은 끊고 바닥을 다시 읽습니다. */
         void pollProfiles();
+        /** @brief 규칙의 전리품 카탈로그를 읽습니다. 놓을 것이 적은 표가 없거나 아이템을 놓을 프리팹이 없으면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool loadLoot();
+        /** @brief 쓰러지거나 캐인 것의 표를 굴려 줍니다. 버섯은 캔 사람의 가방에 들고(자리가 없으면 바닥), 짐승의 것은 바닥에 떨어집니다. */
+        void giveLoot();
+        /** @brief 아바타 @p avatarID 의 시작한 폰 가방입니다. 없으면 nullptr 입니다. */
+        CharacterEquipmentComponent* findBag( uint32 avatarID ) const;
         /** @brief 씬의 바닥을 거두고 저장소의 것을 다시 읽게 합니다. 읽은 것은 `updateGroundItems` 가 세운다. */
         void reloadGround();
         /** @brief 복제 객체(아바타 · 놓인 것) 가운데 지난번 올린 값과 다른 것만 이번 틱 상태로 올립니다. */
@@ -224,6 +232,8 @@ namespace sw
         vector<uint8>                                _listStateScratch;
         NetMessageWriter                             _bagWriter;
         HubGroundItems                               _groundItems;
+        SharedAssetRef<LootCatalog>                  _pLoot; ///< 놓을 것이 표를 적었을 때만 있다
+        DeterministicRandom32                        _lootRandom;
         optional<HubGroundRecord>                    _loadedGround;     ///< 읽혔고 아직 세우지 않은 바닥
         unordered_map<uint32, HubPublishedNetObject> _mapPublished;     ///< 복제 객체 id → 복제기에 마지막으로 올린 값
         vector<Subscription>                         _listSubscription; ///< 라우터 등록. 처리기들보다 뒤에 선언한다 — 먼저 풀린다

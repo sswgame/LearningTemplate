@@ -14,6 +14,7 @@
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemStackList.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/PickupComponent.h"
 
 namespace sw
@@ -70,6 +71,14 @@ namespace sw
         }
         _pManager->destroyGameObject( pObject );
         return nullptr;
+    }
+
+    void HubGroundItems::drop( string_view prefabPath, const ItemStack& item, const AbsolutePosition& position )
+    {
+        InventorySlot slot;
+        slot._itemID = item._itemID;
+        slot._count  = item._count;
+        (void)PickupComponent::spawn( *_pManager, prefabPath, slot, _pManager->getWorldOrigin().toLocal( position ) );
     }
 
     void HubGroundItems::removeExpired( UnixMilliseconds now, Duration lifetime, int32 maxCount )

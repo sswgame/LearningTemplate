@@ -11,6 +11,8 @@
 
 #include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 
+#include <utility>
+
 namespace sw
 {
     namespace
@@ -38,6 +40,7 @@ namespace sw
         , _mapAvatar{}
         , _mapParty{}
         , _listPlacement{}
+        , _listHarvest{}
         , _avatarIDAllocator{}
         , _partyIDAllocator{}
     {
@@ -100,6 +103,7 @@ namespace sw
     {
         _rules = rules;
         _listPlacement.clear();
+        _listHarvest.clear();
         if ( rules.validate() == false )
             return false;
         for ( size_t index = 0; index < rules._listPlacement.size(); ++index )
@@ -200,6 +204,7 @@ namespace sw
         creature._bPresent = SW_FALSE;
         creature._respawn.start( _rules._creatureRespawn );
         grantDefeatReward( *pAvatar, creature._def._position );
+        _listHarvest.push_back( HubHarvest{ creature._def, avatarID } );
         return HubActionResult::Ok;
     }
 
@@ -217,7 +222,13 @@ namespace sw
         herb._respawn.start( _rules._herbRespawn );
         ++pAvatar->_profile._herbCount;
         addExperience( *pAvatar, _rules._herbExperience );
+        _listHarvest.push_back( HubHarvest{ herb._def, avatarID } );
         return HubActionResult::Ok;
+    }
+
+    vector<HubHarvest> HubSimulation::takeHarvests()
+    {
+        return std::exchange( _listHarvest, {} );
     }
 
     HubActionResult HubSimulation::moveAvatar( uint32 avatarID, const AbsolutePosition& position, StepSeconds stepSeconds, bool bRiding )

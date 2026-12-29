@@ -242,6 +242,8 @@
 						        _autosave="30"
 						        _groundItemLifetime="1800"
 						        _groundItemCapacity="128"
+						        _loot="guid:453b3a09d8274fc8b66f26bddac1f897"
+						        _lootPrefab="guid:77fdfc50f84147fdabbf189c6c4f647c"
 						        _startClearance="1">
 							<!-- 가방 명령의 함수별 상한(연결 상한 위에 더 건다) — 손으로 잦은 조작은 초당 10, 월드 · 재료 · 돈을 바꾸는 것은 5, 가방 전체를 훑거나 드문 것은 2. -->
 							<_listRemoteCallRate>
@@ -276,12 +278,12 @@
 								<item>700</item>
 							</_listLevelExperience>
 							<_listPlacement>
-								<HubPlacement _type="Creature" _position="2,0,0" />
-								<HubPlacement _type="Creature" _position="-2,0,1" />
-								<HubPlacement _type="Herb" _position="0,0,1.5" />
-								<HubPlacement _type="Creature" _position="20,0,18" />
-								<HubPlacement _type="Herb" _position="-18,0,22" />
-								<HubPlacement _type="Creature" _position="40,0,-30" />
+								<HubPlacement _type="Creature" _position="2,0,0" _lootTable="shadow_beast" />
+								<HubPlacement _type="Creature" _position="-2,0,1" _lootTable="shadow_beast" />
+								<HubPlacement _type="Herb" _position="0,0,1.5" _lootTable="glow_mushroom" />
+								<HubPlacement _type="Creature" _position="20,0,18" _lootTable="shadow_beast_wild" />
+								<HubPlacement _type="Herb" _position="-18,0,22" _lootTable="glow_mushroom" />
+								<HubPlacement _type="Creature" _position="40,0,-30" _lootTable="shadow_beast_wild" />
 							</_listPlacement>
 						</_rules>
 						<_interestGrid _cellSize="32" _loadingRadius="96" />

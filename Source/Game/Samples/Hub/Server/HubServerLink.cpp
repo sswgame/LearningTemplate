@@ -6,17 +6,20 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/SecureRandom.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Base/Module/IServerKitLocator.h"
 #include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 #include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Data/Serialization/Layout/ReplicatedLayout.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterEquipmentComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemStackList.h"
 #include "Game/Framework/Runtime/Online/Bus/ServerBus.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 
@@ -32,6 +35,7 @@ namespace sw
          *        보이는 움직임은 폰 복제(`HubPawnReplicationComponent`)가 틱마다 싣는다.
          */
         constexpr float32  kAvatarInterestStep = 1.0f;
+        constexpr uint32   kLootSeedSalt       = 0x4C6F6F74u;                ///< 전리품 난수를 같은 씨앗의 다른 난수와 가른다
         constexpr Duration kReplacedFlush      = Duration::fromSeconds( 2 ); ///< 같은 계정이 다시 붙어 닫는 앞 연결에 남은 신뢰 메시지(행동 결과)를 비울 시간
 
         AbsolutePosition makeInterestPosition( const float3& position )
@@ -60,6 +64,8 @@ namespace sw
         , _listStateScratch{}
         , _bagWriter{}
         , _groundItems{}
+        , _pLoot{}
+        , _lootRandom{ DeterministicRandom32::deriveSeed( static_cast<uint32>( SecureRandom::nextUint64() ), kLootSeedSalt ) }
         , _loadedGround{}
         , _mapPublished{}
         , _listSubscription{}
@@ -84,6 +90,8 @@ namespace sw
     bool HubServerLink::initialize( INetPeers& peers, NetMessageRouter& router, const HubRules& rules, const StreamingCellGridDef& gridDef, HubServiceStoreSource storeSource, GameObjectManager& manager )
     {
         if ( storeSource.isBound() == false || _world.initialize( rules ) == false )
+            return false;
+        if ( loadLoot() == false )
             return false;
         if ( StreamingCellGrid::tryCreate( gridDef, _grid ) == false )
         {
@@ -178,6 +186,53 @@ namespace sw
         _groundItems.removeAll();
     }
 
+    bool HubServerLink::loadLoot()
+    {
+        const HubRules& rules = _world.getRules();
+        _pLoot.reset();
+        for ( const HubPlacement& placement : rules._listPlacement )
+        {
+            if ( placement._lootTable.empty() )
+                continue;
+            if ( _pLoot == nullptr )
+                _pLoot = rules._loot.load();
+            const bool bTable = _pLoot != nullptr && _pLoot->find( placement._lootTable ) != nullptr;
+            if ( bTable && rules._lootPrefab.empty() == false )
+                continue;
+            SW_LOG_ERROR_ID( "Hub.LootMissing", "[Hub] 전리품 표 '%#' 가 카탈로그 '%#' 에 없거나 바닥에 놓을 프리팹(_lootPrefab)이 없다", placement._lootTable.c_str(), rules._loot.path().c_str() );
+            return false;
+        }
+        return true;
+    }
+
+    CharacterEquipmentComponent* HubServerLink::findBag( uint32 avatarID ) const
+    {
+        for ( const auto& entry : _mapAgent )
+        {
+            CharacterEquipmentComponent* const pBag = entry.second._bag._equipment.get();
+            if ( entry.second._pAgent->_avatarID == avatarID && pBag != nullptr )
+                return pBag->isStarted() ? pBag : nullptr;
+        }
+        return nullptr;
+    }
+
+    void HubServerLink::giveLoot()
+    {
+        const string& prefabPath = _world.getRules()._lootPrefab.path();
+        for ( const HubHarvest& harvest : _world.takeHarvests() )
+        {
+            ItemStackList items;
+            if ( harvest._def._lootTable.empty() || _pLoot->roll( harvest._def._lootTable, _lootRandom, items ) == false )
+                continue;
+            CharacterEquipmentComponent* const pBag = harvest._def._type == HubPlacementType::Herb ? findBag( harvest._avatarID ) : nullptr;
+            for ( const ItemStack& stack : items.getItems() )
+            {
+                if ( pBag == nullptr || pBag->receiveItem( stack._itemID, stack._count ) != ItemGrantResult::Granted )
+                    _groundItems.drop( prefabPath, stack, AbsolutePosition{ harvest._def._position } );
+            }
+        }
+    }
+
     void HubServerLink::updateGroundItems()
     {
         if ( _loadedGround.has_value() )
@@ -186,8 +241,10 @@ namespace sw
             _loadedGround.reset();
             _bGroundReady = SW_TRUE;
         }
-        if ( _bGroundReady == SW_TRUE )
-            _groundItems.removeExpired( DeterministicRunUtil::nowUnixMilliseconds(), _world.getRules()._groundItemLifetime, _world.getRules()._groundItemCapacity );
+        if ( _bGroundReady == SW_FALSE )
+            return;
+        giveLoot(); // 바닥이 선 뒤에 준다. 그 전에 놓으면 저장된 바닥을 세울 때 거두어진다
+        _groundItems.removeExpired( DeterministicRunUtil::nowUnixMilliseconds(), _world.getRules()._groundItemLifetime, _world.getRules()._groundItemCapacity );
     }
 
     void HubServerLink::flushProfiles()

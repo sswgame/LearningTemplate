@@ -172,7 +172,7 @@ def _run_mmo(argument: argparse.Namespace) -> int:
                 server.stop()
                 return _finish([server], list_client, [], "")
             # 재접속은 앞 진행이 저장된 뒤에 읽는다 — 서버가 나간 연결을 알아챈 사건과 저장한 사건을 기다린다.
-            # 두 번째 클라이언트는 진행을 바꾸지 않아 서버가 다시 쓰지 않는다(`HubProfileStore::requestSave` 가 같은 바이트를 건너뛴다) — 저장은 첫 번째 것만 본다.
+            # 마지막 진행이 이미 저장됐으면 서버가 다시 쓰지 않아(`HubProfileStore::requestSave` 가 같은 바이트를 건너뛴다) 저장 수를 셀 수 없다 — 저장이 있었는지만 본다.
             for log_id, count in ((_DISCONNECTED_ID, index + 1), (_HUB_SAVED_ID, 1)):
                 if not server.wait_for_log(log_id, SESSION_EVENT_SECONDS, count):
                     server.stop()
@@ -186,7 +186,7 @@ def _run_mmo(argument: argparse.Namespace) -> int:
     problems = _find_count_problems(server, (_HUB_ENTERED_ID, 2 + len(_MMO_PAWN_CLIENTS)))
     problems += find_same_spot_problems(south, ("Hub.PawnFloorX", "Hub.PawnFloorZ"), north, ("Hub.RemotePawnFloorX", "Hub.RemotePawnFloorZ"))
     return _finish([server], [*list_client, north, south], problems,
-                   "hub server login -> combat/gathering -> level 2 -> leave (saved) -> return with the same progress -> two predicted pawns see each other, no errors or warnings")
+                   "hub server login -> combat/gathering -> level 2 -> loot picked up and dropped -> leave (saved) -> return with the same progress -> two predicted pawns see each other, no errors or warnings")
 
 
 def find_card_result_problems(first: ChildProcess, second: ChildProcess) -> list[str]:

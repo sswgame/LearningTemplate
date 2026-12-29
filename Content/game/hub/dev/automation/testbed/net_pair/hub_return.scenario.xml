@@ -2,9 +2,10 @@
 <!--
   허브 서버 두 프로세스 — 재접속(클라이언트). `hub_first.scenario.xml` 의 클라이언트가 나간 뒤 같은 서버 실행에 같은 계정으로 다시 붙는다(`py -3 -m Scripts login-connect-session mmo`).
   서버는 앞 연결이 끝날 때 진행을 저장했고(`Hub.ProfileSaved`), 이 접속에서 그 진행을 읽어 아바타를 세운다 — 레벨 2 · 경험 135 · 동전 10 · 버섯 1 · 처치 2 가 그대로다.
+  가방도 그대로이고(고기 2), 앞 접속이 버린 버섯이 바닥에 남아 있어 주우면 가방에 든다.
   이어 한 프레임에 원격 호출 60 번을 쏟는다. 서버는 연결마다 한꺼번에 20 번까지만 몸을 부르고(hub.scene.xml `_remoteCallBurstCount`) 나머지는 RateLimited 로 거절한다 — 끊지는 않는다.
 -->
-<Scenario name="game.testbed.netpair.hub_return" fixedDelta="0.0166667" timeoutFrames="7200" startAfter="ScenePlaying" startTimeoutFrames="900">
+<Scenario name="game.testbed.netpair.hub_return" fixedDelta="0.0166667" timeoutFrames="7200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<AllowLog id="Hub.CallRejected" reason="호출률 상한을 일부러 넘긴다"/>
 	<Expect watch="Hub.NetRole" is="None"/>
 	<DevCommand line="net.ticketconnect {gv_onlineServerAddress} hub_netpair hub_netpair_pw_1 hub_server {gv_gameServerAddress}"/>
@@ -14,6 +15,12 @@
 	<Expect watch="Hub.Coins" equals="10"/>
 	<Expect watch="Hub.Herbs" equals="1"/>
 	<Expect watch="Hub.Defeats" equals="2"/>
+	<WaitUntil watch="Equipment.ItemCount" target="HubServer" key="salvage_meat" equals="2" timeout="10"/>
+	<Expect watch="Equipment.ItemCount" target="HubServer" key="fen_mushroom" equals="0"/>
+	<WaitUntil watch="Object.Exists" target="HubRemotePickup" equals="1" timeout="10"/>
+	<Tap slot="Key.L" hold="2"/>
+	<WaitUntil watch="Equipment.ItemCount" target="HubServer" key="fen_mushroom" equals="1" timeout="10"/>
+	<WaitUntil watch="Object.Exists" target="HubRemotePickup" equals="0" timeout="10"/>
 	<Expect watch="Log.SimulationCount" key="Hub.CallRejected" equals="0"/>
 	<DevCommand line="hub.flood 60"/>
 	<WaitUntil watch="Hub.ResultCount" atLeast="20" timeout="20"/>

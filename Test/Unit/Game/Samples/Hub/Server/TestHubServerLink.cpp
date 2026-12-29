@@ -18,6 +18,7 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterEquipmentComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/LootCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/PickupComponent.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
@@ -79,6 +80,7 @@ namespace
     constexpr uint64 kTestServerID   = 3;
     constexpr uint32 kNearCreatureID = HubSimulation::kPlacementIDBase + 0;
     constexpr uint32 kSideCreatureID = HubSimulation::kPlacementIDBase + 1;
+    constexpr uint32 kNearHerbID     = HubSimulation::kPlacementIDBase + 2;
 
     /**
      * @brief 서버 엔드포인트를 그대로 넘기되 연결의 주체(계정)만 테스트가 정합니다. 루프백 연결은 티켓이 없어 주체가 0 이다 — 게임 접속 티켓 서버의 계정을 흉내 낸다.
@@ -193,9 +195,9 @@ namespace
         }
 
         [[nodiscard]] bool startServer( HubServerLink& server ) { return startServer( server, _emptyScene ); }
-        [[nodiscard]] bool startServer( HubServerLink& server, GameObjectManager& scene )
+        [[nodiscard]] bool startServer( HubServerLink& server, GameObjectManager& scene, const HubRules& rules = makeHubLinkTestRules() )
         {
-            return server.initialize( *_pServerPeers, _serverRouter, makeHubLinkTestRules(), makeHubLinkTestGrid(), makeStoreSource( _store ), scene );
+            return server.initialize( *_pServerPeers, _serverRouter, rules, makeHubLinkTestGrid(), makeStoreSource( _store ), scene );
         }
 
         int32 getConnectionID( int32 clientIndex ) { return _cluster.getClient( clientIndex ).getClientIndex().value(); }
@@ -271,6 +273,8 @@ namespace
                                           "<PickupComponent _localID=\"22\" _componentName=\"PickupComponent\" _bActive=\"true\" />"
                                           "</_listComponent></GameObject></Prefab>";
 
+    constexpr const utf8* kLootTables = R"(<LootCatalog><Table id="beast"><Entry item="potion" min="2"/></Table><Table id="herb"><Entry item="potion"/></Table></LootCatalog>)";
+
     /** @brief 계정 1000 의 폰이 물약 세 개를 들고 선 서버입니다. 물약은 저장소에도 있습니다. */
     struct HubGroundTestServer
     {
@@ -279,10 +283,11 @@ namespace
         HubBagTestWorld              _world;
         CharacterEquipmentComponent* _pPawn{ nullptr };
 
-        HubGroundTestServer()
+        explicit HubGroundTestServer( bool bLoot = false )
         {
             SW_REQUIRE_TRUE( FileUtil::writeFile( _domain.makeDiskPath( "pickup.prefab.xml" ), string( kPickupPrefab ) ).has_value() );
-            SW_REQUIRE_TRUE( _fixture.startServer( _fixture._server, *_world._pManager ) );
+            SW_REQUIRE_TRUE( FileUtil::writeFile( _domain.makeDiskPath( "test.loot.xml" ), string( kLootTables ) ).has_value() );
+            SW_REQUIRE_TRUE( _fixture.startServer( _fixture._server, *_world._pManager, bLoot ? makeLootRules() : makeHubLinkTestRules() ) );
             _fixture.run( _fixture._server, 0.5f );
             _pPawn = &makePawn( "Pawn", _fixture._server );
             SW_REQUIRE_TRUE( _pPawn->receiveItem( kPotion, 3 ) == ItemGrantResult::Granted );
@@ -297,6 +302,19 @@ namespace
             test::ReflectedFieldRead::edit<AssetRef<PrefabAsset>>( pawn, "_pickupPrefab" ) = AssetRef<PrefabAsset>( test::ScopedScratchDomain::makeID( "pickup.prefab.xml" ).str() );
             pawn.holdRemoteTarget( server.registerEquipment( _fixture._arrClient[0].getPlayerController()._avatarID, _fixture.getConnectionID( 0 ), pawn ) );
             return pawn;
+        }
+
+        /** @brief 짐승은 물약 둘, 버섯은 물약 하나를 주는 규칙입니다. */
+        static HubRules makeLootRules()
+        {
+            HubRules rules    = makeHubLinkTestRules();
+            rules._loot       = test::ScopedScratchDomain::makeID( "test.loot.xml" ).str();
+            rules._lootPrefab = test::ScopedScratchDomain::makeID( "pickup.prefab.xml" ).str();
+            for ( HubPlacement& placement : rules._listPlacement )
+            {
+                placement._lootTable = hashed_string( placement._type == HubPlacementType::Creature ? "beast" : "herb" );
+            }
+            return rules;
         }
 
         /** @brief 씬 바닥에 놓인 물약 수입니다. */
@@ -831,6 +849,44 @@ SW_TEST_CASE( HubNetSessionTest, DroppedItemIsSavedWithTheBagAndSurvivesRestart 
     SW_EXPECT_EQUAL( 3, pawn.countBagItem( kPotion ) );
     SW_EXPECT_TRUE( test.readStoredGround()._listItem.empty() );
     restarted.shutdown();
+}
+
+/** @brief [HubNetSessionTest] 짐승의 전리품은 그 자리의 바닥에 떨어지고 버섯은 캔 사람의 가방에 든다. 가방이 차면 버섯도 바닥에 놓인다. 모두 저장된다 */
+SW_TEST_CASE( HubNetSessionTest, FelledAndGatheredGiveItems )
+{
+    HubGroundTestServer test( true );
+    test._fixture.defeat( test._fixture._server, 0, kNearCreatureID );
+    SW_EXPECT_EQUAL( 2, test.countGroundPotions() );
+    SW_EXPECT_EQUAL( 3, test._pPawn->countBagItem( kPotion ) );
+    const HubGroundRecord ground = test.readStoredGround();
+    SW_REQUIRE_EQUAL( size_t{ 1 }, ground._listItem.size() );
+    SW_EXPECT_NEAR( 2.0, ground._listItem[0]._position._x, 1e-3 );
+
+    SW_EXPECT_NOT_EQUAL( 0u, test._fixture._arrClient[0].callServerFunction( "gatherHerb", { ReflectedValue::make( kNearHerbID ) } ) );
+    test._fixture.run( test._fixture._server, 0.2f );
+    SW_EXPECT_EQUAL( 4, test._pPawn->countBagItem( kPotion ) );
+    SW_EXPECT_EQUAL( 2, test.countGroundPotions() );
+
+    while ( test._pPawn->receiveItem( kPotion, 1 ) == ItemGrantResult::Granted )
+    {
+    }
+    const int32 fullCount = test._pPawn->countBagItem( kPotion );
+    test._fixture.run( test._fixture._server, 5.2f ); // 버섯이 다시 난다
+    SW_EXPECT_NOT_EQUAL( 0u, test._fixture._arrClient[0].callServerFunction( "gatherHerb", { ReflectedValue::make( kNearHerbID ) } ) );
+    test._fixture.run( test._fixture._server, 0.2f );
+    SW_EXPECT_EQUAL( fullCount, test._pPawn->countBagItem( kPotion ) );
+    SW_EXPECT_EQUAL( 3, test.countGroundPotions() );
+    SW_EXPECT_EQUAL( size_t{ 2 }, test.readStoredGround()._listItem.size() );
+}
+
+/** @brief [HubNetSessionTest] 규칙이 적은 전리품 표를 찾지 못하면 서버를 세우지 않는다 — 아이템 없이 조용히 돌지 않는다 */
+SW_TEST_CASE( HubNetSessionTest, ServerWithoutItsLootTableDoesNotStart )
+{
+    HubLinkTestFixture fixture( 1 );
+    HubRules           rules = makeHubLinkTestRules();
+    rules._listPlacement[0]._lootTable = hashed_string( "missing" );
+    SW_EXPECT_LOG( "Hub.LootMissing" );
+    SW_EXPECT_FALSE( fixture.startServer( fixture._server, fixture._emptyScene, rules ) );
 }
 
 /** @brief [HubNetSessionTest] 버리기의 저장이 지면 바닥의 것을 거두고 그 사람을 끊는다 — 저장된 가방의 물약이 바닥과 함께 둘이 되지 않는다 */
