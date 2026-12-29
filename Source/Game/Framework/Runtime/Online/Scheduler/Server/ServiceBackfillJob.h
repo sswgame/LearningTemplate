@@ -12,12 +12,14 @@
 #include "Core/Time/TimePoint.h"
 
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServicePeriodicJob.h"
-#include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceScheduler.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceBackfillRecord.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStoreTracker.h"
 
 namespace sw
 {
+    class ServiceScheduler;
+    struct ScheduledRun;
+
     /**
      * @class ServiceBackfillJob
      * @brief 백필 하나의 예약 회차 · 이어 돌기 · 끝 표지입니다.

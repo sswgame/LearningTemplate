@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceBackfillJob.h"
 
+#include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceScheduler.h"
+
 namespace sw
 {
     ServiceBackfillJob::ServiceBackfillJob()
