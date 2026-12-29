@@ -6,11 +6,11 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/Subscription.h"
 
 #include "Engine/Network/Session/NetMessageBodyCodec.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetKitMessageRange.h"
+#include "Game/Framework/Runtime/Base/Network/NetMatchLink.h"
 
 #include "Foundation/Network/Message/NetMessageTable.h"
 #include "Foundation/Network/NetProtocol.h"
@@ -20,7 +20,6 @@ namespace sw
 {
     class INetMessageHandler;
     class INetPeers;
-    class NetSessionSubsystem;
 
     /** @brief 락스텝 선 형식의 상한입니다. 본문 형식(`PROPERTY( MaxCount )`)과 메시지 표가 함께 쓴다. */
     struct LockstepLimit
@@ -160,13 +159,13 @@ namespace sw
         [[nodiscard]] bool attach( INetMessageHandler& handler );
         void               close();
 
-        bool isAttached() const { return _subscription.isActive(); }
+        bool isAttached() const { return _link.isAttached(); }
         /** @brief 맡은 플레이어입니다(혼자 하면 0). 놓은(`closeIfPeerLost`) 뒤에도 `close` 할 때까지 같습니다. */
         int32 getLocalPlayer() const { return _localPlayer; }
         /** @brief 붙은 동안만 부릅니다. */
-        INetPeers& getPeers() const;
+        INetPeers& getPeers() const { return _link.getPeers(); }
         /** @brief 붙은 동안만 부릅니다. */
-        uint32 getWorldGeneration() const;
+        uint32 getWorldGeneration() const { return _link.getWorldGeneration(); }
         /** @brief 상대가 판 @p matchID 의 월드에 들어와 있으면 true 입니다. 붙기만 하고 씬을 읽는 상대에게 낸 입력은 받을 처리기가 없어 사라집니다. */
         [[nodiscard]] bool isPeerInWorld( uint32 matchID ) const;
 
@@ -177,7 +176,7 @@ namespace sw
         template <typename FN>
         [[nodiscard]] bool closeIfPeerLost( uint32 matchID, bool bFault, const FN& closeOwner )
         {
-            if ( _pNetSession == nullptr || updatePeerLost( matchID, bFault ) == false )
+            if ( _link.isOpen() == false || updatePeerLost( matchID, bFault ) == false )
                 return false;
             const int32 localPlayer = _localPlayer;
             closeOwner();
@@ -190,9 +189,8 @@ namespace sw
         [[nodiscard]] bool updatePeerLost( uint32 matchID, bool bFault );
 
     private:
-        NetSessionSubsystem* _pNetSession{ nullptr };
-        Subscription         _subscription{};
-        int32                _localPlayer{ 0 };
-        bool                 _bPeerJoined{ false }; ///< 상대가 판의 월드에 들어온 적이 있다
+        NetMatchLink _link{};
+        int32        _localPlayer{ 0 };
+        bool         _bPeerJoined{ false }; ///< 상대가 판의 월드에 들어온 적이 있다
     };
 } // namespace sw

@@ -8,6 +8,7 @@
  */
 #include "pch.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
@@ -18,8 +19,6 @@
 #include "Game/Samples/Hub/MatchNet/HubMatchNetSession.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
-
-#include <utility>
 
 namespace sw
 {
@@ -57,14 +56,20 @@ namespace sw
         void sendChangedInput();
         /** @brief 호스트: 떠난 사람의 공격대원을 동료 판단에 돌려주고 받은 조작을 겁니다. */
         void applyRemoteInputs();
+        /** @brief 호스트: 판을 연결마다 보냅니다. 새 연결에 빈 공격대원을 맡기고 그 번호와 확인 틱(`makeInputAcks`)을 @p snapshot 에 채웁니다. */
+        void sendToMembers( BossRaidSnapshot& snapshot );
 
     private:
         PROPERTY( Category = "Net", DisplayName = "Send Interval", Tooltip = "Seconds between two raid states the host sends", Min = 0.02, Units = s )
         Duration _netSendInterval{ Duration::fromMilliseconds( 100 ) };
         PROPERTY( NoSave )
-        HubMatchNetSession _session; ///< 넷 세션이 열렸을 때의 처리기. 판 상태가 아니라 세이브에 싣지 않는다
+        HubMatchNetSession<BossRaidSnapshot, BossRaidMemberInput> _session; ///< 넷 세션이 열렸을 때의 처리기. 판 상태가 아니라 세이브에 싣지 않는다
         PROPERTY( NoSave )
-        vector<HubRaidMemberInput> _listRemoteInput; ///< 서버: 이번 걸음에 꺼낸 공격대원 조작
+        HubRemoteSeatTable _seatTable; ///< 서버: 원격 연결이 맡은 공격대원
+        PROPERTY( NoSave )
+        vector<HubReceivedInput<BossRaidMemberInput>> _listRemoteInput; ///< 서버: 이번 걸음에 꺼낸 공격대원 조작
+        PROPERTY( NoSave )
+        vector<int32> _listConnection; ///< 서버: 이번 판을 받을 연결
         PROPERTY( NoSave )
         BossRaidMemberInput _sentInput; ///< 클라이언트: 마지막으로 올린 조작
         PROPERTY( NoSave )
@@ -80,7 +85,9 @@ namespace sw
     NetBossRaidGameModeComponent::NetBossRaidGameModeComponent( GameObject& owner )
         : BossRaidGameModeComponent{ owner }
         , _session{}
+        , _seatTable{}
         , _listRemoteInput{}
+        , _listConnection{}
         , _sentInput{}
         , _inputPacer{}
         , _sendTick{ 0 }
@@ -102,6 +109,7 @@ namespace sw
         _sendTick         = 0;
         _seenTick         = 0;
         _remoteInputCount = 0;
+        _seatTable.clear();
         _inputPacer.reset();
         return BossRaidGameModeComponent::startGame() && _session.open();
     }
@@ -111,7 +119,7 @@ namespace sw
         if ( _session.isClient() )
         {
             // 호스트의 판이 정본이다 — 첫 판이 오기 전에도 이쪽 규칙(자동 출정 포함)을 돌리지 않는다
-            if ( const BossRaidSnapshot* const pRemote = _session.findRemoteRaid() )
+            if ( const BossRaidSnapshot* const pRemote = _session.findRemote() )
                 followHost( *pRemote, frameTime );
             return;
         }
@@ -122,20 +130,43 @@ namespace sw
         BossRaidSnapshot snapshot;
         snapshot._tick = ++_sendTick;
         if ( tryMakeHostSnapshot( snapshot ) )
-            _session.sendRaid( std::move( snapshot ), makeInputAcks(), isMatchEnded() );
+            sendToMembers( snapshot );
+    }
+
+    void NetBossRaidGameModeComponent::sendToMembers( BossRaidSnapshot& snapshot )
+    {
+        const vector<uint32> listInputAck = makeInputAcks();
+        _session.collectInWorld( _listConnection );
+        for ( const int32 connectionID : _listConnection )
+        {
+            const int32 member    = _seatTable.assign( connectionID, BossRaidEncounter::kPartySize );
+            const bool  bSeated   = member != constant::invalid_index::kInt32;
+            snapshot._localMember = bSeated ? member : BossRaidSnapshot::kNoMember; // 자리가 다 찼으면 구경만 한다
+            snapshot._inputAck    = bSeated ? listInputAck[static_cast<size_t>( member )] : 0u;
+            _session.sendTo( connectionID, snapshot, isMatchEnded() );
+        }
     }
 
     void NetBossRaidGameModeComponent::applyRemoteInputs()
     {
+        _session.takeInputs( _listRemoteInput );
+        for ( const HubReceivedInput<BossRaidMemberInput>& remote : _listRemoteInput )
+        {
+            if ( remote._bLeft == SW_TRUE )
+                _seatTable.release( remote._connection );
+        }
         for ( int32 member = 1; member < BossRaidEncounter::kPartySize; ++member )
         {
-            if ( _session.isRaidMemberSeated( member ) == false )
+            if ( _seatTable.isSeated( member ) == false )
                 releaseMember( member );
         }
-        _session.takeRaidInputs( _listRemoteInput );
-        for ( const HubRaidMemberInput& remote : _listRemoteInput )
+        for ( const HubReceivedInput<BossRaidMemberInput>& remote : _listRemoteInput )
         {
-            applyMemberInput( remote._member, remote._input );
+            // 공격대원은 보낸 연결의 자리가 정한다(메시지의 값을 믿지 않는다). 자리 없는 연결(구경 · 떠남 · 아직 판을 받지 못함)의 조작은 버린다
+            const int32 member = _seatTable.getSeat( remote._connection );
+            if ( member == constant::invalid_index::kInt32 )
+                continue;
+            applyMemberInput( member, remote._input );
             _remoteInputCount += remote._input._bAutoPlay == SW_FALSE ? 1 : 0;
         }
     }
@@ -160,7 +191,7 @@ namespace sw
         const BossRaidMemberInput input = makeMemberInput();
         if ( _inputPacer.isDue( input.hasPress() || input.isSameAs( _sentInput ) == false ) == false )
             return;
-        if ( _session.sendRaidInput( input ) == false )
+        if ( _session.sendInput( input ) == false )
             return; // 신뢰 창이 찼다 — 누름을 든 채 다음 걸음에 다시 올린다
         clearMemberPresses();
         _sentInput = input;

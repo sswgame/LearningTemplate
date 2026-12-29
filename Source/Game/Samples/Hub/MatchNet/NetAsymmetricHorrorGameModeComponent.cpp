@@ -45,7 +45,7 @@ namespace sw
         PROPERTY( Category = "Net", DisplayName = "Send Interval", Tooltip = "Seconds between two snapshots the host sends", Min = 0.02, Units = s )
         Duration _netSendInterval{ Duration::fromMilliseconds( 200 ) };
         PROPERTY( NoSave )
-        HubMatchNetSession _session; ///< 넷 세션이 열렸을 때의 처리기. 판 상태가 아니라 세이브에 싣지 않는다
+        HubMatchNetSession<AsymmetricHorrorSnapshot> _session; ///< 넷 세션이 열렸을 때의 처리기. 판 상태가 아니라 세이브에 싣지 않는다
     };
 
     NetAsymmetricHorrorGameModeComponent::NetAsymmetricHorrorGameModeComponent( GameObject& owner )
@@ -74,12 +74,12 @@ namespace sw
             return;
         AsymmetricHorrorSnapshot snapshot;
         getMatch().makeSnapshot( snapshot );
-        _session.sendHorror( snapshot, isMatchEnded() );
+        _session.send( snapshot, isMatchEnded() );
     }
 
     optional<int32> NetAsymmetricHorrorGameModeComponent::findNetSnapshotTick() const
     {
-        const AsymmetricHorrorSnapshot* const pSnapshot = _session.findRemoteHorror();
+        const AsymmetricHorrorSnapshot* const pSnapshot = _session.findRemote();
         return pSnapshot != nullptr ? optional<int32>( static_cast<int32>( pSnapshot->_tick ) ) : nullopt;
     }
 } // namespace sw

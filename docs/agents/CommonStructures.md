@@ -367,6 +367,7 @@
 | 상점 · 창고 · 거래소의 재시도 판정(지난 결과를 다른 판정보다 먼저) | `EconomyStoreLogic::findReplay` | Game/Framework/Kits/Feature/Online/Economy/Server/EconomyStoreLogic.h | `findReplay` 사본(재생 답에 잔액이 빠진다), 손 `Ledger::findJournal` 견주기 |
 | 원장 자산 한 줄(id + 양) | `LedgerAssetAmount`(판 든 잔액은 `LedgerBalance`) | Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h | `{ _assetID, _amount }` 사본 |
 | 재원을 발행하는 서비스 우편(운영 · 보상) 틀 | `ServiceMailStore::makeMintMessage` | Game/Framework/Runtime/Online/Mail/Server/ServiceMailStore.h | 손 `ServiceMailMessage`(만료 · 보관 기간을 빠뜨린다) |
+| 디렉터가 직접 여는 판의 처리기를 전역 넷 세션에 달기(혼자 하는 판 · 역할 · 영역 겹침 오류) | `NetMatchLink`(`attach` · `isClient` · `getPeers`). 복제 컴포넌트는 `NetSessionComponent` | Game/Framework/Runtime/Base/Network/NetMatchLink.h | `findSubsystem<NetSessionSubsystem>` + `registerHandler` 를 판마다 |
 | 2 인 넷 대전 연결(구독 · 번호 · 상대 감시) | `NetLockstepDuelLink` | Game/Framework/Kits/Feature/Network/NetLockstep/NetLockstepMessage.h | 세션마다 구독 · 감시 |
 | 내가 모는 몸을 입력 프레임에 그리기(평면 걷기, 드문 송신) | `NetSelfPose`(`reconcile` · `update` · `computeShown`), 호스트 `NetInputAck`. 권위 폰은 `ClientPawnPrediction`, 물리 폰은 `SeatPawnReplicationClient` | Game/Framework/Runtime/Base/Network/NetSelfPose.h | 내 몸도 `NetPoseTrack`, `ClientPrediction` + `PredictionSmoother` 묶음 |
 | 호스트가 간격 두고 보낸 여러 몸 이어 그리기 | `NetPoseTrack`(`beginSample` · `observe` · `follow` · `findPose` · `getSecondsSinceSample`) | Game/Framework/Runtime/Base/Network/NetPoseTrack.h | 받은 자리 그대로, `InterpolationBuffer` + `NetRenderClock` |
