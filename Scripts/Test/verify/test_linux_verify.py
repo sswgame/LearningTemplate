@@ -183,6 +183,21 @@ class SyncCloneTest(unittest.TestCase):
 
 
 class LinuxVerifyTest(unittest.TestCase):
+    def test_build_bakes_shaders(self) -> None:
+        """실행은 셰이더를 컴파일하지 않는다 — build 가 굽지 않으면 모든 체인이 첫 패스의 PSO 에서 멈춘다. 굽기가 지면 build 가 진다."""
+        with tempfile.TemporaryDirectory() as folder:
+            build = Path(folder) / "build"
+            for name, text in (("Linux-Debug/CMakeCache.txt", "VCPKG_INSTALLED_DIR:PATH=installed\n"), ("Linux-Release/built-tree.txt", ""), ("Linux-Release.build.log", "")):
+                (build / name).parent.mkdir(parents=True, exist_ok=True)
+                (build / name).write_text(text, encoding="utf-8")
+            for warm_code in (0, 3):
+                shell = mock.Mock(side_effect=lambda command, **_: subprocess.CompletedProcess(command, warm_code if "--cook-shaders" in command else 0, stdout=""))
+                fakes = {"CLONE": folder, "RELEASE": f"{build}/Linux-Release", "BUILT_TREE": f"{build}/Linux-Release/built-tree.txt", "VERIFY_LOGS": folder, "sync_clone": mock.Mock(return_value=mock.Mock(label="abc")),
+                         "make_configure_command": mock.Mock(return_value="configure"), "run_in_shell": shell, "record_failures": mock.Mock()}
+                with self.subTest(warm_code=warm_code), mock.patch.multiple(linux_verify, **fakes), contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(linux_verify.build_clone(LinuxRun()), warm_code)
+                    self.assertIn("-cook-development-shaders", shell.call_args.args[0])
+
     def test_log_checks(self) -> None:
         assert evaluate_fuzz_log('INFO: Loaded 3 modules\n==1==ERROR: AddressSanitizer: heap-buffer-overflow') == 'ERROR: AddressSanitizer'
         assert evaluate_fuzz_log('INFO: Loaded 1 modules   (10 inline 8-bit counters)').startswith('coverage reaches only')

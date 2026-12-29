@@ -389,7 +389,19 @@ def build_clone(run: LinuxRun) -> int:
         return built
     pathlib.Path(BUILT_TREE).write_text(tree.label + '\n', encoding='utf-8')
     # 임포트 산출물과 장부(`import.stamp`)는 Content 에 커밋돼 클론에 있다 - 장부가 바이트 해시라 다시 임포트하지 않고 대조만 한다(Linux 임포트는 느리다).
-    return run_in_shell(f"cd {RELEASE} && ctest -L '^{IMPORT_LABEL}$' 2>&1 | tail -n 1").returncode
+    imported = run_in_shell(f"cd {RELEASE} && ctest -L '^{IMPORT_LABEL}$' 2>&1 | tail -n 1").returncode
+    return imported or _warm_shaders(run)
+
+
+def _warm_shaders(run: LinuxRun) -> int:
+    """개발 실행이 쓰는 셰이더 변형을 굽는다. 실행은 셰이더를 컴파일하지 않아 굽지 않은 체인은 첫 패스의 PSO 에서 멈춘다(묶음 검증의 `WarmedShaders` 자리). 입력이 같은 것은 셰이더 DDC 에서 끝난다."""
+    log = f'{VERIFY_LOGS}/lt.shaderwarm.log'
+    command = ' '.join(['./Bin/App', *app_run.make_shader_warm_arguments()])
+    code = run_in_shell(f'mkdir -p {VERIFY_LOGS} && cd {RELEASE} && {command} > {log} 2>&1').returncode
+    print('셰이더 굽기', code)
+    if code != 0:
+        _record_failure(run, 'Linux-Release shader warm', 'Exit', next((line for line in _read_log(log).splitlines() if '[Error]' in line), f'exit={code}'), log, run.make_command('build'))
+    return code
 
 
 def read_linux_chains() -> tuple[str, ...]:
