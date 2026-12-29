@@ -1,6 +1,6 @@
 /**
- * wave_bands.hlsli — 머티리얼 그래프 견본(materials/matgraph/custom_nodes)이 쓰는 손으로 쓴 함수입니다.
- * CustomFunction 노드와 팩 노드 HeightTint(materials/matgraph/testbed.matnodes.xml)가 이 파일을 생성 셰이더에 붙여 넣는다. #include 는 쓰지 못한다.
+ * wave_bands.hlsli — 머티리얼 그래프 견본(materials/material_graph/custom_nodes)이 쓰는 손으로 쓴 함수입니다.
+ * CustomFunction 노드와 팩 노드 HeightTint(materials/material_graph/testbed.matnodes.xml)가 이 파일을 생성 셰이더에 붙여 넣는다. #include 는 쓰지 못한다.
  */
 
 #ifndef SW_TESTBED_WAVEBANDS_HLSLI

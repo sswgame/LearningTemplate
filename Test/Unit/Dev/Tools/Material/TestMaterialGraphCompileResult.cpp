@@ -66,9 +66,9 @@ namespace
 
     struct MaterialGraphTestUtil
     {
-        static constexpr const utf8* kSource          = "game/x/materials/test.matgraph.xml";
-        static constexpr const utf8* kCustomSample    = "dev/engine/materials/matgraph/custom_nodes.matgraph.xml";
-        static constexpr const utf8* kSamplePackTypes = "dev/engine/materials/matgraph/testbed.matnodes.xml";
+        static constexpr const utf8* kSource          = "game/x/materials/test.materialgraph.xml";
+        static constexpr const utf8* kCustomSample    = "dev/engine/materials/material_graph/custom_nodes.materialgraph.xml";
+        static constexpr const utf8* kSamplePackTypes = "dev/engine/materials/material_graph/testbed.matnodes.xml";
 
         /** @brief @p text 안 @p part 의 수입니다. */
         [[nodiscard]] static size_t countOf( string_view text, string_view part )
@@ -450,7 +450,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, ParameterBecomesMaterialField )
     SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "SW_MATERIAL_PADDING( 1 );" ) );
     SW_EXPECT_FALSE( result._bEmissive );
 
-    const string               text     = MaterialGraphCompileResult::makeMaterialText( result, "test", "game/x/shaders/matgraph/test_00000000.hlsl", MaterialGraphTestUtil::kSource );
+    const string               text     = MaterialGraphCompileResult::makeMaterialText( result, "test", "game/x/shaders/material_graph/test_00000000.hlsl", MaterialGraphTestUtil::kSource );
     const shared_ptr<Material> material = Material::create();
     SW_REQUIRE_TRUE( material->loadFromDetachedText( text ) );
     const MaterialProperty* pTint = material->findProperty( hashed_string( "_tint" ) );
@@ -737,11 +737,11 @@ SW_TEST_CASE( MaterialGraphCompilerTest, BrokenReferencesAreReported )
 SW_TEST_CASE( MaterialGraphCompilerTest, SubgraphIsInlined )
 {
     const test::ScopedScratchDomain domain;
-    const string                    subgraphID = test::ScopedScratchDomain::makeID( "sub.matgraph.xml" ).str();
+    const string                    subgraphID = test::ScopedScratchDomain::makeID( "sub.materialgraph.xml" ).str();
     string                          subNodes   = MaterialGraphTestUtil::makeNode( "In", "GraphInput", {}, "Name=Scale,Type=float" );
     subNodes.append( MaterialGraphTestUtil::makeNode( "Twice", "Multiply", "A=In.Out", "B=2" ) );
     subNodes.append( MaterialGraphTestUtil::makeNode( "Result", "GraphOutput", "Value=Twice.Out", "Name=Doubled" ) );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "sub.matgraph.xml" ), MaterialGraphTestUtil::wrapGraph( subNodes ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "sub.materialgraph.xml" ), MaterialGraphTestUtil::wrapGraph( subNodes ) ).has_value() );
 
     MaterialGraphDef graph;
     string           nodes = MaterialGraphTestUtil::makeNode( "Two", "Constant", {}, "Value=2" );
@@ -768,7 +768,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, SubgraphIsInlined )
     MaterialGraphDef selfGraph;
     SW_REQUIRE_TRUE( selfGraph.loadFromDetachedText( MaterialGraphTestUtil::wrapGraph( selfNodes ), "self" ) );
     selfGraph._listNode[1]._subgraph = subgraphID; // `Self` (앞에 `In` 이 있다)
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "sub.matgraph.xml" ), selfGraph.saveToString() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "sub.materialgraph.xml" ), selfGraph.saveToString() ).has_value() );
     MaterialGraphCompileResult cycleResult;
     SW_EXPECT_FALSE( MaterialGraphCompileResult::compile( graph, MaterialGraphTestUtil::kSource, cycleResult ) );
     SW_EXPECT_TRUE( MaterialGraphTestUtil::hasIssue( cycleResult, "SubgraphCycle", "Sub/Self" ) );
@@ -781,10 +781,10 @@ SW_TEST_CASE( MaterialGraphCompilerTest, SubgraphIsInlined )
 SW_TEST_CASE( MaterialGraphCompilerTest, SubgraphPinNamesAreChecked )
 {
     const test::ScopedScratchDomain domain;
-    const string                    subgraphID = test::ScopedScratchDomain::makeID( "pins.matgraph.xml" ).str();
+    const string                    subgraphID = test::ScopedScratchDomain::makeID( "pins.materialgraph.xml" ).str();
     string                          subNodes   = MaterialGraphTestUtil::makeNode( "In", "GraphInput", {}, "Name=Scale,Type=float" );
     subNodes.append( MaterialGraphTestUtil::makeNode( "Result", "GraphOutput", "Value=In.Out", "Name=Same" ) );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "pins.matgraph.xml" ), MaterialGraphTestUtil::wrapGraph( subNodes ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "pins.materialgraph.xml" ), MaterialGraphTestUtil::wrapGraph( subNodes ) ).has_value() );
 
     string nodes = MaterialGraphTestUtil::makeNode( "Two", "Constant", {}, "Value=2" );
     nodes.append( MaterialGraphTestUtil::makeNode( "Sub", "Subgraph", "Scale=Two.Out,Scael=Two.Out", "Scal=3" ) );
@@ -805,10 +805,10 @@ SW_TEST_CASE( MaterialGraphCompilerTest, BaseGraphIsInherited )
     const test::ScopedScratchDomain domain;
     string                          parentNodes = MaterialGraphTestUtil::makeNode( "Tint", "ColorParameter", {}, "Parameter=_tint,Default=1 1 1 1" );
     parentNodes.append( MaterialGraphTestUtil::makeNode( "Out", "Output", "BaseColor=Tint.RGB" ) );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "parent.matgraph.xml" ), MaterialGraphTestUtil::wrapGraph( parentNodes ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "parent.materialgraph.xml" ), MaterialGraphTestUtil::wrapGraph( parentNodes ) ).has_value() );
 
     string child{ "<MaterialGraphDef _base=\"" };
-    child.append( test::ScopedScratchDomain::makeID( "parent.matgraph.xml" ).str() );
+    child.append( test::ScopedScratchDomain::makeID( "parent.materialgraph.xml" ).str() );
     child.append( "\"><_listNode><MaterialGraphNodeDef _name=\"Tint\"><_listValue><MaterialGraphValue _name=\"Default\" _value=\"0 1 0 1\" /></_listValue></MaterialGraphNodeDef></_listNode></MaterialGraphDef>" );
     MaterialGraphDef graph;
     SW_REQUIRE_TRUE( graph.loadFromDetachedText( child, "child" ) );
@@ -829,12 +829,12 @@ SW_TEST_CASE( MaterialGraphCompilerTest, BaseGraphIsInherited )
 SW_TEST_CASE( MaterialGraphCompilerTest, GeneratedPathsFollowGraphPath )
 {
     MaterialGraphCooker paths;
-    SW_REQUIRE_TRUE( MaterialGraphCooker::tryMakeGeneratedPaths( "game/x/materials/a/b.matgraph.xml", paths ) );
-    SW_EXPECT_EQUAL( string( "game/x/shaders/matgraph" ), paths._shadersFolder );
+    SW_REQUIRE_TRUE( MaterialGraphCooker::tryMakeGeneratedPaths( "game/x/materials/a/b.materialgraph.xml", paths ) );
+    SW_EXPECT_EQUAL( string( "game/x/shaders/material_graph" ), paths._shadersFolder );
     SW_EXPECT_EQUAL( string( "a_b" ), paths._stem );
     SW_EXPECT_EQUAL( string( "game/x/materials/a/b.gen.material" ), paths._materialPath );
     SW_EXPECT_LOG( "MaterialGraph.PathNotInMaterials" );
-    SW_EXPECT_FALSE( MaterialGraphCooker::tryMakeGeneratedPaths( "game/x/maps/b.matgraph.xml", paths ) );
+    SW_EXPECT_FALSE( MaterialGraphCooker::tryMakeGeneratedPaths( "game/x/maps/b.materialgraph.xml", paths ) );
 }
 
 /**
@@ -846,12 +846,12 @@ SW_TEST_CASE( MaterialGraphCompilerTest, OverlappingStemsAreRejected )
     SW_EXPECT_LOG( "MaterialGraph.GeneratedStemCollision" );
     MaterialGraphCooker nested;
     MaterialGraphCooker flat;
-    SW_REQUIRE_TRUE( MaterialGraphCooker::tryMakeGeneratedPaths( "game/x/materials/a/b.matgraph.xml", nested ) );
-    SW_REQUIRE_TRUE( MaterialGraphCooker::tryMakeGeneratedPaths( "game/x/materials/a_b.matgraph.xml", flat ) );
+    SW_REQUIRE_TRUE( MaterialGraphCooker::tryMakeGeneratedPaths( "game/x/materials/a/b.materialgraph.xml", nested ) );
+    SW_REQUIRE_TRUE( MaterialGraphCooker::tryMakeGeneratedPaths( "game/x/materials/a_b.materialgraph.xml", flat ) );
     unordered_map<string, string> mapStemOwner;
-    SW_EXPECT_TRUE( MaterialGraphCookerTestAccess::claimStem( mapStemOwner, nested, "game/x/materials/a/b.matgraph.xml" ) );
-    SW_EXPECT_TRUE( MaterialGraphCookerTestAccess::claimStem( mapStemOwner, nested, "game/x/materials/a/b.matgraph.xml" ) );
-    SW_EXPECT_FALSE( MaterialGraphCookerTestAccess::claimStem( mapStemOwner, flat, "game/x/materials/a_b.matgraph.xml" ) );
+    SW_EXPECT_TRUE( MaterialGraphCookerTestAccess::claimStem( mapStemOwner, nested, "game/x/materials/a/b.materialgraph.xml" ) );
+    SW_EXPECT_TRUE( MaterialGraphCookerTestAccess::claimStem( mapStemOwner, nested, "game/x/materials/a/b.materialgraph.xml" ) );
+    SW_EXPECT_FALSE( MaterialGraphCookerTestAccess::claimStem( mapStemOwner, flat, "game/x/materials/a_b.materialgraph.xml" ) );
 }
 
 /** @brief [MaterialGraphCompilerTest] 미리보기 자리는 그래프마다 다르다 — scratch 폴더 하나를 같이 써서, 줄기가 같으면 한쪽 미리보기가 다른 쪽 셰이더를 지운다 */
@@ -860,9 +860,9 @@ SW_TEST_CASE( MaterialGraphCompilerTest, PreviewStemsDifferPerGraph )
     MaterialGraphCooker first;
     MaterialGraphCooker second;
     MaterialGraphCooker flat;
-    SW_REQUIRE_TRUE( MaterialGraphCooker::tryMakeGeneratedPaths( "game/x/materials/a/b.matgraph.xml", first ) );
-    SW_REQUIRE_TRUE( MaterialGraphCooker::tryMakeGeneratedPaths( "game/y/materials/a/b.matgraph.xml", second ) );
-    SW_REQUIRE_TRUE( MaterialGraphCooker::tryMakeGeneratedPaths( "game/x/materials/a_b.matgraph.xml", flat ) );
+    SW_REQUIRE_TRUE( MaterialGraphCooker::tryMakeGeneratedPaths( "game/x/materials/a/b.materialgraph.xml", first ) );
+    SW_REQUIRE_TRUE( MaterialGraphCooker::tryMakeGeneratedPaths( "game/y/materials/a/b.materialgraph.xml", second ) );
+    SW_REQUIRE_TRUE( MaterialGraphCooker::tryMakeGeneratedPaths( "game/x/materials/a_b.materialgraph.xml", flat ) );
     const MaterialGraphCooker firstPreview  = MaterialGraphCooker::makePreviewPaths( first );
     const MaterialGraphCooker secondPreview = MaterialGraphCooker::makePreviewPaths( second );
     const MaterialGraphCooker flatPreview   = MaterialGraphCooker::makePreviewPaths( flat );
@@ -879,7 +879,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, SampleGeneratedAssetsAreCurrent )
     // 하위 그래프 견본(rim_glow), 층 견본(layered_stone), 손으로 쓴 HLSL 견본(custom_nodes — 팩 노드 종류를 쓴다)
     MaterialGraphNodeLibrary packTypes;
     SW_REQUIRE_TRUE( MaterialGraphNodeLibraryTestAccess::loadFile( packTypes, MaterialGraphTestUtil::kSamplePackTypes ) );
-    for ( const utf8* const pGraphID : { "dev/engine/materials/matgraph/rim_glow.matgraph.xml", "dev/engine/materials/matgraph/layered_stone.matgraph.xml", MaterialGraphTestUtil::kCustomSample } )
+    for ( const utf8* const pGraphID : { "dev/engine/materials/material_graph/rim_glow.materialgraph.xml", "dev/engine/materials/material_graph/layered_stone.materialgraph.xml", MaterialGraphTestUtil::kCustomSample } )
     {
         MaterialGraphDef graph;
         SW_REQUIRE_TRUE( graph.loadFromAsset( AssetID{ pGraphID } ) );
@@ -904,7 +904,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, SampleGeneratedAssetsAreCurrent )
 SW_TEST_CASE( MaterialGraphCompilerTest, LayerBlendsOverOutput )
 {
     const test::ScopedScratchDomain domain;
-    const string                    layerID = MaterialGraphTestUtil::writeLayer( domain, "dirt.matgraph.xml" );
+    const string                    layerID = MaterialGraphTestUtil::writeLayer( domain, "dirt.materialgraph.xml" );
     SW_REQUIRE_FALSE( layerID.empty() );
     MaterialGraphCompileResult result;
     SW_REQUIRE_TRUE( MaterialGraphTestUtil::compileLayered( MaterialGraphTestUtil::makeNode( "Dirt", "Layer", {}, "MaskChannel=G,Weight=0.75" ), layerID, result ) );
@@ -923,7 +923,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, LayerBlendsOverOutput )
     SW_EXPECT_FALSE( StringUtil::contains( result._hlsl, "output._metallic = lerp" ) );                         // 층이 내지 않은 칸
     SW_EXPECT_TRUE( result._hlsl.find( "output._roughness = 0.8f;" ) < result._hlsl.find( "// Dirt (Layer" ) ); // 층은 출력 대입 뒤다
 
-    const string               text     = MaterialGraphCompileResult::makeMaterialText( result, "test", "game/x/shaders/matgraph/test_00000000.hlsl", MaterialGraphTestUtil::kSource );
+    const string               text     = MaterialGraphCompileResult::makeMaterialText( result, "test", "game/x/shaders/material_graph/test_00000000.hlsl", MaterialGraphTestUtil::kSource );
     const shared_ptr<Material> material = Material::create();
     SW_REQUIRE_TRUE( material->loadFromDetachedText( text ) );
     float32 weight = 0.0f;
@@ -939,7 +939,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, LayerNormalAndEmissiveFollowTheAttribut
     extra.append( MaterialGraphTestUtil::makeNode( "OutNormal", "GraphOutput", "Value=Up.Out", "Name=Normal" ) );
     extra.append( MaterialGraphTestUtil::makeNode( "Glow", "Constant3", {}, "Value=1 0 0" ) );
     extra.append( MaterialGraphTestUtil::makeNode( "OutGlow", "GraphOutput", "Value=Glow.Out", "Name=Emissive" ) );
-    const string layerID = MaterialGraphTestUtil::writeLayer( domain, "glow.matgraph.xml", extra );
+    const string layerID = MaterialGraphTestUtil::writeLayer( domain, "glow.materialgraph.xml", extra );
     SW_REQUIRE_FALSE( layerID.empty() );
     MaterialGraphCompileResult result;
     SW_REQUIRE_TRUE( MaterialGraphTestUtil::compileLayered( MaterialGraphTestUtil::makeNode( "Glow", "Layer" ), layerID, result ) );
@@ -953,7 +953,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, LayerNormalAndEmissiveFollowTheAttribut
 SW_TEST_CASE( MaterialGraphCompilerTest, SharedLayerGetsSeparateProperties )
 {
     const test::ScopedScratchDomain domain;
-    const string                    layerID = MaterialGraphTestUtil::writeLayer( domain, "paint.matgraph.xml" );
+    const string                    layerID = MaterialGraphTestUtil::writeLayer( domain, "paint.materialgraph.xml" );
     SW_REQUIRE_FALSE( layerID.empty() );
     string layers = MaterialGraphTestUtil::makeNode( "Up", "WorldNormal" );
     layers.append( MaterialGraphTestUtil::makeNode( "UpY", "Split3", "In=Up.Out" ) );
@@ -973,7 +973,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, SharedLayerGetsSeparateProperties )
 SW_TEST_CASE( MaterialGraphCompilerTest, LayerProblemsAreReported )
 {
     const test::ScopedScratchDomain domain;
-    const string                    layerID = MaterialGraphTestUtil::writeLayer( domain, "dirt.matgraph.xml" );
+    const string                    layerID = MaterialGraphTestUtil::writeLayer( domain, "dirt.materialgraph.xml" );
     SW_REQUIRE_FALSE( layerID.empty() );
 
     MaterialGraphCompileResult badChannel;
@@ -989,12 +989,12 @@ SW_TEST_CASE( MaterialGraphCompilerTest, LayerProblemsAreReported )
     SW_EXPECT_FALSE( MaterialGraphTestUtil::compileLayered( tooMany, layerID, tooManyResult ) );
     SW_EXPECT_TRUE( StringUtil::contains( tooManyResult._listIssue.empty() ? string{} : tooManyResult._listIssue[0]._id, "TooManyLayers" ) );
 
-    const string               nestedID = MaterialGraphTestUtil::writeLayer( domain, "nested.matgraph.xml", MaterialGraphTestUtil::makeNode( "Inner", "Layer" ) );
+    const string               nestedID = MaterialGraphTestUtil::writeLayer( domain, "nested.materialgraph.xml", MaterialGraphTestUtil::makeNode( "Inner", "Layer" ) );
     MaterialGraphCompileResult nested;
     SW_EXPECT_FALSE( MaterialGraphTestUtil::compileLayered( MaterialGraphTestUtil::makeNode( "Outer", "Layer" ), nestedID, nested ) );
     SW_EXPECT_TRUE( MaterialGraphTestUtil::hasIssue( nested, "LayerOutsideMaterial", "Outer/Inner" ) );
 
-    const string               alphaID = MaterialGraphTestUtil::writeLayer( domain, "alpha.matgraph.xml", MaterialGraphTestUtil::makeNode( "OutAlpha", "GraphOutput", "Value=Half.Out", "Name=Alpha" ) );
+    const string               alphaID = MaterialGraphTestUtil::writeLayer( domain, "alpha.materialgraph.xml", MaterialGraphTestUtil::makeNode( "OutAlpha", "GraphOutput", "Value=Half.Out", "Name=Alpha" ) );
     MaterialGraphCompileResult alpha;
     SW_EXPECT_FALSE( MaterialGraphTestUtil::compileLayered( MaterialGraphTestUtil::makeNode( "Wet", "Layer" ), alphaID, alpha ) );
     SW_EXPECT_TRUE( MaterialGraphTestUtil::hasIssue( alpha, "BadLayerPin", "Wet" ) );
@@ -1230,7 +1230,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, CustomSampleCompiles )
 /** @brief [MaterialGraphCompilerTest] 겹 셰이딩 모델 견본(clearcoat_paint)은 코트 엽과 ClearCoat 번호로 컴파일된다 */
 SW_TEST_CASE( MaterialGraphCompilerTest, ClearCoatSampleCompiles )
 {
-    constexpr const utf8* kGraphID = "dev/engine/materials/matgraph/clearcoat_paint.matgraph.xml";
+    constexpr const utf8* kGraphID = "dev/engine/materials/material_graph/clearcoat_paint.materialgraph.xml";
     MaterialGraphDef      graph;
     SW_REQUIRE_TRUE( graph.loadFromAsset( AssetID{ kGraphID } ) );
     MaterialGraphCompileResult result;
@@ -1246,9 +1246,9 @@ SW_TEST_CASE( MaterialGraphCompilerTest, SavedBodyEditRegeneratesTheShader )
 {
     const test::ScopedScratchDomain domain;
     (void)domain.makeDiskFolder( "materials" );
-    (void)domain.makeDiskFolder( "shaders/matgraph" );
+    (void)domain.makeDiskFolder( "shaders/material_graph" );
     const AssetPaths& assetPaths = engine::EngineScopeUtil::getSubsystem<AssetPaths>();
-    const string      graphID    = test::ScopedScratchDomain::makeID( "materials/authored.matgraph.xml" ).str();
+    const string      graphID    = test::ScopedScratchDomain::makeID( "materials/authored.materialgraph.xml" ).str();
 
     MaterialGraphCooker paths;
     SW_REQUIRE_TRUE( MaterialGraphCooker::tryMakeGeneratedPaths( graphID, paths ) );
@@ -1260,7 +1260,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, SavedBodyEditRegeneratesTheShader )
         values.append( body );
         string nodes = MaterialGraphTestUtil::makeNode( "C", "Custom", {}, values );
         nodes.append( MaterialGraphTestUtil::makeNode( "Out", "Output", "BaseColor=C.Out" ) );
-        if ( FileUtil::writeFile( domain.makeDiskPath( "materials/authored.matgraph.xml" ), MaterialGraphTestUtil::wrapGraph( nodes ) ).has_value() == false )
+        if ( FileUtil::writeFile( domain.makeDiskPath( "materials/authored.materialgraph.xml" ), MaterialGraphTestUtil::wrapGraph( nodes ) ).has_value() == false )
             return {};
         unordered_map<string, string> mapStemOwner;
         uint32                        writtenCount = 0;

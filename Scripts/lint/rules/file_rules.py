@@ -18,7 +18,7 @@ from common.cpp_text import get_line_of
 from common.host_platform import PLATFORM_FOLDER_RULE, list_platform_folders
 from common.layer_rules import TARGET_FOLDER_FILE
 from common.project_constants import CPP_PAIR_SUFFIXES, DEV_FOLDERS_FILE, ENGINE_CPP_SUFFIXES, NEXT_DOCUMENT, ONLINE_KIT_ROOT
-from common.project_paths import DEV_FOLDER, SKIP_THIRD_PARTY, SOURCE_ROOT, TEST_ROOT, UNIT_TEST_ROOT, collect_folders, find_module_path, is_test_path
+from common.project_paths import DEV_FOLDER, SKIP_THIRD_PARTY, SOURCE_FOLDER, SOURCE_ROOT, TEST_ROOT, UNIT_TEST_ROOT, collect_folders, find_module_path, is_test_path
 from common.repo_index import LintScope, expand_facts, fold_facts, get_repo_digest, list_repo_files, list_repo_folders, open_facts, read_staged_renames, read_text
 from lint.lint_rule import Baseline, ExceptionTable, LintRule, SourceFile
 from lint.source_facts import is_cmake_path, split_words
@@ -372,7 +372,7 @@ class FolderLayoutRule(LintRule):
         baseline = Baseline.load(self.root, self.id)
         list_path = [path for path in scope.list_file if self.selects(path)]
         map_old = read_staged_renames(self.root, scope) if list_path else {}
-        list_problem = _find_problems(scope.select(("Source",)), table, list_platform_folders(self.root)) + _compare_rows(found, baseline, list_path, map_old)
+        list_problem = _find_problems(scope.select((SOURCE_FOLDER,)), table, list_platform_folders(self.root)) + _compare_rows(found, baseline, list_path, map_old)
         list_problem += list_folder_problem + self.find_folder_table_problems(scope)
         list_problem += _find_category_problems(list_path, table, lambda folder: (self.root / folder).is_dir())
         if scope.whole_repo:
@@ -387,7 +387,7 @@ class FolderLayoutRule(LintRule):
         if check_rows and not scope.whole_repo:
             list_source = [path for path in list_repo_files(self.root) if path.startswith(SOURCE_ROOT)]
         else:
-            list_source = scope.select(("Source",))
+            list_source = scope.select((SOURCE_FOLDER,))
         tables = {path: require_table(self.root / path) for path in sorted(set_table)}
         return _find_folder_table_problems(list_source, tables, check_rows)
 
@@ -918,7 +918,7 @@ class JsonDuplicateKeysRule(LintRule):
     group = "모양"
     blocks = "JSON 객체의 중복 키(엔진 JSON 읽기가 거절한다)"
     why_not_type = "JSON 파일 글이 곧 데이터다 — 엔진 읽기만 중복을 거절하고 표준 파이썬 읽기는 조용히 넘긴다"
-    roots = ("Config/", "Content/", "Source/", "Scripts/")
+    roots = ("Config/", "Content/", SOURCE_ROOT, "Scripts/")
     suffixes = (".json",)
     caches_inspect = True
 

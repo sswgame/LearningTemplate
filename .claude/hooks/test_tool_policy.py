@@ -176,14 +176,14 @@ class RefusalTest(PolicyTestCase):
         """Edit · Write 와 셸 쓰기를 같은 경로 규칙으로 본다."""
         marked = (Path(tempfile.mkdtemp()) / "Table.json").as_posix()
         Path(marked).write_text('{"_generated": "x"}', encoding="utf-8")
-        for rule, path in (("no-hand-edit-generated", "D:/P/Content/game/testbed/materials/matgraph/stone.gen.material"), ("no-hand-edit-generated", "D:/P/Content/shaders/matgraph/x_1a2b.hlsl"),
+        for rule, path in (("no-hand-edit-generated", "D:/P/Content/game/testbed/materials/material_graph/stone.gen.material"), ("no-hand-edit-generated", "D:/P/Content/shaders/material_graph/x_1a2b.hlsl"),
                            ("no-hand-edit-generated-json", marked), ("no-hand-edit-lint-baseline", "D:/P/Scripts/lint/tables/MagicLiteralsBaseline.json"),
                            ("no-hand-edit-lint-baseline", "D:/P/Scripts/lint/tables/NamingWordsBaseline.json"), ("no-agent-write-local-rules", "D:\\P\\.claude\\hooks\\hookrules.LOCAL.json")):
             self.assertIn(f" {rule}]", self.find_refusal("Edit", {"file_path": path}), path)
             for command in (f"echo x > '{path}'", f"sed -i s/a/b/ '{path}'", f"cp a.json '{path}'", f"echo x | tee '{path}'"):
                 self.assertIn(f" {rule}]", self.find_shell_refusal(command), command)
         self.assertIn("no-agent-write-local-rules", self.find_shell_refusal("Set-Content -Path .claude/hooks/HookRules.local.json -Value '{}'", "PowerShell"))
-        for path in ("D:/P/Content/game/testbed/materials/matgraph/stone.matgraph.xml", "D:/P/Config/Dev/Hand.generated.json", "D:/P/.claude/hooks/HookRules.json"):
+        for path in ("D:/P/Content/game/testbed/materials/material_graph/stone.materialgraph.xml", "D:/P/Config/Dev/Hand.generated.json", "D:/P/.claude/hooks/HookRules.json"):
             self.assertEqual(self.find_refusal("Edit", {"file_path": path}), "", path)
 
     def test_workers_stay_out_of_the_main_tree(self) -> None:

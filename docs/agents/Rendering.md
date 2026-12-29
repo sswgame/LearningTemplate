@@ -111,7 +111,7 @@
 
 ### 생성물
 
-- 생성물(`shaders/matgraph/<줄기>_<해시>.hlsl` · `materials/…/<이름>.gen.material`)은 **커밋하고 손으로 고치지 않는다.** 그래프를 고쳤으면 `App --refresh-material-graphs -unattended` 나 편집기 저장으로 다시 쓴다(셰이더 쿠킹도 시작할 때 다시 쓴다). 낡음은 `App --check-material-graphs`(ctest `ToolCheck.materialGraphs`, 쓰지 않는다)가 잡는다.
+- 생성물(`shaders/material_graph/<줄기>_<해시>.hlsl` · `materials/…/<이름>.gen.material`)은 **커밋하고 손으로 고치지 않는다.** 그래프를 고쳤으면 `App --refresh-material-graphs -unattended` 나 편집기 저장으로 다시 쓴다(셰이더 쿠킹도 시작할 때 다시 쓴다). 낡음은 `App --check-material-graphs`(ctest `ToolCheck.materialGraphs`, 쓰지 않는다)가 잡는다.
 - 엔진은 컴파일러를 모른다. 셰이더 쿠커(DevTools)가 쿠킹 전에 `MaterialGraphCooker::refreshAll` 을 직접 부르고, 엔진 · 런타임에서 그래프 코드를 include 하지 않는다.
 
 ### 파일에 적는 법
@@ -148,7 +148,7 @@ SW_MATERIAL_GRAPH_PARAMETER_NODE( ScalarParameter, "Parameter", "", "Out:float=%
 
 - `Custom` 은 `Body` 를 `sw_custom_<번호>( PixelContext context, 입력… )` 함수 본문으로 펼친다.
 - `CustomFunction` 은 `File`(`asset` 설정, 도메인 `shaders` 아래 `.hlsli`)을 생성 셰이더에 한 번 붙여 넣고 `Function( 입력… )` 을 부른다. 붙여 넣는 이유는 미리보기 생성물이 작업 도메인에 있어 상대 include 가 닿지 않아서이고, 파일 글이 내용 해시에 들어 파일만 고쳐도 다시 쿠킹된다. 그래서 붙여 넣는 파일에 `#include`(엔진 헤더는 이미 들어와 있다), 본문에 전처리 줄을 쓰지 못한다.
-- 중괄호 짝 · 닫히지 않은 주석 · 겹친 입력 이름 · 설정 이름(`Inputs` · `Output` · `Body` · `File` · `Function`)과 같은 입력 이름 · HLSL 낱말 · `context` · `sw_custom_` 머리 · 다른 파일의 같은 함수 이름은 `BadCustom` · `FunctionConflict` 문제다. 견본은 `dev/engine/materials/matgraph/custom_nodes.matgraph.xml`.
+- 중괄호 짝 · 닫히지 않은 주석 · 겹친 입력 이름 · 설정 이름(`Inputs` · `Output` · `Body` · `File` · `Function`)과 같은 입력 이름 · HLSL 낱말 · `context` · `sw_custom_` 머리 · 다른 파일의 같은 함수 이름은 `BadCustom` · `FunctionConflict` 문제다. 견본은 `dev/engine/materials/material_graph/custom_nodes.materialgraph.xml`.
 
 ### 하위 그래프 · 층
 

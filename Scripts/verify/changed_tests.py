@@ -54,7 +54,7 @@ from common.app_run import (CRASH_RESULT, DUMP_PATH, PASSED_RESULTS, StageRun, f
 from common.run_process import ExitCode, ProcessResult, map_in_threads, run_process
 from common.key_tables import ReportKey, ReportType, read_script_time_limit, read_test_report
 from common.git import list_tracked_files, read_head_commit, run_git, run_git_or_raise
-from common.project_paths import CODE_ROOTS, EDITOR_FOLDER, UNIT_TEST_ROOT, find_module_path, get_build_dir, to_source_form
+from common.project_paths import CODE_ROOTS, EDITOR_FOLDER, TEST_FOLDER, UNIT_TEST_ROOT, find_module_path, get_build_dir, to_source_form
 from common.script_command import CommandError, require_preset_build
 from common.verify_config import count_memory_jobs, read_verify_number
 from verify.verify_record import DEFAULT_DATABASE, BackendRun, QuarantineEntry, ingest, open_database, read_parent_report, read_quarantine, read_reports
@@ -1220,7 +1220,7 @@ def _run_plan(plan: ChangedPlan) -> int:
         print(f"[Changed] 진 실행이 {progress.failed_count} 개라 남은 {len(progress.list_unstarted_name)} 개는 띄우지 않았다 — 고친 뒤 다시 돌면 이어 돈다")
     for line in format_changed_summary(list_row):
         print(line)
-    list_recorded = list_new_references(run_git_or_raise(["status", "--porcelain", "--untracked-files=all", "--", "Test"], cwd=project_root))
+    list_recorded = list_new_references(run_git_or_raise(["status", "--porcelain", "--untracked-files=all", "--", TEST_FOLDER], cwd=project_root))
     if list_recorded:
         print(f"[Changed] 처음 쓴 기준 파일 {len(list_recorded)} 개 — 그림 · 글을 보고 커밋한 뒤 `preflight.sh --from changed` 로 기록 없이 통과시킨다:")
         for path in list_recorded:

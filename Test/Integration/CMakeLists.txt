@@ -85,7 +85,7 @@ if(TARGET EditorModule)
 	# ASTC · ETC2 로 먼저 구워야 해(`--cook-texture-variants`, 교차 빌드의 CookAssets 몫) 묶음마다 돌 크기가 아니다.
 	sw_add_app_test(ToolCheck.imports LABEL nogpu TIMEOUT 300 ARGS --check-textures --check-models --check-heightfields)
 
-	# 머티리얼 그래프 생성물 검사 — 저장소의 모든 그래프가 커밋된 `shaders/matgraph` · `*.gen.material` 과 맞는지 보기만 한다(쓰지 않는다).
+	# 머티리얼 그래프 생성물 검사 — 저장소의 모든 그래프가 커밋된 `shaders/material_graph` · `*.gen.material` 과 맞는지 보기만 한다(쓰지 않는다).
 	# 단위 테스트 `SampleGeneratedAssetsAreCurrent` 는 견본 셋만 본다.
 	sw_add_app_test(ToolCheck.materialGraphs LABEL nogpu TIMEOUT 300 ARGS --check-material-graphs)
 

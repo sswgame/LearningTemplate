@@ -29,7 +29,7 @@ from common.content_layout import LAYOUT, SOURCE
 from common.cpp_text import CPP_TOKEN
 from common.git import run_git_bytes
 from common.project_constants import CONTENT_FOLDERS_FILE
-from common.project_paths import SOURCE_ROOT, TEST_ROOT
+from common.project_paths import SOURCE_FOLDER, SOURCE_ROOT, TEST_FOLDER, TEST_ROOT
 from common.repo_index import Facts, LintScope, get_repo_digest, list_repo_files, open_facts
 from lint.lint_rule import LintRule
 
@@ -41,7 +41,7 @@ VOCABULARY_SKIP = ("Scripts/lint/rules/comment_refs.py", "Scripts/Test/lint/test
 VOCABULARY_SKIP_NAMES = ("BannedNames.json", "Baseline.json")   # 옛 이름 · 지운 파일을 일부러 적는 표
 KEEP_MARKER = "keep-old-name"
 
-PATH_ROOTS = frozenset(("Source", "Test", "Scripts", "cmake", "Config", "docs", "Content", "ThirdParty", ".claude",
+PATH_ROOTS = frozenset((SOURCE_FOLDER, TEST_FOLDER, "Scripts", "cmake", "Config", "docs", "Content", "ThirdParty", ".claude",
                         "Core", "Foundation", "Engine", "Editor", "Game", "Dev", "Host", "Programs"))
 
 SPAN_PATTERN = re.compile(r"(?<!`)`([^`\n]+)`(?!`)")

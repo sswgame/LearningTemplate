@@ -23,6 +23,7 @@ import sys
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
+from common.project_paths import SOURCE_FOLDER
 from common.script_command import Command, ScriptContext  # noqa: E402
 from common.key_tables import COOK_CONTRACT_CONFIG_RELATIVE, CookContractConfig  # noqa: E402
 from common.run_process import ExitCode  # noqa: E402
@@ -314,7 +315,7 @@ class ResolveModulesCommand(Command):
             static_rhi_backend, static_rhi_module = resolve_static_rhi_backend(args.platform, args.static_rhi_backend, CookContractConfig.load(context.root))
         build = BuildModuleContext(args.platform, args.configuration, args.target_type, GAME_NAME, static_rhi_backend, static_rhi_module, args.prune_unused_kits)
         if args.preview:
-            list_manifest = apply_toggle(read_module_manifests(context.root / "Source"), args.preview)
+            list_manifest = apply_toggle(read_module_manifests(context.root / SOURCE_FOLDER), args.preview)
             print("\n".join(_make_module_lines(list_manifest, build, resolve_build_modules(list_manifest, build))))
             return ExitCode.PASSED
         if args.output is None or args.header is None:
@@ -323,7 +324,7 @@ class ResolveModulesCommand(Command):
         require_build_output_dir(output_dir)
         require_build_output_dir(args.header.parent)
         with record_read_files(context.root, output_dir) as read_files:
-            list_manifest = read_module_manifests(context.root / "Source")
+            list_manifest = read_module_manifests(context.root / SOURCE_FOLDER)
             resolution = resolve_build_modules(list_manifest, build)
             write_generated_file(args.output, make_cmake_text(list_manifest, build, resolution), tag=TAG, report_unchanged=False,
                                  summary=f"{len(resolution.list_active)} of {len(list_manifest)} modules active")

@@ -56,7 +56,7 @@ namespace sw
             static FoldNumberFunction findFoldNumber( const ReflectBuiltinIndex builtinIndex )
             {
                 static constexpr FoldNumberFunction kArrFoldNumber[] = {
-#define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, ... ) pickFoldNumber<CppType, ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##Canon ).isStateNumber()>(),
+#define SW_REFLECT_BUILTIN_TYPE( CanonicalName, CppType, ... ) pickFoldNumber<CppType, ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##CanonicalName ).isStateNumber()>(),
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
                 };

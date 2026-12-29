@@ -21,7 +21,7 @@ from common.layer_rules import (COMPILED_SUFFIXES, EDITOR_GROUP_FOLDERS, EDITOR_
                                 find_layer, get_editor_layer_name, get_layer_table_path, is_view_header, read_core_layer_map, read_layer_table)
 from common.module_manifest import EDITOR_PLUGIN_PREFIX, MANIFEST_SUFFIX
 from common.project_constants import CPP_LAYERED_SUFFIXES, FLAG_ENUM_LINE_PATTERN, REFLECTION_MACRO_LINE_PATTERN, X11_INCLUDE_LINE_PATTERN, XML_CATALOG_ROOT_LINE_PATTERN
-from common.project_paths import SOURCE_ROOT, UNIT_TEST_ROOT, get_project_root, list_file_entries_under, list_relative_files_under, scan_file_entries_under
+from common.project_paths import SOURCE_FOLDER, SOURCE_ROOT, TEST_FOLDER, UNIT_TEST_ROOT, get_project_root, list_file_entries_under, list_relative_files_under, scan_file_entries_under
 from common.run_process import ExitCode
 from common.script_command import Command, ScriptContext
 from generators.generator_output import (CodeGenerator, GeneratorError, format_cmake_set, make_generated_cmake_banner, make_generated_header, skip_read_record,
@@ -81,7 +81,7 @@ def read_panel_view_default_guard(data: dict, root: Path) -> tuple[list[str], li
         if not re.match(r"^\^[A-Za-z0-9_]+/$", pattern):
             raise GeneratorError(RULE_FILE, f"[panelViewGuard] defaultGuard 의 '{pattern}' 은 `^<Source 아래 최상위 폴더>/` 꼴이어야 한다")
     for folder, reason in map_folder.items():
-        if not folder.endswith("/") or not (root / "Source" / folder).is_dir():
+        if not folder.endswith("/") or not (root / SOURCE_FOLDER / folder).is_dir():
             raise GeneratorError(RULE_FILE, f"[panelViewAllowedFolders] 의 '{folder}' 가 Source 아래 폴더가 아니거나 '/' 로 끝나지 않는다 — 표를 고치세요")
         if not reason or not any(re.search(pattern, folder) for pattern in list_default):
             raise GeneratorError(RULE_FILE, f"[panelViewAllowedFolders] 의 {folder}: 까닭이 비었거나 기본 금지 폴더 밖이다(낡은 줄) — 표에서 지우세요")
@@ -162,7 +162,7 @@ def read_extension_view_exempt(data: dict, root: Path, list_extension: list[str]
     except KeyError as exception:
         raise GeneratorError(RULE_FILE, "[extensionViewExempt] 가 있어야 한다(빈 절도 적는다)") from exception
     for entry, reason in map_exempt.items():
-        path = root / "Source" / entry
+        path = root / SOURCE_FOLDER / entry
         if not path.exists() or any(character in entry for character in '\\";$'):
             raise GeneratorError(RULE_FILE, f"[extensionViewExempt] 의 '{entry}' 가 Source 아래에 없다(낡은 줄) — 표에서 지우세요")
         if not any(entry == extension or entry.startswith(extension + "/") for extension in list_extension):
@@ -191,7 +191,7 @@ def _read_panel_view_guard(data: dict, root: Path) -> tuple[list[str], list[str]
             raise GeneratorError(RULE_FILE, f"[panelViewGuard] 의 '{pattern}' 은 `^<Source 아래 최상위 폴더>/` 로 시작해야 한다")
         re.compile(pattern)
     for header, reason in map_allowed.items():
-        if not (root / "Source" / header).is_file():
+        if not (root / SOURCE_FOLDER / header).is_file():
             raise GeneratorError(RULE_FILE, f"[panelViewAllowed] 의 파일이 없습니다: {header} — 표에서 지우거나 경로를 고치세요")
         list_any_guard = list_pattern + data["panelViewGuard"].get("defaultGuard", [])
         if not reason or not any(re.search(pattern, header) for pattern in list_any_guard):
@@ -211,7 +211,7 @@ def _has_model_folder(editor_dir: Path, layer: str) -> bool:
 def list_editor_extension_dirs(root: Path) -> list[str]:
     """에디터 확장 모듈의 폴더(Source 기준). 매니페스트 이름의 앞머리가 종류를 정한다(`find_folder_problem`). 확장 모듈의 Model 부분도 자기 모듈의 Model 밖 헤더를 가드로 받는다."""
     list_folder: list[str] = []
-    for relative in list_relative_files_under(root / "Source"):
+    for relative in list_relative_files_under(root / SOURCE_FOLDER):
         folder, _, name = relative.rpartition("/")
         if name.startswith(EDITOR_PLUGIN_PREFIX) and name.endswith(MANIFEST_SUFFIX):
             list_folder.append(folder or ".")   # `Source/` 바로 아래면 `Path.parent` 처럼 `.` 이다
@@ -253,7 +253,7 @@ def read_model_view_guard(data: dict, root: Path, list_actual: list[str], list_e
         return is_view_header(header, set_view_layer, list_extension) and header not in list_prelude_view
 
     for header, reason in map_allowed.items():
-        path = root / "Source" / header
+        path = root / SOURCE_FOLDER / header
         if not path.is_file():
             raise GeneratorError(RULE_FILE, f"[modelViewAllowed] 의 파일이 없습니다: {header} — 표에서 지우거나 경로를 고치세요")
         if not reason or not is_guarded(header):
@@ -288,7 +288,7 @@ def _read_editor_layer_rules(root: Path) -> EditorLayerRules:
     if list_stale:
         raise GeneratorError(RULE_FILE, f"폴더가 없는 층 표 줄: {', '.join(list_stale)} — [layer] 에서 지우세요")
     for include in data["prelude"]:
-        if not include.startswith(EDITOR_PREFIX) or not (root / "Source" / include).is_file():
+        if not include.startswith(EDITOR_PREFIX) or not (root / SOURCE_FOLDER / include).is_file():
             raise GeneratorError(RULE_FILE, f"[prelude] 의 파일이 없습니다: {include}")
     # 아래 셋은 값을 CMake 로 넘기지 않고 낡은 줄만 멈춘다(판정은 린트 `layers`)
     _read_panel_view_guard(data, root)
@@ -398,7 +398,7 @@ def _read_folder_guards(module: str) -> dict[str, list[str]]:
     table = _find_layer_table(module)
     rule_file = table.get_rule_file()
     map_guard: dict[str, list[str]] = dict(read_layer_table(module).get(FOLDER_GUARD_SECTION, {}))
-    source_dir = get_project_root() / "Source"
+    source_dir = get_project_root() / SOURCE_FOLDER
     for folder, list_header in map_guard.items():
         if not isinstance(list_header, list) or not list_header or not all(isinstance(header, str) for header in list_header):
             raise GeneratorError(rule_file, f"[{FOLDER_GUARD_SECTION}] '{folder}' 는 막을 헤더(Source 기준) 목록이어야 한다")
@@ -416,7 +416,7 @@ def _collect_module_layers(module: str) -> tuple[list[int], dict[int, list[str]]
     rule_file = table.get_rule_file()
     map_layer: dict[str, int] = read_layer_table(module)["layer"]
     project_root = get_project_root()
-    source_dir = project_root / "Source"
+    source_dir = project_root / SOURCE_FOLDER
     root_dir = source_dir / table._root_folder
     mirror_dir = project_root / UNIT_TEST_ROOT / table._root_folder   # 단위 테스트 짝. 같은 모듈 경로 키로 층을 정한다
     # 없는 짝 폴더는 빈 목록이다. 경로는 글자로만 다룬다 — 파일마다 `Path` 를 만들어 `relative_to` · `suffix` 를 물으면 층 표 하나에 0.2 초가 든다
@@ -463,7 +463,7 @@ def _collect_core_layers() -> tuple[dict, dict[int, list[str]], dict[int, list[s
     rule_file = get_layer_table_path("Core")
     data = read_layer_table("Core")
     map_layer = read_core_layer_map(data)
-    source_dir = get_project_root() / "Source"
+    source_dir = get_project_root() / SOURCE_FOLDER
     root_dir = source_dir / MODULE_ROOT_FOLDER["Core"]
     map_source: dict[int, list[str]] = {}
     map_header: dict[int, list[str]] = {}
@@ -643,7 +643,7 @@ RULES: Mapping[str, str] = {
     "X11_INCLUDE_LINE_PATTERN": X11_INCLUDE_LINE_PATTERN,
     XML_CATALOG_ROOT_RULE: XML_CATALOG_ROOT_LINE_PATTERN,
 }
-ROOTS = ("Source", "Test")
+ROOTS = (SOURCE_FOLDER, TEST_FOLDER)
 SUFFIXES = (".h", ".hpp", ".cpp", ".c")
 XML_CATALOG_ROOT_HEADER = "XMLCatalogRoots.gen.h"
 

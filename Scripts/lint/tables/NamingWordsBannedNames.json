@@ -14087,6 +14087,8 @@
     "IGameDevSubsystemFactory": "SW_MODULE_SUBSYSTEM( GameInstance, T, IGameDevSubsystem ) — 게임의 부분은 제 서브시스템으로 등록하고 공장을 두지 않는다(2026-12-30)",
     "HubClientSubsystemFactory": "SW_MODULE_SUBSYSTEM( GameInstance, T, IGameClientSubsystem ) — 게임의 부분은 제 서브시스템으로 등록하고 공장을 두지 않는다(2026-12-30)",
     "ShooterDevSubsystemFactory": "SW_MODULE_SUBSYSTEM( GameInstance, T, IGameDevSubsystem ) — 게임의 부분은 제 서브시스템으로 등록하고 공장을 두지 않는다(2026-12-30)",
+    "matgraph": "material_graph — 생성 셰이더 폴더 · 파일 · 시나리오 이름. 에셋 접미사는 .materialgraph.xml. 둘이 갈려 reapply 하지 않는다(2026-12-30)",
+    "MatGraph": "MaterialGraph — 줄임말을 풀었다(2026-12-30)",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

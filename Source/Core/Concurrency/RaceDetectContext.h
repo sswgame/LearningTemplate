@@ -203,14 +203,14 @@ namespace sw
         {                                                                                     \
             contextExpr                                                                       \
         }
-    #define SW_SCOPED_RACE_READ()                  SW_SCOPED_RACE_INTERNAL( Read, _swRaceRead_, this->_raceContext )
-    #define SW_SCOPED_RACE_WRITE()                 SW_SCOPED_RACE_INTERNAL( Write, _swRaceWrite_, this->_raceContext )
-    #define SW_SCOPED_RACE_READ_OTHER( otherObj )  SW_SCOPED_RACE_INTERNAL( Read, _swRaceReadOther_, ( otherObj )._raceContext )
-    #define SW_SCOPED_RACE_WRITE_OTHER( otherObj ) SW_SCOPED_RACE_INTERNAL( Write, _swRaceWriteOther_, ( otherObj )._raceContext )
+    #define SW_SCOPED_RACE_READ()                     SW_SCOPED_RACE_INTERNAL( Read, _swRaceRead_, this->_raceContext )
+    #define SW_SCOPED_RACE_WRITE()                    SW_SCOPED_RACE_INTERNAL( Write, _swRaceWrite_, this->_raceContext )
+    #define SW_SCOPED_RACE_READ_OTHER( otherObject )  SW_SCOPED_RACE_INTERNAL( Read, _swRaceReadOther_, ( otherObject )._raceContext )
+    #define SW_SCOPED_RACE_WRITE_OTHER( otherObject ) SW_SCOPED_RACE_INTERNAL( Write, _swRaceWriteOther_, ( otherObject )._raceContext )
 #else
     #define SW_RACE_CTX_MEMBER
     #define SW_SCOPED_RACE_READ()
     #define SW_SCOPED_RACE_WRITE()
-    #define SW_SCOPED_RACE_READ_OTHER( otherObj )
-    #define SW_SCOPED_RACE_WRITE_OTHER( otherObj )
+    #define SW_SCOPED_RACE_READ_OTHER( otherObject )
+    #define SW_SCOPED_RACE_WRITE_OTHER( otherObject )
 #endif

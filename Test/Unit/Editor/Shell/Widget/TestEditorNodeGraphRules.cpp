@@ -235,7 +235,7 @@ SW_TEST_CASE( EditorNodeGraphRulesTest, AssetNodeTypeIsPickedByExtension )
 {
     const vector<EditorGraphAssetNodeRule> listRule{
         EditorGraphAssetNodeRule{         ".png",  7},
-        EditorGraphAssetNodeRule{".matgraph.xml",  9},
+        EditorGraphAssetNodeRule{".materialgraph.xml",  9},
         EditorGraphAssetNodeRule{         ".png", 11}, // 같은 확장자의 뒷줄은 쓰이지 않는다
     };
     const optional<uint32> texture = EditorNodeGraphRules::findAssetNodeType( listRule, "raw/engine/textures/particles/kenney/particle/circle_01.png" );
@@ -244,7 +244,7 @@ SW_TEST_CASE( EditorNodeGraphRulesTest, AssetNodeTypeIsPickedByExtension )
     const optional<uint32> upper = EditorNodeGraphRules::findAssetNodeType( listRule, "game/x/ICON.PNG" );
     SW_REQUIRE_TRUE( upper.has_value() );
     SW_EXPECT_EQUAL( 7u, *upper );
-    const optional<uint32> subgraph = EditorNodeGraphRules::findAssetNodeType( listRule, "engine/materials/layer.matgraph.xml" );
+    const optional<uint32> subgraph = EditorNodeGraphRules::findAssetNodeType( listRule, "engine/materials/layer.materialgraph.xml" );
     SW_REQUIRE_TRUE( subgraph.has_value() );
     SW_EXPECT_EQUAL( 9u, *subgraph );
     SW_EXPECT_FALSE( EditorNodeGraphRules::findAssetNodeType( listRule, "dev/editor/automation/engine/editor/asset_move/pack/probe.material" ).has_value() );

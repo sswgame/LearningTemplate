@@ -8292,8 +8292,8 @@ msgstr "컴파일됨 - 문제 없음"
 
 #: Source/Editor/Panels/Asset/Material/MaterialGraphPanel.cpp
 msgctxt "EditorMaterialGraph.NoGraph"
-msgid "Open a material graph (.matgraph.xml) to edit it"
-msgstr "편집할 머티리얼 그래프(.matgraph.xml)를 여세요"
+msgid "Open a material graph (.materialgraph.xml) to edit it"
+msgstr "편집할 머티리얼 그래프(.materialgraph.xml)를 여세요"
 
 #: Source/Editor/Panels/Asset/Material/MaterialGraphPanel.cpp
 msgctxt "EditorMaterialGraph.ReloadTip"

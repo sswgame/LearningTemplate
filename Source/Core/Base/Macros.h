@@ -223,10 +223,10 @@
 // 8) 서식 검사. 아래 층 보고의 서식은 `printf` 문법이다(`snprintf`). 엔진 `formatstring` 의 `%#` 가 아니다. 어긋남은 컴파일러(`-Wformat`)가 잡는다.
 // ------------------------------------------------------------------------------
 #if defined( SW_COMPILER_CLANG ) || defined( SW_COMPILER_GCC )
-    /** @brief `printf` 식 서식 인자를 컴파일러가 검사하게 합니다(`-Wformat`). @p formatIndex 는 서식 문자열, @p firstArgIndex 는 첫 가변 인자의 위치(1부터)입니다. */
-    #define SW_PRINTF_FORMAT( formatIndex, firstArgIndex ) __attribute__( ( format( printf, formatIndex, firstArgIndex ) ) )
+    /** @brief `printf` 식 서식 인자를 컴파일러가 검사하게 합니다(`-Wformat`). @p formatIndex 는 서식 문자열, @p firstArgumentIndex 는 첫 가변 인자의 위치(1부터)입니다. */
+    #define SW_PRINTF_FORMAT( formatIndex, firstArgumentIndex ) __attribute__( ( format( printf, formatIndex, firstArgumentIndex ) ) )
 #else
-    #define SW_PRINTF_FORMAT( formatIndex, firstArgIndex )
+    #define SW_PRINTF_FORMAT( formatIndex, firstArgumentIndex )
 #endif
 
 // ------------------------------------------------------------------------------

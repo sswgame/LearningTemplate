@@ -46,7 +46,7 @@ SW_TEST_CASE( BuiltinAssetTypesTest, PathsResolveToOneType )
     SW_EXPECT_EQUAL( Util::findID( "common/models/rock.mesh" ), Util::findID( "raw/common/models/rock.glb" ) );
     SW_EXPECT_EQUAL( Util::findID( "common/textures/rock.dds" ), Util::findID( "raw/common/textures/rock.png" ) );
     SW_EXPECT_FALSE( Util::findID( "common/textures/rock.dds" ).empty() );
-    SW_EXPECT_FALSE( Util::findID( "game/a/rock.matgraph.xml" ) == Util::findID( "game/a/rock.material" ) );
+    SW_EXPECT_FALSE( Util::findID( "game/a/rock.materialgraph.xml" ) == Util::findID( "game/a/rock.material" ) );
     SW_EXPECT_FALSE( Util::findID( "common/prefabs/bow.prefab.bin" ) == string( "Prefab" ) );
     SW_EXPECT_TRUE( EditorAssetTypeRegistry::findType( "common/a.no_such_extension" ).isUnknown() );
 }
@@ -187,7 +187,7 @@ SW_TEST_CASE( BuiltinAssetTypesTest, ReloadRoutesNameTheCacheAndImporter )
 /** @brief [BuiltinAssetTypesTest] 머티리얼 그래프의 입력(그래프 · 붙여 넣는 `.hlsli` · 팩 노드 선언)은 바뀌면 같은 재생성으로 다시 읽고, 손으로 쓴 `.hlsl` 은 감시 재생성이 없다(Ctrl+F8) */
 SW_TEST_CASE( BuiltinAssetTypesTest, MaterialGraphInputsRegenerateOnChange )
 {
-    const AssetSourceImporterFunction pfnRefresh = EditorAssetTypeRegistry::findReloadRoute( "game/x/materials/rock.matgraph.xml" )._pfnImportSource;
+    const AssetSourceImporterFunction pfnRefresh = EditorAssetTypeRegistry::findReloadRoute( "game/x/materials/rock.materialgraph.xml" )._pfnImportSource;
     SW_REQUIRE_TRUE( pfnRefresh != nullptr );
     SW_EXPECT_TRUE( EditorAssetTypeRegistry::findReloadRoute( "game/x/shaders/custom/wave.hlsli" )._pfnImportSource == pfnRefresh );
     SW_EXPECT_TRUE( EditorAssetTypeRegistry::findReloadRoute( "game/x/materials/testbed.matnodes.xml" )._pfnImportSource == pfnRefresh );

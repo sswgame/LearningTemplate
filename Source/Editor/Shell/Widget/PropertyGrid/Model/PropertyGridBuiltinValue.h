@@ -70,7 +70,7 @@ namespace sw::editor
     };
 
     // 위젯 종류는 `ReflectBuiltins.xxx` 의 Widget 칸이 정본이다 — 줄을 더하면 특수화가 따라오고, 칸 철자가 열거자에 없으면 컴파일이 멈춘다.
-#define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, TextConv, Ns, Widget, ... )                        \
+#define SW_REFLECT_BUILTIN_TYPE( CanonicalName, CppType, TextConv, Ns, Widget, ... )                \
     template <>                                                                                     \
     struct PropertyGridWidgetFor<CppType> : PropertyGridWidgetType<PropertyGridValueWidget::Widget> \
     {                                                                                               \

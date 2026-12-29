@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from common.cpp_text import CPP_TOKEN, find_gap_list, get_line_of, is_our_cpp, merge_text, strip_code
+from common.project_paths import SOURCE_FOLDER, TEST_FOLDER
 from common.run_process import ExitCode
 from common.script_command import Command, CommandError, ScriptContext
 from lint.rules.code_patterns import ERROR_TEXT_PATTERN
@@ -162,7 +163,7 @@ class ErrorTextCommand(Command):
         parser.add_argument("--dry-run", action="store_true", help="고치지 않고 수 · 사이 글 · 못 바꾼 자리만 찍는다")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
-        list_root = [Path(path) if Path(path).is_absolute() else context.root / path for path in args.paths] or [context.root / "Source", context.root / "Test"]
+        list_root = [Path(path) if Path(path).is_absolute() else context.root / path for path in args.paths] or [context.root / SOURCE_FOLDER, context.root / TEST_FOLDER]
         list_file = sorted({file for root in list_root for file in ([root] if root.is_file() else root.rglob("*")) if file.suffix in (".h", ".cpp", ".inl")})
         before = after = 0
         map_separator: dict[str, int] = {}
@@ -215,7 +216,7 @@ class MergeNamespacesCommand(Command):
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         root = context.root.resolve()
-        list_root = [(root / path).resolve() for path in args.paths] or [root / "Source", root / "Test"]
+        list_root = [(root / path).resolve() for path in args.paths] or [root / SOURCE_FOLDER, root / TEST_FOLDER]
         list_file = sorted({file for start in list_root for file in ([start] if start.is_file() else start.rglob("*"))})
         counts: collections.Counter[str] = collections.Counter()
         gap_reasons: collections.Counter[str] = collections.Counter()

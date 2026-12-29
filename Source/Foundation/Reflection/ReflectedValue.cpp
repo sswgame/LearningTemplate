@@ -35,9 +35,9 @@
 #define SW_BUILTIN_PP_COUNT( ... )                                                                                SW_BUILTIN_PP_EXPAND( SW_BUILTIN_PP_COUNT_IMPL( __VA_ARGS__, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1 ) )
 
 // 멤버 하나 — 형식이 성분 형식이고 오프셋이 (자리 × 성분 크기)다. `T` 는 부르는 쪽 구조체의 별칭이다.
-#define SW_BUILTIN_MEMBER_CHECK( Elem, Index, Member )                                                                                 \
-    static_assert( std::is_same_v<decltype( T::Member ), Elem>, "ReflectBuiltins.xxx Layout: member '" #Member "' has another type" ); \
-    static_assert( offsetof( T, Member ) == ( Index ) * sizeof( Elem ), "ReflectBuiltins.xxx Layout: member '" #Member "' is not at its declared slot" );
+#define SW_BUILTIN_MEMBER_CHECK( ElementType, Index, Member )                                                                                 \
+    static_assert( std::is_same_v<decltype( T::Member ), ElementType>, "ReflectBuiltins.xxx Layout: member '" #Member "' has another type" ); \
+    static_assert( offsetof( T, Member ) == ( Index ) * sizeof( ElementType ), "ReflectBuiltins.xxx Layout: member '" #Member "' is not at its declared slot" );
 #define SW_BUILTIN_MEMBER_CHECK_1( E, I, M )       SW_BUILTIN_MEMBER_CHECK( E, I, M )
 #define SW_BUILTIN_MEMBER_CHECK_2( E, I, M, ... )  SW_BUILTIN_MEMBER_CHECK( E, I, M ) SW_BUILTIN_PP_EXPAND( SW_BUILTIN_MEMBER_CHECK_1( E, I + 1, __VA_ARGS__ ) )
 #define SW_BUILTIN_MEMBER_CHECK_3( E, I, M, ... )  SW_BUILTIN_MEMBER_CHECK( E, I, M ) SW_BUILTIN_PP_EXPAND( SW_BUILTIN_MEMBER_CHECK_2( E, I + 1, __VA_ARGS__ ) )
@@ -54,10 +54,10 @@
 #define SW_BUILTIN_MEMBER_CHECK_14( E, I, M, ... ) SW_BUILTIN_MEMBER_CHECK( E, I, M ) SW_BUILTIN_PP_EXPAND( SW_BUILTIN_MEMBER_CHECK_13( E, I + 1, __VA_ARGS__ ) )
 #define SW_BUILTIN_MEMBER_CHECK_15( E, I, M, ... ) SW_BUILTIN_MEMBER_CHECK( E, I, M ) SW_BUILTIN_PP_EXPAND( SW_BUILTIN_MEMBER_CHECK_14( E, I + 1, __VA_ARGS__ ) )
 #define SW_BUILTIN_MEMBER_CHECK_16( E, I, M, ... ) SW_BUILTIN_MEMBER_CHECK( E, I, M ) SW_BUILTIN_PP_EXPAND( SW_BUILTIN_MEMBER_CHECK_15( E, I + 1, __VA_ARGS__ ) )
-#define SW_BUILTIN_MEMBERS_CHECK( Elem, ... )                                                                                                                \
-    static_assert( sizeof( T ) == SW_BUILTIN_PP_COUNT( __VA_ARGS__ ) * sizeof( Elem ), "ReflectBuiltins.xxx Layout: member count does not cover the type" ); \
-    SW_BUILTIN_PP_EXPAND( SW_CONCAT( SW_BUILTIN_MEMBER_CHECK_, SW_BUILTIN_PP_COUNT( __VA_ARGS__ ) )( Elem, 0, __VA_ARGS__ ) )                                \
-    static_assert( sw::ReflectBuiltinLayoutCheck::matchesPackedTraits<T, std::is_same_v<Elem, int32>, SW_BUILTIN_PP_COUNT( __VA_ARGS__ )>(),                 \
+#define SW_BUILTIN_MEMBERS_CHECK( ElementType, ... )                                                                                                                \
+    static_assert( sizeof( T ) == SW_BUILTIN_PP_COUNT( __VA_ARGS__ ) * sizeof( ElementType ), "ReflectBuiltins.xxx Layout: member count does not cover the type" ); \
+    SW_BUILTIN_PP_EXPAND( SW_CONCAT( SW_BUILTIN_MEMBER_CHECK_, SW_BUILTIN_PP_COUNT( __VA_ARGS__ ) )( ElementType, 0, __VA_ARGS__ ) )                                \
+    static_assert( sw::ReflectBuiltinLayoutCheck::matchesPackedTraits<T, std::is_same_v<ElementType, int32>, SW_BUILTIN_PP_COUNT( __VA_ARGS__ )>(),                 \
                    "ReflectBuiltins.xxx Layout: PackedValueTraits component count or kIntegerComponents disagrees with the layout" );
 
 // Layout 칸 철자마다 — 구조체 `BuiltinLayoutCheck_<정규 이름>` 안에서 그 줄의 Members 칸(`()` · `(_x,_y)`)을 인자로 펼친다(`T` 가 그 타입이다).
@@ -91,15 +91,15 @@ namespace sw
     namespace
     {
         // 역할과 모양의 짝 — Interp 는 섞는 길이 있는 모양(`ReflectBuiltinTraits::isInterpLayout`)에만. 파서도 시작할 때 같은 판정으로 멈춘다.
-#define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, TextConv, Ns, Widget, Layout, Members, ... )                                                                                       \
-    struct BuiltinLayoutCheck_##Canon                                                                                                                                               \
-    {                                                                                                                                                                               \
-        using T = CppType;                                                                                                                                                          \
-        SW_BUILTIN_LAYOUT_CHECK_##Layout Members static_assert( ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##Canon ).hasRole( ReflectBuiltinRole::Interp ) == false ||    \
-                                                                    ReflectBuiltinTraits::isInterpLayout( ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##Canon )._layout ), \
-                                                                "ReflectBuiltins.xxx: Interp needs a num, f32 or angle layout" );                                                   \
-        static_assert( ReflectBuiltinTraitTable::isStateCarried( ReflectBuiltinIndex::k##Canon ),                                                                                   \
-                       "ReflectBuiltins.xxx: a State row needs a num, f32, i32 or angle layout or a hand handler (ReflectBuiltinTraitTable::hasStateHandHandler)" );                \
+#define SW_REFLECT_BUILTIN_TYPE( CanonicalName, CppType, TextConv, Ns, Widget, Layout, Members, ... )                                                                                       \
+    struct BuiltinLayoutCheck_##CanonicalName                                                                                                                                               \
+    {                                                                                                                                                                                       \
+        using T = CppType;                                                                                                                                                                  \
+        SW_BUILTIN_LAYOUT_CHECK_##Layout Members static_assert( ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##CanonicalName ).hasRole( ReflectBuiltinRole::Interp ) == false ||    \
+                                                                    ReflectBuiltinTraits::isInterpLayout( ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##CanonicalName )._layout ), \
+                                                                "ReflectBuiltins.xxx: Interp needs a num, f32 or angle layout" );                                                           \
+        static_assert( ReflectBuiltinTraitTable::isStateCarried( ReflectBuiltinIndex::k##CanonicalName ),                                                                                   \
+                       "ReflectBuiltins.xxx: a State row needs a num, f32, i32 or angle layout or a hand handler (ReflectBuiltinTraitTable::hasStateHandHandler)" );                        \
     };
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
@@ -442,7 +442,7 @@ namespace sw
             static const array<hashed_string, kBuiltinTypeCount>& getNameTable()
             {
                 static const array<hashed_string, kBuiltinTypeCount> s_arrName{ {
-#define SW_REFLECT_BUILTIN_TYPE( Canon, ... ) hashed_string( #Canon ),
+#define SW_REFLECT_BUILTIN_TYPE( CanonicalName, ... ) hashed_string( #CanonicalName ),
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
                 } };
@@ -673,11 +673,11 @@ namespace sw
             };
 
             static constexpr BuiltinRow kArrBuiltinRow[] = {
-#define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, ... )                                           \
+#define SW_REFLECT_BUILTIN_TYPE( CanonicalName, CppType, ... )                                   \
     { &ReflectSourceValue::readBuiltin<CppType>, &ReflectSourceValue::convertToBuiltin<CppType>, \
       &formatBuiltin<CppType>, &readNumberAs<CppType>,                                           \
       &readIntegerAs<CppType>, &writeNumberAs<CppType>, &writeNumberClampedAs<CppType>,          \
-      ReflectBuiltinInfo::getReflectBuiltinType<CppType>(), ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##Canon ).getComponentCount( sizeof( CppType ) ), static_cast<uint8>( std::is_integral_v<CppType> ? SW_TRUE : SW_FALSE ) },
+      ReflectBuiltinInfo::getReflectBuiltinType<CppType>(), ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##CanonicalName ).getComponentCount( sizeof( CppType ) ), static_cast<uint8>( std::is_integral_v<CppType> ? SW_TRUE : SW_FALSE ) },
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
             };

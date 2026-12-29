@@ -11,10 +11,11 @@ import re
 from pathlib import Path
 from typing import Iterator, NamedTuple, Sequence
 
+from common.content_layout import LAYOUT
 from common.cpp_text import CPP_IDENTIFIER, find_param_list_end, get_line_of, match_brace, strip_comments_and_strings
 from common.include_graph import QUOTED_INCLUDE
-from common.project_constants import CPP_TEXT_SUFFIXES, ENGINE_CPP_SUFFIXES
-from common.project_paths import CODE_ROOTS, SCRIPT_TEST_ROOT, SOURCE_ROOT, THIRD_PARTY_FOLDER
+from common.project_constants import CPP_TEXT_SUFFIXES, ENGINE_CPP_SUFFIXES, SHADER_SOURCE_EXTENSIONS
+from common.project_paths import CODE_ROOTS, SCRIPT_TEST_ROOT, SOURCE_FOLDER, SOURCE_ROOT, TEST_FOLDER, THIRD_PARTY_FOLDER
 from common.repo_index import Facts, LintScope, list_repo_files, open_facts, read_texts
 
 
@@ -426,6 +427,8 @@ FUNCTION_DECLARATION = re.compile(r"\b([A-Za-z_]\w*)[\s\*&>]+((?:[A-Za-z_]\w*::)
 VARIABLE_DECLARATION = re.compile(r"\b([A-Za-z_]\w*)[\s\*&>]+([A-Za-z_]\w*)\s*(?=[;=\{\[,\)]|:(?!:))")
 #: 구조적 바인딩 `auto& [ key, value ] = …` · `for ( auto [ a, b ] : … )` — 이름 앞이 형식이 아니라 `[` · `,` 라 `VARIABLE_DECLARATION` 이 놓친다
 STRUCTURED_BINDING = re.compile(r"\bauto\s*(?:const\s*)?&{0,2}\s*\[([\w\s,]+)\]\s*(?=[=:{(])")
+#: 함수형 매크로의 매개변수 목록(`#define SW_X( first, second )`) — `(` 가 이름에 붙은 것만 매개변수다(`#define A (x)` 는 값)
+MACRO_PARAMETER_LIST = re.compile(r"^[ \t]*#[ \t]*define[ \t]+[A-Za-z_]\w*\(([^)]*)\)", re.M)
 MACRO_NAME = re.compile(r"[A-Z0-9_]+")
 LETTERS = re.compile(r"[A-Za-z]+")
 # 선언 앞 낱말로 받지 않는 것 — `NOT_NAME` 에서 선언 앞에 올 수 있는 한정어를 뺀다
@@ -444,7 +447,7 @@ def _classify_variable(name: str) -> str:
 
 
 def collect_declarations(code: str) -> list[tuple[str, str]]:
-    """주석 · 문자열을 뺀 코드의 (종류, 이름) — 형식 · 열거자 · 별칭 · 함수 · 멤버 · 상수 · 변수(지역 · 인자 · 전역) · 매크로.
+    """주석 · 문자열을 뺀 코드의 (종류, 이름) — 형식 · 열거자 · 별칭 · 함수 · 멤버 · 상수 · 변수(지역 · 인자 · 전역 · 매크로 매개변수) · 매크로.
     shortcut: 정규식이라 `Type value( args )` 직접 초기화는 함수로 센다 — 낱말 검사는 종류와 무관해 판정이 바뀌지 않는다, 종류별 수가 중요해지면 clang 색인으로 바꾼다."""
     list_declaration: list[tuple[str, str]] = []
     for match in TYPE_DECLARATION.finditer(code):
@@ -461,6 +464,8 @@ def collect_declarations(code: str) -> list[tuple[str, str]]:
             list_declaration.append(("alias", name))
     for match in MACRO_DECLARATION.finditer(code):
         list_declaration.append(("macro", match.group(1)))
+    for match in MACRO_PARAMETER_LIST.finditer(code):
+        list_declaration += [("variable", name) for name in CPP_IDENTIFIER.findall(match.group(1))]
     for match in FUNCTION_DECLARATION.finditer(code):
         before, name = match.group(1), match.group(3)
         if before not in NOT_BEFORE_FUNCTION \
@@ -523,8 +528,9 @@ SHELL_FUNCTION = re.compile(r"^[ \t]*(?:function[ \t]+)?([A-Za-z_]\w*)[ \t]*\(\)
 CMAKE_FUNCTION = re.compile(r"\b(?:function|macro)\s*\(\s*([A-Za-z_]\w*)", re.I)
 CMAKE_OPTION = re.compile(r"\boption\s*\(\s*([A-Za-z_]\w*)", re.I)
 CMAKE_FUNCTION_SHAPE = re.compile(r"sw_[a-z0-9]+(?:_[a-z0-9]+)*")
-CMAKE_OUTSIDE_ROOTS = ("Source", "Test", "ThirdParty")   # cmake/ 밖의 CMake — 함수 꼴만 본다(파일 · 폴더 이름은 그 뿌리의 규칙이 본다)
+CMAKE_OUTSIDE_ROOTS = (SOURCE_FOLDER, TEST_FOLDER, THIRD_PARTY_FOLDER)   # cmake/ 밖의 CMake — 함수 꼴만 본다(파일 · 폴더 이름은 그 뿌리의 규칙이 본다)
 FOREIGN_CMAKE_PART = "vcpkg-port"                        # 받아 온 vcpkg 포트는 남의 코드다
+GENERATED_SHADER_HASH = re.compile(r"_[0-9a-f]{8}$")     # `<줄기>_<내용 해시>.hlsl`(`MaterialGraphCooker::makeShaderPath`)
 
 
 def collect_script_declarations(path: str, text: str) -> list[tuple[str, str]]:
@@ -580,8 +586,17 @@ def _is_tool_script(path: str) -> bool:
     return path.startswith(TOOL_ROOT) and path.endswith(".py")
 
 
+def is_shader_path(path: str) -> bool:
+    return path.startswith(("Content/", SOURCE_ROOT)) and path.endswith(tuple(SHADER_SOURCE_EXTENSIONS))
+
+
 def list_path_names(path: str) -> list[tuple[str, str]]:
-    """경로의 (file · folder, 이름) — Source 의 모든 파일과 스크립트, 애드온의 패키지 폴더 · 모듈 파일."""
+    """경로의 (file · folder, 이름) — Source 의 모든 파일, 셰이더, 스크립트, 애드온의 패키지 폴더 · 모듈 파일.
+    콘텐츠 셰이더는 에셋 id 의 마디를 본다(종류 폴더 `resource` 와 게임 폴더는 배치 표가 정한 이름이다). 생성 셰이더의 파일 이름 끝 내용 해시는 낱말이 아니라 뗀다."""
+    if is_shader_path(path):
+        asset_id = LAYOUT.find_asset_id(path)
+        list_name = collect_path_names(asset_id, 0) if asset_id is not None else collect_path_names(path)
+        return [(category, GENERATED_SHADER_HASH.sub("", name) if category == "file" else name) for category, name in list_name]
     if path.startswith(CODE_ROOTS):
         return collect_path_names(path)
     if _is_tool_script(path):

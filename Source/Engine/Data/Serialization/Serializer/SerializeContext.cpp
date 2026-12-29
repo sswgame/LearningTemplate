@@ -755,7 +755,7 @@ namespace sw
             // 처리기는 목적을 보지 않는다. 목적은 읽기 · 쓰기가 칸마다 본다(`PropertySerializer`).
             SerializeContext context{ SerializePurpose::Authoring };
 
-#define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, TextConv, Ns, ... ) SerializeContextInternal::registerBuiltinBinary<CppType>( context, #Canon );
+#define SW_REFLECT_BUILTIN_TYPE( CanonicalName, CppType, TextConv, Ns, ... ) SerializeContextInternal::registerBuiltinBinary<CppType>( context, #CanonicalName );
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 
 #undef SW_REFLECT_BUILTIN_TYPE
@@ -768,11 +768,11 @@ namespace sw
             context.registerBinaryHandler( hashed_string( hashed_string::PredefinedNameType::NameType_atomic_bool ), SW_DELEGATE_FUNCTION( BinaryWriteFunction, &Internal::writeAtomicBoolBinary ),
                                            SW_DELEGATE_FUNCTION( BinaryReadFunction, &Internal::readAtomicBoolBinary ) );
 
-#define SW_BUILTIN_TEXT_none( Canon, CppType )
-#define SW_BUILTIN_TEXT_num( Canon, CppType )    SerializeContextInternal::registerNumericTextHandler<CppType>( context, hashed_string( hashed_string::PredefinedNameType::NameType_##Canon ) );
-#define SW_BUILTIN_TEXT_packed( Canon, CppType ) SerializeContextInternal::registerPackedTextHandler<CppType>( context, #Canon );
+#define SW_BUILTIN_TEXT_none( CanonicalName, CppType )
+#define SW_BUILTIN_TEXT_num( CanonicalName, CppType )    SerializeContextInternal::registerNumericTextHandler<CppType>( context, hashed_string( hashed_string::PredefinedNameType::NameType_##CanonicalName ) );
+#define SW_BUILTIN_TEXT_packed( CanonicalName, CppType ) SerializeContextInternal::registerPackedTextHandler<CppType>( context, #CanonicalName );
 
-#define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, TextConv, Ns, ... ) SW_BUILTIN_TEXT_##TextConv( Canon, CppType )
+#define SW_REFLECT_BUILTIN_TYPE( CanonicalName, CppType, TextConv, Ns, ... ) SW_BUILTIN_TEXT_##TextConv( CanonicalName, CppType )
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 
 #undef SW_REFLECT_BUILTIN_TYPE

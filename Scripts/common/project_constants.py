@@ -215,12 +215,8 @@ ENV_SW_VCPKG_AUTO_BOOTSTRAP = "SW_VCPKG_AUTO_BOOTSTRAP"
 ENV_SW_USER_DATA_ROOT = "SW_USER_DATA_ROOT"
 
 # =============================================================================
-# --- 6. Lint & Formatting Targets (린트 및 포맷팅 대상 디렉터리 SSOT) --------
+# --- 6. Formatting Targets (포맷이 건너뛰는 폴더) ------------------------------
 # =============================================================================
-
-#: 우리가 쓴 C++ 의 뿌리 — 이름 · include 순서 · 픽서 · clang-format · 코드 게이트가 모두 이것을 본다. 게이트마다 따로 적지 않는다
-#:. 프로그램(리플렉션 파서 · 부하 봇)도 `Source/Programs` 아래라 따로 적지 않는다.
-LINT_TARGET_REL_DIRS: tuple[str, ...] = ("Source",)
 
 #: 저장소 안에 있어도 우리 코드가 아닌 폴더 이름입니다(빌드 산출물 · 받아 온 외부 도구). 포맷이 이 폴더 아래의 셰이더를 고치지 않습니다.
 NOT_OUR_DIR_NAMES: frozenset[str] = frozenset({

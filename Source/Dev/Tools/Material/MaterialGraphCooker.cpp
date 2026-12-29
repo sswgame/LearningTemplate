@@ -212,7 +212,7 @@ namespace sw
         const size_t      start    = segment + Internal::kMaterialsSegment.size();
         const string_view relative = graphID.substr( start, graphID.size() - start - MaterialGraphDef::kExtension.size() );
         outPaths._shadersFolder    = string{ domain };
-        outPaths._shadersFolder.append( "/shaders/matgraph" );
+        outPaths._shadersFolder.append( "/shaders/material_graph" );
         outPaths._stem = string{ relative };
         for ( utf8& c : outPaths._stem )
         {
@@ -244,11 +244,11 @@ namespace sw
         graphHash.appendFormat( "%016x", Hash::compute( paths._materialPath, TextCase::Exact ) );
         MaterialGraphCooker preview;
         preview._shadersFolder = string{ AssetPaths::getDomainName( AssetDomainRole::Scratch ) };
-        preview._shadersFolder.append( "/shaders/matgraph" );
+        preview._shadersFolder.append( "/shaders/material_graph" );
         preview._stem = paths._stem;
         preview._stem.append( "_" ).append( graphHash.view() );
         preview._materialPath = string{ AssetPaths::getDomainName( AssetDomainRole::Scratch ) };
-        preview._materialPath.append( "/materials/matgraph/" ).append( preview._stem ).append( ".preview.material" );
+        preview._materialPath.append( "/materials/material_graph/" ).append( preview._stem ).append( ".preview.material" );
         return preview;
     }
 

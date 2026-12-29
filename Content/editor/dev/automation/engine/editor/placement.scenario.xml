@@ -79,7 +79,7 @@
 	<ExpectLog id="EditorViewportAssetPlacement.NoSurface" atLeast="1"/>
 	<!-- ④ 놓을 수 없는 종류는 연다 -->
 	<EditorWaitStable/>
-	<DevCommand line="content.open dev/engine/materials/matgraph"/>
+	<DevCommand line="content.open dev/engine/materials/material_graph"/>
 	<EditorWaitStable/>
 	<EditorClick mark="contentBrowser.search"/>
 	<EditorWaitStable/>

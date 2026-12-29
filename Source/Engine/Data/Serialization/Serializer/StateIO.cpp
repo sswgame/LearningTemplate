@@ -97,7 +97,7 @@ namespace sw
             static ValueNumberFunction findValueNumber( const ReflectBuiltinIndex builtinIndex )
             {
                 static constexpr ValueNumberFunction kArrValueNumber[] = {
-#define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, ... ) pickValueNumber<CppType, ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##Canon ).isStateNumber()>(),
+#define SW_REFLECT_BUILTIN_TYPE( CanonicalName, CppType, ... ) pickValueNumber<CppType, ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##CanonicalName ).isStateNumber()>(),
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
                 };
@@ -660,9 +660,9 @@ namespace sw
     // 내장 표 줄은 표의 역할 · Layout 으로만 실린다(`classifyBuiltin`). 생성 코드는 내장 줄 잎에 값 코덱을 묶지 않고(`CodeGenerator::needsStateValue`),
     // 파서는 State 역할 없는 줄을 상태 칸으로 받지 않는다. 그래서 내장 줄 형식에 단 상태 코덱은 어느 길로도 닿지 않는다.
     // 시뮬레이션이 내주는 번호처럼 상태에 실을 값은 표 밖의 종류별 형식에 코덱을 둔다(RTS 키트 `RTSUnitID`). `sizeof` 는 형식이 완전한지 본다(불완전하면 코덱 판정이 늘 거짓이다).
-#define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, ... )                                     \
+#define SW_REFLECT_BUILTIN_TYPE( CanonicalName, CppType, ... )                             \
     static_assert( sizeof( CppType ) > 0 && StateIO::findStateValue<CppType>() == nullptr, \
-                   "ReflectBuiltins.xxx 의 내장 줄 '" #Canon "' 형식에 상태 코덱이 있다 - 생성 코드가 묶지 않으니 표 밖의 종류별 형식으로 감싸 그 형식에 코덱을 둔다" );
+                   "ReflectBuiltins.xxx 의 내장 줄 '" #CanonicalName "' 형식에 상태 코덱이 있다 - 생성 코드가 묶지 않으니 표 밖의 종류별 형식으로 감싸 그 형식에 코덱을 둔다" );
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
 

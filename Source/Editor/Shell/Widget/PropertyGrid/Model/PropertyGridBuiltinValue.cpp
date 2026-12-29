@@ -160,7 +160,7 @@ namespace sw::editor
             static vector<PropertyGridBuiltinValue> makeTable()
             {
                 vector<PropertyGridBuiltinValue> listRow{
-#define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, TextConv, Ns, ... ) makeRow<CppType>( #Canon ),
+#define SW_REFLECT_BUILTIN_TYPE( CanonicalName, CppType, TextConv, Ns, ... ) makeRow<CppType>( #CanonicalName ),
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
                 };

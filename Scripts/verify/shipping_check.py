@@ -88,7 +88,7 @@ import urllib.request
 from common.cpp_text import DEV_COMMAND, DEV_HUD, DEV_WATCH, find_dev_registrations
 from common.host_platform import executable_name, is_windows_host
 from common.project_constants import ENGINE_CPP_TABLE_SUFFIXES, HOST_SHIPPING_CLIENT_PRESET, SHIPPING_PRESETS, ENV_SW_USER_DATA_ROOT, GAME_NAME, HOST_SHIPPING_SERVER_PRESET, RELEASE_PRESET, WINDOWS_SHIPPING_SERVER_PRESET, WEB_RELEASE_PRESET
-from common.project_paths import get_bin_dir, is_test_path, get_build_dir
+from common.project_paths import SOURCE_FOLDER, get_bin_dir, get_build_dir, is_test_path
 from generators.config_headers import is_dev_type_path, load_tables
 from common import app_run
 from common.key_tables import AppExitCode, ScriptMember, read_script_time_limit
@@ -201,7 +201,7 @@ def collect_absent_names(project_root: Path) -> AbsentNames:
     set_test: set[str] = set()
     set_dev: set[str] = set()
     set_runtime_literal: set[str] = set()
-    for path in (project_root / "Source").rglob("*"):
+    for path in (project_root / SOURCE_FOLDER).rglob("*"):
         if path.suffix not in ENGINE_CPP_TABLE_SUFFIXES or is_test_path(path.relative_to(project_root)):
             continue
         text = path.read_text(encoding="utf-8", errors="replace")

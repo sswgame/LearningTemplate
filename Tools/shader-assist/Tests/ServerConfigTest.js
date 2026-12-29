@@ -56,11 +56,11 @@ test('the first DXC format gives the global, stage and variant defines', () => {
 test('variants cover every define once, and skip other formats and sources that are not on disk', () => {
     const plan = makePlan([
         ['engine/shaders/a.hlsl', 'ps', ['A=1']], ['engine/shaders/a.hlsl', 'ps', ['A=1', 'B=1']], ['engine/shaders/a.hlsl', 'ps', ['B=1']], ['engine/shaders/a.hlsl', 'vs', ['A=1']],
-        ['engine/shaders/a.hlsl', 'ps', ['C=1'], ['dx11']], ['dev/engine/shaders/matgraph/generated.hlsl', 'ps', []],
+        ['engine/shaders/a.hlsl', 'ps', ['C=1'], ['dx11']], ['dev/engine/shaders/material_graph/generated.hlsl', 'ps', []],
     ]);
     const { listVariantFile, listMissing } = makeServerConfig(plan, kContentRoot, new Map([['engine/shaders/a.hlsl', kSourcePath]]));
     assert.deepEqual(listVariantFile[0].variants.map(({ name, defines }) => [name, Object.keys(defines)]), [['PSMain', ['A']], ['PSMain', ['A', 'B']], ['VSMain', ['A']]]);
-    assert.deepEqual(listMissing, ['dev/engine/shaders/matgraph/generated.hlsl']);
+    assert.deepEqual(listMissing, ['dev/engine/shaders/material_graph/generated.hlsl']);
 });
 
 test('a plan the server cannot follow is an error', () => {

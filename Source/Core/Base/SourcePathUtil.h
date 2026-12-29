@@ -172,6 +172,8 @@ namespace sw
         /**
          * @brief 마지막 `Source/` 와 마지막 `Test/<아래 폴더>/` 가운데 뒤에 나온 뿌리를 찾습니다(체크아웃 경로에 든 같은 이름은 세지 않는다).
          * @details `Test` 는 뒤 폴더까지 맞아야 뿌리다. 소스 폴더 안에 `Test` 라는 폴더가 생겨도 테스트로 읽지 않는다.
+         *          `Source/…/Test/Unit/…` 처럼 아래 폴더까지 겹치면 뒤의 것이 뿌리다(그런 폴더는 없다). 앞의 `Source/` 를 뿌리로 고정하면
+         *          `D:/Source/<저장소>/Test/Unit/…` 처럼 받은 저장소의 테스트가 소스로 읽힌다.
          */
         static constexpr SourceRoot findSourceRoot( const char* pPath )
         {
