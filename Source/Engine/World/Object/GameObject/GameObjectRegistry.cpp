@@ -770,7 +770,7 @@ namespace sw
                 continue;
             inoutListTo.push_back( pTarget );
             outListMoved.push_back( pTarget );
-            for ( Component* pComp : pTarget->_listComponent )
+            for ( Component* pComp : pTarget->getComponents() )
             {
                 if ( pComp != nullptr )
                     pComp->_bStaged = bStaged ? SW_TRUE : SW_FALSE;

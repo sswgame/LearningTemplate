@@ -56,6 +56,7 @@
   - 데이터 참조 표(`DataCatalogReferenceRules`)의 `file` · `defaultAttribute` 기능은 쓰는 데이터가 없어져 단위 테스트만 쓴다. 지운다.
 - 항구 심부름꾼 씬의 `CurbCar` 가 통행 차 프리팹(`prefabs/city/traffic_car.prefab.xml`)의 노드를 베껴 적은 사본이다. 프리팹 인스턴스와 덮어쓰기로 바꾼다. 먼저 노드 id 핸들이 덮어쓰기에서 풀리는지 확인한다.
 - 저장 키 · 상태 바이트가 바뀌어 내부 형식으로 옮기지 않은 칸: `ShooterPlayerComponent` 의 투척(저작 6 · RuntimeState 5) · 근접(저작 6 · RuntimeState 4) · 맞음 표시 3, `ActionPlatformerGameModeComponent` 의 저작 `_rogueID` · `_upgradeDataPath` · `_rogueSeed`. 파서가 중첩 구조체의 칸을 바깥 자리에 펼쳐 쓰는 기능이 생기면 옮긴다(`reports/w-splitrest.md`).
+- `Component` · `SceneComponent` · `GameObjectManager` 가 아직 연 `friend class GameObject` 3 곳을 `GameObject::ComponentStore` 로 좁힌다. 지금은 `Component.h` 가 `GameObject.h` 를 include 해야 해 순환이 된다(`reports/w-gosplit.md`).
 - Core 밖의 테스트용 friend 31 건이 남았다(클래스 · 멤버 템플릿 21, 상태 코덱 형식 4, `SocketSet` 1, `#if` 안 멤버 2, 결과를 옮길 수 없는 함수 3). 자리는 `reports/w-devonly.md`.
 
 ## 3. 게임

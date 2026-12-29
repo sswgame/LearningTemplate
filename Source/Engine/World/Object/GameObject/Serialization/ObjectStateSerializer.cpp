@@ -136,6 +136,20 @@ namespace sw
             static string_view getSourceLabel( string_view sourceName ) { return sourceName.empty() ? string_view{ "memory" } : sourceName; }
 
             /**
+             * @brief 저장 직전에 SceneComponent 의 부착 필드를 `_pParent` 에서 채웁니다.
+             * @details 읽은 부착 필드로 계층을 연결하는 곳은 `ObjectStateBatch::finish` 하나다.
+             */
+            static void syncAttachProperties( const GameObject& object, const ObjectSaveParams& params )
+            {
+                for ( Component* pComp : object.getComponents() )
+                {
+                    const SceneComponent* pSceneComp = TypeCastUtil::castTo<SceneComponent>( pComp );
+                    if ( pSceneComp != nullptr )
+                        pSceneComp->syncAttachSerializeProperties( params );
+                }
+            }
+
+            /**
              * @brief 다시 읽기 전에 다른 오브젝트의 자식 연결을 기록합니다.
              * @details 제자리에서 다시 읽으면(되돌리기, 다시 하기, 프리팹으로 되돌리기, 플레이 종료 복원) 컴포넌트를 모두 지우고 새로
              *          만드는데, 씬 컴포넌트의 소멸자가 자식을 분리해서 다른 오브젝트의 자식들이 루트가 된다. 로드는 이 오브젝트 안의
@@ -687,7 +701,7 @@ namespace sw
         if ( pGameObject == nullptr )
             return unexpected( Error{ ErrorType::InvalidArgument, "no game object to save" } );
 
-        pGameObject->prepareSerialize( params );
+        ObjectStateSerializerInternal::syncAttachProperties( *pGameObject, params );
 
         const TypeInfo* pTypeInfo = pGameObject->getTypeInfo();
         if ( pTypeInfo == nullptr )
@@ -736,9 +750,9 @@ namespace sw
             if ( save( pGameObject, previousBytes, ObjectSaveParams{ SerializePurpose::Snapshot } ) == false )
                 previousBytes.clear();
         }
-        pGameObject->clearComponents();
+        pGameObject->clearComponents( GameObject::StateLoadKey{} );
 
-        const GameObject::ScopedComponentIDRestore restoreScope( pGameObject, context._pIdentity );
+        const GameObject::ScopedComponentIDRestore restoreScope( GameObject::StateLoadKey{}, pGameObject, context._pIdentity );
         ObjectStateBatch::ComponentKeyTextMap      mapKeyText; // 읽은 컴포넌트 핸들의 키 글이다. 배치가 풀지 못한 참조를 남길 때 쓴다
         SerializeContext                           serializeContext = ObjectStateSerializerInternal::makeGameObjectContext(
             pGameObject, context.getPurpose(), SW_DELEGATE_FUNCTION( SerializeContext::TextWriteFunction, &ObjectStateSerializerInternal::ReferenceWriter::writeRuntimeComponentText ),
@@ -755,7 +769,7 @@ namespace sw
             SW_LOG_ERROR_ID( "ObjectStateSerializer.DuplicateComponentLocalID", "'%#' 의 컴포넌트 '%#' 와 '%#' 에 같은 지역 id 가 적혀 있다(_localID %#, 키 %#) - 오브젝트 안에서 id 는 "
                                                                                 "컴포넌트마다 달라야 한다. 상태를 읽지 않는다",
                              pGameObject->getName().c_str(), ComponentStableKey::getBaseName( pFirst ), ComponentStableKey::getBaseName( pDuplicate ), pDuplicate->getStoredLocalID(), duplicateKey );
-            pGameObject->clearComponents();
+            pGameObject->clearComponents( GameObject::StateLoadKey{} );
             bLoaded = false;
         }
         if ( bLoaded )
@@ -847,7 +861,7 @@ namespace sw
         if ( pGameObject == nullptr )
             return false;
 
-        pGameObject->prepareSerialize( params );
+        ObjectStateSerializerInternal::syncAttachProperties( *pGameObject, params );
 
         const TypeInfo* pTypeInfo = pGameObject->getTypeInfo();
         if ( pTypeInfo == nullptr )
