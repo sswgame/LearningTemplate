@@ -77,6 +77,11 @@ namespace sw
          * @details 처치한 자리는 궁극기 몫(`_executionUltimateHits`)과 회생 표식 하나를 얻습니다(상한 `_maxReviveCharges`).
          */
         bool executeBoss( int32 seatIndex );
+        /**
+         * @brief 자리 @p attackerSeat 의 영웅이 상대 팀 @p targetSeat 의 영웅을 칩니다. 피해에 역할 상성(`HeroRosterRules::_listRoleDamage`)을 곱하고 때린 자리의 궁극기를 채웁니다.
+         * @return 같은 팀이거나, 어느 쪽이든 영웅이 없거나 서 있지 않으면 false 입니다.
+         */
+        [[nodiscard]] bool strikeHero( int32 attackerSeat, int32 targetSeat, float32 damage );
         /** @brief 자리 @p seatIndex 의 영웅을 쓰러뜨립니다(기절 — 일으킬 때까지 누워 있다). */
         void downHero( int32 seatIndex );
         /**
@@ -90,6 +95,7 @@ namespace sw
         const string& getSeasonText() const { return _seasonText; }
         const string& getBossText() const { return _bossText; }
         const string& getLifeText() const { return _lifeText; }
+        const string& getOpponentText() const { return _opponentText; }
         int32         getMusicIntensity() const { return _musicIntensity; }
 
     protected:
@@ -123,6 +129,8 @@ namespace sw
         int64 _seasonDay{ 0 };
         PROPERTY( Category = "Hero Shooter", Min = 1 )
         int32 _seatCount{ 2 };
+        PROPERTY( Category = "Hero Shooter", Min = 0, Tooltip = "Seats of the opposing team; they come after the seats of my team" )
+        int32 _opponentSeatCount{ 0 };
         PROPERTY( Category = "Hero Shooter", Tooltip = "Adaptive music; its layers follow hero.intensity (0 exploration, 1 incidental, 2 medium, 3 high combat)" )
         AssetRef<AudioMusicAsset> _music{};
         PROPERTY( Category = "Hero Shooter", Tooltip = "Health of the raid boss; its poise is the posture gauge" )
@@ -187,6 +195,8 @@ namespace sw
         string _bossText{}; ///< "상태 hp 체력 posture 체간 deathblows 처치 수"
         PROPERTY( RuntimeState )
         string _lifeText{}; ///< 자리마다 "상태:회생 표식"
+        PROPERTY( RuntimeState )
+        string _opponentText{}; ///< 상대 팀 자리마다 "영웅:상태:체력"
         PROPERTY( RuntimeState, Min = 0 )
         int32 _musicIntensity{ 0 }; ///< 전투 강도의 단계(0 탐색 · 1 산발 · 2 중간 · 3 격전)
     };

@@ -53,6 +53,10 @@ namespace sw
         {
             _roster.addSeat( 0 );
         }
+        for ( int32 seatIndex = 0; seatIndex < _opponentSeatCount; ++seatIndex )
+        {
+            _roster.addSeat( 1 );
+        }
         if ( _speed.initialize( _speedRange ) == false )
             return false; // 까닭은 `GameSpeedControl` 이 남긴다
         // 신호는 씬 데이터의 목록에서 온다(정의 형식은 프로필의 `<Signal>` 을 손으로 읽어 신호 칸이 없다). 코드가 넣는 네 신호가 모두 있어야 한다
@@ -70,7 +74,7 @@ namespace sw
         _bossStrike.reset( _bossStrikeRules );
         _executionCount = 0;
         _listSeatLife.clear();
-        for ( int32 seatIndex = 0; seatIndex < _seatCount; ++seatIndex )
+        for ( int32 seatIndex = 0; seatIndex < _roster.getSeatCount(); ++seatIndex )
         {
             HeroSeatLife life;
             if ( life._health.initialize( _heroHealthRules ) == false )
@@ -169,6 +173,20 @@ namespace sw
         }
         (void)_combat.addSignal( hashed_string( Internal::kExecutionSignal ), 1.0f );
         refreshState();
+        return true;
+    }
+
+    bool HeroShooterDemoComponent::strikeHero( int32 attackerSeat, int32 targetSeat, float32 damage )
+    {
+        const optional<float32> scale = _roster.findDamageScale( _rosterRules, attackerSeat, targetSeat );
+        if ( scale.has_value() == false )
+            return false;
+        HealthStateMachine& target    = _listSeatLife[static_cast<size_t>( targetSeat )]._health;
+        const bool          bStanding = _listSeatLife[static_cast<size_t>( attackerSeat )]._health.isAlive() && target.isAlive();
+        if ( bStanding == false )
+            return false;
+        (void)target.applyDamage( damage * *scale, 0.0f, optional<int32>{ attackerSeat } );
+        hitEnemy( attackerSeat, 1 );
         return true;
     }
 
@@ -301,7 +319,7 @@ namespace sw
     void HeroShooterDemoComponent::refreshState()
     {
         StringBuilder<constant::buffer::kMax256> seats;
-        for ( int32 seatIndex = 0; seatIndex < _roster.getSeatCount(); ++seatIndex )
+        for ( int32 seatIndex = 0; seatIndex < _seatCount; ++seatIndex )
         {
             const HeroSeat* pSeat   = _roster.findSeat( seatIndex );
             const float32   percent = _roster.getUltimateFill( _rosterRules, seatIndex ) * constant::ratio::kPercent<float32>;
@@ -340,12 +358,24 @@ namespace sw
 
         StringBuilder<constant::buffer::kMax256> lives;
         bool                                     bAnyDowned = false;
-        for ( const HeroSeatLife& life : _listSeatLife )
+        StringBuilder<constant::buffer::kMax256> opponents;
+        for ( int32 seatIndex = 0; seatIndex < _roster.getSeatCount(); ++seatIndex )
         {
-            lives.appendFormat( "%#%#:%#", lives.size() > 0 ? " " : "", EnumNameCache::getEnumText( life._health.getState() ), life._reviveCharge );
-            bAnyDowned = bAnyDowned || life._health.isDowned();
+            const HeroSeatLife& life = _listSeatLife[static_cast<size_t>( seatIndex )];
+            if ( seatIndex < _seatCount )
+            {
+                lives.appendFormat( "%#%#:%#", lives.size() > 0 ? " " : "", EnumNameCache::getEnumText( life._health.getState() ), life._reviveCharge );
+                bAnyDowned = bAnyDowned || life._health.isDowned();
+            }
+            else
+            {
+                const HeroSeat* pSeat = _roster.findSeat( seatIndex );
+                opponents.appendFormat( "%#%#:%#:%#", opponents.size() > 0 ? " " : "", pSeat->_hero.empty() ? "-" : pSeat->_hero.c_str(), EnumNameCache::getEnumText( life._health.getState() ),
+                                        static_cast<int32>( life._health.getHealth() ) );
+            }
         }
-        _lifeText = lives.toString();
+        _lifeText     = lives.toString();
+        _opponentText = opponents.toString();
 
         // 이벤트가 도는 동안과 누가 쓰러져 있는 동안은 강도의 바닥이 올라간다. 타격 · 일격 처치는 한 번에 올렸다가 식는다(신호는 시작할 때 확인했다)
         (void)_combat.setSignal( hashed_string( Internal::kEventSignal ), _publicEvent.getPhase() == RunState::Running ? 1.0f : 0.0f );

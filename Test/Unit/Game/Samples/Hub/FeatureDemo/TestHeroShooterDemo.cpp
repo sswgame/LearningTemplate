@@ -141,6 +141,36 @@ SW_TEST_CASE( HeroShooterDemoTest, DownedHeroResurrectsWithAMarkOrIsRevivedByATe
     SW_EXPECT_TRUE( fixture._pDemo->getHeroText() == "anvil:75 medic:25" ); // 일격 처치(타격 1 + 처치 2) · 부활(1)의 궁극기 몫
 }
 
+/** @brief [HeroShooterDemoTest] 영웅은 상대 팀의 영웅만 치고, 역할 상성이 피해를 바꾼다. 쓰러진 영웅은 치지도 맞지도 않는다 */
+SW_TEST_CASE( HeroShooterDemoTest, HeroesHurtOpponentsByRoleDamage )
+{
+    HeroShooterDemoFixture fixture;
+    test::ReflectedFieldRead::edit<int32>( *fixture._pDemo, "_opponentSeatCount" ) = 1;
+    HeroRoleDamage roleDamage;
+    roleDamage._role        = hashed_string( "tank" );
+    roleDamage._targetRole  = hashed_string( "support" );
+    roleDamage._damageScale = 1.5f;
+    test::ReflectedFieldRead::edit<HeroRosterRules>( *fixture._pDemo, "_rosterRules" )._listRoleDamage.push_back( roleDamage );
+    fixture._manager.beginPlay();
+    SW_REQUIRE_TRUE( fixture._pDemo->isStarted() );
+    SW_REQUIRE_TRUE( fixture._pDemo->pickHero( 0, hashed_string( "anvil" ), true ) == HeroPickResult::Ok );
+    SW_REQUIRE_TRUE( fixture._pDemo->pickHero( 1, hashed_string( "medic" ), true ) == HeroPickResult::Ok );
+    SW_EXPECT_FALSE( fixture._pDemo->strikeHero( 0, 2, 20.0f ) ); // 상대 자리가 비어 있다
+    SW_REQUIRE_TRUE( fixture._pDemo->pickHero( 2, hashed_string( "medic" ), true ) == HeroPickResult::Ok );
+    SW_EXPECT_FALSE( fixture._pDemo->strikeHero( 0, 1, 20.0f ) ); // 같은 팀
+
+    SW_REQUIRE_TRUE( fixture._pDemo->strikeHero( 0, 2, 20.0f ) );
+    SW_EXPECT_TRUE( fixture._pDemo->getOpponentText() == "medic:alive:70" ); // 탱커 → 지원 1.5 배
+    SW_REQUIRE_TRUE( fixture._pDemo->strikeHero( 1, 2, 20.0f ) );
+    SW_EXPECT_TRUE( fixture._pDemo->getOpponentText() == "medic:alive:50" ); // 적지 않은 짝은 그대로
+    SW_EXPECT_TRUE( fixture._pDemo->getHeroText() == "anvil:25 medic:25" );  // 때린 자리의 궁극기가 찬다
+    SW_EXPECT_TRUE( fixture._pDemo->getLifeText() == "alive:0 alive:0" );    // 상대 자리는 내 팀 줄에 들지 않는다
+
+    SW_REQUIRE_TRUE( fixture._pDemo->strikeHero( 0, 2, 40.0f ) );
+    SW_EXPECT_FALSE( fixture._pDemo->strikeHero( 0, 2, 40.0f ) ); // 쓰러진 상대
+    SW_EXPECT_FALSE( fixture._pDemo->strikeHero( 2, 0, 40.0f ) ); // 쓰러진 영웅은 치지 못한다
+}
+
 /** @brief [HeroShooterDemoTest] 전투 강도는 타격 · 일격 처치가 올렸다가 싸움이 멎으면 식고, 공동 이벤트와 쓰러진 영웅이 바닥을 올린다(둠의 겹 음악 네 단계) */
 SW_TEST_CASE( HeroShooterDemoTest, CombatIntensityRisesWithHitsAndFloorsWhileSomeoneIsDown )
 {

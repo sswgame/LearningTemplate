@@ -58,6 +58,36 @@ SW_TEST_CASE( HeroShooterRulesTest, SwapsHeroesWithinRoleLimits )
 }
 
 /**
+ * @brief [HeroShooterRulesTest] 역할 상성은 상대 팀에게만, 적은 짝에만 배율을 곱한다. 역할은 고른 영웅을 따라 바뀐다
+ */
+SW_TEST_CASE( HeroShooterRulesTest, RoleDamageScaleAppliesBetweenTeams )
+{
+    sw::HeroRosterRules rules;
+    rules._listHero.push_back( makeHero( "anvil", "tank" ) );
+    rules._listHero.push_back( makeHero( "medic", "support" ) );
+    sw::HeroRoleDamage roleDamage;
+    roleDamage._role        = sw::hashed_string( "tank" );
+    roleDamage._targetRole  = sw::hashed_string( "support" );
+    roleDamage._damageScale = 1.5f;
+    rules._listRoleDamage.push_back( roleDamage );
+
+    sw::HeroRoster roster;
+    const int32    mine  = roster.addSeat( 0 );
+    const int32    ally  = roster.addSeat( 0 );
+    const int32    enemy = roster.addSeat( 1 );
+    SW_REQUIRE_TRUE( roster.pick( rules, mine, sw::hashed_string( "anvil" ), true ) == sw::HeroPickResult::Ok );
+    SW_REQUIRE_TRUE( roster.pick( rules, ally, sw::hashed_string( "medic" ), true ) == sw::HeroPickResult::Ok );
+    SW_EXPECT_FALSE( roster.findDamageScale( rules, mine, enemy ).has_value() ); // 상대가 아직 영웅을 고르지 않았다
+    SW_REQUIRE_TRUE( roster.pick( rules, enemy, sw::hashed_string( "medic" ), true ) == sw::HeroPickResult::Ok );
+    SW_EXPECT_NEAR( 1.5f, roster.findDamageScale( rules, mine, enemy ).value_or( 0.0f ), 0.001f );
+    SW_EXPECT_NEAR( 1.0f, roster.findDamageScale( rules, enemy, mine ).value_or( 0.0f ), 0.001f ); // 적지 않은 짝
+    SW_EXPECT_FALSE( roster.findDamageScale( rules, mine, ally ).has_value() );                    // 같은 팀
+    SW_EXPECT_FALSE( roster.findDamageScale( rules, mine, 7 ).has_value() );
+    SW_REQUIRE_TRUE( roster.pick( rules, enemy, sw::hashed_string( "anvil" ), true ) == sw::HeroPickResult::Ok );
+    SW_EXPECT_NEAR( 1.0f, roster.findDamageScale( rules, mine, enemy ).value_or( 0.0f ), 0.001f );
+}
+
+/**
  * @brief [HeroShooterRulesTest] 공동 이벤트는 기여로 등급을 주고, 숨은 조건을 채우면 한 단계를 더 준다. 시간이 다 되면 실패다
  */
 SW_TEST_CASE( HeroShooterRulesTest, RewardsPublicEventByContribution )

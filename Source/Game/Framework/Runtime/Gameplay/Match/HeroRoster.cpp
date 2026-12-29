@@ -98,4 +98,23 @@ namespace sw
         const HeroDef*  pHero = pSeat != nullptr ? rules.findHero( pSeat->_hero ) : nullptr;
         return pHero != nullptr ? pSeat->_ultimate.getFill( pHero->_ultimate ) : 0.0f;
     }
+
+    optional<float32> HeroRoster::findDamageScale( const HeroRosterRules& rules, int32 attackerSeat, int32 targetSeat ) const
+    {
+        const HeroSeat* const pAttackerSeat = findSeat( attackerSeat );
+        const HeroSeat* const pTargetSeat   = findSeat( targetSeat );
+        const bool            bSeated       = pAttackerSeat != nullptr && pTargetSeat != nullptr;
+        if ( bSeated == false || pAttackerSeat->_team == pTargetSeat->_team )
+            return nullopt;
+        const HeroDef* const pAttacker = rules.findHero( pAttackerSeat->_hero );
+        const HeroDef* const pTarget   = rules.findHero( pTargetSeat->_hero );
+        if ( pAttacker == nullptr || pTarget == nullptr )
+            return nullopt;
+        for ( const HeroRoleDamage& roleDamage : rules._listRoleDamage )
+        {
+            if ( roleDamage._role == pAttacker->_role && roleDamage._targetRole == pTarget->_role )
+                return roleDamage._damageScale;
+        }
+        return 1.0f;
+    }
 } // namespace sw
