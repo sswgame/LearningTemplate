@@ -208,6 +208,5 @@ namespace sw
         unloadModules();
     }
 
-    SW_ENGINE_SUBSYSTEM_SLOT( RHIBackendRegistrySubsystem );
     SW_ENGINE_SUBSYSTEM( RHIBackendRegistrySubsystem, Shared, engine::kDefaultSubsystemFactory );
 } // namespace sw

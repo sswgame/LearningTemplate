@@ -138,7 +138,6 @@ namespace sw
         (void)scope.exposeMember( defaultAssets, defaultAssets.getDefaultAssets() ); // 새 범위 — 겹치지 않는다
     } );
 
-    SW_ENGINE_SUBSYSTEM_SLOT( EngineDefaultAssetsSubsystem );
     // 위 공장이 건 엔진 기본 에셋 경로 표의 서브시스템 칸(읽기 전용). 게임 프레임워크도 엔진 데이터(포토 모드 입력 맵 등)의 경로를 여기서 읽는다.
     SW_ENGINE_SUBSYSTEM_SLOT( EngineDefaultAssets );
 } // namespace sw

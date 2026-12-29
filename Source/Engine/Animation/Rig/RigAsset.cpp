@@ -77,7 +77,6 @@ namespace sw
     {
     }
 
-    SW_ENGINE_SUBSYSTEM_SLOT( RigNodeRegistrySubsystem );
     SW_ENGINE_SUBSYSTEM( RigNodeRegistrySubsystem, Shared, engine::kDefaultSubsystemFactory );
 
     bool RigNodeRegistrySubsystem::registerNodes( span<const Type> listType )

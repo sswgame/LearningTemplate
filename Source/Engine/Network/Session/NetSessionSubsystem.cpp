@@ -1261,7 +1261,6 @@ namespace sw
     }
 
     // 게임 네트워크 세션 — 게임 모듈 리로드를 넘어 연결을 지킨다.
-    SW_ENGINE_SUBSYSTEM_SLOT( NetSessionSubsystem );
     SW_ENGINE_SUBSYSTEM( NetSessionSubsystem, Startup, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
         // 합성 기록은 등록 없이 코어 범위(콘텐츠 루트)에 있다. 받아도 의존을 적지 않는다(범위 수명이 보장한다).

@@ -733,7 +733,6 @@ namespace sw
 
     AnimationNotifyHandlerRegistrySubsystem::~AnimationNotifyHandlerRegistrySubsystem() = default;
 
-    SW_ENGINE_SUBSYSTEM_SLOT( AnimationNotifyHandlerRegistrySubsystem );
     SW_ENGINE_SUBSYSTEM( AnimationNotifyHandlerRegistrySubsystem, Shared, engine::kDefaultSubsystemFactory );
 
     bool AnimationNotifyHandlerRegistrySubsystem::registerHandler( const hashed_string& name, unique_ptr<IAnimationNotifyHandler> handler )

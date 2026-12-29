@@ -257,7 +257,6 @@ namespace sw
     }
 
     // 위젯 컴포넌트(화면 마커 · World 위젯) — 포인터 뒤 · 레이아웃 앞 · 레이아웃 뒤 칸에 건다.
-    SW_ENGINE_SUBSYSTEM_SLOT( UIWidgetComponentSubsystem );
     SW_ENGINE_SUBSYSTEM( UIWidgetComponentSubsystem, Startup, engine::kDefaultSubsystemFactory );
 
     UIWorldPointerRouter::UIWorldPointerRouter()

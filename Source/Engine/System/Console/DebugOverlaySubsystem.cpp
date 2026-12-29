@@ -52,6 +52,5 @@ namespace sw
         VectorUtil::sort( outListRow, Ascending<&Row::_key>{} );
     }
 
-    SW_ENGINE_SUBSYSTEM_SLOT( DebugOverlaySubsystem );
     SW_ENGINE_SUBSYSTEM( DebugOverlaySubsystem, Shared, engine::kDefaultSubsystemFactory );
 } // namespace sw

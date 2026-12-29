@@ -204,6 +204,5 @@ namespace sw
         return engine::EngineScopeUtil::getSubsystem<RenderConvergenceStatusSubsystem>()._presentedFrameCount.load( std::memory_order_relaxed );
     }
 
-    SW_ENGINE_SUBSYSTEM_SLOT( RenderConvergenceStatusSubsystem );
     SW_ENGINE_SUBSYSTEM( RenderConvergenceStatusSubsystem, Shared, engine::kDefaultSubsystemFactory );
 } // namespace sw

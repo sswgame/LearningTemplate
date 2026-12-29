@@ -90,7 +90,6 @@ namespace sw
                     "Record the last character controller steps (request, result) for the movement debugger (hud.print movement)", &runMovementHistory );
 
     // 기록은 개발 도구가 들고, 엔진 창구 칸(`ICharacterMoveListener` — 정의는 CharacterControllerComponent.cpp)에 엔진이 보는 면을 건다. 배포 구성은 이 줄이 없어 칸이 빈다.
-    SW_ENGINE_SUBSYSTEM_SLOT( CharacterMoveHistorySubsystem );
     SW_ENGINE_SUBSYSTEM( CharacterMoveHistorySubsystem, Shared, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
         CharacterMoveHistorySubsystem& history  = scope.emplaceSubsystem<CharacterMoveHistorySubsystem>();

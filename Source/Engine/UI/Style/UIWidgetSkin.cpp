@@ -301,6 +301,5 @@ namespace sw
         return true;
     }
 
-    SW_ENGINE_SUBSYSTEM_SLOT( UIWidgetSkinSubsystem );
     SW_ENGINE_SUBSYSTEM( UIWidgetSkinSubsystem, Startup, engine::kDefaultSubsystemFactory );
 } // namespace sw

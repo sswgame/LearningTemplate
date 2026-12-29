@@ -716,7 +716,6 @@ namespace sw
 
     // 전용 서버 호스트(클라이언트 · 게임 구성의 `-server`, `build._host`)와 헤드리스 작업(단위 테스트 · 쿠킹 · 도구)은 장치를 열지 않는다 — 들을 사람이 없고, 소리 요청은 장치 없이 받는다. 전용 서버 구성은 이 폴더를 짓지 않는다(`SW_EXCLUDED_ENGINE_FOLDERS`).
     // 시나리오 재생도 장치를 열지 않는다. 음악 시계 · 박자가 고정 걸음과 함께 배속으로 흐르게 게임 스레드가 프레임 시간만큼 렌더한다(`engine::EngineSubsystemFactoryContext::StartupContext::_bScenarioPlayback`).
-    SW_ENGINE_SUBSYSTEM_SLOT( AudioSubsystem );
     SW_ENGINE_SUBSYSTEM( AudioSubsystem, Startup, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& build )
     {
         const engine::EngineSubsystemFactoryContext::StartupContext& setup     = *build._pStartupContext;

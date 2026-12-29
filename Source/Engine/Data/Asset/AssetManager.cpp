@@ -663,7 +663,6 @@ namespace sw
         return kArrDependency;
     }
 
-    SW_ENGINE_SUBSYSTEM_SLOT( AssetManager );
     SW_ENGINE_SUBSYSTEM( AssetManager, Startup, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
         AssetManager& assetManager = scope.emplaceSubsystem<AssetManager>( scope.get<AssetPaths>().getFileSource() );

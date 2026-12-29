@@ -92,6 +92,5 @@ namespace sw
     }
 
     // 화면 스택(`UISubsystem`)이 변환기 표에 의존한다.
-    SW_ENGINE_SUBSYSTEM_SLOT( UIBindingConverterRegistrySubsystem );
     SW_ENGINE_SUBSYSTEM( UIBindingConverterRegistrySubsystem, Startup, engine::kDefaultSubsystemFactory );
 } // namespace sw

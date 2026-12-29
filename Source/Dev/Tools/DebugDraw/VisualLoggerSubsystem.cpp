@@ -319,7 +319,6 @@ namespace sw
     }
 
     // 기록은 개발 도구가 들고, 엔진 쓰기 창구 칸(`IVisualLogger` — 정의는 Engine.cpp)에 엔진이 보는 면을 건다. 배포 구성은 이 줄이 없어 칸이 빈다.
-    SW_ENGINE_SUBSYSTEM_SLOT( VisualLoggerSubsystem );
     SW_ENGINE_SUBSYSTEM( VisualLoggerSubsystem, Shared, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
         VisualLoggerSubsystem&      logger   = scope.emplaceSubsystem<VisualLoggerSubsystem>();

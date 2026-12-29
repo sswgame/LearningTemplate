@@ -1157,6 +1157,5 @@ namespace sw
         return kArrDependency;
     }
 
-    SW_ENGINE_SUBSYSTEM_SLOT( UserSettingsSubsystem );
     SW_ENGINE_SUBSYSTEM( UserSettingsSubsystem, Startup, engine::kDefaultSubsystemFactory );
 } // namespace sw

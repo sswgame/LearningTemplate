@@ -6,6 +6,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Subsystem/Subsystem.h"
+#include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystemHost.h"
 #include "Engine/World/Scene/ISceneRenderBinding.h"
@@ -24,6 +25,7 @@ namespace sw
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 항목이 이 상수를 가리킨다). */
         SW_SUBSYSTEM_NAME( "SceneRHI", MemoryTag::RenderCPU );
+        SW_SUBSYSTEM_SLOT( SceneRHISubsystem, Optional, ScopeOnly );
 
         /** @brief @p rhiSubsystem 은 이것보다 오래 삽니다(이것이 그것에 의존합니다). */
         explicit SceneRHISubsystem( const RHISubsystem& rhiSubsystem );

@@ -112,6 +112,5 @@ namespace sw
     }
 
     // 일괄 틱 함수 표 — 데이터 종류와 같이 모듈을 올리는 길이 정적 등록자를 붙인다.
-    SW_ENGINE_SUBSYSTEM_SLOT( TickBatchRegistrySubsystem );
     SW_ENGINE_SUBSYSTEM( TickBatchRegistrySubsystem, Shared, engine::kDefaultSubsystemFactory );
 } // namespace sw

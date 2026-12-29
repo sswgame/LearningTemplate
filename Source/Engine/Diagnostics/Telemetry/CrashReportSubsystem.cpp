@@ -693,7 +693,6 @@ namespace sw
         return createdCount;
     }
 
-    SW_ENGINE_SUBSYSTEM_SLOT( CrashReportSubsystem );
     SW_ENGINE_SUBSYSTEM( CrashReportSubsystem, Shared, engine::kDefaultSubsystemFactory );
     SW_ENGINE_SUBSYSTEM( CrashReportStartupSubsystem, Startup, engine::kDefaultSubsystemFactory );
 } // namespace sw

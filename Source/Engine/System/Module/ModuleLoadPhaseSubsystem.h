@@ -7,6 +7,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Subsystem/Subsystem.h"
+#include "Core/Subsystem/SubsystemSlot.h"
 
 namespace sw
 {
@@ -21,6 +22,7 @@ namespace sw
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
         SW_SUBSYSTEM_NAME( "ModuleLoadStage", MemoryTag::Reflection );
+        SW_SUBSYSTEM_SLOT( ModuleLoadPhaseSubsystem, Optional, ScopeOnly );
 
         /** @brief @p pScope 는 이 서브시스템이 속한 범위입니다(찾는 시작점 — 부모로 올라가 호스트 범위의 `ModuleLoaderSubsystem` 를 찾는다). nullptr 이면 올릴 것이 없습니다. */
         explicit ModuleLoadPhaseSubsystem( const ISubsystemLocator* pScope = nullptr );

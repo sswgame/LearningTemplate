@@ -12,6 +12,7 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/Subsystem/Subsystem.h"
+#include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Engine/Gameplay/Behavior/FlagName.h"
 
@@ -45,6 +46,7 @@ namespace sw
         };
 
         SW_SUBSYSTEM_NAME( "DeclarationTable", MemoryTag::Reflection );
+        SW_SUBSYSTEM_SLOT( DeclarationCatalogSubsystem, Optional, ScopeOnly );
 
         /** @brief 표마다의 종류(`kTagTableFile` — `TagCatalog`, `kFlagTableFile` — `FlagCatalog`)입니다. 종류 이름은 그 에셋 종류 등록(`SW_ASSET_TYPE`)도 이 값을 쓴다. */
 #define SW_DECLARATION_TABLE_FILE( id, type, bRequiredInEnginePack ) static constexpr File k##id##TableFile{ type, bRequiredInEnginePack };

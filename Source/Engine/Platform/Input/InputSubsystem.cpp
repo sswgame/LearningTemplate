@@ -1672,6 +1672,5 @@ namespace sw
         }
     }
 
-    SW_ENGINE_SUBSYSTEM_SLOT( InputSubsystem );
     SW_ENGINE_SUBSYSTEM( InputSubsystem, Startup, engine::kDefaultSubsystemFactory );
 } // namespace sw

@@ -1205,6 +1205,5 @@ namespace sw
         return false;
     }
 
-    SW_ENGINE_SUBSYSTEM_SLOT( LocalizationSubsystem );
     SW_ENGINE_SUBSYSTEM( LocalizationSubsystem, Shared, engine::kDefaultSubsystemFactory );
 } // namespace sw

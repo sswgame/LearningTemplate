@@ -40,6 +40,14 @@ namespace sw::engine_registration_test
         SW_SUBSYSTEM_SLOT( OptionalValue, Optional, HostOnly );
     };
 
+    /** @brief 선택 칸 · 엔진 범위 안에서만 보이게 등록하는 값입니다. */
+    struct ScopeOnlyValue
+    {
+        int32 _value;
+
+        SW_SUBSYSTEM_SLOT( ScopeOnlyValue, Optional, ScopeOnly );
+    };
+
     /** @brief 공장이 받기 판정의 결과를 적는 곳입니다. 앞 범위에 빌려 걸어 공장이 `get` 으로 받는다(등록이 없는 앞 범위의 타입). */
     struct ResolveLog
     {
@@ -123,6 +131,7 @@ namespace sw
 {
     SubsystemSlot engine_registration_test::RequiredValue::s_subsystemSlot{ nullptr, nullptr };
     SubsystemSlot engine_registration_test::OptionalValue::s_subsystemSlot{ nullptr, nullptr };
+    SubsystemSlot engine_registration_test::ScopeOnlyValue::s_subsystemSlot{ nullptr, nullptr };
     SubsystemSlot engine_registration_test::SlotTestSubsystem::s_subsystemSlot{ nullptr, nullptr };
 } // namespace sw
 
@@ -341,29 +350,35 @@ SW_TEST_CASE( EngineRegistrationTest, MissingRequiredSlotIsReportedByName )
     SW_EXPECT_NOT_NULL( sw::engine::EngineRegistrationListTestAccess::findMissingRequiredSubsystem( list ) );
 }
 
-/** @brief [EngineRegistrationTest] 게임 모듈 범위에는 게임 노출 칸만 걸리고, 호스트 · 에디터 범위에는 모두 걸린다. 빈 칸은 걸지 않는다 */
+/** @brief [EngineRegistrationTest] 게임 모듈 범위에는 게임 노출 칸만, 호스트 · 에디터 범위에는 호스트 노출 칸까지 걸린다. 범위 안에서만 보이는 칸과 빈 칸은 걸지 않는다 */
 SW_TEST_CASE( EngineRegistrationTest, ModuleScopeFiltersByVisibility )
 {
     TestRegistrationChains                             chains;
     engine::EngineRegistrationList                     list{ chains._slot, chains._subsystem };
     const TestSubsystemSlotRegistration<RequiredValue> requiredRecord{ chains };
     const TestSubsystemSlotRegistration<OptionalValue> optionalRecord{ chains };
+    const TestSubsystemSlotRegistration<ScopeOnlyValue> scopeOnlyRecord{ chains };
     RequiredValue                                      required{ 1 };
     OptionalValue                                      optional{ 2 };
+    ScopeOnlyValue                                     scopeOnly{ 4 };
     SubsystemCollection                                scope;
     SW_REQUIRE_TRUE( scope.registerBorrowed( &required ) );
     SW_REQUIRE_TRUE( scope.registerBorrowed( &optional ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &scopeOnly ) );
     SW_REQUIRE_TRUE( list.linkSubsystemSlots( scope ).isLinked() );
+    SW_EXPECT_TRUE( engine::EngineScopeUtil::findSubsystem<ScopeOnlyValue>() == &scopeOnly ); // 엔진 안에서는 칸으로 찾는다
 
     SubsystemCollection gameScope;
     list.linkModuleSubsystems( gameScope, true, false );
     SW_EXPECT_TRUE( gameScope.find<RequiredValue>() == &required );
     SW_EXPECT_NULL( gameScope.find<OptionalValue>() );
+    SW_EXPECT_NULL( gameScope.find<ScopeOnlyValue>() );
 
     SubsystemCollection hostScope;
     list.linkModuleSubsystems( hostScope, false, false );
     SW_EXPECT_TRUE( hostScope.find<RequiredValue>() == &required );
     SW_EXPECT_TRUE( hostScope.find<OptionalValue>() == &optional );
+    SW_EXPECT_NULL( hostScope.find<ScopeOnlyValue>() );
 
     // 이미 걸린 타입을 건너뛰는 채우기 — 테스트가 자기 값을 먼저 걸고 나머지를 채운다.
     RequiredValue       own{ 3 };

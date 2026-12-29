@@ -22,6 +22,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
+#include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Engine/System/Config/IConfig.h"
 
@@ -144,7 +145,7 @@ namespace sw
         REFLECT_BODY( DevReflect );
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
         SW_SUBSYSTEM_NAME( "Config", MemoryTag::EngineMisc );
-        static constexpr SubsystemVisibility kSubsystemVisibility = SubsystemVisibility::HostOnly; ///< 에디터의 설정 감시 · 프로젝트 설정 창이 찾는다(게임 모듈은 볼 이유가 없다)
+        SW_SUBSYSTEM_SLOT( ConfigSubsystem, Optional, HostOnly ); // 에디터의 설정 감시 · 프로젝트 설정 창이 찾는다(게임 모듈은 볼 이유가 없다)
         ConfigSubsystem();
         ~ConfigSubsystem() override;
         ConfigSubsystem( const ConfigSubsystem& )            = delete;
@@ -194,8 +195,7 @@ namespace sw
             }
         }
 
-        // 호스트가 기동 때 만든 테이블은 엔진 기동 범위의 서브시스템이다 — 엔진은 `engine::EngineScopeUtil::findSubsystem<ConfigSubsystem>()`, 에디터는 모듈 호스트가 에디터 서비스 범위에
-        // 건 것을 `editor::EditorSubsystem::findSubsystem<ConfigSubsystem>()` 로 찾는다(정적 창구를 두지 않는다). 서비스 목록에 올리지 않은 것은 게임 모듈이 볼 이유가 없기 때문이다.
+        // 엔진은 `engine::EngineScopeUtil::findSubsystem<ConfigSubsystem>()`, 에디터는 호스트 노출 칸(`HostOnly`)으로 걸린 것을 `editor::EditorSubsystem::findSubsystem<ConfigSubsystem>()` 로 찾는다.
 
         /**
          * @brief 필수 호스트 설정 하나를 @p source 에서 읽어 등록하고 포인터를 반환합니다. 없거나 틀리면 nullptr 이고, 부르는 쪽이 기동을 멈춥니다.

@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Subsystem/Subsystem.h"
+#include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystemHost.h"
 #include "Engine/Platform/Window/SplashWindow.h"
@@ -23,6 +24,7 @@ namespace sw
     {
     public:
         SW_SUBSYSTEM_NAME( "Splash", MemoryTag::EngineMisc );
+        SW_SUBSYSTEM_SLOT( SplashSubsystem, Optional, ScopeOnly );
         static constexpr SubsystemHostMask kSubsystemHost = EngineSubsystemHost::kClient; ///< 전용 서버는 창을 두지 않는다(등록 줄이 읽는다)
 
         SubsystemInitResult     initializeSubsystem() override;

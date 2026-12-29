@@ -288,7 +288,6 @@ namespace sw
         SW_SUBSYSTEM_SLOT( NavMeshBakeCacheSubsystem, Optional, HostOnly );
     };
 
-    SW_ENGINE_SUBSYSTEM_SLOT( NavMeshBakeCacheSubsystem );
     SW_ENGINE_SUBSYSTEM( NavMeshBakeCacheSubsystem, Shared, engine::kDefaultSubsystemFactory );
 
     // 군중 진행(⑤)은 `Navigation` 단계 끝에 워커로 가고 `FlushPostAnimation` 본문 앞에서 마친다(⑥) — 그 사이 `Animation` 단계와 겹친다.

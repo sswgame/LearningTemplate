@@ -266,7 +266,6 @@ namespace sw
         return pParsed;
     }
 
-    SW_ENGINE_SUBSYSTEM_SLOT( DataCatalogReferenceCacheSubsystem );
     SW_ENGINE_SUBSYSTEM( DataCatalogReferenceCacheSubsystem, Shared, engine::kDefaultSubsystemFactory );
 
     bool DataCatalogReferenceRules::loadFromDetachedText( string_view tableText, string_view sourceName )

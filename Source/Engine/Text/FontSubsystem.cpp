@@ -415,6 +415,5 @@ namespace sw
         return _warnedOnce.tryClaim( Hash::compute( key, TextCase::Exact ) ); // 이름 표에 넣지 않는다(경고 키는 이름이 아니다)
     }
 
-    SW_ENGINE_SUBSYSTEM_SLOT( FontSubsystem );
     SW_ENGINE_SUBSYSTEM( FontSubsystem, Startup, engine::kDefaultSubsystemFactory );
 } // namespace sw

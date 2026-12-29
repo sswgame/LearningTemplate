@@ -11,6 +11,9 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemCollection.h"
+#include "Core/Subsystem/SubsystemSlot.h"
+
+#include <type_traits>
 
 namespace sw
 {
@@ -45,6 +48,8 @@ namespace sw
         template <typename T>
         static T* findSubsystem()
         {
+            static_assert( SubsystemSlotOf<std::remove_const_t<T>>::kRegistered == false || kSubsystemVisibilityOf<std::remove_const_t<T>> == SubsystemVisibility::GameVisible,
+                           "This engine subsystem is not visible to game modules (its SW_SUBSYSTEM_SLOT is not GameVisible)" );
             return ISubsystemLocator::findSubsystemFrom<T>( findGameScope(), findHostSubsystems() );
         }
 

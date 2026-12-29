@@ -5,8 +5,8 @@
  * @details 언리얼 `UEngineSubsystem` 이 모듈 안에서 스스로 등록되고 `GEngine->GetEngineSubsystem<T>()` 로 타입으로 찾히는 것과 같은 모양입니다.
  *          | 줄 | 하는 일 |
  *          | --- | --- |
- *          | `SW_ENGINE_SUBSYSTEM( Type, 단계, 공장 )` | 서브시스템을 만든다. 공장 자리에 `engine::kDefaultSubsystemFactory` 를 두면 인자 없이 만든다 |
- *          | `SW_ENGINE_SUBSYSTEM_SLOT( Type )` | 범위에 걸린 `Type`(공장이 만든 것 · 값 묶음 · 안의 객체)을 서브시스템 칸에 묶는다 |
+ *          | `SW_ENGINE_SUBSYSTEM( Type, 단계, 공장 )` | 서브시스템을 만들고 그 칸을 묶는다. 공장 자리에 `engine::kDefaultSubsystemFactory` 를 두면 인자 없이 만든다 |
+ *          | `SW_ENGINE_SUBSYSTEM_SLOT( Type )` | 다른 공장이 범위에 건 `Type`(값 묶음 · 안의 객체 · 창구)을 서브시스템 칸에 묶는다 |
  *          - 필수 여부 · const · 게임 모듈 노출은 타입 헤더의 칸 선언(`SW_SUBSYSTEM_SLOT`, `Core/Subsystem/SubsystemSlot.h`)이 말한다 — 부르는 TU 가 컴파일 때 알아야 한다.
  *            `GameVisible` 이면 게임 모듈(SWGame)의 범위에도 건다(`engine::EngineScopeUtil::linkModuleSubsystems`), `HostOnly` 면 호스트 · 에디터 전용, `ScopeOnly` 면 엔진 안에서만 찾는다.
  *          - 게임 인스턴스와 함께 비울 상태가 있는지도 형식이 말한다. 경계 함수 둘(`resetGameInstanceState` · `findGameInstanceStateName`)과 키 선언 `kSimulationState` 를 함께 둔다
@@ -16,8 +16,8 @@
  *            범위에 적는다(`SubsystemCollection::addDependency` — 먼저 서고 늦게 내린다). 언리얼 `Collection.InitializeDependency<T>()` 와 같은 자리다.
  *            받지 않는 순서(초기화 때 칸으로 읽는 것)만 서브시스템이 선언한다(`Subsystem::getSubsystemDependencies`).
  *            받지 않은 공장끼리는 이름 순으로 돈다(링크 순서에 기대지 않는다). 순환 · 더 늦은 단계의 타입 · 등록 없이 같은 단계에 걸린 타입을 받으면 기동이 멈춘다.
- *          서브시스템을 더하려면 범위에 넣는 .cpp 에 등록 한 줄이고, 칸으로 찾게 하려면 헤더의 칸 선언과 칸 등록 한 줄을 더한다. 칸 등록이 빠지면 그 칸을 읽는 쪽이
- *          링크 오류이고, 필수 칸이 비면 엔진이 그 이름을 대며 서지 않는다(`engine::EngineScopeUtil::linkEngineSubsystems`). 클라이언트 전용 폴더(Renderer)는 Server 타깃이 짓지 않으므로 그 등록도 없다.
+ *          서브시스템을 더하려면 클래스(칸 선언 포함)를 쓰고 그 .cpp 에 등록 한 줄을 둔다. 칸 선언이 빠지면 등록 줄이 컴파일되지 않고, 등록 줄이 빠지면 그 칸을 읽는 쪽이
+ *          링크 오류이며, 필수 칸이 비면 엔진이 그 이름을 대며 서지 않는다(`engine::EngineScopeUtil::linkEngineSubsystems`). 클라이언트 전용 폴더(Renderer)는 Server 타깃이 짓지 않으므로 그 등록도 없다.
  *          호스트가 다른 서브시스템은 형식의 `kSubsystemHost` 로 말하고(전용 서버는 창 · RHI · 렌더러 · 렌더 스레드 · 씬 디바이스를 만들지 않는다), 목록이 `EngineSubsystemFactoryContext::_host` 로 거른다.
  *
  *          이 헤더는 엔진 바닥 층(0)이다 — 위 층의 형식은 앞으로 선언만 한다. 공장이 읽는 호스트 값(`engine::EngineSubsystemFactoryContext::StartupContext`)도 여기 둔다.
@@ -343,7 +343,7 @@ namespace sw
     } // namespace engine
 } // namespace sw
 
-/** @brief 서브시스템 칸을 정의하고 목록에 답니다. 필수 여부 · 노출은 형식의 칸 선언에서 읽는다. namespace `sw` 안에 둔다. */
+/** @brief 다른 공장이 범위에 거는 형식의 칸을 정의하고 목록에 답니다(제 공장이 있는 형식은 `SW_ENGINE_SUBSYSTEM` 이 함께 한다). 필수 여부 · 노출은 형식의 칸 선언에서 읽는다. namespace `sw` 안에 둔다. */
 #define SW_ENGINE_SUBSYSTEM_SLOT( Type )                                                                                                                                                                 \
     SubsystemSlot                                              Type::s_subsystemSlot{ nullptr, nullptr }; /* 정의는 namespace `sw` 안이라야 한다(`::sw::SubsystemSlot ::sw::…` 는 한 이름으로 읽힌다) */ \
     static const ::sw::engine::EngineSubsystemSlotRegistration s_engineSubsystemSlotRegistration_##Type                                                                                                  \
@@ -353,14 +353,15 @@ namespace sw
     }
 
 /**
- * @brief 서브시스템을 만드는 법을 목록에 답니다. @p Function 은 `void( ScopedEngineSubsystemFactory&, EngineSubsystemFactoryContext& )` 이거나 `engine::kDefaultSubsystemFactory` 다.
- *        서는 호스트는 형식에서 읽는다(`kSubsystemHost`, 없으면 어디서나) — 공장은 호스트를 보고 거르지 않는다.
+ * @brief 서브시스템을 만드는 법과 그 형식의 칸(`SW_SUBSYSTEM_SLOT`)을 목록에 답니다. namespace `sw` 안에 둔다. @p Function 은 `void( ScopedEngineSubsystemFactory&, EngineSubsystemFactoryContext& )` 이거나 `engine::kDefaultSubsystemFactory` 다.
+ *        서는 호스트는 형식에서 읽는다(`kSubsystemHost`) — 공장은 호스트를 보고 거르지 않는다.
  * @code
  *     SW_ENGINE_SUBSYSTEM( SceneRHISubsystem, Startup, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& build ) { ... } );
  *     SW_ENGINE_SUBSYSTEM( QuitRequestSubsystem, Shared, engine::kDefaultSubsystemFactory );
  * @endcode
  */
 #define SW_ENGINE_SUBSYSTEM( Type, stage, Function )                                                                                                                                                  \
+    SW_ENGINE_SUBSYSTEM_SLOT( Type );                                                                                                                                                                 \
     static_assert( ::sw::kGameInstanceStateConsistent<Type>,                                                                                                                                          \
                    #Type ": a subsystem with kSimulationState overrides resetGameInstanceState and findGameInstanceStateName, a subsystem without it overrides none of them" );                       \
     static const ::sw::engine::EngineSubsystemRegistration s_engineSubsystemRegistration_##Type                                                                                                       \

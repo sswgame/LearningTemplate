@@ -144,6 +144,5 @@ namespace sw
     }
 
     // 스크린 리더 — 알림이 이것으로 읽힌다.
-    SW_ENGINE_SUBSYSTEM_SLOT( UIAccessibilitySubsystem );
     SW_ENGINE_SUBSYSTEM( UIAccessibilitySubsystem, Startup, engine::kDefaultSubsystemFactory );
 } // namespace sw

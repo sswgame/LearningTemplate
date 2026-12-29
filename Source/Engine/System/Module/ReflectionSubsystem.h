@@ -9,6 +9,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/Subsystem.h"
+#include "Core/Subsystem/SubsystemSlot.h"
 
 namespace sw
 {
@@ -23,6 +24,7 @@ namespace sw
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
         SW_SUBSYSTEM_NAME( "Reflection", MemoryTag::Reflection );
+        SW_SUBSYSTEM_SLOT( ReflectionSubsystem, Optional, ScopeOnly );
 
         /** @brief @p typeRegistry 를 넘겨받습니다(호스트가 범위에 `exposeMember` 로 걸어 서비스 표가 찾는다). */
         explicit ReflectionSubsystem( unique_ptr<TypeRegistry> typeRegistry );

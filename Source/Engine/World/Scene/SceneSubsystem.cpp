@@ -1681,6 +1681,5 @@ namespace sw
     } // namespace engine
 
     // 씬 매니저가 서브시스템이다 — 씬이 바뀌면 되돌리기 기록을 비우는 구독도 그것이 건다.
-    SW_ENGINE_SUBSYSTEM_SLOT( SceneSubsystem );
     SW_ENGINE_SUBSYSTEM( SceneSubsystem, Startup, engine::kDefaultSubsystemFactory );
 } // namespace sw

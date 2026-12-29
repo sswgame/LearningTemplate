@@ -369,6 +369,5 @@ namespace sw
     }
 
     // 스트리밍 큐의 소멸자는 태스크를 기다리므로 Task 보다 먼저 놓는다(그 의존은 `getSubsystemDependencies` 가 선언한다).
-    SW_ENGINE_SUBSYSTEM_SLOT( AssetStreamingQueueSubsystem );
     SW_ENGINE_SUBSYSTEM( AssetStreamingQueueSubsystem, Startup, engine::kDefaultSubsystemFactory );
 } // namespace sw

@@ -166,6 +166,5 @@ namespace sw
     }
 
     // 렌더러 폴더와 같이 클라이언트에만 있다(Server 타깃은 이 폴더를 짓지 않아 이 등록도 없다).
-    SW_ENGINE_SUBSYSTEM_SLOT( RenderExtensionRegistrySubsystem );
     SW_ENGINE_SUBSYSTEM( RenderExtensionRegistrySubsystem, Shared, engine::kDefaultSubsystemFactory );
 } // namespace sw

@@ -10,6 +10,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/Subsystem.h"
+#include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystemHost.h"
 #include "Engine/Rendering/Graphics/RHI/RHIInitResult.h"
@@ -27,6 +28,7 @@ namespace sw
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 항목이 이 상수를 가리킨다). */
         SW_SUBSYSTEM_NAME( kRHISubsystemName, MemoryTag::RenderCPU );
+        SW_SUBSYSTEM_SLOT( RHISubsystem, Optional, ScopeOnly );
 
         /** @brief 디바이스 없는 RHI 객체를 만듭니다(창과 디바이스는 `initializeSubsystem` 이 만듭니다). */
         RHISubsystem();

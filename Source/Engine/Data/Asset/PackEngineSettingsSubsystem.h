@@ -7,6 +7,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/Subsystem.h"
+#include "Core/Subsystem/SubsystemSlot.h"
 
 namespace sw
 {
@@ -23,6 +24,7 @@ namespace sw
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
         SW_SUBSYSTEM_NAME( "PackEngineSettings", MemoryTag::Asset );
+        SW_SUBSYSTEM_SLOT( PackEngineSettingsSubsystem, Optional, ScopeOnly );
 
         /** @brief 읽지 않은 값을 만들어 소유합니다. 값은 `initializeSubsystem` 이 활성 팩에서 읽는다(호스트는 그 전에 값을 범위에 `exposeMember` 로 건다). */
         PackEngineSettingsSubsystem();

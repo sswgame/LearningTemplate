@@ -11,6 +11,7 @@
 #include "Core/Container/string.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Subsystem/Subsystem.h"
+#include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystemHost.h"
 #include "Engine/Rendering/Graphics/RHI/RHIInitResult.h"
@@ -149,6 +150,7 @@ namespace sw
     {
     public:
         SW_SUBSYSTEM_NAME( "EngineRenderer", MemoryTag::RenderCPU );
+        SW_SUBSYSTEM_SLOT( EngineRendererSubsystem, Optional, ScopeOnly );
         static constexpr SubsystemHostMask        kSubsystemHost   = EngineSubsystemHost::kClient;             ///< 전용 서버는 만들지 않는다(등록 줄이 읽는다)
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 감시 값의 누적 카운터와 변형 PSO 다
 
