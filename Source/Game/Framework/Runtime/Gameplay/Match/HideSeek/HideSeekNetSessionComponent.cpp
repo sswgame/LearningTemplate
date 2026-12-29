@@ -20,6 +20,7 @@
 #include "Game/Framework/Runtime/Character/Control/Controller/RemoteControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Match/HideSeek/HideSeekComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Match/HideSeek/HideSeekNetState.h"
 #include "Game/Framework/Runtime/Gameplay/Match/HideSeek/HideSeekViewComponent.h"
 
 namespace sw

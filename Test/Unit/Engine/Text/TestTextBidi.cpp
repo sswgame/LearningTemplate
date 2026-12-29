@@ -127,7 +127,8 @@ SW_TEST_CASE( TextBidiTest, MirroredBracketsInRtlLayout )
     SW_REQUIRE_TRUE( initializeAllCoverage( fixture ) );
     sw::TextLayoutEngine layout{ *fixture._fontService };
     sw::TextLayoutResult result{};
-    layout.layout( "(\xD7\xA9\xD7\x9C\xD7\x95\xD7\x9D)", makeRightToLeftStyle(), 0.0f, result );
+    const sw::TextLayoutStyle style = makeRightToLeftStyle();
+    layout.layout( "(\xD7\xA9\xD7\x9C\xD7\x95\xD7\x9D)", style, layout.openFaces( style, nullptr ), 0.0f, result );
     SW_REQUIRE_EQUAL( 6u, static_cast<uint32>( result._listGlyph.size() ) );
     SW_EXPECT_EQUAL( static_cast<uint32>( '(' ), result._listGlyph[0]._glyphIndex );
     SW_EXPECT_EQUAL( 9u, result._listGlyph[0]._cluster ); // 논리 끝의 ')' 를 거울로
@@ -147,7 +148,8 @@ SW_TEST_CASE( TextBidiTest, LineBreakThenReorder )
     SW_REQUIRE_TRUE( initializeAllCoverage( fixture ) );
     sw::TextLayoutEngine layout{ *fixture._fontService };
     sw::TextLayoutResult result{};
-    layout.layout( "\xD7\x90\xD7\x91 \xD7\x92\xD7\x93", makeRightToLeftStyle(), 12.0f, result ); // אב גד
+    const sw::TextLayoutStyle style = makeRightToLeftStyle();
+    layout.layout( "\xD7\x90\xD7\x91 \xD7\x92\xD7\x93", style, layout.openFaces( style, nullptr ), 12.0f, result ); // אב גד
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( result._listLine.size() ) );
     SW_REQUIRE_EQUAL( 5u, static_cast<uint32>( result._listGlyph.size() ) );
     SW_EXPECT_NEAR( 10.0f, result._listLine[0]._width, 1e-4f );
@@ -168,7 +170,7 @@ SW_TEST_CASE( TextBidiTest, LineBreakThenReorder )
     // End 정렬은 RTL 문단에서 왼쪽이다.
     sw::TextLayoutStyle endStyle = makeRightToLeftStyle();
     endStyle._alignment          = sw::TextAlignment::End;
-    layout.layout( "\xD7\x90\xD7\x91 \xD7\x92\xD7\x93", endStyle, 12.0f, result );
+    layout.layout( "\xD7\x90\xD7\x91 \xD7\x92\xD7\x93", endStyle, layout.openFaces( endStyle, nullptr ), 12.0f, result );
     SW_REQUIRE_EQUAL( 5u, static_cast<uint32>( result._listGlyph.size() ) );
     SW_EXPECT_NEAR( 0.0f, result._listGlyph[3]._origin._x, 1e-4f );
 }

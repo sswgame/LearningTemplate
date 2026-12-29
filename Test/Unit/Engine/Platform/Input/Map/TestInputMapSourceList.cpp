@@ -151,7 +151,7 @@ SW_TEST_CASE( InputMapSourceListTest, UnchangedSourceListIsCopiedAndChangedSourc
     SW_EXPECT_EQUAL( hitCount, pStats->getHitCount() );
 
     // 앞 게임이 남기는 것 — 재배치한 키와, 내려가며 비운 맵(`GameInstance::shutdown`).
-    SW_REQUIRE_TRUE( map.rebindKey( use, Key::G ) );
+    SW_REQUIRE_TRUE( map.rebindSlot( use, InputKey::fromKey( Key::G ) ) );
     SW_EXPECT_TRUE( map.isActionRemapped( use ) );
     map.clear();
     SW_EXPECT_FALSE( map.hasAction( use ) );

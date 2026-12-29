@@ -560,8 +560,8 @@ namespace sw::editor
         const bool bKeyboardSlot  = pBinding->_arrSlot[0]._deviceType == InputDeviceType::Keyboard;
         if ( bKeyOrShortcut && bKeyboardSlot )
             return _pInputMap->rebindKeyShortcut( action, bindIndex, key, modifierMask );
-        // 패드 · 마우스 단일 바인딩은 먼저 키보드 슬롯으로 바꾼 뒤 수식 키를 얹는다. Chord 의 방아쇠와 키 하나로 못 바꾸는 종류는 엔진의 규칙(`rebindKey`)을 따른다.
-        if ( _pInputMap->rebindKey( action, key, bindIndex ) == false )
+        // 패드 · 마우스 단일 바인딩은 먼저 키보드 슬롯으로 바꾼 뒤 수식 키를 얹는다. Chord 의 방아쇠와 키 하나로 못 바꾸는 종류는 엔진의 규칙(`rebindSlot`)을 따른다.
+        if ( _pInputMap->rebindSlot( action, InputKey::fromKey( key ), bindIndex ) == false )
             return false;
         return modifierMask == ModifierKey::None || bKeyOrShortcut == false || _pInputMap->rebindKeyShortcut( action, bindIndex, key, modifierMask );
     }

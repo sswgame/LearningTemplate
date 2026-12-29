@@ -181,6 +181,51 @@ SW_TEST_CASE( ByteStreamTest, ShortReadOverflowsWithoutMoving )
 }
 
 /**
+ * @brief [ByteStreamTest] 가변 정수(LEB128 · ZigZag)는 경계값까지 왕복하고 값이 작을수록 적은 바이트를 쓴다
+ */
+SW_TEST_CASE( ByteStreamTest, VarIntBoundariesRoundTripInTheExpectedSize )
+{
+    struct UnsignedCase
+    {
+        uint64 _value;
+        size_t _byteCount;
+    };
+    struct SignedCase
+    {
+        int64  _value;
+        size_t _byteCount;
+    };
+    static constexpr UnsignedCase kArrUnsigned[] = { { 0, 1 }, { 1, 1 }, { 127, 1 }, { 128, 2 }, { 16383, 2 }, { 16384, 3 }, { 0xFFFFFFFFull, 5 }, { 0x123456789ABCDEFull, 9 }, { ~uint64{ 0 }, 10 } };
+    static constexpr SignedCase   kArrSigned[]   = { { 0, 1 }, { -1, 1 }, { -2, 1 }, { 63, 1 }, { -64, 1 }, { -128, 2 }, { -32768, 3 }, { -2147483648ll, 5 }, { -9223372036854775807ll, 10 } };
+
+    vector<uint8> bytes;
+    ByteWriter    writer{ bytes };
+    for ( const UnsignedCase& test : kArrUnsigned )
+    {
+        const size_t before = writer.getByteCount();
+        ByteWriterTestAccess::writeVarUint( writer, test._value );
+        SW_EXPECT_EQUAL( test._byteCount, writer.getByteCount() - before );
+    }
+    for ( const SignedCase& test : kArrSigned )
+    {
+        const size_t before = writer.getByteCount();
+        ByteWriterTestAccess::writeVarInt( writer, test._value );
+        SW_EXPECT_EQUAL( test._byteCount, writer.getByteCount() - before );
+    }
+
+    ByteReader reader{ bytes.data(), bytes.size() };
+    for ( const UnsignedCase& test : kArrUnsigned )
+    {
+        SW_EXPECT_EQUAL( test._value, reader.readVarUint() );
+    }
+    for ( const SignedCase& test : kArrSigned )
+    {
+        SW_EXPECT_EQUAL( test._value, reader.readVarInt() );
+    }
+    SW_EXPECT_TRUE( reader.isFullyRead() );
+}
+
+/**
  * @brief [ByteStreamTest] 가변 정수 · 길이 붙은 글 · 바이트 · POD · 덮어쓰기가 왕복하고, 잘린 글은 false 와 넘침을 남긴다(옛 Engine BinaryStream 의 몫)
  */
 SW_TEST_CASE( ByteStreamTest, VarIntsStringsPodsRoundTripAndTruncationFails )

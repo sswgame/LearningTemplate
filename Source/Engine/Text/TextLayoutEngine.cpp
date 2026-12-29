@@ -673,12 +673,6 @@ namespace sw
         }
     }
 
-    void TextLayoutEngine::layout( string_view text, const TextLayoutStyle& style, float32 maxWidth, TextLayoutResult& outResult, const vector<RichTextSpan>* pListSpan )
-    {
-        // 빈 글은 연쇄를 찾지 않는다. 초기화 전의 서비스는 빈 연쇄를 준다.
-        layout( text, style, text.empty() ? FontFallbackChain{} : _fontService.getOrCreateFallbackChain( style._font ), maxWidth, outResult, pListSpan );
-    }
-
     void TextLayoutEngine::layout( string_view text, const TextLayoutStyle& style, const FontFallbackChain& chain, float32 maxWidth, TextLayoutResult& outResult,
                                    const vector<RichTextSpan>* pListSpan )
     {

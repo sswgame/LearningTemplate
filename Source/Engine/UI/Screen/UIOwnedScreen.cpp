@@ -71,7 +71,7 @@ namespace sw
         UIScreen* pScreen = _screen.find();
         if ( pScreen != nullptr || _bFailed )
             return pScreen;
-        _screen = UIOwnedScreen( ui, ui.openScreen( documentPath ) ); // 남이 닫은 화면이면 그 핸들을 놓고 다시 연다
+        _screen = UIOwnedScreen( ui, ui.openScreen<UIScreen>( documentPath ) ); // 남이 닫은 화면이면 그 핸들을 놓고 다시 연다
         pScreen = _screen.find();
         if ( pScreen == nullptr )
         {

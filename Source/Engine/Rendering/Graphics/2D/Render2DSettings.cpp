@@ -94,7 +94,7 @@ namespace sw
         auto [params, bParamsRead] = XMLFields::readProperties<Render2DTransparencySortParams>( node, context );
         if ( bParamsRead == false )
             return false;
-        if ( node.reportUnknownChildren( nullptr, 0, context ) == false )
+        if ( node.reportUnknownChildren( {}, context ) == false )
             return false;
         if ( params._axis.getLengthSquared() <= MathUtil::kEpsilon )
         {

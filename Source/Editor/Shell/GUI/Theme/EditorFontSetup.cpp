@@ -209,7 +209,7 @@ namespace sw::editor
             return false;
         }
         IFontRasterizer& rasterizer = fonts.getRasterizer();
-        const FontFaceID face       = rasterizer.loadFace( std::move( bytes ), 0, path.str() );
+        const FontFaceID face       = rasterizer.loadFace( FontFaceBytes{ std::move( bytes ) }, path.str() );
         FontFaceMetrics  metrics{};
         const bool       bRead = face != kInvalidFontFaceID && rasterizer.tryGetFaceMetrics( face, metrics );
         if ( face != kInvalidFontFaceID )

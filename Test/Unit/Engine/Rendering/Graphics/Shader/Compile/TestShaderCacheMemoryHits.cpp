@@ -560,7 +560,7 @@ SW_TEST_CASE( ShaderCacheTest, LiveProviderHashesEachInputOncePerSession )
     CookInput input;
     input._type        = CookInputType::DiskFile;
     input._source      = inputPath.str();
-    input._contentHash = ContentHash::computeBytesHash( reinterpret_cast<const uint8*>( "aaaa" ), 4 );
+    input._contentHash = ContentHash::computeBytesHash( { reinterpret_cast<const uint8*>( "aaaa" ), 4 } );
     ShaderCompileResult result;
     result._bSuccess = true;
     result._record._listInput.push_back( input );

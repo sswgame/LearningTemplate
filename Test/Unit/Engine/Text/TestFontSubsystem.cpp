@@ -265,7 +265,7 @@ SW_TEST_CASE( FontSubsystemTest, FauxBoldFollowsTheFaceOfEachGlyph )
     sw::TextLayoutStyle  style{};
     style._font._weight = sw::FontWeight::Bold;
     sw::TextLayoutResult result{};
-    layout.layout( "A\xEA\xB0\x80", style, 0.0f, result ); // A · 가
+    layout.layout( "A\xEA\xB0\x80", style, layout.openFaces( style, nullptr ), 0.0f, result ); // A · 가
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( result._listGlyph.size() ) );
     SW_EXPECT_NOT_EQUAL( result._listGlyph[0]._face, result._listGlyph[1]._face );
     SW_EXPECT_EQUAL( SW_TRUE, result._listGlyph[0]._bFauxBold );
@@ -337,11 +337,11 @@ SW_TEST_CASE( FontSubsystemTest, LayoutShapesWithTheCurrentCultureLanguage )
     sw::TextLayoutEngine layout( *fixture._fontService );
     sw::TextLayoutStyle  style{};
     sw::TextLayoutResult result{};
-    layout.layout( "A", style, 0.0f, result );
+    layout.layout( "A", style, layout.openFaces( style, nullptr ), 0.0f, result );
     SW_EXPECT_EQUAL( sw::string( "ja" ), sw::test::ReflectedFieldRead::read<sw::string>( layout, kShapingLanguageField ) );
 
     style._language = "ko"; // 화면 언어와 다른 언어의 글
-    layout.layout( "A", style, 0.0f, result );
+    layout.layout( "A", style, layout.openFaces( style, nullptr ), 0.0f, result );
     SW_EXPECT_EQUAL( sw::string( "ko" ), sw::test::ReflectedFieldRead::read<sw::string>( layout, kShapingLanguageField ) );
 
     // 연 사슬로 도는 배치는 사슬에 실린 언어를 쓴다 — 나눠 도는 본문이 건마다 문화권 잠금을 잡지 않는 근거다. 글꼴 서비스에 물었다면 바뀐 문화권 "ko" 가 나온다.

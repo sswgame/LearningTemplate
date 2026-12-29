@@ -51,7 +51,7 @@ namespace sw
         const ConfigSource engineSource = build::kStaticModules
                                             ? ConfigSource::makeFromBaked( shipping_host::kEngineConfigJSON, shipping_host::kEngineConfigPlatformOverrideJSON )
                                                   .withRenderQuality( shipping_host::kRenderQualityJSON, qualityTier )
-                                            : ConfigSource::makeFromDisk( config::kFileRuntimeEngineConfig, PlatformConfigOverride::makeEngineConfigPath() )
+                                            : ConfigSource::makeFromDisk( config::kFileRuntimeEngineConfig, PlatformConfigOverride::makeEngineConfigPath( build::kPlatformName ) )
                                                   .withRenderQuality( config::kFileRuntimeRenderQuality, qualityTier );
         if ( loadEngineConfig( engineSource ) == nullptr )
             return SubsystemInitResult::Failed;

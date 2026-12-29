@@ -152,7 +152,7 @@ namespace sw
             const AccessibleNode& node = _listNode[index];
             if ( found.has_value() && node._screen != _listNode[*found]._screen )
                 break; // 아래 화면이다 — 위 화면이 이미 점을 가졌다
-            if ( UIRect::makeFromPositionSize( node._bounds._x, node._bounds._y, node._bounds._z, node._bounds._w ).contains( position ) )
+            if ( UIRect::makeFromPositionSize( float2{ node._bounds._x, node._bounds._y }, float2{ node._bounds._z, node._bounds._w } ).contains( position ) )
                 found = static_cast<uint32>( index ); // 한 화면 안에서는 부모가 자식보다 앞이라 마지막이 가장 깊다
         }
         return found;

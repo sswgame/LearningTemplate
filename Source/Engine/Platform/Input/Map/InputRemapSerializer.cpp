@@ -79,7 +79,7 @@ namespace sw
             [[nodiscard]] static PropertyReadResult<TParams> readLeaf( const XMLNode& element, const InputMapBindingReadContext& context )
             {
                 PropertyReadResult<TParams> result = XMLFields::readProperties<TParams>( element, context._issues );
-                result._bValid                     = element.reportUnknownChildren( nullptr, 0, context._issues ) && result._bValid;
+                result._bValid                     = element.reportUnknownChildren( {}, context._issues ) && result._bValid;
                 // 레이어는 바인딩 → 액션 → 감싼 `<layer>` 차례로 찾고, 셋 다 비면 오류다. 맵 전체 기본 레이어를 두면 파일만 보고 바인딩의 레이어를 알 수 없다.
                 if ( result._bValid && context.resolveLayer( result._value._layer ).empty() )
                 {
@@ -510,7 +510,7 @@ namespace sw
     {
         const EnumArray<BindingType, const utf8*> arrElementName = InputRemapSerializerInternal::makeElementNames(); // 포인터 몇 개 — 액션마다 만들어도 싸다
         auto [params, bProperties]                               = XMLFields::readProperties<InputMapActionParams>( actionNode, context );
-        const bool bChildren                                     = actionNode.reportUnknownChildren( arrElementName.data(), static_cast<uint32>( arrElementName.size() ), context );
+        const bool bChildren                                     = actionNode.reportUnknownChildren( arrElementName, context );
         if ( bProperties == false || bChildren == false )
         {
             inoutbValid = false;

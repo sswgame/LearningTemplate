@@ -2,7 +2,7 @@
  * @file JSONFields.h
  * @brief JSON 객체 하나의 키를 리플렉션 구조체 하나로 읽는 창구입니다(`XMLFields` 의 JSON 짝).
  * @details 받는 키 · 필수 · 범위는 그 구조체의 `PROPERTY` 가 정본이다. 읽는 코드가 키를 손으로 늘어놓지 않는다.
- *          읽기 규칙은 `XMLFields` 와 같다. `readProperties` 는 적지 않은 칸을 형식의 기본값으로 되돌리고, 값을 물려받은 구조체(프리셋 상속 · 덮어쓰기) 위에 겹쳐 읽는 곳은 `overlayProperties` 다.
+ *          읽기 규칙은 `XMLFields` 와 같다. `readProperties` 는 새 값에 읽어 적지 않은 칸이 형식의 기본값이고, 값을 물려받은 구조체(프리셋 상속 · 덮어쓰기) 위에 겹쳐 읽는 곳은 `overlayProperties` 다.
  *          `SecretText` 칸은 문서의 글을 중간 사본 없이 그 형식으로 옮기고(`JSONValue::readSecret`), 읽지 못해도 오류 글에 값을 싣지 않는다. 빈 비밀은 읽지 못한 값이다.
  *          그 밖의 꼴로 든 비밀(`vector<SecretText>` 같은 컨테이너, 비밀을 품은 구조체의 컨테이너, `SecretBytes` · `Secret32` 칸)은 값 없이 `JSONFields.SecretShapeUnsupported` 로 거절한다.
  */
@@ -44,7 +44,7 @@ namespace sw
         [[nodiscard]] static PropertyReadResult<TDef> readProperties( const JSONValue& object, string_view sourceName, XMLFields::AcceptAttributeFunction pfnOtherSchema = nullptr )
         {
             PropertyReadResult<TDef> result{};
-            result._bValid = readKeys( object, &result._value, nullptr, *TDef::StaticType(), sourceName, {}, nullptr, pfnOtherSchema );
+            result._bValid = readKeys( object, &result._value, *TDef::StaticType(), sourceName, {}, nullptr, pfnOtherSchema );
             return result;
         }
         /**
@@ -116,7 +116,7 @@ namespace sw
                                                                     std::initializer_list<string_view> listOwnerReadKey = {} )
         {
             PropertyReadResult<TDef> result{};
-            result._bValid = readKeys( object, &result._value, nullptr, *TDef::StaticType(), sourceName, listOwnerReadKey, &outListIgnoredKey );
+            result._bValid = readKeys( object, &result._value, *TDef::StaticType(), sourceName, listOwnerReadKey, &outListIgnoredKey );
             return result;
         }
         /** @brief 바깥 문서의 글 @p jsonText 의 뿌리 객체를 `readExternal` 규칙으로 읽습니다(`readText` 의 바깥 문서 판). 다른 판의 실행이 남긴 파일(크래시 묶음의 매니페스트)이 쓴다. */
@@ -142,7 +142,7 @@ namespace sw
         [[nodiscard]] static bool overlayExternal( const JSONValue& object, TDef& inoutDef, string_view sourceName, vector<string>& outListIgnoredKey,
                                                    std::initializer_list<string_view> listOwnerReadKey = {} )
         {
-            return readKeys( object, &inoutDef, nullptr, *TDef::StaticType(), sourceName, listOwnerReadKey, &outListIgnoredKey );
+            return readKeys( object, &inoutDef, *TDef::StaticType(), sourceName, listOwnerReadKey, &outListIgnoredKey );
         }
 
         /**
@@ -171,20 +171,18 @@ namespace sw
 
     private:
         /**
-         * @brief 읽기 함수들의 몸통입니다 — 객체 @p object 의 키를 리플렉션 구조체(@p pInstance, @p typeInfo)에 엄격하게 읽는다. @p pDefaults 가 nullptr 이면 덮어쓰기입니다.
+         * @brief 읽기 함수들의 몸통입니다 — 객체 @p object 의 키를 리플렉션 구조체(@p pInstance, @p typeInfo)에 엄격하게 읽고, 적지 않은 칸은 지금 값을 둡니다(새로 읽는 판은 새 `TDef{}` 를 넘긴다).
          * @details 키 이름은 `XMLFields::getAttributeName` 규칙이다(`_bGenerateMips` → `generateMips`, `PROPERTY( Name = "clips" )` → `clips`).
-         *          적지 않은 칸은 형식의 기본값(@p pDefaults)으로 되돌린다(`XMLFields::readProperties` 와 같은 규칙).
          *          `PROPERTY( Required )` 칸이 빠지면 오류이고, 모르는 키 · 읽지 못한 값 · `Min`/`Max` 밖 값도 이름과 함께 오류다.
-         *          리플렉션 구조체 칸은 객체를 받아 같은 규칙으로 들어간다. 구조체의 `vector` · `deque` 칸은 객체 배열을 받아 원소마다 같은 규칙으로 들어가고, 오류 글 · 무시 목록에 `<키>[<번호>]` 를 싣는다.
-         *          구조체의 `map` 칸은 멤버 이름이 키(글 · 열거자 이름)인 객체를 받고 출처는 `<키>.<멤버>` 다. 구조체의 `optional` 칸은 객체를 받으며 null 은 값 없음이고, 덮어쓰기 읽기는 이미 있는 값 위에 얹는다. 벡터 · 색 칸(`float3` · `float4` · `quaternion`)은 글 `"1,2,3"`, 숫자 배열 `[1, 2, 3]`, 축 객체 `{"x":1,"y":2,"z":3}` 를 모두 받는다.
-         *          선언하지 않은 키는 열린 이름 목록(`ExtraAttributeList`)이 있으면 그 목록이 받고(글 · 수는 그 글, 배열 · 객체는 한 줄 JSON 글, 값 칸이 `RawJSONText` 이면 모두 원문), 공용 머리(`XMLFields::isCommonHeaderName`)는 늘 받는다.
          *          @p pOutListIgnoredKey 가 nullptr 이면 모르는 키가 오류이고(설정 파일), 아니면 그 목록에 모읍니다(바깥 문서).
+         *          리플렉션 구조체 칸은 객체를 받아 같은 규칙으로 들어간다. 구조체의 `vector` · `deque` 칸은 객체 배열을 받아 원소마다 같은 규칙으로 들어가고, 오류 글 · 무시 목록에 `<키>[<번호>]` 를 싣는다.
+         *          구조체의 `map` 칸은 멤버 이름이 키(글 · 열거자 이름)인 객체를 받고 출처는 `<키>.<멤버>` 다. 구조체의 `optional` 칸은 객체를 받으며 null 은 값 없음이고, 이미 있는 값 위에 얹는다. 벡터 · 색 칸(`float3` · `float4` · `quaternion`)은 글 `"1,2,3"`, 숫자 배열 `[1, 2, 3]`, 축 객체 `{"x":1,"y":2,"z":3}` 를 모두 받는다.
+         *          선언하지 않은 키는 열린 이름 목록(`ExtraAttributeList`)이 있으면 그 목록이 받고(글 · 수는 그 글, 배열 · 객체는 한 줄 JSON 글, 값 칸이 `RawJSONText` 이면 모두 원문), 공용 머리(`XMLFields::isCommonHeaderName`)는 늘 받는다.
          * @return 오류가 하나도 없으면 true 입니다. 오류가 있어도 읽을 수 있는 칸은 채웁니다.
          */
-        [[nodiscard]] FUNCTION( TestCallable )
-        static bool readKeys( const JSONValue& object, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, string_view sourceName,
-                              std::initializer_list<string_view> listOwnerReadKey, vector<string>* pOutListIgnoredKey = nullptr,
-                              XMLFields::AcceptAttributeFunction pfnOtherSchema = nullptr );
+        [[nodiscard]] static bool readKeys( const JSONValue& object, void* pInstance, const TypeInfo& typeInfo, string_view sourceName,
+                                            std::initializer_list<string_view> listOwnerReadKey, vector<string>* pOutListIgnoredKey = nullptr,
+                                            XMLFields::AcceptAttributeFunction pfnOtherSchema = nullptr );
         /** @brief 구조체 @p elementType 의 vector · deque · optional 칸을 원소마다 `readKeys` 로 읽습니다. @p fieldName 은 오류 글의 `<출처>.<키>` 입니다. */
         [[nodiscard]] static bool readStructSequence( const JSONValue& field, const TypeInfo& elementType, const ISequenceContainerWrapper& sequence, void* pContainer, string_view fieldName,
                                                       vector<string>* pOutListIgnoredKey );

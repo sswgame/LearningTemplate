@@ -45,7 +45,7 @@ namespace sw
             static UIScreenHandle openDemoScreen( UISubsystem& uiSystem )
             {
                 StressTestSceneSettings settings{};
-                const UIScreenHandle    screen = StressTestSceneSettings::loadForGame( settings ) ? uiSystem.openScreen( settings._uiDemoDocument.path() ) : kInvalidUIScreenHandle;
+                const UIScreenHandle    screen = StressTestSceneSettings::loadForGame( settings ) ? uiSystem.openScreen<UIScreen>( settings._uiDemoDocument.path() ) : kInvalidUIScreenHandle;
                 if ( screen == kInvalidUIScreenHandle )
                     return kInvalidUIScreenHandle;
                 // 알림과 액션 글리프도 함께 보인다(오버레이 레이어, 스크린샷 확인용).

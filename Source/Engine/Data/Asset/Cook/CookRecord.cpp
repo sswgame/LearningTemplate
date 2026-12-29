@@ -225,7 +225,7 @@ namespace sw
     CookRecord CookRecord::make( const CookJob& job, uint64 outputHash )
     {
         CookRecord record;
-        record._key        = job.computeKey();
+        record._key        = CookJob::computeKey( job.getDesc(), job.getInputs() );
         record._outputHash = outputHash;
         record._listInput  = job.getInputs();
         return record;

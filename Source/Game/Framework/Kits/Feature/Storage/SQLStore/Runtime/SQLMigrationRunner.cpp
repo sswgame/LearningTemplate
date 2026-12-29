@@ -114,7 +114,7 @@ namespace sw
                 const XMLNode     root = document.getRoot( "SQLMigrationList" );
                 ValidationContext context( listPath );
                 // 뿌리는 속성을 받지 않는다 — 아는 이름이 없으니 적힌 속성은 모두 모르는 이름이다.
-                if ( root.isValid() == false || root.reportUnknownAttributes( nullptr, 0, context ) == false )
+                if ( root.isValid() == false || root.reportUnknownAttributes( {}, context ) == false )
                     return unexpected( Error{ ErrorType::InvalidArgument, "migration list must be a <SQLMigrationList> element without attributes", listPath } );
                 outListEntry.clear();
                 for ( const XMLNode node : root.children() )

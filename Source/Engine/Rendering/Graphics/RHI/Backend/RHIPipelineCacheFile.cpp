@@ -146,7 +146,7 @@ namespace sw
             return head;
         if ( fileDriverHash != driverHash )
             return {}; // 다른 드라이버의 파일이다 — 다음 저장이 덮는다
-        if ( ContentHash::computeBytesHash( bytes.data() + kProgramTableHeaderBytes, bytes.size() - kProgramTableHeaderBytes ) != expectedBodyHash )
+        if ( ContentHash::computeBytesHash( { bytes.data() + kProgramTableHeaderBytes, bytes.size() - kProgramTableHeaderBytes } ) != expectedBodyHash )
             return unexpected( Error{ ErrorType::InvalidArgument, "program binary cache is corrupt" } );
         struct LoadedEntry
         {
@@ -188,7 +188,7 @@ namespace sw
             writer.writeUint32( entry._binaryFormat );
             writer.writeByteVector( entry._binary );
         }
-        writer.writePodAt( hashOffset, ContentHash::computeBytesHash( outBytes.data() + kProgramTableHeaderBytes, outBytes.size() - kProgramTableHeaderBytes ) );
+        writer.writePodAt( hashOffset, ContentHash::computeBytesHash( { outBytes.data() + kProgramTableHeaderBytes, outBytes.size() - kProgramTableHeaderBytes } ) );
         return writer.hasFailed() == false;
     }
 

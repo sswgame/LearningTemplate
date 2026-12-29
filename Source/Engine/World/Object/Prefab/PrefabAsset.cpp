@@ -451,7 +451,7 @@ namespace sw
         {
             ScopedAssetLoad loadScope( "Prefab", diskPath.str() );
             XMLDocument     doc;
-            const bool      bRead = doc.loadDataFile( diskPath ); // 머리의 조건 · 층 단계는 에셋 읽기와 같은 길을 지난다. 부모(`_base`)는 `resolveVariant` 가 합친다
+            const bool      bRead = doc.loadDataFileAs( diskPath, AssetComposeContext::forDocument(), nullptr ); // 머리의 조건 · 층 단계는 에셋 읽기와 같은 길을 지난다. 부모(`_base`)는 `resolveVariant` 가 합친다
             return readXMLSource( doc, bRead, AssetReadOrigin::makeLooseFile( diskPath ), loadScope );
         }
         SW_LOG_ERROR_ID( "PrefabAsset.NotPrefabSourceFile", "Not a prefab source file (.prefab.xml): %#", diskPath.str() );

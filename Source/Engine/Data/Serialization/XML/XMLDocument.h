@@ -9,6 +9,7 @@
 #include "Core/Base/ReadResult.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/LogRecord.h"
@@ -136,33 +137,18 @@ namespace sw
         using AcceptNameFunction = bool ( * )( const utf8* pName );
 
         /** @brief 이 노드의 속성 중 표(와 @p pfnAlsoKnown)에 없는 이름을 @p outListName 뒤에 붙입니다. 붙인 수입니다. */
-        uint32 collectUnknownAttributes( const utf8* const* ppKnown, uint32 knownCount, vector<const utf8*>& outListName, AcceptNameFunction pfnAlsoKnown = nullptr ) const;
+        uint32 collectUnknownAttributes( span<const utf8* const> listKnown, vector<const utf8*>& outListName, AcceptNameFunction pfnAlsoKnown = nullptr ) const;
 
         /**
          * @brief 표(와 @p pfnAlsoKnown)에 없는 속성마다 `<원소> has unknown attribute '이름'` 을 @p context 에 오류로 적습니다(id `Xml.UnknownAttribute`).
          * @return 모두 알면 true 입니다. 첫 것에서 멈추지 않고 모두 적습니다.
          */
-        [[nodiscard]] bool reportUnknownAttributes( const utf8* const* ppKnown, uint32 knownCount, ValidationContext& context, AcceptNameFunction pfnAlsoKnown = nullptr ) const;
+        [[nodiscard]] bool reportUnknownAttributes( span<const utf8* const> listKnown, ValidationContext& context, AcceptNameFunction pfnAlsoKnown = nullptr ) const;
         /** @brief 표에 없는 자식 원소마다 `<원소> has unknown element <이름>` 을 @p context 에 오류로 적습니다(id `Xml.UnknownElement`). 모두 알면 true 입니다. */
-        [[nodiscard]] bool reportUnknownChildren( const utf8* const* ppKnown, uint32 knownCount, ValidationContext& context ) const;
+        [[nodiscard]] bool reportUnknownChildren( span<const utf8* const> listKnown, ValidationContext& context ) const;
 
-        template <size_t Count>
-        static bool isKnownName( const utf8* pName, const utf8* const ( &arrKnown )[Count] )
-        {
-            return isKnownName( pName, arrKnown, static_cast<uint32>( Count ) );
-        }
-
-        template <size_t Count>
-        [[nodiscard]] bool reportUnknownAttributes( const utf8* const ( &arrKnown )[Count], ValidationContext& context, AcceptNameFunction pfnAlsoKnown = nullptr ) const
-        {
-            return reportUnknownAttributes( arrKnown, static_cast<uint32>( Count ), context, pfnAlsoKnown );
-        }
-
-        template <size_t Count>
-        [[nodiscard]] bool reportUnknownChildren( const utf8* const ( &arrKnown )[Count], ValidationContext& context ) const
-        {
-            return reportUnknownChildren( arrKnown, static_cast<uint32>( Count ), context );
-        }
+        /** @brief @p pName 이 표 @p listKnown 에 있는지입니다. */
+        [[nodiscard]] static bool isKnownName( const utf8* pName, span<const utf8* const> listKnown );
 
         // ------------------------------------------------------------------------------
         // 1-1) 값 읽기 — 폴백 인자 없이. 폴백을 받던 `getAttributeInt` · `getChildFloat` 같은 읽기는 지웠다(D9).
@@ -250,10 +236,8 @@ namespace sw
         [[nodiscard]] bool acceptMissing( const utf8* pType, const utf8* pName, Requirement requirement, ValidationContext& context ) const;
 
     private:
-        /** @brief @p pName 이 @p ppKnown 에 있는지입니다. */
-        static bool isKnownName( const utf8* pName, const utf8* const* ppKnown, uint32 knownCount );
         /** @brief 이 노드의 자식 원소 중 표에 없는 이름을 @p outListName 뒤에 붙입니다. 붙인 수입니다. */
-        uint32 collectUnknownChildren( const utf8* const* ppKnown, uint32 knownCount, vector<const utf8*>& outListName ) const;
+        uint32 collectUnknownChildren( span<const utf8* const> listKnown, vector<const utf8*>& outListName ) const;
         /** @brief bool 속성(1/0)을 설정합니다. */
         void setAttribute( const utf8* pName, bool bValue ) const;
 
@@ -429,9 +413,10 @@ namespace sw
 
         /** @brief 디스크의 절대 경로를 그대로 읽고 파싱합니다. 팩을 보지 않습니다(도구 · 설정 · 산출물 파일용). */
         [[nodiscard]] bool loadFromFile( const DiskPath& absPath );
-        /** @brief `loadFromFile` 의 데이터 문서 판입니다(`parseData`). 에셋 id 가 아니라 디스크 경로로 고른 데이터 파일을 에셋 읽기와 같은 길로 읽습니다. */
-        [[nodiscard]] bool loadDataFile( const AbsolutePath& absPath );
-        /** @brief `loadDataFile` 과 같되 합치기 규칙을 읽는 쪽이 고릅니다(`loadAssetAs` 의 디스크 판). @p pOutBaseID 는 펼치기 전 원문의 `_base` 입니다. */
+        /**
+         * @brief `loadFromFile` 의 데이터 문서 판입니다. 에셋 id 가 아니라 디스크 경로로 고른 데이터 파일을 에셋 읽기와 같은 길로 읽고, 합치기 규칙은 읽는 쪽이 고릅니다(`loadAssetAs` 의 디스크 판).
+         * @param pOutBaseID 펼치기 전 원문의 `_base` 입니다. nullptr 이면 받지 않습니다.
+         */
         [[nodiscard]] bool loadDataFileAs( const AbsolutePath& absPath, const AssetComposeContext& context, string* pOutBaseID );
 
         /**

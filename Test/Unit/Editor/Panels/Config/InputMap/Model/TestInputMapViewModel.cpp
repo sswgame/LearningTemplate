@@ -385,7 +385,7 @@ SW_TEST_CASE( InputMapConflictsTest, CompositeOverlapsAnySharedKey )
 {
     InputMap                 map;
     vector<InputMapConflict> listConflict;
-    map.bindAxis1DComposite( hashed_string( "Move" ), Key::A, Key::D, hashed_string( "Gameplay" ) );
+    map.bindAxis1DComposite( hashed_string( "Move" ), InputKey::fromKey( Key::A ), InputKey::fromKey( Key::D ), hashed_string( "Gameplay" ) );
     map.bind( hashed_string( "Dash" ), Key::D, ActionTrigger::Tap, hashed_string( "Gameplay" ) );
     InputMapConflict::collect( map, listConflict );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listConflict.size() );

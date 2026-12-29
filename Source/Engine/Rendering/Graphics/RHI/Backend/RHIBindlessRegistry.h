@@ -297,23 +297,12 @@ namespace sw
             _occupancy = {};
         }
 
-        /**
-         * @brief @p entry 를 빈 칸에 넣고 번호를 줍니다. 빈 값이거나 표가 차면 kInvalidDescriptorIndex 입니다.
-         * @param fnWrite 번호가 정해진 뒤, 값을 넣기 전에 디스크립터를 쓰는 훅입니다(`bool( RHIDescriptorIndex )`). false 면 칸을 바로 돌려받고 실패합니다.
-         */
-        template <typename FnWrite>
-        [[nodiscard]] RHIDescriptorIndex allocate( const TEntry& entry, FnWrite&& fnWrite )
+        /** @brief @p entry 를 빈 칸에 넣고 번호를 줍니다. 빈 값이거나 표가 차면 kInvalidDescriptorIndex 입니다. */
+        [[nodiscard]] RHIDescriptorIndex allocate( const TEntry& entry )
         {
-            if ( entry == TEntry{} )
-                return kInvalidDescriptorIndex;
             uint32 index{ 0 };
-            if ( _pAllocator->tryAllocate( index ) == false )
+            if ( entry == TEntry{} || _pAllocator->tryAllocate( index ) == false )
                 return kInvalidDescriptorIndex;
-            if ( fnWrite( static_cast<RHIDescriptorIndex>( index ) ) == false )
-            {
-                _pAllocator->free( index );
-                return kInvalidDescriptorIndex;
-            }
             store( static_cast<RHIDescriptorIndex>( index ), entry, RHIBindlessLink::Owned );
             return static_cast<RHIDescriptorIndex>( index );
         }
@@ -355,12 +344,6 @@ namespace sw
         {
             uint32 index{ 0 };
             return _pAllocator->tryAllocate( index ) ? static_cast<RHIDescriptorIndex>( index ) : kInvalidDescriptorIndex;
-        }
-        /** @brief 디스크립터를 쓰지 않는 백엔드의 `allocate` 입니다. */
-        [[nodiscard]] RHIDescriptorIndex allocate( const TEntry& entry )
-        {
-            return allocate( entry, []( RHIDescriptorIndex )
-            { return true; } );
         }
 
         /**

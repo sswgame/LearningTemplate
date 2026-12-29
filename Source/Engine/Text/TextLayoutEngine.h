@@ -135,16 +135,13 @@ namespace sw
         TextLayoutEngine& operator=( const TextLayoutEngine& ) = delete;
 
         /**
-         * @brief 너비 @p maxWidth(0 이하면 무한) 안에 배치합니다. @p outResult 는 앞을 비우고 채웁니다.
-         * @param pListSpan 리치 텍스트 구간입니다(`RichTextParser`이며 @p text 는 표기를 뺀 평문입니다). 구간 경계에서도 런을 끊고, 굵게와 기울임은 그 굵기와 기울기의 연쇄를,
-         *                  크기 배율은 글리프 크기를, 색은 `LaidOutGlyph::_colorRGBA` 를 바꿉니다. nullptr 이면 스타일 하나를 씁니다.
-         */
-        void layout( string_view text, const TextLayoutStyle& style, float32 maxWidth, TextLayoutResult& outResult, const vector<RichTextSpan>* pListSpan = nullptr );
-        /**
-         * @brief 위와 같되 스타일 글꼴의 면 연쇄 @p chain 을 받습니다(`openFaces` 가 돌려준 값). 스타일로 연쇄를 다시 찾지 않습니다.
+         * @brief 너비 @p maxWidth(0 이하면 무한) 안에 배치합니다. @p outResult 는 앞을 비우고 채웁니다. 빈 글 · 빈 연쇄면 빈 결과입니다.
          * @details 여러 배치기가 함께 도는 본문(`UIPaintContext::prepareText`)이 쓴다 — 평문 배치는 글꼴 서비스의 연쇄 표 · 문화권 잠금 · 키 문자열 할당에 닿지 않는다.
          *          스타일이 비운 셰이핑 언어도 @p chain 에 실린 것을 읽는다.
          *          리치 텍스트 구간의 굵기 · 기울기 연쇄는 구간마다 서비스에서 읽는다(이미 열려 있어 읽기만 한다).
+         * @param chain 스타일 글꼴의 면 연쇄입니다(`openFaces` 가 돌려준 값). 스타일로 연쇄를 다시 찾지 않습니다.
+         * @param pListSpan 리치 텍스트 구간입니다(`RichTextParser`이며 @p text 는 표기를 뺀 평문입니다). 구간 경계에서도 런을 끊고, 굵게와 기울임은 그 굵기와 기울기의 연쇄를,
+         *                  크기 배율은 글리프 크기를, 색은 `LaidOutGlyph::_colorRGBA` 를 바꿉니다. nullptr 이면 스타일 하나를 씁니다.
          */
         void layout( string_view text, const TextLayoutStyle& style, const FontFallbackChain& chain, float32 maxWidth, TextLayoutResult& outResult,
                      const vector<RichTextSpan>* pListSpan = nullptr );

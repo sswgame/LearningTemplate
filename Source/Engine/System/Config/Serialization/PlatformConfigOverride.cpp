@@ -58,11 +58,6 @@ namespace sw
         return PathUtil::joinPath( folder, PathUtil::getFileNamePart( config::kFileRuntimeEngineConfig ) );
     }
 
-    string PlatformConfigOverride::makeEngineConfigPath()
-    {
-        return makeEngineConfigPath( build::kPlatformName );
-    }
-
     bool PlatformConfigOverride::apply( string_view baseJSON, string_view overrideJSON, const utf8* pOverrideLabel, string& outJSON )
     {
         JSONDocument baseDocument;
@@ -160,7 +155,7 @@ namespace sw
             return true;
         }
         StringBuilder<constant::buffer::kMax256> label;
-        label.appendFormat( "%# (configure-time copy)", makeEngineConfigPath() );
+        label.appendFormat( "%# (configure-time copy)", makeEngineConfigPath( build::kPlatformName ) );
         return apply( shipping_host::kEngineConfigJSON, shipping_host::kEngineConfigPlatformOverrideJSON, label.c_str(), outJSON );
     }
 

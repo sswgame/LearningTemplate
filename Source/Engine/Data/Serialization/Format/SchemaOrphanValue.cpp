@@ -347,7 +347,7 @@ namespace sw
                                                                                  : pWireScalar != nullptr && pWireScalar->_pFormat( pPayload, payloadSize, wireText );
             if ( bFormatted == false )
                 return FieldReadResult::FieldFailed;
-            return ContainerVisitor::makeFieldResult( SchemaReadUtil::parseTextValueCoerced( value, targetTypeName, wireText, context ) );
+            return ContainerVisitor::makeFieldResult( SchemaReadUtil::parseTextValueCoerced( value, targetTypeName, nullptr, wireText, context ) );
         }
 
         // 값 하나로 읽을 수 없는 대상(컨테이너 프로퍼티의 `map` · `vector` 같은 이름, 처리기 없는 타입)은 강제 변환 대상이 아니다. 값 읽기를 시도하지 않는다.
@@ -365,7 +365,7 @@ namespace sw
         const bool  bTextTarget = SchemaOrphanValueInternal::isStringType( targetTypeName ) || SchemaOrphanValueInternal::isNumericTypeName( targetTypeName );
         string_view blobText;
         if ( bTextTarget && SchemaOrphanValueInternal::readTextBlob( pPayload, payloadSize, blobText ) )
-            return ContainerVisitor::makeFieldResult( SchemaReadUtil::parseTextValueCoerced( value, targetTypeName, blobText, context ) );
+            return ContainerVisitor::makeFieldResult( SchemaReadUtil::parseTextValueCoerced( value, targetTypeName, nullptr, blobText, context ) );
         return FieldReadResult::FieldFailed;
     }
 
@@ -398,19 +398,13 @@ namespace sw
         if ( prop._bIsBitField == SW_TRUE )
         {
             bool bValue = prop.getValue<bool>( pInstance );
-            if ( SchemaReadUtil::parseTextValueCoerced( MutableValueAddress{ &bValue }, hashed_string( "bool" ), valueString, context ) == false )
+            if ( SchemaReadUtil::parseTextValueCoerced( MutableValueAddress{ &bValue }, hashed_string( "bool" ), nullptr, valueString, context ) == false )
                 return false;
             prop.setValue<bool>( pInstance, bValue );
             return true;
         }
         void* const pValue = prop.getRawPointer( pInstance );
         return pValue != nullptr && SchemaReadUtil::parseTextValueCoerced( MutableValueAddress{ pValue }, prop._typeName, prop.findValueBinding(), valueString, context );
-    }
-
-    bool SchemaReadUtil::parseTextValueCoerced( MutableValueAddress value, const hashed_string& typeName, string_view valueString,
-                                                const SerializeContext& context )
-    {
-        return SchemaReadUtil::parseTextValueCoerced( value, typeName, nullptr, valueString, context );
     }
 
     bool SchemaReadUtil::parseTextValueCoerced( MutableValueAddress value, const hashed_string& typeName, const ReflectValueBinding* pBinding, string_view valueString,

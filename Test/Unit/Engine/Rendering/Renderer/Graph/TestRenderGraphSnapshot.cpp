@@ -36,9 +36,9 @@ SW_TEST_CASE( RenderGraphSnapshotTest, PassesLevelsAndTransitionsMatchExecution 
 {
     RenderGraph         graph;
     const hashed_string colorBuffer( "ColorBuffer" );
-    graph.addPass( hashed_string( "PassA_Write" ), {}, { colorBuffer } );
-    graph.addPass( hashed_string( "PassB_Read" ), { colorBuffer }, { hashed_string( "BlurBuffer" ) } );
-    graph.addPass( hashed_string( "PassC_ReadSame" ), { colorBuffer }, { hashed_string( "UIBuffer" ) } );
+    graph.addPass( hashed_string( "PassA_Write" ), { RenderGraphRenderTarget{ colorBuffer } } );
+    graph.addPass( hashed_string( "PassB_Read" ), { RenderGraphTextureSRV{ colorBuffer }, RenderGraphRenderTarget{ hashed_string( "BlurBuffer" ) } } );
+    graph.addPass( hashed_string( "PassC_ReadSame" ), { RenderGraphTextureSRV{ colorBuffer }, RenderGraphRenderTarget{ hashed_string( "UIBuffer" ) } } );
     SW_REQUIRE_TRUE( graph.compile() );
 
     const RenderGraphSnapshot snapshot = RenderGraphSnapshot::capture( graph, "view" );

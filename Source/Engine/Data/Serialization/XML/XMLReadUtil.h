@@ -2,7 +2,7 @@
  * @file XMLReadUtil.h
  * @brief 데이터 XML 의 공통 읽기: 문서 · 루트 찾기, 실수 묶음 글, 손으로 읽는 속성 하나입니다. 데이터 표의 칸은 여기가 아니라 `PROPERTY` 구조체(`XMLFields::readProperties`)로 읽습니다.
  * @details 캐릭터 데이터(`CharacterDataReader`), 게임 데이터 표(`GameDataXML`), 키트 데이터가 같은 몸통을 각자 적던 것을 한 곳에 둡니다.
- *          앞 묶음(`loadRoot` · `parseRoot` · `readFloatList`)은 무엇이 실패했는지만 돌려주고 알리지 않습니다.
+ *          앞 묶음(`loadRoot` · `parseRoot`)은 무엇이 실패했는지만 돌려주고 알리지 않습니다.
  *          검사 문맥(`ValidationContext`)을 받는 읽기는 실패를 원소 · 속성 이름과 함께 문맥에 적고 bool 을 돌려줍니다. 로그는 읽기를 끝낸 자리가 `report` 로 한 번 낸다
  *          (언리얼 `FDataValidationContext` 와 같은 자리). 한 읽기 안에서 바로 로그와 문맥이 섞이지 않게, 문맥을 받지 않는 알리는 읽기는 두지 않는다.
  */
@@ -66,7 +66,7 @@ namespace sw
                                                       XMLNode& outRoot );
         /** @brief 부르는 쪽이 이미 읽은 에셋 @p assetID 의 글로 `parseRoot` 합니다(`XMLDocument::parseAssetText`). */
         [[nodiscard]] static XMLRootStatus parseAssetRoot( XMLDocument& outDocument, string_view xmlText, const AssetID& assetID, const utf8* pRootName, XMLNode& outRoot );
-        /** @brief 숫자 @p count 개를 `readFloatList` 가 읽는 글(쉼표로 이은 가장 짧은 표기)로 씁니다. */
+        /** @brief 숫자 @p count 개를 `readAttribute` 의 실수 묶음이 읽는 글(쉼표로 이은 가장 짧은 표기)로 씁니다. */
         static string makeFloatListText( const float32* pValue, uint32 count );
 
         // ------------------------------------------------------------------------------
@@ -137,7 +137,7 @@ namespace sw
         [[nodiscard]] static bool readAttribute( const XMLNode& node, const utf8* pAttribute, Requirement requirement, ValidationContext& context, T& inoutValue );
         /**
          * @brief `kListSeparators` 로 나뉜 실수를 하나 이상 @p maxCount 개 이하로 읽습니다.
-         * @details 하나도 없거나 @p maxCount 를 넘거나 숫자가 아닌 토큰이 있으면 false 이고 @p outListValue 는 그대로입니다. 개수가 정해져 있으면 `readFloatList` · `parseFloat3` 을 쓴다.
+         * @details 하나도 없거나 @p maxCount 를 넘거나 숫자가 아닌 토큰이 있으면 false 이고 @p outListValue 는 그대로입니다. 개수가 정해져 있으면 `StringUtil::parseExactFloats` · `parseFloat3` 을 쓴다.
          */
         [[nodiscard]] static bool parseFloatList( string_view text, uint32 maxCount, vector<float32>& outListValue );
         /**

@@ -127,7 +127,7 @@ namespace sw
         {
             float32 planeX{ 0.0f };
             float32 planeY{ 0.0f };
-            projectToPlane( layer, center, planeX, planeY );
+            projectToPlane( layer._plane, center, planeX, planeY );
             query( layer, planeX - halfSize, planeY - halfSize, planeX + halfSize, planeY + halfSize, outListKey );
         }
         /**
@@ -180,8 +180,6 @@ namespace sw
         void refreshFrontBuffer();
 
     private:
-        /** @brief 3D 월드 자리를 @p layer 의 평면 좌표로 내립니다. */
-        static void projectToPlane( const SpatialGridLayerDesc& layer, const float3& position, float32& outPlaneX, float32& outPlaneY ) { projectToPlane( layer._plane, position, outPlaneX, outPlaneY ); }
         /** @brief 3D 월드 자리를 평면 @p plane 의 좌표로 내립니다. */
         static void projectToPlane( WorldPlane plane, const float3& position, float32& outPlaneX, float32& outPlaneY );
 

@@ -1227,7 +1227,7 @@ SW_TEST_CASE( NavSimulationStateTest, ControllerAgentsReceiveTheirOwnVelocity )
     {
         const uint32 row = index / kColumnCount;
         const float3 position{ arrColumnX[index % kColumnCount], 0.5f, -4.5f + 3.0f * static_cast<float32>( row ) };
-        GameObject*  pObject = world.getObjects().createGameObject();
+        GameObject*  pObject = world.getObjects().createGameObject( hashed_string( GameObject::kDefaultName ) );
         SW_REQUIRE_NOT_NULL( pObject );
         CharacterControllerComponent* pController = pObject->addComponent<CharacterControllerComponent>();
         pController->setWorldPosition( position );

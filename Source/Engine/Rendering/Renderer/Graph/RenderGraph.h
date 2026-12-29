@@ -428,18 +428,10 @@ namespace sw
         void releaseDeviceResources();
 
         /**
-         * @brief 렌더 그래프에 새 렌더 패스 노드를 추가합니다.
-         * @param passName 렌더 패스 이름(hashed_string)입니다.
-         * @param listInput 패스가 읽을 입력 자원 목록입니다.
-         * @param listOutput 패스가 쓸 출력 자원 목록입니다.
-         * @param execute 위상 정렬 순서로 실행할 때 부를 콜백입니다. 바인딩되지 않았으면 건너뜁니다.
-         */
-        bool addPass( const hashed_string& passName, vector<hashed_string> listInput = {}, vector<hashed_string> listOutput = {},
-                      RenderGraphPassExecuteFunction execute = {}, RHIQueueType queue = RHIQueueType::Graphics );
-        /**
          * @brief 접근 핸들로 패스를 선언합니다(`{ RenderGraphTextureSRV{ a }, RenderGraphBufferUAV{ b } }`). 쓰기 접근은 출력, 나머지는 입력이다.
          * @details 그래프가 접근에서 전이를 정한다 — 버퍼 · UAV · 간접 인자도 레벨 앞에서 한 묶음으로 나간다(패스 몸통이 손으로 내지 않는다).
-         *          비동기 컴퓨트 패스가 첨부 접근(렌더 타깃 · 깊이)을 선언하면 거절한다(그 큐가 받지 않는 상태). 같은 자원을 두 번 적어도 거절한다.
+         *          비동기 컴퓨트 패스가 첨부 접근(렌더 타깃 · 깊이)을 선언하면 거절한다(그 큐가 받지 않는 상태). 같은 자원을 두 번 적거나 이미 있는 패스 이름이어도 거절한다.
+         * @param execute 위상 정렬 순서로 실행할 때 부를 콜백입니다. 바인딩되지 않았으면 건너뜁니다.
          * @param payload 받는 쪽의 패스 번호입니다. 실행 때 `RenderGraphPassContext::_payload` 로 그대로 온다 — 받는 쪽이 이름 해시로 서술을 다시 찾지 않는다.
          */
         bool addPass( const hashed_string& passName, vector<RenderGraphResourceAccess> listAccess, RenderGraphPassExecuteFunction execute = {},

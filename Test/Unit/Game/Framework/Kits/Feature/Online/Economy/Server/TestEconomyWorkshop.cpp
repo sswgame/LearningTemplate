@@ -3,6 +3,7 @@
 #include "pch.h"
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/CurrencyCatalog.h"
+#include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyStoreLogic.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyWorkshopJob.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"

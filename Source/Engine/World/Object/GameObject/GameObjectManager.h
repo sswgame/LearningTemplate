@@ -168,9 +168,7 @@ namespace sw
         /** @brief 등록된 오브젝트를 모두 파괴합니다. */
         ~GameObjectManager();
 
-        /** @brief 새 GameObject 를 기본 이름(`GameObject::kDefaultName`)으로 만들고 등록합니다. 기본 인자 대신 오버로드라 이 헤더가 GameObject 의 정의를 보지 않는다. */
-        GameObject* createGameObject();
-        /** @brief 새 GameObject 를 @p name 으로 만들고 등록합니다. */
+        /** @brief 새 GameObject 를 @p name 으로 만들고 등록합니다. 이름을 정하지 않는 쪽은 `GameObject::kDefaultName` 을 넘긴다. */
         GameObject* createGameObject( const hashed_string& name );
 
         /**

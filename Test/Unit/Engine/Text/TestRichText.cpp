@@ -114,7 +114,7 @@ SW_TEST_CASE( RichTextTest, LayoutSplitsRunsAtSpanBoundaries )
     sw::TextLayoutStyle style{};
     style._fontSize = 10.0f;
     sw::TextLayoutResult result{};
-    layout.layout( parsed._plainText, style, 0.0f, result, &parsed._listSpan );
+    layout.layout( parsed._plainText, style, layout.openFaces( style, &parsed._listSpan ), 0.0f, result, &parsed._listSpan );
     SW_REQUIRE_EQUAL( 4u, static_cast<uint32>( result._listGlyph.size() ) );
     SW_EXPECT_EQUAL( SW_FALSE, result._listGlyph[0]._bFauxBold );
     SW_EXPECT_EQUAL( SW_TRUE, result._listGlyph[1]._bFauxBold );

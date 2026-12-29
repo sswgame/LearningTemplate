@@ -472,7 +472,7 @@ SW_TEST_CASE( ConfigManagerTest, BaseChainIsRelativeToTheFileAndRejectsCycles )
 
 /**
  * @brief [ConfigManagerTest] 디스크 설정에 덮어쓰기 파일이 바탕 위에 선다 — 없으면 바탕만, 덮어쓰기의 모르는 키는 오류, 덮어쓰기 파일이 바뀌어도 제자리에서 다시 읽는다
- * @details 언리얼 플랫폼 ini 층(`Config/<Platform>/<Platform>Engine.ini`)과 같은 자리(A-23). 엔진 기동은 `PlatformConfigOverride::makeEngineConfigPath()` 를 넘긴다.
+ * @details 언리얼 플랫폼 ini 층(`Config/<Platform>/<Platform>Engine.ini`)과 같은 자리(A-23). 엔진 기동은 `PlatformConfigOverride::makeEngineConfigPath( build::kPlatformName )` 를 넘긴다.
  */
 SW_TEST_CASE( ConfigManagerTest, PlatformOverrideFileLayersOnTheBase )
 {

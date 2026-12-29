@@ -201,7 +201,7 @@ namespace sw::editor
             const bool        bRead     = FileUtil::readFile( path, diskBytes ).has_value();
             const string_view diskText  = string_view{ reinterpret_cast<const utf8*>( diskBytes.data() ), diskBytes.size() };
             const bool        bSameText = bRead && StringUtil::skipUTF8Bom( diskText ) == expectedBody;
-            writer.setBaseline( path, bSameText ? ContentHash::computeBytesHash( diskBytes ) : ContentHash::computeBytesHash( reinterpret_cast<const uint8*>( expectedText.data() ), expectedText.size() ) );
+            writer.setBaseline( path, bSameText ? ContentHash::computeBytesHash( diskBytes ) : ContentHash::computeBytesHash( { reinterpret_cast<const uint8*>( expectedText.data() ), expectedText.size() } ) );
         }
         return writer.writeText( path, text );
     }
@@ -260,7 +260,7 @@ namespace sw::editor
         { return FileUtil::writeFile( writable, text ).has_value(); };
         const AssetWriteResult written = writeThrough( path, writeTo );
         if ( written == AssetWriteResult::Written )
-            setBaseline( path, ContentHash::computeBytesHash( reinterpret_cast<const uint8*>( text.data() ), text.size() ) );
+            setBaseline( path, ContentHash::computeBytesHash( { reinterpret_cast<const uint8*>( text.data() ), text.size() } ) );
         return written;
     }
 
@@ -270,7 +270,7 @@ namespace sw::editor
         { return FileUtil::writeFile( writable, bytes ).has_value(); };
         const AssetWriteResult written = writeThrough( path, writeTo );
         if ( written == AssetWriteResult::Written )
-            setBaseline( path, ContentHash::computeBytesHash( bytes.data(), bytes.size() ) );
+            setBaseline( path, ContentHash::computeBytesHash( bytes ) );
         return written;
     }
 } // namespace sw::editor

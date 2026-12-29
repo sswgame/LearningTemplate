@@ -378,7 +378,7 @@ namespace sw::editor
         if ( root.isValid() == false )
             return unexpected( Error{ ErrorType::InvalidArgument, "The file has no <BehaviorTree> root element" } );
         vector<const utf8*> listUnknown;
-        if ( root.collectUnknownAttributes( nullptr, 0, listUnknown ) > 0 )
+        if ( root.collectUnknownAttributes( {}, listUnknown ) > 0 )
             return unexpected( Error{ ErrorType::InvalidArgument, "<BehaviorTree> has an unknown attribute", listUnknown[0] } );
 
         BehaviorTreeEditModel next;

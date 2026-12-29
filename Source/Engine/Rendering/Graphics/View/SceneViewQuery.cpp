@@ -57,11 +57,6 @@ namespace sw
         return true;
     }
 
-    bool SceneViewQuery::projectWorldToScreen( const float4x4& viewProj, const float3& world, const float2& screenSize, float2& outScreen )
-    {
-        return projectWorldToScreen( viewProj, world, float2{ 0.0f, 0.0f }, screenSize, outScreen );
-    }
-
     bool SceneViewQuery::unprojectScreenToRay( const float4x4& inverseViewProj, const float2& screenPoint, const float2& screenSize, Ray& outRay )
     {
         using Internal = SceneViewQueryInternal;
@@ -105,11 +100,6 @@ namespace sw
         outScreenA = SceneViewQueryInternal::toScreen( clipA, screenOrigin, screenSize );
         outScreenB = SceneViewQueryInternal::toScreen( clipB, screenOrigin, screenSize );
         return true;
-    }
-
-    bool SceneViewQuery::projectSegment( const float4x4& viewProj, const float3& worldA, const float3& worldB, const float2& screenSize, float2& outScreenA, float2& outScreenB )
-    {
-        return projectSegment( viewProj, worldA, worldB, float2{ 0.0f, 0.0f }, screenSize, outScreenA, outScreenB );
     }
 
     bool SceneViewQuery::projectBoxRect( const float4x4& viewProj, const AABB& box, const float2& screenOrigin, const float2& screenSize, float2& outMin, float2& outMax )

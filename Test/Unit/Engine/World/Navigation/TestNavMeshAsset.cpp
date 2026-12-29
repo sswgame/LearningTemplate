@@ -27,14 +27,6 @@ using namespace sw;
 
 namespace
 {
-    /** @struct NavMeshGeometryTestAccess @brief `NavMeshGeometry` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct NavMeshGeometryTestAccess
-    {
-        static constexpr const utf8* kAddTrianglePoints = "addTrianglePoints";
-
-        static bool addTriangles( NavMeshGeometry& self, const void* pFirstPoint, uint32 pointCount, uint32 stride, const uint32* pIndex, uint32 indexCount, const float4x4& world, uint8 area ) { return test::ReflectedMethod<bool( const void*, uint32, uint32, const uint32*, uint32, const float4x4&, uint8 )>::call( self, kAddTrianglePoints, pFirstPoint, pointCount, stride, pIndex, indexCount, world, area ); }
-    };
-
     /** @struct NavMeshAssetTestAccess @brief `NavMeshAsset` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct NavMeshAssetTestAccess
     {
@@ -429,21 +421,21 @@ SW_TEST_CASE( NavMeshAssetTest, NonFiniteOrBadIndexInputIsLeftOut )
     const size_t vertexCount   = geometry.getVertices().size();
     const uint32 triangleCount = geometry.getTriangleCount();
 
-    const float32 nan         = std::numeric_limits<float32>::quiet_NaN();
-    const float3  arrPoint[3] = {
-        float3{0.0f, 0.0f, 0.0f},
-        float3{ nan, 0.0f, 0.0f},
-        float3{0.0f, 0.0f, 1.0f}
+    const float32            nan = std::numeric_limits<float32>::quiet_NaN();
+    const vector<MeshVertex> listNonFinite{
+        MeshVertex::make( float3{ 0.0f, 0.0f, 0.0f }, float3{}, float2{} ),
+        MeshVertex::make( float3{ nan, 0.0f, 0.0f }, float3{}, float2{} ),
+        MeshVertex::make( float3{ 0.0f, 0.0f, 1.0f }, float3{}, float2{} )
     };
     const uint32 arrIndex[3] = { 0, 1, 2 };
-    SW_EXPECT_FALSE( NavMeshGeometryTestAccess::addTriangles( geometry, arrPoint, 3, sizeof( float3 ), arrIndex, 3, float4x4{}, 0 ) );
-    const float3 arrFar[3] = {
-        float3{  0.0f, 0.0f, 0.0f},
-        float3{1.0e6f, 0.0f, 0.0f},
-        float3{  0.0f, 0.0f, 1.0f}
+    SW_EXPECT_FALSE( geometry.addTriangles( listNonFinite, arrIndex, 3, float4x4{}, 0 ) );
+    const vector<MeshVertex> listFar{
+        MeshVertex::make( float3{ 0.0f, 0.0f, 0.0f }, float3{}, float2{} ),
+        MeshVertex::make( float3{ 1.0e6f, 0.0f, 0.0f }, float3{}, float2{} ),
+        MeshVertex::make( float3{ 0.0f, 0.0f, 1.0f }, float3{}, float2{} )
     };
     const uint32 arrBadIndex[3] = { 0, 1, 3 };
-    SW_EXPECT_FALSE( NavMeshGeometryTestAccess::addTriangles( geometry, arrFar, 3, sizeof( float3 ), arrBadIndex, 3, float4x4{}, 0 ) );
+    SW_EXPECT_FALSE( geometry.addTriangles( listFar, arrBadIndex, 3, float4x4{}, 0 ) );
     const float32 arrHeight[4] = { 0.0f, std::numeric_limits<float32>::infinity(), 0.0f, 0.0f };
     SW_EXPECT_FALSE( geometry.addHeightfield( arrHeight, 2, float3{}, float2{ 1.0f, 1.0f }, nullptr, 0 ) );
 
@@ -457,19 +449,19 @@ SW_TEST_CASE( NavMeshAssetTest, NonFiniteOrBadIndexInputIsLeftOut )
     SW_EXPECT_EQUAL( triangleCount, static_cast<uint32>( listTriangle.size() ) );
 }
 
-/** @brief [NavMeshAssetTest] 건너 읽는 점(위치 뒤에 다른 칸이 붙은 구조체)도 위치만 읽고, 입력을 여럿 이어 더해도 경계가 모든 점을 덮는다 */
+/** @brief [NavMeshAssetTest] 메시 정점(위치 뒤에 노멀 · UV · 색이 붙은 구조체)은 건너 읽어 위치만 읽고, 입력을 여럿 이어 더해도 경계가 모든 점을 덮는다 */
 SW_TEST_CASE( NavMeshAssetTest, StridedPointsReadPositionOnly )
 {
-    struct PaddedPoint
-    {
-        float3  _position{};
-        float32 _arrOther[5]{ 9.0f, 9.0f, 9.0f, 9.0f, 9.0f };
+    const float3             other{ 9.0f, 9.0f, 9.0f }; // 위치로 잘못 읽으면 경계가 9 로 넓어진다
+    const vector<MeshVertex> listVertex{
+        MeshVertex::make( float3{ 0.0f, 0.0f, 0.0f }, other, float2{ 9.0f, 9.0f } ),
+        MeshVertex::make( float3{ 2.0f, 0.0f, 0.0f }, other, float2{ 9.0f, 9.0f } ),
+        MeshVertex::make( float3{ 0.0f, 1.0f, 3.0f }, other, float2{ 9.0f, 9.0f } )
     };
-    const PaddedPoint arrPoint[3] = { PaddedPoint{ float3{ 0.0f, 0.0f, 0.0f } }, PaddedPoint{ float3{ 2.0f, 0.0f, 0.0f } }, PaddedPoint{ float3{ 0.0f, 1.0f, 3.0f } } };
-    const uint32      arrIndex[3] = { 0, 1, 2 };
-    NavMeshGeometry   geometry;
-    SW_REQUIRE_TRUE( NavMeshGeometryTestAccess::addTriangles( geometry, &arrPoint[0]._position, 3, sizeof( PaddedPoint ), arrIndex, 3, float4x4{}, 0 ) );
-    SW_REQUIRE_TRUE( NavMeshGeometryTestAccess::addTriangles( geometry, &arrPoint[0]._position, 3, sizeof( PaddedPoint ), arrIndex, 3, float4x4::makeTranslation( float3{ -4.0f, 0.0f, 0.0f } ), 0 ) );
+    const uint32    arrIndex[3] = { 0, 1, 2 };
+    NavMeshGeometry geometry;
+    SW_REQUIRE_TRUE( geometry.addTriangles( listVertex, arrIndex, 3, float4x4{}, 0 ) );
+    SW_REQUIRE_TRUE( geometry.addTriangles( listVertex, arrIndex, 3, float4x4::makeTranslation( float3{ -4.0f, 0.0f, 0.0f } ), 0 ) );
     SW_REQUIRE_EQUAL( size_t{ 6 }, geometry.getVertices().size() );
     SW_EXPECT_NEAR( 2.0f, geometry.getVertices()[1]._x, 0.0f );
     SW_EXPECT_NEAR( 3.0f, geometry.getVertices()[2]._z, 0.0f );

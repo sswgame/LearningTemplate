@@ -662,23 +662,23 @@ namespace sw
     SW_XML_READABLE_VALUE_LIST( SW_XML_INSTANTIATE_READ )
 #undef SW_XML_INSTANTIATE_READ
 
-    bool XMLNode::isKnownName( const utf8* pName, const utf8* const* ppKnown, uint32 knownCount )
+    bool XMLNode::isKnownName( const utf8* pName, span<const utf8* const> listKnown )
     {
-        for ( uint32 index = 0; index < knownCount; ++index )
+        for ( const utf8* pKnown : listKnown )
         {
-            if ( isSameName( pName, ppKnown[index] ) )
+            if ( isSameName( pName, pKnown ) )
                 return true;
         }
         return false;
     }
 
-    uint32 XMLNode::collectUnknownAttributes( const utf8* const* ppKnown, uint32 knownCount, vector<const utf8*>& outListName, AcceptNameFunction pfnAlsoKnown ) const
+    uint32 XMLNode::collectUnknownAttributes( span<const utf8* const> listKnown, vector<const utf8*>& outListName, AcceptNameFunction pfnAlsoKnown ) const
     {
         uint32 unknownCount{ 0 };
         for ( XMLAttribute attribute = getFirstAttribute(); attribute; attribute = attribute.getNext() )
         {
             const utf8* pName  = attribute.getName();
-            const bool  bKnown = isKnownName( pName, ppKnown, knownCount ) || ( pfnAlsoKnown != nullptr && pfnAlsoKnown( pName ) );
+            const bool  bKnown = isKnownName( pName, listKnown ) || ( pfnAlsoKnown != nullptr && pfnAlsoKnown( pName ) );
             if ( bKnown )
                 continue;
             outListName.push_back( pName );
@@ -687,12 +687,12 @@ namespace sw
         return unknownCount;
     }
 
-    uint32 XMLNode::collectUnknownChildren( const utf8* const* ppKnown, uint32 knownCount, vector<const utf8*>& outListName ) const
+    uint32 XMLNode::collectUnknownChildren( span<const utf8* const> listKnown, vector<const utf8*>& outListName ) const
     {
         uint32 unknownCount{ 0 };
         for ( const XMLNode child : children() )
         {
-            if ( isKnownName( child.getName(), ppKnown, knownCount ) )
+            if ( isKnownName( child.getName(), listKnown ) )
                 continue;
             outListName.push_back( child.getName() );
             ++unknownCount;
@@ -700,10 +700,10 @@ namespace sw
         return unknownCount;
     }
 
-    bool XMLNode::reportUnknownAttributes( const utf8* const* ppKnown, uint32 knownCount, ValidationContext& context, AcceptNameFunction pfnAlsoKnown ) const
+    bool XMLNode::reportUnknownAttributes( span<const utf8* const> listKnown, ValidationContext& context, AcceptNameFunction pfnAlsoKnown ) const
     {
         vector<const utf8*> listName;
-        if ( collectUnknownAttributes( ppKnown, knownCount, listName, pfnAlsoKnown ) == 0 )
+        if ( collectUnknownAttributes( listKnown, listName, pfnAlsoKnown ) == 0 )
             return true;
         for ( const utf8* pName : listName )
         {
@@ -712,10 +712,10 @@ namespace sw
         return false;
     }
 
-    bool XMLNode::reportUnknownChildren( const utf8* const* ppKnown, uint32 knownCount, ValidationContext& context ) const
+    bool XMLNode::reportUnknownChildren( span<const utf8* const> listKnown, ValidationContext& context ) const
     {
         vector<const utf8*> listName;
-        if ( collectUnknownChildren( ppKnown, knownCount, listName ) == 0 )
+        if ( collectUnknownChildren( listKnown, listName ) == 0 )
             return true;
         for ( const utf8* pName : listName )
         {
@@ -1081,11 +1081,6 @@ namespace sw
         if ( AssetIO::readTextFile( absPath, text ) == false )
             return setError( "%#: cannot read the file (or it was read during cooking outside a cook job)", absPath.str() );
         return parse( text, absPath.str() );
-    }
-
-    bool XMLDocument::loadDataFile( const AbsolutePath& absPath )
-    {
-        return loadDataFileAs( absPath, AssetComposeContext::forDocument(), nullptr );
     }
 
     bool XMLDocument::loadDataFileAs( const AbsolutePath& absPath, const AssetComposeContext& context, string* pOutBaseID )

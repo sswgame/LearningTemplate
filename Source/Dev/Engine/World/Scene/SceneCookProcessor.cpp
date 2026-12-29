@@ -77,7 +77,7 @@ namespace sw
             {
                 outListObject.clear();
                 GameObjectManager* const pManager = scene.getObjectManager();
-                GameObject* const        pRoot    = pManager != nullptr ? pManager->createGameObject() : nullptr;
+                GameObject* const        pRoot    = pManager != nullptr ? pManager->createGameObject( hashed_string( GameObject::kDefaultName ) ) : nullptr;
                 if ( pRoot == nullptr || asset.applyStateTo( pRoot ) == false )
                 {
                     SW_LOG_ERROR_ID( "SceneCookProcessor.PrefabRootUnreadable", "Cook transform: the root of prefab '%#' could not be built", asset.getName() );

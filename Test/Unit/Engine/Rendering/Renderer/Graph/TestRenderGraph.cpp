@@ -46,9 +46,9 @@ namespace
     /** @brief A · C 는 레벨 0, A 의 출력을 읽는 B 는 레벨 1 인 그래프를 짓습니다. */
     void addLevelGraph( RenderGraph& graph, atomic<int32>& countA, atomic<int32>& countB, atomic<int32>& countC )
     {
-        graph.addPass( hashed_string( "A" ), {}, { hashed_string( "OutA" ) }, makeCountingPass( countA ) );
-        graph.addPass( hashed_string( "B" ), { hashed_string( "OutA" ) }, { hashed_string( "OutB" ) }, makeCountingPass( countB ) );
-        graph.addPass( hashed_string( "C" ), {}, { hashed_string( "OutC" ) }, makeCountingPass( countC ) );
+        graph.addPass( hashed_string( "A" ), { RenderGraphRenderTarget{ hashed_string( "OutA" ) } }, makeCountingPass( countA ) );
+        graph.addPass( hashed_string( "B" ), { RenderGraphTextureSRV{ hashed_string( "OutA" ) }, RenderGraphRenderTarget{ hashed_string( "OutB" ) } }, makeCountingPass( countB ) );
+        graph.addPass( hashed_string( "C" ), { RenderGraphRenderTarget{ hashed_string( "OutC" ) } }, makeCountingPass( countC ) );
     }
 
     /**
@@ -57,12 +57,12 @@ namespace
      */
     void addQueueGraph( RenderGraph& graph, atomic<int32>& callCount )
     {
-        graph.addPass( hashed_string( "Depth" ), {}, { hashed_string( "DepthHistory" ) }, makeCountingPass( callCount ) );
-        graph.addPass( hashed_string( "Light" ), {}, { hashed_string( "LightGrid" ) }, makeCountingPass( callCount ), RHIQueueType::AsyncCompute );
-        graph.addPass( hashed_string( "Anim" ), {}, { hashed_string( "InstanceBuffer" ) }, makeCountingPass( callCount ) );
-        graph.addPass( hashed_string( "Occl" ), { hashed_string( "DepthHistory" ) }, { hashed_string( "OcclusionTiles" ) }, makeCountingPass( callCount ), RHIQueueType::AsyncCompute );
-        graph.addPass( hashed_string( "Probe" ), { hashed_string( "LightGrid" ) }, { hashed_string( "ProbeIrradiance" ) }, makeCountingPass( callCount ), RHIQueueType::AsyncCompute );
-        graph.addPass( hashed_string( "Cull" ), { hashed_string( "InstanceBuffer" ), hashed_string( "OcclusionTiles" ) }, { hashed_string( "CullResults" ) }, makeCountingPass( callCount ) );
+        graph.addPass( hashed_string( "Depth" ), { RenderGraphRenderTarget{ hashed_string( "DepthHistory" ) } }, makeCountingPass( callCount ) );
+        graph.addPass( hashed_string( "Light" ), { RenderGraphBufferUAV{ hashed_string( "LightGrid" ) } }, makeCountingPass( callCount ), RHIQueueType::AsyncCompute );
+        graph.addPass( hashed_string( "Anim" ), { RenderGraphBufferUAV{ hashed_string( "InstanceBuffer" ) } }, makeCountingPass( callCount ) );
+        graph.addPass( hashed_string( "Occl" ), { RenderGraphTextureSRV{ hashed_string( "DepthHistory" ) }, RenderGraphBufferUAV{ hashed_string( "OcclusionTiles" ) } }, makeCountingPass( callCount ), RHIQueueType::AsyncCompute );
+        graph.addPass( hashed_string( "Probe" ), { RenderGraphBufferSRV{ hashed_string( "LightGrid" ) }, RenderGraphBufferUAV{ hashed_string( "ProbeIrradiance" ) } }, makeCountingPass( callCount ), RHIQueueType::AsyncCompute );
+        graph.addPass( hashed_string( "Cull" ), { RenderGraphBufferSRV{ hashed_string( "InstanceBuffer" ) }, RenderGraphBufferSRV{ hashed_string( "OcclusionTiles" ) }, RenderGraphBufferUAV{ hashed_string( "CullResults" ) } }, makeCountingPass( callCount ) );
     }
 
     /** @brief 고른 실행 계획의 패스마다의 큐를 실행 차례로 모읍니다. */
@@ -155,9 +155,9 @@ SW_TEST_CASE( RenderGraphTest, RenderGraphInfersOnlyChangedBarriers )
     const hashed_string blurBuffer( "BlurBuffer" );
     const hashed_string uiBuffer( "UIBuffer" );
 
-    graph.addPass( hashed_string( "PassA_Write" ), {}, { colorBuffer } );
-    graph.addPass( hashed_string( "PassB_Read" ), { colorBuffer }, { blurBuffer } );
-    graph.addPass( hashed_string( "PassC_ReadSame" ), { colorBuffer }, { uiBuffer } );
+    graph.addPass( hashed_string( "PassA_Write" ), { RenderGraphRenderTarget{ colorBuffer } } );
+    graph.addPass( hashed_string( "PassB_Read" ), { RenderGraphTextureSRV{ colorBuffer }, RenderGraphRenderTarget{ blurBuffer } } );
+    graph.addPass( hashed_string( "PassC_ReadSame" ), { RenderGraphTextureSRV{ colorBuffer }, RenderGraphRenderTarget{ uiBuffer } } );
     SW_REQUIRE_TRUE( graph.compile() );
 
     vector<RenderGraphBarrier> listIssuedBarrier;
@@ -244,9 +244,9 @@ SW_TEST_CASE( RenderGraphTest, PassBarrierRunsBeforeEachPass )
 SW_TEST_CASE( RenderGraphTest, RenderGraphReadModifyWriteAndLifetimes )
 {
     RenderGraph graph;
-    graph.addPass( hashed_string( "PassA_Geometry" ), {}, { hashed_string( "ColorBuffer" ) } );
-    graph.addPass( hashed_string( "PassB_PostProcess" ), { hashed_string( "ColorBuffer" ) }, { hashed_string( "ColorBuffer" ) } );
-    graph.addPass( hashed_string( "PassC_UIOverlay" ), { hashed_string( "ColorBuffer" ) }, { hashed_string( "FinalOutput" ) } );
+    graph.addPass( hashed_string( "PassA_Geometry" ), { RenderGraphRenderTarget{ hashed_string( "ColorBuffer" ) } } );
+    graph.addPass( hashed_string( "PassB_PostProcess" ), { RenderGraphTextureUAV{ hashed_string( "ColorBuffer" ) } } );
+    graph.addPass( hashed_string( "PassC_UIOverlay" ), { RenderGraphTextureSRV{ hashed_string( "ColorBuffer" ) }, RenderGraphRenderTarget{ hashed_string( "FinalOutput" ) } } );
     SW_REQUIRE_TRUE( graph.compile() );
 
     const vector<hashed_string>& listOrder = graph.getExecutionOrder();
@@ -274,9 +274,9 @@ SW_TEST_CASE( RenderGraphTest, ReaderRunsBeforeTheNextWriterOfItsInput )
 {
     RenderGraph         graph;
     const hashed_string sceneColor( "SceneColor" );
-    graph.addPass( hashed_string( "W_Geometry" ), {}, { sceneColor } );
-    graph.addPass( hashed_string( "A_Bloom" ), { sceneColor }, { hashed_string( "BloomOut" ) } );
-    graph.addPass( hashed_string( "B_Overlay" ), {}, { sceneColor } );
+    graph.addPass( hashed_string( "W_Geometry" ), { RenderGraphRenderTarget{ sceneColor } } );
+    graph.addPass( hashed_string( "A_Bloom" ), { RenderGraphTextureSRV{ sceneColor }, RenderGraphRenderTarget{ hashed_string( "BloomOut" ) } } );
+    graph.addPass( hashed_string( "B_Overlay" ), { RenderGraphRenderTarget{ sceneColor } } );
     SW_REQUIRE_TRUE( graph.compile() );
 
     const vector<hashed_string>& listOrder = graph.getExecutionOrder();
@@ -289,9 +289,9 @@ SW_TEST_CASE( RenderGraphTest, ReaderRunsBeforeTheNextWriterOfItsInput )
     // 소비자를 먼저 선언해도 된다(앞에 쓰는 이가 없으면 첫 쓰기가 생산자). 그 다음 쓰기만 소비자 뒤로 간다 — 선언 순서로 고르면
     // 생산자 자신을 골라 순환이 된다.
     RenderGraph earlyConsumer;
-    earlyConsumer.addPass( hashed_string( "C_Reads" ), { sceneColor }, { hashed_string( "COut" ) } );
-    earlyConsumer.addPass( hashed_string( "W1_Writes" ), {}, { sceneColor } );
-    earlyConsumer.addPass( hashed_string( "W2_Writes" ), {}, { sceneColor } );
+    earlyConsumer.addPass( hashed_string( "C_Reads" ), { RenderGraphTextureSRV{ sceneColor }, RenderGraphRenderTarget{ hashed_string( "COut" ) } } );
+    earlyConsumer.addPass( hashed_string( "W1_Writes" ), { RenderGraphRenderTarget{ sceneColor } } );
+    earlyConsumer.addPass( hashed_string( "W2_Writes" ), { RenderGraphRenderTarget{ sceneColor } } );
     SW_REQUIRE_TRUE( earlyConsumer.compile() );
     const vector<hashed_string>& listEarlyOrder = earlyConsumer.getExecutionOrder();
     SW_REQUIRE_EQUAL( size_t( 3 ), listEarlyOrder.size() );
@@ -309,10 +309,10 @@ SW_TEST_CASE( RenderGraphTest, DuplicatePassNameIsRejected )
     RenderGraph graph;
     uint32      firstCount{ 0 };
     uint32      secondCount{ 0 };
-    SW_EXPECT_TRUE( graph.addPass( hashed_string( "Dup" ), {}, { hashed_string( "Out" ) },
+    SW_EXPECT_TRUE( graph.addPass( hashed_string( "Dup" ), { RenderGraphRenderTarget{ hashed_string( "Out" ) } },
                                    SW_DELEGATE_LAMBDA( RenderGraphPassExecuteFunction, [&firstCount]( const RenderGraphPassContext& )
     { ++firstCount; } ) ) );
-    SW_EXPECT_FALSE( graph.addPass( hashed_string( "Dup" ), {}, { hashed_string( "Out2" ) },
+    SW_EXPECT_FALSE( graph.addPass( hashed_string( "Dup" ), { RenderGraphRenderTarget{ hashed_string( "Out2" ) } },
                                     SW_DELEGATE_LAMBDA( RenderGraphPassExecuteFunction, [&secondCount]( const RenderGraphPassContext& )
     { ++secondCount; } ) ) );
     SW_REQUIRE_TRUE( graph.compile() );
@@ -334,9 +334,9 @@ SW_TEST_CASE( RenderGraphTest, CycleNamesThePassesThatWaitOnEachOther )
     RenderGraph         graph;
     const hashed_string resourceX( "CycleX" );
     const hashed_string resourceY( "CycleY" );
-    graph.addPass( hashed_string( "Free" ), {}, { hashed_string( "FreeOut" ) } );
-    graph.addPass( hashed_string( "LoopA" ), { resourceX }, { resourceY } );
-    graph.addPass( hashed_string( "LoopB" ), { resourceY }, { resourceX } );
+    graph.addPass( hashed_string( "Free" ), { RenderGraphRenderTarget{ hashed_string( "FreeOut" ) } } );
+    graph.addPass( hashed_string( "LoopA" ), { RenderGraphTextureSRV{ resourceX }, RenderGraphRenderTarget{ resourceY } } );
+    graph.addPass( hashed_string( "LoopB" ), { RenderGraphTextureSRV{ resourceY }, RenderGraphRenderTarget{ resourceX } } );
 
     SW_EXPECT_FALSE( graph.compile() );
     SW_EXPECT_TRUE( graph.describeCompiledOrder().find( "not compiled" ) != string::npos );
@@ -349,8 +349,8 @@ SW_TEST_CASE( RenderGraphTest, DescribeCompiledOrderListsLevelsAndResources )
 {
     RenderGraph         graph;
     const hashed_string sceneColor( "SceneColor" );
-    graph.addPass( hashed_string( "Geometry" ), {}, { sceneColor } );
-    graph.addPass( hashed_string( "Bloom" ), { sceneColor }, { hashed_string( "BloomOut" ) } );
+    graph.addPass( hashed_string( "Geometry" ), { RenderGraphRenderTarget{ sceneColor } } );
+    graph.addPass( hashed_string( "Bloom" ), { RenderGraphTextureSRV{ sceneColor }, RenderGraphRenderTarget{ hashed_string( "BloomOut" ) } } );
     SW_REQUIRE_TRUE( graph.compile() );
 
     const string text = graph.describeCompiledOrder();
@@ -404,11 +404,11 @@ SW_TEST_CASE( RenderGraphTest, ParallelExecutionChainsSinglePassLevelsIntoOneLis
     atomic<int32> countE{ 0 };
     RenderGraph   graph;
     // 레벨 0 { A } → 레벨 1 { B } → 레벨 2 { C, D } → 레벨 3 { E }
-    graph.addPass( hashed_string( "A" ), {}, { hashed_string( "OutA" ) }, makeCountingPass( countA ) );
-    graph.addPass( hashed_string( "B" ), { hashed_string( "OutA" ) }, { hashed_string( "OutB" ) }, makeCountingPass( countB ) );
-    graph.addPass( hashed_string( "C" ), { hashed_string( "OutB" ) }, { hashed_string( "OutC" ) }, makeCountingPass( countC ) );
-    graph.addPass( hashed_string( "D" ), { hashed_string( "OutB" ) }, { hashed_string( "OutD" ) }, makeCountingPass( countD ) );
-    graph.addPass( hashed_string( "E" ), { hashed_string( "OutC" ), hashed_string( "OutD" ) }, { hashed_string( "OutE" ) }, makeCountingPass( countE ) );
+    graph.addPass( hashed_string( "A" ), { RenderGraphRenderTarget{ hashed_string( "OutA" ) } }, makeCountingPass( countA ) );
+    graph.addPass( hashed_string( "B" ), { RenderGraphTextureSRV{ hashed_string( "OutA" ) }, RenderGraphRenderTarget{ hashed_string( "OutB" ) } }, makeCountingPass( countB ) );
+    graph.addPass( hashed_string( "C" ), { RenderGraphTextureSRV{ hashed_string( "OutB" ) }, RenderGraphRenderTarget{ hashed_string( "OutC" ) } }, makeCountingPass( countC ) );
+    graph.addPass( hashed_string( "D" ), { RenderGraphTextureSRV{ hashed_string( "OutB" ) }, RenderGraphRenderTarget{ hashed_string( "OutD" ) } }, makeCountingPass( countD ) );
+    graph.addPass( hashed_string( "E" ), { RenderGraphTextureSRV{ hashed_string( "OutC" ) }, RenderGraphTextureSRV{ hashed_string( "OutD" ) }, RenderGraphRenderTarget{ hashed_string( "OutE" ) } }, makeCountingPass( countE ) );
     SW_REQUIRE_TRUE( graph.compile() );
 
     test::FakeRHIDevice         device;
@@ -498,9 +498,9 @@ SW_TEST_CASE( RenderGraphTest, TwoSwapchainWritersKeepDeclaredOrder )
     RenderGraph         graph;
     const hashed_string sceneColor( "SceneColor" );
     const hashed_string swapchain( "Swapchain" );
-    graph.addPass( hashed_string( "Geometry" ), {}, { sceneColor } );
-    graph.addPass( hashed_string( "Present" ), { sceneColor }, { swapchain } );
-    graph.addPass( hashed_string( "Canvas" ), {}, { swapchain } );
+    graph.addPass( hashed_string( "Geometry" ), { RenderGraphRenderTarget{ sceneColor } } );
+    graph.addPass( hashed_string( "Present" ), { RenderGraphTextureSRV{ sceneColor }, RenderGraphRenderTarget{ swapchain } } );
+    graph.addPass( hashed_string( "Canvas" ), { RenderGraphRenderTarget{ swapchain } } );
     SW_REQUIRE_TRUE( graph.compile() );
 
     const vector<hashed_string>& listOrder = graph.getExecutionOrder();
@@ -523,10 +523,10 @@ SW_TEST_CASE( RenderGraphTest, PersistentAndExternalResourcesLiveForTheWholeGrap
     const hashed_string scratch( "Scratch" );
     graph.declareResource( history, RenderGraphResourceType::Persistent );
     graph.declareResource( lightBuffer, RenderGraphResourceType::External );
-    graph.addPass( hashed_string( "A" ), {}, { hashed_string( "OutA" ) } );
-    graph.addPass( hashed_string( "B" ), { hashed_string( "OutA" ) }, { scratch } );
-    graph.addPass( hashed_string( "C" ), { scratch, history }, { hashed_string( "OutC" ) } ); // 히스토리를 쓰기 전에 읽는다 — 지난 프레임 값
-    graph.addPass( hashed_string( "D" ), { hashed_string( "OutC" ), lightBuffer }, { history } );
+    graph.addPass( hashed_string( "A" ), { RenderGraphRenderTarget{ hashed_string( "OutA" ) } } );
+    graph.addPass( hashed_string( "B" ), { RenderGraphTextureSRV{ hashed_string( "OutA" ) }, RenderGraphRenderTarget{ scratch } } );
+    graph.addPass( hashed_string( "C" ), { RenderGraphTextureSRV{ scratch }, RenderGraphTextureSRV{ history }, RenderGraphRenderTarget{ hashed_string( "OutC" ) } } ); // 히스토리를 쓰기 전에 읽는다 — 지난 프레임 값
+    graph.addPass( hashed_string( "D" ), { RenderGraphTextureSRV{ hashed_string( "OutC" ) }, RenderGraphTextureSRV{ lightBuffer }, RenderGraphRenderTarget{ history } } );
     SW_REQUIRE_TRUE( graph.compile() );
 
     const RenderGraphResourceLifetime* pHistory = graph.findResourceLifetime( history );
@@ -605,8 +605,8 @@ SW_TEST_CASE( RenderGraphTest, AsyncComputeWithoutCapabilityRunsOnGraphics )
 SW_TEST_CASE( RenderGraphTest, UnreadAsyncPassStaysOnTheComputeQueue )
 {
     RenderGraph graph;
-    graph.addPass( hashed_string( "Anim" ), {}, { hashed_string( "InstanceBuffer" ) } );
-    graph.addPass( hashed_string( "Probe" ), {}, { hashed_string( "ProbeIrradiance" ) }, {}, RHIQueueType::AsyncCompute );
+    graph.addPass( hashed_string( "Anim" ), { RenderGraphBufferUAV{ hashed_string( "InstanceBuffer" ) } } );
+    graph.addPass( hashed_string( "Probe" ), { RenderGraphBufferUAV{ hashed_string( "ProbeIrradiance" ) } }, {}, RHIQueueType::AsyncCompute );
     graph.setAsyncComputeSupported( true );
     SW_REQUIRE_TRUE( graph.compile() );
     SW_EXPECT_TRUE( graph.hasAsyncBatch() );
@@ -622,10 +622,10 @@ SW_TEST_CASE( RenderGraphTest, UnreadAsyncPassStaysOnTheComputeQueue )
 SW_TEST_CASE( RenderGraphTest, LoweredAsyncPassLowersItsAsyncProducers )
 {
     RenderGraph graph;
-    graph.addPass( hashed_string( "Sim" ), {}, { hashed_string( "Particles" ) }, {}, RHIQueueType::AsyncCompute );
-    graph.addPass( hashed_string( "Sort" ), { hashed_string( "Particles" ) }, { hashed_string( "ParticleOrder" ) }, {}, RHIQueueType::AsyncCompute );
-    graph.addPass( hashed_string( "Draw" ), { hashed_string( "ParticleOrder" ) }, { hashed_string( "SceneColor" ) } );
-    graph.addPass( hashed_string( "Probe" ), {}, { hashed_string( "ProbeIrradiance" ) }, {}, RHIQueueType::AsyncCompute );
+    graph.addPass( hashed_string( "Sim" ), { RenderGraphBufferUAV{ hashed_string( "Particles" ) } }, {}, RHIQueueType::AsyncCompute );
+    graph.addPass( hashed_string( "Sort" ), { RenderGraphBufferSRV{ hashed_string( "Particles" ) }, RenderGraphBufferUAV{ hashed_string( "ParticleOrder" ) } }, {}, RHIQueueType::AsyncCompute );
+    graph.addPass( hashed_string( "Draw" ), { RenderGraphBufferSRV{ hashed_string( "ParticleOrder" ) }, RenderGraphRenderTarget{ hashed_string( "SceneColor" ) } } );
+    graph.addPass( hashed_string( "Probe" ), { RenderGraphBufferUAV{ hashed_string( "ProbeIrradiance" ) } }, {}, RHIQueueType::AsyncCompute );
     graph.setAsyncComputeSupported( true );
     SW_REQUIRE_TRUE( graph.compile() );
 
@@ -712,7 +712,7 @@ SW_TEST_CASE( RenderGraphTest, ExecuteOnQueuesForksOnceAfterTheLastPass )
     atomic<int32>       callCount{ 0 };
     addQueueGraph( graph, callCount );
     bool bForkedBeforeLast = true;
-    graph.addPass( hashed_string( "Last" ), { hashed_string( "CullResults" ) }, { hashed_string( "SceneColor" ) },
+    graph.addPass( hashed_string( "Last" ), { RenderGraphBufferSRV{ hashed_string( "CullResults" ) }, RenderGraphRenderTarget{ hashed_string( "SceneColor" ) } },
                    SW_DELEGATE_LAMBDA( RenderGraphPassExecuteFunction, [&device, &bForkedBeforeLast]( const RenderGraphPassContext& )
     { bForkedBeforeLast = device._listQueueEvent.empty() == false; } ) );
     graph.setAsyncComputeSupported( true );
@@ -821,8 +821,8 @@ SW_TEST_CASE( RenderGraphTest, DeferredJoinWaitsForTheFirstConsumer )
     bool        bPendingAtShadow = false;
     bool        bPendingAtOpaque = true;
     RenderGraph view;
-    view.addPass( hashed_string( "Shadow" ), {}, { hashed_string( "ShadowMap" ) }, makePendingProbe( frame, bPendingAtShadow ) );
-    view.addPass( hashed_string( "Opaque" ), { hashed_string( "ShadowMap" ) }, { hashed_string( "SceneColor" ) }, makePendingProbe( frame, bPendingAtOpaque ) );
+    view.addPass( hashed_string( "Shadow" ), { RenderGraphRenderTarget{ hashed_string( "ShadowMap" ) } }, makePendingProbe( frame, bPendingAtShadow ) );
+    view.addPass( hashed_string( "Opaque" ), { RenderGraphTextureSRV{ hashed_string( "ShadowMap" ) }, RenderGraphRenderTarget{ hashed_string( "SceneColor" ) } }, makePendingProbe( frame, bPendingAtOpaque ) );
     view.allowAsyncOverlap( hashed_string( "Shadow" ) );
     view.setAsyncProducer( &frame );
     SW_REQUIRE_TRUE( view.compile() );
@@ -866,8 +866,8 @@ SW_TEST_CASE( RenderGraphTest, DeferredJoinFollowsDeclaredHazardsInParallelExecu
     bool        bPendingAtShadow = false;
     bool        bPendingAtReader = true;
     RenderGraph view;
-    view.addPass( hashed_string( "Shadow" ), {}, { hashed_string( "ShadowMap" ) }, makePendingProbe( frame, bPendingAtShadow ) );
-    view.addPass( hashed_string( "Reader" ), { hashed_string( "ShadowMap" ), lightGrid }, { hashed_string( "SceneColor" ) }, makePendingProbe( frame, bPendingAtReader ) );
+    view.addPass( hashed_string( "Shadow" ), { RenderGraphRenderTarget{ hashed_string( "ShadowMap" ) } }, makePendingProbe( frame, bPendingAtShadow ) );
+    view.addPass( hashed_string( "Reader" ), { RenderGraphTextureSRV{ hashed_string( "ShadowMap" ) }, RenderGraphBufferSRV{ lightGrid }, RenderGraphRenderTarget{ hashed_string( "SceneColor" ) } }, makePendingProbe( frame, bPendingAtReader ) );
     view.allowAsyncOverlap( hashed_string( "Shadow" ) );
     view.allowAsyncOverlap( hashed_string( "Reader" ) );
     view.setAsyncProducer( &frame );
@@ -1171,19 +1171,19 @@ SW_TEST_CASE( RenderGraphTest, ParallelExecutionFollowsMeasuredCostAndKeepsSubmi
     ManualClock clock{ MonotonicMilliseconds{ 0 } };
     Duration    passCost = Duration::fromNanoseconds( 1000 );
     RenderGraph graph;
-    const auto  addTimedPass = [&graph, &clock, &passCost]( const utf8* pName, const vector<hashed_string>& listInput, const utf8* pOutput )
+    const auto  addTimedPass = [&graph, &clock, &passCost]( const utf8* pName, vector<RenderGraphResourceAccess> listAccess )
     {
-        graph.addPass( hashed_string( pName ), listInput, { hashed_string( pOutput ) }, SW_DELEGATE_LAMBDA( RenderGraphPassExecuteFunction, [&clock, &passCost]( const RenderGraphPassContext& context )
+        graph.addPass( hashed_string( pName ), std::move( listAccess ), SW_DELEGATE_LAMBDA( RenderGraphPassExecuteFunction, [&clock, &passCost]( const RenderGraphPassContext& context )
         {
             static_cast<test::FakeRHICommandList*>( context.getCommandList() )->_listPassName.push_back( context._passName );
             clock.advance( passCost );
         } ) );
     };
     // 레벨 0 { A } → 레벨 1 { B, C } → 레벨 2 { D }
-    addTimedPass( "A", {}, "OutA" );
-    addTimedPass( "B", { hashed_string( "OutA" ) }, "OutB" );
-    addTimedPass( "C", { hashed_string( "OutA" ) }, "OutC" );
-    addTimedPass( "D", { hashed_string( "OutB" ), hashed_string( "OutC" ) }, "OutD" );
+    addTimedPass( "A", { RenderGraphRenderTarget{ hashed_string( "OutA" ) } } );
+    addTimedPass( "B", { RenderGraphTextureSRV{ hashed_string( "OutA" ) }, RenderGraphRenderTarget{ hashed_string( "OutB" ) } } );
+    addTimedPass( "C", { RenderGraphTextureSRV{ hashed_string( "OutA" ) }, RenderGraphRenderTarget{ hashed_string( "OutC" ) } } );
+    addTimedPass( "D", { RenderGraphTextureSRV{ hashed_string( "OutB" ) }, RenderGraphTextureSRV{ hashed_string( "OutC" ) }, RenderGraphRenderTarget{ hashed_string( "OutD" ) } } );
     SW_REQUIRE_TRUE( graph.compile() );
     vector<RenderGraphBarrier> listBarrier;
     collectIssuedBarriers( graph, listBarrier );

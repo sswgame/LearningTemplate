@@ -149,7 +149,7 @@ namespace sw
             TNew newRecord{};
             if ( Convert( oldRecord, newRecord ) == false )
                 return false;
-            // 사슬이 주는 새 본문은 비밀 아카이브라 쓰기가 지우는 블록을 거친다(`BinarySerializer::serializeForArchive`)
+            // 사슬이 주는 새 본문은 비밀 아카이브라 쓰기가 지우는 블록을 거친다(`BinarySerializer::serialize( …, Archive& )`)
             return BinarySerializer::serialize( &newRecord, *TNew::StaticType(), outNewBody );
         }
 

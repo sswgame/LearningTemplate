@@ -64,7 +64,7 @@ namespace sw
         uint8      _faceCount{ 0 };                 ///< 쓰는 슬롯 수입니다.
         /**
          * @brief 이 사슬을 만든 문화권의 언어 꼬리표(BCP 47)입니다. 문화권 출처가 없으면 빈 글입니다.
-         * @details 스타일이 언어를 적지 않은 글의 셰이핑 언어다. 사슬에 실어야 여러 배치기가 함께 도는 본문(`TextLayoutEngine::layout` 의 연쇄 오버로드)이
+         * @details 스타일이 언어를 적지 않은 글의 셰이핑 언어다. 사슬에 실어야 여러 배치기가 함께 도는 본문(`TextLayoutEngine::layout`)이
          *          문화권 잠금(`LocalizationSubsystem::getCurrentLanguage`)을 건마다 잡지 않고, 면과 언어가 같은 문화권의 것으로 묶인다.
          */
         string _language{};

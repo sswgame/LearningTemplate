@@ -60,6 +60,8 @@
 #include "Engine/Network/Server/ServiceHealthRegistry.h"
 #include "Engine/Network/Session/NetConnectSecurity.h"
 #include "Engine/Network/Session/NetSessionSubsystem.h"
+#include "Engine/Rendering/Graphics/View/FrameViewports.h"
+#include "Engine/Rendering/Renderer/Interface/IEngineRenderer.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/GameSelection.h"
 #include "Engine/System/Config/Network/ServerConfig.h"
@@ -711,7 +713,7 @@ namespace sw
     void ServerApp::Loop::updateEngine()
     {
         const ModuleFrameState& frameState = _server._launch.getHostLoop()->getFrameState();
-        _server._launch.getEngine().update( GameSeconds{ _tickStep }, frameState._bTickScene == SW_TRUE ? SceneTick::Run : SceneTick::Pause );
+        _server._launch.getEngine().update( GameSeconds{ _tickStep }, FrameViewports{}, ViewCameraProviderDelegate{}, frameState._bTickScene == SW_TRUE ? SceneTick::Run : SceneTick::Pause );
         _server._launch.getEngine().endFrame();
     }
 

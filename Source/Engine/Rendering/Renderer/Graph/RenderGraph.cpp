@@ -581,40 +581,6 @@ namespace sw
     /**
      * @brief 그래프에 새 패스 노드를 등록합니다.
      */
-    bool RenderGraph::addPass( const hashed_string& passName, vector<hashed_string> listInput, vector<hashed_string> listOutput,
-                               RenderGraphPassExecuteFunction execute, RHIQueueType queue )
-    {
-        // 이름은 패스의 키다(실행 순서, 레벨, 이름에서 노드를 찾는 테이블). 같은 이름을 받으면 그 테이블이 뒤의 것으로 덮여 한 패스는 두 번,
-        // 다른 하나는 한 번도 돌지 않고, 병렬 기록에서는 두 작업 스레드가 같은 커맨드 리스트에 쓴다. 그래서 거절한다.
-        for ( const RenderGraphNode& existing : _listNode )
-        {
-            if ( existing._name == passName )
-            {
-                SW_LOG_ERROR_ID( "Renderer.GraphDuplicatePass", "Render graph pass '%#' is declared twice - the second declaration is ignored", passName.c_str() );
-                return false;
-            }
-        }
-
-        // 이름 판: 입력은 셰이더 읽기, 출력은 렌더 타깃 텍스처다(레벨 콜백이 늘 그렇게 옮겨 왔다). 같은 이름을 두 번 적은 옛 선언도 받는다.
-        RenderGraphNode node;
-        node._name = passName;
-        node._listAccess.reserve( listInput.size() + listOutput.size() );
-        for ( const hashed_string& input : listInput )
-        {
-            node._listAccess.push_back( RenderGraphResourceAccess{ input, RenderGraphAccess::ShaderRead, RHIViewableType::Texture } );
-        }
-        for ( const hashed_string& output : listOutput )
-        {
-            node._listAccess.push_back( RenderGraphResourceAccess{ output, RenderGraphAccess::RenderTarget, RHIViewableType::Texture } );
-        }
-        node._listInput  = std::move( listInput );
-        node._listOutput = std::move( listOutput );
-        node._execute    = std::move( execute );
-        node._queue      = queue;
-        _listNode.push_back( std::move( node ) );
-        return true;
-    }
-
     bool RenderGraph::addPass( const hashed_string& passName, vector<RenderGraphResourceAccess> listAccess, RenderGraphPassExecuteFunction execute, RHIQueueType queue, uint32 payload )
     {
         for ( size_t index = 0; index < listAccess.size(); ++index )
@@ -636,16 +602,28 @@ namespace sw
                 }
             }
         }
-        vector<hashed_string> listInput;
-        vector<hashed_string> listOutput;
+        // 이름은 패스의 키다(실행 순서, 레벨, 이름에서 노드를 찾는 테이블). 같은 이름을 받으면 그 테이블이 뒤의 것으로 덮여 한 패스는 두 번,
+        // 다른 하나는 한 번도 돌지 않고, 병렬 기록에서는 두 작업 스레드가 같은 커맨드 리스트에 쓴다. 그래서 거절한다.
+        for ( const RenderGraphNode& existing : _listNode )
+        {
+            if ( existing._name == passName )
+            {
+                SW_LOG_ERROR_ID( "Renderer.GraphDuplicatePass", "Render graph pass '%#' is declared twice - the second declaration is ignored", passName.c_str() );
+                return false;
+            }
+        }
+
+        RenderGraphNode node;
+        node._name = passName;
         for ( const RenderGraphResourceAccess& access : listAccess )
         {
-            ( RenderGraphResourceAccess::isRenderGraphWriteAccess( access._access ) ? listOutput : listInput ).push_back( access._resource );
+            ( RenderGraphResourceAccess::isRenderGraphWriteAccess( access._access ) ? node._listOutput : node._listInput ).push_back( access._resource );
         }
-        if ( addPass( passName, std::move( listInput ), std::move( listOutput ), std::move( execute ), queue ) == false )
-            return false;
-        _listNode.back()._listAccess = std::move( listAccess );
-        _listNode.back()._payload    = payload;
+        node._listAccess = std::move( listAccess );
+        node._execute    = std::move( execute );
+        node._queue      = queue;
+        node._payload    = payload;
+        _listNode.push_back( std::move( node ) );
         return true;
     }
 

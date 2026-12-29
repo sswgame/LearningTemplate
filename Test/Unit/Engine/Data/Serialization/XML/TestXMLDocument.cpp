@@ -12,18 +12,6 @@
 SW_TEST_FILE_BEGIN( TestXMLDocument )
 using namespace sw;
 
-namespace
-{
-    /** @struct XMLReadUtilTestAccess @brief `XMLReadUtil` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct XMLReadUtilTestAccess
-    {
-        static bool readFloatList( string_view text, float32* pOutValue, uint32 count )
-        {
-            return StringUtil::parseExactFloats( text, XMLReadUtil::kListSeparators, pOutValue, count );
-        }
-    };
-} // namespace
-
 // XMLDocumentTest — 에셋 XML 의 저장 · 읽기: 긴 요소 줄을 속성 단위로 접어도(손으로 자르는 `wrapLongElementLines`) 다시 읽으면 같은 값이고,
 // 값 안의 공백 · 따옴표 · `=` · `>` 에서 자르지 않는다. 실수 묶음 읽기 규칙도 본다(nogpu).
 
@@ -119,15 +107,15 @@ SW_TEST_CASE( XMLDocumentTest, ElementTextKeepsEdgeSpaces )
 SW_TEST_CASE( XMLDocumentTest, FloatListRules )
 {
     float32 arrValue[3]{};
-    SW_EXPECT_TRUE( XMLReadUtilTestAccess::readFloatList( "1, 2.5  -3", arrValue, 3 ) );
+    SW_EXPECT_TRUE( sw::StringUtil::parseExactFloats( "1, 2.5  -3", sw::XMLReadUtil::kListSeparators, arrValue, 3 ) );
     SW_EXPECT_EQUAL( -3.0f, arrValue[2] );
-    SW_EXPECT_FALSE( XMLReadUtilTestAccess::readFloatList( "1,2", arrValue, 3 ) );
-    SW_EXPECT_FALSE( XMLReadUtilTestAccess::readFloatList( "1,2,3,4", arrValue, 3 ) );
-    SW_EXPECT_FALSE( XMLReadUtilTestAccess::readFloatList( "1,x,3", arrValue, 3 ) );
+    SW_EXPECT_FALSE( sw::StringUtil::parseExactFloats( "1,2", sw::XMLReadUtil::kListSeparators, arrValue, 3 ) );
+    SW_EXPECT_FALSE( sw::StringUtil::parseExactFloats( "1,2,3,4", sw::XMLReadUtil::kListSeparators, arrValue, 3 ) );
+    SW_EXPECT_FALSE( sw::StringUtil::parseExactFloats( "1,x,3", sw::XMLReadUtil::kListSeparators, arrValue, 3 ) );
 
     const float32    arrOriginal[3] = { 0.1f, -1234.5f, 1.0e-7f };
     const sw::string written        = sw::XMLReadUtil::makeFloatListText( arrOriginal, 3 );
-    SW_REQUIRE_TRUE( XMLReadUtilTestAccess::readFloatList( written, arrValue, 3 ) );
+    SW_REQUIRE_TRUE( sw::StringUtil::parseExactFloats( written, sw::XMLReadUtil::kListSeparators, arrValue, 3 ) );
     for ( int32 index = 0; index < 3; ++index )
     {
         SW_EXPECT_EQUAL( arrOriginal[index], arrValue[index] );
@@ -151,7 +139,7 @@ SW_TEST_CASE( XMLDocumentTest, ListReadsShareOneSeparatorSet )
     SW_EXPECT_TRUE( context.getIssues().empty() );
 
     float32 arrValue[3]{};
-    SW_EXPECT_TRUE( XMLReadUtilTestAccess::readFloatList( "1;2|3", arrValue, 3 ) );
+    SW_EXPECT_TRUE( sw::StringUtil::parseExactFloats( "1;2|3", sw::XMLReadUtil::kListSeparators, arrValue, 3 ) );
     SW_EXPECT_EQUAL( 3.0f, arrValue[2] );
 }
 

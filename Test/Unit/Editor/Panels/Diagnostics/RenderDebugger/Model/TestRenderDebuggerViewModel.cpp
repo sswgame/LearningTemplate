@@ -26,9 +26,9 @@ namespace
     RenderGraphSnapshot makeThreePassSnapshot()
     {
         RenderGraph graph;
-        graph.addPass( hashed_string( "A" ), {}, { hashed_string( "Color" ) } );
-        graph.addPass( hashed_string( "B" ), { hashed_string( "Color" ) }, { hashed_string( "Blur" ) } );
-        graph.addPass( hashed_string( "C" ), { hashed_string( "Color" ) }, { hashed_string( "UI" ) } );
+        graph.addPass( hashed_string( "A" ), { RenderGraphRenderTarget{ hashed_string( "Color" ) } } );
+        graph.addPass( hashed_string( "B" ), { RenderGraphTextureSRV{ hashed_string( "Color" ) }, RenderGraphRenderTarget{ hashed_string( "Blur" ) } } );
+        graph.addPass( hashed_string( "C" ), { RenderGraphTextureSRV{ hashed_string( "Color" ) }, RenderGraphRenderTarget{ hashed_string( "UI" ) } } );
         (void)graph.compile();
         return RenderGraphSnapshot::capture( graph, "view" );
     }

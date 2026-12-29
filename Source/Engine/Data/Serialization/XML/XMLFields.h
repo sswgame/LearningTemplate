@@ -158,8 +158,6 @@ namespace sw
         {
             return appendFieldChild( node, &def, *TDef::StaticType(), &field );
         }
-        /** @brief `appendFieldChild` 의 몸통입니다. */
-        static XMLNode appendFieldChild( const XMLNode& node, const void* pInstance, const TypeInfo& typeInfo, const void* pField );
         /**
          * @brief 원소 @p node 의 속성을 리플렉션 Def(@p pInstance, @p typeInfo) 하나로 엄격하게 읽습니다 — 스키마(필드 표)가 기본값과 필수를 선언하고 이 함수가 로드 시점에 검증합니다.
          * @details 속성 이름은 PROPERTY 이름에서 앞의 `_` 를 뗀 것이고, 불리언은 `b` 도 떼고 첫 글자를 소문자로 쓴다(`_bShootOnSight` → `shootOnSight`, `_runningCost` → `runningCost`).
@@ -311,6 +309,8 @@ namespace sw
         static void writeFieldText( const XMLNode& node, const void* pInstance, const TypeInfo& typeInfo, const void* pField, string_view text );
         /** @brief `findFieldChild` 의 몸통입니다. */
         [[nodiscard]] static XMLNode findFieldChild( const XMLNode& node, const void* pInstance, const TypeInfo& typeInfo, const void* pField );
+        /** @brief `appendFieldChild` 의 몸통입니다. */
+        static XMLNode appendFieldChild( const XMLNode& node, const void* pInstance, const TypeInfo& typeInfo, const void* pField );
 
         /**
          * @brief `readProperties` 를 문맥 하나(출처 이름 @p sourceName)로 돌리고 바로 report 합니다.

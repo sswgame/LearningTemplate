@@ -123,8 +123,6 @@ namespace sw
          * @param sceneTick `Pause` 면 씬 GameObject 틱을 건너뜁니다(에디터 일시정지). `Done` 도 건너뛰고 걸음 몫(에셋 도착 · 스트리밍 · 씬 전환 · 이벤트)도 돌지 않는다. 앞 걸음이 흘린 시간은 이 프레임의 씬 델타로 남는다.
          */
         void update( GameSeconds deltaTime, const FrameViewports& views, const ViewCameraProviderDelegate& sceneViewCameraProvider, SceneTick sceneTick );
-        /** @brief 오프스크린 출력을 요청하지 않는 호스트(전용 서버)의 `update` 입니다 — 뷰 요청 형식(RHI 핸들)을 읽지 않는다. */
-        void update( GameSeconds deltaTime, SceneTick sceneTick );
         /** @brief 입력 종료 등 프레임의 마지막 단계입니다. */
         void endFrame();
 

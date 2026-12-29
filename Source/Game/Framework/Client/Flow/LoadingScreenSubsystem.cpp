@@ -383,7 +383,7 @@ namespace sw
         {
             if ( isUIReady() == false )
                 return;
-            _fadeScreen = UIOwnedScreen( *_pUISubsystem, _pUISubsystem->openScreen( _pUISubsystem->getEngineDefaultAssets()._uiScreenFade.get() ) );
+            _fadeScreen = UIOwnedScreen( *_pUISubsystem, _pUISubsystem->openScreen<UIScreen>( _pUISubsystem->getEngineDefaultAssets()._uiScreenFade.get() ) );
             pScreen     = findFadeScreen();
             if ( pScreen == nullptr )
                 return;

@@ -57,7 +57,7 @@ namespace sw
         if ( head.has_value() == false || payloadVersion != _payloadVersion )
             return {};
         // 정체성이 틀린 줄로 풀리면 참조가 조용히 다른 에셋을 가리킨다 — 깨진 바이트는 통째로 버린다.
-        if ( ContentHash::computeBytesHash( bytes.data() + Internal::kHeaderBytes, bytes.size() - Internal::kHeaderBytes ) != bodyHash )
+        if ( ContentHash::computeBytesHash( { bytes.data() + Internal::kHeaderBytes, bytes.size() - Internal::kHeaderBytes } ) != bodyHash )
             return unexpected( Error{ ErrorType::InvalidArgument, "asset scan cache is corrupt", cachePath.str() } );
         struct LoadedEntry
         {
@@ -103,7 +103,7 @@ namespace sw
             writer.writeUint64( entry._fileStat._writeTime );
             writer.writeByteVector( entry._payload );
         }
-        writer.writePodAt( hashOffset, ContentHash::computeBytesHash( bytes.data() + Internal::kHeaderBytes, bytes.size() - Internal::kHeaderBytes ) );
+        writer.writePodAt( hashOffset, ContentHash::computeBytesHash( { bytes.data() + Internal::kHeaderBytes, bytes.size() - Internal::kHeaderBytes } ) );
         // 함께 뜬 프로세스(백엔드별 자식)가 같은 자리를 다투는 것이 정상이라 로그 없는 쓰기다 — 진 것은 부르는 쪽이 안다.
         return FileUtil::writeFile( cachePath, bytes, FileWriteParams{ FailureLog::Quiet } );
     }
