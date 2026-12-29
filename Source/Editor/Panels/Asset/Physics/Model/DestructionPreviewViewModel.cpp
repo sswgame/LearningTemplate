@@ -144,7 +144,7 @@ namespace sw::editor
         return AssetRefBase::isPathOfTarget( assetPath, DestructionProfile::kAssetType );
     }
 
-    ToolAssetLoadResult DestructionPreviewViewModel::readDocument( string_view path, string& outStaged, string& outStatus ) const
+    expected<ReadResult, string> DestructionPreviewViewModel::readDocument( string_view path, string& outStaged, string& outStatus ) const
     {
         const optional<DiskPath> diskPath = EditorPaths::resolveWritePath( path );
         if ( diskPath.has_value() == false || FileUtil::isRegularFile( *diskPath ) == false )
@@ -152,26 +152,20 @@ namespace sw::editor
             // 새 문서 — 기본값 프로필로 시작하고 저장하면 파일을 만든다.
             outStaged = DestructionPreviewViewModelInternal::kNewDocumentText;
             outStatus = SW_LOCTEXT( "EditorDestruction", "NewProfile", "New destruction profile - saving creates the file" );
-            return ToolAssetLoadResult::Missing;
+            return ReadResult::Missing;
         }
         string text;
         if ( FileUtil::readTextFile( *diskPath, text ).has_value() == false )
-        {
-            outStatus = SW_LOCTEXT( "EditorDestruction", "ProfileReadFailed", "The destruction profile could not be read" );
-            return ToolAssetLoadResult::Malformed;
-        }
+            return unexpected( SW_LOCTEXT( "EditorDestruction", "ProfileReadFailed", "The destruction profile could not be read" ) );
         DestructionProfile check;
         if ( check.loadFromDetachedText( text, path ) == false )
-        {
-            outStatus = SW_LOCTEXT( "EditorDestruction", "ProfileUnreadable", "The destruction profile does not read - see the log" );
-            return ToolAssetLoadResult::Malformed;
-        }
+            return unexpected( SW_LOCTEXT( "EditorDestruction", "ProfileUnreadable", "The destruction profile does not read - see the log" ) );
         outStaged = std::move( text );
         outStatus = SW_LOCKEY( "EdStatus", "Loaded" );
-        return ToolAssetLoadResult::Loaded;
+        return ReadResult::Read;
     }
 
-    void DestructionPreviewViewModel::applyDocument( string_view path, string&& staged, ToolAssetLoadResult /*result*/ ) noexcept
+    void DestructionPreviewViewModel::applyDocument( string_view path, string&& staged, ReadResult /*result*/ ) noexcept
     {
         _text = std::move( staged );
         // 읽기 단계가 같은 글을 이미 읽어 보았다 — 여기서는 편집 사본을 채울 뿐이다(새 문서의 글도 프로필로 읽힌다).

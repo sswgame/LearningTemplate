@@ -139,12 +139,12 @@ namespace sw::editor
         fitView(); // 새 문서는 전체를 본다
     }
 
-    ToolAssetLoadResult SequenceEditModel::readDocument( string_view path, SequenceAsset& outStaged, string& outStatus ) const
+    expected<ReadResult, string> SequenceEditModel::readDocument( string_view path, SequenceAsset& outStaged, string& outStatus ) const
     {
         return EditorToolAssetCommands::loadToolDocument( outStaged, path, &outStatus ); // 없는 파일은 빈 시퀀스(새 문서)다
     }
 
-    void SequenceEditModel::applyDocument( string_view /*path*/, SequenceAsset&& staged, ToolAssetLoadResult /*result*/ ) noexcept
+    void SequenceEditModel::applyDocument( string_view /*path*/, SequenceAsset&& staged, ReadResult /*result*/ ) noexcept
     {
         _note  = std::move( staged._note );
         _asset = std::move( staged );

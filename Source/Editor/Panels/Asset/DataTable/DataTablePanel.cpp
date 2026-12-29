@@ -116,7 +116,7 @@ namespace sw::editor
         return EditorContentScan::isDataXMLPath( assetPath ); // Data 종류 가운데 XML 문서만(JSON 데이터는 표로 열지 않는다)
     }
 
-    ToolAssetLoadResult DataTablePanel::loadDocument( string_view path )
+    ReadResult DataTablePanel::loadDocument( string_view path )
     {
         // 빈 경로는 아직 연 표가 없다(저장은 현지화 표만 본다). 읽지 못하면 모델은 앞 표를 그대로 들고, 기반이 앞 문서의 경로로 되돌린다(`reloadDocument`).
         return loadModelDocument( _model, path );

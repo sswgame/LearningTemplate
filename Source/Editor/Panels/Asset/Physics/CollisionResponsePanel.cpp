@@ -54,7 +54,7 @@ namespace sw::editor
         [[nodiscard]] bool applyDocumentText( string_view text ) override { return _model.applyText( text ); }
 
     private:
-        ToolAssetLoadResult loadDocument( string_view path ) override;
+        ReadResult loadDocument( string_view path ) override;
 
         /** @brief 프로필 × 채널 격자입니다. 칸을 누르면 다음 응답으로 돌린다. 채널 기본을 쓰는 칸은 흐리게 보인다. */
         void drawResponseGrid();
@@ -85,7 +85,7 @@ namespace sw::editor
         return AssetRefBase::isPathOfTarget( assetPath, PhysicsSettings::kAssetType );
     }
 
-    ToolAssetLoadResult CollisionResponsePanel::loadDocument( string_view path )
+    ReadResult CollisionResponsePanel::loadDocument( string_view path )
     {
         return loadModelDocument( _model, path );
     }

@@ -163,7 +163,7 @@ namespace sw::editor
         void acceptFocusedDocument();
         /**
          * @brief 문서를 엽니다. 워크스페이스 포커스로 넘기며, 문서 교체와 미저장 확인은 다음 그리기의 `updateFocusedDocument` 가 한다.
-         * @details 없는 경로를 넘기면 `loadDocument` 가 `ToolAssetLoadResult::Missing` 으로 빈 문서를 열 수 있다 — "새 문서" 단추가 이 길을 쓴다.
+         * @details 없는 경로를 넘기면 `loadDocument` 가 `ReadResult::Missing` 으로 빈 문서를 열 수 있다 — "새 문서" 단추가 이 길을 쓴다.
          */
         void requestOpenDocument( string_view assetPath );
         /** @brief dirty 이면 확인 팝업을 띄우고, 아니면 포커스 경로를 받아들입니다. */
@@ -200,7 +200,7 @@ namespace sw::editor
         /**
          * @brief 문서를 읽고 결과를 표시합니다. 첫 그리기(`ensureDocumentLoaded`)와 패널의 Load, Reload 버튼이 호출합니다.
          * @details 읽을 경로는 받아들인 새 문서, 없으면 열린 문서다. 열린 문서도 없으면 포커스 문서를 받아들인다(`acceptFocusedDocument`). 그 경로를 `loadDocument` 에 넘기고,
-         *          읽기에 성공해야 열린 경로를 바꾸고 최근 목록에 올린다. `Malformed` 면 앞 문서의 경로와 작업 공간 포커스로 되돌리고 저장을 막는다
+         *          읽기에 성공해야 열린 경로를 바꾸고 최근 목록에 올린다. `Invalid` 면 앞 문서의 경로와 작업 공간 포커스로 되돌리고 저장을 막는다
          *          (파생이 읽기 앞에 상태를 비웠을 수 있어서다). 앞 문서가 없었으면 못 읽은 경로를 열린 경로로 두어 Reload 가 그 파일을 다시 읽는다.
          */
         void reloadDocument();
@@ -270,13 +270,13 @@ namespace sw::editor
         [[nodiscard]] virtual bool applyDocumentText( string_view /*text*/ ) { return false; }
         /**
          * @brief 문서를 든 모델 @p model 에 @p path 를 읽힙니다(`loadDocument` 를 모델에 넘기는 패널의 몸통). 빈 경로는 고른 문서가 없다는 뜻이라 모델을 건드리지 않고 `Missing` 입니다.
-         * @details 빈 경로를 모델에 넘기면 모델마다 다르게 진다. 읽기 없이 `Loaded` 로 받는 모델(메시 · 클립)은 빈 문서를 넘겨받아 미리보기를 비우고,
-         *          캐시로 읽는 모델(머티리얼 · VFX · 래그돌)은 `Malformed` 를 돌려 기반이 저장을 막는다.
+         * @details 빈 경로를 모델에 넘기면 모델마다 다르게 진다. 읽기 없이 `Read` 로 받는 모델(메시 · 클립)은 빈 문서를 넘겨받아 미리보기를 비우고,
+         *          캐시로 읽는 모델(머티리얼 · VFX · 래그돌)은 `Invalid` 를 돌려 기반이 저장을 막는다.
          */
         template <typename TModel>
-        static ToolAssetLoadResult loadModelDocument( TModel& model, string_view path )
+        static ReadResult loadModelDocument( TModel& model, string_view path )
         {
-            return path.empty() ? ToolAssetLoadResult::Missing : model.loadDocument( path );
+            return path.empty() ? ReadResult::Missing : model.loadDocument( path );
         }
         /** @brief 열린 문서의 디스크 자리(`getDocumentDiskPath`)에 @p model 이 씁니다. 자리를 풀지 못하면 쓰지 않고 false 입니다(까닭은 해석 · 모델이 남긴다). */
         template <typename TModel>
@@ -302,11 +302,11 @@ namespace sw::editor
         /**
          * @brief @p path(에셋 id, 빈 글이면 연 문서 없음)의 문서를 (다시) 읽어 내용을 채웁니다. 기반의 `reloadDocument` 만 부르고, 읽음 · 못 읽음 표시도 기반이 결과를 보고 한다.
          * @details 경로는 이 인자로만 받는다. 읽는 동안 `getLoadedAssetPath` 는 앞 문서이고, 읽기에 성공해야 @p path 가 열린 경로가 된다(언리얼 `FAssetEditorToolkit` 이 연 에셋을 툴킷 하나가 드는 자리).
-         *          `Missing` 은 새 문서이며 기본값으로 시작하고 저장하면 파일을 만든다. `Malformed` 는 저장을 막는다. 읽지 못한 파일을 이전 문서로 덮어쓰지 않기 위해서다.
+         *          `Missing` 은 새 문서이며 기본값으로 시작하고 저장하면 파일을 만든다. `Invalid` 는 저장을 막는다. 읽지 못한 파일을 이전 문서로 덮어쓰지 않기 위해서다.
          *          @p path 파일의 디스크 기준은 기반이 읽기 앞에 재어 받는다. 다른 파일도 읽어 고치는 패널(캐릭터의 몸 데이터 · 현지화 표)은 그 파일마다 읽기 앞에 `AssetReadBaseline` 을 만들어 `AssetWriter::acceptRead` 에 넘긴다.
-         *          `Malformed` 면 열린 문서를 건드리지 않는다. 문서 모델이 있는 패널은 `EditorDocumentModel::loadDocument` 에 넘겨 이 약속을 형식으로 지킨다.
+         *          `Invalid` 면 열린 문서를 건드리지 않는다. 문서 모델이 있는 패널은 `EditorDocumentModel::loadDocument` 에 넘겨 이 약속을 형식으로 지킨다.
          */
-        virtual ToolAssetLoadResult loadDocument( string_view path ) = 0;
+        virtual ReadResult loadDocument( string_view path ) = 0;
         /**
          * @brief 받아들인 문서 · 열린 문서 · 포커스가 모두 없을 때 처음 읽을 문서(에셋 id)입니다. 기본은 없음입니다.
          * @details 기본 문서를 여는 패널(`EditorDocumentLoadPolicy::OnOpen`)이 데이터의 기본 경로를 돌려준다. 열린 경로는 기반 하나가 들어야 해서 파생이 그 경로를 따로 들지 않게 여기로 받는다.

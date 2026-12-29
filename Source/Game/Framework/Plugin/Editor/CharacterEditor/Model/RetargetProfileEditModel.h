@@ -65,11 +65,11 @@ namespace sw::editor
 
     private:
         /**
-         * @brief @p path 의 프로필을 새 값에 읽습니다. 없는 에셋은 새 프로필(`Missing`)이고, 읽지 못하면 `Malformed` 입니다.
+         * @brief @p path 의 프로필을 새 값에 읽습니다. 없는 에셋은 새 프로필(`Missing`)이고, 읽지 못하면 `Invalid` 입니다.
          * @details 파일은 런타임과 같은 공유 캐시의 한 벌로 읽고 창은 그 사본을 고친다(저장하면 핫 리로드가 한 벌을 제자리에서 다시 읽는다).
          */
-        ToolAssetLoadResult readDocument( string_view path, RetargetProfile& outStaged, string& outStatus ) const override;
-        void                applyDocument( string_view /*path*/, RetargetProfile&& staged, ToolAssetLoadResult /*result*/ ) noexcept override { _profile = std::move( staged ); }
+        expected<ReadResult, string> readDocument( string_view path, RetargetProfile& outStaged, string& outStatus ) const override;
+        void                         applyDocument( string_view /*path*/, RetargetProfile&& staged, ReadResult /*result*/ ) noexcept override { _profile = std::move( staged ); }
 
     private:
         RetargetProfile _profile{};

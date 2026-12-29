@@ -82,8 +82,8 @@ namespace sw::editor
         void setLoopMode( LoopMode loopMode );
 
     private:
-        ToolAssetLoadResult readDocument( string_view path, string& outStaged, string& outStatus ) const override;
-        void                applyDocument( string_view path, string&& staged, ToolAssetLoadResult result ) noexcept override;
+        expected<ReadResult, string> readDocument( string_view path, string& outStaged, string& outStatus ) const override;
+        void                         applyDocument( string_view path, string&& staged, ReadResult result ) noexcept override;
 
         /** @brief 몸 루트의 애니메이터에 클립 @p clipPath 를 읽혀 재생합니다. 읽지 못하면 상태 줄이 알린다. */
         void playClip( SkeletalAnimatorComponent& animator, string_view clipPath );

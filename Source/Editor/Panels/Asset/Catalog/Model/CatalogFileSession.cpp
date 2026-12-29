@@ -38,25 +38,24 @@ namespace sw::editor
         clearValidation();
     }
 
-    ToolAssetLoadResult CatalogFileSession::readDocument( string_view path, CatalogFileText& outStaged, string& outStatus ) const
+    expected<ReadResult, string> CatalogFileSession::readDocument( string_view path, CatalogFileText& outStaged, string& /*outStatus*/ ) const
     {
         if ( path.empty() )
-            return ToolAssetLoadResult::Missing; // 아직 고른 파일이 없다 — 빈 문서라 저장할 것이 없다
+            return ReadResult::Missing; // 아직 고른 파일이 없다 — 빈 문서라 저장할 것이 없다
         const string             assetID{ path };
         const optional<DiskPath> absolutePath = EditorPaths::getAssetPaths().findLooseFile( assetID ); // 붙인 도메인과 게임 폴더를 거치므로 루트에 직접 붙이지 않는다
         if ( absolutePath.has_value() == false || FileUtil::readTextFile( *absolutePath, outStaged._text ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "CatalogPanel.CouldNotReadCatalog", "Could not read catalog file '%#'", assetID.c_str() );
-            outStatus = SW_LOCKEY( "EdStatus", "CatalogReadFailed" );
-            return ToolAssetLoadResult::Malformed;
+            return unexpected( SW_LOCKEY( "EdStatus", "CatalogReadFailed" ) );
         }
         const AssetTypeDesc* pType = AssetTypeRegistry::findSingleMatch( assetID );
         outStaged._typeLabel       = pType != nullptr ? string( pType->_name ) : string();
         SW_LOG_INFO_ID( "Catalog.Opened", "Catalog opened %#", assetID.c_str() );
-        return ToolAssetLoadResult::Loaded;
+        return ReadResult::Read;
     }
 
-    void CatalogFileSession::applyDocument( string_view /*path*/, CatalogFileText&& staged, ToolAssetLoadResult /*result*/ ) noexcept
+    void CatalogFileSession::applyDocument( string_view /*path*/, CatalogFileText&& staged, ReadResult /*result*/ ) noexcept
     {
         open( std::move( staged._typeLabel ), std::move( staged._text ) );
     }

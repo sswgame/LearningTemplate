@@ -268,9 +268,9 @@ namespace sw::editor
         /** @brief 레이어마다의 칠하기 · 읽기 줄 표입니다(`.cpp`). */
         struct LayerOps;
 
-        ToolAssetLoadResult readDocument( string_view path, TileMapData& outStaged, string& outStatus ) const override;
+        expected<ReadResult, string> readDocument( string_view path, TileMapData& outStaged, string& outStatus ) const override;
         /** @brief 읽은 맵(새 맵이면 빈 맵)을 받고, 읽은 파일이면 경로 칸을 그 경로로 둡니다. */
-        void applyDocument( string_view path, TileMapData&& staged, ToolAssetLoadResult result ) noexcept override;
+        void applyDocument( string_view path, TileMapData&& staged, ReadResult result ) noexcept override;
         /** @brief 맵 크기를 바꿉니다. 겹치는 칸 · 안에 남는 워프를 지키고 스폰을 맵 안으로 옮깁니다(유니티 · Godot 의 맵 크기 바꾸기와 같다). 범위를 넘거나 크기가 그대로면 false 입니다. */
         bool resize( int32 width, int32 height );
         /** @brief 새 맵(`kNewMapSide`, 이름 "Untitled")입니다. */

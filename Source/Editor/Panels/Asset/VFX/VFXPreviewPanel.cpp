@@ -87,7 +87,7 @@ namespace sw::editor
         bool tryGetPreviewFrameSphere( float3& outCenter, float32& outRadius ) const override;
 
     private:
-        ToolAssetLoadResult loadDocument( string_view path ) override;
+        ReadResult loadDocument( string_view path ) override;
         /** @brief 방출기 편집 칸(고른 방출기의 프로퍼티 · 복사 · 빼기)을 그립니다. 고칠 수 없는 효과면 까닭을 보인다. */
         void drawEmitterEditor();
 
@@ -290,7 +290,7 @@ namespace sw::editor
         return AssetRefBase::isPathOfTarget( assetPath, VFXEffectDef::kAssetType );
     }
 
-    ToolAssetLoadResult VFXPreviewPanel::loadDocument( string_view path )
+    ReadResult VFXPreviewPanel::loadDocument( string_view path )
     {
         return loadModelDocument( _model, path );
     }

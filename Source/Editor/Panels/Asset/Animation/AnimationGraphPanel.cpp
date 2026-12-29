@@ -422,7 +422,7 @@ namespace sw::editor
         AnimationGraphEditModel::fitEntryNode( inoutGraph );
     }
 
-    ToolAssetLoadResult AnimationGraphPanel::readGraph( string_view path, AnimationGraphAsset& outStaged ) const
+    ReadResult AnimationGraphPanel::readGraph( string_view path, AnimationGraphAsset& outStaged ) const
     {
         return AnimationGraphEditModel::loadGraph( outStaged, path );
     }

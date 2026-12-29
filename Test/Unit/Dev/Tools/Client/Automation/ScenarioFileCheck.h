@@ -93,7 +93,7 @@ namespace sw::test
         static bool validateFolder( string_view folder, const ModuleLoaderSubsystem* pModuleLoader )
         {
             vector<AssetID> scenarios;
-            if ( AssetIO::collectAssets( AssetID{ folder }, ".scenario.xml", scenarios ) != AssetFolderListing::Listed )
+            if ( AssetIO::collectAssets( AssetID{ folder }, ".scenario.xml", scenarios ) != ReadResult::Read )
                 return false;
             for ( const AssetID& scenarioID : scenarios )
             {

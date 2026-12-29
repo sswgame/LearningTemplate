@@ -98,7 +98,7 @@ namespace sw::editor
         using PaintTool  = TileMapViewModel::PaintTool;
 
         /** @brief 문서 @p path 를 읽어 내용과 경로 칸을 채웁니다. 읽음 표시는 기반 클래스가 결과를 보고 합니다(`EditorDocumentPanel::reloadDocument`). */
-        ToolAssetLoadResult loadDocument( string_view path ) override { return _document.loadDocument( path ); }
+        ReadResult loadDocument( string_view path ) override { return _document.loadDocument( path ); }
         /** @brief 데이터 레이어 값 · 새 데이터 레이어 만들기 컨트롤을 그립니다. */
         void drawDataLayerControls();
         /** @brief Tile 레이어 셀을 그립니다. 아틀라스 이미지의 해당 셀을 그리고, 이미지가 없으면 브러시 색과 규칙이 고른 셀 번호를 그립니다. */

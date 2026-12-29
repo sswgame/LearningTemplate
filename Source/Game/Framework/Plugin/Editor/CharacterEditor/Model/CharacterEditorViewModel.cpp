@@ -85,7 +85,7 @@ namespace sw::editor
         , _packDataMessage{}
         , _previewPresetID{}
         , _previewWipeEvent{}
-        , _packDataState{ PackDataState::Unread }
+        , _packDataState{ nullopt }
         , _bClipNamesLoaded{ SW_FALSE }
         , _bTypeTableReady{ SW_FALSE }
         , _bDatabaseLoaded{ SW_FALSE }
@@ -135,31 +135,31 @@ namespace sw::editor
     void CharacterEditorViewModel::ensurePackData()
     {
         const string& packRoot = editor::getSubsystem<const GameConfig>()._packRoot.get();
-        if ( _packDataState != PackDataState::Unread && packRoot == _packRoot )
+        if ( _packDataState != nullopt && packRoot == _packRoot )
             return;
         _packRoot = packRoot;
         _packDataMessage.clear();
         const expected<void> path = GamePackDataUtil::tryMakeTypePath( packRoot, CharacterEditorPackData::kDataType, _packDataPath );
         if ( path.has_value() == false && path.error().type() == ErrorType::NotFound )
         {
-            _packDataState = PackDataState::Missing; // 이 팩 매니페스트가 캐릭터 편집 데이터를 적지 않았다
+            _packDataState = ReadResult::Missing; // 이 팩 매니페스트가 캐릭터 편집 데이터를 적지 않았다
             return;
         }
         if ( path.has_value() == false )
         {
-            _packDataState   = PackDataState::Invalid;
+            _packDataState   = ReadResult::Invalid;
             _packDataMessage = SW_LOCKEYFORMAT( "EdPlugin", "CharEdPackDataNoPath", TextArgumentList().addText( "reason", toString( path.error() ) ) );
             return;
         }
         if ( AssetIO::hasAsset( AssetID{ _packDataPath } ) == false )
         {
-            _packDataState = PackDataState::Missing;
+            _packDataState = ReadResult::Missing;
             return;
         }
         CharacterEditorPackData data;
         if ( data.loadFromAsset( AssetID{ _packDataPath } ) == false )
         {
-            _packDataState   = PackDataState::Invalid;
+            _packDataState   = ReadResult::Invalid;
             _packDataMessage = SW_LOCKEYFORMAT( "EdPlugin", "CharEdPackDataUnreadable", TextArgumentList().addText( "path", _packDataPath ) );
             return;
         }
@@ -181,7 +181,7 @@ namespace sw::editor
             _sockets.setMirrorRules( rules );
         else
             SW_LOG_ERROR_ID( "CharacterEditorViewModel.MirrorNamesUnreadable", "Mirror name table '%#' could not be loaded - left/right pairs are not found", data._mirrorNames.get() );
-        _packDataState = PackDataState::Ready;
+        _packDataState = ReadResult::Read;
     }
 
     void CharacterEditorViewModel::ensureTypeTable()
@@ -197,21 +197,20 @@ namespace sw::editor
             _sockets.setTypeTable( types );
     }
 
-    ToolAssetLoadResult CharacterEditorViewModel::readDocument( string_view path, CharacterSocketDocument& outStaged, string& outStatus ) const
+    expected<ReadResult, string> CharacterEditorViewModel::readDocument( string_view path, CharacterSocketDocument& outStaged, string& /*outStatus*/ ) const
     {
         if ( path.empty() )
-            return ToolAssetLoadResult::Missing;
+            return ReadResult::Missing;
         const optional<DiskPath> readPath = editor::getSubsystem<AssetPaths>().findLooseFile( path );
         if ( readPath.has_value() == false )
-            return ToolAssetLoadResult::Missing; // 새 소켓 파일 — 저장하면 만든다
+            return ReadResult::Missing; // 새 소켓 파일 — 저장하면 만든다
         outStaged._baseline.emplace( *readPath );
         if ( _sockets.readFile( *readPath, outStaged._sockets ) )
-            return ToolAssetLoadResult::Loaded;
-        outStatus = SW_LOCKEYFORMAT( "EdPlugin", "CharEdSocketFileUnreadable", TextArgumentList().addText( "path", readPath->str() ) );
-        return ToolAssetLoadResult::Malformed;
+            return ReadResult::Read;
+        return unexpected( SW_LOCKEYFORMAT( "EdPlugin", "CharEdSocketFileUnreadable", TextArgumentList().addText( "path", readPath->str() ) ) );
     }
 
-    void CharacterEditorViewModel::applyDocument( string_view path, CharacterSocketDocument&& staged, ToolAssetLoadResult /*result*/ ) noexcept
+    void CharacterEditorViewModel::applyDocument( string_view path, CharacterSocketDocument&& staged, ReadResult /*result*/ ) noexcept
     {
         _sockets.applyLoaded( std::move( staged._sockets ) );
         if ( staged._baseline.has_value() )
@@ -231,7 +230,7 @@ namespace sw::editor
             _status = SW_LOCKEYFORMAT( "EdPlugin", "CharEdSocketFileMissing", TextArgumentList().addText( "path", openPath ) );
             return false; // 디스크에서 사라진 파일로 열린 표를 비우지 않는다
         }
-        return loadDocument( openPath ) == ToolAssetLoadResult::Loaded;
+        return loadDocument( openPath ) == ReadResult::Read;
     }
 
     void CharacterEditorViewModel::focusSocketFile( string_view assetPath )

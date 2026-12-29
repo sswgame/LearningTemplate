@@ -94,7 +94,7 @@ namespace sw::editor
         void seekPreviewTimeline( float32 seconds ) override { _model.setTrackTime( seconds ); }
 
     private:
-        ToolAssetLoadResult loadDocument( string_view path ) override;
+        ReadResult loadDocument( string_view path ) override;
         /** @brief 포즈 표(표정 줄 다음에 비즘 줄)를 그립니다. 줄을 누르면 그 포즈를 고르고 미리보기에 건다. */
         void drawPoseTable();
         /** @brief 고른 포즈의 미리보기 가중 슬라이더와 타깃마다의 가중 슬라이더를 그립니다. */
@@ -323,7 +323,7 @@ namespace sw::editor
         return AssetRefBase::isPathOfTarget( assetPath, FacialRig::kAssetType );
     }
 
-    ToolAssetLoadResult FacialPanel::loadDocument( string_view path )
+    ReadResult FacialPanel::loadDocument( string_view path )
     {
         return loadModelDocument( _model, path );
     }

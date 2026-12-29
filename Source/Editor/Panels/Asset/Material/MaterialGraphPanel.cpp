@@ -95,7 +95,7 @@ namespace sw::editor
         void collectAddTypes( vector<EditorGraphNodeType>& outTypes );
 
     private:
-        ToolAssetLoadResult loadDocument( string_view path ) override;
+        ReadResult loadDocument( string_view path ) override;
 
     private:
         MaterialGraphViewModel               _model;
@@ -161,14 +161,14 @@ namespace sw::editor
         }
     }
 
-    ToolAssetLoadResult MaterialGraphPanel::loadDocument( string_view path )
+    ReadResult MaterialGraphPanel::loadDocument( string_view path )
     {
         if ( path.empty() )
-            return ToolAssetLoadResult::Missing;
+            return ReadResult::Missing;
         _model.reloadPackTypes(); // 문서를 열 때마다 다시 읽어 고친 선언 파일을 본다
         rebuildTypeMenu();
-        const ToolAssetLoadResult result = _model.loadDocument( path );
-        if ( result == ToolAssetLoadResult::Loaded )
+        const ReadResult result = _model.loadDocument( path );
+        if ( result == ReadResult::Read )
             _nodeGraph.requestContentFit();
         return result;
     }

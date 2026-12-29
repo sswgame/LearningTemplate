@@ -109,7 +109,7 @@ namespace sw::editor
         return _document._pImage != nullptr && _document._pImage->_mipCount > 0 ? _document._pImage->_mipCount - 1 : 0u;
     }
 
-    ToolAssetLoadResult TexturePreviewViewModel::readDocument( string_view path, TexturePreviewDocument& outStaged, string& outStatus ) const
+    expected<ReadResult, string> TexturePreviewViewModel::readDocument( string_view path, TexturePreviewDocument& outStaged, string& outStatus ) const
     {
         outStaged._importedPath           = TextureImporter::resolveTextureAsset( path );
         const optional<DiskPath> diskPath = EditorPaths::resolveWritePath( outStaged._importedPath );
@@ -118,23 +118,20 @@ namespace sw::editor
         if ( outStaged._diskPath.empty() || FileUtil::exists( outStaged._diskPath ) == false )
         {
             outStatus = SW_LOCKEY( "EdStatus", "TextureNotImported" );
-            return ToolAssetLoadResult::Missing;
+            return ReadResult::Missing;
         }
         (void)AssetHotReloadSubsystem::updateContentHash( outStaged._diskPath, outStaged._contentHash );
         vector<uint8>            bytes;
         shared_ptr<DDSImageData> pImage = sw::make_shared<DDSImageData>();
         const bool               bRead  = FileUtil::readFile( outStaged._diskPath, bytes ).has_value() && DDSLoader::loadFromMemory( bytes.data(), bytes.size(), *pImage );
         if ( bRead == false || pImage->isValid() == false )
-        {
-            outStatus = SW_LOCKEY( "EdStatus", "TextureReadFailed" );
-            return ToolAssetLoadResult::Malformed;
-        }
+            return unexpected( SW_LOCKEY( "EdStatus", "TextureReadFailed" ) );
         outStaged._pImage = std::move( pImage );
         outStatus         = SW_LOCKEY( "EdStatus", "Loaded" );
-        return ToolAssetLoadResult::Loaded;
+        return ReadResult::Read;
     }
 
-    void TexturePreviewViewModel::applyDocument( string_view path, TexturePreviewDocument&& staged, ToolAssetLoadResult /*result*/ ) noexcept
+    void TexturePreviewViewModel::applyDocument( string_view path, TexturePreviewDocument&& staged, ReadResult /*result*/ ) noexcept
     {
         if ( _documentPath != path )
         {

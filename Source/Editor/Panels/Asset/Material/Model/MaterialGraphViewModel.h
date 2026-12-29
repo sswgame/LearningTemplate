@@ -71,7 +71,7 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 1) 읽기 · 쓰기 · 되돌리기
         // ------------------------------------------------------------------------------
-        // 문서 읽기는 기반의 `loadDocument` 다(`_base` 를 펼쳐 사본으로 읽는다. 없는 파일도 `Malformed` 다).
+        // 문서 읽기는 기반의 `loadDocument` 다(`_base` 를 펼쳐 사본으로 읽는다. 없는 파일도 `Invalid` 다).
         /** @brief 팩의 노드 종류(`*.matnodes.xml`)를 다시 읽어 이 창이 있는 동안 등록표에 올려 둡니다. 틀린 선언은 오류로 남고 그 종류는 빠진다. */
         void reloadPackTypes();
         /** @brief 사본을 되돌리기 글로 바꿉니다. 읽지 못하면 오류를 남기고 사본 · 고름을 그대로 두며 false 입니다. */
@@ -160,9 +160,9 @@ namespace sw::editor
             vector<MaterialGraphPinInfo> _outputs;
         };
 
-        ToolAssetLoadResult readDocument( string_view path, MaterialGraphDocument& outStaged, string& outStatus ) const override;
+        expected<ReadResult, string> readDocument( string_view path, MaterialGraphDocument& outStaged, string& outStatus ) const override;
         /** @brief 읽은 그래프를 사본으로 받고 고름 · 쌓인 편집 · 미리보기를 새 문서에 맞춥니다. */
-        void applyDocument( string_view path, MaterialGraphDocument&& staged, ToolAssetLoadResult result ) noexcept override;
+        void applyDocument( string_view path, MaterialGraphDocument&& staged, ReadResult result ) noexcept override;
 
         /** @brief 핫 리로드가 에셋을 다시 읽은 횟수입니다(`HotReloadTrackerSubsystem`, 없으면 0). */
         [[nodiscard]] static uint32 getAssetReloadCount();

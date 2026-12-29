@@ -78,7 +78,7 @@ namespace sw::editor
         using GraphLink = LinkType;
 
         /** @brief 그래프 문서를 새 값에 읽습니다(`EditorGraphDocumentPanel::readGraph`). */
-        ToolAssetLoadResult readGraph( string_view path, AnimationGraphAsset& outStaged ) const override;
+        ReadResult readGraph( string_view path, AnimationGraphAsset& outStaged ) const override;
         /** @brief 새 문서의 미리보기 · 레이어 고름 · 포즈 초안을 비웁니다. */
         void onGraphApplied( string_view path ) noexcept override;
         /** @brief 주어진 이름의 노드를 추가하고 그 id 를 반환합니다. */

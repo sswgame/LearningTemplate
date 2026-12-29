@@ -504,20 +504,19 @@ namespace sw::editor
         return editor::getSubsystem<AssetPaths>().toAssetID( absolutePath );
     }
 
-    ToolAssetLoadResult DataTableViewModel::readDocument( string_view path, DataTableGameDataFile& outStaged, string& outStatus ) const
+    expected<ReadResult, string> DataTableViewModel::readDocument( string_view path, DataTableGameDataFile& outStaged, string& /*outStatus*/ ) const
     {
         const optional<DiskPath> diskPath = EditorPaths::resolveWritePath( path );
         if ( diskPath.has_value() == false || FileUtil::readTextFile( *diskPath, outStaged._text ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "DataTablePanel.CouldNotReadGame", "Could not read game data table '%#' - it is not opened", path );
-            outStatus = SW_LOCKEY( "EdStatus", "GameDataTableReadFailed" );
-            return ToolAssetLoadResult::Malformed;
+            return unexpected( SW_LOCKEY( "EdStatus", "GameDataTableReadFailed" ) );
         }
         outStaged._diskPath = *diskPath;
-        return ToolAssetLoadResult::Loaded;
+        return ReadResult::Read;
     }
 
-    void DataTableViewModel::applyDocument( string_view /*path*/, DataTableGameDataFile&& staged, ToolAssetLoadResult /*result*/ ) noexcept
+    void DataTableViewModel::applyDocument( string_view /*path*/, DataTableGameDataFile&& staged, ReadResult /*result*/ ) noexcept
     {
         // 경로와 글을 함께 넘겨받아 저장이 다른 파일에 쓰지 않는다
         _gameDataPath = std::move( staged._diskPath );

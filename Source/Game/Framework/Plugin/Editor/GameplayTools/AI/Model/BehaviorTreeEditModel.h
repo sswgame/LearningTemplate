@@ -127,9 +127,9 @@ namespace sw::editor
         static string_view getDisplayName( const BehaviorTreeEditNode& node );
 
     private:
-        /** @brief @p path 의 파일을 @p outStaged 에 읽습니다. 파일을 읽지 못하거나 `parse` 가 거절하면 `Malformed` 이고 까닭은 @p outStatus 와 로그에 남는다. */
-        ToolAssetLoadResult readDocument( string_view path, BehaviorTreeEditModel& outStaged, string& outStatus ) const override;
-        void                applyDocument( string_view /*path*/, BehaviorTreeEditModel&& staged, ToolAssetLoadResult /*result*/ ) noexcept override { applyLoadedTree( std::move( staged ) ); }
+        /** @brief @p path 의 파일을 @p outStaged 에 읽습니다. 파일을 읽지 못하거나 `parse` 가 거절하면 `Invalid` 이고 까닭은 @p outStatus 와 로그에 남는다. */
+        expected<ReadResult, string> readDocument( string_view path, BehaviorTreeEditModel& outStaged, string& outStatus ) const override;
+        void                         applyDocument( string_view /*path*/, BehaviorTreeEditModel&& staged, ReadResult /*result*/ ) noexcept override { applyLoadedTree( std::move( staged ) ); }
         /** @brief @p next 의 트리(노드 · 번호 · 부모 id)를 넘겨받습니다. 편집 알림 창구 · 상태 줄은 그대로다(바꾸면 다음 편집이 창구 없이 멈춘다). */
         void applyLoadedTree( BehaviorTreeEditModel&& next ) noexcept;
         /** @brief 편집 연산의 본문입니다 — 알리지 않는다(읽기 · 붙여 넣기의 사본 모델도 쓴다). */

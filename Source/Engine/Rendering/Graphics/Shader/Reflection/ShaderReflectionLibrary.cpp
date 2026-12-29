@@ -308,7 +308,7 @@ namespace sw
         void mergeDLCManifestsInternal( const string& binFolder, ShaderReflectionLibrary::EntryMap& inoutEntryMap )
         {
             vector<AssetID> manifestIDs;
-            if ( AssetIO::collectAssets( AssetID{ binFolder }, kExtensionNameSuffix, manifestIDs ) != AssetFolderListing::Listed )
+            if ( AssetIO::collectAssets( AssetID{ binFolder }, kExtensionNameSuffix, manifestIDs ) != ReadResult::Read )
                 return;
             for ( const AssetID& manifestID : manifestIDs )
             {

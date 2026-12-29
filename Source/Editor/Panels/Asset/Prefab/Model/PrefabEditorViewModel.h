@@ -122,12 +122,12 @@ namespace sw::editor
 
     private:
         /**
-         * @brief @p path 의 프리팹을 공유 캐시로 읽어 봅니다. 빈 경로는 `Missing`, 읽지 못하면 `Malformed` 입니다.
+         * @brief @p path 의 프리팹을 공유 캐시로 읽어 봅니다. 빈 경로는 `Missing`, 읽지 못하면 `Invalid` 입니다.
          * @details 스폰(`rebuildRoot`)은 옛 루트를 지운 뒤에 하므로 읽지 못할 문서는 여기서 걸러 열린 루트 · 고름을 그대로 둔다. 스폰은 같은 캐시 칸을 쓴다.
          */
-        ToolAssetLoadResult readDocument( string_view path, shared_ptr<const PrefabAsset>& outStaged, string& outStatus ) const override;
+        expected<ReadResult, string> readDocument( string_view path, shared_ptr<const PrefabAsset>& outStaged, string& outStatus ) const override;
         /** @brief 다음 그리기가 문서 루트를 다시 스폰하게 합니다(`needsRebuild`). */
-        void applyDocument( string_view /*path*/, shared_ptr<const PrefabAsset>&& /*staged*/, ToolAssetLoadResult /*result*/ ) noexcept override { _bRootSpawned = SW_FALSE; }
+        void applyDocument( string_view /*path*/, shared_ptr<const PrefabAsset>&& /*staged*/, ReadResult /*result*/ ) noexcept override { _bRootSpawned = SW_FALSE; }
 
     private:
         unique_ptr<EditorPrefabIsolation> _pIsolation; ///< 격리 스택 — 명령 헤더라 앞 선언만 보고 .cpp 가 만든다

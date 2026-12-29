@@ -149,8 +149,8 @@ namespace sw::editor
         void drawVoiceProfiler( const AudioEngineStats& stats );
 
     private:
-        /** @brief 받아들인 라이브러리 파일을 사본으로 읽어 고치기를 시작합니다. 같은 라이브러리를 다시 읽으면 고치던 이벤트를 그대로 고릅니다. 읽지 못하면 `Malformed` 입니다. */
-        ToolAssetLoadResult loadDocument( string_view path ) override;
+        /** @brief 받아들인 라이브러리 파일을 사본으로 읽어 고치기를 시작합니다. 같은 라이브러리를 다시 읽으면 고치던 이벤트를 그대로 고릅니다. 읽지 못하면 `Invalid` 입니다. */
+        ReadResult loadDocument( string_view path ) override;
 
     private:
         AudioEventEditModel                     _edit;          ///< 고치기 상태
@@ -220,14 +220,14 @@ namespace sw::editor
         return AssetRefBase::isPathOfTarget( assetPath, AudioEventLibrary::kAssetType );
     }
 
-    ToolAssetLoadResult AudioEventBrowserPanel::loadDocument( string_view path )
+    ReadResult AudioEventBrowserPanel::loadDocument( string_view path )
     {
         const string libraryPath{ path };
         if ( libraryPath.empty() )
-            return ToolAssetLoadResult::Missing; // 아직 고치는 라이브러리가 없다
+            return ReadResult::Missing; // 아직 고치는 라이브러리가 없다
         const hashed_string library{ libraryPath.c_str() };
         const hashed_string eventName = _edit.isEditing( library ) ? _edit.getEventName() : _selectedEvent; // 다시 읽기는 고치던 이벤트를, 새로 열기는 목록에서 고른 이벤트를 고친다
-        return _edit.begin( library, eventName ) ? ToolAssetLoadResult::Loaded : ToolAssetLoadResult::Malformed;
+        return _edit.begin( library, eventName ) ? ReadResult::Read : ReadResult::Invalid;
     }
 
     bool AudioEventBrowserPanel::saveDocument( AssetWriter& writer )

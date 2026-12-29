@@ -41,14 +41,14 @@ namespace sw::editor
     {
     public:
         /**
-         * @brief 도구 문서 하나를 읽습니다. 파일이 없으면 `Missing`(새 문서), 읽으면 `Loaded`, 있는데 읽지 못하면 `Malformed` 입니다.
+         * @brief 도구 문서 하나를 읽습니다. 파일이 없으면 `Missing`(새 문서), 읽으면 `Read`, 있는데 읽지 못하면 `Invalid` 입니다.
          * @details @p TDocument 는 `AnimationGraphAsset` · `DialogueGraphAsset` · `TileMapData` · `TileSetContent` · `SpriteClipAsset` · `SequenceAsset` 중 하나다
          *          (실체화는 .cpp 에 있다). @p path 가 비면 애니메이션 그래프 · 대화 그래프 · 스프라이트 클립은 `State/Editor` 의 기본 문서를 연다.
-         *          @p pOutStatus 가 있으면 패널 상태 문구를 쓴다. 스프라이트 클립은 클립 문서가 아닌 이미지 경로면 읽지 않고 그 이미지를 아틀라스로 삼아 `Loaded` 다.
+         *          @p pOutStatus 가 있으면 패널 상태 문구를 쓴다. 스프라이트 클립은 클립 문서가 아닌 이미지 경로면 읽지 않고 그 이미지를 아틀라스로 삼아 `Read` 다.
          *          형식은 런타임 타입 하나가 읽고 쓴다(타일셋은 `TileSetAsset::loadFromDetachedText`). 에디터가 따로 파서를 두지 않는다.
          */
         template <typename TDocument>
-        static ToolAssetLoadResult loadToolDocument( TDocument& outData, string_view path = {}, string* pOutStatus = nullptr );
+        static ReadResult loadToolDocument( TDocument& outData, string_view path = {}, string* pOutStatus = nullptr );
         /** @brief 도구 문서 하나를 씁니다. 옆에 쓴 사본을 되읽은 뒤에만 원본을 덮고, 되읽지 못하면 false 입니다. 형식은 `loadToolDocument` 와 같은 여섯입니다. */
         template <typename TDocument>
         [[nodiscard]] static bool saveToolDocument( AssetWriter& writer, const TDocument& data, string_view path = {} );

@@ -110,9 +110,9 @@ namespace sw::editor
         [[nodiscard]] bool setFramesPerSecond( float32 framesPerSecond );
 
     private:
-        ToolAssetLoadResult readDocument( string_view path, TileSetContent& outStaged, string& outStatus ) const override;
-        void                applyDocument( string_view path, TileSetContent&& staged, ToolAssetLoadResult result ) noexcept override;
-        TileBrush*          editSelectedBrush();
+        expected<ReadResult, string> readDocument( string_view path, TileSetContent& outStaged, string& outStatus ) const override;
+        void                         applyDocument( string_view path, TileSetContent&& staged, ReadResult result ) noexcept override;
+        TileBrush*                   editSelectedBrush();
         /** @brief 고른 브러시의 바이트 칸 @p pField 를 @p value 로 바꿉니다(되돌리기 한 단계). 브러시가 없거나 같은 값이면 false 입니다. */
         [[nodiscard]] bool setSelectedBrushField( uint8 TileBrush::* pField, uint8 value );
         TileVisual*        editSelectedVisual();

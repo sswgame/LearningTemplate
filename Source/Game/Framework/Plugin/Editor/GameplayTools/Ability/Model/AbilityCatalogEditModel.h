@@ -66,7 +66,7 @@ namespace sw::editor
     /**
      * @class AbilityCatalogEditModel
      * @brief 파일 머리말 참고.
-     * @details 파일을 읽지 못하면 `Malformed` 이고 열린 카탈로그 그대로다. 읽은 글은 잘 짜이지 않았어도 연다(원문 오류를 보인다).
+     * @details 파일을 읽지 못하면 `Invalid` 이고 열린 카탈로그 그대로다. 읽은 글은 잘 짜이지 않았어도 연다(원문 오류를 보인다).
      */
     class AbilityCatalogEditModel
     {
@@ -82,8 +82,8 @@ namespace sw::editor
         /** @brief @p assetPath 가 루트 원소가 `AbilityCatalog::kXMLRootName` 인 XML 문서면 true 입니다. */
         [[nodiscard]] static bool isDocumentPath( string_view assetPath );
 
-        /** @brief 에셋 @p path 의 파일을 읽어 엽니다(`CatalogFileSession::loadDocument`). 읽지 못하면 `Malformed` 이고 열린 파일 · 항목은 그대로입니다. 상태 줄에 연 결과를 적습니다. */
-        [[nodiscard]] ToolAssetLoadResult loadDocument( string_view path );
+        /** @brief 에셋 @p path 의 파일을 읽어 엽니다(`CatalogFileSession::loadDocument`). 읽지 못하면 `Invalid` 이고 열린 파일 · 항목은 그대로입니다. 상태 줄에 연 결과를 적습니다. */
+        [[nodiscard]] ReadResult loadDocument( string_view path );
         /** @brief 원문을 읽습니다(테스트). 형식이 깨졌으면 false 이고 `getDocument().getError()` 에 이유가 있습니다(원문은 남는다). */
         [[nodiscard]] bool        load( string_view text );
         const CatalogFileSession& getSession() const { return _session; }

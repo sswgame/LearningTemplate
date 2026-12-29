@@ -68,8 +68,8 @@ namespace sw::editor
 
     private:
         /** @brief 모델이 끄는 구간을 쥘지 읽는 함수입니다(생성자로 넘긴다). ImGui 활성 항목과 오프셋 기즈모 끌기를 함께 본다. */
-        EditInteraction     readEditInteraction() const;
-        ToolAssetLoadResult loadDocument( string_view path ) override;
+        EditInteraction readEditInteraction() const;
+        ReadResult      loadDocument( string_view path ) override;
 
         /** @brief 길이 칸과 역할 트랙(역할 구간 · 그 역할의 알림 키)을 그립니다. 키를 끌면 알림 시각이 옮겨 간다. */
         void drawTimeline();

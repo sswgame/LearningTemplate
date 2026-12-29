@@ -1,23 +1,22 @@
 #include "pch.h"
 
-#include "Core/Registry/RegistrationList.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationRunnerParams.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationGoldenUtil.h"
 
-#include "Unit/Dev/Tools/Client/Automation/ScenarioFileCheck.h"
-
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
-#include "Engine/System/Config/RHIBackend.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/System/Config/RHIBackend.h"
 
 #include "sw/config/CookContract.gen.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Dev/Tools/Client/Automation/ScenarioFileCheck.h"
 
 SW_TEST_FILE_BEGIN( TestScenarioGoldens )
 
@@ -44,7 +43,7 @@ namespace
         static bool validateFolder( string_view folder, const vector<string>& tags )
         {
             vector<AssetID> scenarios;
-            if ( AssetIO::collectAssets( AssetID{ folder }, ".scenario.xml", scenarios ) != AssetFolderListing::Listed )
+            if ( AssetIO::collectAssets( AssetID{ folder }, ".scenario.xml", scenarios ) != ReadResult::Read )
                 return false;
             for ( const AssetID& scenarioID : scenarios )
             {

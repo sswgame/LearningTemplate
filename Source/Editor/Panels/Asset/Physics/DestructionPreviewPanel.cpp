@@ -92,7 +92,7 @@ namespace sw::editor
         bool tryGetPreviewFrameSphere( float3& outCenter, float32& outRadius ) const override;
 
     private:
-        ToolAssetLoadResult loadDocument( string_view path ) override;
+        ReadResult loadDocument( string_view path ) override;
         /** @brief 대상 줄(메시 경로 · Spawn · 앵커)과 충격 줄(Impact · Reset · 변형 · 반경 · 충격량), 조각 수 줄을 그립니다. */
         void drawPreviewControls();
         /** @brief 프로필 편집 칸 — 절마다 속성 격자, 깊이별 변형 임계값 목록. */
@@ -149,7 +149,7 @@ namespace sw::editor
         return DestructionPreviewViewModel::isProfilePath( assetPath );
     }
 
-    ToolAssetLoadResult DestructionPreviewPanel::loadDocument( string_view path )
+    ReadResult DestructionPreviewPanel::loadDocument( string_view path )
     {
         return loadModelDocument( _model, path );
     }

@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Duration.h"
+#include "Core/Base/ReadResult.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
@@ -127,20 +128,12 @@ namespace sw
                 return { fieldArgs, dependencyArgs };
             }
 
-            // `Min` · `Max` 의 항을 숫자나 앞선 필드의 식으로 풀고, 스키마 호출에 넣을 범위 식을 만든다.
-            enum class FindResult : uint8
-            {
-                Found,
-                NotFound,
-                Error,
-            };
-
             /**
              * @brief 범위 이름을 안쪽 범위부터 바깥으로 찾습니다. 찾은 필드는 앞에 선언된 Transient 아닌 정수 · 실수여야 합니다.
              * @param bIntegerSite 범위를 받는 값이 정수입니다. 그러면 범위 필드도 정수여야 합니다. 실수 필드를 정수로 바꾸면 소수부가 잘리기 때문입니다.
              * @param bDurationSite 범위를 받는 값이 시간 길이입니다. 시간 길이끼리만 범위가 된다(둘 다 int64 나노초라 그대로 견준다).
              */
-            static FindResult findRangeName( LayoutSchemaEmitState& state, const ParsedPropertyInfo& prop, const string& name, const bool bIntegerSite, const bool bDurationSite,
+            static ReadResult findRangeName( LayoutSchemaEmitState& state, const ParsedPropertyInfo& prop, const string& name, const bool bIntegerSite, const bool bDurationSite,
                                              LayoutSchemaBound& outBound )
             {
                 for ( size_t frameIndex = state._scopes.size(); frameIndex > 0; --frameIndex )
@@ -157,7 +150,7 @@ namespace sw
                             fixed_string<constant::buffer::kMax512> message;
                             formatTruncated( message, "range field '%#' must be declared before this field - the reader needs its value first", name );
                             state.reportError( prop, message.view() );
-                            return FindResult::Error;
+                            return ReadResult::Invalid;
                         }
                         const LayoutValueType type      = candidate._layoutType != nullptr ? candidate._layoutType->_type : LayoutValueType::Ineligible;
                         const bool            bDuration = candidate._layoutType != nullptr && candidate._layoutType->_bDuration == SW_TRUE;
@@ -170,29 +163,29 @@ namespace sw
                             formatTruncated( message, "range field '%#' and this field differ in type - a Duration field takes its range only from another Duration field (memory is nanoseconds, other numbers are in their own unit)",
                                              name );
                             state.reportError( prop, message.view() );
-                            return FindResult::Error;
+                            return ReadResult::Invalid;
                         }
                         if ( ( bNumeric && bStored ) == false )
                         {
                             fixed_string<constant::buffer::kMax512> message;
                             formatTruncated( message, "range field '%#' must be a non-transient integer or floating-point field", name );
                             state.reportError( prop, message.view() );
-                            return FindResult::Error;
+                            return ReadResult::Invalid;
                         }
                         if ( bIntegerSite && type != LayoutValueType::Integer )
                         {
                             fixed_string<constant::buffer::kMax512> message;
                             formatTruncated( message, "range field '%#' is floating-point but this field is an integer - the fraction would be cut", name );
                             state.reportError( prop, message.view() );
-                            return FindResult::Error;
+                            return ReadResult::Invalid;
                         }
                         outBound._ownerFullyQualifiedName = frame._pType->_fullyQualifiedName;
                         outBound._fieldName               = name;
                         outBound._scopeDepth              = static_cast<uint32>( frameIndex - 1 );
-                        return FindResult::Found;
+                        return ReadResult::Read;
                     }
                 }
-                return FindResult::NotFound;
+                return ReadResult::Missing;
             }
 
             /**
@@ -247,10 +240,10 @@ namespace sw
 
                     const bool       bNegative = term._bNegate == SW_TRUE;
                     const string     name( term._name );
-                    const FindResult result = findRangeName( state, prop, name, bInteger, bDuration, bound );
-                    if ( result == FindResult::Error )
+                    const ReadResult result = findRangeName( state, prop, name, bInteger, bDuration, bound );
+                    if ( result == ReadResult::Invalid )
                         return false;
-                    if ( result == FindResult::NotFound )
+                    if ( result == ReadResult::Missing )
                     {
                         if ( state._scopes.size() > 1 )
                         {

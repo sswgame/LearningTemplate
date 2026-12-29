@@ -74,7 +74,7 @@ SW_TEST_CASE( MeshPreviewViewModelTest, PopulatedSubjectWithoutAMesh )
     SW_EXPECT_TRUE( state._bMeshRead == SW_FALSE );
     SW_EXPECT_TRUE( state._lods.empty() );
 
-    SW_EXPECT_TRUE( model.loadDocument( "" ) == ToolAssetLoadResult::Loaded );
+    SW_EXPECT_TRUE( model.loadDocument( "" ) == ReadResult::Read );
     const string loaded{ SW_LOCKEY( "EdStatus", "Loaded" ) }; // 상태 줄은 현지화 글이다 — 테스트가 고른 문화권과 무관하게 같은 키로 견준다
     SW_EXPECT_EQUAL( loaded, model.getStatus() );
     float3  center{};
@@ -88,7 +88,7 @@ SW_TEST_CASE( MeshPreviewViewModelTest, OpeningADocumentResetsTheLODChoice )
 {
     MeshPreviewViewModel model;
     model.editLODChoice() = 2;
-    SW_EXPECT_TRUE( model.loadDocument( "common/models/b.mesh" ) == ToolAssetLoadResult::Loaded );
+    SW_EXPECT_TRUE( model.loadDocument( "common/models/b.mesh" ) == ReadResult::Read );
     const int32 autoChoice = MeshPreviewViewModel::kAutoLOD;
     SW_EXPECT_EQUAL( autoChoice, model.editLODChoice() );
 }
@@ -112,13 +112,13 @@ SW_TEST_CASE( MeshPreviewViewModelTest, GroomDocumentShowsStrandsAndFramesThem )
     Scene                scene( "MeshPreviewGroomTest" );
     MeshPreviewViewModel model;
     model.populateScene( scene );
-    SW_EXPECT_TRUE( model.loadDocument( groomID ) == ToolAssetLoadResult::Loaded );
+    SW_EXPECT_TRUE( model.loadDocument( groomID ) == ReadResult::Read );
     float3  center{};
     float32 radius = 0.0f;
     SW_REQUIRE_TRUE( model.syncSubject( &scene, groomID, center, radius ) );
     SW_EXPECT_NEAR( 1.5f, center._x, 1e-5f );
     SW_EXPECT_NEAR( 1.0f, center._y, 1e-5f );
-    SW_EXPECT_TRUE( radius > 1.8f ); // 반 대각선(1.80 m)에 여유를 곱한 값이다
+    SW_EXPECT_TRUE( radius > 1.8f );                                         // 반 대각선(1.80 m)에 여유를 곱한 값이다
     SW_EXPECT_FALSE( model.syncSubject( &scene, groomID, center, radius ) ); // 카메라는 한 번만 맞춘다
 
     MeshComponent* const pMesh = model.findSubject( &scene );

@@ -218,10 +218,10 @@ namespace sw::editor
         return AssetTypeRegistry::findSingleMatch( assetPath ) != nullptr;
     }
 
-    ToolAssetLoadResult CatalogPanel::loadDocument( string_view path )
+    ReadResult CatalogPanel::loadDocument( string_view path )
     {
-        const ToolAssetLoadResult result = _session.loadDocument( path ); // 읽지 못하면 앞 파일이 그대로다 — 앞 글을 이 파일에 저장하지 않는다
-        if ( result != ToolAssetLoadResult::Malformed )
+        const ReadResult result = _session.loadDocument( path ); // 읽지 못하면 앞 파일이 그대로다 — 앞 글을 이 파일에 저장하지 않는다
+        if ( result != ReadResult::Invalid )
             _tableEditor.reset();
         return result;
     }

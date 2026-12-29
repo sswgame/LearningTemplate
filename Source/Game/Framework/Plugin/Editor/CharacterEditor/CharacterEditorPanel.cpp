@@ -173,7 +173,6 @@ namespace sw::editor
 
     void CharacterEditorPanel::drawDocumentContent()
     {
-        using PackDataState = CharacterEditorViewModel::PackDataState;
         _document.flushEdits(); // 지난 그리기에 놓은 끌기는 여기서 되돌리기 한 단계로 오른다
         _document.ensurePackData();
         if ( _document.getPaths()._rigPath.empty() )
@@ -181,16 +180,16 @@ namespace sw::editor
         beginPreviewFrame();
         updateFocusedDocument();
         _preview.pollThumbnailCapture();
-        if ( _document.getPackDataState() == PackDataState::Ready )
+        if ( _document.getPackDataState() == ReadResult::Read )
             ensureDocumentLoaded(); // 팩 데이터가 경로 칸을 채운 뒤에 읽는다
-        if ( _document.getPackDataState() == PackDataState::Missing )
+        if ( _document.getPackDataState() == ReadResult::Missing )
         {
             fixed_string<constant::buffer::kMax512> hint;
             formatTruncated( hint, "This game has no character editor data (%#)", _document.getPackDataPath() );
             EditorWidgets::drawEmptyHint( hint.c_str() );
             return;
         }
-        if ( _document.getPackDataState() == PackDataState::Invalid )
+        if ( _document.getPackDataState() == ReadResult::Invalid )
         {
             EditorWidgets::drawEmptyHint( _document.getPackDataMessage().c_str() );
             return;
@@ -1595,7 +1594,7 @@ namespace sw::editor
         _document.moveSocketFile( oldPath, newPath );
     }
 
-    ToolAssetLoadResult CharacterEditorPanel::loadDocument( string_view path )
+    ReadResult CharacterEditorPanel::loadDocument( string_view path )
     {
         _document.ensureTypeTable();           // 문서는 첫 그리기 전에 열릴 수 있다(시나리오 · 콘텐츠 브라우저) — 종류 표 없이 읽으면 모든 type 가 모르는 종류다
         return _document.loadDocument( path ); // 읽으면 경로 칸도 @p path 로 맞는다. 못 읽으면 열린 표 · 칸 · 고름이 그대로다

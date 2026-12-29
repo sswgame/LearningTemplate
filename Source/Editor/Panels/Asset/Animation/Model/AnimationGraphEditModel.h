@@ -103,7 +103,7 @@ namespace sw::editor
          */
         static void fitParameter( AnimationGraphAsset& inoutGraph, hashed_string& inoutName, AnimationParameterType type, AnimationParameterType otherType );
         /** @brief Resource 상대 경로 @p path 의 애니메이션 그래프 문서를 읽습니다(`EditorToolAssetCommands::loadToolDocument`). */
-        static ToolAssetLoadResult loadGraph( AnimationGraphAsset& outGraph, string_view path );
+        static ReadResult loadGraph( AnimationGraphAsset& outGraph, string_view path );
         /** @brief 애니메이션 그래프 문서를 @p path 에 씁니다. 실패하면 커맨드가 오류를 남기고 false 입니다. */
         [[nodiscard]] static bool saveGraph( AssetWriter& writer, const AnimationGraphAsset& graph, string_view path );
 

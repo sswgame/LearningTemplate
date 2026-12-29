@@ -110,7 +110,7 @@ namespace sw::editor
         optional<SpriteFrameEdge> findFrameEdgeNear( const float2& imageMin, float32 side, const float2& mouse ) const;
 
         /** @brief 문서를 읽어 내용을 채웁니다. 읽음 표시는 기반이 결과로 합니다(`EditorDocumentPanel::reloadDocument`). */
-        ToolAssetLoadResult loadDocument( string_view path ) override;
+        ReadResult loadDocument( string_view path ) override;
 
     private:
         SpriteClipViewModel       _model;
@@ -364,7 +364,7 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSpriteClip", "KeyAngleTip" ) );
     }
 
-    ToolAssetLoadResult SpriteClipPanel::loadDocument( string_view path )
+    ReadResult SpriteClipPanel::loadDocument( string_view path )
     {
         return _model.loadDocument( path );
     }

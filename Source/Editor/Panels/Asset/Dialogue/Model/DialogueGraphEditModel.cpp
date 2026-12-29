@@ -24,7 +24,7 @@ namespace sw::editor
         constexpr int32  kNewNodeStepY = 60;
     } // namespace
 
-    ToolAssetLoadResult DialogueGraphEditModel::loadGraph( DialogueGraphAsset& outGraph, const string_view path )
+    ReadResult DialogueGraphEditModel::loadGraph( DialogueGraphAsset& outGraph, const string_view path )
     {
         return EditorToolAssetCommands::loadToolDocument( outGraph, path );
     }

@@ -59,15 +59,14 @@ namespace sw::editor
     {
     }
 
-    ToolAssetLoadResult PrefabEditorViewModel::readDocument( string_view path, shared_ptr<const PrefabAsset>& outStaged, string& outStatus ) const
+    expected<ReadResult, string> PrefabEditorViewModel::readDocument( string_view path, shared_ptr<const PrefabAsset>& outStaged, string& /*outStatus*/ ) const
     {
         if ( path.empty() )
-            return ToolAssetLoadResult::Missing;
+            return ReadResult::Missing;
         outStaged = editor::getSubsystem<AssetManager>().getAssetCache<PrefabCache>().loadPrefab( path );
         if ( outStaged != nullptr )
-            return ToolAssetLoadResult::Loaded;
-        outStatus = SW_LOCKEY( "EdStatus", "PrefabReadFailed" ); // 열린 루트 · 고름은 그대로다
-        return ToolAssetLoadResult::Malformed;
+            return ReadResult::Read;
+        return unexpected( SW_LOCKEY( "EdStatus", "PrefabReadFailed" ) ); // 열린 루트 · 고름은 그대로다
     }
 
     PrefabEditorViewModel::~PrefabEditorViewModel() = default;

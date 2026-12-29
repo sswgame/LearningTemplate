@@ -381,14 +381,14 @@ namespace sw
         return bFound;
     }
 
-    AssetFolderListing AssetIO::collectAssets( const AssetID& folderID, string_view extension, vector<AssetID>& outIDs )
+    ReadResult AssetIO::collectAssets( const AssetID& folderID, string_view extension, vector<AssetID>& outIDs )
     {
-        const AssetFolderListing listing = collectAssetsUnrecorded( folderID, extension, outIDs );
+        const ReadResult listing = collectAssetsUnrecorded( folderID, extension, outIDs );
         AssetReadTrace::recordListing( folderID, extension, listing, outIDs ); // 파일이 생기거나 사라지면 나열에 기댄 결과가 달라진다
         return listing;
     }
 
-    AssetFolderListing AssetIO::collectAssetsUnrecorded( const AssetID& folderID, string_view extension, vector<AssetID>& outIDs )
+    ReadResult AssetIO::collectAssetsUnrecorded( const AssetID& folderID, string_view extension, vector<AssetID>& outIDs )
     {
         const string_view relativeFolder = folderID.view();
         outIDs.clear();
@@ -396,7 +396,7 @@ namespace sw
         if ( bNotAssetID )
         {
             SW_LOG_ERROR_ID( "AssetIO.CannotListAssetFolder", "Cannot list '%#' - an asset folder is a relative asset id without '..'", relativeFolder );
-            return AssetFolderListing::Failed;
+            return ReadResult::Invalid;
         }
         const string folder = PathUtil::trimTrailingSlashes( PathUtil::normalizeSeparators( relativeFolder ) );
 
@@ -415,7 +415,7 @@ namespace sw
                 if ( engine::getSubsystem<AssetPaths>().getFileSource().collectFiles( diskFolder, diskFiles ) == false )
                 {
                     SW_LOG_ERROR_ID( "AssetIO.CannotListAssetFolder2", "Cannot list the asset folder '%#' (%#)", folder, diskFolder.str() );
-                    return AssetFolderListing::Failed;
+                    return ReadResult::Invalid;
                 }
                 bFolderFound = true;
                 for ( const DiskPath& filePath : diskFiles )
@@ -429,7 +429,7 @@ namespace sw
             pPackManager->collectFolderEntries( folder, candidates );
         bFolderFound = bFolderFound || candidates.size() > diskCount;
         if ( bFolderFound == false )
-            return AssetFolderListing::FolderMissing;
+            return ReadResult::Missing;
 
         // (접은 열쇠, 표기) — 열쇠로 안정 정렬해 같은 열쇠의 첫 표기(디스크 · 높은 우선순위 팩)를 남긴다.
         vector<pair<AssetIDKey, string>> keyedList;
@@ -447,6 +447,6 @@ namespace sw
             if ( index == 0 || keyedList[index].first != keyedList[index - 1].first )
                 outIDs.emplace_back( keyedList[index].second );
         }
-        return AssetFolderListing::Listed;
+        return ReadResult::Read;
     }
 } // namespace sw

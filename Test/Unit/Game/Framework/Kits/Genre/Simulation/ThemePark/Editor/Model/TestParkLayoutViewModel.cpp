@@ -72,9 +72,9 @@ namespace
 SW_TEST_CASE( ParkLayoutViewModelTest, ReadsRidesGateAndTotals )
 {
     ParkLayoutViewModel model;
-    SW_EXPECT_TRUE( model.getState() == ParkLayoutLoadState::Unread );
+    SW_EXPECT_TRUE( model.getState() == nullopt );
     SW_EXPECT_TRUE( Util::apply( model, Util::makeCleanLayout() ) );
-    SW_EXPECT_TRUE( model.getState() == ParkLayoutLoadState::Loaded );
+    SW_EXPECT_TRUE( model.getState() == ReadResult::Read );
     SW_REQUIRE_EQUAL( size_t{ 3 }, model.getRides().size() );
     SW_EXPECT_EQUAL( 20.0f, model.getGatePosition()._x );
     SW_EXPECT_EQUAL( -40.0f, model.getGatePosition()._z );
@@ -104,7 +104,7 @@ SW_TEST_CASE( ParkLayoutViewModelTest, SameTextIsNotReadAgainUnlessForced )
     SW_EXPECT_TRUE( Util::apply( model, layout ) );
     SW_EXPECT_FALSE( Util::apply( model, layout ) );
     SW_EXPECT_TRUE( Util::apply( model, layout, Util::kCoasters, true ) );
-    SW_EXPECT_TRUE( model.getState() == ParkLayoutLoadState::Loaded );
+    SW_EXPECT_TRUE( model.getState() == ReadResult::Read );
 }
 
 // 예전에는 배치 글만 비교해 코스터 파일을 고쳐도 트랙이 그대로였다.
@@ -128,12 +128,12 @@ SW_TEST_CASE( ParkLayoutViewModelTest, BrokenFileIsReadOnceAndRecoversWhenFixed 
     ParkLayoutViewModel model;
     const string        broken = Util::makeLayout( { R"(<Coaster layout="nope" x="0" z="0" color="1,1,1,1" capacity="16" loadTime="15" cost="4000"/>)" } );
     SW_EXPECT_TRUE( Util::apply( model, broken ) );
-    SW_EXPECT_TRUE( model.getState() == ParkLayoutLoadState::Failed );
+    SW_EXPECT_TRUE( model.getState() == ReadResult::Invalid );
     SW_EXPECT_TRUE( model.getRides().empty() );
     SW_EXPECT_FALSE( Util::apply( model, broken ) );
 
     SW_EXPECT_TRUE( Util::apply( model, Util::makeCleanLayout() ) );
-    SW_EXPECT_TRUE( model.getState() == ParkLayoutLoadState::Loaded );
+    SW_EXPECT_TRUE( model.getState() == ReadResult::Read );
 }
 
 SW_TEST_CASE( ParkLayoutViewModelTest, MissingAndFailedClearThePreviewAndAllowARereadOfTheSameText )
@@ -143,13 +143,13 @@ SW_TEST_CASE( ParkLayoutViewModelTest, MissingAndFailedClearThePreviewAndAllowAR
     (void)Util::apply( model, layout );
     model.selectRide( 1 );
     model.setMissing();
-    SW_EXPECT_TRUE( model.getState() == ParkLayoutLoadState::Missing );
+    SW_EXPECT_TRUE( model.getState() == ReadResult::Missing );
     SW_EXPECT_TRUE( model.getRides().empty() );
     SW_EXPECT_EQUAL( ParkLayoutViewModel::kNoRide, model.getSelectedRide() );
     SW_EXPECT_TRUE( Util::apply( model, layout ) ); // 파일이 돌아왔다
     model.setFailed();
     SW_EXPECT_TRUE( Util::apply( model, layout ) ); // 읽기 실패 뒤에 같은 글이 읽혔다
-    SW_EXPECT_TRUE( model.getState() == ParkLayoutLoadState::Loaded );
+    SW_EXPECT_TRUE( model.getState() == ReadResult::Read );
 }
 
 // 예전에는 8 점마다 하나만 남겨 회로 끝에 틈이 보였다.

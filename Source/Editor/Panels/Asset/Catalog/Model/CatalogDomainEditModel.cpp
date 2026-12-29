@@ -59,10 +59,10 @@ namespace sw::editor
 
     CatalogDomainEditModel::~CatalogDomainEditModel() = default;
 
-    ToolAssetLoadResult CatalogDomainEditModel::loadDocument( string_view path )
+    ReadResult CatalogDomainEditModel::loadDocument( string_view path )
     {
-        const ToolAssetLoadResult result = _session.loadDocument( path );
-        if ( result == ToolAssetLoadResult::Malformed )
+        const ReadResult result = _session.loadDocument( path );
+        if ( result == ReadResult::Invalid )
             return result;
         // 세션은 종류를 경로로 가린다(경로 규칙 · 팩 선언). 이 모델의 종류는 정해져 있어 그것으로 적는다 — 경로로 가릴 수 없는 사본도 같은 로더로 검증한다.
         _session.setTypeLabel( _type._name );

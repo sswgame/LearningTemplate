@@ -8,6 +8,7 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
+#include "Core/Base/ReadResult.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
@@ -16,8 +17,6 @@
 
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/ContentSource.h"
-
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 #include <type_traits>
 #include <utility>
@@ -32,15 +31,6 @@ namespace sw
 
     class AssetReadOrigin;
     class AsyncReadHandle;
-
-    /** @brief 에셋 폴더 나열(`AssetIO::collectAssets`)의 결과입니다. 폴더가 없는 것과 나열에 실패한 것을 가릅니다. */
-    ENUM()
-    enum class AssetFolderListing : uint8
-    {
-        Listed,        ///< 폴더가 있었다(낱개 폴더 또는 팩 항목). 거른 결과가 비어 있을 수 있다
-        FolderMissing, ///< 어느 팩에도, (낱개 파일을 허용하면) 디스크에도 그 폴더가 없다
-        Failed,        ///< 폴더 인자가 에셋 id 가 아니거나 디스크 폴더를 읽지 못했다(오류 로그를 남겼다)
-    };
 
     /** @brief 에셋 하나의 비동기 읽기가 끝났을 때 불립니다. 성공이면 다 읽은(팩이면 풀고 CRC 까지 맞춘) 바이트이고, 옮겨 가져도 됩니다. */
     using AssetReadCompleteDelegate = Delegate<void( bool bSuccess, vector<uint8>& bytes )>;
@@ -153,12 +143,12 @@ namespace sw
          *                    (디스크 · 높은 우선순위 팩의 표기가 남는다) 소문자 기준 이름순으로 정렬합니다 — 실행마다 같습니다.
          * @return 폴더가 없으면 `FolderMissing`, 인자가 잘못됐거나 디스크 폴더를 읽지 못하면 `Failed` 입니다. 그 둘이면 @p outIDs 는 비어 있습니다.
          */
-        [[nodiscard]] static AssetFolderListing collectAssets( const AssetID& folderID, string_view extension, vector<AssetID>& outIDs );
+        [[nodiscard]] static ReadResult collectAssets( const AssetID& folderID, string_view extension, vector<AssetID>& outIDs );
         // VFS 팩 매니저는 `AssetManager` 가 소유하고 엔진 범위에 건다 — 이 입구는 `engine::findSubsystem<PackManager>()`(서비스 표의 칸)로 읽는다. 정적 칸을 두지 않는다.
 
     private:
         /** @brief `collectAssets` 의 몸통입니다(읽기 기록 앞). */
-        [[nodiscard]] static AssetFolderListing collectAssetsUnrecorded( const AssetID& folderID, string_view extension, vector<AssetID>& outIDs );
+        [[nodiscard]] static ReadResult collectAssetsUnrecorded( const AssetID& folderID, string_view extension, vector<AssetID>& outIDs );
         /** @brief 통째로 읽습니다. 못 읽었고 @p pWhat 이 있으면 오류 로그(`AssetIO.BinaryAssetUnreadable`)를 남긴다(`readWholeBinaryAsset` 몸통). */
         [[nodiscard]] static bool readBinaryAssetBytes( const AssetID& id, const utf8* pWhat, vector<uint8>& outBytes );
         /** @brief 못 읽은 바이너리 에셋의 NotFound 오류입니다(`readWholeBinaryAsset` 의 `expected` 갈래). */

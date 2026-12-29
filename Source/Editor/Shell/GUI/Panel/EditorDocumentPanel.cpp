@@ -514,8 +514,8 @@ namespace sw::editor
         {
             baselines.emplace_back( diskPath );
         }
-        const ToolAssetLoadResult result = loadDocument( path );
-        if ( result == ToolAssetLoadResult::Malformed )
+        const ReadResult result = loadDocument( path );
+        if ( result == ReadResult::Invalid )
         {
             const bool bKeepPrevious = _loadedAssetPath.empty() == false && _loadedAssetPath != path;
             if ( bKeepPrevious == false )

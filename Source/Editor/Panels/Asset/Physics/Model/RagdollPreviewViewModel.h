@@ -180,8 +180,8 @@ namespace sw::editor
 
     private:
         /** @brief 미리 보기 표는 래그돌과 같은 공유 캐시의 한 벌을 읽는다(사본을 읽지 않는다). */
-        ToolAssetLoadResult readDocument( string_view path, RagdollPreviewDocument& outStaged, string& outStatus ) const override;
-        void                applyDocument( string_view path, RagdollPreviewDocument&& staged, ToolAssetLoadResult result ) noexcept override;
+        expected<ReadResult, string> readDocument( string_view path, RagdollPreviewDocument& outStaged, string& outStatus ) const override;
+        void                         applyDocument( string_view path, RagdollPreviewDocument&& staged, ReadResult result ) noexcept override;
         /** @brief 편집 중인 인스턴스에서 바디 표를 다시 채웁니다(고칠 수 없는 에셋은 공유 캐시의 표 그대로다). */
         void refreshBodyRows();
         /** @brief 고른 바디의 본이 지금 놓인 월드 자세입니다. 몸 · 본이 없으면 false 입니다. */

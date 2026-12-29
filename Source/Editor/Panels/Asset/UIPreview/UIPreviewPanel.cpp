@@ -189,7 +189,7 @@ namespace sw::editor
 
     private:
         /** @brief 미리보기를 닫습니다. 다음 그리기의 `syncPreview` 가 열린 경로(이 읽기 뒤의 @p path)를 디스크에서 다시 짓는다. 고친 값은 버린다. */
-        ToolAssetLoadResult loadDocument( string_view path ) override;
+        ReadResult loadDocument( string_view path ) override;
 
     private:
         /** @brief 처음 여는 문서입니다(`UIPreviewViewModel::getDefaultDocument`). */
@@ -315,11 +315,11 @@ namespace sw::editor
         return _model.saveDocument( writer );
     }
 
-    ToolAssetLoadResult UIPreviewPanel::loadDocument( string_view /*path*/ )
+    ReadResult UIPreviewPanel::loadDocument( string_view /*path*/ )
     {
         // 짓기는 다음 그리기의 `syncPreview` 가 한다 — 짓지 못하면 미리보기가 오류를 보이고 저장은 모델이 막는다(`UIPreviewViewModel::canSaveDocument`).
         _model.openDocument();
-        return ToolAssetLoadResult::Loaded;
+        return ReadResult::Read;
     }
 
     string UIPreviewPanel::getDefaultDocumentPath() const

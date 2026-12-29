@@ -5,6 +5,7 @@
  *          새 에셋 틀 · 동작)을 그 종류의 파일 한 곳에서 등록한다. 플러그인(GameFramework 에디터 모듈)도 같은 줄로 종류를 더한다.
  */
 #pragma once
+#include "Core/Base/ReadResult.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
@@ -35,18 +36,6 @@ namespace sw::editor
     class IEditorAssetTypeActions;
 
     struct AssetSourceBatch;
-
-    /**
-     * @brief 도구 문서를 읽은 결과입니다. "새 문서" 와 "읽지 못한 파일" 을 구분하며, 문서 패널은 이 값으로 저장을 막습니다(`EditorDocumentPanel::reloadDocument`).
-     * @details 타입에 `[[nodiscard]]` 가 붙어 있어 이 값을 반환하는 로드의 결과를 버리면 컴파일러가 경고한다. bool 로는 "없음" 과 "깨짐" 이
-     *          섞이고, 결과를 버린 채 읽었다고 표시하면 깨진 파일을 이전 문서로 덮어쓴다.
-     */
-    enum class [[nodiscard]] ToolAssetLoadResult : uint8
-    {
-        Loaded,    ///< 읽었다
-        Missing,   ///< 파일이 없다. 새 문서이며 기본값으로 시작하고 저장하면 파일을 만든다
-        Malformed, ///< 파일은 있지만 읽지 못했다(깨졌거나 더 새로운 형식). 덮어쓰면 안 된다
-    };
 
     /**
      * @brief 소스 파일 하나를 에디터 스레드에서 바로 임포트하는 임포터입니다 — 에디터 서브시스템을 건드리는 짧은 일(테마 토큰 표시 · 머티리얼 그래프)만 여기에 둡니다.

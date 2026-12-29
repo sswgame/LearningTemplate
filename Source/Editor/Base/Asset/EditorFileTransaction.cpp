@@ -125,7 +125,7 @@ namespace sw::editor
                     keepSet.insert( keep );
                 }
                 VectorUtil::removeIf( files, [&keepSet]( const AbsolutePath& path )
-                { return EditorFileTransaction::findStemMatch( path.str(), keepSet ) != EditorFileTransaction::StemMatch::None; } );
+                { return EditorFileTransaction::findStemMatch( path.str(), keepSet ) != nullopt; } );
                 return files;
             }
 
@@ -325,7 +325,7 @@ namespace sw::editor
         return PathUtil::normalizePath( PathUtil::removeExtension( path ) ).str();
     }
 
-    EditorFileTransaction::StemMatch EditorFileTransaction::findStemMatch( string_view path, const unordered_set<string>& stemKeySet )
+    optional<FileEntryType> EditorFileTransaction::findStemMatch( string_view path, const unordered_set<string>& stemKeySet )
     {
         const PathKey key     = PathUtil::normalizePath( path );
         bool          bInside = false;
@@ -335,9 +335,9 @@ namespace sw::editor
             return bInside == false;
         } );
         if ( bInside )
-            return StemMatch::Folder;
+            return FileEntryType::Folder;
         // 접은 경로에서 뗀 확장자는 `makeStemKey` 와 같은 글이다. 접기는 글자만 바꾸고 `.` · 구분자 자리를 옮기지 않는다.
-        return ContainerUtil::contains( stemKeySet, PathUtil::removeExtension( key.view() ) ) ? StemMatch::File : StemMatch::None;
+        return ContainerUtil::contains( stemKeySet, PathUtil::removeExtension( key.view() ) ) ? optional<FileEntryType>{ FileEntryType::File } : nullopt;
     }
 
     EditorFileTransaction::EditorFileTransaction( AbsolutePath journalRoot, string_view label )

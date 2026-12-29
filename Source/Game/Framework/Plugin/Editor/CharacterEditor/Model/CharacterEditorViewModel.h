@@ -7,6 +7,7 @@
  */
 #pragma once
 #include "Core/Base/Constants.h"
+#include "Core/Base/ReadResult.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
@@ -30,8 +31,6 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/UserAppearancePresetStore.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
-
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 // 피팅 결과(`FitResult`)를 창에 보일 표로 요약합니다 — 부품별 잘린 면 비율 · 조임 강도, 관통 점 수 · 깊이. 보기 전용이며 ImGui 와 씬을 모릅니다. 피팅은 몸 메시와 부품 형상(`AppearanceGeometry`)이 있어야 풀 수 있다. 이 요약은 푼 결과를 받아 읽기만 하므로, 풀어서 넘기는 일(슬라이더를 놓을 때 한 번 계산)은 미리보기 씬이 붙은 뒤의 일이다. 보정 조각 작성은 이 창의 범위 밖이다(설계 문서 "결정과 위험").
 namespace sw
@@ -118,16 +117,6 @@ namespace sw::editor
     class CharacterEditorViewModel final : public EditorDocumentModel<CharacterSocketDocument>
     {
     public:
-        /** @brief 활성 게임 팩의 캐릭터 편집 데이터 상태입니다. */
-        ENUM()
-        enum class PackDataState : uint8
-        {
-            Unread,  ///< 아직 읽지 않았다
-            Missing, ///< 이 게임 팩에는 캐릭터 편집 데이터가 없다
-            Invalid, ///< 경로를 만들 수 없거나 파일을 읽지 못했다(`getPackDataMessage`)
-            Ready,   ///< 경로 칸을 채웠다
-        };
-
         /** @brief 위젯 · 기즈모를 끄는 중인지 읽는 함수입니다. 모델 다섯이 같은 형식을 쓴다(`EditorDocumentState::InteractionDelegate`). */
         using InteractionDelegate = SocketEditModel::InteractionDelegate;
 
@@ -150,7 +139,7 @@ namespace sw::editor
          * @details 팩에 파일이 없으면 `Missing`, 못 읽으면 `Invalid` 이고, 창은 탭 대신 그 상태를 보인다(다른 게임의 경로로 대체하지 않는다).
          */
         void                 ensurePackData();
-        PackDataState        getPackDataState() const { return _packDataState; }
+        optional<ReadResult> getPackDataState() const { return _packDataState; }
         const string&        getPackDataPath() const { return _packDataPath; }
         const string&        getPackDataMessage() const { return _packDataMessage; }
         const hashed_string& getPreviewPresetID() const { return _previewPresetID; }
@@ -303,10 +292,10 @@ namespace sw::editor
         void flushEdits();
 
     private:
-        /** @brief @p path 의 소켓 파일을 새 표에 읽습니다. 빈 경로 · 디스크에 없는 파일은 새 문서(`Missing`)이고, 읽지 못하면 `Malformed` 입니다. */
-        ToolAssetLoadResult readDocument( string_view path, CharacterSocketDocument& outStaged, string& outStatus ) const override;
+        /** @brief @p path 의 소켓 파일을 새 표에 읽습니다. 빈 경로 · 디스크에 없는 파일은 새 문서(`Missing`)이고, 읽지 못하면 `Invalid` 입니다. */
+        expected<ReadResult, string> readDocument( string_view path, CharacterSocketDocument& outStaged, string& outStatus ) const override;
         /** @brief 읽은 표를 넘겨받고 경로 칸 · 연 파일을 @p path 로 맞추며 고른 소켓 · 외부 변경 표시를 비웁니다. */
-        void applyDocument( string_view path, CharacterSocketDocument&& staged, ToolAssetLoadResult result ) noexcept override;
+        void applyDocument( string_view path, CharacterSocketDocument&& staged, ReadResult result ) noexcept override;
         /** @brief 에셋 id @p assetPath 의 몸 데이터 파일을 @p model 에 엽니다. 못 열면 상태 줄에 남깁니다. @p inoutOpenedAsset 은 마지막으로 열었거나 열기에 실패한 에셋 id 이고, 같은 id 면 아무것도 하지 않고 돌아옵니다. */
         void openBodyDataFile( BodyDataEditModel& model, string_view assetPath, string& inoutOpenedAsset );
         /** @brief 애니메이션 셋의 클립 이름을 모읍니다. */
@@ -357,7 +346,7 @@ namespace sw::editor
         string                                  _packDataMessage;  ///< `Invalid` 의 이유
         hashed_string                           _previewPresetID;  ///< 팩 데이터의 미리보기 몸 프리셋(선택에 기준 프리셋이 없을 때)
         hashed_string                           _previewWipeEvent; ///< 팩 데이터의 미리보기 몸 닦기 이벤트(비면 닦지 않는다)
-        PackDataState                           _packDataState;
+        optional<ReadResult>                    _packDataState;
         uint8                                   _bClipNamesLoaded : 1; ///< 클립 이름을 한 번 모았다(팩 데이터가 바뀌면 다시 모은다)
         uint8                                   _bTypeTableReady  : 1;
         uint8                                   _bDatabaseLoaded  : 1;

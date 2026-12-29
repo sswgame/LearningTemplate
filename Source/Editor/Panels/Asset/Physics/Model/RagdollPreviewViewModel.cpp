@@ -208,21 +208,18 @@ namespace sw::editor
             commitBodyProperty( *pProp );
     }
 
-    ToolAssetLoadResult RagdollPreviewViewModel::readDocument( string_view path, RagdollPreviewDocument& outStaged, string& outStatus ) const
+    expected<ReadResult, string> RagdollPreviewViewModel::readDocument( string_view path, RagdollPreviewDocument& outStaged, string& /*outStatus*/ ) const
     {
         outStaged._pAsset = SharedAssetCache<PhysicsAsset>::load( path ).snapshot();
         if ( outStaged._pAsset == nullptr )
-        {
-            outStatus = SW_LOCKEY( "EdStatus", "PhysicsAssetReadFailed" );
-            return ToolAssetLoadResult::Malformed;
-        }
+            return unexpected( SW_LOCKEY( "EdStatus", "PhysicsAssetReadFailed" ) );
         const optional<DiskPath> diskPath = EditorPaths::resolveWritePath( path );
         outStaged._diskPath               = diskPath.has_value() ? *diskPath : DiskPath{};
         outStaged._bTextRead              = diskPath.has_value() && FileUtil::readTextFile( *diskPath, outStaged._text ).has_value() ? SW_TRUE : SW_FALSE;
-        return ToolAssetLoadResult::Loaded;
+        return ReadResult::Read;
     }
 
-    void RagdollPreviewViewModel::applyDocument( string_view path, RagdollPreviewDocument&& staged, ToolAssetLoadResult /*result*/ ) noexcept
+    void RagdollPreviewViewModel::applyDocument( string_view path, RagdollPreviewDocument&& staged, ReadResult /*result*/ ) noexcept
     {
         RagdollPreviewViewModelInternal::fillRows( *staged._pAsset, _bodyRows );
         _selectedBody.clear();

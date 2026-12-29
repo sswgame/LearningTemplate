@@ -152,7 +152,7 @@ namespace sw::editor
         return getSubsystem<const EngineDefaultAssets>()._debugKeyInputMap.get(); // 경로의 원본은 *.defaultassets.xml
     }
 
-    ToolAssetLoadResult InputMapViewModel::readDocument( string_view path, unique_ptr<InputMap>& outStaged, string& /*outStatus*/ ) const
+    expected<ReadResult, string> InputMapViewModel::readDocument( string_view path, unique_ptr<InputMap>& outStaged, string& /*outStatus*/ ) const
     {
         const string  pathText{ path };
         const AssetID assetID{ pathText };
@@ -162,13 +162,13 @@ namespace sw::editor
         if ( bLoaded == false )
         {
             SW_LOG_ERROR_ID( "InputMapViewModel.CouldNotReloadInputMap", "Could not reload InputMap from %# - keeping the edited bindings", pathText.c_str() );
-            return ToolAssetLoadResult::Malformed;
+            return ReadResult::Invalid;
         }
         SW_LOG_INFO_ID( "InputMapViewModel.ReloadedInputMap", "Reloaded InputMap from %#", pathText.c_str() );
-        return ToolAssetLoadResult::Loaded;
+        return ReadResult::Read;
     }
 
-    void InputMapViewModel::applyDocument( string_view /*path*/, unique_ptr<InputMap>&& staged, ToolAssetLoadResult /*result*/ ) noexcept
+    void InputMapViewModel::applyDocument( string_view /*path*/, unique_ptr<InputMap>&& staged, ReadResult /*result*/ ) noexcept
     {
         _pInputMap       = std::move( staged ); // 입력 매니저는 다음 `update` 가 붙인다
         _bConflictsFresh = SW_FALSE;            // 새 맵의 번호는 옛 맵과 우연히 같을 수 있다
@@ -179,7 +179,7 @@ namespace sw::editor
             _selectedAction.clear();
     }
 
-    ToolAssetLoadResult InputMapViewModel::openDocument( AssetWriter& writer, string_view path )
+    ReadResult InputMapViewModel::openDocument( AssetWriter& writer, string_view path )
     {
         // 묶음의 원본은 문서 패널이 모르는 파일이라 기준을 여기서 뜬다. 읽기 바로 앞이라 읽는 사이에 바뀐 것은 첫 저장이 거절한다.
         vector<AssetID> assets;

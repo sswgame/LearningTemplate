@@ -164,7 +164,7 @@ namespace sw::editor
          * @brief 문서를 여는 길입니다. 묶음이면 원본마다 @p writer 에 디스크 기준을 뜬 뒤 읽습니다(바깥에서 고친 원본을 저장이 말없이 덮지 않는다).
          * @details 읽기는 기반의 `loadDocument( path )` 다. 새 맵에 읽어 다 읽었을 때만 바꾸므로, 읽지 못하면 편집 중인 바인딩이 그대로다.
          */
-        [[nodiscard]] ToolAssetLoadResult openDocument( AssetWriter& writer, string_view path );
+        [[nodiscard]] ReadResult openDocument( AssetWriter& writer, string_view path );
         /**
          * @brief 맵 경로 @p path(문서 패널의 열린 경로)에 에셋의 기본 바인딩(`<InputMap>`)을 씁니다.
          * @details 경로가 게임 설정 파일(`*.gamesettings.xml`)이면 입력 맵 묶음을 고치는 중이다. 액션은 그것을 마지막으로 정한 파일로 돌아가고, 고치지 않은 파일은 쓰지 않습니다.
@@ -336,9 +336,9 @@ namespace sw::editor
         /** @brief 이번 프레임의 스틱 · 트리거 · 마우스 변화량을 그래프 고리 버퍼에 담습니다. */
         void sampleInput( InputSubsystem& input );
         /** @brief @p path 의 맵을 새 맵에 읽습니다. 묶음 읽기는 실패하면 맵을 비우므로(`InputMap::loadSources`) 열린 맵에는 읽지 않는다. */
-        ToolAssetLoadResult readDocument( string_view path, unique_ptr<InputMap>& outStaged, string& outStatus ) const override;
+        expected<ReadResult, string> readDocument( string_view path, unique_ptr<InputMap>& outStaged, string& outStatus ) const override;
         /** @brief 읽은 맵을 받고, 키 잡기를 그만두고, 새 맵에 없는 액션의 고름을 풉니다. */
-        void applyDocument( string_view path, unique_ptr<InputMap>&& staged, ToolAssetLoadResult result ) noexcept override;
+        void applyDocument( string_view path, unique_ptr<InputMap>&& staged, ReadResult result ) noexcept override;
         /** @brief 묶음 @p path 의 파일마다 고친 몫을 원래 자리에 씁니다. 바깥에서 바뀐 파일이 하나라도 있으면 아무것도 쓰지 않고 `Refused` 입니다. */
         [[nodiscard]] AssetWriteResult saveSources( AssetWriter& writer, string_view path ) const;
         /** @brief @p bChanged 면 편집을 알리고(`DocumentEditRecorder` — 미저장 · 되돌리기는 문서 패널이 든다) 그대로 돌려줍니다. */

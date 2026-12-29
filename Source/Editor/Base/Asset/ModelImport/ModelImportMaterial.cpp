@@ -378,17 +378,17 @@ namespace sw::editor
         return true;
     }
 
-    VrmFirstPersonMode ModelImportMaterial::findFirstPersonMode( const cgltf_data& data, const VrmAvatarDef& avatar, const cgltf_mesh* pMesh )
+    optional<MeshViewVisibility> ModelImportMaterial::findFirstPersonMode( const cgltf_data& data, const VrmAvatarDef& avatar, const cgltf_mesh* pMesh )
     {
         if ( pMesh == nullptr )
-            return VrmFirstPersonMode::Auto;
+            return nullopt;
         const string name = ModelImportUtil::makeMeshName( data, *pMesh );
         for ( const VrmFirstPersonMesh& annotated : avatar._firstPersonMeshes )
         {
             if ( string_view( annotated._mesh ) == name )
                 return annotated._mode;
         }
-        return VrmFirstPersonMode::Auto;
+        return nullopt;
     }
 
     bool ModelImportMaterial::triangleTouchesHead( const ModelImportUtil::ImportMesh& body, const vector<uint8>& headBones, size_t triangle )
@@ -443,7 +443,7 @@ namespace sw::editor
         vector<uint32>   keys( triangleCount, kNoSection );
         uint32           noMaterialCount{ 0 };
         // 1인칭 가시성은 glTF 메시마다 하나다 — 메시마다 한 번 찾아 둔다(삼각형마다 메시 이름을 짓고 표를 훑으면 삼각형 수 × 표 길이다).
-        vector<VrmFirstPersonMode> meshModes( data.meshes_count );
+        vector<optional<MeshViewVisibility>> meshModes( data.meshes_count );
         for ( cgltf_size meshIndex = 0; meshIndex < data.meshes_count; ++meshIndex )
         {
             meshModes[meshIndex] = findFirstPersonMode( data, inoutResult._avatar, &data.meshes[meshIndex] );
@@ -456,15 +456,11 @@ namespace sw::editor
                 ++noMaterialCount;
                 continue;
             }
-            const cgltf_mesh* const  pSourceMesh = triangle < inoutBody._triangleSourceMeshes.size() ? inoutBody._triangleSourceMeshes[triangle] : nullptr;
-            const VrmFirstPersonMode mode        = pSourceMesh != nullptr ? meshModes[static_cast<size_t>( pSourceMesh - data.meshes )] : VrmFirstPersonMode::Auto;
-            const bool               bAutoHead   = mode == VrmFirstPersonMode::Auto && triangleTouchesHead( inoutBody, headBones, triangle );
-            MeshViewVisibility       visibility  = MeshViewVisibility::Both;
-            if ( mode == VrmFirstPersonMode::ThirdPersonOnly || bAutoHead )
-                visibility = MeshViewVisibility::ThirdPersonOnly;
-            else if ( mode == VrmFirstPersonMode::FirstPersonOnly )
-                visibility = MeshViewVisibility::FirstPersonOnly;
-            keys[triangle] = static_cast<uint32>( pMaterial - data.materials ) * kVisibilityCount + static_cast<uint32>( visibility );
+            const cgltf_mesh* const            pSourceMesh = triangle < inoutBody._triangleSourceMeshes.size() ? inoutBody._triangleSourceMeshes[triangle] : nullptr;
+            const optional<MeshViewVisibility> mode        = pSourceMesh != nullptr ? meshModes[static_cast<size_t>( pSourceMesh - data.meshes )] : nullopt;
+            const bool                         bAutoHead   = mode == nullopt && triangleTouchesHead( inoutBody, headBones, triangle );
+            const MeshViewVisibility           visibility  = bAutoHead ? MeshViewVisibility::ThirdPersonOnly : mode.value_or( MeshViewVisibility::Both );
+            keys[triangle]                                 = static_cast<uint32>( pMaterial - data.materials ) * kVisibilityCount + static_cast<uint32>( visibility );
         }
         if ( noMaterialCount > 0 )
             SW_LOG_WARNING_ID( "ModelImporter.VRMModelTrianglesNo", "Model with material sections: %# triangles have no material - no mesh section draws them", noMaterialCount );

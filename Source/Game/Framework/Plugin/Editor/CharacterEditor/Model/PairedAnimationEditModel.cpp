@@ -52,28 +52,24 @@ namespace sw::editor
                              std::move( readInteraction ) );
     }
 
-    ToolAssetLoadResult PairedAnimationEditModel::readDocument( string_view path, PairedAnimationContentDef& outStaged, string& outStatus ) const
+    expected<ReadResult, string> PairedAnimationEditModel::readDocument( string_view path, PairedAnimationContentDef& outStaged, string& outStatus ) const
     {
         const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().toDiskPath( path );
         if ( diskPath.has_value() == false )
-        {
-            outStatus = SW_LOCKEYFORMAT( "EdPlugin", "PairedAnimNoDiskFile", TextArgumentList().addText( "path", path ) );
-            return ToolAssetLoadResult::Malformed;
-        }
+            return unexpected( SW_LOCKEYFORMAT( "EdPlugin", "PairedAnimNoDiskFile", TextArgumentList().addText( "path", path ) ) );
         string             text;
         PairedAnimationDef loaded;
         if ( FileUtil::readTextFile( *diskPath, text ).has_value() == false || loaded.loadFromDetachedText( text, diskPath->str() ) == false )
         {
             SW_LOG_WARNING_ID( "PairedAnimationEditModel.PairedAnimationFileCould", "Paired animation file could not be read: %#", string( diskPath->str() ).c_str() );
-            outStatus = SW_LOCKEYFORMAT( "EdPlugin", "PairedAnimUnreadable", TextArgumentList().addText( "path", diskPath->str() ) );
-            return ToolAssetLoadResult::Malformed;
+            return unexpected( SW_LOCKEYFORMAT( "EdPlugin", "PairedAnimUnreadable", TextArgumentList().addText( "path", diskPath->str() ) ) );
         }
         outStaged = loaded.getContent();
         outStatus = SW_LOCKEY( "EdPlugin", "PairedAnimLoaded" );
-        return ToolAssetLoadResult::Loaded;
+        return ReadResult::Read;
     }
 
-    void PairedAnimationEditModel::applyDocument( string_view /*path*/, PairedAnimationContentDef&& staged, ToolAssetLoadResult /*result*/ ) noexcept
+    void PairedAnimationEditModel::applyDocument( string_view /*path*/, PairedAnimationContentDef&& staged, ReadResult /*result*/ ) noexcept
     {
         _content = std::move( staged );
         _state.reset( saveToString() );

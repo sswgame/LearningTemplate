@@ -38,7 +38,7 @@ namespace
     {
         SW_EXPECT_TRUE( FileUtil::writeFile( domain.makeDiskPath( pFileName ), kProfileText ).has_value() );
         const string assetID = test::EditorScratchDomain::makeID( pFileName );
-        SW_EXPECT_TRUE( model.loadDocument( assetID ) == ToolAssetLoadResult::Loaded );
+        SW_EXPECT_TRUE( model.loadDocument( assetID ) == ReadResult::Read );
         return assetID;
     }
 
@@ -96,7 +96,7 @@ SW_TEST_CASE( DestructionPreviewViewModelTest, OpensTheFileTextAndMissingIsANewD
 
     DestructionPreviewViewModel fresh;
     fresh.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
-    SW_EXPECT_TRUE( fresh.loadDocument( test::EditorScratchDomain::makeID( "not_there.destruction.xml" ) ) == ToolAssetLoadResult::Missing );
+    SW_EXPECT_TRUE( fresh.loadDocument( test::EditorScratchDomain::makeID( "not_there.destruction.xml" ) ) == ReadResult::Missing );
     const DestructionProfile defaults{};
     const DestructionProfile created = readProfile( fresh.captureText() );
     SW_EXPECT_NEAR( defaults._root._density, created._root._density, 1e-3f );
@@ -212,7 +212,7 @@ SW_TEST_CASE( DestructionPreviewViewModelTest, SavedProfileRoundTripsToTheSameBy
 
     DestructionPreviewViewModel reopened;
     reopened.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
-    SW_REQUIRE_TRUE( reopened.loadDocument( assetID ) == ToolAssetLoadResult::Loaded );
+    SW_REQUIRE_TRUE( reopened.loadDocument( assetID ) == ReadResult::Read );
     SW_REQUIRE_EQUAL( size_t{ 3 }, reopened.getStrainThresholdList().size() );
     SW_EXPECT_NEAR( 45.5f, reopened.getStrainThresholdList()[0], 1e-4f );
     SW_REQUIRE_TRUE( reopened.saveDocument( writer, *diskPath ) );

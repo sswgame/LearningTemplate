@@ -46,7 +46,7 @@ SW_TEST_CASE( PairedAnimationEditModelTest, LoadAndRemoveClearNotifySelection )
     constexpr const utf8*    kAsset = "common/animation/bow/bow_shoot.pairedanim.xml"; // 알림 ReleaseArrow 하나
     CommandStack             modelStack{ kTestLimit };
     PairedAnimationEditModel model{ modelStack };
-    SW_REQUIRE_TRUE( model.loadDocument( kAsset ) == ToolAssetLoadResult::Loaded );
+    SW_REQUIRE_TRUE( model.loadDocument( kAsset ) == ReadResult::Read );
     SW_REQUIRE_EQUAL( size_t{ 1 }, model.getContent()._notifies.size() );
     SW_EXPECT_EQUAL( -1, model.getSelectedNotify() );
 
@@ -54,7 +54,7 @@ SW_TEST_CASE( PairedAnimationEditModelTest, LoadAndRemoveClearNotifySelection )
     SW_EXPECT_EQUAL( -1, model.getSelectedNotify() );
     model.selectNotify( 0 );
     SW_EXPECT_EQUAL( 0, model.getSelectedNotify() );
-    SW_REQUIRE_TRUE( model.loadDocument( kAsset ) == ToolAssetLoadResult::Loaded );
+    SW_REQUIRE_TRUE( model.loadDocument( kAsset ) == ReadResult::Read );
     SW_EXPECT_EQUAL( -1, model.getSelectedNotify() );
 
     model.selectNotify( 0 );

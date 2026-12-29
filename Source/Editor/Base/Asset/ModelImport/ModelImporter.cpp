@@ -971,10 +971,10 @@ namespace sw::editor
             /** @brief 결과 파일 @p path 가 @p stemKeySet 가운데 한 원본의 것(`.mesh` · `.fracture` · 옆 폴더 안)인지 봅니다. */
             static bool matchesStem( const string& path, const unordered_set<string>& stemKeySet )
             {
-                const EditorFileTransaction::StemMatch hit = EditorFileTransaction::findStemMatch( path, stemKeySet );
-                if ( hit == EditorFileTransaction::StemMatch::File )
+                const optional<FileEntryType> hit = EditorFileTransaction::findStemMatch( path, stemKeySet );
+                if ( hit == FileEntryType::File )
                     return MeshAssetFormat::isMeshAssetPath( path ) || StringUtil::endsWith( path, FractureAsset::kExtension );
-                return hit == EditorFileTransaction::StemMatch::Folder;
+                return hit == FileEntryType::Folder;
             }
 
             /** @brief 부착 메시를 옆 폴더에 쓰고 @p inoutResult 의 스켈레톤에 부착 표를 싣습니다. 쓰기에 실패하면 오류를 남기고 false 입니다. */

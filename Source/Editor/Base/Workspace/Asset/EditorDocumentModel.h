@@ -8,6 +8,7 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 
 #include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"
@@ -28,17 +29,20 @@ namespace sw::editor
     {
     public:
         /**
-         * @brief @p path 의 문서를 새 값에 읽고, `Loaded` · `Missing`(새 문서)이면 넘겨받습니다.
-         * @return `Malformed` 면 열린 문서 · 고름 · 경로가 부르기 전 그대로입니다. 상태 줄만 읽기가 쓴 글로 바뀝니다.
+         * @brief @p path 의 문서를 새 값에 읽고, `Read` · `Missing`(새 문서)이면 넘겨받습니다.
+         * @return `Invalid` 면 열린 문서 · 고름 · 경로가 부르기 전 그대로입니다. 상태 줄만 읽기가 쓴 글로 바뀝니다.
          */
-        [[nodiscard]] ToolAssetLoadResult loadDocument( string_view path )
+        [[nodiscard]] ReadResult loadDocument( string_view path )
         {
-            TDocument                 staged{};
-            string                    status;
-            const ToolAssetLoadResult result = readDocument( path, staged, status );
+            TDocument                    staged{};
+            string                       status;
+            expected<ReadResult, string> read = readDocument( path, staged, status );
+            if ( read.has_value() == false )
+                status = std::move( read.error() );
+            const ReadResult result = read.value_or( ReadResult::Invalid );
             if ( status.empty() == false )
                 _status = std::move( status );
-            if ( result != ToolAssetLoadResult::Malformed )
+            if ( result != ReadResult::Invalid )
                 applyDocument( path, std::move( staged ), result );
             return result;
         }
@@ -70,12 +74,12 @@ namespace sw::editor
     private:
         /**
          * @brief @p path 를 @p outStaged 에 읽습니다. 열린 문서는 볼 수만 있습니다.
-         * @param outStatus 상태 줄에 보일 글입니다. 비워 두면 상태 줄은 그대로입니다.
-         * @return `Loaded`(읽었다) · `Missing`(없는 파일, @p outStaged 를 새 문서로 채운다) · `Malformed`(읽지 못했다) 중 하나입니다.
+         * @param outStatus 읽었거나 새 문서일 때 상태 줄에 보일 글입니다. 비워 두면 상태 줄은 그대로입니다.
+         * @return `Read`(읽었다) · `Missing`(없는 파일, @p outStaged 를 새 문서로 채운다) · `Invalid`(읽지 못했고 까닭은 읽은 쪽이 이미 남겼다) 중 하나이고, 오류는 읽지 못한 까닭(상태 줄 글)입니다.
          */
-        virtual ToolAssetLoadResult readDocument( string_view path, TDocument& outStaged, string& outStatus ) const = 0;
-        /** @brief 읽은 값 @p staged 를 열린 문서로 넘겨받고 고름 · 편집 기록을 새 문서에 맞춥니다. @p result 는 `Loaded` 나 `Missing` 입니다. */
-        virtual void applyDocument( string_view path, TDocument&& staged, ToolAssetLoadResult result ) noexcept = 0;
+        virtual expected<ReadResult, string> readDocument( string_view path, TDocument& outStaged, string& outStatus ) const = 0;
+        /** @brief 읽은 값 @p staged 를 열린 문서로 넘겨받고 고름 · 편집 기록을 새 문서에 맞춥니다. @p result 는 `Read` 나 `Missing` 입니다. */
+        virtual void applyDocument( string_view path, TDocument&& staged, ReadResult result ) noexcept = 0;
 
     protected:
         // 상태 줄은 읽기 단계(const)도 실패 문구를 남겨야 해 기반이 든다. 파생은 저장 · 편집 결과를 여기에 바로 쓴다.

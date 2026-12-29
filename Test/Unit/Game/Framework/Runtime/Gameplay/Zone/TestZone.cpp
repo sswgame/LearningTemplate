@@ -183,7 +183,7 @@ SW_TEST_CASE( ZoneTest, ShippedZoneDataActionsCompile )
     for ( const utf8* pFolder : { "common/zones", "game/zones/hub", "dev/common/zones", "dev/editor/zones", "dev/game/zones" } )
     {
         vector<AssetID> zones;
-        SW_REQUIRE_TRUE( AssetIO::collectAssets( AssetID{ pFolder }, ".xml", zones ) == AssetFolderListing::Listed );
+        SW_REQUIRE_TRUE( AssetIO::collectAssets( AssetID{ pFolder }, ".xml", zones ) == ReadResult::Read );
         SW_EXPECT_FALSE( zones.empty() );
         for ( const AssetID& zoneID : zones )
         {
@@ -204,12 +204,12 @@ SW_TEST_CASE( ZoneTest, EnterAndExitActionsKeepTheirSource )
     ZoneFixture fixture;
     ZoneProfile profile;
     profile._modules.push_back( ZoneFixture::makeModule( "root", "Action", {
-                                                                                  {"on",                                    "Enter"},
-                                                                                  {"do", "ability.applyEffect(effect=GE_Test_Root)"}
+                                                                               {"on",                                    "Enter"},
+                                                                               {"do", "ability.applyEffect(effect=GE_Test_Root)"}
     } ) );
     profile._modules.push_back( ZoneFixture::makeModule( "release", "Action", {
-                                                                                     {"on",                   "Exit"},
-                                                                                     {"do", "ability.removeEffect()"}
+                                                                                  {"on",                   "Exit"},
+                                                                                  {"do", "ability.removeEffect()"}
     } ) );
     ZoneCompiledProfile compiled;
     SW_REQUIRE_TRUE( compiled.compile( profile, "test", &fixture._catalog ) );
@@ -239,12 +239,12 @@ SW_TEST_CASE( ZoneTest, RiderRoleFollowsMountingInside )
     ZoneFixture fixture;
     ZoneProfile profile;
     profile._modules.push_back( ZoneFixture::makeModule( "root", "Action", {
-                                                                                  {"on",                                    "Enter"},
-                                                                                  {"do", "ability.applyEffect(effect=GE_Test_Root)"}
+                                                                               {"on",                                    "Enter"},
+                                                                               {"do", "ability.applyEffect(effect=GE_Test_Root)"}
     } ) );
     profile._modules.push_back( ZoneFixture::makeModule( "release", "Action", {
-                                                                                     {"on",                   "Exit"},
-                                                                                     {"do", "ability.removeEffect()"}
+                                                                                  {"on",                   "Exit"},
+                                                                                  {"do", "ability.removeEffect()"}
     } ) );
     for ( ZoneBehaviorDef& module : profile._modules )
     {
@@ -291,8 +291,8 @@ SW_TEST_CASE( ZoneTest, SpawnInsideEntersOnceAndDestroyedExitsOnce )
     ZoneFixture fixture;
     ZoneProfile profile;
     profile._modules.push_back( ZoneFixture::makeModule( "root", "Action", {
-                                                                                  {"on",                                    "Enter"},
-                                                                                  {"do", "ability.applyEffect(effect=GE_Test_Root)"}
+                                                                               {"on",                                    "Enter"},
+                                                                               {"do", "ability.applyEffect(effect=GE_Test_Root)"}
     } ) );
     ZoneCompiledProfile compiled;
     SW_REQUIRE_TRUE( compiled.compile( profile, "test", &fixture._catalog ) );
@@ -322,21 +322,21 @@ SW_TEST_CASE( ZoneTest, ConditionTransitionsFireOnceWithDelay )
     ZoneFixture fixture;
     ZoneProfile profile;
     profile._modules.push_back( ZoneFixture::makeModule( "engulf", "Action", {
-                                                                                    {   "on",                                   "Became"},
-                                                                                    {"delay",                                        "1"},
-                                                                                    {   "do", "ability.applyEffect(effect=GE_Test_Root)"}
+                                                                                 {   "on",                                   "Became"},
+                                                                                 {"delay",                                        "1"},
+                                                                                 {   "do", "ability.applyEffect(effect=GE_Test_Root)"}
     },
-                                                            "zoneDepth01 >= 0.5" ) );
+                                                         "zoneDepth01 >= 0.5" ) );
     profile._modules.push_back( ZoneFixture::makeModule( "free", "Action", {
-                                                                                  {"on",                                      "Lost"},
-                                                                                  {"do", "ability.removeEffect(effect=GE_Test_Root)"}
+                                                                               {"on",                                      "Lost"},
+                                                                               {"do", "ability.removeEffect(effect=GE_Test_Root)"}
     },
-                                                            "zoneDepth01 >= 0.5" ) );
+                                                         "zoneDepth01 >= 0.5" ) );
     profile._modules.push_back( ZoneFixture::makeModule( "tick", "Action", {
-                                                                                  {      "on",                                                                            "Stay"},
-                                                                                  {"interval",                                                                             "0.5"},
-                                                                                  {  "damage",                                                                               "1"},
-                                                                                  {      "do", "ability.applyEffect(effect=GE_Test_Burn, setByCaller=Data.Damage, value=damage)"}
+                                                                               {      "on",                                                                            "Stay"},
+                                                                               {"interval",                                                                             "0.5"},
+                                                                               {  "damage",                                                                               "1"},
+                                                                               {      "do", "ability.applyEffect(effect=GE_Test_Burn, setByCaller=Data.Damage, value=damage)"}
     } ) );
     ZoneCompiledProfile compiled;
     SW_REQUIRE_TRUE( compiled.compile( profile, "test", &fixture._catalog ) );
@@ -372,18 +372,18 @@ SW_TEST_CASE( ZoneTest, ModulesSkipATargetDestroyedByAnEarlierModule )
         ZoneFixture fixture;
         ZoneProfile profile;
         profile._modules.push_back( ZoneFixture::makeModule( "farewell", "Action", {
-                                                                                          {    "on",                                                                            "Exit"},
-                                                                                          {"damage",                                                                               "1"},
-                                                                                          {    "do", "ability.applyEffect(effect=GE_Test_Burn, setByCaller=Data.Damage, value=damage)"}
+                                                                                       {    "on",                                                                            "Exit"},
+                                                                                       {"damage",                                                                               "1"},
+                                                                                       {    "do", "ability.applyEffect(effect=GE_Test_Burn, setByCaller=Data.Damage, value=damage)"}
         } ) );
         profile._modules.push_back( ZoneFixture::makeModule( "crush", "Action", {
-                                                                                       {"on",            "Enter"},
-                                                                                       {"do", "object.destroy()"}
+                                                                                    {"on",            "Enter"},
+                                                                                    {"do", "object.destroy()"}
         } ) );
         profile._modules.push_back( ZoneFixture::makeModule( "scorch", "Action", {
-                                                                                        {    "on",                                                                           "Enter"},
-                                                                                        {"damage",                                                                              "10"},
-                                                                                        {    "do", "ability.applyEffect(effect=GE_Test_Burn, setByCaller=Data.Damage, value=damage)"}
+                                                                                     {    "on",                                                                           "Enter"},
+                                                                                     {"damage",                                                                              "10"},
+                                                                                     {    "do", "ability.applyEffect(effect=GE_Test_Burn, setByCaller=Data.Damage, value=damage)"}
         } ) );
         for ( ZoneBehaviorDef& module : profile._modules )
         {
@@ -431,7 +431,7 @@ SW_TEST_CASE( ZoneTest, ModulesSkipATargetDestroyedByAnEarlierModule )
         { return pAbility->getAttributeValue( ZoneFixture::kBurn ).value_or( -1.0f ); };
 
         step( true );
-        SW_REQUIRE_TRUE( pVictim->isDestroyed() ); // 둘째 모듈이 지웠고
+        SW_REQUIRE_TRUE( pVictim->isDestroyed() );       // 둘째 모듈이 지웠고
         SW_REQUIRE_FALSE( pVictim->isPendingDestroy() ); // 되감기가 맡아 핸들은 산다
         SW_EXPECT_NEAR( 0.0f, readBurn(), 1.0e-4f );     // 셋째 모듈은 부르지 않는다
 
@@ -450,10 +450,10 @@ SW_TEST_CASE( ZoneTest, ProcessorReadsParamSlotsAfterRecompile )
     ZoneFixture fixture;
     ZoneProfile profile;
     profile._modules.push_back( ZoneFixture::makeModule( "tick", "Action", {
-                                                                                  {  "damage",                                                                               "2"},
-                                                                                  {      "do", "ability.applyEffect(effect=GE_Test_Burn, setByCaller=Data.Damage, value=damage)"},
-                                                                                  {"interval",                                                                               "1"},
-                                                                                  {      "on",                                                                            "Stay"}
+                                                                               {  "damage",                                                                               "2"},
+                                                                               {      "do", "ability.applyEffect(effect=GE_Test_Burn, setByCaller=Data.Damage, value=damage)"},
+                                                                               {"interval",                                                                               "1"},
+                                                                               {      "on",                                                                            "Stay"}
     } ) );
     ZoneCompiledProfile compiled;
     SW_REQUIRE_TRUE( compiled.compile( profile, "test", &fixture._catalog ) );
@@ -464,10 +464,10 @@ SW_TEST_CASE( ZoneTest, ProcessorReadsParamSlotsAfterRecompile )
     fixture.leave( first, compiled, "volume:Tick" );
 
     profile._modules[0] = ZoneFixture::makeModule( "tick", "Action", {
-                                                                            {      "on",                                                                            "Stay"},
-                                                                            {"interval",                                                                               "0"},
-                                                                            {  "damage",                                                                               "3"},
-                                                                            {      "do", "ability.applyEffect(effect=GE_Test_Burn, setByCaller=Data.Damage, value=damage)"}
+                                                                         {      "on",                                                                            "Stay"},
+                                                                         {"interval",                                                                               "0"},
+                                                                         {  "damage",                                                                               "3"},
+                                                                         {      "do", "ability.applyEffect(effect=GE_Test_Burn, setByCaller=Data.Damage, value=damage)"}
     } );
     SW_REQUIRE_TRUE( compiled.compile( profile, "test", &fixture._catalog ) );
     ZoneTracker second;
@@ -482,15 +482,15 @@ SW_TEST_CASE( ZoneTest, PhysicsFieldPublishesForceFieldSamples )
     ZoneFixture fixture;
     ZoneProfile profile;
     profile._modules.push_back( ZoneFixture::makeModule( "lift", "PhysicsField", {
-                                                                                        {   "direction", "Uniform"},
-                                                                                        {        "axis",   "0,2,0"},
-                                                                                        {    "strength",       "3"},
-                                                                                        {"gravityScale",       "0"},
-                                                                                        {        "drag",     "0.8"}
+                                                                                     {   "direction", "Uniform"},
+                                                                                     {        "axis",   "0,2,0"},
+                                                                                     {    "strength",       "3"},
+                                                                                     {"gravityScale",       "0"},
+                                                                                     {        "drag",     "0.8"}
     } ) );
     profile._modules.push_back( ZoneFixture::makeModule( "swirl", "PhysicsField", {
-                                                                                         {"direction",                 "Swirl"},
-                                                                                         { "strength", "6 + 6 * zoneDepth01"}
+                                                                                      {"direction",               "Swirl"},
+                                                                                      { "strength", "6 + 6 * zoneDepth01"}
     } ) );
     ZoneCompiledProfile compiled;
     SW_REQUIRE_TRUE( compiled.compile( profile, "test", &fixture._catalog ) );
@@ -517,11 +517,11 @@ SW_TEST_CASE( ZoneTest, PhysicsFieldPublishesForceFieldSamples )
 /** @brief [ZoneTest] 경우 목록은 처음 맞는 하나만 하고, 수치 칸의 식은 대상 속성을 읽는다(저항 0.25 → 20 × 0.75 = 15) */
 SW_TEST_CASE( ZoneTest, FirstMatchingCaseAndExpressionValues )
 {
-    ZoneFixture   fixture;
-    ZoneProfile   profile;
+    ZoneFixture     fixture;
+    ZoneProfile     profile;
     ZoneBehaviorDef burn = ZoneFixture::makeModule( "burn", "Action", {
-                                                                        {    "on",                                        "Enter"},
-                                                                        {"damage", "20 * (1 - zoneAttribute(Target, FireResist))"}
+                                                                          {    "on",                                        "Enter"},
+                                                                          {"damage", "20 * (1 - zoneAttribute(Target, FireResist))"}
     } );
     burn._cases.push_back( ZoneFixture::makeCase( "immune", "tag(State.Fireproof)", "" ) );
     burn._cases.push_back( ZoneFixture::makeCase( "burn", "", "ability.applyEffect(effect=GE_Test_Burn, setByCaller=Data.Damage, value=damage)" ) );
@@ -553,7 +553,7 @@ SW_TEST_CASE( ZoneTest, AttributeReadsAreResolvedWhenLoading )
     {
         ZoneProfile profile;
         profile._modules.push_back( ZoneFixture::makeModule( "burn", "Action", {
-                                                                                      { "damage", pDamage }
+                                                                                   { "damage", pDamage }
         } ) );
         return compiled.compile( profile, "test", &fixture._catalog );
     };
@@ -587,7 +587,7 @@ SW_TEST_CASE( ZoneTest, MissingValueUsesParamDefault )
     ZoneCompiledProfile compiled;
     ZoneProfile         field;
     field._modules.push_back( ZoneFixture::makeModule( "water", "PhysicsField", {
-                                                                                       { "gravityScale", "zoneAttribute(Target, FireResist)" }
+                                                                                    { "gravityScale", "zoneAttribute(Target, FireResist)" }
     } ) );
     SW_REQUIRE_TRUE( compiled.compile( field, "test", &fixture._catalog ) );
     const ZoneCompiledParam* pGravity = compiled.getModules()[0].findParam( hashed_string( "gravityScale" ) );
@@ -597,8 +597,8 @@ SW_TEST_CASE( ZoneTest, MissingValueUsesParamDefault )
 
     ZoneProfile nav;
     nav._modules.push_back( ZoneFixture::makeModule( "mud", "NavArea", {
-                                                                              {"area",                               "Mud"},
-                                                                              {"cost", "zoneAttribute(Target, FireResist)"}
+                                                                           {"area",                               "Mud"},
+                                                                           {"cost", "zoneAttribute(Target, FireResist)"}
     } ) );
     SW_EXPECT_LOG( "Zone.NavAreaReadsTarget" );
     SW_EXPECT_FALSE( compiled.compile( nav, "test", &fixture._catalog ) );
@@ -610,14 +610,14 @@ SW_TEST_CASE( ZoneTest, KillRespectsInvulnerabilityUnlessTold )
     ZoneFixture fixture;
     ZoneProfile profile;
     profile._modules.push_back( ZoneFixture::makeModule( "kill", "Action", {
-                                                                                  {"on",         "Enter"},
-                                                                                  {"do", "health.kill()"}
+                                                                               {"on",         "Enter"},
+                                                                               {"do", "health.kill()"}
     } ) );
     ZoneCompiledProfile respectful;
     SW_REQUIRE_TRUE( respectful.compile( profile, "test", &fixture._catalog ) );
     profile._modules[0] = ZoneFixture::makeModule( "kill", "Action", {
-                                                                            {"on",                                "Enter"},
-                                                                            {"do", "health.kill(ignoreInvulnerable=true)"}
+                                                                         {"on",                                "Enter"},
+                                                                         {"do", "health.kill(ignoreInvulnerable=true)"}
     } );
     ZoneCompiledProfile ruthless;
     SW_REQUIRE_TRUE( ruthless.compile( profile, "test", &fixture._catalog ) );
@@ -746,25 +746,25 @@ SW_TEST_CASE( ZoneTest, PlacementOverridesModulesByName )
     test::declareTestFlags( { "sunk" } );
     ZoneProfile preset;
     preset._modules.push_back( ZoneFixture::makeModule( "sink", "Action", {
-                                                                                 {      "on",                "Stay"},
-                                                                                 {"interval",                "0.25"},
-                                                                                 {      "do", "flag.add(flag=sunk)"}
+                                                                              {      "on",                "Stay"},
+                                                                              {"interval",                "0.25"},
+                                                                              {      "do", "flag.add(flag=sunk)"}
     } ) );
     preset._modules.push_back( ZoneFixture::makeModule( "npcAvoid", "Blackboard", {
-                                                                                         { "key", "InDanger" }
+                                                                                      { "key", "InDanger" }
     } ) );
 
     vector<ZoneBehaviorDef> overrides;
     overrides.push_back( ZoneFixture::makeModule( "sink", "", {
-                                                                     { "interval", "1" }
+                                                                  { "interval", "1" }
     } ) ); // 느린 사구: 칸 하나만
     ZoneBehaviorDef removeAvoid;
     removeAvoid._name = hashed_string( "npcAvoid" );
     removeAvoid._op   = ZoneOverrideOp::Remove;
     overrides.push_back( removeAvoid );
     overrides.push_back( ZoneFixture::makeModule( "wet", "SurfaceChannel", {
-                                                                                  {"channel", "Wet"},
-                                                                                  {   "rate", "0.5"}
+                                                                               {"channel", "Wet"},
+                                                                               {   "rate", "0.5"}
     } ) );
 
     ZoneProfile placed = preset;
@@ -778,7 +778,7 @@ SW_TEST_CASE( ZoneTest, PlacementOverridesModulesByName )
     SW_EXPECT_FALSE( VectorUtil::containsBy<&ZoneBehaviorDef::_name>( placed._modules, hashed_string( "npcAvoid" ) ) );
     SW_EXPECT_TRUE( VectorUtil::containsBy<&ZoneBehaviorDef::_name>( placed._modules, hashed_string( "wet" ) ) );
 
-    ZoneProfile           broken = preset;
+    ZoneProfile             broken = preset;
     vector<ZoneBehaviorDef> badList{ removeAvoid, removeAvoid };
     SW_EXPECT_LOG( "Zone.OverrideModuleMissing" );
     SW_EXPECT_FALSE( broken.applyOverrides( badList, "test" ) ); // 두 번째 빼기는 없는 이름이다
@@ -830,13 +830,17 @@ SW_TEST_CASE( ZoneTest, RiverCurrentSweepsASubmergedCharacter )
 {
     GameObjectManager manager;
     GameObject*       pRiverObject = manager.createGameObject( hashed_string( "River" ) );
-    GameObject*       pWalker     = manager.createGameObject( hashed_string( "Walker" ) );
+    GameObject*       pWalker      = manager.createGameObject( hashed_string( "Walker" ) );
     SW_REQUIRE_NOT_NULL( pRiverObject );
     SW_REQUIRE_NOT_NULL( pWalker );
     WaterBodyComponent* pRiver = pRiverObject->addComponent<WaterBodyComponent>();
     SW_REQUIRE_NOT_NULL( pRiver );
     pRiver->setShape( WaterBodyShape::River );
-    pRiver->setRiverPath( { float3{ 0.0f, 4.0f, 0.0f }, float3{ 40.0f, 4.0f, 0.0f } }, 6.0f );
+    pRiver->setRiverPath( {
+                              float3{ 0.0f, 4.0f, 0.0f},
+                              float3{40.0f, 4.0f, 0.0f}
+    },
+                          6.0f );
     pRiver->setFlow( 2.0f, 0.0f );
     pRiver->setWaves( {} );
     pRiver->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
@@ -858,7 +862,7 @@ SW_TEST_CASE( ZoneTest, RiverCurrentSweepsASubmergedCharacter )
 SW_TEST_CASE( ZoneTest, TagPostProcessFadesWithTag )
 {
     ZoneFixture              fixture;
-    GameObject& owner = fixture._pHero->getOwner();
+    GameObject&              owner   = fixture._pHero->getOwner();
     TagPostProcessComponent* pScreen = owner.addComponent<TagPostProcessComponent>();
     SW_REQUIRE_TRUE( pScreen != nullptr );
     pScreen->setTag( "State.Poisoned"_tag ); // 태그는 데이터가 적는 칸이다(기본값 없음)
@@ -907,8 +911,8 @@ SW_TEST_CASE( ZoneTest, TagPostProcessFadesWithTag )
 SW_TEST_CASE( ZoneOverrideTest, ParamOverrideAndRevertLeaveNoEmptyEntry )
 {
     sw::vector<sw::ZoneBehaviorDef> overrides;
-    const sw::hashed_string       kModule{ "Burn" };
-    const sw::hashed_string       kDamage{ "damage" };
+    const sw::hashed_string         kModule{ "Burn" };
+    const sw::hashed_string         kDamage{ "damage" };
     SW_REQUIRE_TRUE( sw::ZoneBehaviorDef::setOverrideParam( overrides, kModule, kDamage, "12" ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), overrides.size() );
     SW_EXPECT_TRUE( overrides[0]._op == sw::ZoneOverrideOp::Merge );
@@ -927,7 +931,7 @@ SW_TEST_CASE( ZoneOverrideTest, ParamOverrideAndRevertLeaveNoEmptyEntry )
 SW_TEST_CASE( ZoneOverrideTest, RevertKeepsOtherPropertiesAndSkipsReplace )
 {
     sw::vector<sw::ZoneBehaviorDef> overrides;
-    const sw::hashed_string       kModule{ "Sink" };
+    const sw::hashed_string         kModule{ "Sink" };
     SW_REQUIRE_TRUE( sw::ZoneBehaviorDef::setOverrideParam( overrides, kModule, sw::hashed_string( "speed" ), "0.5" ) );
     overrides[0]._condition = "timeInside > 2";
     SW_EXPECT_TRUE( sw::ZoneBehaviorDef::revertOverrideParam( overrides, kModule, sw::hashed_string( "speed" ) ) );
@@ -1015,9 +1019,9 @@ SW_TEST_CASE( ZoneTest, SurfaceStampChecksContextParamsWhenStamping )
     ZoneFixture fixture;
     ZoneProfile profile;
     profile._modules.push_back( ZoneFixture::makeModule( "sink", "SurfaceStamp", {
-                                                                                        {     "size",              "1,1,0"},
-                                                                                        {    "depth",               "0.06"},
-                                                                                        {"fillSpeed", "0.02 * zoneDepth01"}
+                                                                                     {     "size",              "1,1,0"},
+                                                                                     {    "depth",               "0.06"},
+                                                                                     {"fillSpeed", "0.02 * zoneDepth01"}
     } ) );
     ZoneCompiledProfile compiled;
     SW_REQUIRE_TRUE( compiled.compile( profile, "test", &fixture._catalog ) );
@@ -1039,8 +1043,8 @@ SW_TEST_CASE( ZoneTest, SpawnInsideIgnoreWaitsForTheWalkIn )
     ZoneFixture fixture;
     ZoneProfile profile;
     profile._modules.push_back( ZoneFixture::makeModule( "root", "Action", {
-                                                                                  {"on",                                    "Enter"},
-                                                                                  {"do", "ability.applyEffect(effect=GE_Test_Root)"}
+                                                                               {"on",                                    "Enter"},
+                                                                               {"do", "ability.applyEffect(effect=GE_Test_Root)"}
     } ) );
     ZoneCompiledProfile compiled;
     SW_REQUIRE_TRUE( compiled.compile( profile, "test", &fixture._catalog ) );
@@ -1122,8 +1126,8 @@ SW_TEST_CASE( ZoneTest, ServerModulesRunOnlyOnTheServerWorld )
         SceneNetLinkTestBinding link( fixture._manager, role ); // 매니저보다 먼저 사라진다
         ZoneProfile             profile;
         profile._modules.push_back( ZoneFixture::makeModule( "root", "Action", {
-                                                                                      {"on",                                    "Enter"},
-                                                                                      {"do", "ability.applyEffect(effect=GE_Test_Root)"}
+                                                                                   {"on",                                    "Enter"},
+                                                                                   {"do", "ability.applyEffect(effect=GE_Test_Root)"}
         } ) );
         ZoneCompiledProfile compiled;
         SW_REQUIRE_TRUE( compiled.compile( profile, "test", &fixture._catalog ) );

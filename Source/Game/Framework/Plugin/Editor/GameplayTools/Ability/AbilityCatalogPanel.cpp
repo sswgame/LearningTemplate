@@ -148,8 +148,8 @@ namespace sw::editor
         void reportEdit( bool bEdited ) { _model.editSession().reportEdit( bEdited ); }
 
     private:
-        /** @brief 받아들인 문서 경로의 글을 읽어 모델을 엽니다. 읽지 못하면 `Malformed` 라 저장이 막힌다(앞 파일의 글을 이 파일에 쓰지 않는다). */
-        ToolAssetLoadResult loadDocument( string_view path ) override;
+        /** @brief 받아들인 문서 경로의 글을 읽어 모델을 엽니다. 읽지 못하면 `Invalid` 라 저장이 막힌다(앞 파일의 글을 이 파일에 쓰지 않는다). */
+        ReadResult loadDocument( string_view path ) override;
 
     private:
         AbilityCatalogEditModel                _model;
@@ -211,19 +211,19 @@ namespace sw::editor
         return AbilityCatalogEditModel::isDocumentPath( assetPath );
     }
 
-    ToolAssetLoadResult AbilityCatalogPanel::loadDocument( string_view path )
+    ReadResult AbilityCatalogPanel::loadDocument( string_view path )
     {
         if ( path.empty() )
-            return ToolAssetLoadResult::Missing; // 아직 연 파일이 없다 — 모델도 비어 있어 저장할 것이 없다
-        // 읽지 못하면 저장을 막는다(`Malformed`). 경로 칸 · 열린 카탈로그 · 고름은 앞 문서 그대로다.
-        const ToolAssetLoadResult result = _model.loadDocument( path );
-        if ( result == ToolAssetLoadResult::Malformed )
+            return ReadResult::Missing; // 아직 연 파일이 없다 — 모델도 비어 있어 저장할 것이 없다
+        // 읽지 못하면 저장을 막는다(`Invalid`). 경로 칸 · 열린 카탈로그 · 고름은 앞 문서 그대로다.
+        const ReadResult result = _model.loadDocument( path );
+        if ( result == ReadResult::Invalid )
             return result;
         _pathInput     = string{ path };
         _selectedEntry = _model.getEntries().empty() ? constant::invalid_index::kInt32 : 0;
         SW_LOG_INFO_ID( "AbilityCatalogPanel.Opened", "Ability catalog opened %#", path );
         // 잘 짜이지 않은 글도 열린 문서다 — 원문 오류를 보이고 저장은 세션이 막는다(미저장 표시는 읽은 뒤 기반이 지운다).
-        return ToolAssetLoadResult::Loaded;
+        return ReadResult::Read;
     }
 
     void AbilityCatalogPanel::drawCatalogList()
