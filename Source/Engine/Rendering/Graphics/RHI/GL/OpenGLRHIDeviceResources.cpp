@@ -1,6 +1,5 @@
 #include "pch.h"
 
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/EnumUtil.h"
 #include "Core/Diagnostics/ScopedProgressReport.h"
 #include "Core/Math/MathUtil.h"
@@ -777,8 +776,8 @@ namespace sw
             return nullptr;
 
         OpenGLRHIDevice::OpenGLPipelineStateRecord record{};
-        const uint64                               cacheKey = RHIProgramBinaryTable::computeProgramKey( _programDriverHash, { &stages._vertex, &stages._pixel, &stages._geometry, &stages._hull, &stages._domain } );
-        record._program                                     = loadCachedProgram( cacheKey );
+        const uint64                               cacheKey = _programCache.computeKey( { &stages._vertex, &stages._pixel, &stages._geometry, &stages._hull, &stages._domain } );
+        record._program                                     = _programCache.createProgram( cacheKey );
         if ( record._program == 0 )
         {
             // 스테이지(정점 · 픽셀 · 지오메트리 · 헐 · 도메인)는 같은 SPIR-V 경로로 특수화해 프로그램에 붙인다. 하나라도 실패하면 프로그램을 만들지 않는다.
@@ -815,9 +814,7 @@ namespace sw
                 if ( linkProgram( program, linkLabel.c_str() ) )
                 {
                     record._program = program;
-                    storeProgramBinary( cacheKey, program );
-                    ++_programBuiltCount;
-                    _programBuildTime += MonotonicClock::now() - buildStart;
+                    _programCache.store( cacheKey, program, buildStart );
                 }
             }
             for ( uint32 shaderIndex = 0; shaderIndex < shaderCount; ++shaderIndex )
@@ -847,8 +844,8 @@ namespace sw
         OpenGLRHIDevice::OpenGLPipelineStateRecord record{};
         if ( OpenGLRHIDeviceResourcesInternal::hasGlSPIRV() == false )
             return nullptr;
-        const uint64 cacheKey = RHIProgramBinaryTable::computeProgramKey( _programDriverHash, { &computeStage } );
-        record._program       = loadCachedProgram( cacheKey );
+        const uint64 cacheKey = _programCache.computeKey( { &computeStage } );
+        record._program       = _programCache.createProgram( cacheKey );
         if ( record._program == 0 )
         {
             const MonotonicNanoseconds buildStart    = MonotonicClock::now();
@@ -860,9 +857,7 @@ namespace sw
             if ( linkProgram( program, "Compute shader" ) )
             {
                 record._program = program;
-                storeProgramBinary( cacheKey, program );
-                ++_programBuiltCount;
-                _programBuildTime += MonotonicClock::now() - buildStart;
+                _programCache.store( cacheKey, program, buildStart );
             }
             glDeleteShader( computeShader );
         }
@@ -870,55 +865,6 @@ namespace sw
             return nullptr;
 
         return _pipelineStates.insert( record );
-    }
-
-    uint32 OpenGLRHIDevice::loadCachedProgram( uint64 key )
-    {
-        uint32        binaryFormat{ 0 };
-        vector<uint8> binary;
-        if ( _listProgramBinaryFormat.empty() || _programBinaries.tryGet( key, binaryFormat, binary ) == false )
-            return 0;
-        // 모르는 형식을 올리면 GL_INVALID_ENUM(디버그 출력 오류)이라 먼저 거른다. 아는 형식인데 드라이버가 거절하면 오류 없이 LINK_STATUS 만 false 다.
-        // https://registry.khronos.org/OpenGL/extensions/ARB/ARB_get_program_binary.txt
-        const MonotonicNanoseconds loadStart = MonotonicClock::now();
-        GLuint                     program{ 0 };
-        GLint                      isLinked{ GL_FALSE };
-        if ( VectorUtil::contains( _listProgramBinaryFormat, binaryFormat ) )
-        {
-            program = glCreateProgram();
-            glProgramParameteri( program, GL_PROGRAM_BINARY_RETRIEVABLE_HINT, GL_TRUE );
-            glProgramBinary( program, static_cast<GLenum>( binaryFormat ), binary.data(), static_cast<GLsizei>( binary.size() ) );
-            glGetProgramiv( program, GL_LINK_STATUS, &isLinked );
-        }
-        if ( isLinked == GL_TRUE )
-        {
-            ++_programCachedCount;
-            _programCachedTime += MonotonicClock::now() - loadStart;
-            return program;
-        }
-        if ( program != 0 )
-            glDeleteProgram( program );
-        _programBinaries.remove( key );
-        SW_LOG_INFO_ID( "OpenGL.ProgramBinaryRejected", "드라이버가 캐시한 프로그램 바이너리를 거절했습니다(형식 %#) - SPIR-V 로 짓습니다.", binaryFormat );
-        return 0;
-    }
-
-    void OpenGLRHIDevice::storeProgramBinary( uint64 key, uint32 program )
-    {
-        if ( _listProgramBinaryFormat.empty() )
-            return;
-        GLint length{ 0 };
-        glGetProgramiv( program, GL_PROGRAM_BINARY_LENGTH, &length );
-        if ( length <= 0 )
-            return;
-        vector<uint8> binary( static_cast<size_t>( length ), uint8{ 0 } );
-        GLsizei       written{ 0 };
-        GLenum        binaryFormat{ 0 };
-        glGetProgramBinary( program, length, &written, &binaryFormat, binary.data() );
-        if ( written <= 0 )
-            return;
-        binary.resize( static_cast<size_t>( written ) );
-        _programBinaries.store( key, static_cast<uint32>( binaryFormat ), std::move( binary ) );
     }
 
     bool OpenGLRHIDevice::destroyPipelineStateNative( RHIPipelineStateHandle pso, RHIReleasedResource& outReleased )

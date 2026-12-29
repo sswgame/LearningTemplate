@@ -25,6 +25,127 @@
 
 namespace sw
 {
+    OpenGLProgramCache::OpenGLProgramCache()
+        : _binaries{}
+        , _file{}
+        , _listBinaryFormat{}
+        , _driverHash{ 0 }
+        , _buildTime{}
+        , _cachedTime{}
+        , _cachedCount{ 0 }
+        , _builtCount{ 0 }
+    {
+    }
+
+    void OpenGLProgramCache::initialize( Duration saveInterval )
+    {
+        // 지원 형식이 0 개인 드라이버에서는 바이너리를 뜨지도 올리지도 못한다. 모르는 형식을 올리면 GL_INVALID_ENUM 이 난다.
+        // https://registry.khronos.org/OpenGL/extensions/ARB/ARB_get_program_binary.txt
+        GLint formatCount{ 0 };
+        glGetIntegerv( GL_NUM_PROGRAM_BINARY_FORMATS, &formatCount );
+        if ( formatCount <= 0 )
+        {
+            SW_LOG_INFO_ID( "OpenGL.ProgramCacheUnsupported", "드라이버가 프로그램 바이너리 형식을 하나도 내지 않습니다 - 프로그램은 모두 SPIR-V 로 짓습니다." );
+            return;
+        }
+        vector<GLint> listFormat( static_cast<size_t>( formatCount ), 0 );
+        glGetIntegerv( GL_PROGRAM_BINARY_FORMATS, listFormat.data() );
+        _listBinaryFormat.assign( listFormat.begin(), listFormat.end() );
+
+        const auto readString = []( GLenum name )
+        {
+            const GLubyte* pText = glGetString( name );
+            return pText != nullptr ? string_view{ reinterpret_cast<const utf8*>( pText ) } : string_view{};
+        };
+        _driverHash = RHIProgramBinaryTable::computeDriverHash( readString( GL_VENDOR ), readString( GL_RENDERER ), readString( GL_VERSION ) );
+
+        // GL 은 장치 ID 가 없어 드라이버 키 하나가 파일을 가른다(`RHIPipelineCacheFile::makeRelativePath` 의 드라이버 판 칸).
+        const AbsolutePath path = ProcessRoots::get()._cache.join( RHIPipelineCacheFile::makeRelativePath( "gl_program_cache", 0u, 0u, _driverHash ) );
+        vector<uint8>      listCacheData;
+        _file.open( path, saveInterval, SW_DELEGATE_METHOD( RHIPipelineCacheSerializeDelegate, &OpenGLProgramCache::serialize, this ), listCacheData );
+        const expected<void> loaded = _binaries.load( listCacheData, _driverHash );
+        if ( loaded.has_value() == false )
+            SW_LOG_WARNING_ID( "OpenGL.ProgramCacheRejected", "프로그램 바이너리 캐시를 쓸 수 없습니다(%#) - 프로그램을 SPIR-V 로 짓고 파일을 다시 씁니다.", loaded.error().message() );
+        else
+            SW_LOG_INFO_ID( "OpenGL.ProgramCacheLoaded", "프로그램 바이너리 캐시를 읽었습니다(바이너리 %# 바이트).", _binaries.getByteCount() );
+    }
+
+    bool OpenGLProgramCache::serialize( vector<uint8>& outBytes )
+    {
+        return _binaries.serialize( _driverHash, outBytes );
+    }
+
+    void OpenGLProgramCache::shutdown()
+    {
+        _file.saveAndClose();
+        if ( _cachedCount + _builtCount > 0 )
+        {
+            SW_LOG_INFO_ID( "OpenGL.ProgramCacheStats", "프로그램: 캐시 바이너리 %# 개(%# ms), SPIR-V 빌드 %# 개(%# ms).", _cachedCount, _cachedTime.toMilliseconds(),
+                            _builtCount, _buildTime.toMilliseconds() );
+        }
+        _listBinaryFormat.clear();
+        _cachedCount = 0;
+        _builtCount  = 0;
+        _buildTime   = Duration{};
+        _cachedTime  = Duration{};
+    }
+
+    void OpenGLProgramCache::store( uint64 key, uint32 program, MonotonicNanoseconds buildStart )
+    {
+        storeBinary( key, program );
+        ++_builtCount;
+        _buildTime += MonotonicClock::now() - buildStart;
+    }
+
+    uint32 OpenGLProgramCache::createProgram( uint64 key )
+    {
+        uint32        binaryFormat{ 0 };
+        vector<uint8> binary;
+        if ( _listBinaryFormat.empty() || _binaries.tryGet( key, binaryFormat, binary ) == false )
+            return 0;
+        // 모르는 형식을 올리면 GL_INVALID_ENUM(디버그 출력 오류)이라 먼저 거른다. 아는 형식인데 드라이버가 거절하면 오류 없이 LINK_STATUS 만 false 다.
+        // https://registry.khronos.org/OpenGL/extensions/ARB/ARB_get_program_binary.txt
+        const MonotonicNanoseconds loadStart = MonotonicClock::now();
+        GLuint                     program{ 0 };
+        GLint                      isLinked{ GL_FALSE };
+        if ( VectorUtil::contains( _listBinaryFormat, binaryFormat ) )
+        {
+            program = glCreateProgram();
+            glProgramParameteri( program, GL_PROGRAM_BINARY_RETRIEVABLE_HINT, GL_TRUE );
+            glProgramBinary( program, static_cast<GLenum>( binaryFormat ), binary.data(), static_cast<GLsizei>( binary.size() ) );
+            glGetProgramiv( program, GL_LINK_STATUS, &isLinked );
+        }
+        if ( isLinked == GL_TRUE )
+        {
+            ++_cachedCount;
+            _cachedTime += MonotonicClock::now() - loadStart;
+            return program;
+        }
+        if ( program != 0 )
+            glDeleteProgram( program );
+        _binaries.remove( key );
+        SW_LOG_INFO_ID( "OpenGL.ProgramBinaryRejected", "드라이버가 캐시한 프로그램 바이너리를 거절했습니다(형식 %#) - SPIR-V 로 짓습니다.", binaryFormat );
+        return 0;
+    }
+
+    void OpenGLProgramCache::storeBinary( uint64 key, uint32 program )
+    {
+        if ( _listBinaryFormat.empty() )
+            return;
+        GLint length{ 0 };
+        glGetProgramiv( program, GL_PROGRAM_BINARY_LENGTH, &length );
+        if ( length <= 0 )
+            return;
+        vector<uint8> binary( static_cast<size_t>( length ), uint8{ 0 } );
+        GLsizei       written{ 0 };
+        GLenum        binaryFormat{ 0 };
+        glGetProgramBinary( program, length, &written, &binaryFormat, binary.data() );
+        if ( written <= 0 )
+            return;
+        binary.resize( static_cast<size_t>( written ) );
+        _binaries.store( key, static_cast<uint32>( binaryFormat ), std::move( binary ) );
+    }
+
     OpenGLRHIDevice::OpenGLRHIDevice( uint32 deviceGeneration )
         : IRHIDevice{ deviceGeneration }
         , _pHDC{ nullptr }
@@ -53,14 +174,7 @@ namespace sw
         , _stagingRing{}
         , _readbackRing{}
         , _frameStreamContext{ nullptr }
-        , _programBinaries{}
-        , _programCacheFile{}
-        , _listProgramBinaryFormat{}
-        , _programDriverHash{ 0 }
-        , _programBuildTime{}
-        , _programCachedTime{}
-        , _programCachedCount{ 0 }
-        , _programBuiltCount{ 0 }
+        , _programCache{}
         , _arrRootConstantUbo{}
         , _lastVsync{ kVsyncNotApplied }
         , _bTimestampReady{ SW_FALSE }
@@ -689,46 +803,8 @@ namespace sw
         // GL 은 어댑터를 고르지 않는다(드라이버 · 실행 파일 내보내기가 정한다) — 어느 GPU 에서 도는지 남긴다(DX 의 AdapterSelected 자리, 제조사마다 그림이 다를 때 가른다).
         SW_LOG_INFO_ID( "OpenGL.AdapterSelected", "OpenGL renderer: %# (%#)", reinterpret_cast<const char*>( glGetString( GL_RENDERER ) ),
                         reinterpret_cast<const char*>( glGetString( GL_VENDOR ) ) );
-        initializeProgramCache( deviceDesc._pipelineCacheSaveInterval );
+        _programCache.initialize( deviceDesc._pipelineCacheSaveInterval );
         return true;
-    }
-
-    void OpenGLRHIDevice::initializeProgramCache( Duration saveInterval )
-    {
-        // 지원 형식이 0 개인 드라이버에서는 바이너리를 뜨지도 올리지도 못한다. 모르는 형식을 올리면 GL_INVALID_ENUM 이 난다.
-        // https://registry.khronos.org/OpenGL/extensions/ARB/ARB_get_program_binary.txt
-        GLint formatCount{ 0 };
-        glGetIntegerv( GL_NUM_PROGRAM_BINARY_FORMATS, &formatCount );
-        if ( formatCount <= 0 )
-        {
-            SW_LOG_INFO_ID( "OpenGL.ProgramCacheUnsupported", "드라이버가 프로그램 바이너리 형식을 하나도 내지 않습니다 - 프로그램은 모두 SPIR-V 로 짓습니다." );
-            return;
-        }
-        vector<GLint> listFormat( static_cast<size_t>( formatCount ), 0 );
-        glGetIntegerv( GL_PROGRAM_BINARY_FORMATS, listFormat.data() );
-        _listProgramBinaryFormat.assign( listFormat.begin(), listFormat.end() );
-
-        const auto readString = []( GLenum name )
-        {
-            const GLubyte* pText = glGetString( name );
-            return pText != nullptr ? string_view{ reinterpret_cast<const utf8*>( pText ) } : string_view{};
-        };
-        _programDriverHash = RHIProgramBinaryTable::computeDriverHash( readString( GL_VENDOR ), readString( GL_RENDERER ), readString( GL_VERSION ) );
-
-        // GL 은 장치 ID 가 없어 드라이버 키 하나가 파일을 가른다(`RHIPipelineCacheFile::makeRelativePath` 의 드라이버 판 칸).
-        const AbsolutePath path = ProcessRoots::get()._cache.join( RHIPipelineCacheFile::makeRelativePath( "gl_program_cache", 0u, 0u, _programDriverHash ) );
-        vector<uint8>      listCacheData;
-        _programCacheFile.open( path, saveInterval, SW_DELEGATE_METHOD( RHIPipelineCacheSerializeDelegate, &OpenGLRHIDevice::serializeProgramCache, this ), listCacheData );
-        const expected<void> loaded = _programBinaries.load( listCacheData, _programDriverHash );
-        if ( loaded.has_value() == false )
-            SW_LOG_WARNING_ID( "OpenGL.ProgramCacheRejected", "프로그램 바이너리 캐시를 쓸 수 없습니다(%#) - 프로그램을 SPIR-V 로 짓고 파일을 다시 씁니다.", loaded.error().message() );
-        else
-            SW_LOG_INFO_ID( "OpenGL.ProgramCacheLoaded", "프로그램 바이너리 캐시를 읽었습니다(바이너리 %# 바이트).", _programBinaries.getByteCount() );
-    }
-
-    bool OpenGLRHIDevice::serializeProgramCache( vector<uint8>& outBytes )
-    {
-        return _programBinaries.serialize( _programDriverHash, outBytes );
     }
 
     void OpenGLRHIDevice::loadCore46Extensions()
@@ -912,18 +988,8 @@ namespace sw
         } );
         logShutdownPhase( "buffers" );
         _recordingState = OpenGLRecordingState{};
-        _programCacheFile.saveAndClose();
+        _programCache.shutdown();
         logShutdownPhase( "pipelineCache" );
-        if ( _programCachedCount + _programBuiltCount > 0 )
-        {
-            SW_LOG_INFO_ID( "OpenGL.ProgramCacheStats", "프로그램: 캐시 바이너리 %# 개(%# ms), SPIR-V 빌드 %# 개(%# ms).", _programCachedCount, _programCachedTime.toMilliseconds(),
-                            _programBuiltCount, _programBuildTime.toMilliseconds() );
-        }
-        _listProgramBinaryFormat.clear();
-        _programCachedCount = 0;
-        _programBuiltCount  = 0;
-        _programBuildTime   = Duration{};
-        _programCachedTime  = Duration{};
         {
             UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
             _bindless._buffer.clear();
@@ -1313,7 +1379,7 @@ namespace sw
         collectTimestampsForSlot();
         _timestampRing.beginFrame( _frameFenceRing.getRecordingSlot() );
 
-        _programCacheFile.saveIfDue( _programBinaries.getByteCount() ); // 실행 중에 죽어도 주기 앞까지의 컴파일이 남는다(R-13)
+        _programCache.saveIfDue(); // 실행 중에 죽어도 주기 앞까지의 컴파일이 남는다(R-13)
     }
 
     void OpenGLRHIDevice::endFrameInternal( bool bVsync, bool bPresent )
